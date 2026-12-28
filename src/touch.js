@@ -10,7 +10,9 @@
     hbr: ['Ручник', 'Ручник'],
     view: ['Сменить вид', stroke('<path d="M3 8.500h3.500L8 6h8l1.500 2.500H21V19H3z"/><circle cx="12" cy="13.500" r="3.200"/>')],
   };
-  const STYLE = `#fire,#sight,#load,#swap,#view{--low:152px;background:rgba(18,21,25,.36);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  const STYLE = `*,button{touch-action:pan-x pan-y}
+@media(pointer:coarse){input{font-size:16px!important}}
+#fire,#sight,#load,#swap,#view{--low:152px;background:rgba(18,21,25,.36);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 :is(#fire,#sight,#load,#swap,#view) svg{pointer-events:none}
 #fire{right:22px;bottom:calc(var(--low) + 14px);width:96px;height:96px;border-radius:50%;background:rgba(190,48,32,.5)}#fire svg{width:40px;height:40px}
 #fire:active{background:rgba(230,70,48,.75)}
@@ -26,6 +28,7 @@ body:has(#top.m) :is(#gun,#aim,#crate){visibility:hidden}
 .play:not(.tour) #dash{top:auto;bottom:366px;right:18px}}
 @media(pointer:coarse) and (max-height:500px){#fire,#sight,#load,#swap{--low:24px}#fire{right:26px}#sight{right:42px}#swap{right:122px;bottom:172px}#load{left:auto;right:154px;margin-left:0!important}
 #hbr{right:20px;bottom:126px}#view{right:20px;bottom:178px;height:36px}.play:not(.tour) #dash{bottom:182px;right:108px}}
+@media(pointer:coarse) and (max-height:500px) and (min-width:821px) and (max-width:900px){#top:not(.m) #s{flex:none!important;width:100px!important}}
 @media(pointer:coarse) and (min-height:501px) and (max-height:700px){.play:not(.tour) #dash{bottom:306px;right:104px}}`;
 
   const create = (id) => {
@@ -105,6 +108,8 @@ body:has(#top.m) :is(#gun,#aim,#crate){visibility:hidden}
   };
 
   if (!matchMedia('(pointer:coarse)').matches) return;
+  const keepScale = (event) => event.cancelable && event.preventDefault();
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, keepScale, { passive: false });
   const waiting = setInterval(() => {
     if (!window.__weapon) return;
     clearInterval(waiting);

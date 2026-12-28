@@ -1,0 +1,22 @@
+const BRASS = ['casing-1', 'casing-2', 'casing-3', 'casing-4'];
+export const SOUNDS = {
+  'pistol-shot': { files: ['pistol-shot-1', 'pistol-shot-2'], level: 0.9 },
+  'rifle-shot': { files: ['rifle-shot-1', 'rifle-shot-2'], level: 0.85 },
+  'shotgun-shot': { files: ['shotgun-shot-1', 'shotgun-shot-2', 'shotgun-shot-3'], level: 1.4 },
+  'pistol-magazineOut': { files: ['pistol-magazineOut'], level: 0.4 },
+  'pistol-magazineIn': { files: ['pistol-magazineIn'], level: 0.35 },
+  'pistol-bolt': { files: ['pistol-bolt'], level: 0.28 },
+  'rifle-magazineOut': { files: ['rifle-magazineOut'], level: 0.32 },
+  'rifle-magazineIn': { files: ['rifle-magazineIn'], level: 0.45 },
+  'rifle-bolt': { files: ['rifle-bolt'], level: 0.45 },
+  'shotgun-shell': { files: ['shotgun-shell-1', 'shotgun-shell-2'], level: 0.28 },
+  'shotgun-pump': { files: ['shotgun-pump'], level: 0.26 },
+  'pistol-raise': { files: ['pistol-magazineOut'], level: 0.25, rate: 0.85 },
+  'rifle-raise': { files: ['rifle-magazineOut'], level: 0.13, rate: 0.9 },
+  'shotgun-raise': { files: ['rifle-magazineOut'], level: 0.13, rate: 0.75 },
+  'pistol-casing': { files: BRASS, level: 0.3, rate: 1.08 },
+  'rifle-casing': { files: BRASS, level: 0.3, rate: 0.92 },
+  'shotgun-casing': { files: ['shotgun-casing-1', 'shotgun-casing-2'], level: 0.3 },
+  dry: { files: ['pistol-magazineOut'], level: 0.4, rate: 1.5 },
+  pickup: { files: ['shotgun-shell-2'], level: 0.3, rate: 0.9 },
+};
