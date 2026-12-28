@@ -20,6 +20,13 @@ const cutBetween = (text, start, end) => {
   return text.slice(0, from) + text.slice(to);
 };
 
+const applyPatch = (text, { from, until, to }) => {
+  if (!until) return replaceOnce(text, from, to);
+  const parts = [from, until].map((mark) => text.split(mark).length - 1);
+  if (parts.some((count) => count !== 1)) throw new Error(`Участок определяется неоднозначно (${parts}): ${from.slice(0, 80)}`);
+  return text.slice(0, text.indexOf(from)) + to + text.slice(text.indexOf(until));
+};
+
 const pack = (main, worker, city) => {
   const [a, b, c] = [main, worker, city].map((part) => deflateRawSync(part, { level: 9 }));
   const header = Buffer.alloc(12);
@@ -29,7 +36,7 @@ const pack = (main, worker, city) => {
   return Buffer.concat([header, a, b, c]);
 };
 
-const main = mainPatches.reduce((text, { from, to }) => replaceOnce(text, from, to), read('src/main.js').toString('utf8'));
+const main = mainPatches.reduce(applyPatch, read('src/main.js').toString('utf8'));
 const bundle = pack(Buffer.from(main), read('src/worker.js'), read('data/city.bin'));
 const hash = createHash('sha256').update(bundle).digest('hex');
 const bundleName = `spb-${hash.slice(0, 10)}.bin`;
@@ -55,7 +62,7 @@ html = cutBetween(html, '<section id="arts"', '<div id="map">');
 html = replaceOnce(html, 'Весь город в одном файле. ptikh.net/spb', 'Весь город в браузере');
 html = replaceOnce(html, '© участники OpenStreetMap</a>', '© участники OpenStreetMap</a>' + credit);
 
-html = replaceOnce(html, '</body></html>', `<script>${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}</script></body></html>`);
+html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/porsche.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}</script></body></html>`);
 
 const dist = new URL('dist/', root);
 rmSync(dist, { recursive: true, force: true });

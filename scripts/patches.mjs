@@ -30,4 +30,105 @@ export const mainPatches = [
     from: 'o.fillText("ptikh.net/spb",36*R,C-36*R-(e.tall?C*.02:0))',
     to: 'void 0',
   },
+  {
+    why: 'физика машины своя: занос, сцепление осей, коробка (src/drive.js)',
+    from: 'a.thr+=(Qe-a.thr)*dn(1,qt*(Qe>a.thr?4.5:9)),',
+    until: 'let di=g0(a.v)*qt+g0(a.vl)*qt',
+    to: '0;let Dq=window.__porsche.drive(a,qt,{throttle:ae?Re<0?-Re:0:Qe,brake:De,steering:Me,handbrake:$t,reverse:ae,grip:St/8.2,slope:a.sp,cap:i.cap}),Y1=g0(a.v),C0=.6,Y0=ds(a.a),N0=sa(a.a),So=0,fo=0;o.yaw+=Dq*.5,O+=Dq*.5;',
+  },
+  {
+    why: 'быстрее 110 км/ч: предел скорости 180',
+    from: 'aC=30.6;',
+    to: 'aC=50;',
+  },
+  {
+    why: 'машина больше не тормозит сама перед людьми',
+    from: 'tt=1e9,g0(a.v)>.6)',
+    to: 'tt=1e9,!1)',
+  },
+  {
+    why: 'корпус кренится от настоящей боковой перегрузки, а не от угла поворота',
+    from: 'Cs(-a.w*a.v*.0088,-.075,.075)',
+    to: 'Cs((a.lat||0)*.0075,-.085,.085)',
+  },
+  {
+    why: 'габариты для столкновений под 911',
+    from: 'I=[1.24,.84,.42,0,-.42,-.84,-1.24],N=.81',
+    to: 'I=[1.3,.86,.43,0,-.43,-.86,-1.3],N=.88',
+  },
+  {
+    why: 'углы габаритов под 911',
+    from: '[qt*1.77,Re*.52,.29]',
+    to: '[qt*1.88,Re*.6,.29]',
+  },
+  {
+    why: 'камера возвращается туда, куда машина едет, а не куда смотрит нос',
+    from: 'let ne=dn(1,qt*2.6),Ce=Cs(a.st*.45,-.2,.2);',
+    to: 'let ne=dn(1,qt*4.5),Ce=window.__porsche.heading(a);',
+  },
+  {
+    why: 'наклон камеры сзади машины',
+    from: 'o.pitch+=(-.09-o.pitch)*ne',
+    to: 'o.pitch+=(-.13-o.pitch)*ne',
+  },
+  {
+    why: 'камера сзади вместо салона',
+    from: 'i.cam=qt=>{qt.x=It[0],qt.y=It[1],qt.z=It[2];',
+    to: 'i.cam=qt=>{if(window.__porsche)return window.__porsche.camera(a,qt,o),Pt[0]=Pt[1]=0,Pt;qt.x=It[0],qt.y=It[1],qt.z=It[2];',
+  },
+  {
+    why: 'сглаживание кадров следует за кузовом',
+    from: 'i.own=()=>t.own(It[0],It[1],It[2],.34,Ht(),at)',
+    to: 'i.own=()=>t.own(a.x,a.g+6,-a.y,6.15,Ht())',
+  },
+  {
+    why: 'вместо салона рисуется 911 снаружи',
+    from: 'i.draw=(qt,Re)=>{if(!i.mesh)return;',
+    to: 'i.draw=(qt,Re)=>{if(window.__porsche){Ot(!1),window.__porsche.draw(a,qt,Ht().elements);return}if(!i.mesh)return;',
+  },
+  {
+    why: 'звук мотора свой',
+    from: 'Jt=qt=>{if(!We&&!i.on)return;',
+    to: 'Jt=qt=>{if(window.__porsche)return window.__porsche.sound(i,qt,nt>0,{ac:t.ac(),out:t.out(),on:t.snd()});if(!We&&!i.on)return;',
+  },
+  {
+    why: 'припаркованную машину рисует src/porsche.js',
+    from: 'yaw:a.a,k:9,c:i.c,lit:0,on:1}',
+    to: 'yaw:a.a,k:9,c:i.c,lit:0,on:1,nob:!0}',
+  },
+  {
+    why: 'кузов Жигулей под 911 не рисуется, тень и свет фар остаются',
+    from: 'let s=ko;if(As.on){let a=tit;',
+    to: 'window.__porsche.frame({add:no,Geometry:hs,Attribute:a1},As);let s=ko;if(As.on){let a=tit;',
+  },
+  {
+    why: 'кузов Жигулей не нужен и в фоторежиме',
+    from: 'a.nob=re=="car",',
+    to: 'a.nob=!0,',
+  },
+  {
+    why: 'на скорости поле зрения шире',
+    from: '58+Math.min(6,Math.abs(Io.v)*.2)',
+    to: '58+Math.min(14,Math.abs(Io.v)*.36)',
+  },
+  {
+    why: 'скорость показывает приборка, второй раз не нужно',
+    from: 're=="car"?["",Math.round(Math.abs(Io.v)*3.6)+" ',
+    to: 're=="car"?["",""&&" ',
+  },
+  {
+    why: 'от быстрой машины прохожий не успевает отпрыгнуть',
+    from: '(s.dg=xn((s.dg||0)+B*o*9,-3,3))',
+    to: '(s.dg=xn((s.dg||0)+B*o*(Math.abs(Io.v)>5?1.2:9),-3,3))',
+  },
+  {
+    why: 'быстрая машина сбивает, а не расталкивает',
+    from: 'Math.abs(y)<2.5&&Math.abs(R)<1.25&&',
+    to: 'Math.abs(Io.v)<4&&Math.abs(y)<2.5&&Math.abs(R)<1.25&&',
+  },
+  {
+    why: 'подсказка про вид камеры',
+    from: 'Q \\u0438 E \\u2014 \\u043F\\u043E\\u0432\\u043E\\u0440\\u043E\\u0442\\u043D\\u0438\\u043A\\u0438, \\u043C\\u044B\\u0448\\u044C',
+    to: 'L — вид, Q и E — поворотники, мышь',
+  },
 ];
