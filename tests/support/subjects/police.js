@@ -15,6 +15,11 @@ export const loadPolice = () => choose({
   },
   async modules() {
     const { startPolice } = await load('src/police/index.js');
-    return { start: (game, { weapon, health }) => startPolice(game, { weapon, health }) };
+    return {
+      start(game, { weapon, health, clock }) {
+        clock.frame(200);
+        return startPolice(game, { weapon, health });
+      },
+    };
   },
 });
