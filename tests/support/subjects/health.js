@@ -14,6 +14,12 @@ export const loadHealth = () => choose({
   },
   async modules() {
     const { startHealth } = await load('src/player/health.js');
-    return { start: (game) => startHealth(game) };
+    const { holdControlsOfDead } = await load('src/player/health/controls.js');
+    return {
+      start(game) {
+        holdControlsOfDead();
+        return startHealth(game);
+      },
+    };
   },
 });

@@ -1,5 +1,5 @@
 import { clamp } from '../shared/math.js';
-import { holdControlsOfDead, releaseKeys } from './health/controls.js';
+import { releaseKeys } from './health/controls.js';
 import { createFallCamera } from './health/fall-camera.js';
 import { CRASH, createLife, damage, FALL } from './health/life.js';
 import { createRunOver } from './health/run-over.js';
@@ -10,7 +10,6 @@ const CRASH_PAUSE = 0.5;
 const LONGEST_STEP = 0.05;
 
 export const startHealth = (game) => {
-  holdControlsOfDead();
   const life = createLife();
   const screen = createScreen();
   const { state } = life;

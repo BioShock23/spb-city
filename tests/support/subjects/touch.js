@@ -15,6 +15,13 @@ export const loadTouch = () => choose({
   },
   async modules() {
     const { startTouch } = await load('src/ui/touch.js');
-    return { start: (parts) => startTouch(parts) };
+    const { addButtons } = await load('src/ui/touch/buttons.js');
+    const { keepPageScale } = await load('src/ui/touch/page-scale.js');
+    return {
+      start(parts) {
+        keepPageScale();
+        return startTouch({ ...parts, buttons: addButtons() });
+      },
+    };
   },
 });

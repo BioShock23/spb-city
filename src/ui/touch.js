@@ -1,22 +1,14 @@
-import { addButtons } from './touch/buttons.js';
 import { createDisplay } from './touch/display.js';
 import { press } from './touch/press.js';
 import { createTrigger } from './touch/trigger.js';
-
-const keepPageScale = () => {
-  const keep = (event) => event.cancelable && event.preventDefault();
-  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, keep, { passive: false });
-};
 
 const nextWeapon = ({ state, weapons }) => {
   const names = Object.keys(weapons);
   return names[names.indexOf(state.name) + 1] ?? state.name;
 };
 
-export const startTouch = ({ weapon, look, car }) => {
-  const buttons = addButtons();
+export const startTouch = ({ buttons, weapon, look, car }) => {
   if (!matchMedia('(pointer:coarse)').matches) return;
-  keepPageScale();
 
   const { state, ammo } = weapon;
   const stick = document.getElementById('joy');

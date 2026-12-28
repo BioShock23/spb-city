@@ -1,8 +1,8 @@
-import { packGuns } from './gun-models.mjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 
+import { bundleGame } from './bundle.mjs';
 import { mainPatches } from './patches.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -72,7 +72,7 @@ html = replaceOnce(html, 'Смотреть кино', 'Кино');
 html = replaceOnce(html, 'Начать экскурсию', 'Экскурсия');
 html = replaceOnce(html, '© участники OpenStreetMap</a>', '© участники OpenStreetMap</a>' + credit);
 
-html = replaceOnce(html, '</body></html>', `<script>${read('src/health.js')}${read('src/drive.js')}${read('src/crash-sound.js')}${read('src/crash.js')}${read('src/car-engine.js')}${read('src/car-sound.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}window.__gunModels=${packGuns(new URL('models/', root))};${read('src/weapon-models.js')}${read('src/gun-sound.js')}${read('src/ammo.js')}${read('src/recoil.js')}${read('src/reload.js')}${read('src/smoke.js')}${read('src/shells.js')}${read('src/aim.js')}${read('src/sprint.js')}${read('src/hipfire.js')}${read('src/weapon.js')}${read('src/police-field.js')}${read('src/police-squad.js')}${read('src/police.js')}${read('src/touch.js')}${read('src/ui.js')}</script></body></html>`);
+html = replaceOnce(html, '</body></html>', `<script>${await bundleGame(root)}</script></body></html>`);
 
 const dist = new URL('dist/', root);
 rmSync(dist, { recursive: true, force: true });
