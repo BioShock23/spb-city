@@ -10,7 +10,9 @@
     hbr: ['Ручник', 'Ручник'],
     view: ['Сменить вид', stroke('<path d="M3 8.500h3.500L8 6h8l1.500 2.500H21V19H3z"/><circle cx="12" cy="13.500" r="3.200"/>')],
   };
-  const STYLE = `#fire,#sight,#load,#swap,#view{--low:152px;background:rgba(18,21,25,.36);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  const STYLE = `*,button{touch-action:pan-x pan-y}
+@media(pointer:coarse){input{font-size:16px!important}}
+#fire,#sight,#load,#swap,#view{--low:152px;background:rgba(18,21,25,.36);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 :is(#fire,#sight,#load,#swap,#view) svg{pointer-events:none}
 #fire{right:22px;bottom:calc(var(--low) + 14px);width:96px;height:96px;border-radius:50%;background:rgba(190,48,32,.5)}#fire svg{width:40px;height:40px}
 #fire:active{background:rgba(230,70,48,.75)}
@@ -105,6 +107,8 @@ body:has(#top.m) :is(#gun,#aim,#crate){visibility:hidden}
   };
 
   if (!matchMedia('(pointer:coarse)').matches) return;
+  const keepScale = (event) => event.cancelable && event.preventDefault();
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, keepScale, { passive: false });
   const waiting = setInterval(() => {
     if (!window.__weapon) return;
     clearInterval(waiting);

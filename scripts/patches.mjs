@@ -281,4 +281,9 @@ export const mainPatches = [
     from: '\\u0431\\u0435\\u0436\\u0430\\u0442\\u044C. \\u041F\\u0440\\u0430\\u0432\\u044B\\u0439 \\u043A\\u0440\\u0443\\u0433 \\u2014 \\u0441\\u043C\\u043E\\u0442\\u0440\\u0435\\u0442\\u044C',
     to: 'бежать. Веди пальцем справа — смотреть',
   },
+  {
+    why: 'Safari на айфоне глушит Web Audio в беззвучном режиме, пока страница не попросит звук как у видео',
+    from: 'let u=window.AudioContext||window.webkitAudioContext;u&&(e=new u,',
+    to: 'if(navigator.audioSession)navigator.audioSession.type="playback";let u=window.AudioContext||window.webkitAudioContext;u&&(e=new u,',
+  },
 ];
