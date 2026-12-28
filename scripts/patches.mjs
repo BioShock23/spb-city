@@ -296,4 +296,14 @@ export const mainPatches = [
     from: 'let u=window.AudioContext||window.webkitAudioContext;u&&(e=new u,',
     to: 'if(navigator.audioSession)navigator.audioSession.type="playback";let u=window.AudioContext||window.webkitAudioContext;u&&(e=new u,',
   },
+  {
+    why: 'игра начинается на пустыре у эстакады, а не среди людей на Дворцовой',
+    from: 'var Fr=[[',
+    to: 'var Fr=[["Набережная Макарова",-3336.5,1996.6,290],[',
+  },
+  {
+    why: 'кнопка возврата на прежнее место прячется рядом с новой стартовой точкой',
+    from: 'bt(B.x-52,B.y+60)>150',
+    to: 'bt(B.x-Fr[0][1],B.y-Fr[0][2])>150',
+  },
 ];
