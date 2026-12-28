@@ -318,3 +318,17 @@ for (const [loaded, low] of [[3, true], [4, false]])
     // Assert
     assert.equal(swapView(phone).low, low);
   });
+
+for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
+  for (const [device, touch] of [['Phone', true], ['Computer', false]])
+    test(`Page_${type}On${device}_${touch ? 'DoesNotZoom' : 'IsLeftToBrowser'}`, async () => {
+      // Arrange
+      const phone = await createPhone({ touch });
+      const event = new Event(type, { bubbles: true, cancelable: true });
+
+      // Act
+      phone.body.dispatchEvent(event);
+
+      // Assert
+      assert.equal(event.defaultPrevented, touch);
+    });
