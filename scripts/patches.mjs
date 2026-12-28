@@ -272,9 +272,19 @@ export const mainPatches = [
     to: 'window.__game.police.drawMap(e,o,n/2-14),e.fillStyle="#ff5a3c",e.strokeStyle="#fff",e.lineWidth=2.5,e.beginPath(),e.moveTo(0,-13)',
   },
   {
+    why: 'дороги вокруг игрока для полицейских машин (src/police/chase)',
+    from: 'get TF(){return H4}',
+    to: 'get TF(){return H4},roads:xT,shut:vT',
+  },
+  {
+    why: 'свет мигалок полицейских машин (src/police/chase)',
+    from: 'Du.lights(_1.uSir.value)',
+    to: 'Du.lights(_1.uSir.value),window.__game.police.lights(_1.uSir.value)',
+  },
+  {
     why: 'при розыске миникарта ближе (src/police/index.js)',
     from: 'o=1.6*(it.y3>200?.4:1)*2*Gu',
-    to: 'o=1.6*(it.y3>200?.4:window.__game.police.wanted?2.4:1)*2*Gu',
+    to: 'o=1.6*(it.y3>200?.4:window.__game.police.wanted?re=="car"?1.5:2.4:1)*2*Gu',
   },
   {
     why: 'смотреть можно, ведя пальцем по экрану',

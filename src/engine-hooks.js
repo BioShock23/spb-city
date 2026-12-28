@@ -66,6 +66,7 @@ export const createHooks = ({ prepare, start }) => {
 
     police: {
       drawMap: (context, scale, radius) => parts?.police?.drawMap(context, scale, radius),
+      lights: (uniform) => parts?.police?.lights(uniform),
       get wanted() { return (parts?.police?.state.level ?? 0) > 0; },
     },
   };

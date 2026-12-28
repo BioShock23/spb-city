@@ -6,6 +6,7 @@
   const REPLACEMENT = 5;
   const NOTICED = 1.5;
   const TRAIL = 8;
+  const SLOW = 5;
   const hiding = (level) => 12 + level * 4;
 
   const VIEW = 60;
@@ -27,6 +28,12 @@
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const between = (low, high) => low + Math.random() * (high - low);
   const angle = (value) => Math.atan2(Math.sin(value), Math.cos(value));
+
+  const drawCar = (canvas, x, y, turn) => {
+    const [s, c] = [Math.sin(turn), Math.cos(turn)];
+    [[0, -15], [10, 11], [-10, 11]].forEach(([right, down], i) => canvas[i ? 'lineTo' : 'moveTo'](x + right * c - down * s, y + right * s + down * c));
+    canvas.closePath();
+  };
 
   const createWanted = () => {
     const state = { points: 0, level: 0, unseen: 0, spot: null };
@@ -123,11 +130,11 @@ body:not(.play) :is(#wanted,#shotby),body:is(${SCREENS},.bare,.dead) :is(#wanted
     const spotNow = () => ({ x: game.pl.x, y: game.pl.y, height: game.pl.g || 0 });
     const alive = () => cops.filter((cop) => cop && !cop.down);
 
-    const sees = (from, height) => {
+    const sees = (from, height, reach = VIEW) => {
       const { x, y, y3 } = game.pl;
       const [dx, dy, dz] = [x - from.x, y3 - 0.1 - height, -(y - from.y)];
       const length = Math.hypot(dx, dy, dz);
-      if (length > VIEW) return false;
+      if (length > reach) return false;
       if (length < 1.5) return true;
       return !weapon.world.trace([from.x, height, -from.y], [dx / length, dy / length, dz / length], length - 0.6, { people: false }).surface;
     };
@@ -136,8 +143,9 @@ body:not(.play) :is(#wanted,#shotby),body:is(${SCREENS},.bare,.dead) :is(#wanted
       const { yaw } = game.pl;
       const [dx, dy] = [x - game.pl.x, y - game.pl.y];
       const length = Math.hypot(dx, dy);
-      return length < 14 || ((dx * Math.sin(yaw) + dy * Math.cos(yaw)) / length > 0.45 && sees({ x, y }, height + EYES));
+      return length < 14 || ((dx * Math.sin(yaw) + dy * Math.cos(yaw)) / length > 0.45 && sees({ x, y }, height + EYES, 220));
     };
+    const chase = window.__createChase({ game, crash: window.__crash, sees, onScreen, wanted });
 
     const enlist = (slot, x, y, height) => {
       squad.revive(slot);
@@ -173,6 +181,7 @@ body:not(.play) :is(#wanted,#shotby),body:is(${SCREENS},.bare,.dead) :is(#wanted
     const dismissAll = () => {
       cops.forEach((cop, slot) => cop && squad.hide(slot));
       cops.fill(null);
+      chase.dismiss();
     };
 
     const walk = (cop, target, pace, dt) => {
@@ -312,7 +321,7 @@ body:not(.play) :is(#wanted,#shotby),body:is(${SCREENS},.bare,.dead) :is(#wanted
 
     const reinforce = (dt) => {
       reinforcement -= dt;
-      if (reinforcement > 0 || state.unseen > TRAIL || !field.ready || alive().length >= COPS[state.level]) return;
+      if (reinforcement > 0 || (game.mode === 'car' && player.speed > SLOW) || state.unseen > TRAIL || !field.ready || alive().length >= COPS[state.level]) return;
       reinforcement = spawn() ? between(0.5, 1.4) : 0.25;
     };
 
@@ -327,14 +336,16 @@ body:not(.play) :is(#wanted,#shotby),body:is(${SCREENS},.bare,.dead) :is(#wanted
       requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - previous) / 1000);
       previous = now;
+      if (document.body.matches(SCREENS)) chase.hold();
       if (dt <= 0 || !health() || document.body.matches(SCREENS)) return;
       measure(dt);
-      if (health().state.dead && health().state.dead < 1.6 && (state.level || cops.some(Boolean))) {
+      if (health().state.dead && health().state.dead < 1.6 && (state.level || chase.active || cops.some(Boolean))) {
         wanted.clear();
         dismissAll();
       }
       wanted.step(dt);
       hud.show(state, player, dt);
+      chase.step(dt);
       const busy = state.level > 0 || cops.some(Boolean);
       if (!busy) {
         field.reset();
@@ -359,6 +370,8 @@ body:not(.play) :is(#wanted,#shotby),body:is(${SCREENS},.bare,.dead) :is(#wanted
       cops,
       field,
       squad,
+      chase,
+      lights: chase.lights,
       witness(men, scared) {
         if (!present()) return;
         if (!state.level) reinforcement = ARRIVAL;
@@ -369,13 +382,14 @@ body:not(.play) :is(#wanted,#shotby),body:is(${SCREENS},.bare,.dead) :is(#wanted
       },
       drawMap(canvas, scale, edge) {
         const [s, c] = [Math.sin(game.pl.yaw), Math.cos(game.pl.yaw)];
-        for (const { x, y } of alive()) {
+        for (const { x, y, yaw } of [...alive().map((cop) => ({ x: cop.x, y: cop.y })), ...chase.units.map(({ body }) => body)]) {
           const [dx, dy] = [(x - game.pl.x) * scale, (game.pl.y - y) * scale];
           const at = [dx * c + dy * s, dy * c - dx * s];
           const length = Math.hypot(...at) || 1;
           const pull = clamp(length, 26, edge) / length;
           canvas.beginPath();
-          canvas.arc(at[0] * pull, at[1] * pull, 9, 0, 7);
+          if (yaw === undefined) canvas.arc(at[0] * pull, at[1] * pull, 9, 0, 7);
+          else drawCar(canvas, at[0] * pull, at[1] * pull, yaw - game.pl.yaw);
           Object.assign(canvas, { fillStyle: '#2f6bff', strokeStyle: '#fff', lineWidth: 3 });
           canvas.fill();
           canvas.stroke();
