@@ -226,4 +226,24 @@ export const mainPatches = [
     from: String.raw`M0(matchMedia("(pointer:coarse)").matches?"\u041D\u0430\u0434`,
     to: String.raw`M0(1?"\u041D\u0430\u0434`,
   },
+  {
+    why: 'приземление с высоты ранит (src/health.js)',
+    from: 'D(-e.vy),e.y3=me',
+    to: 'D(-e.vy),window.__health?.land(-e.vy),e.y3=me',
+  },
+  {
+    why: 'приземление на крышу пониже тоже ранит (src/health.js)',
+    from: 'i&&!Xa.air&&l0.bump&&Xa.hit>5',
+    to: 'i&&!Xa.air&&window.__health?.land(Xa.hit),i&&!Xa.air&&l0.bump&&Xa.hit>5',
+  },
+  {
+    why: 'авария ранит водителя (src/health.js)',
+    from: 'window.__crash.crunch(a.x,a.y,U1)',
+    to: 'window.__crash.crunch(a.x,a.y,U1),window.__health?.crash(U1)',
+  },
+  {
+    why: 'погибший видит мир с земли (src/health.js)',
+    from: 'on.rotation.set(s,o,(_0.roll||0)+a)',
+    to: 'on.rotation.set(s,o,(_0.roll||0)+a),window.__health?.camera(on)',
+  },
 ];

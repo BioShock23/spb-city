@@ -370,7 +370,7 @@
     const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
     const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], tapped: false, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null, aiming: false, aim: createAim() };
 
-    const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon') && !document.querySelector('#map.on');
+    const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon,.dead') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
     const lens = () => {
       const scale = 1 / Math.tan((52 * Math.PI) / 360);
