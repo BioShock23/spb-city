@@ -28,6 +28,7 @@ body:has(#top.m) :is(#gun,#aim,#crate){visibility:hidden}
 .play:not(.tour) #dash{top:auto;bottom:366px;right:18px}}
 @media(pointer:coarse) and (max-height:500px){#fire,#sight,#load,#swap{--low:24px}#fire{right:26px}#sight{right:42px}#swap{right:122px;bottom:172px}#load{left:auto;right:154px;margin-left:0!important}
 #hbr{right:20px;bottom:126px}#view{right:20px;bottom:178px;height:36px}.play:not(.tour) #dash{bottom:182px;right:108px}}
+@media(pointer:coarse) and (max-height:500px) and (min-width:821px) and (max-width:900px){#top:not(.m) #s{flex:none!important;width:100px!important}}
 @media(pointer:coarse) and (min-height:501px) and (max-height:700px){.play:not(.tour) #dash{bottom:306px;right:104px}}`;
 
   const create = (id) => {
