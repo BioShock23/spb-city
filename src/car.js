@@ -283,6 +283,7 @@ body:is(.pho,.cine,.mapon,.bare,.hid) #dash{display:none}@media(max-width:820px)
     heading: (car) => clamp(drive.state.angle * (VIEWS[camera.view].inside ? 0.45 : 0.72), -0.6, 0.6) * (abs(car.v) > 3 ? 1 : 0),
     frame(kit, vehicle) {
       view ??= createView(kit);
+      window.__crash.step();
       if (!vehicle.on) dash?.hide();
     },
     draw(car) {

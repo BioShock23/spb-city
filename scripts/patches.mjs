@@ -116,4 +116,49 @@ export const mainPatches = [
     from: 'Q \\u0438 E \\u2014 \\u043F\\u043E\\u0432\\u043E\\u0440\\u043E\\u0442\\u043D\\u0438\\u043A\\u0438, \\u043C\\u044B\\u0448\\u044C',
     to: 'L — сменить вид, Q и E — поворотники, мышь',
   },
+  {
+    why: 'удар по машине передаёт ей импульс (src/crash.js)',
+    from: 'if(z0<0){U1=uo(U1,-z0),So-=e1*z0*1.12',
+    to: 'let Hq=Je==2&&P?window.__crash.strike(a,P,So,fo,e1,x1,a.x+Y0*Pe+N0*Ie[1]-e1*Ie[2],a.y+N0*Pe-Y0*Ie[1]-x1*Ie[2]):null;if(Hq)So=Hq[0],fo=Hq[1],U1=uo(U1,Hq[2]);else if(z0<0){U1=uo(U1,-z0),So-=e1*z0*1.12',
+  },
+  {
+    why: 'сдвинутая машина не держит как стена',
+    from: 'if(B1&&qt>0){let ne=((a.x-d0)',
+    to: 'if(B1==1&&qt>0){let ne=((a.x-d0)',
+  },
+  {
+    why: 'припаркованную машину можно сдвинуть',
+    from: 'oC-Ke[$e+2],2.15,.9,1)',
+    to: 'oC-Ke[$e+2],2.15,.9,2,window.__crash.parked(De,$e))',
+  },
+  {
+    why: 'стоящую машину можно сдвинуть, сама с собой она не сталкивается',
+    from: 'St.on!==0&&St!==i.pk&&g0(St.x-qt)<we+3',
+    to: 'St.on!==0&&(St!==i.pk||window.__crash.self)&&St!==window.__crash.self&&g0(St.x-qt)<we+3',
+  },
+  {
+    why: 'стоящая машина знает, что её ударили',
+    from: 'x(St.x,St.y,St.yaw||0,2.2,.95,1);',
+    to: 'x(St.x,St.y,St.yaw||0,2.2,.95,2,St);',
+  },
+  {
+    why: 'доступ к препятствиям для src/crash.js',
+    from: 'i.hit=(qt,Re,Me)=>{R(',
+    to: 'window.__crash.connect({gather:R,press:(qt,Re,Me)=>{let we=L(qt,Re,Me);return[we,k,T,P]},game:t,parked:()=>i.pk}),i.hit=(qt,Re,Me)=>{R(',
+  },
+  {
+    why: 'сигналят только живые водители',
+    from: 'B1==2&&t.honk(.8)',
+    to: 'B1==2&&P&&!P.cell&&!P.body&&t.honk(.8)',
+  },
+  {
+    why: 'сдвинутая припаркованная машина пропадает со старого места',
+    from: 'F1,U2+(n?0:.5),',
+    to: 'F1,U2+(n?0:.5)+window.__crash.version/4096,',
+  },
+  {
+    why: 'сквозь сдвинутую машину не пройти',
+    from: 'function bH(t,e,n,o){',
+    to: 'function bH(t,e,n,o){let Cq=window.__crash.block(n,o);if(Cq)return Cq;',
+  },
 ];
