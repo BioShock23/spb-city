@@ -67,17 +67,17 @@
   const WEAPONS = {
     pistol: {
       key: 'Digit1', title: 'Пистолет', build: models.pistol, automatic: false, interval: 0.14, capacity: 15, reserve: 60, boltLocks: true,
-      at: [0.1, -0.105, -0.36], turn: [0, 0.03, 0], muzzle: [0, 0.024, -0.12], slideTravel: 0.03, kick: 0.05, climb: 0.011, spread: 0.002, flash: 0.075, punch: 5, force: 2,
+      at: [0.1, -0.105, -0.36], turn: [0, 0.03, 0], muzzle: [0, 0.024, -0.12], slideTravel: 0.03, climb: 0.011, spread: 0.002, flash: 0.075, punch: 5, force: 2,
       hand: AWAY, reload: swapMagazine({ time: 1.35, boltTime: 0.35, tilt: [0.16, -0.1, -0.45], lift: [-0.02, 0.055, -0.06], drop: [-0.02, -0.42, 0.1], grab: { rest: AWAY, magazine: REST } }),
     },
     rifle: {
       key: 'Digit2', title: 'AR-15', build: models.rifle, automatic: true, interval: 0.08, capacity: 30, reserve: 120, boltLocks: true,
-      at: [0.105, -0.125, -0.4], turn: [0.015, 0.05, 0], muzzle: [0, 0.017, -0.35], slideTravel: 0.04, kick: 0.022, climb: 0.0065, spread: 0.006, flash: 0.12, punch: 8, force: 3,
+      at: [0.105, -0.125, -0.4], turn: [0.015, 0.05, 0], muzzle: [0, 0.017, -0.35], slideTravel: 0.04, climb: 0.0065, spread: 0.006, flash: 0.12, punch: 8, force: 3,
       hand: REST, reload: swapMagazine({ time: 1.9, boltTime: 0.5, tilt: [0.12, -0.12, -0.5], lift: [-0.01, 0.075, -0.12], drop: [-0.03, -0.45, 0.06], grab: { rest: REST, magazine: [-0.004, -0.07, 0.165] }, bolt: [-0.015, 0.05, 0.2] }),
     },
     shotgun: {
       key: 'Digit3', title: 'Дробовик', build: models.shotgun, automatic: false, interval: 0.8, capacity: 7, reserve: 28, pellets: 9, range: 50, pump: true,
-      at: [0.125, -0.135, -0.46], turn: [0, 0.03, 0], muzzle: [0, 0.04, -0.28], slideTravel: 0.07, kick: 0.09, climb: 0.03, spread: 0.045, flash: 0.17, punch: 3, force: 2.6,
+      at: [0.125, -0.135, -0.46], turn: [0, 0.03, 0], muzzle: [0, 0.04, -0.28], slideTravel: 0.07, climb: 0.03, spread: 0.045, flash: 0.17, punch: 3, force: 2.6,
       hand: REST, reload: loadShells,
     },
   };
@@ -379,7 +379,7 @@
       return [name, Object.fromEntries(Object.entries(weapon.build()).map(([part, data]) => [part, renderer.upload(data)]))];
     }));
     const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
-    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: 0, slide: 0, flash: 0, raise: 0, climb: 0, tracers: [], shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null };
+    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null };
 
     const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
@@ -402,6 +402,11 @@
       const [rx, ry] = [x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)];
       const [py, pz] = [ry * Math.cos(pitch) - z * Math.sin(pitch), ry * Math.sin(pitch) + z * Math.cos(pitch)];
       return [rx * Math.cos(yaw) + pz * Math.sin(yaw), py, -rx * Math.sin(yaw) + pz * Math.cos(yaw)];
+    };
+    const applyRecoil = (recoil, offset, steady) => {
+      const turn = recoil.turn().map((value, i) => value + steady[i]);
+      const [before, after] = [steady, turn].map((angles) => rotate(recoil.pivot, angles));
+      return { turn, offset: recoil.shift().map((value, i) => offset[i] + value + before[i] - after[i]) };
     };
     const muzzleView = (weapon, offset = weapon.at, turn = weapon.turn) => rotate(weapon.muzzle, turn).map((value, i) => value + offset[i]);
     const muzzleWorld = (weapon) => {
@@ -469,10 +474,12 @@
     const stepPump = (dt) => {
       const before = state.pumped;
       state.pumped += dt;
+      if (before === 0) state.recoil.pump('pull');
       if (state.waiting !== null && (state.waiting -= dt) <= 0) {
         Object.assign(state, { waiting: null, pumped: 0 });
         sound.play('pump', state.name);
       } else if (before < PUMP_TIME * 0.3 && state.pumped >= PUMP_TIME * 0.3 && !state.reload) eject(WEAPONS[state.name]);
+      if (before < PUMP_TIME * 0.5 && state.pumped >= PUMP_TIME * 0.5) state.recoil.pump('push');
     };
 
     const slideShift = (weapon) => {
@@ -543,16 +550,15 @@
       else eject(weapon);
       state.locked = Boolean(weapon.boltLocks) && store.loaded === 0;
       Object.assign(state, { cooldown: weapon.interval, slide: 1, flash: 1, flashTurn: Math.random() * 3, last: hits.find(({ target }) => target) ?? hits[0], shots: state.shots + 1 });
-      state.recoil = Math.min(1.6, state.recoil + 1);
+      state.recoil.shot();
       const climb = weapon.climb * (0.8 + Math.random() * 0.4);
-      game.pl.pitch = clamp(game.pl.pitch + climb, -1.5, 1.5);
+      state.rise += climb;
       game.pl.yaw += spread(weapon.climb * 0.35);
-      state.climb += climb * 0.6;
       sound.play('shot', state.name);
     };
 
     const select = (name) => {
-      Object.assign(state, { name: state.name === name ? null : name, trigger: false, raise: 0, recoil: 0, flash: 0, cooldown: 0.2, reload: null, waiting: null, pumped: Infinity, tilt: REST, lift: REST });
+      Object.assign(state, { name: state.name === name ? null : name, trigger: false, raise: 0, recoil: window.__createRecoil(name), flash: 0, climb: 0, rise: 0, cooldown: 0.2, reload: null, waiting: null, pumped: Infinity, tilt: REST, lift: REST });
       state.locked = Boolean(WEAPONS[state.name]?.boltLocks) && ammo[state.name].loaded === 0;
       state.hand = WEAPONS[state.name]?.hand ?? REST;
       if (state.name) sound.play('raise', state.name);
@@ -636,7 +642,7 @@
         if (!weapon.automatic || !ammo[state.name].loaded) state.trigger = false;
       }
       const fade = (speed) => Math.exp(-dt * speed);
-      state.recoil *= fade(13);
+      state.recoil.step(dt);
       state.slide *= fade(24);
       const pose = state.reload ? weapon.reload.pose(state.reload.time, state.reload.plan) : { tilt: REST, lift: REST, hand: weapon.hand };
       const approach = (current, target, speed) => current.map((value, i) => value + (target[i] - value) * (1 - fade(speed)));
@@ -645,9 +651,11 @@
       state.hand = approach(state.hand, pose.hand, 30);
       state.flash = state.flash > 0.12 ? state.flash * fade(38) : 0;
       state.raise += (1 - state.raise) * (1 - fade(9));
+      const rise = state.rise * (1 - fade(45));
       const settle = state.climb * (1 - fade(7));
-      state.climb -= settle;
-      game.pl.pitch -= settle;
+      state.rise -= rise;
+      state.climb += rise * 0.6 - settle;
+      game.pl.pitch = clamp(game.pl.pitch + rise - settle, -1.5, 1.5);
       const { yaw, pitch, x, y } = game.pl;
       state.sway = [[yaw, state.yaw], [pitch, state.pitch]].map(([current, before], i) =>
         clamp(state.sway[i] * fade(9) + clamp(current - before, -0.2, 0.2) * 0.12, -0.03, 0.03));
@@ -656,12 +664,13 @@
       state.pace = (state.pace ?? 0) * fade(8) + Math.min(1, walked / dt / 3 || 0) * (1 - fade(8));
       Object.assign(state, { yaw, pitch, position: [x, y] });
       const bob = [Math.sin(state.stride) * 0.007 * state.pace, -Math.abs(Math.cos(state.stride)) * 0.008 * state.pace];
-      const offset = [
+      const held = [
         weapon.at[0] - state.sway[0] + bob[0],
         weapon.at[1] - state.sway[1] + bob[1] - (1 - state.raise) * 0.25,
-        weapon.at[2] + state.recoil * weapon.kick,
+        weapon.at[2],
       ].map((value, i) => value + state.lift[i]);
-      const turn = [state.recoil * weapon.kick * 1.5 - (1 - state.raise) * 0.7, state.sway[0] * 1.5, 0].map((value, i) => value + weapon.turn[i] + state.tilt[i]);
+      const steady = [(state.raise - 1) * 0.7, state.sway[0] * 1.5, 0].map((value, i) => value + weapon.turn[i] + state.tilt[i]);
+      const { offset, turn } = applyRecoil(state.recoil, held, steady);
       state.tracers = state.tracers.filter((tracer) => (tracer.age += dt) < 0.12);
       renderer.clear();
       renderer.drawGlow(state.tracers.flatMap(tracerQuads));
@@ -702,6 +711,12 @@
       button.blur();
       if (button.dataset.weapon !== state.name) select(button.dataset.weapon);
     });
+    window.__gunView = (pitch, yaw, roll, camera) => {
+      if (!armed()) return [pitch, yaw, roll];
+      const { turn, zoom } = state.recoil.view();
+      camera.fov *= 1 + zoom;
+      return [pitch + turn[0], yaw + turn[1], roll + turn[2]];
+    };
     window.__weapon = { state, ammo, supplies, select, fire, pull, reload, people };
   };
 

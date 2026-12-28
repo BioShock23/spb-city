@@ -102,6 +102,11 @@ export const mainPatches = [
     to: '58+Math.min(14,Math.abs(Io.v)*.36)',
   },
   {
+    why: 'камера вздрагивает от выстрела (src/recoil.js)',
+    from: 'on.position.copy(n),on.rotation.set(s,o,(_0.roll||0)+a)',
+    to: 'window.__gunView&&([s,o,a]=window.__gunView(s,o,a,on)),on.position.copy(n),on.rotation.set(s,o,(_0.roll||0)+a)',
+  },
+  {
     why: 'скорость показывает приборка, второй раз не нужно',
     from: 're=="car"?["",Math.round(Math.abs(Io.v)*3.6)+" ',
     to: 're=="car"?["",""&&" ',
