@@ -9,6 +9,9 @@
   const RUN_SPEED = 4.2;
   const BODY_RADIUS = 0.27;
   const VOLLEY = 0.05;
+  const CAR = { length: 2.45, width: 1.2 };
+  const NOTICE_TIME = 1.7;
+  const RUN_ACCELERATION = 13;
 
   const fallAmount = (age) => Math.min(1, age / FALL) ** 2;
 
@@ -44,6 +47,8 @@
     const fallen = new Map();
     const pools = window.__createPools(game);
     const running = new Map();
+    const dodging = new Map();
+    let avoided = 0;
     const now = () => game.G.uTime.value;
     const fallSign = (man, forward, dir) => {
       const gait = running.get(man)?.walk ?? man.pk?.wk;
@@ -111,6 +116,98 @@
       running.delete(man);
     };
 
+    const canStand = (x, y) => !game.inB(x, y) && game.ground(x, y, 1) !== null;
+
+    const shift = (man, dx, dy) => {
+      if (canStand(man.x + dx, man.y + dy)) Object.assign(man, { x: man.x + dx, y: man.y + dy });
+      else if (canStand(man.x + dx, man.y)) man.x += dx;
+      else if (canStand(man.x, man.y + dy)) man.y += dy;
+    };
+
+    const stopDodge = (man) => {
+      const dodge = dodging.get(man);
+      if (!dodge) return;
+      if (man.pk && dodge.walk && !running.has(man)) man.pk.wk = dodge.walk;
+      dodging.delete(man);
+    };
+
+    const walkAround = (man, along, across, [s, c], dt) => {
+      const depth = CAR.width - Math.abs(across);
+      if (depth <= 0 || Math.abs(along) >= CAR.length) return;
+      const out = Math.sign(across || 1) * Math.min(depth, 2.6 * dt);
+      const pass = Math.sign(along || 1) * 1.4 * dt;
+      shift(man, c * out + s * pass, -s * out + c * pass);
+    };
+
+    const startDodge = (man, across, [s, c]) => {
+      const side = Math.sign(across || Math.random() - 0.5);
+      const free = (way) => canStand(man.x + c * way * 1.5, man.y - s * way * 1.5);
+      dodging.set(man, {
+        side: free(side) || !free(-side) ? side : -side,
+        since: now() + (isChild(man) ? 0 : 0.08 + Math.random() * 0.34),
+        speed: 0,
+        limit: 3.7 + Math.random() * 1.5,
+        walk: man.pk?.wk,
+      });
+    };
+
+    const flee = (man, dodge, { danger, passing }, [s, c], pace, dt) => {
+      const time = now();
+      if (time < dodge.since) return;
+      const limit = danger ? Math.min(dodge.limit, 1.7 + pace * 0.45) : 0;
+      const change = RUN_ACCELERATION * dt;
+      dodge.speed += Math.min(change, Math.max(-change, limit - dodge.speed));
+      if (!danger && dodge.speed < 0.2) {
+        if (passing) man.act = { c: 'fear', e: time + 0.35, yaw: man.yaw };
+        else stopDodge(man);
+        return;
+      }
+      const [dx, dy] = [c * dodge.side, -s * dodge.side];
+      const yaw = Math.atan2(dx, dy);
+      const turn = Math.atan2(Math.sin(yaw - (man.yaw || 0)), Math.cos(yaw - (man.yaw || 0)));
+      man.yaw = (man.yaw || 0) + turn * Math.min(1, dt * 11);
+      man.act = { c: 'fear', e: time + 0.35, yaw };
+      man.lv = time + 1.5;
+      if (man.pk && !man.pk.busy && dodge.speed > 2) man.pk.wk = 'run';
+      shift(man, dx * dodge.speed * dt, dy * dodge.speed * dt);
+    };
+
+    const avoidCar = () => {
+      const dt = Math.min(0.05, Math.max(0, now() - avoided));
+      avoided = now();
+      const car = window.__car?.car;
+      if (!dt) return;
+      if (game.mode !== 'car' || !car) {
+        for (const man of dodging.keys()) stopDodge(man);
+        return;
+      }
+      const pace = Math.hypot(car.v, car.vl);
+      const nose = [Math.sin(car.a), Math.cos(car.a)];
+      const course = pace > 0.5 ? [(nose[0] * car.v + nose[1] * car.vl) / pace, (nose[1] * car.v - nose[0] * car.vl) / pace] : nose;
+      const men = crowd().filter((man) => man.x !== undefined && !man.hid && !man.sit && !fallen.has(man));
+      const leaders = new Set(men.filter((man) => man.ld).map((man) => man.ld));
+      const present = new Set(men);
+      for (const man of dodging.keys()) if (!present.has(man)) stopDodge(man);
+      for (const man of men) {
+        if (man.ld) continue;
+        const [dx, dy] = [man.x - car.x, man.y - car.y];
+        if (dx * dx + dy * dy > 3600 && !dodging.has(man)) continue;
+        const [along, across] = [dx * course[0] + dy * course[1], dx * course[1] - dy * course[0]];
+        if (pace <= 0.5 && !dodging.has(man)) {
+          walkAround(man, along, across, nose, dt);
+          continue;
+        }
+        const room = leaders.has(man) ? 0.7 : 0;
+        const width = (dodging.has(man) ? 2.5 : 1.6) + room;
+        const approaching = pace > 0.5 && along > -CAR.length && along < CAR.length + 1 + pace * NOTICE_TIME;
+        const danger = approaching && Math.abs(across) < width;
+        const passing = approaching && Math.abs(across) < width + 2.5;
+        if (danger && !dodging.has(man)) startDodge(man, across, course);
+        const dodge = dodging.get(man);
+        if (dodge) flee(man, dodge, { danger, passing }, course, pace, dt);
+      }
+    };
+
     const holdStill = (state, age) => {
       const { man } = state;
       man.hop = state.toss * 4 * Math.min(1, age / FALL) * (1 - Math.min(1, age / FALL));
@@ -125,7 +222,7 @@
       const strolls = man.tx !== undefined;
       if (man.sit || !(man.r || strolls) || man.ld || fallen.has(man)) return;
       const away = [man.x - from[0], man.y + from[2]];
-      if (!running.has(man)) running.set(man, { speed: man.v0, walk: man.pk?.wk });
+      if (!running.has(man)) running.set(man, { speed: man.v0, walk: dodging.get(man)?.walk ?? man.pk?.wk });
       running.get(man).until = now() + PANIC_TIME * (0.7 + Math.random() * 0.6);
       if (strolls) {
         const far = 25 / (Math.hypot(...away) || 1);
@@ -244,6 +341,7 @@
         const forward = facing(target);
         const state = { ...target, forward, since: now(), amount: 0, push: [0, 0], toss: 0, sign: fallSign(man, forward, dir) };
         if (kind === 'crowd') {
+          stopDodge(man);
           calm(man);
           breakGroup(man);
           man.act = { c: 'fear', e: Infinity };
@@ -255,6 +353,7 @@
         panic([target.x, 0, target.z]);
       },
       step() {
+        avoidCar();
         const time = now();
         const present = new Set(crowd());
         const bodies = [...fallen.values()].filter((state) => !state.buried);
@@ -284,6 +383,7 @@
           if (time >= until || until - time > PANIC_TIME * 2) calm(man);
       },
       fallen,
+      dodging,
       pools,
       running,
     };
