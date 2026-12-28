@@ -360,12 +360,13 @@
     const world = createWorld(game, people);
     const sound = createSound(game);
     const smoke = window.__smoke.createSmoke();
+    const sprint = window.__sprint.createSprint();
     const shells = window.__createShells(game, { onLand: (name, loudness) => sound.play('casing', name, loudness) });
     const meshes = Object.fromEntries(Object.entries(WEAPONS).map(([name, weapon]) => {
       return [name, Object.fromEntries(Object.entries(weapon.build()).map(([part, data]) => [part, renderer.upload(data)]))];
     }));
     const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
-    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null, aiming: false, aim: createAim() };
+    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], tapped: false, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null, aiming: false, aim: createAim() };
 
     const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
@@ -453,7 +454,7 @@
         }
       }
       if (state.reload) return;
-      state.trigger = true;
+      Object.assign(state, { trigger: true, tapped: false });
       if (loaded > 0) return;
       state.trigger = false;
       sound.play('dry');
@@ -504,6 +505,16 @@
         held: { shift: state.hand.map((value, i) => value - weapon.grab[i]), turn: state.handTurn, pivot: weapon.grip.map((value, i) => value + weapon.grab[i]) },
       }[place];
       return { frame: {}, slide, magazine, hand: state.hand[1] < -0.45 ? null : hand };
+    };
+
+    const freeHand = ({ grip }, offset, turn, phase) => {
+      const free = sprint.hand(phase);
+      const gripped = rotate(grip.map((value, i) => value + state.hand[i]), turn).map((value, i) => value + offset[i]);
+      return {
+        offset: mix(gripped, free.at, sprint.raise),
+        turn: mix(turn.map((value, i) => value + state.handTurn[i]), free.turn, sprint.raise),
+        parts: { hand: { shift: grip.map((value) => -value) } },
+      };
     };
 
     const dropped = ({ name, offset, turn, velocity, spin, age }) => ({
@@ -571,6 +582,7 @@
       state.locked = Boolean(weapon.boltLocks) && store.loaded === 0;
       Object.assign(state, { cooldown: weapon.interval, slide: 1, flash: 1, flashTurn: Math.random() * 3, last: hits.find(({ target }) => target) ?? hits[0], shots: state.shots + 1 });
       state.recoil.shot();
+      sprint.interrupt();
       smoke.shot(muzzle, barrel(turn), weapon.smoke);
       const climb = weapon.climb * (0.8 + Math.random() * 0.4);
       state.rise += climb;
@@ -674,16 +686,15 @@
       stepReload(dt);
       stepPump(dt);
       if (ammo[state.name].loaded === 0 && state.cooldown < -0.15 && canReload()) reload();
-      if (state.trigger && state.cooldown <= 0 && !state.reload) {
+      if (state.trigger && state.cooldown <= 0 && !state.reload && sprint.ready) {
         fire();
-        if (!weapon.automatic || !ammo[state.name].loaded) state.trigger = false;
+        if (!weapon.automatic || !ammo[state.name].loaded || state.tapped) state.trigger = false;
       }
       const fade = (speed) => Math.exp(-dt * speed);
       state.recoil.step(dt);
       state.aim.step(VIEWS[state.name], state.aiming && !state.reload && state.raise > 0.6, dt);
       const aim = state.aim.value;
       const loose = 1 - aim * 0.8;
-      hud.aim.style.opacity = 1 - aim;
       state.slide *= fade(24);
       const pose = state.reload ? state.reload.pose(state.reload.time) : { gun: { shift: REST, turn: REST }, hand: { shift: weapon.hand, turn: REST } };
       const approach = (current, target, speed) => current.map((value, i) => value + (target[i] - value) * (1 - fade(speed)));
@@ -701,18 +712,22 @@
       const { yaw, pitch, x, y } = game.pl;
       state.sway = [[yaw, state.yaw], [pitch, state.pitch]].map(([current, before], i) =>
         clamp(state.sway[i] * fade(9) + clamp(current - before, -0.2, 0.2) * 0.12, -0.03, 0.03));
-      const walked = Math.min(0.5, Math.hypot(x - state.position[0], y - state.position[1]));
-      state.stride += walked * 3.4;
+      const walked = Math.min(1, Math.hypot(x - state.position[0], y - state.position[1]));
+      sprint.step(dt, { speed: walked / dt || 0, reloading: Boolean(state.reload) });
+      hud.aim.style.opacity = (1 - aim) * clamp(1 - sprint.carry, 0, 1);
+      const phase = game.pl.bob || 0;
+      const calm = state.pace * clamp(1 - sprint.carry, 0, 1);
       state.pace = (state.pace ?? 0) * fade(8) + Math.min(1, walked / dt / 3 || 0) * (1 - fade(8));
       Object.assign(state, { yaw, pitch, position: [x, y] });
-      const bob = [Math.sin(state.stride) * 0.007 * state.pace, -Math.abs(Math.cos(state.stride)) * 0.008 * state.pace];
-      const place = mix(weapon.at, eyePlace(VIEWS[state.name]), aim);
+      const bob = [Math.sin(phase * 2) * 0.007 * calm, -Math.abs(Math.cos(phase * 2)) * 0.008 * calm];
+      const carried = sprint.place(state.name, weapon, phase);
+      const place = mix(carried.at, eyePlace(VIEWS[state.name]), aim);
       const held = [
         place[0] + (bob[0] - state.sway[0]) * loose,
         place[1] + (bob[1] - state.sway[1]) * loose - (1 - state.raise) * 0.25,
         place[2],
       ].map((value, i) => value + state.lift[i]);
-      const steady = [(state.raise - 1) * 0.7, state.sway[0] * 1.5 * loose, 0].map((value, i) => value + weapon.turn[i] * (1 - aim) + state.tilt[i]);
+      const steady = [(state.raise - 1) * 0.7, state.sway[0] * 1.5 * loose, 0].map((value, i) => value + carried.turn[i] * (1 - aim) + state.tilt[i]);
       const { offset, turn } = applyRecoil(state.recoil, held, steady);
       state.held = { offset, turn };
       smoke.step(dt, muzzleWorld(weapon, offset, turn), barrel(turn));
@@ -722,7 +737,10 @@
       renderer.drawGlow(state.tracers.flatMap(tracerQuads));
       const view = { lens: lens(), light: updateLight(), flash: state.flash * 3 };
       drawSmoke(view.light);
-      renderer.drawWeapon(meshes[state.name], { offset, turn, parts: placeParts(weapon), ...view });
+      const { hand, ...parts } = placeParts(weapon);
+      renderer.drawWeapon(meshes[state.name], { offset, turn, parts, ...view });
+      const support = sprint.raise > 0.01 ? freeHand(weapon, offset, turn, phase) : hand && { offset, turn, parts: { hand } };
+      if (support) renderer.drawWeapon(meshes[state.name], { ...support, ...view });
       renderer.drawReticle(reticleQuad(offset, turn));
       for (const { model, ...placed } of state.dropped.map(dropped)) renderer.drawWeapon(model, { ...placed, ...view });
       if (state.flash) renderer.drawGlow(flashQuads(weapon, offset, turn), aim > 0.5);
@@ -738,7 +756,7 @@
       if (event.button === 2) state.aiming = true;
     }, true);
     addEventListener('mouseup', (event) => {
-      if (event.button === 0 && WEAPONS[state.name]?.automatic) state.trigger = false;
+      if (event.button === 0 && WEAPONS[state.name]?.automatic) Object.assign(state, sprint.ready ? { trigger: false } : { tapped: true });
       if (event.button === 2) state.aiming = false;
     }, true);
     addEventListener('contextmenu', (event) => document.pointerLockElement && event.preventDefault(), true);
@@ -771,13 +789,15 @@
     });
     const lookSpeed = () => (armed() ? 1 - VIEWS[state.name].zoom * state.aim.value : 1);
     const walkSpeed = () => (armed() ? 1 - (1 - WALK) * state.aim.value : 1);
+    const running = (wanted, forward) => sprint.ask(wanted, forward, Boolean(armed()) && (state.aiming || state.trigger));
     window.__gunView = (pitch, yaw, roll, camera) => {
       if (!armed()) return [pitch, yaw, roll];
       const { turn, zoom } = state.recoil.view();
       camera.fov *= (1 + zoom) * lookSpeed();
-      return [pitch, yaw, roll].map((value, i) => value + turn[i] * (1 - 0.35 * state.aim.value) + state.tilt[i] * RELOAD_LOOK[i]);
+      const jolt = sprint.look(game.pl.bob || 0);
+      return [pitch, yaw, roll].map((value, i) => value + jolt[i] + turn[i] * (1 - 0.35 * state.aim.value) + state.tilt[i] * RELOAD_LOOK[i]);
     };
-    window.__weapon = { lookSpeed, walkSpeed, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
+    window.__weapon = { lookSpeed, walkSpeed, running, sprint, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
   };
 
   const waiting = setInterval(() => {

@@ -112,9 +112,19 @@ export const mainPatches = [
     to: 'C*=v1.sens*(window.__weapon?.lookSpeed()??1),Io.look=0',
   },
   {
-    why: 'в прицеле шаг медленнее и нельзя бежать (src/aim.js)',
+    why: 'в прицеле шаг медленнее (src/aim.js), бег прерывают прицел и стрельба (src/sprint.js)',
     from: 'jl.walk(t,e,n,o,$0)',
-    to: 'jl.walk(t,e*(window.__weapon?.walkSpeed()??1),n*(window.__weapon?.walkSpeed()??1),o&&!window.__weapon?.state.aiming,$0)',
+    to: 'jl.walk(t,e*(window.__weapon?.walkSpeed()??1),n*(window.__weapon?.walkSpeed()??1),window.__weapon?window.__weapon.running(o,e):o,$0)',
+  },
+  {
+    why: 'рывок по двойному Shift быстрее обычного бега (src/sprint.js)',
+    from: 'let ut=(X?11:4.2)*(1-.55*e.drag)/ft',
+    to: 'let ut=(X?11*(window.__weapon?.sprint.boost()??1):4.2)*(1-.55*e.drag)/ft',
+  },
+  {
+    why: 'на бегу шаги шире, а не чаще: камера, звук шагов и оружие идут в одном темпе (src/sprint.js)',
+    from: 'e.bob+=Math.min(Be,_t?It?2.2:0:20)*nt*1.75',
+    to: 'e.bob+=window.__sprint.cadence(Math.min(Be,_t?It?2.2:0:20))*nt',
   },
   {
     why: 'скорость показывает приборка, второй раз не нужно',
