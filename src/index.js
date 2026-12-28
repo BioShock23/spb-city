@@ -8,6 +8,7 @@ import { createHooks } from './engine-hooks.js';
 import { createPeople } from './people/index.js';
 import { holdControlsOfDead } from './player/health/controls.js';
 import { startHealth } from './player/health.js';
+import { createChase } from './police/chase/index.js';
 import { startPolice } from './police/index.js';
 import { startMenu } from './ui/menu.js';
 import { addButtons } from './ui/touch/buttons.js';
@@ -36,7 +37,7 @@ const start = (game, { crowd, look }) => {
   startMenu(game);
   const weapon = startWeapon(game, { people, gunModels, witness: (men, scared) => police.witness(men, scared) });
   if (weapon) {
-    police = startPolice(game, { weapon, health });
+    police = startPolice(game, { weapon, health, createChase: (parts) => createChase({ ...parts, crash }) });
     startTouch({ buttons, weapon, look, car });
   }
   const drawWorld = (kit) => {
