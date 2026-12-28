@@ -62,7 +62,7 @@ html = cutBetween(html, '<section id="arts"', '<div id="map">');
 html = replaceOnce(html, 'Весь город в одном файле. ptikh.net/spb', 'Весь город в браузере');
 html = replaceOnce(html, '© участники OpenStreetMap</a>', '© участники OpenStreetMap</a>' + credit);
 
-html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/porsche.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}</script></body></html>`);
+html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}</script></body></html>`);
 
 const dist = new URL('dist/', root);
 rmSync(dist, { recursive: true, force: true });
