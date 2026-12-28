@@ -7,12 +7,12 @@ const FPS = 60;
 const STRANGERS = [0, 1, 3, 6, 10, 15];
 
 /** Город, игрок и запущенная полиция. Время идёт только через run. */
-export const createPoliceStand = async ({ seed = 1, touch = false, html = '', ...options } = {}) => {
+export const createPoliceStand = async ({ seed = 1, touch = false, html = '', createChase, ...options } = {}) => {
   const { clock, document } = createWorld({ seed, touch, html });
   const town = createTown(options);
   const { game } = town;
   const { start } = await loadPolice();
-  const police = start(game, { weapon: town.weapon, health: town.health, clock });
+  const police = start(game, { weapon: town.weapon, health: town.health, clock, createChase });
 
   const stand = {
     town, game, police, document,
@@ -34,6 +34,8 @@ export const createPoliceStand = async ({ seed = 1, touch = false, html = '', ..
         each(i / FPS);
       }
     },
+    /** Один долгий кадр. */
+    skip: (ms) => clock.frame(ms),
     runUntil(ready, limit = 60) {
       for (let i = 0; i < limit * FPS; i++) {
         if (ready()) return i / FPS;

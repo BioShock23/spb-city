@@ -1,70 +1,253 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { startPolice } from '../../src/police/index.js';
-import { createTown } from '../support/police-town.js';
-import { createWorld } from '../support/world.js';
+import { createChaseDouble } from '../support/police-chase-double.js';
+import { createGrid } from '../support/police-roads-map.js';
+import { createPoliceStand } from '../support/police-stand.js';
+import { loadPoliceChase } from '../support/subjects/police-chase.js';
 
-const start = () => {
-  const { clock, document } = createWorld();
-  const { game, weapon, health } = createTown();
-  const calls = [];
-  const chase = { units: [], active: false, lights() {} };
-  for (const name of ['dismiss', 'hold', 'step']) chase[name] = () => void calls.push(name);
-  let given = null;
-  const createChase = (links) => {
-    given = links;
-    return chase;
-  };
-  const police = startPolice(game, { weapon, health, createChase });
-  return { clock, document, health, chase, calls, police, given };
+const FRAME = 1 / 60;
+
+/** Полиция с записывающей погоней. */
+const standWithChase = async ({ units, ...options } = {}) => {
+  const chase = createChaseDouble({ units });
+  const stand = await createPoliceStand({
+    ...options,
+    createChase(links) {
+      chase.links = links;
+      return chase;
+    },
+  });
+  chase.calls.length = 0;
+  return { stand, chase };
 };
 
-test('StartPolice_WithChase_GivesItWantedAndSight', () => {
+test('Step_EveryFrame_ChaseGetsFrameTime', async () => {
+  // Arrange
+  const { stand, chase } = await standWithChase();
+
   // Act
-  const { given, police, chase } = start();
+  stand.run(0.5);
 
   // Assert
-  assert.equal(given.wanted.state, police.state);
-  assert.equal(given.sees({ x: 0, y: 5 }, 1.6), true);
-  assert.equal(given.sees({ x: 0, y: 100 }, 1.6), false);
-  assert.equal(given.sees({ x: 0, y: 100 }, 1.6, 120), true);
-  assert.equal(given.onScreen({ x: 0, y: 5 }, 0), true);
-  assert.equal(police.lights, chase.lights);
+  assert.equal(chase.count('step'), 30);
+  assert.equal(chase.count('hold'), 0);
+  assert.ok(chase.calls.slice(1).every(([, dt]) => Math.abs(dt - FRAME) < 1e-9));
 });
 
-test('Frame_Playing_StepsChase', () => {
+test('Step_LongFrame_IsLimited', async () => {
   // Arrange
-  const { clock, calls } = start();
+  const { stand, chase } = await standWithChase();
+  stand.run(FRAME);
+  chase.calls.length = 0;
 
   // Act
-  clock.frame();
+  stand.skip(2000);
 
   // Assert
-  assert.deepEqual(calls, ['step']);
+  assert.deepEqual(chase.calls, [['step', 0.05]]);
 });
 
-test('Frame_MenuOpen_HoldsChase', () => {
+for (const screen of ['menu', 'tour', 'pho', 'cine', 'mapon'])
+  test(`Pause_Screen${screen}Open_ChaseIsHeldAndDoesNotMove`, async () => {
+    // Arrange
+    const { stand, chase } = await standWithChase();
+    stand.document.body.classList.add(screen);
+
+    // Act
+    stand.run(0.5);
+
+    // Assert
+    assert.equal(chase.count('hold'), 30);
+    assert.equal(chase.count('step'), 0);
+  });
+
+test('Pause_ScreenClosed_ChaseContinues', async () => {
   // Arrange
-  const { clock, calls, document } = start();
-  document.body.classList.add('menu');
+  const { stand, chase } = await standWithChase();
+  stand.document.body.classList.add('menu');
+  stand.run(0.5);
+  stand.document.body.classList.remove('menu');
+  chase.calls.length = 0;
 
   // Act
-  clock.frame();
+  stand.run(0.5);
 
   // Assert
-  assert.deepEqual(calls, ['hold']);
+  assert.equal(chase.count('step'), 30);
+  assert.equal(chase.count('hold'), 0);
 });
 
-test('Death_OnlyChaseActive_DismissesChase', () => {
+test('Death_WhileWanted_ChaseIsDismissed', async () => {
   // Arrange
-  const { clock, calls, health, chase } = start();
-  chase.active = true;
-  health.state.dead = 0.5;
+  const { stand, chase } = await standWithChase({ units: [{ body: { x: 0, y: 50, yaw: 0 } }] });
+  stand.wantedLevel(2);
+  stand.run(1);
 
   // Act
-  clock.frame();
+  stand.town.health.state.dead = 0.5;
+  stand.run(0.1);
 
   // Assert
-  assert.deepEqual(calls, ['dismiss', 'step']);
+  assert.equal(chase.count('dismiss'), 1);
+  assert.equal(stand.police.state.level, 0);
+});
+
+test('Death_NoStarsButCarsLeft_ChaseIsDismissed', async () => {
+  // Arrange
+  const { stand, chase } = await standWithChase({ units: [{ body: { x: 0, y: 50, yaw: 0 } }] });
+
+  // Act
+  stand.town.health.state.dead = 0.5;
+  stand.run(0.1);
+
+  // Assert
+  assert.equal(chase.count('dismiss'), 1);
+});
+
+test('Death_NoPoliceAround_ChaseIsLeftAlone', async () => {
+  // Arrange
+  const { stand, chase } = await standWithChase();
+
+  // Act
+  stand.town.health.state.dead = 0.5;
+  stand.run(0.1);
+
+  // Assert
+  assert.equal(chase.count('dismiss'), 0);
+});
+
+test('Lights_FromEngine_GoToChase', async () => {
+  // Arrange
+  const { stand, chase } = await standWithChase();
+  const uniform = {};
+
+  // Act
+  stand.police.lights(uniform);
+
+  // Assert
+  assert.equal(chase.count('lights'), 1);
+  assert.equal(chase.calls[0][1], uniform);
+});
+
+test('Links_ToChase_GiveGameAndSharedWantedState', async () => {
+  // Arrange
+  const { stand, chase } = await standWithChase();
+  stand.attack('person');
+  stand.run(2);
+  const before = stand.police.state.unseen;
+
+  // Act
+  chase.links.wanted.seen({ x: 5, y: 6, height: 1 });
+
+  // Assert
+  assert.equal(chase.links.game, stand.game);
+  assert.equal(chase.links.wanted.state, stand.police.state);
+  assert.ok(before > 1.5);
+  assert.deepEqual([stand.police.state.unseen, stand.police.state.spot], [0, { x: 5, y: 6, height: 1 }]);
+});
+
+for (const [name, distance, reach, seen] of [
+  ['WithinUsualRange', 59, undefined, true],
+  ['BeyondUsualRange', 61, undefined, false],
+  ['BeyondUsualButWithinGivenRange', 100, 110, true],
+  ['BeyondGivenRange', 111, 110, false],
+])
+  test(`Sees_Player${name}_${seen ? 'IsSeen' : 'IsNotSeen'}`, async () => {
+    // Arrange
+    const { chase } = await standWithChase();
+
+    // Act
+    const result = chase.links.sees({ x: 0, y: distance }, 1.9, reach);
+
+    // Assert
+    assert.equal(result, seen);
+  });
+
+test('Sees_WallBetween_IsNotSeenEvenWithLongRange', async () => {
+  // Arrange
+  const { chase } = await standWithChase({ walls: [{ left: -10, right: 10, low: 40, high: 42 }] });
+
+  // Act
+  const result = chase.links.sees({ x: 0, y: 100 }, 1.9, 110);
+
+  // Assert
+  assert.equal(result, false);
+});
+
+for (const [name, place, visible] of [
+  ['FarAhead', { x: 0, y: 150 }, true],
+  ['BeyondView', { x: 0, y: 230 }, false],
+  ['Behind', { x: 0, y: -100 }, false],
+  ['RightBehindPlayer', { x: 0, y: -10 }, true],
+])
+  test(`OnScreen_Place${name}_${visible ? 'IsVisible' : 'IsNotVisible'}`, async () => {
+    // Arrange
+    const { chase } = await standWithChase();
+
+    // Act
+    const result = chase.links.onScreen(place, 0);
+
+    // Assert
+    assert.equal(result, visible);
+  });
+
+/** Игрок едет на машине на север с этой скоростью. */
+const driveFor = (stand, seconds, speed, each = () => {}) => stand.run(seconds, (time) => {
+  stand.player.y += speed * FRAME;
+  each(time);
+});
+
+for (const [mode, speed, comes] of [['car', 8, false], ['car', 3, true], ['walk', 8, true]])
+  test(`FootPolice_ModeIs${mode}AtSpeed${speed}_${comes ? 'Comes' : 'DoesNotCome'}`, async () => {
+    // Arrange
+    const { stand } = await standWithChase({ mode });
+    driveFor(stand, 2, speed);
+    stand.wantedLevel(3);
+    let most = 0;
+
+    // Act
+    driveFor(stand, 6, speed, () => (most = Math.max(most, stand.alive().length)));
+
+    // Assert
+    assert.equal(most > 0, comes);
+  });
+
+test('FootPolice_CarStopped_ComesAgain', async () => {
+  // Arrange
+  const { stand } = await standWithChase({ mode: 'car' });
+  driveFor(stand, 2, 12);
+  stand.wantedLevel(3);
+  driveFor(stand, 6, 12);
+  const whileDriving = stand.alive().length;
+
+  // Act
+  stand.run(4);
+
+  // Assert
+  assert.equal(whileDriving, 0);
+  assert.ok(stand.alive().length > 0);
+});
+
+test('RealChase_CrimeInCar_BringsCarsThenDeathRemovesThem', async () => {
+  // Arrange
+  const { createChase } = await loadPoliceChase();
+  const crash = { bodies: [] };
+  const roads = createGrid();
+  const stand = await createPoliceStand({
+    mode: 'car', drv: { x: 0, y: 0, a: 0, v: 0, vl: 0, g: 0 }, TR: [], roads: () => roads, shut: () => false,
+    createChase: (links) => createChase({ ...links, crash }),
+  });
+  stand.game.SN.siren = () => {};
+  stand.attack('person');
+  stand.run(6);
+  const came = crash.bodies.length;
+
+  // Act
+  stand.town.health.state.dead = 0.5;
+  stand.run(0.1);
+
+  // Assert
+  assert.ok(came > 0);
+  assert.deepEqual([crash.bodies, stand.game.still], [[], []]);
 });
