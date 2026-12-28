@@ -1,0 +1,39 @@
+const TIP_KEYS = 5;
+const KEY_NAMES = { Space: 'Пробел', Backspace: '⌫' };
+const MODE_KEYS = new Set(['F', 'K', 'B', 'G', 'M', 'O']);
+const MENU_ONLY_KEYS = new Set(['H', 'Q']);
+const ARMED_MODES = new Set(['walk', 'roof', 'top', 'boat']);
+
+const AIM_KEY = { names: ['ПКМ'], label: 'целиться' };
+const CAR_KEY = { names: ['Z'], label: 'машина' };
+const DASH_KEY = { names: ['Shift', 'Shift'], label: 'рывок' };
+const WEAPON_KEYS = [
+  { names: ['ЛКМ'], label: 'стрелять' },
+  AIM_KEY,
+  { names: ['R'], label: 'перезарядить' },
+  { names: ['1', '2', '3'], label: 'оружие' },
+];
+const COMMON_KEYS = [
+  { names: ['T'], label: 'сменить время' },
+  { names: ['V'], label: 'звук' },
+  { names: ['O'], label: 'графика' },
+  { names: ['/'], label: 'поиск' },
+];
+
+export const parseHint = (text) => text.split(/,\s+(?=[^,]*—)/).flatMap((part) => {
+  const [keys, label] = part.split(/\s+—\s+/);
+  if (!label) return [];
+  const names = keys.split(/\s+(?:и|или|\+)\s+/).map((name) => KEY_NAMES[name] ?? name);
+  return [{ names, label: label.split(/\.\s/)[0] }];
+});
+
+/** Подсказка движка одной строкой превращается в полный список клавиш для меню и короткий для экрана. */
+export const listKeys = (hint, mode) => {
+  const walking = mode === 'walk';
+  const own = parseHint(hint).filter(({ names }) => names.length > 1 || !MODE_KEYS.has(names[0]));
+  const main = own.filter(({ names }) => !MENU_ONLY_KEYS.has(names[0])).slice(0, TIP_KEYS);
+  return {
+    legend: [...own, ...(walking ? [DASH_KEY] : []), ...(ARMED_MODES.has(mode) ? WEAPON_KEYS : []), ...COMMON_KEYS],
+    tips: walking ? [...main, AIM_KEY, CAR_KEY] : main,
+  };
+};
