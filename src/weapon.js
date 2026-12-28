@@ -331,7 +331,7 @@
   const createHud = () => {
     const style = document.createElement('style');
     style.textContent = `#gun{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-      #aim{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+      ${window.__hipfire.STYLE}
       #arms{position:fixed;z-index:1;right:24px;bottom:28px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
       #arms button{display:flex;align-items:center;gap:10px;padding:0;color:#fff;opacity:.5;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));transition:opacity .2s}
       #arms svg{display:block;height:28px;fill:currentColor;transition:height .16s ease-out}#arms kbd{width:10px;font:600 12px/1 system-ui,sans-serif;text-align:center}
@@ -346,6 +346,7 @@
     const [canvas, aim, label, ammo, crate] = [add('canvas', 'gun'), add('div', 'aim'), add('div', 'arms'), add('div', 'ammo'), add('div', 'crate')];
     label.innerHTML = Object.entries(WEAPONS).map(([name, { title }], i) => `<button data-weapon="${name}" aria-label="${title}">${ICONS[name]}<kbd>${i + 1}</kbd></button>`).join('');
     label.prepend(ammo);
+    aim.innerHTML = window.__hipfire.MARKS;
     ammo.innerHTML = '<b></b><span></span>';
     crate.innerHTML = `${CRATE_ICON}<span></span>`;
     document.getElementById('snap').after(canvas, aim, label, crate);
@@ -361,6 +362,7 @@
     const sound = createSound(game);
     const smoke = window.__smoke.createSmoke();
     const sprint = window.__sprint.createSprint();
+    const hipfire = window.__hipfire.createHipfire();
     const shells = window.__createShells(game, { onLand: (name, loudness) => sound.play('casing', name, loudness) });
     const meshes = Object.fromEntries(Object.entries(WEAPONS).map(([name, weapon]) => {
       return [name, Object.fromEntries(Object.entries(weapon.build()).map(([part, data]) => [part, renderer.upload(data)]))];
@@ -559,6 +561,16 @@
       hud.crate.children[1].textContent = `${Math.round(supplies.distance(crate))} м`;
     };
 
+    const coneNow = () => {
+      const [hip, aimed] = [hipfire.cone(state.name), WEAPONS[state.name].spread * VIEWS[state.name].spread];
+      return hip + (aimed - hip) * state.aim.value;
+    };
+
+    const drawCrosshair = () => {
+      hud.aim.style.opacity = clamp(1 - state.aim.value * 2, 0, 1) * clamp(1 - sprint.carry, 0, 1);
+      hud.aim.style.setProperty('--gap', `${(coneNow() * game.cam.projectionMatrix.elements[5] * innerHeight / 2).toFixed(1)}px`);
+    };
+
     const fire = () => {
       const weapon = WEAPONS[state.name];
       const store = ammo[state.name];
@@ -567,9 +579,9 @@
       const from = toWorld([0, 0, 0]);
       const { offset, turn } = state.held ?? { offset: weapon.at, turn: weapon.turn };
       const muzzle = muzzleWorld(weapon, offset, turn);
-      const scatter = weapon.spread * (1 + (VIEWS[state.name].spread - 1) * state.aim.value);
+      const cone = coneNow();
       const hits = Array.from({ length: weapon.pellets ?? 1 }, () => {
-        const direction = toWorld([spread(scatter), spread(scatter), -1], 0);
+        const direction = toWorld([...window.__hipfire.scatter(cone), -1], 0);
         const length = Math.hypot(...direction);
         const dir = direction.map((value) => value / length);
         const hit = world.trace(from, dir, weapon.range);
@@ -583,6 +595,7 @@
       Object.assign(state, { cooldown: weapon.interval, slide: 1, flash: 1, flashTurn: Math.random() * 3, last: hits.find(({ target }) => target) ?? hits[0], shots: state.shots + 1 });
       state.recoil.shot();
       sprint.interrupt();
+      hipfire.shot(state.name);
       smoke.shot(muzzle, barrel(turn), weapon.smoke);
       const climb = weapon.climb * (0.8 + Math.random() * 0.4);
       state.rise += climb;
@@ -595,6 +608,7 @@
       state.locked = Boolean(WEAPONS[state.name]?.boltLocks) && ammo[state.name].loaded === 0;
       Object.assign(state, { hand: WEAPONS[state.name]?.hand ?? REST, handTurn: REST, dropped: [] });
       state.aim.reset();
+      hipfire.reset();
       smoke.cool();
       if (state.name) sound.play('raise', state.name);
     };
@@ -713,8 +727,10 @@
       state.sway = [[yaw, state.yaw], [pitch, state.pitch]].map(([current, before], i) =>
         clamp(state.sway[i] * fade(9) + clamp(current - before, -0.2, 0.2) * 0.12, -0.03, 0.03));
       const walked = Math.min(1, Math.hypot(x - state.position[0], y - state.position[1]));
-      sprint.step(dt, { speed: walked / dt || 0, reloading: Boolean(state.reload) });
-      hud.aim.style.opacity = (1 - aim) * clamp(1 - sprint.carry, 0, 1);
+      const speed = walked / dt || 0;
+      sprint.step(dt, { speed, reloading: Boolean(state.reload) });
+      hipfire.step(state.name, dt, { speed, air: game.mode === 'walk' && game.pl.air });
+      drawCrosshair();
       const phase = game.pl.bob || 0;
       const calm = state.pace * clamp(1 - sprint.carry, 0, 1);
       state.pace = (state.pace ?? 0) * fade(8) + Math.min(1, walked / dt / 3 || 0) * (1 - fade(8));
@@ -797,7 +813,7 @@
       const jolt = sprint.look(game.pl.bob || 0);
       return [pitch, yaw, roll].map((value, i) => value + jolt[i] + turn[i] * (1 - 0.35 * state.aim.value) + state.tilt[i] * RELOAD_LOOK[i]);
     };
-    window.__weapon = { lookSpeed, walkSpeed, running, sprint, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
+    window.__weapon = { lookSpeed, walkSpeed, running, sprint, hipfire, coneNow, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
   };
 
   const waiting = setInterval(() => {
