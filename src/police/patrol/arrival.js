@@ -7,13 +7,16 @@ const FIRST = 3;
 const REPLACEMENT = 5;
 const APART = 5;
 const TRIES = 6;
+const TOO_FAST = 5;
 
 /** Расстояние по пути от игрока, на котором появляются полицейские. */
 export const NEAR = { from: 26, to: 58 };
 
-export const createArrival = ({ game, field, squad, sight, wanted, cops, alive }) => {
+export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops, alive }) => {
   const { state } = wanted;
   let wait = 0;
+
+  const drivesOff = () => game.mode === 'car' && suspect.motion.speed > TOO_FAST;
 
   const freeSlot = () => {
     const empty = cops.indexOf(null);
@@ -48,7 +51,7 @@ export const createArrival = ({ game, field, squad, sight, wanted, cops, alive }
     replace: () => (wait = Math.max(wait, REPLACEMENT - state.level * 0.6)),
     step(dt) {
       wait -= dt;
-      if (wait > 0 || state.unseen > TRAIL || !field.ready || alive().length >= COPS[state.level]) return;
+      if (wait > 0 || drivesOff() || state.unseen > TRAIL || !field.ready || alive().length >= COPS[state.level]) return;
       wait = spawn() ? between(0.5, 1.4) : 0.25;
     },
   };

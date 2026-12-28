@@ -1,5 +1,6 @@
 const TOUCHING = 1.5;
 const AROUND = 14;
+const HORIZON = 220;
 
 export const VIEW = 60;
 export const EYES = 1.62;
@@ -14,12 +15,12 @@ export const createSight = (game, world) => {
     return !world.trace([from.x, height, -from.y], [dx / length, dy / length, dz / length], length - 0.6, { people: false }).surface;
   };
 
-  /** Видит ли игрок человека, который стоит в этой точке. */
+  /** Видит ли игрок человека или машину в этой точке. */
   const onScreen = ({ x, y }, height) => {
     const { yaw } = game.pl;
     const [dx, dy] = [x - game.pl.x, y - game.pl.y];
     const length = Math.hypot(dx, dy);
-    return length < AROUND || ((dx * Math.sin(yaw) + dy * Math.cos(yaw)) / length > 0.45 && seesPlayer({ x, y }, height + EYES));
+    return length < AROUND || ((dx * Math.sin(yaw) + dy * Math.cos(yaw)) / length > 0.45 && seesPlayer({ x, y }, height + EYES, HORIZON));
   };
 
   return { seesPlayer, onScreen };

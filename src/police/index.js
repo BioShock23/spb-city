@@ -1,6 +1,6 @@
 import { everyFrame } from '../shared/frame.js';
 import { createHud } from './hud.js';
-import { drawCops } from './map.js';
+import { drawPolice } from './map.js';
 import { createPatrol } from './patrol.js';
 import { SCREENS } from './screens.js';
 import { createSight } from './sight.js';
@@ -8,9 +8,8 @@ import { createSuspect } from './suspect.js';
 import { createWanted } from './wanted.js';
 
 const FRESH_DEATH = 1.6;
-const NO_CHASE = { units: [], active: false, dismiss() {}, hold() {}, step() {}, lights() {} };
 
-export const startPolice = (game, { weapon, health, createChase = () => NO_CHASE }) => {
+export const startPolice = (game, { weapon, health, createChase }) => {
   const wanted = createWanted();
   const hud = createHud();
   const suspect = createSuspect(game, health);
@@ -57,6 +56,6 @@ export const startPolice = (game, { weapon, health, createChase = () => NO_CHASE
         wanted.crime(kind, suspect.spot());
       }
     },
-    drawMap: (canvas, scale, edge) => drawCops(canvas, game.pl, patrol.alive(), scale, edge),
+    drawMap: (canvas, scale, edge) => drawPolice(canvas, game.pl, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
   };
 };

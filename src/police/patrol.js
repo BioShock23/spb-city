@@ -21,7 +21,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
   const movement = createMovement(game, field);
   const shooting = createShooting({ game, weapon, health, squad, wanted, suspect, onWound });
   const { fight, search, leave } = createBehavior({ game, field, sight, wanted, movement, shooting });
-  const arrival = createArrival({ game, field, squad, sight, wanted, cops, alive });
+  const arrival = createArrival({ game, field, squad, sight, wanted, suspect, cops, alive });
   let figures = null;
 
   const remove = (slot) => {
