@@ -1,0 +1,13 @@
+const CRATE_MAGAZINES = 2;
+
+export const canReload = ({ loaded, reserve }, capacity) => reserve > 0 && loaded < capacity;
+
+export const roomFor = ({ loaded, reserve }, capacity) => Math.min(capacity - loaded, reserve);
+
+/** Перекладывает не больше count патронов из запаса в магазин. */
+export const moveRounds = (store, capacity, count) => {
+  const moved = Math.min(count, roomFor(store, capacity));
+  return { loaded: store.loaded + moved, reserve: store.reserve - moved };
+};
+
+export const restock = (reserve, weapon) => Math.min(weapon.reserve, reserve + weapon.capacity * CRATE_MAGAZINES);

@@ -1,4 +1,5 @@
 import { clamp, mix } from '../shared/math.js';
+import { smooth } from '../shared/smoothing.js';
 import { SHADER } from './reticle-shader.js';
 
 export { mix, SHADER };
@@ -9,8 +10,6 @@ export const VIEWS = {
   shotgun: { sight: [0, 0.0635, 0.082], window: [0.0062, 0.0042], distance: 0.14, time: 0.22, zoom: 0.18, spread: 1, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
 };
 export const WALK = 0.6;
-
-const smooth = (value) => value * value * (3 - 2 * value);
 
 export const createAim = () => {
   let progress = 0;

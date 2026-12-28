@@ -54,6 +54,24 @@ export const loadWeapon = () => {
         };
       },
     }),
-    modules: () => load('src/weapon/index.js'),
+    async modules() {
+      const { createPools } = await load('src/world/pools.js');
+      const { createPeople } = await load('src/people/index.js');
+      const { startWeapon } = await load('src/weapon/index.js');
+      return {
+        startWeapon(game, { witness }) {
+          const pools = createPools(game);
+          const people = createPeople(game, { pools, crowd: () => undefined, car: () => null });
+          const weapon = startWeapon(game, { people, gunModels: MODELS, witness });
+          return weapon && {
+            ...weapon,
+            draw(kit) {
+              pools.draw(kit);
+              weapon.draw(kit);
+            },
+          };
+        },
+      };
+    },
   });
 };
