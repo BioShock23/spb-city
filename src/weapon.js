@@ -1,156 +1,94 @@
 (() => {
   const MODES = new Set(['walk', 'roof', 'top', 'boat']);
   const RANGE = 350;
-  const STEEL = [0.075, 0.08, 0.09];
-  const STEEL_LIGHT = [0.17, 0.18, 0.2];
-  const POLYMER = [0.035, 0.036, 0.04];
-  const WOOD = [0.33, 0.13, 0.045];
-  const SKIN = [0.62, 0.38, 0.27];
-  const SLEEVE = [0.05, 0.075, 0.12];
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const spread = (amount) => (Math.random() - 0.5) * 2 * amount;
 
-  const createMesh = () => {
-    const data = [];
-    const bar = ({ at, size, bevel = 0.2, pitch = 0, yaw = 0, color }) => {
-      const [w, h, length] = size;
-      const c = Math.min(w, h) * bevel;
-      const [x, y] = [w / 2, h / 2];
-      const profile = [[x, -y + c], [x, y - c], [x - c, y], [-x + c, y], [-x, y - c], [-x, -y + c], [-x + c, -y], [x - c, -y]];
-      const [sp, cp, sy, cy] = [Math.sin(pitch), Math.cos(pitch), Math.sin(yaw), Math.cos(yaw)];
-      const turn = ([px, py, pz]) => {
-        const [ry, rz] = [py * cp - pz * sp, py * sp + pz * cp];
-        return [px * cy + rz * sy, ry, -px * sy + rz * cy];
+  const smooth = (value) => value * value * (3 - 2 * value);
+  const track = (keys, time) => {
+    const next = keys.findIndex(([at]) => at > time);
+    if (next === 0) return keys[0][1];
+    if (next < 0) return keys[keys.length - 1][1];
+    const [[start, from], [end, to]] = [keys[next - 1], keys[next]];
+    const part = smooth((time - start) / (end - start));
+    return from.map((value, i) => value + (to[i] - value) * part);
+  };
+
+  const REST = [0, 0, 0];
+  const AWAY = [-0.08, -0.5, 0.1];
+
+  const swapMagazine = ({ time, boltTime, tilt, lift, grab, drop, bolt }) => ({
+    steps: ({ dry, load }) => [
+      [time * 0.16, 'magazineOut'],
+      [time * 0.66, 'magazineIn'],
+      [time * 0.7, null, load],
+      ...(dry ? [[time + boltTime * 0.35, 'bolt', (state) => (state.locked = false)]] : []),
+    ],
+    duration: ({ dry }) => time + (dry ? boltTime : 0),
+    pose: (now, { dry }) => {
+      const end = time + (dry ? boltTime : 0);
+      return {
+        tilt: track([[0, REST], [time * 0.16, tilt], [time * 0.78, tilt], [end, REST]], now),
+        lift: track([[0, REST], [time * 0.16, lift], [time * 0.78, lift], [end, REST]], now),
+        magazine: track([[time * 0.16, REST], [time * 0.34, drop], [time * 0.46, AWAY], [time * 0.7, REST]], now),
+        hand: track([
+          [0, grab.rest], [time * 0.15, grab.magazine], [time * 0.2, grab.magazine],
+          [time * 0.44, grab.magazine.map((value, i) => value + AWAY[i])], [time * 0.47, grab.magazine.map((value, i) => value + AWAY[i])],
+          [time * 0.7, grab.magazine], [time * 0.76, grab.magazine],
+          ...(dry && bolt ? [[time + boltTime * 0.3, bolt], [time + boltTime * 0.45, bolt]] : []),
+          [end, grab.rest],
+        ], now),
       };
-      const triangle = (points, normal) => {
-        const n = turn(normal);
-        for (const point of points) {
-          const p = turn(point);
-          data.push(p[0] + at[0], p[1] + at[1], p[2] + at[2], ...n, ...color);
-        }
-      };
-      const [front, back] = [-length / 2, length / 2];
-      profile.forEach((a, i) => {
-        const b = profile[(i + 1) % profile.length];
-        const edge = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-        const normal = [(b[1] - a[1]) / edge, (a[0] - b[0]) / edge, 0];
-        triangle([[...a, front], [...b, front], [...b, back]], normal);
-        triangle([[...a, front], [...b, back], [...a, back]], normal);
-        if (i > 0 && i < profile.length - 1) {
-          triangle([[...profile[0], front], [...a, front], [...b, front]], [0, 0, -1]);
-          triangle([[...profile[0], back], [...a, back], [...b, back]], [0, 0, 1]);
-        }
-      });
-    };
-    return { bar, data };
+    },
+  });
+
+  const SHELL_TIME = 0.52;
+  const SHELL_START = 0.28;
+  const PUMP_TIME = 0.45;
+  const PORT = [0, -0.035, 0.31];
+  const SHELL_LOW = [-0.06, -0.3, 0.36];
+  const loadShells = {
+    steps: ({ dry, count, load }) => [
+      ...Array.from({ length: count }, (_, i) => [SHELL_START + SHELL_TIME * (i + 0.62), 'shell', load]),
+      ...(dry ? [[SHELL_START + SHELL_TIME * count + 0.1, 'pump', (state) => (state.pumped = 0)]] : []),
+    ],
+    duration: ({ dry, count }) => SHELL_START + SHELL_TIME * count + (dry ? PUMP_TIME + 0.15 : 0.15),
+    pose: (now, { count }) => {
+      const cycle = (now - SHELL_START) / SHELL_TIME;
+      const loading = cycle >= 0 && cycle < count;
+      const hand = loading ? track([[0, SHELL_LOW], [0.6, PORT], [0.75, PORT], [1, SHELL_LOW]], cycle % 1) : cycle < 0 ? SHELL_LOW : REST;
+      return { tilt: cycle < count ? [0.12, -0.1, -0.45] : REST, lift: cycle < count ? [-0.02, 0.07, -0.06] : REST, hand, magazine: loading && cycle % 1 < 0.7 ? hand.map((value, i) => value + [0, -0.02, 0][i]) : null };
+    },
   };
 
-  const arm = (bar, { hand, elbow }) => {
-    const delta = elbow.map((value, i) => value - hand[i]);
-    const length = Math.hypot(...delta);
-    const yaw = Math.atan2(delta[0], delta[2]);
-    const pitch = -Math.asin(delta[1] / length);
-    const along = (t) => hand.map((value, i) => value + delta[i] * t);
-    bar({ at: along(0.2), size: [0.05, 0.055, length * 0.4], bevel: 0.3, pitch, yaw, color: SKIN });
-    bar({ at: along(0.68), size: [0.085, 0.09, length * 0.72], bevel: 0.3, pitch, yaw, color: SLEEVE });
-  };
-
-  const buildPistol = () => {
-    const frame = createMesh();
-    const slide = createMesh();
-    slide.bar({ at: [0, 0.018, -0.07], size: [0.029, 0.032, 0.19], bevel: 0.18, color: STEEL_LIGHT });
-    for (let i = 0; i < 5; i++)
-      slide.bar({ at: [0, 0.018, 0.012 - i * 0.007], size: [0.031, 0.026, 0.003], color: STEEL });
-    slide.bar({ at: [0, 0.037, -0.155], size: [0.004, 0.008, 0.008], color: STEEL });
-    for (const side of [-1, 1])
-      slide.bar({ at: [side * 0.0065, 0.037, 0.016], size: [0.006, 0.008, 0.008], color: STEEL });
-    frame.bar({ at: [0, 0.016, -0.168], size: [0.014, 0.014, 0.012], bevel: 0.3, color: STEEL });
-    frame.bar({ at: [0, -0.006, -0.065], size: [0.026, 0.018, 0.17], color: POLYMER });
-    frame.bar({ at: [0, -0.06, 0.012], size: [0.028, 0.05, 0.11], pitch: 1.32, color: POLYMER });
-    frame.bar({ at: [0, -0.041, -0.053], size: [0.008, 0.004, 0.05], color: POLYMER });
-    frame.bar({ at: [0, -0.028, -0.078], size: [0.008, 0.028, 0.004], color: POLYMER });
-    frame.bar({ at: [0, -0.024, -0.045], size: [0.006, 0.022, 0.005], pitch: 0.25, color: STEEL_LIGHT });
-    frame.bar({ at: [0.004, -0.062, 0.012], size: [0.048, 0.07, 0.062], bevel: 0.3, pitch: -0.25, color: SKIN });
-    for (let i = 0; i < 3; i++)
-      frame.bar({ at: [-0.012, -0.044 - i * 0.02, -0.024 + i * 0.005], size: [0.05, 0.018, 0.022], bevel: 0.35, color: SKIN });
-    frame.bar({ at: [0.02, -0.018, -0.04], size: [0.014, 0.016, 0.075], bevel: 0.35, color: SKIN });
-    arm(frame.bar, { hand: [0.008, -0.075, 0.03], elbow: [0.09, -0.24, 0.36] });
-    return { frame: frame.data, slide: slide.data };
-  };
-
-  const buildRifle = () => {
-    const frame = createMesh();
-    const slide = createMesh();
-    const { bar } = frame;
-    bar({ at: [0, 0, -0.04], size: [0.036, 0.056, 0.27], bevel: 0.12, color: STEEL });
-    bar({ at: [0, 0.034, -0.035], size: [0.032, 0.024, 0.25], bevel: 0.4, color: STEEL_LIGHT });
-    bar({ at: [0, 0.002, -0.27], size: [0.044, 0.044, 0.19], bevel: 0.32, color: WOOD });
-    bar({ at: [0, 0.036, -0.265], size: [0.03, 0.024, 0.17], bevel: 0.4, color: WOOD });
-    bar({ at: [0, 0.008, -0.49], size: [0.016, 0.016, 0.32], bevel: 0.3, color: STEEL });
-    bar({ at: [0, 0.034, -0.39], size: [0.017, 0.017, 0.09], bevel: 0.3, color: STEEL });
-    bar({ at: [0, 0.03, -0.575], size: [0.012, 0.05, 0.022], color: STEEL });
-    bar({ at: [0, 0.06, -0.575], size: [0.004, 0.018, 0.005], color: STEEL });
-    bar({ at: [0, 0.008, -0.655], size: [0.023, 0.023, 0.045], bevel: 0.3, color: STEEL_LIGHT });
-    bar({ at: [0, 0.052, -0.17], size: [0.022, 0.014, 0.05], color: STEEL });
-    [[-0.06, -0.105, 0.12], [-0.115, -0.122, 0.3], [-0.165, -0.147, 0.5]].forEach(([y, z, pitch]) =>
-      bar({ at: [0, y, z], size: [0.026, 0.064, 0.062], bevel: 0.12, pitch: -pitch, color: STEEL_LIGHT }));
-    bar({ at: [0, -0.07, 0.055], size: [0.028, 0.04, 0.09], pitch: 1.25, color: WOOD });
-    bar({ at: [0, -0.05, -0.02], size: [0.008, 0.004, 0.07], color: STEEL });
-    bar({ at: [0, -0.012, 0.2], size: [0.034, 0.056, 0.23], pitch: 0.1, color: WOOD });
-    slide.bar({ at: [0.026, 0.024, -0.06], size: [0.022, 0.009, 0.011], color: STEEL_LIGHT });
-    bar({ at: [0.004, -0.07, 0.055], size: [0.05, 0.075, 0.06], bevel: 0.3, pitch: -0.3, color: SKIN });
-    bar({ at: [0.02, -0.036, 0.0], size: [0.014, 0.016, 0.08], bevel: 0.35, color: SKIN });
-    bar({ at: [-0.004, -0.032, -0.27], size: [0.064, 0.036, 0.085], bevel: 0.35, color: SKIN });
-    for (let i = 0; i < 4; i++)
-      bar({ at: [0.028, -0.006, -0.3 + i * 0.021], size: [0.015, 0.05, 0.018], bevel: 0.35, color: SKIN });
-    arm(bar, { hand: [0.01, -0.08, 0.07], elbow: [0.12, -0.25, 0.38] });
-    arm(bar, { hand: [-0.02, -0.045, -0.25], elbow: [-0.2, -0.3, 0.1] });
-    return { frame: frame.data, slide: slide.data };
-  };
-
-  const buildShotgun = () => {
-    const frame = createMesh();
-    const slide = createMesh();
-    const { bar } = frame;
-    bar({ at: [0, 0, -0.02], size: [0.038, 0.062, 0.24], bevel: 0.2, color: STEEL });
-    bar({ at: [0, 0.018, -0.39], size: [0.027, 0.027, 0.54], bevel: 0.3, color: STEEL_LIGHT });
-    bar({ at: [0, -0.014, -0.34], size: [0.025, 0.025, 0.42], bevel: 0.3, color: STEEL });
-    bar({ at: [0, 0.002, -0.55], size: [0.034, 0.056, 0.016], color: STEEL });
-    bar({ at: [0, 0.036, -0.645], size: [0.006, 0.01, 0.01], color: SKIN });
-    bar({ at: [0, -0.042, 0.02], size: [0.008, 0.004, 0.07], color: STEEL });
-    bar({ at: [0, -0.045, 0.13], size: [0.032, 0.046, 0.12], pitch: 0.45, bevel: 0.25, color: WOOD });
-    bar({ at: [0, -0.06, 0.26], size: [0.036, 0.075, 0.2], pitch: 0.12, bevel: 0.2, color: WOOD });
-    bar({ at: [0.004, -0.055, 0.11], size: [0.052, 0.07, 0.066], bevel: 0.3, pitch: -0.2, color: SKIN });
-    bar({ at: [0.02, -0.032, 0.04], size: [0.014, 0.016, 0.08], bevel: 0.35, color: SKIN });
-    arm(bar, { hand: [0.01, -0.065, 0.12], elbow: [0.12, -0.24, 0.4] });
-    slide.bar({ at: [0, -0.014, -0.31], size: [0.046, 0.046, 0.17], bevel: 0.35, color: WOOD });
-    for (let i = 0; i < 6; i++) slide.bar({ at: [0, -0.014, -0.375 + i * 0.026], size: [0.05, 0.05, 0.007], bevel: 0.35, color: POLYMER });
-    slide.bar({ at: [-0.004, -0.044, -0.31], size: [0.066, 0.034, 0.085], bevel: 0.35, color: SKIN });
-    arm(slide.bar, { hand: [-0.02, -0.055, -0.29], elbow: [-0.2, -0.3, 0.08] });
-    return { frame: frame.data, slide: slide.data };
-  };
-
+  const models = window.__weaponModels;
   const WEAPONS = {
     pistol: {
-      key: 'Digit1', title: 'Пистолет', build: buildPistol, automatic: false, interval: 0.14,
-      at: [0.115, -0.115, -0.36], muzzle: [0, 0.016, -0.18], slideTravel: 0.035, kick: 0.05, climb: 0.011, spread: 0.002, flash: 0.075, punch: 5, force: 2, pitch: 1.25, volume: 0.5,
+      key: 'Digit1', title: 'Пистолет', build: models.pistol, automatic: false, interval: 0.14, capacity: 15, reserve: 60, boltLocks: true,
+      at: [0.115, -0.115, -0.36], turn: [0, 0, 0], muzzle: [0, 0.016, -0.18], slideTravel: 0.035, kick: 0.05, climb: 0.011, spread: 0.002, flash: 0.075, punch: 5, force: 2,
+      hand: AWAY, reload: swapMagazine({ time: 1.35, boltTime: 0.35, tilt: [0.16, -0.1, -0.45], lift: [-0.02, 0.055, -0.06], drop: [-0.02, -0.42, 0.1], grab: { rest: AWAY, magazine: REST } }),
     },
     rifle: {
-      key: 'Digit2', title: 'Автомат', build: buildRifle, automatic: true, interval: 0.1,
-      at: [0.125, -0.14, -0.33], muzzle: [0, 0.008, -0.69], slideTravel: 0.06, kick: 0.028, climb: 0.007, spread: 0.007, flash: 0.12, punch: 8, force: 3, pitch: 0.85, volume: 0.6,
+      key: 'Digit2', title: 'AR-15', build: models.rifle, automatic: true, interval: 0.08, capacity: 30, reserve: 120, boltLocks: true,
+      at: [0.105, -0.125, -0.4], turn: [0.015, 0.05, 0], muzzle: [0, 0.017, -0.35], slideTravel: 0.04, kick: 0.022, climb: 0.0065, spread: 0.006, flash: 0.12, punch: 8, force: 3,
+      hand: REST, reload: swapMagazine({ time: 1.9, boltTime: 0.5, tilt: [0.12, -0.12, -0.5], lift: [-0.01, 0.075, -0.12], drop: [-0.03, -0.45, 0.06], grab: { rest: REST, magazine: [-0.004, -0.07, 0.165] }, bolt: [-0.015, 0.05, 0.2] }),
     },
     shotgun: {
-      key: 'Digit3', title: 'Дробовик', build: buildShotgun, automatic: false, interval: 0.8, pellets: 9, range: 50, pump: 6,
-      at: [0.13, -0.15, -0.34], muzzle: [0, 0.018, -0.68], slideTravel: 0.11, kick: 0.09, climb: 0.03, spread: 0.045, flash: 0.17, punch: 3, force: 2.6, pitch: 0.5, volume: 1,
+      key: 'Digit3', title: 'Дробовик', build: models.shotgun, automatic: false, interval: 0.8, capacity: 7, reserve: 28, pellets: 9, range: 50, pump: true,
+      at: [0.13, -0.15, -0.34], turn: [0, 0, 0], muzzle: [0, 0.018, -0.68], slideTravel: 0.1, kick: 0.09, climb: 0.03, spread: 0.045, flash: 0.17, punch: 3, force: 2.6,
+      hand: REST, reload: loadShells,
     },
   };
+  const CRATE_MAGAZINES = 2;
 
   const ICONS = {
     pistol: '<svg viewBox="86 0 63 44"><path d="M88 9h52l4 3v9h-5l1 4 6 16h-17l-4-13h-10q-5 0-5-5v-3H88z M114 20v2q0 2 2 2h8l-1-4z"/></svg>',
-    rifle: '<svg viewBox="0 0 150 44"><path d="M2 14h22v-4h4v4h14v-3h30v-2h26l4 3h6l38-1v18l-34-8h-4l5 13h-10l-6-12h-6q-1 11-10 19l-9-6q7-6 7-13h-7l-2 2H42v-6H2z"/></svg>',
+    rifle: '<svg viewBox="0 0 150 59"><path fill-rule="evenodd" d="M73.7 0L80.6 0L80.7 3.4L82.1 4.9L82.1 9.9L82.7 9.9L82.7 10.3L92.6 10.3L92.7 9.2L93.5 9.2L93.5 4.1L95.1 4L95.1 8.6L95.3 9.2L96.2 9.4L96.2 10.3L101.1 10.3L101.1 10.8L103.6 10.8L103.9 13.1L150 12.7L150 39.1L144.1 39.1L144.1 34.7L137 28.8L135.3 29.1L127.9 22.2L127.3 22.2L127.3 22.8L124.9 22.8L124.9 22.2L123.3 22.2L123.3 21.6L122 21.6L122 16.6L103.9 16.4L103.9 23.9L101.2 25.5L99.9 27.4L99.9 32.5L103.9 42.8L104.9 46.9L104.4 50.6L94.1 50.5L93.9 48.4L94.4 46.5L92.4 35.2L90.3 35.7L82 35.7L79.6 35.3L78.8 44L78.2 49.2L76.3 57.5L75.7 58.5L62.4 55.3L64.1 46.4L65.4 34.7L65.4 32.7L63.9 32.5L63.9 30.5L64.8 30.1L64.8 23.4L62.8 22.7L62.5 20.7L57.7 20.7L57.7 22.4L40.2 22.4L39 23.7L39.6 31.5L39.2 34.8L38.9 35.3L34.1 35.3L33.5 33L34 23.8L32.8 22.4L16.5 22.4L16.5 19.1L0 19.3L0 14.6L16.5 14.8L16.5 10.3L18.1 10.3L18.1 9.2L19 9.2L19.1 4L20.6 4L20.6 8.6L20.8 9.2L21.7 9.2L21.7 10.3L27.1 10.3L27.1 7L30.1 6.5L34.3 6.5L35.6 6.9L35.6 7.6L37.1 7.7L37.1 9.1L35.6 9.2L35.6 10.3L68.4 10.3L68.4 9.6L66.4 8.9L65.9 7.8L66.2 6.1L66.5 5.5L67.8 4.9L71 4.9L72.8 3.6L73.6 2.3L73.6 0zM133.2 18.3L133.2 19.1L141.9 24.6L141.9 18.3L133.3 18.3zM80.3 28.1L80.3 32.9L80.6 33.6L83.1 34.5L88.9 34.5L91.2 32.4L91.2 30.6L91.2 29.6L90.1 28.1L87.8 28.1L88 31.7L86.8 31.7L86.8 30.1L85.5 28.1L80.4 28.1z"/></svg>',
     shotgun: '<svg viewBox="0 0 150 44"><path d="M2 11h84l4-1h18l8 4 32 4v15l-34-8-12 0-2 1h-12l-2-3H76v3H46v-3H12v-3h34v-4H2z"/></svg>',
   };
+
+  const CRATE_ICON = '<svg viewBox="0 0 28 24"><path d="M2 3h24v5H2zM3 10h22v12H3zM8 12v8h2v-8zm5 0v8h2v-8zm5 0v8h2v-8z" fill-rule="evenodd"/></svg>';
 
   const createRenderer = (canvas) => {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
@@ -170,8 +108,9 @@
     };
     const solid = program(
       `layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in vec3 color;
-       uniform vec3 offset, slide; uniform vec2 turn, lens; out vec3 n, c, p;
-       vec3 rotate(vec3 v){ float s=sin(turn.x), k=cos(turn.x); v=vec3(v.x, v.y*k-v.z*s, v.y*s+v.z*k);
+       uniform vec3 offset, slide, turn; uniform vec2 lens; out vec3 n, c, p;
+       vec3 rotate(vec3 v){ float s=sin(turn.z), k=cos(turn.z); v=vec3(v.x*k-v.y*s, v.x*s+v.y*k, v.z);
+         s=sin(turn.x); k=cos(turn.x); v=vec3(v.x, v.y*k-v.z*s, v.y*s+v.z*k);
          s=sin(turn.y); k=cos(turn.y); return vec3(v.x*k+v.z*s, v.y, -v.x*s+v.z*k); }
        void main(){ p=rotate(position+slide)+offset; n=rotate(normal); c=color;
          gl_Position=vec4(p.xy*lens, -p.z*1.002-.02, -p.z); }`,
@@ -215,23 +154,24 @@
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       },
-      drawWeapon(model, { offset, turn, slide, lens, light, flash }) {
+      drawWeapon(model, { offset, turn, shifts, lens, light, flash }) {
         gl.useProgram(solid);
         gl.enable(gl.DEPTH_TEST);
         gl.disable(gl.BLEND);
         const u = solidUniforms;
         gl.uniform3fv(u.offset, offset);
-        gl.uniform2fv(u.turn, turn);
+        gl.uniform3fv(u.turn, turn);
         gl.uniform2fv(u.lens, lens);
         gl.uniform3fv(u.sun, light.sun);
         gl.uniform3fv(u.sunColor, light.sunColor);
         gl.uniform3fv(u.sky, light.sky);
         gl.uniform3fv(u.earth, light.earth);
         gl.uniform1f(u.flash, flash);
-        for (const [part, shift] of [[model.frame, 0], [model.slide, slide]]) {
-          gl.uniform3f(u.slide, 0, 0, shift);
-          gl.bindVertexArray(part.vao);
-          gl.drawArrays(gl.TRIANGLES, 0, part.count);
+        for (const [name, shift] of Object.entries(shifts)) {
+          if (!shift) continue;
+          gl.uniform3fv(u.slide, shift);
+          gl.bindVertexArray(model[name].vao);
+          gl.drawArrays(gl.TRIANGLES, 0, model[name].count);
         }
       },
       drawGlow(data) {
@@ -391,39 +331,16 @@
   };
 
   const createSound = (game) => {
-    let noise = null;
-    return ({ pitch, volume }) => {
+    let sound = null;
+    const run = (action) => {
       const { ac: context, out, on } = game.SN;
       if (!context || !out || on === false || context.state !== 'running') return;
-      if (!noise) {
-        noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
-        noise.getChannelData(0).forEach((_, i, samples) => (samples[i] = Math.random() * 2 - 1));
-      }
-      const now = context.currentTime;
-      const layer = (type, frequency, level, duration) => {
-        const source = context.createBufferSource();
-        const filter = context.createBiquadFilter();
-        const gain = context.createGain();
-        source.buffer = noise;
-        filter.type = type;
-        filter.frequency.value = frequency * pitch * (0.94 + Math.random() * 0.12);
-        gain.gain.setValueAtTime(level * volume, now);
-        gain.gain.exponentialRampToValueAtTime(0.0005, now + duration);
-        source.connect(filter).connect(gain).connect(out);
-        source.start(now, Math.random() * 0.4, duration + 0.02);
-      };
-      layer('highpass', 1800, 0.5, 0.05);
-      layer('lowpass', 1100, 1, 0.16);
-      layer('lowpass', 380, 0.45, 0.7);
-      const thump = context.createOscillator();
-      const gain = context.createGain();
-      thump.frequency.setValueAtTime(150 * pitch, now);
-      thump.frequency.exponentialRampToValueAtTime(42, now + 0.12);
-      gain.gain.setValueAtTime(0.7 * volume, now);
-      gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.15);
-      thump.connect(gain).connect(out);
-      thump.start(now);
-      thump.stop(now + 0.17);
+      sound ??= window.__gunSound.createGunSound(context, out);
+      action(sound);
+    };
+    return {
+      shot: (name, options) => run((ready) => ready.shot(name, options)),
+      play: (step) => run((ready) => ready.play(step)),
     };
   };
 
@@ -435,13 +352,20 @@
       #arms button{display:flex;align-items:center;gap:10px;padding:0;color:#fff;opacity:.5;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));transition:opacity .2s}
       #arms svg{display:block;height:28px;fill:currentColor;transition:height .16s ease-out}#arms kbd{width:10px;font:600 12px/1 system-ui,sans-serif;text-align:center}
       #arms button.on{opacity:1}#arms button.on svg{height:44px}#arms button.on kbd{color:#ffce54}#arms.idle button:not(.on){opacity:.28}.gpon #arms{display:none}
-      #gun[hidden],#aim[hidden],#arms[hidden],:is(.bare,.pho,.tour,.cine,.mapon) :is(#gun,#aim,#arms){display:none}`;
+      #ammo{display:flex;align-items:baseline;gap:7px;margin-right:20px;color:#fff;font:600 17px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+      #ammo b{font-size:38px;font-weight:700;letter-spacing:-.02em}#ammo span{opacity:.7}#ammo.low b,#ammo.none span{color:#ff6a4d;opacity:1}#ammo.fill b{opacity:.45}#ammo[hidden]{display:none}
+      #crate{position:fixed;z-index:1;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#ffce54;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+      #crate svg{height:22px;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+      #gun[hidden],#aim[hidden],#arms[hidden],#crate[hidden],:is(.bare,.pho,.tour,.cine,.mapon,.menu) #crate,:is(.bare,.pho,.tour,.cine,.mapon) :is(#gun,#aim,#arms){display:none}`;
     document.head.append(style);
     const add = (tag, id) => Object.assign(document.createElement(tag), { id, hidden: true });
-    const [canvas, aim, label] = [add('canvas', 'gun'), add('div', 'aim'), add('div', 'arms')];
+    const [canvas, aim, label, ammo, crate] = [add('canvas', 'gun'), add('div', 'aim'), add('div', 'arms'), add('div', 'ammo'), add('div', 'crate')];
     label.innerHTML = Object.entries(WEAPONS).map(([name, { title }], i) => `<button data-weapon="${name}" aria-label="${title}">${ICONS[name]}<kbd>${i + 1}</kbd></button>`).join('');
-    document.getElementById('snap').after(canvas, aim, label);
-    return { canvas, aim, label };
+    label.prepend(ammo);
+    ammo.innerHTML = '<b></b><span></span>';
+    crate.innerHTML = `${CRATE_ICON}<span></span>`;
+    document.getElementById('snap').after(canvas, aim, label, crate);
+    return { canvas, aim, label, ammo, crate, buttons: label.querySelectorAll('button') };
   };
 
   const start = (game) => {
@@ -450,12 +374,12 @@
     if (!renderer) return;
     const people = window.__createPeople(game);
     const world = createWorld(game, people);
-    const playShot = createSound(game);
-    const models = Object.fromEntries(Object.entries(WEAPONS).map(([name, weapon]) => {
-      const { frame, slide } = weapon.build();
-      return [name, { frame: renderer.upload(frame), slide: renderer.upload(slide) }];
+    const sound = createSound(game);
+    const meshes = Object.fromEntries(Object.entries(WEAPONS).map(([name, weapon]) => {
+      return [name, Object.fromEntries(Object.entries(weapon.build()).map(([part, data]) => [part, renderer.upload(data)]))];
     }));
-    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: 0, slide: 0, flash: 0, raise: 0, climb: 0, tracers: [], shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0] };
+    const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
+    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: 0, slide: 0, flash: 0, raise: 0, climb: 0, tracers: [], shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null };
 
     const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
@@ -474,7 +398,12 @@
       const p = game.cam.projectionMatrix.elements;
       return [view[0] * p[0] + view[2] * p[8], view[1] * p[5] + view[2] * p[9], 0, -view[2]];
     };
-    const muzzleView = (weapon) => weapon.at.map((value, i) => value + weapon.muzzle[i]);
+    const rotate = ([x, y, z], [pitch, yaw, roll]) => {
+      const [rx, ry] = [x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)];
+      const [py, pz] = [ry * Math.cos(pitch) - z * Math.sin(pitch), ry * Math.sin(pitch) + z * Math.cos(pitch)];
+      return [rx * Math.cos(yaw) + pz * Math.sin(yaw), py, -rx * Math.sin(yaw) + pz * Math.cos(yaw)];
+    };
+    const muzzleView = (weapon, offset = weapon.at, turn = weapon.turn) => rotate(weapon.muzzle, turn).map((value, i) => value + offset[i]);
     const muzzleWorld = (weapon) => {
       const [x, y, z] = muzzleView(weapon);
       const p = game.cam.projectionMatrix.elements;
@@ -482,8 +411,123 @@
       return toWorld([(x * lx) / p[0], (y * ly) / p[5], z]);
     };
 
+    const eject = (weapon) => {
+      const side = toWorld([1, 0, 0], 0);
+      const port = toWorld([weapon.at[0], weapon.at[1] + 0.03, weapon.at[2] - 0.08]);
+      const color = weapon.pump ? [0.75, 0.1, 0.03] : [0.9, 0.62, 0.2];
+      game.DB?.emit(1, ...port, side[0] * 2.4, 2.6, side[2] * 2.4, 0.3, weapon.pump ? 0.02 : 0.011, 0.7, 9.8, ...color, 1);
+    };
+
+    const canReload = () => {
+      const { loaded, reserve } = ammo[state.name];
+      return !state.reload && reserve > 0 && loaded < WEAPONS[state.name].capacity;
+    };
+
+    const reload = () => {
+      if (!armed() || !canReload()) return;
+      const weapon = WEAPONS[state.name];
+      const store = ammo[state.name];
+      const move = (count) => {
+        const moved = Math.min(count, store.reserve, weapon.capacity - store.loaded);
+        store.loaded += moved;
+        store.reserve -= moved;
+      };
+      const plan = { dry: store.loaded === 0, count: Math.min(weapon.capacity - store.loaded, store.reserve), load: () => move(weapon.pump ? 1 : weapon.capacity) };
+      Object.assign(state, { trigger: false, reload: { plan, time: 0, steps: weapon.reload.steps(plan), duration: weapon.reload.duration(plan) } });
+    };
+
+    const pull = () => {
+      const { loaded, reserve } = ammo[state.name];
+      if (state.reload && WEAPONS[state.name].pump && loaded > 0) {
+        const chambering = state.reload.plan.dry;
+        Object.assign(state, { reload: null, cooldown: chambering ? PUMP_TIME : 0.12 });
+        if (chambering) {
+          state.pumped = 0;
+          sound.play('pump');
+        }
+      }
+      if (state.reload) return;
+      state.trigger = true;
+      if (loaded > 0) return;
+      state.trigger = false;
+      sound.play('dry');
+      if (reserve > 0) reload();
+    };
+
+    const stepReload = (dt) => {
+      const { reload: current } = state;
+      if (!current) return;
+      current.time += dt;
+      while (current.steps.length && current.steps[0][0] <= current.time) {
+        const [, name, action] = current.steps.shift();
+        if (name) sound.play(name);
+        action?.(state);
+      }
+      if (current.time >= current.duration) state.reload = null;
+    };
+
+    const stepPump = (dt) => {
+      const before = state.pumped;
+      state.pumped += dt;
+      if (state.waiting !== null && (state.waiting -= dt) <= 0) {
+        Object.assign(state, { waiting: null, pumped: 0 });
+        sound.play('pump');
+      } else if (before < PUMP_TIME * 0.3 && state.pumped >= PUMP_TIME * 0.3 && !state.reload) eject(WEAPONS[state.name]);
+    };
+
+    const slideShift = (weapon) => {
+      if (weapon.pump) return track([[0, [0]], [PUMP_TIME * 0.35, [1]], [PUMP_TIME * 0.5, [1]], [PUMP_TIME, [0]]], state.pumped)[0];
+      return state.locked ? 1 : state.slide;
+    };
+
+    const partShifts = (weapon) => {
+      const slide = [0, 0, slideShift(weapon) * weapon.slideTravel];
+      const pose = state.reload && weapon.reload.pose(state.reload.time, state.reload.plan);
+      const magazine = pose ? pose.magazine : weapon.pump ? null : REST;
+      const hand = state.hand.map((value, i) => value + (weapon.pump && !pose?.magazine ? slide[i] : 0));
+      return { frame: REST, slide, magazine, hand: hand[1] < -0.45 ? null : hand };
+    };
+
+    const refill = () => {
+      const wanting = Object.entries(WEAPONS).filter(([name, { reserve }]) => ammo[name].reserve < reserve);
+      for (const [name, { capacity, reserve }] of wanting) ammo[name].reserve = Math.min(reserve, ammo[name].reserve + capacity * CRATE_MAGAZINES);
+      if (wanting.length) sound.play('pickup');
+      return wanting.length > 0;
+    };
+    const supplies = window.__createAmmo(game, { mesh: window.__weaponModels.crate(), onPickup: refill });
+
+    const drawAmmo = (weapon) => {
+      hud.ammo.hidden = !weapon;
+      if (!weapon) return;
+      const { loaded, reserve } = ammo[state.name];
+      const text = `${loaded}/${reserve}/${Boolean(state.reload)}/${state.name}`;
+      if (hud.text === text) return;
+      hud.text = text;
+      hud.ammo.children[0].textContent = loaded;
+      hud.ammo.children[1].textContent = `/ ${reserve}`;
+      hud.ammo.classList.toggle('low', loaded <= weapon.capacity * 0.25);
+      hud.ammo.classList.toggle('none', reserve === 0);
+      hud.ammo.classList.toggle('fill', Boolean(state.reload));
+    };
+
+    const drawCrateMark = (weapon) => {
+      const store = ammo[state.name];
+      const crate = weapon && game.mode === 'walk' && store.reserve < weapon.capacity ? supplies.nearest() : null;
+      const [x, y, , depth] = crate ? toClip([crate.x, crate.height + 0.75, -crate.y]) : [0, 0, 0, 0];
+      hud.crate.hidden = !crate;
+      if (!crate) return;
+      const behind = depth < 0.1;
+      const across = behind ? Math.sign(x || 1) * 0.8 : clamp(x / depth, -0.8, 0.8);
+      const up = behind ? -0.2 : clamp(y / depth, -0.75, 0.75);
+      hud.crate.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
+      hud.crate.children[1].textContent = `${Math.round(supplies.distance(crate))} м`;
+    };
+
     const fire = () => {
       const weapon = WEAPONS[state.name];
+      const store = ammo[state.name];
+      if (store.loaded <= 0) return;
+      store.loaded--;
       const from = toWorld([0, 0, 0]);
       const muzzle = muzzleWorld(weapon);
       const hits = Array.from({ length: weapon.pellets ?? 1 }, () => {
@@ -495,20 +539,23 @@
         state.tracers.push({ from: muzzle, to: hit.point, age: 0 });
         return hit;
       });
-      const side = toWorld([1, 0, 0], 0);
-      const port = toWorld([weapon.at[0], weapon.at[1] + 0.03, weapon.at[2] - 0.12]);
-      game.DB?.emit(1, ...port, side[0] * 2.4, 2.6, side[2] * 2.4, 0.3, 0.011, 0.7, 9.8, 0.9, 0.62, 0.2, 1);
+      if (weapon.pump) state.waiting = store.loaded > 0 ? 0.24 : null;
+      else eject(weapon);
+      state.locked = Boolean(weapon.boltLocks) && store.loaded === 0;
       Object.assign(state, { cooldown: weapon.interval, slide: 1, flash: 1, flashTurn: Math.random() * 3, last: hits.find(({ target }) => target) ?? hits[0], shots: state.shots + 1 });
       state.recoil = Math.min(1.6, state.recoil + 1);
       const climb = weapon.climb * (0.8 + Math.random() * 0.4);
       game.pl.pitch = clamp(game.pl.pitch + climb, -1.5, 1.5);
       game.pl.yaw += spread(weapon.climb * 0.35);
       state.climb += climb * 0.6;
-      playShot(weapon);
+      sound.shot(state.name, { left: store.loaded / weapon.capacity });
     };
 
     const select = (name) => {
-      Object.assign(state, { name: state.name === name ? null : name, trigger: false, raise: 0, recoil: 0, flash: 0, cooldown: 0.2 });
+      Object.assign(state, { name: state.name === name ? null : name, trigger: false, raise: 0, recoil: 0, flash: 0, cooldown: 0.2, reload: null, waiting: null, pumped: Infinity, tilt: REST, lift: REST });
+      state.locked = Boolean(WEAPONS[state.name]?.boltLocks) && ammo[state.name].loaded === 0;
+      state.hand = WEAPONS[state.name]?.hand ?? REST;
+      sound.play('raise');
     };
 
     const updateLight = () => {
@@ -523,9 +570,9 @@
       };
     };
 
-    const flashQuads = (weapon, offset) => {
+    const flashQuads = (weapon, offset, turn) => {
       const [lx, ly] = lens();
-      const center = offset.map((value, i) => value + weapon.muzzle[i]);
+      const center = muzzleView(weapon, offset, turn);
       const size = weapon.flash * (0.75 + Math.random() * 0.5);
       return [[1, 0.35], [0.35, 1], [0.6, 0.6]].flatMap(([w, h], i) => {
         const angle = state.flashTurn + i * 0.5;
@@ -568,23 +615,33 @@
       if (hud.selected !== state.name) {
         hud.selected = state.name;
         hud.changed = now;
-        for (const button of hud.label.children) button.classList.toggle('on', button.dataset.weapon === state.name);
+        for (const button of hud.buttons) button.classList.toggle('on', button.dataset.weapon === state.name);
       }
       hud.label.classList.toggle('idle', now - hud.changed > 2500);
+      const weapon = active ? WEAPONS[state.name] : null;
+      supplies.step(usable);
+      drawAmmo(weapon);
+      drawCrateMark(weapon);
       if (!active) {
-        state.trigger = false;
-        state.tracers = [];
+        Object.assign(state, { trigger: false, tracers: [], reload: null });
         return;
       }
-      const weapon = WEAPONS[state.name];
       state.cooldown -= dt;
-      if (state.trigger && state.cooldown <= 0) {
+      stepReload(dt);
+      stepPump(dt);
+      if (ammo[state.name].loaded === 0 && state.cooldown < -0.15 && canReload()) reload();
+      if (state.trigger && state.cooldown <= 0 && !state.reload) {
         fire();
-        if (!weapon.automatic) state.trigger = false;
+        if (!weapon.automatic || !ammo[state.name].loaded) state.trigger = false;
       }
       const fade = (speed) => Math.exp(-dt * speed);
       state.recoil *= fade(13);
-      state.slide *= fade(weapon.pump ?? 24);
+      state.slide *= fade(24);
+      const pose = state.reload ? weapon.reload.pose(state.reload.time, state.reload.plan) : { tilt: REST, lift: REST, hand: weapon.hand };
+      const approach = (current, target, speed) => current.map((value, i) => value + (target[i] - value) * (1 - fade(speed)));
+      state.tilt = approach(state.tilt, pose.tilt, 16);
+      state.lift = approach(state.lift, pose.lift, 16);
+      state.hand = approach(state.hand, pose.hand, 30);
       state.flash = state.flash > 0.12 ? state.flash * fade(38) : 0;
       state.raise += (1 - state.raise) * (1 - fade(9));
       const settle = state.climb * (1 - fade(7));
@@ -602,20 +659,20 @@
         weapon.at[0] - state.sway[0] + bob[0],
         weapon.at[1] - state.sway[1] + bob[1] - (1 - state.raise) * 0.25,
         weapon.at[2] + state.recoil * weapon.kick,
-      ];
-      const turn = [state.recoil * weapon.kick * 1.5 - (1 - state.raise) * 0.7, state.sway[0] * 1.5];
+      ].map((value, i) => value + state.lift[i]);
+      const turn = [state.recoil * weapon.kick * 1.5 - (1 - state.raise) * 0.7, state.sway[0] * 1.5, 0].map((value, i) => value + weapon.turn[i] + state.tilt[i]);
       state.tracers = state.tracers.filter((tracer) => (tracer.age += dt) < 0.12);
       renderer.clear();
       renderer.drawGlow(state.tracers.flatMap(tracerQuads));
-      renderer.drawWeapon(models[state.name], { offset, turn, slide: state.slide * weapon.slideTravel, lens: lens(), light: updateLight(), flash: state.flash * 3 });
-      if (state.flash) renderer.drawGlow(flashQuads(weapon, offset));
+      renderer.drawWeapon(meshes[state.name], { offset, turn, shifts: partShifts(weapon), lens: lens(), light: updateLight(), flash: state.flash * 3 });
+      if (state.flash) renderer.drawGlow(flashQuads(weapon, offset, turn));
     };
     requestAnimationFrame(frame);
 
     addEventListener('pointerdown', (event) => {
       if (event.button !== 0 || event.pointerType !== 'mouse' || !document.pointerLockElement || !armed()) return;
       event.stopImmediatePropagation();
-      state.trigger = true;
+      pull();
     }, true);
     addEventListener('pointerup', (event) => event.button === 0 && WEAPONS[state.name]?.automatic && (state.trigger = false), true);
     addEventListener('blur', () => (state.trigger = false));
@@ -625,6 +682,11 @@
       const found = Object.entries(WEAPONS).find(([, weapon]) => weapon.key === event.code);
       if (found) select(found[0]);
     });
+    addEventListener('keydown', (event) => {
+      if (event.code !== 'KeyR' || event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input') || document.body.matches('.menu') || !armed()) return;
+      event.stopImmediatePropagation();
+      if (!event.repeat) reload();
+    }, true);
     let scrolled = 0;
     addEventListener('wheel', (event) => {
       if (!document.pointerLockElement || !usable() || Math.abs(event.deltaY) < 4 || event.timeStamp - scrolled < 160) return;
@@ -639,7 +701,7 @@
       button.blur();
       if (button.dataset.weapon !== state.name) select(button.dataset.weapon);
     });
-    window.__weapon = { state, select, fire, people };
+    window.__weapon = { state, ammo, supplies, select, fire, pull, reload, people };
   };
 
   const waiting = setInterval(() => {

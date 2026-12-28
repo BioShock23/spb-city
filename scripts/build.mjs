@@ -1,3 +1,4 @@
+import { packRifle } from './rifle-model.mjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
@@ -67,7 +68,7 @@ html = replaceOnce(html, 'Смотреть кино', 'Кино');
 html = replaceOnce(html, 'Начать экскурсию', 'Экскурсия');
 html = replaceOnce(html, '© участники OpenStreetMap</a>', '© участники OpenStreetMap</a>' + credit);
 
-html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/crash-sound.js')}${read('src/crash.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}${read('src/ui.js')}</script></body></html>`);
+html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/crash-sound.js')}${read('src/crash.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}window.__rifleModel=${packRifle(new URL('models/', root))};${read('src/weapon-models.js')}${read('src/gun-sound.js')}${read('src/ammo.js')}${read('src/weapon.js')}${read('src/ui.js')}</script></body></html>`);
 
 const dist = new URL('dist/', root);
 rmSync(dist, { recursive: true, force: true });

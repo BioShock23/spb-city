@@ -1,0 +1,85 @@
+import { readFileSync } from 'node:fs';
+
+const SCALE = 20000;
+const COMPONENTS = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+
+const BLACK = [0.03, 0.031, 0.036];
+const GRAPHITE = [0.06, 0.063, 0.07];
+const COYOTE = [0.5, 0.27, 0.095];
+const COYOTE_DARK = [0.25, 0.135, 0.05];
+const STEEL = [0.24, 0.25, 0.27];
+const WHITE = [0.8, 0.8, 0.78];
+const PALETTE = {
+  M_PCL_Flat_Black: BLACK,
+  M_PCL_Flat_Black_Lighter: GRAPHITE,
+  M_PCL_Flat_Grey_Darker: COYOTE,
+  M_PCL_Flat_Grey_Dark: STEEL,
+  M_PCL_Flat_White: WHITE,
+  'M_PCL_Flat_Brown.Chestnut': [0.55, 0.16, 0.06],
+  'M_PCL_Flat_Yellow.Brass': [0.75, 0.45, 0.1],
+  'M_PCL_Flat_Blue.Cerulean': [0.85, 0.16, 0.02],
+};
+
+const PARTS = { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null };
+const keep = (point) => point;
+const place = ([x, y, z]) => (point) => [point[0] + x, point[1] + y, point[2] + z];
+const placeLeft = ([x, y, z]) => (point) => [point[1] + x, -point[0] + y, point[2] + z];
+
+const PIECES = [
+  { file: 'Rifle_Assault_West', move: keep, colors: {} },
+  { file: 'Holographic_West', move: place([0, 0.041, 0.011]), colors: {} },
+  { file: 'Foregrip_West', move: place([0, -0.004, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
+  { file: 'Laser_West', move: place([0, 0.041, -0.19]), colors: {} },
+  { file: 'Flashlight_West', move: placeLeft([-0.019, 0.018, -0.2]), colors: { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1] } },
+];
+
+const readGlb = (url) => {
+  const file = readFileSync(url);
+  const headerLength = file.readUInt32LE(12);
+  const gltf = JSON.parse(file.subarray(20, 20 + headerLength));
+  const binary = file.subarray(28 + headerLength);
+  const read = (index) => {
+    const { bufferView, componentType, count, type, byteOffset = 0 } = gltf.accessors[index];
+    const start = (gltf.bufferViews[bufferView].byteOffset ?? 0) + byteOffset;
+    const Type = ARRAYS[componentType];
+    const size = COMPONENTS[type];
+    const values = new Type(Uint8Array.from(binary.subarray(start, start + count * size * Type.BYTES_PER_ELEMENT)).buffer);
+    return Array.from({ length: count }, (_, i) => values.subarray(i * size, (i + 1) * size));
+  };
+  return { gltf, read };
+};
+
+const trianglesOf = ({ file, move, colors }, folder) => {
+  const { gltf, read } = readGlb(new URL(`${file}.glb`, folder));
+  const joints = gltf.skins?.[0].joints.map((index) => gltf.nodes[index].name);
+  return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
+    const { name } = gltf.materials[material];
+    if (name === 'M_PCL_Flat_Glass') return [];
+    const color = colors[name] ?? PALETTE[name];
+    if (!color) throw new Error(`Нет цвета для материала ${name}`);
+    const points = read(attributes.POSITION).map((point) => move([...point]));
+    const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
+    const partOf = (vertex) => {
+      if (!joints) return 'frame';
+      const joint = joints[owners[vertex][weights[vertex].indexOf(Math.max(...weights[vertex]))]];
+      return joint in PARTS ? PARTS[joint] : 'frame';
+    };
+    const order = read(indices).map(([index]) => index);
+    return Array.from({ length: order.length / 3 }, (_, i) => {
+      const corners = order.slice(i * 3, i * 3 + 3);
+      return { part: partOf(corners[0]), color, points: corners.flatMap((index) => points[index]) };
+    }).filter(({ part }) => part);
+  });
+};
+
+export const packRifle = (folder) => {
+  const triangles = PIECES.flatMap((piece) => trianglesOf(piece, folder));
+  const palette = [...new Set(triangles.map(({ color }) => color))];
+  const parts = Object.fromEntries(['frame', 'slide', 'magazine'].map((name) => {
+    const own = triangles.filter(({ part }) => part === name);
+    const values = Int16Array.from(own.flatMap(({ color, points }) => [palette.indexOf(color), ...points.map((value) => Math.round(value * SCALE))]));
+    return [name, Buffer.from(values.buffer).toString('base64')];
+  }));
+  return JSON.stringify({ scale: SCALE, palette, parts });
+};

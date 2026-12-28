@@ -168,7 +168,7 @@ ${iconRules}`;
     const update = () => {
       const items = parseHint(find('#hint').textContent);
       const own = items.filter(({ names }) => names.length > 1 || !MENU_KEYS.has(names[0]));
-      const weapons = ARMED.has(game.mode) ? [{ names: ['ЛКМ'], label: 'стрелять' }, { names: ['1', '2', '3'], label: 'оружие' }] : [];
+      const weapons = ARMED.has(game.mode) ? [{ names: ['ЛКМ'], label: 'стрелять' }, { names: ['R'], label: 'перезарядить' }, { names: ['1', '2', '3'], label: 'оружие' }] : [];
       renderKeys(legend, [...own, ...weapons, ...COMMON_KEYS]);
       if (seen.has(game.mode) || !own.length || !body.classList.contains('play')) return;
       seen.add(game.mode);

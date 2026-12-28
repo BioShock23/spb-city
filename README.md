@@ -2,9 +2,11 @@
 
 Город в масштабе 1:1 с оружием и реакцией прохожих.
 
-Основа: игра [ptikh.net/spb](https://ptikh.net/spb), код и модели города принадлежат её автору. Здесь добавлены стрельба (`src/weapon.js`), поведение людей после попаданий (`src/people.js`), следы (`src/pools.js`), физика машины с автоматической коробкой (`src/drive.js`), столкновения машин и их звук (`src/crash.js`, `src/crash-sound.js`) и звук мотора, следы шин и виды камеры (`src/car.js`), меню и подсказки (`src/ui.js`).
+Основа: игра [ptikh.net/spb](https://ptikh.net/spb), код и модели города принадлежат её автору. Здесь добавлены стрельба (`src/weapon.js`, модели в `src/weapon-models.js`, звук в `src/gun-sound.js`, ящики с патронами в `src/ammo.js`), поведение людей после попаданий (`src/people.js`), следы (`src/pools.js`), физика машины с автоматической коробкой (`src/drive.js`), столкновения машин и их звук (`src/crash.js`, `src/crash-sound.js`) и звук мотора, следы шин и виды камеры (`src/car.js`), меню и подсказки (`src/ui.js`).
 
 Физика машины перенесена из [Randomation Vehicle Physics](https://github.com/JustInvoke/Randomation-Vehicle-Physics) (Justin Couch, лицензия MIT, текст в `licenses/randomation-vehicle-physics.txt`).
+
+Модель винтовки и обвес: Pichuliru, лицензия CC0, источники в `models/README.md`.
 
 Карта: © участники [OpenStreetMap](https://www.openstreetmap.org/copyright), лицензия ODbL.
 
