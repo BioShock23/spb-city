@@ -17,10 +17,22 @@
   const WHEEL_RADIUS = 0.34;
   const ARCH = 0.385;
   const SKIDS = 900;
+  const INSTRUMENT = 6;
+  const TRIM = [0.02, 0.02, 0.022];
+  const LEATHER = [0.045, 0.026, 0.016];
+  const GLOVE = [0.03, 0.022, 0.018];
+  const MARKING = [0.75, 0.75, 0.7];
+  const NEEDLE = [0.9, 0.09, 0.02];
+  const EYE = [-0.36, 1.115, -0.34];
+  const STEERING = { center: [-0.36, 0.775, 0.17], tilt: 0.38, radius: 0.185, ratio: 2.6 };
+  const DIAL = { y: 0.922, f: 0.34, sweep: 2.2 };
+  const TACHOMETER = { x: -0.36, radius: 0.066 };
+  const SPEEDOMETER = { x: -0.232, radius: 0.052 };
   const VIEWS = [
     { distance: 5.9, height: 1.15 },
+    { inside: true, distance: 5.9, height: 1.15 },
     { distance: 8.6, height: 1.5 },
-    { distance: 0, height: 1.02 },
+    { hood: true, distance: 1, height: 1.02 },
   ];
 
   const { abs, cos, exp, hypot, max, min, PI, sin, sign } = Math;
@@ -65,6 +77,14 @@
       const place = (u, v) => at(u, v).map((value, i) => value + normal[i] * lift);
       quad(place(u0, v0), place(u1, v0), place(u1, v1), place(u0, v1), color, material);
     };
+    const frame = ([a, b, c, d], [u0, u1, v0, v1], color) => {
+      const at = (u, v) => along(along(a, b, u), along(d, c, u), v);
+      const patch = (l, r, b0, t0) => quad(at(l, b0), at(r, b0), at(r, t0), at(l, t0), color);
+      patch(0, u0, 0, 1);
+      patch(u1, 1, 0, 1);
+      patch(u0, u1, 0, v0);
+      patch(u0, u1, v1, 1);
+    };
     const box = ([x, y, f], [w, h, l], color, material = MATTE) => {
       const at = (sx, sy, sf) => [x + (sx * w) / 2, y + (sy * h) / 2, f + (sf * l) / 2];
       for (const s of [-1, 1]) {
@@ -73,7 +93,7 @@
         quad(at(-1, -1, s), at(1, -1, s), at(1, 1, s), at(-1, 1, s), color, material);
       }
     };
-    return { data, quad, fan, both, inset, box, use: (index) => (part = index) };
+    return { data, quad, fan, both, inset, frame, box, use: (index) => (part = index) };
   };
 
   const bodyStations = () => {
@@ -114,14 +134,119 @@
       });
   };
 
-  const buildCar = () => {
+  const buildInterior = (shape, [cowl, brow, roof, rear, tail, end]) => {
+    const { quad, fan, both, frame, box, use } = shape;
+    const low = (station) => along(station.base, station.top, 0.1);
+    const high = (station) => along(station.base, station.top, 0.9);
+    both((side, flip) => {
+      const face = (points, color) => quad(...points.map(flip), color);
+      frame([cowl.top, cowl.crown, brow.crown, brow.top].map(flip), [0.07, 1, 0.02, 0.96], TRIM);
+      frame([rear.top, rear.crown, tail.crown, tail.top].map(flip), [0.12, 1, 0.1, 0.95], TRIM);
+      face([brow.top, brow.crown, roof.crown, roof.top], TRIM);
+      face([roof.top, roof.crown, rear.crown, rear.top], TRIM);
+      face([[0, 0.9, -0.82], [0.77, 0.9, -0.82], [0.7, 0.9, -1.4], [0, 1.08, -1.4]], TRIM);
+      face([[0, 0.9, -0.82], [0.8, 0.9, -0.82], [0.8, 0.4, -0.82], [0, 0.4, -0.82]], LEATHER);
+      for (const [front, back] of [[cowl, brow], [brow, roof], [roof, rear]]) {
+        face([front.base, back.base, low(back), low(front)], TRIM);
+        face([high(front), high(back), back.top, front.top], TRIM);
+      }
+      for (const [front, back] of [[cowl, brow], [brow, roof], [roof, rear], [rear, tail]]) {
+        const [f0, f1] = [front.base[2], back.base[2]];
+        face([[0.84, 0.89, f0], [0.84, 0.89, f1], back.base, front.base], TRIM);
+        face([front.base, back.base, [0.74, 0.45, f1], [0.74, 0.45, f0]], LEATHER);
+      }
+      const pillar = [0.42, 0.52].map((t) => along2(roof, rear, t));
+      face([pillar[0].base, pillar[1].base, pillar[1].top, pillar[0].top], TRIM);
+      const corner = along2(rear, tail, 0.6);
+      face([corner.base, tail.base, tail.top, corner.top], TRIM);
+      face([rear.base, corner.base, low(corner), low(rear)], TRIM);
+      face([high(rear), high(corner), corner.top, rear.top], TRIM);
+
+      box([side * 0.36, 0.52, -0.42], [0.46, 0.14, 0.5], LEATHER);
+      box([side * 0.36, 0.78, -0.72], [0.44, 0.52, 0.12], LEATHER);
+      box([side * 0.36, 1.06, -0.74], [0.22, 0.14, 0.08], LEATHER);
+      face([[0, 0.915, 0.84], [0.72, 0.9, 0.84], [0.75, 0.925, 0.4], [0, 0.925, 0.4]], TRIM);
+      face([[0, 0.925, 0.4], [0.75, 0.925, 0.4], [0.75, 0.78, 0.33], [0, 0.78, 0.33]], TRIM);
+      face([[0, 0.78, 0.33], [0.75, 0.78, 0.33], [0.75, 0.58, 0.44], [0, 0.58, 0.44]], LEATHER);
+      face([[0, 0.8, 0.338], [0.72, 0.8, 0.338], [0.72, 0.785, 0.331], [0, 0.785, 0.331]], RIM);
+    });
+    box([0, 0.6, 0.05], [0.2, 0.18, 0.7], TRIM);
+    box([0, 0.72, 0.02], [0.025, 0.1, 0.025], RIM);
+    box([0, 0.78, 0.02], [0.045, 0.05, 0.05], DARK);
+    box([0, 0.86, 0.345], [0.17, 0.05, 0.02], DARK);
+    box([0, 1.185, 0.13], [0.2, 0.05, 0.02], TRIM);
+    box([0, 1.225, 0.14], [0.015, 0.06, 0.015], TRIM);
+
+    const hood = Array.from({ length: 9 }, (_, i) => {
+      const turn = (i / 8) * PI;
+      return [-0.36 - cos(turn) * 0.29, 0.905 + sin(turn) ** 0.6 * 0.1];
+    });
+    hood.slice(1).forEach(([x1, y1], i) => {
+      const [x0, y0] = hood[i];
+      quad([x0, y0, 0.29], [x1, y1, 0.29], [x1, y1 - 0.02, 0.6], [x0, y0 - 0.02, 0.6], TRIM);
+      quad([x0, y0, 0.352], [x1, y1, 0.352], [x1, 0.84, 0.352], [x0, 0.84, 0.352], DARK);
+    });
+    const dial = (x, radius, marks, size) => {
+      const point = (angle, r, lift) => [x + sin(angle) * r, DIAL.y + cos(angle) * r, DIAL.f - lift];
+      const circle = (r, lift) => Array.from({ length: 20 }, (_, i) => point((i / 20) * 2 * PI, r, lift));
+      const [outer, inner] = [circle(radius, 0.004), circle(radius * 0.93, 0.004)];
+      outer.forEach((corner, i) => quad(corner, outer[(i + 1) % 20], inner[(i + 1) % 20], inner[i], RIM, METAL));
+      fan(circle(radius * 0.93, 0.001), DARK);
+      for (let i = 0; i <= marks; i++) {
+        const angle = DIAL.sweep * ((2 * i) / marks - 1);
+        const red = size && i >= marks * 0.9;
+        const half = 0.028;
+        quad(point(angle - half, radius * 0.72, 0.003), point(angle + half, radius * 0.72, 0.003), point(angle + half, radius * 0.88, 0.003), point(angle - half, radius * 0.88, 0.003), red ? NEEDLE : MARKING, INSTRUMENT);
+      }
+    };
+    dial(TACHOMETER.x, TACHOMETER.radius, 16, 1);
+    dial(SPEEDOMETER.x, SPEEDOMETER.radius, 10, 0);
+    dial(-0.488, 0.052, 4, 0);
+    dial(-0.584, 0.038, 4, 0);
+    dial(-0.136, 0.038, 4, 0);
+
+    use(1);
+    const segments = 20;
+    const tube = (index, turn) => {
+      const angle = (index / segments) * 2 * PI;
+      const reach = STEERING.radius + cos(turn) * 0.015;
+      return [sin(angle) * reach, cos(angle) * reach, sin(turn) * 0.015];
+    };
+    for (let i = 0; i < segments; i++) for (let k = 0; k < 6; k++) {
+      const [a, b] = [k, k + 1].map((step) => (step / 6) * 2 * PI);
+      quad(tube(i, a), tube(i + 1, a), tube(i + 1, b), tube(i, b), DARK);
+    }
+    for (const angle of [PI / 2, -PI / 2, PI]) {
+      const spoke = (reach, half, lift) => [sin(angle) * reach + cos(angle) * half, cos(angle) * reach - sin(angle) * half, lift];
+      quad(spoke(0.03, 0.022, 0.03), spoke(0.03, -0.022, 0.03), spoke(0.18, -0.014, 0), spoke(0.18, 0.014, 0), RIM, METAL);
+    }
+    fan(Array.from({ length: 12 }, (_, i) => [sin((i / 6) * PI) * 0.052, cos((i / 6) * PI) * 0.052, -0.012 + 0.03]), TRIM);
+    both((side) => {
+      const angle = side * 1.05;
+      const place = (reach, lift) => [sin(angle) * reach, cos(angle) * reach, lift];
+      box(place(STEERING.radius + 0.004, -0.004), [0.062, 0.085, 0.062], GLOVE);
+      box(place(STEERING.radius - 0.03, -0.03), [0.03, 0.06, 0.026], GLOVE);
+      const wrist = place(STEERING.radius + 0.004, -0.03);
+      const elbow = [side * 0.27, -0.13, -0.34];
+      const ring = (center, size) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [center[0] + x * size, center[1] + y * size, center[2]]);
+      const [near, far] = [ring(wrist, 0.03), ring(elbow, 0.05)];
+      near.forEach((corner, i) => quad(corner, near[(i + 1) % 4], far[(i + 1) % 4], far[i], TRIM));
+    });
+    for (const [index, { radius }] of [[2, TACHOMETER], [3, SPEEDOMETER]]) {
+      use(index);
+      quad([-0.0028, -radius * 0.2, 0], [0.0028, -radius * 0.2, 0], [0.0012, radius * 0.85, 0], [-0.0012, radius * 0.85, 0], NEEDLE, INSTRUMENT);
+    }
+  };
+
+  const buildCar = (inside = false) => {
     const shape = createShape();
     const { quad, fan, both, inset, box, use } = shape;
     const stations = bodyStations();
     both((side, flip) => {
       stations.slice(1).forEach((back, i) => {
         const front = stations[i];
-        for (let k = 0; k < 4; k++) quad(flip(front[k]), flip(front[k + 1]), flip(back[k + 1]), flip(back[k]), PAINT, LACQUER);
+        const covered = inside && front[0][2] < 0.86 && back[0][2] > -1.33;
+        for (let k = 0; k < (covered ? 2 : 4); k++) quad(flip(front[k]), flip(front[k + 1]), flip(back[k + 1]), flip(back[k]), PAINT, LACQUER);
       });
       for (const end of [stations[0], stations.at(-1)]) fan([[0, end[0][1], end[0][2]], ...end].map(flip), PAINT, LACQUER);
     });
@@ -135,7 +260,9 @@
       { f: -1.32, base: [0.7, 0.88], top: [0.465, 1.06], crown: 1.085 },
       { f: -1.86, base: [0.58, 0.765], top: [0.44, 0.835], crown: 0.85 },
     ].map(({ f, base, top, crown }) => ({ base: [...base, f], top: [...top, f], crown: [0, crown, f] }));
-    both((side, flip) => {
+    if (inside) buildInterior(shape, cabin);
+    use(0);
+    if (!inside) both((side, flip) => {
       cabin.slice(1).forEach((back, i) => {
         const front = cabin[i];
         quad(flip(front.base), flip(front.top), flip(back.top), flip(back.base), PAINT, LACQUER);
@@ -152,6 +279,8 @@
       inset([low(roof), low(rear), high(rear), high(roof)].map(flip), [0.5, 1, 0, 1], 0.007, GLASS, MIRROR);
       inset([low(rear), low(tail), high(tail), high(rear)].map(flip), [0, 0.62, 0.02, 0.95], 0.007, GLASS, MIRROR);
       for (let i = 0; i < 6; i++) inset([tail.top, tail.crown, end.crown, end.top].map(flip), [0.2, 1, 0.12 + i * 0.12, 0.18 + i * 0.12], 0.006, DARK, MATTE);
+    });
+    both((side, flip) => {
 
       const lamp = (radius, forward, color, material) => {
         const points = Array.from({ length: 12 }, (_, i) => {
@@ -195,6 +324,7 @@
     box([0, 0.3, -2.17], [1.2, 0.14, 0.12], DARK);
     box([0, 0.5, -2.225], [0.52, 0.11, 0.012], [0.7, 0.7, 0.7]);
 
+    if (inside) return shape.data;
     [[1, 1], [2, -1], [3, 1], [4, -1]].forEach(([index, side]) => {
       use(index);
       const sides = 16;
@@ -241,6 +371,7 @@ void main(){
  if(m==3)o=o*.55+env(R)*c*.7;
  if(m==4)o=o*.5+env(R)*(.1+.5*f)+vec3(1.,.93,.8)*uCarLamp.x*2.6;
  if(m==5)o=o+env(R)*(.05+.4*f)+vec3(1.,.02,.015)*uCarLamp.y*(.2+uCarLamp.z*2.2);
+ if(m==6)o+=c*mix(.12,.7,uNight);
  O=vec4(fog(o,vP),1);
 #endif
 }`;
@@ -263,18 +394,33 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
     return [cs, 0, -ss, 0, ss * sr, cr, cs * sr, 0, ss * cr, -sr, cs * cr, 0, x, y, -f, 1];
   };
 
+  const turnMatrix = ([x, y, f], tilt, turn) => {
+    const [ct, st, cz, sz] = [cos(tilt), sin(tilt), cos(turn), sin(turn)];
+    return [cz, ct * sz, st * sz, 0, -sz, ct * cz, st * cz, 0, 0, -st, ct, 0, x, y, -f, 1];
+  };
+
   const createView = ({ add, Geometry, Attribute }) => {
-    const { position, normal, color, part } = buildCar();
-    const geometry = new Geometry();
-    const attributes = { position: [position, 3], normal: [normal, 3], color: [color, 4], aP: [part, 1] };
-    for (const [name, [values, size]] of Object.entries(attributes)) geometry.setAttribute(name, new Attribute(new Float32Array(values), size));
-    geometry.instanceCount = 1;
-    geometry.computeBoundingSphere();
-    const matrices = Array.from({ length: 5 }, () => ({ elements: new Float32Array(16) }));
-    const packed = new Float32Array(80);
-    const uniforms = { uK: { value: packed }, uCarLamp: { value: { x: 0, y: 0, z: 0, w: 0, isVector4: true } } };
-    const mesh = add(geometry, vertex, fragment, uniforms, '', { refl: false });
-    mesh.userData.on = false;
+    const createMesh = ({ position, normal, color, part }) => {
+      const geometry = new Geometry();
+      const attributes = { position: [position, 3], normal: [normal, 3], color: [color, 4], aP: [part, 1] };
+      for (const [name, [values, size]] of Object.entries(attributes)) geometry.setAttribute(name, new Attribute(new Float32Array(values), size));
+      geometry.instanceCount = 1;
+      geometry.computeBoundingSphere();
+      const packed = new Float32Array(80);
+      const uniforms = { uK: { value: packed }, uCarLamp: { value: { x: 0, y: 0, z: 0, w: 0, isVector4: true } } };
+      const mesh = add(geometry, vertex, fragment, uniforms, '', { refl: false });
+      mesh.userData.on = false;
+      return { mesh, triangles: position.length / 9, place(matrices, { night, running, brake }) {
+        matrices.forEach((matrix, i) => packed.set(matrix, i * 16));
+        const body = matrices[0];
+        Object.assign(uniforms.uCarLamp.value, { x: running * max(0.35, night), y: running * max(0.3, night) + brake * 0.4, z: brake, w: body[13] });
+        geometry.boundingSphere.center.set(body[12], body[13] + 0.7, body[14]);
+        mesh.userData.on = true;
+      } };
+    };
+    const outside = createMesh(buildCar());
+    const cockpit = createMesh(buildCar(true));
+    const nowhere = Array.from({ length: 4 }, () => new Array(16).fill(0));
 
     const marks = new Geometry();
     marks.instanceCount = 1;
@@ -284,20 +430,31 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
     const skids = add(marks, skidVertex, skidFragment, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, ro: 3 });
 
     let next = 0;
+    let warmup = 600;
     const tails = [null, null, null, null];
     return {
-      mesh,
+      mesh: outside.mesh,
+      cockpit: cockpit.mesh,
       marks,
-      triangles: position.length / 9,
+      triangles: outside.triangles,
       place(body, { steer = 0, rolls = [0, 0, 0, 0], travel = [0, 0, 0, 0], night = 0, running = 0, brake = 0 } = {}) {
         const hubs = [[TRACK, AXLES.front], [-TRACK, AXLES.front], [TRACK + 0.02, AXLES.rear], [-TRACK - 0.02, AXLES.rear]];
-        packed.set(body, 0);
-        hubs.forEach(([x, f], i) => packed.set(multiply(body, wheelMatrix([x, WHEEL_RADIUS + travel[i], f], i < 2 ? steer : 0, rolls[i])), (i + 1) * 16));
-        Object.assign(uniforms.uCarLamp.value, { x: running * max(0.35, night), y: running * max(0.3, night) + brake * 0.4, z: brake, w: body[13] });
-        geometry.boundingSphere.center.set(body[12], body[13] + 0.7, body[14]);
-        mesh.userData.on = true;
+        const wheels = hubs.map(([x, f], i) => multiply(body, wheelMatrix([x, WHEEL_RADIUS + travel[i], f], i < 2 ? steer : 0, rolls[i])));
+        outside.place([body, ...wheels], { night, running, brake });
+        const spot = { night, running: 0, brake: 0 };
+        if (warmup > 0) cockpit.place([[...nowhere[0].slice(0, 12), body[12], body[13], body[14], 1], ...nowhere.slice(1)], spot);
+        else cockpit.mesh.userData.on = false;
+        warmup--;
       },
-      hide: () => (mesh.userData.on = false),
+      placeInside(body, { steer, rpm, speed, night }) {
+        const needle = ({ x }, share) => turnMatrix([x, DIAL.y, DIAL.f - 0.008], 0, DIAL.sweep * (1 - 2 * clamp(share, 0, 1)));
+        const parts = [turnMatrix(STEERING.center, -STEERING.tilt, -steer * STEERING.ratio), needle(TACHOMETER, rpm / 8000), needle(SPEEDOMETER, speed / 70)];
+        cockpit.place([body, ...parts.map((part) => multiply(body, part))], { night, running: 1, brake: 0 });
+        outside.mesh.userData.on = false;
+      },
+      hide() {
+        outside.mesh.userData.on = cockpit.mesh.userData.on = false;
+      },
       skid(wheel, point, side, strength, time) {
         const edges = [point.map((value, i) => value + side[i] * 0.12), point.map((value, i) => value - side[i] * 0.12)];
         const tail = tails[wheel];
@@ -549,7 +706,7 @@ body:is(.pho,.cine,.mapon,.bare,.hid) #dash{display:none}@media(max-width:820px)
       [spinFront, spinFront, spinRear, spinRear].forEach((turn, i) => (rolls[i] = (rolls[i] + turn) % (2 * PI)));
       return car.a - before;
     },
-    heading: (car) => clamp(drive.state.angle * 0.72, -0.6, 0.6) * (abs(car.v) > 3 ? 1 : 0),
+    heading: (car) => clamp(drive.state.angle * (VIEWS[camera.view].inside ? 0.45 : 0.72), -0.6, 0.6) * (abs(car.v) > 3 ? 1 : 0),
     frame(kit, vehicle) {
       view ??= createView(kit);
       const parked = !vehicle.on && vehicle.pk;
@@ -565,12 +722,33 @@ body:is(.pho,.cine,.mapon,.bare,.hid) #dash{display:none}@media(max-width:820px)
       const dive = car.p * 1.2;
       const travel = [-lean - dive, lean - dive, -lean + dive, lean + dive].map((value) => clamp(value - car.h, -0.07, 0.07));
       const game = window.__spb;
-      view.place(body, { steer: car.st, rolls, travel, night: game?.G.uNight.value ?? 0, running: 1, brake: car.brk });
-      if (camera.view === 2) view.hide();
+      const night = game?.G.uNight.value ?? 0;
       (dash ??= createDash()).show(car);
+      if (this.inside) {
+        view.placeInside(body, { steer: car.st, rpm: car.rpm, speed: abs(car.v), night });
+        return;
+      }
+      view.place(body, { steer: car.st, rolls, travel, night, running: 1, brake: car.brk });
+      if (VIEWS[camera.view].hood) view.hide();
     },
-    camera(car, place, player, dt = 1 / 60) {
+    get inside() {
+      return Boolean(VIEWS[camera.view].inside);
+    },
+    get follow() {
+      return this.inside ? 1 : 0.5;
+    },
+    get pitch() {
+      return this.inside ? -0.1 : -0.13;
+    },
+    camera(car, place, player, body, dt = 1 / 60) {
       const target = VIEWS[camera.view];
+      if (target.inside) {
+        const [x, y, f] = [EYE[0] - clamp((car.lat ?? 0) * 0.004, -0.035, 0.035), EYE[1], EYE[2] - clamp(car.ax * 0.004, -0.04, 0.03)];
+        [place.x, place.y, place.z] = [0, 1, 2].map((i) => body[i] * x + body[4 + i] * y - body[8 + i] * f + body[12 + i]);
+        const turn = player.yaw - car.a;
+        const [pitch, roll] = [car.sp + car.p, car.r];
+        return [pitch * cos(turn) + roll * sin(turn), roll * cos(turn) - pitch * sin(turn)];
+      }
       const speed = hypot(car.v, car.vl);
       camera.distance += (target.distance * (1 + min(0.16, speed * 0.004)) - camera.distance) * approach(dt, 6);
       camera.height += (target.height - camera.height) * approach(dt, 6);
@@ -586,10 +764,11 @@ body:is(.pho,.cine,.mapon,.bare,.hid) #dash{display:none}@media(max-width:820px)
       place.x = car.x - s * reach * level;
       place.z = -(car.y - c * reach * level);
       place.y = max(car.g + 0.35, car.g + camera.height + car.h * 0.4 - sin(player.pitch) * reach);
-      if (camera.view === 2) {
+      if (target.hood) {
         place.x = car.x + sin(car.a) * 0.75;
         place.z = -(car.y + cos(car.a) * 0.75);
       }
+      return [0, 0];
     },
     sound(vehicle, dt, honk, { ac, out, on }) {
       if (!dt || !on || !ac || !vehicle.on) {

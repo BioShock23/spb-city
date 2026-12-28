@@ -34,7 +34,7 @@ export const mainPatches = [
     why: 'физика машины своя: занос, сцепление осей, коробка (src/drive.js)',
     from: 'a.thr+=(Qe-a.thr)*dn(1,qt*(Qe>a.thr?4.5:9)),',
     until: 'let di=g0(a.v)*qt+g0(a.vl)*qt',
-    to: '0;let Dq=window.__porsche.drive(a,qt,{throttle:ae?Re<0?-Re:0:Qe,brake:De,steering:Me,handbrake:$t,reverse:ae,grip:St/8.2,slope:a.sp,cap:i.cap}),Y1=g0(a.v),C0=.6,Y0=ds(a.a),N0=sa(a.a),So=0,fo=0;o.yaw+=Dq*.5,O+=Dq*.5;',
+    to: '0;let Dq=window.__porsche.drive(a,qt,{throttle:ae?Re<0?-Re:0:Qe,brake:De,steering:Me,handbrake:$t,reverse:ae,grip:St/8.2,slope:a.sp,cap:i.cap}),Y1=g0(a.v),C0=.6,Y0=ds(a.a),N0=sa(a.a),So=0,fo=0;o.yaw+=Dq*window.__porsche.follow,O+=Dq*window.__porsche.follow;',
   },
   {
     why: 'быстрее 110 км/ч: предел скорости 180',
@@ -69,17 +69,17 @@ export const mainPatches = [
   {
     why: 'наклон камеры сзади машины',
     from: 'o.pitch+=(-.09-o.pitch)*ne',
-    to: 'o.pitch+=(-.13-o.pitch)*ne',
+    to: 'o.pitch+=(window.__porsche.pitch-o.pitch)*ne',
   },
   {
     why: 'камера сзади вместо салона',
     from: 'i.cam=qt=>{qt.x=It[0],qt.y=It[1],qt.z=It[2];',
-    to: 'i.cam=qt=>{if(window.__porsche)return window.__porsche.camera(a,qt,o),Pt[0]=Pt[1]=0,Pt;qt.x=It[0],qt.y=It[1],qt.z=It[2];',
+    to: 'i.cam=qt=>{if(window.__porsche)return window.__porsche.camera(a,qt,o,Ht().elements);qt.x=It[0],qt.y=It[1],qt.z=It[2];',
   },
   {
     why: 'сглаживание кадров следует за кузовом',
     from: 'i.own=()=>t.own(It[0],It[1],It[2],.34,Ht(),at)',
-    to: 'i.own=()=>t.own(a.x,a.g+6,-a.y,6.15,Ht())',
+    to: 'i.own=()=>window.__porsche.inside?t.own(a.x,a.g-3,-a.y,4.4,Ht()):t.own(a.x,a.g+6,-a.y,6.15,Ht())',
   },
   {
     why: 'вместо салона рисуется 911 снаружи',
@@ -129,6 +129,6 @@ export const mainPatches = [
   {
     why: 'подсказка про вид камеры',
     from: 'Q \\u0438 E \\u2014 \\u043F\\u043E\\u0432\\u043E\\u0440\\u043E\\u0442\\u043D\\u0438\\u043A\\u0438, \\u043C\\u044B\\u0448\\u044C',
-    to: 'L — вид, Q и E — поворотники, мышь',
+    to: 'L — вид из салона, Q и E — поворотники, мышь',
   },
 ];
