@@ -1,3 +1,4 @@
+import { everyFrame } from '../shared/frame.js';
 import { createDisplay } from './touch/display.js';
 import { press } from './touch/press.js';
 import { createTrigger } from './touch/trigger.js';
@@ -19,14 +20,12 @@ export const startTouch = ({ buttons, weapon, look, car }) => {
   press(buttons.swap, () => weapon.select(nextWeapon(weapon)));
   press(buttons.view, () => car.nextView());
 
-  const frame = () => {
-    requestAnimationFrame(frame);
+  everyFrame(() => {
     const usable = stick.classList.contains('on') && weapon.usable();
     const armed = Boolean(usable && state.name);
     const rounds = ammo[state.name] ?? {};
     display({ usable, armed, rounds });
     if (armed) trigger.repeat(rounds.loaded);
     else trigger.release();
-  };
-  requestAnimationFrame(frame);
+  });
 };

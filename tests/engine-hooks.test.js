@@ -44,7 +44,7 @@ test('Call_BeforeGameIsReady_AnswersCalmly', () => {
   };
 
   // Assert
-  assert.deepEqual(answers, { turn: 0, heading: 0.4, strike: null, block: null, version: 0, self: null, view: [0.1, 0.2, 0.3], speeds: [1, 1, 1], running: true, wanted: false });
+  assert.deepEqual(answers, { turn: 0, heading: 0, strike: null, block: null, version: 0, self: null, view: [0.1, 0.2, 0.3], speeds: [1, 1, 1], running: true, wanted: false });
 });
 
 test('Create_Always_PreparesPageBeforeEngine', () => {

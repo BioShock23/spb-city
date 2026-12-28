@@ -1,10 +1,11 @@
+import { everyFrame } from '../shared/frame.js';
 import { clamp } from '../shared/math.js';
+import { SCREENS } from '../ui/screens.js';
 import { releaseKeys } from './health/controls.js';
 import { createFallCamera } from './health/fall-camera.js';
 import { CRASH, createLife, damage, FALL } from './health/life.js';
 import { createRunOver } from './health/run-over.js';
 import { createScreen } from './health/screen.js';
-import { SCREENS } from './health/style.js';
 
 const CRASH_PAUSE = 0.5;
 const LONGEST_STEP = 0.05;
@@ -37,8 +38,7 @@ export const startHealth = (game) => {
   const fallCamera = createFallCamera(game, onFoot);
 
   let previous = performance.now();
-  const frame = (now) => {
-    requestAnimationFrame(frame);
+  everyFrame((now) => {
     const dt = Math.min(LONGEST_STEP, (now - previous) / 1000);
     previous = now;
     crashed -= dt;
@@ -48,8 +48,7 @@ export const startHealth = (game) => {
     if (life.step(dt)) revive();
     fallCamera.step(dt, state.dead);
     screen.show(state, dt);
-  };
-  requestAnimationFrame(frame);
+  });
 
   return {
     state,

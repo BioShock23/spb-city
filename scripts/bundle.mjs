@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 import { build } from 'esbuild';
 
 import { packGuns } from './gun-models.mjs';
@@ -13,7 +15,7 @@ const gunModels = (folder) => ({
 /** Собирает src/index.js и всё, что он подключает, в один скрипт для страницы. */
 export const bundleGame = async (root) => {
   const { outputFiles } = await build({
-    absWorkingDir: new URL('.', root).pathname,
+    absWorkingDir: fileURLToPath(root),
     entryPoints: ['src/index.js'],
     bundle: true,
     format: 'iife',

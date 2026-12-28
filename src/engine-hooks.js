@@ -1,4 +1,4 @@
-import { cadence } from './weapon/sprint.js';
+import { cadence } from './player/stride.js';
 
 const nothing = () => {};
 
@@ -25,7 +25,7 @@ export const createHooks = ({ prepare, start }) => {
 
     car: {
       drive: (car, dt, input) => parts?.car.drive(car, dt, input) ?? 0,
-      heading: (car) => parts?.car.heading(car) ?? car.a,
+      heading: (car) => parts?.car.heading(car) ?? 0,
       camera: (car, place, player) => parts?.car.camera(car, place, player),
       draw: (car) => parts?.car.draw(car),
       frame: (kit, vehicle) => parts?.car.frame(kit, vehicle),

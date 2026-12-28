@@ -55,13 +55,15 @@ export const loadWeapon = () => {
       },
     }),
     async modules() {
-      const { createPools } = await load('src/world/pools.js');
+      const { createPools } = await load('src/world/blood-pools.js');
       const { createPeople } = await load('src/people/index.js');
       const { startWeapon } = await load('src/weapon/index.js');
+      const { everyFrame } = await load('src/shared/frame.js');
       return {
         startWeapon(game, { witness }) {
           const pools = createPools(game);
           const people = createPeople(game, { pools, crowd: () => undefined, car: () => null });
+          everyFrame(people.step);
           const weapon = startWeapon(game, { people, gunModels: MODELS, witness });
           return weapon && {
             ...weapon,

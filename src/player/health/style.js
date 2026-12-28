@@ -1,4 +1,4 @@
-export const SCREENS = '.tour,.pho,.cine,.mapon';
+import { SCREENS } from '../../ui/screens.js';
 
 export const STYLE = `#hp{display:flex;align-items:center;gap:8px;height:16px;margin-bottom:8px;opacity:0;transition:opacity .5s;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 #hp.on{opacity:1;transition-duration:.1s}

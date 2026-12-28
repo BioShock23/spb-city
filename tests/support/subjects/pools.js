@@ -10,5 +10,5 @@ export const loadPools = () => choose({
       },
     };
   },
-  modules: () => load('src/world/pools.js'),
+  modules: () => load('src/world/blood-pools.js'),
 });

@@ -10,12 +10,13 @@ import { holdControlsOfDead } from './player/health/controls.js';
 import { startHealth } from './player/health.js';
 import { createChase } from './police/chase/index.js';
 import { startPolice } from './police/index.js';
+import { everyFrame } from './shared/frame.js';
 import { startMenu } from './ui/menu.js';
 import { addButtons } from './ui/touch/buttons.js';
 import { keepPageScale } from './ui/touch/page-scale.js';
 import { startTouch } from './ui/touch.js';
 import { startWeapon } from './weapon/index.js';
-import { createPools } from './world/pools.js';
+import { createPools } from './world/blood-pools.js';
 
 let buttons;
 
@@ -26,6 +27,16 @@ const prepare = () => {
   buttons = addButtons();
 };
 
+/** Сломанная часть не должна ронять остальную игру. */
+const attempt = (title, begin) => {
+  try {
+    return begin();
+  } catch (error) {
+    console.error(`Не запустилось: ${title}`, error);
+    return null;
+  }
+};
+
 const start = (game, { crowd, look }) => {
   let car;
   let police;
@@ -34,11 +45,12 @@ const start = (game, { crowd, look }) => {
   const crash = startCrash({ game, people, createCrashSound });
   car = startCar({ game, people, crash, createCarSound });
   const health = startHealth(game);
-  startMenu(game);
-  const weapon = startWeapon(game, { people, gunModels, witness: (men, scared) => police.witness(men, scared) });
+  attempt('меню', () => startMenu(game));
+  everyFrame(people.step);
+  const weapon = attempt('оружие', () => startWeapon(game, { people, gunModels, witness: (men, scared) => police?.witness(men, scared) }));
   if (weapon) {
-    police = startPolice(game, { weapon, health, createChase: (parts) => createChase({ ...parts, crash }) });
-    startTouch({ buttons, weapon, look, car });
+    police = attempt('полиция', () => startPolice(game, { weapon, health, createChase: (parts) => createChase({ ...parts, crash }) }));
+    attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
   }
   const drawWorld = (kit) => {
     pools.draw(kit);

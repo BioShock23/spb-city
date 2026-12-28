@@ -1,5 +1,7 @@
+import { everyFrame } from '../shared/frame.js';
 import { clamp } from '../shared/math.js';
 import { spread } from '../shared/random.js';
+import { SCREENS } from '../ui/screens.js';
 import { createBallistics } from '../world/ballistics.js';
 import { createImpact } from '../world/impacts.js';
 import { createAim, VIEWS, WALK } from './aim.js';
@@ -54,7 +56,7 @@ export const startWeapon = (game, { people, gunModels, witness }) => {
   let fallen = [];
 
   const weaponNow = () => WEAPONS[state.name];
-  const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon,.dead') && !document.querySelector('#map.on');
+  const usable = () => MODES.has(game.mode) && !document.body.matches(`${SCREENS},.dead`) && !document.querySelector('#map.on');
   const armed = () => Boolean(state.name && usable());
 
   const coneNow = () => {
@@ -161,11 +163,9 @@ export const startWeapon = (game, { people, gunModels, witness }) => {
   };
 
   let previous = performance.now();
-  const frame = (now) => {
-    requestAnimationFrame(frame);
+  everyFrame((now) => {
     const dt = Math.min(LONGEST_FRAME, (now - previous) / 1000);
     previous = now;
-    people.step();
     voice.prepare();
     shells.step(dt);
     const active = armed();
@@ -177,8 +177,7 @@ export const startWeapon = (game, { people, gunModels, witness }) => {
     supplies.showMark(active ? state.name : null);
     if (active) play(dt);
     else putAway();
-  };
-  requestAnimationFrame(frame);
+  });
 
   listenInput({
     usable, armed, pull, release, reload, select,

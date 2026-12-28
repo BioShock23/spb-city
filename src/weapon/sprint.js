@@ -7,11 +7,6 @@ const BOOST = 1.2;
 const HOLD_OFF = 0.35;
 const MOVING = 5;
 const READY = 0.3;
-const WALK_SPEED = 4.2;
-const STRIDE = 1.75;
-const RUN_STRIDE = 0.5;
-
-export const cadence = (speed) => Math.min(speed, WALK_SPEED) * STRIDE + Math.max(0, speed - WALK_SPEED) * RUN_STRIDE;
 
 export const createSprint = () => {
   const [carry, raise] = [createFollower(), createFollower()];

@@ -1,3 +1,5 @@
+import { approach } from '../shared/smoothing.js';
+
 export { MARKS, STYLE } from './crosshair.js';
 
 const CONES = {
@@ -8,7 +10,7 @@ const CONES = {
 const WALK_SPEED = 4.2;
 const FASTEST = 1.5;
 
-const follow = (value, target, rate, dt) => value + (target - value) * (1 - Math.exp(-dt * rate));
+const follow = (value, target, rate, dt) => value + (target - value) * (approach(dt, rate));
 
 export const createHipfire = () => {
   let [moving, flying, bloom] = [0, 0, 0];

@@ -1,3 +1,4 @@
+import { everyFrame } from '../shared/frame.js';
 import { createHud } from './hud.js';
 import { drawCops } from './map.js';
 import { createPatrol } from './patrol.js';
@@ -27,8 +28,7 @@ export const startPolice = (game, { weapon, health, createChase = () => NO_CHASE
   };
 
   let previous = performance.now();
-  const frame = (now) => {
-    requestAnimationFrame(frame);
+  everyFrame((now) => {
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
     const paused = document.body.matches(SCREENS);
@@ -40,8 +40,7 @@ export const startPolice = (game, { weapon, health, createChase = () => NO_CHASE
     hud.show(state, suspect.motion, dt);
     chase.step(dt);
     patrol.step(dt);
-  };
-  requestAnimationFrame(frame);
+  });
 
   return {
     state,

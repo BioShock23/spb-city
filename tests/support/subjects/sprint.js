@@ -5,5 +5,5 @@ export const loadSprint = () => choose({
     runLegacy('sprint');
     return window.__sprint;
   },
-  modules: () => load('src/weapon/sprint.js'),
+  modules: async () => ({ ...await load('src/weapon/sprint.js'), ...await load('src/player/stride.js') }),
 });

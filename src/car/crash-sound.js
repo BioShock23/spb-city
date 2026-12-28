@@ -1,3 +1,4 @@
+import { between } from '../shared/random.js';
 import { createSoundFiles } from './sound-files.js';
 
 const FILES = {
@@ -11,7 +12,6 @@ const GLASS = 0.45;
 const LIMITER = { threshold: -9, knee: 4, ratio: 12, attack: 0.001, release: 0.12 };
 
 const { max, min } = Math;
-const between = (low, high) => low + Math.random() * (high - low);
 
 const createLimiter = (context, output) => {
   const limiter = context.createDynamicsCompressor();
