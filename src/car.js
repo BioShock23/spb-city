@@ -157,6 +157,7 @@ body:is(.pho,.cine,.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:co
     get inside() {
       return Boolean(VIEWS[camera.view].inside);
     },
+    nextView: () => (camera.view = (camera.view + 1) % VIEWS.length),
     get follow() {
       return this.inside ? 1 : 0.5;
     },
@@ -201,6 +202,6 @@ body:is(.pho,.cine,.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:co
 
   addEventListener('keydown', (event) => {
     if (event.code !== 'KeyL' || event.repeat || event.target.matches?.('input') || window.__spb?.mode !== 'car') return;
-    camera.view = (camera.view + 1) % VIEWS.length;
+    window.__car.nextView();
   });
 })();

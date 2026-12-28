@@ -246,4 +246,29 @@ export const mainPatches = [
     from: 'on.rotation.set(s,o,(_0.roll||0)+a)',
     to: 'on.rotation.set(s,o,(_0.roll||0)+a),window.__health?.camera(on)',
   },
+  {
+    why: 'взгляд пальцем доступен кнопке огня (src/touch.js)',
+    from: 'il=rS(f1("#eye"),b),',
+    to: 'il=rS(f1("#eye"),b),window.__look=il.drag,',
+  },
+  {
+    why: 'ручник на телефоне: та же клавиша, что и пробел (src/touch.js)',
+    from: '["#hrn","Horn"]]',
+    to: '["#hrn","Horn"],["#hbr","Space"]]',
+  },
+  {
+    why: 'ручник и смена вида видны вместе с педалями (src/touch.js)',
+    from: '["#gas","#brk","#hrn"]',
+    to: '["#gas","#brk","#hrn","#hbr","#view"]',
+  },
+  {
+    why: 'подсказка про кнопку, прячущую интерфейс, не закрывает экран в первую минуту',
+    from: 'cB("spbh1")||i("spbh1"',
+    to: 'cB("spbh1")||r>40&&i("spbh1"',
+  },
+  {
+    why: 'смотреть можно, ведя пальцем по экрану',
+    from: '\\u0431\\u0435\\u0436\\u0430\\u0442\\u044C. \\u041F\\u0440\\u0430\\u0432\\u044B\\u0439 \\u043A\\u0440\\u0443\\u0433 \\u2014 \\u0441\\u043C\\u043E\\u0442\\u0440\\u0435\\u0442\\u044C',
+    to: 'бежать. Веди пальцем справа — смотреть',
+  },
 ];

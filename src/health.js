@@ -154,6 +154,7 @@ body:not(.play) :is(#wound,#death),body:is(${SCREENS},.bare) :is(#wound,#death,#
       crashed -= dt;
       meetCars(dt);
       slide(dt);
+      if (state.dead && !fallen) dispatchEvent(new Event('blur'));
       if (state.dead) for (const key of Object.keys(game.keys)) game.keys[key] = false;
       if (health.step(dt)) revive();
       fallen = state.dead ? fallen + (1 - fallen) * (1 - Math.exp(-dt * 6)) : 0;
@@ -182,6 +183,8 @@ body:not(.play) :is(#wound,#death),body:is(${SCREENS},.bare) :is(#wound,#death,#
     event.stopImmediatePropagation();
   };
   for (const type of ['keydown', 'mousedown', 'wheel']) addEventListener(type, hold, { capture: true, passive: false });
+
+  addEventListener('pointerdown', (event) => event.pointerType !== 'mouse' && hold(event), true);
 
   const waiting = setInterval(() => {
     if (!window.__spb) return;

@@ -372,8 +372,9 @@
 
     const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon,.dead') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
+    const breadth = () => clamp((innerWidth / innerHeight - 0.45) / 0.75, 0, 1);
     const lens = () => {
-      const scale = 1 / Math.tan((52 * Math.PI) / 360);
+      const scale = (0.75 + 0.25 * breadth()) / Math.tan((52 * Math.PI) / 360);
       return [scale / (innerWidth / innerHeight), scale];
     };
     const toWorld = ([x, y, z], w = 1) => {
@@ -749,7 +750,8 @@
       Object.assign(state, { yaw, pitch, position: [x, y] });
       const bob = [Math.sin(phase * 2) * 0.007 * calm, -Math.abs(Math.cos(phase * 2)) * 0.008 * calm];
       const carried = sprint.place(state.name, weapon, phase);
-      const place = mix(carried.at, eyePlace(VIEWS[state.name]), aim);
+      const beside = carried.at[0] * (0.25 + 0.75 * breadth());
+      const place = mix([beside, carried.at[1], carried.at[2]], eyePlace(VIEWS[state.name]), aim);
       const held = [
         place[0] + (bob[0] - state.sway[0]) * loose,
         place[1] + (bob[1] - state.sway[1]) * loose - (1 - state.raise) * 0.25,
@@ -775,6 +777,9 @@
     };
     requestAnimationFrame(frame);
 
+    const letGo = () => {
+      if (WEAPONS[state.name]?.automatic) Object.assign(state, sprint.ready ? { trigger: false } : { tapped: true });
+    };
     addEventListener('pointerdown', (event) => {
       if ((event.button === 0 || event.button === 2) && event.pointerType === 'mouse' && document.pointerLockElement && armed()) event.stopImmediatePropagation();
     }, true);
@@ -784,7 +789,7 @@
       if (event.button === 2) state.aiming = true;
     }, true);
     addEventListener('mouseup', (event) => {
-      if (event.button === 0 && WEAPONS[state.name]?.automatic) Object.assign(state, sprint.ready ? { trigger: false } : { tapped: true });
+      if (event.button === 0) letGo();
       if (event.button === 2) state.aiming = false;
     }, true);
     addEventListener('contextmenu', (event) => document.pointerLockElement && event.preventDefault(), true);
@@ -825,7 +830,7 @@
       const jolt = sprint.look(game.pl.bob || 0);
       return [pitch, yaw, roll].map((value, i) => value + jolt[i] + turn[i] * (1 - 0.35 * state.aim.value) + state.tilt[i] * RELOAD_LOOK[i]);
     };
-    window.__weapon = { lookSpeed, walkSpeed, running, sprint, hipfire, coneNow, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
+    window.__weapon = { weapons: WEAPONS, icons: ICONS, usable, release: letGo, lookSpeed, walkSpeed, running, sprint, hipfire, coneNow, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
   };
 
   const waiting = setInterval(() => {
