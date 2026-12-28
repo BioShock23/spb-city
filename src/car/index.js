@@ -1,0 +1,83 @@
+import { clamp } from '../shared/math.js';
+import { createCarCamera } from './camera.js';
+import { createDash } from './dash.js';
+import { createDrive } from './drive.js';
+import { runOver } from './run-over.js';
+import { createTireTraces } from './tire-traces.js';
+import { createCarVoice } from './voice.js';
+
+const BUMPER = { edge: 0.7, slowest: 4, softest: 1.5 };
+
+const { abs, cos, hypot, max, sin } = Math;
+
+export const startCar = ({ game, people, crash, createCarSound }) => {
+  const drive = createDrive();
+  const camera = createCarCamera(game);
+  const traces = createTireTraces(game);
+  const voice = createCarVoice({ game, state: drive.state, createCarSound });
+  let current = null;
+  let dash = null;
+
+  const hitPeople = (car, dt) => {
+    const [s, c] = [sin(car.a), cos(car.a)];
+    const motion = { x: car.x, y: car.y, height: car.g + 0.7, vx: s * car.v + c * car.vl, vy: c * car.v - s * car.vl, speed: hypot(car.v, car.vl) };
+    runOver(people, motion, BUMPER, dt, () => {
+      game.SN.hit('melon', 0.8);
+      car.v *= 0.96;
+    });
+  };
+
+  const limitSpeed = (car, cap, input) => {
+    const room = cap - abs(car.v);
+    return { ...input, throttle: input.throttle * clamp(room, 0, 1), brake: max(input.brake, room < -0.5 ? 0.5 : 0) };
+  };
+
+  addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyL' || event.repeat || event.target.matches?.('input') || game.mode !== 'car') return;
+    camera.nextView();
+  });
+
+  return {
+    state: drive.state,
+    get car() {
+      return current;
+    },
+    get view() {
+      return traces.view;
+    },
+    get inside() {
+      return camera.inside;
+    },
+    get follow() {
+      return camera.inside ? 1 : 0.5;
+    },
+    get pitch() {
+      return camera.inside ? -0.09 : -0.13;
+    },
+    nextView: camera.nextView,
+    drive(car, dt, { cap, ...input }) {
+      current = car;
+      voice.holdHandbrake(Boolean(input.handbrake));
+      if (!car.v && !car.vl && !car.w && !car.thr) drive.reset();
+      const before = car.a;
+      drive.step(car, dt, limitSpeed(car, cap, input));
+      hitPeople(car, dt);
+      traces.leave(car, drive.state, dt);
+      return car.a - before;
+    },
+    heading: (car) => camera.heading(car, drive.state.angle),
+    frame(kit, vehicle) {
+      traces.attach(kit);
+      crash.step();
+      if (!vehicle.on) dash?.hide();
+    },
+    draw(car) {
+      (dash ??= createDash()).show(car, camera.inside);
+    },
+    camera(car, place, player, dt = 1 / 60) {
+      camera.put(car, place, player, dt);
+      return [0, 0];
+    },
+    sound: (vehicle, dt, honk, audio) => voice.play(vehicle, dt, { honk, inside: camera.inside }, audio),
+  };
+};
