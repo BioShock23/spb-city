@@ -186,4 +186,19 @@ export const mainPatches = [
     from: 'f=e.v<.5&&s?a*1.5:0;',
     to: 'f=e.v<.5&&s?a*1.5:0;t.se??=1;',
   },
+  {
+    why: 'Esc освобождает курсор и открывает меню',
+    from: String.raw`M0("Esc \u2014 \u0432\u0435\u0440\u043D\u0443\u0442\u044C \u043A\u0443\u0440\u0441\u043E\u0440")`,
+    to: '0',
+  },
+  {
+    why: 'сообщение о кортеже выделено, чтобы отличать его от справок о месте',
+    from: 'pt.textContent=rt,pt.classList.add("on")',
+    to: 'pt.innerHTML="<b></b>",pt.firstChild.textContent=rt,pt.classList.add("on")',
+  },
+  {
+    why: 'клавиши параплана показывает общая полоса подсказок, во всплывающем сообщении остаётся только совет про искры',
+    from: String.raw`M0(matchMedia("(pointer:coarse)").matches?"\u041D\u0430\u0434`,
+    to: String.raw`M0(1?"\u041D\u0430\u0434`,
+  },
 ];

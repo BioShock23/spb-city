@@ -191,10 +191,10 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
 
   const createDash = () => {
     const style = document.createElement('style');
-    style.textContent = `#dash{position:fixed;right:186px;bottom:18px;z-index:5;display:none;align-items:flex-end;gap:14px;padding:10px 16px 12px;border-radius:12px;background:rgba(18,21,25,.62);color:#fff;font:600 13px/1 system-ui,sans-serif;pointer-events:none}
-#dash.on{display:flex}#dash.in{padding:9px 9px 11px}#dash.in .r{display:none}#dash b{font-size:44px;line-height:.85;min-width:28px;text-align:center;color:#ffce54}#dash .r{width:170px}#dash .v{font-size:26px;margin-bottom:8px;font-variant-numeric:tabular-nums}#dash .v small{font-size:12px;opacity:.7;margin-left:5px}
-#dash .t{height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}#dash .t i{display:block;height:100%;width:100%;transform-origin:0 50%;background:#fff}#dash.hot .t i{background:#ff3b30}#dash.hot b{color:#ff6257}
-body:is(.pho,.cine,.mapon,.bare,.hid) #dash{display:none}@media(max-width:820px){#dash{right:12px;bottom:auto;top:120px;padding:8px 10px}#dash .r{width:96px}#dash b{font-size:32px}}`;
+    style.textContent = `#dash{position:fixed;right:28px;bottom:28px;z-index:1;display:none;align-items:flex-end;gap:16px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none}
+#dash.on{display:flex}#dash.in .r{display:none}#dash b{order:1;min-width:34px;font-size:46px;line-height:.8;text-align:center;color:#ffce54}#dash .r{width:150px}#dash .v{margin-bottom:9px;font-size:46px;line-height:.8;text-align:right;font-variant-numeric:tabular-nums}#dash .v small{font-size:12px;opacity:.75;margin-left:6px}
+#dash .t{height:4px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}#dash .t i{display:block;height:100%;width:100%;transform-origin:0 50%;background:#fff}#dash.hot .t i{background:#ff3b30}#dash.hot b{color:#ff6257}
+body:is(.pho,.cine,.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:coarse){#dash{right:12px;bottom:auto;top:120px}#dash .r{width:96px}#dash b,#dash .v{font-size:30px}}`;
     const root = Object.assign(document.createElement('div'), { id: 'dash' });
     root.innerHTML = '<b></b><div class="r"><div class="v"><span></span><small>км/ч</small></div><div class="t"><i></i></div></div>';
     document.body.append(style, root);

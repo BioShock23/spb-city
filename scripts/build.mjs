@@ -60,9 +60,14 @@ html = replaceOnce(html, '<div id="me">', '<div id="me" style="display:none!impo
 html = cutBetween(html, '<button id="aro"', '</div>\n<section id="arts"');
 html = cutBetween(html, '<section id="arts"', '<div id="map">');
 html = replaceOnce(html, 'Весь город в одном файле. ptikh.net/spb', 'Весь город в браузере');
+html = cutBetween(html, 'Весь город в браузере в масштабе', '</p><div id="gos">');
+html = replaceOnce(html, '</h1><p>', '</h1><p>Весь город 1:1 прямо в браузере');
+html = replaceOnce(html, 'Выйти на Дворцовую', 'Играть');
+html = replaceOnce(html, 'Смотреть кино', 'Кино');
+html = replaceOnce(html, 'Начать экскурсию', 'Экскурсия');
 html = replaceOnce(html, '© участники OpenStreetMap</a>', '© участники OpenStreetMap</a>' + credit);
 
-html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/crash-sound.js')}${read('src/crash.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}</script></body></html>`);
+html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/crash-sound.js')}${read('src/crash.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}${read('src/ui.js')}</script></body></html>`);
 
 const dist = new URL('dist/', root);
 rmSync(dist, { recursive: true, force: true });

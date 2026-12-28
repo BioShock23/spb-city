@@ -146,6 +146,12 @@
     },
   };
 
+  const ICONS = {
+    pistol: '<svg viewBox="86 0 63 44"><path d="M88 9h52l4 3v9h-5l1 4 6 16h-17l-4-13h-10q-5 0-5-5v-3H88z M114 20v2q0 2 2 2h8l-1-4z"/></svg>',
+    rifle: '<svg viewBox="0 0 150 44"><path d="M2 14h22v-4h4v4h14v-3h30v-2h26l4 3h6l38-1v18l-34-8h-4l5 13h-10l-6-12h-6q0 9 7 15l-10 6q-9-9-9-21h-7l-2 2H42v-6H2z"/></svg>',
+    shotgun: '<svg viewBox="0 0 150 44"><path d="M2 11h84l4-1h18l8 4 32 4v15l-34-8-12 0-2 1h-12l-2-3H76v3H46v-3H12v-3h34v-4H2z"/></svg>',
+  };
+
   const createRenderer = (canvas) => {
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
     if (!gl) return null;
@@ -425,12 +431,15 @@
     const style = document.createElement('style');
     style.textContent = `#gun{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
       #aim{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
-      #arms{position:fixed;right:180px;bottom:16px;padding:8px 13px;font-size:13px;pointer-events:none}#arms b{color:#ffce54}
+      #arms{position:fixed;z-index:1;right:24px;bottom:28px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+      #arms button{display:flex;align-items:center;gap:10px;padding:0;color:#fff;opacity:.5;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));transition:opacity .2s}
+      #arms svg{display:block;height:28px;fill:currentColor;transition:height .16s ease-out}#arms kbd{width:10px;font:600 12px/1 system-ui,sans-serif;text-align:center}
+      #arms button.on{opacity:1}#arms button.on svg{height:44px}#arms button.on kbd{color:#ffce54}#arms.idle button:not(.on){opacity:.28}.gpon #arms{display:none}
       #gun[hidden],#aim[hidden],#arms[hidden],:is(.bare,.pho,.tour,.cine,.mapon) :is(#gun,#aim,#arms){display:none}`;
     document.head.append(style);
     const add = (tag, id) => Object.assign(document.createElement(tag), { id, hidden: true });
     const [canvas, aim, label] = [add('canvas', 'gun'), add('div', 'aim'), add('div', 'arms')];
-    label.className = 'p';
+    label.innerHTML = Object.entries(WEAPONS).map(([name, { title }], i) => `<button data-weapon="${name}" aria-label="${title}">${ICONS[name]}<kbd>${i + 1}</kbd></button>`).join('');
     document.getElementById('snap').after(canvas, aim, label);
     return { canvas, aim, label };
   };
@@ -556,8 +565,12 @@
       const active = Boolean(armed());
       hud.canvas.hidden = hud.aim.hidden = !active;
       hud.label.hidden = !usable() || matchMedia('(pointer:coarse)').matches;
-      const caption = Object.entries(WEAPONS).map(([name, { title }], i) => (name === state.name ? `<b>${i + 1} ${title}</b>` : `${i + 1} ${title}`)).join(' · ');
-      if (hud.caption !== caption) hud.label.innerHTML = hud.caption = caption;
+      if (hud.selected !== state.name) {
+        hud.selected = state.name;
+        hud.changed = now;
+        for (const button of hud.label.children) button.classList.toggle('on', button.dataset.weapon === state.name);
+      }
+      hud.label.classList.toggle('idle', now - hud.changed > 2500);
       if (!active) {
         state.trigger = false;
         state.tracers = [];
@@ -611,6 +624,20 @@
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input') || !usable()) return;
       const found = Object.entries(WEAPONS).find(([, weapon]) => weapon.key === event.code);
       if (found) select(found[0]);
+    });
+    let scrolled = 0;
+    addEventListener('wheel', (event) => {
+      if (!document.pointerLockElement || !usable() || Math.abs(event.deltaY) < 4 || event.timeStamp - scrolled < 160) return;
+      scrolled = event.timeStamp;
+      const names = Object.keys(WEAPONS);
+      const next = names.indexOf(state.name) + Math.sign(event.deltaY);
+      select(names[(next + names.length) % names.length]);
+    }, { passive: true });
+    hud.label.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      button.blur();
+      if (button.dataset.weapon !== state.name) select(button.dataset.weapon);
     });
     window.__weapon = { state, select, fire, people };
   };
