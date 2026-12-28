@@ -148,7 +148,7 @@
 
   const ICONS = {
     pistol: '<svg viewBox="86 0 63 44"><path d="M88 9h52l4 3v9h-5l1 4 6 16h-17l-4-13h-10q-5 0-5-5v-3H88z M114 20v2q0 2 2 2h8l-1-4z"/></svg>',
-    rifle: '<svg viewBox="0 0 150 44"><path d="M2 14h22v-4h4v4h14v-3h30v-2h26l4 3h6l38-1v18l-34-8h-4l5 13h-10l-6-12h-6q0 9 7 15l-10 6q-9-9-9-21h-7l-2 2H42v-6H2z"/></svg>',
+    rifle: '<svg viewBox="0 0 150 44"><path d="M2 14h22v-4h4v4h14v-3h30v-2h26l4 3h6l38-1v18l-34-8h-4l5 13h-10l-6-12h-6q-1 11-10 19l-9-6q7-6 7-13h-7l-2 2H42v-6H2z"/></svg>',
     shotgun: '<svg viewBox="0 0 150 44"><path d="M2 11h84l4-1h18l8 4 32 4v15l-34-8-12 0-2 1h-12l-2-3H76v3H46v-3H12v-3h34v-4H2z"/></svg>',
   };
 
