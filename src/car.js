@@ -195,7 +195,7 @@ body:is(.pho,.cine,.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:co
       for (const event of drive.state.events.splice(0)) engine.shift(event);
       const { slipRear, slipFront, spin } = drive.state;
       const slide = max(slipFront, handbrake ? slipRear / 0.6 : clamp((abs(car.vl) - 2.2) / 3, 0, 1));
-      engine.update({ rpm: car.rpm, load: car.thr, speed: hypot(car.v, car.vl), slide, spin, wet: window.__spb?.G.uWet.value ?? 0, honk, inside: this.inside });
+      engine.update({ rpm: car.rpm, load: car.thr, speed: hypot(car.v, car.vl), slide, spin, braking: car.brk > 0, wet: window.__spb?.G.uWet.value ?? 0, honk, inside: this.inside });
     },
   };
 
