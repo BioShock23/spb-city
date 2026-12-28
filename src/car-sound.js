@@ -6,14 +6,15 @@
   const NOISES = ['horn', 'slide', 'handbrakeSlide', 'burnout', 'road'];
   const GEARS = ['car-gear-1', 'car-gear-2', 'car-gear-3', 'car-gear-4'];
   const POPS = Array.from({ length: 8 }, (_, i) => `exhaust-pop-${i + 1}`);
-  const CLIPS = ['car-engine', 'car-loops', 'car-start', 'car-handbrake', ...GEARS, ...POPS];
+  const BANGS = ['exhaust-bang-1', 'exhaust-bang-2', 'exhaust-bang-3', 'exhaust-bang-4'];
+  const CLIPS = ['car-engine', 'car-loops', 'car-start', 'car-handbrake', ...GEARS, ...POPS, ...BANGS];
   const PLACES = {
-    street: { exhaust: 1.3, intake: 0.14, engineTone: 3300, tyres: 1, tyreTone: 12000, road: 0.45, roadTone: 3200, cabin: 0.12, horn: 0.5, pop: 0.75, popTone: 7500 },
-    cabin: { exhaust: 0.9, intake: 0.38, engineTone: 1900, tyres: 0.75, tyreTone: 4200, road: 0.4, roadTone: 1500, cabin: 0.5, horn: 0.3, pop: 0.6, popTone: 3400 },
+    street: { exhaust: 0.8, intake: 0.1, engineTone: 3300, tyres: 1, tyreTone: 12000, road: 0.45, roadTone: 3200, cabin: 0.12, horn: 0.5, pop: 0.6, bang: 1.25, popTone: 14000 },
+    cabin: { exhaust: 0.62, intake: 0.28, engineTone: 1900, tyres: 0.75, tyreTone: 4200, road: 0.4, roadTone: 1500, cabin: 0.5, horn: 0.3, pop: 0.5, bang: 1.05, popTone: 6000 },
   };
   const IGNITION = { silence: 0.4, fade: 0.55, rpm: [[0, 1000], [0.35, 1700], [0.55, 2600], [0.75, 3500], [1, 3240], [1.35, 2700], [1.75, 2050], [2.4, 1300], [3, 900]] };
   const SHIFT_PAUSE = 0.2;
-  const BURBLE = { rate: 9, fade: 2.2, rest: 0.18 };
+  const BURBLE = { rate: 6, fade: 1.6, rest: 0.12, bangs: 0.35 };
   const FULL_THROTTLE = { rate: 1.8, rpm: 4600 };
   const IDLE = { rate: 0.6, rpm: 1100 };
   const RASP = 2.4;
@@ -60,7 +61,8 @@
     ]).then(() => (loaded = true), (error) => console.warn(error.message));
 
     const master = gain(0, output);
-    const engineTone = lowpass(PLACES.cabin.engineTone, master);
+    const duck = gain(1, master);
+    const engineTone = lowpass(PLACES.cabin.engineTone, duck);
     const engine = gain(0, engineTone);
     const bark = Object.assign(context.createBiquadFilter(), { type: 'highshelf' });
     bark.frequency.value = 250;
@@ -112,24 +114,30 @@
       source.start(now() + delay);
     };
 
-    let lastPop = '';
-    const pop = (level, delay = 0) => {
-      const fresh = POPS.filter((name) => name !== lastPop);
-      lastPop = fresh[Math.floor(random() * fresh.length)];
-      play(lastPop, place.pop * level, popTone, mix(0.8, 1.35, random()), delay);
+    const last = new Map();
+    const pick = (names) => {
+      const fresh = names.filter((name) => name !== last.get(names));
+      last.set(names, fresh[Math.floor(random() * fresh.length)]);
+      return last.get(names);
     };
-    const burst = (count, level) => {
-      let delay = 0.03;
+    const pop = (level) => play(pick(POPS), place.pop * level, popTone, mix(0.8, 1.35, random()));
+    const bang = (level, delay = 0) => {
+      play(pick(BANGS), place.bang * level, popTone, mix(0.9, 1.12, random()), delay);
+      duck.gain.setTargetAtTime(1 - 0.7 * level, now() + delay, 0.003);
+      duck.gain.setTargetAtTime(1, now() + delay + 0.07, 0.06);
+    };
+    const volley = (count, level) => {
+      let delay = 0.05;
       for (let i = 0; i < count; i++) {
-        pop(level * mix(0.45, 1, random()), delay);
-        delay += mix(0.04, 0.13, random());
+        bang(level * (i ? mix(0.45, 0.85, random()) : 1), delay);
+        delay += mix(0.13, 0.34, random());
       }
     };
     const crackle = (rpm, load, speed, dt) => {
       const force = clamp((rpm - 1500) / 3000, 0, 1);
       if (load < 0.35 && force) {
         const rate = BURBLE.rate * force * (BURBLE.rest + Math.exp((liftedAt - now()) / BURBLE.fade));
-        if (random() < rate * dt) pop(mix(0.15, 0.7, random() ** 2) * mix(0.5, 1, force));
+        if (random() < rate * dt) (random() < BURBLE.bangs ? bang : pop)(mix(0.35, 0.75, random()) * mix(0.5, 1, force));
       } else if (load > 0.6 && rpm > FULL_THROTTLE.rpm) {
         if (random() < FULL_THROTTLE.rate * dt) pop(mix(0.2, 0.5, random()));
       } else if (rpm < IDLE.rpm && speed < 1 && random() < IDLE.rate * dt) pop(mix(0.06, 0.16, random()));
@@ -168,7 +176,7 @@
         const fresh = GEARS.filter((name) => name !== lastGear);
         lastGear = fresh[Math.floor(random() * fresh.length)];
         play(lastGear, 0.55, cabin);
-        if (kind === 'up' && throttle > 0.3) burst(2 + Math.floor(random() * 2), 0.9 * clamp(rpm / 5000, 0.4, 1));
+        if (kind === 'up' && throttle > 0.3) bang(clamp(rpm / 5000, 0.5, 1), 0.06);
       },
       handbrake: () => play('car-handbrake', 0.8, cabin),
       update({ rpm, load, speed, slide, spin, braking, wet, honk, inside }) {
@@ -182,7 +190,7 @@
         updatedAt = now();
         if (load < 0.35 && pressed) {
           liftedAt = now();
-          if (rpm > 2200) burst(2 + Math.round(random() * 3 * clamp(rpm / 5000, 0, 1)), 0.85);
+          if (rpm > 2000) volley(2 + Math.round(random() * 2 * clamp(rpm / 5000, 0, 1)), clamp(rpm / 3500, 0.6, 1));
         }
         pressed = load < 0.35 ? 0 : load;
         if (age > IGNITION.rpm.at(-1)[0]) crackle(rpm, load, speed, dt);
