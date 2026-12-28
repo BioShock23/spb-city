@@ -5,6 +5,12 @@
   const HINT_KEYS = 6;
   const MENU_KEYS = new Set(['F', 'K', 'B', 'G', 'M', 'O']);
   const KEY_NAMES = { Space: 'Пробел', Backspace: '⌫' };
+  const COMMON_KEYS = [
+    { names: ['T'], label: 'сменить время' },
+    { names: ['V'], label: 'звук' },
+    { names: ['O'], label: 'графика' },
+    { names: ['/'], label: 'поиск' },
+  ];
   const ARMED = new Set(['walk', 'roof', 'top', 'boat']);
   const OVERLAYS = '.gpon,.mapon,.pho,.tour,.cine,.bare';
 
@@ -102,7 +108,9 @@
 .keys kbd{min-width:20px;height:20px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(255,255,255,.16);color:#fff;font:600 11px/1 inherit;font-family:inherit}
 #tips{position:fixed;z-index:1;left:50%;bottom:28px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 480px);justify-content:center;padding:9px 14px;border-radius:12px;background:rgba(14,16,19,.6);opacity:0;transition:opacity .4s;pointer-events:none}
 #tips.on{opacity:1}
-body:not(.play) #tips,body:is(.menu,${OVERLAYS.replaceAll('.gpon,', '')}) #tips,body:not(.play) #menu,body:is(${OVERLAYS}) #menu{display:none}
+#more{position:fixed;z-index:1;right:24px;top:20px;padding:7px 11px 7px 8px;border-radius:10px;background:rgba(14,16,19,.5);font-size:13px}
+#more:hover{background:rgba(14,16,19,.8)}
+body:not(.play) #more,body:is(.menu,${OVERLAYS}) #more,body:not(.play) #tips,body:is(.menu,${OVERLAYS.replaceAll('.gpon,', '')}) #tips,body:not(.play) #menu,body:is(${OVERLAYS}) #menu{display:none}
 @media(max-width:1000px){#tips{display:none}}
 @media(max-width:700px){#menu :is(.b:not(#mi),.mp){grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}#menu .g .last{display:block}}
 ${iconRules}`;
@@ -131,9 +139,11 @@ ${iconRules}`;
     const groups = find('#top .g');
     const legend = create('div', { className: 'keys' });
     const tips = create('div', { id: 'tips', className: 'keys' });
+    const more = create('button', { id: 'more', className: 'keys' });
+    renderKeys(more, [{ names: ['Esc'], label: 'меню и все клавиши' }]);
     groups.append(create('div', { className: 'last' }, find('#mv'), find('#ma')));
     const menu = create('div', { id: 'menu' }, create('div', { className: 'bar' }, find('#s'), find('#mi')), groups, legend);
-    body.append(create('style', { textContent: style }), menu, tips);
+    body.append(create('style', { textContent: style }), menu, tips, more);
 
     const seen = new Set();
     let openedAt = 0;
@@ -159,10 +169,10 @@ ${iconRules}`;
       const items = parseHint(find('#hint').textContent);
       const own = items.filter(({ names }) => names.length > 1 || !MENU_KEYS.has(names[0]));
       const weapons = ARMED.has(game.mode) ? [{ names: ['ЛКМ'], label: 'стрелять' }, { names: ['1', '2', '3'], label: 'оружие' }] : [];
-      renderKeys(legend, [...own, ...weapons]);
+      renderKeys(legend, [...own, ...weapons, ...COMMON_KEYS]);
       if (seen.has(game.mode) || !own.length || !body.classList.contains('play')) return;
       seen.add(game.mode);
-      renderKeys(tips, [...own.filter(({ names }) => names[0] !== 'H').slice(0, HINT_KEYS - 1), { names: ['Tab'], label: 'меню' }]);
+      renderKeys(tips, [...own.filter(({ names }) => names[0] !== 'H').slice(0, HINT_KEYS - 1), { names: ['Esc'], label: 'меню' }]);
       tips.classList.add('on');
       clearTimeout(hiding);
       hiding = setTimeout(() => tips.classList.remove('on'), HINT_TIME);
@@ -171,6 +181,7 @@ ${iconRules}`;
     update();
 
     find('#go').addEventListener('click', lock);
+    more.addEventListener('click', open);
     find('#mm').addEventListener('click', (event) => event.target.closest('button') && close({ resume: true }));
     find('#mv').addEventListener('click', (event) => event.target.closest('.mp button') && close({ resume: true }));
     find('#ma').addEventListener('click', (event) => event.target.closest('button') && close());
