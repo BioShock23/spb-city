@@ -67,10 +67,16 @@
       for (const axis of ['yaw', 'roll']) view[axis].push(view[axis].peak * strength * -side * vary(0.4));
     };
 
+    const nudge = ({ view: look = {}, ...reaches }) => {
+      for (const [axis, reach] of Object.entries(reaches)) gun[axis].push(reach);
+      for (const [axis, reach] of Object.entries(look)) view[axis].push(reach);
+    };
+
     return {
       pivot: profile.pivot,
       shot,
-      pump: (stage) => Object.entries(PUMP[stage]).forEach(([axis, reach]) => gun[axis].push(reach)),
+      nudge,
+      pump: (stage) => nudge(PUMP[stage]),
       step: (dt) => {
         idle += dt;
         for (rest += dt; rest >= STEP; rest -= STEP) springs.forEach((spring) => spring.step(STEP));

@@ -16,69 +16,26 @@
   };
 
   const REST = [0, 0, 0];
-  const AWAY = [-0.08, -0.5, 0.1];
-
-  const swapMagazine = ({ time, boltTime, tilt, lift, grab, drop, bolt }) => ({
-    steps: ({ dry, load }) => [
-      [time * 0.16, 'magazineOut'],
-      [time * 0.66, 'magazineIn'],
-      [time * 0.7, null, load],
-      ...(dry ? [[time + boltTime * 0.35, 'bolt', (state) => (state.locked = false)]] : []),
-    ],
-    duration: ({ dry }) => time + (dry ? boltTime : 0),
-    pose: (now, { dry }) => {
-      const end = time + (dry ? boltTime : 0);
-      return {
-        tilt: track([[0, REST], [time * 0.16, tilt], [time * 0.78, tilt], [end, REST]], now),
-        lift: track([[0, REST], [time * 0.16, lift], [time * 0.78, lift], [end, REST]], now),
-        magazine: track([[time * 0.16, REST], [time * 0.34, drop], [time * 0.46, AWAY], [time * 0.7, REST]], now),
-        hand: track([
-          [0, grab.rest], [time * 0.15, grab.magazine], [time * 0.2, grab.magazine],
-          [time * 0.44, grab.magazine.map((value, i) => value + AWAY[i])], [time * 0.47, grab.magazine.map((value, i) => value + AWAY[i])],
-          [time * 0.7, grab.magazine], [time * 0.76, grab.magazine],
-          ...(dry && bolt ? [[time + boltTime * 0.3, bolt], [time + boltTime * 0.45, bolt]] : []),
-          [end, grab.rest],
-        ], now),
-      };
-    },
-  });
-
-  const SHELL_TIME = 0.52;
-  const SHELL_START = 0.28;
-  const PUMP_TIME = 0.45;
-  const PORT = [0, -0.035, 0.255];
-  const SHELL_IN_HAND = [0, 0.005, -0.18];
-  const SHELL_LOW = [-0.06, -0.3, 0.3];
-  const loadShells = {
-    steps: ({ dry, count, load }) => [
-      ...Array.from({ length: count }, (_, i) => [SHELL_START + SHELL_TIME * (i + 0.62), 'shell', load]),
-      ...(dry ? [[SHELL_START + SHELL_TIME * count + 0.1, 'pump', (state) => (state.pumped = 0)]] : []),
-    ],
-    duration: ({ dry, count }) => SHELL_START + SHELL_TIME * count + (dry ? PUMP_TIME + 0.15 : 0.15),
-    pose: (now, { count }) => {
-      const cycle = (now - SHELL_START) / SHELL_TIME;
-      const loading = cycle >= 0 && cycle < count;
-      const hand = loading ? track([[0, SHELL_LOW], [0.6, PORT], [0.75, PORT], [1, SHELL_LOW]], cycle % 1) : cycle < 0 ? SHELL_LOW : REST;
-      return { tilt: cycle < count ? [0.12, -0.1, -0.45] : REST, lift: cycle < count ? [-0.02, 0.07, -0.06] : REST, hand, magazine: loading && cycle % 1 < 0.7 ? hand.map((value, i) => value + SHELL_IN_HAND[i]) : null };
-    },
-  };
+  const RELOAD_LOOK = [-0.03, 0.03, 0.035];
+  const HIDDEN = [-0.08, -0.5, 0.1];
+  const { PUMP_TIME } = window.__reloads;
 
   const models = window.__weaponModels;
   const WEAPONS = {
     pistol: {
       key: 'Digit1', title: 'Пистолет', build: models.pistol, automatic: false, interval: 0.14, capacity: 15, reserve: 60, boltLocks: true,
-      at: [0.1, -0.105, -0.36], turn: [0, 0.03, 0], muzzle: [0, 0.024, -0.12], slideTravel: 0.03, climb: 0.011, spread: 0.002, flash: 0.075, punch: 5, force: 2,
-      hand: AWAY, reload: swapMagazine({ time: 1.35, boltTime: 0.35, tilt: [0.16, -0.1, -0.45], lift: [-0.02, 0.055, -0.06], drop: [-0.02, -0.42, 0.1], grab: { rest: AWAY, magazine: REST } }),
+      at: [0.1, -0.105, -0.36], turn: [0, 0.03, 0], muzzle: [0, 0.024, -0.12], slideTravel: 0.03, climb: 0.011, spread: 0.002, flash: 0.075, port: [0.014, 0.03, -0.01], toss: 0.85, smoke: { heat: 0.4, puffs: 3 }, punch: 5, force: 2,
+      hand: HIDDEN, grip: [-0.004, -0.1, 0.06], grab: REST, reload: window.__reloads.pistol,
     },
     rifle: {
       key: 'Digit2', title: 'AR-15', build: models.rifle, automatic: true, interval: 0.08, capacity: 30, reserve: 120, boltLocks: true,
-      at: [0.105, -0.125, -0.4], turn: [0.015, 0.05, 0], muzzle: [0, 0.017, -0.35], slideTravel: 0.04, climb: 0.0065, spread: 0.006, flash: 0.12, punch: 8, force: 3,
-      hand: REST, reload: swapMagazine({ time: 1.9, boltTime: 0.5, tilt: [0.12, -0.12, -0.5], lift: [-0.01, 0.075, -0.12], drop: [-0.03, -0.45, 0.06], grab: { rest: REST, magazine: [-0.004, -0.07, 0.165] }, bolt: [-0.015, 0.05, 0.2] }),
+      at: [0.105, -0.125, -0.4], turn: [0.015, 0.05, 0], muzzle: [0, 0.017, -0.35], slideTravel: 0.04, climb: 0.0065, spread: 0.006, flash: 0.12, port: [0.02, 0.03, -0.02], toss: 1.1, smoke: { heat: 0.16, puffs: 2 }, punch: 8, force: 3,
+      hand: REST, grip: [0, -0.04, -0.17], grab: window.__reloads.RIFLE_GRAB, reload: window.__reloads.rifle,
     },
     shotgun: {
       key: 'Digit3', title: 'Дробовик', build: models.shotgun, automatic: false, interval: 0.8, capacity: 7, reserve: 28, pellets: 9, range: 50, pump: true,
-      at: [0.125, -0.135, -0.46], turn: [0, 0.03, 0], muzzle: [0, 0.04, -0.28], slideTravel: 0.07, climb: 0.03, spread: 0.045, flash: 0.17, punch: 3, force: 2.6,
-      hand: REST, reload: loadShells,
+      at: [0.125, -0.135, -0.46], turn: [0, 0.03, 0], muzzle: [0, 0.04, -0.28], slideTravel: 0.07, climb: 0.03, spread: 0.045, flash: 0.17, port: [0.02, 0.025, 0.06], toss: 0.75, smoke: { heat: 0.9, puffs: 9 }, punch: 3, force: 2.6,
+      hand: REST, grip: [0, -0.022, -0.17], grab: [0, -0.005, 0.18], reload: window.__reloads.shotgun,
     },
   };
   const CRATE_MAGAZINES = 2;
@@ -109,11 +66,11 @@
     };
     const solid = program(
       `layout(location=0) in vec3 position; layout(location=1) in vec3 normal; layout(location=2) in vec3 color;
-       uniform vec3 offset, slide, turn; uniform vec2 lens; out vec3 n, c, p;
-       vec3 rotate(vec3 v){ float s=sin(turn.z), k=cos(turn.z); v=vec3(v.x*k-v.y*s, v.x*s+v.y*k, v.z);
-         s=sin(turn.x); k=cos(turn.x); v=vec3(v.x, v.y*k-v.z*s, v.y*s+v.z*k);
-         s=sin(turn.y); k=cos(turn.y); return vec3(v.x*k+v.z*s, v.y, -v.x*s+v.z*k); }
-       void main(){ p=rotate(position+slide)+offset; n=rotate(normal); c=color;
+       uniform vec3 offset, turn, shift, twist, pivot; uniform vec2 lens; out vec3 n, c, p;
+       vec3 rotate(vec3 v, vec3 by){ float s=sin(by.z), k=cos(by.z); v=vec3(v.x*k-v.y*s, v.x*s+v.y*k, v.z);
+         s=sin(by.x); k=cos(by.x); v=vec3(v.x, v.y*k-v.z*s, v.y*s+v.z*k);
+         s=sin(by.y); k=cos(by.y); return vec3(v.x*k+v.z*s, v.y, -v.x*s+v.z*k); }
+       void main(){ p=rotate(rotate(position-pivot, twist)+pivot+shift, turn)+offset; n=rotate(rotate(normal, twist), turn); c=color;
          gl_Position=vec4(p.xy*lens, -p.z*1.002-.02, -p.z); }`,
       `in vec3 n, c, p; uniform vec3 sun, sunColor, sky, earth; uniform float flash; out vec4 o;
        void main(){ vec3 m=normalize(n), v=normalize(-p), h=normalize(sun+v);
@@ -126,6 +83,12 @@
        out vec4 c; out vec2 q; void main(){ c=color; q=corner; gl_Position=position; }`,
       `in vec4 c; in vec2 q; out vec4 o; void main(){ float a=max(1.-length(q),0.); a*=a; o=vec4(c.rgb*c.a*a, c.a*a*.35); }`,
     );
+    const smoke = program(
+      `layout(location=0) in vec4 position; layout(location=1) in vec4 color; layout(location=2) in vec2 corner;
+       out vec4 c; out vec2 q; void main(){ c=color; q=corner; gl_Position=position; }`,
+      window.__smoke.SHADER,
+    );
+    const softness = gl.getUniformLocation(smoke, 'soft');
     const buffer = (data, sizes) => {
       const vao = gl.createVertexArray();
       const vbo = gl.createBuffer();
@@ -142,9 +105,19 @@
       return { vao, vbo, count: data ? data.length / stride : 0 };
     };
     const solidUniforms = Object.fromEntries(
-      ['offset', 'slide', 'turn', 'lens', 'sun', 'sunColor', 'sky', 'earth', 'flash'].map((name) => [name, gl.getUniformLocation(solid, name)]),
+      ['offset', 'turn', 'shift', 'twist', 'pivot', 'lens', 'sun', 'sunColor', 'sky', 'earth', 'flash'].map((name) => [name, gl.getUniformLocation(solid, name)]),
     );
     const glowBuffer = buffer(null, [4, 4, 2]);
+    const drawBlended = (data) => {
+      if (!data.length) return;
+      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.bindVertexArray(glowBuffer.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, glowBuffer.vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, data.length / 10);
+    };
     return {
       upload: (data) => buffer(data, [3, 3, 3]),
       clear() {
@@ -155,7 +128,7 @@
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       },
-      drawWeapon(model, { offset, turn, shifts, lens, light, flash }) {
+      drawWeapon(model, { offset, turn, parts, lens, light, flash }) {
         gl.useProgram(solid);
         gl.enable(gl.DEPTH_TEST);
         gl.disable(gl.BLEND);
@@ -168,23 +141,24 @@
         gl.uniform3fv(u.sky, light.sky);
         gl.uniform3fv(u.earth, light.earth);
         gl.uniform1f(u.flash, flash);
-        for (const [name, shift] of Object.entries(shifts)) {
-          if (!shift) continue;
-          gl.uniform3fv(u.slide, shift);
+        for (const [name, part] of Object.entries(parts)) {
+          if (!part) continue;
+          const { shift = REST, turn: twist = REST, pivot = REST } = part;
+          gl.uniform3fv(u.shift, shift);
+          gl.uniform3fv(u.twist, twist);
+          gl.uniform3fv(u.pivot, pivot);
           gl.bindVertexArray(model[name].vao);
           gl.drawArrays(gl.TRIANGLES, 0, model[name].count);
         }
       },
+      drawSmoke(data, soft) {
+        gl.useProgram(smoke);
+        gl.uniform1f(softness, soft ? 1 : 0);
+        drawBlended(data);
+      },
       drawGlow(data) {
-        if (!data.length) return;
         gl.useProgram(glow);
-        gl.disable(gl.DEPTH_TEST);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.bindVertexArray(glowBuffer.vao);
-        gl.bindBuffer(gl.ARRAY_BUFFER, glowBuffer.vbo);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-        gl.drawArrays(gl.TRIANGLES, 0, data.length / 10);
+        drawBlended(data);
       },
     };
   };
@@ -337,9 +311,9 @@
       const { ac: context, out } = game.SN;
       if (context && out) sound ??= window.__gunSound.createGunSound(context, out);
     };
-    const play = (step, weapon) => {
+    const play = (step, weapon, loudness) => {
       prepare();
-      if (sound && game.SN.on !== false && game.SN.ac.state === 'running') sound.play(step, weapon);
+      if (sound && game.SN.on !== false && game.SN.ac.state === 'running') sound.play(step, weapon, loudness);
     };
     return { prepare, play };
   };
@@ -375,11 +349,13 @@
     const people = window.__createPeople(game);
     const world = createWorld(game, people);
     const sound = createSound(game);
+    const smoke = window.__smoke.createSmoke();
+    const shells = window.__createShells(game, { onLand: (name, loudness) => sound.play('casing', name, loudness) });
     const meshes = Object.fromEntries(Object.entries(WEAPONS).map(([name, weapon]) => {
       return [name, Object.fromEntries(Object.entries(weapon.build()).map(([part, data]) => [part, renderer.upload(data)]))];
     }));
     const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
-    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null };
+    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null };
 
     const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
@@ -409,18 +385,30 @@
       return { turn, offset: recoil.shift().map((value, i) => offset[i] + value + before[i] - after[i]) };
     };
     const muzzleView = (weapon, offset = weapon.at, turn = weapon.turn) => rotate(weapon.muzzle, turn).map((value, i) => value + offset[i]);
-    const muzzleWorld = (weapon) => {
-      const [x, y, z] = muzzleView(weapon);
+    const seenAt = ([x, y, z]) => {
       const p = game.cam.projectionMatrix.elements;
       const [lx, ly] = lens();
       return toWorld([(x * lx) / p[0], (y * ly) / p[5], z]);
     };
+    const muzzleWorld = (weapon, offset, turn) => seenAt(muzzleView(weapon, offset, turn));
+
+    const barrel = (turn) => toWorld(rotate([0, 0, -1], turn), 0);
+    const drawSmoke = ({ sky, sunColor }) => {
+      const color = sky.map((value, i) => {
+        const light = value * 2.2 + sunColor[i] * 2;
+        return (light / (1 + light)) ** (1 / 2.2);
+      });
+      const view = { toClip, zoom: game.cam.projectionMatrix.elements[5], aspect: innerWidth / innerHeight };
+      renderer.drawSmoke(window.__smoke.puffQuads(smoke.state.puffs, view, color), true);
+      renderer.drawSmoke(window.__smoke.wispQuads(smoke.state.wisps, view, color), false);
+    };
 
     const eject = (weapon) => {
-      const side = toWorld([1, 0, 0], 0);
-      const port = toWorld([weapon.at[0], weapon.at[1] + 0.03, weapon.at[2] - 0.08]);
-      const color = weapon.pump ? [0.75, 0.1, 0.03] : [0.9, 0.62, 0.2];
-      game.DB?.emit(1, ...port, side[0] * 2.4, 2.6, side[2] * 2.4, 0.3, weapon.pump ? 0.02 : 0.011, 0.7, 9.8, ...color, 1);
+      const { offset, turn } = state.held ?? { offset: weapon.at, turn: weapon.turn };
+      const at = seenAt(rotate(weapon.port, turn).map((value, i) => value + offset[i]));
+      const [right, up, back] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((axis) => toWorld(rotate(axis, turn), 0));
+      const [aside, above, behind] = [2.3, 1.7, 0.35].map((speed) => speed * weapon.toss * (0.8 + Math.random() * 0.4));
+      shells.add(state.name, { at, speed: right.map((value, i) => value * aside + up[i] * above + back[i] * behind), yaw: game.pl.yaw });
     };
 
     const canReload = () => {
@@ -438,7 +426,7 @@
         store.reserve -= moved;
       };
       const plan = { dry: store.loaded === 0, count: Math.min(weapon.capacity - store.loaded, store.reserve), load: () => move(weapon.pump ? 1 : weapon.capacity) };
-      Object.assign(state, { trigger: false, reload: { plan, time: 0, steps: weapon.reload.steps(plan), duration: weapon.reload.duration(plan) } });
+      Object.assign(state, { trigger: false, reload: { ...weapon.reload(plan), plan, time: 0 } });
     };
 
     const pull = () => {
@@ -459,15 +447,20 @@
       if (reserve > 0) reload();
     };
 
+    const takeStep = ({ sound: name, nudge, load, unlock, pump, drop }, plan) => {
+      if (name) sound.play(name, state.name);
+      if (nudge) state.recoil.nudge(nudge);
+      if (load) plan.load();
+      if (unlock) state.locked = false;
+      if (pump) state.pumped = 0;
+      if (drop && state.held) state.dropped.push({ ...drop, ...state.held, name: state.name, age: 0 });
+    };
+
     const stepReload = (dt) => {
       const { reload: current } = state;
       if (!current) return;
       current.time += dt;
-      while (current.steps.length && current.steps[0][0] <= current.time) {
-        const [, name, action] = current.steps.shift();
-        if (name) sound.play(name, state.name);
-        action?.(state);
-      }
+      while (current.steps.length && current.steps[0].at <= current.time) takeStep(current.steps.shift(), current.plan);
       if (current.time >= current.duration) state.reload = null;
     };
 
@@ -487,13 +480,25 @@
       return state.locked ? 1 : state.slide;
     };
 
-    const partShifts = (weapon) => {
-      const slide = [0, 0, slideShift(weapon) * weapon.slideTravel];
-      const pose = state.reload && weapon.reload.pose(state.reload.time, state.reload.plan);
-      const magazine = pose ? pose.magazine : weapon.pump ? null : REST;
-      const hand = state.hand.map((value, i) => value + (weapon.pump && !pose?.magazine ? slide[i] : 0));
-      return { frame: REST, slide, magazine, hand: hand[1] < -0.45 ? null : hand };
+    const placeParts = (weapon) => {
+      const slide = { shift: [0, 0, slideShift(weapon) * weapon.slideTravel] };
+      const place = state.reload ? state.reload.pose(state.reload.time).magazine : weapon.pump ? 'none' : 'fitted';
+      const free = weapon.pump && place === 'none' && Math.hypot(...state.hand) < 0.02;
+      const hand = { shift: free ? state.hand.map((value, i) => value + slide.shift[i]) : state.hand, turn: state.handTurn, pivot: weapon.grip };
+      const magazine = {
+        none: null,
+        fitted: {},
+        held: { shift: state.hand.map((value, i) => value - weapon.grab[i]), turn: state.handTurn, pivot: weapon.grip.map((value, i) => value + weapon.grab[i]) },
+      }[place];
+      return { frame: {}, slide, magazine, hand: state.hand[1] < -0.45 ? null : hand };
     };
+
+    const dropped = ({ name, offset, turn, velocity, spin, age }) => ({
+      model: meshes[name],
+      offset: offset.map((value, i) => value + velocity[i] * age - (i === 1 ? 4.9 * age * age : 0)),
+      turn,
+      parts: { magazine: { turn: spin.map((value) => value * age), pivot: WEAPONS[name].grip.map((value, i) => value + WEAPONS[name].grab[i]) } },
+    });
 
     const refill = () => {
       const wanting = Object.entries(WEAPONS).filter(([name, { reserve }]) => ammo[name].reserve < reserve);
@@ -551,6 +556,7 @@
       state.locked = Boolean(weapon.boltLocks) && store.loaded === 0;
       Object.assign(state, { cooldown: weapon.interval, slide: 1, flash: 1, flashTurn: Math.random() * 3, last: hits.find(({ target }) => target) ?? hits[0], shots: state.shots + 1 });
       state.recoil.shot();
+      smoke.shot(muzzle, barrel(weapon.turn), weapon.smoke);
       const climb = weapon.climb * (0.8 + Math.random() * 0.4);
       state.rise += climb;
       game.pl.yaw += spread(weapon.climb * 0.35);
@@ -560,7 +566,8 @@
     const select = (name) => {
       Object.assign(state, { name: state.name === name ? null : name, trigger: false, raise: 0, recoil: window.__createRecoil(name), flash: 0, climb: 0, rise: 0, cooldown: 0.2, reload: null, waiting: null, pumped: Infinity, tilt: REST, lift: REST });
       state.locked = Boolean(WEAPONS[state.name]?.boltLocks) && ammo[state.name].loaded === 0;
-      state.hand = WEAPONS[state.name]?.hand ?? REST;
+      Object.assign(state, { hand: WEAPONS[state.name]?.hand ?? REST, handTurn: REST, dropped: [] });
+      smoke.cool();
       if (state.name) sound.play('raise', state.name);
     };
 
@@ -616,6 +623,7 @@
       previous = now;
       people.step();
       sound.prepare();
+      shells.step(dt);
       const active = Boolean(armed());
       hud.canvas.hidden = hud.aim.hidden = !active;
       hud.label.hidden = !usable() || matchMedia('(pointer:coarse)').matches;
@@ -631,6 +639,7 @@
       drawCrateMark(weapon);
       if (!active) {
         Object.assign(state, { trigger: false, tracers: [], reload: null });
+        smoke.clear();
         return;
       }
       state.cooldown -= dt;
@@ -644,11 +653,12 @@
       const fade = (speed) => Math.exp(-dt * speed);
       state.recoil.step(dt);
       state.slide *= fade(24);
-      const pose = state.reload ? weapon.reload.pose(state.reload.time, state.reload.plan) : { tilt: REST, lift: REST, hand: weapon.hand };
+      const pose = state.reload ? state.reload.pose(state.reload.time) : { gun: { shift: REST, turn: REST }, hand: { shift: weapon.hand, turn: REST } };
       const approach = (current, target, speed) => current.map((value, i) => value + (target[i] - value) * (1 - fade(speed)));
-      state.tilt = approach(state.tilt, pose.tilt, 16);
-      state.lift = approach(state.lift, pose.lift, 16);
-      state.hand = approach(state.hand, pose.hand, 30);
+      state.tilt = approach(state.tilt, pose.gun.turn, 24);
+      state.lift = approach(state.lift, pose.gun.shift, 24);
+      state.hand = approach(state.hand, pose.hand.shift, 45);
+      state.handTurn = approach(state.handTurn, pose.hand.turn, 45);
       state.flash = state.flash > 0.12 ? state.flash * fade(38) : 0;
       state.raise += (1 - state.raise) * (1 - fade(9));
       const rise = state.rise * (1 - fade(45));
@@ -671,10 +681,16 @@
       ].map((value, i) => value + state.lift[i]);
       const steady = [(state.raise - 1) * 0.7, state.sway[0] * 1.5, 0].map((value, i) => value + weapon.turn[i] + state.tilt[i]);
       const { offset, turn } = applyRecoil(state.recoil, held, steady);
+      state.held = { offset, turn };
+      smoke.step(dt, muzzleWorld(weapon, offset, turn), barrel(turn));
+      state.dropped = state.dropped.filter((item) => (item.age += dt) < 0.8);
       state.tracers = state.tracers.filter((tracer) => (tracer.age += dt) < 0.12);
       renderer.clear();
       renderer.drawGlow(state.tracers.flatMap(tracerQuads));
-      renderer.drawWeapon(meshes[state.name], { offset, turn, shifts: partShifts(weapon), lens: lens(), light: updateLight(), flash: state.flash * 3 });
+      const view = { lens: lens(), light: updateLight(), flash: state.flash * 3 };
+      drawSmoke(view.light);
+      renderer.drawWeapon(meshes[state.name], { offset, turn, parts: placeParts(weapon), ...view });
+      for (const { model, ...placed } of state.dropped.map(dropped)) renderer.drawWeapon(model, { ...placed, ...view });
       if (state.flash) renderer.drawGlow(flashQuads(weapon, offset, turn));
     };
     requestAnimationFrame(frame);
@@ -715,9 +731,9 @@
       if (!armed()) return [pitch, yaw, roll];
       const { turn, zoom } = state.recoil.view();
       camera.fov *= 1 + zoom;
-      return [pitch + turn[0], yaw + turn[1], roll + turn[2]];
+      return [pitch, yaw, roll].map((value, i) => value + turn[i] + state.tilt[i] * RELOAD_LOOK[i]);
     };
-    window.__weapon = { state, ammo, supplies, select, fire, pull, reload, people };
+    window.__weapon = { state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
   };
 
   const waiting = setInterval(() => {

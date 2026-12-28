@@ -1,4 +1,5 @@
 (() => {
+  const BRASS = ['casing-1', 'casing-2', 'casing-3', 'casing-4'];
   const SOUNDS = {
     'pistol-shot': { files: ['pistol-shot-1', 'pistol-shot-2'], level: 0.9 },
     'rifle-shot': { files: ['rifle-shot-1', 'rifle-shot-2'], level: 0.85 },
@@ -14,6 +15,9 @@
     'pistol-raise': { files: ['pistol-magazineOut'], level: 0.25, rate: 0.85 },
     'rifle-raise': { files: ['rifle-magazineOut'], level: 0.13, rate: 0.9 },
     'shotgun-raise': { files: ['rifle-magazineOut'], level: 0.13, rate: 0.75 },
+    'pistol-casing': { files: BRASS, level: 0.3, rate: 1.08 },
+    'rifle-casing': { files: BRASS, level: 0.3, rate: 0.92 },
+    'shotgun-casing': { files: ['shotgun-casing-1', 'shotgun-casing-2'], level: 0.3 },
     dry: { files: ['pistol-magazineOut'], level: 0.4, rate: 1.5 },
     pickup: { files: ['shotgun-shell-2'], level: 0.3, rate: 0.9 },
   };
@@ -38,7 +42,7 @@
       .catch((error) => console.warn(error.message));
     const last = new Map();
 
-    const play = (step, weapon) => {
+    const play = (step, weapon, loudness = 1) => {
       const name = `${weapon}-${step}` in SOUNDS ? `${weapon}-${step}` : step;
       const { files, level, rate = 1 } = SOUNDS[name];
       const fresh = files.filter((file) => files.length === 1 || file !== last.get(name));
@@ -48,7 +52,7 @@
       if (!clip) return;
       const source = Object.assign(context.createBufferSource(), { buffer: clip.buffer });
       const gain = context.createGain();
-      gain.gain.value = level;
+      gain.gain.value = level * loudness;
       source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * PITCH_SPREAD);
       source.connect(gain).connect(output);
       source.start(0, clip.start);

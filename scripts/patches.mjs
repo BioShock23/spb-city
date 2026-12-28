@@ -1,9 +1,9 @@
 /** Правки кода игры, которые нельзя сделать снаружи: применяются при сборке, src/main.js остаётся исходным. */
 export const mainPatches = [
   {
-    why: 'наружу отдаётся весь список нарисованных людей: тротуары, площадь, скамейки, пассажиры; там же каждый кадр рисуются лужи и ящики с патронами',
+    why: 'наружу отдаётся весь список нарисованных людей: тротуары, площадь, скамейки, пассажиры; там же каждый кадр рисуются лужи, ящики с патронами и гильзы',
     from: 'function iit(t){Pi.draw((h8?',
-    to: 'function iit(t){let kit_={add:no,Geometry:hs,Attribute:a1,InstancedAttribute:so};window.__drawPools?.(kit_);window.__drawAmmo?.(kit_);Pi.draw(window.__crowd=(h8?',
+    to: 'function iit(t){let kit_={add:no,Geometry:hs,Attribute:a1,InstancedAttribute:so};window.__drawPools?.(kit_);window.__drawAmmo?.(kit_);window.__drawShells?.(kit_);Pi.draw(window.__crowd=(h8?',
   },
   {
     why: 'прохожий передаёт в шейдер угол падения man.fall в градусах вместе с наклоном головы',
