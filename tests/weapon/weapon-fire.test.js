@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.js';
-import { createMan, startRig, turnCamera } from '../support/weapon-rig.js';
+import { createMan, removeScatter, startRig, turnCamera } from '../support/weapon-rig.js';
 
 const NAMES = ['pistol', 'rifle', 'shotgun'];
 const armed = async (name, options) => {
@@ -450,6 +450,31 @@ test('Press_EmptyWithoutReserve_OnlyClicks', async () => {
   assert.deepEqual([rig.soundNames(), rig.weapon.state.reload, rig.weapon.ammo.pistol.loaded], [['dry'], null, 0]);
 });
 
+test('Press_EmptyWithoutReserve_LetsRunWithButtonHeld', async () => {
+  // Arrange
+  const rig = await armed('pistol');
+  Object.assign(rig.weapon.ammo.pistol, { loaded: 0, reserve: 0 });
+
+  // Act
+  rig.press();
+
+  // Assert
+  assert.equal(rig.weapon.running(true, 1), true);
+});
+
+test('Press_RifleHeldUntilLastRound_LetsRunWithButtonHeld', async () => {
+  // Arrange
+  const rig = await armed('rifle');
+  Object.assign(rig.weapon.ammo.rifle, { loaded: 2, reserve: 0 });
+
+  // Act
+  rig.press();
+  rig.seconds(1);
+
+  // Assert
+  assert.equal(rig.weapon.running(true, 1), true);
+});
+
 test('Press_EmptyWithReserve_ClicksAndReloads', async () => {
   // Arrange
   const rig = await armed('pistol');
@@ -537,4 +562,108 @@ test('Shot_AtPersonTwice_TellsWitnessesOnlyAboutFirst', async () => {
 
   // Assert
   assert.deepEqual(rig.witnessed.map(({ men, scared }) => [men.length, men[0] === man, scared.length]), [[1, true, 0]]);
+});
+
+test('Shot_Aiming_MakesFlashAlmostTwiceSmaller', async () => {
+  // Arrange
+  const rig = await armed('pistol');
+  removeScatter();
+  const flashWidth = () => {
+    rig.press();
+    const across = rig.drawFrame().at(-1).vertices.map(([[x]]) => x);
+    return Math.max(...across) - Math.min(...across);
+  };
+  const hip = flashWidth();
+  rig.press(2);
+  rig.seconds(1);
+
+  // Act
+  const aimed = flashWidth();
+
+  // Assert
+  assert.equal((aimed / hip).toFixed(2), '0.55');
+});
+
+test('Shot_ThenRun_WaitsThirdOfSecond', async () => {
+  // Arrange
+  const rig = await armed('pistol');
+  rig.click();
+
+  // Act
+  const atOnce = rig.weapon.running(true, 1);
+  rig.seconds(0.4);
+
+  // Assert
+  assert.deepEqual([atOnce, rig.weapon.running(true, 1)], [false, true]);
+});
+
+test('Select_BarrelHot_NewWeaponDoesNotSmoke', async () => {
+  // Arrange
+  const rig = await armed('shotgun');
+  rig.click();
+
+  // Act
+  rig.weapon.select('pistol');
+  rig.seconds(2.1);
+
+  // Assert
+  assert.equal(quads(rig.drawFrame(), 'smoke'), 0);
+});
+
+test('Select_AfterBurst_StartsWithNarrowCrosshair', async () => {
+  // Arrange
+  const rig = await armed('pistol');
+  const gap = () => rig.find('#aim').style.getPropertyValue('--gap');
+  const calm = gap();
+  rig.arm('rifle');
+  rig.press();
+  rig.seconds(1);
+
+  // Act
+  rig.weapon.select('pistol');
+  rig.frames(1);
+
+  // Assert
+  assert.equal(gap(), calm);
+});
+
+test('Frame_ReturnedFromCar_SmokeAndTracersAreGone', async () => {
+  // Arrange
+  const rig = await armed('pistol');
+  rig.click();
+  rig.game.mode = 'car';
+  rig.frames(1);
+
+  // Act
+  rig.game.mode = 'walk';
+  const drawn = rig.drawFrame();
+
+  // Assert
+  assert.equal(drawn[0].layer, 'solid');
+});
+
+test('Shot_ThenTurnedBack_TracerBehindIsNotDrawn', async () => {
+  // Arrange
+  const rig = await armed('pistol');
+  rig.click();
+  turnCamera(rig.game, { yaw: Math.PI });
+
+  // Act
+  const drawn = rig.drawFrame();
+
+  // Assert
+  assert.equal(drawn[0].layer, 'solid');
+});
+
+test('Press_PistolTappedTooEarly_ShootsWhenReady', async () => {
+  // Arrange
+  const rig = await armed('pistol');
+  rig.click();
+
+  // Act
+  rig.click();
+  rig.seconds(0.3);
+
+  // Assert
+  assert.equal(rig.weapon.ammo.pistol.loaded, 13);
 });

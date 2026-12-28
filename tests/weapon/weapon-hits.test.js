@@ -399,3 +399,25 @@ test('Shot_PersonNearCorner_StainsAsBefore', async () => {
   const { floor, walls } = rig.scattered();
   matchesGolden('weapon/weapon-stains', { floor, walls });
 });
+
+test('Shot_DownThroughPerson_LeavesFootOfWallClean', async () => {
+  // Arrange
+  // Act
+  const rig = await shoot('pistol', { ...wallAt(7), men: [createMan(5)] }, { pitch: Math.atan2(0.3 - 1.72, 7) });
+
+  // Assert
+  assert.deepEqual([rig.weapon.people.fallen.size, rig.scattered().walls.length], [1, 0]);
+});
+
+test('Shot_SamePersonAgain_AddsSingleStain', async () => {
+  // Arrange
+  const rig = await shoot('pistol', { ...wallAt(6.5), men: [createMan(5)] });
+  const first = rig.scattered().walls.length;
+  rig.press();
+
+  // Act
+  rig.frames(12);
+
+  // Assert
+  assert.deepEqual([first, rig.weapon.ammo.pistol.loaded, rig.scattered().walls.length], [7, 13, 8]);
+});

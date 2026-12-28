@@ -15,10 +15,13 @@ export const createGl = ({ brokenShaders = false } = {}) => {
     if (location.program !== program) throw new Error(`Параметр ${location.name} записан не в ту программу`);
     program.uniforms[location.name] = value;
   };
-  const vertexAt = (index) => vao.attributes.map(({ buffer: { data }, size, stride, offset }) => {
-    const start = (stride * index + offset) / 4;
-    return Array.from(data.subarray(start, start + size));
-  });
+  const vertexReader = () => {
+    const attributes = vao.attributes.map(({ buffer: { data }, ...layout }) => ({ data, ...layout }));
+    return (index) => attributes.map(({ data, size, stride, offset }) => {
+      const start = (stride * index + offset) / 4;
+      return Array.from(data.subarray(start, start + size));
+    });
+  };
 
   const gl = {
     ...Object.fromEntries(CONSTANTS.map((name, i) => [name, 1 << i])),
@@ -51,10 +54,13 @@ export const createGl = ({ brokenShaders = false } = {}) => {
     clearColor() {},
     clear() {},
     drawArrays(_, first, count) {
+      const vertexAt = vertexReader();
       draws.push({
         layer: program.layer,
         count,
-        vertices: Array.from({ length: count }, (_unused, i) => vertexAt(first + i)),
+        get vertices() {
+          return Array.from({ length: count }, (_unused, i) => vertexAt(first + i));
+        },
         uniforms: { ...program.uniforms },
         depth: enabled.has(gl.DEPTH_TEST),
         blend: enabled.has(gl.BLEND) ? blend : null,

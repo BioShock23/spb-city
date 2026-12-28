@@ -3,17 +3,27 @@ import { test } from 'node:test';
 
 import { startRig } from '../support/weapon-rig.js';
 
-const KEYS = { pistol: 'Digit1', rifle: 'Digit2', shotgun: 'Digit3' };
+const KEYS = { rifle: 'Digit1', pistol: 'Digit2', shotgun: 'Digit3' };
 const highlighted = ({ find }) => find('#arms button.on')?.dataset.weapon ?? null;
 
-test('Start_FreshGame_HoldsLoadedPistol', async () => {
+test('Start_FreshGame_HoldsLoadedRifle', async () => {
   // Arrange
   // Act
   const { weapon } = await startRig();
 
   // Assert
-  assert.equal(weapon.state.name, 'pistol');
+  assert.equal(weapon.state.name, 'rifle');
   assert.deepEqual(weapon.ammo, { pistol: { loaded: 15, reserve: 60 }, rifle: { loaded: 30, reserve: 120 }, shotgun: { loaded: 7, reserve: 28 } });
+});
+
+test('Start_FreshGame_ListsWeaponsForTouchButtons', async () => {
+  // Arrange
+  // Act
+  const { weapons, icons } = (await startRig()).weapon;
+
+  // Assert
+  assert.deepEqual(Object.entries(weapons).map(([name, { capacity }]) => [name, capacity]), [['rifle', 30], ['pistol', 15], ['shotgun', 7]]);
+  assert.deepEqual(Object.keys(icons).sort(), Object.keys(weapons).sort());
 });
 
 test('Start_NoWebgl_LeavesGameWithoutWeapon', async () => {
@@ -38,7 +48,7 @@ for (const [name, code] of Object.entries(KEYS))
   test(`KeyDown_${code}_Takes${name}`, async () => {
     // Arrange
     const rig = await startRig();
-    rig.weapon.select('pistol');
+    rig.weapon.select('rifle');
 
     // Act
     rig.key(code);
@@ -69,7 +79,7 @@ for (const [name, options] of [['Repeated', { repeat: true }], ['WithCtrl', { ct
     rig.key('Digit2', options);
 
     // Assert
-    assert.equal(rig.weapon.state.name, 'pistol');
+    assert.equal(rig.weapon.state.name, 'rifle');
   });
 
 test('KeyDown_TypingInField_KeepsWeapon', async () => {
@@ -80,7 +90,7 @@ test('KeyDown_TypingInField_KeepsWeapon', async () => {
   rig.key('Digit2', {}, rig.find('#field'));
 
   // Assert
-  assert.equal(rig.weapon.state.name, 'pistol');
+  assert.equal(rig.weapon.state.name, 'rifle');
 });
 
 test('KeyDown_InCar_KeepsWeapon', async () => {
@@ -92,18 +102,18 @@ test('KeyDown_InCar_KeepsWeapon', async () => {
   rig.key('Digit2');
 
   // Assert
-  assert.equal(rig.weapon.state.name, 'pistol');
+  assert.equal(rig.weapon.state.name, 'rifle');
 });
 
 for (const [deltaY, from, to] of [
-  [100, 'pistol', 'rifle'], [100, 'rifle', 'shotgun'], [100, 'shotgun', 'pistol'],
-  [-100, 'pistol', 'shotgun'], [-100, 'shotgun', 'rifle'], [100, null, 'pistol'], [-100, null, 'rifle'],
+  [100, 'rifle', 'pistol'], [100, 'pistol', 'shotgun'], [100, 'shotgun', 'rifle'],
+  [-100, 'rifle', 'shotgun'], [-100, 'shotgun', 'pistol'], [100, null, 'rifle'], [-100, null, 'pistol'],
 ])
   test(`Wheel_By${deltaY}From${from}_Takes${to}`, async () => {
     // Arrange
     const rig = await startRig();
-    rig.weapon.select(from ?? 'pistol');
-    if (from === 'pistol') rig.weapon.select('pistol');
+    rig.weapon.select('rifle');
+    if (from) rig.weapon.select(from);
 
     // Act
     rig.wheel(deltaY, 1000);
@@ -120,10 +130,10 @@ test('Wheel_TinyScroll_KeepsWeapon', async () => {
   rig.wheel(3, 1000);
 
   // Assert
-  assert.equal(rig.weapon.state.name, 'pistol');
+  assert.equal(rig.weapon.state.name, 'rifle');
 });
 
-for (const [pause, name] of [[159, 'rifle'], [160, 'shotgun']])
+for (const [pause, name] of [[159, 'pistol'], [160, 'shotgun']])
   test(`Wheel_SecondScrollAfter${pause}Ms_EndsWith${name}`, async () => {
     // Arrange
     const rig = await startRig();
@@ -145,7 +155,7 @@ test('Wheel_PointerFree_KeepsWeapon', async () => {
   rig.wheel(100, 1000);
 
   // Assert
-  assert.equal(rig.weapon.state.name, 'pistol');
+  assert.equal(rig.weapon.state.name, 'rifle');
 });
 
 test('Wheel_InCar_KeepsWeapon', async () => {
@@ -157,10 +167,10 @@ test('Wheel_InCar_KeepsWeapon', async () => {
   rig.wheel(100, 1000);
 
   // Assert
-  assert.equal(rig.weapon.state.name, 'pistol');
+  assert.equal(rig.weapon.state.name, 'rifle');
 });
 
-for (const [clicked, name] of [['shotgun', 'shotgun'], ['pistol', 'pistol']])
+for (const [clicked, name] of [['shotgun', 'shotgun'], ['rifle', 'rifle']])
   test(`Click_On${clicked}Button_Holds${name}`, async () => {
     // Arrange
     const rig = await startRig();
@@ -180,20 +190,21 @@ test('Click_BetweenButtons_KeepsWeapon', async () => {
   rig.find('#arms').click();
 
   // Assert
-  assert.equal(rig.weapon.state.name, 'pistol');
+  assert.equal(rig.weapon.state.name, 'rifle');
 });
 
-for (const name of ['rifle', 'shotgun'])
+for (const [name, sound] of [['pistol', 'pistol-magazineOut'], ['rifle', 'rifle-magazineOut'], ['shotgun', 'rifle-magazineOut']])
   test(`Select_${name}_PlaysRaiseSound`, async () => {
     // Arrange
     const rig = await startRig();
+    rig.weapon.select('rifle');
     rig.sounds();
 
     // Act
     rig.weapon.select(name);
 
     // Assert
-    assert.deepEqual(rig.soundNames(), ['rifle-magazineOut']);
+    assert.deepEqual(rig.soundNames(), [sound]);
   });
 
 test('Select_PutAway_IsSilent', async () => {
@@ -202,7 +213,7 @@ test('Select_PutAway_IsSilent', async () => {
   rig.sounds();
 
   // Act
-  rig.weapon.select('pistol');
+  rig.weapon.select('rifle');
 
   // Assert
   assert.deepEqual(rig.soundNames(), []);
@@ -226,6 +237,7 @@ test('Select_TriggerHeld_StopsFiring', async () => {
 test('Select_JustTaken_ShootsOnlyAfterFifthOfSecond', async () => {
   // Arrange
   const rig = await startRig();
+  rig.weapon.select('rifle');
   rig.weapon.select('rifle');
   rig.press();
 

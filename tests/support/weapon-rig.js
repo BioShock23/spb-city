@@ -90,7 +90,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const press = (button = 0) => send(new MouseEvent('mousedown', { button, bubbles: true }));
   const lift = (button = 0) => send(new MouseEvent('mouseup', { button, bubbles: true }));
   const kit = createKit();
-  const taken = () => gl.take().map((draw) => (draw.layer === 'solid' ? { ...draw, mesh: MESHES[draw.count] } : draw));
+  const taken = () => gl.take().map((draw) => Object.assign(draw, { mesh: draw.layer === 'solid' ? MESHES[draw.count] : null }));
   const sounds = () => speaker.played.splice(0);
 
   if (weapon) {
@@ -128,9 +128,10 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
       const [floor, walls, crates, shells] = kit.meshes.map(instancesOf);
       return { floor, walls, crates, shells };
     },
-    /** Берёт оружие, ждёт, пока оно поднимется, и начинает журналы заново. */
+    /** Берёт оружие заново, ждёт, пока оно поднимется, и начинает журналы с чистого листа. */
     arm(name) {
-      if (weapon.state.name !== name) weapon.select(name);
+      if (weapon.state.name === name) weapon.select(name);
+      weapon.select(name);
       seconds(1);
       gl.take();
       sounds();

@@ -336,13 +336,14 @@ const nearCrate = async (stores) => {
 test('Crate_Reached_AddsTwoMagazinesToEachWeaponUpToReserve', async () => {
   // Arrange
   const rig = await nearCrate({ pistol: { reserve: 10 }, rifle: { reserve: 100 }, shotgun: { reserve: 0 } });
+  const reserves = () => Object.fromEntries(Object.entries(rig.weapon.ammo).map(([name, { reserve }]) => [name, reserve]));
 
   // Act
   rig.game.pl.x = 20;
   rig.frames(1);
 
   // Assert
-  assert.deepEqual(Object.values(rig.weapon.ammo).map(({ reserve }) => reserve), [40, 120, 14]);
+  assert.deepEqual(reserves(), { pistol: 40, rifle: 120, shotgun: 14 });
   assert.deepEqual([rig.soundNames(), rig.scattered().crates.length], [['shotgun-shell'], 0]);
 });
 
@@ -442,4 +443,31 @@ test('Counter_DuringReload_IsMarkedFilling', async () => {
 
   // Assert
   assert.deepEqual(counter(rig).marks, ['fill']);
+});
+
+test('Select_OldMagazineFalling_RemovesIt', async () => {
+  // Arrange
+  const rig = await armed('pistol', { loaded: 5 });
+  rig.weapon.reload();
+  rig.seconds(0.4);
+
+  // Act
+  rig.weapon.select('rifle');
+
+  // Assert
+  assert.equal(rig.drawFrame().some(({ mesh }) => mesh === 'pistol magazine'), false);
+});
+
+test('Press_DuringShotgunReloadFromEmpty_ThrowsOldCase', async () => {
+  // Arrange
+  const rig = await armed('shotgun', { loaded: 0 });
+  rig.weapon.reload();
+  rig.seconds(0.8);
+
+  // Act
+  rig.press();
+  rig.seconds(0.3);
+
+  // Assert
+  assert.equal(rig.scattered().shells.length, 1);
 });

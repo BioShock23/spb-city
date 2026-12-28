@@ -32,7 +32,7 @@ for (const name of NAMES) {
   test(`Frame_${name}Raised_MovesAsBefore`, async () => {
     // Arrange
     const rig = await startRig();
-    if (name === 'pistol') rig.arm('rifle');
+    rig.arm(name === 'pistol' ? 'rifle' : 'pistol');
     rig.weapon.select(name);
 
     // Act
