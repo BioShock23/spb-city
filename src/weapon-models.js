@@ -4,7 +4,6 @@
   const SLEEVE = [0.05, 0.075, 0.12];
   const ANODIZED = [0.8, 0.13, 0.02];
   const BRASS = [0.72, 0.42, 0.1];
-  const RED_DOT = [14, 0.5, 0.25];
 
   const createMesh = () => {
     const data = [];
@@ -58,12 +57,6 @@
     bar({ at: [x - width * 0.5, y + 0.016, z + 0.012], size: [0.017, 0.05, 0.022], bevel: 0.35, color: SKIN });
   };
 
-  const dot = (at) => {
-    const { bar, data } = createMesh();
-    bar({ at, size: [0.0024, 0.0024, 0.001], color: RED_DOT });
-    return data;
-  };
-
   const unpack = ({ scale, palette, parts }) => Object.fromEntries(Object.entries(parts).map(([name, packed]) => {
     const values = new Int16Array(Uint8Array.from(atob(packed), (char) => char.charCodeAt(0)).buffer);
     const data = [];
@@ -80,7 +73,6 @@
   const buildPistol = () => {
     const { frame, slide, magazine } = unpack(window.__gunModels.pistol);
     const [body, hand] = [createMesh(), createMesh()];
-    slide.push(...dot([0, 0.047, 0.027]));
     body.bar({ at: [0.004, -0.045, 0.045], size: [0.044, 0.066, 0.056], bevel: 0.3, pitch: -0.3, color: SKIN });
     for (let i = 0; i < 3; i++)
       body.bar({ at: [-0.01, -0.024 - i * 0.019, 0.012 + i * 0.006], size: [0.044, 0.017, 0.022], bevel: 0.35, color: SKIN });
@@ -94,7 +86,6 @@
   const buildRifle = () => {
     const { frame, slide, magazine } = unpack(window.__gunModels.rifle);
     const [body, hand] = [createMesh(), createMesh()];
-    body.data.push(...dot([0, 0.079, 0.012]));
     body.bar({ at: [0.004, -0.075, 0.105], size: [0.05, 0.075, 0.06], bevel: 0.3, pitch: -0.3, color: SKIN });
     body.bar({ at: [0.024, -0.036, 0.055], size: [0.014, 0.016, 0.08], bevel: 0.35, color: SKIN });
     arm(body.bar, { hand: [0.01, -0.085, 0.12], elbow: [0.12, -0.25, 0.42] });

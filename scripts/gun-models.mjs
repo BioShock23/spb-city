@@ -20,12 +20,14 @@ const PALETTE = {
   'M_PCL_Flat_Yellow.Brass': [0.75, 0.45, 0.1],
   M_PCL_Flat_Grey_Lighter: [0.45, 0.45, 0.45],
   'M_PCL_Flat_Red.Brick': [0.65, 0.03, 0.02],
-  'M_PCL_Flat_Blue.Cerulean': [0.85, 0.16, 0.02],
 };
 
 const keep = (point) => point;
 const place = ([x, y, z]) => (point) => [point[0] + x, point[1] + y, point[2] + z];
 const placeLeft = ([x, y, z]) => (point) => [point[1] + x, -point[0] + y, point[2] + z];
+
+const HOLLOW = new Set(['M_PCL_Flat_Glass', 'M_PCL_Flat_Blue.Cerulean']);
+const isRearSight = (points) => points.every(([, y, z]) => y > 0.0445 && z > 0.06);
 
 const ORANGE = [0.62, 0.17, 0.035];
 
@@ -41,7 +43,7 @@ const GUNS = {
   rifle: {
     parts: { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null },
     pieces: [
-      { file: 'Rifle_Assault_West', move: keep, colors: {} },
+      { file: 'Rifle_Assault_West', move: keep, colors: {}, without: isRearSight },
       { file: 'Holographic_West', move: place([0, 0.041, 0.011]), colors: {} },
       { file: 'Foregrip_West', move: place([0, -0.004, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
       { file: 'Laser_West', move: place([0, 0.041, -0.19]), colors: {} },
@@ -52,6 +54,7 @@ const GUNS = {
     parts: { Pump: 'slide', Shell: 'magazine' },
     pieces: [
       { file: 'Shotgun_Pump_West', move: keep, colors: { M_PCL_Flat_Grey_Dark: [0.13, 0.135, 0.15], 'M_PCL_Flat_Brown.Chestnut': ORANGE } },
+      { file: 'Reflex_West', move: place([0, 0.052, 0.08]), colors: {} },
     ],
   },
 };
@@ -72,12 +75,12 @@ const readGlb = (url) => {
   return { gltf, read };
 };
 
-const trianglesOf = ({ file, move, colors, part: whole = 'frame' }, parts, folder) => {
+const trianglesOf = ({ file, move, colors, part: whole = 'frame', without = () => false }, parts, folder) => {
   const { gltf, read } = readGlb(new URL(`${file}.glb`, folder));
   const joints = gltf.skins?.[0].joints.map((index) => gltf.nodes[index].name);
   return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
     const { name } = gltf.materials[material];
-    if (name === 'M_PCL_Flat_Glass') return [];
+    if (HOLLOW.has(name)) return [];
     if (!PALETTE[name]) throw new Error(`Нет цвета для материала ${name}`);
     const points = read(attributes.POSITION).map((point) => move([...point]));
     const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
@@ -90,8 +93,8 @@ const trianglesOf = ({ file, move, colors, part: whole = 'frame' }, parts, folde
     return Array.from({ length: order.length / 3 }, (_, i) => {
       const corners = order.slice(i * 3, i * 3 + 3);
       const part = partOf(corners[0]);
-      return { part, color: colors[`${part}/${name}`] ?? colors[name] ?? PALETTE[name], points: corners.flatMap((index) => points[index]) };
-    }).filter(({ part }) => part);
+      return { part, corners, color: colors[`${part}/${name}`] ?? colors[name] ?? PALETTE[name], points: corners.flatMap((index) => points[index]) };
+    }).filter(({ part, corners }) => part && !without(corners.map((index) => points[index])));
   });
 };
 

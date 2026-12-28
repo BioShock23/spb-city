@@ -107,6 +107,16 @@ export const mainPatches = [
     to: 'window.__gunView&&([s,o,a]=window.__gunView(s,o,a,on)),on.position.copy(n),on.rotation.set(s,o,(_0.roll||0)+a)',
   },
   {
+    why: 'в прицеле мышь медленнее (src/aim.js)',
+    from: 'C*=v1.sens,Io.look=0',
+    to: 'C*=v1.sens*(window.__weapon?.lookSpeed()??1),Io.look=0',
+  },
+  {
+    why: 'в прицеле шаг медленнее и нельзя бежать (src/aim.js)',
+    from: 'jl.walk(t,e,n,o,$0)',
+    to: 'jl.walk(t,e*(window.__weapon?.walkSpeed()??1),n*(window.__weapon?.walkSpeed()??1),o&&!window.__weapon?.state.aiming,$0)',
+  },
+  {
     why: 'скорость показывает приборка, второй раз не нужно',
     from: 're=="car"?["",Math.round(Math.abs(Io.v)*3.6)+" ',
     to: 're=="car"?["",""&&" ',

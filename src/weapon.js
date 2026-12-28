@@ -19,6 +19,7 @@
   const RELOAD_LOOK = [-0.03, 0.03, 0.035];
   const HIDDEN = [-0.08, -0.5, 0.1];
   const { PUMP_TIME } = window.__reloads;
+  const { VIEWS, WALK, createAim, eyePlace, reticleAt, mix } = window.__aim;
 
   const models = window.__weaponModels;
   const WEAPONS = {
@@ -42,8 +43,8 @@
 
   const ICONS = {
     pistol: '<svg viewBox="0 0.0 150 115.3"><path fill-rule="evenodd" d="M103.7 0L123.4 0.8L123.4 10L133.8 10L138.4 31.6L147.3 38.9L147.3 44.3L136.1 47L134.2 58.2L144.2 84.1L149.6 108.7L141.1 108.7L141.1 115.3L104.1 115.3L97.2 69.4L86.4 69.4L86.4 65.2L95.2 61.3L92.9 47.4L86.4 47L84.4 51.7L84.4 53.6L80.2 53.6L78.3 47L63.2 47L59.8 49.7L59.8 53.6L61.3 53.6L61.3 65.6L76.3 67.1L76.3 71.3L53.2 69.8L53.2 68.3L47.4 68.3L45.9 66.3L19.3 66.3L16.6 69L8.5 69L6.6 67.9L7.7 30.1L0 30.1L0 18.1L11.2 18.5L13.9 10L19.7 10L21.2 14.3L96.4 14.3L96.4 10.8L98.3 8.9L103.3 8.9L103.3 0z"/></svg>',
-    rifle: '<svg viewBox="0 0 150 59"><path fill-rule="evenodd" d="M73.7 0L80.6 0L80.7 3.4L82.1 4.9L82.1 9.9L82.7 9.9L82.7 10.3L92.6 10.3L92.7 9.2L93.5 9.2L93.5 4.1L95.1 4L95.1 8.6L95.3 9.2L96.2 9.4L96.2 10.3L101.1 10.3L101.1 10.8L103.6 10.8L103.9 13.1L150 12.7L150 39.1L144.1 39.1L144.1 34.7L137 28.8L135.3 29.1L127.9 22.2L127.3 22.2L127.3 22.8L124.9 22.8L124.9 22.2L123.3 22.2L123.3 21.6L122 21.6L122 16.6L103.9 16.4L103.9 23.9L101.2 25.5L99.9 27.4L99.9 32.5L103.9 42.8L104.9 46.9L104.4 50.6L94.1 50.5L93.9 48.4L94.4 46.5L92.4 35.2L90.3 35.7L82 35.7L79.6 35.3L78.8 44L78.2 49.2L76.3 57.5L75.7 58.5L62.4 55.3L64.1 46.4L65.4 34.7L65.4 32.7L63.9 32.5L63.9 30.5L64.8 30.1L64.8 23.4L62.8 22.7L62.5 20.7L57.7 20.7L57.7 22.4L40.2 22.4L39 23.7L39.6 31.5L39.2 34.8L38.9 35.3L34.1 35.3L33.5 33L34 23.8L32.8 22.4L16.5 22.4L16.5 19.1L0 19.3L0 14.6L16.5 14.8L16.5 10.3L18.1 10.3L18.1 9.2L19 9.2L19.1 4L20.6 4L20.6 8.6L20.8 9.2L21.7 9.2L21.7 10.3L27.1 10.3L27.1 7L30.1 6.5L34.3 6.5L35.6 6.9L35.6 7.6L37.1 7.7L37.1 9.1L35.6 9.2L35.6 10.3L68.4 10.3L68.4 9.6L66.4 8.9L65.9 7.8L66.2 6.1L66.5 5.5L67.8 4.9L71 4.9L72.8 3.6L73.6 2.3L73.6 0zM133.2 18.3L133.2 19.1L141.9 24.6L141.9 18.3L133.3 18.3zM80.3 28.1L80.3 32.9L80.6 33.6L83.1 34.5L88.9 34.5L91.2 32.4L91.2 30.6L91.2 29.6L90.1 28.1L87.8 28.1L88 31.7L86.8 31.7L86.8 30.1L85.5 28.1L80.4 28.1z"/></svg>',
-    shotgun: '<svg viewBox="0 -5.9 150 44.0"><path fill-rule="evenodd" d="M75.6 1L111.9 1L121 2.5L131.2 7.1L140.9 14.8L149.5 27.8L149.6 29.5L148.4 30.6L140.2 32.2L137.1 31.4L132.8 24.4L125.7 18.7L118.2 17.9L116.6 21.5L115.2 21.5L114.4 19.2L113.7 18.8L113.1 18.8L112.8 21.3L111.4 21.3L109.6 18.2L108.1 18.2L105.7 19.2L104.9 21.5L103.5 21.5L100.9 17.8L92.8 17.8L75.5 17.8L75.5 17.3L55.2 17.3L53.2 17.8L53.2 16.7L50.1 16.7L49.7 19.3L36.8 20L14 19.7L8.8 19.2L8.8 18L5.3 18L5.3 9.9L0 9.9L0 2.5L75.5 2.5L75.5 1z"/></svg>',
+    rifle: '<svg viewBox="0 0.0 150 58.6"><path fill-rule="evenodd" d="M73.7 0L80.6 0L80.7 3.4L82.1 4.9L82.1 9.9L82.7 9.9L82.7 10.3L92.6 10.3L92.6 9.4L96.2 9.4L96.2 10.3L101.1 10.3L101.1 10.8L103.6 10.8L103.9 13.1L150 12.7L150 39.1L144.1 39.1L144.1 34.7L137 28.8L135.3 29.1L127.9 22.2L127.3 22.2L127.3 22.8L124.9 22.8L124.9 22.2L123.3 22.2L123.3 21.6L122 21.6L122 16.6L103.9 16.4L103.9 23.9L101.2 25.5L99.9 27.4L99.9 32.5L103.9 42.8L104.9 46.9L104.4 50.6L94.1 50.5L93.9 48.4L94.4 46.5L92.4 35.2L90.3 35.7L82 35.7L79.6 35.3L78.2 48.8L76.3 57.5L75.7 58.5L62.4 55.3L64.1 46.4L65.4 34.7L65.4 32.7L63.9 32.5L63.9 30.5L64.8 30.1L64.8 23.4L62.8 22.7L62.5 20.7L57.7 20.7L57.7 22.4L40.2 22.4L39 23.7L39.6 31.5L39.2 34.8L38.9 35.3L34.1 35.3L33.5 33L34 23.8L32.8 22.4L16.5 22.4L16.5 19.1L0 19.3L0 14.6L16.5 14.8L16.5 10.3L18.1 10.3L18.1 9.2L19 9.2L19.1 4L20.6 4L20.6 8.6L20.8 9.2L21.7 9.2L21.7 10.3L27.1 10.3L27.1 7L30.1 6.5L34.3 6.5L35.6 6.9L35.6 7.6L37.1 7.7L37.1 9.1L35.6 9.2L35.6 10.3L68.4 10.3L68.4 9.6L66.4 8.9L65.9 7.8L66.2 6.1L66.5 5.5L67.8 4.9L71 4.9L72.8 3.6L73.6 2.3L73.6 0zM133.2 18.3L133.2 19.1L141.9 24.6L141.9 18.3L133.3 18.3zM80.3 28.1L80.3 32.9L80.6 33.6L83.1 34.5L88.9 34.5L91.2 32.4L91.2 30.6L91.2 29.6L90.1 28.1L87.8 28.1L88 31.7L86.8 31.7L86.8 30.1L85.5 28.1L80.4 28.1z"/></svg>',
+    shotgun: '<svg viewBox="0 -3.7 150 44.0"><path fill-rule="evenodd" d="M87.4 0L93.8 0.3L93.8 5.4L112.4 5.4L121.3 6.9L131 11.3L141.2 19.4L149.5 32.1L149.6 33.8L148.5 34.8L140.4 36.4L137.5 35.9L133 28.9L125.6 22.9L118.2 22.2L116.6 25.8L115.2 25.8L114.2 23.3L113.1 23.2L112.8 25.7L111.4 25.7L109.7 22.5L107.8 22.5L105.7 23.4L104.9 25.8L103.5 25.8L100.9 22L80.8 22L75.5 22L75.5 21.5L55.2 21.5L53.2 22L53.2 20.9L50.1 20.9L50.1 23.5L45.5 23.9L26.4 24.4L25.7 23.9L20.9 24.3L18.2 24.2L17.5 23.7L8.8 23.5L8.8 22.3L5.3 22.3L5.3 14.1L0 14.1L0 6.8L75.5 6.8L75.5 5.4L85 5.4L85.3 3.1L87.3 2.9L87.3 0z"/></svg>',
   };
 
   const CRATE_ICON = '<svg viewBox="0 0 28 24"><path d="M2 3h24v5H2zM3 10h22v12H3zM8 12v8h2v-8zm5 0v8h2v-8zm5 0v8h2v-8z" fill-rule="evenodd"/></svg>';
@@ -88,6 +89,11 @@
        out vec4 c; out vec2 q; void main(){ c=color; q=corner; gl_Position=position; }`,
       window.__smoke.SHADER,
     );
+    const reticle = program(
+      `layout(location=0) in vec4 position; layout(location=1) in vec4 color; layout(location=2) in vec2 corner;
+       out vec4 c; out vec2 q; void main(){ c=color; q=corner; gl_Position=position; }`,
+      window.__aim.SHADER,
+    );
     const softness = gl.getUniformLocation(smoke, 'soft');
     const buffer = (data, sizes) => {
       const vao = gl.createVertexArray();
@@ -108,9 +114,9 @@
       ['offset', 'turn', 'shift', 'twist', 'pivot', 'lens', 'sun', 'sunColor', 'sky', 'earth', 'flash'].map((name) => [name, gl.getUniformLocation(solid, name)]),
     );
     const glowBuffer = buffer(null, [4, 4, 2]);
-    const drawBlended = (data) => {
+    const drawBlended = (data, hidden = false) => {
       if (!data.length) return;
-      gl.disable(gl.DEPTH_TEST);
+      gl[hidden ? 'enable' : 'disable'](gl.DEPTH_TEST);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.bindVertexArray(glowBuffer.vao);
@@ -156,9 +162,13 @@
         gl.uniform1f(softness, soft ? 1 : 0);
         drawBlended(data);
       },
-      drawGlow(data) {
+      drawReticle(data) {
+        gl.useProgram(reticle);
+        drawBlended(data, true);
+      },
+      drawGlow(data, hidden) {
         gl.useProgram(glow);
-        drawBlended(data);
+        drawBlended(data, hidden);
       },
     };
   };
@@ -355,7 +365,7 @@
       return [name, Object.fromEntries(Object.entries(weapon.build()).map(([part, data]) => [part, renderer.upload(data)]))];
     }));
     const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
-    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null };
+    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], stride: 0, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null, aiming: false, aim: createAim() };
 
     const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
@@ -380,9 +390,12 @@
       return [rx * Math.cos(yaw) + pz * Math.sin(yaw), py, -rx * Math.sin(yaw) + pz * Math.cos(yaw)];
     };
     const applyRecoil = (recoil, offset, steady) => {
-      const turn = recoil.turn().map((value, i) => value + steady[i]);
-      const [before, after] = [steady, turn].map((angles) => rotate(recoil.pivot, angles));
-      return { turn, offset: recoil.shift().map((value, i) => offset[i] + value + before[i] - after[i]) };
+      const { sight, kick } = VIEWS[state.name];
+      const strength = 1 + (kick - 1) * state.aim.value;
+      const pivot = mix(recoil.pivot, sight, state.aim.value);
+      const turn = recoil.turn().map((value, i) => value * strength + steady[i]);
+      const [before, after] = [steady, turn].map((angles) => rotate(pivot, angles));
+      return { turn, offset: recoil.shift().map((value, i) => offset[i] + value * strength + before[i] - after[i]) };
     };
     const muzzleView = (weapon, offset = weapon.at, turn = weapon.turn) => rotate(weapon.muzzle, turn).map((value, i) => value + offset[i]);
     const seenAt = ([x, y, z]) => {
@@ -541,9 +554,11 @@
       if (store.loaded <= 0) return;
       store.loaded--;
       const from = toWorld([0, 0, 0]);
-      const muzzle = muzzleWorld(weapon);
+      const { offset, turn } = state.held ?? { offset: weapon.at, turn: weapon.turn };
+      const muzzle = muzzleWorld(weapon, offset, turn);
+      const scatter = weapon.spread * (1 + (VIEWS[state.name].spread - 1) * state.aim.value);
       const hits = Array.from({ length: weapon.pellets ?? 1 }, () => {
-        const direction = toWorld([spread(weapon.spread), spread(weapon.spread), -1], 0);
+        const direction = toWorld([spread(scatter), spread(scatter), -1], 0);
         const length = Math.hypot(...direction);
         const dir = direction.map((value) => value / length);
         const hit = world.trace(from, dir, weapon.range);
@@ -556,7 +571,7 @@
       state.locked = Boolean(weapon.boltLocks) && store.loaded === 0;
       Object.assign(state, { cooldown: weapon.interval, slide: 1, flash: 1, flashTurn: Math.random() * 3, last: hits.find(({ target }) => target) ?? hits[0], shots: state.shots + 1 });
       state.recoil.shot();
-      smoke.shot(muzzle, barrel(weapon.turn), weapon.smoke);
+      smoke.shot(muzzle, barrel(turn), weapon.smoke);
       const climb = weapon.climb * (0.8 + Math.random() * 0.4);
       state.rise += climb;
       game.pl.yaw += spread(weapon.climb * 0.35);
@@ -567,6 +582,7 @@
       Object.assign(state, { name: state.name === name ? null : name, trigger: false, raise: 0, recoil: window.__createRecoil(name), flash: 0, climb: 0, rise: 0, cooldown: 0.2, reload: null, waiting: null, pumped: Infinity, tilt: REST, lift: REST });
       state.locked = Boolean(WEAPONS[state.name]?.boltLocks) && ammo[state.name].loaded === 0;
       Object.assign(state, { hand: WEAPONS[state.name]?.hand ?? REST, handTurn: REST, dropped: [] });
+      state.aim.reset();
       smoke.cool();
       if (state.name) sound.play('raise', state.name);
     };
@@ -586,15 +602,26 @@
     const flashQuads = (weapon, offset, turn) => {
       const [lx, ly] = lens();
       const center = muzzleView(weapon, offset, turn);
-      const size = weapon.flash * (0.75 + Math.random() * 0.5);
+      const size = weapon.flash * (1 - 0.45 * state.aim.value) * (0.75 + Math.random() * 0.5);
       return [[1, 0.35], [0.35, 1], [0.6, 0.6]].flatMap(([w, h], i) => {
         const angle = state.flashTurn + i * 0.5;
         const [s, c] = [Math.sin(angle), Math.cos(angle)];
         const corners = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([x, y]) => [
-          (center[0] + (x * c - y * s) * size) * lx, (center[1] + (x * s + y * c) * size) * ly, 0, -center[2],
+          (center[0] + (x * c - y * s) * size) * lx, (center[1] + (x * s + y * c) * size) * ly, -center[2] * 1.002 - 0.02, -center[2],
         ]);
         return quad(corners, i === 2 ? [1, 0.95, 0.75, state.flash] : [1, 0.6, 0.2, state.flash]);
       });
+    };
+
+    const reticleQuad = (offset, turn) => {
+      const view = VIEWS[state.name];
+      const center = rotate(view.sight, turn).map((value, i) => value + offset[i]);
+      const at = reticleAt(view, center, rotate([0, 0, -1], turn), state.aim.value);
+      if (!at) return [];
+      const [lx, ly] = lens();
+      const { size, dot, ring } = view.reticle;
+      const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [(at[0] + x * size) * lx, (at[1] + y * size) * ly, -at[2] * 1.002 - 0.02, -at[2]]);
+      return quad(corners, [dot, ring, 0, 1]);
     };
 
     const tracerQuads = ({ from, to, age }) => {
@@ -638,7 +665,8 @@
       drawAmmo(weapon);
       drawCrateMark(weapon);
       if (!active) {
-        Object.assign(state, { trigger: false, tracers: [], reload: null });
+        Object.assign(state, { trigger: false, aiming: false, tracers: [], reload: null });
+        state.aim.reset();
         smoke.clear();
         return;
       }
@@ -652,6 +680,10 @@
       }
       const fade = (speed) => Math.exp(-dt * speed);
       state.recoil.step(dt);
+      state.aim.step(VIEWS[state.name], state.aiming && !state.reload && state.raise > 0.6, dt);
+      const aim = state.aim.value;
+      const loose = 1 - aim * 0.8;
+      hud.aim.style.opacity = 1 - aim;
       state.slide *= fade(24);
       const pose = state.reload ? state.reload.pose(state.reload.time) : { gun: { shift: REST, turn: REST }, hand: { shift: weapon.hand, turn: REST } };
       const approach = (current, target, speed) => current.map((value, i) => value + (target[i] - value) * (1 - fade(speed)));
@@ -674,12 +706,13 @@
       state.pace = (state.pace ?? 0) * fade(8) + Math.min(1, walked / dt / 3 || 0) * (1 - fade(8));
       Object.assign(state, { yaw, pitch, position: [x, y] });
       const bob = [Math.sin(state.stride) * 0.007 * state.pace, -Math.abs(Math.cos(state.stride)) * 0.008 * state.pace];
+      const place = mix(weapon.at, eyePlace(VIEWS[state.name]), aim);
       const held = [
-        weapon.at[0] - state.sway[0] + bob[0],
-        weapon.at[1] - state.sway[1] + bob[1] - (1 - state.raise) * 0.25,
-        weapon.at[2],
+        place[0] + (bob[0] - state.sway[0]) * loose,
+        place[1] + (bob[1] - state.sway[1]) * loose - (1 - state.raise) * 0.25,
+        place[2],
       ].map((value, i) => value + state.lift[i]);
-      const steady = [(state.raise - 1) * 0.7, state.sway[0] * 1.5, 0].map((value, i) => value + weapon.turn[i] + state.tilt[i]);
+      const steady = [(state.raise - 1) * 0.7, state.sway[0] * 1.5 * loose, 0].map((value, i) => value + weapon.turn[i] * (1 - aim) + state.tilt[i]);
       const { offset, turn } = applyRecoil(state.recoil, held, steady);
       state.held = { offset, turn };
       smoke.step(dt, muzzleWorld(weapon, offset, turn), barrel(turn));
@@ -690,19 +723,28 @@
       const view = { lens: lens(), light: updateLight(), flash: state.flash * 3 };
       drawSmoke(view.light);
       renderer.drawWeapon(meshes[state.name], { offset, turn, parts: placeParts(weapon), ...view });
+      renderer.drawReticle(reticleQuad(offset, turn));
       for (const { model, ...placed } of state.dropped.map(dropped)) renderer.drawWeapon(model, { ...placed, ...view });
-      if (state.flash) renderer.drawGlow(flashQuads(weapon, offset, turn));
+      if (state.flash) renderer.drawGlow(flashQuads(weapon, offset, turn), aim > 0.5);
     };
     requestAnimationFrame(frame);
 
     addEventListener('pointerdown', (event) => {
-      if (event.button !== 0 || event.pointerType !== 'mouse' || !document.pointerLockElement || !armed()) return;
-      event.stopImmediatePropagation();
-      pull();
+      if ((event.button === 0 || event.button === 2) && event.pointerType === 'mouse' && document.pointerLockElement && armed()) event.stopImmediatePropagation();
     }, true);
-    addEventListener('pointerup', (event) => event.button === 0 && WEAPONS[state.name]?.automatic && (state.trigger = false), true);
-    addEventListener('blur', () => (state.trigger = false));
-    document.addEventListener('pointerlockchange', () => (state.trigger = false));
+    addEventListener('mousedown', (event) => {
+      if (!document.pointerLockElement || !armed()) return;
+      if (event.button === 0) pull();
+      if (event.button === 2) state.aiming = true;
+    }, true);
+    addEventListener('mouseup', (event) => {
+      if (event.button === 0 && WEAPONS[state.name]?.automatic) state.trigger = false;
+      if (event.button === 2) state.aiming = false;
+    }, true);
+    addEventListener('contextmenu', (event) => document.pointerLockElement && event.preventDefault(), true);
+    const release = () => Object.assign(state, { trigger: false, aiming: false });
+    addEventListener('blur', release);
+    document.addEventListener('pointerlockchange', release);
     addEventListener('keydown', (event) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input') || !usable()) return;
       const found = Object.entries(WEAPONS).find(([, weapon]) => weapon.key === event.code);
@@ -727,13 +769,15 @@
       button.blur();
       if (button.dataset.weapon !== state.name) select(button.dataset.weapon);
     });
+    const lookSpeed = () => (armed() ? 1 - VIEWS[state.name].zoom * state.aim.value : 1);
+    const walkSpeed = () => (armed() ? 1 - (1 - WALK) * state.aim.value : 1);
     window.__gunView = (pitch, yaw, roll, camera) => {
       if (!armed()) return [pitch, yaw, roll];
       const { turn, zoom } = state.recoil.view();
-      camera.fov *= 1 + zoom;
-      return [pitch, yaw, roll].map((value, i) => value + turn[i] + state.tilt[i] * RELOAD_LOOK[i]);
+      camera.fov *= (1 + zoom) * lookSpeed();
+      return [pitch, yaw, roll].map((value, i) => value + turn[i] * (1 - 0.35 * state.aim.value) + state.tilt[i] * RELOAD_LOOK[i]);
     };
-    window.__weapon = { state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
+    window.__weapon = { lookSpeed, walkSpeed, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
   };
 
   const waiting = setInterval(() => {

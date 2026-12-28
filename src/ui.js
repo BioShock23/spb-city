@@ -3,6 +3,7 @@
 
   const HINT_KEYS = 5;
   const MENU_ONLY_KEYS = new Set(['H', 'Q']);
+  const AIM_KEY = { names: ['ПКМ'], label: 'целиться' };
   const CAR_KEY = { names: ['Z'], label: 'машина' };
   const MENU_KEYS = new Set(['F', 'K', 'B', 'G', 'M', 'O']);
   const KEY_NAMES = { Space: 'Пробел', Backspace: '⌫' };
@@ -178,10 +179,10 @@ ${iconRules}`;
     const update = () => {
       const items = parseHint(find('#hint').textContent);
       const own = items.filter(({ names }) => names.length > 1 || !MENU_KEYS.has(names[0]));
-      const weapons = ARMED.has(game.mode) ? [{ names: ['ЛКМ'], label: 'стрелять' }, { names: ['R'], label: 'перезарядить' }, { names: ['1', '2', '3'], label: 'оружие' }] : [];
+      const weapons = ARMED.has(game.mode) ? [{ names: ['ЛКМ'], label: 'стрелять' }, AIM_KEY, { names: ['R'], label: 'перезарядить' }, { names: ['1', '2', '3'], label: 'оружие' }] : [];
       renderKeys(legend, [...own, ...weapons, ...COMMON_KEYS]);
       const main = own.filter(({ names }) => !MENU_ONLY_KEYS.has(names[0])).slice(0, HINT_KEYS);
-      renderKeys(controls, game.mode === 'walk' ? [...main, CAR_KEY] : main);
+      renderKeys(controls, game.mode === 'walk' ? [...main, AIM_KEY, CAR_KEY] : main);
     };
     new MutationObserver(update).observe(find('#hint'), { childList: true, characterData: true, subtree: true });
     update();
