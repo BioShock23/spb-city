@@ -1,8 +1,7 @@
 (() => {
   if (!matchMedia('(pointer:fine)').matches) return;
 
-  const HINT_TIME = 7000;
-  const HINT_KEYS = 6;
+  const HINT_KEYS = 5;
   const MENU_KEYS = new Set(['F', 'K', 'B', 'G', 'M', 'O']);
   const KEY_NAMES = { Space: 'Пробел', Backspace: '⌫' };
   const COMMON_KEYS = [
@@ -71,7 +70,7 @@
 #osm{opacity:.6}
 #gp{top:16px!important}
 
-:is(#metro,#tram,#edge,#road).p{bottom:92px;padding:10px 16px;font-size:14px;font-weight:600;background:rgba(14,16,19,.78)!important}
+:is(#metro,#tram,#edge,#road).p{bottom:150px;padding:10px 16px;font-size:14px;font-weight:600;background:rgba(14,16,19,.78)!important}
 :is(#metro,#tram,#edge,#road).p:hover{background:rgba(14,16,19,.95)!important}
 
 #menu{position:fixed;z-index:4;left:50%;top:50%;width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:none;transform:translate(-50%,-48%);opacity:0;visibility:hidden;transition:opacity .14s,transform .14s,visibility .14s;padding:14px;border-radius:18px;background:rgba(14,16,19,.88);box-shadow:0 20px 60px rgba(0,0,0,.4)}
@@ -106,12 +105,19 @@
 .keys{display:flex;flex-wrap:wrap;gap:7px 16px;font-size:12px;color:#dfe3e7}
 .keys span{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .keys kbd{min-width:20px;height:20px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(255,255,255,.16);color:#fff;font:600 11px/1 inherit;font-family:inherit}
-#tips{position:fixed;z-index:1;left:50%;bottom:28px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 480px);justify-content:center;padding:9px 14px;border-radius:12px;background:rgba(14,16,19,.6);opacity:0;transition:opacity .4s;pointer-events:none}
-#tips.on{opacity:1}
-#more{position:fixed;z-index:1;right:24px;top:20px;padding:7px 11px 7px 8px;border-radius:10px;background:rgba(14,16,19,.5);font-size:13px}
-#more:hover{background:rgba(14,16,19,.8)}
-body:not(.play) #more,body:is(.menu,${OVERLAYS}) #more,body:not(.play) #tips,body:is(.menu,${OVERLAYS.replaceAll('.gpon,', '')}) #tips,body:not(.play) #menu,body:is(${OVERLAYS}) #menu{display:none}
-@media(max-width:1000px){#tips{display:none}}
+#tips{position:fixed;z-index:1;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;width:max-content;max-width:min(640px,calc(100vw - 770px));padding:7px 14px 11px;border-radius:14px;background:rgba(14,16,19,.6);pointer-events:none}
+#tips .keys{justify-content:center}
+#more{display:flex;align-items:center;gap:9px;padding:5px 9px;border-radius:9px;color:#fff;font-size:13px;line-height:1.3;white-space:nowrap;pointer-events:auto}
+#more:hover{background:rgba(255,255,255,.12)}
+#more kbd{height:22px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px;background:#ffce54;color:#14171a;font:700 12px/1 system-ui,sans-serif}
+#more b{font-weight:650}
+#more small{font-size:12px;opacity:.75}
+#more.new kbd{animation:call 1.8s ease-out infinite}
+@keyframes call{0%{box-shadow:0 0 0 0 rgba(255,206,84,.7)}70%,100%{box-shadow:0 0 0 9px rgba(255,206,84,0)}}
+@media(prefers-reduced-motion:reduce){#more.new kbd{animation:none}}
+body:not(.play) #tips,body:is(.menu,${OVERLAYS}) #tips,body:not(.play) #menu,body:is(${OVERLAYS}) #menu{display:none}
+@media(max-width:1560px){.play:not(.tour) #pl{max-width:200px}}
+@media(max-width:1180px){#tips{left:auto;right:24px;top:20px;bottom:auto;transform:none;max-width:none;padding:3px}#tips .keys{display:none}}
 @media(max-width:700px){#menu :is(.b:not(#mi),.mp){grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}#menu .g .last{display:block}}
 ${iconRules}`;
 
@@ -138,16 +144,17 @@ ${iconRules}`;
     const search = find('#q');
     const groups = find('#top .g');
     const legend = create('div', { className: 'keys' });
-    const tips = create('div', { id: 'tips', className: 'keys' });
-    const more = create('button', { id: 'more', className: 'keys' });
-    renderKeys(more, [{ names: ['Esc'], label: 'меню и все клавиши' }]);
+    const controls = create('div', { className: 'keys' });
+    const more = create('button', { id: 'more', className: 'new' },
+      create('kbd', { textContent: 'Tab' }),
+      create('b', { textContent: 'Город в твоих руках' }),
+      create('small', { textContent: 'машина, полёт, шторм, ночь' }));
+    const tips = create('div', { id: 'tips' }, more, controls);
     groups.append(create('div', { className: 'last' }, find('#mv'), find('#ma')));
     const menu = create('div', { id: 'menu' }, create('div', { className: 'bar' }, find('#s'), find('#mi')), groups, legend);
-    body.append(create('style', { textContent: style }), menu, tips, more);
+    body.append(create('style', { textContent: style }), menu, tips);
 
-    const seen = new Set();
     let openedAt = 0;
-    let hiding = 0;
 
     const isOpen = () => body.classList.contains('menu');
     const available = () => body.classList.contains('play') && !body.matches(OVERLAYS);
@@ -156,6 +163,7 @@ ${iconRules}`;
       if (isOpen() || !available()) return;
       openedAt = performance.now();
       body.classList.add('menu');
+      more.classList.remove('new');
       if (document.pointerLockElement) document.exitPointerLock();
     };
     const close = ({ resume = false } = {}) => {
@@ -170,12 +178,7 @@ ${iconRules}`;
       const own = items.filter(({ names }) => names.length > 1 || !MENU_KEYS.has(names[0]));
       const weapons = ARMED.has(game.mode) ? [{ names: ['ЛКМ'], label: 'стрелять' }, { names: ['R'], label: 'перезарядить' }, { names: ['1', '2', '3'], label: 'оружие' }] : [];
       renderKeys(legend, [...own, ...weapons, ...COMMON_KEYS]);
-      if (seen.has(game.mode) || !own.length || !body.classList.contains('play')) return;
-      seen.add(game.mode);
-      renderKeys(tips, [...own.filter(({ names }) => names[0] !== 'H').slice(0, HINT_KEYS - 1), { names: ['Esc'], label: 'меню' }]);
-      tips.classList.add('on');
-      clearTimeout(hiding);
-      hiding = setTimeout(() => tips.classList.remove('on'), HINT_TIME);
+      renderKeys(controls, own.filter(({ names }) => names[0] !== 'H').slice(0, HINT_KEYS));
     };
     new MutationObserver(update).observe(find('#hint'), { childList: true, characterData: true, subtree: true });
     update();
