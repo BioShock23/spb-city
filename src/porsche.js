@@ -29,8 +29,8 @@
   const TACHOMETER = { x: -0.36, radius: 0.066 };
   const SPEEDOMETER = { x: -0.232, radius: 0.052 };
   const VIEWS = [
-    { distance: 5.9, height: 1.15 },
     { inside: true, distance: 5.9, height: 1.15 },
+    { distance: 5.9, height: 1.15 },
     { distance: 8.6, height: 1.5 },
     { hood: true, distance: 1, height: 1.02 },
   ];
@@ -420,7 +420,7 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
     };
     const outside = createMesh(buildCar());
     const cockpit = createMesh(buildCar(true));
-    const nowhere = Array.from({ length: 4 }, () => new Array(16).fill(0));
+    const nowhere = Array.from({ length: 5 }, () => new Array(16).fill(0));
 
     const marks = new Geometry();
     marks.instanceCount = 1;
@@ -430,7 +430,13 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
     const skids = add(marks, skidVertex, skidFragment, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, ro: 3 });
 
     let next = 0;
-    let warmup = 600;
+    const warmup = new Map([[outside, 600], [cockpit, 600]]);
+    const rest = (model, body) => {
+      const left = warmup.get(model);
+      if (left > 0) model.place([[...nowhere[0].slice(0, 12), body[12], body[13], body[14], 1], ...nowhere.slice(1)], { night: 0, running: 0, brake: 0 });
+      else model.mesh.userData.on = false;
+      warmup.set(model, left - 1);
+    };
     const tails = [null, null, null, null];
     return {
       mesh: outside.mesh,
@@ -441,16 +447,13 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
         const hubs = [[TRACK, AXLES.front], [-TRACK, AXLES.front], [TRACK + 0.02, AXLES.rear], [-TRACK - 0.02, AXLES.rear]];
         const wheels = hubs.map(([x, f], i) => multiply(body, wheelMatrix([x, WHEEL_RADIUS + travel[i], f], i < 2 ? steer : 0, rolls[i])));
         outside.place([body, ...wheels], { night, running, brake });
-        const spot = { night, running: 0, brake: 0 };
-        if (warmup > 0) cockpit.place([[...nowhere[0].slice(0, 12), body[12], body[13], body[14], 1], ...nowhere.slice(1)], spot);
-        else cockpit.mesh.userData.on = false;
-        warmup--;
+        rest(cockpit, body);
       },
       placeInside(body, { steer, rpm, speed, night }) {
         const needle = ({ x }, share) => turnMatrix([x, DIAL.y, DIAL.f - 0.008], 0, DIAL.sweep * (1 - 2 * clamp(share, 0, 1)));
         const parts = [turnMatrix(STEERING.center, -STEERING.tilt, -steer * STEERING.ratio), needle(TACHOMETER, rpm / 8000), needle(SPEEDOMETER, speed / 70)];
         cockpit.place([body, ...parts.map((part) => multiply(body, part))], { night, running: 1, brake: 0 });
-        outside.mesh.userData.on = false;
+        rest(outside, body);
       },
       hide() {
         outside.mesh.userData.on = cockpit.mesh.userData.on = false;
