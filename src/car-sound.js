@@ -9,8 +9,8 @@
   const BANGS = ['exhaust-bang-1', 'exhaust-bang-2', 'exhaust-bang-3', 'exhaust-bang-4'];
   const CLIPS = ['car-engine', 'car-loops', 'car-start', 'car-handbrake', ...GEARS, ...POPS, ...BANGS];
   const PLACES = {
-    street: { exhaust: 0.8, intake: 0.1, engineTone: 3300, tyres: 1, tyreTone: 12000, road: 0.45, roadTone: 3200, cabin: 0.12, horn: 0.5, pop: 0.6, bang: 1.25, popTone: 14000 },
-    cabin: { exhaust: 0.62, intake: 0.28, engineTone: 1900, tyres: 0.75, tyreTone: 4200, road: 0.4, roadTone: 1500, cabin: 0.5, horn: 0.3, pop: 0.5, bang: 1.05, popTone: 6000 },
+    street: { exhaust: 0.8, intake: 0.1, engineTone: 3300, tyres: 1, tyreTone: 12000, road: 0.45, roadTone: 3200, cabin: 0.12, horn: 0.5, pop: 0.6, bang: 1.75, popTone: 14000 },
+    cabin: { exhaust: 0.62, intake: 0.28, engineTone: 1900, tyres: 0.75, tyreTone: 4200, road: 0.4, roadTone: 1500, cabin: 0.5, horn: 0.3, pop: 0.5, bang: 1.6, popTone: 9000 },
   };
   const IGNITION = { silence: 0.4, fade: 0.55, rpm: [[0, 1000], [0.35, 1700], [0.55, 2600], [0.75, 3500], [1, 3240], [1.35, 2700], [1.75, 2050], [2.4, 1300], [3, 900]] };
   const SHIFT_PAUSE = 0.2;
@@ -123,8 +123,8 @@
     const pop = (level) => play(pick(POPS), place.pop * level, popTone, mix(0.8, 1.35, random()));
     const bang = (level, delay = 0) => {
       play(pick(BANGS), place.bang * level, popTone, mix(0.9, 1.12, random()), delay);
-      duck.gain.setTargetAtTime(1 - 0.7 * level, now() + delay, 0.003);
-      duck.gain.setTargetAtTime(1, now() + delay + 0.07, 0.06);
+      duck.gain.setTargetAtTime(1 - 0.78 * level, now() + delay, 0.003);
+      duck.gain.setTargetAtTime(1, now() + delay + 0.13, 0.09);
     };
     const volley = (count, level) => {
       let delay = 0.05;
