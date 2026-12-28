@@ -14,7 +14,7 @@
 - `crash-big-1.m4a`: https://freesound.org/s/592388/, `crash-big-3.m4a`: https://freesound.org/s/449062/ (настоящая авария, записана из салона)
 - `crash-big-2.m4a`, `crash-big-4.m4a`, `crash-mid-*.m4a`, `crash-glass-2.m4a`, `crash-glass-3.m4a`: фонотека USC, https://freesound.org/s/675911/, https://freesound.org/s/675901/, https://freesound.org/s/675475/, https://freesound.org/s/675854/ (craigsmith)
 - `crash-glass-1.m4a`: https://freesound.org/s/877216/
-- `exhaust-pop-1.m4a`: https://freesound.org/s/385935/, `exhaust-pop-2.m4a`, `exhaust-pop-3.m4a`: https://freesound.org/s/675723/ (craigsmith)
+- `exhaust-pop-1.m4a`: https://freesound.org/s/385935/, `exhaust-pop-2.m4a`, `exhaust-pop-3.m4a`: https://freesound.org/s/675723/ (craigsmith), `exhaust-pop-4.m4a`…`exhaust-pop-8.m4a`: антилаг, https://freesound.org/s/797835/
 
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.
 
