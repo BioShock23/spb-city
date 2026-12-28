@@ -6,7 +6,7 @@
 
 Физика машины перенесена из [Randomation Vehicle Physics](https://github.com/JustInvoke/Randomation-Vehicle-Physics) (Justin Couch, лицензия MIT, текст в `licenses/randomation-vehicle-physics.txt`).
 
-Модель винтовки и обвес: Pichuliru, лицензия CC0, источники в `models/README.md`.
+Модели оружия и обвес: Pichuliru, лицензия CC0, источники в `models/README.md`.
 
 Карта: © участники [OpenStreetMap](https://www.openstreetmap.org/copyright), лицензия ODbL.
 

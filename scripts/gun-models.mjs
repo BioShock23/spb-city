@@ -18,21 +18,43 @@ const PALETTE = {
   M_PCL_Flat_White: WHITE,
   'M_PCL_Flat_Brown.Chestnut': [0.55, 0.16, 0.06],
   'M_PCL_Flat_Yellow.Brass': [0.75, 0.45, 0.1],
+  M_PCL_Flat_Grey_Lighter: [0.45, 0.45, 0.45],
+  'M_PCL_Flat_Red.Brick': [0.65, 0.03, 0.02],
   'M_PCL_Flat_Blue.Cerulean': [0.85, 0.16, 0.02],
 };
 
-const PARTS = { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null };
 const keep = (point) => point;
 const place = ([x, y, z]) => (point) => [point[0] + x, point[1] + y, point[2] + z];
 const placeLeft = ([x, y, z]) => (point) => [point[1] + x, -point[0] + y, point[2] + z];
 
-const PIECES = [
-  { file: 'Rifle_Assault_West', move: keep, colors: {} },
-  { file: 'Holographic_West', move: place([0, 0.041, 0.011]), colors: {} },
-  { file: 'Foregrip_West', move: place([0, -0.004, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
-  { file: 'Laser_West', move: place([0, 0.041, -0.19]), colors: {} },
-  { file: 'Flashlight_West', move: placeLeft([-0.019, 0.018, -0.2]), colors: { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1] } },
-];
+const ORANGE = [0.62, 0.17, 0.035];
+
+const GUNS = {
+  pistol: {
+    parts: { Slide: 'slide', Magazine: 'magazine' },
+    pieces: [
+      { file: 'Pistol_Compact_West', move: keep, colors: { 'slide/M_PCL_Flat_Grey_Darker': [0.11, 0.115, 0.125] } },
+      { file: 'Reflex_West', move: place([0, 0.036, 0.026]), part: 'slide', colors: {} },
+      { file: 'Flashlight_West', move: place([0, -0.001, -0.07]), colors: { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1] } },
+    ],
+  },
+  rifle: {
+    parts: { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null },
+    pieces: [
+      { file: 'Rifle_Assault_West', move: keep, colors: {} },
+      { file: 'Holographic_West', move: place([0, 0.041, 0.011]), colors: {} },
+      { file: 'Foregrip_West', move: place([0, -0.004, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
+      { file: 'Laser_West', move: place([0, 0.041, -0.19]), colors: {} },
+      { file: 'Flashlight_West', move: placeLeft([-0.019, 0.018, -0.2]), colors: { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1] } },
+    ],
+  },
+  shotgun: {
+    parts: { Pump: 'slide', Shell: 'magazine' },
+    pieces: [
+      { file: 'Shotgun_Pump_West', move: keep, colors: { M_PCL_Flat_Grey_Dark: [0.13, 0.135, 0.15], 'M_PCL_Flat_Brown.Chestnut': ORANGE } },
+    ],
+  },
+};
 
 const readGlb = (url) => {
   const file = readFileSync(url);
@@ -50,36 +72,39 @@ const readGlb = (url) => {
   return { gltf, read };
 };
 
-const trianglesOf = ({ file, move, colors }, folder) => {
+const trianglesOf = ({ file, move, colors, part: whole = 'frame' }, parts, folder) => {
   const { gltf, read } = readGlb(new URL(`${file}.glb`, folder));
   const joints = gltf.skins?.[0].joints.map((index) => gltf.nodes[index].name);
   return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
     const { name } = gltf.materials[material];
     if (name === 'M_PCL_Flat_Glass') return [];
-    const color = colors[name] ?? PALETTE[name];
-    if (!color) throw new Error(`Нет цвета для материала ${name}`);
+    if (!PALETTE[name]) throw new Error(`Нет цвета для материала ${name}`);
     const points = read(attributes.POSITION).map((point) => move([...point]));
     const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
     const partOf = (vertex) => {
-      if (!joints) return 'frame';
+      if (!joints) return whole;
       const joint = joints[owners[vertex][weights[vertex].indexOf(Math.max(...weights[vertex]))]];
-      return joint in PARTS ? PARTS[joint] : 'frame';
+      return joint in parts ? parts[joint] : 'frame';
     };
     const order = read(indices).map(([index]) => index);
     return Array.from({ length: order.length / 3 }, (_, i) => {
       const corners = order.slice(i * 3, i * 3 + 3);
-      return { part: partOf(corners[0]), color, points: corners.flatMap((index) => points[index]) };
+      const part = partOf(corners[0]);
+      return { part, color: colors[`${part}/${name}`] ?? colors[name] ?? PALETTE[name], points: corners.flatMap((index) => points[index]) };
     }).filter(({ part }) => part);
   });
 };
 
-export const packRifle = (folder) => {
-  const triangles = PIECES.flatMap((piece) => trianglesOf(piece, folder));
+const pack = ({ parts: joints, pieces }, folder) => {
+  const triangles = pieces.flatMap((piece) => trianglesOf(piece, joints, folder));
   const palette = [...new Set(triangles.map(({ color }) => color))];
   const parts = Object.fromEntries(['frame', 'slide', 'magazine'].map((name) => {
     const own = triangles.filter(({ part }) => part === name);
     const values = Int16Array.from(own.flatMap(({ color, points }) => [palette.indexOf(color), ...points.map((value) => Math.round(value * SCALE))]));
     return [name, Buffer.from(values.buffer).toString('base64')];
   }));
-  return JSON.stringify({ scale: SCALE, palette, parts });
+  return { scale: SCALE, palette, parts };
 };
+
+export const packGuns = (folder) =>
+  JSON.stringify(Object.fromEntries(Object.entries(GUNS).map(([name, gun]) => [name, pack(gun, folder)])));

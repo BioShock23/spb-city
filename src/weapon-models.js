@@ -1,8 +1,5 @@
 (() => {
-  const STEEL = [0.075, 0.08, 0.09];
-  const STEEL_LIGHT = [0.17, 0.18, 0.2];
   const POLYMER = [0.035, 0.036, 0.04];
-  const WOOD = [0.33, 0.13, 0.045];
   const SKIN = [0.62, 0.38, 0.27];
   const SLEEVE = [0.05, 0.075, 0.12];
   const ANODIZED = [0.8, 0.13, 0.02];
@@ -61,34 +58,10 @@
     bar({ at: [x - width * 0.5, y + 0.016, z + 0.012], size: [0.017, 0.05, 0.022], bevel: 0.35, color: SKIN });
   };
 
-  const buildPistol = () => {
-    const frame = createMesh();
-    const slide = createMesh();
-    slide.bar({ at: [0, 0.018, -0.07], size: [0.029, 0.032, 0.19], bevel: 0.18, color: STEEL_LIGHT });
-    for (let i = 0; i < 5; i++)
-      slide.bar({ at: [0, 0.018, 0.012 - i * 0.007], size: [0.031, 0.026, 0.003], color: STEEL });
-    slide.bar({ at: [0, 0.037, -0.155], size: [0.004, 0.008, 0.008], color: STEEL });
-    for (const side of [-1, 1])
-      slide.bar({ at: [side * 0.0065, 0.037, 0.016], size: [0.006, 0.008, 0.008], color: STEEL });
-    frame.bar({ at: [0, 0.016, -0.168], size: [0.014, 0.014, 0.012], bevel: 0.3, color: STEEL });
-    frame.bar({ at: [0, -0.006, -0.065], size: [0.026, 0.018, 0.17], color: POLYMER });
-    frame.bar({ at: [0, -0.06, 0.012], size: [0.028, 0.05, 0.11], pitch: 1.32, color: POLYMER });
-    frame.bar({ at: [0, -0.041, -0.053], size: [0.008, 0.004, 0.05], color: POLYMER });
-    frame.bar({ at: [0, -0.028, -0.078], size: [0.008, 0.028, 0.004], color: POLYMER });
-    frame.bar({ at: [0, -0.024, -0.045], size: [0.006, 0.022, 0.005], pitch: 0.25, color: STEEL_LIGHT });
-    frame.bar({ at: [0.004, -0.062, 0.012], size: [0.048, 0.07, 0.062], bevel: 0.3, pitch: -0.25, color: SKIN });
-    for (let i = 0; i < 3; i++)
-      frame.bar({ at: [-0.012, -0.044 - i * 0.02, -0.024 + i * 0.005], size: [0.05, 0.018, 0.022], bevel: 0.35, color: SKIN });
-    frame.bar({ at: [0.02, -0.018, -0.04], size: [0.014, 0.016, 0.075], bevel: 0.35, color: SKIN });
-    arm(frame.bar, { hand: [0.008, -0.075, 0.03], elbow: [0.09, -0.24, 0.36] });
-    const magazine = createMesh();
-    magazine.bar({ at: [0, -0.066, 0.013], size: [0.021, 0.036, 0.104], pitch: 1.32, color: STEEL_LIGHT });
-    magazine.bar({ at: [0, -0.012, -0.001], size: [0.012, 0.012, 0.026], bevel: 0.3, color: BRASS });
-    magazine.bar({ at: [0, -0.12, 0.026], size: [0.03, 0.012, 0.056], pitch: -0.25, color: ANODIZED });
-    const hand = createMesh();
-    supportHand(hand.bar, [-0.004, -0.128, 0.03], 0.05);
-    arm(hand.bar, { hand: [-0.012, -0.145, 0.045], elbow: [-0.16, -0.38, 0.3] });
-    return { frame: frame.data, slide: slide.data, magazine: magazine.data, hand: hand.data };
+  const dot = (at) => {
+    const { bar, data } = createMesh();
+    bar({ at, size: [0.0024, 0.0024, 0.001], color: RED_DOT });
+    return data;
   };
 
   const unpack = ({ scale, palette, parts }) => Object.fromEntries(Object.entries(parts).map(([name, packed]) => {
@@ -104,10 +77,24 @@
     return [name, data];
   }));
 
-  const buildRifle = () => {
-    const { frame, slide, magazine } = unpack(window.__rifleModel);
+  const buildPistol = () => {
+    const { frame, slide, magazine } = unpack(window.__gunModels.pistol);
     const [body, hand] = [createMesh(), createMesh()];
-    body.bar({ at: [0, 0.079, 0.012], size: [0.0024, 0.0024, 0.001], color: RED_DOT });
+    slide.push(...dot([0, 0.047, 0.027]));
+    body.bar({ at: [0.004, -0.045, 0.045], size: [0.044, 0.066, 0.056], bevel: 0.3, pitch: -0.3, color: SKIN });
+    for (let i = 0; i < 3; i++)
+      body.bar({ at: [-0.01, -0.024 - i * 0.019, 0.012 + i * 0.006], size: [0.044, 0.017, 0.022], bevel: 0.35, color: SKIN });
+    body.bar({ at: [0.019, -0.003, -0.002], size: [0.013, 0.015, 0.07], bevel: 0.35, color: SKIN });
+    arm(body.bar, { hand: [0.008, -0.056, 0.065], elbow: [0.09, -0.22, 0.39] });
+    supportHand(hand.bar, [-0.004, -0.1, 0.06], 0.046);
+    arm(hand.bar, { hand: [-0.012, -0.117, 0.075], elbow: [-0.16, -0.35, 0.33] });
+    return { frame: [...frame, ...body.data], slide, magazine, hand: hand.data };
+  };
+
+  const buildRifle = () => {
+    const { frame, slide, magazine } = unpack(window.__gunModels.rifle);
+    const [body, hand] = [createMesh(), createMesh()];
+    body.data.push(...dot([0, 0.079, 0.012]));
     body.bar({ at: [0.004, -0.075, 0.105], size: [0.05, 0.075, 0.06], bevel: 0.3, pitch: -0.3, color: SKIN });
     body.bar({ at: [0.024, -0.036, 0.055], size: [0.014, 0.016, 0.08], bevel: 0.35, color: SKIN });
     arm(body.bar, { hand: [0.01, -0.085, 0.12], elbow: [0.12, -0.25, 0.42] });
@@ -118,29 +105,14 @@
   };
 
   const buildShotgun = () => {
-    const frame = createMesh();
-    const slide = createMesh();
-    const { bar } = frame;
-    bar({ at: [0, 0, -0.02], size: [0.038, 0.062, 0.24], bevel: 0.2, color: STEEL });
-    bar({ at: [0, 0.018, -0.39], size: [0.027, 0.027, 0.54], bevel: 0.3, color: STEEL_LIGHT });
-    bar({ at: [0, -0.014, -0.34], size: [0.025, 0.025, 0.42], bevel: 0.3, color: STEEL });
-    bar({ at: [0, 0.002, -0.55], size: [0.034, 0.056, 0.016], color: STEEL });
-    bar({ at: [0, 0.036, -0.645], size: [0.006, 0.01, 0.01], color: SKIN });
-    bar({ at: [0, -0.042, 0.02], size: [0.008, 0.004, 0.07], color: STEEL });
-    bar({ at: [0, -0.045, 0.13], size: [0.032, 0.046, 0.12], pitch: 0.45, bevel: 0.25, color: WOOD });
-    bar({ at: [0, -0.06, 0.26], size: [0.036, 0.075, 0.2], pitch: 0.12, bevel: 0.2, color: WOOD });
-    bar({ at: [0.004, -0.055, 0.11], size: [0.052, 0.07, 0.066], bevel: 0.3, pitch: -0.2, color: SKIN });
-    bar({ at: [0.02, -0.032, 0.04], size: [0.014, 0.016, 0.08], bevel: 0.35, color: SKIN });
-    arm(bar, { hand: [0.01, -0.065, 0.12], elbow: [0.12, -0.24, 0.4] });
-    slide.bar({ at: [0, -0.014, -0.31], size: [0.046, 0.046, 0.17], bevel: 0.35, color: WOOD });
-    for (let i = 0; i < 6; i++) slide.bar({ at: [0, -0.014, -0.375 + i * 0.026], size: [0.05, 0.05, 0.007], bevel: 0.35, color: POLYMER });
-    const hand = createMesh();
-    hand.bar({ at: [-0.004, -0.044, -0.31], size: [0.066, 0.034, 0.085], bevel: 0.35, color: SKIN });
-    arm(hand.bar, { hand: [-0.02, -0.055, -0.29], elbow: [-0.2, -0.3, 0.08] });
-    const magazine = createMesh();
-    magazine.bar({ at: [0, -0.012, -0.325], size: [0.021, 0.021, 0.05], bevel: 0.3, color: ANODIZED });
-    magazine.bar({ at: [0, -0.012, -0.293], size: [0.023, 0.023, 0.014], bevel: 0.3, color: BRASS });
-    return { frame: frame.data, slide: slide.data, magazine: magazine.data, hand: hand.data };
+    const { frame, slide, magazine } = unpack(window.__gunModels.shotgun);
+    const [body, hand] = [createMesh(), createMesh()];
+    body.bar({ at: [0.004, -0.02, 0.235], size: [0.052, 0.066, 0.07], bevel: 0.3, pitch: 0.45, color: SKIN });
+    body.bar({ at: [0.025, -0.012, 0.165], size: [0.014, 0.016, 0.085], bevel: 0.35, color: SKIN });
+    arm(body.bar, { hand: [0.01, -0.035, 0.26], elbow: [0.12, -0.22, 0.52] });
+    supportHand(hand.bar, [0, -0.022, -0.17], 0.052);
+    arm(hand.bar, { hand: [-0.016, -0.04, -0.145], elbow: [-0.2, -0.29, 0.2] });
+    return { frame: [...frame, ...body.data], slide, magazine, hand: hand.data };
   };
 
   const buildCrate = () => {

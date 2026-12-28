@@ -46,8 +46,9 @@
   const SHELL_TIME = 0.52;
   const SHELL_START = 0.28;
   const PUMP_TIME = 0.45;
-  const PORT = [0, -0.035, 0.31];
-  const SHELL_LOW = [-0.06, -0.3, 0.36];
+  const PORT = [0, -0.035, 0.255];
+  const SHELL_IN_HAND = [0, 0.005, -0.18];
+  const SHELL_LOW = [-0.06, -0.3, 0.3];
   const loadShells = {
     steps: ({ dry, count, load }) => [
       ...Array.from({ length: count }, (_, i) => [SHELL_START + SHELL_TIME * (i + 0.62), 'shell', load]),
@@ -58,7 +59,7 @@
       const cycle = (now - SHELL_START) / SHELL_TIME;
       const loading = cycle >= 0 && cycle < count;
       const hand = loading ? track([[0, SHELL_LOW], [0.6, PORT], [0.75, PORT], [1, SHELL_LOW]], cycle % 1) : cycle < 0 ? SHELL_LOW : REST;
-      return { tilt: cycle < count ? [0.12, -0.1, -0.45] : REST, lift: cycle < count ? [-0.02, 0.07, -0.06] : REST, hand, magazine: loading && cycle % 1 < 0.7 ? hand.map((value, i) => value + [0, -0.02, 0][i]) : null };
+      return { tilt: cycle < count ? [0.12, -0.1, -0.45] : REST, lift: cycle < count ? [-0.02, 0.07, -0.06] : REST, hand, magazine: loading && cycle % 1 < 0.7 ? hand.map((value, i) => value + SHELL_IN_HAND[i]) : null };
     },
   };
 
@@ -66,7 +67,7 @@
   const WEAPONS = {
     pistol: {
       key: 'Digit1', title: 'Пистолет', build: models.pistol, automatic: false, interval: 0.14, capacity: 15, reserve: 60, boltLocks: true,
-      at: [0.115, -0.115, -0.36], turn: [0, 0, 0], muzzle: [0, 0.016, -0.18], slideTravel: 0.035, kick: 0.05, climb: 0.011, spread: 0.002, flash: 0.075, punch: 5, force: 2,
+      at: [0.1, -0.105, -0.36], turn: [0, 0.03, 0], muzzle: [0, 0.024, -0.12], slideTravel: 0.03, kick: 0.05, climb: 0.011, spread: 0.002, flash: 0.075, punch: 5, force: 2,
       hand: AWAY, reload: swapMagazine({ time: 1.35, boltTime: 0.35, tilt: [0.16, -0.1, -0.45], lift: [-0.02, 0.055, -0.06], drop: [-0.02, -0.42, 0.1], grab: { rest: AWAY, magazine: REST } }),
     },
     rifle: {
@@ -76,16 +77,16 @@
     },
     shotgun: {
       key: 'Digit3', title: 'Дробовик', build: models.shotgun, automatic: false, interval: 0.8, capacity: 7, reserve: 28, pellets: 9, range: 50, pump: true,
-      at: [0.13, -0.15, -0.34], turn: [0, 0, 0], muzzle: [0, 0.018, -0.68], slideTravel: 0.1, kick: 0.09, climb: 0.03, spread: 0.045, flash: 0.17, punch: 3, force: 2.6,
+      at: [0.125, -0.135, -0.46], turn: [0, 0.03, 0], muzzle: [0, 0.04, -0.28], slideTravel: 0.07, kick: 0.09, climb: 0.03, spread: 0.045, flash: 0.17, punch: 3, force: 2.6,
       hand: REST, reload: loadShells,
     },
   };
   const CRATE_MAGAZINES = 2;
 
   const ICONS = {
-    pistol: '<svg viewBox="86 0 63 44"><path d="M88 9h52l4 3v9h-5l1 4 6 16h-17l-4-13h-10q-5 0-5-5v-3H88z M114 20v2q0 2 2 2h8l-1-4z"/></svg>',
+    pistol: '<svg viewBox="0 0.0 150 115.3"><path fill-rule="evenodd" d="M103.7 0L123.4 0.8L123.4 10L133.8 10L138.4 31.6L147.3 38.9L147.3 44.3L136.1 47L134.2 58.2L144.2 84.1L149.6 108.7L141.1 108.7L141.1 115.3L104.1 115.3L97.2 69.4L86.4 69.4L86.4 65.2L95.2 61.3L92.9 47.4L86.4 47L84.4 51.7L84.4 53.6L80.2 53.6L78.3 47L63.2 47L59.8 49.7L59.8 53.6L61.3 53.6L61.3 65.6L76.3 67.1L76.3 71.3L53.2 69.8L53.2 68.3L47.4 68.3L45.9 66.3L19.3 66.3L16.6 69L8.5 69L6.6 67.9L7.7 30.1L0 30.1L0 18.1L11.2 18.5L13.9 10L19.7 10L21.2 14.3L96.4 14.3L96.4 10.8L98.3 8.9L103.3 8.9L103.3 0z"/></svg>',
     rifle: '<svg viewBox="0 0 150 59"><path fill-rule="evenodd" d="M73.7 0L80.6 0L80.7 3.4L82.1 4.9L82.1 9.9L82.7 9.9L82.7 10.3L92.6 10.3L92.7 9.2L93.5 9.2L93.5 4.1L95.1 4L95.1 8.6L95.3 9.2L96.2 9.4L96.2 10.3L101.1 10.3L101.1 10.8L103.6 10.8L103.9 13.1L150 12.7L150 39.1L144.1 39.1L144.1 34.7L137 28.8L135.3 29.1L127.9 22.2L127.3 22.2L127.3 22.8L124.9 22.8L124.9 22.2L123.3 22.2L123.3 21.6L122 21.6L122 16.6L103.9 16.4L103.9 23.9L101.2 25.5L99.9 27.4L99.9 32.5L103.9 42.8L104.9 46.9L104.4 50.6L94.1 50.5L93.9 48.4L94.4 46.5L92.4 35.2L90.3 35.7L82 35.7L79.6 35.3L78.8 44L78.2 49.2L76.3 57.5L75.7 58.5L62.4 55.3L64.1 46.4L65.4 34.7L65.4 32.7L63.9 32.5L63.9 30.5L64.8 30.1L64.8 23.4L62.8 22.7L62.5 20.7L57.7 20.7L57.7 22.4L40.2 22.4L39 23.7L39.6 31.5L39.2 34.8L38.9 35.3L34.1 35.3L33.5 33L34 23.8L32.8 22.4L16.5 22.4L16.5 19.1L0 19.3L0 14.6L16.5 14.8L16.5 10.3L18.1 10.3L18.1 9.2L19 9.2L19.1 4L20.6 4L20.6 8.6L20.8 9.2L21.7 9.2L21.7 10.3L27.1 10.3L27.1 7L30.1 6.5L34.3 6.5L35.6 6.9L35.6 7.6L37.1 7.7L37.1 9.1L35.6 9.2L35.6 10.3L68.4 10.3L68.4 9.6L66.4 8.9L65.9 7.8L66.2 6.1L66.5 5.5L67.8 4.9L71 4.9L72.8 3.6L73.6 2.3L73.6 0zM133.2 18.3L133.2 19.1L141.9 24.6L141.9 18.3L133.3 18.3zM80.3 28.1L80.3 32.9L80.6 33.6L83.1 34.5L88.9 34.5L91.2 32.4L91.2 30.6L91.2 29.6L90.1 28.1L87.8 28.1L88 31.7L86.8 31.7L86.8 30.1L85.5 28.1L80.4 28.1z"/></svg>',
-    shotgun: '<svg viewBox="0 0 150 44"><path d="M2 11h84l4-1h18l8 4 32 4v15l-34-8-12 0-2 1h-12l-2-3H76v3H46v-3H12v-3h34v-4H2z"/></svg>',
+    shotgun: '<svg viewBox="0 -5.9 150 44.0"><path fill-rule="evenodd" d="M75.6 1L111.9 1L121 2.5L131.2 7.1L140.9 14.8L149.5 27.8L149.6 29.5L148.4 30.6L140.2 32.2L137.1 31.4L132.8 24.4L125.7 18.7L118.2 17.9L116.6 21.5L115.2 21.5L114.4 19.2L113.7 18.8L113.1 18.8L112.8 21.3L111.4 21.3L109.6 18.2L108.1 18.2L105.7 19.2L104.9 21.5L103.5 21.5L100.9 17.8L92.8 17.8L75.5 17.8L75.5 17.3L55.2 17.3L53.2 17.8L53.2 16.7L50.1 16.7L49.7 19.3L36.8 20L14 19.7L8.8 19.2L8.8 18L5.3 18L5.3 9.9L0 9.9L0 2.5L75.5 2.5L75.5 1z"/></svg>',
   };
 
   const CRATE_ICON = '<svg viewBox="0 0 28 24"><path d="M2 3h24v5H2zM3 10h22v12H3zM8 12v8h2v-8zm5 0v8h2v-8zm5 0v8h2v-8z" fill-rule="evenodd"/></svg>';
