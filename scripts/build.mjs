@@ -62,7 +62,7 @@ html = cutBetween(html, '<section id="arts"', '<div id="map">');
 html = replaceOnce(html, 'Весь город в одном файле. ptikh.net/spb', 'Весь город в браузере');
 html = replaceOnce(html, '© участники OpenStreetMap</a>', '© участники OpenStreetMap</a>' + credit);
 
-html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/crash.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}</script></body></html>`);
+html = replaceOnce(html, '</body></html>', `<script>${read('src/drive.js')}${read('src/crash-sound.js')}${read('src/crash.js')}${read('src/car.js')}${read('src/pools.js')}${read('src/people.js')}${read('src/weapon.js')}</script></body></html>`);
 
 const dist = new URL('dist/', root);
 rmSync(dist, { recursive: true, force: true });
@@ -71,5 +71,6 @@ writeFileSync(new URL('index.html', dist), html);
 writeFileSync(new URL(bundleName, dist), bundle);
 for (const image of ['hero-22073f62.webp', 'hero-p-43266833.webp'])
   copyFileSync(new URL(`original/${image}`, root), new URL(image, dist));
+copyFileSync(new URL('licenses/randomation-vehicle-physics.txt', root), new URL('randomation-vehicle-physics.LICENSE.txt', dist));
 
 console.log(`dist/${bundleName}: ${(bundle.length / 1e6).toFixed(2)} МБ`);

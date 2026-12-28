@@ -31,7 +31,7 @@ export const mainPatches = [
     to: 'void 0',
   },
   {
-    why: 'физика машины своя: занос, сцепление осей, коробка (src/drive.js)',
+    why: 'физика машины из Unity-версии: четыре колеса, подвеска, занос, коробка (src/drive.js)',
     from: 'a.thr+=(Qe-a.thr)*dn(1,qt*(Qe>a.thr?4.5:9)),',
     until: 'let di=g0(a.v)*qt+g0(a.vl)*qt',
     to: '0;let Dq=window.__car.drive(a,qt,{throttle:ae?Re<0?-Re:0:Qe,brake:De,steering:Me,handbrake:$t,reverse:ae,grip:St/8.2,slope:a.sp,cap:i.cap}),Y1=g0(a.v),C0=.6,Y0=ds(a.a),N0=sa(a.a),So=0,fo=0;o.yaw+=Dq*window.__car.follow,O+=Dq*window.__car.follow;',
@@ -47,9 +47,14 @@ export const mainPatches = [
     to: 'tt=1e9,!1)',
   },
   {
-    why: 'корпус кренится от настоящей боковой перегрузки, а не от угла поворота',
+    why: 'крен корпуса считает подвеска (src/drive.js)',
     from: 'Cs(-a.w*a.v*.0088,-.075,.075)',
-    to: 'Cs((a.lat||0)*.0075,-.085,.085)',
+    to: 'Cs(window.__car.state.roll,-.17,.17)',
+  },
+  {
+    why: 'клевок корпуса считает подвеска (src/drive.js)',
+    from: 'Cs(a.ax*.0085,-.06,.035)',
+    to: 'Cs(window.__car.state.pitch,-.09,.09)',
   },
   {
     why: 'камера возвращается туда, куда машина едет, а не куда смотрит нос',
@@ -160,5 +165,10 @@ export const mainPatches = [
     why: 'сквозь сдвинутую машину не пройти',
     from: 'function bH(t,e,n,o){',
     to: 'function bH(t,e,n,o){let Cq=window.__crash.block(n,o);if(Cq)return Cq;',
+  },
+  {
+    why: 'звук удара своей машины по силе (src/crash-sound.js)',
+    from: 'i.hits++,t.bump(dn(1,U1/13))',
+    to: 'i.hits++,t.bump(dn(1,U1/13)),window.__crash.crunch(a.x,a.y,U1)',
   },
 ];

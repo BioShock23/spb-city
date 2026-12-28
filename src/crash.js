@@ -19,6 +19,8 @@
   const wall = { x: 0, y: 0, vx: 0, vy: 0, w: 0, mass: Infinity };
   let world = null;
   let last = 0;
+  let sound = null;
+  let lastCrunch = { time: 0, power: 0 };
 
   const turningArm = (body, px, py, nx, ny) => (body.mass === Infinity ? 0 : (py - body.y) * nx - (px - body.x) * ny);
   const pointVelocity = (body, px, py) => [body.vx + body.w * (py - body.y), body.vy - body.w * (px - body.x)];
@@ -43,6 +45,38 @@
     push(a, jx, jy, px, py);
     push(b, -jx, -jy, px, py);
     return closing;
+  };
+
+  const hearing = (x, y) => {
+    const player = window.__spb.pl;
+    const [dx, dy] = [x - player.x, y - player.y];
+    const distance = hypot(dx, dy);
+    return { nearness: 1 / (1 + (max(0, distance - 4) / 16) ** 1.5), side: distance < 2 ? 0 : (dx * cos(player.yaw) - dy * sin(player.yaw)) / distance };
+  };
+
+  const speaker = () => {
+    const { game } = world;
+    if (!game.snd() || !game.ac()) return null;
+    return (sound ??= window.__crashSound.createCrashSound(game.ac(), game.out() || game.ac().destination));
+  };
+
+  const crunch = (x, y, strength) => {
+    const now = performance.now();
+    const power = clamp((strength - 1) / 14, 0.04, 1);
+    if (now - lastCrunch.time < 110 && power < lastCrunch.power * 1.4) return;
+    const place = hearing(x, y);
+    if (place.nearness < 0.03) return;
+    lastCrunch = { time: now, power };
+    speaker()?.hit(power, place);
+  };
+
+  const squeal = () => {
+    const loudest = max(0, ...bodies.map((body) => {
+      if (!body.awake) return 0;
+      const sideways = abs(body.vx * cos(body.yaw) - body.vy * sin(body.yaw)) + abs(body.w) * 1.2;
+      return clamp((sideways - 1) / 7, 0, 1) * hearing(body.x, body.y).nearness;
+    }));
+    if (loudest || sound) speaker()?.skid(loudest * 0.5 * (1 - 0.7 * window.__spb.G.uWinter.value));
   };
 
   const rock = (body, jx, jy) => {
@@ -141,8 +175,7 @@
       if (hit > 1.5) {
         rock(body, body.vx - before[0], body.vy - before[1]);
         if (!other) wreckage(px, py, body.z, body.vx, body.vy, hit);
-        const player = window.__spb.pl;
-        world.game.bump(min(1, hit / 13) / (1 + hypot(body.x - player.x, body.y - player.y) / 12));
+        crunch(px, py, hit);
       }
     }
     return touched;
@@ -236,6 +269,7 @@
     get world() {
       return world;
     },
+    crunch,
     parked: (cell, index) => ({ cell, index }),
     strike(car, ref, vx, vy, nx, ny, px, py) {
       const other = bodyOf(ref, closingSpeed(ref, vx, vy, nx, ny));
@@ -265,7 +299,9 @@
       const dt = min(0.05, (now - last) / 1000);
       if (dt < 0.004) return;
       last = now;
-      if (!world || !window.__spb || !bodies.length) return;
+      if (!world || !window.__spb) return;
+      squeal();
+      if (!bodies.length) return;
       forget();
       for (const body of [...bodies]) {
         if (body.home) hideParked(body.home);

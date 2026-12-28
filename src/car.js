@@ -155,7 +155,7 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
           level.setTargetAtTime(0.22, start, 0.008);
           level.setTargetAtTime(1.35, start + 0.085, 0.012);
           level.setTargetAtTime(1, start + 0.15, 0.07);
-          bang(420 + rpm * 0.12, 0.12 + 0.5 * load * clamp(rpm / 7000, 0.2, 1), 0.13, 0.07);
+          bang(420 + rpm * 0.12, 0.12 + 0.5 * load * clamp(rpm / 6000, 0.2, 1), 0.13, 0.07);
           bang(150, 0.5 * load + 0.08, 0.1, 0.075);
         } else {
           level.setTargetAtTime(0.6, start, 0.012);
@@ -165,10 +165,10 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
         }
       },
       update({ rpm, load, speed, slip, spin, wet, honk }) {
-        if (throttle > 0.6 && load < 0.35 && rpm > 4300) for (let i = 0; i < 4; i++) bang(500 + Math.random() * 900, 0.1 + Math.random() * 0.16, 0.05, 0.05 + Math.random() * 0.55);
+        if (throttle > 0.6 && load < 0.35 && rpm > 3800) for (let i = 0; i < 4; i++) bang(500 + Math.random() * 900, 0.1 + Math.random() * 0.16, 0.05, 0.05 + Math.random() * 0.55);
         throttle = load;
         const pitch = rpm / 120;
-        const high = clamp(rpm / 7500, 0, 1);
+        const high = clamp(rpm / 6800, 0, 1);
         for (const node of cylinders) set(node.frequency, pitch, 0.015);
         set(master.gain, 0.38, 0.08);
         set(drive.gain, 0.16 + 0.34 * load + 0.12 * high);
@@ -203,10 +203,10 @@ body:is(.pho,.cine,.mapon,.bare,.hid) #dash{display:none}@media(max-width:820px)
       show(car, inside) {
         root.classList.add('on');
         root.classList.toggle('in', inside);
-        root.classList.toggle('hot', car.rpm > 6700);
+        root.classList.toggle('hot', car.rpm > 5400);
         gear.textContent = car.ge < 0 ? 'R' : car.ge;
         speed.textContent = Math.round(hypot(car.v, car.vl) * 3.6);
-        bar.style.transform = `scaleX(${clamp(car.rpm / 8000, 0, 1).toFixed(3)})`;
+        bar.style.transform = `scaleX(${clamp(car.rpm / 6800, 0, 1).toFixed(3)})`;
       },
       hide: () => root.classList.remove('on'),
     };
