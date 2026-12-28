@@ -267,6 +267,16 @@ export const mainPatches = [
     to: 'cB("spbh1")||r>40&&i("spbh1"',
   },
   {
+    why: 'полицейские видны на миникарте (src/police.js)',
+    from: 'e.fillStyle="#ff5a3c",e.strokeStyle="#fff",e.lineWidth=2.5,e.beginPath(),e.moveTo(0,-13)',
+    to: 'window.__police?.drawMap(e,o,n/2-14),e.fillStyle="#ff5a3c",e.strokeStyle="#fff",e.lineWidth=2.5,e.beginPath(),e.moveTo(0,-13)',
+  },
+  {
+    why: 'при розыске миникарта ближе (src/police.js)',
+    from: 'o=1.6*(it.y3>200?.4:1)*2*Gu',
+    to: 'o=1.6*(it.y3>200?.4:window.__police?.state.level?2.4:1)*2*Gu',
+  },
+  {
     why: 'смотреть можно, ведя пальцем по экрану',
     from: '\\u0431\\u0435\\u0436\\u0430\\u0442\\u044C. \\u041F\\u0440\\u0430\\u0432\\u044B\\u0439 \\u043A\\u0440\\u0443\\u0433 \\u2014 \\u0441\\u043C\\u043E\\u0442\\u0440\\u0435\\u0442\\u044C',
     to: 'бежать. Веди пальцем справа — смотреть',

@@ -238,7 +238,7 @@
       }
     };
     return {
-      trace(from, dir, range = RANGE) {
+      trace(from, dir, range = RANGE, { people: living = true } = {}) {
         const point = (t) => [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t];
         const cars = game.cars.filter((car) => car.x !== undefined && Math.hypot(car.x - from[0], car.y + from[2]) < RANGE);
         const probe = (t) => {
@@ -259,8 +259,8 @@
           distance = near;
           break;
         }
-        const person = people.trace(from, dir, distance);
-        const hit = bodyAlong(from, dir, person?.distance ?? distance);
+        const person = living ? people.trace(from, dir, distance) : null;
+        const hit = living ? bodyAlong(from, dir, person?.distance ?? distance) : null;
         if (hit) return { surface: 'prop', body: hit.body, distance: hit.distance, point: point(Math.max(0, hit.distance - hit.body.T.R * 0.5)) };
         if (person) return { surface: 'person', target: person.target, distance: person.distance, point: point(person.distance) };
         return { surface, distance, point: point(distance) };
@@ -321,9 +321,9 @@
       const { ac: context, out } = game.SN;
       if (context && out) sound ??= window.__gunSound.createGunSound(context, out);
     };
-    const play = (step, weapon, loudness) => {
+    const play = (step, weapon, loudness, pan) => {
       prepare();
-      if (sound && game.SN.on !== false && game.SN.ac.state === 'running') sound.play(step, weapon, loudness);
+      if (sound && game.SN.on !== false && game.SN.ac.state === 'running') sound.play(step, weapon, loudness, pan);
     };
     return { prepare, play };
   };
@@ -597,6 +597,8 @@
         return { ...hit, dir };
       });
       const survivors = weapon.falloff ? unharmed(hits, weapon.falloff) : new Set();
+      const shot = new Set(hits.filter(({ target }) => target && !target.body).map(({ target }) => target.man));
+      if (shot.size) window.__police?.witness(shot, survivors);
       for (const { dir, ...hit } of hits) {
         const { target } = hit;
         if (survivors.has(target?.man)) people.panic([target.x, 0, target.z]);
@@ -830,7 +832,7 @@
       const jolt = sprint.look(game.pl.bob || 0);
       return [pitch, yaw, roll].map((value, i) => value + jolt[i] + turn[i] * (1 - 0.35 * state.aim.value) + state.tilt[i] * RELOAD_LOOK[i]);
     };
-    window.__weapon = { weapons: WEAPONS, icons: ICONS, usable, release: letGo, lookSpeed, walkSpeed, running, sprint, hipfire, coneNow, state, smoke, shells, ammo, supplies, select, fire, pull, reload, people };
+    window.__weapon = { weapons: WEAPONS, icons: ICONS, usable, release: letGo, lookSpeed, walkSpeed, running, sprint, hipfire, coneNow, state, smoke, shells, ammo, supplies, world, sound, select, fire, pull, reload, people };
   };
 
   const waiting = setInterval(() => {
