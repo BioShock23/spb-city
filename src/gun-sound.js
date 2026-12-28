@@ -42,7 +42,7 @@
       .catch((error) => console.warn(error.message));
     const last = new Map();
 
-    const play = (step, weapon, loudness = 1) => {
+    const play = (step, weapon, loudness = 1, pan = 0) => {
       const name = `${weapon}-${step}` in SOUNDS ? `${weapon}-${step}` : step;
       const { files, level, rate = 1 } = SOUNDS[name];
       const fresh = files.filter((file) => files.length === 1 || file !== last.get(name));
@@ -54,7 +54,9 @@
       const gain = context.createGain();
       gain.gain.value = level * loudness;
       source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * PITCH_SPREAD);
-      source.connect(gain).connect(output);
+      source.connect(gain);
+      if (pan) gain.connect(new StereoPannerNode(context, { pan })).connect(output);
+      else gain.connect(output);
       source.start(0, clip.start);
     };
     return { play, ready };
