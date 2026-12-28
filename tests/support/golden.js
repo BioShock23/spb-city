@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-import { CODE } from './load.js';
-
 const folder = new URL('../golden/', import.meta.url);
 
 const rounded = (value) => {
@@ -14,16 +12,15 @@ const rounded = (value) => {
   return value ?? null;
 };
 
-/** Сверяет значение с записью поведения старого кода. Запись делается только со старого кода: CODE=legacy GOLDEN=write. */
+/** Сверяет значение с записанным поведением. Намеренно изменённое поведение перезаписывает npm run test:record. */
 export const matchesGolden = (name, value) => {
   const file = new URL(`${name}.json`, folder);
   const actual = JSON.parse(JSON.stringify(rounded(value)));
   if (process.env.GOLDEN === 'write') {
-    if (CODE !== 'legacy') throw new Error('Эталон записывается только со старого кода');
     mkdirSync(new URL('./', file), { recursive: true });
     writeFileSync(file, `${JSON.stringify(actual)}\n`);
     return;
   }
-  if (!existsSync(file)) throw new Error(`Нет эталона ${name}: CODE=legacy GOLDEN=write npm test`);
+  if (!existsSync(file)) throw new Error(`Нет эталона ${name}: npm run test:record`);
   assert.deepEqual(actual, JSON.parse(readFileSync(file, 'utf8')));
 };

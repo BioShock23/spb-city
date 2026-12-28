@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadSmoke = () => choose({
-  legacy() {
-    runLegacy('smoke');
-    return window.__smoke;
-  },
-  modules: () => load('src/weapon/smoke.js'),
-});
+export const loadSmoke = () => load('src/weapon/smoke.js');

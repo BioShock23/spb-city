@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadHipfire = () => choose({
-  legacy() {
-    runLegacy('hipfire');
-    return window.__hipfire;
-  },
-  modules: () => load('src/weapon/hipfire.js'),
-});
+export const loadHipfire = () => load('src/weapon/hipfire.js');

@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadPoliceField = () => choose({
-  legacy() {
-    runLegacy('police-field');
-    return { createField: window.__createPoliceField };
-  },
-  modules: () => load('src/police/field.js'),
-});
+export const loadPoliceField = () => load('src/police/field.js');

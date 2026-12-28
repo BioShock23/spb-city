@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadAim = () => choose({
-  legacy() {
-    runLegacy('aim');
-    return window.__aim;
-  },
-  modules: () => load('src/weapon/aim.js'),
-});
+export const loadAim = () => load('src/weapon/aim.js');

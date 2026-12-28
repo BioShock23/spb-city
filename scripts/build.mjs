@@ -37,8 +37,8 @@ const pack = (main, worker, city) => {
   return Buffer.concat([header, a, b, c]);
 };
 
-const main = mainPatches.reduce(applyPatch, read('src/main.js').toString('utf8'));
-const bundle = pack(Buffer.from(main), read('src/worker.js'), read('data/city.bin'));
+const main = mainPatches.reduce(applyPatch, read('engine/main.js').toString('utf8'));
+const bundle = pack(Buffer.from(main), read('engine/worker.js'), read('data/city.bin'));
 const hash = createHash('sha256').update(bundle).digest('hex');
 const bundleName = `spb-${hash.slice(0, 10)}.bin`;
 

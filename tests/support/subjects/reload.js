@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadReload = () => choose({
-  legacy() {
-    runLegacy('reload');
-    return window.__reloads;
-  },
-  modules: () => load('src/weapon/reload.js'),
-});
+export const loadReload = () => load('src/weapon/reload.js');

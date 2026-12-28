@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadGunSound = () => choose({
-  legacy() {
-    runLegacy('gun-sound');
-    return window.__gunSound;
-  },
-  modules: () => load('src/weapon/gun-sound.js'),
-});
+export const loadGunSound = () => load('src/weapon/gun-sound.js');

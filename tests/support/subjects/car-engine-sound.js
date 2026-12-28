@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadEngineSound = () => choose({
-  legacy() {
-    runLegacy('car-engine');
-    return window.__carEngine;
-  },
-  modules: () => load('src/car/engine-sound.js'),
-});
+export const loadEngineSound = () => load('src/car/engine-sound.js');

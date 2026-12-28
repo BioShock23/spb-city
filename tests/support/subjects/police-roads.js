@@ -1,9 +1,3 @@
-import { choose, load, runLegacy } from '../load.js';
+import { load } from '../load.js';
 
-export const loadPoliceRoads = () => choose({
-  legacy() {
-    runLegacy('police-roads');
-    return { createRoads: window.__createPoliceRoads };
-  },
-  modules: () => load('src/police/chase/roads.js'),
-});
+export const loadPoliceRoads = () => load('src/police/chase/roads.js');
