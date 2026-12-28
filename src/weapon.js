@@ -333,16 +333,15 @@
 
   const createSound = (game) => {
     let sound = null;
-    const run = (action) => {
-      const { ac: context, out, on } = game.SN;
-      if (!context || !out || on === false || context.state !== 'running') return;
-      sound ??= window.__gunSound.createGunSound(context, out);
-      action(sound);
+    const prepare = () => {
+      const { ac: context, out } = game.SN;
+      if (context && out) sound ??= window.__gunSound.createGunSound(context, out);
     };
-    return {
-      shot: (name, options) => run((ready) => ready.shot(name, options)),
-      play: (step) => run((ready) => ready.play(step)),
+    const play = (step, weapon) => {
+      prepare();
+      if (sound && game.SN.on !== false && game.SN.ac.state === 'running') sound.play(step, weapon);
     };
+    return { prepare, play };
   };
 
   const createHud = () => {
@@ -444,7 +443,7 @@
         Object.assign(state, { reload: null, cooldown: chambering ? PUMP_TIME : 0.12 });
         if (chambering) {
           state.pumped = 0;
-          sound.play('pump');
+          sound.play('pump', state.name);
         }
       }
       if (state.reload) return;
@@ -461,7 +460,7 @@
       current.time += dt;
       while (current.steps.length && current.steps[0][0] <= current.time) {
         const [, name, action] = current.steps.shift();
-        if (name) sound.play(name);
+        if (name) sound.play(name, state.name);
         action?.(state);
       }
       if (current.time >= current.duration) state.reload = null;
@@ -472,7 +471,7 @@
       state.pumped += dt;
       if (state.waiting !== null && (state.waiting -= dt) <= 0) {
         Object.assign(state, { waiting: null, pumped: 0 });
-        sound.play('pump');
+        sound.play('pump', state.name);
       } else if (before < PUMP_TIME * 0.3 && state.pumped >= PUMP_TIME * 0.3 && !state.reload) eject(WEAPONS[state.name]);
     };
 
@@ -549,14 +548,14 @@
       game.pl.pitch = clamp(game.pl.pitch + climb, -1.5, 1.5);
       game.pl.yaw += spread(weapon.climb * 0.35);
       state.climb += climb * 0.6;
-      sound.shot(state.name, { left: store.loaded / weapon.capacity });
+      sound.play('shot', state.name);
     };
 
     const select = (name) => {
       Object.assign(state, { name: state.name === name ? null : name, trigger: false, raise: 0, recoil: 0, flash: 0, cooldown: 0.2, reload: null, waiting: null, pumped: Infinity, tilt: REST, lift: REST });
       state.locked = Boolean(WEAPONS[state.name]?.boltLocks) && ammo[state.name].loaded === 0;
       state.hand = WEAPONS[state.name]?.hand ?? REST;
-      sound.play('raise');
+      if (state.name) sound.play('raise', state.name);
     };
 
     const updateLight = () => {
@@ -610,6 +609,7 @@
       const dt = Math.min(0.05, (now - previous) / 1000);
       previous = now;
       people.step();
+      sound.prepare();
       const active = Boolean(armed());
       hud.canvas.hidden = hud.aim.hidden = !active;
       hud.label.hidden = !usable() || matchMedia('(pointer:coarse)').matches;

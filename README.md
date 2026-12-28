@@ -6,7 +6,7 @@
 
 Физика машины перенесена из [Randomation Vehicle Physics](https://github.com/JustInvoke/Randomation-Vehicle-Physics) (Justin Couch, лицензия MIT, текст в `licenses/randomation-vehicle-physics.txt`).
 
-Модели оружия и обвес: Pichuliru, лицензия CC0, источники в `models/README.md`.
+Модели оружия и обвес: Pichuliru, лицензия CC0, источники в `models/README.md`. Звуки выстрелов и перезарядки: записи с OpenGameArt, CC0, источники в `sounds/README.md`.
 
 Карта: © участники [OpenStreetMap](https://www.openstreetmap.org/copyright), лицензия ODbL.
 

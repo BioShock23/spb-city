@@ -1,6 +1,6 @@
 import { packGuns } from './gun-models.mjs';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 
 import { mainPatches } from './patches.mjs';
@@ -77,6 +77,7 @@ writeFileSync(new URL('index.html', dist), html);
 writeFileSync(new URL(bundleName, dist), bundle);
 for (const image of ['hero-22073f62.webp', 'hero-p-43266833.webp'])
   copyFileSync(new URL(`original/${image}`, root), new URL(image, dist));
+cpSync(new URL('sounds/', root), new URL('sounds/', dist), { recursive: true });
 copyFileSync(new URL('licenses/randomation-vehicle-physics.txt', root), new URL('randomation-vehicle-physics.LICENSE.txt', dist));
 
 console.log(`dist/${bundleName}: ${(bundle.length / 1e6).toFixed(2)} МБ`);

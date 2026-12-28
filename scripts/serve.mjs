@@ -1,14 +1,15 @@
 import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { basename, extname, join } from 'node:path';
+import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const port = Number(process.env.PORT ?? 5188);
-const types = { '.html': 'text/html; charset=utf-8', '.bin': 'application/octet-stream', '.webp': 'image/webp' };
+const types = { '.html': 'text/html; charset=utf-8', '.bin': 'application/octet-stream', '.webp': 'image/webp', '.m4a': 'audio/mp4' };
 
 createServer((request, response) => {
-  const name = basename(new URL(request.url, 'http://localhost').pathname) || 'index.html';
+  const { pathname } = new URL(request.url, 'http://localhost');
+  const name = normalize(pathname === '/' ? '/index.html' : pathname);
   const path = join(dist, name);
   const file = statSync(path, { throwIfNoEntry: false });
   if (!file?.isFile()) return response.writeHead(404).end();
