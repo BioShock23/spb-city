@@ -23,15 +23,15 @@
 
   const models = window.__weaponModels;
   const WEAPONS = {
-    pistol: {
-      key: 'Digit1', title: 'Пистолет', build: models.pistol, automatic: false, interval: 0.14, capacity: 15, reserve: 60, boltLocks: true,
-      at: [0.1, -0.105, -0.36], turn: [0, 0.03, 0], muzzle: [0, 0.024, -0.12], slideTravel: 0.03, climb: 0.011, spread: 0.002, flash: 0.075, port: [0.014, 0.03, -0.01], toss: 0.85, smoke: { heat: 0.4, puffs: 3 }, punch: 5, force: 2,
-      hand: HIDDEN, grip: [-0.004, -0.1, 0.06], grab: REST, reload: window.__reloads.pistol,
-    },
     rifle: {
-      key: 'Digit2', title: 'AR-15', build: models.rifle, automatic: true, interval: 0.08, capacity: 30, reserve: 120, boltLocks: true,
+      key: 'Digit1', title: 'AR-15', build: models.rifle, automatic: true, interval: 0.08, capacity: 30, reserve: 120, boltLocks: true,
       at: [0.105, -0.125, -0.4], turn: [0.015, 0.05, 0], muzzle: [0, 0.017, -0.35], slideTravel: 0.04, climb: 0.0065, spread: 0.006, flash: 0.12, port: [0.02, 0.03, -0.02], toss: 1.1, smoke: { heat: 0.16, puffs: 2 }, punch: 8, force: 3,
       hand: REST, grip: [0, -0.04, -0.17], grab: window.__reloads.RIFLE_GRAB, reload: window.__reloads.rifle,
+    },
+    pistol: {
+      key: 'Digit2', title: 'Пистолет', build: models.pistol, automatic: false, interval: 0.14, capacity: 15, reserve: 60, boltLocks: true,
+      at: [0.1, -0.105, -0.36], turn: [0, 0.03, 0], muzzle: [0, 0.024, -0.12], slideTravel: 0.03, climb: 0.011, spread: 0.002, flash: 0.075, port: [0.014, 0.03, -0.01], toss: 0.85, smoke: { heat: 0.4, puffs: 3 }, punch: 5, force: 2,
+      hand: HIDDEN, grip: [-0.004, -0.1, 0.06], grab: REST, reload: window.__reloads.pistol,
     },
     shotgun: {
       key: 'Digit3', title: 'Дробовик', build: models.shotgun, automatic: false, interval: 0.8, capacity: 7, reserve: 28, pellets: 9, range: 50, falloff: [8, 22], pump: true,
@@ -368,7 +368,7 @@
       return [name, Object.fromEntries(Object.entries(weapon.build()).map(([part, data]) => [part, renderer.upload(data)]))];
     }));
     const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
-    const state = { name: 'pistol', trigger: false, cooldown: 0, recoil: window.__createRecoil('pistol'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], tapped: false, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null, aiming: false, aim: createAim() };
+    const state = { name: 'rifle', trigger: false, cooldown: 0, recoil: window.__createRecoil('rifle'), slide: 0, flash: 0, raise: 0, climb: 0, rise: 0, tracers: [], dropped: [], held: null, handTurn: REST, shots: 0, last: null, yaw: 0, pitch: 0, sway: [0, 0], tapped: false, position: [0, 0], reload: null, tilt: REST, lift: REST, hand: REST, pumped: Infinity, locked: false, waiting: null, aiming: false, aim: createAim() };
 
     const usable = () => MODES.has(game.mode) && !document.body.matches('.tour,.pho,.cine,.mapon,.dead') && !document.querySelector('#map.on');
     const armed = () => state.name && usable();
