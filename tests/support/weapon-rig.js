@@ -1,0 +1,140 @@
+import { createGame } from './game.js';
+import { loadWeapon, MESHES } from './subjects/weapon.js';
+import { createGl } from './weapon-gl.js';
+import { createKit, instancesOf } from './weapon-kit.js';
+import { createWorld } from './world.js';
+
+const PAGE = '<div id="snap"></div><div id="map"></div><input id="field">';
+const DRY_RATE = 1.3;
+/** Столько движок отвечает на вопрос о высоте крыши там, где крыши нет. */
+const NO_ROOF = -1;
+
+const createSpeaker = () => {
+  const played = [];
+  const context = {
+    state: 'running',
+    decodeAudioData: async (file) => ({ file, sampleRate: 48000, getChannelData: () => [1] }),
+    createGain: () => ({
+      gain: { value: 1 },
+      connect(next) {
+        this.pan = next.pan ?? 0;
+        return next;
+      },
+    }),
+    createBufferSource: () => ({
+      playbackRate: { value: 1 },
+      connect(next) {
+        this.gain = next;
+        return next;
+      },
+      start() {
+        const { buffer: { file }, playbackRate: { value: rate }, gain } = this;
+        played.push({ name: file === 'pistol-magazineOut' && rate > DRY_RATE ? 'dry' : file.replace(/-\d$/, ''), level: gain.gain.value, pan: gain.pan });
+      },
+    }),
+  };
+  globalThis.StereoPannerNode = class {
+    constructor(_, { pan }) {
+      this.pan = pan;
+    }
+    connect(next) {
+      return next;
+    }
+  };
+  globalThis.fetch = async (path) => ({ ok: true, arrayBuffer: async () => path.match(/([^/]+)\.m4a$/)[1] });
+  return { played, context };
+};
+
+/** Поворачивает камеру поддельной игры: yaw вправо, pitch вверх, радианы. */
+export const turnCamera = (game, { yaw = 0, pitch = 0 }) => {
+  const [s, c, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
+  const place = game.cam.matrixWorld.elements.slice(12);
+  game.cam.matrixWorld.elements = [c, 0, s, 0, s * sp, cp, -c * sp, 0, -s * cp, -sp, c * cp, 0, ...place];
+};
+
+/** Человек толпы в y метрах прямо перед стрелком. */
+export const createMan = (y, extra = {}) => ({ x: 0, y, h: 1, yaw: 0, ...extra });
+
+/** Пули и дробь летят точно в центр прицела. */
+export const removeScatter = () => {
+  Math.random = () => 0;
+};
+
+/** Запускает оружие в поддельной игре и даёт руки игрока (мышь, клавиши), кадры и всё, что видно и слышно. */
+export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false } = {}) => {
+  const { dom, clock, document } = createWorld({ html: PAGE, ...world });
+  const gl = createGl({ brokenShaders });
+  dom.HTMLCanvasElement.prototype.getContext = (kind) => (webgl && kind === 'webgl2' ? gl.context : null);
+  const speaker = createSpeaker();
+  const game = createGame({ freeAt: () => null, SCN: { L: [] }, RF: { H: () => NO_ROOF }, ...overrides });
+  Object.assign(game.SN, { ac: speaker.context, out: {}, ouch: (...args) => game.log.push(['SN.ouch', ...args]) });
+  const lockPointer = (element) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
+  lockPointer(document.body);
+  const witnessed = [];
+
+  const { startWeapon } = await loadWeapon();
+  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }) });
+
+  const frames = (count, each = () => {}) => {
+    for (let i = 0; i < count; i++) {
+      each(i);
+      game.G.uTime.value += 1 / 60;
+      clock.frame();
+    }
+  };
+  const seconds = (time, each) => frames(Math.round(time * 60), each);
+  const send = (event, target = document.body) => {
+    target.dispatchEvent(event);
+    return event;
+  };
+  const press = (button = 0) => send(new MouseEvent('mousedown', { button, bubbles: true }));
+  const lift = (button = 0) => send(new MouseEvent('mouseup', { button, bubbles: true }));
+  const kit = createKit();
+  const taken = () => gl.take().map((draw) => (draw.layer === 'solid' ? { ...draw, mesh: MESHES[draw.count] } : draw));
+  const sounds = () => speaker.played.splice(0);
+
+  if (weapon) {
+    frames(1);
+    await new Promise(setImmediate);
+    gl.take();
+  }
+
+  return {
+    game, weapon, gl, clock, document, witnessed, lockPointer, frames, seconds, send, press, lift, sounds,
+    speaker: speaker.context,
+    find: (selector) => document.querySelector(selector),
+    key: (code, options, target) => send(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...options }), target),
+    click() {
+      press();
+      frames(1);
+      lift();
+    },
+    wheel(deltaY, timeStamp) {
+      const event = new WheelEvent('wheel', { deltaY, bubbles: true });
+      Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+      send(event);
+    },
+    /** Рисует ещё один кадр и отдаёт его вызовы рисования. */
+    drawFrame() {
+      gl.take();
+      frames(1);
+      return taken();
+    },
+    soundNames: () => sounds().map(({ name }) => name),
+    calls: (name) => game.log.filter(([called]) => called === name).map(([, ...args]) => args),
+    /** Экземпляры в мире: пятна на земле и на стенах, ящики, гильзы. */
+    scattered() {
+      weapon.draw(kit);
+      const [floor, walls, crates, shells] = kit.meshes.map(instancesOf);
+      return { floor, walls, crates, shells };
+    },
+    /** Берёт оружие, ждёт, пока оно поднимется, и начинает журналы заново. */
+    arm(name) {
+      if (weapon.state.name !== name) weapon.select(name);
+      seconds(1);
+      gl.take();
+      sounds();
+      game.log.length = 0;
+    },
+  };
+};
