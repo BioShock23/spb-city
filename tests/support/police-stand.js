@@ -7,8 +7,8 @@ const FPS = 60;
 const STRANGERS = [0, 1, 3, 6, 10, 15];
 
 /** Город, игрок и запущенная полиция. Время идёт только через run. */
-export const createPoliceStand = async ({ seed = 1, ...options } = {}) => {
-  const { clock, document } = createWorld({ seed });
+export const createPoliceStand = async ({ seed = 1, touch = false, html = '', ...options } = {}) => {
+  const { clock, document } = createWorld({ seed, touch, html });
   const town = createTown(options);
   const { game } = town;
   const { start } = await loadPolice();
