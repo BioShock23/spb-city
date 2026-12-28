@@ -52,143 +52,6 @@ void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=
     };
   };
 
-  const createEngine = (context, output) => {
-    const now = () => context.currentTime;
-    const gain = (value, target) => {
-      const node = context.createGain();
-      node.gain.value = value;
-      node.connect(target);
-      return node;
-    };
-    const filter = (type, frequency, q, target) => {
-      const node = context.createBiquadFilter();
-      Object.assign(node, { type });
-      node.frequency.value = frequency;
-      node.Q.value = q;
-      node.connect(target);
-      return node;
-    };
-    const master = gain(0, output);
-    const exhaust = gain(1, master);
-    const tone = filter('lowpass', 900, 0.8, exhaust);
-    const howl = filter('peaking', 1150, 1.1, tone);
-    howl.gain.value = 5;
-    const shaper = context.createWaveShaper();
-    shaper.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(((i - 512) / 512) * 3.2) * 0.8);
-    shaper.connect(howl);
-    const drive = gain(0.3, shaper);
-
-    const wave = (phase) => {
-      const loud = { 1: 0.05, 2: 0.07, 3: 0.4, 4: 0.09, 5: 0.12, 6: 1, 7: 0.16, 8: 0.08, 9: 0.42, 10: 0.08, 11: 0.1, 12: 0.6, 15: 0.24, 18: 0.36, 21: 0.12, 24: 0.2, 30: 0.12, 36: 0.08 };
-      const [real, imag] = [new Float32Array(40), new Float32Array(40)];
-      for (const [order, level] of Object.entries(loud)) {
-        real[order] = level * cos(order * order * phase);
-        imag[order] = level * sin(order * order * phase);
-      }
-      return context.createPeriodicWave(real, imag);
-    };
-    const cylinders = [0.7, 1.9].map((phase, i) => {
-      const node = context.createOscillator();
-      node.setPeriodicWave(wave(phase));
-      node.detune.value = i ? 7 : 0;
-      node.connect(drive);
-      node.start();
-      return node;
-    });
-
-    const noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-    const samples = noise.getChannelData(0);
-    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-    const hiss = (type, frequency, q) => {
-      const level = gain(0, master);
-      const band = filter(type, frequency, q, level);
-      const source = context.createBufferSource();
-      Object.assign(source, { buffer: noise, loop: true });
-      source.connect(band);
-      source.start(0, Math.random() * 2);
-      return { level: level.gain, frequency: band.frequency };
-    };
-    const intake = hiss('bandpass', 700, 0.8);
-    const road = hiss('lowpass', 260, 0.6);
-    const wind = hiss('bandpass', 900, 0.5);
-    const scrub = hiss('bandpass', 1000, 5);
-    const squealLevel = gain(0, master);
-    const squealBand = filter('bandpass', 1050, 2.4, squealLevel);
-    const squeal = [780, 1013, 1190].map((frequency) => {
-      const node = context.createOscillator();
-      Object.assign(node, { type: 'sawtooth' });
-      node.frequency.value = frequency;
-      node.connect(squealBand);
-      node.start();
-      return { node, frequency };
-    });
-    const horn = gain(0, master);
-    const hornTone = filter('lowpass', 2200, 0.7, horn);
-    for (const frequency of [415, 523]) {
-      const node = context.createOscillator();
-      Object.assign(node, { type: 'sawtooth' });
-      node.frequency.value = frequency;
-      node.connect(hornTone);
-      node.start();
-    }
-
-    const bang = (frequency, level, duration, delay = 0) => {
-      const start = now() + delay;
-      const loudness = gain(0, master);
-      const band = filter('lowpass', frequency, 1.4, loudness);
-      const source = context.createBufferSource();
-      source.buffer = noise;
-      loudness.gain.setValueAtTime(level, start);
-      loudness.gain.exponentialRampToValueAtTime(0.0008, start + duration);
-      source.connect(band);
-      source.start(start, Math.random() * 1.5, duration + 0.05);
-    };
-
-    let throttle = 0;
-    const set = (param, value, time = 0.03) => param.setTargetAtTime(value, now(), time);
-    return {
-      shift({ kind, rpm, throttle: load }) {
-        const start = now();
-        const level = exhaust.gain;
-        level.cancelScheduledValues(start);
-        if (kind === 'up') {
-          level.setTargetAtTime(0.22, start, 0.008);
-          level.setTargetAtTime(1.35, start + 0.085, 0.012);
-          level.setTargetAtTime(1, start + 0.15, 0.07);
-          bang(420 + rpm * 0.12, 0.12 + 0.5 * load * clamp(rpm / 6000, 0.2, 1), 0.13, 0.07);
-          bang(150, 0.5 * load + 0.08, 0.1, 0.075);
-        } else {
-          level.setTargetAtTime(0.6, start, 0.012);
-          level.setTargetAtTime(1.3, start + 0.05, 0.02);
-          level.setTargetAtTime(1, start + 0.16, 0.07);
-          bang(300, 0.12, 0.09, 0.03);
-        }
-      },
-      update({ rpm, load, speed, slip, spin, wet, honk }) {
-        if (throttle > 0.6 && load < 0.35 && rpm > 3800) for (let i = 0; i < 4; i++) bang(500 + Math.random() * 900, 0.1 + Math.random() * 0.16, 0.05, 0.05 + Math.random() * 0.55);
-        throttle = load;
-        const pitch = rpm / 120;
-        const high = clamp(rpm / 6800, 0, 1);
-        for (const node of cylinders) set(node.frequency, pitch, 0.015);
-        set(master.gain, 0.38, 0.08);
-        set(drive.gain, 0.16 + 0.34 * load + 0.12 * high);
-        set(tone.frequency, 420 + high * 1900 + load * (700 + high * 2600));
-        set(howl.frequency, 800 + high * 700);
-        set(intake.frequency, 350 + rpm * 0.14);
-        set(intake.level, 0.02 + 0.1 * load * high);
-        set(road.level, min(0.16, speed * 0.006));
-        set(wind.frequency, 500 + speed * 22);
-        set(wind.level, min(0.09, speed * speed * 0.00006));
-        const cry = clamp((max(slip, spin * 0.8) - 0.2) / 0.35, 0, 1) * clamp((speed + spin * 6) / 6, 0, 1);
-        set(squealLevel.gain, cry * 0.1 * (1 - wet * 0.8), 0.05);
-        set(scrub.level, cry * (0.35 + wet * 0.3), 0.05);
-        for (const { node, frequency } of squeal) set(node.frequency, frequency * (0.86 + speed * 0.006 + Math.random() * 0.03), 0.04);
-        set(horn.gain, honk ? 0.16 : 0, 0.012);
-      },
-      mute: () => set(master.gain, 0, 0.08),
-    };
-  };
-
   const createDash = () => {
     const style = document.createElement('style');
     style.textContent = `#dash{position:fixed;right:28px;bottom:28px;z-index:1;display:none;align-items:flex-end;gap:16px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.7);pointer-events:none}
@@ -218,6 +81,7 @@ body:is(.pho,.cine,.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:co
   let engine = null;
   let dash = null;
   let smoke = 0;
+  let handbrake = false;
 
   const wheelPoints = (car) => {
     const [s, c] = [sin(car.a), cos(car.a)];
@@ -266,12 +130,13 @@ body:is(.pho,.cine,.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:co
   window.__car = {
     car: null,
     state: drive.state,
-    createEngine,
     get view() {
       return view;
     },
     drive(car, dt, { cap, ...input }) {
       this.car = car;
+      if (input.handbrake && !handbrake) engine?.handbrake();
+      handbrake = Boolean(input.handbrake);
       if (!car.v && !car.vl && !car.w && !car.thr) drive.reset();
       const room = cap - abs(car.v);
       const before = car.a;
@@ -318,16 +183,19 @@ body:is(.pho,.cine,.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:co
       return [0, 0];
     },
     sound(vehicle, dt, honk, { ac, out, on }) {
+      if (on && ac) engine ??= window.__carSound.createCarSound(ac, out || ac.destination);
+      if (!vehicle.on) engine?.stop();
       if (!dt || !on || !ac || !vehicle.on) {
         engine?.mute();
         drive.state.events.length = 0;
         return;
       }
-      engine ??= createEngine(ac, out || ac.destination);
+      engine.start();
       const car = vehicle.D;
       for (const event of drive.state.events.splice(0)) engine.shift(event);
       const { slipRear, slipFront, spin } = drive.state;
-      engine.update({ rpm: car.rpm, load: car.thr, speed: hypot(car.v, car.vl), slip: max(slipRear, slipFront * 0.6), spin, wet: window.__spb?.G.uWet.value ?? 0, honk });
+      const slide = max(slipFront, handbrake ? slipRear / 0.6 : clamp((abs(car.vl) - 2.2) / 3, 0, 1));
+      engine.update({ rpm: car.rpm, load: car.thr, speed: hypot(car.v, car.vl), slide, spin, wet: window.__spb?.G.uWet.value ?? 0, honk, inside: this.inside });
     },
   };
 
