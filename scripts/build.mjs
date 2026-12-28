@@ -43,7 +43,7 @@ const hash = createHash('sha256').update(bundle).digest('hex');
 const bundleName = `spb-${hash.slice(0, 10)}.bin`;
 
 const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1d3b5c"/><path d="M16 4l2 12h6v10H8V16h6z" fill="#ffce54"/></svg>';
-const credit = '<a id="based" href="https://ptikh.net/spb" target="_blank" rel="noopener">На основе ptikh.net/spb</a><style>#based{display:none}body:not(.play) #based{display:block;position:fixed;right:16px;top:16px;z-index:3;font-size:12px;color:#fff;opacity:.6;text-decoration:none}</style>';
+const credit = '<a id="based" href="https://ptikh.net/spb" target="_blank" rel="noopener">На основе ptikh.net/spb</a><style>#note{display:none!important}#based{display:none}body:not(.play) #based{display:block;position:fixed;right:16px;top:16px;z-index:3;font-size:12px;color:#fff;opacity:.6;text-decoration:none}</style>';
 
 const storage = 'https://867a08d5-b73c-4857-9b55-139611306c23.selstorage.ru/';
 let html = read('original/index.html').toString('utf8');
@@ -63,6 +63,7 @@ html = cutBetween(html, '<section id="arts"', '<div id="map">');
 html = replaceOnce(html, 'Весь город в одном файле. ptikh.net/spb', 'Весь город в браузере');
 html = cutBetween(html, 'Весь город в браузере в масштабе', '</p><div id="gos">');
 html = replaceOnce(html, '</h1><p>', '</h1><p>Весь город 1:1 прямо в браузере');
+html = replaceOnce(html, 'initial-scale=1,viewport-fit=cover', 'initial-scale=1,maximum-scale=1,viewport-fit=cover');
 html = replaceOnce(html, 'Выйти на Дворцовую', 'Играть');
 html = replaceOnce(html, 'Смотреть кино', 'Кино');
 html = replaceOnce(html, 'Начать экскурсию', 'Экскурсия');

@@ -67,9 +67,6 @@
 .play:not(.tour) #pl::before{content:none}
 .play:not(.tour) #street{font-size:17px;font-weight:650;letter-spacing:0}
 .play:not(.tour) #house{margin-top:1px;font-size:13px;opacity:.8}
-.play:not(.tour) #note{max-width:300px;font-size:13px;line-height:1.4}
-.play:not(.tour) #note:not(:has(b)){display:none}
-.play:not(.tour) #note b{font-weight:600}
 #osm{opacity:.6}
 #gp{top:16px!important}
 
