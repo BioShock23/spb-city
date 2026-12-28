@@ -65,6 +65,7 @@ html = cutBetween(html, 'Весь город в браузере в масшта
 html = replaceOnce(html, '</h1><p>', '</h1><p>Весь город 1:1 прямо в браузере');
 html = replaceOnce(html, 'initial-scale=1,viewport-fit=cover', 'initial-scale=1,maximum-scale=1,viewport-fit=cover');
 html = replaceOnce(html, 'Выйти на Дворцовую', 'Играть');
+html = replaceOnce(html, 'Вернуться на Дворцовую', 'Вернуться в город');
 const [walkButton, carButton] = ['walk', 'car'].map((mode) => html.match(new RegExp(`<button[^>]*data-m="?${mode}\\b[^>]*>.*?</button>`, 's'))[0]);
 html = replaceOnce(html, carButton, '');
 html = replaceOnce(html, walkButton, walkButton + carButton);
