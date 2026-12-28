@@ -382,6 +382,7 @@
         for (const [man, { until }] of running)
           if (time >= until || until - time > PANIC_TIME * 2) calm(man);
       },
+      panic,
       fallen,
       dodging,
       pools,

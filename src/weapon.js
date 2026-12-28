@@ -34,7 +34,7 @@
       hand: REST, grip: [0, -0.04, -0.17], grab: window.__reloads.RIFLE_GRAB, reload: window.__reloads.rifle,
     },
     shotgun: {
-      key: 'Digit3', title: 'Дробовик', build: models.shotgun, automatic: false, interval: 0.8, capacity: 7, reserve: 28, pellets: 9, range: 50, pump: true,
+      key: 'Digit3', title: 'Дробовик', build: models.shotgun, automatic: false, interval: 0.8, capacity: 7, reserve: 28, pellets: 9, range: 50, falloff: [8, 22], pump: true,
       at: [0.125, -0.135, -0.46], turn: [0, 0.03, 0], muzzle: [0, 0.04, -0.28], slideTravel: 0.07, climb: 0.03, spread: 0.045, flash: 0.17, port: [0.02, 0.025, 0.06], toss: 0.75, smoke: { heat: 0.9, puffs: 9 }, punch: 3, force: 2.6,
       hand: REST, grip: [0, -0.022, -0.17], grab: [0, -0.005, 0.18], reload: window.__reloads.shotgun,
     },
@@ -561,6 +561,13 @@
       hud.crate.children[1].textContent = `${Math.round(supplies.distance(crate))} м`;
     };
 
+    const unharmed = (hits, [full, none]) => {
+      const force = new Map();
+      for (const { target, distance } of hits)
+        if (target && !target.body) force.set(target.man, (force.get(target.man) ?? 0) + clamp((none - distance) / (none - full), 0, 1));
+      return new Set([...force].filter(([, sum]) => sum < 1).map(([man]) => man));
+    };
+
     const coneNow = () => {
       const [hip, aimed] = [hipfire.cone(state.name), WEAPONS[state.name].spread * VIEWS[state.name].spread];
       return hip + (aimed - hip) * state.aim.value;
@@ -585,10 +592,15 @@
         const length = Math.hypot(...direction);
         const dir = direction.map((value) => value / length);
         const hit = world.trace(from, dir, weapon.range);
-        world.impact(hit, dir, weapon);
         state.tracers.push({ from: muzzle, to: hit.point, age: 0 });
-        return hit;
+        return { ...hit, dir };
       });
+      const survivors = weapon.falloff ? unharmed(hits, weapon.falloff) : new Set();
+      for (const { dir, ...hit } of hits) {
+        const { target } = hit;
+        if (survivors.has(target?.man)) people.panic([target.x, 0, target.z]);
+        else world.impact(target ? { ...hit, target: { ...target, body: target.body ?? people.fallen.get(target.man) } } : hit, dir, weapon);
+      }
       if (weapon.pump) state.waiting = store.loaded > 0 ? 0.24 : null;
       else eject(weapon);
       state.locked = Boolean(weapon.boltLocks) && store.loaded === 0;

@@ -2,7 +2,7 @@
   const VIEWS = {
     pistol: { sight: [0, 0.0475, 0.028], window: [0.0062, 0.0042], distance: 0.14, time: 0.16, zoom: 0.18, spread: 0.2, kick: 0.24, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
     rifle: { sight: [0, 0.079, 0.02], window: [0.0105, 0.0095], distance: 0.15, time: 0.2, zoom: 0.32, spread: 0.2, kick: 0.4, reticle: { size: 0.0044, dot: 0.12, ring: 1 } },
-    shotgun: { sight: [0, 0.0635, 0.082], window: [0.0062, 0.0042], distance: 0.14, time: 0.22, zoom: 0.18, spread: 0.7, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
+    shotgun: { sight: [0, 0.0635, 0.082], window: [0.0062, 0.0042], distance: 0.14, time: 0.22, zoom: 0.18, spread: 1, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
   };
   const WALK = 0.6;
 
