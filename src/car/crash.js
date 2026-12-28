@@ -1,0 +1,136 @@
+import { clamp } from '../shared/math.js';
+import { fallAsleep, rock, slideOnRoad, sway } from './body-motion.js';
+import { CIRCLES, closingSpeed, collide, stepOutside, WALL } from './collision.js';
+import { flashHazards, smokeFromHood, throwWreckage } from './crash-effects.js';
+import { createCrashNoise } from './crash-noise.js';
+import { runOver } from './run-over.js';
+import { createWrecks } from './wrecks.js';
+
+const CAR_KIND = 2;
+const BUMPER = { edge: 0.9, slowest: 3, softest: 1.2 };
+
+const { abs, cos, hypot, max, min, sin } = Math;
+
+export const startCrash = ({ game, people, createCrashSound }) => {
+  let world = null;
+  let moving = null;
+  let last = 0;
+  const getWorld = () => world;
+  const wrecks = createWrecks(game, getWorld);
+  const noise = createCrashNoise({ game, getWorld, createCrashSound });
+
+  const strikeBody = (striker, body, nx, ny, px, py) => {
+    const before = [body.vx, body.vy];
+    const hit = collide(striker, body, nx, ny, px, py);
+    if (!hit) return 0;
+    body.awake = true;
+    body.damage = max(body.damage, hit);
+    rock(body, body.vx - before[0], body.vy - before[1]);
+    throwWreckage(game.DB, px, py, body.z, striker.vx, striker.vy, hit);
+    return hit;
+  };
+
+  const bounce = (body, other, nx, ny, px, py) => {
+    const before = [body.vx, body.vy];
+    const hit = other ? strikeBody(body, other, nx, ny, px, py) : collide(body, WALL, nx, ny, px, py);
+    if (!(hit > 1.5)) return;
+    rock(body, body.vx - before[0], body.vy - before[1]);
+    if (!other) throwWreckage(game.DB, px, py, body.z, body.vx, body.vy, hit);
+    noise.crunch(px, py, hit);
+  };
+
+  const pressOut = (body) => {
+    let touched = false;
+    const [s, c] = [sin(body.yaw), cos(body.yaw)];
+    for (const offset of CIRCLES.offsets) {
+      const [cx, cy] = [body.x + s * offset, body.y + c * offset];
+      const [kind, dx, dy, ref] = world.press(cx, cy, CIRCLES.radius);
+      const depth = hypot(dx, dy);
+      if (!kind || depth < 1e-5) continue;
+      touched = true;
+      const [nx, ny] = [dx / depth, dy / depth];
+      const step = min(depth, 0.4);
+      body.x += nx * step;
+      body.y += ny * step;
+      const other = kind === CAR_KIND && ref ? wrecks.take(ref, closingSpeed(ref, body.vx, body.vy, nx, ny)) : null;
+      bounce(body, other, nx, ny, cx - nx * CIRCLES.radius, cy - ny * CIRCLES.radius);
+    }
+    return touched;
+  };
+
+  const move = (body, dt) => {
+    const steps = clamp(Math.ceil((hypot(body.vx, body.vy) * dt) / 0.3), 1, 6);
+    let touched = false;
+    moving = body;
+    world.gather(body.x, body.y, body.z + 0.15, 4);
+    for (let i = 0; i < steps; i++) {
+      const [x, y] = [body.x, body.y];
+      body.x += (body.vx * dt) / steps;
+      body.y += (body.vy * dt) / steps;
+      body.yaw += (body.w * dt) / steps;
+      touched = pressOut(body) || touched;
+      const ground = world.game.ground(body.x, body.y, body.z + 0.75);
+      if (ground === null || abs(ground - 0.15 - body.z) > 0.8) {
+        Object.assign(body, { x, y, vx: -body.vx * 0.2, vy: -body.vy * 0.2 });
+        break;
+      }
+      body.z += (ground - 0.15 - body.z) * min(1, (dt / steps) * 12);
+    }
+    moving = null;
+    runOver(people, { x: body.x, y: body.y, height: body.z + 0.85, vx: body.vx, vy: body.vy, speed: hypot(body.vx, body.vy) }, BUMPER, dt);
+    slideOnRoad(body, dt, { wet: game.G.uWet.value, winter: game.G.uWinter.value });
+    fallAsleep(body, touched);
+  };
+
+  return {
+    bodies: wrecks.bodies,
+    get self() {
+      return moving;
+    },
+    get version() {
+      return wrecks.version;
+    },
+    get world() {
+      return world;
+    },
+    connect(links) {
+      world = links;
+    },
+    crunch: noise.crunch,
+    parked: (cell, index) => ({ cell, index }),
+    strike(car, ref, vx, vy, nx, ny, px, py) {
+      const other = wrecks.take(ref, closingSpeed(ref, vx, vy, nx, ny));
+      if (!other) return null;
+      const player = { x: car.x, y: car.y, vx, vy, w: car.w, mass: 1 };
+      const hit = strikeBody(player, other, nx, ny, px, py);
+      car.w = clamp(player.w, -5, 5);
+      const right = (player.vx - vx) * cos(car.a) - (player.vy - vy) * sin(car.a);
+      car.rv += clamp(right * 0.09, -0.6, 0.6);
+      return [player.vx, player.vy, hit];
+    },
+    block(x, y) {
+      for (const body of wrecks.bodies) {
+        const outside = stepOutside(body, x, y);
+        if (outside) return outside;
+      }
+      return null;
+    },
+    step() {
+      const now = performance.now();
+      const dt = min(0.05, (now - last) / 1000);
+      if (dt < 0.004) return;
+      last = now;
+      if (!world) return;
+      noise.squeal(wrecks.bodies);
+      if (!wrecks.bodies.length) return;
+      wrecks.forgetFar();
+      for (const body of [...wrecks.bodies]) {
+        wrecks.keepHidden(body);
+        if (body.awake) move(body, dt);
+        sway(body, dt);
+        flashHazards(body, performance.now());
+        smokeFromHood(game.DB, body, dt);
+      }
+    },
+  };
+};
