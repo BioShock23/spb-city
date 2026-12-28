@@ -1,0 +1,14 @@
+export const isChild = (man) => man.kid || man.h < 0.8 || (man.pk && man.pk.h < 0.8);
+
+/** Куда человек может ступить: не в дом и не в воду. */
+export const createFooting = (game) => {
+  const canStand = (x, y) => !game.inB(x, y) && game.ground(x, y, 1) !== null;
+  return {
+    canStand,
+    shift(man, dx, dy) {
+      if (canStand(man.x + dx, man.y + dy)) Object.assign(man, { x: man.x + dx, y: man.y + dy });
+      else if (canStand(man.x + dx, man.y)) man.x += dx;
+      else if (canStand(man.x, man.y + dy)) man.y += dy;
+    },
+  };
+};
