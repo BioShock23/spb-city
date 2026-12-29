@@ -2,7 +2,8 @@ import { createEcho } from './echo.js';
 import { createLimiter } from './limiter.js';
 
 const LEVEL = 0.8;
-const ECHO = { weapons: 1, world: 0.35 };
+/** тихое отдаётся только от близких стен: во дворе и в метро */
+const QUIET_ECHO = { yard: 0.3, hall: 0.5 };
 const DUCK = { deepest: 0.4, attack: 0.012, hold: 0.14, release: 0.45 };
 
 const createPress = (context, output) => {
@@ -14,7 +15,7 @@ const createPress = (context, output) => {
 };
 
 /**
- * Пульт: weapons для стрельбы, world для машин, шагов и ударов, city для фона.
+ * Пульт: shots для выстрелов, hands для перезарядки и гильз, world для машин, шагов и ударов, city для фона.
  * У стрельбы свой компрессор, поэтому выстрел не давит остальное; фон под неё уступает сам, через duck.
  */
 export function createMixer(context, isOn) {
@@ -34,19 +35,23 @@ export function createMixer(context, isOn) {
   const common = createPress(context, master);
   const quieter = context.createGain();
   quieter.connect(common);
-  const buses = { weapons: bus(createPress(context, master)), world: bus(common), city: bus(quieter) };
+  const gun = createPress(context, master);
+  const buses = { shots: bus(gun), hands: bus(gun), world: bus(common), city: bus(quieter) };
 
   const echo = createEcho(context, master);
-  for (const [name, level] of Object.entries(ECHO)) {
-    const send = context.createGain();
-    send.gain.value = level;
-    buses[name].connect(send);
-    send.connect(echo.input);
-  }
+  const quiet = context.createGain();
+  quiet.gain.value = 0;
+  buses.shots.connect(echo.input);
+  buses.hands.connect(quiet);
+  buses.world.connect(quiet);
+  quiet.connect(echo.input);
 
   return {
     ...buses,
-    place: echo.place,
+    place(space) {
+      echo.place(space);
+      quiet.gain.setTargetAtTime(space.yard * QUIET_ECHO.yard + space.hall * QUIET_ECHO.hall, context.currentTime, 0.35);
+    },
     turn(on) {
       master.gain.setTargetAtTime(on ? 1 : 0, context.currentTime, 0.08);
     },

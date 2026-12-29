@@ -4,8 +4,8 @@ import { createGunSound } from './gun-sound.js';
 export const createGunVoice = (game) => {
   let sound = null;
   const prepare = () => {
-    const { audioContext: context, weaponsOut, out } = game.citySound;
-    if (context && out) sound ??= createGunSound(context, weaponsOut ?? out);
+    const { audioContext: context, gunOuts, out } = game.citySound;
+    if (context && out) sound ??= createGunSound(context, gunOuts ?? { shots: out, hands: out });
   };
   const play = (step, weapon, loudness, pan, tone, delay) => {
     prepare();

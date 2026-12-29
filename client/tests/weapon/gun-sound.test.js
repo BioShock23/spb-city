@@ -23,7 +23,7 @@ const EVENTS = [
 
 const open = async (options, folder) => {
   const audio = createAudio(options);
-  const sound = createGunSound(audio.context, audio.output, folder);
+  const sound = createGunSound(audio.context, { shots: audio.output, hands: audio.output }, folder);
   await sound.ready;
   await new Promise(setImmediate);
   return { ...audio, sound };
@@ -184,7 +184,7 @@ for (const [kind, samples] of [['LoudFromStart', [1, 1]], ['AllSilent', [0, 0]]]
 test('Play_BeforeLoaded_IsSilent', () => {
   // Arrange
   const audio = createAudio();
-  const sound = createGunSound(audio.context, audio.output);
+  const sound = createGunSound(audio.context, { shots: audio.output, hands: audio.output });
 
   // Act
   sound.play('shot', 'pistol');
@@ -206,4 +206,19 @@ test('Play_MissingFile_WarnsAndKeepsOtherSounds', async (t) => {
   assert.equal(warn.mock.callCount(), 1);
   assert.equal(played.length, 1);
   assert.ok(played[0].file.startsWith('rifle-shot'));
+});
+
+test('Play_ShotAndReload_GoToSeparateOutputs', async () => {
+  // Arrange
+  const audio = createAudio();
+  const hands = { target: null };
+  const sound = createGunSound(audio.context, { shots: audio.output, hands });
+  await sound.ready;
+
+  // Act
+  sound.play('shot', 'rifle');
+  sound.play('bolt', 'rifle');
+
+  // Assert
+  assert.deepEqual(audio.played.map(({ heard }) => heard), [true, false]);
 });

@@ -59,8 +59,9 @@ export function createCitySound() {
     get out() {
       return audio.world;
     },
-    get weaponsOut() {
-      return mixer?.weapons;
+    /** куда играет оружие: выстрелы и всё, что делают руки */
+    get gunOuts() {
+      return mixer && { shots: mixer.shots, hands: mixer.hands };
     },
     level: () => mixer?.level() ?? null,
     /** пульту: на что похоже место вокруг, см. space.js */

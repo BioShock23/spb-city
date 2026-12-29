@@ -34,7 +34,8 @@ const startClip = (context, output, clip, { level, rate, pan, tone, delay }) => 
   source.start(delay && context.currentTime + delay, clip.start);
 };
 
-export const createGunSound = (context, output, folder = 'sounds/') => {
+/** outputs: отдельно для выстрелов shots и для перезарядки, гильз и щелчков hands. */
+export const createGunSound = (context, outputs, folder = 'sounds/') => {
   const clips = new Map();
   const last = new Map();
   const ready = Promise.all(FILES.map(async (file) => clips.set(file, await loadClip(context, folder, file))))
@@ -46,7 +47,7 @@ export const createGunSound = (context, output, folder = 'sounds/') => {
     const file = pickFile(files, last.get(name));
     last.set(name, file);
     const clip = clips.get(file);
-    if (clip) startClip(context, output, clip, { level: level * loudness, rate, pan, tone, delay });
+    if (clip) startClip(context, step === 'shot' ? outputs.shots : outputs.hands, clip, { level: level * loudness, rate, pan, tone, delay });
   };
   return { play, ready };
 };
