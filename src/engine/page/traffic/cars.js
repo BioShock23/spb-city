@@ -3,7 +3,13 @@ import { hash01 } from '../../shared/city/grid.js';
 import { laneOffset, lanesPerDirection } from './lanes.js';
 import { trafficLightState } from './signals.js';
 import { MAX_CARS, carWeight, createSpawnSampler, crowdFactor } from './density.js';
+import { createConnectors } from './cars/connectors.js';
+import { createLanePaths } from './cars/lane-paths.js';
+import { samplePath } from './cars/path-geometry.js';
+import { createRoadGraph, headingAtEnd } from './cars/road-graph.js';
 import { clamp } from '../../shared/math/scalar.js';
+
+export { nodeKey } from './cars/road-graph.js';
 
 const CAR_RADIUS = 430;
 
@@ -11,619 +17,19 @@ const carSpeedByClass = [16, 13, 10.5, 7.5, 9];
 
 const { sin: sin, cos: cos, atan2, min: min, max: max, abs: abs, random, sqrt: sqrt, PI: PI } = Math;
 
-const wrapAngle = (angle) => atan2(sin(angle), cos(angle));
-
-export const nodeKey = (x, y) => Math.round(x * 4) * 200003 + Math.round(y * 4);
-
 /** симуляция машин: полосы, перекрёстки, светофоры, обгоны, спавн */
 export function createCarTraffic(env) {
   const { C: city, SG: signals, nodeIx: nodeIndex, cars, pl: player } = env;
-  let nextId = 1;
-  let nextPathId = 1;
   let simTime = 0;
   let resetTime = 0;
   let spawnField = null;
   const sampleSpawnField = createSpawnSampler(CAR_RADIUS - 20, (road) => carWeight(env.C, road), 190);
   let isWarm = 0;
-  const roadEdges = (road) => {
-    if (road.ed) {
-      return road.ed;
-    }
-    const pts = road.p;
-    const pointCount = pts.length / 2;
-    const edges = (road.ed = []);
-    let startIndex = 0;
-    let edgeLength = 0;
-    for (let i = 1; i < pointCount; i++) {
-      edgeLength += vectorLength(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
-      if (!(i < pointCount - 1 && (nodeIndex.get(nodeKey(pts[i * 2], pts[i * 2 + 1])) || []).length < 2)) {
-        if (edgeLength > 0.02) {
-          edges.push({
-            r: road,
-            a: startIndex,
-            b: i,
-            len: edgeLength,
-            arc: {},
-          });
-        }
-        startIndex = i;
-        edgeLength = 0;
-      }
-    }
-    return edges;
-  };
-  const arcOf = (edge, direction) =>
-    (edge.arc[direction] ??= (() => {
-      const road = edge.r;
-      const pts = road.p;
-      const fromIndex = direction > 0 ? edge.a : edge.b;
-      const toIndex = direction > 0 ? edge.b : edge.a;
-      return {
-        e: edge,
-        r: road,
-        d: direction,
-        len: edge.len,
-        n: lanesPerDirection(road),
-        from: nodeAt(pts[fromIndex * 2], pts[fromIndex * 2 + 1]),
-        to: nodeAt(pts[toIndex * 2], pts[toIndex * 2 + 1]),
-        L: [],
-        id: nextId++,
-      };
-    })());
-  const nodes = new Map();
-  const nodeAt = (x, y) => {
-    const key = nodeKey(x, y);
-    let node = nodes.get(key);
-    if (!node) {
-      node = {
-        k: key,
-        x,
-        y,
-        out: null,
-      };
-      nodes.set(key, node);
-    }
-    return node;
-  };
-  const nodeStubs = (node) => {
-    if (node.st) {
-      return node.st;
-    }
-    const stubs = (node.st = []);
-    const seen = new Set();
-    for (const [road, pointIndex] of nodeIndex.get(node.k) || []) {
-      if (!(road.c > 4 || road.p.length < 4)) {
-        for (const edge of roadEdges(road)) {
-          if (edge.a == pointIndex && !seen.has(edge.a + edge.r.i * 10000 + 0.1)) {
-            seen.add(edge.a + edge.r.i * 10000 + 0.1);
-            stubs.push([edge, 1]);
-          }
-          if (edge.b == pointIndex && !seen.has(edge.a + edge.r.i * 10000 + 0.2)) {
-            seen.add(edge.a + edge.r.i * 10000 + 0.2);
-            stubs.push([edge, -1]);
-          }
-        }
-      }
-    }
-    node.deg = stubs.length;
-    return stubs;
-  };
-  const outArcs = (node) =>
-    node.out ||
-    (node.out = nodeStubs(node)
-      .filter(([edge, direction]) => direction > 0 || !edge.r.ow)
-      .map(([edge, direction]) => arcOf(edge, direction)));
-  const inArcs = (node) =>
-    node.ins ||
-    (node.ins = nodeStubs(node)
-      .filter(([edge, direction]) => direction < 0 || !edge.r.ow)
-      .map(([edge, direction]) => arcOf(edge, -direction)));
-  const headingAtEnd = (edge, direction) => {
-    const pts = edge.r.p;
-    const endIndex = direction > 0 ? edge.b : edge.a;
-    const prevIndex = direction > 0 ? edge.b - 1 : edge.a + 1;
-    const dx = (pts[endIndex * 2] - pts[prevIndex * 2]) * direction;
-    const dy = (pts[endIndex * 2 + 1] - pts[prevIndex * 2 + 1]) * direction;
-    const span = vectorLength(dx, dy) || 1;
-    return [dx / span, dy / span];
-  };
-  const junctionSetback = (edge, direction) => {
-    const cacheKey = direction > 0 ? 't1' : 't0';
-    if (edge[cacheKey] !== undefined) {
-      return edge[cacheKey];
-    }
-    const pts = edge.r.p;
-    const endIndex = direction > 0 ? edge.b : edge.a;
-    const node = nodeAt(pts[endIndex * 2], pts[endIndex * 2 + 1]);
-    const stubs = nodeStubs(node);
-    const heading = headingAtEnd(edge, direction);
-    let setback = stubs.length < 2 ? 1 : 4;
-    if (stubs.length > 2) {
-      setback = 5;
-    }
-    for (const [otherEdge, otherDirection] of stubs) {
-      if (otherEdge === edge) {
-        continue;
-      }
-      if (stubs.length == 2 && abs(otherEdge.r.w - edge.r.w) > 2) {
-        setback = max(setback, 11);
-      }
-      const otherHeading = headingAtEnd(otherEdge, otherDirection > 0 ? -1 : 1);
-      const crossSine = abs(heading[0] * otherHeading[1] - heading[1] * otherHeading[0]);
-      if (crossSine > 0.35) {
-        setback = max(setback, min(17, otherEdge.r.w / 2 / max(0.6, crossSine) + (stubs.length > 2 ? 4.2 : 2.5)));
-      }
-    }
-    return (edge[cacheKey] = min(setback, edge.len * 0.42));
-  };
-  const junctionCluster = (node) => {
-    if (node.cl !== undefined) {
-      return node.cl;
-    }
-    nodeStubs(node);
-    if (node.deg < 3) {
-      return (node.cl = null);
-    }
-    const cluster = (node.cl = {
-      id: nextId++,
-      x: node.x,
-      y: node.y,
-      in: new Set(),
-      n: 1,
-    });
-    const stack = [[node, 0]];
-    const visited = new Set([node]);
-    for (; stack.length;) {
-      const [current, travelled] = stack.pop();
-      for (const [edge] of nodeStubs(current)) {
-        if (travelled + edge.len > 26) {
-          continue;
-        }
-        const pts = edge.r.p;
-        for (const endIndex of [edge.a, edge.b]) {
-          const neighbor = nodeAt(pts[endIndex * 2], pts[endIndex * 2 + 1]);
-          if (!(visited.has(neighbor) || neighbor.cl !== undefined || vectorLength(neighbor.x - node.x, neighbor.y - node.y) > 46)) {
-            visited.add(neighbor);
-            nodeStubs(neighbor);
-            if (neighbor.deg < 3) {
-              if (neighbor.deg < 2) {
-                continue;
-              }
-              stack.push([neighbor, travelled + edge.len]);
-              continue;
-            }
-            neighbor.cl = cluster;
-            cluster.n++;
-            stack.push([neighbor, 0]);
-          }
-        }
-      }
-    }
-    return cluster;
-  };
-  const innerCluster = (arc) =>
-    (arc.inn ??=
-      (arc.len < 27 && junctionCluster(arc.from) && junctionCluster(arc.from) === junctionCluster(arc.to)
-        ? junctionCluster(arc.from)
-        : null) || 0);
-  const buildPath = (points, extra) => {
-    const pointCount = points.length;
-    const packed = new Float64Array(pointCount * 4);
-    let along = 0;
-    for (let i = 0; i < pointCount; i++) {
-      if (i) {
-        along += vectorLength(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
-      }
-      packed.set([points[i][0], points[i][1], points[i][2] || 0, along], i * 4);
-    }
-    const path = {
-      id: nextPathId++,
-      q: packed,
-      n: pointCount,
-      len: max(along, 0.01),
-      lim: [],
-      ...extra,
-    };
-    for (let i = 1; i < pointCount - 1; i++) {
-      const headingIn = atan2(packed[i * 4] - packed[i * 4 - 4], packed[i * 4 + 1] - packed[i * 4 - 3]);
-      const headingOut = atan2(packed[i * 4 + 4] - packed[i * 4], packed[i * 4 + 5] - packed[i * 4 + 1]);
-      const bend = abs(wrapAngle(headingOut - headingIn));
-      const halfSpan = max(0.4, (packed[i * 4 + 7] - packed[i * 4 - 1]) / 2);
-      if (bend > 0.02 && !extra.con && halfSpan / bend < 110) {
-        path.lim.push([packed[i * 4 + 3], max(2.2, sqrt((2.3 * halfSpan) / bend))]);
-      }
-    }
-    const sampleCount = max(1, Math.ceil(path.len / 1.3));
-    path.sm = [];
-    for (let i = 0; i <= sampleCount; i++) {
-      path.sm.push(samplePath(path, (path.len * i) / sampleCount));
-    }
-    return path;
-  };
-  const samplePath = (path, s, out = [0, 0, 0, 0, 0]) => {
-    const packed = path.q;
-    let low = 0;
-    let high = path.n - 1;
-    for (; high - low > 1;) {
-      const middle = (low + high) >> 1;
-      if (packed[middle * 4 + 3] <= s) {
-        low = middle;
-      } else {
-        high = middle;
-      }
-    }
-    const span = packed[high * 4 + 3] - packed[low * 4 + 3] || 1;
-    const t = (s - packed[low * 4 + 3]) / span;
-    const dx = packed[high * 4] - packed[low * 4];
-    const dy = packed[high * 4 + 1] - packed[low * 4 + 1];
-    const segmentLength = vectorLength(dx, dy) || 1;
-    out[0] = packed[low * 4] + dx * t;
-    out[1] = packed[low * 4 + 1] + dy * t;
-    out[2] = packed[low * 4 + 2] + (packed[high * 4 + 2] - packed[low * 4 + 2]) * clamp(t, 0, 1);
-    out[3] = dx / segmentLength;
-    out[4] = dy / segmentLength;
-    return out;
-  };
-  const offsetEdgeLine = (edge, startS, endS, lateralOffset) => {
-    const pts = edge.r.p;
-    const heights = edge.r.z;
-    const line = [];
-    let along = 0;
-    const cumulative = [0];
-    for (let i = edge.a + 1; i <= edge.b; i++) {
-      cumulative.push((along += vectorLength(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1])));
-    }
-    const pointAt = (s) => {
-      let i = 1;
-      for (; i < cumulative.length - 1 && cumulative[i] < s;) {
-        i++;
-      }
-      const t = (s - cumulative[i - 1]) / (cumulative[i] - cumulative[i - 1] || 1);
-      const index = edge.a + i - 1;
-      return [
-        pts[index * 2] + (pts[index * 2 + 2] - pts[index * 2]) * t,
-        pts[index * 2 + 1] + (pts[index * 2 + 3] - pts[index * 2 + 1]) * t,
-        heights ? heights[index] + (heights[index + 1] - heights[index]) * t : 0,
-      ];
-    };
-    line.push(pointAt(startS));
-    for (let i = 1; i < cumulative.length - 1; i++) {
-      if (cumulative[i] > startS + 0.6 && cumulative[i] < endS - 0.6) {
-        line.push(pointAt(cumulative[i]));
-      }
-    }
-    line.push(pointAt(endS));
-    const pointCount = line.length;
-    const normals = [];
-    for (let i = 0; i < pointCount - 1; i++) {
-      const dx = line[i + 1][0] - line[i][0];
-      const dy = line[i + 1][1] - line[i][1];
-      const span = vectorLength(dx, dy) || 1;
-      normals.push([-dy / span, dx / span]);
-    }
-    return line.map((point, i) => {
-      const normalBefore = normals[max(0, i - 1)];
-      const normalAfter = normals[min(pointCount - 2, i)];
-      let nx = normalBefore[0] + normalAfter[0];
-      let ny = normalBefore[1] + normalAfter[1];
-      const normalLength = vectorLength(nx, ny) || 1;
-      nx /= normalLength;
-      ny /= normalLength;
-      const miter = min(1.6, 1 / max(0.3, nx * normalBefore[0] + ny * normalBefore[1]));
-      return [point[0] + nx * lateralOffset * miter, point[1] + ny * lateralOffset * miter, point[2]];
-    });
-  };
-  const busStopGrid = new Map();
-  const busStopCellKey = (x, y) => Math.floor(x / 30) * 4099 + Math.floor(y / 30);
-  for (const poi of city.N) {
-    if (poi[0] == 2) {
-      const key = busStopCellKey(poi[1], poi[2]);
-      if (busStopGrid.has(key)) {
-        busStopGrid.get(key).push(poi);
-      } else {
-        busStopGrid.set(key, [poi]);
-      }
-    }
-  }
-  const busStopsAlongEdge = (edge, direction) => {
-    const pts = edge.r.p;
-    const stops = [];
-    const seen = new Set();
-    let along = 0;
-    for (let i = edge.a; i < edge.b; i++) {
-      const ax = pts[i * 2];
-      const ay = pts[i * 2 + 1];
-      const dx = pts[i * 2 + 2] - ax;
-      const dy = pts[i * 2 + 3] - ay;
-      const segmentLength = vectorLength(dx, dy) || 1;
-      for (let step = 0; step <= segmentLength + 15; step += 15) {
-        for (let cellDx = -1; cellDx < 2; cellDx++) {
-          for (let cellDy = -1; cellDy < 2; cellDy++) {
-            for (const stop of busStopGrid.get(
-              busStopCellKey(ax + (dx / segmentLength) * step + cellDx * 30, ay + (dy / segmentLength) * step + cellDy * 30),
-            ) || []) {
-              if (seen.has(stop)) {
-                continue;
-              }
-              const relX = stop[1] - ax;
-              const relY = stop[2] - ay;
-              const alongSegment = (relX * dx + relY * dy) / segmentLength;
-              const sideOffset = ((relX * dy - relY * dx) / segmentLength) * direction;
-              if (alongSegment >= 0 && alongSegment < segmentLength && sideOffset > edge.r.w / 2 - 2 && sideOffset < edge.r.w / 2 + 8) {
-                seen.add(stop);
-                if (!stops.some((existing) => abs(existing - along - alongSegment) < 30)) {
-                  stops.push(along + alongSegment);
-                }
-              }
-            }
-          }
-        }
-      }
-      along += segmentLength;
-    }
-    return stops;
-  };
-  const roundCorners = (line) => {
-    const pointCount = line.length;
-    const rounded = [line[0]];
-    for (let i = 1; i < pointCount - 1; i++) {
-      const previous = line[i - 1];
-      const corner = line[i];
-      const following = line[i + 1];
-      const lengthIn = vectorLength(corner[0] - previous[0], corner[1] - previous[1]);
-      const lengthOut = vectorLength(following[0] - corner[0], following[1] - corner[1]);
-      const bend = abs(
-        wrapAngle(atan2(following[0] - corner[0], following[1] - corner[1]) - atan2(corner[0] - previous[0], corner[1] - previous[1])),
-      );
-      if (bend < 0.03 || lengthIn < 0.5 || lengthOut < 0.5) {
-        rounded.push(corner);
-        continue;
-      }
-      const cut = min(3 + bend * 9, 2 / max(0.05, sin(bend / 2)), lengthIn * 0.48, lengthOut * 0.48);
-      const steps = min(8, 2 + Math.ceil(bend * 7));
-      const curveStart = [0, 1, 2].map((axis) => corner[axis] + ((previous[axis] - corner[axis]) * cut) / lengthIn);
-      const curveEnd = [0, 1, 2].map((axis) => corner[axis] + ((following[axis] - corner[axis]) * cut) / lengthOut);
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const rest = 1 - t;
-        rounded.push([0, 1, 2].map((axis) => curveStart[axis] * rest * rest + 2 * corner[axis] * rest * t + curveEnd[axis] * t * t));
-      }
-    }
-    rounded.push(line[pointCount - 1]);
-    return rounded;
-  };
-  const stopLineCellKey = (x, y) => Math.floor(x / 8) * 8191 + Math.floor(y / 8);
-  const stopLineGrid = new Map();
-  for (const stopLine of signals.list) {
-    const key = stopLineCellKey(stopLine[0], stopLine[1]);
-    if (stopLineGrid.has(key)) {
-      stopLineGrid.get(key).push(stopLine);
-    } else {
-      stopLineGrid.set(key, [stopLine]);
-    }
-  }
-  const laneOf = (arc, laneIndex) =>
-    (arc.L[laneIndex] ??= (() => {
-      const edge = arc.e;
-      const trimStart = junctionSetback(edge, -1);
-      const trimEnd = junctionSetback(edge, 1);
-      const line = offsetEdgeLine(edge, trimStart, edge.len - trimEnd, laneIndex < 0 ? 0 : laneOffset(arc.r, arc.d, laneIndex));
-      if (arc.d < 0) {
-        line.reverse();
-      }
-      const lane = buildPath(roundCorners(line), {
-        a: arc,
-        ln: laneIndex,
-        cl: innerCluster(arc) || null,
-      });
-      lane.sg = [];
-      const pts = arc.r.p;
-      const lengthUpTo = (pointIndex) => {
-        let total = 0;
-        for (let i = edge.a + 1; i <= pointIndex; i++) {
-          total += vectorLength(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
-        }
-        return total;
-      };
-      for (const [segmentIndex, segmentOffset, directionMask, setbackForward, setbackBackward, phase] of signals.at.get(arc.r) || []) {
-        if (segmentIndex < edge.a || segmentIndex >= edge.b || !(directionMask & (arc.d > 0 ? 1 : 2))) {
-          continue;
-        }
-        const alongEdge = lengthUpTo(segmentIndex) + segmentOffset;
-        const segmentLength =
-          vectorLength(pts[segmentIndex * 2 + 2] - pts[segmentIndex * 2], pts[segmentIndex * 2 + 3] - pts[segmentIndex * 2 + 1]) || 1;
-        const dirX = ((pts[segmentIndex * 2 + 2] - pts[segmentIndex * 2]) / segmentLength) * arc.d;
-        const dirY = ((pts[segmentIndex * 2 + 3] - pts[segmentIndex * 2 + 1]) / segmentLength) * arc.d;
-        const setback = arc.d > 0 ? setbackForward : setbackBackward;
-        const stopX = pts[segmentIndex * 2] + dirX * arc.d * segmentOffset - dirX * setback;
-        const stopY = pts[segmentIndex * 2 + 1] + dirY * arc.d * segmentOffset - dirY * setback;
-        let stopS = arc.d > 0 ? alongEdge - setbackForward - trimStart : edge.len - alongEdge - setbackBackward - trimEnd;
-        if (stopS > 0 && stopS < lane.len) {
-          for (let i = 0; i < 2; i++) {
-            const sample = samplePath(lane, clamp(stopS, 0, lane.len));
-            const error = (sample[0] - stopX) * dirX + (sample[1] - stopY) * dirY;
-            if (abs(error) < 6) {
-              stopS -= error;
-            }
-          }
-        }
-        lane.sg.push([stopS, phase]);
-      }
-      if (!lane.cl) {
-        for (const laneSample of lane.sm) {
-          for (let cellDx = -1; cellDx < 2; cellDx++) {
-            for (let cellDy = -1; cellDy < 2; cellDy++) {
-              for (const stopLine of stopLineGrid.get(stopLineCellKey(laneSample[0] + cellDx * 8, laneSample[1] + cellDy * 8)) || []) {
-                const ahead = (stopLine[0] - laneSample[0]) * stopLine[3] + (stopLine[1] - laneSample[1]) * stopLine[4];
-                if (
-                  ahead < 0 ||
-                  ahead > 1.35 ||
-                  laneSample[3] * stopLine[3] + laneSample[4] * stopLine[4] < 0.85 ||
-                  abs((laneSample[0] - stopLine[0]) * stopLine[4] - (laneSample[1] - stopLine[1]) * stopLine[3]) > stopLine[5] ||
-                  abs(laneSample[2] - stopLine[2]) > 2
-                ) {
-                  continue;
-                }
-                const stopS = (lane.len * lane.sm.indexOf(laneSample)) / (lane.sm.length - 1) + ahead;
-                if (!lane.sg.some(([existingS]) => abs(existingS - stopS) < 3)) {
-                  lane.sg.push([stopS, stopLine[6]]);
-                }
-              }
-            }
-          }
-        }
-      }
-      lane.st = [];
-      if (arc.r.c && arc.r.c < 3 && !lane.cl && laneIndex == 0 && lane.len > 30) {
-        for (const busStopAlong of busStopsAlongEdge(edge, arc.d)) {
-          const busStopS = arc.d > 0 ? busStopAlong - trimStart : edge.len - busStopAlong - trimEnd;
-          if (busStopS > 16 && busStopS < lane.len - 3) {
-            lane.st.push(busStopS);
-          }
-        }
-      }
-      return lane;
-    })());
-  const bezierLine = (start, startDir, end, endDir, startHandle, endHandle) => {
-    const chord = vectorLength(end[0] - start[0], end[1] - start[1]);
-    const steps = max(3, Math.ceil((chord + startHandle + endHandle) * 0.8));
-    const line = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = i / steps;
-      const rest = 1 - t;
-      const b0 = rest * rest * rest;
-      const b1 = 3 * rest * rest * t;
-      const b2 = 3 * rest * t * t;
-      const b3 = t * t * t;
-      line.push([
-        start[0] * b0 + (start[0] + startDir[0] * startHandle) * b1 + (end[0] - endDir[0] * endHandle) * b2 + end[0] * b3,
-        start[1] * b0 + (start[1] + startDir[1] * startHandle) * b1 + (end[1] - endDir[1] * endHandle) * b2 + end[1] * b3,
-        start[2] + (end[2] - start[2]) * t,
-      ]);
-    }
-    return line;
-  };
-  const connectors = new Map();
-  const connectLanes = (fromLane, toLane) => {
-    const key = fromLane.id * 1048576 + toLane.id;
-    let connector = connectors.get(key);
-    if (connector) {
-      return connector;
-    }
-    const start = samplePath(fromLane, fromLane.len);
-    const end = samplePath(toLane, 0);
-    const startDir = [start[3], start[4]];
-    const endDir = [end[3], end[4]];
-    const dx = end[0] - start[0];
-    const dy = end[1] - start[1];
-    const chord = vectorLength(dx, dy);
-    const crossSine = startDir[0] * endDir[1] - startDir[1] * endDir[0];
-    const dotCos = startDir[0] * endDir[0] + startDir[1] * endDir[1];
-    let line;
-    let startHandle = chord * 0.36;
-    let endHandle = startHandle;
-    if (dotCos < -0.93) {
-      startHandle = endHandle = max(4, chord) * 1.25;
-    } else if (abs(crossSine) > 0.2) {
-      const startReach = (dx * endDir[1] - dy * endDir[0]) / crossSine;
-      const endReach = (dx * startDir[1] - dy * startDir[0]) / crossSine;
-      if (startReach > 0.5 && endReach > 0.5) {
-        startHandle = min(startReach * 0.6, chord);
-        endHandle = min(endReach * 0.6, chord);
-      } else {
-        startHandle = endHandle = chord * 0.45;
-      }
-    }
-    const minTurnRadius = (line) => {
-      let radius = 1000;
-      for (let i = 1; i < line.length - 1; i++) {
-        const lengthIn = vectorLength(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
-        const lengthOut = vectorLength(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]);
-        const bend = abs(
-          wrapAngle(
-            atan2(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) -
-              atan2(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]),
-          ),
-        );
-        if (bend > 0.001) {
-          radius = min(radius, (lengthIn + lengthOut) / 2 / bend);
-        }
-      }
-      return radius;
-    };
-    line = bezierLine(start, startDir, end, endDir, startHandle, endHandle);
-    let bestRadius = minTurnRadius(line);
-    if (bestRadius < 5) {
-      for (const startFactor of [0.36, 0.5, 0.7, 0.95]) {
-        for (const endFactor of [0.36, 0.5, 0.7, 0.95]) {
-          const candidate = bezierLine(start, startDir, end, endDir, chord * startFactor, chord * endFactor);
-          const radius = minTurnRadius(candidate);
-          if (radius > bestRadius * 1.05) {
-            bestRadius = radius;
-            line = candidate;
-          }
-        }
-      }
-    }
-    connector = buildPath(line, {
-      con: 1,
-      cl: junctionCluster(fromLane.a.to),
-      a: toLane.a,
-      ln: toLane.ln,
-      pa: fromLane,
-      turn: atan2(crossSine, dotCos),
-      sg: [],
-      st: [],
-    });
-    {
-      const packed = connector.q;
-      const speedLimits = [];
-      for (let i = 1; i < connector.n - 1; i++) {
-        const bend = abs(
-          wrapAngle(
-            atan2(packed[i * 4 + 4] - packed[i * 4], packed[i * 4 + 5] - packed[i * 4 + 1]) -
-              atan2(packed[i * 4] - packed[i * 4 - 4], packed[i * 4 + 1] - packed[i * 4 - 3]),
-          ),
-        );
-        const speedLimit = clamp(sqrt((2.3 * (packed[i * 4 + 7] - packed[i * 4 - 1])) / 2 / max(0.001, bend)), 2, 16);
-        if (speedLimit < 14) {
-          speedLimits.push([packed[i * 4 + 3], speedLimit]);
-        }
-      }
-      speedLimits.sort((first, second) => first[1] - second[1]);
-      for (const limit of speedLimits) {
-        if (!connector.lim.some((kept) => limit[1] * limit[1] > kept[1] * kept[1] + 2.4 * abs(limit[0] - kept[0]) - 1)) {
-          connector.lim.push(limit);
-        }
-      }
-    }
-    connector.R = bestRadius;
-    connectors.set(key, connector);
-    return connector;
-  };
-  const isDeadEndArc = (arc, depth = 7) => {
-    if (arc.dd !== undefined) {
-      return arc.dd;
-    }
-    if (depth < 1) {
-      return false;
-    }
-    const heading = headingAtEnd(arc.e, arc.d);
-    const isDeadEnd = outArcs(arc.to).every((following) => {
-      if (following.e === arc.e) {
-        return 1;
-      }
-      const followingHeading = headingAtEnd(following.e, following.d > 0 ? -1 : 1);
-      return (
-        (heading[0] * followingHeading[0] + heading[1] * followingHeading[1]) * arc.d * following.d < -0.86 ||
-        isDeadEndArc(following, depth - 1)
-      );
-    });
-    if (isDeadEnd || depth > 6) {
-      arc.dd = isDeadEnd;
-    }
-    return isDeadEnd;
-  };
+  const traffic = { nextId: 1, nextPathId: 1 };
+  const graph = createRoadGraph({ traffic, nodeIndex });
+  const { roadEdges, arcOf, outArcs, inArcs, junctionSetback, junctionCluster, innerCluster, isDeadEndArc } = graph;
+  const laneOf = createLanePaths({ traffic, graph, signals, city });
+  const { connectLanes, hasConnector } = createConnectors({ traffic, graph });
   const arcLoad = new Map();
   const chooseNextArc = (car, lane) => {
     const arc = lane.a;
@@ -778,7 +184,7 @@ export function createCarTraffic(env) {
         turnAngle = atan2(endSample[3] * hy - endSample[4] * hx, endSample[3] * hx + endSample[4] * hy);
       }
       const nextLane = laneOf(nextArc, chooseLaneIndex(lastLane, nextArc, turnAngle, car));
-      const isNewConnector = !connectors.has(lastLane.id * 1048576 + nextLane.id);
+      const isNewConnector = !hasConnector(lastLane, nextLane);
       const connector = connectLanes(lastLane, nextLane);
       if (isNewConnector && carriedStops.length && !lastLane.sg.some(([stopS]) => lastLane.len - stopS < 26)) {
         connector.sg.push([min(0, carriedStops[0][0]), carriedStops[0][1]]);
@@ -913,7 +319,7 @@ export function createCarTraffic(env) {
       dir: lane.a.d,
       r: lane.a.r,
       vk: 0.86 + colorSeed * 0.28,
-      id: nextId++,
+      id: traffic.nextId++,
       k: undefined,
       pt: -0,
       bd: undefined,
@@ -1696,7 +1102,7 @@ export function createCarTraffic(env) {
     }
     spawnField = sampleSpawnField(dt, roads, player.x, player.y);
     const wantedCars = spawnField ? min(MAX_CARS, spawnField.total * crowdFactor('car', weather) * env.k()) | 0 : 0;
-    traffic.want = wantedCars;
+    publicTraffic.want = wantedCars;
     if (env.pre) {
       env.pre(dt);
     }
@@ -2479,18 +1885,14 @@ export function createCarTraffic(env) {
   };
   const isSpotFree = (x, y) => !cars.some((car) => vectorLength(car.x - x, car.y - y) < 9 + car.bus);
   const resetTraffic = () => {
-    for (const node of nodes.values()) {
-      if (node.cl) {
-        node.cl.in.clear();
-      }
-    }
+    graph.clearJunctions();
     isWarm = 0;
     spawnField = null;
     sampleSpawnField.reset();
     resetTime = simTime;
   };
   let lastCount = 0;
-  const traffic = {
+  const publicTraffic = {
     want: 0,
     step(dt) {
       if (lastCount && !cars.length) {
@@ -2524,5 +1926,5 @@ export function createCarTraffic(env) {
       return simTime;
     },
   };
-  return traffic;
+  return publicTraffic;
 }
