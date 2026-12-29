@@ -24,11 +24,14 @@ pub fn module() -> String {
     let (client, server) = (table(&client), table(&server));
     format!(
         "// Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.\n\
-         import {{ {imports} }} from './wire.ts';\n\n\
+         import {{ {imports} }} from './wire.ts';\n\
+         import type {{ MessageOf, ValueOf }} from './wire.ts';\n\n\
          export const VERSION = {VERSION};\n\n\
          {declarations}\n\
          const CLIENT = {client};\n\
          const SERVER = {server};\n\n\
+         export type ClientMessage = MessageOf<typeof CLIENT>;\n\
+         export type ServerMessage = MessageOf<typeof SERVER>;\n\n\
          export const encode = createEncoder(CLIENT);\n\
          export const decode = createDecoder(SERVER);\n"
     )
@@ -38,7 +41,7 @@ fn table(catalog: &Catalog) -> String {
     let rows = catalog
         .iter()
         .map(|(code, name, shape)| format!("  {name}: [{code}, {}],\n", reference(shape)));
-    format!("{{\n{}}}", rows.collect::<String>())
+    format!("{{\n{}}} as const", rows.collect::<String>())
 }
 
 fn reference(shape: &Shape) -> String {
@@ -62,7 +65,10 @@ fn declare(shape: &Shape, plain: &mut BTreeSet<&'static str>, declared: &mut BTr
             plain.insert("choice");
             if declared.insert(name) {
                 let options = Vec::from_iter(options.iter().map(|option| format!("'{option}'"))).join(", ");
-                let _ = writeln!(out, "const {name} = choice([{options}]);");
+                let _ = writeln!(
+                    out,
+                    "const {name} = choice([{options}]);\nexport type {name} = ValueOf<typeof {name}>;"
+                );
             }
         }
         Shape::Record { name, fields } => {
@@ -77,7 +83,7 @@ fn declare(shape: &Shape, plain: &mut BTreeSet<&'static str>, declared: &mut BTr
                 });
                 let _ = writeln!(
                     out,
-                    "const {name} = record({{ {} }});",
+                    "const {name} = record({{ {} }});\nexport type {name} = ValueOf<typeof {name}>;",
                     Vec::from_iter(fields).join(", ")
                 );
             }
