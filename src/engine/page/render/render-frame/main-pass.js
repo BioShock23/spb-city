@@ -1,0 +1,121 @@
+import { HalfFloatType } from 'three';
+import { gs } from '../../ui/graphics-settings.js';
+import { currentSky, dayStateState } from '../../weather/day-state.js';
+import { sharedUniforms } from '../shared-uniforms.js';
+import { colorBufferType, inlineGrade, renderHeight, renderWidth, renderer } from '../webgl-renderer.js';
+import { shaderWarmup } from '../shader-queue.js';
+import { qualityLevelState, requestedQuality } from '../../boot/quality-level.js';
+import { exposureAdapter, neutralExposure, postPipeline, postProcessingState } from '../post-processing.js';
+import { drawPass } from '../draw-pass.js';
+import { clamp, lerp } from '../../../shared/math/scalar.js';
+import { trackOwnVehicle, trackTraffic } from './motion-tracks.js';
+import { renderFrameState, camera, gpuProfiler } from '../render-frame.js';
+
+export const gradeSettings = {};
+
+const exposureKey = () =>
+  currentSky.key * (1 - 0.36 * currentSky.night * currentSky.night * clamp((sharedUniforms.uCam.value.y - 25) / 110, 0, 1));
+
+/** экспозиция и цвет теней и света от неба */
+export const fillGrade = () => {
+  const grade = gradeSettings;
+  grade.exp = currentSky.exp;
+  grade.ghi = currentSky.ghi;
+  grade.gsh = currentSky.gsh;
+  grade.sat = currentSky.sat;
+};
+
+/** сцена сразу на экран: цвет считают сами материалы */
+export function drawInlineGraded(dt) {
+  const grade = gradeSettings;
+  grade.evs = gs.ev;
+  grade.warm = gs.warm;
+  grade.lens = gs.lens;
+  inlineGrade.begin(grade, renderWidth, renderHeight);
+  if (gpuProfiler && gpuProfiler.k) {
+    gpuProfiler.iso(() => drawPass('m', camera));
+  }
+  if (gpuProfiler) {
+    gpuProfiler.a('m');
+  }
+  renderer.setRenderTarget(null);
+  renderer.clear();
+  drawPass('m', camera);
+  postPipeline.unjit(camera);
+  inlineGrade.end(grade, renderWidth, renderHeight, exposureKey(), dt || 0.016, postProcessingState.exposureSnapFrames > 0);
+  if (gpuProfiler) {
+    gpuProfiler.z('m');
+    gpuProfiler.z('x');
+  }
+  postProcessingState.exposureSnapFrames =
+    Math.abs(currentSky.az - dayStateState.targetSky.az) > 1 || renderFrameState.framesSinceReset < 40
+      ? 1
+      : postProcessingState.exposureSnapFrames - 1;
+  if (shaderWarmup && shaderWarmup.on) {
+    shaderWarmup.step();
+  }
+}
+
+/** подстраивает экспозицию и заполняет настройки сборки кадра */
+const adaptExposure = (grade, dt) => {
+  postProcessingState.exposureDt += dt || 0.016;
+  if (
+    colorBufferType == HalfFloatType &&
+    (requestedQuality || postProcessingState.exposureSnapFrames > 0 || renderFrameState.framesSinceReset % 3 == 0)
+  ) {
+    exposureAdapter.step(
+      postPipeline.RT.texture,
+      currentSky.exp,
+      exposureKey(),
+      postProcessingState.exposureDt,
+      postProcessingState.exposureSnapFrames > 0,
+    );
+    postProcessingState.exposureDt = 0;
+  }
+  postProcessingState.exposureSnapFrames =
+    Math.abs(currentSky.az - dayStateState.targetSky.az) > 1 || renderFrameState.framesSinceReset < 40
+      ? 1
+      : postProcessingState.exposureSnapFrames - 1;
+  grade.ev = colorBufferType == HalfFloatType ? exposureAdapter.tex : neutralExposure;
+  grade.night = currentSky.night;
+  grade.shOn = qualityLevelState.economyLevel < 2;
+  grade.sunOn = currentSky.night < 0.6 && currentSky.wet < 0.5;
+  grade.shK =
+    (0.0005 + Math.max(0, 1 - sharedUniforms.uSun.value.y * 2.2) * 0.0014) * (1 - currentSky.wet * 0.8) * (1 - currentSky.win * 0.45);
+  grade.lampK = 1 + currentSky.wet * 0.2 + currentSky.win * 0.4;
+  grade.thr = 1.7 / currentSky.exp;
+  grade.bl = lerp(0.1, 0.16, currentSky.night);
+  grade.sub = false;
+};
+
+/** сцена в буфер, затем постобработка */
+export function drawPostProcessed(dt, pose) {
+  if (gpuProfiler && gpuProfiler.k) {
+    gpuProfiler.iso(() => drawPass('m', camera));
+  }
+  if (gpuProfiler) {
+    gpuProfiler.a('m');
+  }
+  renderer.setRenderTarget(postPipeline.RT);
+  renderer.clear();
+  drawPass('m', camera);
+  postPipeline.unjit(camera);
+  if (gpuProfiler) {
+    gpuProfiler.z('m');
+    gpuProfiler.a('p');
+  }
+  const grade = gradeSettings;
+  adaptExposure(grade, dt);
+  if (renderFrameState.framesSinceReset < 2) {
+    postPipeline.cut();
+  }
+  trackOwnVehicle();
+  if (postPipeline.taa && pose.height < 40) {
+    trackTraffic(pose.position);
+  }
+  postPipeline.run(camera, grade);
+  if (gpuProfiler) {
+    gpuProfiler.z('p');
+    gpuProfiler.z('x');
+  }
+}
