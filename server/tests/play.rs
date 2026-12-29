@@ -93,18 +93,14 @@ impl Client {
 }
 
 fn motion(x: f32) -> Motion {
-    let straight = Angle(0.0);
     Motion {
         at: 0.0,
         mode: Mode::Car,
-        look: 3,
         x,
         y: 0.0,
         height: 1.0,
         yaw: Angle(1.0),
-        pitch: straight,
-        roll: straight,
-        steer: straight,
+        pitch: Angle(0.0),
         vx: 5.0,
         vy: 0.0,
         spin: 0.0,

@@ -1,11 +1,11 @@
 // Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.
-import { angle, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.js';
+import { angle, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16 } from './wire.js';
 
 export const VERSION = 1;
 
 const Hello = record({ version: u16, name: text });
 const Mode = choice(['walk', 'car', 'boat', 'skate', 'tram', 'fly', 'wing', 'sub']);
-const Motion = record({ at: f64, mode: Mode, look: u8, x: f32, y: f32, height: f32, yaw: angle, pitch: angle, roll: angle, steer: angle, vx: f32, vy: f32, spin: f32 });
+const Motion = record({ at: f64, mode: Mode, x: f32, y: f32, height: f32, yaw: angle, pitch: angle, vx: f32, vy: f32, spin: f32 });
 const Ping = record({ stamp: f64 });
 const Person = record({ id: u16, name: text });
 const Welcome = record({ id: u16, time: f64, tick: u16, people: list(Person) });

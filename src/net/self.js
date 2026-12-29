@@ -1,0 +1,42 @@
+import { wrapAngle } from '../shared/angles.js';
+
+const EYES = 1.72;
+const EVERY = 50;
+const REMIND = 500;
+const LONG_GAP = 300;
+const JUMP = 25;
+
+const placeOf = ({ mode, pl, drv }) =>
+  mode === 'car'
+    ? { mode, x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
+    : { mode: mode === 'roof' || mode === 'top' ? 'walk' : mode, x: pl.x, y: pl.y, height: pl.y3 - EYES, yaw: pl.yaw, pitch: pl.pitch };
+
+const speedBetween = (from, to, time) => {
+  const [dx, dy] = [to.x - from.x, to.y - from.y];
+  if (from.mode !== to.mode || time > LONG_GAP || Math.hypot(dx, dy) > JUMP) return { vx: 0, vy: 0, spin: 0 };
+  const seconds = time / 1000;
+  return { vx: dx / seconds, vy: dy / seconds, spin: wrapAngle(to.yaw - from.yaw) / seconds };
+};
+
+const isSame = (a, b) => ['mode', 'x', 'y', 'height', 'yaw', 'pitch'].every((key) => a[key] === b[key]);
+
+/** Решает, когда и что рассказать серверу о своём движении. Стоящий на месте напоминает о себе реже. */
+export const createSelf = (game) => {
+  let last = null;
+  let resting = false;
+  return {
+    /** Движение для отправки или null, если рассказывать пока нечего. */
+    report(now, at) {
+      const time = last ? now - last.now : Infinity;
+      if (time < EVERY - 5) return null;
+      const place = placeOf(game);
+      const same = Boolean(last) && isSame(last.place, place);
+      if (same && resting && time < REMIND) return null;
+      const speed = last ? speedBetween(last.place, place, time) : { vx: 0, vy: 0, spin: 0 };
+      last = { now, place };
+      resting = same;
+      return { at, ...place, ...speed };
+    },
+    forget: () => (last = null),
+  };
+};

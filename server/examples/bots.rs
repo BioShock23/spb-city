@@ -103,18 +103,14 @@ fn circle(index: u16, time: f32, center: (f32, f32), at: f64) -> Motion {
     };
     let spin = speed / radius;
     let turn = (time * spin + f32::from(index) * 2.4).rem_euclid(TAU);
-    let straight = Angle(0.0);
     Motion {
         at,
         mode: if driving { Mode::Car } else { Mode::Walk },
-        look: index as u8,
         x: center.0 + radius * turn.sin(),
         y: center.1 + radius * turn.cos(),
         height: 0.0,
         yaw: Angle(turn + TAU / 4.0),
-        pitch: straight,
-        roll: straight,
-        steer: straight,
+        pitch: Angle(0.0),
         vx: speed * turn.cos(),
         vy: -speed * turn.sin(),
         spin,

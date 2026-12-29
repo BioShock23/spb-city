@@ -25,7 +25,7 @@ export const createTargets = (game, { crowd, fallen }) => {
       });
 
   const sceneTargets = (from) =>
-    game.SCN.L.filter(({ d, S }) => S?.men?.length && !S.bad && Math.hypot(d.x - from[0], d.y + from[2]) < SCENE_FAR)
+    game.SCN.L.filter(({ d, S }) => !d.untouchable && S?.men?.length && !S.bad && Math.hypot(d.x - from[0], d.y + from[2]) < SCENE_FAR)
       .flatMap(({ S }) => sceneMen(S));
 
   const lying = () => [...fallen.values()].filter((state) => !state.buried);

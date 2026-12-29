@@ -9,7 +9,7 @@ const hex = (bytes) => Buffer.from(bytes).toString('hex');
 const buffer = (name) => Uint8Array.from(Buffer.from(examples[name], 'hex')).buffer;
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-3, `${actual} вместо ${expected}`);
 
-const MOTION = { at: 1234.5, mode: 'car', look: 7, x: -1520.25, y: 880.5, height: 1.75, yaw: 1.5, pitch: -0.25, roll: 0, steer: -0.5, vx: 12.5, vy: -3, spin: 0.125 };
+const MOTION = { at: 1234.5, mode: 'car', x: -1520.25, y: 880.5, height: 1.75, yaw: 1.5, pitch: -0.25, vx: 12.5, vy: -3, spin: 0.125 };
 const PERSON = { id: 300, name: 'Ёжик 🦔' };
 
 test('браузер пишет те же байты, что и сервер', () => {

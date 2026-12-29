@@ -1,0 +1,58 @@
+import { decode, encode, VERSION } from './protocol.js';
+
+const FIRST_PAUSE = 1000;
+const LONGEST_PAUSE = 15000;
+const CLOGGED = 4096;
+const LONGEST_SILENCE = 8000;
+
+/** Соединение с сервером: здоровается, переподключается после обрыва, не копит устаревшие положения. */
+export const createLink = ({ url, name, open = (address) => new WebSocket(address), onMessage, onClose }) => {
+  let socket = null;
+  let pause = FIRST_PAUSE;
+  let ready = false;
+  let heard = 0;
+
+  const receive = ({ data }) => {
+    heard = performance.now();
+    const message = decode(data);
+    if (message.type === 'refused') pause = message.reason === 'version' ? Infinity : LONGEST_PAUSE;
+    if (message.type === 'welcome') [ready, pause] = [true, FIRST_PAUSE];
+    onMessage(message);
+  };
+
+  const connect = () => {
+    const current = open(url);
+    socket = current;
+    socket.binaryType = 'arraybuffer';
+    socket.onopen = () => socket.send(encode.hello({ version: VERSION, name }));
+    socket.onmessage = receive;
+    socket.onclose = () => {
+      if (socket !== current) return;
+      socket = null;
+      ready = false;
+      onClose();
+      if (pause === Infinity) return;
+      setTimeout(connect, pause);
+      pause = Math.min(pause * 2, LONGEST_PAUSE);
+    };
+  };
+  connect();
+
+  return {
+    get ready() {
+      return ready;
+    },
+    move: (motion) => ready && socket.bufferedAmount < CLOGGED && socket.send(encode.move(motion)),
+    /** Заодно замечает, что сервер давно молчит, и подключается заново. */
+    ping() {
+      if (!ready) return;
+      if (performance.now() - heard < LONGEST_SILENCE) {
+        socket.send(encode.ping({ stamp: performance.now() }));
+        return;
+      }
+      const silent = socket;
+      silent.onclose();
+      silent.close();
+    },
+  };
+};
