@@ -1,5 +1,5 @@
 const SLIDING = { at: [-0.025, 0.012, 0.02], turn: [0.03, 0.05, 0.34] };
-const CROUCHED = { at: [-0.006, 0.006, 0.012], turn: [0, 0.01, 0.06] };
+const CROUCHED = { at: [-0.02, 0.01, 0.016], turn: [0.02, 0.04, 0.3] };
 const STEADY = 0.3;
 const SMOOTH_RIDE = 0.65;
 

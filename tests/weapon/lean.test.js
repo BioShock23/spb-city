@@ -25,3 +25,14 @@ test('Lean_Sliding_TiltsWeaponAndSteadiesHands', () => {
   assert.ok(turn[2] > 0.3);
   assert.ok(steadiness(sliding) < 1 && shakySpeed(12, sliding) < 5);
 });
+
+test('Lean_Crouched_TiltsWeaponAlmostLikeSliding', () => {
+  // Arrange
+  const rollOf = (legs) => lean(HELD, legs).turn[2];
+
+  // Act
+  const [crouched, sliding] = [rollOf({ crouched: 1, sliding: 0 }), rollOf({ crouched: 1, sliding: 1 })];
+
+  // Assert
+  assert.ok(crouched > 0.25 && crouched <= sliding, `${crouched}`);
+});
