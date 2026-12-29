@@ -1,0 +1,81 @@
+import { addSidewalk } from './sidewalk.js';
+import { addRailing } from './railing.js';
+import { isOnExtraDeck } from '../../../shared/city/road-fixes.js';
+import { probeCrossingRoads } from './crossing-roads.js';
+
+/** края отрезка: тротуар с бордюром, боковая грань, перила */
+export function addRoadsides({ deck, segment, road, i, nodeCount, mesh }) {
+  const { isWaterBridge, outerHalf, girderBottom, isFootway, halfWidth, sidewalk, sideColor, undersideMaterial } = deck;
+  const { startNode, forEachRun, addStrip, dirX, dirY, vertexAt, upNormal, nearby, nodeAt } = segment;
+  for (const side of road.tr ? [] : road.in ? (road.br ? [-1] : []) : [-1, 1]) {
+    const sideNormal = [startNode.nx * side, 0, -startNode.ny * side];
+    forEachRun.out = (start, end, cover) => {
+      if (road.wide) {
+        return;
+      }
+      if (
+        !cover &&
+        isWaterBridge &&
+        isOnExtraDeck(
+          (start.x + end.x) / 2 + ((start.nx + end.nx) / 2) * outerHalf * side,
+          (start.y + end.y) / 2 + ((start.ny + end.ny) / 2) * outerHalf * side,
+          1.2,
+        )
+      ) {
+        cover = 1;
+      }
+      const rimLift = cover == 2 ? 0.045 : 0.22;
+      const bottomA = girderBottom(start);
+      const bottomB = girderBottom(end);
+      const edge = cover == 2 ? outerHalf + (road.br ? 0.9 : 1.7) : outerHalf;
+      if (cover == 2 && !isFootway) {
+        if (side > 0) {
+          addStrip(start, end, halfWidth - 0.05, edge, 0.045, 0, [70, 71, 74]);
+        } else {
+          addStrip(start, end, -edge, -halfWidth + 0.05, 0.045, 0, [70, 71, 74]);
+        }
+      } else if (sidewalk) {
+        addSidewalk({ segment, deck, start, end, i, nodeCount, side, mesh });
+      }
+      if (isFootway && cover == 2) {
+        return;
+      }
+      const isFlat = cover == 2;
+      const faceNormal = isFlat ? upNormal : sideNormal;
+      const faceMaterial = isFlat ? 0 : undersideMaterial;
+      const faceColor = isFlat ? [70, 71, 74] : sideColor;
+      const face = [
+        vertexAt(start, edge * side, bottomA, faceMaterial, faceNormal, faceColor, start.s, isFlat ? edge * side : bottomA),
+        vertexAt(end, edge * side, bottomB, faceMaterial, faceNormal, faceColor, end.s, isFlat ? edge * side : bottomB),
+        vertexAt(end, edge * side, end.z + rimLift, faceMaterial, faceNormal, faceColor, end.s, isFlat ? edge * side : end.z),
+        vertexAt(start, edge * side, start.z + rimLift, faceMaterial, faceNormal, faceColor, start.s, isFlat ? edge * side : start.z),
+      ];
+      if (side < 0) {
+        mesh.quad(...face);
+      } else {
+        mesh.quad(face[1], face[0], face[3], face[2]);
+      }
+      addRailing({ segment, deck, road, cover, start, end, side, faceNormal, mesh });
+    };
+    forEachRun((t) => {
+      if (!nearby.length) {
+        return 0;
+      }
+      const point = nodeAt(t);
+      const probeAt = (offset) =>
+        probeCrossingRoads(
+          road,
+          nearby,
+          point.x + point.nx * offset * side,
+          point.y + point.ny * offset * side,
+          point.z,
+          point.nx * side,
+          point.ny * side,
+          dirX,
+          dirY,
+        );
+      const hit = probeAt(outerHalf);
+      return isFootway ? (probeAt(0)[0] ? 2 : hit[1] ? 1 : 0) : hit[2] || probeAt(halfWidth + sidewalk * 0.5)[0] ? 2 : hit[1] ? 1 : 0;
+    });
+  }
+}
