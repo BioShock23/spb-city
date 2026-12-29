@@ -33,7 +33,7 @@ export const createLink = ({ url, name, game = 'city', open = (address) => new W
       onClose();
       if (pause === Infinity) return;
       setTimeout(connect, pause);
-      pause = Math.min(pause * 2, LONGEST_PAUSE);
+      pause = Math.min(Math.max(pause * 2, FIRST_PAUSE), LONGEST_PAUSE);
     };
   };
   connect();

@@ -55,6 +55,24 @@ test('Close_ServerGone_ReconnectsWithGrowingPauses', (context) => {
   assert.equal(sockets.length, 4);
 });
 
+test('Again_ServerGone_ConnectsAtOnceThenKeepsPauses', (context) => {
+  // Arrange
+  const { link, sockets, enter, wait } = createStand(context);
+  enter();
+
+  // Act
+  link.again();
+  wait(0);
+  const atOnce = sockets.length;
+  sockets.at(-1).onclose();
+  wait(500);
+  const tooSoon = sockets.length;
+  wait(500);
+
+  // Assert
+  assert.deepEqual([atOnce, tooSoon, sockets.length], [2, 2, 3]);
+});
+
 test('Ping_ServerSilentTooLong_ConnectsAgainOnce', (context) => {
   let now = 0;
   context.mock.method(performance, 'now', () => now);

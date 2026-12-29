@@ -30,6 +30,7 @@ use crate::world::{Limits, World};
 const ACROSS: f32 = 5000.0;
 const GATHERING: f64 = 40_000.0;
 const NEWCOMER: f64 = 10_000.0;
+const LONGEST_GATHERING: f64 = 90_000.0;
 const HURRY: f64 = 3000.0;
 const FAREWELL: f64 = 30_000.0;
 const CAMP: f32 = 25.0;
@@ -126,6 +127,8 @@ pub struct Battle {
     bags: Bags,
     fighters: BTreeMap<PlayerId, Fighter>,
     phase: Phase,
+    /// Дольше этого сбор не продлевают.
+    latest: f64,
     /// Когда кончится сбор, если не поторопят.
     deadline: f64,
     /// Когда вылет, если все готовы.
@@ -172,6 +175,7 @@ impl Battle {
             bags: Bags::default(),
             fighters: BTreeMap::new(),
             phase: Phase::Gathering,
+            latest: now + LONGEST_GATHERING / settings.pace,
             deadline: now + GATHERING / settings.pace,
             hurry: None,
             opened: 0.0,
@@ -304,7 +308,7 @@ impl Battle {
             return;
         }
         let (mode, weapon) = (motion.mode, motion.weapon);
-        if !self.world.travel(id, motion, now) || !self.is_on() {
+        if !self.world.travel(id, motion, now) {
             return;
         }
         if mode == Mode::Car
@@ -312,7 +316,8 @@ impl Battle {
         {
             self.garage.drive(id, motion);
         }
-        if weapon != Weapon::Empty
+        if self.is_on()
+            && weapon != Weapon::Empty
             && let Some(fighter) = self.fighters.get_mut(&id).filter(|fighter| !fighter.out)
         {
             fighter.weapon = weapon;
@@ -376,7 +381,7 @@ impl Battle {
             let away = |motion: &Motion| (motion.x - circle.x).hypot(motion.y - circle.y) > circle.radius;
             !self.is_spared(id, now) && self.world.motion(id).is_none_or(away)
         }));
-        outside.sort_by_key(|&id| self.world.level(id, now));
+        outside.sort_by_key(|&id| (self.world.level(id, now), !self.fighters[&id].bot));
         for id in outside {
             if self.phase != Phase::Fight {
                 return;
@@ -407,7 +412,7 @@ impl Battle {
         };
         fighter.out = true;
         let (kills, dropped) = (fighter.kills, fighter.weapon);
-        self.world.retire(id);
+        self.world.retire(id, now);
         if let Some(killer) = self.fighters.get_mut(&by) {
             killer.kills = killer.kills.saturating_add(1);
         }
@@ -578,7 +583,8 @@ impl Scenario for Battle {
         let person = self.world.join(name)?;
         let id = person.id;
         self.fighters.insert(id, Fighter::new(false));
-        self.deadline = self.deadline.max(now + NEWCOMER / self.settings.pace);
+        let extended = (now + NEWCOMER / self.settings.pace).min(self.latest);
+        self.deadline = self.deadline.max(extended);
         self.hurry_up(now);
         self.mail.send(To::Others(id), ServerMessage::Joined(person));
         self.tell_round(now);

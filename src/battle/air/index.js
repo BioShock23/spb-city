@@ -35,6 +35,10 @@ export const startAir = (game, { round, net, now }) => {
   };
 
   return {
+    pause() {
+      sound.motor(null, 1);
+      sound.wind(null, 1);
+    },
     step(_, dt) {
       const plane = round.plane(now());
       const { x, y, y3: height, yaw } = game.pl;

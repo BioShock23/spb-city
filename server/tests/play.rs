@@ -433,6 +433,23 @@ async fn crowded_server_and_old_browser_are_refused() {
 }
 
 #[tokio::test]
+async fn hello_of_the_previous_version_is_told_to_update() {
+    // Arrange
+    let address = start(1).await;
+    let mut client = Client::connect(address).await;
+
+    // Act
+    client
+        .0
+        .send(Message::Binary(vec![1, 9, 0, 1, 65].into()))
+        .await
+        .unwrap();
+
+    // Assert
+    assert!(matches!(client.next().await, Some(ServerMessage::Refused(refused)) if refused.reason == Reason::Version));
+}
+
+#[tokio::test]
 async fn nonsense_and_flood_end_only_their_own_connection() {
     let address = start(10).await;
     let (mut calm, _) = Client::enter(address, "").await;

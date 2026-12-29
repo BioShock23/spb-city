@@ -70,6 +70,10 @@ export const startLoot = (game, { round, net, weapon, health }) => {
 
   return {
     receive: (message) => receive[message.type]?.(message),
+    pause() {
+      healing.stop();
+      weapon.keepCalm(false);
+    },
     step(now, dt) {
       bags.all().forEach(settle);
       if (healing.step(dt, { able: isAble(), shots: weapon.shots })) {

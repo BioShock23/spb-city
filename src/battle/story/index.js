@@ -2,6 +2,7 @@ import { everyFrame } from '../../shared/frame.js';
 import { listenKeys } from './keys.js';
 import { describe } from './model.js';
 import { crossOver, inviteLink } from './passage.js';
+import { planeAt } from '../round.js';
 import { campPlace, chooseScreen, describeNews, FALL, isCard, lookAt, wayBack } from './rules.js';
 import { createScreen } from './screen.js';
 import { createWatch } from './watch.js';
@@ -47,20 +48,28 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   };
 
   const boardPlane = () => {
-    state.jumped = false;
+    Object.assign(state, { jumped: false, plane: round.plane(now()) });
     game.ride(() => (state.plane ? { ...state.plane, ...BEHIND_PLANE } : null));
   };
 
   const leap = () => {
     if (state.jumped || !state.plane) return;
     Object.assign(state, { jumped: true, jumpedAt: performance.now() });
+    game.keys.Space = false;
     game.glideFrom({ ...state.plane, yaw: game.pl.yaw });
+  };
+
+  /** Кто проспал весь полёт в свёрнутой вкладке, прыгает в его конце. */
+  const leapLate = () => {
+    if (round.phase !== 'fight' || round.result || game.mode !== 'plane') return;
+    state.plane = planeAt(round.data.flight, now());
+    leap();
   };
 
   const begin = {
     gathering: gather,
     flight: boardPlane,
-    fight: () => round.result || leap(),
+    fight: () => leapLate(),
     over: () => game.playSalute(SALUTE),
   };
 
@@ -157,7 +166,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   };
 
   const flyAlong = () => {
-    if (round.phase !== 'flight') return;
+    if (round.phase !== 'flight') return leapLate();
     state.plane = round.plane(now());
     if (now() >= round.data.flight.until) leap();
   };

@@ -329,6 +329,24 @@ fn deaths_give_places_from_the_last_to_the_winner() {
 }
 
 #[test]
+fn newcomers_do_not_delay_the_flight_forever() {
+    // Arrange
+    let mut stand = Stand::new(20);
+    stand.join();
+
+    // Act
+    for _ in 0..14 {
+        stand.pass(8000.0);
+        if let Some(id) = stand.join() {
+            stand.leave(id);
+        }
+    }
+
+    // Assert
+    assert_eq!(stand.battle.phase, Phase::Flight);
+}
+
+#[test]
 fn everyone_in_battle_is_seen_across_the_whole_ring() {
     // Arrange
     let mut stand = Stand::fighting(2, 2);
@@ -351,6 +369,7 @@ fn dead_is_gone_for_others_but_keeps_looking() {
 
     // Act
     stand.go(2, Mode::Plane, 300.0);
+    stand.pass(11_000.0);
 
     // Assert
     let seen = |id| Vec::from_iter(stand.battle.world.neighbors(id, stand.now).iter().map(|one| one.id));

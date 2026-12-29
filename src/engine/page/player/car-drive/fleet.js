@@ -87,6 +87,9 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
     /** все машины, где они и кто за рулём: { number, x, y, height, yaw, driver } */
     set(cars) {
       adoptLeftCar();
+      if (!cars.some(({ number }) => number === boarding)) {
+        boarding = 0;
+      }
       const standing = new Set(cars.filter(({ driver, number }) => !driver && number !== driven).map(({ number }) => number));
       for (const number of [...free.keys()]) {
         if (!standing.has(number) && number !== boarding) {

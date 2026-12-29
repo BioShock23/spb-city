@@ -46,7 +46,7 @@ export const createLife = ({ mortal = false } = {}) => {
     heal(left) {
       if (!state.dead && !state.out) state.value = Math.min(FULL, left);
     },
-    reset: () => Object.assign(state, FRESH),
+    reset: () => Object.assign(state, FRESH, { safe: state.safe }),
     /** Возвращает true в тот шаг, когда игрок ожил. */
     step(dt) {
       state.calm += dt;

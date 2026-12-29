@@ -13,6 +13,7 @@ const HASTE: f64 = 300.0;
 const REACH: f32 = 10.0;
 const OFFICERS: usize = 16;
 const STARS: u8 = 5;
+const LYING: f64 = 10_000.0;
 const BUMPERS: f32 = 30.0;
 const HARDEST_RAM: f32 = 60.0;
 
@@ -28,6 +29,8 @@ struct Player {
     bot: bool,
     /// Выбыл из боя: сам видит всё, его не видит никто.
     out: bool,
+    /// Где лежит погибший и до какого времени это видно.
+    body: Option<(Motion, f64)>,
     motion: Option<Motion>,
     heard: f64,
     health: Health,
@@ -71,6 +74,13 @@ impl Player {
         self.motion
             .as_ref()
             .filter(|motion| !self.out && motion.mode != Mode::Plane)
+    }
+
+    fn body(&self, now: f64) -> Option<&Motion> {
+        self.body
+            .as_ref()
+            .filter(|&&(_, until)| now < until)
+            .map(|(motion, _)| motion)
     }
 
     fn vulnerable(&self, now: f64, rules: Rules) -> bool {
@@ -141,6 +151,7 @@ impl World {
                 name: name.clone(),
                 bot,
                 out: false,
+                body: None,
                 motion: None,
                 heard: 0.0,
                 health: Health::new(self.rules),
@@ -247,10 +258,12 @@ impl World {
         }
     }
 
-    /// Выбывший остаётся зрителем.
-    pub fn retire(&mut self, id: PlayerId) {
+    /// Выбывший остаётся зрителем. Если он шёл пешком, его тело какое-то время лежит.
+    pub fn retire(&mut self, id: PlayerId, now: f64) {
         if let Some(player) = self.players.get_mut(&id) {
             player.out = true;
+            let fallen = player.motion.clone().filter(|motion| motion.mode == Mode::Walk);
+            player.body = fallen.map(|motion| (motion, now + LYING));
         }
     }
 
@@ -356,7 +369,9 @@ impl World {
             return Vec::new();
         };
         let mut near: Vec<_> = self
-            .shown()
+            .players
+            .iter()
+            .filter_map(|(&other, player)| Some((other, player.visible().or_else(|| player.body(now))?)))
             .filter(|&(other, _)| other != id)
             .map(|(other, motion)| ((motion.x - own.x).hypot(motion.y - own.y), other, motion))
             .filter(|&(distance, ..)| distance <= self.limits.sight)
@@ -366,7 +381,11 @@ impl World {
         near.into_iter()
             .map(|(_, id, motion)| Neighbor {
                 id,
-                health: self.players[&id].level(now),
+                health: if self.players[&id].out {
+                    0
+                } else {
+                    self.players[&id].level(now)
+                },
                 stars: self.players[&id].stars,
                 motion: motion.clone(),
             })
@@ -734,11 +753,13 @@ mod tests {
 
         // Act
         world.travel(2, plane, 0.0);
-        world.retire(3);
+        world.retire(3, 0.0);
 
         // Assert
-        assert_eq!(ids(&world.neighbors(1, 0.0)), [4]);
-        assert_eq!(ids(&world.neighbors(2, 0.0)), [1, 4]);
+        assert_eq!(world.neighbors(1, 0.0)[0].health, 0);
+        assert_eq!(ids(&world.neighbors(1, 0.0)), [3, 4]);
+        assert_eq!(ids(&world.neighbors(1, 11_000.0)), [4]);
+        assert_eq!(ids(&world.neighbors(2, 11_000.0)), [1, 4]);
         assert_eq!(world.dots().len(), 2);
         assert_eq!(world.witnesses(1), [2, 3, 4]);
         assert_eq!(

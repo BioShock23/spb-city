@@ -10,6 +10,7 @@ use tracing::info;
 use crate::hub::{Door, Entrance, Hub, Inbox};
 use crate::protocol::{ClientMessage, Game, Hello, PlayerId, Reason, Refused, ServerMessage, VERSION};
 
+const HELLO: u8 = 1;
 const GREETING: Duration = Duration::from_secs(5);
 const HEARTBEAT: Duration = Duration::from_secs(10);
 const SILENCE: Duration = Duration::from_secs(30);
@@ -51,12 +52,22 @@ async fn greet(socket: &mut WebSocket) -> Option<Hello> {
     let Ok(Some(Ok(Message::Binary(bytes)))) = timeout(GREETING, socket.recv()).await else {
         return None;
     };
-    match ClientMessage::decode(&bytes) {
-        Ok(ClientMessage::Hello(hello)) if hello.version == VERSION => return Some(hello),
-        Ok(ClientMessage::Hello(_)) => refuse(socket, Reason::Version).await,
-        _ => {}
+    if version_of(&bytes).is_some_and(|version| version != VERSION) {
+        refuse(socket, Reason::Version).await;
+        return None;
     }
-    None
+    match ClientMessage::decode(&bytes) {
+        Ok(ClientMessage::Hello(hello)) => Some(hello),
+        _ => None,
+    }
+}
+
+/// Версия в приветствии стоит первой и читается, даже если остальное у старого браузера устроено иначе.
+fn version_of(bytes: &[u8]) -> Option<u16> {
+    match *bytes {
+        [HELLO, low, high, ..] => Some(u16::from_le_bytes([low, high])),
+        _ => None,
+    }
 }
 
 async fn refuse(socket: &mut WebSocket, reason: Reason) {

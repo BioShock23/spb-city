@@ -32,20 +32,26 @@ const createStand = () => {
   const round = createRound();
   const health = { state: { cause: '' }, reset: () => log.resets++ };
   const story = startStory(game, { round, net: { link, peers }, now: clock.now, weapon: { reset: () => log.resets++ }, health });
-  const receive = (message) => {
+  const hear = (message) => {
     round.receive(message);
     story.receive(message);
+  };
+  const receive = (message) => {
+    hear(message);
     clock.frame();
   };
-  const enter = (phase, changes = {}) => receive({
+  const describe = (phase, changes = {}) => ({
     type: 'round', phase, until: clock.now() + 40000, place: 'Сенная', camp: { x: 100, y: 200, radius: 20 },
     flight: { x: 0, y: 0, height: 300, vx: 50, vy: 0, since: clock.now(), until: clock.now() + 10000 },
     zone: { stage: 1, from: { x: 0, y: 0, radius: 600 }, to: { x: 0, y: 0, radius: 300 }, since: clock.now() + 9e4, until: clock.now() + 2e5, harm: 1 },
     fighters: 20, left: 20, waiting: 2, ...changes,
   });
+  const enter = (phase, changes) => receive(describe(phase, changes));
   receive({ type: 'welcome', id: OWN });
   return {
     document, clock, game, link, log, marks, receive, enter,
+    /** Вкладка свёрнута: сообщения идут, кадров нет. */
+    hearHidden: (phase, changes) => hear(describe(phase, changes)),
     press(code) {
       const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true });
       document.body.dispatchEvent(event);
@@ -59,6 +65,19 @@ const createStand = () => {
     isOn: (screen) => document.body.classList.contains(`br-${screen}`),
   };
 };
+
+test('Fight_TabWasHiddenAllFlight_StillJumpsFromThePlane', () => {
+  // Arrange
+  const { clock, log, hearHidden } = createStand();
+  const flight = { x: 0, y: 0, height: 300, vx: 50, vy: 0, since: clock.now() - 20000, until: clock.now() - 10000 };
+
+  // Act
+  hearHidden('flight', { flight });
+  hearHidden('fight', { flight });
+
+  // Assert
+  assert.deepEqual(log.glides.map(({ x, y, height }) => ({ x: Math.round(x), y, height })), [{ x: 500, y: 0, height: 300 }]);
+});
 
 test('Gathering_Begins_BringsPlayerToCampWithFreshWeaponAndHealth', () => {
   // Arrange

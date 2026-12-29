@@ -63,6 +63,25 @@ test('KeyE_WeaponCrateWithBareHands_ArmsPlayer', async () => {
   assert.deepEqual([rig.weapon.state.name, rig.weapon.owned(), rig.shots.length], [crate.weapon, [crate.weapon], 1]);
 });
 
+test('KeyE_PressedTwiceAtTheCrate_DoesNotReachTheGame', async () => {
+  // Arrange
+  const rig = await start();
+  standAt(rig, crateWith(rig, (name) => name !== MEDKIT));
+  const heard = [];
+  addEventListener('keydown', ({ code }) => heard.push(code));
+
+  // Act
+  rig.key('KeyE');
+  rig.frames(6);
+  rig.key('KeyE');
+  const twice = heard.length;
+  rig.seconds(1);
+  rig.key('KeyE');
+
+  // Assert
+  assert.deepEqual([twice, heard.length], [0, 1]);
+});
+
 test('KeyE_MedkitCrates_StockHoldsThree', async () => {
   // Arrange
   const rig = await start();

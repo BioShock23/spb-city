@@ -76,6 +76,19 @@ test('Reset_AfterDeath_PlayerIsHealthyAndCanBeHurtAtOnce', async () => {
   assert.deepEqual([player.left(), player.health.state.out, player.body.classList.contains('out')], [70, false, false]);
 });
 
+test('Reset_ProtectedPlayer_StaysProtected', async () => {
+  // Arrange
+  const player = await createFighter();
+  player.health.protect(true);
+
+  // Act
+  player.health.reset();
+  player.health.hurt(30, 'Тест');
+
+  // Assert
+  assert.equal(player.left(), 100);
+});
+
 test('Heal_ServerDecides_NeverAboveFull', async () => {
   // Arrange
   const player = await createFighter();

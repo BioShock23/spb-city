@@ -2,6 +2,12 @@ import { clamp } from '../shared/math.js';
 
 const mix = (from, to, share) => from + (to - from) * share;
 
+/** Где самолёт на своей прямой. До вылета и после прилёта стоит на её концах. */
+export const planeAt = ({ x, y, height, vx, vy, since, until }, now) => {
+  const seconds = (clamp(now, since, until) - since) / 1000;
+  return { x: x + vx * seconds, y: y + vy * seconds, height, yaw: Math.atan2(vx, vy) };
+};
+
 /**
  * Что известно о бое: этап, самолёт, круг и чем бой кончился для игрока.
  * Всё время в миллисекундах часов сервера.
@@ -48,9 +54,7 @@ export const createRound = () => {
     /** Где сейчас самолёт: { x, y, height, yaw } или null, если он не летит. */
     plane(now) {
       if (data?.phase !== 'flight') return null;
-      const { x, y, height, vx, vy, since, until } = data.flight;
-      const seconds = (clamp(now, since, until) - since) / 1000;
-      return { x: x + vx * seconds, y: y + vy * seconds, height, yaw: Math.atan2(vx, vy) };
+      return planeAt(data.flight, now);
     },
     receive(message) {
       if (message.type === 'welcome') {

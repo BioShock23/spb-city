@@ -7,6 +7,7 @@ const REACH = 2.2;
 const STEP_UP = 2.5;
 const MARK_HEIGHT = 0.95;
 const REFILL = 180_000;
+const DOUBLE_PRESS = 600;
 const ANSWER_TIME = 1500;
 const NEWS_TIME = 1800;
 const DOT = 7;
@@ -97,9 +98,13 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
 
   const request = (find) => (isBag(find) ? lift?.(find.number) : ask?.({ column: find.column, row: find.row }));
 
+  /** Второе быстрое нажатие относится к той же находке, а не к спуску с крыши. */
+  let deaf = 0;
+
   const take = () => {
     const find = within();
-    if (!find) return false;
+    if (!find) return time < deaf;
+    deaf = time + DOUBLE_PRESS;
     if (isAsking()) return true;
     if (request(find)) asked = { id: idOf(find), until: time + ANSWER_TIME };
     else if (isBag(find)) empty(find.number, true);
