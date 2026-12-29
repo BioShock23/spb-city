@@ -1,0 +1,39 @@
+import { hooks } from '../../../../game.js';
+import { vectorLength } from '../../../shared/math/vector-length.js';
+import { groundHeightAt } from '../../city/ground-height.js';
+import { showToast, updateHud } from '../../ui/hud.js';
+import { placementState, player } from '../placement.js';
+import { moveOnColonnade, roofWalker } from '../roof-mode.js';
+import { citySound } from '../surroundings.js';
+
+/** кадр на крыше; с края можно упасть на улицу */
+export function walkOnRoof(dt, forward, sideways, isFast) {
+  const wasAirborne = roofWalker.air;
+  if (roofWalker.move(dt, forward, sideways, isFast)) {
+    placementState.playerMode = 'walk';
+    player.g = groundHeightAt(player.x, player.y, 30) ?? 0.15;
+    player.air = true;
+    updateHud();
+    showToast('Вниз вышло быстрее, чем по лестнице');
+  } else if (wasAirborne && !roofWalker.air) {
+    hooks.player.land(roofWalker.hit);
+  }
+  if (wasAirborne && !roofWalker.air && citySound.bump && roofWalker.hit > 5) {
+    citySound.bump(0.25);
+  }
+}
+
+/** кадр на колоннаде Исаакия: пол всегда на одной высоте */
+export function walkOnColonnade(dt, forward, sideways, isFast) {
+  const yawCos = Math.cos(player.yaw);
+  const yawSin = Math.sin(player.yaw);
+  const inputLength = Math.max(1, vectorLength(forward, sideways));
+  const step = ((isFast ? 5 : 2) / inputLength) * dt;
+  const previousX = player.x;
+  const previousY = player.y;
+  moveOnColonnade((yawSin * forward + yawCos * sideways) * step, (yawCos * forward - yawSin * sideways) * step);
+  const walkedDistance = vectorLength(player.x - previousX, player.y - previousY);
+  player.bob += walkedDistance * 1.75;
+  player.y3 = 46.72;
+  player.ry = 46.72 + Math.abs(Math.sin(player.bob)) * 0.04 * Math.min(1, walkedDistance / dt / 2);
+}
