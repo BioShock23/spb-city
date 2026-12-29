@@ -210,7 +210,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     const active = armed();
     hud.showWeapon(active);
     hud.showList(usable() && !matchMedia('(pointer:coarse)').matches, arsenal.slots, state.name, now);
-    if (battle) hud.showKits(kits.count);
+    if (battle) hud.showKits(kits);
     loot.step(now);
     if (active) hud.showCounter(state.name, ammo[state.name], Boolean(state.reload));
     else hud.hideCounter();

@@ -3,7 +3,13 @@ const LIMIT = 3;
 /** Запас аптечек. */
 export const createKits = () => {
   let count = 0;
+  let offered = false;
   return {
+    /** Пора лечиться: рядом с запасом стоит подсказка. */
+    get offered() {
+      return offered;
+    },
+    offer: (on) => (offered = on),
     get count() {
       return count;
     },
@@ -18,6 +24,7 @@ export const createKits = () => {
     },
     reset() {
       count = 0;
+      offered = false;
     },
   };
 };

@@ -109,6 +109,19 @@ test('Step_WoundedWhileHealing_GoesOn', () => {
   assert.deepEqual(stand.sent, [['heal', 50]]);
 });
 
+for (const [name, options, healing, offered] of [['Wounded', {}, false, true], ['Healthy', { value: 100 }, false, false], ['WithoutMedkit', { kits: 0 }, false, false], ['AlreadyHealing', {}, true, false]])
+  test(`Offer_${name}_${offered ? 'Shown' : 'Hidden'}`, () => {
+    // Arrange
+    const stand = createStand(options);
+    if (healing) stand.press();
+
+    // Act
+    stand.advance(0.2);
+
+    // Assert
+    assert.equal(stand.weapon.kits.offered, offered);
+  });
+
 for (const [name, options, shown] of [['Wounded', {}, true], ['Healthy', { value: 100 }, false], ['WithoutMedkit', { kits: 0 }, false]])
   test(`Button_${name}_ShownIs${shown}`, () => {
     // Arrange
