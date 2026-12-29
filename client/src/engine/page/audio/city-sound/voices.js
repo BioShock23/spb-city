@@ -1,4 +1,4 @@
-/** простые звуки, из которых собраны остальные: шумовая петля, тон, всплеск шума, колокол */
+/** простые звуки, из которых собраны остальные: шумовая петля, тон, всплеск шума */
 export function createVoices(audio) {
   const now = () => audio.context.currentTime;
   const makeLoopChannel = (noise, filterType, frequency, resonance = 0.7, withPan) => {
@@ -66,17 +66,5 @@ export function createVoices(audio) {
     gain.connect(audio.world);
     source.start(startTime, Math.random() * 2.5, duration + 0.05);
   };
-  const ringBell = (volume, pan = 0, pitch = 1) => {
-    for (const [frequency, partialVolume, partialDuration] of [
-      [220, 0.5, 5],
-      [440, 0.7, 4],
-      [528, 0.5, 3.2],
-      [660, 0.4, 2.6],
-      [880, 0.35, 2],
-      [1210, 0.2, 1.2],
-    ]) {
-      playTone(frequency * pitch, partialDuration, volume * partialVolume, pan);
-    }
-  };
-  return { now, makeLoopChannel, glide, playTone, playNoise, ringBell };
+  return { now, makeLoopChannel, glide, playTone, playNoise };
 }

@@ -1,3 +1,4 @@
+import { playClip } from './play-clip.js';
 import { createBeds } from './scape/beds.js';
 import { CALLERS, createRoll } from './scape/callers.js';
 import { bedLevels } from './scape/mood.js';
@@ -14,21 +15,12 @@ export function createScape(context, { city, world }, loadClip) {
     const clip = await loadClip(`city/${files[Math.floor(Math.random() * files.length)]}`);
     if (!clip) return;
     const away = distance[0] + Math.random() * (distance[1] - distance[0]);
-    const source = context.createBufferSource();
-    const air = context.createBiquadFilter();
-    const gain = context.createGain();
-    const panner = context.createStereoPanner();
-    source.buffer = clip;
-    source.playbackRate.value = 0.94 + Math.random() * 0.12;
-    air.type = 'lowpass';
-    air.frequency.value = 16000 / (1 + away / 45);
-    gain.gain.value = level / (1 + away / FULL);
-    panner.pan.value = Math.random() * 1.7 - 0.85;
-    source.connect(air);
-    air.connect(gain);
-    gain.connect(panner);
-    panner.connect(world);
-    source.start();
+    playClip(context, clip, world, {
+      level: level / (1 + away / FULL),
+      rate: 0.94 + Math.random() * 0.12,
+      pan: Math.random() * 1.7 - 0.85,
+      air: 16000 / (1 + away / 45),
+    });
   };
 
   return function update(place, dt) {

@@ -7,6 +7,7 @@ import { createSignals } from './city-sound/signals.js';
 import { createVoices } from './city-sound/voices.js';
 import { createMixer } from './mixer.js';
 import { createClips } from './clips.js';
+import { playClip } from './play-clip.js';
 import { createScape } from './scape.js';
 import { createSteps } from './steps.js';
 import { createTrafficVoices } from './traffic-voices.js';
@@ -18,6 +19,8 @@ export function createCitySound() {
   let scape;
   let traffic;
   let recordedStep;
+  let churchBell;
+  const strikeBell = (level, rate) => churchBell && playClip(audio.context, churchBell, audio.world, { level, rate, air: 3500 });
   const audio = {
     context: undefined,
     /** дорожки пульта: разовые звуки и постоянный фон */
@@ -38,9 +41,6 @@ export function createCitySound() {
   const signals = createSignals(audio, voices);
   const metroSound = createMetroSound(audio, voices);
   const startChannels = () => {
-    audio.channels.wind = makeLoopChannel(audio.brownNoise, 'bandpass', 320, 0.5);
-    audio.channels.rain = makeLoopChannel(audio.whiteNoise, 'highpass', 2600, 0.3);
-    audio.channels.rlow = makeLoopChannel(audio.whiteNoise, 'bandpass', 780, 0.5);
     audio.channels.engine = makeLoopChannel(audio.brownNoise, 'lowpass', 150, 2);
     audio.channels.railHiss = makeLoopChannel(audio.whiteNoise, 'bandpass', 1900, 3, 1);
     audio.channels.trainRumble = makeLoopChannel(audio.brownNoise, 'lowpass', 420, 2);
@@ -115,6 +115,8 @@ export function createCitySound() {
       traffic = createTrafficVoices(audio.context, mixer.city, loadClip);
       recordedStep = createSteps(audio.context, mixer.world, loadClip);
       signals.useBell(loadClip);
+      explosions.useThunder(loadClip);
+      loadClip('city/bell').then((clip) => (churchBell = clip));
       startChannels();
     },
     siren: signals.siren,
@@ -127,9 +129,9 @@ export function createCitySound() {
     thunder: explosions.thunder,
     cannon: explosions.cannon,
     step(surface) {
-      if (audio.isOn && (surface === 'roof' || !recordedStep?.(surface || 'stone'))) impacts.step(surface);
+      if (audio.isOn && !recordedStep?.(surface || 'stone')) impacts.step(surface);
     },
-    update: createAmbience(audio, voices),
+    update: createAmbience(audio, voices, strikeBell),
     /** фон места: что слышно вокруг, см. scape/mood.js */
     surround(place, dt) {
       if (scape && audio.isOn) scape(place, dt);

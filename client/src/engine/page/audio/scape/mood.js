@@ -7,9 +7,9 @@ const STROLLERS = 0.4;
 
 /**
  * Какой фон слышен в этом месте, громкость каждой записи от 0 до 1.
- * water, green, road: сколько вокруг воды, деревьев и дороги; space: на что похоже место, см. space.js.
+ * water, green, road: сколько вокруг воды, деревьев и дороги; speed: своя скорость в полёте и на катере, м/с; space: на что похоже место, см. space.js.
  */
-export const bedLevels = ({ water = 0, green = 0, road = 0, rain = 0, winter = false, night = false, height = 0, space }) => {
+export const bedLevels = ({ water = 0, green = 0, road = 0, rain = 0, winter = false, night = false, height = 0, speed = 0, space }) => {
   const low = 1 - clamp(height / SILENT_HEIGHT, 0, 1);
   const enclosed = space.yard;
   const busy = road * (1 - 0.85 * enclosed) * (night ? 0.35 : 1);
@@ -20,6 +20,8 @@ export const bedLevels = ({ water = 0, green = 0, road = 0, rain = 0, winter = f
     yard: night || rain > 0.4 ? 0 : low * enclosed * (winter ? 0.4 : 1),
     quay: winter ? 0 : low * clamp(water * 1.4 - 0.2, 0, 1),
     park: asleep ? 0 : low * clamp(green * 1.5 - 0.3, 0, 1) * (1 - 0.6 * road),
+    rain: rain * (0.35 + 0.65 * low) * (space.hall ? 0 : 1),
+    wind: space.hall ? 0 : clamp(Math.max(height / 90, rain * 0.35, winter ? 0.3 * space.open : 0.12 * water, speed / 45), 0, 1),
     night: night ? low * (1 - 0.6 * busy) * (winter ? 0.6 : 1) : 0,
   };
 };

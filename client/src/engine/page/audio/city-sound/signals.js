@@ -1,3 +1,5 @@
+import { playClip } from '../play-clip.js';
+
 /** сирена и трамвайный звонок */
 export function createSignals(audio, { now, glide }) {
   const createSirenChannel = () => {
@@ -66,16 +68,7 @@ export function createSignals(audio, { now, glide }) {
       if (!bell) {
         return;
       }
-      const source = audio.context.createBufferSource();
-      const gain = audio.context.createGain();
-      const panner = audio.context.createStereoPanner();
-      source.buffer = bell;
-      gain.gain.value = 0.4 / (1 + (tram.distance * tram.distance) / 500);
-      panner.pan.value = panAt(tram.x, tram.y);
-      source.connect(gain);
-      gain.connect(panner);
-      panner.connect(audio.world);
-      source.start();
+      playClip(audio.context, bell, audio.world, { level: 0.4 / (1 + (tram.distance * tram.distance) / 500), pan: panAt(tram.x, tram.y) });
     },
   };
 }

@@ -25,13 +25,18 @@
 - `yard.m4a`: детская площадка, https://freesound.org/s/860290/ (artemditkovsky)
 - `park.m4a`: парк в городе, Россия, https://freesound.org/s/856884/ (artemditkovsky)
 - `quay.m4a`: волна о бетонный пирс, https://freesound.org/s/838025/ (bruno.auzet)
-- `night.m4a`: ночной город у реки, https://freesound.org/s/385104/ (softwalls)
+- `night.m4a`: ночной перекрёсток, https://freesound.org/s/413949/ (kyles)
 - `gull-*.m4a`: https://freesound.org/s/317676/ (nikitralala)
 - `crow-*.m4a`: серая ворона, https://freesound.org/s/741366/ (Mish7913)
 - `sparrow-*.m4a`: https://freesound.org/s/628951/ (Kimskell)
 - `car-roll.m4a` (шины): https://freesound.org/s/726114/ (KVV_Audio), `car-wet.m4a` (мокрый асфальт): https://freesound.org/s/462862/ (Breviceps), `car-idle.m4a` (мотор): https://freesound.org/s/522225/ (Nox_Sound)
 - `tram.m4a`: трамвай на стрелке, https://freesound.org/s/698204/ (alexdarek), `tram-bell.m4a`: https://freesound.org/s/497561/ (16HPanskaWillheimova)
 - `step-stone-*.m4a`: https://freesound.org/s/205817/ (Yuval), `step-grass-*.m4a`: https://freesound.org/s/846017/ (outoftheboxcm), `step-snow-*.m4a`: https://freesound.org/s/553122/ (MPTSound)
+- `rain.m4a`: https://freesound.org/s/429690/ (PLukx), `wind.m4a`: https://freesound.org/s/573194/ (TRP)
+- `thunder-near-1.m4a`: https://freesound.org/s/434359/ (csengeri), `thunder-near-2.m4a`: https://freesound.org/s/161491/ (daveincamas), `thunder-far-1.m4a`: https://freesound.org/s/574386/ (TRP), `thunder-far-2.m4a`: https://freesound.org/s/570334/ (freemanwalking)
+- `bell.m4a`: колокол в Петербурге, https://freesound.org/s/239947/ (nikitralala)
+- `dog-*.m4a`: https://freesound.org/s/849570/ (spirit.zip), `siren.m4a`: https://freesound.org/s/568814/ (TRP), `ship.m4a`: https://freesound.org/s/573826/ (TRP), `door-*.m4a`: дверь во дворе, https://freesound.org/s/450789/ (kyles)
+- `step-roof-*.m4a`: https://freesound.org/s/455058/ (audioninja001), `splash.m4a`: https://freesound.org/s/364701/ (alegemaate)
 
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.
 

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createRoll } from '../../src/engine/page/audio/scape/callers.js';
 import { bedLevels } from '../../src/engine/page/audio/scape/mood.js';
-import { OPEN } from '../../src/engine/page/audio/space.js';
+import { HALL, OPEN } from '../../src/engine/page/audio/space.js';
 
 const YARD = { yard: 1, street: 0, open: 0, hall: 0 };
 const STREET = { yard: 0, street: 1, open: 0, hall: 0 };
@@ -24,9 +24,18 @@ for (const [name, place, expected] of [
     assert.equal(loudest(levels), expected, JSON.stringify(levels));
   });
 
-test('Mix_HighInTheSky_IsSilent', () => {
+test('Mix_HighInTheSky_OnlyWindIsLeft', () => {
   // Act
-  const levels = bedLevels({ water: 1, road: 1, green: 1, height: Infinity, space: OPEN });
+  const { wind, ...city } = bedLevels({ water: 1, road: 1, green: 1, height: 400, space: OPEN });
+
+  // Assert
+  assert.equal(wind, 1);
+  assert.deepEqual([...new Set(Object.values(city))], [0]);
+});
+
+test('Mix_MetroInStorm_NothingFromTheStreet', () => {
+  // Act
+  const levels = bedLevels({ rain: 1, height: Infinity, space: HALL });
 
   // Assert
   assert.deepEqual([...new Set(Object.values(levels))], [0]);

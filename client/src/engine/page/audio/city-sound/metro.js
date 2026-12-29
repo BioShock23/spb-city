@@ -26,9 +26,6 @@ export function createMetroSound(audio, { now, glide, playTone, playNoise }) {
       if (!audio.isOn) {
         return;
       }
-      for (const channelName of ['wind', 'rain', 'rlow']) {
-        glide(audio.channels[channelName].g, 0);
-      }
       const trainNoise = Math.max(metro.rideShake, metro.near * 0.8);
       glide(audio.channels.trainRumble.g, 0.05 + trainNoise * 0.6);
       audio.channels.trainRumble.frequency.setTargetAtTime(130 + trainNoise * 520, now(), 0.2);

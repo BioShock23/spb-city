@@ -11,6 +11,7 @@ import { isWaterAt } from '../city/ground-height.js';
 import { isInsideBuilding, isInsideLandmark } from './collision.js';
 import { roofWalker } from './roof-mode.js';
 import { showToast } from '../ui/hud.js';
+import { boatModeState } from './boat-mode.js';
 import { tramModeState } from './tram-mode.js';
 import { metroModeState } from './metro-mode.js';
 import { offerNearbyActions, showMetroAction } from './surroundings/action-buttons.js';
@@ -48,6 +49,10 @@ export function startSurroundings() {
 export { soundPan } from './surroundings/sound-pan.js';
 
 let soundDt = 0;
+
+/** с какой скоростью воздух шумит в ушах */
+const ownSpeed = () =>
+  placementState.playerMode == 'boat' ? Math.abs(boatModeState.boatSpeed) : placementState.playerMode == 'fly' ? flyVelocity.length() : 0;
 
 const probeSpace = createSpaceProbe((x, y) => isInsideBuilding(x, y) || isInsideLandmark(x, y));
 
@@ -100,7 +105,10 @@ export function stepSurroundings(dt) {
       dt,
     );
     citySound.place(OPEN);
-    citySound.surround({ height: player.eyeHeight, space: OPEN }, dt);
+    citySound.surround(
+      { height: player.eyeHeight, speed: ownSpeed(), rain: player.eyeHeight < 400 ? weather.pour : 0, space: OPEN },
+      dt,
+    );
     citySound.drive({ cars: [], tram: null }, dt);
     return;
   }
@@ -139,6 +147,7 @@ export function stepSurroundings(dt) {
       space,
       height: player.eyeHeight,
       rain: weather.pour,
+      speed: ownSpeed(),
       winter: currentSky.win > 0.5,
       night: currentSky.night > 0.5,
     },

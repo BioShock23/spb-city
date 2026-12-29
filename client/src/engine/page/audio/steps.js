@@ -1,5 +1,7 @@
-const SETS = { stone: ['step-stone', 6], grass: ['step-grass', 5], snow: ['step-snow', 6] };
-const LEVELS = { stone: 0.3, grass: 0.5, snow: 0.34 };
+import { playClip } from './play-clip.js';
+
+const SETS = { stone: ['step-stone', 6], grass: ['step-grass', 5], snow: ['step-snow', 6], roof: ['step-roof', 6] };
+const LEVELS = { stone: 0.3, grass: 0.5, snow: 0.34, roof: 0.3 };
 const RUN = 0.3;
 const STROLL = 0.75;
 
@@ -26,17 +28,11 @@ export function createSteps(context, output, loadClip) {
     const now = context.currentTime;
     const force = stepForce(now - steppedAt);
     steppedAt = now;
-    const source = context.createBufferSource();
-    const gain = context.createGain();
-    const panner = context.createStereoPanner();
-    source.buffer = set[index];
-    source.playbackRate.value = 0.93 + Math.random() * 0.14;
-    gain.gain.value = LEVELS[surface] * force * (0.85 + Math.random() * 0.3);
-    panner.pan.value = side * 0.12;
-    source.connect(gain);
-    gain.connect(panner);
-    panner.connect(output);
-    source.start();
+    playClip(context, set[index], output, {
+      level: LEVELS[surface] * force * (0.85 + Math.random() * 0.3),
+      rate: 0.93 + Math.random() * 0.14,
+      pan: side * 0.12,
+    });
     return true;
   };
 }
