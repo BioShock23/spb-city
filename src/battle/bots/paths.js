@@ -147,5 +147,3 @@ export const createPaths = (ground) => {
     },
   };
 };
-
-export const lengthOf = (path, from) => path.reduce(({ sum, last }, point) => ({ sum: sum + Math.hypot(point.x - last.x, point.y - last.y), last: point }), { sum: 0, last: from }).sum;

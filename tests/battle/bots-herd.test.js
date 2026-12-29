@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { createFlow } from '../../src/battle/bots/flow.js';
 import { createGround } from '../../src/battle/bots/ground.js';
 import { createPaths } from '../../src/battle/bots/paths.js';
+import { createWalk } from '../../src/battle/bots/walk.js';
 import { WEAPONS } from '../../src/weapon/catalog.js';
 import { createYard, createYardGame, describeRound, motion } from '../support/bots-yard.js';
 
@@ -241,4 +242,23 @@ test('Zone_BotOutsideCircle_RunsInsideAroundHouse', () => {
   // Assert
   const { x, y } = yard.bots.bots.get(1);
   assert.ok(Math.hypot(x - circle.x, y - circle.y) < circle.radius);
+});
+
+test('Follow_CornerInsideTurn_ReachesEndWithoutGettingStuck', () => {
+  // Arrange
+  const ground = prepared({ houses: [[-40, 3, 0, 40]] });
+  const walk = createWalk({ ground, slide: (x, y, toX, toY) => (ground.isClear({ x, y }, { x: toX, y: toY }) ? [toX, toY] : [x, y]), cars: () => [] });
+  const end = { x: -30, y: 45 };
+  const bot = { x: 6, y: -20, height: 0.15, yaw: 0, side: 1, stuck: 0, path: [{ x: 2.25, y: 42.75 }, end] };
+  let worst = 0;
+
+  // Act
+  for (let i = 0; i < 60 * 40 && bot.path.length; i++) {
+    walk.follow(bot, 5, 1 / 60);
+    worst = Math.max(worst, bot.stuck);
+  }
+
+  // Assert
+  assert.ok(Math.hypot(bot.x - end.x, bot.y - end.y) < 1.1);
+  assert.ok(worst < 0.5);
 });

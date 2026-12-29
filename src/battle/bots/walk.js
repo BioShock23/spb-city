@@ -3,10 +3,12 @@ import { wrapAngle } from '../../shared/angles.js';
 const TURNS = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3];
 const TURN_SPEED = 7;
 const PASSED = 1;
+const REACHED = 0.15;
 const PERSONAL = 1.7;
 const PUSH = 1.4;
 const CAR = 2.4;
 const CLIMB = 12;
+const WEDGED = 0.6;
 
 export const turnTo = (bot, yaw, dt, speed = TURN_SPEED) => {
   const turn = wrapAngle(yaw - bot.yaw);
@@ -30,6 +32,9 @@ export const createWalk = ({ ground, slide, cars }) => {
     return true;
   };
 
+  /** Угол дома бывает уже клетки карты, и бот в него упирается. Застрявший идёт по карте, не глядя на стены: сквозь дом она не пустит. */
+  const move = (bot, x, y) => (bot.stuck > WEDGED && ground.isClear(bot, { x, y }) ? [x, y] : slide(bot.x, bot.y, x, y));
+
   /** Шаг к точке. Возвращает направление шага или null, если идти некуда. */
   const stepTo = (bot, point, pace, dt) => {
     const away = Math.hypot(point.x - bot.x, point.y - bot.y);
@@ -38,11 +43,17 @@ export const createWalk = ({ ground, slide, cars }) => {
     const heading = headingTo(bot, point);
     for (const turn of TURNS) {
       const way = heading + turn * bot.side;
-      const [x, y] = slide(bot.x, bot.y, bot.x + Math.sin(way) * length, bot.y + Math.cos(way) * length);
+      const [x, y] = move(bot, bot.x + Math.sin(way) * length, bot.y + Math.cos(way) * length);
       if (isBlocked(bot, x, y) || !place(bot, x, y, dt)) continue;
       return way;
     }
     return null;
+  };
+
+  /** Угол можно срезать, только если дальше прямая дорога, иначе надо дойти до самой точки. */
+  const isPassed = (bot, [point, next]) => {
+    const away = Math.hypot(point.x - bot.x, point.y - bot.y);
+    return away < REACHED || (away < PASSED && (!next || ground.isClear(bot, next)));
   };
 
   return {
@@ -50,12 +61,14 @@ export const createWalk = ({ ground, slide, cars }) => {
     /** Идёт по списку точек. Возвращает направление шага или null, когда стоит. */
     follow(bot, pace, dt) {
       const { path } = bot;
-      while (path.length && Math.hypot(path[0].x - bot.x, path[0].y - bot.y) < PASSED) path.shift();
+      while (path.length && isPassed(bot, path)) path.shift();
       if (!path.length) return null;
-      const before = Math.hypot(path[0].x - bot.x, path[0].y - bot.y);
-      const way = stepTo(bot, path[0], pace, dt);
-      const gained = before - Math.hypot(path[0].x - bot.x, path[0].y - bot.y);
-      bot.stuck = gained < pace * dt * 0.3 ? bot.stuck + dt : Math.max(0, bot.stuck - dt * 2);
+      const [point] = path;
+      if (bot.leg?.point !== point) bot.leg = { point, best: Infinity };
+      const way = stepTo(bot, point, pace, dt);
+      const away = Math.hypot(point.x - bot.x, point.y - bot.y);
+      bot.stuck = away < bot.leg.best ? Math.max(0, bot.stuck - dt * 2) : bot.stuck + dt;
+      bot.leg.best = Math.min(bot.leg.best, away);
       return way;
     },
     keepApart(bot, others, dt) {

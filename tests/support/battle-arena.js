@@ -11,36 +11,6 @@ const HEART = 0.6;
 const START = 1000;
 /** Как на сервере, server/src/battle/ring.rs: сколько секунд круг ждёт, сжимается, до какого радиуса и сколько отнимает снаружи. */
 const STAGES = [[75, 50, 350, 1], [45, 40, 190, 3], [35, 30, 90, 5], [25, 25, 35, 8], [15, 30, 0, 12]];
-const SHARES = { pistol: 10, mp9: 8, apc9: 8, shotgun: 8, beretta: 6, rifle: 6, scar: 3, aa12: 3, mrad: 1, barrett: 1, medkit: 23 };
-const KINDS = Object.entries(SHARES).flatMap(([name, share]) => Array(share).fill(name));
-const CELL = 50;
-const ORIGIN = 2000;
-
-/** Сетка ящиков боя: клетка 50 метров, треть ящиков с аптечками. */
-export const createBattleGrid = (seed) => {
-  const cellAt = (x, y) => ({ column: Math.floor(x / CELL) + ORIGIN, row: Math.floor(y / CELL) + ORIGIN });
-  return {
-    size: CELL,
-    cellsAround(x, y, reach) {
-      const { column, row } = cellAt(x, y);
-      const cells = [];
-      for (let right = -reach; right <= reach; right++) for (let up = -reach; up <= reach; up++) cells.push({ column: column + right, row: row + up });
-      return cells;
-    },
-    placeCrate(game, cell) {
-      const random = createRandom(cell.column * 7919 + cell.row * 104729 + seed);
-      for (let i = 0; i < 8; i++) {
-        const spot = game.freeAt((cell.column - ORIGIN + random()) * CELL, (cell.row - ORIGIN + random()) * CELL, 0.8);
-        if (!spot) continue;
-        const { column, row } = cellAt(...spot);
-        if (column !== cell.column || row !== cell.row || !game.streetAt(...spot, 10)) continue;
-        return { ...cell, x: spot[0], y: spot[1], weapon: KINDS[Math.floor(random() * KINDS.length)] };
-      }
-      return null;
-    },
-  };
-};
-
 const powerAt = (distance, [full, none] = [Infinity, Infinity]) => (distance <= full ? 1 : Math.max(0, (none - distance) / (none - full)));
 
 /** Сервер боя в миниатюре: круг, урон, ящики, места. Боты и правила их выстрелов настоящие. */
@@ -50,7 +20,6 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
   const start = { ...middle, radius };
   const angle = random() * Math.PI * 2;
   const long = (radius + 75) * 2;
-  const grid = createBattleGrid(seed);
   const flight = { x: middle.x - (Math.sin(angle) * long) / 2, y: middle.y - (Math.cos(angle) * long) / 2, height, vx: Math.sin(angle) * SPEED, vy: Math.cos(angle) * SPEED, since: now + 1000, until: now + 1000 + (long / SPEED) * 1000 };
   const fighters = new Map();
   const opened = new Map();
@@ -70,7 +39,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
       botShoot: (id, shot) => shoot(id, shot),
       botTake: (id, cell) => take(id, cell),
     };
-    client.bots = startBots(seat, { round, net: { link }, now: () => now, random: createRandom(seed * 31 + i), grid });
+    client.bots = startBots(seat, { round, net: { link }, now: () => now, random: createRandom(seed * 31 + i) });
     client.receive = (message) => {
       round.receive(message);
       client.bots.receive(message);

@@ -1,15 +1,12 @@
-import * as grids from '../../weapon/crates/grid.js';
+import { BATTLE, keyOf } from '../../weapon/crates/grid.js';
 import { isGun } from './gun.js';
 
 const SPARE = 30;
 const EVERY = 2;
 
-/** Сетка ящиков та же, что у игрока: боевая, если она есть, иначе городская. Отсюда она попадает к ботам. */
-const battle = grids['BATTLE'];
-const { cellsAround, placeCrate } = battle ?? grids;
-const GRID = { cellsAround, placeCrate, size: battle ? 50 : 90 };
+/** Боевая сетка ящиков, та же, что у игрока. size и ORIGIN как в ней. */
+const GRID = { ...BATTLE, size: 50 };
 const ORIGIN = 2000;
-const { keyOf } = grids;
 
 /** Ящики с оружием на всём поле боя. Место ищется долго, поэтому за пару кадров добавляется одна клетка, начиная с середины. */
 export const createBotCrates = (game, ground, grid = GRID) => {
