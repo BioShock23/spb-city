@@ -10,13 +10,15 @@ import { currentSky } from '../weather/day-state.js';
 import { gs } from '../ui/graphics-settings.js';
 import { propGeometriesState } from '../props/prop-geometries.js';
 
+/** чем части вокруг движка добавляют в город свои сетки */
+export const renderTools = {
+  add: (...mesh) => addMesh(...mesh),
+  Geometry: InstancedBufferGeometry,
+  Attribute: BufferAttribute,
+  InstancedAttribute: InstancedBufferAttribute,
+};
+
 export function drawPeople(dt) {
-  const renderTools = {
-    add: addMesh,
-    Geometry: InstancedBufferGeometry,
-    Attribute: BufferAttribute,
-    InstancedAttribute: InstancedBufferAttribute,
-  };
   hooks.drawWorld(renderTools);
   walkersState.crowd.draw(
     hooks

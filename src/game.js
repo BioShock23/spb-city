@@ -1,6 +1,7 @@
 import gunModels from 'gun-models';
 
 import { startBattle } from './battle/index.js';
+import { startShotArrow } from './battle/hit/index.js';
 import { isBattle } from './battle/mode.js';
 import { startEntry } from './battle/story/entry.js';
 import { createCrashSound } from './car/crash-sound.js';
@@ -76,7 +77,8 @@ const start = (game, { crowd, look }) => {
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
   }
   const server = chooseServer(location);
-  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, crash, police: () => police, onStruck: (from) => police?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
+  const hit = battling ? startShotArrow(game) : police;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, weapon, health, car, people }));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {

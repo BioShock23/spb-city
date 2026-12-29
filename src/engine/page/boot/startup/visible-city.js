@@ -1,6 +1,8 @@
+import { hooks } from '../../../../game.js';
 import { tileIndexAt } from '../../../shared/city/grid.js';
 import { stepPalaceBridge } from '../../city/ground-height.js';
 import { stepFestival } from '../../places/river-festival.js';
+import { renderTools } from '../../people/walkers.js';
 import { prepareWallSegments } from '../../player/collision.js';
 import { movementState } from '../../player/movement.js';
 import { placementState, player } from '../../player/placement.js';
@@ -59,6 +61,7 @@ export function stepVisibleCity(dt) {
     });
   }
   runGuarded('машина', () => stepCar(dt));
+  runGuarded('небо', () => hooks.drawSky(renderTools));
   runGuarded('кошка', () => refreshRoofCatSpot());
   if (placementState.playerMode != 'intro' && !placementState.pendingJump) {
     const animalsDt = updateScheduler.go('ct', dt);

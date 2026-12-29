@@ -14,6 +14,7 @@ import { detailTiles, tiles } from '../tiles/tile-streaming.js';
 import { setLeanMode, visibilityState } from '../tiles/visibility.js';
 import { jumpWhenReady, placePlayer, placementState, player } from '../player/placement.js';
 import { isWaterAt } from '../city/ground-height.js';
+import { isCarried } from '../player/air-modes.js';
 import { enterBoat } from '../player/boat-mode.js';
 import { climbRoof, roofWalker } from '../player/roof-mode.js';
 import { updateHud } from '../ui/hud.js';
@@ -144,7 +145,7 @@ export const saveResumeState = () => {
           y: player.y,
           a: (player.yaw * 180) / Math.PI,
           h: placementState.playerMode == 'fly' ? player.y3 : 0,
-          m: placementState.playerMode,
+          m: isCarried(placementState.playerMode) ? 'walk' : placementState.playerMode,
           t: dayStateState.timeOfDayKey,
           at: Date.now(),
           n: resumeState ? resumeState.n : 0,

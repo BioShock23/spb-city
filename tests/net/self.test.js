@@ -54,3 +54,18 @@ test('Report_TeleportOrChangeOfMode_HasNoSpeed', () => {
 test('Report_OnRoof_IsWalking', () => {
   assert.equal(createSelf(Object.assign(createGame(), { mode: 'roof' })).report(0, 0).mode, 'walk');
 });
+
+test('Report_InPlaneOrGliding_TellsOwnModeAndHeight', () => {
+  for (const mode of ['plane', 'glide']) {
+    // Arrange
+    const game = createGame();
+    Object.assign(game, { mode });
+    game.pl.y3 = 201.72;
+
+    // Act
+    const report = createSelf(game).report(0, 0);
+
+    // Assert
+    assert.deepEqual([report.mode, Math.round(report.height)], [mode, 200]);
+  }
+});
