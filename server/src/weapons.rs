@@ -2,7 +2,7 @@ use crate::protocol::Weapon;
 
 const THROUGH_CAR: f32 = 0.5;
 
-/// Скорострельность и дробь те же, что в браузере: src/weapon/catalog.js.
+/// Скорострельность и дробь те же, что в браузере: src/weapon/catalog.ts.
 pub struct Rules {
     pub interval: f64,
     pub rays: usize,

@@ -1,0 +1,329 @@
+// @ts-nocheck
+import { everyFrame } from '../shared/frame.ts';
+import { clamp } from '../shared/math.ts';
+import { spread } from '../shared/random.ts';
+import { SCREENS } from '../ui/screens.ts';
+import { createBallistics } from '../world/ballistics.ts';
+import { createImpact } from '../world/impacts.ts';
+import { createAccuracy, createSway } from './accuracy.ts';
+import { createAim, WALK } from './aim.ts';
+import { BARE, createArsenal, START } from './arsenal.ts';
+import { createBags } from './bags.ts';
+import { createBench } from './bench.ts';
+import { WEAPONS } from './catalog.ts';
+import { BATTLE, CITY } from './crates/grid.ts';
+import { createKits } from './crates/kits.ts';
+import { createCrates } from './crates.ts';
+import { createHipfire, scatter } from './hipfire.ts';
+import { createHud } from './hud.ts';
+import { ICONS } from './icons.ts';
+import { listenInput } from './input.ts';
+import { lean, shakySpeed, steadiness, UPRIGHT } from './lean.ts';
+import { createLoot } from './loot.ts';
+import { refit } from './magazine.ts';
+import { createWeaponModels } from './models.ts';
+import { createModules } from './modules.ts';
+import { createOptics } from './optics.ts';
+import { FALL_TIME } from './parts.ts';
+import { createPicture } from './picture.ts';
+import { climbView, createStance, followPlayer, followPose, holdWeapon, poseOf, shakeView, takeInHands } from './pose.ts';
+import { breadthOf } from './projection.ts';
+import { TRACER_LIFE } from './quads.ts';
+import { createRecoil } from './recoil.ts';
+import { createRenderer } from './renderer.ts';
+import { createShells } from './shells.ts';
+import { createSmoke } from './smoke.ts';
+import { createSprint } from './sprint.ts';
+import * as mechanics from './trigger.ts';
+import { createGunVoice } from './voice.ts';
+import { createVolley } from './volley.ts';
+
+const MODES = new Set(['walk', 'roof', 'top', 'boat']);
+const LONGEST_FRAME = 0.05;
+/** Толчок, с которым модуль встаёт на место. */
+/** Модуль защёлкнулся: оружие подпрыгивает и чуть перекатывается в руках. */
+const SEATED = { lift: 0.012, back: 0.012, pitch: 0.05, roll: 0.11 };
+
+/**
+ * Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null.
+ * outfit: с чем начать, battle: идёт бой, руки пустые, в ящиках другое.
+ * footwork: присел игрок или скользит, см. src/player/footwork.ts.
+ * askCrate(cell) просит сервер отдать ящик и возвращает true, если тот ответит.
+ */
+export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate, footwork = UPRIGHT, battle = false, outfit = battle ? BARE : START }) => {
+  const hud = createHud();
+  const renderer = createRenderer(hud.canvas);
+  if (!renderer) return null;
+  const ballistics = createBallistics(game, people);
+  const world = { trace: ballistics.trace, impact: createImpact(game, people, ballistics) };
+  const volley = createVolley({ people, world, witness });
+  const voice = createGunVoice(game);
+  const optics = createOptics(game);
+  const smoke = createSmoke();
+  const sprint = createSprint({ battle });
+  const hipfire = createHipfire();
+  const accuracy = createAccuracy();
+  const sway = createSway();
+  const aim = createAim();
+  const models = createWeaponModels(gunModels);
+  const draw = createPicture(game, renderer, models);
+  const shells = createShells(game, { onLand: (name, loudness) => voice.play('casing', name, loudness) });
+  const arsenal = createArsenal(outfit);
+  const modules = createModules();
+  const { ammo } = arsenal;
+  const state = { ...mechanics.createTrigger(), name: arsenal.slots[0], aiming: false, tracers: [] };
+  const stance = createStance();
+  const kits = createKits();
+  const bags = createBags();
+  let askBag = () => false;
+  let shots = 0;
+  let calm = false;
+  let breathless = false;
+  let recoil = state.name && createRecoil(state.name);
+  let held = null;
+  let fallen = [];
+
+  const weaponNow = () => modules.weapon(state.name);
+  const viewNow = () => modules.view(state.name);
+  const usable = () => MODES.has(game.mode) && !document.body.matches(`${SCREENS},.dead,.out`) && !document.querySelector('#map.on');
+  const armed = () => Boolean(state.name && usable());
+
+  const coneNow = () => {
+    const factors = modules.factors(state.name);
+    const [hip, aimed] = [hipfire.cone(state.name) * steadiness(footwork) * factors.hip, accuracy.cone(state.name, footwork.crouched) * factors.cone];
+    return hip + (aimed - hip) * aim.value;
+  };
+
+  const placeNow = () => held ?? { offset: weaponNow().at, turn: weaponNow().turn };
+
+  const eject = () => {
+    const weapon = weaponNow();
+    const [right, up, back] = optics.axes(placeNow());
+    const [aside, above, behind] = [2.3, 1.7, 0.35].map((speed) => speed * weapon.toss * (0.8 + Math.random() * 0.4));
+    const speed = right.map((value, i) => value * aside + up[i] * above + back[i] * behind);
+    shells.add(state.name, { at: optics.point(placeNow(), weapon.port), speed, yaw: game.player.yaw });
+  };
+
+  const shoot = () => {
+    const weapon = weaponNow();
+    const muzzle = optics.point(placeNow(), weapon.muzzle);
+    const cone = coneNow();
+    const directions = Array.from({ length: weapon.pellets ?? 1 }, () => optics.through(scatter(cone)));
+    const hits = volley(weapon, optics.eye(), directions);
+    for (const { point } of hits) state.tracers.push({ from: muzzle, to: point, age: 0 });
+    shots++;
+    onShot?.(state.name, hits, Boolean(weapon.quiet));
+    if (!weapon.cycle) eject();
+    Object.assign(stance, { slide: 1, flash: 1, flashTurn: Math.random() * 3 });
+    recoil.shot(modules.factors(state.name).kick);
+    sprint.interrupt();
+    hipfire.shot(state.name);
+    accuracy.shot(state.name);
+    smoke.shot(muzzle, optics.barrel(placeNow()), weapon.smoke);
+    stance.rise += weapon.climb * (0.8 + Math.random() * 0.4);
+    game.player.yaw += spread(weapon.climb * 0.45);
+    voice.play(weapon.quiet ? 'quiet' : 'shot', state.name);
+  };
+
+  const reload = () => {
+    if (armed() && !bench.open) mechanics.beginReload(state, weaponNow(), ammo[state.name]);
+  };
+
+  const reactions = {
+    sound: ({ step }) => voice.play(step, state.name),
+    nudge: ({ nudge }) => recoil.nudge(nudge),
+    pump: ({ stage }) => recoil.pump(stage),
+    drop: ({ drop }) => held && fallen.push({ ...drop, ...held, name: state.name, part: modules.magazine(state.name), age: 0 }),
+    eject,
+    shot: shoot,
+    reload,
+  };
+  const react = (events) => {
+    for (const event of events) reactions[event.type](event);
+  };
+
+  const bench = createBench({
+    modules,
+    meshes: models.parts,
+    onFit(name, slot, option) {
+      if (!modules.fit(name, slot, option)) return voice.play('dry', name);
+      Object.assign(ammo[name], refit(ammo[name], weaponNow().capacity));
+      voice.play('magazineIn', name);
+      recoil.nudge(SEATED);
+    },
+  });
+
+  /** Оружие осматривают только стоя на своих ногах с готовым к стрельбе стволом. */
+  const inspect = () => {
+    if (armed() && !state.reload && !state.aiming) bench.press(state.name, performance.now());
+  };
+
+  const pull = () => (bench.open ? bench.choose() : react(mechanics.pull(state, weaponNow(), ammo[state.name])));
+  const release = () => mechanics.release(state, weaponNow(), sprint.ready);
+
+  const hold = (name) => {
+    bench.close();
+    mechanics.take(state, name, WEAPONS[name], ammo[name]);
+    takeInHands(stance, WEAPONS[name]);
+    if (name) recoil = createRecoil(name);
+    fallen = [];
+    aim.reset();
+    hipfire.reset();
+    accuracy.reset();
+    smoke.cool();
+    if (name) voice.play('raise', name);
+  };
+
+  const select = (chosen) => {
+    if (arsenal.has(chosen)) hold(state.name === chosen ? null : chosen);
+  };
+
+  const loot = createLoot(game, {
+    arsenal, bags, kits, hud, voice, usable, battle,
+    hold(name) {
+      modules.reset(name);
+      hold(name);
+    },
+    crates: createCrates(game, models.crates((battle ? BATTLE : CITY).found), { battle }),
+    held: () => state.name,
+    ask: askCrate,
+    lift: (number) => askBag(number),
+  });
+
+  const putAway = () => {
+    bench.close();
+    Object.assign(state, { trigger: false, aiming: false, tracers: [], reload: null });
+    aim.reset();
+    smoke.clear();
+  };
+
+  const move = (weapon, view, pose, dt) => {
+    recoil.step(dt);
+    aim.step(view, state.aiming && !state.reload && stance.raise > 0.6, dt);
+    followPose(stance, pose, dt);
+    game.player.pitch = climbView(stance, game.player.pitch, dt);
+    bench.step(dt);
+    const speed = shakySpeed(followPlayer(stance, game.player, dt), footwork);
+    sprint.step(dt, { speed, reloading: Boolean(state.reload) });
+    const motion = { speed, air: game.mode === 'walk' && game.player.air };
+    hipfire.step(state.name, dt, motion);
+    accuracy.step(state.name, dt, motion);
+    sway.step(dt, breathless && aim.value > 0.5);
+    const phase = game.player.bobPhase || 0;
+    const carried = bench.place(lean(sprint.place(state.name, weapon, phase), footwork));
+    held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
+    smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
+  };
+
+  const showCrosshair = () => {
+    const opacity = clamp(1 - aim.value * 2, 0, 1) * clamp(1 - sprint.carry, 0, 1);
+    hud.showCrosshair(opacity, (coneNow() * game.camera.projectionMatrix.elements[5] * innerHeight) / 2);
+  };
+
+  const age = (items, limit, dt) => items.filter((item) => (item.age += dt) < limit);
+
+  const play = (dt) => {
+    const [weapon, view] = [weaponNow(), viewNow()];
+    react(mechanics.step(state, weapon, ammo[state.name], dt, sprint.ready && !bench.open));
+    if (state.reload) bench.close();
+    const pose = poseOf(weapon, state.reload);
+    if (bench.open) pose.hand = bench.hand;
+    move(weapon, view, pose, dt);
+    showCrosshair();
+    fallen = age(fallen, FALL_TIME, dt);
+    state.tracers = age(state.tracers, TRACER_LIFE, dt);
+    const freeHand = { place: sprint.hand(game.player.bobPhase || 0), share: sprint.raise };
+    bench.show(held);
+    const fitted = { magazine: modules.magazine(state.name), parts: modules.parts(state.name), hand: modules.hand(state.name) };
+    draw({ state, weapon, modules: fitted, stance, held, view, magazine: pose.magazine, freeHand, aim: aim.value, smoke: smoke.state, fallen });
+  };
+
+  let previous = performance.now();
+  everyFrame((now) => {
+    const dt = Math.min(LONGEST_FRAME, (now - previous) / 1000);
+    previous = now;
+    voice.prepare();
+    shells.step(dt);
+    const active = armed();
+    hud.showWeapon(active);
+    hud.showList(usable() && !matchMedia('(pointer:coarse)').matches, arsenal.slots, state.name, now);
+    hud.showFit(active && modules.has(state.name));
+    if (battle) hud.showKits(kits);
+    loot.step(now);
+    if (active) hud.showCounter(state.name, ammo[state.name], Boolean(state.reload), weaponNow().capacity);
+    else hud.hideCounter();
+    if (active) play(dt);
+    else putAway();
+  });
+
+  listenInput({
+    usable, armed, pull, release, reload, select, inspect,
+    endInspection: () => bench.lift(performance.now()),
+    current: () => state.name,
+    aim(on) {
+      if (on) bench.close();
+      state.aiming = on;
+    },
+    letGo() {
+      bench.close();
+      Object.assign(state, { trigger: false, aiming: false });
+    },
+    slots: () => arsenal.slots,
+    open: loot.take,
+  }, hud);
+
+  return {
+    weapons: WEAPONS, icons: ICONS, state, ammo, people, world, sound: voice,
+    owned: arsenal.owned,
+    openCrate: loot.open,
+    /** Аптечки в запасе. */
+    kits,
+    /**
+     * Сумки погибших: add кладёт на землю, empty(number, own) убирает, own отдаёт оружие игроку.
+     * askWith задаёт, как просить сумку у сервера: ask(number) возвращает true, если тот ответит.
+     */
+    bags: { all: bags.all, has: bags.has, add: bags.add, empty: loot.empty, askWith: (ask) => (askBag = ask) },
+    /** { shown, open }: видны ли ящики и можно ли их открывать. */
+    allowLoot: loot.allow,
+    /** Сменные модули и крестовина, на которой их меняют. */
+    modules, bench,
+    /** Сколько раз игрок выстрелил. */
+    get shots() {
+      return shots;
+    },
+    /** Пока on, игрок не бегает. */
+    keepCalm: (on) => (calm = on),
+    /** Начало боя: с чем начинали, ящики полны, сумок нет. */
+    reset() {
+      arsenal.reset();
+      Object.keys(WEAPONS).forEach(modules.reset);
+      loot.reset();
+      putAway();
+      hold(arsenal.slots[0]);
+    },
+    drawMap: loot.drawMap,
+    usable, select, pull, release, reload,
+    boost: sprint.boost,
+    lookSpeed: () => (bench.open ? 0 : armed() ? 1 - viewNow().zoom * aim.value : 1),
+    walkSpeed: () => (armed() ? 1 - (1 - WALK) * aim.value : 1),
+    /** Целится ли игрок. */
+    get aiming() {
+      return armed() && state.aiming;
+    },
+    /** Пока on, прицел почти не гуляет, но дыхания хватает ненадолго. */
+    holdBreath: (on) => (breathless = on),
+    running: (wanted, forward) => sprint.ask(wanted && !calm, forward, armed() && (state.aiming || state.trigger || bench.open)),
+    view(pitch, yaw, roll, camera) {
+      if (!armed()) return [pitch, yaw, roll];
+      const { turn, zoom } = recoil.view();
+      camera.fov *= (1 + zoom) * (1 - viewNow().zoom * aim.value);
+      const steady = modules.factors(state.name).sway * aim.value;
+      const [up, aside] = sway.turn(state.name, { crouched: footwork.crouched, moving: accuracy.moving }).map((value) => value * steady);
+      return shakeView([pitch + up, yaw + aside, roll], stance, turn, sprint.look(game.player.bobPhase || 0), aim.value);
+    },
+    draw(kit) {
+      loot.draw(kit);
+      shells.draw(kit);
+    },
+  };
+};

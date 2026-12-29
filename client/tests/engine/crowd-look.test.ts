@@ -1,0 +1,80 @@
+// @ts-nocheck
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+
+import { load } from '../support/load.ts';
+
+globalThis.location = { search: '' };
+const { accessoryOptionIds } = await load('src/engine/page/people/accessories.ts');
+const { describePerson } = await load('src/engine/page/people/crowd/create-crowd/appearance.ts');
+const { makeCompanions } = await load('src/engine/page/people/crowd/create-crowd/companions.ts');
+const { chooseStance } = await load('src/engine/page/people/crowd/create-crowd/stance.ts');
+const { pedestrianTypeByName } = await load('src/engine/page/people/crowd/kit.ts');
+const { pedestrianTypes } = await load('src/engine/page/people/crowd/pedestrian-types.ts');
+
+const daylight = () => 0;
+const has = (mask, part) => Boolean(mask & (1 << accessoryOptionIds[part]));
+
+beforeEach(() => pedestrianTypes.forEach((type, index) => (pedestrianTypeByName[type.typeName] = index)));
+
+for (const [name, person, winter, expected] of [
+  ['Summer_KeepsLook', { seed: 0.12 }, 0, ['lady', 49152, 208, 'wf', 's']],
+  ['Winter_AddsWarmClothes', { seed: 0.12 }, 1, ['lady', 57348, 20672, 'wf', 's']],
+  ['Sitting_LeavesBigThings', { seed: 0.47, sit: 1 }, 0, ['lady', 49280, 208, 'phone', 'sPhone']],
+  ['OnIce_IsFisherWithoutRod', { seed: 0.8, ice: 1 }, 1, ['fisher', 8192, 4416, 'w', 'fish']],
+  ['Short_IsKid', { seed: 0.35, heightScale: 0.7 }, 0, ['kid', 0, 1164, 'run', 's']],
+])
+  test(`DescribePerson_${name}`, () => {
+    // Arrange
+    const walker = { heightScale: 1, ...person };
+
+    // Act
+    const look = describePerson(walker, winter, daylight);
+
+    // Assert
+    const { typeName } = pedestrianTypes[look.typeIndex];
+    assert.deepEqual([typeName, look.partMask, look.cut, look.walkClip, look.standClip], expected);
+  });
+
+test('ChooseStance_InRain_OpensUmbrella', () => {
+  // Arrange
+  const person = { seed: 0.02, walkAmount: 1 };
+  const stance = {};
+
+  // Act
+  chooseStance(person, { walkClip: 'w', standClip: 's', partMask: 0 }, 0, 1, stance);
+
+  // Assert
+  assert.deepEqual([stance.walkClip, stance.standClip, has(stance.partMask, 'umbrella')], ['umb', 'sUmb', true]);
+});
+
+test('ChooseStance_HoldingChildInRain_KeepsHandInsteadOfUmbrella', () => {
+  // Arrange
+  const person = { seed: 0.02, walkAmount: 1, hand: 1, isWithChild: 1 };
+  const stance = {};
+
+  // Act
+  chooseStance(person, { walkClip: 'w', standClip: 's', partMask: 0 }, 0, 1, stance);
+
+  // Assert
+  assert.deepEqual([stance.walkClip, stance.standClip, has(stance.partMask, 'umbrella')], ['hL1', 'sL1', false]);
+});
+
+for (const [name, roll, count] of [
+  ['LowestRoll_BringsChild', 0.01, 1],
+  ['LowRoll_BringsPartner', 0.1, 1],
+  ['MiddleRoll_BringsTwoFriends', 0.35, 2],
+  ['HighRoll_WalksAlone', 0.41, 0],
+])
+  test(`MakeCompanions_${name}`, () => {
+    // Arrange
+    const leader = { heightScale: 1, walkSpeed: 1 };
+
+    // Act
+    const companions = makeCompanions(leader, () => roll);
+
+    // Assert
+    assert.equal(companions.length, count);
+    assert.equal(leader.mate, companions[0]);
+    assert.equal(Boolean(companions[0]?.kid), roll < 0.05);
+  });

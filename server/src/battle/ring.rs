@@ -146,7 +146,7 @@ fn next_circle(outer: &Circle, radius: f32, last: (f32, f32), dice: &mut Dice) -
     })
 }
 
-/// Круг, каким он виден сейчас. Так же считает браузер: src/battle/round.js.
+/// Круг, каким он виден сейчас. Так же считает браузер: src/battle/round.ts.
 pub fn circle_at(zone: &Zone, now: f64) -> Circle {
     let share = if zone.until > zone.since {
         ((now - zone.since) / (zone.until - zone.since)).clamp(0.0, 1.0) as f32

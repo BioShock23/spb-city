@@ -24,7 +24,7 @@ pub fn module() -> String {
     let (client, server) = (table(&client), table(&server));
     format!(
         "// Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.\n\
-         import {{ {imports} }} from './wire.js';\n\n\
+         import {{ {imports} }} from './wire.ts';\n\n\
          export const VERSION = {VERSION};\n\n\
          {declarations}\n\
          const CLIENT = {client};\n\
@@ -407,7 +407,7 @@ pub fn examples() -> String {
     format!("{{\n{}\n}}\n", rows.join(",\n"))
 }
 
-pub const MODULE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../client/src/net/protocol.js");
+pub const MODULE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../client/src/net/protocol.ts");
 pub const EXAMPLES_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../client/tests/golden/net-protocol.json");
 
 #[cfg(test)]

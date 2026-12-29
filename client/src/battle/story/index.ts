@@ -1,0 +1,222 @@
+// @ts-nocheck
+import { everyFrame } from '../../shared/frame.ts';
+import { listenKeys } from './keys.ts';
+import { describe } from './model.ts';
+import { crossOver, inviteLink } from './passage.ts';
+import { planeAt } from '../round.ts';
+import { campPlace, chooseScreen, describeNews, FALL, isCard, lookAt, wayBack } from './rules.ts';
+import { createScreen } from './screen.ts';
+import { createWatch } from './watch.ts';
+
+const BEHIND_PLANE = { distance: 26, up: 7 };
+const NEWS_TIME = 3500;
+const HINT_TIME = 9000;
+const INVITED_TIME = 2500;
+const SALUTE = 20;
+const FIRST_NEWS = 'Ищи оружие в ящиках';
+
+const touch = () => matchMedia('(pointer:coarse)').matches;
+const isEntered = () => document.body.classList.contains('play');
+
+/** Ход боя для игрока: сбор, прыжок, выбывание, наблюдение и победа. */
+export const startStory = (game, { round, net, now, weapon, health }) => {
+  const { peers } = net;
+  const watch = createWatch({ peers, isOut: round.isOut, ground: (x, y) => game.ground(x, y, 0) });
+  const lives = new Map();
+  const fresh = () => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0, roofSince: 0 });
+  const state = { ...fresh(), seeking: true, refused: null, silentSince: 0, invited: '', screen: '' };
+
+  const lock = () => touch() || document.getElementById('c').requestPointerLock?.()?.catch?.(() => {});
+  const freeCursor = () => {
+    document.body.classList.remove('menu');
+    document.getElementById('top').classList.remove('m');
+    if (document.querySelector('#map.on')) game.toggleMap(false);
+    if (document.pointerLockElement) document.exitPointerLock();
+  };
+
+  const isBlocked = ({ x, y }) => game.isInsideBuilding(x, y) || game.water(x, y);
+
+  const gather = () => {
+    weapon?.reset?.();
+    health.reset?.();
+    const { camp } = round.data;
+    const wanted = campPlace(camp, round.own, isBlocked);
+    game.jump(wanted.x, wanted.y, () => {
+      if (round.phase !== 'gathering') return;
+      if (game.mode !== 'walk') game.setMode('walk');
+      game.placePlayer(wanted.x, wanted.y, lookAt(wanted, camp));
+    });
+  };
+
+  const boardPlane = () => {
+    Object.assign(state, { jumped: false, plane: round.plane(now()) });
+    game.ride(() => (state.plane ? { ...state.plane, ...BEHIND_PLANE } : null));
+  };
+
+  const leap = () => {
+    if (state.jumped || !state.plane) return;
+    Object.assign(state, { jumped: true, jumpedAt: performance.now() });
+    game.keys.Space = false;
+    game.glideFrom({ ...state.plane, yaw: game.player.yaw, isOpen: false });
+  };
+
+  /** Кто проспал весь полёт в свёрнутой вкладке, прыгает в его конце. */
+  const leapLate = () => {
+    if (round.phase !== 'fight' || round.result || game.mode !== 'plane') return;
+    state.plane = planeAt(round.data.flight, now());
+    leap();
+  };
+
+  const begin = {
+    gathering: gather,
+    flight: boardPlane,
+    fight: () => leapLate(),
+    over: () => game.playSalute(SALUTE),
+  };
+
+  const receive = (message) => {
+    if (message.type === 'refused') state.refused = message.reason;
+    else if (message.type === 'welcome') {
+      Object.assign(state, fresh(), { seeking: false, refused: null });
+      lives.clear();
+      watch.forget();
+    } else if (message.type === 'round' && message.phase !== state.phase) {
+      state.phase = message.phase;
+      begin[message.phase]();
+    } else if (message.type === 'snapshot') for (const { id, health: left } of message.neighbors) lives.set(id, left);
+    else if (message.type === 'died') {
+      const alone = !message.by || message.by === message.id;
+      watch.note({ id: message.id, by: alone ? 0 : message.by });
+      if (!alone && message.by === round.own) state.kills++;
+      if (message.id === round.own && !alone) Object.assign(state, { killer: message.by, rival: { name: peers.name(message.by), weapon: message.weapon } });
+    } else if (message.type === 'placed' && message.id === round.own) state.placedAt = performance.now();
+  };
+
+  const rideAlong = () => {
+    state.riding = true;
+    game.ride(watch.place);
+  };
+  const turnWatch = (side) => {
+    const { target } = watch;
+    watch.turn(side);
+    if (watch.target !== target) rideAlong();
+  };
+
+  const actions = {
+    vote() {
+      state.voted = !state.voted;
+      net.link.vote(state.voted);
+    },
+    async invite() {
+      const url = inviteLink(location.href);
+      try {
+        if (touch() && navigator.share) return void (await navigator.share({ title: document.title, url }));
+        await navigator.clipboard.writeText(url);
+        state.invited = 'Ссылка скопирована';
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        state.invited = 'Скопируй адрес страницы';
+      }
+      setTimeout(() => (state.invited = ''), INVITED_TIME);
+    },
+    again() {
+      Object.assign(state, { seeking: true, silentSince: 0 });
+      net.link.again();
+      lock();
+    },
+    watch() {
+      state.watching = true;
+      lock();
+    },
+    previous: () => turnWatch(-1),
+    next: () => turnWatch(1),
+    leave: crossOver,
+    reload: () => location.reload(),
+  };
+  const page = createScreen(actions);
+
+  const keys = {
+    gathering: { Enter: actions.vote, KeyI: actions.invite },
+    plane: { Space: leap },
+    air: { Space: () => game.toggleGlider() },
+    fight: { Space: () => game.openGlider() },
+    victory: { Enter: actions.again },
+    over: { Enter: actions.again },
+    defeat: { Enter: actions.again, Space: actions.watch },
+    watch: { Enter: actions.again, KeyA: actions.previous, KeyD: actions.next, ArrowLeft: actions.previous, ArrowRight: actions.next },
+    outdated: { Enter: actions.reload },
+  };
+  const SILENT = new Set(['Enter', 'Slash']);
+  listenKeys((code, repeat) => {
+    if (!isEntered() || document.body.matches('.menu,.gpon')) return false;
+    const action = keys[state.screen]?.[code];
+    const passed = action && !repeat && action() === false;
+    return (Boolean(action) && !passed) || SILENT.has(code);
+  });
+  document.getElementById('jump').addEventListener('pointerdown', () => {
+    if (state.screen === 'plane') leap();
+    else if (state.screen === 'air') game.toggleGlider();
+    else if (state.screen === 'fight') game.openGlider();
+  });
+
+  const tellNews = (time) => {
+    const news = round.data && describeNews(round.data, now());
+    if (news && news.key !== state.newsKey) Object.assign(state, { news: state.newsKey ? news.text : FIRST_NEWS, newsKey: news.key, newsUntil: time + NEWS_TIME });
+    return time < state.newsUntil ? state.news : '';
+  };
+
+  const spectate = (time) => {
+    const { target } = watch;
+    if (target) watch.step(time);
+    else watch.begin(state.killer, game.player);
+    if (watch.target !== target || !state.riding) rideAlong();
+  };
+
+  const flyAlong = () => {
+    if (round.phase !== 'flight') return leapLate();
+    state.plane = round.plane(now());
+    if (now() >= round.data.flight.until) leap();
+  };
+
+  const change = (screen) => {
+    if (isCard(screen) && !isCard(state.screen)) freeCursor();
+    state.screen = screen;
+    page.enter(screen);
+  };
+
+  everyFrame((time) => {
+    if (!isEntered()) return;
+    const ready = Boolean(net.link?.ready);
+    if (ready || !net.link) state.silentSince = time;
+    else state.silentSince ||= time;
+    if (ready) flyAlong();
+    const { phase, result, data } = round;
+    const falling = health.state.dead > 0 || (!health.state.out && performance.now() - state.placedAt < FALL);
+    const screen = chooseScreen({ ...state, ready, phase, result, falling, waited: time - state.silentSince, mode: game.mode });
+    if (screen !== state.screen) change(screen);
+    if (ready && result && result.place > 1 && screen !== 'fall') spectate(time);
+    if (game.mode !== 'roof') state.roofSince = 0;
+    else state.roofSince ||= time;
+    const { target } = watch;
+    page.show(describe(screen, {
+      data, result, now: now(),
+      kills: result?.kills ?? state.kills,
+      winner: round.winner ? peers.name(round.winner) : '',
+      rival: state.rival,
+      cause: health.state.cause,
+      voted: state.voted,
+      invited: state.invited,
+      touch: touch(),
+      above: game.glider?.above,
+      isOpen: game.glider?.isOpen ?? true,
+      fresh: time - state.jumpedAt < HINT_TIME,
+      canGlide: screen === 'fight' && game.canOpenGlider,
+      onRoof: state.roofSince > 0 && time - state.roofSince < HINT_TIME,
+      news: tellNews(time),
+      back: !result && round.isOutside(game.player, now()) && wayBack(game.player, round.circle(now())),
+      watched: target ? { name: peers.name(target), health: lives.get(target) ?? 100, many: watch.count > 1 } : null,
+    }));
+  });
+
+  return { receive };
+};

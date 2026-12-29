@@ -11,7 +11,7 @@ pub enum Rules {
     Mortal,
 }
 
-/// Те же правила, что в браузере: src/player/health/life.js.
+/// Те же правила, что в браузере: src/player/health/life.ts.
 pub struct Health {
     rules: Rules,
     value: f32,

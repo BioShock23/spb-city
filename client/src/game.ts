@@ -1,0 +1,114 @@
+// @ts-nocheck
+import gunModels from 'gun-models';
+
+import { startBattle } from './battle/index.ts';
+import { startShotArrow } from './battle/hit/index.ts';
+import { isBattle } from './battle/mode.ts';
+import { startEntry } from './battle/story/entry.ts';
+import { createCrashSound } from './car/crash-sound.ts';
+import { startCrash } from './car/crash.ts';
+import { startCarFinder } from './car/finder.ts';
+import { startCar } from './car/index.ts';
+import { createCarSound } from './car/sound.ts';
+import { createHooks } from './engine-hooks.ts';
+import { chooseServer } from './net/address.ts';
+import { startNet } from './net/index.ts';
+import { createPeople } from './people/index.ts';
+import { holdControlsOfDead } from './player/health/controls.ts';
+import { createFootwork } from './player/footwork.ts';
+import { startHealth } from './player/health.ts';
+import { createChase } from './police/chase/index.ts';
+import { startPolice } from './police/index.ts';
+import { createLifeBars } from './police/life-bars.ts';
+import { everyFrame } from './shared/frame.ts';
+import { startMenu } from './ui/menu.ts';
+import { addButtons } from './ui/touch/buttons.ts';
+import { keepPageScale } from './ui/touch/page-scale.ts';
+import { startTouch } from './ui/touch.ts';
+import { startWeapon } from './weapon/index.ts';
+import { createPools } from './world/blood-pools.ts';
+
+const battling = isBattle(location);
+let buttons;
+
+/** До движка: он ищет наши кнопки на странице, а погибший не должен управлять игрой раньше остальных обработчиков. */
+const prepare = () => {
+  holdControlsOfDead();
+  keepPageScale();
+  buttons = addButtons();
+};
+
+/** Сломанная часть не должна ронять остальную игру. */
+const attempt = (title, begin) => {
+  try {
+    return begin();
+  } catch (error) {
+    console.error(`Не запустилось: ${title}`, error);
+    return null;
+  }
+};
+
+const start = (game, { crowd, look }) => {
+  let car;
+  let police;
+  let net;
+  let battle;
+  const crowded = () => net?.peers.online > 0;
+  const pools = createPools(game);
+  const people = createPeople(game, { pools, crowd, car: () => car?.car, guests: () => net?.targets() ?? [] });
+  const crash = startCrash({ game, people, createCrashSound, foreign: () => net?.rams });
+  car = startCar({ game, people, crash, createCarSound });
+  const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded, mortal: battling });
+  attempt('меню', () => startMenu(game, { allows: hooks.allows }));
+  const carFinder = attempt('машина рядом', () => startCarFinder(game, { shared: battling }));
+  everyFrame(people.step);
+  const footwork = attempt('присед', () => createFootwork(game, { battle: battling }));
+  const weapon = attempt('оружие', () => startWeapon(game, {
+    people, gunModels, battle: battling, footwork: footwork ?? undefined,
+    witness: (men, scared) => police?.witness(men, scared),
+    onShot: (name, hits, quiet) => net?.shot(name, hits, quiet),
+    askCrate: (cell) => net?.takeCrate(cell),
+  }));
+  if (weapon) {
+    police = battling ? null : attempt('полиция', () => startPolice(game, {
+      weapon, health, crowded,
+      createChase: (parts) => createChase({ ...parts, crash }),
+      onShot: (shot) => net?.replied(shot),
+      onKill: () => net?.felled(),
+      rivals: () => net?.peers.wanted() ?? [],
+    }));
+    attempt('кнопки на экране', () => startTouch({ buttons, weapon, footwork, look, car }));
+  }
+  const server = chooseServer(location);
+  const hit = battling ? startShotArrow(game) : police;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
+  if (battling && net) battle = attempt('бой', () => startBattle(game, { net, weapon, health, car, people, carFinder }));
+  attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
+  if (police) {
+    const lifeBars = createLifeBars(game, police.sees);
+    everyFrame((now) => lifeBars.show([...police.report().map((cop) => ({ ...cop, id: cop.number })), ...(net?.officers() ?? [])], now));
+  }
+  const lawless = { state: { level: 0 } };
+  const lights = (uniform) => {
+    net?.lights(uniform);
+    police?.lights(uniform);
+  };
+  const drawMap = (...canvas) => {
+    battle?.drawMap(...canvas);
+    carFinder?.drawMap(...canvas);
+    weapon?.drawMap(...canvas);
+    net?.drawMap(...canvas);
+    police?.drawMap(...canvas);
+  };
+  const drawWorld = (kit) => {
+    pools.draw(kit);
+    weapon?.draw(kit);
+  };
+  const drawSky = (kit) => {
+    net?.catchUp();
+    battle?.draw(kit);
+  };
+  return { car, crash, drawWorld, drawSky, drawCityMap: (kit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
+};
+
+export const hooks = createHooks({ prepare, start, battle: battling });

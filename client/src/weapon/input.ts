@@ -1,0 +1,71 @@
+// @ts-nocheck
+const [FIRE, AIM] = [0, 2];
+const WHEEL_PAUSE = 160;
+const WHEEL_STEP = 4;
+const SLOT_KEY = /^Digit([1-9])$/;
+
+const isTyped = (event) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
+
+/** Превращает мышь и клавиши в команды оружия. */
+export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, inspect, endInspection, slots, open }, { list, loot }) => {
+  const inHands = () => document.pointerLockElement && armed();
+
+  addEventListener('pointerdown', (event) => {
+    if ((event.button === FIRE || event.button === AIM) && event.pointerType === 'mouse' && inHands()) event.stopImmediatePropagation();
+  }, true);
+  addEventListener('mousedown', (event) => {
+    if (!inHands()) return;
+    if (event.button === FIRE) pull();
+    if (event.button === AIM) aim(true);
+  }, true);
+  addEventListener('mouseup', (event) => {
+    if (event.button === FIRE) release();
+    if (event.button === AIM) aim(false);
+  }, true);
+  addEventListener('contextmenu', (event) => document.pointerLockElement && event.preventDefault(), true);
+  addEventListener('blur', letGo);
+  document.addEventListener('pointerlockchange', letGo);
+
+  addEventListener('keydown', (event) => {
+    if (event.repeat || isTyped(event) || !usable()) return;
+    const name = slots()[event.code.match(SLOT_KEY)?.[1] - 1];
+    if (name) select(name);
+  });
+  addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyR' || isTyped(event) || document.body.matches('.menu') || !armed()) return;
+    event.stopImmediatePropagation();
+    if (!event.repeat) reload();
+  }, true);
+
+  addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyE' || event.repeat || isTyped(event) || document.body.matches('.menu') || !open()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  loot.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    open();
+  });
+
+  addEventListener('keydown', (event) => {
+    if (event.code === 'KeyX' && !event.repeat && !isTyped(event) && !document.body.matches('.menu') && armed()) inspect();
+  });
+  addEventListener('keyup', (event) => event.code === 'KeyX' && endInspection());
+
+  let scrolled = 0;
+  addEventListener('wheel', (event) => {
+    if (!document.pointerLockElement || !usable() || Math.abs(event.deltaY) < WHEEL_STEP || event.timeStamp - scrolled < WHEEL_PAUSE) return;
+    scrolled = event.timeStamp;
+    const names = slots().filter(Boolean);
+    const next = names.at((names.indexOf(current()) + Math.sign(event.deltaY)) % names.length);
+    if (next !== current()) select(next);
+  }, { passive: true });
+
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    button.blur();
+    if (button.dataset.weapon !== current()) select(button.dataset.weapon);
+  });
+};

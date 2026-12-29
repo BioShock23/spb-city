@@ -1,0 +1,127 @@
+// @ts-nocheck
+/** Скачивает архив города, проверяет его и запускает игру. Сборка подставляет имя, размер и отпечаток архива. */
+(async () => {
+  // До загрузки игры: ссылка ?battle меняет стартовый экран, а отметка от src/battle/story/passage.ts просит войти сразу.
+  const { classList } = document.documentElement;
+  classList.toggle('battle', new URLSearchParams(location.search).has('battle'));
+  try {
+    classList.toggle('hurry', sessionStorage.getItem('start-now') !== null);
+    sessionStorage.removeItem('start-now');
+  } catch {}
+
+  const pack = { name: '{{pack.name}}', size: +'{{pack.size}}', sha256: '{{pack.sha256}}' };
+  const status = document.getElementById('st');
+  const bar = document.getElementById('bar');
+
+  if (!self.DecompressionStream || !self.WebGL2RenderingContext || !self.OffscreenCanvas) {
+    status.textContent = 'Этот браузер не подходит, открой в Chrome или Safari поновее';
+    bar.parentNode.style.display = 'none';
+    return;
+  }
+
+  const lastAttempt = 8;
+  const megabytes = (bytes) => (bytes / 1e6).toFixed(1).replace('.', ',');
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  const bytes = new Uint8Array(pack.size);
+  let received = 0;
+  let canResume = true;
+
+  const showProgress = () => {
+    bar.style.width = `${(received / pack.size) * 100}%`;
+    status.textContent = `Качаю город: ${megabytes(received)} из ${megabytes(pack.size)} МБ`;
+  };
+
+  /** У части людей скачивание замирает молча: после тишины обрываем соединение и докачиваем с того же места. */
+  const download = async (attempt) => {
+    const from = canResume ? received : 0;
+    canResume = true;
+    const connection = new AbortController();
+    let lastByteAt = performance.now();
+    const watch = setInterval(() => {
+      if (performance.now() - lastByteAt > (received ? 8000 : 6000)) connection.abort();
+    }, 500);
+    try {
+      const response = await fetch(pack.name, {
+        signal: connection.signal,
+        cache: attempt ? 'no-store' : 'default',
+        headers: from ? { Range: `bytes=${from}-` } : {},
+      }).catch((error) => {
+        if (from && error.name !== 'AbortError') canResume = false;
+        throw error;
+      });
+      if (!response.ok) throw new Error(response.status);
+      if (response.status !== 206) received = 0;
+      const reader = response.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (received + value.length > pack.size) {
+          received = 0;
+          throw new Error('size');
+        }
+        lastByteAt = performance.now();
+        bytes.set(value, received);
+        received += value.length;
+        showProgress();
+      }
+      if (received !== pack.size) throw new Error('short');
+    } finally {
+      clearInterval(watch);
+    }
+  };
+
+  const verify = async () => {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    if ([...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('') === pack.sha256) return;
+    received = 0;
+    throw new Error('sha');
+  };
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await download(attempt);
+      await verify();
+      break;
+    } catch {
+      if (attempt >= lastAttempt) {
+        status.textContent = 'Не загрузилось. Проверь интернет и обнови страницу';
+        return;
+      }
+      if (attempt) {
+        status.textContent = 'Связь прервалась, пробую ещё раз';
+        await pause(500 * Math.min(attempt, 4));
+      }
+    }
+  }
+
+  // На телефоне ссылку могли открыть и в другом браузере: пока страницу не видно, игру не запускаем.
+  if (document.hidden && matchMedia('(pointer:coarse)').matches) {
+    await new Promise((visible) => {
+      document.addEventListener('visibilitychange', function check() {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', check);
+        visible();
+      });
+    });
+  }
+
+  try {
+    status.textContent = 'Строю город';
+    const header = new DataView(bytes.buffer);
+    const pageSize = header.getUint32(0, true);
+    const workerSize = header.getUint32(4, true);
+    const parts = bytes.subarray(12);
+    self.__pack = { worker: parts.subarray(pageSize, pageSize + workerSize), city: parts.subarray(pageSize + workerSize) };
+    const code = await new Response(new Blob([parts.subarray(0, pageSize)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    const script = document.createElement('script');
+    script.src = URL.createObjectURL(new Blob([code], { type: 'text/javascript;charset=utf-8' }));
+    await new Promise((done, fail) => {
+      script.onload = done;
+      script.onerror = () => fail(new Error('main'));
+      document.body.append(script);
+    });
+    URL.revokeObjectURL(script.src);
+  } catch (error) {
+    status.textContent = `Не запустилось, обнови браузер: ${error.message}`;
+  }
+})();

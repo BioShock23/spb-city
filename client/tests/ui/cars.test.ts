@@ -1,0 +1,54 @@
+// @ts-nocheck
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { load } from '../support/load.ts';
+import { createWorld } from '../support/world.ts';
+
+const PAGE = '<div id="top"><div class="g"><div id="mm"></div><div id="mt"></div></div></div>';
+
+const open = async ({ blocked = false } = {}) => {
+  const { document } = createWorld({ html: PAGE });
+  const { addCars } = await load('src/ui/menu/cars.ts');
+  const game = { playerCar: { carState: {}, on: true, hit: () => blocked, changeVehicle() {} }, toast() {} };
+  addCars(game);
+  return {
+    game,
+    order: () => [...document.querySelectorAll('.g > *')].map(({ id }) => id),
+    chosen: () => [...document.querySelectorAll('[data-car].on')].map(({ dataset }) => dataset.car),
+    click: (id) => document.querySelector(`[data-car=${id}]`).click(),
+  };
+};
+
+test('AddCars_Always_PutsRowUnderModesAndCreditsLast', async () => {
+  // Arrange
+  // Act
+  const menu = await open();
+
+  // Assert
+  assert.deepEqual(menu.order(), ['mm', 'mk', 'mt', 'credits']);
+  assert.equal(menu.chosen().length, 1);
+});
+
+test('Click_Car_ChangesItAndMarksButton', async () => {
+  // Arrange
+  const menu = await open();
+
+  // Act
+  menu.click('bmw330i');
+
+  // Assert
+  assert.deepEqual([menu.chosen(), menu.game.playerCar.carState.vehicleProfile.id], [['bmw330i'], 'bmw330i']);
+});
+
+test('Click_NoRoomForCar_KeepsMarkOnOldOne', async () => {
+  // Arrange
+  const menu = await open({ blocked: true });
+  const [before] = menu.chosen();
+
+  // Act
+  menu.click(before === 'fiesta' ? 'accent' : 'fiesta');
+
+  // Assert
+  assert.deepEqual(menu.chosen(), [before]);
+});

@@ -1,0 +1,202 @@
+// @ts-nocheck
+import { reportStage } from './telemetry.ts';
+import { quality } from './quality.ts';
+import { applyLevelDefaults, deviceModeFlags, graphicsSettingDefs, gs, resetQualitySettings } from '../ui/graphics-settings.ts';
+import { initialResolutionScale } from './frame-governor.ts';
+import { applyFilmLook } from '../camera/film-look.ts';
+import { createFrameStats } from './frame-stats.ts';
+import { createUpdateScheduler } from './frame-scheduler.ts';
+import { urlParams } from './page-context.ts';
+import { sharedUniforms } from '../render/shared-uniforms.ts';
+import { gl, isMobile, renderer, resizeRender } from '../render/webgl-renderer.ts';
+import { compileQuietUntil, compilingCount } from '../render/shader-queue.ts';
+import { enterCityState } from './enter-city.ts';
+import { createShadowMap, shadowMapSize, shadowMaps, updateShadowTexel } from '../render/shadow-maps.ts';
+import { isWallShaderFull, tileAssemblyState, wallDefines, wallDefinesForQuality } from '../tiles/tile-assembly.ts';
+import { isWeakAndLow } from '../tiles/tile-streaming.ts';
+import { movingCars } from '../traffic/street-traffic.ts';
+import { placementState, player } from '../player/placement.ts';
+import { walkers } from '../people/walkers/kit.ts';
+import { renderFrameState } from '../render/render-frame.ts';
+
+export const qualityLevelState = {
+  frameGovernor: undefined,
+  graphicsPanel: undefined,
+  isHalfRateOn: false,
+  resolutionScale: 1,
+  economyLevel: undefined,
+  isWatchingStats: false,
+};
+
+export let frameStats;
+
+export let updateScheduler;
+
+export let isAutoQuality = false;
+
+export let qualityLevel;
+
+export let requestedQuality;
+
+export const gpuWeakness = () => (gl.lowG ? 2 : quality.weak ? 1 : 0);
+
+export function startQuality() {
+  updateScheduler = createUpdateScheduler(
+    () => !requestedQuality && enterCityState.isWorldReady,
+    () =>
+      player.eyeHeight > 30 &&
+      placementState.playerMode != 'roof' &&
+      placementState.playerMode != 'top' &&
+      placementState.playerMode != 'intro',
+    () => isWeakAndLow() || quality.mid,
+  );
+  frameStats = self.__bt
+    ? createFrameStats({
+        send: (report) => reportStage('jank', report),
+        gl: renderer.getContext(),
+        busy: () => compilingCount > 0 || performance.now() < compileQuietUntil - 1300,
+      })
+    : null;
+  isMobile && (graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')[3][0] = 1.75);
+  qualityLevel = (() => {
+    const savedLevel =
+      urlParams.get('q') ??
+      (() => {
+        try {
+          return localStorage.getItem('spbgr');
+        } catch {
+          return null;
+        }
+      })();
+    if (quality.lv && !urlParams.get('q')) {
+      isAutoQuality = true;
+      return 0;
+    }
+    if (/^[0-3]$/.test(savedLevel)) {
+      return +savedLevel;
+    }
+    isAutoQuality = true;
+    return 0;
+  })();
+  requestedQuality = qualityLevel;
+  qualityLevelState.economyLevel = quality.weak && !qualityLevel ? 2 : 0;
+  qualityLevel = Math.min(qualityLevel, 2);
+  applyLevelDefaults(requestedQuality);
+  qualityLevelState.resolutionScale = initialResolutionScale(isMobile, requestedQuality, gpuWeakness());
+}
+
+/** применяет уровень качества ко всем системам */
+export function applyQuality(level, scale = initialResolutionScale(isMobile, level, gpuWeakness())) {
+  requestedQuality = level;
+  qualityLevel = Math.min(level, 2);
+  applyLevelDefaults(level);
+  if (tileAssemblyState.pendingWallUpgrade) {
+    if (level) {
+      tileAssemblyState.pendingWallUpgrade();
+    }
+  } else if (!(isMobile && !level) && (!isWallShaderFull || wallDefines != wallDefinesForQuality())) {
+    tileAssemblyState.onWallUpgradeDrawn?.();
+  }
+  qualityLevelState.resolutionScale = scale;
+  qualityLevelState.economyLevel = isWeakAndLow() ? 2 : 0;
+  qualityLevelState.frameGovernor?.reset();
+  shadowMaps.forEach((shadowMap, cascadeIndex) => {
+    const size = shadowMapSize(cascadeIndex);
+    if (size != shadowMap.mapSize) {
+      shadowMap.r.depthTexture.dispose();
+      shadowMap.r.dispose();
+      shadowMap.r = createShadowMap((shadowMap.mapSize = size), cascadeIndex).r;
+      sharedUniforms['uS' + cascadeIndex].value = shadowMap.r.depthTexture;
+    }
+  });
+  updateShadowTexel();
+  for (const shadowMap of shadowMaps) {
+    shadowMap.center = null;
+  }
+  renderFrameState.framesSinceReset = 0;
+  resizeRender();
+  qualityLevelState.graphicsPanel?.sync();
+}
+
+export function chooseQuality(choice) {
+  const isAuto = choice == 'a';
+  try {
+    if (isAuto) {
+      localStorage.removeItem('spbgr');
+    } else {
+      localStorage.setItem('spbgr', choice);
+    }
+  } catch {}
+  if (!isAuto) {
+    resetQualitySettings(choice);
+    applyQuality(choice);
+  }
+  qualityLevelState.frameGovernor?.set(isAuto);
+}
+
+export let gpuString;
+
+export let gpuModel;
+
+export let isIntegratedGpu;
+
+export const isLightDesktop = () => !isMobile && qualityLevel < 2 && (isIntegratedGpu || qualityLevelState.economyLevel > 0);
+
+let isLitePreset;
+
+let isMidPreset;
+
+export let frameCounters;
+
+export function detectGpu() {
+  gpuString = (() => {
+    const gl = renderer.getContext();
+    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+  })();
+  gpuModel = gpuString
+    .replace(/^ANGLE \((.*)\)$/, '$1')
+    .replace(/^[^,]*, (ANGLE Metal Renderer: )?/, '')
+    .replace(/ \(0x.*| Direct3D.*|, .*| OpenGL.*/g, '');
+  isIntegratedGpu =
+    !isMobile &&
+    (/^Apple (M[12]$|GPU)/.test(gpuModel) ||
+      /Intel.*(HD|Iris|Graphics)|Radeon(\(TM\))? (Graphics|Vega \d+ G)/.test(gpuModel) ||
+      /[?&]weak=1/.test(location.search));
+  isLitePreset = deviceModeFlags.lite = () => isIntegratedGpu && !isMobile && qualityLevel < 2;
+  isMidPreset = deviceModeFlags.mid = () => qualityLevel == 1 && !isMobile && !isIntegratedGpu && !qualityLevelState.economyLevel;
+  frameCounters = {
+    fps: 0,
+    frameMs: 0,
+    gpu: 0,
+    w: 0,
+    h: 0,
+    triangles: 0,
+    calls: 0,
+    name: gpuModel,
+    frameCount: 0,
+    elapsedMs: 0,
+  };
+}
+
+/** применяет изменённую настройку графики */
+export function applySettingChange(settingKey) {
+  if ((settingKey == 'film' || !settingKey) && (applyFilmLook(gs.film), settingKey)) {
+    return;
+  }
+  if (settingKey == 'crowd' || !settingKey) {
+    const carCount = movingCars.length;
+    const walkerCount = walkers.length;
+    const crowdRatio = gs.crowd / (applySettingChange.lastCrowd ?? 1);
+    applySettingChange.lastCrowd = gs.crowd;
+    if (crowdRatio < 1) {
+      movingCars.length = (carCount * crowdRatio) | 0;
+      walkers.length = (walkerCount * crowdRatio) | 0;
+    }
+  }
+  const settingDef = settingKey && graphicsSettingDefs.find((candidate) => candidate[0] == settingKey);
+  if (!settingDef || settingKey == 'res' || (typeof settingDef[2][0] == 'string' && settingKey != 'fps')) {
+    renderFrameState.framesSinceReset = 0;
+    resizeRender();
+  }
+}

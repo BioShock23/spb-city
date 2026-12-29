@@ -1,0 +1,41 @@
+// @ts-nocheck
+import { find } from './layout.ts';
+
+const ESCAPE_PAUSE = 300;
+
+/** search: поле поиска или null, если искать нельзя. */
+export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, search) => {
+  const take = (event) => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+
+  const toggle = (event) => {
+    take(event);
+    if (event.repeat) return;
+    if (isOpen()) close({ resume: true });
+    else open();
+  };
+
+  const escape = (event) => {
+    take(event);
+    if (!isOpen()) open();
+    else if (performance.now() - openedAt() > ESCAPE_PAUSE) close();
+  };
+
+  const startSearch = (event) => {
+    take(event);
+    open();
+    search.focus();
+  };
+
+  addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || !(isOpen() || available())) return;
+    const { code, target } = event;
+    const typing = target === search;
+    if (typing && code === 'Enter' && find('#res button')) setTimeout(() => close({ resume: true }));
+    if (code === 'Tab') toggle(event);
+    else if (code === 'Escape' && !typing) escape(event);
+    else if (search && (code === 'Slash' || code === 'Enter') && !typing && !target.closest?.('button')) startSearch(event);
+  }, true);
+};

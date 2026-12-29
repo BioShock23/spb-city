@@ -1,0 +1,30 @@
+// @ts-nocheck
+import { CELL } from './grid.ts';
+
+const REMEMBER = 40000;
+const STRIDE = 0.7;
+
+/** Где можно стоять и пройти по прямой. Ответы по клеткам запоминает. */
+export const createFooting = (game) => {
+  const known = new Map();
+
+  const standable = (x, y, height) => !game.isInsideBuilding(x, y) && !game.inSol(x, y) && game.ground(x, y, height + 1) !== null;
+
+  const isOpen = (column, row, height) => {
+    const key = `${column}/${row}/${height > 2 ? 1 : 0}`;
+    const before = known.get(key);
+    if (before !== undefined) return before;
+    if (known.size > REMEMBER) known.clear();
+    const answer = standable((column + 0.5) * CELL, (row + 0.5) * CELL, height);
+    known.set(key, answer);
+    return answer;
+  };
+
+  const isClear = ([x, y], [tx, ty], height) => {
+    const count = Math.ceil(Math.hypot(tx - x, ty - y) / STRIDE);
+    for (let i = 1; i <= count; i++) if (!standable(x + ((tx - x) * i) / count, y + ((ty - y) * i) / count, height)) return false;
+    return true;
+  };
+
+  return { standable, isOpen, isClear };
+};

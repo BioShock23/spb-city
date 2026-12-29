@@ -1,0 +1,100 @@
+// @ts-nocheck
+import { cityEnabled } from '../engine/shared/driving/enabled.ts';
+import { dynamics } from '../engine/shared/driving/drive.ts';
+import { createGarage, profile } from '../engine/page/driving/garage.ts';
+import { clamp } from '../shared/math.ts';
+import { createCarCamera } from './camera.ts';
+import { createDash } from './dash.ts';
+import { createDrive } from './drive.ts';
+import { runOver } from './run-over.ts';
+import { createTireTraces } from './tire-traces.ts';
+import { createCarVoice } from './voice.ts';
+
+const BUMPER = { edge: 0.7, slowest: 4, softest: 1.5 };
+
+const { abs, cos, hypot, max, sin } = Math;
+
+export const startCar = ({ game, people, crash, createCarSound }) => {
+  const drive = cityEnabled ? dynamics.createDrive() : createDrive();
+  const camera = createCarCamera(game);
+  const garage = cityEnabled ? createGarage(drive, camera) : null;
+  const traces = createTireTraces(game);
+  const voice = createCarVoice({ game, state: drive.state, createCarSound });
+  let current = null;
+  let placement;
+  let dash = null;
+
+  const hitPeople = (car, dt) => {
+    const [s, c] = [sin(car.a), cos(car.a)];
+    const motion = { x: car.x, y: car.y, height: car.g + 0.7, vx: s * car.speed + c * car.sideSpeed, vy: c * car.speed - s * car.sideSpeed, speed: hypot(car.speed, car.sideSpeed) };
+    runOver(people, motion, BUMPER, dt, () => {
+      game.citySound.hit('melon', 0.8);
+      car.speed *= 0.96;
+    });
+  };
+
+  const limitSpeed = (car, cap, input) => {
+    const room = cap - abs(car.speed);
+    return { ...input, throttle: input.throttle * clamp(room, 0, 1), brake: max(input.brake, room < -0.5 ? 0.5 : 0) };
+  };
+
+  addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyL' || event.repeat || event.target.matches?.('input') || game.mode !== 'car') return;
+    camera.nextView();
+  });
+
+  return {
+    state: drive.state,
+    changeVehicle: () => garage?.reset(),
+    get car() {
+      return current;
+    },
+    get view() {
+      return traces.view;
+    },
+    get inside() {
+      return camera.inside;
+    },
+    get follow() {
+      return camera.inside ? 1 : 0.5;
+    },
+    get pitch() {
+      return camera.inside ? -0.09 : -0.13;
+    },
+    nextView: camera.nextView,
+    drive(car, dt, { cap, ...input }) {
+      current = car;
+      voice.holdHandbrake(Boolean(input.handbrake));
+      // A sub-step pedal tap must survive even when the car has not moved yet.
+      if (garage ? car.placement !== placement : !car.speed && !car.sideSpeed && !car.w && !car.throttle) drive.reset();
+      placement = car.placement;
+      const before = car.a;
+      if (garage) {
+        car.vehicleProfile = profile;
+        cap = Math.min(cap, profile.speedLimit ?? cap);
+        input.steering *= profile.steeringScale ?? 1;
+        input.throttle *= profile.power ?? 1;
+      }
+      drive.step(car, dt, limitSpeed(car, cap, input));
+      garage?.step(car, dt);
+      hitPeople(car, dt);
+      traces.leave(car, drive.state, dt);
+      return car.a - before;
+    },
+    heading: (car) => camera.heading(car, drive.state.angle),
+    frame(kit, vehicle) {
+      traces.attach(kit);
+      garage?.frame(kit, vehicle, camera.inside && game.mode === 'car');
+      crash.step();
+      if (!vehicle.on) dash?.hide();
+    },
+    draw(car) {
+      (dash ??= createDash()).show(car, camera.inside);
+    },
+    camera(car, place, player, dt = 1 / 60) {
+      camera.put(car, place, player, dt);
+      return [0, 0];
+    },
+    sound: (vehicle, dt, honk, audio) => voice.play(vehicle, dt, { honk, inside: camera.inside }, audio),
+  };
+};

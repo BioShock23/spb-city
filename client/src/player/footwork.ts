@@ -1,0 +1,175 @@
+// @ts-nocheck
+import { createFollower } from '../shared/follower.ts';
+import { everyFrame } from '../shared/frame.ts';
+import { clamp } from '../shared/math.ts';
+import { ENGINE_RUN, RUN } from '../shared/run.ts';
+import { LOWERED } from '../shared/stance.ts';
+import { createDust } from './footwork/dust.ts';
+import { createSlide, FAST_ENOUGH } from './footwork/slide.ts';
+import { createSlideSound } from './footwork/sound.ts';
+import { createStamina } from './footwork/stamina.ts';
+import { createStaminaBar } from './footwork/stamina-bar.ts';
+
+const KEY = 'KeyC';
+const CROUCH_PACE = 0.55;
+/** Нажатие в прыжке ждёт приземления столько секунд. */
+const PATIENCE = 0.7;
+const VIEW = { roll: 0.055, pitch: 0.02, zoom: 0.09 };
+/** Как бег виден в бою: обзор шире, взгляд качается в такт шагам. */
+const RUSH = { from: 4.5, to: 8.5, zoom: 0.1, roll: 0.007, pitch: 0.004 };
+const LONGEST_FRAME = 0.05;
+/** Медленнее этой доли бега сил не тратит: упёрся в стену или стоит. */
+const LEAST_EFFORT = 0.6;
+const FASTEST_EFFORT = 1.3;
+const MODES = new Set(['walk', 'roof']);
+
+const isTyped = (event) => event.metaKey || event.altKey || event.ctrlKey || event.target.matches?.('input');
+
+/** Присед и подкат. Движок каждый кадр спрашивает step, куда и как быстро двигать игрока. */
+export const createFootwork = (game, { battle = false } = {}) => {
+  const [low, sliding, rush] = [createFollower(), createFollower(), createFollower()];
+  const slide = createSlide({ battle });
+  const raiseDust = createDust(game);
+  const sound = createSlideSound(game);
+  const stamina = createStamina();
+  const bar = createStaminaBar();
+  const runSpeed = RUN[battle ? 'battle' : 'city'].run * ENGINE_RUN;
+  let runs = false;
+  let from = null;
+  let hush = () => {};
+  let stance = 'stand';
+  let [asked, wantsRun, speed, side] = [0, false, 0, 1];
+
+  const stand = () => {
+    if (stance === 'slide') hush();
+    stance = 'stand';
+  };
+  const able = () => MODES.has(game.mode) && !game.player.swim && !document.body.matches('.menu, .dead');
+
+  const press = () => {
+    if (!able()) return;
+    if (stance !== 'stand') stand();
+    else if (game.mode === 'walk' && speed > FAST_ENOUGH) asked = PATIENCE;
+    else stance = 'crouch';
+  };
+
+  addEventListener('keydown', (event) => {
+    if (event.code === KEY && !event.repeat && !isTyped(event)) press();
+  });
+
+  const begin = (body) => {
+    stance = 'slide';
+    asked = 0;
+    stamina.spend('slide');
+    side = body.sideInput > 0 ? -1 : 1;
+    hush = sound.play();
+    return slide.start(body);
+  };
+
+  const settle = () => {
+    hush();
+    stance = wantsRun ? 'stand' : 'crouch';
+    return null;
+  };
+
+  /** Как быстро игрок бежит, в долях обычного бега. Считается по пути, поэтому годится и для крыш. */
+  const effortOf = (dt) => {
+    const { x, y } = game.player;
+    const pace = from && dt ? Math.hypot(x - from.x, y - from.y) / dt / runSpeed : 0;
+    from = { x, y };
+    return runs && pace > LEAST_EFFORT ? Math.min(pace, FASTEST_EFFORT) : 0;
+  };
+
+  const tire = (dt) => {
+    const effort = effortOf(dt);
+    if (document.body.matches('.dead, .out') || game.mode === 'car') stamina.reset();
+    else stamina.step(effort, dt);
+    runs = false;
+    bar.show(stamina, able());
+  };
+
+  const frame = (dt) => {
+    tire(dt);
+    if (!able()) {
+      stand();
+      [asked, speed] = [0, 0];
+    }
+    sound.prepare();
+    low.step(LOWERED[stance], dt);
+    sliding.step(Number(stance === 'slide'), dt);
+    rush.step(battle && stance === 'stand' && !game.player.air ? clamp((speed - RUSH.from) / (RUSH.to - RUSH.from), 0, 1) : 0, dt);
+    Object.assign(game.player, { stance, lowered: low.value });
+  };
+
+  let previous = performance.now();
+  everyFrame((now) => {
+    frame(Math.min(LONGEST_FRAME, Math.max(0, now - previous) / 1000));
+    previous = now;
+  });
+
+  return {
+    press,
+    /** Звук чужого подката. */
+    scrape: sound.play,
+    /** Есть ли сейчас чем приседать: пешком на ногах, жив, меню закрыто. */
+    get able() {
+      return able();
+    },
+    get stance() {
+      return stance;
+    },
+    /** Насколько присел и насколько скользит, от 0 до 1. */
+    get crouched() {
+      return clamp(low.value / LOWERED.crouch, 0, 1);
+    },
+    get sliding() {
+      return sliding.value;
+    },
+    get lowered() {
+      return low.value;
+    },
+    /** Можно ли бежать. Нажатый бег поднимает из приседа. */
+    run(wanted) {
+      const pressed = wanted && !wantsRun;
+      wantsRun = Boolean(wanted);
+      if (pressed && stance === 'crouch') stand();
+      runs = wantsRun && stance === 'stand' && !stamina.tired;
+      return runs;
+    },
+    /** Прыжок: из приседа игрок сначала встаёт, из подката прыгает, не теряя скорости. */
+    jump() {
+      const free = stance !== 'crouch';
+      stand();
+      if (free) stamina.spend('jump');
+      return free;
+    },
+    /** Новая скорость [x, y] во время подката, иначе null. */
+    step(dt, body) {
+      speed = Math.hypot(body.velocityX, body.velocityY);
+      asked = Math.max(0, asked - dt);
+      if (stance === 'slide') {
+        const velocity = slide.glide(body, dt);
+        if (velocity && !body.air) raiseDust(dt, velocity);
+        return velocity ?? settle();
+      }
+      slide.rest(dt);
+      if (!asked || body.air) return null;
+      if (speed > FAST_ENOUGH) return begin(body);
+      asked = 0;
+      stance = 'crouch';
+      return null;
+    },
+    get pace() {
+      return stance === 'crouch' ? CROUCH_PACE : 1;
+    },
+    view([pitch, yaw, roll], camera) {
+      const phase = game.player.bobPhase || 0;
+      camera.fov *= (1 + VIEW.zoom * sliding.value) * (1 + RUSH.zoom * rush.value);
+      return [
+        pitch + VIEW.pitch * sliding.value + RUSH.pitch * Math.cos(phase * 2) * rush.value,
+        yaw,
+        roll + VIEW.roll * side * sliding.value + RUSH.roll * Math.sin(phase) * rush.value,
+      ];
+    },
+  };
+};

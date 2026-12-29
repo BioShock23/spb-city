@@ -1,0 +1,61 @@
+// @ts-nocheck
+import { WEAPONS } from './catalog.ts';
+import { restock } from './magazine.ts';
+
+const EMPTY = { loaded: 0, reserve: 0 };
+
+/** С чем игрок начинает: пистолет с двумя магазинами и свободное место под второе оружие. */
+export const START = { slots: ['pistol', null], ammo: { pistol: { loaded: 15, reserve: 15 } } };
+
+/** Начало боя: руки пустые. */
+export const BARE = { slots: [null, null], ammo: {} };
+
+/** Патроны к нему есть в любом ящике. */
+const SIDEARM = 'pistol';
+
+/** Что игрок несёт и сколько у него патронов. */
+export const createArsenal = (outfit = START) => {
+  const carried = [...outfit.slots];
+  const stores = Object.fromEntries(Object.keys(WEAPONS).map((name) => [name, { ...EMPTY, ...outfit.ammo[name] }]));
+  const has = (name) => Boolean(name) && carried.includes(name);
+
+  const wants = (name) => has(name) && stores[name].reserve < WEAPONS[name].reserve;
+
+  /** Что даст оружие name тому, кто держит held: патроны, новое оружие, обмен на drop или ничего. bag: оно лежит в сумке, а не в ящике. */
+  const offer = (name, held, { bag = false } = {}) => {
+    if (has(name)) return wants(name) || (!bag && wants(SIDEARM)) ? { kind: 'ammo', name } : null;
+    if (carried.includes(null)) return { kind: 'new', name };
+    return { kind: 'swap', name, drop: has(held) ? held : carried.at(-1) };
+  };
+
+  const refill = (name, magazines) => {
+    if (has(name)) stores[name].reserve = restock(stores[name].reserve, WEAPONS[name], magazines);
+  };
+
+  return {
+    ammo: stores,
+    slots: carried,
+    has,
+    owned: () => carried.filter(Boolean),
+    offer,
+    /** В сумке полный магазин и один запасной, в ящике на магазин больше и патроны к пистолету. */
+    take(name, held, { bag = false } = {}) {
+      const deal = offer(name, held, { bag });
+      if (!deal) return null;
+      const fresh = deal.kind !== 'ammo';
+      if (fresh) {
+        carried[carried.indexOf(deal.drop ?? null)] = name;
+        if (deal.drop) Object.assign(stores[deal.drop], EMPTY);
+        Object.assign(stores[name], { loaded: WEAPONS[name].capacity, reserve: 0 });
+      }
+      if (bag) refill(name, fresh ? 1 : 2);
+      else for (const refilled of new Set([name, SIDEARM])) refill(refilled);
+      return deal;
+    },
+    /** Снова то, с чем начинали. */
+    reset() {
+      carried.splice(0, carried.length, ...outfit.slots);
+      for (const [name, store] of Object.entries(stores)) Object.assign(store, EMPTY, outfit.ammo[name]);
+    },
+  };
+};

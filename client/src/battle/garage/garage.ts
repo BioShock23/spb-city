@@ -1,0 +1,88 @@
+// @ts-nocheck
+const ANSWER_TIME = 3000;
+
+/**
+ * Кто за рулём общих машин. Садит и высаживает только по слову сервера.
+ * driving() говорит, ведёт ли игрок машину, getOut() высаживает, send: { board(number), park(place) }.
+ */
+export const createGarage = ({ fleet, driving, getOut, send, say, now }) => {
+  const cars = new Map();
+  let own = 0;
+  let asked = null;
+  let seat = 0;
+  let left = null;
+
+  const driverOf = (number) => cars.get(number)?.driver ?? 0;
+
+  const show = () => fleet.set([...cars.values()].map((car) => (car.number === left?.number ? { ...car, ...left.place, driver: 0 } : car)));
+
+  const release = (number, place) => {
+    left = { number, place };
+    send.park(place);
+  };
+
+  const forget = () => {
+    cars.clear();
+    asked = left = null;
+    seat = 0;
+    if (driving()) getOut();
+    fleet.set([]);
+  };
+
+  const answer = () => {
+    const { number } = asked;
+    const driver = driverOf(number);
+    if (!driver || left?.number === number) return;
+    asked = null;
+    if (driver !== own) say('Машину уже заняли');
+    else if (fleet.isBeside(number) && fleet.board(number)) seat = number;
+  };
+
+  const settle = () => {
+    if (left && driverOf(left.number) !== own) left = null;
+    if (asked) answer();
+    if (seat && driverOf(seat) !== own) {
+      seat = 0;
+      if (driving()) getOut();
+    }
+    const stray = !seat && !left && [...cars.values()].find(({ driver }) => driver === own);
+    if (stray) {
+      const { number, x, y, height, yaw } = stray;
+      release(number, { x, y, height, yaw });
+    }
+  };
+
+  return {
+    /** Просит у сервера машину. Сразу не садит, поэтому всегда false. */
+    ask(number) {
+      if (asked) return false;
+      asked = { number, at: now() };
+      send.board(number);
+      return false;
+    },
+    /** Номер машины, которую ведёт этот игрок, или 0. */
+    numberOf: (driver) => [...cars.values()].find((car) => car.driver === driver)?.number ?? 0,
+    receive(message) {
+      if (message.type === 'welcome') {
+        own = message.id;
+        forget();
+      } else if (message.type === 'cars') {
+        for (const car of message.cars) cars.set(car.number, car);
+        settle();
+        show();
+      } else if (message.type === 'died' && message.id === own && driving()) getOut();
+    },
+    step() {
+      if (seat && fleet.driven !== seat) {
+        const number = seat;
+        seat = 0;
+        release(number, fleet.placeOf(number) ?? cars.get(number));
+        show();
+      }
+      if (asked && now() - asked.at > ANSWER_TIME) {
+        asked = null;
+        say('Не получилось сесть, попробуй ещё раз');
+      }
+    },
+  };
+};

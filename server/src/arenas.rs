@@ -1,4 +1,4 @@
-// Создано из данных города командой node client/scripts/arenas.mjs, руками не править.
+// Создано из данных города командой node client/scripts/arenas.ts, руками не править.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {

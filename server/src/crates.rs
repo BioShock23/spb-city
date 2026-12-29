@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use crate::protocol::{PlayerId, Take, Taken};
 
-/// Клетки те же, что в браузере: src/weapon/crates/grid.js.
+/// Клетки те же, что в браузере: src/weapon/crates/grid.ts.
 const TOWN_CELL: f32 = 90.0;
 const BATTLE_CELL: f32 = 50.0;
 const ORIGIN: f32 = 2000.0;

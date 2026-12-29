@@ -1,0 +1,104 @@
+// @ts-nocheck
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createPeers } from '../../src/net/peers.ts';
+
+const motion = (at, x) => ({ at, mode: 'walk', x, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0 });
+const enter = () => {
+  const peers = createPeers();
+  peers.receive({ type: 'welcome', id: 1, people: [{ id: 2, name: 'Аня' }] });
+  return peers;
+};
+
+test('Receive_JoinAndLeave_KeepsRosterAndTellsNews', () => {
+  const peers = enter();
+  assert.equal(peers.receive({ type: 'joined', id: 3, name: 'Боря' }), 'Боря в игре');
+  assert.equal(peers.online, 2);
+  assert.equal(peers.receive({ type: 'left', id: 2 }), 'Аня уходит');
+  assert.equal(peers.online, 1);
+});
+
+test('Receive_BotJoins_IsNoNews', () => {
+  // Arrange
+  const peers = enter();
+
+  // Act
+  const news = peers.receive({ type: 'joined', id: 3, name: 'Боря', bot: true });
+
+  // Assert
+  assert.equal(news, null);
+  assert.equal(peers.name(3), 'Боря');
+});
+
+test('Step_NeighborMovesAndDisappears_FollowsSnapshots', () => {
+  const peers = enter();
+  for (const at of [1000, 1050, 1100]) peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health: 100, motion: motion(at, (at - 1000) / 250) }] });
+  peers.step(1120, 0.016);
+  const [peer] = peers.step(1170, 0.05);
+  assert.deepEqual([peer.id, peer.name], [2, 'Аня']);
+  assert.ok(peer.pace > 1 && peer.phase > 0);
+  peers.receive({ type: 'snapshot', neighbors: [] });
+  assert.deepEqual(peers.step(1200, 0.016), []);
+});
+
+test('Wanted_Neighbors_OnlyAliveOnGroundWithStarsAreListed', () => {
+  // Arrange
+  const wantedWith = (health, mode, stars) => {
+    const peers = enter();
+    peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health, stars, motion: { ...motion(1000, 8), mode } }] });
+    peers.step(1200, 0.016);
+    return peers.wanted();
+  };
+
+  // Act
+  const lists = [wantedWith(100, 'walk', 1), wantedWith(100, 'walk', 0), wantedWith(0, 'walk', 1), wantedWith(100, 'fly', 1)];
+
+  // Assert
+  assert.deepEqual(lists, [[{ id: 2, x: 8, y: 0, eyes: 1.72, mode: 'walk', yaw: 0, vx: 0, vy: 0, speed: 0 }], [], [], []]);
+});
+
+test('Marks_OwnDotIsSkipped_NearOnesAreExact', () => {
+  const peers = enter();
+  peers.receive({ type: 'overview', dots: [{ id: 1, mode: 'walk', x: 0, y: 0 }, { id: 2, mode: 'walk', x: 1, y: 0 }, { id: 3, mode: 'car', x: 900, y: 0 }] });
+  peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health: 100, motion: motion(1000, 8) }] });
+  peers.step(1200, 0.016);
+  assert.deepEqual(peers.marks().map(({ id, x }) => [id, x]), [[2, 8], [3, 900]]);
+});
+
+test('Receive_WelcomeAfterReconnect_ForgetsOldWorld', () => {
+  const peers = enter();
+  peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health: 100, motion: motion(1000, 8) }] });
+  peers.receive({ type: 'welcome', id: 5, people: [] });
+  assert.equal(peers.online, 0);
+  assert.deepEqual(peers.step(1200, 0.016), []);
+});
+
+test('Step_NeighborDies_CountsTimeSinceDeath', () => {
+  const peers = enter();
+  const tell = (health, at) => peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health, motion: motion(at, 0) }] });
+  tell(30, 1000);
+  assert.equal(peers.step(1100, 0.1)[0].dead, 0);
+  tell(0, 1100);
+  peers.step(1200, 0.1);
+  assert.equal(peers.step(1300, 0.1)[0].dead, 0.2);
+  tell(100, 1200);
+  assert.equal(peers.step(1400, 0.1)[0].dead, 0);
+});
+
+test('Step_NeighborSlides_SinksSmoothlyAndEyesGoDown', () => {
+  // Arrange
+  const peers = enter();
+  const sliding = (at) => ({ type: 'snapshot', neighbors: [{ id: 2, health: 100, stars: 1, motion: { ...motion(at, 0), stance: 'slide' } }] });
+  for (const at of [1000, 1050]) peers.receive(sliding(at));
+
+  // Act
+  const [early] = peers.step(1170, 1 / 60);
+  for (let i = 0; i < 60; i++) peers.step(1170, 1 / 60);
+  const [late] = peers.step(1170, 1 / 60);
+
+  // Assert
+  assert.ok(early.lowered > 0 && early.lowered < 0.2);
+  assert.ok(Math.abs(late.lowered - 0.86) < 0.01 && late.sliding > 0.99);
+  assert.ok(Math.abs(peers.wanted()[0].eyes - 0.86) < 0.01);
+});

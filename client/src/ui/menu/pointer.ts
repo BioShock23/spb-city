@@ -1,0 +1,20 @@
+// @ts-nocheck
+import { find } from './layout.ts';
+
+const CHOICE_TIME = 160;
+const UNLOCK_PAUSE = 60;
+
+export const listenPointer = ({ open, close, lock }, more) => {
+  const resume = () => close({ resume: true });
+
+  find('#go').addEventListener('click', lock);
+  more.addEventListener('click', open);
+  find('#mm').addEventListener('click', (event) => event.target.closest('button') && resume());
+  find('#mv').addEventListener('click', (event) => event.target.closest('.mp button') && resume());
+  find('#ma').addEventListener('click', (event) => event.target.closest('button') && close());
+  find('#bq').addEventListener('click', () => close());
+  find('#res').addEventListener('pointerdown', (event) => event.target.closest('button') && setTimeout(resume, CHOICE_TIME));
+
+  document.addEventListener('pointerlockchange', () => (document.pointerLockElement ? close() : setTimeout(open, UNLOCK_PAUSE)));
+  addEventListener('pointerdown', (event) => !event.target.closest?.('#menu') && close(), true);
+};
