@@ -1,6 +1,7 @@
+import { addFootballPitch } from './football-pitch.js';
 /** стадион «Петровский» */
-export function addPetrovskyStadium(addFootballPitch, mesh) {
-  addFootballPitch(-1647.7, 1435.8, 54.4, 110, 72);
+export function addPetrovskyStadium(mesh) {
+  addFootballPitch(mesh, { x: -1647.7, y: 1435.8, turn: 54.4, pitchLength: 110, pitchWidth: 72 });
   const stadiumConcrete = [186, 182, 174];
   const ovalStyle = {
     n: 72,
