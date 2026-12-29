@@ -203,10 +203,12 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     if (bot?.goal?.crate) town.brain.forget(bot, clock(), chance.between(200, 900));
   };
 
+  /** Часы у каждого боя свои и идут с нуля, поэтому время из прошлого боя забывается целиком. */
   const reset = () => {
     bots.clear();
     opened.length = 0;
     [town, scene, noises, parked] = [null, emptyScene, [], []];
+    [turn, told, refreshed] = [0, 0, 0];
     cars.clear();
   };
 

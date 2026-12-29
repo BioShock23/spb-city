@@ -49,10 +49,19 @@ export const createYard = ({ town = {}, round: changes, crates = [], seed = 1, w
     round.receive(message);
     bots.receive(message);
   };
-  receive({ type: 'welcome', id: OWN, people: [], crates: [] });
-  receive(describeRound(changes));
+  const enter = () => {
+    receive({ type: 'welcome', id: OWN, people: [], crates: [] });
+    receive(describeRound(changes));
+  };
+  enter();
   return {
     game, sent, bots, receive, own: OWN,
+    /** Следующий бой: у него свои часы. */
+    again() {
+      state.now = 1000;
+      for (const list of Object.values(sent)) list.length = 0;
+      enter();
+    },
     get now() { return state.now; },
     herd: (...list) => receive({ type: 'herd', bots: list.map(({ id, health: left = 100, ...rest }) => ({ id, health: left, motion: motion(rest) })) }),
     run(seconds, each = () => {}) {

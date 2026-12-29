@@ -3,12 +3,13 @@ const SILENT = 1500;
 const GUESS = 0.35;
 const EYES = 1.72;
 const HIDDEN = new Set(['plane', 'boat', 'tram', 'fly', 'sub']);
+const UNSEEN = { x: 0, y: 0, at: 0, vx: 0, vy: 0 };
 
 /** Все живые бойцы, кого могут заметить боты: свои боты, соседи из снимков и сам игрок, которого в снимках нет. */
 export const createFighters = (game, { round, health }) => {
   const near = new Map();
   const people = new Set();
-  const lastSelf = { x: 0, y: 0, at: 0, vx: 0, vy: 0 };
+  const lastSelf = { ...UNSEEN };
 
   const self = (now) => {
     const { mode, player: pl, carState: drv } = game;
@@ -32,6 +33,7 @@ export const createFighters = (game, { round, health }) => {
       if (message.type === 'welcome') {
         near.clear();
         people.clear();
+        Object.assign(lastSelf, UNSEEN);
         for (const { id, bot } of message.people) if (!bot) people.add(id);
       } else if (message.type === 'joined' && !message.bot) people.add(message.id);
       else if (message.type === 'left') {
