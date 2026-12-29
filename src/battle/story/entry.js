@@ -1,0 +1,35 @@
+import { rememberNickname } from '../../net/nickname.js';
+import { crossOver } from './passage.js';
+
+const TITLE = 'Батл-рояль в Петербурге';
+
+const whenReady = (screen, act) => {
+  const check = () => screen.classList.contains('ready') && (observer.disconnect(), act());
+  const observer = new MutationObserver(check);
+  observer.observe(screen, { attributes: true, attributeFilter: ['class'] });
+  check();
+};
+
+/** Переход между городом и боем: кнопки на стартовом экране и в меню, вход без стартового экрана. */
+export const startEntry = ({ battling, online }) => {
+  const root = document.documentElement;
+  const [screen, go, menuButton] = ['start', 'go', 'bgame'].map((id) => document.getElementById(id));
+  if (battling) {
+    document.title = TITLE;
+    menuButton.textContent = 'Выйти в город';
+    menuButton.classList.add('out');
+  }
+  document.getElementById('gbr').addEventListener('click', () => {
+    rememberNickname();
+    crossOver();
+  });
+  menuButton.addEventListener('click', crossOver);
+
+  const alone = battling && !online;
+  root.classList.toggle('alone', alone);
+  if (alone) root.classList.remove('hurry');
+  if (root.classList.contains('hurry')) whenReady(screen, () => {
+    root.classList.remove('hurry');
+    go.click();
+  });
+};

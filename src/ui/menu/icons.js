@@ -29,6 +29,8 @@ const ICONS = {
   '#bsail': '<path d="M12 3v14M12 4c5 2 7 6 7 10h-7zM12 6c-4 2-6 5-6.500 8H12M3.500 17h17L18 21H6z"/>',
   '#bfw': '<path d="M12 12v9M12 9V3M9.500 10L5 6.500M14.500 10L19 6.500M9 13l-5 1M15 13l5 1"/>',
   '#bconv': '<path d="M5 21V4M5 4h13l-3 4 3 4H5"/>',
+  '#bgame': '<path d="M3 11a9 8 0 0 1 18 0zM3 11l9 8 9-8M9 11l3 8 3-8M12 3v8"/><circle cx="12" cy="20.500" r="1"/>',
+  '#bgame.out': '<path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/>',
   '#bmap': '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
 };
 

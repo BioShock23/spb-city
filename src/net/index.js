@@ -27,7 +27,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
   const bleed = ({ x, y, height, yaw }) =>
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
   const nickname = askNickname();
-  const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus()];
+  const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus({ battle: mode === 'battle' })];
   const [figures, cars, labels] = [createFigures(game, { onFall: bleed }), createCars(game), createLabels(game)];
   const state = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
   let link = null;

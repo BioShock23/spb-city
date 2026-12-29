@@ -1,5 +1,13 @@
 /** Скачивает архив города, проверяет его и запускает игру. Сборка подставляет имя, размер и отпечаток архива. */
 (async () => {
+  // До загрузки игры: ссылка ?battle меняет стартовый экран, а отметка от src/battle/story/passage.js просит войти сразу.
+  const { classList } = document.documentElement;
+  classList.toggle('battle', new URLSearchParams(location.search).has('battle'));
+  try {
+    classList.toggle('hurry', sessionStorage.getItem('start-now') !== null);
+    sessionStorage.removeItem('start-now');
+  } catch {}
+
   const pack = { name: '{{pack.name}}', size: +'{{pack.size}}', sha256: '{{pack.sha256}}' };
   const status = document.getElementById('st');
   const bar = document.getElementById('bar');

@@ -2,6 +2,7 @@ import gunModels from 'gun-models';
 
 import { startBattle } from './battle/index.js';
 import { isBattle } from './battle/mode.js';
+import { startEntry } from './battle/story/entry.js';
 import { createCrashSound } from './car/crash-sound.js';
 import { startCrash } from './car/crash.js';
 import { startCarFinder } from './car/finder.js';
@@ -55,7 +56,7 @@ const start = (game, { crowd, look }) => {
   const crash = startCrash({ game, people, createCrashSound, foreign: () => net?.rams });
   car = startCar({ game, people, crash, createCarSound });
   const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded, mortal: battling });
-  attempt('меню', () => startMenu(game));
+  attempt('меню', () => startMenu(game, { battle: battling }));
   const carFinder = attempt('машина рядом', () => startCarFinder(game));
   everyFrame(people.step);
   const weapon = attempt('оружие', () => startWeapon(game, {
@@ -77,6 +78,7 @@ const start = (game, { crowd, look }) => {
   const server = chooseServer(location);
   net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, crash, police: () => police, onStruck: (from) => police?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, weapon, health, car, people }));
+  attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {
     const lifeBars = createLifeBars(game, police.sees);
     everyFrame((now) => lifeBars.show([...police.report().map((cop) => ({ ...cop, id: cop.number })), ...(net?.officers() ?? [])], now));

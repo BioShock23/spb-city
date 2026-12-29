@@ -1,6 +1,6 @@
 import { iconRules } from './icons.js';
 
-export const OVERLAYS = '.gpon,.mapon,.bare';
+export const OVERLAYS = '.gpon,.mapon,.bare,.br-card';
 
 export const STYLE = `
 #top,#hint{display:none!important}
@@ -31,7 +31,7 @@ export const STYLE = `
 #menu .mp{position:static;min-width:0}
 #menu .g :is(.mb,.mp p){display:none!important}
 #menu .g>*{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
-#menu .g .last{display:grid;grid-template-columns:5fr 1fr;gap:4px}
+#menu .g .last{display:grid;grid-template-columns:5fr 2fr;gap:4px}
 #menu .last .b{border:0;margin:0;padding:0}
 #menu .g button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;width:auto;height:auto;min-height:64px;padding:11px 3px 8px!important;border-radius:12px;font-size:12px;line-height:1.2;text-align:center;white-space:normal;color:#dfe3e7}
 #menu .g button[hidden]{display:none}
@@ -40,6 +40,9 @@ export const STYLE = `
 #menu .g button.on{background:#fff;color:#14171a}
 #menu #mm button{min-height:78px;padding-top:15px!important;font-size:13px}
 #menu #mm button::before{width:30px;height:30px}
+.battle #menu .bar{justify-content:flex-end}
+.battle #menu .g .last{display:block}
+.battle #menu #ma{grid-auto-columns:150px}
 #menu:has(#res.on) :is(.g,.keys){display:none}
 #menu .g kbd{display:block;position:absolute;right:7px;top:6px;margin:0;padding:0;font-size:10px;font-weight:600;opacity:.45}
 #menu #mi{display:flex;gap:8px}

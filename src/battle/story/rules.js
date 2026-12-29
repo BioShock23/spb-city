@@ -1,0 +1,90 @@
+import { wrapAngle } from '../../shared/angles.js';
+
+/** Сколько миллисекунд падает убитый, прежде чем появится экран с местом. */
+export const FALL = 3000;
+const PATIENCE = 8000;
+const GOLDEN_ANGLE = 2.39996;
+const CLOSEST = 0.35;
+
+/** Экраны во всю страницу: на них курсор свободен. */
+const CARDS = new Set(['victory', 'defeat', 'over', 'offline', 'full', 'outdated']);
+export const isCard = (screen) => CARDS.has(screen);
+
+const chooseWithoutServer = ({ refused, waited, seeking }) => {
+  if (refused === 'version') return 'outdated';
+  if (refused === 'full') return 'full';
+  if (waited > PATIENCE) return 'offline';
+  return seeking ? 'seek' : 'lost';
+};
+
+const chooseForOut = ({ phase, result, fallen, watching }) => {
+  if (result.place === 1) return 'victory';
+  if (fallen < FALL) return 'fall';
+  if (phase === 'over') return 'over';
+  return watching ? 'watch' : 'defeat';
+};
+
+/**
+ * Какой экран видит игрок.
+ * ready: есть ли связь, waited: сколько её нет, seeking: ждём первого ответа или нового боя,
+ * fallen: сколько прошло после выбывания, jumped: прыгнул ли из самолёта, mode: как игрок движется.
+ */
+export const chooseScreen = (facts) => {
+  const { ready, phase, result, jumped, mode } = facts;
+  if (!ready) return chooseWithoutServer(facts);
+  if (!phase) return 'seek';
+  if (phase === 'gathering') return 'gathering';
+  if (result) return chooseForOut(facts);
+  if (phase === 'flight' && !jumped) return 'plane';
+  return mode === 'glide' ? 'air' : 'fight';
+};
+
+export const formatClock = (ms) => {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+export const plural = (count, one, few, many) => {
+  const [tens, units] = [count % 100, count % 10];
+  if (tens > 10 && tens < 20) return many;
+  return units === 1 ? one : units > 1 && units < 5 ? few : many;
+};
+
+const describeZone = ({ since, until }, now) => {
+  if (now < since) return { value: formatClock(since - now), label: 'до сжатия' };
+  if (now < until) return { value: formatClock(until - now), label: 'круг сжимается', hot: true };
+  return { value: 'Финал', label: 'круг больше не сжимается', hot: true };
+};
+
+/** Таблица сверху: где идёт бой и числа под ним, главное посередине. */
+export const describeTable = (screen, { data, now, kills }) => {
+  if (!data) return null;
+  const people = { value: data.fighters, label: plural(data.fighters, 'человек', 'человека', 'человек') };
+  const alive = { value: data.left, label: plural(data.left, 'живой', 'живых', 'живых') };
+  if (screen === 'gathering') return { title: `Сбор: ${data.place}`, cells: [people, { value: formatClock(data.until - now), label: 'до вылета', main: true }] };
+  if (data.phase === 'flight') return { title: '', cells: [alive, { value: formatClock(data.flight.until - now), label: 'до конца полёта', main: true }] };
+  if (data.phase !== 'fight' || isCard(screen)) return null;
+  return { title: '', cells: [alive, { ...describeZone(data.zone, now), main: true }, { value: kills, label: plural(kills, 'убийство', 'убийства', 'убийств') }] };
+};
+
+/** Объявление о круге. Новый ключ означает, что его пора показать. */
+export const describeNews = ({ phase, zone }, now) => {
+  if (phase !== 'fight') return null;
+  if (now >= zone.since) return now < zone.until ? { key: `${zone.stage} сжимается`, text: 'Круг сжимается' } : null;
+  return { key: `${zone.stage} ждёт`, text: 'Следующий круг уже на карте' };
+};
+
+/** Куда и сколько идти до края круга: метры и поворот стрелки от взгляда игрока. */
+export const wayBack = ({ x, y, yaw }, circle) => {
+  const [dx, dy] = [circle.x - x, circle.y - y];
+  return { meters: Math.max(1, Math.ceil(Math.hypot(dx, dy) - circle.radius)), turn: wrapAngle(Math.atan2(dx, dy) - yaw) };
+};
+
+/** Своё место на сборе: номера расходятся по кругу, каждый смотрит в середину. */
+export const campPlace = ({ x, y, radius }, id) => {
+  const angle = id * GOLDEN_ANGLE;
+  const distance = radius * (CLOSEST + (1 - CLOSEST) * ((id * 0.618) % 1));
+  return { x: x + Math.sin(angle) * distance, y: y + Math.cos(angle) * distance };
+};
+
+export const lookAt = (from, to) => (Math.atan2(to.x - from.x, to.y - from.y) * 180) / Math.PI;

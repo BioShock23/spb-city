@@ -1,0 +1,61 @@
+import { describeTable, plural } from './rules.js';
+
+const AGAIN = { label: 'Ещё раз', key: 'Enter', main: true, action: 'again' };
+const LEAVE = { label: 'В город', action: 'leave' };
+const WATCH = { label: 'Смотреть', key: 'Пробел', action: 'watch' };
+
+const TROUBLES = {
+  offline: { big: 'Нет связи с сервером', text: 'Пробую снова. Как только получится, бой начнётся сам', list: [{ ...LEAVE, main: true }] },
+  full: { big: 'Все места заняты', text: 'Пробую снова. Как только место освободится, бой начнётся сам', list: [{ ...LEAVE, main: true }] },
+  outdated: { big: 'Вышла новая версия', text: 'Обнови страницу, и можно в бой', list: [{ label: 'Обновить', key: 'Enter', main: true, action: 'reload' }, LEAVE] },
+};
+
+const statsOf = ({ result, rival, cause }) => [
+  { label: plural(result.kills, 'Убийство', 'Убийства', 'Убийств'), value: result.kills },
+  rival ? { label: 'Кто выбил', rival } : cause ? { label: 'Что случилось', value: cause } : null,
+].filter(Boolean);
+
+const describeCard = (screen, facts) => {
+  const { result, data, winner } = facts;
+  if (TROUBLES[screen]) return TROUBLES[screen];
+  const place = result && { title: `${result.place} место из ${data.fighters}`, stats: statsOf(facts) };
+  if (screen === 'victory') return { ...place, big: 'Победа!', stats: place.stats.slice(0, 1), list: [AGAIN, LEAVE] };
+  if (screen === 'over') return { ...place, big: winner ? `Побеждает ${winner}` : 'Бой окончен', list: [AGAIN, LEAVE] };
+  if (screen === 'defeat') return { title: 'Бой для тебя окончен', big: `${result.place} место`, text: `из ${data.fighters}`, stats: place.stats, list: [AGAIN, WATCH, LEAVE] };
+  return null;
+};
+
+const describeGathering = ({ data, voted, invited }) => ({
+  note: !voted ? 'Начнём раньше, когда будут готовы все' : data.waiting ? `Ждём ещё ${data.waiting}` : 'Все готовы',
+  list: [
+    voted ? { label: 'Отменить', key: 'Enter', action: 'vote' } : { label: 'Начать сейчас', key: 'Enter', main: true, action: 'vote' },
+    { label: invited || 'Позвать друзей', key: 'I', action: 'invite' },
+  ],
+});
+
+const describeHint = (screen, { touch, above, fresh }) => {
+  if (screen === 'seek') return { title: 'Ищу бой' };
+  if (screen === 'lost') return { title: 'Связь пропала, возвращаю в бой' };
+  if (screen === 'plane') return touch ? { big: 'Прыгнуть' } : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
+  if (screen !== 'air') return null;
+  const height = `${Math.max(0, Math.round(above ?? 0))} м`;
+  if (!fresh) return { big: height };
+  return touch
+    ? { big: height, title: 'Левый круг: рулить' }
+    : { big: height, keys: [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }, { names: ['A', 'D'], label: 'поворот' }] };
+};
+
+/** Что показать на экране: данные для каждой части страницы или null, если её сейчас нет. */
+export const describe = (screen, facts) => {
+  const { watched, news, back } = facts;
+  const offline = screen === 'seek' || screen === 'lost' || TROUBLES[screen];
+  return {
+    table: offline ? null : describeTable(screen, facts),
+    gather: screen === 'gathering' ? describeGathering(facts) : null,
+    news: (screen === 'fight' || screen === 'air' || screen === 'watch') && news ? { text: news } : null,
+    back: (screen === 'fight' || screen === 'air') && back ? back : null,
+    hint: describeHint(screen, facts),
+    watch: screen === 'watch' && watched ? { ...watched, list: [AGAIN, LEAVE] } : null,
+    card: describeCard(screen, facts),
+  };
+};

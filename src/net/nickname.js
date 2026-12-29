@@ -15,6 +15,12 @@ const remember = (name) => {
   } catch {}
 };
 
+/** Запоминает ник из поля: он пригодится и без нажатия «Играть». */
+export const rememberNickname = () => {
+  const input = document.getElementById('nick');
+  if (input) remember(input.value.trim());
+};
+
 /** Поле для ника на стартовом экране. */
 export const askNickname = () => {
   const input = Object.assign(document.createElement('input'), {
