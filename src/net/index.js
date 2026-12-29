@@ -158,8 +158,6 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     lights: officers.lights,
     /** Все, кто рядом, в этом кадре, даже те, кто ещё в самолёте. */
     around: () => around,
-    /** Игрок id только что стрелял, а сообщения об этом не будет: его ведёт эта игра. */
-    heard: (id) => secrecy.heard(id, clock.now()),
     hurt: send.harm,
     drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, secrecy.marks(game.pl, clock.now()), scale, edge, battle ? Infinity : undefined),
   };
