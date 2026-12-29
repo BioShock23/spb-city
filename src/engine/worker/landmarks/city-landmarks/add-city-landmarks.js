@@ -18,6 +18,9 @@ import { addSingerHouse } from './add-city-landmarks/singer-house.js';
 import { addParkedRailCars } from './add-city-landmarks/parked-rail-cars.js';
 import { addPeterMonument, addAlexanderThirdMonument, addAlexanderNevskyMonument } from './add-city-landmarks/equestrian-monuments.js';
 import { addPushkinMonument, addLeninMonument } from './add-city-landmarks/standing-monuments.js';
+import { createChariotBuilder } from './add-city-landmarks/chariot.js';
+import { createSignWriter } from './add-city-landmarks/sign-text.js';
+import { copperGreen, lampGold, monumentBronze, nightGlass, paleStone, plasterWhite } from './add-city-landmarks/colors.js';
 import { MeshBuilder } from '../../../shared/geometry/mesh-builder.js';
 import { buildShipsAndSovietHouse } from '../ships.js';
 import { addAlexanderColumn } from '../central-buildings/add-alexander-column.js';
@@ -163,14 +166,6 @@ const airportRunways = [
   [-5430, -15503, -1840, -16569],
   [-3921, -14408, -694, -15369],
 ];
-
-const lampGold = [255, 190, 70];
-
-const paleStone = [206, 202, 190];
-
-const nightGlass = [44, 50, 58];
-
-const plasterWhite = [232, 228, 216];
 
 /** строит все крупные достопримечательности, стадионы, мосты, памятники города */
 export function addCityLandmarks(options) {
@@ -1709,110 +1704,10 @@ export function addCityLandmarks(options) {
   addTelevisionTower(mesh);
   addChizhikPyzhik(mesh);
   buildWinterPalaceFacades(mesh, options.winter);
-  const DEGREE = Math.PI / 180;
-  const monumentBronze = [62, 72, 62];
-  const copperGreen = [94, 132, 116];
-  const addChariot = (x, y, turn, frontX, baseY, horseCount, scale, style = {}) => {
-    mesh.at(x, y, turn);
-    for (let i = 0; i < horseCount; i++) {
-      mesh.horse(
-        frontX + (style.fan ? -Math.abs(i - (horseCount - 1) / 2) * 0.25 * scale : 0),
-        baseY,
-        (i - (horseCount - 1) / 2) * 0.95 * scale,
-        scale,
-        0.08,
-        23,
-        style.k || monumentBronze,
-        {
-          step: 1,
-        },
-      );
-    }
-    mesh
-      .box(frontX - 2.6 * scale, baseY + 0.35 * scale, 0, 1.5 * scale, 0.75 * scale, 1.5 * scale, 23, style.k || monumentBronze)
-      .box(frontX - 1.95 * scale, baseY + 0.35 * scale, 0, 0.2 * scale, 1.2 * scale, 1.5 * scale, 23, style.k || monumentBronze);
-    for (const side of [1, -1]) {
-      mesh
-        .bar(
-          frontX - 2.6 * scale,
-          baseY + 0.5 * scale,
-          side * 0.72 * scale,
-          frontX - 2.6 * scale,
-          baseY + 0.5 * scale,
-          side * 0.9 * scale,
-          0.52 * scale,
-          23,
-          style.k || monumentBronze,
-        )
-        .bar(
-          frontX - 2.6 * scale,
-          baseY + 0.5 * scale,
-          side * 0.9 * scale,
-          frontX - 2.6 * scale,
-          baseY + 0.5 * scale,
-          side * 0.94 * scale,
-          0.52 * scale,
-          23,
-          style.k || monumentBronze,
-          0.01,
-        );
-    }
-    mesh.hero(frontX - 2.5 * scale, baseY + 1.05 * scale, 0, 1.35 * scale, 0, 23, style.k || monumentBronze, {
-      robe: 1,
-      arm: 'up',
-      ...style.h,
-    });
-  };
-  const addWindowRow = (startX, y, startZ, stepX, stepZ, count, windowWidth, windowHeight, style = {}) => {
-    for (let i = 0; i < count; i++) {
-      const x = startX + stepX * i;
-      const z = startZ + stepZ * i;
-      const glassSize = stepZ ? [0.16, windowHeight, windowWidth] : [windowWidth, windowHeight, 0.16];
-      const frameSize = stepZ ? [0.1, windowHeight + 0.5, windowWidth + 0.5] : [windowWidth + 0.5, windowHeight + 0.5, 0.1];
-      mesh.box(x, y - 0.25, z, ...frameSize, 15, plasterWhite).box(x, y, z, ...glassSize, 18, [40, 46, 54]);
-      if (style.ped) {
-        mesh.ped(x, y + windowHeight + 0.45, z, windowWidth + 1.1, 0.6, 0.5, 15, plasterWhite, stepZ ? Math.PI / 2 : 0);
-      }
-    }
-  };
+  const addChariot = createChariotBuilder(mesh);
   buildMoscowTriumphalGate(mesh, pedestalGranite, lampGold);
   buildNarvaGate(mesh, addChariot, copperGreen, pedestalGranite, lampGold);
-  const addFootballPitch = (x, y, turn, pitchLength, pitchWidth) => {
-    mesh.at(x, y, turn).box(0, 1, 0, pitchLength, 0.45, pitchWidth, 9, [62, 84, 38]);
-    const lineWhite = [232, 236, 228];
-    const addLine = (x, z, sizeX, sizeZ) => mesh.box(x, 1.4, z, sizeX, 0.1, sizeZ, 15, lineWhite);
-    for (const side of [1, -1]) {
-      addLine(0, side * 34, 105, 0.25);
-      addLine(side * 52.5, 0, 0.25, 68);
-      addLine(side * 36, 0, 0.25, 40.3);
-      addLine(side * 47, 0, 0.25, 18.3);
-      for (const flank of [1, -1]) {
-        addLine(side * 44.25, flank * 20.15, 16.5, 0.25);
-        addLine(side * 49.75, flank * 9.15, 5.5, 0.25);
-      }
-      mesh
-        .bar(side * 52.6, 1.2, -3.66, side * 52.6, 3.65, -3.66, 0.07, 15, lineWhite)
-        .bar(side * 52.6, 1.2, 3.66, side * 52.6, 3.65, 3.66, 0.07, 15, lineWhite)
-        .bar(side * 52.6, 3.65, -3.66, side * 52.6, 3.65, 3.66, 0.07, 15, lineWhite);
-    }
-    addLine(0, 0, 0.25, 68);
-    for (let i = 0; i < 32; i++) {
-      const angle = (i / 32) * 6.2832;
-      const nextAngle = ((i + 1) / 32) * 6.2832;
-      mesh.bar(
-        Math.cos(angle) * 9.15,
-        1.42,
-        Math.sin(angle) * 9.15,
-        Math.cos(nextAngle) * 9.15,
-        1.42,
-        Math.sin(nextAngle) * 9.15,
-        0.11,
-        15,
-        lineWhite,
-      );
-    }
-  };
-  addPetrovskyStadium(addFootballPitch, mesh);
+  addPetrovskyStadium(mesh);
   addOktyabrskyConcertHall(mesh);
   addCableStayedBridges(mesh);
   addBolsheokhtinskyBridge(mesh);
@@ -2030,7 +1925,7 @@ export function addCityLandmarks(options) {
     }
   }
   addSkaArena(mesh);
-  addKrestovskyStadium(mesh, addFootballPitch);
+  addKrestovskyStadium(mesh);
   {
     const mosqueTile = [58, 150, 170];
     const mosqueTileLight = [96, 186, 196];
@@ -2485,6 +2380,18 @@ export function addCityLandmarks(options) {
     mesh.at(2046.4, 443.1, 178.3);
     const cathedralCream = [226, 214, 184];
     const domeGreen = [74, 94, 88];
+    const addWindowRow = (startX, y, startZ, stepX, stepZ, count, windowWidth, windowHeight, style = {}) => {
+      for (let i = 0; i < count; i++) {
+        const x = startX + stepX * i;
+        const z = startZ + stepZ * i;
+        const glassSize = stepZ ? [0.16, windowHeight, windowWidth] : [windowWidth, windowHeight, 0.16];
+        const frameSize = stepZ ? [0.1, windowHeight + 0.5, windowWidth + 0.5] : [windowWidth + 0.5, windowHeight + 0.5, 0.1];
+        mesh.box(x, y - 0.25, z, ...frameSize, 15, plasterWhite).box(x, y, z, ...glassSize, 18, [40, 46, 54]);
+        if (style.ped) {
+          mesh.ped(x, y + windowHeight + 0.45, z, windowWidth + 1.1, 0.6, 0.5, 15, plasterWhite, stepZ ? Math.PI / 2 : 0);
+        }
+      }
+    };
     mesh
       .box(0, 0, 0, 43, 1, 33, 2, pedestalGranite)
       .box(0, 1, 0, 36, 15, 18, 15, cathedralCream)
@@ -2683,167 +2590,8 @@ export function addCityLandmarks(options) {
     }
   }
   addStockExchange(mesh);
-  const letterStrokes = {
-    Г: [
-      [0, 0, 0, 3],
-      [0, 3, 1.7, 3],
-    ],
-    О: [
-      [0, 0.4, 0, 2.6],
-      [0, 2.6, 0.5, 3],
-      [0.5, 3, 1.4, 3],
-      [1.4, 3, 1.9, 2.6],
-      [1.9, 2.6, 1.9, 0.4],
-      [1.9, 0.4, 1.4, 0],
-      [1.4, 0, 0.5, 0],
-      [0.5, 0, 0, 0.4],
-    ],
-    Р: [
-      [0, 0, 0, 3],
-      [0, 3, 1.5, 3],
-      [1.5, 3, 1.8, 2.6],
-      [1.8, 2.6, 1.8, 1.8],
-      [1.8, 1.8, 1.5, 1.4],
-      [1.5, 1.4, 0, 1.4],
-    ],
-    Д: [
-      [0, 0, 1.9, 0],
-      [0.3, 0, 0.6, 3],
-      [0.6, 3, 1.6, 3],
-      [1.6, 3, 1.6, 0],
-      [0, 0, 0, -0.5],
-      [1.9, 0, 1.9, -0.5],
-    ],
-    Е: [
-      [0, 0, 0, 3],
-      [0, 3, 1.6, 3],
-      [0, 1.5, 1.4, 1.5],
-      [0, 0, 1.6, 0],
-    ],
-    Й: [
-      [0, 0, 0, 3],
-      [0, 0, 1.8, 3],
-      [1.8, 3, 1.8, 0],
-      [0.5, 3.5, 1.3, 3.5],
-    ],
-    Л: [
-      [0, 0, 0.7, 3],
-      [0.7, 3, 1.8, 3],
-      [1.8, 3, 1.8, 0],
-    ],
-    Н: [
-      [0, 0, 0, 3],
-      [1.8, 0, 1.8, 3],
-      [0, 1.5, 1.8, 1.5],
-    ],
-    И: [
-      [0, 0, 0, 3],
-      [0, 0, 1.8, 3],
-      [1.8, 3, 1.8, 0],
-    ],
-    А: [
-      [0, 0, 0.95, 3],
-      [0.95, 3, 1.9, 0],
-      [0.35, 1.1, 1.55, 1.1],
-    ],
-    '-': [[0.2, 1.5, 1.2, 1.5]],
-    С: [
-      [1.8, 2.6, 1.4, 3],
-      [1.4, 3, 0.5, 3],
-      [0.5, 3, 0, 2.6],
-      [0, 2.6, 0, 0.4],
-      [0, 0.4, 0.5, 0],
-      [0.5, 0, 1.4, 0],
-      [1.4, 0, 1.8, 0.4],
-    ],
-    В: [
-      [0, 0, 0, 3],
-      [0, 3, 1.4, 3],
-      [1.4, 3, 1.7, 2.6],
-      [1.7, 2.6, 1.7, 2],
-      [1.7, 2, 1.3, 1.6],
-      [0, 1.6, 1.3, 1.6],
-      [1.3, 1.6, 1.8, 1.2],
-      [1.8, 1.2, 1.8, 0.4],
-      [1.8, 0.4, 1.4, 0],
-      [1.4, 0, 0, 0],
-    ],
-    З: [
-      [0, 2.6, 0.4, 3],
-      [0.4, 3, 1.3, 3],
-      [1.3, 3, 1.7, 2.6],
-      [1.7, 2.6, 1.7, 2],
-      [1.7, 2, 1.3, 1.6],
-      [0.6, 1.6, 1.3, 1.6],
-      [1.3, 1.6, 1.8, 1.2],
-      [1.8, 1.2, 1.8, 0.4],
-      [1.8, 0.4, 1.4, 0],
-      [1.4, 0, 0.4, 0],
-      [0.4, 0, 0, 0.4],
-    ],
-    М: [
-      [0, 0, 0, 3],
-      [0, 3, 1.1, 1.2],
-      [1.1, 1.2, 2.2, 3],
-      [2.2, 3, 2.2, 0],
-    ],
-    К: [
-      [0, 0, 0, 3],
-      [0, 1.4, 1.8, 3],
-      [0.4, 1.7, 1.8, 0],
-    ],
-  };
-  const addSignText = (text, baseY, z, letterHeight, spacing, thickness, material, color) => {
-    const unit = letterHeight / 3;
-    const textWidth = text.length * spacing;
-    for (let i = 0; i < text.length; i++) {
-      for (const [x1, y1, x2, y2] of letterStrokes[text[i]] || []) {
-        const left = i * spacing - textWidth / 2;
-        mesh.bar(left + x1 * unit, baseY + y1 * unit, z, left + x2 * unit, baseY + y2 * unit, z, thickness, material, color);
-      }
-    }
-  };
+  const addSignText = createSignWriter(mesh);
   buildMoscowStation(mesh, addSignText);
-  letterStrokes.Б = [
-    [0, 0, 0, 3],
-    [0, 3, 1.6, 3],
-    [0, 1.6, 1.3, 1.6],
-    [1.3, 1.6, 1.8, 1.2],
-    [1.8, 1.2, 1.8, 0.4],
-    [1.8, 0.4, 1.4, 0],
-    [1.4, 0, 0, 0],
-  ];
-  letterStrokes.Т = [
-    [0.95, 0, 0.95, 3],
-    [0, 3, 1.9, 3],
-  ];
-  letterStrokes.П = [
-    [0, 0, 0, 3],
-    [0, 3, 1.8, 3],
-    [1.8, 3, 1.8, 0],
-  ];
-  letterStrokes.Ь = letterStrokes.Б.filter((stroke) => stroke[1] != 3);
-  letterStrokes.Ь[0] = [0, 0, 0, 3];
-  letterStrokes.Ф = [
-    [1, 0, 1, 3.2],
-    [0.5, 2.7, 1.5, 2.7],
-    [1.5, 2.7, 2, 2.2],
-    [2, 2.2, 2, 1.4],
-    [2, 1.4, 1.5, 0.9],
-    [1.5, 0.9, 0.5, 0.9],
-    [0.5, 0.9, 0, 1.4],
-    [0, 1.4, 0, 2.2],
-    [0, 2.2, 0.5, 2.7],
-  ];
-  letterStrokes.Я = [
-    [1.8, 0, 1.8, 3],
-    [1.8, 3, 0.4, 3],
-    [0.4, 3, 0, 2.6],
-    [0, 2.6, 0, 1.9],
-    [0, 1.9, 0.4, 1.5],
-    [0.4, 1.5, 1.8, 1.5],
-    [0.9, 1.5, 0, 0],
-  ];
   addFinlyandskyStationSign(mesh, addSignText);
   buildHotelMoskva(mesh, addSignText);
   buildPribaltiyskayaHotel(mesh, addSignText);
@@ -2866,6 +2614,7 @@ export function addCityLandmarks(options) {
   addVosstaniyaStation(mesh);
   addCentralLandmarks(mesh);
   {
+    const DEGREE = Math.PI / 180;
     const grilleLength = 228 / Math.cos(23.9 * DEGREE);
     mesh.at(907, 870, 23.9);
     const columnCount = 36;

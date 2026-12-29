@@ -1,5 +1,6 @@
+import { addFootballPitch } from './football-pitch.js';
 /** стадион на Крестовском острове */
-export function addKrestovskyStadium(mesh, addFootballPitch) {
+export function addKrestovskyStadium(mesh) {
   mesh.at(-5311.9, 3780.6, 0);
   const roofSilver = [196, 203, 209];
   mesh
@@ -176,5 +177,5 @@ export function addKrestovskyStadium(mesh, addFootballPitch) {
   if (mesh.round) {
     mesh.round(0, 0, 125);
   }
-  addFootballPitch(-5334.5, 3572, 84.1, 135, 82);
+  addFootballPitch(mesh, { x: -5334.5, y: 3572, turn: 84.1, pitchLength: 135, pitchWidth: 82 });
 }
