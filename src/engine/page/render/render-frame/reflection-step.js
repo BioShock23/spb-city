@@ -1,17 +1,15 @@
 import { tileIndexAt } from '../../../shared/city/grid.js';
 import { gs } from '../../ui/graphics-settings.js';
-import { photoLook } from '../../camera/film-look.js';
 import { applyObliqueClipPlane, clipState } from '../reflection.js';
 import { currentSky, weather } from '../../weather/day-state.js';
 import { sharedUniforms } from '../shared-uniforms.js';
-import { gl, inlineGrade, isAppleDesktop, isMobile, renderHeight, renderer, webglRendererState } from '../webgl-renderer.js';
+import { gl, inlineGrade, isAppleDesktop, isMobile, renderHeight, renderer } from '../webgl-renderer.js';
 import { isLightDesktop, qualityLevel } from '../../boot/quality-level.js';
 import { tileStreamingState } from '../../tiles/tile-streaming.js';
 import { placementState, player } from '../../player/placement.js';
 import { floodState } from '../../water/flood.js';
 import { postPipeline } from '../post-processing.js';
 import { drawMobilePanorama, drawPanorama, drawPass } from '../draw-pass.js';
-import { videoRecorder } from '../../cinema/trailer-session.js';
 import { landmarkEntries, setLandmarkLevel } from '../../landmarks/landmark-lod.js';
 import { renderFrameState, camera, reflectionCamera, waterProbe, gpuProfiler } from '../render-frame.js';
 
@@ -31,7 +29,7 @@ const drawMirror = (pose, mirrorHeight, isPuddleReflection) => {
   const { position: cameraPosition, yaw: cameraYaw, pitch: cameraPitch, roll: cameraRoll } = pose;
   reflectionCamera.fov = isPuddleReflection ? camera.fov : camera.fov * 1.055;
   reflectionCamera.position.set(cameraPosition.x, 2 * mirrorHeight - cameraPosition.y, cameraPosition.z);
-  reflectionCamera.rotation.set(-cameraPitch, cameraYaw, -(photoLook.roll || 0) - cameraRoll);
+  reflectionCamera.rotation.set(-cameraPitch, cameraYaw, -cameraRoll);
   reflectionCamera.updateMatrixWorld();
   reflectionCamera.updateProjectionMatrix();
   postPipeline.jitR(reflectionCamera);
@@ -88,12 +86,7 @@ export function stepReflection(pose) {
       cameraYaw,
       cameraPitch,
       camera.fov,
-      isPuddleReflection ||
-        renderFrameState.framesSinceReset < 40 ||
-        webglRendererState.photoSize ||
-        webglRendererState.frameSizeOverride ||
-        floodState.waterLevel > -0.2 ||
-        (videoRecorder && videoRecorder.on),
+      isPuddleReflection || renderFrameState.framesSinceReset < 40 || floodState.waterLevel > -0.2,
     ));
   waterProbe.drew = shouldDrawReflection;
   if (shouldDrawReflection) {

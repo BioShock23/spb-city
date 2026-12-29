@@ -18,9 +18,8 @@ import { floodState } from '../water/flood.js';
 import { updateHud } from '../ui/hud.js';
 import { citySound } from '../player/surroundings.js';
 import { screenCamera, screenMesh, screenScene } from '../render/post-processing.js';
-import { photoSessionState } from '../photo/photo-session.js';
 import { fireworkFlash } from '../places/river-festival.js';
-import { clamp, lerp } from '../../shared/math/scalar.js';
+import { lerp } from '../../shared/math/scalar.js';
 
 export const dayStateState = {
   timeOfDayKey: undefined,
@@ -153,11 +152,7 @@ export function startWeather() {
     },
   });
   weather.redo = () => {
-    dayStateState.targetSky = weather.goal(
-      photoSessionState.photoMode && photoSessionState.photoMode.on && photoSessionState.photoMode.S.sun >= 0
-        ? skyAtHour(photoSessionState.photoMode.S.sun)
-        : timeOfDayPresets[dayStateState.timeOfDayKey],
-    );
+    dayStateState.targetSky = weather.goal(timeOfDayPresets[dayStateState.timeOfDayKey]);
   };
 }
 
@@ -190,87 +185,6 @@ export function setRain(shouldRain) {
     setWeather(shouldRain ? 'rain' : 'clear');
   }
 }
-
-const dayTimeline = [
-  [0, 'night'],
-  [3.4, 'night'],
-  [4.6, 'white', 62, -1],
-  [5.6, 'dusk', 78, 5],
-  [8, 'day', 106, 22],
-  [13, 'day', 165, 46],
-  [17, 'day', 232, 33],
-  [20.4, 'dusk', 287, 11],
-  [21.8, 'white', 312, 1.2],
-  [23.2, 'night'],
-  [24, 'night'],
-];
-
-/** цвета неба для любого часа между соседними пресетами */
-export function skyAtHour(hour) {
-  const isWinter = timeOfDayPresets[dayStateState.timeOfDayKey].win;
-  let index = 0;
-  for (; index < dayTimeline.length - 2 && dayTimeline[index + 1][0] <= hour;) {
-    index++;
-  }
-  const before = dayTimeline[index];
-  const after = dayTimeline[index + 1];
-  const t = clamp((hour - before[0]) / (after[0] - before[0]), 0, 1);
-  const presetFor = (presetName) =>
-    isWinter
-      ? presetName == 'night'
-        ? timeOfDayPresets.winter
-        : presetName == 'day'
-          ? timeOfDayPresets.frost
-          : timeOfDayPresets[presetName]
-      : timeOfDayPresets[presetName];
-  const beforePreset = presetFor(before[1]);
-  const afterPreset = presetFor(after[1]);
-  const sky = {};
-  for (const field in beforePreset) {
-    if (field == 'n') {
-      sky.n = beforePreset.n;
-      continue;
-    }
-    sky[field] = Array.isArray(beforePreset[field])
-      ? beforePreset[field].map((component, componentIndex) => lerp(component, afterPreset[field][componentIndex], t))
-      : lerp(beforePreset[field], afterPreset[field], t);
-  }
-  const hasSunBefore = before[2] !== undefined;
-  const hasSunAfter = after[2] !== undefined;
-  if (hasSunBefore && hasSunAfter) {
-    sky.az = lerp(before[2], after[2], t);
-    sky.el = lerp(before[3], after[3], t);
-  } else if (hasSunBefore != hasSunAfter) {
-    const sunDistance = hasSunBefore ? t : 1 - t;
-    const sunMoment = hasSunBefore ? before : after;
-    const moonPreset = hasSunBefore ? afterPreset : beforePreset;
-    if (sunDistance < 0.5) {
-      sky.az = sunMoment[2];
-      sky.el = lerp(sunMoment[3], -1.5, sunDistance * 2);
-      sky.sun = (hasSunBefore ? beforePreset : afterPreset).sun.map((component) => component * (1 - sunDistance * 2) ** 2);
-    } else {
-      sky.az = moonPreset.az;
-      sky.el = moonPreset.el;
-      sky.sun = moonPreset.sun.map((component) => component * (sunDistance * 2 - 1));
-    }
-  }
-  if (isWinter) {
-    sky.win = 1;
-  }
-  sky.night = clamp(sky.night, 0, 1);
-  return sky;
-}
-
-export const currentHour = () =>
-  ({
-    day: 13,
-    dusk: 20.4,
-    white: 21.8,
-    night: 0,
-    winter: 0,
-    frost: 12,
-    dawn: 5.6,
-  })[dayStateState.timeOfDayKey] ?? 13;
 
 export const snapSky = () => {
   for (const field in dayStateState.targetSky) {

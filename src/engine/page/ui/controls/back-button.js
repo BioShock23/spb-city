@@ -4,9 +4,6 @@ import { qualityLevelState } from '../../boot/quality-level.js';
 import { placementState } from '../../player/placement.js';
 import { showToast } from '../hud.js';
 import { isMapOpen, toggleCityMap } from '../city-map.js';
-import { stopTrailer, trailerSessionState } from '../../cinema/trailer-session.js';
-import { photoSessionState } from '../../photo/photo-session.js';
-import { cityTour, stopTour } from '../../tour/city-tour.js';
 
 /** кнопка назад на телефоне закрывает открытое, а выходит только со второго раза */
 export function setupBackButton() {
@@ -31,13 +28,7 @@ export function setupBackButton() {
       return;
     }
     const topPanel = queryElement('#top');
-    if (trailerSessionState.trailer && trailerSessionState.trailer.on) {
-      stopTrailer();
-    } else if (photoSessionState.photoMode && photoSessionState.photoMode.on) {
-      photoSessionState.photoMode.close();
-    } else if (cityTour) {
-      stopTour(1);
-    } else if (isMapOpen) {
+    if (isMapOpen) {
       toggleCityMap(false);
     } else if (!qualityLevelState.graphicsPanel.esc()) {
       if (topPanel.classList.contains('m')) {

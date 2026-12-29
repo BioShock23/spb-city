@@ -11,7 +11,6 @@ import { roofWalker } from './roof-mode.js';
 import { showToast } from '../ui/hud.js';
 import { tramModeState } from './tram-mode.js';
 import { metroModeState } from './metro-mode.js';
-import { cityTour } from '../tour/city-tour.js';
 import { offerNearbyActions, showMetroAction } from './surroundings/action-buttons.js';
 import { createGulls, drawGulls, moveGulls } from './surroundings/gulls.js';
 import { measureSoundLevels } from './surroundings/sound-levels.js';
@@ -58,14 +57,12 @@ export function stepSurroundings(dt) {
   })).step(
     dt,
     !isVeilUp &&
-      !cityTour &&
       !tramModeState.actionText &&
       !metroModeState.metroNearby &&
       (placementState.playerMode == 'walk' ||
         placementState.playerMode == 'fly' ||
         placementState.playerMode == 'boat' ||
-        placementState.playerMode == 'car' ||
-        placementState.playerMode == 'skate'),
+        placementState.playerMode == 'car'),
   );
   if (document.body.classList.contains('sub') != (placementState.playerMode == 'sub')) {
     document.body.classList.toggle('sub', placementState.playerMode == 'sub');

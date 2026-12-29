@@ -3,14 +3,13 @@ import { createDrawBatcher } from './draw-batching.js';
 import { sharedUniforms } from './shared-uniforms.js';
 import { renderer } from './webgl-renderer.js';
 import { isCarShaderReady } from './materials.js';
-import { drawGate, shaderWarmup } from './shader-queue.js';
+import { drawGate } from './shader-queue.js';
 import { qualityLevel } from '../boot/quality-level.js';
 import { mobileShadowCascades, streamingShadowCascades } from './shadow-maps.js';
 import { scene } from './mesh-registry.js';
 import { tileStreamingState } from '../tiles/tile-streaming.js';
 import { camera, gpuProfiler } from './render-frame.js';
 import { postProcessingState } from './post-processing.js';
-import { photoSessionState } from '../photo/photo-session.js';
 import { landmarkEntries, setLandmarkLevel } from '../landmarks/landmark-lod.js';
 import { readFrustumPlanes } from './draw-pass/view-frustum.js';
 import { addDepthPrepass } from './draw-pass/depth-prepass.js';
@@ -93,9 +92,6 @@ export function drawPass(pass, passCamera, cascadeIndex = 0) {
   if (gpuProfiler && gpuProfiler.only) {
     gpuProfiler.cut(orderedMeshes);
   }
-  if (shaderWarmup && shaderWarmup.q) {
-    shaderWarmup.cut(orderedMeshes);
-  }
   packDrawList(packedMeshes, orderedMeshes);
   scene.children = packedMeshes;
   renderer.sortObjects = false;
@@ -108,11 +104,7 @@ export function drawPass(pass, passCamera, cascadeIndex = 0) {
 }
 
 export const drawMobilePanorama = (pass, passCamera) => {
-  if (
-    !drawGate ||
-    qualityLevel ||
-    (!postProcessingState.usesInlineGrade && !(photoSessionState.photoMode && photoSessionState.photoMode.on))
-  ) {
+  if (!drawGate || qualityLevel || !postProcessingState.usesInlineGrade) {
     return drawPass(pass, passCamera);
   }
   drawGate.begin();

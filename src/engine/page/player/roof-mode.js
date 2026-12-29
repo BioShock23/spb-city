@@ -10,7 +10,6 @@ import { groundHeightAt } from '../city/ground-height.js';
 import { showToast, updateHud } from '../ui/hud.js';
 import { landmarkLabelsState } from '../ui/landmark-labels.js';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.js';
-import { cityTour, stopTour } from '../tour/city-tour.js';
 import { clamp } from '../../shared/math/scalar.js';
 
 export const roofModeState = {
@@ -27,9 +26,7 @@ export function climbRoof(x = player.x, y = player.y, exactSpot) {
     return;
   }
   enterCity();
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }
@@ -132,9 +129,7 @@ export function startRoofWalker() {
 /** поднимает игрока на колоннаду */
 export function climbColonnade(yaw = 322) {
   enterCity();
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }

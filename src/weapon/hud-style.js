@@ -10,4 +10,4 @@ export const STYLE = `#gun{position:fixed;inset:0;width:100%;height:100%;pointer
       #ammo b{font-size:38px;font-weight:700;letter-spacing:-.02em}#ammo span{opacity:.7}#ammo.low b,#ammo.none span{color:#ff6a4d;opacity:1}#ammo.fill b{opacity:.45}#ammo[hidden]{display:none}
       #crate{position:fixed;z-index:1;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;color:#ffce54;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
       #crate svg{height:22px;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
-      #gun[hidden],#aim[hidden],#arms[hidden],#crate[hidden],:is(.bare,.pho,.tour,.cine,.mapon,.menu) #crate,:is(.bare,.pho,.tour,.cine,.mapon) :is(#gun,#aim,#arms){display:none}`;
+      #gun[hidden],#aim[hidden],#arms[hidden],#crate[hidden],:is(.bare,.mapon,.menu) #crate,:is(.bare,.mapon) :is(#gun,#aim,#arms){display:none}`;

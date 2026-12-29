@@ -1,7 +1,5 @@
 import { tileIndexAt } from '../../../shared/city/grid.js';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.js';
-import { photoLook } from '../../camera/film-look.js';
-import { startTrailer, trailerSessionState, videoRecorder } from '../../cinema/trailer-session.js';
 import {
   addressInFront,
   groundHeightAt,
@@ -15,8 +13,14 @@ import { landmarkEntries, landmarkLodState } from '../../landmarks/landmark-lod.
 import { sidewalkOffsetForDebug } from '../../people/sidewalks.js';
 import { shownSitters } from '../../people/sitters.js';
 import { walkers, walkersState } from '../../people/walkers/kit.js';
-import { openPhotoMode, photoSessionState } from '../../photo/photo-session.js';
-import { fireworksLeft, launchShip, playFireworks, riverFestivalState, startScarletSails, toggleFireworks } from '../../places/river-festival.js';
+import {
+  fireworksLeft,
+  launchShip,
+  playFireworks,
+  riverFestivalState,
+  startScarletSails,
+  toggleFireworks,
+} from '../../places/river-festival.js';
 import { boatObstacles, enterBoat, findBoatSpot, pushBoatOffShips } from '../../player/boat-mode.js';
 import { collideWithParkedCars, isInsideBuilding, isInsideLandmark, wallSegmentsOf } from '../../player/collision.js';
 import { enterMetro, leaveMetro, metroModeState, rideToStation } from '../../player/metro-mode.js';
@@ -34,7 +38,7 @@ import {
 import { climbColonnade, climbRoof, leaveColonnade, moveOnColonnade, roofCatSpot, roofWalker } from '../../player/roof-mode.js';
 import { citySound } from '../../player/surroundings.js';
 import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../../player/tram-mode.js';
-import { carState, playerCar, startDriving, startParaglider, vehicleModesState } from '../../player/vehicle-modes.js';
+import { carState, playerCar, startDriving } from '../../player/vehicle-modes.js';
 import { propGeometries } from '../../props/prop-geometries.js';
 import { batchState, drawPass, farShaderDistances, horizonOcclusion } from '../../render/draw-pass.js';
 import { liteFragmentFor, materialBaker, shaderIdOf } from '../../render/materials.js';
@@ -63,8 +67,6 @@ import { isMobile, mustCompileInSequence, renderer, resizeRender } from '../../r
 import { isWallShaderFull, tileAssemblyState } from '../../tiles/tile-assembly.js';
 import { areTilesReady, detailTiles, missingTileCount, tileStreamingState, tiles } from '../../tiles/tile-streaming.js';
 import { leanMode, setLeanMode, visibilityState } from '../../tiles/visibility.js';
-import { cityTour, goToTourStop, placeTourCamera, showTourStop, toggleTour } from '../../tour/city-tour.js';
-import { TOUR_STOPS } from '../../tour/facts.js';
 import {
   isRoadShut,
   movingCars,
@@ -80,7 +82,7 @@ import { hudState, updateHud } from '../../ui/hud.js';
 import { landmarkLabels } from '../../ui/landmark-labels.js';
 import { searchPlaces } from '../../ui/place-search.js';
 import { FLOOD_WATER_LEVEL, NORMAL_WATER_LEVEL, canBoatBeAt, floodState, toggleFlood } from '../../water/flood.js';
-import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, skyAtHour, weather } from '../../weather/day-state.js';
+import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, weather } from '../../weather/day-state.js';
 import { coverWithSnapshot, isVeilUp } from '../enter-city.js';
 import {
   applyQuality,
@@ -340,7 +342,7 @@ const describeStreet = () => ({
   },
 });
 
-/** игрок: режимы, перемещение, экскурсия, звук */
+/** игрок: режимы, перемещение, звук */
 const describePlayer = () => ({
   gs,
   pl: player,
@@ -407,49 +409,7 @@ const describePlayer = () => ({
   driveIn: startDriving,
   carHit: (x, y, height) => playerCar.hit(x, y, height),
   cars_: collideWithParkedCars,
-  tourStart: toggleTour,
-  tourGo: goToTourStop,
-  TOURs: TOUR_STOPS,
-  tourShow: showTourStop,
-  tourCam: placeTourCamera,
-  get TO() {
-    return cityTour;
-  },
   SN: citySound,
-});
-
-/** режимы съёмки и полёта: не видны при переборе полей */
-const hiddenFields = () => ({
-  CN: {
-    get: () => trailerSessionState.trailer,
-  },
-  PH: {
-    get: () => photoSessionState.photoMode,
-  },
-  PW: {
-    get: () => vehicleModesState.paraglider,
-  },
-  SK: {
-    get: () => vehicleModesState.skater,
-  },
-  RC: {
-    get: () => videoRecorder,
-  },
-  CX: {
-    value: photoLook,
-  },
-  cineGo: {
-    value: startTrailer,
-  },
-  photoGo: {
-    value: openPhotoMode,
-  },
-  wingGo: {
-    value: startParaglider,
-  },
-  sunAt: {
-    value: skyAtHour,
-  },
 });
 
 /** Объект игры: им движок отдаёт себя частям вокруг и тестам. Поля с get читают текущее состояние. */
@@ -458,5 +418,5 @@ export function createGameObject(loading) {
   for (const part of [describeRendering(), describeCity(loading), describeStreet(), describePlayer()]) {
     Object.defineProperties(game, Object.getOwnPropertyDescriptors(part));
   }
-  return Object.defineProperties(game, hiddenFields());
+  return game;
 }

@@ -9,7 +9,7 @@ const SCENE = { daytime: 'day', weather: 'clear', flooded: false, raised: false 
 const cityOf = (by, scene = {}, salute = 0) => ({ by, scene: { ...SCENE, ...scene }, salute });
 
 const createStand = () => {
-  const stand = { sent: [], news: [], water: [], personal: false, now: 0, time: 100_000 };
+  const stand = { sent: [], news: [], water: [], now: 0, time: 100_000 };
   const game = {
     daytime: 'day', WX: { now: 'clear' }, flooded: false, bridgeRaised: false, saluteLeft: 0,
     PR: { day: { n: 'День' }, night: { n: 'Ночь' } },
@@ -29,7 +29,6 @@ const createStand = () => {
     peers: { own: OWN, name: (id) => (id === ANYA ? 'Аня' : 'Я') },
     send: (change) => stand.sent.push(change),
     tell: (text) => stand.news.push(text),
-    personal: () => stand.personal,
   });
   const wait = (time = 400) => {
     for (const end = stand.now + time; stand.now < end; stand.now += 50) city.step(stand.now);
@@ -93,19 +92,6 @@ test('Receive_OwnChangeAccepted_SaysNothing', () => {
   assert.deepEqual([game.WX.now, news], ['rain', []]);
 });
 
-test('Step_PersonalScreen_KeepsItsWeatherToItselfAndReturnsToShared', () => {
-  const stand = entered();
-  const { game, city, sent, wait } = stand;
-  stand.personal = true;
-  game.WX.now = 'snow';
-  wait();
-  city.receive(cityOf(ANYA, { weather: 'fog' }));
-  assert.equal(game.WX.now, 'snow');
-  stand.personal = false;
-  wait();
-  assert.deepEqual([game.WX.now, sent], ['fog', []]);
-});
-
 test('Step_SaluteEndsByItself_IsNotSentButStoppedByHandIs', () => {
   const { game, sent, wait } = entered(cityOf(ANYA, {}, 130_000));
   game.saluteLeft = 0.5;
@@ -125,15 +111,4 @@ test('Step_WeatherChangesAfterSharedSaluteIsOver_DoesNotStartItAgain', () => {
   stand.game.WX.now = 'fog';
   stand.wait();
   assert.deepEqual([stand.game.saluteLeft, stand.sent[0].salute], [30, false]);
-});
-
-test('Step_CinemaLoweredTheBridge_ReturnsItAsShared', () => {
-  const stand = entered(cityOf(ANYA, { raised: true }));
-  const calls = [];
-  stand.game.raiseBridge = (raised) => calls.push(raised);
-  stand.personal = true;
-  stand.wait();
-  stand.personal = false;
-  stand.wait();
-  assert.deepEqual([calls, stand.sent], [[true], []]);
 });

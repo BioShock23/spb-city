@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 3;
+pub const VERSION: u16 = 4;
 
 pub type PlayerId = u16;
 
@@ -8,10 +8,8 @@ choice!(Mode {
     Walk,
     Car,
     Boat,
-    Skate,
     Tram,
     Fly,
-    Wing,
     Sub
 });
 choice!(Weapon {

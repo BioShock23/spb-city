@@ -1,6 +1,6 @@
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { createAddressLocator } from '../city/addresses.js';
-import { VIEWPOINTS } from '../tour/viewpoints.js';
+import { VIEWPOINTS } from '../city/viewpoints.js';
 import { tileStreamingState } from '../tiles/tile-streaming.js';
 import { startMotorcade } from '../traffic/street-traffic.js';
 import { goToNearestFind, goToPlace, player } from '../player/placement.js';

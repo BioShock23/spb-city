@@ -10,7 +10,6 @@ import { climbColonnade, leaveColonnade, roofModeState } from './roof-mode.js';
 import { showToast, updateHud } from '../ui/hud.js';
 import { metroModeState } from './metro-mode.js';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.js';
-import { cityTour, stopTour } from '../tour/city-tour.js';
 
 export const tramModeState = {
   tramPassengers: undefined,
@@ -90,9 +89,7 @@ export const doNearbyAction = () =>
 
 export function rideNearestTram() {
   enterCity();
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }

@@ -3,7 +3,6 @@ import { gs } from '../../ui/graphics-settings.js';
 import { currentSky, dayStateState } from '../../weather/day-state.js';
 import { sharedUniforms } from '../shared-uniforms.js';
 import { colorBufferType, inlineGrade, renderHeight, renderWidth, renderer } from '../webgl-renderer.js';
-import { shaderWarmup } from '../shader-queue.js';
 import { qualityLevelState, requestedQuality } from '../../boot/quality-level.js';
 import { exposureAdapter, neutralExposure, postPipeline, postProcessingState } from '../post-processing.js';
 import { drawPass } from '../draw-pass.js';
@@ -51,9 +50,6 @@ export function drawInlineGraded(dt) {
     Math.abs(currentSky.az - dayStateState.targetSky.az) > 1 || renderFrameState.framesSinceReset < 40
       ? 1
       : postProcessingState.exposureSnapFrames - 1;
-  if (shaderWarmup && shaderWarmup.on) {
-    shaderWarmup.step();
-  }
 }
 
 /** подстраивает экспозицию и заполняет настройки сборки кадра */

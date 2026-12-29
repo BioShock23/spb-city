@@ -1,10 +1,4 @@
 export const photoLook = {
-  ap: 0,
-  focus: 30,
-  mb: 0,
-  roll: 0,
-  fov: 0,
-  cut: 0,
   g: [1, 1, 1],
   l: [0, 0, 0],
   k: [1, 1, 0, 0],

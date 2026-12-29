@@ -15,7 +15,6 @@ import { ShaderTicket, sequentialTickets } from '../../render/shader-queue.js';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.js';
 import { mustCompileInSequence, renderer } from '../../render/webgl-renderer.js';
 import { tileStreamingState } from '../../tiles/tile-streaming.js';
-import { cityTour } from '../../tour/city-tour.js';
 import { createCarTraffic } from '../../traffic/cars.js';
 import { listMetroStations } from '../../traffic/metro-data.js';
 import { createMetro } from '../../traffic/metro-ride.js';
@@ -95,7 +94,6 @@ export function setUpMotorcade() {
         placementState.playerMode == 'fly' ||
         placementState.playerMode == 'roof' ||
         placementState.playerMode == 'top') &&
-      !cityTour &&
       floodState.waterLevel < -1,
     say: (message) => {
       hudState.placeNoteHoldUntil = performance.now() + 9000;

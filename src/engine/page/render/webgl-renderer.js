@@ -7,18 +7,10 @@ import { createGlContext } from '../boot/gl-context.js';
 import { createInlineGrade } from './inline-grade.js';
 import { queryElement, urlParams } from '../boot/page-context.js';
 import { sharedUniforms } from './shared-uniforms.js';
-import { shaderWarmup } from './shader-queue.js';
 import { frameStats, qualityLevel, qualityLevelState, requestedQuality } from '../boot/quality-level.js';
 import { placementState } from '../player/placement.js';
 import { camera, reflectionCamera } from './render-frame.js';
 import { postPipeline, postProcessingState, runScreenPass } from './post-processing.js';
-import { trailerSessionState } from '../cinema/trailer-session.js';
-import { photoSessionState } from '../photo/photo-session.js';
-
-export const webglRendererState = {
-  frameSizeOverride: null,
-  photoSize: null,
-};
 
 export const showNoGpuMessage = () => {
   document.body.classList.add('nogl');
@@ -143,7 +135,7 @@ export let windowWidth = 0;
 
 export let windowHeight = 0;
 
-/** подгоняет размер кадра под окно, качество и снимок */
+/** подгоняет размер кадра под окно и качество */
 export function resizeRender() {
   if (frameStats) {
     frameStats.note('res');
@@ -162,12 +154,8 @@ export function resizeRender() {
           (innerWidth * innerHeight * pixelRatio * pixelRatio),
       ),
     ) * (gs.aa > 1 && colorBufferType == HalfFloatType ? 1 : qualityLevelState.resolutionScale);
-  renderWidth = webglRendererState.photoSize
-    ? webglRendererState.photoSize[0]
-    : Math.max(2, ((webglRendererState.frameSizeOverride ? webglRendererState.frameSizeOverride[0] : innerWidth) * pixelRatio) | 0);
-  renderHeight = webglRendererState.photoSize
-    ? webglRendererState.photoSize[1]
-    : Math.max(2, ((webglRendererState.frameSizeOverride ? webglRendererState.frameSizeOverride[1] : innerHeight) * pixelRatio) | 0);
+  renderWidth = Math.max(2, (innerWidth * pixelRatio) | 0);
+  renderHeight = Math.max(2, (innerHeight * pixelRatio) | 0);
   renderer.setPixelRatio(1);
   renderer.setSize(renderWidth, renderHeight, false);
   postPipeline.size(
@@ -175,7 +163,7 @@ export function resizeRender() {
     renderHeight,
     qualityLevel,
     qualityLevelState.economyLevel,
-    webglRendererState.photoSize ? 1 : qualityLevelState.resolutionScale,
+    qualityLevelState.resolutionScale,
     postProcessingState.usesInlineGrade,
   );
   camera.aspect = reflectionCamera.aspect = renderWidth / renderHeight;
@@ -183,25 +171,15 @@ export function resizeRender() {
 }
 
 export const canUseInlineGrade = () =>
-  (shaderWarmup &&
-    shaderWarmup.on &&
-    postProcessingState.usesInlineGrade &&
-    !requestedQuality &&
-    !webglRendererState.photoSize &&
-    placementState.playerMode != 'sub') ||
-  (!!inlineGrade &&
-    !requestedQuality &&
-    !webglRendererState.photoSize &&
-    !webglRendererState.frameSizeOverride &&
-    placementState.playerMode != 'sub' &&
-    !(trailerSessionState.trailer && trailerSessionState.trailer.on) &&
-    !(photoSessionState.photoMode && photoSessionState.photoMode.on) &&
-    gs.aa == 1 &&
-    gs.ao < 2 &&
-    !gs.shafts &&
-    !gs.refl &&
-    !gs.flare &&
-    !gs.mblur &&
-    !gs.film &&
-    gs.sat == 1 &&
-    gs.con == 1);
+  !!inlineGrade &&
+  !requestedQuality &&
+  placementState.playerMode != 'sub' &&
+  gs.aa == 1 &&
+  gs.ao < 2 &&
+  !gs.shafts &&
+  !gs.refl &&
+  !gs.flare &&
+  !gs.mblur &&
+  !gs.film &&
+  gs.sat == 1 &&
+  gs.con == 1;

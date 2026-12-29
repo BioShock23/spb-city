@@ -10,23 +10,14 @@ import { streetTrafficState } from '../../traffic/street-traffic.js';
 import { placementState, player } from '../../player/placement.js';
 import { floodState } from '../../water/flood.js';
 import { boatModeState } from '../../player/boat-mode.js';
-import { vehicleModesState } from '../../player/vehicle-modes.js';
 import { movementState } from '../../player/movement.js';
-import { videoRecorder } from '../../cinema/trailer-session.js';
-import { frozenShotTime, photoSessionState } from '../../photo/photo-session.js';
 import { riverFestivalState } from '../../places/river-festival.js';
 import { clamp, lerp } from '../../../shared/math/scalar.js';
 import { renderFrameState, camera, gpuProfiler } from '../render-frame.js';
 
 /** время и сила волн по погоде и наводнению */
 export const stepSea = () => {
-  sea.t = sharedUniforms.uTime.value =
-    photoSessionState.photoMode && photoSessionState.photoMode.ice
-      ? photoSessionState.photoMode.t0
-      : (frozenShotTime ??
-        (videoRecorder && videoRecorder.on && videoRecorder.fix
-          ? videoRecorder.clock()
-          : (dayStateState.clockTime = (performance.now() / 1000) % 3600)));
+  sea.t = sharedUniforms.uTime.value = dayStateState.clockTime = (performance.now() / 1000) % 3600;
   sea.fl = clamp((floodState.waterLevel + 1.5) / 2.5, 0, 1);
   sea.st = lerp(lerp(1, 0.05, currentSky.win), 1.3, currentSky.wet) * (1 + sea.fl * 2.2);
   sharedUniforms.uSt.value.set(sea.st, sea.fl, gs.water, 0);
@@ -48,20 +39,10 @@ export const placeBoatMesh = () => {
   }
 };
 
-/** следы на воде от катера, скейта и кораблей, брызги и поле волн */
+/** следы на воде от катера и кораблей, брызги и поле волн */
 export const stepWaterEffects = (dt) => {
   if (placementState.playerMode == 'boat') {
     renderFrameState.waterEffects.ship(player, player.x, player.y, player.boatYaw ?? 0, 1.25, 7, boatModeState.boatSpeed);
-  } else if (placementState.playerMode == 'skate' && vehicleModesState.skater.kind) {
-    renderFrameState.waterEffects.ship(
-      vehicleModesState.skater,
-      player.x,
-      player.y,
-      vehicleModesState.skater.h,
-      0.26,
-      3,
-      vehicleModesState.skater.v * 0.75,
-    );
   }
   for (const ship of streetTrafficState.ships || []) {
     const shipKind = shipSpecs[ship.k];

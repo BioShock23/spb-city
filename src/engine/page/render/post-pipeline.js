@@ -1,4 +1,3 @@
-import { photoLook } from '../camera/film-look.js';
 import { createPostUniforms } from './post-pipeline/uniforms.js';
 import { createScreenMaterials } from './post-pipeline/screen-materials.js';
 import { createPrograms } from './post-pipeline/programs.js';
@@ -18,7 +17,7 @@ export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSample
   const uniforms = createPostUniforms(sharedUniforms);
   const materials = createScreenMaterials({ renderer, uniforms, compileSynchronously });
   const programs = createPrograms({ getMaterial: materials.getMaterial, sharedUniforms });
-  const { frame, targets, createTarget, hdrFormat, resize, createProbe } = createTargets({ hdrType, maxSamples, uniforms, sharedUniforms });
+  const { frame, targets, createTarget, hdrFormat, resize } = createTargets({ hdrType, maxSamples, uniforms, sharedUniforms });
   const effects = {
     useAo: false,
     useCheapAo: false,
@@ -56,7 +55,6 @@ export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSample
   const drawBloom = createBloomPass(shared);
   const drawFinalImage = createFinalPass(shared);
   const pipeline = {
-    probe: createProbe,
     acc: 0,
     sc: materials.quadScene,
     me: materials.quadMesh,
@@ -77,7 +75,6 @@ export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSample
     get taa() {
       return frame.useTaa;
     },
-    CX: photoLook,
     cut() {
       frame.historyResetFrames = 1;
     },
@@ -93,10 +90,6 @@ export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSample
     run(camera, frameParams) {
       const tanHalfFov = Math.tan((camera.fov * Math.PI) / 360);
       const isUnderground = frameParams.sub;
-      if (photoLook.cut) {
-        frame.historyResetFrames = 1;
-        photoLook.cut = 0;
-      }
       view.loadCamera(camera, tanHalfFov);
       motion.loadOwn(view.reprojectFrom, view.invViewProj);
       view.loadReprojection();
@@ -106,7 +99,7 @@ export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSample
       drawShafts(camera, frameParams);
       drawReflections(isUnderground);
       drawIndirectLight(frameParams);
-      const colorTexture = composeScene(pipeline.acc);
+      const colorTexture = composeScene();
       drawBloom(colorTexture, frameParams);
       drawFinalImage(colorTexture, frameParams);
       view.endFrame();

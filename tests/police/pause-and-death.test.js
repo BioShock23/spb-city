@@ -10,7 +10,7 @@ const attacked = async () => {
   return stand;
 };
 
-for (const screen of ['menu', 'tour', 'pho', 'cine', 'mapon'])
+for (const screen of ['menu', 'mapon'])
   test(`Screen_${screen}Opened_FreezesWanted`, async () => {
     // Arrange
     const stand = await attacked();

@@ -225,11 +225,6 @@ export function createInlineGrade({ renderer, G: sharedUniforms, pass: drawPass 
         renderer.setRenderTarget(null);
       }
     },
-    raw(isRaw) {
-      if (isActive) {
-        setScreenBlending(!isRaw);
-      }
-    },
     off() {
       if (isActive) {
         isActive = false;

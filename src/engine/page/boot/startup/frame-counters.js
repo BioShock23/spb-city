@@ -1,5 +1,4 @@
 import { landmarkLodState } from '../../landmarks/landmark-lod.js';
-import { photoSessionState } from '../../photo/photo-session.js';
 import { placementState } from '../../player/placement.js';
 import { pendingTickets } from '../../render/shader-queue.js';
 import { renderHeight, renderWidth, renderer, resizeRender, windowHeight, windowWidth } from '../../render/webgl-renderer.js';
@@ -32,9 +31,6 @@ export function countFrame(loading, pacing, elapsed) {
   frameCounters.t += elapsed;
   if (frameCounters.t > 450) {
     if (innerWidth != windowWidth || innerHeight != windowHeight) {
-      if (photoSessionState.photoMode) {
-        photoSessionState.photoMode.resize();
-      }
       resizeRender();
     }
     const governorState = qualityLevelState.frameGovernor.state;

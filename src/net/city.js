@@ -1,4 +1,3 @@
-const PERSONAL = '.tour,.pho,.cine';
 const SETTLE = 300;
 const LAST_MOMENT = 1;
 const WEATHER = { clear: 'ясно', cloud: 'облачно', rain: 'дождь', storm: 'гроза', fog: 'туман', snow: 'снегопад', aurora: 'северное сияние' };
@@ -6,14 +5,13 @@ const WEATHER = { clear: 'ясно', cloud: 'облачно', rain: 'дождь'
 const sameScene = (a, b) => ['daytime', 'weather', 'flooded', 'raised'].every((part) => a[part] === b[part]);
 const same = (a, b) => !!a && !!b && a.salute === b.salute && sameScene(a.scene, b.scene);
 
-/** Общая погода, время, вода, мост и салют. Экскурсия, снимок и кино меняют их только у себя. */
-export const createCity = ({ game, clock, peers, send, tell, personal = () => document.body.matches(PERSONAL) }) => {
+/** Общая погода, время, вода, мост и салют. */
+export const createCity = ({ game, clock, peers, send, tell }) => {
   let shared = null;
   let settled = null;
   let seen = null;
   let asked = null;
   let changed = 0;
-  let away = false;
   let saluteLeft = 0;
 
   const read = () => ({
@@ -60,8 +58,7 @@ export const createCity = ({ game, clock, peers, send, tell, personal = () => do
     if (!entering) tellAbout(city);
     shared = city;
     asked = null;
-    if (personal()) away = true;
-    else apply(city, entering);
+    apply(city, entering);
   };
 
   return {
@@ -72,22 +69,12 @@ export const createCity = ({ game, clock, peers, send, tell, personal = () => do
       if (city) receive(city, true);
     },
     step(now) {
-      if (personal()) {
-        away = true;
-        changed = now;
-        return;
-      }
       const local = read();
       const endedByItself = settled?.salute && !local.salute && saluteLeft > 0 && saluteLeft < LAST_MOMENT;
       saluteLeft = game.saluteLeft;
       if (endedByItself) settled = { ...settled, salute: false };
       if (!same(local, seen)) [seen, changed] = [local, now];
       if (now - changed < SETTLE) return;
-      if (away) {
-        away = false;
-        if (shared) apply(shared, true);
-        return;
-      }
       if (same(local, settled)) return;
       const startedNow = !settled?.salute;
       asked = settled && local;

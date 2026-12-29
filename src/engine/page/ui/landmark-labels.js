@@ -5,7 +5,6 @@ import { placementState } from '../player/placement.js';
 import { bellTowers, drumColumns, isaacCenter } from '../player/roof-mode.js';
 import { camera } from '../render/render-frame.js';
 import { isMapOpen } from './city-map.js';
-import { cityTour } from '../tour/city-tour.js';
 import { Vector3 } from 'three';
 import { clamp, lerp } from '../../shared/math/scalar.js';
 
@@ -78,11 +77,7 @@ let areLabelsShown = false;
 export function updateLandmarkLabels() {
   const shouldShow =
     landmarkLabelsState.areLabelsOn &&
-    (placementState.playerMode == 'top' ||
-      placementState.playerMode == 'fly' ||
-      placementState.playerMode == 'roof' ||
-      placementState.playerMode == 'wing') &&
-    !cityTour &&
+    (placementState.playerMode == 'top' || placementState.playerMode == 'fly' || placementState.playerMode == 'roof') &&
     !isMapOpen &&
     placementState.isHudVisible;
   if (shouldShow != areLabelsShown) {

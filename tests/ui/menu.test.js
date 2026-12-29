@@ -95,7 +95,7 @@ test('Tab_GameNotStarted_DoesNothing', async () => {
   assert.equal(event.defaultPrevented, false);
 });
 
-for (const screen of ['gpon', 'mapon', 'pho', 'tour', 'cine', 'bare'])
+for (const screen of ['gpon', 'mapon', 'bare'])
   test(`Tab_On${screen}Screen_DoesNotOpenMenu`, async () => {
     // Arrange
     const desktop = await createDesktop();
@@ -416,7 +416,7 @@ test('Menu_OnFoot_ListsAllKeysExceptModeButtons', async () => {
   assert.deepEqual(desktop.keysIn('#menu'), ['WASD', 'Shift', 'Пробел', 'Q', 'H', 'E', 'C', 'L', 'Shift', 'Shift', 'ЛКМ', 'ПКМ', 'R', '1', '2', '3', 'T', 'V', 'O', '/']);
 });
 
-for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['boat', true], ['car', false], ['fly', false], ['skate', false], ['wing', false], ['tram', false], ['sub', false]])
+for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['boat', true], ['car', false], ['fly', false], ['tram', false], ['sub', false]])
   test(`Menu_In${mode}Mode_${armed ? 'Lists' : 'Omits'}WeaponKeys`, async () => {
     // Arrange
     const weaponKeys = ['ЛКМ', 'ПКМ', 'R', '1', '2', '3'];

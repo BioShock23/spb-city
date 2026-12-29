@@ -1,13 +1,10 @@
 import { hooks } from '../../../game.js';
 import { applyFilmLook } from '../camera/film-look.js';
-import { createTrailerSession, trailerSessionState } from '../cinema/trailer-session.js';
-import { createPhotoSession, photoSessionState } from '../photo/photo-session.js';
 import { buildPropCatalog } from '../props/prop-catalog.js';
 import { buildPropGeometry, propGeometries } from '../props/prop-geometries.js';
 import { addCatProto } from '../props/structures.js';
 import { crashCareLevel, isMobile, isSoftwareRendering, resizeRender, showNoGpuMessage } from '../render/webgl-renderer.js';
 import { tileStreamingState } from '../tiles/tile-streaming.js';
-import { cityTourState } from '../tour/city-tour.js';
 import { registerServiceCars } from '../traffic/car-models.js';
 import { buildCarModels, refineCarModels } from '../traffic/car-paint.js';
 import { registerShips } from '../traffic/ships.js';
@@ -34,7 +31,7 @@ import { indexRoads, setUpRoadRules } from './startup/index-roads.js';
 import { startLandmarks } from './startup/landmark-worker.js';
 import { createLoading } from './startup/loading.js';
 import { setUpLampMap, setUpLocalDetails, setUpNewYearLights, setUpNightLights } from './startup/night-lights.js';
-import { requestPeopleShaders, setUpParaglider, setUpPlayerMovement, setUpSkater } from './startup/player-movement.js';
+import { requestPeopleShaders, setUpPlayerMovement } from './startup/player-movement.js';
 import { precompileShaders } from './startup/precompile-shaders.js';
 import { setUpSky, setUpWater, setUpWaterSpray } from './startup/sky-and-water.js';
 import { chooseStartCenter, enterStartPlace, showIntroPlace } from './startup/start-place.js';
@@ -113,11 +110,9 @@ function setUpStreets() {
   setUpMetro();
   setUpWaterSpray();
   setUpBoat();
-  trailerSessionState.trailer = createTrailerSession();
-  photoSessionState.photoMode = createPhotoSession();
 }
 
-/** движение игрока, огни, скейт и параплан */
+/** движение игрока и огни */
 async function setUpPlayerAndLights() {
   await yieldToBrowser();
   setUpPlayerMovement();
@@ -126,8 +121,6 @@ async function setUpPlayerAndLights() {
   setUpNightLights();
   setUpLocalDetails();
   setUpNewYearLights();
-  setUpSkater();
-  setUpParaglider();
   requestPeopleShaders();
 }
 
@@ -136,7 +129,6 @@ async function startFrames(loading, { precompilePromise, isDirect3D }) {
   const loop = createLoopState();
   const pacing = createFramePacing();
   enterStartPlace();
-  cityTourState.stepIntroCamera = () => {};
   showIntroPlace(loop.startSpot);
   requestNextShaders(loop, precompilePromise, isDirect3D);
   setUpFrameGovernor(pacing);

@@ -2,7 +2,7 @@ import { groundHeightState } from '../../city/ground-height.js';
 import { goToPlace, placePlayer, placementState, player, setPlayerMode } from '../../player/placement.js';
 import { sharedUniforms } from '../../render/shared-uniforms.js';
 import { tileStreamingState } from '../../tiles/tile-streaming.js';
-import { VIEWPOINTS } from '../../tour/viewpoints.js';
+import { VIEWPOINTS } from '../../city/viewpoints.js';
 import { findScene, hudState } from '../../ui/hud.js';
 import { FLOOD_WATER_LEVEL, floodState } from '../../water/flood.js';
 import { dayStateState } from '../../weather/day-state.js';

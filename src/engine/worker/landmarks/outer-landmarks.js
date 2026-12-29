@@ -2,7 +2,7 @@ import { packedGroundAreasPacked } from './outer-landmarks.data.js';
 import { createVlqReader, getFountains } from '../../shared/city/fountains.js';
 import { addStrokeText } from './city-landmarks/kit.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
-import { DEG_CINEMA } from '../../shared/cinema/shots.js';
+import { DEG_TO_RAD } from '../../shared/people/pose.js';
 import { MeshBuilder } from '../../shared/geometry/mesh-builder.js';
 import { addLadozhskyStation } from './outer-landmarks/add-ladozhsky-station.js';
 import { addSeaTerminal } from './outer-landmarks/add-sea-terminal.js';
@@ -587,7 +587,7 @@ function addWesternDiameterDetails(mesh, sections) {
       const sideOffset = deckWidth / 2 + 0.25;
       const midX = points[i] + dx / 2 + dirY * sideOffset;
       const midY = points[i + 1] + dy / 2 - dirX * sideOffset;
-      const heading = Math.atan2(dy, dx) / DEG_CINEMA;
+      const heading = Math.atan2(dy, dx) / DEG_TO_RAD;
       mesh.at(midX, midY, heading);
       const halfLength = segmentLength / 2 + 0.05;
       const addSidePanel = (fromY, toY, color, depth) => {

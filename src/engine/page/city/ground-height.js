@@ -88,50 +88,6 @@ export function roadDeckHeightAt(x, y, maxHeight) {
   return highest;
 }
 
-/** высота низа моста над водой, 99 если моста нет */
-export function bridgeUndersideAt(x, y) {
-  let lowest = 99;
-  for (const road of elevatedRoadsByTile.get(tileIndexAt(x, y)) || []) {
-    if (!road.br || !road.wat) {
-      continue;
-    }
-    const points = road.p;
-    if (!road.L_) {
-      road.L_ = [0];
-      for (let i = 2; i < points.length; i += 2) {
-        road.L_.push(road.L_[i / 2 - 1] + vectorLength(points[i] - points[i - 2], points[i + 1] - points[i - 1]));
-      }
-    }
-    const bridgeLength = road.L_[road.L_.length - 1] || 1;
-    const spanCount = bridgeLength > 90 ? Math.max(1, Math.round(bridgeLength / 48)) : 1;
-    for (let i = 0; i < points.length - 2; i += 2) {
-      const dx = points[i + 2] - points[i];
-      const dy = points[i + 3] - points[i + 1];
-      const t = clamp(((x - points[i]) * dx + (y - points[i + 1]) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1);
-      if (vectorLength(points[i] + dx * t - x, points[i + 1] + dy * t - y) > road.w / 2 + 2.5) {
-        continue;
-      }
-      const deckHeight = road.z ? road.z[i / 2] + (road.z[i / 2 + 1] - road.z[i / 2]) * t : 0;
-      const deckThicknessAt = (distance) => {
-        const nearPier = Math.abs((((distance / bridgeLength) * spanCount) % 1) * 2 - 1);
-        const thickness =
-          spanCount > 1 ? 1.1 + 2.4 * nearPier * nearPier : Math.min(0.5 + 2.2 * nearPier * nearPier * nearPier, deckHeight + 2.6);
-        return road.c == 6 ? Math.min(0.35 + nearPier * nearPier * 0.5, thickness) : thickness;
-      };
-      const startDistance = road.L_[i / 2];
-      const endDistance = road.L_[i / 2 + 1];
-      lowest = Math.min(
-        lowest,
-        deckHeight -
-          (spanCount > 1
-            ? deckThicknessAt(startDistance) + (deckThicknessAt(endDistance) - deckThicknessAt(startDistance)) * t
-            : deckThicknessAt(startDistance + (endDistance - startDistance) * t)),
-      );
-    }
-  }
-  return lowest;
-}
-
 export function groundHeightAt(x, y, maxHeight) {
   const deckHeight = roadDeckHeightAt(x, y, maxHeight);
   return isWaterAt(x, y) ? (deckHeight > -9 ? deckHeight : null) : Math.max(deckHeight, 0.15);

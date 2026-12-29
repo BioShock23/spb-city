@@ -1,5 +1,4 @@
 import { tileIndexAt } from '../../../shared/city/grid.js';
-import { trailerSessionState, videoRecorder } from '../../cinema/trailer-session.js';
 import { stepPalaceBridge } from '../../city/ground-height.js';
 import { stepFestival } from '../../places/river-festival.js';
 import { prepareWallSegments } from '../../player/collision.js';
@@ -91,14 +90,12 @@ export function stepVisibleCity(dt) {
     if (!isProfilingGpu) {
       qualityLevelState.frameGovernor.begin(qualityLevelState.isWatchingStats);
     }
-    renderFrame(videoRecorder && videoRecorder.on && videoRecorder.fix ? dt : dt || 0.016);
+    renderFrame(dt || 0.016);
     if (!isProfilingGpu) {
       qualityLevelState.frameGovernor.end();
     }
   }
-  if (videoRecorder && videoRecorder.on) {
-    videoRecorder.draw(trailerSessionState.trailer.tt, trailerSessionState.trailer.end());
-  }
+
   runGuarded('подписи', updateLandmarkLabels);
   stepSnapshot();
 }

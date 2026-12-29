@@ -8,7 +8,6 @@ import { enterCity } from '../boot/enter-city.js';
 import { applySettingChange, chooseQuality, frameCounters, qualityLevelState, requestedQuality } from '../boot/quality-level.js';
 import { showToast, toggleHud, updateHud } from './hud.js';
 import { drawCityMap, isMapOpen } from './city-map.js';
-import { photoSessionState } from '../photo/photo-session.js';
 import { joystick, createJoystick } from './controls/joystick.js';
 import { createSearchBox } from './controls/search-box.js';
 import { setupActionButtons, setupMenuButtons, setupPanelButtons } from './controls/menu-buttons.js';
@@ -70,9 +69,6 @@ export function setupControls() {
   setupPointerRelease({ joystickControl, lookStick, look });
   setupHotkeys(searchInput);
   addEventListener('resize', () => {
-    if (photoSessionState.photoMode) {
-      photoSessionState.photoMode.resize();
-    }
     resizeRender();
     if (isMapOpen) {
       drawCityMap();

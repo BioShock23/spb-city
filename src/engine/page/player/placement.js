@@ -2,8 +2,8 @@ import { vectorLength } from '../../shared/math/vector-length.js';
 import { tileIndexAt } from '../../shared/city/grid.js';
 import { quality } from '../boot/quality.js';
 import { timeOfDayPresets } from '../render/time-of-day.js';
-import { VIEWPOINTS } from '../tour/viewpoints.js';
-import { getSpotViewpoint } from '../tour/sightlines.js';
+import { VIEWPOINTS } from '../city/viewpoints.js';
+import { getSpotViewpoint } from '../places/sightlines.js';
 import { queryElement } from '../boot/page-context.js';
 import { dayStateState, setTimeOfDay } from '../weather/day-state.js';
 import { isMobile } from '../render/webgl-renderer.js';
@@ -17,7 +17,7 @@ import { groundHeightAt, isWaterAt, roadsNear } from '../city/ground-height.js';
 import { floodState } from '../water/flood.js';
 import { enterBoat, findBoatSpot } from './boat-mode.js';
 import { climbRoof, leaveColonnade, roofWalker } from './roof-mode.js';
-import { isRiverFrozen, leaveCar, startDriving, startParaglider, startSkating, stepOffIce, vehicleModesState } from './vehicle-modes.js';
+import { isRiverFrozen, leaveCar, startDriving, vehicleModesState } from './vehicle-modes.js';
 import { walkers } from '../people/walkers/kit.js';
 import { hudState, showToast, updateHud } from '../ui/hud.js';
 import { leaveTram } from './tram-mode.js';
@@ -25,7 +25,6 @@ import { leaveMetro } from './metro-mode.js';
 import { renderFrameState } from '../render/render-frame.js';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.js';
 import { getAddressLocator } from '../ui/place-search.js';
-import { cityTour, stopTour } from '../tour/city-tour.js';
 import { landmarkStreamer } from '../landmarks/landmark-lod.js';
 import { Vector3 } from 'three';
 import { clamp } from '../../shared/math/scalar.js';
@@ -242,8 +241,7 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
     placementState.playerMode == 'car' ||
     placementState.playerMode == 'tram' ||
     placementState.playerMode == 'top' ||
-    placementState.playerMode == 'roof' ||
-    placementState.playerMode == 'wing'
+    placementState.playerMode == 'roof'
   ) {
     placementState.playerMode = 'walk';
   }
@@ -307,25 +305,6 @@ export const requestMode = (mode) => {
 
 /** меняет режим передвижения и расставляет игрока */
 export function setPlayerMode(mode) {
-  if (mode == 'skate') {
-    return startSkating();
-  }
-  if (placementState.playerMode == 'skate') {
-    vehicleModesState.skater.stop();
-    if (mode == 'walk') {
-      placementState.playerMode = 'walk';
-      return stepOffIce();
-    }
-    if (mode == 'roof' || mode == 'car') {
-      placePlayer(player.x, player.y, (player.yaw * 180) / Math.PI);
-    }
-  }
-  if (mode == 'wing') {
-    return startParaglider();
-  }
-  if (placementState.playerMode == 'wing') {
-    placementState.playerMode = 'fly';
-  }
   if (placementState.playerMode == 'sub') {
     return leaveMetro(mode);
   }
@@ -399,9 +378,7 @@ export function goToPlace(place) {
   if (place.tm && !place.when(dayStateState.timeOfDayKey)) {
     setTimeOfDay(place.tm);
   }
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }

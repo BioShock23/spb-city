@@ -1,7 +1,7 @@
 import { hooks } from '../../../game.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.js';
-import { VIEWPOINTS } from '../tour/viewpoints.js';
+import { VIEWPOINTS } from '../city/viewpoints.js';
 import { queryElement } from '../boot/page-context.js';
 import { isMobile } from '../render/webgl-renderer.js';
 import { snapshotCanvasOptions } from '../boot/enter-city.js';

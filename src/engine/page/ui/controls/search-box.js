@@ -4,7 +4,6 @@ import { cancelJump, goToBuilding, placePlayer, placementState } from '../../pla
 import { showToast } from '../hud.js';
 import { rideToStation } from '../../player/metro-mode.js';
 import { searchPlaces } from '../place-search.js';
-import { cityTour, stopTour } from '../../tour/city-tour.js';
 
 /** строка поиска адреса и список найденного */
 export function createSearchBox() {
@@ -18,9 +17,7 @@ export function createSearchBox() {
   const openResult = (option) => {
     if (option) {
       closeSearch();
-      if (cityTour) {
-        stopTour(1);
-      }
+
       searchInput.value = '';
       if (option.f) {
         option.f();

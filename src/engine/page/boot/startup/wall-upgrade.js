@@ -5,7 +5,6 @@ import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.js'
 import { genericFragment, genericVertex } from '../../shaders/main.js';
 import { wallFragment, wallVertex } from '../../shaders/wall.js';
 import { isWallShaderFull, tileAssemblyState, upgradeWalls, wallDefines, wallDefinesForQuality } from '../../tiles/tile-assembly.js';
-import { cityTour } from '../../tour/city-tour.js';
 import { carFragment, carVertex } from '../../traffic/car-rendering.js';
 import { joystick } from '../../ui/controls.js';
 import { coverBriefly, isVeilUp } from '../enter-city.js';
@@ -21,7 +20,7 @@ function upgradeWallsWhenStill(requestedDefines, attempt = 0, previousYaw = play
     setTimeout(() => upgradeWallsWhenStill(requestedDefines, attempt + 1, player.yaw), 300);
     return;
   }
-  if (!isMoving && !isVeilUp && !placementState.pendingJump && !cityTour) {
+  if (!isMoving && !isVeilUp && !placementState.pendingJump) {
     coverBriefly();
   }
   upgradeWalls();

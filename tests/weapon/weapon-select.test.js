@@ -276,7 +276,7 @@ for (const mode of ['walk', 'roof', 'top', 'boat'])
     assert.equal(rig.weapon.usable(), true);
   });
 
-for (const mode of ['car', 'cine', 'fly'])
+for (const mode of ['car', 'fly'])
   test(`Usable_Mode${mode}_IsFalse`, async () => {
     // Arrange
     const rig = await startRig();
@@ -289,9 +289,6 @@ for (const mode of ['car', 'cine', 'fly'])
   });
 
 const stops = {
-  Tour: ({ document }) => document.body.classList.add('tour'),
-  Photo: ({ document }) => document.body.classList.add('pho'),
-  Cinema: ({ document }) => document.body.classList.add('cine'),
   BigMap: ({ document }) => document.body.classList.add('mapon'),
   Death: ({ document }) => document.body.classList.add('dead'),
   OpenMap: ({ find }) => find('#map').classList.add('on'),
@@ -337,9 +334,9 @@ test('Frame_StopDuringReload_CancelsReload', async () => {
   rig.seconds(0.5);
 
   // Act
-  rig.document.body.classList.add('cine');
+  rig.document.body.classList.add('mapon');
   rig.frames(1);
-  rig.document.body.classList.remove('cine');
+  rig.document.body.classList.remove('mapon');
   rig.seconds(2);
 
   // Assert

@@ -18,7 +18,6 @@ import { walkers, walkersState } from '../people/walkers/kit.js';
 import { showToast } from '../ui/hud.js';
 import { riddenTram } from '../player/tram-mode.js';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.js';
-import { cityTour, stopTour } from '../tour/city-tour.js';
 import { clamp } from '../../shared/math/scalar.js';
 
 export const streetTrafficState = {
@@ -272,9 +271,7 @@ export const roadDirectionAt = (x, y) => {
 /** вызывает кортеж рядом или переносит игрока туда, где он проедет */
 export function startMotorcade() {
   enterCity();
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }

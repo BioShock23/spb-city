@@ -13,8 +13,6 @@ import { showToast } from '../ui/hud.js';
 import { citySound } from '../player/surroundings.js';
 import { streetLightsState } from '../render/street-lights.js';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.js';
-import { trailerSessionState } from '../cinema/trailer-session.js';
-import { cityTour, stopTour } from '../tour/city-tour.js';
 
 export const riverFestivalState = {
   shipMesh: undefined,
@@ -89,9 +87,7 @@ export function launchShip(startProgress) {
 /** праздник: белая ночь, развод моста, бриг, игрок в катере */
 export function startScarletSails() {
   enterCity();
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }
@@ -143,9 +139,7 @@ export function playFireworks(seconds) {
 /** запускает салют над Невой или прекращает его */
 export function toggleFireworks() {
   enterCity();
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }
@@ -299,9 +293,9 @@ export function stepFestival(dt) {
       }
       const sideOffset = (Math.random() * 2 - 1) * 75;
       burstPlaces[burstIndex].set(
-        (cityTour || trailerSessionState.trailer.on ? -610 : -385) + sideOffset * 0.45,
+        -385 + sideOffset * 0.45,
         72 + Math.random() * 52,
-        -((cityTour || trailerSessionState.trailer.on ? 235 : 520) + sideOffset * 0.85 + (Math.random() * 2 - 1) * 12),
+        -(520 + sideOffset * 0.85 + (Math.random() * 2 - 1) * 12),
         0.0001 + launchIndex * 0,
       );
       burstColors[burstIndex].set(...(burstKind == 1 ? [1, 0.62, 0.25] : burstColor), burstKind);
@@ -312,7 +306,7 @@ export function stepFestival(dt) {
   riverFestivalState.fireworkPoints.userData.live = isAnyAlive;
   sharedUniforms.uFwC.value.multiplyScalar(currentSky.night * (fireworksTimeLeft > -4 ? 1.1 : 0.5));
   if (fireworksTimeLeft <= 0) {
-    sharedUniforms.uFwP.value.set(cityTour ? -610 : -385, 95, cityTour ? -235 : -520);
+    sharedUniforms.uFwP.value.set(-385, 95, -520);
   }
   fireworkFlash = (Math.min(1.2, flashSum) * 0.5) / (1 + playerDistance / 500);
 }

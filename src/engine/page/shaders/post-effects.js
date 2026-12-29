@@ -177,25 +177,18 @@ void main(){vec2 pr=vU*uRs.xy;ivec2 ic=ivec2(floor(pr+uJ)),mx=ivec2(uRs.xy)-1;ve
  if(uRe<.5&&hu.x>0.&&hu.x<1.&&hu.y>0.&&hu.y<1.&&pv.w>0.){vec4 h=hs(hu);
   float bad=smoothstep(0.,1.,max((zn*.93-.04-h.a)/(zn*.05+.02),(h.a-zf*1.07-.04)/(zf*.07+.04)));
   vec3 hy=yc(h.rgb),e=m2*mix(1.6,1.05,min(sp*.25,1.))+.0015,lo=max(m1-e,mi-.01),hi=min(m1+e,ma+.01),c=(lo+hi)*.5,x=(hi-lo)*.5,d=hy-c,q=abs(d/x);float n=max(q.x,max(q.y,q.z));if(n>1.&&uRe>-.5)hy=c+d/n;
-  float cf=exp(-kn*dot(cc,cc));al=mix(.055,.13,min(sp*.12,1.))*mix(1.,cf*1.6,step(1.02,up));al=max(al,max(bad*.85,re*.75));al=max(al,smoothstep(2.,7.,n)*.5);/* \u0438\u0441\u0442\u043E\u0440\u0438\u044F \u0447\u0443\u0436\u0430\u044F (\u043C\u0438\u043C\u043E \u0435\u0434\u0435\u0442 \u043C\u0430\u0448\u0438\u043D\u0430): \u0432\u0435\u0440\u0438\u043C \u043D\u043E\u0432\u043E\u043C\u0443 \u043A\u0430\u0434\u0440\u0443 */al=clamp(al,.02,1.);if(uRe<-.5)al=1./(1.-uRe);/* \u0441\u043D\u0438\u043C\u043E\u043A: \u043C\u0438\u0440 \u0441\u0442\u043E\u0438\u0442, \u043A\u043E\u043F\u0438\u043C \u0447\u0435\u0441\u0442\u043D\u043E\u0435 \u0441\u0440\u0435\u0434\u043D\u0435\u0435 *//* \u0438\u0441\u0442\u043E\u0440\u0438\u0438 \u043D\u0435\u0442: \u043A\u0440\u0430\u0439 \u0441\u0433\u043B\u0430\u0436\u0438\u0432\u0430\u044E\u0442 \u0441\u043E\u0441\u0435\u0434\u0438 */s=mix(s,sw_/ww,uRe<-.5?0.:smoothstep(.25,.6,al));
+  float cf=exp(-kn*dot(cc,cc));al=mix(.055,.13,min(sp*.12,1.))*mix(1.,cf*1.6,step(1.02,up));al=max(al,max(bad*.85,re*.75));al=max(al,smoothstep(2.,7.,n)*.5);/* \u0438\u0441\u0442\u043E\u0440\u0438\u044F \u0447\u0443\u0436\u0430\u044F (\u043C\u0438\u043C\u043E \u0435\u0434\u0435\u0442 \u043C\u0430\u0448\u0438\u043D\u0430): \u0432\u0435\u0440\u0438\u043C \u043D\u043E\u0432\u043E\u043C\u0443 \u043A\u0430\u0434\u0440\u0443 */al=clamp(al,.02,1.);/* \u0438\u0441\u0442\u043E\u0440\u0438\u0438 \u043D\u0435\u0442: \u043A\u0440\u0430\u0439 \u0441\u0433\u043B\u0430\u0436\u0438\u0432\u0430\u044E\u0442 \u0441\u043E\u0441\u0435\u0434\u0438 */s=mix(s,sw_/ww,smoothstep(.25,.6,al));
   float a1=al/(1.+s.x*1.5),a0=(1.-al)/(1.+hy.x*1.5);s=(s*a1+hy*a0)/(a1+a0);}
  O=vec4(max(it(cy(s)),vec3(0)),min(lz(dc),6e4));}`;
 
-/** глубина резкости и смаз движения */
-export const makeLensBlurFragment = (defines) =>
+/** смаз движения */
+export const motionBlurFragment =
   postPrecisionPrefix +
-  defines +
-  'in vec2 vU;out vec4 O;uniform sampler2D tC;uniform vec4 uOs,uFo,uBx;uniform mat4 uPM,uPB,uIV;uniform float uMb;' +
+  'in vec2 vU;out vec4 O;uniform sampler2D tC;uniform vec4 uOs,uBx;uniform mat4 uPM,uPB,uIV;uniform float uMb;' +
   depthReadGlsl +
   `
-float coc(float d){return clamp((d-uFo.x)/d,-1.,1.)*uFo.y;}
 void main(){vec3 c=textureLod(tC,vU,0.).rgb;float r=pgn(gl_FragCoord.xy);
-#ifdef MB
- {float d=textureLod(tD,vU,0.).r;vec4 e=vec4(vU*2.-1.,d*2.-1.,1),p=uPM*e;if(uBx.w>0.){vec4 w=uIV*e;if(distance(w.xyz/w.w,uBx.xyz)<uBx.w)p=uPB*e;/* \u0441\u0432\u043E\u0439 \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442 \u0435\u0434\u0435\u0442 \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u043A\u0430\u043C\u0435\u0440\u043E\u0439 */}vec2 v=(p.xy/p.w*.5+.5-vU)*uMb;float l=length(v*uOs.xy);if(l>.8){v*=min(1.,uOs.y*.05/l);vec3 s=vec3(0);for(int i=0;i<12;i++)s+=textureLod(tC,clamp(vU+v*((float(i)+r)/12.-.5),0.,1.),0.).rgb;c=s/12.;}}
-#endif
-#ifdef DOF
- {float d=z(vU),cc=coc(d),w=1.;vec3 s=c;float a=r*.7;mat2 m=mat2(cos(2.3999632),sin(2.3999632),-sin(2.3999632),cos(2.3999632));vec2 v=vec2(cos(a),sin(a));for(int i=1;i<DOF;i++){v=m*v;float R=sqrt(float(i)/float(DOF))*uFo.z;vec2 u=vU+v*R*uOs.zw;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)continue;float zs=z(u),k=coc(zs),e=k<0.?-k:min(k,max(abs(cc),k*step(zs,d*1.02)));float g=smoothstep(R-1.5,R+1.,e);s+=min(textureLod(tC,u,0.).rgb,vec3(40))*g;w+=g;}c=s/w;}
-#endif
+{float d=textureLod(tD,vU,0.).r;vec4 e=vec4(vU*2.-1.,d*2.-1.,1),p=uPM*e;if(uBx.w>0.){vec4 w=uIV*e;if(distance(w.xyz/w.w,uBx.xyz)<uBx.w)p=uPB*e;/* \u0441\u0432\u043E\u0439 \u0442\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442 \u0435\u0434\u0435\u0442 \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u043A\u0430\u043C\u0435\u0440\u043E\u0439 */}vec2 v=(p.xy/p.w*.5+.5-vU)*uMb;float l=length(v*uOs.xy);if(l>.8){v*=min(1.,uOs.y*.05/l);vec3 s=vec3(0);for(int i=0;i<12;i++)s+=textureLod(tC,clamp(vU+v*((float(i)+r)/12.-.5),0.,1.),0.).rgb;c=s/12.;}}
  O=vec4(c,1);}`;
 
 export const bloomDownsampleFragment =

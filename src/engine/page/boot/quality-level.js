@@ -177,10 +177,7 @@ export function detectGpu() {
 
 /** применяет изменённую настройку графики */
 export function applySettingChange(settingKey) {
-  if (
-    (settingKey == 'film' || !settingKey) &&
-    (!document.body.classList.contains('pho') && !document.body.classList.contains('cine') && applyFilmLook(gs.film), settingKey)
-  ) {
+  if ((settingKey == 'film' || !settingKey) && (applyFilmLook(gs.film), settingKey)) {
     return;
   }
   if (settingKey == 'crowd' || !settingKey) {

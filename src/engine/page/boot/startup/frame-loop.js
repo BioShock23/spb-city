@@ -1,11 +1,8 @@
-import { trailerSessionState, videoRecorder } from '../../cinema/trailer-session.js';
-import { photoSessionState, stepSnapshotShot } from '../../photo/photo-session.js';
 import { movePlayer } from '../../player/movement.js';
 import { placementState, player, stepJump } from '../../player/placement.js';
 import { propGeometriesState } from '../../props/prop-geometries.js';
 import { camera, renderFrame } from '../../render/render-frame.js';
 import {
-  calmFrames,
   compileScheduler,
   compilingCount,
   pendingTickets,
@@ -17,13 +14,12 @@ import {
   stepShaderReveal,
 } from '../../render/shader-queue.js';
 import { isMobile, mustCompileInSequence } from '../../render/webgl-renderer.js';
-import { missingTileCount, streamTiles, tiles } from '../../tiles/tile-streaming.js';
-import { cityTour, stepTour } from '../../tour/city-tour.js';
-import { VIEWPOINTS } from '../../tour/viewpoints.js';
+import { streamTiles, tiles } from '../../tiles/tile-streaming.js';
+import { VIEWPOINTS } from '../../city/viewpoints.js';
 import { isMapOpen } from '../../ui/city-map.js';
 import { gs } from '../../ui/graphics-settings.js';
 import { weather } from '../../weather/day-state.js';
-import { isContextLost, isVeilUp, liftVeil, stepSnapshot } from '../enter-city.js';
+import { isContextLost, isVeilUp, liftVeil } from '../enter-city.js';
 import { queryElement, resumeState } from '../page-context.js';
 import { frameStats, qualityLevelState, updateScheduler } from '../quality-level.js';
 import { sampleFrameForMidMode, sampleStartFrame } from '../quality.js';
@@ -53,16 +49,7 @@ export function createLoopState() {
 function stepFrameGovernor(pacing, elapsed, isCityReady) {
   qualityLevelState.frameGovernor.step(
     elapsed,
-    isCityReady &&
-      !isVeilUp &&
-      !placementState.pendingJump &&
-      !(cityTour && cityTour.go != null) &&
-      gs.fps > 0 &&
-      !isMapOpen &&
-      !pacing.isIdle &&
-      !(trailerSessionState.trailer && trailerSessionState.trailer.on && missingTileCount > 0) &&
-      !(videoRecorder && videoRecorder.on && videoRecorder.fix) &&
-      !(photoSessionState.photoMode && photoSessionState.photoMode.on),
+    isCityReady && !isVeilUp && !placementState.pendingJump && gs.fps > 0 && !isMapOpen && !pacing.isIdle,
   );
   if (isCityReady && isVeilUp && !sequentialJob && qualityLevelState.frameGovernor.probe()) {
     qualityLevelState.frameGovernor.begin();
@@ -71,18 +58,9 @@ function stepFrameGovernor(pacing, elapsed, isCityReady) {
   }
 }
 
-/** кто двигает камеру: ролик, фоторежим, экскурсия или сам игрок */
-function stepCameraOwner(dt) {
-  if (trailerSessionState.trailer && trailerSessionState.trailer.on) {
-    trailerSessionState.trailer.step(dt);
-  } else if (photoSessionState.photoMode && photoSessionState.photoMode.on) {
-    photoSessionState.photoMode.step(dt);
-  } else if (cityTour) {
-    stepTour(dt);
-  } else if (!(placementState.playerMode == 'intro')) {
-    if (!isMapOpen && !placementState.pendingJump) {
-      movePlayer(dt);
-    }
+function stepPlayer(dt) {
+  if (placementState.playerMode != 'intro' && !isMapOpen && !placementState.pendingJump) {
+    movePlayer(dt);
   }
 }
 
@@ -119,12 +97,7 @@ function revealCity(loop) {
 }
 
 function drawCity(dt) {
-  if (photoSessionState.photoMode && photoSessionState.photoMode.ice) {
-    if (!sequentialJob && !calmFrames) {
-      renderFrame(dt || 0.016);
-    }
-    stepSnapshot();
-  } else if (!isVeilUp) {
+  if (!isVeilUp) {
     stepVisibleCity(dt);
   }
   if (shaderRevealQueue.length && shaderWarmupShaderQueue) {
@@ -147,20 +120,16 @@ export function createFrameLoop(loading, loop, pacing) {
     if (isTooEarlyForFrame(pacing, now, loop)) {
       return;
     }
-    const dt =
-      videoRecorder && videoRecorder.on && videoRecorder.fix ? videoRecorder.next() : Math.min(0.05, (now - loop.lastFrameAt) / 1000);
+    const dt = Math.min(0.05, (now - loop.lastFrameAt) / 1000);
     const elapsed = now - loop.lastFrameAt;
     loop.lastFrameAt = now;
-    if (stepSnapshotShot) {
-      return stepSnapshotShot();
-    }
     stepShaders(loop, now, elapsed);
     if (!mustCompileInSequence && loop.isCityReady && isVeilUp && placementState.playerMode == 'intro') {
       weather.step(dt, camera.position);
     }
     stepFrameGovernor(pacing, elapsed, loop.isCityReady);
     countFrame(loading, pacing, elapsed);
-    stepCameraOwner(dt);
+    stepPlayer(dt);
     updateScheduler.step(dt);
     if (isMobile && isVeilUp && loop.isCityReady) {
       primeNextProgram();

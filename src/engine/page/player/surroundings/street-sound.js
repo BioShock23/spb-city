@@ -4,7 +4,6 @@ import { showToast } from '../../ui/hud.js';
 import { currentSky, weather } from '../../weather/day-state.js';
 import { boatModeState } from '../boat-mode.js';
 import { flyVelocity, placementState, player } from '../placement.js';
-import { vehicleModesState } from '../vehicle-modes.js';
 import { soundPan } from './sound-pan.js';
 
 /** четыре ближайшие машины ближе 70 метров: d расстояние, v скорость, p сторона */
@@ -38,11 +37,9 @@ export function updateStreetSound(citySound, soundLevels, dt) {
       speed:
         placementState.playerMode == 'boat'
           ? Math.abs(boatModeState.boatSpeed)
-          : placementState.playerMode == 'wing'
-            ? vehicleModesState.paraglider.v * 1.5
-            : placementState.playerMode == 'fly'
-              ? flyVelocity.length()
-              : 0,
+          : placementState.playerMode == 'fly'
+            ? flyVelocity.length()
+            : 0,
       cars: nearCars,
       tram:
         nearestTram && nearestTram.d < 130

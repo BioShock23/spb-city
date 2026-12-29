@@ -48,7 +48,7 @@ test('Step_LongFrame_IsLimited', async () => {
   assert.deepEqual(chase.calls, [['step', 0.05]]);
 });
 
-for (const screen of ['menu', 'tour', 'pho', 'cine', 'mapon'])
+for (const screen of ['menu', 'mapon'])
   test(`Pause_Screen${screen}Open_ChaseIsHeldAndDoesNotMove`, async () => {
     // Arrange
     const { stand, chase } = await standWithChase();

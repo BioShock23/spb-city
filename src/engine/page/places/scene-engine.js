@@ -21,7 +21,7 @@ import { toLinearRgb } from '../people/pose.js';
 import { personFragment, personVertex } from '../people/shader.js';
 import { POSE_BONE_COUNT } from '../people/arm-reach.js';
 import { PosedPerson, eulerScratch, handGripPoints, makePersonModel, pointScratch } from '../people/figure.js';
-import { distanceToSightline, getSpotViewpoint, makeSightlineBlocker, zeroQuad } from '../tour/sightlines.js';
+import { distanceToSightline, getSpotViewpoint, makeSightlineBlocker, zeroQuad } from './sightlines.js';
 import { lerp } from '../../shared/math/scalar.js';
 
 /** движок сценок: ленивая сборка, анимация, реплики, находки, коллизии */

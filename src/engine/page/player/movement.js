@@ -1,14 +1,13 @@
 import { hooks } from '../../../game.js';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.js';
 import { placementState, player } from './placement.js';
-import { playerCar, vehicleModesState } from './vehicle-modes.js';
+import { playerCar } from './vehicle-modes.js';
 import { cityEdge } from './surroundings.js';
 import { metroModeState } from './metro-mode.js';
 import { joystick } from '../ui/controls.js';
 import { clamp } from '../../shared/math/scalar.js';
 import { steerBoat } from './movement/boat-steering.js';
 import { flyPlayer } from './movement/fly.js';
-import { changeSkaterForWeather } from './movement/ice-and-water.js';
 import { walkOnColonnade, walkOnRoof } from './movement/roof-walk.js';
 import { walkInTram } from './movement/tram-walk.js';
 
@@ -67,11 +66,6 @@ export function movePlayer(dt) {
       clamp(sideways, -1, 1),
       placementState.pressedKeys,
     );
-  } else if (placementState.playerMode == 'wing') {
-    vehicleModesState.paraglider.step(dt, forward, sideways);
-  } else if (placementState.playerMode == 'skate') {
-    vehicleModesState.skater.step(dt, forward, sideways, isFast, placementState.pressedKeys.Space);
-    changeSkaterForWeather();
   } else if (placementState.playerMode == 'fly') {
     flyPlayer(dt, forward, sideways, isFast);
   }

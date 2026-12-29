@@ -3,7 +3,7 @@ import { quality } from './quality.js';
 import { initialResolutionScale } from './frame-governor.js';
 import { createGpuSync } from './gpu-profile.js';
 import { rememberSlowGpu } from './gl-context.js';
-import { VIEWPOINTS } from '../tour/viewpoints.js';
+import { VIEWPOINTS } from '../city/viewpoints.js';
 import { queryElement, resumeState } from './page-context.js';
 import { dayStateState } from '../weather/day-state.js';
 import { gl, isMobile, mustCompileInSequence, renderHeight, renderWidth, renderer, resizeRender } from '../render/webgl-renderer.js';
@@ -18,9 +18,6 @@ import { climbRoof, roofWalker } from '../player/roof-mode.js';
 import { updateHud } from '../ui/hud.js';
 import { citySound } from '../player/surroundings.js';
 import { renderFrame, renderFrameState } from '../render/render-frame.js';
-import { trailerSessionState } from '../cinema/trailer-session.js';
-import { photoSessionState } from '../photo/photo-session.js';
-import { cityTour } from '../tour/city-tour.js';
 import { landmarkStreamer } from '../landmarks/landmark-lod.js';
 
 export const enterCityState = {
@@ -137,14 +134,7 @@ export let isContextLost = false;
 
 /** сохраняет место и режим на случай перезагрузки страницы */
 export const saveResumeState = () => {
-  if (!(
-    !placementState.hasEntered ||
-    cityTour ||
-    (trailerSessionState.trailer && trailerSessionState.trailer.on) ||
-    (photoSessionState.photoMode && photoSessionState.photoMode.on) ||
-    placementState.pendingJump ||
-    placementState.playerMode == 'intro'
-  )) {
+  if (!(!placementState.hasEntered || placementState.pendingJump || placementState.playerMode == 'intro')) {
     try {
       sessionStorage.setItem(
         'spbre',
@@ -152,8 +142,8 @@ export const saveResumeState = () => {
           x: player.x,
           y: player.y,
           a: (player.yaw * 180) / Math.PI,
-          h: placementState.playerMode == 'fly' || placementState.playerMode == 'wing' ? player.y3 : 0,
-          m: placementState.playerMode == 'wing' ? 'fly' : placementState.playerMode,
+          h: placementState.playerMode == 'fly' ? player.y3 : 0,
+          m: placementState.playerMode,
           t: dayStateState.timeOfDayKey,
           at: Date.now(),
           n: resumeState ? resumeState.n : 0,

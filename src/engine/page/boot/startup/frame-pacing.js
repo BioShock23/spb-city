@@ -1,9 +1,6 @@
-import { trailerSessionState, videoRecorder } from '../../cinema/trailer-session.js';
-import { photoSessionState } from '../../photo/photo-session.js';
 import { placementState, player } from '../../player/placement.js';
 import { isMobile } from '../../render/webgl-renderer.js';
 import { isWeakAndLow } from '../../tiles/tile-streaming.js';
-import { cityTour } from '../../tour/city-tour.js';
 import { isMapOpen } from '../../ui/city-map.js';
 import { gs } from '../../ui/graphics-settings.js';
 import { isVeilUp } from '../enter-city.js';
@@ -65,16 +62,7 @@ export function countDisplayRate(pacing, now) {
 /** наименьший промежуток между кадрами: на карте и без движения рисовать чаще незачем */
 function minFrameInterval(pacing, now, isCityReady) {
   pacing.isIdle = false;
-  if (
-    !isCityReady ||
-    isVeilUp ||
-    placementState.pendingJump ||
-    cityTour ||
-    (trailerSessionState.trailer && trailerSessionState.trailer.on) ||
-    (videoRecorder && videoRecorder.on) ||
-    (photoSessionState.photoMode && photoSessionState.photoMode.on) ||
-    qualityLevelState.isWatchingStats
-  ) {
+  if (!isCityReady || isVeilUp || placementState.pendingJump || qualityLevelState.isWatchingStats) {
     return 0;
   }
   if (isMapOpen) {

@@ -4,9 +4,6 @@ import { placementState, player } from '../../player/placement.js';
 import { carState } from '../../player/vehicle-modes.js';
 import { movementState } from '../../player/movement.js';
 import { toggleHud } from '../hud.js';
-import { stopTrailer, trailerSessionState } from '../../cinema/trailer-session.js';
-import { photoSessionState } from '../../photo/photo-session.js';
-import { cityTour, stopTour } from '../../tour/city-tour.js';
 import { clamp } from '../../../shared/math/scalar.js';
 import { joystick } from './joystick.js';
 
@@ -18,25 +15,14 @@ export const turnView = (dx, dy, sensitivity = 0.0021) => {
   player.pitch = clamp(player.pitch - dy * sensitivity, -1.5, 1.5);
 };
 
-/** мышь и касания по игре: захват курсора, джойстик, взгляд, фоторежим */
+/** мышь и касания по игре: захват курсора, джойстик, взгляд */
 export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look }) {
   gameCanvas.addEventListener('pointerdown', (pointerEvent) => {
-    if (trailerSessionState.trailer && trailerSessionState.trailer.on) {
-      return stopTrailer();
-    }
-    if (photoSessionState.photoMode && photoSessionState.photoMode.on) {
-      return photoSessionState.photoMode.down(pointerEvent);
-    }
     if (placementState.playerMode != 'intro') {
       if (!placementState.isHudVisible && pointerEvent.pointerType != 'mouse') {
         toggleHud(true);
       }
-      if (cityTour) {
-        if (cityTour.go == null) {
-          stopTour(1);
-        }
-        return;
-      }
+
       if (pointerEvent.pointerType == 'mouse') {
         if (document.pointerLockElement && pointerEvent.button == 0 && movementState.throwing) {
           movementState.throwing.toss();
@@ -64,9 +50,6 @@ export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look
     }
   });
   addEventListener('pointermove', (pointerEvent) => {
-    if (photoSessionState.photoMode && photoSessionState.photoMode.on) {
-      return photoSessionState.photoMode.move(pointerEvent);
-    }
     if (document.pointerLockElement) {
       return turnView(pointerEvent.movementX, pointerEvent.movementY);
     }
@@ -84,23 +67,8 @@ export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look
       look.drag[1] = pointerEvent.clientY;
     }
   });
-  gameCanvas.addEventListener(
-    'wheel',
-    (wheelEvent) => {
-      if (photoSessionState.photoMode && photoSessionState.photoMode.on) {
-        wheelEvent.preventDefault();
-        photoSessionState.photoMode.wheel(wheelEvent);
-      }
-    },
-    {
-      passive: false,
-    },
-  );
   for (const eventName of ['pointerup', 'pointercancel']) {
     addEventListener(eventName, (pointerEvent) => {
-      if (photoSessionState.photoMode && photoSessionState.photoMode.on) {
-        photoSessionState.photoMode.up(pointerEvent);
-      }
       if (joystick.id === pointerEvent.pointerId) {
         joystickControl.release();
       } else if (lookStick.id === pointerEvent.pointerId) {

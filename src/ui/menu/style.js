@@ -1,17 +1,17 @@
 import { iconRules } from './icons.js';
 
-export const OVERLAYS = '.gpon,.mapon,.pho,.tour,.cine,.bare';
+export const OVERLAYS = '.gpon,.mapon,.bare';
 
 export const STYLE = `
-#top,#hint{display:none!important}.tour #hint{display:block!important}
+#top,#hint{display:none!important}
 #toast{top:24px;font-size:14px;padding:9px 16px;z-index:3}
 
-.play:not(.tour) #bot{left:24px;right:24px;bottom:24px;flex-direction:row-reverse;justify-content:flex-end;gap:16px}
-.play:not(.tour) #mini{width:132px;height:132px;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.22),0 4px 18px rgba(0,0,0,.35)}
-.play:not(.tour) #pl{padding-bottom:4px;text-shadow:0 1px 3px rgba(0,0,0,.75)}
-.play:not(.tour) #pl::before{content:none}
-.play:not(.tour) #street{font-size:17px;font-weight:650;letter-spacing:0}
-.play:not(.tour) #house{margin-top:1px;font-size:13px;opacity:.8}
+.play #bot{left:24px;right:24px;bottom:24px;flex-direction:row-reverse;justify-content:flex-end;gap:16px}
+.play #mini{width:132px;height:132px;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.22),0 4px 18px rgba(0,0,0,.35)}
+.play #pl{padding-bottom:4px;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.play #pl::before{content:none}
+.play #street{font-size:17px;font-weight:650;letter-spacing:0}
+.play #house{margin-top:1px;font-size:13px;opacity:.8}
 #osm{opacity:.6}
 #gp{top:16px!important}
 
@@ -31,7 +31,7 @@ export const STYLE = `
 #menu .mp{position:static;min-width:0}
 #menu .g :is(.mb,.mp p){display:none!important}
 #menu .g>*{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
-#menu .g .last{display:grid;grid-template-columns:5fr 4fr;gap:4px}
+#menu .g .last{display:grid;grid-template-columns:5fr 1fr;gap:4px}
 #menu .last .b{border:0;margin:0;padding:0}
 #menu .g button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;width:auto;height:auto;min-height:64px;padding:11px 3px 8px!important;border-radius:12px;font-size:12px;line-height:1.2;text-align:center;white-space:normal;color:#dfe3e7}
 #menu .g button[hidden]{display:none}
@@ -61,7 +61,7 @@ export const STYLE = `
 @keyframes call{0%{box-shadow:0 0 0 0 rgba(255,206,84,.7)}70%,100%{box-shadow:0 0 0 9px rgba(255,206,84,0)}}
 @media(prefers-reduced-motion:reduce){#more.new kbd{animation:none}}
 body:not(.play) #tips,body:is(.menu,${OVERLAYS}) #tips,body:not(.play) #menu,body:is(${OVERLAYS}) #menu{display:none}
-@media(max-width:1560px){.play:not(.tour) #pl{max-width:200px}}
+@media(max-width:1560px){.play #pl{max-width:200px}}
 @media(max-width:1180px){#tips{left:auto;right:24px;top:20px;bottom:auto;transform:none;max-width:none;padding:3px}#tips .keys{display:none}}
 @media(max-width:700px){#menu :is(.b:not(#mi),.mp){grid-auto-flow:row;grid-template-columns:repeat(4,1fr)}#menu .g .last{display:block}}
 ${iconRules}`;

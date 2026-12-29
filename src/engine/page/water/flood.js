@@ -8,7 +8,6 @@ import { groundHeightState, isWaterAt, roadDeckHeightAt } from '../city/ground-h
 import { showToast, updateHud } from '../ui/hud.js';
 import { citySound } from '../player/surroundings.js';
 import { leaveTram, riddenTram } from '../player/tram-mode.js';
-import { cityTour } from '../tour/city-tour.js';
 
 export const floodState = {
   waterLevel: undefined,
@@ -62,7 +61,7 @@ export function toggleFlood(isOn) {
 /** двигает уровень воды и пересаживает игрока в катер */
 export function stepFlood(dt) {
   const targetLevel = floodState.isFlooding ? FLOOD_WATER_LEVEL : NORMAL_WATER_LEVEL;
-  if (floodState.waterLevel > 0.9 && placementState.playerMode == 'tram' && !cityTour) {
+  if (floodState.waterLevel > 0.9 && placementState.playerMode == 'tram') {
     const tramIndex = streetTrafficState.trams.indexOf(riddenTram);
     leaveTram();
     if (tramIndex >= 0) {
@@ -71,8 +70,7 @@ export function stepFlood(dt) {
   }
   if (
     floodState.waterLevel > 0.9 &&
-    (placementState.playerMode == 'walk' || placementState.playerMode == 'car' || placementState.playerMode == 'tram') &&
-    !cityTour
+    (placementState.playerMode == 'walk' || placementState.playerMode == 'car' || placementState.playerMode == 'tram')
   ) {
     setPlayerMode('boat');
   }

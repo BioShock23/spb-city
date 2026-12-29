@@ -12,7 +12,6 @@ import { citySound } from './surroundings.js';
 import { gradeSettings, renderFrameState, waterProbe } from '../render/render-frame.js';
 import { neutralExposure, postPipeline } from '../render/post-processing.js';
 import { isMapOpen, toggleCityMap } from '../ui/city-map.js';
-import { cityTour, stopTour } from '../tour/city-tour.js';
 
 export const metroModeState = {
   metroStations: [],
@@ -42,9 +41,7 @@ let pendingDescent = null;
 /** спускает игрока на станцию */
 export function enterMetro(stationName) {
   enterCity();
-  if (cityTour) {
-    stopTour(1);
-  }
+
   if (isMapOpen) {
     toggleCityMap(false);
   }
@@ -64,7 +61,6 @@ export function enterMetro(stationName) {
         descentToken === pendingDescent &&
         placementState.playerMode == startMode &&
         !placementState.pendingJump &&
-        !cityTour &&
         vectorLength(player.x - startX, player.y - startY) < 60
       ) {
         enterMetro(stationName);

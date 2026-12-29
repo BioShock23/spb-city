@@ -166,6 +166,5 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     uniforms.uOs.value.set(frame.outputWidth, frame.outputHeight, 1 / frame.outputWidth, 1 / frame.outputHeight);
     sharedUniforms.uRes.value.set(frame.renderWidth, frame.renderHeight);
   };
-  const createProbe = () => createSceneTarget(4, 4, sampleCount());
-  return { frame, targets, createTarget, hdrFormat, resize, createProbe };
+  return { frame, targets, createTarget, hdrFormat, resize };
 }

@@ -13,7 +13,6 @@ import { hudState } from '../../ui/hud.js';
 import { redrawLampMap, streetLightsState, updateNearestLamps } from '../street-lights.js';
 import { postPipeline, postProcessingState } from '../post-processing.js';
 import { farShaderDistances } from '../draw-pass.js';
-import { cityTour } from '../../tour/city-tour.js';
 import { renderFrameState, gpuProfiler } from '../render-frame.js';
 
 /** выбирает, где считать цвет: сразу в материалах или постобработкой, и как далеко идут простые шейдеры */
@@ -46,7 +45,7 @@ export const chooseInlineGrade = (dt) => {
 export const stepGpuProfiler = () => {
   if (gpuProfiler && (postProcessingState.usesInlineGrade || !isMobile)) {
     gpuProfiler.step(
-      enterCityState.isWorldReady && placementState.playerMode != 'intro' && !isVeilUp && !placementState.pendingJump && !cityTour,
+      enterCityState.isWorldReady && placementState.playerMode != 'intro' && !isVeilUp && !placementState.pendingJump,
       player.y3,
       postProcessingState.usesInlineGrade ? renderWidth : postPipeline.w,
       postProcessingState.usesInlineGrade ? renderHeight : postPipeline.h,

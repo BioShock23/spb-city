@@ -1,4 +1,4 @@
-import { DEG_CINEMA } from '../../../shared/cinema/shots.js';
+import { DEG_TO_RAD } from '../../../shared/people/pose.js';
 import { addStrokeText } from '../city-landmarks/kit.js';
 
 /** Морской вокзал со стеклянными фасадами и шпилем с корабликом */
@@ -32,7 +32,7 @@ export function addSeaTerminal(mesh) {
   ]) {
     const savedX = mesh.cx;
     const savedOrigin = mesh.w(0, 0);
-    const angle = sideAngle * DEG_CINEMA;
+    const angle = sideAngle * DEG_TO_RAD;
     const heading = -30.9;
     mesh.at(-4516.5 + 0, -1440, heading);
     const sideCenter = mesh.w(Math.sin(angle) * sideOffset, Math.cos(angle) * sideOffset);

@@ -1,16 +1,13 @@
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.js';
 import { timeOfDayPresets } from '../../render/time-of-day.js';
-import { VIEWPOINTS } from '../../tour/viewpoints.js';
+import { VIEWPOINTS } from '../../city/viewpoints.js';
 import { queryElement } from '../../boot/page-context.js';
 import { dayStateState, setTimeOfDay, snapSky } from '../../weather/day-state.js';
 import { enterCity, enterCityState, isContextLost, saveResumeState } from '../../boot/enter-city.js';
 import { jumpWhenReady, placePlayer, placementState, player, setPlayerMode } from '../../player/placement.js';
 import { streetNameAt } from '../../city/ground-height.js';
 import { isMapOpen } from '../city-map.js';
-import { trailerSessionState } from '../../cinema/trailer-session.js';
-import { photoSessionState } from '../../photo/photo-session.js';
-import { cityTour } from '../../tour/city-tour.js';
 
 const isFiniteNumber = (candidate) => typeof candidate == 'number' && isFinite(candidate);
 
@@ -61,14 +58,7 @@ export function setupSavedWalk() {
     if (!isContextLost) {
       saveResumeState();
     }
-    if (!(
-      !placementState.hasEntered ||
-      cityTour ||
-      (trailerSessionState.trailer && trailerSessionState.trailer.on) ||
-      (photoSessionState.photoMode && photoSessionState.photoMode.on) ||
-      placementState.playerMode == 'intro' ||
-      isMapOpen
-    )) {
+    if (!(!placementState.hasEntered || placementState.playerMode == 'intro' || isMapOpen)) {
       try {
         localStorage.setItem(
           'spbp',

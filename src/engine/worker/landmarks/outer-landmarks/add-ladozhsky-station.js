@@ -1,6 +1,6 @@
 import { addStrokeText } from '../city-landmarks/kit.js';
 import { addArcLettering, placeAlongArc } from './kit.js';
-import { DEG_CINEMA } from '../../../shared/cinema/shots.js';
+import { DEG_TO_RAD } from '../../../shared/people/pose.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 
 const windowGlass = [52, 64, 68];
@@ -275,7 +275,7 @@ export function addLadozhskyStation(mesh) {
       towerWorldX,
       towerWorldY,
       13.6,
-      (towerX < 0 ? 22 : 42) * DEG_CINEMA,
+      (towerX < 0 ? 22 : 42) * DEG_TO_RAD,
       0.108,
       24.4,
       1.9,
@@ -315,7 +315,7 @@ export function addLadozhskyStation(mesh) {
       const wallLength = vectorLength(bx - ax, by - ay);
       if (!(wallLength < 9 || i == 5)) {
         mesh
-          .at((ax + bx) / 2, (ay + by) / 2, Math.atan2(by - ay, bx - ax) / DEG_CINEMA)
+          .at((ax + bx) / 2, (ay + by) / 2, Math.atan2(by - ay, bx - ax) / DEG_TO_RAD)
           .box(0, 8.3, 0, wallLength, 2, 0.6, 15, [196, 194, 186])
           .box(0, 0, 1.6, wallLength, 8.4, 0.3, 18, [36, 42, 46])
           .rail(

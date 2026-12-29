@@ -16,15 +16,14 @@ import { farGroundFragment } from '../shaders/far.js';
 import { createGpuFences } from './material-bake.js';
 import { createCompileScheduler, createDrawGate, makeShaderClassifier } from './shader-compile.js';
 import { farDetailFragment, farFacadeFragment } from '../shaders/far-lite.js';
-import { createShaderWarmup } from './shadow-cascades.js';
 import { personFragment } from '../people/shader.js';
 import { crowdFragment } from '../people/crowd/create-crowd.js';
 import { carFragment, carLightsFragment } from '../traffic/car-rendering.js';
-import { createShaderWarmup as createShaderWarmupShaderWarmup } from './shader-warmup.js';
+import { createShaderWarmup } from './shader-warmup.js';
 import { treeFragment, treeImpostorFragment } from '../props/trees.js';
 import { lightDotFragment } from './night-lights/create-night-lights.js';
 import { urlParams } from '../boot/page-context.js';
-import { gl, inlineGrade, isMobile, mustCompileInSequence, renderer } from './webgl-renderer.js';
+import { gl, isMobile, mustCompileInSequence, renderer } from './webgl-renderer.js';
 import { createMaterial, liteFragmentFor, liteFragments, shaderIdOf } from './materials.js';
 import { coverBriefly, enterCityState, isVeilUp } from '../boot/enter-city.js';
 import { frameStats, qualityLevel } from '../boot/quality-level.js';
@@ -34,8 +33,7 @@ import { detailTiles, tileStreamingState, tiles } from '../tiles/tile-streaming.
 import { visibilityStateVisibility } from '../tiles/visibility.js';
 import { placementState, player } from '../player/placement.js';
 import { camera } from './render-frame.js';
-import { postPipeline, postProcessingState } from './post-processing.js';
-import { drawPass } from './draw-pass.js';
+import { postPipeline } from './post-processing.js';
 
 export const shaderQueueState = {
   isBootCompile: true,
@@ -148,10 +146,6 @@ let schedulerPlayerY = 0;
 let schedulerPlayerYaw = 0;
 
 export let drawGate;
-
-let warmupTarget = null;
-
-export let shaderWarmup;
 
 export const pendingTickets = [];
 
@@ -403,29 +397,6 @@ export function startShaderQueue() {
         }
       },
     });
-  shaderWarmup =
-    compileScheduler &&
-    createShaderWarmup({
-      key: (material) => {
-        const program = renderer.properties.get(material).currentProgram;
-        return (program ? program.id : 'm' + material.id) + '|' + material.blending + '|' + material.blendDst + '|' + material.colorWrite;
-      },
-      busy: () => compilingCount > 0,
-      draw() {
-        warmupTarget ||= postPipeline.probe();
-        inlineGrade.raw(true);
-        postProcessingState.usesInlineGrade = false;
-        renderer.setRenderTarget(warmupTarget);
-        renderer.clear();
-        try {
-          drawPass('m', camera);
-        } finally {
-          postProcessingState.usesInlineGrade = true;
-          inlineGrade.raw(false);
-          renderer.setRenderTarget(null);
-        }
-      },
-    });
   fullShaderParam = urlParams.get('ff');
 }
 
@@ -595,7 +566,7 @@ export function startShaderWarmup() {
   shaderWarmupShaderQueue =
     mustCompileInSequence || isMobile
       ? null
-      : createShaderWarmupShaderWarmup({
+      : createShaderWarmup({
           R: renderer,
           scene,
           cam: camera,

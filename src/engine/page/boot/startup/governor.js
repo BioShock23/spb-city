@@ -18,7 +18,6 @@ import { gl, inlineGrade, isMobile, mustCompileInSequence, renderer, resizeRende
 import { isWallShaderFull, tileAssemblyState } from '../../tiles/tile-assembly.js';
 import { isWeakAndLow, missingTileCount } from '../../tiles/tile-streaming.js';
 import { setLeanMode, visibilityState } from '../../tiles/visibility.js';
-import { cityTour } from '../../tour/city-tour.js';
 import { joystick } from '../../ui/controls.js';
 import { graphicsSettingDefs } from '../../ui/graphics-settings.js';
 import { coverBriefly, isVeilUp } from '../enter-city.js';
@@ -83,13 +82,10 @@ export function setUpFrameGovernor(pacing) {
       }
     },
     ready: () =>
-      (mustCompileInSequence ? !!isWallShaderFull : !urgentCompilingCount && !pendingTickets.some(isWanted)) &&
-      !placementState.pendingJump &&
-      !cityTour,
+      (mustCompileInSequence ? !!isWallShaderFull : !urgentCompilingCount && !pendingTickets.some(isWanted)) && !placementState.pendingJump,
     busy: () =>
       !!(
         placementState.pendingJump ||
-        cityTour ||
         sequentialJob ||
         urgentCompilingCount ||
         pendingTickets.some(isWanted) ||

@@ -191,7 +191,7 @@ for (const [mode, hurts] of [['walk', true], ['roof', true], ['car', true], ['fl
     assert.equal(player.left(), hurts ? 70 : 100);
   });
 
-for (const screen of ['tour', 'pho', 'cine', 'mapon'])
+for (const screen of ['mapon'])
   test(`Hurt_On${screen}Screen_IsIgnored`, async () => {
     // Arrange
     const player = await createPlayer();
@@ -376,11 +376,11 @@ for (const mode of ['car', 'roof'])
     assert.equal(player.calls('tp').length, 1);
   });
 
-test('Step_TourStartedWhileDead_RevivesWithoutMovingPlayer', async () => {
+test('Step_MapOpenedWhileDead_RevivesWithoutMovingPlayer', async () => {
   // Arrange
   const player = await createPlayer();
   player.die();
-  player.body.classList.add('tour');
+  player.body.classList.add('mapon');
 
   // Act
   player.advance(3.1);

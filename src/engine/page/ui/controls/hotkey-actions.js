@@ -15,10 +15,9 @@ import { landmarkLabelsState } from '../landmark-labels.js';
 import { doNearbyAction, riddenTram, tramModeState } from '../../player/tram-mode.js';
 import { enterMetro, metroModeState } from '../../player/metro-mode.js';
 import { toggleCityMap } from '../city-map.js';
-import { openPhotoMode } from '../../photo/photo-session.js';
 import { toggleFireworks } from '../../places/river-festival.js';
 
-/** клавиши смены режима: машина, полёт, пешком, катер, крыши, параплан, скейт */
+/** клавиши смены режима: машина, полёт, пешком, катер, крыши */
 const pressModeHotkey = (keyCode) => {
   if (keyCode == 'KeyZ' && isCarEnabled) {
     enterCity();
@@ -26,7 +25,7 @@ const pressModeHotkey = (keyCode) => {
   }
   if (keyCode == 'KeyF') {
     enterCity();
-    requestMode(placementState.playerMode == 'fly' || placementState.playerMode == 'wing' ? 'walk' : 'fly');
+    requestMode(placementState.playerMode == 'fly' ? 'walk' : 'fly');
   }
   if (keyCode == 'KeyG') {
     enterCity();
@@ -39,14 +38,6 @@ const pressModeHotkey = (keyCode) => {
   if (keyCode == 'KeyK') {
     enterCity();
     requestMode(placementState.playerMode == 'roof' ? 'walk' : 'roof');
-  }
-  if (keyCode == 'KeyX') {
-    enterCity();
-    requestMode('wing');
-  }
-  if (keyCode == 'KeyI') {
-    enterCity();
-    requestMode('skate');
   }
 };
 
@@ -66,9 +57,6 @@ const pressCityHotkey = (keyCode) => {
   if (keyCode == 'KeyY') {
     toggleFireworks();
   }
-  if (keyCode == 'KeyP' && placementState.hasEntered) {
-    openPhotoMode();
-  }
   if (keyCode == 'KeyR') {
     setRain();
   }
@@ -78,10 +66,7 @@ const pressCityHotkey = (keyCode) => {
   }
   if (
     keyCode == 'KeyL' &&
-    (placementState.playerMode == 'fly' ||
-      placementState.playerMode == 'top' ||
-      placementState.playerMode == 'roof' ||
-      placementState.playerMode == 'wing')
+    (placementState.playerMode == 'fly' || placementState.playerMode == 'top' || placementState.playerMode == 'roof')
   ) {
     landmarkLabelsState.areLabelsOn = !landmarkLabelsState.areLabelsOn;
   }

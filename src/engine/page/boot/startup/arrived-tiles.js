@@ -1,11 +1,9 @@
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.js';
-import { trailerSessionState } from '../../cinema/trailer-session.js';
 import { buildQueue } from '../../landmarks/landmark-lod.js';
 import { placementState } from '../../player/placement.js';
 import { sequentialJob } from '../../render/shader-queue.js';
 import { addDetailTile } from '../../tiles/tile-assembly/add-detail-tile.js';
 import { addTile } from '../../tiles/tile-assembly/add-tile.js';
-import { cityTour } from '../../tour/city-tour.js';
 import { enterCityState, isVeilUp } from '../enter-city.js';
 import { frameStats, requestedQuality, updateScheduler } from '../quality-level.js';
 import { runGuarded } from './run-guarded.js';
@@ -28,14 +26,7 @@ export function assembleFirstTiles(loading) {
 /** ставит пришедшие плитки, пока не вышло время, отведённое на это в кадре */
 export function assembleArrivedTiles(loading, isCityReady) {
   for (
-    const assemblyStart = performance.now(),
-      assemblyBudget =
-        isCityReady &&
-        !placementState.pendingJump &&
-        !(cityTour && cityTour.go != null) &&
-        !(trailerSessionState.trailer && trailerSessionState.trailer.on && trailerSessionState.trailer.i < 0)
-          ? 4
-          : 14;
+    const assemblyStart = performance.now(), assemblyBudget = isCityReady && !placementState.pendingJump ? 4 : 14;
     loading.arrivedTiles.length &&
     !(sequentialJob && isCityReady && !sequentialJob.l) &&
     performance.now() - assemblyStart < assemblyBudget &&

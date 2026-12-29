@@ -1,7 +1,6 @@
-import { DataTexture, Vector4 } from 'three';
+import { DataTexture } from 'three';
 import { gs } from '../../ui/graphics-settings.js';
-import { photoLook } from '../../camera/film-look.js';
-import { makeAtmosphereCompositeFragment, makeLensBlurFragment } from '../../shaders/post-effects.js';
+import { makeAtmosphereCompositeFragment, motionBlurFragment } from '../../shaders/post-effects.js';
 import { makeUniform } from '../shared-uniforms.js';
 
 /** сборка кадра: свет поверх сцены, сглаживание по истории, глубина резкости и смаз */
@@ -61,45 +60,29 @@ uniform vec2 uAoP;
       (effects.useGi ? 'g' : '') +
       (effects.useScreenReflections ? 'r' : '');
   };
-  const applyLens = (colorTexture, useDof, motionBlur) => {
-    const effectKey = (useDof ? 'd' : '') + (motionBlur > 0.01 ? 'm' : '');
-    const dofSamples = frame.qualityTier ? 60 : 32;
+  const applyMotionBlur = (colorTexture, motionBlur) => {
     const effectMaterial = getMaterial(
-      'fx' + effectKey + dofSamples,
-      () =>
-        makeLensBlurFragment(
-          (useDof
-            ? `#define DOF ${dofSamples}
-`
-            : '') +
-            (motionBlur > 0.01
-              ? `#define MB
-`
-              : ''),
-        ),
+      'fx',
+      () => motionBlurFragment,
       () => ({
         tC: makeUniform(null),
-        uFo: makeUniform(new Vector4()),
         uMb: makeUniform(0),
       }),
     );
     if (isCompiled(effectMaterial)) {
       targets.effects ||= createTarget(frame.outputWidth, frame.outputHeight);
-      const blurSize = photoLook.ap * frame.outputHeight * 0.028;
       effectMaterial.uniforms.tC.value = colorTexture;
-      effectMaterial.uniforms.uFo.value.set(photoLook.focus, blurSize, blurSize, 0);
       effectMaterial.uniforms.uMb.value = motionBlur;
       drawFresh(effectMaterial, targets.effects);
       colorTexture = targets.effects.texture;
     }
     return colorTexture;
   };
-  return (accumulation) => {
+  return () => {
     describeLight();
     let colorTexture = targets.scene.texture;
-    const useDof = photoLook.ap > 0.01;
-    const motionBlur = (gs.mblur * 0.5 + photoLook.mb) * (frame.historyResetFrames ? 0 : 1);
-    const useEffects = useDof || motionBlur > 0.01;
+    const motionBlur = gs.mblur * 0.5 * (frame.historyResetFrames ? 0 : 1);
+    const useEffects = motionBlur > 0.01;
     effects.composeInFinal = !frame.useTaa && !useEffects;
     if (!effects.composeInFinal) {
       targets.mix ||= createTarget(frame.renderWidth, frame.renderHeight);
@@ -123,11 +106,11 @@ uniform vec2 uAoP;
       const taa = programs.taa();
       taa.uniforms.tC.value = targets.mix.texture;
       taa.uniforms.tH.value = targets.taaHistory.texture;
-      taa.uniforms.uRe.value = accumulation > 1 ? 1 - accumulation : accumulation || frame.historyResetFrames ? 1 : 0;
+      taa.uniforms.uRe.value = frame.historyResetFrames ? 1 : 0;
       drawFresh(taa, targets.taaOutput);
       [targets.taaHistory, targets.taaOutput] = [targets.taaOutput, targets.taaHistory];
       colorTexture = targets.taaHistory.texture;
     }
-    return useEffects ? applyLens(colorTexture, useDof, motionBlur) : colorTexture;
+    return useEffects ? applyMotionBlur(colorTexture, motionBlur) : colorTexture;
   };
 }
