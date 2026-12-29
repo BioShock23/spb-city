@@ -25,6 +25,10 @@ export const flashQuads = ({ center, size, turn, strength }, lens) =>
 export const reticleQuad = (at, { size, dot, ring }, lens) =>
   quad(SQUARE.map(([u, v]) => project([at[0] + u * size, at[1] + v * size, at[2]], lens)), [dot, ring, 0, 1]);
 
+/** mark: сдвиг метки от середины окуляра. etched: сетка с делениями, иначе светящаяся точка. */
+export const lensQuad = (at, { radius, etched, mark, open }, lens) =>
+  quad(SQUARE.map(([u, v]) => project([at[0] + u * radius, at[1] + v * radius, at[2]], lens)), [mark[0] / radius, mark[1] / radius, open, etched ? 1 : 0]);
+
 const acrossLine = (start, end, aspect) => {
   const line = [(end[0] / end[3] - start[0] / start[3]) * aspect, end[1] / end[3] - start[1] / start[3]];
   const length = Math.hypot(...line) || 1;

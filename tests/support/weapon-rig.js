@@ -14,6 +14,8 @@ const EVERYTHING = {
   ammo: { rifle: { loaded: 30, reserve: 120 }, pistol: { loaded: 15, reserve: 60 }, shotgun: { loaded: 7, reserve: 28 } },
 };
 
+const isCrate = ({ geometry }) => 'color' in geometry.attributes;
+
 const createSpeaker = () => {
   const played = [];
   const context = {
@@ -131,8 +133,9 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
     /** Экземпляры в мире: пятна на земле и на стенах, ящики, гильзы. */
     scattered() {
       weapon.draw(kit);
-      const [floor, walls, rifles, shotguns, shells] = kit.meshes.map(instancesOf);
-      return { floor, walls, crates: [...rifles, ...shotguns], shells };
+      const [floor, walls, ...others] = kit.meshes;
+      const [crates, shells] = [isCrate, (mesh) => !isCrate(mesh)].map((suits) => others.filter(suits).flatMap(instancesOf));
+      return { floor: instancesOf(floor), walls: instancesOf(walls), crates, shells };
     },
     /** Берёт оружие заново, ждёт, пока оно поднимется, и начинает журналы с чистого листа. */
     arm(name) {

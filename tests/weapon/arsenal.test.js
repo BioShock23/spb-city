@@ -13,7 +13,7 @@ test('Create_FreshPlayer_HasPistolWithTwoMagazinesAndFreeSlot', () => {
 
   // Assert
   assert.deepEqual(slots, ['pistol', null]);
-  assert.deepEqual(ammo, { rifle: { loaded: 0, reserve: 0 }, pistol: { loaded: 15, reserve: 15 }, shotgun: { loaded: 0, reserve: 0 } });
+  assert.deepEqual(Object.entries(ammo).filter(([, { loaded, reserve }]) => loaded || reserve), [['pistol', { loaded: 15, reserve: 15 }]]);
 });
 
 test('Take_FreeSlot_AddsLoadedWeaponAndPistolRounds', () => {

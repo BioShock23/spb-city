@@ -30,6 +30,43 @@ const SHOTGUN: Rules = Rules {
     damage: 14.0,
     falloff: Some((8.0, 22.0)),
 };
+const BERETTA: Rules = Rules {
+    interval: 160.0,
+    damage: 34.0,
+    ..RIFLE
+};
+const MP9: Rules = Rules {
+    interval: 60.0,
+    damage: 12.0,
+    ..RIFLE
+};
+const APC9: Rules = Rules {
+    interval: 70.0,
+    damage: 14.0,
+    ..RIFLE
+};
+const SCAR: Rules = Rules {
+    interval: 115.0,
+    damage: 24.0,
+    ..RIFLE
+};
+const AA12: Rules = Rules {
+    interval: 220.0,
+    rays: 8,
+    range: 50.0,
+    damage: 6.0,
+    falloff: Some((6.0, 18.0)),
+};
+const MRAD: Rules = Rules {
+    interval: 1200.0,
+    damage: 100.0,
+    ..RIFLE
+};
+const BARRETT: Rules = Rules {
+    interval: 850.0,
+    damage: 160.0,
+    ..RIFLE
+};
 
 pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
     match weapon {
@@ -37,6 +74,13 @@ pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
         Weapon::Rifle => Some(&RIFLE),
         Weapon::Pistol => Some(&PISTOL),
         Weapon::Shotgun => Some(&SHOTGUN),
+        Weapon::Beretta => Some(&BERETTA),
+        Weapon::Mp9 => Some(&MP9),
+        Weapon::Apc9 => Some(&APC9),
+        Weapon::Scar => Some(&SCAR),
+        Weapon::Aa12 => Some(&AA12),
+        Weapon::Mrad => Some(&MRAD),
+        Weapon::Barrett => Some(&BARRETT),
     }
 }
 
@@ -64,5 +108,6 @@ mod tests {
     #[test]
     fn car_takes_half() {
         assert_eq!(PISTOL.damage(5.0, true), 13.0);
+        assert_eq!(MRAD.damage(5.0, true), 50.0);
     }
 }

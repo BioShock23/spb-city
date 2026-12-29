@@ -1,5 +1,6 @@
 import { SHADER as RETICLE_FRAGMENT } from './aim.js';
 import { REST } from './catalog.js';
+import { SHADER as LENS_FRAGMENT } from './lens-shader.js';
 import { GLOW_FRAGMENT, SOLID, SPRITE_VERTEX } from './shaders.js';
 import { SHADER as SMOKE_FRAGMENT } from './smoke.js';
 
@@ -46,14 +47,15 @@ export const createRenderer = (canvas) => {
   const glow = createProgram(gl, SPRITE_VERTEX, GLOW_FRAGMENT);
   const smoke = createProgram(gl, SPRITE_VERTEX, SMOKE_FRAGMENT);
   const reticle = createProgram(gl, SPRITE_VERTEX, RETICLE_FRAGMENT);
+  const eyepiece = createProgram(gl, SPRITE_VERTEX, LENS_FRAGMENT);
   const softness = gl.getUniformLocation(smoke, 'soft');
   const uniforms = Object.fromEntries(SOLID_UNIFORMS.map((name) => [name, gl.getUniformLocation(solid, name)]));
   const sprites = createBuffer(gl, null, SPRITE_LAYOUT);
 
-  const drawSprites = (data, hidden = false) => {
+  const drawSprites = (data, { hidden = false, replacing = false } = {}) => {
     if (!data.length) return;
     gl[hidden ? 'enable' : 'disable'](gl.DEPTH_TEST);
-    gl.enable(gl.BLEND);
+    gl[replacing ? 'disable' : 'enable'](gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(sprites.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, sprites.vbo);
@@ -97,12 +99,17 @@ export const createRenderer = (canvas) => {
     },
     drawReticle(data) {
       gl.useProgram(reticle);
-      drawSprites(data, true);
+      drawSprites(data, { hidden: true });
+    },
+    /** Окуляр стирает оружие под собой, поэтому сквозь него видно игру. */
+    drawLens(data) {
+      gl.useProgram(eyepiece);
+      drawSprites(data, { replacing: true });
     },
     /** hidden: свечение не видно там, где его закрывает оружие. */
     drawGlow(data, hidden) {
       gl.useProgram(glow);
-      drawSprites(data, hidden);
+      drawSprites(data, { hidden });
     },
   };
 };

@@ -1,4 +1,4 @@
-const SIGNS = { solid: 'uniform vec3 sun', smoke: 'uniform float soft', reticle: 'fwidth' };
+const SIGNS = { solid: 'uniform vec3 sun', smoke: 'uniform float soft', lens: 'discard', reticle: 'fwidth' };
 const CONSTANTS = [
   'VERTEX_SHADER', 'FRAGMENT_SHADER', 'COMPILE_STATUS', 'LINK_STATUS', 'ARRAY_BUFFER', 'STATIC_DRAW', 'DYNAMIC_DRAW', 'FLOAT', 'TRIANGLES',
   'DEPTH_TEST', 'BLEND', 'ONE', 'ONE_MINUS_SRC_ALPHA', 'COLOR_BUFFER_BIT', 'DEPTH_BUFFER_BIT',

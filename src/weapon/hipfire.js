@@ -6,6 +6,13 @@ const CONES = {
   pistol: { stand: 0.034, move: 0.024, air: 0.05, shot: 0.012, limit: 0.036, calm: 5 },
   rifle: { stand: 0.045, move: 0.034, air: 0.06, shot: 0.0075, limit: 0.045, calm: 4.5 },
   shotgun: { stand: 0.07, move: 0.022, air: 0.035, shot: 0.03, limit: 0.03, calm: 3 },
+  beretta: { stand: 0.036, move: 0.024, air: 0.05, shot: 0.018, limit: 0.045, calm: 4.5 },
+  mp9: { stand: 0.034, move: 0.018, air: 0.045, shot: 0.005, limit: 0.04, calm: 5 },
+  apc9: { stand: 0.038, move: 0.024, air: 0.05, shot: 0.006, limit: 0.042, calm: 5 },
+  scar: { stand: 0.055, move: 0.042, air: 0.07, shot: 0.013, limit: 0.055, calm: 4 },
+  aa12: { stand: 0.075, move: 0.026, air: 0.04, shot: 0.012, limit: 0.04, calm: 3.5 },
+  mrad: { stand: 0.1, move: 0.06, air: 0.09, shot: 0.04, limit: 0.04, calm: 3 },
+  barrett: { stand: 0.12, move: 0.08, air: 0.1, shot: 0.06, limit: 0.06, calm: 2.5 },
 };
 const WALK_SPEED = 4.2;
 const FASTEST = 1.5;

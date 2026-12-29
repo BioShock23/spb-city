@@ -1,4 +1,8 @@
-const POSES = {
+import { add } from '../../shared/vectors.js';
+
+const deeper = ({ run, high }, back) => ({ run: { ...run, at: add(run.at, [0, 0, -back]) }, high: { ...high, at: add(high.at, [0, 0, -back]) } });
+
+const BASIC = {
   pistol: {
     run: { at: [0.055, -0.1, -0.4], turn: [0.3, 0.22, 0.12] },
     high: { at: [0.19, -0.045, -0.4], turn: [1.2, 0.2, 0.3] },
@@ -11,6 +15,16 @@ const POSES = {
     run: { at: [0.05, -0.125, -0.52], turn: [0.14, 0.36, 0.25] },
     high: { at: [0.23, -0.03, -0.56], turn: [1.12, 0.25, 0.4] },
   },
+};
+const POSES = {
+  ...BASIC,
+  beretta: BASIC.pistol,
+  mp9: deeper(BASIC.rifle, -0.07),
+  apc9: BASIC.rifle,
+  scar: deeper(BASIC.rifle, 0.04),
+  aa12: deeper(BASIC.rifle, 0.07),
+  mrad: deeper(BASIC.rifle, 0.07),
+  barrett: deeper(BASIC.rifle, 0.18),
 };
 const GAIT = {
   run: { shift: [0.02, 0.011, 0.012], turn: [0.035, 0.06, 0.05] },

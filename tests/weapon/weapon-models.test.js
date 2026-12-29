@@ -9,6 +9,7 @@ import { createWorld } from '../support/world.js';
 
 const guns = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
 const PARTS = ['frame', 'slide', 'magazine', 'hand'];
+const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'];
 
 const pack = (...triangles) => Buffer.from(Int16Array.from(triangles.flat()).buffer).toString('base64');
 const RED = [1, 0, 0];
@@ -43,8 +44,8 @@ const summary = (data) => {
 const unitOrZeroNormals = (data) => vertices(data).map((v) => Math.hypot(v[3], v[4], v[5])).every((length) => length === 0 || Math.abs(length - 1) < 1e-6);
 const summaries = (built) => Object.fromEntries(Object.entries(built).map(([part, data]) => [part, summary(data)]));
 
-for (const name of ['pistol', 'rifle', 'shotgun']) {
-  test(`Build_${name}_HasFourSolidParts`, () => {
+for (const name of GUNS) {
+  test(`Build_${name}_HasSolidParts`, () => {
     // Arrange
     const build = models[name];
 
@@ -52,7 +53,7 @@ for (const name of ['pistol', 'rifle', 'shotgun']) {
     const built = build();
 
     // Assert
-    assert.deepEqual(Object.keys(built), PARTS);
+    assert.deepEqual(Object.keys(built), name === 'mrad' ? [...PARTS, 'right'] : PARTS);
     for (const data of Object.values(built)) assert.ok(data.length > 0 && data.length % 27 === 0 && unitOrZeroNormals(data));
   });
 
@@ -68,9 +69,9 @@ for (const name of ['pistol', 'rifle', 'shotgun']) {
   });
 }
 
-for (const name of ['rifle', 'shotgun']) test(`Build_CrateWith${name}_MeshAsBefore`, () => {
+for (const name of GUNS.slice(1)) test(`Build_CrateWith${name}_MeshAsBefore`, () => {
   // Arrange
-  const build = () => models.crates()[name];
+  const build = () => models.crates()[name]();
 
   // Act
   const data = build();

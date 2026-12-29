@@ -9,7 +9,7 @@ const GROWTH = 330;
 
 /** Ящики с оружием на улицах: у каждого своя клетка города. Открытый пустует, пока не выйдет срок. */
 export const createCrates = (game, meshes) => {
-  const layers = Object.entries(meshes).map(([weapon, mesh]) => ({ weapon, show: createLayer(mesh, LIMIT) }));
+  const layers = Object.entries(meshes).map(([weapon, createMesh]) => ({ weapon, show: createLayer(createMesh, LIMIT) }));
   const known = new Map();
   const emptyUntil = new Map();
   let near = [];

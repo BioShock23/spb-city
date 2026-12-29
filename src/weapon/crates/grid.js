@@ -4,7 +4,10 @@ const ORIGIN = 2000;
 const TRIES = 8;
 const ROOM = 0.8;
 const ROADSIDE = 10;
-const KINDS = ['rifle', 'shotgun'];
+/** Чем больше доля, тем чаще оружие попадается. */
+const SHARES = { rifle: 3, shotgun: 3, mp9: 3, apc9: 3, scar: 2, beretta: 2, aa12: 2, mrad: 1, barrett: 1 };
+export const FOUND = Object.keys(SHARES);
+const KINDS = Object.entries(SHARES).flatMap(([name, share]) => Array(share).fill(name));
 
 export const keyOf = ({ column, row }) => `${column}:${row}`;
 

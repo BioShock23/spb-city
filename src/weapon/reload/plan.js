@@ -14,6 +14,12 @@ export const createPlan = ({ gun, hand, magazine, steps, duration }) => {
   return { duration, steps, pose: (now) => ({ gun: toPose(gunAt(now)), hand: toPose(handAt(now)), magazine: magazine(now) }) };
 };
 
+export const atTempo = ({ duration, steps, pose }, tempo) => ({
+  duration: duration * tempo,
+  steps: steps.map((step) => ({ ...step, at: step.at * tempo })),
+  pose: (now) => pose(now / tempo),
+});
+
 export const swapMagazine = ({ removed, taken, fitted }) => (now) => {
   if (now < removed) return 'fitted';
   if (now < taken) return 'none';

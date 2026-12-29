@@ -20,6 +20,7 @@ const PALETTE = {
   'M_PCL_Flat_Yellow.Brass': [0.75, 0.45, 0.1],
   M_PCL_Flat_Grey_Lighter: [0.45, 0.45, 0.45],
   'M_PCL_Flat_Red.Brick': [0.65, 0.03, 0.02],
+  M_PCL_Flat_Grey_Light: STEEL,
 };
 
 const keep = (point) => point;
@@ -28,8 +29,19 @@ const placeLeft = ([x, y, z]) => (point) => [point[1] + x, -point[0] + y, point[
 
 const HOLLOW = new Set(['M_PCL_Flat_Glass', 'M_PCL_Flat_Blue.Cerulean']);
 const isRearSight = (points) => points.every(([, y, z]) => y > 0.0445 && z > 0.06);
+const isIronSight = (points) => points.every(([, y, z]) => y > 0.067 && (z > 0.14 || z < -0.23));
+
+const isPaintedDot = (points) => points.every(([x, y]) => Math.abs(x) < 0.0055 && y > 0.05 && y < 0.07);
 
 const ORANGE = [0.62, 0.17, 0.035];
+const OLIVE = [0.1, 0.13, 0.055];
+const SAND = [0.44, 0.31, 0.16];
+const NAVY = [0.075, 0.1, 0.135];
+const SILVER = [0.3, 0.31, 0.33];
+
+const LAMP = { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1] };
+const LENS = { M_PCL_Flat_Glass: [0.012, 0.03, 0.05] };
+const FOLDED = { 'Rear Sights': null, 'Front Sights': null };
 
 const GUNS = {
   pistol: {
@@ -57,6 +69,63 @@ const GUNS = {
       { file: 'Reflex_West', move: place([0, 0.052, 0.08]), colors: {} },
     ],
   },
+  beretta: {
+    parts: { Slide: 'slide', Magazine: 'magazine' },
+    pieces: [
+      { file: 'Pistol_Full_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: SILVER } },
+      { file: 'Reflex_East', move: place([0, 0.037, 0.02]), part: 'slide', colors: { 'M_PCL_Flat_Red.Brick': null } },
+    ],
+  },
+  mp9: {
+    parts: { Bolt: 'slide', Magazine: 'magazine' },
+    pieces: [
+      { file: 'SMG_Compact_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: GRAPHITE } },
+      { file: 'RedDot_West', move: place([0, 0.033, -0.015]), colors: { 'M_PCL_Flat_Blue.Cerulean': COYOTE }, without: isPaintedDot },
+      { file: 'Foregrip_West', move: place([0, -0.016, -0.12]), colors: {} },
+      { file: 'Suppressor_West', move: place([0, 0.012, -0.15]), colors: { M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
+    ],
+  },
+  apc9: {
+    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
+    pieces: [
+      { file: 'SMG_Full_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: NAVY } },
+      { file: 'Holographic_East', move: place([0, 0.038, 0.03]), colors: { 'M_PCL_Flat_Red.Brick': null } },
+      { file: 'Foregrip_East', move: place([0, -0.001, -0.12]), colors: {} },
+      { file: 'Laser_East', move: place([0, 0.038, -0.13]), colors: {} },
+    ],
+  },
+  scar: {
+    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
+    pieces: [
+      { file: 'Rifle_Battle_West', move: keep, colors: {} },
+      { file: 'Magnified_West', move: place([0, 0.055, 0.03]), colors: { ...LENS, 'M_PCL_Flat_Blue.Cerulean': COYOTE } },
+      { file: 'Foregrip_East', move: place([0, -0.015, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
+      { file: 'Laser_West', move: place([0, 0.055, -0.22]), colors: {} },
+      { file: 'Flashlight_East', move: placeLeft([-0.026, 0.012, -0.2]), colors: LAMP },
+    ],
+  },
+  aa12: {
+    parts: { Bolt: 'slide', Magazine: 'magazine' },
+    pieces: [
+      { file: 'Shotgun_Auto_West', move: keep, colors: { 'magazine/M_PCL_Flat_Black_Lighter': GRAPHITE, M_PCL_Flat_Black_Lighter: OLIVE }, without: isIronSight },
+      { file: 'RedDot_East', move: place([0, 0.076, 0.06]), colors: { 'M_PCL_Flat_Red.Brick': null } },
+      { file: 'Foregrip_West', move: place([0, -0.024, -0.17]), colors: {} },
+    ],
+  },
+  mrad: {
+    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
+    pieces: [
+      { file: 'Sniper_Rifle_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: OLIVE } },
+      { file: 'Scope_West', move: place([0, 0.047, 0.05]), colors: { ...LENS, M_PCL_Flat_Grey_Darker: BLACK, 'M_PCL_Flat_Blue.Cerulean': OLIVE } },
+    ],
+  },
+  barrett: {
+    parts: { Bolt: 'slide', Magazine: 'magazine', ...FOLDED },
+    pieces: [
+      { file: 'Sniper_Material_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: SAND } },
+      { file: 'Scope_East', move: place([0, 0.053, 0.13]), colors: { ...LENS, M_PCL_Flat_Grey_Darker: GRAPHITE, 'M_PCL_Flat_Red.Brick': ORANGE } },
+    ],
+  },
 };
 
 const readGlb = (url) => {
@@ -80,8 +149,8 @@ const trianglesOf = ({ file, move, colors, part: whole = 'frame', without = () =
   const joints = gltf.skins?.[0].joints.map((index) => gltf.nodes[index].name);
   return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
     const { name } = gltf.materials[material];
-    if (HOLLOW.has(name)) return [];
-    if (!PALETTE[name]) throw new Error(`Нет цвета для материала ${name}`);
+    if (colors[name] === null || (HOLLOW.has(name) && !colors[name])) return [];
+    if (!PALETTE[name] && !colors[name]) throw new Error(`Нет цвета для материала ${name}`);
     const points = read(attributes.POSITION).map((point) => move([...point]));
     const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
     const partOf = (vertex) => {

@@ -13,7 +13,8 @@ test('Start_FreshGame_HoldsLoadedRifle', async () => {
 
   // Assert
   assert.equal(weapon.state.name, 'rifle');
-  assert.deepEqual(weapon.ammo, { pistol: { loaded: 15, reserve: 60 }, rifle: { loaded: 30, reserve: 120 }, shotgun: { loaded: 7, reserve: 28 } });
+  const { pistol, rifle, shotgun } = weapon.ammo;
+  assert.deepEqual({ pistol, rifle, shotgun }, { pistol: { loaded: 15, reserve: 60 }, rifle: { loaded: 30, reserve: 120 }, shotgun: { loaded: 7, reserve: 28 } });
 });
 
 test('Start_FreshGame_ListsWeaponsForTouchButtons', async () => {
@@ -22,7 +23,9 @@ test('Start_FreshGame_ListsWeaponsForTouchButtons', async () => {
   const { weapons, icons } = (await startRig()).weapon;
 
   // Assert
-  assert.deepEqual(Object.entries(weapons).map(([name, { capacity }]) => [name, capacity]), [['rifle', 30], ['pistol', 15], ['shotgun', 7]]);
+  assert.deepEqual(Object.entries(weapons).map(([name, { capacity }]) => [name, capacity]), [
+    ['rifle', 30], ['pistol', 15], ['shotgun', 7], ['beretta', 12], ['mp9', 30], ['apc9', 30], ['scar', 20], ['aa12', 20], ['mrad', 10], ['barrett', 5],
+  ]);
   assert.deepEqual(Object.keys(icons).sort(), Object.keys(weapons).sort());
 });
 

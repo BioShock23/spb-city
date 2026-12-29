@@ -6,7 +6,8 @@ import { loadCrates } from '../support/subjects/crates.js';
 import { createKit, instancesOf } from '../support/weapon-kit.js';
 
 const { cellsAround, createCrates, placeCrate } = await loadCrates();
-const MESHES = { rifle: Array(9 * 3).fill(0), shotgun: Array(9 * 3).fill(0) };
+const KINDS = ['aa12', 'apc9', 'barrett', 'beretta', 'mp9', 'mrad', 'rifle', 'scar', 'shotgun'];
+const MESHES = Object.fromEntries(KINDS.map((name) => [name, () => Array(9 * 3).fill(0)]));
 const CELL = { column: 2001, row: 1999 };
 
 const setUp = (overrides) => {
@@ -42,7 +43,7 @@ for (const [name, overrides] of [['NoStreetNearby', { streetAt: () => '' }], ['N
     assert.equal(crate, null);
   });
 
-test('PlaceCrate_ManyCells_HoldOnlyRiflesAndShotgunsAboutEqually', () => {
+test('PlaceCrate_ManyCells_HoldEveryWeaponAndSnipersRarely', () => {
   // Arrange
   const game = createGame();
 
@@ -50,9 +51,9 @@ test('PlaceCrate_ManyCells_HoldOnlyRiflesAndShotgunsAboutEqually', () => {
   const weapons = cellsAround(0, 0, 10).map((cell) => placeCrate(game, cell).weapon);
 
   // Assert
-  const rifles = weapons.filter((name) => name === 'rifle').length;
-  assert.deepEqual([...new Set(weapons)].sort(), ['rifle', 'shotgun']);
-  assert.ok(rifles > weapons.length * 0.4 && rifles < weapons.length * 0.6);
+  const share = (name) => weapons.filter((found) => found === name).length / weapons.length;
+  assert.deepEqual([...new Set(weapons)].sort(), KINDS);
+  assert.ok(['mrad', 'barrett'].every((name) => share(name) < share('rifle') / 2));
 });
 
 test('Step_Frame_SearchesPlaceForOneCellOnly', () => {

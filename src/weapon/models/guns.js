@@ -1,3 +1,4 @@
+import { add } from '../../shared/vectors.js';
 import { arm, SKIN, supportHand } from './hands.js';
 import { createMesh } from './mesh.js';
 import { unpack } from './unpack.js';
@@ -9,6 +10,15 @@ const assemble = (model, addRightHand, addLeftHand) => {
   addLeftHand(hand.bar);
   return { frame: [...frame, ...body.data], slide, magazine, hand: hand.data };
 };
+
+/** Правая рука отдельной деталью: она отпускает рукоять, чтобы передёрнуть затвор. */
+const assembleBoltAction = (model, addRightHand, addLeftHand) => {
+  const { data, bar } = createMesh();
+  addRightHand(bar);
+  return { ...assemble(model, () => {}, addLeftHand), right: data };
+};
+
+const shifted = (addHand, shift) => (bar) => addHand(({ at, ...shape }) => bar({ at: add(at, shift), ...shape }));
 
 const pistolRightHand = (bar) => {
   bar({ at: [0.004, -0.045, 0.045], size: [0.044, 0.066, 0.056], bevel: 0.3, pitch: -0.3, color: SKIN });
@@ -46,6 +56,15 @@ const shotgunLeftHand = (bar) => {
   arm(bar, { hand: [-0.016, -0.04, -0.145], elbow: [-0.2, -0.29, 0.2] });
 };
 
-export const buildPistol = (model) => assemble(model, pistolRightHand, pistolLeftHand);
-export const buildRifle = (model) => assemble(model, rifleRightHand, rifleLeftHand);
-export const buildShotgun = (model) => assemble(model, shotgunRightHand, shotgunLeftHand);
+export const BUILDERS = {
+  pistol: (model) => assemble(model, pistolRightHand, pistolLeftHand),
+  rifle: (model) => assemble(model, rifleRightHand, rifleLeftHand),
+  shotgun: (model) => assemble(model, shotgunRightHand, shotgunLeftHand),
+  beretta: (model) => assemble(model, shifted(pistolRightHand, [0, -0.008, 0]), shifted(pistolLeftHand, [0, -0.012, 0])),
+  mp9: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.08]), shifted(rifleLeftHand, [0, -0.012, 0.05])),
+  apc9: (model) => assemble(model, shifted(rifleRightHand, [0, 0, -0.01]), shifted(rifleLeftHand, [0, 0.003, 0.05])),
+  scar: (model) => assemble(model, shifted(rifleRightHand, [0, -0.015, 0.03]), shifted(rifleLeftHand, [0, -0.011, 0])),
+  aa12: (model) => assemble(model, shifted(rifleRightHand, [0, -0.02, 0.07]), shifted(rifleLeftHand, [0, -0.02, 0])),
+  mrad: (model) => assembleBoltAction(model, shifted(rifleRightHand, [0, -0.01, 0.06]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
+  barrett: (model) => assemble(model, shifted(rifleRightHand, [0, -0.015, 0.165]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
+};

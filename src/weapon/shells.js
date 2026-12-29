@@ -11,6 +11,13 @@ const KINDS = {
   pistol: { radius: 0.0055, length: 0.021, plastic: 0 },
   rifle: { radius: 0.0055, length: 0.045, plastic: 0 },
   shotgun: { radius: 0.0105, length: 0.066, plastic: 1 },
+  beretta: { radius: 0.0058, length: 0.023, plastic: 0 },
+  mp9: { radius: 0.005, length: 0.019, plastic: 0 },
+  apc9: { radius: 0.005, length: 0.019, plastic: 0 },
+  scar: { radius: 0.006, length: 0.051, plastic: 0 },
+  aa12: { radius: 0.0105, length: 0.066, plastic: 1 },
+  mrad: { radius: 0.0074, length: 0.07, plastic: 0 },
+  barrett: { radius: 0.0102, length: 0.099, plastic: 0 },
 };
 
 const VERTEX = `

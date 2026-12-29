@@ -1,22 +1,36 @@
-import { mix } from '../shared/math.js';
+import { clamp, mix } from '../shared/math.js';
 import { smooth } from '../shared/smoothing.js';
 import { add } from '../shared/vectors.js';
 import { pointOn } from './projection.js';
-import { PUMP_TIME } from './reload.js';
+import { REST } from './catalog.js';
 
 export const FALL_TIME = 0.8;
 const HAND_BELOW_VIEW = -0.45;
-const PULLED = PUMP_TIME * 0.35;
-const PUSHED = PUMP_TIME * 0.5;
+const PULLED = 0.35;
+const PUSHED = 0.5;
 
-const pumpShift = (time) => {
-  if (time >= PUMP_TIME) return 0;
-  if (time >= PUSHED) return 1 - smooth((time - PUSHED) / (PUMP_TIME - PUSHED));
-  return time >= PULLED ? 1 : smooth(time / PULLED);
+const ramp = (value, from, to) => smooth(clamp((value - from) / (to - from), 0, 1));
+
+const pumpShift = (part) => (part < PUSHED ? ramp(part, 0, PULLED) : 1 - ramp(part, PUSHED, 1));
+
+/** Правая рука берёт рукоять затвора, поднимает, тянет, толкает и опускает. */
+const workBolt = (part) => ({
+  reach: ramp(part, 0, 0.2) - ramp(part, 0.76, 1),
+  turn: ramp(part, 0.2, 0.3) - ramp(part, 0.64, 0.74),
+  pull: ramp(part, 0.3, 0.44) - ramp(part, 0.5, 0.64),
+});
+
+const placeBolt = ({ bolt, cycle, slideTravel }, { pumped }) => {
+  const { reach, turn, pull } = workBolt(Math.min(1, pumped / cycle.time));
+  const back = [0, 0, pull * slideTravel];
+  return {
+    slide: { shift: back, turn: [0, 0, turn * bolt.turn], pivot: bolt.axis },
+    right: { shift: add(mix(REST, bolt.reach, reach), add(back, [0, turn * 0.03, 0])) },
+  };
 };
 
 const slideShift = (weapon, { pumped, locked }, { slide }) => {
-  if (weapon.pump) return pumpShift(pumped);
+  if (weapon.pump) return pumpShift(Math.min(1, pumped / weapon.cycle.time));
   return locked ? 1 : slide;
 };
 
@@ -34,7 +48,7 @@ export const placeParts = (weapon, trigger, stance, magazine) => {
   const onPump = weapon.pump && magazine === 'none' && Math.hypot(...stance.hand) < 0.02;
   const hand = { shift: onPump ? add(stance.hand, slide.shift) : stance.hand, turn: stance.handTurn, pivot: weapon.grip };
   return {
-    gun: { frame: {}, slide, magazine: placeMagazine(magazine, weapon, stance) },
+    gun: { frame: {}, slide, magazine: placeMagazine(magazine, weapon, stance), ...(weapon.bolt && placeBolt(weapon, trigger)) },
     hand: stance.hand[1] < HAND_BELOW_VIEW ? null : hand,
   };
 };

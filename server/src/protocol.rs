@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 8;
+pub const VERSION: u16 = 9;
 
 pub type PlayerId = u16;
 
@@ -16,7 +16,14 @@ choice!(Weapon {
     Empty,
     Rifle,
     Pistol,
-    Shotgun
+    Shotgun,
+    Beretta,
+    Mp9,
+    Apc9,
+    Scar,
+    Aa12,
+    Mrad,
+    Barrett
 });
 choice!(Reason { Version, Full });
 choice!(Daytime {

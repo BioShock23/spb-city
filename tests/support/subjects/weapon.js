@@ -12,7 +12,10 @@ const model = (frame, slide, magazine) => ({
 });
 
 /** Модели подставляет сборка. Здесь они крошечные, и у каждой детали своё число вершин: по нему видно, что нарисовано. */
-const MODELS = { pistol: model(7, 1, 4), rifle: model(8, 2, 5), shotgun: model(9, 3, 6) };
+const MODELS = {
+  pistol: model(7, 1, 4), rifle: model(8, 2, 5), shotgun: model(9, 3, 6),
+  ...Object.fromEntries(['beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'].map((name) => [name, model(20, 21, 22)])),
+};
 export const MESHES = {
   3: 'pistol slide', 6: 'rifle slide', 9: 'shotgun slide', 12: 'pistol magazine', 15: 'rifle magazine', 18: 'shotgun magazine',
   609: 'pistol frame', 360: 'rifle frame', 363: 'shotgun frame', 672: 'hand', 504: 'hand',

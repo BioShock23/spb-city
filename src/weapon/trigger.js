@@ -1,12 +1,8 @@
 import { canReload, moveRounds, roomFor } from './magazine.js';
-import { PUMP_TIME } from './reload.js';
 
 const RAISE_PAUSE = 0.2;
 const INTERRUPT_PAUSE = 0.12;
-const PUMP_DELAY = 0.24;
 const EMPTY_PAUSE = 0.15;
-const EJECT_AT = PUMP_TIME * 0.3;
-const PUSH_AT = PUMP_TIME * 0.5;
 
 const isLocked = (weapon, store) => Boolean(weapon?.boltLocks) && store.loaded === 0;
 
@@ -25,16 +21,16 @@ export const beginReload = (state, weapon, store) => {
   Object.assign(state, { trigger: false, reload: { ...weapon.reload({ dry, count: roomFor(store, weapon.capacity) }), dry, time: 0 } });
 };
 
-const interruptReload = (state) => {
+const interruptReload = (state, weapon) => {
   const chambering = state.reload.dry;
-  Object.assign(state, { reload: null, cooldown: chambering ? PUMP_TIME : INTERRUPT_PAUSE });
+  Object.assign(state, { reload: null, cooldown: chambering ? weapon.cycle.time : INTERRUPT_PAUSE });
   if (!chambering) return [];
   state.pumped = 0;
   return [{ type: 'sound', step: 'pump' }];
 };
 
 export const pull = (state, weapon, store) => {
-  const events = state.reload && weapon.pump && store.loaded > 0 ? interruptReload(state) : [];
+  const events = state.reload && weapon.pump && store.loaded > 0 ? interruptReload(state, weapon) : [];
   if (state.reload) return events;
   Object.assign(state, { trigger: store.loaded > 0, tapped: false });
   if (store.loaded > 0) return events;
@@ -65,7 +61,8 @@ const stepReload = (state, weapon, store, dt) => {
   return events;
 };
 
-const stepPump = (state, dt) => {
+const stepCycle = (state, { cycle }, dt) => {
+  if (!cycle) return [];
   const events = [];
   const before = state.pumped;
   state.pumped += dt;
@@ -74,14 +71,14 @@ const stepPump = (state, dt) => {
   if (state.waiting !== null && (state.waiting -= dt) <= 0) {
     Object.assign(state, { waiting: null, pumped: 0 });
     events.push({ type: 'sound', step: 'pump' });
-  } else if (passed(EJECT_AT) && !state.reload) events.push({ type: 'eject' });
-  if (passed(PUSH_AT)) events.push({ type: 'pump', stage: 'push' });
+  } else if (passed(cycle.time * cycle.eject) && !state.reload) events.push({ type: 'eject' });
+  if (passed(cycle.time * cycle.push)) events.push({ type: 'pump', stage: 'push' });
   return events;
 };
 
 const shoot = (state, weapon, store) => {
   store.loaded--;
-  if (weapon.pump) state.waiting = store.loaded > 0 ? PUMP_DELAY : null;
+  if (weapon.cycle) state.waiting = store.loaded > 0 ? weapon.cycle.delay : null;
   Object.assign(state, { cooldown: weapon.interval, locked: isLocked(weapon, store) });
   return { type: 'shot' };
 };
@@ -96,7 +93,7 @@ const stepTrigger = (state, weapon, store, ready) => {
 /** Один кадр механики. ready: оружие уже поднято после бега и может стрелять. */
 export const step = (state, weapon, store, dt, ready) => {
   state.cooldown -= dt;
-  const events = [...stepReload(state, weapon, store, dt), ...stepPump(state, dt)];
+  const events = [...stepReload(state, weapon, store, dt), ...stepCycle(state, weapon, dt)];
   if (store.loaded === 0 && state.cooldown < -EMPTY_PAUSE) beginReload(state, weapon, store);
   return [...events, ...stepTrigger(state, weapon, store, ready)];
 };

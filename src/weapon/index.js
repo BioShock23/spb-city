@@ -87,7 +87,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     const hits = volley(weapon, optics.eye(), directions);
     for (const { point } of hits) state.tracers.push({ from: muzzle, to: point, age: 0 });
     onShot?.(state.name, hits);
-    if (!weapon.pump) eject();
+    if (!weapon.cycle) eject();
     Object.assign(stance, { slide: 1, flash: 1, flashTurn: Math.random() * 3 });
     recoil.shot();
     sprint.interrupt();
