@@ -1,0 +1,28 @@
+import { clamp } from '../../../shared/math/scalar.js';
+import { Vector3 } from 'three';
+import { isWaterAt } from '../../city/ground-height.js';
+import { floodState } from '../../water/flood.js';
+import { flyVelocity, placementState, player } from '../placement.js';
+
+/** кадр свободного полёта: чем выше, тем быстрее */
+export function flyPlayer(dt, forward, sideways, isFast) {
+  const yawCos = Math.cos(player.yaw);
+  const yawSin = Math.sin(player.yaw);
+  const flySpeed = (isFast ? 4 : 1) * clamp(player.y3 * 0.55, 14, 260);
+  const pitchCos = Math.cos(player.pitch);
+  const climb =
+    (placementState.pressedKeys.Space ? 1 : 0) -
+    (placementState.pressedKeys.KeyC || placementState.pressedKeys.ControlLeft || placementState.pressedKeys.Down ? 1 : 0);
+  const targetVelocity = new Vector3(
+    (yawSin * forward * pitchCos + yawCos * sideways) * flySpeed,
+    (Math.sin(player.pitch) * forward + climb * 0.7) * flySpeed,
+    (yawCos * forward * pitchCos - yawSin * sideways) * flySpeed,
+  );
+  flyVelocity.lerp(targetVelocity, Math.min(1, dt * 3.5));
+  player.x += flyVelocity.x * dt;
+  player.y += flyVelocity.z * dt;
+  player.y3 += flyVelocity.y * dt;
+  const minHeight = Math.max(floodState.waterLevel + 1.2, isWaterAt(player.x, player.y) ? -1 : 1.7);
+  player.y3 = clamp(player.y3, minHeight, 3500);
+  player.ry = player.y3;
+}

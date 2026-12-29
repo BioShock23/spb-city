@@ -1,0 +1,68 @@
+import { pushCircleOut } from './contacts.js';
+
+const sideProbeOffsets = [1.24, 0.84, 0.42, 0, -0.42, -0.84, -1.24];
+const halfBodyWidth = 0.81;
+
+/** круги, которыми покрыт кузов: вдоль, поперёк, радиус */
+export const bodyProbes = [
+  ...sideProbeOffsets.map((along) => [along, 0, halfBodyWidth]),
+  ...[
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ].map(([signAlong, signAcross]) => [signAlong * 1.77, signAcross * 0.52, 0.29]),
+];
+
+/** помещается ли кузов: касания препятствий и колёса над обрывом */
+export function createBodyFit({ game, contacts, gatherCollision }) {
+  const isDropOrStep = (x, y, ground) => {
+    const height = game.ground(x, y, ground + 0.35);
+    return height === null || height < ground - 0.8 || height > ground + 0.78;
+  };
+  const isWheelOverEdge = (x, y, heading, ground) => {
+    const sinHeading = Math.sin(heading);
+    const cosHeading = Math.cos(heading);
+    for (const along of [1.7, -1.7]) {
+      for (const across of [0.62, -0.62]) {
+        if (isDropOrStep(x + sinHeading * along + cosHeading * across, y + cosHeading * along - sinHeading * across, ground)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  const canPlaceCar = (x, y, heading, ground) => {
+    gatherCollision(x, y, ground, 4);
+    for (const [along, across, radius] of bodyProbes) {
+      if (
+        pushCircleOut(
+          contacts,
+          x + Math.sin(heading) * along + Math.cos(heading) * across,
+          y + Math.cos(heading) * along - Math.sin(heading) * across,
+          radius + 0.12,
+        )
+      ) {
+        return false;
+      }
+    }
+    return !isWheelOverEdge(x, y, heading, ground);
+  };
+  const hitAt = (x, y, heading, ground) => {
+    gatherCollision(x, y, ground, 4);
+    let worstHit = 0;
+    for (const [along, across, radius] of bodyProbes) {
+      worstHit = Math.max(
+        worstHit,
+        pushCircleOut(
+          contacts,
+          x + Math.sin(heading) * along + Math.cos(heading) * across,
+          y + Math.cos(heading) * along - Math.sin(heading) * across,
+          radius - 0.03,
+        ),
+      );
+    }
+    return worstHit || (isWheelOverEdge(x, y, heading, ground) ? 1 : 0);
+  };
+  return { isDropOrStep, isWheelOverEdge, canPlaceCar, hitAt };
+}
