@@ -5,6 +5,8 @@ import { startCrash } from './car/crash.js';
 import { startCar } from './car/index.js';
 import { createCarSound } from './car/sound.js';
 import { createHooks } from './engine-hooks.js';
+import { chooseServer } from './net/address.js';
+import { startNet } from './net/index.js';
 import { createPeople } from './people/index.js';
 import { holdControlsOfDead } from './player/health/controls.js';
 import { startHealth } from './player/health.js';
@@ -52,12 +54,18 @@ const start = (game, { crowd, look }) => {
     police = attempt('полиция', () => startPolice(game, { weapon, health, createChase: (parts) => createChase({ ...parts, crash }) }));
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
   }
+  const server = chooseServer(location);
+  const net = server ? attempt('мультиплеер', () => startNet(game, server)) : null;
+  const lawless = { state: { level: 0 }, lights: () => {} };
+  const drawMap = (...canvas) => {
+    net?.drawMap(...canvas);
+    police?.drawMap(...canvas);
+  };
   const drawWorld = (kit) => {
     pools.draw(kit);
     weapon?.draw(kit);
   };
-  return { car, crash, drawWorld, health, people, police, weapon };
+  return { car, crash, drawWorld, health, net, people, police: { ...(police ?? lawless), drawMap }, weapon };
 };
 
-/** Наш код для движка: движок импортирует его отсюда. */
 export const hooks = createHooks({ prepare, start });

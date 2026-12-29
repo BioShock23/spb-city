@@ -1,7 +1,6 @@
+import { NEVER, UNDERGROUND } from '../../shared/stage.js';
+
 export const SLOTS = 8;
-/** Видимость сцены, при которой движок её не строит. */
-export const NEVER = 0.001;
-export const UNDERGROUND = -60;
 
 const NAVY = { top: '#1b2743', pants: '#141a2b', belt: '#0b0c0f', hat: 'police', hatc: '#1a2440', shoes: '#0c0d10', shoe: 'boot', vest: '#b6cc00', stripe: '#e4e8ec', gR: 1, solid: false };
 const LOOKS = [{ h: 1.82, fat: 0.35 }, { h: 1.72, skin: '#e0b592' }, { h: 1.77, hair: '#6a4a2a' }, { h: 1.69, f: 1, hair: '#7a5530' }, { h: 1.88 }];

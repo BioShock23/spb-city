@@ -14,6 +14,7 @@ const GREETING: Duration = Duration::from_secs(5);
 const HEARTBEAT: Duration = Duration::from_secs(10);
 const SILENCE: Duration = Duration::from_secs(30);
 const STUCK: Duration = Duration::from_secs(10);
+const FAREWELL: Duration = Duration::from_secs(2);
 const RATE: f64 = 60.0;
 const BURST: f64 = 200.0;
 
@@ -23,12 +24,13 @@ pub async fn serve(mut socket: WebSocket, hub: Hub) {
         return refuse(&mut socket, Reason::Full).await;
     };
     info!(id, online = hub.online(), "вошёл");
-    let (sink, stream) = socket.split();
+    let (mut sink, mut stream) = socket.split();
     let ending = tokio::select! {
-        ending = listen(stream, &hub, id) => ending,
-        ending = speak(sink, inbox) => ending,
+        ending = listen(&mut stream, &hub, id) => ending,
+        ending = speak(&mut sink, inbox) => ending,
     };
     hub.leave(id).await;
+    let _ = timeout(FAREWELL, say_goodbye(sink, stream)).await;
     info!(id, ending, "вышел");
 }
 
@@ -53,7 +55,12 @@ async fn refuse(socket: &mut WebSocket, reason: Reason) {
     .await;
 }
 
-async fn listen(mut stream: SplitStream<WebSocket>, hub: &Hub, id: PlayerId) -> &'static str {
+async fn say_goodbye(mut sink: SplitSink<WebSocket, Message>, mut stream: SplitStream<WebSocket>) {
+    let _ = sink.send(Message::Close(None)).await;
+    while let Some(Ok(_)) = stream.next().await {}
+}
+
+async fn listen(stream: &mut SplitStream<WebSocket>, hub: &Hub, id: PlayerId) -> &'static str {
     let mut allowance = Allowance::new(Instant::now());
     loop {
         let message = match timeout(SILENCE, stream.next()).await {
@@ -75,7 +82,7 @@ async fn listen(mut stream: SplitStream<WebSocket>, hub: &Hub, id: PlayerId) -> 
     }
 }
 
-async fn speak(mut sink: SplitSink<WebSocket, Message>, mut inbox: Inbox) -> &'static str {
+async fn speak(sink: &mut SplitSink<WebSocket, Message>, mut inbox: Inbox) -> &'static str {
     let mut heartbeat = interval(HEARTBEAT);
     loop {
         let message = tokio::select! {
