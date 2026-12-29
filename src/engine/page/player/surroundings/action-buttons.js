@@ -1,3 +1,4 @@
+import { hooks } from '../../../../game.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { queryElement } from '../../boot/page-context.js';
 import { enterCityState } from '../../boot/enter-city.js';
@@ -32,7 +33,7 @@ export function showMetroAction() {
 const findStationNearby = () => {
   let nearestDistance = 34;
   let stationName = null;
-  if (placementState.playerMode == 'walk') {
+  if (placementState.playerMode == 'walk' && hooks.allows('metro')) {
     for (const entrance of (tileStreamingState.city.sub_ ||= tileStreamingState.city.N.filter(
       (cityPoint) => cityPoint[0] == 4 && cityPoint[3],
     ))) {
@@ -127,7 +128,7 @@ export function offerNearbyActions() {
   const stationName = findStationNearby();
   findTramNearby();
   roofModeState.isNearColonnade =
-    placementState.playerMode == 'walk' && vectorLength(player.x - isaacCenter[0], player.y - isaacCenter[1]) < 168;
+    hooks.allows('colonnade') && placementState.playerMode == 'walk' && vectorLength(player.x - isaacCenter[0], player.y - isaacCenter[1]) < 168;
   const newActionText = chooseActionText();
   showAction(newActionText);
   showStation(newActionText ? null : stationName);

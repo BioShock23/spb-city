@@ -1,3 +1,5 @@
+import { hooks } from '../../../game.js';
+
 export const queryElement = (selector) => document.querySelector(selector);
 
 export let urlParams;
@@ -15,6 +17,10 @@ export let resumeState;
 
 export function readPageContext() {
   urlParams = new URLSearchParams(location.search);
+  if (!hooks.allows('return')) {
+    resumeState = null;
+    return;
+  }
   resumeState = (() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem('spbre'));

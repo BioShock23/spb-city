@@ -1,9 +1,19 @@
+import { CIRCLES } from './collision.js';
+
 const DRIVER_NOTICES = 1.2;
 const LIMIT = 40;
 const FORGET_DISTANCE = 220;
 const HIDDEN = 1e9;
 
 const { cos, hypot, max, min, sin } = Math;
+
+const ROOM = CIRCLES.radius * 2;
+const TILE_MARGIN = 5;
+
+const circlesOf = ({ x, y, yaw }) => CIRCLES.offsets.map((offset) => [x + sin(yaw) * offset, y + cos(yaw) * offset]);
+const overlaps = (first, second) =>
+  hypot(first.x - second.x, first.y - second.y) < TILE_MARGIN &&
+  circlesOf(first).some(([x, y]) => circlesOf(second).some(([u, v]) => hypot(x - u, y - v) < ROOM));
 
 /** Учёт сдвинутых машин: забирает их с парковки и из потока, забывает далёкие. */
 export const createWrecks = (game, getWorld) => {
@@ -42,19 +52,36 @@ export const createWrecks = (game, getWorld) => {
     return loosen({ x, y, z, yaw, c, k, big, wide, long, lit: 1 }, { vx: sin(yaw) * v, vy: cos(yaw) * v, grip: 0.75, driver: true });
   };
 
+  const parkedAt = ({ o, park }, index) => ({ x: o[0] + park[index], y: o[1] - park[index + 1], yaw: Math.PI - park[index + 2] });
+
+  const clearAround = (body) => {
+    const { det, tileOf } = getWorld().game;
+    const corners = [-TILE_MARGIN, TILE_MARGIN].flatMap((dx) => [-TILE_MARGIN, TILE_MARGIN].map((dy) => tileOf(body.x + dx, body.y + dy)));
+    for (const tile of new Set(corners)) {
+      const cell = det.get(tile);
+      for (let index = 0; index < (cell?.park?.length ?? 0); index += 4)
+        if (overlaps(body, parkedAt(cell, index))) hideParked({ tile, index });
+    }
+  };
+
   return {
     bodies,
     get version() {
       return version;
     },
-    /** Тело для задетой машины. null, если она останется на месте: автобус, трамвай, едва задетая в потоке. */
+    /** Тело для задетой машины. null, если она останется на месте: общая машина боя, автобус, трамвай, едва задетая в потоке. */
     take(ref, closing) {
+      if (ref.anchored) return null;
       if (ref.body) return ref;
       if (ref.loose) return ref.loose;
       if (ref.cell) return (ref.loose = loosenParked(ref));
       if (getWorld().game.still.includes(ref)) return loosen(ref, { grip: 1 });
       if (ref.bus || ref.cv !== undefined || closing < DRIVER_NOTICES) return null;
       return (ref.loose = loosenTraffic(ref));
+    },
+    /** Убирает припаркованные машины движка, внутри которых стоят эти. */
+    clearParked(bodies) {
+      if (getWorld()) bodies.forEach(clearAround);
     },
     /** Город подгружается заново вместе с машиной, которую уже сдвинули. */
     keepHidden(body) {

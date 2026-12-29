@@ -1,3 +1,4 @@
+import { hooks } from '../../../game.js';
 import { reportStage } from './telemetry.js';
 import { quality } from './quality.js';
 import { initialResolutionScale } from './frame-governor.js';
@@ -135,7 +136,7 @@ export let isContextLost = false;
 
 /** сохраняет место и режим на случай перезагрузки страницы */
 export const saveResumeState = () => {
-  if (!(!placementState.hasEntered || placementState.pendingJump || placementState.playerMode == 'intro')) {
+  if (!(!hooks.allows('return') || !placementState.hasEntered || placementState.pendingJump || placementState.playerMode == 'intro')) {
     try {
       sessionStorage.setItem(
         'spbre',

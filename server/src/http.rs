@@ -11,7 +11,7 @@ use crate::config::Config;
 use crate::connection;
 use crate::hub::Hub;
 
-const LARGEST_MESSAGE: usize = 1024;
+const LARGEST_MESSAGE: usize = 2048;
 const SPARE_CONNECTIONS: usize = 50;
 
 #[derive(Clone)]
@@ -23,7 +23,7 @@ struct Door {
 
 pub fn router(config: &Config) -> Router {
     let door = Door {
-        hub: Hub::start(config.limits, config.tick),
+        hub: Hub::start(config.limits, config.tick, config.battle),
         origins: config.origins.clone().into(),
         places: Arc::new(Semaphore::new(config.limits.players + SPARE_CONNECTIONS)),
     };
@@ -42,7 +42,11 @@ async fn health(State(door): State<Door>) -> Response {
     (
         status,
         [(header::CONTENT_TYPE, "application/json")],
-        format!("{{\"online\":{}}}\n", door.hub.online()),
+        format!(
+            "{{\"online\":{},\"battles\":{}}}\n",
+            door.hub.online(),
+            door.hub.battles()
+        ),
     )
         .into_response()
 }

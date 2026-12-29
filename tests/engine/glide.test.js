@@ -196,3 +196,20 @@ test('Step_TileStillLoading_WaitsAboveIt', () => {
   assert.ok(waiting.height > 30 && !waiting.landed);
   assert.equal(landed, 'ground');
 });
+
+test('Step_TrappedBetweenTowersOfSight_LeavesItAndLands', () => {
+  // Arrange
+  const courtOfTowers = {
+    surfaceAt: (x, y) => {
+      const far = Math.max(Math.abs(x), Math.abs(y));
+      return far < 10 ? { height: 30, kind: 'sight' } : far < 24 ? { height: 50, kind: 'sight' } : { height: 0, kind: 'ground' };
+    },
+  };
+
+  // Act
+  const path = fly(start(courtOfTowers, { height: 45 }), { seconds: 90 });
+
+  // Assert
+  assert.equal(path.at(-1).landed, 'ground');
+  assert.ok(path.every(({ x, y, height }) => height >= courtOfTowers.surfaceAt(x, y).height));
+});

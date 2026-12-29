@@ -1,6 +1,6 @@
 import { clamp01, lerp, wrapAngle } from '../../../shared/math/scalar.js';
 import { bankForLook, bankForTurn, limitBank, sinkFor, trimFor, turnRate } from './steering.js';
-import { slideAlongWalls, turnFromWalls } from './walls.js';
+import { slideAlongWalls, turnFromWalls, wayOffSight } from './walls.js';
 
 const GRAVITY = 9.8;
 const OPENING = 1;
@@ -13,13 +13,15 @@ const WALL_BANK = 0.75;
 const WALL_DRAG = 1.6;
 const WALL_TURN = 3;
 
-const CUSHION = 9;
+const CUSHION = 6;
 const TOUCH_SPEED = 4;
-const TOUCH_SINK = 1;
+const TOUCH_SINK = 1.3;
 const HOLD = 45;
 /** по крыше собора пешком не ходят: купол проносит над ней и дальше */
 const SKIM = 2;
 const SKIM_LIFT = 6;
+const SKIM_PATIENCE = 3;
+const LEAVE_SPEED = 8;
 
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 const smooth = (share) => share * share * (3 - 2 * share);
@@ -36,6 +38,8 @@ export function createFlight({ x, y, height, yaw }, world) {
   let turnBank = 0;
   let lookBank = 0;
   let wallTurn = 0;
+  let skimmed = 0;
+  let wayOff = null;
 
   const steer = (dt, { turn, look }) => {
     wallTurn = flight.canopy > 0.5 ? turnFromWalls(world, flight, wallTurn) : 0;
@@ -55,13 +59,13 @@ export function createFlight({ x, y, height, yaw }, world) {
     const trim = trimFor(pitch);
     const canLand = surface.kind != 'sight' && surface.kind != 'loading';
     const closeness = canLand ? 1 - clamp01(flight.above / CUSHION) : 0;
-    flight.speed += (lerp(trim.speed, TOUCH_SPEED, closeness) - flight.speed) * ease(dt, SPEED_EASE + closeness);
+    flight.speed += (lerp(trim.speed, TOUCH_SPEED, closeness) - flight.speed) * ease(dt, SPEED_EASE + closeness * 2);
     if (age < OPENING) {
       flight.sink += GRAVITY * (1 - flight.canopy) * dt;
     }
     flight.sink += (sinkFor(trim, flight.speed, flight.bank) - flight.sink) * ease(dt, SINK_EASE * flight.canopy);
     if (canLand) {
-      flight.sink = Math.min(flight.sink, TOUCH_SINK + Math.max(0, flight.above) * 0.9);
+      flight.sink = Math.min(flight.sink, TOUCH_SINK + Math.max(0, flight.above) * 1.1);
     } else if (surface.kind == 'loading' && flight.above < HOLD) {
       flight.sink = 0;
     }
@@ -88,15 +92,36 @@ export function createFlight({ x, y, height, yaw }, world) {
     return turned;
   };
 
+  /** застрял между башнями: купол сам уходит кратчайшим путём, поднимаясь над тем, что мешает */
+  const leaveSight = (dt) => {
+    wayOff ??= wayOffSight(world, flight);
+    const turned = wrapAngle(wayOff - flight.course) * ease(dt, WALL_TURN);
+    flight.course = wrapAngle(flight.course + turned);
+    const x = flight.x + Math.sin(wayOff) * LEAVE_SPEED * dt;
+    const y = flight.y + Math.cos(wayOff) * LEAVE_SPEED * dt;
+    const surface = world.surfaceAt(x, y, flight.height);
+    if (surface.kind == 'ground' || surface.kind == 'water' || surface.height <= flight.height) {
+      flight.x = x;
+      flight.y = y;
+    } else {
+      flight.height += (flight.sink + SKIM_LIFT) * dt;
+    }
+    return turned;
+  };
+
   /** возвращает, на что сел, или null */
   const descend = (dt) => {
     flight.height -= flight.sink * dt;
     const surface = world.surfaceAt(flight.x, flight.y, flight.height);
-    if (surface.kind == 'sight') {
+    if (surface.kind != 'sight') {
+      skimmed = 0;
+      wayOff = null;
+    } else {
       const lowest = surface.height + SKIM;
       if (flight.height < lowest) {
         flight.height = Math.min(lowest, flight.height + (flight.sink + SKIM_LIFT) * dt);
         flight.sink = 0;
+        skimmed += dt;
       }
     }
     flight.above = Math.max(0, flight.height - surface.height);
@@ -120,7 +145,7 @@ export function createFlight({ x, y, height, yaw }, world) {
       flight.above = Math.max(0, flight.height - surface.height);
       const steered = steer(dt, controls);
       settleSpeed(dt, controls.pitch, surface);
-      const deflected = travel(dt);
+      const deflected = skimmed > SKIM_PATIENCE ? leaveSight(dt) : travel(dt);
       return { turned: steered + deflected, landed: descend(dt) };
     },
   };

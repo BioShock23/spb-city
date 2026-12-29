@@ -1,3 +1,4 @@
+import { hooks } from '../../../../game.js';
 import { DynamicDrawUsage, Vector3 } from 'three';
 import { tileIndexAt } from '../../../shared/city/grid.js';
 import { groundHeightAt, isWaterAt, roadsNear } from '../../city/ground-height.js';
@@ -85,7 +86,7 @@ export function setUpPlaceScenes() {
     weak: isWeakAndLow,
     job: updateScheduler.job,
     fov: () => camera.fov,
-    list: allPlaces,
+    list: hooks.battle ? [] : allPlaces,
     add: addMesh,
     proto: buildPropGeometry,
     P: propGeometries,

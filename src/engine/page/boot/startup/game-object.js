@@ -40,7 +40,7 @@ import { startRide } from '../../player/ride-mode.js';
 import { climbColonnade, climbRoof, leaveColonnade, moveOnColonnade, roofCatSpot, roofWalker } from '../../player/roof-mode.js';
 import { citySound } from '../../player/surroundings.js';
 import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../../player/tram-mode.js';
-import { canBoardCar, carState, isCarMarked, playerCar, startDriving } from '../../player/vehicle-modes.js';
+import { canBoardCar, carState, fleet, isCarMarked, playerCar, startDriving } from '../../player/vehicle-modes.js';
 import { propGeometries } from '../../props/prop-geometries.js';
 import { batchState, drawPass, farShaderDistances, horizonOcclusion } from '../../render/draw-pass.js';
 import { liteFragmentFor, materialBaker, shaderIdOf } from '../../render/materials.js';
@@ -80,7 +80,7 @@ import {
 } from '../../traffic/street-traffic.js';
 import { mapPins, toggleCityMap } from '../../ui/city-map.js';
 import { graphicsSettingDefs, gs, setSetting } from '../../ui/graphics-settings.js';
-import { hudState, updateHud } from '../../ui/hud.js';
+import { hudState, showToast, updateHud } from '../../ui/hud.js';
 import { landmarkLabels } from '../../ui/landmark-labels.js';
 import { searchPlaces } from '../../ui/place-search.js';
 import { FLOOD_WATER_LEVEL, NORMAL_WATER_LEVEL, canBoatBeAt, floodState, toggleFlood } from '../../water/flood.js';
@@ -415,6 +415,8 @@ const describePlayer = () => ({
   hulls: boatObstacles,
   drv: carState,
   CAR: playerCar,
+  fleet,
+  say: showToast,
   driveIn: startDriving,
   canBoard: canBoardCar,
   get carMarked() {

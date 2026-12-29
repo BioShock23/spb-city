@@ -1,3 +1,4 @@
+import { hooks } from '../../../../game.js';
 import { timeOfDayPresets } from '../../render/time-of-day.js';
 import { queryElement } from '../../boot/page-context.js';
 import { dayStateState, setRain, setTimeOfDay } from '../../weather/day-state.js';
@@ -16,6 +17,7 @@ import { landmarkLabelsState } from '../landmark-labels.js';
 import { doNearbyAction, riddenTram, tramModeState } from '../../player/tram-mode.js';
 import { enterMetro, metroModeState } from '../../player/metro-mode.js';
 import { toggleCityMap } from '../city-map.js';
+import { actionOfKey } from './actions.js';
 import { toggleFireworks } from '../../places/river-festival.js';
 
 /** клавиши смены режима: машина, полёт, пешком, катер, крыши */
@@ -134,6 +136,10 @@ const pressActionHotkey = (keyEvent, searchInput) => {
 
 /** выполняет действие клавиши, true: нажатие потрачено и клавиша зажатой не считается */
 export function pressHotkey(keyEvent, searchInput) {
+  const action = actionOfKey(keyEvent.code, placementState.playerMode);
+  if (action && !hooks.allows(action, placementState.playerMode)) {
+    return false;
+  }
   pressModeHotkey(keyEvent.code);
   pressCityHotkey(keyEvent.code);
   return pressActionHotkey(keyEvent, searchInput);

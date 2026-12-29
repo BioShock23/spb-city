@@ -65,3 +65,29 @@ export function slideAlongWalls(world, { x, y, height }, moveX, moveY) {
   const isFree = !isWall(world, nextX, nextY, height);
   return { x: isFree ? nextX : x, y: isFree ? nextY : y, touched: into < 0 || !isFree, away };
 }
+
+const WAYS = 16;
+const FARTHEST_EDGE = 160;
+const CLIMB_COST = 3;
+
+/** курс, которым с памятника ближе всего и ниже всего уйти, если купол над ним застрял */
+export function wayOffSight(world, { x, y, height }) {
+  let best = { cost: Infinity, course: 0 };
+  for (let way = 0; way < WAYS; way++) {
+    const course = (way / WAYS) * Math.PI * 2;
+    let top = height;
+    let distance = PROBE;
+    for (; distance < FARTHEST_EDGE; distance += PROBE) {
+      const surface = world.surfaceAt(x + Math.sin(course) * distance, y + Math.cos(course) * distance, height);
+      if (surface.kind != 'sight' && surface.height <= height) {
+        break;
+      }
+      top = Math.max(top, surface.height);
+    }
+    const cost = distance + (top - height) * CLIMB_COST;
+    if (cost < best.cost) {
+      best = { cost, course };
+    }
+  }
+  return best.course;
+}
