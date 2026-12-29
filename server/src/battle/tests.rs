@@ -329,6 +329,21 @@ fn deaths_give_places_from_the_last_to_the_winner() {
 }
 
 #[test]
+fn everyone_in_battle_is_seen_across_the_whole_ring() {
+    // Arrange
+    let mut stand = Stand::fighting(2, 2);
+
+    // Act
+    stand.go(1, Mode::Walk, -600.0);
+    stand.go(2, Mode::Walk, 600.0);
+
+    // Assert
+    let seen = stand.battle.world.neighbors(1, stand.now);
+    assert!(seen.iter().any(|one| one.id == 2));
+    assert_eq!(stand.battle.world.witnesses(1), [2]);
+}
+
+#[test]
 fn dead_is_gone_for_others_but_keeps_looking() {
     // Arrange
     let mut stand = Stand::fighting(3, 3);

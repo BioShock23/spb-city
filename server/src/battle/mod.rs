@@ -26,6 +26,8 @@ use crate::random::Dice;
 use crate::scenario::{Letter, Mail, Scenario, To};
 use crate::world::{Limits, World};
 
+/// В бою видно всех: ведущий обязан слышать своих ботов на другом краю круга.
+const ACROSS: f32 = 5000.0;
 const GATHERING: f64 = 40_000.0;
 const NEWCOMER: f64 = 10_000.0;
 const HURRY: f64 = 3000.0;
@@ -162,6 +164,7 @@ impl Battle {
             ring: Ring::new(arena.center, arena.spots, settings.pace, &mut dice),
             world: World::mortal(Limits {
                 players: settings.fighters,
+                sight: ACROSS,
                 ..limits
             }),
             crates: Crates::battle(),
