@@ -377,3 +377,16 @@ test('Hand_Phases_SwingsFreeHandAsBefore', () => {
   // Assert
   matchesGolden('weapon/sprint-hand', hands);
 });
+
+for (const [name, start, expected] of [['Holding', down, 7], ['DoubleTap', tapThenHold, 8.5]])
+  test(`Boost_BattleShift${name}_IsSlowerThanInCity`, () => {
+    // Arrange
+    sprint = createSprint({ battle: true });
+    start();
+
+    // Act
+    sprint.ask(true, 1, false);
+
+    // Assert
+    near(sprint.boost() * 11, expected, 1e-9);
+  });

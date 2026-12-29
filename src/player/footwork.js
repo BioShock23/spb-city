@@ -11,15 +11,17 @@ const CROUCH_PACE = 0.55;
 /** Нажатие в прыжке ждёт приземления столько секунд. */
 const PATIENCE = 0.7;
 const VIEW = { roll: 0.055, pitch: 0.02, zoom: 0.09 };
+/** Как бег виден в бою: обзор шире, взгляд качается в такт шагам. */
+const RUSH = { from: 4.5, to: 8.5, zoom: 0.1, roll: 0.007, pitch: 0.004 };
 const LONGEST_FRAME = 0.05;
 const MODES = new Set(['walk', 'roof']);
 
 const isTyped = (event) => event.metaKey || event.altKey || event.ctrlKey || event.target.matches?.('input');
 
 /** Присед и подкат. Движок каждый кадр спрашивает step, куда и как быстро двигать игрока. */
-export const createFootwork = (game) => {
-  const [low, sliding] = [createFollower(), createFollower()];
-  const slide = createSlide();
+export const createFootwork = (game, { battle = false } = {}) => {
+  const [low, sliding, rush] = [createFollower(), createFollower(), createFollower()];
+  const slide = createSlide({ battle });
   const raiseDust = createDust(game);
   const sound = createSlideSound(game);
   let hush = () => {};
@@ -65,6 +67,7 @@ export const createFootwork = (game) => {
     sound.prepare();
     low.step(LOWERED[stance], dt);
     sliding.step(Number(stance === 'slide'), dt);
+    rush.step(battle && stance === 'stand' && !game.player.air ? clamp((speed - RUSH.from) / (RUSH.to - RUSH.from), 0, 1) : 0, dt);
     Object.assign(game.player, { stance, lowered: low.value });
   };
 
@@ -128,8 +131,13 @@ export const createFootwork = (game) => {
       return stance === 'crouch' ? CROUCH_PACE : 1;
     },
     view([pitch, yaw, roll], camera) {
-      camera.fov *= 1 + VIEW.zoom * sliding.value;
-      return [pitch + VIEW.pitch * sliding.value, yaw, roll + VIEW.roll * side * sliding.value];
+      const phase = game.player.bobPhase || 0;
+      camera.fov *= (1 + VIEW.zoom * sliding.value) * (1 + RUSH.zoom * rush.value);
+      return [
+        pitch + VIEW.pitch * sliding.value + RUSH.pitch * Math.cos(phase * 2) * rush.value,
+        yaw,
+        roll + VIEW.roll * side * sliding.value + RUSH.roll * Math.sin(phase) * rush.value,
+      ];
     },
   };
 };

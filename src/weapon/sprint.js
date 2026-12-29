@@ -1,14 +1,15 @@
 import { createFollower } from '../shared/follower.js';
+import { RUN } from '../shared/run.js';
 import { lookSway, placeFreeHand, placeGun } from './sprint/pose.js';
 import { createShiftTaps } from './sprint/shift-taps.js';
 
 const FRESH = 150;
-const BOOST = 1.2;
 const HOLD_OFF = 0.35;
 const MOVING = 5;
 const READY = 0.3;
 
-export const createSprint = () => {
+export const createSprint = ({ battle = false } = {}) => {
+  const { run, dash } = RUN[battle ? 'battle' : 'city'];
   const [carry, raise] = [createFollower(), createFollower()];
   const taps = createShiftTaps();
   let [askedAt, tactical, pause] = [-Infinity, false, 0];
@@ -39,7 +40,7 @@ export const createSprint = () => {
     place: (name, hip, phase) => placeGun(name, hip, phase, follow()),
     hand: placeFreeHand,
     look: (phase) => lookSway(phase, follow()),
-    boost: () => (tactical ? BOOST : 1),
+    boost: () => (tactical ? dash : run),
     get carry() { return carry.value; },
     get raise() { return raise.value; },
     get ready() { return Math.max(carry.value, raise.value) < READY; },

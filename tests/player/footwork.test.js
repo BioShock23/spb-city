@@ -10,10 +10,10 @@ const { createFootwork } = await load('src/player/footwork.js');
 const STEP = 1 / 60;
 
 /** Игрок в пустом поле: ноги спрашивают каждый кадр, как это делает ходьба движка. */
-const enter = ({ speed = 0, ...options } = {}) => {
+const enter = ({ speed = 0, battle = false, ...options } = {}) => {
   const { clock, document } = createWorld({ html: '<input id="field">' });
   const game = createGame(options);
-  const footwork = createFootwork(game);
+  const footwork = createFootwork(game, { battle });
   const body = { velocityX: 0, velocityY: speed, sideInput: 0, air: false, onIce: false };
   let way = 0;
   const frames = (count) => {
@@ -206,3 +206,35 @@ test('Key_TypedInSearchOrHeldDown_IsIgnored', () => {
   // Assert
   assert.equal(player.footwork.stance, 'stand');
 });
+
+for (const speed of [7, 8.5])
+  test(`Slide_BattleRunAt${speed}_StartsFasterButIsNotQuickerOverall`, () => {
+    // Arrange
+    const player = enter({ speed, battle: true });
+    player.key();
+    player.frames(1);
+    const [started, from] = [player.speed(), player.way];
+
+    // Act
+    let frames = 0;
+    for (; player.footwork.stance === 'slide'; frames++) player.frames(1);
+
+    // Assert
+    const average = (player.way - from) / (frames * STEP);
+    assert.ok(started > speed + 2, `${started}`);
+    assert.ok(frames * STEP > 0.6 && average < speed * 1.05, `${average} ${frames}`);
+  });
+
+for (const [battle, wider] of [[true, true], [false, false]])
+  test(`View_RunningInBattle${battle}_WidensView${wider}`, () => {
+    // Arrange
+    const player = enter({ speed: 8.5, battle });
+    const camera = { fov: 60 };
+    player.frames(60);
+
+    // Act
+    player.footwork.view([0, 0, 0], camera);
+
+    // Assert
+    assert.equal(camera.fov > 64, wider);
+  });

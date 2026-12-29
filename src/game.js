@@ -61,7 +61,7 @@ const start = (game, { crowd, look }) => {
   attempt('меню', () => startMenu(game, { allows: hooks.allows }));
   const carFinder = attempt('машина рядом', () => startCarFinder(game, { shared: battling }));
   everyFrame(people.step);
-  const footwork = attempt('присед', () => createFootwork(game));
+  const footwork = attempt('присед', () => createFootwork(game, { battle: battling }));
   const weapon = attempt('оружие', () => startWeapon(game, {
     people, gunModels, battle: battling, footwork: footwork ?? undefined,
     witness: (men, scared) => police?.witness(men, scared),
