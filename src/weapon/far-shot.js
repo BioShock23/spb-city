@@ -1,6 +1,10 @@
 import { clamp } from '../shared/math.js';
 
-export const loudnessAt = (distance) => Math.max(0.08, 1 / (1 + (distance / 14) ** 2));
+const FADES = 350;
+const SILENT = 700;
+
+/** Далёкий выстрел ещё слышно, но за полкилометра он затихает. */
+export const loudnessAt = (distance) => Math.max(0.08 * clamp((SILENT - distance) / (SILENT - FADES), 0, 1), 1 / (1 + (distance / 14) ** 2));
 
 export const directionTo = (from, to) => {
   const way = to.map((value, i) => value - from[i]);
