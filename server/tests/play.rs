@@ -6,7 +6,7 @@ use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
     Change, City, ClientMessage, Daytime, Force, Harm, Hello, Mode, Motion, Officer, Ping, Ray, Reason, Reply, Scene,
-    ServerMessage, Shot, Snapshot, VERSION, Weapon, Weather, Welcome,
+    ServerMessage, Shot, Snapshot, VERSION, Wanted, Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -196,6 +196,26 @@ async fn shots_are_seen_wound_and_kill() {
         });
         let died = died.await;
         assert_eq!((died.id, died.by, died.weapon), (met.id, own.id, Weapon::Pistol));
+    }
+}
+
+#[tokio::test]
+async fn stars_are_seen_by_neighbors() {
+    let address = start(10).await;
+    let (mut wanted, _) = Client::enter(address, "Аня").await;
+    let (mut witness, _) = Client::enter(address, "Боря").await;
+    wanted.go(0.0).await;
+    witness.go(20.0).await;
+    for (stars, seen) in [(2, 2), (200, 5), (0, 0)] {
+        wanted.send(ClientMessage::Wanted(Wanted { stars })).await;
+        witness
+            .sees(|snapshot| {
+                snapshot
+                    .neighbors
+                    .first()
+                    .is_some_and(|neighbor| neighbor.stars == seen)
+            })
+            .await;
     }
 }
 

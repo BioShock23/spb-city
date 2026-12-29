@@ -1,7 +1,7 @@
 // Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.js';
 
-export const VERSION = 5;
+export const VERSION = 6;
 
 const Hello = record({ version: u16, name: text });
 const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub']);
@@ -18,11 +18,12 @@ const Change = record({ scene: Scene, salute: bool });
 const Officer = record({ number: u8, health: u8, motion: Motion });
 const Force = record({ officers: list(Officer) });
 const Reply = record({ number: u8, ray: Ray });
+const Wanted = record({ stars: u8 });
 const Person = record({ id: u16, name: text });
 const City = record({ by: u16, scene: Scene, salute: f64 });
 const Welcome = record({ id: u16, time: f64, tick: u16, people: list(Person), city: list(City) });
 const Left = record({ id: u16 });
-const Neighbor = record({ id: u16, health: u8, motion: Motion });
+const Neighbor = record({ id: u16, health: u8, stars: u8, motion: Motion });
 const Snapshot = record({ time: f64, neighbors: list(Neighbor) });
 const Dot = record({ id: u16, mode: Mode, x: f32, y: f32 });
 const Overview = record({ dots: list(Dot) });
@@ -45,6 +46,7 @@ const CLIENT = {
   change: [6, Change],
   police: [7, Force],
   reply: [8, Reply],
+  wanted: [9, Wanted],
 };
 const SERVER = {
   welcome: [1, Welcome],

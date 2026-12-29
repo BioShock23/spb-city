@@ -47,6 +47,7 @@ export const createLink = ({ url, name, open = (address) => new WebSocket(addres
     change: (city) => ready && socket.send(encode.change(city)),
     police: (officers) => ready && socket.bufferedAmount < CLOGGED && socket.send(encode.police({ officers })),
     reply: (shot) => ready && socket.send(encode.reply(shot)),
+    wanted: (stars) => ready && socket.send(encode.wanted({ stars })),
     harm: (left) => ready && socket.send(encode.harm({ left })),
     /** Заодно замечает, что сервер давно молчит, и подключается заново. */
     ping() {

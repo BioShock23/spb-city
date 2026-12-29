@@ -28,9 +28,9 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
   const nickname = askNickname();
   const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus()];
   const [figures, cars, labels] = [createFigures(game, { onFall: bleed }), createCars(game), createLabels(game)];
-  const state = { once: false, refused: null, pings: 0, pinged: 0 };
+  const state = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
   let link = null;
-  const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)) };
+  const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)), reply: (shot) => link?.reply(shot) };
   const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
   const felled = () => {
     fight.felled();
@@ -45,7 +45,7 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
     else if (message.type === 'refused') state.refused = message.reason;
     else if (message.type === 'welcome') {
       clock.start(message.time);
-      Object.assign(state, { once: true, refused: null, pings: 0, pinged: 0 });
+      Object.assign(state, { once: true, refused: null, pings: 0, pinged: 0, stars: 0 });
       self.forget();
       fight.begin();
       if (health.state.value < WHOLE) send.harm(health.state.value);
@@ -74,6 +74,13 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
     if (motion) link.move(motion);
   };
 
+  const tellStars = () => {
+    const stars = police()?.state.level ?? 0;
+    if (stars === state.stars) return;
+    state.stars = stars;
+    link.wanted(stars);
+  };
+
   const draw = (dt) => {
     const shown = peers.step(clock.now(), dt);
     figures.show(shown.filter(({ mode }) => mode !== 'car'), peers.online > 0);
@@ -93,6 +100,7 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
     if (link.ready) {
       checkClock(now);
       report(now);
+      tellStars();
       if (peers.online) force.step(now, clock.now());
       city.step(now);
     }
@@ -107,7 +115,7 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
     targets: () => [...figures.targets(), ...officers.targets()],
     shot: fight.shot,
     felled: fight.felled,
-    replied: ({ number, to: [x, height, z], lucky }) => peers.online && link?.reply({ number, ray: { x, y: -z, height, target: lucky ? peers.own : 0, officer: 0 } }),
+    replied: (shot) => peers.online && fight.replied(shot),
     officers: officers.all,
     lights: officers.lights,
     hurt: send.harm,

@@ -6,14 +6,16 @@ export const VIEW = 60;
 export const EYES = 1.62;
 
 export const createSight = (game, world) => {
-  const seesPlayer = (from, height, reach = VIEW) => {
-    const { x, y, y3 } = game.pl;
-    const [dx, dy, dz] = [x - from.x, y3 - 0.1 - height, -(y - from.y)];
+  /** Нет ли между глазами на высоте height и целью домов. */
+  const sees = (from, height, { x, y, eyes }, reach = VIEW) => {
+    const [dx, dy, dz] = [x - from.x, eyes - 0.1 - height, -(y - from.y)];
     const length = Math.hypot(dx, dy, dz);
     if (length > reach) return false;
     if (length < TOUCHING) return true;
     return !world.trace([from.x, height, -from.y], [dx / length, dy / length, dz / length], length - 0.6, { people: false }).surface;
   };
+
+  const seesPlayer = (from, height, reach) => sees(from, height, { x: game.pl.x, y: game.pl.y, eyes: game.pl.y3 }, reach);
 
   /** Видит ли игрок человека или машину в этой точке. */
   const onScreen = ({ x, y }, height) => {
@@ -23,5 +25,5 @@ export const createSight = (game, world) => {
     return length < AROUND || ((dx * Math.sin(yaw) + dy * Math.cos(yaw)) / length > 0.45 && seesPlayer({ x, y }, height + EYES, HORIZON));
   };
 
-  return { seesPlayer, onScreen };
+  return { sees, seesPlayer, onScreen };
 };

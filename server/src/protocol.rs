@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 5;
+pub const VERSION: u16 = 6;
 
 pub type PlayerId = u16;
 
@@ -70,6 +70,7 @@ record!(
 );
 record!(Shot { weapon: Weapon, rays: Vec<Ray> });
 record!(Harm { left: u8 });
+record!(Wanted { stars: u8 });
 record!(Officer {
     number: u8,
     health: u8,
@@ -108,6 +109,7 @@ record!(Left { id: PlayerId });
 record!(Neighbor {
     id: PlayerId,
     health: u8,
+    stars: u8,
     motion: Motion
 });
 record!(Snapshot { time: f64, neighbors: Vec<Neighbor> });
@@ -151,6 +153,7 @@ messages!(ClientMessage {
     6 => Change(Change),
     7 => Police(Force),
     8 => Reply(Reply),
+    9 => Wanted(Wanted),
 });
 
 messages!(ServerMessage {

@@ -12,6 +12,7 @@ const AWAY: f64 = 1500.0;
 const HASTE: f64 = 300.0;
 const REACH: f32 = 10.0;
 const OFFICERS: usize = 16;
+const STARS: u8 = 5;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
@@ -27,6 +28,7 @@ struct Player {
     health: Health,
     ready: f64,
     police: Police,
+    stars: u8,
 }
 
 /// Полиция, которая гонится за игроком. Её ведёт игра этого игрока, она же считает здоровье полицейских.
@@ -112,6 +114,7 @@ impl World {
                 health: Health::default(),
                 ready: 0.0,
                 police: Police::default(),
+                stars: 0,
             },
         );
         Some(Person { id, name })
@@ -161,6 +164,13 @@ impl World {
                 .players
                 .get(&id)
                 .is_some_and(|player| player.police.officers.iter().any(|officer| officer.number == number))
+    }
+
+    /// Сколько звёзд розыска у игрока: на такого нападает и чужая полиция.
+    pub fn wanted(&mut self, id: PlayerId, stars: u8) {
+        if let Some(player) = self.players.get_mut(&id) {
+            player.stars = stars.min(STARS);
+        }
     }
 
     pub fn harm(&mut self, id: PlayerId, left: u8, now: f64) {
@@ -262,6 +272,7 @@ impl World {
             .map(|(_, id, motion)| Neighbor {
                 id,
                 health: self.players[&id].level(now),
+                stars: self.players[&id].stars,
                 motion: motion.clone(),
             })
             .collect()

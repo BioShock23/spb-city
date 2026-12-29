@@ -1,6 +1,10 @@
 import { clamp } from '../../shared/math.js';
 import { between, randomSide } from '../../shared/random.js';
 
+/** Рана от одной полицейской пули. */
+export const WOUND = 8;
+export const CAUSE = 'Застрелила полиция';
+
 export const hitChance = (level, distance, speed) => clamp(0.6 + level * 0.02 - distance * 0.013 - speed * 0.045, 0.05, 0.65);
 
 export const shotPause = (level) => (1.35 - level * 0.07) * between(0.75, 1.35);

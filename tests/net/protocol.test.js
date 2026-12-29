@@ -24,6 +24,7 @@ test('браузер пишет те же байты, что и сервер', (
   assert.equal(hex(encode.harm({ left: 70 })), examples.harm);
   assert.equal(hex(encode.police({ officers: [OFFICER] })), examples.police);
   assert.equal(hex(encode.reply({ number: 5, ray: RAY })), examples.reply);
+  assert.equal(hex(encode.wanted({ stars: 3 })), examples.wanted);
   assert.equal(hex(encode.change({ scene: SCENE, salute: true })), examples.change);
 });
 

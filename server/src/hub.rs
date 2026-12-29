@@ -49,6 +49,10 @@ enum Command {
         id: PlayerId,
         officers: Vec<Officer>,
     },
+    Wanted {
+        id: PlayerId,
+        stars: u8,
+    },
     Reply {
         id: PlayerId,
         reply: Reply,
@@ -137,6 +141,10 @@ impl Hub {
                 id,
                 officers: force.officers,
             },
+            ClientMessage::Wanted(wanted) => Command::Wanted {
+                id,
+                stars: wanted.stars,
+            },
             ClientMessage::Reply(reply) => Command::Reply { id, reply },
             ClientMessage::Hello(_) => return,
         };
@@ -213,6 +221,7 @@ impl Room {
                     self.show(id, &ServerMessage::Police(Patrol { id, officers }));
                 }
             }
+            Command::Wanted { id, stars } => self.world.wanted(id, stars),
             Command::Reply { id, reply } => {
                 let Reply { number, ray } = reply;
                 if self.world.fires(id, number, &ray) {

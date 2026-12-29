@@ -4,7 +4,7 @@ use std::fmt::Write;
 use crate::protocol::{
     Change, City, ClientMessage, Daytime, Died, Dot, Fired, Force, Harm, Hello, Left, Mode, Motion, Neighbor, Officer,
     Overview, Patrol, Person, Ping, Pong, Ray, Reason, Refused, Replied, Reply, Scene, ServerMessage, Shot, Snapshot,
-    Struck, VERSION, Weapon, Weather, Welcome, Wounded,
+    Struck, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
 };
 use crate::wire::{Angle, Shape};
 
@@ -179,6 +179,7 @@ pub fn examples() -> String {
             })
             .encode(),
         ),
+        ("wanted", ClientMessage::Wanted(Wanted { stars: 3 }).encode()),
         ("city", ServerMessage::City(city.clone()).encode()),
         (
             "fired",
@@ -219,6 +220,7 @@ pub fn examples() -> String {
                 neighbors: vec![Neighbor {
                     id: 9,
                     health: 40,
+                    stars: 3,
                     motion,
                 }],
             })

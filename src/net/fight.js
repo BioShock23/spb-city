@@ -1,5 +1,6 @@
 import { createFarShot, directionTo } from '../weapon/far-shot.js';
 import { WEAPONS } from '../weapon/catalog.js';
+import { CAUSE, WOUND } from '../police/patrol/marksmanship.js';
 import { createFightScreen } from './fight-screen.js';
 
 const CHEST = 1.35;
@@ -48,6 +49,13 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
     step: screen.step,
     /** Полицейский упал от пули этого игрока. */
     felled: () => screen.hit(true),
+    /** Свой полицейский выстрелил: в этого игрока или в другого, rival. */
+    replied({ number, from, to, lucky, rival }) {
+      const [x, height, z] = to;
+      const ray = { x, y: -z, height, target: lucky ? rival ?? peers.own : 0, officer: 0 };
+      send.reply({ number, ray });
+      if (lucky && rival) land(from, to, ray, 'pistol');
+    },
     shot(name, hits) {
       const rays = hits.map((hit) => ({ x: hit.point[0], y: -hit.point[2], height: hit.point[1], ...targetOf(hit) }));
       for (const { target, officer } of rays) {
@@ -68,7 +76,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         showShot({ name, shooter, distance: Math.hypot(shooter.x - game.pl.x, shooter.y - game.pl.y), from, ends });
         ends.forEach((to, i) => land(from, to, rays[i], name));
       },
-      /** Полиция другого игрока стреляет в него. */
+      /** Стреляет полиция другого игрока: в него самого или в кого-то ещё в розыске. */
       replied({ id, number, ray }) {
         const shooter = officers.place(id, number);
         if (!weapon || !shooter) return;
@@ -77,6 +85,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         officers.recoil(id, number);
         showShot({ name: 'pistol', shooter, distance: distanceTo(from), from, ends: [to] });
         land(from, to, ray, 'pistol');
+        if (ray.target === peers.own && health.hurt(WOUND, CAUSE)) onStruck({ x: shooter.x, y: shooter.y });
       },
       /** Другой игрок ранил полицейского, который гонится за этим. */
       wounded({ by, number, damage }) {

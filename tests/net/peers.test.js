@@ -29,6 +29,22 @@ test('Step_NeighborMovesAndDisappears_FollowsSnapshots', () => {
   assert.deepEqual(peers.step(1200, 0.016), []);
 });
 
+test('Wanted_Neighbors_OnlyAliveOnGroundWithStarsAreListed', () => {
+  // Arrange
+  const wantedWith = (health, mode, stars) => {
+    const peers = enter();
+    peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health, stars, motion: { ...motion(1000, 8), mode } }] });
+    peers.step(1200, 0.016);
+    return peers.wanted();
+  };
+
+  // Act
+  const lists = [wantedWith(100, 'walk', 1), wantedWith(100, 'walk', 0), wantedWith(0, 'walk', 1), wantedWith(100, 'fly', 1)];
+
+  // Assert
+  assert.deepEqual(lists, [[{ id: 2, x: 8, y: 0, eyes: 1.72, speed: 0 }], [], [], []]);
+});
+
 test('Marks_OwnDotIsSkipped_NearOnesAreExact', () => {
   const peers = enter();
   peers.receive({ type: 'overview', dots: [{ id: 1, mode: 'walk', x: 0, y: 0 }, { id: 2, mode: 'walk', x: 1, y: 0 }, { id: 3, mode: 'car', x: 900, y: 0 }] });

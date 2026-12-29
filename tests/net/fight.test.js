@@ -29,13 +29,13 @@ const createStand = ({ police } = {}) => {
   const fight = createFight({
     game: createGame(),
     weapon,
-    health: { struck: (...args) => log.struck.push(args) },
+    health: { struck: (...args) => log.struck.push(args), hurt: (...args) => log.struck.push(args) > 0 },
     peers: { own: OWN, name: (id) => ({ [WALKER]: 'Аня', [DRIVER]: 'Боря' })[id], place: (id) => PLACES[id], recoil() {} },
     figures: { muzzle: () => null },
     cars: { ownerAt: ([x]) => (x === 5 ? DRIVER : undefined) },
     officers: { place: (owner, number) => (owner === WALKER && number === 4 ? COP : undefined), muzzle: () => null, recoil() {}, hit: (...args) => log.hits.push(args) },
     police: () => police,
-    send: { shoot: (shot) => log.sent.push(shot) },
+    send: { shoot: (shot) => log.sent.push(shot), reply: (shot) => log.sent.push(shot) },
     onStruck: (from) => log.arrows.push(from),
   });
   return { fight, log, weapon, mark: document.querySelector('#hit'), kills: document.querySelector('#kills') };
@@ -106,6 +106,29 @@ test('Replied_ForeignOfficerShoots_IsSeenAndHeard', () => {
   assert.equal(weapon.state.tracers.length, 1);
   assert.deepEqual([log.sounds[0].slice(0, 2), log.impacts], [['shot', 'pistol'], ['person']]);
 });
+
+test('Replied_ForeignOfficerHitsThisPlayer_HurtsAndShowsWhereFrom', () => {
+  // Arrange
+  const { fight, log } = createStand();
+
+  // Act
+  fight.receive.replied({ id: WALKER, number: 4, ray: { x: 0, y: 1, height: 1, target: OWN, officer: 0 } });
+
+  // Assert
+  assert.deepEqual([log.struck, log.arrows], [[[8, 'Застрелила полиция']], [{ x: 0, y: 30 }]]);
+});
+
+for (const [name, shot, target] of [['Rival', { lucky: true, rival: WALKER }, WALKER], ['Suspect', { lucky: true }, OWN], ['Nobody', { lucky: false, rival: WALKER }, 0]])
+  test(`Replied_OwnOfficerHits${name}_TellsServer`, () => {
+    // Arrange
+    const { fight, log } = createStand();
+
+    // Act
+    fight.replied({ number: 2, from: [0, 1, 0], to: [0, 1, -20], ...shot });
+
+    // Assert
+    assert.deepEqual([log.sent[0].number, log.sent[0].ray.target], [2, target]);
+  });
 
 test('Wounded_OwnOfficerByOtherPlayer_PassesDamageAndPlace', () => {
   // Arrange

@@ -3,25 +3,29 @@ import { createField } from './field.js';
 import { createArrival, NEAR } from './patrol/arrival.js';
 import { createBehavior, REACTION } from './patrol/behavior.js';
 import { createMovement } from './patrol/movement.js';
+import { createRivals } from './patrol/rivals.js';
 import { createShooting } from './patrol/shooting.js';
 import { EYES } from './sight.js';
 import { createSquad } from './squad.js';
 
 const RANGE = 26;
+const FORGOTTEN = 200;
 const RUNNING = 3;
 const FLINCH = 0.4;
 const STEP_LENGTH = { run: 2.7, walk: 1.45 };
 
 /** Пешие полицейские: держит живой список cops и ведёт каждого по кадрам, пока идёт розыск. */
-export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onWound, onShot, onKill }) => {
+export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onWound, onShot, onKill, rivals }) => {
   const field = createField(game);
   const squad = createSquad(game, weapon.people);
   const cops = Array.from({ length: squad.SLOTS }, () => null);
   const alive = () => cops.filter((cop) => cop && !cop.down);
   const { state } = wanted;
   const movement = createMovement(game, field);
-  const shooting = createShooting({ game, weapon, health, squad, wanted, suspect, onWound, onShot });
+  const shooting = createShooting({ game, weapon, health, squad, wanted, onWound, onShot });
   const { fight, search, leave } = createBehavior({ game, field, sight, wanted, movement, shooting });
+
+  const others = createRivals({ sight, rivals, alive, range: RANGE });
 
   /** Раненый сбивается с прицела. Отвечает, выжил ли он. */
   const wound = (cop, damage) => {
@@ -53,9 +57,17 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
     if (cop.sight) wanted.seen(suspect.spot());
   };
 
+  /** Стреляет в того, кто в розыске и на виду, иначе ищет своего игрока. Возвращает true, когда полицейского можно убрать. */
   const chase = (cop, distance, dt) => {
-    look(cop, dt);
-    if (suspect.present() && cop.lost < 0.5 && distance < RANGE) fight(cop, distance, dt);
+    if (state.level) look(cop, dt);
+    const ready = state.level > 0 && suspect.present() && cop.lost < 0.5 && distance < RANGE;
+    const rival = others.target(cop, ready ? distance : Infinity, dt);
+    if (rival) {
+      fight(cop, rival, Math.hypot(rival.x - cop.x, rival.y - cop.y), dt);
+      return distance > FORGOTTEN;
+    }
+    if (!state.level) return leave(cop, dt);
+    if (ready) fight(cop, suspect.target(), distance, dt);
     else search(cop, dt);
     return distance > NEAR.to * 2 || (cop.stuck > 3 && !sight.onScreen(cop, cop.height));
   };
@@ -69,7 +81,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
     }
     const distance = Math.hypot(game.pl.x - cop.x, game.pl.y - cop.y);
     cop.kick *= Math.exp(-dt * 12);
-    const gone = state.level ? chase(cop, distance, dt) : leave(cop, dt);
+    const gone = chase(cop, distance, dt);
     movement.keepApart(cop, alive(), dt);
     cop.phase += (cop.pace * dt * Math.PI * 2) / (cop.pace > RUNNING ? STEP_LENGTH.run : STEP_LENGTH.walk);
     if (gone) remove(cop.slot);

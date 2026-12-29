@@ -2,6 +2,7 @@ import { walk } from './gait.js';
 import { createTrack } from './track.js';
 
 const LONG_AGO = 60;
+const EYES = { walk: 1.72, car: 1.35 };
 
 /** Другие игроки: кто в игре, кто рядом и где его рисовать. */
 export const createPeers = () => {
@@ -13,11 +14,11 @@ export const createPeers = () => {
   const see = (neighbors) => {
     const present = new Set(neighbors.map(({ id }) => id));
     for (const id of near.keys()) if (!present.has(id)) near.delete(id);
-    for (const { id, health, motion } of neighbors) {
+    for (const { id, health, stars, motion } of neighbors) {
       if (!near.has(id)) near.set(id, { track: createTrack(), phase: 0, shown: null, health, dead: health ? 0 : LONG_AGO });
       const peer = near.get(id);
       peer.track.push(motion);
-      peer.health = health;
+      Object.assign(peer, { health, stars });
     }
   };
 
@@ -38,6 +39,13 @@ export const createPeers = () => {
     },
     /** Где игрока видно сейчас или undefined, если он далеко. */
     place: (id) => near.get(id)?.shown,
+    /** Живые игроки в розыске рядом, пешком или за рулём: на них нападает любая полиция. */
+    wanted: () =>
+      [...near].flatMap(([id, { shown, health, stars }]) => {
+        if (!stars || !health || !shown || !EYES[shown.mode]) return [];
+        const { x, y, height, mode, vx, vy } = shown;
+        return [{ id, x, y, eyes: height + EYES[mode], speed: Math.hypot(vx, vy) }];
+      }),
     recoil(id) {
       if (near.has(id)) near.get(id).kick = 1;
     },

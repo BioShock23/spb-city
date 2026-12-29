@@ -11,16 +11,16 @@ const OPEN_GROUND = 14;
 const ON_THE_SPOT = 5;
 
 export const createBehavior = ({ game, field, sight, wanted, movement, shooting }) => ({
-  fight(cop, distance, dt) {
-    const { x, y, y3 } = game.pl;
+  fight(cop, target, distance, dt) {
+    const { id, x, y, eyes } = target;
     const pace = distance > cop.prefer ? ADVANCE : 0;
-    if (pace) movement.walk(cop, (distance >= OPEN_GROUND && field.toward(cop.x, cop.y)) || [x, y], pace, dt);
+    if (pace) movement.walk(cop, (!id && distance >= OPEN_GROUND && field.toward(cop.x, cop.y)) || [x, y], pace, dt);
     const turn = wrapAngle(Math.atan2(x - cop.x, y - cop.y) - cop.yaw);
     cop.yaw += turn * Math.min(1, dt * 9);
-    Object.assign(cop, { aiming: true, pace, pitch: clamp((Math.atan2(y3 - 0.35 - cop.height - 1.42, distance) * 180) / Math.PI, -40, 55) });
+    Object.assign(cop, { aiming: true, pace, pitch: clamp((Math.atan2(eyes - 0.35 - cop.height - 1.42, distance) * 180) / Math.PI, -40, 55) });
     cop.ready += dt;
     cop.cooldown -= dt;
-    if (cop.ready > REACTION && cop.cooldown <= 0 && Math.abs(turn) < 0.2) shooting.shoot(cop, distance);
+    if (cop.ready > REACTION && cop.cooldown <= 0 && Math.abs(turn) < 0.2) shooting.shoot(cop, target, distance);
   },
 
   /** Бежит туда, где игрока видели последний раз, и ходит вокруг этого места. */

@@ -63,6 +63,7 @@ const start = (game, { crowd, look }) => {
       createChase: (parts) => createChase({ ...parts, crash }),
       onShot: (shot) => net?.replied(shot),
       onKill: () => net?.felled(),
+      rivals: () => net?.peers.wanted() ?? [],
     }));
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
   }

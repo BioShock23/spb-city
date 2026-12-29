@@ -7,6 +7,8 @@ export const createSuspect = (game, health) => {
   return {
     motion,
     present: () => (ON_FOOT.has(game.mode) || game.mode === 'car') && !health.state.dead,
+    /** В кого целиться: место, высота глаз и скорость. */
+    target: () => ({ x: game.pl.x, y: game.pl.y, eyes: game.pl.y3, speed: motion.speed }),
     spot: () => ({ x: game.pl.x, y: game.pl.y, height: game.pl.g || 0 }),
     measure(dt) {
       const { x, y, yaw } = game.pl;

@@ -11,13 +11,13 @@ import { createWanted } from './wanted.js';
 const FRESH_DEATH = 1.6;
 
 /** crowded отвечает, есть ли в игре другие игроки: при них полиция не ждёт, пока закроют меню или карту. */
-export const startPolice = (game, { weapon, health, createChase, onShot, onKill, crowded = () => false }) => {
+export const startPolice = (game, { weapon, health, createChase, onShot, onKill, crowded = () => false, rivals = () => [] }) => {
   const wanted = createWanted();
   const hud = createHud();
   const suspect = createSuspect(game, health);
   const sight = createSight(game, weapon.world);
   const chase = createChase({ game, sees: sight.seesPlayer, onScreen: sight.onScreen, wanted });
-  const patrol = createPatrol({ game, weapon, health, wanted, suspect, sight, onWound: hud.struck, onShot, onKill });
+  const patrol = createPatrol({ game, weapon, health, wanted, suspect, sight, onWound: hud.struck, onShot, onKill, rivals });
   const { state } = wanted;
 
   const forgetDead = () => {
