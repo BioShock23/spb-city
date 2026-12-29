@@ -4,6 +4,7 @@ import { clamp } from '../shared/math.js';
 import { LOWERED } from '../shared/stance.js';
 import { createDust } from './footwork/dust.js';
 import { createSlide, FAST_ENOUGH } from './footwork/slide.js';
+import { createSlideSound } from './footwork/sound.js';
 
 const KEY = 'KeyC';
 const CROUCH_PACE = 0.55;
@@ -20,10 +21,15 @@ export const createFootwork = (game) => {
   const [low, sliding] = [createFollower(), createFollower()];
   const slide = createSlide();
   const raiseDust = createDust(game);
+  const sound = createSlideSound(game);
+  let hush = () => {};
   let stance = 'stand';
   let [asked, wantsRun, speed, side] = [0, false, 0, 1];
 
-  const stand = () => (stance = 'stand');
+  const stand = () => {
+    if (stance === 'slide') hush();
+    stance = 'stand';
+  };
   const able = () => MODES.has(game.mode) && !game.player.swim && !document.body.matches('.menu, .dead');
 
   const press = () => {
@@ -41,10 +47,12 @@ export const createFootwork = (game) => {
     stance = 'slide';
     asked = 0;
     side = body.sideInput > 0 ? -1 : 1;
+    hush = sound.play();
     return slide.start(body);
   };
 
   const settle = () => {
+    hush();
     stance = wantsRun ? 'stand' : 'crouch';
     return null;
   };
@@ -54,6 +62,7 @@ export const createFootwork = (game) => {
       stand();
       [asked, speed] = [0, 0];
     }
+    sound.prepare();
     low.step(LOWERED[stance], dt);
     sliding.step(Number(stance === 'slide'), dt);
     Object.assign(game.player, { stance, lowered: low.value });
@@ -67,6 +76,8 @@ export const createFootwork = (game) => {
 
   return {
     press,
+    /** Звук чужого подката. */
+    scrape: sound.play,
     /** Есть ли сейчас чем приседать: пешком на ногах, жив, меню закрыто. */
     get able() {
       return able();

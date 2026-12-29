@@ -1,7 +1,7 @@
 import { clamp } from '../shared/math.js';
 import { lerp } from '../shared/smoothing.js';
 import { createEngine, prepare } from './engine-sound.js';
-import { createSoundFiles } from './sound-files.js';
+import { createSoundFiles } from '../shared/sound-files.js';
 import { ignitionRpm, mixRoad, mixTyres, PLACES, STARTING_RPM } from './sound-mix.js';
 
 const NOISES = ['horn', 'slide', 'handbrakeSlide', 'burnout', 'road'];

@@ -80,7 +80,7 @@ const start = (game, { crowd, look }) => {
   }
   const server = chooseServer(location);
   const hit = battling ? startShotArrow(game) : police;
-  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, weapon, health, car, people }));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {

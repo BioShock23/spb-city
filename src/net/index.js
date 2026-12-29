@@ -16,6 +16,7 @@ import { createRams } from './rams.js';
 import { createSecrecy } from './secrecy.js';
 import { createSelf } from './self.js';
 import { isInAir } from '../shared/air-mode.js';
+import { createSlides } from './slides.js';
 import { createStatus } from './status.js';
 import { STYLE } from './style.js';
 
@@ -26,7 +27,7 @@ const QUICK_PAUSE = 250;
 const BATTLE_FIGURES = 24;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
-export const startNet = (game, { url, weapon, health, people, police, crash, onStruck, mode = 'city', onMessage = () => {} }) => {
+export const startNet = (game, { url, weapon, footwork, health, people, police, crash, onStruck, mode = 'city', onMessage = () => {} }) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const bleed = ({ x, y, height, yaw }) =>
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
@@ -109,6 +110,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     link.wanted(stars);
   };
 
+  const hearSlides = createSlides(game, (...sound) => footwork?.scrape(...sound));
   const draw = (dt) => {
     pilot = watchPilot.step(dt);
     around = peers.step(clock.now(), dt);
@@ -116,6 +118,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     const seen = isInAir(pilot.mode) ? [...shown, pilot] : shown;
     figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
+    hearSlides(shown);
     labels.show(secrecy.open ? shown : []);
     officers.step(clock.now(), dt);
   };
