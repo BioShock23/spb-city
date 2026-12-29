@@ -350,14 +350,13 @@ export function createDrawBatcher(renderer, sharedUniforms) {
       source.upV = source.tv = source.version;
       source.upN = source.array.length;
     }
-    if (!meshState.va) {
+    meshState.va ??= {};
+    meshState.forgetVertexArrays ??= () => {
       meshState.va = {};
-      geometry.addEventListener('dispose', () => {
-        meshState.va = {};
-        meshState.p0 = meshState.p1 = -1;
-        meshState.r0 = meshState.r1 = null;
-      });
-    }
+      meshState.p0 = meshState.p1 = -1;
+      meshState.r0 = meshState.r1 = null;
+    };
+    geometry.addEventListener('dispose', meshState.forgetVertexArrays);
     const indexBytes = index ? index.array.BYTES_PER_ELEMENT : 0;
     const vertexArray = (meshState.va[program.id] = {
       v: gl.getParameter(gl.VERTEX_ARRAY_BINDING),
