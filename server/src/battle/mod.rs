@@ -6,10 +6,12 @@ mod plane;
 mod ring;
 #[cfg(test)]
 mod tests;
+mod tour;
 
+pub use crate::battle::tour::Tour;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::arenas::{ARENAS, Arena};
+use crate::arenas::Arena;
 use crate::battle::bags::Bags;
 use crate::battle::garage::Garage;
 use crate::battle::herds::{Fit, Shepherd, choose};
@@ -148,13 +150,12 @@ pub struct Battle {
 }
 
 impl Battle {
-    pub fn new(seed: u64, now: f64, settings: Settings, limits: Limits, tick: u16) -> Self {
+    pub fn new(seed: u64, arena: &'static Arena, now: f64, settings: Settings, limits: Limits, tick: u16) -> Self {
         let settings = Settings {
             fighters: settings.fighters.clamp(2, 100),
             ..settings
         };
         let mut dice = Dice::new(seed);
-        let arena = &ARENAS[dice.index(ARENAS.len())];
         let (x, y) = dice.pick(arena.spots);
         Self {
             tick,
@@ -166,8 +167,8 @@ impl Battle {
                 flooded: false,
                 raised: false,
             },
-            route: Route::new(arena.center, settings.haste, &mut dice),
-            ring: Ring::new(arena.center, arena.spots, settings.pace, &mut dice),
+            route: Route::new(arena, settings.haste, &mut dice),
+            ring: Ring::new(arena, settings.pace, &mut dice),
             world: World::mortal(Limits {
                 players: settings.fighters,
                 sight: ACROSS,

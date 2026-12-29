@@ -39,7 +39,7 @@ export const startLoot = (game, { round, net, weapon, health }) => {
 
   const applyPhase = () => {
     const open = OPEN.has(round.phase);
-    weapon.allowLoot({ shown: open || round.phase === 'over', open });
+    weapon.allowLoot({ shown: open || round.phase === 'over', open, yards: round.tight });
     health.protect(!open);
   };
 

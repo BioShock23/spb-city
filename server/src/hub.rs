@@ -9,7 +9,7 @@ use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, mpsc, oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior, interval};
 use tracing::info;
 
-use crate::battle::{Battle, Settings};
+use crate::battle::{Battle, Settings, Tour};
 use crate::protocol::{ClientMessage, Game, Overview, PlayerId, Pong, ServerMessage, Snapshot};
 use crate::scenario::{Letter, Scenario, To};
 use crate::town::Town;
@@ -103,6 +103,7 @@ pub struct Entrance {
 pub struct Hub {
     town: Door,
     gathering: Arc<Mutex<Option<Door>>>,
+    tour: Arc<Mutex<Tour>>,
     battles: Arc<AtomicUsize>,
     seats: Arc<Semaphore>,
     limits: Limits,
@@ -116,6 +117,7 @@ impl Hub {
         Self {
             town: open_room(Box::new(town), tick, None),
             gathering: Arc::default(),
+            tour: Arc::new(Mutex::new(Tour::new(RandomState::new().hash_one("tour")))),
             battles: Arc::default(),
             seats: Arc::new(Semaphore::new(limits.players)),
             limits,
@@ -153,7 +155,14 @@ impl Hub {
         }
         let seat = self.seat()?;
         let seed = RandomState::new().hash_one(self.battles());
-        let battle = Battle::new(seed, 0.0, self.settings, self.limits, self.tick.as_millis() as u16);
+        let battle = Battle::new(
+            seed,
+            self.tour.lock().await.choose(),
+            0.0,
+            self.settings,
+            self.limits,
+            self.tick.as_millis() as u16,
+        );
         let door = open_room(Box::new(battle), self.tick, Some(Counted::new(&self.battles)));
         *gathering = Some(door.clone());
         door.join(name, seat).await

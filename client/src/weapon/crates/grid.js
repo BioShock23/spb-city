@@ -36,12 +36,12 @@ export const createGrid = ({ size, shares }) => {
         .map(({ away, ...cell }) => cell);
     },
 
-    /** Ящик клетки. Место зависит только от города, поэтому у всех игроков оно одно. null: в клетке нет улицы. */
-    placeCrate(game, cell) {
+    /** Ящик клетки. Место зависит только от города, поэтому у всех игроков оно одно. null: в клетке нет улицы. yards: годится и двор. */
+    placeCrate(game, cell, yards = false) {
       for (let i = 0; i < TRIES; i++) {
         const at = [cell.column, cell.row].map((index, axis) => (index - ORIGIN + chance(cell, i * 2 + axis)) * size);
         const spot = game.freeAt(...at, ROOM);
-        if (!spot || keyOf(cellAt(...spot)) !== keyOf(cell) || !game.streetAt(...spot, ROADSIDE)) continue;
+        if (!spot || keyOf(cellAt(...spot)) !== keyOf(cell) || !(yards || game.streetAt(...spot, ROADSIDE))) continue;
         const [x, y] = spot;
         return { ...cell, x, y, weapon: kinds[Math.floor(chance(cell, 100) * kinds.length)], height: game.ground(x, y, 3) ?? 0, yaw: chance(cell, 101) * Math.PI };
       }

@@ -298,3 +298,27 @@ test('Follow_CornerInsideTurn_ReachesEndWithoutGettingStuck', () => {
   assert.ok(Math.hypot(bot.x - end.x, bot.y - end.y) < 1.1);
   assert.ok(worst < 0.5);
 });
+
+test('Paths_ArchThroughHouse_GoesThroughUnlessItIsFenced', () => {
+  // Arrange
+  const arch = { w: 3.6, path: [5, 10, 5, 20] };
+  const fence = Object.assign([0, 15, 10, 15, 2], { isFence: true });
+  const roads = [[], [fence]].map((fences) => {
+    const game = createYardGame({ houses: [WALL] });
+    const { segs } = game;
+    const ground = createGround({ ...game, city: { passages: [arch] }, segs: (tile) => [...segs(tile), ...fences] }, YARD);
+    while (!ground.ready) ground.prepare();
+    return createPaths(ground);
+  });
+
+  // Act
+  const lengths = roads.map((paths) => {
+    const ticket = paths.ask({ x: 5, y: 0 }, { x: 5, y: 40 });
+    while (!ticket.ready) paths.step(200);
+    return lengthOf([{ x: 5, y: 0 }, ...ticket.path]);
+  });
+
+  // Assert
+  assert.ok(lengths[0] < 45);
+  assert.ok(lengths[1] > 100);
+});

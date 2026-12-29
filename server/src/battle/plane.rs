@@ -1,15 +1,17 @@
 use std::f32::consts::TAU;
 
-use crate::battle::ring::RADIUS;
+use crate::arenas::Arena;
 use crate::protocol::{Flight, Mode, Motion, Stance, Weapon};
 use crate::random::Dice;
 use crate::wire::Angle;
 
 const HEIGHT: f32 = 320.0;
 const SPEED: f32 = 45.0;
-/// Самолёт появляется и пропадает чуть за границей круга.
-const EDGE: f32 = RADIUS + 75.0;
-const ASIDE: f32 = 200.0;
+/// Самолёт появляется и пропадает чуть за границей круга, но и над маленьким летит не меньше двух таких отрезков.
+const MARGIN: f32 = 75.0;
+const SHORTEST: f32 = 425.0;
+/// Как далеко от середины может пройти путь, доля радиуса.
+const ASIDE: f32 = 1.0 / 3.0;
 
 /// Прямая, по которой полетит самолёт, пока неизвестно, во сколько.
 pub struct Route {
@@ -21,14 +23,14 @@ pub struct Route {
 }
 
 impl Route {
-    pub fn new(center: (f32, f32), haste: f64, dice: &mut Dice) -> Self {
-        let (turn, aside) = (dice.between(0.0, TAU), dice.between(-ASIDE, ASIDE));
+    pub fn new(arena: &Arena, haste: f64, dice: &mut Dice) -> Self {
+        let (turn, aside) = (dice.between(0.0, TAU), arena.radius * dice.between(-ASIDE, ASIDE));
         let (ux, uy) = (turn.sin(), turn.cos());
-        let half = (EDGE.powi(2) - aside.powi(2)).sqrt();
+        let half = ((arena.radius + MARGIN).max(SHORTEST).powi(2) - aside.powi(2)).sqrt();
         let speed = SPEED * haste as f32;
         Self {
-            x: center.0 - ux * half + uy * aside,
-            y: center.1 - uy * half - ux * aside,
+            x: arena.center.0 - ux * half + uy * aside,
+            y: arena.center.1 - uy * half - ux * aside,
             vx: ux * speed,
             vy: uy * speed,
             lasts: f64::from(2.0 * half / speed) * 1000.0,
@@ -74,19 +76,27 @@ pub fn passenger(flight: &Flight, now: f64, at: f64) -> Motion {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::arenas::ARENAS;
 
     #[test]
-    fn plane_crosses_the_circle_in_about_half_a_minute() {
+    fn plane_crosses_the_circle_and_leaves_time_to_jump() {
         for seed in 0..200 {
-            let flight = Route::new((100.0, -50.0), 1.0, &mut Dice::new(seed)).flight(5000.0);
+            // Arrange
+            let arena = &ARENAS[seed as usize % ARENAS.len()];
+            let edge = (arena.radius + MARGIN).max(SHORTEST);
+
+            // Act
+            let flight = Route::new(arena, 1.0, &mut Dice::new(seed)).flight(5000.0);
             let away = |now| {
                 let place = passenger(&flight, now, 0.0);
-                (place.x - 100.0).hypot(place.y + 50.0)
+                (place.x - arena.center.0).hypot(place.y - arena.center.1)
             };
             let lasts = flight.until - flight.since;
-            assert!((27_000.0..=30_100.0).contains(&lasts), "{lasts}");
-            assert!((away(0.0) - EDGE).abs() < 0.5 && (away(1e9) - EDGE).abs() < 0.5);
-            assert!(away(flight.since + lasts / 2.0) <= ASIDE + 0.5);
+
+            // Assert
+            assert!((18_000.0..=30_100.0).contains(&lasts), "{lasts}");
+            assert!((away(0.0) - edge).abs() < 0.5 && (away(1e9) - edge).abs() < 0.5);
+            assert!(away(flight.since + lasts / 2.0) <= arena.radius * ASIDE + 0.5);
             assert!((flight.vx.hypot(flight.vy) - SPEED).abs() < 0.01);
         }
     }

@@ -1,9 +1,13 @@
 use std::f32::consts::TAU;
 
+use crate::arenas::{Arena, Kind};
 use crate::protocol::{Circle, Zone};
 use crate::random::Dice;
 
-pub const RADIUS: f32 = 600.0;
+/// Для такого радиуса написаны круги ниже, у места поменьше они меньше во столько же раз.
+const RADIUS: f32 = 600.0;
+/// В маленьком месте до середины близко, поэтому и сжимается оно быстрее.
+const TIGHT_PACE: f64 = 1.5;
 /// Конечная точка не дальше этой доли начального радиуса от центра.
 const HEART: f32 = 0.6;
 const TRIES: usize = 200;
@@ -41,17 +45,30 @@ pub struct Ring {
 }
 
 impl Ring {
-    pub fn new(center: (f32, f32), spots: &[(f32, f32)], pace: f64, dice: &mut Dice) -> Self {
-        let near = |&(x, y): &(f32, f32)| (x - center.0).hypot(y - center.1) <= RADIUS * HEART;
+    pub fn new(arena: &Arena, pace: f64, dice: &mut Dice) -> Self {
+        let Arena {
+            center, radius, spots, ..
+        } = *arena;
+        let pace = if arena.kind == Kind::Tight {
+            pace * TIGHT_PACE
+        } else {
+            pace
+        };
+        let near = |&(x, y): &(f32, f32)| (x - center.0).hypot(y - center.1) <= radius * HEART;
         let near = Vec::from_iter(spots.iter().copied().filter(near));
         let last = if near.is_empty() { center } else { dice.pick(&near) };
         let mut circles = vec![Circle {
             x: center.0,
             y: center.1,
-            radius: RADIUS,
+            radius,
         }];
         for stage in &STAGES {
-            circles.push(next_circle(&circles[circles.len() - 1], stage.radius, last, dice));
+            circles.push(next_circle(
+                &circles[circles.len() - 1],
+                stage.radius * radius / RADIUS,
+                last,
+                dice,
+            ));
         }
         Self { circles, pace }
     }
@@ -149,6 +166,15 @@ mod tests {
     use super::*;
     use crate::arenas::ARENAS;
 
+    const FIELD: Arena = Arena {
+        name: "Поле",
+        kind: Kind::Center,
+        center: (0.0, 0.0),
+        radius: 600.0,
+        spots: &[(100.0, 0.0)],
+        cars: &[],
+    };
+
     fn away(a: &Circle, b: &Circle) -> f32 {
         (a.x - b.x).hypot(a.y - b.y)
     }
@@ -157,10 +183,10 @@ mod tests {
     fn every_circle_lies_in_the_previous_one_and_holds_the_last_point() {
         for seed in 0..400 {
             let arena = &ARENAS[seed as usize % ARENAS.len()];
-            let ring = Ring::new(arena.center, arena.spots, 1.0, &mut Dice::new(seed));
+            let ring = Ring::new(arena, 1.0, &mut Dice::new(seed));
             let last = &ring.circles[STAGES.len()];
             assert!(arena.spots.contains(&(last.x, last.y)));
-            assert!(away(last, &ring.circles[0]) <= RADIUS * HEART);
+            assert!(away(last, &ring.circles[0]) <= arena.radius * HEART);
             for pair in ring.circles.windows(2) {
                 assert!(
                     away(&pair[0], &pair[1]) <= pair[0].radius - pair[1].radius + 0.01,
@@ -175,7 +201,7 @@ mod tests {
     fn centers_do_not_give_the_last_point_away() {
         // Arrange
         let arena = &ARENAS[0];
-        let rings = (0..400).map(|seed| Ring::new(arena.center, arena.spots, 1.0, &mut Dice::new(seed)));
+        let rings = (0..400).map(|seed| Ring::new(arena, 1.0, &mut Dice::new(seed)));
 
         // Act
         let shares = rings.map(|ring| away(&ring.circles[2], &ring.circles[5]) / ring.circles[2].radius);
@@ -188,7 +214,7 @@ mod tests {
     #[test]
     fn stages_wait_then_shrink_and_pace_makes_them_shorter() {
         // Arrange
-        let ring = |pace| Ring::new((0.0, 0.0), &[(100.0, 0.0)], pace, &mut Dice::new(1));
+        let ring = |pace| Ring::new(&FIELD, pace, &mut Dice::new(1));
 
         // Act
         let stages =
@@ -202,9 +228,28 @@ mod tests {
     }
 
     #[test]
+    fn tight_place_has_smaller_and_quicker_circles() {
+        // Arrange
+        let yard = Arena {
+            kind: Kind::Tight,
+            radius: 200.0,
+            spots: &[(30.0, 0.0)],
+            ..FIELD
+        };
+
+        // Act
+        let ring = Ring::new(&yard, 1.0, &mut Dice::new(1));
+        let zone = ring.zone(0.0, 0.0);
+
+        // Assert
+        assert_eq!((zone.from.radius, zone.to.radius.round()), (200.0, 117.0));
+        assert_eq!((zone.since, ring.closes(0.0).round()), (50_000.0, 246_667.0));
+    }
+
+    #[test]
     fn circle_moves_only_while_it_shrinks() {
         // Arrange
-        let ring = Ring::new((0.0, 0.0), &[(100.0, 0.0)], 1.0, &mut Dice::new(1));
+        let ring = Ring::new(&FIELD, 1.0, &mut Dice::new(1));
         let zone = ring.zone(0.0, 0.0);
 
         // Act

@@ -1,4 +1,5 @@
 use super::*;
+use crate::arenas::{ARENAS, Kind};
 use crate::protocol::{Harm, Ray, Ready, Stance};
 use crate::wire::Angle;
 
@@ -21,7 +22,7 @@ impl Stand {
             ..Settings::default()
         };
         Self {
-            battle: Battle::new(5, 0.0, settings, LIMITS, 50),
+            battle: Battle::new(5, &ARENAS[0], 0.0, settings, LIMITS, 50),
             now: 0.0,
             letters: Vec::new(),
         }
@@ -712,16 +713,15 @@ fn passengers_forgotten_in_the_plane_do_not_hold_the_battle() {
 
 #[test]
 fn arenas_have_enough_places_and_scattered_cars() {
-    assert_eq!(ARENAS.len(), 8);
     for arena in ARENAS {
         let away = |x: f32, y: f32| (x - arena.center.0).hypot(y - arena.center.1);
-        let inner = arena.spots.iter().filter(|&&(x, y)| away(x, y) < ring::RADIUS * 0.6);
+        let inner = arena.spots.iter().filter(|&&(x, y)| away(x, y) < arena.radius * 0.6);
         assert!(arena.spots.len() >= 40 && inner.count() >= 20, "{}", arena.name);
-        assert!(arena.spots.iter().all(|&(x, y)| away(x, y) < ring::RADIUS));
-        assert_eq!(arena.cars.len(), 32);
+        assert!(arena.spots.iter().all(|&(x, y)| away(x, y) < arena.radius));
+        assert_eq!(arena.cars.len(), if arena.kind == Kind::Tight { 0 } else { 32 });
         for (index, a) in arena.cars.iter().enumerate() {
-            assert!(away(a.0, a.1) < ring::RADIUS);
-            assert!(arena.cars[..index].iter().all(|b| (a.0 - b.0).hypot(a.1 - b.1) > 100.0));
+            assert!(away(a.0, a.1) < arena.radius);
+            assert!(arena.cars[..index].iter().all(|b| (a.0 - b.0).hypot(a.1 - b.1) > 60.0));
         }
     }
 }

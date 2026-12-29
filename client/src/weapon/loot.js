@@ -143,8 +143,9 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
     take,
     open,
     empty,
-    /** shown: ящики видны, open: их можно открывать. */
+    /** shown: ящики видны, open: их можно открывать, yards: они стоят и во дворах. */
     allow(next) {
+      crates.openYards(Boolean(next.yards));
       if (next.shown && !access.shown) crates.settle();
       access = next;
     },
