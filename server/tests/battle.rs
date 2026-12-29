@@ -299,13 +299,22 @@ async fn bots_of_the_leaver_are_led_by_the_one_who_stays() {
     second.sees(bots[17], Mode::Glide).await;
 }
 
+/// Место боя случайное, а в тесных машин нет.
+async fn battle_with_cars() -> (SocketAddr, Client, Parked) {
+    loop {
+        let address = start(10, 3).await;
+        let mut client = Client::battle(address).await;
+        if let Some(car) = client.cars().await.into_iter().next() {
+            return (address, client, car);
+        }
+    }
+}
+
 #[tokio::test]
 async fn car_goes_to_the_first_who_boards_it() {
     // Arrange
-    let address = start(10, 3).await;
-    let mut first = Client::battle(address).await;
+    let (address, mut first, car) = battle_with_cars().await;
     let mut second = Client::battle(address).await;
-    let car = first.cars().await.remove(0);
     second.cars().await;
     first.ready().await;
     second.ready().await;

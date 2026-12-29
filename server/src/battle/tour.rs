@@ -1,37 +1,38 @@
+use std::collections::VecDeque;
+
 use crate::arenas::{ARENAS, Arena, Kind};
 use crate::random::Dice;
 
-/// Через бой тесное место, между ними по очереди центр и районы.
-const TURNS: [Kind; 4] = [Kind::Center, Kind::Tight, Kind::District, Kind::Tight];
+/// Сколько других боёв пройдёт, прежде чем место сможет выпасть снова.
+const REST: usize = 8;
+/// Во сколько раз тесное место выпадает чаще остальных.
+const TIGHT_SHARE: usize = 2;
 
-/// Где пройдёт следующий бой: место не повторяется, пока не сыграны все такие же.
+/// Где пройдёт следующий бой: случайно, но не там, где играли недавно.
 pub struct Tour {
     dice: Dice,
-    turn: usize,
-    waiting: Vec<&'static Arena>,
-    recent: [&'static str; 2],
+    recent: VecDeque<&'static str>,
 }
 
 impl Tour {
     pub fn new(seed: u64) -> Self {
         Self {
             dice: Dice::new(seed),
-            turn: 0,
-            waiting: Vec::new(),
-            recent: [""; 2],
+            recent: VecDeque::new(),
         }
     }
 
     pub fn choose(&mut self) -> &'static Arena {
-        let kind = TURNS[self.turn % TURNS.len()];
-        self.turn += 1;
-        if !self.waiting.iter().any(|arena| arena.kind == kind) {
-            self.waiting.extend(ARENAS.iter().filter(|arena| arena.kind == kind));
+        let rested = ARENAS.iter().filter(|arena| !self.recent.contains(&arena.name));
+        let shares = rested.flat_map(|arena| {
+            let share = if arena.kind == Kind::Tight { TIGHT_SHARE } else { 1 };
+            std::iter::repeat_n(arena, share)
+        });
+        let arena = self.dice.pick(&Vec::from_iter(shares));
+        self.recent.push_back(arena.name);
+        if self.recent.len() > REST {
+            self.recent.pop_front();
         }
-        let suits = |arena: &&Arena| arena.kind == kind && !self.recent.contains(&arena.name);
-        let options = Vec::from_iter((0..self.waiting.len()).filter(|&index| suits(&self.waiting[index])));
-        let arena = self.waiting.swap_remove(self.dice.pick(&options));
-        self.recent = [self.recent[1], arena.name];
         arena
     }
 }
@@ -43,23 +44,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tight_places_come_every_other_battle_and_all_places_are_visited() {
+    fn place_does_not_repeat_until_others_are_played() {
         for seed in 0..50 {
             // Arrange
             let mut tour = Tour::new(seed);
 
             // Act
-            let places = Vec::from_iter((0..32).map(|_| tour.choose()));
+            let names = Vec::from_iter((0..200).map(|_| tour.choose().name));
 
             // Assert
-            assert!(places.iter().skip(1).step_by(2).all(|arena| arena.kind == Kind::Tight));
-            assert!(
-                places
-                    .windows(3)
-                    .all(|three| three[0].name != three[1].name && three[0].name != three[2].name)
-            );
-            let names = BTreeSet::from_iter(places.iter().map(|arena| arena.name));
-            assert_eq!(names.len(), ARENAS.len(), "{seed}");
+            let differ = |near: &[&str]| BTreeSet::from_iter(near).len() == near.len();
+            assert!(names.windows(REST + 1).all(differ), "{seed}");
+            assert_eq!(BTreeSet::from_iter(&names).len(), ARENAS.len(), "{seed}");
         }
+    }
+
+    #[test]
+    fn first_battle_may_be_anywhere() {
+        // Act
+        let first = BTreeSet::from_iter((0..1000).map(|seed| Tour::new(seed).choose().name));
+
+        // Assert
+        assert_eq!(first.len(), ARENAS.len());
     }
 }
