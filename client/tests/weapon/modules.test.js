@@ -18,9 +18,9 @@ const fitAll = (...names) => {
   return modules;
 };
 
-test('Modules_StandardSet_KeepsWeaponAsItWas', () => {
+test('Modules_SightAndGripFitted_WeaponAsInCatalog', () => {
   // Arrange
-  const modules = createModules();
+  const modules = fitAll('holographic', 'vertical');
 
   // Act
   const [weapon, view, factors] = [modules.weapon('rifle'), modules.view('rifle'), modules.factors('rifle')];
@@ -42,15 +42,37 @@ test('Modules_AnyOption_KeepsWhatServerChecks', () => {
   assert.deepEqual(changed, []);
 });
 
-test('Modules_EveryOptionButStandard_HasGoodAndBadSides', () => {
+test('Modules_FoundWeapon_KicksMoreAndAimsSlower', () => {
+  // Arrange
+  const modules = createModules();
+
+  // Act
+  const [weapon, view] = [modules.weapon('rifle'), modules.view('rifle')];
+
+  // Assert
+  assert.ok(weapon.climb > WEAPONS.rifle.climb && view.time > VIEWS.rifle.time && view.zoom < VIEWS.rifle.zoom);
+});
+
+test('Modules_EveryOptionButStandard_HasGoodSide', () => {
   // Arrange
   const options = Object.values(RACKS.rifle).flatMap((slot) => slot.options.slice(1));
 
   // Act
-  const free = options.filter(({ good, bad }) => !good.length || !bad.length);
+  const useless = options.filter(({ good }) => !good.length);
 
   // Assert
-  assert.deepEqual(free, []);
+  assert.deepEqual(useless, []);
+});
+
+test('Hand_WithoutGrip_HoldsHandguard', () => {
+  // Arrange
+  const grips = ['none', 'vertical', 'angled', 'pointer'];
+
+  // Act
+  const hands = grips.map((grip) => fitAll(grip).hand('rifle'));
+
+  // Assert
+  assert.deepEqual(hands, ['openHand', 'hand', 'hand', 'openHand']);
 });
 
 test('Modules_EveryPart_ExistsInModel', () => {
@@ -63,7 +85,7 @@ test('Modules_EveryPart_ExistsInModel', () => {
 
   // Assert
   assert.deepEqual(missing, []);
-  assert.deepEqual(standardParts('rifle'), ['holographic', 'vertical']);
+  assert.deepEqual(standardParts('rifle'), ['irons']);
 });
 
 test('Fit_LongMagazine_HoldsMoreAndReloadsSlower', () => {
@@ -98,7 +120,7 @@ test('Fit_AnotherSight_ReplacesOldAtOnce', () => {
   const [before, done, after] = [modules.parts('rifle'), modules.fit('rifle', 'sight', 'collimator'), modules.parts('rifle')];
 
   // Assert
-  assert.deepEqual([before, done, after], [['holographic', 'vertical'], true, ['collimator', 'vertical']]);
+  assert.deepEqual([before, done, after], [['irons'], true, ['collimator']]);
 });
 
 test('Fit_SameModule_ChangesNothing', () => {
@@ -106,7 +128,7 @@ test('Fit_SameModule_ChangesNothing', () => {
   const modules = createModules();
 
   // Act
-  const done = modules.fit('rifle', 'sight', 'holographic');
+  const done = modules.fit('rifle', 'sight', 'irons');
 
   // Assert
   assert.equal(done, false);
@@ -120,7 +142,7 @@ test('Reset_FittedWeapon_ReturnsStandardModules', () => {
   modules.reset('rifle');
 
   // Assert
-  assert.deepEqual(modules.weapon('rifle'), WEAPONS.rifle);
+  assert.deepEqual(modules.fitted('rifle'), createModules().fitted('rifle'));
 });
 
 test('Refit_SmallerMagazine_ReturnsExtraRoundsToReserve', () => {

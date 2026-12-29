@@ -233,7 +233,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     state.tracers = age(state.tracers, TRACER_LIFE, dt);
     const freeHand = { place: sprint.hand(game.player.bobPhase || 0), share: sprint.raise };
     bench.show(held);
-    const fitted = { magazine: modules.magazine(state.name), parts: modules.parts(state.name) };
+    const fitted = { magazine: modules.magazine(state.name), parts: modules.parts(state.name), hand: modules.hand(state.name) };
     draw({ state, weapon, modules: fitted, stance, held, view, magazine: pose.magazine, freeHand, aim: aim.value, smoke: smoke.state, fallen });
   };
 

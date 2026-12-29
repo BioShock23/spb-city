@@ -4,7 +4,7 @@ export const STYLE = `#bench{position:fixed;inset:0;z-index:2;color:#fff;font:60
 #bench svg.lines{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:rgba(255,255,255,.4);stroke-width:1.5}#bench svg circle{fill:#ffce54;stroke:none}
 #bench .tile,#bench h4,#bench .cursor{position:absolute;left:50%;top:50%}
 #bench .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;box-sizing:border-box;padding:4px 4px 7px;border:1.5px solid transparent;border-radius:10px;background:rgba(14,16,19,.66);transition:background .1s,border-color .1s}
-#bench .tile canvas{width:100%;min-height:0;flex:1;object-fit:contain;opacity:.8}#bench .tile span{font-size:12.5px;white-space:nowrap}
+#bench .tile canvas{width:100%;min-height:0;flex:1;object-fit:contain;opacity:.8}#bench .tile i{flex:1;font:300 34px/44px system-ui,sans-serif;opacity:.45}#bench .tile span{font-size:12.5px;white-space:nowrap}
 #bench .tile.fitted{border-color:#ffce54}#bench .tile.fitted span{color:#ffce54}#bench .tile.near{background:#fff;color:#14171a}#bench .tile.near span{color:#14171a}#bench .tile.near canvas{filter:invert(1);opacity:1}
 #bench h4{margin:0;font:600 13px/1 system-ui,sans-serif;white-space:nowrap;opacity:.75;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 #bench .cursor{width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45)}

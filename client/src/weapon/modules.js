@@ -30,6 +30,7 @@ const assemble = (name, fitted) => {
     },
     view: { ...view, time: view.time * factors.aimTime },
     parts: options.filter(({ part, replaces }) => part && !replaces).map(({ part }) => part),
+    hand: options.find(({ hand }) => hand)?.hand ?? 'hand',
     magazine: options.find(({ replaces }) => replaces === 'magazine')?.part ?? 'magazine',
   };
 };
@@ -39,12 +40,14 @@ export const createModules = () => {
   const fitted = Object.fromEntries(Object.keys(RACKS).map((name) => [name, standardOf(name)]));
   const built = {};
 
-  const now = (name) => (built[name] ??= name in RACKS ? assemble(name, fitted[name]) : { factors: PLAIN, weapon: WEAPONS[name], view: VIEWS[name], parts: [], magazine: 'magazine' });
+  const now = (name) => (built[name] ??= name in RACKS ? assemble(name, fitted[name]) : { factors: PLAIN, weapon: WEAPONS[name], view: VIEWS[name], parts: [], hand: 'hand', magazine: 'magazine' });
 
   return {
     has: (name) => name in RACKS,
     rack: (name) => RACKS[name],
     fitted: (name) => fitted[name] ?? {},
+    /** Где на оружии стоит модуль каждого ряда. */
+    points: (name) => Object.fromEntries(Object.entries(RACKS[name]).map(([slot, { at }]) => [slot, optionOf(RACKS[name], slot, fitted[name][slot]).at ?? at])),
     weapon: (name) => now(name).weapon,
     view: (name) => now(name).view,
     factors: (name) => now(name).factors,
@@ -63,6 +66,8 @@ export const createModules = () => {
     },
     /** Деталь модели, которая стоит в шахте магазина. */
     magazine: (name) => now(name).magazine,
+    /** Деталь левой руки: за рукоять она берётся иначе, чем за цевьё. */
+    hand: (name) => now(name).hand,
     /** Детали остальных модулей. */
     parts: (name) => now(name).parts,
   };

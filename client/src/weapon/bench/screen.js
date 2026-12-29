@@ -54,8 +54,8 @@ export const createBenchScreen = (meshes) => {
       root.replaceChildren(svg);
       described = null;
       const icons = new Map(Object.values(rack).flatMap(({ options }) => {
-        const drawn = drawParts(options.map(({ part = 'frame', tip }) => ({ mesh: parts[part], tip })), ICON);
-        return options.map((option, i) => [option, drawn[i] ?? '']);
+        const drawn = drawParts(options.map(({ part = 'frame', tip, behind }) => ({ mesh: parts[part], tip, behind })), ICON);
+        return options.map((option, i) => [option, drawn[i] ?? create('i', { textContent: '×' })]);
       }));
       tiles = layOut(rack, size).map((tile) => {
         const option = rack[tile.slot].options.find((one) => one.name === tile.option);
@@ -68,7 +68,7 @@ export const createBenchScreen = (meshes) => {
       lines = Object.entries(rack).map(([slot, { title, side }]) => {
         const own = tiles.filter((tile) => tile.slot === slot);
         root.append(heading(title, own, scale));
-        const middle = own[(own.length - 1) / 2] ?? own[0];
+        const middle = { x: (own[0].x + own.at(-1).x) / 2, y: (own[0].y + own.at(-1).y) / 2 };
         const edge = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[side];
         return { slot, ...createLine(svg), from: [middle.x + (edge[0] * TILE.width * scale) / 2, middle.y + (edge[1] * TILE.height * scale) / 2] };
       });

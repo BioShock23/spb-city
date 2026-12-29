@@ -65,7 +65,7 @@ export const createBench = ({ modules, meshes, onFit }) => {
     hand: HAND,
     show(held) {
       if (!name) return;
-      const points = Object.fromEntries(Object.entries(modules.rack(name)).map(([slot, { at }]) => [slot, seen(held, at)]));
+      const points = Object.fromEntries(Object.entries(modules.points(name)).map(([slot, at]) => [slot, seen(held, at)]));
       screen.show({ pointer, near: near(), fitted: modules.fitted(name), points });
     },
   };

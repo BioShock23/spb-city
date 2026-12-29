@@ -13,7 +13,7 @@ const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'a
 /** Правая рука, которая передёргивает затвор, и сменные модули. */
 const EXTRA = {
   mrad: ['right'],
-  rifle: ['holographic', 'collimator', 'magnifier', 'suppressor', 'vertical', 'angled', 'pointer', 'compensator', 'longMagazine', 'shortMagazine'],
+  rifle: ['irons', 'holographic', 'collimator', 'magnifier', 'suppressor', 'vertical', 'angled', 'pointer', 'compensator', 'longMagazine', 'shortMagazine', 'openHand'],
 };
 
 const pack = (...triangles) => Buffer.from(Int16Array.from(triangles.flat()).buffer).toString('base64');

@@ -31,6 +31,7 @@ const placeBelow = ([x, y, z]) => (point) => [-point[0] + x, -point[1] + y, poin
 
 const HOLLOW = new Set(['M_PCL_Flat_Glass', 'M_PCL_Flat_Blue.Cerulean']);
 const isRearSight = (points) => points.every(([, y, z]) => y > 0.0445 && z > 0.06);
+const isFrontSight = (points) => points.every(([, y, z]) => y > 0.0513 && z < -0.243);
 const isIronSight = (points) => points.every(([, y, z]) => y > 0.067 && (z > 0.14 || z < -0.23));
 
 const isPaintedDot = (points) => points.every(([x, y]) => Math.abs(x) < 0.0055 && y > 0.05 && y < 0.07);
@@ -60,11 +61,10 @@ const GUNS = {
     parts: { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null, 'Front Sights': null },
     pieces: [
       { file: 'Rifle_Assault_West', move: keep, colors: {}, without: isRearSight },
-      { file: 'Laser_West', move: place([0, 0.041, -0.19]), colors: {} },
-      { file: 'Flashlight_West', move: placeLeft([-0.019, 0.018, -0.2]), colors: { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1] } },
     ],
     /** Сменные модули, каждый отдельной деталью: src/weapon/modules/catalog.js. */
     modules: {
+      irons: { file: 'Rifle_Assault_West', move: keep, colors: {}, without: (points) => !isRearSight(points) && !isFrontSight(points) },
       holographic: { file: 'Holographic_West', move: place([0, 0.041, 0.011]), colors: {} },
       collimator: { file: 'RedDot_West', move: place([0, 0.041, 0.011]), colors: { 'M_PCL_Flat_Blue.Cerulean': COYOTE }, without: isRaisedDot },
       magnifier: { file: 'Magnified_West', move: place([0, 0.041, 0.02]), colors: { ...LENS, 'M_PCL_Flat_Blue.Cerulean': COYOTE } },
@@ -156,7 +156,7 @@ const readGlb = (url) => {
   return { gltf, read };
 };
 
-const trianglesOf = ({ file, move, colors, part: whole = 'frame', without = () => false }, parts, folder) => {
+const trianglesOf = ({ file, move, colors, part: whole, without = () => false }, parts, folder) => {
   const { gltf, read } = readGlb(new URL(`${file}.glb`, folder));
   const joints = gltf.skins?.[0].joints.map((index) => gltf.nodes[index].name);
   return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
@@ -166,7 +166,7 @@ const trianglesOf = ({ file, move, colors, part: whole = 'frame', without = () =
     const points = read(attributes.POSITION).map((point) => move([...point]));
     const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
     const partOf = (vertex) => {
-      if (!joints) return whole;
+      if (whole || !joints) return whole ?? 'frame';
       const joint = joints[owners[vertex][weights[vertex].indexOf(Math.max(...weights[vertex]))]];
       return joint in parts ? parts[joint] : 'frame';
     };

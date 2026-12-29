@@ -19,7 +19,17 @@ const assembleBoltAction = (model, addRightHand, addLeftHand) => {
   return { ...assemble(model, () => {}, addLeftHand), right: data };
 };
 
-const withModules = (model, built) => ({ ...built, ...buildModules(model, built.magazine) });
+/** Левая рука держит цевьё снизу: рукояти под ним нет. */
+const rifleOpenHand = (bar) => {
+  supportHand(bar, [0, -0.004, -0.165], 0.041);
+  arm(bar, { hand: [-0.012, -0.022, -0.14], elbow: [-0.19, -0.29, 0.2] });
+};
+
+const withModules = (model, built) => {
+  const { data, bar } = createMesh();
+  rifleOpenHand(bar);
+  return { ...built, ...buildModules(model, built.magazine), openHand: data };
+};
 
 const shifted = (addHand, shift) => (bar) => addHand(({ at, ...shape }) => bar({ at: add(at, shift), ...shape }));
 

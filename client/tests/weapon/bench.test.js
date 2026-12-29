@@ -12,7 +12,7 @@ const move = (rig, x, y) => {
   Object.defineProperties(event, { movementX: { value: x }, movementY: { value: y } });
   rig.send(event);
 };
-const handSeen = (rig) => rig.drawFrame().some(({ mesh }) => mesh === 'hand');
+const handSeen = (rig) => rig.drawFrame().some(({ mesh }) => /hand/i.test(mesh));
 const letGo = (rig) => rig.send(new KeyboardEvent('keyup', { code: 'KeyX', bubbles: true }));
 const start = async () => {
   const rig = await startRig();
@@ -138,7 +138,7 @@ test('Inspect_AimPressed_ClosesAndAims', async () => {
 
   // Assert
   assert.equal(rig.weapon.bench.open, false);
-  assert.ok(rig.weapon.lookSpeed() < 0.7 && rig.weapon.lookSpeed() > 0);
+  assert.ok(rig.weapon.lookSpeed() < 0.9 && rig.weapon.lookSpeed() > 0);
 });
 
 test('Choose_ShortMagazine_FitsItAndKeepsAllRounds', async () => {

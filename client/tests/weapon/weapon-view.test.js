@@ -217,7 +217,7 @@ test('Frame_WeaponUploaded_KeepsPositionNormalColorPerVertex', async () => {
   matchesGolden('weapon/weapon-vertices', vertices);
 });
 
-for (const [name, look, speed] of [['pistol', 0.82, 0.6], ['rifle', 0.68, 0.6], ['shotgun', 0.82, 0.6]])
+for (const [name, look, speed] of [['pistol', 0.82, 0.6], ['rifle', 0.8, 0.6], ['shotgun', 0.82, 0.6]])
   test(`Aim_${name}_SlowsLookAndWalk`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -283,7 +283,7 @@ test('Aim_FireButtonLifted_KeepsAiming', async () => {
   rig.seconds(0.5);
 
   // Assert
-  near(rig.weapon.lookSpeed(), 0.68);
+  near(rig.weapon.lookSpeed(), 0.8);
 });
 
 test('Aim_DuringReload_WaitsForItsEnd', async () => {
@@ -316,7 +316,7 @@ test('Aim_WeaponStillRising_Waits', async () => {
 
   // Assert
   assert.equal(early, 1);
-  near(rig.weapon.lookSpeed(), 0.68);
+  near(rig.weapon.lookSpeed(), 0.8);
 });
 
 const crosshair = (rig) => ({ opacity: Number(rig.find('#aim').style.opacity), gap: Number.parseFloat(rig.find('#aim').style.getPropertyValue('--gap')) });
@@ -375,6 +375,7 @@ for (const name of NAMES)
   test(`Reticle_${name}Aiming_GlowsAtScreenCenter`, async () => {
     // Arrange
     const rig = await armed(name);
+    if (name === 'rifle') rig.weapon.modules.fit('rifle', 'sight', 'holographic');
     rig.press(2);
     rig.seconds(1);
 
@@ -387,6 +388,18 @@ for (const name of NAMES)
     near(y, 0);
     assert.equal(depth, true);
   });
+
+test('Reticle_BareRifleAiming_IsNotDrawn', async () => {
+  // Arrange
+  const rig = await armed('rifle');
+  rig.press(2);
+
+  // Act
+  rig.seconds(1);
+
+  // Assert
+  assert.equal(rig.drawFrame().some(({ layer }) => layer === 'reticle'), false);
+});
 
 test('Reticle_WeaponTurnedAway_IsNotDrawn', async () => {
   // Arrange
@@ -490,7 +503,7 @@ test('View_Aiming_ZoomsIn', async () => {
   rig.weapon.view(0, 0, 0, camera);
 
   // Assert
-  near(camera.fov, 40.8);
+  near(camera.fov, 48);
 });
 
 const SCENES = {

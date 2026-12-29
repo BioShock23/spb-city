@@ -1,6 +1,8 @@
 /**
- * Сменные модули. Первый в каждом ряду стоит с самого начала, остальные чем-то лучше и чем-то хуже него.
- * part: деталь модели из src/weapon/models/modules.js, без неё модуль виден на самом оружии.
+ * Сменные модули. Первый в каждом ряду стоит с самого начала: оружие находят голым.
+ * part: деталь модели из src/weapon/models/modules.js, null: модуля нет, не указана: он часть самого оружия.
+ * hand: какой деталью нарисована левая рука. at у модуля: стоит не там, где остальные.
+ * Значок: tip, только то, что впереди этой точки; behind, вид сзади, а не сбоку.
  * view: что меняется в прицеливании (src/weapon/aim.js), weapon: в самом оружии (catalog.js).
  * factors: во сколько раз больше или меньше, список в modules.js. good и bad: что об этом написать игроку.
  * at: место модуля на оружии, side: рука крестовины.
@@ -9,7 +11,11 @@ const AR15 = {
   sight: {
     title: 'Прицел', side: 'up', at: [0, 0.07, 0.01],
     options: [
-      { name: 'holographic', title: 'Голографический', part: 'holographic', good: ['широкий обзор'], bad: [] },
+      {
+        name: 'irons', title: 'Мушка и целик', part: 'irons', behind: true, at: [0, 0.065, 0.1], good: [], bad: ['слабо приближает', 'дольше целиться'],
+        view: { sight: [0, 0.0714, 0.1], distance: 0.055, zoom: 0.2, reticle: null }, factors: { aimTime: 1.1 },
+      },
+      { name: 'holographic', title: 'Голографический', part: 'holographic', good: ['приближает', 'широкий обзор'], bad: [] },
       {
         name: 'collimator', title: 'Коллиматор', part: 'collimator', good: ['быстрее вскидывается'], bad: ['слабее приближает'],
         view: { sight: [0, 0.0689, 0.02], window: [0.0068, 0.0068], distance: 0.13, zoom: 0.24, reticle: { size: 0.0022, dot: 0.3, ring: 0 } }, factors: { aimTime: 0.8 },
@@ -37,9 +43,10 @@ const AR15 = {
   grip: {
     title: 'Рукоять', side: 'down', at: [0, -0.03, -0.17],
     options: [
-      { name: 'vertical', title: 'Вертикальная', part: 'vertical', good: ['держит ствол ровно'], bad: [] },
+      { name: 'none', title: 'Без рукояти', part: null, hand: 'openHand', good: [], bad: ['сильнее подбрасывает', 'сильнее качает'], factors: { climb: 1.25, kick: 1.15, sway: 1.2 } },
+      { name: 'vertical', title: 'Вертикальная', part: 'vertical', good: ['меньше подбрасывает', 'меньше качает'], bad: [] },
       { name: 'angled', title: 'Угловая', part: 'angled', good: ['быстрее вскидывается'], bad: ['сильнее подбрасывает'], factors: { aimTime: 0.78, climb: 1.2 } },
-      { name: 'pointer', title: 'Лазер', part: 'pointer', good: ['точнее от бедра'], bad: ['сильнее подбрасывает'], factors: { hip: 0.6, climb: 1.25 } },
+      { name: 'pointer', title: 'Лазер', part: 'pointer', hand: 'openHand', good: ['точнее от бедра'], bad: ['сильнее подбрасывает'], factors: { hip: 0.6, climb: 1.25 } },
     ],
   },
   magazine: {
