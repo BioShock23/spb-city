@@ -9,7 +9,7 @@ const GRID = { ...BATTLE, size: 50 };
 const ORIGIN = 2000;
 
 /** Ящики с оружием на всём поле боя. Место ищется долго, поэтому за пару кадров добавляется одна клетка, начиная с середины. */
-export const createBotCrates = (game, ground, grid = GRID) => {
+export const createBotCrates = (game, ground, { grid = GRID, yards = false } = {}) => {
   const { x, y, radius } = ground.middle;
   const cells = grid.cellsAround(x, y, Math.ceil(radius / grid.size) + 1);
   const known = new Map();
@@ -26,7 +26,7 @@ export const createBotCrates = (game, ground, grid = GRID) => {
       if (!ground.ready || turn++ % EVERY || !cells.length) return;
       const cell = cells.shift();
       if (!hasRoom(cell)) return;
-      const crate = grid.placeCrate(game, cell);
+      const crate = grid.placeCrate(game, cell, yards);
       if (crate && isGun(crate.weapon) && isInside(crate) && ground.isReachable(crate.x, crate.y)) known.set(keyOf(crate), crate);
     },
     open: (cell) => opened.add(keyOf(cell)),

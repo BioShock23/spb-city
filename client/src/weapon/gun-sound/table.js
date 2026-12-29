@@ -11,7 +11,7 @@ const handling = (name, rate, heft = 1) => ({
 export const SOUNDS = {
   'pistol-shot': { files: ['pistol-shot-1', 'pistol-shot-2'], level: 0.9 },
   'rifle-shot': { files: ['rifle-shot-1', 'rifle-shot-2'], level: 0.85 },
-  'rifle-quiet': { files: ['mp9-shot-1', 'mp9-shot-2'], level: 0.4, rate: 0.84 },
+  'rifle-quiet': { files: ['rifle-suppressed-1', 'rifle-suppressed-2', 'rifle-suppressed-3'], level: 0.62 },
   'shotgun-shot': { files: ['shotgun-shot-1', 'shotgun-shot-2', 'shotgun-shot-3'], level: 1.4 },
   'pistol-magazineOut': { files: ['pistol-magazineOut'], level: 0.4 },
   'pistol-magazineIn': { files: ['pistol-magazineIn'], level: 0.35 },

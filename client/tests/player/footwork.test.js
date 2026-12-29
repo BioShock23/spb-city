@@ -238,3 +238,43 @@ for (const [battle, wider] of [[true, true], [false, false]])
     // Assert
     assert.equal(camera.fov > 64, wider);
   });
+
+test('Run_ForLong_StopsUntilRested', () => {
+  // Arrange
+  const player = enter({ battle: true });
+  const run = (count) => {
+    let allowed = true;
+    for (let i = 0; i < count; i++) {
+      allowed = player.footwork.run(true);
+      if (allowed) player.game.player.y += 7 / 60;
+      player.frames(1);
+    }
+    return allowed;
+  };
+
+  // Act
+  const answers = [run(600), run(300)];
+  for (let i = 0; i < 240; i++) {
+    player.footwork.run(false);
+    player.frames(1);
+  }
+  answers.push(run(1));
+
+  // Assert
+  assert.deepEqual(answers, [true, false, true]);
+});
+
+test('Run_AgainstWall_SpendsNoStrength', () => {
+  // Arrange
+  const player = enter({ battle: true });
+
+  // Act
+  let allowed;
+  for (let i = 0; i < 1200; i++) {
+    allowed = player.footwork.run(true);
+    player.frames(1);
+  }
+
+  // Assert
+  assert.equal(allowed, true);
+});

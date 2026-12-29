@@ -166,3 +166,16 @@ test('Reset_AfterFight_HandsAreBareAgain', () => {
   // Assert
   assert.deepEqual([slots, ammo.rifle, ammo.pistol], [[null, null], { loaded: 0, reserve: 0 }, { loaded: 0, reserve: 0 }]);
 });
+
+test('PlaceCrate_NoStreetNearby_StandsOnlyWhereYardsAreOpen', () => {
+  // Arrange
+  const game = createGame({ streetAt: () => '' });
+  const cell = BATTLE.cellAt(10, 10);
+
+  // Act
+  const [street, yard] = [false, true].map((yards) => BATTLE.placeCrate(game, cell, yards));
+
+  // Assert
+  assert.equal(street, null);
+  assert.deepEqual(BATTLE.cellAt(yard.x, yard.y), cell);
+});

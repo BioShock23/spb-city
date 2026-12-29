@@ -9,15 +9,12 @@ import { buildModules } from '../../src/weapon/models/modules.js';
 import { createModules, standardParts } from '../../src/weapon/modules.js';
 import { RACKS } from '../../src/weapon/modules/catalog.js';
 
-const FRAME = 1 / 60;
-const settle = (modules) => Array.from({ length: 60 }, () => modules.step(FRAME)).filter(Boolean).length;
 const fitAll = (...names) => {
   const modules = createModules();
   for (const [slot, { options }] of Object.entries(RACKS.rifle)) {
     const wanted = options.find(({ name }) => names.includes(name));
     if (wanted) modules.fit('rifle', slot, wanted.name);
   }
-  settle(modules);
   return modules;
 };
 
@@ -93,24 +90,15 @@ test('Fit_SeveralModules_EffectsMultiply', () => {
   assert.deepEqual([modules.weapon('rifle').quiet, modules.view('rifle').reticle.ring], [true, 0]);
 });
 
-test('Fit_AnotherSight_OldLeavesThenNewArrives', () => {
+test('Fit_AnotherSight_ReplacesOldAtOnce', () => {
   // Arrange
   const modules = createModules();
-  const sights = () => Object.entries(modules.place('rifle')).filter(([part]) => part !== 'vertical');
 
   // Act
-  modules.fit('rifle', 'sight', 'collimator');
-  modules.step(0.1);
-  const [leaving] = sights();
-  modules.step(0.15);
-  const [arriving] = sights();
-  const seated = settle(modules);
-  const [fitted] = sights();
+  const [before, done, after] = [modules.parts('rifle'), modules.fit('rifle', 'sight', 'collimator'), modules.parts('rifle')];
 
   // Assert
-  assert.deepEqual([leaving[0], arriving[0], fitted[0], seated], ['holographic', 'collimator', 'collimator', 1]);
-  assert.ok(leaving[1].shift[1] > 0 && arriving[1].shift[1] > 0);
-  assert.ok(fitted[1].shift.every((value) => value === 0));
+  assert.deepEqual([before, done, after], [['holographic', 'vertical'], true, ['collimator', 'vertical']]);
 });
 
 test('Fit_SameModule_ChangesNothing', () => {
@@ -121,7 +109,7 @@ test('Fit_SameModule_ChangesNothing', () => {
   const done = modules.fit('rifle', 'sight', 'holographic');
 
   // Assert
-  assert.deepEqual([done, modules.swap], [false, null]);
+  assert.equal(done, false);
 });
 
 test('Reset_FittedWeapon_ReturnsStandardModules', () => {

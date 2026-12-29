@@ -3,11 +3,11 @@
  * part: деталь модели из src/weapon/models/modules.js, без неё модуль виден на самом оружии.
  * view: что меняется в прицеливании (src/weapon/aim.js), weapon: в самом оружии (catalog.js).
  * factors: во сколько раз больше или меньше, список в modules.js. good и bad: что об этом написать игроку.
- * at: место модуля на оружии, from: откуда его приставляют, side: рука крестовины.
+ * at: место модуля на оружии, side: рука крестовины.
  */
 const AR15 = {
   sight: {
-    title: 'Прицел', side: 'up', at: [0, 0.07, 0.01], from: [0, 0.09, 0],
+    title: 'Прицел', side: 'up', at: [0, 0.07, 0.01],
     options: [
       { name: 'holographic', title: 'Голографический', part: 'holographic', good: ['широкий обзор'], bad: [] },
       {
@@ -21,7 +21,7 @@ const AR15 = {
     ],
   },
   muzzle: {
-    title: 'Ствол', side: 'left', at: [0, 0.016, -0.34], from: [0, 0, -0.12],
+    title: 'Ствол', side: 'left', at: [0, 0.016, -0.34],
     options: [
       { name: 'hider', title: 'Пламегаситель', tip: -0.285, good: ['без минусов'], bad: [] },
       {
@@ -35,7 +35,7 @@ const AR15 = {
     ],
   },
   grip: {
-    title: 'Рукоять', side: 'down', at: [0, -0.03, -0.17], from: [0, -0.09, 0],
+    title: 'Рукоять', side: 'down', at: [0, -0.03, -0.17],
     options: [
       { name: 'vertical', title: 'Вертикальная', part: 'vertical', good: ['держит ствол ровно'], bad: [] },
       { name: 'angled', title: 'Угловая', part: 'angled', good: ['быстрее вскидывается'], bad: ['сильнее подбрасывает'], factors: { aimTime: 0.78, climb: 1.2 } },
@@ -43,7 +43,7 @@ const AR15 = {
     ],
   },
   magazine: {
-    title: 'Магазин', side: 'right', at: [0, -0.1, -0.01], from: [0, -0.16, -0.03],
+    title: 'Магазин', side: 'right', at: [0, -0.1, -0.01],
     options: [
       { name: 'standard', title: '30 патронов', replaces: 'magazine', part: 'magazine', good: ['без минусов'], bad: [] },
       { name: 'long', title: '45 патронов', replaces: 'magazine', part: 'longMagazine', good: ['длиннее очередь'], bad: ['дольше перезаряжать', 'дольше целиться'], weapon: { capacity: 45 }, factors: { reload: 1.25, aimTime: 1.1 } },

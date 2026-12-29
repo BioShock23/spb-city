@@ -13,6 +13,9 @@ const FARTHEST = 48;
 
 const CLOSED = 1;
 const TALL = 2;
+/** Проход под домом: ни дом, ни его стены клетку не закрывают, только забор. */
+const ARCH = 4;
+const ARCH_ENDS = 1.5;
 
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -37,12 +40,39 @@ export const createGround = (game, { x, y, radius }) => {
 
   const placeOf = (cell) => ({ x: (left + (cell % width) + 0.5) * CELL, y: (low + Math.floor(cell / width) + 0.5) * CELL });
 
-  const closeWall = ([ax, ay, bx, by], from, to, bottom, top) => {
+  const archCells = new Map();
+
+  /** Клетки вдоль середины арки. Соседние всегда граничат стороной, иначе по ним не пройти. */
+  const openArch = ({ path }) => {
+    let last = null;
+    const add = (px, py) => {
+      const [column, row] = [Math.floor(px / CELL) - left, Math.floor(py / CELL) - low];
+      const joint = last && last[0] !== column && last[1] !== row ? [[column, last[1]]] : [];
+      for (const [c, r] of [...joint, [column, row]]) {
+        if (c < 0 || r < 0 || c >= width || r >= width) continue;
+        const block = (r >> 4) * blocks + (c >> 4);
+        archCells.set(block, [...(archCells.get(block) ?? []), r * width + c]);
+      }
+      last = [column, row];
+    };
+    for (let i = 0; i + 3 < path.length; i += 2) {
+      const [ax, ay, bx, by] = path.slice(i, i + 4);
+      const length = Math.hypot(bx - ax, by - ay) || 1;
+      const [ux, uy] = [(bx - ax) / length, (by - ay) / length];
+      for (let away = -ARCH_ENDS; away <= length + ARCH_ENDS; away += CELL / 4) add(ax + ux * away, ay + uy * away);
+    }
+  };
+
+  for (const passage of game.city?.passages ?? []) if (Math.hypot(passage.path[0] - x, passage.path[1] - y) < radius + SPARE) openArch(passage);
+
+  const closeWall = ({ 0: ax, 1: ay, 2: bx, 3: by, isFence }, from, to, bottom, top) => {
     const count = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (CELL / 3)));
     for (let i = 0; i <= count; i++) {
       const column = Math.floor((ax + ((bx - ax) * i) / count) / CELL) - left;
       const row = Math.floor((ay + ((by - ay) * i) / count) / CELL) - low;
-      if (column >= from && column < to && row >= bottom && row < top) cells[row * width + column] |= CLOSED;
+      if (column < from || column >= to || row < bottom || row >= top) continue;
+      const cell = row * width + column;
+      if (isFence || !(cells[cell] & ARCH)) cells[cell] |= CLOSED;
     }
   };
 
@@ -75,6 +105,7 @@ export const createGround = (game, { x, y, radius }) => {
     }
     for (let row = bottom; row < bottom + BLOCK; row++)
       for (let column = from; column < from + BLOCK; column++) cells[row * width + column] = stateAt((left + column + 0.5) * CELL, (low + row + 0.5) * CELL);
+    for (const cell of archCells.get(block) ?? []) cells[cell] = ARCH;
     for (const wall of wallsIn(from, bottom)) closeWall(wall, from, from + BLOCK, bottom, bottom + BLOCK);
   };
 

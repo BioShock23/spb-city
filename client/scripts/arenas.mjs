@@ -7,7 +7,7 @@ const { decodeCity } = await import('../src/engine/shared/city/decode.js');
 const { projectLonLat, tileIndexAt } = await import('../src/engine/shared/city/grid.js');
 const { createBuildingHitTest } = await import('../src/engine/page/city/queries.js');
 
-const PLACES = [
+const CENTER = [
   ['Сенная площадь', 30.3185, 59.9275],
   ['Невский и Казанский', 30.326, 59.9345],
   ['Литейный проспект', 30.3485, 59.9395],
@@ -16,6 +16,23 @@ const PLACES = [
   ['Коломна', 30.29, 59.9225],
   ['Владимирская площадь', 30.348, 59.9275],
   ['Исаакиевская площадь', 30.307, 59.931],
+];
+const DISTRICTS = [
+  ['Комендантская площадь', 30.259, 60.008],
+  ['Проспект Просвещения', 30.334, 60.0515],
+  ['Мурино', 30.432, 60.0585],
+  ['Приморская', 30.219, 59.9445],
+  ['Московская площадь', 30.322, 59.8515],
+  ['Купчино', 30.391, 59.844],
+  ['Кудрово', 30.504, 59.9],
+];
+/** Бой вплотную: название, место, радиус. Точка места лежит внутри стен, от неё считается, куда можно дойти. */
+const TIGHT = [
+  ['Петропавловская крепость', 30.3165, 59.9502, 210],
+  ['Апраксин двор', 30.329, 59.9305, 200],
+  ['Новая Голландия', 30.2885, 59.9295, 180],
+  ['Красный треугольник', 30.279, 59.9095, 210],
+  ['Кресты', 30.366, 59.955, 200],
 ];
 const RADIUS = 600;
 const SPOTS = { inner: 28, all: 56 };
@@ -83,7 +100,47 @@ const alongRoads = (segments, offset, center, edge, isGood) =>
     );
   });
 
-const createArena = ([name, lon, lat]) => {
+/** Закутки за заборами. В данных города заборов нет, поэтому проверено в самой игре. */
+const FENCED = [[-97, 1154], [-2144, -3206], [-2092, -3206]];
+const FENCED_NEAR = 25;
+const CLOSE = { step: 2, room: 3, spots: 48, least: 30 };
+
+/** Места внутри стен, куда можно дойти от середины, не переходя воду. */
+const createTight = ([name, lon, lat, radius]) => {
+  const center = projectLonLat(lon, lat).map(Math.round);
+  const { step } = CLOSE;
+  const side = Math.floor(radius / step);
+  const placeOf = (column, row) => [center[0] + column * step, center[1] + row * step];
+  const isOpen = (column, row) => Math.hypot(column, row) * step < radius && isFree(...placeOf(column, row));
+  const seen = new Set();
+  const pieces = [];
+  for (let start = -side; start <= side; start++)
+    for (let row = -side; row <= side; row++) {
+      if (seen.has(`${start},${row}`) || !isOpen(start, row)) continue;
+      const piece = [[start, row]];
+      seen.add(`${start},${row}`);
+      for (const [column, line] of piece)
+        for (const [right, up] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const next = [column + right, line + up];
+          if (seen.has(`${next}`) || !isOpen(...next)) continue;
+          seen.add(`${next}`);
+          piece.push(next);
+        }
+      pieces.push(piece);
+    }
+  const largest = pieces.reduce((best, piece) => (piece.length > best.length ? piece : best));
+  const wide = largest.map(([column, row]) => placeOf(column, row)).filter(([x, y]) => Math.hypot(x - center[0], y - center[1]) < radius - 15 && around(x, y, CLOSE.room, 8).every((place) => isFree(...place)) && FENCED.every(([toX, toY]) => Math.hypot(x - toX, y - toY) > FENCED_NEAR));
+  const places = wide.map(([x, y]) => ({ x, y }));
+  const inner = places.filter(({ x, y }) => Math.hypot(x - center[0], y - center[1]) < radius * 0.6);
+  const spots = spread(places, CLOSE.spots, center, spread(inner, CLOSE.spots / 2, center));
+  const share = Math.round((largest.length / ((Math.PI * radius ** 2) / step ** 2)) * 100);
+  console.log(`${name}: центр ${center}, радиус ${radius}, свободно и связано ${share}%, мест ${spots.length}`);
+  if (spots.length < CLOSE.least) throw new Error(`${name}: арена не годится`);
+  return { name, kind: 'Tight', center, radius, spots, cars: [] };
+};
+
+const createArena = (kind) => ([name, lon, lat]) => {
+  const wallsAt = kind === 'District' ? [10, 20, WALL_NEAR, 45, 60, 80] : [10, 20, WALL_NEAR];
   const center = projectLonLat(lon, lat).map(Math.round);
   const near = city.roads.flatMap(segmentsOf).filter((segment) => distanceTo(segment, ...center) < RADIUS + 50);
   const streets = near.filter(({ road, low }) => low && road.nameIndex && road.roadClass <= MAIN_ROAD && road.w >= 5);
@@ -96,7 +153,7 @@ const createArena = ([name, lon, lat]) => {
     around(spot.x, spot.y, 6).every((place) => !isWaterAt(...place)) &&
     awayFromBridges(spot) &&
     streets.every((segment) => distanceTo(segment, spot.x, spot.y) > segment.road.w / 2 + 0.5) &&
-    [10, 20, WALL_NEAR].some((radius) => around(spot.x, spot.y, radius).filter((place) => inHouse(...place)).length >= 3);
+    wallsAt.some((radius) => around(spot.x, spot.y, radius).filter((place) => inHouse(...place)).length >= 3);
 
   const headingOf = ({ side, segment: { ux, uy } }) => Math.atan2(ux * side, uy * side);
   const goesRight = ({ side, segment: { road } }) => {
@@ -132,7 +189,7 @@ const createArena = ([name, lon, lat]) => {
   console.log(`${name}: центр ${center}, суши ${Math.round(land * 100)}%, мест ${spots.length} (через ${Math.round(apart(spots))} м), ближе к центру ${inner}, машин ${cars.length} (через ${Math.round(apart(cars))} м)`);
   console.log(`  ${[...new Set([...spots, ...cars].map(streetOf))].join(', ')}`);
   if (land < LEAST.land || spots.length < LEAST.spots || inner < LEAST.inner || cars.length < CARS) throw new Error(`${name}: арена не годится`);
-  return { name, center, spots, cars };
+  return { name, kind, center, radius: RADIUS, spots, cars };
 };
 
 const float = (value) => {
@@ -142,21 +199,34 @@ const float = (value) => {
 const list = (items) => items.map((item) => `${item},`).join('\n');
 const rust = (arenas) => `// Создано из данных города командой node client/scripts/arenas.mjs, руками не править.
 
-/// Место боя: круг радиусом 600 метров вокруг центра. y растёт на север, курс считается от севера по часовой стрелке.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Center,
+    District,
+    /// Маленькое место внутри стен, без машин.
+    Tight,
+}
+
+/// Место боя. y растёт на север, курс считается от севера по часовой стрелке.
 #[derive(Debug)]
 pub struct Arena {
     pub name: &'static str,
+    pub kind: Kind,
     pub center: (f32, f32),
-    /// Точки на тротуарах.
+    /// Радиус первого круга.
+    pub radius: f32,
+    /// Точки, где можно встать и куда сходится круг.
     pub spots: &'static [(f32, f32)],
     /// Машины у обочины: x, y, высота, курс.
     pub cars: &'static [(f32, f32, f32, f32)],
 }
 
 pub const ARENAS: &[Arena] = &[
-${list(arenas.map(({ name, center, spots, cars }) => `Arena {
+${list(arenas.map(({ name, kind, center, radius, spots, cars }) => `Arena {
 name: "${name}",
+kind: Kind::${kind},
 center: (${center.map(float)}),
+radius: ${float(radius)},
 spots: &[${list(spots.map(({ x, y }) => `(${float(x)}, ${float(y)})`))}],
 cars: &[${list(cars.map(({ x, y, yaw }) => `(${float(x)}, ${float(y)}, ${float(GROUND)}, ${float(yaw)})`))}],
 }`))}
@@ -164,5 +234,5 @@ cars: &[${list(cars.map(({ x, y, yaw }) => `(${float(x)}, ${float(y)}, ${float(G
 `;
 
 const path = fileURLToPath(new URL('../../server/src/arenas.rs', import.meta.url));
-writeFileSync(path, rust(PLACES.map(createArena)));
+writeFileSync(path, rust([...CENTER.map(createArena('Center')), ...DISTRICTS.map(createArena('District')), ...TIGHT.map(createTight)]));
 execFileSync('rustfmt', ['--edition', '2024', '--config-path', fileURLToPath(new URL('../../server/', import.meta.url)), path]);

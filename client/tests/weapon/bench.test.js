@@ -12,6 +12,7 @@ const move = (rig, x, y) => {
   Object.defineProperties(event, { movementX: { value: x }, movementY: { value: y } });
   rig.send(event);
 };
+const handSeen = (rig) => rig.drawFrame().some(({ mesh }) => mesh === 'hand');
 const letGo = (rig) => rig.send(new KeyboardEvent('keyup', { code: 'KeyX', bubbles: true }));
 const start = async () => {
   const rig = await startRig();
@@ -63,6 +64,24 @@ test('Inspect_KeyHeld_StopsLookingAndShooting', async () => {
 
   // Assert
   assert.deepEqual([rig.weapon.bench.open, rig.weapon.lookSpeed(), rig.shots.length], [true, 0, 0]);
+});
+
+test('Inspect_Opened_LeftHandLeavesViewAndReturns', async () => {
+  // Arrange
+  const rig = await start();
+  rig.seconds(1);
+
+  // Act
+  const seen = [handSeen(rig)];
+  rig.key('KeyX');
+  rig.seconds(0.6);
+  seen.push(handSeen(rig));
+  letGo(rig);
+  rig.seconds(0.6);
+  seen.push(handSeen(rig));
+
+  // Assert
+  assert.deepEqual(seen, [true, false, true]);
 });
 
 test('Inspect_KeyHeldAndReleased_Closes', async () => {
@@ -133,7 +152,7 @@ test('Choose_ShortMagazine_FitsItAndKeepsAllRounds', async () => {
 
   // Assert
   assert.deepEqual(rig.weapon.ammo.rifle, { loaded: 20, reserve: 130 });
-  assert.deepEqual(rig.soundNames(), ['rifle-magazineOut', 'rifle-magazineIn']);
+  assert.deepEqual(rig.soundNames(), ['rifle-magazineIn']);
 });
 
 test('Shoot_WithSuppressor_IsQuietAndTellsSo', async () => {
@@ -153,7 +172,7 @@ test('Shoot_WithSuppressor_IsQuietAndTellsSo', async () => {
   // Assert
   assert.equal(rig.shots.length, 1);
   assert.equal(rig.shots[0].quiet, true);
-  assert.ok(rig.soundNames().includes('mp9-shot'));
+  assert.ok(rig.soundNames().some((name) => name.startsWith('rifle-suppressed')));
 });
 
 test('Reload_LongMagazine_LoadsFortyFive', async () => {
