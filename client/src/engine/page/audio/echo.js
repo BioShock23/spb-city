@@ -2,10 +2,10 @@ import { makeImpulse } from './impulse.js';
 
 /** двор-колодец гудит плотно, улица отвечает от фасадов напротив, с открытого места доходит только далёкий раскат */
 const PLACES = {
-  yard: { level: 2.1, seconds: 1.8, decay: 1.7, delay: 0.012, bright: 0.75, dark: 0.12, echoes: [[0.021, 1.6, -0.7], [0.034, 1.4, 0.8], [0.055, 1, -0.3], [0.081, 0.8, 0.5]] },
-  street: { level: 1.7, seconds: 2.2, decay: 1.9, delay: 0.045, bright: 0.4, dark: 0.05, echoes: [[0.062, 1.8, -0.9], [0.088, 1.6, 0.9], [0.17, 1, -0.6], [0.235, 0.8, 0.7], [0.34, 0.5, 0]] },
-  open: { level: 0.8, seconds: 2.8, decay: 2.8, delay: 0.26, bright: 0.1, dark: 0.02, echoes: [[0.42, 0.9, 0.6], [0.66, 0.7, -0.7], [1.05, 0.5, 0.3]] },
-  hall: { level: 1.8, seconds: 2.6, decay: 2.6, delay: 0.02, bright: 0.45, dark: 0.1, echoes: [[0.03, 1, -0.5], [0.05, 1, 0.5], [0.12, 0.7, 0]] },
+  yard: { level: 1.2, seconds: 1.2, decay: 1.15, delay: 0.012, bright: 0.75, dark: 0.12, echoes: [[0.021, 1.6, -0.7], [0.034, 1.4, 0.8], [0.055, 1, -0.3], [0.081, 0.8, 0.5]] },
+  street: { level: 0.95, seconds: 1.5, decay: 1.4, delay: 0.045, bright: 0.4, dark: 0.05, echoes: [[0.062, 1.8, -0.9], [0.088, 1.6, 0.9], [0.17, 1, -0.6], [0.235, 0.8, 0.7], [0.34, 0.5, 0]] },
+  open: { level: 0.42, seconds: 2.3, decay: 2.2, delay: 0.26, bright: 0.1, dark: 0.02, echoes: [[0.42, 0.9, 0.6], [0.66, 0.7, -0.7], [1.05, 0.5, 0.3]] },
+  hall: { level: 1.1, seconds: 2.1, decay: 2.0, delay: 0.02, bright: 0.45, dark: 0.1, echoes: [[0.03, 1, -0.5], [0.05, 1, 0.5], [0.12, 0.7, 0]] },
 };
 const TURN = 0.35;
 const UNHEARD = 0.01;
