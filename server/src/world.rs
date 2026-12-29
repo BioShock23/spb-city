@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
 
-use crate::crates::is_near;
-use crate::health::Health;
-use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Shot, Take};
+use crate::health::{Health, Rules};
+use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Shot};
 use crate::weapons::rules;
 
 const NAME_LENGTH: usize = 20;
@@ -26,6 +25,9 @@ pub struct Limits {
 
 struct Player {
     name: String,
+    bot: bool,
+    /// Выбыл из боя: сам видит всё, его не видит никто.
+    out: bool,
     motion: Option<Motion>,
     heard: f64,
     health: Health,
@@ -65,10 +67,16 @@ impl Player {
         self.health.level(now).ceil() as u8
     }
 
-    fn vulnerable(&self, now: f64) -> bool {
-        let there = |motion: &Motion| matches!(motion.mode, Mode::Walk | Mode::Car);
-        self.motion.as_ref().is_some_and(there)
-            && now - self.heard < AWAY
+    fn visible(&self) -> Option<&Motion> {
+        self.motion
+            .as_ref()
+            .filter(|motion| !self.out && motion.mode != Mode::Plane)
+    }
+
+    fn vulnerable(&self, now: f64, rules: Rules) -> bool {
+        let there = |motion: &Motion| matches!(motion.mode, Mode::Walk | Mode::Car | Mode::Glide);
+        self.visible().is_some_and(there)
+            && (rules == Rules::Mortal || now - self.heard < AWAY)
             && self.health.alive(now)
             && !self.health.shielded(now)
     }
@@ -84,14 +92,25 @@ impl Police {
 
 pub struct World {
     limits: Limits,
+    rules: Rules,
     players: BTreeMap<PlayerId, Player>,
     last: PlayerId,
 }
 
 impl World {
     pub fn new(limits: Limits) -> Self {
+        Self::with_rules(limits, Rules::Reviving)
+    }
+
+    /// Мир боя: здоровье само не растёт, жизнь одна.
+    pub fn mortal(limits: Limits) -> Self {
+        Self::with_rules(limits, Rules::Mortal)
+    }
+
+    fn with_rules(limits: Limits, rules: Rules) -> Self {
         Self {
             limits,
+            rules,
             players: BTreeMap::new(),
             last: 0,
         }
@@ -102,6 +121,14 @@ impl World {
     }
 
     pub fn join(&mut self, name: &str) -> Option<Person> {
+        self.add(name, false)
+    }
+
+    pub fn join_bot(&mut self, name: &str) -> Option<Person> {
+        self.add(name, true)
+    }
+
+    fn add(&mut self, name: &str, bot: bool) -> Option<Person> {
         if self.players.len() >= self.limits.players {
             return None;
         }
@@ -112,15 +139,17 @@ impl World {
             id,
             Player {
                 name: name.clone(),
+                bot,
+                out: false,
                 motion: None,
                 heard: 0.0,
-                health: Health::default(),
+                health: Health::new(self.rules),
                 ready: 0.0,
                 police: Police::default(),
                 stars: 0,
             },
         );
-        Some(Person { id, name, bot: false })
+        Some(Person { id, name, bot })
     }
 
     pub fn leave(&mut self, id: PlayerId) -> bool {
@@ -195,12 +224,44 @@ impl World {
         (now - player.heard < AWAY && motion.mode == Mode::Car).then_some(motion)
     }
 
-    /// Может ли игрок открыть ящик в этой клетке: жив, идёт пешком и стоит рядом.
-    pub fn reaches(&self, id: PlayerId, cell: &Take, now: f64) -> bool {
-        self.players.get(&id).is_some_and(|player| {
-            let near = |motion: &Motion| motion.mode == Mode::Walk && is_near(cell, motion.x, motion.y);
-            player.health.alive(now) && player.motion.as_ref().is_some_and(near)
-        })
+    /// Где стоит игрок, если он жив и идёт пешком: только такой открывает ящики и поднимает вещи.
+    pub fn on_foot(&self, id: PlayerId, now: f64) -> Option<(f32, f32)> {
+        let player = self.players.get(&id)?;
+        let motion = player.visible().filter(|motion| motion.mode == Mode::Walk)?;
+        player.health.alive(now).then_some((motion.x, motion.y))
+    }
+
+    pub fn motion(&self, id: PlayerId) -> Option<&Motion> {
+        self.players.get(&id)?.motion.as_ref()
+    }
+
+    /// Давно ли игрок рассказывал о себе.
+    pub fn silence(&self, id: PlayerId, now: f64) -> f64 {
+        self.players.get(&id).map_or(f64::INFINITY, |player| now - player.heard)
+    }
+
+    /// Ставит игрока туда, куда решил сервер.
+    pub fn put(&mut self, id: PlayerId, motion: Motion) {
+        if let Some(player) = self.players.get_mut(&id) {
+            player.motion = Some(motion);
+        }
+    }
+
+    /// Выбывший остаётся зрителем.
+    pub fn retire(&mut self, id: PlayerId) {
+        if let Some(player) = self.players.get_mut(&id) {
+            player.out = true;
+        }
+    }
+
+    pub fn level(&self, id: PlayerId, now: f64) -> u8 {
+        self.players.get(&id).map_or(0, |player| player.level(now))
+    }
+
+    pub fn heal(&mut self, id: PlayerId, amount: u8, now: f64) {
+        if let Some(player) = self.players.get_mut(&id) {
+            player.health.raise(amount.into(), now);
+        }
     }
 
     pub fn harm(&mut self, id: PlayerId, left: u8, now: f64) {
@@ -212,12 +273,13 @@ impl World {
     /// Раны от выстрела или None, если такого выстрела быть не могло.
     pub fn shoot(&mut self, id: PlayerId, shot: &Shot, now: f64) -> Option<Harmed> {
         let rules = rules(shot.weapon)?;
+        let rules_of_life = self.rules;
         let honest = (1..=rules.rays).contains(&shot.rays.len()) && shot.rays.iter().all(in_city);
         let shooter = self.players.get_mut(&id)?;
         if !honest || !shooter.health.alive(now) || shooter.ready > now + HASTE {
             return None;
         }
-        let from = shooter.motion.clone()?;
+        let from = shooter.visible().filter(|motion| motion.mode != Mode::Glide)?.clone();
         shooter.ready = shooter.ready.max(now) + rules.interval;
         shooter.health.fight();
 
@@ -251,7 +313,7 @@ impl World {
                 }
                 continue;
             }
-            if !player.vulnerable(now) {
+            if !player.vulnerable(now, rules_of_life) {
                 continue;
             }
             let damage = player.motion.as_ref().map_or(0.0, |motion| damage(motion, count));
@@ -270,9 +332,11 @@ impl World {
         let Some(own) = self.players.get(&id).and_then(|player| player.motion.as_ref()) else {
             return Vec::new();
         };
-        self.moving()
-            .filter(|&(other, motion)| other != id && (motion.x - own.x).hypot(motion.y - own.y) <= self.limits.sight)
-            .map(|(other, _)| other)
+        let near = |motion: &Motion| (motion.x - own.x).hypot(motion.y - own.y) <= self.limits.sight;
+        self.players
+            .iter()
+            .filter(|&(&other, player)| other != id && player.motion.as_ref().is_some_and(near))
+            .map(|(&other, _)| other)
             .collect()
     }
 
@@ -282,7 +346,7 @@ impl World {
             .map(|(&id, player)| Person {
                 id,
                 name: player.name.clone(),
-                bot: false,
+                bot: player.bot,
             })
             .collect()
     }
@@ -292,7 +356,7 @@ impl World {
             return Vec::new();
         };
         let mut near: Vec<_> = self
-            .moving()
+            .shown()
             .filter(|&(other, _)| other != id)
             .map(|(other, motion)| ((motion.x - own.x).hypot(motion.y - own.y), other, motion))
             .filter(|&(distance, ..)| distance <= self.limits.sight)
@@ -310,7 +374,7 @@ impl World {
     }
 
     pub fn dots(&self) -> Vec<Dot> {
-        self.moving()
+        self.shown()
             .map(|(id, motion)| Dot {
                 id,
                 mode: motion.mode,
@@ -320,10 +384,10 @@ impl World {
             .collect()
     }
 
-    fn moving(&self) -> impl Iterator<Item = (PlayerId, &Motion)> {
+    fn shown(&self) -> impl Iterator<Item = (PlayerId, &Motion)> {
         self.players
             .iter()
-            .filter_map(|(&id, player)| Some((id, player.motion.as_ref()?)))
+            .filter_map(|(&id, player)| Some((id, player.visible()?)))
     }
 
     fn free_id(&self) -> Option<PlayerId> {
@@ -653,5 +717,52 @@ mod tests {
             .filter(|&at| world.shoot(1, &shot(Weapon::Rifle, &[0]), f64::from(at)).is_some())
             .count();
         assert!((12..=17).contains(&accepted), "{accepted}");
+    }
+
+    #[test]
+    fn passenger_and_retired_see_but_are_not_seen_and_not_wounded() {
+        // Arrange
+        let mut world = World::mortal(LIMITS);
+        for x in [0.0, 5.0, 10.0, 15.0] {
+            let id = world.join("").unwrap().id;
+            world.travel(id, motion(x, 0.0, 0.0), 0.0);
+        }
+        let plane = Motion {
+            mode: Mode::Plane,
+            ..motion(5.0, 0.0, 0.0)
+        };
+
+        // Act
+        world.travel(2, plane, 0.0);
+        world.retire(3);
+
+        // Assert
+        assert_eq!(ids(&world.neighbors(1, 0.0)), [4]);
+        assert_eq!(ids(&world.neighbors(2, 0.0)), [1, 4]);
+        assert_eq!(world.dots().len(), 2);
+        assert_eq!(world.witnesses(1), [2, 3, 4]);
+        assert_eq!(
+            left(&mut world, &shot(Weapon::Shotgun, &[2, 3, 4]), 0.0),
+            Some(vec![93])
+        );
+        assert_eq!(world.shoot(2, &shot(Weapon::Pistol, &[1]), 0.0), None);
+        assert_eq!(world.shoot(3, &shot(Weapon::Pistol, &[1]), 0.0), None);
+    }
+
+    #[test]
+    fn glider_is_wounded_but_does_not_shoot() {
+        // Arrange
+        let mut world = world_at(&[0.0, 5.0]);
+        let glide = Motion {
+            mode: Mode::Glide,
+            ..motion(5.0, 0.0, 0.0)
+        };
+
+        // Act
+        world.travel(2, glide, 0.0);
+
+        // Assert
+        assert_eq!(left(&mut world, &shot(Weapon::Pistol, &[2]), 0.0), Some(vec![74]));
+        assert_eq!(world.shoot(2, &shot(Weapon::Pistol, &[1]), 0.0), None);
     }
 }
