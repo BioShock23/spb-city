@@ -1,6 +1,7 @@
 import { everyFrame } from '../shared/frame.js';
 import { SCREENS } from '../ui/screens.js';
 import { createCars } from './cars.js';
+import { createCity } from './city.js';
 import { createClock } from './clock.js';
 import { createFight } from './fight.js';
 import { createFigures } from './figures.js';
@@ -29,6 +30,7 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
   const state = { once: false, refused: null, pings: 0, pinged: 0 };
   let link = null;
   const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)) };
+  const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
   const fight = createFight({ game, weapon, health, peers, figures, cars, send, onStruck });
 
   const receive = (message) => {
@@ -43,6 +45,8 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
     }
     fight.receive[message.type]?.(message);
     status.tell(peers.receive(message));
+    if (message.type === 'welcome') city.enter(message.city);
+    else if (message.type === 'city') city.receive(message);
   };
 
   const checkClock = (now) => {
@@ -75,6 +79,7 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
     if (link.ready) {
       checkClock(now);
       report(now);
+      city.step(now);
     }
     draw(dt);
     fight.step(dt);

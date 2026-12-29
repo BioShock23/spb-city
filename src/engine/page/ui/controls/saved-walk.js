@@ -46,12 +46,12 @@ export function setupSavedWalk() {
     returnButton.textContent = lastWalk.n ? 'Вернуться: ' + lastWalk.n : 'Вернуться на место';
     enterCityState.savedPlace = lastWalk;
     returnButton.onclick = () => {
+      if (timeOfDayPresets[lastWalk.t]) {
+        setTimeOfDay(lastWalk.t);
+      }
       enterCity();
       jumpWhenReady(lastWalk.x, lastWalk.y, () => {
-        if (timeOfDayPresets[lastWalk.t]) {
-          setTimeOfDay(lastWalk.t);
-          snapSky();
-        }
+        snapSky();
         placePlayer(lastWalk.x, lastWalk.y, lastWalk.a);
         setPlayerMode('walk');
       });

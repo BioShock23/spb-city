@@ -47,6 +47,22 @@ macro_rules! number {
 }
 number!(u8, u16, f32, f64);
 
+impl Wire for bool {
+    fn write(&self, out: &mut Vec<u8>) {
+        out.push((*self).into());
+    }
+    fn read(input: &mut &[u8]) -> Result<Self, Malformed> {
+        match u8::read(input)? {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err(Malformed),
+        }
+    }
+    fn shape() -> Shape {
+        Shape::Plain("bool")
+    }
+}
+
 impl Wire for String {
     fn write(&self, out: &mut Vec<u8>) {
         let length = self.floor_char_boundary(u8::MAX.into());

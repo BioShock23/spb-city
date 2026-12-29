@@ -12,6 +12,11 @@ export const u16 = number('Uint16', 2);
 export const f32 = number('Float32', 4);
 export const f64 = number('Float64', 8);
 
+export const bool = {
+  write: (out, value) => u8.write(out, value ? 1 : 0),
+  read: (input) => u8.read(input) === 1,
+};
+
 export const angle = {
   write: (out, value) => u16.write(out, Math.round((value / TURN) * STEPS) & (STEPS - 1)),
   read(input) {

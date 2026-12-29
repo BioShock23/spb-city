@@ -14,6 +14,7 @@ export const groundHeightState = {
   isInsidePier: undefined,
   bridgeRaise: 0,
   bridgeRaiseGoal: 0,
+  isBridgeRaisedByPlayers: false,
   palaceBridge: undefined,
 };
 
@@ -262,23 +263,37 @@ export function addressInFront(x, y) {
   return address;
 }
 
-/** разводит или сводит мост и подводит к нему игрока */
-export function togglePalaceBridge() {
-  if (placementState.playerMode == 'sub') {
-    placementState.playerMode = 'walk';
+const distanceToPalaceBridge = () => vectorLength(player.x + 430, player.y - 240);
+
+/** разводит или сводит мост, пешехода с моста убирает на берег */
+export function raisePalaceBridge(isRaised) {
+  groundHeightState.isBridgeRaisedByPlayers = isRaised;
+  if (isRaised == !!groundHeightState.bridgeRaiseGoal) {
+    return;
   }
-  groundHeightState.bridgeRaiseGoal = groundHeightState.bridgeRaiseGoal ? 0 : 1;
+  groundHeightState.bridgeRaiseGoal = isRaised ? 1 : 0;
   queryElement('#bbr').classList.toggle('on', !!groundHeightState.bridgeRaiseGoal);
   showToast(groundHeightState.bridgeRaiseGoal ? 'Дворцовый мост разводится, идёт бриг с алыми парусами' : 'Дворцовый мост сводится');
   if (groundHeightState.bridgeRaiseGoal) {
     launchShip();
     riverFestivalState.burstDelay = 8;
   }
-  const distance = vectorLength(player.x + 430, player.y - 240);
+  if (isRaised && placementState.playerMode == 'walk' && distanceToPalaceBridge() < 130) {
+    placePlayer(-262, 196, 287);
+  }
+}
+
+/** разводит или сводит мост и подводит к нему игрока */
+export function togglePalaceBridge() {
+  if (placementState.playerMode == 'sub') {
+    placementState.playerMode = 'walk';
+  }
+  raisePalaceBridge(!groundHeightState.bridgeRaiseGoal);
+  const distance = distanceToPalaceBridge();
   if (
     groundHeightState.bridgeRaiseGoal &&
     placementState.playerMode != 'boat' &&
-    (distance > 900 || (placementState.playerMode == 'walk' && (distance < 130 || distance > 450)))
+    (distance > 900 || (placementState.playerMode == 'walk' && distance > 450))
   ) {
     if (placementState.playerMode == 'fly') {
       setPlayerMode('walk');

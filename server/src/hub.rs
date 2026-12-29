@@ -8,8 +8,10 @@ use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior, interval};
 use tracing::info;
 
+use crate::city::{Outcome, SharedCity};
 use crate::protocol::{
-    ClientMessage, Died, Fired, Left, Motion, Overview, PlayerId, Pong, ServerMessage, Shot, Snapshot, Struck, Welcome,
+    Change, ClientMessage, Died, Fired, Left, Motion, Overview, PlayerId, Pong, ServerMessage, Shot, Snapshot, Struck,
+    Welcome,
 };
 use crate::world::{Limits, World};
 
@@ -38,6 +40,10 @@ enum Command {
     Harm {
         id: PlayerId,
         left: u8,
+    },
+    Change {
+        id: PlayerId,
+        change: Change,
     },
     Leave {
         id: PlayerId,
@@ -88,6 +94,7 @@ impl Hub {
         let online = Arc::new(AtomicUsize::new(0));
         let room = Room {
             world: World::new(limits),
+            city: SharedCity::default(),
             outboxes: BTreeMap::new(),
             started: Instant::now(),
             tick,
@@ -117,6 +124,7 @@ impl Hub {
             ClientMessage::Ping(ping) => Command::Ping { id, stamp: ping.stamp },
             ClientMessage::Shoot(shot) => Command::Shoot { id, shot },
             ClientMessage::Harm(harm) => Command::Harm { id, left: harm.left },
+            ClientMessage::Change(change) => Command::Change { id, change },
             ClientMessage::Hello(_) => return,
         };
         let _ = self.commands.send(command).await;
@@ -129,6 +137,7 @@ impl Hub {
 
 struct Room {
     world: World,
+    city: SharedCity,
     outboxes: BTreeMap<PlayerId, Outbox>,
     started: Instant,
     tick: Duration,
@@ -184,6 +193,7 @@ impl Room {
                 let now = self.now();
                 self.world.harm(id, left, now);
             }
+            Command::Change { id, change } => self.change(id, change),
             Command::Leave { id } => self.leave(id),
         }
     }
@@ -213,6 +223,17 @@ impl Room {
         }
     }
 
+    /// Не вышло сменить: игрок всё равно узнаёт, как в городе на самом деле.
+    fn change(&mut self, id: PlayerId, change: Change) {
+        let outcome = self.city.change(id, change, self.now());
+        let Some(city) = self.city.show() else { return };
+        let message = ServerMessage::City(city);
+        match outcome {
+            Outcome::Changed => self.announce(&message),
+            Outcome::Kept => self.tell(id, message.encode().into()),
+        }
+    }
+
     fn join(&mut self, name: &str) -> Option<(PlayerId, Inbox)> {
         let people = self.world.people();
         let person = self.world.join(name)?;
@@ -225,6 +246,7 @@ impl Room {
             time: self.now(),
             tick: self.tick.as_millis() as u16,
             people,
+            city: self.city.show().into_iter().collect(),
         };
         self.tell(id, ServerMessage::Welcome(welcome).encode().into());
         Some((id, inbox))
@@ -234,6 +256,9 @@ impl Room {
         self.outboxes.remove(&id);
         if self.world.leave(id) {
             self.announce(&ServerMessage::Left(Left { id }));
+        }
+        if self.world.count() == 0 {
+            self.city.forget();
         }
     }
 

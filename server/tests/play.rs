@@ -5,8 +5,8 @@ use futures_util::{SinkExt, StreamExt};
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
-    ClientMessage, Harm, Hello, Mode, Motion, Ping, Ray, Reason, ServerMessage, Shot, Snapshot, VERSION, Weapon,
-    Welcome,
+    Change, City, ClientMessage, Daytime, Harm, Hello, Mode, Motion, Ping, Ray, Reason, Scene, ServerMessage, Shot,
+    Snapshot, VERSION, Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -196,6 +196,45 @@ async fn shots_are_seen_wound_and_kill() {
         let died = died.await;
         assert_eq!((died.id, died.by, died.weapon), (met.id, own.id, Weapon::Pistol));
     }
+}
+
+fn weather(weather: Weather) -> ClientMessage {
+    ClientMessage::Change(Change {
+        scene: Scene {
+            daytime: Daytime::Day,
+            weather,
+            flooded: false,
+            raised: true,
+        },
+        salute: false,
+    })
+}
+
+async fn city(client: &mut Client) -> (u16, Weather) {
+    let city = client.find(|message| match message {
+        ServerMessage::City(city) => Some(city),
+        _ => None,
+    });
+    let City { by, scene, .. } = city.await;
+    (by, scene.weather)
+}
+
+#[tokio::test]
+async fn weather_is_one_for_all_and_newcomers_get_it() {
+    let address = start(10).await;
+    let (mut first, own) = Client::enter(address, "Аня").await;
+    assert_eq!(own.city, []);
+    first.send(weather(Weather::Clear)).await;
+    city(&mut first).await;
+    let (mut second, met) = Client::enter(address, "Боря").await;
+    assert_eq!(met.city[0].scene.weather, Weather::Clear);
+
+    second.send(weather(Weather::Storm)).await;
+    for client in [&mut first, &mut second] {
+        assert_eq!(city(client).await, (met.id, Weather::Storm));
+    }
+    first.send(weather(Weather::Fog)).await;
+    assert_eq!(city(&mut first).await, (met.id, Weather::Storm));
 }
 
 #[tokio::test]

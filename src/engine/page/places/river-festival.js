@@ -107,6 +107,7 @@ export function startScarletSails() {
   riverFestivalState.shipState = null;
   groundHeightState.bridgeRaise = 0;
   groundHeightState.bridgeRaiseGoal = 1;
+  groundHeightState.isBridgeRaisedByPlayers = true;
   queryElement('#bbr').classList.add('on');
   launchShip(0.95);
   placementState.playerMode = 'fly';
@@ -125,6 +126,20 @@ export function startScarletSails() {
 
 let fireworksTimeLeft = -9;
 
+const FIREWORKS_SECONDS = 62;
+
+export const fireworksLeft = () => Math.max(0, fireworksTimeLeft);
+
+/** салют на столько секунд, ноль прекращает его */
+export function playFireworks(seconds) {
+  fireworksTimeLeft = seconds;
+  riverFestivalState.burstDelay = 1.2;
+  queryElement('#bfw').classList.toggle('on', seconds > 0);
+  if (seconds > 0) {
+    showToast('Салют над Невой');
+  }
+}
+
 /** запускает салют над Невой или прекращает его */
 export function toggleFireworks() {
   enterCity();
@@ -138,8 +153,7 @@ export function toggleFireworks() {
     placementState.playerMode = 'walk';
   }
   if (fireworksTimeLeft > 0) {
-    fireworksTimeLeft = 0;
-    queryElement('#bfw').classList.remove('on');
+    playFireworks(0);
     return;
   }
   if (dayStateState.isRaining) {
@@ -154,10 +168,7 @@ export function toggleFireworks() {
     placePlayer(-262, 196, 340);
     player.pitch = 0.2;
   }
-  fireworksTimeLeft = 62;
-  riverFestivalState.burstDelay = 1.2;
-  queryElement('#bfw').classList.add('on');
-  showToast('Салют над Невой');
+  playFireworks(FIREWORKS_SECONDS);
 }
 
 /** выпускает залпы большого салюта */

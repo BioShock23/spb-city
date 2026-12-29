@@ -2,8 +2,9 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    ClientMessage, Died, Dot, Fired, Harm, Hello, Left, Mode, Motion, Neighbor, Overview, Person, Ping, Pong, Ray,
-    Reason, Refused, ServerMessage, Shot, Snapshot, Struck, VERSION, Weapon, Welcome,
+    Change, City, ClientMessage, Daytime, Died, Dot, Fired, Harm, Hello, Left, Mode, Motion, Neighbor, Overview,
+    Person, Ping, Pong, Ray, Reason, Refused, Scene, ServerMessage, Shot, Snapshot, Struck, VERSION, Weapon, Weather,
+    Welcome,
 };
 use crate::wire::{Angle, Shape};
 
@@ -106,6 +107,17 @@ pub fn examples() -> String {
         height: 1.25,
         target: 9,
     }];
+    let scene = Scene {
+        daytime: Daytime::White,
+        weather: Weather::Storm,
+        flooded: true,
+        raised: false,
+    };
+    let city = City {
+        by: 3,
+        scene: scene.clone(),
+        salute: 1500.5,
+    };
     let lines = [
         (
             "hello",
@@ -126,6 +138,8 @@ pub fn examples() -> String {
             .encode(),
         ),
         ("harm", ClientMessage::Harm(Harm { left: 70 }).encode()),
+        ("change", ClientMessage::Change(Change { scene, salute: true }).encode()),
+        ("city", ServerMessage::City(city.clone()).encode()),
         (
             "fired",
             ServerMessage::Fired(Fired {
@@ -152,6 +166,7 @@ pub fn examples() -> String {
                 time: 99.5,
                 tick: 50,
                 people: vec![person.clone()],
+                city: vec![city],
             })
             .encode(),
         ),

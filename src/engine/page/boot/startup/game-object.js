@@ -2,13 +2,21 @@ import { tileIndexAt } from '../../../shared/city/grid.js';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.js';
 import { photoLook } from '../../camera/film-look.js';
 import { startTrailer, trailerSessionState, videoRecorder } from '../../cinema/trailer-session.js';
-import { addressInFront, groundHeightAt, groundHeightState, isWaterAt, roadDeckHeightAt, streetNameAt } from '../../city/ground-height.js';
+import {
+  addressInFront,
+  groundHeightAt,
+  groundHeightState,
+  isWaterAt,
+  raisePalaceBridge,
+  roadDeckHeightAt,
+  streetNameAt,
+} from '../../city/ground-height.js';
 import { landmarkEntries, landmarkLodState } from '../../landmarks/landmark-lod.js';
 import { sidewalkOffsetForDebug } from '../../people/sidewalks.js';
 import { shownSitters } from '../../people/sitters.js';
 import { walkers, walkersState } from '../../people/walkers/kit.js';
 import { openPhotoMode, photoSessionState } from '../../photo/photo-session.js';
-import { launchShip, riverFestivalState, startScarletSails, toggleFireworks } from '../../places/river-festival.js';
+import { fireworksLeft, launchShip, playFireworks, riverFestivalState, startScarletSails, toggleFireworks } from '../../places/river-festival.js';
 import { boatObstacles, enterBoat, findBoatSpot, pushBoatOffShips } from '../../player/boat-mode.js';
 import { collideWithParkedCars, isInsideBuilding, isInsideLandmark, wallSegmentsOf } from '../../player/collision.js';
 import { enterMetro, leaveMetro, metroModeState, rideToStation } from '../../player/metro-mode.js';
@@ -72,7 +80,7 @@ import { hudState, updateHud } from '../../ui/hud.js';
 import { landmarkLabels } from '../../ui/landmark-labels.js';
 import { searchPlaces } from '../../ui/place-search.js';
 import { FLOOD_WATER_LEVEL, NORMAL_WATER_LEVEL, canBoatBeAt, floodState, toggleFlood } from '../../water/flood.js';
-import { currentSky, setRain, setTimeOfDay, setWeather, skyAtHour, weather } from '../../weather/day-state.js';
+import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, skyAtHour, weather } from '../../weather/day-state.js';
 import { coverWithSnapshot, isVeilUp } from '../enter-city.js';
 import {
   applyQuality,
@@ -236,6 +244,13 @@ const describeCity = (loading) => ({
     sharedUniforms.uWl.value = floodState.waterLevel;
   },
   setFlood: toggleFlood,
+  get flooded() {
+    return floodState.isFlooding;
+  },
+  raiseBridge: raisePalaceBridge,
+  get bridgeRaised() {
+    return groundHeightState.isBridgeRaisedByPlayers;
+  },
   bridge: (openness) => {
     groundHeightState.bridgeRaise = groundHeightState.bridgeRaiseGoal = openness;
   },
@@ -295,6 +310,10 @@ const describeStreet = () => ({
   DNX: () => hudState.localDetailsHud,
   meme: goToPlace,
   salute: toggleFireworks,
+  playSalute: playFireworks,
+  get saluteLeft() {
+    return fireworksLeft();
+  },
   sails: startScarletSails,
   sailsGo: launchShip,
   get ship() {
@@ -309,6 +328,9 @@ const describeStreet = () => ({
   WX: weather,
   setWeather,
   setTime: setTimeOfDay,
+  get daytime() {
+    return dayStateState.timeOfDayKey;
+  },
   setRain,
   get cur() {
     return currentSky;

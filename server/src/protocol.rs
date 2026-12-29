@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 2;
+pub const VERSION: u16 = 3;
 
 pub type PlayerId = u16;
 
@@ -21,6 +21,25 @@ choice!(Weapon {
     Shotgun
 });
 choice!(Reason { Version, Full });
+choice!(Daytime {
+    Dawn,
+    Day,
+    Dusk,
+    Autumn,
+    White,
+    Night,
+    Winter,
+    Frost
+});
+choice!(Weather {
+    Clear,
+    Cloud,
+    Rain,
+    Storm,
+    Fog,
+    Snow,
+    Aurora
+});
 
 record!(Motion {
     at: f64,
@@ -49,12 +68,33 @@ record!(Ray {
 });
 record!(Shot { weapon: Weapon, rays: Vec<Ray> });
 record!(Harm { left: u8 });
+record!(Scene {
+    daytime: Daytime,
+    weather: Weather,
+    flooded: bool,
+    raised: bool
+});
+record!(Change {
+    scene: Scene,
+    salute: bool
+});
 
 record!(Person {
     id: PlayerId,
     name: String
 });
-record!(Welcome { id: PlayerId, time: f64, tick: u16, people: Vec<Person> });
+record!(City {
+    by: PlayerId,
+    scene: Scene,
+    salute: f64
+});
+record!(Welcome {
+    id: PlayerId,
+    time: f64,
+    tick: u16,
+    people: Vec<Person>,
+    city: Vec<City>
+});
 record!(Left { id: PlayerId });
 record!(Neighbor {
     id: PlayerId,
@@ -85,6 +125,7 @@ messages!(ClientMessage {
     3 => Ping(Ping),
     4 => Shoot(Shot),
     5 => Harm(Harm),
+    6 => Change(Change),
 });
 
 messages!(ServerMessage {
@@ -98,6 +139,7 @@ messages!(ServerMessage {
     8 => Fired(Fired),
     9 => Struck(Struck),
     10 => Died(Died),
+    11 => City(City),
 });
 
 #[cfg(test)]
