@@ -1,20 +1,10 @@
 import { trafficLightState } from '../signals.js';
+import { revokeGrant } from './junction-grants.js';
 import { stopAccel } from './obstacles.js';
 
 const { min, max } = Math;
 
 const NO_LIMIT = 99;
-
-/** отзывает разрешение на проезд перекрёстков, выданное вместе с этим */
-export const revokeGrant = (car, revoked) => {
-  car.gr = car.gr.filter((grant) => {
-    if (grant.Z !== revoked.Z) {
-      return true;
-    }
-    grant.cl.in.delete(car);
-    return false;
-  });
-};
 
 /** торможение перед перекрёстком, на проезд которого ещё нет разрешения */
 const junctionAccel = (car, pace, time) => {
