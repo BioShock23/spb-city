@@ -36,6 +36,9 @@ const parked = [
 ];
 const walker = (x, y, extra) => ({ x, y, z: 0, yaw: 0.5, v: 1.2, c: 1.1, sit: 0, hop: 0, jolt: 0, ...extra });
 
+/** У процессоров расходится последний бит дробных чисел, поэтому хеш считается по округлённым. */
+const sameOnAnyProcessor = (value) => Math.round(value * 1e6) / 1e6 + 0;
+
 const stand = (mock, options) => {
   const street = createLooseStreet(mock, { spots, parked, ...options });
   const props = createLooseProps(street.context);
@@ -51,7 +54,7 @@ const stand = (mock, options) => {
       ...drawn(props.mesh),
       bodies: digest(
         ...props.ph.B.filter((body) => body.on).map(({ x, y, z, vx, vy, vz, wx, wy, wz }) =>
-          Float64Array.of(x, y, z, vx, vy, vz, wx, wy, wz),
+          Float64Array.of(x, y, z, vx, vy, vz, wx, wy, wz).map(sameOnAnyProcessor),
         ),
       ),
       cloth: props.cloth.tris,
