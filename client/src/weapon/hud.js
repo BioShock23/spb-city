@@ -32,7 +32,7 @@ const createElements = () => {
 /** Запас аптечек под списком оружия. */
 const createKitsRow = () => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: BATTLE_STYLE }));
-  const row = createElement('div', 'kits', `${CROSS}<b></b><kbd>4</kbd>`);
+  const row = createElement('div', 'kits', `<span>Лечиться</span>${CROSS}<b></b><kbd>4</kbd>`);
   row.setAttribute('aria-label', 'Аптечки');
   return row;
 };
@@ -67,10 +67,12 @@ export const createHud = () => {
       }
       list.classList.toggle('idle', now - changedAt > IDLE_AFTER);
     },
-    showKits(count) {
+    showKits({ count, offered }) {
       if (!kits) list.append((kits = createKitsRow()));
       kits.hidden = !count;
-      if (kits.children[1].textContent !== `${count}`) kits.children[1].textContent = count;
+      kits.classList.toggle('hurt', offered);
+      const number = kits.querySelector('b');
+      if (number.textContent !== `${count}`) number.textContent = count;
     },
     hideCounter() {
       counter.hidden = true;

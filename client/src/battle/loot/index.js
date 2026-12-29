@@ -82,6 +82,7 @@ export const startLoot = (game, { round, net, weapon, health }) => {
       }
       weapon.keepCalm(healing.active);
       if (healing.active && game.mode === 'roof') game.keys.ShiftLeft = game.keys.ShiftRight = false;
+      kits.offer(isUseful() && !healing.active);
       screen.show(healing, { useful: isUseful(), count: kits.count });
     },
   };

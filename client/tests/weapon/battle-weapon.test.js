@@ -260,3 +260,18 @@ test('AllowLoot_CityLoadedDuringGathering_CratesArePlacedAnew', async () => {
   // Assert
   assert.equal(rig.weapon.state.name, crate.weapon);
 });
+
+test('Kits_OfferedToWounded_RowIsHighlightedNextToKey', async () => {
+  // Arrange
+  const rig = await start();
+  rig.weapon.kits.add();
+  rig.frames(1);
+  const calm = rig.find('#kits').classList.contains('hurt');
+
+  // Act
+  rig.weapon.kits.offer(true);
+  rig.frames(1);
+
+  // Assert
+  assert.deepEqual([calm, rig.find('#kits').classList.contains('hurt'), rig.find('#kits kbd').textContent], [false, true, '4']);
+});

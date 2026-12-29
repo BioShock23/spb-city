@@ -15,5 +15,7 @@ export const STYLE = `#gun{position:fixed;inset:0;width:100%;height:100%;pointer
       #loot kbd{padding:4px 9px;border-radius:7px;background:#ffce54;color:#14171a;font:700 14px/1.2 system-ui,sans-serif}#loot.news{pointer-events:none}#loot.news kbd{display:none}@media(pointer:coarse){#loot kbd{display:none}#loot{top:40%;background:#ffce54;color:#14171a}#loot.news{background:rgba(14,16,19,.72);color:#fff}}
       #gun[hidden],#aim[hidden],#arms[hidden],#crate[hidden],#loot[hidden],:is(.bare,.mapon,.menu) :is(#crate,#loot),:is(.bare,.mapon) :is(#gun,#aim,#arms){display:none}`;
 
-export const BATTLE_STYLE = `#kits{display:flex;align-items:center;gap:8px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
-#arms #kits svg{height:20px;fill:#3ddc84}#kits b{font:700 17px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}#kits[hidden]{display:none}`;
+export const BATTLE_STYLE = `#kits{display:flex;align-items:center;gap:8px;height:44px;margin-right:-6px;padding:0 8px;border-radius:12px;color:#fff;font:600 16px/1 system-ui,sans-serif;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7));transition:background .2s}
+#arms #kits svg{height:22px;fill:#3ddc84}#kits b{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}#kits span{display:none;margin:0 4px 0 6px}
+#arms #kits kbd{width:auto;min-width:28px;padding:7px 0;border-radius:7px;background:#fff;color:#14171a;font:700 14px/1 system-ui,sans-serif}
+#kits.hurt{background:rgba(14,16,19,.72);filter:none}#kits.hurt span{display:block}#arms #kits.hurt kbd{background:#3ddc84}#kits[hidden]{display:none}`;
