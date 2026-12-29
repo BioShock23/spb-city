@@ -14,6 +14,7 @@ import { joystick } from '../../ui/controls.js';
 import { hudState, updateHud, updatePlaceNote } from '../../ui/hud.js';
 import { floodState } from '../../water/flood.js';
 import { queryElement } from '../page-context.js';
+import { formatAddress, formatFlight, toKmh } from './caption-text.js';
 
 const isShooting = () =>
   (trailerSessionState.trailer && trailerSessionState.trailer.on) || (photoSessionState.photoMode && photoSessionState.photoMode.on);
@@ -53,13 +54,6 @@ function describePlace(metroLabel) {
   );
 }
 
-const toKmh = (speed) => Math.round(speed * 3.6) + ' км/ч';
-
-/** скорость параплана: вверх или вниз и вперёд */
-export function formatFlight({ vz, v }) {
-  return (vz > 0.15 ? 'вверх ' : vz < -0.15 ? 'вниз ' : 'ровно ') + Math.abs(vz).toFixed(1).replace('.', ',') + ' м/с · ' + toKmh(v);
-}
-
 function describeRoofAddress() {
   const houseAddress = addressInFront(player.x, player.y);
   return houseAddress
@@ -87,18 +81,6 @@ function describeDetails(metroLabel) {
     default:
       return '';
   }
-}
-
-/** название улицы в адресе не повторяется, если оно уже стоит строкой выше */
-export function formatAddress(placeName, addressParts) {
-  if (!addressParts) {
-    return '';
-  }
-  const [address, details] = addressParts;
-  const isSameStreet = placeName && address.startsWith(placeName + ', ');
-  return [isSameStreet ? 'дом ' + address.slice(placeName.length + 2).replace(/ ?лит\.? ?/, ' лит. ') : address, details]
-    .filter(Boolean)
-    .join(' · ');
 }
 
 function showPlaceCaption() {
