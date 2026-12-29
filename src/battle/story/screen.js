@@ -36,10 +36,10 @@ export const createScreen = (actions) => {
     title && h('span', { className: 'title' }, title),
     keys.length > 0 && h('div', { className: 'pairs' }, ...keys.map(({ names, label }) => h('span', {}, ...names.map((name) => h('kbd', {}, name)), label))),
   ]);
-  const watch = createSlot('bwatch', ({ name, health, many, list }) => [
+  const watch = createSlot('bwatch', ({ title, name, health, many, list }) => [
     h('div', { className: 'who' },
       many && button({ label: '‹', key: 'A', press: actions.previous }),
-      h('div', {}, h('small', {}, 'Смотришь за'), h('b', {}, name), h('i', { style: `--left:${health}%` })),
+      h('div', {}, h('small', {}, title), h('b', {}, name), health !== undefined && h('i', { style: `--left:${health}%` })),
       many && button({ label: '›', key: 'D', press: actions.next })),
     h('div', { className: 'row' }, ...buttons(list)),
   ]);

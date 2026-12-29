@@ -45,6 +45,8 @@ const describeHint = (screen, { touch, above, fresh }) => {
     : { big: height, keys: [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }, { names: ['A', 'D'], label: 'поворот' }] };
 };
 
+const describeWatched = (watched) => (watched ? { title: 'Смотришь за', ...watched } : { title: 'Наблюдение', name: 'Никого не видно' });
+
 /** Что показать на экране: данные для каждой части страницы или null, если её сейчас нет. */
 export const describe = (screen, facts) => {
   const { watched, news, back } = facts;
@@ -55,7 +57,7 @@ export const describe = (screen, facts) => {
     news: (screen === 'fight' || screen === 'air' || screen === 'watch') && news ? { text: news } : null,
     back: (screen === 'fight' || screen === 'air') && back ? back : null,
     hint: describeHint(screen, facts),
-    watch: screen === 'watch' && watched ? { ...watched, list: [AGAIN, LEAVE] } : null,
+    watch: screen === 'watch' ? { ...describeWatched(watched), list: [AGAIN, LEAVE] } : null,
     card: describeCard(screen, facts),
   };
 };

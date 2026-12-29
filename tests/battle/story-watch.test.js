@@ -120,14 +120,15 @@ test('Place_AnyTarget_OffersNoJump', () => {
   assert.equal(watch.place().canJump, false);
 });
 
-test('Place_NobodyAlive_IsNull', () => {
+test('Place_NobodyAlive_StaysWhereWatchingBegan', () => {
   // Arrange
   const { watch, out } = createStand();
   for (const id of [2, 3, 4]) out.add(id);
 
   // Act
-  watch.begin(2, HERE);
+  watch.begin(2, { x: 70, y: 8 });
 
   // Assert
-  assert.equal(watch.place(), null);
+  const { x, y, height } = watch.place();
+  assert.deepEqual({ x, y, height }, { x: 70, y: 8, height: 3 });
 });

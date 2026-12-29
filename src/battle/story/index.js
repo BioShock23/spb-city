@@ -21,7 +21,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   const { peers } = net;
   const watch = createWatch({ peers, isOut: round.isOut, ground: (x, y) => game.ground(x, y, 0) });
   const lives = new Map();
-  const fresh = () => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, news: '', newsKey: '', newsUntil: 0 });
+  const fresh = () => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0 });
   const state = { ...fresh(), seeking: true, refused: null, silentSince: 0, invited: '', screen: '' };
 
   const lock = () => touch() || document.getElementById('c').requestPointerLock?.()?.catch?.(() => {});
@@ -47,13 +47,13 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
 
   const boardPlane = () => {
     state.jumped = false;
-    game.ride?.(() => (state.plane ? { ...state.plane, ...BEHIND_PLANE } : null));
+    game.ride(() => (state.plane ? { ...state.plane, ...BEHIND_PLANE } : null));
   };
 
   const leap = () => {
     if (state.jumped || !state.plane) return;
     Object.assign(state, { jumped: true, jumpedAt: performance.now() });
-    game.glideFrom?.({ ...state.plane, yaw: game.pl.yaw });
+    game.glideFrom({ ...state.plane, yaw: game.pl.yaw });
   };
 
   const begin = {
@@ -81,9 +81,14 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     } else if (message.type === 'placed' && message.id === round.own) state.placedAt = performance.now();
   };
 
+  const rideAlong = () => {
+    state.riding = true;
+    game.ride(watch.place);
+  };
   const turnWatch = (side) => {
+    const { target } = watch;
     watch.turn(side);
-    game.ride?.(watch.place);
+    if (watch.target !== target) rideAlong();
   };
 
   const actions = {
@@ -147,7 +152,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     const { target } = watch;
     if (target) watch.step(time);
     else watch.begin(state.killer, game.pl);
-    if (watch.target !== target) game.ride?.(watch.place);
+    if (watch.target !== target || !state.riding) rideAlong();
   };
 
   const flyAlong = () => {

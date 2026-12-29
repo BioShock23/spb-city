@@ -30,7 +30,7 @@ export const STYLE = `#btop{position:fixed;z-index:2;left:50%;top:calc(18px + en
 #bhint{position:fixed;z-index:2;left:50%;top:66%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 20px;border-radius:14px;background:rgba(14,16,19,.72);color:#fff;font:600 17px/1.2 system-ui,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
 #bhint>b{font-size:32px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 #bhint .pairs{display:flex;gap:18px}#bhint .pairs span{display:flex;align-items:center;gap:6px}
-.br-plane #bhint .pairs{font-size:24px}.br-plane #bhint kbd{height:36px;padding:0 14px;margin-right:4px;border-radius:9px;background:#ffce54;color:#14171a;font-size:18px}
+.br-plane #bhint{top:84%}.br-plane #bhint .pairs{font-size:24px}.br-plane #bhint kbd{height:36px;padding:0 14px;margin-right:4px;border-radius:9px;background:#ffce54;color:#14171a;font-size:18px}
 .br-air #bhint{top:auto;bottom:24px;transform:translateX(-50%)}
 #bwatch{position:fixed;z-index:2;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:10px;border-radius:16px;background:rgba(14,16,19,.72);color:#fff;font-family:system-ui,sans-serif;text-align:center}
 #bwatch .who{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -74,11 +74,12 @@ body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop
 .br-air #bhint{bottom:calc(290px + env(safe-area-inset-bottom))}
 .battle #top:not(.m) .g>:is(select,small){display:none!important}
 .battle #kills{top:calc(240px + env(safe-area-inset-top))}
+.battle #mm [data-m=car]{display:none}.battle #top:not(.m) #mm{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(240px + env(safe-area-inset-top))}
 :is(.br-plane,.br-air,.br-watch) #hint{display:none!important}
 #bcard .sheet{padding:22px 18px}
 #bwatch{flex-direction:column;gap:10px;bottom:calc(126px + env(safe-area-inset-bottom))}}
 @media(pointer:coarse) and (max-height:500px){#btop{top:calc(12px + env(safe-area-inset-top))}#bhint{top:32%}
-.battle #kills{top:calc(74px + env(safe-area-inset-top))}:is(.br-plane,.br-air,.br-watch) #pl{display:none}
+.battle #top:not(.m) #mm{position:static}.battle #kills{top:calc(74px + env(safe-area-inset-top))}:is(.br-plane,.br-air,.br-watch) #pl{display:none}
 .br-plane #jump{bottom:24px;width:84px;height:84px;margin-left:-42px!important}.br-plane #bhint{bottom:118px}
 .br-air #bhint{top:auto;bottom:20px}
 #bwatch{flex-direction:row;bottom:14px;padding:8px;gap:8px}#bwatch .who>div{width:130px}#bwatch b{max-width:130px}

@@ -27,7 +27,8 @@ const createStand = () => {
     toggleMap() {},
   });
   const link = { ready: true, vote: (ready) => log.votes.push(ready), again: () => log.again++ };
-  const peers = { marks: () => [{ id: RIVAL, x: 30, y: 0, mode: 'walk' }], name: (id) => (id === RIVAL ? 'Боря' : 'Ты') };
+  const marks = [{ id: RIVAL, x: 30, y: 0, mode: 'walk' }];
+  const peers = { marks: () => marks, name: (id) => (id === RIVAL ? 'Боря' : 'Ты') };
   const round = createRound();
   const health = { state: { cause: '' }, reset: () => log.resets++ };
   const story = startStory(game, { round, net: { link, peers }, now: clock.now, weapon: { reset: () => log.resets++ }, health });
@@ -44,7 +45,7 @@ const createStand = () => {
   });
   receive({ type: 'welcome', id: OWN });
   return {
-    document, clock, game, link, log, receive, enter,
+    document, clock, game, link, log, marks, receive, enter,
     press(code) {
       const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true });
       document.body.dispatchEvent(event);
@@ -155,6 +156,22 @@ test('Card_KilledByPlayer_NamesKillerAndWeapon', () => {
   // Assert
   assert.ok(document.querySelector('#bcard').textContent.includes('Боря'));
   assert.ok(document.querySelector('#bcard .rival svg'));
+});
+
+test('Watch_NobodyIsSeen_StillOffersToPlayAgain', () => {
+  // Arrange
+  const { enter, fall, clock, press, document, marks } = createStand();
+  marks.length = 0;
+  enter('fight');
+  fall(0);
+  clock.frame(3100);
+
+  // Act
+  press('Space');
+
+  // Assert
+  assert.equal(document.querySelector('#bwatch').hidden, false);
+  assert.ok(document.querySelector('#bwatch button.main'));
 });
 
 test('Over_OwnVictory_ShowsVictoryAndSalute', () => {

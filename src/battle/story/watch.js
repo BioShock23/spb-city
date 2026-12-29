@@ -41,7 +41,7 @@ export const createWatch = ({ peers, isOut, ground = () => 0 }) => {
     },
     forget() {
       killers.clear();
-      target = 0;
+      [target, seen] = [0, null];
     },
     turn(side) {
       const list = alive();
@@ -58,9 +58,9 @@ export const createWatch = ({ peers, isOut, ground = () => 0 }) => {
       const heir = list.find(({ id }) => id === killers.get(target)) ?? nearest(list);
       if (heir) follow(heir);
     },
-    /** Место для камеры: за спиной того, за кем смотрим. */
+    /** Место для камеры: за спиной того, за кем смотрим, а пока никого нет, там, откуда начали. */
     place() {
-      if (!target || !seen) return null;
+      if (!seen) return null;
       const { x, y, yaw = 0, mode } = seen;
       return { x, y, height: seen.height ?? ground(x, y) ?? 0, yaw, canJump: false, ...(VIEWS[mode] ?? VIEWS.walk) };
     },
