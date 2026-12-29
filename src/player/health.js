@@ -10,14 +10,14 @@ import { createScreen } from './health/screen.js';
 const CRASH_PAUSE = 0.5;
 const LONGEST_STEP = 0.05;
 
-export const startHealth = (game, { onHurt } = {}) => {
+export const startHealth = (game, { onHurt, crowded = () => false } = {}) => {
   const life = createLife();
   const screen = createScreen();
   const { state } = life;
   let crashed = 0;
 
   const onFoot = () => game.mode === 'walk' || game.mode === 'roof';
-  const vulnerable = () => (onFoot() || game.mode === 'car') && !document.body.matches(SCREENS);
+  const vulnerable = () => (onFoot() || game.mode === 'car') && (crowded() || !document.body.matches(SCREENS));
 
   const hurt = (amount, cause) => {
     if (!vulnerable() || !life.hurt(amount, cause)) return false;

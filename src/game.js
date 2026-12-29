@@ -12,6 +12,7 @@ import { holdControlsOfDead } from './player/health/controls.js';
 import { startHealth } from './player/health.js';
 import { createChase } from './police/chase/index.js';
 import { startPolice } from './police/index.js';
+import { createLifeBars } from './police/life-bars.js';
 import { everyFrame } from './shared/frame.js';
 import { startMenu } from './ui/menu.js';
 import { addButtons } from './ui/touch/buttons.js';
@@ -43,11 +44,12 @@ const start = (game, { crowd, look }) => {
   let car;
   let police;
   let net;
+  const crowded = () => net?.peers.online > 0;
   const pools = createPools(game);
   const people = createPeople(game, { pools, crowd, car: () => car?.car, guests: () => net?.targets() ?? [] });
   const crash = startCrash({ game, people, createCrashSound });
   car = startCar({ game, people, crash, createCarSound });
-  const health = startHealth(game, { onHurt: (left) => net?.hurt(left) });
+  const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded });
   attempt('меню', () => startMenu(game));
   everyFrame(people.step);
   const weapon = attempt('оружие', () => startWeapon(game, {
@@ -57,7 +59,7 @@ const start = (game, { crowd, look }) => {
   }));
   if (weapon) {
     police = attempt('полиция', () => startPolice(game, {
-      weapon, health,
+      weapon, health, crowded,
       createChase: (parts) => createChase({ ...parts, crash }),
       onShot: (shot) => net?.replied(shot),
       onKill: () => net?.felled(),
@@ -66,6 +68,10 @@ const start = (game, { crowd, look }) => {
   }
   const server = chooseServer(location);
   net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, police: () => police, onStruck: (from) => police?.struck(from) })) : null;
+  if (police) {
+    const lifeBars = createLifeBars(game, police.sees);
+    everyFrame((now) => lifeBars.show([...police.report().map((cop) => ({ ...cop, id: cop.number })), ...(net?.officers() ?? [])], now));
+  }
   const lawless = { state: { level: 0 } };
   const lights = (uniform) => {
     net?.lights(uniform);

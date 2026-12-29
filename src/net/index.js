@@ -1,5 +1,4 @@
 import { everyFrame } from '../shared/frame.js';
-import { SCREENS } from '../ui/screens.js';
 import { createCars } from './cars.js';
 import { createCity } from './city.js';
 import { createClock } from './clock.js';
@@ -71,7 +70,6 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
   };
 
   const report = (now) => {
-    if (document.body.matches(SCREENS)) return;
     const motion = self.report(now, clock.now());
     if (motion) link.move(motion);
   };
@@ -110,6 +108,7 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
     shot: fight.shot,
     felled: fight.felled,
     replied: ({ number, to: [x, height, z], lucky }) => peers.online && link?.reply({ number, ray: { x, y: -z, height, target: lucky ? peers.own : 0, officer: 0 } }),
+    officers: officers.all,
     lights: officers.lights,
     hurt: send.harm,
     drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, peers.marks(), scale, edge),

@@ -92,6 +92,7 @@ export const createOfficers = (game, { onFall, onKill, local = () => performance
       units.splice(0, units.length, ...cars.all().map((body) => ({ body })));
       siren.step(dt);
     },
+    all: () => [...near].flatMap(([id, { shown, health }]) => (shown ? [{ ...shown, id, health }] : [])),
     lights: siren.lights,
   };
 };

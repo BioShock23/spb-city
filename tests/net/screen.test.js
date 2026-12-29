@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { createCars } from '../../src/net/cars.js';
 import { createFigures } from '../../src/net/figures.js';
-import { project } from '../../src/net/labels.js';
 import { drawPeers } from '../../src/net/map.js';
+import { project } from '../../src/shared/project.js';
 import { createGame } from '../support/game.js';
 import { stepScenes } from '../support/police-scenes.js';
 

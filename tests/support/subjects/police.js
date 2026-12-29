@@ -6,9 +6,9 @@ const createQuietChase = () => ({ units: [], active: false, step() {}, hold() {}
 export const loadPolice = async () => {
   const { startPolice } = await load('src/police/index.js');
   return {
-    start(game, { weapon, health, clock, createChase = createQuietChase }) {
+    start(game, { weapon, health, clock, crowded, createChase = createQuietChase }) {
       clock.frame(200);
-      return startPolice(game, { weapon, health, createChase });
+      return startPolice(game, { weapon, health, crowded, createChase });
     },
   };
 };

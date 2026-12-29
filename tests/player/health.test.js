@@ -204,6 +204,18 @@ for (const screen of ['mapon'])
     assert.equal(player.left(), 100);
   });
 
+test('Hurt_OnMapAmongOtherPlayers_TakesHealth', async () => {
+  // Arrange
+  const player = await createPlayer({}, { crowded: () => true });
+  player.body.classList.add('mapon');
+
+  // Act
+  player.health.hurt(30, 'Тест');
+
+  // Assert
+  assert.equal(player.left(), 70);
+});
+
 test('Hurt_Strongly_ShakesViewAndSounds', async () => {
   // Arrange
   const player = await createPlayer();

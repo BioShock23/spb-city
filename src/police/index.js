@@ -10,7 +10,8 @@ import { createWanted } from './wanted.js';
 
 const FRESH_DEATH = 1.6;
 
-export const startPolice = (game, { weapon, health, createChase, onShot, onKill }) => {
+/** crowded отвечает, есть ли в игре другие игроки: при них полиция не ждёт, пока закроют меню или карту. */
+export const startPolice = (game, { weapon, health, createChase, onShot, onKill, crowded = () => false }) => {
   const wanted = createWanted();
   const hud = createHud();
   const suspect = createSuspect(game, health);
@@ -37,7 +38,7 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill 
   everyFrame((now) => {
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
-    const paused = document.body.matches(SCREENS);
+    const paused = !crowded() && document.body.matches(SCREENS);
     if (paused) chase.hold();
     if (dt <= 0 || paused) return;
     suspect.measure(dt);
@@ -66,6 +67,7 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill 
     numberOf: patrol.numberOf,
     officer: (number) => patrol.cops.find((cop) => cop?.number === number),
     wound: patrol.struck,
+    sees: sight.seesPlayer,
     report: () => describePolice(patrol.cops, chase.units),
     drawMap: (canvas, scale, edge) => drawPolice(canvas, game.pl, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
   };

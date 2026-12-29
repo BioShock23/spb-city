@@ -1,18 +1,11 @@
+import { project } from '../shared/project.js';
+
 const LIMIT = 12;
 const FAR = 200;
 const FADE = 120;
 const ABOVE = { car: 2.1, other: 2.05 };
 
 const { hypot, max, min } = Math;
-
-/** Точка экрана над местом в городе или null, если оно за спиной. */
-export const project = ({ matrixWorld: { elements: e }, projectionMatrix: { elements: p } }, [x, y, z]) => {
-  const d = [x - e[12], y - e[13], z - e[14]];
-  const along = (i) => d[0] * e[i] + d[1] * e[i + 1] + d[2] * e[i + 2];
-  const depth = -along(8);
-  if (depth < 0.5) return null;
-  return [0.5 + (along(0) * p[0]) / depth / 2, 0.5 - (along(4) * p[5]) / depth / 2];
-};
 
 /** Ники над головами: видны и сквозь дома, чтобы проще найти друг друга. */
 export const createLabels = (game) => {

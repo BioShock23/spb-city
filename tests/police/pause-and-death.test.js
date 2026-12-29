@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.js';
 
-const attacked = async () => {
-  const stand = await createPoliceStand();
+const attacked = async (options) => {
+  const stand = await createPoliceStand(options);
   stand.attack('person');
   stand.runUntil(() => stand.alive().length > 0);
   return stand;
@@ -24,6 +24,21 @@ for (const screen of ['menu', 'mapon'])
 
     // Assert
     assert.deepEqual({ unseen: stand.police.state.unseen, phase: cop.phase }, before);
+  });
+
+for (const screen of ['menu', 'mapon'])
+  test(`Screen_${screen}OpenedAmongOtherPlayers_PoliceKeepsShooting`, async () => {
+    // Arrange
+    const stand = await attacked({ crowded: () => true });
+    stand.standOff(stand.alive()[0], 10);
+    stand.document.body.classList.add(screen);
+    const before = stand.town.shots.length;
+
+    // Act
+    stand.run(5);
+
+    // Assert
+    assert.ok(stand.town.shots.length > before);
   });
 
 test('Death_WhilePoliceAttack_ClearsPoliceAtOnce', async () => {
