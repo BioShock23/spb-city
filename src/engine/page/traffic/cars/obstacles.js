@@ -6,7 +6,7 @@ import { BYSTANDER, WAITING_WALKER } from './walkers-ahead.js';
 const { sin, cos, atan2, min, max, abs } = Math;
 
 /** ускорение, при котором машина держит дистанцию до едущего впереди */
-export const followAccel = (car, pace, gap, leaderSpeed, minGap, headway) => {
+const followAccel = (car, pace, gap, leaderSpeed, minGap, headway) => {
   const desiredGap = minGap + max(0, car.v * headway + (car.v * (car.v - leaderSpeed)) / 5.2);
   return min(pace.freeAccel, pace.maxAccel * (1 - (desiredGap / max(0.35, gap)) ** 2));
 };

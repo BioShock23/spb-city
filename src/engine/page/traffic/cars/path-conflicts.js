@@ -1,7 +1,7 @@
 const { cos, sin, min, max, abs, sqrt } = Math;
 
 /** время на distance метров при разгоне с accel до maxSpeed */
-export const timeToTravel = (distance, speed, accel, maxSpeed) => {
+const timeToTravel = (distance, speed, accel, maxSpeed) => {
   const finalSpeedSq = speed * speed + 2 * accel * distance;
   return finalSpeedSq < maxSpeed * maxSpeed
     ? (sqrt(finalSpeedSq) - speed) / accel

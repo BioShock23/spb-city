@@ -3,7 +3,7 @@ import { createCrosswalkIndex } from './crosswalks.js';
 const { sin, cos } = Math;
 
 /** пятое число записи: кто это. У идущего по дороге его нет */
-export const PLAYER_WALKER = 1;
+const PLAYER_WALKER = 1;
 
 export const WAITING_WALKER = 2;
 
