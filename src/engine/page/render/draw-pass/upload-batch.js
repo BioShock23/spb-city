@@ -1,0 +1,31 @@
+import { uploadBatch } from '../mesh-registry.js';
+import { selection, sortKeys, drawnMeshes } from './mesh-selection.js';
+
+export const savedDrawRanges = [];
+
+/** ставит в конец меши, чья геометрия ещё загружается: рисуются с нулевой длиной */
+export const addUploadBatch = () => {
+  for (const mesh of uploadBatch) {
+    if (!hasSameGeometry(drawnMeshes, mesh)) {
+      const drawRange = mesh.geometry.drawRange;
+      savedDrawRanges.push([drawRange, drawRange.count]);
+      drawRange.count = 0;
+      {
+        const meshInfo = mesh.userData;
+        mesh.material = meshInfo.m.userData.ok.r || !meshInfo.s ? meshInfo.m : meshInfo.s;
+      }
+      sortKeys[selection.drawnCount] = 9000000 * 8192 + selection.drawnCount;
+      drawnMeshes.push(mesh);
+      selection.drawnCount++;
+    }
+  }
+};
+
+const hasSameGeometry = (meshList, mesh) => {
+  for (let i = 0; i < meshList.length; i++) {
+    if (meshList[i].geometry === mesh.geometry) {
+      return true;
+    }
+  }
+  return false;
+};
