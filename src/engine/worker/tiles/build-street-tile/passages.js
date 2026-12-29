@@ -1,0 +1,43 @@
+import { addPassageSection } from './passages/passage-section.js';
+import { tracePassageAxis } from './passages/passage-axis.js';
+import { workerCityState } from '../worker-city.js';
+import { TILE_SIZE, hash01 } from '../../../shared/city/grid.js';
+import { firstOfGroups, wallColorOf } from '../../geometry/facades.js';
+
+/** арки проездов сквозь дома: свод, пол и торцы */
+export function addPassages({ tile, originX, originY, ground }) {
+  for (const passage of workerCityState.passagesByTileWorkerCity.get(tile) || []) {
+    const path = passage.p;
+    const halfWidth = passage.w / 2;
+    const pointCount = path.length / 2;
+    let height = passage.w > 3 ? 3.9 : 3;
+    if (path[0] < originX || path[0] >= originX + TILE_SIZE || path[1] < originY || path[1] >= originY + TILE_SIZE) {
+      continue;
+    }
+    const buildingIndex = firstOfGroups(passage);
+    const vaultColor = passageWallColor(buildingIndex);
+    if (buildingIndex >= 0) {
+      height = Math.max(
+        2.2,
+        Math.min(height, (workerCityState.workerCity.B.h[buildingIndex] - workerCityState.workerCity.B.mh[buildingIndex]) / 4 - 0.35),
+      );
+    }
+    const { xs, ys, normalsX, normalsY, extendedEnds } = tracePassageAxis({ pointCount, path, passage, originX, originY, halfWidth, tile });
+    for (let i = 0; i < pointCount - 1; i++) {
+      addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vaultColor, halfWidth, height, extendedEnds });
+    }
+  }
+}
+
+/** цвет стен арки: приглушённый цвет дома */
+function passageWallColor(buildingIndex) {
+  return buildingIndex < 0 ||
+    ([4, 5, 7, 9].includes(workerCityState.workerCity.B.st[buildingIndex]) && !workerCityState.workerCity.B.bc[buildingIndex])
+    ? [196, 176, 140]
+    : wallColorOf(
+        buildingIndex,
+        workerCityState.workerCity.B.st[buildingIndex] == 10 ? 6 : workerCityState.workerCity.B.st[buildingIndex],
+        hash01(buildingIndex, 1),
+        workerCityState.workerCity.B.fl[buildingIndex] & 1,
+      ).map((channel, channelIndex) => channel * 0.62 + [72, 65, 52][channelIndex]);
+}
