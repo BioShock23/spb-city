@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { tileIndexAt } from '../../shared/city/grid.js';
+import { vectorLength } from '../../shared/math/vector-length.js';
 import { createPlayerCar } from './car-drive.js';
+import { createCarDelivery, isBesideCar } from './car-drive/delivery.js';
 import { urlParams } from '../boot/page-context.js';
 import { currentSky } from '../weather/day-state.js';
 import { sharedUniforms } from '../render/shared-uniforms.js';
@@ -10,7 +12,7 @@ import { coverWithSnapshot } from '../boot/enter-city.js';
 import { addMesh, scene } from '../render/mesh-registry.js';
 import { areTilesReady, detailTiles, tiles } from '../tiles/tile-streaming.js';
 import { isOnTramRails, movingCars, roadDirectionAt, standingCars, streetTrafficState } from '../traffic/street-traffic.js';
-import { placePlayer, placementState, player } from './placement.js';
+import { placementState, player, setPlayerMode } from './placement.js';
 import { propGeometries } from '../props/prop-geometries.js';
 import { isInsideBuilding, wallSegmentsOf } from './collision.js';
 import { groundHeightAt, roadsNear } from '../city/ground-height.js';
@@ -20,8 +22,11 @@ import { hudState, showToast, updateHud } from '../ui/hud.js';
 import { citySound } from './surroundings.js';
 import { postPipeline } from '../render/post-processing.js';
 
+const CAR_MARK_TIME = 8000;
+
 export const vehicleModesState = {
   isCarRequested: 0,
+  carMarkedUntil: 0,
 };
 
 export const isRiverFrozen = () => currentSky.win > 0.5 && floodState.waterLevel < -1;
@@ -31,6 +36,8 @@ export let playerCar;
 export let carState;
 
 export let isCarEnabled;
+
+let deliverCar;
 
 export function startPlayerCar() {
   playerCar = createPlayerCar({
@@ -77,9 +84,41 @@ export function startPlayerCar() {
   });
   carState = playerCar.D;
   isCarEnabled = urlParams.get('car') != '0';
+  deliverCar = createCarDelivery({
+    getParkedCar: () => playerCar.pk,
+    isReady: ({ x, y }) => areTilesReady(x, y, 300, 150),
+    parkNear: ({ x, y }) => playerCar.park(x, y, player.yaw, player.g),
+    onDelivered: markCar,
+  });
 }
 
+const isBesideOwnCar = () => !!playerCar.pk && isBesideCar(playerCar.pk, player);
+
+export const canBoardCar = () => placementState.playerMode == 'walk' && isBesideOwnCar();
+
+export const isCarMarked = () => performance.now() < vehicleModesState.carMarkedUntil;
+
+const markCar = () => {
+  vehicleModesState.carMarkedUntil = performance.now() + CAR_MARK_TIME;
+};
+
+function pointAtCar() {
+  if (!playerCar.pk) {
+    return showToast('Рядом нет дороги');
+  }
+  markCar();
+  showToast(`Машина в ${Math.round(vectorLength(playerCar.pk.x - player.x, playerCar.pk.y - player.y))} м, подойди к ней`);
+}
+
+/** сажает в машину, если игрок стоит рядом, иначе показывает, где она */
 export function startDriving() {
+  if (placementState.playerMode != 'walk') {
+    markCar();
+    return setPlayerMode('walk');
+  }
+  if (!isBesideOwnCar()) {
+    return pointAtCar();
+  }
   if (!playerCar.rdy) {
     if (!vehicleModesState.isCarRequested) {
       vehicleModesState.isCarRequested = 1;
@@ -88,22 +127,8 @@ export function startDriving() {
     return;
   }
   coverWithSnapshot();
-  enterCar();
-}
-
-export function enterCar() {
   vehicleModesState.isCarRequested = 0;
-  if (
-    placementState.playerMode == 'boat' ||
-    placementState.playerMode == 'fly' ||
-    placementState.playerMode == 'roof' ||
-    placementState.playerMode == 'top'
-  ) {
-    placePlayer(player.x, player.y, (player.yaw * 180) / Math.PI);
-  }
-  if (!playerCar.place(player.x, player.y, player.yaw, player.g)) {
-    return showToast('Рядом нет дороги');
-  }
+  playerCar.board();
   placementState.playerMode = 'car';
   updateHud();
 }
@@ -126,16 +151,26 @@ export const returnCarToRoad = () => {
   playerCar.back();
 };
 
+function stepRide(dt) {
+  if (placementState.playerMode != 'car') {
+    playerCar.leave();
+    return;
+  }
+  playerCar.horn(!!(placementState.pressedKeys.KeyC || placementState.pressedKeys.Horn));
+  playerCar.snd(dt);
+}
+
 export function stepCar(dt) {
-  if (vehicleModesState.isCarRequested && playerCar.prep()) {
+  if (vehicleModesState.isCarRequested && !canBoardCar()) {
+    vehicleModesState.isCarRequested = 0;
+  }
+  if (canBoardCar() && playerCar.prep() && vehicleModesState.isCarRequested) {
     startDriving();
   }
-  if (!!playerCar.on) {
-    if (placementState.playerMode != 'car') {
-      playerCar.leave();
-      return;
-    }
-    playerCar.horn(!!(placementState.pressedKeys.KeyC || placementState.pressedKeys.Horn));
-    playerCar.snd(dt);
+  if (playerCar.on) {
+    stepRide(dt);
+  }
+  if (isCarEnabled && !placementState.pendingJump) {
+    deliverCar(dt, { mode: placementState.playerMode, x: player.x, y: player.y });
   }
 }

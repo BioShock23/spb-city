@@ -1,6 +1,6 @@
+import { markPlace, toClip } from '../shared/clip.js';
 import { createMapPlace, fillMark } from '../shared/map-place.js';
 import { WEAPONS } from './catalog.js';
-import { markPlace, toClip } from './projection.js';
 
 const REACH = 2.2;
 const MARK_HEIGHT = 0.95;

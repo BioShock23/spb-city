@@ -1,8 +1,9 @@
+import { toClip } from '../shared/clip.js';
 import { reticleAt } from './aim.js';
 import { WEAPONS } from './catalog.js';
 import { lightFor, smokeColor } from './light.js';
 import { placeFallenMagazine, placeFreeHand, placeParts } from './parts.js';
-import { forwardOf, lensFor, pointOn, toClip } from './projection.js';
+import { forwardOf, lensFor, pointOn } from './projection.js';
 import { flashQuads, reticleQuad, tracerQuads } from './quads.js';
 import { puffQuads, wispQuads } from './smoke.js';
 

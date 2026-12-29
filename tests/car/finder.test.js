@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+
+import { createGame } from '../support/game.js';
+import { load } from '../support/load.js';
+import { createWorld } from '../support/world.js';
+
+let game;
+let world;
+let boarded;
+
+const isShown = (query) => !world.document.querySelector(query).hidden;
+const start = async (overrides) => {
+  world = createWorld({ html: '' });
+  boarded = 0;
+  game = createGame({ CAR: { pk: { x: 0, y: 30, z: 0, yaw: 0 } }, canBoard: () => false, carMarked: true, driveIn: () => boarded++, ...overrides });
+  (await load('src/car/finder.js')).startCarFinder(game);
+  world.clock.frame(16);
+};
+
+beforeEach(() => start());
+
+test('Frame_CarIsMarkedAndFar_ShowsDistanceWithoutOffer', () => {
+  // Act
+  world.clock.frame(16);
+
+  // Assert
+  assert.deepEqual([isShown('#carmark'), isShown('#board')], [true, false]);
+  assert.match(world.document.querySelector('#carmark span').textContent, /^30/);
+});
+
+test('Frame_PlayerIsBesideCar_OffersToSitInsteadOfMark', () => {
+  // Arrange
+  game.canBoard = () => true;
+
+  // Act
+  world.clock.frame(16);
+
+  // Assert
+  assert.deepEqual([isShown('#carmark'), isShown('#board')], [false, true]);
+});
+
+test('Tap_OnOffer_SitsInCar', async () => {
+  // Arrange
+  await start({ canBoard: () => true });
+
+  // Act
+  world.document.querySelector('#board').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+
+  // Assert
+  assert.equal(boarded, 1);
+});
+
+for (const [name, change] of [
+  ['WhileDriving', { mode: 'car' }],
+  ['WithoutCar', { CAR: { pk: null } }],
+])
+  test(`Frame_${name}_ShowsNothing`, () => {
+    // Arrange
+    Object.assign(game, change);
+
+    // Act
+    world.clock.frame(16);
+
+    // Assert
+    assert.deepEqual([isShown('#carmark'), isShown('#board')], [false, false]);
+  });

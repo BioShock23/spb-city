@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { breadthOf, lensFor, markPlace, rotate, seenAt, toClip, toWorld } from '../../src/weapon/projection.js';
+import { breadthOf, lensFor, rotate, seenAt, toWorld } from '../../src/weapon/projection.js';
+import { markPlace, toClip } from '../../src/shared/clip.js';
 import { tracerQuads } from '../../src/weapon/quads.js';
 import { createGame } from '../support/game.js';
 

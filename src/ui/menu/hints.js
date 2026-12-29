@@ -5,7 +5,7 @@ const MENU_ONLY_KEYS = new Set(['H', 'Q']);
 const ARMED_MODES = new Set(['walk', 'roof', 'top', 'boat']);
 
 const AIM_KEY = { names: ['ПКМ'], label: 'целиться' };
-const CAR_KEY = { names: ['Z'], label: 'машина' };
+const CAR_KEY = { names: ['Z'], label: 'сесть в машину' };
 const DASH_KEY = { names: ['Shift', 'Shift'], label: 'рывок' };
 const WEAPON_KEYS = [
   { names: ['ЛКМ'], label: 'стрелять' },

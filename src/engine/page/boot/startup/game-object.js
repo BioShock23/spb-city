@@ -38,7 +38,7 @@ import {
 import { climbColonnade, climbRoof, leaveColonnade, moveOnColonnade, roofCatSpot, roofWalker } from '../../player/roof-mode.js';
 import { citySound } from '../../player/surroundings.js';
 import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../../player/tram-mode.js';
-import { carState, playerCar, startDriving } from '../../player/vehicle-modes.js';
+import { canBoardCar, carState, isCarMarked, playerCar, startDriving } from '../../player/vehicle-modes.js';
 import { propGeometries } from '../../props/prop-geometries.js';
 import { batchState, drawPass, farShaderDistances, horizonOcclusion } from '../../render/draw-pass.js';
 import { liteFragmentFor, materialBaker, shaderIdOf } from '../../render/materials.js';
@@ -407,6 +407,10 @@ const describePlayer = () => ({
   drv: carState,
   CAR: playerCar,
   driveIn: startDriving,
+  canBoard: canBoardCar,
+  get carMarked() {
+    return isCarMarked();
+  },
   carHit: (x, y, height) => playerCar.hit(x, y, height),
   cars_: collideWithParkedCars,
   SN: citySound,

@@ -2,6 +2,7 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 import { clamp } from '../../../shared/math/scalar.js';
 
 const MAX_ROAD_DISTANCE = 260;
+const CURB_GAP = 1.2;
 
 /** отрезки проезжих дорог рядом, лучшие первыми: [оценка, дорога, точка, доля, длина, направление x, y] */
 function rankRoadSegments(roads, x, y, groundHeight) {
@@ -38,16 +39,19 @@ function rankRoadSegments(roads, x, y, groundHeight) {
   return candidates.sort((a, b) => a[0] - b[0]);
 }
 
-/** ищет на своей полосе место, куда машина встаёт целиком: [x, y, курс, земля] или null */
+const laneMiddle = (road) => (road.ow ? (road.w > 9 ? road.w / 4 : 0) : Math.min(road.w / 4, 3.2));
+const curbside = (road) => road.w / 2 - CURB_GAP;
+
+/** ищет на своей стороне дороги место, куда машина встаёт целиком: [x, y, курс, земля] или null */
 export function createSpawnSpotFinder({ game, canPlaceCar }) {
-  return (x, y, heading, groundHeight, minDistance = 0) => {
+  return (x, y, heading, groundHeight, { minDistance = 0, isAtCurb = false } = {}) => {
     const sinHeading = Math.sin(heading);
     const cosHeading = Math.cos(heading);
     const candidates = rankRoadSegments(game.roadsNear(x, y, 1), x, y, groundHeight);
     for (let candidateIndex = 0; candidateIndex < Math.min(candidates.length, 40); candidateIndex++) {
       const [, road, pointIndex, nearestT, segmentLength, ux, uy] = candidates[candidateIndex];
       const travelDirection = road.ow || (ux * sinHeading + uy * cosHeading >= 0 ? 1 : -1);
-      const laneOffset = road.ow ? (road.w > 9 ? road.w / 4 : 0) : Math.min(road.w / 4, 3.2);
+      const laneOffset = isAtCurb ? curbside(road) : laneMiddle(road);
       const points = road.p;
       for (const shift of [0, 5, -5, 11, -11, 18, -18]) {
         const along = nearestT * segmentLength + shift * travelDirection;

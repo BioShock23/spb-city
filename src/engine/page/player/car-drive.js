@@ -56,7 +56,8 @@ export function createPlayerCar(game) {
   const placement = createCarPlacement({ game, car, driving, contacts, gatherCollision, findSpawnSpot, view, cockpit, sound });
   const report = createCarReport({ car, driving, contacts, gatherCollision, isWheelOverEdge: fit.isWheelOverEdge, cockpit });
 
-  car.place = placement.place;
+  car.park = placement.parkNear;
+  car.board = placement.board;
   car.back = placement.returnToRoad;
   car.leave = placement.leave;
   car.stand = placement.findExitSpot;

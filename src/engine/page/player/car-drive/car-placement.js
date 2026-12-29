@@ -2,6 +2,8 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 import { pushCircleOut } from './contacts.js';
 import { CAR_TOP_SPEED } from './state.js';
 
+const STEP_ASIDE = 6;
+
 /** где стоит машина: появление, возврат на дорогу, парковка и выход из неё */
 export function createCarPlacement({ game, car, driving, contacts, gatherCollision, findSpawnSpot, view, cockpit, sound }) {
   const { pl: player } = game;
@@ -57,43 +59,34 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
       car.pk = null;
     }
   };
-  const leaveParkedCar = () => {
+  const parkAt = ([x, y, heading, ground]) => {
     removeParkedCar();
-    car.pk = {
-      x: carState.x,
-      y: carState.y,
-      z: carState.g - 0.15,
-      yaw: carState.a,
-      k: 9,
-      c: car.c,
-      lit: 0,
-      on: 1,
-    };
+    car.pk = { x, y, z: ground - 0.15, yaw: heading, k: 9, c: car.c, lit: 0, on: 1 };
     game.still.push(car.pk);
   };
-  const place = (x, y, heading, ground) => {
-    const parkedCar = car.pk;
-    let spot = null;
-    if (parkedCar && vectorLength(parkedCar.x - x, parkedCar.y - y) < 40 && Math.abs(parkedCar.z + 0.15 - ground) < 3) {
-      spot = [parkedCar.x, parkedCar.y, parkedCar.yaw, parkedCar.z + 0.15];
-    } else {
-      spot = findSpawnSpot(x, y, heading, ground);
+  /** ставит машину у обочины рядом с точкой, false: места нет */
+  const parkNear = (x, y, heading, ground) => {
+    const spot =
+      findSpawnSpot(x, y, heading, ground, { minDistance: STEP_ASIDE, isAtCurb: true }) ||
+      findSpawnSpot(x, y, heading, ground, { minDistance: STEP_ASIDE });
+    if (spot) {
+      parkAt(spot);
     }
-    if (!spot) {
-      return false;
-    }
+    return !!spot;
+  };
+  /** сажает игрока в его стоящую машину */
+  const board = () => {
+    const { x, y, yaw, z } = car.pk;
     removeParkedCar();
-    clearTraffic(spot);
-    resetCarAt(spot);
+    resetCarAt([x, y, yaw, z + 0.15]);
     car.on = true;
     car.ph = 0;
     car.cap = CAR_TOP_SPEED;
     driving.lastBumpCell = 0;
-    return true;
   };
   const returnToRoad = () => {
     const spot =
-      findSpawnSpot(carState.x, carState.y, carState.a, carState.g, 4) ||
+      findSpawnSpot(carState.x, carState.y, carState.a, carState.g, { minDistance: 4 }) ||
       findSpawnSpot(driving.safeX, driving.safeY, driving.safeHeading, driving.safeGround);
     if (!spot) {
       game.toast('Рядом нет дороги');
@@ -110,7 +103,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
       car.stuck = false;
       car.sig = 0;
       carState.v = 0;
-      leaveParkedCar();
+      parkAt([carState.x, carState.y, carState.a, carState.g]);
       cockpit.setVisible(false);
       sound.update(0);
     }
@@ -148,5 +141,5 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     cockpit.setVisible(false);
     sound.update(0);
   };
-  return { place, returnToRoad, leave, findExitSpot, drop };
+  return { parkNear, board, returnToRoad, leave, findExitSpot, drop };
 }

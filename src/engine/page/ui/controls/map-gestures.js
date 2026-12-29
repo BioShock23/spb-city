@@ -3,7 +3,6 @@ import { CITY_MIN_X, CITY_MIN_Y, TILE_ROWS, TILE_SIZE } from '../../../shared/ci
 import { queryElement } from '../../boot/page-context.js';
 import { enterCity } from '../../boot/enter-city.js';
 import { goToPlace, jumpWhenReady, placePlayer, placementState, player } from '../../player/placement.js';
-import { enterCar } from '../../player/vehicle-modes.js';
 import { updateHud } from '../hud.js';
 import { cityMapState, drawCityMap, mapPins, mapPixelsPerMeter, toggleCityMap } from '../city-map.js';
 import { clamp } from '../../../shared/math/scalar.js';
@@ -89,7 +88,6 @@ export function setupMapGestures() {
       const mapX = (pointerEvent.clientX - innerWidth / 2) / pixelScale + cityMapState.mapCenterX;
       const mapY = (pointerEvent.clientY - innerHeight / 2) / pixelScale + cityMapState.mapCenterY;
       const wasFlying = placementState.playerMode == 'fly';
-      const wasDriving = placementState.playerMode == 'car';
       const targetX = mapX / mapPixelsPerMeter + CITY_MIN_X;
       const targetY = CITY_MIN_Y + TILE_ROWS * TILE_SIZE - mapY / mapPixelsPerMeter;
       toggleCityMap(false);
@@ -99,9 +97,6 @@ export function setupMapGestures() {
           placementState.playerMode = 'walk';
         }
         placePlayer(targetX, targetY, (player.yaw * 180) / Math.PI);
-        if (wasDriving) {
-          enterCar();
-        }
         updateHud();
       });
     }

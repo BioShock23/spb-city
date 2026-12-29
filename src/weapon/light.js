@@ -1,4 +1,4 @@
-import { toCamera } from './projection.js';
+import { toCamera } from '../shared/clip.js';
 
 /** Свет сцены в осях камеры. */
 export const lightFor = (camera, { x, y, z }, { sun, top, bot }) => ({

@@ -2,6 +2,7 @@ import gunModels from 'gun-models';
 
 import { createCrashSound } from './car/crash-sound.js';
 import { startCrash } from './car/crash.js';
+import { startCarFinder } from './car/finder.js';
 import { startCar } from './car/index.js';
 import { createCarSound } from './car/sound.js';
 import { createHooks } from './engine-hooks.js';
@@ -51,6 +52,7 @@ const start = (game, { crowd, look }) => {
   car = startCar({ game, people, crash, createCarSound });
   const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded });
   attempt('меню', () => startMenu(game));
+  const carFinder = attempt('машина рядом', () => startCarFinder(game));
   everyFrame(people.step);
   const weapon = attempt('оружие', () => startWeapon(game, {
     people, gunModels,
@@ -80,6 +82,7 @@ const start = (game, { crowd, look }) => {
     police?.lights(uniform);
   };
   const drawMap = (...canvas) => {
+    carFinder?.drawMap(...canvas);
     weapon?.drawMap(...canvas);
     net?.drawMap(...canvas);
     police?.drawMap(...canvas);
