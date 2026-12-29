@@ -21,6 +21,7 @@ export const wallSegmentsByTile = new Map();
 
 let passagesByTile;
 
+/** ограды плитки, по пять чисел: два конца и верх */
 export const yardSegmentsByTile = new Map();
 
 export const segmentBuilders = new Map();
@@ -254,15 +255,22 @@ function* buildWallSegments(tileIndex) {
   }
   const yardSegments = yardSegmentsByTile.get(tileIndex);
   if (yardSegments) {
-    for (let i = 0; i < yardSegments.length; i += 4) {
-      segments.push([yardSegments[i], yardSegments[i + 1], yardSegments[i + 2], yardSegments[i + 3]]);
+    for (let i = 0; i < yardSegments.length; i += 5) {
+      segments.push(Object.assign([...yardSegments.slice(i, i + 5)], { isFence: true }));
     }
   }
   return segments;
 }
 
-/** отодвигает круг от стен, возвращает точку */
-export function pushOutOfWalls(x, y, radius) {
+/** насколько ниже верха ограды могут быть ноги, чтобы перемахнуть её в прыжке */
+const LEG_LIFT = 0.42;
+
+/** выше этой ограды прыжок не достаёт */
+const JUMPABLE_TOP = 1.5;
+
+/** отодвигает круг от стен, возвращает точку и мешает ли низкая ограда; feetZ: высота ног в прыжке */
+export function pushOutOfWalls(x, y, radius, feetZ = -Infinity) {
+  let isAtLowFence = false;
   for (let pass = 0; pass < 3; pass++) {
     let wasPushed = false;
     for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
@@ -273,6 +281,7 @@ export function pushOutOfWalls(x, y, radius) {
             if (
               segment[4] < player.g ||
               segment[5] > player.g ||
+              (segment.isFence && feetZ > segment[4] - LEG_LIFT) ||
               Math.min(segment[0], segment[2]) > x + radius ||
               Math.max(segment[0], segment[2]) < x - radius ||
               Math.min(segment[1], segment[3]) > y + radius ||
@@ -291,6 +300,7 @@ export function pushOutOfWalls(x, y, radius) {
               x += (awayX / distance) * (radius - distance);
               y += (awayY / distance) * (radius - distance);
               wasPushed = true;
+              isAtLowFence ||= segment.isFence && segment[4] < JUMPABLE_TOP;
             }
           }
         }
@@ -300,7 +310,7 @@ export function pushOutOfWalls(x, y, radius) {
       break;
     }
   }
-  return [x, y];
+  return [x, y, isAtLowFence];
 }
 
 let buildingHitTest;

@@ -62,6 +62,13 @@ export const dynamics = (() => {
   const torqueCurve = curve([0, 0.95, 0], [3.6, 1, 0], [5.6, 0.95, -0.0625], [6.8, 0, 0]);
   const downforceCurve = curve([0, 0, 0], [30, 1, 0]);
 
+  // How much the solver helps the driver, 1 is full help. A profile lowers these to feel its weight.
+  // bite: extra tyre grip in a held turn, settle: active straightening once the key is released,
+  // hands: speed of the steering wheel, drift: extra grip while sliding,
+  // heft: yaw inertia of the body, tyres: grip of the tyres themselves, rear: the same for the rear axle only,
+  // sway: how much the body leans.
+  const HELP = { bite: 1, settle: 1, hands: 1, drift: 1, heft: 1, tyres: 1, rear: 1, sway: 1 };
+
   const REST = TRAVEL * (1 - GRAVITY / (4 * SPRING.force));
   const createAxle = (axle, z = axle.z, track = 1.41) => [track / 2, -track / 2].map(x => ({
     ...axle, x, z, distance: REST, extension: REST / TRAVEL, grounded: true, current: 0, long: 0, side: 0, slide: 0, spin: 0,
@@ -69,10 +76,11 @@ export const dynamics = (() => {
   const createBody = (profile) => ({
     profile,
     wheels: [...createAxle(FRONT, profile?.front, profile?.frontTrack), ...createAxle(REAR, profile?.rear, profile?.rearTrack)],
+    help: { ...HELP, ...profile?.help },
     radius: profile?.wheelRadius ?? WHEEL_RADIUS,
     height: REST + (profile?.wheelRadius ?? WHEEL_RADIUS),
     // car.js applies the profile's power multiplier once, before this solver.
-    roadSlip: profile?.drivetrain === 'fwd' || profile?.id === 'bmw330i' ? 0.08 : 0.039,
+    roadSlip: profile?.pull ? profile.pull : profile?.drivetrain === 'fwd' || profile?.id === 'bmw330i' ? 0.08 : 0.039,
     lift: 0,
     pitch: 0,
     pitchRate: 0,
@@ -198,7 +206,8 @@ export const dynamics = (() => {
       // Blend it out before normal road speed, brake turns and spin exits.
       const parking = hand || input.brake || body.spinExit ? 0
         : street * ramp(car.speed, 0.6, 1.4) * (1 - ramp(speed, 5.5, 7));
-      const streetRate = input.steering ? 5.8 + high * 0.9 + 4 * parking : 10 + 2 * high * street;
+      const { bite, settle, hands } = body.help;
+      const streetRate = hands * (input.steering ? 5.8 + high * 0.9 + 4 * parking : 5.8 + (4.2 + 2 * high * street) * settle);
       // Blend in from 52 to 61 km/h only on a deliberate RWD slide.
       // Remember the entry speed as the tyres scrub speed past the apex.
       const sliding = !hand && !body.spinExit && (body.kick || body.slide > 0.25);
@@ -256,10 +265,10 @@ export const dynamics = (() => {
       // Keep the centre range for lane adjustments. A held key can ask for
       // more lateral acceleration once the steering clears that range.
       const demand = ramp(car.speed, 6, 14) * ramp(lock, 0.31, 0.8) * street;
-      body.cornerGrip = ramp(speed, 6, 16) * demand;
+      body.cornerGrip = ramp(speed, 6, 16) * demand * bite;
       // Limit tyre scrub while pulling away from a spin. Countersteer
       // during the slide still has the full rack travel below.
-      const limit = min(mix(0.35, STEER_LIMIT, launch), Math.atan(wheelbase * (7.6 + 4.5 * demand) / max(1, speed * speed))) + 0.06 * parking;
+      const limit = min(mix(0.35, STEER_LIMIT, launch), Math.atan(wheelbase * (7.6 + 4.5 * demand * bite) / max(1, speed * speed))) + 0.06 * parking;
       const steering = body.steer * (0.5 + 0.5 * lock) * limit;
       const correction = ramp(-angle * body.steer, 0.055, 0.19) * ramp(car.speed, 0, 3);
       let normal = steering + clamp(angle, -STEER_LIMIT, STEER_LIMIT) * correction;
@@ -268,7 +277,7 @@ export const dynamics = (() => {
       // velocity to unload the front axle instead of continuing the turn.
       normal += sign(body.steer) * 0.065 * body.cornerGrip * (1 - ramp(abs(angle), 0.012, 0.06));
       const centering = ramp(car.speed, 8, 18) * street * (1 - ramp(lock, 0.1, 0.6));
-      normal += alignment * centering * 0.7;
+      normal += alignment * centering * 0.7 * settle;
 
       // A held steering command follows the front contact's velocity,
       // including while coasting. Keep 100 ms lane corrections below the
@@ -278,7 +287,7 @@ export const dynamics = (() => {
       const sustained = ramp(lock, 0.49, 0.56) * ramp(car.speed, 6, 12);
       const onRoad = hand || input.brake ? 0 : street;
       body.turnPower = sustained * onRoad * ramp(body.rack * direction, 0.3, 0.9);
-      body.turnGrip = body.turnPower * (1 + 0.8 * high);
+      body.turnGrip = body.turnPower * (1 + 0.8 * high) * bite;
       // Extra cornering support fades as the rear wheels unlock. Preserve
       // some on faster entries where yaw alone leaves the car going straight.
       const hold = ramp(lock, 0.4, 0.65) * ramp(car.speed, 4.5, 12);
@@ -291,7 +300,7 @@ export const dynamics = (() => {
 
       // Let the front tyres arrest the turn promptly when the key is released.
       const unwind = ramp(abs(car.w), 0.21, 0.65) * onRoad * ramp(car.speed, 5, 10)
-        * (1 - ramp(abs(body.rack), 0.12, 0.83));
+        * (1 - ramp(abs(body.rack), 0.12, 0.83)) * settle;
       normal = mix(normal, alignment - 0.095 * car.w, unwind);
 
       // Work relative to the contact velocity during a transition. Steering
@@ -336,16 +345,16 @@ export const dynamics = (() => {
       // Keyboard assist widens the DriftGang friction envelope on a held
       // turn. Bias it to the front in a drift so tyre forces bend the actual
       // path. Locking the rear tyres still overrides this assist.
-      const arc = body.driftGrip * body.slide;
+      const arc = body.driftGrip * body.slide * body.help.drift;
       const holding = ramp(abs(mix(body.steer, body.rack, body.driftTurn)), 0.2, 0.9);
       const support = 1 + body.cornerGrip * (wheel.rear ? 0.34 : 0.24)
         + body.turnGrip * (wheel.rear ? 0.81 : 0.61)
-        + body.arcGrip * (wheel.rear ? 1 : 0.9);
+        + body.arcGrip * (wheel.rear ? 1 : 0.9) * body.help.drift;
       const reserve = wheel.rear ? 0.08 + 0.28 * body.driftTurn : (0.26 + 0.54 * body.driftTurn) * holding;
       const grip = hand ? 1 - 0.4 * body.breakaway : support + arc * reserve;
       // Retain more scrub in a deliberate drift than in a grip turn.
       wheel.assist = hand ? 0 : 0.5 * body.driftTurn * arc * reserve / grip;
-      const friction = input.grip * wheel.grip * grip;
+      const friction = input.grip * wheel.grip * body.help.tyres * (wheel.rear ? body.help.rear : 1) * grip;
       const { Fx, Fy } = combinedSlipForces(slipAngle, slipRatio, friction, load, {
         isRear: wheel.rear,
         driftBias: hand ? 0.75 : mix(0.4, 0.02, ramp(abs(along), 1.65, 4.2)) + body.kick * 0.42,
@@ -429,7 +438,7 @@ export const dynamics = (() => {
         total.pitch += up * wheel.z + long * reach;
         // Keep the arcade grip increase from lifting the inside wheels.
         // Leave the suspension's own restoring moment and pitch intact.
-        total.roll -= up * wheel.x + side * reach / (1 + 0.45 * (body.turnGrip + body.arcGrip + body.driftTurn * 0.65));
+        total.roll -= up * wheel.x + body.help.sway * side * reach / (1 + 0.45 * (body.turnGrip + body.arcGrip + body.driftTurn * 0.65));
       }
 
       const assist = driftAssist(car, speed, angle, total, grounded, input.grip);
@@ -440,7 +449,7 @@ export const dynamics = (() => {
       const drag = clamp(car.speed * 2, -1, 1) * (0.25 + 0.55 * (1 - car.throttle));
       const forward = (car.speed + (total.long - hill - drag) * STEP) * calm;
       const across = (car.sideSpeed + total.side * STEP) * calm;
-      car.w = (car.w + (total.yaw / INERTIA.yaw + assist) * STEP) * still;
+      car.w = (car.w + (total.yaw / (INERTIA.yaw * body.help.heft) + assist) * STEP) * still;
       const turn = car.w * STEP;
       car.a += turn;
       car.speed = forward * cos(turn) + across * sin(turn);
