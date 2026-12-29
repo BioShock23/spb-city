@@ -6,6 +6,9 @@ const SILENT = 700;
 /** Далёкий выстрел ещё слышно, но за полкилометра он затихает. */
 export const loudnessAt = (distance) => Math.max(0.08 * clamp((SILENT - distance) / (SILENT - FADES), 0, 1), 1 / (1 + (distance / 14) ** 2));
 
+/** Верхняя частота выстрела в герцах: резкий треск гаснет в воздухе первым, издалека доходит глухой хлопок. */
+export const toneAt = (distance) => 20000 / (1 + distance / 12);
+
 export const directionTo = (from, to) => {
   const way = to.map((value, i) => value - from[i]);
   const length = Math.hypot(...way);
@@ -22,7 +25,7 @@ export const createFarShot = ({ game, weapon }) => {
   const bang = (name, shooter, distance) => {
     const { x, y, yaw } = game.pl;
     const side = clamp(Math.sin(Math.atan2(shooter.x - x, shooter.y - y) - yaw), -0.8, 0.8);
-    weapon.sound.play('shot', name, loudnessAt(distance), side);
+    weapon.sound.play('shot', name, loudnessAt(distance), side, toneAt(distance));
   };
 
   return ({ name, shooter, distance, from, ends }) => {

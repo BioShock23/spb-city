@@ -11,6 +11,7 @@ import { drawPeers } from './map.js';
 import { askNickname } from './nickname.js';
 import { createOfficers } from './officers.js';
 import { createPeers } from './peers.js';
+import { createPilot } from './pilot.js';
 import { createRams } from './rams.js';
 import { createSecrecy } from './secrecy.js';
 import { createSelf } from './self.js';
@@ -36,6 +37,8 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
   const state = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
   let link = null;
   let around = [];
+  const watchPilot = createPilot(game, () => peers.own);
+  let pilot = watchPilot(0);
   const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)), reply: (shot) => link?.reply(shot) };
   const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
   const felled = () => {
@@ -106,9 +109,11 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
   };
 
   const draw = (dt) => {
+    pilot = watchPilot(dt);
     around = peers.step(clock.now(), dt);
     const shown = around.filter(({ mode }) => mode !== 'plane');
-    figures.show(shown.filter(({ mode }) => mode !== 'car'), peers.online > 0);
+    const seen = pilot.mode === 'glide' ? [...shown, pilot] : shown;
+    figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
     labels.show(secrecy.open ? shown : []);
     officers.step(clock.now(), dt);
@@ -143,7 +148,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     get link() {
       return link;
     },
-    targets: () => [...figures.targets(), ...officers.targets()],
+    targets: () => [...figures.targets().filter(({ id }) => id !== peers.own), ...officers.targets()],
     rams,
     shot: fight.shot,
     /** Просит сервер отдать ящик. Без связи отвечает false. */
@@ -158,6 +163,8 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     lights: officers.lights,
     /** Все, кто рядом, в этом кадре, даже те, кто ещё в самолёте. */
     around: () => around,
+    /** Сам игрок в том же виде, что и остальные. */
+    pilot: () => pilot,
     hurt: send.harm,
     drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, secrecy.marks(game.pl, clock.now()), scale, edge, battle ? Infinity : undefined),
   };

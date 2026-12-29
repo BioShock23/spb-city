@@ -2,9 +2,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { cameraBehind, clearShare } from '../../src/engine/page/player/ride/camera.js';
+import { createChase } from '../../src/engine/page/player/ride/chase.js';
 
 const head = { x: 0, y: 0, height: 1.5 };
 const behind = { x: 0, y: -10, height: 1.5 };
+
+test('Chase_WallBehindThenOpenSky_ComesCloseAtOnceAndDrawsBackSlowly', () => {
+  // Arrange
+  let wall = true;
+  const chase = createChase((x, y) => wall && y < -3);
+  const step = () => chase.step(0.1, { x: 0, y: 0, height: 50 }, { yaw: 0, pitch: 0, distance: 12, up: 3 }).distance;
+
+  // Act
+  const close = step();
+  wall = false;
+  const [next, far] = [step(), Array.from({ length: 40 }, step).at(-1)];
+
+  // Assert
+  assert.ok(close < 4 && next > close && next < 8 && far > 11.9, `${close} ${next} ${far}`);
+});
 
 test('CameraBehind_LookingNorth_StandsSouthAndAbove', () => {
   // Act

@@ -4,17 +4,15 @@ import { lerp, wrapAngle } from '../../shared/math/scalar.js';
 import { coverWithSnapshot, enterCity } from '../boot/enter-city.js';
 import { updateHud } from '../ui/hud.js';
 import { cancelJump, placementState, player, setPlayerMode } from './placement.js';
-import { cameraBehind, clearShare } from './ride/camera.js';
+import { createChase } from './ride/chase.js';
 import { isSolidAt } from './solid-top.js';
 
 const EYES = 1.72;
-const HEAD = 1.5;
 const BEHIND = { distance: 6, up: 2 };
 const LEAP = 50;
 const HIGH = 100;
 const FOLLOW = 12;
 const TURN = 3;
-const DRAW_BACK = 2.5;
 
 export const rideState = {
   camera: new Vector3(),
@@ -25,13 +23,13 @@ export const rideState = {
 
 let readPlace = null;
 let anchor = null;
-let share = 1;
+const chase = createChase(isSolidAt);
 
 const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
 
 const jumpTo = (spot) => {
   anchor = { x: spot.x, y: spot.y, height: spot.height, yaw: spot.yaw };
-  share = 1;
+  chase.reset();
   player.yaw = spot.yaw;
 };
 
@@ -47,12 +45,9 @@ const follow = (dt, spot) => {
 };
 
 const aim = (dt, { distance = BEHIND.distance, up = BEHIND.up }) => {
-  const head = { x: anchor.x, y: anchor.y, height: anchor.height + HEAD };
-  const wanted = cameraBehind(anchor, player.yaw, player.pitch, distance, up);
-  const free = clearShare(head, wanted, isSolidAt);
-  share = free < share ? free : lerp(share, free, ease(dt, DRAW_BACK));
-  rideState.distance = distance * share;
-  rideState.camera.set(lerp(head.x, wanted.x, share), lerp(head.height, wanted.height, share), -lerp(head.y, wanted.y, share));
+  const view = chase.step(dt, anchor, { yaw: player.yaw, pitch: player.pitch, distance, up });
+  rideState.distance = view.distance;
+  rideState.camera.set(view.x, view.height, -view.y);
 };
 
 const offerJump = (canJump) => {

@@ -6,19 +6,26 @@ import { pushOutOfWalls } from './collision.js';
 import { createFlight } from './glide/flight.js';
 import { placementState, player } from './placement.js';
 import { leaveOwnMode, rideState } from './ride-mode.js';
+import { createChase } from './ride/chase.js';
 import { climbRoof } from './roof-mode.js';
-import { surfaceAt } from './solid-top.js';
+import { isSolidAt, surfaceAt } from './solid-top.js';
 import { citySound } from './surroundings.js';
 
 const EYES = 1.72;
-const LEAN = 0.42;
+const BEHIND = { distance: 9.5, up: 2.6 };
+const LEAN = 0.15;
 const FLY_IN = 3.5;
+const SETTLED = 0.01;
 const FARTHEST_START = 150;
 
 let flight = null;
 
-/** откуда камера летит к глазам: в самолёте она стояла позади */
+const chase = createChase(isSolidAt);
+
+/** где камера была в прошлом кадре и насколько она ещё не долетела до нового места */
+const lastCamera = new Vector3();
 const cameraOffset = new Vector3();
+let isMoving = false;
 
 const followFlight = ({ x, y, height }) => {
   player.x = x;
@@ -36,13 +43,13 @@ export function startGlide({ x, y, height, yaw }) {
   flight = createFlight({ x, y, height, yaw }, { surfaceAt });
   followFlight(flight.state);
   if (wasRiding) {
-    cameraOffset.set(rideState.camera.x - x, rideState.camera.y - player.ry, rideState.camera.z + y);
+    lastCamera.copy(rideState.camera);
   } else {
     player.yaw = yaw;
+    lastCamera.set(x, player.ry, -y);
   }
-  if (!wasRiding || cameraOffset.length() > FARTHEST_START) {
-    cameraOffset.set(0, 0, 0);
-  }
+  chase.reset();
+  isMoving = true;
   placementState.playerMode = 'glide';
   updateHud();
 }
@@ -87,12 +94,26 @@ export function stepGlide(dt, forward, sideways) {
     player.sp0 = placementState.pressedKeys.Space;
     LANDINGS[landed](flight.state);
     flight = null;
+    isMoving = true;
   }
 }
 
-/** кренит камеру вместе с куполом и плавно подводит её от самолёта к глазам */
-export function leanGlideCamera(dt, position, pose) {
+/** ставит камеру за спину летящего, а после прыжка и посадки плавно ведёт её на новое место */
+export function placeGlideCamera(dt, position, pose) {
+  if (placementState.playerMode == 'glide') {
+    const { x, y, height } = flight.state;
+    const view = chase.step(dt, { x, y, height }, { yaw: player.yaw, pitch: player.pitch, ...BEHIND });
+    position.set(view.x, view.height, -view.y);
+    pose.roll -= flight.state.bank * LEAN;
+  }
+  if (isMoving) {
+    cameraOffset.copy(lastCamera).sub(position);
+    if (cameraOffset.length() > FARTHEST_START) {
+      cameraOffset.set(0, 0, 0);
+    }
+    isMoving = false;
+  }
+  cameraOffset.multiplyScalar(cameraOffset.length() < SETTLED ? 0 : Math.exp(-dt * FLY_IN));
   position.add(cameraOffset);
-  cameraOffset.multiplyScalar(Math.exp(-dt * FLY_IN));
-  pose.roll -= flight.state.bank * LEAN;
+  lastCamera.copy(position);
 }

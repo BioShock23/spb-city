@@ -22,12 +22,13 @@ const pickFile = (files, previous) => {
   return fresh[Math.floor(Math.random() * fresh.length)];
 };
 
-const startClip = (context, output, clip, { level, rate, pan }) => {
+const startClip = (context, output, clip, { level, rate, pan, tone }) => {
   const source = Object.assign(context.createBufferSource(), { buffer: clip.buffer });
   const gain = context.createGain();
   gain.gain.value = level;
   source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * PITCH_SPREAD);
-  source.connect(gain);
+  if (tone) source.connect(new BiquadFilterNode(context, { type: 'lowpass', frequency: tone, Q: 0 })).connect(gain);
+  else source.connect(gain);
   if (pan) gain.connect(new StereoPannerNode(context, { pan })).connect(output);
   else gain.connect(output);
   source.start(0, clip.start);
@@ -39,13 +40,13 @@ export const createGunSound = (context, output, folder = 'sounds/') => {
   const ready = Promise.all(FILES.map(async (file) => clips.set(file, await loadClip(context, folder, file))))
     .catch((error) => console.warn(error.message));
 
-  const play = (step, weapon, loudness = 1, pan = 0) => {
+  const play = (step, weapon, loudness = 1, pan = 0, tone = 0) => {
     const name = `${weapon}-${step}` in SOUNDS ? `${weapon}-${step}` : step;
     const { files, level, rate = 1 } = SOUNDS[name];
     const file = pickFile(files, last.get(name));
     last.set(name, file);
     const clip = clips.get(file);
-    if (clip) startClip(context, output, clip, { level: level * loudness, rate, pan });
+    if (clip) startClip(context, output, clip, { level: level * loudness, rate, pan, tone });
   };
   return { play, ready };
 };

@@ -1,5 +1,8 @@
 import { clamp } from '../../shared/math/scalar.js';
 
+/** запас звука в секундах: с самым маленьким тяжёлый кадр рвёт звук, и динамики трещат */
+const SOUND_RESERVE = 0.04;
+
 /** весь звук города синтезом: ветер, дождь, машины, трамвай, птицы, куранты */
 export function createCitySound() {
   let context;
@@ -217,7 +220,7 @@ export function createCitySound() {
       }
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
-        preparedContext = new AudioContextClass();
+        preparedContext = new AudioContextClass({ latencyHint: SOUND_RESERVE });
         whiteNoise = makeNoise(4);
         brownNoise = makeNoise(5, 1);
       }

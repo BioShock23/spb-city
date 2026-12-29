@@ -64,7 +64,7 @@ ${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#hp,#joy,#eye,#j
 .br-air :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#jump,#down,#thr){display:none!important}
 .br-gathering #carmark{display:none!important}
 body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop,#bhint,#bwatch),body:not(.play) :is(#btop,#bhint,#bwatch,#bcard){display:none}
-@media(pointer:coarse){:is(#btop,#bhint,#bcard,#bwatch) kbd{display:none}
+@media(pointer:coarse){:is(#btop,#bhint,#bcard,#bwatch) kbd{display:none}.br-air #bhint{display:none!important}
 #btop{top:calc(70px + env(safe-area-inset-top))}
 #btable{padding:8px 4px}#btable b{font-size:20px}#btable .main b{font-size:26px}#btable .cells div{min-width:78px;padding:0 9px}#btable .main{min-width:124px}
 #bback{font-size:18px;padding:8px 14px}

@@ -6,11 +6,10 @@ import { bankOf, createGliders } from '../../src/battle/air/gliders.js';
 import { hearPlane, hearWind } from '../../src/battle/air/loudness.js';
 import { createPlaneShape } from '../../src/battle/air/plane-model.js';
 
-const OWN = 1;
 const flyer = (changes = {}) => ({ id: 2, mode: 'glide', x: 0, y: 0, height: 100, yaw: 0, vx: 0, vy: 10, spin: 0, ...changes });
 const settle = (gliders, flyers, seconds) => {
   let wings = [];
-  for (let time = 0; time < seconds; time += 0.05) wings = gliders.step(flyers, 0.05, OWN);
+  for (let time = 0; time < seconds; time += 0.05) wings = gliders.step(flyers, 0.05);
   return wings;
 };
 const isSound = ({ position, normal, look, index }) =>
@@ -60,7 +59,7 @@ test('Step_JumpedFromPlane_CanopyOpensInAboutSecond', () => {
 
 test('Step_GliderFirstSeenInTheAir_IsAlreadyOpen', () => {
   // Act
-  const [wing] = createGliders().step([flyer()], 0.05, OWN);
+  const [wing] = createGliders().step([flyer()], 0.05);
 
   // Assert
   assert.equal(wing.open, 1);
@@ -86,14 +85,6 @@ test('Step_LooksAside_CanopyKeepsDirectionOfFlight', () => {
 
   // Assert
   assert.ok(Math.abs(wing.heading) < 1e-9);
-});
-
-test('Step_OwnAndForeignGliders_OnlyOwnIsMine', () => {
-  // Act
-  const wings = createGliders().step([flyer({ id: OWN }), flyer()], 0.05, OWN);
-
-  // Assert
-  assert.deepEqual(wings.map(({ mine }) => mine), [true, false]);
 });
 
 test('BankOf_TurnsRightAndLeft_LeansIntoTurnWithinLimit', () => {

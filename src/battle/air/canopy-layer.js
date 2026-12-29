@@ -20,30 +20,25 @@ const vec3 = (color) => `vec3(${color.map((value) => value.toFixed(4)).join()})`
 const is = (kind) => `(k>${(kind - 0.5).toFixed(1)}&&k<${(kind + 0.5).toFixed(1)})`;
 
 /**
- * iA: место плеч и курс. iB: раскрытие, крен, номер расцветки, 1 для своего параплана, 2 для чужого, которому нужна простая фигурка, 3 для пустого после посадки.
- * Свой купол вынесен вперёд, чтобы его края попадали в кадр, и рисуется ближе всего: на высоте движок обрезает всё, что рядом с камерой.
+ * iA: место плеч и курс. iB: раскрытие, крен, номер расцветки, 1 для параплана, которому нужна простая фигурка, 2 для пустого после посадки.
  */
 const VERTEX = `
 in vec3 position,normal;in vec4 aLook,iA,iB;uniform mat4 modelMatrix,uVP;out vec3 vP,vN;out vec2 vQ,vK;flat out vec3 vA,vB,vC;
 const vec3 COLORS[${COLORS.length * 3}]=vec3[](${COLORS.flat().map(vec3).join()});
-void main(){float k=aLook.x,w=aLook.w,o=iB.x,mine=step(.5,iB.w)*step(iB.w,1.5),e=1.-o;vec3 p=position,n=normal;
+void main(){float k=aLook.x,w=aLook.w,o=iB.x,e=1.-o;vec3 p=position,n=normal;
  float wave=sin(uTime*13.+p.x*2.3+p.z*3.1)*.5+sin(uTime*21.+p.x*4.7-p.z)*.3;
  p.x*=mix(1.,mix(.14,1.,o*o*(3.-2.*o)),w);p.z=mix(p.z,p.z*mix(.45,1.,o)+2.2*e*e,w);p.y*=mix(1.,mix(.5,1.,min(1.,o*1.7)),w);
  p+=vec3(.25,.3,.35)*wave*e*w;
  if(${is(KIND.cloth)}){float back=max(0.,abs(aLook.z)-.6);p.y+=back*back*.35*sin(uTime*9.+p.x*3.);}
- if(${is(KIND.pilot)}&&abs(iB.w-2.)>.5||${is(KIND.seat)}&&iB.w>2.5)p=vec3(0,-99,0);
- if(mine>.5){
-  if(${is(KIND.seat)})p=vec3(0,-99,0);
-  vec3 near=vec3(p.x*2.5,p.y-.12,p.z-.56),far=vec3(p.x*1.02,(p.y-.2)*.62,p.z*.9-5.1);p=mix(near,far,w);}
- float lean=iB.y*mix(.35,1.-.35*mine,w),r=sin(lean),q=cos(lean),s=sin(iA.w),c=cos(iA.w);
+ if(${is(KIND.pilot)}&&abs(iB.w-1.)>.5||${is(KIND.seat)}&&iB.w>1.5)p=vec3(0,-99,0);
+ float lean=iB.y*mix(.35,1.,w),r=sin(lean),q=cos(lean),s=sin(iA.w),c=cos(iA.w);
  mat3 m=mat3(c,0,s,0,1,0,-s,0,c)*mat3(q,-r,0,r,q,0,0,0,1);
  vP=iA.xyz+m*p;vN=m*n;
- if(${is(KIND.line)}||${is(KIND.strap)}){vec3 v=vP-uCam;float d=length(v),half_=${is(KIND.strap)}?.022:mix(clamp(d*.00042,.004,.03),clamp(d*.00055,.001,.01),mine);
+ if(${is(KIND.line)}||${is(KIND.strap)}){vec3 v=vP-uCam;float d=length(v),half_=${is(KIND.strap)}?.022:clamp(d*.00042,.004,.03);
   vec3 a=normalize(cross(normalize(vN),v/d));vP+=a*aLook.y*half_;vN=-v/d;}
  int id=int(iB.z+.5),set=(id%${COLORS.length})*3;vA=COLORS[set];vB=COLORS[set+1];vC=COLORS[set+2];
  vK=vec2(k,aLook.y);vQ=vec2(aLook.z,float((id/${COLORS.length})%${PATTERNS}));
- gl_Position=uVP*vec4(vP-uCam,0)+uVP*vec4(uCam,1);
- if(mine>.5)gl_Position.z=(length(vP-uCam)*.0004-.99)*gl_Position.w;}`;
+ gl_Position=uVP*vec4(vP-uCam,0)+uVP*vec4(uCam,1);}`;
 
 const FRAGMENT = `
 in vec3 vP,vN;in vec2 vQ,vK;flat in vec3 vA,vB,vC;out vec4 O;
@@ -76,6 +71,6 @@ export const createCanopyLayer = () => {
   return (kit, gliders) => {
     if (!mesh && !gliders.length) return;
     mesh ??= createMesh(kit);
-    showInstances(mesh, gliders.slice(0, LIMIT).map(({ id, x, y, shoulders, heading, open, bank, mine, plain, flying }) => [[x, shoulders, -y, heading], [open, bank, id, !flying ? 3 : mine ? 1 : plain ? 2 : 0]]));
+    showInstances(mesh, gliders.slice(0, LIMIT).map(({ id, x, y, shoulders, heading, open, bank, plain, flying }) => [[x, shoulders, -y, heading], [open, bank, id, !flying ? 2 : Number(plain)]]));
   };
 };

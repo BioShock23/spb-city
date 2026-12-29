@@ -5,7 +5,7 @@ import { currentSky } from '../../weather/day-state.js';
 import { sharedUniforms } from '../shared-uniforms.js';
 import { renderHeight, renderWidth } from '../webgl-renderer.js';
 import { placementState, player } from '../../player/placement.js';
-import { currentGlider, leanGlideCamera } from '../../player/glide-mode.js';
+import { currentGlider, placeGlideCamera } from '../../player/glide-mode.js';
 import { rideState } from '../../player/ride-mode.js';
 import { carState, playerCar } from '../../player/vehicle-modes.js';
 import { renderFrameState, camera, reflectionCamera } from '../render-frame.js';
@@ -75,8 +75,8 @@ export function aimCamera(dt, cameraHeight) {
   if (placementState.playerMode == 'plane') {
     cameraPosition.copy(rideState.camera);
   }
-  if (placementState.playerMode == 'glide') {
-    leanGlideCamera(dt, cameraPosition, pose);
+  if (['glide', 'walk', 'roof'].includes(placementState.playerMode)) {
+    placeGlideCamera(dt, cameraPosition, pose);
   }
   if (placementState.playerMode == 'boat') {
     const boatYaw = player.boatYaw ?? player.yaw;

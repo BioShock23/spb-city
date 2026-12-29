@@ -7,9 +7,9 @@ export const createGunVoice = (game) => {
     const { ac: context, out } = game.SN;
     if (context && out) sound ??= createGunSound(context, out);
   };
-  const play = (step, weapon, loudness, pan) => {
+  const play = (step, weapon, loudness, pan, tone) => {
     prepare();
-    if (sound && game.SN.on !== false && game.SN.ac.state === 'running') sound.play(step, weapon, loudness, pan);
+    if (sound && game.SN.on !== false && game.SN.ac.state === 'running') sound.play(step, weapon, loudness, pan, tone);
   };
   return { prepare, play };
 };

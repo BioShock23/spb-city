@@ -42,8 +42,8 @@ export const createGliders = () => {
   };
 
   return {
-    /** flyers: все, кто рядом, с режимом. mine: свой номер. Возвращает парапланы, которые сейчас видно. */
-    step(flyers, dt, mine) {
+    /** flyers: все, кто рядом, с режимом. Возвращает парапланы, которые сейчас видно. */
+    step(flyers, dt) {
       const gliding = new Map(flyers.filter(({ mode, dead }) => mode === 'glide' && !dead).map((flyer) => [flyer.id, flyer]));
       for (const [id, flyer] of gliding) {
         if (!wings.has(id)) wings.set(id, { id, heading: headingOf(flyer), bank: 0, open: Number(!aboard.has(id)) });
@@ -55,7 +55,7 @@ export const createGliders = () => {
         if (!wing.open) wings.delete(id);
       }
       aboard = new Set(flyers.filter(({ mode }) => mode === 'plane').map(({ id }) => id));
-      return [...wings.values()].map((wing) => ({ ...wing, mine: wing.id === mine && wing.flying }));
+      return [...wings.values()].map((wing) => ({ ...wing }));
     },
   };
 };
