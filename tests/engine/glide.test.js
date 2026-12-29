@@ -1,0 +1,198 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createFlight } from '../../src/engine/page/player/glide/flight.js';
+import { bankForLook, sinkFor, trimFor } from '../../src/engine/page/player/glide/steering.js';
+
+const DT = 1 / 60;
+const field = { surfaceAt: () => ({ height: 0, kind: 'ground' }) };
+const river = { surfaceAt: () => ({ height: -1.5, kind: 'water' }) };
+/** квартал от улицы у на север: дом высотой height с y от from до to */
+const houseAcross = ({ height, from, to, kind = 'roof' }) => ({
+  surfaceAt: (x, y) => (y > from && y < to ? { height, kind } : { height: 0, kind: 'ground' }),
+});
+const canyon = { surfaceAt: (x) => (Math.abs(x) > 7 ? { height: 25, kind: 'roof' } : { height: 0, kind: 'ground' }) };
+
+const start = (world, place = {}) => createFlight({ x: 0, y: 0, height: 320, yaw: 0, ...place }, world);
+
+/** летит, пока не сядет или не выйдет время; держит взгляд так же, как режим */
+const fly = (flight, { turn = 0, pitch = 0, look = null, seconds = 200 } = {}) => {
+  const path = [];
+  let view = flight.state.course;
+  for (let time = 0; time < seconds; time += DT) {
+    const { turned, landed } = flight.step(DT, { turn, pitch, look: look ?? view });
+    view += turned;
+    path.push({ ...flight.state, time, landed });
+    if (landed) break;
+  }
+  return path;
+};
+
+for (const [name, pitch] of [['HandsOff', 0], ['Diving', 1], ['Braking', -1]])
+  test(`Fly_${name}From320_CrossesHalfKilometreInUnderAMinute`, () => {
+    // Act
+    const path = fly(start(field), { pitch });
+
+    // Assert
+    const { time, y, landed } = path.at(-1);
+    assert.equal(landed, 'ground');
+    assert.ok(time > 28 && time < 64, `время ${time}`);
+    assert.ok(y > 480 && y < 750, `дальность ${y}`);
+  });
+
+test('Fly_AnyControls_KeepsSpeedAndSinkInLimits', () => {
+  for (const controls of [{ pitch: 1 }, { pitch: -1 }, { turn: 1, pitch: 1 }, { turn: -1, pitch: -1 }]) {
+    // Act
+    const cruise = fly(start(field), controls).filter(({ time, above }) => time > 4 && above > 12);
+
+    // Assert
+    for (const { speed, sink } of cruise) assert.ok(speed > 10 && speed <= 24 && sink > 3.5 && sink <= 11.2, `${speed} ${sink}`);
+  }
+});
+
+test('Step_FirstSecond_FallsUntilCanopyOpens', () => {
+  // Act
+  const path = fly(start(field), { seconds: 1.2 });
+
+  // Assert
+  const canopyAt = (time) => path.find((point) => point.time >= time).canopy;
+  assert.equal(canopyAt(0.2), 0);
+  assert.equal(canopyAt(1.05), 1);
+  assert.ok(320 - path.at(-1).height > 3);
+});
+
+test('Step_TurnRight_BanksGraduallyAndCarriesView', () => {
+  // Arrange
+  const flight = start(field);
+  fly(flight, { seconds: 2 });
+  const { x, course } = flight.state;
+
+  // Act
+  const early = fly(flight, { turn: 1, seconds: 0.1 }).at(-1).bank;
+  const late = fly(flight, { turn: 1, seconds: 1.4 }).at(-1).bank;
+
+  // Assert
+  assert.ok(early > 0 && early < 0.25);
+  assert.ok(late > 0.5 && late <= 0.7);
+  assert.ok(flight.state.course > course + 0.5 && flight.state.x > x);
+});
+
+test('Step_KeysReleased_LevelsOut', () => {
+  // Arrange
+  const flight = start(field);
+  fly(flight, { turn: -1, seconds: 4 });
+
+  // Act
+  const { bank } = fly(flight, { seconds: 3 }).at(-1);
+
+  // Assert
+  assert.ok(Math.abs(bank) < 0.03);
+});
+
+test('Step_LookAside_LeadsCourseToLookWithoutSwinging', () => {
+  // Arrange
+  const flight = start(field);
+  fly(flight, { seconds: 2 });
+
+  // Act
+  const path = fly(flight, { look: 0.9, seconds: 8 });
+
+  // Assert
+  assert.ok(Math.abs(path.at(-1).course - 0.9) < 0.05);
+  assert.ok(Math.max(...path.map(({ course }) => course)) < 1.05);
+});
+
+test('BankForLook_LookingBack_KeepsCourse', () => {
+  assert.ok(bankForLook(0.5, 0) > 0.1);
+  assert.equal(bankForLook(Math.PI, 0), 0);
+});
+
+test('SinkFor_BrakingAfterDive_LiftsCanopy', () => {
+  // Arrange
+  const braking = trimFor(-1);
+
+  // Act
+  const [afterDive, settled] = [24, braking.speed].map((speed) => sinkFor(braking, speed, 0));
+
+  // Assert
+  assert.ok(afterDive < settled);
+});
+
+test('Land_Diving_TouchesSoftly', () => {
+  // Act
+  const { sink, speed, height, landed } = fly(start(field), { pitch: 1 }).at(-1);
+
+  // Assert
+  assert.deepEqual([landed, height], ['ground', 0]);
+  assert.ok(sink < 1.6, `снижение ${sink}`);
+  assert.ok(speed < 11, `скорость ${speed}`);
+});
+
+test('Land_OnRiver_TellsWater', () => {
+  assert.equal(fly(start(river, { height: 30 })).at(-1).landed, 'water');
+});
+
+test('Land_FromAboveHouse_SitsOnRoof', () => {
+  // Act
+  const { landed, height } = fly(start(houseAcross({ height: 20, from: -500, to: 500 }), { height: 60 })).at(-1);
+
+  // Assert
+  assert.deepEqual([landed, height], ['roof', 20]);
+});
+
+test('Step_HouseAhead_NeverEntersIt', () => {
+  for (const yaw of [0, 0.3, -0.7, 1.2]) {
+    // Act
+    const path = fly(start(houseAcross({ height: 60, from: 100, to: 400 }), { height: 55, yaw }), { pitch: 1 });
+
+    // Assert
+    assert.ok(path.every(({ y, height }) => y <= 100 || height >= 58), `курс ${yaw}`);
+    assert.equal(path.at(-1).landed, 'ground');
+  }
+});
+
+test('Step_HouseFarAhead_TurnsAwayBeforeTouching', () => {
+  // Act
+  const path = fly(start(houseAcross({ height: 200, from: 150, to: 900 }), { height: 190, yaw: 0.35 }), { seconds: 14 });
+
+  // Assert
+  assert.ok(Math.max(...path.map(({ y }) => y)) < 149);
+  assert.ok(path.at(-1).speed > 11);
+});
+
+test('Step_AlongNarrowStreet_ReachesGround', () => {
+  // Act
+  const path = fly(start(canyon, { height: 24, yaw: 0.6 }));
+
+  // Assert
+  assert.ok(path.every(({ x }) => Math.abs(x) <= 7));
+  assert.equal(path.at(-1).landed, 'ground');
+});
+
+test('Step_AboveSight_PassesOverAndLandsBehind', () => {
+  // Arrange
+  const cathedral = houseAcross({ height: 40, from: 20, to: 120, kind: 'sight' });
+
+  // Act
+  const path = fly(start(cathedral, { height: 60 }));
+
+  // Assert
+  assert.ok(path.filter(({ y }) => y > 22 && y < 118).every(({ height }) => height > 40));
+  assert.equal(path.at(-1).landed, 'ground');
+  assert.ok(path.at(-1).y > 120);
+});
+
+test('Step_TileStillLoading_WaitsAboveIt', () => {
+  // Arrange
+  let kind = 'loading';
+  const flight = start({ surfaceAt: () => ({ height: 0, kind }) }, { height: 50 });
+
+  // Act
+  const waiting = fly(flight, { seconds: 20 }).at(-1);
+  kind = 'ground';
+  const { landed } = fly(flight).at(-1);
+
+  // Assert
+  assert.ok(waiting.height > 30 && !waiting.landed);
+  assert.equal(landed, 'ground');
+});

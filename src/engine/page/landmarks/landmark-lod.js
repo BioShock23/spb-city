@@ -233,6 +233,7 @@ export function addLandmarks(payload) {
   };
   collisionState.landmarkSegments = firstShape.sol;
   collisionState.landmarkOutlines = firstShape.sol.slice();
+  collisionState.landmarkTops.add(payload.tops);
   payload.tags.forEach((labelPoint, labelIndex) => {
     landmarkLabels[labelIndex].h = labelPoint.h;
     landmarkLabels[labelIndex].X = labelPoint.X;

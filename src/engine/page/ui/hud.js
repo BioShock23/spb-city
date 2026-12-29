@@ -9,6 +9,7 @@ import { qualityLevelState } from '../boot/quality-level.js';
 import { placementState, player } from '../player/placement.js';
 import { floodState } from '../water/flood.js';
 import { isCarEnabled, playerCar } from '../player/vehicle-modes.js';
+import { rideState } from '../player/ride-mode.js';
 import { metroModeState } from '../player/metro-mode.js';
 import { joystick } from './controls.js';
 
@@ -60,7 +61,10 @@ export function updateHud() {
   queryElement('#jump').classList.toggle(
     'on',
     areTouchControlsShown &&
-      (placementState.playerMode == 'walk' || placementState.playerMode == 'roof' || placementState.playerMode == 'fly'),
+      (placementState.playerMode == 'walk' ||
+        placementState.playerMode == 'roof' ||
+        placementState.playerMode == 'fly' ||
+        (placementState.playerMode == 'plane' && rideState.canJump)),
   );
   queryElement('#jump').setAttribute('aria-label', placementState.playerMode == 'fly' ? 'Выше' : 'Прыгнуть');
   queryElement('#down').classList.toggle('on', areTouchControlsShown && placementState.playerMode == 'fly');
@@ -68,7 +72,7 @@ export function updateHud() {
     'on',
     areTouchControlsShown && (placementState.playerMode == 'walk' || placementState.playerMode == 'boat'),
   );
-  queryElement('#joy').classList.toggle('on', areTouchControlsShown);
+  queryElement('#joy').classList.toggle('on', areTouchControlsShown && placementState.playerMode != 'plane');
   queryElement('#eye').classList.toggle('on', areTouchControlsShown && placementState.playerMode != 'car');
   for (const buttonSelector of ['#gas', '#brk', '#hrn', '#hbr', '#view']) {
     queryElement(buttonSelector).classList.toggle('on', areTouchControlsShown && placementState.playerMode == 'car');
@@ -84,7 +88,11 @@ export function updateHud() {
           ? 'Круг — руль, педали справа. Веди пальцем по экрану — смотреть вокруг'
           : placementState.playerMode == 'fly'
             ? 'Левый круг — лететь, стрелки — выше и ниже. Правый круг — смотреть'
-            : 'Левый круг — идти, потяни дальше — бежать. Веди пальцем справа — смотреть'
+            : placementState.playerMode == 'plane'
+              ? 'Правый круг — смотреть'
+              : placementState.playerMode == 'glide'
+                ? 'Левый круг — рулить: вперёд быстрее, назад дальше. Правый круг — смотреть'
+                : 'Левый круг — идти, потяни дальше — бежать. Веди пальцем справа — смотреть'
     : placementState.playerMode == 'boat'
       ? 'WASD — плыть, Shift — быстрее, мышь — смотреть, F — взлететь' +
         (floodState.waterLevel > 0.9 ? ', U — убрать воду' : ', G — на берег')
@@ -101,7 +109,11 @@ export function updateHud() {
                 ? 'W — газ, S — тормоз и назад, A и D — руль, Space — ручник, C — гудок, L — сменить вид, Q и E — поворотники, мышь — смотреть, Z — выйти'
                 : placementState.playerMode == 'fly'
                   ? 'WASD — лететь, Space и C — выше и ниже, Shift — быстрее, L — подписи, G — на землю'
-                  : 'WASD — идти, Shift — бежать, Space — прыгнуть, Q — бросить, F — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
+                  : placementState.playerMode == 'plane'
+                    ? (rideState.canJump ? 'Space — прыгнуть, ' : '') + 'мышь — смотреть'
+                    : placementState.playerMode == 'glide'
+                      ? 'A и D — поворачивать, W — быстрее и круче вниз, S — медленнее и дальше, мышь — смотреть и вести'
+                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, Q — бросить, F — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
 }
 
 export function toggleHud(shouldShow) {

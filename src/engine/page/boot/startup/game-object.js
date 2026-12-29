@@ -23,6 +23,7 @@ import {
 } from '../../places/river-festival.js';
 import { boatObstacles, enterBoat, findBoatSpot, pushBoatOffShips } from '../../player/boat-mode.js';
 import { collideWithParkedCars, isInsideBuilding, isInsideLandmark, wallSegmentsOf } from '../../player/collision.js';
+import { currentGlider, startGlide } from '../../player/glide-mode.js';
 import { enterMetro, leaveMetro, metroModeState, rideToStation } from '../../player/metro-mode.js';
 import { movePlayer, movementState } from '../../player/movement.js';
 import {
@@ -35,6 +36,7 @@ import {
   player,
   setPlayerMode,
 } from '../../player/placement.js';
+import { startRide } from '../../player/ride-mode.js';
 import { climbColonnade, climbRoof, leaveColonnade, moveOnColonnade, roofCatSpot, roofWalker } from '../../player/roof-mode.js';
 import { citySound } from '../../player/surroundings.js';
 import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../../player/tram-mode.js';
@@ -351,7 +353,9 @@ const describePlayer = () => ({
   },
   setMode: setPlayerMode,
   tp: placePlayer,
-  keys: placementState.pressedKeys,
+  get keys() {
+    return placementState.pressedKeys;
+  },
   keys_: (keys) => {
     placementState.pressedKeys = keys;
   },
@@ -390,7 +394,12 @@ const describePlayer = () => ({
   subIn: enterMetro,
   subOut: leaveMetro,
   ST: metroModeState.metroStations,
-  ride: rideToStation,
+  rideTo: rideToStation,
+  ride: startRide,
+  glideFrom: startGlide,
+  get glider() {
+    return currentGlider();
+  },
   tramGo: rideNearestTram,
   tramIn: boardTram,
   tramOut: leaveTram,

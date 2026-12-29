@@ -1,6 +1,7 @@
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { distanceOutsideCity } from '../../city/bounds.js';
 import { addressInFront, isWaterAt, streetNameAt } from '../../city/ground-height.js';
+import { isAirborne } from '../../player/air-modes.js';
 import { waterPlaceName } from '../../player/boat-mode.js';
 import { metroModeState } from '../../player/metro-mode.js';
 import { placementState, player } from '../../player/placement.js';
@@ -82,7 +83,7 @@ function showPlaceCaption() {
   const addressParts = describeDetails(metroLabel);
   const isOutside = () => distanceOutsideCity(player.x, player.y) > 0;
   queryElement('#street').textContent =
-    placementState.playerMode == 'fly' && player.y3 > 90
+    isAirborne(placementState.playerMode) && player.y3 > 90
       ? Math.round(player.y3) + (isOutside() ? ' м над полями' : ' м над городом')
       : placeName || (isOutside() && !isWaterAt(player.x, player.y) ? 'За городом' : '');
   queryElement('#house').textContent = formatAddress(placeName, addressParts);

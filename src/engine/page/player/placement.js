@@ -20,6 +20,7 @@ import { climbRoof, leaveColonnade, roofWalker } from './roof-mode.js';
 import { isRiverFrozen, leaveCar, startDriving, vehicleModesState } from './vehicle-modes.js';
 import { walkers } from '../people/walkers/kit.js';
 import { hudState, showToast, updateHud } from '../ui/hud.js';
+import { isAirborne, isCarried } from './air-modes.js';
 import { leaveTram } from './tram-mode.js';
 import { leaveMetro } from './metro-mode.js';
 import { renderFrameState } from '../render/render-frame.js';
@@ -241,7 +242,8 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
     placementState.playerMode == 'car' ||
     placementState.playerMode == 'tram' ||
     placementState.playerMode == 'top' ||
-    placementState.playerMode == 'roof'
+    placementState.playerMode == 'roof' ||
+    isCarried(placementState.playerMode)
   ) {
     placementState.playerMode = 'walk';
   }
@@ -292,6 +294,9 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
 }
 
 export const requestMode = (mode) => {
+  if (isCarried(placementState.playerMode)) {
+    return;
+  }
   vehicleModesState.isCarRequested = 0;
   if (frameStats) {
     frameStats.note(mode);
@@ -350,7 +355,7 @@ export function setPlayerMode(mode) {
           ? enterBoat(boatSpot)
           : jumpWhenReady(boatSpot[0], boatSpot[1], () => enterBoat(boatSpot))
         : showToast('Рядом нет воды, где пройдёт катер');
-    } else if (placementState.playerMode == 'boat' || (placementState.playerMode == 'fly' && mode == 'walk')) {
+    } else if (placementState.playerMode == 'boat' || (isAirborne(placementState.playerMode) && mode == 'walk')) {
       placementState.playerMode = mode;
       const yawDegrees = (player.yaw * 180) / Math.PI;
       if (mode == 'walk') {

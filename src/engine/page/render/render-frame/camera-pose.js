@@ -5,6 +5,8 @@ import { currentSky } from '../../weather/day-state.js';
 import { sharedUniforms } from '../shared-uniforms.js';
 import { renderHeight, renderWidth } from '../webgl-renderer.js';
 import { placementState, player } from '../../player/placement.js';
+import { currentGlider, leanGlideCamera } from '../../player/glide-mode.js';
+import { rideState } from '../../player/ride-mode.js';
 import { carState, playerCar } from '../../player/vehicle-modes.js';
 import { renderFrameState, camera, reflectionCamera } from '../render-frame.js';
 
@@ -21,11 +23,13 @@ export const targetFov = () => {
         ? 58
         : placementState.playerMode == 'car'
           ? 58 + Math.min(14, Math.abs(carState.v) * 0.36)
-          : placementState.playerMode == 'fly'
-            ? 52
-            : placementState.playerMode == 'roof' || placementState.playerMode == 'top'
-              ? 56
-              : 55;
+          : placementState.playerMode == 'glide'
+            ? 54 + currentGlider().speed * 0.4
+            : placementState.playerMode == 'fly'
+              ? 52
+              : placementState.playerMode == 'roof' || placementState.playerMode == 'top'
+                ? 56
+                : 55;
   return (renderWidth < renderHeight ? Math.min(74, modeFov * 1.32) : modeFov) * (placementState.playerMode == 'intro' ? 1 : gs.fov);
 };
 
@@ -68,6 +72,12 @@ export function aimCamera(dt, cameraHeight) {
   pose.pitch = player.pitch;
   pose.roll = 0;
   swayHead(dt);
+  if (placementState.playerMode == 'plane') {
+    cameraPosition.copy(rideState.camera);
+  }
+  if (placementState.playerMode == 'glide') {
+    leanGlideCamera(dt, cameraPosition, pose);
+  }
   if (placementState.playerMode == 'boat') {
     const boatYaw = player.boatYaw ?? player.yaw;
     cameraPosition.x -= Math.sin(boatYaw) * 1.9;
