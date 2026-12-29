@@ -1,5 +1,3 @@
-import { TAU } from './garland-builder.js';
-
 /** площади с ёлками: x, y, высота */
 const FIR_TREE_PLACES = [
   [-450, -655, 13],
