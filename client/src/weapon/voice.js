@@ -4,12 +4,14 @@ import { createGunSound } from './gun-sound.js';
 export const createGunVoice = (game) => {
   let sound = null;
   const prepare = () => {
-    const { audioContext: context, out } = game.citySound;
-    if (context && out) sound ??= createGunSound(context, out);
+    const { audioContext: context, weaponsOut, out } = game.citySound;
+    if (context && out) sound ??= createGunSound(context, weaponsOut ?? out);
   };
-  const play = (step, weapon, loudness, pan, tone) => {
+  const play = (step, weapon, loudness, pan, tone, delay) => {
     prepare();
-    if (sound && game.citySound.on !== false && game.citySound.audioContext.state === 'running') sound.play(step, weapon, loudness, pan, tone);
+    if (!sound || game.citySound.on === false || game.citySound.audioContext.state !== 'running') return;
+    sound.play(step, weapon, loudness, pan, tone, delay);
+    if (step === 'shot') game.citySound.duck?.(loudness ?? 1);
   };
   return { prepare, play };
 };

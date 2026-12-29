@@ -2,6 +2,7 @@ import { clamp } from '../shared/math.js';
 
 const FADES = 350;
 const SILENT = 700;
+const SOUND_SPEED = 340;
 
 /** Далёкий выстрел ещё слышно, но за полкилометра он затихает. */
 export const loudnessAt = (distance) => Math.max(0.08 * clamp((SILENT - distance) / (SILENT - FADES), 0, 1), 1 / (1 + (distance / 14) ** 2));
@@ -25,7 +26,7 @@ export const createFarShot = ({ game, weapon }) => {
   const bang = (name, shooter, distance) => {
     const { x, y, yaw } = game.player;
     const side = clamp(Math.sin(Math.atan2(shooter.x - x, shooter.y - y) - yaw), -0.8, 0.8);
-    weapon.sound.play('shot', name, loudnessAt(distance), side, toneAt(distance));
+    weapon.sound.play('shot', name, loudnessAt(distance), side, toneAt(distance), distance / SOUND_SPEED);
   };
 
   return ({ name, shooter, distance, from, ends }) => {

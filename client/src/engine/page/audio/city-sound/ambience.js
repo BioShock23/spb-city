@@ -32,7 +32,7 @@ export function createAmbience(audio, { now, glide, playTone, ringBell }) {
     gain.gain.value = 0;
     oscillator.connect(filter);
     filter.connect(gain);
-    gain.connect(audio.master);
+    gain.connect(audio.city);
     oscillator.start();
     audio.channels.carMotor = {
       frequency: oscillator.frequency,

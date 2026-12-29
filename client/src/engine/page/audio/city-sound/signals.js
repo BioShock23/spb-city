@@ -26,7 +26,7 @@ export function createSignals(audio, { now, glide, playTone }) {
     squareWave.connect(filter);
     filter.connect(gain);
     gain.connect(panner);
-    panner.connect(audio.master);
+    panner.connect(audio.world);
     sawWave.start();
     squareWave.start();
     wobble.start();

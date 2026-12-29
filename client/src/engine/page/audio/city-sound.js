@@ -5,15 +5,17 @@ import { createMetroSound } from './city-sound/metro.js';
 import { makeNoise } from './city-sound/noise.js';
 import { createSignals } from './city-sound/signals.js';
 import { createVoices } from './city-sound/voices.js';
-import { createLimiter } from './limiter.js';
+import { createMixer } from './mixer.js';
 
 /** весь звук города синтезом: ветер, дождь, машины, трамвай, птицы, куранты */
 export function createCitySound() {
   let preparedContext;
-  let analyser;
+  let mixer;
   const audio = {
     context: undefined,
-    master: undefined,
+    /** дорожки пульта: разовые звуки и постоянный фон */
+    world: undefined,
+    city: undefined,
     isOn: true,
     /** постоянно звучащие петли, их громкость меняется каждый кадр */
     channels: {},
@@ -24,7 +26,7 @@ export function createCitySound() {
     nextSoundTimer: 0,
   };
   const voices = createVoices(audio);
-  const { glide, makeLoopChannel } = voices;
+  const { makeLoopChannel } = voices;
   const impacts = createImpacts(audio, voices);
   const explosions = createExplosions(audio, voices);
   const signals = createSignals(audio, voices);
@@ -55,27 +57,18 @@ export function createCitySound() {
       return audio.context;
     },
     get out() {
-      return audio.master;
+      return audio.world;
     },
-    level() {
-      if (!analyser) {
-        return null;
-      }
-      const samples = new Float32Array(analyser.fftSize);
-      analyser.getFloatTimeDomainData(samples);
-      let peak = 0;
-      let squareSum = 0;
-      for (const sample of samples) {
-        peak = Math.max(peak, Math.abs(sample));
-        squareSum += sample * sample;
-      }
-      return [peak, Math.sqrt(squareSum / samples.length)].map((amplitude) => +(20 * Math.log10(amplitude + 0.000001)).toFixed(1));
+    get weaponsOut() {
+      return mixer?.weapons;
     },
+    level: () => mixer?.level() ?? null,
+    /** пульту: на что похоже место вокруг, см. space.js */
+    place: (space) => mixer?.place(space),
+    duck: (loudness) => mixer?.duck(loudness),
     toggle() {
       audio.isOn = !audio.isOn;
-      if (audio.context) {
-        glide(audio.master.gain, audio.isOn ? 0.8 : 0, 0.08);
-      }
+      mixer?.turn(audio.isOn);
       return audio.isOn;
     },
     wake() {
@@ -114,16 +107,9 @@ export function createCitySound() {
       if (audio.context.state != 'running') {
         audio.context.resume().catch(() => {});
       }
-      audio.master = audio.context.createGain();
-      audio.master.gain.value = audio.isOn ? 0.8 : 0;
-      const compressor = audio.context.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.ratio.value = 5;
-      audio.master.connect(compressor);
-      compressor.connect(createLimiter(audio.context));
-      analyser = audio.context.createAnalyser();
-      analyser.fftSize = 16384;
-      compressor.connect(analyser);
+      mixer = createMixer(audio.context, audio.isOn);
+      audio.world = mixer.world;
+      audio.city = mixer.city;
       startChannels();
     },
     siren: signals.siren,

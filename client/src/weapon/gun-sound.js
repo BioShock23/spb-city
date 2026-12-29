@@ -22,7 +22,7 @@ const pickFile = (files, previous) => {
   return fresh[Math.floor(Math.random() * fresh.length)];
 };
 
-const startClip = (context, output, clip, { level, rate, pan, tone }) => {
+const startClip = (context, output, clip, { level, rate, pan, tone, delay }) => {
   const source = Object.assign(context.createBufferSource(), { buffer: clip.buffer });
   const gain = context.createGain();
   gain.gain.value = level;
@@ -31,7 +31,7 @@ const startClip = (context, output, clip, { level, rate, pan, tone }) => {
   else source.connect(gain);
   if (pan) gain.connect(new StereoPannerNode(context, { pan })).connect(output);
   else gain.connect(output);
-  source.start(0, clip.start);
+  source.start(delay && context.currentTime + delay, clip.start);
 };
 
 export const createGunSound = (context, output, folder = 'sounds/') => {
@@ -40,13 +40,13 @@ export const createGunSound = (context, output, folder = 'sounds/') => {
   const ready = Promise.all(FILES.map(async (file) => clips.set(file, await loadClip(context, folder, file))))
     .catch((error) => console.warn(error.message));
 
-  const play = (step, weapon, loudness = 1, pan = 0, tone = 0) => {
+  const play = (step, weapon, loudness = 1, pan = 0, tone = 0, delay = 0) => {
     const name = `${weapon}-${step}` in SOUNDS ? `${weapon}-${step}` : step;
     const { files, level, rate = 1 } = SOUNDS[name];
     const file = pickFile(files, last.get(name));
     last.set(name, file);
     const clip = clips.get(file);
-    if (clip) startClip(context, output, clip, { level: level * loudness, rate, pan, tone });
+    if (clip) startClip(context, output, clip, { level: level * loudness, rate, pan, tone, delay });
   };
   return { play, ready };
 };

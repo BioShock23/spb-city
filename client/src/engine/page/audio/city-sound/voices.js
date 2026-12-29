@@ -18,9 +18,9 @@ export function createVoices(audio) {
     if (withPan) {
       panner = audio.context.createStereoPanner();
       gain.connect(panner);
-      panner.connect(audio.master);
+      panner.connect(audio.city);
     } else {
-      gain.connect(audio.master);
+      gain.connect(audio.city);
     }
     source.start(0, Math.random() * 2);
     return {
@@ -46,7 +46,7 @@ export function createVoices(audio) {
     panner.pan.value = pan;
     oscillator.connect(gain);
     gain.connect(panner);
-    panner.connect(audio.master);
+    panner.connect(audio.world);
     oscillator.start(startTime);
     oscillator.stop(startTime + duration + 0.05);
   };
@@ -63,7 +63,7 @@ export function createVoices(audio) {
     gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(audio.master);
+    gain.connect(audio.world);
     source.start(startTime, Math.random() * 2.5, duration + 0.05);
   };
   const ringBell = (volume, pan = 0, pitch = 1) => {

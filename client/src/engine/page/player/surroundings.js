@@ -1,5 +1,6 @@
 import { createCityEdge } from './city-edge.js';
 import { createCitySound } from '../audio/city-sound.js';
+import { HALL, describeSpace } from '../audio/space.js';
 import { queryElement } from '../boot/page-context.js';
 import { currentSky } from '../weather/day-state.js';
 import { isVeilUp } from '../boot/enter-city.js';
@@ -7,6 +8,7 @@ import { tileStreamingState } from '../tiles/tile-streaming.js';
 import { streetTrafficState } from '../traffic/street-traffic.js';
 import { flyVelocity, placementState, player } from './placement.js';
 import { isWaterAt } from '../city/ground-height.js';
+import { isInsideBuilding, isInsideLandmark } from './collision.js';
 import { roofWalker } from './roof-mode.js';
 import { showToast } from '../ui/hud.js';
 import { tramModeState } from './tram-mode.js';
@@ -14,6 +16,7 @@ import { metroModeState } from './metro-mode.js';
 import { offerNearbyActions, showMetroAction } from './surroundings/action-buttons.js';
 import { createGulls, drawGulls, moveGulls } from './surroundings/gulls.js';
 import { measureSoundLevels } from './surroundings/sound-levels.js';
+import { createSpaceProbe } from './surroundings/space-probe.js';
 import { updateStreetSound } from './surroundings/street-sound.js';
 import { stepTrams } from './surroundings/trams.js';
 
@@ -46,6 +49,8 @@ export { soundPan } from './surroundings/sound-pan.js';
 
 let soundDt = 0;
 
+const probeSpace = createSpaceProbe((x, y) => isInsideBuilding(x, y) || isInsideLandmark(x, y));
+
 /** трамваи, суда, чайки, кнопки действий и звук вокруг игрока */
 export function stepSurroundings(dt) {
   (cityEdge ||= createCityEdge({
@@ -71,6 +76,7 @@ export function stepSurroundings(dt) {
     }
   }
   if (placementState.playerMode == 'sub') {
+    citySound.place(HALL);
     showMetroAction();
     return;
   }
@@ -120,5 +126,6 @@ export function stepSurroundings(dt) {
   }
   dt = soundDt;
   soundDt = 0;
+  citySound.place(describeSpace(probeSpace(player.x, player.y), player.eyeHeight));
   updateStreetSound(citySound, soundLevels, dt);
 }

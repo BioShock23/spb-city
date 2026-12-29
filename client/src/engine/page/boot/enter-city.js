@@ -200,7 +200,7 @@ export function watchPageLifecycle() {
     }
   });
   for (const eventName of ['pointerup', 'touchend', 'keydown']) {
-    addEventListener(eventName, () => placementState.hasEntered && citySound && citySound.wake(), true);
+    addEventListener(eventName, () => placementState.hasEntered && citySound && citySound.start(), true);
   }
 }
 
