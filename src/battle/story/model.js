@@ -46,8 +46,8 @@ const describeAir = ({ touch, above, fresh, isOpen }) => {
   const meters = Math.max(0, Math.round(above ?? 0));
   const [big, hot, act] = [`${meters} м`, !isOpen && meters < TOO_LOW, isOpen ? 'сложить парашют' : 'раскрыть парашют'];
   if (touch) return { big, hot, title: isOpen ? 'Сложить парашют' : 'Раскрыть парашют', falling: !isOpen };
-  const steering = isOpen ? [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }] : [{ names: ['W'], label: 'головой вниз' }];
-  return { big, hot, falling: !isOpen, keys: [{ names: ['Пробел'], label: act }, ...(fresh ? [...steering, { names: ['A', 'D'], label: 'поворот' }] : [])] };
+  const steering = isOpen ? [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }] : [{ names: ['W'], label: 'лететь, куда смотришь' }];
+  return { big, hot, falling: !isOpen, keys: [{ names: ['Пробел'], label: act }, ...(fresh ? [...steering, { names: ['A', 'D'], label: isOpen ? 'поворот' : 'вбок' }] : [])] };
 };
 
 const describeHint = (screen, facts) => {

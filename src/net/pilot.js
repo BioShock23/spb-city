@@ -14,11 +14,11 @@ export const createPilot = (game, numberOf) => {
       const from = last && dt > 0 && Math.hypot(place.x - last.x, place.y - last.y, place.height - last.height) < JUMP ? last : place;
       last = place;
       const { yaw, pitch } = game.player;
-      const { canopy = 1, bank } = game.glider ?? {};
+      const { canopy = 1, bank, sink = 0 } = game.glider ?? {};
       return {
         id: numberOf(), mode: airMode(game), weapon: 'empty', dead: 0, pace: 0, phase: 0, kick: 0,
         ...place, vx: (place.x - from.x) / (dt || LONGEST), vy: (place.y - from.y) / (dt || LONGEST),
-        yaw, pitch, canopy, prone: 1 - canopy, bank,
+        yaw, pitch, canopy, prone: 1 - canopy, bank, sink,
       };
     },
     placeNow,

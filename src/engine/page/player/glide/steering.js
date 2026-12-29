@@ -3,10 +3,14 @@ import { clamp, lerp, wrapAngle } from '../../../shared/math/scalar.js';
 const TRIM = { speed: 14, sink: 7.6 };
 const FAST = { speed: 24, sink: 11 };
 const SLOW = { speed: 11, sink: 5.2 };
-/** падение без купола: просто, головой вниз и плашмя */
-const FALL = { speed: 14, sink: 48 };
-const DIVE = { speed: 24, sink: 62 };
-const SPREAD = { speed: 8, sink: 38 };
+/** падение без купола, метры в секунду: вперёд, вбок, назад и вниз */
+const FALL = { sink: 46 };
+const TRACK = { ahead: 42, sink: 34 };
+const DIVE = { ahead: 16, sink: 70 };
+const ASIDE = 28;
+const BACK = { ahead: -14, sink: 32 };
+/** на сколько радиан опустить взгляд, чтобы полёт вперёд начал переходить в пике и стал им целиком */
+const DIVE_LOOK = { from: 0.45, to: 1.15 };
 const LEAST_SINK = 4;
 const SWOOP = 0.3;
 const TURN_COST = 12;
@@ -19,17 +23,24 @@ const LOOK_ENDS = 2.4;
 const MOST_BANK = 0.7;
 const AGILITY = 14.7;
 
-const between = (middle, most, least) => (pitch) => {
-  const edge = pitch > 0 ? most : least;
-  const share = Math.abs(clamp(pitch, -1, 1));
-  return { speed: lerp(middle.speed, edge.speed, share), sink: lerp(middle.sink, edge.sink, share) };
-};
-
 /** к какой скорости и снижению ведут клямки: 1 отпущены, -1 затянуты до конца */
-export const trimFor = between(TRIM, FAST, SLOW);
+export function trimFor(pitch) {
+  const edge = pitch > 0 ? FAST : SLOW;
+  const share = Math.abs(clamp(pitch, -1, 1));
+  return { speed: lerp(TRIM.speed, edge.speed, share), sink: lerp(TRIM.sink, edge.sink, share) };
+}
 
-/** то же для падения без купола: 1 головой вниз, -1 плашмя */
-export const fallFor = between(FALL, DIVE, SPREAD);
+/**
+ * К какой скорости тянет тело в падении без купола: { ahead, aside, sink } относительно взгляда. push: насколько сильно просят.
+ * Вперёд несёт туда, куда смотришь: у горизонта далеко, вниз быстро. gaze: наклон взгляда, вниз меньше нуля.
+ */
+export function fallFor({ pitch, turn, gaze = 0 }) {
+  const length = Math.max(1, Math.hypot(pitch, turn));
+  const [along, across] = [pitch / length, turn / length];
+  const dive = clamp((-gaze - DIVE_LOOK.from) / (DIVE_LOOK.to - DIVE_LOOK.from), 0, 1);
+  const way = along > 0 ? { ahead: lerp(TRACK.ahead, DIVE.ahead, dive), sink: lerp(TRACK.sink, DIVE.sink, dive) } : { ahead: -BACK.ahead, sink: BACK.sink };
+  return { ahead: way.ahead * along, aside: ASIDE * across, sink: lerp(FALL.sink, way.sink, Math.abs(along)), push: Math.hypot(along, across) };
+}
 
 /** снижение с учётом крена и запаса скорости: торможение после разгона ненадолго подхватывает купол */
 export const sinkFor = (trim, speed, bank) =>

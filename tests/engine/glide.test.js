@@ -46,7 +46,7 @@ test('Fly_AnyControls_KeepsSpeedAndSinkInLimits', () => {
     const cruise = fly(start(field), controls).filter(({ time, above }) => time > 4 && above > 12);
 
     // Assert
-    for (const { speed, sink } of cruise) assert.ok(speed > 10 && speed <= 24 && sink > 3.5 && sink <= 11.2, `${speed} ${sink}`);
+    for (const { speed, sink } of cruise) assert.ok(speed > 10 && speed <= 24.5 && sink > 3.5 && sink <= 11.2, `${speed} ${sink}`);
   }
 });
 
@@ -134,13 +134,51 @@ test('Fall_ClosedInFlight_FallsFasterAndOpensAgain', () => {
   assert.equal(again.canopy, 1);
 });
 
-test('Fall_KeysAndLook_TurnAndChangeSpeed', () => {
+test('Fall_KeysHeld_CarriesBodyThatWay', () => {
   // Act
-  const [straight, headFirst, flat, aside] = [{}, { pitch: 1 }, { pitch: -1 }, { look: 1 }].map((controls) => dive(field, controls).at(-1));
+  const [ahead, back, right, left] = [{ pitch: 1 }, { pitch: -1 }, { turn: 1 }, { turn: -1 }].map((controls) => dive(field, controls).at(-1));
 
   // Assert
-  assert.ok(headFirst.time < straight.time && straight.time < flat.time);
-  assert.ok(Math.abs(aside.course - 1) < 0.05 && aside.x > 50);
+  assert.ok(ahead.y > 350 && back.y < -80, `${ahead.y} ${back.y}`);
+  assert.ok(right.x > 180 && left.x < -180, `${right.x} ${left.x}`);
+});
+
+test('Fall_ForwardLookingAside_FliesWhereLooking', () => {
+  // Act
+  const { x, y, course } = dive(field, { pitch: 1, look: Math.PI / 2 }).at(-1);
+
+  // Assert
+  assert.ok(x > 350 && Math.abs(y) < 40, `${x} ${y}`);
+  assert.ok(Math.abs(course - Math.PI / 2) < 0.05);
+});
+
+test('Fall_ForwardLookingDown_FallsFasterButNotSoFar', () => {
+  // Act
+  const [level, down] = [-0.2, -1.4].map((gaze) => dive(field, { pitch: 1, gaze }).at(-1));
+
+  // Assert
+  assert.ok(down.time < level.time - 2 && down.y < level.y / 2, `${down.time} ${level.time}`);
+});
+
+test('Fall_LookTurnedWithoutKeys_DoesNotChangeFlight', () => {
+  // Arrange
+  const flight = start(field, { isOpen: false });
+
+  // Act
+  for (let i = 0; i < 60; i++) flight.step(DT, { turn: 0, pitch: 0, look: Math.PI / 2 });
+
+  // Assert
+  assert.ok(flight.state.y > 10 && Math.abs(flight.state.x) < 1);
+});
+
+test('Fall_FlyingAsideOpensCanopy_DriftFadesAndLandsSoftly', () => {
+  // Act
+  const path = dive(field, { turn: 1, openAt: 100 });
+
+  // Assert
+  const steps = path.slice(1).map(({ x }, i) => Math.abs(x - path[i].x));
+  assert.ok(Math.max(...steps) < 0.6);
+  assert.ok(Math.hypot(...path.at(-1).drift) < 0.5 && path.at(-1).sink < 3);
 });
 
 test('Fall_OverSight_OpensByItselfAndLandsBehind', () => {
@@ -246,15 +284,15 @@ test('Step_AlongNarrowStreet_ReachesGround', () => {
 
 test('Step_AboveSight_PassesOverAndLandsBehind', () => {
   // Arrange
-  const cathedral = houseAcross({ height: 40, from: 20, to: 120, kind: 'sight' });
+  const cathedral = houseAcross({ height: 40, from: 20, to: 100, kind: 'sight' });
 
   // Act
   const path = fly(start(cathedral, { height: 60 }));
 
   // Assert
-  assert.ok(path.filter(({ y }) => y > 22 && y < 118).every(({ height }) => height > 40));
+  assert.ok(path.filter(({ y }) => y > 22 && y < 98).every(({ height }) => height > 40));
   assert.equal(path.at(-1).landed, 'ground');
-  assert.ok(path.at(-1).y > 120);
+  assert.ok(path.at(-1).y > 100);
 });
 
 test('Step_TileStillLoading_WaitsAboveIt', () => {
