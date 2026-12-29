@@ -27,11 +27,11 @@ export const loadWeapon = async () => {
   const { startWeapon } = await load('src/weapon/index.js');
   const { everyFrame } = await load('src/shared/frame.js');
   return {
-    startWeapon(game, { witness, onShot, guests, askCrate, outfit }) {
+    startWeapon(game, { witness, onShot, guests, askCrate, outfit, battle }) {
       const pools = createPools(game);
       const people = createPeople(game, { pools, crowd: () => undefined, car: () => null, guests });
       everyFrame(people.step);
-      const weapon = startWeapon(game, { people, gunModels: MODELS, witness, onShot, askCrate, outfit });
+      const weapon = startWeapon(game, { people, gunModels: MODELS, witness, onShot, askCrate, outfit, battle });
       return weapon && {
         ...weapon,
         draw(kit) {

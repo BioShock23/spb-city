@@ -93,6 +93,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         if (from) police()?.wound(number, damage, from);
       },
       struck({ by, left }) {
+        if (!by) return health.struck(left, 'Снаружи круга', { soft: true });
         health.struck(left, `Убил игрок ${peers.name(by)}`);
         const from = peers.place(by);
         if (from) onStruck(from);
@@ -103,7 +104,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
           kills++;
           screen.hit(true);
         }
-        const nameOf = (player) => (player === peers.own ? 'Ты' : peers.name(player));
+        const nameOf = (player) => (player ? (player === peers.own ? 'Ты' : peers.name(player)) : '✕');
         screen.killed({ killer: nameOf(by), victim: nameOf(id), weapon: name, own: own || id === peers.own });
       },
     },

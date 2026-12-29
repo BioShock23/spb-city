@@ -12,30 +12,41 @@ export const RUN_OVER = { safe: 2, deadly: 16 };
 
 export const damage = (speed, { safe, deadly }) => (Math.max(0, speed - safe) / (deadly - safe)) * FULL;
 
-export const describeLife = ({ value, calm }) => {
+export const describeLife = ({ value, calm, mortal, out }) => {
   const part = value / FULL;
-  return { part, low: part <= LOW, visible: value < FULL || calm < LINGER };
+  return { part, low: part <= LOW, visible: mortal ? !out : value < FULL || calm < LINGER };
 };
 
-/** Запас здоровья: урон, смерть, оживление с короткой защитой и восстановление после отдыха. */
-export const createLife = () => {
-  const state = { value: FULL, calm: Infinity, dead: 0, shield: 0, cause: '' };
+const FRESH = { value: FULL, calm: Infinity, dead: 0, shield: 0, cause: '', out: false, safe: false };
+
+/**
+ * Запас здоровья: урон, смерть, оживление с короткой защитой и восстановление после отдыха.
+ * mortal: само не растёт, а смерть одна. Через DEATH_TIME после неё dead сменяется на out, и это навсегда.
+ * safe: свой урон (падение, авария) пока не действует.
+ */
+export const createLife = ({ mortal = false } = {}) => {
+  const state = { ...FRESH, mortal };
   return {
     state,
     hurt(amount, cause) {
-      if (amount <= 0 || state.dead || state.shield > 0) return false;
+      if (amount <= 0 || state.dead || state.out || state.safe || state.shield > 0) return false;
       Object.assign(state, { value: Math.max(0, state.value - amount), calm: 0, cause });
       if (!state.value) state.dead = DEATH_TIME;
       return true;
     },
     /** Сколько осталось, решил сервер: своя защита уже ни при чём. */
     drop(left, cause) {
-      if (state.dead) return 0;
+      if (state.dead || state.out) return 0;
       const lost = Math.max(0, state.value - left);
       Object.assign(state, { value: left, calm: 0, shield: 0, cause });
       if (!left) state.dead = DEATH_TIME;
       return lost;
     },
+    /** После аптечки. Сколько стало, решил сервер. */
+    heal(left) {
+      if (!state.dead && !state.out) state.value = Math.min(FULL, left);
+    },
+    reset: () => Object.assign(state, FRESH),
     /** Возвращает true в тот шаг, когда игрок ожил. */
     step(dt) {
       state.calm += dt;
@@ -43,10 +54,12 @@ export const createLife = () => {
       if (state.dead) {
         state.dead = Math.max(0, state.dead - dt);
         if (state.dead) return false;
+        state.out = mortal;
+        if (mortal) return false;
         Object.assign(state, { value: FULL, calm: Infinity, shield: SHIELD });
         return true;
       }
-      if (state.calm > REST) state.value = Math.min(FULL, state.value + HEALING * dt);
+      if (!mortal && state.calm > REST) state.value = Math.min(FULL, state.value + HEALING * dt);
       return false;
     },
   };

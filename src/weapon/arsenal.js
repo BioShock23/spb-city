@@ -6,22 +6,29 @@ const EMPTY = { loaded: 0, reserve: 0 };
 /** С чем игрок начинает: пистолет с двумя магазинами и свободное место под второе оружие. */
 export const START = { slots: ['pistol', null], ammo: { pistol: { loaded: 15, reserve: 15 } } };
 
-/** Патроны к нему есть в любом ящике: самих пистолетов на улице нет. */
+/** Начало боя: руки пустые. */
+export const BARE = { slots: [null, null], ammo: {} };
+
+/** Патроны к нему есть в любом ящике. */
 const SIDEARM = 'pistol';
 
 /** Что игрок несёт и сколько у него патронов. */
-export const createArsenal = ({ slots, ammo } = START) => {
-  const carried = [...slots];
-  const stores = Object.fromEntries(Object.keys(WEAPONS).map((name) => [name, { ...EMPTY, ...ammo[name] }]));
-  const has = (name) => carried.includes(name);
+export const createArsenal = (outfit = START) => {
+  const carried = [...outfit.slots];
+  const stores = Object.fromEntries(Object.keys(WEAPONS).map((name) => [name, { ...EMPTY, ...outfit.ammo[name] }]));
+  const has = (name) => Boolean(name) && carried.includes(name);
 
   const wants = (name) => has(name) && stores[name].reserve < WEAPONS[name].reserve;
 
-  /** Что даст ящик с оружием name тому, кто держит held: патроны, новое оружие, обмен на drop или ничего. */
-  const offer = (name, held) => {
-    if (has(name)) return wants(name) || wants(SIDEARM) ? { kind: 'ammo', name } : null;
+  /** Что даст оружие name тому, кто держит held: патроны, новое оружие, обмен на drop или ничего. bag: оно лежит в сумке, а не в ящике. */
+  const offer = (name, held, { bag = false } = {}) => {
+    if (has(name)) return wants(name) || (!bag && wants(SIDEARM)) ? { kind: 'ammo', name } : null;
     if (carried.includes(null)) return { kind: 'new', name };
     return { kind: 'swap', name, drop: has(held) ? held : carried.at(-1) };
+  };
+
+  const refill = (name, magazines) => {
+    if (has(name)) stores[name].reserve = restock(stores[name].reserve, WEAPONS[name], magazines);
   };
 
   return {
@@ -30,16 +37,24 @@ export const createArsenal = ({ slots, ammo } = START) => {
     has,
     owned: () => carried.filter(Boolean),
     offer,
-    take(name, held) {
-      const deal = offer(name, held);
+    /** В сумке полный магазин и один запасной, в ящике на магазин больше и патроны к пистолету. */
+    take(name, held, { bag = false } = {}) {
+      const deal = offer(name, held, { bag });
       if (!deal) return null;
-      if (deal.kind !== 'ammo') {
+      const fresh = deal.kind !== 'ammo';
+      if (fresh) {
         carried[carried.indexOf(deal.drop ?? null)] = name;
         if (deal.drop) Object.assign(stores[deal.drop], EMPTY);
         Object.assign(stores[name], { loaded: WEAPONS[name].capacity, reserve: 0 });
       }
-      for (const refilled of new Set([name, SIDEARM])) if (has(refilled)) stores[refilled].reserve = restock(stores[refilled].reserve, WEAPONS[refilled]);
+      if (bag) refill(name, fresh ? 1 : 2);
+      else for (const refilled of new Set([name, SIDEARM])) refill(refilled);
       return deal;
+    },
+    /** Снова то, с чем начинали. */
+    reset() {
+      carried.splice(0, carried.length, ...outfit.slots);
+      for (const [name, store] of Object.entries(stores)) Object.assign(store, EMPTY, outfit.ammo[name]);
     },
   };
 };

@@ -332,3 +332,14 @@ for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
       // Assert
       assert.equal(event.defaultPrevented, touch);
     });
+
+test('Swap_NothingCarried_IsHidden', async () => {
+  // Arrange
+  const phone = await createPhone({ state: { name: null }, owned: [] });
+
+  // Act
+  phone.frame();
+
+  // Assert
+  assert.deepEqual(phone.shown(), []);
+});

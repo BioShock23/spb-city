@@ -1,6 +1,7 @@
 import { fallAmount } from '../people/body.js';
 import { lyingPose } from '../people/scene-pose.js';
 import { aimPose } from '../shared/aim-pose.js';
+import { headingOf } from '../shared/heading.js';
 import { NEVER, UNDERGROUND } from '../shared/stage.js';
 import { walkPose } from '../shared/walk-pose.js';
 import { barrelOf, createGuns } from './guns.js';
@@ -22,23 +23,29 @@ const LOOKS = [
   { h: 1.72, f: 1, top: '#d97a3a', pants: '#2b2f3a', hair: '#2a1d16' },
 ];
 
-const isArmed = ({ weapon, dead }) => !dead && weapon !== 'empty';
+/** Сидит в подвеске параплана: ноги вперёд, руки наверху держат клеванты. */
+const GLIDE = { free: true, dy: 0.02, tilt: -14, tor: [10, 0, 0], lL: [82, 6], lR: [76, 6], kL: 52, kR: 44, aL: [152, 14, 0], aR: [152, 14, 0], eL: 46, eR: 46 };
+
+const isGliding = ({ mode, dead }) => mode === 'glide' && !dead;
+const isArmed = ({ weapon, dead, mode }) => !dead && mode !== 'glide' && weapon !== 'empty';
 const isRunning = ({ pace }) => pace > RUNNING;
 
 const poseOf = (peer) => {
   const pitch = peer.pitch * DEGREES;
   if (peer.dead) return lyingPose(walkPose({ phase: 0, pace: 0 }), { sign: -1, amount: fallAmount(peer.dead) });
+  if (isGliding(peer)) return { ...GLIDE, head: [-pitch * 0.5, 0, 0] };
   if (isArmed(peer) && !isRunning(peer)) return aimPose({ ...peer, pitch });
   const pose = walkPose(peer);
   return { ...pose, ...(isArmed(peer) && CARRY), head: [pose.head[0] - pitch, 0, 0] };
 };
 
 /** Фигуры других игроков с оружием в руках. */
-export const createFigures = (game, { onFall } = {}) => {
+export const createFigures = (game, { onFall, slots = SLOTS } = {}) => {
   let guns = [];
 
   const build = (scene) => {
-    guns = LOOKS.concat(LOOKS).map((look, i) => {
+    guns = Array.from({ length: slots }, (_, i) => {
+      const look = LOOKS[i % LOOKS.length];
       scene.man({ ...look, shoes: '#15161a', solid: false, y: UNDERGROUND, x: i });
       return createGuns(scene);
     });
@@ -47,7 +54,7 @@ export const createFigures = (game, { onFall } = {}) => {
 
   const troupe = createTroupe(game, {
     place: { id: 'players', t: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 300, untouchable: true, build },
-    slots: SLOTS,
+    slots,
     poseOf,
     dress(slot, peer) {
       if (!peer || !isArmed(peer)) return guns[slot]('empty');
@@ -58,5 +65,5 @@ export const createFigures = (game, { onFall } = {}) => {
     onFall,
   });
 
-  return { targets: troupe.targets, show: troupe.show, muzzle: (id) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
+  return { targets: troupe.targets, drawn: troupe.drawn, show: (peers, expected) => troupe.show(peers.map((peer) => (isGliding(peer) ? { ...peer, yaw: headingOf(peer) } : peer)), expected), muzzle: (id) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
 };

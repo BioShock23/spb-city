@@ -67,6 +67,8 @@ export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onF
       actors.forEach(bleed);
       owners.forEach((id, slot) => (id === null ? hide(slot) : show(slot, present.get(id))));
     },
+    /** Рисует ли движок фигуры сейчас: с большой высоты он их убирает. */
+    drawn: () => Boolean(stage.scene()?.me?.userData.on),
     dismiss: stage.dismiss,
   };
 };

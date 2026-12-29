@@ -1,0 +1,17 @@
+import { everyFrame } from '../../shared/frame.js';
+import { createShotArrow, SHOT_ARROW_STYLE } from '../../ui/shot-arrow.js';
+
+const LONGEST_STEP = 0.1;
+
+/** Откуда попали в игрока. В городе это показывает полиция, в бою её нет. */
+export const startShotArrow = (game) => {
+  const arrow = createShotArrow();
+  document.head.append(Object.assign(document.createElement('style'), { textContent: SHOT_ARROW_STYLE }));
+  document.body.append(arrow.root);
+  let previous = performance.now();
+  everyFrame((now) => {
+    arrow.show(game.pl, Math.min(LONGEST_STEP, Math.max(0, now - previous) / 1000));
+    previous = now;
+  });
+  return arrow;
+};

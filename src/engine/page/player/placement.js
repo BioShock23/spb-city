@@ -514,7 +514,7 @@ export const findClearSpot = (centerX, centerY, clearRadius) => {
       }
       if (isClear) {
         for (const scene of hudState.placeScenes.L) {
-          if (vectorLength(scene.d.x - x, scene.d.y - y) < clearRadius + (scene.d.clear || 4)) {
+          if (!scene.d.moving && vectorLength(scene.d.x - x, scene.d.y - y) < clearRadius + (scene.d.clear || 4)) {
             isClear = false;
             break;
           }

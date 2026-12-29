@@ -1,4 +1,10 @@
-import { wrapAngle } from '../../shared/angles.js';
+import { wrapAngle } from '../shared/angles.js';
+import { SCREENS } from './screens.js';
+
+export const SHOT_ARROW_STYLE = `#shotby{position:fixed;left:50%;top:50%;width:220px;height:220px;margin:-110px;pointer-events:none;opacity:0}
+#shotby svg{display:block;width:100%;height:100%;fill:none;stroke:#ff4a32;stroke-width:7;stroke-linecap:round;filter:drop-shadow(0 0 3px rgba(0,0,0,.5))}
+@media(pointer:coarse) and (max-height:500px){#shotby{width:130px;height:130px;margin:-65px}}
+body:not(.play) #shotby,body:is(.menu,${SCREENS},.bare,.dead) #shotby{display:none}`;
 
 /** Дуга у прицела: показывает, откуда попали в игрока, и гаснет за секунду. */
 export const createShotArrow = () => {

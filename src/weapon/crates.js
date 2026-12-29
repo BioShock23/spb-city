@@ -1,17 +1,27 @@
 import { clamp } from '../shared/math.js';
-import { cellsAround, keyOf, placeCrate } from './crates/grid.js';
+import { BATTLE, CITY, keyOf, MEDKIT } from './crates/grid.js';
+import { createBeams, GREEN, YELLOW } from './crates/beams.js';
 import { createLayer } from './crates/layer.js';
 
-const AROUND = 2;
-const LIMIT = (AROUND * 2 + 1) ** 2;
 const REMEMBERED = 400;
 const GROWTH = 330;
 
+/** around: сколько клеток видно в каждую сторону. visible: дальше этого ящик слишком мал, чтобы рисовать его целиком. */
+const RULES = {
+  city: { grid: CITY, around: 2, visible: Infinity, beams: false },
+  battle: { grid: BATTLE, around: 5, visible: 100, beams: true },
+};
+
 /** Ящики с оружием на улицах: у каждого своя клетка города. Открытый пустует, пока не выйдет срок. */
-export const createCrates = (game, meshes) => {
-  const layers = Object.entries(meshes).map(([weapon, createMesh]) => ({ weapon, show: createLayer(createMesh, LIMIT) }));
+export const createCrates = (game, meshes, { battle = false } = {}) => {
+  const { grid, around, visible, beams } = RULES[battle ? 'battle' : 'city'];
+  const limit = (around * 2 + 1) ** 2;
+  const layers = Object.entries(meshes).map(([weapon, createMesh]) => ({ weapon, show: createLayer(createMesh, limit) }));
+  const showBeams = beams && createBeams(limit);
   const known = new Map();
   const emptyUntil = new Map();
+  let cells = [];
+  let center = '';
   let near = [];
   let time = 0;
 
@@ -20,18 +30,32 @@ export const createCrates = (game, meshes) => {
 
   const at = (cell) => {
     const key = keyOf(cell);
-    if (!known.has(key)) known.set(key, placeCrate(game, cell));
+    if (!known.has(key)) known.set(key, grid.placeCrate(game, cell));
     return known.get(key);
   };
 
   const sizeOf = (crate) => clamp((time - (emptyUntil.get(keyOf(crate)) ?? -GROWTH)) / GROWTH, 0.05, 1);
 
+  const lookAround = () => {
+    const here = keyOf(grid.cellAt(game.pl.x, game.pl.y));
+    if (here === center) return;
+    center = here;
+    cells = grid.cellsAround(game.pl.x, game.pl.y, around);
+    if (known.size <= REMEMBERED) return;
+    const needed = new Set(cells.map(keyOf));
+    for (const key of known.keys()) if (!needed.has(key)) known.delete(key);
+  };
+
+  const settle = () => {
+    known.clear();
+    near = [];
+  };
+
   return {
     /** Поиск места дорогой, поэтому за кадр добавляется не больше одной клетки. */
     step(now) {
       time = now;
-      if (known.size > REMEMBERED) known.clear();
-      const cells = cellsAround(game.pl.x, game.pl.y, AROUND);
+      lookAround();
       const fresh = cells.find((cell) => !known.has(keyOf(cell)));
       if (fresh) at(fresh);
       near = cells.map((cell) => known.get(keyOf(cell))).filter((crate) => crate && isFull(crate));
@@ -45,9 +69,19 @@ export const createCrates = (game, meshes) => {
       emptyUntil.set(keyOf(cell), time + wait);
       near = near.filter(isFull);
     },
-    draw(kit) {
-      const sized = near.map((crate) => ({ ...crate, size: sizeOf(crate) }));
+    /** Искать места заново: дома дальних кварталов грузятся не сразу, а стоять ящики должны у всех одинаково. */
+    settle,
+    /** Все ящики снова полны. */
+    reset() {
+      emptyUntil.clear();
+      settle();
+    },
+    /** shown false: ящиков пока нет, например идёт сбор. */
+    draw(kit, shown = true) {
+      const seen = shown ? near : [];
+      const sized = seen.filter((crate) => distance(crate) < visible).map((crate) => ({ ...crate, size: sizeOf(crate) }));
       for (const { weapon, show } of layers) show(kit, sized.filter((crate) => crate.weapon === weapon));
+      if (showBeams) showBeams(kit, seen.map((crate) => ({ ...crate, color: crate.weapon === MEDKIT ? GREEN : YELLOW })));
     },
   };
 };
