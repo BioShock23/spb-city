@@ -29,7 +29,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
   const { findStairs, findClimbSpot, startClimb, stepClimb } = climbing;
   const { landingImpact, stepCameraBob } = cameraBob;
   const collideResult = [0, 0, 0];
-  const step = { edgeSpot: null };
+  const step = { edgeSpot: null, isVaulting: false };
   const forgetMotionAfterTeleport = () => {
     if (Math.abs(player.x - body.lastX) + Math.abs(player.y - body.lastY) > 1.5) {
       body.velocityX = body.velocityY = 0;
@@ -67,7 +67,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     const wantVx = (sinYaw * forwardInput + cosYaw * sideInput) * speed;
     const wantVy = (cosYaw * forwardInput - sinYaw * sideInput) * speed;
     const hasInput = forwardInput || sideInput;
-    const response = player.air ? 1.1 : isOnIce ? (hasInput ? 1.05 : 0.42) : hasInput ? 9.5 : 12;
+    const response = player.air && !step.isVaulting ? 1.1 : isOnIce ? (hasInput ? 1.05 : 0.42) : hasInput ? 9.5 : 12;
     const blend = 1 - Math.exp(-dt * response);
     body.velocityX += (wantVx - body.velocityX) * blend;
     body.velocityY += (wantVy - body.velocityY) * blend;
@@ -82,13 +82,17 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     const substeps = Math.ceil(vectorLength(moveX, moveY) / 0.25) || 1;
     const feetZ = player.eyeHeight - EYE_HEIGHT;
     step.edgeSpot = null;
+    step.isVaulting &&= player.air;
     for (let i = 0; i < substeps; i++) {
-      let [x, y] = pushFromWalls(
+      const [freeX, freeY, isAtLowFence] = pushFromWalls(
         ...getScenes().push(
           ...pushFromTrams(...pushFromCars(player.x, player.y, player.x + moveX / substeps, player.y + moveY / substeps)),
         ),
         0.38,
+        player.air ? feetZ : undefined,
       );
+      let [x, y] = [freeX, freeY];
+      step.isVaulting ||= isAtLowFence && player.air && player.verticalSpeed > 0;
       if (getMode() != 'walk') {
         return false;
       }

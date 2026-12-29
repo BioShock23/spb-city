@@ -78,7 +78,7 @@ export function buildFences(builder, originX, originY, tileSize, colliderSegment
         continue;
       }
       if (fence[1] > 0.4) {
-        colliderSegments.push(fence[i], fence[i + 1], fence[i + 2], fence[i + 3]);
+        colliderSegments.push(fence[i], fence[i + 1], fence[i + 2], fence[i + 3], (plinthHeight || 0.05) + height);
       }
       const dirX = (endX - startX) / segmentLength;
       const dirY = (endY - startY) / segmentLength;

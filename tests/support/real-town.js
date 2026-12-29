@@ -13,12 +13,13 @@ export { tileStreamingState } from './src/engine/page/tiles/tile-streaming.js';
 export { indexRoads } from './src/engine/page/boot/startup/index-roads.js';
 export { hudState } from './src/engine/page/ui/hud.js';
 export { player, findClearSpot } from './src/engine/page/player/placement.js';
-export { collisionState, isInsideBuilding, isInsideLandmark, wallSegmentsOf } from './src/engine/page/player/collision.js';
+export { collisionState, isInsideBuilding, isInsideLandmark, pushOutOfWalls, wallSegmentsByTile, wallSegmentsOf, yardSegmentsByTile } from './src/engine/page/player/collision.js';
+export { createWalk } from './src/engine/page/player/on-foot/walk.js';
 export { groundHeightAt, isWaterAt, streetNameAt } from './src/engine/page/city/ground-height.js';
 export { tileIndexAt } from './src/engine/shared/city/grid.js';
 `;
 
-const HOOKS = 'export const hooks = { battle: true, crash: { block: () => null }, player: {}, car: {}, police: {} };';
+const HOOKS = 'export const hooks = { battle: true, crash: { block: () => null }, player: { carry: () => null, boost: () => 1, pace: 1, lowered: 0, jump: () => true, land() {}, cadence: () => 0 }, car: {}, police: {} };';
 
 const BROWSER = ['document', 'location', 'window', 'localStorage', 'matchMedia', 'devicePixelRatio', 'innerWidth', 'innerHeight', 'addEventListener', 'screen', 'requestAnimationFrame'];
 
@@ -86,6 +87,14 @@ export const openTown = async () => {
     ground: engine.groundHeightAt,
     streetAt: engine.streetNameAt,
     freeAt: engine.findClearSpot,
+    /** Ставит на плитку одну ограду: два конца и верх. */
+    fence(ends, top) {
+      const tile = engine.tileIndexAt((ends[0] + ends[2]) / 2, (ends[1] + ends[3]) / 2);
+      engine.yardSegmentsByTile.set(tile, Float32Array.from([...ends, top]));
+      engine.wallSegmentsByTile.delete(tile);
+    },
+    pushOutOfWalls: engine.pushOutOfWalls,
+    createWalk: engine.createWalk,
     collideWithParkedCars: (fromX, fromY, x, y) => [x, y],
   };
 };
