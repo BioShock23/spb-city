@@ -1,5 +1,3 @@
-import { hooks } from '../../../game.js';
-import * as THREE from 'three';
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -19,7 +17,6 @@ import {
   Mesh,
   OneFactor,
   OneMinusSrcAlphaFactor,
-  PerspectiveCamera,
   Points,
   RGBAFormat,
   RawShaderMaterial,
@@ -29,120 +26,131 @@ import {
   Vector4,
   WebGLRenderTarget,
 } from 'three';
-import { vectorLength } from '../../shared/math/vector-length.js';
-import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, projectLonLat, tileIndexAt } from '../../shared/city/grid.js';
-import { inflateRaw } from '../city/binary-format.js';
+import * as THREE from 'three';
+import { hooks } from '../../../game.js';
 import { decodeCity } from '../../shared/city/decode.js';
-import { trafficLightState } from '../traffic/signals.js';
-import { buildTrafficSignals } from '../../shared/traffic/signals.js';
-import { distanceOutsideCity } from '../city/bounds.js';
-import { reportStage } from './telemetry.js';
-import { quality, reportOpenDuration, sampleFrameForMidMode, sampleStartFrame } from './quality.js';
-import { isFailed, showFailureScreen, showOutOfMemoryScreen } from './failure.js';
-import { buildSeaMap } from '../water/waves.js';
-import { shaderSources } from '../shaders/index.js';
-import { timeOfDayPresets } from '../render/time-of-day.js';
-import {
-  basicDecalFragment,
-  liteCorniceFragment,
-  liteGenericFragment,
-  liteInstancedFragment,
-  litePeopleFragment,
-  liteVehicleFragment,
-  liteWaterFragment,
-} from '../shaders/lite.js';
-import { waterFragment, waterVertex } from '../water/shaders.js';
-import { wallFragment, wallVertex } from '../shaders/wall.js';
-import { genericFragment, genericVertex, instancedFragment, instancedSimpleFragment, instancedVertex } from '../shaders/main.js';
-import { skyFragmentExport, skyVertex } from '../shaders/screen-quad.js';
-import { farCityVertex, farGroundFragment } from '../shaders/far.js';
-import { fireworkFragment, fireworkVertex } from '../shaders/fireworks.js';
-import { releaseBuffer } from '../../shared/geometry/mesh-unpack.js';
-import { addStaticMeshes } from '../render/landmark-streaming.js';
-import { graphicsSettingDefs, gs, isUserChanged, setSetting } from '../ui/graphics-settings.js';
-import { createFrameGovernor, initialResolutionScale } from './frame-governor.js';
-import { applyFilmLook, photoLook } from '../camera/film-look.js';
-import { createGpuSync } from './gpu-profile.js';
-import { SUMMER_GARDEN_FOUNTAINS } from '../../shared/places/summer-garden.js';
 import { patchDistrictBuilding } from '../../shared/city/district-data.js';
-import { VIEWPOINTS } from '../tour/viewpoints.js';
-import { createPierIndex } from '../city/bridge-piers.js';
-import { TOUR_STOPS } from '../tour/facts.js';
-import { createSkating, skaterVertex } from '../player/skating/create-skating.js';
-import { getWakeHeight } from '../water/wake.js';
-import { createParaglider, paragliderVertex } from '../player/paraglider.js';
-import { personFragment, personVertex } from '../people/shader.js';
-import { createSceneManager } from '../places/scene-engine.js';
-import { createLooseProps } from '../props/loose-bodies/create-loose-props.js';
-import { createPlayerMovement } from '../player/on-foot.js';
-import { createParticles } from '../render/particles.js';
-import { sampleWind, setWindStrength, windSample } from '../weather/wind.js';
-import { createWaterEffects } from '../water/surface-effects.js';
-import { createWaterSpray } from '../water/spray.js';
-import { packedMetroData } from '../traffic/metro.js';
-import { addCatProto } from '../props/structures.js';
-import { createCarTraffic, nodeKey } from '../traffic/cars.js';
-import { createMotorcade } from '../traffic/motorcade.js';
-import { registerServiceCars } from '../traffic/car-models.js';
-import { createTramPassengers } from '../people/tram-passengers.js';
-import { addTramModels, registerTransit } from '../traffic/transit-models.js';
-import { createCrowd, crowdFragment, crowdVertex } from '../people/crowd/create-crowd.js';
-import { createShipTraffic, registerShips } from '../traffic/ships.js';
-import { carFragment, carLightsFragment, carLightsVertex, carVertex } from '../traffic/car-rendering.js';
-import { buildCarModels, refineCarModels } from '../traffic/car-paint.js';
-import { attachCarInstanceBuffer, carLightsGeometry } from '../traffic/car-effects.js';
-import { createVehicleRenderer } from '../traffic/vehicle-render.js';
-import { buildGrassTuft, grassFragment, grassVertex } from '../props/grass.js';
-import { treeFragment, treeImpostorFragment, treeImpostorVertex, treeVertex } from '../props/trees.js';
-import { listMetroStations } from '../traffic/metro-data.js';
-import { createMetro } from '../traffic/metro-ride.js';
-import { allPlaces } from '../places/registry.js';
-import { afterVisibleTime, suspendWhenHidden, waitUntilVisible } from './page-lifecycle.js';
-import { createWarmupRunner } from './frame-scheduler.js';
-import { createNightLights } from '../render/night-lights/create-night-lights.js';
-import { createNewYearLights } from '../render/new-year-lights.js';
-import { createStreetCats } from '../places/street-cats.js';
-import { createParkAnimals } from '../places/park-animals/create-park-animals.js';
-import { createLocalDetails, detailClearings } from '../landmarks/local-details.js';
-import { extraJets, getFountains } from '../../shared/city/fountains.js';
-import { fountainJets } from '../city/fountains.js';
-import { createWaterObstacleTest } from '../city/water-obstacles.js';
 import { flattenWrongBuildings } from '../../shared/city/flattened-buildings.js';
-import { createTrams } from '../traffic/trams.js';
-import { base64ToBytes, queryElement, resumeState, urlParams } from './page-context.js';
-import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, skyAtHour, weather } from '../weather/day-state.js';
-import { makeUniform, sharedUniforms } from '../render/shared-uniforms.js';
+import { extraJets, getFountains } from '../../shared/city/fountains.js';
+import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, projectLonLat, tileIndexAt } from '../../shared/city/grid.js';
+import { releaseBuffer } from '../../shared/geometry/mesh-unpack.js';
+import { clamp, lerp } from '../../shared/math/scalar.js';
+import { vectorLength } from '../../shared/math/vector-length.js';
+import { SUMMER_GARDEN_FOUNTAINS } from '../../shared/places/summer-garden.js';
+import { pendingTileJobs } from '../../shared/tiles/tile-streaming.js';
+import { buildTrafficSignals } from '../../shared/traffic/signals.js';
+import { applyFilmLook, photoLook } from '../camera/film-look.js';
+import { createTrailerSession, startTrailer, trailerSessionState, videoRecorder } from '../cinema/trailer-session.js';
+import { inflateRaw } from '../city/binary-format.js';
+import { distanceOutsideCity } from '../city/bounds.js';
+import { createPierIndex } from '../city/bridge-piers.js';
+import { fountainJets } from '../city/fountains.js';
 import {
-  colorBufferType,
-  crashCareLevel,
-  createColorTarget,
-  gl,
-  inlineGrade,
-  isAppleDesktop,
-  isMobile,
-  isSoftwareRendering,
-  mustCompileInSequence,
-  renderHeight,
-  renderWidth,
-  renderer,
-  resizeRender,
-  showNoGpuMessage,
-  windowHeight,
-  windowWidth,
-} from '../render/webgl-renderer.js';
+  addressInFront,
+  bridgeUndersideAt,
+  elevatedRoadsByTile,
+  groundHeightAt,
+  groundHeightState,
+  isWaterAt,
+  roadDeckHeightAt,
+  roadsByTile,
+  roadsNear,
+  stepPalaceBridge,
+  streetNameAt,
+} from '../city/ground-height.js';
+import { createWaterObstacleTest } from '../city/water-obstacles.js';
+import {
+  addLandmarks,
+  buildQueue,
+  collectLandmarkContext,
+  landmarkEntries,
+  landmarkLodState,
+  landmarkStreamer,
+} from '../landmarks/landmark-lod.js';
+import { createLocalDetails, detailClearings } from '../landmarks/local-details.js';
+import { createCrowd, crowdFragment, crowdVertex } from '../people/crowd/create-crowd.js';
+import { personFragment, personVertex } from '../people/shader.js';
+import { sidewalkOffsetForDebug } from '../people/sidewalks.js';
+import { shownSitters } from '../people/sitters.js';
+import { createTramPassengers } from '../people/tram-passengers.js';
+import { walkers, walkersState } from '../people/walkers/kit.js';
+import { makeWayForPlayer } from '../people/walkers/step-walker.js';
+import { createPhotoSession, openPhotoMode, photoSessionState, stepSnapshotShot } from '../photo/photo-session.js';
+import { createParkAnimals } from '../places/park-animals/create-park-animals.js';
+import { allPlaces } from '../places/registry.js';
+import { launchShip, riverFestivalState, startScarletSails, stepFestival, toggleFireworks } from '../places/river-festival.js';
+import { createSceneManager } from '../places/scene-engine.js';
+import { createStreetCats } from '../places/street-cats.js';
+import { boatModeState, boatObstacles, enterBoat, findBoatSpot, pushBoatOffShips, waterPlaceName } from '../player/boat-mode.js';
+import {
+  collideWithParkedCars,
+  collideWithTrams,
+  collisionState,
+  isInsideBuilding,
+  isInsideLandmark,
+  prepareWallSegments,
+  pushOutOfWalls,
+  segmentBuilders,
+  wallSegmentsByTile,
+  wallSegmentsOf,
+} from '../player/collision.js';
+import { enterMetro, fadeThrough, leaveMetro, metroModeState, rideToStation } from '../player/metro-mode.js';
+import { movePlayer, movementState } from '../player/movement.js';
+import { createPlayerMovement } from '../player/on-foot.js';
+import { createParaglider, paragliderVertex } from '../player/paraglider.js';
+import {
+  findClearSpot,
+  goToBuilding,
+  goToPlace,
+  jumpWhenReady,
+  placePlayer,
+  placementState,
+  player,
+  setPlayerMode,
+  stepJump,
+} from '../player/placement.js';
+import {
+  climbColonnade,
+  climbRoof,
+  leaveColonnade,
+  moveOnColonnade,
+  refreshRoofCatSpot,
+  roofCatSpot,
+  roofWalker,
+} from '../player/roof-mode.js';
+import { createSkating, skaterVertex } from '../player/skating/create-skating.js';
+import { citySound, soundPan, stepSurroundings, surroundingsState } from '../player/surroundings.js';
+import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../player/tram-mode.js';
+import { carState, landParaglider, playerCar, startDriving, startParaglider, stepCar, vehicleModesState } from '../player/vehicle-modes.js';
+import { buildGrassTuft, grassFragment, grassVertex } from '../props/grass.js';
+import { createLooseProps } from '../props/loose-bodies/create-loose-props.js';
+import { buildPropCatalog } from '../props/prop-catalog.js';
+import {
+  buildPropGeometry,
+  grassField,
+  placeInstances,
+  propGeometries,
+  propGeometriesState,
+  updateGrass,
+} from '../props/prop-geometries.js';
+import { addCatProto } from '../props/structures.js';
+import { batchState, drawPass, farShaderDistances, horizonOcclusion } from '../render/draw-pass.js';
+import { addStaticMeshes } from '../render/landmark-streaming.js';
 import {
   LITE_DEFINE,
-  WET_GROUND_DEFINE,
   bakeQuietUntil,
   createMaterial,
-  liteDecalShader,
   liteFragmentFor,
-  liteFragments,
   materialBaker,
   shaderIdOf,
   stepMaterialBake,
-  swapShaderDefines,
 } from '../render/materials.js';
+import { addMesh, dropMesh, meshes, scene, uploadQueue } from '../render/mesh-registry.js';
+import { createNewYearLights } from '../render/new-year-lights.js';
+import { createNightLights } from '../render/night-lights/create-night-lights.js';
+import { createParticles } from '../render/particles.js';
+import { createScreenMaterial, postPipeline, postProcessingState, runScreenPass } from '../render/post-processing.js';
+import { camera, gpuProfiler, renderFrame, renderFrameState, waterProbe } from '../render/render-frame.js';
 import {
   ShaderTicket,
   allMeshLists,
@@ -172,6 +180,93 @@ import {
   urgentCompilingCount,
   urgentShadersLeft,
 } from '../render/shader-queue.js';
+import { plainShadowMode } from '../render/shadow-maps.js';
+import { makeUniform, sharedUniforms } from '../render/shared-uniforms.js';
+import { streetLightsState } from '../render/street-lights.js';
+import { timeOfDayPresets } from '../render/time-of-day.js';
+import {
+  colorBufferType,
+  crashCareLevel,
+  createColorTarget,
+  gl,
+  inlineGrade,
+  isAppleDesktop,
+  isMobile,
+  isSoftwareRendering,
+  mustCompileInSequence,
+  renderHeight,
+  renderWidth,
+  renderer,
+  resizeRender,
+  showNoGpuMessage,
+  windowHeight,
+  windowWidth,
+} from '../render/webgl-renderer.js';
+import { farCityVertex, farGroundFragment } from '../shaders/far.js';
+import { shaderSources } from '../shaders/index.js';
+import { genericFragment, genericVertex, instancedFragment, instancedSimpleFragment, instancedVertex } from '../shaders/main.js';
+import { skyFragmentExport, skyVertex } from '../shaders/screen-quad.js';
+import { isWallShaderFull, tileAssemblyState, tileMatrix } from '../tiles/tile-assembly.js';
+import { addDetailTile } from '../tiles/tile-assembly/add-detail-tile.js';
+import { addTile } from '../tiles/tile-assembly/add-tile.js';
+import { releaseAfterUpload } from '../tiles/tile-assembly/kit.js';
+import {
+  areTilesReady,
+  detailTiles,
+  idleWorkers,
+  isWeakAndLow,
+  missingTileCount,
+  quickReadyRadii,
+  streamTiles,
+  tileStreamingState,
+  tiles,
+  tilesAround,
+} from '../tiles/tile-streaming.js';
+import { instancedGeometry, leanMode, setLeanMode, visibilityState } from '../tiles/visibility.js';
+import { cityTour, cityTourState, goToTourStop, placeTourCamera, showTourStop, stepTour, toggleTour } from '../tour/city-tour.js';
+import { TOUR_STOPS } from '../tour/facts.js';
+import { VIEWPOINTS } from '../tour/viewpoints.js';
+import { attachCarInstanceBuffer, carLightsGeometry } from '../traffic/car-effects.js';
+import { registerServiceCars } from '../traffic/car-models.js';
+import { buildCarModels, refineCarModels } from '../traffic/car-paint.js';
+import { carFragment, carLightsFragment, carLightsVertex, carVertex } from '../traffic/car-rendering.js';
+import { createCarTraffic, nodeKey } from '../traffic/cars.js';
+import { listMetroStations } from '../traffic/metro-data.js';
+import { createMetro } from '../traffic/metro-ride.js';
+import { packedMetroData } from '../traffic/metro.js';
+import { createMotorcade } from '../traffic/motorcade.js';
+import { createShipTraffic, registerShips } from '../traffic/ships.js';
+import { trafficLightState } from '../traffic/signals.js';
+import {
+  isOnTramRails,
+  isRoadShut,
+  movingCars,
+  packColorAndWheelRoll,
+  randomCarModel,
+  roadDirectionAt,
+  standingCars,
+  startMotorcade,
+  stepStreet,
+  streetTrafficState,
+  updateRoadsNear,
+} from '../traffic/street-traffic.js';
+import { createTrams } from '../traffic/trams.js';
+import { addTramModels, registerTransit } from '../traffic/transit-models.js';
+import { createVehicleRenderer } from '../traffic/vehicle-render.js';
+import { drawMinimap, isMapOpen, mapPins, toggleCityMap } from '../ui/city-map.js';
+import { joystick, lookStick, setupControls } from '../ui/controls.js';
+import { graphicsSettingDefs, gs, isUserChanged, setSetting } from '../ui/graphics-settings.js';
+import { findScene, hudState, showToast, updateHud, updatePlaceNote } from '../ui/hud.js';
+import { landmarkLabels, updateLandmarkLabels } from '../ui/landmark-labels.js';
+import { searchPlaces } from '../ui/place-search.js';
+import { FLOOD_WATER_LEVEL, NORMAL_WATER_LEVEL, canBoatBeAt, floodState, stepFlood, toggleFlood } from '../water/flood.js';
+import { waterFragment, waterVertex } from '../water/shaders.js';
+import { createWaterSpray } from '../water/spray.js';
+import { createWaterEffects } from '../water/surface-effects.js';
+import { getWakeHeight } from '../water/wake.js';
+import { buildSeaMap } from '../water/waves.js';
+import { currentSky, dayStateState, setRain, setTimeOfDay, setWeather, skyAtHour, weather } from '../weather/day-state.js';
+import { sampleWind, setWindStrength, windSample } from '../weather/wind.js';
 import {
   coverBriefly,
   coverWithSnapshot,
@@ -187,6 +282,12 @@ import {
   stepSnapshot,
   updateLoadingProgress,
 } from './enter-city.js';
+import { isFailed, showFailureScreen, showOutOfMemoryScreen } from './failure.js';
+import { createFrameGovernor, initialResolutionScale } from './frame-governor.js';
+import { createWarmupRunner } from './frame-scheduler.js';
+import { createGpuSync } from './gpu-profile.js';
+import { queryElement, resumeState, urlParams } from './page-context.js';
+import { afterVisibleTime, suspendWhenHidden, waitUntilVisible } from './page-lifecycle.js';
 import {
   applyQuality,
   applySettingChange,
@@ -194,7 +295,6 @@ import {
   frameCounters,
   frameStats,
   gpuModel,
-  gpuString,
   gpuWeakness,
   isAutoQuality,
   isLightDesktop,
@@ -203,513 +303,20 @@ import {
   requestedQuality,
   updateScheduler,
 } from './quality-level.js';
-import { plainShadowMode } from '../render/shadow-maps.js';
-import { addMesh, dropMesh, meshes, scene, uploadQueue } from '../render/mesh-registry.js';
-import { addDetailTile } from '../tiles/tile-assembly/add-detail-tile.js';
-import { addTile } from '../tiles/tile-assembly/add-tile.js';
-import {
-  isWallShaderFull,
-  tileAssemblyState,
-  tileMatrix,
-  upgradeWalls,
-  wallDefines,
-  wallDefinesForQuality,
-} from '../tiles/tile-assembly.js';
-import { releaseAfterUpload } from '../tiles/tile-assembly/kit.js';
-import {
-  areTilesReady,
-  detailTiles,
-  idleWorkers,
-  isWeakAndLow,
-  missingTileCount,
-  quickReadyRadii,
-  streamTiles,
-  tileStreamingState,
-  tiles,
-  tilesAround,
-} from '../tiles/tile-streaming.js';
-import { pendingTileJobs } from '../../shared/tiles/tile-streaming.js';
-import { instancedGeometry, leanMode, setLeanMode, visibilityState } from '../tiles/visibility.js';
-import {
-  isOnTramRails,
-  isRoadShut,
-  movingCars,
-  packColorAndWheelRoll,
-  randomCarModel,
-  roadDirectionAt,
-  standingCars,
-  startMotorcade,
-  stepStreet,
-  streetTrafficState,
-  updateRoadsNear,
-} from '../traffic/street-traffic.js';
-import {
-  findClearSpot,
-  goToBuilding,
-  goToPlace,
-  jumpWhenReady,
-  placePlayer,
-  placementState,
-  player,
-  setPlayerMode,
-  stepJump,
-} from '../player/placement.js';
-import {
-  buildPropGeometry,
-  grassField,
-  placeInstances,
-  propGeometries,
-  propGeometriesState,
-  updateGrass,
-} from '../props/prop-geometries.js';
-import { buildPropCatalog } from '../props/prop-catalog.js';
-import {
-  collideWithParkedCars,
-  collideWithTrams,
-  collisionState,
-  isInsideBuilding,
-  isInsideLandmark,
-  prepareWallSegments,
-  pushOutOfWalls,
-  segmentBuilders,
-  wallSegmentsByTile,
-  wallSegmentsOf,
-} from '../player/collision.js';
-import {
-  addressInFront,
-  bridgeUndersideAt,
-  elevatedRoadsByTile,
-  groundHeightAt,
-  groundHeightState,
-  isWaterAt,
-  roadDeckHeightAt,
-  roadsByTile,
-  roadsNear,
-  stepPalaceBridge,
-  streetNameAt,
-} from '../city/ground-height.js';
-import { FLOOD_WATER_LEVEL, NORMAL_WATER_LEVEL, canBoatBeAt, floodState, stepFlood, toggleFlood } from '../water/flood.js';
-import { boatModeState, boatObstacles, enterBoat, findBoatSpot, pushBoatOffShips, waterPlaceName } from '../player/boat-mode.js';
-import {
-  climbColonnade,
-  climbRoof,
-  leaveColonnade,
-  moveOnColonnade,
-  refreshRoofCatSpot,
-  roofCatSpot,
-  roofWalker,
-} from '../player/roof-mode.js';
-import { carState, landParaglider, playerCar, startDriving, startParaglider, stepCar, vehicleModesState } from '../player/vehicle-modes.js';
-import { movePlayer, movementState } from '../player/movement.js';
-import { makeWayForPlayer } from '../people/walkers/step-walker.js';
-import { walkers, walkersState } from '../people/walkers/kit.js';
-import { findScene, hudState, showToast, updateHud, updatePlaceNote } from '../ui/hud.js';
-import { sidewalkOffsetForDebug } from '../people/sidewalks.js';
-import { shownSitters } from '../people/sitters.js';
-import { citySound, soundPan, stepSurroundings, surroundingsState } from '../player/surroundings.js';
-import { landmarkLabels, updateLandmarkLabels } from '../ui/landmark-labels.js';
-import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../player/tram-mode.js';
-import { enterMetro, fadeThrough, leaveMetro, metroModeState, rideToStation } from '../player/metro-mode.js';
-import { streetLightsState } from '../render/street-lights.js';
-import { camera, gpuProfiler, renderFrame, renderFrameState, waterProbe } from '../render/render-frame.js';
-import { createScreenMaterial, postPipeline, postProcessingState, runScreenPass } from '../render/post-processing.js';
-import { batchState, drawPass, farShaderDistances, horizonOcclusion } from '../render/draw-pass.js';
-import { joystick, lookStick, setupControls } from '../ui/controls.js';
-import { drawMinimap, isMapOpen, mapPins, toggleCityMap } from '../ui/city-map.js';
-import { searchPlaces } from '../ui/place-search.js';
-import { createTrailerSession, startTrailer, trailerSessionState, videoRecorder } from '../cinema/trailer-session.js';
-import { createPhotoSession, openPhotoMode, photoSessionState, stepSnapshotShot } from '../photo/photo-session.js';
-import { cityTour, cityTourState, goToTourStop, placeTourCamera, showTourStop, stepTour, toggleTour } from '../tour/city-tour.js';
-import {
-  addLandmarks,
-  buildQueue,
-  collectLandmarkContext,
-  landmarkEntries,
-  landmarkLodState,
-  landmarkStreamer,
-} from '../landmarks/landmark-lod.js';
-import { launchShip, riverFestivalState, startScarletSails, stepFestival, toggleFireworks } from '../places/river-festival.js';
-import { clamp, lerp } from '../../shared/math/scalar.js';
+import { quality, reportOpenDuration, sampleFrameForMidMode, sampleStartFrame } from './quality.js';
+import { unpackCity } from './startup/city-pack.js';
+import { precompileShaders } from './startup/precompile-shaders.js';
+import { requestDesktopShaders, requestFullShaders, requestLiteShaders } from './startup/shader-requests.js';
+import { allowWallUpgrades } from './startup/wall-upgrade.js';
+import { reportStage } from './telemetry.js';
 
-/** запуск: шейдеры, распаковка города, воркеры, создание систем, цикл кадра */
+/** запуск: порядок шагов задаёт порядок случайных чисел, менять его нельзя */
 async function startGame() {
   showLoadingProgress(0.05, 'Распаковываю город');
   await new Promise((resolve) => setTimeout(resolve, 30));
-  const upgradeWallsWhenStill = (wallDefines2, attempt = 0, previousYaw = player.yaw) => {
-    if (wallDefines2 != wallDefinesForQuality() || (isWallShaderFull && wallDefines == wallDefines2)) {
-      return;
-    }
-    const isMoving = joystick.t || Object.values(placementState.pressedKeys).some(Boolean) || Math.abs(previousYaw - player.yaw) > 0.003;
-    if (isMoving && attempt < 3) {
-      setTimeout(() => upgradeWallsWhenStill(wallDefines2, attempt + 1, player.yaw), 300);
-      return;
-    }
-    if (!isMoving && !isVeilUp && !placementState.pendingJump && !cityTour) {
-      coverBriefly();
-    }
-    upgradeWalls();
-  };
-  const requestWallUpgrade = () => {
-    const wallDefines = wallDefinesForQuality();
-    const ticket = requestShader(wallVertex, wallFragment, wallDefines);
-    ticket.h = 1.5;
-    if (ticket.r) {
-      upgradeWallsWhenStill(wallDefines);
-    } else {
-      ticket.f = () => upgradeWallsWhenStill(wallDefines);
-    }
-  };
-  if (mustCompileInSequence) {
-    const liteDefine = `#define LITE
-`;
-    const depthDefine = `#define DEPTH
-`;
-    for (const [vertexShader, fragmentShader, defines, priority] of [
-      [wallVertex, wallFragment, liteDefine, 9],
-      [genericVertex, genericFragment, WET_GROUND_DEFINE, 8.9],
-      [skyVertex, skyFragmentExport, '', 8.8],
-      [farCityVertex, farGroundFragment, '', 8.7],
-      [
-        genericVertex,
-        liteGenericFragment,
-        `#define LM
-`,
-        8.6,
-      ],
-      [genericVertex, liteGenericFragment, '', 8.6],
-      [instancedVertex, liteInstancedFragment, '', 8.5],
-      [treeVertex, liteFragments.get(treeFragment), '', 8.4],
-      [crowdVertex, litePeopleFragment, '', 8.3],
-      [carVertex, liteVehicleFragment, '', 8.2],
-      [
-        genericVertex,
-        liteDecalShader,
-        `#define DECAL
-`,
-        3.96,
-      ],
-      [
-        wallVertex,
-        liteCorniceFragment,
-        `#define CORN
-`,
-        3.95,
-      ],
-      [waterVertex, liteWaterFragment, '', 3.97],
-      [genericVertex, genericFragment, '', 3.7],
-      [
-        genericVertex,
-        genericFragment,
-        `#define LM
-#define LMF
-`,
-        3.6,
-      ],
-      [waterVertex, waterFragment, '', 3.5],
-      [genericVertex, genericFragment, depthDefine, 3.4],
-      [
-        genericVertex,
-        genericFragment,
-        `#define LM
-` + depthDefine,
-        3.4,
-      ],
-      [wallVertex, wallFragment, liteDefine + depthDefine, 3.4],
-      [
-        treeVertex,
-        treeFragment,
-        `#define BAKE
-`,
-        3.35,
-      ],
-      [treeImpostorVertex, treeImpostorFragment, '', 3.35],
-      [instancedVertex, instancedFragment, '', 3.3],
-      [crowdVertex, crowdFragment, '', 3.55],
-      [treeVertex, treeFragment, '', 3.1],
-      [treeVertex, treeFragment, depthDefine, 3.1],
-      [instancedVertex, instancedFragment, depthDefine, 3.1],
-      [crowdVertex, crowdFragment, depthDefine, 3.1],
-      [carVertex, carFragment, liteDefine, 3],
-      [carVertex, carFragment, liteDefine + depthDefine, 2.9],
-    ]) {
-      requestShader(vertexShader, fragmentShader, defines).want(priority);
-    }
-    pumpSequentialQueue();
-  }
-  const precompileScene = new Scene();
-  const emptyGeometry = new BufferGeometry();
-  const depthDefine = `#define DEPTH
-`;
-  const addPrecompileMeshes = (vertexShader, fragmentShader, defineVariants, withDepth) => {
-    for (const defines of defineVariants) {
-      for (const passDefine of withDepth ? ['', depthDefine] : ['']) {
-        precompileScene.add(
-          new Mesh(
-            emptyGeometry,
-            createMaterial(
-              vertexShader,
-              fragmentShader,
-              {},
-              {
-                def: defines + passDefine,
-              },
-            ),
-          ),
-        );
-      }
-    }
-  };
-  const isDirect3D = /Direct3D/.test(gpuString);
-  if (!mustCompileInSequence && (isMobile || !isDirect3D)) {
-    addPrecompileMeshes(genericVertex, genericFragment, [
-      `#define LM
-`,
-      WET_GROUND_DEFINE,
-    ]);
-    addPrecompileMeshes(wallVertex, wallFragment, [LITE_DEFINE]);
-    addPrecompileMeshes(skyVertex, skyFragmentExport, ['']);
-  } else if (!mustCompileInSequence) {
-    addPrecompileMeshes(
-      genericVertex,
-      genericFragment,
-      [
-        '',
-        WET_GROUND_DEFINE,
-        `#define LM
-`,
-      ],
-      1,
-    );
-    addPrecompileMeshes(
-      wallVertex,
-      wallFragment,
-      [
-        `#define LITE
-`,
-      ],
-      1,
-    );
-    addPrecompileMeshes(skyVertex, skyFragmentExport, ['']);
-    addPrecompileMeshes(waterVertex, waterFragment, ['']);
-    addPrecompileMeshes(farCityVertex, farGroundFragment, ['']);
-    addPrecompileMeshes(
-      wallVertex,
-      wallFragment,
-      [
-        `#define CORN
-`,
-      ],
-      1,
-    );
-    addPrecompileMeshes(treeVertex, treeFragment, [''], 1);
-    addPrecompileMeshes(treeVertex, treeFragment, [
-      `#define BAKE
-`,
-    ]);
-    addPrecompileMeshes(treeImpostorVertex, treeImpostorFragment, [''], 1);
-    addPrecompileMeshes(instancedVertex, instancedFragment, [''], 1);
-    addPrecompileMeshes(carVertex, carFragment, [LITE_DEFINE], 1);
-    addPrecompileMeshes(fireworkVertex, fireworkFragment, ['']);
-  }
-  const precompilePromise = mustCompileInSequence ? null : renderer.compileAsync(precompileScene, new PerspectiveCamera());
-  if (shaderWarmupShaderQueue) {
-    for (const mesh of precompileScene.children) {
-      shaderWarmupShaderQueue.own(mesh.material);
-    }
-  }
-  const requestDesktopShaders = () => {
-    const passDefine = depthDefine;
-    const requestShaderBatch = (shaderSpecs, isGroup) => {
-      const shaderGroup = isGroup && {
-        n: 0,
-        t: 0,
-        o: [],
-      };
-      for (const [vertexShader, fragmentShader, defines, priority] of shaderSpecs) {
-        const ticket = requestShader(vertexShader, fragmentShader, defines);
-        ticket.want(priority);
-        if (shaderGroup && !ticket.r && !ticket.g) {
-          ticket.g = shaderGroup;
-          shaderGroup.n++;
-          shaderGroup.o.push(ticket);
-        }
-      }
-      if (shaderGroup && shaderGroup.n) {
-        shaderRevealQueue.push(shaderGroup);
-        shaderQueueState.requestedShaderCount += shaderGroup.n;
-      }
-    };
-    shaderQueueState.shaderRequestStart = performance.now();
-    requestShaderBatch([
-      [genericVertex, genericFragment, '', 3.6],
-      [farCityVertex, farGroundFragment, '', 3.5],
-    ]);
-    requestShaderBatch(
-      [
-        [treeVertex, treeFragment, '', 3.4],
-        [
-          treeVertex,
-          treeFragment,
-          `#define BAKE
-`,
-          3.35,
-        ],
-        [treeImpostorVertex, treeImpostorFragment, '', 3.3],
-      ],
-      1,
-    );
-    requestShaderBatch(
-      [
-        [
-          genericVertex,
-          genericFragment,
-          `#define LM
-` + passDefine,
-          3.2,
-        ],
-        [wallVertex, wallFragment, LITE_DEFINE + passDefine, 3.2],
-        [genericVertex, genericFragment, passDefine, 3.2],
-        [genericVertex, genericFragment, WET_GROUND_DEFINE + passDefine, 3.2],
-        [
-          wallVertex,
-          wallFragment,
-          `#define CORN
-` + passDefine,
-          3.15,
-        ],
-        [treeVertex, treeFragment, passDefine, 3.15],
-        [treeImpostorVertex, treeImpostorFragment, passDefine, 3.15],
-        [instancedVertex, instancedFragment, passDefine, 3.15],
-      ],
-      1,
-    );
-    requestShaderBatch([
-      [crowdVertex, crowdFragment, '', 3],
-      [crowdVertex, crowdFragment, passDefine, 3],
-      [instancedVertex, instancedFragment, '', 2.99],
-      [waterVertex, waterFragment, '', 2.98],
-      [
-        wallVertex,
-        wallFragment,
-        `#define CORN
-`,
-        2.9,
-      ],
-      [carVertex, carFragment, LITE_DEFINE, 2.8],
-      [carVertex, carFragment, LITE_DEFINE + passDefine, 2.7],
-      [fireworkVertex, fireworkFragment, '', 0.7],
-    ]);
-  };
-  const requestLiteShaders = () => {
-    for (const [vertexShader, fragmentShader, defines] of [
-      [genericVertex, liteGenericFragment, ''],
-      [
-        genericVertex,
-        basicDecalFragment,
-        `#define DECAL
-`,
-      ],
-      [carVertex, liteVehicleFragment, ''],
-      [crowdVertex, litePeopleFragment, ''],
-      [treeVertex, liteFragments.get(treeFragment), ''],
-      [waterVertex, liteWaterFragment, ''],
-      [instancedVertex, liteInstancedFragment, ''],
-    ]) {
-      requestShader(vertexShader, fragmentShader, defines).want(4);
-    }
-    requestShader(farCityVertex, farGroundFragment, '').want(3.5);
-  };
-  const requestFullShaders = () => {
-    requestLiteShaders();
-    for (const [vertexShader, fragmentShader, defines, priority] of [
-      [genericVertex, genericFragment, '', 3.6],
-      [farCityVertex, farGroundFragment, '', 3.5],
-      [treeVertex, treeFragment, '', 3.4],
-      [
-        treeVertex,
-        treeFragment,
-        `#define BAKE
-`,
-        3.3,
-      ],
-      [treeImpostorVertex, treeImpostorFragment, '', 3.2],
-      [crowdVertex, crowdFragment, '', 3.1],
-      [waterVertex, waterFragment, '', 2.98],
-      [
-        genericVertex,
-        genericFragment,
-        `#define LM
-` + depthDefine,
-        2.96,
-      ],
-      [wallVertex, wallFragment, LITE_DEFINE + depthDefine, 2.95],
-      [genericVertex, genericFragment, depthDefine, 2.94],
-      [genericVertex, genericFragment, WET_GROUND_DEFINE + depthDefine, 2.93],
-    ]) {
-      requestShader(vertexShader, fragmentShader, defines).want(priority);
-    }
-    for (const [vertexShader, fragmentShader, defines, priority, withDepth] of [
-      [treeVertex, treeFragment, '', 2.9, 1],
-      [instancedVertex, instancedFragment, '', 2.8, 1],
-      [
-        wallVertex,
-        wallFragment,
-        `#define CORN
-`,
-        2.7,
-        1,
-      ],
-      [carVertex, carFragment, LITE_DEFINE, 2.6, 1],
-      [
-        treeVertex,
-        treeFragment,
-        `#define BAKE
-`,
-        2.6,
-      ],
-      [treeImpostorVertex, treeImpostorFragment, '', 2.5, 1],
-    ]) {
-      requestShader(vertexShader, fragmentShader, defines).want(priority);
-      if (withDepth) {
-        requestShader(vertexShader, fragmentShader, defines + depthDefine).want(priority);
-      }
-    }
-  };
-  tileAssemblyState.onWallUpgradeDrawn = requestWallUpgrade;
-  tileAssemblyState.pendingWallUpgrade = () => {
-    tileAssemblyState.pendingWallUpgrade = null;
-    swapShaderDefines(
-      genericVertex,
-      genericFragment,
-      WET_GROUND_DEFINE,
-      `#define WETR
-`,
-      0.9,
-    );
-    swapShaderDefines(carVertex, carFragment, LITE_DEFINE, '', 0.8);
-    tileAssemblyState.onWallUpgradeDrawn();
-  };
-  shaderQueueState.isBootCompile = false;
-  if (qualityLevel || (!mustCompileInSequence && !isMobile)) {
-    tileAssemblyState.pendingWallUpgrade();
-  }
-  const embeddedPack = self.__pack;
-  delete self.__pack;
-  const packedWorker = embeddedPack ? embeddedPack.worker : base64ToBytes(queryElement('#worker').textContent.trim());
-  const packedCity = embeddedPack ? embeddedPack.city : base64ToBytes(queryElement('#city').textContent.trim());
-  for (const script of document.querySelectorAll('script')) {
-    script.remove();
-  }
-  const [cityBytes, workerUrl] = await Promise.all([
-    inflateRaw(packedCity),
-    new Response(new Blob([packedWorker]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob().then((workerBlob) =>
-      URL.createObjectURL(
-        new Blob([workerBlob], {
-          type: 'text/javascript',
-        }),
-      ),
-    ),
-  ]);
+  const { precompilePromise, isDirect3D } = precompileShaders();
+  allowWallUpgrades();
+  const { packedCity, workerUrl, cityBytes } = await unpackCity();
   reportStage('raw');
   showLoadingProgress(0.2);
   const arrivedTiles = [];
