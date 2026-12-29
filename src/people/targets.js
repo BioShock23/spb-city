@@ -31,6 +31,7 @@ export const createTargets = (game, { crowd, fallen, guests }) => {
   const lying = () => [...fallen.values()].filter((state) => !state.buried);
 
   return {
+    find: (man) => game.SCN.L.filter(({ S }) => S?.men?.includes(man)).flatMap(({ S }) => sceneMen(S)).find((target) => target.man === man),
     trace(from, dir, limit) {
       let best = null;
       const consider = (distance, target) => {

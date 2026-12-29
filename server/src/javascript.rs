@@ -2,9 +2,9 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    Change, City, ClientMessage, Daytime, Died, Dot, Fired, Harm, Hello, Left, Mode, Motion, Neighbor, Overview,
-    Person, Ping, Pong, Ray, Reason, Refused, Scene, ServerMessage, Shot, Snapshot, Struck, VERSION, Weapon, Weather,
-    Welcome,
+    Change, City, ClientMessage, Daytime, Died, Dot, Fired, Force, Harm, Hello, Left, Mode, Motion, Neighbor, Officer,
+    Overview, Patrol, Person, Ping, Pong, Ray, Reason, Refused, Replied, Reply, Scene, ServerMessage, Shot, Snapshot,
+    Struck, VERSION, Weapon, Weather, Welcome, Wounded,
 };
 use crate::wire::{Angle, Shape};
 
@@ -106,6 +106,12 @@ pub fn examples() -> String {
         y: -2.5,
         height: 1.25,
         target: 9,
+        officer: 2,
+    }];
+    let officers = vec![Officer {
+        number: 5,
+        health: 60,
+        motion: motion.clone(),
     }];
     let scene = Scene {
         daytime: Daytime::White,
@@ -139,6 +145,40 @@ pub fn examples() -> String {
         ),
         ("harm", ClientMessage::Harm(Harm { left: 70 }).encode()),
         ("change", ClientMessage::Change(Change { scene, salute: true }).encode()),
+        (
+            "police",
+            ClientMessage::Police(Force {
+                officers: officers.clone(),
+            })
+            .encode(),
+        ),
+        (
+            "reply",
+            ClientMessage::Reply(Reply {
+                number: 5,
+                ray: rays[0].clone(),
+            })
+            .encode(),
+        ),
+        ("patrol", ServerMessage::Police(Patrol { id: 3, officers }).encode()),
+        (
+            "replied",
+            ServerMessage::Replied(Replied {
+                id: 3,
+                number: 5,
+                ray: rays[0].clone(),
+            })
+            .encode(),
+        ),
+        (
+            "wounded",
+            ServerMessage::Wounded(Wounded {
+                by: 3,
+                number: 5,
+                damage: 16,
+            })
+            .encode(),
+        ),
         ("city", ServerMessage::City(city.clone()).encode()),
         (
             "fired",

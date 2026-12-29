@@ -5,8 +5,8 @@ use futures_util::{SinkExt, StreamExt};
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
-    Change, City, ClientMessage, Daytime, Harm, Hello, Mode, Motion, Ping, Ray, Reason, Scene, ServerMessage, Shot,
-    Snapshot, VERSION, Weapon, Weather, Welcome,
+    Change, City, ClientMessage, Daytime, Force, Harm, Hello, Mode, Motion, Officer, Ping, Ray, Reason, Reply, Scene,
+    ServerMessage, Shot, Snapshot, VERSION, Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -170,6 +170,7 @@ async fn shots_are_seen_wound_and_kill() {
             y: 0.0,
             height: 1.0,
             target: met.id,
+            officer: 0,
         };
         let shot = Shot {
             weapon: Weapon::Pistol,
@@ -196,6 +197,66 @@ async fn shots_are_seen_wound_and_kill() {
         let died = died.await;
         assert_eq!((died.id, died.by, died.weapon), (met.id, own.id, Weapon::Pistol));
     }
+}
+
+#[tokio::test]
+async fn police_is_seen_fires_and_can_be_shot_by_others() {
+    let address = start(10).await;
+    let (mut wanted, own) = Client::enter(address, "Аня").await;
+    let (mut witness, met) = Client::enter(address, "Боря").await;
+    wanted.go(0.0).await;
+    witness.go(20.0).await;
+    wanted.sees(|snapshot| !snapshot.neighbors.is_empty()).await;
+
+    let officer = Officer {
+        number: 3,
+        health: 100,
+        motion: Motion {
+            mode: Mode::Walk,
+            ..motion(10.0)
+        },
+    };
+    let force = Force {
+        officers: vec![officer],
+    };
+    wanted.send(ClientMessage::Police(force)).await;
+    let patrol = witness.find(|message| match message {
+        ServerMessage::Police(patrol) => Some(patrol),
+        _ => None,
+    });
+    let patrol = patrol.await;
+    assert_eq!((patrol.id, patrol.officers[0].number), (own.id, 3));
+
+    let ray = Ray {
+        x: 0.0,
+        y: 0.0,
+        height: 1.0,
+        target: own.id,
+        officer: 0,
+    };
+    let reply = Reply {
+        number: 3,
+        ray: ray.clone(),
+    };
+    wanted.send(ClientMessage::Reply(reply)).await;
+    let replied = witness.find(|message| match message {
+        ServerMessage::Replied(replied) => Some(replied),
+        _ => None,
+    });
+    assert_eq!(replied.await.number, 3);
+
+    let shot = Shot {
+        weapon: Weapon::Pistol,
+        rays: vec![Ray { officer: 3, ..ray }],
+    };
+    witness.send(ClientMessage::Shoot(shot)).await;
+    let wounded = wanted.find(|message| match message {
+        ServerMessage::Wounded(wounded) => Some(wounded),
+        ServerMessage::Struck(_) => panic!("ранен сам игрок"),
+        _ => None,
+    });
+    let wounded = wounded.await;
+    assert_eq!((wounded.by, wounded.number, wounded.damage), (met.id, 3, 26));
 }
 
 fn weather(weather: Weather) -> ClientMessage {

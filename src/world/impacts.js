@@ -53,7 +53,7 @@ export const createImpact = (game, people, { solidAt, wallNormal }) => {
   };
 
   const wound = ({ target, point, at, dir, force, zoom, loudness }) => {
-    const fresh = !target.body && target.kind !== 'player';
+    const fresh = !target.body && !target.grazed && target.kind !== 'player';
     people.hit(target, dir, force);
     stainWalls(point, dir, fresh ? 7 : 1);
     for (const { push, lift, ...drops } of GORE)

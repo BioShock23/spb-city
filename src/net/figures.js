@@ -1,9 +1,10 @@
-import { FALL_TIME, fallAmount } from '../people/body.js';
+import { fallAmount } from '../people/body.js';
 import { lyingPose } from '../people/scene-pose.js';
 import { aimPose } from '../shared/aim-pose.js';
-import { createStage, NEVER, UNDERGROUND } from '../shared/stage.js';
+import { NEVER, UNDERGROUND } from '../shared/stage.js';
 import { walkPose } from '../shared/walk-pose.js';
 import { barrelOf, createGuns } from './guns.js';
+import { createTroupe } from './troupe.js';
 
 const SLOTS = 16;
 const RUNNING = 3.5;
@@ -32,12 +33,9 @@ const poseOf = (peer) => {
   return { ...pose, ...(isArmed(peer) && CARRY), head: [pose.head[0] - pitch, 0, 0] };
 };
 
-/** Фигуры других игроков с оружием в руках. Место в сцене закреплено за игроком, пока он виден. */
+/** Фигуры других игроков с оружием в руках. */
 export const createFigures = (game, { onFall } = {}) => {
-  const owners = new Array(SLOTS).fill(null);
-  const bleeding = new Set();
   let guns = [];
-  let shown = new Map();
 
   const build = (scene) => {
     guns = LOOKS.concat(LOOKS).map((look, i) => {
@@ -46,65 +44,19 @@ export const createFigures = (game, { onFall } = {}) => {
     });
     return {};
   };
-  const stage = createStage(game, { id: 'players', t: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 300, untouchable: true, build });
 
-  const seat = (id) => {
-    if (owners.includes(id)) return;
-    const wanted = id % SLOTS;
-    const slot = owners[wanted] === null ? wanted : owners.indexOf(null);
-    if (slot >= 0) owners[slot] = id;
-  };
-
-  const hide = (slot) => {
-    stage.hide(slot);
-    guns[slot]('empty');
-  };
-
-  const show = (slot, peer) => {
-    stage.show(slot, peer, poseOf(peer));
-    if (!isArmed(peer)) return guns[slot]('empty');
-    const { x, y, z } = stage.man(slot).hand('R');
-    const [turn, lift] = isRunning(peer) ? [CARRIED.turn, CARRIED.lift] : [0, peer.pitch * DEGREES + peer.kick * 9];
-    return guns[slot](peer.weapon, { x, y, z, a: peer.yaw * DEGREES + turn, rx: -lift });
-  };
-
-  const bleed = (peer) => {
-    if (!peer.dead) bleeding.delete(peer.id);
-    else if (peer.dead > FALL_TIME && !bleeding.has(peer.id)) {
-      bleeding.add(peer.id);
-      if (peer.dead < FALL_TIME * 3) onFall?.(peer);
-    }
-  };
-
-  return {
-    /** В кого можно попасть: живые, кого сейчас видно на экране. */
-    targets: () =>
-      owners.flatMap((id) => {
-        const peer = shown.get(id);
-        return peer && !peer.dead ? [{ kind: 'player', id, x: peer.x, z: -peer.y, bottom: peer.height, height: 1.84, radius: 0.3 }] : [];
-      }),
-    /** Конец ствола игрока или null, если фигуры сейчас нет. */
-    muzzle(id) {
-      const [slot, peer] = [owners.indexOf(id), shown.get(id)];
-      if (slot < 0 || !peer) return null;
-      const hand = stage.man(slot).hand('R');
-      const [x, y] = stage.scene().world(hand.x, hand.z);
-      const [reach, flat] = [barrelOf(peer.weapon), Math.cos(peer.pitch)];
-      return [x + Math.sin(peer.yaw) * flat * reach, hand.y + stage.base + 0.05 + Math.sin(peer.pitch) * reach, -y - Math.cos(peer.yaw) * flat * reach];
+  const troupe = createTroupe(game, {
+    place: { id: 'players', t: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 300, untouchable: true, build },
+    slots: SLOTS,
+    poseOf,
+    dress(slot, peer) {
+      if (!peer || !isArmed(peer)) return guns[slot]('empty');
+      const { x, y, z } = troupe.man(slot).hand('R');
+      const [turn, lift] = isRunning(peer) ? [CARRIED.turn, CARRIED.lift] : [0, peer.pitch * DEGREES + peer.kick * 9];
+      return guns[slot](peer.weapon, { x, y, z, a: peer.yaw * DEGREES + turn, rx: -lift });
     },
-    /** expected: в игре есть другие, фигуры стоит подготовить, даже если рядом пока никого. */
-    show(peers, expected = true) {
-      const walkers = new Map(peers.map((peer) => [peer.id, peer]));
-      shown = new Map();
-      const leaving = owners.flatMap((id, slot) => (id === null || walkers.has(id) ? [] : [slot]));
-      for (const slot of leaving) owners[slot] = null;
-      if (stage.scene()) leaving.forEach(hide);
-      if (!walkers.size && !expected) return;
-      for (const id of walkers.keys()) seat(id);
-      if (!stage.call(game.pl)) return;
-      shown = walkers;
-      peers.forEach(bleed);
-      owners.forEach((id, slot) => (id === null ? hide(slot) : show(slot, walkers.get(id))));
-    },
-  };
+    onFall,
+  });
+
+  return { targets: troupe.targets, show: troupe.show, muzzle: (id) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
 };

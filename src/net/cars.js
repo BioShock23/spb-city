@@ -1,13 +1,13 @@
-const PLAYER_CAR = 9;
 const GOLDEN = 0.618;
+const playerLook = (id) => ({ k: 9, c: (id * GOLDEN) % 1 });
 const BODY = { length: 2.6, width: 1.3 };
 
 /** Машины других игроков среди стоящих машин движка. Физика их не двигает: ими управляет хозяин. */
-export const createCars = (game) => {
+export const createCars = (game, lookOf = playerLook) => {
   const cars = new Map();
 
   const park = (id) => {
-    const car = { on: 1, k: PLAYER_CAR, c: (id * GOLDEN) % 1, lit: 1, remote: true };
+    const car = { on: 1, ...lookOf(id), lit: 1, remote: true };
     cars.set(id, car);
     game.still.push(car);
     return car;
@@ -20,6 +20,7 @@ export const createCars = (game) => {
   };
 
   return {
+    all: () => [...cars.values()],
     /** Чья машина в этой точке города или undefined. */
     ownerAt([x, , z]) {
       const inside = ([, car]) => {

@@ -4,11 +4,13 @@ import { createCars } from './cars.js';
 import { createCity } from './city.js';
 import { createClock } from './clock.js';
 import { createFight } from './fight.js';
+import { createForce } from './force.js';
 import { createFigures } from './figures.js';
 import { createLabels } from './labels.js';
 import { createLink } from './link.js';
 import { drawPeers } from './map.js';
 import { askNickname } from './nickname.js';
+import { createOfficers } from './officers.js';
 import { createPeers } from './peers.js';
 import { createSelf } from './self.js';
 import { createStatus } from './status.js';
@@ -20,7 +22,7 @@ const QUICK_PINGS = 5;
 const QUICK_PAUSE = 250;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
-export const startNet = (game, { url, weapon, health, people, onStruck }) => {
+export const startNet = (game, { url, weapon, health, people, police, onStruck }) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const bleed = ({ x, y, height, yaw }) =>
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
@@ -31,7 +33,13 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
   let link = null;
   const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)) };
   const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
-  const fight = createFight({ game, weapon, health, peers, figures, cars, send, onStruck });
+  const felled = () => {
+    fight.felled();
+    police()?.accuse('police');
+  };
+  const officers = createOfficers(game, { onFall: bleed, onKill: felled });
+  const force = createForce({ police, send: (list) => link.police(list) });
+  const fight = createFight({ game, weapon, health, peers, figures, cars, officers, police, send, onStruck });
 
   const receive = (message) => {
     if (message.type === 'pong') clock.learn(message);
@@ -43,10 +51,17 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
       fight.begin();
       if (health.state.value < WHOLE) send.harm(health.state.value);
     }
+    if (message.type === 'police') officers.receive(message);
+    else if (message.type === 'left') officers.forget(message.id);
     fight.receive[message.type]?.(message);
     status.tell(peers.receive(message));
     if (message.type === 'welcome') city.enter(message.city);
     else if (message.type === 'city') city.receive(message);
+  };
+
+  const drop = () => {
+    peers.clear();
+    officers.clear();
   };
 
   const checkClock = (now) => {
@@ -66,6 +81,7 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
     figures.show(shown.filter(({ mode }) => mode !== 'car'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
     labels.show(shown);
+    officers.step(clock.now(), dt);
   };
 
   let previous = performance.now();
@@ -74,11 +90,12 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
     previous = now;
     if (!link) {
       if (game.mode === 'intro' || !document.body.classList.contains('play')) return;
-      link = createLink({ url, name: nickname(), onMessage: receive, onClose: peers.clear });
+      link = createLink({ url, name: nickname(), onMessage: receive, onClose: drop });
     }
     if (link.ready) {
       checkClock(now);
       report(now);
+      if (peers.online) force.step(now, clock.now());
       city.step(now);
     }
     draw(dt);
@@ -89,8 +106,11 @@ export const startNet = (game, { url, weapon, health, people, onStruck }) => {
   return {
     peers,
     clock,
-    targets: figures.targets,
+    targets: () => [...figures.targets(), ...officers.targets()],
     shot: fight.shot,
+    felled: fight.felled,
+    replied: ({ number, to: [x, height, z], lucky }) => peers.online && link?.reply({ number, ray: { x, y: -z, height, target: lucky ? peers.own : 0, officer: 0 } }),
+    lights: officers.lights,
     hurt: send.harm,
     drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, peers.marks(), scale, edge),
   };

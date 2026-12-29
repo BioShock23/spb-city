@@ -6,7 +6,7 @@ import { TRAIL } from '../wanted.js';
 const RUN = 5.6;
 const ADVANCE = 2.1;
 const PATROL = 1.7;
-const REACTION = 0.8;
+export const REACTION = 0.8;
 const OPEN_GROUND = 14;
 const ON_THE_SPOT = 5;
 

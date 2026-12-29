@@ -2,6 +2,7 @@ import { everyFrame } from '../shared/frame.js';
 import { createHud } from './hud.js';
 import { drawPolice } from './map.js';
 import { createPatrol } from './patrol.js';
+import { describePolice } from './report.js';
 import { SCREENS } from './screens.js';
 import { createSight } from './sight.js';
 import { createSuspect } from './suspect.js';
@@ -9,13 +10,13 @@ import { createWanted } from './wanted.js';
 
 const FRESH_DEATH = 1.6;
 
-export const startPolice = (game, { weapon, health, createChase }) => {
+export const startPolice = (game, { weapon, health, createChase, onShot, onKill }) => {
   const wanted = createWanted();
   const hud = createHud();
   const suspect = createSuspect(game, health);
   const sight = createSight(game, weapon.world);
   const chase = createChase({ game, sees: sight.seesPlayer, onScreen: sight.onScreen, wanted });
-  const patrol = createPatrol({ game, weapon, health, wanted, suspect, sight, onWound: hud.struck });
+  const patrol = createPatrol({ game, weapon, health, wanted, suspect, sight, onWound: hud.struck, onShot, onKill });
   const { state } = wanted;
 
   const forgetDead = () => {
@@ -24,6 +25,12 @@ export const startPolice = (game, { weapon, health, createChase }) => {
     wanted.clear();
     patrol.dismiss();
     chase.dismiss();
+  };
+
+  const accuse = (kind) => {
+    if (!suspect.present()) return;
+    if (!state.level) patrol.summon();
+    wanted.crime(kind, suspect.spot());
   };
 
   let previous = performance.now();
@@ -50,13 +57,16 @@ export const startPolice = (game, { weapon, health, createChase }) => {
     lights: chase.lights,
     struck: hud.struck,
     witness(men, scared) {
-      if (!suspect.present()) return;
-      if (!state.level) patrol.summon();
       for (const man of men) {
-        const kind = scared.has(man) ? 'scared' : patrol.has(man) ? 'police' : 'person';
-        wanted.crime(kind, suspect.spot());
+        const [survived, civil] = [scared.has(man), !patrol.has(man)];
+        accuse(civil ? (survived ? 'scared' : 'person') : survived ? 'wounded' : 'police');
       }
     },
+    accuse,
+    numberOf: patrol.numberOf,
+    officer: (number) => patrol.cops.find((cop) => cop?.number === number),
+    wound: patrol.struck,
+    report: () => describePolice(patrol.cops, chase.units),
     drawMap: (canvas, scale, edge) => drawPolice(canvas, game.pl, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
   };
 };

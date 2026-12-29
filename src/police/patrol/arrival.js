@@ -12,7 +12,7 @@ const TOO_FAST = 5;
 /** Расстояние по пути от игрока, на котором появляются полицейские. */
 export const NEAR = { from: 26, to: 58 };
 
-export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops, alive }) => {
+export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops, alive, enlist }) => {
   const { state } = wanted;
   let wait = 0;
 
@@ -40,7 +40,7 @@ export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops
       const place = { x, y, height: game.ground(x, y, (state.spot.height || 0) + 1) };
       if (!suits(place)) continue;
       squad.revive(slot);
-      cops[slot] = createCop(slot, place, game.pl);
+      enlist(createCop(slot, place, game.pl));
       return true;
     }
     return false;

@@ -422,6 +422,39 @@ test('Shot_SamePersonAgain_AddsSingleStain', async () => {
   assert.deepEqual([first, rig.weapon.ammo.pistol.loaded, rig.scattered().walls.length], [7, 13, 8]);
 });
 
+for (const [name, distance, damage] of [['rifle', 5, 16], ['pistol', 5, 26], ['shotgun', 5, 126], ['shotgun', 15, 65]])
+  test(`Shot_${name}IntoToughManAt${distance}Meters_Takes${damage}`, async () => {
+    // Arrange
+    const man = createMan(distance);
+    const rig = await startRig({ overrides: { men: [man] } });
+    rig.arm(name);
+    removeScatter();
+    const taken = [];
+    rig.weapon.people.tough.set(man, (amount) => taken.push(Math.round(amount)) > 0);
+
+    // Act
+    rig.click();
+
+    // Assert
+    assert.deepEqual([taken, fallen(rig)], [[damage], []]);
+    assert.deepEqual(rig.witnessed, [{ men: [man], scared: [man] }]);
+  });
+
+test('Shot_ToughManOutOfHealth_Falls', async () => {
+  // Arrange
+  const man = createMan(5);
+  const rig = await startRig({ overrides: { men: [man] } });
+  rig.arm('rifle');
+  removeScatter();
+  rig.weapon.people.tough.set(man, () => false);
+
+  // Act
+  rig.click();
+
+  // Assert
+  assert.deepEqual([fallen(rig), rig.witnessed], [[man], [{ men: [man], scared: [] }]]);
+});
+
 test('Shoot_OtherPlayer_BleedsButStandsAndPoliceDoesNotCare', async () => {
   // Arrange
   const guest = { kind: 'player', id: 7, x: 0, z: -6, bottom: 0, height: 1.84, radius: 0.3 };

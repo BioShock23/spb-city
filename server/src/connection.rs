@@ -15,7 +15,7 @@ const HEARTBEAT: Duration = Duration::from_secs(10);
 const SILENCE: Duration = Duration::from_secs(30);
 const STUCK: Duration = Duration::from_secs(10);
 const FAREWELL: Duration = Duration::from_secs(2);
-const RATE: f64 = 60.0;
+const RATE: f64 = 90.0;
 const BURST: f64 = 200.0;
 
 pub async fn serve(mut socket: WebSocket, hub: Hub) {

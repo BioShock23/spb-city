@@ -9,6 +9,7 @@ const VOLLEY = 0.05;
 
 export const createPeople = (game, { pools, crowd: drawnCrowd, car, guests = () => [] }) => {
   const [fallen, running, dodging] = [new Map(), new Map(), new Map()];
+  const tough = new WeakMap();
   const now = () => game.G.uTime.value;
   const crowd = () => drawnCrowd() ?? game.men;
   const shared = { game, now, crowd, fallen, running, dodging, guests };
@@ -38,13 +39,22 @@ export const createPeople = (game, { pools, crowd: drawnCrowd, car, guests = () 
     panic([target.x, 0, target.z]);
   };
 
+  const targets = createTargets(game, shared);
+
   return {
-    trace: createTargets(game, shared).trace,
+    trace: targets.trace,
     hit(target, dir, force = 2) {
-      if (target.kind === 'player') blood.splatter(target, dir, 3);
+      if (target.kind === 'player' || target.grazed) blood.splatter(target, dir, 3);
       else if (target.body) hitBody(target, dir, force);
       else knockDown(target, dir, force);
     },
+    /** Роняет человека уличной сцены, в которого попал кто-то другой. */
+    fell(man, dir, force = 2) {
+      const target = !fallen.has(man) && targets.find(man);
+      if (target) knockDown(target, dir, force);
+    },
+    /** Кто падает не с первой пули: человек и функция, которая принимает урон и отвечает, выжил ли он. */
+    tough,
     step() {
       dodge.step();
       bodies.step();

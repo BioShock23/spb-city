@@ -1,5 +1,5 @@
 const STARS = [1, 3, 6, 10, 15];
-const CRIMES = { scared: 0.5, person: 1, police: 2 };
+const CRIMES = { scared: 0.5, person: 1, wounded: 0, police: 2 };
 
 export const HIGHEST = STARS.length;
 /** Столько секунд после потери из виду полиция ещё идёт по следу и шлёт подмогу. */

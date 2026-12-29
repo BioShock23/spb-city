@@ -20,7 +20,7 @@ export const createTown = ({ walls = [], ...overrides } = {}) => {
     return { surface: null, distance: range, point: at(range) };
   };
 
-  town.people = { fallen: new Map() };
+  town.people = { fallen: new Map(), tough: new Map() };
   town.weapon = {
     people: town.people,
     state: { tracers: [] },

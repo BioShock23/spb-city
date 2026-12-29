@@ -10,8 +10,8 @@ use tracing::info;
 
 use crate::city::{Outcome, SharedCity};
 use crate::protocol::{
-    Change, ClientMessage, Died, Fired, Left, Motion, Overview, PlayerId, Pong, ServerMessage, Shot, Snapshot, Struck,
-    Welcome,
+    Change, ClientMessage, Died, Fired, Left, Motion, Officer, Overview, Patrol, PlayerId, Pong, Replied, Reply,
+    ServerMessage, Shot, Snapshot, Struck, Welcome, Wounded,
 };
 use crate::world::{Limits, World};
 
@@ -44,6 +44,14 @@ enum Command {
     Change {
         id: PlayerId,
         change: Change,
+    },
+    Police {
+        id: PlayerId,
+        officers: Vec<Officer>,
+    },
+    Reply {
+        id: PlayerId,
+        reply: Reply,
     },
     Leave {
         id: PlayerId,
@@ -125,6 +133,11 @@ impl Hub {
             ClientMessage::Shoot(shot) => Command::Shoot { id, shot },
             ClientMessage::Harm(harm) => Command::Harm { id, left: harm.left },
             ClientMessage::Change(change) => Command::Change { id, change },
+            ClientMessage::Police(force) => Command::Police {
+                id,
+                officers: force.officers,
+            },
+            ClientMessage::Reply(reply) => Command::Reply { id, reply },
             ClientMessage::Hello(_) => return,
         };
         let _ = self.commands.send(command).await;
@@ -194,20 +207,37 @@ impl Room {
                 self.world.harm(id, left, now);
             }
             Command::Change { id, change } => self.change(id, change),
+            Command::Police { id, officers } => {
+                let now = self.now();
+                if let Some(officers) = self.world.police(id, officers, now) {
+                    self.show(id, &ServerMessage::Police(Patrol { id, officers }));
+                }
+            }
+            Command::Reply { id, reply } => {
+                let Reply { number, ray } = reply;
+                if self.world.fires(id, number, &ray) {
+                    self.show(id, &ServerMessage::Replied(Replied { id, number, ray }));
+                }
+            }
             Command::Leave { id } => self.leave(id),
         }
     }
 
     fn shoot(&mut self, id: PlayerId, shot: Shot) {
-        let Some(wounds) = self.world.shoot(id, &shot, self.now()) else {
+        let Some(harmed) = self.world.shoot(id, &shot, self.now()) else {
             return;
         };
         let Shot { weapon, rays } = shot;
-        let fired = Bytes::from(ServerMessage::Fired(Fired { id, weapon, rays }).encode());
-        for witness in self.world.witnesses(id) {
-            self.hint(witness, fired.clone());
+        self.show(id, &ServerMessage::Fired(Fired { id, weapon, rays }));
+        for hurt in harmed.police {
+            let wounded = Wounded {
+                by: id,
+                number: hurt.number,
+                damage: hurt.damage,
+            };
+            self.tell(hurt.owner, ServerMessage::Wounded(wounded).encode().into());
         }
-        for wound in wounds {
+        for wound in harmed.players {
             let struck = Struck {
                 by: id,
                 left: wound.left,
@@ -276,7 +306,15 @@ impl Room {
         }
     }
 
-    /// Чужой выстрел можно и пропустить: из-за него отстающего не отключаем.
+    /// Всем, кто рядом с игроком.
+    fn show(&self, id: PlayerId, message: &ServerMessage) {
+        let bytes = Bytes::from(message.encode());
+        for witness in self.world.witnesses(id) {
+            self.hint(witness, bytes.clone());
+        }
+    }
+
+    /// Чужой выстрел и чужую полицию можно и пропустить: из-за них отстающего не отключаем.
     fn hint(&self, id: PlayerId, bytes: Bytes) {
         if let Some(outbox) = self
             .outboxes

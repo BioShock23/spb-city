@@ -4,7 +4,7 @@ import { hitChance, missPoint, shotPause } from './marksmanship.js';
 const WOUND = 8;
 const RANGE = 90;
 
-export const createShooting = ({ game, weapon, health, squad, wanted, suspect, onWound }) => {
+export const createShooting = ({ game, weapon, health, squad, wanted, suspect, onWound, onShot }) => {
   const showShot = createFarShot({ game, weapon });
 
   const hitTown = (from, dir) => {
@@ -21,6 +21,7 @@ export const createShooting = ({ game, weapon, health, squad, wanted, suspect, o
       const lucky = Math.random() < hitChance(wanted.state.level, distance, suspect.motion.speed);
       const aim = lucky ? chest : missPoint(chest, cop.yaw);
       const to = lucky ? aim : hitTown(from, directionTo(from, aim));
+      onShot?.({ number: cop.number, to, lucky });
       showShot({ name: 'pistol', shooter: cop, distance, from, ends: [to] });
       Object.assign(cop, { kick: 1, cooldown: shotPause(wanted.state.level) });
       if (lucky && health.hurt(WOUND, 'Застрелила полиция')) onWound({ x: cop.x, y: cop.y });

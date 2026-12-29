@@ -56,12 +56,21 @@ const start = (game, { crowd, look }) => {
     onShot: (name, hits) => net?.shot(name, hits),
   }));
   if (weapon) {
-    police = attempt('полиция', () => startPolice(game, { weapon, health, createChase: (parts) => createChase({ ...parts, crash }) }));
+    police = attempt('полиция', () => startPolice(game, {
+      weapon, health,
+      createChase: (parts) => createChase({ ...parts, crash }),
+      onShot: (shot) => net?.replied(shot),
+      onKill: () => net?.felled(),
+    }));
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
   }
   const server = chooseServer(location);
-  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, onStruck: (from) => police?.struck(from) })) : null;
-  const lawless = { state: { level: 0 }, lights: () => {} };
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, police: () => police, onStruck: (from) => police?.struck(from) })) : null;
+  const lawless = { state: { level: 0 } };
+  const lights = (uniform) => {
+    net?.lights(uniform);
+    police?.lights(uniform);
+  };
   const drawMap = (...canvas) => {
     net?.drawMap(...canvas);
     police?.drawMap(...canvas);
@@ -70,7 +79,7 @@ const start = (game, { crowd, look }) => {
     pools.draw(kit);
     weapon?.draw(kit);
   };
-  return { car, crash, drawWorld, health, net, people, police: { ...(police ?? lawless), drawMap }, weapon };
+  return { car, crash, drawWorld, health, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };
 
 export const hooks = createHooks({ prepare, start });

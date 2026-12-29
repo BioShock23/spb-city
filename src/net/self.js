@@ -11,7 +11,7 @@ const placeOf = ({ mode, pl, drv }) =>
     ? { mode, x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
     : { mode: mode === 'roof' || mode === 'top' ? 'walk' : mode, x: pl.x, y: pl.y, height: pl.y3 - EYES, yaw: pl.yaw, pitch: pl.pitch };
 
-const speedBetween = (from, to, time) => {
+export const speedBetween = (from, to, time) => {
   const [dx, dy] = [to.x - from.x, to.y - from.y];
   if (from.mode !== to.mode || time > LONG_GAP || Math.hypot(dx, dy) > JUMP) return { vx: 0, vy: 0, spin: 0 };
   const seconds = time / 1000;

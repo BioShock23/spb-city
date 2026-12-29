@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::health::Health;
-use crate::protocol::{Dot, Mode, Motion, Neighbor, Person, PlayerId, Shot};
+use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ray, Shot};
 use crate::weapons::rules;
 
 const NAME_LENGTH: usize = 20;
@@ -11,6 +11,7 @@ const OLDEST: f64 = 1000.0;
 const AWAY: f64 = 1500.0;
 const HASTE: f64 = 300.0;
 const REACH: f32 = 10.0;
+const OFFICERS: usize = 16;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
@@ -25,6 +26,27 @@ struct Player {
     heard: f64,
     health: Health,
     ready: f64,
+    police: Police,
+}
+
+/// Полиция, которая гонится за игроком. Её ведёт игра этого игрока, она же считает здоровье полицейских.
+#[derive(Default)]
+struct Police {
+    officers: Vec<Officer>,
+    heard: f64,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Hurt {
+    pub owner: PlayerId,
+    pub number: u8,
+    pub damage: u8,
+}
+
+#[derive(Debug, Default, PartialEq)]
+pub struct Harmed {
+    pub players: Vec<Wound>,
+    pub police: Vec<Hurt>,
 }
 
 #[derive(Debug, PartialEq)]
@@ -44,6 +66,14 @@ impl Player {
             && now - self.heard < AWAY
             && self.health.alive(now)
             && !self.health.shielded(now)
+    }
+}
+
+impl Police {
+    fn target(&self, number: u8, now: f64) -> Option<&Motion> {
+        let there = |officer: &&Officer| officer.number == number && officer.health > 0;
+        let officer = self.officers.iter().find(there)?;
+        (now - self.heard < AWAY && officer.motion.mode == Mode::Walk).then_some(&officer.motion)
     }
 }
 
@@ -81,6 +111,7 @@ impl World {
                 heard: 0.0,
                 health: Health::default(),
                 ready: 0.0,
+                police: Police::default(),
             },
         );
         Some(Person { id, name })
@@ -106,6 +137,32 @@ impl World {
         true
     }
 
+    /// Полиция игрока, какой её можно показать остальным, или None, если такой быть не может.
+    pub fn police(&mut self, id: PlayerId, officers: Vec<Officer>, now: f64) -> Option<Vec<Officer>> {
+        let player = self.players.get_mut(&id)?;
+        if officers.len() > OFFICERS || !officers.iter().all(|officer| believable(&officer.motion)) {
+            return None;
+        }
+        let officers = Vec::from_iter(officers.into_iter().map(|mut officer| {
+            officer.motion.at = officer.motion.at.clamp(now - OLDEST, now);
+            officer
+        }));
+        player.police = Police {
+            officers: officers.clone(),
+            heard: now,
+        };
+        Some(officers)
+    }
+
+    /// Стреляет ли этот полицейский туда, куда можно попасть.
+    pub fn fires(&self, id: PlayerId, number: u8, ray: &Ray) -> bool {
+        in_city(ray)
+            && self
+                .players
+                .get(&id)
+                .is_some_and(|player| player.police.officers.iter().any(|officer| officer.number == number))
+    }
+
     pub fn harm(&mut self, id: PlayerId, left: u8, now: f64) {
         if let Some(player) = self.players.get_mut(&id) {
             player.health.lower(left.into(), now);
@@ -113,14 +170,9 @@ impl World {
     }
 
     /// Раны от выстрела или None, если такого выстрела быть не могло.
-    pub fn shoot(&mut self, id: PlayerId, shot: &Shot, now: f64) -> Option<Vec<Wound>> {
+    pub fn shoot(&mut self, id: PlayerId, shot: &Shot, now: f64) -> Option<Harmed> {
         let rules = rules(shot.weapon)?;
-        let honest = (1..=rules.rays).contains(&shot.rays.len())
-            && shot.rays.iter().all(|ray| {
-                [ray.x, ray.y, ray.height]
-                    .iter()
-                    .all(|place| place.abs() <= CITY_RADIUS)
-            });
+        let honest = (1..=rules.rays).contains(&shot.rays.len()) && shot.rays.iter().all(in_city);
         let shooter = self.players.get_mut(&id)?;
         if !honest || !shooter.health.alive(now) || shooter.ready > now + HASTE {
             return None;
@@ -131,23 +183,47 @@ impl World {
 
         let mut hits = BTreeMap::new();
         for ray in shot.rays.iter().filter(|ray| ray.target != id) {
-            *hits.entry(ray.target).or_insert(0_u8) += 1;
+            *hits.entry((ray.target, ray.officer)).or_insert(0_u8) += 1;
         }
-        let wounds = hits.into_iter().filter_map(|(victim, count)| {
-            let player = self.players.get_mut(&victim).filter(|player| player.vulnerable(now))?;
-            let motion = player.motion.as_ref()?;
+        let damage = |motion: &Motion, count: u8| {
             let distance = (motion.x - from.x).hypot(motion.y - from.y);
             if distance > rules.range + REACH {
-                return None;
+                return 0.0;
             }
-            let damage = rules.damage(distance, motion.mode == Mode::Car) * f32::from(count);
-            player.health.lower(player.health.level(now) - damage, now);
-            (damage > 0.0).then(|| Wound {
-                victim,
-                left: player.level(now),
-            })
-        });
-        Some(wounds.collect())
+            rules.damage(distance, motion.mode == Mode::Car) * f32::from(count)
+        };
+        let mut harmed = Harmed::default();
+        for ((target, number), count) in hits {
+            let Some(player) = self.players.get_mut(&target) else {
+                continue;
+            };
+            if number > 0 {
+                let damage = player
+                    .police
+                    .target(number, now)
+                    .map_or(0.0, |motion| damage(motion, count));
+                if damage > 0.0 {
+                    harmed.police.push(Hurt {
+                        owner: target,
+                        number,
+                        damage: damage.ceil() as u8,
+                    });
+                }
+                continue;
+            }
+            if !player.vulnerable(now) {
+                continue;
+            }
+            let damage = player.motion.as_ref().map_or(0.0, |motion| damage(motion, count));
+            if damage > 0.0 {
+                player.health.lower(player.health.level(now) - damage, now);
+                harmed.players.push(Wound {
+                    victim: target,
+                    left: player.level(now),
+                });
+            }
+        }
+        Some(harmed)
     }
 
     pub fn witnesses(&self, id: PlayerId) -> Vec<PlayerId> {
@@ -212,6 +288,12 @@ impl World {
         let after = (self.last..PlayerId::MAX).map(|id| id + 1);
         after.chain(1..=self.last).find(|id| !self.players.contains_key(id))
     }
+}
+
+fn in_city(ray: &Ray) -> bool {
+    [ray.x, ray.y, ray.height]
+        .iter()
+        .all(|place| place.abs() <= CITY_RADIUS)
 }
 
 fn believable(motion: &Motion) -> bool {
@@ -365,6 +447,7 @@ mod tests {
             y: 0.0,
             height: 1.0,
             target,
+            officer: 0,
         };
         Shot {
             weapon,
@@ -373,7 +456,14 @@ mod tests {
     }
 
     fn left(world: &mut World, shot: &Shot, now: f64) -> Option<Vec<u8>> {
-        Some(world.shoot(1, shot, now)?.iter().map(|wound| wound.left).collect())
+        Some(
+            world
+                .shoot(1, shot, now)?
+                .players
+                .iter()
+                .map(|wound| wound.left)
+                .collect(),
+        )
     }
 
     #[test]
@@ -381,10 +471,58 @@ mod tests {
         let mut world = world_at(&[0.0, 5.0, 15.0]);
         let wounds = world
             .shoot(1, &shot(Weapon::Shotgun, &[2, 2, 2, 3, 3, 0, 1]), 0.0)
-            .unwrap();
+            .unwrap()
+            .players;
         assert_eq!(wounds, [Wound { victim: 2, left: 58 }, Wound { victim: 3, left: 86 }]);
         assert_eq!(left(&mut world, &shot(Weapon::Shotgun, &[2; 9]), 900.0), Some(vec![0]));
         assert_eq!(world.neighbors(1, 900.0)[0].health, 0);
+    }
+
+    fn officer(number: u8, health: u8, x: f32) -> Officer {
+        Officer {
+            number,
+            health,
+            motion: motion(x, 0.0, 0.0),
+        }
+    }
+
+    fn police_shot(number: u8) -> Shot {
+        let mut shot = shot(Weapon::Rifle, &[2]);
+        shot.rays[0].officer = number;
+        shot
+    }
+
+    #[test]
+    fn shot_at_police_is_told_to_their_owner_and_spares_him() {
+        let mut world = world_at(&[0.0, 5.0]);
+        world
+            .police(2, vec![officer(1, 100, 10.0), officer(2, 0, 10.0)], 0.0)
+            .unwrap();
+        let hurt = |number| Hurt {
+            owner: 2,
+            number,
+            damage: 16,
+        };
+        for (at, number, expected) in [
+            (0.0, 1, vec![hurt(1)]),
+            (100.0, 2, vec![]),
+            (200.0, 7, vec![]),
+            (9000.0, 1, vec![]),
+        ] {
+            let harmed = world.shoot(1, &police_shot(number), at).unwrap();
+            assert_eq!((harmed.police, harmed.players), (expected, vec![]));
+        }
+    }
+
+    #[test]
+    fn impossible_police_is_ignored() {
+        let mut world = world_at(&[0.0]);
+        assert_eq!(world.police(1, vec![officer(1, 100, f32::NAN)], 0.0), None);
+        assert_eq!(world.police(1, vec![officer(1, 100, 0.0); 17], 0.0), None);
+        assert_eq!(world.police(9, vec![], 0.0), None);
+        world.police(1, vec![officer(3, 100, 0.0)], 0.0).unwrap();
+        let ray = &shot(Weapon::Pistol, &[0]).rays[0];
+        assert!(world.fires(1, 3, ray) && !world.fires(1, 4, ray) && !world.fires(9, 3, ray));
     }
 
     #[test]

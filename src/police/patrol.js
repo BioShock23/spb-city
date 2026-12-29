@@ -1,7 +1,7 @@
 import { between } from '../shared/random.js';
 import { createField } from './field.js';
 import { createArrival, NEAR } from './patrol/arrival.js';
-import { createBehavior } from './patrol/behavior.js';
+import { createBehavior, REACTION } from './patrol/behavior.js';
 import { createMovement } from './patrol/movement.js';
 import { createShooting } from './patrol/shooting.js';
 import { EYES } from './sight.js';
@@ -9,19 +9,36 @@ import { createSquad } from './squad.js';
 
 const RANGE = 26;
 const RUNNING = 3;
+const FLINCH = 0.4;
 const STEP_LENGTH = { run: 2.7, walk: 1.45 };
 
 /** Пешие полицейские: держит живой список cops и ведёт каждого по кадрам, пока идёт розыск. */
-export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onWound }) => {
+export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onWound, onShot, onKill }) => {
   const field = createField(game);
   const squad = createSquad(game, weapon.people);
   const cops = Array.from({ length: squad.SLOTS }, () => null);
   const alive = () => cops.filter((cop) => cop && !cop.down);
   const { state } = wanted;
   const movement = createMovement(game, field);
-  const shooting = createShooting({ game, weapon, health, squad, wanted, suspect, onWound });
+  const shooting = createShooting({ game, weapon, health, squad, wanted, suspect, onWound, onShot });
   const { fight, search, leave } = createBehavior({ game, field, sight, wanted, movement, shooting });
-  const arrival = createArrival({ game, field, squad, sight, wanted, suspect, cops, alive });
+
+  /** Раненый сбивается с прицела. Отвечает, выжил ли он. */
+  const wound = (cop, damage) => {
+    Object.assign(cop, { health: Math.max(0, cop.health - damage), ready: Math.min(cop.ready, REACTION - FLINCH), kick: 0.7 });
+    return cop.health > 0;
+  };
+
+  const enlist = (cop) => {
+    cops[cop.slot] = cop;
+    weapon.people.tough.set(squad.man(cop.slot), (damage) => {
+      const survived = wound(cop, damage);
+      if (!survived) onKill?.();
+      return survived;
+    });
+  };
+
+  const arrival = createArrival({ game, field, squad, sight, wanted, suspect, cops, alive, enlist });
   let figures = null;
 
   const remove = (slot) => {
@@ -46,7 +63,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
   const act = (cop, dt) => {
     if (cop.down) return;
     if (squad.isDown(cop.slot)) {
-      Object.assign(cop, { down: true, age: 0 });
+      Object.assign(cop, { down: true, age: 0, health: 0 });
       arrival.replace();
       return;
     }
@@ -81,6 +98,16 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
     cops, field, squad, alive,
     get deployed() {
       return cops.some(Boolean);
+    },
+    /** Номер полицейского с этой фигурой или 0. */
+    numberOf: (man) => cops.find((cop) => cop && squad.man(cop.slot) === man)?.number ?? 0,
+    /** В полицейского попал другой игрок с этого места. */
+    struck(number, damage, from) {
+      const cop = alive().find((one) => one.number === number);
+      if (!cop || cop.health <= 0) return;
+      const [dx, dy] = [cop.x - from.x, cop.y - from.y];
+      const length = Math.hypot(dx, dy) || 1;
+      if (!wound(cop, damage)) weapon.people.fell(squad.man(cop.slot), [dx / length, 0, -dy / length]);
     },
     has: (man) => cops.some((cop) => cop && squad.man(cop.slot) === man),
     summon: arrival.start,

@@ -42,7 +42,7 @@ const between = (from, to, time) => {
 const isJump = (from, to) => from.mode !== to.mode || hypot(to.x - from.x, to.y - from.y) > JUMP;
 
 /** Движение другого игрока. Пеший виден чуть в прошлом, зато точно, машина там, где она сейчас по прогнозу. */
-export const createTrack = () => {
+export const createTrack = (behind = BEHIND) => {
   let samples = [];
   let offset = null;
   let outdated = null;
@@ -87,7 +87,7 @@ export const createTrack = () => {
       samples = [...samples.filter(({ at }) => at > motion.at - MEMORY), motion];
     },
     show(now, dt) {
-      if (newest().mode !== 'car') return past(now - BEHIND);
+      if (newest().mode !== 'car') return past(now - behind);
       if (outdated) keepSmooth(now);
       const fade = 1 - approach(dt, CORRECTION);
       for (const key of Object.keys(offset)) offset[key] *= fade;

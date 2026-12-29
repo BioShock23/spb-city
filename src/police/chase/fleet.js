@@ -1,6 +1,10 @@
-const MODELS = [{ k: 5, c: 0.9 }, { k: 7, c: 0.8 }];
+import { MODELS } from './models.js';
+
 const MASS = 1.15;
 const SPEED = 15;
+/** Номера до него заняты пешими. */
+const FIRST_NUMBER = 20;
+const NUMBERS = 200;
 
 const { cos, sin } = Math;
 
@@ -9,13 +13,14 @@ const createBody = (x, y, yaw, height) => ({
   vx: sin(yaw) * SPEED, vy: cos(yaw) * SPEED, w: 0, mass: MASS, sw: [0, 0, 0, 0, 0, 0], damage: 0, smoke: 0, awake: true, body: true, grip: 0,
 });
 
-const createUnit = (body, role) => ({
-  body, role, offset: 0, watch: Math.random() * 0.3, scan: 0, sight: false, stuck: 0, back: 0, rest: 0, idle: 0, anchor: [body.x, body.y],
+const createUnit = (body, role, number) => ({
+  body, number, role, offset: 0, watch: Math.random() * 0.3, scan: 0, sight: false, stuck: 0, back: 0, rest: 0, idle: 0, anchor: [body.x, body.y],
 });
 
 /** Полицейские машины в мире: ставит их, убирает и замораживает на паузе. */
 export const createFleet = (game, crash) => {
   const units = [];
+  let enlisted = 0;
 
   const forget = (unit) => units.splice(units.indexOf(unit), 1);
 
@@ -38,7 +43,7 @@ export const createFleet = (game, crash) => {
       const body = createBody(x, y, yaw, height);
       crash.bodies.push(body);
       game.still.push(body);
-      units.push(createUnit(body, role));
+      units.push(createUnit(body, role, FIRST_NUMBER + (enlisted++ % NUMBERS)));
       return true;
     },
     /** Разбитая машина остаётся стоять на улице. */

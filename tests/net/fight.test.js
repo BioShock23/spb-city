@@ -13,9 +13,11 @@ const PLACES = {
   [DRIVER]: { mode: 'car', x: 5, y: 20, height: 0 },
 };
 
-const createStand = () => {
+const COP = { mode: 'walk', x: 0, y: 30, height: 0 };
+
+const createStand = ({ police } = {}) => {
   const { document } = createWorld();
-  const log = { sent: [], struck: [], impacts: [], sounds: [], arrows: [] };
+  const log = { sent: [], struck: [], impacts: [], sounds: [], arrows: [], hits: [] };
   const weapon = {
     state: { tracers: [] },
     sound: { play: (...args) => log.sounds.push(args) },
@@ -31,6 +33,8 @@ const createStand = () => {
     peers: { own: OWN, name: (id) => ({ [WALKER]: 'Аня', [DRIVER]: 'Боря' })[id], place: (id) => PLACES[id], recoil() {} },
     figures: { muzzle: () => null },
     cars: { ownerAt: ([x]) => (x === 5 ? DRIVER : undefined) },
+    officers: { place: (owner, number) => (owner === WALKER && number === 4 ? COP : undefined), muzzle: () => null, recoil() {}, hit: (...args) => log.hits.push(args) },
+    police: () => police,
     send: { shoot: (shot) => log.sent.push(shot) },
     onStruck: (from) => log.arrows.push(from),
   });
@@ -50,7 +54,7 @@ test('Shot_PlayerCarPasserbyAndWall_NamesOnlyPlayers', () => {
   const [{ weapon, rays }] = log.sent;
   assert.equal(weapon, 'shotgun');
   assert.deepEqual(rays.map(({ target }) => target), [WALKER, DRIVER, 0, 0, 0]);
-  assert.deepEqual(rays[0], { x: 0, y: 20, height: 1, target: WALKER });
+  assert.deepEqual(rays[0], { x: 0, y: 20, height: 1, target: WALKER, officer: 0 });
 });
 
 test('Fired_StrangerShoots_IsSeenHeardAndLeavesMarks', () => {
@@ -66,6 +70,53 @@ test('Fired_ShooterOutOfSight_IsIgnored', () => {
   const { fight, weapon } = createStand();
   fight.receive.fired({ id: 77, weapon: 'rifle', rays: [{ x: 0, y: 1, height: 1, target: 0 }] });
   assert.equal(weapon.state.tracers.length, 0);
+});
+
+const createPolice = () => {
+  const [cop, log] = [{}, []];
+  return { cop, log, numberOf: (man) => (man === cop ? 2 : 0), officer: () => COP, accuse: (kind) => log.push(kind), wound: (...args) => log.push(args) };
+};
+
+test('Shot_ForeignAndOwnOfficers_NamesOwnerAndNumber', () => {
+  // Arrange
+  const police = createPolice();
+  const { fight, log } = createStand({ police });
+  const point = [0, 1, -20];
+
+  // Act
+  fight.shot('shotgun', [
+    { surface: 'person', target: { kind: 'player', id: WALKER, officer: 4 }, point },
+    { surface: 'person', target: { kind: 'scene', man: police.cop }, point },
+  ]);
+
+  // Assert
+  assert.deepEqual(log.sent[0].rays.map(({ target, officer }) => [target, officer]), [[WALKER, 4], [OWN, 2]]);
+  assert.deepEqual([log.hits, police.log], [[[WALKER, 4]], ['wounded']]);
+});
+
+test('Replied_ForeignOfficerShoots_IsSeenAndHeard', () => {
+  // Arrange
+  const { fight, log, weapon } = createStand();
+
+  // Act
+  fight.receive.replied({ id: WALKER, number: 4, ray: { x: 0, y: 20, height: 1, target: WALKER, officer: 0 } });
+  fight.receive.replied({ id: WALKER, number: 9, ray: { x: 0, y: 20, height: 1, target: WALKER, officer: 0 } });
+
+  // Assert
+  assert.equal(weapon.state.tracers.length, 1);
+  assert.deepEqual([log.sounds[0].slice(0, 2), log.impacts], [['shot', 'pistol'], ['person']]);
+});
+
+test('Wounded_OwnOfficerByOtherPlayer_PassesDamageAndPlace', () => {
+  // Arrange
+  const police = createPolice();
+  const { fight } = createStand({ police });
+
+  // Act
+  fight.receive.wounded({ by: WALKER, number: 2, damage: 16 });
+
+  // Assert
+  assert.deepEqual(police.log, [[2, 16, PLACES[WALKER]]]);
 });
 
 test('Struck_ByPlayer_HurtsAndShowsWhereFrom', () => {

@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 4;
+pub const VERSION: u16 = 5;
 
 pub type PlayerId = u16;
 
@@ -58,14 +58,25 @@ record!(Hello {
     name: String
 });
 record!(Ping { stamp: f64 });
-record!(Ray {
-    x: f32,
-    y: f32,
-    height: f32,
-    target: PlayerId
-});
+record!(
+    /// officer: 0, если попали в самого игрока, иначе номер полицейского из погони за ним.
+    Ray {
+        x: f32,
+        y: f32,
+        height: f32,
+        target: PlayerId,
+        officer: u8
+    }
+);
 record!(Shot { weapon: Weapon, rays: Vec<Ray> });
 record!(Harm { left: u8 });
+record!(Officer {
+    number: u8,
+    health: u8,
+    motion: Motion
+});
+record!(Force { officers: Vec<Officer> });
+record!(Reply { number: u8, ray: Ray });
 record!(Scene {
     daytime: Daytime,
     weather: Weather,
@@ -115,6 +126,20 @@ record!(Died {
     by: PlayerId,
     weapon: Weapon
 });
+record!(Patrol {
+    id: PlayerId,
+    officers: Vec<Officer>
+});
+record!(Replied {
+    id: PlayerId,
+    number: u8,
+    ray: Ray
+});
+record!(Wounded {
+    by: PlayerId,
+    number: u8,
+    damage: u8
+});
 record!(Refused { reason: Reason });
 
 messages!(ClientMessage {
@@ -124,6 +149,8 @@ messages!(ClientMessage {
     4 => Shoot(Shot),
     5 => Harm(Harm),
     6 => Change(Change),
+    7 => Police(Force),
+    8 => Reply(Reply),
 });
 
 messages!(ServerMessage {
@@ -138,6 +165,9 @@ messages!(ServerMessage {
     9 => Struck(Struck),
     10 => Died(Died),
     11 => City(City),
+    12 => Police(Patrol),
+    13 => Replied(Replied),
+    14 => Wounded(Wounded),
 });
 
 #[cfg(test)]

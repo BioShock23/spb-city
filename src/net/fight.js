@@ -6,21 +6,28 @@ const CHEST = 1.35;
 const BEYOND = 0.6;
 
 /** Перестрелка: свои выстрелы уходят на сервер, чужие видно и слышно, раны и смерти решает сервер. */
-export const createFight = ({ game, weapon, health, peers, figures, cars, send, onStruck }) => {
+export const createFight = ({ game, weapon, health, peers, figures, cars, officers, police = () => null, send, onStruck }) => {
   const screen = createFightScreen();
   const showShot = weapon && createFarShot({ game, weapon });
   let kills = 0;
 
   const targetOf = ({ target, surface, point }) => {
-    if (target) return target.kind === 'player' ? target.id : 0;
-    return surface === 'metal' ? cars.ownerAt(point) ?? 0 : 0;
+    if (target?.kind === 'player') return { target: target.id, officer: target.officer ?? 0 };
+    const own = target ? police()?.numberOf(target.man) : 0;
+    if (own) return { target: peers.own ?? 0, officer: own };
+    return { target: (!target && surface === 'metal' && cars.ownerAt(point)) || 0, officer: 0 };
   };
 
-  const land = (from, to, target, weaponName) => {
-    if (target === peers.own) return;
+  const placeOf = ({ target, officer }) => {
+    if (!officer) return target && peers.place(target);
+    return target === peers.own ? police()?.officer(officer) : officers.place(target, officer);
+  };
+
+  const land = (from, to, aim, weaponName) => {
+    if (aim.target === peers.own && !aim.officer) return;
     const dir = directionTo(from, to);
     const rules = WEAPONS[weaponName];
-    const place = target && peers.place(target);
+    const place = placeOf(aim);
     if (place && place.mode !== 'car') {
       const { x, y, height } = place;
       weapon.world.impact({ surface: 'person', target: { kind: 'player', x, z: -y, bottom: height, height: 1.84 }, point: to, distance: distanceTo(to) }, dir, rules);
@@ -39,10 +46,17 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, send, 
     },
     begin: () => (kills = 0),
     step: screen.step,
+    /** Полицейский упал от пули этого игрока. */
+    felled: () => screen.hit(true),
     shot(name, hits) {
-      const rays = hits.map((hit) => ({ x: hit.point[0], y: -hit.point[2], height: hit.point[1], target: targetOf(hit) }));
+      const rays = hits.map((hit) => ({ x: hit.point[0], y: -hit.point[2], height: hit.point[1], ...targetOf(hit) }));
+      for (const { target, officer } of rays) {
+        if (!officer || target === peers.own) continue;
+        officers.hit(target, officer);
+        police()?.accuse('wounded');
+      }
       send.shoot({ weapon: name, rays });
-      if (rays.some(({ target }) => target)) screen.hit(false);
+      if (rays.some(({ target, officer }) => target || officer)) screen.hit(false);
     },
     receive: {
       fired({ id, weapon: name, rays }) {
@@ -52,7 +66,22 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, send, 
         const ends = rays.map(({ x, y, height }) => [x, height, -y]);
         peers.recoil(id);
         showShot({ name, shooter, distance: Math.hypot(shooter.x - game.pl.x, shooter.y - game.pl.y), from, ends });
-        ends.forEach((to, i) => land(from, to, rays[i].target, name));
+        ends.forEach((to, i) => land(from, to, rays[i], name));
+      },
+      /** Полиция другого игрока стреляет в него. */
+      replied({ id, number, ray }) {
+        const shooter = officers.place(id, number);
+        if (!weapon || !shooter) return;
+        const from = officers.muzzle(id, number) ?? [shooter.x, shooter.height + CHEST, -shooter.y];
+        const to = [ray.x, ray.height, -ray.y];
+        officers.recoil(id, number);
+        showShot({ name: 'pistol', shooter, distance: distanceTo(from), from, ends: [to] });
+        land(from, to, ray, 'pistol');
+      },
+      /** Другой игрок ранил полицейского, который гонится за этим. */
+      wounded({ by, number, damage }) {
+        const from = peers.place(by);
+        if (from) police()?.wound(number, damage, from);
       },
       struck({ by, left }) {
         health.struck(left, `Убил игрок ${peers.name(by)}`);

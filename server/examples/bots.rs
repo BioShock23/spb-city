@@ -82,7 +82,7 @@ async fn play(url: String, index: u16, center: (f32, f32), armed: bool, totals: 
             _ = trigger.tick(), if armed && index % 2 == 0 => {
                 let Some((id, motion)) = &target else { continue };
                 let lucky = started.elapsed().as_secs() % 3 == u64::from(index) % 3;
-                let ray = Ray { x: motion.x, y: motion.y, height: motion.height + 1.2, target: if lucky { *id } else { 0 } };
+                let ray = Ray { x: motion.x, y: motion.y, height: motion.height + 1.2, target: if lucky { *id } else { 0 }, officer: 0 };
                 let shot = Shot { weapon: Weapon::Pistol, rays: vec![ray] };
                 socket.send(Message::Binary(ClientMessage::Shoot(shot).encode().into())).await?;
             }

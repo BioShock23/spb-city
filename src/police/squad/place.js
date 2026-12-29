@@ -16,9 +16,9 @@ const drawGun = (part) => {
   part.box(0, -0.012, 0.0, 0.028, 0.045, 0.11, BLACK);
 };
 
-const build = (scene) => {
+const buildSquad = (slots) => (scene) => {
   const label = scene.tex(256, 64, drawLabel);
-  for (let i = 0; i < SLOTS; i++) {
+  for (let i = 0; i < slots; i++) {
     const look = LOOKS[i % LOOKS.length];
     const man = scene.man({ ...NAVY, ...look, y: UNDERGROUND, x: i });
     scene.panel({ y: 1.27, z: -0.16 - (look.fat ? 0.03 : 0), a: 180, bone: { i: man.k0 + 1 } }, 0.26, 0.065, label);
@@ -28,4 +28,4 @@ const build = (scene) => {
 };
 
 /** Сцена движка с фигурами полицейских: ждут под землёй. */
-export const createSquadPlace = () => ({ id: 'police-squad', t: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 300, build });
+export const createSquadPlace = (id = 'police-squad', slots = SLOTS) => ({ id, t: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 300, build: buildSquad(slots) });
