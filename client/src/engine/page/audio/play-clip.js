@@ -21,3 +21,18 @@ export const playClip = (context, clip, output, { level = 1, rate = 1, pan = 0, 
   source.start(context.currentTime + delay);
   return source;
 };
+
+/** запускает замкнутую в кольцо запись, сначала неслышно; края у файла повторены, поэтому стыка нет */
+export const loopClip = (context, clip, output) => {
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  source.buffer = clip;
+  source.loop = true;
+  source.loopStart = 0.1;
+  source.loopEnd = clip.duration - 0.1;
+  gain.gain.value = 0;
+  source.connect(gain);
+  gain.connect(output);
+  source.start(0, 0.1 + Math.random() * (clip.duration - 0.2));
+  return { source, gain: gain.gain, rate: source.playbackRate };
+};

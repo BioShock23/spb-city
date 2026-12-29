@@ -1,3 +1,5 @@
+import { loopClip } from './play-clip.js';
+
 const SOUND_SPEED = 340;
 const CRUISE = 13;
 const NEAR = 9;
@@ -32,19 +34,7 @@ export function createTrafficVoices(context, output, loadClip) {
   let tramVoice = null;
   loadClip('city/tram').then((clip) => (clips.tram = clip));
 
-  const loop = (clip, target) => {
-    const source = context.createBufferSource();
-    const gain = context.createGain();
-    source.buffer = clip;
-    source.loop = true;
-    source.loopStart = 0.1;
-    source.loopEnd = clip.duration - 0.1;
-    gain.gain.value = 0;
-    source.connect(gain);
-    gain.connect(target);
-    source.start(0, 0.1 + Math.random() * (clip.duration - 0.2));
-    return { source, gain: gain.gain, rate: source.playbackRate };
-  };
+  const loop = (clip, target) => loopClip(context, clip, target);
   const createVoice = () => {
     const air = context.createBiquadFilter();
     const panner = context.createStereoPanner();

@@ -6,13 +6,20 @@ import { makeNoise } from './city-sound/noise.js';
 import { createSignals } from './city-sound/signals.js';
 import { createVoices } from './city-sound/voices.js';
 import { createMixer } from './mixer.js';
+import { createBank } from './bank.js';
 import { createClips } from './clips.js';
 import { playClip } from './play-clip.js';
 import { createScape } from './scape.js';
 import { createSteps } from './steps.js';
 import { createTrafficVoices } from './traffic-voices.js';
 
-/** весь звук города синтезом: ветер, дождь, машины, трамвай, птицы, куранты */
+/** сколько записей в каждом наборе, файлы sounds/city/<набор>-<номер>.m4a */
+const SETS = {
+  'thunder-near': 2, 'thunder-far': 2, firework: 3, cannon: 1, splash: 1, horn: 1, purr: 1, ouch: 2, whizz: 4,
+  'hit-metal': 2, 'hit-wood': 2, 'hit-body': 2, 'hit-glass': 2, 'metro-doors': 1,
+};
+
+/** весь звук города: пульт, фон места, машины, шаги, погода, метро и удары */
 export function createCitySound() {
   let preparedContext;
   let mixer;
@@ -27,24 +34,21 @@ export function createCitySound() {
     world: undefined,
     city: undefined,
     isOn: true,
-    /** постоянно звучащие петли, их громкость меняется каждый кадр */
+    /** петли синтеза, их громкость меняется каждый кадр */
     channels: {},
+    /** загрузка записи по имени и случайная запись из набора, есть после start() */
+    loadClip: undefined,
+    pick: undefined,
     whiteNoise: undefined,
-    brownNoise: undefined,
-    /** один отсчёт на стук колёс в метро и на пение птиц */
-    nextSoundTimer: 0,
+  };
+  const step = (surface) => {
+    if (audio.isOn) recordedStep?.(surface || 'stone');
   };
   const voices = createVoices(audio);
-  const { makeLoopChannel } = voices;
   const impacts = createImpacts(audio, voices);
-  const explosions = createExplosions(audio, voices);
+  const explosions = createExplosions(audio);
   const signals = createSignals(audio, voices);
-  const metroSound = createMetroSound(audio, voices);
-  const startChannels = () => {
-    audio.channels.engine = makeLoopChannel(audio.brownNoise, 'lowpass', 150, 2);
-    audio.channels.railHiss = makeLoopChannel(audio.whiteNoise, 'bandpass', 1900, 3, 1);
-    audio.channels.trainRumble = makeLoopChannel(audio.brownNoise, 'lowpass', 420, 2);
-  };
+  const metroSound = createMetroSound(audio, voices, (surface) => step(surface));
   return {
     hit: impacts.hit,
     ouch: impacts.ouch,
@@ -92,7 +96,6 @@ export function createCitySound() {
       if (AudioContextClass) {
         preparedContext = new AudioContextClass();
         audio.whiteNoise = makeNoise(preparedContext, 4);
-        audio.brownNoise = makeNoise(preparedContext, 5, 1);
       }
     },
     start() {
@@ -110,14 +113,13 @@ export function createCitySound() {
       mixer = createMixer(audio.context, audio.isOn);
       audio.world = mixer.world;
       audio.city = mixer.city;
-      const loadClip = createClips(audio.context);
+      const loadClip = (audio.loadClip = createClips(audio.context));
+      audio.pick = createBank(loadClip, SETS);
       scape = createScape(audio.context, mixer, loadClip);
       traffic = createTrafficVoices(audio.context, mixer.city, loadClip);
       recordedStep = createSteps(audio.context, mixer.world, loadClip);
       signals.useBell(loadClip);
-      explosions.useThunder(loadClip);
       loadClip('city/bell').then((clip) => (churchBell = clip));
-      startChannels();
     },
     siren: signals.siren,
     tramBell: signals.tramBell,
@@ -128,10 +130,9 @@ export function createCitySound() {
     boom: explosions.boom,
     thunder: explosions.thunder,
     cannon: explosions.cannon,
-    step(surface) {
-      if (audio.isOn && !recordedStep?.(surface || 'stone')) impacts.step(surface);
-    },
-    update: createAmbience(audio, voices, strikeBell),
+    step,
+    whizz: impacts.whizz,
+    update: createAmbience(audio, strikeBell),
     /** фон места: что слышно вокруг, см. scape/mood.js */
     surround(place, dt) {
       if (scape && audio.isOn) scape(place, dt);

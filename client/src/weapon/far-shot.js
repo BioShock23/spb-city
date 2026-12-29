@@ -1,4 +1,5 @@
 import { clamp } from '../shared/math.js';
+import { closenessOf } from './whizz.js';
 
 const FADES = 350;
 const SILENT = 700;
@@ -26,16 +27,23 @@ export const createFarShot = ({ game, weapon }) => {
     game.particles?.emit(5, ...from, ...dir.map((value) => value * 3), 1.2, 0.03, 0.12, 0, 6, 3.4, 1, 1);
   };
 
+  const sideOf = ({ x, y }) => clamp(Math.sin(Math.atan2(x - game.player.x, y - game.player.y) - game.player.yaw), -0.8, 0.8);
+
+  const whizz = (shooter, from, ends) => {
+    const { x, y, eyeHeight } = game.player;
+    const closeness = Math.max(...ends.map((to) => closenessOf(from, to, [x, eyeHeight, -y])));
+    if (closeness > 0) game.citySound.whizz?.(closeness, sideOf(shooter));
+  };
+
   const bang = (name, shooter, distance, quiet) => {
-    const { x, y, yaw } = game.player;
-    const side = clamp(Math.sin(Math.atan2(shooter.x - x, shooter.y - y) - yaw), -0.8, 0.8);
     const loudness = loudnessAt(quiet ? distance * MUFFLED : distance);
-    if (loudness > INAUDIBLE) weapon.sound.play(quiet ? 'quiet' : 'shot', name, loudness, side, toneAt(distance), distance / SOUND_SPEED);
+    if (loudness > INAUDIBLE) weapon.sound.play(quiet ? 'quiet' : 'shot', name, loudness, sideOf(shooter), toneAt(distance), distance / SOUND_SPEED);
   };
 
   return ({ name, shooter, distance, from, ends, quiet = false }) => {
     for (const to of ends) weapon.state.tracers.push({ from, to, age: 0 });
     if (!quiet) flash(from, directionTo(from, ends[0]));
     bang(name, shooter, distance, quiet);
+    whizz(shooter, from, ends);
   };
 };

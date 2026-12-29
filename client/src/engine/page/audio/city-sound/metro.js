@@ -1,62 +1,56 @@
-/** метро: гул поезда, эскалатор, стук колёс, шаги и двери */
-export function createMetroSound(audio, { now, glide, playTone, playNoise }) {
+import { loopClip, playClip } from '../play-clip.js';
+
+const TURN = 0.3;
+
+/** метро: зал, поезд, эскалатор, двери и шаги */
+export function createMetroSound(audio, { playTone }, step) {
+  const loops = {};
   let lastStepPhase = 0;
+  const glide = (name, level, rate = 1) => {
+    if (!loops[name]) return;
+    loops[name].gain.setTargetAtTime(level, audio.context.currentTime, TURN);
+    loops[name].rate.setTargetAtTime(rate, audio.context.currentTime, TURN);
+  };
+  const silence = () => Object.keys(loops).forEach((name) => glide(name, 0));
+  const load = (names) => {
+    for (const name of names) {
+      loops[name] ??= null;
+      audio.loadClip(`city/${name}`).then((clip) => clip && (loops[name] ??= loopClip(audio.context, clip, audio.world)));
+    }
+  };
   return {
     sub1(kind) {
-      if (!(!audio.context || !audio.isOn)) {
-        if (kind == 'chime') {
-          playTone(784, 0.5, 0.09, 0, 'triangle');
-          setTimeout(() => audio.context && playTone(587, 0.7, 0.09, 0, 'triangle'), 260);
-        } else {
-          playNoise(900, 0.8, 0.35, 0.12);
-          playNoise(240, 0.8, 0.25, 0.2, 'lowpass');
-        }
+      if (!audio.context || !audio.isOn) return;
+      if (kind == 'chime') {
+        playTone(784, 0.5, 0.09, 0, 'triangle');
+        setTimeout(() => audio.context && playTone(587, 0.7, 0.09, 0, 'triangle'), 260);
+        return;
       }
+      const doors = audio.pick?.('metro-doors');
+      if (doors) playClip(audio.context, doors, audio.world, { level: 0.35 });
     },
-    sub(metro, dt) {
-      if (!audio.context) {
-        return;
-      }
-      if (!metro) {
-        glide(audio.channels.trainRumble.g, 0);
-        glide(audio.channels.engine.g, 0);
-        glide(audio.channels.railHiss.g, 0);
-        return;
-      }
-      if (!audio.isOn) {
-        return;
-      }
-      const trainNoise = Math.max(metro.rideShake, metro.near * 0.8);
-      glide(audio.channels.trainRumble.g, 0.05 + trainNoise * 0.6);
-      audio.channels.trainRumble.frequency.setTargetAtTime(130 + trainNoise * 520, now(), 0.2);
-      glide(audio.channels.railHiss.g, metro.near * 0.05 + metro.rideShake * 0.03);
-      audio.channels.railHiss.pan.setTargetAtTime(0, now(), 0.1);
-      glide(audio.channels.engine.g, metro.isOnEscalator * 0.32);
-      audio.channels.engine.frequency.setTargetAtTime(170, now(), 0.2);
-      if (metro.rideShake > 0.1) {
-        audio.nextSoundTimer -= dt * metro.rideShake;
-        if (audio.nextSoundTimer < 0) {
-          audio.nextSoundTimer = 0.95;
-          playNoise(150, 1, 0.12, 0.3 * metro.rideShake, 'lowpass');
-          setTimeout(() => audio.isOn && playNoise(150, 1, 0.12, 0.26 * metro.rideShake, 'lowpass'), 120);
-        }
-      }
+    sub(metro) {
+      if (!audio.context) return;
+      if (!metro) return silence();
+      if (!audio.isOn) return;
+      load(['metro-hall', 'metro-ride', 'escalator']);
+      const { rideShake, near, isOnEscalator } = metro;
+      const train = Math.max(rideShake, near * 0.8);
+      glide('metro-ride', 1.3 * train, 0.62 + 0.4 * train);
+      glide('metro-hall', 0.5 * (1 - rideShake) * (1 - 0.5 * isOnEscalator));
+      glide('escalator', 0.6 * isOnEscalator);
       const stepPhase = Math.floor(metro.bobPhase / Math.PI);
       if (metro.step && stepPhase != lastStepPhase) {
         lastStepPhase = stepPhase;
-        playNoise(1700 + Math.random() * 400, 1.4, 0.05, 0.12);
-        playNoise(190, 1.1, 0.09, 0.16, 'lowpass');
+        step('');
       }
     },
+    /** спуск и подъём: поезд пронёсся где-то внизу */
     metro() {
-      if (!audio.context) {
-        return;
-      }
-      const startTime = now();
-      audio.channels.trainRumble.g.setTargetAtTime(0.9, startTime, 0.15);
-      audio.channels.trainRumble.frequency.setValueAtTime(200, startTime);
-      audio.channels.trainRumble.frequency.linearRampToValueAtTime(700, startTime + 1);
-      audio.channels.trainRumble.g.setTargetAtTime(0, startTime + 1.15, 0.35);
+      if (!audio.context) return;
+      load(['metro-ride']);
+      glide('metro-ride', 0.9, 0.8);
+      setTimeout(() => glide('metro-ride', 0, 0.6), 1150);
     },
   };
 }

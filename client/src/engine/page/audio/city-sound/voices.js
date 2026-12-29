@@ -1,34 +1,6 @@
-/** простые звуки, из которых собраны остальные: шумовая петля, тон, всплеск шума */
+/** простые звуки, из которых собраны остальные: тон и всплеск шума */
 export function createVoices(audio) {
   const now = () => audio.context.currentTime;
-  const makeLoopChannel = (noise, filterType, frequency, resonance = 0.7, withPan) => {
-    const source = audio.context.createBufferSource();
-    const filter = audio.context.createBiquadFilter();
-    const gain = audio.context.createGain();
-    source.buffer = noise;
-    source.loop = true;
-    source.loopEnd = noise.duration - 2000 / audio.context.sampleRate;
-    filter.type = filterType;
-    filter.frequency.value = frequency;
-    filter.Q.value = resonance;
-    gain.gain.value = 0;
-    source.connect(filter);
-    filter.connect(gain);
-    let panner = null;
-    if (withPan) {
-      panner = audio.context.createStereoPanner();
-      gain.connect(panner);
-      panner.connect(audio.city);
-    } else {
-      gain.connect(audio.city);
-    }
-    source.start(0, Math.random() * 2);
-    return {
-      g: gain.gain,
-      frequency: filter.frequency,
-      pan: panner && panner.pan,
-    };
-  };
   const glide = (parameter, target, timeConstant = 0.15) => parameter.setTargetAtTime(target, now(), timeConstant);
   const playTone = (frequency, duration, volume, pan = 0, waveform = 'sine', endFrequency) => {
     const oscillator = audio.context.createOscillator();
@@ -66,5 +38,5 @@ export function createVoices(audio) {
     gain.connect(audio.world);
     source.start(startTime, Math.random() * 2.5, duration + 0.05);
   };
-  return { now, makeLoopChannel, glide, playTone, playNoise };
+  return { now, glide, playTone, playNoise };
 }

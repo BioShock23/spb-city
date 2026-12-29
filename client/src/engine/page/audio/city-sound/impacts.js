@@ -1,4 +1,16 @@
-/** удары предметов, крики, шаги и мурлыканье */
+import { playClip } from '../play-clip.js';
+
+/** чем звучит удар: набор записей и громкость при силе 1; остального в записях нет, его играет синтез */
+const RECORDED = {
+  metal: { set: 'hit-metal', level: 0.5 },
+  glass: { set: 'hit-glass', level: 0.6 },
+  melon: { set: 'hit-body', level: 0.8 },
+  box: { set: 'hit-wood', level: 0.7 },
+  splash: { set: 'splash', level: 0.9 },
+  horn: { set: 'horn', level: 0.35 },
+};
+
+/** удары предметов, крики, мурлыканье и свист пуль */
 export function createImpacts(audio, { playTone, playNoise }) {
   return {
     hit(kind, strength, pan = 0) {
@@ -6,31 +18,18 @@ export function createImpacts(audio, { playTone, playNoise }) {
         return;
       }
       const pitchJitter = 0.9 + Math.random() * 0.2;
-      if (kind == 'metal') {
-        playTone(520 * pitchJitter, 0.22, 0.1 * strength, pan, 'triangle');
-        playTone(1370 * pitchJitter, 0.12, 0.05 * strength, pan, 'triangle');
-        playNoise(900 * pitchJitter, 1.2, 0.09, 0.3 * strength);
-      } else if (kind == 'glass') {
-        playTone(2900 * pitchJitter, 0.28, 0.09 * strength, pan);
-        playTone(4350 * pitchJitter, 0.16, 0.05 * strength, pan);
+      const recorded = RECORDED[kind];
+      const clip = recorded && audio.pick?.(recorded.set);
+      if (clip) {
+        playClip(audio.context, clip, audio.world, { level: recorded.level * Math.min(1.5, strength), rate: pitchJitter * (recorded.rate ?? 1), pan });
       } else if (kind == 'ball') {
         playTone(190 * pitchJitter, 0.13, 0.4 * strength, pan, 'sine', 110);
         playNoise(520, 0.8, 0.05, 0.16 * strength);
       } else if (kind == 'snow') {
         playNoise(1500 * pitchJitter, 0.6, 0.11, 0.34 * strength);
         playNoise(260, 0.8, 0.09, 0.3 * strength, 'lowpass');
-      } else if (kind == 'splash') {
-        playNoise(700 * pitchJitter, 0.5, 0.5, 0.3 * strength);
-        playNoise(2600, 0.6, 0.7, 0.12 * strength);
-      } else if (kind == 'melon') {
-        playNoise(240, 0.8, 0.16, 0.8 * strength, 'lowpass');
-        playNoise(900, 0.7, 0.22, 0.3 * strength);
       } else if (kind == 'alarm0' || kind == 'alarm1') {
         playTone(kind == 'alarm0' ? 620 : 830, 0.3, 0.22 * strength, pan, 'square');
-      } else if (kind == 'horn') {
-        for (const frequency of [415, 330]) {
-          playTone(frequency, 0.34, 0.13 * strength, pan, 'square');
-        }
       } else if (kind == 'quack') {
         playTone(210, 0.22, 0.22 * strength, pan, 'sawtooth', 150);
         playTone(318, 0.22, 0.1 * strength, pan, 'square', 225);
@@ -43,42 +42,25 @@ export function createImpacts(audio, { playTone, playNoise }) {
         }
       } else if (kind == 'flap') {
         playNoise(300, 0.7, 0.14, 0.2 * strength, 'lowpass');
-      } else {
-        playNoise((kind == 'box' ? 230 : 480) * pitchJitter, 0.9, 0.1, 0.5 * strength, kind == 'box' ? 'lowpass' : 'bandpass');
       }
     },
+    /** voice от 0 до 1: до половины голоса выше */
     ouch(voice) {
-      if (!(!audio.context || !audio.isOn)) {
-        playTone(voice < 0.5 ? 430 : 300, 0.16, 0.05, 0, 'sawtooth', voice < 0.5 ? 620 : 240);
-      }
+      const clip = audio.isOn && audio.pick?.('ouch');
+      if (clip) playClip(audio.context, clip, audio.world, { level: 0.3, rate: voice < 0.5 ? 1.32 + voice * 0.3 : 0.8 + voice * 0.3 });
     },
     bump(strength) {
-      if (!(!audio.context || !audio.isOn)) {
-        playNoise(180, 0.8, 0.28, 0.5 * strength, 'lowpass');
-        playNoise(2400, 1.5, 0.12, 0.12 * strength);
-      }
+      const clip = audio.isOn && audio.pick?.('hit-body');
+      if (clip) playClip(audio.context, clip, audio.world, { level: 0.9 * strength, rate: 0.75 + Math.random() * 0.15 });
     },
     purr() {
-      if (!(!audio.context || !audio.isOn)) {
-        for (let i = 0; i < 46; i++) {
-          setTimeout(() => audio.isOn && playNoise(95, 1.4, 0.05, 0.16 * (0.6 + 0.4 * Math.sin(i * 0.27)), 'lowpass'), i * 42);
-        }
-      }
+      const clip = audio.isOn && audio.pick?.('purr');
+      if (clip) playClip(audio.context, clip, audio.world, { level: 0.35 });
     },
-    step(surface) {
-      if (!(!audio.context || !audio.isOn)) {
-        if (surface == 'snow') {
-          playNoise(2600 + Math.random() * 700, 0.9, 0.13, 0.16);
-        } else if (surface == 'roof') {
-          playNoise(420 + Math.random() * 120, 2.2, 0.16, 0.2);
-          playNoise(1900, 2.5, 0.05, 0.05);
-        } else if (surface == 'grass') {
-          playNoise(700 + Math.random() * 300, 0.6, 0.1, 0.1);
-        } else {
-          playNoise(1500 + Math.random() * 500, 1.2, 0.045, 0.13);
-          playNoise(170, 1.1, 0.07, 0.22, 'lowpass');
-        }
-      }
+    /** пуля прошла рядом; closeness: 1 у самого уха */
+    whizz(closeness, pan) {
+      const clip = audio.isOn && audio.pick?.('whizz');
+      if (clip) playClip(audio.context, clip, audio.world, { level: 0.25 + 0.5 * closeness, rate: 0.95 + Math.random() * 0.3, pan });
     },
   };
 }

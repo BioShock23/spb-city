@@ -5,7 +5,7 @@
 - `rifle-magazine*.m4a`, `rifle-bolt.m4a`: https://opengameart.org/content/gun-reload-sounds
 - `shotgun-shell-*.m4a`, `shotgun-pump.m4a`: https://opengameart.org/content/shotgun-reload-sound-effects
 - `mrad-bolt.m4a`: собран из трёх записей перезарядки выше
-- `rifle-suppressed-*.m4a` (выстрел с глушителем): собран из MP7 https://freesound.org/s/732250/ и Tac-50 https://freesound.org/s/737570/ (areniporgen), винтовки https://freesound.org/s/182815/ (qubodup)
+- `rifle-suppressed-*.m4a` (выстрел с глушителем): слои из SIG P226 https://freesound.org/s/828790/ и FNX-45 https://freesound.org/s/693855/ (areniporgen), Five-seveN https://freesound.org/s/248204/ (mnslugger20), пистолета https://freesound.org/s/627087/ (Clutvh) и синтеза
 - `casing-*.m4a`: https://freesound.org/people/GrayJoy/sounds/210102/
 - `shotgun-casing-1.m4a`: https://freesound.org/s/620929/ (Metrolynn), `shotgun-casing-2.m4a`: https://freesound.org/s/436070/ (rammbostein)
 - `car-engine.m4a` (мотор), `car-loops.m4a` (клаксон), `car-start.m4a`, `car-handbrake.m4a`: The Dyno Sessions: 190E (Chippy569), Mercedes-Benz 190E 16V на испытательном стенде, https://freesound.org/people/Chippy569/packs/9658/
@@ -37,7 +37,12 @@
 - `thunder-near-1.m4a`: https://freesound.org/s/434359/ (csengeri), `thunder-near-2.m4a`: https://freesound.org/s/161491/ (daveincamas), `thunder-far-1.m4a`: https://freesound.org/s/574386/ (TRP), `thunder-far-2.m4a`: https://freesound.org/s/570334/ (freemanwalking)
 - `bell.m4a`: колокол в Петербурге, https://freesound.org/s/239947/ (nikitralala)
 - `dog-*.m4a`: https://freesound.org/s/849570/ (spirit.zip), `siren.m4a`: https://freesound.org/s/568814/ (TRP), `ship.m4a`: https://freesound.org/s/573826/ (TRP), `door-*.m4a`: дверь во дворе, https://freesound.org/s/450789/ (kyles)
-- `step-roof-*.m4a`: https://freesound.org/s/455058/ (audioninja001), `splash.m4a`: https://freesound.org/s/364701/ (alegemaate)
+- `step-roof-*.m4a`: https://freesound.org/s/455058/ (audioninja001), `splash-1.m4a`: https://freesound.org/s/364701/ (alegemaate)
+- `metro-ride.m4a`, `metro-doors-1.m4a`: поезд от «Достоевской» до «Спасской», Петербург, https://freesound.org/s/243709/ (dmitry_patrakov), `metro-hall.m4a`: станция в Москве, https://freesound.org/s/342221/ (narrenschiff1974), `escalator.m4a`: https://freesound.org/s/461129/ (15GPanskaKlemperer)
+- `boat.m4a`: https://freesound.org/s/394287/ (morganpurkis), `firework-*.m4a`: https://freesound.org/s/422079/ (johnnyguitar01), https://freesound.org/s/456314/ (cupido-1), `cannon-1.m4a`: https://freesound.org/s/479949/ (uglyback)
+- `hit-metal-*.m4a`: https://freesound.org/s/334679/ (Yoyodaman234), https://freesound.org/s/329962/ (soundjoao), `hit-wood-*.m4a`: https://freesound.org/s/666284/ (Krokulator), https://freesound.org/s/812363/ (CuboRodante), `hit-body-*.m4a`: https://freesound.org/s/346694/, https://freesound.org/s/504626/ (leonelmail), `hit-glass-*.m4a`: https://freesound.org/s/208696/ (peridactyloptrix), https://freesound.org/s/465946/ (AlterKartoffelsack)
+- `whizz-*.m4a` (пуля рядом): https://freesound.org/s/886465/ (harrisonlace), `ouch-*.m4a`: https://freesound.org/s/413186/ (micahlg), https://freesound.org/s/464486/ (elynch0901)
+- `horn-1.m4a`: https://freesound.org/s/827215/ (Mihacappy), `purr-1.m4a`: https://freesound.org/s/621006/ (uniuniversal)
 
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.
 

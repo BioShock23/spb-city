@@ -1,9 +1,18 @@
+import { loopClip } from '../play-clip.js';
+
 /** мотор катера и куранты; записи места лежат в scape.js, машин и трамваев в traffic-voices.js */
-export function createAmbience(audio, { now, glide }, strike) {
+export function createAmbience(audio, strike) {
   let lastQuarter = -1;
+  let boatEngine = null;
   const playBoatEngine = ({ boat, speed }) => {
-    glide(audio.channels.engine.g, boat ? 0.35 + 0.07 * speed : 0);
-    audio.channels.engine.frequency.setTargetAtTime(70 + speed * 11, now(), 0.12);
+    if (!boat && !boatEngine) return;
+    if (!boatEngine) {
+      boatEngine = { isLoading: true };
+      audio.loadClip('city/boat').then((clip) => clip && (boatEngine = loopClip(audio.context, clip, audio.world)));
+    }
+    if (boatEngine.isLoading) return;
+    boatEngine.gain.setTargetAtTime(boat ? Math.min(0.9, 0.25 + 0.045 * speed) : 0, audio.context.currentTime, 0.2);
+    boatEngine.rate.setTargetAtTime(0.45 + Math.min(0.9, speed * 0.045), audio.context.currentTime, 0.2);
   };
   /** куранты бьют каждые четверть часа, в полдень стреляет пушка */
   const strikeClock = (surroundings) => {
