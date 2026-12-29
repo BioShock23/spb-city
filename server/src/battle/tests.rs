@@ -240,7 +240,7 @@ fn newcomer_gets_the_round_then_all_cars() {
         panic!("{letters:?}")
     };
     assert!(matches!(&round.message, ServerMessage::Round(round) if round.waiting == 1 && round.until == GATHERING));
-    assert!(matches!(&cars.message, ServerMessage::Cars(cars) if cars.cars.len() == 16));
+    assert!(matches!(&cars.message, ServerMessage::Cars(cars) if cars.cars.len() == 32));
 }
 
 #[test]
@@ -717,7 +717,7 @@ fn arenas_have_enough_places_and_scattered_cars() {
         let inner = arena.spots.iter().filter(|&&(x, y)| away(x, y) < ring::RADIUS * 0.6);
         assert!(arena.spots.len() >= 40 && inner.count() >= 20, "{}", arena.name);
         assert!(arena.spots.iter().all(|&(x, y)| away(x, y) < ring::RADIUS));
-        assert_eq!(arena.cars.len(), 16);
+        assert_eq!(arena.cars.len(), 32);
         for (index, a) in arena.cars.iter().enumerate() {
             assert!(away(a.0, a.1) < ring::RADIUS);
             assert!(arena.cars[..index].iter().all(|b| (a.0 - b.0).hypot(a.1 - b.1) > 100.0));

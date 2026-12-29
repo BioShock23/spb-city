@@ -69,7 +69,7 @@ for (const [name, change] of [
 test('DrawMap_SharedCars_ShowsOnlyThoseWithinMap', async () => {
   // Arrange
   const dots = [];
-  const canvas = { beginPath() {}, fill() {}, stroke() {}, arc: (x, y) => dots.push([Math.round(x), Math.round(y)]) };
+  const canvas = { beginPath() {}, closePath() {}, fill() {}, stroke() {}, arc() {}, lineTo() {}, moveTo: (x, y) => dots.push([Math.round(x), Math.round(y)]) };
   world = createWorld({ html: '' });
   game = createGame({ playerCar: { parkedCar: null }, fleet: { free: [{ x: 0, y: 40 }, { x: 60, y: 0 }, { x: 0, y: 500 }] }, canBoard: () => false });
   const finder = (await load('src/car/finder.js')).startCarFinder(game, { shared: true });
@@ -92,4 +92,54 @@ test('Frame_SharedCarIsMarkedAndFar_ShowsNoMarkOnScreen', async () => {
 
   // Assert
   assert.equal(isShown('#carmark'), false);
+});
+
+const startShared = async () => {
+  world = createWorld({ html: '' });
+  game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, fleet: { free: [] }, canBoard: () => false });
+  return (await load('src/car/finder.js')).startCarFinder(game, { shared: true });
+};
+
+for (const [name, advice, shown] of [
+  ['CloserThanReach', { reach: 70, hurry: false }, [true, false]],
+  ['FartherThanReach', { reach: 20, hurry: true }, [false, false]],
+  ['Hurry', { reach: 300, hurry: true }, [true, true]],
+])
+  test(`Advise_SharedCar${name}_ShowsMarkAndHintWhenUseful`, async () => {
+    // Arrange
+    const finder = await startShared();
+
+    // Act
+    finder.advise(advice);
+    world.clock.frame(16);
+
+    // Assert
+    assert.deepEqual([isShown('#carmark'), isShown('#carhint')], shown);
+  });
+
+test('Frame_HurryLastsLong_HintGoesAwayAndMarkStays', async () => {
+  // Arrange
+  const finder = await startShared();
+  finder.advise({ reach: 300, hurry: true });
+  world.clock.frame(16);
+
+  // Act
+  world.clock.frame(8000);
+
+  // Assert
+  assert.deepEqual([isShown('#carmark'), isShown('#carhint')], [true, false]);
+});
+
+test('DrawMap_ManySharedCars_ShowsThreeNearest', async () => {
+  // Arrange
+  const dots = [];
+  const canvas = { beginPath() {}, closePath() {}, fill() {}, stroke() {}, arc() {}, lineTo() {}, moveTo: (x, y) => dots.push(y) };
+  const finder = await startShared();
+  game.fleet.free = [90, 40, 70, 50, 60].map((y) => ({ x: 0, y }));
+
+  // Act
+  finder.drawMap(canvas, 1, 100);
+
+  // Assert
+  assert.deepEqual(dots.map((y) => Math.round(y + 40)), [7, -3, -13]);
 });

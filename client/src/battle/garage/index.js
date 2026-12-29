@@ -1,8 +1,13 @@
 import { colorOfNumber } from '../../engine/page/player/car-drive/fleet.js';
+import { createBeams, WHITE } from '../../weapon/crates/beams.js';
+import { adviseCar } from './advice.js';
 import { createGarage } from './garage.js';
 
+const BEAMS = 48;
+
 /** Общие машины боя: где стоят, кто за рулём, посадка с разрешения сервера. */
-export const startGarage = (game, { net }) => {
+export const startGarage = (game, { net, round, now, carFinder }) => {
+  const showBeams = createBeams(BEAMS);
   const garage = createGarage({
     fleet: game.fleet,
     driving: () => game.mode === 'car',
@@ -31,6 +36,12 @@ export const startGarage = (game, { net }) => {
     step() {
       garage.step();
       paintDriven();
+      carFinder?.advise(adviseCar(round, game.player, now()));
+    },
+    pause: () => carFinder?.advise({ reach: 0, hurry: false }),
+    draw(kit) {
+      const seen = game.mode === 'car' ? [] : game.fleet.free;
+      showBeams(kit, seen.map(({ x, y, z }) => ({ x, y, height: z, color: WHITE })));
     },
   };
 };

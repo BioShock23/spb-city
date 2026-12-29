@@ -2,6 +2,7 @@ import { prepareInstances, showInstances } from '../../world/instances.js';
 
 export const YELLOW = [1, 0.66, 0.12];
 export const GREEN = [0.12, 0.85, 0.36];
+export const WHITE = [0.8, 0.9, 1];
 export const ORANGE = [1, 0.34, 0.1];
 
 /** position.z: 0 у столба, 1 у пятна на земле. Издалека то и другое толще, чтобы не терялось с высоты. */

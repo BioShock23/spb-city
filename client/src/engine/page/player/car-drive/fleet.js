@@ -36,7 +36,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
   const put = ({ number, x, y, height, yaw }) => {
     let body = free.get(number);
     if (!body) {
-      body = { kind: 9, colorSeed: colorOfNumber(number), lit: 0, on: 1, anchored: true, number };
+      body = { kind: 9, colorSeed: colorOfNumber(number), lit: 1, on: 1, anchored: true, number };
       dress(body);
       free.set(number, body);
       still.push(body);
@@ -51,7 +51,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
       return;
     }
     if (car.parkedCar && !free.has(driven)) {
-      free.set(driven, Object.assign(car.parkedCar, { anchored: true, number: driven }));
+      free.set(driven, Object.assign(car.parkedCar, { anchored: true, lit: 1, number: driven }));
     }
     driven = 0;
   };
