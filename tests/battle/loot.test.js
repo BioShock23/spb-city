@@ -134,6 +134,17 @@ for (const [phase, open, shown] of [['gathering', false, false], ['flight', true
     assert.deepEqual([stand.weapon.access, stand.health.safe], [{ shown, open }, !open]);
   });
 
+test('Start_ServerHasNotAnswered_CratesAreClosed', () => {
+  // Arrange
+  const phase = null;
+
+  // Act
+  const { weapon } = createStand({ phase });
+
+  // Assert
+  assert.deepEqual(weapon.access, { shown: false, open: false });
+});
+
 test('Bags_LieThenTaken_AppearAndGoToWinner', () => {
   // Arrange
   const stand = createStand();

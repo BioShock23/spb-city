@@ -43,6 +43,8 @@ export const startLoot = (game, { round, net, weapon, health }) => {
     health.protect(!open);
   };
 
+  applyPhase();
+
   /** Место крыши известно, только когда дома вокруг загружены, поэтому сумка ложится на неё, когда игрок рядом. */
   const settle = (bag) => {
     if (bag.settled || Math.hypot(bag.x - game.pl.x, bag.y - game.pl.y) > NEARBY) return;
