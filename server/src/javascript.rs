@@ -2,9 +2,11 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    Change, City, ClientMessage, Daytime, Died, Dot, Fired, Force, Harm, Hello, Left, Mode, Motion, Neighbor, Officer,
-    Overview, Patrol, Person, Ping, Pong, Ram, Rammed, Ray, Reason, Refused, Replied, Reply, Scene, ServerMessage,
-    Shot, Snapshot, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
+    Bag, Bags, Board, Bot, BotShot, BotStep, BotTake, Cars, Change, Circle, City, ClientMessage, Daytime, Died, Dot,
+    Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift, Mode, Motion, Neighbor, Officer,
+    Overview, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused,
+    Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather,
+    Welcome, Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -100,6 +102,7 @@ pub fn examples() -> String {
     let person = Person {
         id: 300,
         name: "Ёжик 🦔".into(),
+        bot: true,
     };
     let rays = vec![Ray {
         x: 1.5,
@@ -130,12 +133,121 @@ pub fn examples() -> String {
         by: 3,
         until: 180_000.5,
     };
+    let circle = |x, radius| Circle { x, y: 40.0, radius };
+    let step = BotStep {
+        id: 9,
+        motion: motion.clone(),
+    };
+    let shot = Shot {
+        weapon: Weapon::Mp9,
+        rays: rays.clone(),
+    };
+    let round = Round {
+        phase: Phase::Flight,
+        until: 90_000.5,
+        place: "Сенная".into(),
+        camp: circle(10.0, 30.0),
+        flight: Flight {
+            x: -900.0,
+            y: 50.0,
+            height: 320.0,
+            vx: 45.0,
+            vy: -2.0,
+            since: 40_000.5,
+            until: 80_000.5,
+        },
+        zone: Zone {
+            stage: 1,
+            from: circle(0.0, 600.0),
+            to: circle(20.0, 350.0),
+            since: 100_000.5,
+            until: 150_000.5,
+            harm: 3,
+        },
+        fighters: 20,
+        left: 17,
+        waiting: 2,
+    };
+    let parked = Parked {
+        number: 4,
+        x: 12.5,
+        y: -8.0,
+        height: 0.25,
+        yaw: Angle(1.5),
+        driver: 300,
+    };
+    let bag = Bag {
+        number: 513,
+        weapon: Weapon::Scar,
+        x: 12.5,
+        y: -8.0,
+        height: 0.25,
+        by: 0,
+    };
     let lines = [
+        ("ready", ClientMessage::Ready(Ready { ready: true }).encode()),
+        ("board", ClientMessage::Board(Board { number: 4 }).encode()),
+        (
+            "park",
+            ClientMessage::Park(Park {
+                x: 12.5,
+                y: -8.0,
+                height: 0.25,
+                yaw: Angle(1.5),
+            })
+            .encode(),
+        ),
+        ("heal", ClientMessage::Heal(Heal { amount: 50 }).encode()),
+        ("lift", ClientMessage::Lift(Lift { number: 513 }).encode()),
+        (
+            "lead",
+            ClientMessage::Lead(Lead {
+                bots: vec![step.clone()],
+            })
+            .encode(),
+        ),
+        ("botshoot", ClientMessage::BotShoot(BotShot { id: 9, shot }).encode()),
+        (
+            "bottake",
+            ClientMessage::BotTake(BotTake {
+                id: 9,
+                cell: Take {
+                    column: 1994,
+                    row: 1996,
+                },
+            })
+            .encode(),
+        ),
+        ("round", ServerMessage::Round(round).encode()),
+        (
+            "placed",
+            ServerMessage::Placed(Placed {
+                id: 300,
+                place: 1,
+                kills: 6,
+            })
+            .encode(),
+        ),
+        ("cars", ServerMessage::Cars(Cars { cars: vec![parked] }).encode()),
+        ("bags", ServerMessage::Bags(Bags { bags: vec![bag] }).encode()),
+        (
+            "herd",
+            ServerMessage::Herd(Herd {
+                bots: vec![Bot {
+                    id: 9,
+                    health: 40,
+                    motion: step.motion,
+                }],
+            })
+            .encode(),
+        ),
+        ("healed", ServerMessage::Healed(Healed { left: 90 }).encode()),
         (
             "hello",
             ClientMessage::Hello(Hello {
                 version: 1,
                 name: "Никита".into(),
+                game: Game::Battle,
             })
             .encode(),
         ),

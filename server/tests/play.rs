@@ -5,8 +5,8 @@ use futures_util::{SinkExt, StreamExt};
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
-    Change, City, ClientMessage, Daytime, Force, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason, Reply,
-    Scene, ServerMessage, Shot, Snapshot, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
+    Change, City, ClientMessage, Daytime, Force, Game, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason,
+    Reply, Scene, ServerMessage, Shot, Snapshot, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -49,6 +49,7 @@ impl Client {
             .send(ClientMessage::Hello(Hello {
                 version: VERSION,
                 name: name.into(),
+                game: Game::City,
             }))
             .await;
         let Some(ServerMessage::Welcome(welcome)) = client.next().await else {
@@ -421,6 +422,7 @@ async fn crowded_server_and_old_browser_are_refused() {
             .send(ClientMessage::Hello(Hello {
                 version,
                 name: String::new(),
+                game: Game::City,
             }))
             .await;
         assert!(matches!(client.next().await, Some(ServerMessage::Refused(refused)) if refused.reason == expected));

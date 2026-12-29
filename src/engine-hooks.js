@@ -6,7 +6,7 @@ const nothing = () => {};
  * Всё, что движок вызывает из нашего кода.
  * Движок начинает звать их раньше, чем игра готова, поэтому до start() отвечают спокойные значения.
  */
-export const createHooks = ({ prepare, start }) => {
+export const createHooks = ({ prepare, start, battle = false }) => {
   let parts = null;
   let links = null;
   let crowd;
@@ -19,6 +19,13 @@ export const createHooks = ({ prepare, start }) => {
       if (links) parts.crash.connect(links);
     },
 
+    /** Идёт батл-рояль: без полёта, катера, переносов по карте, прохожих и потока машин. */
+    battle,
+
+    /** Каждый кадр, на любой высоте. drawWorld реже и только у земли. */
+    drawSky: (kit) => parts?.drawSky?.(kit),
+    /** Большая карта: canvas, перевод метров в точки toMap(x, y) и точек на метр scale. */
+    drawCityMap: (kit) => parts?.drawCityMap?.(kit),
     drawWorld: (kit) => parts?.drawWorld(kit),
     showCrowd: (men) => (crowd = men),
     offerLook: (drag) => (look = drag),

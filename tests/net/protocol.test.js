@@ -15,10 +15,10 @@ const OFFICER = { number: 5, health: 60, motion: { ...MOTION } };
 const SCENE = { daytime: 'white', weather: 'storm', flooded: true, raised: false };
 const CITY = { by: 3, scene: SCENE, salute: 1500.5 };
 const TAKEN = { column: 1994, row: 1996, by: 3, until: 180000.5 };
-const PERSON = { id: 300, name: 'Ёжик 🦔' };
+const PERSON = { id: 300, name: 'Ёжик 🦔', bot: true };
 
 test('браузер пишет те же байты, что и сервер', () => {
-  assert.equal(hex(encode.hello({ version: 1, name: 'Никита' })), examples.hello);
+  assert.equal(hex(encode.hello({ version: 1, name: 'Никита', game: 'battle' })), examples.hello);
   assert.equal(hex(encode.move(MOTION)), examples.move);
   assert.equal(hex(encode.ping({ stamp: 1e12 })), examples.ping);
   assert.equal(hex(encode.shoot({ weapon: 'shotgun', rays: [RAY] })), examples.shoot);
@@ -29,6 +29,43 @@ test('браузер пишет те же байты, что и сервер', (
   assert.equal(hex(encode.take({ column: 1994, row: 1996 })), examples.take);
   assert.equal(hex(encode.wanted({ stars: 3 })), examples.wanted);
   assert.equal(hex(encode.change({ scene: SCENE, salute: true })), examples.change);
+});
+
+test('Encode_BattleMessages_MatchServerBytes', () => {
+  // Arrange
+  const cell = { column: 1994, row: 1996 };
+  const messages = {
+    ready: { ready: true },
+    board: { number: 4 },
+    park: { x: 12.5, y: -8, height: 0.25, yaw: 1.5 },
+    heal: { amount: 50 },
+    lift: { number: 513 },
+    lead: { bots: [{ id: 9, motion: MOTION }] },
+    botshoot: { id: 9, shot: { weapon: 'mp9', rays: [RAY] } },
+    bottake: { id: 9, cell },
+  };
+
+  // Act
+  const written = Object.entries(messages).map(([name, message]) => [name, hex(encode[name](message))]);
+
+  // Assert
+  assert.deepEqual(written, Object.keys(messages).map((name) => [name, examples[name]]));
+});
+
+test('Decode_BattleMessages_ReturnsWhatServerWrote', () => {
+  // Arrange
+  const flight = { x: -900, y: 50, height: 320, vx: 45, vy: -2, since: 40000.5, until: 80000.5 };
+  const zone = { stage: 1, from: { x: 0, y: 40, radius: 600 }, to: { x: 20, y: 40, radius: 350 }, since: 100000.5, until: 150000.5, harm: 3 };
+
+  // Act
+  const [round, placed, bags, healed, herd] = ['round', 'placed', 'bags', 'healed', 'herd'].map((name) => decode(buffer(name)));
+
+  // Assert
+  assert.deepEqual(round, { type: 'round', phase: 'flight', until: 90000.5, place: 'Сенная', camp: { x: 10, y: 40, radius: 30 }, flight, zone, fighters: 20, left: 17, waiting: 2 });
+  assert.deepEqual(placed, { type: 'placed', id: 300, place: 1, kills: 6 });
+  assert.deepEqual(bags, { type: 'bags', bags: [{ number: 513, weapon: 'scar', x: 12.5, y: -8, height: 0.25, by: 0 }] });
+  assert.deepEqual(healed, { type: 'healed', left: 90 });
+  assert.deepEqual([herd.bots[0].id, herd.bots[0].health, herd.bots[0].motion.mode], [9, 40, 'car']);
 });
 
 test('браузер читает сообщения сервера', () => {
@@ -65,5 +102,5 @@ test('обрезанное и незнакомое сообщение не ра�
 });
 
 test('длинное имя режется по целой букве', () => {
-  assert.equal(encode.hello({ version: 1, name: 'ы'.repeat(200) }).length, 1 + 2 + 1 + 254);
+  assert.equal(encode.hello({ version: 1, name: 'ы'.repeat(200), game: 'city' }).length, 1 + 2 + 1 + 254 + 1);
 });

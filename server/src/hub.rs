@@ -158,7 +158,7 @@ impl Hub {
             ClientMessage::Reply(reply) => Command::Reply { id, reply },
             ClientMessage::Ram(ram) => Command::Ram { id, ram },
             ClientMessage::Take(cell) => Command::Take { id, cell },
-            ClientMessage::Hello(_) => return,
+            _ => return,
         };
         let _ = self.commands.send(command).await;
     }

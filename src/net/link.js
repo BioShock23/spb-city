@@ -6,7 +6,7 @@ const CLOGGED = 4096;
 const LONGEST_SILENCE = 8000;
 
 /** Соединение с сервером: здоровается, переподключается после обрыва, не копит устаревшие положения. */
-export const createLink = ({ url, name, open = (address) => new WebSocket(address), onMessage, onClose }) => {
+export const createLink = ({ url, name, game = 'city', open = (address) => new WebSocket(address), onMessage, onClose }) => {
   let socket = null;
   let pause = FIRST_PAUSE;
   let ready = false;
@@ -24,7 +24,7 @@ export const createLink = ({ url, name, open = (address) => new WebSocket(addres
     const current = open(url);
     socket = current;
     socket.binaryType = 'arraybuffer';
-    socket.onopen = () => socket.send(encode.hello({ version: VERSION, name }));
+    socket.onopen = () => socket.send(encode.hello({ version: VERSION, name, game }));
     socket.onmessage = receive;
     socket.onclose = () => {
       if (socket !== current) return;
@@ -51,6 +51,22 @@ export const createLink = ({ url, name, open = (address) => new WebSocket(addres
     wanted: (stars) => ready && socket.send(encode.wanted({ stars })),
     take: (cell) => ready && socket.send(encode.take(cell)),
     harm: (left) => ready && socket.send(encode.harm({ left })),
+    vote: (go) => ready && socket.send(encode.ready({ ready: go })),
+    board: (number) => ready && socket.send(encode.board({ number })),
+    park: (place) => ready && socket.send(encode.park(place)),
+    heal: (amount) => ready && socket.send(encode.heal({ amount })),
+    lift: (number) => ready && socket.send(encode.lift({ number })),
+    lead: (bots) => ready && socket.bufferedAmount < CLOGGED && socket.send(encode.lead({ bots })),
+    botShoot: (id, shot) => ready && socket.send(encode.botshoot({ id, shot })),
+    botTake: (id, cell) => ready && socket.send(encode.bottake({ id, cell })),
+    /** Отключается и сразу здоровается заново: так игрок попадает в следующий бой. */
+    again() {
+      const current = socket;
+      if (!current) return;
+      pause = 0;
+      current.onclose();
+      current.close();
+    },
     /** Заодно замечает, что сервер давно молчит, и подключается заново. */
     ping() {
       if (!ready) return;

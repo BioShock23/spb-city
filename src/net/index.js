@@ -22,7 +22,7 @@ const QUICK_PINGS = 5;
 const QUICK_PAUSE = 250;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
-export const startNet = (game, { url, weapon, health, people, police, crash, onStruck }) => {
+export const startNet = (game, { url, weapon, health, people, police, crash, onStruck, mode = 'city', onMessage = () => {} }) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const bleed = ({ x, y, height, yaw }) =>
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
@@ -53,6 +53,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     weapon?.openCrate({ column, row }, until - clock.now(), fresh && by === peers.own);
 
   const receive = (message) => {
+    onMessage(message);
     if (message.type === 'taken') openCrate(message);
     if (message.type === 'pong') clock.learn(message);
     else if (message.type === 'refused') state.refused = message.reason;
@@ -111,7 +112,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     previous = now;
     if (!link) {
       if (game.mode === 'intro' || !document.body.classList.contains('play')) return;
-      link = createLink({ url, name: nickname(), onMessage: receive, onClose: drop });
+      link = createLink({ url, name: nickname(), game: mode, onMessage: receive, onClose: drop });
     }
     if (link.ready) {
       checkClock(now);
@@ -119,7 +120,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
       tellStars();
       rams.step();
       if (peers.online) force.step(now, clock.now());
-      city.step(now);
+      if (mode === 'city') city.step(now);
     }
     draw(dt);
     fight.step(dt);
@@ -129,6 +130,11 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
   return {
     peers,
     clock,
+    figures,
+    /** Связь с сервером или null, пока игрок не вошёл в город. */
+    get link() {
+      return link;
+    },
     targets: () => [...figures.targets(), ...officers.targets()],
     rams,
     shot: fight.shot,

@@ -1,10 +1,11 @@
 // Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.js';
 
-export const VERSION = 9;
+export const VERSION = 10;
 
-const Hello = record({ version: u16, name: text });
-const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub']);
+const Game = choice(['city', 'battle']);
+const Hello = record({ version: u16, name: text, game: Game });
+const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub', 'plane', 'glide']);
 const Weapon = choice(['empty', 'rifle', 'pistol', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett']);
 const Motion = record({ at: f64, mode: Mode, weapon: Weapon, x: f32, y: f32, height: f32, yaw: angle, pitch: angle, vx: f32, vy: f32, spin: f32 });
 const Ping = record({ stamp: f64 });
@@ -21,7 +22,16 @@ const Reply = record({ number: u8, ray: Ray });
 const Wanted = record({ stars: u8 });
 const Ram = record({ car: u8, target: u16, officer: u8, x: f32, y: f32, spin: f32 });
 const Take = record({ column: u16, row: u16 });
-const Person = record({ id: u16, name: text });
+const Ready = record({ ready: bool });
+const Board = record({ number: u8 });
+const Park = record({ x: f32, y: f32, height: f32, yaw: angle });
+const Heal = record({ amount: u8 });
+const Lift = record({ number: u16 });
+const BotStep = record({ id: u16, motion: Motion });
+const Lead = record({ bots: list(BotStep) });
+const BotShot = record({ id: u16, shot: Shot });
+const BotTake = record({ id: u16, cell: Take });
+const Person = record({ id: u16, name: text, bot: bool });
 const City = record({ by: u16, scene: Scene, salute: f64 });
 const Taken = record({ column: u16, row: u16, by: u16, until: f64 });
 const Welcome = record({ id: u16, time: f64, tick: u16, people: list(Person), city: list(City), crates: list(Taken) });
@@ -40,6 +50,19 @@ const Patrol = record({ id: u16, officers: list(Officer) });
 const Replied = record({ id: u16, number: u8, ray: Ray });
 const Wounded = record({ by: u16, number: u8, damage: u8 });
 const Rammed = record({ by: u16, car: u8, officer: u8, x: f32, y: f32, spin: f32 });
+const Phase = choice(['gathering', 'flight', 'fight', 'over']);
+const Circle = record({ x: f32, y: f32, radius: f32 });
+const Flight = record({ x: f32, y: f32, height: f32, vx: f32, vy: f32, since: f64, until: f64 });
+const Zone = record({ stage: u8, from: Circle, to: Circle, since: f64, until: f64, harm: u8 });
+const Round = record({ phase: Phase, until: f64, place: text, camp: Circle, flight: Flight, zone: Zone, fighters: u8, left: u8, waiting: u8 });
+const Placed = record({ id: u16, place: u8, kills: u8 });
+const Parked = record({ number: u8, x: f32, y: f32, height: f32, yaw: angle, driver: u16 });
+const Cars = record({ cars: list(Parked) });
+const Bag = record({ number: u16, weapon: Weapon, x: f32, y: f32, height: f32, by: u16 });
+const Bags = record({ bags: list(Bag) });
+const Bot = record({ id: u16, health: u8, motion: Motion });
+const Herd = record({ bots: list(Bot) });
+const Healed = record({ left: u8 });
 
 const CLIENT = {
   hello: [1, Hello],
@@ -53,6 +76,14 @@ const CLIENT = {
   wanted: [9, Wanted],
   ram: [10, Ram],
   take: [11, Take],
+  ready: [12, Ready],
+  board: [13, Board],
+  park: [14, Park],
+  heal: [15, Heal],
+  lift: [16, Lift],
+  lead: [17, Lead],
+  botshoot: [18, BotShot],
+  bottake: [19, BotTake],
 };
 const SERVER = {
   welcome: [1, Welcome],
@@ -71,6 +102,12 @@ const SERVER = {
   wounded: [14, Wounded],
   rammed: [15, Rammed],
   taken: [16, Taken],
+  round: [17, Round],
+  placed: [18, Placed],
+  cars: [19, Cars],
+  bags: [20, Bags],
+  herd: [21, Herd],
+  healed: [22, Healed],
 };
 
 export const encode = createEncoder(CLIENT);

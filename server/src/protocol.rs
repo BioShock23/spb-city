@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 9;
+pub const VERSION: u16 = 10;
 
 pub type PlayerId = u16;
 
@@ -10,7 +10,16 @@ choice!(Mode {
     Boat,
     Tram,
     Fly,
-    Sub
+    Sub,
+    Plane,
+    Glide
+});
+choice!(Game { City, Battle });
+choice!(Phase {
+    Gathering,
+    Flight,
+    Fight,
+    Over
 });
 choice!(Weapon {
     Empty,
@@ -62,7 +71,8 @@ record!(Motion {
 
 record!(Hello {
     version: u16,
-    name: String
+    name: String,
+    game: Game
 });
 record!(Ping { stamp: f64 });
 record!(
@@ -111,9 +121,43 @@ record!(Change {
     salute: bool
 });
 
+record!(
+    /// Можно начинать, не дожидаясь остальных.
+    Ready { ready: bool }
+);
+record!(
+    /// Сесть в машину с этим номером.
+    Board { number: u8 }
+);
+record!(
+    /// Вышел из машины и оставил её здесь.
+    Park {
+        x: f32,
+        y: f32,
+        height: f32,
+        yaw: Angle
+    }
+);
+record!(Heal { amount: u8 });
+record!(Lift { number: u16 });
+record!(BotStep {
+    id: PlayerId,
+    motion: Motion
+});
+record!(Lead { bots: Vec<BotStep> });
+record!(BotShot {
+    id: PlayerId,
+    shot: Shot
+});
+record!(BotTake {
+    id: PlayerId,
+    cell: Take
+});
+
 record!(Person {
     id: PlayerId,
-    name: String
+    name: String,
+    bot: bool
 });
 record!(City {
     by: PlayerId,
@@ -182,6 +226,90 @@ record!(Rammed {
     y: f32,
     spin: f32
 });
+record!(Circle {
+    x: f32,
+    y: f32,
+    radius: f32
+});
+record!(
+    /// Круг ждёт до since, потом за время до until сжимается из from в to. harm: сколько здоровья в секунду теряют снаружи.
+    Zone {
+        stage: u8,
+        from: Circle,
+        to: Circle,
+        since: f64,
+        until: f64,
+        harm: u8
+    }
+);
+record!(
+    /// Самолёт вылетает из x, y во время since и летит прямо со скоростью vx, vy метров в секунду до until.
+    Flight {
+        x: f32,
+        y: f32,
+        height: f32,
+        vx: f32,
+        vy: f32,
+        since: f64,
+        until: f64
+    }
+);
+record!(
+    /// Всё о бое сразу. camp: где ждут начала, until: когда кончится эта часть боя, waiting: сколько людей ещё не нажали «готов».
+    Round {
+        phase: Phase,
+        until: f64,
+        place: String,
+        camp: Circle,
+        flight: Flight,
+        zone: Zone,
+        fighters: u8,
+        left: u8,
+        waiting: u8
+    }
+);
+record!(
+    /// Боец выбыл на этом месте. Место 1 у победителя.
+    Placed {
+        id: PlayerId,
+        place: u8,
+        kills: u8
+    }
+);
+record!(
+    /// driver 0 означает, что машина свободна.
+    Parked {
+        number: u8,
+        x: f32,
+        y: f32,
+        height: f32,
+        yaw: Angle,
+        driver: PlayerId
+    }
+);
+record!(Cars { cars: Vec<Parked> });
+record!(
+    /// Оружие погибшего. by: кто забрал, 0 означает, что ещё лежит.
+    Bag {
+        number: u16,
+        weapon: Weapon,
+        x: f32,
+        y: f32,
+        height: f32,
+        by: PlayerId
+    }
+);
+record!(Bags { bags: Vec<Bag> });
+record!(Bot {
+    id: PlayerId,
+    health: u8,
+    motion: Motion
+});
+record!(
+    /// Полный список ботов, которых ведёт этот браузер.
+    Herd { bots: Vec<Bot> }
+);
+record!(Healed { left: u8 });
 record!(Refused { reason: Reason });
 
 messages!(ClientMessage {
@@ -196,6 +324,14 @@ messages!(ClientMessage {
     9 => Wanted(Wanted),
     10 => Ram(Ram),
     11 => Take(Take),
+    12 => Ready(Ready),
+    13 => Board(Board),
+    14 => Park(Park),
+    15 => Heal(Heal),
+    16 => Lift(Lift),
+    17 => Lead(Lead),
+    18 => BotShoot(BotShot),
+    19 => BotTake(BotTake),
 });
 
 messages!(ServerMessage {
@@ -215,6 +351,12 @@ messages!(ServerMessage {
     14 => Wounded(Wounded),
     15 => Rammed(Rammed),
     16 => Taken(Taken),
+    17 => Round(Round),
+    18 => Placed(Placed),
+    19 => Cars(Cars),
+    20 => Bags(Bags),
+    21 => Herd(Herd),
+    22 => Healed(Healed),
 });
 
 #[cfg(test)]

@@ -6,7 +6,9 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use futures_util::{SinkExt, StreamExt};
-use spb_server::protocol::{ClientMessage, Hello, Mode, Motion, PlayerId, Ray, ServerMessage, Shot, VERSION, Weapon};
+use spb_server::protocol::{
+    ClientMessage, Game, Hello, Mode, Motion, PlayerId, Ray, ServerMessage, Shot, VERSION, Weapon,
+};
 use spb_server::wire::Angle;
 use tokio::time::{interval, sleep};
 use tokio_tungstenite::connect_async;
@@ -63,6 +65,7 @@ async fn play(url: String, index: u16, center: (f32, f32), armed: bool, totals: 
     let hello = Hello {
         version: VERSION,
         name: format!("Бот {}", index + 1),
+        game: Game::City,
     };
     socket
         .send(Message::Binary(ClientMessage::Hello(hello).encode().into()))
