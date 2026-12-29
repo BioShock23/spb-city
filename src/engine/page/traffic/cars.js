@@ -1,15 +1,17 @@
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { trafficLightState } from './signals.js';
-import { laneOffset } from './lanes.js';
-import { findBusStop, busStopShift } from './cars/bus-stops.js';
+import { createBodyCollector } from './cars/bodies.js';
 import { advanceCar, currentPath, routePoint } from './cars/car-position.js';
-import { carSpeedByClass, createCar } from './cars/car-record.js';
+import { createCar } from './cars/car-record.js';
 import { createConnectors } from './cars/connectors.js';
+import { createDriver } from './cars/driver.js';
 import { createLanePaths } from './cars/lane-paths.js';
 import { samplePath } from './cars/path-geometry.js';
 import { createRoadGraph, headingAtEnd } from './cars/road-graph.js';
 import { createRoutePlanner } from './cars/route-planner.js';
 import { createSpawner } from './cars/spawner.js';
+import { openTramDoorZones, tramBlockDistance } from './cars/tram-surroundings.js';
+import { createWalkerCollector } from './cars/walkers-ahead.js';
 import { clamp } from '../../shared/math/scalar.js';
 
 export { nodeKey } from './cars/road-graph.js';
@@ -36,7 +38,7 @@ export function createCarTraffic(env) {
     currentTime: env.time,
     beforeSpawn: env.pre,
   };
-  const { city, cars, player } = world;
+  const { city, cars } = world;
   const traffic = {
     nextId: 1,
     nextPathId: 1,
@@ -49,11 +51,10 @@ export function createCarTraffic(env) {
     arcLoad: new Map(),
     weather: null,
     time: 0,
-    trams: null,
-    bodies: null,
-    walkers: null,
-    bystanders: null,
-    tramDoorZones: null,
+    bodies: [],
+    walkers: [],
+    bystanders: [],
+    tramDoorZones: [],
   };
   const graph = createRoadGraph({ traffic, nodeIndex: env.nodeIx });
   const laneOf = createLanePaths({ traffic, graph, signals: env.SG, city });
@@ -61,6 +62,9 @@ export function createCarTraffic(env) {
   const extendRoute = createRoutePlanner({ traffic, world, graph, laneOf, connectors });
   const addCar = (lane, s, options) => createCar(traffic, world, lane, s, options);
   const spawner = createSpawner({ traffic, world, graph, laneOf, addCar });
+  const collectBodies = createBodyCollector(world);
+  const collectWalkers = createWalkerCollector(world);
+  const driveCar = createDriver({ traffic, world });
 
   const conflicts = new Map();
   const pathConflict = (first, second, hasBus) => {
@@ -155,51 +159,6 @@ export function createCarTraffic(env) {
       !(leader.gr && leader.gr.some((grant) => clusters.has(grant.cl))) &&
       vectorLength(leader.x - car.x, leader.y - car.y) < distance + car.hl + (leader.hl || 6)
     );
-  };
-  const crosswalkGrid = new Map();
-  const crosswalkCellKey = (x, y) => Math.floor(x / 16) * 8191 + Math.floor(y / 16);
-  {
-    const trafficLights = city.N.filter((poi) => poi[0] == 1);
-    const lightGrid = new Map();
-    for (const light of trafficLights) {
-      lightGrid.set(crosswalkCellKey(light[1], light[2]), [...(lightGrid.get(crosswalkCellKey(light[1], light[2])) || []), light]);
-    }
-    for (const poi of city.N) {
-      if (poi[0] != 3) {
-        continue;
-      }
-      let isSignalled = 0;
-      for (let cellDx = -2; cellDx < 3 && !isSignalled; cellDx++) {
-        for (let cellDy = -2; cellDy < 3 && !isSignalled; cellDy++) {
-          for (const light of lightGrid.get(crosswalkCellKey(poi[1] + cellDx * 16, poi[2] + cellDy * 16)) || []) {
-            if (vectorLength(light[1] - poi[1], light[2] - poi[2]) < 30) {
-              isSignalled = 1;
-            }
-          }
-        }
-      }
-      if (isSignalled) {
-        continue;
-      }
-      const key = crosswalkCellKey(poi[1], poi[2]);
-      if (crosswalkGrid.has(key)) {
-        crosswalkGrid.get(key).push(poi);
-      } else {
-        crosswalkGrid.set(key, [poi]);
-      }
-    }
-  }
-  const isNearCrosswalk = (x, y) => {
-    for (let cellDx = -1; cellDx < 2; cellDx++) {
-      for (let cellDy = -1; cellDy < 2; cellDy++) {
-        for (const crosswalk of crosswalkGrid.get(crosswalkCellKey(x + cellDx * 16, y + cellDy * 16)) || []) {
-          if (vectorLength(crosswalk[1] - x, crosswalk[2] - y) < 9) {
-            return 1;
-          }
-        }
-      }
-    }
-    return 0;
   };
   const isQueuedBehind = (car, target) => {
     for (let i = 0; car && i < 8; i++) {
@@ -303,379 +262,6 @@ export function createCarTraffic(env) {
     }
     return cache.P;
   };
-  const followAccel = (car, freeAccel, maxAccel, gap, leaderSpeed, minGap, headway) => {
-    const desiredGap = minGap + max(0, car.v * headway + (car.v * (car.v - leaderSpeed)) / 5.2);
-    return min(freeAccel, maxAccel * (1 - (desiredGap / max(0.35, gap)) ** 2));
-  };
-  const stopAccel = (car, freeAccel, maxAccel, distance, minGap) =>
-    distance < 48 ? (distance < 0.25 ? -5 : followAccel(car, freeAccel, maxAccel, distance, 0, minGap, 0.35)) : 99;
-  const parkedBodies = new WeakMap();
-  const probeSample = [0, 0, 0, 0, 0];
-  const nearBodies = [];
-  const nearWalkers = [];
-  const collectNearby = (car, bodies, walkers, bystanders, connector, range) => {
-    const foundBodies = nearBodies;
-    const foundWalkers = nearWalkers;
-    foundBodies.length = 0;
-    foundWalkers.length = 0;
-    const rangeSq = (range + 9) ** 2;
-    const hx = sin(car.yaw);
-    const hy = cos(car.yaw);
-    const minAhead = (car.cp.con && abs(car.cp.turn) > 1) || (connector && connector.con && abs(connector.turn) > 1) ? -99 : -car.hl - 1.5;
-    for (const body of bodies) {
-      if (body.o === car || abs(body.z - car.z) > 2.4) {
-        continue;
-      }
-      const dx = body.x - car.x;
-      const dy = body.y - car.y;
-      if (
-        dx * dx + dy * dy < rangeSq + (body.h > 3 ? 60 : 0) &&
-        dx * hx + dy * hy > minAhead - body.h &&
-        !(
-          car.ws > 2 &&
-          body.o.bk === car &&
-          body.o.ws > 2 &&
-          (cos(body.yaw - car.yaw) < -0.5
-            ? car.ws > 5 && car.id < body.o.id && abs(dx * hy - dy * hx) > 1.5
-            : car.why != 'red' && dx * hx + dy * hy < 0)
-        )
-      ) {
-        foundBodies.push(body);
-      }
-    }
-    for (const walker of walkers) {
-      const dx = walker[0] - car.x;
-      const dy = walker[1] - car.y;
-      if (dx * dx + dy * dy < rangeSq && abs(walker[4] - car.z) < 2) {
-        foundWalkers.push(walker);
-      }
-    }
-    if (car.cp.con || car.cp.len - car.at < range) {
-      for (const walker of bystanders) {
-        const dx = walker[0] - car.x;
-        const dy = walker[1] - car.y;
-        if (dx * dx + dy * dy < 190 && abs(walker[6] - car.z) < 2) {
-          foundWalkers.push(walker);
-        }
-      }
-    }
-  };
-  const accelForObstacles = (car, accel, freeAccel, maxAccel, range, connector, isMotorcade) => {
-    const bodies = nearBodies;
-    const walkers = nearWalkers;
-    if (bodies.length || walkers.length) {
-      let nearestBodyGap = 1000000000;
-      let walkerGap = 1000000000;
-      for (let reach = car.hl * 0.75; reach < range + car.hl; reach += 1.2) {
-        const sample = routePoint(car, car.s + reach, probeSample);
-        let shift = car.sh;
-        if (car.ob && car.v > 0.3) {
-          shift += clamp(car.shT - car.sh, -0.17 * (reach - car.hl * 0.75), 0.17 * (reach - car.hl * 0.75));
-        }
-        if (car.bs) {
-          shift += busStopShift(car, car.s + reach);
-        }
-        const px = sample[0] + sample[4] * shift;
-        const py = sample[1] - sample[3] * shift;
-        for (let i = bodies.length - 1; i >= 0; i--) {
-          const body = bodies[i];
-          const broadRadius = body.h + car.wd + body.w + 1.1;
-          if (abs(body.x - px) > broadRadius || abs(body.y - py) > broadRadius) {
-            continue;
-          }
-          const otherPath = body.o.cp;
-          const otherConnector = otherPath && (otherPath.con ? otherPath : body.o.rt[body.o.rt.indexOf(otherPath) + 1]);
-          const isMergingAhead =
-            !isMotorcade &&
-            otherConnector &&
-            connector &&
-            (otherConnector === otherPath || (body.v > 2 && !connector.cl)) &&
-            otherConnector.con &&
-            otherConnector !== connector &&
-            otherConnector.a === connector.a &&
-            otherConnector.ln === connector.ln &&
-            otherConnector.len - (otherConnector === otherPath ? body.o.at : body.o.at - otherPath.len) <
-              connector.len - (connector === car.cp ? car.at : car.at - car.cp.len) + (body.o.id < car.id ? 2 : -2) &&
-            cos(body.yaw - car.yaw) > 0.5;
-          const clearance = car.wd + body.w + (isMotorcade ? -0.04 : isMergingAhead ? 1.1 : 0.16 + 0.5 * abs(sin(body.yaw - car.yaw)));
-          if (!(abs(body.x - px) > body.h + clearance || abs(body.y - py) > body.h + clearance)) {
-            for (let k = 0; k < body.L.length; k += 2) {
-              const dx = body.L[k] - px;
-              const dy = body.L[k + 1] - py;
-              if (dx * dx + dy * dy >= clearance * clearance) {
-                continue;
-              }
-              const alongOffset = dx * sample[3] + dy * sample[4];
-              if (reach < car.hl + 0.5 && alongOffset < 0.3 && isMergingAhead && body.v > 2 && !connector.cl) {
-                accel = min(accel, (body.v - 1.5 - car.v) * 1.5);
-              }
-              if (
-                (reach < car.hl + 0.5 && alongOffset < 0.3) ||
-                (body.gh && (isMotorcade || cos(body.yaw - atan2(sample[3], sample[4])) > 0.75 || reach - car.hl < (car.v * car.v) / 12))
-              ) {
-                continue;
-              }
-              const gap = reach + max(0, alongOffset) - body.w - car.hl;
-              const headingCos = cos(body.yaw - atan2(sample[3], sample[4]));
-              const leaderSpeed = max(0, (body.v || 0) * headingCos);
-              if (!(body.o.cv === undefined && headingCos < -0.3 && body.v > 0.5 && gap > 12 && !isMotorcade)) {
-                const limit = followAccel(
-                  car,
-                  freeAccel,
-                  maxAccel,
-                  gap,
-                  leaderSpeed,
-                  isMotorcade && body.o.cv !== undefined ? 4.5 : 1.9,
-                  isMotorcade ? 0.32 : 1.15,
-                );
-                if (limit < accel) {
-                  accel = limit;
-                  car.bk = body.o;
-                  car.bb = body;
-                }
-              }
-              nearestBodyGap = min(nearestBodyGap, gap);
-              bodies.splice(i, 1);
-              break;
-            }
-          }
-        }
-        for (const walker of walkers) {
-          for (let i = walker[5] ? 2 : 0; i < 3; i++) {
-            const predictTime = walkerPredictTimes[i];
-            const dx = walker[0] + walker[2] * predictTime - px;
-            const dy = walker[1] + walker[3] * predictTime - py;
-            if (dx * dx + dy * dy < (car.wd + (walker[5] == 3 ? 0.25 : 0.85)) ** 2) {
-              if (walker[5] == 2) {
-                if (isMotorcade || car.v * car.v > 6.4 * (reach - car.hl - 1.6) + 1) {
-                  break;
-                }
-                car.zb = traffic.simTime;
-              }
-              walkerGap = min(walkerGap, reach - car.hl - 0.6);
-              break;
-            }
-          }
-        }
-        if (!bodies.length && !walkers.length) {
-          break;
-        }
-      }
-      if (walkerGap < 100000000) {
-        accel = min(accel, stopAccel(car, freeAccel, maxAccel, walkerGap, 1.4));
-        car.ph = 1;
-      } else {
-        car.ph = 0;
-      }
-    } else {
-      car.ph = 0;
-    }
-    return accel;
-  };
-  const driveCar = (car, dt, weather, time, bodies, walkers, bystanders, tramDoorZones) => {
-    const isMotorcade = car.cv !== undefined;
-    const maxAccel = isMotorcade ? 3.4 : car.bus ? 1.7 : 2.3;
-    const desiredSpeed = isMotorcade
-      ? car.vm * (car.cv ? 1.2 : 1)
-      : min(99, carSpeedByClass[car.r.c] * car.vk * (car.yl && car.yl.run ? 1.5 : 1)) * (weather.win > 0.5 ? 0.82 : 1);
-    const freeAccel = max(-2, maxAccel * (1 - (car.v / max(0.1, desiredSpeed)) ** 4));
-    let accel = freeAccel;
-    const range = min(48, 8 + car.v * 1.4 + (car.v * car.v) / 4.4);
-    if ((traffic.frameCount + car.id) & 1 && !isMotorcade && car.a0 === car.a0) {
-      accel = car.a0;
-    } else {
-      car.bk = null;
-      {
-        let base = -car.s;
-        for (const path of car.rt) {
-          for (let i = 0; i < path.lim.length; i++) {
-            const limitS = path.lim[i][0];
-            const limitSpeed = path.lim[i][1];
-            const gap = path.con ? base + limitS - 1.5 : base + limitS - 3;
-            if (!(gap < (path.con ? -3.5 : -6))) {
-              if (car.v > limitSpeed) {
-                const decel = (car.v * car.v - limitSpeed * limitSpeed) / (2 * max(0.5, gap));
-                if (gap <= 0) {
-                  accel = min(accel, -2.6);
-                } else if (decel > 1.3) {
-                  accel = min(accel, -decel);
-                }
-              } else if (gap <= 0) {
-                accel = min(accel, (limitSpeed - car.v) * 1.6);
-              }
-            }
-          }
-          base += path.len;
-          if (base > range) {
-            break;
-          }
-        }
-      }
-      const connector = car.cp.con ? car.cp : car.rt[car.rt.indexOf(car.cp) + 1];
-      collectNearby(car, bodies, walkers, bystanders, connector, range);
-      const bodies2 = nearBodies;
-      const walkers2 = nearWalkers;
-      if (bodies2.length || walkers2.length) {
-        accel = accelForObstacles(car, accel, freeAccel, maxAccel, range, connector, isMotorcade);
-      } else {
-        car.ph = 0;
-      }
-      if (!isMotorcade && (car.ob || (car.bk && car.v < 9))) {
-        planDetour(car);
-      }
-      for (const zone of tramDoorZones) {
-        const dx = car.x - zone[0];
-        const dy = car.y - zone[1];
-        const along = dx * zone[2] + dy * zone[3];
-        const side = dx * zone[3] - dy * zone[2];
-        if (
-          side > 1.4 &&
-          side < 9 &&
-          along < -car.hl &&
-          along > -car.hl - 26 &&
-          sin(car.yaw) * zone[2] + cos(car.yaw) * zone[3] > 0.7 &&
-          !isMotorcade
-        ) {
-          const gap = -along - car.hl;
-          if (car.v * car.v < 2 * 5.5 * gap || gap < 3) {
-            accel = min(accel, stopAccel(car, freeAccel, maxAccel, gap, 0.6));
-          }
-        }
-      }
-      car.rd = 0;
-      if (car.end) {
-        let remaining = -car.s - car.hl;
-        for (const path of car.rt) {
-          remaining += path.len;
-        }
-        accel = min(accel, stopAccel(car, freeAccel, maxAccel, remaining - 0.6, 0.5));
-      }
-      if (isMotorcade) {
-        const junction = car.q;
-        if (junction && car.why == 'busy' && car.v * car.v < 14 * max(0.3, junction.d)) {
-          accel = min(accel, stopAccel(car, freeAccel, maxAccel, junction.d - 0.4, 0.5));
-        }
-      } else {
-        const junction = car.q;
-        if (junction) {
-          const stopDistance = junction.sig && junction.line < junction.d ? junction.line : junction.d - 0.4;
-          if (junction.red && stopDistance > 7 && car.v > 3) {
-            const secondsToGreen = (((junction.ph0 ?? 0) - ((time / 30) % 1) + 2.56) % 1) * 30;
-            const glideSpeed = max(3, stopDistance / max(1, secondsToGreen));
-            if (car.v > glideSpeed) {
-              accel = min(accel, max(-1.7, (glideSpeed - car.v) * 0.6 - 0.3));
-            }
-          }
-          if (car.v * car.v < 2 * 7.5 * max(0.3, stopDistance) || car.v < 2) {
-            accel = min(accel, stopAccel(car, freeAccel, maxAccel, stopDistance, 0.5));
-            if (stopDistance < 14) {
-              car.rd = junction.red;
-            }
-          } else if (junction.red || junction.d > 0) {
-            accel = min(accel, -6.5);
-          }
-        }
-        let base = -car.s - car.hl;
-        for (const path of car.rt) {
-          for (let i = 0; i < path.sg.length; i++) {
-            const stopS = path.sg[i][0];
-            const phase = path.sg[i][1];
-            const gap = base + stopS;
-            if (car.jam || gap < -0.6 || gap > 45 || (junction && gap >= junction.line - 0.1)) {
-              continue;
-            }
-            const lightState = trafficLightState(time, phase);
-            const grant = lightState != 2 && car.gr.find((grant) => grant.Z.includes(path) || grant.st === path);
-            if (grant) {
-              if (
-                gap < (car.v < 1 ? -0.3 : 0.5) ||
-                car.v * car.v > max(1, 2 * 4.1 * gap) ||
-                grant.Z.includes(car.cp) ||
-                (car.gr.some((grant) => grant.Z.includes(car.cp)) && stopS < car.hl * 2 + 3)
-              ) {
-                continue;
-              }
-              car.gr = car.gr.filter((grant2) => {
-                if (grant2.Z !== grant.Z) {
-                  return 1;
-                }
-                grant2.cl.in.delete(car);
-              });
-              accel = min(accel, stopAccel(car, freeAccel, maxAccel, gap, 0.5));
-              continue;
-            }
-            if (lightState != 2 && car.v * car.v < 2 * (lightState ? 4.2 : 7) * max(0.1, gap)) {
-              accel = min(accel, stopAccel(car, freeAccel, maxAccel, gap, 0.5));
-              if (gap < 14) {
-                car.rd = 1;
-              }
-            }
-          }
-          base += path.len;
-          if (base > 50) {
-            break;
-          }
-        }
-      }
-      if ((car.bus || car.k == 4) && !isMotorcade && (car.bs || findBusStop(car), car.bs)) {
-        const toBusStop = car.bs.o - car.s;
-        if (car.dw === 0) {
-          if (toBusStop < 0.9 && car.v < 0.25) {
-            car.dw = car.bus ? 7 + car.c * 4 : 3 + car.c * 2;
-          } else if (toBusStop > -1) {
-            accel = min(accel, stopAccel(car, freeAccel, maxAccel, toBusStop + 0.35, 0.3));
-          }
-        } else if (car.dw > 0) {
-          accel = -3;
-          car.dw -= dt * (isMotorcade ? 1 : 2);
-          if (car.dw <= 0) {
-            if (
-              (car.dx = (car.dx || 0) + 1) < 5 &&
-              cars.some((other) => {
-                if (other === car || other.v < 1.5) {
-                  return 0;
-                }
-                const dx = other.x - car.x;
-                const dy = other.y - car.y;
-                const ahead = dx * sin(car.yaw) + dy * cos(car.yaw);
-                const side = dx * cos(car.yaw) - dy * sin(car.yaw);
-                return ahead < car.hl && ahead > -22 && side < 1 && side > -3.6 && cos(other.yaw - car.yaw) > 0.7;
-              })
-            ) {
-              car.dw = 1.2;
-            } else {
-              car.dw = -1;
-              car.dx = 0;
-            }
-          }
-        }
-        if (toBusStop < -24 || (car.dw == 0 && toBusStop < -2)) {
-          car.last = car.bs.id;
-          car.bs = null;
-        }
-      }
-      if (car.yl) {
-        accel = min(accel, sirenYieldAccel(car, dt));
-      }
-      car.a0 = accel;
-    }
-    if (car.mel > 0) {
-      car.mel -= dt;
-      accel = min(accel, car.v > (isMotorcade ? 6 : 2) ? -4.2 : -0.1);
-    }
-    accel = clamp(accel, -7.5, 2.4);
-    car.ac += clamp(accel - car.ac, -26 * dt, (car.ac < 0 ? 14 : 4) * dt);
-    if (accel < -3) {
-      car.ac = min(car.ac, accel * 0.8);
-    }
-    car.v += car.ac * dt;
-    if (car.v < 0.02 && accel <= 0.05) {
-      car.v = 0;
-      car.ac = min(0, car.ac);
-    }
-    car.v = max(0, car.v);
-    car.nv = car.v;
-  };
   /** отмечает машины этого шага и считает, сколько их на каждом направлении дороги */
   const countCarsOnRoads = () => {
     const { arcLoad, simTime } = traffic;
@@ -693,7 +279,7 @@ export function createCarTraffic(env) {
   function tick(dt) {
     traffic.simTime += dt;
     traffic.frameCount++;
-    const weather = (traffic.weather = world.currentWeather());
+    traffic.weather = world.currentWeather();
     const time = (traffic.time = world.currentTime());
     countCarsOnRoads();
     spawner.updateDemand(dt);
@@ -704,180 +290,11 @@ export function createCarTraffic(env) {
       spawner.spawnMissingCars();
     }
     const trams = world.trams();
-    const bodies = [];
-    const makeBody = (owner, x, y, yaw, halfLength, halfWidth, body) => {
-      const hx = sin(yaw);
-      const hy = cos(yaw);
-      const circleCount = Math.ceil(halfLength / 1.35);
-      const spacing = ((halfLength - halfWidth) / max(1, circleCount - 1)) * 2;
-      if (!body || body.L.length != circleCount * 2) {
-        body = {
-          o: owner,
-          x,
-          y,
-          z: 0,
-          yaw,
-          v: 0,
-          L: new Array(circleCount * 2).fill(0),
-          w: halfWidth,
-          h: halfLength,
-          gh: 0,
-        };
-      }
-      const points = body.L;
-      for (let i = 0; i < circleCount; i++) {
-        const offset = circleCount > 1 ? -(halfLength - halfWidth) + spacing * i : 0;
-        points[i * 2] = x + hx * offset;
-        points[i * 2 + 1] = y + hy * offset;
-      }
-      body.o = owner;
-      body.x = x;
-      body.y = y;
-      body.z = owner.z || 0;
-      body.yaw = yaw;
-      body.v = owner.v;
-      body.w = halfWidth;
-      body.h = halfLength;
-      return body;
-    };
-    for (const car of cars) {
-      bodies.push((car.bd = makeBody(car, car.x, car.y, car.yaw, car.hl, car.wd, car.bd)));
-    }
-    for (const parked of world.parkedCars) {
-      if (parked.on !== 0) {
-        let body = parkedBodies.get(parked);
-        if (!body || body.x !== parked.x || body.y !== parked.y || body.yaw !== parked.yaw || body.z !== (parked.z || 0)) {
-          parkedBodies.set(
-            parked,
-            (body = makeBody(
-              {
-                v: 0,
-                z: parked.z || 0,
-                still: 1,
-              },
-              parked.x,
-              parked.y,
-              parked.yaw,
-              2.3,
-              1,
-            )),
-          );
-        }
-        bodies.push(body);
-      }
-    }
-    {
-      const playerCar = world.playerCar && world.playerCar();
-      if (playerCar) {
-        bodies.push(
-          makeBody(
-            {
-              v: abs(playerCar.v),
-              z: playerCar.g || 0,
-              still: 1,
-            },
-            playerCar.x,
-            playerCar.y,
-            playerCar.a,
-            2.3,
-            0.98,
-          ),
-        );
-      }
-    }
-    for (const tram of trams) {
-      if (tram.sec) {
-        for (const section of tram.sec) {
-          bodies.push(
-            makeBody(
-              {
-                v: tram.v,
-                z: tram.z || 0,
-                tram,
-              },
-              section[0],
-              section[1],
-              section[2],
-              6.6,
-              1.28,
-            ),
-          );
-        }
-      }
-    }
-    for (const tram of trams) {
-      if (tram.sec && tram.v > 1 && tram.d < 450) {
-        for (const seconds of [0.8, 1.6]) {
-          const s = tram.s + tram.v * seconds;
-          const point = trams.at(tram, s);
-          const behind = trams.at(tram, s - 2);
-          const ghost = makeBody(
-            {
-              v: tram.v,
-              z: tram.z || 0,
-              tram,
-            },
-            point[0],
-            point[1],
-            atan2(point[0] - behind[0], point[1] - behind[1]),
-            1.3,
-            1.28,
-          );
-          ghost.gh = 1;
-          bodies.push(ghost);
-        }
-      }
-    }
-    const walkers = [];
-    const bystanders = [];
-    for (const man of world.people) {
-      if (man.or) {
-        const record = man.pr_ || (man.pr_ = [0, 0, 0, 0, 0]);
-        record[0] = man.x;
-        record[1] = man.y;
-        record[2] = sin(man.yaw || 0) * man.v;
-        record[3] = cos(man.yaw || 0) * man.v;
-        record[4] = man.z || 0;
-        walkers.push(record);
-      } else if (man.wt > 0.5) {
-        const hx = sin(man.yaw || 0);
-        const hy = cos(man.yaw || 0);
-        if (man.zx !== man.x) {
-          man.zx = man.x;
-          man.zz = isNearCrosswalk(man.x + hx * 4, man.y + hy * 4);
-        }
-        if (man.zz) {
-          for (const distance of [2.4, 4.8, 7.2]) {
-            walkers.push([man.x + hx * distance, man.y + hy * distance, 0, 0, man.z || 0, 2]);
-          }
-        }
-      } else {
-        const record = man.pq_ || (man.pq_ = [0, 0, 0, 0, 0, 3]);
-        record[0] = man.x;
-        record[1] = man.y;
-        record[6] = man.z || 0;
-        bystanders.push(record);
-      }
-    }
-    const crowd = world.tramPassengers();
-    if (crowd) {
-      for (const person of crowd.TP) {
-        if (person.st == 'go' || person.st == 'off') {
-          walkers.push([person.x, person.y, 0, 0, person.z || 0]);
-        }
-      }
-    }
-    if (world.isPlayerWalking()) {
-      walkers.push([player.x, player.y, 0, 0, (player.g || 0) - 0.15, 1]);
-    }
-    const tramDoorZones = trams
-      .filter((tram) => tram.sec && (tram.dr > 0.02 || (tram.wait > 0 && tram.v < 2 && !tram.no)) && tram.d < 260)
-      .map((tram) => {
-        const [x, y, yaw] = tram.sec[1];
-        const hx = sin(yaw);
-        const hy = cos(yaw);
-        return [x - hx * 7, y - hy * 7, hx, hy];
-      });
+    traffic.bodies = collectBodies(trams);
+    traffic.walkers = [];
+    traffic.bystanders = [];
+    collectWalkers(traffic.walkers, traffic.bystanders);
+    traffic.tramDoorZones = openTramDoorZones(trams);
     if (traffic.frameCount & 1) {
       for (const car of cars) {
         if (car.q) {
@@ -1210,192 +627,13 @@ export function createCarTraffic(env) {
       }
     }
     for (const car of cars) {
-      driveCar(car, dt, weather, time, bodies, walkers, bystanders, tramDoorZones);
+      driveCar(car, dt);
     }
     for (const car of cars) {
       advanceCar(car, dt);
     }
     spawner.removeFarCars(dt);
   }
-  const planDetour = (car) => {
-    if (car.ob) {
-      const obstacle = car.ob;
-      const dx = obstacle.x - car.x;
-      const dy = obstacle.y - car.y;
-      const ahead = dx * sin(car.yaw) + dy * cos(car.yaw);
-      const isStill = obstacle.o.still || obstacle.o.dw > 0 || (obstacle.o.v || 0) < 0.4;
-      if (obstacle.o.bd) {
-        car.ob = obstacle.o.bd;
-      }
-      if (
-        car.yl ||
-        car.cp.con ||
-        ahead < -(obstacle.h + car.hl + 0.6) ||
-        (!isStill && ahead > obstacle.h + car.hl + 1) ||
-        ((car.obt += 0.07) > 25 && car.v < 0.3)
-      ) {
-        car.ob = null;
-        if (!car.yl || car.yl.run) {
-          car.shT = 0;
-        }
-      }
-      return;
-    }
-    const blockerBody = car.bb;
-    if (
-      !blockerBody ||
-      blockerBody.o !== car.bk ||
-      car.yl ||
-      car.bs ||
-      car.cp.con ||
-      car.cp.ln < 0 ||
-      blockerBody.v > 0.15 ||
-      !(blockerBody.o.still || blockerBody.o.dw > 0)
-    ) {
-      return;
-    }
-    const lane = car.cp;
-    const road = car.r;
-    const dx = blockerBody.x - car.x;
-    const dy = blockerBody.y - car.y;
-    const ahead = dx * sin(car.yaw) + dy * cos(car.yaw);
-    if (
-      ahead < 0 ||
-      ahead > 45 ||
-      lane.len - car.at < ahead + blockerBody.h + car.hl + 5 ||
-      (car.q && car.q.line < ahead + blockerBody.h + car.hl + 3)
-    ) {
-      return;
-    }
-    const sample = routePoint(car, car.s + ahead);
-    const side = (blockerBody.x - sample[0]) * sample[4] - (blockerBody.y - sample[1]) * sample[3];
-    const shift = side - blockerBody.w - car.wd - 0.35;
-    if (shift > -0.25 || shift < -3.4) {
-      return;
-    }
-    const laneOffset2 = -laneOffset(road, car.dir, lane.ln) * car.dir;
-    const leftEdge = road.ow ? -road.w / 2 + 0.4 : 0;
-    const crossesCenter = laneOffset2 + shift - car.wd < leftEdge;
-    if (!(road.ow && crossesCenter) && !(crossesCenter && laneOffset2 + shift - car.wd < -road.w / 2 + 1.2)) {
-      for (const other of cars) {
-        if (other === car || other === blockerBody.o) {
-          continue;
-        }
-        const dx = other.x - car.x;
-        const dy = other.y - car.y;
-        const ahead2 = dx * sample[3] + dy * sample[4];
-        const side = dx * sample[4] - dy * sample[3];
-        if (sin(other.yaw) * sample[3] + cos(other.yaw) * sample[4] < -0.3) {
-          if (crossesCenter && ahead2 > -6 && ahead2 < ahead + 30 + other.v * 7 && side > -7 && side < 2) {
-            return;
-          }
-        } else if (
-          side < -0.9 &&
-          side > shift - other.wd - car.wd - 0.3 &&
-          ahead2 > -12 - max(0, other.v - car.v) * 3 &&
-          ahead2 < ahead + blockerBody.h + car.hl + 4
-        ) {
-          return;
-        }
-      }
-      for (const tram of world.trams()) {
-        if (
-          tram.sec &&
-          tram.sec.some((section) => {
-            const dx = section[0] - car.x;
-            const dy = section[1] - car.y;
-            const ahead2 = dx * sample[3] + dy * sample[4];
-            const side = dx * sample[4] - dy * sample[3];
-            return ahead2 > -30 && ahead2 < ahead + 45 && side < 0 && side > shift - 2.4;
-          })
-        ) {
-          return;
-        }
-      }
-      car.ob = blockerBody;
-      car.obt = 0;
-      car.shT = shift;
-    }
-  };
-  const sirenYieldAccel = (car, dt) => {
-    if (
-      car.yl.run ||
-      car.cp.cl ||
-      car.gr.some((grant) => car.rt.indexOf(grant.Z[0]) <= car.rt.indexOf(car.cp) + 1 && car.cp.len - car.at < car.hl + 3)
-    ) {
-      return 99;
-    }
-    if (car.gr.length) {
-      for (const grant of car.gr) {
-        grant.cl.in.delete(car);
-      }
-      car.gr = [];
-    }
-    return abs(car.shT - car.sh) > 0.15 ? (3.2 - car.v) * 1.4 : -2.6;
-  };
-  const tramBlockDistance = (tram) => {
-    const range = min(46, 9 + tram.v * 1.2 + (tram.v * tram.v) / 2.6);
-    const clearDistance = 1000000000;
-    const trams = world.trams();
-    const nearCars = cars.filter(
-      (car) => vectorLength(car.x - tram.x, car.y - tram.y) < range + 9 && car.bd && abs(car.z - (tram.z || 0)) < 2.4,
-    );
-    const motorcadePoints = [];
-    for (const car of cars) {
-      if (car.cv !== undefined && vectorLength(car.x - tram.x, car.y - tram.y) < 110) {
-        for (let reach = -car.hl; reach < 30 + car.v * 2.2; reach += 2.5) {
-          const point = routePoint(car, max(0, car.s + reach));
-          if (vectorLength(point[0] - tram.x, point[1] - tram.y) < range + 9) {
-            motorcadePoints.push(point);
-          }
-        }
-      }
-    }
-    const futurePoints = [];
-    for (const car of nearCars) {
-      if (car.v > 1) {
-        for (const seconds of [0.5, 1, 1.6]) {
-          const ahead = car.hl + car.v * seconds;
-          if (car.q && ahead > car.q.d + car.hl) {
-            break;
-          }
-          futurePoints.push(routePoint(car, car.s + ahead));
-        }
-      }
-    }
-    if (!nearCars.length && !motorcadePoints.length) {
-      return clearDistance;
-    }
-    for (let distance = 1; distance < range; distance += 1.6) {
-      const tramPoint = trams.at(tram, tram.s + distance);
-      for (const point of futurePoints) {
-        const dx = point[0] - tramPoint[0];
-        const dy = point[1] - tramPoint[1];
-        if (dx * dx + dy * dy < 4.4) {
-          return distance - 3;
-        }
-      }
-      if (distance > 4 + (tram.v * tram.v) / 5) {
-        for (const point of motorcadePoints) {
-          const dx = point[0] - tramPoint[0];
-          const dy = point[1] - tramPoint[1];
-          if (dx * dx + dy * dy < 6.2 && abs(point[3] * tram.hx + point[4] * tram.hy) < 0.85) {
-            return distance - 1.5;
-          }
-        }
-      }
-      for (const car of nearCars) {
-        for (let i = 0; i < car.bd.L.length; i += 2) {
-          const dx = car.bd.L[i] - tramPoint[0];
-          const dy = car.bd.L[i + 1] - tramPoint[1];
-          if (dx * dx + dy * dy < (1.48 + car.wd) ** 2) {
-            return distance - car.wd;
-          }
-        }
-      }
-    }
-    return clearDistance;
-  };
   const isSpotFree = (x, y) => !cars.some((car) => vectorLength(car.x - x, car.y - y) < 9 + car.bus);
   const resetTraffic = () => {
     graph.clearJunctions();
@@ -1418,7 +656,7 @@ export function createCarTraffic(env) {
     },
     step,
     reset: resetTraffic,
-    block: tramBlockDistance,
+    block: (tram) => tramBlockDistance(world, tram),
     free: isSpotFree,
     edges: graph.roadEdges,
     ins: graph.inArcs,
