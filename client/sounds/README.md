@@ -29,6 +29,9 @@
 - `gull-*.m4a`: https://freesound.org/s/317676/ (nikitralala)
 - `crow-*.m4a`: серая ворона, https://freesound.org/s/741366/ (Mish7913)
 - `sparrow-*.m4a`: https://freesound.org/s/628951/ (Kimskell)
+- `car-roll.m4a` (шины): https://freesound.org/s/726114/ (KVV_Audio), `car-wet.m4a` (мокрый асфальт): https://freesound.org/s/462862/ (Breviceps), `car-idle.m4a` (мотор): https://freesound.org/s/522225/ (Nox_Sound)
+- `tram.m4a`: трамвай на стрелке, https://freesound.org/s/698204/ (alexdarek), `tram-bell.m4a`: https://freesound.org/s/497561/ (16HPanskaWillheimova)
+- `step-stone-*.m4a`: https://freesound.org/s/205817/ (Yuval), `step-grass-*.m4a`: https://freesound.org/s/846017/ (outoftheboxcm), `step-snow-*.m4a`: https://freesound.org/s/553122/ (MPTSound)
 
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.
 
