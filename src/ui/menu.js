@@ -1,5 +1,5 @@
 import { cityEnabled } from '../engine/shared/driving/enabled.js';
-import { addVehicleMenu } from '../engine/page/driving/garage.js';
+import { addCars } from './menu/cars.js';
 import { listKeys } from './menu/hints.js';
 import { listenKeyboard } from './menu/keyboard.js';
 import { buildLayout, find, renderKeys } from './menu/layout.js';
@@ -10,7 +10,7 @@ const CITY_OFFER = ['Город в твоих руках', 'катер, полё
 const BATTLE_OFFER = ['Меню', 'карта, звук, выход в город'];
 
 export const startMenu = (game, { allows = () => true } = {}) => {
-  if (cityEnabled && allows('vehicle')) addVehicleMenu(game);
+  if (cityEnabled && allows('vehicle')) addCars(game);
   if (!matchMedia('(pointer:fine)').matches) return;
   const [canvas, search, hint] = [find('#c'), find('#q'), find('#hint')];
   const { legend, tips, more } = buildLayout(allows('events') ? CITY_OFFER : BATTLE_OFFER);

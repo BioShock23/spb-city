@@ -5,7 +5,6 @@ const MENU_ONLY_KEYS = new Set(['H', 'Q']);
 const ARMED_MODES = new Set(['walk', 'roof', 'top', 'boat']);
 
 const AIM_KEY = { names: ['ПКМ'], label: 'целиться' };
-const CAR_KEY = { names: ['Z'], label: 'сесть в машину' };
 const LOW_KEY = { names: ['C'], label: 'присесть, на бегу подкат' };
 const DASH_KEY = { names: ['Shift', 'Shift'], label: 'рывок' };
 const WEAPON_KEYS = [
@@ -14,6 +13,14 @@ const WEAPON_KEYS = [
   { names: ['R'], label: 'перезарядить' },
   { names: ['1', '2'], label: 'оружие' },
   { names: ['E'], label: 'открыть ящик' },
+];
+/** Короткие слова: подсказка на экране занимает один ряд. */
+const WALK_TIPS = [
+  { names: ['Shift'], label: 'бег' },
+  { names: ['Пробел'], label: 'прыжок' },
+  { names: ['C'], label: 'подкат' },
+  { names: ['ПКМ'], label: 'прицел' },
+  { names: ['Z'], label: 'машина' },
 ];
 const COMMON_KEYS = [
   { names: ['T'], label: 'сменить время', action: 'time' },
@@ -36,6 +43,6 @@ export const listKeys = (hint, mode, allows = () => true) => {
   const main = own.filter(({ names }) => !MENU_ONLY_KEYS.has(names[0])).slice(0, TIP_KEYS);
   return {
     legend: [...own, ...(walking ? [DASH_KEY, LOW_KEY] : []), ...(ARMED_MODES.has(mode) ? WEAPON_KEYS : []), ...COMMON_KEYS.filter(({ action }) => !action || allows(action))],
-    tips: walking ? [...main, LOW_KEY, AIM_KEY, CAR_KEY] : main,
+    tips: walking ? WALK_TIPS : main,
   };
 };

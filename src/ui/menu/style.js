@@ -40,21 +40,33 @@ export const STYLE = `
 #menu .g button.on{background:#fff;color:#14171a}
 #menu #mm button{min-height:78px;padding-top:15px!important;font-size:13px}
 #menu #mm button::before{width:30px;height:30px}
-.battle #menu .bar{justify-content:flex-end}
-.battle #menu .g .last{display:block}
-.battle #menu #ma{grid-auto-columns:150px}
+.battle #menu{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:min(440px,calc(100vw - 32px));box-sizing:border-box}
+.battle #menu .g{order:-1}
+.battle #menu .g .last{display:block;margin:0;padding:0;border:0}
+.battle #menu :is(#mm,#mk){display:none!important}
+.battle #menu .bar{display:block}
+.battle #menu #mi{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.battle #menu #mi button{flex-direction:column;justify-content:flex-start;gap:6px;width:auto;height:64px;padding:11px 3px 8px;font-size:12px;line-height:1.2;color:#dfe3e7;background:none}
+.battle #menu #mi button::after{content:attr(aria-label)}
+.battle #menu #mi button:hover{background:rgba(255,255,255,.1);color:#fff}
+.battle #menu .keys{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:9px 16px;margin-top:6px;padding:14px 6px 4px}
 #menu:has(#res.on) :is(.g,.keys){display:none}
 #menu .g kbd{display:block;position:absolute;right:7px;top:6px;margin:0;padding:0;font-size:10px;font-weight:600;opacity:.45}
 #menu #mi{display:flex;gap:8px}
 #menu #mi button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.08);color:#fff}
 #menu #mi button:hover{background:rgba(255,255,255,.18)}
+#menu #credits{display:flex;gap:14px;margin-top:12px;font-size:11px;opacity:.45}
+#menu #credits a{color:inherit;text-decoration:none}
+#menu #credits a:hover{text-decoration:underline}
+#menu:has(#res.on) #credits{display:none}
 #menu .keys{margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.09);justify-content:flex-start}
 
 .keys{display:flex;flex-wrap:wrap;gap:7px 16px;font-size:12px;color:#dfe3e7}
 .keys span{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .keys kbd{min-width:20px;height:20px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(255,255,255,.16);color:#fff;font:600 11px/1 inherit;font-family:inherit}
 #tips{position:fixed;z-index:1;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;width:max-content;max-width:min(640px,calc(100vw - 770px));padding:7px 14px 11px;border-radius:14px;background:rgba(14,16,19,.6);pointer-events:none}
-#tips .keys{justify-content:center}
+/* лишнее уходит во второй ряд, а его не видно */
+#tips .keys{justify-content:center;gap:7px 12px;height:20px;overflow:hidden}
 #more{display:flex;align-items:center;gap:9px;padding:5px 9px;border-radius:9px;color:#fff;font-size:13px;line-height:1.3;white-space:nowrap;pointer-events:auto}
 #more:hover{background:rgba(255,255,255,.12)}
 #more kbd{height:22px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px;background:#ffce54;color:#14171a;font:700 12px/1 system-ui,sans-serif}
