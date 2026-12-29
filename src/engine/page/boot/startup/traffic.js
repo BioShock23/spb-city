@@ -3,7 +3,7 @@ import { projectLonLat } from '../../../shared/city/grid.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { groundHeightAt, groundHeightState, isWaterAt, roadDeckHeightAt } from '../../city/ground-height.js';
 import { createTramPassengers } from '../../people/tram-passengers.js';
-import { walkers } from '../../people/walkers/kit.js';
+import { walkers, walkersState } from '../../people/walkers/kit.js';
 import { isInsideBuilding } from '../../player/collision.js';
 import { fadeThrough, leaveMetro, metroModeState } from '../../player/metro-mode.js';
 import { placementState, player } from '../../player/placement.js';
@@ -139,6 +139,14 @@ export function setUpShips() {
   ]) {
     streetTrafficState.ships.berth(x, y, shipKind);
   }
+}
+
+/** бой идёт в пустом городе: из машин на улицах только стоящие, на площадях никого */
+export function emptyStreets() {
+  const { trams, ships, carTraffic } = streetTrafficState;
+  trams.step = ships.step = carTraffic.step = () => {};
+  ships.length = ships.moor.length = 0;
+  walkersState.crowd.plaza = () => [];
 }
 
 /** станции и поезда метро */

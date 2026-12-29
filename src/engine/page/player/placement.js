@@ -1,3 +1,4 @@
+import { hooks } from '../../../game.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { tileIndexAt } from '../../shared/city/grid.js';
 import { quality } from '../boot/quality.js';
@@ -292,6 +293,9 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
 }
 
 export const requestMode = (mode) => {
+  if (!hooks.allows(mode, placementState.playerMode)) {
+    return;
+  }
   vehicleModesState.isCarRequested = 0;
   if (frameStats) {
     frameStats.note(mode);

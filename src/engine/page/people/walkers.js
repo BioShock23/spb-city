@@ -22,7 +22,7 @@ export function drawPeople(dt) {
     hooks
       .showCrowd(tramModeState.tramPassengers ? walkers.concat(tramModeState.tramPassengers.TP) : walkers)
       .concat(
-        player.y3 < 70 ? updateSitters() : [],
+        player.y3 < 70 && !hooks.battle ? updateSitters() : [],
         walkersState.crowd.plaza(dt, crowdFactor('man', currentSky) * gs.crowd, isPlazaSpotFree),
         walkersState.crowd.ex,
       ),

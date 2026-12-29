@@ -1125,3 +1125,30 @@ test('Step_NobodySlides_DoesNotCreateSound', async () => {
   // Assert
   assert.equal(sound.outputs.length, 0);
 });
+
+test('Strike_AnchoredCar_StaysOnPlace', () => {
+  // Arrange
+  const car = standing({ anchored: true });
+  game.still.push(car);
+
+  // Act
+  const blow = ram(car, 12);
+
+  // Assert
+  assert.equal(blow, null);
+  assert.deepEqual([car.y, crash.bodies.length], [4.4, 0]);
+});
+
+test('ClearParked_CarStandsInsideParked_HidesOnlyThatOne', () => {
+  // Arrange
+  const cell = { o: [0, 0], park: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED], pk: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED] };
+  game.det.set(game.tileOf(250, 250), cell);
+  const { version } = crash;
+
+  // Act
+  crash.clearParked([standing({ x: 10.4, y: 11, anchored: true })]);
+
+  // Assert
+  assert.deepEqual([cell.park[0] > 1e6, cell.pk[0] > 1e6, cell.park[4]], [true, true, 13]);
+  assert.ok(crash.version > version);
+});

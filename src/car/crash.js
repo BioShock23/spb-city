@@ -132,6 +132,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
       car.rv += clamp(right * 0.09, -0.6, 0.6);
       return [player.vx, player.vy, hit];
     },
+    clearParked: wrecks.clearParked,
     /** Толкает тело, в которое въехала машина из другой игры. */
     shove(body, push) {
       const strength = strengthOf(push);
