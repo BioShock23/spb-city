@@ -4,10 +4,11 @@ const FAR = 250;
 export const NEVER = 0.001;
 export const UNDERGROUND = -60;
 
-/** Сцена движка с готовыми фигурами: строится рядом с игроком и перестраивается, когда он ушёл далеко. */
+/** Сцена движка с готовыми фигурами: строится рядом с игроком и перестраивается, когда он ушёл далеко. moving: место на улице она не занимает. */
 export const createStage = (game, place) => {
   const entry = { d: place, on: false, S: null, t: -1, away: 0, seen: 0 };
   let base = 0;
+  place.moving = true;
 
   const scene = () => (entry.S && !entry.S.bad ? entry.S : null);
   const man = (slot) => scene()?.men[slot];

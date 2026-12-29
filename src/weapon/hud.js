@@ -1,9 +1,11 @@
 import { WEAPONS } from './catalog.js';
 import { MARKS } from './crosshair.js';
-import { STYLE } from './hud-style.js';
+import { BATTLE_STYLE, STYLE } from './hud-style.js';
 import { ICONS } from './icons.js';
 
 const IDLE_AFTER = 2500;
+
+const CROSS = '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
 
 const createElement = (tag, id, html = '') => {
   const element = Object.assign(document.createElement(tag), { id, hidden: true });
@@ -27,9 +29,18 @@ const createElements = () => {
   return { canvas, crosshair, list, counter, crate, loot };
 };
 
+/** Запас аптечек под списком оружия. */
+const createKitsRow = () => {
+  document.head.append(Object.assign(document.createElement('style'), { textContent: BATTLE_STYLE }));
+  const row = createElement('div', 'kits', `${CROSS}<b></b><kbd>4</kbd>`);
+  row.setAttribute('aria-label', 'Аптечки');
+  return row;
+};
+
 /** Экран оружия: холст, перекрестье, список оружия, счётчик патронов, метка ящика и предложение открыть его. */
 export const createHud = () => {
   const { canvas, crosshair, list, counter, crate, loot } = createElements();
+  let kits = null;
   let [selected, carried, changedAt, counted, marked] = [undefined, '', 0, '', ''];
 
   const showSlots = (slots) => {
@@ -37,6 +48,7 @@ export const createHud = () => {
     [carried, selected] = [slots.join(), undefined];
     list.innerHTML = slots.map(slotButton).join('');
     list.prepend(counter);
+    if (kits) list.append(kits);
   };
 
   return {
@@ -54,6 +66,11 @@ export const createHud = () => {
         for (const button of list.querySelectorAll('button')) button.classList.toggle('on', button.dataset.weapon === name);
       }
       list.classList.toggle('idle', now - changedAt > IDLE_AFTER);
+    },
+    showKits(count) {
+      if (!kits) list.append((kits = createKitsRow()));
+      kits.hidden = !count;
+      if (kits.children[1].textContent !== `${count}`) kits.children[1].textContent = count;
     },
     hideCounter() {
       counter.hidden = true;
