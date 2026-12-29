@@ -2,7 +2,8 @@ import { find } from './layout.js';
 
 const ESCAPE_PAUSE = 300;
 
-export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, search, { searchable = true } = {}) => {
+/** search: поле поиска или null, если искать нельзя. */
+export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, search) => {
   const take = (event) => {
     event.preventDefault();
     event.stopImmediatePropagation();
@@ -34,6 +35,6 @@ export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, sea
     if (typing && code === 'Enter' && find('#res button')) setTimeout(() => close({ resume: true }));
     if (code === 'Tab') toggle(event);
     else if (code === 'Escape' && !typing) escape(event);
-    else if (searchable && (code === 'Slash' || code === 'Enter') && !typing && !target.closest?.('button')) startSearch(event);
+    else if (search && (code === 'Slash' || code === 'Enter') && !typing && !target.closest?.('button')) startSearch(event);
   }, true);
 };

@@ -1,4 +1,3 @@
-import { hooks } from '../../../../game.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.js';
 import { timeOfDayPresets } from '../../render/time-of-day.js';
@@ -29,7 +28,7 @@ export function setupSavedWalk() {
   try {
     lastWalk = JSON.parse(localStorage.getItem('spbp'));
   } catch {}
-  if (!hooks.battle && canReturnTo(lastWalk)) {
+  if (canReturnTo(lastWalk)) {
     if (!isFiniteNumber(lastWalk.a)) {
       lastWalk.a = 0;
     }
@@ -59,7 +58,7 @@ export function setupSavedWalk() {
     if (!isContextLost) {
       saveResumeState();
     }
-    if (!(hooks.battle || !placementState.hasEntered || placementState.playerMode == 'intro' || isMapOpen)) {
+    if (!(!placementState.hasEntered || placementState.playerMode == 'intro' || isMapOpen)) {
       try {
         localStorage.setItem(
           'spbp',

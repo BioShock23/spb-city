@@ -37,7 +37,7 @@ import { setUpSky, setUpWater, setUpWaterSpray } from './startup/sky-and-water.j
 import { chooseStartCenter, enterStartPlace, showIntroPlace } from './startup/start-place.js';
 import { setUpCrowd, setUpGrass, setUpGulls, setUpParkAnimals, setUpPlaceScenes, setUpStreetCats } from './startup/street-life.js';
 import { pauseWorkersWhenHidden, releaseMemoryOnExit, startFirstTileWorkers } from './startup/tile-workers.js';
-import { setUpCarTraffic, setUpMetro, setUpMotorcade, setUpShips, setUpTramPassengers } from './startup/traffic.js';
+import { emptyStreets, setUpCarTraffic, setUpMetro, setUpMotorcade, setUpShips, setUpTramPassengers } from './startup/traffic.js';
 import { setUpBoat, setUpTramDrawing, setUpVehicleDrawing } from './startup/vehicle-drawing.js';
 import { allowWallUpgrades } from './startup/wall-upgrade.js';
 import { reportStage } from './telemetry.js';
@@ -110,6 +110,9 @@ function setUpStreets() {
   setUpMetro();
   setUpWaterSpray();
   setUpBoat();
+  if (hooks.battle) {
+    emptyStreets();
+  }
 }
 
 /** движение игрока и огни */

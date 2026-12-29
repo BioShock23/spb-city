@@ -65,3 +65,31 @@ for (const [name, change] of [
     // Assert
     assert.deepEqual([isShown('#carmark'), isShown('#board')], [false, false]);
   });
+
+test('DrawMap_SharedCars_ShowsOnlyThoseWithinMap', async () => {
+  // Arrange
+  const dots = [];
+  const canvas = { beginPath() {}, fill() {}, stroke() {}, arc: (x, y) => dots.push([Math.round(x), Math.round(y)]) };
+  world = createWorld({ html: '' });
+  game = createGame({ CAR: { pk: null }, fleet: { free: [{ x: 0, y: 40 }, { x: 60, y: 0 }, { x: 0, y: 500 }] }, canBoard: () => false });
+  const finder = (await load('src/car/finder.js')).startCarFinder(game, { shared: true });
+
+  // Act
+  finder.drawMap(canvas, 1, 100);
+
+  // Assert
+  assert.equal(dots.length, 2);
+});
+
+test('Frame_SharedCarIsMarkedAndFar_ShowsNoMarkOnScreen', async () => {
+  // Arrange
+  world = createWorld({ html: '' });
+  game = createGame({ CAR: { pk: { x: 0, y: 30, z: 0, yaw: 0 } }, fleet: { free: [] }, canBoard: () => false, carMarked: true });
+  (await load('src/car/finder.js')).startCarFinder(game, { shared: true });
+
+  // Act
+  world.clock.frame(16);
+
+  // Assert
+  assert.equal(isShown('#carmark'), false);
+});

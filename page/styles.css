@@ -968,8 +968,9 @@ body:not(.play) #me .tg {
   background: #ffce54;
   color: #17191c;
 }
-/* в бою нет поиска, погоды, событий и смены режима */
-.battle :is(#s, #mm, #mt, #mw, #mv) {
+/* в бою нет поиска, погоды и событий, а режим меняют только чтобы выйти из машины */
+.battle :is(#s, #mt, #mw, #mv),
+.battle #mm:not(:has([data-m='car'].on)) {
   display: none !important;
 }
 html,

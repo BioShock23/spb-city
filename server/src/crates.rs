@@ -3,44 +3,65 @@ use std::collections::BTreeMap;
 use crate::protocol::{PlayerId, Take, Taken};
 
 /// Клетки те же, что в браузере: src/weapon/crates/grid.js.
-const CELL: f32 = 90.0;
+const TOWN_CELL: f32 = 90.0;
+const BATTLE_CELL: f32 = 50.0;
 const ORIGIN: f32 = 2000.0;
 const REACH: f32 = 10.0;
 const EMPTY: f64 = 180_000.0;
 
 /// Кто какой ящик открыл. Где ящики стоят и что в них, браузеры знают сами.
-#[derive(Default)]
-pub struct Crates(BTreeMap<(u16, u16), Taken>);
+pub struct Crates {
+    cell: f32,
+    empty: f64,
+    taken: BTreeMap<(u16, u16), Taken>,
+}
 
 impl Crates {
+    pub fn town() -> Self {
+        Self::new(TOWN_CELL, EMPTY)
+    }
+
+    /// В бою ящики стоят чаще, а открытый больше не наполняется.
+    pub fn battle() -> Self {
+        Self::new(BATTLE_CELL, f64::INFINITY)
+    }
+
+    fn new(cell: f32, empty: f64) -> Self {
+        Self {
+            cell,
+            empty,
+            taken: BTreeMap::new(),
+        }
+    }
+
     /// Ошибка значит, что ящик уже открыт, и говорит кем.
     pub fn take(&mut self, id: PlayerId, cell: &Take, now: f64) -> Result<Taken, Taken> {
-        self.0.retain(|_, taken| taken.until > now);
+        self.taken.retain(|_, taken| taken.until > now);
         let place = (cell.column, cell.row);
-        if let Some(taken) = self.0.get(&place) {
+        if let Some(taken) = self.taken.get(&place) {
             return Err(taken.clone());
         }
         let taken = Taken {
             column: cell.column,
             row: cell.row,
             by: id,
-            until: now + EMPTY,
+            until: now + self.empty,
         };
-        self.0.insert(place, taken.clone());
+        self.taken.insert(place, taken.clone());
         Ok(taken)
     }
 
     pub fn taken(&self, now: f64) -> Vec<Taken> {
-        self.0.values().filter(|taken| taken.until > now).cloned().collect()
+        self.taken.values().filter(|taken| taken.until > now).cloned().collect()
     }
-}
 
-pub fn is_near(cell: &Take, x: f32, y: f32) -> bool {
-    let near = |place: f32, index: u16| {
-        let start = (f32::from(index) - ORIGIN) * CELL;
-        (start - REACH..=start + CELL + REACH).contains(&place)
-    };
-    near(x, cell.column) && near(y, cell.row)
+    pub fn is_near(&self, cell: &Take, x: f32, y: f32) -> bool {
+        let near = |place: f32, index: u16| {
+            let start = (f32::from(index) - ORIGIN) * self.cell;
+            (start - REACH..=start + self.cell + REACH).contains(&place)
+        };
+        near(x, cell.column) && near(y, cell.row)
+    }
 }
 
 #[cfg(test)]
@@ -55,7 +76,7 @@ mod tests {
     #[test]
     fn crate_goes_to_the_first_until_a_new_one_appears() {
         // Arrange
-        let mut crates = Crates::default();
+        let mut crates = Crates::town();
 
         // Act
         let mut owner = |id, now| {
@@ -73,7 +94,7 @@ mod tests {
     #[test]
     fn newcomer_learns_only_about_empty_crates() {
         // Arrange
-        let mut crates = Crates::default();
+        let mut crates = Crates::town();
 
         // Act
         crates.take(1, &CRATE, 0.0).unwrap();
@@ -91,7 +112,22 @@ mod tests {
             (70.0, -50.0, false),
             (100.0, 20.0, false),
         ] {
-            assert_eq!(is_near(&CRATE, x, y), near, "{x} {y}");
+            assert_eq!(Crates::town().is_near(&CRATE, x, y), near, "{x} {y}");
         }
+    }
+
+    #[test]
+    fn battle_crate_is_never_filled_again_and_cells_are_smaller() {
+        // Arrange
+        let mut crates = Crates::battle();
+
+        // Act
+        let first = crates.take(1, &CRATE, 0.0);
+        let later = crates.take(2, &CRATE, 1e12);
+
+        // Assert
+        assert_eq!(first.unwrap().until, f64::INFINITY);
+        assert_eq!(later.unwrap_err().by, 1);
+        assert!(crates.is_near(&CRATE, 60.0, -20.0) && !crates.is_near(&CRATE, 130.0, -20.0));
     }
 }

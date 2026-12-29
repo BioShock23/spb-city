@@ -56,8 +56,8 @@ const start = (game, { crowd, look }) => {
   const crash = startCrash({ game, people, createCrashSound, foreign: () => net?.rams });
   car = startCar({ game, people, crash, createCarSound });
   const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded, mortal: battling });
-  attempt('меню', () => startMenu(game, { battle: battling }));
-  const carFinder = attempt('машина рядом', () => startCarFinder(game));
+  attempt('меню', () => startMenu(game, { allows: hooks.allows }));
+  const carFinder = attempt('машина рядом', () => startCarFinder(game, { shared: battling }));
   everyFrame(people.step);
   const weapon = attempt('оружие', () => startWeapon(game, {
     people, gunModels, battle: battling,

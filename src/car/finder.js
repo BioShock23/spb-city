@@ -19,8 +19,11 @@ const createElement = (tag, id, innerHTML) => {
   return element;
 };
 
-/** Показывает, где стоит машина игрока, и предлагает сесть, когда он подошёл. */
-export const startCarFinder = (game) => {
+/**
+ * Показывает, где стоит машина игрока, и предлагает сесть, когда он подошёл.
+ * shared: машины общие, на миникарте все свободные поблизости, а метки на экране нет.
+ */
+export const startCarFinder = (game, { shared = false } = {}) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const board = createElement('button', 'board', '<kbd>Z</kbd><span>Сесть в машину</span>');
   const mark = createElement('div', 'carmark', `${ICON}<span></span>`);
@@ -33,6 +36,11 @@ export const startCarFinder = (game) => {
   const parked = () => (game.mode === 'car' ? null : game.CAR.pk);
   const onFoot = () => game.mode === 'walk';
 
+  const onMap = (reach) => {
+    if (shared) return game.fleet.free.filter((car) => Math.hypot(car.x - game.pl.x, car.y - game.pl.y) < reach);
+    return parked() ? [parked()] : [];
+  };
+
   const showMark = (car) => {
     const [across, up] = markPlace(toClip(game.cam, [car.x, car.z + ROOF, -car.y]));
     mark.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
@@ -43,18 +51,19 @@ export const startCarFinder = (game) => {
     const car = parked();
     const near = Boolean(car) && game.canBoard();
     board.hidden = !near;
-    mark.hidden = !car || near || !onFoot() || !game.carMarked;
+    mark.hidden = shared || !car || near || !onFoot() || !game.carMarked;
     if (!mark.hidden) showMark(car);
   });
 
   return {
     drawMap(canvas, scale, edge) {
-      const car = parked();
-      if (!car) return;
-      const [x, y] = createMapPlace(game.pl, scale, edge)(car);
-      canvas.beginPath();
-      canvas.arc(x, y, DOT, 0, Math.PI * 2);
-      fillMark(canvas, COLOR);
+      const place = createMapPlace(game.pl, scale, edge);
+      for (const car of onMap(edge / scale)) {
+        const [x, y] = place(car);
+        canvas.beginPath();
+        canvas.arc(x, y, DOT, 0, Math.PI * 2);
+        fillMark(canvas, COLOR);
+      }
     },
   };
 };
