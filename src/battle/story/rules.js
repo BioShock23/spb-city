@@ -61,7 +61,7 @@ export const describeTable = (screen, { data, now, kills }) => {
   if (!data) return null;
   const people = { value: data.fighters, label: plural(data.fighters, 'человек', 'человека', 'человек') };
   const alive = { value: data.left, label: plural(data.left, 'живой', 'живых', 'живых') };
-  if (screen === 'gathering') return { title: `Сбор: ${data.place}`, cells: [people, { value: formatClock(data.until - now), label: 'до вылета', main: true }] };
+  if (screen === 'gathering') return { title: data.place, cells: [people, { value: formatClock(data.until - now), label: 'до вылета', main: true }] };
   if (data.phase === 'flight') return { title: '', cells: [alive, { value: formatClock(data.flight.until - now), label: 'до конца полёта', main: true }] };
   if (data.phase !== 'fight' || isCard(screen)) return null;
   return { title: '', cells: [alive, { ...describeZone(data.zone, now), main: true }, { value: kills, label: plural(kills, 'убийство', 'убийства', 'убийств') }] };
@@ -80,11 +80,20 @@ export const wayBack = ({ x, y, yaw }, circle) => {
   return { meters: Math.max(1, Math.ceil(Math.hypot(dx, dy) - circle.radius)), turn: wrapAngle(Math.atan2(dx, dy) - yaw) };
 };
 
-/** Своё место на сборе: номера расходятся по кругу, каждый смотрит в середину. */
-export const campPlace = ({ x, y, radius }, id) => {
+const NEARER = [1, 0.8, 0.6, 0.4, 0.2];
+const SHOULDER = 1;
+
+/** Своё место на сборе: номера расходятся по кругу, но дом не отделяет от середины никого. */
+export const campPlace = ({ x, y, radius }, id, isBlocked) => {
   const angle = id * GOLDEN_ANGLE;
+  const [east, north] = [Math.sin(angle), Math.cos(angle)];
   const distance = radius * (CLOSEST + (1 - CLOSEST) * ((id * 0.618) % 1));
-  return { x: x + Math.sin(angle) * distance, y: y + Math.cos(angle) * distance };
+  const at = (away) => ({ x: x + east * away, y: y + north * away });
+  const isOpen = (away) => {
+    for (let step = 0; step <= away + SHOULDER; step++) if (isBlocked(at(step))) return false;
+    return true;
+  };
+  return at(distance * (NEARER.find((share) => isOpen(distance * share)) ?? 0));
 };
 
 export const lookAt = (from, to) => (Math.atan2(to.x - from.x, to.y - from.y) * 180) / Math.PI;

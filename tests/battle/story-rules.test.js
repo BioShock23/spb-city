@@ -67,7 +67,7 @@ test('CampPlace_TwentyFighters_StandApartInsideTheCamp', () => {
   const camp = { x: 50, y: -20, radius: 18 };
 
   // Act
-  const places = Array.from({ length: 20 }, (_, index) => campPlace(camp, index + 1));
+  const places = Array.from({ length: 20 }, (_, index) => campPlace(camp, index + 1, () => false));
 
   // Assert
   const distance = (one, other) => Math.hypot(one.x - other.x, one.y - other.y);
@@ -128,4 +128,17 @@ test('InviteLink_PageWithOwnPlace_DropsOnlyPlace', () => {
 
   // Assert
   assert.equal(link, 'https://game.test/?battle&x=1');
+});
+
+test('CampPlace_HousesAlongTheStreet_KeepEveryoneOnTheStreet', () => {
+  // Arrange
+  const camp = { x: 100, y: 50, radius: 25 };
+  const isBlocked = ({ y }) => Math.abs(y - 50) > 8;
+
+  // Act
+  const places = Array.from({ length: 20 }, (_, index) => campPlace(camp, index + 1, isBlocked));
+
+  // Assert
+  assert.ok(places.every((place) => !isBlocked(place)));
+  assert.ok(new Set(places.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`)).size > 15);
 });

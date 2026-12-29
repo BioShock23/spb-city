@@ -32,16 +32,17 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     if (document.pointerLockElement) document.exitPointerLock();
   };
 
+  const isBlocked = ({ x, y }) => game.inB(x, y) || game.water(x, y);
+
   const gather = () => {
     weapon?.reset?.();
     health.reset?.();
     const { camp } = round.data;
-    const wanted = campPlace(camp, round.own);
+    const wanted = campPlace(camp, round.own, isBlocked);
     game.jump(wanted.x, wanted.y, () => {
       if (round.phase !== 'gathering') return;
       if (game.mode !== 'walk') game.setMode('walk');
-      const [x, y] = game.freeAt(wanted.x, wanted.y, 0.8) ?? [wanted.x, wanted.y];
-      game.tp(x, y, lookAt({ x, y }, camp));
+      game.tp(wanted.x, wanted.y, lookAt(wanted, camp));
     });
   };
 
