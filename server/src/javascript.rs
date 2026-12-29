@@ -404,8 +404,8 @@ pub fn examples() -> String {
     format!("{{\n{}\n}}\n", rows.join(",\n"))
 }
 
-pub const MODULE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/net/protocol.js");
-pub const EXAMPLES_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/golden/net-protocol.json");
+pub const MODULE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../client/src/net/protocol.js");
+pub const EXAMPLES_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../client/tests/golden/net-protocol.json");
 
 #[cfg(test)]
 mod tests {

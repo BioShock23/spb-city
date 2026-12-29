@@ -51,12 +51,12 @@ writeFileSync(new URL('index.html', dist), html);
 writeFileSync(new URL(bundleName, dist), bundle);
 for (const image of ['hero-22073f62.webp', 'hero-p-43266833.webp']) copyFileSync(new URL(`page/${image}`, root), new URL(image, dist));
 cpSync(new URL('sounds/', root), new URL('sounds/', dist), { recursive: true });
-copyFileSync(new URL('licenses/randomation-vehicle-physics.txt', root), new URL('randomation-vehicle-physics.LICENSE.txt', dist));
+copyFileSync(new URL('../licenses/randomation-vehicle-physics.txt', root), new URL('randomation-vehicle-physics.LICENSE.txt', dist));
 
 if (city) {
   copyFileSync(new URL('data/facades/credits.json', root), new URL('facades.json', dist));
   for (const name of ['drift-gang', 'vehicles', 'roads'])
-    copyFileSync(new URL('licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));
+    copyFileSync(new URL('../licenses/' + name + '.txt', root), new URL(name + '.LICENSE.txt', dist));
 }
 
 console.log(`dist/${bundleName}: ${(bundle.length / 1e6).toFixed(2)} МБ`);

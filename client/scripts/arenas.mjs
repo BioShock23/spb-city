@@ -140,7 +140,7 @@ const float = (value) => {
   return text === '-0.0' ? '0.0' : text;
 };
 const list = (items) => items.map((item) => `${item},`).join('\n');
-const rust = (arenas) => `// Создано из данных города командой node scripts/arenas.mjs, руками не править.
+const rust = (arenas) => `// Создано из данных города командой node client/scripts/arenas.mjs, руками не править.
 
 /// Место боя: круг радиусом 600 метров вокруг центра. y растёт на север, курс считается от севера по часовой стрелке.
 #[derive(Debug)]
@@ -163,6 +163,6 @@ cars: &[${list(cars.map(({ x, y, yaw }) => `(${float(x)}, ${float(y)}, ${float(G
 ];
 `;
 
-const path = fileURLToPath(new URL('../server/src/arenas.rs', import.meta.url));
+const path = fileURLToPath(new URL('../../server/src/arenas.rs', import.meta.url));
 writeFileSync(path, rust(PLACES.map(createArena)));
-execFileSync('rustfmt', ['--edition', '2024', '--config-path', fileURLToPath(new URL('../server/', import.meta.url)), path]);
+execFileSync('rustfmt', ['--edition', '2024', '--config-path', fileURLToPath(new URL('../../server/', import.meta.url)), path]);

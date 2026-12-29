@@ -1,6 +1,6 @@
 # Петербург в браузере
 
-![Вид на Исаакиевский собор и Неву](page/hero-22073f62.webp)
+![Вид на Исаакиевский собор и Неву](client/page/hero-22073f62.webp)
 
 Весь Петербург в масштабе 1:1, больше 100 тысяч домов. Открывается по ссылке, ставить ничего не нужно.
 
@@ -24,6 +24,7 @@
 
 Нужен Node.js 22.
 
+    cd client
     npm ci
     npm start
 
@@ -37,5 +38,5 @@
 
 - Карта: © участники [OpenStreetMap](https://www.openstreetmap.org/copyright), лицензия ODbL.
 - Физика машины: [Randomation Vehicle Physics](https://github.com/JustInvoke/Randomation-Vehicle-Physics), Justin Couch, [лицензия MIT](licenses/randomation-vehicle-physics.txt).
-- Модели оружия: Pichuliru, CC0, [источники](models/README.md).
-- Звуки: OpenGameArt и Freesound, CC0, [источники](sounds/README.md).
+- Модели оружия: Pichuliru, CC0, [источники](client/models/README.md).
+- Звуки: OpenGameArt и Freesound, CC0, [источники](client/sounds/README.md).

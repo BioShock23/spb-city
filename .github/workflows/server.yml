@@ -2,7 +2,7 @@ name: Server
 
 on:
   push:
-    paths: [server/**, src/net/**, tests/golden/net-protocol.json, .github/workflows/server.yml]
+    paths: [server/**, client/src/net/**, client/tests/golden/net-protocol.json, .github/workflows/server.yml]
 
 permissions:
   contents: read

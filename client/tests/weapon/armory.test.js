@@ -15,7 +15,7 @@ const REST = [0, 0, 0];
 const FRAME = 1 / 60;
 
 const serverRules = () => {
-  const source = readFileSync(new URL('server/src/weapons.rs', root), 'utf8');
+  const source = readFileSync(new URL('../server/src/weapons.rs', root), 'utf8');
   const blocks = [...source.matchAll(/const (\w+): Rules = Rules \{(.*?)\n\};/gs)];
   const rules = {};
   for (const [, name, body] of blocks) {
