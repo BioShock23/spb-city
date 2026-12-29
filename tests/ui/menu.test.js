@@ -394,7 +394,7 @@ for (const [name, query, open] of [['Inside', '#mm', true], ['Outside', '#c', fa
     assert.equal(desktop.cursor.requests, 0);
   });
 
-test('Tips_OnFoot_ShowFirstFiveKeysWithAimAndCar', async () => {
+test('Tips_OnFoot_ShowShortListForOneRow', async () => {
   // Arrange
   const hint = WALK_HINT;
 
@@ -402,7 +402,7 @@ test('Tips_OnFoot_ShowFirstFiveKeysWithAimAndCar', async () => {
   const desktop = await createDesktop({ hint });
 
   // Assert
-  assert.deepEqual(desktop.keysIn('#tips'), ['WASD', 'Shift', 'Пробел', 'E', 'C', 'C', 'ПКМ', 'Z']);
+  assert.deepEqual(desktop.keysIn('#tips'), ['Shift', 'Пробел', 'C', 'ПКМ', 'Z']);
 });
 
 test('Menu_OnFoot_ListsAllKeysExceptModeButtons', async () => {
@@ -426,7 +426,7 @@ for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['bo
 
     // Assert
     assert.deepEqual(desktop.keysIn('#menu'), ['WASD', ...(mode === 'walk' ? ['Shift', 'Shift', 'C'] : []), ...(armed ? weaponKeys : []), 'T', 'V', 'O', '/']);
-    assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['WASD', 'C', 'ПКМ', 'Z'] : ['WASD']);
+    assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['Shift', 'Пробел', 'C', 'ПКМ', 'Z'] : ['WASD']);
   });
 
 test('Tips_CombinedKeys_AreShownSeparately', async () => {

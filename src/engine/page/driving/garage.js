@@ -31,34 +31,6 @@ export function selectVehicle(game, next) {
   return true;
 }
 
-export function addVehicleMenu(game) {
-  const panel = document.querySelector('#top .g');
-  if (!panel) return;
-  const menu = document.createElement('select');
-  menu.setAttribute('aria-label', 'Машина');
-  menu.style.cssText = 'background:#262a31;color:white;border:0;border-radius:12px;padding:10px;font:inherit;max-width:100%';
-  for (const { id, model } of vehicles) menu.add(new Option(model, id));
-  menu.value = profile.id;
-  menu.onchange = () => {
-    selectVehicle(game, vehicles[menu.selectedIndex]);
-    menu.value = profile.id;
-    menu.blur();
-  };
-  panel.append(menu);
-  const links = document.createElement('small');
-  links.style.cssText = 'display:flex;gap:12px;padding:8px;opacity:.8';
-  for (const [label, href] of [['Источники фасадов', 'facades.json'], ['Модели машин', 'vehicles.LICENSE.txt'], ['Дороги', 'roads.LICENSE.txt']]) {
-    const link = document.createElement('a');
-    link.textContent = label;
-    link.href = href;
-    link.target = '_blank';
-    link.rel = 'noopener';
-    link.style.color = 'inherit';
-    links.append(link);
-  }
-  panel.append(links);
-}
-
 // Preserve the traffic renderer's lights, shadow and network proxy.
 export function exterior(proxy) {
   proxy.big = 1 / (.97 + proxy.colorSeed * 61.7 % 1 * .06);

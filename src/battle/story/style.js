@@ -72,7 +72,6 @@ body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop
 :is(.br-plane,.br-air) #jump svg{width:48px;height:48px;transform:rotate(180deg)}:is(.br-plane,.br-air) #jump path{fill:#14171a}.br-air.br-falling #jump svg{transform:none}
 .br-plane #bhint{top:auto;bottom:240px;transform:translateX(-50%);padding:0;background:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
 .br-air #bhint{top:auto;bottom:236px;gap:2px;padding:6px 14px;font-size:14px}.br-air #bhint>b{font-size:24px}
-.battle #top:not(.m) .g>:is(select,small){display:none!important}
 .battle #kills{top:calc(240px + env(safe-area-inset-top))}
 .battle #mm [data-m=car]{display:none}.battle #top:not(.m) #mm{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(240px + env(safe-area-inset-top))}
 :is(.br-plane,.br-air,.br-watch) #hint{display:none!important}

@@ -1215,6 +1215,7 @@ body:has(#top.m) #eye {
     padding: 0 12px;
   }
   #top .g .mn,
+  #top .g #credits,
   #top .g #ma,
   #top .g #mi {
     display: none;
@@ -1281,6 +1282,16 @@ body:has(#top.m) #eye {
   #top.m .g #ma,
   #top.m .g #mi {
     display: flex;
+  }
+  #top.m .g #credits {
+    display: flex;
+    gap: 14px;
+    padding: 10px 0 2px;
+    font-size: 12px;
+    opacity: 0.5;
+  }
+  #top.m #credits a {
+    color: inherit;
   }
   #top.m #ma {
     order: -3;
