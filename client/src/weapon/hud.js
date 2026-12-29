@@ -41,6 +41,7 @@ const createKitsRow = () => {
 export const createHud = () => {
   const { canvas, crosshair, list, counter, crate, loot } = createElements();
   let kits = null;
+  const fit = createElement('div', 'fit', '<span>обвес</span><kbd>X</kbd>');
   let [selected, carried, changedAt, counted, marked] = [undefined, '', 0, '', ''];
 
   const showSlots = (slots) => {
@@ -48,6 +49,7 @@ export const createHud = () => {
     [carried, selected] = [slots.join(), undefined];
     list.innerHTML = slots.map(slotButton).join('');
     list.prepend(counter);
+    counter.after(fit);
     if (kits) list.append(kits);
   };
 
@@ -67,6 +69,10 @@ export const createHud = () => {
       }
       list.classList.toggle('idle', now - changedAt > IDLE_AFTER);
     },
+    /** Напоминает, что на это оружие вешаются модули. */
+    showFit(visible) {
+      fit.hidden = !visible;
+    },
     showKits({ count, offered }) {
       if (!kits) list.append((kits = createKitsRow()));
       kits.hidden = !count;
@@ -77,14 +83,14 @@ export const createHud = () => {
     hideCounter() {
       counter.hidden = true;
     },
-    showCounter(name, { loaded, reserve }, reloading) {
+    showCounter(name, { loaded, reserve }, reloading, capacity = WEAPONS[name].capacity) {
       counter.hidden = false;
-      const text = `${loaded}/${reserve}/${reloading}/${name}`;
+      const text = `${loaded}/${reserve}/${reloading}/${name}/${capacity}`;
       if (counted === text) return;
       counted = text;
       counter.children[0].textContent = loaded;
       counter.children[1].textContent = `/ ${reserve}`;
-      counter.classList.toggle('low', loaded <= WEAPONS[name].capacity * 0.25);
+      counter.classList.toggle('low', loaded <= capacity * 0.25);
       counter.classList.toggle('none', reserve === 0);
       counter.classList.toggle('fill', reloading);
     },

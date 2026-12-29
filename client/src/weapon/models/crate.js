@@ -1,5 +1,5 @@
 import { createMesh } from './mesh.js';
-import { unpack } from './unpack.js';
+import { unpack, unpackModules } from './unpack.js';
 
 const OLIVE = [0.1, 0.13, 0.045];
 const LID = [0.13, 0.165, 0.06];
@@ -24,9 +24,10 @@ export const buildCrate = () => {
   return data;
 };
 
-/** Кладёт оружие без рук боком на крышку, все виды примерно одной длины, чтобы их было видно издалека. */
-export const layOnCrate = (model) => {
-  const mesh = Object.values(unpack(model)).flat();
+/** Кладёт оружие без рук боком на крышку, все виды примерно одной длины, чтобы их было видно издалека. fitted: модули, с которыми оно лежит. */
+export const layOnCrate = (model, fitted = []) => {
+  const modules = unpackModules(model);
+  const mesh = [...Object.values(unpack(model)), ...fitted.map((part) => modules[part] ?? [])].flat();
   const along = (axis) => mesh.filter((_, i) => i % VERTEX === axis);
   const [low, high] = [0, 1, 2].map(along).reduce(([lows, highs], values) => [
     [...lows, values.reduce((a, b) => Math.min(a, b), Infinity)],

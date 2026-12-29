@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { loudnessAt, toneAt } from '../../src/weapon/far-shot.js';
+import { createFarShot, loudnessAt, toneAt } from '../../src/weapon/far-shot.js';
 
 test('LoudnessAt_FarShots_FadeAwayBehindHalfKilometer', () => {
   // Arrange
@@ -25,4 +25,23 @@ test('ToneAt_FartherShot_SoundsDuller', () => {
   // Assert
   assert.equal(tones[0], 20000);
   assert.ok(tones[1] < 4000 && tones[2] < 1600 && tones[3] < 700);
+});
+
+test('FarShot_WithSuppressor_NoFlashAndSilentAfterHundredFortyMeters', () => {
+  // Arrange
+  const [played, flashes] = [[], []];
+  const game = { player: { x: 0, y: 0, yaw: 0 }, particles: { emit: () => flashes.push(1) } };
+  const weapon = { state: { tracers: [] }, sound: { play: (step, name, loudness) => played.push([step, loudness]) } };
+  const show = createFarShot({ game, weapon });
+  const shoot = (distance, quiet) => show({ name: 'rifle', shooter: { x: 0, y: distance }, distance, from: [0, 1, -distance], ends: [[0, 1, 0]], quiet });
+
+  // Act
+  shoot(20, true);
+  shoot(150, true);
+  const [silent, dark] = [played.length, flashes.length];
+  shoot(20, false);
+
+  // Assert
+  assert.deepEqual([silent, dark, flashes.length, played.map(([step]) => step)], [1, 0, 2, ['quiet', 'shot']]);
+  assert.ok(played[0][1] < played[1][1] / 3);
 });

@@ -11,3 +11,9 @@ export const moveRounds = (store, capacity, count) => {
 };
 
 export const restock = (reserve, weapon, magazines = CRATE_MAGAZINES) => Math.min(weapon.reserve, reserve + weapon.capacity * magazines);
+
+/** В новый магазин влезает не всё: лишнее возвращается в запас. */
+export const refit = ({ loaded, reserve }, capacity) => {
+  const kept = Math.min(loaded, capacity);
+  return { loaded: kept, reserve: reserve + loaded - kept };
+};

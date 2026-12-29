@@ -10,6 +10,11 @@ import { createWorld } from '../support/world.js';
 const guns = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
 const PARTS = ['frame', 'slide', 'magazine', 'hand'];
 const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'];
+/** Правая рука, которая передёргивает затвор, и сменные модули. */
+const EXTRA = {
+  mrad: ['right'],
+  rifle: ['holographic', 'collimator', 'magnifier', 'suppressor', 'vertical', 'angled', 'pointer', 'compensator', 'longMagazine', 'shortMagazine'],
+};
 
 const pack = (...triangles) => Buffer.from(Int16Array.from(triangles.flat()).buffer).toString('base64');
 const RED = [1, 0, 0];
@@ -53,7 +58,7 @@ for (const name of GUNS) {
     const built = build();
 
     // Assert
-    assert.deepEqual(Object.keys(built), name === 'mrad' ? [...PARTS, 'right'] : PARTS);
+    assert.deepEqual(Object.keys(built), [...PARTS, ...(EXTRA[name] ?? [])]);
     for (const data of Object.values(built)) assert.ok(data.length > 0 && data.length % 27 === 0 && unitOrZeroNormals(data));
   });
 

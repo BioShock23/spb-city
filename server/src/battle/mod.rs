@@ -353,12 +353,19 @@ impl Battle {
         let Some(harmed) = self.world.shoot(id, &shot, now) else {
             return;
         };
-        let Shot { weapon, rays } = shot;
+        let Shot { weapon, quiet, rays } = shot;
         if let Some(fighter) = self.fighters.get_mut(&id) {
             fighter.weapon = weapon;
         }
-        self.mail
-            .send(To::Near(id), ServerMessage::Fired(Fired { id, weapon, rays }));
+        self.mail.send(
+            To::Near(id),
+            ServerMessage::Fired(Fired {
+                id,
+                weapon,
+                quiet,
+                rays,
+            }),
+        );
         for wound in harmed.players {
             self.strike(wound.victim, id, wound.left);
             if wound.left == 0 {

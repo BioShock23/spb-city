@@ -1,5 +1,8 @@
 import { createGunSound } from './gun-sound.js';
 
+/** Насколько выстрел приглушает город: глушитель почти не мешает. */
+const DUCKS = { shot: 1, quiet: 0.15 };
+
 /** Звук оружия через звук игры: заводится, когда игра включила свой, и молчит, когда тот выключен. */
 export const createGunVoice = (game) => {
   let sound = null;
@@ -11,7 +14,7 @@ export const createGunVoice = (game) => {
     prepare();
     if (!sound || game.citySound.on === false || game.citySound.audioContext.state !== 'running') return;
     sound.play(step, weapon, loudness, pan, tone, delay);
-    if (step === 'shot') game.citySound.duck?.(loudness ?? 1);
+    if (step in DUCKS) game.citySound.duck?.((loudness ?? 1) * DUCKS[step]);
   };
   return { prepare, play };
 };

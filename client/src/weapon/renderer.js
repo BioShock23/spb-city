@@ -90,7 +90,7 @@ export const createRenderer = (canvas) => {
       gl.uniform2fv(uniforms.lens, lens);
       for (const name of ['sun', 'sunColor', 'sky', 'earth']) gl.uniform3fv(uniforms[name], light[name]);
       gl.uniform1f(uniforms.flash, flash);
-      for (const [name, part] of Object.entries(parts)) if (part) drawPart(meshes[name], part);
+      for (const [name, part] of Object.entries(parts)) if (part && meshes[name]) drawPart(meshes[name], part);
     },
     drawSmoke(data, soft) {
       gl.useProgram(smoke);

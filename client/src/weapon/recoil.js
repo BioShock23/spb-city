@@ -24,8 +24,9 @@ export const createRecoil = (name) => {
   const advance = createFixedStep(1 / 240);
   let [idle, side] = [REST_TIME, 1];
 
-  const shot = () => {
-    const strength = idle >= REST_TIME ? profile.first : profile.burst;
+  /** force: во сколько раз толчок сильнее обычного. */
+  const shot = (force = 1) => {
+    const strength = (idle >= REST_TIME ? profile.first : profile.burst) * force;
     idle = 0;
     side = Math.random() < 0.7 ? -side : side;
     kick(gun, ['back', 'lift', 'pitch'], strength, 1, 0.12);

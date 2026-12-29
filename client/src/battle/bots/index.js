@@ -20,6 +20,7 @@ const WAVE = 1200;
 const REFRESH_EVERY = 1500;
 const AIMED = 0.14;
 const NEWS = 4000;
+const QUIET_REACH = 25;
 const MOVED = 150;
 const LATE = 5000;
 const GATHERING_PACE = 1.6;
@@ -159,7 +160,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     if (!pull(bot.gun, now, chance)) return traced;
     const distance = Math.hypot(target.x - bot.x, target.y - bot.y);
     const hit = hitChance({ weapon: bot.weapon, skill: bot.character.skill, distance, speed: Math.hypot(target.vx, target.vy), pace: bot.moving, aimed: now - bot.ready, human: target.human });
-    send('botShoot', bot.id, { weapon: bot.weapon, rays: aimRays({ from: bot, target, weapon: bot.weapon, chance, hit }) });
+    send('botShoot', bot.id, { weapon: bot.weapon, quiet: false, rays: aimRays({ from: bot, target, weapon: bot.weapon, chance, hit }) });
     return traced;
   };
 
@@ -185,13 +186,18 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     if (left <= 0) drop(bot);
   };
 
-  const hear = ({ id, rays }) => {
+  /** Выстрел с глушителем слышат только те, кто рядом, и тот, в кого попали. */
+  const hear = ({ id, quiet, rays }) => {
     const shooter = bots.get(id) ?? fighters.place(id) ?? (id === round.own ? game.player : null);
     if (!shooter || !town) return;
     const now = clock();
-    noises.push({ x: shooter.x, y: shooter.y, until: now + NEWS });
+    if (!quiet) noises.push({ x: shooter.x, y: shooter.y, until: now + NEWS });
     if (noises.length > 30) noises.shift();
-    for (const bot of bots.values()) if (bot.id !== id && bot.mode === 'walk') town.brain.hear(bot, shooter, now, rays.some(({ target }) => target === bot.id));
+    const reaches = (bot, struck) => struck || !quiet || Math.hypot(bot.x - shooter.x, bot.y - shooter.y) < QUIET_REACH;
+    for (const bot of bots.values()) {
+      const struck = rays.some(({ target }) => target === bot.id);
+      if (bot.id !== id && bot.mode === 'walk' && reaches(bot, struck)) town.brain.hear(bot, shooter, now, struck);
+    }
   };
 
   const collect = ({ by, ...cell }) => {

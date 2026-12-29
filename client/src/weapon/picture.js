@@ -47,8 +47,12 @@ export const createPicture = (game, renderer, models) => {
     renderer.drawGlow(flashQuads({ center: pointOn(held, weapon.muzzle), size, turn: flashTurn, strength: flash }, lens), aim > 0.5);
   };
 
-  return ({ state, stance, held, view, magazine, freeHand, aim, smoke, fallen }) => {
-    const weapon = WEAPONS[state.name];
+  /** Деталь магазина зависит от модуля, а сдвигают её одинаково. */
+  const fitModules = ({ magazine: placed, ...gun }, { magazine, places }, inPlace) =>
+    ({ ...gun, ...places, [magazine.part]: inPlace ? { shift: magazine.shift } : placed });
+
+  /** modules: что навешано на оружие: magazine { part, shift } и places, сдвиги остальных деталей. */
+  return ({ state, weapon, modules, stance, held, view, magazine, freeHand, aim, smoke, fallen }) => {
     const lens = lensFor({ width: innerWidth, height: innerHeight });
     const aspect = innerWidth / innerHeight;
     const scene = { lens, light: lightFor(game.camera, game.sharedUniforms.uSun.value, game.getConditions), flash: stance.flash * 3 };
@@ -58,11 +62,14 @@ export const createPicture = (game, renderer, models) => {
     renderer.drawGlow(state.tracers.flatMap((tracer) => tracerQuads(tracer, project, aspect)));
     drawSmoke(smoke, scene.light, aspect);
     const { gun, hand } = placeParts(weapon, state, stance, magazine);
-    drawParts(state.name, { ...held, parts: gun });
+    drawParts(state.name, { ...held, parts: fitModules(gun, modules, magazine === 'fitted') });
     if (freeHand.share > 0.01) drawParts(state.name, placeFreeHand(weapon, held, stance, freeHand.place, freeHand.share));
     else if (hand) drawParts(state.name, { ...held, parts: { hand } });
     (view.lens ? drawLens : drawReticle)(view, held, aim, lens);
-    for (const item of fallen) drawParts(item.name, placeFallenMagazine(WEAPONS[item.name], item));
+    for (const item of fallen) {
+      const { parts, ...place } = placeFallenMagazine(WEAPONS[item.name], item);
+      drawParts(item.name, { ...place, parts: { [item.part]: parts.magazine } });
+    }
     if (stance.flash) drawFlash(weapon, held, stance, aim, lens);
   };
 };

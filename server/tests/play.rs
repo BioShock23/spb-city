@@ -178,6 +178,7 @@ async fn shots_are_seen_wound_and_kill() {
         };
         let shot = Shot {
             weapon: Weapon::Pistol,
+            quiet: false,
             rays: vec![ray],
         };
         shooter.send(ClientMessage::Shoot(shot)).await;
@@ -304,6 +305,7 @@ async fn police_is_seen_fires_and_can_be_shot_by_others() {
 
     let shot = Shot {
         weapon: Weapon::Pistol,
+        quiet: false,
         rays: vec![Ray { officer: 3, ..ray }],
     };
     witness.send(ClientMessage::Shoot(shot)).await;

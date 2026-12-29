@@ -65,7 +65,7 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
   const receive = (message) => {
     onMessage(message);
     secrecy.receive(message);
-    if (message.type === 'fired') secrecy.heard(message.id, clock.now());
+    if (message.type === 'fired' && !message.quiet) secrecy.heard(message.id, clock.now());
     if (message.type === 'taken') openCrate(message);
     if (message.type === 'pong') clock.learn(message);
     else if (message.type === 'refused') state.refused = message.reason;

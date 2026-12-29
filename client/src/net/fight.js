@@ -56,24 +56,24 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
       send.reply({ number, ray });
       if (lucky && rival) land(from, to, ray, 'pistol');
     },
-    shot(name, hits) {
+    shot(name, hits, quiet = false) {
       const rays = hits.map((hit) => ({ x: hit.point[0], y: -hit.point[2], height: hit.point[1], ...targetOf(hit) }));
       for (const { target, officer } of rays) {
         if (!officer || target === peers.own) continue;
         officers.hit(target, officer);
         police()?.accuse('wounded');
       }
-      send.shoot({ weapon: name, rays });
+      send.shoot({ weapon: name, quiet, rays });
       if (rays.some(({ target, officer }) => target || officer)) screen.hit(false);
     },
     receive: {
-      fired({ id, weapon: name, rays }) {
+      fired({ id, weapon: name, quiet, rays }) {
         const shooter = peers.place(id);
         if (!weapon || !shooter || !WEAPONS[name]) return;
         const from = figures.muzzle(id) ?? [shooter.x, shooter.height + CHEST, -shooter.y];
         const ends = rays.map(({ x, y, height }) => [x, height, -y]);
         peers.recoil(id);
-        showShot({ name, shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends });
+        showShot({ name, shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends, quiet });
         ends.forEach((to, i) => land(from, to, rays[i], name));
       },
       /** Стреляет полиция другого игрока: в него самого или в кого-то ещё в розыске. */

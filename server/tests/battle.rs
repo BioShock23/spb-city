@@ -139,6 +139,7 @@ impl Client {
         };
         let shot = Shot {
             weapon: Weapon::Barrett,
+            quiet: false,
             rays: vec![ray],
         };
         self.send(ClientMessage::Shoot(shot)).await;

@@ -6,7 +6,7 @@ const SLOT_KEY = /^Digit([1-9])$/;
 const isTyped = (event) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
 
 /** Превращает мышь и клавиши в команды оружия. */
-export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, slots, open }, { list, loot }) => {
+export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, inspect, endInspection, slots, open }, { list, loot }) => {
   const inHands = () => document.pointerLockElement && armed();
 
   addEventListener('pointerdown', (event) => {
@@ -46,6 +46,11 @@ export const listenInput = ({ usable, armed, current, pull, release, aim, letGo,
     event.stopPropagation();
     open();
   });
+
+  addEventListener('keydown', (event) => {
+    if (event.code === 'KeyX' && !event.repeat && !isTyped(event) && !document.body.matches('.menu') && armed()) inspect();
+  });
+  addEventListener('keyup', (event) => event.code === 'KeyX' && endInspection());
 
   let scrolled = 0;
   addEventListener('wheel', (event) => {

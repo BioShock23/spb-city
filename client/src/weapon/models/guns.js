@@ -1,6 +1,7 @@
 import { add } from '../../shared/vectors.js';
 import { arm, SKIN, supportHand } from './hands.js';
 import { createMesh } from './mesh.js';
+import { buildModules } from './modules.js';
 import { unpack } from './unpack.js';
 
 const assemble = (model, addRightHand, addLeftHand) => {
@@ -17,6 +18,8 @@ const assembleBoltAction = (model, addRightHand, addLeftHand) => {
   addRightHand(bar);
   return { ...assemble(model, () => {}, addLeftHand), right: data };
 };
+
+const withModules = (model, built) => ({ ...built, ...buildModules(model, built.magazine) });
 
 const shifted = (addHand, shift) => (bar) => addHand(({ at, ...shape }) => bar({ at: add(at, shift), ...shape }));
 
@@ -58,7 +61,7 @@ const shotgunLeftHand = (bar) => {
 
 export const BUILDERS = {
   pistol: (model) => assemble(model, pistolRightHand, pistolLeftHand),
-  rifle: (model) => assemble(model, rifleRightHand, rifleLeftHand),
+  rifle: (model) => withModules(model, assemble(model, rifleRightHand, rifleLeftHand)),
   shotgun: (model) => assemble(model, shotgunRightHand, shotgunLeftHand),
   beretta: (model) => assemble(model, shifted(pistolRightHand, [0, -0.008, 0]), shifted(pistolLeftHand, [0, -0.012, 0])),
   mp9: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.08]), shifted(rifleLeftHand, [0, -0.012, 0.05])),

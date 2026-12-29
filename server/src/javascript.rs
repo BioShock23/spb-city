@@ -141,6 +141,7 @@ pub fn examples() -> String {
     };
     let shot = Shot {
         weapon: Weapon::Mp9,
+        quiet: false,
         rays: rays.clone(),
     };
     let round = Round {
@@ -258,6 +259,7 @@ pub fn examples() -> String {
             "shoot",
             ClientMessage::Shoot(Shot {
                 weapon: Weapon::Shotgun,
+                quiet: false,
                 rays: rays.clone(),
             })
             .encode(),
@@ -338,6 +340,7 @@ pub fn examples() -> String {
             ServerMessage::Fired(Fired {
                 id: 3,
                 weapon: Weapon::Rifle,
+                quiet: true,
                 rays,
             })
             .encode(),

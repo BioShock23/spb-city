@@ -3,6 +3,9 @@ import { clamp } from '../shared/math.js';
 const FADES = 350;
 const SILENT = 700;
 const SOUND_SPEED = 340;
+/** Выстрел с глушителем слышно так, будто стреляли во столько раз дальше. */
+const MUFFLED = 5;
+const INAUDIBLE = 0.001;
 
 /** Далёкий выстрел ещё слышно, но за полкилометра он затихает. */
 export const loudnessAt = (distance) => Math.max(0.08 * clamp((SILENT - distance) / (SILENT - FADES), 0, 1), 1 / (1 + (distance / 14) ** 2));
@@ -23,15 +26,16 @@ export const createFarShot = ({ game, weapon }) => {
     game.particles?.emit(5, ...from, ...dir.map((value) => value * 3), 1.2, 0.03, 0.12, 0, 6, 3.4, 1, 1);
   };
 
-  const bang = (name, shooter, distance) => {
+  const bang = (name, shooter, distance, quiet) => {
     const { x, y, yaw } = game.player;
     const side = clamp(Math.sin(Math.atan2(shooter.x - x, shooter.y - y) - yaw), -0.8, 0.8);
-    weapon.sound.play('shot', name, loudnessAt(distance), side, toneAt(distance), distance / SOUND_SPEED);
+    const loudness = loudnessAt(quiet ? distance * MUFFLED : distance);
+    if (loudness > INAUDIBLE) weapon.sound.play(quiet ? 'quiet' : 'shot', name, loudness, side, toneAt(distance), distance / SOUND_SPEED);
   };
 
-  return ({ name, shooter, distance, from, ends }) => {
+  return ({ name, shooter, distance, from, ends, quiet = false }) => {
     for (const to of ends) weapon.state.tracers.push({ from, to, age: 0 });
-    flash(from, directionTo(from, ends[0]));
-    bang(name, shooter, distance);
+    if (!quiet) flash(from, directionTo(from, ends[0]));
+    bang(name, shooter, distance, quiet);
   };
 };

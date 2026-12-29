@@ -27,11 +27,15 @@ const keep = (point) => point;
 const place = ([x, y, z]) => (point) => [point[0] + x, point[1] + y, point[2] + z];
 const placeLeft = ([x, y, z]) => (point) => [point[1] + x, -point[0] + y, point[2] + z];
 
+const placeBelow = ([x, y, z]) => (point) => [-point[0] + x, -point[1] + y, point[2] + z];
+
 const HOLLOW = new Set(['M_PCL_Flat_Glass', 'M_PCL_Flat_Blue.Cerulean']);
 const isRearSight = (points) => points.every(([, y, z]) => y > 0.0445 && z > 0.06);
 const isIronSight = (points) => points.every(([, y, z]) => y > 0.067 && (z > 0.14 || z < -0.23));
 
 const isPaintedDot = (points) => points.every(([x, y]) => Math.abs(x) < 0.0055 && y > 0.05 && y < 0.07);
+
+const isRaisedDot = (points) => isPaintedDot(points.map(([x, y, z]) => [x, y - 0.008, z]));
 
 const ORANGE = [0.62, 0.17, 0.035];
 const OLIVE = [0.1, 0.13, 0.055];
@@ -53,14 +57,22 @@ const GUNS = {
     ],
   },
   rifle: {
-    parts: { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null },
+    parts: { Bolt: 'slide', Magazine: 'magazine', 'Dust Cover': null, 'Front Sights': null },
     pieces: [
       { file: 'Rifle_Assault_West', move: keep, colors: {}, without: isRearSight },
-      { file: 'Holographic_West', move: place([0, 0.041, 0.011]), colors: {} },
-      { file: 'Foregrip_West', move: place([0, -0.004, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
       { file: 'Laser_West', move: place([0, 0.041, -0.19]), colors: {} },
       { file: 'Flashlight_West', move: placeLeft([-0.019, 0.018, -0.2]), colors: { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1] } },
     ],
+    /** Сменные модули, каждый отдельной деталью: src/weapon/modules/catalog.js. */
+    modules: {
+      holographic: { file: 'Holographic_West', move: place([0, 0.041, 0.011]), colors: {} },
+      collimator: { file: 'RedDot_West', move: place([0, 0.041, 0.011]), colors: { 'M_PCL_Flat_Blue.Cerulean': COYOTE }, without: isRaisedDot },
+      magnifier: { file: 'Magnified_West', move: place([0, 0.041, 0.02]), colors: { ...LENS, 'M_PCL_Flat_Blue.Cerulean': COYOTE } },
+      suppressor: { file: 'Suppressor_West', move: place([0, 0.0157, -0.3]), colors: { M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
+      vertical: { file: 'Foregrip_West', move: place([0, -0.004, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
+      angled: { file: 'Foregrip_East', move: place([0, -0.004, -0.17]), colors: { M_PCL_Flat_Black: COYOTE_DARK, M_PCL_Flat_Black_Lighter: COYOTE_DARK } },
+      pointer: { file: 'Laser_East', move: placeBelow([0, -0.004, -0.225]), colors: { 'M_PCL_Flat_Red.Brick': [0.9, 0.05, 0.03] } },
+    },
   },
   shotgun: {
     parts: { Pump: 'slide', Shell: 'magazine' },
@@ -167,15 +179,18 @@ const trianglesOf = ({ file, move, colors, part: whole = 'frame', without = () =
   });
 };
 
-const pack = ({ parts: joints, pieces }, folder) => {
-  const triangles = pieces.flatMap((piece) => trianglesOf(piece, joints, folder));
+const pack = ({ parts: joints, pieces, modules = {} }, folder) => {
+  const triangles = [
+    ...pieces.flatMap((piece) => trianglesOf(piece, joints, folder)),
+    ...Object.entries(modules).flatMap(([part, piece]) => trianglesOf({ ...piece, part }, joints, folder)),
+  ];
   const palette = [...new Set(triangles.map(({ color }) => color))];
-  const parts = Object.fromEntries(['frame', 'slide', 'magazine'].map((name) => {
+  const packed = (names) => Object.fromEntries(names.map((name) => {
     const own = triangles.filter(({ part }) => part === name);
     const values = Int16Array.from(own.flatMap(({ color, points }) => [palette.indexOf(color), ...points.map((value) => Math.round(value * SCALE))]));
     return [name, Buffer.from(values.buffer).toString('base64')];
   }));
-  return { scale: SCALE, palette, parts };
+  return { scale: SCALE, palette, parts: packed(['frame', 'slide', 'magazine']), ...(Object.keys(modules).length && { modules: packed(Object.keys(modules)) }) };
 };
 
 export const packGuns = (folder) =>
