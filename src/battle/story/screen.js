@@ -71,6 +71,8 @@ export const createScreen = (actions) => {
       back.show(model.back && { meters: model.back.meters });
       if (model.back) back.root.style.setProperty('--turn', `${model.back.turn}rad`);
       hint.show(model.hint);
+      hint.root.classList.toggle('hot', Boolean(model.hint?.hot));
+      document.body.classList.toggle('br-falling', Boolean(model.hint?.falling));
       watch.show(model.watch);
       card.show(model.card);
     },

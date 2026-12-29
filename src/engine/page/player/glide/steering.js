@@ -3,6 +3,10 @@ import { clamp, lerp, wrapAngle } from '../../../shared/math/scalar.js';
 const TRIM = { speed: 14, sink: 7.6 };
 const FAST = { speed: 24, sink: 11 };
 const SLOW = { speed: 11, sink: 5.2 };
+/** падение без купола: просто, головой вниз и плашмя */
+const FALL = { speed: 14, sink: 48 };
+const DIVE = { speed: 24, sink: 62 };
+const SPREAD = { speed: 8, sink: 38 };
 const LEAST_SINK = 4;
 const SWOOP = 0.3;
 const TURN_COST = 12;
@@ -15,12 +19,17 @@ const LOOK_ENDS = 2.4;
 const MOST_BANK = 0.7;
 const AGILITY = 14.7;
 
-/** к какой скорости и снижению ведут клямки: 1 отпущены, -1 затянуты до конца */
-export function trimFor(pitch) {
-  const edge = pitch > 0 ? FAST : SLOW;
+const between = (middle, most, least) => (pitch) => {
+  const edge = pitch > 0 ? most : least;
   const share = Math.abs(clamp(pitch, -1, 1));
-  return { speed: lerp(TRIM.speed, edge.speed, share), sink: lerp(TRIM.sink, edge.sink, share) };
-}
+  return { speed: lerp(middle.speed, edge.speed, share), sink: lerp(middle.sink, edge.sink, share) };
+};
+
+/** к какой скорости и снижению ведут клямки: 1 отпущены, -1 затянуты до конца */
+export const trimFor = between(TRIM, FAST, SLOW);
+
+/** то же для падения без купола: 1 головой вниз, -1 плашмя */
+export const fallFor = between(FALL, DIVE, SPREAD);
 
 /** снижение с учётом крена и запаса скорости: торможение после разгона ненадолго подхватывает купол */
 export const sinkFor = (trim, speed, bank) =>

@@ -115,3 +115,17 @@ test('HearWind_FasterFlight_IsLouder', () => {
   // Assert
   assert.ok(fast.level > slow.level && opening.flap > slow.flap);
 });
+
+test('Gliders_FlyerFolds_WingDisappearsAndOpensAgain', () => {
+  // Arrange
+  const gliders = createGliders();
+  settle(gliders, [flyer()], 0.5);
+
+  // Act
+  const folded = settle(gliders, [flyer({ mode: 'fall' })], 1);
+  const [opened] = settle(gliders, [flyer()], 2);
+
+  // Assert
+  assert.deepEqual(folded, []);
+  assert.equal(opened.open, 1);
+});

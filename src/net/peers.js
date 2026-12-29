@@ -74,7 +74,7 @@ export const createPeers = () => {
       [...near].map(([id, peer]) => {
         const place = peer.track.show(now, dt);
         walk(peer, place, dt);
-        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace, health: peer.health, dead: peer.dead, kick: peer.kick };
+        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace, health: peer.health, dead: peer.dead, kick: peer.kick, prone: peer.prone };
       }),
     /** Для карты: рядом точно, вдали по редкой сводке. */
     marks: () => dots.map((dot) => ({ ...dot, ...near.get(dot.id)?.shown, id: dot.id })),

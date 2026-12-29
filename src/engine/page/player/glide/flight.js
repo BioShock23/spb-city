@@ -1,17 +1,26 @@
 import { clamp01, lerp, wrapAngle } from '../../../shared/math/scalar.js';
-import { bankForLook, bankForTurn, limitBank, sinkFor, trimFor, turnRate } from './steering.js';
+import { fallFor, bankForLook, bankForTurn, limitBank, sinkFor, trimFor, turnRate } from './steering.js';
 import { slideAlongWalls, turnFromWalls, wayOffSight } from './walls.js';
 
-const GRAVITY = 9.8;
+const GRAVITY = 16;
 const OPENING = 1;
+const CLOSING = 0.4;
 const PLANE_PUSH = 20;
 
 const SPEED_EASE = 0.9;
 const SINK_EASE = 2;
+/** чем быстрее падал, тем резче тормозит раскрытый купол */
+const BRAKING = 0.16;
+const CUSHION_EASE = 14;
 const BANK_EASE = 2.6;
 const WALL_BANK = 0.75;
 const WALL_DRAG = 1.6;
 const WALL_TURN = 3;
+const FALL_TURN = 1.8;
+const FALL_LOOK = 2.2;
+const FALL_BANK = 0.5;
+/** над памятником и над недостроенной плиткой падать нельзя: купол раскрывается сам */
+const NO_FALL = 90;
 
 const CUSHION = 6;
 const TOUCH_SPEED = 4;
@@ -30,12 +39,12 @@ const smooth = (share) => share * share * (3 - 2 * share);
  * Полёт на параплане: чистый расчёт, без клавиш, камеры и города.
  * world.surfaceAt(x, y, height): верх того, что в этой точке, { height, kind }.
  * kind: ground, water, roof, sight (памятник, сесть нельзя) или loading (плитка ещё строится).
- * speed и sink: с какой скоростью начал, opening: за сколько секунд раскроется купол.
+ * speed и sink: с какой скоростью начал, opening: за сколько секунд раскроется купол, isOpen: раскрывается ли он сразу.
  * Углы по часовой стрелке от севера, крен вправо положительный, height это ноги.
  */
-export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, opening = OPENING }, world) {
-  const flight = { x, y, height, course: yaw, speed, sink, bank: 0, canopy: 0, above: Infinity };
-  let age = 0;
+export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, opening = OPENING, isOpen = true }, world) {
+  const flight = { x, y, height, course: yaw, speed, sink, bank: 0, canopy: 0, isOpen, above: Infinity };
+  let unfolded = 0;
   let turnBank = 0;
   let lookBank = 0;
   let wallTurn = 0;
@@ -46,27 +55,31 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
     wallTurn = flight.canopy > 0.5 ? turnFromWalls(world, flight, wallTurn) : 0;
     const wanted = bankForTurn(turn) * (1 - Math.abs(wallTurn) * 0.7) + wallTurn * WALL_BANK;
     const byHand = Math.min(1, Math.abs(turn) + Math.abs(wallTurn));
+    const falling = 1 - flight.canopy;
     const response = ease(dt, BANK_EASE);
-    turnBank += (wanted * flight.canopy - turnBank) * response;
+    turnBank += (wanted * flight.canopy + turn * FALL_BANK * falling - turnBank) * response;
     lookBank += (bankForLook(look, flight.course) * (1 - byHand) * flight.canopy - lookBank) * response;
     flight.bank = limitBank(turnBank + lookBank);
-    const turned = turnRate(flight.bank, flight.speed) * dt;
-    flight.course = wrapAngle(flight.course + turned);
+    const turned = turnRate(flight.bank, flight.speed) * flight.canopy * dt;
+    const spun = turn * FALL_TURN * falling * dt;
+    const pulled = wrapAngle(look - flight.course) * ease(dt, FALL_LOOK * falling);
+    flight.course = wrapAngle(flight.course + turned + spun + pulled);
     const total = Math.abs(turnBank) + Math.abs(lookBank);
-    return total > 0 ? (turned * Math.abs(turnBank)) / total : 0;
+    return spun + (total > 0 ? (turned * Math.abs(turnBank)) / total : 0);
   };
 
   const settleSpeed = (dt, pitch, surface) => {
     const trim = trimFor(pitch);
+    const fall = fallFor(pitch);
     const canLand = surface.kind != 'sight' && surface.kind != 'loading';
-    const closeness = canLand ? 1 - clamp01(flight.above / CUSHION) : 0;
-    flight.speed += (lerp(trim.speed, TOUCH_SPEED, closeness) - flight.speed) * ease(dt, SPEED_EASE + closeness * 2);
-    if (age < opening) {
-      flight.sink += GRAVITY * (1 - flight.canopy) * dt;
-    }
-    flight.sink += (sinkFor(trim, flight.speed, flight.bank) - flight.sink) * ease(dt, SINK_EASE * flight.canopy);
+    const closeness = canLand ? (1 - clamp01(flight.above / CUSHION)) * flight.canopy : 0;
+    flight.speed += (lerp(lerp(fall.speed, trim.speed, flight.canopy), TOUCH_SPEED, closeness) - flight.speed) * ease(dt, SPEED_EASE + closeness * 2);
+    flight.sink += GRAVITY * (1 - (flight.sink / fall.sink) ** 2) * (1 - flight.canopy) * dt;
+    const extra = flight.sink - sinkFor(trim, flight.speed, flight.bank);
+    flight.sink -= extra * ease(dt, (SINK_EASE + Math.max(0, extra) * BRAKING) * flight.canopy);
     if (canLand) {
-      flight.sink = Math.min(flight.sink, TOUCH_SINK + Math.max(0, flight.above) * 1.1);
+      const tooFast = Math.max(0, flight.sink - TOUCH_SINK - Math.max(0, flight.above) * 1.1);
+      flight.sink -= tooFast * (flight.canopy == 1 ? 1 : ease(dt, CUSHION_EASE * flight.canopy));
     } else if (surface.kind == 'loading' && flight.above < HOLD) {
       flight.sink = 0;
     }
@@ -133,17 +146,26 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
     return surface.kind;
   };
 
+  const unfold = (dt, { kind }) => {
+    if ((kind == 'sight' || kind == 'loading') && flight.above < NO_FALL) {
+      flight.isOpen = true;
+    }
+    unfolded = clamp01(unfolded + (flight.isOpen ? dt / opening : -dt / CLOSING));
+    flight.canopy = smooth(clamp01((unfolded - 0.25) / 0.75));
+  };
+
   return {
     state: flight,
+    open: () => (flight.isOpen = true),
+    close: () => (flight.isOpen = false),
     /**
      * turn и pitch от -1 до 1, look: куда смотрит игрок.
      * turned: на сколько повернуть взгляд вместе с куполом, landed: на что сел или null.
      */
     step(dt, controls) {
-      age += dt;
-      flight.canopy = smooth(clamp01((age - opening / 4) / (opening * 0.75)));
       const surface = world.surfaceAt(flight.x, flight.y, flight.height);
       flight.above = Math.max(0, flight.height - surface.height);
+      unfold(dt, surface);
       const steered = steer(dt, controls);
       settleSpeed(dt, controls.pitch, surface);
       const deflected = skimmed > SKIM_PATIENCE ? leaveSight(dt) : travel(dt);

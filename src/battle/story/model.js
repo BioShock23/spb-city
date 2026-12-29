@@ -40,18 +40,23 @@ const describeRoof = ({ touch, canGlide, onRoof }) => {
   return { title: `Спуститься: ${key}, в воздухе ещё раз ${key}` };
 };
 
+const TOO_LOW = 110;
+
+const describeAir = ({ touch, above, fresh, isOpen }) => {
+  const meters = Math.max(0, Math.round(above ?? 0));
+  const [big, hot, act] = [`${meters} м`, !isOpen && meters < TOO_LOW, isOpen ? 'сложить парашют' : 'раскрыть парашют'];
+  if (touch) return { big, hot, title: isOpen ? 'Сложить парашют' : 'Раскрыть парашют', falling: !isOpen };
+  const steering = isOpen ? [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }] : [{ names: ['W'], label: 'головой вниз' }];
+  return { big, hot, falling: !isOpen, keys: [{ names: ['Пробел'], label: act }, ...(fresh ? [...steering, { names: ['A', 'D'], label: 'поворот' }] : [])] };
+};
+
 const describeHint = (screen, facts) => {
-  const { touch, above, fresh } = facts;
+  const { touch } = facts;
   if (screen === 'seek') return { title: 'Ищу бой' };
   if (screen === 'lost') return { title: 'Связь пропала, возвращаю в бой' };
   if (screen === 'plane') return touch ? { big: 'Прыгнуть' } : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
   if (screen === 'fight') return describeRoof(facts);
-  if (screen !== 'air') return null;
-  const height = `${Math.max(0, Math.round(above ?? 0))} м`;
-  if (!fresh) return { big: height };
-  return touch
-    ? { big: height, title: 'Левый круг: рулить' }
-    : { big: height, keys: [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }, { names: ['A', 'D'], label: 'поворот' }] };
+  return screen === 'air' ? describeAir(facts) : null;
 };
 
 const describeWatched = (watched) => (watched ? { title: 'Смотришь за', ...watched } : { title: 'Наблюдение', name: 'Никого не видно' });

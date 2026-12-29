@@ -73,3 +73,16 @@ test('Report_InPlaneOrGliding_TellsOwnModeAndHeight', () => {
     assert.deepEqual([report.mode, Math.round(report.height)], [mode, 200]);
   }
 });
+
+test('Report_ParachuteFolded_IsFalling', () => {
+  // Arrange
+  const game = Object.assign(createGame(), { mode: 'glide', glider: { isOpen: false } });
+
+  // Act
+  const folded = createSelf(game).report(0, 0).mode;
+  game.glider.isOpen = true;
+  const opened = createSelf(game).report(0, 0).mode;
+
+  // Assert
+  assert.deepEqual([folded, opened], ['fall', 'glide']);
+});

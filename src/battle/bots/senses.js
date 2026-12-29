@@ -1,3 +1,4 @@
+import { isInAir } from '../../shared/air-mode.js';
 import { chestOf } from './marksmanship.js';
 
 const EYES = 1.62;
@@ -10,7 +11,7 @@ const CROWD = 2;
 const CROWDED = 45;
 const KEEP = 0.75;
 
-const isTarget = ({ mode, height, ground = 0 }) => mode === 'walk' || mode === 'car' || (mode === 'glide' && height - ground < LOW_GLIDER);
+const isTarget = ({ mode, height, ground = 0 }) => mode === 'walk' || mode === 'car' || (isInAir(mode) && height - ground < LOW_GLIDER);
 
 export const isInView = (bot, { x, y }) => {
   const [dx, dy] = [x - bot.x, y - bot.y];

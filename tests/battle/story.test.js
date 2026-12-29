@@ -25,6 +25,7 @@ const createStand = () => {
     },
     canOpenGlider: false,
     openGlider: () => game.canOpenGlider && Boolean(log.opened = (log.opened ?? 0) + 1),
+    toggleGlider: () => (log.toggled = (log.toggled ?? 0) + 1),
     playSalute: () => log.salutes++,
     toggleMap() {},
   });
@@ -117,7 +118,7 @@ test('Space_InPlane_JumpsOnceFromWherePlaneIs', () => {
   const taken = ['Space', 'Space'].map(press);
 
   // Assert
-  assert.deepEqual(taken, [true, false]);
+  assert.deepEqual(taken, [true, true]);
   assert.equal(log.glides.length, 1);
   assert.ok(log.glides[0].x > 90 && log.glides[0].x < 110);
   assert.equal(log.glides[0].height, 300);
@@ -146,6 +147,19 @@ test('Fight_StartsWhilePlayerInPlane_PlayerJumps', () => {
 
   // Assert
   assert.equal(log.glides.length, 1);
+});
+
+test('Space_InAir_FoldsAndOpensParachuteAsOftenAsWanted', () => {
+  // Arrange
+  const { enter, press, log } = createStand();
+  enter('flight');
+
+  // Act
+  const taken = ['Space', 'Space', 'Space'].map(press);
+
+  // Assert
+  assert.deepEqual(taken, [true, true, true]);
+  assert.deepEqual([log.glides[0].isOpen, log.toggled], [false, 2]);
 });
 
 test('Space_InFight_OpensParachuteOnlyWhenFallingAndLetsJumpThrough', () => {

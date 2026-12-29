@@ -77,6 +77,8 @@ export function stepVisibleCity(dt) {
     const scenesDt = updateScheduler.go('scenes', dt);
     if (scenesDt) {
       runGuarded('сцены', () => hudState.placeScenes.step(scenesDt, dropMesh));
+    } else {
+      runGuarded('фигуры', () => hudState.placeScenes.showMoving());
     }
   }
   if (!isWeakAndLow()) {

@@ -34,7 +34,7 @@ const LONGEST_GATHERING: f64 = 90_000.0;
 const HURRY: f64 = 3000.0;
 const FAREWELL: f64 = 30_000.0;
 const CAMP: f32 = 25.0;
-/// Сколько после прилёта круг щадит тех, кто ещё в самолёте или впервые под парапланом.
+/// Сколько после прилёта круг щадит тех, кто ещё в самолёте или впервые в воздухе.
 const PLANE_MERCY: f64 = 15_000.0;
 const GLIDE_MERCY: f64 = 120_000.0;
 const BITE: f64 = 1000.0;
@@ -333,14 +333,14 @@ impl Battle {
         }
     }
 
-    /// Из самолёта выходят только под парапланом и назад не возвращаются.
+    /// Из самолёта выходят только в воздух и назад не возвращаются.
     /// Раскрыть параплан можно и пешком: так спускаются с крыш.
     /// Поэтому запоздалая весть со сбора не ставит бойца обратно на улицу.
     fn can_turn(&self, id: PlayerId, mode: Mode) -> bool {
         let known = self.mode(id);
         match mode {
             Mode::Plane => known == Mode::Plane,
-            Mode::Glide => known != Mode::Car,
+            Mode::Glide | Mode::Fall => known != Mode::Car,
             Mode::Walk | Mode::Car => known != Mode::Plane || self.phase == Phase::Fight,
             _ => false,
         }
@@ -408,7 +408,7 @@ impl Battle {
     fn is_spared(&self, id: PlayerId, now: f64) -> bool {
         let mercy = match self.mode(id) {
             Mode::Plane => PLANE_MERCY,
-            Mode::Glide if !self.fighters.get(&id).is_some_and(|fighter| fighter.landed) => GLIDE_MERCY,
+            mode if mode.is_in_air() && !self.fighters.get(&id).is_some_and(|fighter| fighter.landed) => GLIDE_MERCY,
             _ => 0.0,
         };
         now - self.opened < mercy / self.settings.pace

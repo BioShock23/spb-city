@@ -24,7 +24,7 @@ export const targetFov = () => {
         : placementState.playerMode == 'car'
           ? 58 + Math.min(14, Math.abs(carState.speed) * 0.36)
           : placementState.playerMode == 'glide'
-            ? 54 + currentGlider().speed * 0.4
+            ? 54 + currentGlider().speed * 0.4 + Math.max(0, currentGlider().sink - 12) * 0.25
             : placementState.playerMode == 'fly'
               ? 52
               : placementState.playerMode == 'roof' || placementState.playerMode == 'top'

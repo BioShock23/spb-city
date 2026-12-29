@@ -1,3 +1,4 @@
+import { airMode, isInAir } from '../shared/air-mode.js';
 import { wrapAngle } from '../shared/angles.js';
 
 const EYES = 1.72;
@@ -6,11 +7,11 @@ const REMIND = 500;
 const LONG_GAP = 300;
 const JUMP = 25;
 
-const placeOf = ({ mode, player: pl, carState: drv }) =>
+const placeOf = ({ mode, glider, player: pl, carState: drv }) =>
   mode === 'car'
     ? { mode, x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
     : {
-        mode: mode === 'roof' || mode === 'top' ? 'walk' : mode,
+        mode: mode === 'roof' || mode === 'top' ? 'walk' : airMode({ mode, glider }),
         x: pl.x,
         y: pl.y,
         height: pl.eyeHeight - EYES,
@@ -20,7 +21,7 @@ const placeOf = ({ mode, player: pl, carState: drv }) =>
 
 export const speedBetween = (from, to, time) => {
   const [dx, dy] = [to.x - from.x, to.y - from.y];
-  if (from.mode !== to.mode || time > LONG_GAP || Math.hypot(dx, dy) > JUMP) return { vx: 0, vy: 0, spin: 0 };
+  if ((from.mode !== to.mode && !(isInAir(from.mode) && isInAir(to.mode))) || time > LONG_GAP || Math.hypot(dx, dy) > JUMP) return { vx: 0, vy: 0, spin: 0 };
   const seconds = time / 1000;
   return { vx: dx / seconds, vy: dy / seconds, spin: wrapAngle(to.yaw - from.yaw) / seconds };
 };

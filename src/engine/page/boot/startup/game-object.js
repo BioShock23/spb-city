@@ -23,7 +23,7 @@ import {
 } from '../../places/river-festival.js';
 import { boatObstacles, enterBoat, findBoatSpot, pushBoatOffShips } from '../../player/boat-mode.js';
 import { collideWithParkedCars, isInsideBuilding, isInsideLandmark, wallSegmentsOf } from '../../player/collision.js';
-import { canOpenGlider, currentGlider, openGlider, startGlide } from '../../player/glide-mode.js';
+import { canOpenGlider, currentGlider, openGlider, startGlide, toggleGlider } from '../../player/glide-mode.js';
 import { enterMetro, leaveMetro, metroModeState, rideToStation } from '../../player/metro-mode.js';
 import { movePlayer, movementState } from '../../player/movement.js';
 import {
@@ -398,6 +398,7 @@ const describePlayer = () => ({
   ride: startRide,
   glideFrom: startGlide,
   openGlider,
+  toggleGlider,
   get canOpenGlider() {
     return canOpenGlider();
   },

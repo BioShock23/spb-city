@@ -56,7 +56,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     if (state.jumped || !state.plane) return;
     Object.assign(state, { jumped: true, jumpedAt: performance.now() });
     game.keys.Space = false;
-    game.glideFrom({ ...state.plane, yaw: game.player.yaw });
+    game.glideFrom({ ...state.plane, yaw: game.player.yaw, isOpen: false });
   };
 
   /** Кто проспал весь полёт в свёрнутой вкладке, прыгает в его конце. */
@@ -137,6 +137,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   const keys = {
     gathering: { Enter: actions.vote, KeyI: actions.invite },
     plane: { Space: leap },
+    air: { Space: () => game.toggleGlider() },
     fight: { Space: () => game.openGlider() },
     victory: { Enter: actions.again },
     over: { Enter: actions.again },
@@ -153,6 +154,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   });
   document.getElementById('jump').addEventListener('pointerdown', () => {
     if (state.screen === 'plane') leap();
+    else if (state.screen === 'air') game.toggleGlider();
     else if (state.screen === 'fight') game.openGlider();
   });
 
@@ -205,6 +207,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
       invited: state.invited,
       touch: touch(),
       above: game.glider?.above,
+      isOpen: game.glider?.isOpen ?? true,
       fresh: time - state.jumpedAt < HINT_TIME,
       canGlide: screen === 'fight' && game.canOpenGlider,
       onRoof: state.roofSince > 0 && time - state.roofSince < HINT_TIME,

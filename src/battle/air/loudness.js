@@ -16,8 +16,8 @@ export const hearPlane = (plane, { x, y, height, yaw }) => {
   };
 };
 
-/** Ветер в ушах под парапланом: чем быстрее, тем громче и выше. */
+/** Ветер в ушах в полёте: чем быстрее, тем громче и выше. Ткань хлопает, пока купол раскрывается или складывается. */
 export const hearWind = ({ speed = 0, sink = 0, canopy = 1 }) => {
   const share = clamp(Math.hypot(speed, sink) / 22, 0, 1.3);
-  return { level: 0.05 + 0.24 * share ** 1.6, tone: 260 + 620 * share, flap: 0.22 * (1 - clamp(canopy, 0, 1)) };
+  return { level: 0.05 + 0.24 * share ** 1.6, tone: 260 + 620 * share, flap: 0.88 * clamp(canopy, 0, 1) * (1 - clamp(canopy, 0, 1)) };
 };

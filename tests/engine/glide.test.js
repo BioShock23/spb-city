@@ -80,13 +80,76 @@ test('Step_TurnRight_BanksGraduallyAndCarriesView', () => {
 test('Fly_OpenedInFallFromRoof_LandsSoftlyEvenFromLowHeight', () => {
   for (const height of [5, 12, 25]) {
     // Act
-    const path = fly(start(field, { height, speed: 7, sink: 12, opening: 0.6 }));
+    const path = fly(start(field, { height, speed: 7, sink: 12, opening: 0.4 }));
 
     // Assert
     const { landed, sink, time } = path.at(-1);
     assert.equal(landed, 'ground');
     assert.ok(sink < 3 && time > 0.8, `${height}: ${sink} ${time}`);
   }
+});
+
+/** падает без купола и раскрывает его на высоте openAt */
+const dive = (world, { openAt = -1, height = 320, ...controls } = {}) => {
+  const flight = start(world, { height, isOpen: false, opening: 0.4 });
+  const path = [];
+  while (path.at(-1)?.landed == null && path.length < 6000) {
+    if (path.length && flight.state.above <= openAt) flight.open();
+    const { landed } = flight.step(DT, { turn: 0, pitch: 0, look: 0, ...controls });
+    path.push({ ...flight.state, time: path.length * DT, landed });
+  }
+  return path;
+};
+
+test('Fall_WithoutCanopy_ReachesGroundInTenSecondsAndHitsHard', () => {
+  // Act
+  const { time, sink, canopy } = dive(field).at(-1);
+
+  // Assert
+  assert.ok(time < 10 && sink > 40 && canopy === 0, `${time} ${sink}`);
+});
+
+test('Fall_CanopyOpenedNearGround_SavesFromThirtyMetresButNotFromTen', () => {
+  // Act
+  const [inTime, late] = [30, 10].map((openAt) => dive(field, { openAt }).at(-1).sink);
+
+  // Assert
+  assert.ok(inTime < 3 && late > 20, `${inTime} ${late}`);
+});
+
+test('Fall_ClosedInFlight_FallsFasterAndOpensAgain', () => {
+  // Arrange
+  const flight = start(field);
+  const underCanopy = fly(flight, { seconds: 4 }).at(-1).sink;
+
+  // Act
+  flight.close();
+  const falling = fly(flight, { seconds: 2 }).at(-1);
+  flight.open();
+  const again = fly(flight, { seconds: 4 }).at(-1);
+
+  // Assert
+  assert.equal(falling.canopy, 0);
+  assert.ok(falling.sink > underCanopy * 2 && again.sink < 9);
+  assert.equal(again.canopy, 1);
+});
+
+test('Fall_KeysAndLook_TurnAndChangeSpeed', () => {
+  // Act
+  const [straight, headFirst, flat, aside] = [{}, { pitch: 1 }, { pitch: -1 }, { look: 1 }].map((controls) => dive(field, controls).at(-1));
+
+  // Assert
+  assert.ok(headFirst.time < straight.time && straight.time < flat.time);
+  assert.ok(Math.abs(aside.course - 1) < 0.05 && aside.x > 50);
+});
+
+test('Fall_OverSight_OpensByItselfAndLandsBehind', () => {
+  // Act
+  const path = dive(houseAcross({ height: 40, from: 20, to: 120, kind: 'sight' }), { height: 200, look: 0 });
+
+  // Assert
+  assert.ok(path.every(({ y, height }) => y < 20 || y > 120 || height > 40));
+  assert.ok(path.at(-1).landed && path.at(-1).isOpen);
 });
 
 test('Step_KeysReleased_LevelsOut', () => {

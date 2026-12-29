@@ -719,6 +719,14 @@ export function createSceneManager({
       return current;
     },
     sceneCount: sceneDefs.filter((def) => !def.hidden).length,
+    /** живые игроки и полиция двигаются каждый кадр, даже когда остальные сцены его пропускают */
+    showMoving() {
+      for (const { description, stage } of entries) {
+        if (description.moving && stage && !stage.hasFailed) {
+          stage.flush();
+        }
+      }
+    },
     step(dt, removeMesh) {
       const isHighUp = player.eyeHeight > 14;
       const seasonNow = seasonIndex();
@@ -758,11 +766,13 @@ export function createSceneManager({
         const dy = def.y - player.y;
         const heightAbove = player.eyeHeight - (def.z || 0) - 1.7;
         const distance = vectorLength(dx, dy, heightAbove > 2 ? heightAbove : 0);
-        const loadRadius = isWeak()
-          ? 60
-          : ((player.eyeHeight < 14 && def.seeg) ||
-              def.see ||
-              ((isLite() || deviceModeFlags.lite()) && player.eyeHeight > 30 ? 130 : 220)) * (scenes.lean ? 0.4 : quality.mid ? 0.65 : 1);
+        const loadRadius = def.moving
+          ? def.see
+          : isWeak()
+            ? 60
+            : ((player.eyeHeight < 14 && def.seeg) ||
+                def.see ||
+                ((isLite() || deviceModeFlags.lite()) && player.eyeHeight > 30 ? 130 : 220)) * (scenes.lean ? 0.4 : quality.mid ? 0.65 : 1);
         if (!entry.stage) {
           if (entry.buildNext && distance > loadRadius * 1.4) {
             entry.buildNext = null;

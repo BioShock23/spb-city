@@ -1,5 +1,5 @@
 import { createCanopyLayer } from './canopy-layer.js';
-import { createGliders } from './gliders.js';
+import { createGliders, shouldersOf } from './gliders.js';
 import { hearPlane, hearWind } from './loudness.js';
 import { createPlaneLayer } from './plane-layer.js';
 import { createAirSound } from './sound.js';
@@ -39,7 +39,8 @@ export const startAir = (game, { round, net, now }) => {
       const plane = round.plane(time);
       drawPlane(kit, plane && sway(plane, time));
       const plain = !net.figures.drawn();
-      drawCanopies(kit, wings.map((wing) => ({ ...wing, plain })));
+      const pilot = net.pilot();
+      drawCanopies(kit, wings.map((wing) => ({ ...wing, ...(wing.id === pilot.id && wing.flying && shouldersOf(pilot)), plain })));
     },
   };
 };

@@ -320,6 +320,27 @@ fn glider_opens_again_on_the_way_from_a_roof_but_not_in_a_car() {
 }
 
 #[test]
+fn faller_opens_and_folds_the_glider_and_does_not_shoot() {
+    // Arrange
+    let mut stand = Stand::flying(2, 2);
+    stand.land(2, 0.0);
+
+    // Act
+    let modes = [Mode::Fall, Mode::Glide, Mode::Fall].map(|mode| {
+        stand.go(1, mode, 0.0);
+        stand.battle.mode(1)
+    });
+    stand.shoot(1, 2);
+    let missed = stand.placed();
+    stand.shoot(2, 1);
+
+    // Assert
+    assert_eq!(modes, [Mode::Fall, Mode::Glide, Mode::Fall]);
+    assert!(missed.is_empty());
+    assert_eq!(stand.placed()[0].0, 1);
+}
+
+#[test]
 fn zone_spares_only_the_first_glide() {
     // Arrange
     let mut stand = Stand::flying(2, 2);

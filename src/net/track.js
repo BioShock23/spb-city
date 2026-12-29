@@ -1,3 +1,4 @@
+import { isInAir } from '../shared/air-mode.js';
 import { wrapAngle } from '../shared/angles.js';
 import { clamp } from '../shared/math.js';
 import { approach, lerp } from '../shared/smoothing.js';
@@ -41,7 +42,9 @@ const between = (from, to, time) => {
   };
 };
 
-const isJump = (from, to) => from.mode !== to.mode || hypot(to.x - from.x, to.y - from.y) > JUMP;
+const isSameWay = (from, to) => from.mode === to.mode || (isInAir(from.mode) && isInAir(to.mode));
+
+const isJump = (from, to) => !isSameWay(from, to) || hypot(to.x - from.x, to.y - from.y) > JUMP;
 
 /** Хозяин уже рассказал о движении после толчка. */
 const hasFelt = ({ vx, vy }, { x, y, before }) => (vx - before.vx) * x + (vy - before.vy) * y > (x * x + y * y) / 2;

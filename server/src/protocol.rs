@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 10;
+pub const VERSION: u16 = 11;
 
 pub type PlayerId = u16;
 
@@ -12,8 +12,17 @@ choice!(Mode {
     Fly,
     Sub,
     Plane,
-    Glide
+    Glide,
+    Fall
 });
+
+impl Mode {
+    /// После прыжка: под куполом или пока без него.
+    pub fn is_in_air(self) -> bool {
+        matches!(self, Mode::Glide | Mode::Fall)
+    }
+}
+
 choice!(Game { City, Battle });
 choice!(Phase {
     Gathering,

@@ -101,7 +101,11 @@ const start = (game, { crowd, look }) => {
     pools.draw(kit);
     weapon?.draw(kit);
   };
-  return { car, crash, drawWorld, drawSky: (kit) => battle?.draw(kit), drawCityMap: (kit) => battle?.drawCityMap(kit), health, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
+  const drawSky = (kit) => {
+    net?.catchUp();
+    battle?.draw(kit);
+  };
+  return { car, crash, drawWorld, drawSky, drawCityMap: (kit) => battle?.drawCityMap(kit), health, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };
 
 export const hooks = createHooks({ prepare, start, battle: battling });

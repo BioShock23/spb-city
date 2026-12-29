@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
-import { clamp } from '../../shared/math/scalar.js';
+import { hooks } from '../../../game.js';
+import { clamp, lerp } from '../../shared/math/scalar.js';
 import { floodState } from '../water/flood.js';
 import { updateHud } from '../ui/hud.js';
 import { pushOutOfWalls } from './collision.js';
@@ -13,6 +14,7 @@ import { citySound } from './surroundings.js';
 
 const EYES = 1.72;
 const BEHIND = { distance: 9.5, up: 2.6 };
+const BEHIND_FALLING = { distance: 6, up: 1.6 };
 const LEAN = 0.15;
 const FLY_IN = 3.5;
 const SETTLED = 0.01;
@@ -20,9 +22,14 @@ const FARTHEST_START = 150;
 
 /** прыжок с крыши: ниже этой высоты купол не раскрыть */
 const LOWEST_JUMP = 5;
-const ROOF_JUMP = { speed: 7, opening: 0.6 };
+const OPENING = 0.4;
+const ROOF_JUMP = { speed: 7 };
+
+/** кто ни разу не тронул парашют, тому он раскроется сам */
+const SELF_OPENING = 70;
 
 let flight = null;
+let isHandled = false;
 
 const chase = createChase(isSolidAt);
 
@@ -38,13 +45,15 @@ const followFlight = ({ x, y, height }) => {
   player.eyeHeight = player.cameraHeight = height + EYES;
 };
 
-/** параплан под куполом или null: { canopy, bank, speed, sink, above, course } */
+/** полёт или null: { isOpen, canopy, bank, speed, sink, above, course } */
 export const currentGlider = () => (flight && placementState.playerMode == 'glide' ? flight.state : null);
 
+/** isOpen: false начинает со свободного падения */
 export function startGlide({ x, y, height, yaw, ...start }) {
   const wasRiding = placementState.playerMode == 'plane';
   leaveOwnMode();
-  flight = createFlight({ x, y, height, yaw, ...start }, { surfaceAt });
+  flight = createFlight({ x, y, height, yaw, opening: OPENING, ...start }, { surfaceAt });
+  isHandled = false;
   followFlight(flight.state);
   if (wasRiding) {
     lastCamera.copy(rideState.camera);
@@ -75,13 +84,27 @@ export function openGlider() {
   return true;
 }
 
-const landOnRoof = ({ x, y, height }) => {
+/** складывает купол в полёте или раскрывает его снова */
+export function toggleGlider() {
+  if (!currentGlider()) {
+    return;
+  }
+  isHandled = true;
+  if (flight.state.isOpen) {
+    flight.close();
+  } else {
+    flight.open();
+  }
+}
+
+const landOnRoof = ({ x, y, height, sink }) => {
   const { pitch } = player;
   climbRoof(0, 0, [x, y, height]);
   player.pitch = pitch;
+  hooks.player.land(sink);
 };
 
-const landOnStreet = ({ x, y, height }) => {
+const landOnStreet = ({ x, y, height, sink }) => {
   placementState.playerMode = 'walk';
   player.g = height;
   [player.x, player.y] = pushOutOfWalls(x, y, 0.45);
@@ -90,6 +113,7 @@ const landOnStreet = ({ x, y, height }) => {
   player.shake = 0.12;
   citySound.step('');
   updateHud();
+  hooks.player.land(sink);
 };
 
 /** над водой дальше действует ходьба: она роняет в воду и включает плавание, а зимой ставит на лёд */
@@ -104,6 +128,9 @@ const landOnWater = ({ sink }) => {
 const LANDINGS = { roof: landOnRoof, ground: landOnStreet, water: landOnWater };
 
 export function stepGlide(dt, forward, sideways) {
+  if (!isHandled && flight.state.above < SELF_OPENING) {
+    flight.open();
+  }
   const { turned, landed } = flight.step(dt, {
     turn: clamp(sideways, -1, 1),
     pitch: clamp(forward, -1, 1),
@@ -122,8 +149,8 @@ export function stepGlide(dt, forward, sideways) {
 /** ставит камеру за спину летящего, а после прыжка и посадки плавно ведёт её на новое место */
 export function placeGlideCamera(dt, position, pose) {
   if (placementState.playerMode == 'glide') {
-    const { x, y, height } = flight.state;
-    const view = chase.step(dt, { x, y, height }, { yaw: player.yaw, pitch: player.pitch, ...BEHIND });
+    const { x, y, height, canopy } = flight.state;
+    const view = chase.step(dt, { x, y, height }, { yaw: player.yaw, pitch: player.pitch, distance: lerp(BEHIND_FALLING.distance, BEHIND.distance, canopy), up: lerp(BEHIND_FALLING.up, BEHIND.up, canopy) });
     position.set(view.x, view.height, -view.y);
     pose.roll -= flight.state.bank * LEAN;
   }

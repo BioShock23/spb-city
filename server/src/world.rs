@@ -84,7 +84,7 @@ impl Player {
     }
 
     fn vulnerable(&self, now: f64, rules: Rules) -> bool {
-        let there = |motion: &Motion| matches!(motion.mode, Mode::Walk | Mode::Car | Mode::Glide);
+        let there = |motion: &Motion| motion.mode.is_in_air() || matches!(motion.mode, Mode::Walk | Mode::Car);
         self.visible().is_some_and(there)
             && (rules == Rules::Mortal || now - self.heard < AWAY)
             && self.health.alive(now)
@@ -292,7 +292,7 @@ impl World {
         if !honest || !shooter.health.alive(now) || shooter.ready > now + HASTE {
             return None;
         }
-        let from = shooter.visible().filter(|motion| motion.mode != Mode::Glide)?.clone();
+        let from = shooter.visible().filter(|motion| !motion.mode.is_in_air())?.clone();
         shooter.ready = shooter.ready.max(now) + rules.interval;
         shooter.health.fight();
 

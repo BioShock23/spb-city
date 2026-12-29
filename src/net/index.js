@@ -15,6 +15,7 @@ import { createPilot } from './pilot.js';
 import { createRams } from './rams.js';
 import { createSecrecy } from './secrecy.js';
 import { createSelf } from './self.js';
+import { isInAir } from '../shared/air-mode.js';
 import { createStatus } from './status.js';
 import { STYLE } from './style.js';
 
@@ -38,7 +39,7 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
   let link = null;
   let around = [];
   const watchPilot = createPilot(game, () => peers.own);
-  let pilot = watchPilot(0);
+  let pilot = watchPilot.step(0);
   const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)), reply: (shot) => link?.reply(shot) };
   const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
   const felled = () => {
@@ -109,10 +110,10 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
   };
 
   const draw = (dt) => {
-    pilot = watchPilot(dt);
+    pilot = watchPilot.step(dt);
     around = peers.step(clock.now(), dt);
     const shown = around.filter(({ mode }) => mode !== 'plane');
-    const seen = pilot.mode === 'glide' ? [...shown, pilot] : shown;
+    const seen = isInAir(pilot.mode) ? [...shown, pilot] : shown;
     figures.show(seen.filter(({ mode }) => mode !== 'car'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
     labels.show(secrecy.open ? shown : []);
@@ -163,6 +164,12 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     lights: officers.lights,
     /** Все, кто рядом, в этом кадре, даже те, кто ещё в самолёте. */
     around: () => around,
+    /** Игрок уже сдвинулся, а кадр ещё не нарисован: фигура летит ровно там, куда смотрит камера. */
+    catchUp() {
+      if (!isInAir(pilot.mode)) return;
+      Object.assign(pilot, watchPilot.placeNow());
+      figures.move(pilot);
+    },
     /** Сам игрок в том же виде, что и остальные. */
     pilot: () => pilot,
     hurt: send.harm,
