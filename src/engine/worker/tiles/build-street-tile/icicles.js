@@ -4,8 +4,8 @@ import { buildingSeed } from '../../geometry/buildings/kit.js';
 import { buildingRings } from '../tile-geometry.js';
 import { streetFrontKind } from '../../geometry/buildings.js';
 
-/** зимняя кромка под карнизом старых домов, рисуется в сетку снега */
-export function addEaveSnow({ first, originX, originY, buildings, tile, segments, snowMesh }) {
+/** сосульки под карнизом старых домов, лежат в сетке снега */
+export function addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh }) {
   if (first >= 0 && vectorLength(originX + 250, originY + 250) < 5400) {
     for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
       const height = buildings.h[buildingIndex] / 4;

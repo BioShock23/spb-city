@@ -9,7 +9,7 @@ import { parkAlongRoads, removeCarsInsideBuildings } from './build-street-tile/r
 import { fillYards } from './build-street-tile/yards.js';
 import { placePorchesAndBalconies, removePorchesUnderRoads } from './build-street-tile/porches-and-balconies.js';
 import { placeWindowTrim } from './build-street-tile/window-trim.js';
-import { addEaveSnow } from './build-street-tile/eave-snow.js';
+import { addIcicles } from './build-street-tile/icicles.js';
 import { createNearestRoadFinder, createRoadwayTest } from './build-street-tile/road-probes.js';
 import { placeMappedObjects } from './build-street-tile/mapped-objects.js';
 import { placeTrafficSignals } from './build-street-tile/traffic-signals.js';
@@ -99,7 +99,7 @@ export function buildStreetTile(tile) {
     instances[kind] = [];
   }
   placeWindowTrim({ first, buildings, tile, segments, addInstance });
-  addEaveSnow({ first, originX, originY, buildings, tile, segments, snowMesh });
+  addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh });
   const findNearestRoad = createNearestRoadFinder(roads);
   removePorchesUnderRoads({ tile, instances, originX, originY });
   const isOnRoad = (x, y) => {
