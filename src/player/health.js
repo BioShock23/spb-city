@@ -10,14 +10,15 @@ import { createScreen } from './health/screen.js';
 const CRASH_PAUSE = 0.5;
 const LONGEST_STEP = 0.05;
 
-export const startHealth = (game, { onHurt, crowded = () => false } = {}) => {
-  const life = createLife();
+/** mortal: идёт бой, здоровье само не растёт, а после смерти остаётся state.out и управление не возвращается. */
+export const startHealth = (game, { onHurt, crowded = () => false, mortal = false } = {}) => {
+  const life = createLife({ mortal });
   const screen = createScreen();
   const { state } = life;
   let crashed = 0;
 
   const onFoot = () => game.mode === 'walk' || game.mode === 'roof';
-  const vulnerable = () => (onFoot() || game.mode === 'car') && (crowded() || !document.body.matches(SCREENS));
+  const vulnerable = () => (onFoot() || game.mode === 'car') && (mortal || crowded() || !document.body.matches(SCREENS));
 
   const hurt = (amount, cause) => {
     if (!vulnerable() || !life.hurt(amount, cause)) return false;
@@ -49,19 +50,26 @@ export const startHealth = (game, { onHurt, crowded = () => false } = {}) => {
     crashed -= dt;
     runOver.step(dt);
     if (state.dead && !fallCamera.fallen) dispatchEvent(new Event('blur'));
-    if (state.dead) releaseKeys(game.keys);
+    if (state.dead || state.out) releaseKeys(game.keys);
     if (life.step(dt)) revive();
-    fallCamera.step(dt, state.dead);
+    fallCamera.step(dt, state.dead || state.out);
     screen.show(state, dt);
   });
 
   return {
     state,
     hurt,
-    struck(left, cause) {
+    /** soft: здоровье уходит понемногу, без толчка и звука. */
+    struck(left, cause, { soft = false } = {}) {
       const lost = life.drop(left, cause);
-      if (lost) feel(lost);
+      if (lost && soft && left) screen.ache();
+      else if (lost) feel(lost);
     },
+    heal: life.heal,
+    /** Начало боя: здоровье полное, прошлая смерть забыта. */
+    reset: life.reset,
+    /** Пока on, падения и аварии не ранят. */
+    protect: (on) => (state.safe = on),
     land: (speed) => hurt(damage(speed, FALL), 'Падение с высоты'),
     crash(speed) {
       if (crashed <= 0 && hurt(damage(speed, CRASH), 'Авария')) crashed = CRASH_PAUSE;

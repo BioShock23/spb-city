@@ -68,7 +68,7 @@ export const removeScatter = () => {
 };
 
 /** Запускает оружие в поддельной игре и даёт руки игрока (мышь, клавиши), кадры и всё, что видно и слышно. */
-export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests, askCrate, outfit = EVERYTHING } = {}) => {
+export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests, askCrate, battle = false, outfit = battle ? undefined : EVERYTHING } = {}) => {
   const { dom, clock, document } = createWorld({ html: PAGE, ...world });
   const gl = createGl({ brokenShaders });
   dom.HTMLCanvasElement.prototype.getContext = (kind) => (webgl && kind === 'webgl2' ? gl.context : null);
@@ -81,7 +81,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const shots = [];
 
   const { startWeapon } = await loadWeapon();
-  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests, askCrate, outfit });
+  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests, askCrate, outfit, battle });
 
   const frames = (count, each = () => {}) => {
     for (let i = 0; i < count; i++) {
