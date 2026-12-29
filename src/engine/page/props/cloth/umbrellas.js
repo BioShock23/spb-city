@@ -1,0 +1,110 @@
+import { clamp } from '../../../shared/math/scalar.js';
+
+const domeDrop = [0, -0.09, -0.23, -0.44];
+const invertedRise = [0, 0.06, 0.24, 0.52];
+const domeRadii = [0, 0.42, 0.84, 1.22];
+const invertedRadii = [0, 0.42, 0.8, 1.06];
+
+/** зонты прохожих: порыв выворачивает купол, потом он встаёт обратно */
+export function createUmbrellaUpdate({ context, umbrellas, view }) {
+  const { cur: getConditions, W: wind, units: walkers } = context;
+  const sampleWind = context.wind;
+  const { positions, normals } = view;
+  const swingUmbrella = (umbrella, carrier, dt) => {
+    const isUpright = carrier.R[4] > 0.7;
+    umbrella.t -= dt;
+    if (isUpright) {
+      const windSpeed = wind.k * wind.sp;
+      if (umbrella.f > 0.4 && windSpeed > 5.6 && umbrella.t < 0 && Math.random() < dt * (0.35 + getConditions().wet * 1.2)) {
+        umbrella.vf = -9;
+        umbrella.t = 5 + Math.random() * 5;
+        context.flap(carrier, 1);
+      } else if (umbrella.f < -0.4 && umbrella.t < 0 && windSpeed < 4.5) {
+        umbrella.vf = 9;
+        umbrella.t = 6;
+        context.flap(carrier, 0.7);
+      }
+    } else {
+      umbrella.f += 0;
+    }
+    umbrella.vf += (34 * (umbrella.f - umbrella.f * umbrella.f * umbrella.f) - umbrella.vf * 4.5) * dt;
+    umbrella.f = clamp(umbrella.f + umbrella.vf * dt, -1.35, 1.35);
+    const tiltTargetX = isUpright ? -wind.x * 0.016 * (1 + wind.k) : 0;
+    const tiltTargetZ = isUpright ? wind.y * 0.016 * (1 + wind.k) : 0;
+    umbrella.vs += ((tiltTargetX - umbrella.tx) * 60 - umbrella.vs * 5) * dt;
+    umbrella.tx += umbrella.vs * dt;
+    umbrella.tz += (tiltTargetZ - umbrella.tz) * Math.min(1, dt * 4);
+  };
+  const writeUmbrella = (umbrella, carrier, time) => {
+    const rotation = carrier.R;
+    const openness = umbrella.f * 0.5 + 0.5;
+    const shaftHeight = 2.09;
+    let offset = umbrella.v0 * 3;
+    const writeVertex = (x, y, z, nx, ny, nz) => {
+      const bentX = x + umbrella.tx * (y - 1.1) * -1;
+      const bentZ = z + umbrella.tz * (y - 1.1) * -1;
+      positions[offset] = rotation[0] * bentX + rotation[1] * y + rotation[2] * bentZ + carrier.x - view.originX;
+      positions[offset + 1] = rotation[3] * bentX + rotation[4] * y + rotation[5] * bentZ + carrier.y;
+      positions[offset + 2] = rotation[6] * bentX + rotation[7] * y + rotation[8] * bentZ + carrier.z - view.originZ;
+      normals[offset] = rotation[0] * nx + rotation[1] * ny + rotation[2] * nz;
+      normals[offset + 1] = rotation[3] * nx + rotation[4] * ny + rotation[5] * nz;
+      normals[offset + 2] = rotation[6] * nx + rotation[7] * ny + rotation[8] * nz;
+      offset += 3;
+    };
+    const normalTilt = (invertedRise[2] + (domeDrop[2] - invertedRise[2]) * openness) / 0.8;
+    for (let sector = 0; sector < 8; sector++) {
+      const sectorAngle = (sector * Math.PI) / 4;
+      writeVertex(0, shaftHeight, 0, 0, 1, 0);
+      for (let ring = 1; ring < 4; ring++) {
+        for (let k = 0; k < 3; k++) {
+          const angle = sectorAngle + (k * Math.PI) / 8;
+          const cosA = Math.cos(angle);
+          const sinA = Math.sin(angle);
+          const isMidPanel = k == 1;
+          const flutter = Math.sin(time * (9 + wind.k * 6) + sector * 2.3 + ring) * 0.012 * ring * (0.3 + wind.k);
+          const radius = (invertedRadii[ring] + (domeRadii[ring] - invertedRadii[ring]) * openness) * (isMidPanel ? 0.955 : 1);
+          const height =
+            shaftHeight +
+            invertedRise[ring] +
+            (domeDrop[ring] - invertedRise[ring]) * openness +
+            (isMidPanel ? -0.02 * ring * umbrella.f + flutter : 0);
+          writeVertex(cosA * radius, height, sinA * radius, -cosA * normalTilt, 1, -sinA * normalTilt);
+        }
+      }
+    }
+  };
+  const animateUmbrella = (umbrella, carrier, dt, time) => {
+    sampleWind(carrier.x, -carrier.z, time);
+    swingUmbrella(umbrella, carrier, dt);
+    writeUmbrella(umbrella, carrier, time);
+  };
+  const updateUmbrellas = (dt, time, isRich) => {
+    let isAnyVisible = false;
+    let umbrellaIndex = 0;
+    for (const walker of walkers) {
+      const handBone = walker.b[0];
+      for (; umbrellaIndex < umbrellas.length && !isRich && !umbrellas[umbrellaIndex].lite;) {
+        umbrellaIndex++;
+      }
+      const umbrella = walker.on && umbrellaIndex < umbrellas.length ? umbrellas[walker.q % umbrellas.length] : null;
+      if (umbrella && (isRich || umbrella.lite) && !umbrella.busy) {
+        umbrella.busy = 1;
+        if (!umbrella.on) {
+          umbrella.on = true;
+          view.needsReindex = true;
+        }
+        animateUmbrella(umbrella, handBone, Math.min(dt, 0.033), time);
+        isAnyVisible = true;
+      }
+    }
+    for (const umbrella of umbrellas) {
+      if (!umbrella.busy && umbrella.on) {
+        umbrella.on = false;
+        view.needsReindex = true;
+      }
+      umbrella.busy = 0;
+    }
+    return isAnyVisible;
+  };
+  return updateUmbrellas;
+}
