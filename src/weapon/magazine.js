@@ -10,4 +10,4 @@ export const moveRounds = (store, capacity, count) => {
   return { loaded: store.loaded + moved, reserve: store.reserve - moved };
 };
 
-export const restock = (reserve, weapon) => Math.min(weapon.reserve, reserve + weapon.capacity * CRATE_MAGAZINES);
+export const restock = (reserve, weapon, magazines = CRATE_MAGAZINES) => Math.min(weapon.reserve, reserve + weapon.capacity * magazines);

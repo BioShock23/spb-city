@@ -14,3 +14,6 @@ export const STYLE = `#gun{position:fixed;inset:0;width:100%;height:100%;pointer
       #loot{position:fixed;z-index:2;left:50%;top:62%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:12px;background:rgba(14,16,19,.72);color:#fff;font:600 16px/1.2 system-ui,sans-serif;white-space:nowrap}
       #loot kbd{padding:4px 9px;border-radius:7px;background:#ffce54;color:#14171a;font:700 14px/1.2 system-ui,sans-serif}#loot.news{pointer-events:none}#loot.news kbd{display:none}@media(pointer:coarse){#loot kbd{display:none}#loot{top:40%;background:#ffce54;color:#14171a}#loot.news{background:rgba(14,16,19,.72);color:#fff}}
       #gun[hidden],#aim[hidden],#arms[hidden],#crate[hidden],#loot[hidden],:is(.bare,.mapon,.menu) :is(#crate,#loot),:is(.bare,.mapon) :is(#gun,#aim,#arms){display:none}`;
+
+export const BATTLE_STYLE = `#kits{display:flex;align-items:center;gap:8px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+#arms #kits svg{height:20px;fill:#3ddc84}#kits b{font:700 17px/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}#kits[hidden]{display:none}`;

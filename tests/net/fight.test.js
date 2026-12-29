@@ -157,3 +157,26 @@ test('Died_OwnAndOthers_CountsOwnAndTellsEveryone', () => {
   assert.deepEqual([...kills.children].map((line) => line.textContent), ['ТыАня', 'АняБоря']);
   assert.ok(mark.classList.contains('kill'));
 });
+
+test('Struck_ByCircle_HurtsSoftlyWithoutArrow', () => {
+  // Arrange
+  const { fight, log } = createStand();
+
+  // Act
+  fight.receive.struck({ by: 0, left: 90 });
+
+  // Assert
+  const [[left, , options]] = log.struck;
+  assert.deepEqual([left, options, log.arrows], [90, { soft: true }, []]);
+});
+
+test('Died_WithoutKiller_NamesVictimOnly', () => {
+  // Arrange
+  const { fight, kills } = createStand();
+
+  // Act
+  fight.receive.died({ id: WALKER, by: 0, weapon: 'empty' });
+
+  // Assert
+  assert.deepEqual([fight.kills, kills.firstChild.lastChild.textContent], [0, 'Аня']);
+});

@@ -3,7 +3,7 @@ import { HANDS } from './buttons.js';
 const LOW_AMMO = 0.25;
 
 /** Показывает только полезные сейчас кнопки и патроны на кнопке смены оружия. */
-export const createDisplay = (buttons, { state, weapons, icons }) => {
+export const createDisplay = (buttons, { state, weapons, icons, owned }) => {
   let shown = '';
 
   const describe = ({ loaded, reserve }) => {
@@ -17,7 +17,7 @@ export const createDisplay = (buttons, { state, weapons, icons }) => {
   return ({ usable, armed, rounds }) => {
     const { loaded, reserve } = rounds;
     document.body.classList.toggle('armed', armed);
-    buttons.swap.classList.toggle('on', usable);
+    buttons.swap.classList.toggle('on', usable && owned().length > 0);
     buttons.fire.classList.toggle('on', armed);
     buttons.sight.classList.toggle('on', armed);
     buttons.sight.classList.toggle('held', armed && state.aiming);
