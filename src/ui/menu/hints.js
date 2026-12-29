@@ -10,6 +10,7 @@ const DASH_KEY = { names: ['Shift', 'Shift'], label: 'рывок' };
 const WEAPON_KEYS = [
   { names: ['ЛКМ'], label: 'стрелять' },
   AIM_KEY,
+  { names: ['ПКМ', 'Shift'], label: 'задержать дыхание' },
   { names: ['R'], label: 'перезарядить' },
   { names: ['1', '2'], label: 'оружие' },
   { names: ['E'], label: 'открыть ящик' },

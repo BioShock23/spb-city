@@ -8,64 +8,79 @@ pub struct Rules {
     pub rays: usize,
     pub range: f32,
     damage: f32,
-    falloff: Option<(f32, f32)>,
+    /// Полный урон до, дальше уже не падает, какая доля остаётся.
+    falloff: (f32, f32, f32),
 }
 
 const RIFLE: Rules = Rules {
-    interval: 80.0,
+    interval: 85.0,
     rays: 1,
     range: 350.0,
-    damage: 16.0,
-    falloff: None,
+    damage: 18.0,
+    falloff: (40.0, 130.0, 0.5),
 };
 const PISTOL: Rules = Rules {
-    interval: 140.0,
-    damage: 26.0,
-    ..RIFLE
+    interval: 170.0,
+    rays: 1,
+    range: 150.0,
+    damage: 22.0,
+    falloff: (14.0, 45.0, 0.35),
 };
 const SHOTGUN: Rules = Rules {
     interval: 800.0,
     rays: 9,
     range: 50.0,
     damage: 14.0,
-    falloff: Some((8.0, 22.0)),
+    falloff: (8.0, 22.0, 0.0),
 };
 const BERETTA: Rules = Rules {
-    interval: 160.0,
-    damage: 34.0,
-    ..RIFLE
+    interval: 210.0,
+    rays: 1,
+    range: 160.0,
+    damage: 28.0,
+    falloff: (16.0, 50.0, 0.4),
 };
 const MP9: Rules = Rules {
     interval: 60.0,
-    damage: 12.0,
-    ..RIFLE
+    rays: 1,
+    range: 180.0,
+    damage: 15.0,
+    falloff: (14.0, 45.0, 0.4),
 };
 const APC9: Rules = Rules {
     interval: 70.0,
-    damage: 14.0,
-    ..RIFLE
+    rays: 1,
+    range: 220.0,
+    damage: 15.0,
+    falloff: (18.0, 60.0, 0.45),
 };
 const SCAR: Rules = Rules {
     interval: 115.0,
+    rays: 1,
+    range: 450.0,
     damage: 24.0,
-    ..RIFLE
+    falloff: (60.0, 200.0, 0.6),
 };
 const AA12: Rules = Rules {
     interval: 220.0,
     rays: 8,
     range: 50.0,
     damage: 6.0,
-    falloff: Some((6.0, 18.0)),
+    falloff: (6.0, 18.0, 0.0),
 };
 const MRAD: Rules = Rules {
     interval: 1200.0,
+    rays: 1,
+    range: 600.0,
     damage: 100.0,
-    ..RIFLE
+    falloff: (400.0, 600.0, 0.8),
 };
 const BARRETT: Rules = Rules {
     interval: 850.0,
+    rays: 1,
+    range: 600.0,
     damage: 160.0,
-    ..RIFLE
+    falloff: (300.0, 600.0, 0.8),
 };
 
 pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
@@ -86,9 +101,8 @@ pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
 
 impl Rules {
     pub fn damage(&self, distance: f32, in_car: bool) -> f32 {
-        let power = self
-            .falloff
-            .map_or(1.0, |(full, none)| ((none - distance) / (none - full)).clamp(0.0, 1.0));
+        let (full, far, least) = self.falloff;
+        let power = least + (1.0 - least) * ((far - distance) / (far - full)).clamp(0.0, 1.0);
         self.damage * power * if in_car { THROUGH_CAR } else { 1.0 }
     }
 }
@@ -98,16 +112,24 @@ mod tests {
     use super::*;
 
     #[test]
-    fn shot_weakens_with_distance_and_bullet_does_not() {
+    fn damage_fades_with_distance_to_its_least_share() {
         assert_eq!(SHOTGUN.damage(5.0, false), 14.0);
         assert_eq!(SHOTGUN.damage(15.0, false), 7.0);
         assert_eq!(SHOTGUN.damage(30.0, false), 0.0);
-        assert_eq!(RIFLE.damage(300.0, false), 16.0);
+        assert_eq!(PISTOL.damage(10.0, false), 22.0);
+        assert!((PISTOL.damage(100.0, false) - 7.7).abs() < 1e-3);
+    }
+
+    #[test]
+    fn sniper_kills_with_one_bullet_from_afar_and_rifle_does_not() {
+        assert_eq!(MRAD.damage(400.0, false), 100.0);
+        assert!(BARRETT.damage(600.0, false) > 100.0);
+        assert!(RIFLE.damage(200.0, false) < 10.0);
     }
 
     #[test]
     fn car_takes_half() {
-        assert_eq!(PISTOL.damage(5.0, true), 13.0);
+        assert_eq!(PISTOL.damage(5.0, true), 11.0);
         assert_eq!(MRAD.damage(5.0, true), 50.0);
     }
 }

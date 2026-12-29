@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 12;
+pub const VERSION: u16 = 13;
 
 pub type PlayerId = u16;
 

@@ -4,6 +4,7 @@ import { spread } from '../shared/random.js';
 import { SCREENS } from '../ui/screens.js';
 import { createBallistics } from '../world/ballistics.js';
 import { createImpact } from '../world/impacts.js';
+import { createAccuracy, createSway } from './accuracy.js';
 import { createAim, VIEWS, WALK } from './aim.js';
 import { BARE, createArsenal, START } from './arsenal.js';
 import { createBags } from './bags.js';
@@ -54,6 +55,8 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
   const smoke = createSmoke();
   const sprint = createSprint({ battle });
   const hipfire = createHipfire();
+  const accuracy = createAccuracy();
+  const sway = createSway();
   const aim = createAim();
   const models = createWeaponModels(gunModels);
   const draw = createPicture(game, renderer, models);
@@ -67,6 +70,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
   let askBag = () => false;
   let shots = 0;
   let calm = false;
+  let breathless = false;
   let recoil = state.name && createRecoil(state.name);
   let held = null;
   let fallen = [];
@@ -76,7 +80,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
   const armed = () => Boolean(state.name && usable());
 
   const coneNow = () => {
-    const [hip, aimed] = [hipfire.cone(state.name) * steadiness(footwork), weaponNow().spread * VIEWS[state.name].spread];
+    const [hip, aimed] = [hipfire.cone(state.name) * steadiness(footwork), accuracy.cone(state.name, footwork.crouched)];
     return hip + (aimed - hip) * aim.value;
   };
 
@@ -104,9 +108,10 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     recoil.shot();
     sprint.interrupt();
     hipfire.shot(state.name);
+    accuracy.shot(state.name);
     smoke.shot(muzzle, optics.barrel(placeNow()), weapon.smoke);
     stance.rise += weapon.climb * (0.8 + Math.random() * 0.4);
-    game.player.yaw += spread(weapon.climb * 0.35);
+    game.player.yaw += spread(weapon.climb * 0.45);
     voice.play('shot', state.name);
   };
 
@@ -137,6 +142,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     fallen = [];
     aim.reset();
     hipfire.reset();
+    accuracy.reset();
     smoke.cool();
     if (name) voice.play('raise', name);
   };
@@ -166,7 +172,10 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     game.player.pitch = climbView(stance, game.player.pitch, dt);
     const speed = shakySpeed(followPlayer(stance, game.player, dt), footwork);
     sprint.step(dt, { speed, reloading: Boolean(state.reload) });
-    hipfire.step(state.name, dt, { speed, air: game.mode === 'walk' && game.player.air });
+    const motion = { speed, air: game.mode === 'walk' && game.player.air };
+    hipfire.step(state.name, dt, motion);
+    accuracy.step(state.name, dt, motion);
+    sway.step(dt, breathless && aim.value > 0.5);
     const phase = game.player.bobPhase || 0;
     const carried = lean(sprint.place(state.name, weapon, phase), footwork);
     held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
@@ -249,12 +258,19 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     boost: sprint.boost,
     lookSpeed: () => (armed() ? 1 - VIEWS[state.name].zoom * aim.value : 1),
     walkSpeed: () => (armed() ? 1 - (1 - WALK) * aim.value : 1),
+    /** Целится ли игрок. */
+    get aiming() {
+      return armed() && state.aiming;
+    },
+    /** Пока on, прицел почти не гуляет, но дыхания хватает ненадолго. */
+    holdBreath: (on) => (breathless = on),
     running: (wanted, forward) => sprint.ask(wanted && !calm, forward, armed() && (state.aiming || state.trigger)),
     view(pitch, yaw, roll, camera) {
       if (!armed()) return [pitch, yaw, roll];
       const { turn, zoom } = recoil.view();
       camera.fov *= (1 + zoom) * (1 - VIEWS[state.name].zoom * aim.value);
-      return shakeView([pitch, yaw, roll], stance, turn, sprint.look(game.player.bobPhase || 0), aim.value);
+      const [up, aside] = sway.turn(state.name, { crouched: footwork.crouched, moving: accuracy.moving }).map((value) => value * aim.value);
+      return shakeView([pitch + up, yaw + aside, roll], stance, turn, sprint.look(game.player.bobPhase || 0), aim.value);
     },
     draw(kit) {
       loot.draw(kit);

@@ -32,6 +32,23 @@ for (const [name, shots] of [['pistol', 1], ['shotgun', 1], ['rifle', 12]])
     assert.equal(names(events).filter((event) => event === 'shot').length, shots);
   });
 
+test('Step_RifleOnSlowAndFastScreens_ShootsAtTheSamePace', () => {
+  // Arrange
+  const shotsAt = (rate) => {
+    const [state, rounds] = [createTrigger(), { loaded: 100, reserve: 0 }];
+    take(state, 'rifle', WEAPONS.rifle, rounds);
+    Object.assign(state, { cooldown: 0, trigger: true });
+    for (let i = 0; i < rate * 3; i++) step(state, WEAPONS.rifle, rounds, 1 / rate, true);
+    return 100 - rounds.loaded;
+  };
+
+  // Act
+  const counts = [30, 60, 144].map(shotsAt);
+
+  // Assert
+  assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `${counts}`);
+});
+
 test('Step_ShotgunShot_PumpsAndThrowsCaseInOrder', () => {
   // Arrange
   const gun = holding('shotgun');

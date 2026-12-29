@@ -1,7 +1,7 @@
 // Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.js';
 
-export const VERSION = 12;
+export const VERSION = 13;
 
 const Game = choice(['city', 'battle']);
 const Hello = record({ version: u16, name: text, game: Game });

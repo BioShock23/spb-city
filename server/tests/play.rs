@@ -163,12 +163,12 @@ async fn shots_are_seen_wound_and_kill() {
     let (mut victim, met) = Client::enter(address, "Боря").await;
     shooter.go(0.0).await;
     victim.go(20.0).await;
-    victim.send(ClientMessage::Harm(Harm { left: 20 })).await;
+    victim.send(ClientMessage::Harm(Harm { left: 15 })).await;
     shooter
-        .sees(|snapshot| snapshot.neighbors.first().is_some_and(|neighbor| neighbor.health == 20))
+        .sees(|snapshot| snapshot.neighbors.first().is_some_and(|neighbor| neighbor.health == 15))
         .await;
 
-    for left in [7, 0] {
+    for left in [6, 0] {
         let ray = Ray {
             x: 20.0,
             y: 0.0,
@@ -313,7 +313,7 @@ async fn police_is_seen_fires_and_can_be_shot_by_others() {
         _ => None,
     });
     let wounded = wounded.await;
-    assert_eq!((wounded.by, wounded.number, wounded.damage), (met.id, 3, 26));
+    assert_eq!((wounded.by, wounded.number, wounded.damage), (met.id, 3, 22));
 }
 
 fn weather(weather: Weather) -> ClientMessage {

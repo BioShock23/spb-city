@@ -21,10 +21,10 @@ const serverRules = () => {
   for (const [, name, body] of blocks) {
     const base = body.match(/\.\.(\w+)/)?.[1].toLowerCase();
     const number = (field) => body.match(new RegExp(`${field}: ([\\d.]+)`))?.[1];
-    const falloff = body.match(/Some\(\(([\d.]+), ([\d.]+)\)\)/);
+    const falloff = body.match(/falloff: \(([\d.]+), ([\d.]+), ([\d.]+)\)/);
     const own = { interval: number('interval'), rays: number('rays'), range: number('range'), damage: number('damage') };
     const known = Object.fromEntries(Object.entries(own).filter(([, value]) => value !== undefined).map(([field, value]) => [field, Number(value)]));
-    rules[name.toLowerCase()] = { ...rules[base], ...known, falloff: falloff ? falloff.slice(1).map(Number) : undefined };
+    rules[name.toLowerCase()] = { ...rules[base], ...known, falloff: falloff.slice(1).map(Number) };
   }
   return rules;
 };

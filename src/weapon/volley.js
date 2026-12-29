@@ -20,7 +20,7 @@ export const createVolley = ({ people, world, witness }) => {
     const hits = directions.map((dir) => ({ ...world.trace(from, dir, weapon.range), dir }));
     const struck = struckMen(hits);
     const wounded = outlive(hits, weapon);
-    const survivors = weapon.falloff ? survivorsOf(hits, weapon.falloff) : new Set();
+    const survivors = weapon.pellets ? survivorsOf(hits, weapon.falloff) : new Set();
     for (const man of struck) if (people.tough.has(man)) survivors.delete(man);
     if (struck.size) witness(struck, new Set([...survivors, ...wounded]));
     for (const hit of hits) {

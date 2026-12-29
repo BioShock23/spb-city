@@ -76,16 +76,19 @@ const stepCycle = (state, { cycle }, dt) => {
   return events;
 };
 
-const shoot = (state, weapon, store) => {
+/** Выстрел опоздал меньше чем на кадр: следующий ждёт меньше, поэтому темп не зависит от частоты кадров. */
+const lateness = (cooldown, dt) => (cooldown > -dt ? cooldown : 0);
+
+const shoot = (state, weapon, store, dt) => {
   store.loaded--;
   if (weapon.cycle) state.waiting = store.loaded > 0 ? weapon.cycle.delay : null;
-  Object.assign(state, { cooldown: weapon.interval, locked: isLocked(weapon, store) });
+  Object.assign(state, { cooldown: weapon.interval + lateness(state.cooldown, dt), locked: isLocked(weapon, store) });
   return { type: 'shot' };
 };
 
-const stepTrigger = (state, weapon, store, ready) => {
+const stepTrigger = (state, weapon, store, dt, ready) => {
   if (!state.trigger || state.cooldown > 0 || state.reload || !ready) return [];
-  const events = store.loaded > 0 ? [shoot(state, weapon, store)] : [];
+  const events = store.loaded > 0 ? [shoot(state, weapon, store, dt)] : [];
   if (!weapon.automatic || !store.loaded || state.tapped) state.trigger = false;
   return events;
 };
@@ -95,5 +98,5 @@ export const step = (state, weapon, store, dt, ready) => {
   state.cooldown -= dt;
   const events = [...stepReload(state, weapon, store, dt), ...stepCycle(state, weapon, dt)];
   if (store.loaded === 0 && state.cooldown < -EMPTY_PAUSE) beginReload(state, weapon, store);
-  return [...events, ...stepTrigger(state, weapon, store, ready)];
+  return [...events, ...stepTrigger(state, weapon, store, dt, ready)];
 };

@@ -638,7 +638,7 @@ mod tests {
         let hurt = |number| Hurt {
             owner: 2,
             number,
-            damage: 16,
+            damage: 18,
         };
         for (at, number, expected) in [
             (0.0, 1, vec![hurt(1)]),
@@ -795,7 +795,7 @@ mod tests {
         world.travel(2, glide, 0.0);
 
         // Assert
-        assert_eq!(left(&mut world, &shot(Weapon::Pistol, &[2]), 0.0), Some(vec![74]));
+        assert_eq!(left(&mut world, &shot(Weapon::Pistol, &[2]), 0.0), Some(vec![78]));
         assert_eq!(world.shoot(2, &shot(Weapon::Pistol, &[1]), 0.0), None);
     }
 }

@@ -10,7 +10,7 @@ for (const [name, distances, alive] of [['OneClosePellet', [8], false], ['TwoHal
   test(`SurvivorsOf_${name}_AliveIs${alive}`, () => {
     // Arrange
     // Act
-    const survivors = survivorsOf(hitsAt(...distances), [8, 22]);
+    const survivors = survivorsOf(hitsAt(...distances), [8, 22, 0]);
 
     // Assert
     assert.equal(survivors.has(man), alive);

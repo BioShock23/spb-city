@@ -76,7 +76,9 @@ export const createHooks = ({ prepare, start, battle = false }) => {
       lookSpeed: () => parts?.weapon?.lookSpeed() ?? 1,
       walkSpeed: () => parts?.weapon?.walkSpeed() ?? 1,
       running(wanted, forward) {
-        const free = parts?.footwork ? parts.footwork.run(wanted) : wanted;
+        const aiming = Boolean(parts?.weapon?.aiming);
+        parts?.weapon?.holdBreath?.(aiming && Boolean(wanted));
+        const free = parts?.footwork ? parts.footwork.run(wanted && !aiming) : wanted;
         return parts?.weapon ? parts.weapon.running(free, forward) : free;
       },
       boost: () => parts?.weapon?.boost() ?? 1,

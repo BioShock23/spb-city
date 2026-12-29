@@ -66,7 +66,7 @@ test('Release_FromTouchButton_StopsRifle', async () => {
   assert.equal(rig.weapon.ammo.rifle.loaded, 29);
 });
 
-for (const [name, frames] of [['pistol', 9], ['shotgun', 48]])
+for (const [name, frames] of [['pistol', 11], ['shotgun', 48]])
   test(`Press_${name}AgainRightAfterShot_WaitsForInterval`, async () => {
     // Arrange
     const rig = await armed(name);

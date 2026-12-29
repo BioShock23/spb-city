@@ -422,7 +422,7 @@ test('Shot_SamePersonAgain_AddsSingleStain', async () => {
   assert.deepEqual([first, rig.weapon.ammo.pistol.loaded, rig.scattered().walls.length], [7, 13, 8]);
 });
 
-for (const [name, distance, damage] of [['rifle', 5, 16], ['pistol', 5, 26], ['shotgun', 5, 126], ['shotgun', 15, 65]])
+for (const [name, distance, damage] of [['rifle', 5, 18], ['pistol', 5, 22], ['pistol', 60, 8], ['shotgun', 5, 126], ['shotgun', 15, 65]])
   test(`Shot_${name}IntoToughManAt${distance}Meters_Takes${damage}`, async () => {
     // Arrange
     const man = createMan(distance);
