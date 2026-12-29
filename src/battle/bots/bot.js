@@ -34,7 +34,7 @@ export const motionOf = (bot, at) => {
   const { mode, weapon, x, y, height, yaw, pitch, told } = bot;
   const seconds = told && told.mode === mode ? (at - told.at) / 1000 : 0;
   const speed = (now, before) => (seconds > 0 && seconds < 1 ? Math.max(-FASTEST, Math.min(FASTEST, (now - before) / seconds)) : 0);
-  const motion = { at, mode, weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x), vy: speed(y, told?.y), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
+  const motion = { at, mode, stance: 'stand', weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x), vy: speed(y, told?.y), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
   bot.told = motion;
   return motion;
 };

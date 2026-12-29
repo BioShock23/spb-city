@@ -7,7 +7,7 @@ use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
     Change, City, ClientMessage, Daytime, Force, Game, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason,
-    Reply, Scene, ServerMessage, Shot, Snapshot, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
+    Reply, Scene, ServerMessage, Shot, Snapshot, Stance, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -100,6 +100,7 @@ fn motion(x: f32) -> Motion {
     Motion {
         at: 0.0,
         mode: Mode::Car,
+        stance: Stance::Stand,
         weapon: Weapon::Pistol,
         x,
         y: 0.0,

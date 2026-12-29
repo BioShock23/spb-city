@@ -8,7 +8,7 @@ const nextWeapon = ({ state, owned }) => {
   return names[names.indexOf(state.name) + 1] ?? state.name;
 };
 
-export const startTouch = ({ buttons, weapon, look, car }) => {
+export const startTouch = ({ buttons, weapon, footwork, look, car }) => {
   if (!matchMedia('(pointer:coarse)').matches) return;
 
   const { state, ammo } = weapon;
@@ -18,13 +18,14 @@ export const startTouch = ({ buttons, weapon, look, car }) => {
   press(buttons.sight, () => (state.aiming = !state.aiming));
   press(buttons.load, weapon.reload);
   press(buttons.swap, () => weapon.select(nextWeapon(weapon)));
+  press(buttons.low, () => footwork?.press());
   press(buttons.view, () => car.nextView());
 
   everyFrame(() => {
     const usable = stick.classList.contains('on') && weapon.usable();
     const armed = Boolean(usable && state.name);
     const rounds = ammo[state.name] ?? {};
-    display({ usable, armed, rounds });
+    display({ usable, armed, rounds, footwork });
     if (armed) trigger.repeat(rounds.loaded);
     else trigger.release();
   });

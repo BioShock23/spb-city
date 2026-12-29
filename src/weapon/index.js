@@ -15,6 +15,7 @@ import { createHipfire, scatter } from './hipfire.js';
 import { createHud } from './hud.js';
 import { ICONS } from './icons.js';
 import { listenInput } from './input.js';
+import { lean, shakySpeed, steadiness, UPRIGHT } from './lean.js';
 import { createLoot } from './loot.js';
 import { createWeaponModels } from './models.js';
 import { createOptics } from './optics.js';
@@ -38,9 +39,10 @@ const LONGEST_FRAME = 0.05;
 /**
  * Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null.
  * outfit: с чем начать, battle: идёт бой, руки пустые, в ящиках другое.
+ * footwork: присел игрок или скользит, см. src/player/footwork.js.
  * askCrate(cell) просит сервер отдать ящик и возвращает true, если тот ответит.
  */
-export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate, battle = false, outfit = battle ? BARE : START }) => {
+export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate, footwork = UPRIGHT, battle = false, outfit = battle ? BARE : START }) => {
   const hud = createHud();
   const renderer = createRenderer(hud.canvas);
   if (!renderer) return null;
@@ -74,7 +76,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
   const armed = () => Boolean(state.name && usable());
 
   const coneNow = () => {
-    const [hip, aimed] = [hipfire.cone(state.name), weaponNow().spread * VIEWS[state.name].spread];
+    const [hip, aimed] = [hipfire.cone(state.name) * steadiness(footwork), weaponNow().spread * VIEWS[state.name].spread];
     return hip + (aimed - hip) * aim.value;
   };
 
@@ -162,11 +164,11 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     aim.step(view, state.aiming && !state.reload && stance.raise > 0.6, dt);
     followPose(stance, pose, dt);
     game.player.pitch = climbView(stance, game.player.pitch, dt);
-    const speed = followPlayer(stance, game.player, dt);
+    const speed = shakySpeed(followPlayer(stance, game.player, dt), footwork);
     sprint.step(dt, { speed, reloading: Boolean(state.reload) });
     hipfire.step(state.name, dt, { speed, air: game.mode === 'walk' && game.player.air });
     const phase = game.player.bobPhase || 0;
-    const carried = sprint.place(state.name, weapon, phase);
+    const carried = lean(sprint.place(state.name, weapon, phase), footwork);
     held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
     smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
   };

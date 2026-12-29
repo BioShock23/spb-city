@@ -41,10 +41,10 @@ export const createPeers = () => {
     place: (id) => near.get(id)?.shown,
     /** Живые игроки в розыске рядом, пешком или за рулём: за ними гонится любая полиция. */
     wanted: () =>
-      [...near].flatMap(([id, { shown, health, stars }]) => {
+      [...near].flatMap(([id, { shown, health, stars, lowered }]) => {
         if (!stars || !health || !shown || !EYES[shown.mode]) return [];
         const { x, y, height, yaw, mode, vx, vy } = shown;
-        return [{ id, x, y, eyes: height + EYES[mode], mode, yaw, vx, vy, speed: Math.hypot(vx, vy) }];
+        return [{ id, x, y, eyes: height + EYES[mode] - lowered, mode, yaw, vx, vy, speed: Math.hypot(vx, vy) }];
       }),
     nudge: (id, push) => near.get(id)?.track.nudge(push),
     recoil(id) {
@@ -74,7 +74,7 @@ export const createPeers = () => {
       [...near].map(([id, peer]) => {
         const place = peer.track.show(now, dt);
         walk(peer, place, dt);
-        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace, health: peer.health, dead: peer.dead, kick: peer.kick, prone: peer.prone };
+        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace, health: peer.health, dead: peer.dead, kick: peer.kick, prone: peer.prone, crouched: peer.crouched, sliding: peer.sliding, lowered: peer.lowered };
       }),
     /** Для карты: рядом точно, вдали по редкой сводке. */
     marks: () => dots.map((dot) => ({ ...dot, ...near.get(dot.id)?.shown, id: dot.id })),

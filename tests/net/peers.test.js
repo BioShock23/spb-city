@@ -84,3 +84,20 @@ test('Step_NeighborDies_CountsTimeSinceDeath', () => {
   tell(100, 1200);
   assert.equal(peers.step(1400, 0.1)[0].dead, 0);
 });
+
+test('Step_NeighborSlides_SinksSmoothlyAndEyesGoDown', () => {
+  // Arrange
+  const peers = enter();
+  const sliding = (at) => ({ type: 'snapshot', neighbors: [{ id: 2, health: 100, stars: 1, motion: { ...motion(at, 0), stance: 'slide' } }] });
+  for (const at of [1000, 1050]) peers.receive(sliding(at));
+
+  // Act
+  const [early] = peers.step(1170, 1 / 60);
+  for (let i = 0; i < 60; i++) peers.step(1170, 1 / 60);
+  const [late] = peers.step(1170, 1 / 60);
+
+  // Assert
+  assert.ok(early.lowered > 0 && early.lowered < 0.2);
+  assert.ok(Math.abs(late.lowered - 0.86) < 0.01 && late.sliding > 0.99);
+  assert.ok(Math.abs(peers.wanted()[0].eyes - 0.86) < 0.01);
+});

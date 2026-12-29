@@ -1,4 +1,5 @@
 import { clamp } from '../../shared/math.js';
+import { LOWERED } from '../../shared/stance.js';
 import { WEAPONS } from '../../weapon/catalog.js';
 import { handlingOf, intervalOf } from './gun.js';
 
@@ -12,7 +13,7 @@ const BEYOND = 14;
 const CHEST = 1.3;
 const SEAT = 0.9;
 
-export const chestOf = ({ height, mode }) => height + (mode === 'car' ? SEAT : CHEST);
+export const chestOf = ({ height, mode, stance = 'stand' }) => height + (mode === 'car' ? SEAT : CHEST - LOWERED[stance] * 0.9);
 
 /** Шанс попасть одной пулей или дробиной. aimed: сколько миллисекунд бот уже держит цель. */
 export const hitChance = ({ weapon, skill, distance, speed, pace, aimed, human }) => {

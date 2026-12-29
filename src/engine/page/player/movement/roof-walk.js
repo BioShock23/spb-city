@@ -9,7 +9,11 @@ import { citySound } from '../surroundings.js';
 /** кадр на крыше; с края можно упасть на улицу */
 export function walkOnRoof(dt, forward, sideways, isFast) {
   const wasAirborne = roofWalker.air;
-  if (roofWalker.move(dt, forward, sideways, isFast)) {
+  const isRunning = hooks.player.running(isFast, forward);
+  const pace = isRunning ? 1 : hooks.player.pace;
+  const hasFallen = roofWalker.move(dt, forward * pace, sideways * pace, isRunning);
+  player.cameraHeight -= hooks.player.lowered;
+  if (hasFallen) {
     placementState.playerMode = 'walk';
     player.g = groundHeightAt(player.x, player.y, 30) ?? 0.15;
     player.air = true;

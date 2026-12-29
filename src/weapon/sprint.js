@@ -1,4 +1,4 @@
-import { createFollower } from './sprint/follower.js';
+import { createFollower } from '../shared/follower.js';
 import { lookSway, placeFreeHand, placeGun } from './sprint/pose.js';
 import { createShiftTaps } from './sprint/shift-taps.js';
 

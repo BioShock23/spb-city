@@ -52,7 +52,18 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     const sinYaw = Math.sin(player.yaw);
     const cosYaw = Math.cos(player.yaw);
     player.drag = Math.max(0, (player.drag || 0) - dt * 1.6);
-    const speed = ((isRunning ? 11 * hooks.player.boost() : 4.2) * (1 - 0.55 * player.drag)) / inputLength;
+    const carried = hooks.player.carry(dt, {
+      velocityX: body.velocityX,
+      velocityY: body.velocityY,
+      sideInput,
+      air: player.air,
+      onIce: isOnIce,
+    });
+    if (carried) {
+      [body.velocityX, body.velocityY] = carried;
+      return;
+    }
+    const speed = ((isRunning ? 11 * hooks.player.boost() : 4.2 * hooks.player.pace) * (1 - 0.55 * player.drag)) / inputLength;
     const wantVx = (sinYaw * forwardInput + cosYaw * sideInput) * speed;
     const wantVy = (cosYaw * forwardInput - sinYaw * sideInput) * speed;
     const hasInput = forwardInput || sideInput;
@@ -171,6 +182,9 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
   const jumpIfAsked = () => {
     if (body.jumpBuffer > 0 && !player.air) {
       body.jumpBuffer = 0;
+      if (!hooks.player.jump()) {
+        return;
+      }
       player.verticalSpeed = 6.6;
       player.air = true;
       player.eyeHeight = Math.max(player.eyeHeight, player.g + EYE_HEIGHT);
@@ -250,7 +264,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     player.velocityX = body.velocityX;
     player.velocityY = body.velocityY;
-    player.cameraHeight = player.eyeHeight + stepCameraBob(dt, movedSpeed);
+    player.cameraHeight = player.eyeHeight - hooks.player.lowered + stepCameraBob(dt, movedSpeed);
     if (body.dripTimer > 0 && (body.dripTimer -= dt) && Math.random() < dt * 22) {
       particles.emit(1, player.x, player.cameraHeight - 0.5 - Math.random(), -player.y, 0, 0, 0, 0.3, 0.018, 0.6, 9.8, 0.8, 0.85, 0.9, 0.6);
     }

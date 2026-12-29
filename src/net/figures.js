@@ -3,7 +3,8 @@ import { lyingPose } from '../people/scene-pose.js';
 import { aimPose } from '../shared/aim-pose.js';
 import { isInAir } from '../shared/air-mode.js';
 import { headingOf } from '../shared/heading.js';
-import { lerp } from '../shared/smoothing.js';
+import { lowPose } from '../shared/low-pose.js';
+import { mixPose } from '../shared/mix-pose.js';
 import { NEVER, UNDERGROUND } from '../shared/stage.js';
 import { walkPose } from '../shared/walk-pose.js';
 import { barrelOf, createGuns } from './guns.js';
@@ -31,20 +32,18 @@ const GLIDE = { free: true, dy: 0.02, tilt: -14, torso: [10, 0, 0], leftLeg: [82
 /** Падает животом вниз, руки и ноги в стороны. */
 const FALL = { free: true, dy: 0.5, tilt: 78, torso: [-8, 0, 0], leftLeg: [-12, 20], rightLeg: [-12, 20], leftKnee: 40, rightKnee: 40, leftArm: [70, 75, 0], rightArm: [70, 75, 0], leftElbow: 60, rightElbow: 60 };
 
-const mix = (from, to, part) => (Array.isArray(from) ? from.map((value, i) => lerp(value, to[i], part)) : typeof from === 'number' ? lerp(from, to, part) : to);
-const airPose = (prone) => Object.fromEntries(Object.keys(GLIDE).map((key) => [key, mix(GLIDE[key], FALL[key], prone)]));
 
 const isGliding = ({ mode, dead }) => isInAir(mode) && !dead;
 const isArmed = ({ weapon, dead, mode }) => !dead && !isInAir(mode) && weapon !== 'empty';
-const isRunning = ({ pace }) => pace > RUNNING;
+const isRunning = ({ pace, stance }) => pace > RUNNING && stance !== 'slide';
 
 const poseOf = (peer) => {
   const pitch = peer.pitch * DEGREES;
   if (peer.dead) return lyingPose(walkPose({ phase: 0, pace: 0 }), { sign: -1, amount: fallAmount(peer.dead) });
-  if (isGliding(peer)) return { ...airPose(peer.prone ?? 0), head: [-pitch * 0.5, 0, 0] };
-  if (isArmed(peer) && !isRunning(peer)) return aimPose({ ...peer, pitch });
+  if (isGliding(peer)) return { ...mixPose(GLIDE, FALL, peer.prone ?? 0), head: [-pitch * 0.5, 0, 0] };
+  if (isArmed(peer) && !isRunning(peer)) return lowPose(aimPose({ ...peer, pitch }), peer);
   const pose = walkPose(peer);
-  return { ...pose, ...(isArmed(peer) && CARRY), head: [pose.head[0] - pitch, 0, 0] };
+  return lowPose({ ...pose, ...(isArmed(peer) && CARRY), head: [pose.head[0] - pitch, 0, 0] }, peer);
 };
 
 /** В полёте смотрит туда, куда летит. */

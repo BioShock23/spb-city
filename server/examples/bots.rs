@@ -8,8 +8,8 @@ use anyhow::{Context, Result, bail};
 use futures_util::{SinkExt, StreamExt};
 use spb_server::arenas::ARENAS;
 use spb_server::protocol::{
-    ClientMessage, Flight, Game, Hello, Mode, Motion, Phase, PlayerId, Ray, Ready, Round, ServerMessage, Shot, VERSION,
-    Weapon,
+    ClientMessage, Flight, Game, Hello, Mode, Motion, Phase, PlayerId, Ray, Ready, Round, ServerMessage, Shot, Stance,
+    VERSION, Weapon,
 };
 use spb_server::wire::Angle;
 use tokio::time::{interval, sleep};
@@ -152,6 +152,7 @@ fn circle(index: u16, time: f32, center: (f32, f32), at: f64) -> Motion {
     Motion {
         at,
         mode: if driving { Mode::Car } else { Mode::Walk },
+        stance: Stance::Stand,
         weapon: if driving { Weapon::Empty } else { Weapon::Pistol },
         x: center.0 + radius * turn.sin(),
         y: center.1 + radius * turn.cos(),
@@ -215,6 +216,7 @@ fn still(at: f64, mode: Mode, (x, y): (f32, f32), height: f32) -> Motion {
     Motion {
         at,
         mode,
+        stance: Stance::Stand,
         weapon: if mode == Mode::Walk {
             Weapon::Pistol
         } else {

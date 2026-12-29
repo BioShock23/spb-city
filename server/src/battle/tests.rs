@@ -1,5 +1,5 @@
 use super::*;
-use crate::protocol::{Harm, Ray, Ready};
+use crate::protocol::{Harm, Ray, Ready, Stance};
 use crate::wire::Angle;
 
 const LIMITS: Limits = Limits {
@@ -79,6 +79,7 @@ impl Stand {
         Motion {
             at: self.now,
             mode,
+            stance: Stance::Stand,
             weapon: Weapon::Empty,
             x: center.0 + x,
             y: center.1,
