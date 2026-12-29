@@ -7,6 +7,8 @@ import { rotate } from './projection.js';
 const RELOAD_LOOK = [-0.03, 0.03, 0.035];
 const SWAY_LIMIT = 0.03;
 const FLASH_GONE = 0.12;
+/** На узком экране телефона оружие дальше от глаз, иначе закрывает улицу. */
+const NARROW_BACK = 0.12;
 
 const { abs, cos, hypot, min, sin } = Math;
 
@@ -68,7 +70,7 @@ export const holdWeapon = (stance, { view, carried, recoil, aim, carry, breadth,
   const loose = 1 - aim * 0.8;
   const [aside, up] = bob(phase, stance.pace * clamp(1 - carry, 0, 1));
   stance.pace = stance.pace * Math.exp(-dt * 8) + min(1, speed / 3) * approach(dt, 8);
-  const hip = [carried.at[0] * (0.25 + 0.75 * breadth), carried.at[1], carried.at[2]];
+  const hip = [carried.at[0] * (0.25 + 0.75 * breadth), carried.at[1], carried.at[2] - NARROW_BACK * (1 - breadth)];
   const place = mix(hip, eyePlace(view), aim);
   const offset = [
     place[0] + (aside - stance.sway[0]) * loose,
