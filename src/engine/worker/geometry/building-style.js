@@ -1,0 +1,35 @@
+import { hash01 } from '../../shared/city/grid.js';
+import { isSleepingDistrict } from '../tiles/district-helpers.js';
+import { workerCityState } from '../tiles/worker-city.js';
+import { buildingSeed } from './buildings/kit.js';
+import { districtRandom } from './buildings/add-building-roof.js';
+
+export const pickBuildingStyle = (building) => {
+  const buildings = workerCityState.workerCity.B;
+  const firstPoint = buildings.ring[buildings.r0[building]];
+  const x = buildings.px[firstPoint];
+  const y = buildings.py[firstPoint];
+  const blockRoll = districtRandom(building, 3);
+  const ownRoll = hash01(buildingSeed(building), 12);
+  const roll = ownRoll < 0.2 ? ownRoll * 5 : blockRoll;
+  return isSleepingDistrict(x, y)
+    ? roll < 0.24
+      ? 0
+      : roll < 0.5
+        ? 1
+        : roll < 0.72
+          ? 2
+          : roll < (y > 0 ? 0.94 : 0.84)
+            ? 3
+            : 4
+    : roll < 0.72
+      ? 0
+      : roll < 0.84
+        ? 1
+        : roll < 0.93
+          ? 2
+          : 3;
+};
+
+export const encodeBuildingStyle = (building) =>
+  (pickBuildingStyle(building) * 51 + Math.floor(hash01(buildingSeed(building), 1) * 50.9)) / 255 + 0.0001;

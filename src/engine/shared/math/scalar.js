@@ -1,0 +1,23 @@
+/** Ограничивает число отрезком. */
+export const clamp = (x, min, max) => (x < min ? min : x > max ? max : x);
+
+/** Ограничивает число отрезком, по умолчанию от 0 до 1. */
+export const clampUnit = (x, min = 0, max = 1) => (x < min ? min : x > max ? max : x);
+
+/** Ограничивает число отрезком от 0 до 1. */
+export const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/** Число между from и to: 0 даёт from, 1 даёт to. */
+export const lerp = (from, to, t) => from + (to - from) * t;
+
+/** Дробная часть, у отрицательных тоже от 0 до 1. */
+export const fract = (x) => x - Math.floor(x);
+
+/** Угол в градусах от -180 до 180. */
+export const wrapDegrees = (angle) => ((((angle + 180) % 360) + 360) % 360) - 180;
+
+/** Угол в радианах от -π до π. */
+export const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+
+/** Поворот из from в to в градусах по короткой дуге. */
+export const lerpDegrees = (from, to, t) => from + (((((to - from) % 360) + 540) % 360) - 180) * t;

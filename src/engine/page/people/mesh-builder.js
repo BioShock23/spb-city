@@ -1,0 +1,369 @@
+import { vectorLength } from '../../shared/math/vector-length.js';
+import { clampUnit } from '../../shared/math/scalar.js';
+
+export const smoothStep = (edge0, edge1, x) => {
+  const t = clampUnit((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
+};
+
+export const gaussianBump = (distance, width) => Math.exp(-(distance / width) * (distance / width));
+
+export const peopleConstant22 = 22;
+
+export const bodyColorSlot = {
+  skin: 0,
+  top: 1,
+  pants: 2,
+  hair: 3,
+  shoes: 4,
+  hat: 5,
+  acc: 6,
+  inn: 7,
+  dark: 8,
+  light: 9,
+  vest: 10,
+  stripe: 11,
+  belt: 12,
+  legs: 13,
+  glove: 14,
+  band: 15,
+};
+
+export const bodyMaterial = {
+  skin: 0,
+  face: 1,
+  hair: 2,
+  coat: 3,
+  denim: 4,
+  puff: 5,
+  knit: 6,
+  leather: 7,
+  gloss: 8,
+  rubber: 9,
+  tee: 10,
+  screen: 11,
+  umb: 12,
+  lens: 13,
+  plaid: 14,
+  fur: 15,
+  refl: 16,
+  zip: 17,
+  suit: 18,
+  plain: 19,
+  silk: 20,
+  rib: 21,
+  faceO: 22,
+  faceK: 23,
+  roll: 24,
+};
+
+/** построитель сеток людей: кольца, коробки, трубки, сферы, колёса */
+export class SkinMeshBuilder {
+  constructor() {
+    this.p = [];
+    this.n = [];
+    this.h = [];
+    this.b = [];
+    this.ix = [];
+    this.opt = 0;
+  }
+  v(point, normal, colorSlot, material, occlusion, bone) {
+    this.p.push(point[0], point[1], point[2]);
+    this.n.push(normal[0], normal[1], normal[2]);
+    this.h.push(colorSlot, material, occlusion, this.opt);
+    this.b.push(bone[0], bone[1], bone[2]);
+    return this.p.length / 3 - 1;
+  }
+  skin(rings, colorSlot, material, bone, { c0: capStart, c1: capEnd, ao: occlusion = 1, open: isOpen } = {}) {
+    const sides = rings[0].length;
+    const ringCount = rings.length;
+    const hasBoneFn = typeof bone == 'function';
+    const hasOcclusionFn = typeof occlusion == 'function';
+    const positions = this.p;
+    const normals = this.n;
+    const paint = this.h;
+    const bones = this.b;
+    const option = this.opt;
+    const baseVertex = positions.length / 3;
+    const indices = this.ix;
+    const firstIndex = indices.length;
+    const addPoint = (point) => {
+      const pointBone = hasBoneFn ? bone(point) : bone;
+      let pointOcclusion = (hasOcclusionFn ? occlusion(point) : occlusion) * (point[3] ?? 1);
+      pointOcclusion = pointOcclusion < 0.05 ? 0.05 : pointOcclusion > 1 ? 1 : pointOcclusion;
+      positions.push(point[0], point[1], point[2]);
+      normals.push(0, 0, 0);
+      paint.push(colorSlot, material, pointOcclusion, option);
+      bones.push(pointBone[0], pointBone[1], pointBone[2]);
+      return positions.length / 3 - 1;
+    };
+    for (let i = 0; i < ringCount; i++) {
+      const ring = rings[i];
+      for (let j = 0; j < sides; j++) {
+        addPoint(ring[j]);
+      }
+    }
+    for (let i = 0, rowStart = baseVertex; i < ringCount - 1; i++, rowStart += sides) {
+      for (let j = 0; j < (isOpen ? sides - 1 : sides); j++) {
+        const next = j + 1 == sides ? 0 : j + 1;
+        indices.push(rowStart + j, rowStart + next, rowStart + sides + next, rowStart + j, rowStart + sides + next, rowStart + sides + j);
+      }
+    }
+    const ringCenters = new Array(ringCount);
+    for (let i = 0; i < ringCount; i++) {
+      const ring = rings[i];
+      let sumX = 0;
+      let sumY = 0;
+      let sumZ = 0;
+      for (let j = 0; j < sides; j++) {
+        const point = ring[j];
+        sumX += point[0];
+        sumY += point[1];
+        sumZ += point[2];
+      }
+      ringCenters[i] = isOpen ? [0, sumY / sides, -0.02] : [sumX / sides, sumY / sides, sumZ / sides];
+    }
+    if (capStart) {
+      const startCenter = addPoint(ringCenters[0]);
+      for (let j = 0; j < sides; j++) {
+        indices.push(startCenter, baseVertex + ((j + 1) % sides), baseVertex + j);
+      }
+    }
+    if (capEnd) {
+      const endCenter = addPoint(ringCenters[ringCount - 1]);
+      const lastRow = baseVertex + (ringCount - 1) * sides;
+      for (let j = 0; j < sides; j++) {
+        indices.push(endCenter, lastRow + j, lastRow + ((j + 1) % sides));
+      }
+    }
+    let orientation = 0;
+    for (let f = firstIndex; f < indices.length; f += 3) {
+      const ia = indices[f] * 3;
+      const ib = indices[f + 1] * 3;
+      const ic = indices[f + 2] * 3;
+      const ax = positions[ia];
+      const ay = positions[ia + 1];
+      const az = positions[ia + 2];
+      const abx = positions[ib] - ax;
+      const aby = positions[ib + 1] - ay;
+      const abz = positions[ib + 2] - az;
+      const acx = positions[ic] - ax;
+      const acy = positions[ic + 1] - ay;
+      const acz = positions[ic + 2] - az;
+      const nx = aby * acz - abz * acy;
+      const ny = abz * acx - abx * acz;
+      const nz = abx * acy - aby * acx;
+      const center = ringCenters[Math.min(ringCount - 1, ((indices[f] - baseVertex) / sides) | 0)];
+      orientation += nx * (ax - center[0]) + ny * (ay - center[1]) + nz * (az - center[2]);
+      normals[ia] += nx;
+      normals[ia + 1] += ny;
+      normals[ia + 2] += nz;
+      normals[ib] += nx;
+      normals[ib + 1] += ny;
+      normals[ib + 2] += nz;
+      normals[ic] += nx;
+      normals[ic + 1] += ny;
+      normals[ic + 2] += nz;
+    }
+    orientation = orientation < 0 ? -1 : 1;
+    for (let i = baseVertex * 3; i < normals.length; i += 3) {
+      const nx = normals[i];
+      const ny = normals[i + 1];
+      const nz = normals[i + 2];
+      const scale = orientation / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+      normals[i] = nx * scale;
+      normals[i + 1] = ny * scale;
+      normals[i + 2] = nz * scale;
+    }
+    return this;
+  }
+  box(x, y, z, width, height, depth, colorSlot, material, bone, occlusion = 1) {
+    const getBone = typeof bone == 'function' ? bone : () => bone;
+    const faces = [
+      [
+        [-1, 0, 1],
+        [1, 0, 1],
+        [1, 1, 1],
+        [-1, 1, 1],
+        [0, 0, 1],
+      ],
+      [
+        [1, 0, -1],
+        [-1, 0, -1],
+        [-1, 1, -1],
+        [1, 1, -1],
+        [0, 0, -1],
+      ],
+      [
+        [1, 0, 1],
+        [1, 0, -1],
+        [1, 1, -1],
+        [1, 1, 1],
+        [1, 0, 0],
+      ],
+      [
+        [-1, 0, -1],
+        [-1, 0, 1],
+        [-1, 1, 1],
+        [-1, 1, -1],
+        [-1, 0, 0],
+      ],
+      [
+        [-1, 1, 1],
+        [1, 1, 1],
+        [1, 1, -1],
+        [-1, 1, -1],
+        [0, 1, 0],
+      ],
+      [
+        [-1, 0, -1],
+        [1, 0, -1],
+        [1, 0, 1],
+        [-1, 0, 1],
+        [0, -1, 0],
+      ],
+    ];
+    for (const face of faces) {
+      const quad = face.slice(0, 4).map((corner) => {
+        const point = [x + (corner[0] * width) / 2, y + corner[1] * height, z + (corner[2] * depth) / 2];
+        return this.v(point, face[4], colorSlot, material, occlusion, getBone(point));
+      });
+      this.ix.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
+    }
+    return this;
+  }
+  tube(path, colorSlot, material, bone, sides = 5, occlusion = 1) {
+    const rings = path.map((node, i) => {
+      const previous = path[Math.max(0, i - 1)];
+      const next = path[Math.min(path.length - 1, i + 1)];
+      let tangent = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
+      let magnitude = vectorLength(...tangent) || 1;
+      tangent = tangent.map((component) => component / magnitude);
+      const helperAxis = Math.abs(tangent[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      let side = [
+        helperAxis[1] * tangent[2] - helperAxis[2] * tangent[1],
+        helperAxis[2] * tangent[0] - helperAxis[0] * tangent[2],
+        helperAxis[0] * tangent[1] - helperAxis[1] * tangent[0],
+      ];
+      magnitude = vectorLength(...side);
+      side = side.map((component) => component / magnitude);
+      const binormal = [
+        tangent[1] * side[2] - tangent[2] * side[1],
+        tangent[2] * side[0] - tangent[0] * side[2],
+        tangent[0] * side[1] - tangent[1] * side[0],
+      ];
+      return Array.from(
+        {
+          length: sides,
+        },
+        (unused, k) => {
+          const angle = (k / sides) * 2 * Math.PI;
+          const cosOffset = Math.cos(angle) * node[3];
+          const sinOffset = Math.sin(angle) * node[3];
+          return [
+            node[0] + side[0] * cosOffset + binormal[0] * sinOffset,
+            node[1] + side[1] * cosOffset + binormal[1] * sinOffset,
+            node[2] + side[2] * cosOffset + binormal[2] * sinOffset,
+          ];
+        },
+      );
+    });
+    return this.skin(rings, colorSlot, material, bone, {
+      c0: 1,
+      c1: 1,
+      ao: occlusion,
+    });
+  }
+  blob(x, y, z, radiusX, radiusY, radiusZ, colorSlot, material, bone, sides = 8, stacks = 4, occlusion = 1) {
+    const rings = [];
+    for (let i = 0; i <= stacks; i++) {
+      const polar = 0.12 + (i / stacks) * (Math.PI - 0.24);
+      const sinPolar = Math.sin(polar);
+      rings.push(makeSuperellipseRing(y - Math.cos(polar) * radiusY, x, z, radiusX * sinPolar, radiusZ * sinPolar, sides));
+    }
+    return this.skin(rings, colorSlot, material, bone, {
+      c0: 1,
+      c1: 1,
+      ao: occlusion,
+    });
+  }
+  wheel(x, y, z, radius, width, colorSlot, material, bone, segments = 10) {
+    const rings = [
+      [radius * 0.7, -width / 2],
+      [radius, -width / 2],
+      [radius, width / 2],
+      [radius * 0.7, width / 2],
+    ].map(([ringRadius, axisOffset]) =>
+      Array.from(
+        {
+          length: segments,
+        },
+        (unused, k) => {
+          const angle = (k / segments) * 2 * Math.PI;
+          return [x + axisOffset, y + Math.cos(angle) * ringRadius, z + Math.sin(angle) * ringRadius];
+        },
+      ),
+    );
+    return this.skin(rings, colorSlot, material, bone, {
+      c0: 1,
+      c1: 1,
+    });
+  }
+}
+
+export const makeSuperellipseRing = (y, centerX, centerZ, radiusX, radiusZ, sides = 12, squareness = 2) => {
+  const ring = [];
+  const exponent = 2 / squareness;
+  for (let i = 0; i < sides; i++) {
+    const angle = (i / sides) * 2 * Math.PI;
+    const sinAngle = Math.sin(angle);
+    const cosAngle = Math.cos(angle);
+    ring.push([
+      centerX + Math.sign(sinAngle) * Math.abs(sinAngle) ** exponent * radiusX,
+      y,
+      centerZ + Math.sign(cosAngle) * Math.abs(cosAngle) ** exponent * radiusZ,
+    ]);
+  }
+  return ring;
+};
+
+/** эрмитов сплайн по таблице опорных строк */
+export const makeSpline = (keys) => {
+  const keyCount = keys.length;
+  const columnCount = keys[0].length;
+  const slopes = keys.map((row, i) =>
+    row.map((cell, column) => {
+      const previous = keys[Math.max(0, i - 1)];
+      const next = keys[Math.min(keyCount - 1, i + 1)];
+      return column ? (next[column] - previous[column]) / (next[0] - previous[0]) : 0;
+    }),
+  );
+  const result = [];
+  let lastX = NaN;
+  return (x) => {
+    if (x === lastX) {
+      return result;
+    }
+    lastX = x;
+    x = clampUnit(x, keys[0][0], keys[keyCount - 1][0]);
+    let index = 1;
+    for (; index < keyCount - 1 && x > keys[index][0];) {
+      index++;
+    }
+    const from = keys[index - 1];
+    const to = keys[index];
+    const span = to[0] - from[0];
+    const t = (x - from[0]) / span;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1;
+    const h10 = t3 - 2 * t2 + t;
+    const h01 = 3 * t2 - 2 * t3;
+    const h11 = t3 - t2;
+    for (let column = 1; column < columnCount; column++) {
+      result[column - 1] =
+        h00 * from[column] + h10 * span * slopes[index - 1][column] + h01 * to[column] + h11 * span * slopes[index][column];
+    }
+    return result;
+  };
+};

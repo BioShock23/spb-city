@@ -1,0 +1,448 @@
+import { hooks } from '../../../game.js';
+import { vectorLength } from '../../shared/math/vector-length.js';
+import { TILE_COLUMNS, tileIndexAt } from '../../shared/city/grid.js';
+import { createBuildingHitTest } from '../city/queries.js';
+import { TRAM_DOOR_Z } from '../people/tram-passengers.js';
+import { detailTiles, tileStreamingState } from '../tiles/tile-streaming.js';
+import { streetTrafficState } from '../traffic/street-traffic.js';
+import { player } from './placement.js';
+import { floodState } from '../water/flood.js';
+import { boardTram, salonPosition } from './tram-mode.js';
+import { clamp } from '../../shared/math/scalar.js';
+
+export const collisionState = {
+  landmarkSegments: [],
+  landmarkOutlines: null,
+};
+
+export const wallSegmentsByTile = new Map();
+
+let passagesByTile;
+
+export const yardSegmentsByTile = new Map();
+
+export const segmentBuilders = new Map();
+
+export const wallSegmentsOf = (tileIndex) => {
+  const ready = wallSegmentsByTile.get(tileIndex);
+  if (ready) {
+    return ready;
+  }
+  const builder = segmentBuilders.get(tileIndex) || buildWallSegments(tileIndex);
+  let step;
+  do {
+    step = builder.next();
+  } while (!step.done);
+  segmentBuilders.delete(tileIndex);
+  wallSegmentsByTile.set(tileIndex, step.value);
+  return step.value;
+};
+
+export const prepareWallSegments = (tileIndex, budgetMs = 2) => {
+  if (wallSegmentsByTile.has(tileIndex)) {
+    return true;
+  }
+  let builder = segmentBuilders.get(tileIndex);
+  if (!builder) {
+    if (segmentBuilders.size > 40) {
+      segmentBuilders.clear();
+    }
+    segmentBuilders.set(tileIndex, (builder = buildWallSegments(tileIndex)));
+  }
+  for (const startedAt = performance.now(); performance.now() - startedAt < budgetMs;) {
+    const step = builder.next();
+    if (step.done) {
+      segmentBuilders.delete(tileIndex);
+      wallSegmentsByTile.set(tileIndex, step.value);
+      return true;
+    }
+  }
+  return false;
+};
+
+/** генератор отрезков: дома, арки, проходы, достопримечательности */
+function* buildWallSegments(tileIndex) {
+  const segments = [];
+  if (!passagesByTile) {
+    passagesByTile = new Map();
+    for (const passage of tileStreamingState.city.pas) {
+      const ownerTile = tileIndexAt(passage.p[0], passage.p[1]);
+      let bucket = passagesByTile.get(ownerTile);
+      if (!bucket) {
+        passagesByTile.set(ownerTile, (bucket = []));
+      }
+      bucket.push(passage);
+      const points = passage.p;
+      const margin = passage.w / 2 + 1.18;
+      const bounds = (passage.bx = [1000000000, 1000000000, -1000000000, -1000000000]);
+      for (let i = 0; i < points.length; i += 2) {
+        bounds[0] = Math.min(bounds[0], points[i] - margin);
+        bounds[1] = Math.min(bounds[1], points[i + 1] - margin);
+        bounds[2] = Math.max(bounds[2], points[i] + margin);
+        bounds[3] = Math.max(bounds[3], points[i + 1] + margin);
+      }
+    }
+  }
+  const nearbyPassages = [];
+  for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
+    for (let columnOffset = -1; columnOffset < 2; columnOffset++) {
+      nearbyPassages.push(...(passagesByTile.get(tileIndex + rowOffset * TILE_COLUMNS + columnOffset) || []));
+    }
+  }
+  const cutByPassages = (sourceSegments, ownPassage) => {
+    let remaining = sourceSegments;
+    let minX = 1000000000;
+    let minY = 1000000000;
+    let maxX = -1000000000;
+    let maxY = -1000000000;
+    for (const segment of sourceSegments) {
+      minX = Math.min(minX, segment[0], segment[2]);
+      maxX = Math.max(maxX, segment[0], segment[2]);
+      minY = Math.min(minY, segment[1], segment[3]);
+      maxY = Math.max(maxY, segment[1], segment[3]);
+    }
+    for (const passage of nearbyPassages) {
+      const bounds = passage.bx;
+      if (passage === ownPassage || bounds[0] > maxX || bounds[2] < minX || bounds[1] > maxY || bounds[3] < minY) {
+        continue;
+      }
+      const points = passage.p;
+      const halfWidth = passage.w / 2 - 0.12;
+      for (let i = 0; i < points.length - 2; i += 2) {
+        let directionX = points[i + 2] - points[i];
+        let directionY = points[i + 3] - points[i + 1];
+        const pieceLength = vectorLength(directionX, directionY);
+        if (pieceLength < 0.1) {
+          continue;
+        }
+        directionX /= pieceLength;
+        directionY /= pieceLength;
+        const margin = halfWidth + 1.3;
+        const boxMinX = Math.min(points[i], points[i + 2]) - margin;
+        const boxMaxX = Math.max(points[i], points[i + 2]) + margin;
+        const boxMinY = Math.min(points[i + 1], points[i + 3]) - margin;
+        const boxMaxY = Math.max(points[i + 1], points[i + 3]) + margin;
+        const touchesBox = (segment) =>
+          (segment[0] > boxMinX || segment[2] > boxMinX) &&
+          (segment[0] < boxMaxX || segment[2] < boxMaxX) &&
+          (segment[1] > boxMinY || segment[3] > boxMinY) &&
+          (segment[1] < boxMaxY || segment[3] < boxMaxY);
+        if (!remaining.some(touchesBox)) {
+          continue;
+        }
+        const pieces = [];
+        for (const segment of remaining) {
+          if (!touchesBox(segment)) {
+            pieces.push(segment);
+            continue;
+          }
+          const startAlong = (segment[0] - points[i]) * directionX + (segment[1] - points[i + 1]) * directionY;
+          const startAcross = -(segment[0] - points[i]) * directionY + (segment[1] - points[i + 1]) * directionX;
+          const endAlong = (segment[2] - points[i]) * directionX + (segment[3] - points[i + 1]) * directionY;
+          const endAcross = -(segment[2] - points[i]) * directionY + (segment[3] - points[i + 1]) * directionX;
+          let enterT = 0;
+          let exitT = 1;
+          let isCrossing = true;
+          for (const [start, delta, lowLimit, highLimit] of [
+            [startAlong, endAlong - startAlong, -1.2, pieceLength + 1.2],
+            [startAcross, endAcross - startAcross, -halfWidth, halfWidth],
+          ]) {
+            if (Math.abs(delta) < 0.000001) {
+              if (start < lowLimit || start > highLimit) {
+                isCrossing = false;
+              }
+            } else {
+              let nearT = (lowLimit - start) / delta;
+              let farT = (highLimit - start) / delta;
+              if (nearT > farT) {
+                [nearT, farT] = [farT, nearT];
+              }
+              enterT = Math.max(enterT, nearT);
+              exitT = Math.min(exitT, farT);
+            }
+          }
+          if (!isCrossing || enterT >= exitT) {
+            pieces.push(segment);
+            continue;
+          }
+          const pointAt = (t) => [segment[0] + (segment[2] - segment[0]) * t, segment[1] + (segment[3] - segment[1]) * t];
+          const enterPoint = pointAt(enterT);
+          const exitPoint = pointAt(exitT);
+          if (enterT > 0.001) {
+            pieces.push([segment[0], segment[1], ...enterPoint]);
+          }
+          if (exitT < 0.999) {
+            pieces.push([...exitPoint, segment[2], segment[3]]);
+          }
+        }
+        remaining = pieces;
+      }
+    }
+    return remaining;
+  };
+  const buildings = tileStreamingState.city.B;
+  const firstBuilding = buildings.t0[tileIndex];
+  if (firstBuilding >= 0) {
+    for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.tn[tileIndex]; buildingIndex++) {
+      if (!(buildingIndex & 7)) {
+        yield;
+      }
+      if (buildings.mh[buildingIndex] > 9) {
+        continue;
+      }
+      const arches = buildings.arch.get(buildingIndex);
+      const edges = [];
+      let edgeNumber = 0;
+      for (let ringIndex = buildings.r0[buildingIndex]; ringIndex < buildings.r0[buildingIndex + 1]; ringIndex++) {
+        const ringStart = buildings.ring[ringIndex];
+        const ringEnd = buildings.ring[ringIndex + 1];
+        for (let pointIndex = ringStart; pointIndex < ringEnd; pointIndex++) {
+          const nextPoint = pointIndex + 1 < ringEnd ? pointIndex + 1 : ringStart;
+          const startX = buildings.px[pointIndex];
+          const startY = buildings.py[pointIndex];
+          const endX = buildings.px[nextPoint];
+          const endY = buildings.py[nextPoint];
+          const arch = arches && arches.find((candidateArch) => candidateArch[0] == edgeNumber);
+          edgeNumber++;
+          if (arch) {
+            const edgeLength = vectorLength(endX - startX, endY - startY);
+            const archHalfWidth = arch[2] ? 1 : 1.55;
+            const gapStart = (arch[1] - archHalfWidth) / edgeLength;
+            const gapEnd = (arch[1] + archHalfWidth) / edgeLength;
+            edges.push(
+              [startX, startY, startX + (endX - startX) * gapStart, startY + (endY - startY) * gapStart],
+              [startX + (endX - startX) * gapEnd, startY + (endY - startY) * gapEnd, endX, endY],
+            );
+          } else {
+            edges.push([startX, startY, endX, endY]);
+          }
+        }
+      }
+      for (const segment of cutByPassages(edges)) {
+        segments.push(segment);
+      }
+    }
+  }
+  for (const passage of passagesByTile.get(tileIndex) || []) {
+    const points = passage.p;
+    const sideSegments = [];
+    for (let i = 0; i < points.length - 2; i += 2) {
+      const dx = points[i + 2] - points[i];
+      const dy = points[i + 3] - points[i + 1];
+      const pieceLength = vectorLength(dx, dy) || 1;
+      const halfWidth = passage.w / 2;
+      const offsetX = (-dy / pieceLength) * halfWidth;
+      const offsetY = (dx / pieceLength) * halfWidth;
+      for (const side of [1, -1]) {
+        sideSegments.push([
+          points[i] + offsetX * side,
+          points[i + 1] + offsetY * side,
+          points[i + 2] + offsetX * side,
+          points[i + 3] + offsetY * side,
+        ]);
+      }
+    }
+    yield;
+    segments.push(...cutByPassages(sideSegments, passage));
+  }
+  for (const landmarkSegment of collisionState.landmarkSegments) {
+    if (tileIndexAt(landmarkSegment[0], landmarkSegment[1]) == tileIndex) {
+      segments.push(landmarkSegment);
+    }
+  }
+  const yardSegments = yardSegmentsByTile.get(tileIndex);
+  if (yardSegments) {
+    for (let i = 0; i < yardSegments.length; i += 4) {
+      segments.push([yardSegments[i], yardSegments[i + 1], yardSegments[i + 2], yardSegments[i + 3]]);
+    }
+  }
+  return segments;
+}
+
+/** отодвигает круг от стен, возвращает точку */
+export function pushOutOfWalls(x, y, radius) {
+  for (let pass = 0; pass < 3; pass++) {
+    let wasPushed = false;
+    for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
+      for (let columnOffset = -1; columnOffset < 2; columnOffset++) {
+        const tileIndex = tileIndexAt(x + columnOffset * 40, y + rowOffset * 40);
+        if (!((columnOffset || rowOffset) && tileIndex == tileIndexAt(x, y) && (columnOffset || rowOffset))) {
+          for (const segment of wallSegmentsOf(tileIndex)) {
+            if (
+              segment[4] < player.g ||
+              segment[5] > player.g ||
+              Math.min(segment[0], segment[2]) > x + radius ||
+              Math.max(segment[0], segment[2]) < x - radius ||
+              Math.min(segment[1], segment[3]) > y + radius ||
+              Math.max(segment[1], segment[3]) < y - radius
+            ) {
+              continue;
+            }
+            const dx = segment[2] - segment[0];
+            const dy = segment[3] - segment[1];
+            let t = ((x - segment[0]) * dx + (y - segment[1]) * dy) / (dx * dx + dy * dy + 1e-9);
+            t = clamp(t, 0, 1);
+            const awayX = x - segment[0] - dx * t;
+            const awayY = y - segment[1] - dy * t;
+            const distance = vectorLength(awayX, awayY);
+            if (distance < radius && distance > 0.000001) {
+              x += (awayX / distance) * (radius - distance);
+              y += (awayY / distance) * (radius - distance);
+              wasPushed = true;
+            }
+          }
+        }
+      }
+    }
+    if (!wasPushed) {
+      break;
+    }
+  }
+  return [x, y];
+}
+
+let buildingHitTest;
+
+export function isInsideBuilding(x, y) {
+  return (buildingHitTest ||= createBuildingHitTest(tileStreamingState.city.B))(x, y);
+}
+
+let landmarkEdgesByRow = null;
+
+let indexedEdgeCount = -1;
+
+/** стены достопримечательностей в полосе точки */
+const landmarkEdgesNear = (y) => {
+  if (indexedEdgeCount !== collisionState.landmarkOutlines.length) {
+    indexedEdgeCount = collisionState.landmarkOutlines.length;
+    landmarkEdgesByRow = new Map();
+    for (const segment of collisionState.landmarkOutlines) {
+      if (segment[1] != segment[3]) {
+        for (
+          let row = Math.floor(Math.min(segment[1], segment[3]) / 4), lastRow = Math.floor(Math.max(segment[1], segment[3]) / 4);
+          row <= lastRow;
+          row++
+        ) {
+          const bucket = landmarkEdgesByRow.get(row);
+          if (bucket) {
+            bucket.push(segment);
+          } else {
+            landmarkEdgesByRow.set(row, [segment]);
+          }
+        }
+      }
+    }
+  }
+  return landmarkEdgesByRow.get(Math.floor(y / 4)) || [];
+};
+
+export const isInsideLandmark = (x, y) => {
+  let rightWinding = 0;
+  let leftWinding = 0;
+  if (collisionState.landmarkOutlines) {
+    for (const segment of landmarkEdgesNear(y)) {
+      const startsAbove = segment[1] > y;
+      const endsAbove = segment[3] > y;
+      if (startsAbove != endsAbove) {
+        if (((segment[2] - segment[0]) * (y - segment[1])) / (segment[3] - segment[1]) + segment[0] > x) {
+          rightWinding += endsAbove ? 1 : -1;
+        } else {
+          leftWinding += endsAbove ? 1 : -1;
+        }
+      }
+    }
+  }
+  return rightWinding != 0 && leftWinding != 0;
+};
+
+/** не пускает сквозь трамвай, в открытую дверь сажает */
+export function collideWithTrams(x, y) {
+  if (!streetTrafficState.trams || floodState.waterLevel > -0.2) {
+    return [x, y];
+  }
+  for (const tram of streetTrafficState.trams) {
+    if (!(!tram.sec || tram.d > 40 || player.y3 - 1.72 > tram.z + 2.6 || player.y3 + 1 < tram.z)) {
+      for (let sectionIndex = 0; sectionIndex < 2; sectionIndex++) {
+        const [sectionX, sectionY, heading] = tram.sec[sectionIndex];
+        const headingSin = Math.sin(heading);
+        const headingCos = Math.cos(heading);
+        const dx = x - sectionX;
+        const dy = y - sectionY;
+        const along = dx * headingSin + dy * headingCos;
+        const across = dx * headingCos - dy * headingSin;
+        const halfLength = 6.95;
+        const halfWidth = 1.68;
+        if (Math.abs(along) > halfLength || Math.abs(across) > halfWidth) {
+          continue;
+        }
+        const openDoorZ = across > 0 && tram.dr > 0.7 && TRAM_DOOR_Z.find((doorZ) => Math.abs(along - doorZ) < 0.42);
+        if (openDoorZ !== false && openDoorZ !== undefined) {
+          if (across < 1.05) {
+            boardTram(tram);
+            salonPosition[0] = 0.6;
+            salonPosition[1] = sectionIndex ? -5.3 : openDoorZ;
+            return [x, y];
+          }
+          continue;
+        }
+        if (halfWidth - Math.abs(across) < halfLength - Math.abs(along)) {
+          const sideLimit = across < 0 ? -halfWidth : halfWidth;
+          x += (sideLimit - across) * headingCos;
+          y -= (sideLimit - across) * headingSin;
+        } else {
+          const endLimit = along < 0 ? -halfLength : halfLength;
+          x += (endLimit - along) * headingSin;
+          y += (endLimit - along) * headingCos;
+        }
+      }
+    }
+  }
+  return [x, y];
+}
+
+/** не пускает сквозь стоящие машины */
+export function collideWithParkedCars(previousX, previousY, x, y) {
+  const crashBlock = hooks.crash.block(x, y);
+  if (crashBlock) {
+    return crashBlock;
+  }
+  if (player.y3 - 1.72 > 1.2) {
+    return [x, y];
+  }
+  const tile = detailTiles.get(tileIndexAt(x, y));
+  if (!tile || !tile.park) {
+    return [x, y];
+  }
+  const parked = tile.park;
+  const localX = x - tile.o[0];
+  const localZ = tile.o[1] - y;
+  for (let i = 0; i < parked.length; i += 4) {
+    const dx = localX - parked[i];
+    const dz = localZ - parked[i + 1];
+    if (dx * dx + dz * dz > 8) {
+      continue;
+    }
+    const carSin = Math.sin(parked[i + 2]);
+    const carCos = Math.cos(parked[i + 2]);
+    const along = dx * carSin + dz * carCos;
+    const across = dx * carCos - dz * carSin;
+    if (Math.abs(along) > 2.55 || Math.abs(across) > 1.22) {
+      continue;
+    }
+    const previousDx = previousX - tile.o[0] - parked[i];
+    const previousDz = tile.o[1] - previousY - parked[i + 1];
+    const previousAlong = previousDx * carSin + previousDz * carCos;
+    const previousAcross = previousDx * carCos - previousDz * carSin;
+    if (Math.abs(previousAlong) < 2.54 && Math.abs(previousAcross) < 1.21) {
+      continue;
+    }
+    const isSideHit = Math.abs(previousAcross) >= 1.21;
+    const newAlong = isSideHit ? along : Math.sign(previousAlong) * 2.56;
+    const newAcross = isSideHit ? Math.sign(previousAcross) * 1.23 : across;
+    return [
+      tile.o[0] + parked[i] + newAlong * carSin + newAcross * carCos,
+      tile.o[1] - (parked[i + 1] + newAlong * carCos - newAcross * carSin),
+    ];
+  }
+  return [x, y];
+}

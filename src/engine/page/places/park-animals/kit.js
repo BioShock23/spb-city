@@ -1,0 +1,27 @@
+import { clamp } from '../../../shared/math/scalar.js';
+
+export const { sin: animalSin, cos: animalCos, PI: ANIMAL_PI, hypot: animalHypot, min: animalMin, max: animalMax, abs: animalAbs } = Math;
+
+export const {
+  sin: parkSin,
+  cos: parkCos,
+  PI: PARK_PI,
+  hypot: parkHypot,
+  atan2: parkAtan2,
+  min: parkMin,
+  max: parkMax,
+  abs: parkAbs,
+  random: parkRandom,
+} = Math;
+
+export const wrapAngle = (angle) => parkAtan2(parkSin(angle), parkCos(angle));
+
+export const lookAngleTo = (animal, target, limit) =>
+  clamp(wrapAngle(parkAtan2(target.x - animal.x, -(target.y - animal.y)) - animal.yaw), -limit, limit);
+
+export const easeAnimalPose = (animal, dt, rate, ...targets) => {
+  const blend = parkMin(1, dt * rate);
+  for (let i = 0; i < 6; i++) {
+    animal.q[i] += (targets[i] - animal.q[i]) * blend;
+  }
+};

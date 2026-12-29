@@ -1,0 +1,529 @@
+import { vectorLength } from '../../shared/math/vector-length.js';
+import { TILE_SIZE, hash01 } from '../../shared/city/grid.js';
+import { releaseBuffer } from '../../shared/geometry/mesh-unpack.js';
+import { isSleepingDistrict } from '../tiles/district-helpers.js';
+import { workerCityState } from '../tiles/worker-city.js';
+import { TileMeshBuilder, buildingRings, nearestRoad, roadSegmentsAt } from '../tiles/tile-geometry.js';
+import { CORNER_TURRET_MARGIN, findTurretCorner, makeNeighbourHeightProbe } from '../geometry/buildings.js';
+import { buildingSeed } from '../geometry/buildings/kit.js';
+import { facadeKindOf } from '../geometry/buildings/add-building-roof.js';
+import { buildingHits, scratchContext, shrinkCanvas } from '../tiles/ground-mask.js';
+import { facadeGrid, pickBayWindows } from '../geometry/facades.js';
+import { STREET_ABBREVIATIONS } from './street-signs.js';
+import { addShopLight } from './shop-lights.js';
+
+/** вывески заведений и таблички с адресами на домах */
+export function buildShopSigns(tile, originX, originY, transfers) {
+  const lights = [];
+  const places = workerCityState.lampsByTile.get(tile) || [];
+  const buildings = workerCityState.workerCity.B;
+  const first = buildings.t0[tile];
+  const walls = [];
+  const segments = roadSegmentsAt(tile);
+  if (first < 0) {
+    return {};
+  }
+  for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
+    if (buildings.mh[buildingIndex] > 9 || buildings.h[buildingIndex] < 18 || buildings.ns[buildingIndex]) {
+      continue;
+    }
+    const outline = buildingRings(buildingIndex)[0];
+    const pointCount = outline.length;
+    for (let i = 0; i < pointCount; i += 2) {
+      const next = (i + 2) % pointCount;
+      const edgeLength = vectorLength(outline[next] - outline[i], outline[next + 1] - outline[i + 1]);
+      if (edgeLength > 2.6) {
+        walls.push({
+          ax: outline[i],
+          ay: outline[i + 1],
+          dx: (outline[next] - outline[i]) / edgeLength,
+          dy: (outline[next + 1] - outline[i + 1]) / edgeLength,
+          l: edgeLength,
+          u: (buildings.arch.get(buildingIndex) || [])
+            .filter((arch) => arch[0] == i / 2)
+            .map((arch) => [arch[1] - (arch[2] ? 1.4 : 2), arch[1] + (arch[2] ? 1.4 : 2)]),
+          st: buildings.st[buildingIndex],
+          h: buildings.h[buildingIndex] / 4,
+          rd: null,
+          b: buildingIndex,
+          i,
+          p: outline,
+        });
+      }
+    }
+  }
+  for (const node of workerCityState.pointsByTile.get(tile) || []) {
+    if (node[0] == 4) {
+      for (const wall of walls) {
+        const along = (node[1] - wall.ax) * wall.dx + (node[2] - wall.ay) * wall.dy;
+        if (along > -2 && along < wall.l + 2 && Math.abs((node[1] - wall.ax) * wall.dy - (node[2] - wall.ay) * wall.dx) < 1.2) {
+          wall.u.push([along - 3.2, along + 3.2]);
+        }
+      }
+    }
+  }
+  const isBlocked = (wall, along, width) =>
+    [-0.5, 0, 0.5].some((offset) =>
+      buildingHits.in(
+        tile,
+        wall.ax + wall.dx * (along + width * offset) + wall.dy * 0.42,
+        wall.ay + wall.dy * (along + width * offset) - wall.dx * 0.42,
+        20,
+      ),
+    );
+  const ATLAS_SIZE = 2048;
+  const context = scratchContext(ATLAS_SIZE);
+  const signMesh = new TileMeshBuilder();
+  context.textBaseline = 'middle';
+  let atlasRow = 0;
+  let atlasX = 0;
+  const ROW_HEIGHT = 40;
+  const seenNames = new Set();
+  for (const [x, y, title] of places) {
+    if (x < originX || y < originY || x >= originX + TILE_SIZE || y >= originY + TILE_SIZE) {
+      continue;
+    }
+    let bestDistance = 22;
+    let bestWall = null;
+    let bestAlong = 0;
+    for (const wall of walls) {
+      const along = (x - wall.ax) * wall.dx + (y - wall.ay) * wall.dy;
+      const clamped = Math.max(0, Math.min(wall.l, along));
+      const distance = vectorLength(wall.ax + wall.dx * clamped - x, wall.ay + wall.dy * clamped - y);
+      if (!(distance >= bestDistance)) {
+        if (wall.rd === null) {
+          const midX = wall.ax + (wall.dx * wall.l) / 2 + wall.dy * 2;
+          const midY = wall.ay + (wall.dy * wall.l) / 2 - wall.dx * 2;
+          const nearRoad = nearestRoad(segments, midX, midY, 30);
+          const fartherRoad = nearestRoad(segments, midX + wall.dy * 5, midY - wall.dx * 5, 30);
+          wall.rd = !!nearRoad && (nearRoad[0] < 5 || (!!fartherRoad && fartherRoad[0] < nearRoad[0]));
+          if (wall.rd) {
+            const { b: buildingIndex, i: edgeStart, p: outline, l: wallLength, st: style } = wall;
+            const pointCount = outline.length;
+            const height = (buildings.h[buildingIndex] - buildings.mh[buildingIndex]) / 4;
+            for (const arch of buildings.arch.get(buildingIndex) || []) {
+              if (arch[0] == edgeStart / 2) {
+                wall.u.push([arch[1] - 2.1, arch[1] + 2.1]);
+              }
+            }
+            if ((style < 2 || style == 6) && !(buildings.fl[buildingIndex] & 1)) {
+              const isWallBlocked = makeNeighbourHeightProbe(buildingIndex);
+              const turretEdge = findTurretCorner(buildingIndex, outline, height, segments, isWallBlocked);
+              for (const [start, span] of pickBayWindows(buildingIndex, edgeStart, wallLength, height, style, outline, isWallBlocked)) {
+                wall.u.push([start - 0.1, start + span + 0.1]);
+              }
+              if (edgeStart == turretEdge) {
+                wall.u.push([wallLength - CORNER_TURRET_MARGIN - 0.2, wallLength]);
+              }
+              if (turretEdge >= 0 && edgeStart == (turretEdge + 2) % pointCount) {
+                wall.u.push([0, CORNER_TURRET_MARGIN + 0.2]);
+              }
+            }
+          }
+        }
+        if (wall.rd) {
+          bestDistance = distance;
+          bestWall = wall;
+          bestAlong = clamped;
+        }
+      }
+    }
+    if (!bestWall) {
+      continue;
+    }
+    const placeKey = title + (bestWall.ax | 0) + (bestWall.ay | 0);
+    if (seenNames.has(placeKey)) {
+      continue;
+    }
+    seenNames.add(placeKey);
+    const roll = hash01(x * 3, y * 5);
+    const colorRoll = hash01(x * 7, y);
+    const font = ['600 26px Arial', '700 26px Georgia', '700 27px "Trebuchet MS"', '800 25px Verdana', '700 28px "Arial Narrow"'][
+      (roll * 5) | 0
+    ];
+    context.font = font;
+    const label = colorRoll > 0.6 ? title.toUpperCase() : title;
+    const textWidth = Math.min(500, context.measureText(label).width);
+    const boardPixels = textWidth + 34;
+    const isOldHouse = bestWall.st < 2 || bestWall.st == 6;
+    const isPanelHouse = bestWall.st == 3 && facadeKindOf(bestWall.b) == 7 && buildings.mh[bestWall.b] < 4;
+    const grid = facadeGrid(bestWall.l, bestWall.h, bestWall.st, hash01(buildingSeed(bestWall.b), 1), isPanelHouse ? 7 : 0);
+    const boardHeight = isOldHouse ? Math.max(0.4, Math.min(0.62, grid.fh * 0.32 - 0.62)) : isPanelHouse ? grid.fh * 0.17 : 0.62;
+    const boardWidth = Math.min((boardPixels / ROW_HEIGHT) * boardHeight, bestWall.l - 0.5);
+    if (boardWidth < 1) {
+      continue;
+    }
+    let center = Math.max(boardWidth / 2 + 0.25, Math.min(bestWall.l - boardWidth / 2 - 0.25, bestAlong));
+    const unused = 0;
+    let isPlaced = false;
+    for (const shift of [0, boardWidth, -boardWidth, 2 * boardWidth, -2 * boardWidth, 3 * boardWidth, -3 * boardWidth]) {
+      const candidate = Math.max(boardWidth / 2 + 0.25, Math.min(bestWall.l - boardWidth / 2 - 0.25, bestAlong + shift));
+      if (!bestWall.u.some(([from, to]) => candidate - boardWidth / 2 < to && candidate + boardWidth / 2 > from)) {
+        center = candidate;
+        isPlaced = true;
+        break;
+      }
+    }
+    if (!isPlaced || isBlocked(bestWall, center, boardWidth)) {
+      continue;
+    }
+    bestWall.u.push([center - boardWidth / 2 - 0.15, center + boardWidth / 2 + 0.15]);
+    if (atlasX + boardPixels > ATLAS_SIZE) {
+      atlasX = 0;
+      atlasRow++;
+    }
+    if ((atlasRow + 1) * ROW_HEIGHT > ATLAS_SIZE) {
+      break;
+    }
+    const atlasY = atlasRow * ROW_HEIGHT;
+    const atlasLeft = atlasX;
+    atlasX += Math.ceil(boardPixels) + 2;
+    const background = [
+      '#14181c',
+      '#f1efe9',
+      '#7c1f1c',
+      '#1d3a2c',
+      '#1c2f55',
+      '#2b211b',
+      '#c8892a',
+      ...(isOldHouse ? ['#26313a', '#3a2f28', '#4a1d22'] : ['#17191d', '#23392f', '#5a1a24']),
+    ][(((roll * 97) % 1) * 10) | 0];
+    const textColor = background == '#f1efe9' ? ['#1b1b1b', '#9c1f1a', '#1f4d33'][(colorRoll * 3) | 0] : '#fbf6e8';
+    context.fillStyle = background;
+    context.fillRect(atlasLeft, atlasY + 1, boardPixels, ROW_HEIGHT - 2);
+    context.font = font;
+    context.fillStyle = textColor;
+    context.fillText(label, atlasLeft + 17, atlasY + ROW_HEIGHT / 2 + 1, boardPixels - 30);
+    const nx = bestWall.dy;
+    const ny = -bestWall.dx;
+    const outShift = 0.17;
+    const baseY = isOldHouse
+      ? grid.bs + grid.fh - 0.14 - boardHeight
+      : isPanelHouse
+        ? grid.bs + grid.fh * 0.9 - boardHeight / 2
+        : Math.min(bestWall.h - 0.9, 3);
+    const start = [
+      bestWall.ax + bestWall.dx * (center - boardWidth / 2) + nx * outShift - originX,
+      bestWall.ay + bestWall.dy * (center - boardWidth / 2) + ny * outShift - originY,
+    ];
+    const end = [
+      bestWall.ax + bestWall.dx * (center + boardWidth / 2) + nx * outShift - originX,
+      bestWall.ay + bestWall.dy * (center + boardWidth / 2) + ny * outShift - originY,
+    ];
+    const normal = [nx, 0, -ny];
+    const corner = (point, y, texU, texV) => signMesh.v(point[0], y, -point[1], 24, ...normal, 200, 200, 200, texU / 2, texV / 2, 255);
+    signMesh.quad(
+      corner(start, baseY, atlasLeft, atlasY + ROW_HEIGHT - 1),
+      corner(end, baseY, atlasLeft + boardPixels, atlasY + ROW_HEIGHT - 1),
+      corner(end, baseY + boardHeight, atlasLeft + boardPixels, atlasY + 1),
+      corner(start, baseY + boardHeight, atlasLeft, atlasY + 1),
+    );
+    {
+      const doorAlong = center + boardWidth / 2 + 0.5;
+      const hasDoorLight =
+        doorAlong < bestWall.l - 0.35 &&
+        baseY > 2.3 &&
+        !bestWall.u.some(([from, to]) => doorAlong > from - 0.25 && doorAlong < to + 0.25 && to != center + boardWidth / 2 + 0.15) &&
+        !isBlocked(bestWall, doorAlong, 0.3) &&
+        !buildingHits.in(tile, bestWall.ax + bestWall.dx * doorAlong + nx * 0.95, bestWall.ay + bestWall.dy * doorAlong + ny * 0.95, 20);
+      addShopLight(lights, bestWall, center, boardWidth, baseY, title, colorRoll, hasDoorLight ? doorAlong : 0);
+      if (lights[lights.length - 1]) {
+        bestWall.u.push([doorAlong - 0.3, doorAlong + 0.3]);
+      }
+    }
+    const bladeAlong = center - boardWidth / 2 - 0.35;
+    if (
+      isOldHouse &&
+      (colorRoll * 13) % 1 < 0.45 &&
+      bladeAlong > 0.4 &&
+      baseY > 2.75 &&
+      !bestWall.u.some(([from, to]) => bladeAlong > from - 0.1 && bladeAlong < to + 0.1 && to != center + boardWidth / 2 + 0.15) &&
+      !isBlocked(bestWall, bladeAlong, 0.2) &&
+      !buildingHits.in(tile, bestWall.ax + bestWall.dx * bladeAlong + nx * 0.95, bestWall.ay + bestWall.dy * bladeAlong + ny * 0.95, 20) &&
+      (atlasX + ROW_HEIGHT > ATLAS_SIZE && ((atlasX = 0), atlasRow++), (atlasRow + 1) * ROW_HEIGHT <= ATLAS_SIZE)
+    ) {
+      const atlasY = atlasRow * ROW_HEIGHT;
+      const atlasLeft = atlasX;
+      atlasX += ROW_HEIGHT + 1;
+      context.fillStyle = background;
+      context.fillRect(atlasLeft, atlasY + 1, ROW_HEIGHT - 1, ROW_HEIGHT - 2);
+      context.strokeStyle = context.fillStyle = textColor;
+      context.lineWidth = 1.5;
+      context.strokeRect(atlasLeft + 3, atlasY + 4, ROW_HEIGHT - 7, ROW_HEIGHT - 8);
+      context.font = '700 25px Georgia';
+      context.textAlign = 'center';
+      context.fillText(label.replace(/[^\p{L}\d]/gu, '')[0] || '•', atlasLeft + ROW_HEIGHT / 2 - 0.5, atlasY + ROW_HEIGHT / 2 + 1);
+      context.textAlign = 'left';
+      for (const side of [1, -1]) {
+        const bladeVertex = (out, y, texU, texV) =>
+          signMesh.v(
+            bestWall.ax + bestWall.dx * (bladeAlong + side * 0.03) + nx * out - originX,
+            y,
+            -(bestWall.ay + bestWall.dy * (bladeAlong + side * 0.03) + ny * out - originY),
+            24,
+            bestWall.dx * side,
+            0,
+            -bestWall.dy * side,
+            200,
+            200,
+            200,
+            (atlasLeft + texU) / 2,
+            (atlasY + texV) / 2,
+            255,
+          );
+        const leftOut = side > 0 ? 0.88 : 0.16;
+        const rightOut = side > 0 ? 0.16 : 0.88;
+        const lowY = baseY - 0.12;
+        signMesh.quad(
+          bladeVertex(rightOut, lowY, ROW_HEIGHT - 1, ROW_HEIGHT - 1),
+          bladeVertex(leftOut, lowY, 0, ROW_HEIGHT - 1),
+          bladeVertex(leftOut, lowY + 0.72, 0, 1),
+          bladeVertex(rightOut, lowY + 0.72, ROW_HEIGHT - 1, 1),
+        );
+      }
+    }
+  }
+  if (isSleepingDistrict(originX + 250, originY + 250)) {
+    const SHOP_KINDS = [
+      ['ПРОДУКТЫ', '#1f7a35'],
+      ['Вино и пиво', '#b3141f'],
+      ['АПТЕКА', '#0f7a4a'],
+      ['Пункт выдачи', '#7a1f8c'],
+      ['ЦВЕТЫ', '#a3275e'],
+      ['ШАВЕРМА', '#c25a10'],
+      ['Разливное', '#6b3d14'],
+      ['Салон красоты', '#2a2530'],
+      ['ПЕКАРНЯ', '#8a5a22'],
+      ['Суши и роллы', '#17191d'],
+      ['Кофе с собой', '#23392f'],
+      ['ПРОДУКТЫ 24 ЧАСА', '#b3141f'],
+      ['Стоматология', '#1c5fa8'],
+      ['Детский клуб', '#c98a12'],
+      ['Зоотовары', '#2c6fa3'],
+      ['Барбершоп', '#17191d'],
+      ['Хозтовары', '#c25a10'],
+      ['Оптика', '#1c2f55'],
+      ['Ремонт телефонов', '#2b2b2f'],
+      ['Пункт выдачи', '#1d4fb0'],
+      ['Агентство недвижимости', '#5a1a24'],
+    ];
+    const boardCache = new Map();
+    let placed = 0;
+    for (const wall of walls) {
+      if (placed > 110) {
+        break;
+      }
+      if (!(wall.st != 3 || wall.l < 8 || facadeKindOf(wall.b) != 7 || buildings.mh[wall.b] > 8)) {
+        for (let along = 5; along < wall.l - 3.5 && placed < 111; along += 8.1) {
+          const roll = hash01(Math.round(wall.ax + wall.dx * along), Math.round(wall.ay + wall.dy * along));
+          if (roll > 0.62) {
+            continue;
+          }
+          const [label, color] = SHOP_KINDS[((roll / 0.62) * SHOP_KINDS.length) | 0];
+          let slot = boardCache.get(label + color);
+          if (!slot) {
+            context.font = (roll * 77) % 1 < 0.5 ? '800 25px Verdana' : '700 28px Arial';
+            const slotWidth = Math.ceil(context.measureText(label).width) + 44;
+            if (atlasX + slotWidth > ATLAS_SIZE) {
+              atlasX = 0;
+              atlasRow++;
+            }
+            if ((atlasRow + 1) * ROW_HEIGHT > ATLAS_SIZE) {
+              break;
+            }
+            slot = [atlasX, atlasRow * ROW_HEIGHT, slotWidth];
+            boardCache.set(label + color, slot);
+            atlasX += slotWidth + 2;
+            context.fillStyle = color;
+            context.fillRect(slot[0], slot[1] + 1, slotWidth, ROW_HEIGHT - 2);
+            context.fillStyle = '#fbf8f0';
+            context.fillText(label, slot[0] + 22, slot[1] + ROW_HEIGHT / 2 + 1);
+          }
+          const boardHeight = 0.66;
+          const boardWidth = (slot[2] / ROW_HEIGHT) * boardHeight;
+          if (
+            along - boardWidth / 2 < 0.3 ||
+            along + boardWidth / 2 > wall.l - 0.3 ||
+            wall.u.some(([from, to]) => along - boardWidth / 2 < to && along + boardWidth / 2 > from) ||
+            isBlocked(wall, along, boardWidth)
+          ) {
+            continue;
+          }
+          wall.u.push([along - boardWidth / 2 - 0.2, along + boardWidth / 2 + 0.2]);
+          placed++;
+          {
+            const doorAlong = along + boardWidth / 2 + 0.55;
+            addShopLight(
+              lights,
+              wall,
+              along,
+              boardWidth,
+              2.66,
+              label,
+              roll,
+              doorAlong < wall.l - 0.4 && !isBlocked(wall, doorAlong, 0.3) ? doorAlong : 0,
+            );
+          }
+          const nx = wall.dy;
+          const ny = -wall.dx;
+          const outShift = 0.16;
+          const baseY = 2.66;
+          const pointAt = (along) => [
+            wall.ax + wall.dx * along + nx * outShift - originX,
+            wall.ay + wall.dy * along + ny * outShift - originY,
+          ];
+          const start = pointAt(along - boardWidth / 2);
+          const end = pointAt(along + boardWidth / 2);
+          const corner = (point, y, texU, texV) =>
+            signMesh.v(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
+          signMesh.quad(
+            corner(start, baseY, slot[0], slot[1] + ROW_HEIGHT - 1),
+            corner(end, baseY, slot[0] + slot[2], slot[1] + ROW_HEIGHT - 1),
+            corner(end, baseY + boardHeight, slot[0] + slot[2], slot[1] + 1),
+            corner(start, baseY + boardHeight, slot[0], slot[1] + 1),
+          );
+        }
+      }
+    }
+  }
+  {
+    const addressWalls = new Map();
+    for (const wall of walls) {
+      if (buildings.num[wall.b] < 0 || !buildings.street[wall.b] || wall.l < 4) {
+        continue;
+      }
+      const list = addressWalls.get(wall.b);
+      if (list) {
+        list.push(wall);
+      } else {
+        addressWalls.set(wall.b, [wall]);
+      }
+    }
+    for (const [buildingIndex, candidates] of addressWalls) {
+      const streetIndex = buildings.street[buildingIndex];
+      let bestDistance = 34;
+      let bestWall = null;
+      for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
+        if (road.nm !== streetIndex) {
+          continue;
+        }
+        const path = road.p;
+        for (let i = 0; i < path.length - 2; i += 2) {
+          const dx = path[i + 2] - path[i];
+          const dy = path[i + 3] - path[i + 1];
+          const lengthSq = dx * dx + dy * dy || 1;
+          for (const wall of candidates) {
+            const midX = wall.ax + (wall.dx * wall.l) / 2;
+            const midY = wall.ay + (wall.dy * wall.l) / 2;
+            let t = ((midX - path[i]) * dx + (midY - path[i + 1]) * dy) / lengthSq;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            const ex = path[i] + dx * t - midX;
+            const ey = path[i + 1] + dy * t - midY;
+            const distance = vectorLength(ex, ey);
+            if (distance < bestDistance && (ex * wall.dy - ey * wall.dx) / (distance || 1) > 0.6) {
+              bestDistance = distance;
+              bestWall = wall;
+            }
+          }
+        }
+      }
+      if (!bestWall) {
+        continue;
+      }
+      let streetText = workerCityState.workerCity.names[streetIndex - 1] || '';
+      for (const [fullWord, shortWord] of STREET_ABBREVIATIONS) {
+        streetText = streetText.replace(fullWord, shortWord);
+      }
+      const houseNumber = workerCityState.workerCity.nums[buildings.num[buildingIndex]].replace(/\s*лит.*$/i, '');
+      if (!houseNumber || houseNumber.length > 9) {
+        continue;
+      }
+      context.font = '700 32px Arial';
+      const numberWidth = context.measureText(houseNumber).width;
+      context.font = '600 19px Arial';
+      const streetWidth = Math.min(210, context.measureText(streetText).width);
+      const platePixels = Math.ceil(streetWidth + numberWidth + 36);
+      const PLATE_HEIGHT = 0.27;
+      const plateWidth = (platePixels / ROW_HEIGHT) * PLATE_HEIGHT;
+      if (plateWidth > bestWall.l - 0.6) {
+        continue;
+      }
+      const grid = facadeGrid(bestWall.l, bestWall.h, bestWall.st, hash01(buildingSeed(buildingIndex), 1), facadeKindOf(buildingIndex));
+      const bayWidth = grid.bw || 3;
+      let plateCenter = -1;
+      for (const candidate of [bayWidth, bestWall.l - bayWidth, 2 * bayWidth, bestWall.l - 2 * bayWidth, plateWidth / 2 + 0.2]) {
+        if (
+          candidate - plateWidth / 2 > 0.1 &&
+          candidate + plateWidth / 2 < bestWall.l - 0.1 &&
+          !bestWall.u.some(([from, to]) => candidate - plateWidth / 2 < to && candidate + plateWidth / 2 > from) &&
+          !isBlocked(bestWall, candidate, plateWidth)
+        ) {
+          plateCenter = candidate;
+          break;
+        }
+      }
+      if (plateCenter < 0) {
+        continue;
+      }
+      bestWall.u.push([plateCenter - plateWidth / 2, plateCenter + plateWidth / 2]);
+      if (atlasX + platePixels > ATLAS_SIZE) {
+        atlasX = 0;
+        atlasRow++;
+      }
+      if ((atlasRow + 1) * ROW_HEIGHT > ATLAS_SIZE) {
+        break;
+      }
+      const atlasY = atlasRow * ROW_HEIGHT;
+      const atlasLeft = atlasX;
+      atlasX += platePixels + 2;
+      context.fillStyle = '#f4f5f3';
+      context.fillRect(atlasLeft, atlasY + 1, platePixels, ROW_HEIGHT - 2);
+      context.fillStyle = '#1d3f7a';
+      context.fillRect(atlasLeft + 2, atlasY + 3, platePixels - 4, ROW_HEIGHT - 6);
+      context.fillStyle = '#f4f5f3';
+      context.font = '600 19px Arial';
+      context.fillText(streetText, atlasLeft + 10, atlasY + ROW_HEIGHT / 2 + 1, streetWidth);
+      context.font = '700 32px Arial';
+      context.fillText(houseNumber, atlasLeft + streetWidth + 22, atlasY + ROW_HEIGHT / 2 + 2);
+      const nx = bestWall.dy;
+      const ny = -bestWall.dx;
+      const outShift = 0.17;
+      const baseY = bestWall.st < 2 || bestWall.st == 6 ? grid.bs + grid.fh - 0.41 : Math.min(bestWall.h - 0.7, 3.12);
+      const pointAt = (along) => [
+        bestWall.ax + bestWall.dx * along + nx * outShift - originX,
+        bestWall.ay + bestWall.dy * along + ny * outShift - originY,
+      ];
+      const start = pointAt(plateCenter - plateWidth / 2);
+      const end = pointAt(plateCenter + plateWidth / 2);
+      const corner = (point, y, texU, texV) => signMesh.v(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
+      signMesh.quad(
+        corner(start, baseY, atlasLeft, atlasY + ROW_HEIGHT - 1),
+        corner(end, baseY, atlasLeft + platePixels, atlasY + ROW_HEIGHT - 1),
+        corner(end, baseY + PLATE_HEIGHT, atlasLeft + platePixels, atlasY + 1),
+        corner(start, baseY + PLATE_HEIGHT, atlasLeft, atlasY + 1),
+      );
+    }
+  }
+  if (!signMesh.n) {
+    shrinkCanvas(context);
+    return {
+      lt: new Float32Array(lights),
+    };
+  }
+  const usedHeight = Math.min(ATLAS_SIZE, (atlasRow + 1) * ROW_HEIGHT);
+  const pixels = new Uint32Array(context.getImageData(0, 0, ATLAS_SIZE, usedHeight).data.buffer);
+  const packed = new Uint16Array(pixels.length);
+  for (let i = 0; i < packed.length; i++) {
+    const rgba = pixels[i];
+    packed[i] = (((rgba >>> 4) & 15) << 12) | (((rgba >>> 12) & 15) << 8) | (((rgba >>> 20) & 15) << 4) | (rgba >>> 28);
+  }
+  releaseBuffer(pixels.buffer);
+  shrinkCanvas(context);
+  transfers.push(packed.buffer);
+  return {
+    lt: new Float32Array(lights),
+    sign: signMesh.out(transfers),
+    simg: packed,
+    sh: usedHeight,
+  };
+}

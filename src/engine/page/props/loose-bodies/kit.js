@@ -1,0 +1,334 @@
+import { prepareBodyType } from '../../math/rigid-body.js';
+
+/** добавить в сетку сферу или сплюснутый эллипсоид */
+export const addEllipsoid = (builder, radius, colorAt, segments = 14, rings = 9, cx = 0, cy = 0, cz = 0, squash = 1) => {
+  const grid = [];
+  for (let j = 0; j <= rings; j++) {
+    for (let i = 0; i <= segments; i++) {
+      const phi = (i / segments) * 2 * Math.PI;
+      const theta = (j / rings) * Math.PI;
+      const nx = Math.cos(phi) * Math.sin(theta);
+      const ny = Math.cos(theta);
+      const nz = Math.sin(phi) * Math.sin(theta);
+      grid.push(builder.v([cx + nx * radius, cy + ny * radius * squash, cz + nz * radius], [nx, ny, nz], colorAt(nx, ny, nz, i, j)));
+    }
+  }
+  for (let j = 0; j < rings; j++) {
+    for (let i = 0; i < segments; i++) {
+      const a = j * (segments + 1) + i;
+      builder.i.push(grid[a], grid[a + 1], grid[a + segments + 2], grid[a], grid[a + segments + 2], grid[a + segments + 1]);
+    }
+  }
+};
+
+export const mirroredCorners = (x, y, z, radius) => [
+  [x, y, z, radius],
+  [-x, y, z, radius],
+  [x, y, -z, radius],
+  [-x, y, -z, radius],
+];
+
+const limbBodyType = (mass, radius, partLength, overrides = {}) =>
+  prepareBodyType({
+    m: mass,
+    d: [radius * 2.2, partLength, radius * 2.2],
+    re: 0.15,
+    fr: 0.5,
+    s: 'plastic',
+    bu: 2.2,
+    ad: 1.6,
+    box: [[0, 0, 0, radius * 0.85, partLength / 2, radius * 0.85]],
+    pts: [
+      [0, partLength / 2 - radius, 0, radius],
+      [0, -partLength / 2 + radius, 0, radius],
+    ],
+    ...overrides,
+  });
+
+const mannequinColor = [0.74, 0.68, 0.6, 0.12];
+
+const limbMesh =
+  (bottomRadius, topRadius, partLength, color = mannequinColor) =>
+  (builder) => {
+    builder.cyl(
+      0,
+      -partLength / 2,
+      0,
+      [
+        [0.001, 0],
+        [bottomRadius * 0.8, 0.01],
+        [bottomRadius, bottomRadius * 0.6],
+        [topRadius, partLength - topRadius * 0.6],
+        [topRadius * 0.8, partLength - 0.01],
+        [0.001, partLength],
+      ],
+      color,
+      9,
+    );
+  };
+
+/** части манекена: тип, физика, сетка, положение */
+export const mannequinParts = [
+  [
+    'pel',
+    prepareBodyType({
+      m: 9,
+      d: [0.32, 0.22, 0.22],
+      re: 0.15,
+      fr: 0.5,
+      s: 'plastic',
+      bu: 2.2,
+      ad: 1.4,
+      box: [[0, 0, 0, 0.15, 0.1, 0.1]],
+      pts: mirroredCorners(0.09, -0.03, 0.04, 0.07).concat(mirroredCorners(0.09, 0.04, 0.04, 0.06)),
+    }),
+    (builder) =>
+      builder.cyl(
+        0,
+        -0.12,
+        0,
+        [
+          [0.001, 0],
+          [0.09, 0.01],
+          [0.15, 0.07],
+          [0.145, 0.13],
+          [0.12, 0.24],
+        ],
+        mannequinColor,
+        12,
+        1.08,
+        0.75,
+      ),
+    [0, 0.95, 0],
+  ],
+  [
+    'tor',
+    prepareBodyType({
+      m: 16,
+      d: [0.36, 0.5, 0.24],
+      re: 0.15,
+      fr: 0.5,
+      s: 'plastic',
+      bu: 2.2,
+      ad: 1.4,
+      box: [[0, 0, 0, 0.17, 0.22, 0.1]],
+      pts: mirroredCorners(0.1, 0.15, 0.03, 0.07).concat(mirroredCorners(0.07, -0.18, 0.03, 0.06)),
+    }),
+    (builder) => {
+      builder.cyl(
+        0,
+        -0.24,
+        0,
+        [
+          [0.11, 0],
+          [0.115, 0.06],
+          [0.16, 0.26],
+          [0.17, 0.38],
+          [0.13, 0.45],
+          [0.05, 0.48],
+          [0.045, 0.55],
+        ],
+        mannequinColor,
+        14,
+        1.1,
+        0.68,
+      );
+      builder.cyl(
+        0,
+        -0.245,
+        0,
+        [
+          [0.125, 0],
+          [0.13, 0.06],
+          [0.172, 0.26],
+          [0.182, 0.38],
+          [0.14, 0.445],
+        ],
+        [0.5, 0.04, 0.12, 0.05],
+        14,
+        1.1,
+        0.7,
+      );
+    },
+    [0, 1.29, 0],
+  ],
+  [
+    'hd',
+    prepareBodyType({
+      m: 4,
+      d: [0.18, 0.24, 0.2],
+      re: 0.25,
+      fr: 0.5,
+      s: 'plastic',
+      bu: 2.4,
+      ad: 1.4,
+      box: [[0, 0, 0, 0.08, 0.11, 0.09]],
+      pts: [
+        [0, 0.03, 0, 0.095],
+        [0, -0.06, 0.01, 0.075],
+      ],
+    }),
+    (builder) => addEllipsoid(builder, 0.1, () => mannequinColor, 12, 9, 0, 0.01, 0.005, 1.28),
+    [0, 1.72, 0],
+  ],
+  ['ua', limbBodyType(2, 0.045, 0.3), limbMesh(0.038, 0.048, 0.3), [0.215, 1.33, 0]],
+  ['fa', limbBodyType(1.4, 0.038, 0.32), limbMesh(0.024, 0.038, 0.32), [0.23, 1.02, 0.02]],
+  ['ua', limbBodyType(2, 0.045, 0.3), limbMesh(0.038, 0.048, 0.3), [-0.215, 1.33, 0]],
+  ['fa', limbBodyType(1.4, 0.038, 0.32), limbMesh(0.024, 0.038, 0.32), [-0.23, 1.02, 0.02]],
+  ['th', limbBodyType(5, 0.07, 0.44), limbMesh(0.054, 0.078, 0.44), [0.09, 0.68, 0]],
+  [
+    'sn',
+    limbBodyType(3.4, 0.05, 0.46, {
+      pts: [
+        [0, 0.18, 0, 0.05],
+        [0, -0.19, 0, 0.04],
+        [0, -0.2, 0.12, 0.03],
+      ],
+    }),
+    (builder) => {
+      limbMesh(0.034, 0.052, 0.44)(builder);
+      builder.box(0, -0.235, 0.05, 0.08, 0.05, 0.23, mannequinColor);
+    },
+    [0.09, 0.235, 0],
+  ],
+  ['th', limbBodyType(5, 0.07, 0.44), limbMesh(0.054, 0.078, 0.44), [-0.09, 0.68, 0]],
+  [
+    'sn',
+    limbBodyType(3.4, 0.05, 0.46, {
+      pts: [
+        [0, 0.18, 0, 0.05],
+        [0, -0.19, 0, 0.04],
+        [0, -0.2, 0.12, 0.03],
+      ],
+    }),
+    (builder) => {
+      limbMesh(0.034, 0.052, 0.44)(builder);
+      builder.box(0, -0.235, 0.05, 0.08, 0.05, 0.23, mannequinColor);
+    },
+    [-0.09, 0.235, 0],
+  ],
+];
+
+export const looseGroups = [
+  {
+    k: 0,
+    b: ['urn'],
+    n: [20, 40],
+    R: 80,
+  },
+  {
+    k: 1,
+    b: ['kick'],
+    n: [14, 34],
+    R: 80,
+    s: 1,
+  },
+  {
+    k: 2,
+    b: ['cone'],
+    n: [12, 24],
+    R: 70,
+  },
+  {
+    k: 3,
+    b: ['chair'],
+    n: [12, 30],
+    R: 55,
+    s: 1,
+  },
+  {
+    k: 4,
+    b: ['table'],
+    n: [4, 10],
+    R: 60,
+    s: 1,
+  },
+  {
+    k: 5,
+    b: ['ball'],
+    n: [3, 7],
+    R: 70,
+  },
+  {
+    k: 6,
+    b: ['box'],
+    n: [8, 20],
+    R: 60,
+  },
+  {
+    k: 7,
+    b: ['bot'],
+    n: [6, 12],
+    R: 28,
+  },
+  {
+    k: 8,
+    b: mannequinParts.map((part, i) => 'm' + i),
+    n: [1, 2],
+    R: 60,
+  },
+  {
+    k: 14,
+    b: ['bag'],
+    n: [1, 3],
+  },
+  {
+    k: 17,
+    b: ['pin'],
+    n: [10, 10],
+    R: 60,
+  },
+  {
+    k: 16,
+    b: ['bowl'],
+    n: [1, 1],
+    R: 70,
+  },
+  {
+    k: 15,
+    b: ['goal'],
+    n: [1, 1],
+    R: 80,
+  },
+  {
+    k: 13,
+    b: ['clod'],
+    n: [6, 14],
+    R: 45,
+    s: 2,
+  },
+  {
+    k: 9,
+    b: ['sm0', 'sm1', 'sm2'],
+    n: [2, 5],
+    R: 80,
+    s: 2,
+  },
+  {
+    k: -1,
+    b: ['lit'],
+    n: [8, 24],
+  },
+  {
+    k: -2,
+    b: ['ball'],
+    n: [3, 5],
+  },
+  {
+    k: -3,
+    b: ['mel'],
+    n: [2, 3],
+  },
+  {
+    k: -4,
+    b: ['half'],
+    n: [4, 8],
+  },
+  {
+    k: -5,
+    b: ['snow'],
+    n: [5, 10],
+  },
+];
+
+export const groupIndexByKind = [];

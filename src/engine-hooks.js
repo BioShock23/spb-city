@@ -3,7 +3,7 @@ import { cadence } from './player/stride.js';
 const nothing = () => {};
 
 /**
- * Всё, что движок вызывает из нашего кода (вызовы вставляет scripts/patches.mjs).
+ * Всё, что движок вызывает из нашего кода.
  * Движок начинает звать их раньше, чем игра готова, поэтому до start() отвечают спокойные значения.
  */
 export const createHooks = ({ prepare, start }) => {

@@ -1,0 +1,484 @@
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
+import { vectorLength } from '../../shared/math/vector-length.js';
+import { toLinearRgb } from '../people/pose.js';
+import { makeWalkPose, namedPoses, walkCycleLength } from '../people/pose-library.js';
+import { handPoses } from './scene-kit/hand-poses.js';
+import { mirrorHandPose, poseWithHands } from './scene-kit.js';
+import { lerp } from '../../shared/math/scalar.js';
+
+export const DEG_TO_RAD = Math.PI / 180;
+
+export const glossColor = (hexColor, gloss = 0) => [...toLinearRgb(hexColor), gloss];
+
+export const HIDDEN_PLACEMENT = {
+  s: 0.0001,
+  y: -60,
+};
+
+export const PAPER_WHITE = '#e9e7e0';
+
+export const INK_BLACK = '#17181b';
+
+export const placementMatrix = (placement = {}) =>
+  new Matrix4().compose(
+    new Vector3(placement.x || 0, placement.y || 0, placement.z || 0),
+    new Quaternion().setFromEuler(
+      new Euler((placement.rx || 0) * DEG_TO_RAD, -(placement.a || 0) * DEG_TO_RAD, (placement.rz || 0) * DEG_TO_RAD, 'YXZ'),
+    ),
+    new Vector3(...(Array.isArray(placement.s) ? placement.s : [placement.s || 1, placement.s || 1, placement.s || 1])),
+  );
+
+export const addBoneMesh = (stage, build, placement = {}) => {
+  const bone = stage.bone(placement);
+  stage.mesh(
+    {
+      bone,
+    },
+    build,
+  );
+  return bone;
+};
+
+export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / DEG_TO_RAD;
+
+export const localSpot = (originX, originZ, originYaw, localX, localZ, lookX = 0, lookZ = 0, extraValue = 0) => {
+  const cosYaw = Math.cos(Math.PI - originYaw * DEG_TO_RAD);
+  const sinYaw = Math.sin(Math.PI - originYaw * DEG_TO_RAD);
+  const toWorld = (lx, lz) => [originX + lx * cosYaw + lz * sinYaw, originZ + lx * sinYaw - lz * cosYaw];
+  const spot = toWorld(localX, localZ);
+  const lookPoint = toWorld(lookX, lookZ);
+  return [spot[0], spot[1], Math.atan2(lookPoint[0] - spot[0], lookPoint[1] - spot[1]) / DEG_TO_RAD, extraValue];
+};
+
+/** ведёт человечка по маршруту с расписанием, иначе стоит */
+export const walkRoute = (actor, time, route, restPose = 'relax', gait = {}) => {
+  let walkedDistance = 0;
+  for (let i = 0; i < route.length - 1; i++) {
+    const [fromTime, fromX, fromZ] = route[i];
+    const [toTime, toX, toZ] = route[i + 1];
+    const legLength = vectorLength(toX - fromX, toZ - fromZ);
+    if (time < toTime && time > fromTime && legLength > 0.01) {
+      const t = (time - fromTime) / (toTime - fromTime);
+      actor.at(lerp(fromX, toX, t), lerp(fromZ, toZ, t), headingDegrees(toX - fromX, toZ - fromZ) + (gait.back ? 180 : 0));
+      {
+        const walkPose = makeWalkPose(
+          (walkedDistance + legLength * t) / walkCycleLength / (gait.st || 1),
+          gait.amp || 1,
+          gait.carry && (typeof gait.carry == 'string' ? namedPoses[gait.carry] : gait.carry),
+        );
+        actor.pose(gait.hp ? gait.hp(walkPose) : walkPose);
+      }
+      return true;
+    }
+    if (time <= fromTime) {
+      break;
+    }
+    walkedDistance += legLength;
+  }
+  let stopPoint = route[0];
+  for (const waypoint of route) {
+    if (time >= waypoint[0]) {
+      stopPoint = waypoint;
+    }
+  }
+  actor.at(stopPoint[1], stopPoint[2], stopPoint[3] ?? actor.a);
+  actor.pose(typeof restPose == 'string' ? namedPoses[restPose] : restPose);
+  return false;
+};
+
+/** текстура таблички с центрированными строками текста */
+export const signTexture = (stage, texWidth, texHeight, background, lines, style = {}) =>
+  stage.tex(texWidth, texHeight, (ctx, canvasWidth, canvasHeight) => {
+    if (background) {
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    }
+    if (style.br) {
+      ctx.strokeStyle = style.br;
+      ctx.lineWidth = style.bw || 10;
+      ctx.strokeRect(5, 5, canvasWidth - 10, canvasHeight - 10);
+    }
+    style.pre?.(ctx, canvasWidth, canvasHeight);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const textHeight = lines.reduce((sum, line) => sum + line[1] * 1.12, 0);
+    let lineTop = (canvasHeight - textHeight) / 2;
+    for (const [text, fontSize, textColor] of lines) {
+      ctx.fillStyle = textColor || '#fff';
+      ctx.font = `${style.w || 800} ${fontSize}px ${style.f || 'Arial,sans-serif'}`;
+      const textWidth = ctx.measureText(text).width;
+      const squeeze = Math.min(1, (canvasWidth - 26) / textWidth);
+      ctx.save();
+      ctx.translate(canvasWidth / 2, lineTop + fontSize * 0.6);
+      ctx.scale(squeeze, 1);
+      ctx.fillText(text, 0, 0);
+      ctx.restore();
+      lineTop += fontSize * 1.12;
+    }
+  });
+
+export const addPolygon = (painter, corners, color) => {
+  const edgeA = [0, 1, 2].map((axis) => corners[1][axis] - corners[0][axis]);
+  const edgeB = [0, 1, 2].map((axis) => corners[2][axis] - corners[0][axis]);
+  const normal = [
+    edgeA[1] * edgeB[2] - edgeA[2] * edgeB[1],
+    edgeA[2] * edgeB[0] - edgeA[0] * edgeB[2],
+    edgeA[0] * edgeB[1] - edgeA[1] * edgeB[0],
+  ];
+  const normalLength = vectorLength(...normal);
+  const indices = corners.map((corner) =>
+    painter.v(
+      corner,
+      normal.map((component) => component / normalLength),
+      color,
+    ),
+  );
+  for (let i = 2; i < corners.length; i++) {
+    painter.i.push(indices[0], indices[i - 1], indices[i]);
+  }
+};
+
+const isPlayerNear = (scene, radius = 70) => vectorLength(scene.pl.x - scene.d.x, scene.pl.y - scene.d.y) < radius;
+
+export const playSceneSound = (scene, play, radius) => {
+  try {
+    const sound = globalThis.__spb?.SN;
+    if (sound?.on && isPlayerNear(scene, radius)) {
+      play(sound);
+    }
+  } catch {}
+};
+
+export const addGradientPolygon = (painter, corners, cornerColors) => {
+  const indices = corners.map((corner, i) => painter.v(corner, [0, 0, 1], cornerColors[i]));
+  for (let i = 2; i < corners.length; i++) {
+    painter.i.push(indices[0], indices[i - 1], indices[i]);
+  }
+};
+
+export const addTwoSidedPanel = (stage, placement, panelWidth, panelHeight, frontTexture, backTexture) => {
+  stage.panel(placement, panelWidth, panelHeight, frontTexture);
+  const yawRad = (placement.a || 0) * DEG_TO_RAD;
+  stage.panel(
+    {
+      ...placement,
+      a: (placement.a || 0) + 180,
+      x: (placement.x || 0) + Math.sin(yawRad) * (placement.gap || 0.035),
+      z: (placement.z || 0) - Math.cos(yawRad) * (placement.gap || 0.035),
+    },
+    panelWidth,
+    panelHeight,
+    backTexture || frontTexture,
+  );
+};
+
+/** прорубь: тёмная вода, ледяной бортик и обломки */
+export const addIceHole = (stage, x, z, radius) =>
+  stage.mesh(
+    {
+      x,
+      z,
+    },
+    (painter) => {
+      const rimPoint = (step, ringRadius, y) => {
+        const angle = (step / 16) * 6.2832;
+        return [Math.cos(angle) * ringRadius, y, Math.sin(angle) * ringRadius];
+      };
+      const outerRadius = (step) => radius * (1.22 + 0.16 * Math.sin((step % 16) * 2.3));
+      const iceWhite = glossColor('#dcebf5', 0.1);
+      const iceBlue = glossColor('#8fc4de', 0.1);
+      painter.cyl(
+        0,
+        0.05,
+        0,
+        [
+          [radius * 1.05, 0],
+          [0, 0.001],
+        ],
+        glossColor('#0c3a4d', 0.12),
+        20,
+      );
+      for (let i = 0; i < 16; i++) {
+        addPolygon(
+          painter,
+          [
+            rimPoint(i, radius, 0.17),
+            rimPoint(i + 1, radius, 0.17),
+            rimPoint(i + 1, outerRadius(i + 1), 0.06),
+            rimPoint(i, outerRadius(i), 0.06),
+          ],
+          iceWhite,
+        );
+        addPolygon(
+          painter,
+          [rimPoint(i + 1, radius, 0.17), rimPoint(i, radius, 0.17), rimPoint(i, radius, 0.03), rimPoint(i + 1, radius, 0.03)],
+          iceBlue,
+        );
+      }
+      for (let i = 0; i < 4; i++) {
+        const angle = 1 + i * 1.7;
+        painter.box(Math.cos(angle) * radius * 1.45, 0.05, Math.sin(angle) * radius * 1.45, 0.5, 0.13, 0.34, i % 2 ? iceWhite : iceBlue);
+      }
+    },
+  );
+
+export const isWinterTime = (stage) => {
+  const timeMode = stage.time();
+  return timeMode == 'frost' || timeMode == 'winter';
+};
+
+export const makeCueTrigger = () => {
+  let fired = {};
+  return (sceneTime, cueKey, cueAt, fire) => {
+    if (sceneTime < 0) {
+      fired = {};
+    } else if (sceneTime >= cueAt && !fired[cueKey]) {
+      fired[cueKey] = 1;
+      if (sceneTime < cueAt + 1) {
+        fire();
+      }
+    }
+  };
+};
+
+export const horizontalRing = (y, centerX, centerZ, radiusX, radiusZ, segments = 12) => {
+  const ring = [];
+  for (let i = 0; i < segments; i++) {
+    const angle = (i / segments) * 6.2832;
+    ring.push([centerX + Math.cos(angle) * radiusX, y, centerZ + Math.sin(angle) * radiusZ]);
+  }
+  return ring;
+};
+
+export const verticalRing = (z, centerY, radiusX, radiusY, segments = 12, bottomSquash = 1) => {
+  const ring = [];
+  for (let i = 0; i < segments; i++) {
+    const angle = (i / segments) * 6.2832;
+    ring.push([Math.cos(angle) * radiusX, centerY + Math.sin(angle) * radiusY * (Math.sin(angle) < 0 ? bottomSquash : 1), z]);
+  }
+  return ring;
+};
+
+export const handsToHeadPose = poseWithHands(
+  {
+    head: [-10, 0, 0],
+    tor: [-6, 0, 0],
+  },
+  handPoses.HEAD,
+  mirrorHandPose(handPoses.HEAD),
+);
+
+export const shrugPose = poseWithHands(
+  {
+    head: [0, 0, 10],
+  },
+  handPoses.SHRUG,
+  mirrorHandPose(handPoses.SHRUG),
+);
+
+/** птица из лофтов с костями тела, головы и крыльев */
+export function buildBird(stage, look = {}) {
+  const bodyColor = glossColor(look.body || '#111316', 0.06);
+  const wingColor = glossColor(look.wing || '#0d0e11', 0.06);
+  const headColor = glossColor(look.head || '#0d0e11', 0.06);
+  const beakColor = glossColor(look.beak || '#2a2a2c', 0.1);
+  const legColor = glossColor(look.leg || '#1a1a1a');
+  const neckLength = look.neck || 0.12;
+  const slimness = look.slim || 1;
+  const bodyBone = stage.bone();
+  const headBone = stage.bone();
+  const wingBones = [stage.bone(), stage.bone()];
+  const uprightDegrees = look.up || 35;
+  const uprightCos = Math.cos(uprightDegrees * DEG_TO_RAD);
+  const uprightSin = Math.sin(uprightDegrees * DEG_TO_RAD);
+  stage.mesh(
+    {
+      bone: bodyBone,
+    },
+    (painter) => {
+      for (const side of [-1, 1]) {
+        painter.cyl(
+          side * 0.07,
+          0,
+          0.02,
+          [
+            [0.016, 0],
+            [0.014, 0.24],
+          ],
+          legColor,
+          6,
+        );
+        painter.box(side * 0.07, 0, 0.06, 0.09, 0.014, 0.14, legColor);
+      }
+      const bodyRings = [
+        [-0.42, look.tail ? 0.05 : 0.012, 0.05],
+        [-0.3, 0.05, 0.03],
+        [-0.2, 0.1, 0.08],
+        [-0.05, 0.15, 0.14],
+        [0.1, 0.15, 0.15],
+        [0.2, 0.1, 0.11],
+        [0.27, 0.05, 0.06],
+      ].map(([along, radiusX, radiusY]) => {
+        const centerY = 0.38 + along * uprightSin;
+        const centerZ = along * uprightCos;
+        const ring = [];
+        for (let i = 0; i < 12; i++) {
+          const angle = (i / 12) * 6.2832;
+          const across = Math.sin(angle) * radiusY;
+          ring.push([Math.cos(angle) * radiusX, centerY + across * uprightCos, centerZ - across * uprightSin]);
+        }
+        return ring;
+      });
+      painter.loft(bodyRings, bodyColor, 1);
+      if (look.tail) {
+        addPolygon(
+          painter,
+          [
+            [-0.05, 0.27, -0.36],
+            [0.05, 0.27, -0.36],
+            [0.08, 0.2, -0.62],
+            [-0.08, 0.2, -0.62],
+          ],
+          wingColor,
+        );
+      }
+    },
+  );
+  const neckBase = [0, 0.38 + 0.2 * uprightSin, 0.2 * uprightCos];
+  stage.mesh(
+    {
+      bone: headBone,
+    },
+    (painter) => {
+      painter.loft(
+        [
+          horizontalRing(-0.03, 0, -0.02, 0.08, 0.085),
+          horizontalRing(neckLength * 0.5, 0, 0, 0.055, 0.06),
+          horizontalRing(neckLength, 0, 0.02, 0.055, 0.065),
+          horizontalRing(neckLength + 0.06, 0, 0.035, 0.062, 0.085),
+          horizontalRing(neckLength + 0.12, 0, 0.03, 0.045, 0.06),
+          horizontalRing(neckLength + 0.14, 0, 0.025, 0.012, 0.015),
+        ],
+        headColor,
+        1,
+      );
+      const beakLength = look.bl || 0.13;
+      painter.loft(
+        [
+          [
+            [-0.024, neckLength + 0.03, 0.1],
+            [0.024, neckLength + 0.03, 0.1],
+            [0.02, neckLength + 0.075, 0.1],
+            [-0.02, neckLength + 0.075, 0.1],
+          ],
+          [
+            [-0.014, neckLength + 0.035, 0.1 + beakLength * 0.8],
+            [0.014, neckLength + 0.035, 0.1 + beakLength * 0.8],
+            [0.01, neckLength + 0.062, 0.1 + beakLength * 0.8],
+            [-0.01, neckLength + 0.062, 0.1 + beakLength * 0.8],
+          ],
+          [
+            [-0.006, neckLength + 0.005, 0.1 + beakLength],
+            [0.006, neckLength + 0.005, 0.1 + beakLength],
+            [0.006, neckLength + 0.04, 0.1 + beakLength],
+            [-0.006, neckLength + 0.04, 0.1 + beakLength],
+          ],
+        ],
+        beakColor,
+        1,
+      );
+      if (look.patch) {
+        painter.box(0, neckLength + 0.012, 0.095, 0.09, 0.05, 0.05, glossColor(look.patch));
+      }
+      for (const side of [-1, 1]) {
+        painter.box(side * 0.055, neckLength + 0.07, 0.07, 0.02, 0.022, 0.022, glossColor(look.eye || '#f4f4f4', 0.95));
+      }
+    },
+  );
+  for (const wingIndex of [0, 1]) {
+    const side = wingIndex ? -1 : 1;
+    stage.mesh(
+      {
+        bone: wingBones[wingIndex],
+      },
+      (painter) =>
+        painter.loft(
+          [
+            [
+              [0, 0.02, 0.14 * slimness],
+              [side * 0.02, 0.02, 0.14 * slimness],
+              [side * 0.02, 0.02, -0.12 * slimness],
+              [0, 0.02, -0.12 * slimness],
+            ],
+            [
+              [0, -0.3, 0.12 * slimness],
+              [side * 0.03, -0.3, 0.12 * slimness],
+              [side * 0.03, -0.3, -0.18 * slimness],
+              [0, -0.3, -0.18 * slimness],
+            ],
+            [
+              [0, -0.55, 0.02],
+              [side * 0.02, -0.55, 0.02],
+              [side * 0.02, -0.55, -0.16 * slimness],
+              [0, -0.55, -0.16 * slimness],
+            ],
+          ],
+          wingColor,
+          1,
+        ),
+    );
+  }
+  return {
+    b: bodyBone,
+    h: headBone,
+    n: neckLength,
+    set(placement, { bow = 0, nod = 0, fl: flap = 0, turn: headTurn = 0, fold: foldDegrees = uprightDegrees + 38 } = {}) {
+      const bodyMatrix = placementMatrix({
+        ...placement,
+      })
+        .multiply(
+          placementMatrix({
+            y: 0.24,
+            rx: bow,
+          }),
+        )
+        .multiply(
+          placementMatrix({
+            y: -0.24,
+          }),
+        );
+      bodyBone.set(bodyMatrix);
+      headBone.set(
+        (headBone.M = bodyMatrix.clone().multiply(
+          placementMatrix({
+            x: neckBase[0],
+            y: neckBase[1],
+            z: neckBase[2],
+            rx: nod,
+            a: headTurn,
+          }),
+        )),
+      );
+      for (const wingIndex of [0, 1]) {
+        const side = wingIndex ? -1 : 1;
+        wingBones[wingIndex].set(
+          bodyMatrix
+            .clone()
+            .multiply(
+              placementMatrix({
+                x: side * 0.14,
+                y: 0.38 + 0.12 * uprightSin,
+                z: 0.1 * uprightCos,
+              }),
+            )
+            .multiply(
+              placementMatrix({
+                rz: side * flap * 92,
+                rx: lerp(foldDegrees, 8, flap),
+              }),
+            ),
+        );
+      }
+    },
+  };
+}

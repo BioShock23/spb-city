@@ -1,0 +1,196 @@
+/** прогревает шейдеры порциями до показа, ждёт GPU */
+export function createShaderWarmup({ R: renderer, scene, cam: camera, RT: getTarget, SM: shadowMaps }) {
+  const gl = renderer.getContext();
+  const properties = renderer.properties;
+  const compiledKeys = new Set();
+  const meshState = new WeakMap();
+  const geometrySignatures = new WeakMap();
+  const sceneChildren = scene.children;
+  let fence = null;
+  let fenceTime = 0;
+  let batchLimit = 2;
+  const unused = 0;
+  let batchCount = 0;
+  let programCounter = 0;
+  let phase = 0;
+  let startTime = 0;
+  let firstFrameMs = 0;
+  const warmup = {
+    steps: 0,
+    keys: 0,
+  };
+  const geometrySignature = (geometry) => {
+    let signature = geometrySignatures.get(geometry);
+    if (!signature) {
+      signature = geometry.index ? geometry.index.array.BYTES_PER_ELEMENT + '' : '';
+      for (const attributeName in geometry.attributes) {
+        const attribute = geometry.attributes[attributeName];
+        const buffer = attribute.isInterleavedBufferAttribute ? attribute.data : attribute;
+        signature +=
+          attributeName +
+          attribute.itemSize +
+          buffer.array.constructor.name[0] +
+          buffer.array.BYTES_PER_ELEMENT +
+          (attribute.normalized ? 'n' : '') +
+          (attribute.isInterleavedBufferAttribute ? attribute.offset + '/' + buffer.stride : '') +
+          (buffer.isInstancedBufferAttribute || buffer.isInstancedInterleavedBuffer ? 'i' : '');
+      }
+      geometrySignatures.set(geometry, signature);
+    }
+    return signature;
+  };
+  const programKey = (mesh, material, prefix) => {
+    if (!material || Array.isArray(material)) {
+      return 0;
+    }
+    const programState = material.userData.ok;
+    const program = programState.p;
+    return (program ? program.isReady() : programState.r)
+      ? prefix +
+          (programState.i ||= ++programCounter) +
+          '|' +
+          material.blending +
+          (material.depthWrite ? 1 : 0) +
+          (material.colorWrite ? 1 : 0) +
+          '|' +
+          geometrySignature(mesh.geometry)
+      : 0;
+  };
+  const renderBatch = (target, batch, batchCamera) => {
+    if (!batch.length) {
+      return;
+    }
+    const previousTarget = renderer.getRenderTarget();
+    const previousSort = renderer.sortObjects;
+    target.scissorTest = true;
+    target.scissor.set(0, 0, 2, 2);
+    scene.children = batch;
+    renderer.sortObjects = false;
+    try {
+      renderer.setRenderTarget(target);
+      renderer.render(scene, batchCamera);
+    } finally {
+      renderer.sortObjects = previousSort;
+      scene.children = sceneChildren;
+      target.scissorTest = false;
+      renderer.setRenderTarget(previousTarget);
+    }
+  };
+  warmup.busy = () => {
+    if (!fence) {
+      return false;
+    }
+    if (gl.getSyncParameter(fence, gl.SYNC_STATUS) != gl.SIGNALED && performance.now() - fenceTime < 4000) {
+      return true;
+    }
+    gl.deleteSync(fence);
+    fence = null;
+    const elapsed = performance.now() - fenceTime;
+    batchLimit = elapsed < 25 ? Math.min(16, batchLimit * 2) : elapsed > 120 ? 1 : batchLimit;
+    return false;
+  };
+  warmup.mark = () => {
+    if (fence) {
+      gl.deleteSync(fence);
+    }
+    fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    fenceTime = performance.now();
+    gl.flush();
+  };
+  warmup.step = (meshLists) => {
+    if (warmup.busy()) {
+      return false;
+    }
+    if (!warmup.steps) {
+      for (const shadowMap of shadowMaps) {
+        renderer.initRenderTarget(shadowMap.r);
+      }
+    }
+    const colorBatch = [];
+    const depthBatch = [];
+    batchCount = 0;
+    t: for (const meshList of meshLists) {
+      for (const mesh2 of meshList) {
+        const flags = mesh2.userData;
+        const meshGeometry = mesh2.geometry;
+        if (!flags.m || meshGeometry.instanceCount === 0 || meshGeometry.drawRange.count === 0 || (meshState.get(mesh2) | 0) == 3) {
+          continue;
+        }
+        let doneBits = meshState.get(mesh2) | 0;
+        if (!(doneBits & 1)) {
+          let mainMaterial = flags.m;
+          let colorKey = programKey(mesh2, mainMaterial, 'm');
+          if (!colorKey && flags.s) {
+            mainMaterial = flags.s;
+            colorKey = programKey(mesh2, mainMaterial, 'm');
+          }
+          if (colorKey) {
+            if (mainMaterial === flags.m) {
+              doneBits |= 1;
+            }
+            if (!compiledKeys.has(colorKey)) {
+              compiledKeys.add(colorKey);
+              mesh2.material = mainMaterial;
+              colorBatch.push(mesh2);
+              batchCount++;
+            }
+          }
+        }
+        if (!(doneBits & 2)) {
+          const depthKey = flags.d ? programKey(mesh2, flags.d, 'd') : 1;
+          if (depthKey) {
+            doneBits |= 2;
+            if (depthKey !== 1 && !compiledKeys.has(depthKey) && !colorBatch.includes(mesh2)) {
+              compiledKeys.add(depthKey);
+              mesh2.material = flags.d;
+              depthBatch.push(mesh2);
+              batchCount++;
+            } else if (depthKey !== 1 && !compiledKeys.has(depthKey)) {
+              doneBits &= -3;
+            }
+          }
+        }
+        meshState.set(mesh2, doneBits);
+        if (batchCount >= batchLimit) {
+          break t;
+        }
+      }
+    }
+    if (batchCount) {
+      renderBatch(getTarget(), colorBatch, camera);
+      renderBatch(shadowMaps[1].r, depthBatch, shadowMaps[1].c);
+      warmup.steps++;
+      warmup.keys += batchCount;
+      warmup.mark();
+      return false;
+    }
+    return true;
+  };
+  warmup.own = (ownedMesh) => {
+    ownedMesh.userData.ok.p = properties.get(ownedMesh).currentProgram;
+  };
+  warmup.go = (goLists, isReady, onFirstFrame) => {
+    const now = performance.now();
+    if (!phase) {
+      const isStepDone = warmup.step(goLists);
+      if (!(!isReady || ((startTime ||= now), !isStepDone && now - startTime < 6000))) {
+        phase = 1;
+        onFirstFrame();
+        firstFrameMs = performance.now() - now;
+        fenceTime = 0;
+        warmup.mark();
+      }
+      return false;
+    }
+    if (phase == 1) {
+      if (warmup.busy()) {
+        return false;
+      }
+      phase = 2;
+    }
+    return true;
+  };
+  warmup.say = () =>
+    'k' + warmup.keys + '-s' + warmup.steps + '-t' + Math.round(performance.now() - startTime) + '-f' + Math.round(firstFrameMs);
+  return warmup;
+}

@@ -10,7 +10,9 @@
     "test:record": "GOLDEN=write node --test \"tests/**/*.test.js\""
   },
   "devDependencies": {
+    "clipper-lib": "^6.4.2",
     "esbuild": "^0.28.2",
-    "happy-dom": "^21.0.4"
+    "happy-dom": "^21.0.4",
+    "three": "^0.188.0"
   }
 }

@@ -1,0 +1,179 @@
+import { DEGREE, HIDDEN_PLACE, addTubePath, linearColor } from '../scene-kit.js';
+import { vectorLength } from '../../../shared/math/vector-length.js';
+import { handPoses } from '../../people/hand-poses.js';
+import { clampUnit } from '../../../shared/math/scalar.js';
+
+export const TAU = Math.PI * 2;
+
+export const createStretchRod = (stage, radius, color, sides = 6) => {
+  const bone = stage.bone(HIDDEN_PLACE);
+  stage.mesh(
+    {
+      bone,
+    },
+    (painter) =>
+      painter.cyl(
+        0,
+        0,
+        0,
+        [
+          [radius, 0],
+          [radius, 1],
+        ],
+        color,
+        sides,
+      ),
+  );
+  return (from, to) => {
+    if (!from) {
+      return bone.set(HIDDEN_PLACE);
+    }
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const dz = to[2] - from[2];
+    const span = vectorLength(dx, dy, dz) || 0.001;
+    bone.set({
+      x: from[0],
+      y: from[1],
+      z: from[2],
+      a: -Math.atan2(dx, dz) / DEGREE,
+      rx: Math.acos(clampUnit(dy / span, -1, 1)) / DEGREE,
+      s: [1, span, 1],
+    });
+  };
+};
+
+export const addWheel = (painter, x, y, z, radius, width = 0.2) => {
+  addTubePath(
+    painter,
+    [
+      [x, y, z - width / 2],
+      [x, y, z + width / 2],
+    ],
+    radius,
+    linearColor('#17181a'),
+    14,
+  );
+  addTubePath(
+    painter,
+    [
+      [x, y, z - width / 2 - 0.01],
+      [x, y, z + width / 2 + 0.01],
+    ],
+    radius * 0.55,
+    linearColor('#9aa0a6', 0.1),
+    10,
+  );
+};
+
+export const addHardHat = (stage, man, color) =>
+  stage.mesh(
+    {
+      man,
+      hold: 'head',
+    },
+    (painter) => {
+      painter.cyl(
+        0,
+        0.005,
+        -0.004,
+        [
+          [0.135, 0],
+          [0.13, 0.05],
+          [0.105, 0.115],
+          [0.05, 0.15],
+          [0, 0.155],
+        ],
+        linearColor(color, 0.1),
+        12,
+        0.95,
+        1.1,
+      );
+      painter.box(0, 0.01, 0.135, 0.17, 0.016, 0.08, linearColor(color, 0.1));
+    },
+  );
+
+export const addTrafficCone = (stage, x, z) =>
+  stage.mesh(
+    {
+      x,
+      z,
+    },
+    (painter) => {
+      painter.box(0, 0, 0, 0.4, 0.04, 0.4, linearColor('#22252a'));
+      painter.cyl(
+        0,
+        0.04,
+        0,
+        [
+          [0.15, 0],
+          [0.1, 0.25],
+        ],
+        linearColor('#ff5a13'),
+        10,
+      );
+      painter.cyl(
+        0,
+        0.29,
+        0,
+        [
+          [0.1, 0],
+          [0.07, 0.16],
+        ],
+        linearColor('#f4f4f0'),
+        10,
+      );
+      painter.cyl(
+        0,
+        0.45,
+        0,
+        [
+          [0.07, 0],
+          [0.03, 0.22],
+          [0, 0.22],
+        ],
+        linearColor('#ff5a13'),
+        10,
+      );
+    },
+  );
+
+export const clampNonNegative = (seconds) => Math.max(0, seconds);
+
+export const normalizeVector = (vector) => {
+  const magnitude = vectorLength(vector[0], vector[1], vector[2]) || 1;
+  return vector.map((component) => component / magnitude);
+};
+
+export const rejectFromAxis = (vector, axis) => {
+  const projection = vector[0] * axis[0] + vector[1] * axis[1] + vector[2] * axis[2];
+  return vector.map((component, i) => component - axis[i] * projection);
+};
+
+export const twoHandShaftGrip = (rightPoint, leftPoint, options = {}) => {
+  const shaftDirection = normalizeVector(
+    options.up || [rightPoint[0] - leftPoint[0], rightPoint[1] - leftPoint[1], rightPoint[2] - leftPoint[2]],
+  );
+  return {
+    iR: handPoses.grip(
+      0,
+      rightPoint,
+      shaftDirection,
+      rejectFromAxis(options.nR || [1, 0, 0], shaftDirection),
+      options.eR || [-0.7, -0.8, -0.4],
+      {
+        root: 1,
+      },
+    ),
+    iL: handPoses.grip(
+      1,
+      leftPoint,
+      shaftDirection,
+      rejectFromAxis(options.nL || [-1, 0, 0], shaftDirection),
+      options.eL || [0.7, -0.8, -0.4],
+      {
+        root: 1,
+      },
+    ),
+  };
+};

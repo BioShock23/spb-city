@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
@@ -12,17 +14,44 @@ const gunModels = (folder) => ({
   },
 });
 
-/** Собирает src/index.js и всё, что он подключает, в один скрипт для страницы. */
-export const bundleGame = async (root) => {
+/** Math.hypot в несколько раз медленнее обычного корня, а three зовёт его каждый кадр. */
+const fastHypot = {
+  name: 'fast-hypot',
+  setup(context) {
+    context.onLoad({ filter: /node_modules\/three\/build\/.*\.js$/ }, ({ path }) => ({
+      contents: `${readFileSync(path, 'utf8').replaceAll('Math.hypot(', '__hypot(')}
+function __hypot(x, y, z) { return Math.sqrt(z === undefined ? x * x + y * y : x * x + y * y + z * z); }`,
+      loader: 'js',
+    }));
+  },
+};
+
+/** Из общих модулей воркеру достаётся только то, что он вызывает. */
+const onlyUsed = {
+  name: 'only-used',
+  setup(context) {
+    context.onResolve({ filter: /^\.\.?\// }, ({ importer, path, resolveDir }) =>
+      importer.endsWith('/worker/index.js') ? null : { path: resolve(resolveDir, path), sideEffects: false });
+  },
+};
+
+const bundle = async (root, entry, plugins) => {
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(root),
-    entryPoints: ['src/index.js'],
+    entryPoints: [entry],
     bundle: true,
     format: 'iife',
     target: 'es2022',
     minify: true,
+    legalComments: 'none',
     write: false,
-    plugins: [gunModels(new URL('models/', root))],
+    plugins,
   });
-  return outputFiles[0].text;
+  return Buffer.from(outputFiles[0].contents);
 };
+
+/** Страница: движок и вся игра одним скриптом. */
+export const bundlePage = (root) => bundle(root, 'src/index.js', [gunModels(new URL('models/', root)), fastHypot]);
+
+/** Воркер: строит дома, дороги и памятники. */
+export const bundleWorker = (root) => bundle(root, 'src/engine/worker/index.js', [onlyUsed]);
