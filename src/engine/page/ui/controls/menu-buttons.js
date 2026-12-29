@@ -1,3 +1,4 @@
+import { hooks } from '../../../../game.js';
 import { initHideButtonsToggle } from '../hide-buttons.js';
 import { VIEWPOINTS } from '../../city/viewpoints.js';
 import { queryElement } from '../../boot/page-context.js';
@@ -115,6 +116,9 @@ export function setupMenuButtons() {
 export function setupPanelButtons(gameCanvas) {
   if (matchMedia('(pointer:coarse)').matches) {
     queryElement('#mhint').textContent = 'Нажми, чтобы перенестись. Двумя пальцами приближай';
+  }
+  if (!hooks.allows('jump')) {
+    queryElement('#mhint').textContent = matchMedia('(pointer:coarse)').matches ? 'Двумя пальцами приближай' : 'Колесо приближает';
   }
   queryElement('#mini').onclick = () => {
     if (placementState.hasEntered) {

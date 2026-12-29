@@ -2,6 +2,7 @@ use std::net::SocketAddr;
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
+use spb_server::battle::Settings;
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
@@ -31,6 +32,7 @@ async fn start(players: usize) -> SocketAddr {
             sight: 100.0,
         },
         tick: Duration::from_millis(10),
+        battle: Settings::default(),
     };
     tokio::spawn(async move { axum::serve(listener, router(&config)).await });
     address
@@ -478,7 +480,7 @@ async fn health_tells_how_many_are_online() {
     let mut answer = String::new();
     stream.read_to_string(&mut answer).await.unwrap();
     assert!(
-        answer.starts_with("HTTP/1.1 200") && answer.contains(r#"{"online":1}"#),
+        answer.starts_with("HTTP/1.1 200") && answer.contains(r#"{"online":1,"battles":0}"#),
         "{answer}"
     );
 }

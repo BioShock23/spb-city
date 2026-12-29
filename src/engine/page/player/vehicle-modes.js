@@ -1,8 +1,12 @@
 import * as THREE from 'three';
+import { hooks } from '../../../game.js';
+import { cityEnabled } from '../../shared/driving/enabled.js';
 import { tileIndexAt } from '../../shared/city/grid.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { createPlayerCar } from './car-drive.js';
 import { createCarDelivery, isBesideCar } from './car-drive/delivery.js';
+import { createFleet } from './car-drive/fleet.js';
+import { exterior } from '../driving/garage.js';
 import { urlParams } from '../boot/page-context.js';
 import { currentSky } from '../weather/day-state.js';
 import { sharedUniforms } from '../render/shared-uniforms.js';
@@ -36,6 +40,9 @@ export let playerCar;
 export let carState;
 
 export let isCarEnabled;
+
+/** общие машины боя, в городе пусто: там у игрока одна своя */
+export let fleet;
 
 let deliverCar;
 
@@ -90,6 +97,16 @@ export function startPlayerCar() {
     parkNear: ({ x, y }) => playerCar.park(x, y, player.yaw, player.g),
     onDelivered: markCar,
   });
+  fleet = createFleet({
+    car: playerCar,
+    still: standingCars,
+    player,
+    ground: vehicleGroundAt,
+    clearParked: (bodies) => hooks.crash.clearParked(bodies),
+    dress: (body) => cityEnabled && exterior(body),
+    canSit: () => placementState.playerMode == 'walk',
+    sit: takeSeat,
+  });
 }
 
 const isBesideOwnCar = () => !!playerCar.pk && isBesideCar(playerCar.pk, player);
@@ -104,10 +121,18 @@ const markCar = () => {
 
 function pointAtCar() {
   if (!playerCar.pk) {
-    return showToast('Рядом нет дороги');
+    return showToast(hooks.battle ? 'Свободных машин нет' : 'Рядом нет дороги');
   }
   markCar();
   showToast(`Машина в ${Math.round(vectorLength(playerCar.pk.x - player.x, playerCar.pk.y - player.y))} м, подойди к ней`);
+}
+
+function takeSeat() {
+  coverWithSnapshot();
+  vehicleModesState.isCarRequested = 0;
+  playerCar.board();
+  placementState.playerMode = 'car';
+  updateHud();
 }
 
 /** сажает в машину, если игрок стоит рядом, иначе показывает, где она */
@@ -119,6 +144,12 @@ export function startDriving() {
   if (!isBesideOwnCar()) {
     return pointAtCar();
   }
+  if (hooks.battle) {
+    if (fleet.mayBoard()) {
+      fleet.board(fleet.near);
+    }
+    return;
+  }
   if (!playerCar.rdy) {
     if (!vehicleModesState.isCarRequested) {
       vehicleModesState.isCarRequested = 1;
@@ -126,11 +157,7 @@ export function startDriving() {
     }
     return;
   }
-  coverWithSnapshot();
-  vehicleModesState.isCarRequested = 0;
-  playerCar.board();
-  placementState.playerMode = 'car';
-  updateHud();
+  takeSeat();
 }
 
 export function leaveCar() {
@@ -170,7 +197,9 @@ export function stepCar(dt) {
   if (playerCar.on) {
     stepRide(dt);
   }
-  if (isCarEnabled && !placementState.pendingJump) {
+  if (hooks.battle) {
+    fleet.step(dt);
+  } else if (isCarEnabled && !placementState.pendingJump) {
     deliverCar(dt, { mode: placementState.playerMode, x: player.x, y: player.y });
   }
 }

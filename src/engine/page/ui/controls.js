@@ -17,6 +17,7 @@ import { setupPointerRelease } from './controls/pointer-release.js';
 import { setupHotkeys } from './controls/hotkeys.js';
 import { setupMapGestures } from './controls/map-gestures.js';
 import { setupBackButton } from './controls/back-button.js';
+import { hideForbiddenButtons } from './controls/actions.js';
 import { setupSavedWalk } from './controls/saved-walk.js';
 
 export { joystick };
@@ -82,5 +83,8 @@ export function setupControls() {
   queryElement('#go').onclick = () => {
     enterCity(true);
   };
-  setupSavedWalk();
+  if (hooks.allows('return')) {
+    setupSavedWalk();
+  }
+  hideForbiddenButtons(hooks.allows);
 }

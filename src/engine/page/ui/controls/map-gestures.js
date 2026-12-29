@@ -1,3 +1,4 @@
+import { hooks } from '../../../../game.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_ROWS, TILE_SIZE } from '../../../shared/city/grid.js';
 import { queryElement } from '../../boot/page-context.js';
@@ -75,7 +76,7 @@ export function setupMapGestures() {
   };
   mapCanvas.onpointerup = (pointerEvent) => {
     mapPointers.delete(pointerEvent.pointerId);
-    if (mapDrag && mapDrag[2] < 6) {
+    if (mapDrag && mapDrag[2] < 6 && hooks.allows('jump')) {
       const pixelRatio = devicePixelRatio;
       const pressedPin = mapPins.find(
         (pin) => vectorLength(pin.X / pixelRatio - pointerEvent.clientX, pin.Y / pixelRatio - pointerEvent.clientY) < 15,

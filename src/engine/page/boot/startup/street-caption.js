@@ -1,3 +1,4 @@
+import { hooks } from '../../../../game.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { distanceOutsideCity } from '../../city/bounds.js';
 import { addressInFront, isWaterAt, streetNameAt } from '../../city/ground-height.js';
@@ -5,7 +6,7 @@ import { waterPlaceName } from '../../player/boat-mode.js';
 import { metroModeState } from '../../player/metro-mode.js';
 import { placementState, player } from '../../player/placement.js';
 import { VIEWPOINTS } from '../../city/viewpoints.js';
-import { drawMinimap } from '../../ui/city-map.js';
+import { drawCityMap, drawMinimap, isMapOpen } from '../../ui/city-map.js';
 import { joystick } from '../../ui/controls.js';
 import { hudState, updateHud, updatePlaceNote } from '../../ui/hud.js';
 import { floodState } from '../../water/flood.js';
@@ -97,5 +98,8 @@ export function stepCaptions() {
   if (placementState.hasEntered) {
     showPlaceCaption();
     drawMinimap();
+    if (isMapOpen && hooks.battle) {
+      drawCityMap();
+    }
   }
 }

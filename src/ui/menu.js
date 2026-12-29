@@ -6,15 +6,18 @@ import { buildLayout, find, renderKeys } from './menu/layout.js';
 import { createPanel } from './menu/panel.js';
 import { listenPointer } from './menu/pointer.js';
 
-export const startMenu = (game) => {
-  if (cityEnabled) addVehicleMenu(game);
+const CITY_OFFER = ['Город в твоих руках', 'катер, полёт, шторм, ночь'];
+const BATTLE_OFFER = ['Меню', 'карта, звук, графика'];
+
+export const startMenu = (game, { allows = () => true } = {}) => {
+  if (cityEnabled && allows('vehicle')) addVehicleMenu(game);
   if (!matchMedia('(pointer:fine)').matches) return;
   const [canvas, search, hint] = [find('#c'), find('#q'), find('#hint')];
-  const { legend, tips, more } = buildLayout();
+  const { legend, tips, more } = buildLayout(allows('events') ? CITY_OFFER : BATTLE_OFFER);
   const panel = createPanel({ canvas, search, more });
 
   const update = () => {
-    const keys = listKeys(hint.textContent, game.mode);
+    const keys = listKeys(hint.textContent, game.mode, allows);
     renderKeys(legend, keys.legend);
     renderKeys(tips, keys.tips);
   };
@@ -22,7 +25,7 @@ export const startMenu = (game) => {
   update();
 
   listenPointer(panel, more);
-  listenKeyboard(panel, search);
+  listenKeyboard(panel, allows('search') ? search : null);
   const { open, close, isOpen } = panel;
   return { open, close, isOpen };
 };
