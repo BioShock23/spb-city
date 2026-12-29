@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { createFighters } from '../../src/battle/bots/fighters.js';
 import { createFlow } from '../../src/battle/bots/flow.js';
 import { createGround } from '../../src/battle/bots/ground.js';
 import { createPaths } from '../../src/battle/bots/paths.js';
@@ -116,6 +117,41 @@ test('Flight_BotInPlane_GlidesFirstAndOnlyThenWalks', () => {
   // Assert
   const modes = yard.sent.lead.map(({ values: [[step]] }) => step.motion.mode);
   assert.deepEqual(modes.filter((mode, i) => mode !== modes[i - 1]), ['plane', 'glide', 'walk']);
+});
+
+test('Flight_SecondBattleAfterLongFirst_BotJumpsAgain', () => {
+  // Arrange
+  const yard = createYard({ round: { phase: 'flight' } });
+  yard.herd({ id: 1, mode: 'plane', height: 120 });
+  yard.run(75);
+  yard.again();
+  yard.herd({ id: 2, mode: 'plane', height: 120 });
+
+  // Act
+  yard.run(20);
+
+  // Assert
+  const modes = yard.sent.lead.map(({ values: [[step]] }) => step.motion.mode);
+  assert.deepEqual(modes.filter((mode, i) => mode !== modes[i - 1]), ['plane', 'glide']);
+});
+
+test('Fighters_PlayerRunsInSecondBattle_BotsKnowSpeed', () => {
+  // Arrange
+  const game = { mode: 'walk', player: { x: 0, y: 0, eyeHeight: 1.72 } };
+  const fighters = createFighters(game, { round: { own: 9, isOut: () => false } });
+  const run = (now) => {
+    game.player.x += 1;
+    return fighters.all(new Map(), now)[0].vx;
+  };
+  run(400_000);
+  fighters.receive({ type: 'welcome', people: [] });
+  run(1000);
+
+  // Act
+  const speed = run(1200);
+
+  // Assert
+  assert.equal(Math.round(speed), 5);
 });
 
 test('Crate_UnarmedBot_ReachesItAndTakesWeaponOnlyAfterAnswer', () => {
