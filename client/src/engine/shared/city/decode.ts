@@ -27,13 +27,13 @@ const patchBrokenRoads = (city) => {
     [1620, []],
   ]) {
     const road = city.roads[roadId];
-    patchedCoords.forEach((coord, index) => (road.points[index] = coord));
+    patchedCoords.forEach((coord, index: number) => (road.points[index] = coord));
     road.z.fill(5.7);
   }
 };
 
 /** разбирает бинарный пакет города в дома, дороги, воду */
-export function decodeCity(bytes, isPage) {
+export function decodeCity(bytes, isPage: boolean) {
   const pack = openPack(bytes);
   const { header, readLines } = pack;
   const city = {

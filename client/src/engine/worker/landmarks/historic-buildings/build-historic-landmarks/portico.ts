@@ -4,7 +4,7 @@ import { plinthGranite, whiteStone } from '../kit.ts';
 export const HISTORIC_RADIANS_PER_DEGREE = Math.PI / 180;
 
 /** портик с колоннами, антаблементом и фронтоном */
-export const addPortico = (mesh, x, y, heading, options) => {
+export const addPortico = (mesh, x: number, y: number, heading: number, options) => {
   const {
     columnCount,
     w: width,

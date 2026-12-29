@@ -20,7 +20,7 @@ const stretchScale = new Vector3();
 
 const stretchMatrix = new Matrix4();
 
-const stretchBetween = (bone, fromPoint, toPoint) => {
+const stretchBetween = (bone, fromPoint, toPoint: number[]) => {
   stretchStart.set(...fromPoint);
   stretchDirection.set(...toPoint).sub(stretchStart);
   const span = stretchDirection.length() || 0.001;
@@ -57,7 +57,7 @@ export const zmeykorScene = {
         bone: smeltBone,
       },
       (smeltBody) => {
-        const getSection = (x, halfHeight, halfWidth, offsetY = 0) => {
+        const getSection = (x: number, halfHeight: number, halfWidth: number, offsetY = 0) => {
           const ring = [];
           for (let i = 0; i < 12; i++) {
             const angle = (i / 12) * 2 * Math.PI;
@@ -278,10 +278,10 @@ export const zmeykorScene = {
     const pullDirection = [0.52, 0.74, 0];
     const hangDrops = [2.02, 1.35, 1.87];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 31);
         const time = Math.max(0, clock);
-        const getKiteSway = (at) => 3.6 * Math.sin((at - 5) * 0.72) * smoothStepPose(at, 5.2, 8.5) * (1 - smoothStepPose(at, 21.5, 25));
+        const getKiteSway = (at: number) => 3.6 * Math.sin((at - 5) * 0.72) * smoothStepPose(at, 5.2, 8.5) * (1 - smoothStepPose(at, 21.5, 25));
         const sway = getKiteSway(time);
         const swayVelocity = (getKiteSway(time + 0.1) - getKiteSway(time - 0.1)) / 0.2;
         const climb = 1.35 * smoothStepPose(time, 5, 6.6) + 1.5 * smoothStepPose(time, 10.4, 12.2) + 1.9 * smoothStepPose(time, 14.6, 16.6);
@@ -292,7 +292,7 @@ export const zmeykorScene = {
         const sonSwing = -clampUnit(((getKiteSway(time - 0.25 + 0.1) - getKiteSway(time - 0.25 - 0.1)) / 0.2) * 9, -26, 26);
         const momSwing = -clampUnit(((getKiteSway(time - 0.5 + 0.1) - getKiteSway(time - 0.5 - 0.1)) / 0.2) * 11, -30, 30);
         const airborne = clampUnit(altitude * 4);
-        const getKick = (phase) => ({
+        const getKick = (phase: number) => ({
           leftLeg: [16 * Math.sin(time * 7 + phase), 6],
           rightLeg: [-16 * Math.sin(time * 7 + phase), 6],
           leftKnee: 22,

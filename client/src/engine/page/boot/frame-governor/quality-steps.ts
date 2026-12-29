@@ -22,7 +22,7 @@ export const MOBILE_SLOW_STEP = 7;
 export const resolutionStepsFor = (isMobile) => (isMobile ? [mobileResolutionSteps, ...resolutionSteps.slice(1)] : resolutionSteps);
 
 /** чёткость до первых замеров */
-export const initialResolutionScale = (isMobile, hasUserResolution, slowness) =>
+export const initialResolutionScale = (isMobile: boolean, hasUserResolution: number, slowness: number) =>
   isMobile && !hasUserResolution
     ? mobileResolutionSteps[slowness > 1 ? mobileResolutionSteps.length - 1 : slowness ? MOBILE_SLOW_STEP : MOBILE_START_STEP]
     : 1;
@@ -36,10 +36,10 @@ export const gpuBudget = ({ isMobile, quality }) => (isMobile ? 6 : quality.isOn
 export const cpuBudget = ({ quality }) => (quality.isOnBattery ? 8 : 12);
 
 /** относительное число пикселей на уровне level при чёткости stepIndex */
-export const pixelLoad = ({ host, resolutionSteps }, level, stepIndex) =>
+export const pixelLoad = ({ host, resolutionSteps }, level: number, stepIndex: number) =>
   (Math.min(host.dpr(), host.resOf(level)) * resolutionSteps[level][stepIndex]) ** 2;
 
-const estimateGpu = (governor, ms, level, stepIndex) => {
+const estimateGpu = (governor, ms: number, level: number, stepIndex: number) => {
   const { host, quality } = governor;
   return (
     ((ms * gpuCostByLevel[level]) / gpuCostByLevel[host.qualityLevel()]) *
@@ -48,10 +48,10 @@ const estimateGpu = (governor, ms, level, stepIndex) => {
 };
 
 /** сколько процессор будет считать кадр на другом уровне */
-export const estimateCpu = ({ host }, ms, level) => (ms * cpuCostByLevel[level]) / cpuCostByLevel[host.qualityLevel()];
+export const estimateCpu = ({ host }, ms: number, level: number) => (ms * cpuCostByLevel[level]) / cpuCostByLevel[host.qualityLevel()];
 
 /** самый высокий уровень и чёткость, которые потянут и видеокарта, и процессор */
-export const pickUpgrade = (governor, gpuMs, cpuMs) => {
+export const pickUpgrade = (governor, gpuMs: number, cpuMs: number) => {
   const { host } = governor;
   for (let level = effectiveLimit(governor); level > host.qualityLevel(); level--) {
     if (estimateCpu(governor, cpuMs, level) < cpuBudget(governor)) {

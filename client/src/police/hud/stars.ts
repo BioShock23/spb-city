@@ -10,7 +10,7 @@ export const createStars = () => {
   const stars = root.querySelectorAll('svg');
   let shown = 0;
 
-  const light = (level) => {
+  const light = (level: number) => {
     stars.forEach((star, i) => {
       star.classList.toggle('on', i < level);
       star.classList.toggle('new', i >= shown && i < level);

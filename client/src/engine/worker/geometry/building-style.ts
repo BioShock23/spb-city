@@ -5,7 +5,7 @@ import { workerCityState } from '../tiles/worker-city.ts';
 import { buildingSeed } from './buildings/kit.ts';
 import { districtRandom } from './buildings/add-building-roof.ts';
 
-export const pickBuildingStyle = (building) => {
+export const pickBuildingStyle = (building: number) => {
   const buildings = workerCityState.workerCity.buildings;
   const firstPoint = buildings.ring[buildings.firstRing[building]];
   const x = buildings.pointX[firstPoint];
@@ -32,5 +32,5 @@ export const pickBuildingStyle = (building) => {
           : 3;
 };
 
-export const encodeBuildingStyle = (building) =>
+export const encodeBuildingStyle = (building: number) =>
   (pickBuildingStyle(building) * 51 + Math.floor(hash01(buildingSeed(building), 1) * 50.9)) / 255 + 0.0001;

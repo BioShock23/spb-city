@@ -53,7 +53,7 @@ export function createScreenMaterials({ renderer, uniforms, compileSynchronously
     return info.r;
   };
   const stickyMaterials = {};
-  const keepCompiled = (slot, material) =>
+  const keepCompiled = (slot: number, material) =>
     isCompiled(material) || !stickyMaterials[slot] ? (stickyMaterials[slot] = material) : stickyMaterials[slot];
   const drawPass = (material, target) => {
     quadMesh.material = material;

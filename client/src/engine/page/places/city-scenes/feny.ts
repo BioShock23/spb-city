@@ -52,7 +52,7 @@ export const fenyScene = {
       addSceneProp(scene, (painter) => addDuck(painter, '#8a6a48', '#7a5a3a')),
       ...[0, 1, 2].map(() => addSceneProp(scene, (painter) => addDuck(painter, '#e8c23a', '#e8c23a', 0.6))),
     ];
-    const addHairDryer = (color) =>
+    const addHairDryer = (color: number) =>
       addSceneProp(scene, (painter) => {
         const bodyColor = linearColor(color, 0.1);
         addTubePath(
@@ -177,7 +177,7 @@ export const fenyScene = {
     const silenceBubble = createThoughtSign(scene, '…', 1);
     const restartBubble = createThoughtSign(scene, 'Включай обратно', 2.7);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 27);
         const time = Math.max(0, sceneTime);

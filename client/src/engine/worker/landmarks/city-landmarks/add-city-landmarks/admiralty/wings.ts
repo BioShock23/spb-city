@@ -73,7 +73,7 @@ const eastPath = [
 ];
 
 /** портик на выступе крыла */
-const addWingPortico = (mesh, start, end, columnCount) => {
+const addWingPortico = (mesh, start: number, end: number, columnCount: number) => {
   const segmentLength = vectorLength(end[0] - start[0], end[1] - start[1]);
   mesh.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, (Math.atan2(end[1] - start[1], end[0] - start[0]) * 180) / Math.PI);
   addPortico(mesh, 0, segmentLength - 1.2, columnCount, 1.2, 10.7, 0.62, {

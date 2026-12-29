@@ -17,7 +17,7 @@ export const playgroundBuilders = {
     for (const z of [-0.72, 0.72]) {
       builder.box(0, 1.35, z, 1.4, 0.65, 0.05, z < 0 ? red : yellow);
     }
-    const roofVertex = (x, y, z) => builder.addVertex([x, y, z], [x < 0 ? -0.6 : 0.6, 0.8, 0], red);
+    const roofVertex = (x: number, y: number, z: number) => builder.addVertex([x, y, z], [x < 0 ? -0.6 : 0.6, 0.8, 0], red);
     const addQuad = (a, b, c, d) => builder.indices.push(a, b, c, a, c, d);
     addQuad(roofVertex(-0.95, 2.6, 0.95), roofVertex(0, 3.4, 0.95), roofVertex(0, 3.4, -0.95), roofVertex(-0.95, 2.6, -0.95));
     addQuad(roofVertex(0, 3.4, 0.95), roofVertex(0.95, 2.6, 0.95), roofVertex(0.95, 2.6, -0.95), roofVertex(0, 3.4, -0.95));
@@ -61,7 +61,7 @@ export const playgroundBuilders = {
 };
 
 /** трёхгранный стержень между двумя точками */
-const addStrut = (builder, from, to, radius, color) => {
+const addStrut = (builder, from: number[], to: number[], radius: number, color: number[]) => {
   const delta = [0, 1, 2].map((i) => to[i] - from[i]);
   const strutLength = vectorLength(...delta);
   const direction = delta.map((c) => c / strutLength);
@@ -86,12 +86,12 @@ const addStrut = (builder, from, to, radius, color) => {
     const normal = [0, 1, 2].map((i) => sideA[i] * Math.cos(angle) + sideB[i] * Math.sin(angle));
     edges.push([
       builder.addVertex(
-        from.map((c, i) => c + normal[i] * radius),
+        from.map((c: number, i: number) => c + normal[i] * radius),
         normal,
         color,
       ),
       builder.addVertex(
-        to.map((c, i) => c + normal[i] * radius),
+        to.map((c: number, i: number) => c + normal[i] * radius),
         normal,
         color,
       ),
@@ -105,8 +105,8 @@ const addStrut = (builder, from, to, radius, color) => {
 };
 
 /** решётчатая секция башни между двумя квадратами */
-const addLattice = (builder, bottomCorners, topCorners, sections, radius, color, isLowDetail) => {
-  const cornersAt = (t) => bottomCorners.map((corner, i) => corner.map((c, axis) => c + (topCorners[i][axis] - c) * t));
+const addLattice = (builder, bottomCorners: number[][], topCorners: number[][], sections: number, radius: number, color: number[], isLowDetail) => {
+  const cornersAt = (t: number) => bottomCorners.map((corner: number[], i: number) => corner.map((c: number, axis: number) => c + (topCorners[i][axis] - c) * t));
   for (let i = 0; i < 4; i++) {
     addStrut(builder, bottomCorners[i], topCorners[i], isLowDetail ? radius * 2.2 : radius, color);
   }
@@ -122,7 +122,7 @@ const addLattice = (builder, bottomCorners, topCorners, sections, radius, color,
   }
 };
 
-const squareCorners = (x, y, z, halfSize) => [
+const squareCorners = (x: number, y: number, z: number, halfSize: number) => [
   [x - halfSize, y, z - halfSize],
   [x + halfSize, y, z - halfSize],
   [x + halfSize, y, z + halfSize],
@@ -180,7 +180,7 @@ export const towerCraneBuilder = (isLowDetail) => (builder) => {
   builder.box(0, 62, 0, 2.6, 1.4, 2.6, darkSteel);
   builder.box(1.7, 62.6, 1.6, 1.7, 2.1, 1.5, cabGrey);
   builder.box(2.56, 63.2, 1.6, 0.06, 1.2, 1.3, [0.05, 0.07, 0.09, 0]);
-  const jibCorners = (x, halfSize) => [
+  const jibCorners = (x: number, halfSize: number) => [
     [x, 64, -halfSize],
     [x, 64, halfSize],
     [x, 64 + halfSize * 1.7, halfSize * 0.2],
@@ -199,9 +199,9 @@ export const towerCraneBuilder = (isLowDetail) => (builder) => {
 };
 
 /** инстансы башен с двумя уровнями детализации */
-export function* createTowerLods(context, spots, makeBuilder, distancesByQuality) {
+export function* createTowerLods(context, spots, makeBuilder, distancesByQuality: number[][]) {
   const capacity = spots.length;
-  const makeMesh = (isLowDetail) => {
+  const makeMesh = (isLowDetail: boolean) => {
     const mesh = context.mesh(context.proto(makeBuilder(isLowDetail)), capacity);
     mesh.userData.on = false;
     mesh.userData.lastShadowCascade = isLowDetail ? 0 : 1;
@@ -214,7 +214,7 @@ export function* createTowerLods(context, spots, makeBuilder, distancesByQuality
   let lastX = 1000000000;
   let lastY = 0;
   let lastQuality = -1;
-  return (x, y, quality) => {
+  return (x: number, y: number, quality: number) => {
     if (quality == lastQuality && vectorLength(x - lastX, y - lastY) < 40) {
       return;
     }
@@ -242,7 +242,7 @@ export function* createTowerLods(context, spots, makeBuilder, distancesByQuality
   };
 }
 
-export const addQuad = (builder, corners, normal, color) => {
+export const addQuad = (builder, corners, normal: number[], color: number[]) => {
   const indices = corners.map((corner) => builder.addVertex(corner, normal, color));
   builder.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
 };

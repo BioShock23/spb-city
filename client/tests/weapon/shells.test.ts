@@ -18,7 +18,7 @@ beforeEach(async () => {
   ({ createShells } = await loadShells());
 });
 
-const setUp = (overrides) => {
+const setUp = (overrides?) => {
   const landed = [];
   const shells = createShells(createGame(overrides), { onLand: (name, loudness) => landed.push({ name, loudness }) });
   const kit = createKit();
@@ -26,14 +26,14 @@ const setUp = (overrides) => {
     shells.draw(kit);
     return instancesOf(kit.meshes[0]).map(([[x, y, z, yaw], [tumble, width, length, plastic]]) => ({ at: [x, y, z], yaw, tumble, width, length, plastic }));
   };
-  const wait = (seconds) => {
+  const wait = (seconds: number) => {
     for (let i = 0; i < Math.round(seconds / STEP); i++) shells.step(STEP);
   };
   const drop = (name = 'pistol', { at = [0, 1, 0], speed = [0, 0, 0], yaw = 0 } = {}) => shells.add(name, { at, speed, yaw });
   return { landed, shells, kit, visible, wait, drop };
 };
 
-const near = (actual, expected, gap = 1e-4) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
+const near = (actual, expected: number, gap = 1e-4) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
 for (const name of ['pistol', 'rifle', 'shotgun']) {
   test(`Step_${name}CaseThrown_FliesAsBefore`, () => {

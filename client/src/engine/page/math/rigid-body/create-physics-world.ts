@@ -12,7 +12,7 @@ import { createWorldCollider } from './create-physics-world/world-contacts.ts';
 
 /** мир физики: контакты, соединения, сон тел, плавучесть */
 export function createPhysicsWorld(environment) {
-  const bodies = [];
+  const bodies: RigidBody[] = [];
   const joints = [];
   const kinematicBoxes = [];
   const kinematicMen = [];
@@ -91,7 +91,7 @@ export function createPhysicsWorld(environment) {
       bodies.push(body);
       return body;
     },
-    step(maxAwake) {
+    step(maxAwake: number) {
       simulationTime += 1 / 60;
       beginStep();
       if (awakeCount) {

@@ -15,7 +15,7 @@ import { movementState } from '../player/movement.ts';
 import { hudState } from '../ui/hud.ts';
 
 /** люди на скамейках, площадках и в кафе одной плитки */
-function collectSitters(tile, isWinter, sitters, obstacles) {
+function collectSitters(tile, isWinter: boolean, sitters, obstacles) {
   const [originX, originY] = tile.origin;
   const benches = (tile.inst && tile.inst.bench) || [];
   const playgrounds = (tile.inst && tile.inst.play) || [];
@@ -126,7 +126,7 @@ let stairSittersX = 1000000000;
 
 let stairSittersY = 0;
 
-let stairSittersVersion;
+let stairSittersVersion: number;
 
 let stairSitters = [];
 
@@ -136,7 +136,7 @@ let iceFisherGear = null;
 
 let sittersVersion = -1;
 
-let areSittersForWinter;
+let areSittersForWinter: boolean;
 
 let allSitters = [];
 
@@ -280,7 +280,7 @@ const obstaclesByCell = new Map();
 let obstacleCellsVersion = -2;
 
 /** свободно ли место на площади для человека */
-export const isPlazaSpotFree = (x, y) => {
+export const isPlazaSpotFree = (x: number, y: number) => {
   if (obstacleCellsVersion !== sittersVersion) {
     obstacleCellsVersion = sittersVersion;
     obstaclesByCell.clear();

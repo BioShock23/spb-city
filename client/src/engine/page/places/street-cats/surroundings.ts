@@ -4,7 +4,7 @@ import { clamp } from '../../../shared/math/scalar.ts';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
 
 /** расстояние от точки до ближайшей стены в эту сторону, не дальше maxDistance */
-export const rayDistance = (walls, x, y, angle, maxDistance) => {
+export const rayDistance = (walls, x: number, y: number, angle: number, maxDistance: number) => {
   const sin = Math.sin(angle);
   const cos = Math.cos(angle);
   let nearest = maxDistance;
@@ -28,7 +28,7 @@ export const rayDistance = (walls, x, y, angle, maxDistance) => {
 
 /** что вокруг места: стены, дороги, деревья, свободна ли дорога */
 export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid, groundHeight, roadsNear, tiles }) {
-  const isAreaLoaded = (x, y, radius) => {
+  const isAreaLoaded = (x: number, y: number, radius: number) => {
     for (let j = -1; j < 2; j++) {
       for (let i = -1; i < 2; i++) {
         if (!isLoaded(tileIndexAt(x + i * radius, y + j * radius))) {
@@ -38,7 +38,7 @@ export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid,
     }
     return true;
   };
-  const wallsAround = (x, y, radius) => {
+  const wallsAround = (x: number, y: number, radius: number) => {
     const walls = [];
     const seenCells = new Set();
     for (let j = -1; j < 2; j++) {
@@ -61,7 +61,7 @@ export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid,
     }
     return walls;
   };
-  const roadClearance = (x, y) => {
+  const roadClearance = (x: number, y: number) => {
     let best = 99;
     for (const road of roadsNear(x, y, 0)) {
       if (road.roadClass > 3) {
@@ -77,7 +77,7 @@ export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid,
     }
     return best;
   };
-  const isFreeSpot = (x, y, radius = 0.35) => {
+  const isFreeSpot = (x: number, y: number, radius = 0.35) => {
     const ground = groundHeight(x, y, 0.2);
     if (ground === null || ground > 0.4 || isInBuilding(x, y) || isInSolid(x, y)) {
       return false;
@@ -94,7 +94,7 @@ export function createSurroundings({ wallsAt, isLoaded, isInBuilding, isInSolid,
     }
     return true;
   };
-  const isPathClear = (fromX, fromY, toX, toY) => {
+  const isPathClear = (fromX: number, fromY: number, toX: number, toY: number) => {
     const pathLength = vectorLength(toX - fromX, toY - fromY);
     const steps = Math.ceil(pathLength / 0.6);
     for (let i = 1; i <= steps; i++) {

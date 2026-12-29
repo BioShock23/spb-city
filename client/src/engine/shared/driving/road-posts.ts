@@ -3,11 +3,11 @@
 // centreline buffers alone miss the asphalt left after corner rounding,
 // island removal, merging junction arms and cutting out water.
 export function roadPosts() {
-  function sidewalk(p,indices,scale) {
+  function sidewalk(p,indices,scale: number) {
     const triangles=[],edges=new Map();
     // Shared triangle edges are interior. Keep the actual outer, hole and
     // tile boundaries after the worker's 5 cm quantization.
-    function edge(a,b) {
+    function edge(a: number,b: number) {
       const key=Math.min(a,b)*p.length+Math.max(a,b);
       if (!edges.delete(key)) edges.set(key,[a,b]);
     }
@@ -19,9 +19,9 @@ export function roadPosts() {
       edge(a,b);edge(b,c);edge(c,a);
     }
     const boundary=[...edges.values()];
-    const contains=(east,north)=>{
+    const contains=(east: number,north: number)=>{
       const x=east*scale,z=-north*scale;
-      const cross=(a,b)=>(p[b]-p[a])*(z-p[a+2])-(p[b+2]-p[a+2])*(x-p[a]);
+      const cross=(a: number,b: number)=>(p[b]-p[a])*(z-p[a+2])-(p[b+2]-p[a+2])*(x-p[a]);
       let inside=false;
       for (let k=0;k<triangles.length;k+=3) {
         const a=triangles[k],b=triangles[k+1],c=triangles[k+2];
@@ -39,7 +39,7 @@ export function roadPosts() {
     // Clip the transverse extent of a zebra to the final pavement mesh.
     // A bend can put a corner on the sidewalk even if its centre is safe.
     // Treat only real kerbs as boundaries, not the artificial tile edges.
-    contains.span=(x,y,dx,dy,pad,half,size)=>{
+    contains.span=(x: number,y: number,dx: number,dy: number,pad: number,half: number,size: number)=>{
       let lo=-half,hi=half;
       const length=pad+.06;
       for (const [a,b] of boundary) {
@@ -49,7 +49,7 @@ export function roadPosts() {
         const s=ax*dx+ay*dy,t=bx*dx+by*dy;
         if (Math.min(s,t)>length || Math.max(s,t)<-length) continue;
         const left=ay*dx-ax*dy,right=by*dx-bx*dy;
-        const at=u=>left+(right-left)*Math.max(0,Math.min(1,(u-s)/(t-s)));
+        const at=(u: number)=>left+(right-left)*Math.max(0,Math.min(1,(u-s)/(t-s)));
         const m=s===t ? left : at(-length), n=s===t ? right : at(length);
         const min=Math.min(m,n),max=Math.max(m,n);
         if (min>0) hi=Math.min(hi,min-.08);
@@ -72,7 +72,7 @@ export function roadPosts() {
     if (a.key==='road_oneWay') return 10;
     return Math.cos(a.yaw-b.yaw)>.8 ? 8 : 1.25;
   }
-  function rank(key) {
+  function rank(key: string) {
     if (key==='trafficLight') return 0;
     if (key==='road_stop' || key==='road_yield' || key.startsWith('road_speed')) return 1;
     if (key==='crossingSign') return 2;
@@ -92,7 +92,7 @@ export function roadPosts() {
       }
       for (const a of group.options) {
         if (!owns(a.x,a.y)) continue;
-        if (reserved.some(b=>Math.abs(a.x-b.x)<=19 && Math.abs(a.y-b.y)<=19 &&
+        if (reserved.some((b)=>Math.abs(a.x-b.x)<=19 && Math.abs(a.y-b.y)<=19 &&
             (a.x-b.x)**2+(a.y-b.y)**2 < radius(a,b)**2)) continue;
         if (!allowed(a)) continue;
         place(a);

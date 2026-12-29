@@ -94,9 +94,9 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
     ),
   );
   return {
-    set(x, y, z, heading = 0, scale = 1, peck = 0, flap = null) {
+    set(x: number, y: number, z: number, heading = 0, scale = 1, peck = 0, flap = null) {
       const radians = heading * DEGREE;
-      const localPoint = (right, up, forward) => ({
+      const localPoint = (right: number, up: number, forward: number) => ({
         x: x + (right * Math.cos(radians) + forward * Math.sin(radians)) * scale,
         y: y + up * scale,
         z: z + (forward * Math.cos(radians) - right * Math.sin(radians)) * scale,
@@ -268,7 +268,7 @@ export const kodScene = {
     const beepBubble = createThoughtSign(stage, 'ПИ-ПИ-ПИ', 2);
     const thanksBubble = createThoughtSign(stage, 'Спасибо…', 1.8);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 30);
         const clock = clampNonNegative(time);
         const gateOpen = smoothStepPose(clock, 16.2, 17.2) * (1 - smoothStepPose(clock, 20.3, 20.75));

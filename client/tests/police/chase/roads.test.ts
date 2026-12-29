@@ -13,7 +13,7 @@ const createRoads = async (list, seed = 1) => {
   return (await loadPoliceRoads()).createRoads(list);
 };
 
-const close = (actual, expected, gap = 1e-9) => assert.ok(Math.abs(actual - expected) <= gap, `${actual} вместо ${expected}`);
+const close = (actual: number, expected, gap = 1e-9) => assert.ok(Math.abs(actual - expected) <= gap, `${actual} вместо ${expected}`);
 const places = (points) => points.map(({ place }) => place);
 
 test('Nearest_PointBesideRoad_GivesPlaceOnAxisAndDistance', async () => {
@@ -241,7 +241,7 @@ test('Lead_WithLimit_DoesNotReachFarCrossings', async () => {
   const route = roads.lead(0, 10, 100);
 
   // Assert
-  assert.deepEqual(route.reached.map((node) => roads.nodes[node].y).sort((a, b) => a - b), [0, 50, 100]);
+  assert.deepEqual(route.reached.map((node: number) => roads.nodes[node].y).sort((a: number, b: number) => a - b), [0, 50, 100]);
 });
 
 test('Lead_Grid_ReachesCrossingsFromNearToFar', async () => {
@@ -252,7 +252,7 @@ test('Lead_Grid_ReachesCrossingsFromNearToFar', async () => {
   const route = roads.lead(10, 0);
 
   // Assert
-  const costs = route.reached.map((node) => route.far[node]);
+  const costs = route.reached.map((node: number) => route.far[node]);
   assert.ok(costs.length > 40);
   assert.deepEqual(costs, [...costs].sort((a, b) => a - b));
   for (const node of route.reached) close(route.far[node], Math.min(Math.abs(roads.nodes[node].x - 0) + 10, Math.abs(roads.nodes[node].x - 80) + 70) + Math.abs(roads.nodes[node].y), 1e-6);
@@ -307,7 +307,7 @@ test('Path_StandingOnCrossing_DoesNotRepeatPoint', async () => {
 });
 
 /** Кольцо 100 на side: цель на дальней стороне, машина у нижнего края левой стороны. */
-const ring = (side) => [road([[0, 0], [side, 0], [side, 100], [0, 100], [0, 0]])];
+const ring = (side: number) => [road([[0, 0], [side, 0], [side, 100], [0, 100], [0, 0]])];
 
 test('Path_FacingAwayAndDetourIsShort_GoesAround', async () => {
   // Arrange

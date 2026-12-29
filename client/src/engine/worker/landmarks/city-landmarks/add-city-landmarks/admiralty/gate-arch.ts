@@ -37,7 +37,7 @@ const addFrieze = (mesh) => {
 };
 
 /** окна и трофеи сбоку от арки */
-const addSideReliefs = (mesh, side) => {
+const addSideReliefs = (mesh, side: number) => {
   addTrophyStatue(mesh, side * 5.7, 12.7, 13.72, 1.9, side, 15, paleStone);
   for (const y of [4.4, 9]) {
     addWindow(mesh, side * 10, y + 0.4, 1.7, y > 5 ? 2.6 : 2.8, 13, {
@@ -71,7 +71,7 @@ const addSideReliefs = (mesh, side) => {
 };
 
 /** нимфы, которые держат небесную сферу */
-const addGlobeBearers = (mesh, side) => {
+const addGlobeBearers = (mesh, side: number) => {
   mesh.box(side * 7.6, 0, 14.9, 4, 2.9, 3, 2, pedestalGranite);
   for (let i = 0; i < 3; i++) {
     const angle = i * 2.1 + 0.5;

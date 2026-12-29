@@ -12,7 +12,7 @@ export const createHud = () => {
   document.body.append(stars.root, arrow.root);
   return {
     struck: arrow.struck,
-    show(wanted, player, dt) {
+    show(wanted, player, dt: number) {
       if (wanted.level) place.step(dt);
       stars.show(wanted);
       arrow.show(player, dt);

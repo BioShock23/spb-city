@@ -2,8 +2,8 @@
 import { vectorLength } from '../../shared/math/vector-length.ts';
 
 /** набор уличной мелочи: урны, знаки, тумбы, шкафы, самокаты */
-export const createStreetKit = (builder, addBox, snowBuilder) => {
-  const addCylinder = (x, y, z, bottomRadius, topRadius, height, sides, color, material = 9, hasCap = 1) => {
+export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder) => {
+  const addCylinder = (x: number, y: number, z: number, bottomRadius: number, topRadius: number, height: number, sides: number, color: number[], material = 9, hasCap = 1) => {
     const rings = [];
     for (let i = 0; i <= sides; i++) {
       const angle = (i / sides) * 2 * Math.PI;
@@ -42,7 +42,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
     if (hasCap && topRadius > 0.02) {
       const capCenter = builder.addVertex(x, z + height, -y, material, 0, 1, 0, ...color);
       for (let i = 0; i < sides; i++) {
-        const capRim = (k) => {
+        const capRim = (k: number) => {
           const angle = (k / sides) * 2 * Math.PI;
           return builder.addVertex(
             x + Math.cos(angle) * topRadius,
@@ -59,7 +59,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       }
     }
   };
-  const addPanel = (x, y, yaw, halfWidth, bottom, topZ, depthOffset, color, material = 9, isTwoSided = 0, uShift = 0) => {
+  const addPanel = (x: number, y: number, yaw: number, halfWidth: number, bottom: number, topZ: number, depthOffset: number, color, material = 9, isTwoSided = 0, uShift = 0) => {
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     for (const face of isTwoSided ? [1, -1] : [1]) {
@@ -67,7 +67,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       const normalY = -cosYaw * face;
       const centerX = x + normalX * depthOffset;
       const centerY = y + normalY * depthOffset;
-      const panelVertex = (along, z) =>
+      const panelVertex = (along: number, z: number) =>
         builder.addVertex(
           centerX + cosYaw * along * face,
           z,
@@ -88,14 +88,14 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       );
     }
   };
-  const addDisc = (x, y, z, yaw, radius, depthOffset, color, segments = 10) => {
+  const addDisc = (x: number, y: number, z: number, yaw: number, radius: number, depthOffset: number, color: number[], segments = 10) => {
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     const normalX = sinYaw;
     const normalY = -cosYaw;
     const centerX = x + normalX * depthOffset;
     const centerY = y + normalY * depthOffset;
-    const discVertex = (along, up) =>
+    const discVertex = (along: number, up: number) =>
       builder.addVertex(centerX + cosYaw * along, z + up, -(centerY + sinYaw * along), 9, normalX, 0, -normalY, ...color);
     const centerVertex = discVertex(0, 0);
     const rim = [];
@@ -108,7 +108,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
   };
   const poleColor = [92, 96, 98];
   const kit = {
-    litterBin(x, y, z, yaw, seed) {
+    litterBin(x: number, y: number, z: number, yaw, seed: number) {
       const urnColor = seed < 0.5 ? [44, 48, 48] : [84, 88, 86];
       addCylinder(x, y, z, 0.17, 0.24, 0.72, 7, urnColor, 9, 0);
       addCylinder(
@@ -122,7 +122,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         urnColor.map((channel) => channel * 0.7),
       );
     },
-    sign(x, y, z, yaw, seed) {
+    sign(x: number, y: number, z: number, yaw: number, seed: number) {
       addBox(builder, x, y, z, yaw, 0.03, 0.03, 2.75, poleColor);
       const signZ = z + 2.45;
       if (seed < 0.62) {
@@ -131,11 +131,11 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         addDisc(x, y, signZ, yaw, 0.25, 0.06, [34, 72, 158], 14);
         const cosYaw = Math.cos(yaw);
         const sinYaw = Math.sin(yaw);
-        const addStroke = (fromAlong, fromUp, toAlong, toUp) => {
+        const addStroke = (fromAlong: number, fromUp: number, toAlong: number, toUp: number) => {
           const strokeLength = vectorLength(toAlong - fromAlong, toUp - fromUp);
           const offsetAlong = (-(toUp - fromUp) / strokeLength) * 0.03;
           const offsetUp = ((toAlong - fromAlong) / strokeLength) * 0.03;
-          const strokeVertex = (along, up) =>
+          const strokeVertex = (along: number, up: number) =>
             builder.addVertex(
               x + cosYaw * along + sinYaw * 0.08,
               signZ + up,
@@ -165,7 +165,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         const letterColor = [238, 240, 240];
         const cosYaw = Math.cos(yaw);
         const sinYaw = Math.sin(yaw);
-        const addLetterBar = (along, bottom, halfWidth, height) =>
+        const addLetterBar = (along: number, bottom: number, halfWidth: number, height: number) =>
           addPanel(x + cosYaw * along, y + sinYaw * along, yaw, halfWidth, signZ + bottom, signZ + bottom + height, 0.06, letterColor);
         addLetterBar(-0.1, -0.2, 0.035, 0.4);
         addLetterBar(0, 0.13, 0.1, 0.07);
@@ -176,18 +176,18 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         addPanel(x, y, yaw, 0.3, signZ - 0.56, signZ - 0.35, 0.04, [232, 234, 232]);
       }
     },
-    advertColumn(x, y, z, yaw, seed) {
+    advertColumn(x: number, y: number, z: number, yaw, seed: number) {
       addCylinder(x, y, z, 0.82, 0.82, 0.35, 12, [70, 74, 72]);
       addCylinder(x, y, z + 0.35, 0.72, 0.72, 2.35, 12, [(seed * 255) | 0, ((seed * 907) % 255) | 0, ((seed * 3301) % 255) | 0], 33, 0);
       addCylinder(x, y, z + 2.7, 0.86, 0.86, 0.16, 12, [48, 56, 52]);
       addCylinder(x, y, z + 2.86, 0.8, 0.2, 0.5, 12, [48, 56, 52]);
     },
-    lit(x, y, z, yaw, seed) {
+    lit(x: number, y: number, z: number, yaw: number, seed: number) {
       addBox(builder, x, y, z, yaw, 0.22, 0.09, 0.55, [58, 62, 64]);
       addBox(builder, x, y, z + 0.55, yaw, 0.68, 0.1, 1.95, [58, 62, 64]);
       addPanel(x, y, yaw, 0.6, z + 0.63, z + 2.42, 0.12, [(seed * 255) | 0, ((seed * 907) % 255) | 0, ((seed * 3301) % 255) | 0], 33, 1);
     },
-    cab(x, y, z, yaw, seed) {
+    cab(x: number, y: number, z: number, yaw: number, seed: number) {
       const cabinetColor = seed < 0.4 ? [120, 128, 122] : seed < 0.7 ? [166, 166, 158] : [96, 108, 104];
       addBox(builder, x, y, z, yaw, 0.42 + seed * 0.2, 0.2, 1.15 + seed * 0.3, cabinetColor);
       {
@@ -195,14 +195,14 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         const height = 1.15 + seed * 0.3;
         const cosYaw = Math.cos(yaw);
         const sinYaw = Math.sin(yaw);
-        const toWorld = (along, across) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
+        const toWorld = (along: number, across: number) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
         const trimColor = cabinetColor.map((channel) => channel * 0.8);
         const darkColor = [44, 48, 46];
         addBox(builder, x, y, z, yaw, halfWidth + 0.05, 0.25, 0.09, [92, 90, 86]);
         addBox(builder, x, y, z + height, yaw, halfWidth + 0.05, 0.25, 0.05, trimColor);
         for (const turn of [0, Math.PI]) {
           const faceSign = turn ? -1 : 1;
-          const faceSpot = (along, across) => toWorld(along * faceSign, -across * faceSign);
+          const faceSpot = (along: number, across: number) => toWorld(along * faceSign, -across * faceSign);
           addPanel(
             ...faceSpot(0, 0.2),
             yaw + turn,
@@ -243,7 +243,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         }
       }
     },
-    parkingMeter(x, y, z, yaw, seed) {
+    parkingMeter(x: number, y: number, z: number, yaw: number, seed) {
       addBox(builder, x, y, z, yaw, 0.17, 0.14, 1.55, [40, 58, 96]);
       addPanel(x, y, yaw, 0.13, z + 0.95, z + 1.4, 0.16, [196, 204, 210]);
       addBox(builder, x, y, z + 1.55, yaw, 0.03, 0.03, 0.5, poleColor);
@@ -252,7 +252,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         const cosYaw = Math.cos(yaw + face);
         const sinYaw = Math.sin(yaw + face);
         const letterColor = [238, 240, 240];
-        const addLetterBar = (along, bottom, halfWidth, height) =>
+        const addLetterBar = (along: number, bottom: number, halfWidth: number, height: number) =>
           addPanel(
             x + cosYaw * along,
             y + sinYaw * along,
@@ -269,7 +269,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         addLetterBar(0.06, -0.02, 0.02, 0.13);
       }
     },
-    kick(x, y, z, yaw, seed) {
+    kick(x: number, y: number, z: number, yaw: number, seed: number) {
       const scooterCount = 2 + ((seed * 4) | 0);
       const cosYaw = Math.cos(yaw);
       const sinYaw = Math.sin(yaw);
@@ -310,13 +310,13 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         }
       }
     },
-    bins(x, y, z, yaw, seed) {
+    bins(x: number, y: number, z: number, yaw: number, seed: number) {
       const cosYaw = Math.cos(yaw);
       const sinYaw = Math.sin(yaw);
       const binCount = 3 + ((seed * 2.9) | 0);
       const halfWidth = binCount * 0.72 + 0.3;
       const wallColor = seed < 0.5 ? [74, 104, 84] : [136, 140, 142];
-      const toWorld = (along, across) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
+      const toWorld = (along: number, across: number) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
       addBox(builder, ...toWorld(0, 0.95), z, yaw, halfWidth, 0.04, 1.7, wallColor);
       for (const side of [-1, 1]) {
         addBox(builder, ...toWorld(side * halfWidth, 0.1), z, yaw, 0.04, 0.85, 1.7, wallColor);
@@ -375,12 +375,12 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         }
       }
     },
-    heap(x, y, z, yaw, seed, heapLength) {
+    heap(x: number, y: number, z: number, yaw: number, seed: number, heapLength: number) {
       const cosYaw = Math.cos(yaw);
       const sinYaw = Math.sin(yaw);
       const sliceCount = 6;
       const snowColor = [176 + seed * 30, 182 + seed * 28, 190 + seed * 30];
-      const snowVertex = (along, across, up) =>
+      const snowVertex = (along: number, across: number, up: number) =>
         snowBuilder.addVertex(
           x + cosYaw * along - sinYaw * across,
           z + up,
@@ -461,7 +461,7 @@ export function scatterStreetClutter({
           if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
             continue;
           }
-          const claimAt = (offset, radius) => {
+          const claimAt = (offset: number, radius: number) => {
             const spotX = x + normalX * (road.w / 2 + offset);
             const spotY = y + normalY * (road.w / 2 + offset);
             return (

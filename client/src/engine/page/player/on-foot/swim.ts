@@ -41,7 +41,7 @@ export function createSwimming({ context, body, ice, climbing }) {
           : 'Вода холодная. Плыви к стенке. ' + jumpKeyName + ' — вылезти',
     );
   };
-  const floatOnWave = (dt, surfaceZ, dirX, dirY, isFast) => {
+  const floatOnWave = (dt: number, surfaceZ: number, dirX: number, dirY: number, isFast) => {
     flowAt(player.x, player.y, flow);
     const speed = isFast ? 2.5 : 1.5;
     const blend = 1 - Math.exp(-dt * 1.5);
@@ -57,7 +57,7 @@ export function createSwimming({ context, body, ice, climbing }) {
     }
   };
   /** true, если игрок лёг на край льда */
-  const moveOrBump = (dt) => {
+  const moveOrBump = (dt: number) => {
     pushOutOfHulls(context.hulls(), player.x + body.velocityX * dt, player.y + body.velocityY * dt, 0.45, collideResult);
     const x = collideResult[1];
     const y = collideResult[2];
@@ -82,7 +82,7 @@ export function createSwimming({ context, body, ice, climbing }) {
 
     return false;
   };
-  const splashStroke = (surfaceZ, inputLength) => {
+  const splashStroke = (surfaceZ: number, inputLength: number) => {
     const strokeIndex = Math.floor(player.bobPhase / Math.PI);
     if (inputLength > 0.1 && strokeIndex != player.lastStroke) {
       player.lastStroke = strokeIndex;
@@ -126,7 +126,7 @@ export function createSwimming({ context, body, ice, climbing }) {
       }
     }
   };
-  const swim = (dt, dirX, dirY, isFast) => {
+  const swim = (dt: number, dirX: number, dirY: number, isFast) => {
     if (isOnIceAt(player.x, player.y)) {
       toast('Вода замёрзла. Можно вставать');
       startClimb([player.x, player.y], 0.8, getWaterLevel() + 0.05);

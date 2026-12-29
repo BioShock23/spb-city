@@ -35,7 +35,7 @@ export function createLampMap({ renderer, sharedUniforms }) {
     lampMapPoints.frustumCulled = false;
     lampMapScene.add(lampMapPoints);
   };
-  const step = (x, y) => {
+  const step = (x: number, y: number) => {
     if (vectorLength(x - lampMapCenter[0], y - lampMapCenter[1]) > 700) {
       lampMapCenter = [x, y];
       const mapOrigin = lampMapPoints.material.uniforms.uO3.value.set(x, -y, LAMP_MAP_SIZE);

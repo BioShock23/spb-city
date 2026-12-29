@@ -261,10 +261,10 @@ export const crowVersusDroneGag = {
     const cawBubble = createThoughtSign(stage, 'КАР-Р!', 1.7);
     const giveRemoteBubble = createThoughtSign(stage, 'Отдай пульт!', 2.2);
     const onAirBubble = createThoughtSign(stage, 'Мы в эфире!', 2.1);
-    const placeCrow = (crowPos, heading, pitch, wingAngle, headTurn = 0, headTilt = 0) => {
+    const placeCrow = (crowPos, heading: number, pitch: number, wingAngle, headTurn = 0, headTilt = 0) => {
       placeBone(crowBody, ...crowPos, heading, pitch, 0, 1.7);
       const headingRad = (heading * Math.PI) / 180;
-      const crowPoint = (x, y, z) => {
+      const crowPoint = (x: number, y: number, z: number) => {
         x *= 1.7;
         y *= 1.7;
         z *= 1.7;
@@ -289,7 +289,7 @@ export const crowVersusDroneGag = {
       });
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 36;
         const flap = 58 * Math.sin(clock * 19);
         let dronePos;
@@ -315,7 +315,7 @@ export const crowVersusDroneGag = {
         } else {
           dronePos = null;
         }
-        const circlePoint = (angle) => [0.75 + 2.35 * Math.sin(angle), 0.75 + 1.15 * Math.cos(angle)];
+        const circlePoint = (angle: number) => [0.75 + 2.35 * Math.sin(angle), 0.75 + 1.15 * Math.cos(angle)];
         const isChasing = clock > 16.2 && clock < 30;
         const chaseAngle = (clock - 16.2) * 0.98 + 0.35;
         if (!dronePos) {

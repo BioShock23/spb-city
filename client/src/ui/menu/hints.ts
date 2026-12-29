@@ -32,15 +32,15 @@ const COMMON_KEYS = [
   { names: ['/'], label: 'поиск', action: 'search' },
 ];
 
-export const parseHint = (text) => text.split(/,\s+(?=[^,]*—)/).flatMap((part) => {
+export const parseHint = (text: string) => text.split(/,\s+(?=[^,]*—)/).flatMap((part) => {
   const [keys, label] = part.split(/\s+—\s+/);
   if (!label) return [];
-  const names = keys.split(/\s+(?:и|или|\+)\s+/).map((name) => KEY_NAMES[name] ?? name);
+  const names = keys.split(/\s+(?:и|или|\+)\s+/).map((name: number) => KEY_NAMES[name] ?? name);
   return [{ names, label: label.split(/\.\s/)[0] }];
 });
 
 /** Подсказка движка одной строкой превращается в полный список клавиш для меню и короткий для экрана. */
-export const listKeys = (hint, mode, allows = () => true) => {
+export const listKeys = (hint: string, mode: string, allows = () => true) => {
   const walking = mode === 'walk';
   const own = parseHint(hint).filter(({ names }) => names.length > 1 || !MODE_KEYS.has(names[0]));
   const main = own.filter(({ names }) => !MENU_ONLY_KEYS.has(names[0])).slice(0, TIP_KEYS);

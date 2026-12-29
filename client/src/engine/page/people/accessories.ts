@@ -28,7 +28,7 @@ export const accessoryOptionIds = {
 };
 
 /** строит вещь, если она есть у человека, и помечает её вершины номером: по нему толпа прячет лишнее */
-const addAccessory = (builder, person, isLowDetail, key, build) => {
+const addAccessory = (builder, person, isLowDetail, key: string, build) => {
   if (person[key]) {
     builder.optionId = (person.opts && accessoryOptionIds[key]) || 0;
     build(builder, person, isLowDetail, person[key]);
@@ -37,7 +37,7 @@ const addAccessory = (builder, person, isLowDetail, key, build) => {
 };
 
 /** очки, шарф, сумки, зонт, тележка, коляска, собака, удочка */
-export function addAccessories(builder, person, isLowDetail) {
+export function addAccessories(builder: SkinMeshBuilder, person, isLowDetail) {
   addAccessory(builder, person, isLowDetail, 'glasses', addGlasses);
   addAccessory(builder, person, isLowDetail, 'scarf', addScarf);
   addAccessory(builder, person, isLowDetail, 'phones', addHeadphones);

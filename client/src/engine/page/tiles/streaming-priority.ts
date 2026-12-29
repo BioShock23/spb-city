@@ -1,5 +1,5 @@
 // @ts-nocheck
-export const viewDistanceForAltitude = (altitude) =>
+export const viewDistanceForAltitude = (altitude: number) =>
   altitude <= 25 ? 4200 : altitude >= 300 ? 9500 : 4200 + 5300 * Math.pow((altitude - 25) / 275, 0.6);
 
 /** скорость и направление игрока для очерёдности плиток */
@@ -44,17 +44,17 @@ export function createMotionTracker(player) {
         directionY = dy / moved;
       }
     },
-    key(x, y, distance) {
+    key(x: number, y: number, distance: number) {
       if (speed < 25) {
         return distance;
       }
       const ahead = (x - player.x) * directionX + (y - player.y) * directionY;
       return distance - ahead * Math.min(0.6, speed * 0.008);
     },
-    past(x, y, distance) {
+    past(x: number, y: number, distance: number) {
       return speed > 25 && distance > 1200 && (x - player.x) * directionX + (y - player.y) * directionY < -0.5 * distance;
     },
-    keep(x, y, limit) {
+    keep(x: number, y: number, limit: number) {
       return speed > 25 && (x - player.x) * directionX + (y - player.y) * directionY < 0 ? Math.min(limit, 500) : limit;
     },
   };

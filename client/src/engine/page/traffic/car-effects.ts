@@ -14,7 +14,7 @@ export function carLightsGeometry(three) {
   return geometry;
 }
 
-export const attachCarInstanceBuffer = (three, geometry, buffer) => {
+export const attachCarInstanceBuffer = (three, geometry: InstancedBufferGeometry, buffer) => {
   const interleaved = new three.InstancedInterleavedBuffer(buffer, 12).setUsage(three.DynamicDrawUsage);
   ['iA', 'iB', 'iC'].forEach((attributeName, slot) =>
     geometry.setAttribute(attributeName, new three.InterleavedBufferAttribute(interleaved, 4, slot * 4)),

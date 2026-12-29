@@ -41,7 +41,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
       }
     }
   };
-  const readJumpKey = (dt, keys) => {
+  const readJumpKey = (dt: number, keys) => {
     body.jumpBuffer -= dt;
     if ((keys.Space && !player.wasSpaceDown) || player.isJumpQueued) {
       body.jumpBuffer = 0.16;
@@ -49,7 +49,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     player.wasSpaceDown = keys.Space;
   };
-  const accelerate = (dt, forwardInput, sideInput, inputLength, isRunning, isOnIce) => {
+  const accelerate = (dt: number, forwardInput: number, sideInput: number, inputLength: number, isRunning, isOnIce) => {
     const sinYaw = Math.sin(player.yaw);
     const cosYaw = Math.cos(player.yaw);
     player.drag = Math.max(0, (player.drag || 0) - dt * 1.6);
@@ -77,7 +77,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
   };
   /** сдвигает игрока мелкими шагами; false, если по дороге сменился режим */
-  const moveInSubsteps = (dt) => {
+  const moveInSubsteps = (dt: number) => {
     const moveX = body.velocityX * dt;
     const moveY = body.velocityY * dt;
     const substeps = Math.ceil(vectorLength(moveX, moveY) / 0.25) || 1;
@@ -144,7 +144,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     return true;
   };
-  const slideAlongObstacle = (dt, prevX, prevY, isOnIce) => {
+  const slideAlongObstacle = (dt: number, prevX: number, prevY: number, isOnIce) => {
     if (dt > 0) {
       const realVx = (player.x - prevX) / dt;
       const realVy = (player.y - prevY) / dt;
@@ -164,7 +164,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
   };
   /** true, если игрок начал подниматься на набережную */
-  const climbFromIce = (hasInput) => {
+  const climbFromIce = (hasInput: number) => {
     const stairs = findStairs(player.x, player.y, 5.2);
     if (stairs && hasInput) {
       startClimb(stairs, 1);
@@ -197,7 +197,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
   };
   /** true, если игрок упал в воду */
-  const fallOrStand = (dt) => {
+  const fallOrStand = (dt: number) => {
     const standZ = player.g + EYE_HEIGHT;
     if (player.air || player.eyeHeight > standZ + 0.36) {
       player.air = true;
@@ -227,7 +227,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     return false;
   };
-  return (dt, forwardInput, sideInput, isRunning, keys) => {
+  return (dt: number, forwardInput: number, sideInput: number, isRunning, keys) => {
     const inputLength = Math.max(1, vectorLength(forwardInput, sideInput));
     forgetMotionAfterTeleport();
     if (body.climbTween) {

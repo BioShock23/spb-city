@@ -19,11 +19,11 @@ export const bodyProbes = cityEnabled ? hull : [
 
 /** помещается ли кузов: касания препятствий и колёса над обрывом */
 export function createBodyFit({ game, contacts, gatherCollision }) {
-  const isDropOrStep = (x, y, ground) => {
+  const isDropOrStep = (x: number, y: number, ground: number) => {
     const height = game.ground(x, y, ground + 0.35);
     return height === null || height < ground - 0.8 || height > ground + 0.78;
   };
-  const isWheelOverEdge = (x, y, heading, ground) => {
+  const isWheelOverEdge = (x: number, y: number, heading: number, ground: number) => {
     const sinHeading = Math.sin(heading);
     const cosHeading = Math.cos(heading);
     if (cityEnabled) return profile.wheels.some(([across, along]) =>
@@ -37,7 +37,7 @@ export function createBodyFit({ game, contacts, gatherCollision }) {
     }
     return false;
   };
-  const canPlaceCar = (x, y, heading, ground) => {
+  const canPlaceCar = (x: number, y: number, heading: number, ground: number) => {
     gatherCollision(x, y, ground, 4);
     for (const [along, across, radius] of bodyProbes) {
       if (
@@ -53,7 +53,7 @@ export function createBodyFit({ game, contacts, gatherCollision }) {
     }
     return !isWheelOverEdge(x, y, heading, ground);
   };
-  const hitAt = (x, y, heading, ground) => {
+  const hitAt = (x: number, y: number, heading: number, ground: number) => {
     gatherCollision(x, y, ground, 4);
     let worstHit = 0;
     for (const [along, across, radius] of bodyProbes) {

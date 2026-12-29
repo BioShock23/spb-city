@@ -4,7 +4,7 @@ import { personFragment, personVertex } from '../../../people/shader.ts';
 
 const createVertexGeometry = (merged) => {
   const geometry = new BufferGeometry();
-  const setFloatAttribute = (attributeName, source, itemSize) =>
+  const setFloatAttribute = (attributeName: string, source, itemSize: number) =>
     geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(source), itemSize));
   const vertexCount = merged.pos.length / 3;
   setFloatAttribute('position', merged.pos, 3);
@@ -82,7 +82,7 @@ export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }, addM
       refl: false,
     },
   );
-  const setSlotTransform = (slot, rotation, x, y, z, scale = 1) => {
+  const setSlotTransform = (slot: number, rotation: number[], x: number, y: number, z: number, scale = 1) => {
     const offset = slot * 16;
     boneData[offset] = rotation[0] * scale;
     boneData[offset + 1] = rotation[3] * scale;
@@ -106,7 +106,7 @@ export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }, addM
       view.needsReindex = true;
     }
   };
-  const hideSlot = (slot) => {
+  const hideSlot = (slot: number) => {
     if (isSlotVisible[slot]) {
       isSlotVisible[slot] = 0;
       view.needsReindex = true;

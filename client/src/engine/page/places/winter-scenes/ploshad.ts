@@ -214,7 +214,7 @@ export const ploshadScene = {
       },
       (painter) => {
         const hatBlack = linearColor('#15161a');
-        const tricornRing = (y, radius) => {
+        const tricornRing = (y: number, radius: number) => {
           const ring = [];
           for (let i = 0; i < 9; i++) {
             const angle = (i / 9) * TWO_PI_WINTER + Math.PI / 2;
@@ -382,7 +382,7 @@ export const ploshadScene = {
     });
     let time = 0;
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime, dt: number) {
         time += Math.min(0.1, dt || 0);
         const flagRaise = smoothStepPose(time % 16, 1, 2) * (1 - smoothStepPose(time % 16, 10, 11));
         pretenderPeter.at(-9, 8, lerp(-20, -32, flagRaise)).pose(

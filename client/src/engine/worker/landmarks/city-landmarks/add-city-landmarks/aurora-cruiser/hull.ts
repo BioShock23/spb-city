@@ -4,7 +4,7 @@ import { halfBeam, portholeColor } from './kit.ts';
 const hullDark = [112, 122, 128];
 
 /** сечения корпуса от кормы к носу */
-const buildHullSection = (from, to, deckHeight, steps) => {
+const buildHullSection = (from: number, to: number, deckHeight: number, steps: number) => {
   const stations = [];
   for (let i = 0; i <= steps; i++) {
     const along = from + ((to - from) * i) / steps;
@@ -40,7 +40,7 @@ export const addHull = (mesh) => {
 };
 
 /** иллюминаторы вдоль борта */
-export const addPortholes = (mesh, side) => {
+export const addPortholes = (mesh, side: number) => {
   for (let i = 0; i < 42; i++) {
     const along = -52 + i * 2.6;
     const z = side * (halfBeam(along) * 0.99 + 0.02);
@@ -63,7 +63,7 @@ export const addPortholes = (mesh, side) => {
 };
 
 /** леера вдоль борта */
-export const addSideRailings = (mesh, side) => {
+export const addSideRailings = (mesh, side: number) => {
   mesh
     .rail(
       [

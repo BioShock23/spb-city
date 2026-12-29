@@ -3,9 +3,9 @@ import { TAU, metroStationStyles } from '../metro-art.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** панно, медальоны, факелы и бюст поэта на станции */
-export function addStationDecor(mesh, stationName, layout, lift) {
+export function addStationDecor(mesh: StationMeshBuilder, stationName: number, layout: string, lift: number) {
   const style = metroStationStyles[stationName];
-  const relativeZ = (z) => z - lift;
+  const relativeZ = (z: number) => z - lift;
   let medallionCount = 0;
   if (style.end) {
     const halfWidth = layout == 'one' ? 3.9 : 3.3;
@@ -76,7 +76,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
         const panelZ = -60 + panel * 20;
         const z0 = Math.max(-59.8, panelZ - 6.3);
         const z1 = Math.min(59.8, panelZ + 6.3);
-        const wallU = (atZ) => ((atZ * -wallSide2 + 60) / 120) * 0.98 + 0.01;
+        const wallU = (atZ: number) => ((atZ * -wallSide2 + 60) / 120) * 0.98 + 0.01;
         mesh.quad(
           [
             [wallSide2 * 13.24, 0.95, z0],
@@ -196,12 +196,12 @@ export function addStationDecor(mesh, stationName, layout, lift) {
     const scale = 1.42;
     const baseY = 1.12;
     const baseZ = -58.5;
-    const statuePoint = (px, py, pz) => [px * scale, baseY + py * scale, baseZ + pz * scale];
+    const statuePoint = (px: number, py, pz) => [px * scale, baseY + py * scale, baseZ + pz * scale];
     mesh
       .box(0, 0, baseZ, 1.7, 0.16, 1.4, 5, stoneColor)
       .box(0, 0.16, baseZ, 1.45, 0.82, 1.15, 5, stoneColor)
       .box(0, 0.98, baseZ, 1.6, 0.14, 1.3, 5, stoneColor);
-    const addLimb = (from, to, fromRadius, toRadius) => {
+    const addLimb = (from: number[], to: number[], fromRadius: number, toRadius: number) => {
       const start = statuePoint(...from);
       const end = statuePoint(...to);
       const span = [0, 1, 2].map((axis) => end[axis] - start[axis]);
@@ -248,7 +248,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
         previousRing = ring;
       }
     };
-    const addBall = (cx, cy, cz, radius, widthScale = 1, heightScale = 1, depthScale = 1) => {
+    const addBall = (cx: number, cy: number, cz: number, radius: number, widthScale = 1, heightScale = 1, depthScale = 1) => {
       const ballProfile = [];
       for (let ballStep = 0; ballStep <= 8; ballStep++) {
         const ballAngle = (ballStep / 8) * Math.PI;
@@ -265,7 +265,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
       addLimb([legSide * 0.11, 0.5, footForward * 0.8], [legSide * 0.1, 0.98, 0], 0.08, 0.11);
       addBall(legSide * 0.11, 0.05, footForward + 0.06, 0.12, 0.62, 0.5, 1.15);
     }
-    const addTorso = (profile, torsoX, torsoZ, torsoWidth, torsoDepth) =>
+    const addTorso = (profile, torsoX: number, torsoZ: number, torsoWidth: number, torsoDepth: number) =>
       mesh.lathe(
         ...statuePoint(torsoX, 0, torsoZ),
         profile.map(([r, h]) => [r * scale, h * scale]),

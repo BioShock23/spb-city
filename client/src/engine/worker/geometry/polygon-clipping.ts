@@ -4,7 +4,7 @@ import { triangulate } from './triangulation.ts';
 
 export const clipperScale = 100;
 
-export const toClipperPath = (points, originX, originY) => {
+export const toClipperPath = (points, originX: number, originY: number) => {
   const path = [];
   for (let i = 0; i < points.length; i += 2) {
     path.push({
@@ -15,7 +15,7 @@ export const toClipperPath = (points, originX, originY) => {
   return path;
 };
 
-export const clipPaths = (operation, subjects, clips, fillType = 1) => {
+export const clipPaths = (operation: number, subjects, clips, fillType = 1) => {
   const clipper = new ClipperLib.Clipper();
   const solution = new ClipperLib.Paths();
   clipper.AddPaths(subjects, 0, true);
@@ -26,7 +26,7 @@ export const clipPaths = (operation, subjects, clips, fillType = 1) => {
   return solution;
 };
 
-export const clipToPolygons = (operation, subjects, clips) => {
+export const clipToPolygons = (operation: number, subjects, clips) => {
   const clipper = new ClipperLib.Clipper();
   const tree = new ClipperLib.PolyTree();
   clipper.AddPaths(subjects, 0, true);
@@ -37,7 +37,7 @@ export const clipToPolygons = (operation, subjects, clips) => {
   return ClipperLib.JS.PolyTreeToExPolygons(tree);
 };
 
-export const offsetPaths = (paths, distance, endStyle, joinType = 1) => {
+export const offsetPaths = (paths, distance: number, endStyle: number, joinType = 1) => {
   const offsetter = new ClipperLib.ClipperOffset(2, 12);
   const solution = new ClipperLib.Paths();
   offsetter.AddPaths(paths, joinType, endStyle ? (endStyle == 2 ? 2 : 1) : 4);
@@ -69,9 +69,9 @@ export const triangulatePolygon = (builder, polygon, addVertex) => {
   }
 };
 
-export const addUpwardTriangle = (builder, cornerA, cornerB, cornerC) => {
+export const addUpwardTriangle = (builder, cornerA: number, cornerB: number, cornerC: number) => {
   const positions = builder.positions;
-  const pointAt = (index) => [positions[index * 4], positions[index * 4 + 2]];
+  const pointAt = (index: number) => [positions[index * 4], positions[index * 4 + 2]];
   const [ax, az] = pointAt(cornerA);
   const [bx, bz] = pointAt(cornerB);
   const [cx, cz] = pointAt(cornerC);

@@ -56,7 +56,7 @@ export function createOcclusionProbe(gl, fences, isBusy) {
         }
       }
     },
-    need(cameraPos, yaw, pitch, sceneKey, isForced) {
+    need(cameraPos, yaw: number, pitch: number, sceneKey: number, isForced) {
       const isNeeded =
         probe.off ||
         isForced ||

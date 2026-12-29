@@ -10,10 +10,10 @@ import { roofWalker } from './roof-mode.ts';
 const ROOFS_BELOW = 160;
 const LOWEST_ROOF = 2;
 
-const roofAt = (x, y) => roofWalker.surfaceHeight(x, y, 1);
+const roofAt = (x: number, y: number) => roofWalker.surfaceHeight(x, y, 1);
 
 /** верх города в точке для того, кто на высоте height: { height, kind }, виды описаны в glide/flight.ts */
-export function surfaceAt(x, y, height) {
+export function surfaceAt(x: number, y: number, height: number) {
   const ground = groundHeightAt(x, y, height);
   const base = ground ?? floodState.waterLevel;
   const kind = ground === null || floodState.waterLevel > base ? 'water' : 'ground';
@@ -34,7 +34,7 @@ export function surfaceAt(x, y, height) {
 }
 
 /** внутри ли точка дома, памятника или земли: туда не должна попасть камера */
-export function isSolidAt(x, y, height) {
+export function isSolidAt(x: number, y: number, height: number) {
   if (height < (groundHeightAt(x, y, height) ?? floodState.waterLevel) + 0.25) {
     return true;
   }

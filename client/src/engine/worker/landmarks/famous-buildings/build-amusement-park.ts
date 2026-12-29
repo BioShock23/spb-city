@@ -288,7 +288,7 @@ export function buildAmusementPark(builder) {
   return builder;
 }
 
-const addWheelHub = (builder, x, y, z, radius, color, facing = 1) => {
+const addWheelHub = (builder, x: number, y: number, z: number, radius: number, color: number[], facing = 1) => {
   const points = [];
   for (let i = 0; i < 16; i++) {
     const angle = ((facing * i) / 16) * 6.2832;

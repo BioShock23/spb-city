@@ -74,7 +74,7 @@ const applySky = () => {
 };
 
 /** плавно ведёт небо к целевому */
-export function stepSky(dt) {
+export function stepSky(dt: number) {
   const goal = dayStateState.targetSky;
   const mixPart = 1 - Math.exp(-dt * 2.2);
   for (const field in currentSky) {
@@ -161,7 +161,7 @@ export function startWeather() {
 }
 
 /** меняет погоду и при нужде сезон */
-export function setWeather(weatherKind, isInstant) {
+export function setWeather(weatherKind: string, isInstant?) {
   if (weatherSkyModifiers[weatherKind]) {
     if ((weatherKind == 'rain' || weatherKind == 'storm') && timeOfDayPresets[dayStateState.timeOfDayKey].win) {
       dayStateState.timeOfDayKey = timeOfDayPresets[dayStateState.timeOfDayKey].night > 0.9 ? 'night' : 'dusk';
@@ -183,7 +183,7 @@ export function setWeather(weatherKind, isInstant) {
   }
 }
 
-export function setRain(shouldRain) {
+export function setRain(shouldRain?) {
   shouldRain = shouldRain ?? !dayStateState.isRaining;
   if (shouldRain != dayStateState.isRaining) {
     setWeather(shouldRain ? 'rain' : 'clear');

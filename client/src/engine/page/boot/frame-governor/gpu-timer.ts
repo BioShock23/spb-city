@@ -2,7 +2,7 @@
 import { pushLimited } from './frame-samples.ts';
 
 /** время видеокарты на кадр; ответ приходит через несколько кадров */
-export function createGpuTimer(gl, timerExt, gpuSamples) {
+export function createGpuTimer(gl, timerExt, gpuSamples: number[]) {
   const freeQueries = [];
   const pendingQueries = [];
   let activeQuery = null;

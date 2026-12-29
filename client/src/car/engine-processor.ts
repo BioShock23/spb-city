@@ -7,16 +7,16 @@ export const engineProcessor = () => {
 
   const createBank = (runs) => {
     const marks = runs.map((run) => Float64Array.from(run, (time) => time * sampleRate));
-    const speeds = marks.map((run) => Array.from(run.subarray(1), (mark, i) => (120 * sampleRate) / (mark - run[i])));
+    const speeds = marks.map((run: number[]) => Array.from(run.subarray(1), (mark, i) => (120 * sampleRate) / (mark - run[i])));
     const spots = speeds.flatMap((run, line) => run.map((_, cycle) => ({ line, cycle })));
     let last = null;
     return {
       marks,
-      pick(rpm, cycles) {
+      pick(rpm: number, cycles: number) {
         const rated = spots
           .filter(({ line, cycle }) => cycle + cycles <= speeds[line].length)
           .map((spot) => ({ spot, miss: Math.abs(speeds[spot.line][spot.cycle + (cycles >> 1)] / rpm - 1) }));
-        const best = rated.reduce((least, { miss }) => Math.min(least, miss), Infinity);
+        const best = rated.reduce((least: number, { miss }) => Math.min(least, miss), Infinity);
         const fit = rated.filter(({ spot, miss }) => miss <= best + NEAR && spot !== last);
         last = fit.length ? fit[Math.floor(Math.random() * fit.length)].spot : rated[0].spot;
         return last;
@@ -41,13 +41,13 @@ export const engineProcessor = () => {
       };
     }
 
-    sow(rpm) {
+    sow(rpm: number) {
       const half = Math.max(1, Math.round((SPAN * (0.8 + 0.4 * Math.random()) * rpm) / 120));
       this.grains.push({ from: this.next, half, spots: this.banks.map((bank) => bank.pick(rpm, half * 2)) });
       this.next += half;
     }
 
-    read(bank, { line, cycle }, phase) {
+    read(bank: number, { line, cycle }, phase: number) {
       const marks = this.banks[bank].marks[line];
       const whole = Math.floor(phase);
       const start = marks[cycle + whole];

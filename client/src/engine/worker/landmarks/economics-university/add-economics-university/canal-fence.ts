@@ -113,7 +113,7 @@ const measurePath = (fencePath) => {
   for (let i = 1; i < fencePath.length; i++) {
     lengths.push(lengths[i - 1] + vectorLength(fencePath[i][0] - fencePath[i - 1][0], fencePath[i][1] - fencePath[i - 1][1]));
   }
-  const pointAt = (distance) => {
+  const pointAt = (distance: number) => {
     let i = 0;
     for (; i < fencePath.length - 2 && distance > lengths[i + 1];) {
       i++;
@@ -125,7 +125,7 @@ const measurePath = (fencePath) => {
 };
 
 /** арка ограды: с решёткой или, посередине, с открытыми воротами */
-const addFenceArch = (mesh, spanLength, isGate) => {
+const addFenceArch = (mesh, spanLength: number, isGate: boolean) => {
   const solidCount = mesh.solids.length;
   mesh.arch(0, 0, -0.35, spanLength + 0.04, 4.35, 0.5, 3.9, 2.9, 15, bankYellow, {
     trimColor: bankWhite,
@@ -152,11 +152,11 @@ const addFenceArch = (mesh, spanLength, isGate) => {
 };
 
 /** ограда по одну сторону ворот: глухие стены и арки по очереди */
-const addArchedFence = (mesh, fencePath, sideIndex) => {
+const addArchedFence = (mesh, fencePath: number[][], sideIndex: number) => {
   const { pointAt, totalLength } = measurePath(fencePath);
   const firstArchCenter = sideIndex ? 16.6 : 17.95;
   const firstArchStart = firstArchCenter - archWidth / 2 - 2 * (archWidth + pierWidth);
-  const placeOnFence = (from, to, build) => {
+  const placeOnFence = (from: number, to: number, build) => {
     const start = pointAt(from);
     const end = pointAt(to);
     const spanLength = vectorLength(end[0] - start[0], end[1] - start[1]);
@@ -164,8 +164,8 @@ const addArchedFence = (mesh, fencePath, sideIndex) => {
     placeCampus(mesh, (start[0] + end[0]) / 2, (start[1] + end[1]) / 2, sideIndex ? heading + 180 : heading);
     build(spanLength);
   };
-  const addBlindWall = (from, to) =>
-    placeOnFence(from, to, (spanLength) => {
+  const addBlindWall = (from: number, to: number) =>
+    placeOnFence(from, to, (spanLength: number) => {
       mesh
         .box(0, 0, -0.35, spanLength + 0.04, 0.95, 0.86, 15, bankYellow)
         .box(0, 0.95, -0.35, spanLength + 0.04, 3.4, 0.8, 15, bankWhite)
@@ -181,7 +181,7 @@ const addArchedFence = (mesh, fencePath, sideIndex) => {
       addBlindWall(archStart, totalLength);
       break;
     }
-    placeOnFence(archStart, archEnd, (spanLength) => addFenceArch(mesh, spanLength, i == 2));
+    placeOnFence(archStart, archEnd, (spanLength: number) => addFenceArch(mesh, spanLength, i == 2));
     addBlindWall(archEnd, Math.min(archEnd + pierWidth, totalLength));
     if (archEnd + pierWidth >= totalLength) {
       break;

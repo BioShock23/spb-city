@@ -32,7 +32,7 @@ export function createClothMesh(parts, addMesh) {
   let minVertex = 0;
   let maxVertex = 0;
   let atlasJob = null;
-  const setSheetArt = (sheet, artKey, isMirrored) => {
+  const setSheetArt = (sheet, artKey: number, isMirrored) => {
     const [x, y, w, h] = clothAtlasRects[artKey];
     const uvAttribute = geometry.attributes.aT;
     for (let j = 0; j < sheet.rows; j++) {

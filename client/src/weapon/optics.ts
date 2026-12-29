@@ -8,7 +8,7 @@ export const createOptics = (game) => ({
   barrel: (place) => toWorld(game.camera, forwardOf(place), 0),
   axes: ({ turn }) => [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((axis) => toWorld(game.camera, rotate(axis, turn), 0)),
   /** Направление через точку экрана, сдвинутую от прицела. */
-  through(shift) {
+  through(shift: number[]) {
     const direction = toWorld(game.camera, [...shift, -1], 0);
     const length = Math.hypot(...direction);
     return direction.map((value) => value / length);

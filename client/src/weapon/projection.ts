@@ -34,7 +34,7 @@ export const toWorld = (camera, [x, y, z], w = 1) => {
 };
 
 /** Где в мире находится точка, которую игрок видит на оружии: у оружия и у мира разные углы обзора. */
-export const seenAt = (camera, lens, [x, y, z]) => {
+export const seenAt = (camera, lens: number[], [x, y, z]) => {
   const p = camera.projectionMatrix.elements;
   return toWorld(camera, [(x * lens[0]) / p[0], (y * lens[1]) / p[5], z]);
 };

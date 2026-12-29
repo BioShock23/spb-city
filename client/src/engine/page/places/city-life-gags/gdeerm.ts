@@ -189,7 +189,7 @@ export const gdeermScene = {
     const wowBubble = createThoughtSign(stage, 'О-о-о!', 1.5);
     const metroBubble = createThoughtSign(stage, 'А метро где?', 2.4);
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);
         const spinHeading =

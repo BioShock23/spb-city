@@ -43,7 +43,7 @@ export const noseScene = {
       },
       (noseMesh) => {
         const noseSkin = stage.color('#e39f80').concat(0);
-        const noseRing = (y, halfWidth, backDepth, frontDepth) =>
+        const noseRing = (y: number, halfWidth: number, backDepth: number, frontDepth: number) =>
           Array.from(
             {
               length: 12,
@@ -183,7 +183,7 @@ export const noseScene = {
       [15, 0.5, 0.1],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const elapsed = Math.max(0, time) + 1.2;
         const loopTime = elapsed % loopSeconds;
         const mirror = Math.floor(elapsed / loopSeconds) % 2 ? -1 : 1;

@@ -32,7 +32,7 @@ const withModules = (model, built) => {
   return { ...built, ...buildModules(model, built.magazine), openHand: data };
 };
 
-const shifted = (addHand, shift) => (bar) => addHand(({ at, ...shape }) => bar({ at: add(at, shift), ...shape }));
+const shifted = (addHand, shift: number[]) => (bar) => addHand(({ at, ...shape }) => bar({ at: add(at, shift), ...shape }));
 
 const pistolRightHand = (bar) => {
   bar({ at: [0.004, -0.045, 0.045], size: [0.044, 0.066, 0.056], bevel: 0.3, pitch: -0.3, color: SKIN });

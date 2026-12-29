@@ -22,14 +22,14 @@ const EVENTS = [
   ['pickup', undefined],
 ];
 
-const open = async (options, folder) => {
+const open = async (options?, folder?) => {
   const audio = createAudio(options);
   const sound = createGunSound(audio.context, { shots: audio.output, hands: audio.output }, folder);
   await sound.ready;
   await new Promise(setImmediate);
   return { ...audio, sound };
 };
-const playMany = (sound, times, ...event) => {
+const playMany = (sound, times: number, ...event: string[]) => {
   for (let i = 0; i < times; i++) sound.play(...event);
 };
 

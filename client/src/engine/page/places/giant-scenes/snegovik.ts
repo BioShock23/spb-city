@@ -50,7 +50,7 @@ export const snegovikScene = {
     const coalColor = linearColor('#17181a', 0.05);
     const bodyBone = scene.bone();
     const headBone = scene.bone();
-    const addSnowball = (builder, centerY, radius, seed) =>
+    const addSnowball = (builder, centerY: number, radius: number, seed: number) =>
       loftRings(
         builder,
         [...Array(13)].map((unusedRing, ringIndex) => {
@@ -67,7 +67,7 @@ export const snegovikScene = {
           }
           return ring;
         }),
-        (share, angle, point) => [
+        (share, angle, point: number[]) => [
           ...lerpColor(
             snowShadow,
             snowColor,
@@ -93,7 +93,7 @@ export const snegovikScene = {
             return [Math.cos(angle) * 4.7, 25.8 + 0.4 * Math.sin(angle), Math.sin(angle) * 4.7];
           }),
           1.25,
-          (share) => linearColor(Math.floor(share * 17) % 2 ? '#c4121a' : '#f4f2ea'),
+          (share: number) => linearColor(Math.floor(share * 17) % 2 ? '#c4121a' : '#f4f2ea'),
           8,
         );
         addTaperedTube(
@@ -104,7 +104,7 @@ export const snegovikScene = {
             [3.9, 16.5, 7.4],
           ],
           [1.2, 1.35, 1.5],
-          (share) => linearColor(Math.floor(share * 6) % 2 ? '#c4121a' : '#f4f2ea'),
+          (share: number) => linearColor(Math.floor(share * 6) % 2 ? '#c4121a' : '#f4f2ea'),
           8,
         );
       },
@@ -246,8 +246,8 @@ export const snegovikScene = {
       );
       shovelBuilder.box(0, -1.15, 0.04, 0.42, 0.5, 0.03, linearColor('#2f5bb7', 0.1));
     });
-    const shovelPose = (swing) => {
-      const mix = (from, to) => lerp(from, to, swing);
+    const shovelPose = (swing: number) => {
+      const mix = (from: number, to: number) => lerp(from, to, swing);
       return composePose(
         'relax',
         ...twoHandGrip(
@@ -293,7 +293,7 @@ export const snegovikScene = {
           }
           return ring;
         }),
-        (share, angle, point) => [...lerpColor(snowShadow, snowColor, 0.4 + 0.6 * point[1]), 0],
+        (share, angle, point: number[]) => [...lerpColor(snowShadow, snowColor, 0.4 + 0.6 * point[1]), 0],
       ),
     );
     const sneezeClods = [...Array(20)].map((unusedSneeze, sneezeIndex) =>
@@ -327,7 +327,7 @@ export const snegovikScene = {
     const JANITOR_Z = 27;
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = time < 0 ? 0 : time % 34;
         const lookDown = smoothStepPose(cycle, 4.5, 6) * (1 - smoothStepPose(cycle, 8.6, 9.4));
@@ -408,7 +408,7 @@ export const snegovikScene = {
         };
         const headGrip = [headMatrix.elements[12], headMatrix.elements[13] + 4, headMatrix.elements[14]];
         const carrying = cycle > 17.6 ? smoothStepPose(cycle, 18.4, 20) * (1 - smoothStepPose(cycle, 23.2, 24.6)) : 0;
-        const bendArm = (armChain, side) => {
+        const bendArm = (armChain, side: number) => {
           const shoulder = onBody(side * 6.4, 21.5, 0);
           const handPoint = lerpPoint(
             lerpPoint(onBody(side * 16, 27 + 2 * Math.sin(clock * 1.1 + side), 3), onBody(side * 3, 29, 7), inhale),

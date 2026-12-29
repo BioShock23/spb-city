@@ -19,7 +19,7 @@ const girlPaths = [
 ];
 
 /** ставит человека на ломаный путь, false: путь пройден */
-const walkAlongPath = (walker, path, distance) => {
+const walkAlongPath = (walker, path, distance: number) => {
   let segment = 0;
   for (; segment < path.length - 2; segment++) {
     const segmentLength = vectorLength(path[segment + 1][0] - path[segment][0], path[segment + 1][1] - path[segment][1]);
@@ -40,7 +40,7 @@ const walkAlongPath = (walker, path, distance) => {
 export const animatePassingGirls = ({ passingGirls }, { cycleTime }) => {
   const stopDistance = 12.5;
   const girlTime = cycleTime;
-  passingGirls.forEach((girl, girlIndex) => {
+  passingGirls.forEach((girl, girlIndex: number) => {
     const stopTime = 1 + stopDistance / 1.35;
     const walked = girlTime < stopTime ? girlTime * 1.35 : girlTime < stopTime + 4.4 ? stopTime * 1.35 : (girlTime - 4.4) * 1.35;
     const isStopped = girlTime >= stopTime && girlTime < stopTime + 4.4;

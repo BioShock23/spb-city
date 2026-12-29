@@ -52,7 +52,7 @@ export const cancelJump = () => {
   }
 };
 
-export function jumpWhenReady(x, y, onReady) {
+export function jumpWhenReady(x: number, y: number, onReady) {
   if (frameStats) {
     frameStats.note('jump');
   }
@@ -68,7 +68,7 @@ export function jumpWhenReady(x, y, onReady) {
 }
 
 /** проверяет готовность места и завершает перенос */
-export function stepJump(dt) {
+export function stepJump(dt: number) {
   if (!placementState.pendingJump) {
     return;
   }
@@ -142,7 +142,7 @@ export const player = {
   g: 0.15,
 };
 
-export let flyVelocity;
+export let flyVelocity: Vector3;
 
 export function resetFlight() {
   flyVelocity = new Vector3();
@@ -150,7 +150,7 @@ export function resetFlight() {
 
 /** поворачивает игрока от близкой стены к простору */
 function turnToOpenView() {
-  const freeDistance = (angle) => {
+  const freeDistance = (angle: number) => {
     let distance = 2;
     for (
       ;
@@ -208,7 +208,7 @@ export function stepAwayFromWalls() {
 }
 
 /** ставит игрока в точку, ищет свободное место рядом */
-export function placePlayer(x, y, yawDegrees, flyHeight) {
+export function placePlayer(x, y, yawDegrees: number, flyHeight?) {
   const requestedX = x;
   const requestedY = y;
   if (!flyHeight && (isInsideBuilding(x, y) || isInsideLandmark(x, y))) {
@@ -295,7 +295,7 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
   updateHud();
 }
 
-export const requestMode = (mode) => {
+export const requestMode = (mode: string) => {
   if (isCarried(placementState.playerMode) || !hooks.allows(mode, placementState.playerMode)) {
     return;
   }
@@ -311,7 +311,7 @@ export const requestMode = (mode) => {
 };
 
 /** меняет режим передвижения и расставляет игрока */
-export function setPlayerMode(mode) {
+export function setPlayerMode(mode: string) {
   if (placementState.playerMode == 'sub') {
     return leaveMetro(mode);
   }
@@ -396,7 +396,7 @@ export function goToPlace(place) {
       const placeX = place.x;
       const placeY = place.y;
       const distance = vectorLength(viewpoint[0] - placeX, viewpoint[1] - placeY);
-      const isStandable = (x, y) => {
+      const isStandable = (x: number, y: number) => {
         const pushedPoint = pushOutOfWalls(x, y, 0.8);
         return (
           !isInsideBuilding(x, y) &&
@@ -405,7 +405,7 @@ export function goToPlace(place) {
           vectorLength(pushedPoint[0] - x, pushedPoint[1] - y) < 0.02
         );
       };
-      const isHiddenByTrees = (stepBack) => {
+      const isHiddenByTrees = (stepBack: number) => {
         const x = placeX + (viewpoint[0] - placeX) * stepBack;
         const y = placeY + (viewpoint[1] - placeY) * stepBack;
         const directionX = (placeX - viewpoint[0]) / distance;
@@ -472,7 +472,7 @@ export function goToPlace(place) {
 }
 
 /** ближайшее место без стен, воды, дорог и сценок */
-export const findClearSpot = (centerX, centerY, clearRadius) => {
+export const findClearSpot = (centerX: number, centerY: number, clearRadius: number) => {
   for (let radius = 0; radius < 90; radius += 4) {
     for (let angle = 0; angle < 6.28; angle += radius ? 4 / radius : 7) {
       const x = centerX + Math.cos(angle) * radius;
@@ -532,7 +532,7 @@ export const findClearSpot = (centerX, centerY, clearRadius) => {
   return null;
 };
 
-const squaredDistanceToSegment = (segment, x, y) => {
+const squaredDistanceToSegment = (segment, x: number, y: number) => {
   const dx = segment[2] - segment[0];
   const dy = segment[3] - segment[1];
   const t = clamp(((x - segment[0]) * dx + (y - segment[1]) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1);
@@ -554,7 +554,7 @@ export function goToNearestFind() {
 }
 
 /** ставит игрока на улице лицом к дому */
-export function goToBuilding(buildingIndex) {
+export function goToBuilding(buildingIndex: number) {
   const addressSpot = getAddressLocator().spot(buildingIndex);
   if (addressSpot) {
     return jumpWhenReady(addressSpot.x, addressSpot.y, () => {
@@ -609,7 +609,7 @@ export function goToBuilding(buildingIndex) {
       break;
     }
   }
-  const isPathClear = (startX, startY, endX, endY) => {
+  const isPathClear = (startX: number, startY: number, endX: number, endY: number) => {
     const pathLength = vectorLength(endX - startX, endY - startY);
     for (let passed = 0; passed < pathLength - 1; passed += 1.5) {
       if (isInsideBuilding(startX + ((endX - startX) * passed) / pathLength, startY + ((endY - startY) * passed) / pathLength)) {

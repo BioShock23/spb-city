@@ -3,7 +3,7 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** поиск ближайшей к точке проезжей дороги */
 export function createNearestRoadFinder(roads) {
-  return (x, y, maxDistance) => {
+  return (x: number, y: number, maxDistance) => {
     let best = maxDistance;
     let found = null;
     for (const road of roads) {
@@ -39,7 +39,7 @@ export function createNearestRoadFinder(roads) {
 
 /** проверка: точка на проезжей части */
 export function createRoadwayTest(roads) {
-  return (x, y) => {
+  return (x: number, y: number) => {
     for (const road of roads) {
       if (road.roadClass > 4) {
         continue;

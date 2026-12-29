@@ -40,12 +40,12 @@ export const createPhysicsYard = ({ water = null } = {}) => {
       body.curbOffset = CURB_X;
       body.sidewalkHeight = 0.15;
     },
-    water: (x, z) => water + Math.sin(x * 0.7 + z * 0.4) * 0.1,
-    flow(x, z) {
+    water: (x: number, z: number) => water + Math.sin(x * 0.7 + z * 0.4) * 0.1,
+    flow(x: number, z: number) {
       environment.flowX = 0.5 + z * 0.02;
       environment.flowZ = -0.3 + x * 0.02;
     },
-    isWater: (x) => x < 3,
+    isWater: (x: number) => x < 3,
     splash: (body, level, speed) => events.push(['splash', world.bodies.indexOf(body), level, speed]),
     hit: (body, other, x, y, z, nx, ny, nz, speed) =>
       events.push(['hit', world.bodies.indexOf(body), other ? world.bodies.indexOf(other) : -1, x, y, z, nx, ny, nz, speed]),
@@ -55,7 +55,7 @@ export const createPhysicsYard = ({ water = null } = {}) => {
     world,
     environment,
     events,
-    put(kind, x, y, z, [heading, pitch, roll] = [0, 0, 0]) {
+    put(kind: string, x: number, y: number, z: number, [heading, pitch, roll] = [0, 0, 0]) {
       const body = world.add(looseBodyTypes[kind][0]).yaw(heading, pitch, roll).put(x, y, z);
       body.on = true;
       body.wake();
@@ -66,7 +66,7 @@ export const createPhysicsYard = ({ water = null } = {}) => {
       world.joints.push(joint);
       return joint;
     },
-    run(steps, { maxAwake = 120, every = 40, before = () => {} } = {}) {
+    run(steps: number, { maxAwake = 120, every = 40, before = () => {} } = {}) {
       const samples = [];
       for (let step = 1; step <= steps; step++) {
         before(step);

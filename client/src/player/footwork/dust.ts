@@ -6,7 +6,7 @@ const SNOW = { size: 0.1, life: 0.6, gravity: 3, color: [0.86, 0.89, 0.95], alph
 /** Пыль или снег из-под ног во время подката. */
 export const createDust = (game) => {
   let owed = 0;
-  return (dt, [vx, vy]) => {
+  return (dt: number, [vx, vy]) => {
     owed += dt * RATE;
     const count = Math.floor(owed);
     if (!count) return;

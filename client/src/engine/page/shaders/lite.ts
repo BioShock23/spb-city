@@ -57,7 +57,7 @@ void main(){${clipBelowGlsl}vec3 N=normalize(vN),V=normalize(uCam-vP),c=vK.rgb,a
  O=vec4(fog(l1(c,N,1.)+a+mix(uAmbB,uHr2,smoothstep(-.1,.3,reflect(-V,N).y))*r*.8,vP),1);}`;
 
 /** строит лёгкий шейдер листвы из обычного */
-export const makeLiteFoliageFragment = (source) =>
+export const makeLiteFoliageFragment = (source: string) =>
   source.slice(0, source.indexOf('/* fr:')) +
   `
 in vec3 vP,vN;in vec4 vK;in vec2 vT;flat in vec4 vS;out vec4 O;uniform sampler2D uTa;uniform float uMs;${liteLightGlsl}
@@ -78,7 +78,7 @@ void main(){${clipBelowGlsl}vec3 c=vK.rgb;float w=vK.w;if(vT.x<-1.5)w=0.;else if
  bool g=w>1.;float A=g&&!f?(w-1.)*k:g?w-1.:w*k;if(A<.004)discard;O=vec4(fog(g?c*mix(1.2,3.2,uNight):l1(c,N,1.)+c*uNight*.12,vP),A);}`;
 
 /** вырезает разметку из общего шейдера в лёгкий */
-export const makeLiteDecalFragment = (source, decalGlsl) => {
+export const makeLiteDecalFragment = (source, decalGlsl: string) => {
   const start = source.indexOf(' else if(m==5){');
   const end = source.indexOf('#elif defined(LM)', start);
   if (start < 0 || end < 0) {

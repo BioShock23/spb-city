@@ -8,13 +8,13 @@ const IDLE_AFTER = 2500;
 
 const CROSS = '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
 
-const createElement = (tag, id, html = '') => {
+const createElement = (tag: string, id: string, html = '') => {
   const element = Object.assign(document.createElement(tag), { id, hidden: true });
   element.innerHTML = html;
   return element;
 };
 
-const slotButton = (name, i) => (name
+const slotButton = (name: number, i: number) => (name
   ? `<button data-weapon="${name}" aria-label="${WEAPONS[name].title}">${ICONS[name]}<kbd>${i + 1}</kbd></button>`
   : `<div class="free" aria-label="Свободное место"><i></i><kbd>${i + 1}</kbd></div>`);
 
@@ -45,7 +45,7 @@ export const createHud = () => {
   const fit = createElement('div', 'fit', '<span>обвес</span><kbd>X</kbd>');
   let [selected, carried, changedAt, counted, marked] = [undefined, '', 0, '', ''];
 
-  const showSlots = (slots) => {
+  const showSlots = (slots: number[]) => {
     if (carried === slots.join()) return;
     [carried, selected] = [slots.join(), undefined];
     list.innerHTML = slots.map(slotButton).join('');
@@ -58,10 +58,10 @@ export const createHud = () => {
     canvas,
     list,
     loot,
-    showWeapon(active) {
+    showWeapon(active: boolean) {
       canvas.hidden = crosshair.hidden = !active;
     },
-    showList(visible, slots, name, now) {
+    showList(visible: boolean, slots, name, now: number) {
       list.hidden = !visible;
       showSlots(slots);
       if (selected !== name) {
@@ -71,7 +71,7 @@ export const createHud = () => {
       list.classList.toggle('idle', now - changedAt > IDLE_AFTER);
     },
     /** Напоминает, что на это оружие вешаются модули. */
-    showFit(visible) {
+    showFit(visible: boolean) {
       fit.hidden = !visible;
     },
     showKits({ count, offered }) {
@@ -84,7 +84,7 @@ export const createHud = () => {
     hideCounter() {
       counter.hidden = true;
     },
-    showCounter(name, { loaded, reserve }, reloading, capacity = WEAPONS[name].capacity) {
+    showCounter(name, { loaded, reserve }, reloading: boolean, capacity = WEAPONS[name].capacity) {
       counter.hidden = false;
       const text = `${loaded}/${reserve}/${reloading}/${name}/${capacity}`;
       if (counted === text) return;
@@ -98,7 +98,7 @@ export const createHud = () => {
     hideCrate() {
       crate.hidden = true;
     },
-    showCrate(name, [across, up], distance) {
+    showCrate(name: string, [across, up], distance: number) {
       crate.hidden = false;
       if (marked !== name) crate.children[0].innerHTML = ICONS[(marked = name)];
       crate.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
@@ -113,7 +113,7 @@ export const createHud = () => {
       loot.classList.toggle('news', !ready);
       if (loot.children[1].textContent !== text) loot.children[1].textContent = text;
     },
-    showCrosshair(opacity, gap) {
+    showCrosshair(opacity: number, gap: number) {
       crosshair.style.opacity = opacity;
       crosshair.style.setProperty('--gap', `${gap.toFixed(1)}px`);
     },

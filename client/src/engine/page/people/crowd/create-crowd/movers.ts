@@ -12,7 +12,7 @@ export function createMovers() {
       count: moverCount,
     }),
     /** legScale: рост человека, 0 вдали: там ноги между расчётами стоят */
-    add(person, mesh, offset, clip, legScale) {
+    add(person, mesh, offset: number, clip, legScale: number) {
       const mover =
         movers[moverCount] ||
         (movers[moverCount] = {
@@ -34,7 +34,7 @@ export function createMovers() {
       mover.framesPerSecond = legScale ? (speed / (legScale * clip.strideLength * Math.max(person.walkAmount, 0.45))) * clip[0] : 0;
       mover.lastFrame = clip.firstFrame + clip[0];
     },
-    glide(dt) {
+    glide(dt: number) {
       for (let i = 0; i < moverCount; i++) {
         const mover = movers[i];
         const buffer = mover.mesh.D;

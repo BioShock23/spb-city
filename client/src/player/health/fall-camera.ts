@@ -8,7 +8,7 @@ export const createFallCamera = (game, onFoot) => {
   let fallen = 0;
   return {
     get fallen() { return fallen; },
-    step(dt, dead) {
+    step(dt: number, dead) {
       fallen = dead ? fallen + (1 - fallen) * (1 - Math.exp(-dt * SPEED)) : 0;
     },
     apply(view) {

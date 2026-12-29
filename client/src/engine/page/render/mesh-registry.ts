@@ -30,7 +30,7 @@ export function startScene() {
 
 export const meshes = [];
 
-const materialSortRank = (vertex, defines) =>
+const materialSortRank = (vertex: string, defines) =>
   vertex === wallVertex
     ? defines.includes('CORN')
       ? 1

@@ -6,7 +6,7 @@ export const { PI, cos, sin, hypot, atan2, round, max, min } = Math;
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
-const placeAlongSegment = (builder, start, end) => {
+const placeAlongSegment = (builder, start: number[], end: number[]) => {
   builder.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, atan2(end[1] - start[1], end[0] - start[0]) * DEGREES_PER_RADIAN);
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
@@ -69,7 +69,7 @@ for (const facade of ['N', 'S']) {
   }
 }
 
-export const placeAtFacade = (builder, facade) => {
+export const placeAtFacade = (builder, facade: string) => {
   if (facade == 'E') {
     return placeAtEastFacade(builder);
   }
@@ -111,7 +111,7 @@ for (const [x, z] of rotundaColumns) {
   palaceColumns.push(['E', x, z]);
 }
 
-const buildBalustradeRun = (builder, startX, endX, baseY, z, sectionCount) => {
+const buildBalustradeRun = (builder, startX: number, endX: number, baseY: number, z: number, sectionCount?) => {
   const runLength = endX - startX;
   sectionCount = sectionCount || max(1, round(runLength / 2.6));
   for (let i = 0; i <= sectionCount; i++) {
@@ -122,7 +122,7 @@ const buildBalustradeRun = (builder, startX, endX, baseY, z, sectionCount) => {
 };
 
 /** ваза с ручками на постаменте */
-const buildVaseOnPedestal = (builder, x, z, pedestalHeight) => {
+const buildVaseOnPedestal = (builder, x: number, z: number, pedestalHeight: number) => {
   builder
     .box(x, 0, z, 1.5, pedestalHeight, 1.5, 2, plinthStone)
     .box(x, pedestalHeight - 0.14, z, 1.66, 0.16, 1.66, 15, whiteStone)
@@ -173,7 +173,7 @@ const buildVaseOnPedestal = (builder, x, z, pedestalHeight) => {
 };
 
 /** прямой марш ступеней */
-const buildSteps = (builder, leftX, rightX, startZ, topY, stepCount, treadDepth, riserHeight) => {
+const buildSteps = (builder, leftX: number, rightX: number, startZ: number, topY: number, stepCount: number, treadDepth: number, riserHeight: number) => {
   for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
     const stepY = topY - (stepIndex + 1) * riserHeight;
     const stepZ = startZ + (stepIndex + 1) * treadDepth;
@@ -304,7 +304,7 @@ function* buildElaginPalace(builder) {
   placeAtEastFacade(builder);
   for (let rotundaIndex = -3; rotundaIndex < 4; rotundaIndex++) {
     const rotundaAngle = rotundaIndex * 0.42;
-    const arcPoint = (arcRadius, arcOffset) => [
+    const arcPoint = (arcRadius: number, arcOffset: number) => [
       rotundaX + sin(rotundaAngle + arcOffset / arcRadius) * arcRadius,
       rotundaZ + cos(rotundaAngle + arcOffset / arcRadius) * arcRadius,
     ];
@@ -446,7 +446,7 @@ function* buildElaginPalace(builder) {
       const t = sectionIndex / 9;
       const angle = 0.215 + t * 0.6;
       const rampY = 2 * (1 - t) + 0.02;
-      const rampPoint = (radius) => [side * sin(angle) * radius, 49.5 - cos(angle) * radius + 0];
+      const rampPoint = (radius: number) => [side * sin(angle) * radius, 49.5 - cos(angle) * radius + 0];
       const outerPoint = rampPoint(50.6);
       const innerPoint = rampPoint(45.4);
       const section = [outerPoint, innerPoint, rampY];
@@ -555,7 +555,7 @@ export const birdFeeders = [
 ];
 
 /** построитель деревянной кормушки в точке */
-const makeBirdFeeder = (x, y) =>
+const makeBirdFeeder = (x: number, y: number) =>
   function* (builder) {
     const woodColor = [150, 104, 62];
     const darkWoodColor = [92, 64, 40];
@@ -620,7 +620,7 @@ const makeBirdFeeder = (x, y) =>
         const endAngle = startAngle + PI / 4;
         const holeZ = face * 0.202;
         const holeColor = [28, 22, 18];
-        const holeVertex = (localX, localY) => builder.addVertex(localX, localY, holeZ, 0, 0, face, 15, holeColor, localX, localY);
+        const holeVertex = (localX: number, localY: number) => builder.addVertex(localX, localY, holeZ, 0, 0, face, 15, holeColor, localX, localY);
         const triangle = [
           holeVertex(0, 1.72),
           holeVertex(cos(startAngle) * 0.085, 1.72 + sin(startAngle) * 0.085),

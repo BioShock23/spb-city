@@ -112,15 +112,15 @@ const describeRendering = () => ({
   leanMode,
   wkSet: setLeanMode,
   plainShadowMode,
-  lmFull: (isFullDetail) => {
+  lmFull: (isFullDetail: number) => {
     landmarkLodState.isFullDetailForced = isFullDetail;
     visibilityState[3] = -1;
   },
-  lmBad: (isCoarsest) => {
+  lmBad: (isCoarsest: number) => {
     landmarkLodState.isCoarsestForced = isCoarsest;
     visibilityState[3] = -1;
   },
-  watch: (isWatching) => {
+  watch: (isWatching: boolean) => {
     qualityLevelState.isWatchingStats = isWatching;
     renderer.info.autoReset = !isWatching;
   },
@@ -134,11 +134,11 @@ const describeRendering = () => ({
   },
   postPipeline,
   sharedUniforms,
-  applyQuality: (level) => {
+  applyQuality: (level: number) => {
     applyQuality(level);
     updateHud();
   },
-  setG: (settingKey, settingValue) => {
+  setG: (settingKey, settingValue: number) => {
     const result = setSetting(settingKey, settingValue, requestedQuality);
     applySettingChange(settingKey);
     return result;
@@ -191,7 +191,7 @@ const describeRendering = () => ({
   get horizonOcclusion() {
     return horizonOcclusion;
   },
-  setResolutionScale: (scale) => {
+  setResolutionScale: (scale: number) => {
     qualityLevelState.resolutionScale = scale;
     resizeRender();
   },
@@ -238,12 +238,12 @@ const describeCity = (loading) => ({
   ground: groundHeightAt,
   streetAt: streetNameAt,
   houseAt: addressInFront,
-  onRd: (x, y) => roadDirectionAt(x, y),
+  onRd: (x: number, y: number) => roadDirectionAt(x, y),
   isNavigable: canBoatBeAt,
   get waterLevel() {
     return floodState.waterLevel;
   },
-  setFloodInstantly: (level) => {
+  setFloodInstantly: (level: number) => {
     floodState.isFlooding = level > 0;
     floodState.waterLevel = level > 0 ? FLOOD_WATER_LEVEL : NORMAL_WATER_LEVEL;
     sharedUniforms.uWl.value = floodState.waterLevel;
@@ -256,7 +256,7 @@ const describeCity = (loading) => ({
   get bridgeRaised() {
     return groundHeightState.isBridgeRaisedByPlayers;
   },
-  bridge: (openness) => {
+  bridge: (openness: number) => {
     groundHeightState.bridgeRaise = groundHeightState.bridgeRaiseGoal = openness;
   },
   landmarkLabels,
@@ -361,7 +361,7 @@ const describePlayer = () => ({
     placementState.pressedKeys = keys;
   },
   move: movePlayer,
-  step: (stepCount) => {
+  step: (stepCount: number) => {
     for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
       movePlayer(1 / 60);
     }

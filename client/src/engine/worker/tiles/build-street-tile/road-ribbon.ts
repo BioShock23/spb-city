@@ -7,11 +7,11 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** рисует ленту вдоль линии: рвёт её на переходах и въездах в туннель, кладёт на мост */
 export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
-  const crossingPoints = cityEnabled ? roadCtl.gaps(roads) : (workerCityState.pointsByTile.get(tile) || []).filter((node) => node[0] == 3).map((node) => [node[1], node[2]]);
+  const crossingPoints = cityEnabled ? roadCtl.gaps(roads) : (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 3).map((node) => [node[1], node[2]]);
   const centerX = originX + 250;
   const centerY = originY + 250;
   const bridgeCeiling = tileBridgeCeiling(tile);
-  return (path, heights, width, material, color, lift, junctionTrim, deckTop) => {
+  return (path, heights, width: number, material: number, color, lift, junctionTrim: number, deckTop: number) => {
     const pointCount = path.length / 2;
     const isDraped = heights && !(deckTop > 2.7) && bridgeCeiling;
     const offsets = isDraped && width > 4 ? [0.5, 0.25, 0, -0.25, -0.5] : [0.5, -0.5];
@@ -77,7 +77,7 @@ export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
         if (isPrevJunction) {
           strip = [];
         }
-        const pointAt = (distance) => [
+        const pointAt = (distance: number) => [
           prevX + ((x - prevX) * distance) / segmentLength,
           prevY + ((y - prevY) * distance) / segmentLength,
           prevZ + ((z - prevZ) * distance) / segmentLength,
@@ -133,7 +133,7 @@ function fadeStripEnds(strip) {
   const endDistance = strip[strip.length - 1][3];
   const taper = Math.min(7, (endDistance - startDistance) * 0.45);
   const refined = [];
-  strip.forEach((point, i) => {
+  strip.forEach((point: number[], i: number) => {
     if (i) {
       const previous = strip[i - 1];
       for (const cut of [startDistance + taper, endDistance - taper]) {

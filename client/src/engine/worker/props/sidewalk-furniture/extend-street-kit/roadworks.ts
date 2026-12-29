@@ -4,11 +4,11 @@ import { localFrame } from './primitives.ts';
 /** огороженная яма дорожных работ с конусами */
 export const createRoadworks =
   ({ builder, addBox, addCylinder, addPanel }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw: number, seed) => {
     const frame = localFrame(x, y, yaw);
     const red = [204, 46, 36];
     const white = [236, 234, 228];
-    const addBarrier = (along, across, turn, halfWidth) => {
+    const addBarrier = (along: number, across: number, turn: number, halfWidth: number) => {
       const center = frame(along, across);
       const angle = yaw + turn;
       for (const railZ of [0.45, 0.85]) {

@@ -26,15 +26,15 @@ import { lerp } from '../../shared/math/scalar.ts';
 export const darkTrimColor = [0.055, 0.056, 0.06, 0.5];
 
 export const reflectiveUv =
-  (materialCode, amount = 0) =>
+  (materialCode: number, amount = 0) =>
   (u, v) => [u, v, amount, materialCode];
 
-export const addEllipsoid = (mesh, x, y, z, rx, ry, rz, material, lonSegments = 8, latSegments = 5) =>
+export const addEllipsoid = (mesh, x: number, y: number, z: number, rx: number, ry: number, rz: number, material: number[], lonSegments = 8, latSegments = 5) =>
   addLoftSurface(
     mesh,
     linspace(0, 2 * PI, lonSegments),
     linspace(-PI / 2 + 0.02, PI / 2 - 0.02, latSegments),
-    (lon, lat) => [
+    (lon: number, lat: number) => [
       x + cosCarModels(lon) * cosCarModels(lat) * rx,
       y + sinCarModels(lat) * ry,
       z + sinCarModels(lon) * cosCarModels(lat) * rz,
@@ -48,12 +48,12 @@ const mirrorSides = (build) => {
   build(-1);
 };
 
-const makeUv = (materialCode, amount) => (u, v) => [u, v, amount, materialCode];
+const makeUv = (materialCode: number, amount: number) => (u, v) => [u, v, amount, materialCode];
 
 /** швы дверей, ручки и молдинги на боках */
-const addSideDetails = (body, seamZs, handleZs, beltY = 0.83) => {
+const addSideDetails = (body, seamZs, handleZs: number[], beltY = 0.83) => {
   if (!body.isLow) {
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       for (const seamZ of seamZs) {
         body.seam(side, seamZ);
       }
@@ -87,14 +87,14 @@ const addFrontFace = (body, spec) => {
   const { frontEnd: front, addEndPanel: addPanel, isLow } = body;
   const [lampX0, lampX1, lampY0, lampY1, lensAmount, topGap = 0.022] = spec.headlight;
   const topAt = (x) => front.top(x) - topGap;
-  const bottomAt = (x) => lerp(lampY0, lampY1, (abs(x) - lampX0) / (lampX1 - lampX0));
-  mirrorSides((side) => {
+  const bottomAt = (x: number) => lerp(lampY0, lampY1, (abs(x) - lampX0) / (lampX1 - lampX0));
+  mirrorSides((side: number) => {
     if (!isLow) {
       addPanel(
         front,
         side * (lampX0 - 0.018),
         side * min(1, lampX1 + 0.012),
-        (x) => bottomAt(x) - 0.012,
+        (x: number) => bottomAt(x) - 0.012,
         (x) => topAt(x) + 0.004,
         glassSealColor,
         0.003,
@@ -114,14 +114,14 @@ const addFrontFace = (body, spec) => {
     const [intakeHalfWidth, intakeY0, intakeY1] = spec.airIntake;
     addPanel(front, -intakeHalfWidth, intakeHalfWidth, intakeY0, intakeY1, reflectiveUv(0.58, 0.1), 0.01, 6, 4);
     if (!isLow && spec.fogLight) {
-      mirrorSides((side) => {
+      mirrorSides((side: number) => {
         const [fogX0, fogX1, fogY0, fogY1] = spec.fogLight;
         addPanel(
           front,
           side * fogX0,
           side * fogX1,
           fogY0,
-          (x) => lerp(fogY1 - 0.075, fogY1, (abs(x) - fogX0) / (fogX1 - fogX0)),
+          (x: number) => lerp(fogY1 - 0.075, fogY1, (abs(x) - fogX0) / (fogX1 - fogX0)),
           glassSealColor,
           0.01,
           3,
@@ -144,7 +144,7 @@ const addFrontFace = (body, spec) => {
       9,
       1,
     );
-    mirrorSides((side) =>
+    mirrorSides((side: number) =>
       addPanel(front, side * min(0.985, lampX1), side, spec.headlight[3] - 0.005, spec.headlight[3] + 0.003, seamColor, 0.004, 1, 1),
     );
     if (spec.claddingTop) {
@@ -152,12 +152,12 @@ const addFrontFace = (body, spec) => {
     }
     const hoodHalfWidth = 0.88 * body.halfWidthAt(body.zFront) * body.topWidthFactor;
     const hoodStartZ = body.spec.cab.hoodBase[0] - 0.16;
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       addLoftSurface(
         body.mesh,
         [-0.005, 0.005],
         linspace(hoodStartZ, body.zFront + 0.02, body.isMedium ? 4 : 8),
-        (u, z) => body.top(z, side * (hoodHalfWidth * lerp(1.03, 1, (z - hoodStartZ) / (body.zFront - hoodStartZ)) + u)),
+        (u: number, z: number) => body.top(z, side * (hoodHalfWidth * lerp(1.03, 1, (z - hoodStartZ) / (body.zFront - hoodStartZ)) + u)),
         seamColor,
         [0, 0.2, 1],
         0.003,
@@ -171,14 +171,14 @@ const addFrontFace = (body, spec) => {
 const addRearFace = (body, spec) => {
   const { rearEnd: rear, addEndPanel: addPanel, isLow } = body;
   const [lampX0, lampX1, lampY0, lampY1, lensAmount] = spec.taillight;
-  mirrorSides((side) => {
+  mirrorSides((side: number) => {
     if (!isLow) {
       addPanel(
         rear,
         side * (lampX0 - 0.015),
         side * min(1, lampX1 + 0.01),
-        (x) => resolveValue(lampY0, abs(x)) - 0.01,
-        (x) => resolveValue(lampY1, abs(x)) + 0.01,
+        (x: number) => resolveValue(lampY0, abs(x)) - 0.01,
+        (x: number) => resolveValue(lampY1, abs(x)) + 0.01,
         glassSealColor,
         0.003,
         5,
@@ -188,8 +188,8 @@ const addRearFace = (body, spec) => {
       rear,
       side * lampX0,
       side * lampX1,
-      (x) => resolveValue(lampY0, abs(x)),
-      (x) => resolveValue(lampY1, abs(x)),
+      (x: number) => resolveValue(lampY0, abs(x)),
+      (x: number) => resolveValue(lampY1, abs(x)),
       makeUv(0.96, lensAmount),
       0.007,
       5,
@@ -208,12 +208,12 @@ const addRearFace = (body, spec) => {
   }
   if (spec.b) {
     addPanel(rear, -1, 1, spec.b, spec.b + 0.008, seamColor, 0.004, 10, 1);
-    mirrorSides((side) =>
+    mirrorSides((side: number) =>
       addLoftSurface(
         body.mesh,
         [-0.004, 0.004],
         linspace(spec.b, resolveValue(lampY0, spec.trunkSeamX) - 0.01, 3),
-        (u, t) => rear(side * spec.trunkSeamX + u * 0.8, t),
+        (u: number, t) => rear(side * spec.trunkSeamX + u * 0.8, t),
         seamColor,
         [0, 0.6, 0],
         0.007,
@@ -223,11 +223,11 @@ const addRearFace = (body, spec) => {
   if (spec.trunkHandle) {
     addPanel(rear, -spec.trunkHandle[0], spec.trunkHandle[0], spec.trunkHandle[1], spec.trunkHandle[2], glassSealColor, 0.003, 5);
   }
-  mirrorSides((side) =>
+  mirrorSides((side: number) =>
     addPanel(rear, side * 0.6, side * 0.86, spec.r || 0.36, (spec.r || 0.36) + 0.035, [0.4, 0.016, 0.012, 0.5], 0.009, 2),
   );
   if (spec.hasExhaust !== 0) {
-    mirrorSides((side) =>
+    mirrorSides((side: number) =>
       body.mesh.cylinder(
         side * 0.5,
         body.floorHeight - 0.02,
@@ -243,22 +243,22 @@ const addRearFace = (body, spec) => {
   }
 };
 
-const addRoofAntenna = (mesh, body, z) => {
+const addRoofAntenna = (mesh, body, z: number) => {
   if (!body.isLow) {
     const roofY = body.roofY(z);
     addSuperEllipsoid(mesh, 0, roofY + 0.02, z, 0.022, 0.035, 0.085, body.paint, 8, 4, 0.8, -0.05);
   }
 };
 
-const addRoofRails = (mesh, body, zFrom, zTo, x, material) => {
+const addRoofRails = (mesh, body, zFrom: number, zTo: number, x: number, material: number[]) => {
   if (!body.isLow) {
-    mirrorSides((side) => {
-      const roofAt = (z) => body.roofY(z) - 0.004;
+    mirrorSides((side: number) => {
+      const roofAt = (z: number) => body.roofY(z) - 0.004;
       addLoftSurface(
         mesh,
         linspace(zFrom, zTo, 6),
         [0, PI / 2, PI],
-        (z, angle) => [
+        (z: number, angle: number) => [
           side * (x + cosCarModels(angle) * 0.018),
           roofAt(z) + 0.012 + sinCarModels(angle) * 0.026 + 0.012 * sinCarModels(((z - zFrom) / (zTo - zFrom)) * PI),
           z,
@@ -273,7 +273,7 @@ const addRoofRails = (mesh, body, zFrom, zTo, x, material) => {
   }
 };
 
-const addBodyCladding = (body, height, material = claddingColor) => {
+const addBodyCladding = (body, height: number, material = claddingColor) => {
   mirrorSides((side) => {
     body.strip(
       side,
@@ -291,7 +291,7 @@ const addBodyCladding = (body, height, material = claddingColor) => {
   });
 };
 
-const doorSeamCurve = (zBottom, zTop) =>
+const doorSeamCurve = (zBottom: number, zTop: number) =>
   monotoneSpline([
     [0, zBottom],
     [0.3, zBottom - 0.005],
@@ -376,7 +376,7 @@ const sedanSpec = {
       claddingTop: 0.235,
     });
     addRearFace(body, {
-      taillight: [0.48, 0.99, (x) => 0.79 - 0.04 * (x - 0.5), (x) => 0.955 + 0.01 * x, 0],
+      taillight: [0.48, 0.99, (x: number) => 0.79 - 0.04 * (x - 0.5), (x: number) => 0.955 + 0.01 * x, 0],
       plateY: 0.66,
       b: 0.585,
       trunkSeamX: 0.42,
@@ -446,7 +446,7 @@ const largeSedanSpec = {
       claddingTop: 0.215,
     });
     addRearFace(body, {
-      taillight: [0.3, 0.99, (x) => 0.83 - 0.05 * (x - 0.5), (x) => 0.955 + 0.008 * x, 0.1],
+      taillight: [0.3, 0.99, (x: number) => 0.83 - 0.05 * (x - 0.5), (x: number) => 0.955 + 0.008 * x, 0.1],
       plateY: 0.64,
       b: 0.56,
       trunkSeamX: 0.5,
@@ -545,7 +545,7 @@ const crossoverSpec = {
       claddingTop: 0.345,
     });
     addRearFace(body, {
-      taillight: [0.52, 0.99, (x) => 0.88 - 0.05 * (x - 0.5), (x) => 1.04 + 0.02 * x, 0],
+      taillight: [0.52, 0.99, (x: number) => 0.88 - 0.05 * (x - 0.5), (x: number) => 1.04 + 0.02 * x, 0],
       plateY: 0.76,
       b: 0.655,
       trunkSeamX: 0.46,
@@ -571,7 +571,7 @@ const addRoofSpoiler = (mesh, body, extent = 0.05) => {
     mesh,
     linspace(-0.93, 0.93, body.isMedium ? 4 : 8),
     [0, 0.5, 1],
-    (x, t) => {
+    (x: number, t: number) => {
       const point = body.rearScreen(x, 1);
       return [point[0], point[1] + 0.006 - 0.03 * t * t, point[2] + 0.05 - 0.13 * t - extent * t * (1 - x * x)];
     },
@@ -582,7 +582,7 @@ const addRoofSpoiler = (mesh, body, extent = 0.05) => {
     mesh,
     linspace(-0.93, 0.93, body.isMedium ? 4 : 8),
     [0, 1],
-    (x, t) => {
+    (x: number, t: number) => {
       const point = body.rearScreen(x, 1);
       return [point[0], point[1] - 0.026 - 0.03 * t, point[2] - 0.08 - extent * (1 - x * x) + (0.09 + extent * (1 - x * x)) * t];
     },
@@ -597,7 +597,7 @@ const addRearWiper = (mesh, body) => {
     mesh,
     [0, 1],
     [0, 1],
-    (u, t) => body.rearScreen(lerp(0, 0.55, u), 0.1 + 0.03 * u + 0.022 * t),
+    (u: number, t: number) => body.rearScreen(lerp(0, 0.55, u), 0.1 + 0.03 * u + 0.022 * t),
     underbodyColor,
     [0, 1, 0],
     0.018,
@@ -779,7 +779,7 @@ const hatchbackSpec = {
       claddingTop: 0.235,
     });
     addRearFace(body, {
-      taillight: [0.66, 0.99, (x) => 0.72, (x) => 0.93 + 0.02 * x, 0.3],
+      taillight: [0.66, 0.99, (x) => 0.72, (x: number) => 0.93 + 0.02 * x, 0.3],
       plateY: 0.68,
       b: 0.575,
       trunkSeamX: 0.6,
@@ -852,7 +852,7 @@ const wagonSpec = {
       claddingTop: 0.235,
     });
     addRearFace(body, {
-      taillight: [0.58, 0.99, (x) => 0.78, (x) => 0.94 + 0.01 * x, 0.1],
+      taillight: [0.58, 0.99, (x) => 0.78, (x: number) => 0.94 + 0.01 * x, 0.1],
       plateY: 0.66,
       b: 0.57,
       trunkSeamX: 0.54,
@@ -970,7 +970,7 @@ const cargoVanSpec = {
       plateY: 0.5,
       claddingTop: 0.58,
     });
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       if (!body.isLow) {
         body.addEndPanel(body.rearEnd, side * 0.9, side * 0.998, 0.72, 1.2, glassSealColor, 0.003, 2);
       }
@@ -988,7 +988,7 @@ const addVanRearAndSides = (mesh, body, isBlind = 1) => {
     return;
   }
   const seamZs = [1.3, 0.52, -0.92];
-  mirrorSides((side) => {
+  mirrorSides((side: number) => {
     for (const seamZ of seamZs) {
       body.seam(side, seamZ);
       addLoftSurface(
@@ -1022,13 +1022,13 @@ const addVanRearAndSides = (mesh, body, isBlind = 1) => {
   const zRearEnd = body.spec.rearZ;
   body.addEndPanel(body.rearEnd, -body.toEndU(0.005), body.toEndU(0.005), 0.6, body.spec.rearTopHeight - 0.005, seamColor, 0.007, 1, 4);
   addLoftSurface(mesh, [-0.006, 0.006], [0, 0.5, 0.97], (u, t) => body.rearScreen(u, t), seamColor, [0, 1.4, 0], 0.007);
-  mirrorSides((side) => {
+  mirrorSides((side: number) => {
     if (isBlind) {
       addLoftSurface(
         mesh,
         [side * 0.1, side * 0.74],
         [0.32, 0.86],
-        (x, t) => {
+        (x: number, t) => {
           const point = body.rearScreen(x / body.cabinSidePoint(1, t)[0], t);
           return [point[0], point[1], point[2]];
         },
@@ -1163,11 +1163,11 @@ const classicSedanSpec = {
       for (const y of [0.55, 0.81]) {
         body.addEndPanel(body.frontEnd, -grilleHalfWidth, grilleHalfWidth, y - 0.008, y + 0.008, chromeColor, 0.014, 7, 1);
       }
-      mirrorSides((side) =>
+      mirrorSides((side: number) =>
         body.addEndPanel(body.frontEnd, side * body.toEndU(0.9), side * body.toEndU(0.975), 0.46, 0.52, [0.55, 0.24, 0.03, 0.5], 0.012),
       );
     }
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       for (const lampX of [0.8, 0.53]) {
         if (!body.isLow) {
           body.disc(body.frontEnd, side * lampX, 0.685, 0.108, chromeColor, 0.022);
@@ -1198,7 +1198,7 @@ const addChromeBumpers = (mesh, body, material = chromeColor) => {
       mesh,
       body.isLow ? [-1, 1] : [-1, -0.97, -0.9, 0, 0.9, 0.97, 1],
       body.isLow ? [0, 1] : [0, 0.25, 0.75, 1],
-      (u, t) => [
+      (u: number, t: number) => [
         u * halfWidth,
         lerp(0.37, 0.48, t),
         z - direction * (abs(u) > 0.96 ? (0.16 * (abs(u) - 0.96)) / 0.04 : 0) - direction * 0.025 * (2 * t - 1) ** 2,
@@ -1207,7 +1207,7 @@ const addChromeBumpers = (mesh, body, material = chromeColor) => {
       [0, 0.42, z - direction],
     );
     if (!body.isLow) {
-      mirrorSides((side) => {
+      mirrorSides((side: number) => {
         mesh.box(side * 0.4, 0.35, z + direction * 0.015, 0.05, 0.17, 0.05, underbodyColor);
         mesh.box(side * (halfWidth - 0.01), 0.375, z - direction * 0.2, 0.03, 0.1, 0.3, material);
       });
@@ -1221,12 +1221,12 @@ const addChromeTrim = (body) => {
     [body.spec.cab.hoodBase[0] - 0.05, body.zFront + 0.02],
     [body.zRear - 0.02, body.spec.cab.trunkBase[0] - 0.02],
   ]) {
-    mirrorSides((side) =>
+    mirrorSides((side: number) =>
       addLoftSurface(
         body.mesh,
         [-0.004, 0.004],
         [zFrom, (zFrom + zTo) / 2, zTo],
-        (u, z) => body.top(z, side * hoodHalfWidth + u),
+        (u: number, z) => body.top(z, side * hoodHalfWidth + u),
         seamColor,
         [0, 0.2, (zFrom + zTo) / 2],
         0.003,
@@ -1309,7 +1309,7 @@ const oldLargeSedanSpec = {
       body.addEndPanel(body.frontEnd, -grilleHalfWidth - 0.015, grilleHalfWidth + 0.015, 0.5, 0.78, chromeColor, 0.008, 6);
     }
     body.addEndPanel(body.frontEnd, -grilleHalfWidth, grilleHalfWidth, 0.515, 0.765, reflectiveUv(0.58, 0.3), 0.013, 6, 2);
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       if (!body.isLow) {
         body.disc(body.frontEnd, side * 0.84, 0.69, 0.125, chromeColor, 0.02);
       }
@@ -1410,7 +1410,7 @@ const oldOffroaderSpec = {
   more(mesh, body) {
     const grilleHalfWidth = body.toEndU(0.93);
     body.addEndPanel(body.frontEnd, -grilleHalfWidth, grilleHalfWidth, 0.66, 0.88, reflectiveUv(0.58, 0.1), 0.008, 6, 3);
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       if (!body.isLow) {
         body.disc(body.frontEnd, side * 0.74, 0.77, 0.115, claddingColor, 0.018);
       }
@@ -1500,7 +1500,7 @@ const ambulanceSpec = {
 };
 
 /** кабина грузовика с заданным цветом и надстройкой */
-const makeTruckSpec = (paint, addCargo) => ({
+const makeTruckSpec = (paint: number[], addCargo) => ({
   w: 1.06,
   rearZ: 0.92,
   frontZ: 3,
@@ -1586,7 +1586,7 @@ const makeTruckSpec = (paint, addCargo) => ({
     ],
   },
   more(mesh, body) {
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       if (!body.isLow) {
         body.addEndPanel(body.frontEnd, side * body.toEndU(0.56), side * body.toEndU(0.975), 0.7, 0.92, glassSealColor, 0.006, 4, 3);
       }
@@ -1612,13 +1612,13 @@ const makeTruckSpec = (paint, addCargo) => ({
     mesh.box(0, 0.52, -0.75, 0.9, 0.2, 5.2, underbodyColor);
     const rearAxleZ = -2.05;
     addWheel(mesh, 1.05, 0.45, rearAxleZ, body.isLow, 0.5, body.isMedium, 1);
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       if (!body.isLow) {
         addLoftSurface(
           mesh,
           linspace(-0.2, PI + 0.2, 8),
           [0.62, 1.08],
-          (angle, x) => [side * x, 0.45 + sinCarModels(angle) * 0.54, rearAxleZ + cosCarModels(angle) * 0.56],
+          (angle: number, x: number) => [side * x, 0.45 + sinCarModels(angle) * 0.54, rearAxleZ + cosCarModels(angle) * 0.56],
           underbodyColor,
           [0, 0.45, rearAxleZ],
         );
@@ -1671,14 +1671,14 @@ const boxTruckSpec = makeTruckSpec(lightGrayPaint, (mesh, body) => {
       }
     }
     mesh.box(0, 0.9, -3.31, 0.02, 1.95, 0.02, underbodyColor);
-    mirrorSides((side) => {
+    mirrorSides((side: number) => {
       mesh.box(side * 0.2, 1.1, -3.32, 0.03, 1.5, 0.03, chromeColor);
       mesh.box(side * 1, 0.55, -0.9, 0.05, 0.26, 1.6, claddingColor);
       mesh.box(side * 0.95, 0.5, -3.38, 0.24, 0.08, 0.05, claddingColor);
     });
   }
   mesh.box(0, 2.52, 1.7, 1.7, 0.36, 0.05, boxColor, 0.9);
-  mirrorSides((side) =>
+  mirrorSides((side: number) =>
     addQuadCarModels(
       mesh,
       [
@@ -1701,7 +1701,7 @@ const utilityTruckSpec = makeTruckSpec(orangePaint, (mesh, body) => {
     mesh,
     linspace(0, 2 * PI, segments),
     [-3.1, 0.6],
-    (angle, z) => [cosCarModels(angle) * 0.98, 1.72 + sinCarModels(angle) * 0.72, z],
+    (angle: number, z) => [cosCarModels(angle) * 0.98, 1.72 + sinCarModels(angle) * 0.72, z],
     tankColor,
     [0, 1.72, -1.2],
   );
@@ -1710,7 +1710,7 @@ const utilityTruckSpec = makeTruckSpec(orangePaint, (mesh, body) => {
       mesh,
       linspace(0, 2 * PI, segments),
       body.isLow ? [0, 1] : [0, 0.4, 0.75, 0.95, 1],
-      (angle, t) => {
+      (angle: number, t: number) => {
         const shrink = cosCarModels((t * PI) / 2);
         return [
           cosCarModels(angle) * 0.98 * shrink,
@@ -1746,7 +1746,7 @@ const utilityTruckSpec = makeTruckSpec(orangePaint, (mesh, body) => {
         mesh,
         linspace(0, 2 * PI, segments),
         [z, z + 0.05],
-        (angle, z) => [cosCarModels(angle) * 0.995, 1.72 + sinCarModels(angle) * 0.735, z],
+        (angle: number, z) => [cosCarModels(angle) * 0.995, 1.72 + sinCarModels(angle) * 0.735, z],
         darkTrimColor,
         [0, 1.72, -1.2],
       );
@@ -1756,7 +1756,7 @@ const utilityTruckSpec = makeTruckSpec(orangePaint, (mesh, body) => {
     mesh,
     [-1.35, 1.35],
     body.isLow ? [0, 1] : linspace(0, 1, 5),
-    (x, t) => [x, 0.06 + t * 0.85, 3.45 + 0.22 * (2 * t - 1) ** 2 + x * 0.18],
+    (x: number, t: number) => [x, 0.06 + t * 0.85, 3.45 + 0.22 * (2 * t - 1) ** 2 + x * 0.18],
     [0.8, 0.3, 0.02, 0.57],
     [0, 0.5, 2],
     0.02,
@@ -1765,7 +1765,7 @@ const utilityTruckSpec = makeTruckSpec(orangePaint, (mesh, body) => {
     mesh,
     [-1.35, 1.35],
     [0, 0.12],
-    (x, t) => [x, 0.03 + t * 0.85, 3.64 + x * 0.18],
+    (x: number, t: number) => [x, 0.03 + t * 0.85, 3.64 + x * 0.18],
     [0.05, 0.05, 0.055, 0.57],
     [0, 0.5, 2],
     0.05,
@@ -1908,7 +1908,7 @@ const strokeFont = {
 const ambulanceTextColor = [0.55, 0.012, 0.015, 0.451];
 
 /** надпись на кузове полосками по штрихам букв */
-const addStrokeText = (mesh, text, startX, startY, letterWidth, letterHeight, toSurface, normal, material, subdivisions = 1) => {
+const addStrokeText = (mesh, text: string, startX: number, startY: number, letterWidth: number, letterHeight: number, toSurface, normal: number[], material: number[], subdivisions = 1) => {
   const halfThickness = letterHeight * 0.11;
   [...text].forEach((letter, index) => {
     for (const [ax, ay, bx, by] of strokeFont[letter]) {
@@ -1925,7 +1925,7 @@ const addStrokeText = (mesh, text, startX, startY, letterWidth, letterHeight, to
       const ty = y1 + ey;
       const pieces = Math.abs(ty - sy) > letterHeight * 0.4 ? subdivisions : 1;
       for (let i = 0; i < pieces; i++) {
-        const pointAt = (t) => [sx + (tx - sx) * t, sy + (ty - sy) * t];
+        const pointAt = (t: number) => [sx + (tx - sx) * t, sy + (ty - sy) * t];
         const [px, py] = pointAt(i / pieces);
         const [qx, qy] = pointAt((i + 1) / pieces);
         addQuad(
@@ -1944,7 +1944,7 @@ const addStrokeText = (mesh, text, startX, startY, letterWidth, letterHeight, to
   });
 };
 
-const addLightBar = (mesh, y, z, width, secondColor = beaconRed) => {
+const addLightBar = (mesh, y: number, z: number, width: number, secondColor = beaconRed) => {
   const rightColor = secondColor;
   mesh.box(0, y, z, width + 0.06, 0.045, 0.26, blackTrimColor);
   mesh.box(width * 0.27, y + 0.045, z, width * 0.44, 0.11, 0.21, beaconBlue, 0.8, 0.96);
@@ -2107,7 +2107,7 @@ const policeVanSpec = {
           textBottom + textHeight * 0.17,
           0.15,
           textHeight * 0.66,
-          (u, y) => [side * (body.side(-side * u + 0.03, 0.6 + ((y - textBottom) / textHeight) * 0.26)[0] + 0.014), y, -side * u + 0.03],
+          (u: number, y: number) => [side * (body.side(-side * u + 0.03, 0.6 + ((y - textBottom) / textHeight) * 0.26)[0] + 0.014), y, -side * u + 0.03],
           [side, 0, 0],
           policePaint,
         );
@@ -2119,7 +2119,7 @@ const policeVanSpec = {
         1.02,
         0.064,
         0.08,
-        (x, y) => [x, y, front(body.toEndU(Math.abs(x) + 0.001), y)[2] + 0.012],
+        (x: number, y) => [x, y, front(body.toEndU(Math.abs(x) + 0.001), y)[2] + 0.012],
         [0, 0, 1],
         policeBlue,
       );
@@ -2155,7 +2155,7 @@ const minibusSpec = {
 /** регистрация такси-служб: полиция, скорая, маршрутка */
 export function registerServiceCars(fleet, makeMesh) {
   const policeBaseSpecs = [sedanSpec, crossoverSpec];
-  const policeCar = (specIndex, isLow, isMedium) => (mesh) => {
+  const policeCar = (specIndex: number, isLow: number, isMedium) => (mesh) => {
     const spec = policeBaseSpecs[specIndex];
     const body = buildCarBody(
       mesh,
@@ -2184,7 +2184,7 @@ export function registerServiceCars(fleet, makeMesh) {
           low[1] + 0.05,
           0.145,
           high[1] - low[1] - 0.1,
-          (u, y) => [
+          (u: number, y: number) => [
             side * (body.side(-side * u + 0.02, ((y - low[1]) / (high[1] - low[1])) * (stripeTop - stripeBottom) + stripeBottom)[0] + 0.02),
             y,
             -side * u + 0.02,
@@ -2202,7 +2202,7 @@ export function registerServiceCars(fleet, makeMesh) {
         0,
         0.105,
         0.2,
-        (x, z) => {
+        (x: number, z: number) => {
           const point = body.top(hoodZ + z, x);
           return [x, point[1] + 0.02, hoodZ + z];
         },
@@ -2211,16 +2211,16 @@ export function registerServiceCars(fleet, makeMesh) {
       );
     }
   };
-  const register = (kind, build) => {
+  const register = (kind: number, build) => {
     fleet.kinds[kind] = makeMesh((mesh) => build(mesh, 0, 1));
     fleet.kindsLo[kind] = makeMesh((mesh) => build(mesh, 1));
     fleet.hero[kind] = () => makeMesh((mesh) => build(mesh, 0));
   };
-  register(4, (mesh, isLow, isMedium) => buildCarBody(mesh, minibusSpec, isLow, isMedium));
-  register(5, (mesh, isLow, isMedium) => policeCar(0, isLow, isMedium)(mesh));
-  register(6, (mesh, isLow, isMedium) => buildCarBody(mesh, policeVanSpec, isLow, isMedium));
-  register(7, (mesh, isLow, isMedium) => policeCar(1, isLow, isMedium)(mesh));
-  register(27, (mesh, isLow, isMedium) => {
+  register(4, (mesh, isLow: number, isMedium) => buildCarBody(mesh, minibusSpec, isLow, isMedium));
+  register(5, (mesh, isLow: number, isMedium) => policeCar(0, isLow, isMedium)(mesh));
+  register(6, (mesh, isLow: number, isMedium) => buildCarBody(mesh, policeVanSpec, isLow, isMedium));
+  register(7, (mesh, isLow: number, isMedium) => policeCar(1, isLow, isMedium)(mesh));
+  register(27, (mesh, isLow: number, isMedium) => {
     const body = buildCarBody(mesh, ambulanceSpec, isLow, isMedium);
     addLightBar(mesh, body.roofY(0.7) - 0.02, 0.7, 1.3, beaconBlue);
     if (!isLow) {
@@ -2232,7 +2232,7 @@ export function registerServiceCars(fleet, makeMesh) {
           2.08,
           0.086,
           0.14,
-          (u, y) => {
+          (u: number, y: number) => {
             const z = -side * u - 1.72;
             const bottomY = body.cabinSidePoint(body.alongForZ(z, 0.5), 0)[1];
             const topY = body.cabinSidePoint(body.alongForZ(z, 0.5), 1)[1];

@@ -57,14 +57,14 @@ export function createSceneManager({
     isFacing: false,
     isShaderReady: true,
   };
-  const lookAt = (def, scene, dx, dy, distance, isHighUp) => {
+  const lookAt = (def, scene, dx: number, dy: number, distance: number, isHighUp: boolean) => {
     view.distance = distance;
     view.nearRadius = def.near || (isHighUp ? 90 : 45);
     view.flatDistance = vectorLength(dx, dy) || 1;
     view.isFacing = view.flatDistance < 6 || (dx * Math.sin(player.yaw) + dy * Math.cos(player.yaw)) / view.flatDistance > 0.45;
     view.isShaderReady = distance >= view.nearRadius || (scene.sceneMesh.material.userData.ok?.isReady ?? 1);
   };
-  const showMeshes = (scene, isOn) => {
+  const showMeshes = (scene, isOn: boolean) => {
     scene.sceneMesh.userData.on = isOn;
     if (scene.airMesh) {
       scene.airMesh.userData.on = isOn;

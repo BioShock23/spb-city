@@ -30,7 +30,7 @@ export const createTrigger = (button, weapon, look) => {
 
   return {
     release,
-    repeat(loaded) {
+    repeat(loaded: number) {
       if (finger && !state.trigger && !state.reload && loaded > 0 && state.cooldown < -REPEAT) weapon.pull();
     },
   };

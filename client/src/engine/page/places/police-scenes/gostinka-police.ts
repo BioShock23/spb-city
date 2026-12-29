@@ -64,7 +64,7 @@ export const gostinkaPoliceScene = {
         a: -90,
       },
       (busMesh) => {
-        const section = (z, halfWidth, bottomY, topY) => [
+        const section = (z: number, halfWidth: number, bottomY: number, topY: number) => [
           [halfWidth, bottomY, z],
           [halfWidth, topY - 0.5, z],
           [halfWidth - 0.1, topY - 0.1, z],
@@ -118,7 +118,7 @@ export const gostinkaPoliceScene = {
         busMesh.box(0, 0.42, 4.15, 2.1, 0.2, 0.1, [0.1, 0.1, 0.11, 0]);
       },
     );
-    const signTexture = stage.paintTexture(512, 96, (painter, width, height) => {
+    const signTexture = stage.paintTexture(512, 96, (painter, width: number, height) => {
       painter.fillStyle = '#1b3f94';
       painter.font = '800 84px Arial';
       painter.textAlign = 'center';
@@ -250,7 +250,7 @@ export const gostinkaPoliceScene = {
         5,
       );
     });
-    const matTexture = stage.paintTexture(256, 140, (painter, width, height) => {
+    const matTexture = stage.paintTexture(256, 140, (painter, width: number, height: number) => {
       painter.fillStyle = '#6b2f22';
       painter.fillRect(0, 0, width, height);
       painter.strokeStyle = '#d8b27a';
@@ -310,7 +310,7 @@ export const gostinkaPoliceScene = {
       ),
     );
     return {
-      tick(time) {
+      tick(time: number) {
         flashCar(false);
         const elapsed = Math.max(0, time);
         officers.forEach(([officer, x, z, yaw, posture], i) => {
@@ -319,7 +319,7 @@ export const gostinkaPoliceScene = {
           poseFacingPlayer(stage, officer, typeof posture == 'function' ? posture(elapsed + i * 2.3) : posture, time < 0 ? 0 : attention);
         });
         const cycle = time < 4 ? -1 : (time - 4) % 19;
-        const windowAmount = (from, to) => smoothStepPose(cycle, from, from + 0.25) * (1 - smoothStepPose(cycle, to - 0.25, to));
+        const windowAmount = (from: number, to: number) => smoothStepPose(cycle, from, from + 0.25) * (1 - smoothStepPose(cycle, to - 0.25, to));
         wipeFeetBubble.show(1.1, 2, 0.5, windowAmount(1.5, 5.5));
         teaBubble.show(-2.1, 2.05, 1.6, windowAmount(7, 10));
         passBubble.show(-2.1, 2.05, 1.6, windowAmount(11.5, 15));

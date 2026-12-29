@@ -13,7 +13,7 @@ const { pedestrianTypeByName } = await load('src/engine/page/people/crowd/kit.ts
 const { pedestrianTypes } = await load('src/engine/page/people/crowd/pedestrian-types.ts');
 
 const daylight = () => 0;
-const has = (mask, part) => Boolean(mask & (1 << accessoryOptionIds[part]));
+const has = (mask: number, part: string) => Boolean(mask & (1 << accessoryOptionIds[part]));
 
 beforeEach(() => pedestrianTypes.forEach((type, index) => (pedestrianTypeByName[type.typeName] = index)));
 

@@ -95,7 +95,7 @@ export function buildKazanCathedral(builder) {
       const angle = (i / 14) * 6.2832;
       const unused = 0;
       builder.beam;
-      const rayVertex = (rayRadius, rayAngle) =>
+      const rayVertex = (rayRadius: number, rayAngle: number) =>
         builder.addVertex(
           Math.cos(rayAngle) * rayRadius,
           19.3 + Math.sin(rayAngle) * rayRadius * 0.75,

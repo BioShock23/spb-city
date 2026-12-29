@@ -69,7 +69,7 @@ export function createMetro(context) {
     passengers.createAll();
   }
 
-  function enter(stationName, line, startZ) {
+  function enter(stationName: string, line: number, startZ) {
     build();
     const lineIndex = line ?? metroLines.findIndex((names) => names.includes(stationName));
     if (lineIndex < 0) {
@@ -125,9 +125,9 @@ export function createMetro(context) {
       key: useAction,
       label: () => hudText(metro),
       draw: createMetroView({ renderer, player, metro, stage, animatePeople: crowdDrawing.animatePeople }),
-      has: (query) => metroLines.some((lineNames) => lineNames.includes(query)),
+      has: (query: string) => metroLines.some((lineNames) => lineNames.includes(query)),
       lines: metroLines,
-      set: (x, z) => {
+      set: (x: number, z: number) => {
         metro.x = x;
         metro.z = z;
         metro.in = 0;

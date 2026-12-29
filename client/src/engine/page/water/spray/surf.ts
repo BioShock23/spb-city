@@ -54,7 +54,7 @@ export function createSurf({ player, globalUniforms, waterEffects, getWallSegmen
     surfWalls.sort((a, b) => a[7] - b[7]);
     surfWalls.length = Math.min(surfWalls.length, 16);
   };
-  const splashWalls = (dt, waterLevel) => {
+  const splashWalls = (dt: number, waterLevel: number) => {
     surfTimer -= dt;
     if (surfTimer < 0 && surfWalls.length) {
       surfTimer = 0.09;
@@ -95,7 +95,7 @@ export function createSurf({ player, globalUniforms, waterEffects, getWallSegmen
       }
     }
   };
-  const splashPier = (waterLevel) => {
+  const splashPier = (waterLevel: number) => {
     let pier = null;
     let bestDistance = 1000000000;
     for (let i = 0; i < 4; i++) {
@@ -124,7 +124,7 @@ export function createSurf({ player, globalUniforms, waterEffects, getWallSegmen
       }
     }
   };
-  const splashPiers = (dt, waterLevel) => {
+  const splashPiers = (dt: number, waterLevel: number) => {
     if (sea.waveStrength > 0.3 && globalUniforms.uWinter.value < 0.5 && (surfTimer -= dt) < 0 && waterEffects.pierWakes.length) {
       surfTimer = 0.04;
       splashPier(waterLevel);

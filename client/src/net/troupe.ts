@@ -20,12 +20,12 @@ export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onF
     if (slot >= 0) owners[slot] = id;
   };
 
-  const hide = (slot) => {
+  const hide = (slot: number) => {
     stage.hide(slot);
     dress(slot, null);
   };
 
-  const show = (slot, actor) => {
+  const show = (slot: number, actor) => {
     stage.show(slot, actor, poseOf(actor));
     dress(slot, actor);
   };
@@ -47,7 +47,7 @@ export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onF
         return actor && !actor.dead ? [{ kind: 'player', id, x: actor.x, z: -actor.y, bottom: actor.height, height: bodyHeight(actor.lowered), radius: 0.3 }] : [];
       }),
     /** Конец ствола длиной reach или null, если фигуры сейчас нет. */
-    muzzle(id, reachOf) {
+    muzzle(id: number, reachOf) {
       const [slot, actor] = [owners.indexOf(id), shown.get(id)];
       if (slot < 0 || !actor) return null;
       const hand = stage.man(slot).hand('R');

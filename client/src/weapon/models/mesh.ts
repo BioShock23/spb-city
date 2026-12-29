@@ -1,11 +1,11 @@
 // @ts-nocheck
-const octagon = (width, height, bevel) => {
+const octagon = (width: number, height: number, bevel: number) => {
   const cut = Math.min(width, height) * bevel;
   const [x, y] = [width / 2, height / 2];
   return [[x, -y + cut], [x, y - cut], [x - cut, y], [-x + cut, y], [-x, y - cut], [-x, -y + cut], [-x + cut, -y], [x - cut, -y]];
 };
 
-const createTurn = (pitch, yaw) => {
+const createTurn = (pitch: number, yaw: number) => {
   const [sinPitch, cosPitch, sinYaw, cosYaw] = [Math.sin(pitch), Math.cos(pitch), Math.sin(yaw), Math.cos(yaw)];
   return ([x, y, z]) => {
     const [turnedY, turnedZ] = [y * cosPitch - z * sinPitch, y * sinPitch + z * cosPitch];
@@ -13,12 +13,12 @@ const createTurn = (pitch, yaw) => {
   };
 };
 
-const sideNormal = (from, to) => {
+const sideNormal = (from: number[], to: number[]) => {
   const edge = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
   return [(to[1] - from[1]) / edge, (from[0] - to[0]) / edge, 0];
 };
 
-const prism = (profile, front, back) => profile.flatMap((from, i) => {
+const prism = (profile, front: number, back: number) => profile.flatMap((from: number[], i: number) => {
   const to = profile[(i + 1) % profile.length];
   const normal = sideNormal(from, to);
   const side = [

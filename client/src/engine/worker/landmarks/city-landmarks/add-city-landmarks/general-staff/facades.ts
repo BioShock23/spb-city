@@ -62,7 +62,7 @@ const addCurvedWings = (mesh) => {
     [eastCurve, 1],
   ]) {
     const curveLength = curve.reduce(
-      (sum, point, i) => (i ? sum + vectorLength(point[0] - curve[i - 1][0], point[1] - curve[i - 1][1]) : 0),
+      (sum: number, point: number[], i: number) => (i ? sum + vectorLength(point[0] - curve[i - 1][0], point[1] - curve[i - 1][1]) : 0),
       0,
     );
     const facade = buildFacade(mesh, curve, {

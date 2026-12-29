@@ -29,13 +29,13 @@ export const buildCrate = () => {
 export const layOnCrate = (model, fitted = []) => {
   const modules = unpackModules(model);
   const mesh = [...Object.values(unpack(model)), ...fitted.map((part) => modules[part] ?? [])].flat();
-  const along = (axis) => mesh.filter((_, i) => i % VERTEX === axis);
+  const along = (axis: number) => mesh.filter((_, i) => i % VERTEX === axis);
   const [low, high] = [0, 1, 2].map(along).reduce(([lows, highs], values) => [
     [...lows, values.reduce((a, b) => Math.min(a, b), Infinity)],
     [...highs, values.reduce((a, b) => Math.max(a, b), -Infinity)],
   ], [[], []]);
   const scale = Math.min(2, LENGTH / (high[2] - low[2]));
-  const lay = (x, y, z) => [
+  const lay = (x: number, y: number, z: number) => [
     ((low[1] + high[1]) / 2 - y) * scale,
     LID_TOP + (x - low[0]) * scale,
     (z - (low[2] + high[2]) / 2) * scale,

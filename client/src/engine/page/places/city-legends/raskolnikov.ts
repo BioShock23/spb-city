@@ -143,7 +143,7 @@ export const raskolnikovScene = {
       mirrorHandPose(handPoses.handOnCheek),
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const elapsed = Math.max(0, time) + 6.4;
         const loopTime = elapsed % loopSeconds;
         const mirror = Math.floor(elapsed / loopSeconds) % 2 ? -1 : 1;

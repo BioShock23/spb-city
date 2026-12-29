@@ -242,7 +242,7 @@ export const greblyaScene = {
     const releaseTime = 11.6;
     const startX = 0.4;
     return {
-      tick(clock, dt) {
+      tick(clock: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);
@@ -329,7 +329,7 @@ export const greblyaScene = {
             const yawRad = -(side > 0 ? sweep : 180 - sweep) * DEGREE;
             const pitchRad = (90 + dip) * DEGREE;
             const oarAxis = [Math.sin(pitchRad) * Math.sin(yawRad), Math.cos(pitchRad), Math.sin(pitchRad) * Math.cos(yawRad)];
-            const gripAt = (along) =>
+            const gripAt = (along: number) =>
               handPoses.to(
                 rower,
                 [oarX - oarAxis[0] * along, oarY - oarAxis[1] * along, oarZ - oarAxis[2] * along],

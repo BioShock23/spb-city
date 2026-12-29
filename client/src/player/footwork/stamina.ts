@@ -13,7 +13,7 @@ const COST = { jump: 0.05, slide: 0.08 };
 export const createStamina = () => {
   let [left, tired, pause] = [1, false, 0];
 
-  const spend = (share) => {
+  const spend = (share: number) => {
     left = clamp(left - share, 0, 1);
     pause = CATCH_BREATH;
     if (!left) tired = true;
@@ -26,9 +26,9 @@ export const createStamina = () => {
     get tired() {
       return tired;
     },
-    spend: (action) => spend(COST[action]),
+    spend: (action: number) => spend(COST[action]),
     /** effort: 0 не бежит, 1 бежит обычным бегом, больше 1 делает рывок. */
-    step(effort, dt) {
+    step(effort: number, dt: number) {
       if (effort > 0) return spend((effort ** 2 * dt) / RUN_TIME);
       pause -= dt;
       if (pause > 0) return;

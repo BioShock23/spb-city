@@ -40,7 +40,7 @@ export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: ge
     }
     return signature;
   };
-  const programKey = (mesh, material, prefix) => {
+  const programKey = (mesh, material, prefix: string) => {
     if (!material || Array.isArray(material)) {
       return 0;
     }

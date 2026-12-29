@@ -41,9 +41,9 @@ export function createVehicleRenderer(context) {
   const pushBoats = createBoatDrawing({ player, frame, pushVehicle });
   const pushBus = createBusDrawing({ context, frame, pushVehicle, lamps });
   const pushCar = createCarDrawing({ context, frame, pushVehicle, lamps, pushBus });
-  const swayCar = (car, dt) => updateSuspension(car, dt, context.isOnTramTrack);
+  const swayCar = (car, dt: number) => updateSuspension(car, dt, context.isOnTramTrack);
 
-  const measureView = (dt, quality) => {
+  const measureView = (dt: number, quality: number) => {
     frame.dt = dt;
     frame.isWeak = !!context.weak && context.weak();
     const distances = viewDistances({ quality, isWeak: frame.isWeak, screenRows: context.rows ? context.rows() : undefined });
@@ -54,7 +54,7 @@ export function createVehicleRenderer(context) {
     frame.isWinter = context.winter() > 0.5;
   };
 
-  const isParkedViewStale = (parkedVersion, viewKey) => {
+  const isParkedViewStale = (parkedVersion: number, viewKey: number) => {
     const altitude = player.eyeHeight;
     return (
       hypot(player.x - frame.originX, player.y - frame.originY) > (altitude > 60 ? 14 : 3.5) ||
@@ -66,7 +66,7 @@ export function createVehicleRenderer(context) {
   };
 
   /** стоящие машины раскладываются заново, только когда игрок заметно сдвинулся или повернулся */
-  const placeParkedCars = (listParkedTiles, parkedVersion, quality) => {
+  const placeParkedCars = (listParkedTiles, parkedVersion: number, quality: number) => {
     const viewKey = quality * 2 + frame.isWinter;
     if (!isParkedViewStale(parkedVersion, viewKey)) {
       pools.restoreParked();
@@ -86,7 +86,7 @@ export function createVehicleRenderer(context) {
     lamps.keepParked();
   };
 
-  function drawVehicles(dt, drivingCars, otherCars, listParkedTiles, quality, parkedVersion, tramList, playerTram, boatList, seaLevel) {
+  function drawVehicles(dt: number, drivingCars, otherCars, listParkedTiles, quality: number, parkedVersion: number, tramList, playerTram, boatList, seaLevel: number) {
     measureView(dt, quality);
     if (pools.loadWantedHero()) {
       parkedView.version = -1;

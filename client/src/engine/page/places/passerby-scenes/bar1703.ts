@@ -445,15 +445,15 @@ export const bar1703Scene = {
     );
     const drawSpeech = createThoughtSign(scene, 'Ничья.', 1.5);
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 33;
-        const timeWindow = (from, to) => rampUpDown(cycleTime, from, from + 0.3, to - 0.3, to);
+        const timeWindow = (from: number, to: number) => rampUpDown(cycleTime, from, from + 0.3, to - 0.3, to);
         const poetTurn = clampUnit(timeWindow(1, 4.4) + timeWindow(9.6, 12.9));
         const rapperTurn = clampUnit(timeWindow(4.6, 8) + timeWindow(13, 16.4));
         const crowdHype = clampUnit(timeWindow(7.6, 9.8) + timeWindow(15.8, 17.6));
         const isTeaTime = cycleTime > 22.6 && cycleTime < 29.4;
         const truce = smoothStepPose(cycleTime, 22.2, 22.9) * (1 - smoothStepPose(cycleTime, 29, 29.6));
-        const sipWeight = (sipShift) => rampUpDown((cycleTime + sipShift) % 2.6, 0.6, 1, 1.6, 2);
+        const sipWeight = (sipShift: number) => rampUpDown((cycleTime + sipShift) % 2.6, 0.6, 1, 1.6, 2);
         poet.at(-1.25 + 0.12 * poetTurn, 0.1, lerp(62, 48, truce)).pose(
           blendPoses(
             poseWithHands(
@@ -666,13 +666,13 @@ export const bar1703Scene = {
   },
 };
 
-const blendGrip = (fromGrip, toGrip, t) => {
+const blendGrip = (fromGrip, toGrip, t: number) => {
   const blend = {
     ...fromGrip,
     a: undefined,
   };
   for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection']) {
-    blend[key] = fromGrip[key].map((component, axis) => lerp(component, toGrip[key][axis], t));
+    blend[key] = fromGrip[key].map((component, axis: number) => lerp(component, toGrip[key][axis], t));
   }
   return blend;
 };

@@ -1,5 +1,5 @@
 // @ts-nocheck
-export function countPointsNear(points, offsetX, offsetY) {
+export function countPointsNear(points, offsetX: number, offsetY: number) {
   let count = 0;
   for (let i = 0; i < points.length; i += 2) {
     const dx = points[i] + offsetX;
@@ -11,7 +11,7 @@ export function countPointsNear(points, offsetX, offsetY) {
   return count;
 }
 
-export function distanceToPolyline(path, px, py, maxDistance) {
+export function distanceToPolyline(path, px: number, py: number, maxDistance: number) {
   let bestSq = maxDistance * maxDistance;
   for (let i = 0; i < path.length - 2; i += 2) {
     const startX = path[i];

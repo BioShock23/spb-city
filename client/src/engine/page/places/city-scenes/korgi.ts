@@ -146,10 +146,10 @@ export const korgiScene = {
         };
       },
     );
-    const placeCorgi = (corgi, x, z, heading, gait, options = {}) => {
+    const placeCorgi = (corgi, x: number, z: number, heading: number, gait, options = {}) => {
       const yaw = heading * DEGREE;
       const scale = 1.15;
-      const localPoint = (px, py, pz) => ({
+      const localPoint = (px: number, py: number, pz: number) => ({
         x: x + (px * Math.cos(yaw) + pz * Math.sin(yaw)) * scale,
         y: py * scale + (options.y || 0),
         z: z + (pz * Math.cos(yaw) - px * Math.sin(yaw)) * scale,
@@ -216,7 +216,7 @@ export const korgiScene = {
     const leashes = corgis.map((unused, i) =>
       addStretchRod(scene, linearColor(['#e0304a', '#2f8fd8', '#f2c21a', '#3fae5a'][i % 4]), 0.011, 4),
     );
-    const leashCoils = addPropSet(scene, 11, (painter, i) => {
+    const leashCoils = addPropSet(scene, 11, (painter, i: number) => {
       const points = [];
       for (let i2 = 0; i2 <= 20; i2++) {
         const angle = (i2 / 20) * 2 * Math.PI;
@@ -257,9 +257,9 @@ export const korgiScene = {
     const barkBubble = createThoughtSign(scene, 'Гав ×12', 1.6);
     const anyaBubble = createThoughtSign(scene, 'Я Аня', 1.6);
     const hearBubble = createThoughtSign(scene, 'Мы вас слышим', 2.5);
-    const packDistanceAt = (t) => (t < 2 ? 0 : t < 10 ? (t - 2) * 2.05 : 16.4);
+    const packDistanceAt = (t: number) => (t < 2 ? 0 : t < 10 ? (t - 2) * 2.05 : 16.4);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 27);
         const time = Math.max(0, sceneTime);

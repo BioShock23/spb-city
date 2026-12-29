@@ -141,7 +141,7 @@ export const tramspeedScene = {
       },
       2.4,
       0.32,
-      stage.paintTexture(420, 56, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(420, 56, (ctx, canvasWidth: number, canvasHeight: number) => {
         ctx.fillStyle = '#101114';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#ffb52e';
@@ -305,7 +305,7 @@ export const tramspeedScene = {
       .solid(() => [1, -1.2, 1.3])
       .solid(() => [3, -1.2, 1.3]);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 30);
         const clock = clampNonNegative(time);
         const isGreen = clock > 23 && clock < 25.2;
@@ -350,7 +350,7 @@ export const tramspeedScene = {
         {
           const reach = (0.42 + 0.1 * stepPhase) / granny.heightScale;
           const handHeight = (0.875 + 0.06 * Math.sin(clampUnit(stepPhase * 2) * Math.PI)) / granny.heightScale;
-          const makeFrameGrip = (side) =>
+          const makeFrameGrip = (side: number) =>
             handPoses.grip(
               side,
               [(side ? 0.26 : -0.26) / granny.heightScale, handHeight, reach - 0.02],

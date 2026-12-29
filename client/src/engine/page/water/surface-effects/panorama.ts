@@ -67,7 +67,7 @@ export function createWaterPanorama({
     }
   };
   /** номер самой устаревшей стороны или -1, её оценка остаётся в stalestScore */
-  const findStalestFace = (cameraPos, waterLevel, now, lightKey) => {
+  const findStalestFace = (cameraPos, waterLevel: number, now: number, lightKey: string) => {
     const heightAboveWater = cameraPos.y - waterLevel;
     let stalestFace = -1;
     stalestScore = 1;
@@ -96,7 +96,7 @@ export function createWaterPanorama({
     }
     return stalestFace;
   };
-  const aimMirrorCamera = (cameraPos, mirrorY, faceYaw, topSlope, viewHeight) => {
+  const aimMirrorCamera = (cameraPos, mirrorY: number, faceYaw: number, topSlope: number, viewHeight: number) => {
     mirrorCamera.position.set(cameraPos.x, mirrorY, cameraPos.z);
     mirrorCamera.rotation.set(0, -faceYaw, 0);
     mirrorCamera.updateMatrix();
@@ -107,7 +107,7 @@ export function createWaterPanorama({
     mirrorCamera.projectionMatrixInverse.copy(mirrorCamera.projectionMatrix).invert();
     mirrorCamera.fov = (Math.atan((0.005 * viewHeight) / 1.2) * 360) / Math.PI;
   };
-  const drawFace = (faceIndex, cameraPos, waterLevel, renderScene) => {
+  const drawFace = (faceIndex: number, cameraPos, waterLevel: number, renderScene) => {
     globalUniforms.uVP.value.multiplyMatrices(mirrorCamera.projectionMatrix, mirrorCamera.matrixWorldInverse);
     globalUniforms.uIVP.value.copy(globalUniforms.uVP.value).invert();
     globalUniforms.uCam.value.copy(mirrorCamera.position);
@@ -134,7 +134,7 @@ export function createWaterPanorama({
     blurMaterial.uniforms.uS.value = 0.13;
     runPass(blurMaterial, panoBlurTarget);
   };
-  const refreshFace = (faceIndex, cameraPos, waterLevel, renderScene, now, viewHeight, lightKey) => {
+  const refreshFace = (faceIndex: number, cameraPos, waterLevel: number, renderScene, now: number, viewHeight: number, lightKey: string) => {
     const heightAboveWater = cameraPos.y - waterLevel;
     lastPanoTime = now;
     panoTarget ??= makeTarget(FACE_WIDTH * 4, FACE_HEIGHT, {
@@ -153,7 +153,7 @@ export function createWaterPanorama({
     aimMirrorCamera(cameraPos, mirrorY, faceYaw, face.topSlope, viewHeight);
     drawFace(faceIndex, cameraPos, waterLevel, renderScene);
   };
-  function updatePanorama(cameraPos, waterLevel, renderScene, now, viewHeight, conditions) {
+  function updatePanorama(cameraPos, waterLevel: number, renderScene, now: number, viewHeight: number, conditions) {
     const heightAboveWater = cameraPos.y - waterLevel;
     checkWaterNearby();
     const isActive = isWaterNearby && heightAboveWater < 95;

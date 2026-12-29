@@ -20,7 +20,7 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 
-const createMusicNote = (stage, color) => {
+const createMusicNote = (stage, color: string) => {
   const bone = stage.bone(HIDDEN_PLACE);
   stage.mesh(
     {
@@ -244,9 +244,9 @@ export const vedroScene = {
       palmNormal: [-0.9, 0, -0.45],
       elbowDirection: [-0.1, -1, 0.2],
     });
-    const getBowArmPose = (bowStroke) =>
+    const getBowArmPose = (bowStroke: number) =>
       makeHandPose('R', [0.133 - 0.9 * bowStroke, 1.565, 0.25 + 0.45 * bowStroke], [0.9, 0, -0.45], [0, -1, 0], [-0.9, -0.6, -0.1]);
-    const getBucketGrip = (side, raise) => ({
+    const getBucketGrip = (side: number, raise: number) => ({
       handPoint: [-0.215 * side, 1.28 + 0.1 * raise, 0.36 + 0.14 * raise],
       fingerDirection: [0, -0.15, 1],
       palmNormal: [side, 0, 0],
@@ -286,7 +286,7 @@ export const vedroScene = {
     const bravoBubble = createThoughtSign(stage, 'Браво!', 1.6);
     const pourTimes = [5, 12];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 27);
         const time = Math.max(0, clock);
         const interruption = rampUpDown(time, 5.5, 5.7, 7, 7.4);

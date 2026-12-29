@@ -36,14 +36,14 @@ beforeEach(async () => {
 const vertices = (data) => Array.from({ length: data.length / 9 }, (_, i) => data.slice(i * 9, i * 9 + 9));
 const summary = (data) => {
   const points = vertices(data);
-  const column = (i) => points.map((point) => point[i]);
+  const column = (i: number) => points.map((point) => point[i]);
   return {
     vertices: points.length,
     low: [0, 1, 2].map((i) => Math.min(...column(i))),
     high: [0, 1, 2].map((i) => Math.max(...column(i))),
     normals: [3, 4, 5].map((i) => column(i).reduce((sum, value) => sum + Math.abs(value), 0)),
     colors: [...new Set(points.map((point) => point.slice(6).join(' ')))],
-    shape: createHash('sha256').update(data.map((value) => Math.round(value * 1e4) + 0).join()).digest('hex'),
+    shape: createHash('sha256').update(data.map((value: number) => Math.round(value * 1e4) + 0).join()).digest('hex'),
   };
 };
 // Нулевая нормаль допустима: в исходных моделях есть вырожденные треугольники

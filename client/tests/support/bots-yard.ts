@@ -5,7 +5,7 @@ import { createGame } from './game.ts';
 import { createRandom } from './world.ts';
 
 const OWN = 99;
-const within = (x, y) => ([left, low, right, high]) => x > left && x < right && y > low && y < high;
+const within = (x: number, y: number) => ([left, low, right, high]) => x > left && x < right && y > low && y < high;
 
 /** Ровный город из прямоугольных домов и прудов [left, low, right, high]. */
 export const createYardGame = ({ houses = [], ponds = [], ...rest } = {}) => {
@@ -65,7 +65,7 @@ export const createYard = ({ town = {}, round: changes, crates = [], seed = 1, w
     },
     get now() { return state.now; },
     herd: (...list) => receive({ type: 'herd', bots: list.map(({ id, health: left = 100, ...rest }) => ({ id, health: left, motion: motion(rest) })) }),
-    run(seconds, each = () => {}) {
+    run(seconds: number, each = () => {}) {
       for (let i = 0; i < seconds * 60; i++) {
         state.now += 1000 / 60;
         bots.step(state.now, 1 / 60);

@@ -77,7 +77,7 @@ export const usyScene = {
         );
       },
     );
-    const routeSignTexture = stage.paintTexture(330, 70, (ctx, canvasWidth, canvasHeight) => {
+    const routeSignTexture = stage.paintTexture(330, 70, (ctx, canvasWidth: number, canvasHeight: number) => {
       ctx.fillStyle = '#101114';
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
       ctx.fillStyle = '#ffb52e';
@@ -302,7 +302,7 @@ export const usyScene = {
     const hookItBubble = createThoughtSign(stage, 'Подсекай!', 2.2);
     const letsGoBubble = createThoughtSign(stage, 'Поехали!', 2.1);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 27);
         const clock = clampNonNegative(time);
         const powerOnTime = 17;
@@ -361,7 +361,7 @@ export const usyScene = {
         const castSwing = firstCast + secondCast;
         const cheer = smoothStepPose(clock, 17, 17.3) * (1 - smoothStepPose(clock, 22.5, 22.8));
         const heldRodAngle = lerp(rodAngle, 20, cheer);
-        const rodGripPoint = (angle, handPoint) => [
+        const rodGripPoint = (angle: number, handPoint) => [
           handPoint[0],
           handPoint[1] - 0.34 * Math.cos(angle * DEGREE),
           handPoint[2] - 0.34 * Math.sin(angle * DEGREE),

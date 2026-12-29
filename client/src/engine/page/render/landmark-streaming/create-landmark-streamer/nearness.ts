@@ -1,10 +1,10 @@
 // @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 
-export const groundDistanceToBox = (box, x, y) => vectorLength(Math.max(0, box[0] - x, x - box[1]), Math.max(0, box[4] + y, -y - box[5]));
+export const groundDistanceToBox = (box: number[], x: number, y: number) => vectorLength(Math.max(0, box[0] - x, x - box[1]), Math.max(0, box[4] + y, -y - box[5]));
 
 /** расстояние до прямоугольника из списка дальних кварталов */
-export const distanceToRect = (rect, x, y) => vectorLength(Math.max(0, rect[0] - x, x - rect[1]), Math.max(0, rect[2] + y, -y - rect[3]));
+export const distanceToRect = (rect: number[], x: number, y: number) => vectorLength(Math.max(0, rect[0] - x, x - rect[1]), Math.max(0, rect[2] + y, -y - rect[3]));
 
 /** круг, в который попадают все памятники запроса, с запасом 250 метров */
 export const boundingCircle = (batch) => {
@@ -43,7 +43,7 @@ export function createNearness({ player }) {
     const dy = -(box[4] + box[5]) / 2 - player.y;
     return dx * Math.sin(player.yaw) + dy * Math.cos(player.yaw) < -20 ? 150 : 0;
   };
-  const isRectNear = (rect, radius) =>
+  const isRectNear = (rect: number[], radius: number) =>
     distanceToRect(rect, player.x, player.y) < radius || (aim.point && distanceToRect(rect, aim.point[0], aim.point[1]) < radius);
   let lastPose = null;
   let velocityX = 0;
@@ -51,7 +51,7 @@ export function createNearness({ player }) {
   /** расстояние через 4 секунды при нынешней скорости или сейчас, если оно меньше */
   const soonDistance = (entry) =>
     Math.min(distanceTo(entry), groundDistanceToBox(entry.b, player.x + velocityX * 4, player.y + velocityY * 4));
-  const trackVelocity = (now) => {
+  const trackVelocity = (now: number) => {
     if (!(lastPose && now - lastPose[2] < 150)) {
       if (lastPose) {
         const seconds = (now - lastPose[2]) / 1000;

@@ -50,7 +50,7 @@ export const krakenScene = {
     const skinColor = [0.34, 0.05, 0.16];
     const spotColor = [0.62, 0.12, 0.2];
     const suckerColor = [0.95, 0.62, 0.55];
-    const spotPattern = (point) => (Math.sin(point[1] * 1.7 + point[0] * 2.1) * Math.sin(point[1] * 0.9 - point[2] * 2.7) > 0.55 ? 1 : 0);
+    const spotPattern = (point: number[]) => (Math.sin(point[1] * 1.7 + point[0] * 2.1) * Math.sin(point[1] * 0.9 - point[2] * 2.7) > 0.55 ? 1 : 0);
     const TENTACLE_BONES = 11;
     const TENTACLE_SEGMENT = 3;
     const tentacles = [0, 1, 2, 3, 4, 5].map((tentacleIndex) => {
@@ -66,7 +66,7 @@ export const krakenScene = {
             const radius = lerp(2.15, 0.24, Math.pow(share, 0.8));
             rings.push(ellipseRing([0, share * TENTACLE_BONES * TENTACLE_SEGMENT, 0], [radius, 0, 0], [0, 0, radius], 12));
           }
-          loftRings(builder, rings, (along, angle, point) => [
+          loftRings(builder, rings, (along, angle: number, point: number[]) => [
             ...lerpColor(lerpColor(skinColor, spotColor, spotPattern(point)), suckerColor, clampUnit((-Math.cos(angle) - 0.45) * 3.2)),
             0.13,
           ]);
@@ -117,7 +117,7 @@ export const krakenScene = {
           ].map(([headY, headWidth, headDepth], ringIndex) =>
             ellipseRing([0, headY, -(ringIndex > 3 ? (ringIndex - 3) * 0.9 : 0)], [headWidth, 0, 0], [0, 0, headDepth], 22),
           ),
-          (share, angle, point) => [
+          (share, angle, point: number[]) => [
             ...lerpColor(skinColor, spotColor, spotPattern([point[0] * 0.6, point[1] * 0.7, point[2] * 0.5])),
             0.13,
           ],
@@ -276,7 +276,7 @@ export const krakenScene = {
           [1.5, 0.98],
           [2.4, 0.9],
         ].map(([wrapY, wrapRadius]) => ellipseRing([0, wrapY, 0], [wrapRadius, 0, 0], [0, 0, wrapRadius], 14)),
-        (share, angle) =>
+        (share: number, angle: number) =>
           share < 0.55
             ? [0.9, 0.9, 0.86, 0.1]
             : [...lerpColor([0.86, 0.62, 0.32], [0.55, 0.3, 0.12], Math.sin(angle * 5) > 0.7 ? 1 : 0), 0],
@@ -348,7 +348,7 @@ export const krakenScene = {
       [-15, 4],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const cycle = time < 0 ? -1 : time % 31;
         const riseShare = smoothStepPose(cycle, 3, 5.6) * (1 - smoothStepPose(cycle, 24.5, 28));
         const grabShare = smoothStepPose(cycle, 6.4, 8.6) * (1 - smoothStepPose(cycle, 17.5, 19.6));

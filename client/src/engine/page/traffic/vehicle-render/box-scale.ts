@@ -1,8 +1,8 @@
 // @ts-nocheck
-const hasBoxShape = (kind) => kind < 4 || (kind > 7 && kind < 12) || kind == 28 || kind == 29 || kind == 30 || kind == 26;
+const hasBoxShape = (kind: number) => kind < 4 || (kind > 7 && kind < 12) || kind == 28 || kind == 29 || kind == 30 || kind == 26;
 
 /** размеры коробки, которая вдали заменяет модель; у автобусов, трамваев и судов её нет */
-export const boxScaleOf = (model, kind) => {
+export const boxScaleOf = (model, kind: number) => {
   if (!hasBoxShape(kind)) {
     return null;
   }

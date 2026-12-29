@@ -13,7 +13,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
     [490, -520, 560, -478, 9],
     [-478, 488, -418, 560, 12],
   ];
-  const pickSpot = (area, isWalkable) => {
+  const pickSpot = (area: number[], isWalkable) => {
     const isNearPlayer = random() < 0.6;
     for (let i = 0; i < 9; i++) {
       let x = lerp(area[0], area[2], random());
@@ -37,7 +37,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
     }
   };
   /** приводит новых людей, чаще туда, где игрок их увидит, но не прямо перед ним */
-  const fillPlaza = (area, density, isWalkable) => {
+  const fillPlaza = (area: number[], density: number, isWalkable) => {
     const { residents } = area;
     const wanted = Math.round(area[4] * Math.min(2, density));
     for (let attempts = residents.warm ? 1 : 2; residents.length < wanted && attempts--;) {
@@ -76,7 +76,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
       residents.shift();
     }
   };
-  const chooseTarget = (walker, area, cx, cy, isWalkable) => {
+  const chooseTarget = (walker, area: number[], cx: number, cy: number, isWalkable) => {
     const spot = pickSpot(area, isWalkable);
     if (spot) {
       walker.targetX = spot[0];
@@ -91,7 +91,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
       }
     }
   };
-  const walkToTarget = (walker, dt, isWalkable) => {
+  const walkToTarget = (walker, dt: number, isWalkable) => {
     let heading = Math.atan2(walker.targetX - walker.x, walker.targetY - walker.y);
     if (walker.act) {
       if (walker.act.yaw !== undefined) {
@@ -121,13 +121,13 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
       walker.y += walker.shoveStepY;
     }
   };
-  const reactAndDodge = (walker, dt) => {
+  const reactAndDodge = (walker, dt: number) => {
     updatePerson(walker, dt);
     if (dodge) {
       dodge(walker, 0, dt);
     }
   };
-  const moveResidents = (area, cx, cy, dt, isWalkable) => {
+  const moveResidents = (area: number[], cx: number, cy: number, dt: number, isWalkable) => {
     const { residents } = area;
     for (let i = residents.length - 1; i >= 0; i--) {
       const walker = residents[i];
@@ -148,7 +148,7 @@ export function createPlazas({ player, getTime, dodge, updatePerson, random }) {
       }
     }
   };
-  return function populatePlazas(dt, density, isWalkable) {
+  return function populatePlazas(dt: number, density: number, isWalkable) {
     const visible = [];
     for (const area of plazaAreas) {
       const cx = (area[0] + area[2]) / 2;

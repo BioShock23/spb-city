@@ -24,7 +24,7 @@ export function roadObstacles() {
     }
 
     // Separating axes of the two rectangles. A point has zero extents.
-    function overlaps(x,y,angle=0,along=0,across=0) {
+    function overlaps(x: number,y: number,angle=0,along=0,across=0) {
       const c = Math.cos(angle), d = Math.sin(angle), reach = along+across;
       for (const s of strips) {
         const dx = x-s.x, dy = y-s.y;
@@ -43,7 +43,7 @@ export function roadObstacles() {
     // Keep a parallel guard on a physical median (e.g. Ligovsky's tram
     // reservation). Correct only vertices protruding from its near edge.
     // Overlapping or touching carriageways have no such space.
-    function median(x,y,dx,dy) {
+    function median(x: number,y: number,dx: number,dy: number) {
       const length=Math.hypot(dx,dy);
       if (!length) return [x,y];
       for (const s of strips) {
@@ -117,8 +117,8 @@ export function roadObstacles() {
 
   // The original placement checks an anchor, but a long row may extend
   // across a junction. Only rasterize candidates whose bounds reach a lane.
-  function props(draw, mesh, rasterize, overlaps, east, north) {
-    function nearLane(first) {
+  function props(draw, mesh, rasterize, overlaps, east: number, north: number) {
+    function nearLane(first: number) {
       let left=Infinity, right=-Infinity, top=-Infinity, bottom=Infinity;
       // Is stores centimetres relative to the centre of the 500 m tile.
       for (let j=first*4; j<mesh.vertexCount*4; j+=4) {
@@ -161,7 +161,7 @@ export function roadObstacles() {
     }
   }
 
-  function compact(list, stride, remove) {
+  function compact(list, stride: number, remove) {
     let dest=0;
     for (let j=0; j<list.length; j+=stride) {
       if (remove(j)) continue;
@@ -170,14 +170,14 @@ export function roadObstacles() {
     list.length=dest;
   }
 
-  function detail(inst, loose, overlaps, east, north) {
+  function detail(inst, loose, overlaps, east, north: number) {
     // World positions for loose groups. 11 and 12 are suspended cloth,
     // including banners anchored on the road axis, not ground obstacles.
-    compact(loose,5,j => (loose[j]<5 || loose[j]===6 || loose[j]===7 || loose[j]===13) &&
+    compact(loose,5,(j: number) => (loose[j]<5 || loose[j]===6 || loose[j]===7 || loose[j]===13) &&
       overlaps(loose[j+1],loose[j+2]));
     // Local +Z points south. Include the pole/bin at the end of the model.
     for (const [list,offset,along,across] of [[inst.stop,.5,2.45,.68],[inst.bench,.43,1.39,.3]]) {
-      compact(list,8,j => {
+      compact(list,8,(j: number) => {
         const a=list[j+3];
         return list[j+1]<.6 && overlaps(east+list[j]+offset*Math.cos(a),
           north-list[j+2]+offset*Math.sin(a),a,along,across);
@@ -185,9 +185,9 @@ export function roadObstacles() {
     }
   }
 
-  function trees(list, roads, east, north) {
+  function trees(list: number[], roads, east, north: number) {
     const {overlaps} = corridor(roads);
-    compact(list,4,j => overlaps(east+list[j],north-list[j+1]));
+    compact(list,4,(j: number) => overlaps(east+list[j],north-list[j+1]));
   }
   return {corridor, fences, props, detail, trees};
 }

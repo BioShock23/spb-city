@@ -7,8 +7,8 @@ import { pointScratch } from '../../people/figure.ts';
 /** что загораживать нельзя: таблички, головы и другие облачка, в углах от глаз игрока */
 const collectBlockers = (stage, bubble, { camX, camY, camZ, awayX, awayZ, sideX, sideZ }) => {
   const bones = stage.mats;
-  const blockers = [];
-  const addBlocker = (x, y, z, halfWidth, bottomOffset, topOffset, weight) => {
+  const blockers: number[][] = [];
+  const addBlocker = (x: number, y: number, z: number, halfWidth: number, bottomOffset: number, topOffset: number, weight: number) => {
     const depth = (x - camX) * awayX + (z - camZ) * awayZ;
     if (depth < 0.8 || depth > 60) {
       return;
@@ -51,7 +51,7 @@ const collectBlockers = (stage, bubble, { camX, camY, camZ, awayX, awayZ, sideX,
 
 /** ищет сдвиг облачка с наименьшей ценой: не закрывать важное, не уходить далеко и за край экрана */
 export const findBubbleShift = (
-  blockers,
+  blockers: number[][],
   bubble,
   { distance, distanceScale, halfAngle, tallAngle, baseElevation, isInView, tanBearing, limitX, limitTop, pitch },
 ) => {
@@ -93,7 +93,7 @@ export const findBubbleShift = (
 
 /** ставит облачко с репликой так, чтобы его было видно с места игрока */
 export function createBubblePlacement({ stage, baseZ, player, getFov }) {
-  const layOut = (bubble, x, y, z, camera) => {
+  const layOut = (bubble, x: number, y: number, z: number, camera) => {
     const { camX, camY, camZ, distance, distanceScale, isPortrait, boardWidth, boardHeight, sideX, sideZ } = camera;
     const halfAngle = (boardWidth * distanceScale * bubble.peakScale) / 2 / distance;
     const tallAngle = (boardHeight * distanceScale * bubble.peakScale) / distance;
@@ -139,7 +139,7 @@ export function createBubblePlacement({ stage, baseZ, player, getFov }) {
     bubble.x = x;
     bubble.z = z;
   };
-  return function placeBubble(bubble, x, y, z, scale, boardWidth, boardHeight) {
+  return function placeBubble(bubble, x: number, y: number, z: number, scale: number, boardWidth, boardHeight) {
     if (!bubble.r) {
       bubble.r = [0, 0, 0, 0, 0];
       stage.bubbles.push(bubble);

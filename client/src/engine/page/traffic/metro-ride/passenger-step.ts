@@ -5,11 +5,11 @@ import { canStandOnStation, isInsidePylon } from './walkable.ts';
 
 const { random } = Math;
 
-const turnToward = (person, yaw, share) => {
+const turnToward = (person, yaw: number, share: number) => {
   person.a += Math.atan2(Math.sin(yaw - person.a), Math.cos(yaw - person.a)) * Math.min(1, share);
 };
 
-const stepRiding = (metro, person, train, dt) => {
+const stepRiding = (metro, person, train, dt: number) => {
   if (train.phase == 'away') {
     person.on = 0;
     person.state = '';
@@ -33,7 +33,7 @@ const stepRiding = (metro, person, train, dt) => {
   person.z = person.g * (person.carZ + train.trackOffset);
 };
 
-const stepWaiting = (metro, person, train, dt) => {
+const stepWaiting = (metro, person, train, dt: number) => {
   person.walkAmount = Math.max(0, person.walkAmount - dt * 4);
   turnToward(person, (person.g * Math.PI) / 2, dt * 3);
   if (
@@ -80,7 +80,7 @@ const finishRoute = (person) => {
 };
 
 /** сдвигает вперёд, а перед пилоном уводит к проходу */
-const advance = (metro, person, dirX, dirZ, speed, dt) => {
+const advance = (metro, person, dirX: number, dirZ: number, speed: number, dt: number) => {
   let newX = person.x + dirX * speed * dt;
   let newZ = person.z + dirZ * speed * dt;
   if (metro.layout == 'pyl' && isInsidePylon(newX, newZ) && !isInsidePylon(person.x, person.z)) {
@@ -92,7 +92,7 @@ const advance = (metro, person, dirX, dirZ, speed, dt) => {
   person.z = newZ;
 };
 
-const walkRoute = (metro, person, dt) => {
+const walkRoute = (metro, person, dt: number) => {
   const waypoint = person.w[0];
   if (!waypoint) {
     finishRoute(person);
@@ -127,7 +127,7 @@ const walkRoute = (metro, person, dt) => {
 };
 
 /** шаг пассажира: едет, ждёт поезд, садится или идёт по своему пути */
-export const stepPassenger = (metro, person, dt) => {
+export const stepPassenger = (metro, person, dt: number) => {
   const train = trainOnSide(metro, person.g);
   if (person.state == 'ride') {
     stepRiding(metro, person, train, dt);

@@ -2,7 +2,7 @@
 import { iceCoverAt, seaOpenness, sinHash } from '../water/waves.ts';
 import { fract } from '../../shared/math/scalar.ts';
 
-const hash2 = (x, y) => {
+const hash2 = (x: number, y: number) => {
   let a = fract(x * 0.1031);
   let b = fract(y * 0.1031);
   let c = a;
@@ -14,7 +14,7 @@ const hash2 = (x, y) => {
 };
 
 /** расстояние до трещины льда по ячейкам Вороного */
-const iceCrackEdge = (x, y) => {
+const iceCrackEdge = (x: number, y: number) => {
   x *= 0.075;
   y *= 0.095;
   const cellX = Math.floor(x);
@@ -38,11 +38,11 @@ const iceCrackEdge = (x, y) => {
 };
 
 /** расставляет рыбаков на крепком льду рядом */
-export function iceFishersNear(x, y, iceZ, { water: isWater, deck: deckHeight, busy: isBusy }) {
+export function iceFishersNear(x: number, y: number, iceZ: number, { water: isWater, deck: deckHeight, busy: isBusy }) {
   const fishers = [];
   const cellX = Math.floor(x / 30);
   const cellY = Math.floor(y / 30);
-  const isGoodIce = (x, y) =>
+  const isGoodIce = (x: number, y: number) =>
     isWater(x, y) &&
     iceCrackEdge(x, y) > 0.24 &&
     isWater(x + 9, y) &&

@@ -20,9 +20,9 @@ const standWithCar = async (place, options = {}) => {
 
 const across = (body) => Math.abs(Math.sin(body.yaw));
 
-const record = (stand, body, seconds) => {
-  const frames = [];
-  stand.run(seconds, (time) => {
+const record = (stand, body, seconds: number) => {
+  const frames: number[][] = [];
+  stand.run(seconds, (time: number) => {
     if (Math.round(time * 60) % 12 === 0) frames.push([body.x, body.y, body.yaw, stand.speed(body), stand.player.y].map((value) => Number(value.toFixed(3))));
   });
   return frames;
@@ -34,7 +34,7 @@ test('Pursuit_LongRideAroundBlock_MatchesRecording', async () => {
   const frames = [];
 
   // Act
-  stand.circle(45, (time) => {
+  stand.circle(45, (time: number) => {
     if (Math.round(time * 60) % 45 === 0) frames.push(stand.bodies().map(({ x, y, yaw, vx, vy, w, bodySway: sw }) => [x, y, yaw, vx, vy, w, sw[1], sw[3]].map((value) => Number(value.toFixed(3)))));
   });
 
@@ -204,7 +204,7 @@ test('Ram_PlayerOnNextStreet_CarGoesAroundByRoad', async () => {
 const WIDE_STREET = [road(LONG_STREET[0].points, { width: 20 })];
 
 /** Вторая машина появилась впереди игрока; она стоит в 45 м носом к нему. Остальные не мешают. */
-const standWithCarAhead = async (seed) => {
+const standWithCarAhead = async (seed: number) => {
   const stand = await createChaseStand({ seed, roads: WIDE_STREET, speed: 10 });
   stand.runUntil(() => stand.bodies().length === 2);
   const [behind, body] = stand.bodies();
@@ -336,7 +336,7 @@ test('OffRoad_SeveralCars_QueueUpWithGaps', async () => {
   // Arrange
   const stand = await createChaseStand({ level: 5, roads: LONG_STREET, speed: 0 });
   stand.runUntil(() => stand.bodies().length === 3);
-  stand.bodies().forEach((body, i) => Object.assign(body, { x: 2, y: -60 - i * 12, yaw: 0, vx: 0, vy: 0, w: 0 }));
+  stand.bodies().forEach((body, i: number) => Object.assign(body, { x: 2, y: -60 - i * 12, yaw: 0, vx: 0, vy: 0, w: 0 }));
   const queue = stand.bodies();
   Object.assign(stand.car, { x: 45, y: 10 });
 
@@ -344,7 +344,7 @@ test('OffRoad_SeveralCars_QueueUpWithGaps', async () => {
   stand.run(12);
 
   // Assert
-  const places = queue.map(({ y }) => y).sort((a, b) => b - a);
+  const places = queue.map(({ y }) => y).sort((a: number, b: number) => b - a);
   assert.ok(places[0] - places[1] > 5 && places[1] - places[2] > 5, `${places}`);
 });
 
@@ -488,7 +488,7 @@ test('Hidden_ForLong_CarSearchesSlowlyInDifferentPlaces', async () => {
   const [places, speeds] = [[], []];
 
   // Act
-  stand.run(40, (time) => {
+  stand.run(40, (time: number) => {
     stand.state.unseen = 6;
     speeds.push(stand.speed(body));
     if (Math.round(time * 60) % 300 === 0) places.push([body.x, body.y]);
@@ -522,7 +522,7 @@ test('Escaped_NoStars_VisibleCarDrivesAwayCalmly', async () => {
   stand.run(1);
   stand.state.level = 0;
   stand.run(3);
-  const speeds = [];
+  const speeds: number[] = [];
 
   // Act
   stand.run(20, () => speeds.push(stand.speed(body)));

@@ -25,7 +25,7 @@ export function addCornerTowerBuilding(mesh) {
       [24.1, 0.9, 0.9],
     ],
   };
-  const addWing = (start, end) => {
+  const addWing = (start: number[], end: number[]) => {
     const facade = buildFacade(mesh, [start, end], facadeStyle);
     for (const offset of facade.at) {
       facade.go(offset);

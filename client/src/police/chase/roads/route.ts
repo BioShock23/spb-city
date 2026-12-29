@@ -7,12 +7,12 @@ const TRIES = 12;
 export const UNREACHABLE = 1e9;
 
 /** Пути от всех перекрёстков к цели: far хранит длину пути, next следующий перекрёсток, -1 у концов участка с целью. */
-export const leadTo = (nodes, goal, limit) => {
+export const leadTo = (nodes, goal, limit: number) => {
   const far = new Float64Array(nodes.length).fill(UNREACHABLE);
   const next = new Int32Array(nodes.length).fill(-1);
   const reached = [];
   const heap = createHeap();
-  const reach = (node, cost, from) => {
+  const reach = (node: number, cost: number, from: number) => {
     if (cost >= far[node]) return;
     [far[node], next[node]] = [cost, from];
     heap.push(cost, node);
@@ -33,7 +33,7 @@ export const distanceLeft = ({ goal, far }, { part, at }) => {
   return Math.min(far[part.a] + at, far[part.b] + part.length - at);
 };
 
-const firstNode = ({ far, next, goal }, { part, at }, heading) => {
+const firstNode = ({ far, next, goal }, { part, at }, heading: number[]) => {
   if (part === goal.part) return null;
   const { a, b, length, along } = part;
   const forward = heading ? heading[0] * along[0] + heading[1] * along[1] : 0;
@@ -47,7 +47,7 @@ const firstNode = ({ far, next, goal }, { part, at }, heading) => {
 };
 
 /** Точки пути к цели, пока не наберётся length метров. */
-export const pathAlong = (nodes, route, from, heading, length) => {
+export const pathAlong = (nodes, route, from, heading: number[], length: number) => {
   const points = [{ place: from.place, part: from.part }];
   let node = firstNode(route, from, heading);
   let left = length;
@@ -64,7 +64,7 @@ export const pathAlong = (nodes, route, from, heading, length) => {
 };
 
 /** Случайное место на улице, от которого до цели ехать от near до far метров. */
-export const samplePlace = (nodes, { far: costs, reached }, near, far) => {
+export const samplePlace = (nodes, { far: costs, reached }, near: number, far: number) => {
   for (let i = 0; i < TRIES; i++) {
     const node = reached[Math.floor(Math.random() * reached.length)];
     if (node === undefined) return null;

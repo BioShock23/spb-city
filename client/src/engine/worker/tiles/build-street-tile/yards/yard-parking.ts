@@ -15,11 +15,11 @@ export function markParkingLots({ tile, originX, originY, decals, addParkedCar }
     const stalls = listParkingSpots(lot);
     const markingY = 0.172;
     const isLargeLot = lot.lotLength * lot.w > 3500;
-    const addStallLine = (x, y, dirX, dirY, halfLength) => {
+    const addStallLine = (x: number, y: number, dirX: number, dirY: number, halfLength: number) => {
       if (x < originX || x >= originX + TILE_SIZE || y < originY || y >= originY + TILE_SIZE) {
         return;
       }
-      const vertexAt = (along, across) =>
+      const vertexAt = (along: number, across: number) =>
         decals.addVertex(
           x + dirX * along - dirY * across - originX,
           markingY,

@@ -1,11 +1,11 @@
 // @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 
-export const createLooseKit = (loose, originX, originY) => ({
-  litterBin(x, y, z, yaw, seed) {
+export const createLooseKit = (loose, originX: number, originY: number) => ({
+  litterBin(x: number, y: number, z, yaw, seed: number) {
     loose.push(0, x + originX, y + originY, seed * 6.3, seed);
   },
-  kick(x, y, z, yaw, seed) {
+  kick(x: number, y: number, z, yaw: number, seed: number) {
     const scooterCount = 3 + ((seed * seed * 8) | 0);
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
@@ -29,9 +29,9 @@ export function scatterLooseProps({
   instances: yardPlacements,
   ray: castRay,
 }) {
-  const isInTile = (x, y) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
+  const isInTile = (x: number, y: number) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
   const isCentral = vectorLength(originX + 250, originY + 250) < 5400;
-  const canPlace = (x, y, radius) => !isOnRoad(x, y) && claimSpot(x, y, radius);
+  const canPlace = (x, y: number, radius) => !isOnRoad(x, y) && claimSpot(x, y, radius);
   for (const road of roads) {
     if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 4 || !road.nameIndex) {
       continue;
@@ -60,7 +60,7 @@ export function scatterLooseProps({
           if (!isInTile(x, y)) {
             continue;
           }
-          const roadsideSpot = (offset, shift = 0) => [
+          const roadsideSpot = (offset: number, shift = 0) => [
             x + normalX * (road.w / 2 + offset) + dirX * shift,
             y + normalY * (road.w / 2 + offset) + dirY * shift,
           ];

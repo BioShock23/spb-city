@@ -9,7 +9,7 @@ const PER_CALL = 4;
 export const createSpaceProbe = (isWall) => {
   const distances = new Array(RAYS).fill(HEARING);
   let next = 0;
-  const measure = (x, y, ray) => {
+  const measure = (x: number, y: number, ray: number) => {
     const angle = (ray / RAYS) * Math.PI * 2;
     const [stepX, stepY] = [Math.sin(angle) * STEP, Math.cos(angle) * STEP];
     for (let i = 1; i * STEP < HEARING; i++) {
@@ -17,7 +17,7 @@ export const createSpaceProbe = (isWall) => {
     }
     return HEARING;
   };
-  return (x, y) => {
+  return (x: number, y: number) => {
     for (let i = 0; i < PER_CALL; i++) {
       distances[next] = measure(x, y, next);
       next = (next + 7) % RAYS;

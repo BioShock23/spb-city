@@ -38,17 +38,17 @@ export function buildPropGeometry(describeShape) {
   const colors = [];
   const indices = [];
   const shape = {
-    addVertex(position, normal, color) {
+    addVertex(position, normal: number[], color) {
       positions.push(...position);
       normals.push(...normal);
       colors.push(...color);
       return positions.length / 3 - 1;
     },
     indices,
-    box(centerX, baseY, centerZ, width, height, depth, color, topDepthScale = 1, topWidthScale = 1) {
+    box(centerX: number, baseY: number, centerZ: number, width: number, height: number, depth: number, color, topDepthScale = 1, topWidthScale = 1) {
       const halfWidth = width / 2;
       const halfDepth = depth / 2;
-      const cornerAt = (cornerX, cornerY, cornerZ) => [
+      const cornerAt = (cornerX: number, cornerY, cornerZ) => [
         centerX + cornerX * halfWidth * (cornerY ? topWidthScale : 1),
         baseY + cornerY * height,
         centerZ + cornerZ * halfDepth * (cornerY ? topDepthScale : 1),
@@ -95,9 +95,9 @@ export function buildPropGeometry(describeShape) {
         indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
       }
     },
-    cylinder(centerX, baseY, centerZ, profile, color, segmentCount = 8, scaleX = 1, scaleZ = 1) {
+    cylinder(centerX: number, baseY, centerZ: number, profile, color, segmentCount = 8, scaleX = 1, scaleZ = 1) {
       let previousRing;
-      profile.forEach(([radius, height], profileIndex) => {
+      profile.forEach(([radius, height], profileIndex: number) => {
         const before = profile[Math.max(0, profileIndex - 1)];
         const after = profile[Math.min(profile.length - 1, profileIndex + 1)];
         const rise = after[1] - before[1];
@@ -141,8 +141,8 @@ export function buildPropGeometry(describeShape) {
         shape.addVertex(ring[pointIndex], [0, 0, 0], color);
       }
     }
-    const triangles = [];
-    const addTriangle = (cornerA, cornerB, cornerC) => triangles.push(firstVertex + cornerA, firstVertex + cornerB, firstVertex + cornerC);
+    const triangles: number[] = [];
+    const addTriangle = (cornerA: number, cornerB: number, cornerC: number) => triangles.push(firstVertex + cornerA, firstVertex + cornerB, firstVertex + cornerC);
     for (let ringIndex = 0; ringIndex < rings.length - 1; ringIndex++) {
       for (let pointIndex = 0; pointIndex < ringSize; pointIndex++) {
         const nextPoint = (pointIndex + 1) % ringSize;
@@ -242,7 +242,7 @@ export function updateGrass() {
     grassField.update(propGeometriesState.grassMesh, (isMobile ? [5, 6, 6] : isLightDesktop() ? [4, 4] : [5, 9, 12])[qualityLevel]);
 }
 
-export const createPropInstances = (describeShape, capacity) => {
+export const createPropInstances = (describeShape, capacity: number) => {
   const originUniform = makeUniform(new Vector3());
   const geometry = instancedGeometry(
     buildPropGeometry(describeShape),

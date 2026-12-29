@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { isAllowed } from '../../src/battle/allowed.ts';
 import { actionOfKey, keepAllowedHints } from '../../src/engine/page/ui/controls/actions.ts';
 
-const isKeyAllowed = (code, mode) => {
+const isKeyAllowed = (code: string, mode) => {
   const action = actionOfKey(code, mode);
   return !action || isAllowed(action, mode);
 };
@@ -18,7 +18,7 @@ for (const [mode, codes] of [
 ])
   test(`Press_CityKeysIn_${mode}_DoNothing`, () => {
     // Act
-    const working = codes.filter((code) => isKeyAllowed(code, mode));
+    const working = codes.filter((code: string) => isKeyAllowed(code, mode));
 
     // Assert
     assert.deepEqual(working, []);
@@ -32,7 +32,7 @@ for (const [mode, codes] of [
 ])
   test(`Press_BattleKeysIn_${mode}_Work`, () => {
     // Act
-    const broken = codes.filter((code) => !isKeyAllowed(code, mode));
+    const broken = codes.filter((code: string) => !isKeyAllowed(code, mode));
 
     // Assert
     assert.deepEqual(broken, []);

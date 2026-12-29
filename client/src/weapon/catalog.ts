@@ -5,8 +5,8 @@ export const REST = [0, 0, 0];
 const HIDDEN = [-0.08, -0.5, 0.1];
 
 /** Перезарядка оружия с приставным магазином: place, где магазин держат, и bolt, куда рука тянется к затвору. */
-const fedFrom = (grip, { place, bolt, tempo, byHand }) => {
-  const from = (point) => point && point.map((value, i) => value - grip[i]);
+const fedFrom = (grip: number[], { place, bolt, tempo, byHand }) => {
+  const from = (point: number[]) => point && point.map((value: number, i: number) => value - grip[i]);
   return { grip, grab: from(place), reload: magazineReload({ grab: from(place), bolt: from(bolt), tempo, byHand }) };
 };
 

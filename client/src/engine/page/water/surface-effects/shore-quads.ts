@@ -11,7 +11,7 @@ const SHORE_WIDTH = 16;
 export const SHORE_REACH = SHORE_SPAN / 2 + SHORE_WIDTH;
 
 /** полосы вдоль берегов, из которых рисуется карта с центром в заданной точке */
-export function createShoreQuads(centerX, centerY) {
+export function createShoreQuads(centerX: number, centerY: number) {
   const positions = [];
   const segmentAttr = [];
   const kindAttr = [];
@@ -25,7 +25,7 @@ export function createShoreQuads(centerX, centerY) {
     }
     indices.push(baseVertex, baseVertex + 1, baseVertex + 2, baseVertex, baseVertex + 2, baseVertex + 3);
   };
-  const addShoreSegment = (ax, ay, bx, by, kind) => {
+  const addShoreSegment = (ax: number, ay: number, bx: number, by, kind) => {
     if (
       Math.min(ax, bx) > centerX + SHORE_REACH ||
       Math.max(ax, bx) < centerX - SHORE_REACH ||

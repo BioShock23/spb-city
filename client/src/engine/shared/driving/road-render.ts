@@ -26,7 +26,7 @@ export function createRoadRenderer(arrow, lines, strips) {
     for (let i = 2; i < p.length; i += 2)
       distances.push(distances.at(-1) + Math.hypot(p[i] - p[i-2], p[i+1] - p[i-1]));
     const length = distances.at(-1);
-    function sample(s, d) {
+    function sample(s: number, d: number) {
       if (s < 0 || s > length) return null;
       for (let i = 1; i < distances.length; i++) {
         const n = distances[i] - distances[i - 1];
@@ -60,7 +60,7 @@ export function createRoadRenderer(arrow, lines, strips) {
         index = p.length / 2 - 1;
       if (index < 0) continue;
       const start = track.distances[index];
-      function place(name, d, approach) {
+      function place(name: string, d: number, approach: boolean) {
         if (d !== 1 && d !== -1) return;
         const step = approach ? -d : d;
         const options=[];
@@ -105,29 +105,29 @@ export function createRoadRenderer(arrow, lines, strips) {
         const distance = Math.abs(end - track.distances[i]);
         if (distance < approach && junction(p[2*i], p[2*i+1])) approach = distance;
       }
-      function row(tokens, setbacks) {
+      function row(tokens, setbacks: number[]) {
         if (count !== tokens.length) return;
         for (const setback of setbacks) {
           if (setback + 3 > approach) continue;
           if (paintRow(tokens, setback)) return;
         }
       }
-      function paintRow(tokens, setback) {
+      function paintRow(tokens: string[], setback: number) {
         const distance = end - d * setback;
         const center = track.sample(distance, d);
         const {x, y, dx, dy} = center;
         if (crossings.some(([a,b]) => Math.hypot(a-x, b-y) < 5)) return false;
         // Skip a sharp bend instead of projecting the glyph into the curb.
-        if ([-2.5, 2.5].some(t => {
+        if ([-2.5, 2.5].some((t) => {
           const q = track.sample(distance + t*d, d);
           return q.dx*dx + q.dy*dy < .985;
         })) return false;
         // OSM tokens are ordered left to right as seen by this driver.
-        tokens.forEach((lane, i) => {
+        tokens.forEach((lane: string, i: number) => {
           const offset = road.w / 2 - (count - i - .5) * lanes.width;
           const width = Math.min(1.02, .38 * lanes.width);
           for (const token of lane.split(';'))
-            arrow(token.trim(), vertices => paint(vertices.map(([u, v]) => {
+            arrow(token.trim(), (vertices) => paint(vertices.map(([u, v]) => {
               const along = v * 2.1, right = offset + width*u;
               return [x + dx*along + dy*right, y + dy*along - dx*right,
                       center.h + center.slope * along];

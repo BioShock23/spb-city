@@ -47,10 +47,10 @@ const markWeak = (governor) => {
 };
 
 /** поднимает чёткость сразу на несколько ступеней, если видеокарте хватит запаса */
-const jumpToSharpest = (governor, submitMs, gpuShare) => {
+const jumpToSharpest = (governor, submitMs: number, gpuShare: number) => {
   const { host, samples, quality, phone, probe } = governor;
   let targetStep = host.jump() - 1;
-  const estimateAt = (stepIndex) => gpuShare * (0.2 + (0.8 * pixelLoad(governor, 0, stepIndex)) / pixelLoad(governor, 0, quality.step));
+  const estimateAt = (stepIndex: number) => gpuShare * (0.2 + (0.8 * pixelLoad(governor, 0, stepIndex)) / pixelLoad(governor, 0, quality.step));
   for (; targetStep < quality.step && (estimateAt(targetStep) > 13 || submitMs + estimateAt(targetStep) > 16);) {
     targetStep++;
   }
@@ -58,7 +58,7 @@ const jumpToSharpest = (governor, submitMs, gpuShare) => {
     probe.isDone = true;
     phone.jumpRecord = {
       at: performance.now(),
-      averageMs: samples.recent.reduce((sum, ms) => sum + Math.min(ms, 45), 0) / samples.recent.length,
+      averageMs: samples.recent.reduce((sum: number, ms: number) => sum + Math.min(ms, 45), 0) / samples.recent.length,
     };
     phone.jump = {
       top: targetStep,
@@ -82,7 +82,7 @@ const judgeProbeFrames = (governor) => {
     probe.isDone = true;
     return;
   }
-  const sorted = probe.frames.slice().sort((a, b) => a[0] - b[0]);
+  const sorted = probe.frames.slice().sort((a: number[], b: number[]) => a[0] - b[0]);
   const [totalMs, submitMs] = sorted[1];
   const gpuShare = Math.max(0, totalMs - submitMs);
   const frameMedian = median(samples.recent);
@@ -106,7 +106,7 @@ const judgeProbeFrames = (governor) => {
   if (
     performance.now() - samples.stallAt < 1500 ||
     frameMedian > 18.4 ||
-    samples.recent.filter((ms) => ms > 24).length > 6 ||
+    samples.recent.filter((ms: number) => ms > 24).length > 6 ||
     median(samples.cpu) > 9 ||
     !isResolutionAuto() ||
     !host.jump() ||
@@ -127,7 +127,7 @@ export const beginSubmitProbe = (governor) => {
   }
 };
 
-export const endSubmitProbe = (governor, endAt) => {
+export const endSubmitProbe = (governor, endAt: number) => {
   const { host, probe } = governor;
   if (probe.isProbing) {
     probe.isProbing = 0;

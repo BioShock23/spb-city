@@ -53,7 +53,7 @@ export const createWrecks = (game, getWorld) => {
     return loosen({ x, y, z, yaw, colorSeed: c, kind: k, big, wide, long, lit: 1 }, { vx: sin(yaw) * v, vy: cos(yaw) * v, grip: 0.75, driver: true });
   };
 
-  const parkedAt = ({ origin: o, park }, index) => ({ x: o[0] + park[index], y: o[1] - park[index + 1], yaw: Math.PI - park[index + 2] });
+  const parkedAt = ({ origin: o, park }, index: number) => ({ x: o[0] + park[index], y: o[1] - park[index + 1], yaw: Math.PI - park[index + 2] });
 
   const clearAround = (body) => {
     const { detailTiles: det, tileOf } = getWorld().game;
@@ -71,7 +71,7 @@ export const createWrecks = (game, getWorld) => {
       return version;
     },
     /** Тело для задетой машины. null, если она останется на месте: общая машина боя, автобус, трамвай, едва задетая в потоке. */
-    take(ref, closing) {
+    take(ref, closing: number) {
       if (ref.anchored) return null;
       if (ref.body) return ref;
       if (ref.loose) return ref.loose;

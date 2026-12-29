@@ -55,7 +55,7 @@ export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops
   return {
     start: () => (wait = FIRST),
     replace: () => (wait = Math.max(wait, REPLACEMENT - state.level * 0.6)),
-    step(dt) {
+    step(dt: number) {
       wait -= dt;
       if (wait > 0 || drivesOff() || state.unseen > TRAIL || !field.ready || alive().length >= COPS[state.level]) return;
       wait = spawn() ? between(0.5, 1.4) : 0.25;

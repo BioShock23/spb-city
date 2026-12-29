@@ -12,7 +12,7 @@ export const createRunOver = (game, hurt) => {
   const met = new Map();
   let pushed = [0, 0];
 
-  const forget = (dt) => {
+  const forget = (dt: number) => {
     for (const [car, left] of met) left > dt ? met.set(car, left - dt) : met.delete(car);
   };
 
@@ -23,7 +23,7 @@ export const createRunOver = (game, hurt) => {
     if (fresh && met.has(car)) pushed = velocity.map((value) => value * CARRY);
   };
 
-  const slide = (dt) => {
+  const slide = (dt: number) => {
     if (Math.hypot(...pushed) < SLOWEST) return;
     const { x, y } = game.player;
     const next = [x + pushed[0] * dt, y + pushed[1] * dt];
@@ -34,7 +34,7 @@ export const createRunOver = (game, hurt) => {
   };
 
   return {
-    step(dt) {
+    step(dt: number) {
       forget(dt);
       if (game.mode === 'walk') for (const car of [...game.cars, ...game.still]) if (touches(car, game.player)) meet(car);
       slide(dt);

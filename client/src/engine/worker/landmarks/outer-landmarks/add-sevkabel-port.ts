@@ -13,7 +13,7 @@ export function addSevkabelPort(mesh, yardMesh) {
   placePort(mesh);
   placePort(yardMesh);
   mesh.box(0, 0, 0, 156.3, 19.6, 50, 15, wallColor).box(0, 19.6, 0, 155.3, 0.3, 49, 3, [92, 96, 98]).solid(0, 0, 156.3, 50);
-  const addArchBay = (addBlock, bayWidth) => {
+  const addArchBay = (addBlock, bayWidth: number) => {
     addBlock(-bayWidth / 2 + 2.3, 1.2, 0.9, 1, 21.6, 0);
     addBlock(bayWidth / 2 - 2.3, 1.2, 0.9, 1, 21.6, 0);
     addBlock(0, 1.1, bayWidth - 6.4, 0.18, 8.6, 1);
@@ -27,7 +27,7 @@ export function addSevkabelPort(mesh, yardMesh) {
   for (const side of [1, -1]) {
     for (let bay = 0; bay < 12; bay++) {
       addArchBay(
-        (offsetX, baseY, width, depth, height, kind) =>
+        (offsetX: number, baseY, width, depth: number, height, kind: number) =>
           mesh.box(
             -71.6 + bay * 13.02 + offsetX,
             kind ? baseY : 0,
@@ -46,7 +46,7 @@ export function addSevkabelPort(mesh, yardMesh) {
   for (const side of [1, -1]) {
     for (const bayZ of [-8, 8]) {
       addArchBay(
-        (offsetZ, baseY, width, depth, height, kind) =>
+        (offsetZ: number, baseY, width, depth: number, height, kind: number) =>
           mesh.box(
             side * (78.15 + depth / 2 - 0.05),
             kind ? baseY : 0,

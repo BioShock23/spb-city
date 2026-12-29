@@ -1,12 +1,12 @@
 // @ts-nocheck
 /** гладкая кривая через четыре точки */
-const catmullRom = (p0, p1, p2, p3, t) =>
+const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number) =>
   0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
 
 /** частые точки пути с мёртвой петлёй и направление захода в неё */
-const sampleTrack = (trackPoints, loop) => {
+const sampleTrack = (trackPoints, loop: number[]) => {
   const pointCount = trackPoints.length / 3;
-  const coordinateAt = (index, axis) => trackPoints[(((index % pointCount) + pointCount) % pointCount) * 3 + axis];
+  const coordinateAt = (index: number, axis: number) => trackPoints[(((index % pointCount) + pointCount) % pointCount) * 3 + axis];
   const path = [];
   for (let i = 0; i < pointCount; i++) {
     const steps = Math.max(
@@ -60,9 +60,9 @@ const sampleTrack = (trackPoints, loop) => {
 };
 
 /** в каждой точке пути: нормаль вбок и касательная */
-const trackFrames = (path, loopDirection) => {
+const trackFrames = (path, loopDirection: number[]) => {
   const pathLength = path.length;
-  return path.map((point, i) => {
+  return path.map((point: number[], i: number) => {
     const previous = path[(i + pathLength - 1) % pathLength];
     const next = path[(i + 1) % pathLength];
     const chord = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
@@ -76,7 +76,7 @@ const trackFrames = (path, loopDirection) => {
 };
 
 /** точка рельса: сдвиг вбок и вверх от оси пути */
-const createRailPoint = (path, frames, loopDirection) => (index, lateral, lift) => {
+const createRailPoint = (path, frames, loopDirection: number[]) => (index: number, lateral: number, lift: number) => {
   index %= path.length;
   const point = path[index];
   const [normalX, normalY, tangent] = frames[index];
@@ -94,7 +94,7 @@ const createRailPoint = (path, frames, loopDirection) => (index, lateral, lift) 
 };
 
 /** труба под рельсами, рельсы и распорки */
-const addRails = (mesh, path, railPoint, trackColor) => {
+const addRails = (mesh, path, railPoint, trackColor: number[]) => {
   const pathLength = path.length;
   for (let i = 0; i < pathLength; i++) {
     for (const [lateral, lift, railRadius, sides] of [
@@ -116,7 +116,7 @@ const addRails = (mesh, path, railPoint, trackColor) => {
 };
 
 /** опоры: высокие двуногие, низкие одной стойкой, под нижним витком не ставятся */
-const addSupports = (mesh, path, frames, supportColor) => {
+const addSupports = (mesh, path, frames, supportColor: number[]) => {
   const pathLength = path.length;
   for (let i = 0, supportCounter = 0; i < pathLength; i++) {
     const point = path[i];
@@ -124,7 +124,7 @@ const addSupports = (mesh, path, frames, supportColor) => {
       point[3] ||
       ++supportCounter % 5 ||
       point[2] < 3 ||
-      path.some((other, j) => other[2] < point[2] - 2 && Math.hypot(other[0] - point[0], other[1] - point[1]) < 1.8)
+      path.some((other: number[], j) => other[2] < point[2] - 2 && Math.hypot(other[0] - point[0], other[1] - point[1]) < 1.8)
     ) {
       continue;
     }
@@ -151,7 +151,7 @@ const addSupports = (mesh, path, frames, supportColor) => {
 };
 
 /** ноги мёртвой петли */
-const addLoopLegs = (mesh, path, frames, supportColor) => {
+const addLoopLegs = (mesh, path, frames, supportColor: number[]) => {
   const loopTopIndex = path.findIndex((point) => point[3]) + 18;
   const loopTop = path[loopTopIndex];
   const [normalX, normalY] = frames[loopTopIndex];
@@ -174,7 +174,7 @@ const addLoopLegs = (mesh, path, frames, supportColor) => {
 };
 
 /** американские горки по точкам пути с мёртвой петлёй */
-export const addRollerCoaster = (mesh, trackPoints, trackColor, supportColor, loop) => {
+export const addRollerCoaster = (mesh, trackPoints: number[], trackColor: number[], supportColor: number[], loop?) => {
   mesh.at(0, 0, 0);
   const { path, loopDirection } = sampleTrack(trackPoints, loop);
   const frames = trackFrames(path, loopDirection);

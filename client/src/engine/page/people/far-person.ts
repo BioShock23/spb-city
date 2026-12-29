@@ -125,7 +125,7 @@ export function buildFarPersonMesh() {
   for (const side of [1, -1]) {
     const upperArmBone = side > 0 ? 3 : 5;
     const thighBone = side > 0 ? 7 : 9;
-    const getArmBones = (point) =>
+    const getArmBones = (point: number[]) =>
       point[1] > 1.23
         ? [1, upperArmBone, clampUnit(1 - (point[1] - 1.4) / 0.085)]
         : [upperArmBone, upperArmBone + 1, smoothStep(1.21, 1.09, point[1])];
@@ -159,7 +159,7 @@ export function buildFarPersonMesh() {
       ],
       slots.pants,
       plainMaterial,
-      (point) =>
+      (point: number[]) =>
         point[1] > 0.64
           ? [0, thighBone, clampUnit((0.965 - point[1]) / 0.14)]
           : point[1] > 0.12

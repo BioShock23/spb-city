@@ -33,7 +33,7 @@ export const leavesScene = {
   note: 'Михайловский сад. Счёт в этом сезоне: листья — 40 000, дворник — 0.',
   build(stage) {
     const leafColors = ['#e8a01e', '#d8641a', '#c8321e', '#f2c832', '#b5781e'].map((color) => linearColor(color));
-    const addLeaf = (mesh, x, y, z, colorIndex, scale = 1) =>
+    const addLeaf = (mesh, x: number, y: number, z: number, colorIndex: number, scale = 1) =>
       mesh.box(x, y, z, 0.13 * scale, 0.016, 0.1 * scale, leafColors[colorIndex % 5], 0.5, 0.5);
     const clusterCount = 16;
     const clusters = [];
@@ -53,7 +53,7 @@ export const leavesScene = {
       );
       clusters.push([cluster, -4 + (i % 8) * 1.05 + ((i * 7) % 5) * 0.08, 0.2 + (i >> 3) * 1.15 + ((i * 3) % 4) * 0.12]);
     }
-    const makeHeap = (leafCount, radius, height) => (mesh) => {
+    const makeHeap = (leafCount: number, radius: number, height: number) => (mesh) => {
       for (let i = 0; i < leafCount; i++) {
         const angle = i * 2.4;
         const spread = Math.sqrt(i / leafCount);
@@ -162,7 +162,7 @@ export const leavesScene = {
     const shoulderAim = createShaft([-0.2, 1.8, -0.38], [0, -0.62, 0.72]);
     const despairHandTarget = makeHandPose('R', [-0.34, 1.84, 0.14], [0.12, 1, 0.05], [0.85, 0, 0.5], [-0.8, -1, 0.3]);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 24);
         const elapsed = Math.max(0, time);
         const sweeperX = elapsed < 8 ? lerp(-4.6, 1, elapsed / 8) : elapsed < 21 ? 1 : lerp(1, -4.6, smoothStepPose(elapsed, 21, 23.6));

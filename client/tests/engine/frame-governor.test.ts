@@ -27,7 +27,7 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
   const { createFrameGovernor } = await import('../../src/engine/page/boot/frame-governor.ts');
   const page = { level, scale: 1, economyLevel: 0, isHalfRate: false, decisions: [] };
   let frames = 0;
-  const decide = (...decision) => page.decisions.push([frames, ...decision]);
+  const decide = (...decision: string[]) => page.decisions.push([frames, ...decision]);
   const governor = createFrameGovernor({
     renderer: { getContext: () => createGpuClock(hasGpuTimer, () => gpuMs(page)) },
     isMobile,
@@ -43,17 +43,17 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
     build: () => false,
     queue: () => false,
     jump: () => 0,
-    prep: (nextLevel) => decide('prepare', nextLevel),
-    size: (scale) => decide('scale', (page.scale = scale)),
-    economyLevel: (eco) => decide('eco', (page.economyLevel = eco)),
-    half: (isHalfRate) => decide('half', (page.isHalfRate = isHalfRate)),
-    level(nextLevel, reason, scale) {
+    prep: (nextLevel: string) => decide('prepare', nextLevel),
+    size: (scale: number) => decide('scale', (page.scale = scale)),
+    economyLevel: (eco: number) => decide('eco', (page.economyLevel = eco)),
+    half: (isHalfRate: boolean) => decide('half', (page.isHalfRate = isHalfRate)),
+    level(nextLevel: string, reason, scale: string) {
       Object.assign(page, { level: nextLevel, scale });
       decide('level', nextLevel, scale);
     },
     ...hostParts,
   });
-  const run = (count) => {
+  const run = (count: number) => {
     for (const last = frames + count; frames < last; frames++) {
       const ms = frameMs(page);
       governor.begin();
@@ -67,7 +67,7 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
   return { page, governor, run };
 };
 
-const createGpuClock = (hasGpuTimer, gpuMs) => ({
+const createGpuClock = (hasGpuTimer: boolean, gpuMs) => ({
   QUERY_RESULT_AVAILABLE: 1,
   QUERY_RESULT: 2,
   getExtension: () => (hasGpuTimer ? { TIME_ELAPSED_EXT: 1, GPU_DISJOINT_EXT: 2 } : null),
@@ -75,7 +75,7 @@ const createGpuClock = (hasGpuTimer, gpuMs) => ({
   createQuery: () => ({}),
   beginQuery() {},
   endQuery() {},
-  getQueryParameter: (query, parameter) => (parameter === 1 ? true : gpuMs() * 1e6),
+  getQueryParameter: (query, parameter: number) => (parameter === 1 ? true : gpuMs() * 1e6),
 });
 
 test('InitialResolutionScale_PhoneByGpuWeakness_StartsBlurrier', async () => {

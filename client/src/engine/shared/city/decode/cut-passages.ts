@@ -8,7 +8,7 @@ const splitBuildingsWithPassages = (buildings) => {
   const partSettings = [];
   for (const [buildingId, x, y, normalX, normalY, fromOffset, toOffset, clearance, facadeHeight] of buildingPassages) {
     const tileIndex = buildings.firstInTile.findIndex(
-      (start, index) => start >= 0 && buildingId >= start && buildingId < start + buildings.countInTile[index],
+      (start: number, index: number) => start >= 0 && buildingId >= start && buildingId < start + buildings.countInTile[index],
     );
     const tileStart = buildings.firstInTile[tileIndex];
     const tileCount = buildings.countInTile[tileIndex];
@@ -22,7 +22,7 @@ const splitBuildingsWithPassages = (buildings) => {
         }
         rings.push(ring);
       }
-      const addPart = (rings, settings) => {
+      const addPart = (rings, settings?) => {
         sourceIds.push(building);
         partRings.push(rings);
         partSettings.push(settings);
@@ -46,7 +46,7 @@ const splitBuildingsWithPassages = (buildings) => {
 };
 
 /** дописывает значения в конец колонки */
-const appendColumn = (buildings, field, extra) => {
+const appendColumn = (buildings, field: string, extra) => {
   const column = buildings[field];
   const grown = new column.constructor(column.length + extra.length);
   grown.set(column);
@@ -74,11 +74,11 @@ const appendPartProperties = (buildings, sourceIds, partSettings) => {
     appendColumn(
       buildings,
       field,
-      sourceIds.map((sourceId) => buildings[field][sourceId]),
+      sourceIds.map((sourceId: number) => buildings[field][sourceId]),
     );
   }
   const seeds = (buildings.seed = new Int32Array(newCount));
-  sourceIds.forEach((sourceId, partIndex) => {
+  sourceIds.forEach((sourceId: number, partIndex: number) => {
     const settings = partSettings[partIndex];
     if (settings) {
       buildings.baseHeightQuarters[oldCount + partIndex] = settings[0];

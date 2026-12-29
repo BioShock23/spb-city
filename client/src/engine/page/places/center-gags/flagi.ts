@@ -104,14 +104,14 @@ export const flagiScene = {
     );
     const whereMineBubble = createThoughtSign(stage, 'А мои где?', 2.2);
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 30);
         const time = Math.max(0, clock);
         const approach = smoothStepPose(time, -1, 6.4);
         const ringRadius = lerp(11.5, 1, approach);
         const rotation = 1.5 * Math.PI * smoothStepPose(time, 8.6, 16.2);
         const unusedZero = 0;
-        const getRingSpot = (groupIndex, radius, column) => {
+        const getRingSpot = (groupIndex: number, radius: number, column: number) => {
           const angle = groupAngles[groupIndex] + rotation;
           const lateral = column % 2 ? 0.28 : -0.28;
           return [
@@ -122,7 +122,7 @@ export const flagiScene = {
         };
         const isApproaching = approach > 0.001 && approach < 0.995;
         const isCircling = time > 8.8 && time < 16;
-        const getExitPoint = (step) =>
+        const getExitPoint = (step: number) =>
           step < 4 ? [1.2 + step * 0.8, 0.2 + step * 0.35] : [4.4 + (step - 4) * 0.98, 1.6 - (step - 4) * 0.12];
         guides.forEach((guide, i) => {
           let [x, z, angle] = getRingSpot(i, ringRadius, 0);

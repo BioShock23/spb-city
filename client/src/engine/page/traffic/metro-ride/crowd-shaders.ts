@@ -21,7 +21,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
 #define uWinter 0.
 `;
   return {
-    vertex: (source) => shaderHeader + source,
-    fragment: (source) => shaderHeader + lightingHeader + source,
+    vertex: (source: string) => shaderHeader + source,
+    fragment: (source: string) => shaderHeader + lightingHeader + source,
   };
 };

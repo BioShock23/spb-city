@@ -16,7 +16,7 @@ export const filmLooks = [
   ['Нуар', [1.04, 1.04, 1.04], [0, 0, 0], [0, 1.45, 0.6, 0.65]],
 ];
 
-export const applyFilmLook = (index) => {
+export const applyFilmLook = (index: number) => {
   const film = filmLooks[index] || filmLooks[0];
   photoLook.g = film[1];
   photoLook.lift = film[2];

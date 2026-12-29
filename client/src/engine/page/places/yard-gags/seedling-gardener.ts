@@ -82,7 +82,7 @@ export const seedlingGardenerGag = {
       },
       3.3,
       0.7,
-      stage.paintTexture(560, 120, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(560, 120, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#20427a';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -105,7 +105,7 @@ export const seedlingGardenerGag = {
       },
       0.6,
       0.42,
-      stage.paintTexture(120, 84, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(120, 84, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#c4121a';
@@ -269,7 +269,7 @@ export const seedlingGardenerGag = {
     const unusedZero = 0;
     const trayGrip = makeHoldTrayPose(1.1, 0.42);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 30;
         fireCue(clock, 'x', 4.1, () => withNearbyAudio(stage, (sound) => sound.bump(0.8)));
         const route = [

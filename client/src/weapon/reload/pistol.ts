@@ -4,7 +4,7 @@ import { createPlan, FLUNG, FREE_FALL, RELEASE, SEAT, swapMagazine, ZERO } from 
 const POUCH = [[-0.08, -0.5, 0.1], [0.4, 0, 0.3]];
 const SLIDE_RELEASE = { back: -0.012, pitch: -0.07, roll: 0.03, view: { pitch: -0.002 } };
 
-const gunKeys = (dry, end) => [
+const gunKeys = (dry, end: number) => [
   [0, ZERO, ZERO],
   ...(dry
     ? [[0.16, [-0.01, 0.06, -0.06], [0.24, 0.2, 0.14]], [0.31, [-0.02, 0.1, -0.1], [0.3, 0.5, -0.6]], [0.5, [-0.01, 0.1, -0.1], [0.24, 0.56, -0.28]]]
@@ -17,7 +17,7 @@ const gunKeys = (dry, end) => [
   [end, ZERO, ZERO],
 ];
 
-const handKeys = (end) => [
+const handKeys = (end: number) => [
   [0, ...POUCH],
   [0.5, ...POUCH],
   [0.74, [-0.03, -0.17, 0.03], [0.4, 0, 0.18]],

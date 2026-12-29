@@ -29,14 +29,14 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill,
     chase.dismiss();
   };
 
-  const accuse = (kind) => {
+  const accuse = (kind: string) => {
     if (!suspect.present()) return;
     if (!state.level) patrol.summon();
     wanted.crime(kind, suspect.spot());
   };
 
   let previous = performance.now();
-  everyFrame((now) => {
+  everyFrame((now: number) => {
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
     const paused = !crowded() && document.body.matches(SCREENS);
@@ -70,6 +70,6 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill,
     wound: patrol.struck,
     sees: sight.seesPlayer,
     report: () => describePolice(patrol.cops, chase.units),
-    drawMap: (canvas, scale, edge) => drawPolice(canvas, game.player, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
+    drawMap: (canvas, scale: number, edge) => drawPolice(canvas, game.player, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
   };
 };

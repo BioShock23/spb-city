@@ -27,7 +27,7 @@ export const createAudio = ({ sampleRate = 8000, missing = [] } = {}) => {
   const nodes = [];
   const requested = [];
 
-  const createNode = (kind, params = {}) => {
+  const createNode = (kind: string, params = {}) => {
     const node = {
       kind,
       links: [],

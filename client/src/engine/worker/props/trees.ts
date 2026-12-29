@@ -2,7 +2,7 @@
 import { vectorLength } from '../../shared/math/vector-length.ts';
 
 /** рисует атлас веток, листьев, хвои и цветов */
-export function buildFoliageAtlas(atlasSize) {
+export function buildFoliageAtlas(atlasSize: number) {
   const cellSize = atlasSize / 4;
   const canvas = new OffscreenCanvas(atlasSize, atlasSize);
   const ctx = canvas.getContext('2d', {
@@ -10,8 +10,8 @@ export function buildFoliageAtlas(atlasSize) {
   });
   let seed = 77;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const encodeColor = (normalX, normalY, light) => `rgb(${(128 + normalX * 127) | 0},${(128 + normalY * 127) | 0},${(light * 255) | 0})`;
-  const drawInCell = (cellIndex, draw) => {
+  const encodeColor = (normalX: number, normalY: number, light: number) => `rgb(${(128 + normalX * 127) | 0},${(128 + normalY * 127) | 0},${(light * 255) | 0})`;
+  const drawInCell = (cellIndex: number, draw) => {
     ctx.save();
     ctx.beginPath();
     ctx.rect((cellIndex % 4) * cellSize, (cellIndex >> 2) * cellSize, cellSize, cellSize);
@@ -70,7 +70,7 @@ export function buildFoliageAtlas(atlasSize) {
       }
     },
   };
-  const drawLeaf = (shape, x, y, angle, size, light, tiltRange = 0.5) => {
+  const drawLeaf = (shape: string, x: number, y: number, angle: number, size: number, light: number, tiltRange = 0.5) => {
     const tiltX = (random() - 0.5) * 2 * tiltRange;
     const tiltY = (random() - 0.5) * 2 * tiltRange;
     ctx.save();
@@ -110,7 +110,7 @@ export function buildFoliageAtlas(atlasSize) {
     }
     ctx.restore();
   };
-  const drawTwig = (x0, y0, x1, y1, width, light) => {
+  const drawTwig = (x0: number, y0: number, x1: number, y1: number, width: number, light: number) => {
     const span = vectorLength(x1 - x0, y1 - y0) || 1;
     const normalX = -(y1 - y0) / span;
     const normalY = (x1 - x0) / span;
@@ -131,9 +131,9 @@ export function buildFoliageAtlas(atlasSize) {
       ctx.stroke();
     }
   };
-  const drawLeafyBranch = (shape, leafCount, leafSize, droop = 0, unusedScale = 1) => {
+  const drawLeafyBranch = (shape: string, leafCount: number, leafSize: number, droop = 0, unusedScale = 1) => {
     const twigs = [];
-    const growTwig = (x, y, angle, reach, width, depth) => {
+    const growTwig = (x: number, y: number, angle: number, reach: number, width: number, depth: number) => {
       const endX = x - Math.sin(angle) * reach;
       const endY = y + Math.cos(angle) * reach - droop * reach * Math.abs(Math.sin(angle));
       if (
@@ -181,7 +181,7 @@ export function buildFoliageAtlas(atlasSize) {
   drawInCell(6, () => drawLeafyBranch('delta', 400, 0.064));
   drawInCell(7, () => drawLeafyBranch('heart', 210, 0.115));
   drawInCell(8, () => {
-    const drawNeedleTwig = (x, y, angle, reach, width) => {
+    const drawNeedleTwig = (x: number, y: number, angle: number, reach: number, width: number) => {
       const endX = x - Math.sin(angle) * reach;
       const endY = y + Math.cos(angle) * reach;
       const needleCount = (reach / 0.0085) | 0;
@@ -240,8 +240,8 @@ export function buildFoliageAtlas(atlasSize) {
       }
     }
   });
-  const drawBareTree = (bend, depth, width) => {
-    const growLimb = (x, y, angle, reach, width, depth) => {
+  const drawBareTree = (bend: number, depth: number, width: number) => {
+    const growLimb = (x: number, y: number, angle: number, reach: number, width: number, depth: number) => {
       let tipX = x;
       let tipY = y;
       for (let i = 0; i < 4; i++) {

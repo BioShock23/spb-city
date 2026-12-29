@@ -8,7 +8,7 @@ import { WAKE_POINTS, createWakeMesh } from './wake-mesh.ts';
 const WAKE_SPAN = 300;
 
 /** след нового корабля: первые три точки за кормой */
-const startTrail = (bowX, bowY, heading, halfWidth, shipLength) => {
+const startTrail = (bowX: number, bowY: number, heading: number, halfWidth, shipLength: number) => {
   const trail = {
     pointsX: new Float32Array(WAKE_POINTS),
     pointsY: new Float32Array(WAKE_POINTS),
@@ -36,7 +36,7 @@ export function createShipWakes({ isMobile, player, renderer, uniforms, wakeMate
   let wakeTarget = null;
   let wakeFrame = 0;
   let frameCounter = 0;
-  function trackShip(shipId, x, y, heading, halfWidth, shipLength, speed) {
+  function trackShip(shipId, x: number, y: number, heading: number, halfWidth, shipLength: number, speed: number) {
     if (Math.abs(x - player.x) > 190 || Math.abs(y - player.y) > 190) {
       return;
     }

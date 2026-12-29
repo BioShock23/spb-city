@@ -22,12 +22,12 @@ export function furnishTileYards({ tile, originX, originY, claimSpot, propKit, r
       propKit,
       road: (x, y, radius) => roadGrid(x, y, radius),
       lawn: isOnLawn,
-      ray: (x, y, dirX, dirY, reach) => buildingHits.ray(tile, x, y, dirX, dirY, reach, 2),
-      isObstructed: (x, y, radius) =>
+      ray: (x: number, y: number, dirX: number, dirY: number, reach: number) => buildingHits.ray(tile, x, y, dirX, dirY, reach, 2),
+      isObstructed: (x: number, y: number, radius: number) =>
         buildingHits.hitsSquare(tile, x, y, radius) ||
-        cars.some((value, i) => i % 4 == 0 && Math.abs(value + originX - x) < 3 && Math.abs(originY - cars[i + 1] - y) < 3) ||
+        cars.some((value, i: number) => i % 4 == 0 && Math.abs(value + originX - x) < 3 && Math.abs(originY - cars[i + 1] - y) < 3) ||
         (workerCityState.pathsByTile.get(tile) || []).some((way) =>
-          way.path.some((coord, coordIndex) => coordIndex % 2 == 0 && vectorLength(coord - x, way.path[coordIndex + 1] - y) < 2.5),
+          way.path.some((coord: number, coordIndex: number) => coordIndex % 2 == 0 && vectorLength(coord - x, way.path[coordIndex + 1] - y) < 2.5),
         ),
     });
   }

@@ -15,7 +15,7 @@ const NAMES = Object.keys(CHARACTERS);
 const SPREAD = 0x9e3779b1;
 
 /** Характер зависит только от номера, поэтому бот не меняется, когда его берёт другой браузер. */
-export const characterOf = (id) => {
+export const characterOf = (id: number) => {
   const mixed = Math.imul(id ^ (id >>> 3), SPREAD) >>> 0;
   return CHARACTERS[NAMES[Math.floor((mixed / 4294967296) * NAMES.length)]];
 };

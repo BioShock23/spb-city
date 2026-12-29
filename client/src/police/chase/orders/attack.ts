@@ -11,7 +11,7 @@ const BLOCK = 36;
 const { abs, atan2, cos, hypot, max, sin } = Math;
 
 /** Таран: целится туда, где игрок скоро окажется, а после удара ненадолго отстаёт. */
-const ram = (roads, { body, rest }, me, away) => {
+const ram = (roads, { body, rest }, me, away: number) => {
   const chase = hypot(me.vx, me.vy);
   const { along } = speeds(body);
   const lead = clamp(away / max(8, abs(along)), 0, 0.9);
@@ -24,7 +24,7 @@ const ram = (roads, { body, rest }, me, away) => {
 };
 
 /** Перекрытие: встаёт поперёк улицы перед игроком. Кого объехали, тот идёт на таран. */
-const block = (roads, unit, me, away) => {
+const block = (roads, unit, me, away: number) => {
   const { body } = unit;
   const chase = hypot(me.vx, me.vy);
   const ahead = (body.x - me.x) * me.vx + (body.y - me.y) * me.vy > 0;
@@ -41,7 +41,7 @@ const block = (roads, unit, me, away) => {
 };
 
 /** Приказ против едущего игрока. Null, если атаковать рано и надо ехать по маршруту. */
-export const attack = (roads, unit, me, away) => {
+export const attack = (roads, unit, me, away: number) => {
   if (away < CONTACT && unit.rest < -0.6) unit.rest = PAUSE * between(0.7, 1.4);
   if (unit.role === 'block') return block(roads, unit, me, away);
   return away < ENGAGE ? ram(roads, unit, me, away) : null;

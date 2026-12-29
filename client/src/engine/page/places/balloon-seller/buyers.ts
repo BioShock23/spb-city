@@ -6,7 +6,7 @@ import { drinkGrip, idleSwayPose } from '../dumskaya.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 
 /** покупатель садится на землю, когда приехала полиция */
-const sitThroughRaid = (buyer, buyerIndex, cycleTime) => {
+const sitThroughRaid = (buyer, buyerIndex: number, cycleTime: number) => {
   const sitDown = smoothStepPose(cycleTime, 23, 24.4);
   buyer.man.at(buyer.x, buyer.z, buyer.a * 0.3).pose(
     blendPoses(
@@ -30,7 +30,7 @@ const sitThroughRaid = (buyer, buyerIndex, cycleTime) => {
   );
 };
 
-const laughingPose = (cycleTime, buyerIndex, inhaling, laughStrength) => ({
+const laughingPose = (cycleTime: number, buyerIndex: number, inhaling: number, laughStrength: number) => ({
   leftLeg: [5, 6],
   rightLeg: [-4, 6],
   leftKnee: 6 + 14 * laughStrength,
@@ -54,7 +54,7 @@ const laughingPose = (cycleTime, buyerIndex, inhaling, laughStrength) => ({
 
 /** покупатели вдыхают гелий и смеются */
 export const animateBuyers = ({ buyers }, { cycleTime, hasPoliceRaid }) => {
-  buyers.forEach((buyer, buyerIndex) => {
+  buyers.forEach((buyer, buyerIndex: number) => {
     const buyerCycle = (cycleTime + buyerIndex * 5.2) % 15.5;
     const isCalm = !hasPoliceRaid || cycleTime < 22.6 || cycleTime > 36.4;
     const inhaling = rampUpDown(buyerCycle, 0.8, 1.5, 5.2, 5.6);

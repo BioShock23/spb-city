@@ -9,7 +9,7 @@ const { abs, cos, hypot, sin } = Math;
 /** Что объезжать этой машине: поток, стоящие машины и вагоны трамваев рядом с ней. */
 export const obstaclesAround = (game, body) => {
   const list = [];
-  const add = (x, y, size) => abs(x - body.x) < NEAR && abs(y - body.y) < NEAR && list.push({ x, y, size });
+  const add = (x: number, y: number, size: number) => abs(x - body.x) < NEAR && abs(y - body.y) < NEAR && list.push({ x, y, size });
   for (const car of game.cars) add(car.x, car.y, car.bus ? BUS.size : CAR.size);
   for (const car of game.still) if (car !== body && car.on !== 0) add(car.x, car.y, CAR.size);
   for (const tram of game.trams) {
@@ -19,5 +19,5 @@ export const obstaclesAround = (game, body) => {
   return list;
 };
 
-export const isFree = (game, x, y) =>
+export const isFree = (game, x: number, y: number) =>
   [...game.cars, ...game.still].every((car) => car.on === 0 || hypot(car.x - x, car.y - y) > (car.bus ? BUS.room : CAR.room));

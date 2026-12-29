@@ -8,7 +8,7 @@ import { buildingHits } from '../ground-mask.ts';
 
 /** машины у тротуара вдоль дорог */
 export function parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLandmark, originX, originY, cars }) {
-  const stopNodes = (workerCityState.pointsByTile.get(tile) || []).filter((node) => node[0] == 2 || node[0] == 3);
+  const stopNodes = (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 2 || node[0] == 3);
   for (const road of roads) {
     const parkingSides = parkingSide(road);
     if (!parkingSides) {
@@ -31,7 +31,7 @@ export function parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLand
             const y = path[i + 1] + (dy / segmentLength) * along + (dx / segmentLength) * side * (road.w / 2 - 1.05);
             if (!(
               stopNodes.some(
-                (node) =>
+                (node: number[]) =>
                   Math.abs(node[1] - x) < 17 &&
                   Math.abs(node[2] - y) < 17 &&
                   vectorLength(node[1] - x, node[2] - y) < (node[0] == 2 ? 17 : 7),

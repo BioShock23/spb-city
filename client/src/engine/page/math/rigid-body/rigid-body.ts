@@ -64,7 +64,7 @@ export class RigidBody {
     worldInertia[4] = rotation[3] * rotation[6] * inverseX + rotation[4] * rotation[7] * inverseY + rotation[5] * rotation[8] * inverseZ;
     worldInertia[5] = rotation[6] * rotation[6] * inverseX + rotation[7] * rotation[7] * inverseY + rotation[8] * rotation[8] * inverseZ;
   }
-  yaw(heading, pitch = 0, rollAngle = 0) {
+  yaw(heading: number, pitch = 0, rollAngle = 0) {
     const cosHeading = Math.cos(heading / 2);
     const sinHeading = Math.sin(heading / 2);
     const cosPitch = Math.cos(pitch / 2);
@@ -103,7 +103,7 @@ export class RigidBody {
       this.surveyedX = 1000000000;
     }
   }
-  applyImpulse(impulseX, impulseY, impulseZ, rx = 0, ry = 0, rz = 0) {
+  applyImpulse(impulseX: number, impulseY: number, impulseZ: number, rx = 0, ry = 0, rz = 0) {
     this.wake();
     this.vx += impulseX * this.inverseMass;
     this.vy += impulseY * this.inverseMass;

@@ -64,7 +64,7 @@ const addHorseshoeFacades = (mesh) => {
 };
 
 /** расстояние от центра подковы до стены по лучу под этим углом */
-const castRayToWall = (wallPath, angle) => {
+const castRayToWall = (wallPath, angle: number) => {
   const apseCenter = [1.05, -61.8];
   const rayX = Math.cos(angle);
   const rayZ = -Math.sin(angle);

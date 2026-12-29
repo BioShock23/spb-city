@@ -137,7 +137,7 @@ export const devyatkinoStargazersScene = stargazerScene(
       [22, -7.5, 2.4],
       [23, -7.5, 2.4],
     ];
-    return (time, elapsed) => {
+    return (time: number, elapsed: number) => {
       gazers.forEach(([gazer, pose], i) => gazer.pose(swayPose(pose, elapsed, i)));
       pigeon.set(
         gazers[1][0].boneMatrices[1].clone().multiply(

@@ -207,7 +207,7 @@ export const barrierPhilosopherGag = {
     stage.solid(() => [carX, carZ, 1.2]);
     const trolleyGrip = makeTrailingHandleGrip(granny, 0, 1, 0.4);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 34;
         const armLift = Math.max(
           rampUpDown(clock, 8.6, 9.3, 12.6, 13),

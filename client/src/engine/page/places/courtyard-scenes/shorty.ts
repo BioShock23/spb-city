@@ -418,7 +418,7 @@ export const shortyScene = {
     );
     const crackBubble = createThoughtSign(stage, 'КРАК!', 1.5);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 34);
         const clock = clampNonNegative(time);
         const touristX =
@@ -438,7 +438,7 @@ export const shortyScene = {
         const walking =
           clock < 4 ? 1 : clock > 9.2 && clock < 10.4 ? -1 : clock > 11 && clock < 12.8 ? 1 : clock > 27.6 && clock < 33.4 ? -1 : 0;
         const wearsRaincoat = clock > 23.6 && clock < 33.6;
-        const touristXAt = (moment) =>
+        const touristXAt = (moment: number) =>
           moment < 9.2
             ? -0.2
             : moment < 10.4

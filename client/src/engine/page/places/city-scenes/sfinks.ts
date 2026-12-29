@@ -226,7 +226,7 @@ export const sfinksScene = {
     );
     const sneezeTime = 10.4;
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 25);
         const time = Math.max(0, sceneTime);
@@ -253,8 +253,8 @@ export const sfinksScene = {
             z += Math.sin(liftRadians) * 0.36;
           });
         });
-        const ladderGripPose = (handOffset) => {
-          const railGrip = (side, height) =>
+        const ladderGripPose = (handOffset: number) => {
+          const railGrip = (side: number, height: number) =>
             handPoses.to(ladderWorker, [-1.55 + side, height, 2.35 - 0.2556 * height], [0, 0.75, 0.65], [-side * 4, 0, 0.4]);
           return {
             rightGrip: railGrip(0.22, ladderWorker.y + 1.5 + handOffset),

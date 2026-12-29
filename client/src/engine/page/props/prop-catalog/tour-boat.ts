@@ -6,7 +6,7 @@ const bottomColor = [0.12, 0.05, 0.035, 0];
 const woodColor = [0.3, 0.17, 0.08, 0];
 
 /** полуширина и высота борта на расстоянии z от середины катера */
-const gunwaleAt = (z) => {
+const gunwaleAt = (z: number) => {
   const stations = [
     [-3.6, 1.1],
     [-2, 1.25],
@@ -24,7 +24,7 @@ const gunwaleAt = (z) => {
 
 const upNormal = [0, 1, 0];
 
-const addQuad = (shape, corner1, corner2, corner3, corner4, color, normal = upNormal) => {
+const addQuad = (shape, corner1: number[], corner2: number[], corner3, corner4, color, normal = upNormal) => {
   const vertices = [corner1, corner2, corner3, corner4].map((position) => shape.addVertex(position, normal, color));
   shape.indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
 };
@@ -71,7 +71,7 @@ const addForedeck = (shape) => {
     for (let plankIndex = 0; plankIndex < 8; plankIndex++) {
       const plankStart = (plankIndex - 4) / 4;
       const plankEnd = (plankIndex - 3) / 4;
-      const deckCamber = (across) => 0.07 * (1 - across * across) - 0.015;
+      const deckCamber = (across: number) => 0.07 * (1 - across * across) - 0.015;
       const plankColor = plankIndex & 1 ? [0.5, 0.31, 0.15, 0] : [0.42, 0.25, 0.12, 0];
       addQuad(
         shape,
@@ -119,7 +119,7 @@ const addSteeringWheel = (shape) => {
   for (let segment = 0; segment < 16; segment++) {
     const angle = (segment * Math.PI) / 8;
     const nextAngle = angle + Math.PI / 8;
-    const wheelPointAt = (angle, radius) => [
+    const wheelPointAt = (angle: number, radius: number) => [
       wheelX + Math.cos(angle) * radius,
       wheelY + Math.sin(angle) * radius * 0.9,
       wheelZ - Math.sin(angle) * radius * 0.35,

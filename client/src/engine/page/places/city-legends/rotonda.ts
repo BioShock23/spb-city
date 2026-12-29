@@ -181,7 +181,7 @@ export const rotondaScene = {
         }
       },
     );
-    const knitHand = (phase) => ({
+    const knitHand = (phase: number) => ({
       root: 1,
       handPoint: [-0.125, 1.1 + 0.02 * phase, 0.33],
       fingerDirection: [0.35, 0.1, 1],
@@ -212,7 +212,7 @@ export const rotondaScene = {
       [26, -9.5, -0.3],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const loopTime = Math.max(0, time) % 29.4;
         const doorOpen = Math.max(
           smoothStepPose(loopTime, 3.4, 4.2) * (1 - smoothStepPose(loopTime, 5.7, 6.2)),
@@ -241,7 +241,7 @@ export const rotondaScene = {
         );
         const youngAt = sampleTrack(loopTime > 25 ? returnRoute : enterRoute, loopTime);
         const oldAt = sampleTrack(exitRoute, loopTime);
-        const stepHeight = (z) => -0.14 * smoothStepPose(z, -1.05, -0.75);
+        const stepHeight = (z: number) => -0.14 * smoothStepPose(z, -1.05, -0.75);
         if (loopTime < 5.7 || loopTime > 25) {
           youngMan
             .at(

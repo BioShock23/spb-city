@@ -2,7 +2,7 @@
 import { canStandInTrain, canStandOnStation, distanceToDoor, platformEdge } from './walkable.ts';
 import { trainOnSide } from './trains.ts';
 
-const stepInsideTrain = (metro, stepX, stepZ) => {
+const stepInsideTrain = (metro, stepX: number, stepZ: number) => {
   const side = metro.in;
   const train = trainOnSide(metro, side);
   const carPosition = metro.carPosition;
@@ -23,7 +23,7 @@ const stepInsideTrain = (metro, stepX, stepZ) => {
   }
 };
 
-const canBoard = (metro, side, x, z) => {
+const canBoard = (metro, side: number, x: number, z: number) => {
   const train = trainOnSide(metro, side);
   return (
     Math.abs(x) > platformEdge(metro) &&
@@ -35,7 +35,7 @@ const canBoard = (metro, side, x, z) => {
 };
 
 /** короткий шаг игрока по станции или вагону: скользит вдоль преград, входит и выходит в открытые двери */
-export const stepPlayer = (metro, stepX, stepZ) => {
+export const stepPlayer = (metro, stepX: number, stepZ: number) => {
   if (metro.in) {
     stepInsideTrain(metro, stepX, stepZ);
     return;

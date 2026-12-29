@@ -7,9 +7,9 @@ const NORMAL_RAYS = 24;
 
 const { abs, cos, hypot, max, sin } = Math;
 
-const pointAlong = (from, dir, distance) => from.map((value, i) => value + dir[i] * distance);
+const pointAlong = (from: number[], dir: number[], distance: number) => from.map((value: number, i: number) => value + dir[i] * distance);
 
-const insideCar = (car, x, y, height) => {
+const insideCar = (car, x: number, y: number, height: number) => {
   const [dx, dy] = [x - car.x, y - car.y];
   const [s, c] = [sin(car.yaw), cos(car.yaw)];
   const size = car.bus ? BUS : CAR;
@@ -19,7 +19,7 @@ const insideCar = (car, x, y, height) => {
 };
 
 /** Идёт вдоль луча шагами, а найдя поверхность, уточняет место делением пополам. */
-const march = (surfaceAlong, range) => {
+const march = (surfaceAlong, range: number) => {
   for (let t = FIRST_STEP, last = 0; t < range; last = t, t += t < 40 ? 0.2 : 0.5) {
     let surface = surfaceAlong(t);
     if (!surface) continue;
@@ -35,7 +35,7 @@ const march = (surfaceAlong, range) => {
   return { surface: null, distance: range };
 };
 
-const findBody = (bodies, from, dir, limit) => {
+const findBody = (bodies, from: number[], dir: number[], limit) => {
   let best = null;
   for (const body of bodies) {
     if (!body.on) continue;
@@ -51,7 +51,7 @@ const findBody = (bodies, from, dir, limit) => {
 
 /** Куда попадает луч. Точки и направления в осях отрисовки: y вверх, z = -y карты. */
 export const createBallistics = (map, people) => {
-  const solidAt = (x, y, height) => {
+  const solidAt = (x: number, y: number, height: number) => {
     const roof = map.roofWalker.surfaceHeight(x, y, 1);
     if (roof > height) return 'stone';
     if (roof <= 0 && height < 14 && (map.isInsideBuilding(x, y) || map.inSol(x, y))) return 'stone';
@@ -60,14 +60,14 @@ export const createBallistics = (map, people) => {
     return pushed[0] !== x || pushed[1] !== y ? 'metal' : null;
   };
 
-  const surfaceAt = (x, y, height, cars) => {
+  const surfaceAt = (x: number, y: number, height: number, cars) => {
     if (height <= (map.ground(x, y, height + 1) ?? map.waterLevel)) return map.water(x, y) && height < 0 ? 'water' : 'ground';
     return cars.some((car) => insideCar(car, x, y, height)) ? 'metal' : solidAt(x, y, height);
   };
 
-  const findSurface = (from, dir, range) => {
+  const findSurface = (from, dir: number[], range: number) => {
     const cars = [...map.cars, ...map.still.filter(({ remote }) => remote)].filter((car) => car.x !== undefined && hypot(car.x - from[0], car.y + from[2]) < RANGE);
-    return march((distance) => {
+    return march((distance: number) => {
       const [x, height, z] = pointAlong(from, dir, distance);
       return surfaceAt(x, -z, height, cars);
     }, range);
@@ -86,7 +86,7 @@ export const createBallistics = (map, people) => {
       const length = hypot(...sum);
       return length > 1 ? sum.map((value) => value / length) : null;
     },
-    trace(from, dir, range = RANGE, { people: living = true } = {}) {
+    trace(from: number[], dir: number[], range = RANGE, { people: living = true } = {}) {
       const { surface, distance } = findSurface(from, dir, range);
       const person = living ? people.trace(from, dir, distance) : null;
       const thing = living ? findBody(map.looseProps.physics.bodies, from, dir, person?.distance ?? distance) : null;

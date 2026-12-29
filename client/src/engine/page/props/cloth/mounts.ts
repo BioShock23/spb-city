@@ -3,7 +3,7 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** ищет, к чему крепить: растяжке нужны две стены друг напротив друга и дома не ниже девяти метров */
 export function createMountSearch({ tileOf, segs: getWallSegments, city }) {
-  const raycastWalls = (x, y, dirX, dirY, maxDistance) => {
+  const raycastWalls = (x: number, y: number, dirX: number, dirY: number, maxDistance: number) => {
     let hitDistance = maxDistance;
     const hitNormal = [0, 0];
     for (const tileKey of new Set([tileOf(x, y), tileOf(x + dirX * maxDistance, y + dirY * maxDistance)])) {
@@ -41,7 +41,7 @@ export function createMountSearch({ tileOf, segs: getWallSegments, city }) {
     }
     return [hitDistance, hitNormal[0], hitNormal[1]];
   };
-  const buildingHeightAt = (x, y) => {
+  const buildingHeightAt = (x: number, y: number) => {
     const buildings = city.buildings;
     const tileKey = tileOf(x, y);
     const firstBuilding = buildings.firstInTile[tileKey];
@@ -74,7 +74,7 @@ export function createMountSearch({ tileOf, segs: getWallSegments, city }) {
     }
     return 0;
   };
-  const findMount = (kind, x, y, angle) => {
+  const findMount = (kind: number, x: number, y: number, angle: number) => {
     const sinA = Math.sin(angle);
     const cosA = Math.cos(angle);
     if (kind == 11) {

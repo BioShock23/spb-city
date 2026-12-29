@@ -42,7 +42,7 @@ export function createParticles({ scene, createMaterial: makeShader, ground, get
     get count() {
       return particleCount;
     },
-    emit(count, x, y, z, vx, vy, vz, spread, size, life, gravity, r, g, b, alpha) {
+    emit(count: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, spread: number, size: number, life: number, gravity: number, r: number, g: number, b: number, alpha: number) {
       for (let i = 0; i < count; i++) {
         const slot = particleCount < 420 ? particleCount++ : (Math.random() * 420) | 0;
         const u = Math.random();
@@ -65,7 +65,7 @@ export function createParticles({ scene, createMaterial: makeShader, ground, get
         lifeData[slot * 3 + 2] = alpha;
       }
     },
-    splash(x, y, z, strength) {
+    splash(x: number, y: number, z: number, strength: number) {
       const power = Math.sqrt(strength);
       particles.emit(
         (8 + strength * 16) | 0,
@@ -90,7 +90,7 @@ export function createParticles({ scene, createMaterial: makeShader, ground, get
         particles.ring(x, -z, strength);
       }
     },
-    step(dt, viewHeight, fov) {
+    step(dt: number, viewHeight: number, fov: number) {
       pointScale.value = viewHeight / (2 * Math.tan((fov * Math.PI) / 360));
       for (let i = 0; i < particleCount; i++) {
         if ((lifeData[i * 3] -= dt) <= 0) {

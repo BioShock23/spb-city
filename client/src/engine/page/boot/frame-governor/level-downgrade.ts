@@ -4,7 +4,7 @@ import { applyResolution, isResolutionAuto, setHalfRate, switchLevel } from './q
 import { estimateCpu } from './quality-steps.ts';
 
 /** опускает уровень и запоминает прежний, чтобы вернуться, если станет хуже */
-const lowerLevel = (governor, cpuMs, frameMs) => {
+const lowerLevel = (governor, cpuMs: number, frameMs: number) => {
   const { host, quality, desktop } = governor;
   const back =
     desktop.previousSetup && frameMs > desktop.previousSetup.frameMs * 0.92
@@ -24,7 +24,7 @@ const lowerLevel = (governor, cpuMs, frameMs) => {
 };
 
 /** кадр слишком долгий: убирает чёткость, уровень или эффекты, смотря что тормозит */
-export const downgrade = (governor, gpuMs, cpuMs, frameMs) => {
+export const downgrade = (governor, gpuMs: number, cpuMs: number, frameMs: number) => {
   const { host, isMobile, resolutionSteps, samples, quality, desktop } = governor;
   if (
     isMobile &&

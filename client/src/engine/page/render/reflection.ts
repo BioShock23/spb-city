@@ -5,10 +5,10 @@ export const clipState = {
   on: 0,
 };
 
-export const removeClipDiscard = (source) => source.replaceAll('if(uClip>.5&&vP.y<uClip-9.)discard;', '');
+export const removeClipDiscard = (source: string) => source.replaceAll('if(uClip>.5&&vP.y<uClip-9.)discard;', '');
 
 /** косая ближняя плоскость по уровню воды для отражения */
-export function applyObliqueClipPlane(viewProjection, camera, waterLevel) {
+export function applyObliqueClipPlane(viewProjection, camera: PerspectiveCamera, waterLevel: number) {
   const view = camera.matrixWorldInverse.elements;
   const projection = new Matrix4().copy(camera.projectionMatrix);
   const elements = projection.elements;

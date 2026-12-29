@@ -62,7 +62,7 @@ export const belyeScene = {
     const drawRopeLeft = createStretchRod(stage, 0.014, linearColor('#e8e4d8'), 4);
     const drawRopeRight = createStretchRod(stage, 0.014, linearColor('#e8e4d8'), 4);
     const drawRopeBack = createStretchRod(stage, 0.014, linearColor('#e8e4d8'), 4);
-    const makeLaundry = (width, height, color, stripeColor) => {
+    const makeLaundry = (width: number, height, color, stripeColor) => {
       const segments = [0, 1, 2].map(() => stage.bone());
       segments.forEach((bone, i) =>
         stage.mesh(
@@ -91,7 +91,7 @@ export const belyeScene = {
       );
       return {
         height,
-        set(x, y, z, angles, isVisible = 1) {
+        set(x: number, y: number, z: number, angles: number[], isVisible = 1) {
           let segmentY = y;
           let segmentZ = z;
           segments.forEach((bone, i) => {
@@ -228,7 +228,7 @@ export const belyeScene = {
         },
       );
     }
-    const makeSipGrip = (lift) => {
+    const makeSipGrip = (lift: number) => {
       const axis = normalizeVector([0.05, 1 - 0.25 * lift, -0.62 * lift]);
       return handPoses.grip(
         0,
@@ -302,7 +302,7 @@ export const belyeScene = {
     const sinceFlewBubble = createThoughtSign(stage, 'Раз уж прилетела…', 2.7);
     const saltBubble = createThoughtSign(stage, 'За солью зайду-у-у!', 2.8);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 28);
         const clock = clampNonNegative(time);
         const flyOut = smoothStepPose(clock, 4.6, 7.8);
@@ -355,7 +355,7 @@ export const belyeScene = {
         if (isHanging) {
           hostess.at(pulleyX, 0.12, gust > 0 ? -90 : 90, 0);
           const side = gust > 0 ? -1 : 1;
-          const handPoint = (offset) => [pulleyX + side * offset, pulleyY, 0];
+          const handPoint = (offset: number) => [pulleyX + side * offset, pulleyY, 0];
           hostess.pose({
             rightGrip: handPoses.hold(hostess, 0, handPoint(0.13), [-side, 0, 0], [1, 0, 0], [-1, -0.3, 0.2]),
             leftGrip: handPoses.hold(hostess, 1, handPoint(-0.02), [-side, 0, 0], [-1, 0, 0], [1, -0.3, 0.2]),

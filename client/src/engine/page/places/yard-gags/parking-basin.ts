@@ -232,7 +232,7 @@ export const parkingBasinGag = {
     let carX = 9;
     let carZ = 3;
     stage.solid(() => [carX, carZ, 1.5]);
-    const makeCanGrip = (shiftX) =>
+    const makeCanGrip = (shiftX: number) =>
       bothHands({
         handPoint: [-0.6 + shiftX, 1.36, 0.3],
         fingerDirection: [-0.75, 0.75, 0.1],
@@ -241,7 +241,7 @@ export const parkingBasinGag = {
       });
     const showCanGrip = handPoses.grip(0, [-0.13, 1.12, 0.5], [0, -0.42, 0.9], [1, 0.05, 0], [-0.7, -0.8, -0.2]);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 30;
         const retreat = smoothStepPose(clock, 4, 6.2) - smoothStepPose(clock, 20.6, 22.4);
         const x =

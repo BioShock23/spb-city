@@ -3,7 +3,7 @@ import { CITY_MIN_X, CITY_MIN_Y, TILE_ROWS, TILE_SIZE } from '../../../shared/ci
 import { SEA_MAP_HEIGHT, SEA_MAP_WIDTH, sea } from '../waves.ts';
 
 /** направление течения в точке, null там, где вода стоит */
-export const flowAt = (x, y) => {
+export const flowAt = (x: number, y: number) => {
   const flowMap = sea.flowMap;
   if (!flowMap) {
     return null;

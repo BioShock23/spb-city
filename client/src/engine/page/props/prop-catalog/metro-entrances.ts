@@ -2,7 +2,7 @@
 const letterColor = [0.02, 0.13, 0.62, 0.7];
 
 /** буква М над входом */
-const addMetroLetter = (shape, centerX, baseY, centerZ) => {
+const addMetroLetter = (shape, centerX: number, baseY: number, centerZ: number) => {
   const addStroke = (bottomEdge, topEdge) => {
     for (const offsetZ of [0.03, -0.03]) {
       const corners = [

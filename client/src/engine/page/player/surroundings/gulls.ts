@@ -17,7 +17,7 @@ export const createGulls = () =>
   }));
 
 /** кружит чаек; новых выпускает рядом с игроком, если вокруг хватает воды и не зима */
-export function moveGulls(gulls, dt, waterAmount) {
+export function moveGulls(gulls, dt: number, waterAmount: number) {
   for (const gull of gulls) {
     gull.a += gull.angularSpeed * dt;
     const dx = gull.x - player.x;

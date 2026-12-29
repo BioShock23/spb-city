@@ -24,7 +24,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
   let isMeasuring = false;
   let worstNotes = '';
   const notes = [];
-  const recentNotes = (frameDuration) => {
+  const recentNotes = (frameDuration: number) => {
     const since = now() - frameDuration - 1500;
     return [...new Set(notes.filter((note) => note[0] > since).map((entry) => entry[1]))]
       .slice(-2)
@@ -48,7 +48,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
           : (source && (source.byteLength / 1024 || (source.width * source.height) / 256)) || 0;
     };
   }
-  const findCause = (frameDuration) => {
+  const findCause = (frameDuration: number) => {
     let cause = '';
     let threshold = frameDuration * 0.4;
     for (const part in spent) {
@@ -67,7 +67,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
     get say() {
       return [slowFrames, verySlowFrames, freezes, Math.round(worstFrame), worstCause + worstNotes].join('-');
     },
-    addTime(part, milliseconds) {
+    addTime(part: number, milliseconds) {
       spent[part] += milliseconds;
     },
     note(label) {
@@ -76,7 +76,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
         notes.shift();
       }
     },
-    tick(timestamp, isPlaying) {
+    tick(timestamp: number, isPlaying) {
       if (isDone) {
         return;
       }
@@ -117,7 +117,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
         }
       }
     },
-    end(frameEnd, isCounted) {
+    end(frameEnd: number, isCounted) {
       if (isCounted && isMeasuring) {
         spent.p = Math.max(spent.p, frameEnd - spent.u - spent.d - spent.s);
       }

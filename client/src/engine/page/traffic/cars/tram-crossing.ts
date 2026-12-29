@@ -4,16 +4,16 @@ import { samplePath } from './path-geometry.ts';
 
 const { min, max, abs } = Math;
 
-const isAlongTram = (tram, end, minCos) => end && end[3] * tram.headingX + end[4] * tram.headingY > minCos;
+const isAlongTram = (tram, end: number[], minCos: number) => end && end[3] * tram.headingX + end[4] * tram.headingY > minCos;
 
 /** не пересечёт ли машина на перекрёстке путь трамвая раньше, чем он проедет */
 export function createTramCrossing(traffic) {
   /** расстояния от трамвая, на которых проверяется его путь: немного назад и далеко вперёд */
-  const lookaheadSteps = [];
+  const lookaheadSteps: number[] = [];
   for (let s = -26; s < 700; s += 2.2) {
     lookaheadSteps.push(s);
   }
-  const stepsUpTo = (distance) => {
+  const stepsUpTo = (distance: number) => {
     let i = 0;
     for (; i < lookaheadSteps.length && lookaheadSteps[i] <= distance;) {
       i++;
@@ -43,12 +43,12 @@ export function createTramCrossing(traffic) {
     return cache.points;
   };
 
-  const isStandingLong = (tram, approachEnd, crossingTime) =>
+  const isStandingLong = (tram, approachEnd: number[], crossingTime: number) =>
     tram.speed < 0.4 &&
     (tram.blockDistance < 9 || tram.wait > crossingTime + 1 || (tram.isWaitingLight && !isAlongTram(tram, approachEnd, 0.5)));
 
   /** машина едет прямо по рельсам вместе с трамваем, пересечения не будет */
-  const sharesTrack = (tram, approachEnd, junction, tramPoints, tramSteps) => {
+  const sharesTrack = (tram, approachEnd: number[], junction, tramPoints: number[], tramSteps: number) => {
     if (!isAlongTram(tram, approachEnd, 0.8) || abs(junction.turnAngle) >= 0.5) {
       return false;
     }

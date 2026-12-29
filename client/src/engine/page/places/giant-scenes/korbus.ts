@@ -88,14 +88,14 @@ export const korbusScene = {
           const halfHeight = lerp(bodyProfile[segment][2], bodyProfile[segment + 1][2], segmentShare);
           rings.push(ellipseRing([0, along, 0], [halfHeight, 0, 0], [0, 0, halfThickness], 16));
         }
-        loftRings(builder, rings, (shade, angle, point) => {
+        loftRings(builder, rings, (shade: number, angle: number, point: number[]) => {
           const cosine = Math.cos(angle);
           const backShare = clampUnit((cosine - 0.15) / 0.35);
           const bellyShare = clampUnit((-cosine - 0.45) / 0.3);
           const scalePattern = 0.9 + 0.14 * ((Math.floor(point[1] * 2.2) + Math.floor(angle * 3.2)) % 2);
           return [
             ...lerpColor(lerpColor(bellyColor, backColor, backShare), sideColor, bellyShare).map(
-              (channel) => channel * (shade > 0.82 ? 1 : scalePattern),
+              (channel: number) => channel * (shade > 0.82 ? 1 : scalePattern),
             ),
             0.12,
           ];
@@ -193,7 +193,7 @@ export const korbusScene = {
     const takeoffSplash = createBigSplash(scene, 13, 20);
     const landingSplash = createBigSplash(scene, 21, 40, 130);
     const wakeBone = addAirBone(scene, (wakeBuilder) => {
-      const addWake = (wakeSide) => {
+      const addWake = (wakeSide: number) => {
         const corners = [
           [0, 0, 0.9],
           [-22, wakeSide * 7, 0],
@@ -218,7 +218,7 @@ export const korbusScene = {
         tailBuilder.indices.push(tailVertices[0], tailVertices[1], tailVertices[2], tailVertices[0], tailVertices[2], tailVertices[3]);
       }
     });
-    const iceHeight = (groundX) => scene.ground(groundX, 37, 30);
+    const iceHeight = (groundX: number) => scene.ground(groundX, 37, 30);
     const fishers = [
       [12.6, 34, '#c96a1f', 'cap'],
       [12.6, 38.5, '#33507a', 'hood'],
@@ -287,14 +287,14 @@ export const korbusScene = {
       10,
       4.3,
     );
-    const flightPoint = (flightTime, direction) => {
+    const flightPoint = (flightTime: number, direction: number) => {
       const flightShare = flightTime / 5.8;
       const flightX = direction * lerp(-68, 68, flightShare);
       const flightY = 168 * flightShare * (1 - flightShare) - 4;
       return [flightX, flightY];
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const cycle = time < 0 ? -1 : time % 19;
         const jumpDirection = cycle < 9.5 ? 1 : -1;
         const jumpTime = cycle < 0 ? -1 : cycle % 9.5;

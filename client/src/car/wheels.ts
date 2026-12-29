@@ -19,11 +19,11 @@ const { abs, cos, max, min, sign, sin } = Math;
 const forwardFriction = createCurve([0, 0, 0], [0.2, 1, 0], [0.5, 0.95, -0.14], [1.2, 0.86, -0.06], [3, 0.8, 0]);
 const sidewaysFriction = createCurve([0, 0, 0], [0.22, 1, 0], [0.5, 0.9, -0.18367347], [1.2, 0.82, 0]);
 
-const createWheel = (axle, x, distance) => ({ ...axle, x, distance, extension: distance / TRAVEL, grounded: true, raw: 0, current: 0, long: 0, side: 0, slide: 0, spin: 0 });
+const createWheel = (axle, x, distance: number) => ({ ...axle, x, distance, extension: distance / TRAVEL, grounded: true, raw: 0, current: 0, long: 0, side: 0, slide: 0, spin: 0 });
 
-export const createWheels = (distance) => [[FRONT, 0.74], [FRONT, -0.74], [REAR, 0.74], [REAR, -0.74]].map(([axle, x]) => createWheel(axle, x, distance));
+export const createWheels = (distance: number) => [[FRONT, 0.74], [FRONT, -0.74], [REAR, 0.74], [REAR, -0.74]].map(([axle, x]) => createWheel(axle, x, distance));
 
-const turnWheel = (wheel, along, forward, drive, { accel, back, handbrake }) => {
+const turnWheel = (wheel, along: number, forward: number, drive, { accel, back, handbrake }) => {
   const torque = wheel.driven ? drive.torque : 0;
   const target = wheel.driven ? drive.rpm : 0;
   const hand = wheel.handbrake * handbrake;
@@ -34,7 +34,7 @@ const turnWheel = (wheel, along, forward, drive, { accel, back, handbrake }) => 
   wheel.current = lerp(wheel.raw, lerp(driven, 0, clamp(max(brake, hand), 0, 1)), clamp(torque + brake + hand, 0, 1));
 };
 
-const rub = (wheel, across, bodyAcross, grip, handbrake) => {
+const rub = (wheel, across: number, bodyAcross: number, grip: number, handbrake) => {
   if (!wheel.grounded) {
     wheel.slide = wheel.spin = 0;
     return [0, 0];
@@ -50,7 +50,7 @@ const rub = (wheel, across, bodyAcross, grip, handbrake) => {
   return [long * press, side * press];
 };
 
-const pressSpring = (wheel, travel) => {
+const pressSpring = (wheel, travel: number) => {
   if (!wheel.grounded) return 0;
   const push = SPRING.force * (1 - wheel.extension - SPRING.damping * clamp(travel, -1, 1));
   const stop = wheel.extension === 0 ? -(clamp(travel, -2, 0) + min(0, wheel.distance)) * SPRING.bump : 0;
@@ -58,7 +58,7 @@ const pressSpring = (wheel, travel) => {
 };
 
 /** Силы одного колеса на кузов: вдоль, вбок и вверх, и плечо до земли. */
-export const loadWheel = (wheel, car, body, drive, controls, grip) => {
+export const loadWheel = (wheel, car, body, drive, controls, grip: number) => {
   const travel = body.lift + body.pitchRate * wheel.z - body.rollRate * wheel.x;
   wheel.extension = clamp(wheel.distance / TRAVEL, 0, 1);
   const up = pressSpring(wheel, travel);

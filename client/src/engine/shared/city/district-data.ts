@@ -10,7 +10,7 @@ export const OCTAGON_LATHE = {
 export const DEG_BUILDER = Math.PI / 180;
 
 /** распаковывает здания, линии и точки из base64 */
-export function* decodeDistrictData(encoded) {
+export function* decodeDistrictData(encoded: string) {
   const binary = atob(encoded);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < bytes.length; i++) {

@@ -9,7 +9,7 @@ import { createCanvas } from './signs.ts';
 
 /** цвета и узоры станции */
 const applyColors = (uniforms, style, palette) => {
-  const setColor = (uniformName, rgb) => uniforms[uniformName].value.set(...rgb);
+  const setColor = (uniformName: string, rgb) => uniforms[uniformName].value.set(...rgb);
   setColor('uCa', style.a || palette[0]);
   setColor('uCb', style.b || palette[1]);
   setColor('uFc', style.floorColor || [0.3, 0.275, 0.255]);
@@ -32,7 +32,7 @@ export const createStationStyle = ({ stage, materials }) => {
   const artTextures = {};
   let decorMesh = null;
 
-  const paintArt = (stationName, style) => {
+  const paintArt = (stationName: number, style) => {
     for (const [artKind, styleKey, samplerName, artWidth, artHeight] of [
       ['end', 'end', 'uEn', 1024, 768],
       ['md', 'medallion', 'uMd', 1024, 512],
@@ -51,7 +51,7 @@ export const createStationStyle = ({ stage, materials }) => {
     }
   };
 
-  return function applyStationStyle(stationName, layout) {
+  return function applyStationStyle(stationName: number, layout: number) {
     const style = metroStationStyles[stationName] || {};
     applyColors(uniforms, style, stationPalette(stationName));
     if (decorMesh) {

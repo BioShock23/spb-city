@@ -2,22 +2,22 @@
 import { HIDDEN_PLACE, addTubePath, linearColor } from '../scene-kit.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 
-export const seededNoise = (seed) => {
+export const seededNoise = (seed: number) => {
   const hashed = Math.sin(seed * 127.1 + 3.7) * 43758.5;
   return hashed - Math.floor(hashed);
 };
 
-export const getPhase = (time, start, end) => clampUnit((time - start) / (end - start));
+export const getPhase = (time: number, start: number, end: number) => clampUnit((time - start) / (end - start));
 
 /** зонт на кости: целый или вывернутый ветром */
-export const createUmbrella = (stage, color, isBroken) => {
+export const createUmbrella = (stage, color: string, isBroken) => {
   const bone = stage.bone(HIDDEN_PLACE);
   stage.mesh(
     {
       bone,
     },
     (umbrella) => {
-      const getRim = (radius, y, sag) => {
+      const getRim = (radius: number, y: number, sag: number) => {
         const ring = [];
         for (let i = 0; i < 16; i++) {
           const angle = (i / 8) * Math.PI;

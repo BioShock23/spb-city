@@ -40,7 +40,7 @@ export const kashaScene = {
     const slushLight = linearColor('#c4ae90', 0.06);
     const saltWhite = linearColor('#eceae2');
     scene.mesh({}, (painter) => {
-      const puddleRing = (y, ringScale) => {
+      const puddleRing = (y: number, ringScale: number) => {
         const ring = [];
         for (let i = 0; i < 26; i++) {
           const angle = (i / 26) * TWO_PI_WINTER;
@@ -185,10 +185,10 @@ export const kashaScene = {
 \u043D\u0435 \u0432\u0438\u0434\u0435\u043B\u0438?`,
       2,
     );
-    const bubbleFade = (t, start, end) => smoothStepPose(t, start, start + 0.3) * (1 - smoothStepPose(t, end, end + 0.3));
+    const bubbleFade = (t: number, start: number, end: number) => smoothStepPose(t, start, start + 0.3) * (1 - smoothStepPose(t, end, end + 0.3));
     return {
       loop: 1,
-      tick(sceneTime) {
+      tick(sceneTime: number) {
         const cycle = Math.max(0, sceneTime) % 15;
         const walkerX =
           lerp(-5.4, -2.6, clampUnit(cycle / 2)) +

@@ -229,7 +229,7 @@ export const larekScene = {
     );
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const cycleTime = Math.max(0, time) % 18;
         const walkAway = smoothStepPose(cycleTime, 2.6, 3.1) * (1 - smoothStepPose(cycleTime, 5.6, 5.9));
         const walkBack = smoothStepPose(cycleTime, 11, 11.5) * (1 - smoothStepPose(cycleTime, 14, 14.3));

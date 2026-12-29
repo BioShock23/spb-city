@@ -8,7 +8,7 @@ import { startRig } from '../support/weapon-rig.ts';
 
 const SCREENS = [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 900, height: 420 }];
 
-const move = (rig, x, y) => {
+const move = (rig, x: number, y: number) => {
   const event = new PointerEvent('pointermove', { bubbles: true });
   Object.defineProperties(event, { movementX: { value: x }, movementY: { value: y } });
   rig.send(event);
@@ -20,7 +20,7 @@ const start = async () => {
   rig.arm('rifle');
   return rig;
 };
-const choose = (rig, slot, option) => {
+const choose = (rig, slot: string, option: string) => {
   const { x, y } = layOut(RACKS.rifle, { width: innerWidth, height: innerHeight }).find((tile) => tile.slot === slot && tile.option === option);
   move(rig, -5000, -5000);
   move(rig, innerWidth / 2 + x, innerHeight / 2 + y);

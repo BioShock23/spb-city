@@ -42,5 +42,5 @@ const ICONS = {
   '#bmap': '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/>',
 };
 
-const icon = (body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`)}")`;
+const icon = (body: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`)}")`;
 export const iconRules = Object.entries(ICONS).map(([target, body]) => `#menu ${target}::before{--icon:${icon(body)}}`).join('');

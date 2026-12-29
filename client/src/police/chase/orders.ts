@@ -11,13 +11,13 @@ export const createOrders = ({ game, state, units, navigator, rivals, sees }) =>
   const targets = createTargets({ game, state, units, rivals, sees });
 
   /** За кем едет машина: target, маршрут к нему и знает ли она, где он сейчас. */
-  const pursue = (unit, dt) => {
+  const pursue = (unit, dt: number) => {
     const rival = targets.pick(unit, dt);
     if (rival) return { target: { ...rival, driving: true }, route: navigator.routeTo(rival), chasing: true };
     return { target: playerMotion(game), route: navigator.route, chasing: state.level > 0 && state.unseen < IN_SIGHT };
   };
 
-  return (unit, dt) => {
+  return (unit, dt: number) => {
     const pursuit = pursue(unit, dt);
     const { target: me, chasing } = pursuit;
     const away = Math.hypot(me.x - unit.body.x, me.y - unit.body.y);

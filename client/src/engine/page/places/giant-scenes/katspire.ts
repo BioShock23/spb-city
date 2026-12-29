@@ -42,7 +42,7 @@ export const katspireScene = {
     const creamColor = linearColor('#f3e3c8').slice(0, 3);
     const innerEarColor = [0.75, 0.3, 0.28, 0.1];
     const shipGold = [0.95, 0.62, 0.16, 0.12];
-    const stripeAmount = (position, phase) => clampUnit((Math.sin(position * 1.05 + phase) - 0.35) * 3);
+    const stripeAmount = (position: number, phase: number) => clampUnit((Math.sin(position * 1.05 + phase) - 0.35) * 3);
     const torsoBone = scene.bone();
     scene.mesh(
       {
@@ -68,7 +68,7 @@ export const katspireScene = {
           const section = torsoProfile[segment].map((coord, coordIndex) => lerp(coord, torsoProfile[segment + 1][coordIndex], blend));
           rings.push(ellipseRing([section[0], section[1], 0], [section[2] * 0.95, section[2] * 0.28, 0], [0, 0, section[3]], 20));
         }
-        loftRings(builder, rings, (share, angle, point) => {
+        loftRings(builder, rings, (share, angle: number, point: number[]) => {
           const chestShare = clampUnit((-Math.cos(angle) - 0.35) * 3);
           return [
             ...lerpColor(
@@ -91,7 +91,7 @@ export const katspireScene = {
             ].map(([ringY, ringZ, ringRadius]) =>
               ellipseRing([ringY, ringZ, legSide * 4.2], [ringRadius, 0, 0], [0, ringRadius * 0.25, ringRadius * 0.8], 14),
             ),
-            (thighShare, thighAngle, thighPoint) => [
+            (thighShare, thighAngle, thighPoint: number[]) => [
               ...lerpColor(gingerColor, stripeColor, stripeAmount(thighPoint[1] * 1.3, 1) * 0.8),
               0.02,
             ],
@@ -122,7 +122,7 @@ export const katspireScene = {
           [-7.2, 4.7, 0],
         ],
         [2.3, 2.2, 1.9, 1.65, 1.6],
-        (share, angle, point) => [
+        (share: number, angle, point: number[]) => [
           ...(share > 0.72 ? creamColor : lerpColor(gingerColor, stripeColor, clampUnit((Math.sin(point[0] * 2.1) - 0.2) * 3) * 0.8)),
           0.02,
         ],
@@ -153,7 +153,7 @@ export const katspireScene = {
             [-4.3, -1.1, 1.7],
             [-4.7, -1.2, 0.5],
           ].map(([headY, headHeight, headWidth]) => ellipseRing([headY, headHeight, 0], [0, headWidth * 0.86, 0], [0, 0, headWidth], 20)),
-          (share, angle, point) => [
+          (share, angle, point: number[]) => [
             ...lerpColor(
               lerpColor(
                 gingerColor,
@@ -242,7 +242,7 @@ export const katspireScene = {
           tailBuilder,
           [...Array(19)].map((unusedPoint, pointIndex) => [0, (pointIndex * TAIL_BONES * TAIL_SEGMENT) / 18, 0]),
           [...Array(19)].map((unusedRadius, radiusIndex) => (radiusIndex > 17 ? 0.7 : 1.75 - 0.03 * radiusIndex)),
-          (share, angle, point) => [
+          (share: number, angle, point: number[]) => [
             ...(share > 0.86 ? creamColor : lerpColor(gingerColor, stripeColor, clampUnit((Math.sin(point[1] * 1.5) - 0.1) * 3) * 0.9)),
             0.02,
           ],
@@ -329,7 +329,7 @@ export const katspireScene = {
     const mineSign = createSpeechSign(scene, 'МОЁ', 9, 4);
     const snoreSigns = [0, 1, 2].map(() => {
       const snoreBone = scene.bone(HIDDEN_PLACE);
-      const snoreTexture = scene.paintTexture(96, 96, (context, canvasSize) => {
+      const snoreTexture = scene.paintTexture(96, 96, (context, canvasSize: number) => {
         context.fillStyle = '#fff';
         context.font = '900 88px Arial';
         context.textAlign = 'center';
@@ -355,13 +355,13 @@ export const katspireScene = {
     const unusedSpin = 0;
     return {
       loop: 1,
-      tick(time, deltaTime) {
+      tick(time: number, deltaTime: number) {
         const cycle = time < 0 ? 17 : time % 27;
         const unusedSound = (scene.sfx, 0);
         const breath = 0.5 + 0.5 * Math.sin((time < 0 ? 0 : time) * 1.6);
         const sleepiness = rampUpDown(cycle, 13.2, 15, 24.6, 26.4);
         const shiver = rampUpDown(cycle, 1, 1.4, 2.5, 2.8);
-        const pawSwipe = (swipeStart) =>
+        const pawSwipe = (swipeStart: number) =>
           cycle > swipeStart && cycle < swipeStart + 1 ? Math.sin(Math.PI * Math.pow(clampUnit((cycle - swipeStart) / 0.85), 0.6)) : 0;
         const swipe = Math.max(pawSwipe(3), pawSwipe(5.1), pawSwipe(7));
         const yawn = rampUpDown(cycle, 10.2, 11.2, 12.2, 13.2);

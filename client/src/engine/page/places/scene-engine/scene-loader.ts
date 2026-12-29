@@ -77,7 +77,7 @@ export function createSceneLoader({ entries, focus, tools, player, getSeason, is
       }
     },
     /** убирает сценку другого сезона, false: этой сценки сейчас нет */
-    fitSeason(entry, seasonNow, removeMesh) {
+    fitSeason(entry, seasonNow: number, removeMesh) {
       const def = entry.description;
       if (def.win === undefined) {
         return true;

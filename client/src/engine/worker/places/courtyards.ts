@@ -12,7 +12,7 @@ export function createYardFinder({
   busy: createBusyCheck,
 }) {
   const cache = new Map();
-  return (tileKey, originX, originY) => {
+  return (tileKey, originX: number, originY: number) => {
     let yards = cache.get(tileKey);
     if (
       yards ||
@@ -57,7 +57,7 @@ export function createYardFinder({
         const yaw = Math.atan2(wallPoints[1][1] - wallPoints[0][1], wallPoints[1][0] - wallPoints[0][0]);
         const cosYaw = Math.cos(yaw);
         const sinYaw = Math.sin(yaw);
-        const castRay = (dirX, dirY, maxDistance) => collision.ray(tileKey, x, y, dirX, dirY, maxDistance, 1);
+        const castRay = (dirX: number, dirY: number, maxDistance: number) => collision.ray(tileKey, x, y, dirX, dirY, maxDistance, 1);
         let halfLength = Math.min(13, castRay(cosYaw, sinYaw, 18) - 4, castRay(-cosYaw, -sinYaw, 18) - 4);
         let halfWidth = Math.min(8, castRay(-sinYaw, cosYaw, 14) - 4, castRay(sinYaw, -cosYaw, 14) - 4);
         halfLength = Math.min(halfLength, 7 + roll * 7);
@@ -65,7 +65,7 @@ export function createYardFinder({
         if (halfWidth < 4 || halfLength < 4.4) {
           continue;
         }
-        const toWorld = (along, across) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
+        const toWorld = (along: number, across: number) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
         const isYardClear = () => {
           for (let step = -1; step <= 1; step += 0.25) {
             for (const [along, across] of [
@@ -99,7 +99,7 @@ export function createYardFinder({
         }
         if (!(
           !isClear ||
-          yards.some((other) => {
+          yards.some((other: number[]) => {
             if (vectorLength(other[0] - x, other[1] - y) > other[3] + halfLength + 12) {
               return false;
             }
@@ -133,13 +133,13 @@ export function createYardFinder({
 }
 
 /** рисует площадки дворов и тропинки на 2D холсте */
-export function drawYardsOnMap(ctx, yards, groundStyle, pathStyle) {
+export function drawYardsOnMap(ctx, yards, groundStyle: string, pathStyle: string) {
   ctx.save();
   ctx.lineJoin = 'round';
   for (const [x, y, yaw, halfLength, halfWidth, roll] of yards) {
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
-    const toMap = (along, across) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
+    const toMap = (along: number, across) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
     const cornerRadius = 1.6;
     ctx.fillStyle = ctx.strokeStyle = groundStyle;
     ctx.lineWidth = cornerRadius * 2;
@@ -166,13 +166,13 @@ export function drawYardsOnMap(ctx, yards, groundStyle, pathStyle) {
 }
 
 /** предметы двора: шины, лебедь, бельё, гаражи, голубятня, кольцо */
-export const createYardKit = (builder, addBox, kit) => {
+export const createYardKit = (builder: SubTileMeshBuilder, addBox, kit) => {
   const { addCylinder, pan: addPanel, bar: addBar, ring: addRing, blob: addFoliage } = kit.primitives;
   const addFineDetail = (drawDetail) => (builder.fn ? builder.fn(drawDetail) : drawDetail());
-  const localFrame = (originX, originY, yaw) => {
+  const localFrame = (originX: number, originY: number, yaw: number) => {
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
-    return (along, across) => [originX + cosYaw * along - sinYaw * across, originY + sinYaw * along + cosYaw * across];
+    return (along: number, across: number) => [originX + cosYaw * along - sinYaw * across, originY + sinYaw * along + cosYaw * across];
   };
   const tyreColors = [
     [232, 196, 60],
@@ -188,7 +188,7 @@ export const createYardKit = (builder, addBox, kit) => {
     [236, 232, 226],
     [150, 84, 180],
   ];
-  const addTyreArch = (x, y, z, yaw, color) => {
+  const addTyreArch = (x: number, y: number, z: number, yaw: number, color: number[]) => {
     const frame = localFrame(x, y, yaw);
     const segments = 7;
     let previous = null;
@@ -211,7 +211,7 @@ export const createYardKit = (builder, addBox, kit) => {
                 ? [-Math.sin(yaw), 0.1, -Math.cos(yaw)]
                 : [Math.sin(yaw), 0.1, Math.cos(yaw)];
           const edgePair = face == 0 ? [0, 1] : face == 1 ? [1, 2] : [3, 0];
-          const tyreVertex = (point) => builder.addVertex(point[0], point[2], -point[1], 9, ...normal, ...color);
+          const tyreVertex = (point: number[]) => builder.addVertex(point[0], point[2], -point[1], 9, ...normal, ...color);
           builder.quad(
             tyreVertex(previous[edgePair[0]]),
             tyreVertex(previous[edgePair[1]]),
@@ -230,7 +230,7 @@ export const createYardKit = (builder, addBox, kit) => {
     }
   };
   return {
-    tyres(x, y, z, yaw, seed) {
+    tyres(x: number, y: number, z: number, yaw, seed: number) {
       for (let i = 0; i < 9; i++) {
         const angle = (i / 9) * 2 * Math.PI;
         addTyreArch(
@@ -263,7 +263,7 @@ export const createYardKit = (builder, addBox, kit) => {
         (kit.vases ||= []).push(x + Math.cos(angle) * 0.5, -(y + Math.sin(angle) * 0.5), z + 0.12, 0.45, (seed * 7 + i * 0.31) % 1);
       }
     },
-    swan(x, y, z, yaw, seed) {
+    swan(x: number, y: number, z: number, yaw: number, seed: number) {
       const frame = localFrame(x, y, yaw);
       const plumageColor = seed < 0.75 ? [238, 238, 234] : [52, 54, 58];
       const beakColor = [210, 70, 40];
@@ -299,7 +299,7 @@ export const createYardKit = (builder, addBox, kit) => {
       addFoliage(x, y, z + 0.25, 0.3, 0.38, [78, 118, 58], 29, seed, 6);
       addFoliage(x, y, z + 0.52, 0.2, 0.2, flowerColors[((seed * 17) % 5) | 0], 29, seed + 3, 5);
     },
-    rug(x, y, z, yaw, seed) {
+    rug(x: number, y: number, z: number, yaw: number, seed: number) {
       const frame = localFrame(x, y, yaw);
       const metalColor = seed < 0.5 ? [70, 110, 130] : [150, 150, 140];
       for (const post of [-1.15, 1.15]) {
@@ -328,7 +328,7 @@ export const createYardKit = (builder, addBox, kit) => {
         }
       }
     },
-    wash(x, y, z, yaw, seed) {
+    wash(x: number, y: number, z: number, yaw: number, seed: number) {
       const frame = localFrame(x, y, yaw);
       const poleColor = [96, 110, 112];
       const clothColors = [
@@ -354,7 +354,7 @@ export const createYardKit = (builder, addBox, kit) => {
           const clothLength = roll < 0.3 ? 0.55 : roll < 0.6 ? 0.8 : 1.25;
           const spot = frame(along + halfWidth, line + 0.03 * Math.sin(i * 2));
           const color = clothColors[(i * 5 + ((seed * 31) | 0) + (line > 0 ? 2 : 0)) % 6];
-          const hangCloth = (spot, halfWidth, bottom, topZ) => {
+          const hangCloth = (spot: number[], halfWidth: number, bottom: number, topZ: number) => {
             for (const turn of [0, Math.PI]) {
               addPanel(...spot, yaw + turn, halfWidth, z + bottom, z + topZ, 0.008, color, 29);
             }
@@ -376,7 +376,7 @@ export const createYardKit = (builder, addBox, kit) => {
         }
       }
     },
-    domino(x, y, z, yaw, seed) {
+    domino(x: number, y: number, z: number, yaw: number, seed: number) {
       const frame = localFrame(x, y, yaw);
       const woodColor = [136, 100, 66];
       const metalColor = [84, 92, 88];
@@ -406,7 +406,7 @@ export const createYardKit = (builder, addBox, kit) => {
         }
       });
     },
-    shells(x, y, z, yaw, seed, garageCount) {
+    shells(x: number, y: number, z: number, yaw: number, seed: number, garageCount: number) {
       const frame = localFrame(x, y, yaw);
       const garageColors = [
         [92, 112, 98],
@@ -421,7 +421,7 @@ export const createYardKit = (builder, addBox, kit) => {
         const color = garageColors[(roll * 5) | 0];
         const darkColor = color.map((channel) => channel * 0.7);
         const height = 2.15 + roll * 0.2;
-        const frontSpot = (offset) => frame(along + offset, -2.9);
+        const frontSpot = (offset: number) => frame(along + offset, -2.9);
         addBox(builder, ...frame(along, 0), z, yaw, 1.5, 2.9, height, color);
         addBox(builder, ...frame(along, 0), z + height, yaw, 1.56, 3, 0.08, darkColor);
         for (const leafOffset of [-0.7, 0.7]) {
@@ -448,7 +448,7 @@ export const createYardKit = (builder, addBox, kit) => {
         });
       }
     },
-    booth(x, y, z, yaw, seed) {
+    booth(x: number, y: number, z: number, yaw: number, seed: number) {
       const frame = localFrame(x, y, yaw);
       const wallColor = seed < 0.4 ? [172, 120, 92] : seed < 0.7 ? [206, 196, 170] : [196, 190, 186];
       addBox(builder, x, y, z, yaw, 2.6, 2, 0.4, [120, 118, 114]);
@@ -459,7 +459,7 @@ export const createYardKit = (builder, addBox, kit) => {
         addPanel(...doorSpot, yaw, 0.72, z + 0.42, z + 2.5, 0.02, [60, 64, 62]);
         addPanel(...doorSpot, yaw, 0.67, z + 0.46, z + 2.45, 0.035, [104, 116, 112]);
         addPanel(...doorSpot, yaw, 0.012, z + 0.46, z + 2.45, 0.05, [40, 44, 42]);
-        const signVertex = (offsetX, offsetZ) =>
+        const signVertex = (offsetX: number, offsetZ: number) =>
           builder.addVertex(
             ...(([px, py]) => [px, z + offsetZ, -py])(frame(doorAlong + offsetX, -1.96)),
             9,
@@ -484,7 +484,7 @@ export const createYardKit = (builder, addBox, kit) => {
         addPanel(...frame(side * 2.5, 0.2), yaw + (side * Math.PI) / 2, 0.5, z + 2.3, z + 2.8, 0.02, [50, 54, 54]);
       }
     },
-    doves(x, y, z, yaw, seed) {
+    doves(x: number, y: number, z: number, yaw: number, seed: number) {
       const frame = localFrame(x, y, yaw);
       const houseColor = seed < 0.5 ? [78, 122, 146] : [112, 140, 92];
       const white = [232, 230, 222];
@@ -519,7 +519,7 @@ export const createYardKit = (builder, addBox, kit) => {
         addBox(builder, ...frame(along, -1.45), z + 2.6, yaw, 0.035, 0.035, 0.08, i & 1 ? white : [140, 146, 156]);
       }
     },
-    hoop(x, y, z, yaw, seed) {
+    hoop(x: number, y: number, z: number, yaw: number, seed) {
       const frame = localFrame(x, y, yaw);
       const metalColor = [86, 92, 96];
       addBar([...frame(0, 0), z], [...frame(0, 0), z + 3.1], 0.06, metalColor);
@@ -562,7 +562,7 @@ export function furnishYards({
   ray: castRay,
   isObstructed: isOnSquare,
 }) {
-  const yardToWorld = (yard, along, across) => {
+  const yardToWorld = (yard: number[], along: number, across: number) => {
     const cosYaw = Math.cos(yard[2]);
     const sinYaw = Math.sin(yard[2]);
     return [yard[0] + cosYaw * along - sinYaw * across, yard[1] + sinYaw * along + cosYaw * across];
@@ -610,7 +610,7 @@ export function furnishYards({
     const kindRoll = (yard[5] * 17) % 1;
     const seed = (yard[5] * 41) % 1;
     const yaw = yard[2] + ((yard[5] * 67) % 1 < 0.5 ? Math.PI : 0);
-    const placeProp = (kind, along, across, radius, ...extraArgs) => {
+    const placeProp = (kind: string, along: number, across: number, radius: number, ...extraArgs) => {
       const [x, y] = yardToWorld(yard, along, across);
       if (claimSpot(x, y, radius)) {
         kit[kind](x - originX, y - originY, 0.15, yaw, seed, ...extraArgs);
@@ -666,7 +666,7 @@ export function furnishYards({
     if (Math.sin(faceYaw) * cosWall - Math.cos(faceYaw) * sinWall > 0) {
       faceYaw += Math.PI;
     }
-    const placeByWall = (kind, halfLength, halfWidth, ...extraArgs) => {
+    const placeByWall = (kind: string, halfLength: number, halfWidth: number, ...extraArgs) => {
       const x2 = x + cosWall * (wallDistance - halfLength);
       const y2 = y + sinWall * (wallDistance - halfLength);
       const halfSpan = extraArgs.length ? extraArgs[0] * 1.6 : halfWidth;

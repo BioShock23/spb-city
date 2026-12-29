@@ -8,7 +8,7 @@ import { tracerQuads } from '../../src/weapon/quads.ts';
 import { createGame } from '../support/game.ts';
 
 const SCREEN = { width: 1600, height: 900 };
-const near = (actual, expected) => actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-9, `${actual} вместо ${expected}`));
+const near = (actual: number[], expected: number[]) => actual.forEach((value: number, i: number) => assert.ok(Math.abs(value - expected[i]) < 1e-9, `${actual} вместо ${expected}`));
 
 for (const [name, turn, expected] of [['Pitch', [Math.PI / 2, 0, 0], [0, 1, 0]], ['Yaw', [0, Math.PI / 2, 0], [-1, 0, 0]], ['Roll', [0, 0, Math.PI / 2], [0, 0, -1]]])
   test(`Rotate_ForwardBy${name}_TurnsQuarter`, () => {

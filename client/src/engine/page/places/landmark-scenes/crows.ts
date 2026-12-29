@@ -159,7 +159,7 @@ export const crowsScene = {
       [2.3, 1.9],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 27;
         const disperse = smoothStepPose(cycleTime, 20.5, 23.5);
         const closeIn = smoothStepPose(cycleTime, 1.5, 5);

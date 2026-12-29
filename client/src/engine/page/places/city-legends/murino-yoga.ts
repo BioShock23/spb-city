@@ -114,7 +114,7 @@ export const murinoYogaScene = stargazerScene(
       [5.4, -0.1, 1.7],
       [6, -0.1, 1.7],
     ];
-    return (time, elapsed) => {
+    return (time: number, elapsed: number) => {
       {
         const cycle = time < 7.8 ? -1 : (time - 7.8) % 21;
         const bubbleY = 2.15;

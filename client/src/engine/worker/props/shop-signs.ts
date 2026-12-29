@@ -10,7 +10,7 @@ import { ATLAS_SIZE, packSignAtlas } from './shop-signs/sign-atlas.ts';
 import { collectSignWalls, createBlockedProbe } from './shop-signs/walls.ts';
 
 /** вывески заведений и таблички с адресами на домах */
-export function buildShopSigns(tile, originX, originY, transfers) {
+export function buildShopSigns(tile: number, originX: number, originY: number, transfers: ArrayBuffer[]) {
   const places = workerCityState.lampsByTile.get(tile) || [];
   const segments = roadSegmentsAt(tile);
   if (workerCityState.workerCity.buildings.firstInTile[tile] < 0) {

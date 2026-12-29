@@ -14,11 +14,11 @@ const meet = async ({ away = 20, speed = 10, mode = 'car', cars = 1, ...options 
   const rivals = [];
   const stand = await createChaseStand({ roads: STREET, speed: 0, level: 2, rivals: () => rivals, ...options });
   stand.runUntil(() => stand.bodies().length === cars);
-  stand.bodies().forEach((body, i) => Object.assign(body, { x: 2, y: 60 + i * 12, yaw: 0, vx: 0, vy: 0, w: 0 }));
+  stand.bodies().forEach((body, i: number) => Object.assign(body, { x: 2, y: 60 + i * 12, yaw: 0, vx: 0, vy: 0, w: 0 }));
   const units = [...stand.chase.units];
   Object.assign(driver, { y: 60 + away });
   rivals.push(driver);
-  const ride = (seconds, each = () => {}) => stand.run(seconds, () => {
+  const ride = (seconds: number, each = () => {}) => stand.run(seconds, () => {
     driver.y += driver.vy / 60;
     each();
   });

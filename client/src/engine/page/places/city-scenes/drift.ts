@@ -26,7 +26,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 
-const twoHandHoldAt = (forward, height, man) => {
+const twoHandHoldAt = (forward: number, height: number, man) => {
   const rightGrip = {
     root: 1,
     handPoint: [-0.2 / man.heightScale, height / man.heightScale, forward / man.heightScale],
@@ -44,7 +44,7 @@ const twoHandHoldAt = (forward, height, man) => {
 const addShoppingCart = (painter, accentColor = '#d8241c') => {
   const chrome = linearColor('#c4cacf', 0.1);
   const accent = linearColor(accentColor, 0.1);
-  const addBar = (x, y, z, width, height, depth, color = chrome) => painter.box(x, y, z, width, height, depth, color);
+  const addBar = (x: number, y: number, z: number, width: number, height: number, depth: number, color = chrome) => painter.box(x, y, z, width, height, depth, color);
   for (const railY of [0.45, 0.62, 0.8, 0.98]) {
     for (const side of [-1, 1]) {
       const flare = 0.02 + (railY - 0.45) * 0.12;
@@ -298,7 +298,7 @@ export const driftScene = {
         for (let i = 0; i < 0; i++) {}
       },
     );
-    const cardboardBoxes = addPropSet(scene, 9, (painter, i) => {
+    const cardboardBoxes = addPropSet(scene, 9, (painter, i: number) => {
       painter.box(0, -0.25, 0, 0.62, 0.5, 0.5, linearColor(i % 2 ? '#b98a52' : '#c79a60'));
       painter.box(0, -0.25, 0.252, 0.12, 0.5, 0.005, linearColor('#e4d2ae'));
       painter.box(0, 0.251, 0, 0.12, 0.004, 0.5, linearColor('#e4d2ae'));
@@ -316,11 +316,11 @@ export const driftScene = {
     const grannyBubble = createThoughtSign(scene, 'Это была бабушка?', 2.9);
     const angularSpeed = 1.25;
     const orbitRadius = 4.1;
-    const orbitAngle = (phase, time) => phase + angularSpeed * (time < 1 ? (time * time) / 2 : time - 0.5);
+    const orbitAngle = (phase: number, time: number) => phase + angularSpeed * (time < 1 ? (time * time) / 2 : time - 0.5);
     const driftEnd = 12.2;
     const unused = [];
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 24);
         const time = Math.max(0, sceneTime);

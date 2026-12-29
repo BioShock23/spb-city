@@ -6,7 +6,7 @@ export const HEARING = 60;
 const CLOSE = 15;
 const HIGH_UP = 18;
 
-const between = (value, from, to) => {
+const between = (value: number, from: number, to: number) => {
   const share = clamp((value - from) / (to - from), 0, 1);
   return share * share * (3 - 2 * share);
 };
@@ -16,7 +16,7 @@ const between = (value, from, to) => {
  * height: высота слушателя, над крышами стен вокруг уже нет.
  */
 export const describeSpace = (distances, height = 0) => {
-  const walls = distances.reduce((sum, distance) => sum + clamp((HEARING - distance) / (HEARING - CLOSE), 0, 1), 0) / distances.length;
+  const walls = distances.reduce((sum: number, distance: number) => sum + clamp((HEARING - distance) / (HEARING - CLOSE), 0, 1), 0) / distances.length;
   const enclosed = walls * (1 - between(height, HIGH_UP, HIGH_UP * 2));
   const yard = between(enclosed, 0.66, 0.92);
   const street = between(enclosed, 0.04, 0.3) * (1 - yard);

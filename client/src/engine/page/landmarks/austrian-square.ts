@@ -2,10 +2,10 @@
 import { extrudeOutline } from '../../shared/landmarks/fortress-details.ts';
 import { PI, atan2, cos, sin } from '../../shared/landmarks/austrian-square.ts';
 
-const extrudeOutlineColored = (builder, outline, backZ, frontZ, material, color) =>
+const extrudeOutlineColored = (builder, outline: number[][], backZ: number, frontZ: number, material, color: number[]) =>
   extrudeOutline(builder, outline, backZ, frontZ, color, material);
 
-const archOutline = (centerX, baseY, radiusX, radiusY, segments = 10) =>
+const archOutline = (centerX: number, baseY: number, radiusX: number, radiusY: number, segments = 10) =>
   Array.from(
     {
       length: segments + 1,
@@ -15,7 +15,7 @@ const archOutline = (centerX, baseY, radiusX, radiusY, segments = 10) =>
 
 const glassColor = [36, 42, 50];
 
-const buildWindow = (builder, x, y, z, width, height, isSideways) => {
+const buildWindow = (builder, x: number, y: number, z: number, width: number, height: number, isSideways?) => {
   builder
     .box(x, y - 0.12, z, ...(isSideways ? [0.14, height + 0.3, width + 0.4] : [width + 0.4, height + 0.3, 0.14]), 15, [232, 228, 220])
     .box(x, y, z, ...(isSideways ? [0.14 + 0.08, height, width] : [width, height, 0.14 + 0.08]), 18, glassColor);

@@ -63,7 +63,7 @@ export const kudrovoDogScene = stargazerScene(
         bone: dogBody,
       },
       (bodyMesh) => {
-        const dogRing = (z, y, halfWidth, halfHeight) =>
+        const dogRing = (z: number, y: number, halfWidth: number, halfHeight: number) =>
           Array.from(
             {
               length: 8,
@@ -126,7 +126,7 @@ export const kudrovoDogScene = stargazerScene(
       [22, 7.8, 2.4],
       [23, 7.8, 2.4],
     ];
-    return (time, elapsed) => {
+    return (time: number, elapsed: number) => {
       gazers.forEach(([gazer, pose], i) => gazer.pose(swayPose(pose, elapsed, i)));
       const ownerHand = gazers[0][0].hand('R');
       const dogX = 0.15;

@@ -3,7 +3,7 @@ import { addTubePath, linearColor } from '../scene-kit.ts';
 import { makeWalkPose } from '../../people/pose-library.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 
-export const makeTwoHandGrip = (halfSpread, gripY, gripZ) => (side) => ({
+export const makeTwoHandGrip = (halfSpread: number, gripY: number, gripZ: number) => (side: number) => ({
   root: 1,
   handPoint: [-halfSpread * side, gripY, gripZ],
   fingerDirection: [0.05 * side, -0.25, 1],
@@ -11,12 +11,12 @@ export const makeTwoHandGrip = (halfSpread, gripY, gripZ) => (side) => ({
   elbowDirection: [-0.9 * side, -0.8, -0.4],
 });
 
-export const runawayNoise = (seed) => {
+export const runawayNoise = (seed: number) => {
   const hashed = Math.sin(seed * 127.1 + 3.7) * 43758.5;
   return hashed - Math.floor(hashed);
 };
 
-export const runawayPhase = (time, start, end) => clampUnit((time - start) / (end - start));
+export const runawayPhase = (time: number, start: number, end: number) => clampUnit((time - start) / (end - start));
 
 export const cheerPose = {
   leftArm: [165, 18, 0],
@@ -26,13 +26,13 @@ export const cheerPose = {
   head: [-14, 0, 0],
 };
 
-export const makeRunPose = (stepPhase, overrides = {}) => ({
+export const makeRunPose = (stepPhase: number, overrides = {}) => ({
   ...makeWalkPose(stepPhase, 1.35),
   torso: [20, 0, 0],
   ...overrides,
 });
 
-export const buildSpokedWheel = (mesh, radius, hubColor, spokeCount = 8, tubeRadius = 0.04) => {
+export const buildSpokedWheel = (mesh, radius: number, hubColor, spokeCount = 8, tubeRadius = 0.04) => {
   const rim = [];
   for (let i = 0; i <= 20; i++) {
     rim.push([0, Math.cos((i / 10) * Math.PI) * radius, Math.sin((i / 10) * Math.PI) * radius]);

@@ -8,7 +8,7 @@ const TRACK_X = 11.35;
 const carDoorOffsets = [-7.05, -2.35, 2.35, 7.05];
 
 /** расстояние вдоль поезда до ближайшей двери */
-export const distanceToDoor = (alongZ) => {
+export const distanceToDoor = (alongZ: number) => {
   let nearestDoor = 9;
   for (let carNumber = 0; carNumber < 6; carNumber++) {
     for (const doorOffset of carDoorOffsets) {
@@ -19,7 +19,7 @@ export const distanceToDoor = (alongZ) => {
 };
 
 /** можно ли стоять в вагоне: проход, площадки у дверей, узкие переходы между вагонами */
-export const canStandInTrain = (x, z, train) => {
+export const canStandInTrain = (x: number, z: number, train) => {
   if (Math.abs(z) > 56.3) {
     return false;
   }
@@ -37,11 +37,11 @@ export const canStandInTrain = (x, z, train) => {
 /** где кончается платформа и начинается поезд */
 export const platformEdge = (metro) => 9.15 - metro.trackShift - (metro.trackShift ? 0.25 : 0);
 
-const hitsMonument = (style, absX, z) =>
+const hitsMonument = (style, absX: number, z: number) =>
   (style.statue && absX < 1.15 && z < -57.4) ||
   (style.torch && vectorLength(absX - 3.86, z + 51 - Math.min(9, Math.max(0, Math.round((z + 51) / 12))) * 12) < 0.5);
 
-const hitsColumn = (layout, absX, z) => {
+const hitsColumn = (layout: string, absX: number, z: number) => {
   const columnIndex = Math.round((z + 57) / 6);
   const columnDelta = Math.abs(z + 57 - columnIndex * 6);
   return (
@@ -53,7 +53,7 @@ const hitsColumn = (layout, absX, z) => {
   );
 };
 
-const hitsBench = (layout, absX, z) => {
+const hitsBench = (layout: string, absX: number, z: number) => {
   const benchOrigin = layout == 'pyl' ? 57 : 48;
   const benchIndex = Math.round((z + benchOrigin) / 12);
   return (
@@ -65,7 +65,7 @@ const hitsBench = (layout, absX, z) => {
 };
 
 /** можно ли стоять на станции: зал, платформы и три ленты эскалатора */
-export const canStandOnStation = (metro, x, z) => {
+export const canStandOnStation = (metro, x: number, z) => {
   const absX = Math.abs(x);
   if (metro.out && z > 59.2) {
     return false;
@@ -80,7 +80,7 @@ export const canStandOnStation = (metro, x, z) => {
   return !((style && hitsMonument(style, absX, z)) || hitsColumn(metro.layout, absX, z) || hitsBench(metro.layout, absX, z));
 };
 
-export const isInsidePylon = (x, z) => {
+export const isInsidePylon = (x: number, z: number) => {
   const absX = Math.abs(x);
   const pylonIndex = Math.round((z + 57) / 6);
   return pylonIndex >= 0 && pylonIndex < 20 && absX > 4.1 && absX < 6.5 && Math.abs(z + 57 - pylonIndex * 6) < 1.85;

@@ -40,7 +40,7 @@ export const createCorgi = (
   const wheels = [createPart(), createPart()];
   const bodyY = legHeight + bodyRadius * 0.75;
   const frontLegZ = halfLength * 0.72;
-  const bodyRing = (ringZ, ringY, halfWidth, halfHeight = halfWidth) => {
+  const bodyRing = (ringZ: number, ringY: number, halfWidth: number, halfHeight = halfWidth) => {
     const ring = [];
     for (let i = 0; i < 14; i++) {
       const angle = (i / 14) * 2 * Math.PI;
@@ -245,7 +245,7 @@ export const createCorgi = (
       painter.box(0, -0.032, 0.13, 0.04, 0.01, 0.09, linearColor('#e8607a'), 1, 0.8);
     },
   );
-  const drawLeg = (leg, isHind) =>
+  const drawLeg = (leg, isHind: number) =>
     scene.mesh(
       {
         bone: leg.b,
@@ -337,7 +337,7 @@ export const createCorgi = (
     );
   }
   const rootMatrix = new Matrix4();
-  const placePart = (part, offsetX, offsetY, offsetZ, pitch = 0, yaw = 0, roll = 0) => {
+  const placePart = (part, offsetX: number, offsetY: number, offsetZ: number, pitch = 0, yaw = 0, roll = 0) => {
     part.matrix
       .copy(rootMatrix)
       .multiply(poseMatrixA.makeTranslation(offsetX, offsetY, offsetZ))

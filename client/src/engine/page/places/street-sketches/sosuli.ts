@@ -448,7 +448,7 @@ export const sosuliScene = {
     const littleMoreBubble = createThoughtSign(stage, 'Ещё чуть-чуть…', 2.6);
     const giveBubble = createThoughtSign(stage, 'Дай сюда', 1.9);
     const whereBubble = createThoughtSign(stage, 'Ну где же вы…', 2.3);
-    const aimGun = (targetX, targetY, targetZ) => {
+    const aimGun = (targetX: number, targetY: number, targetZ: number) => {
       const dx = targetX - 2.7;
       const dy = targetY - 1.42;
       const dz = targetZ - 2.1;
@@ -475,7 +475,7 @@ export const sosuliScene = {
       return [distance, yaw, pitch, dx / distance, dy / distance, dz / distance];
     };
     let gripHands;
-    const fireBeam = (x, y, z, isOn) => {
+    const fireBeam = (x: number, y: number, z: number, isOn: boolean) => {
       const [distance, yaw, pitch, dirX, dirY, dirZ] = aimGun(x, y, z);
       beam.set(
         isOn
@@ -501,7 +501,7 @@ export const sosuliScene = {
       );
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const isWinter = isWinterScene(stage);
         time = loopTime(time, isWinter ? 20 : 16);
         const elapsed = Math.max(0, time);
@@ -609,7 +609,7 @@ export const sosuliScene = {
         } else {
           icicles.forEach(([icicle]) => icicle.set(HIDDEN_PLACE));
           shards.forEach(([shard]) => shard.set(HIDDEN_PLACE));
-          const dotPath = (time) => [1.6 * Math.sin(time * 1.5) - 0.6, 0.5 * Math.cos(time * 2.3) + 1.5];
+          const dotPath = (time: number) => [1.6 * Math.sin(time * 1.5) - 0.6, 0.5 * Math.cos(time * 2.3) + 1.5];
           const [dotX, dotZ] = dotPath(elapsed);
           const [catX, catZ] = dotPath(elapsed - 0.45);
           const [aheadX, aheadZ] = dotPath(elapsed - 0.3);

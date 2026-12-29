@@ -20,7 +20,7 @@ export function addSportPitches({ tile, decals, originX, originY, solids }) {
     let isClipped = false;
     let longest = 0;
     let angle = 0;
-    const vertexAt = (x, y) => decals.addVertex(x - originX, 0.172, -(y - originY), 6, 0, 1, 0, 225, 228, 224, 0, 0.5);
+    const vertexAt = (x: number, y: number) => decals.addVertex(x - originX, 0.172, -(y - originY), 6, 0, 1, 0, 225, 228, 224, 0, 0.5);
     for (let i = 0; i < pointCount; i++) {
       const next = (i + 1) % pointCount;
       const ax = points[i * 2];

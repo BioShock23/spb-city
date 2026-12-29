@@ -3,7 +3,7 @@ import { clamp } from '../../../../shared/math/scalar.ts';
 import { physicsTimeStep } from './constants.ts';
 
 /** обходит точки, которыми тело касается других: углы и нижний край каждого торца цилиндра */
-export const forEachBodyPoint = (body, collide, other) => {
+export const forEachBodyPoint = (body: RigidBody, collide, other?) => {
   const points = body.bodyType.contactPoints;
   const rotation = body.rotation;
   for (let i = 0; i < points.length; i += 4) {
@@ -48,7 +48,7 @@ export const forEachBodyPoint = (body, collide, other) => {
 
 /** касания тел между собой: точки одного против коробок другого, шар против шара */
 export function createBodyCollider({ contacts, addContact }) {
-  const collidePointWithBody = (body, x, y, z, radius, other) => {
+  const collidePointWithBody = (body, x: number, y: number, z: number, radius: number, other) => {
     const rotation = other.rotation;
     const boxes = other.bodyType.box;
     const dx = x - other.x;
@@ -120,7 +120,7 @@ export function createBodyCollider({ contacts, addContact }) {
       );
     }
   };
-  const collidePointReversed = (body, x, y, z, radius, other) => {
+  const collidePointReversed = (body, x: number, y: number, z: number, radius: number, other) => {
     const firstContact = contacts.count;
     const wasAwake = body.up;
     body.up = true;
@@ -152,7 +152,7 @@ export function createBodyCollider({ contacts, addContact }) {
       );
     }
   };
-  const collideBalls = (bodyA, bodyB, dx, dy, dz, reach) => {
+  const collideBalls = (bodyA, bodyB, dx: number, dy: number, dz: number, reach: number) => {
     const distance = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     const moving = bodyA.up ? bodyA : bodyB;
     const target = bodyA.up ? bodyB : bodyA;

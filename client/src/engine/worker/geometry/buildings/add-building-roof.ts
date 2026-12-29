@@ -13,7 +13,7 @@ import ClipperLib from 'clipper-lib';
 import { VARIANT_PALETTES, addBox, addSoffit, isPointInRings, pickStyleVariant, ringMetrics } from '../facades.ts';
 
 /** двускатная, сводчатая или односкатная крыша вдоль длинной стороны */
-function addRidgeRoof(mesh, ring, baseY, roofShape, roofHeight, color, material) {
+function addRidgeRoof(mesh, ring, baseY: number, roofShape: number, roofHeight: number, color, material: number) {
   let longest = 0;
   let axisX = 1;
   let axisY = 0;
@@ -28,7 +28,7 @@ function addRidgeRoof(mesh, ring, baseY, roofShape, roofHeight, color, material)
   }
   let minCross = 1000000000;
   let maxCross = -1000000000;
-  const crossOffset = (px, py) => px * -axisY + py * axisX;
+  const crossOffset = (px: number, py: number) => px * -axisY + py * axisX;
   for (let i = 0; i < ring.length; i += 2) {
     const offset = crossOffset(ring[i], ring[i + 1]);
     minCross = Math.min(minCross, offset);
@@ -36,7 +36,7 @@ function addRidgeRoof(mesh, ring, baseY, roofShape, roofHeight, color, material)
   }
   const crossMid = (minCross + maxCross) / 2;
   const crossHalf = (maxCross - minCross) / 2 || 1;
-  const roofRise = (offset) => {
+  const roofRise = (offset: number) => {
     const t = (offset - crossMid) / crossHalf;
     return roofShape == 8
       ? roofHeight * (t * 0.5 + 0.5)
@@ -45,7 +45,7 @@ function addRidgeRoof(mesh, ring, baseY, roofShape, roofHeight, color, material)
         : roofHeight * (1 - Math.abs(t));
   };
   const profileStops = roofShape == 7 ? [-1, -0.92, -0.72, -0.4, 0, 0.4, 0.72, 0.92, 1] : roofShape == 8 ? [-1, 1] : [-1, 0, 1];
-  const clipHalfPlane = (polygon, limit, side) => {
+  const clipHalfPlane = (polygon, limit: number, side: number) => {
     const clipped = [];
     for (let i = 0; i < polygon.length; i += 2) {
       const j = (i + 2) % polygon.length;
@@ -142,7 +142,7 @@ const onionDomeProfile = [
 ];
 
 /** купол луковичный, круглый или шатёр поверх контура */
-export function addDome(mesh, ring, baseY, roofShape, roofHeight, color, material, alpha = 255) {
+export function addDome(mesh, ring, baseY: number, roofShape: number, roofHeight: number, color, material: number, alpha = 255) {
   let centerX = 0;
   let centerY = 0;
   const cornerCount = ring.length / 2;
@@ -202,9 +202,9 @@ export function addDome(mesh, ring, baseY, roofShape, roofHeight, color, materia
 }
 
 /** случайные места на крыше вдали от краёв и соседей */
-function scatterRoofSpots(buildingIndex, rings, roofArea, wanted) {
+function scatterRoofSpots(buildingIndex: number, rings, roofArea: number, wanted: number) {
   const outline = rings[0];
-  const spots = [];
+  const spots: number[][] = [];
   let longest = 0;
   let axisAngle = 0;
   let minX = 1000000000;
@@ -224,7 +224,7 @@ function scatterRoofSpots(buildingIndex, rings, roofArea, wanted) {
     maxY = Math.max(maxY, outline[i + 1]);
   }
   axisAngle = ((axisAngle % Math.PI) + Math.PI) % Math.PI;
-  const depthInside = (px, py) => {
+  const depthInside = (px: number, py: number) => {
     let nearest = 1000000000;
     let inside = false;
     for (const ring of rings) {
@@ -281,7 +281,7 @@ function scatterRoofSpots(buildingIndex, rings, roofArea, wanted) {
 }
 
 /** места вдоль кромки крыши с отступом от края */
-function scatterEdgeRoofSpots(rings, taken) {
+function scatterEdgeRoofSpots(rings, taken: number[][]) {
   const spots = [];
   for (const ring of rings) {
     for (let i = 0; i < ring.length; i += 2) {
@@ -300,7 +300,7 @@ function scatterEdgeRoofSpots(rings, taken) {
         if (!(
           spots.length > 17 ||
           depthInsideRings(rings, x, y) < 2.2 ||
-          taken.some((other) => vectorLength(other[0] - x, other[1] - y) < 6) ||
+          taken.some((other: number[]) => vectorLength(other[0] - x, other[1] - y) < 6) ||
           spots.some((other) => vectorLength(other[0] - x, other[1] - y) < 3.4)
         )) {
           spots.push([x, y, ((Math.atan2(dy, dx) % Math.PI) + Math.PI) % Math.PI]);
@@ -312,7 +312,7 @@ function scatterEdgeRoofSpots(rings, taken) {
 }
 
 /** расстояние до края внутри контура, снаружи минус один */
-const depthInsideRings = (rings, px, py) => {
+const depthInsideRings = (rings, px: number, py: number) => {
   let nearest = 1000000000;
   let inside = false;
   for (const ring of rings) {
@@ -362,14 +362,14 @@ export const ringOrientedBox = (ring) => {
   return maxU - minU >= maxV - minV ? [axisX, axisY, maxU - minU, maxV - minV] : [-axisY, axisX, maxV - minV, maxU - minU];
 };
 
-export const districtRandom = (buildingIndex, seed) => {
+export const districtRandom = (buildingIndex: number, seed: number) => {
   const buildings = workerCityState.workerCity.buildings;
   const firstPoint = buildings.ring[buildings.firstRing[buildingIndex]];
   return hash01(Math.floor(buildings.pointX[firstPoint] / 420) + seed * 77, Math.floor(buildings.pointY[firstPoint] / 420));
 };
 
 /** тип фасада высотного дома от 0 до 7 */
-export const facadeKindOf = (buildingIndex) => {
+export const facadeKindOf = (buildingIndex: number) => {
   const buildings = workerCityState.workerCity.buildings;
   const kindCache = buildings.facadeKind || (buildings.facadeKind = new Uint8Array(buildings.count));
   if (kindCache[buildingIndex]) {
@@ -402,7 +402,7 @@ function indexTallNeighbours() {
   const buildings = workerCityState.workerCity.buildings;
   const grid = new Map();
   const neighbourIndex = (buildings.kid = new Map());
-  const cellKey = (x, y) => Math.floor(x / 60) * 4099 + Math.floor(y / 60);
+  const cellKey = (x: number, y: number) => Math.floor(x / 60) * 4099 + Math.floor(y / 60);
   for (let i = 0; i < buildings.count; i++) {
     if (buildings.baseHeightQuarters[i] > 9) {
       const point = buildings.ring[buildings.firstRing[i]];
@@ -414,7 +414,7 @@ function indexTallNeighbours() {
       }
     }
   }
-  buildings.kid.get = (buildingIndex) => {
+  buildings.kid.get = (buildingIndex: number) => {
     const outline = buildingRings(buildingIndex)[0];
     let minX = 1000000000;
     let minY = 1000000000;
@@ -448,15 +448,15 @@ function indexTallNeighbours() {
 export function addBuildingRoof(
   mesh,
   roofRings,
-  buildingIndex,
+  buildingIndex: number,
   footprintRings,
-  eaveY,
-  originX,
-  originY,
-  roofItems,
-  dormerList,
+  eaveY: number,
+  originX: number,
+  originY: number,
+  roofItems: number[],
+  dormerList: number[],
   firewallEdges,
-  firewallColor,
+  firewallColor: number[],
 ) {
   const buildings = workerCityState.workerCity.buildings;
   const style = buildings.style[buildingIndex] == 10 ? 6 : buildings.style[buildingIndex];
@@ -568,7 +568,7 @@ export function addBuildingRoof(
       topPaths = insetPaths;
     }
     for (const polygon of clipToPolygons(1, lowerPaths, [])) {
-      triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, eaveY + prevRise, -y, material, 0, 1, 0, ...color, x % 1000, y % 1000));
+      triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, eaveY + prevRise, -y, material, 0, 1, 0, ...color, x % 1000, y % 1000));
     }
     return;
   }
@@ -596,7 +596,7 @@ export function addBuildingRoof(
       }
       addRoofBand(mesh, paths, parapetPaths, eaveY, eaveY, parapetColor, 9);
       for (const polygon of clipToPolygons(1, parapetPaths, [])) {
-        triangulatePolygon(mesh, polygon, (x, y) =>
+        triangulatePolygon(mesh, polygon, (x: number, y: number) =>
           mesh.addVertex(x, eaveY - parapetDepth, -y, material, 0, 1, 0, ...color, x % 1000, y % 1000),
         );
       }
@@ -630,7 +630,7 @@ export function addBuildingRoof(
             }
           }
           for (const polygon of clipToPolygons(1, penthousePaths, [])) {
-            triangulatePolygon(mesh, polygon, (x, y) =>
+            triangulatePolygon(mesh, polygon, (x: number, y: number) =>
               mesh.addVertex(x, baseY + penthouseHeight, -y, 4, 0, 1, 0, ...color, x % 1000, y % 1000),
             );
           }
@@ -656,14 +656,14 @@ export function addBuildingRoof(
     }
   }
   for (const polygon of clipToPolygons(1, paths, [])) {
-    triangulatePolygon(mesh, polygon, (x, y) =>
+    triangulatePolygon(mesh, polygon, (x: number, y: number) =>
       mesh.addVertex(x, eaveY, -y, material, 0, 1, 0, ...color, x % 1000, y % 1000, style < 2 || style == 6 ? 240 : 255),
     );
   }
 }
 
 /** фонари, техблоки и вентиляция на плоской крыше */
-function addFlatRoofDetails(mesh, rings, buildingIndex, roofY, originX, originY) {
+function addFlatRoofDetails(mesh, rings, buildingIndex: number, roofY: number, originX: number, originY: number) {
   const buildings = workerCityState.workerCity.buildings;
   const style = buildings.style[buildingIndex];
   const metrics = ringMetrics(rings[0]);
@@ -682,9 +682,9 @@ function addFlatRoofDetails(mesh, rings, buildingIndex, roofY, originX, originY)
     0,
     0,
   );
-  const taken = [];
+  const taken: number[][] = [];
   const { cos, sin } = metrics;
-  const claimSpot = (u, v, halfLength, halfWidth, margin = 1.2) => {
+  const claimSpot = (u: number, v: number, halfLength: number, halfWidth: number, margin = 1.2) => {
     if (taken.some((spot) => Math.abs(spot[0] - u) < spot[2] + halfLength + 1 && Math.abs(spot[1] - v) < spot[3] + halfWidth + 1)) {
       return false;
     }
@@ -705,7 +705,7 @@ function addFlatRoofDetails(mesh, rings, buildingIndex, roofY, originX, originY)
     }
     return true;
   };
-  const addUnit = (u, v, halfLength, halfWidth, height, color) => {
+  const addUnit = (u: number, v: number, halfLength: number, halfWidth: number, height: number, color: number[]) => {
     taken.push([u, v, halfLength, halfWidth]);
     addBox(
       mesh,
@@ -720,7 +720,7 @@ function addFlatRoofDetails(mesh, rings, buildingIndex, roofY, originX, originY)
     );
   };
   const glassData = mesh.wallData;
-  const addSkylight = (u, v, halfLength, halfWidth, height) => {
+  const addSkylight = (u: number, v: number, halfLength: number, halfWidth: number, height: number) => {
     taken.push([u, v, halfLength, halfWidth]);
     const x = metrics.x + u * cos - v * sin - originX;
     const y = metrics.y + u * sin + v * cos - originY;
@@ -800,7 +800,7 @@ function addFlatRoofDetails(mesh, rings, buildingIndex, roofY, originX, originY)
 }
 
 /** двускатная или вальмовая крыша малого дома с фронтонами */
-function addCottageRoof(mesh, paths, ring, buildingIndex, eaveY, chimneyList) {
+function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number, chimneyList: number[]) {
   const buildings = workerCityState.workerCity.buildings;
   const roll = hash01(buildingSeed(buildingIndex), 7);
   const metrics = ringMetrics(ring);
@@ -839,7 +839,7 @@ function addCottageRoof(mesh, paths, ring, buildingIndex, eaveY, chimneyList) {
     const slope = rise / metrics.halfWidth;
     const overhang = 0.5;
     const thickness = 0.14;
-    const vertexAt = (u, v, y, material, normal, color, texU = 0, texV = 0) =>
+    const vertexAt = (u: number, v: number, y: number, material: number, normal: number[], color: number[], texU = 0, texV = 0) =>
       mesh.addVertex(
         metrics.x + u * cos - v * sin,
         y,
@@ -893,7 +893,7 @@ function addCottageRoof(mesh, paths, ring, buildingIndex, eaveY, chimneyList) {
       hash01(buildingSeed(buildingIndex), 72) < 0.5 ? wallColor : pickAt(VARIANT_PALETTES[91], hash01(buildingSeed(buildingIndex), 73));
     for (const end of [1, -1]) {
       const normal = [end, 0, 0];
-      const addPanel = (u, halfWidth, y, height, color) => {
+      const addPanel = (u: number, halfWidth: number, y: number, height: number, color: number[]) => {
         const corners = [
           vertexAt(end * u, -halfWidth * end, y, 9, normal, color),
           vertexAt(end * u, halfWidth * end, y, 9, normal, color),
@@ -962,7 +962,7 @@ function addCottageRoof(mesh, paths, ring, buildingIndex, eaveY, chimneyList) {
     y += step * pitch;
   }
   for (const polygon of clipToPolygons(1, paths2, [])) {
-    triangulatePolygon(mesh, polygon, (x, y2) => mesh.addVertex(x, y, -y2, 3, 0, 1, 0, ...roofColor, x % 1000, y2 % 1000));
+    triangulatePolygon(mesh, polygon, (x: number, y2: number) => mesh.addVertex(x, y, -y2, 3, 0, 1, 0, ...roofColor, x % 1000, y2 % 1000));
   }
   if (chimneyList && metrics.area < 900 && paths2[0]) {
     const topPath = paths2[0];

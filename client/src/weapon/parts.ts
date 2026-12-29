@@ -10,12 +10,12 @@ const HAND_BELOW_VIEW = -0.45;
 const PULLED = 0.35;
 const PUSHED = 0.5;
 
-const ramp = (value, from, to) => smooth(clamp((value - from) / (to - from), 0, 1));
+const ramp = (value: number, from: number, to: number) => smooth(clamp((value - from) / (to - from), 0, 1));
 
-const pumpShift = (part) => (part < PUSHED ? ramp(part, 0, PULLED) : 1 - ramp(part, PUSHED, 1));
+const pumpShift = (part: number) => (part < PUSHED ? ramp(part, 0, PULLED) : 1 - ramp(part, PUSHED, 1));
 
 /** Правая рука берёт рукоять затвора, поднимает, тянет, толкает и опускает. */
-const workBolt = (part) => ({
+const workBolt = (part: number) => ({
   reach: ramp(part, 0, 0.2) - ramp(part, 0.76, 1),
   turn: ramp(part, 0.2, 0.3) - ramp(part, 0.64, 0.74),
   pull: ramp(part, 0.3, 0.44) - ramp(part, 0.5, 0.64),
@@ -37,14 +37,14 @@ const slideShift = (weapon, { pumped, locked }, { slide }) => {
 
 const magazineGrip = ({ grip, grab }) => add(grip, grab);
 
-const placeMagazine = (place, weapon, { hand, handTurn }) => {
+const placeMagazine = (place: string, weapon, { hand, handTurn }) => {
   if (place === 'none') return null;
   if (place === 'fitted') return {};
-  return { shift: hand.map((value, i) => value - weapon.grab[i]), turn: handTurn, pivot: magazineGrip(weapon) };
+  return { shift: hand.map((value: number, i: number) => value - weapon.grab[i]), turn: handTurn, pivot: magazineGrip(weapon) };
 };
 
 /** Сдвиги деталей: затвор, магазин и рука. null: деталь не видна. */
-export const placeParts = (weapon, trigger, stance, magazine) => {
+export const placeParts = (weapon, trigger, stance, magazine: string) => {
   const slide = { shift: [0, 0, slideShift(weapon, trigger, stance) * weapon.slideTravel] };
   const onPump = weapon.pump && magazine === 'none' && Math.hypot(...stance.hand) < 0.02;
   const hand = { shift: onPump ? add(stance.hand, slide.shift) : stance.hand, turn: stance.handTurn, pivot: weapon.grip };
@@ -55,14 +55,14 @@ export const placeParts = (weapon, trigger, stance, magazine) => {
 };
 
 /** Рука отпустила оружие и машет сама по себе, share от 0 до 1. */
-export const placeFreeHand = ({ grip }, held, { hand, handTurn }, free, share) => ({
+export const placeFreeHand = ({ grip }, held, { hand, handTurn }, free, share: number) => ({
   offset: mix(pointOn(held, add(grip, hand)), free.at, share),
   turn: mix(add(held.turn, handTurn), free.turn, share),
-  parts: { hand: { shift: grip.map((value) => -value) } },
+  parts: { hand: { shift: grip.map((value: number) => -value) } },
 });
 
 export const placeFallenMagazine = (weapon, { offset, turn, velocity, spin, age }) => ({
-  offset: offset.map((value, i) => value + velocity[i] * age - (i === 1 ? 4.9 * age * age : 0)),
+  offset: offset.map((value: number, i: number) => value + velocity[i] * age - (i === 1 ? 4.9 * age * age : 0)),
   turn,
-  parts: { magazine: { turn: spin.map((value) => value * age), pivot: magazineGrip(weapon) } },
+  parts: { magazine: { turn: spin.map((value: number) => value * age), pivot: magazineGrip(weapon) } },
 });

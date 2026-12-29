@@ -70,7 +70,7 @@ export const testScene = {
       }),
     );
     return {
-      tick(time) {
+      tick(time: number) {
         if (time < 0) {
           return officer.at(-4, 3.6, 90).pose(namedPoses.belt);
         }

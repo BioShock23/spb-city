@@ -69,7 +69,7 @@ export const drawHeliumTank = (scene, placement, unusedScale = 1) =>
   });
 
 export const heliumLabelTexture = (scene) =>
-  scene.paintTexture(150, 46, (ctx, width, height) => {
+  scene.paintTexture(150, 46, (ctx, width: number, height: number) => {
     ctx.fillStyle = '#f0ece0';
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = '#7a4a2c';
@@ -80,7 +80,7 @@ export const heliumLabelTexture = (scene) =>
   });
 
 /** надутый шарик на своей кости */
-export const createBalloon = (scene, color) => {
+export const createBalloon = (scene, color: string) => {
   const balloonBone = scene.bone(HIDDEN_PLACE);
   scene.mesh(
     {

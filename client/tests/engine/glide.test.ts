@@ -10,9 +10,9 @@ const field = { surfaceAt: () => ({ height: 0, kind: 'ground' }) };
 const river = { surfaceAt: () => ({ height: -1.5, kind: 'water' }) };
 /** квартал от улицы у на север: дом высотой height с y от from до to */
 const houseAcross = ({ height, from, to, kind = 'roof' }) => ({
-  surfaceAt: (x, y) => (y > from && y < to ? { height, kind } : { height: 0, kind: 'ground' }),
+  surfaceAt: (x, y: number) => (y > from && y < to ? { height, kind } : { height: 0, kind: 'ground' }),
 });
-const canyon = { surfaceAt: (x) => (Math.abs(x) > 7 ? { height: 25, kind: 'roof' } : { height: 0, kind: 'ground' }) };
+const canyon = { surfaceAt: (x: number) => (Math.abs(x) > 7 ? { height: 25, kind: 'roof' } : { height: 0, kind: 'ground' }) };
 
 const start = (world, place = {}) => createFlight({ x: 0, y: 0, height: 320, yaw: 0, ...place }, world);
 
@@ -56,7 +56,7 @@ test('Step_FirstSecond_FallsUntilCanopyOpens', () => {
   const path = fly(start(field), { seconds: 1.2 });
 
   // Assert
-  const canopyAt = (time) => path.find((point) => point.time >= time).canopy;
+  const canopyAt = (time: number) => path.find((point) => point.time >= time).canopy;
   assert.equal(canopyAt(0.2), 0);
   assert.equal(canopyAt(1.05), 1);
   assert.ok(320 - path.at(-1).height > 3);
@@ -314,7 +314,7 @@ test('Step_TileStillLoading_WaitsAboveIt', () => {
 test('Step_TrappedBetweenTowersOfSight_LeavesItAndLands', () => {
   // Arrange
   const courtOfTowers = {
-    surfaceAt: (x, y) => {
+    surfaceAt: (x: number, y: number) => {
       const far = Math.max(Math.abs(x), Math.abs(y));
       return far < 10 ? { height: 30, kind: 'sight' } : far < 24 ? { height: 50, kind: 'sight' } : { height: 0, kind: 'ground' };
     },

@@ -20,18 +20,18 @@ export const BRIDGE_PIER_STEP = 48.43;
 
 export const bridgeFirstPierU = -52;
 
-export const toBridgeLocal = (x, y) => {
+export const toBridgeLocal = (x: number, y: number) => {
   x -= nevskyBridgeOrigin[0];
   y -= nevskyBridgeOrigin[1];
   return [x * nevskyBridgeAxis[0] + y * nevskyBridgeAxis[1], y * nevskyBridgeAxis[0] - x * nevskyBridgeAxis[1]];
 };
 
-export const fromBridgeLocal = (u, v) => [
+export const fromBridgeLocal = (u: number, v) => [
   nevskyBridgeOrigin[0] + nevskyBridgeAxis[0] * u - nevskyBridgeAxis[1] * v,
   nevskyBridgeOrigin[1] + nevskyBridgeAxis[1] * u + nevskyBridgeAxis[0] * v,
 ];
 
-export const bridgeDeckHeight = (u) =>
+export const bridgeDeckHeight = (u: number) =>
   u >= BRIDGE_RAMP_LENGTH
     ? 0
     : u > 0
@@ -40,10 +40,10 @@ export const bridgeDeckHeight = (u) =>
         : BRIDGE_RAMP_SLOPE * (BRIDGE_RAMP_LENGTH - u - BRIDGE_RAMP_EASE / 2)
       : 9 - (9 - bridgeHeightAtStart) * Math.exp((u * BRIDGE_RAMP_SLOPE) / (9 - bridgeHeightAtStart));
 
-export const bridgeDeckWidth = (u) =>
+export const bridgeDeckWidth = (u: number) =>
   u > 0 ? lerp(17.5, 16.85, u / 181) : u > -363.5 ? lerp(17.5, 17.6, -u / 363.5) : lerp(17.6, 16.4, clamp01((-u - 363.5) / 266));
 
-export const bridgeSideShift = (u) => (u > 0 ? 0 : u > -363.4 ? (u / 363.4) * 0.8 : -0.8 - 0.5 * clamp01((-u - 363.4) / 266));
+export const bridgeSideShift = (u: number) => (u > 0 ? 0 : u > -363.4 ? (u / 363.4) * 0.8 : -0.8 - 0.5 * clamp01((-u - 363.4) / 266));
 
 export const bridgePierStations = [
   bridgeFirstPierU,
@@ -86,10 +86,10 @@ const bridgeApproachRoads = [
 /** подъезды, высоты и настилы дорог моста */
 export function addBridgeRoads(city) {
   const roads = city.roads;
-  const isVertexAt = (road, index, x, y) => vectorLength(road.points[index] - x, road.points[index + 1] - y) < 1.2;
+  const isVertexAt = (road, index: number, x: number, y: number) => vectorLength(road.points[index] - x, road.points[index + 1] - y) < 1.2;
   const unused = [];
   let nextIndex = roads.length;
-  const snapToRoadVertex = (x, y) => {
+  const snapToRoadVertex = (x: number, y: number) => {
     for (const road of roads) {
       if (road.roadClass < 5 && Math.abs(road.points[0] - x) < 700 && Math.abs(road.points[1] - y) < 700) {
         for (let i = 0; i < road.points.length; i += 2) {
@@ -153,7 +153,7 @@ export function addBridgeRoads(city) {
     road.points = new Float32Array(densePoints);
     road.z = new Float32Array(heights);
   };
-  const rampHeight = (u) => Math.min(bridgeDeckHeight(u), 9 * (1 - Math.exp(-Math.max(0, u - bridgeFarEndU) * 0.00764)));
+  const rampHeight = (u: number) => Math.min(bridgeDeckHeight(u), 9 * (1 - Math.exp(-Math.max(0, u - bridgeFarEndU) * 0.00764)));
   for (const road of roads) {
     const points = road.points;
     const last = points.length - 2;
@@ -170,7 +170,7 @@ export function addBridgeRoads(city) {
       if (road.isBridge && road.isOverWater && Math.max(startU, endU) < 8 && startV > -14 && startV < 30) {
         if (road.roadClass < 3) {
           road.in = startV > 8 ? 2 : 1;
-          densifyAndLift(road, (u) => (u > -110 ? 2.6 : 15), rampHeight);
+          densifyAndLift(road, (u: number) => (u > -110 ? 2.6 : 15), rampHeight);
         } else {
           road.own = 1;
           for (let i = 0; i <= last; i += 2) {
@@ -191,7 +191,7 @@ export function addBridgeRoads(city) {
       }
     }
   }
-  const addDeck = (width, stations) =>
+  const addDeck = (width: number, stations) =>
     roads.push({
       roadClass: 6,
       isBridge: true,
@@ -205,7 +205,7 @@ export function addBridgeRoads(city) {
       index: nextIndex++,
       own: 1,
     });
-  const profileLine = (fromU, toU, sideAt) => {
+  const profileLine = (fromU: number, toU: number, sideAt) => {
     const line = [];
     for (let u = fromU; u <= toU + 0.1; u += 6) {
       line.push([u, sideAt(u), bridgeDeckHeight(u)]);
@@ -218,11 +218,11 @@ export function addBridgeRoads(city) {
   );
   addDeck(
     3.1,
-    profileLine(0, 168, (u) => bridgeDeckWidth(u) + 7.05),
+    profileLine(0, 168, (u: number) => bridgeDeckWidth(u) + 7.05),
   );
   addDeck(
     6.4,
-    profileLine(0, 174, (u) => (bridgeDeckWidth(u) + bridgeSideShift(u)) / 2),
+    profileLine(0, 174, (u: number) => (bridgeDeckWidth(u) + bridgeSideShift(u)) / 2),
   );
   {
     const line = [];

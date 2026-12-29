@@ -11,7 +11,7 @@ const CAR = 2.4;
 const CLIMB = 12;
 const WEDGED = 0.6;
 
-export const turnTo = (bot, yaw, dt, speed = TURN_SPEED) => {
+export const turnTo = (bot, yaw: number, dt: number, speed = TURN_SPEED) => {
   const turn = wrapAngle(yaw - bot.yaw);
   bot.yaw = wrapAngle(bot.yaw + Math.sign(turn) * Math.min(Math.abs(turn), speed * dt));
   return Math.abs(turn);
@@ -21,12 +21,12 @@ export const headingTo = (from, to) => Math.atan2(to.x - from.x, to.y - from.y);
 
 /** Ходьба бота: ground отвечает, где можно пройти, cars список машин боя. */
 export const createWalk = ({ ground, slide, cars }) => {
-  const isBlocked = (bot, x, y) => {
+  const isBlocked = (bot, x: number, y: number) => {
     if (!ground.isOpen(x, y) && ground.isOpen(bot.x, bot.y)) return true;
     return cars().some((car) => Math.hypot(car.x - x, car.y - y) < CAR && Math.hypot(car.x - bot.x, car.y - bot.y) > Math.hypot(car.x - x, car.y - y));
   };
 
-  const place = (bot, x, y, dt) => {
+  const place = (bot, x, y, dt: number) => {
     const height = ground.heightAt(x, y, bot.height);
     if (height === null) return false;
     Object.assign(bot, { x, y, height: Math.abs(height - bot.height) < 0.02 ? height : bot.height + (height - bot.height) * Math.min(1, dt * CLIMB) });
@@ -37,7 +37,7 @@ export const createWalk = ({ ground, slide, cars }) => {
   const move = (bot, x, y) => (bot.stuck > WEDGED && ground.isClear(bot, { x, y }) ? [x, y] : slide(bot.x, bot.y, x, y));
 
   /** Шаг к точке. Возвращает направление шага или null, если идти некуда. */
-  const stepTo = (bot, point, pace, dt) => {
+  const stepTo = (bot, point, pace: number, dt: number) => {
     const away = Math.hypot(point.x - bot.x, point.y - bot.y);
     const length = Math.min(pace * dt, away);
     if (length < 0.001) return null;
@@ -60,7 +60,7 @@ export const createWalk = ({ ground, slide, cars }) => {
   return {
     stepTo,
     /** Идёт по списку точек. Возвращает направление шага или null, когда стоит. */
-    follow(bot, pace, dt) {
+    follow(bot, pace: number, dt: number) {
       const { path } = bot;
       while (path.length && isPassed(bot, path)) path.shift();
       if (!path.length) return null;
@@ -72,7 +72,7 @@ export const createWalk = ({ ground, slide, cars }) => {
       bot.leg.best = Math.min(bot.leg.best, away);
       return way;
     },
-    keepApart(bot, others, dt) {
+    keepApart(bot, others, dt: number) {
       for (const other of others) {
         if (other === bot || other.mode !== 'walk') continue;
         const [dx, dy] = [bot.x - other.x, bot.y - other.y];

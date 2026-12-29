@@ -42,7 +42,7 @@ export const floeScene = {
         bone: iceHoleBone,
       },
       (painter) => {
-        const holeRing = (y, scale) => {
+        const holeRing = (y: number, scale: number) => {
           const ring = [];
           for (let i = 0; i < 22; i++) {
             const angle = (i / 22) * 6.2832;
@@ -61,7 +61,7 @@ export const floeScene = {
         bone: floeBone,
       },
       (painter) => {
-        const floeRing = (y, scale) => {
+        const floeRing = (y: number, scale: number) => {
           const ring = [];
           for (let i = 0; i < 15; i++) {
             const angle = (i / 15) * 6.2832;
@@ -282,7 +282,7 @@ export const floeScene = {
       ),
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const season = stage.time();
         const isWinter = season == 'frost' || season == 'winter';
         const cycleTime = time < 0 ? 0 : time % 27;

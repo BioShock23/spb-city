@@ -48,7 +48,7 @@ export const vannaScene = {
     const hullRed = linearColor('#a8241c');
     const hullBlack = linearColor('#17181c');
     scene.mesh({}, (painter) => {
-      const slipHeightAt = (slipX) => 2.5 - (slipX + 7) * 0.115;
+      const slipHeightAt = (slipX: number) => 2.5 - (slipX + 7) * 0.115;
       for (const railZ of [-0.55, 0.55]) {
         painter.loft(
           [-7, 4.6].map((x) => [
@@ -77,7 +77,7 @@ export const vannaScene = {
         bone: tubBone,
       },
       (painter) => {
-        const tubRing = (y, halfLength, halfWidth) => {
+        const tubRing = (y: number, halfLength: number, halfWidth: number) => {
           const ring = [];
           for (let i = 0; i < 20; i++) {
             const angle = (i / 20) * 2 * Math.PI;
@@ -344,7 +344,7 @@ export const vannaScene = {
         painter.box(1.45, 4.3, 0.75, 0.08, 0.08, 1.6, woodDark);
       },
     );
-    const splashDrops = addPropSet(scene, 34, (painter, i) =>
+    const splashDrops = addPropSet(scene, 34, (painter, i: number) =>
       addSphereShape(painter, 0, 0, 0, 0.08 + 0.07 * hashNoise(i, 5), linearColor('#d6e8ee', 0.1), 6),
     );
     const waves = addPropSet(scene, 3, (painter) =>
@@ -361,11 +361,11 @@ export const vannaScene = {
     const againBubble = createThoughtSign(scene, 'Так, ещё раз', 2.3);
     const waterLevel = -2.35;
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 28);
         const time = Math.max(0, sceneTime);
-        const slipHeight = (slipX) => 2.5 - (slipX + 7) * 0.115;
+        const slipHeight = (slipX: number) => 2.5 - (slipX + 7) * 0.115;
         const pivotX = -0.85;
         const pivotY = 4.3;
         const pivotZ = 1.45;

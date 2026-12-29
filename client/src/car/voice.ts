@@ -15,7 +15,7 @@ export const createCarVoice = ({ game, state, createCarSound }) => {
   };
 
   return {
-    holdHandbrake(held) {
+    holdHandbrake(held: boolean) {
       if (held && !handbrake) sound?.handbrake();
       handbrake = held;
     },

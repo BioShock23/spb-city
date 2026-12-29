@@ -52,7 +52,7 @@ export const mamontScene = {
     const furLight = [0.32, 0.17, 0.08];
     const tuskColor = linearColor('#efe3c4', 0.12);
     const MAMMOTH_SCALE = 1.55;
-    const addHairStrand = (builder, x, y, z, strandLength, thickness, seed) => {
+    const addHairStrand = (builder, x: number, y: number, z: number, strandLength: number, thickness: number, seed: number) => {
       const strandColor = lerpColor(furDark, furLight, hashBySeed(seed, 7));
       addTubePath(
         builder,
@@ -86,7 +86,7 @@ export const mamontScene = {
             [3.8, 6.7, 1.6, 2.2],
             [4.4, 6.6, 1.2, 1.5],
           ].map(([bodyX, bodyY, bodyWidth, bodyHeight]) => ellipseRing([bodyX, bodyY, 0], [0, bodyHeight, 0], [0, 0, bodyWidth], 40)),
-          (share, angle, point) => [
+          (share: number, angle: number, point) => [
             ...lerpColor(
               furDark.map((channel) => channel * 0.6),
               furLight,
@@ -185,7 +185,7 @@ export const mamontScene = {
           ].map(([skullX, skullY, skullWidth, skullHeight]) =>
             ellipseRing([skullX, skullY, 0], [0, skullHeight, 0], [0, 0, skullWidth], 32),
           ),
-          (share, angle, point) => [
+          (share, angle: number, point) => [
             ...lerpColor(
               furDark.map((channel) => channel * 0.6),
               furLight,
@@ -245,7 +245,7 @@ export const mamontScene = {
             const radius = lerp(0.95, 0.36, Math.pow(share, 0.7)) * MAMMOTH_SCALE * (1 + 0.05 * (ringIndex % 2));
             return ellipseRing([0, share * TRUNK_BONES * TRUNK_SEGMENT, 0], [radius, 0, 0], [0, 0, radius], 12);
           }),
-          (along, angle) => [...lerpColor(furDark, furLight, 0.3 + 0.2 * Math.sin(along * 40)), 0.02],
+          (along: number, angle) => [...lerpColor(furDark, furLight, 0.3 + 0.2 * Math.sin(along * 40)), 0.02],
         ),
     );
     const waterDrops = [...Array(22)].map((unusedDrop, dropIndex) =>
@@ -367,7 +367,7 @@ export const mamontScene = {
       2.6,
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = clock % 32;
         const isRunning = time < 0 ? 0 : 1;

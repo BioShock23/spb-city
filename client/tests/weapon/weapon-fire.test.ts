@@ -6,12 +6,12 @@ import { matchesGolden } from '../support/golden.ts';
 import { createMan, removeScatter, startRig, turnCamera } from '../support/weapon-rig.ts';
 
 const NAMES = ['pistol', 'rifle', 'shotgun'];
-const armed = async (name, options) => {
+const armed = async (name: string, options?) => {
   const rig = await startRig(options);
   rig.arm(name);
   return rig;
 };
-const quads = (drawn, layer) => drawn.filter((draw) => draw.layer === layer).reduce((sum, { count }) => sum + count / 6, 0);
+const quads = (drawn, layer: string) => drawn.filter((draw) => draw.layer === layer).reduce((sum: number, { count }) => sum + count / 6, 0);
 
 for (const [name, left] of [['pistol', 14], ['shotgun', 6]])
   test(`Press_${name}Held_ShootsOnce`, async () => {
@@ -178,7 +178,7 @@ for (const name of NAMES) {
   test(`Shot_${name}_KicksViewAsBefore`, async () => {
     // Arrange
     const rig = await armed(name);
-    const path = [];
+    const path: number[][] = [];
 
     // Act
     rig.click();
@@ -198,7 +198,7 @@ for (const name of NAMES) {
 
     // Assert
     matchesGolden(`weapon/weapon-shot-${name}`, drawn.filter(({ layer }) => layer !== 'solid').map(({ layer, count, vertices, uniforms, depth, blend }) =>
-      ({ layer, count, vertices: vertices.filter((_, i) => i % 6 < 2 && i < 60), uniforms, depth, blend })));
+      ({ layer, count, vertices: vertices.filter((_, i: number) => i % 6 < 2 && i < 60), uniforms, depth, blend })));
   });
 }
 
@@ -364,7 +364,7 @@ for (const name of NAMES)
     const path = [];
 
     // Act
-    rig.frames(60, (i) => i % 6 === 0 && path.push(rig.scattered().shells));
+    rig.frames(60, (i: number) => i % 6 === 0 && path.push(rig.scattered().shells));
 
     // Assert
     matchesGolden(`weapon/weapon-case-${name}`, path);

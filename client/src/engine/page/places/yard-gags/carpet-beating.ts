@@ -38,10 +38,10 @@ export const carpetBeatingGag = {
   note: 'Пыль в ковре старше хозяина. Зато теперь весь двор знает, какого он цвета',
   build(stage) {
     const railGrey = linearColor('#6f7a80', 0.1);
-    const paintCarpet = (ctx, canvasWidth, canvasHeight) => {
+    const paintCarpet = (ctx, canvasWidth: number, canvasHeight: number) => {
       ctx.fillStyle = '#a5161c';
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-      const strokeBorder = (inset, color, lineWidth = 8) => {
+      const strokeBorder = (inset: number, color: string, lineWidth = 8) => {
         ctx.strokeStyle = color;
         ctx.lineWidth = lineWidth;
         ctx.strokeRect(inset, inset, canvasWidth - 2 * inset, canvasHeight - 2 * inset);
@@ -76,7 +76,7 @@ export const carpetBeatingGag = {
       }
     };
     const cleanCarpetTexture = stage.paintTexture(300, 230, paintCarpet);
-    const dustyCarpetTexture = stage.paintTexture(300, 230, (ctx, canvasWidth, canvasHeight) => {
+    const dustyCarpetTexture = stage.paintTexture(300, 230, (ctx, canvasWidth: number, canvasHeight: number) => {
       ctx.save();
       paintCarpet(ctx, canvasWidth, canvasHeight);
       ctx.restore();
@@ -139,7 +139,7 @@ export const carpetBeatingGag = {
         }
       }),
     );
-    const makeBeaterMan = (topColor, pantsColor, skinColor, hairColor) =>
+    const makeBeaterMan = (topColor: string, pantsColor: string, skinColor: string, hairColor: string) =>
       stage.man({
         top: topColor,
         pants: pantsColor,
@@ -242,7 +242,7 @@ export const carpetBeatingGag = {
       elbowDirection: [-0.6, -1, -0.3],
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = warpLoopTime(time, 2.1, 1.35, 10.6, 29);
         const isDusty = clock < 10.6 || clock > 28.4;
         const isDustyBeaterShown = clock > 10.4 && clock < 26.6;

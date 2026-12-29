@@ -20,7 +20,7 @@ export const layOut = (rack, screen) => {
   return Object.entries(rack).flatMap(([slot, { side, options }]) => {
     const [x, y] = arms[side];
     const row = side === 'up' || side === 'down';
-    return options.map(({ name }, i) => {
+    return options.map(({ name }, i: number) => {
       const step = (i - (options.length - 1) / 2) * ((row ? TILE.width : TILE.height) + GAP) * scale;
       return { slot, option: name, x: x + (row ? step : 0), y: y + (row ? 0 : step) };
     });
@@ -28,7 +28,7 @@ export const layOut = (rack, screen) => {
 };
 
 /** Плитка, к которой ближе всего курсор. */
-export const nearestTile = (tiles, [x, y]) => {
+export const nearestTile = (tiles, [x, y]: number[]) => {
   if (Math.hypot(x, y) < DEAD_ZONE) return null;
   const away = (tile) => Math.hypot(tile.x - x, tile.y - y);
   return tiles.reduce((best, tile) => (!best || away(tile) < away(best) ? tile : best), null);

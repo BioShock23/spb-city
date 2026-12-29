@@ -31,25 +31,25 @@ const UPPER_ARM_LENGTH = vectorLength(0.025, 0.29);
 
 const FOREARM_LENGTH = vectorLength(0.006, 0.235, 0.005);
 
-const normalizeArm = (vector) => {
+const normalizeArm = (vector: number[]) => {
   const magnitude = vectorLength(vector[0], vector[1], vector[2]) || 1;
   return [vector[0] / magnitude, vector[1] / magnitude, vector[2] / magnitude];
 };
 
-const rejectFromAxis = (vector, axis) => {
+const rejectFromAxis = (vector: number[], axis: number[]) => {
   const projection = dot(vector, axis);
   return normalizeArm([vector[0] - axis[0] * projection, vector[1] - axis[1] * projection, vector[2] - axis[2] * projection]);
 };
 
 /** матрица, переводящая одну пару осей и точку в другую */
-const setFrameTransform = (matrix, fromPrimary, fromSecondary, toPrimary, toSecondary, fromPoint, toPoint) => {
+const setFrameTransform = (matrix: Matrix4, fromPrimary: number[], fromSecondary: number[], toPrimary: number[], toSecondary: number[], fromPoint: number[], toPoint: number[]) => {
   fromSecondary = rejectFromAxis(fromSecondary, fromPrimary);
   toSecondary = rejectFromAxis(toSecondary, toPrimary);
   const fromThird = cross(fromPrimary, fromSecondary);
   const toThird = cross(toPrimary, toSecondary);
-  const getElement = (row, column) =>
+  const getElement = (row: number, column: number) =>
     toPrimary[row] * fromPrimary[column] + toSecondary[row] * fromSecondary[column] + toThird[row] * fromThird[column];
-  const getTranslation = (row) =>
+  const getTranslation = (row: number) =>
     toPoint[row] - getElement(row, 0) * fromPoint[0] - getElement(row, 1) * fromPoint[1] - getElement(row, 2) * fromPoint[2];
   return matrix.set(
     getElement(0, 0),
@@ -82,12 +82,12 @@ const armScratchMatrix = new Matrix4();
 const forearmTwistMatrix = new Matrix4();
 
 /** обратная кинематика: довести руку до точки хвата */
-export function solveArmReach(bones, upperArmIndex, grip, side, bodySpace, weight = 1) {
+export function solveArmReach(bones, upperArmIndex: number, grip, side: number, bodySpace: Matrix4, weight = 1) {
   const shoulder = jointPositions[side > 0 ? 'leftShoulder' : 'rightShoulder'];
   const restElbow = jointPositions[side > 0 ? 'leftElbow' : 'rightElbow'];
   const restWrist = [wristPoint[0] * side, wristPoint[1], wristPoint[2]];
   const restPalm = [palmPoint[0] * side, palmPoint[1], palmPoint[2]];
-  const toBodySpace = (vector, isPoint) => {
+  const toBodySpace = (vector: number[], isPoint?) => {
     if (!grip.root && !grip.hip) {
       return vector;
     }

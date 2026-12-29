@@ -5,10 +5,10 @@ import { laneOffset } from '../lanes.ts';
 
 const { abs } = Math;
 
-const smoothStep = (t) => t * t * (3 - 2 * t);
+const smoothStep = (t: number) => t * t * (3 - 2 * t);
 
 /** смещение к тротуару на подъезде к остановке и обратно */
-export const busStopShift = (car, s) => {
+export const busStopShift = (car, s: number) => {
   const fromStop = s - car.busStop.stopDistance;
   return car.busStop.sideShift * smoothStep(clamp(fromStop < 0 ? 1 + (fromStop + 6) / 15 : 1 - (fromStop - 7) / 15, 0, 1));
 };

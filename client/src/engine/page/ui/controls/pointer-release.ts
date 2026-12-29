@@ -51,7 +51,7 @@ export function setupPointerRelease({ joystickControl, lookStick, look }) {
   let activeTouches = null;
   let cleanupTimer = 0;
   const dropLostPointers = () => {
-    const touchCount = activeTouches.length;
+    const touchCount: number = activeTouches.length;
     if (touchPointers.size <= touchCount) {
       return;
     }

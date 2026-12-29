@@ -146,7 +146,7 @@ export const dadsSlideGag = {
     const onceMoreBubble = createThoughtSign(stage, 'Ещё разок!', 2);
     const trainBubble = createThoughtSign(stage, 'Паровозиком!', 2.3);
     const kindergartenBubble = createThoughtSign(stage, 'Детский сад…', 2.2);
-    const getSlidePoint = (progress) => {
+    const getSlidePoint = (progress: number) => {
       const x = lerp(slideTopX - 0.2, slideEndX + 0.7, progress);
       return [
         x,
@@ -188,7 +188,7 @@ export const dadsSlideGag = {
       ...slidingPose,
       ...bothHands(waistGrip),
     };
-    const animateDad = (dad, dadIndex, t, waitTime, slideFrom, slideTo) => {
+    const animateDad = (dad, dadIndex: number, t: number, waitTime: number, slideFrom: number, slideTo: number) => {
       const unusedDuration = 3 + waitTime + 0.7;
       if (t < 0) {
         placeMan(dad, -3.75 - 0.75 * dadIndex * 0.6, 0.55 + 0.1 * dadIndex, 75).pose({
@@ -273,7 +273,7 @@ export const dadsSlideGag = {
       );
     };
     return {
-      tick(clock) {
+      tick(clock: number) {
         const time = clock < 0 ? 0 : clock % 25;
         dads.forEach((dad, i) => {
           const startTime = 0.2 + i * 2.1;

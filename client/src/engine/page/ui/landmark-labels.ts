@@ -33,7 +33,7 @@ export function createLabelElements() {
   }
 }
 
-let projectedPoint;
+let projectedPoint: Vector3;
 
 export function startLandmarkLabels() {
   landmarkLabels = [
@@ -112,7 +112,7 @@ export function updateLandmarkLabels() {
     if (isVisible && isOnColonnade) {
       const directionX = dx / distance;
       const directionZ = dz / distance;
-      const isBlockedBy = (x, y, radius) => {
+      const isBlockedBy = (x: number, y: number, radius: number) => {
         const dx = x - cameraX;
         const dz = -y - cameraZ;
         return dx * directionX + dz * directionZ > 0 && Math.abs(dx * directionZ - dz * directionX) < radius;
@@ -126,7 +126,7 @@ export function updateLandmarkLabels() {
             break;
           }
         }
-        if (isVisible && label.title != 'Лахта Центр' && bellTowers.some((bellTower) => isBlockedBy(bellTower[0], bellTower[1], 4.9))) {
+        if (isVisible && label.title != 'Лахта Центр' && bellTowers.some((bellTower: number[]) => isBlockedBy(bellTower[0], bellTower[1], 4.9))) {
           isVisible = false;
         }
       }

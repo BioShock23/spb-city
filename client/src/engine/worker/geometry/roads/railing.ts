@@ -39,7 +39,7 @@ export function addRailing({ segment, deck, road, cover, start, end, side, faceN
       ),
     ];
     if (isParapet) {
-      const parapetVertex = (node, offset, height, v) =>
+      const parapetVertex = (node, offset: number, height: number, v: number) =>
         vertexAt(node, offset * side, node.z + railLift + height, 2, upNormal, railColor, node.distanceAlong, v);
       const parapetTop = [
         parapetVertex(start, outerHalf - 0.1, railHeight, 0),

@@ -26,9 +26,9 @@ export const tiles = new Map();
 
 export const detailTiles = new Map();
 
-const tileCenterX = (tileIndex) => CITY_MIN_X + ((tileIndex % TILE_COLUMNS) + 0.5) * TILE_SIZE;
+const tileCenterX = (tileIndex: number) => CITY_MIN_X + ((tileIndex % TILE_COLUMNS) + 0.5) * TILE_SIZE;
 
-const tileCenterY = (tileIndex) => CITY_MIN_Y + (((tileIndex / TILE_COLUMNS) | 0) + 0.5) * TILE_SIZE;
+const tileCenterY = (tileIndex: number) => CITY_MIN_Y + (((tileIndex / TILE_COLUMNS) | 0) + 0.5) * TILE_SIZE;
 
 const isFastFlight = () => isMobile && isAirborne(placementState.playerMode) && !!motionTracker && motionTracker.fast;
 
@@ -170,7 +170,7 @@ export function streamTiles() {
 }
 
 /** загружены ли все плитки вокруг точки */
-export const areTilesReady = (x, y, farRadius, nearRadius) => {
+export const areTilesReady = (x: number, y: number, farRadius: number, nearRadius) => {
   const radiusTiles = Math.ceil(farRadius / TILE_SIZE);
   const column = Math.floor((x - CITY_MIN_X) / TILE_SIZE);
   const row = Math.floor((y - CITY_MIN_Y) / TILE_SIZE);
@@ -192,7 +192,7 @@ export const areTilesReady = (x, y, farRadius, nearRadius) => {
 
 export const quickReadyRadii = [520, 250];
 
-export const tilesAround = (x, y, farRadius, nearRadius) => {
+export const tilesAround = (x: number, y: number, farRadius: number, nearRadius) => {
   const jobs = [];
   for (let tileIndex = 0; tileIndex < TILE_COLUMNS * TILE_ROWS; tileIndex++) {
     const dx = Math.abs(tileCenterX(tileIndex) - x);

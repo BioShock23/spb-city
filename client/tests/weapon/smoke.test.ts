@@ -17,11 +17,11 @@ const MUZZLE = [0, 1.5, -1];
 const FORWARD = [0, 0, -1];
 const COLOR = [0.5, 0.5, 0.5];
 const VIEW = { toClip: ([x, y, z]) => [x, y, 0, -z], zoom: 2, aspect: 1.5 };
-const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
-const run = (smoke, frames, dt = 0.02) => {
+const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+const run = (smoke, frames: number, dt = 0.02) => {
   for (let i = 0; i < frames; i++) smoke.step(dt, MUZZLE, FORWARD);
 };
-const wisp = (x, { trail = 0, age = 0.5, z = -2 } = {}) => ({ at: [x, 0, z], age, strength: 1, trail, mark: 1 });
+const wisp = (x: number, { trail = 0, age = 0.5, z = -2 } = {}) => ({ at: [x, 0, z], age, strength: 1, trail, mark: 1 });
 const vertices = (data) => Array.from({ length: data.length / 10 }, (_, i) => data.slice(i * 10, i * 10 + 10));
 
 test('Shot_Once_HeatsBarrelAndThrowsPuffs', () => {
@@ -136,7 +136,7 @@ test('Step_AfterVolley_DriftsAsBefore', () => {
   for (let i = 0; i < 4; i++) {
     run(smoke, 12);
     smoke.shot(MUZZLE, FORWARD, { heat: 0.16, puffs: 1 });
-    snapshots.push(structuredClone({ heat: smoke.state.heat, puffs: smoke.state.puffs.slice(-4), wisps: smoke.state.wisps.filter((_, at) => at % 6 === 0) }));
+    snapshots.push(structuredClone({ heat: smoke.state.heat, puffs: smoke.state.puffs.slice(-4), wisps: smoke.state.wisps.filter((_, at: number) => at % 6 === 0) }));
   }
 
   // Assert

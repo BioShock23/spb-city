@@ -141,7 +141,7 @@ export const screwdriverCarouselGag = {
       [24.2, 0],
       [cycleDuration, 0],
     ];
-    const profileSpeed = (time) => {
+    const profileSpeed = (time: number) => {
       let i = 0;
       for (; i < speedProfile.length - 2 && time > speedProfile[i + 1][0];) {
         i++;
@@ -157,8 +157,8 @@ export const screwdriverCarouselGag = {
       angleTable.push(angleTable[i] + profileSpeed(i / 50) / 50);
     }
     const speedScale = (Math.round(angleTable[cycleDuration * 50] / 2 / Math.PI) * 2 * Math.PI) / angleTable[cycleDuration * 50];
-    const angularSpeed = (time) => profileSpeed(time) * speedScale;
-    const spinAngle = (time) => {
+    const angularSpeed = (time: number) => profileSpeed(time) * speedScale;
+    const spinAngle = (time: number) => {
       const sample = clampUnit(time / cycleDuration) * cycleDuration * 50;
       const index = Math.min(cycleDuration * 50 - 1, sample | 0);
       return lerp(angleTable[index], angleTable[index + 1], sample - index) * speedScale;
@@ -292,7 +292,7 @@ export const screwdriverCarouselGag = {
       rightKnee: 22,
       free: 1,
     };
-    const holdRailPose = (rider, angle, railY) => {
+    const holdRailPose = (rider, angle: number, railY: number) => {
       const handPoints = [-0.15, 0.15]
         .map((offset) => handPoses.toManLocal(rider, [Math.cos(angle + offset) * railRadius, railY, Math.sin(angle + offset) * railRadius]))
         .sort((a, b) => a[0] - b[0]);
@@ -306,7 +306,7 @@ export const screwdriverCarouselGag = {
       };
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % cycleDuration;
         const omega = angularSpeed(clock);
         const spin = spinAngle(clock);
@@ -514,4 +514,4 @@ export const screwdriverCarouselGag = {
   },
 };
 
-const tangentHeading = (angle) => (Math.atan2(Math.cos(angle), Math.sin(angle)) / Math.PI) * 180;
+const tangentHeading = (angle: number) => (Math.atan2(Math.cos(angle), Math.sin(angle)) / Math.PI) * 180;

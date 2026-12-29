@@ -18,7 +18,7 @@ export const createCrowdDrawing = ({ context, metro, stage, materials, crowdShad
   let peopleRenderer;
   let lastPeopleTime = 0;
 
-  const addCrowdMesh = (geometry, vertexSource, fragmentSource, crowdUniforms) => {
+  const addCrowdMesh = (geometry, vertexSource: string, fragmentSource: string, crowdUniforms) => {
     const crowdMesh = new threeClasses.Mesh(
       geometry,
       materials.makeVariantMaterial(
@@ -57,7 +57,7 @@ export const createCrowdDrawing = ({ context, metro, stage, materials, crowdShad
     });
   };
 
-  const drawPeople = (dt) => {
+  const drawPeople = (dt: number) => {
     const visibleActors = collectVisiblePeople(peopleRenderer, dt);
     viewer.x = metro.x;
     viewer.y = -metro.z;

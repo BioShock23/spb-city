@@ -69,7 +69,7 @@ export const pyshkaScene = {
             }),
           );
         }
-        loftRings(sliceBuilder, rings, (share, angle, point) => {
+        loftRings(sliceBuilder, rings, (share, angle, point: number[]) => {
           const heightShare = point[1] / TUBE_RADIUS;
           const drip = 0.5 + 0.5 * Math.sin(point[0] * 2.3 + point[2] * 1.7) * Math.sin(point[2] * 2.9 - point[0]);
           return [
@@ -366,7 +366,7 @@ export const pyshkaScene = {
       cannonZ + (-cannonZ / vectorLength(cannonX, cannonZ)) * 10,
     ];
     const launchSpeedY = (COLUMN_TOP + TUBE_RADIUS - muzzlePoint[1] + 4.9 * FLIGHT_TIME * FLIGHT_TIME) / FLIGHT_TIME;
-    const shotPoint = (flightTime) => {
+    const shotPoint = (flightTime: number) => {
       const progress = 1 - Math.pow(1 - Math.min(1, flightTime / (FLIGHT_TIME - 0.55)), 1.35);
       return [
         lerp(muzzlePoint[0], 0, progress),
@@ -376,7 +376,7 @@ export const pyshkaScene = {
     };
     let aimAngle = 0;
     return {
-      tick(time) {
+      tick(time: number) {
         const cycle = time < 0 ? -1 : time % 34;
         const sinceShot = cycle - FIRE_TIME;
         const flashStrength = /night|winter/.test(scene.time()) ? 0.35 : 1;

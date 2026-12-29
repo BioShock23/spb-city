@@ -7,9 +7,9 @@ import { addBeveledBox, addSurface, addTube } from './shapes.ts';
 export function addFloor(mesh) {
   setPaint(mesh, [0.02, 0.02, 0.022], 2);
   setPaint(mesh, [0.036, 0.036, 0.04], 2);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.74, 0.29, -0.82 + v * 2.42], 1, 1);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.74, 0.28 + v * 0.64, -0.8 + v * 0.08], 1, 1);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.7, 0.28 + v * 0.17, -0.6 - v * 0.17], 1, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.74, 0.29, -0.82 + v * 2.42], 1, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.74, 0.28 + v * 0.64, -0.8 + v * 0.08], 1, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.7, 0.28 + v * 0.17, -0.6 - v * 0.17], 1, 1);
   for (const side of [-1, 1]) {
     for (const [matZ, matHalfLength] of [
       [-0.27, 0.27],

@@ -10,7 +10,7 @@ export const addTrophyStatue = withFarBox(addWingedGlory);
 export const addEagleStatue = withFarBox(addDoubleEagle);
 
 /** портик: колонны, антаблемент и фронтон с рельефом */
-export function addPortico(builder, x, porticoWidth, columnCount, y, columnHeight, radius, options = {}) {
+export function addPortico(builder, x: number, porticoWidth: number, columnCount: number, y: number, columnHeight: number, radius: number, options = {}) {
   const {
     z: backZ = 0,
     out: projection = 1.6,

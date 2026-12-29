@@ -19,12 +19,12 @@ export const createFlow = (ground) => {
   let cost = 0;
   let target = null;
 
-  const isEdge = (cell) => {
+  const isEdge = (cell: number) => {
     const column = cell % width;
     return column < 1 || column >= width - 1 || cell < width || cell >= ground.size - width;
   };
 
-  const spread = (cell) => {
+  const spread = (cell: number) => {
     for (let i = 0; i < 8; i++) {
       const next = cell + offsets[i];
       const length = cost + (i > 3 ? DIAGONAL : STRAIGHT);
@@ -35,7 +35,7 @@ export const createFlow = (ground) => {
     }
   };
 
-  const reached = (x, y) => {
+  const reached = (x: number, y: number) => {
     const cell = ground.openCellNear(x, y);
     return cell >= 0 && far[cell] < cost ? cell : -1;
   };
@@ -52,7 +52,7 @@ export const createFlow = (ground) => {
       far[start] = 0;
       rings[0].push(start);
     },
-    step(cells) {
+    step(cells: number) {
       for (let left = cells, empty = 0; left > 0 && empty < RINGS; ) {
         const ring = rings[cost % RINGS];
         if (!ring?.length) {
@@ -67,7 +67,7 @@ export const createFlow = (ground) => {
         left--;
       }
     },
-    distance(x, y) {
+    distance(x: number, y: number) {
       const cell = reached(x, y);
       return cell < 0 ? null : (far[cell] / STRAIGHT) * CELL;
     },

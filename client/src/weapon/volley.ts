@@ -9,7 +9,7 @@ export const createVolley = ({ people, world, witness }) => {
     return new Set([...damage].filter(([man, amount]) => people.tough.get(man)(amount)).map(([man]) => man));
   };
 
-  const strike = ({ dir, ...hit }, weapon, grazed) => {
+  const strike = ({ dir, ...hit }, weapon, grazed: boolean) => {
     const { target } = hit;
     if (!target) return world.impact(hit, dir, weapon);
     // Первая дробина уже могла уронить человека: остальные попадают в лежащего.

@@ -25,18 +25,18 @@ import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 
-const knitSittingPose = (time) =>
+const knitSittingPose = (time: number) =>
   posedWith('sit', {
     rightGrip: knitHandTarget(1, Math.sin(time * 8)),
     leftGrip: mirrorHandPose(knitHandTarget(1, -Math.sin(time * 8))),
     head: [18, 0, 0],
   });
 
-const knitHandTarget = (unusedSide, shake) =>
+const knitHandTarget = (unusedSide: number, shake: number) =>
   makeHandPose('R', [-0.085, 1.16 + 0.012 * shake, 0.3 + 0.015 * shake], [0.6, 0.3, 0.7], [0.5, -0.6, -0.4]);
 
 /** сценка: бабушка во дворе задерживает закладчика */
-export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
+export const grannyArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}) => ({
   id: 'zader_' + slug,
   title: options.title || 'Бабушка у подъезда',
   words: 'полиция менты задержание закладчик бабушка двор',
@@ -111,7 +111,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
         }
       },
     );
-    const addBin = (mesh, x) => {
+    const addBin = (mesh, x: number) => {
       const binColor = [0.03, 0.16, 0.07, 0.1];
       mesh.box(x, 0.12, 0.36, 0.86, 0.98, 0.05, binColor, 1, 1);
       mesh.box(x, 0.12, -0.36, 0.86, 0.98, 0.05, binColor);
@@ -207,7 +207,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       },
       (scarfMesh) => {
         const scarfColor = [0.55, 0.08, 0.07, 0];
-        const scarfRing = (y, z, halfWidth, halfDepth) => {
+        const scarfRing = (y: number, z: number, halfWidth: number, halfDepth: number) => {
           const ring = [];
           for (let i = 0; i < 10; i++) {
             const angle = (i / 10) * 6.2832;
@@ -261,12 +261,12 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
         }
       },
     );
-    const kickPose = (time) =>
+    const kickPose = (time: number) =>
       posedWith('prone', {
         leftKnee: 20 + 20 * Math.sin(time * 9),
         rightKnee: 20 - 20 * Math.sin(time * 9),
       });
-    const beatPose = (time) => {
+    const beatPose = (time: number) => {
       const swing = Math.abs(Math.sin(time * 4));
       return {
         torso: [34 * swing, 0, 0],
@@ -298,7 +298,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
         -2.6,
         0.4,
         150,
-        (time) =>
+        (time: number) =>
           posedWith('pockets', {
             head: [0, 70 * Math.sin(time * 3.2), 0],
           }),
@@ -353,9 +353,9 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       ),
       createThoughtSign(stage, 'Вяжу дальше', 2),
     ];
-    const windowAmount = (time, from, to) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
+    const windowAmount = (time: number, from: number, to: number) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
     return {
-      tick(time) {
+      tick(time: number) {
         const loopTime = time < 0 ? 0 : time % 38;
         {
           const head = granny.head();

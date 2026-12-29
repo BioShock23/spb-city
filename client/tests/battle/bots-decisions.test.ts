@@ -21,7 +21,7 @@ for (const weapon of Object.keys(WEAPONS))
     // Arrange
     const gun = createGun(weapon);
     const luck = chance();
-    const shots = [];
+    const shots: number[] = [];
 
     // Act
     for (let now = 0; now < 60_000; now += 5) if (pull(gun, now, luck)) shots.push(now);

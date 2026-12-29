@@ -22,7 +22,7 @@ export const movementState = {
 };
 
 /** двигает игрока по клавишам в текущем режиме */
-export function movePlayer(dt) {
+export function movePlayer(dt: number) {
   const forward =
     (placementState.pressedKeys.KeyW || placementState.pressedKeys.ArrowUp ? 1 : 0) -
     (placementState.pressedKeys.KeyS || placementState.pressedKeys.ArrowDown ? 1 : 0) +

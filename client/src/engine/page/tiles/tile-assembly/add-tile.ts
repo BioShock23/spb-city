@@ -21,7 +21,7 @@ import { placeParapetPosts } from '../../props/parapet-posts.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { streetLightsState } from '../../render/street-lights.ts';
 
-const rememberGlBuffer = (attribute, registry, key, bindingParameter) => {
+const rememberGlBuffer = (attribute, registry, key: string, bindingParameter: number) => {
   const previousCallback = attribute.onUploadCallback;
   attribute.onUploadCallback = function () {
     registry[key] = [gl.getParameter(bindingParameter), this.array.constructor, this.array.length];
@@ -198,7 +198,7 @@ export function addTile(payload) {
   tileStreamingState.treeField.tile(tile, payload);
   for (const mesh of [tile.roof, tile.chimneys]) {
     if (mesh) {
-      mesh.userData.cut = (passKind) => passKind != 'r' || mesh.userData.z < 900;
+      mesh.userData.cut = (passKind: string) => passKind != 'r' || mesh.userData.z < 900;
     }
   }
   if (tile.lampN) {
@@ -222,7 +222,7 @@ export function addTile(payload) {
       lampParameters[targetOffset] = lampParameters[targetOffset + 1] = lampParameters[targetOffset + 2] = 1;
       lampParameters[targetOffset + 3] = hash01(i, tileIndex);
     }
-    const addLampKind = (geometry, first, count, farGeometry) => {
+    const addLampKind = (geometry, first: number, count: number, farGeometry) => {
       if (!count) {
         return;
       }

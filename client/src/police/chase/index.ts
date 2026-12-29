@@ -35,7 +35,7 @@ export const createChase = ({ game, crash, sees, seesRival, onScreen, wanted, ri
       reinforcements.restart();
     },
     hold: fleet.freeze,
-    step(dt) {
+    step(dt: number) {
       fleet.unfreeze();
       if (!units.length && (!state.level || game.mode !== 'car')) {
         navigator.forget();

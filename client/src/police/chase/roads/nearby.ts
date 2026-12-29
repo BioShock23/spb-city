@@ -3,9 +3,9 @@ import { clamp } from '../../../shared/math.ts';
 
 const CELL = 24;
 
-const cellKey = (column, row) => column * 100003 + row;
+const cellKey = (column: number, row: number) => column * 100003 + row;
 
-const cellsAlong = (part, axis) => {
+const cellsAlong = (part, axis: number) => {
   const [from, to] = [part.from[axis], part.to[axis]];
   const spare = part.width * 0.5;
   return [Math.floor((Math.min(from, to) - spare) / CELL), Math.floor((Math.max(from, to) + spare) / CELL)];
@@ -25,7 +25,7 @@ const sortIntoCells = (parts) => {
   return cells;
 };
 
-const project = (part, x, y) => {
+const project = (part, x: number, y: number) => {
   const [dx, dy] = [x - part.from[0], y - part.from[1]];
   const at = clamp(dx * part.along[0] + dy * part.along[1], 0, part.length);
   const place = [part.from[0] + part.along[0] * at, part.from[1] + part.along[1] * at];
@@ -36,7 +36,7 @@ const project = (part, x, y) => {
 /** Ищет участок, до проезжей части которого ближе всего. reach: на сколько клеток смотреть вокруг. */
 export const createNearest = (parts) => {
   const cells = sortIntoCells(parts);
-  return (x, y, reach = 1) => {
+  return (x: number, y: number, reach = 1) => {
     const [column, row] = [Math.floor(x / CELL), Math.floor(y / CELL)];
     let best = null;
     for (let i = -reach; i <= reach; i++) for (let j = -reach; j <= reach; j++) for (const part of cells.get(cellKey(column + i, row + j)) ?? []) {

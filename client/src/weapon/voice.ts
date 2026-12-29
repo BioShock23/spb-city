@@ -11,7 +11,7 @@ export const createGunVoice = (game) => {
     const { audioContext: context, gunOuts, out } = game.citySound;
     if (context && out) sound ??= createGunSound(context, gunOuts ?? { shots: out, hands: out });
   };
-  const play = (step, weapon, loudness, pan, tone, delay) => {
+  const play = (step: string, weapon, loudness?, pan?, tone?, delay?) => {
     prepare();
     if (!sound || game.citySound.on === false || game.citySound.audioContext.state !== 'running') return;
     sound.play(step, weapon, loudness, pan, tone, delay);

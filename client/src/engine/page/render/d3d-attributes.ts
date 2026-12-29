@@ -21,7 +21,7 @@ const isIntegerArray = (array) => array && !(array instanceof Float32Array) && !
 let isDirect3D = false;
 
 /** на Direct3D объявляет целые атрибуты как целые */
-export function enableD3dIntegerAttributes(renderer) {
+export function enableD3dIntegerAttributes(renderer: WebGLRenderer) {
   const gl = renderer.getContext();
   const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
   isDirect3D = /Direct3D|D3D1/.test(String(gl.getParameter(debugInfo ? debugInfo.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
@@ -44,12 +44,12 @@ export function enableD3dIntegerAttributes(renderer) {
   return true;
 }
 
-export const rewriteShaderIntegerInputs = (source) =>
+export const rewriteShaderIntegerInputs = (source: string) =>
   isDirect3D
-    ? source.replace(/\bin vec([234]) ([a-zA-Z, ]+);/g, (_match, size, names) => {
+    ? source.replace(/\bin vec([234]) ([a-zA-Z, ]+);/g, (_match, size, names: string) => {
         let declarations = '';
         let defines = '';
-        for (const attributeName of names.split(',').map((part) => part.trim())) {
+        for (const attributeName of names.split(',').map((part: string) => part.trim())) {
           const kind = INTEGER_ATTRIBUTES[attributeName];
           if (kind) {
             declarations += `in ${kind == 'u' ? 'u' : 'i'}vec${size} ${attributeName};`;

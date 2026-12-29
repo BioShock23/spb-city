@@ -1,7 +1,7 @@
 // @ts-nocheck
 /** касания точки тела с неподвижным городом и машинами */
 export function createWorldCollider({ environment, addContact, kinematicBoxes }) {
-  const collideWithGround = (body, x, y, z, radius) => {
+  const collideWithGround = (body, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     let groundHeight = body.groundHeight;
     if (body.curbDistance < 8 && x * body.curbNormalX + z * body.curbNormalZ - body.curbOffset > 0) {
@@ -27,7 +27,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       );
     }
   };
-  const collideWithWalls = (body, x, y, z, radius) => {
+  const collideWithWalls = (body, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     for (let i = 0, walls = body.w; i < body.wallCount * 4; i += 4) {
       const dx = walls[i + 2] - walls[i];
@@ -66,7 +66,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       }
     }
   };
-  const collideWithParapets = (body, x, y, z, radius) => {
+  const collideWithParapets = (body, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     for (let i = 0, parapets = body.parapets; i < body.parapetCount * 6; i += 6) {
       if (y - radius > parapets[i + 5] || (body.isOverWater && y < 0)) {
@@ -112,7 +112,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       }
     }
   };
-  const collideWithVehicles = (body, x, y, z, radius) => {
+  const collideWithVehicles = (body, x: number, y: number, z: number, radius: number) => {
     const bodyType = body.bodyType;
     for (let i = 0; i < kinematicBoxes.count; i++) {
       const box = kinematicBoxes[i];
@@ -176,7 +176,7 @@ export function createWorldCollider({ environment, addContact, kinematicBoxes })
       }
     }
   };
-  const collidePointWithWorld = (body, x, y, z, radius) => {
+  const collidePointWithWorld = (body, x: number, y: number, z: number, radius: number) => {
     collideWithGround(body, x, y, z, radius);
     collideWithWalls(body, x, y, z, radius);
     collideWithParapets(body, x, y, z, radius);

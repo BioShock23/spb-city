@@ -17,7 +17,7 @@ import { createThoughtSign } from '../scene-kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 
 /** сценка: закладчик прячет свёрток, покупатель забирает */
-export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) => ({
+export const stashCourierScene = (slug: string, x: number, y: number, yaw: number, hideout: string, note: string, options = {}) => ({
   id: 'klad_' + slug,
   title: options.t || 'Закладчик',
   words: 'закладчик кладмен закладка',
@@ -55,7 +55,7 @@ export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) 
         -1.4,
         0.6,
         -150,
-        (time) =>
+        (time: number) =>
           posedWith('pockets', {
             head: [0, 70 * Math.sin(time * 3.2), 0],
           }),
@@ -70,7 +70,7 @@ export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) 
         spotX,
         spotZ + 0.35,
         null,
-        (time) =>
+        (time: number) =>
           posedWith('pockets', {
             head: [0, 60 * Math.sin(time * 4), 0],
           }),
@@ -112,7 +112,7 @@ export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) 
         -1.5,
         0.9,
         -150,
-        (time) =>
+        (time: number) =>
           posedWith('pockets', {
             head: [0, 68 * Math.sin(time * 3), 0],
           }),
@@ -133,10 +133,10 @@ export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) 
       1.4,
     );
     const foundBubble = createThoughtSign(stage, 'Есть!', 1.2);
-    const windowAmount = (time, from, to) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
+    const windowAmount = (time: number, from: number, to: number) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
     const buyerPhone = buildHandPhone(stage, buyer);
     return {
-      tick(time) {
+      tick(time: number) {
         const loopTime = time < 0 ? time : time % 46;
         const buyerHand = buyer.hand('L');
         playRouteActor(courier, courierRoute, Math.max(0, loopTime));

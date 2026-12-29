@@ -16,13 +16,13 @@ const cathedralWindow = [44, 50, 58];
 
 const gildedOchre = [202, 146, 46];
 
-const toWorldPoints = (originX, originY, degrees, points) =>
+const toWorldPoints = (originX: number, originY: number, degrees: number, points) =>
   points.map(([x, y]) => [
     originX + x * Math.cos(degrees * DEG_BUILDER) - y * Math.sin(degrees * DEG_BUILDER),
     originY + x * Math.sin(degrees * DEG_BUILDER) + y * Math.cos(degrees * DEG_BUILDER),
   ]);
 
-const addColumnTiers = (mesh, x, z, radius, tiers, color = marbleWhite, capitalColor = color) => {
+const addColumnTiers = (mesh, x: number, z: number, radius: number, tiers: number[][], color = marbleWhite, capitalColor = color) => {
   for (const [y, columnHeight, corniceHeight] of tiers) {
     addWallSlab(mesh, x, y - 1.2, radius * 2.9, 1.2, z - radius, z + radius * 1.4, color, 15, 3);
     addColumn(mesh, x, y, z, radius, columnHeight, color, capitalColor);
@@ -40,7 +40,7 @@ const addColumnTiers = (mesh, x, z, radius, tiers, color = marbleWhite, capitalC
   }
 };
 
-const addLanternDrum = (mesh, x, y, z, radius, color = marbleWhite, windowCount = 8) => {
+const addLanternDrum = (mesh, x: number, y: number, z: number, radius: number, color = marbleWhite, windowCount = 8) => {
   mesh.lathe(
     x,
     y,
@@ -142,7 +142,7 @@ export function addSmolnyCathedral(mesh) {
       [31.5, 0.6, 1.4],
       [32.1, 1.4, 0.3],
     ],
-    skip: (offset, bayIndex, bayCount) => bayCount == 6,
+    skip: (offset, bayIndex, bayCount: number) => bayCount == 6,
   });
   for (let i = 1; i < localPlan.length - 2; i++) {
     const from = worldPlan[i];
@@ -290,7 +290,7 @@ export function addSmolnyCathedral(mesh) {
       segments: 6,
     });
     addPediment(mesh, 0, 56.8, 3.6, 1.4, 9.8, 12.3, marbleWhite, 1);
-    const ribReach = (angle) => Math.cos(angle) * 12.05;
+    const ribReach = (angle: number) => Math.cos(angle) * 12.05;
     for (let i2 = 0; i2 < 5; i2++) {
       const angle = i2 * 0.24;
       const nextAngle = angle + 0.24;
@@ -432,7 +432,7 @@ export function addTrinityCathedral(mesh) {
   const roofPale = [176, 196, 206];
   const shadedStone = [206, 203, 192];
   mesh.at(-554.9, -2516.1, 45.7);
-  const addStarDome = (target, x, y, z, radius) => {
+  const addStarDome = (target, x: number, y: number, z: number, radius: number) => {
     const profile = [];
     for (let i = 0; i <= 10; i++) {
       const angle = (i / 10) * 1.42;
@@ -531,7 +531,7 @@ export function addTrinityCathedral(mesh) {
     addWallSlab(mesh, 0, 21.1, 25, 1.1, 33, 42.2, stuccoWhite);
     addPediment(mesh, 0, 22.2, 25.4, 4.6, 12, 42.2, stuccoWhite);
     {
-      const roofVertex = (x, y, z, slope) => mesh.addVertex(x, y, z, slope, 0.94, 0, 3, roofPale, z, x);
+      const roofVertex = (x: number, y: number, z: number, slope: number) => mesh.addVertex(x, y, z, slope, 0.94, 0, 3, roofPale, z, x);
       for (const side of [1, -1]) {
         const corners = [
           roofVertex(side * 13, 22.26, 42.4, side * 0.34),
@@ -767,7 +767,7 @@ export function addNavalCathedral(mesh) {
       .box(0, blockHeight, 0, blockWidth + 1.2, 0.35, blockDepth + 1.2, 3, roofGreen)
       .solid(0, 0, blockWidth, blockDepth);
   }
-  const addColumn2 = (x, faceZ) => {
+  const addColumn2 = (x: number, faceZ: number) => {
     addWallSlab(mesh, x, 0, 1.5, 4, faceZ - 0.6, faceZ + 0.95, marbleWhite);
     addFlatPolygon(
       mesh,
@@ -783,7 +783,7 @@ export function addNavalCathedral(mesh) {
     addColumn(mesh, x, 4, faceZ + 0.2, 0.5, 10.6, marbleWhite, marbleWhite, 8);
     addWallSlab(mesh, x, 14.6, 1.4, 2.1, faceZ - 0.6, faceZ + 0.95, marbleWhite, 15, 5);
   };
-  const addEntablature = (width, faceZ, x = 0) => {
+  const addEntablature = (width: number, faceZ: number, x = 0) => {
     addWallSlab(mesh, x, 14.6, width, 0.4, faceZ, faceZ + 0.2, marbleWhite);
     addWallSlab(mesh, x, 16.7, width + 0.6, 0.4, faceZ, faceZ + 0.7, marbleWhite);
     addWallSlab(mesh, x, 17.1, width + 1.4, 0.45, faceZ, faceZ + 1.25, marbleWhite);

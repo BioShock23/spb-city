@@ -219,7 +219,7 @@ export const restoreAfterReload = () => {
 };
 
 /** закрывает заставку, включает звук и ставит игрока */
-export function enterCity(shouldGoToStart) {
+export function enterCity(shouldGoToStart?) {
   citySound.start();
   if (!placementState.hasEntered) {
     placementState.hasEntered = true;
@@ -247,7 +247,7 @@ export function enterCity(shouldGoToStart) {
   }
 }
 
-export const showLoadingProgress = (progress, message) => {
+export const showLoadingProgress = (progress: number, message?) => {
   queryElement('#bar').style.width = progress * 100 + '%';
   if (message && queryElement('#st').textContent != message) {
     queryElement('#st').textContent = message;

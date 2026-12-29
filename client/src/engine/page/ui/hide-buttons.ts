@@ -1,5 +1,5 @@
 // @ts-nocheck
-const readFlag = (key) => {
+const readFlag = (key: string) => {
   try {
     return localStorage.getItem(key);
   } catch {
@@ -7,7 +7,7 @@ const readFlag = (key) => {
   }
 };
 
-const setFlag = (key) => {
+const setFlag = (key: string) => {
   try {
     localStorage.setItem(key, 1);
   } catch {}
@@ -28,7 +28,7 @@ export function initHideButtonsToggle() {
     hint.classList.remove('on');
     button.classList.remove('hi');
   };
-  const showHint = (flagKey, text, duration) => {
+  const showHint = (flagKey: string, text, duration) => {
     const rect = visibleButtonRect();
     if (!rect || readFlag(flagKey)) {
       return !!rect;

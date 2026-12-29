@@ -14,7 +14,7 @@ const NO_LIMIT = 99;
 const MINIBUS_MODEL = 4;
 
 /** торможение перед поворотами маршрута */
-const bendAccel = (car, range) => {
+const bendAccel = (car, range: number) => {
   let accel = NO_LIMIT;
   let base = -car.routeDistance;
   for (const path of car.route) {
@@ -90,7 +90,7 @@ const isPassedFromBehind = (car, cars) =>
   });
 
 /** подъезд к остановке, стоянка на ней и отъезд */
-const busStopAccel = (car, accel, pace, dt, cars) => {
+const busStopAccel = (car, accel: number, pace, dt: number, cars) => {
   const toBusStop = car.busStop.stopDistance - car.routeDistance;
   if (car.dwellTime === 0) {
     if (toBusStop < 0.9 && car.speed < 0.25) {
@@ -118,7 +118,7 @@ const busStopAccel = (car, accel, pace, dt, cars) => {
 };
 
 /** доводит скорость до решения водителя: ускорение меняется плавно, резкое торможение срабатывает сразу */
-const applyAccel = (car, accel, dt) => {
+const applyAccel = (car, accel: number, dt: number) => {
   accel = clamp(accel, -7.5, 2.4);
   car.acceleration += clamp(accel - car.acceleration, -26 * dt, (car.acceleration < 0 ? 14 : 4) * dt);
   if (accel < -3) {
@@ -153,7 +153,7 @@ export function createDriver({ traffic, world }) {
       : min(48, 8 + car.speed * 1.4 + (car.speed * car.speed) / 4.4);
   };
 
-  const decideAccel = (car, dt) => {
+  const decideAccel = (car, dt: number) => {
     const { isMotorcade } = pace;
     car.blocker = null;
     let accel = min(pace.freeAccel, bendAccel(car, pace.range));
@@ -183,7 +183,7 @@ export function createDriver({ traffic, world }) {
     return accel;
   };
 
-  return function driveCar(car, dt) {
+  return function driveCar(car, dt: number) {
     updatePace(car);
     const { isMotorcade } = pace;
     const hasDecision = car.decidedAcceleration === car.decidedAcceleration;

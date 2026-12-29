@@ -19,7 +19,7 @@ const forgetInactiveFrames = (governor) => {
 };
 
 /** запоминает рывки на телефоне */
-export const trackHitches = (governor, frameMs, isActive) => {
+export const trackHitches = (governor, frameMs: number, isActive) => {
   const { samples } = governor;
   if (isActive) {
     if (frameMs > 120) {
@@ -38,7 +38,7 @@ export const trackHitches = (governor, frameMs, isActive) => {
 };
 
 /** добавляет кадр в окно; true, когда окна хватает для решения */
-export const collectFrame = (samples, frameMs) => {
+export const collectFrame = (samples, frameMs: number) => {
   pushLimited(samples.window, frameMs, 60);
   samples.windowMs += frameMs;
   if (performance.now() < samples.ignoreUntil && frameMs < 120) {
@@ -54,10 +54,10 @@ export const collectFrame = (samples, frameMs) => {
 
 /** кадры для среднего: редкие рывки его не портят */
 const framesForMean = (window, isMobile) => {
-  const under100 = window.filter((ms) => ms < 100);
-  const under45 = window.filter((ms) => ms < 45);
+  const under100 = window.filter((ms: number) => ms < 100);
+  const under45 = window.filter((ms: number) => ms < 45);
   const isPhoneMostlySmooth =
-    isMobile && window.length - under45.length < 5 && under45.length > 20 && under45.filter((ms) => ms > 24).length < 3;
+    isMobile && window.length - under45.length < 5 && under45.length > 20 && under45.filter((ms: number) => ms > 24).length < 3;
   if (isPhoneMostlySmooth) {
     return under45;
   }
@@ -74,11 +74,11 @@ export const summarizeWindow = (governor) => {
     gpuMs: gpuMedian(samples),
     cpuMs: median(samples.cpu),
     mean: sumOf(frames) / frames.length,
-    slowShare: window.filter((ms) => ms > (quality.isHalfRate ? 44 : 24)).length / window.length,
+    slowShare: window.filter((ms: number) => ms > (quality.isHalfRate ? 44 : 24)).length / window.length,
   };
 };
 
-export const closeWindow = (samples, frameMedian) => {
+export const closeWindow = (samples, frameMedian: number) => {
   samples.lastMedianMs = frameMedian;
   samples.lastWindow = samples.window.slice();
   samples.window.length = 0;

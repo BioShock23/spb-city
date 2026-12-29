@@ -27,7 +27,7 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 const packedByteLength = (sizes) => sizes[0] * 20 + sizes.slice(1).reduce((sum, count) => sum + count, 0) * (sizes[0] < 65536 ? 2 : 4);
 
 /** дельта-кодирование и перестановка байтов перед сжатием */
-function deltaShuffle(sizes, buffer) {
+function deltaShuffle(sizes, buffer: ArrayBuffer) {
   const output = new Uint8Array(buffer.byteLength);
   let offset = 0;
   for (const [count, stride, bytesPer] of meshColumnLayout(sizes)) {
@@ -86,7 +86,7 @@ async function deflateInBlocks(buffer) {
   return new Blob([header, ...blocks]).arrayBuffer();
 }
 
-const packMesh = async (sizes, buffer) => {
+const packMesh = async (sizes, buffer: ArrayBuffer) => {
   const filtered = deltaShuffle(sizes, buffer);
   const packed = await ((await needsBlockCompression()) ? deflateInBlocks(filtered) : deflate(filtered));
   releaseBuffer(filtered);
@@ -131,7 +131,7 @@ function mergePackedParts(parts) {
   const indexCounts = parts[0].indices.map(() => 0);
   for (const part of parts) {
     vertexCount += part.normals.length / 4;
-    part.indices.forEach((indices, i) => (indexCounts[i] += indices.length));
+    part.indices.forEach((indices, i: number) => (indexCounts[i] += indices.length));
   }
   const sizes = [vertexCount, ...indexCounts];
   const [positions, normals, colors, uvs, ...indexArrays] = viewMeshBuffer(sizes, new ArrayBuffer(packedByteLength(sizes)));
@@ -142,7 +142,7 @@ function mergePackedParts(parts) {
     normals.set(part.normals, vertexOffset * 4);
     colors.set(part.colors, vertexOffset * 4);
     uvs.set(part.uvs, vertexOffset * 2);
-    part.indices.forEach((indices, i) => {
+    part.indices.forEach((indices, i: number) => {
       const target = indexArrays[i];
       let cursor = cursors[i];
       for (let k = 0; k < indices.length; k++) {
@@ -182,7 +182,7 @@ const bakePackedOcclusion = (cell, packed) => {
   releaseBuffer(occlusion.buffer);
 };
 
-const buildWithSink = (capacity, sink, build) => {
+const buildWithSink = (capacity: number, sink, build) => {
   MeshBuilder.big = (mesh) => {
     sink(mesh);
     mesh.vertexCount = 0;
@@ -233,7 +233,7 @@ const geometrySources = [
       addNewMetroSites(mesh);
       return [emit(mesh)];
     }),
-  (request, sink) =>
+  (request: string, sink) =>
     buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildOutskirtsSites(decodeDistrictSync(request.sub)))]),
   (request, sink) => buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildLandmarkShells())]),
   (request, sink) => buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildLandmarkGround())]),
@@ -245,7 +245,7 @@ const geometrySources = [
 const STANDING_SOURCES = new Set([2, 3]);
 
 /** строит основные достопримечательности, разводной мост и корабль */
-function buildCoreScene(request, isNear) {
+function buildCoreScene(request: string, isNear) {
   const trackTags = trackTagHeights(request.tags);
   const nearCollector = createCellCollector(0);
   const farCollector = createCellCollector(1);
@@ -313,9 +313,9 @@ function buildDistantSource(subset, isNear, sourceIndex = 2, zones) {
 }
 
 /** обрабатывает запрос воркеру и шлёт части */
-export async function handleBuildRequest(request, post) {
+export async function handleBuildRequest(request: string, post) {
   const { at: viewPoint } = request;
-  const isNear = (cell, level) =>
+  const isNear = (cell, level: number) =>
     vectorLength(Math.max(0, Math.abs(cell.x - viewPoint[0]) - 110), Math.max(0, Math.abs(cell.z + viewPoint[1]) - 110)) <
     request.near[level];
   if (request.more) {
@@ -434,9 +434,9 @@ export async function handleBuildRequest(request, post) {
     return;
   }
   let nextId = request.no || 0;
-  const transfers = [];
+  const transfers: ArrayBuffer[] = [];
   const pending = [];
-  const describeCells = (collector, source) =>
+  const describeCells = (collector, source: number) =>
     [...collector.cells.values()].map((cell) => {
       const extra = cell.partsByLevel[2].length ? mergePackedParts(cell.partsByLevel[2]) : null;
       if (extra) {

@@ -3,7 +3,7 @@ import { clamp } from '../shared/math.ts';
 
 const PARALLEL = 1e-6;
 
-const dot = (left, right) => left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
+const dot = (left: number[], right: number[]) => left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
 
 /** Расстояние вдоль луча до стоящего цилиндра или null. Строго вертикальный луч считается промахом. */
 export const hitCylinder = (from, dir, { x, z, bottom, height, radius }) => {
@@ -22,14 +22,14 @@ export const hitCylinder = (from, dir, { x, z, bottom, height, radius }) => {
 };
 
 /** Расстояние вдоль луча до капсулы, натянутой от ног к голове, или null. */
-export const hitCapsule = (from, dir, foot, head, radius) => {
-  const axis = head.map((value, i) => value - foot[i]);
-  const gap = from.map((value, i) => value - foot[i]);
+export const hitCapsule = (from, dir, foot, head, radius: number) => {
+  const axis = head.map((value: number, i: number) => value - foot[i]);
+  const gap = from.map((value: number, i: number) => value - foot[i]);
   const [axisAxis, axisDir, axisGap, dirGap] = [dot(axis, axis), dot(axis, dir), dot(axis, gap), dot(dir, gap)];
   const flat = axisAxis - axisDir * axisDir;
   const along = clamp(flat > PARALLEL ? (axisGap - axisDir * dirGap) / flat : 0, 0, 1);
   const distance = along * axisDir - dirGap;
   if (distance < 0) return null;
-  const miss = Math.hypot(...gap.map((value, i) => value + dir[i] * distance - axis[i] * along));
+  const miss = Math.hypot(...gap.map((value: number, i: number) => value + dir[i] * distance - axis[i] * along));
   return miss < radius ? Math.max(0, distance - Math.sqrt(radius * radius - miss * miss)) : null;
 };

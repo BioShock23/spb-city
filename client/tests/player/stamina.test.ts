@@ -7,7 +7,7 @@ import { createStamina } from '../../src/player/footwork/stamina.ts';
 const STEP = 0.05;
 let stamina;
 
-const spendTime = (seconds, effort = 0) => {
+const spendTime = (seconds: number, effort = 0) => {
   for (let time = 0; time < seconds; time += STEP) stamina.step(effort, STEP);
 };
 

@@ -49,7 +49,7 @@ export const createWaking = ({ physics, bodies }) => {
 /** тяжёлые предметы не пускают игрока сквозь себя: возвращает поправленное место */
 export const createPushOut = (bodies) => {
   const pushResult = [0, 0];
-  const pushOut = (x, y, feetY) => {
+  const pushOut = (x: number, y: number, feetY: number) => {
     for (const body of bodies) {
       if (
         !body.on ||

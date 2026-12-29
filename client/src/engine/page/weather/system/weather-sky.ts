@@ -2,7 +2,7 @@
 import { weatherSkyModifiers } from '../sky.ts';
 
 /** небо времени суток под погодой, после дождя земля ещё мокрая */
-export const skyUnderWeather = (preset, kind, isDrying) => {
+export const skyUnderWeather = (preset, kind: string, isDrying: boolean) => {
   const sky = {
     ...weatherSkyModifiers[kind](preset),
     antiSunHorizon: weatherSkyModifiers[kind]({

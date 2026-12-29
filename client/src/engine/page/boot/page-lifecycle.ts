@@ -1,7 +1,7 @@
 // @ts-nocheck
 const pageDocument = document;
 
-export const waitUntilVisible = (shouldWait) =>
+export const waitUntilVisible = (shouldWait: boolean) =>
   !shouldWait || !pageDocument.hidden
     ? Promise.resolve()
     : new Promise((resolve) => {
@@ -37,7 +37,7 @@ export function suspendWhenHidden(suspend, resume, delayMs = 2500) {
   onVisibilityChange();
 }
 
-export function afterVisibleTime(requiredMs, callback) {
+export function afterVisibleTime(requiredMs: number, callback) {
   let visibleMs = 0;
   let previousTime = performance.now();
   const interval = setInterval(() => {

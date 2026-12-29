@@ -5,12 +5,12 @@ const HALF = ROW / 2;
 const LOWEST = 3;
 const STEP = 3;
 
-const keyAt = (x, y) => (Math.floor(y / CELL) + HALF) * ROW + Math.floor(x / CELL) + HALF;
+const keyAt = (x: number, y: number) => (Math.floor(y / CELL) + HALF) * ROW + Math.floor(x / CELL) + HALF;
 
 /** верх памятников по клеткам четыре на четыре метра: собирает воркер, пока треугольники ещё у него */
 export function createTopsCollector() {
   const tops = new Map();
-  const mark = (x, height, z) => {
+  const mark = (x: number, height: number, z: number) => {
     const key = keyAt(x, -z);
     if (height > (tops.get(key) ?? LOWEST)) {
       tops.set(key, height);
@@ -46,9 +46,9 @@ export function createLandmarkTops() {
   const tops = new Map();
   return {
     add({ keys, heights }) {
-      keys.forEach((key, index) => tops.set(key, Math.max(heights[index], tops.get(key) ?? 0)));
+      keys.forEach((key, index: number) => tops.set(key, Math.max(heights[index], tops.get(key) ?? 0)));
     },
     /** верх памятника в точке или -1, если его здесь нет */
-    at: (x, y) => tops.get(keyAt(x, y)) ?? -1,
+    at: (x: number, y: number) => tops.get(keyAt(x, y)) ?? -1,
   };
 }

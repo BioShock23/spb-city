@@ -19,16 +19,16 @@ export const createArsenal = (outfit = START) => {
   const stores = Object.fromEntries(Object.keys(WEAPONS).map((name) => [name, { ...EMPTY, ...outfit.ammo[name] }]));
   const has = (name) => Boolean(name) && carried.includes(name);
 
-  const wants = (name) => has(name) && stores[name].reserve < WEAPONS[name].reserve;
+  const wants = (name: string) => has(name) && stores[name].reserve < WEAPONS[name].reserve;
 
   /** Что даст оружие name тому, кто держит held: патроны, новое оружие, обмен на drop или ничего. bag: оно лежит в сумке, а не в ящике. */
-  const offer = (name, held, { bag = false } = {}) => {
+  const offer = (name: string, held, { bag = false } = {}) => {
     if (has(name)) return wants(name) || (!bag && wants(SIDEARM)) ? { kind: 'ammo', name } : null;
     if (carried.includes(null)) return { kind: 'new', name };
     return { kind: 'swap', name, drop: has(held) ? held : carried.at(-1) };
   };
 
-  const refill = (name, magazines) => {
+  const refill = (name: number, magazines?) => {
     if (has(name)) stores[name].reserve = restock(stores[name].reserve, WEAPONS[name], magazines);
   };
 

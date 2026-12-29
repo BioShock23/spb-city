@@ -33,7 +33,7 @@ const findNearCars = () => {
 };
 
 /** передаёт звуку города всё, что слышно игроку на улице */
-export function updateStreetSound(citySound, soundLevels, dt) {
+export function updateStreetSound(citySound, soundLevels, dt: number) {
   const nearCars = findNearCars();
   const nearestTram = streetTrafficState.trams.filter((tram) => tram.sections).sort((tramA, tramB) => tramA.distance - tramB.distance)[0];
   citySound.drive(

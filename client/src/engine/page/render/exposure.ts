@@ -39,7 +39,7 @@ export class ExposureAdapter {
   get texture() {
     return this.r[this.targetIndex].texture;
   }
-  step(sceneTexture, keyA, keyB, dt, isInstant) {
+  step(sceneTexture, keyA, keyB: number, dt: number, isInstant: boolean) {
     const uniforms = this.material.uniforms;
     uniforms.tC.value = sceneTexture;
     uniforms.tP.value = this.texture;

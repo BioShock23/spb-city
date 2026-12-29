@@ -22,7 +22,7 @@ export const WALK = 0.6;
 export const createAim = () => {
   let progress = 0;
   return {
-    step: (view, wanted, dt) => (progress = clamp(progress + (wanted ? dt : -dt) / view.time, 0, 1)),
+    step: (view, wanted, dt: number) => (progress = clamp(progress + (wanted ? dt : -dt) / view.time, 0, 1)),
     reset: () => (progress = 0),
     get value() {
       return smooth(progress);
@@ -32,9 +32,9 @@ export const createAim = () => {
 
 export const eyePlace = ({ sight: [x, y, z], distance }) => [-x, -y, -distance - z];
 
-export const reticleAt = ({ window: [width, height] }, center, forward, aim) => {
+export const reticleAt = ({ window: [width, height] }, center, forward: number[], aim: number) => {
   if (forward[2] > -0.5) return null;
   const far = center[2] / forward[2];
-  const shiftOn = (axis, limit) => clamp((forward[axis] * far - center[axis]) * aim, -limit, limit);
+  const shiftOn = (axis: number, limit: number) => clamp((forward[axis] * far - center[axis]) * aim, -limit, limit);
   return [center[0] + shiftOn(0, width), center[1] + shiftOn(1, height), center[2]];
 };

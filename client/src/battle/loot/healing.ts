@@ -16,14 +16,14 @@ export const createHealing = () => {
     get left() {
       return DURATION - (spent ?? 0);
     },
-    start(shots) {
+    start(shots: number) {
       [spent, shotsBefore] = [0, shots];
     },
     stop() {
       spent = null;
     },
     /** Возвращает true в тот шаг, когда аптечка подействовала. */
-    step(dt, { able, shots }) {
+    step(dt: number, { able, shots }) {
       if (spent === null) return false;
       if (!able || shots !== shotsBefore) {
         spent = null;

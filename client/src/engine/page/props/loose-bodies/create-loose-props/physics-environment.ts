@@ -12,15 +12,15 @@ export const createEnvironment = ({ context, collectSurroundings }) => {
     flowZ: 0,
     ground(body) {},
     stat: collectSurroundings,
-    water(x, z) {
+    water(x: number, z: number) {
       return context.waterLevel() + waves.waveH(x, -z);
     },
-    flow(x, z) {
+    flow(x: number, z: number) {
       waves.flowAt(x, -z, flowResult);
       environment.flowX = flowResult[0] * 0.55;
       environment.flowZ = -flowResult[1] * 0.55;
     },
-    isWater(x, z) {
+    isWater(x, z: number) {
       return context.waterLevel() > -0.2 || isWater(x, -z);
     },
   };
@@ -31,7 +31,7 @@ export const createEnvironment = ({ context, collectSurroundings }) => {
 export const createImpactSound = ({ context, physics }) => {
   const { player, citySound: sound } = context;
   let lastSoundTime = 0;
-  const playImpact = (kind, speed, x, z) => {
+  const playImpact = (kind, speed: number, x: number, z: number) => {
     if (!kind || !sound.hit) {
       return;
     }
@@ -50,13 +50,13 @@ export const createImpactSound = ({ context, physics }) => {
 export const createImpactHandlers = ({ context, physics, impacts, disturbVehicle, playImpact }) => {
   const { particles } = context;
   return {
-    splash(body, surfaceY, speed) {
+    splash(body, surfaceY, speed: number) {
       particles.splash(body.x, surfaceY, body.z, Math.min(1, 0.15 + speed * 0.12) * Math.min(1, 0.3 + body.bodyType.boundingRadius));
       if (speed > 1) {
         playImpact('splash', speed, body.x, body.z);
       }
     },
-    hit(body, other, x, y, z, nx, ny, nz, impactSpeed) {
+    hit(body, other, x, y: number, z, nx: number, ny, nz: number, impactSpeed: number) {
       const type = body.bodyType;
       if (!other && impactSpeed > 3 && type.mass > 0.3 && y < 1.6) {
         disturbVehicle(x, z);

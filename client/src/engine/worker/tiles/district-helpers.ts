@@ -2,7 +2,7 @@
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { decodeDistrictData } from '../../shared/city/district-data.ts';
 
-export const decodeDistrictSync = (packed) => {
+export const decodeDistrictSync = (packed: string) => {
   const decoder = decodeDistrictData(packed);
   let step;
   do {
@@ -20,7 +20,7 @@ const sleepingDistrictZones = [
   [-8500, 7500, -4000, 11500],
 ];
 
-export const isSleepingDistrict = (x, y) => sleepingDistrictZones.some((zone) => x > zone[0] && x < zone[2] && y > zone[1] && y < zone[3]);
+export const isSleepingDistrict = (x: number, y: number) => sleepingDistrictZones.some((zone) => x > zone[0] && x < zone[2] && y > zone[1] && y < zone[3]);
 
 /** места машин внутри площадки: вдоль или поперёк */
 export function listParkingSpots(lot) {
@@ -29,7 +29,7 @@ export function listParkingSpots(lot) {
   const sinA = Math.sin(lot.a);
   const halfLength = lot.lotLength / 2;
   const halfWidth = lot.w / 2;
-  const isInsideLot = (x, y) => {
+  const isInsideLot = (x: number, y) => {
     const outline = lot.outline;
     let inside = false;
     for (let i = 0, j = outline.length - 2; i < outline.length; j = i, i += 2) {
@@ -42,7 +42,7 @@ export function listParkingSpots(lot) {
     }
     return inside;
   };
-  const toWorld = (along, across) => [lot.x + along * cosA - across * sinA, lot.y + along * sinA + across * cosA];
+  const toWorld = (along: number, across: number) => [lot.x + along * cosA - across * sinA, lot.y + along * sinA + across * cosA];
   if (lot.w < 4.2) {
     for (let along = -halfLength + 3.1; along < halfLength - 2.9; along += 5.9) {
       const [x, y] = toWorld(along, 0);
@@ -82,7 +82,7 @@ export function buildPowerWires(powerLines) {
   const segments = [];
   for (const { isHighVoltage, path } of powerLines) {
     const scale = isHighVoltage ? 1.2 : 1;
-    const normals = path.map((spot, i) => {
+    const normals = path.map((spot, i: number) => {
       const previous = path[Math.max(0, i - 1)];
       const following = path[Math.min(path.length - 1, i + 1)];
       const tangentLength = vectorLength(following[0] - previous[0], following[1] - previous[1]) || 1;
@@ -103,7 +103,7 @@ export function buildPowerWires(powerLines) {
           [0, 37],
         ]) {
           const sag = Math.min(7, spanLength * spanLength * 0.00011);
-          const wirePoint = (t) => [
+          const wirePoint = (t: number) => [
             from[0] + (to[0] - from[0]) * t + (normals[i][0] * (1 - t) + normals[i + 1][0] * t) * sideOffset * scale,
             from[1] + (to[1] - from[1]) * t + (normals[i][1] * (1 - t) + normals[i + 1][1] * t) * sideOffset * scale,
             height * scale - sag * 4 * t * (1 - t),
@@ -119,7 +119,7 @@ export function buildPowerWires(powerLines) {
 }
 
 /** распаковывает дополнительные площадки и изогнутые дорожки из base64 */
-export function decodeExtraAreas(packed) {
+export function decodeExtraAreas(packed: string) {
   const bytes = Uint8Array.from(atob(packed), (char) => char.charCodeAt(0));
   const areas = [];
   const paths = [];

@@ -1,5 +1,5 @@
 // @ts-nocheck
-const findMovingCarNear = (cars, x, y) => {
+const findMovingCarNear = (cars, x: number, y: number) => {
   for (let i = 0; i < cars.length; i++) {
     const car = cars[i];
     const dx = x - car.x;
@@ -11,7 +11,7 @@ const findMovingCarNear = (cars, x, y) => {
   return null;
 };
 
-export const startleBird = (bird, awayX, awayZ, delay) => {
+export const startleBird = (bird, awayX: number, awayZ: number, delay: number) => {
   if (!bird.isFlying) {
     bird.isFlying = 1;
     bird.takeoffDelay = delay;
@@ -25,7 +25,7 @@ export const startleBird = (bird, awayX, awayZ, delay) => {
 export function createFlockAlarm({ birds, player, bodies, cars, sound, panAt }) {
   /** направление от угрозы, найденной последней */
   const away = { x: -0, z: -0 };
-  const isNearPlayer = (bird, scareRadius) => {
+  const isNearPlayer = (bird, scareRadius: number) => {
     const dx = bird.x - player.x;
     const dz = bird.z - player.y;
     if (Math.abs(bird.y - player.eyeHeight + 1.7) < 4 && dx * dx + dz * dz < scareRadius * scareRadius) {
@@ -49,7 +49,7 @@ export function createFlockAlarm({ birds, player, bodies, cars, sound, panAt }) 
     }
     return false;
   };
-  const isNearCar = (bird, dt) => {
+  const isNearCar = (bird, dt: number) => {
     if ((bird.carCheckTimer = (bird.carCheckTimer || 0) - dt) < 0) {
       bird.carCheckTimer = 0.2;
       const car = findMovingCarNear(cars, bird.x, bird.z);
@@ -61,7 +61,7 @@ export function createFlockAlarm({ birds, player, bodies, cars, sound, panAt }) 
     }
     return false;
   };
-  const startleNeighbours = (bird, flock, isMostlyFlying) => {
+  const startleNeighbours = (bird, flock, isMostlyFlying: boolean) => {
     let startledCount = 0;
     for (const other of birds) {
       if (other.g == flock.g && other.on && !other.isFlying) {
@@ -76,7 +76,7 @@ export function createFlockAlarm({ birds, player, bodies, cars, sound, panAt }) 
     }
     return startledCount;
   };
-  const playWings = (bird, flock, startledCount, clock) => {
+  const playWings = (bird, flock, startledCount: number, clock: number) => {
     if (startledCount > 2 && !(flock.nextSoundAt > clock)) {
       flock.nextSoundAt = clock + 1.2;
       if (sound.hit) {
@@ -87,7 +87,7 @@ export function createFlockAlarm({ birds, player, bodies, cars, sound, panAt }) 
     }
   };
   /** проверяет стаю и возвращает, сколько птиц летело до проверки */
-  return function scareFlock(flock, dt, clock) {
+  return function scareFlock(flock, dt: number, clock: number) {
     let flyingCount = 0;
     let totalCount = 0;
     const playerSpeed = Math.sqrt((player.velocityX || 0) ** 2 + (player.velocityY || 0) ** 2);

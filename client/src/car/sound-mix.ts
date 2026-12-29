@@ -9,7 +9,7 @@ export const PLACES = {
 const IGNITION_RPM = [[0, 1000], [0.35, 1700], [0.55, 2600], [0.75, 3500], [1, 3240], [1.35, 2700], [1.75, 2050], [2.4, 1300], [3, 900]];
 export const STARTING_RPM = IGNITION_RPM[0][1];
 
-const along = (points, x) => {
+const along = (points, x: number) => {
   const next = points.findIndex(([edge]) => edge > x);
   if (next < 1) return next ? points.at(-1)[1] : points[0][1];
   const [[x0, y0], [x1, y1]] = [points[next - 1], points[next]];
@@ -17,7 +17,7 @@ const along = (points, x) => {
 };
 
 /** Обороты запуска через age секунд после поворота ключа. */
-export const ignitionRpm = (age) => (age < 3 ? along(IGNITION_RPM, age) : 0);
+export const ignitionRpm = (age: number) => (age < 3 ? along(IGNITION_RPM, age) : 0);
 
 export const mixTyres = ({ speed, slide, spin, braking, wet }, place) => {
   const moving = clamp(speed / 5, 0, 1);

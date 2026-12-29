@@ -28,7 +28,7 @@ const decodeFences = () => {
     return decodedFences;
   }
   decodedFences = [];
-  const readPair = (pos) => fenceCharCodes[encodedFences[pos]] * 85 + fenceCharCodes[encodedFences[pos + 1]] - 3612;
+  const readPair = (pos: number) => fenceCharCodes[encodedFences[pos]] * 85 + fenceCharCodes[encodedFences[pos + 1]] - 3612;
   for (let offset = 0; offset < encodedFences.length;) {
     let header = readPair(offset);
     const height = readPair(offset + 2) / 10;
@@ -58,7 +58,7 @@ const fenceStyles = [
 ];
 
 /** строит ограды плитки и отдаёт отрезки для столкновений */
-export function buildFences(builder, originX, originY, tileSize, colliderSegments) {
+export function buildFences(builder, originX: number, originY: number, tileSize: number, colliderSegments) {
   for (const fence of decodeFences()) {
     const [color, patternKind, postSpacing] = fenceStyles[fence[0]];
     const height = Math.min(3, fence[1]);
@@ -86,7 +86,7 @@ export function buildFences(builder, originX, originY, tileSize, colliderSegment
       const frontNormal = [dirY, 0, dirX];
       const backNormal = [-dirY, 0, -dirX];
       const baseHeight = plinthHeight || 0.05;
-      const panelVertex = (x, y, z, normal, u, v) => builder.addVertex(x, z, -y, 10, ...normal, ...color, u, v, packedPattern);
+      const panelVertex = (x: number, y: number, z: number, normal: number[], u: number, v: number) => builder.addVertex(x, z, -y, 10, ...normal, ...color, u, v, packedPattern);
       const frontCorners = [
         panelVertex(startX, startY, baseHeight, frontNormal, startRun, 0),
         panelVertex(endX, endY, baseHeight, frontNormal, runLength, 0),
@@ -101,7 +101,7 @@ export function buildFences(builder, originX, originY, tileSize, colliderSegment
         panelVertex(startX, startY, baseHeight + height, backNormal, startRun, height),
       ];
       builder.quad(backCorners[1], backCorners[0], backCorners[3], backCorners[2]);
-      const addPost = (along, halfLength, halfWidth, bottom, topZ, material, postColor) => {
+      const addPost = (along: number, halfLength: number, halfWidth: number, bottom: number, topZ: number, material: number, postColor: number) => {
         const corners = [
           [along - halfLength, -halfWidth],
           [along + halfLength, -halfWidth],
@@ -118,7 +118,7 @@ export function buildFences(builder, originX, originY, tileSize, colliderSegment
           const edgeY = toCorner[1] - fromCorner[1];
           const edgeLength = vectorLength(edgeX, edgeY);
           const sideNormal = [edgeY / edgeLength, 0, edgeX / edgeLength];
-          const sideVertex = (corner, z, u) => builder.addVertex(corner[0], z, -corner[1], material, ...sideNormal, ...postColor, u, z);
+          const sideVertex = (corner: number[], z: number, u: number) => builder.addVertex(corner[0], z, -corner[1], material, ...sideNormal, ...postColor, u, z);
           builder.quad(
             sideVertex(fromCorner, bottom, 0),
             sideVertex(toCorner, bottom, edgeLength),

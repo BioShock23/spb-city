@@ -66,7 +66,7 @@ export const grifonScene = {
         },
         1.32,
         0.92,
-        stage.paintTexture(328, 230, (ctx, width, height) => {
+        stage.paintTexture(328, 230, (ctx, width: number, height: number) => {
           ctx.fillStyle = '#f6f2e4';
           ctx.fillRect(0, 0, width, height);
           ctx.fillStyle = '#17181a';
@@ -154,7 +154,7 @@ export const grifonScene = {
       2.4,
     );
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 27);
         const time = Math.max(0, clock);
         const gradeIndex = time < 4 ? 0 : time < 8.2 ? 1 : time < 12.6 ? 2 : time < 19.6 ? 3 : 0;

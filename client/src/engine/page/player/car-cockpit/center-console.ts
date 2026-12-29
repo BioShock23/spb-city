@@ -76,7 +76,7 @@ export function addTunnel(mesh) {
   setPaint(mesh, [0.03, 0.03, 0.033], 0);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const angle = (u * 2 - 1) * 1.5;
       return [sin(angle) * 0.13, 0.36 + 0.13 * cos(angle), -0.62 + v * 1.35];
     },

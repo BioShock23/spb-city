@@ -2,9 +2,9 @@
 // Runs after the game's hand-built bridge profiles, before either bundle
 // indexes roads. Keep every XY and point index (routing, kerbs, markings).
 export function smoothRoads(roads) {
-  const profiles = roads.filter(r => r.z && r.roadClass < 6 && !r.own && !r.in && !r.trackLift);
+  const profiles = roads.filter((r) => r.z && r.roadClass < 6 && !r.own && !r.in && !r.trackLift);
   const nodes = new Map(), links = [];
-  const key = (p, j) => p[2*j] * 262144 + p[2*j+1];
+  const key = (p: number[], j: number) => p[2*j] * 262144 + p[2*j+1];
   for (const {points: p,z} of profiles) {
     for (let j = 0; j < z.length; j++) {
       const k = key(p,j);
@@ -116,10 +116,10 @@ export function smoothRoads(roads) {
 // BF stores ground .15 m above the road datum. Index whole segments with
 // their shoulders, including diagonal tile neighbours. Flat streets still
 // use the original land/water mask.
-export function roadSurface(city, edge) {
+export function roadSurface(city, edge?) {
   const cells = new Map();
-  const cell = v => Math.floor(v/32);
-  const reach = road => road.w/2 + (road.own ? .5 : road.isOverWater ? 2.1 : .9);
+  const cell = (v: number) => Math.floor(v/32);
+  const reach = (road) => road.w/2 + (road.own ? .5 : road.isOverWater ? 2.1 : .9);
   const palace = city.names.indexOf('Дворцовый мост') + 1;
   for (const road of city.roads) {
     const {points: p,isBridge: br,z} = road;
@@ -138,7 +138,7 @@ export function roadSurface(city, edge) {
       }
     }
   }
-  return function ground(x,y,level,water,raised) {
+  return function ground(x: number,y: number,level: number,water,raised) {
     const list = cells.get(cell(x)*8192 + cell(y));
     let best = Infinity, surface = null, second = Infinity, adjacent;
     for (let i = 0; list && i < list.length;) {

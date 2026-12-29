@@ -8,13 +8,13 @@ const STAND = 13;
 const OFF_ROAD = 1.5;
 const RESCAN = 0.15;
 
-const topSpeed = (level) => 23 + level * 2.5;
+const topSpeed = (level: number) => 23 + level * 2.5;
 
 const { abs, cos, hypot, max, min, sin, sqrt } = Math;
 
 /** Езда по маршруту к цели: объезд препятствий, скорость и место, где встать. */
 export const createCruise = ({ game, state, units, navigator }) => {
-  const chooseLane = (unit, points, { part }, dt) => {
+  const chooseLane = (unit, points, { part }, dt: number) => {
     const { body } = unit;
     unit.scan -= dt;
     if (unit.scan <= 0) {
@@ -31,7 +31,7 @@ export const createCruise = ({ game, state, units, navigator }) => {
     return state.unseen > SEARCH_AFTER ? min(calm, 13) : calm;
   };
 
-  const carsAhead = (unit, route, from, left) => {
+  const carsAhead = (unit, route, from, left: number) => {
     const { roads } = navigator;
     return units.filter((other) => other !== unit && roads.distance(route, roads.nearest(other.body.x, other.body.y, 2) ?? from) < left).length;
   };
@@ -45,7 +45,7 @@ export const createCruise = ({ game, state, units, navigator }) => {
     return roads.outside(me.x, me.y, 1) > OFF_ROAD ? max(0, left - 2 - carsAhead(unit, route, from, left) * 7) : Infinity;
   };
 
-  return (unit, pursuit, dt) => {
+  return (unit, pursuit, dt: number) => {
     const { body } = unit;
     const { target: me, route, chasing } = pursuit;
     const { roads } = navigator;

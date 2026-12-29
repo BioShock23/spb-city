@@ -55,7 +55,7 @@ export const createCrates = (game, meshes, { battle = false } = {}) => {
 
   return {
     /** Поиск места дорогой, поэтому за кадр добавляется не больше одной клетки. */
-    step(now) {
+    step(now: number) {
       time = now;
       lookAround();
       const fresh = cells.find((cell) => !known.has(keyOf(cell)));
@@ -67,14 +67,14 @@ export const createCrates = (game, meshes, { battle = false } = {}) => {
     isFull,
     distance,
     nearest: (suits = () => true) => near.filter(suits).reduce((best, crate) => (!best || distance(crate) < distance(best) ? crate : best), null),
-    open(cell, wait) {
+    open(cell, wait: number) {
       emptyUntil.set(keyOf(cell), time + wait);
       near = near.filter(isFull);
     },
     /** Искать места заново: дома дальних кварталов грузятся не сразу, а стоять ящики должны у всех одинаково. */
     settle,
     /** Ставить ли ящики во дворах, а не только на улицах. */
-    openYards(open) {
+    openYards(open: boolean) {
       if (open === yards) return;
       yards = open;
       settle();

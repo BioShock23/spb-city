@@ -6,8 +6,8 @@ import { isPierExcluded, isTroitskyBridge } from '../../shared/city/bridge-piers
 export function createPierIndex(city) {
   const piers = [];
   const grid = new Map();
-  const cellKey = (i, j) => i * 8192 + j;
-  const addPier = (x, y, dirX, dirY, halfAlong, halfAcross) => {
+  const cellKey = (i: number, j: number) => i * 8192 + j;
+  const addPier = (x: number, y: number, dirX: number, dirY: number, halfAlong: number, halfAcross: number) => {
     const pier = [x, y, dirX, dirY, halfAlong, halfAcross];
     piers.push(pier);
     const reach = vectorLength(halfAlong, halfAcross);
@@ -22,7 +22,7 @@ export function createPierIndex(city) {
       }
     }
   };
-  const addPiersAlongLine = (from, to, listPiers) => {
+  const addPiersAlongLine = (from: number[], to: number[], listPiers) => {
     const lengthM = vectorLength(to[0] - from[0], to[1] - from[1]);
     const direction = [(to[0] - from[0]) / lengthM, (to[1] - from[1]) / lengthM];
     for (const [along, halfAlong, halfAcross, sideShift = 0] of listPiers(lengthM)) {
@@ -66,7 +66,7 @@ export function createPierIndex(city) {
     }
   }
   addPiersAlongLine([751, 848], [543, 1337], () => [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [22 + (i * 486) / 7, 2.3, 13.5, -0.55]));
-  addPiersAlongLine([-507, 342.5], [-353, 134.5], (lengthM) => {
+  addPiersAlongLine([-507, 342.5], [-353, 134.5], (lengthM: number) => {
     const leftEdge = lengthM / 2 - 28;
     const rightEdge = lengthM / 2 + 28;
     return [
@@ -78,7 +78,7 @@ export function createPierIndex(city) {
       [rightEdge + 86, 2.3, 17],
     ];
   });
-  addPiersAlongLine([121.8, 1115.6], [219, 1200.4], (lengthM) => [[lengthM / 2, 4.8, 11, -14]]);
+  addPiersAlongLine([121.8, 1115.6], [219, 1200.4], (lengthM: number) => [[lengthM / 2, 4.8, 11, -14]]);
   addPiersAlongLine([4662, 402.5], [4862, 402.5], () => [
     [76, 3.6, 19],
     [124, 3.6, 19],
@@ -91,7 +91,7 @@ export function createPierIndex(city) {
       addPier(centerX + Math.cos(-angle) * 28 * side, centerY + Math.sin(-angle) * 28 * side, Math.cos(-angle), Math.sin(-angle), 32, 7);
     }
   }
-  const isAtPier = (x, y) => {
+  const isAtPier = (x: number, y: number) => {
     const cell = grid.get(cellKey(Math.floor(x / 32), Math.floor(y / 32)));
     if (cell) {
       for (const [pierX, pierY, dirX, dirY, halfAlong, halfAcross] of cell) {

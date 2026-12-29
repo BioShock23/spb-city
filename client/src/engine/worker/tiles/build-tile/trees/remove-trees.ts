@@ -4,7 +4,7 @@ import { TILE_SIZE } from '../../../../shared/city/grid.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 
 /** убирает деревья из кругов вокруг достопримечательностей */
-export function removeTreesAtLandmarks(originX, originY, trees) {
+export function removeTreesAtLandmarks(originX: number, originY: number, trees) {
   const circles = workerCityState.extraClearSpots.filter(
     (circle) =>
       circle[0] > originX - circle[2] &&

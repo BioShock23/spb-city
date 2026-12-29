@@ -102,7 +102,7 @@ export const namyvScene = {
         );
       }
     });
-    const clothStripes = addPropSet(scene, 8, (painter, i) =>
+    const clothStripes = addPropSet(scene, 8, (painter, i: number) =>
       painter.box(0, -0.005, 0, 0.2, 0.012, 0.92, linearColor(i % 2 ? '#d8362a' : '#f4f4f2')),
     );
     const hostess = scene.man({
@@ -272,7 +272,7 @@ export const namyvScene = {
           8,
         ),
     );
-    const windsockRings = addPropSet(scene, 5, (painter, i) => {
+    const windsockRings = addPropSet(scene, 5, (painter, i: number) => {
       painter.loft(
         [ellipseRing(0, 0, 0, 1, 1, 10), ellipseRing(0.52, 0, 0, 0.82, 0.82, 10)].map((ring) =>
           ring.map(([x, y, z]) => [y, x * (0.36 - i * 0.045), z * (0.36 - i * 0.045)]),
@@ -286,7 +286,7 @@ export const namyvScene = {
     const stuffyBubble = createThoughtSign(scene, 'Душно стало', 2.2);
     const falseAlarmBubble = createThoughtSign(scene, 'А, нет. Показалось', 2.8);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 24);
         const time = Math.max(0, sceneTime);

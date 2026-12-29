@@ -18,7 +18,7 @@ const sidewalkWidthOf = (road) =>
         : 0;
 
 /** попадает ли точка тротуара на чужую дорогу */
-export function probeCrossingRoads(road, segments, x, y, z, outX, outY, dirX, dirY) {
+export function probeCrossingRoads(road, segments, x: number, y: number, z: number, outX: number, outY: number, dirX: number, dirY: number) {
   let onCarriageway = false;
   let onPavement = false;
   let nearParallel = false;
@@ -64,7 +64,7 @@ export function probeCrossingRoads(road, segments, x, y, z, outX, outY, dirX, di
 }
 
 /** отрезки других дорог внутри прямоугольника */
-export const collectNearbySegments = (tile, ownRoad, minX, minY, maxX, maxY) => {
+export const collectNearbySegments = (tile: number, ownRoad, minX: number, minY: number, maxX: number, maxY: number) => {
   const found = [];
   for (const other of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (other === ownRoad || other.own || (other.roadClass == 0 && !other.isBridge)) {

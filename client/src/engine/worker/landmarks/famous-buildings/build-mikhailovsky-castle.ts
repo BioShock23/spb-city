@@ -111,7 +111,7 @@ export function buildMikhailovskyCastle(builder) {
   addWallSlab(builder, 0, 5.8, 4.6, 2.3, 0, 0.7, trimStone, 2, 5);
   addWallSlab(builder, 0, 5.6, 6.4, 0.8, 0, 1.1, darkStone);
   for (const side of [1, -1]) {
-    const passageVertex = (y, z) => builder.addVertex(side * 2.15, y, z, -side, 0, 0, 15, darkStone, z, y);
+    const passageVertex = (y: number, z: number) => builder.addVertex(side * 2.15, y, z, -side, 0, 0, 15, darkStone, z, y);
     const corners = [passageVertex(0, -0.5), passageVertex(0, 0.7), passageVertex(5.8, 0.7), passageVertex(5.8, -0.5)];
     if (side < 0) {
       builder.addQuad(...corners);

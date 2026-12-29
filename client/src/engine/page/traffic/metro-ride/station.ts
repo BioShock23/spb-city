@@ -3,13 +3,13 @@ import { layoutByStation, metroLines } from '../metro-data.ts';
 import { buildMetroStation, stationLiftByLayout } from '../metro-station/build-metro-station.ts';
 import { transfersFrom } from './route.ts';
 
-export const layoutOf = (stationName, lineIndex) => layoutByStation[stationName] || layoutByStation[stationName + '@' + lineIndex];
+export const layoutOf = (stationName: string, lineIndex: number) => layoutByStation[stationName] || layoutByStation[stationName + '@' + lineIndex];
 
 /** смена станции: зал, облик, вывески, пересадки и место игрока в городе */
 export const createStationSwitch = ({ metro, stage, materials, applyStationStyle, signs, player, findEntrance }) => {
   const { stationMeshes, uniforms } = stage;
 
-  const ensureStationMesh = (layout) => {
+  const ensureStationMesh = (layout: number) => {
     if (stationMeshes[layout]) {
       return;
     }
@@ -18,7 +18,7 @@ export const createStationSwitch = ({ metro, stage, materials, applyStationStyle
     stationMeshes[layout].ppl = stationModel.people || [];
   };
 
-  const showHall = (layout) => {
+  const showHall = (layout: string) => {
     metro.layout = layout;
     ensureStationMesh(layout);
     for (const layoutKey in stationMeshes) {
@@ -31,7 +31,7 @@ export const createStationSwitch = ({ metro, stage, materials, applyStationStyle
     metro.out = layout == 'gnd' ? 1 : 0;
   };
 
-  return function setStation(lineIndex, stationIndex) {
+  return function setStation(lineIndex: number, stationIndex: number) {
     metro.lineIndex = lineIndex;
     metro.stationIndex = stationIndex;
     metro.name = metroLines[lineIndex][stationIndex];

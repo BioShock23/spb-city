@@ -7,7 +7,7 @@ import { placeCampus } from './campus.ts';
 const halfWidth = 15.85;
 
 /** половина павильона: стена с пилястрами и окнами, колонна, гирлянды */
-const addPavilionSide = (mesh, side) => {
+const addPavilionSide = (mesh, side: number) => {
   addWallSlab(mesh, side * 10.8, 0, 10.1, 9.5, -2.6, 0.35, bankYellow);
   addWallSlab(mesh, side * 10.8, 0, 10.1, 1, -2.6, 0.55, bankPlinth, 2);
   for (let y = 1.6; y < 6; y += 0.62) {

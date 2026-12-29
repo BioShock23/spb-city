@@ -5,7 +5,7 @@ import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { addScaled, makeTransform, normalize, subtract } from './vectors.ts';
 
-const hoodHeight = (x, z) => {
+const hoodHeight = (x: number, z: number) => {
   const alongHood = (-0.7 - z) / 1.38;
   const acrossHood = abs(x) / 0.7;
   return (
@@ -24,7 +24,7 @@ export function addHood(mesh) {
   setPaint(mesh, bodyRed, 4);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const z = -0.7 - 1.38 * v;
       const x = (u * 2 - 1) * (0.7 - 0.02 * v);
       return [x, hoodHeight(x, z), z];
@@ -35,7 +35,7 @@ export function addHood(mesh) {
   for (const side of [-1, 1]) {
     addSurface(
       mesh,
-      (u, v) => {
+      (u: number, v: number) => {
         const z = -0.55 - 1.55 * v;
         const bulgeAngle = u * 1.5;
         return [
@@ -51,7 +51,7 @@ export function addHood(mesh) {
   setPaint(mesh, rubberBlack, 5);
   addBeveledBox(mesh, [0, 0.885, -0.69], [0.68, 0.012, 0.035], 0.008);
   setPaint(mesh, [0.03, 0.03, 0.032], 5);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.5, 0.901 - 0.006 * v, -0.7 - 0.05 * v], 1, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.5, 0.901 - 0.006 * v, -0.7 - 0.05 * v], 1, 1);
   for (let slotIndex = 0; slotIndex < 14; slotIndex++) {
     addBeveledBox(mesh, [-0.4 + slotIndex * 0.061, 0.9, -0.735], [0.022, 0.003, 0.012], 0.001);
   }
@@ -113,7 +113,7 @@ export function addSideMirrors(mesh) {
     setPaint(mesh, [0.02, 0.02, 0.022], 0);
     addBeveledBox(mesh, [0, 0, -0.022], [0.085, 0.052, 0.022], 0.018);
     setPaint(mesh, [1, 1, 1], 9);
-    addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.074, (v * 2 - 1) * 0.043, 0.0015], 1, 1);
+    addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.074, (v * 2 - 1) * 0.043, 0.0015], 1, 1);
     mesh.partTransform = null;
   }
 }

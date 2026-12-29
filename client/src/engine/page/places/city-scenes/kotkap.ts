@@ -283,7 +283,7 @@ export const kotkapScene = {
         }
       },
     );
-    const confetti = addPropSet(scene, 72, (painter, i) =>
+    const confetti = addPropSet(scene, 72, (painter, i: number) =>
       painter.box(0, 0, 0, 0.13, 0.012, 0.09, [
         ...scene.color(['#e0304a', '#f2c21a', '#2f8fd8', '#3fae5a', '#ff7ac0', '#ffffff'][i % 6]),
         0.7,
@@ -313,7 +313,7 @@ export const kotkapScene = {
     const meowBubble = createThoughtSign(scene, 'Мур. Отбой', 2);
     const shotTime = 7;
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 23);
         const time = Math.max(0, sceneTime);

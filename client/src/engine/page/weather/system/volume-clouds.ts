@@ -29,7 +29,7 @@ export function createVolumeClouds({
   let domeSize = 0;
   let domeRow = 0;
   let jitterFrame = 0;
-  const resizeDomes = (wantedDomeSize) => {
+  const resizeDomes = (wantedDomeSize: number) => {
     const makeDomeTarget = () =>
       new three.WebGLRenderTarget(wantedDomeSize, wantedDomeSize, {
         type: halfFloatType,
@@ -50,7 +50,7 @@ export function createVolumeClouds({
     clouds.domeFrames = 0;
     clouds.urgentFrames = 3;
   };
-  const startDome = (now, eye, hasFineClouds) => {
+  const startDome = (now: number, eye, hasFineClouds) => {
     copyLight();
     if (weather.day) {
       weather.day(cloudUniforms);
@@ -97,7 +97,7 @@ export function createVolumeClouds({
     uniforms.uClA.value = olderDome.texture;
     uniforms.uClB.value = newerDome.texture;
   };
-  return (dt, eye) => {
+  return (dt: number, eye) => {
     const now = performance.now() / 1000;
     const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.timeOfDay]?.[0]) || cloudParamsByWeather[weather.now];
     const ease = 1 - Math.exp(-dt * (weather.fast ? 60 : 0.9));

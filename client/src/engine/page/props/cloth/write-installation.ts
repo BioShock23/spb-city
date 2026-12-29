@@ -2,7 +2,7 @@
 /** переносит полотна, верёвки и шесты в вершины меша */
 export function createInstallationWriter(view, wind) {
   const { positions, normals } = view;
-  const setRodRing = (rod, pointIndex, x, y, z, radius) => {
+  const setRodRing = (rod, pointIndex: number, x: number, y: number, z: number, radius: number) => {
     for (let k = 0; k < 4; k++) {
       const angle = (k * Math.PI) / 2 + Math.PI / 4;
       const i3 = (rod.firstVertex + pointIndex * 4 + k) * 3;

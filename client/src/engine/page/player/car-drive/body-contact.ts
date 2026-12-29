@@ -7,7 +7,7 @@ import { pushCircleOut } from './contacts.ts';
 /** движение кузова за кадр с ударами о стены и машины; скорость и удар кадра лежат в motion */
 export function createBodyContact({ game, car, contacts, motion, gatherCollision }) {
   const carState = car.carState;
-  const pressProbe = (probe) => {
+  const pressProbe = (probe: number[]) => {
     const probeAlong = probe[0];
     const contact = pushCircleOut(
       contacts,
@@ -64,7 +64,7 @@ export function createBodyContact({ game, car, contacts, motion, gatherCollision
     carState.speed = motion.velocityX * motion.sinHeading + motion.velocityY * motion.cosHeading;
     carState.sideSpeed = motion.velocityX * motion.cosHeading - motion.velocityY * motion.sinHeading;
   };
-  const loseSpeedAtWall = (dt) => {
+  const loseSpeedAtWall = (dt: number) => {
     if (motion.contactKind == 1 && dt > 0) {
       const actualSpeed = ((carState.x - motion.startX) * motion.sinHeading + (carState.y - motion.startY) * motion.cosHeading) / dt;
       if (Math.abs(carState.speed) > Math.abs(actualSpeed) + 0.3) {
@@ -72,7 +72,7 @@ export function createBodyContact({ game, car, contacts, motion, gatherCollision
       }
     }
   };
-  const moveThroughObstacles = (dt) => {
+  const moveThroughObstacles = (dt: number) => {
     motion.sinHeading = Math.sin(carState.a);
     motion.cosHeading = Math.cos(carState.a);
     const travel = Math.abs(carState.speed) * dt + Math.abs(carState.sideSpeed) * dt;
@@ -93,7 +93,7 @@ export function createBodyContact({ game, car, contacts, motion, gatherCollision
     }
     loseSpeedAtWall(dt);
   };
-  const feelImpact = (previousSpeed) => {
+  const feelImpact = (previousSpeed: number) => {
     if (motion.impact > 1.2) {
       car.hits++;
       game.bump(Math.min(1, motion.impact / 13));

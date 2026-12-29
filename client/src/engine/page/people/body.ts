@@ -21,7 +21,7 @@ export { handOptionIds } from './body/hand.ts';
 export { getTorsoBones, getTorsoEllipse } from './body/torso-shape.ts';
 
 /** ворот, лацканы, карманы, капюшон: всё, что лежит поверх ткани вблизи */
-function addClothingDetails(builder, outfit, surface) {
+function addClothingDetails(builder: SkinMeshBuilder, outfit, surface) {
   const { person, wear, coatKind, hasRoundNeck } = outfit;
   if (hasRoundNeck) {
     addRoundNeck(builder, outfit, surface);

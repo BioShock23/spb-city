@@ -4,7 +4,7 @@ import { POSITION_SCALE } from '../tile-geometry.ts';
 let triangleSortBuffer = new Uint32Array(65536);
 
 /** сортирует треугольники по размеру для уровней детализации */
-export const sortTrianglesBySize = (mesh, buildingEnd, totalEnd) => {
+export const sortTrianglesBySize = (mesh, buildingEnd: number, totalEnd) => {
   const indices = mesh.indices.a;
   const positions = mesh.positions;
   const normals = mesh.normals;
@@ -39,7 +39,7 @@ export const sortTrianglesBySize = (mesh, buildingEnd, totalEnd) => {
   if (mesh.voLod) for (let k = 0; k < mesh.voLod.length; k += 2)
     sizeClass[mesh.voLod[k]] = mesh.voLod[k + 1];
   let written = 0;
-  const appendClass = (from, to, wanted) => {
+  const appendClass = (from: number, to: number, wanted: number) => {
     for (let i = from; i < to; i += 3) {
       if (sizeClass[i / 3] == wanted) {
         triangleSortBuffer[written] = indices[i];

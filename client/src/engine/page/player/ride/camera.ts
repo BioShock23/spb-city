@@ -4,7 +4,7 @@ const NEAREST = 1;
 const GAP = 0.35;
 
 /** точка камеры позади места: взгляд yaw и pitch, отход distance, подъём up */
-export function cameraBehind({ x, y, height }, yaw, pitch, distance, up) {
+export function cameraBehind({ x, y, height }, yaw: number, pitch: number, distance: number, up: number) {
   const flat = Math.cos(pitch) * distance;
   return {
     x: x - Math.sin(yaw) * flat,

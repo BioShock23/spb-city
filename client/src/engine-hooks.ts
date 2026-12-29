@@ -24,7 +24,7 @@ export const createHooks = ({ prepare, start, battle = false }) => {
     /** Идёт батл-рояль: без полёта, катера, переносов по карте, прохожих и потока машин. */
     battle,
     /** Работает ли действие города в этом режиме игрока. В бою решает список src/battle/allowed.ts. */
-    allows: (action, mode) => !battle || isAllowed(action, mode),
+    allows: (action, mode?) => !battle || isAllowed(action, mode),
 
     /** Каждый кадр, на любой высоте. drawWorld реже и только у земли. */
     drawSky: (kit) => parts?.drawSky?.(kit),
@@ -36,7 +36,7 @@ export const createHooks = ({ prepare, start, battle = false }) => {
 
     car: {
       changeVehicle: () => parts?.car.changeVehicle?.(),
-      drive: (car, dt, input) => parts?.car.drive(car, dt, input) ?? 0,
+      drive: (car?, dt?, input?) => parts?.car.drive(car, dt, input) ?? 0,
       heading: (car) => parts?.car.heading(car) ?? 0,
       camera: (car, place, player) => parts?.car.camera(car, place, player),
       draw: (car) => parts?.car.draw(car),
@@ -58,8 +58,8 @@ export const createHooks = ({ prepare, start, battle = false }) => {
       strike: (...hit) => parts?.crash.strike(...hit) ?? null,
       /** Убирает обычные припаркованные машины, которые мешают этим. */
       clearParked: (bodies) => parts?.crash.clearParked(bodies),
-      block: (x, y) => parts?.crash.block(x, y) ?? null,
-      crunch(x, y, power) {
+      block: (x?, y?) => parts?.crash.block(x, y) ?? null,
+      crunch(x: number, y: number, power: number) {
         parts?.crash.crunch(x, y, power);
         parts?.health.crash(power);
       },
@@ -70,20 +70,20 @@ export const createHooks = ({ prepare, start, battle = false }) => {
     player: {
       land: (speed) => parts?.health.land(speed),
       camera: (camera) => parts?.health.camera(camera),
-      view(pitch, yaw, roll, camera) {
+      view(pitch?, yaw?, roll?, camera?) {
         const angles = parts?.footwork?.view([pitch, yaw, roll], camera) ?? [pitch, yaw, roll];
         return parts?.weapon?.view(...angles, camera) ?? angles;
       },
       lookSpeed: () => parts?.weapon?.lookSpeed() ?? 1,
       walkSpeed: () => parts?.weapon?.walkSpeed() ?? 1,
-      running(wanted, forward) {
+      running(wanted: boolean, forward: number) {
         const aiming = Boolean(parts?.weapon?.aiming);
         parts?.weapon?.holdBreath?.(aiming && Boolean(wanted));
         const free = parts?.footwork ? parts.footwork.run(wanted && !aiming) : wanted;
         return parts?.weapon ? parts.weapon.running(free, forward) : free;
       },
       boost: () => parts?.weapon?.boost() ?? 1,
-      cadence: (speed) => (parts?.footwork?.stance === 'slide' ? 0 : cadence(speed)),
+      cadence: (speed: number) => (parts?.footwork?.stance === 'slide' ? 0 : cadence(speed)),
       /** Скорость [x, y], если ноги несут игрока сами, как в подкате, иначе null. */
       carry: (dt, body) => parts?.footwork?.step(dt, body) ?? null,
       /** Доля обычной скорости шага. */

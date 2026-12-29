@@ -6,7 +6,7 @@ import { measureFootprint } from '../../src/engine/page/player/car-drive/prop-fo
 import { cutWallsAtRoads } from '../../src/engine/page/player/car-drive/wall-gaps.ts';
 import { pushOutOfHulls, resolveParapets } from '../../src/engine/page/player/on-foot/barriers.ts';
 
-const rounded = (values) => values.map((value) => Math.round(value * 1e6) / 1e6);
+const rounded = (values) => values.map((value: number) => Math.round(value * 1e6) / 1e6);
 const parapets = [0, 0, 10, 0, 0.4, 1, 0, 1];
 
 test('CutWallsAtRoads_RoadCrossesOneWall_LeavesGapOnlyThere', () => {

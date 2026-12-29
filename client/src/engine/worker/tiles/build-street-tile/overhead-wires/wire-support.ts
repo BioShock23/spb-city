@@ -6,7 +6,7 @@ import { tileIndexAt } from '../../../../shared/city/grid.ts';
 
 /** ищет, к чему крепить растяжку: стена дома, иначе ставит столб на тротуаре */
 export function createWireSupportFinder({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground }) {
-  const isOnBlock = (x, y) => {
+  const isOnBlock = (x: number, y: number) => {
     if (!isInTile(x, y)) {
       return true;
     }
@@ -24,7 +24,7 @@ export function createWireSupportFinder({ isInTile, originX, originY, blocks, ti
     }
     return inside;
   };
-  return (x, y, z, dirX, dirY, minReach, height) => {
+  return (x: number, y: number, z: number, dirX: number, dirY: number, minReach: number, height: number) => {
     const wallHit = buildingHits.ray(tile, x, y, dirX, dirY, minReach + 9, height + 0.5);
     if (wallHit < minReach + 9) {
       return wallHit;
@@ -42,7 +42,7 @@ export function createWireSupportFinder({ isInTile, originX, originY, blocks, ti
         ) {
           continue;
         }
-        const poleVertex = (dx, dy, height, nx, ny) =>
+        const poleVertex = (dx: number, dy: number, height: number, nx: number, ny: number) =>
           ground.addVertex(x2 + dx - originX, height, -(y2 + dy - originY), 2, nx, 0, -ny, 74, 80, 78, 0, height);
         for (const [ux, uy] of [
           [1, 0],

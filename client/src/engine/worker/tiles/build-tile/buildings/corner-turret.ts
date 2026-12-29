@@ -25,7 +25,7 @@ export function addCornerTurret({ facade, building, ring, edgeStart, addWall, or
   const localOctagon = octagon.map((coord, coordIndex) => coord - (coordIndex & 1 ? originY : originX));
   const centerX = turretX - originX;
   const centerY = turretY - originY;
-  const scaledOctagon = (scale) =>
+  const scaledOctagon = (scale: number) =>
     localOctagon.map((coord, coordIndex) => (coordIndex & 1 ? centerY + (coord - centerY) * scale : centerX + (coord - centerX) * scale));
   const domeColor = pickAt(
     [
@@ -38,8 +38,8 @@ export function addCornerTurret({ facade, building, ring, edgeStart, addWall, or
   );
   const domeRoll = hash01(buildingSeed(buildingIndex), 63);
   {
-    const corbelColor = color.map((channel) => channel * 0.5 + 98);
-    const shadeColor = color.map((channel) => channel * 0.9);
+    const corbelColor = color.map((channel: number) => channel * 0.5 + 98);
+    const shadeColor = color.map((channel: number) => channel * 0.9);
     const outerRing = scaledOctagon(1.045);
     const innerRing = scaledOctagon(0.97);
     const lowY = turretFrom - 0.2;
@@ -51,7 +51,7 @@ export function addCornerTurret({ facade, building, ring, edgeStart, addWall, or
       const midDistance = vectorLength(midX, midY);
       const nx = midX / midDistance;
       const nz = -midY / midDistance;
-      const ringVertex = (ring, i, y, normal, color) => mesh.addVertex(ring[i], y, -ring[i + 1], 9, ...normal, ...color);
+      const ringVertex = (ring: number[], i: number, y: number, normal: number[], color) => mesh.addVertex(ring[i], y, -ring[i + 1], 9, ...normal, ...color);
       const outNormal = [nx, 0, nz];
       const underNormal = [nx * 0.6, -0.8, nz * 0.6];
       const up = [0, 1, 0];

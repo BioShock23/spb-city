@@ -8,7 +8,7 @@ const MAX_BODY_WALLS = 14;
 /** стены плиток, разложенные по клеткам: сетка строится понемногу, не дольше 1,5 мс за кадр */
 export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments, tileOf, player }) {
   const wallGrids = new Map();
-  const buildWallGrid = function* (tileKey) {
+  const buildWallGrid = function* (tileKey: number) {
     const segments = getWallSegments(tileKey);
     const grid = new Map();
     for (let i = 0; i < segments.length; i++) {
@@ -41,7 +41,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
   };
   let gridJob = null;
   let wantedTile = -1;
-  const requestWallGrid = (tileKey) => {
+  const requestWallGrid = (tileKey: number) => {
     if (requestSegments(tileKey, 1)) {
       if (gridJob) {
         wantedTile = tileKey;
@@ -79,7 +79,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
       }
     }
   };
-  const addWall = (body, count, segment) => {
+  const addWall = (body, count: number, segment: number[]) => {
     const walls = body.w;
     for (let i = 0; i < count; i++) {
       if (walls[i * 4] == segment[0] && walls[i * 4 + 1] == -segment[1] && walls[i * 4 + 2] == segment[2]) {
@@ -92,7 +92,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
     walls[count * 4 + 3] = -segment[3];
     return count + 1;
   };
-  const addGridWalls = (body, grid, count) => {
+  const addGridWalls = (body, grid, count: number) => {
     const x = body.x;
     const y = -body.z;
     const reach = body.bodyType.boundingRadius + 0.7;

@@ -6,7 +6,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 
 /** сценка: человек перекапывает двор в поисках закладки */
-export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
+export const diggingSearcherScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}) => ({
   id: 'klad_' + slug,
   title: options.t || 'Археолог',
   words: 'закладка копает ямы',
@@ -65,7 +65,7 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
       }
     });
     const shovel = stage.bone();
-    const shovelAim = (swing) => createShaft([-0.04, -0.1 + 0.1 * swing, 0.6], [0, 1, -0.36 + 0.06 * swing]);
+    const shovelAim = (swing: number) => createShaft([-0.04, -0.1 + 0.1 * swing, 0.6], [0, 1, -0.36 + 0.06 * swing]);
     const restShovel = shovelAim(0.4);
     stage.mesh(
       {
@@ -87,7 +87,7 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
         shovelMesh.box(0, 1.08, 0, 0.14, 0.03, 0.03, [0.3, 0.2, 0.1, 0]);
       },
     );
-    const digPose = (time) => ({
+    const digPose = (time: number) => ({
       torso: [24 + 6 * Math.sin(time * 5), 0, 0],
       head: [10, 0, 0],
       rightGrip: shovelAim(Math.sin(time * 5)).gripRight(1),
@@ -97,14 +97,14 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
       leftKnee: 20,
       rightKnee: 10,
     });
-    const restPose = (time) =>
+    const restPose = (time: number) =>
       posedWith('relax', {
         rightGrip: handPoses.handOnChin,
         leftGrip: restShovel.gripLeft(0.92),
         head: [14, 14 * Math.sin(time * 1.5), 0],
       });
     return {
-      tick(time) {
+      tick(time: number) {
         const elapsed = Math.max(0, time);
         const round = Math.floor(elapsed / 7);
         const loopTime = elapsed % 7;

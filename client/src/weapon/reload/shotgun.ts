@@ -11,7 +11,7 @@ const POUCH = [[-0.07, -0.3, 0.28], [0.5, 0, 0.35]];
 const LOADING = { shift: [0, 0.1, -0.1], turn: [0.2, 0.3, -0.55] };
 const PUSH = { lift: 0.006, back: -0.008, pitch: 0.025, roll: 0.02, view: { pitch: 0.0015 } };
 
-const wobble = (start, i) => {
+const wobble = (start: number, i: number) => {
   const odd = i % 2;
   return [
     start + SHELL_TIME * 0.3,
@@ -20,7 +20,7 @@ const wobble = (start, i) => {
   ];
 };
 
-const gunKeys = (dry, shells, loaded, end) => [
+const gunKeys = (dry, shells: number[], loaded: number, end: number) => [
   [0, ZERO, ZERO],
   [0.3, LOADING.shift, LOADING.turn],
   ...shells.map(wobble),
@@ -31,7 +31,7 @@ const gunKeys = (dry, shells, loaded, end) => [
   [end, ZERO, ZERO],
 ];
 
-const insertShell = (start) => [
+const insertShell = (start: number) => [
   [start, ...POUCH],
   [start + SHELL_TIME * 0.36, add(PORT, [-0.02, -0.06, 0.02]), [0.32, 0, 0.1]],
   [start + SHELL_TIME * 0.52, PORT, [0.05, 0, 0]],
@@ -39,12 +39,12 @@ const insertShell = (start) => [
   [start + SHELL_TIME * 0.76, add(PORT, [0, 0.01, -0.035]), ZERO],
 ];
 
-const handKeys = (shells, loaded) => [[0, ZERO, ZERO], ...shells.flatMap(insertShell), [loaded + 0.05, ZERO, ZERO]];
+const handKeys = (shells: number[], loaded: number) => [[0, ZERO, ZERO], ...shells.flatMap(insertShell), [loaded + 0.05, ZERO, ZERO]];
 
-const holdsShell = (start, now) => now >= start - 0.05 && now < start + SHELL_TIME * SHELL_IN;
+const holdsShell = (start: number, now: number) => now >= start - 0.05 && now < start + SHELL_TIME * SHELL_IN;
 
-const steps = (dry, shells, loaded) => [
-  ...shells.map((start) => ({ at: start + SHELL_TIME * SHELL_IN, sound: 'shell', nudge: PUSH, load: true })),
+const steps = (dry, shells: number[], loaded: number) => [
+  ...shells.map((start: number) => ({ at: start + SHELL_TIME * SHELL_IN, sound: 'shell', nudge: PUSH, load: true })),
   ...(dry ? [{ at: loaded + 0.1, sound: 'pump', pump: true }] : []),
 ];
 
@@ -56,7 +56,7 @@ export const shotgun = ({ dry, count }) => {
     duration,
     gun: gunKeys(dry, shells, loaded, duration),
     hand: handKeys(shells, loaded),
-    magazine: (now) => (shells.some((start) => holdsShell(start, now)) ? 'held' : 'none'),
+    magazine: (now: number) => (shells.some((start) => holdsShell(start, now)) ? 'held' : 'none'),
     steps: steps(dry, shells, loaded),
   });
 };

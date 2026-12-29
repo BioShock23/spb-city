@@ -17,7 +17,7 @@ const topDownQuadVertex =
 
 /** карта сверху: высоты и освещённость для отражённого света */
 export class TopDownAmbientMap {
-  constructor(renderer, uniforms, pass, drawScene, isLite) {
+  constructor(renderer: WebGLRenderer, uniforms, pass, drawScene, isLite: boolean) {
     Object.assign(this, {
       renderer,
       sharedUniforms: uniforms,
@@ -46,7 +46,7 @@ export class TopDownAmbientMap {
     });
     this.camera = new OrthographicCamera(-this.worldSize / 2, this.worldSize / 2, this.worldSize / 2, -this.worldSize / 2, 1, 430);
     this.camera.up.set(0, 0, -1);
-    const makeMaterial = (fragment, materialUniforms) =>
+    const makeMaterial = (fragment: string, materialUniforms) =>
       new RawShaderMaterial({
         glslVersion: GLSL3,
         vertexShader: topDownQuadVertex,
@@ -81,7 +81,7 @@ void main(){float y=419.-429.*texture(tH,vec2(vU.x,1.-vU.y)).r;y=max(y,0.);vec2 
     );
     uniforms.uCt.value = this.blurredTarget.texture;
   }
-  step(frame, x, z, lightKey) {
+  step(frame: number, x: number, z: number, lightKey: number) {
     const uniforms = this.sharedUniforms;
     const renderer = this.renderer;
     const moved = Math.max(Math.abs(x - this.x), Math.abs(z - this.y));

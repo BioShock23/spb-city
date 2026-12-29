@@ -36,7 +36,7 @@ export const homePeterhofGag = {
     const puddleDark = linearColor('#3d5a66', 0.14);
     const gold = linearColor('#e0a92c', 0.14);
     stage.mesh({}, (painter) => {
-      const paintPuddle = (radius, y, color) => {
+      const paintPuddle = (radius: number, y: number, color) => {
         const outline = [];
         for (let i = 0; i < 36; i++) {
           const angle = (i / 36) * 2 * Math.PI;
@@ -356,7 +356,7 @@ export const homePeterhofGag = {
     const unusedOne = 1;
     const unusedZero = 0;
     stage.solid(0, 0, 1);
-    const getPressure = (time) =>
+    const getPressure = (time: number) =>
       time < 0 ? 1 : 1 - 0.93 * smoothStepPose(time, 9.2, 11) + 1 * smoothStepPose(time, 16, 17.2) - 0.07 * smoothStepPose(time, 16, 17.2);
     const behindHeadGrip = {
       handPoint: [-0.055, 1.67, -0.1],
@@ -365,7 +365,7 @@ export const homePeterhofGag = {
       elbowDirection: [-1, 0.35, 0.25],
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 31;
         const elapsed = Math.max(0, time);
         const unusedScale = clock < 27 ? 1.18 : 1;

@@ -25,7 +25,7 @@ export function buildGostinyDvor(builder) {
     w: white,
     uv: [3, 4],
   };
-  const buildWing = (line) => {
+  const buildWing = (line: number[][]) => {
     const facade = buildFacade(builder, line, {
       ...facadeSpec,
       floorRows: [],

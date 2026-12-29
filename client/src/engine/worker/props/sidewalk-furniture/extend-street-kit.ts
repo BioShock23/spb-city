@@ -11,7 +11,7 @@ import { createChainPosts, createMailbox, createSandwichBoard } from './extend-s
 import { createSteam, createVentPavilion } from './extend-street-kit/underground-steam.ts';
 
 /** добавляет в набор кафе, клумбы, киоски, часы, ремонт */
-export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit) => {
+export const extendStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder, steamBuilder, kit) => {
   const { addCylinder, pan: addPanel, disc: addDisc } = kit.primitives;
   const addFineDetail = (drawDetail) => (builder.fn ? builder.fn(drawDetail) : drawDetail());
   const addBar = createBar(builder);

@@ -12,7 +12,7 @@ const HEART = 0.6;
 const START = 1000;
 /** Как на сервере, server/src/battle/ring.rs: сколько секунд круг ждёт, сжимается, до какого радиуса и сколько отнимает снаружи. */
 const STAGES = [[75, 50, 350, 1], [45, 40, 190, 3], [35, 30, 90, 5], [25, 25, 35, 8], [15, 30, 0, 12]];
-const powerAt = (distance, [full, none] = [Infinity, Infinity]) => (distance <= full ? 1 : Math.max(0, (none - distance) / (none - full)));
+const powerAt = (distance: number, [full, none] = [Infinity, Infinity]) => (distance <= full ? 1 : Math.max(0, (none - distance) / (none - full)));
 
 /** Сервер боя в миниатюре: круг, урон, ящики, места. Боты и правила их выстрелов настоящие. */
 export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count = 20, seed = 1, browsers = 1, height = 320, onStep = () => {} } = {}) => {
@@ -37,7 +37,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
     const link = {
       ready: true,
       lead: (list) => list.forEach(({ id, motion }) => move(client, id, motion)),
-      botShoot: (id, shot) => shoot(id, shot),
+      botShoot: (id: number, shot) => shoot(id, shot),
       botTake: (id, cell) => take(id, cell),
     };
     client.bots = startBots(seat, { round, net: { link }, now: () => now, random: createRandom(seed * 31 + i) });
@@ -62,20 +62,20 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
     fighter.heard = now;
   };
 
-  const kill = (fighter, by, weapon) => {
+  const kill = (fighter, by: number, weapon: string) => {
     fighter.health = 0;
     log.deaths.push({ id: fighter.id, by, weapon, at: now, x: fighter.motion.x, y: fighter.motion.y });
     tell({ type: 'died', id: fighter.id, by, weapon });
     tell({ type: 'placed', id: fighter.id, place: alive().length + 1, kills: 0 });
   };
 
-  const hurt = (fighter, damage, by, weapon) => {
+  const hurt = (fighter, damage: number, by: number, weapon: string) => {
     if (fighter.health <= 0) return;
     fighter.health = Math.max(0, fighter.health - damage);
     if (fighter.health <= 0) kill(fighter, by, weapon);
   };
 
-  const shoot = (id, { weapon, rays }) => {
+  const shoot = (id: number, { weapon, rays }) => {
     const shooter = fighters.get(id);
     const rules = WEAPONS[weapon];
     if (!shooter || shooter.health <= 0) return;
@@ -123,7 +123,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
   const last = game.freeAt(middle.x + (random() - 0.5) * radius * HEART, middle.y + (random() - 0.5) * radius * HEART, 1) ?? [middle.x, middle.y];
 
   /** Круг внутри прежнего, в который попадает конечная точка. */
-  const nextCircle = (outer, size) => {
+  const nextCircle = (outer, size: number) => {
     if (!size) return { x: last[0], y: last[1], radius: 0 };
     for (let i = 0; i < 300; i++) {
       const [turn, away] = [random() * Math.PI * 2, Math.sqrt(random()) * Math.min(size, outer.radius - size)];
@@ -157,7 +157,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
     get now() { return now; },
     get zone() { return clients[0].round.circle(now); },
     /** Подготовка карты, пока все ждут начала. */
-    prepare(frames) {
+    prepare(frames: number) {
       const frozen = clients.map(({ bots }) => bots);
       for (let i = 0; i < frames; i++) frozen.forEach((bots) => bots.step(0, 0));
     },

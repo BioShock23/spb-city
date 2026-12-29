@@ -17,7 +17,7 @@ import { MASK_CLEARINGS, TREE_CLEARINGS, YARD_CLEARINGS } from './exclusions.ts'
 
 const canvasesBySize = {};
 
-export const scratchContext = (size) => {
+export const scratchContext = (size: number) => {
   const context =
     canvasesBySize[size] ||
     (canvasesBySize[size] = new OffscreenCanvas(size, size).getContext('2d', {
@@ -122,7 +122,7 @@ export const ringArea = (ring) => {
   return Math.abs(doubleArea / 2);
 };
 
-const isPointInRing = (ring, x, y) => {
+const isPointInRing = (ring, x: number, y: number) => {
   let inside = false;
   for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
     if (ring[i + 1] > y != ring[j + 1] > y && x < ((ring[j] - ring[i]) * (y - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]) {
@@ -152,7 +152,7 @@ const hasNestedArea = (areas, area) =>
     );
   });
 
-export const hasNestedAreaAcrossTiles = (tile, area) =>
+export const hasNestedAreaAcrossTiles = (tile: number, area) =>
   hasNestedArea(workerCityState.workerCity.greensByTile.get(tile) || [], area) ||
   [1, -1, TILE_COLUMNS, -TILE_COLUMNS].some((offset) => {
     const areas = workerCityState.workerCity.greensByTile.get(tile + offset) || [];
@@ -173,10 +173,10 @@ export const hasNestedAreaAcrossTiles = (tile, area) =>
     });
   });
 
-export const stripLiftAt = (x, y) => (x > -335 && x < 20 && Math.abs((x + 335) * 0.578 - (y - 138) * 0.816) < 16 ? 0.058 : 0);
+export const stripLiftAt = (x: number, y: number) => (x > -335 && x < 20 && Math.abs((x + 335) * 0.578 - (y - 138) * 0.816) < 16 ? 0.058 : 0);
 
 /** рисует цветами маску поверхности земли плитки */
-export function paintGroundMask(tile, size, isDetailed, originX, originY) {
+export function paintGroundMask(tile: number, size: number, isDetailed: boolean, originX: number, originY: number) {
   const context = scratchContext(size);
   const scale = size / TILE_SIZE;
   const isOutskirts = vectorLength(originX + 250, originY + 250) > 4600;
@@ -262,7 +262,7 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
       context.restore();
     }
   }
-  const paintPatches = (layer) => {
+  const paintPatches = (layer: number) => {
     const patches = workerCityState.squaresByTile.get(tile);
     if (patches) {
       for (let i = 0; i < patches.length; i++) {
@@ -435,7 +435,7 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     const roadSegments = roadSegmentsAt(tile);
     context.strokeStyle = 'rgb(0,255,0)';
     context.lineCap = 'butt';
-    const strokeLine = (fromX, fromY, toX, toY, width) => {
+    const strokeLine = (fromX: number, fromY: number, toX, toY, width: number) => {
       context.lineWidth = width;
       context.beginPath();
       context.moveTo(fromX, fromY);
@@ -498,7 +498,7 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
   if (!isDetailed) {
     context.strokeStyle = 'rgb(0,255,0)';
     for (const road of roads) {
-      if (!(road.z && road.z.some((z) => z > 1))) {
+      if (!(road.z && road.z.some((z: number) => z > 1))) {
         context.lineWidth = road.w;
         context.beginPath();
         tracePath(road.points);
@@ -529,7 +529,7 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
 export const buildingHits = (() => {
   let cachedTile = -1;
   let cachedBoxes = [];
-  const anyOffsetBlocked = (tile, x, y, angle, offsets) =>
+  const anyOffsetBlocked = (tile: number, x: number, y: number, angle: number, offsets) =>
     offsets.some(([along, across]) => {
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
@@ -537,7 +537,7 @@ export const buildingHits = (() => {
       const py = y + along * sin - across * cos;
       return hits.in(tile, px, py) || isInPond(tile, px, py);
     });
-  const boxesFor = (tile) => {
+  const boxesFor = (tile: number) => {
     if (cachedTile == tile) {
       return cachedBoxes;
     }
@@ -586,7 +586,7 @@ export const buildingHits = (() => {
   };
   const hits = {
     hitsAtOffsets: anyOffsetBlocked,
-    hitsSquare: (tile, x, y, half) =>
+    hitsSquare: (tile: number, x: number, y: number, half: number) =>
       anyOffsetBlocked(tile, x, y, 0, [
         [0, 0],
         [half, half],
@@ -594,7 +594,7 @@ export const buildingHits = (() => {
         [half, -half],
         [-half, -half],
       ]),
-    in(tile, x, y, maxBase = 12) {
+    in(tile: number, x: number, y: number, maxBase = 12) {
       for (const box of boxesFor(tile)) {
         if (
           workerCityState.workerCity.buildings.baseHeightQuarters[box[5]] <= maxBase &&
@@ -621,7 +621,7 @@ export const buildingHits = (() => {
       }
       return false;
     },
-    ray(tile, x, y, dirX, dirY, distance, minHeight) {
+    ray(tile: number, x: number, y: number, dirX: number, dirY: number, distance: number, minHeight: number) {
       for (const box of boxesFor(tile)) {
         if (!(
           workerCityState.workerCity.buildings.baseHeightQuarters[box[5]] > 12 ||
@@ -661,13 +661,13 @@ export const tileYardPlots = createYardFinder({
   hash: hash01,
   tileSize: TILE_SIZE,
   hits: buildingHits,
-  inWat: (tile, x, y) => isInPond(tile, x, y),
-  far: (originX, originY) => {
+  inWat: (tile: number, x: number, y: number) => isInPond(tile, x, y),
+  far: (originX: number, originY: number) => {
     const centerDistance = vectorLength(originX + 250, originY + 250);
     return centerDistance > 4600 || centerDistance < 1500;
   },
-  free: (tile) => indexSegments(roadSegmentsAt(tile)),
-  busy: (tile) => {
+  free: (tile: number) => indexSegments(roadSegmentsAt(tile)),
+  busy: (tile: number) => {
     const circles = (workerCityState.areasByTile.get(tile) || []).map((site) => [site.x, site.y, vectorLength(site.lotLength, site.w) / 2]);
     const segments = [];
     for (const line of workerCityState.pathsByTile.get(tile) || []) {
@@ -698,16 +698,16 @@ export const tileYardPlots = createYardFinder({
       }
     }
     const isNearRoad = indexSegments(segments);
-    return (x, y, radius) =>
+    return (x: number, y: number, radius: number) =>
       isNearRoad(x, y, radius) ||
       isNearPath(tile, x, y, radius + 1.5) ||
-      circles.some((blocker) =>
+      circles.some((blocker: number[]) =>
         blocker.outline ? isPointInRing(blocker.outline, x, y) : vectorLength(blocker[0] - x, blocker[1] - y) < blocker[2] + radius,
       );
   },
 });
 
-export const isInPond = (tile, x, y) => {
+export const isInPond = (tile: number, x: number, y: number) => {
   for (const pond of workerCityState.workerCity.waterByTile.get(tile) || []) {
     const points = pond.outline;
     let inside = false;

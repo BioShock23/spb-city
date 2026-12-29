@@ -96,7 +96,7 @@ export const vlezlaScene = {
       addSphereShape(painter, 0.7, -0.1, 0.3, 0.6, soilLight, 10, 0.7);
       addSphereShape(painter, -0.6, -0.1, 0.35, 0.65, soilLight, 10, 0.7);
     });
-    const dirtClods = addPropSet(scene, 16, (painter, i) =>
+    const dirtClods = addPropSet(scene, 16, (painter, i: number) =>
       addSphereShape(painter, 0, 0, 0, 0.08 + 0.07 * hashNoise(i, 3), i % 2 ? soilDark : soilLight, 5),
     );
     const cameraFlash = addSceneProp(scene, (painter) => addSphereShape(painter, 0, 0, 0, 0.18, [1, 1, 1, 0.95], 8));
@@ -128,7 +128,7 @@ export const vlezlaScene = {
     );
     const photoCards = [0, 1, 2].map((cardIndex) => {
       const bone = scene.bone(HIDDEN_PLACE);
-      const cardTexture = scene.paintTexture(230, 270, (ctx, texWidth, texHeight) => {
+      const cardTexture = scene.paintTexture(230, 270, (ctx, texWidth: number, texHeight: number) => {
         ctx.scale(texWidth / 230, texHeight / 270);
         ctx.fillStyle = '#17181a';
         ctx.fillRect(0, 0, 230, 270);
@@ -217,7 +217,7 @@ export const vlezlaScene = {
         1.7,
         cardTexture,
       );
-      return (cardScale, x, y, z) =>
+      return (cardScale: number, x: number, y, z: number) =>
         bone.set(
           cardScale < 0.02
             ? HIDDEN_PLACE
@@ -237,7 +237,7 @@ export const vlezlaScene = {
     const metroBubble = createThoughtSign(scene, 'Метро копают?', 2.4);
     const zShift = 1.5;
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 27);
         const time = Math.max(0, sceneTime);
@@ -355,7 +355,7 @@ export const vlezlaScene = {
             const shovelAngle = (20 + 50 * digPhase) * DEGREE;
             const shaftDir = [-Math.sin(shovelAngle), Math.cos(shovelAngle) * 0.94, Math.cos(shovelAngle) * 0.34];
             const shovelBase = [-0.1 + 0.35 * digPhase, sink + 0.42 + 0.55 * digPhase, standZ - 0.42];
-            const pointOnShaft = (along) => shovelBase.map((coord, axis) => coord + shaftDir[axis] * along);
+            const pointOnShaft = (along: number) => shovelBase.map((coord, axis) => coord + shaftDir[axis] * along);
             const palmNormal = shaftDir.map((coord) => -coord);
             photographer.at(-0.2, standZ, 180);
             pose.rightGrip = handPoses.hold(photographer, 0, pointOnShaft(0.2), palmNormal, [

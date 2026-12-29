@@ -10,7 +10,7 @@ const recall = () => {
   }
 };
 
-const remember = (name) => {
+const remember = (name: string) => {
   try {
     localStorage.setItem(KEY, name);
   } catch {}

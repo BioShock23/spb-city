@@ -12,15 +12,15 @@ const LEFT = { x: 50, y: 60, height: 0.2, yaw: 1 };
 let sent;
 let said;
 let shown;
-let time;
+let time: number;
 let fleet;
-let beside;
+let beside: boolean;
 let garage;
 
-const car = (number, driver = 0, place = PLACE) => ({ number, driver, ...place });
+const car = (number: number, driver = 0, place = PLACE) => ({ number, driver, ...place });
 const tell = (...cars) => garage.receive({ type: 'cars', cars });
 const freeNumbers = () => shown.filter(({ driver }) => !driver).map(({ number }) => number);
-const sitIn = (number) => {
+const sitIn = (number: number) => {
   garage.ask(number);
   tell(car(number, OWN));
 };

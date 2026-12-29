@@ -29,7 +29,7 @@ export function addAlexanderColumn(mesh) {
       mesh.man(side * 1.55, 4, 3.12, 1.95, 23, bronzeLight, {
         wing: 0,
       });
-      const wingVertex = (x, y) => mesh.addVertex(x, y, 3.1, 0, 0, 1, 23, bronzeLight, x, y);
+      const wingVertex = (x: number, y: number) => mesh.addVertex(x, y, 3.1, 0, 0, 1, 23, bronzeLight, x, y);
       const wingCorners = [
         wingVertex(side * 1.7, 5.2),
         wingVertex(side * 2.55, 4.6),

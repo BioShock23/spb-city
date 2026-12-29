@@ -5,9 +5,9 @@ import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addSurface, addTube } from './shapes.ts';
 import { addScaled, makeTransform, normalize, subtract } from './vectors.ts';
 
-const pillarX = (y, side) => side * (0.655 - (y - 0.92) * 0.27);
-const pillarZ = (y) => -0.67 + (y - 0.92) * 1.2;
-const roofHeight = (x, z) => 1.345 - 0.05 * (abs(x) / 0.6) ** 3 - 0.03 * max(0, -(z + 0) / 0.2) ** 2 * 0;
+const pillarX = (y: number, side: number) => side * (0.655 - (y - 0.92) * 0.27);
+const pillarZ = (y: number) => -0.67 + (y - 0.92) * 1.2;
+const roofHeight = (x: number, z: number) => 1.345 - 0.05 * (abs(x) / 0.6) ** 3 - 0.03 * max(0, -(z + 0) / 0.2) ** 2 * 0;
 
 /** стойки лобового стекла */
 export function addWindshieldPillars(mesh) {
@@ -15,7 +15,7 @@ export function addWindshieldPillars(mesh) {
   for (const side of [-1, 1]) {
     addSurface(
       mesh,
-      (u, v) => {
+      (u: number, v: number) => {
         const y = 0.9 + v * 0.44;
         return [pillarX(y, side) + side * (-0.012 + 0.05 * u), y, pillarZ(y) + 0 + 0.05 * u + 0.012 * sin(u * PI)];
       },
@@ -41,7 +41,7 @@ export function addHeadliner(mesh) {
   setPaint(mesh, trimBeige, 2);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const z = -0.185 + v * 1.36;
       const x = (u * 2 - 1) * (0.56 + 0.02 * sin(v * PI));
       const frontRound = min(1, v * 9);
@@ -53,7 +53,7 @@ export function addHeadliner(mesh) {
   for (const side of [-1, 1]) {
     addSurface(
       mesh,
-      (u, v) => {
+      (u: number, v: number) => {
         const z = -0.15 + v * 1.3;
         return [side * (0.565 + 0.045 * u), roofHeight(0.56, z) - 0.004 - 0.055 * u * u, z];
       },
@@ -92,7 +92,7 @@ export function addRearMirror(mesh) {
   setPaint(mesh, blackPlastic, 0);
   addBeveledBox(mesh, [0, 0, -0.016], [0.118, 0.031, 0.014], 0.012);
   setPaint(mesh, [1, 1, 1], 8);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.111, (v * 2 - 1) * 0.0255, 0.0005], 1, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.111, (v * 2 - 1) * 0.0255, 0.0005], 1, 1);
   mesh.partTransform = null;
   setPaint(mesh, blackPlastic, 0);
   addTube(

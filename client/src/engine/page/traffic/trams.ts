@@ -5,7 +5,7 @@ import { clamp, lerp } from '../../shared/math/scalar.ts';
 /** трамваи: выбор пути, остановки, светофоры, торможение перед препятствиями */
 export function createTrams(city) {
   const tracksByStart = new Map();
-  const startKey = (x, y) => Math.round(x) * 200003 + Math.round(y);
+  const startKey = (x: number, y: number) => Math.round(x) * 200003 + Math.round(y);
   const trams = [];
   for (const track of city.tram) {
     if (track.length < 4) {
@@ -18,7 +18,7 @@ export function createTrams(city) {
     }
     bucket.push(track);
   }
-  const pickNextTrack = (track, usedTracks, preferStraight) => {
+  const pickNextTrack = (track, usedTracks, preferStraight?) => {
     const coordinateCount = track.length;
     const endX = track[coordinateCount - 2];
     const endY = track[coordinateCount - 1];
@@ -65,7 +65,7 @@ export function createTrams(city) {
     tram.last = track;
     tram.used.add(track);
   };
-  const pointAt = (tram, distance) => {
+  const pointAt = (tram, distance: number) => {
     const path = tram.path;
     let low = 0;
     let high = path.length - 1;
@@ -82,7 +82,7 @@ export function createTrams(city) {
     const t = clamp((distance - before[2]) / (after[2] - before[2] || 1), 0, 1);
     return [lerp(before[0], after[0], t), lerp(before[1], after[1], t)];
   };
-  const cellKey = (x, y) => Math.floor(x / 20) * 4099 + Math.floor(y / 20);
+  const cellKey = (x: number, y: number) => Math.floor(x / 20) * 4099 + Math.floor(y / 20);
   const stopsByCell = new Map();
   for (const stop of city.streetNodes) {
     if (stop[0] == 2) {
@@ -124,7 +124,7 @@ export function createTrams(city) {
   };
   const pathLengthOf = (tram) => tram.path[tram.path.length - 1][2];
   trams.at = pointAt;
-  trams.spawn = (playerX, playerY, keepAway) => {
+  trams.spawn = (playerX: number, playerY: number, keepAway) => {
     for (let attempt = 0; attempt < 6; attempt++) {
       const track = city.tram[(Math.random() * city.tram.length) | 0];
       const pointOffset = ((Math.random() * (track.length / 2)) | 0) * 2;
@@ -171,7 +171,7 @@ export function createTrams(city) {
       }
     }
   };
-  trams.call = (x, y, heading) => {
+  trams.call = (x: number, y: number, heading: number) => {
     let bestDistance = 1000000000;
     let best = null;
     for (const track of city.tram) {
@@ -222,7 +222,7 @@ export function createTrams(city) {
     return tram;
   };
   let spawnTimer = 0;
-  trams.step = (dt, player, isPlayerInTheWay, groundHeight, ringBell) => {
+  trams.step = (dt: number, player, isPlayerInTheWay, groundHeight, ringBell) => {
     let spawnAttempts = 0;
     if (!trams.warm || (spawnTimer -= dt) < 0) {
       for (spawnTimer = 0.33; trams.length < 7 && spawnAttempts++ < (trams.warm ? 1 : 3);) {

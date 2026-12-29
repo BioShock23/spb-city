@@ -11,7 +11,7 @@ const behind = { x: 0, y: -10, height: 1.5 };
 test('Chase_WallBehindThenOpenSky_ComesCloseAtOnceAndDrawsBackSlowly', () => {
   // Arrange
   let wall = true;
-  const chase = createChase((x, y) => wall && y < -3);
+  const chase = createChase((x, y: number) => wall && y < -3);
   const step = () => chase.step(0.1, { x: 0, y: 0, height: 50 }, { yaw: 0, pitch: 0, distance: 12, up: 3 }).distance;
 
   // Act
@@ -41,14 +41,14 @@ test('ClearShare_NothingBetween_KeepsWholeDistance', () => {
 
 test('ClearShare_WallBehind_StopsBeforeIt', () => {
   // Act
-  const share = clearShare(head, behind, (x, y) => y < -4);
+  const share = clearShare(head, behind, (x, y: number) => y < -4);
 
   // Assert
   assert.ok(share * 10 < 4 && share * 10 > 2.5);
 });
 
 test('ClearShare_HeadUnderArch_LooksPastIt', () => {
-  assert.equal(clearShare(head, behind, (x, y) => y > -2), 1);
+  assert.equal(clearShare(head, behind, (x, y: number) => y > -2), 1);
 });
 
 test('ClearShare_DeepInsideHouse_ComesCloseToHead', () => {

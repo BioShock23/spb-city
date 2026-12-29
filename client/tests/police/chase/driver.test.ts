@@ -14,12 +14,12 @@ const loadDriver = () => {
   return loadPoliceDriver();
 };
 
-const path = (...places) => places.map((place) => ({ place }));
+const path = (...places: number[][]) => places.map((place) => ({ place }));
 const car = (extra = {}) => ({ x: 0, y: 0, yaw: NORTH, vx: 0, vy: 0, w: 0, ...extra });
-const close = (actual, expected, gap = 1e-9) => assert.ok(Math.abs(actual - expected) <= gap, `${actual} вместо ${expected}`);
+const close = (actual: number, expected: number, gap = 1e-9) => assert.ok(Math.abs(actual - expected) <= gap, `${actual} вместо ${expected}`);
 
 /** Едет к цели заданное время и возвращает машину. */
-const ride = ({ drive }, body, order, seconds, each = () => {}) => {
+const ride = ({ drive }, body, order, seconds: number, each = () => {}) => {
   for (let i = 0; i < Math.round(seconds / DT); i++) {
     const { vx, vy, w } = drive(body, order, DT);
     Object.assign(body, { vx, vy, w, x: body.x + vx * DT, y: body.y + vy * DT, yaw: body.yaw + w * DT });
@@ -131,7 +131,7 @@ test('CornerSpeed_SameCornerFarther_AllowsFaster', async () => {
 test('CornerSpeed_GentleCorner_IsFasterThanSharp', async () => {
   // Arrange
   const { cornerSpeed } = await loadDriver();
-  const bend = (turn) => path([0, 0], [0, 4], [50 * Math.sin(turn), 4 + 50 * Math.cos(turn)]);
+  const bend = (turn: number) => path([0, 0], [0, 4], [50 * Math.sin(turn), 4 + 50 * Math.cos(turn)]);
 
   // Act
   const [gentle, middle, sharp] = [0.35, 0.8, 1.5].map((turn) => cornerSpeed(bend(turn)));
@@ -201,7 +201,7 @@ test('Dodge_CarInLane_PassesOnOtherSide', async () => {
 test('Dodge_BiggerObstacle_PassesFarther', async () => {
   // Arrange
   const { dodge } = await loadDriver();
-  const pass = (size) => dodge(AHEAD, [{ x: 2, y: 5, size }], 30, 5, 2, 2);
+  const pass = (size: number) => dodge(AHEAD, [{ x: 2, y: 5, size }], 30, 5, 2, 2);
 
   // Act
   const [car, bus] = [pass(1), pass(2.4)];
@@ -265,7 +265,7 @@ test('Follow_StandingCarWithOffset_AimsToRightOfPath', async () => {
 test('Follow_FasterCar_LooksFartherUpToLimit', async () => {
   // Arrange
   const { follow } = await loadDriver();
-  const aimAt = (vy) => follow(car({ vy }), AHEAD, 0, 20).aim[1];
+  const aimAt = (vy: number) => follow(car({ vy }), AHEAD, 0, 20).aim[1];
 
   // Act
   const [middle, fast] = [aimAt(20), aimAt(60)];
@@ -472,7 +472,7 @@ test('Drive_WithOrderedYaw_TurnsToItInsteadOfAim', async () => {
 });
 
 /** Дорога вдоль оси y: машине доступно 4 м в каждую сторону. */
-const street = (x, y) => ({ place: [0, y], away: Math.abs(x), outside: Math.abs(x) - 4 });
+const street = (x: number, y) => ({ place: [0, y], away: Math.abs(x), outside: Math.abs(x) - 4 });
 
 test('KeepOnRoad_CarOnRoad_ChangesNothing', async () => {
   // Arrange

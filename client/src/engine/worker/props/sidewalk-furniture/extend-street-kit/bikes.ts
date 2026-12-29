@@ -4,7 +4,7 @@ import { localFrame } from './primitives.ts';
 /** стойка с велосипедами */
 export const createBikeRack =
   ({ builder, addBox, addFineDetail, addBar, addRing }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw: number, seed: number) => {
     const bikeCount = 3 + ((seed * 3) | 0);
     const frame = localFrame(x, y, yaw);
     const bikeColors = [

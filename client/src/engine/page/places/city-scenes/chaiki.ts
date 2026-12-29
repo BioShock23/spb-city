@@ -446,7 +446,7 @@ export const chaikiScene = {
     const liftTime = 6.6;
     const dropTime = 13.6;
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 26);
         const time = Math.max(0, sceneTime);
@@ -458,7 +458,7 @@ export const chaikiScene = {
         let swing = 0;
         let pose;
         const maxHeight = 3.3;
-        const flightXAt = (t) => 1.5 * Math.sin((t - liftTime) * 1.05) * smoothStepPose(t, liftTime, 9.4);
+        const flightXAt = (t: number) => 1.5 * Math.sin((t - liftTime) * 1.05) * smoothStepPose(t, liftTime, 9.4);
         const sinceDrop = time - dropTime;
         if (isAirborne) {
           promoterX = flightXAt(time);

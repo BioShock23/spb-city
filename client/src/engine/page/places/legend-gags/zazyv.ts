@@ -265,7 +265,7 @@ export const zazyvScene = {
     const noBubble = createThoughtSign(stage, 'Нет.', 1.1);
     const shoutTimes = [1.6, 7.2];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 26);
         const time = Math.max(0, clock);
         const shouts = shoutTimes.map((startTime) => rampUpDown(time, startTime, startTime + 0.35, startTime + 3.6, startTime + 4));

@@ -74,7 +74,7 @@ export function createCrowdDrawing({
       mesh.n = 0;
     }
   };
-  const animateSitting = (person, distanceSq) => {
+  const animateSitting = (person, distanceSq: number) => {
     if (person.sit && !person.day) {
       if (!person.act) {
         person.act = {
@@ -87,7 +87,7 @@ export function createCrowdDrawing({
       }
     }
   };
-  const pickMesh = (look, partMask, distanceSq) => {
+  const pickMesh = (look, partMask: number, distanceSq: number) => {
     let mesh = crowd.debugLod
       ? meshByLod[crowd.debugLod == 1 ? 2 : 1]
       : distanceSq + frame.heightSq < frame.midSq
@@ -111,7 +111,7 @@ export function createCrowdDrawing({
     }
     return mesh;
   };
-  const writeInstance = (person, look, mesh, offset, origin, distanceSq) => {
+  const writeInstance = (person, look, mesh, offset: number, origin: number[], distanceSq: number) => {
     const instances = mesh.D.array;
     const colorsD = look.outfitColors;
     const colorsE = look.E;
@@ -139,7 +139,7 @@ export function createCrowdDrawing({
     instances[++offset] = colorsE[2];
     instances[++offset] = stance.partMask;
   };
-  const uploadMeshes = (hasAnyUmbrella, origin) => {
+  const uploadMeshes = (hasAnyUmbrella: number, origin: number[]) => {
     stats.tris = 0;
     for (const mesh of new Set([...meshByLod, ...Object.values(typeMeshes)])) {
       const geometry = mesh.geometry;
@@ -158,7 +158,7 @@ export function createCrowdDrawing({
       }
     }
   };
-  const drawPerson = (person, look, distanceSq, origin) => {
+  const drawPerson = (person, look, distanceSq: number, origin: number[]) => {
     const mesh = pickMesh(look, stance.partMask, distanceSq);
     if (!mesh) {
       return;
@@ -175,7 +175,7 @@ export function createCrowdDrawing({
     }
     writeInstance(person, look, mesh, offset, origin, distanceSq);
   };
-  function drawCrowd(people, origin) {
+  function drawCrowd(people, origin: number[]) {
     movers.clear();
     let breathCount = 0;
     let hasAnyUmbrella = 0;

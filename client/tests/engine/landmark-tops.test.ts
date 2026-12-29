@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { createLandmarkTops, createTopsCollector } from '../../src/engine/shared/landmarks/tops.ts';
 
-const collect = (...triangles) => {
+const collect = (...triangles: number[][][]) => {
   const collector = createTopsCollector();
   const p = triangles.flat().flatMap(([x, height, y]) => [x, height, -y, 0]);
   collector.add({ positions: Float32Array.from(p), indices: Uint32Array.from(triangles.flat(), (_, index) => index) });

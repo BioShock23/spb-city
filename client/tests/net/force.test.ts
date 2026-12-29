@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { createForce } from '../../src/net/force.ts';
 
-const cop = (x) => ({ number: 1, health: 100, mode: 'walk', weapon: 'pistol', x, y: 0, height: 0, yaw: 0, pitch: 0 });
+const cop = (x: number) => ({ number: 1, health: 100, mode: 'walk', weapon: 'pistol', x, y: 0, height: 0, yaw: 0, pitch: 0 });
 
 const createStand = () => {
   const stand = { officers: [], sent: [] };

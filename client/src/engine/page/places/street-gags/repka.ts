@@ -326,7 +326,7 @@ export const repkaScene = {
     const popTime = 14.6;
     const joinTimes = [3.3, 4.9, 6.6, 8.3, 9.8, 12.2];
     return {
-      tick(clock, dt) {
+      tick(clock: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         clock = loopTime(clock, 21.8);
         const time = Math.max(0, clock);
@@ -368,7 +368,7 @@ export const repkaScene = {
         }
         const cosTilt = Math.cos(tilt * DEGREE);
         const sinTilt = Math.sin(tilt * DEGREE);
-        const toRobotPoint = (localX, localY) => [
+        const toRobotPoint = (localX: number, localY: number) => [
           robotX + localX * cosTilt - (localY - 0.35) * sinTilt,
           robotY + 0.35 + localX * sinTilt + (localY - 0.35) * cosTilt,
         ];
@@ -447,7 +447,7 @@ export const repkaScene = {
           puller.y = 0;
           const grips = i
             ? ((aheadPuller) => {
-                const gripWaist = (side) =>
+                const gripWaist = (side: number) =>
                   handPoses.to(
                     puller,
                     pointOnBone(aheadPuller, 1, side * 0.165, 1.04, -0.03),

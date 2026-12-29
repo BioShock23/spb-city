@@ -143,7 +143,7 @@ export function buildVitebskyStation(builder) {
     for (let i = 0; i < 8; i++) {
       const fromAngle = (i / 8) * Math.PI;
       const toAngle = ((i + 1) / 8) * Math.PI;
-      const canopyVertex = (angle, z, up) =>
+      const canopyVertex = (angle: number, z: number, up: number) =>
         builder.addVertex(
           doorX + Math.cos(angle) * 2,
           4.1 + Math.sin(angle) * 0.9,

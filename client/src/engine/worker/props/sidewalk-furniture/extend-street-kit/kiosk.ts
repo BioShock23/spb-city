@@ -5,7 +5,7 @@ import { localFrame } from './primitives.ts';
 /** киоск с полосатым навесом и афишами по бокам */
 export const createKiosk =
   ({ builder, addBox, addCylinder, addPanel, addFineDetail }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw: number, seed: number) => {
     const frame = localFrame(x, y, yaw);
     const wallColor = [
       [52, 92, 84],
@@ -25,7 +25,7 @@ export const createKiosk =
     for (let i = 0; i < 8; i++) {
       const along = -1.12 + i * 0.28;
       const stripeColor = i & 1 ? awningColorA : awningColorB;
-      const awningVertex = (along, across, vertexZ) => {
+      const awningVertex = (along: number, across: number, vertexZ: number) => {
         const spot = frame(along, across);
         return builder.addVertex(spot[0], vertexZ, -spot[1], 9, 0, 0.9, 0.3, ...stripeColor);
       };

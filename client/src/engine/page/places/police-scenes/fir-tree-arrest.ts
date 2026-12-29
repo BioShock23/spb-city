@@ -51,7 +51,7 @@ const addWalkingFirCostume = (mesh) => {
       7,
     );
   }
-  const addTier = (y, radius, tierHeight, topRadius, color) =>
+  const addTier = (y: number, radius: number, tierHeight: number, topRadius: number, color: number[]) =>
     mesh.cylinder(
       0,
       y,
@@ -112,7 +112,7 @@ const addBush = (mesh, scale = 1) => {
 };
 
 /** сценка: закладчик прячется от полиции в костюме ёлки */
-export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
+export const firTreeArrestScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}) => ({
   id: 'zader_' + slug,
   title: options.title || 'Подозрительная ёлка',
   words: 'полиция менты задержание закладчик ёлка',
@@ -130,7 +130,7 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
   clear: 8,
   build(stage) {
     const mirror = options.flip ? -1 : 1;
-    const flipX = (offset) => offset * mirror;
+    const flipX = (offset: number) => offset * mirror;
     const mirrorRoute = (route) =>
       mirror > 0 ? route : route.map((key) => [key[0], -key[1], key[2], key[3] == null ? null : -key[3], ...key.slice(4)]);
     stage.mesh(
@@ -183,7 +183,7 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       addWalkingFirCostume,
     );
     const pronePose = posedWith('prone', {});
-    const kickPose = (time) =>
+    const kickPose = (time: number) =>
       posedWith('prone', {
         leftLeg: [0, 2],
         leftKnee: 20 + 20 * Math.sin(time * 9),
@@ -264,9 +264,9 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
         1.7,
       ),
     ];
-    const windowAmount = (time, from, to) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
+    const windowAmount = (time: number, from: number, to: number) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
     return {
-      tick(time) {
+      tick(time: number) {
         const loopTime = time < 0 ? 0 : time % 38;
         const isArrested = loopTime > 20 && loopTime < 31.4;
         {

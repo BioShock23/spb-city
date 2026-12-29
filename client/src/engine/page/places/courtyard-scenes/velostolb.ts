@@ -354,7 +354,7 @@ export const velostolbScene = {
     const otherSignBubble = createThoughtSign(stage, 'И знак по другому', 2.8);
     const secondBangBubble = createThoughtSign(stage, 'БАМ!', 1.6);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 34);
         const clock = clampNonNegative(time);
         const crashTimes = [];
@@ -423,7 +423,7 @@ export const velostolbScene = {
             });
             rider.at(lerp(point[0], fallX, knockShare), point[1], 90, 0);
             rider.y = 0;
-            const makePoleGrip = (y, z) => ({
+            const makePoleGrip = (y: number, z: number) => ({
               handPoint: [-0.03, y, z],
               fingerDirection: [1, 0.12, 0.15],
               palmNormal: [0.1, 0, -1],
@@ -504,7 +504,7 @@ export const velostolbScene = {
             }
           }
         });
-        const shudder = (hitTime, amplitude) =>
+        const shudder = (hitTime: number, amplitude: number) =>
           clock > hitTime && clock < hitTime + 3 ? Math.exp(-(clock - hitTime) * 2) * amplitude * Math.sin((clock - hitTime) * 34) : 0;
         const poleShake = shudder(crashTimes[0], 2.4) + shudder(crashTimes[1], 2.4);
         poleBone.set({
@@ -557,7 +557,7 @@ export const velostolbScene = {
         const rollerTip = [paintX, 0.09, paintZ + 0.12 * Math.sin(clock * 7)];
         const hands = manLocalToScene(roadWorker, [-0.12, 1.16, 0.16]);
         const handleDirection = normalizeVector(hands.map((value, k) => value - rollerTip[k]));
-        const pointOnHandle = (offset) => rollerTip.map((value, k) => value + handleDirection[k] * offset);
+        const pointOnHandle = (offset: number) => rollerTip.map((value, k) => value + handleDirection[k] * offset);
         const restGrip = handPoses.grip(0, [-0.33, 1.12, 0.24], [0, 1, 0], [0.95, 0, -0.2], [-0.6, -1, -0.5], {
           root: 1,
         });

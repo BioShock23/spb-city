@@ -83,7 +83,7 @@ const chooseActionText = () =>
             ? 'Подняться на колоннаду'
             : '';
 
-const showAction = (newActionText) => {
+const showAction = (newActionText: string) => {
   if (newActionText !== tramModeState.actionText) {
     tramModeState.actionText = newActionText;
     const actionButton = queryElement('#tram');

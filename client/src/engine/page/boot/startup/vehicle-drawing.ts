@@ -71,7 +71,7 @@ export function setUpVehicleDrawing() {
     far: true,
     weak: () => isWeakAndLow(),
     rows: isMobile ? 0 : () => renderHeight,
-    addInstances: (geometry, capacity) => addVehicleInstances(geometry, capacity, 1),
+    addInstances: (geometry, capacity: number) => addVehicleInstances(geometry, capacity, 1),
     lightsMesh: carLightsMesh,
     player,
     isOnTramTrack: isOnTramRails,

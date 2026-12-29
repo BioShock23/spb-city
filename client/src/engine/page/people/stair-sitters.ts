@@ -3,11 +3,11 @@ import { sinHash } from '../water/waves.ts';
 
 const stairSeats = [];
 
-const makeSeatPlacer = (originX, originY, degrees) => {
+const makeSeatPlacer = (originX: number, originY: number, degrees: number) => {
   const angle = (degrees * Math.PI) / 180;
   const cosine = Math.cos(angle);
   const sine = Math.sin(angle);
-  return (u, v, faceU, faceV, topZ, seatIndex) => {
+  return (u: number, v: number, faceU: number, faceV: number, topZ, seatIndex: number) => {
     const random = sinHash(originX + seatIndex * 7.3, seatIndex);
     stairSeats.push({
       x: originX + u * cosine + v * sine,
@@ -43,7 +43,7 @@ const SEAT_DROP = 0.68;
 
 const stairPoses = ['stair', 'stairPh', 'stairTalk', 'stair'];
 
-const makeStairSitter = (x, y, topZ, yaw, random, phase) => ({
+const makeStairSitter = (x: number, y: number, topZ: number, yaw: number, random: number, phase: number) => ({
   x,
   y,
   z: topZ - SEAT_DROP,
@@ -61,7 +61,7 @@ const makeStairSitter = (x, y, topZ, yaw, random, phase) => ({
 });
 
 /** сидящие на лестницах и спусках рядом с точкой */
-export function stairSittersNear(x, y, descentLists) {
+export function stairSittersNear(x: number, y: number, descentLists) {
   const sitters = [];
   for (const seat of stairSeats) {
     if (Math.abs(seat.x - x) < 130 && Math.abs(seat.y - y) < 130 && seat.variation < 0.8) {

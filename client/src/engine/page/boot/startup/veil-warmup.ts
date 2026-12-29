@@ -21,12 +21,12 @@ import { qualityLevel } from '../quality-level.ts';
 import { quality } from '../quality.ts';
 
 /** Пока город закрыт заставкой, прогоняет по одному разу всё, что иначе дёрнуло бы первые кадры. */
-export function createVeilWarmup(startSpot) {
+export function createVeilWarmup(startSpot: number[]) {
   const runWarmup = createWarmupRunner([
     () => {
       if (tileStreamingState.city.tram.length) {
         streetTrafficState.trams.signals ??= streetTrafficState.trafficSignals.list;
-        streetTrafficState.trams.lightStateOf ??= (signal) => trafficLightState(sharedUniforms.uTime.value, signal);
+        streetTrafficState.trams.lightStateOf ??= (signal: number) => trafficLightState(sharedUniforms.uTime.value, signal);
         streetTrafficState.trams.step(0.05, player, false, groundHeightAt, () => {});
       }
       stepStreet(0.05);

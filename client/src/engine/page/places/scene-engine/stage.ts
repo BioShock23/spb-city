@@ -7,9 +7,9 @@ import { toLinearRgb } from '../../people/pose.ts';
 import { createBubblePlacement } from './bubble-placement.ts';
 import { appendGeometry, appendPanelSide, appendPerson, composeTransform } from './mesh-buffers.ts';
 
-const holdBone = (hold) => (hold == 'L' ? 13 : hold == 'R' ? 14 : hold == 'head' ? 2 : hold == 'hip' ? 0 : 1);
+const holdBone = (hold: string) => (hold == 'L' ? 13 : hold == 'R' ? 14 : hold == 'head' ? 2 : hold == 'hip' ? 0 : 1);
 
-const holdPoint = (hold) =>
+const holdPoint = (hold: string) =>
   hold == 'L'
     ? handGripPoints.L
     : hold == 'R'
@@ -49,15 +49,15 @@ export function createStage({
     signs: [],
     bubbles: [],
     placeBubble: null,
-    at(worldX, worldY) {
+    at(worldX: number, worldY: number) {
       const dx = worldX - def.x;
       const dz = -(worldY - def.y);
       return [dx * cosYaw - dz * sinYaw, dx * sinYaw + dz * cosYaw];
     },
-    world(x, z) {
+    world(x: number, z: number) {
       return [def.x + x * cosYaw + z * sinYaw, def.y - (-x * sinYaw + z * cosYaw)];
     },
-    ground(x, z, level) {
+    ground(x: number, z: number, level) {
       const worldPoint = stage.world(x, z);
       return (groundAt(worldPoint[0], worldPoint[1], (level ?? 0) + baseZ) ?? baseZ) - baseZ;
     },
@@ -96,7 +96,7 @@ export function createStage({
       );
       return stage;
     },
-    put(protoName, spec) {
+    put(protoName: number, spec) {
       return stage.mesh(spec, Array.isArray(protos[protoName]) ? protos[protoName][spec.variant || 0] : protos[protoName]);
     },
     man(spec = {}) {
@@ -107,7 +107,7 @@ export function createStage({
       const feetY = spec.y ?? (spec.pose && spec.pose.free ? 0 : stage.ground(spec.x || 0, spec.z || 0, spec.level));
       const person = new PosedPerson(
         {
-          set: (boneSlot, matrix) => {
+          set: (boneSlot: number, matrix: Matrix4) => {
             bones[firstBone + boneSlot] = matrix;
             stage.dirty = true;
           },
@@ -131,7 +131,7 @@ export function createStage({
       return person;
     },
     paintTexture: atlas.paintTexture,
-    panel(spec, width, height, uvRect) {
+    panel(spec, width: number, height, uvRect) {
       const matrix = composeTransform(spec);
       const boneIndex = spec.bone ? spec.bone.boneIndex : 0;
       const glow = spec.glow || 0;
@@ -152,7 +152,7 @@ export function createStage({
       }
       return stage;
     },
-    solid(xOrGetter, z, radius) {
+    solid(xOrGetter, z?, radius?) {
       solids.push(typeof xOrGetter == 'function' ? xOrGetter : () => [xOrGetter, z, radius]);
       return stage;
     },

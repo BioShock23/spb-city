@@ -10,7 +10,7 @@ export function addRoadsides({ deck, segment, road, i, nodeCount, mesh }) {
   const { startNode, forEachRun, addStrip, dirX, dirY, vertexAt, upNormal, nearby, nodeAt } = segment;
   for (const side of road.trackLift ? [] : road.in ? (road.isBridge ? [-1] : []) : [-1, 1]) {
     const sideNormal = [startNode.normalX * side, 0, -startNode.normalY * side];
-    forEachRun.out = (start, end, cover) => {
+    forEachRun.out = (start, end, cover: number) => {
       if (road.wide) {
         return;
       }
@@ -72,7 +72,7 @@ export function addRoadsides({ deck, segment, road, i, nodeCount, mesh }) {
         return 0;
       }
       const point = nodeAt(t);
-      const probeAt = (offset) =>
+      const probeAt = (offset: number) =>
         probeCrossingRoads(
           road,
           nearby,

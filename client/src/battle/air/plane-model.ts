@@ -43,7 +43,7 @@ export const SIZE = 1.25;
 /** Форма самолёта. look вершины: цвет и вид поверхности. */
 export const createPlaneShape = () => {
   const shape = createShape();
-  const look = (color, kind = KIND.paint) => [...color, kind];
+  const look = (color: number, kind = KIND.paint) => [...color, kind];
 
   const hull = (sections, extra) => shape.surface(sections.map((section) => outline(section, SIDES)), () => extra, { closed: true });
 
@@ -55,7 +55,7 @@ export const createPlaneShape = () => {
       const size = chord * Math.sqrt(1 - Math.max(0, (Math.abs(share) - 0.88) / 0.125) ** 2 * 0.92);
       return section.map(([along, up]) => [share * span, y + Math.abs(share) * rise + up * size, -(front - (chord - size) * 0.4) + along * size]);
     });
-    shape.surface(rows, (row) => look(Math.abs(steps[row]) > 0.89 ? RED : CREAM, KIND.cloth), { closed: true });
+    shape.surface(rows, (row: number) => look(Math.abs(steps[row]) > 0.89 ? RED : CREAM, KIND.cloth), { closed: true });
   };
 
   const fin = () => {
@@ -67,14 +67,14 @@ export const createPlaneShape = () => {
     shape.surface(edge.map(([at, y]) => [-0.055, 0, 0.055].map((x) => [x, y + (x ? 0 : 0.05), -at + (x ? 0 : 0.05 * Math.sign(-5.6 - at))])), () => look(RED));
   };
 
-  const strut = (side) => {
+  const strut = (side: number) => {
     const [bottom, top] = [-0.72, 1.62];
     const plate = [[bottom, 0.62], [-0.45, 0.24], [0.45, 0.16], [1.3, 0.24], [top, 0.66]];
     for (const face of [-1, 1])
       shape.surface(plate.map(([y, half]) => [-1, 0, 1].map((k) => [side * 5.5 + face * (k ? 0 : 0.05), y, -0.75 + k * half * face])), () => look(CREAM));
   };
 
-  const wheel = ([x, y, z], radius, width) => {
+  const wheel = ([x, y, z], radius: number, width: number) => {
     shape.tube([x - width / 2, y, z], [x + width / 2, y, z], radius, look(TYRE), 14);
     shape.tube([x - width / 2 - 0.02, y, z], [x + width / 2 + 0.02, y, z], radius * 0.5, look(STEEL), 10);
   };
@@ -113,9 +113,9 @@ export const createPlaneShape = () => {
   shape.tube([0, 0, -PROPELLER - 0.1], [0, 0, -PROPELLER - 0.42], 0.17, look(RED, KIND.blade), 12, 0.02);
   for (let i = 0; i < BLADES; i++) {
     const [s, c] = [Math.sin((i / BLADES) * 2 * Math.PI), Math.cos((i / BLADES) * 2 * Math.PI)];
-    const at = (along, wide, z) => [s * along + c * wide, c * along - s * wide, -PROPELLER + z];
+    const at = (along: number, wide: number, z: number) => [s * along + c * wide, c * along - s * wide, -PROPELLER + z];
     const steps = [[0.12, 0.05], [0.5, 0.12], [1.1, 0.14], [1.55, 0.13], [1.62, 0.13], [1.8, 0.09]];
-    shape.surface(steps.map(([along, half]) => [at(along, -half, 0.06), at(along, 0, -0.03), at(along, half, -0.06)]), (row) => look(row > 3 ? paint('#e8b52a') : DARK, KIND.blade));
+    shape.surface(steps.map(([along, half]) => [at(along, -half, 0.06), at(along, 0, -0.03), at(along, half, -0.06)]), (row: number) => look(row > 3 ? paint('#e8b52a') : DARK, KIND.blade));
   }
 
   for (const [side, color] of [[-1, [1, 0.05, 0.03]], [1, [0.05, 1, 0.25]]]) shape.box([side * 9.08, 1.82, -0.95], [0.16, 0.12, 0.3], look(color, KIND.light));

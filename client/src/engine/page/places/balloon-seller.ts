@@ -12,7 +12,7 @@ import { showSpeeches } from './balloon-seller/speeches.ts';
 export { createBalloon } from './balloon-seller/balloon-models.ts';
 
 /** сценка продавцов гелиевых шаров на Думской, с облавой */
-const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText, phrases) =>
+const addBalloonScene = (sceneId: string, along: number, across: number, hasPoliceRaid: number, title: string, noteText: string, phrases: string[]) =>
   dumskayaScenes.push({
     id: sceneId,
     title,
@@ -38,7 +38,7 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
         reset() {
           sceneTime = 0;
         },
-        tick(time, dt) {
+        tick(time: number, dt) {
           if (hasPoliceRaid) {
             sceneTime = loopTime(time, 38);
           } else {

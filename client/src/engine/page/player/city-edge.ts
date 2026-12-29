@@ -10,7 +10,7 @@ export function createCityEdge({ buildings, player, water: isWater, button, toas
   let lastToastAt = -1000000000;
   const floodOutsideTiles = () => {
     outsideTiles = new Uint8Array(TILE_COLUMNS * TILE_ROWS);
-    const isEmptyTile = (tileId) => !buildings.countInTile[tileId];
+    const isEmptyTile = (tileId: number) => !buildings.countInTile[tileId];
     const queue = [];
     for (let tileId = 0; tileId < TILE_COLUMNS * TILE_ROWS; tileId++) {
       const column = tileId % TILE_COLUMNS;
@@ -37,7 +37,7 @@ export function createCityEdge({ buildings, player, water: isWater, button, toas
       }
     }
   };
-  const isSurroundedByOutside = (x, y) => {
+  const isSurroundedByOutside = (x: number, y: number) => {
     for (let rowStep = -1; rowStep < 2; rowStep++) {
       for (let columnStep = -1; columnStep < 2; columnStep++) {
         const tileId = tileIndexAt(x + columnStep * 400, y + rowStep * 400);
@@ -52,7 +52,7 @@ export function createCityEdge({ buildings, player, water: isWater, button, toas
     get on() {
       return isOutside;
     },
-    slow(moveX, moveY) {
+    slow(moveX: number, moveY: number) {
       const distance = distanceOutsideCity(player.x, player.y);
       return distance < 600
         ? 1
@@ -63,7 +63,7 @@ export function createCityEdge({ buildings, player, water: isWater, button, toas
           ? Math.max(0, 1 - (distance - 600) / 2400) ** 2
           : 1;
     },
-    step(dt, isEnabled) {
+    step(dt: number, isEnabled: boolean) {
       if ((checkDelay -= dt) > 0) {
         return;
       }

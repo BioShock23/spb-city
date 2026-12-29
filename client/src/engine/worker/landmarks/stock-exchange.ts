@@ -25,7 +25,7 @@ const exchangeRoof = [128, 140, 146];
 const sculptureStone = [222, 216, 202];
 
 /** выдавливает плоский контур в объём с боковыми гранями */
-const addExtrudedOutline = (mesh, outline, backZ, frontZ, color, material = 15) => {
+const addExtrudedOutline = (mesh, outline, backZ: number, frontZ: number, color: number[], material = 15) => {
   addFlatPolygon(mesh, outline, frontZ, color, material);
   for (let i = 0; i < outline.length; i++) {
     const [x, y] = outline[i];
@@ -36,7 +36,7 @@ const addExtrudedOutline = (mesh, outline, backZ, frontZ, color, material = 15) 
     if (edgeLength < 0.01) {
       continue;
     }
-    const sideVertex = (x, y, z, u) => mesh.addVertex(x, y, z, normalX, normalY, 0, material, color, u, z);
+    const sideVertex = (x, y, z: number, u: number) => mesh.addVertex(x, y, z, normalX, normalY, 0, material, color, u, z);
     mesh.addQuad(
       sideVertex(x, y, frontZ, 0),
       sideVertex(x, y, backZ, 0),
@@ -47,8 +47,8 @@ const addExtrudedOutline = (mesh, outline, backZ, frontZ, color, material = 15) 
 };
 
 /** полукруглое окно с клинчатыми камнями вокруг */
-const addThermalWindow = (mesh, centerX, baseY, faceZ, radius, stoneCount, evenRadius, oddRadius, depth) => {
-  const arcPoint = (distance, angle) => [centerX + Math.cos(angle) * distance, baseY + Math.sin(angle) * distance];
+const addThermalWindow = (mesh, centerX: number, baseY: number, faceZ: number, radius: number, stoneCount: number, evenRadius: number, oddRadius: number, depth: number) => {
+  const arcPoint = (distance: number, angle: number) => [centerX + Math.cos(angle) * distance, baseY + Math.sin(angle) * distance];
   const glassOutline = [];
   for (let i = 0; i <= 20; i++) {
     glassOutline.push(arcPoint(radius, (i / 20) * Math.PI));
@@ -117,8 +117,8 @@ export function addStockExchange(mesh) {
     }
     mesh.box(0, 0, sideX * 38.9, 21, 3, 6.8, 2, exchangeGranite).solid(0, sideX * 38.9, 21, 6.8);
     for (const side of [1, -1]) {
-      const topVertex = (x, y, z) => mesh.addVertex(side * x, y, sideX * z, 0, 1, 0, 2, exchangeGranite, x, z);
-      const wallVertex = (x, y, z) => mesh.addVertex(side * x, y, sideX * z, 0, 0, sideX, 2, exchangeGranite, x, y);
+      const topVertex = (x: number, y: number, z: number) => mesh.addVertex(side * x, y, sideX * z, 0, 1, 0, 2, exchangeGranite, x, z);
+      const wallVertex = (x: number, y: number, z: number) => mesh.addVertex(side * x, y, sideX * z, 0, 0, sideX, 2, exchangeGranite, x, y);
       mesh.addQuad(
         ...(side * sideX > 0
           ? [topVertex(10.5, 3, 42.3), topVertex(33.4, 0.05, 42.3), topVertex(33.4, 0.05, 35.5), topVertex(10.5, 3, 35.5)]
@@ -148,7 +148,7 @@ export function addStockExchange(mesh) {
     .box(0, 18.02, 0, 80.2, 0.9, 56, 15, limestoneTrim);
   const rowZ = [-27.1, -21.15, -15.1, -9, -3.1, 2.9, 8.95, 14.95, 21.1, 27.1];
   const rowX = [-39.2, -33.4, -27.2, -21.2, -15.1, -9.1, -3.1, 2.9, 8.9, 14.95, 21.1, 27.1, 33.4, 39.2];
-  const addColumn = (x, z) =>
+  const addColumn = (x: number, z: number) =>
     mesh
       .box(x, 3.35, z, 2.6, 0.28, 2.6, 15, limestoneTrim)
       .lathe(
@@ -215,7 +215,7 @@ export function addStockExchange(mesh) {
     for (let i = 0; i < 4; i++) {
       const next = (i + 1) % 4;
       const slopeNormal = [((outerRoof[i][0] + outerRoof[next][0]) / 2) * 0.1, 6, ((outerRoof[i][1] + outerRoof[next][1]) / 2) * 0.1];
-      const roofVertex = (spot, y, u, v) => mesh.addVertex(spot[0], y, spot[1], ...slopeNormal, 3, exchangeRoof, u, v);
+      const roofVertex = (spot, y: number, u: number, v: number) => mesh.addVertex(spot[0], y, spot[1], ...slopeNormal, 3, exchangeRoof, u, v);
       mesh.addQuad(
         roofVertex(outerRoof[next], 18.5, 0, 0),
         roofVertex(outerRoof[i], 18.5, 80, 0),
@@ -247,7 +247,7 @@ export function addStockExchange(mesh) {
       addWallSlab(mesh, x, 15.52, 1, 0.17, halfLength + 0.2, halfLength + 0.33, limestoneTrim, 15, 5);
       addWallSlab(mesh, x, 17.24, 1.05, 0.17, halfLength + 0.4, halfLength + 1.25, limestoneTrim, 15, 5);
     }
-    const addWindowBay = (x) => {
+    const addWindowBay = (x: number) => {
       for (const [y, height] of [
         [4.75, 4],
         [10.3, 2.3],

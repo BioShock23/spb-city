@@ -133,7 +133,7 @@ const createProbeState = (host, isMobile) => ({
 });
 
 /** всё, что помнит регулятор */
-export const createGovernorState = (host, hasGpuTimer) => {
+export const createGovernorState = (host, hasGpuTimer: boolean) => {
   const isMobile = host.isMobile;
   const governor = {
     host,

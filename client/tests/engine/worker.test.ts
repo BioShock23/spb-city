@@ -6,7 +6,7 @@ import { packedMetroData } from '../../src/engine/page/traffic/metro.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { createWorkerStand, readCity } from '../support/worker-stand.ts';
 
-const readRequest = (name) => JSON.parse(readFileSync(new URL(`requests/${name}.json`, import.meta.url), 'utf8'));
+const readRequest = (name: string) => JSON.parse(readFileSync(new URL(`requests/${name}.json`, import.meta.url), 'utf8'));
 const centre = [2362, 2427, 2428, 2429, 2492];
 const everywhere = Array.from({ length: 16 }, (_, index) => 97 + index * 401);
 

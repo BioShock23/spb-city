@@ -35,7 +35,7 @@ export const barhopScene = {
 \u0411\u041E\u041A\u0410\u041B`,
     ];
     const neonColors = ['#ff3d6e', '#ffb020', '#2fd0ff', '#b05cff', '#46e070', '#ff7a30', '#ff3d6e'];
-    const getBarX = (index) => -5.25 + index * 1.75;
+    const getBarX = (index: number) => -5.25 + index * 1.75;
     const doors = [];
     stage.mesh(
       {
@@ -222,7 +222,7 @@ export const barhopScene = {
     ];
     const barDuration = 3.55;
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 30.5);
         const time = Math.max(0, clock);
         const barIndex = Math.min(6, (time / barDuration) | 0);

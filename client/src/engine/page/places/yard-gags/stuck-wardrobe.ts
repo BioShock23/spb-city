@@ -239,7 +239,7 @@ export const stuckWardrobeGag = {
     const trolleyGrip = makeTrailingHandleGrip(granny, 1, 0.98, 0.34);
     const skiGrip = handPoses.grip(0, [-0.27, 1.2, 0.24], [0, 1, 0], [1, 0, 0.2]);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 31;
         let shake = 0;
         for (const [i, heaveTime] of [2.1, 3.5, 4.9].entries()) {

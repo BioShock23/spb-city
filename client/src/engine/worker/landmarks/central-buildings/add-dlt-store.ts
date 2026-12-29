@@ -25,7 +25,7 @@ export function addDltStore(mesh) {
       [25.6, 0.4, 0.35],
     ],
   };
-  const addWideBay = (x) => {
+  const addWideBay = (x: number) => {
     addWindow(mesh, x, 0.7, 7.4, 4.1, wallDepth, {
       frameColor: bronzeDark,
       frameWidth: 0.2,
@@ -51,7 +51,7 @@ export function addDltStore(mesh) {
       addWallSlab(mesh, pierX, 21.6, 0.75, 1.5, wallDepth, wallDepth + 0.55, terracotta);
     }
   };
-  const addNarrowBay = (x) => {
+  const addNarrowBay = (x: number) => {
     addWindow(mesh, x, 0.7, 2.1, 4.1, wallDepth, {
       frameColor: bronzeDark,
       frameWidth: 0.2,

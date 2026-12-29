@@ -9,7 +9,7 @@ export function addPreobrazhenskyCathedral(mesh) {
   mesh.at(2046.4, 443.1, 178.3);
   const cathedralCream = [226, 214, 184];
   const domeGreen = [74, 94, 88];
-  const addWindowRow = (startX, y, startZ, stepX, stepZ, count, windowWidth, windowHeight, style = {}) => {
+  const addWindowRow = (startX: number, y: number, startZ: number, stepX: number, stepZ: number, count: number, windowWidth: number, windowHeight: number, style = {}) => {
     for (let i = 0; i < count; i++) {
       const x = startX + stepX * i;
       const z = startZ + stepZ * i;
@@ -93,7 +93,7 @@ export function addPreobrazhenskyCathedral(mesh) {
       hasPediment: 1,
     });
   }
-  const addDomedDrum = (x, z, radius, drumHeight, windowCount) => {
+  const addDomedDrum = (x: number, z: number, radius: number, drumHeight: number, windowCount: number) => {
     mesh.lathe(
       x,
       17,

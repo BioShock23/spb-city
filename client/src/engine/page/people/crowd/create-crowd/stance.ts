@@ -18,7 +18,7 @@ export const propWalks = {
 };
 
 /** как человек идёт и стоит и что у него в руках: зонт в дождь, руки в карманах, ребёнок за руку, телефон */
-export const chooseStance = (person, look, winterFlag, rainLevel, stance) => {
+export const chooseStance = (person, look, winterFlag: number, rainLevel: number, stance) => {
   let walkClip = look.walkClip;
   let standClip = person.sit
     ? person.act
@@ -88,7 +88,7 @@ export const chooseStance = (person, look, winterFlag, rainLevel, stance) => {
 };
 
 /** кадры анимации и доля стойки, смена стойки идёт плавно */
-export const chooseFrames = (person, now, stance) => {
+export const chooseFrames = (person, now: number, stance) => {
   const { walkClip, standClip } = stance;
   if (person.standClip !== standClip) {
     person.previousClip = person.standClip;

@@ -44,7 +44,7 @@ const paletteByStation = {
   Спортивная: 'grey',
 };
 
-export const stationPalette = (stationName) => {
+export const stationPalette = (stationName: number) => {
   const paletteKeys = Object.keys(stationPalettes);
   let hash = 0;
   for (const letter of stationName) {

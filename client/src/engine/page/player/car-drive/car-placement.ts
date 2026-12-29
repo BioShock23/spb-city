@@ -50,7 +50,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     car.turnSignal = 0;
     view.syncPlayerToCar();
   };
-  const clearTraffic = (spot) => {
+  const clearTraffic = (spot: number[]) => {
     for (let i = game.cars.length - 1; i >= 0; i--) {
       if (vectorLength(game.cars[i].x - spot[0], game.cars[i].y - spot[1]) < 11) {
         game.cars.splice(i, 1);

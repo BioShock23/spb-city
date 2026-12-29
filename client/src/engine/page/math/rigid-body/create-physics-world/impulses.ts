@@ -1,6 +1,6 @@
 // @ts-nocheck
 /** масса, которую чувствует толчок в точке касания вдоль оси */
-export const getEffectiveMass = (contact, x, y, z) => {
+export const getEffectiveMass = (contact: Contact, x: number, y: number, z: number) => {
   const bodyA = contact.a;
   let inverseMass = bodyA.inverseMass;
   let crossX = contact.offsetAy * z - contact.offsetAz * y;
@@ -27,7 +27,7 @@ export const getEffectiveMass = (contact, x, y, z) => {
 };
 
 /** толкает тело: меняет скорость и вращение */
-export const applyImpulse = (body, magnitude, x, y, z, rx, ry, rz) => {
+export const applyImpulse = (body, magnitude: number, x: number, y: number, z: number, rx: number, ry: number, rz: number) => {
   body.vx += x * body.inverseMass * magnitude;
   body.vy += y * body.inverseMass * magnitude;
   body.vz += z * body.inverseMass * magnitude;
@@ -41,7 +41,7 @@ export const applyImpulse = (body, magnitude, x, y, z, rx, ry, rz) => {
 };
 
 /** раздвигает тела: эта скорость живёт один подшаг и в движение не переходит */
-export const applyPushImpulse = (body, magnitude, x, y, z, rx, ry, rz) => {
+export const applyPushImpulse = (body, magnitude: number, x: number, y: number, z: number, rx: number, ry: number, rz: number) => {
   body.pushVx += x * body.inverseMass * magnitude;
   body.pushVy += y * body.inverseMass * magnitude;
   body.pushVz += z * body.inverseMass * magnitude;
@@ -55,7 +55,7 @@ export const applyPushImpulse = (body, magnitude, x, y, z, rx, ry, rz) => {
 };
 
 /** скорость сближения в точке касания вдоль оси */
-export const getRelativeSpeed = (contact, x, y, z) => {
+export const getRelativeSpeed = (contact: Contact, x: number, y: number, z: number) => {
   const bodyA = contact.a;
   const bodyB = contact.b;
   let relativeVx = bodyA.vx + bodyA.spinY * contact.offsetAz - bodyA.spinZ * contact.offsetAy - contact.surfaceVx;

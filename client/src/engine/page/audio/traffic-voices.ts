@@ -64,13 +64,13 @@ export function createTrafficVoices(context, output, loadClip) {
       tramVoice = { ...loop(clips.tram, panner), pan: panner.pan };
     }
     const pace = tram ? Math.min(1.3, tram.speed / 9) : 0;
-    const glide = (parameter, value) => parameter.setTargetAtTime(value, context.currentTime, TURN * 2);
+    const glide = (parameter, value: number) => parameter.setTargetAtTime(value, context.currentTime, TURN * 2);
     glide(tramVoice.gain, tram ? (1.5 * pace ** 1.2) / (1 + (tram.distance / 14) ** 1.6) : 0);
     glide(tramVoice.rate, 0.72 + 0.32 * pace);
     if (tram) glide(tramVoice.pan, tram.pan);
   };
 
-  return function update({ cars, tram, wetness = 0 }, dt) {
+  return function update({ cars, tram, wetness = 0 }, dt: number) {
     driveTram(tram);
     if (!clips['car-roll'] || !clips['car-wet'] || !clips['car-idle']) return;
     const heard = new Set(cars.map(({ car }) => car));
@@ -87,7 +87,7 @@ export function createTrafficVoices(context, output, loadClip) {
       }
       voice.distance = distance;
       const tone = carTone({ distance, speed, approach: voice.approach, isBig, seed: voice.seed });
-      const glide = (parameter, value) => parameter.setTargetAtTime(value, now, TURN);
+      const glide = (parameter, value: number) => parameter.setTargetAtTime(value, now, TURN);
       glide(voice.dry.gain, tone.roll * (1 - 0.8 * wetness));
       glide(voice.wet.gain, tone.roll * 1.2 * wetness);
       glide(voice.motor.gain, tone.motor);

@@ -82,7 +82,7 @@ export const solnceScene = {
       },
       1.35,
       1.7,
-      scene.paintTexture(270, 340, (ctx, width, height) => {
+      scene.paintTexture(270, 340, (ctx, width: number, height: number) => {
         ctx.scale(width / 400, height / 504);
         width = 400;
         height = 504;
@@ -234,7 +234,7 @@ export const solnceScene = {
     const overdoneBubble = createThoughtSign(scene, 'Пересидел', 2);
     const creamBubble = createThoughtSign(scene, 'Крем надо брать', 2.5);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 24);
         const time = Math.max(0, sceneTime);

@@ -146,7 +146,7 @@ const readGlb = (url) => {
   const headerLength = file.readUInt32LE(12);
   const gltf = JSON.parse(file.subarray(20, 20 + headerLength));
   const binary = file.subarray(28 + headerLength);
-  const read = (index) => {
+  const read = (index: number) => {
     const { bufferView, componentType, count, type, byteOffset = 0 } = gltf.accessors[index];
     const start = (gltf.bufferViews[bufferView].byteOffset ?? 0) + byteOffset;
     const Type = ARRAYS[componentType];
@@ -159,14 +159,14 @@ const readGlb = (url) => {
 
 const trianglesOf = ({ file, move, colors, part: whole, without = () => false }, parts, folder) => {
   const { gltf, read } = readGlb(new URL(`${file}.glb`, folder));
-  const joints = gltf.skins?.[0].joints.map((index) => gltf.nodes[index].name);
+  const joints = gltf.skins?.[0].joints.map((index: number) => gltf.nodes[index].name);
   return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
     const { name } = gltf.materials[material];
     if (colors[name] === null || (HOLLOW.has(name) && !colors[name])) return [];
     if (!PALETTE[name] && !colors[name]) throw new Error(`Нет цвета для материала ${name}`);
     const points = read(attributes.POSITION).map((point) => move([...point]));
     const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
-    const partOf = (vertex) => {
+    const partOf = (vertex: number) => {
       if (whole || !joints) return whole ?? 'frame';
       const joint = joints[owners[vertex][weights[vertex].indexOf(Math.max(...weights[vertex]))]];
       return joint in parts ? parts[joint] : 'frame';
@@ -186,13 +186,13 @@ const pack = ({ parts: joints, pieces, modules = {} }, folder) => {
     ...Object.entries(modules).flatMap(([part, piece]) => trianglesOf({ ...piece, part }, joints, folder)),
   ];
   const palette = [...new Set(triangles.map(({ color }) => color))];
-  const packed = (names) => Object.fromEntries(names.map((name) => {
+  const packed = (names: string[]) => Object.fromEntries(names.map((name) => {
     const own = triangles.filter(({ part }) => part === name);
-    const values = Int16Array.from(own.flatMap(({ color, points }) => [palette.indexOf(color), ...points.map((value) => Math.round(value * SCALE))]));
+    const values = Int16Array.from(own.flatMap(({ color, points }) => [palette.indexOf(color), ...points.map((value: number) => Math.round(value * SCALE))]));
     return [name, Buffer.from(values.buffer).toString('base64')];
   }));
   return { scale: SCALE, palette, parts: packed(['frame', 'slide', 'magazine']), ...(Object.keys(modules).length && { modules: packed(Object.keys(modules)) }) };
 };
 
-export const packGuns = (folder) =>
+export const packGuns = (folder: URL) =>
   JSON.stringify(Object.fromEntries(Object.entries(GUNS).map(([name, gun]) => [name, pack(gun, folder)])));

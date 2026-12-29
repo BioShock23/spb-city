@@ -42,7 +42,7 @@ export function createPlayerCar(game) {
   const fit = createBodyFit({ game, contacts, gatherCollision });
   hooks.crash.connect({
     gather: gatherCollision,
-    press: (x, y, radius) => {
+    press: (x: number, y: number, radius: number) => {
       const hit = pushCircleOut(contacts, x, y, radius);
       return [hit, contacts.pushX, contacts.pushY, contacts.hitOwner];
     },
@@ -68,7 +68,7 @@ export function createPlayerCar(game) {
   car.leave = placement.leave;
   car.stand = placement.findExitSpot;
   car.drop = placement.drop;
-  car.hit = (x, y, heading, ground = carState.g) => fit.hitAt(x, y, heading, ground);
+  car.hit = (x: number, y: number, heading: number, ground = carState.g) => fit.hitAt(x, y, heading, ground);
   car.step = createCarStep({ game, car, driving, contacts, gatherCollision, bodyFit: fit, view, sound });
 
   car.aimCamera = view.aimCamera;
@@ -85,7 +85,7 @@ export function createPlayerCar(game) {
 
   car.horn = sound.honk;
   car.stepSound = sound.step;
-  car.sigSet = (signalMode) => {
+  car.sigSet = (signalMode: number) => {
     car.turnSignal = car.turnSignal == signalMode ? 0 : signalMode;
     driving.hasSteeredIntoTurn = 0;
   };

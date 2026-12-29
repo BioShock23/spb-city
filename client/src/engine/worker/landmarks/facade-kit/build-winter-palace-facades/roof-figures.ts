@@ -3,7 +3,7 @@ import { statuePatina } from '../kit.ts';
 import { addRoofFigure } from '../../../../shared/landmarks/statues.ts';
 
 /** ваза на парапете */
-export const addUrn = (builder, x, y, z, scale, color = statuePatina) =>
+export const addUrn = (builder, x: number, y: number, z: number, scale: number, color = statuePatina) =>
   builder.lathe(
     x,
     y,
@@ -26,5 +26,5 @@ export const addUrn = (builder, x, y, z, scale, color = statuePatina) =>
   );
 
 /** статуя на парапете */
-export const addRoofStatue = (builder, x, y, z, statueHeight, color = statuePatina, pose = 0, material = 15) =>
+export const addRoofStatue = (builder, x: number, y: number, z: number, statueHeight: number, color = statuePatina, pose = 0, material = 15) =>
   addRoofFigure(builder, x, y, z, statueHeight, material, color, pose);

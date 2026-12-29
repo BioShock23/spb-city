@@ -12,7 +12,7 @@ const rearSample = [0, 0, 0, 0, 0];
 export const currentPath = (car) => car.currentPath || car.route[0];
 
 /** точка маршрута на расстоянии s от начала его первого пути */
-export const routePoint = (car, s, out) => {
+export const routePoint = (car, s: number, out?) => {
   let i = 0;
   const route = car.route;
   for (; i < route.length - 1 && s > route[i].len;) {
@@ -50,7 +50,7 @@ export const placeCar = (car) => {
 };
 
 /** плавно сдвигает машину вбок к нужному смещению от полосы */
-const shiftSideways = (car, dt) => {
+const shiftSideways = (car, dt: number) => {
   const maxStep = max(car.speed * 0.2, car.sirenYield ? 0.25 : 0.12) * dt;
   const step = clamp(car.targetShift - car.sideShift, -maxStep, maxStep);
   car.sideShift += step;
@@ -94,7 +94,7 @@ const locateOnRoute = (car) => {
 };
 
 /** продвигает машину по маршруту за шаг */
-export const advanceCar = (car, dt, flow) => {
+export const advanceCar = (car, dt: number, flow) => {
   car.routeDistance += car.speed * dt;
   if (!flow?.moving(car, dt) && (car.sideShift !== car.targetShift || car.shiftSpeed)) {
     shiftSideways(car, dt);

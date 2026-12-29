@@ -98,7 +98,7 @@ export function plantGreens({ greens, mappedTrees, originX, originY, isPlantable
       continue;
     }
     const spacing = green.kind == 3 ? 7.5 : 11;
-    const isInGreen = (x, y) => {
+    const isInGreen = (x: number, y: number) => {
       let inside = false;
       for (let i = 0, j = points.length - 2; i < points.length; j = i, i += 2) {
         if (

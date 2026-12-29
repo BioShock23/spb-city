@@ -8,7 +8,7 @@ const BAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART}"/></s
 
 const ACHE = 0.3;
 
-const create = (id, html) => Object.assign(document.createElement('div'), { id, innerHTML: html });
+const create = (id: string, html: string) => Object.assign(document.createElement('div'), { id, innerHTML: html });
 
 const createBar = () => {
   const bar = create('hp', BAR);
@@ -30,13 +30,13 @@ export const createScreen = () => {
   let shock = 0;
 
   return {
-    jolt(amount) {
+    jolt(amount: number) {
       shock = clamp(shock + amount / 40, 0.35, 1);
     },
     ache() {
       shock = Math.max(shock, ACHE);
     },
-    show(state, dt) {
+    show(state, dt: number) {
       shock *= Math.exp(-dt * 3.5);
       const { part, low, visible } = describeLife(state);
       bar.classList.toggle('on', visible);

@@ -2,16 +2,16 @@
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { cos, sin } from '../car-interior.ts';
 
-export const normalize = (vector) => {
+export const normalize = (vector: number[]) => {
   const magnitude = vectorLength(vector[0], vector[1], vector[2]) || 1;
   return [vector[0] / magnitude, vector[1] / magnitude, vector[2] / magnitude];
 };
 
-export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+export const cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-export const subtract = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const subtract = (a: number[], b: number[]) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
-export const addScaled = (base, offset, scale = 1) => [
+export const addScaled = (base: number[], offset: number[], scale = 1) => [
   base[0] + offset[0] * scale,
   base[1] + offset[1] * scale,
   base[2] + offset[2] * scale,

@@ -6,7 +6,7 @@ const { sin, cos, max, random } = Math;
 
 /** ставит кортеж на маршрут, освобождает ему место и добавляет впереди медленные машины, которые он обгонит */
 export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings }) => {
-  const placeCar = ([model, color, bigScale, longScale, wideScale], place, { route, leadS, followRoute }) => {
+  const placeCar = ([model, color, bigScale, longScale, wideScale]: number[], place: number, { route, leadS, followRoute }) => {
     const car = traffic.add(route[0], 0, {
       kind: model,
       colorSeed: color,
@@ -55,7 +55,7 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
   };
 
   /** попутные машины позади игрока, которым кортеж и так встретится */
-  const countCarsAhead = (heading) =>
+  const countCarsAhead = (heading: number[]) =>
     cars.filter(
       (car) =>
         !isInMotorcade(car) &&
@@ -72,7 +72,7 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
       isOnTramTrack(filler.x, filler.y)
     );
 
-  const addSlowCarsAhead = ({ arc, route, leadS }, leadDistance) => {
+  const addSlowCarsAhead = ({ arc, route, leadS }, leadDistance: number) => {
     let carsAhead = countCarsAhead(arcHeadings(arc)[0]);
     for (
       let offset = 145, attempts = 0;
@@ -102,7 +102,7 @@ export const createLaunch = ({ traffic, cars, player, isOnTramTrack, arcHeadings
     }
   };
 
-  return function launchConvoy(plan, leadDistance) {
+  return function launchConvoy(plan, leadDistance: number) {
     const convoy = motorcadeLineup.map((look, place) => placeCar(look, place, plan));
     clearPlace(convoy);
     cars.push(...convoy);

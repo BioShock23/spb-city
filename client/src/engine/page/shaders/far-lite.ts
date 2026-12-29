@@ -3,7 +3,7 @@ import { commonLibGlsl } from './common.ts';
 import { wallFragment } from './wall.ts';
 import { genericFragment } from './main.ts';
 
-const extractGlslFunction = (source, signature) => {
+const extractGlslFunction = (source: string, signature: string) => {
   const start = source.indexOf(signature);
   if (start < 0) {
     throw Error('pho_far: ' + signature);
@@ -24,13 +24,13 @@ const extractGlslFunction = (source, signature) => {
   );
 };
 
-const pickFacadeFunction = (signature) => extractGlslFunction(wallFragment, signature);
+const pickFacadeFunction = (signature: string) => extractGlslFunction(wallFragment, signature);
 
-const pickDetailFunction = (signature) => extractGlslFunction(genericFragment, signature);
+const pickDetailFunction = (signature: string) => extractGlslFunction(genericFragment, signature);
 
-const pickCommonFunction = (signature) => extractGlslFunction(commonLibGlsl, signature);
+const pickCommonFunction = (signature: string) => extractGlslFunction(commonLibGlsl, signature);
 
-const sliceBetween = (source, fromMarker, toMarker) => source.slice(source.indexOf(fromMarker), source.indexOf(toMarker));
+const sliceBetween = (source, fromMarker: string, toMarker: string) => source.slice(source.indexOf(fromMarker), source.indexOf(toMarker));
 
 const vertexLightingChunk = `
 #define PHL

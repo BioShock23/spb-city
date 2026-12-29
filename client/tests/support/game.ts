@@ -2,8 +2,8 @@
 /** Поддельная игра: ровная земля без домов и машин. Лишнее переопределяется через overrides, вызовы звука и частиц пишутся в журнал. */
 export const createGame = (overrides = {}) => {
   const log = [];
-  const record = (name) => (...args) => void log.push([name, ...args]);
-  const uniform = (value) => ({ value });
+  const record = (name: string) => (...args) => void log.push([name, ...args]);
+  const uniform = (value: number) => ({ value });
   const [near, far, fov, aspect] = [0.1, 1000, (60 * Math.PI) / 180, 16 / 9];
   const zoom = 1 / Math.tan(fov / 2);
   const game = {
@@ -35,7 +35,7 @@ export const createGame = (overrides = {}) => {
     freeAt: (x, y) => [x, y],
     streetAt: () => 'Невский проспект',
     placePlayer: record('tp'),
-    setMode(mode) {
+    setMode(mode: string) {
       log.push(['setMode', mode]);
       game.mode = mode;
     },

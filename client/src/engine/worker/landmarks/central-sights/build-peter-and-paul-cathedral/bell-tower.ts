@@ -20,7 +20,7 @@ export const addTowerBody = (builder) => {
 };
 
 /** два яруса с окнами и часы на четыре стороны */
-export const addTowerTiers = (builder, towerOrigin) => {
+export const addTowerTiers = (builder, towerOrigin: number[]) => {
   for (let turn = 0; turn < 4; turn++) {
     builder.at(towerOrigin[0], -towerOrigin[1], baseYaw + turn * 90);
     for (const [halfWidth, y, tierHeight, windowRadius, windowHeight] of [

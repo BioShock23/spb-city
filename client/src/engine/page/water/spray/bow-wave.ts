@@ -22,7 +22,7 @@ const buildBowGeometry = () => {
   return bowGeometry;
 };
 
-const hullHalfWidth = (z) => 1.24 * Math.sqrt(Math.max(0, Math.min(1, (3.8 - z) / 3)));
+const hullHalfWidth = (z: number) => 1.24 * Math.sqrt(Math.max(0, Math.min(1, (3.8 - z) / 3)));
 
 /** бурун и брызги у носа катера */
 export function createBowWave({ makeShader, scene, player, addDrop }) {
@@ -56,7 +56,7 @@ export function createBowWave({ makeShader, scene, player, addDrop }) {
   let travelled = 0;
   let spawnCarry = 0;
   const rand = Math.random;
-  const addSideSpray = (boatSpeed, speedShare, sinH, cosH, crestOffset, waterY, count) => {
+  const addSideSpray = (boatSpeed: number, speedShare: number, sinH: number, cosH: number, crestOffset: number, waterY: number, count: number) => {
     const side = rand() < 0.5 + smoothTurn * 0.3 ? -1 : 1;
     const along = 0.12 + rand() * 0.6;
     const z = crestOffset - along * 6.4;
@@ -76,7 +76,7 @@ export function createBowWave({ makeShader, scene, player, addDrop }) {
       isBigDrop ? 0.2 + rand() * 0.3 : 0.014 + rand() * rand() * 0.05,
     );
   };
-  const addSternSpray = (boatSpeed, waterLevel, sinH, cosH) => {
+  const addSternSpray = (boatSpeed: number, waterLevel: number, sinH: number, cosH: number) => {
     const across = (rand() - 0.5) * 1.1;
     addDrop(
       player.x - sinH * 4 + cosH * across,
@@ -88,7 +88,7 @@ export function createBowWave({ makeShader, scene, player, addDrop }) {
       rand() < 0.4 ? 0.2 + rand() * 0.25 : 0.03 + rand() * 0.05,
     );
   };
-  const sail = (dt, waterLevel, boatSpeed) => {
+  const sail = (dt: number, waterLevel: number, boatSpeed: number) => {
     const heading = player.boatYaw;
     const sinH = Math.sin(heading);
     const cosH = Math.cos(heading);

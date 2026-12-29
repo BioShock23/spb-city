@@ -219,7 +219,7 @@ export const morningDrillGag = {
     });
     const plasterDust = createPuffCloud(stage, 16, '#d8d2c4');
     const noteTextures = ['♪', '♫'].map((glyph) =>
-      stage.paintTexture(90, 90, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(90, 90, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.font = '900 84px Arial,sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 10;
@@ -254,7 +254,7 @@ export const morningDrillGag = {
     const encoreBubble = createThoughtSign(stage, 'Бис!', 1.4);
     const fireCue = createCueTrigger();
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 32;
         const unusedClock = clock;
         const isOrchestra = clock > 10.4 && clock < 25.6;

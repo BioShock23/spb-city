@@ -11,7 +11,7 @@ export function roadControls() {
 
   // Clearance for the pole and sign face. Include service roads and check
   // the actual deck height, so a street below a bridge does not block it.
-  function onRoad(roads,x,y,h) {
+  function onRoad(roads,x: number,y: number,h: number) {
     for (const road of roads) {
       if (road.roadClass>5) continue;
       const {points: p,w,z}=road;
@@ -51,13 +51,13 @@ export function roadControls() {
           if (sign!==r.rules.direction || -sign*Math.sign(dot)!==other.rules.direction) continue;
           const skew=Math.abs(dx*v-dy*u),align=len/2;
           const mid=(r.w-other.w)/4;
-          const fit=(c,w)=>ends.set(c,Math.min(ends.get(c)??Infinity,(w-skew*c[5]/2-.05)/align));
+          const fit=(c: number[],w: number)=>ends.set(c,Math.min(ends.get(c)??Infinity,(w-skew*c[5]/2-.05)/align));
           fit(a,dist/2+mid);
           fit(b,dist/2-mid);
         }
       }
     }
-    function mount(key,road,x,y,h,dx,dy,back,space=3.2) {
+    function mount(key: string,road,x: number,y: number,h,dx: number,dy: number,back: number,space=3.2) {
       const options=[];
       // Move only upstream and towards the sidewalk. Never jump to the
       // far side of the junction or the opposite side of the street.
@@ -76,7 +76,7 @@ export function roadControls() {
       for (const crossing of controls.crossings || []) {
         const [,x,y,h,a,span,,yellow,slope]=crossing;
         const dx=Math.cos(a),dy=Math.sin(a);
-        const vertex=(along,across)=>[x+dx*along-dy*across,y+dy*along+dx*across,h+slope*along];
+        const vertex=(along: number,across: number)=>[x+dx*along-dy*across,y+dy*along+dx*across,h+slope*along];
         const half=road.w/2-.22,b=span/2;
         const direction=road.rules?.direction ?? (road.isOneWay ? 1 : 0);
         let [lo,hi]=curb ? curb(x,y,h,dx,dy,b,half) : [-half,half];
@@ -95,7 +95,7 @@ export function roadControls() {
         mount('road_'+key,road,x,y,h,Math.cos(a),Math.sin(a),0,space);
     }
   }
-  function faces(road,x,y,d) {
+  function faces(road,x: number,y: number,d) {
     const signal=road.controls?.signals?.find(([a,b])=>Math.hypot(x-a,y-b)<.65);
     return !signal || signal[2]===d;
   }

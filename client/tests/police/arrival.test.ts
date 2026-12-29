@@ -12,7 +12,7 @@ const AROUND = [
 ];
 
 /** Каждый новый полицейский в момент появления. */
-const watchArrivals = (stand, seconds) => {
+const watchArrivals = (stand, seconds: number) => {
   const [known, arrivals] = [new Set(), []];
   stand.run(seconds, (time) => {
     for (const cop of stand.cops()) {
@@ -91,7 +91,7 @@ test('Arrival_OpenGround_IsBehindPlayerNotCloseAndApart', async () => {
   for (const { away, ahead, gaps } of arrivals) {
     assert.ok(away > 20 && away < 60, `${away}`);
     assert.ok(ahead / away <= 0.46, `${ahead / away}`);
-    assert.ok(gaps.every((gap) => gap > 4.8), `${gaps}`);
+    assert.ok(gaps.every((gap: number) => gap > 4.8), `${gaps}`);
   }
 });
 
@@ -150,7 +150,7 @@ test('Arrival_PlayerHiddenForEightSeconds_StopsReinforcement', async () => {
   assert.equal(stand.cops().length, 0);
 });
 
-const besieged = async (level) => {
+const besieged = async (level: number) => {
   const stand = await createPoliceStand();
   stand.wantedLevel(level);
   stand.run(20);

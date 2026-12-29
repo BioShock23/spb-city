@@ -149,7 +149,7 @@ export const bayViewGag = {
         );
       }
     });
-    const viewTexture = stage.paintTexture(620, 360, (ctx, canvasWidth, canvasHeight) => {
+    const viewTexture = stage.paintTexture(620, 360, (ctx, canvasWidth: number, canvasHeight: number) => {
       const skyGradient = ctx.createLinearGradient(0, 0, 0, canvasHeight);
       skyGradient.addColorStop(0, '#5fb8ef');
       skyGradient.addColorStop(0.5, '#d8f0f8');
@@ -325,7 +325,7 @@ RESIDENCE`,
     const fireCue = createCueTrigger();
     const clickerGrip = handPoses.grip(0, [-0.25, 1.14, 0.3], [0.1, 0.5, 0.85], [1, 0.1, 0]);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 34;
         const elapsed = Math.max(0, time);
         const fall = clock < 8.4 ? 0 : clampUnit((clock - 8.4) / 0.95);

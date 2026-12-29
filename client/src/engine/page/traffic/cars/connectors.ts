@@ -11,7 +11,7 @@ const handleFactors = [0.36, 0.5, 0.7, 0.95];
 const connectorKey = (fromLane, toLane) => fromLane.id * 1048576 + toLane.id;
 
 /** дуга поворота между двумя точками: если выходит слишком круто, перебирает более длинные рычаги */
-const fitTurnLine = (start, end, crossSine, dotCos) => {
+const fitTurnLine = (start: number[], end: number[], crossSine: number, dotCos: number) => {
   const startDir = [start[3], start[4]];
   const endDir = [end[3], end[4]];
   const dx = end[0] - start[0];

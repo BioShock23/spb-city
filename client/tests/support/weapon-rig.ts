@@ -76,7 +76,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const speaker = createSpeaker();
   const game = createGame({ freeAt: () => null, sceneManager: { entries: [] }, roofWalker: { surfaceHeight: () => NO_ROOF }, ...overrides });
   Object.assign(game.citySound, { audioContext: speaker.context, out: {}, ouch: (...args) => game.log.push(['SN.ouch', ...args]) });
-  const lockPointer = (element) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
+  const lockPointer = (element: HTMLBodyElement) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
   lockPointer(document.body);
   const witnessed = [];
   const shots = [];
@@ -84,14 +84,14 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const { startWeapon } = await loadWeapon();
   const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits, quiet) => shots.push({ name, hits, quiet }), guests, askCrate, outfit, battle });
 
-  const frames = (count, each = () => {}) => {
+  const frames = (count: number, each = () => {}) => {
     for (let i = 0; i < count; i++) {
       each(i);
       game.sharedUniforms.uTime.value += 1 / 60;
       clock.frame();
     }
   };
-  const seconds = (time, each) => frames(Math.round(time * 60), each);
+  const seconds = (time: number, each?) => frames(Math.round(time * 60), each);
   const send = (event, target = document.body) => {
     target.dispatchEvent(event);
     return event;
@@ -112,13 +112,13 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
     game, weapon, gl, clock, document, witnessed, shots, lockPointer, frames, seconds, send, press, lift, sounds,
     speaker: speaker.context,
     find: (selector) => document.querySelector(selector),
-    key: (code, options, target) => send(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...options }), target),
+    key: (code, options?, target?) => send(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...options }), target),
     click() {
       press();
       frames(1);
       lift();
     },
-    wheel(deltaY, timeStamp) {
+    wheel(deltaY, timeStamp: number) {
       const event = new WheelEvent('wheel', { deltaY, bubbles: true });
       Object.defineProperty(event, 'timeStamp', { value: timeStamp });
       send(event);
@@ -139,7 +139,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
       return { floor: instancesOf(floor), walls: instancesOf(walls), crates, shells };
     },
     /** Берёт оружие заново, ждёт, пока оно поднимется, и начинает журналы с чистого листа. */
-    arm(name) {
+    arm(name: string) {
       if (weapon.state.name === name) weapon.select(name);
       weapon.select(name);
       seconds(1);

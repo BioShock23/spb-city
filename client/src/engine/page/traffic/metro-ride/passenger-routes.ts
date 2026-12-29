@@ -4,7 +4,7 @@ import { trainDoorPositions } from '../metro-station/kit.ts';
 
 const { random } = Math;
 
-export const randomDoorZ = (side) => trainDoorPositions[(2 + random() * 20) | 0] * side;
+export const randomDoorZ = (side: number) => trainDoorPositions[(2 + random() * 20) | 0] * side;
 
 export const chooseWaitingSpot = (metro, waiter) => {
   waiter.g = random() < 0.5 ? 1 : -1;
@@ -14,7 +14,7 @@ export const chooseWaitingSpot = (metro, waiter) => {
 };
 
 /** ближайший проход между колоннами */
-const snapToGap = (aroundZ) =>
+const snapToGap = (aroundZ: number) =>
   -54 + 12 * Math.max(0, Math.min(9, Math.round((aroundZ + 54) / 12 + (random() - 0.5) * 0.6))) + (random() - 0.5) * 1.1;
 
 /** путь от входа к месту ожидания */

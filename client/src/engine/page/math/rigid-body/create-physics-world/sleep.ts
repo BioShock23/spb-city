@@ -1,6 +1,6 @@
 // @ts-nocheck
 /** запоминает положение начала шага: между ним и концом шага кадр рисует тело плавно */
-export const rememberPose = (body) => {
+export const rememberPose = (body: RigidBody) => {
   body.previousX = body.x;
   body.previousY = body.y;
   body.previousZ = body.z;
@@ -11,7 +11,7 @@ export const rememberPose = (body) => {
 };
 
 /** усыпляет тело, пролежавшее полсекунды; при толчее порог движения выше. Улетевшее из мира выключает */
-export const settleBody = (body, isCrowded) => {
+export const settleBody = (body: RigidBody, isCrowded: boolean) => {
   const motion =
     body.vx * body.vx +
     body.vy * body.vy +

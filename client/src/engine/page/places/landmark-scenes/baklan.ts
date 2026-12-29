@@ -184,7 +184,7 @@ export const baklanScene = {
       }
     });
     return {
-      tick(time) {
+      tick(time: number) {
         const sceneTime = Math.max(0, time);
         const cycleTime = sceneTime % 19;
         const isPecking = cycleTime > 1.5 && cycleTime < 8.5;
@@ -238,7 +238,7 @@ export const baklanScene = {
             {
               ...namedPoses.relax,
               head: [-30, 0, 0],
-              rightArm: blendPoses(namedPoses.relax, namedPoses.point, smoothStepPose(sceneTime, 2, 3)).rightArm.map((angle, axis) =>
+              rightArm: blendPoses(namedPoses.relax, namedPoses.point, smoothStepPose(sceneTime, 2, 3)).rightArm.map((angle: number, axis) =>
                 axis ? angle : angle * 1.5,
               ),
               rightElbow: 6,

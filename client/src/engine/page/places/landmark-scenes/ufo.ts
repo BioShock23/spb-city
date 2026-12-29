@@ -141,7 +141,7 @@ export const ufoScene = {
         for (let i = 0; i < 14; i++) {
           const angle = (i / 14) * 3.1416;
           const nextAngle = ((i + 1) / 14) * 3.1416;
-          const glowAt = (angle) => 0.1 + 0.2 * (1 - Math.sin(angle));
+          const glowAt = (angle: number) => 0.1 + 0.2 * (1 - Math.sin(angle));
           const beamColor = [0.5, 1, 0.68];
           addGradientPolygon(
             painter,
@@ -296,7 +296,7 @@ export const ufoScene = {
       ),
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = Math.max(0, time) % 41;
         const sceneTime = time < 0 ? time : cycleTime < 15 ? cycleTime : cycleTime < 20 ? 15 : cycleTime < 35 ? 35 - cycleTime : 0;
         const shownTime = Math.max(0, sceneTime);

@@ -3,7 +3,7 @@ import { archOutline } from '../../facade-kit/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 
 /** контур стрельчатой арки */
-const pointedArch = (x, y, width, height, archRise) => {
+const pointedArch = (x: number, y: number, width: number, height: number, archRise: number) => {
   const outline = [
     [x - width / 2, y],
     [x + width / 2, y],

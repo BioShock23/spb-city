@@ -10,7 +10,7 @@ export function buildBolshoyDom(builder) {
   const portalColor = [92, 78, 74];
   const plinthColor = [126, 108, 102];
   const pilasterColor = [178, 158, 144];
-  const addWing = (from, to, wing) => {
+  const addWing = (from: number[], to: number[], wing) => {
     const {
       wallHeight,
       wallColor,
@@ -64,7 +64,7 @@ export function buildBolshoyDom(builder) {
     }
     return wingLength;
   };
-  const addWingAlias = (from, to, wing) => addWing(from, to, wing);
+  const addWingAlias = (from: number[], to: number[], wing) => addWing(from, to, wing);
   addWingAlias([1863.4, 1096], [1861.2, 1062.4], {
     wallHeight: 30.4,
     wallColor: darkGranite,

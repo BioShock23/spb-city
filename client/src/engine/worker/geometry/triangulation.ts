@@ -14,7 +14,7 @@ let linkedRingCount = 0;
 let linkedPointCount = 0;
 
 /** earcut: треугольники по полигону с дырами */
-export function triangulate(coords, holeIndices, dim = 2) {
+export function triangulate(coords, holeIndices?, dim = 2) {
   const hasHoles = holeIndices && holeIndices.length;
   const outerLength = hasHoles ? holeIndices[0] * dim : coords.length;
   if (steinerPoints.size) {
@@ -62,7 +62,7 @@ export function triangulate(coords, holeIndices, dim = 2) {
   return triangles;
 }
 
-function linkRing(coords, start, end, dim, clockwise) {
+function linkRing(coords, start: number, end: number, dim: number, clockwise: boolean) {
   let last = null;
   const ringArea = signedArea(coords, start, end, dim);
   linkedRingCount += clockwise ? Math.abs(ringArea) : -Math.abs(ringArea);
@@ -109,7 +109,7 @@ function filterPoints(start, end = start) {
 }
 
 /** отрезает уши, пока кольцо не кончится */
-function earcutLinked(ear, triangles, minX, minY, invSize) {
+function earcutLinked(ear, triangles, minX: number, minY: number, invSize: number) {
   if (invSize) {
     indexByZOrder(ear, minX, minY, invSize);
   }
@@ -195,7 +195,7 @@ function isEar(ear) {
 }
 
 /** проверка уха по соседям в z-порядке */
-function isEarHashed(ear, minX, minY, invSize) {
+function isEarHashed(ear, minX: number, minY: number, invSize: number) {
   const a = ear.prev;
   const b = ear;
   const c = ear.next;
@@ -286,7 +286,7 @@ function splitEarcut(start) {
 let areBlocksIndexed = false;
 
 /** присоединяет все дыры к внешнему кольцу */
-function eliminateHoles(coords, holeIndices, outerNode, dim) {
+function eliminateHoles(coords, holeIndices, outerNode, dim: number) {
   const queue = [];
   for (let i = 0, holeCount = holeIndices.length; i < holeCount; i++) {
     const start = holeIndices[i] * dim;
@@ -336,7 +336,7 @@ const blockStarts = [];
 
 const blockStops = [];
 
-function resetBlockIndex(vertexCount, holeCount) {
+function resetBlockIndex(vertexCount: number, holeCount: number) {
   const blockCapacity = Math.ceil((vertexCount + 2 * holeCount) / EDGES_PER_BLOCK) + holeCount + 2;
   if (blockBoxes.length < blockCapacity * 4) {
     blockBoxes = new Float64Array(blockCapacity * 4);
@@ -397,7 +397,7 @@ function growBlockBox(node, other) {
   }
 }
 
-function liveBlockStop(block) {
+function liveBlockStop(block: number) {
   let node = blockStops[block];
   for (; node.prev.next !== node;) {
     node = node.next;
@@ -406,7 +406,7 @@ function liveBlockStop(block) {
   return node;
 }
 
-function liveBlockStart(block) {
+function liveBlockStart(block: number) {
   let node = blockStarts[block];
   for (; node.prev.next !== node;) {
     node = node.next;
@@ -494,7 +494,7 @@ let sortKeysScratch = new Uint32Array(0);
 
 const radixCounts = new Uint32Array(256);
 
-function indexByZOrder(start, minX, minY, invSize) {
+function indexByZOrder(start, minX: number, minY: number, invSize: number) {
   let node = start;
   let count = 0;
   do {
@@ -518,7 +518,7 @@ function indexByZOrder(start, minX, minY, invSize) {
 }
 
 /** сортирует узлы по z вставками или поразрядно */
-function sortNodesByZ(count) {
+function sortNodesByZ(count: number) {
   if (count <= 32) {
     for (let i = 1; i < count; i++) {
       const node = zOrderNodes[i];
@@ -546,7 +546,7 @@ function sortNodesByZ(count) {
   radixPass(count, zOrderScratch, sortKeysScratch, zOrderNodes, sortKeysTriangulation, 24);
 }
 
-function radixPass(count, sourceNodes, sourceKeys, targetNodes, targetKeys, shift) {
+function radixPass(count: number, sourceNodes, sourceKeys, targetNodes, targetKeys, shift: number) {
   radixCounts.fill(0);
   for (let i = 0; i < count; i++) {
     radixCounts[(sourceKeys[i] >>> shift) & 255]++;
@@ -565,7 +565,7 @@ function radixPass(count, sourceNodes, sourceKeys, targetNodes, targetKeys, shif
   }
 }
 
-function zOrder(x, y, minX, minY, invSize) {
+function zOrder(x: number, y: number, minX: number, minY: number, invSize: number) {
   x = ((x - minX) * invSize) | 0;
   y = ((y - minY) * invSize) | 0;
   x = (x | (x << 8)) & 16711935;
@@ -591,7 +591,7 @@ function leftmostNode(start) {
   return leftmost;
 }
 
-function pointInTriangle(ax, ay, bx, by, cx, cy, x, y) {
+function pointInTriangle(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, x: number, y: number) {
   return (
     (cx - x) * (ay - y) >= (ax - x) * (cy - y) && (ax - x) * (by - y) >= (bx - x) * (ay - y) && (bx - x) * (cy - y) >= (cx - x) * (by - y)
   );
@@ -705,7 +705,7 @@ function splitRing(a, b) {
   return b2;
 }
 
-function insertNode(index, x, y, last) {
+function insertNode(index: number, x, y, last) {
   const node = createNode(index, x, y);
   if (last) {
     node.next = last.next;
@@ -733,7 +733,7 @@ function removeNode(node) {
   }
 }
 
-function createNode(index, x, y) {
+function createNode(index: number, x, y) {
   return {
     pointIndex: index,
     x,
@@ -746,7 +746,7 @@ function createNode(index, x, y) {
   };
 }
 
-function signedArea(coords, start, end, dim) {
+function signedArea(coords: number[], start: number, end: number, dim: number) {
   const originY = coords[start + 1];
   let sum = 0;
   for (let i = start, j = end - dim; i < end; i += dim) {

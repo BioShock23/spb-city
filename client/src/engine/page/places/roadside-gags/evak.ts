@@ -20,7 +20,7 @@ export const evakScene = {
   r: 34,
   note: 'Встал под знак — уехал. Правила для всех, даже для тех, кто приехал увозить.',
   build(stage) {
-    const addTowTruck = (bone, color) =>
+    const addTowTruck = (bone, color: string) =>
       stage.mesh(
         {
           bone,
@@ -215,7 +215,7 @@ export const evakScene = {
     const whoseBelowBubble = createThoughtSign(stage, 'А чей снизу?', 2.2);
     const fineTakeItBubble = createThoughtSign(stage, 'Ладно, забирай', 2.5);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 30);
         const clock = clampNonNegative(time);
         const lift = smoothStepPose(clock, 2, 5.4);
@@ -238,7 +238,7 @@ export const evakScene = {
                 : lerp(raisedY, groundY, lowerBack);
         const loadZ = clock < 18.2 ? lerp(1.15, -2.2, carryOver) : lerp(-2.2, 1.15, carryBack);
         const hanging = clampUnit(Math.min(lift, 1 - lower) + Math.min(liftBack, 1 - lowerBack));
-        const dampedSwing = (elapsed, amplitude, unused) =>
+        const dampedSwing = (elapsed: number, amplitude: number, unused: number) =>
           elapsed < 0 ? 0 : amplitude * Math.exp(-elapsed * 0.55) * Math.sin(elapsed * 2.7);
         const swingPitch =
           hanging *
@@ -261,7 +261,7 @@ export const evakScene = {
         const sinRoll = Math.sin(swingRoll * DEGREE);
         const cosPitch = Math.cos(swingPitch * DEGREE);
         const sinPitch = -Math.sin(swingPitch * DEGREE);
-        const loadToScene = (x, y, z = 0) => {
+        const loadToScene = (x: number, y: number, z = 0) => {
           const rolledX = x * cosRoll - y * sinRoll;
           const rolledY = x * sinRoll + y * cosRoll;
           return [anchorX + rolledX, loadY + rolledY * cosPitch - z * sinPitch, swungZ + rolledY * sinPitch + z * cosPitch];

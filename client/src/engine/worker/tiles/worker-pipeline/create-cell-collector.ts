@@ -2,10 +2,10 @@
 import { MERGED_MESH_PARAMS, releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { splitByCells, weldAndSimplify } from '../../geometry/mesh-processing.ts';
 
-const clampInt16 = (amount) => (amount > 32767 ? 32767 : amount < -32767 ? -32767 : Math.round(amount));
+const clampInt16 = (amount: number) => (amount > 32767 ? 32767 : amount < -32767 ? -32767 : Math.round(amount));
 
 /** принимает меши и раскладывает по клеткам в упакованном виде */
-export function createCellCollector(meshIndex) {
+export function createCellCollector(meshIndex: number) {
   const cells = new Map();
   const { unitSize: scale, originY: baseY } = MERGED_MESH_PARAMS;
   let remap = new Int32Array(1 << 18).fill(-1);
@@ -21,7 +21,7 @@ export function createCellCollector(meshIndex) {
     }
     const sources = new Uint32Array(indexCount);
     const shifted = new Map();
-    const uvShifts = [];
+    const uvShifts: number[][] = [];
     let count = 0;
     const packedSets = indexSets.map((indices) => {
       const mapped = new Uint32Array(indices.length);
@@ -123,7 +123,7 @@ export function createCellCollector(meshIndex) {
         MERGED_MESH_PARAMS.simplifyTolerances.slice(0, 2),
         cellCollectorScratch,
       );
-      const cellAt = (vertex) => {
+      const cellAt = (vertex: number) => {
         const offset = vertex * 4;
         const cellX = Math.floor(mesh.positions[offset] / 180);
         const cellZ = Math.floor(mesh.positions[offset + 2] / 180);

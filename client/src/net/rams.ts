@@ -18,7 +18,7 @@ export const createRams = ({ game, crash, health, numberOf, bodyOf, nudge, send,
   let waiting = new Map();
 
   const keyOf = (car, { target, officer }) => `${car}:${target}:${officer}`;
-  const isFresh = (moments, key) => clock() - (moments.get(key) ?? -Infinity) < SAME_BLOW;
+  const isFresh = (moments, key: string) => clock() - (moments.get(key) ?? -Infinity) < SAME_BLOW;
   const carOf = (body) => (body ? numberOf(body) : 0);
 
   const shovePlayer = (push) => {

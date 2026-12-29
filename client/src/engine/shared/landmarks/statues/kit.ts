@@ -1,9 +1,9 @@
 // @ts-nocheck
 import { vectorLength } from '../../math/vector-length.ts';
 
-const statueMaterialCode = (material) => (material == 23 || material == 35 ? 35 : 34);
+const statueMaterialCode = (material: number) => (material == 23 || material == 35 ? 35 : 34);
 
-export const withPlacement = (builder, x, y, turn, build) => {
+export const withPlacement = (builder, x: number, y: number, turn: number, build) => {
   const saved = [builder.originX, builder.originY, builder.a, builder.cosAngle, builder.sinAngle];
   const worldPoint = builder.w(x, y);
   builder.originX = worldPoint[0];
@@ -17,7 +17,7 @@ export const withPlacement = (builder, x, y, turn, build) => {
 };
 
 /** перо крыла: двусторонняя лопасть */
-export const addFeather = (builder, base, tip, width, normal, color, material, spread = 2) => {
+export const addFeather = (builder, base: number[], tip: number[], width: number, normal: number[], color: number, material: number[], spread = 2) => {
   const axis = [0, 1, 2].map((i) => tip[i] - base[i]);
   const featherLength = vectorLength(...axis) || 1;
   const direction = axis.map((component) => component / featherLength);
@@ -26,7 +26,7 @@ export const addFeather = (builder, base, tip, width, normal, color, material, s
     direction[2] * normal[0] - direction[0] * normal[2],
     direction[0] * normal[1] - direction[1] * normal[0],
   ];
-  const pointAt = (along, across, lift) =>
+  const pointAt = (along: number, across: number, lift: number) =>
     [0, 1, 2].map((i) => base[i] + axis[i] * along + side[i] * width * across + normal[i] * lift * width);
   for (const face of [1, -1]) {
     const outline = [pointAt(0, 0, 0.1), pointAt(0.25, face * 0.85, 0), pointAt(0.8, face * 1, 0), pointAt(1, 0, 0), pointAt(0.6, 0, 0.28)];
@@ -51,10 +51,10 @@ export const addFeather = (builder, base, tip, width, normal, color, material, s
 };
 
 /** крыло из трёх рядов перьев и кости */
-export const addWing = (builder, root, side, span, raise, color, material, isLow) => {
+export const addWing = (builder, root, side: number, span: number, raise: number, color: number, material: number[], isLow: number) => {
   const _unused = [-0.35, 0.1, side * 0 - 0];
   const featherCount = isLow ? 6 : 11;
-  const spinePoint = (t) => [
+  const spinePoint = (t: number) => [
     root[0] - span * (0.16 + 0.32 * t),
     root[1] + span * (raise * Math.sin((Math.min(1, t * 1.5) * Math.PI) / 2) - 0.25 * t * t),
     root[2] + side * span * (0.12 + 0.68 * t),
@@ -106,7 +106,7 @@ export const addWing = (builder, root, side, span, raise, color, material, isLow
 };
 
 /** построители трубы и шара в масштабе фигуры */
-export const createFigureKit = (builder, baseY, scale, color, material, isLow) => {
+export const createFigureKit = (builder, baseY: number, scale: number, color: number, material: number[], isLow?) => {
   const armorMaterial = statueMaterialCode(color);
   const scaleRings = (rings) => rings.map(([x, y, z, rx, rz]) => [x * scale, baseY + y * scale, z * scale, rx * scale, (rz ?? rx) * scale]);
   return {
@@ -118,7 +118,7 @@ export const createFigureKit = (builder, baseY, scale, color, material, isLow) =
         sub: isLow ? 1 : subdivisions,
         uRepeats: uvMode,
       }),
-    addBall: (x, y, z, radiusX, radiusY, radiusZ, segments = 8) => {
+    addBall: (x: number, y: number, z: number, radiusX: number, radiusY: number, radiusZ: number, segments = 8) => {
       const profile = [];
       const stacks = isLow ? 4 : 6;
       if (isLow) {
@@ -138,7 +138,7 @@ export const createFigureKit = (builder, baseY, scale, color, material, isLow) =
 };
 
 /** шея, голова, нос, волосы, борода и венок */
-export const addHead = (kit, color, options, offsetY = 0, offsetX = 0) => {
+export const addHead = (kit, color: number[], options, offsetY = 0, offsetX = 0) => {
   const { addTube: tube, addBall: ball, armorMaterial } = kit;
   tube(
     [
@@ -214,4 +214,4 @@ export const addHead = (kit, color, options, offsetY = 0, offsetX = 0) => {
   }
 };
 
-export const isLowDetail = (options, height) => options.isLowDetail ?? (height > 12 ? 1 : 0);
+export const isLowDetail = (options, height: number) => options.isLowDetail ?? (height > 12 ? 1 : 0);

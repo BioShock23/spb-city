@@ -8,7 +8,7 @@ import { stepScenes } from '../support/police-scenes.ts';
 import { createWorld } from '../support/world.ts';
 
 const OWNER = 7;
-const officer = (number, at, extra = {}, health = 100) => ({
+const officer = (number: number, at: number, extra = {}, health = 100) => ({
   number, health, motion: { at, mode: 'walk', weapon: 'pistol', x: 5, y: 10, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0, ...extra },
 });
 
@@ -19,7 +19,7 @@ const createStand = () => {
   game.citySound.siren = () => stand.sirens++;
   stand.officers = createOfficers(game, { onKill: () => stand.killed++, local: () => stand.now });
   stand.send = (list) => stand.officers.receive({ id: OWNER, officers: list });
-  stand.run = (seconds) => {
+  stand.run = (seconds: number) => {
     for (let i = 0; i < seconds * 20; i++) {
       stand.now += 50;
       stepScenes(game);

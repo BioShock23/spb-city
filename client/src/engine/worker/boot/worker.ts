@@ -43,7 +43,7 @@ onmessage = (incoming) => {
           ...message.landmarkRequest,
           prof: makeHeightProfile(message.landmarkRequest.bridgeProfile),
         },
-        (data, transfer) => postMessage(data, transfer),
+        (data, transfer: string) => postMessage(data, transfer),
       ).catch((error) =>
         postMessage({
           error: String((error && error.message) || error),
@@ -81,7 +81,7 @@ onmessage = (incoming) => {
       workerCityState.workerCity.paths = null;
       workerCityState.pathsByTile = createGridIndex(
         patches.count,
-        (i) => {
+        (i: number) => {
           let minX = 1000000000;
           let minY = 1000000000;
           let maxX = -1000000000;
@@ -97,7 +97,7 @@ onmessage = (incoming) => {
           return [minX, minY, maxX, maxY];
         },
         4,
-        (i) => ({
+        (i: number) => ({
           kind: patches.types[i],
           path: patches.coordinates.subarray(patches.a[i], patches.a[i + 1]),
         }),
@@ -121,18 +121,18 @@ onmessage = (incoming) => {
       const positions = new Float32Array(nodeCount * 2);
       const types = new Uint8Array(nodeCount);
       const extras = new Uint16Array(nodeCount);
-      nodes.forEach((node, i) => {
+      nodes.forEach((node: number[], i: number) => {
         types[i] = node[0];
         positions[i * 2] = node[1];
         positions[i * 2 + 1] = node[2];
         extras[i] = node[3];
       });
-      workerCityState.workerCity.streetNodes = nodes.filter((node) => node[0] == 4);
+      workerCityState.workerCity.streetNodes = nodes.filter((node: number[]) => node[0] == 4);
       workerCityState.pointsByTile = createGridIndex(
         nodeCount,
-        (i) => [positions[i * 2], positions[i * 2 + 1], positions[i * 2], positions[i * 2 + 1]],
+        (i: number) => [positions[i * 2], positions[i * 2 + 1], positions[i * 2], positions[i * 2 + 1]],
         1,
-        (i) => [types[i], positions[i * 2], positions[i * 2 + 1], extras[i]],
+        (i: number) => [types[i], positions[i * 2], positions[i * 2 + 1], extras[i]],
       );
     }
     workerCityState.lampsByTile = bucketByGrid(workerCityState.workerCity.pointsOfInterest, (item) => [item[0], item[1]], 1);

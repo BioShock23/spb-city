@@ -11,7 +11,7 @@ const { createClothSim } = await load('src/engine/page/props/cloth.ts');
 const LAUNDRY = [11, 62, -40, 0.4, 0.3];
 const BANNER = [12, 77, -56, Math.PI / 2, 0.71];
 
-const hang = (mock, options) => {
+const hang = (mock, options?) => {
   const street = createLooseStreet(mock, { spots: [LAUNDRY, BANNER], ...options });
   const flaps = [];
   const bodies = [];

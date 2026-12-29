@@ -7,7 +7,7 @@ export const createStarsPlace = () => {
   const touch = matchMedia('(pointer:coarse)');
   let wait = 0;
   return {
-    step(dt) {
+    step(dt: number) {
       wait -= dt;
       if (wait > 0 || !touch.matches) return;
       const { bottom } = modes.getBoundingClientRect();

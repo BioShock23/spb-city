@@ -26,7 +26,7 @@ const AVENUES_WITH_OLD_HOUSES = [
 ];
 
 /** зовёт apply для домов, чей контур начинается в этой точке */
-const forBuildingAt = (buildings, x, y, apply) => {
+const forBuildingAt = (buildings, x: number, y: number, apply) => {
   for (let building = 0; building < buildings.count; building++) {
     const firstPoint = buildings.ring[buildings.firstRing[building]];
     if (Math.abs(buildings.pointX[firstPoint] - x) < 0.3 && Math.abs(buildings.pointY[firstPoint] - y) < 0.3) {
@@ -62,10 +62,10 @@ export const flattenRoofBases = (buildings) => {
 export const fixShopsAndStyles = (buildings) => {
   buildings.noShops = new Uint8Array(buildings.count);
   for (const [x, y] of [...paintedBuildings[0].slice(1), ...PLACES_WITHOUT_SHOPS]) {
-    forBuildingAt(buildings, x, y, (building) => (buildings.noShops[building] = 1));
+    forBuildingAt(buildings, x, y, (building: number) => (buildings.noShops[building] = 1));
   }
   for (const [x, y, style] of PLACES_WITH_STYLE) {
-    forBuildingAt(buildings, x, y, (building) => (buildings.style[building] = style));
+    forBuildingAt(buildings, x, y, (building: number) => (buildings.style[building] = style));
   }
 };
 
@@ -74,13 +74,13 @@ export const paintBuildings = ({ buildings, palette }) => {
   for (const [color, ...spots] of paintedBuildings) {
     palette.push(color);
     for (const [x, y] of spots) {
-      forBuildingAt(buildings, x, y, (building) => (buildings.wallColorIndex[building] = palette.length));
+      forBuildingAt(buildings, x, y, (building: number) => (buildings.wallColorIndex[building] = palette.length));
     }
   }
 };
 
 /** правит один дом по записи: цвет, высота, вид, крыша */
-const applyOverride = ({ buildings, palette }, building, override) => {
+const applyOverride = ({ buildings, palette }, building: number, override) => {
   const [, , wallColor, heightFix, style, roofColor, isFlatRoof, hasNoRoofDetails] = override;
   const paletteIndex = (color) => {
     const found = palette.findIndex((entry) => entry[0] == color[0] && entry[1] == color[1] && entry[2] == color[2]);
@@ -114,7 +114,7 @@ export const applyBuildingOverrides = (city) => {
   const { buildings } = city;
   const overrides = new Map();
   const xMask = new Uint8Array(4096);
-  const spotKey = (x, y) => Math.round(x * 5) * 65536 + Math.round(y * 5);
+  const spotKey = (x: number, y: number) => Math.round(x * 5) * 65536 + Math.round(y * 5);
   for (const override of buildingOverrides) {
     overrides.set(spotKey(override[0], override[1]), override);
     xMask[Math.round(override[0] * 5) & 4095] = 1;

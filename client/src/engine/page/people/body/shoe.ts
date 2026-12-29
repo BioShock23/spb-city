@@ -29,7 +29,7 @@ const shoeProfiles = {
 };
 
 /** обувь: кроссовки, туфли, каблуки, сапоги */
-export function addShoe(builder, side, person, isLowDetail) {
+export function addShoe(builder: SkinMeshBuilder, side: number, person, isLowDetail: boolean) {
   const shoeKind = person.shoe || 'sneak';
   const bones = [side > 0 ? 11 : 12, side > 0 ? 11 : 12, 0];
   const footX = side * 0.098;
@@ -39,8 +39,8 @@ export function addShoe(builder, side, person, isLowDetail) {
   const profile = shoeProfiles[shoeKind == 'sneak' || isBoot ? 'sneak' : 'shoe'];
   const sections = isLowDetail ? [0, 2, 4, 6, 7, 9].map((i) => profile[i]) : profile;
   const soleHeight = shoeKind == 'heel' ? 0.007 : isBoot ? 0.026 : shoeKind == 'shoe' ? 0.014 : 0.024;
-  const getHeelLift = (z) => (shoeKind == 'heel' ? 0.048 * smoothStep(0.085, -0.015, z) : 0);
-  const getFootX = (z) => footX + side * 0.005 * smoothStep(0.03, 0.15, z);
+  const getHeelLift = (z: number) => (shoeKind == 'heel' ? 0.048 * smoothStep(0.085, -0.015, z) : 0);
+  const getFootX = (z: number) => footX + side * 0.005 * smoothStep(0.03, 0.15, z);
   const sides = isLowDetail ? 6 : 9;
   const isSneaker = shoeKind == 'sneak';
   builder.skin(
@@ -79,7 +79,7 @@ export function addShoe(builder, side, person, isLowDetail) {
       .reverse()
       .map(([x, z]) => [-x, z]),
   ];
-  const makeSoleRing = (y, widthFactor) =>
+  const makeSoleRing = (y: number, widthFactor: number) =>
     soleLoop.map(([x, z]) => [getFootX(z) + x * widthFactor, y + getHeelLift(z) * (shoeKind == 'heel' ? 1 : 0), z]);
   builder.skin(
     [makeSoleRing(0, 0.93), makeSoleRing(0.004, 1), makeSoleRing(soleHeight * 0.85, 1), makeSoleRing(soleHeight + 0.003, 0.93)],
@@ -141,7 +141,7 @@ export function addShoe(builder, side, person, isLowDetail) {
         ]),
       bodyColorSlot.shoes,
       bodyMaterial.leather,
-      (point) => [side > 0 ? 8 : 10, side > 0 ? 11 : 12, smoothStep(0.17, 0.09, point[1])],
+      (point: number[]) => [side > 0 ? 8 : 10, side > 0 ? 11 : 12, smoothStep(0.17, 0.09, point[1])],
     );
   }
   if (!isLowDetail && (isSneaker || shoeKind == 'boot')) {

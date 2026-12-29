@@ -61,7 +61,7 @@ const addSides = (mesh) => {
 };
 
 /** барабан с окнами, купол и золотая главка */
-const addCathedralDome = (mesh, x, z, y, radius, drumHeight, crossSize) => {
+const addCathedralDome = (mesh, x: number, z: number, y: number, radius: number, drumHeight: number, crossSize: number) => {
   mesh
     .lathe(
       x,

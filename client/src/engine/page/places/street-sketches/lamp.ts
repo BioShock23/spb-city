@@ -307,7 +307,7 @@ export const lampScene = {
     const doneBubble = createThoughtSign(stage, 'Готово, дед', 2.1);
     const sighBubble = createThoughtSign(stage, 'Эх', 1.1);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 24);
         const elapsed = Math.max(0, time);
         const litAt = [3.6, 8.2, 15.4];

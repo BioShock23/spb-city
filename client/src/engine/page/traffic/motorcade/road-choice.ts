@@ -6,7 +6,7 @@ const { max, min } = Math;
 
 /** выбирает, по каким улицам ехать: широкие, прямо, без трамвайных путей, с запасом дороги впереди */
 export const createRoadChoice = ({ traffic, city, isRoadShut, isOnTramTrack }) => {
-  const isMajorRoad = (road, isLoose) =>
+  const isMajorRoad = (road, isLoose: number) =>
     road.roadClass > 0 && road.roadClass < 3 && road.w >= (isLoose ? 7 : 9) && road.points.length >= 4 && !isRoadShut(road);
 
   const roadRank = (road) =>
@@ -51,7 +51,7 @@ export const createRoadChoice = ({ traffic, city, isRoadShut, isOnTramTrack }) =
     isRelaxed ? isRoadShut(arc.r) || arc.r.roadClass > 3 || arc.r.w < 5 : !isMajorRoad(arc.r, 1) || isAlongTramTrack(arc);
 
   /** соседние улицы с оценкой: чем прямее и важнее, тем лучше */
-  const adjacentArcs = (arc, isIncoming, isRelaxed) => {
+  const adjacentArcs = (arc, isIncoming?, isRelaxed?) => {
     const node = isIncoming ? arc.from : arc.to;
     const headings = arcHeadings(arc);
     const ownHeading = isIncoming ? headings[0] : headings[1];
@@ -75,7 +75,7 @@ export const createRoadChoice = ({ traffic, city, isRoadShut, isOnTramTrack }) =
   };
 
   /** сколько метров можно проехать дальше, но не больше need */
-  const reachableLength = (arc, need, depth, visited) => {
+  const reachableLength = (arc, need: number, depth: number, visited) => {
     if (need <= 0 || !depth || visited.has(arc)) {
       return 0;
     }

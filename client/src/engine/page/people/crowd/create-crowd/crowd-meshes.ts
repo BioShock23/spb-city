@@ -19,7 +19,7 @@ export function createCrowdMeshes(addMesh) {
   };
   const typeMeshes = {};
   const lodMeshes = [];
-  const makeMesh = (model, capacity) => {
+  const makeMesh = (model: SkinMeshBuilder, capacity: number) => {
     const origin = {
       value: new Vector3(),
     };
@@ -45,7 +45,7 @@ export function createCrowdMeshes(addMesh) {
     mesh.dry = model.dry || 0;
     return mesh;
   };
-  const getLodMesh = (level) => {
+  const getLodMesh = (level: number) => {
     if (lodMeshes[level]) {
       return lodMeshes[level];
     }
@@ -54,7 +54,7 @@ export function createCrowdMeshes(addMesh) {
     }
     return (lodMeshes[level] = makeMesh(buildCombinedPerson(level), level ? 160 : 60));
   };
-  const getTypeMesh = (typeIndex, winterFlag) => {
+  const getTypeMesh = (typeIndex: number, winterFlag: number) => {
     const key = typeIndex * 2 + winterFlag;
     let mesh = typeMeshes[key];
     if (!mesh) {

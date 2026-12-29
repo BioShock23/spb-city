@@ -100,9 +100,9 @@ export const okkervScene = {
       const signAngle = [-14, 18, -34, 8, 26, -8, -22, 34, 4, -18, 12, -4][i];
       const signY = 4.95 - i * 0.34;
       const signWidth = 1.75 + ((i * 37) % 5) * 0.09;
-      const arrowTexture = (direction) =>
+      const arrowTexture = (direction: number) =>
         signTexture(stage, 300, 56, signColors[i], [[signText, 38, '#fff']], {
-          prepare: (ctx, canvasWidth, canvasHeight) => {
+          prepare: (ctx, canvasWidth: number, canvasHeight: number) => {
             ctx.clearRect(direction > 0 ? canvasWidth - 24 : 0, 0, 24, canvasHeight);
             ctx.fillStyle = signColors[i];
             ctx.beginPath();
@@ -226,7 +226,7 @@ export const okkervScene = {
       1.6,
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 21;
         const gatherProgress = smoothStepPose(cycleTime, 16.5, 19.5);
         const carryPose = {

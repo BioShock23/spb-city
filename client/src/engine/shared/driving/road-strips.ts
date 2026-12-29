@@ -5,7 +5,7 @@
 // clipping, even if a different tile owns the competing piece.
 export function roadStrips() {
   const decks=new WeakMap();
-  function segment(x,y,h,a,b,z) {
+  function segment(x: number,y: number,h,a,b,z) {
     const len=Math.hypot(a-x,b-y);
     if (len<.01) return null;
     return {x,y,h,a,b,len,dx:(a-x)/len,dy:(b-y)/len,dz:(z-h)/len};
@@ -13,11 +13,11 @@ export function roadStrips() {
 
   // Interval on the candidate, measured in metres. Intersect the other
   // segment's longitudinal, lateral and height bounds in its local frame.
-  function overlap(s,r,pad,width,side=0,height=.8) {
+  function overlap(s,r,pad: number,width: number,side=0,height=.8) {
     const x=s.x-r.x, y=s.y-r.y;
     const along=x*r.dx+y*r.dy, dot=s.dx*r.dx+s.dy*r.dy;
     let lo=0, hi=s.len;
-    function bound(v,d,min,max) {
+    function bound(v: number,d: number,min: number,max: number) {
       if (Math.abs(d)<1e-8) return v>=min && v<=max;
       const a=(min-v)/d, b=(max-v)/d;
       lo=Math.max(lo,Math.min(a,b));
@@ -81,7 +81,7 @@ export function roadStrips() {
 
   function batch(tracks,paint,roads=[]) {
     const grid=new Map(), queue=[];
-    function visit(s,pad,fn) {
+    function visit(s,pad: number,fn) {
       const maxX=Math.floor((Math.max(s.x,s.a)+pad)/32);
       const maxY=Math.floor((Math.max(s.y,s.b)+pad)/32);
       for (let x=Math.floor((Math.min(s.x,s.a)-pad)/32); x<=maxX; x++)
@@ -116,7 +116,7 @@ export function roadStrips() {
     // spurious thin lane on unbroken asphalt. Fit each endpoint against
     // the opposite *road*, never against tile-local fragments of paint.
     // Retain distinct edges on bridges, by trams and at wider islands.
-    function fitEdge(a,b,road) {
+    function fitEdge(a: number[],b: number[],road) {
       const x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
       const direction=road.rules.direction;
       const width=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -154,7 +154,7 @@ export function roadStrips() {
     }
 
     const edges=[];
-    function add(q,road,kind,role,axis) {
+    function add(q,road,kind: string,role: string,axis?) {
       const [a,b,c,d]=q;
       const s=axis ? segment(...axis[0],...axis[1]) :
         segment((a[0]+d[0])/2,(a[1]+d[1])/2,a[2],(b[0]+c[0])/2,(b[1]+c[1])/2,b[2]);
@@ -177,7 +177,7 @@ export function roadStrips() {
     // before the two carriageways separate. Do not put an estimated
     // divider through a lane of the other arm. Keep a through road's
     // centre at parallel joins and preserve explicit lane restrictions.
-    function armCut(s,r,dot) {
+    function armCut(s,r,dot: number) {
       if (dot<.82) return overlap(s,r,.15,r.arm+.18,0,.35);
       if (s.role==='change' || ['contraflow','noPassing'].includes(s.road.rules.lines.center)) return;
       if (dot<.99) return overlap(s,r,.15,r.arm+(s.double ? .22 : .08),0,.35);
@@ -248,9 +248,9 @@ export function roadStrips() {
         insert(s);
         return;
       }
-      function emit(lo,hi) {
+      function emit(lo: number,hi: number) {
         if (hi-lo<(s.role==='change' ? .08 : kind==='dash' ? .75 : .4)) return;
-        const at=(a,b,u)=>q[a].map((v,i)=>v+(q[b][i]-v)*u/s.len);
+        const at=(a: number,b: number,u: number)=>q[a].map((v: number,i: number)=>v+(q[b][i]-v)*u/s.len);
         const part=[at(0,1,lo),at(0,1,hi),at(3,2,hi),at(3,2,lo)];
         paint(part,road,kind,undefined,undefined,s.role);
         insert({...s,...segment(s.x+lo*s.dx,s.y+lo*s.dy,s.h+lo*s.dz,
@@ -270,7 +270,7 @@ export function roadStrips() {
         const s=edges[i],{start,end,q}=s;
         start.shift=Math.min(start.shift,end.shift+.065*s.len);
         if (!start.shift && !end.shift) continue;
-        function move(p,{nx,ny,shift}) {p[0]+=nx*shift; p[1]+=ny*shift;}
+        function move(p: number[],{nx,ny,shift}) {p[0]+=nx*shift; p[1]+=ny*shift;}
         move(q[0],start);move(q[3],start);
         move(q[1],end);move(q[2],end);
         Object.assign(s,segment(s.x+start.nx*start.shift,s.y+start.ny*start.shift,s.h,

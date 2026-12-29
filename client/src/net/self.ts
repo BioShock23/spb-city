@@ -21,7 +21,7 @@ const placeOf = ({ mode, glider, player: pl, carState: drv }) =>
         pitch: pl.pitch,
       };
 
-export const speedBetween = (from, to, time) => {
+export const speedBetween = (from, to, time: number) => {
   const [dx, dy] = [to.x - from.x, to.y - from.y];
   if ((from.mode !== to.mode && !(isInAir(from.mode) && isInAir(to.mode))) || time > LONG_GAP || Math.hypot(dx, dy) > JUMP) return { vx: 0, vy: 0, spin: 0 };
   const seconds = time / 1000;
@@ -36,7 +36,7 @@ export const createSelf = (game, weaponInHands = () => 'empty') => {
   let resting = false;
   return {
     /** Движение для отправки или null, если рассказывать пока нечего. */
-    report(now, at) {
+    report(now: number, at: number) {
       const time = last ? now - last.now : Infinity;
       if (time < EVERY - 5) return null;
       const place = { ...placeOf(game), weapon: weaponInHands() };

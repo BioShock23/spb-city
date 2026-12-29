@@ -8,9 +8,9 @@ export const createFollower = () => {
   const advance = createFixedStep(1 / 240);
   let [value, speed] = [0, 0];
   return {
-    step: (target, dt) => {
+    step: (target: number, dt: number) => {
       const { frequency, damping } = target > value ? RISE : FALL;
-      advance(dt, (tick) => {
+      advance(dt, (tick: number) => {
         speed += (frequency ** 2 * (target - value) - 2 * damping * frequency * speed) * tick;
         value += speed * tick;
       });

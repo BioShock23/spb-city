@@ -4,11 +4,11 @@ import { clamp, lerp } from '../../../shared/math/scalar.ts';
 /** качание камеры: пружина толчков, шаги, крен, удар при приземлении */
 export function createCameraBob({ context, body, isFrozen }) {
   const { player, citySound: sound, particles, getConditions } = context;
-  const stepBounce = (dt) => {
+  const stepBounce = (dt: number) => {
     body.bounceVelocity += (-body.bounceOffset * 190 - body.bounceVelocity * 17) * dt;
     body.bounceOffset = clamp(body.bounceOffset + body.bounceVelocity * dt, -0.42, 0.2);
   };
-  const landingImpact = (impactSpeed) => {
+  const landingImpact = (impactSpeed: number) => {
     if (!(impactSpeed < 2)) {
       body.bounceVelocity -= Math.min(3.2, impactSpeed * 0.3);
       if (sound.hit) {
@@ -22,7 +22,7 @@ export function createCameraBob({ context, body, isFrozen }) {
       }
     }
   };
-  const stepCameraBob = (dt, speed) => {
+  const stepCameraBob = (dt: number, speed: number) => {
     stepBounce(dt);
 
     const speedShare = Math.min(1, speed / 4.2);

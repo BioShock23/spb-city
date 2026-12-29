@@ -2,7 +2,7 @@
 /** вентиляционный павильон метро */
 export const createVentPavilion =
   ({ addCylinder, addPanel, addFineDetail }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw, seed: number) => {
     const wallColor = seed < 0.5 ? [196, 176, 136] : [176, 170, 158];
     const darkColor = [58, 60, 58];
     addCylinder(x, y, z, 1.55, 1.5, 0.5, 8, [128, 120, 114]);
@@ -27,8 +27,8 @@ export const createVentPavilion =
 /** пар над люком */
 export const createSteam =
   ({ steamBuilder }) =>
-  (x, y, z, seed) => {
-    const steamVertex = (offsetX, offsetY, offsetZ, normal, u, v) =>
+  (x: number, y: number, z: number, seed: number) => {
+    const steamVertex = (offsetX: number, offsetY: number, offsetZ: number, normal: number[], u: number, v: number) =>
       steamBuilder.addVertex(x + offsetX, z + offsetZ, -(y + offsetY), 35, ...normal, (seed * 255) | 0, 0, 0, u, v);
     steamBuilder.quad(
       steamVertex(-0.55, -0.55, 0.03, [0, 1, 0], -1, -1),

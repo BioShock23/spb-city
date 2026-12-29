@@ -38,7 +38,7 @@ export const shadowMapsState = {
 export const simpleShadowDefine = `#define S1
 `;
 
-let startedWeakOnMobile;
+let startedWeakOnMobile: boolean;
 
 export function readShadowMode() {
   startedWeakOnMobile = isMobile && quality.weak;
@@ -84,7 +84,7 @@ export const upgradeSimpleShadows = () => {
 let sharedShadowColor = null;
 
 /** карта теней с камерой солнца */
-export const createShadowMap = (size, cascadeIndex) => {
+export const createShadowMap = (size, cascadeIndex: number) => {
   const target = new WebGLRenderTarget(size, size, {
     depthBuffer: true,
     format: RedFormat,
@@ -113,11 +113,11 @@ export let shadowMaps;
 
 export function startShadowMaps() {
   shadowMaps = [0, 1, 2].map((cascadeIndex) => createShadowMap(shadowMapSize(cascadeIndex), cascadeIndex));
-  shadowMaps.forEach((shadowMap, cascadeIndex) => (sharedUniforms['uS' + cascadeIndex].value = shadowMap.r.depthTexture));
+  shadowMaps.forEach((shadowMap, cascadeIndex: string) => (sharedUniforms['uS' + cascadeIndex].value = shadowMap.r.depthTexture));
   updateShadowTexel();
 }
 
-let shadowBiasMatrix;
+let shadowBiasMatrix: Matrix4;
 
 const shadowRefreshFrames = [
   [7, 150],
@@ -131,7 +131,7 @@ export const plainShadowMode = {
   isEnabled: 0,
 };
 
-export const isMovingCaster = (mesh, meshInfo, isFromTile) => {
+export const isMovingCaster = (mesh, meshInfo, isFromTile: number) => {
   if (isFromTile || meshInfo.lod || meshInfo.lastShadowCascade == 2) {
     return false;
   }
@@ -151,9 +151,9 @@ export let mobileShadowCascades;
 
 export let streamingShadowCascades;
 
-let cascadeCenters;
+let cascadeCenters: Vector3[];
 
-let shadowViewDirection;
+let shadowViewDirection: Vector3;
 
 export function startShadowCascades() {
   shadowBiasMatrix = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
@@ -164,7 +164,7 @@ export function startShadowCascades() {
     renderer,
     draw: drawPass,
     getLandmarks: () => landmarkEntries,
-    lmSet: (landmark, level) => setLandmarkLevel(landmark, level),
+    lmSet: (landmark, level: number) => setLandmarkLevel(landmark, level),
     bias: shadowBiasMatrix,
   });
   streamingShadowCascades = createStreamingShadowCascades({
@@ -174,7 +174,7 @@ export function startShadowCascades() {
     renderer,
     draw: drawPass,
     getLandmarks: () => landmarkEntries,
-    lmSet: (landmark, level) => setLandmarkLevel(landmark, level),
+    lmSet: (landmark, level: number) => setLandmarkLevel(landmark, level),
     bias: shadowBiasMatrix,
   });
   cascadeCenters = [new Vector3(), new Vector3(), new Vector3()];
@@ -217,7 +217,7 @@ export function drawShadows() {
       frame: renderFrameState.framesSinceReset,
       rest: updateScheduler.now ? 4 : Math.max(1, updateScheduler.frameDivisor - 1),
       fly: player.eyeHeight > 45,
-      getCenter: (unusedCascade, halfSize) =>
+      getCenter: (unusedCascade, halfSize: number) =>
         new Vector3(player.x, Math.max(0, Math.min(player.eyeHeight, 40) * 0.3), -player.y).addScaledVector(viewDirection, halfSize * 0.62),
     });
   }
@@ -250,7 +250,7 @@ export function drawShadows() {
       composeInterval: [6, 4, 3][level],
       near: !shouldSkipNear,
       wait: isReflectionPending || (!level && !shouldSkipNear),
-      getCenter: (cascadeIndex, halfSize) =>
+      getCenter: (cascadeIndex: number, halfSize: number) =>
         cascadeCenters[cascadeIndex]
           .set(player.x, Math.max(0, Math.min(player.eyeHeight, 40) * 0.3), -player.y)
           .addScaledVector(shadowViewDirection, halfSize * 0.62),

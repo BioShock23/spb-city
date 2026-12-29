@@ -47,16 +47,16 @@ export const utkiScene = {
     const once = createOnceTrigger();
     const duckYellow = [1, 0.74, 0.05];
     const beakColor = [0.95, 0.36, 0.03, 0.1];
-    const buildDuck = (builder, duckX, duckZ, size, yaw, isSmall) => {
+    const buildDuck = (builder, duckX: number, duckZ: number, size: number, yaw: number, isSmall: number) => {
       const smoothRings = (rings) =>
         isSmall
           ? rings
-          : rings.flatMap((ring, ringIndex) =>
+          : rings.flatMap((ring, ringIndex: number) =>
               ringIndex == rings.length - 1
                 ? [ring]
                 : [0, 1, 2].map((step) =>
-                    ring.map((point, pointIndex) =>
-                      point.map((coord, axis) => {
+                    ring.map((point, pointIndex: number) =>
+                      point.map((coord, axis: number) => {
                         const t = step / 3;
                         const before = rings[Math.max(0, ringIndex - 1)][pointIndex][axis];
                         const current = point[axis];
@@ -76,12 +76,12 @@ export const utkiScene = {
             );
       const cosine = Math.cos(yaw);
       const sine = Math.sin(yaw);
-      const place = (localX, localY, localZ) => [
+      const place = (localX: number, localY: number, localZ: number) => [
         duckX + (localX * cosine + localZ * sine) * size,
         localY * size,
         duckZ + (localZ * cosine - localX * sine) * size,
       ];
-      const ringAt = (ringHeight, ringOffset, radiusX, radiusZ) => {
+      const ringAt = (ringHeight: number, ringOffset: number, radiusX: number, radiusZ: number) => {
         const ringPoints = [];
         const segments = isSmall ? 6 : 26;
         for (let i = 0; i < segments; i++) {
@@ -90,7 +90,7 @@ export const utkiScene = {
         }
         return ringPoints;
       };
-      const duckColor = (share, angle, point) => [
+      const duckColor = (share, angle, point: number[]) => [
         ...duckYellow.map((channel) => channel * (0.86 + 0.16 * clampUnit(point[1] / size))),
         0.1,
       ];
@@ -291,7 +291,7 @@ export const utkiScene = {
       4,
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = time < 0 ? -1 : time % 37;
         const bargeBob = 0.18 * Math.sin(clock * 0.9);
@@ -323,7 +323,7 @@ export const utkiScene = {
           );
         }
         const motherTime = cycle - 12.5;
-        const motherPath = (pathTime) => {
+        const motherPath = (pathTime: number) => {
           const pathPhase = 0 + pathTime * 0.115;
           return [40 - pathTime * 3.3 + 4 * Math.sin(pathPhase * 3), -2 + 13 * Math.sin(pathTime * 0.19)];
         };

@@ -9,7 +9,7 @@ const DOTS = Object.entries(PLACES).map(([id, place]) => ({ id: Number(id), mode
 const PLAYER = { x: 0, y: 0 };
 
 const createStand = ({ battle = true, phase = 'fight', dots = DOTS } = {}) => {
-  const secrecy = createSecrecy({ battle, peers: { own: 1, marks: () => dots, place: (id) => PLACES[id] } });
+  const secrecy = createSecrecy({ battle, peers: { own: 1, marks: () => dots, place: (id: number) => PLACES[id] } });
   secrecy.receive({ type: 'welcome', id: 1 });
   if (battle) secrecy.receive({ type: 'round', phase });
   return secrecy;

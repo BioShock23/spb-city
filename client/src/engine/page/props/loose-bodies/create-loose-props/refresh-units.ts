@@ -7,7 +7,7 @@ const BAG_KIND = 14;
 const isTileNear = (tile, player) => !(Math.abs(tile.originX + 250 - player.x) > 340 || Math.abs(tile.originY + 250 - player.y) > 340);
 
 /** третий ящик в ряду ложится сверху на два предыдущих */
-const stackLiftAt = (spots, offset) =>
+const stackLiftAt = (spots: number[], offset: number) =>
   spots[offset] == 6 &&
   offset >= 10 &&
   spots[offset - 5] == 6 &&
@@ -23,7 +23,7 @@ const stackLiftAt = (spots, offset) =>
 export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit, isWinter, getRichness }) {
   const { player, detailTiles } = context;
   const lastScan = { x: 1000000000, y: 0, winter: -1, rich: -1, looseStamp: 0 };
-  const releaseFarUnits = (isWinterNow, isRich, isReset) => {
+  const releaseFarUnits = (isWinterNow: number, isRich, isReset: boolean) => {
     for (let i = 0; i < looseGroups.length; i++) {
       const groupDef = looseGroups[i];
       for (const unit of groupPools[i]) {
@@ -57,7 +57,7 @@ export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit,
     }
   };
   /** ближе по чётности места: так соседние предметы чередуют окраску */
-  const chooseUnit = (kind, spotIndex, isRich) => {
+  const chooseUnit = (kind: number, spotIndex: number, isRich) => {
     let chosen = null;
     for (const candidate of groupPools[groupIndexByKind[kind]]) {
       if (candidate.on || !(isRich || candidate.lite)) {
@@ -74,7 +74,7 @@ export function createUnitRefresh({ context, groupPools, releaseUnit, placeUnit,
     }
     return chosen;
   };
-  const fillSpots = (tile, radiusShare, isWinterNow, isRich) => {
+  const fillSpots = (tile, radiusShare: number, isWinterNow: number, isRich) => {
     const spots = tile.loose;
     for (let offset = 0, spotIndex = 0; offset < spots.length; offset += 5, spotIndex++) {
       if (tile.spotUnits[spotIndex] != -1) {

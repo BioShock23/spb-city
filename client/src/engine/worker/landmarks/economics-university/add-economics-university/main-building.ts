@@ -26,7 +26,7 @@ const addBody = (mesh) => {
     .box(1.6, 15.3, -54.75, 47.1, 0.22, 21, 15, bankWhite)
     .box(1.6, 16.45, -54.75, 48.4, 0.75, 22.3, 15, bankWhite)
     .box(2.15, 16.45, -66.6, 22.9, 0.75, 3.4, 15, bankWhite);
-  const roofPoint = (x, y, z) => [1.6 + x, y, -54.75 + z];
+  const roofPoint = (x: number, y: number, z: number) => [1.6 + x, y, -54.75 + z];
   for (const side of [1, -1]) {
     mesh
       .face(
@@ -55,7 +55,7 @@ const addBody = (mesh) => {
 };
 
 /** окна трёх этажей друг над другом */
-const addWindowStack = (mesh, x, wallZ) => {
+const addWindowStack = (mesh, x: number, wallZ: number) => {
   addWindow(mesh, x, 1.6, 1.35, 2.2, wallZ, {
     sill: 1,
   });

@@ -9,7 +9,7 @@ import { createSeating } from './birds/seating.ts';
 
 export { buildBirdProtos } from './birds/bird-protos.ts';
 
-const flockSize = (flock, isRich) => (flock.g ? (isRich ? 10 : 4) : isRich ? 24 : 10);
+const flockSize = (flock, isRich: boolean) => (flock.g ? (isRich ? 10 : 4) : isRich ? 24 : 10);
 
 /** стаи голубей и чаек: посадка, испуг, полёт, крылья */
 export function createBirdFlocks({
@@ -54,7 +54,7 @@ export function createBirdFlocks({
       }
     }
   };
-  const spawnFlock = (flock, isRich) => {
+  const spawnFlock = (flock, isRich: boolean) => {
     flock.spawnTimer = 1.2;
     flock.perch = 0;
     if (!placeFlock(flock, 16, 44)) {
@@ -89,7 +89,7 @@ export function createBirdFlocks({
       }
     }
   };
-  const sendToLand = (flock, isRich) => {
+  const sendToLand = (flock, isRich: boolean) => {
     flock.hasDestination = 1;
     chooseDestination(flock);
     let index = 0;
@@ -116,7 +116,7 @@ export function createBirdFlocks({
   return {
     birds,
     flocks,
-    step(dt) {
+    step(dt: number) {
       clock += dt;
       const isRich = getQuality() > 0;
       const isDay = getConditions().night < 0.7;

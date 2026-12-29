@@ -61,7 +61,7 @@ const createLampBeams = ({ createShader, addLightMesh }) => {
 export function createNearLamps({ createShader, addLightMesh, nearRange }) {
   const nearLampPoints = createNearPoints({ createShader, addLightMesh });
   const lampBeams = createLampBeams({ createShader, addLightMesh });
-  const place = (lamps, lampCount, x, y, radius) => {
+  const place = (lamps: number[], lampCount: number, x: number, y: number, radius: number) => {
     const nearCount = Math.min(lampCount, 3000);
     const attributes = nearLampPoints.geometry.attributes;
     const positions = attributes.aP.array;

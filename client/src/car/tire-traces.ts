@@ -18,16 +18,16 @@ export const createTireTraces = (game) => {
   let view = null;
   let smoke = 0;
 
-  const drawMarks = (car, points, { slipRear, slipFront, spin }, speed, wet) => {
+  const drawMarks = (car, points, { slipRear, slipFront, spin }, speed: number, wet: number) => {
     const side = [cos(car.a), 0, sin(car.a)];
-    points.forEach((point, i) => {
+    points.forEach((point, i: number) => {
       const slip = i < 2 ? slipFront * 0.7 : slipRear;
       const strength = speed > 1.5 || spin > 0.5 ? clamp((slip - 0.24) * 2, 0, 0.72) * (1 - wet * 0.7) : 0;
       view.skid(i, point, side, strength, game.sharedUniforms.uTime.value);
     });
   };
 
-  const puff = (car, points, burn) => {
+  const puff = (car, points, burn: number) => {
     const point = points[2 + (Math.random() < 0.5 ? 0 : 1)];
     const shade = 0.42 + Math.random() * 0.16;
     game.particles?.emit(1, point[0], point[1] + 0.12, point[2], sin(car.a) * car.speed * 0.12, 0.7, -cos(car.a) * car.speed * 0.12, 0.7, 0.35 + Math.random() * 0.5, 0.7 + Math.random() * 0.9, -0.7, shade, shade, shade, 0.018 + burn * 0.026);
@@ -40,7 +40,7 @@ export const createTireTraces = (game) => {
     attach(kit) {
       view ??= createSkidMarks(kit);
     },
-    leave(car, slips, dt) {
+    leave(car, slips, dt: number) {
       if (!view) return;
       const speed = hypot(car.speed, car.sideSpeed);
       const wet = game.sharedUniforms.uWet.value;

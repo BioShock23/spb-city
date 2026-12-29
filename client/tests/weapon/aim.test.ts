@@ -13,7 +13,7 @@ beforeEach(async () => {
   ({ VIEWS, WALK, createAim, eyePlace, reticleAt, mix } = await loadAim());
 });
 
-const near = (actual, expected) => actual.forEach((value, i) => assert.ok(Math.abs(value - expected[i]) < 1e-9, `${actual} != ${expected}`));
+const near = (actual, expected: number[]) => actual.forEach((value: number, i: number) => assert.ok(Math.abs(value - expected[i]) < 1e-9, `${actual} != ${expected}`));
 const sights = { window: [0.01, 0.02] };
 
 test('Views_AllWeapons_KeepTuning', () => {

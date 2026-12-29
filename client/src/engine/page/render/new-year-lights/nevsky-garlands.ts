@@ -30,7 +30,7 @@ const findNevskySpans = (city) => {
 
 /** расстояния до стен по обе стороны; где стены нет, перетяжке нужен столб */
 const measureSpanSides = (distanceToWall, [x, y, directionX, directionY]) => {
-  const wallSide = (sideX, sideY) => {
+  const wallSide = (sideX: number, sideY: number) => {
     const hit = distanceToWall(x, y, sideX, sideY, 36);
     return hit > 8 ? [hit, 0] : [0, 1];
   };
@@ -49,7 +49,7 @@ const measureSpanSides = (distanceToWall, [x, y, directionX, directionY]) => {
 };
 
 /** растяжки с лампочками и свисающие с них нити */
-const addGuyLines = ({ addWire, addBulbLine }, motifHeight, halfSpan, spanIndex) => {
+const addGuyLines = ({ addWire, addBulbLine }, motifHeight: number, halfSpan: number, spanIndex: number) => {
   for (const side of [1, -1]) {
     const guyLine = sagLine([0, motifHeight + 7, side * halfSpan], [0, motifHeight + 1.2, side * 10.6], 0.8, 8);
     addWire(guyLine);
@@ -79,7 +79,7 @@ const addGuyLines = ({ addWire, addBulbLine }, motifHeight, halfSpan, spanIndex)
 };
 
 /** одна перетяжка: столбы, фигура и тросы; false, если крепить не к чему */
-const addNevskyGarland = (garland, distanceToWall, span, spanIndex) => {
+const addNevskyGarland = (garland, distanceToWall, span, spanIndex: number) => {
   const sides = measureSpanSides(distanceToWall, span);
   if (!sides) {
     return false;

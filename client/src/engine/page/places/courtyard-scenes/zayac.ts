@@ -157,7 +157,7 @@ export const zayacScene = {
         hair: i ? '#8a3a1c' : '#3a2414',
         solid: false,
       });
-      const badge = stage.paintTexture(200, 56, (ctx, canvasWidth, canvasHeight) => {
+      const badge = stage.paintTexture(200, 56, (ctx, canvasWidth: number, canvasHeight: number) => {
         ctx.fillStyle = '#f4f4f0';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#23407a';
@@ -224,7 +224,7 @@ export const zayacScene = {
     const hareBubble = createThoughtSign(stage, 'Так я заяц', 2.2);
     const logicalBubble = createThoughtSign(stage, 'Логично', 1.8);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 27);
         const clock = clampNonNegative(time);
         const loopHalfWidth = 3.7;
@@ -235,7 +235,7 @@ export const zayacScene = {
           clock < 11.4 ? (chaseShare < 0.94 ? (chaseShare / 0.94) * 0.965 : 0.965 + 0.035 * smoothStepPose(chaseShare, 0.94, 1)) : 1;
         const secondRun = clampUnit((clock - 22) / 5);
         const loopAngle = 2 * TAU * chaseProgress + (clock > 22 ? TAU * secondRun * secondRun * (3 - 2 * secondRun) : 0);
-        const loopPoint = (lag, unused = 0) => {
+        const loopPoint = (lag: number, unused = 0) => {
           const angle = loopAngle - lag;
           const x = Math.sin(angle) * loopHalfWidth;
           const z = loopCenterZ + Math.cos(angle) * loopHalfDepth;

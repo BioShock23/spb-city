@@ -35,7 +35,7 @@ export const targetFov = () => {
 };
 
 /** плавно ведёт угол обзора к нужному, на заставке и сразу после неё ставит без плавности */
-export const stepFov = (dt) => {
+export const stepFov = (dt: number) => {
   const goalFov = targetFov();
   if (
     renderFrameState.shouldSnapFov ||
@@ -53,7 +53,7 @@ export const stepFov = (dt) => {
 const pose = { position: null, yaw: 0, pitch: 0, roll: 0, height: 0 };
 
 /** наклон и тряска головы пешком и на катере */
-const swayHead = (dt) => {
+const swayHead = (dt: number) => {
   if ((placementState.playerMode == 'walk' || placementState.playerMode == 'boat') && !placementState.pendingJump) {
     pose.roll = player.roll || 0;
     pose.pitch += player.pitchOffset || 0;
@@ -66,7 +66,7 @@ const swayHead = (dt) => {
 };
 
 /** ставит камеру по игроку и его транспорту, возвращает положение и углы */
-export function aimCamera(dt, cameraHeight) {
+export function aimCamera(dt: number, cameraHeight) {
   const cameraPosition = (pose.position = new Vector3(player.x, cameraHeight, -player.y));
   pose.height = cameraHeight;
   pose.yaw = -player.yaw;

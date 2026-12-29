@@ -41,7 +41,7 @@ const PEAK_GRIP   = 1.0;
 const FADE_GRIP   = 0.85;
 const HOT_GRIP    = 0.55;
 
-function smoothstep(edge0, edge1, x) {
+function smoothstep(edge0: number, edge1: number, x: number) {
   const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-6, edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
@@ -56,7 +56,7 @@ function smoothstep(edge0, edge1, x) {
  *   150..200   → smooth fall 0.85 → 0.55 (overheat)
  *   T > 200    → 0.55 (clamp)
  */
-export function gripFactor(T) {
+export function gripFactor(T: number) {
   if (T <= 25)  return COLD_GRIP;
   if (T < 60)   return COLD_GRIP + (PEAK_GRIP - COLD_GRIP) * smoothstep(25, 60, T);
   if (T <= 110) return PEAK_GRIP;
@@ -126,7 +126,7 @@ export const KAPPA_PEAK = 0.10;    // 10%
  * @param {object} params { loadSensN?, loadSensRefFz? }
  * @returns {number} D (N) — força máxima disponível neste eixo
  */
-export function effectiveD(mu, N, params = {}) {
+export function effectiveD(mu: number, N: number, params = {}) {
   if (N <= 0) return 0;
   const n = params.loadSensN ?? 0.85;
   if (n >= 0.999 && n <= 1.001) return mu * N;   // fast path linear
@@ -156,7 +156,7 @@ export function effectiveD(mu, N, params = {}) {
  * @param {object} params     { alphaPeak?, pneumTrail0? }
  * @returns {number} trail (m), com sinal do slip angle
  */
-export function pneumaticTrail(slipAngle, params = {}) {
+export function pneumaticTrail(slipAngle: number, params = {}) {
   const alphaPeak = params.alphaPeak ?? ALPHA_PEAK;
   const t0 = params.pneumTrail0 ?? 0.040;        // m
   const a = Math.abs(slipAngle);
@@ -180,7 +180,7 @@ export function pneumaticTrail(slipAngle, params = {}) {
  * @param {number} camberRad  ângulo de camber (rad), negativo = top in
  * @returns {number} multiplicador para D lateral
  */
-export function camberFactor(camberRad) {
+export function camberFactor(camberRad: number) {
   const deg = Math.abs(camberRad) * 57.3;
   // 4% per degree, capped a ~3° (= +12%)
   const gain = Math.min(deg * 0.04, 0.12);
@@ -198,7 +198,7 @@ export function camberFactor(camberRad) {
  * @param {object} params     { B, C, E, camber? } opcional
  * @returns {number} força lateral (N) — sinal oposto ao slipAngle
  */
-export function pacejkaLateral(slipAngle, mu, N, params = {}) {
+export function pacejkaLateral(slipAngle: number, mu: number, N: number, params = {}) {
   if (N <= 0) return 0;
   const B = params.B ?? DEFAULT_PACEJKA_LATERAL.B;
   const C = params.C ?? DEFAULT_PACEJKA_LATERAL.C;
@@ -225,7 +225,7 @@ export function pacejkaLateral(slipAngle, mu, N, params = {}) {
  * @param {object} params     { B, C, E } opcional
  * @returns {number} força longitudinal (N)
  */
-export function pacejkaLongitudinal(slipRatio, mu, N, params = {}) {
+export function pacejkaLongitudinal(slipRatio: number, mu: number, N: number, params = {}) {
   if (N <= 0) return 0;
   const B = params.B ?? DEFAULT_PACEJKA_LONGITUDINAL.B;
   const C = params.C ?? DEFAULT_PACEJKA_LONGITUDINAL.C;
@@ -262,7 +262,7 @@ export function pacejkaLongitudinal(slipRatio, mu, N, params = {}) {
  *     (default 0.4 = 40% de viés pra longitudinal sob power-on)
  * @returns {{Fx: number, Fy: number}}
  */
-export function combinedSlipForces(slipAngle, slipRatio, mu, N, params = {}) {
+export function combinedSlipForces(slipAngle: number, slipRatio: number, mu: number, N: number, params = {}) {
   if (N <= 0) return { Fx: 0, Fy: 0 };
 
   // Auto-routing dos params de Pacejka lateral por eixo:
@@ -355,7 +355,7 @@ export class Tire {
     this.driftBias = opts.driftBias ?? 0.5;
   }
 
-  computeForces(slipAngle, slipRatio, N, muOverride = null) {
+  computeForces(slipAngle: number, slipRatio: number, N: number, muOverride = null) {
     const mu = muOverride ?? this.mu;
     return combinedSlipForces(slipAngle, slipRatio, mu, N, {
       lateral: this.lateral,

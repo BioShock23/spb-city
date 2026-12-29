@@ -22,7 +22,7 @@ const PLANS = [
   ['shotgun', 'ThreeShells', { dry: false, count: 3 }, 2.15],
   ['shotgun', 'Dry', { dry: true, count: 7 }, 4.63],
 ];
-const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+const near = (actual: number, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
 const soundsOf = ({ steps }) => steps.map(({ sound }) => sound).filter(Boolean);
 const magazineAt = (plan, times) => times.map((time) => plan.pose(time).magazine);
 
@@ -36,7 +36,7 @@ for (const [name, kind, options, duration] of PLANS) {
 
     // Assert
     near(plan.duration, duration);
-    assert.ok(plan.steps.every(({ at }, i) => at < plan.duration && (i === 0 || at >= plan.steps[i - 1].at)));
+    assert.ok(plan.steps.every(({ at }, i: number) => at < plan.duration && (i === 0 || at >= plan.steps[i - 1].at)));
   });
 
   test(`Reload_${name}${kind}_StepsAsBefore`, () => {
@@ -167,7 +167,7 @@ test('Pose_HandWaitingAtPouch_DoesNotOvershoot', () => {
   const hands = [0.45, 0.57, 0.7].map((time) => plan.pose(time).hand);
 
   // Assert
-  for (const { shift } of hands) shift.forEach((value, i) => near(value, [-0.1, -0.5, 0.15][i]));
+  for (const { shift } of hands) shift.forEach((value: number, i: number) => near(value, [-0.1, -0.5, 0.15][i]));
 });
 
 test('Pose_RifleHandAtGrab_MatchesExportedGrab', () => {

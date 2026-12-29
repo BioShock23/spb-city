@@ -26,7 +26,7 @@ let readPlace = null;
 let anchor = null;
 const chase = createChase(isSolidAt);
 
-const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
+const ease = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
 
 const jumpTo = (spot) => {
   anchor = { x: spot.x, y: spot.y, height: spot.height, yaw: spot.yaw };
@@ -35,7 +35,7 @@ const jumpTo = (spot) => {
 };
 
 /** подтягивает опору камеры к месту: сеть присылает его неровно */
-const follow = (dt, spot) => {
+const follow = (dt: number, spot) => {
   const part = ease(dt, FOLLOW);
   anchor.x = lerp(anchor.x, spot.x, part);
   anchor.y = lerp(anchor.y, spot.y, part);
@@ -45,13 +45,13 @@ const follow = (dt, spot) => {
   player.yaw += turned;
 };
 
-const aim = (dt, { distance = BEHIND.distance, up = BEHIND.up }) => {
+const aim = (dt: number, { distance = BEHIND.distance, up = BEHIND.up }) => {
   const view = chase.step(dt, anchor, { yaw: player.yaw, pitch: player.pitch, distance, up });
   rideState.distance = view.distance;
   rideState.camera.set(view.x, view.height, -view.y);
 };
 
-const offerJump = (canJump) => {
+const offerJump = (canJump: boolean) => {
   if (canJump != rideState.canJump) {
     rideState.canJump = canJump;
     updateHud();
@@ -59,7 +59,7 @@ const offerJump = (canJump) => {
 };
 
 /** кадр в чужом месте: игрок стоит в нём, камера сзади; пока места нет, всё замирает */
-export function stepRide(dt) {
+export function stepRide(dt: number) {
   const spot = readPlace?.();
   if (!spot) {
     return;

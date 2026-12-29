@@ -22,7 +22,7 @@ let walkerSpawnSampler = null;
 
 let walkerSpawnTable;
 
-const isInSight = (x, y) => {
+const isInSight = (x: number, y: number) => {
   const dx = x - player.x;
   const dy = y - player.y;
   const stepCount = Math.ceil(vectorLength(dx, dy) / 3);
@@ -37,7 +37,7 @@ const isInSight = (x, y) => {
 export let farWalkerPhase = 0;
 
 /** добавляет и убирает пешеходов вокруг игрока, затем двигает всех */
-export function stepWalkers(dt, roads) {
+export function stepWalkers(dt: number, roads) {
   walkersState.crowd.prepare(dt, placementState.playerMode == 'walk');
   const allWalkers = walkers;
   walkerSpawnTable = (walkerSpawnSampler ||= createSpawnSampler(190, (road) => walkerWeight(tileStreamingState.city, road)))(
@@ -50,7 +50,7 @@ export function stepWalkers(dt, roads) {
   const yawSin = Math.sin(player.yaw);
   const yawCos = Math.cos(player.yaw);
   const isLow = player.eyeHeight < 25;
-  const isAhead = (x, y, distance) => (x - player.x) * yawSin + (y - player.y) * yawCos > distance * 0.66;
+  const isAhead = (x: number, y: number, distance: number) => (x - player.x) * yawSin + (y - player.y) * yawCos > distance * 0.66;
   if (allWalkers.lastPlayerX !== undefined && vectorLength(player.x - allWalkers.lastPlayerX, player.y - allWalkers.lastPlayerY) > 30) {
     allWalkers.length = 0;
     allWalkers.warm = allWalkers.cool = 0;
@@ -82,7 +82,7 @@ export function stepWalkers(dt, roads) {
       }
     }
   }
-  const addWalker = (nearMode) => {
+  const addWalker = (nearMode: number) => {
     for (let attempt = 0; attempt < (nearMode ? 70 : 10); attempt++) {
       const spot = walkerSpawnTable.pick();
       if (!spot) {

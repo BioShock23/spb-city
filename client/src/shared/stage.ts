@@ -14,7 +14,7 @@ export const createStage = (game, place) => {
   place.moving = true;
 
   const scene = () => (entry.stage && !entry.stage.hasFailed ? entry.stage : null);
-  const man = (slot) => scene()?.people[slot];
+  const man = (slot: number) => scene()?.people[slot];
 
   const settle = (x, y) => {
     Object.assign(place, { x, y, see });
@@ -39,8 +39,8 @@ export const createStage = (game, place) => {
       return Boolean(scene()) && place.see === see;
     },
     dismiss: () => (place.see = NEVER),
-    hide: (slot) => man(slot)?.at(slot, 0, 0, UNDERGROUND).pose({}),
-    show(slot, { x, y, yaw, height }, pose) {
+    hide: (slot: number) => man(slot)?.at(slot, 0, 0, UNDERGROUND).pose({}),
+    show(slot: number, { x, y, yaw, height }, pose) {
       const [sceneX, sceneZ] = scene().at(x, y);
       man(slot).at(sceneX, sceneZ, (yaw * 180) / Math.PI, height - base).pose(pose);
     },

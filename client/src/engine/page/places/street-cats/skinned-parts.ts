@@ -2,7 +2,7 @@
 import { BufferAttribute, InstancedBufferGeometry } from 'three';
 
 /** кольцо поперёк тела */
-export const catRingXY = (x, y, z, halfWidth, halfHeight, sides) => {
+export const catRingXY = (x: number, y: number, z: number, halfWidth: number, halfHeight: number, sides: number) => {
   const ring = [];
   for (let i = 0; i < sides; i++) {
     const angle = ((i + 0.5) / sides) * 6.2832;
@@ -12,7 +12,7 @@ export const catRingXY = (x, y, z, halfWidth, halfHeight, sides) => {
 };
 
 /** кольцо поперёк лапы */
-export const catRingXZ = (x, y, z, halfWidth, halfDepth, sides) => {
+export const catRingXZ = (x: number, y: number, z: number, halfWidth: number, halfDepth: number, sides: number) => {
   const ring = [];
   for (let i = 0; i < sides; i++) {
     const angle = ((i + 0.5) / sides) * 6.2832;
@@ -51,7 +51,7 @@ export function mergeSkinnedParts(parts) {
     }
   }
   const geometry = new InstancedBufferGeometry();
-  const setFloatAttribute = (attributeName, values, itemSize) =>
+  const setFloatAttribute = (attributeName: string, values, itemSize: number) =>
     geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(values), itemSize));
   setFloatAttribute('position', positions, 3);
   setFloatAttribute('normal', normals, 3);

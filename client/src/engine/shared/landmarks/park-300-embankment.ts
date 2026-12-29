@@ -31,8 +31,8 @@ const promenadeEastLine = [
   [-6066, 4548],
 ];
 
-const offsetPolyline = (polyline, offset) =>
-  polyline.map((point, i) => {
+const offsetPolyline = (polyline: number[][], offset: number) =>
+  polyline.map((point: number[], i: number) => {
     const previous = polyline[max(0, i - 1)];
     const next = polyline[i + 1] || point;
     const tangentLength = hypot(next[0] - previous[0], next[1] - previous[1]);

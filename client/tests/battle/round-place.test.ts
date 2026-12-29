@@ -4,8 +4,8 @@ import { test } from 'node:test';
 
 import { createRound } from '../../src/battle/round.ts';
 
-const circle = (radius) => ({ x: 0, y: 0, radius });
-const tell = (round, stage, from) => round.receive({ type: 'round', phase: 'fight', zone: { stage, from: circle(from), to: circle(from / 2), since: 0, until: 1, harm: 1 } });
+const circle = (radius: number) => ({ x: 0, y: 0, radius });
+const tell = (round, stage: number, from) => round.receive({ type: 'round', phase: 'fight', zone: { stage, from: circle(from), to: circle(from / 2), since: 0, until: 1, harm: 1 } });
 
 for (const [name, radius, tight] of [['Fortress', 210, true], ['District', 600, false]])
   test(`Tight_${name}ShrinksToTheEnd_Stays${tight}`, () => {

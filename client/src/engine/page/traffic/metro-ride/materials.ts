@@ -4,7 +4,7 @@ import { threeClasses } from '../metro-station.ts';
 
 const reflectiveMaterialIds = [1, 2, 3, 14, 15];
 
-const withDefines = (variant, pass) =>
+const withDefines = (variant: string, pass) =>
   variant &&
   `#define ${variant}
 ${
@@ -48,7 +48,7 @@ const buildGeometry = (builder, isSplitByPass) => {
   return geometry;
 };
 
-export const createMaterial = (materialVariant, vertexSource, fragmentSource, materialPass, materialUniforms) => {
+export const createMaterial = (materialVariant: string, vertexSource, fragmentSource, materialPass, materialUniforms) => {
   const rawMaterial = new threeClasses.RawShaderMaterial({
     glslVersion: threeClasses.GLSL3,
     vertexShader: vertexSource,

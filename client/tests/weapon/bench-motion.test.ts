@@ -7,12 +7,12 @@ import { createBenchMotion } from '../../src/weapon/bench/motion.ts';
 const CARRIED = { at: [0.14, -0.13, -0.4], turn: [0, 0, 0] };
 const CENTER = [0, 0];
 
-const play = (motion, seconds, open, { cursor = CENTER, rate = 60 } = {}) =>
+const play = (motion, seconds: number, open: boolean, { cursor = CENTER, rate = 60 } = {}) =>
   Array.from({ length: Math.round(seconds * rate) }, () => {
     motion.step(1 / rate, open, cursor);
     return motion.place(CARRIED);
   });
-const near = (a, b, gap) => assert.ok([...a.at, ...a.turn].every((value, i) => Math.abs(value - [...b.at, ...b.turn][i]) < gap), JSON.stringify([a, b]));
+const near = (a, b, gap: number) => assert.ok([...a.at, ...a.turn].every((value, i) => Math.abs(value - [...b.at, ...b.turn][i]) < gap), JSON.stringify([a, b]));
 
 test('Inspect_Raised_TurnsHalfwayNotSideways', () => {
   // Arrange

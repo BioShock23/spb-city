@@ -4,9 +4,9 @@ import { clamp, lerp } from '../../../../shared/math/scalar.ts';
 import { pedestrianTypeByName } from '../kit.ts';
 import { propWalks } from './stance.ts';
 
-export const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
+export const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
-const geoToLocal = (lon, lat, radius) => [(lon - 30.3158) * 55762, (lat - 59.93905) * 111420, radius];
+const geoToLocal = (lon: number, lat: number, radius: number) => [(lon - 30.3158) * 55762, (lat - 59.93905) * 111420, radius];
 
 /** что в городе фотографируют: x, y и радиус */
 const photoSights = [
@@ -25,7 +25,7 @@ const photoSights = [
 ];
 
 /** отшатнувшегося сносит в сторону с затуханием */
-const slideAside = (person, dt) => {
+const slideAside = (person, dt: number) => {
   if (person.shoveX) {
     const decay = Math.exp(-dt * 5);
     person.shoveStepX = person.shoveX * dt;
@@ -44,7 +44,7 @@ export function createReactions({ player, getTime, random }) {
   let playerSpeed = 0;
   let playerDirX = 0;
   let playerDirY = 0;
-  function trackPlayer(dt, isCounted) {
+  function trackPlayer(dt: number, isCounted) {
     if (lastPlayerPosition && dt > 0.0001) {
       const vx = (player.x - lastPlayerPosition[0]) / dt;
       const vy = (player.y - lastPlayerPosition[1]) / dt;
@@ -57,7 +57,7 @@ export function createReactions({ player, getTime, random }) {
     }
     lastPlayerPosition = [player.x, player.y];
   }
-  const takeFright = (person, dx, dy, distance, now) => {
+  const takeFright = (person, dx: number, dy: number, distance: number, now: number) => {
     const approach = -(dx * playerDirX + dy * playerDirY) / distance;
     if (
       window.__spb?.mode != 'car' &&
@@ -78,7 +78,7 @@ export function createReactions({ player, getTime, random }) {
       person.shoveY = playerDirX * -side * 2.6;
     }
   };
-  const turnHead = (person, dx, dy, distance, now, dt) => {
+  const turnHead = (person, dx: number, dy: number, distance: number, now: number, dt: number) => {
     const bearing = wrapAngle(Math.atan2(dx, dy) - (person.yaw || 0));
     if ((person.glanceTimer = (person.glanceTimer ?? random() * 3) - dt) < 0) {
       person.glanceTimer = 1.2 + random() * 3.5;
@@ -103,7 +103,7 @@ export function createReactions({ player, getTime, random }) {
     person.headYaw = lerp(person.headYaw || 0, -clamp(headYaw, -1.25, 1.25), ease);
     person.headPitch = lerp(person.headPitch || 0, -headPitch, ease);
   };
-  const chooseAct = (person, look, now, dt) => {
+  const chooseAct = (person, look, now: number, dt: number) => {
     if (
       !(person.leader || person.sit || person.isStationary || !look) &&
       (person.at = (person.at ?? 2 + random() * 9) - dt) < 0 &&
@@ -136,7 +136,7 @@ export function createReactions({ player, getTime, random }) {
       }
     }
   };
-  function updatePerson(person, dt) {
+  function updatePerson(person, dt: number) {
     const now = getTime();
     const dx = player.x - person.x;
     const dy = player.y - person.y;

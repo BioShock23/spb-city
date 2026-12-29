@@ -1,7 +1,7 @@
 // @ts-nocheck
 const rotationScratch = new Float64Array(9);
 
-const quaternionToMatrix = (qx, qy, qz, qw) => {
+const quaternionToMatrix = (qx: number, qy: number, qz: number, qw: number) => {
   const matrix = rotationScratch;
   matrix[0] = 1 - 2 * (qy * qy + qz * qz);
   matrix[1] = 2 * (qx * qy - qz * qw);
@@ -17,7 +17,7 @@ const quaternionToMatrix = (qx, qy, qz, qw) => {
 
 /** ставит слот тела между двумя шагами физики: alpha 1 означает точное положение */
 export const createBodyPoser = ({ setSlotTransform, hideSlot }) => {
-  const poseBody = (body, alpha) => {
+  const poseBody = (body, alpha: number) => {
     if (!body.on) {
       return hideSlot(body.slot);
     }

@@ -17,7 +17,7 @@ import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
 
-const translationMatrix = (x, y, z) => new Matrix4().makeTranslation(x, y, z);
+const translationMatrix = (x: number, y: number, z: number) => new Matrix4().makeTranslation(x, y, z);
 
 export const pritolokaScene = {
   id: 'pritoloka',
@@ -259,7 +259,7 @@ export const pritolokaScene = {
         );
       }
     });
-    const woodChips = addPropSet(scene, 14, (painter, i) =>
+    const woodChips = addPropSet(scene, 14, (painter, i: number) =>
       painter.box(0, -0.03, 0, 0.16, 0.05, 0.03, linearColor(i % 2 ? '#d8a86a' : '#b5442e')),
     );
     const foreheadBump = addSceneProp(scene, (painter) => addSphereShape(painter, 0, 0, 0, 0.075, linearColor('#e05a5a'), 8));
@@ -277,11 +277,11 @@ export const pritolokaScene = {
     const firstHitTime = 2.6;
     const beamFallTime = 16.6;
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 25);
         const time = Math.max(0, sceneTime);
-        const impactShake = (hitTime) => (time > hitTime ? Math.exp(-(time - hitTime) * 5) * Math.sin((time - hitTime) * 34) : 0);
+        const impactShake = (hitTime: number) => (time > hitTime ? Math.exp(-(time - hitTime) * 5) * Math.sin((time - hitTime) * 34) : 0);
         const lintelShake = impactShake(firstHitTime) + impactShake(5.4);
         lintelAndRoof.set({
           x: 0,

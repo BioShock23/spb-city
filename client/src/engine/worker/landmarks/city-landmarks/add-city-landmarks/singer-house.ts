@@ -9,7 +9,7 @@ export function addSingerHouse(mesh, addSignText) {
   const singerTrim = [158, 150, 142];
   const singerGlass = [44, 52, 62];
   const singerCopper = [70, 96, 88];
-  const addSingerFacade = (x1, y1, x2, y2) => {
+  const addSingerFacade = (x1: number, y1: number, x2: number, y2: number) => {
     const facadeLength = vectorLength(x2 - x1, y2 - y1);
     const bayCount = Math.round(facadeLength / 4.5);
     const bayWidth = facadeLength / bayCount;

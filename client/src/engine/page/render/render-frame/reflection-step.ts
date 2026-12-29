@@ -26,7 +26,7 @@ const isWaterNearPlayer = () => {
 };
 
 /** рисует отражённый мир под зеркалом воды или лужи */
-const drawMirror = (pose, mirrorHeight, isPuddleReflection) => {
+const drawMirror = (pose, mirrorHeight, isPuddleReflection: boolean) => {
   const { position: cameraPosition, yaw: cameraYaw, pitch: cameraPitch, roll: cameraRoll } = pose;
   reflectionCamera.fov = isPuddleReflection ? camera.fov : camera.fov * 1.055;
   reflectionCamera.position.set(cameraPosition.x, 2 * mirrorHeight - cameraPosition.y, cameraPosition.z);

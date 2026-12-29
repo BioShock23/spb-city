@@ -26,7 +26,7 @@ export const hudState = {
   shownNoteKey: '',
 };
 
-export const showToast = (message, duration = 2600) => {
+export const showToast = (message: string, duration = 2600) => {
   const toastElement = queryElement('#toast');
   toastElement.textContent = message;
   toastElement.classList.add('on');
@@ -116,7 +116,7 @@ export function updateHud() {
   queryElement('#hint').textContent = keepAllowedHints(hint, placementState.playerMode, hooks.allows);
 }
 
-export function toggleHud(shouldShow) {
+export function toggleHud(shouldShow?) {
   placementState.isHudVisible = shouldShow ?? !placementState.isHudVisible;
   document.body.classList.toggle('bare', !placementState.isHudVisible);
   updateHud();

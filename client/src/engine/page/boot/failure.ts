@@ -6,7 +6,7 @@ let hasFailed = false;
 export const isFailed = () => hasFailed;
 
 /** заменяет загрузку сообщением с кнопкой повтора */
-export function showFailureScreen(message, errorDetail, buttonLabel) {
+export function showFailureScreen(message, errorDetail: string, buttonLabel?) {
   const loader = document.getElementById('ld');
   if (hasFailed || !loader) {
     return;

@@ -4,14 +4,14 @@ import { clamp } from '../../../shared/math/scalar.ts';
 /** брызги катера: прыжок с волны, удар днищем, столкновение, вода из-под бортов */
 export function createBoatSpray({ context, boatState, hull, probeWasWet }) {
   const { player, citySound: sound, particles, waterLevel: getWaterLevel } = context;
-  const splashJump = (jumpVelocity) => {
+  const splashJump = (jumpVelocity: number) => {
     const { sinH, cosH } = hull;
     particles.splash(player.x + sinH * 2.4, getWaterLevel() + 0.1, -(player.y + cosH * 2.4), 0.35 + jumpVelocity * 0.1);
     if (sound.hit) {
       sound.hit('splash', 0.3 + jumpVelocity * 0.1);
     }
   };
-  const splashSlam = (slamSpeed) => {
+  const splashSlam = (slamSpeed: number) => {
     const { sinH, cosH, speed } = hull;
     const slamStrength = Math.min(1, slamSpeed / 4);
     for (const side of [-1, 1]) {
@@ -37,14 +37,14 @@ export function createBoatSpray({ context, boatState, hull, probeWasWet }) {
       sound.hit('splash', 0.3 + 0.6 * slamStrength);
     }
   };
-  const splashHit = (collisionSpeed) => {
+  const splashHit = (collisionSpeed: number) => {
     const { sinH, cosH } = hull;
     particles.splash(player.x + sinH * 3.6, getWaterLevel() + 0.1, -(player.y + cosH * 3.6), Math.min(1.2, collisionSpeed * 0.09));
     if (sound.bump) {
       sound.bump(Math.min(1, collisionSpeed * 0.1));
     }
   };
-  const sprayFromSides = (dt) => {
+  const sprayFromSides = (dt: number) => {
     const { sinH, cosH, speed, absSpeed, planing, turnRate } = hull;
     boatState.pendingSpray =
       (boatState.pendingSpray || 0) + dt * (absSpeed > 3 && probeWasWet[2] + probeWasWet[3] ? (absSpeed - 2) * 5.5 : 0);

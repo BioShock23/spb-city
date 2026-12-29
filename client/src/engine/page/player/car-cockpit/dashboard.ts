@@ -49,7 +49,7 @@ export function addDashboard(mesh) {
   setPaint(mesh, blackPlastic, 0);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const across = u * 2 - 1;
       const edgeFalloff = 1 - abs(across) ** 5;
       return [
@@ -63,7 +63,7 @@ export function addDashboard(mesh) {
   );
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const across = u * 2 - 1;
       const edgeFalloff = 1 - abs(across) ** 5;
       return [

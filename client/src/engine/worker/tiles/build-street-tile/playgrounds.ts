@@ -4,7 +4,7 @@ import { buildingHits } from '../ground-mask.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
 
 /** детские площадки и качели */
-export function placePlaygrounds(tile, isInTile, addInstance) {
+export function placePlaygrounds(tile: number, isInTile, addInstance) {
   for (const playground of workerCityState.areasByTile.get(tile) || []) {
     if (
       playground.kind != 1 ||

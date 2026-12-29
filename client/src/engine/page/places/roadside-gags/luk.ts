@@ -192,7 +192,7 @@ export const lukScene = {
     const noBubble = createThoughtSign(stage, 'Нет', 1.3);
     const keepDiggingBubble = createThoughtSign(stage, 'Понял. Копаем', 2.5);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 26);
         const clock = clampNonNegative(time);
         const sincePop = clock - 1.1;

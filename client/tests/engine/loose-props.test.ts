@@ -36,12 +36,12 @@ const parked = [
   [66 + 250, -(-47 + 250), 0.3, 0],
   [48 + 250, -(-44 + 250), 1.8, 0],
 ];
-const walker = (x, y, extra) => ({ x, y, z: 0, yaw: 0.5, speed: 1.2, seed: 1.1, sit: 0, ...extra });
+const walker = (x: number, y: number, extra?) => ({ x, y, z: 0, yaw: 0.5, speed: 1.2, seed: 1.1, sit: 0, ...extra });
 
 /** У процессоров расходится последний бит дробных чисел, поэтому хеш считается по округлённым. */
-const sameOnAnyProcessor = (value) => Math.round(value * 1e6) / 1e6 + 0;
+const sameOnAnyProcessor = (value: number) => Math.round(value * 1e6) / 1e6 + 0;
 
-const stand = (mock, options) => {
+const stand = (mock, options?) => {
   const street = createLooseStreet(mock, { spots, parked, ...options });
   const props = createLooseProps(street.context);
   const samples = [];
@@ -70,13 +70,13 @@ const stand = (mock, options) => {
       walkers: street.walkers.map((person) => ({ ...person })),
     });
   };
-  const launch = (kind, x, y, height, vx, vy, up) => {
+  const launch = (kind: number, x, y: number, height: number, vx, vy: number, up: number) => {
     const { b } = props.units[kind].find(({ on }) => on);
     b[0].put(x, height, -y);
     b[0].wake();
     Object.assign(b[0], { vx, vy: up, vz: -vy });
   };
-  const kickBall = (x, y, vx, vy, up = 1) => launch(BALL, x, y, 1.2, vx, vy, up);
+  const kickBall = (x, y: number, vx, vy: number, up = 1) => launch(BALL, x, y, 1.2, vx, vy, up);
   return { street, props, samples, run, launch, kickBall };
 };
 const toasts = ({ events }) => events.filter(([, kind]) => kind === 'toast').map(([, , text]) => text);
@@ -98,16 +98,16 @@ test('Step_SummerStreetGetsWrecked_MatchesGolden', ({ mock }) => {
     Object.assign(street.player, { velocityY: 3, y: street.player.y + 0.05 });
   });
   street.player.velocityY = 0;
-  run(120, (frame) => {
+  run(120, (frame: number) => {
     drive();
     if (frame % 40 === 0) kickBall(61, -47, 14, 0, 0);
   });
   kickBall(74, -37, 0, -12, -1);
   run(90);
   kickBall(64.3, -39, 0, 16, -3);
-  run(60, (frame) => frame === 30 && kickBall(64.9, -39, 0, 16, -3));
+  run(60, (frame: number) => frame === 30 && kickBall(64.9, -39, 0, 16, -3));
   run(200);
-  run(400, (frame) => frame % 20 === 0 && frame < 200 && kickBall(pins[frame / 20][1], -39, 0, 17, -3));
+  run(400, (frame: number) => frame % 20 === 0 && frame < 200 && kickBall(pins[frame / 20][1], -39, 0, 17, -3));
   run(560);
 
   // Assert
@@ -122,7 +122,7 @@ test('Step_WinterClodsFall_MatchesGolden', ({ mock }) => {
 
   // Act
   run(20);
-  run(150, (frame) => frame % 50 === 0 && launch(CLOD, 60 + frame / 50, -40, 3, 0, 4, -2));
+  run(150, (frame: number) => frame % 50 === 0 && launch(CLOD, 60 + frame / 50, -40, 3, 0, 4, -2));
   run(150);
   street.conditions.win = 0;
   run(60);

@@ -25,7 +25,7 @@ export function createLevelGeometries({ three, uploadGeometry }) {
     Uint16Array: new Uint16Array(),
     Uint32Array: new Uint32Array(),
   };
-  const releaseAfterUpload = (attribute, onReleased) => {
+  const releaseAfterUpload = (attribute, onReleased?) => {
     attribute.onUpload(function () {
       const uploaded = this.array;
       this.array = emptyByType[uploaded.constructor.name];
@@ -37,7 +37,7 @@ export function createLevelGeometries({ three, uploadGeometry }) {
     });
     return attribute;
   };
-  const makeGeometries = (entry, counts, buffer) => {
+  const makeGeometries = (entry, counts, buffer: ArrayBuffer) => {
     const [positions, normals, colors, uvs, ...indexLists] = viewMeshBuffer(counts, buffer);
     const attributes = {};
     let pendingUploads = 4;
@@ -68,7 +68,7 @@ export function createLevelGeometries({ three, uploadGeometry }) {
       return geometry;
     });
   };
-  const installLevel = (entry, isDetailed, counts, buffer) => {
+  const installLevel = (entry, isDetailed, counts, buffer: ArrayBuffer) => {
     const oldGeometries = isDetailed ? [entry.g[2]] : [entry.g[0], entry.g[1]];
     const made = makeGeometries(entry, counts, buffer);
     if (isDetailed) {
@@ -76,7 +76,7 @@ export function createLevelGeometries({ three, uploadGeometry }) {
     } else {
       [entry.g[0], entry.g[1]] = made;
     }
-    entry.mesh.geometry = entry.g.find((geometry, level) => geometry && level >= entry.level) || entry.g[3] || emptyGeometry;
+    entry.mesh.geometry = entry.g.find((geometry, level: number) => geometry && level >= entry.level) || entry.g[3] || emptyGeometry;
     for (const geometry of oldGeometries) {
       if (geometry) {
         geometry.dispose();

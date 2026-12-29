@@ -19,12 +19,12 @@ const motionOf = (car) => {
   return { pace, nose, course };
 };
 
-const threat = (pace, along, across, width) => {
+const threat = (pace: number, along: number, across: number, width: number) => {
   const approaching = pace > STANDING && along > -CAR.length && along < CAR.length + 1 + pace * NOTICE_TIME;
   return { danger: approaching && Math.abs(across) < width, passing: approaching && Math.abs(across) < width + 2.5 };
 };
 
-const turnTowards = (yaw, target, part) => yaw + Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw)) * part;
+const turnTowards = (yaw: number, target: number, part: number) => yaw + Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw)) * part;
 
 /** Прохожие замечают машину игрока и отбегают с её пути. */
 export const createDodge = ({ game, now, crowd, car, fallen, running, dodging }) => {
@@ -38,7 +38,7 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
     dodging.delete(man);
   };
 
-  const walkAround = (man, along, across, [sin, cos], dt) => {
+  const walkAround = (man, along: number, across: number, [sin, cos], dt: number) => {
     const depth = CAR.width - Math.abs(across);
     if (depth <= 0 || Math.abs(along) >= CAR.length) return;
     const out = Math.sign(across || 1) * Math.min(depth, 2.6 * dt);
@@ -46,9 +46,9 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
     shift(man, cos * out + sin * pass, -sin * out + cos * pass);
   };
 
-  const start = (man, across, [sin, cos]) => {
+  const start = (man, across: number, [sin, cos]) => {
     const side = Math.sign(across || Math.random() - 0.5);
-    const free = (way) => canStand(man.x + cos * way * 1.5, man.y - sin * way * 1.5);
+    const free = (way: number) => canStand(man.x + cos * way * 1.5, man.y - sin * way * 1.5);
     dodging.set(man, {
       side: free(side) || !free(-side) ? side : -side,
       since: now() + (isChild(man) ? 0 : 0.08 + Math.random() * 0.34),
@@ -58,12 +58,12 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
     });
   };
 
-  const rest = (man, passing, time) => {
+  const rest = (man, passing, time: number) => {
     if (passing) man.act = { clip: 'fear', endsAt: time + 0.35, yaw: man.yaw };
     else stop(man);
   };
 
-  const flee = (man, dodge, { danger, passing }, { course: [sin, cos], pace }, dt) => {
+  const flee = (man, dodge, { danger, passing }, { course: [sin, cos], pace }, dt: number) => {
     const time = now();
     if (time < dodge.since) return;
     const limit = danger ? Math.min(dodge.limit, 1.7 + pace * 0.45) : 0;
@@ -82,7 +82,7 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
     shift(man, dx * dodge.speed * dt, dy * dodge.speed * dt);
   };
 
-  const react = (man, { x, y }, motion, leads, dt) => {
+  const react = (man, { x, y }, motion, leads: boolean, dt: number) => {
     const { pace, nose, course } = motion;
     const [dx, dy] = [man.x - x, man.y - y];
     const dodges = dodging.has(man);

@@ -12,7 +12,7 @@ export function createWaterGlints(built, { createShader, addLightMesh, isWeakGpu
   const waterCount = built.waterLampIndices.length;
   const positions = new Float32Array(waterCount * 2);
   const attributes = new Uint8Array(waterCount * 4);
-  built.waterLampIndices.forEach((source, i) => {
+  built.waterLampIndices.forEach((source: number, i: number) => {
     positions.set(built.lampPositions.subarray(source * 2, source * 2 + 2), i * 2);
     attributes.set(built.lampAttributes.subarray(source * 4, source * 4 + 4), i * 4);
   });
@@ -42,7 +42,7 @@ export function createWaterGlints(built, { createShader, addLightMesh, isWeakGpu
     localGlints = addLightMesh(new Mesh(localGeometry, glintMaterial));
     localGlints.userData.glintSources = [positions.slice(), attributes.slice(), waterCount];
   }
-  const refreshLocalGlints = (x, y) => {
+  const refreshLocalGlints = (x: number, y: number) => {
     localGlintsCenter = [x, y];
     const [positions, attributes, waterCount] = localGlints.userData.glintSources;
     const geometry = localGlints.geometry;
@@ -65,7 +65,7 @@ export function createWaterGlints(built, { createShader, addLightMesh, isWeakGpu
     positionAttr.needsUpdate = paramAttr.needsUpdate = true;
     geometry.instanceCount = written;
   };
-  const step = (x, y) => {
+  const step = (x: number, y: number) => {
     if (localGlints) {
       const isWeak = isWeakGpu();
       waterGlints.visible = !isWeak;

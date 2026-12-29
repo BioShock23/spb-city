@@ -49,16 +49,16 @@ const toInstance = ({ name, at, yaw, tumble, age }) => {
 
 const settle = (shell) => Object.assign(shell, { still: true, tumble: Math.round(shell.tumble / Math.PI) * Math.PI });
 
-const bounce = (shell, impact) => {
+const bounce = (shell, impact: number) => {
   const [vx, , vz] = shell.speed;
   shell.speed = [vx * 0.55 + (Math.random() - 0.5) * 0.5, impact * (0.28 + Math.random() * 0.16), vz * 0.55 + (Math.random() - 0.5) * 0.5];
   shell.spin *= -0.6;
   shell.turn = (Math.random() - 0.5) * 14;
 };
 
-const fly = (shell, dt) => {
+const fly = (shell, dt: number) => {
   shell.speed[1] -= GRAVITY * dt;
-  shell.at = shell.at.map((value, i) => value + shell.speed[i] * dt);
+  shell.at = shell.at.map((value: number, i: number) => value + shell.speed[i] * dt);
   shell.tumble += shell.spin * dt;
   shell.yaw += shell.turn * dt;
 };
@@ -67,7 +67,7 @@ export const createShells = (game, { onLand }) => {
   const shells = [];
   let layer = null;
 
-  const land = (shell, floor) => {
+  const land = (shell, floor: number) => {
     const [x, , z] = shell.at;
     const impact = -shell.speed[1];
     shell.at[1] = floor;
@@ -81,7 +81,7 @@ export const createShells = (game, { onLand }) => {
     else bounce(shell, impact);
   };
 
-  const move = (shell, dt) => {
+  const move = (shell, dt: number) => {
     shell.age += dt;
     if (shell.still) return;
     fly(shell, dt);
@@ -95,7 +95,7 @@ export const createShells = (game, { onLand }) => {
       shells.push({ name, at, speed, yaw: -yaw, tumble: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 16), turn: (Math.random() - 0.5) * 16, age: 0, bounces: 0, still: false });
       if (shells.length > LIMIT) shells.shift();
     },
-    step(dt) {
+    step(dt: number) {
       for (let i = shells.length - 1; i >= 0; i--) {
         move(shells[i], dt);
         if (shells[i].age > KEEP + SHRINK) shells.splice(i, 1);

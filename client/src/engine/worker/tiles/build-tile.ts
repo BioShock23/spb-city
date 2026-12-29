@@ -26,13 +26,13 @@ import { SKIPPED_BRIDGES } from './exclusions.ts';
 import { sortTrianglesBySize } from './build-tile/sort-triangles.ts';
 
 /** строит всю геометрию плитки: дома, воду, дороги, деревья */
-export function buildTile(tile) {
+export function buildTile(tile: number) {
   const column = tile % TILE_COLUMNS;
   const row = (tile / TILE_COLUMNS) | 0;
   const originX = CITY_MIN_X + column * TILE_SIZE;
   const originY = CITY_MIN_Y + row * TILE_SIZE;
   const buildings = workerCityState.workerCity.buildings;
-  const transfers = [];
+  const transfers: ArrayBuffer[] = [];
   const wallData = new PooledArray(Float64Array, 32768);
   const mesh = new TileMeshBuilder();
   const roofItems = [];
@@ -78,7 +78,7 @@ export function buildTile(tile) {
     originX,
     originY,
     tileSize: TILE_SIZE,
-    wet: (x, y) => isInPond(Math.floor((x - CITY_MIN_X) / TILE_SIZE) + Math.floor((y - CITY_MIN_Y) / TILE_SIZE) * TILE_COLUMNS, x, y),
+    wet: (x: number, y: number) => isInPond(Math.floor((x - CITY_MIN_X) / TILE_SIZE) + Math.floor((y - CITY_MIN_Y) / TILE_SIZE) * TILE_COLUMNS, x, y),
   });
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (

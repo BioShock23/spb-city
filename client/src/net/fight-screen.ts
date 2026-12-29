@@ -30,7 +30,7 @@ export const createFightScreen = () => {
       while (kills.children.length > LINES) kills.firstChild.remove();
       setTimeout(() => line.remove(), LINE_TIME);
     },
-    step(dt) {
+    step(dt: number) {
       shown = Math.max(0, shown - dt * 4);
       mark.style.opacity = Math.min(1, shown).toFixed(2);
     },

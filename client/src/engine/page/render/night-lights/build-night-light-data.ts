@@ -6,11 +6,11 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 export function* buildNightLightData(city, isNearWater) {
   const positions = [];
   const attributes = [];
-  const waterLamps = [];
+  const waterLamps: number[] = [];
   const carPaths = [];
   const carParams = [];
   let processed = 0;
-  const addLamp = (x, y, height, kind, phase) => {
+  const addLamp = (x: number, y: number, height: number, kind: number, phase: number) => {
     positions.push(x, -y);
     attributes.push(Math.min(255, height * 4), kind, phase * 255, 0);
     if (kind < 4 && isNearWater(x, y)) {

@@ -5,7 +5,7 @@ import { createGun, isGun } from './gun.ts';
 
 const FASTEST = 1000;
 
-const arm = (weapon) => (isGun(weapon) ? createGun(weapon) : null);
+const arm = (weapon: string) => (isGun(weapon) ? createGun(weapon) : null);
 
 /** Бот, каким его прислал сервер. Продолжает с того места и с тем оружием, на котором его оставил прежний хозяин. */
 export const createBot = ({ id, health, motion }, chance) => {
@@ -24,17 +24,17 @@ export const createBot = ({ id, health, motion }, chance) => {
 const SWAP = 700;
 
 /** Меняет оружие. Сервер помнит время прошлого выстрела, поэтому новое стреляет не раньше, чем смогло бы старое. */
-export const equip = (bot, weapon, now) => {
+export const equip = (bot, weapon: string, now: number) => {
   const next = Math.max(bot.gun?.next ?? 0, now + SWAP);
   Object.assign(bot, { weapon, gun: arm(weapon) });
   if (bot.gun) bot.gun.next = next;
 };
 
 /** Что рассказать серверу: место и скорость с прошлого раза. */
-export const motionOf = (bot, at) => {
+export const motionOf = (bot, at: number) => {
   const { mode, weapon, x, y, height, yaw, pitch, told } = bot;
   const seconds = told && told.mode === mode ? (at - told.at) / 1000 : 0;
-  const speed = (now, before) => (seconds > 0 && seconds < 1 ? Math.max(-FASTEST, Math.min(FASTEST, (now - before) / seconds)) : 0);
+  const speed = (now: number, before: number) => (seconds > 0 && seconds < 1 ? Math.max(-FASTEST, Math.min(FASTEST, (now - before) / seconds)) : 0);
   const motion = { at, mode, stance: 'stand', weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x), vy: speed(y, told?.y), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
   bot.told = motion;
   return motion;

@@ -4,7 +4,7 @@ import { makeFaceTraits } from '../head.ts';
 import { clothThickness, clothMaterial, clothDrape } from './cloth.ts';
 
 /** нижний край верхней одежды */
-const getHemY = (person, wear, coatKind) =>
+const getHemY = (person, wear: number, coatKind: number) =>
   coatKind == 2
     ? 0.36
     : coatKind
@@ -22,7 +22,7 @@ const getHemY = (person, wear, coatKind) =>
         0.885);
 
 /** что надето и как сидит: общие для всех частей тела величины */
-export function createOutfit(person, isLowDetail) {
+export function createOutfit(person, isLowDetail: boolean) {
   const sides = isLowDetail ? 10 : 22;
   const isFemale = person.isFemale;
   const face = makeFaceTraits(person);

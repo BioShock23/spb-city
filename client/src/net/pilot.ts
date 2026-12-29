@@ -10,7 +10,7 @@ export const createPilot = (game, numberOf) => {
   let last = null;
   const placeNow = () => ({ x: game.player.x, y: game.player.y, height: game.player.eyeHeight - EYES });
   return {
-    step(dt) {
+    step(dt: number) {
       const place = placeNow();
       const from = last && dt > 0 && Math.hypot(place.x - last.x, place.y - last.y, place.height - last.height) < JUMP ? last : place;
       last = place;

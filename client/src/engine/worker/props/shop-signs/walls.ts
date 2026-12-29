@@ -8,7 +8,7 @@ import { buildingHits } from '../../tiles/ground-mask.ts';
 import { pickBayWindows } from '../../geometry/facades.ts';
 
 /** стены домов плитки, на которые можно вешать вывески, с уже занятыми участками */
-export const collectSignWalls = (tile) => {
+export const collectSignWalls = (tile: number) => {
   const { buildings } = workerCityState.workerCity;
   const first = buildings.firstInTile[tile];
   const walls = [];
@@ -33,7 +33,7 @@ export const collectSignWalls = (tile) => {
           dy: (outline[next + 1] - outline[i + 1]) / edgeLength,
           wallLength: edgeLength,
           occupiedSpans: (buildings.arch.get(buildingIndex) || [])
-            .filter((arch) => arch[0] == i / 2)
+            .filter((arch: number[]) => arch[0] == i / 2)
             .map((arch) => [arch[1] - (arch[2] ? 1.4 : 2), arch[1] + (arch[2] ? 1.4 : 2)]),
           style: buildings.style[buildingIndex],
           height: buildings.heightQuarters[buildingIndex] / 4,
@@ -64,7 +64,7 @@ export const collectSignWalls = (tile) => {
 };
 
 /** проверка: закрыт ли участок стены соседним домом */
-export const createBlockedProbe = (tile) => (wall, along, width) =>
+export const createBlockedProbe = (tile: number) => (wall, along: number, width: number) =>
   [-0.5, 0, 0.5].some((offset) =>
     buildingHits.in(
       tile,
@@ -113,7 +113,7 @@ const markStreetSide = (wall, segments) => {
 };
 
 /** ближайшая к точке стена с видом на улицу и место на ней */
-export const findStreetWall = (walls, segments, x, y) => {
+export const findStreetWall = (walls, segments, x: number, y: number) => {
   let bestDistance = 22;
   let bestWall = null;
   let bestAlong = 0;

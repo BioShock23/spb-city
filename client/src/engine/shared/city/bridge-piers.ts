@@ -9,7 +9,7 @@ const BRIDGE_PIER_EXCLUSIONS = [
   [4856, 397, 62, 1],
 ];
 
-export const isPierExcluded = (road, x, y) =>
+export const isPierExcluded = (road, x: number, y: number) =>
   BRIDGE_PIER_EXCLUSIONS.some((zone) => (zone[3] || road.roadClass == 0) && vectorLength(x - zone[0], y - zone[1]) < zone[2]);
 
 export const isTroitskyBridge = (city, road) => {

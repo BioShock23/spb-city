@@ -34,7 +34,7 @@ export function cutCityBlocks({ tileUnits, roadPolygons, tile, originX, originY 
     blocks = offsetPaths(offsetPaths(blocks, -1.6, 0), 1.6, 0);
     if (gaps.length) {
       const gapPaths = offsetPaths(
-        gaps.map((gap) =>
+        gaps.map((gap: number[]) =>
           [0, 2].map((k) => ({
             X: Math.round((gap[k] - originX) * clipperScale),
             Y: Math.round((gap[k + 1] - originY) * clipperScale),
@@ -89,7 +89,7 @@ export function addBlockGround({ blocks, pondPaths, tileUnits, ground }) {
         continue;
       }
     }
-    triangulatePolygon(ground, island, (x, y) => ground.addVertex(x, 0.15, -y, 1, 0, 1, 0, 128, 128, 128, x, y));
+    triangulatePolygon(ground, island, (x, y: number) => ground.addVertex(x, 0.15, -y, 1, 0, 1, 0, 128, 128, 128, x, y));
     for (const contour of [island.outer, ...island.holes]) {
       for (let i = 0; i < contour.length; i++) {
         const a = contour[i];
@@ -144,6 +144,6 @@ export function addRoadwayGround({ ponds, tileSquare, pondPaths, ground }) {
           holes: [],
         },
       ]) {
-    triangulatePolygon(ground, polygon, (x, y) => ground.addVertex(x, 0, -y, 0, 0, 1, 0, 70, 71, 74, x, y));
+    triangulatePolygon(ground, polygon, (x, y: number) => ground.addVertex(x, 0, -y, 0, 0, 1, 0, 70, 71, 74, x, y));
   }
 }

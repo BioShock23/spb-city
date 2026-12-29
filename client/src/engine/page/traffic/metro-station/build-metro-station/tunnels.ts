@@ -1,7 +1,7 @@
 // @ts-nocheck
 /** торцевые стены над путями и тоннели в обе стороны */
-export const addTunnelPortals = ({ mesh, white, inset, endWallHeight }, side) => {
-  const sideX = (platformX) => side * (platformX - inset);
+export const addTunnelPortals = ({ mesh, white, inset, endWallHeight }, side: number) => {
+  const sideX = (platformX: number) => side * (platformX - inset);
   for (const endSide of [1, -1]) {
     const tunnelArch = [];
     for (let archStep = 0; archStep <= 14; archStep++) {
@@ -53,8 +53,8 @@ export const addTunnelPortals = ({ mesh, white, inset, endWallHeight }, side) =>
 };
 
 /** лампы на стенах тоннелей */
-export const addTunnelLamps = ({ mesh, inset }, side) => {
-  const sideX = (platformX) => side * (platformX - inset);
+export const addTunnelLamps = ({ mesh, inset }, side: number) => {
+  const sideX = (platformX: number) => side * (platformX - inset);
   for (let lampIndex = 0; lampIndex < 34; lampIndex++) {
     const lampZ = 65 + lampIndex * 10;
     for (const lampSide of [1, -1]) {

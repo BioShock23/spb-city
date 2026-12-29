@@ -21,7 +21,7 @@ const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides } = {}) 
     kits: createKits(),
     calm: false,
     access: null,
-    keepCalm: (on) => (weapon.calm = on),
+    keepCalm: (on: boolean) => (weapon.calm = on),
     allowLoot: (access) => (weapon.access = access),
     reset: () => sent.push(['reset']),
     bags: {
@@ -33,11 +33,11 @@ const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides } = {}) 
     },
   };
   for (let i = 0; i < kits; i++) weapon.kits.add();
-  const health = { state: { value }, heal: (left) => (health.state.value = left), reset: () => (health.state.value = 100), protect: (on) => (health.safe = on) };
+  const health = { state: { value }, heal: (left: number) => (health.state.value = left), reset: () => (health.state.value = 100), protect: (on) => (health.safe = on) };
   const link = { ready: true, heal: (amount) => sent.push(['heal', amount]), lift: (number) => sent.push(['lift', number]) };
   const round = { phase, tight: false };
   const loot = startLoot(game, { round, net: { link, peers: { own: OWN } }, weapon, health });
-  const advance = (seconds) => {
+  const advance = (seconds: number) => {
     for (let i = 0; i < Math.round(seconds * 10); i++) loot.step(i, 0.1);
   };
   const press = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4', bubbles: true }));

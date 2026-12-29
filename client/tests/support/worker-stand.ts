@@ -16,15 +16,15 @@ class FakeCanvas {
   getContext() {
     let mix = 1;
     const target = { canvas: this };
-    const note = (name, args) => {
-      for (const letter of `${name}${args.map((value) => (typeof value === 'number' ? value.toFixed(2) : typeof value)).join()}`)
+    const note = (name: string, args) => {
+      for (const letter of `${name}${args.map((value: number) => (typeof value === 'number' ? value.toFixed(2) : typeof value)).join()}`)
         mix = Math.imul(mix ^ letter.charCodeAt(0), 16777619);
     };
     return new Proxy(target, {
       get: (_, name) => {
         if (name in target) return target[name];
         if (name === 'getImageData')
-          return (x, y, width, height) => {
+          return (x, y, width: number, height: number) => {
             const data = new Uint8ClampedArray(width * height * 4);
             for (let i = 0; i < data.length; i++) data[i] = (mix >>> i % 24) & 255;
             return { data, width, height };

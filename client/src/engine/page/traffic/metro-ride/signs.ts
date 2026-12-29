@@ -4,14 +4,14 @@ import { threeClasses } from '../metro-station.ts';
 
 const lineColors = ['#d6243b', '#0072bc', '#009a49', '#ea7125', '#702785', '#7d4b2a'];
 
-export const createCanvas = (width, height) => {
+export const createCanvas = (width: number, height: number) => {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   return canvas;
 };
 
-const paintStationSign = (signCanvas, stationName) => {
+const paintStationSign = (signCanvas: HTMLCanvasElement, stationName: string) => {
   const signContext = signCanvas.getContext('2d');
   const signWidth = signCanvas.width;
   signContext.clearRect(0, 0, signWidth, signCanvas.height);
@@ -26,7 +26,7 @@ const paintStationSign = (signCanvas, stationName) => {
   signContext.fillText(caption, signWidth / 2, 66);
 };
 
-const paintExitSign = (exitCanvas) => {
+const paintExitSign = (exitCanvas: HTMLCanvasElement) => {
   const exitContext = exitCanvas.getContext('2d');
   exitContext.fillStyle = '#0b2f6b';
   exitContext.fillRect(0, 0, 512, 80);
@@ -37,7 +37,7 @@ const paintExitSign = (exitCanvas) => {
   exitContext.fillText('Выход в город', 256, 42);
 };
 
-const paintLineMap = (lineMapCanvas, lineIndex, currentStation) => {
+const paintLineMap = (lineMapCanvas: HTMLCanvasElement, lineIndex: number, currentStation: number) => {
   const mapContext = lineMapCanvas.getContext('2d');
   const stations = metroLines[lineIndex];
   const mapWidth = lineMapCanvas.width;

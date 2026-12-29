@@ -32,12 +32,12 @@ export function collectOccupiedSpots({ instances, originX, originY, tile }) {
 }
 
 /** проверка: круг не задевает дорогу, занятые места, дорожки, дома и арки */
-export function createFreeSpotTest(roadGrid, occupied, tile) {
-  return (x, y, radius, margin = 0) =>
+export function createFreeSpotTest(roadGrid, occupied, tile: number) {
+  return (x: number, y: number, radius, margin = 0) =>
     !roadGrid(x, y, 0.25 + radius * 0.4) &&
     !isOnBridgeApproach(x, y, radius) &&
     !workerCityState.extraClearSpots.some((circle) => vectorLength(x - circle[0], y - circle[1]) < circle[2] + radius + margin) &&
-    !occupied.some((item) => {
+    !occupied.some((item: number[]) => {
       const reach = item[2] + radius;
       const dx = item[0] - x;
       const dy = item[1] - y;

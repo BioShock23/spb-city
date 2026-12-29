@@ -1,6 +1,6 @@
 // @ts-nocheck
 /** зацикленный белый шум, стык начала с концом сглажен */
-export const makeNoise = (audioContext, seconds) => {
+export const makeNoise = (audioContext: AudioContext, seconds: number) => {
   const buffer = audioContext.createBuffer(1, seconds * audioContext.sampleRate, audioContext.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) {

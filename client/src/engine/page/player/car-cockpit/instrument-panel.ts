@@ -8,7 +8,7 @@ import { makeTransform } from './vectors.ts';
 
 function addGauges(mesh) {
   setPaint(mesh, [0.02, 0.02, 0.022], 0);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.25, -0.085 + v * 0.175, -0.004], 2, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.25, -0.085 + v * 0.175, -0.004], 2, 1);
   setPaint(mesh, [1, 1, 1], 6);
   ['speedometer', 'tachometer', 'fuelGauge', 'temperatureGauge'].forEach((gaugeKey, gaugeIndex) =>
     addTexturedDisc(

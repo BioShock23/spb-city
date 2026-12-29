@@ -19,7 +19,7 @@ export const shavermaScene = {
   clear: 7,
   note: 'Скажи «шаурма», и площадь замолчит. Тут шаверма, парадная, кура и поребрик, даже если очень хочется иначе.',
   build(stage) {
-    const signTexture = stage.paintTexture(620, 120, (painter, width, height) => {
+    const signTexture = stage.paintTexture(620, 120, (painter, width: number, height) => {
       painter.fillStyle = '#c4291f';
       painter.fillRect(0, 0, width, height);
       painter.fillStyle = '#ffe9b0';
@@ -223,7 +223,7 @@ export const shavermaScene = {
         curbMesh.box(0, 0.2, 0, 0.03, 0.5, 0.03, steel);
       },
     );
-    const labelTexture = stage.paintTexture(210, 90, (painter, width, height) => {
+    const labelTexture = stage.paintTexture(210, 90, (painter, width: number, height) => {
       painter.fillStyle = '#20427a';
       painter.fillRect(0, 0, width, height);
       painter.fillStyle = '#fff';
@@ -310,7 +310,7 @@ export const shavermaScene = {
       [18, 2.4, -0.3],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const loopTime = Math.max(0, time) % 21;
         const serving = smoothStepPose(loopTime, 2.7, 2.85) * (1 - smoothStepPose(loopTime, 11, 11.4));
         const cookTime = (loopTime < 2.8 ? loopTime : loopTime < 11.2 ? 2.8 : loopTime - 8.4) + Math.floor(Math.max(0, time) / 21) * 12.6;

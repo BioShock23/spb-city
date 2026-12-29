@@ -2,7 +2,7 @@
 import { clamp } from '../../../shared/math/scalar.ts';
 
 /** ближайший к точке парапет набережной длиннее 6 метров, -1 если рядом нет */
-const findNearestParapet = (parapets, x, y) => {
+const findNearestParapet = (parapets, x: number, y: number) => {
   let bestSegment = -1;
   let bestDistanceSq = 4900;
   for (let i = 0; i < parapets.length; i += 8) {
@@ -23,7 +23,7 @@ const findNearestParapet = (parapets, x, y) => {
 export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, groundAt, isWater, isOnRoad }) {
   let bestLedge = null;
   let bestScore = 1000000000;
-  const checkLedges = (b, x, y, maxDistance) => {
+  const checkLedges = (b: number, x: number, y: number, maxDistance: number) => {
     const buildings = city.buildings;
     const height = buildings.heightQuarters[b] / 4;
     if (buildings.baseHeightQuarters[b] > 1 || height < 5 || height > 27 || buildings.flags[b] & 1) {
@@ -65,7 +65,7 @@ export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, 
       }
     }
   };
-  const findLedge = (x, y, maxDistance) => {
+  const findLedge = (x: number, y: number, maxDistance: number) => {
     const buildings = city.buildings;
     bestLedge = null;
     bestScore = 1000000000;
@@ -87,8 +87,8 @@ export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, 
     }
     return bestLedge;
   };
-  const isOpenGround = (x, y) => groundAt(x, y, 1) !== null && !isWater(x, y) && !isOnRoad(x, y) && !isInBuilding(x, y);
-  const landOnParapet = (flock, x, y) => {
+  const isOpenGround = (x: number, y: number) => groundAt(x, y, 1) !== null && !isWater(x, y) && !isOnRoad(x, y) && !isInBuilding(x, y);
+  const landOnParapet = (flock, x: number, y: number) => {
     const tile = tiles.get(tileOf(x, y));
     const parapets = tile && tile.parapets;
     if (!parapets || !parapets.length) {
@@ -123,7 +123,7 @@ export function createLandingSpots({ player, city, tileOf, tiles, isInBuilding, 
     ];
     return true;
   };
-  const placeFlock = (flock, minDistance, maxDistance) => {
+  const placeFlock = (flock, minDistance: number, maxDistance: number) => {
     for (let attempt = 0; attempt < 14; attempt++) {
       const heading = player.yaw + (Math.random() - 0.5) * (attempt < 8 ? 1.7 : 6);
       const distance = minDistance + Math.random() * (maxDistance - minDistance);

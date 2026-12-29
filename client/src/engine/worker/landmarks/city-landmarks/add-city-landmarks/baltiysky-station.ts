@@ -123,7 +123,7 @@ export function addBaltiyskyStation(mesh) {
     const from = [Math.cos(angle) * 14, 8.6 + Math.sin(angle) * 8.4];
     const to = [Math.cos(nextAngle) * 14, 8.6 + Math.sin(nextAngle) * 8.4];
     const midAngle = (angle + nextAngle) / 2;
-    const vaultVertex = (spot, z) =>
+    const vaultVertex = (spot, z: number) =>
       mesh.addVertex(
         spot[0],
         spot[1],

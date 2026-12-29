@@ -26,16 +26,16 @@ const see = ({ mesh = [], tip = Infinity, behind = false }) => {
 
 const boundsOf = (triangles) => {
   const points = triangles.flatMap((triangle) => triangle.points);
-  const reach = (pick, start) => [0, 1].map((axis) => points.reduce((best, point) => pick(best, point[axis]), start));
+  const reach = (pick, start: number) => [0, 1].map((axis) => points.reduce((best, point) => pick(best, point[axis]), start));
   const [low, high] = [reach(Math.min, Infinity), reach(Math.max, -Infinity)];
   return { middle: low.map((value, axis) => (value + high[axis]) / 2), size: low.map((value, axis) => high[axis] - value) };
 };
 
-const paint = (triangles, { middle }, zoom, { width, height }) => {
+const paint = (triangles, { middle }, zoom: number, { width, height }) => {
   const canvas = Object.assign(document.createElement('canvas'), { width: width * SCALE, height: height * SCALE });
   const context = canvas.getContext('2d');
   if (!context) return null;
-  const place = (point) => point.map((value, axis) => [canvas.width, canvas.height][axis] / 2 + (value - middle[axis]) * zoom);
+  const place = (point: number[]) => point.map((value: number, axis: number) => [canvas.width, canvas.height][axis] / 2 + (value - middle[axis]) * zoom);
   for (const { points, light } of triangles) {
     const tone = Math.round(DARKEST + (LIGHTEST - DARKEST) * light);
     context.fillStyle = context.strokeStyle = `rgb(${tone},${tone},${tone})`;
@@ -56,7 +56,7 @@ export const drawParts = (parts, size) => {
   const seen = parts.map(see);
   const bounds = seen.map((triangles) => (triangles.length ? boundsOf(triangles) : null));
   const room = [size.width, size.height].map((value) => value * SCALE * FILL);
-  const zoomFor = (own) => Math.min(...own.filter(Boolean).flatMap((bound) => bound.size.map((value, axis) => room[axis] / value)));
-  const zoom = zoomFor(bounds.filter((_, i) => !parts[i].behind));
-  return seen.map((triangles, i) => bounds[i] && paint(triangles, bounds[i], parts[i].behind ? zoomFor([bounds[i]]) * SMALLER : zoom, size));
+  const zoomFor = (own) => Math.min(...own.filter(Boolean).flatMap((bound) => bound.size.map((value: number, axis: number) => room[axis] / value)));
+  const zoom = zoomFor(bounds.filter((_, i: number) => !parts[i].behind));
+  return seen.map((triangles, i: number) => bounds[i] && paint(triangles, bounds[i], parts[i].behind ? zoomFor([bounds[i]]) * SMALLER : zoom, size));
 };

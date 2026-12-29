@@ -43,7 +43,7 @@ export const dirizhablScene = {
     const shipBone = scene.bone();
     const HALF_LENGTH = 34;
     const MAX_RADIUS = 9.5;
-    const hullRadius = (along) => MAX_RADIUS * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(along * 1.02 + 0.05), 2.3)), 0.62);
+    const hullRadius = (along: number) => MAX_RADIUS * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(along * 1.02 + 0.05), 2.3)), 0.62);
     scene.mesh(
       {
         bone: shipBone,
@@ -60,7 +60,7 @@ export const dirizhablScene = {
           }
           rings.push(ring);
         }
-        loftRings(shipBuilder, rings, (share, angle, point) =>
+        loftRings(shipBuilder, rings, (share: number, angle: number, point) =>
           Math.sin(angle) < -0.45 || share > 0.93 || share < 0.05 ? envelopeRed : envelopeWhite,
         );
         for (let finIndex = 0; finIndex < 4; finIndex++) {
@@ -201,7 +201,7 @@ export const dirizhablScene = {
         5,
       );
     });
-    const buildShawarma = (builder, size) => {
+    const buildShawarma = (builder, size: number) => {
       loftRings(
         builder,
         [
@@ -337,7 +337,7 @@ export const dirizhablScene = {
     const enoughSign = createSpeechSign(scene, 'ХВАТИТ!', 2.2, 0.7);
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = time < 0 ? -1 : time % 40;
         const shipHeight = 47 + 1.1 * Math.sin(clock * 0.5);

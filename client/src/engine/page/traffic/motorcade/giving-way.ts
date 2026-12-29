@@ -65,7 +65,7 @@ export const createGivingWay = ({ traffic, cars, player }) => {
     return false;
   };
 
-  const giveWay = (car, leader, stuckSeconds) => {
+  const giveWay = (car, leader, stuckSeconds: number) => {
     const pullOver = car.currentPath.isConnector ? null : pullOverShift(car);
     if (!car.sirenYield) {
       car.sirenYield = {
@@ -93,7 +93,7 @@ export const createGivingWay = ({ traffic, cars, player }) => {
     }
   };
 
-  return function giveWayToConvoy(convoy, stuckSeconds, dt) {
+  return function giveWayToConvoy(convoy, stuckSeconds: number, dt) {
     const leader = convoy[0];
     const corridor = convoyCorridor(convoy);
     for (const car of cars) {

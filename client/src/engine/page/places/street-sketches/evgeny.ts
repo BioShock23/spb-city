@@ -163,12 +163,12 @@ export const evgenyScene = {
       stage.paintTexture(560, 640, (painter) => {
         painter.fillStyle = painter.strokeStyle = '#0b1509';
         painter.lineCap = painter.lineJoin = 'round';
-        const fillOval = (x, y, radiusX, radiusY, tilt = 0) => {
+        const fillOval = (x: number, y: number, radiusX: number, radiusY: number, tilt = 0) => {
           painter.beginPath();
           painter.ellipse(x, y, radiusX, radiusY, tilt, 0, 7);
           painter.fill();
         };
-        const strokeLine = (width, ...points) => {
+        const strokeLine = (width: number, ...points: number[]) => {
           painter.lineWidth = width;
           painter.beginPath();
           painter.moveTo(points[0], points[1]);
@@ -201,7 +201,7 @@ export const evgenyScene = {
         strokeLine(12, 262, 92, 322, 88);
       }),
     );
-    const hoofSpot = (i) => [1.2 - i * 1.35, -0.7 + 0.16 * i];
+    const hoofSpot = (i: number) => [1.2 - i * 1.35, -0.7 + 0.16 * i];
     const fleeRoute = [
       [2, -1],
       [-7.6, 0.75],
@@ -217,7 +217,7 @@ export const evgenyScene = {
       torso: [22, 0, 0],
     };
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 20);
         const elapsed = Math.max(0, time);
         const walked = (elapsed - startleEnd) * fleeSpeed;

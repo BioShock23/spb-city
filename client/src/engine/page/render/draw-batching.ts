@@ -11,7 +11,7 @@ export { BatchState } from './draw-batching/batch-state.ts';
 const isSameMatrix = (a, b) => a[12] === b[12] && a[13] === b[13] && a[14] === b[14] && a[0] === b[0] && a[5] === b[5] && a[2] === b[2];
 
 /** рисует цепочки мешей напрямую через WebGL в обход three */
-export function createDrawBatcher(renderer, sharedUniforms) {
+export function createDrawBatcher(renderer: WebGLRenderer, sharedUniforms) {
   const gl = renderer.getContext();
   const glProperties = renderer.properties;
   const glState = renderer.state;

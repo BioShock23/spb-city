@@ -6,7 +6,7 @@ import { createPlaneLayer } from './plane-layer.ts';
 import { createAirSound } from './sound.ts';
 
 /** Лёгкая болтанка: самолёт не едет по рельсам. */
-export const sway = (plane, now) => {
+export const sway = (plane, now: number) => {
   const time = now / 1000;
   return {
     ...plane,
@@ -28,7 +28,7 @@ export const startAir = (game, { round, net, now }) => {
       sound.motor(null, 1);
       sound.wind(null, 1);
     },
-    step(_, dt) {
+    step(_, dt: number) {
       const plane = round.plane(now());
       const { x, y, eyeHeight: height, yaw } = game.player;
       wings = gliders.step([net.pilot(), ...net.around()], dt);

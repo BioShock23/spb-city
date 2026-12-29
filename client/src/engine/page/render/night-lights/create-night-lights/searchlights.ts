@@ -46,7 +46,7 @@ export function createSearchlights({ createShader, scene }) {
   beamMesh.renderOrder = 4;
   beamMesh.visible = false;
   scene.add(beamMesh);
-  return function stepBeams(isActive, dt, cameraPos, night) {
+  return function stepBeams(isActive, dt: number, cameraPos, night: number) {
     beamStrength.value = Math.max(0, Math.min(1, beamStrength.value + (isActive ? dt * 0.5 : -dt * 0.4)));
     beamMesh.visible = beamStrength.value > 0 || (night > 0.3 && vectorLength(cameraPos.x + 6414, cameraPos.y - 4732) < 4500);
   };

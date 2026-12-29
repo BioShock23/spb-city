@@ -43,15 +43,15 @@ export const dynamics = (() => {
   ]);
 
   const { abs, cos, exp, hypot, max, min, sign, sin } = Math;
-  const clamp = (value, low, high) => min(high, max(low, value));
-  const mix = (from, to, amount) => from + (to - from) * clamp(amount, 0, 1);
-  const approach = (dt, rate) => 1 - exp(-dt * rate);
-  const ramp = (value, low, high) => {
+  const clamp = (value: number, low: number, high: number) => min(high, max(low, value));
+  const mix = (from: number, to: number, amount: number) => from + (to - from) * clamp(amount, 0, 1);
+  const approach = (dt: number, rate: number) => 1 - exp(-dt * rate);
+  const ramp = (value: number, low: number, high: number) => {
     const t = clamp((value - low) / (high - low), 0, 1);
     return t * t * (3 - 2 * t);
   };
 
-  const curve = (...keys) => (x) => {
+  const curve = (...keys) => (x: number) => {
     const at = clamp(x, keys[0][0], keys.at(-1)[0]);
     const i = max(1, keys.findIndex(([edge]) => edge >= at));
     const [[x0, y0, s0], [x1, y1, s1]] = [keys[i - 1], keys[i]];
@@ -71,10 +71,10 @@ export const dynamics = (() => {
   const HELP = { bite: 1, settle: 1, hands: 1, drift: 1, heft: 1, tyres: 1, rear: 1, sway: 1 };
 
   const REST = TRAVEL * (1 - GRAVITY / (4 * SPRING.force));
-  const createAxle = (axle, z = axle.z, track = 1.41) => [track / 2, -track / 2].map(x => ({
+  const createAxle = (axle, z = axle.z, track = 1.41) => [track / 2, -track / 2].map((x) => ({
     ...axle, x, z, distance: REST, extension: REST / TRAVEL, grounded: true, current: 0, long: 0, side: 0, slide: 0, spin: 0,
   }));
-  const createBody = (profile) => ({
+  const createBody = (profile?) => ({
     profile,
     wheels: [...createAxle(FRONT, profile?.front, profile?.frontTrack), ...createAxle(REAR, profile?.rear, profile?.rearTrack)],
     help: { ...HELP, ...profile?.help },
@@ -117,7 +117,7 @@ export const dynamics = (() => {
   // The city sends a signed axis (W minus S). Recover a simultaneous
   // brake press even when those inputs cancel. A press that began as a
   // stop holds the car at rest until S is released and pressed again.
-  const pedals = (car, axis, keys, ready) => {
+  const pedals = (car, axis: number, keys, ready) => {
     // Loading a tile can briefly zero the axis while the brake is still down.
     const overlap = (ready || car.brakeHold) && axis === 0 && !!(keys.KeyS || keys.ArrowDown || keys.Brake);
     // STOP_SPEED belongs to the solver's snap to rest. A pedal switch
@@ -192,7 +192,7 @@ export const dynamics = (() => {
       body.kick = slip * car.throttle * pulse;
     };
 
-    const steer = (car, input, speed, angle, fwd) => {
+    const steer = (car, input, speed: number, angle: number, fwd: boolean) => {
       // Keyboard taps get a fine centre range. Faster return keeps consecutive
       // lane corrections separate, while a slide still crosses progressively.
       const crossing = body.slide > 0.25 && angle * input.steering > 0;
@@ -315,7 +315,7 @@ export const dynamics = (() => {
       car.steerAngle = clamp(mix(normal, counter, blend), -travel, travel);
     };
 
-    const rub = (wheel, along, across, up, drive, input, fwd) => {
+    const rub = (wheel, along: number, across: number, up: number, drive: number, input, fwd: boolean) => {
       if (!wheel.grounded) {
         wheel.slide = wheel.spin = 0;
         return [0, 0];
@@ -374,7 +374,7 @@ export const dynamics = (() => {
 
     // RVP-style autoSteerDrift: damp the difference between the requested and
     // actual slip angle. Apply torque only, without turning or propelling the car directly.
-    const driftAssist = (car, speed, angle, total, grounded, grip) => {
+    const driftAssist = (car, speed: number, angle: number, total, grounded: number, grip: number) => {
       if (!body.slide || speed < 1 || car.speed <= 0) return 0;
       const turnRate = (car.speed * total.side - car.sideSpeed * total.long) / (speed * speed);
       const desired = body.driftLock * mix(1.0, 0.56 + 0.04 * body.driftTurn, ramp(speed, 9, 20));
@@ -393,7 +393,7 @@ export const dynamics = (() => {
       return clamp(7 * (yaw - car.w), -6, 6) * (1 + recovery) * body.slide * (1 - neutral * (1 - body.driftTurn)) * (grounded / 4);
     };
 
-    const spring = (wheel, travel) => {
+    const spring = (wheel, travel: number) => {
       if (!wheel.grounded) return 0;
       const push = SPRING.force * (1 - wheel.extension - SPRING.damping * clamp(travel, -1, 1));
       const stop = wheel.extension === 0 ? -(clamp(travel, -2, 0) + min(0, wheel.distance)) * SPRING.bump : 0;
@@ -476,7 +476,7 @@ export const dynamics = (() => {
       car.rpm = mix(car.rpm, free ? REDLINE : clamp(abs(rpm), idle, REDLINE), approach(STEP, free ? 24 : 10));
     };
 
-    const step = (car, dt, input) => {
+    const step = (car, dt: number, input) => {
       if (!(dt > 0)) return;
       if (body.profile !== car.vehicleProfile) body = createBody(car.vehicleProfile);
       car.sideAcceleration ??= 0;

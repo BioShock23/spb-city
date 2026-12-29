@@ -40,7 +40,7 @@ export function createDecorPoints({ positions, attributes }, { createShader, bri
 }
 
 /** гирлянда на дереве одного вида, до 500 деревьев сразу */
-export function createTreePoints(species, treeModel, { createShader, brightness }) {
+export function createTreePoints(species: number, treeModel, { createShader, brightness }) {
   const { positions, attributes } = placeTreeBulbs(species, treeModel);
   const treeGeometry = new InstancedBufferGeometry()
     .setAttribute('aP', new BufferAttribute(new Float32Array(positions), 3))

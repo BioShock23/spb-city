@@ -4,14 +4,14 @@ import { clamp } from '../../../shared/math/scalar.ts';
 
 const { sin, cos, atan2, min, max, abs, sqrt } = Math;
 
-const wrapAngle = (angle) => atan2(sin(angle), cos(angle));
+const wrapAngle = (angle: number) => atan2(sin(angle), cos(angle));
 
 /** излом ломаной в средней из трёх точек, радианы без знака */
-const bendAt = (previous, corner, following) =>
+const bendAt = (previous: number[], corner: number[], following: number[]) =>
   abs(wrapAngle(atan2(following[0] - corner[0], following[1] - corner[1]) - atan2(corner[0] - previous[0], corner[1] - previous[1])));
 
 /** точка пути на расстоянии s от начала: x, y, высота, направление */
-export const samplePath = (path, s, out = [0, 0, 0, 0, 0]) => {
+export const samplePath = (path, s: number, out = [0, 0, 0, 0, 0]) => {
   const packed = path.packedPoints;
   let low = 0;
   let high = path.pointCount - 1;
@@ -42,7 +42,7 @@ export const samplePath = (path, s, out = [0, 0, 0, 0, 0]) => {
  * speedLimits: [расстояние, скорость] на изгибах, samples: отсчёты через 1,3 м для проверки пересечений;
  * остальное даёт extra: направление и полоса дороги, перекрёсток, стоп-линии, остановки, turn угол поворота.
  */
-export const buildPath = (id, points, extra) => {
+export const buildPath = (id: number, points, extra) => {
   const pointCount = points.length;
   const packed = new Float64Array(pointCount * 4);
   let along = 0;
@@ -78,7 +78,7 @@ export const buildPath = (id, points, extra) => {
 };
 
 /** линия вдоль участка дороги, сдвинутая от оси вбок */
-export const offsetEdgeLine = (edge, startS, endS, lateralOffset) => {
+export const offsetEdgeLine = (edge, startS: number, endS: number, lateralOffset: number) => {
   const pts = edge.r.points;
   const heights = edge.r.z;
   const line = [];
@@ -87,7 +87,7 @@ export const offsetEdgeLine = (edge, startS, endS, lateralOffset) => {
   for (let i = edge.a + 1; i <= edge.b; i++) {
     cumulative.push((along += vectorLength(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1])));
   }
-  const pointAt = (s) => {
+  const pointAt = (s: number) => {
     let i = 1;
     for (; i < cumulative.length - 1 && cumulative[i] < s;) {
       i++;
@@ -157,7 +157,7 @@ export const roundCorners = (line) => {
   return rounded;
 };
 
-export const bezierLine = (start, startDir, end, endDir, startHandle, endHandle) => {
+export const bezierLine = (start: number[], startDir: number[], end: number[], endDir: number[], startHandle: number, endHandle: number) => {
   const chord = vectorLength(end[0] - start[0], end[1] - start[1]);
   const steps = max(3, Math.ceil((chord + startHandle + endHandle) * 0.8));
   const line = [];

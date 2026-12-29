@@ -20,7 +20,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
   const { moveThroughObstacles, feelImpact } = createBodyContact({ game, car, contacts, motion, gatherCollision });
   const keepOffEdges = createEdgeGuard({ car, driving, motion, bodyFit: fit });
   const { followGround, feelRoadBumps, swingBody } = createSuspension({ game, car, driving, motion, sound });
-  const turnWheels = (dt, gasInput, steerInput, isHandbrake, keys) => {
+  const turnWheels = (dt: number, gasInput: number, steerInput: number, isHandbrake, keys) => {
     const wetness = uniforms.uWet.value;
     const winter = uniforms.uWinter.value;
     const grip = DRY_GRIP * (1 - 0.22 * wetness - 0.42 * winter);
@@ -51,7 +51,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
     if (cityEnabled) keys.clutchKick = false;
     return pedals.brake;
   };
-  const noticeStuck = (dt, gasInput, moved, speed) => {
+  const noticeStuck = (dt: number, gasInput: number, moved: number, speed: number) => {
     if (Math.abs(gasInput) > 0.3 && moved < 0.4 * dt && car.isReady && driving.pedestrianAhead > 4) {
       driving.stuckTime += dt;
     } else if (speed > 1.5) {
@@ -74,7 +74,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
       }
     }
   };
-  const returnLookAhead = (dt, speed) => {
+  const returnLookAhead = (dt: number, speed: number) => {
     if (Math.abs(player.yaw - driving.lastYaw) > 0.00001) {
       driving.sinceLookTime = 0;
     } else {
@@ -94,7 +94,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, b
     player.pitch = clamp(player.pitch, -1.1, 0.7);
     driving.lastYaw = player.yaw;
   };
-  return (dt, gasInput, steerInput, keys) => {
+  return (dt: number, gasInput: number, steerInput: number, keys) => {
     const isHandbrake = cityEnabled ? car.isReady && !!(keys.Space || keys.handTap) &&
       !globalThis.document?.body?.classList.contains('menu') : !!keys.Space;
     if (cityEnabled) keys.handTap = false;

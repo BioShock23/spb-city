@@ -5,7 +5,7 @@ import { runPose } from '../police-scenes/kit.ts';
 
 /** полицейские прибегают, брошенные шары улетают */
 export const animateRaid = ({ police, looseBalloons }, { cycleTime }) => {
-  police.forEach((officer, officerIndex) => {
+  police.forEach((officer, officerIndex: number) => {
     const runDistance = (cycleTime - 22.8 - officerIndex * 0.35) * 4.1;
     if (cycleTime < 22.8 || cycleTime > 36.4) {
       officer.at(12 + officerIndex, -60, 0);
@@ -17,7 +17,7 @@ export const animateRaid = ({ police, looseBalloons }, { cycleTime }) => {
         .pose(officerIndex ? namedPoses.crossed : namedPoses.belt);
     }
   });
-  looseBalloons.forEach((balloon, balloonIndex) => {
+  looseBalloons.forEach((balloon, balloonIndex: number) => {
     const riseTime = cycleTime - 23.1 - balloonIndex * 0.25;
     balloon.set(
       riseTime > 0 && riseTime < 13

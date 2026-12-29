@@ -5,7 +5,7 @@ const REPEAT_PAUSE = 110;
 
 const { abs, cos, hypot, max, sin } = Math;
 
-const hearFrom = (player, x, y) => {
+const hearFrom = (player, x: number, y: number) => {
   const [dx, dy] = [x - player.x, y - player.y];
   const distance = hypot(dx, dy);
   return { nearness: 1 / (1 + (max(0, distance - 4) / 16) ** 1.5), side: distance < 2 ? 0 : (dx * cos(player.yaw) - dy * sin(player.yaw)) / distance };
@@ -28,7 +28,7 @@ export const createCrashNoise = ({ game, getWorld, createCrashSound }) => {
   };
 
   return {
-    crunch(x, y, strength) {
+    crunch(x: number, y: number, strength: number) {
       const now = performance.now();
       const power = clamp((strength - 1) / 14, 0.04, 1);
       if (now - last.time < REPEAT_PAUSE && power < last.power * 1.4) return;

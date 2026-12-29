@@ -17,7 +17,7 @@ let engineSound;
 /** Каждому банку своя секунда записи: 30 тактов на 1200 об/мин и столько же на 3600 об/мин. */
 const createCycles = () => Object.fromEntries(['exhaustLoad', 'exhaustCoast', 'intakeLoad', 'intakeCoast'].map((name, bank) => {
   const from = bank * 5 + 0.5;
-  const run = (start, period) => Array.from({ length: 31 }, (_, i) => start + i * period);
+  const run = (start: number, period: number) => Array.from({ length: 31 }, (_, i) => start + i * period);
   return [name, [run(from, 0.1), run(from + 3.2, 0.1 / 3)]];
 }));
 
@@ -25,15 +25,15 @@ const createBuffer = (soundOf) => {
   const samples = Float32Array.from({ length: RATE * 21 }, (_, i) => soundOf(Math.min(3, Math.floor(i / RATE / 5)), i / RATE));
   return { getChannelData: () => samples };
 };
-const createLevels = (...levels) => createBuffer((bank) => levels[bank]);
+const createLevels = (...levels: number[]) => createBuffer((bank: number) => levels[bank]);
 
 const createMotor = async (buffer, cycles = createCycles()) => {
   await engineSound.prepare(audio.context);
   return engineSound.createEngine(audio.context, buffer, cycles);
 };
-const render = (motor, options) => renderMotor(motor.node.processor, { rpm: 1213, load: 1, blocks: 60, ...options });
-const loudest = (samples) => samples.reduce((most, sample) => max(most, abs(sample)), 0);
-const power = (samples) => Math.sqrt(samples.reduce((sum, sample) => sum + sample * sample, 0) / samples.length);
+const render = (motor, options?) => renderMotor(motor.node.processor, { rpm: 1213, load: 1, blocks: 60, ...options });
+const loudest = (samples) => samples.reduce((most: number, sample: number) => max(most, abs(sample)), 0);
+const power = (samples) => Math.sqrt(samples.reduce((sum: number, sample: number) => sum + sample * sample, 0) / samples.length);
 
 beforeEach(async () => {
   createWorld();
@@ -191,7 +191,7 @@ test('Process_ConstantRecording_HasNoGapsBetweenPieces', async () => {
 for (const rpm of [1213, 2411, 3607])
   test(`Process_At${rpm}Rpm_BeatsOncePerTwoTurns`, async () => {
     // Arrange
-    const beat = createBuffer((bank, time) => {
+    const beat = createBuffer((bank: number, time: number) => {
       const at = time - bank * 5 - 0.5;
       return Math.sin(2 * Math.PI * (at < 3.1 ? at / 0.1 : (at - 3.2) * 30));
     });
@@ -218,6 +218,6 @@ test('Process_RealCyclesAndNoise_SoundsAsBefore', async () => {
   const parts = [[907, 0], [2609, 1], [5209, 0.4], [6803, 1], [1511, 0]].map(([rpm, load]) => render(motor, { rpm, load, blocks: 50 }));
 
   // Assert
-  const thin = (sound) => sound.filter((_, i) => i % 37 === 0);
+  const thin = (sound) => sound.filter((_, i: number) => i % 37 === 0);
   matchesGolden('car/engine-sound', parts.map(({ exhaust, intake }) => [thin(exhaust), thin(intake)]));
 });

@@ -39,7 +39,7 @@ const drawList = [];
 const packedList = [];
 
 /** отбирает и рисует меши прохода: тень d, отражение r, экран m */
-export function drawPass(pass, passCamera, cascadeIndex = 0) {
+export function drawPass(pass: string, passCamera: PerspectiveCamera, cascadeIndex = 0) {
   const shadowCasterFilter = pass == 'd' ? streamingShadowCascades.casterFilter || mobileShadowCascades.casterFilter : 0;
   if (pass != 'd') {
     const mainPosition = pass == 'r' ? camera.position : passCamera.position;
@@ -104,7 +104,7 @@ export function drawPass(pass, passCamera, cascadeIndex = 0) {
   }
 }
 
-export const drawMobilePanorama = (pass, passCamera) => {
+export const drawMobilePanorama = (pass: string, passCamera) => {
   if (!drawGate || qualityLevel || !postProcessingState.usesInlineGrade) {
     return drawPass(pass, passCamera);
   }
@@ -113,7 +113,7 @@ export const drawMobilePanorama = (pass, passCamera) => {
   return drawGate.end();
 };
 
-export const drawPanorama = (pass, passCamera) => {
+export const drawPanorama = (pass: string, passCamera) => {
   for (const landmark of landmarkEntries) {
     if (!setLandmarkLevel(landmark, Math.max(landmark.level, 2))) {
       setLandmarkLevel(landmark, landmark.level);

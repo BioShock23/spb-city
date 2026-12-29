@@ -7,13 +7,13 @@ import { BYSTANDER, WAITING_WALKER } from './walkers-ahead.ts';
 const { sin, cos, atan2, min, max, abs } = Math;
 
 /** ускорение, при котором машина держит дистанцию до едущего впереди */
-const followAccel = (car, pace, gap, leaderSpeed, minGap, headway) => {
+const followAccel = (car, pace, gap: number, leaderSpeed: number, minGap: number, headway: number) => {
   const desiredGap = minGap + max(0, car.speed * headway + (car.speed * (car.speed - leaderSpeed)) / 5.2);
   return min(pace.freeAccel, pace.maxAccel * (1 - (desiredGap / max(0.35, gap)) ** 2));
 };
 
 /** ускорение для остановки через distance метров, 99 означает, что тормозить рано */
-export const stopAccel = (car, pace, distance, minGap) =>
+export const stopAccel = (car, pace, distance: number, minGap: number) =>
   distance < 48 ? (distance < 0.25 ? -5 : followAccel(car, pace, distance, 0, minGap, 0.35)) : 99;
 
 const walkerPredictTimes = [1.5, 0.8, 0];
@@ -37,7 +37,7 @@ const isMergingAhead = (car, body, connector) => {
 };
 
 /** кузова и пешеходы рядом с машиной, которые могут помешать */
-const collectNearby = (traffic, car, connector, range, foundBodies, foundWalkers) => {
+const collectNearby = (traffic, car, connector, range: number, foundBodies, foundWalkers) => {
   const { bodies, walkers, bystanders } = traffic;
   foundBodies.length = 0;
   foundWalkers.length = 0;
@@ -91,7 +91,7 @@ export function createObstacleScan(traffic) {
   const walkers = [];
 
   /** расстояние до пешехода, если он сейчас или вот-вот окажется на пути, иначе бесконечность */
-  const walkerGapAt = (car, walker, reach, px, py, isMotorcade) => {
+  const walkerGapAt = (car, walker: number[], reach: number, px: number, py: number, isMotorcade) => {
     const kind = walker[5];
     for (let i = kind ? 2 : 0; i < 3; i++) {
       const predictTime = walkerPredictTimes[i];
@@ -112,7 +112,7 @@ export function createObstacleScan(traffic) {
   };
 
   /** проходит маршрут вперёд шагами и возвращает ускорение с учётом помех, запоминая, кто впереди */
-  return function accelForObstacles(car, accel, pace) {
+  return function accelForObstacles(car, accel: number, pace) {
     const { isMotorcade, range } = pace;
     const connector = car.currentPath.isConnector ? car.currentPath : car.route[car.route.indexOf(car.currentPath) + 1];
     collectNearby(traffic, car, connector, range, bodies, walkers);

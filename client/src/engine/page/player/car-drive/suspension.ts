@@ -7,7 +7,7 @@ import { clamp } from '../../../shared/math/scalar.ts';
 /** кузов на подвеске: высота и уклон дороги, стыки и рельсы, качание */
 export function createSuspension({ game, car, driving, motion, sound }) {
   const carState = car.carState;
-  const followGround = (dt) => {
+  const followGround = (dt: number) => {
     if (cityEnabled && carState.vehicleProfile) return followRoad(carState, carState.vehicleProfile, game.ground);
     const ground = game.ground(carState.x, carState.y, carState.g + 0.6);
     const groundFront = game.ground(carState.x + motion.sinHeading * 1.21, carState.y + motion.cosHeading * 1.21, carState.g + 0.6);
@@ -21,7 +21,7 @@ export function createSuspension({ game, car, driving, motion, sound }) {
       }
     }
   };
-  const feelRoadBumps = (speed) => {
+  const feelRoadBumps = (speed: number) => {
     const bumpCell = Math.floor(carState.x / 2.6) * 7919 + Math.floor(carState.y / 2.6);
     if (bumpCell !== driving.lastBumpCell) {
       const noise = Math.abs(Math.sin(bumpCell * 12.9898) * 43758.5453) % 1;
@@ -38,7 +38,7 @@ export function createSuspension({ game, car, driving, motion, sound }) {
       driving.lastBumpCell = bumpCell;
     }
   };
-  const swingBody = (dt) => {
+  const swingBody = (dt: number) => {
     for (let i = 0; i < 3; i++) {
       const step = dt / 3;
       carState.pitchSpeed += ((clamp(hooks.car.bodyPitch, -0.09, 0.09) - carState.pitch) * 95 - carState.pitchSpeed * 9) * step;

@@ -240,12 +240,12 @@ export const kvasScene = {
       },
       '#2a2a2e',
     );
-    const kvasDrops = addPropSet(stage, 70, (drop, i) =>
+    const kvasDrops = addPropSet(stage, 70, (drop, i: number) =>
       addSphereShape(drop, 0, 0, 0, 0.09, linearColor(i % 5 ? '#b5682a' : '#f6ead0', 0.1), 6),
     );
     const dustPuffs = addPropSet(stage, 12, (puff) => addSphereShape(puff, 0, 0, 0, 0.24, linearColor('#cfc8ba'), 7));
     const kvasPuddle = addSceneProp(stage, (puddle) => addPuddle(puddle, 1.8, 1.1, linearColor('#a8642a', 0.1)));
-    const getHoldPose = (hasCan) =>
+    const getHoldPose = (hasCan: number) =>
       hasCan
         ? {
             rightGrip: {
@@ -264,7 +264,7 @@ export const kvasScene = {
     const pourBubble = createThoughtSign(stage, 'Наливай!', 1.9);
     const meowBubble = createThoughtSign(stage, 'Мяу', 1.1);
     return {
-      tick(clock, dt) {
+      tick(clock: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);

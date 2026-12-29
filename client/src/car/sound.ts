@@ -12,21 +12,21 @@ const IGNITION = { silence: 0.4, fade: 0.55 };
 const SHIFT_PAUSE = 0.2;
 const LEVEL = 0.8;
 
-const createNodes = (context, output) => {
-  const gain = (value, target) => {
+const createNodes = (context: BaseAudioContext, output) => {
+  const gain = (value: number, target) => {
     const node = context.createGain();
     node.gain.value = value;
     node.connect(target);
     return node;
   };
-  const lowpass = (frequency, target) => {
+  const lowpass = (frequency: number, target) => {
     const node = Object.assign(context.createBiquadFilter(), { type: 'lowpass' });
     node.frequency.value = frequency;
     node.Q.value = 0.5;
     node.connect(target);
     return node;
   };
-  const highshelf = (frequency, boost, target) => {
+  const highshelf = (frequency: number, boost: number, target) => {
     const node = Object.assign(context.createBiquadFilter(), { type: 'highshelf' });
     node.frequency.value = frequency;
     node.gain.value = boost;
@@ -45,9 +45,9 @@ const createNodes = (context, output) => {
   return { gain, master, engineTone, engine, exhaust, intake, tyreTone, roadTone, cabin };
 };
 
-export const createCarSound = (context, output, folder = 'sounds/') => {
+export const createCarSound = (context: BaseAudioContext, output, folder = 'sounds/') => {
   const now = () => context.currentTime;
-  const set = (param, value, time = 0.04) => param.setTargetAtTime(value, now(), time);
+  const set = (param, value: number, time = 0.04) => param.setTargetAtTime(value, now(), time);
 
   const files = createSoundFiles(context, folder);
   const clips = new Map();
@@ -86,7 +86,7 @@ export const createCarSound = (context, output, folder = 'sounds/') => {
     return { start, motor, noises };
   };
 
-  const play = (name, level, target) => {
+  const play = (name: string, level: number, target) => {
     const buffer = clips.get(name);
     if (!buffer) return;
     const source = Object.assign(context.createBufferSource(), { buffer });

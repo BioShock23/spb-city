@@ -9,7 +9,7 @@ const CLOSEST = 0.35;
 
 /** Экраны во всю страницу: на них курсор свободен. */
 const CARDS = new Set(['victory', 'defeat', 'over', 'offline', 'full', 'outdated']);
-export const isCard = (screen) => CARDS.has(screen);
+export const isCard = (screen: string) => CARDS.has(screen);
 
 const chooseWithoutServer = ({ refused, waited, seeking }) => {
   if (refused === 'version') return 'outdated';
@@ -40,25 +40,25 @@ export const chooseScreen = (facts) => {
   return mode === 'glide' ? 'air' : 'fight';
 };
 
-export const formatClock = (ms) => {
+export const formatClock = (ms: number) => {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
 
-export const plural = (count, one, few, many) => {
+export const plural = (count: number, one: string, few: string, many: string) => {
   const [tens, units] = [count % 100, count % 10];
   if (tens > 10 && tens < 20) return many;
   return units === 1 ? one : units > 1 && units < 5 ? few : many;
 };
 
-const describeZone = ({ since, until }, now) => {
+const describeZone = ({ since, until }, now: number) => {
   if (now < since) return { value: formatClock(since - now), label: 'до сжатия' };
   if (now < until) return { value: formatClock(until - now), label: 'круг сжимается', hot: true };
   return { value: 'Финал', label: 'круг больше не сжимается', hot: true };
 };
 
 /** Таблица сверху: где идёт бой и числа под ним, главное посередине. */
-export const describeTable = (screen, { data, now, kills }) => {
+export const describeTable = (screen: string, { data, now, kills }) => {
   if (!data) return null;
   const people = { value: data.fighters, label: plural(data.fighters, 'человек', 'человека', 'человек') };
   const alive = { value: data.left, label: plural(data.left, 'живой', 'живых', 'живых') };
@@ -69,7 +69,7 @@ export const describeTable = (screen, { data, now, kills }) => {
 };
 
 /** Объявление о круге. Новый ключ означает, что его пора показать. */
-export const describeNews = ({ phase, zone }, now) => {
+export const describeNews = ({ phase, zone }, now: number) => {
   if (phase !== 'fight') return null;
   if (now >= zone.since) return now < zone.until ? { key: `${zone.stage} сжимается`, text: 'Круг сжимается' } : null;
   return { key: `${zone.stage} ждёт`, text: 'Следующий круг уже на карте' };
@@ -85,12 +85,12 @@ const NEARER = [1, 0.8, 0.6, 0.4, 0.2];
 const SHOULDER = 1;
 
 /** Своё место на сборе: номера расходятся по кругу, но дом не отделяет от середины никого. */
-export const campPlace = ({ x, y, radius }, id, isBlocked) => {
+export const campPlace = ({ x, y, radius }, id: number, isBlocked) => {
   const angle = id * GOLDEN_ANGLE;
   const [east, north] = [Math.sin(angle), Math.cos(angle)];
   const distance = radius * (CLOSEST + (1 - CLOSEST) * ((id * 0.618) % 1));
-  const at = (away) => ({ x: x + east * away, y: y + north * away });
-  const isOpen = (away) => {
+  const at = (away: number) => ({ x: x + east * away, y: y + north * away });
+  const isOpen = (away: number) => {
     for (let step = 0; step <= away + SHOULDER; step++) if (isBlocked(at(step))) return false;
     return true;
   };

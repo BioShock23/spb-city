@@ -225,7 +225,7 @@ export const kinoScene = {
       },
       6.2,
       3.1,
-      scene.paintTexture(512, 256, (ctx, width, height) => {
+      scene.paintTexture(512, 256, (ctx, width: number, height: number) => {
         ctx.scale(width / 900, height / 450);
         width = 900;
         height = 450;
@@ -407,7 +407,7 @@ export const kinoScene = {
     );
     const tomorrowBubble = createThoughtSign(scene, 'Завтра в шесть', 2.4);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 26);
         const time = Math.max(0, sceneTime);

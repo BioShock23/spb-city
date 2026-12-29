@@ -3,10 +3,10 @@ import { clamp } from '../shared/math.ts';
 
 const TIGHT = 400;
 
-const mix = (from, to, share) => from + (to - from) * share;
+const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
 /** Где самолёт на своей прямой. До вылета и после прилёта стоит на её концах. */
-export const planeAt = ({ x, y, height, vx, vy, since, until }, now) => {
+export const planeAt = ({ x, y, height, vx, vy, since, until }, now: number) => {
   const seconds = (clamp(now, since, until) - since) / 1000;
   return { x: x + vx * seconds, y: y + vy * seconds, height, yaw: Math.atan2(vx, vy) };
 };
@@ -21,7 +21,7 @@ export const createRound = () => {
   let field = null;
   const places = new Map();
 
-  const circle = (now) => {
+  const circle = (now: number) => {
     if (!data) return null;
     const { from, to, since, until } = data.zone;
     const share = until > since ? clamp((now - since) / (until - since), 0, 1) : Number(now >= since);
@@ -55,12 +55,12 @@ export const createRound = () => {
     isOut: (id) => places.has(id),
     /** Круг, каким он виден сейчас: { x, y, radius } или null. */
     circle,
-    isOutside({ x, y }, now) {
+    isOutside({ x, y }, now: number) {
       const zone = data?.phase === 'fight' && circle(now);
       return Boolean(zone) && Math.hypot(x - zone.x, y - zone.y) > zone.radius;
     },
     /** Где сейчас самолёт: { x, y, height, yaw } или null, если он не летит. */
-    plane(now) {
+    plane(now: number) {
       if (data?.phase !== 'flight') return null;
       return planeAt(data.flight, now);
     },

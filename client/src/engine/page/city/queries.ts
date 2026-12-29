@@ -5,7 +5,7 @@ import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, tileIndexAt
 export function createBuildingHitTest(buildings) {
   const SUBCELL = TILE_SIZE / 20;
   const cache = new Map();
-  const buildTileGrid = (tileId) => {
+  const buildTileGrid = (tileId: number) => {
     const cells = Array.from(
       {
         length: 400,
@@ -51,7 +51,7 @@ export function createBuildingHitTest(buildings) {
             if (maxX < originX || maxY < originY || minX > originX + TILE_SIZE || minY > originY + TILE_SIZE) {
               continue;
             }
-            const subcellOf = (offset) => Math.max(0, Math.min(19, Math.floor(offset / SUBCELL)));
+            const subcellOf = (offset: number) => Math.max(0, Math.min(19, Math.floor(offset / SUBCELL)));
             for (let cellY = subcellOf(minY - originY); cellY <= subcellOf(maxY - originY); cellY++) {
               for (let cellX = subcellOf(minX - originX); cellX <= subcellOf(maxX - originX); cellX++) {
                 cells[cellY * 20 + cellX].push(building);
@@ -77,7 +77,7 @@ export function createBuildingHitTest(buildings) {
   };
   let lastTile = -1;
   let lastGrid = null;
-  return (x, y) => {
+  return (x: number, y: number) => {
     const tileId = tileIndexAt(x, y);
     if (tileId !== lastTile) {
       if (!(tileId >= 0 && tileId < TILE_COLUMNS * TILE_ROWS)) {

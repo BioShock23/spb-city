@@ -6,7 +6,7 @@ import { createChaseStand } from '../../support/police-chase-stand.ts';
 import { createGrid, road } from '../../support/police-roads-map.ts';
 
 /** Каждая новая машина в момент появления и как она стояла относительно игрока. */
-const watchArrivals = (stand, seconds, move = stand.circle) => {
+const watchArrivals = (stand, seconds: number, move = stand.circle) => {
   const [known, arrivals] = [new Set(), []];
   move(seconds, (time) => {
     for (const body of stand.bodies()) {

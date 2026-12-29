@@ -13,7 +13,7 @@ class BufferAttribute {
 
 class BufferGeometry {
   attributes = {};
-  setAttribute(name, attribute) {
+  setAttribute(name: number, attribute) {
     this.attributes[name] = attribute;
   }
   setIndex(index) {

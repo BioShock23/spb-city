@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 
-export const nodeKey = (x, y) => Math.round(x * 4) * 200003 + Math.round(y * 4);
+export const nodeKey = (x: number, y: number) => Math.round(x * 4) * 200003 + Math.round(y * 4);
 
 /** узлы, где сходятся дороги, и участки дорог между ними */
 export function createRoadNodes(nodeIndex) {
@@ -34,7 +34,7 @@ export function createRoadNodes(nodeIndex) {
     return edges;
   };
 
-  const nodeAt = (x, y) => {
+  const nodeAt = (x: number, y: number) => {
     const key = nodeKey(x, y);
     let node = nodes.get(key);
     if (!node) {

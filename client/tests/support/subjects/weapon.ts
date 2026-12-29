@@ -1,12 +1,12 @@
 // @ts-nocheck
 import { load } from '../load.ts';
 
-const packTriangles = (count) => {
+const packTriangles = (count: number) => {
   const values = Int16Array.from({ length: count * 10 }, (_, i) => (i % 10 === 0 ? 0 : (i * 37) % 200));
   return Buffer.from(values.buffer).toString('base64');
 };
 
-const model = (frame, slide, magazine) => ({
+const model = (frame: number, slide: number, magazine: number) => ({
   scale: 1000,
   palette: [[0.2, 0.2, 0.2]],
   parts: { frame: packTriangles(frame), slide: packTriangles(slide), magazine: packTriangles(magazine) },

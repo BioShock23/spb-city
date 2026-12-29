@@ -4,7 +4,7 @@ export function createVehicleAlarms({ context, physics }) {
   const { player, citySound: sound, particles, toast } = context;
   const alarms = [];
   let alarmCount = 0;
-  const findVehicleAt = (x, z) => {
+  const findVehicleAt = (x: number, z: number) => {
     for (let i = 0; i < physics.vehicles.count; i++) {
       const vehicle = physics.vehicles[i];
       const dx = x - vehicle.x;
@@ -17,7 +17,7 @@ export function createVehicleAlarms({ context, physics }) {
     }
     return null;
   };
-  const disturbVehicle = (x, z) => {
+  const disturbVehicle = (x: number, z: number) => {
     const vehicle = findVehicleAt(x, z);
     if (!vehicle || vehicle.owner?.route || vehicle.owner?.lit || vehicle.big || vehicle.vx || vehicle.vz) {
       return;
@@ -33,7 +33,7 @@ export function createVehicleAlarms({ context, physics }) {
       toast('Сработала сигнализация');
     }
   };
-  const updateAlarms = (dt) => {
+  const updateAlarms = (dt: number) => {
     for (let i = alarms.length - 1; i >= 0; i--) {
       const alarm = alarms[i];
       if ((alarm.signalTimer -= dt) > 0) {

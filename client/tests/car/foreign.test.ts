@@ -11,10 +11,10 @@ let clock;
 let game;
 let crash;
 let told;
-let settled;
+let settled: boolean;
 
 const stranger = (overrides = {}) => ({ x: 0, y: 4.4, z: -0.15, yaw: 0, on: 1, vx: 0, vy: 0, w: 0, mass: 1, remote: { target: 7, officer: 0 }, ...overrides });
-const ram = (ref, speed) => crash.strike({ x: 0, y: 0, a: 0, w: 0, rollSpeed: 0 }, ref, 0, speed, 0, -1, 0, 2.2);
+const ram = (ref, speed: number) => crash.strike({ x: 0, y: 0, a: 0, w: 0, rollSpeed: 0 }, ref, 0, speed, 0, -1, 0, 2.2);
 
 beforeEach(async () => {
   ({ clock } = createWorld());

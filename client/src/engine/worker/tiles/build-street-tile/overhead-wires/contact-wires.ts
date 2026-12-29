@@ -31,7 +31,7 @@ export function anchorWireEnds({
     const dirX = (path[inner + 2] - path[inner]) / endLength;
     const dirY = (path[inner + 3] - path[inner + 1]) / endLength;
     const z = heights ? heights[end / 2] : 0;
-    for (const side of new Set(offsets.map((offset) => Math.sign(offset) || 1))) {
+    for (const side of new Set(offsets.map((offset: number) => Math.sign(offset) || 1))) {
       let outX;
       let outY;
       let reach = 0;

@@ -20,7 +20,7 @@ void main(){if((vP.y-uClip)<0.)discard;vec3 V=normalize(uCam-vP),N=normalize(vec
  c=mix(c,vec3(.13,.125,.035)*(.5+.8*y),uAut*(.12+.2*y));vec3 q=lit(c,N,vP,.55+.45*y,1.);q*=1.+.45*max(vG,0.)*y;q+=c*uSunC*pow(max(dot(-V,uSun),0.),4.)*.7*y;O=vec4(fog(q,vP),1);}`;
 
 /** пучок из листьев травы и цветок на стебле */
-export function buildGrassTuft(mesh, isLite) {
+export function buildGrassTuft(mesh, isLite: boolean) {
   let seed = 5;
   const bladeCount = 11;
   const widthScale = 1;
@@ -37,7 +37,7 @@ export function buildGrassTuft(mesh, isLite) {
     const sideX = -Math.sin(leanAngle);
     const sideZ = Math.cos(leanAngle);
     const normal = [Math.cos(leanAngle), 0.2, Math.sin(leanAngle)];
-    const bladePoint = (along, across) => [
+    const bladePoint = (along: number, across: number) => [
       rootX + Math.cos(leanAngle) * lean * along * along + sideX * halfWidth * across,
       bladeHeight * along,
       rootZ + Math.sin(leanAngle) * lean * along * along + sideZ * halfWidth * across,
@@ -77,12 +77,12 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
   let roadsAtX = 1000000000;
   let roadsAtY = 1000000000;
   let tilesSignature = '';
-  const hash2 = (x, y) => {
+  const hash2 = (x: number, y: number) => {
     let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   };
-  function isLawn(x, y) {
+  function isLawn(x: number, y: number) {
     const tileKey = tileKeyAt(x, y);
     const tile = detailTiles.get(tileKey);
     if (!tile || !tile.grassMask) {
@@ -96,7 +96,7 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
     const bit = pixelY * 1024 + pixelX;
     return (tile.grassMask[bit >> 3] >> (bit & 7)) & 1;
   }
-  function isOnRoad(x, y, segments) {
+  function isOnRoad(x: number, y: number, segments) {
     for (const segment of segments) {
       const along = Math.max(0, Math.min(1, ((x - segment[0]) * segment[2] + (y - segment[1]) * segment[3]) / segment[4]));
       const dx = segment[0] + segment[2] * along - x;
@@ -109,7 +109,7 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
   }
   const tuftsPerSide = 10;
   const cellSize = 0.4 * tuftsPerSide;
-  function fillCell(cellX, cellY, offset) {
+  function fillCell(cellX: number, cellY: number, offset: number) {
     const centerX = (cellX + 0.5) * cellSize;
     const centerY = (cellY + 0.5) * cellSize;
     const nearSegments = roadSegments.filter((segment2) => {
@@ -160,7 +160,7 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
     }
     return placed;
   }
-  function updateGrass(grassMesh, wantedSize) {
+  function updateGrass(grassMesh, wantedSize: number) {
     const geometry = grassMesh.geometry;
     const attributeA = geometry.attributes.iA;
     const attributeB = geometry.attributes.iB;
@@ -239,7 +239,7 @@ export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roa
         roadSegments = [];
         const reach = gridSize * cellSize * 0.72 + 30;
         for (const road of roadsNear(player.x, player.y, 1)) {
-          if (road.z && road.z.some((level) => level > 1)) {
+          if (road.z && road.z.some((level: number) => level > 1)) {
             continue;
           }
           const points = road.points;

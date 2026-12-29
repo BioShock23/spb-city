@@ -2,7 +2,7 @@
 import { addChurchWindow, addWindowedDrum, churchGold, greenRoof, plinthGranite, whiteStone } from './kit.ts';
 
 /** купол по стилю: классический, византийский или луковичный */
-const addChurchDome = (mesh, x, y, z, radius, church) => {
+const addChurchDome = (mesh, x: number, y: number, z: number, radius: number, church) => {
   const [domeMaterial, domeColor] = church.dome;
   if (church.style == 'cl') {
     mesh

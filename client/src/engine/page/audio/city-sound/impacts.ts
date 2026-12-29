@@ -14,7 +14,7 @@ const RECORDED = {
 /** удары предметов, крики, мурлыканье и свист пуль */
 export function createImpacts(audio, { playTone, playNoise }) {
   return {
-    hit(kind, strength, pan = 0) {
+    hit(kind: string, strength: number, pan = 0) {
       if (!audio.context || !audio.isOn || strength < 0.02) {
         return;
       }
@@ -46,11 +46,11 @@ export function createImpacts(audio, { playTone, playNoise }) {
       }
     },
     /** voice от 0 до 1: до половины голоса выше */
-    ouch(voice) {
+    ouch(voice: number) {
       const clip = audio.isOn && audio.pick?.('ouch');
       if (clip) playClip(audio.context, clip, audio.world, { level: 0.3, rate: voice < 0.5 ? 1.32 + voice * 0.3 : 0.8 + voice * 0.3 });
     },
-    bump(strength) {
+    bump(strength: number) {
       const clip = audio.isOn && audio.pick?.('hit-body');
       if (clip) playClip(audio.context, clip, audio.world, { level: 0.9 * strength, rate: 0.75 + Math.random() * 0.15 });
     },
@@ -59,7 +59,7 @@ export function createImpacts(audio, { playTone, playNoise }) {
       if (clip) playClip(audio.context, clip, audio.world, { level: 0.35 });
     },
     /** пуля прошла рядом; closeness: 1 у самого уха */
-    whizz(closeness, pan) {
+    whizz(closeness: number, pan) {
       const clip = audio.isOn && audio.pick?.('whizz');
       if (clip) playClip(audio.context, clip, audio.world, { level: 0.25 + 0.5 * closeness, rate: 0.95 + Math.random() * 0.3, pan });
     },

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { startRig } from '../support/weapon-rig.ts';
 
 const CAPACITY = { pistol: 15, rifle: 30, shotgun: 7 };
-const armed = async (name, store, options) => {
+const armed = async (name: string, store?, options?) => {
   const rig = await startRig(options);
   rig.arm(name);
   Object.assign(rig.weapon.ammo[name], store);

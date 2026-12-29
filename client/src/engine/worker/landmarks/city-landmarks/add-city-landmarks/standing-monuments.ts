@@ -2,7 +2,7 @@
 import { pedestalGranite } from '../kit.ts';
 
 /** памятник Пушкину на площади Искусств */
-export function addPushkinMonument(mesh, monumentBronze) {
+export function addPushkinMonument(mesh, monumentBronze: number[]) {
   mesh
     .at(882, -199.5, -103)
     .box(0, 0, 0, 4.6, 0.4, 4.6, 2, pedestalGranite)

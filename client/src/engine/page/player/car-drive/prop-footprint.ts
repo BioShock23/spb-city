@@ -5,7 +5,7 @@ const LOWEST_CUT = 0.35;
 const HIGHEST_CUT = 1.5;
 
 /** прямоугольник [x, z, полуширина, полудлина], который модель занимает на высоте бампера, или null */
-export function measureFootprint(positions, meshIndices) {
+export function measureFootprint(positions: number[], meshIndices) {
   const bounds = [1000000000, 1000000000, -1000000000, -1000000000];
   for (let faceStart = 0; faceStart < meshIndices.length; faceStart += 3) {
     for (let edge = 0; edge < 3; edge++) {
@@ -37,7 +37,7 @@ export function measureFootprint(positions, meshIndices) {
 
 export function createPropFootprints(game) {
   const footprintCache = new Map();
-  return (propKind) => {
+  return (propKind: number) => {
     let footprint = footprintCache.get(propKind);
     if (footprint !== undefined) {
       return footprint;

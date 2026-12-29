@@ -18,7 +18,7 @@ export const boatModeState = {
 /** суда, затопленные автобусы и трамваи рядом с катером */
 export function boatObstacles() {
   const obstacles = [];
-  const isNear = (x, y) => Math.abs(x - player.x) < 60 && Math.abs(y - player.y) < 60;
+  const isNear = (x: number, y: number) => Math.abs(x - player.x) < 60 && Math.abs(y - player.y) < 60;
   if (
     riverFestivalState.shipState &&
     riverFestivalState.shipState.heading !== undefined &&
@@ -49,7 +49,7 @@ export function boatObstacles() {
 }
 
 /** отталкивает катер от судов */
-export function pushBoatOffShips(dt) {
+export function pushBoatOffShips(dt: number) {
   const boatSin = Math.sin(player.boatYaw);
   const boatCos = Math.cos(player.boatYaw);
   let hasCollided = 0;
@@ -102,7 +102,7 @@ export function pushBoatOffShips(dt) {
   return hasCollided;
 }
 
-export function freeWaterAhead(x, y, heading, maxDistance) {
+export function freeWaterAhead(x: number, y: number, heading: number, maxDistance: number) {
   const directionX = Math.sin(heading);
   const directionY = Math.cos(heading);
   let distance = 0;
@@ -112,7 +112,7 @@ export function freeWaterAhead(x, y, heading, maxDistance) {
 
 /** ищет место и курс для катера у точки */
 export function findBoatSpot(x = player.x, y = player.y, preferredYaw = player.yaw) {
-  const isRingClear = (x, y, radius) =>
+  const isRingClear = (x: number, y: number, radius: number) =>
     [0, 1, 2, 3, 4, 5, 6, 7].every((i) => canBoatBeAt(x + Math.cos(i * 0.785) * radius, y + Math.sin(i * 0.785) * radius));
   const isFlooded = floodState.waterLevel > 0.9;
   let farSpot = null;

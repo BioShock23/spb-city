@@ -8,7 +8,7 @@ const HIDE_PAUSE = 0.25;
 const { hypot } = Math;
 
 /** у каждой машины свой цвет, одинаковый в играх у всех */
-export const colorOfNumber = (number) => (number * GOLDEN) % 1;
+export const colorOfNumber = (number: number) => (number * GOLDEN) % 1;
 
 /**
  * Общие машины города. Свободные стоят среди стоящих машин движка, занятых тут нет: их рисует водитель.
@@ -108,7 +108,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
       }
     },
     /** сажает игрока в свободную машину, как только готов салон */
-    board(number) {
+    board(number: number) {
       adoptLeftCar();
       if (car.on || !free.has(number)) {
         return false;
@@ -143,7 +143,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
     get free() {
       return [...free.values()];
     },
-    step(dt) {
+    step(dt: number) {
       adoptLeftCar();
       if (boarding) {
         takeSeat();

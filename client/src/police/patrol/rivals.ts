@@ -11,12 +11,12 @@ const CROWD = 6;
 export const createRivals = ({ sight, rivals, alive, range }) => {
   const targetOf = (cop) => (cop.aiming ? cop.rival : undefined);
 
-  const cost = (cop, id, away) => {
+  const cost = (cop, id, away: number) => {
     const busy = alive().filter((other) => other !== cop && targetOf(other) === id).length;
     return away + busy * CROWD - (targetOf(cop) === id ? HABIT : 0);
   };
 
-  const choose = (cop, suspectAway, present) => {
+  const choose = (cop, suspectAway: number, present) => {
     const options = present
       .map((rival) => ({ id: rival.id, rival, away: Math.hypot(rival.x - cop.x, rival.y - cop.y) }))
       .concat({ id: null, away: suspectAway })
@@ -28,7 +28,7 @@ export const createRivals = ({ sight, rivals, alive, range }) => {
 
   return {
     /** Другой игрок, в которого стрелять, или null, если остаётся свой. До своего suspectAway метров, Infinity, если его не видно. */
-    target(cop, suspectAway, dt) {
+    target(cop, suspectAway: number, dt: number) {
       const present = rivals();
       cop.scan -= dt;
       if (cop.scan <= 0) Object.assign(cop, { scan: LOOK_EVERY, rival: present.length ? choose(cop, suspectAway, present) : null });

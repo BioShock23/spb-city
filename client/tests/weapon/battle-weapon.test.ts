@@ -7,7 +7,7 @@ import { startRig } from '../support/weapon-rig.ts';
 
 const { BATTLE, MEDKIT } = await loadCrates();
 
-const start = async (options) => {
+const start = async (options?) => {
   const rig = await startRig({ battle: true, overrides: { freeAt: (x, y) => [x, y] }, ...options });
   rig.game.player.yaw = 0;
   return rig;

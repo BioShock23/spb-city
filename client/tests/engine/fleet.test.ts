@@ -9,12 +9,12 @@ const PLAYER_ID = 7;
 let still;
 let player;
 let car;
-let ready;
-let mode;
+let ready: boolean;
+let mode: string;
 let cleared;
 let fleet;
 
-const place = (number, x, overrides = {}) => ({ number, x, y: 0, height: 0.15, yaw: 0, driver: 0, ...overrides });
+const place = (number: number, x: number, overrides = {}) => ({ number, x, y: 0, height: 0.15, yaw: 0, driver: 0, ...overrides });
 const numbers = () => still.map(({ number }) => number);
 
 /** Посадка и выход, как их делает car-placement.ts движка. */
@@ -23,7 +23,7 @@ const sit = () => {
   Object.assign(car, { parkedCar: null, on: true });
   mode = 'car';
 };
-const leave = (x) => {
+const leave = (x: number) => {
   car.parkedCar = { x, y: 0, z: 0, yaw: 1, k: 9, c: car.colorSeed };
   car.on = false;
   still.push(car.parkedCar);

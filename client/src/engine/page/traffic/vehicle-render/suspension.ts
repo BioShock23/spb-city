@@ -4,7 +4,7 @@ import { clamp, wrapAngle } from '../../../shared/math/scalar.ts';
 const { abs, sin } = Math;
 
 /** толчок кузова на стыке клеток дороги: чаще всего на трамвайных рельсах, изредка на ямах */
-const joltOnRoad = (car, springs, speed, isOnTramTrack) => {
+const joltOnRoad = (car, springs: number[], speed: number, isOnTramTrack) => {
   const roadCell = Math.floor(car.x / 2.6) * 7919 + Math.floor(car.y / 2.6);
   if (roadCell === car.roadCell) {
     return;
@@ -22,7 +22,7 @@ const joltOnRoad = (car, springs, speed, isOnTramTrack) => {
 };
 
 /** пружины по трём осям: пары из наклона и его скорости */
-const stepSprings = (springs, targets, dt) => {
+const stepSprings = (springs: number[], targets: number[], dt: number) => {
   const stepCount = Math.ceil(dt / 0.02);
   for (let step = 0; step < stepCount; step++) {
     const stepTime = dt / stepCount;
@@ -52,7 +52,7 @@ const wantedTurnSide = (car) => {
   return turnSide;
 };
 
-const updateSignals = (car, speed, acceleration, dt) => {
+const updateSignals = (car, speed: number, acceleration: number, dt: number) => {
   car.brakeLight =
     acceleration < -0.9 || speed < 0.25 ? Math.min(0.35, (car.brakeLight || 0) + dt * 3) : Math.max(0, (car.brakeLight || 0) - dt);
   if ((car.turnSignalTimer = (car.turnSignalTimer || 0) - dt) < 0) {
@@ -63,7 +63,7 @@ const updateSignals = (car, speed, acceleration, dt) => {
 };
 
 /** качает кузов от разгона, поворота и неровностей, поворачивает колёса, включает стопы и поворотники */
-export const updateSuspension = (car, dt, isOnTramTrack) => {
+export const updateSuspension = (car, dt: number, isOnTramTrack) => {
   if (!(dt > 0)) {
     return;
   }

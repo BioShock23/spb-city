@@ -23,7 +23,7 @@ const strelnaOrigin = [-14355, -9486];
 const strelnaHeading = -4.31;
 
 /** вальмовая крыша над прямоугольником */
-const addHipRoof = (mesh, x0, x1, z0, z1, y, rise, insetX, insetZ, color = strelnaRoof) => {
+const addHipRoof = (mesh, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, insetX: number, insetZ: number, color = strelnaRoof) => {
   const base = [
     [x0, z1],
     [x1, z1],
@@ -64,7 +64,7 @@ const addHipRoof = (mesh, x0, x1, z0, z1, y, rise, insetX, insetZ, color = strel
   );
 };
 
-const addPalaceWindow = (mesh, x, y, width, height, z, archRise = 0, frame = 0.24) => {
+const addPalaceWindow = (mesh, x: number, y: number, width: number, height: number, z: number, archRise = 0, frame = 0.24) => {
   mesh.mute(() => {
     addFlatPolygon(
       mesh,
@@ -77,7 +77,7 @@ const addPalaceWindow = (mesh, x, y, width, height, z, archRise = 0, frame = 0.2
   addFlatPolygon(mesh, archOutline(x, y, width, height, archRise, 5), z + 0.09, strelnaGlass, 18, [2, max(2, round(height / 0.7))], 191);
 };
 
-const addBalcony = (mesh, x, y, width, z, depth = 1) => {
+const addBalcony = (mesh, x: number, y: number, width: number, z: number, depth = 1) => {
   addWallSlab(mesh, x, y - 0.3, width, 0.3, z, z + depth, strelnaTrim, 15, 7);
   mesh.mute(() => {
     for (let i = 0; i <= 8; i++) {

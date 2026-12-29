@@ -4,7 +4,7 @@ import { bridgeDeckWidth, fromBridgeLocal } from '../../shared/landmarks/nevsky-
 /** отрезки перил и преград моста для столкновений */
 export const bridgeWallSegments = () => {
   const walls = [];
-  const addWall = (startU, startV, endU, endV, wallTop, wallLevel) =>
+  const addWall = (startU: number, startV: number, endU: number, endV: number, wallTop?, wallLevel?) =>
     walls.push([...fromBridgeLocal(startU, startV), ...fromBridgeLocal(endU, endV), wallTop, wallLevel]);
   for (let u = 0; u < 156; u += 6) {
     for (const side of [-8.8, bridgeDeckWidth(u) + 8.8]) {

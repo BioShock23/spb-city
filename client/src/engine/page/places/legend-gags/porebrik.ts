@@ -44,7 +44,7 @@ export const porebrikScene = {
       }
       curb.box(0.95, 0.005, -1.3, 1.6, 0.03, 8.6, linearColor('#3a3c40'));
     });
-    const makeArguer = (side, spot, topColor) =>
+    const makeArguer = (side: number, spot: number, topColor: string) =>
       stage.man({
         x: side * (1.15 + (spot % 2) * 0.95),
         z: -3.9 + (spot >> 1) * 1.9 + (spot % 2) * 0.7,
@@ -158,7 +158,7 @@ export const porebrikScene = {
     );
     const chantTimes = [1.2, 2.9, 4.6, 6.1, 7.3, 8.3, 9.2, 10, 10.7, 11.3, 11.9];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 26);
         const time = Math.max(0, clock);
         const heat = smoothStepPose(time, 1, 11);
@@ -168,7 +168,7 @@ export const porebrikScene = {
           const endTime = chantTimes[i + 1] || 12.4;
           chants[i % 2] = Math.max(chants[i % 2], rampUpDown(time, startTime, startTime + 0.2, endTime - 0.15, endTime + 0.12));
         });
-        const getStumble = (delay) => {
+        const getStumble = (delay: number) => {
           const startTime = 17.6 + delay * 0.16;
           return smoothStepPose(time, startTime, startTime + 0.55) * (1 - smoothStepPose(time, 22.4 + delay * 0.1, 23.6 + delay * 0.1));
         };

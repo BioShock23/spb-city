@@ -18,10 +18,10 @@ const FORK = 0.68;
 
 const { cos, max, min, PI, sin, sqrt } = Math;
 
-const chordAt = (span) => CHORD * sqrt(max(0.08, 1 - (0.94 * span) ** 2));
+const chordAt = (span: number) => CHORD * sqrt(max(0.08, 1 - (0.94 * span) ** 2));
 
 /** Точка крыла. span: от -1 слева до 1 справа, along: по хорде от 0 спереди до 1, up: над хордой в метрах. Оси: x вправо, y вверх, -z вперёд. */
-export const wingPoint = (span, along, up = 0) => {
+export const wingPoint = (span: number, along: number, up = 0) => {
   const angle = span * ARC;
   const chord = chordAt(span);
   return [sin(angle) * (RADIUS + up), HANG - RADIUS + cos(angle) * (RADIUS + up), -0.95 + (CHORD - chord) * 0.42 + along * chord];
@@ -54,11 +54,11 @@ export const createCanopyShape = () => {
     return SECTION.map(([along, up]) => wingPoint(span, along, up * chordAt(span) + Math.sign(up) * full * min(1, along * 6) * (1 - along ** 4)));
   });
   for (let cell = 0; cell < CELLS; cell++)
-    shape.surface(rows.slice(cell * SLICES, (cell + 1) * SLICES + 1), (step, i) => [KIND.cloth, cell + 0.001 + (0.998 * step) / SLICES, SECTION[i][1] < 0 ? -SECTION[i][0] : SECTION[i][0], 1], { closed: true });
+    shape.surface(rows.slice(cell * SLICES, (cell + 1) * SLICES + 1), (step: number, i: number) => [KIND.cloth, cell + 0.001 + (0.998 * step) / SLICES, SECTION[i][1] < 0 ? -SECTION[i][0] : SECTION[i][0], 1], { closed: true });
   for (const end of [rows[0], rows.at(-1)]) shape.face(end, [KIND.cloth, 0.5, 0.5, 1]);
 
-  const ribbon = (from, to, low, high, kind) => {
-    const along = to.map((value, i) => value - from[i]);
+  const ribbon = (from: number, to: number, low: number, high: number, kind: number) => {
+    const along = to.map((value: number, i: number) => value - from[i]);
     const ids = [[from, -1, low], [from, 1, low], [to, 1, high], [to, -1, high]].map(([point, side, share]) => shape.vertex(point, along, [kind, side, 0, share]));
     shape.quad(...ids);
   };
@@ -69,7 +69,7 @@ export const createCanopyShape = () => {
   shape.box([0, -0.4, 0.27], [0.4, 0.62, 0.2], seat);
   shape.box([0, -0.68, 0.02], [0.4, 0.12, 0.5], seat);
 
-  const pilot = (part) => [KIND.pilot, part, 0, 0];
+  const pilot = (part: number) => [KIND.pilot, part, 0, 0];
   shape.box([0, -0.28, 0.08], [0.4, 0.58, 0.22], pilot(0));
   shape.box([0, 0.16, 0.02], [0.17, 0.24, 0.2], pilot(1));
   for (const side of [1, -1]) {

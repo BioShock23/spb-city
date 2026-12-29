@@ -21,7 +21,7 @@ export const speeds = ({ vx, vy, yaw }) => {
 };
 
 /** Куда целиться и как быстро ехать, чтобы держаться пути со смещением offset. */
-export const follow = (body, points, offset, ceiling) => {
+export const follow = (body, points, offset: number, ceiling: number) => {
   const { along } = speeds(body);
   const reach = clamp(4.5 + abs(along) * 0.45, 6, 22);
   const { place, way } = walkPath(points, reach);
@@ -30,7 +30,7 @@ export const follow = (body, points, offset, ceiling) => {
 };
 
 /** Новая скорость машины после кадра за рулём. push и lean: как её качнуло вперёд и вбок. */
-export const drive = (body, { aim, speed, back = false, yaw = null }, dt) => {
+export const drive = (body, { aim, speed, back = false, yaw = null }, dt: number) => {
   const { along, across } = speeds(body);
   const [dx, dy] = [aim[0] - body.x, aim[1] - body.y];
   const turn = wrapAngle((yaw ?? atan2(dx, dy)) - body.yaw);
@@ -48,7 +48,7 @@ export const drive = (body, { aim, speed, back = false, yaw = null }, dt) => {
   return { vx: s * next + c * slide, vy: c * next - s * slide, w, push: (next - along) / max(dt, 0.004), lean: spin * next };
 };
 
-const axleOffRoad = (body, nearest, dt) => {
+const axleOffRoad = (body, nearest, dt: number) => {
   let worst = null;
   for (const offset of AXLES) {
     const [x, y] = [body.x + sin(body.yaw) * offset + body.vx * dt, body.y + cos(body.yaw) * offset + body.vy * dt];
@@ -59,7 +59,7 @@ const axleOffRoad = (body, nearest, dt) => {
 };
 
 /** Возвращает на дорогу ту ось, которая съехала дальше. Null, если обе на дороге. */
-export const keepOnRoad = (body, nearest, dt) => {
+export const keepOnRoad = (body, nearest, dt: number) => {
   const worst = axleOffRoad(body, nearest, dt);
   if (!worst) return null;
   const { inward, outside, offset } = worst;

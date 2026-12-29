@@ -10,7 +10,7 @@ export function createCockpitRain({ game, cockpit, setPartMatrix }) {
   let wiperPeriod = 0;
   let wiperTime = 0;
   let dryingTimer = 0;
-  const moveWipers = (dt) => {
+  const moveWipers = (dt: number) => {
     const pouring = uniforms.uPour.value;
     rainAmount = Math.max(pouring, uniforms.uSnow.value * 0.6);
     const isRaining = rainAmount > 0.02;
@@ -64,7 +64,7 @@ export function createCockpitRain({ game, cockpit, setPartMatrix }) {
     cockpit.rainGlassMesh.renderOrder = 40;
     game.scene.add(cockpit.rainGlassMesh);
   };
-  const showRainOnGlass = (dt) => {
+  const showRainOnGlass = (dt: number) => {
     if (rainAmount > 0.03 || dryingTimer > 0) {
       if (!cockpit.rainGlassMesh) {
         addRainGlass();

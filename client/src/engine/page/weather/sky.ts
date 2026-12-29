@@ -1,9 +1,9 @@
 // @ts-nocheck
 import { lerp } from '../../shared/math/scalar.ts';
 
-const mixColor = (from, to, t) => from.map((channel, i) => lerp(channel, to[i], t));
+const mixColor = (from, to: number[], t: number) => from.map((channel, i: number) => lerp(channel, to[i], t));
 
-const scaleColor = (color, factor) => color.map((channel) => channel * factor);
+const scaleColor = (color: number[], factor: number) => color.map((channel: number) => channel * factor);
 
 export const cloudParamsByWeather = {
   clear: [1250, 2900, 0.42, 0.075, 0, 0.42, 0.6, 0],
@@ -71,7 +71,7 @@ const makeRainySky = (preset, brightness = 1) => {
   };
 };
 
-const luminance = (color) => color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11;
+const luminance = (color: number[]) => color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11;
 
 /** как каждая погода меняет пресет неба */
 export const weatherSkyModifiers = {
@@ -93,7 +93,7 @@ export const weatherSkyModifiers = {
     const rainy = makeRainySky(preset, preset.night > 0.9 ? 0.8 : 0.46);
     return {
       ...rainy,
-      horizon: rainy.horizon.map((channel, i) => channel * [0.86, 1.02, 1.04][i]),
+      horizon: rainy.horizon.map((channel: number, i: number) => channel * [0.86, 1.02, 1.04][i]),
       night: Math.max(rainy.night, 0.55),
       lit: Math.max(rainy.lit, 0.42),
       fog: rainy.fog * 1.1,
@@ -148,7 +148,7 @@ export const weatherSkyModifiers = {
     sun: scaleColor(preset.sun, 0.4),
     zenith: mixColor(preset.zenith, [0.004, 0.012, 0.022], 0.7),
     horizon: mixColor(preset.horizon, [0.018, 0.05, 0.05], 0.6),
-    top: preset.top.map((channel, i) => channel * 0.8 + [0, 0.03, 0.018][i]),
+    top: preset.top.map((channel: number, i: number) => channel * 0.8 + [0, 0.03, 0.018][i]),
     fog: preset.fog * 0.6,
   }),
 };

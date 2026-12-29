@@ -12,7 +12,7 @@ const { sin, cos, min, max, abs, random, sqrt } = Math;
 const CAR_RADIUS = 430;
 
 /** ближайшая к точке отметка полосы, не у самых её краёв */
-const nearestLanePosition = (lane, x, y) => {
+const nearestLanePosition = (lane, x: number, y: number) => {
   let bestDistance = 1000000000;
   let s = 0;
   for (let i = 0; i < lane.samples.length; i++) {
@@ -51,7 +51,7 @@ const chooseCarOptions = (road, isBus) => {
 };
 
 /** свободно ли место: машина не появится в другой машине, трамвае, стоящей машине или перед носом у едущей */
-const isSpotClear = (world, spot, isBus) => {
+const isSpotClear = (world, spot: number[], isBus) => {
   const { cars } = world;
   const driver = cityEnabled && world.playerCar?.();
   if (driver && Math.abs((driver.g || 0) - spot[2]) < 3 &&
@@ -67,7 +67,7 @@ const isSpotClear = (world, spot, isBus) => {
   for (const tram of world.trams()) {
     if (
       tram.sections &&
-      tram.sections.some((section) => {
+      tram.sections.some((section: number[]) => {
         const dx = section[0] - spot[0];
         const dy = section[1] - spot[1];
         const ahead = dx * spot[3] + dy * spot[4];
@@ -77,7 +77,7 @@ const isSpotClear = (world, spot, isBus) => {
       return false;
     }
   }
-  const aheadInLane = (x, y) => {
+  const aheadInLane = (x: number, y: number) => {
     const dx = x - spot[0];
     const dy = y - spot[1];
     return abs(dx * spot[4] - dy * spot[3]) < 3 ? dx * spot[3] + dy * spot[4] : 1000;
@@ -97,7 +97,7 @@ const isSpotClear = (world, spot, isBus) => {
 };
 
 /** скорость, с которой новая машина успеет остановиться перед концом полосы, стоп-линией и соседом */
-const safeStartSpeed = (cars, car, lane, s, road) => {
+const safeStartSpeed = (cars, car, lane, s: number, road) => {
   let speed = min(carSpeedByClass[road.roadClass] * 0.75, sqrt(4 * max(0, lane.len - s - 4)));
   for (const [stopS] of lane.stopLines) {
     if (stopS > s) {
@@ -119,7 +119,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
   const sampleSpawnField = createSpawnSampler(CAR_RADIUS - 20, (road) => carWeight(city, road), 190);
 
   /** видит ли игрок место: оно впереди него либо он высоко над улицей */
-  const isVisible = (x, y, distance) => {
+  const isVisible = (x: number, y: number, distance: number) => {
     const dx = x - player.x;
     const dy = y - player.y;
     return dx * sin(player.yaw) + dy * cos(player.yaw) > distance * 0.4 || (player.eyeHeight > 60 && distance < 260);
@@ -144,7 +144,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
       return 0;
     }
     const preferred = (!cityEnabled && road.isOneWay) || random() < 0.5 ? 1 : -1;
-    const arc = roadNet.directions(road, preferred).map(d => arcOf(edge, d)).find(a => !isDeadEndArc(a));
+    const arc = roadNet.directions(road, preferred).map((d) => arcOf(edge, d)).find((a) => !isDeadEndArc(a));
     if (!arc) return 0;
     let laneIndex = (random() * arc.laneCount) | 0;
     const isBus = road.roadClass && road.roadClass < 3 && road.w > 8 && random() < 0.11;
@@ -166,7 +166,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
   };
 
   /** пересчитывает, сколько машин нужно вокруг игрока */
-  const updateDemand = (dt) => {
+  const updateDemand = (dt: number) => {
     const roads = world.roadsNearPlayer();
     traffic.spawnField = sampleSpawnField(dt, roads, player.x, player.y);
     traffic.wantedCars = traffic.spawnField
@@ -195,7 +195,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
     }
   };
 
-  const removeCar = (index) => {
+  const removeCar = (index: number) => {
     const car = cars[index];
     for (const grant of car.grants) {
       grant.cluster.in.delete(car);
@@ -204,7 +204,7 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
   };
 
   /** убирает далёкие, застрявшие и лишние машины, пока игрок их не видит */
-  const removeFarCars = (dt) => {
+  const removeFarCars = (dt: number) => {
     let surplus = cars.length - traffic.wantedCars - (cars.some((car) => car.convoyPlace !== undefined) ? 10 : 3);
     for (let i = cars.length - 1; i >= 0; i--) {
       const car = cars[i];

@@ -48,7 +48,7 @@ export function applyRoadProfiles(city) {
   };
   for (; cursor < packedRoadProfiles.length;) {
     const road = city.roads[(roadIndex += readUnsigned())];
-    const keys = [];
+    const keys: number[][] = [];
     for (let remaining = readUnsigned(), station = 0, height = 0; remaining--;) {
       station += readUnsigned();
       height += readSigned();
@@ -61,7 +61,7 @@ export function applyRoadProfiles(city) {
     let walked = 0;
     let keyIndex = 0;
     let peak = 0;
-    const heightAt = (distance) => {
+    const heightAt = (distance: number) => {
       let i = 1;
       for (; i < keys.length - 1 && keys[i][0] < distance;) {
         i++;
@@ -70,7 +70,7 @@ export function applyRoadProfiles(city) {
       const after = keys[i];
       return (before[1] + (after[1] - before[1]) * Math.max(0, Math.min(1, (distance - before[0]) / (after[0] - before[0] || 1)))) / 10;
     };
-    const addPoint = (x, y, distance) => {
+    const addPoint = (x, y, distance: number) => {
       const z = heightAt(distance);
       densePoints.push(x, y);
       heights.push(z);

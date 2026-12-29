@@ -8,7 +8,7 @@ export const MEDKIT = 'medkit';
 export const keyOf = ({ column, row }) => `${column}:${row}`;
 
 /** Число от 0 до 1, одинаковое в любом браузере. */
-const chance = ({ column, row }, salt) => {
+const chance = ({ column, row }, salt: number) => {
   let value = Math.imul(column, 0x9e3779b1) ^ Math.imul(row, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35);
   value = Math.imul(value ^ (value >>> 15), 0x2c1b3c6d);
   value = Math.imul(value ^ (value >>> 12), 0x297a2d39);
@@ -21,14 +21,14 @@ const chance = ({ column, row }, salt) => {
  */
 export const createGrid = ({ size, shares }) => {
   const kinds = Object.entries(shares).flatMap(([name, share]) => Array(share).fill(name));
-  const cellAt = (x, y) => ({ column: Math.floor(x / size) + ORIGIN, row: Math.floor(y / size) + ORIGIN });
+  const cellAt = (x: number, y) => ({ column: Math.floor(x / size) + ORIGIN, row: Math.floor(y / size) + ORIGIN });
 
   return {
     found: Object.keys(shares),
     cellAt,
 
     /** Клетки вокруг места, ближние впереди. */
-    cellsAround(x, y, reach) {
+    cellsAround(x: number, y, reach: number) {
       const { column, row } = cellAt(x, y);
       const steps = Array.from({ length: reach * 2 + 1 }, (_, i) => i - reach);
       return steps

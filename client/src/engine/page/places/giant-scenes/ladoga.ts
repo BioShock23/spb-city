@@ -55,7 +55,7 @@ export const ladogaScene = {
           bone: floeBone,
         },
         (floeBuilder) => {
-          const floeRing = (ringY, ringScale) => {
+          const floeRing = (ringY: number, ringScale: number) => {
             const ring = [];
             for (let i = 0; i < 18; i++) {
               const angle = (i / 18) * 2 * Math.PI;
@@ -64,7 +64,7 @@ export const ladogaScene = {
             }
             return ring;
           };
-          loftRings(floeBuilder, [floeRing(-0.9, 0.86), floeRing(-0.1, 1.02), floeRing(0.75, 1)], (share) => [
+          loftRings(floeBuilder, [floeRing(-0.9, 0.86), floeRing(-0.1, 1.02), floeRing(0.75, 1)], (share: number) => [
             ...lerpColor(iceEdgeColor, iceColor, share * 0.8),
             0.12,
           ]);
@@ -90,7 +90,7 @@ export const ladogaScene = {
         depth: floeDepth,
       };
     });
-    const onFloe = (floeNumber, draw) =>
+    const onFloe = (floeNumber: number, draw) =>
       scene.mesh(
         {
           bone: floes[floeNumber].b,
@@ -99,7 +99,7 @@ export const ladogaScene = {
         draw,
       );
     const passengers = [];
-    const addPassenger = (floeNumber, localX, localZ, yaw, pose, look, lift = 0) => {
+    const addPassenger = (floeNumber: number, localX: number, localZ: number, yaw: number, pose: string, look, lift = 0) => {
       const figure = scene.man({
         lite: look.lite ?? 1,
         height: 2.5,
@@ -117,7 +117,7 @@ export const ladogaScene = {
       });
       return passengers.at(-1);
     };
-    const buildSofa = (builder, color, sofaWidth = 5) => {
+    const buildSofa = (builder, color: string, sofaWidth = 5) => {
       const sofaColor = linearColor(color);
       builder.box(0, 0.35, 0, sofaWidth, 0.75, 2, sofaColor);
       builder.box(0, 0.9, -0.85, sofaWidth, 1.35, 0.5, sofaColor);
@@ -157,7 +157,7 @@ export const ladogaScene = {
       },
       1.4,
       1.1,
-      scene.paintTexture(120, 94, (context, canvasWidth, canvasHeight) => {
+      scene.paintTexture(120, 94, (context, canvasWidth: number, canvasHeight: number) => {
         context.fillStyle = '#2f8a3a';
         context.fillRect(0, 0, canvasWidth, canvasHeight);
         context.strokeStyle = '#fff';
@@ -791,7 +791,7 @@ export const ladogaScene = {
     const DRIFT_SPEED = 4.6;
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const driftPeriod = RIVER_SPAN / DRIFT_SPEED;
         const unusedCycle = clock % driftPeriod;
@@ -883,7 +883,7 @@ export const ladogaScene = {
           ).applyMatrix4(floeMatrix);
           passenger.man.at(worldPoint.x, worldPoint.z, yaw - 0, worldPoint.y);
           if (passenger === pianist) {
-            const keyHand = (keyX, phase) => {
+            const keyHand = (keyX, phase: number) => {
               const keyPoint = new Vector3(keyX, 3.14 + 0.1 * Math.max(0, Math.sin(phase)), 0.1).applyMatrix4(floeMatrix);
               return [keyPoint.x, keyPoint.y, keyPoint.z];
             };

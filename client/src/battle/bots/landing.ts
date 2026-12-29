@@ -15,7 +15,7 @@ const ORBIT_SPEED = 1.4;
 const FIRST = 1200;
 const LAST = 700;
 
-const closest = (spot, others) => others.reduce((least, other) => Math.min(least, Math.hypot(spot.x - other.x, spot.y - other.y)), Infinity);
+const closest = (spot, others) => others.reduce((least: number, other) => Math.min(least, Math.hypot(spot.x - other.x, spot.y - other.y)), Infinity);
 
 /** Куда приземлиться: из нескольких свободных мест самое далёкое от чужих. */
 export const chooseSpot = ({ circle, taken, ground, chance, share = 0.85 }) => {
@@ -35,7 +35,7 @@ export const jumpMoment = ({ x, y, vx, vy, since, until }, spot, chance) => {
 };
 
 /** Один шаг под парапланом: сначала к месту, над ним по спирали вниз. Возвращает true, когда бот сел. */
-export const glide = (bot, spot, ground, dt) => {
+export const glide = (bot, spot, ground: number, dt: number) => {
   const [dx, dy] = [spot.x - bot.x, spot.y - bot.y];
   const away = Math.hypot(dx, dy);
   const above = bot.height - ground;

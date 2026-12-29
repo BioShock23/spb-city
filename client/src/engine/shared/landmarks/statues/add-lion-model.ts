@@ -2,7 +2,7 @@
 import { addFeather, createFigureKit, withPlacement } from './kit.ts';
 
 /** лев сидящий, лежащий или стоящий, с крыльями по желанию */
-export function addLionModel(builder, x, baseY, y, scale, turn = 0, material = 23, color = [46, 46, 44], options = {}) {
+export function addLionModel(builder, x: number, baseY: number, y: number, scale: number, turn = 0, material = 23, color = [46, 46, 44], options = {}) {
   return withPlacement(builder, x, y, turn, () => {
     const { addTube: tube, addBall: ball, armorMaterial } = createFigureKit(builder, baseY, scale, material, color);
     const pose = options.pose || 'sit';
@@ -140,7 +140,7 @@ export function addLionModel(builder, x, baseY, y, scale, turn = 0, material = 2
         2,
       );
     }
-    const chestRing = (x, y, z, ...radii) => [x + chestForward, y + chestLift, z, ...radii];
+    const chestRing = (x: number, y: number, z: number, ...radii: number[]) => [x + chestForward, y + chestLift, z, ...radii];
     tube(
       [
         chestRing(0, 0.58, 0, 0.2, 0.18),

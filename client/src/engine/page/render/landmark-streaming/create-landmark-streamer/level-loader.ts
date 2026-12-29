@@ -6,7 +6,7 @@ import { quality } from '../../../boot/quality.ts';
 export function createLevelLoader({ entries, nearness, levels, lodDistances, isBigDevice, onChanged }) {
   const { distanceTo, behindPenalty } = nearness;
   let loadingCount = 0;
-  const load = (entry, level) => {
+  const load = (entry, level: number) => {
     loadingCount++;
     entry.w = 1;
     if (loadingCount < 2) {

@@ -22,7 +22,7 @@ const GPU_PHASES = [
   ['w', 2],
 ];
 
-export function createGpuSync(renderer) {
+export function createGpuSync(renderer: WebGLRenderer) {
   let target = null;
   const pixel = new Uint8Array(4);
   return () => {
@@ -73,13 +73,13 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
   let isCollecting = 0;
   let isReported = false;
   let waitFrames = 0;
-  const setCounting = (enabled) => {
+  const setCounting = (enabled: boolean) => {
     isCounting = enabled;
   };
   let isCounting = false;
   {
     const originalBind = gl.bindFramebuffer;
-    gl.bindFramebuffer = function (bindTarget, framebuffer) {
+    gl.bindFramebuffer = function (bindTarget: number, framebuffer) {
       if (isCounting && bindTarget !== 36008 && framebuffer !== lastFramebuffer) {
         lastFramebuffer = framebuffer;
         bindCount++;
@@ -92,7 +92,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
     isolationTarget?.dispose();
     isolationTarget = null;
   };
-  const addSample = (phase, milliseconds) => (samples[phase] ||= []).push(milliseconds);
+  const addSample = (phase: number, milliseconds: number) => (samples[phase] ||= []).push(milliseconds);
   const syncGpu = createGpuSync(renderer);
   const report = () => {
     isReported = true;
@@ -120,7 +120,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
   const profiler = {
     activePhase: '',
     only: '',
-    step(isActive, startValue, width, height, samples = 4) {
+    step(isActive, startValue: number, width, height, samples = 4) {
       if (isReported) {
         return;
       }
@@ -186,7 +186,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
         countedFrames++;
       }
     },
-    a(phase) {
+    a(phase: string) {
       if (!(profiler.activePhase != phase || activeQuery)) {
         if (timerExtension) {
           activeQuery = gl.createQuery();
@@ -196,7 +196,7 @@ export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: 
         }
       }
     },
-    z(phase) {
+    z(phase: string) {
       if (!(profiler.activePhase != phase || !activeQuery)) {
         if (timerExtension) {
           gl.endQuery(timerExtension.TIME_ELAPSED_EXT);

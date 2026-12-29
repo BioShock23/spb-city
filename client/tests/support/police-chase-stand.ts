@@ -57,7 +57,7 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
     if (game.mode === 'car') Object.assign(game.player, { x: game.carState.x, y: game.carState.y, yaw: game.carState.a });
   };
   let travelled = 10;
-  const movePlayer = (dt) => {
+  const movePlayer = (dt: number) => {
     const { carState: drv } = game;
     if (game.mode === 'car') {
       Object.assign(drv, { x: drv.x + sin(drv.a) * drv.speed * dt, y: drv.y + cos(drv.a) * drv.speed * dt });
@@ -65,7 +65,7 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
     }
     syncPlayer();
   };
-  const moveBodies = (dt) => {
+  const moveBodies = (dt: number) => {
     for (const body of crash.bodies) Object.assign(body, { x: body.x + body.vx * dt, y: body.y + body.vy * dt, yaw: body.yaw + body.w * dt });
   };
   syncPlayer();
@@ -78,7 +78,7 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
     away: (body) => hypot(body.x - game.player.x, body.y - game.player.y),
     speed: (body) => hypot(body.vx, body.vy),
     forward: (body) => body.vx * sin(body.yaw) + body.vy * cos(body.yaw),
-    run(seconds, each = () => {}) {
+    run(seconds: number, each = () => {}) {
       for (let i = 0; i < Math.round(seconds * FPS); i++) {
         if (state.level) state.unseen += 1 / FPS;
         chase.step(1 / FPS);
@@ -95,7 +95,7 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
       throw new Error('Не дождались нужного состояния');
     },
     /** Игрок ездит вокруг квартала и не уезжает от погони. */
-    circle: (seconds, each = () => {}) => stand.run(seconds, (time) => {
+    circle: (seconds: number, each = () => {}) => stand.run(seconds, (time) => {
       if (travelled >= BLOCK) {
         Object.assign(game.carState, { a: game.carState.a + Math.PI / 2, x: Math.round(game.carState.x / BLOCK) * BLOCK, y: Math.round(game.carState.y / BLOCK) * BLOCK });
         travelled = 0;

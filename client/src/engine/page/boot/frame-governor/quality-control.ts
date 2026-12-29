@@ -21,14 +21,14 @@ export const startStep = ({ host, isMobile }) =>
 export const applyResolution = ({ host, resolutionSteps, quality }) => host.size(resolutionSteps[host.qualityLevel()][quality.step] ?? 1);
 
 /** показывать каждый второй кадр */
-export const setHalfRate = ({ host, quality }, isOn) => {
+export const setHalfRate = ({ host, quality }, isOn: number) => {
   quality.isHalfRate = isOn;
   quality.halfRateSince = performance.now();
   host.half(!!isOn);
 };
 
 /** меняет уровень качества и даёт картинке время устояться */
-export const switchLevel = (governor, level, stepIndex) => {
+export const switchLevel = (governor, level: number, stepIndex: number) => {
   const { host, resolutionSteps, samples, quality } = governor;
   if (level > host.qualityLevel()) {
     samples.baselineMs = median(samples.recent) || 17;
@@ -42,7 +42,7 @@ export const switchLevel = (governor, level, stepIndex) => {
 };
 
 /** меняет чёткость на телефоне */
-export const setStep = (governor, stepIndex, pauseMs) => {
+export const setStep = (governor, stepIndex: number, pauseMs: number) => {
   const { quality, phone } = governor;
   phone.busySamples.length = phone.busySlowCount = 0;
   if (stepIndex != quality.step) {
@@ -53,7 +53,7 @@ export const setStep = (governor, stepIndex, pauseMs) => {
   discardSamples(governor, pauseMs);
 };
 
-export const setEco = (governor, level) => {
+export const setEco = (governor, level: number) => {
   const { host, quality } = governor;
   quality.economyLevel = level;
   host.economyLevel(level);

@@ -115,12 +115,12 @@ export function setUpMotorcade() {
 /** корабли и их стоянки */
 export function setUpShips() {
   streetTrafficState.ships = createShipTraffic(
-    (x, y) =>
+    (x: number, y: number) =>
       isWaterAt(x, y) &&
       !groundHeightState.isInsidePier(x, y) &&
       !floodState.isWaterBlocked(x, y) &&
       (floodState.waterLevel < -1 || roadDeckHeightAt(x, y, 30) < -5),
-    (x, y) => roadDeckHeightAt(x, y, 60) > 0.5,
+    (x: number, y: number) => roadDeckHeightAt(x, y, 60) > 0.5,
   );
   for (const [x, y, shipKind] of [
     [-40, 190, 2],

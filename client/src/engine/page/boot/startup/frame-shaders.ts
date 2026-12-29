@@ -37,7 +37,7 @@ export function requestNextShaders(loop, precompilePromise, isDirect3D) {
 }
 
 /** доля сборки шейдеров и материалов в этом кадре */
-export function stepShaders(loop, now, elapsed) {
+export function stepShaders(loop, now: number, elapsed: number) {
   if (
     mustCompileInSequence &&
     (sequentialJob ||

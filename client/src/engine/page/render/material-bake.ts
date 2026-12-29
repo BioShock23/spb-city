@@ -202,12 +202,12 @@ vec4 L(vec2 u){vec2 p=u*16.;return vec4(f4(p,1),f4(p,11),vn(p,ivec2(16),21),vn(p
 ];
 
 /** сворачивает вызовы шума в циклы ради быстрой компиляции */
-const optimizeMaterialRecipe = (source) => {
-  const noiseCalls = [];
+const optimizeMaterialRecipe = (source: string) => {
+  const noiseCalls: string[] = [];
   const crackCalls = [];
   const pitCalls = [];
   const entryMarker = 'vec4 L(vec2 u){';
-  const addNoiseCall = (cellsX, cellsY, octaves, seed) => {
+  const addNoiseCall = (cellsX: number, cellsY: number, octaves: number, seed: number) => {
     const call = `ivec4(${cellsX},${cellsY},${octaves},${seed})`;
     const found = noiseCalls.indexOf(call);
     return found < 0 ? noiseCalls.push(call) - 1 : found;
@@ -221,7 +221,7 @@ const optimizeMaterialRecipe = (source) => {
     .slice(bodyStart)
     .replace(
       /\bcr\(u,ivec2\((\d+)\),(\.\d+),(\d+)\)/g,
-      (match, cells, width, seed) =>
+      (match, cells: number, width, seed: number) =>
         `C_[${crackCalls.push([cells, width, seed, addNoiseCall(cells * 2, cells * 2, 4, +seed + 5), addNoiseCall(cells * 2, cells * 2, 4, +seed + 9)]) - 1}]`,
     )
     .replace(/\bpt\(u,(\d+),(\d+),(\.\d+)\)/g, (match, cells, seed, threshold) => `P_[${pitCalls.push([cells, seed, threshold]) - 1}]`)
@@ -229,8 +229,8 @@ const optimizeMaterialRecipe = (source) => {
       /\bfb\(u,ivec2\((\d+)(?:,(\d+))?\),(\d+),(\d+)\)/g,
       (match, cellsX, cellsY, octaves, seed) => `F_[${addNoiseCall(cellsX, cellsY || cellsX, octaves, seed)}]`,
     );
-  const makeLoop = (calls, statement) => `for(int i=0;i<${calls.length}+uI;i++){${statement}}`;
-  const makeConstArray = (type, arrayName, values) =>
+  const makeLoop = (calls, statement: string) => `for(int i=0;i<${calls.length}+uI;i++){${statement}}`;
+  const makeConstArray = (type: string, arrayName: string, values) =>
     `const ${type} ${arrayName}[${values.length}]=${type}[${values.length}](${values.join()});`;
   let prelude = '';
   if (noiseCalls.length) {
@@ -276,14 +276,14 @@ const optimizeMaterialRecipe = (source) => {
 export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 8, done: onReady, isReducedSet }) {
   const parallelCompile = gl.getExtension('KHR_parallel_shader_compile');
   const anisotropyExt = gl.getExtension('EXT_texture_filter_anisotropic');
-  const compileShader = (type, source) => {
+  const compileShader = (type, source: string) => {
     const shader = gl.createShader(type);
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
     return shader;
   };
   const vertexShader = compileShader(gl.VERTEX_SHADER, bakeTriangleVertex);
-  const linkProgram = (fragmentSource) => {
+  const linkProgram = (fragmentSource: string) => {
     const program = gl.createProgram();
     const fragmentShader = compileShader(gl.FRAGMENT_SHADER, fragmentSource);
     gl.attachShader(program, vertexShader);
@@ -309,14 +309,14 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
     gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, filter);
     gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, filter == gl.NEAREST ? filter : gl.LINEAR);
   };
-  const buildLayerProgram = (layer) =>
+  const buildLayerProgram = (layer: number) =>
     (layerPrograms[layer] = linkProgram(
       materialBakeHeader +
         optimizeMaterialRecipe(materialRecipes[layer][4]) +
         (layer == 13 ? 'void main(){O=L(gl_FragCoord.xy/uZ.x);}' : heightPackMain),
     ));
   let isReduced = false;
-  const start = (newSize, newAnisotropy) => {
+  const start = (newSize: number, newAnisotropy: number) => {
     if (newSize == textureSize && !(isReduced && !isReducedSet())) {
       setAnisotropy(newAnisotropy);
       return;
@@ -342,7 +342,7 @@ export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 
       }
     }
   };
-  const setAnisotropy = (level) => {
+  const setAnisotropy = (level: number) => {
     anisotropy = level;
     if (!(!readyTexture || !anisotropyExt)) {
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, readyTexture);

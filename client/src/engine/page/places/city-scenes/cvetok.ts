@@ -89,7 +89,7 @@ export const cvetokScene = {
         }
       },
     );
-    const petalBuilder = (color, petalLength, petalWidth) => (painter) => {
+    const petalBuilder = (color, petalLength: number, petalWidth: number) => (painter) => {
       const rows = [];
       for (let i = 0; i <= 6; i++) {
         const t = i / 6;
@@ -276,7 +276,7 @@ export const cvetokScene = {
     const whenBubble = createThoughtSign(scene, 'Ну когда уже?', 2.4);
     const nextYearBubble = createThoughtSign(scene, 'Через год', 2);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 26);
         const time = Math.max(0, sceneTime);

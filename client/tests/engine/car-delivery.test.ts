@@ -7,12 +7,12 @@ import { createCarDelivery, isBesideCar } from '../../src/engine/page/player/car
 const FRAME = 0.5;
 
 let car;
-let isReady;
-let hasRoad;
-let deliveries;
+let isReady: boolean;
+let hasRoad: boolean;
+let deliveries: number;
 let step;
 
-const goTo = (x, mode = 'walk') => step(FRAME, { mode, x, y: 0 });
+const goTo = (x: number, mode = 'walk') => step(FRAME, { mode, x, y: 0 });
 
 beforeEach(() => {
   [car, isReady, hasRoad, deliveries] = [null, true, true, 0];

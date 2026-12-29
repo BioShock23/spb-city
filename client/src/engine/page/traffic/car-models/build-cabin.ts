@@ -33,13 +33,13 @@ export function buildCabin(mesh, spec, cab, body) {
   const sideRounding = cab.sideRounding ?? 0.03;
   const roofArc = cab.arc ?? 0.035;
   const roofDrop = 0.035;
-  const roofRail = (t) => [
+  const roofRail = (t: number) => [
     roofHalfWidth,
     lerp(roofFront[1], roofRear[1], t) - roofDrop + roofArc * (1 - (2 * t - 1) ** 2),
     lerp(roofFront[0] - frontPillar[1], roofRear[0] + rearPillar[1], t),
   ];
   const beltHeight = cab.by ?? (hoodBase[1] + trunkBase[1]) / 2 - 0.05;
-  const sidePoint = (along, up) => {
+  const sidePoint = (along: number, up: number) => {
     const rail = roofRail(along);
     const baseZ = lerp(hoodBase[0] - frontPillar[0], trunkBase[0] + rearPillar[0], along);
     const baseY = lerp(min(hoodBase[1], beltHeight + 0.05), min(trunkBase[1], beltHeight + 0.08), along) - 0.03;
@@ -50,7 +50,7 @@ export function buildCabin(mesh, spec, cab, body) {
       lerp(baseZ, rail[2], up),
     ];
   };
-  const makeScreen = (along, lowerCorner, upperCorner) => (x, t) => {
+  const makeScreen = (along: number, lowerCorner, upperCorner) => (x: number, t: number) => {
     const edge = sidePoint(along, t);
     const y = lerp(lowerCorner[1], upperCorner[1], t);
     const z = lerp(lowerCorner[0], upperCorner[0], t);
@@ -62,7 +62,7 @@ export function buildCabin(mesh, spec, cab, body) {
   const windshieldWidth = cab.windshieldWidth ?? 0.9;
   const rearScreenWidth = cab.rearScreenWidth ?? 0.87;
   const screenRows = byDetail(linspace(0, 1, 4), [0, 0.5, 1], [0, 1]);
-  const xSamples = (halfSpan) => byDetail(linspace(-halfSpan, halfSpan, 8), linspace(-halfSpan, halfSpan, 4), [-halfSpan, 0, halfSpan]);
+  const xSamples = (halfSpan: number) => byDetail(linspace(-halfSpan, halfSpan, 8), linspace(-halfSpan, halfSpan, 4), [-halfSpan, 0, halfSpan]);
   const sideRows = byDetail(linspace(0, 1, 10), linspace(0, 1, 6), [0, 1]);
   const pillarRows = byDetail([0, 0.2, 0.4, 0.6, 0.8, 0.86, 0.92, 0.97, 1], [0, 0.4, 0.84, 0.93, 1], [0, 0.86, 1]);
   const rearGlassRange = cab.rearGlassRange || [0.05, 0.96];
@@ -71,7 +71,7 @@ export function buildCabin(mesh, spec, cab, body) {
     [windshield, windshieldWidth, frontGlassRange, 0],
     [rearScreen, rearScreenWidth, rearGlassRange, cab.blind],
   ]) {
-    const rows = isBlind ? [0, 1] : screenRows.map((t) => lerp(glassRange[0], glassRange[1], t));
+    const rows = isBlind ? [0, 1] : screenRows.map((t: number) => lerp(glassRange[0], glassRange[1], t));
     if (isBlind) {
       addLoftSurface(mesh, xSamples(1), isLow ? [0, 1] : pillarRows, windowSurface, paint, cabinCenter);
     } else {
@@ -86,12 +86,12 @@ export function buildCabin(mesh, spec, cab, body) {
           cabinCenter,
         );
       }
-      const addBand = (from, to, material) =>
+      const addBand = (from: number, to: number, material) =>
         to > from + 0.001 && addLoftSurface(mesh, xSamples(glassWidth), [from, to], windowSurface, material, cabinCenter);
       addBand(glassRange[1], 1, windowSurface == windshield ? glassSealColor : paint);
       addBand(0, glassRange[0], paint);
       if (!isLow) {
-        const addSeal = (x0, x1, t0, t1) =>
+        const addSeal = (x0: number, x1: number, t0: number, t1: number) =>
           addLoftSurface(
             mesh,
             abs(x1 - x0) > 0.2 ? xSamples(glassWidth) : [x0, x1],
@@ -114,7 +114,7 @@ export function buildCabin(mesh, spec, cab, body) {
       mesh,
       sideRows,
       pillarRows,
-      (along, up) => {
+      (along: number, up: number) => {
         const point = sidePoint(along, up);
         return [side * point[0], point[1], point[2]];
       },
@@ -131,7 +131,7 @@ export function buildCabin(mesh, spec, cab, body) {
       [-1, -0.7, 0, 0.7, 1],
     ),
     byDetail(linspace(0, 1, 10), linspace(0, 1, 6), [0, 0.5, 1]),
-    (x, along) => {
+    (x: number, along: number) => {
       const edge = sidePoint(along, 1);
       const absX = abs(x);
       const bell = 4 * along * (1 - along);
@@ -145,17 +145,17 @@ export function buildCabin(mesh, spec, cab, body) {
     paint,
     [0, hoodBase[1], cabinCenter[2]],
   );
-  const alongForZ = (z, up) => {
+  const alongForZ = (z: number, up: number) => {
     const zFront = sidePoint(0, up)[2];
     const zRear = sidePoint(1, up)[2];
     return clamp((z - zFront) / (zRear - zFront), 0, 1);
   };
   const glassBottom = cab.glassBottom ?? 0.13;
   const glassTop = cab.glassTop ?? 0.84;
-  const addWindow = (outline, material, upFrom, upTo, inflate, segments) => {
+  const addWindow = (outline, material, upFrom: number, upTo: number, inflate, segments: number) => {
     const edgeLine = (corner) =>
       typeof corner[2] == 'number'
-        ? (up) => lerp(corner[0], corner[1], clamp((up - glassBottom) / (glassTop - glassBottom), -0.2, 1.2))
+        ? (up: number) => lerp(corner[0], corner[1], clamp((up - glassBottom) / (glassTop - glassBottom), -0.2, 1.2))
         : 0;
     const frontEdge = edgeLine([outline[0], outline[1], 1]);
     const rearEdge = outline[4] || edgeLine([outline[2], outline[3], 1]);
@@ -164,7 +164,7 @@ export function buildCabin(mesh, spec, cab, body) {
         mesh,
         linspace(0, 1, segments),
         isLow ? [upFrom, upTo] : byDetail([upFrom, ...linspace(upFrom, upTo, 5).slice(1, -1), upTo], [upFrom, (upFrom + upTo) / 2, upTo]),
-        (u, up) => {
+        (u: number, up: number) => {
           const z = lerp(frontEdge(up), rearEdge(up), u);
           const point = sidePoint(alongForZ(z, up), up);
           return [side * point[0], point[1], z];
@@ -214,7 +214,7 @@ export function buildCabin(mesh, spec, cab, body) {
         mesh,
         xSamples(0.9),
         [0, 1],
-        (u, t) => {
+        (u: number, t: number) => {
           const point = windshield(u, 0.02);
           return [point[0], point[1] + 0.012 - 0.012 * t, point[2] - 0.02 + 0.12 * t];
         },
@@ -234,7 +234,7 @@ export function buildCabin(mesh, spec, cab, body) {
           mesh,
           [0, 1],
           [0, 1],
-          (u, t) => windshield(lerp(fromX, toX, u), 0.03 + 0.085 * u * (width < 0.015 ? 1 : 0.7) + width * t),
+          (u: number, t: number) => windshield(lerp(fromX, toX, u), 0.03 + 0.085 * u * (width < 0.015 ? 1 : 0.7) + width * t),
           underbodyColor,
           cabinCenter,
           lift,
@@ -289,7 +289,7 @@ export function buildCabin(mesh, spec, cab, body) {
   body.glassMaterial = glassMaterial;
   body.alongForZ = alongForZ;
   body.cabinCenter = cabinCenter;
-  body.roofY = (z) => {
+  body.roofY = (z: number) => {
     const along = clamp((roofFront[0] - z) / (roofFront[0] - roofRear[0]), 0, 1);
     return roofRail(along)[1] + roofDrop + roofCrown * sqrt(4 * along * (1 - along));
   };

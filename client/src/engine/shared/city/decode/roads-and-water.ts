@@ -46,7 +46,7 @@ export const readRoads = ({ header, openStream }) => {
 };
 
 /** ломаные трамвайных и железных путей */
-export const readPolylines = ({ openStream }, key, count, scale) => {
+export const readPolylines = ({ openStream }, key: string, count: number, scale: number) => {
   const stream = openStream(key);
   const lines = [];
   let x = 0;

@@ -5,7 +5,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses } from '../../people/pose-library.ts';
 
 /** двое полицейских играют в шахматы у машины */
-export const chessPatrolScene = (stage, variant, chatLines) => {
+export const chessPatrolScene = (stage, variant, chatLines: string[]) => {
   const chat = buildPatrolChat(stage, chatLines);
   const flashCar = addPoliceCar(stage, 'police', {
     x: -2.7,
@@ -113,11 +113,11 @@ export const chessPatrolScene = (stage, variant, chatLines) => {
     },
   });
   return {
-    tick(time) {
+    tick(time: number) {
       flashCar(false);
       const elapsed = Math.max(0, time);
       const cycle = elapsed % 16;
-      const moveAmount = (start) => smoothStepPose(cycle, start, start + 0.7) - smoothStepPose(cycle, start + 1.4, start + 2.1);
+      const moveAmount = (start: number) => smoothStepPose(cycle, start, start + 0.7) - smoothStepPose(cycle, start + 1.4, start + 2.1);
       const lookUp = smoothStepPose(elapsed, 1.5, 2.5) * (1 - smoothStepPose(Math.sin(elapsed * 0.35), 0.2, 0.6));
       leftOfficer.pose(blendPoses(thinkPose, movePose, moveAmount(5)));
       poseFacingPlayer(stage, rightOfficer, blendPoses(thinkPose, movePose, moveAmount(12)), time < 0 ? 0 : lookUp * (1 - moveAmount(12)));

@@ -40,7 +40,7 @@ export const flyingCastleGag = {
     const inflatableColors = ['#d8452f', '#f2be2c', '#2f6fb5', '#3aa04a'].map((color) => linearColor(color, 0.08));
     const inflatableWhite = linearColor('#f4f2ea', 0.08);
     const castleBone = createPropBone(stage, (painter) => {
-      const paintTube = (from, to, radius, color) => {
+      const paintTube = (from: number[], to: number[], radius: number, color) => {
         addTubePath(painter, [from, to], radius, color, 10);
         addSphereShape(painter, ...from, radius, color, 8);
         addSphereShape(painter, ...to, radius, color, 8);
@@ -96,7 +96,7 @@ export const flyingCastleGag = {
       },
       1.9,
       0.52,
-      stage.paintTexture(300, 82, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(300, 82, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#2f6fb5';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -272,7 +272,7 @@ export const flyingCastleGag = {
       });
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = warpLoopTime(time, 4.6, 1, 9, 36);
         const riseHeight = smoothStepPose(clock, 9.2, 13.5) * 4.4;
         const descend = smoothStepPose(clock, 20.6, 25);
@@ -294,7 +294,7 @@ export const flyingCastleGag = {
           roll,
           scale: [widthScale, heightScale, widthScale],
         });
-        const castlePoint = (x, y, z) => {
+        const castlePoint = (x: number, y: number, z: number) => {
           const c = Math.cos((roll * Math.PI) / 180);
           const s = Math.sin((roll * Math.PI) / 180);
           const scaledX = x * widthScale;

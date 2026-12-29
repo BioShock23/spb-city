@@ -8,7 +8,7 @@ const BANNER = 12;
 const LAUNDRY = 11;
 
 /** улица вдоль оси y: стены домов на x = -6 и x = 8, высота домов в четвертях метра */
-const createStreet = (heights) => ({
+const createStreet = (heights: number[]) => ({
   tileOf: () => 0,
   segs: () => [
     [-6, -20, -6, 20],

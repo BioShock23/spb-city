@@ -14,7 +14,7 @@ export function addTrinityBridge(mesh) {
   const firstPier = 22;
   const lastPier = 508;
   const spanLength = (lastPier - firstPier) / spanCount;
-  const deckHeight = (distance) => 8 * (1 - ((2 * (distance + 22.6)) / 554.3 - 1) ** 2);
+  const deckHeight = (distance: number) => 8 * (1 - ((2 * (distance + 22.6)) / 554.3 - 1) ** 2);
   const sideSign = mesh.w(0, 10)[0] > mesh.w(0, 0)[0] ? 1 : -1;
   const lampRows = [10.75 * sideSign, -11.85 * sideSign];
   for (let i = 0; i <= spanCount; i++) {
@@ -56,7 +56,7 @@ export function addTrinityBridge(mesh) {
       }
     }
     if (i < spanCount) {
-      const archHeight = (distance2) => {
+      const archHeight = (distance2: number) => {
         const spanShare = ((distance2 - distance) / spanLength) * 2 - 1;
         return Math.max(0.7, (deckHeight(distance2) - 1.75) * (1 - spanShare * spanShare) + 0.9 * spanShare * spanShare);
       };

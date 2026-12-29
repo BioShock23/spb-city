@@ -6,7 +6,7 @@ export const gildingColor = [255, 190, 70];
 
 export const darkGlass = [44, 50, 58];
 
-export const forEachTowerFace = (mesh, centerX, centerY, sides, radius, rotation, addFace) => {
+export const forEachTowerFace = (mesh, centerX: number, centerY: number, sides: number, radius: number, rotation: number, addFace) => {
   const apothem = radius * Math.cos(Math.PI / sides);
   const faceWidth = 2 * radius * Math.sin(Math.PI / sides);
   for (let i = 0; i < sides; i++) {
@@ -17,7 +17,7 @@ export const forEachTowerFace = (mesh, centerX, centerY, sides, radius, rotation
   mesh.at(centerX, centerY, 0);
 };
 
-export const addRoundPanel = (mesh, x, y, z, radius, color) =>
+export const addRoundPanel = (mesh, x: number, y: number, z: number, radius: number, color: number[]) =>
   addFlatPolygon(
     mesh,
     Array.from(
@@ -40,7 +40,7 @@ export const plinthGranite = [150, 132, 122];
 
 export const greenRoof = [92, 112, 104];
 
-export const addChurchWindow = (mesh, x, y, z, width, height, isSideways, frameColor = whiteStone, isArched = 1) => {
+export const addChurchWindow = (mesh, x: number, y: number, z: number, width: number, height: number, isSideways: number, frameColor = whiteStone, isArched = 1) => {
   const glassSize = isSideways ? [0.2, height, width] : [width, height, 0.2];
   const frameSize = isSideways ? [0.12, height + 0.5, width + 0.6] : [width + 0.6, height + 0.5, 0.12];
   mesh.box(x, y - 0.25, z, ...frameSize, 15, frameColor).box(x, y, z, ...glassSize, 18, windowGlass);
@@ -62,7 +62,7 @@ export const addChurchWindow = (mesh, x, y, z, width, height, isSideways, frameC
   }
 };
 
-export const addWindowedDrum = (mesh, x, y, z, radius, height, color, windowCount = 8) => {
+export const addWindowedDrum = (mesh, x: number, y: number, z: number, radius: number, height: number, color: number[], windowCount = 8) => {
   mesh.lathe(
     x,
     y,

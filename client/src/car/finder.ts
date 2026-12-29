@@ -20,7 +20,7 @@ const STYLE = `#board,#carhint{position:fixed;z-index:2;left:50%;top:70%;transfo
 @media(pointer:coarse){#carhint{top:32%}#board{top:50%;background:#fff;color:#14171a}#board kbd{display:none}}
 :is(#board,#carmark,#carhint)[hidden],:is(.bare,.mapon,.menu,.dead) :is(#board,#carmark,#carhint){display:none}`;
 
-const createElement = (tag, id, innerHTML) => {
+const createElement = (tag: string, id: string, innerHTML: string) => {
   const element = Object.assign(document.createElement(tag), { id, innerHTML, hidden: true });
   document.body.append(element);
   return element;
@@ -48,7 +48,7 @@ export const startCarFinder = (game, { shared = false } = {}) => {
   const parked = () => (game.mode === 'car' ? null : game.playerCar.parkedCar);
   const onFoot = () => game.mode === 'walk';
 
-  const onMap = (reach) => {
+  const onMap = (reach: number) => {
     if (shared) return game.fleet.free.filter((car) => distanceTo(car) < reach).sort((a, b) => distanceTo(a) - distanceTo(b)).slice(0, MOST_ON_MAP);
     return parked() ? [parked()] : [];
   };
@@ -63,13 +63,13 @@ export const startCarFinder = (game, { shared = false } = {}) => {
   const isMarked = (car) => (shared ? distanceTo(car) < advice.reach : game.carMarked);
 
   /** Совет висит недолго и только когда есть на чём ехать. */
-  const isHinted = (now) => {
+  const isHinted = (now: number) => {
     if (!advice.hurry) hurriedAt = null;
     else if (!mark.hidden) hurriedAt ??= now;
     return !mark.hidden && hurriedAt !== null && now - hurriedAt < HINT_TIME;
   };
 
-  everyFrame((now) => {
+  everyFrame((now: number) => {
     const car = parked();
     const near = Boolean(car) && game.canBoard();
     board.hidden = !near;
@@ -81,7 +81,7 @@ export const startCarFinder = (game, { shared = false } = {}) => {
   return {
     /** Общую машину показывать на экране не дальше reach метров, hurry: на ней сейчас быстрее. */
     advise: (next) => (advice = next),
-    drawMap(canvas, scale, edge) {
+    drawMap(canvas, scale: number, edge: number) {
       const place = createMapPlace(game.player, scale, edge);
       for (const car of onMap(edge / scale)) {
         const [x, y] = place(car);

@@ -6,7 +6,7 @@ const gateShade = [112, 108, 102];
 const gateGlass = [40, 44, 50];
 
 /** каменная сова на консоли */
-const addOwl = (mesh, x, y, z) =>
+const addOwl = (mesh, x: number, y: number, z: number) =>
   mesh
     .box(x, y - 0.5, z - 0.1, 1, 0.5, 1, 37, gateShade)
     .lathe(

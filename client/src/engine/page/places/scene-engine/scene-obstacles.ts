@@ -8,7 +8,7 @@ export function createSceneObstacles({ entries, focus, sceneDefs, player, isNear
   const clearCount = clearDefs.length;
   const clearCircles = Float64Array.from(clearDefs.flatMap((def) => [def.x, def.y, def.clear]));
   return {
-    push(x, y) {
+    push(x: number, y: number) {
       for (const entry of entries) {
         if (!(!entry.stage || entry.stage.hasFailed || vectorLength(entry.description.x - x, entry.description.y - y) > 60)) {
           for (const solid of entry.stage.solids) {
@@ -27,7 +27,7 @@ export function createSceneObstacles({ entries, focus, sceneDefs, player, isNear
       }
       return [x, y];
     },
-    sols(x, y, reach, visit) {
+    sols(x: number, y: number, reach: number, visit) {
       for (const entry of entries) {
         if (!(!entry.stage || entry.stage.hasFailed || vectorLength(entry.description.x - x, entry.description.y - y) > 60)) {
           for (const solid of entry.stage.solids) {
@@ -50,7 +50,7 @@ export function createSceneObstacles({ entries, focus, sceneDefs, player, isNear
         }
       }
     },
-    into(x, y, dx, dy) {
+    into(x: number, y: number, dx: number, dy: number) {
       if (focus.current && focus.current.elapsed >= 0 && player.eyeHeight < 14 && focus.current.playerDistance < 26) {
         const segment = zeroQuad;
         segment[0] = player.x;
@@ -79,7 +79,7 @@ export function createSceneObstacles({ entries, focus, sceneDefs, player, isNear
       }
       return null;
     },
-    busy(x, y, margin = 0) {
+    busy(x: number, y: number, margin = 0) {
       if (isNearApproach(x, y, 1.2, 3)) {
         return true;
       }

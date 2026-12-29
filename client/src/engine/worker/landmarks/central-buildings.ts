@@ -424,8 +424,8 @@ function addRedBrickRow(mesh) {
 }
 
 /** двухъярусная мансардная крыша над прямоугольником */
-const addMansardRoof = (mesh, roofWidth, roofDepth, eaveY, lowerHeight, lowerInset, upperHeight, upperInset, color) => {
-  const ringAt = (inset, y) => [
+const addMansardRoof = (mesh, roofWidth: number, roofDepth: number, eaveY: number, lowerHeight: number, lowerInset: number, upperHeight: number, upperInset: number, color: number[]) => {
+  const ringAt = (inset: number, y: number) => [
     [-roofWidth / 2 + inset, y, roofDepth / 2 - inset],
     [roofWidth / 2 - inset, y, roofDepth / 2 - inset],
     [roofWidth / 2 - inset, y, -roofDepth / 2 + inset],
@@ -959,7 +959,7 @@ function addColumnedCornerHouse(mesh) {
       [15.2, 0.45, 0.7],
     ],
   };
-  const addRoundWindow = (x, z) => addFlatPolygon(mesh, archOutline(x, 10.6, 0.95, 0.95), z, facadeYellow);
+  const addRoundWindow = (x: number, z: number) => addFlatPolygon(mesh, archOutline(x, 10.6, 0.95, 0.95), z, facadeYellow);
   const facade = buildFacade(mesh, [porticoStart, porticoEnd, [-988.4, -1089.6]], facadeStyle);
   for (let offset = 1.2; offset < facade.totalLength - 1; offset += 1.9) {
     if (Math.abs(offset - 34.78) > 11.6) {

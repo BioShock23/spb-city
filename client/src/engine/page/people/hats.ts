@@ -3,7 +3,7 @@ import { bodyColorSlot, bodyMaterial, makeSuperellipseRing, smoothStep } from '.
 import { addHairShell, headBone, makeProfile, shortHairlineHeight, torsoBone } from './head.ts';
 import { lerp } from '../../shared/math/scalar.ts';
 
-function addCapVisor(builder, y, visorLength, halfAngle, colorSlot, material, thickness = 0.012, frontZ = 0.07) {
+function addCapVisor(builder, y: number, visorLength: number, halfAngle: number, colorSlot: number, material: number, thickness = 0.012, frontZ = 0.07) {
   const rings = [[], []];
   for (let i = 0; i < 9; i++) {
     const angle = (i / 8 - 0.5) * 2 * halfAngle;
@@ -41,7 +41,7 @@ export function addHat(builder, person, isLowDetail, face) {
         [120, 1.69],
         [180, 1.675],
       ]),
-      thicknessAt: (degrees, t, angle) => 0.012 + (t < 0.5 ? 0.006 : 0),
+      thicknessAt: (degrees, t: number, angle) => 0.012 + (t < 0.5 ? 0.006 : 0),
     });
     if (!isLowDetail) {
       addHairShell(builder, face, hatSlot, bodyMaterial.knit, {
@@ -55,7 +55,7 @@ export function addHat(builder, person, isLowDetail, face) {
           [120, 1.685],
           [180, 1.67],
         ]),
-        thicknessAt: (degrees, t) => (t < 0.1 ? 0.012 : 0.019),
+        thicknessAt: (degrees, t: number) => (t < 0.1 ? 0.012 : 0.019),
       });
     }
     if (hatKind == 'pom') {
@@ -83,7 +83,7 @@ export function addHat(builder, person, isLowDetail, face) {
         [90, 1.74],
         [180, 1.72],
       ]),
-      thicknessAt: (degrees, t) => 0.01 + 0.004 * Math.sin(t * Math.PI),
+      thicknessAt: (degrees, t: number) => 0.01 + 0.004 * Math.sin(t * Math.PI),
     });
     addCapVisor(builder, 1.752, 0.075, 1.15, hatSlot, bodyMaterial.plain);
   } else if (hatKind == 'kepka') {
@@ -110,7 +110,7 @@ export function addHat(builder, person, isLowDetail, face) {
       r: rows,
       top: 1.858,
       hairlineAt: () => 1.75,
-      thicknessAt: (degrees, t) => 0.02 + 0.006 * Math.sin(t * Math.PI),
+      thicknessAt: (degrees, t: number) => 0.02 + 0.006 * Math.sin(t * Math.PI),
     });
     addHairShell(builder, face, bodyColorSlot.accessory, bodyMaterial.fur, {
       sides,
@@ -124,14 +124,14 @@ export function addHat(builder, person, isLowDetail, face) {
         [135, 1.68],
         [180, 1.68],
       ]),
-      thicknessAt: (degrees, t) => 0.024 + 0.006 * Math.sin(t * Math.PI),
+      thicknessAt: (degrees, t: number) => 0.024 + 0.006 * Math.sin(t * Math.PI),
     });
   } else if (hatKind == 'platok') {
     addHairShell(builder, face, hatSlot, bodyMaterial.silk, {
       sides,
       r: isLowDetail ? 5 : 10,
       top: 1.832,
-      shadeAt: isLowDetail ? 0 : (degrees, t, angle) => 0.82 + 0.18 * Math.sin(angle * 9 + t * 7),
+      shadeAt: isLowDetail ? 0 : (degrees, t: number, angle: number) => 0.82 + 0.18 * Math.sin(angle * 9 + t * 7),
       hairlineAt: makeProfile([
         [0, 1.776],
         [22, 1.768],
@@ -142,8 +142,8 @@ export function addHat(builder, person, isLowDetail, face) {
         [120, 1.45],
         [180, 1.4],
       ]),
-      thicknessAt: (degrees, t, angle) => 0.013 + (isLowDetail ? 0 : 0.003 * Math.sin(angle * 9 + t * 7) * t),
-      reshape: (point, y, angle, degrees) => {
+      thicknessAt: (degrees, t: number, angle: number) => 0.013 + (isLowDetail ? 0 : 0.003 * Math.sin(angle * 9 + t * 7) * t),
+      reshape: (point, y: number, angle: number, degrees: number) => {
         const fallBlend = smoothStep(1.62, 1.46, y);
         const cosAngle = Math.cos(angle);
         const sinAngle = Math.sin(angle);
@@ -193,8 +193,8 @@ export function addHat(builder, person, isLowDetail, face) {
         sides: 18,
         r: 4,
         top: 1.823,
-        hairlineAt: (degrees, angle) => shortHairlineHeight(degrees) - 0.004 + 0.005 * Math.sin(angle * 19),
-        thicknessAt: (degrees, t) => 0.007 * (1 - t * 0.5),
+        hairlineAt: (degrees: number, angle: number) => shortHairlineHeight(degrees) - 0.004 + 0.005 * Math.sin(angle * 19),
+        thicknessAt: (degrees, t: number) => 0.007 * (1 - t * 0.5),
       });
     }
     addHairShell(builder, face, person.hatc ? hatSlot : bodyColorSlot.top, bodyMaterial.tee, {
@@ -210,8 +210,8 @@ export function addHat(builder, person, isLowDetail, face) {
         [76, 1.52],
         [180, 1.44],
       ]),
-      thicknessAt: (degrees, t, angle) => 0.025 + 0.008 * (t > 0.9 ? 1 : 0) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 5 + t * 8) * t),
-      reshape: (point, y, angle, degrees) => {
+      thicknessAt: (degrees, t: number, angle: number) => 0.025 + 0.008 * (t > 0.9 ? 1 : 0) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 5 + t * 8) * t),
+      reshape: (point, y: number, angle: number, degrees) => {
         const fallBlend = smoothStep(1.64, 1.47, y);
         const cosAngle = Math.cos(angle);
         const sinAngle = Math.sin(angle);

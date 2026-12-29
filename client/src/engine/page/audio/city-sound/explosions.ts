@@ -8,7 +8,7 @@ const LONGEST_WAIT = { boom: 3, cannon: 3, thunder: 9 };
 
 /** салют, гром и полуденная пушка: звук доходит с задержкой по расстоянию */
 export function createExplosions(audio) {
-  const play = (kind, clip, distance, level, air) => {
+  const play = (kind: string, clip, distance: number, level: number, air: number) => {
     if (!audio.isOn || !clip) return;
     playClip(audio.context, clip, audio.world, {
       level,
@@ -19,15 +19,15 @@ export function createExplosions(audio) {
     });
   };
   return {
-    boom(distance) {
+    boom(distance: number) {
       play('boom', audio.pick?.('firework'), distance, 1.1 / (1 + distance / 260), 16000 / (1 + distance / 300));
     },
-    thunder(distance) {
+    thunder(distance: number) {
       const isNear = distance < NEAR_STRIKE;
       const level = isNear ? 1.1 - (0.6 * distance) / NEAR_STRIKE : 0.9 / (1 + (distance - NEAR_STRIKE) / 2500);
       play('thunder', audio.pick?.(isNear ? 'thunder-near' : 'thunder-far'), distance, level, 0);
     },
-    cannon(distance) {
+    cannon(distance: number) {
       play('cannon', audio.pick?.('cannon'), distance, 1.6 / (1 + distance / 900), 9000 / (1 + distance / 500));
     },
   };

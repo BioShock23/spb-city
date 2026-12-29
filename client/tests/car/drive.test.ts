@@ -173,7 +173,7 @@ test('Step_BrakePedalWhileReversing_SlowsDown', () => {
 
 test('Step_StandingWithoutPedals_DoesNotTremble', () => {
   // Arrange
-  const speeds = [];
+  const speeds: number[] = [];
 
   // Act
   ride(drive, car, 10, {}, () => speeds.push(hypot(car.speed, car.sideSpeed, car.w)));
@@ -232,7 +232,7 @@ test('Step_FullBrakeFrom100_StopsWithinReasonableDistance', () => {
 
 test('Step_WetRoad_BrakesLongerThanDry', () => {
   // Arrange
-  const distance = (grip) => {
+  const distance = (grip: number) => {
     const other = createCar({ speed: 20 });
     let passed = 0;
     ride(constants.createDrive(), other, 5, { brake: 1, grip }, () => (passed += max(0, other.speed) * FRAME));
@@ -283,7 +283,7 @@ test('Step_HigherSpeed_SteersWheelsLess', () => {
 
 test('Step_HandbrakeInTurn_SlidesMoreThanWithout', () => {
   // Arrange
-  const slip = (handbrake) => {
+  const slip = (handbrake: boolean) => {
     const other = constants.createDrive();
     let most = 0;
     ride(other, createCar({ speed: 18 }), 1, { steering: 1, handbrake }, () => (most = max(most, other.state.slipRear)));
@@ -343,7 +343,7 @@ for (const dt of [0, -1, NaN])
 
 test('Step_DifferentFrameRates_GiveCloseSpeed', () => {
   // Arrange
-  const speedAt = (rate) => {
+  const speedAt = (rate: number) => {
     const [other, own] = [constants.createDrive(), createCar()];
     for (let i = 0; i < rate * 5; i++) other.step(own, 1 / rate, pedals({ throttle: 1 }));
     return own.speed;

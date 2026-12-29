@@ -35,7 +35,7 @@ export function addSenateAndSynod(mesh) {
     floorRows: [],
   };
   const addRusticatedBase = (facade) => facade.strip(0, 0.46, 1.5, 5.9, facadeYellow, 2, 4);
-  const addPavilion = (start, end, hasStatues = 1) => {
+  const addPavilion = (start: number[], end: number[], hasStatues = 1) => {
     addRusticatedBase(
       buildFacade(mesh, [start, end], {
         ...blankStyle,
@@ -66,7 +66,7 @@ export function addSenateAndSynod(mesh) {
     addMedallion(mesh, 0, 13.05, 0.5, 0.7, 0.7, stuccoWhite, 0.2, 9);
     return pavilionWidth;
   };
-  const addLoggia = (start, end) => {
+  const addLoggia = (start: number[], end: number[]) => {
     addRusticatedBase(buildFacade(mesh, [start, end], blankStyle));
     const loggiaWidth = alignToEdge(mesh, start, end);
     const archWidth = Math.min(3.6, loggiaWidth - 1.2);
@@ -91,7 +91,7 @@ export function addSenateAndSynod(mesh) {
     });
     addBalustrade(mesh, -loggiaWidth / 2 + 0.2, loggiaWidth / 2 - 0.2, 6.3, 0.95, stuccoWhite, 0.95, 0.55);
   };
-  const addCentralPortico = (start, end, widthScale = 1, hasSteps = 1) => {
+  const addCentralPortico = (start: number[], end: number[], widthScale = 1, hasSteps = 1) => {
     const segmentWidth = alignToEdge(mesh, start, end);
     const halfWidth = 13.6 * widthScale;
     const columnCount = 8;
@@ -230,7 +230,7 @@ export function addSenateAndSynod(mesh) {
     addRusticatedBase(
       buildFacade(mesh, [porticoStart, porticoEnd], {
         ...facadeStyle,
-        skip: (offset, bayIndex, bayCount) => bayIndex > 2 && bayIndex < bayCount - 3,
+        skip: (offset, bayIndex: number, bayCount: number) => bayIndex > 2 && bayIndex < bayCount - 3,
       }),
     );
     addCentralPortico(porticoStart, porticoEnd);
@@ -310,7 +310,7 @@ export function addSenateAndSynod(mesh) {
     for (let i = 0; i < 10; i++) {
       const angle = (i / 10) * Math.PI;
       const nextAngle = ((i + 1) / 10) * Math.PI;
-      const toUnit = (angle) => [Math.cos(angle), Math.sin(angle)];
+      const toUnit = (angle: number) => [Math.cos(angle), Math.sin(angle)];
       const from = toUnit(angle);
       const to = toUnit(nextAngle);
       addFlatPolygon(

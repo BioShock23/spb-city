@@ -58,7 +58,7 @@ export const karkonScene = {
         bone: carriageBone,
       },
       (carriage) => {
-        const getSection = (z, bottomY, topY, halfWidth) => [
+        const getSection = (z: number, bottomY: number, topY: number, halfWidth: number) => [
           [-halfWidth, topY, z],
           [-halfWidth * 0.92, (bottomY + topY) / 2, z],
           [-halfWidth * 0.7, bottomY, z],
@@ -290,7 +290,7 @@ export const karkonScene = {
       dustPuffs.push(bone);
     }
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);
         const firstLap = runawayPhase(time, 0, 10.6);
@@ -305,7 +305,7 @@ export const karkonScene = {
         const isRolling = (firstLap > 0 && firstLap < 1) || (secondLap > 0 && secondLap < 1);
         const pace = firstLap < 1 ? 1 : 1.5;
         const shake = isRolling ? 1.6 * Math.sin(time * 7 * pace) : 0.4 * Math.sin(time * 2);
-        const toWorld = (localX, localZ) => [
+        const toWorld = (localX: number, localZ) => [
           centerX + localX * Math.cos(yawRad) + localZ * Math.sin(yawRad),
           centerZ + localZ * Math.cos(yawRad) - localX * Math.sin(yawRad),
         ];

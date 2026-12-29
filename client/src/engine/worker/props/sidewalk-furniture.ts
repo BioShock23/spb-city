@@ -82,7 +82,7 @@ const cafeSites = [
 
 /** наметает снежные валы вдоль бордюров */
 export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize, road: isOnRoad, hit: isBlocked, cross: isNearCrossing }) {
-  const smoothNoise = (x, channel) => {
+  const smoothNoise = (x: number, channel: number) => {
     const cell = Math.floor(x);
     const t = x - cell;
     const eased = t * t * (3 - 2 * t);
@@ -98,7 +98,7 @@ export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize
       let roadRun = 0;
       let lastSection = null;
       let needsTaper = 1;
-      const taperRing = (section, shift) => {
+      const taperRing = (section, shift: number) => {
         const [x, y, dirX, dirY, normalX, normalY, run] = section;
         return [
           [-0.2, 0.01],
@@ -132,7 +132,7 @@ export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize
           }
         }
       };
-      const breakBank = (shouldTaper) => {
+      const breakBank = (shouldTaper: number) => {
         if (previousRing && shouldTaper) {
           connectRings(previousRing, taperRing(lastSection, 1.1));
         }
@@ -179,7 +179,7 @@ export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize
           const width = 0.3 + 0.75 * Math.min(1, bulk * 1.4);
           const wobble = smoothNoise(run / 1.7, road.index + 31) * 0.5 - 0.1;
           const snowColor = [214, 220, 230];
-          const snowVertex = (across, z, tilt, normalUp) =>
+          const snowVertex = (across: number, z: number, tilt: number, normalUp: number) =>
             builder.addVertex(
               curbX + normalX * across - originX,
               z,

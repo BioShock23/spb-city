@@ -86,7 +86,7 @@ export function createCarTraffic(env) {
     }
   };
 
-  function tick(dt) {
+  function tick(dt: number) {
     traffic.simTime += dt;
     traffic.frameCount++;
     traffic.weather = world.currentWeather();
@@ -120,7 +120,7 @@ export function createCarTraffic(env) {
     }
     spawner.removeFarCars(dt);
   }
-  const isSpotFree = (x, y) => !cars.some((car) => vectorLength(car.x - x, car.y - y) < 9 + car.bus);
+  const isSpotFree = (x: number, y: number) => !cars.some((car) => vectorLength(car.x - x, car.y - y) < 9 + car.bus);
   const resetTraffic = () => {
     graph.clearJunctions();
     spawner.reset();

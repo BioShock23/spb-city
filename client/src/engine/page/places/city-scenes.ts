@@ -20,7 +20,7 @@ import { chaikiScene } from './city-scenes/chaiki.ts';
 
 export const cityScenes = [];
 
-export const pointOnBone = (man, boneIndex, x, y, z) => {
+export const pointOnBone = (man, boneIndex: number, x: number, y: number, z: number) => {
   const matrix = man.boneMatrices[boneIndex].elements;
   return [0, 1, 2].map((axis) => matrix[axis] * x + matrix[axis + 4] * y + matrix[axis + 8] * z + matrix[axis + 12]);
 };

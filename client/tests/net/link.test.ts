@@ -8,7 +8,7 @@ import { createClock } from '../../src/net/clock.ts';
 import { createLink } from '../../src/net/link.ts';
 
 const examples = JSON.parse(readFileSync(new URL('../golden/net-protocol.json', import.meta.url), 'utf8'));
-const buffer = (name) => Uint8Array.from(Buffer.from(examples[name], 'hex')).buffer;
+const buffer = (name: string) => Uint8Array.from(Buffer.from(examples[name], 'hex')).buffer;
 const MOTION = { at: 0, mode: 'walk', stance: 'stand', weapon: 'empty', x: 0, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0 };
 
 const createStand = (context) => {

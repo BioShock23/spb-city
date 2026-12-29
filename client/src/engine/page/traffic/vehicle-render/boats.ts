@@ -14,10 +14,10 @@ const boatModelKind = (boat, isMoored) =>
 
 /** рисует суда: качает на волне, поднимает «Метеор» на крылья, машет вёслами */
 export const createBoatDrawing = ({ player, frame, pushVehicle }) => {
-  const isOutOfSight = (boat, distanceSq, isMoored) =>
+  const isOutOfSight = (boat, distanceSq: number, isMoored) =>
     distanceSq > 4000000 || (isMoored && frame.isWinter && boat.kind % 5 == 0) || (boat.kind == ROWBOAT && distanceSq > 400000);
 
-  const pushOars = (boat, hullHeight, sinHeading, cosHeading, distanceSq) => {
+  const pushOars = (boat, hullHeight: number, sinHeading: number, cosHeading: number, distanceSq: number) => {
     boat.oarPhase = (boat.oarPhase || 0) + frame.dt * (0.9 + (boat.speed || 0) * 0.9);
     const oarSwing = 0.62 * cos(boat.oarPhase);
     const oarTilt = 0.1 + 0.13 * sin(boat.oarPhase);
@@ -45,7 +45,7 @@ export const createBoatDrawing = ({ player, frame, pushVehicle }) => {
     }
   };
 
-  const pushBoat = (boat, waterLevel, isMoored, distanceSq) => {
+  const pushBoat = (boat, waterLevel: number, isMoored, distanceSq: number) => {
     const spec = shipSpecs[boat.kind];
     const sinHeading = sin(boat.heading);
     const cosHeading = cos(boat.heading);
@@ -78,7 +78,7 @@ export const createBoatDrawing = ({ player, frame, pushVehicle }) => {
     );
   };
 
-  return function pushBoats(boats, waterLevel, isMoored) {
+  return function pushBoats(boats, waterLevel: number, isMoored) {
     for (const boat of boats) {
       const dx = boat.x - player.x;
       const dy = boat.y - player.y;

@@ -40,7 +40,7 @@ export let playerCar;
 
 export let carState;
 
-export let isCarEnabled;
+export let isCarEnabled: boolean;
 
 /** общие машины боя, в городе пусто: там у игрока одна своя */
 export let fleet;
@@ -58,11 +58,11 @@ export function startPlayerCar() {
     get scene() {
       return scene;
     },
-    roadsNear: (x, y, tileRadius) => roadsNear(x, y, tileRadius),
-    ground: (x, y, maxHeight) => vehicleGroundAt(x, y, maxHeight),
-    isInsideBuilding: (x, y) => isInsideBuilding(x, y),
+    roadsNear: (x: number, y: number, tileRadius: number) => roadsNear(x, y, tileRadius),
+    ground: (x: number, y: number, maxHeight: number) => vehicleGroundAt(x, y, maxHeight),
+    isInsideBuilding: (x: number, y: number) => isInsideBuilding(x, y),
     tileOf: tileIndexAt,
-    segs: (tileIndex) => wallSegmentsOf(tileIndex),
+    segs: (tileIndex: number) => wallSegmentsOf(tileIndex),
     detailTiles,
     tiles,
     get cars() {
@@ -75,9 +75,9 @@ export function startPlayerCar() {
       return walkers;
     },
     trams: () => streetTrafficState.trams,
-    near: (x, y, farRadius, nearRadius) => areTilesReady(x, y, farRadius, nearRadius),
-    roadDirectionAt: (x, y) => roadDirectionAt(x, y),
-    isOnTramRails: (x, y) => isOnTramRails(x, y),
+    near: (x: number, y: number, farRadius: number, nearRadius) => areTilesReady(x, y, farRadius, nearRadius),
+    roadDirectionAt: (x: number, y: number) => roadDirectionAt(x, y),
+    isOnTramRails: (x: number, y: number) => isOnTramRails(x, y),
     own: (...motionArgs) => postPipeline.own(...motionArgs),
     propGeometries,
     gatherSceneryPosts: (x, y, radius, height) =>
@@ -189,7 +189,7 @@ function stepRide(dt) {
   playerCar.stepSound(dt);
 }
 
-export function stepCar(dt) {
+export function stepCar(dt: number) {
   if (vehicleModesState.isCarRequested && !canBoardCar()) {
     vehicleModesState.isCarRequested = 0;
   }

@@ -9,7 +9,7 @@ class InstancedAttribute extends Attribute {}
 
 class Geometry {
   attributes = {};
-  setAttribute(name, attribute) {
+  setAttribute(name: number, attribute) {
     this.attributes[name] = attribute;
   }
   setIndex(index) {
@@ -31,6 +31,6 @@ export const createKit = () => {
 /** Экземпляры сетки: первая и вторая четвёрки чисел каждого экземпляра. */
 export const instancesOf = ({ geometry }) => {
   const { iA, iB } = geometry.attributes;
-  const four = ({ array }, i) => Array.from(array.subarray(i * 4, i * 4 + 4));
+  const four = ({ array }, i: number) => Array.from(array.subarray(i * 4, i * 4 + 4));
   return Array.from({ length: geometry.instanceCount }, (_, i) => [four(iA, i), four(iB, i)]);
 };

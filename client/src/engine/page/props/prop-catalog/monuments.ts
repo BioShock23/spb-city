@@ -4,7 +4,7 @@ const pedestalColor = [0.33, 0.25, 0.22, 0];
 const bronzeColor = [0.075, 0.095, 0.08, 0];
 
 /** бронзовая фигура в рост или бюст */
-const addFigure = (shape, baseY, scale, isBust) => {
+const addFigure = (shape, baseY: number, scale: number, isBust: number) => {
   if (!isBust) {
     shape.cylinder(
       0,

@@ -19,7 +19,7 @@ export const createStaminaBar = () => {
   else document.getElementById('pl')?.prepend(bar);
 
   return {
-    show({ left, tired }, visible) {
+    show({ left, tired }, visible: boolean) {
       bar.classList.toggle('on', visible && left < FULL);
       bar.classList.toggle('tired', tired);
       bar.setAttribute('aria-valuenow', Math.round(left * 100));

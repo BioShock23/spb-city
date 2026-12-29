@@ -182,7 +182,7 @@ export const tourScene = {
     const sadBubble = createThoughtSign(stage, 'Собор…', 1.6);
     const meowBubble = createThoughtSign(stage, 'Мр.', 1);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 24);
         const elapsed = Math.max(0, time);
         const isCatPosing = elapsed > 8 && elapsed < 18.6;

@@ -6,7 +6,7 @@ const spireSilver = [206, 210, 214];
 /** стены, крыши и колокольня */
 const addBody = (mesh) => {
   const churchRoof = [92, 122, 108];
-  const addChurchBlock = (x, z, width, depth, height) =>
+  const addChurchBlock = (x: number, z: number, width: number, depth: number, height: number) =>
     mesh
       .box(x, 0, z, width + 0.3, 1, depth + 0.3, 2, [104, 106, 108])
       .box(x, 1, z, width, height - 1, depth, 22, churchRed)
@@ -84,12 +84,12 @@ const addSpire = (mesh) => {
 };
 
 /** стрельчатое окно с белой каймой */
-const addLancetWindow = (mesh, x, z, normalX, normalZ) => {
+const addLancetWindow = (mesh, x: number, z: number, normalX: number, normalZ: number) => {
   for (const [halfWidth, height, offset, material, color] of [
     [0.75, 3.2, 0.06, 15, churchWhite],
     [0.5, 3, 0.1, 18, [44, 48, 56]],
   ]) {
-    const windowVertex = (u, y) =>
+    const windowVertex = (u: number, y: number) =>
       mesh.addVertex(x + normalZ * u + normalX * offset, y, z - normalX * u + normalZ * offset, normalX, 0, normalZ, material, color, u, y);
     const rise = 0.12 * (material == 18);
     const bottomLeft = windowVertex(-halfWidth, 1.7 + rise);

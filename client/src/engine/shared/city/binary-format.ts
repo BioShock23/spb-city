@@ -129,7 +129,7 @@ export const paintedBuildings = [
   ],
 ];
 
-export const isClearedSpot = (x, y) =>
+export const isClearedSpot = (x: number, y: number) =>
   vectorLength(x + 895.5, y + 7820) < 2 ||
   (x > -524 && x < -520 && y > 3101 && y < 3105) ||
   (x > -2670 && x < -2575 && y > 4478 && y < 4562) ||
@@ -396,7 +396,7 @@ export const buildingOverrides = [
 export const flagShortWideRoads = (roads) => {
   const parents = new Map();
   const netLengths = new Map();
-  const findRoot = (node) => {
+  const findRoot = (node: number) => {
     let parentKey;
     for (; (parentKey = parents.get(node)) !== undefined && parentKey !== node;) {
       node = parentKey;
@@ -404,7 +404,7 @@ export const flagShortWideRoads = (roads) => {
     return node;
   };
   const wideRoads = roads.filter((road) => road.roadClass > 0 && road.roadClass < 3 && road.w >= 10);
-  const endKey = (points, i) => Math.round(points[i] * 2) * 1048576 + Math.round(points[i + 1] * 2);
+  const endKey = (points: number[], i: number) => Math.round(points[i] * 2) * 1048576 + Math.round(points[i + 1] * 2);
   const rootOf = (road) => findRoot(endKey(road.points, 0));
   for (const road of wideRoads) {
     const startRoot = rootOf(road);
@@ -438,10 +438,10 @@ export const buildingPassages = [
 ];
 
 /** отсекает полигон полуплоскостью */
-export const clipPolygonByLine = (points, originX, originY, normalX, normalY, offset, keepSign) => {
+export const clipPolygonByLine = (points, originX: number, originY: number, normalX: number, normalY: number, offset: number, keepSign: number) => {
   const clipped = [];
   const size = points.length;
-  const signedDistance = (index) => keepSign * ((points[index] - originX) * normalX + (points[index + 1] - originY) * normalY - offset);
+  const signedDistance = (index: number) => keepSign * ((points[index] - originX) * normalX + (points[index + 1] - originY) * normalY - offset);
   for (let i = 0; i < size; i += 2) {
     const j = (i + 2) % size;
     const distanceA = signedDistance(i);

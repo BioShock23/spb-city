@@ -8,8 +8,8 @@ import { shopGlass } from './kit.ts';
 const patinaBronze = [88, 106, 82];
 
 /** стена с арочным проёмом и откосами */
-const addArchedWall = (builder, x, wallWidth, wallHeight, archWidth, archTop, archRise, frontZ, depth, color, material = 2) => {
-  const vertex = (vx, vy, vz, normalX, normalY, normalZ) =>
+const addArchedWall = (builder, x: number, wallWidth: number, wallHeight: number, archWidth: number, archTop: number, archRise: number, frontZ: number, depth: number, color: number[], material = 2) => {
+  const vertex = (vx: number, vy: number, vz: number, normalX: number, normalY: number, normalZ: number) =>
     builder.addVertex(vx, vy, vz, normalX, normalY, normalZ, material, color, vx + vy * 0, vy);
   const outline = [[x + archWidth / 2, 0]];
   for (let i = 0; i <= 10; i++) {
@@ -61,13 +61,13 @@ export function buildEliseyevEmporium(builder) {
   const stoneColor = [134, 122, 114];
   const trimColor = [152, 136, 124];
   const baseYaw = -14;
-  const placeAt = (dx, dz, turn) => {
+  const placeAt = (dx: number, dz: number, turn: number) => {
     builder.at(1212.6, -542.4, baseYaw);
     const origin = builder.w(dx, dz);
     builder.at(origin[0], -origin[1], baseYaw + turn);
   };
   builder.at(1212.6, -542.4, baseYaw).box(10.3, 0, -13, 22.6, 21.4, 28, 15, stoneColor);
-  const addFront = (frontWidth, bays) => {
+  const addFront = (frontWidth: number, bays: number[][]) => {
     for (const [x, pierSpan, archWidth, archTop, archRise] of bays) {
       addArchedWall(builder, x, pierSpan, 16.4, archWidth, archTop, archRise, 1.5, 1.4, stoneColor);
       addFlatPolygon(builder, archOutline(x, 0.5, archWidth, archTop - 0.5, archRise, 10), 0.12, shopGlass, 18, [archWidth * 0.8, 9]);
@@ -176,7 +176,7 @@ export function buildEliseyevEmporium(builder) {
     const backZ = -24.8;
     const fromX = 1.6;
     const toX = 19;
-    const roofVertex = (vx, vy, vz, normalX, normalY, normalZ) =>
+    const roofVertex = (vx: number, vy: number, vz: number, normalX: number, normalY: number, normalZ: number) =>
       builder.addVertex(vx, vy, vz, normalX, normalY, normalZ, 17, roofColor, vx, vz);
     builder.addQuad(
       roofVertex(fromX, 22, frontZ, 0, 0.6, 0.8),

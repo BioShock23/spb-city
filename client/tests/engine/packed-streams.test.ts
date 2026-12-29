@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { openPack } from '../../src/engine/shared/city/decode/packed-streams.ts';
 
-const packOf = (body, streams) => {
+const packOf = (body: number[], streams) => {
   const header = Buffer.from(JSON.stringify({ s: streams }));
   const length = Buffer.alloc(4);
   length.writeUInt32LE(header.length);

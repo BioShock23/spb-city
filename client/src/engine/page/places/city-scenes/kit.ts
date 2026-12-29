@@ -9,7 +9,7 @@ export const cityScenesState = {
   sceneFrameDt: 0.016,
 };
 
-export const hashNoise = (seed, salt = 1) => fract(Math.sin(seed * 127.1 + salt * 311.7) * 43758.5);
+export const hashNoise = (seed: number, salt = 1) => fract(Math.sin(seed * 127.1 + salt * 311.7) * 43758.5);
 
 export const addSceneProp = (scene, buildMesh, initialPose = HIDDEN_PLACE) => {
   const bone = scene.bone(initialPose);
@@ -22,10 +22,10 @@ export const addSceneProp = (scene, buildMesh, initialPose = HIDDEN_PLACE) => {
   return bone;
 };
 
-export const headingFromDelta = (dx, dz) => Math.atan2(dx, dz) / DEGREE;
+export const headingFromDelta = (dx: number, dz: number) => Math.atan2(dx, dz) / DEGREE;
 
 /** ведёт человека по маршруту с шагом, возвращает идёт ли */
-export const walkRoute = (man, time, route, idlePose = 'relax', options = {}) => {
+export const walkRoute = (man, time: number, route, idlePose = 'relax', options = {}) => {
   let travelled = 0;
   let isMoving = false;
   let heading = man.smoothHeading ?? route[0][3] ?? 0;
@@ -97,7 +97,7 @@ export const addStretchRod = (scene, color, radius = 0.02, sides = 6) => {
   );
   return {
     b: bone,
-    set(from, to) {
+    set(from, to?) {
       if (!from) {
         return bone.set(HIDDEN_PLACE);
       }
@@ -150,7 +150,7 @@ export const cameraPose = (tilt = 0) =>
     },
   );
 
-export const clapPose = (phase, overrides) => {
+export const clapPose = (phase: number, overrides?) => {
   const gap = 0.05 * (1 + Math.sin(phase));
   return composePose(
     'relax',
@@ -160,7 +160,7 @@ export const clapPose = (phase, overrides) => {
   );
 };
 
-export const rightGripAt = (x, y, z, extra) => handPoses.grip(0, [x, y, z], [0, 1, 0], [1, 0, -0.25], extra);
+export const rightGripAt = (x: number, y: number, z: number, extra?) => handPoses.grip(0, [x, y, z], [0, 1, 0], [1, 0, -0.25], extra);
 
 export const newspaperGrip = {
   hip: 1,
@@ -170,7 +170,7 @@ export const newspaperGrip = {
   elbowDirection: [-0.5, -1, -0.1],
 };
 
-export const manLocalToWorld = (man, x, y, z) => {
+export const manLocalToWorld = (man, x: number, y: number, z: number) => {
   const yaw = man.a * man.yawSign * DEGREE;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
@@ -200,7 +200,7 @@ export const IRON_BLACK = linearColor('#17181a');
 
 export const STEEL_GREY = linearColor('#aeb4b9', 0.1);
 
-export const addPropSet = (scene, count, buildMesh) =>
+export const addPropSet = (scene, count: number, buildMesh) =>
   Array.from(
     {
       length: count,
@@ -208,7 +208,7 @@ export const addPropSet = (scene, count, buildMesh) =>
     (unused, i) => addSceneProp(scene, (painter) => buildMesh(painter, i)),
   );
 
-export const addPuddle = (painter, radiusX, radiusZ, color = linearColor('#3c5a68', 0.1)) => {
+export const addPuddle = (painter, radiusX: number, radiusZ: number, color = linearColor('#3c5a68', 0.1)) => {
   const rings = [];
   for (const [ringScale, y] of [
     [1.06, 0],

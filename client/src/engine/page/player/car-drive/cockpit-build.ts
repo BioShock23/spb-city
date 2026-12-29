@@ -38,7 +38,7 @@ export function createCockpit({ game, car, getWallsOffRoads }) {
     uDl: inputs.dashLights,
     uRv: inputs.mirrorCars,
   });
-  const buildGeometry = (startedAt, budgetMs) => {
+  const buildGeometry = (startedAt: number, budgetMs: number) => {
     buildSteps ||= buildCarCockpitGeometry(THREE);
     do {
       const buildStep = buildSteps.next();
@@ -48,7 +48,7 @@ export function createCockpit({ game, car, getWallsOffRoads }) {
       }
     } while (!cockpit.geometry && performance.now() - startedAt < budgetMs);
   };
-  const drawAtlas = (startedAt, budgetMs) => {
+  const drawAtlas = (startedAt: number, budgetMs: number) => {
     buildSteps ||= drawDashboardAtlas();
     let atlas;
     do {

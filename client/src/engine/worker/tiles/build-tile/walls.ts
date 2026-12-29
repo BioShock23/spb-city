@@ -2,9 +2,9 @@
 import { POSITION_SCALE } from '../tile-geometry.ts';
 
 /** стены в типизированные массивы, стены с карнизом ещё и отдельным набором */
-export function packWalls(wallData, transfers) {
+export function packWalls(wallData, transfers: ArrayBuffer[]) {
   const wallCount = wallData.length / 16;
-  const makeWallArrays = (count) => [
+  const makeWallArrays = (count: number) => [
     new Int16Array(count * 4),
     new Uint16Array(count * 4),
     new Uint8Array(count * 4),

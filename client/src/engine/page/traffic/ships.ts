@@ -14,20 +14,20 @@ const mastMetal = [0.55, 0.56, 0.57, 0.5];
 
 const hullBottomRed = [0.3, 0.03, 0.022, 0.451];
 
-const glowColor = (r, g, b) => [r, g, b, 0.7];
+const glowColor = (r: number, g: number, b: number) => [r, g, b, 0.7];
 
 /** корпус судна с палубой, поясами и леерами */
-function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
+function addHull(mesh, hullLength: number, beam: number, freeboard: number, hullColor: number[], style, isLow) {
   const bowSharpness = style.bow || 2.4;
   const sternWidth = style.sternWidth ?? 0.8;
   const sheer = style.sheer ?? 0.8;
   const rake = style.bowRake ?? 0.12;
-  const halfBeamAt = (u) => (beam / 2) * (u > 0 ? max(0.015, 1 - pow(u, bowSharpness)) : 1 - (1 - sternWidth) * pow(-u, 3));
-  const deckHeightAt = (u) => freeboard + (u > 0 ? sheer * pow(u, 2.2) : (style.sternSheer ?? 0.2) * u * u);
-  const zAt = (u, heightFraction) =>
+  const halfBeamAt = (u: number) => (beam / 2) * (u > 0 ? max(0.015, 1 - pow(u, bowSharpness)) : 1 - (1 - sternWidth) * pow(-u, 3));
+  const deckHeightAt = (u: number) => freeboard + (u > 0 ? sheer * pow(u, 2.2) : (style.sternSheer ?? 0.2) * u * u);
+  const zAt = (u: number, heightFraction: number) =>
     ((u * hullLength) / 2) * (1 - (u > 0 ? rake * pow(u, 3) * (1 - heightFraction) : -0.03 * (1 - heightFraction)));
   const stations = isLow ? [-1, -0.4, 0.3, 0.75, 1] : [...linspace(-1, 0.2, 6), 0.4, 0.56, 0.7, 0.8, 0.88, 0.94, 0.98, 1];
-  const sideSurface = (side) => (u, y) => {
+  const sideSurface = (side: number) => (u: number, y: number) => {
     const heightRatio = clamp((y + 0.7) / (deckHeightAt(u) + 0.7), 0, 1);
     return [
       side * halfBeamAt(u) * (0.72 + 0.28 * pow(heightRatio, 0.55)) * (u > 0.6 ? lerp(1, 0.55 + 0.45 * heightRatio, (u - 0.6) / 0.4) : 1),
@@ -37,12 +37,12 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
   };
   for (const side of [1, -1]) {
     const surface = sideSurface(side);
-    const addStrake = (yFrom, yTo, color, inflate = 0) =>
+    const addStrake = (yFrom, yTo, color: number[], inflate = 0) =>
       addLoftSurface(
         mesh,
         stations,
         isLow ? [0, 1] : [0, 0.5, 1],
-        (u, v) => surface(u, lerp(yFrom(u), yTo(u), v)),
+        (u: number, v: number) => surface(u, lerp(yFrom(u), yTo(u), v)),
         color,
         [0, 0, 0],
         inflate,
@@ -55,16 +55,16 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
     addStrake(() => 0.16, deckHeightAt, hullColor);
     if (style.band && !isLow) {
       addStrake(
-        (u) => deckHeightAt(u) - style.band[1],
-        (u) => deckHeightAt(u) - style.band[0],
+        (u: number) => deckHeightAt(u) - style.band[1],
+        (u: number) => deckHeightAt(u) - style.band[0],
         style.band[2],
         0.012,
       );
     }
     if (!isLow) {
       addStrake(
-        (u) => deckHeightAt(u) - 0.1,
-        (u) => deckHeightAt(u) + 0.06,
+        (u: number) => deckHeightAt(u) - 0.1,
+        (u: number) => deckHeightAt(u) + 0.06,
         style.rim || darkTrimColor,
         0.03,
       );
@@ -81,7 +81,7 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
           mesh,
           linspace(style.railStart ?? -0.96, 0.95, posts),
           [0, 1],
-          (u, v) => {
+          (u: number, v: number) => {
             const point = surface(u, deckHeightAt(u));
             return [point[0] * 0.96, point[1] + railHeight + v * 0.03, point[2] * 0.99];
           },
@@ -95,7 +95,7 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
     mesh,
     stations,
     [-1, 1],
-    (u, v) => [v * halfBeamAt(u) * 0.985, deckHeightAt(u) - 0.04, zAt(u, 1)],
+    (u: number, v: number) => [v * halfBeamAt(u) * 0.985, deckHeightAt(u) - 0.04, zAt(u, 1)],
     style.deckColor || deckWood,
     [0, -5, 0],
   );
@@ -103,7 +103,7 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
     mesh,
     [-1, 1],
     [-0.7, 0.16, deckHeightAt(-1)],
-    (x, y) => {
+    (x: number, y: number) => {
       const point = sideSurface(1)(-1, y);
       return [point[0] * x, y, point[2]];
     },
@@ -117,22 +117,22 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
   };
 }
 
-const shipWindowUv = (u, v) => [u / 40, v / 4, 0.85, 0.3];
+const shipWindowUv = (u: number, v: number) => [u / 40, v / 4, 0.85, 0.3];
 
 /** рубка с окнами и крышей */
-function addDeckhouse(mesh, z, y, width, height, houseLength, color, style, isLow) {
+function addDeckhouse(mesh, z: number, y: number, width: number, height: number, houseLength: number, color: number[], style, isLow) {
   const halfLength = houseLength / 2;
   const rake = style.frontRake ?? 0.25;
   const windowBottom = style.a ?? 0.38;
   const windowTop = style.b ?? 0.86;
   const windowUv = shipWindowUv(halfLength, y - 0.95 + (style.windowOffset || 0));
-  const sidePoint = (side, t) => [((side * width) / 2) * (1 - 0.05 * t), y + height * t, 0];
+  const sidePoint = (side: number, t: number) => [((side * width) / 2) * (1 - 0.05 * t), y + height * t, 0];
   for (const side of [1, -1]) {
     addLoftSurface(
       mesh,
       [-halfLength, halfLength],
       [0, 1],
-      (offsetZ, t) => [sidePoint(side, t)[0], y + height * t, z + offsetZ - (offsetZ > 0 ? rake * height * t : -0.08 * height * t)],
+      (offsetZ: number, t: number) => [sidePoint(side, t)[0], y + height * t, z + offsetZ - (offsetZ > 0 ? rake * height * t : -0.08 * height * t)],
       color,
       [0, y, z],
     );
@@ -145,7 +145,7 @@ function addDeckhouse(mesh, z, y, width, height, houseLength, color, style, isLo
         mesh,
         [from, to],
         [windowBottom, windowTop],
-        (offsetZ, t) => [sidePoint(side, t)[0], y + height * t, z + offsetZ],
+        (offsetZ: number, t: number) => [sidePoint(side, t)[0], y + height * t, z + offsetZ],
         windowUv,
         [0, y, z],
         0.014,
@@ -153,7 +153,7 @@ function addDeckhouse(mesh, z, y, width, height, houseLength, color, style, isLo
     }
   }
   for (const end of [1, -1]) {
-    const wallPoint = (x, t) => [
+    const wallPoint = (x: number, t: number) => [
       x * (1 - 0.05 * t),
       y + height * t,
       z + end * halfLength - (end > 0 ? rake * height * t : -0.08 * height * t),
@@ -172,7 +172,7 @@ function addDeckhouse(mesh, z, y, width, height, houseLength, color, style, isLo
   mesh.box(0, y + height, z - rake * height * 0.35, width + 0.25, 0.09, houseLength + 0.2 - rake * height * 0.6, style.top || color);
 }
 
-const addPassenger = (mesh, x, y, z, seed, isSeated) => {
+const addPassenger = (mesh, x: number, y: number, z: number, seed: number, isSeated?) => {
   const coatColor = [
     [0.05, 0.09, 0.2],
     [0.3, 0.06, 0.05],
@@ -212,9 +212,9 @@ const addPassenger = (mesh, x, y, z, seed, isSeated) => {
   );
 };
 
-const addFlagstaff = (mesh, x, y, z, scale = 1) => mesh.box(x, y, z, 0.03, 1.25 * scale, 0.03, mastMetal);
+const addFlagstaff = (mesh, x: number, y: number, z: number, scale = 1) => mesh.box(x, y, z, 0.03, 1.25 * scale, 0.03, mastMetal);
 
-const addNavigationLights = (mesh, x, y, z, mastLight) => {
+const addNavigationLights = (mesh, x: number, y: number, z: number, mastLight?) => {
   mesh.box(x, y, z, 0.1, 0.12, 0.2, glowColor(1, 0.03, 0.02));
   mesh.box(-x, y, z, 0.1, 0.12, 0.2, glowColor(0.03, 1, 0.25));
   if (mastLight) {
@@ -222,7 +222,7 @@ const addNavigationLights = (mesh, x, y, z, mastLight) => {
   }
 };
 
-const addTireFender = (mesh, x, y, z) => {
+const addTireFender = (mesh, x: number, y: number, z: number) => {
   const side = Math.sign(x);
   for (let i = 0; i < 8; i++) {
     const angle = (i / 8) * 2 * PI;
@@ -230,7 +230,7 @@ const addTireFender = (mesh, x, y, z) => {
   }
 };
 
-const addStringLights = (mesh, x, y, zFrom, zTo, count) => {
+const addStringLights = (mesh, x: number, y: number, zFrom: number, zTo: number, count: number) => {
   for (let i = 0; i < count; i++) {
     for (const side of [1, -1]) {
       mesh.box(side * x, y, lerp(zFrom, zTo, i / (count - 1)), 0.07, 0.07, 0.07, glowColor(1, 0.72, 0.38));
@@ -393,8 +393,8 @@ function buildHydrofoil(mesh, isLow) {
     indices: mesh.indices,
     addVertex: (point, normal, material) => mesh.addVertex([point[0], point[1] + 1.15, point[2]], normal, material),
   };
-  lifted.box = (x, y, ...rest) => mesh.box(x, y + 1.15, ...rest);
-  lifted.cylinder = (x, y, ...rest) => mesh.cylinder(x, y + 1.15, ...rest);
+  lifted.box = (x, y: number, ...rest) => mesh.box(x, y + 1.15, ...rest);
+  lifted.cylinder = (x, y: number, ...rest) => mesh.cylinder(x, y + 1.15, ...rest);
   addHull(
     lifted,
     34,
@@ -413,10 +413,10 @@ function buildHydrofoil(mesh, isLow) {
     },
     isLow,
   );
-  const roofHeightAt = (u) =>
+  const roofHeightAt = (u: number) =>
     1.5 + 1.45 * pow(max(0, 1 - pow(abs((u + 0.12) / 0.92), 4)), 0.6) + 0.95 * Math.exp(-pow((u - 0.36) / 0.13, 2));
-  const cabinHalfWidthAt = (u) => 2.15 * pow(max(0, 1 - pow(abs((u + 0.08) / 0.98), 5)), 0.5);
-  const cabinSurface = (side) => (u, v) => {
+  const cabinHalfWidthAt = (u: number) => 2.15 * pow(max(0, 1 - pow(abs((u + 0.08) / 0.98), 5)), 0.5);
+  const cabinSurface = (side: number) => (u: number, v: number) => {
     const angle = (v * PI) / 2;
     return [side * cabinHalfWidthAt(u) * pow(cos(angle), 0.45), 1.4 + (roofHeightAt(u) - 1.4) * pow(sin(angle), 0.8), u * 16.6];
   };
@@ -477,12 +477,12 @@ function buildTugboat(mesh, isLow, offsetZ = 0) {
   const shifted = offsetZ
     ? {
         indices: mesh.indices,
-        addVertex: (point, normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material),
-        box: (x, y, z, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
-        cylinder: (x, y, z, ...rest) => mesh.cylinder(x, y, z + offsetZ, ...rest),
-        loft: (sections, ...rest) =>
+        addVertex: (point: number[], normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material),
+        box: (x, y, z: number, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
+        cylinder: (x, y, z: number, ...rest) => mesh.cylinder(x, y, z + offsetZ, ...rest),
+        loft: (sections: number[][][], ...rest) =>
           mesh.loft(
-            sections.map((section) => section.map((point) => [point[0], point[1], point[2] + offsetZ])),
+            sections.map((section: number[][]) => section.map((point: number[]) => [point[0], point[1], point[2] + offsetZ])),
             ...rest,
           ),
       }
@@ -588,11 +588,11 @@ function buildSandBarge(mesh, isLow) {
   const sandColor = [0.3, 0.22, 0.12, 0.5];
   const hullColor = [0.05, 0.075, 0.1, 0.451];
   const offsetZ = 8;
-  const shiftedVertex = (point, normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material);
+  const shiftedVertex = (point: number[], normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material);
   const shifted = {
     indices: mesh.indices,
     addVertex: shiftedVertex,
-    box: (x, y, z, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
+    box: (x, y, z: number, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
   };
   addHull(
     shifted,
@@ -620,7 +620,7 @@ function buildSandBarge(mesh, isLow) {
       shifted,
       linspace(0, 2 * PI, isLow ? 6 : 14),
       isLow ? [0, 1] : [0, 0.35, 0.7, 1],
-      (angle, t) => [
+      (angle: number, t: number) => [
         cos(angle) * 3.85 * (1 - t) * (1 + 0.06 * sin(angle * 3 + i)),
         1.5 + 2.5 * pow(t, 0.85) + 0.12 * sin(angle * 5 + i * 2) * (1 - t) * t * 3,
         -15.4 + i * 9.6 + sin(angle) * 4.7 * (1 - t),
@@ -656,7 +656,7 @@ function buildSandBarge(mesh, isLow) {
 }
 
 /** яхта с парусами или с убранными */
-function buildSailboat(mesh, isLow, isFurled) {
+function buildSailboat(mesh, isLow, isFurled: number) {
   addHull(
     mesh,
     10.6,
@@ -703,13 +703,13 @@ function buildSailboat(mesh, isLow, isFurled) {
   );
   mesh.box(0, 1.05 + 1.05, -1.35, 0.09, 0.11, 4.5, mastMetal);
   mesh.box(0, 1.05 + 6.4, 1, 1.7, 0.04, 0.05, mastMetal);
-  const addSail = (tack, clew, head, color, belly) => {
+  const addSail = (tack: number[], clew: number[], head: number[], color: number[], belly: number) => {
     for (const side of [1, -1]) {
       addLoftSurface(
         mesh,
         isLow ? [0, 1] : linspace(0, 1, 7),
         isLow ? [0, 1] : linspace(0, 0.985, 7),
-        (u, v) => {
+        (u: number, v: number) => {
           const s = u * (1 - v);
           const point = [0, 1, 2].map((axis) => tack[axis] + (clew[axis] - tack[axis]) * s + (head[axis] - tack[axis]) * v);
           point[0] += belly * sin(min(1, u + 0.05) * PI * 0.8) * (1 - v) * sin(v * 2.4 + 0.6) + side * (isLow ? 0.09 : 0.012);
@@ -937,7 +937,7 @@ export function createShipTraffic(isWater, isBridge) {
   const { sin, cos } = Math;
   const random = Math.random;
   ships.moor = [];
-  const clearDistance = (x, y, heading, spec = shipSpecs[0]) => {
+  const clearDistance = (x: number, y: number, heading: number, spec = shipSpecs[0]) => {
     const step = spec === shipSpecs[0] ? 5 : 9;
     const margin = spec.w + 0.8;
     let distance = spec === shipSpecs[0] ? 4 : spec.hullLength * 0.4;
@@ -956,7 +956,7 @@ export function createShipTraffic(isWater, isBridge) {
     }
     return distance;
   };
-  const leadsFarAway = (x, y, heading) => {
+  const leadsFarAway = (x: number, y: number, heading: number) => {
     for (const turn of [0, 3.1416]) {
       let px = x;
       let py = y;
@@ -984,12 +984,12 @@ export function createShipTraffic(isWater, isBridge) {
     }
     return false;
   };
-  const waterDistance = (x, y, heading, maxDistance) => {
+  const waterDistance = (x: number, y: number, heading: number, maxDistance: number) => {
     let distance = 0;
     for (; distance < maxDistance && isWater(x + sin(heading) * distance, y + cos(heading) * distance); distance += 10) {}
     return distance;
   };
-  const chooseKind = (x, y, heading) => {
+  const chooseKind = (x: number, y: number, heading: number) => {
     const left = waterDistance(x, y, heading + 1.571, 130);
     const right = waterDistance(x, y, heading - 1.571, 130);
     if (ships.ice) {
@@ -1030,7 +1030,7 @@ export function createShipTraffic(isWater, isBridge) {
           ? 0
           : 1;
   };
-  ships.berth = (x, y, kind) => {
+  ships.berth = (x: number, y: number, kind: number) => {
     const spec = shipSpecs[kind];
     for (let radius = 0; radius < 90; radius += 4) {
       for (let i = 0; i < 16; i++) {
@@ -1137,7 +1137,7 @@ export function createShipTraffic(isWater, isBridge) {
       }
     }
   };
-  ships.step = (dt, player) => {
+  ships.step = (dt: number, player) => {
     let attempts = 0;
     if (ships.ice) {
       for (let i = ships.length; i--;) {

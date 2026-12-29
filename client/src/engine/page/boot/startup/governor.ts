@@ -63,8 +63,8 @@ export function setUpFrameGovernor(pacing) {
     on: isAutoQuality,
     qualityLevel: () => requestedQuality,
     dpr: () => devicePixelRatio || 1,
-    resOf: (level) => graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')[3][level],
-    size: (scale) => {
+    resOf: (level: number) => graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')[3][level],
+    size: (scale: number) => {
       qualityLevelState.resolutionScale = scale;
       resizeRender();
     },
@@ -74,7 +74,7 @@ export function setUpFrameGovernor(pacing) {
     },
     slow: isWeakAndLow,
     low: () => !!gl.lowG,
-    half: (isHalfRate) => {
+    half: (isHalfRate: boolean) => {
       qualityLevelState.isHalfRateOn = isHalfRate;
     },
     prep: (shouldPrepareWalls) => {
@@ -98,7 +98,7 @@ export function setUpFrameGovernor(pacing) {
       (mustCompileInSequence
         ? hasSequentialWork()
         : urgentCompilingCount + hintedCompilingCount > 0 || pendingTickets.some(isWantedOrHinted)),
-    level: (level, isQuiet, scale) => {
+    level: (level: number, isQuiet, scale) => {
       if (!isQuiet && !joystick.pulledSince && !Object.values(placementState.pressedKeys).some(Boolean)) {
         coverBriefly();
       }

@@ -7,7 +7,7 @@ const standing = (hits) => hits.filter(({ target }) => target && !target.body &&
 export const struckMen = (hits) => new Set(standing(hits).map(({ target }) => target.man));
 
 /** Доля урона на этом расстоянии: полная до full метров, к far падает до least. */
-export const powerAt = (distance, [full, far, least]) => least + (1 - least) * clamp((far - distance) / (far - full), 0, 1);
+export const powerAt = (distance: number, [full, far, least]) => least + (1 - least) * clamp((far - distance) / (far - full), 0, 1);
 
 /** Сколько здоровья выстрел отнимает у каждого, кто падает не с первой пули. */
 export const damageOf = (hits, { damage, falloff }, isTough) => {

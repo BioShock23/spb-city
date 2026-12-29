@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createStatus } from '../../src/net/status.ts';
 import { createWorld } from '../support/world.ts';
 
-const createStand = (options) => {
+const createStand = (options?) => {
   const { document } = createWorld({ html: '<div id="pl"></div>' });
   return { status: createStatus(options), line: document.querySelector('#pl').firstChild };
 };

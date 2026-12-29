@@ -4,7 +4,7 @@ import { ironColor } from './colors.ts';
 /** уличные часы на столбе с двумя циферблатами */
 export const createStreetClock =
   ({ builder, addBox, addCylinder, addDisc, addFineDetail, addBar }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw: number, seed) => {
     addCylinder(x, y, z, 0.2, 0.14, 0.5, 8, ironColor, 9, 0);
     addCylinder(x, y, z + 0.5, 0.075, 0.055, 2.7, 8, ironColor, 9, 0);
     addCylinder(x, y, z + 3.15, 0.12, 0.12, 0.08, 8, ironColor);
@@ -15,7 +15,7 @@ export const createStreetClock =
       const sinYaw = Math.sin(yaw + face);
       const faceX = x + sinYaw * 0.115;
       const faceY = y - cosYaw * 0.115;
-      const dialPoint = (radius, angle, depth) => [
+      const dialPoint = (radius: number, angle: number, depth: number) => [
         faceX + cosYaw * Math.sin(angle) * radius + sinYaw * depth,
         faceY + sinYaw * Math.sin(angle) * radius - cosYaw * depth,
         z + 3.7 + Math.cos(angle) * radius,

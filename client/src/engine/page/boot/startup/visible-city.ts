@@ -28,7 +28,7 @@ import { frameCounters, qualityLevelState, requestedQuality, updateScheduler } f
 import { runGuarded } from './run-guarded.ts';
 
 /** открытый город: шаг всех систем и рисование кадра */
-export function stepVisibleCity(dt) {
+export function stepVisibleCity(dt: number) {
   runGuarded('мосты', () => stepPalaceBridge(dt));
   runGuarded('бриг', () => stepFestival(dt));
   if (placementState.playerMode != 'intro') {

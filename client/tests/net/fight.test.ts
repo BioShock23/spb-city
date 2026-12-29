@@ -31,10 +31,10 @@ const createStand = ({ police } = {}) => {
     game: createGame(),
     weapon,
     health: { struck: (...args) => log.struck.push(args), hurt: (...args) => log.struck.push(args) > 0 },
-    peers: { own: OWN, name: (id) => ({ [WALKER]: 'Аня', [DRIVER]: 'Боря' })[id], place: (id) => PLACES[id], recoil() {} },
+    peers: { own: OWN, name: (id: number) => ({ [WALKER]: 'Аня', [DRIVER]: 'Боря' })[id], place: (id: number) => PLACES[id], recoil() {} },
     figures: { muzzle: () => null },
     cars: { ownerAt: ([x]) => (x === 5 ? DRIVER : undefined) },
-    officers: { place: (owner, number) => (owner === WALKER && number === 4 ? COP : undefined), muzzle: () => null, recoil() {}, hit: (...args) => log.hits.push(args) },
+    officers: { place: (owner: number, number: number) => (owner === WALKER && number === 4 ? COP : undefined), muzzle: () => null, recoil() {}, hit: (...args) => log.hits.push(args) },
     police: () => police,
     send: { shoot: (shot) => log.sent.push(shot), reply: (shot) => log.sent.push(shot) },
     onStruck: (from) => log.arrows.push(from),
@@ -44,7 +44,7 @@ const createStand = ({ police } = {}) => {
 
 test('Shot_PlayerCarPasserbyAndWall_NamesOnlyPlayers', () => {
   const { fight, log } = createStand();
-  const point = (x) => [x, 1, -20];
+  const point = (x: number) => [x, 1, -20];
   fight.shot('shotgun', [
     { surface: 'person', target: { kind: 'player', id: WALKER }, point: point(0) },
     { surface: 'metal', point: point(5) },
@@ -60,7 +60,7 @@ test('Shot_PlayerCarPasserbyAndWall_NamesOnlyPlayers', () => {
 
 test('Fired_StrangerShoots_IsSeenHeardAndLeavesMarks', () => {
   const { fight, log, weapon } = createStand();
-  const ray = (target) => ({ x: 0, y: 1, height: 1, target });
+  const ray = (target: number) => ({ x: 0, y: 1, height: 1, target });
   fight.receive.fired({ id: WALKER, weapon: 'shotgun', rays: [ray(0), ray(OWN), ray(WALKER)] });
   assert.equal(weapon.state.tracers.length, 3);
   assert.deepEqual(log.sounds[0].slice(0, 2), ['shot', 'shotgun']);

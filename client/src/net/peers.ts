@@ -71,7 +71,7 @@ export const createPeers = () => {
       return null;
     },
     /** Все, кого рисовать в этом кадре. */
-    step: (now, dt) =>
+    step: (now, dt: number) =>
       [...near].map(([id, peer]) => {
         const place = peer.track.show(now, dt);
         walk(peer, place, dt);

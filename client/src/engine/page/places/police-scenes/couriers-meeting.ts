@@ -17,7 +17,7 @@ import { handPoses } from '../scene-kit/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 
 /** сценка: два закладчика встретились под одним деревом */
-export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
+export const couriersMeetingScene = (slug: string, x: number, y: number, yaw: number, note: string, options = {}) => ({
   id: 'klad_' + slug,
   title: options.title || 'Встреча коллег',
   words: 'закладчик кладмен',
@@ -48,7 +48,7 @@ export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
       }),
     );
     const secondPhone = buildHandPhone(stage, secondCourier);
-    const nodPose = (time) =>
+    const nodPose = (time: number) =>
       posedWith('relax', {
         head: [18 * Math.max(0, Math.sin(time * 5)), 0, 0],
       });
@@ -58,7 +58,7 @@ export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
       leftArm: [-10, 8, 0],
       head: [4, 0, 0],
     };
-    const offerPose = (height) => (time) => ({
+    const offerPose = (height: number) => (time: number) => ({
       rightGrip: {
         root: 1,
         handPoint: [-0.02, height + 0.03 * Math.sin(time * 14), 0.55],
@@ -68,7 +68,7 @@ export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
       },
       torso: [8, 0, 0],
     });
-    const lookAroundPose = (time) =>
+    const lookAroundPose = (time: number) =>
       posedWith('pockets', {
         head: [-4, 70 * Math.sin(time * 3), 0],
       });
@@ -103,7 +103,7 @@ export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
     ];
     const bubbles = [createThoughtSign(stage, 'Коллега?', 1.5), createThoughtSign(stage, 'Коллега!', 1.5)];
     return {
-      tick(time) {
+      tick(time: number) {
         const loopTime = time < 0 ? time : time % 25;
         playRouteActor(firstCourier, firstRoute, Math.max(0, loopTime));
         playRouteActor(secondCourier, secondRoute, Math.max(0, loopTime));

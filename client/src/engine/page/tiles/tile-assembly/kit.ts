@@ -12,7 +12,7 @@ import {
   UnsignedShort5551Type,
 } from 'three';
 
-export const finishTile = (tile, firstMeshIndex) => {
+export const finishTile = (tile, firstMeshIndex: number) => {
   meshes.length = firstMeshIndex;
   tilesAwaitingUpload.push(tile);
   if (!tile.meshes.length && !tile.lodGroups) {
@@ -32,7 +32,7 @@ export const releaseAfterUpload = (attribute) => {
   return attribute;
 };
 
-export const tileGeometry = (meshData, originX, originY, height) => {
+export const tileGeometry = (meshData, originX: number, originY: number, height: number) => {
   const managed = releaseAfterUpload;
   const geometry = new BufferGeometry();
   geometry.setAttribute('aP', managed(new BufferAttribute(meshData.positions, 4)));

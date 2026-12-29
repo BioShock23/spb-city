@@ -175,7 +175,7 @@ export const chemodanScene = {
     const sorryBubble = createThoughtSign(stage, 'Извините!', 1.9);
     const bangBubble = createThoughtSign(stage, 'ДР!!!', 1.5);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 27);
         const clock = clampNonNegative(time);
         const touristX =
@@ -284,7 +284,7 @@ export const chemodanScene = {
               : HIDDEN_PLACE,
           );
         });
-        const isWindowLit = (windowIndex) => {
+        const isWindowLit = (windowIndex: number) => {
           const windowX = windows[windowIndex][0];
           const windowY = windows[windowIndex][1];
           const jitter = ((windowIndex * 7) % 5) * 0.25;
@@ -332,7 +332,7 @@ export const chemodanScene = {
   },
 };
 
-const throwSlipper = (bone, from, to, t, time) =>
+const throwSlipper = (bone, from, to: number[], t: number, time: number) =>
   t <= 0 || (t >= 1 && time > 21.5)
     ? bone.set(HIDDEN_PLACE)
     : bone.set(

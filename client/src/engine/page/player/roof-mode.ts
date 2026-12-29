@@ -22,7 +22,7 @@ export let roofWalker;
 export let roofCatSpot = null;
 
 /** выводит игрока на ближайшую крышу */
-export function climbRoof(x = player.x, y = player.y, exactSpot) {
+export function climbRoof(x = player.x, y = player.y, exactSpot?) {
   if (placementState.playerMode == 'roof') {
     return;
   }
@@ -86,13 +86,13 @@ export function refreshRoofCatSpot() {
 
 export const isaacCenter = [-538.5, -552.3];
 
-export let drumColumns;
+export let drumColumns: number[][];
 
-export let bellTowers;
+export let bellTowers: number[][];
 
 export function startRoofWalker() {
   roofWalker = createRoofWalker({
-    isBlocked: (x, y) =>
+    isBlocked: (x: number, y: number) =>
       [
         [0, 0],
         [7, 0],
@@ -162,7 +162,7 @@ export function leaveColonnade() {
 }
 
 /** шаг по кольцу колоннады с обходом колонн */
-export function moveOnColonnade(dx, dy) {
+export function moveOnColonnade(dx: number, dy: number) {
   const stepCount = Math.ceil(vectorLength(dx, dy) / 0.2) || 1;
   for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
     let x = player.x + dx / stepCount - isaacCenter[0];

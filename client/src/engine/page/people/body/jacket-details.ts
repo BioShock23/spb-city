@@ -4,12 +4,12 @@ import { bodyColorSlot, bodyMaterial, smoothStep } from '../mesh-builder.ts';
 import { collarBones, getTorsoBones } from './torso-shape.ts';
 
 /** лацканы пиджака и пальто */
-export function addLapels(builder, outfit, surface) {
+export function addLapels(builder: SkinMeshBuilder, outfit, surface) {
   const { wear, topSlot } = outfit;
   const { getFrontPoint } = surface;
   const isSuit = wear == 'suit';
   const lapelBottomY = isSuit ? 1.13 : 1.24;
-  const getLapelEdge = (y) => Math.min((y - lapelBottomY) * (isSuit ? 0.25 : 0.28), 0.052 - 0.25 * Math.max(0, y - 1.42));
+  const getLapelEdge = (y: number) => Math.min((y - lapelBottomY) * (isSuit ? 0.25 : 0.28), 0.052 - 0.25 * Math.max(0, y - 1.42));
   const lapelScale = isSuit ? 1 : 1.35;
   for (const side of [-1, 1]) {
     builder.skin(
@@ -42,7 +42,7 @@ export function addLapels(builder, outfit, surface) {
 }
 
 /** пояс пальто с пряжкой */
-export function addSash(builder, outfit, surface) {
+export function addSash(builder: SkinMeshBuilder, outfit, surface) {
   const { sides, topSlot } = outfit;
   const { getRingAngle, getTopPoint, getFrontPoint } = surface;
   builder.skin(
@@ -70,7 +70,7 @@ export function addSash(builder, outfit, surface) {
 }
 
 /** клапаны карманов */
-export function addPocketFlaps(builder, outfit, surface) {
+export function addPocketFlaps(builder: SkinMeshBuilder, outfit, surface) {
   const { topSlot, coatKind } = outfit;
   const { getFrontPoint } = surface;
   const pocketY = coatKind ? 0.9 : 0.915;

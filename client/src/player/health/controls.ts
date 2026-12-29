@@ -1,5 +1,5 @@
 // @ts-nocheck
-const hold = (event) => {
+const hold = (event: PointerEvent) => {
   if (!document.body.classList.contains('dead') || event.code === 'Escape' || event.metaKey || event.ctrlKey) return;
   event.preventDefault();
   event.stopImmediatePropagation();

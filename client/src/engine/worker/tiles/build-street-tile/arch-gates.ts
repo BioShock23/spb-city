@@ -38,7 +38,7 @@ export function addArchGates({ first, buildings, tile, segments, originX, origin
           (workerCityState.passagesByTileWorkerCity.get(tile) || []).some((passage) => {
             const path = passage.path;
             const pointCount = path.length;
-            const isFacingArch = (x2, y2, toX, toY) =>
+            const isFacingArch = (x2: number, y2: number, toX: number, toY: number) =>
               vectorLength(x2 - x, y2 - y) < 2.5 &&
               (-(toX - x2) * dirY + (toY - y2) * dirX) / (vectorLength(toX - x2, toY - y2) || 1) > 0.95;
             return (

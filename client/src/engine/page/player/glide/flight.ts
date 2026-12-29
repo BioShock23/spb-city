@@ -38,8 +38,8 @@ const SKIM_LIFT = 6;
 const SKIM_PATIENCE = 3;
 const LEAVE_SPEED = 8;
 
-const ease = (dt, rate) => 1 - Math.exp(-dt * rate);
-const smooth = (share) => share * share * (3 - 2 * share);
+const ease = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+const smooth = (share: number) => share * share * (3 - 2 * share);
 
 /**
  * Полёт на параплане: чистый расчёт, без клавиш, камеры и города.
@@ -58,7 +58,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
   let skimmed = 0;
   let wayOff = null;
 
-  const steer = (dt, { turn, look }) => {
+  const steer = (dt: number, { turn, look }) => {
     wallTurn = flight.canopy > 0.5 ? turnFromWalls(world, flight, wallTurn) : 0;
     const wanted = bankForTurn(turn) * (1 - Math.abs(wallTurn) * 0.7) + wallTurn * WALL_BANK;
     const byHand = Math.min(1, Math.abs(turn) + Math.abs(wallTurn));
@@ -84,7 +84,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
   };
 
   /** в падении тело поворачивается, а летит туда же, куда летело */
-  const turnBody = (angle) => {
+  const turnBody = (angle: number) => {
     if (!angle) {
       return;
     }
@@ -94,14 +94,14 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
   };
 
   /** воздух разгоняет падающее тело туда, куда просят клавиши и взгляд */
-  const pushBody = (dt, { ahead, aside, push }, look) => {
+  const pushBody = (dt: number, { ahead, aside, push }, look: number) => {
     const [east, north] = velocity();
     const [sin, cos] = [Math.sin(look), Math.cos(look)];
     const share = ease(dt, lerp(FALL_GRIP.idle, FALL_GRIP.pushed, push) * (1 - flight.canopy));
     follow([lerp(east, sin * ahead + cos * aside, share), lerp(north, cos * ahead - sin * aside, share)]);
   };
 
-  const settleSpeed = (dt, controls, surface) => {
+  const settleSpeed = (dt: number, controls, surface) => {
     const trim = trimFor(controls.pitch);
     const fall = fallFor(controls);
     const canLand = surface.kind != 'sight' && surface.kind != 'loading';
@@ -123,7 +123,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
     }
   };
 
-  const travel = (dt) => {
+  const travel = (dt: number) => {
     const [moveX, moveY] = velocity().map((part) => part * dt);
     const { x, y, touched, away } = slideAlongWalls(world, flight, moveX, moveY);
     flight.x = x;
@@ -145,7 +145,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
   };
 
   /** застрял между башнями: купол сам уходит кратчайшим путём, поднимаясь над тем, что мешает */
-  const leaveSight = (dt) => {
+  const leaveSight = (dt: number) => {
     wayOff ??= wayOffSight(world, flight);
     const turned = wrapAngle(wayOff - flight.course) * ease(dt, WALL_TURN);
     flight.course = wrapAngle(flight.course + turned);
@@ -162,7 +162,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
   };
 
   /** возвращает, на что сел, или null */
-  const descend = (dt) => {
+  const descend = (dt: number) => {
     flight.height -= flight.sink * dt;
     const surface = world.surfaceAt(flight.x, flight.y, flight.height);
     if (surface.kind != 'sight') {
@@ -184,7 +184,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
     return surface.kind;
   };
 
-  const unfold = (dt, { kind }) => {
+  const unfold = (dt: number, { kind }) => {
     if ((kind == 'sight' || kind == 'loading') && flight.above < NO_FALL) {
       flight.isOpen = true;
     }
@@ -200,7 +200,7 @@ export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, 
      * turn и pitch от -1 до 1, look и gaze: куда смотрит игрок и насколько вверх.
      * turned: на сколько повернуть взгляд вместе с куполом, landed: на что сел или null.
      */
-    step(dt, controls) {
+    step(dt: number, controls) {
       const surface = world.surfaceAt(flight.x, flight.y, flight.height);
       flight.above = Math.max(0, flight.height - surface.height);
       unfold(dt, surface);

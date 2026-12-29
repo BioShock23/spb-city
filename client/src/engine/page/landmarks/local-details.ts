@@ -41,7 +41,7 @@ const localDetails = [
   austrianSquareDetail,
 ];
 
-const squareColliders = (x, y, halfSize) => [
+const squareColliders = (x: number, y: number, halfSize: number) => [
   [x - halfSize, y - halfSize, x + halfSize, y - halfSize],
   [x + halfSize, y - halfSize, x + halfSize, y + halfSize],
   [x + halfSize, y + halfSize, x - halfSize, y + halfSize],
@@ -118,7 +118,7 @@ export function createLocalDetails({
   const distanceTo = (detail) => max(0, hypot(detail.x - player.x, detail.y - player.y) - detail.r) + max(0, player.eyeHeight - 25);
   return {
     slots,
-    step(qualityIndex, enabled = 1) {
+    step(qualityIndex: number, enabled = 1) {
       const isFullCheck = stepIndex++ % 12 == 0;
       for (const slot of slots) {
         if (!isFullCheck && !slot.g) {

@@ -3,12 +3,12 @@ import { TREE_CLEARINGS } from '../../exclusions.ts';
 import { TILE_SIZE } from '../../../../shared/city/grid.ts';
 
 /** проверка по карте земли: в точке газон и рядом нет запретного круга */
-export function createPlantableTest(originX, originY, groundMask) {
+export function createPlantableTest(originX: number, originY: number, groundMask: number[]) {
   const clearings = TREE_CLEARINGS.filter(
     (circle) =>
       circle[0] > originX - 99 && circle[0] < originX + TILE_SIZE + 99 && circle[1] > originY - 99 && circle[1] < originY + TILE_SIZE + 99,
   );
-  return (x, y) => {
+  return (x: number, y: number) => {
     for (let i = 0; i < clearings.length; i++) {
       const circle = clearings[i];
       const dx = x + originX - circle[0];

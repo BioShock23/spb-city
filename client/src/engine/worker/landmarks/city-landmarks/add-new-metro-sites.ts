@@ -14,7 +14,7 @@ const metroLight = [236, 240, 250];
 
 export const constructionBounds = [-8475, 5206, -8300, 5338];
 
-const addMetroEmblem = (mesh, x, y, z, size, material = 19, color = metroLight) => {
+const addMetroEmblem = (mesh, x: number, y: number, z: number, size: number, material = 19, color = metroLight) => {
   const stroke = size * 0.075;
   for (const side of [-1, 1]) {
     let previous = null;
@@ -38,10 +38,10 @@ export function addNewMetroSites(mesh) {
   ]) {
     const heading = (Math.atan2(dirX, -dirY) * 180) / Math.PI;
     const rustColor = [202, 112, 48];
-    const roofHeightAt = (z) => 3.5 + (z + 8.4) * 0.215;
+    const roofHeightAt = (z: number) => 3.5 + (z + 8.4) * 0.215;
     mesh.at(x, y, heading);
     mesh.box(0, 0, 0, 8.6, 0.32, 16.6, 2, [150, 146, 140]);
-    const roofPoint = (x, z, lift) => [x, roofHeightAt(z) + lift, z];
+    const roofPoint = (x: number, z: number, lift) => [x, roofHeightAt(z) + lift, z];
     const roofCorners = [
       [-5.1, -8.6],
       [5.1, -8.6],
@@ -135,7 +135,7 @@ export function addNewMetroSites(mesh) {
     const towerX = -4770.4;
     const towerY = -8899.9;
     const wallHeights = [21.5, 21.5, 24.6, 21.5, 21.5, 21.5];
-    const addTowerCap = (scale, capY, material, color) => {
+    const addTowerCap = (scale: number, capY: number, material: number, color: number[]) => {
       mesh.at(towerX, towerY, 0);
       const capRing = towerCorners.map(([px, py]) => [(px - towerX) * scale, -(py - towerY) * scale]);
       for (let i = 0; i < cornerCount; i += 2) {
@@ -371,7 +371,7 @@ export function addNewMetroSites(mesh) {
         },
       );
     }
-    const placeCrawler = (x, z, heading, color) => {
+    const placeCrawler = (x: number, z: number, heading: number, color: number[]) => {
       const spot = mesh.w(x, z);
       mesh.at(spot[0], -spot[1], heading);
       for (const side of [-1, 1]) {
@@ -398,8 +398,8 @@ export function addNewMetroSites(mesh) {
       [-52, -30, 30, 44],
     ]) {
       placeCrawler(x, z, heading, craneGreen);
-      const boomX = (t) => 1.6 + t * boomLength * 0.42;
-      const boomY = (t) => 2.6 + t * boomLength * 0.9;
+      const boomX = (t: number) => 1.6 + t * boomLength * 0.42;
+      const boomY = (t: number) => 2.6 + t * boomLength * 0.9;
       for (const offsetX of [-0.5, 0.5]) {
         for (const offsetZ of [-0.5, 0.5]) {
           mesh.bar(boomX(0) + offsetX, boomY(0), offsetZ, boomX(1) + offsetX * 0.4, boomY(1), offsetZ * 0.4, 0.07, 15, craneGreen);

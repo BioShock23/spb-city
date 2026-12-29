@@ -361,7 +361,7 @@ export const raveScene = {
     );
     let audioContext = null;
     let lastBeatIndex = -1;
-    const playKick = (atTime) => {
+    const playKick = (atTime: number) => {
       const beatIndex = Math.floor(atTime * 2.1);
       if (beatIndex != lastBeatIndex) {
         lastBeatIndex = beatIndex;
@@ -389,7 +389,7 @@ export const raveScene = {
       }
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const sceneTime = Math.max(0, time);
         const isPlaying = time >= 0;
         const beatPosition = sceneTime * 2.1;

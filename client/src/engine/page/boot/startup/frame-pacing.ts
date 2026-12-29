@@ -50,7 +50,7 @@ export function watchActivity(pacing) {
 }
 
 /** считает вызовы кадра на экранах 90 Гц и быстрее */
-export function countDisplayRate(pacing, now) {
+export function countDisplayRate(pacing, now: number) {
   const callInterval = now - pacing.previousCallAt;
   pacing.previousCallAt = now;
   if (callInterval > 10 && callInterval < 12.5) {
@@ -61,7 +61,7 @@ export function countDisplayRate(pacing, now) {
 }
 
 /** наименьший промежуток между кадрами: на карте и без движения рисовать чаще незачем */
-function minFrameInterval(pacing, now, isCityReady) {
+function minFrameInterval(pacing, now: number, isCityReady) {
   pacing.isIdle = false;
   if (!isCityReady || isVeilUp || placementState.pendingJump || qualityLevelState.isWatchingStats) {
     return 0;
@@ -84,7 +84,7 @@ function minFrameInterval(pacing, now, isCityReady) {
   return 0;
 }
 
-export function isTooEarlyForFrame(pacing, now, loop) {
+export function isTooEarlyForFrame(pacing, now: number, loop) {
   return (
     ((gs.fps < 2 || qualityLevelState.isHalfRateOn || isWeakAndLow()) &&
       now - loop.lastFrameAt < (gs.fps && !qualityLevelState.isHalfRateOn && !isWeakAndLow() ? 9.5 : 28)) ||

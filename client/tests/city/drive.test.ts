@@ -106,7 +106,7 @@ test('a brief handbrake rotates the car off throttle and leaves room to recover'
 });
 
 test('a sub-step handbrake tap matches 100 ms of lock across frame schedules and directions', () => {
-  const replay = (frames, sign, duration) => {
+  const replay = (frames: number[], sign, duration: number) => {
     const { run, car } = simulation({ frames, kph: 50 });
     run(duration, 0, sign, { handbrake: true });
     const end = run(0.6 - duration, 0, sign).at(-1);
@@ -191,7 +191,7 @@ test('sustained drift changes speed and radius without dropping grip abruptly', 
   }
 });
 
-function links(sign, frames) {
+function links(sign, frames: number[]) {
   const { run, accelerateTo } = simulation({ drivetrain: 'rwd', frames });
   accelerateTo(58);
   run(0.2, partial, sign, { clutch: true });

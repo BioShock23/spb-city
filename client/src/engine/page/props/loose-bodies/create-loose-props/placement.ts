@@ -36,7 +36,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
       unit.tile = null;
     }
   };
-  const placeUnit = (unit, x, y, angle, unusedExtra, lift) => {
+  const placeUnit = (unit, x: number, y: number, angle: number, unusedExtra, lift) => {
     const ground = groundAt(x, y, 1);
     if (ground === null) {
       return false;
@@ -77,7 +77,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
     }
     return true;
   };
-  const borrowUnit = (groupIndex) => {
+  const borrowUnit = (groupIndex: number) => {
     const pool = groupPools[groupIndex];
     let oldest = null;
     let oldestAge = -1;
@@ -95,8 +95,8 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
     releaseUnit(oldest);
     return oldest;
   };
-  const groupIndexOf = (kind) => looseGroups.findIndex((groupDef) => groupDef.kind == kind);
-  const spawnBody = (kind, x, y, z, vx, vy, vz) => {
+  const groupIndexOf = (kind: number) => looseGroups.findIndex((groupDef) => groupDef.kind == kind);
+  const spawnBody = (kind: number, x, y, z, vx, vy, vz) => {
     const unit = borrowUnit(groupIndexOf(kind));
     const body = unit.b[0];
     unit.on = true;

@@ -11,9 +11,9 @@ function addHairUnderHat(builder, outfit) {
   if (style == 'long' || style == 'bob') {
     addFallingHair(builder, person, isLowDetail, face, {
       sides: isLowDetail ? 10 : 26,
-      clumpNoise: (angle, t) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
-      shadeAt: isLowDetail ? 0 : (degrees, t, angle) => 0.72 + 0.28 * Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
-      randomAt: (salt) => hashNoise(seed + salt),
+      clumpNoise: (angle: number, t: number) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
+      shadeAt: isLowDetail ? 0 : (degrees, t: number, angle: number) => 0.72 + 0.28 * Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
+      randomAt: (salt: number) => hashNoise(seed + salt),
       top: 1.79,
       thickness: 0.013,
     });
@@ -22,8 +22,8 @@ function addHairUnderHat(builder, outfit) {
       sides: isLowDetail ? 8 : 22,
       r: 3,
       top: 1.77,
-      hairlineAt: (degrees, angle) => shortHairlineHeight(degrees) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 17 + seed)),
-      thicknessAt: (degrees, t) => (t > 0.99 ? 0.001 : 0.0075),
+      hairlineAt: (degrees: number, angle: number) => shortHairlineHeight(degrees) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 17 + seed)),
+      thicknessAt: (degrees, t: number) => (t > 0.99 ? 0.001 : 0.0075),
     });
     if (style == 'tail' && !isLowDetail) {
       builder.tube(
@@ -43,7 +43,7 @@ function addHairUnderHat(builder, outfit) {
 }
 
 /** причёска или головной убор, борода и усы */
-export function addHairAndHat(builder, outfit) {
+export function addHairAndHat(builder: SkinMeshBuilder, outfit) {
   const { person, isLowDetail, isFemale, face } = outfit;
   if (!person.hat || person.hat == 'none') {
     addHair(builder, person, isLowDetail, face);

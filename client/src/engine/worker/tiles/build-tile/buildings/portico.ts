@@ -13,7 +13,7 @@ export function addPortico({ facade, edge, building, mesh }) {
   const stoneColor = [222, 214, 198];
   const porticoStart = Math.max(0, sideBays * bayWidth - 0.7);
   const porticoEnd = Math.min(width, (sideBays + columnBays) * bayWidth + 0.7);
-  const addSlab = (start, span, depth, y, height) => {
+  const addSlab = (start: number, span: number, depth: number, y: number, height: number) => {
     const frontStart = pointAt(start, depth);
     const frontEnd = pointAt(start + span, depth);
     const backEnd = pointAt(start + span, 0);
@@ -50,7 +50,7 @@ export function addPortico({ facade, edge, building, mesh }) {
     const center = (sideBays + column) * bayWidth;
     addSlab(center - 0.48, 0.96, 0.54, porticoBase, 0.2);
     addSlab(center - 0.46, 0.92, 0.52, porticoTop - 0.16, 0.16);
-    const columnVertex = (angle, y, radius) => {
+    const columnVertex = (angle: number, y, radius: number) => {
       const sin = Math.sin(angle);
       const cos = Math.cos(angle);
       return vertexAt(

@@ -24,8 +24,8 @@ export function createUnits({ context, physics, slotGeometry }) {
   const { appendSlot } = slotGeometry;
   const groupPools = looseGroups.map((group) => []);
   const bodies = [];
-  const createUnit = (groupDef, variant, isLite) => {
-    const types = groupDef.b.map((typeName) => looseBodyTypes[typeName]);
+  const createUnit = (groupDef, variant: number, isLite: number) => {
+    const types = groupDef.b.map((typeName: number) => looseBodyTypes[typeName]);
     const unit = {
       group: groupDef,
       variant,
@@ -68,7 +68,7 @@ export function createUnits({ context, physics, slotGeometry }) {
       unit.joints.push(joint);
     }
   };
-  const appendBirds = (isLite) => {
+  const appendBirds = (isLite: number) => {
     const firstSlot = slotGeometry.slotCount;
     for (const proto of buildBirdProtos(prepareProto, isLite)) {
       appendSlot(proto);

@@ -28,13 +28,13 @@ const { PI, max, min, sin } = Math;
 export const createAccuracy = () => {
   let [heat, moving, flying] = [0, 0, 0];
   return {
-    cone: (name, crouched = 0) => (AIMED[name].cone + heat + AIMED[name].move * moving) * (1 - (1 - CROUCHED.cone) * crouched) + IN_AIR * flying,
-    step(name, dt, { speed, air }) {
+    cone: (name: number, crouched = 0) => (AIMED[name].cone + heat + AIMED[name].move * moving) * (1 - (1 - CROUCHED.cone) * crouched) + IN_AIR * flying,
+    step(name, dt: number, { speed, air }) {
       heat -= heat * approach(dt, AIMED[name].calm);
       moving += (min(1.5, speed / WALK_SPEED) - moving) * approach(dt, 9);
       flying += (Number(Boolean(air)) - flying) * approach(dt, air ? 20 : 7);
     },
-    shot: (name) => (heat = min(AIMED[name].limit, heat + AIMED[name].shot)),
+    shot: (name: number) => (heat = min(AIMED[name].limit, heat + AIMED[name].shot)),
     get moving() {
       return moving;
     },
@@ -48,14 +48,14 @@ const HELD = 0.12;
 const PANTING = 1.7;
 const RHYTHM = { pitch: [0.23, 0.61], yaw: [0.15, 0.43] };
 
-const wave = (time, [slow, fast]) => (sin(time * slow * 2 * PI) + 0.45 * sin(time * fast * 2 * PI + 1.3)) / 1.45;
+const wave = (time: number, [slow, fast]: number[]) => (sin(time * slow * 2 * PI) + 0.45 * sin(time * fast * 2 * PI + 1.3)) / 1.45;
 
 /** Прицел гуляет в руках вместе со взглядом. Дыхание можно ненадолго задержать, потом нужно отдышаться. */
 export const createSway = () => {
   let [time, air, rest, share] = [0, BREATH, 0, 1];
   return {
     /** wanted: игрок держит дыхание. */
-    step(dt, wanted) {
+    step(dt: number, wanted: boolean) {
       time += dt;
       rest = max(0, rest - dt);
       const held = wanted && air > 0 && !rest;

@@ -7,7 +7,7 @@ export const createClock = (local = () => performance.now()) => {
   let shift = 0;
   return {
     now: () => local() + shift,
-    start(time) {
+    start(time: number) {
       samples = [];
       shift = time - local();
     },

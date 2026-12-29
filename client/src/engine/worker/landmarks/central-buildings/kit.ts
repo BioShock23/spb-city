@@ -11,15 +11,15 @@ export const graniteRed = [142, 116, 104];
 
 export const wroughtIronColor = [34, 36, 36];
 
-export const addRailingPanel = (mesh, fromX, toX, baseY, z, railHeight, color = wroughtIronColor) => {
-  const vertex = (x, y, facing) => mesh.addVertex(x, baseY + y, z, 0, 0, facing, 10, color, x - fromX, y, Math.round(railHeight * 20));
+export const addRailingPanel = (mesh, fromX: number, toX: number, baseY: number, z: number, railHeight: number, color = wroughtIronColor) => {
+  const vertex = (x: number, y: number, facing: number) => mesh.addVertex(x, baseY + y, z, 0, 0, facing, 10, color, x - fromX, y, Math.round(railHeight * 20));
   mesh.addQuad(vertex(fromX, 0, 1), vertex(toX, 0, 1), vertex(toX, railHeight, 1), vertex(fromX, railHeight, 1));
   mesh.addQuad(vertex(toX, 0, -1), vertex(fromX, 0, -1), vertex(fromX, railHeight, -1), vertex(toX, railHeight, -1));
 };
 
 /** фонарный торшер с ярусами изогнутых рожков */
-export function addLampCandelabrum(mesh, x, z, postHeight, tiers, postColor, scale = 1) {
-  const addLantern = (lx, ly, lz) =>
+export function addLampCandelabrum(mesh, x: number, z: number, postHeight: number, tiers: number[][], postColor: number[], scale = 1) {
+  const addLantern = (lx: number, ly: number, lz: number) =>
     mesh
       .lathe(
         lx,
@@ -110,9 +110,9 @@ export function addLampCandelabrum(mesh, x, z, postHeight, tiers, postColor, sca
   return mesh;
 }
 
-export const addPilasters = (mesh, facade, pilasterWidth, baseY, pilasterHeight, wallZ, color, hasEnds = 1) => {
+export const addPilasters = (mesh, facade, pilasterWidth: number, baseY: number, pilasterHeight: number, wallZ: number, color: number[], hasEnds = 1) => {
   const bayOffsets = facade.at;
-  const addAt = (offset) => {
+  const addAt = (offset: number) => {
     facade.go(offset);
     addWallSlab(mesh, 0, baseY, pilasterWidth, pilasterHeight, wallZ, wallZ + 0.22, color);
   };

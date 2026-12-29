@@ -55,14 +55,14 @@ export const metrozmeyScene = {
     const warmWindow = [1, 0.86, 0.55, 0.7];
     const darkGlass = [0.02, 0.025, 0.03, 0.3];
     const CAR_SCALE = 1.5;
-    const trackPoint = (distance) => {
+    const trackPoint = (distance: number) => {
       const angle = distance / TRACK_RADIUS;
       return [Math.cos(angle) * TRACK_RADIUS, WAVE_BASE + HUMP_HEIGHT * Math.sin(HUMPS * angle), Math.sin(angle) * TRACK_RADIUS];
     };
-    const buildCar = (builder, isEndCar, isRearCar) => {
+    const buildCar = (builder, isEndCar: boolean, isRearCar: boolean) => {
       const halfWidth = 1.55 * CAR_SCALE;
       const halfLength = CAR_LENGTH / 2 - 0.35;
-      const crossSection = (sectionZ, widthScale = 1, liftY = 0) =>
+      const crossSection = (sectionZ: number, widthScale = 1, liftY = 0) =>
         [
           [-halfWidth * widthScale, 0.5 * CAR_SCALE],
           [-halfWidth * 1.04 * widthScale, 1.5 * CAR_SCALE],
@@ -191,7 +191,7 @@ export const metrozmeyScene = {
             [beamSide * 2.2, 0.2, CAR_LENGTH / 2 + 16],
           ],
           [0.5, 3.2],
-          (share) => [1, 0.9, 0.6, 1.2 - 0.19 * share],
+          (share: number) => [1, 0.9, 0.6, 1.2 - 0.19 * share],
           12,
         );
       }
@@ -270,7 +270,7 @@ export const metrozmeyScene = {
     const runLength = LOOP_LENGTH + trainLength + 40;
     const runPeriod = runLength / TRAIN_SPEED;
     return {
-      tick(time, deltaTime) {
+      tick(time: number, deltaTime) {
         const clock = time < 0 ? 0 : time;
         const cycle = time < 0 ? -1 : time % runPeriod;
         const headDistance = cycle < 0 ? -1 : cycle * TRAIN_SPEED;

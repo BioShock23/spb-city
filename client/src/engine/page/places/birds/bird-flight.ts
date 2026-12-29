@@ -5,7 +5,7 @@ import { clamp } from '../../../shared/math/scalar.ts';
 export function createBirdFlight({ poseBird, isInBuilding }) {
   /** ускорение текущей птицы, один объект на всех, чтобы не создавать новые каждый кадр */
   const push = { x: -0, y: -0, z: -0 };
-  const walk = (bird, flock, dt, clock) => {
+  const walk = (bird, flock, dt: number, clock: number) => {
     bird.wingOpen = Math.max(0, bird.wingOpen - dt * 5);
     bird.roll = 0;
     const pace = Math.sin(clock * 0.45 + bird.seed * 40);
@@ -61,7 +61,7 @@ export function createBirdFlight({ poseBird, isInBuilding }) {
     }
     return false;
   };
-  const circle = (bird, flock, clock) => {
+  const circle = (bird, flock, clock: number) => {
     const rx = bird.x - flock.orbitX;
     const rz = bird.z - flock.orbitY;
     const radius = Math.sqrt(rx * rx + rz * rz) || 1;
@@ -73,7 +73,7 @@ export function createBirdFlight({ poseBird, isInBuilding }) {
     push.z = (wantVz - bird.vz) * 2.2;
     push.y = clamp((wantY - bird.y) * 1.6 - bird.vy * 1.8, -7, 9);
   };
-  const turnAlongFlight = (bird, dt) => {
+  const turnAlongFlight = (bird, dt: number) => {
     if (Math.sqrt(bird.vx * bird.vx + bird.vz * bird.vz) > 0.6) {
       let turn = Math.atan2(bird.vx, bird.vz) - bird.a;
       turn = Math.atan2(Math.sin(turn), Math.cos(turn));
@@ -81,7 +81,7 @@ export function createBirdFlight({ poseBird, isInBuilding }) {
       bird.roll += (clamp(-turn * 1.5, -0.9, 0.9) - bird.roll) * Math.min(1, dt * 5);
     }
   };
-  const avoidWalls = (bird, flock, dt) => {
+  const avoidWalls = (bird, flock, dt: number) => {
     if (!bird.go && bird.flightTime > 0.4 && bird.y < 18 && (bird.wallCheckTimer = (bird.wallCheckTimer || 0) - dt) < 0) {
       bird.wallCheckTimer = 0.25;
       if (isInBuilding(bird.x + bird.vx * 0.7, bird.z + bird.vz * 0.7)) {
@@ -92,7 +92,7 @@ export function createBirdFlight({ poseBird, isInBuilding }) {
       }
     }
   };
-  const flapWings = (bird, dt, clock) => {
+  const flapWings = (bird, dt: number, clock: number) => {
     const isLanding = bird.go && (bird.targetX - bird.x) ** 2 + (bird.targetZ - bird.z) ** 2 < 9;
     bird.pitch += ((isLanding ? 0.75 : clamp(bird.vy * 0.09, -0.4, 0.6)) - bird.pitch) * Math.min(1, dt * 6);
     bird.wingOpen = Math.min(1, bird.wingOpen + dt * 8);
@@ -101,7 +101,7 @@ export function createBirdFlight({ poseBird, isInBuilding }) {
     bird.flapStrength = (bird.flapStrength ?? 1) + (flapStrength - (bird.flapStrength ?? 1)) * Math.min(1, dt * 5);
     bird.flapPhase += dt * (bird.g ? 17 : 30) * (0.55 + 0.45 * bird.flapStrength);
   };
-  return function updateBird(bird, flock, dt, clock) {
+  return function updateBird(bird, flock, dt: number, clock: number) {
     const size = bird.g ? 1.35 : 1;
     if (bird.isFlying == 0) {
       walk(bird, flock, dt, clock);

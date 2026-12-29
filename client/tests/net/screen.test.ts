@@ -9,7 +9,7 @@ import { project } from '../../src/shared/project.ts';
 import { createGame } from '../support/game.ts';
 import { stepScenes } from '../support/police-scenes.ts';
 
-const peer = (id, rest = {}) => ({ id, name: `${id}`, mode: 'walk', x: id, y: 5, height: 0, yaw: 0, pitch: 0, weapon: 'empty', health: 100, dead: 0, kick: 0, phase: 0, pace: 0, vx: 0, vy: 0, ...rest });
+const peer = (id: number, rest = {}) => ({ id, name: `${id}`, mode: 'walk', x: id, y: 5, height: 0, yaw: 0, pitch: 0, weapon: 'empty', health: 100, dead: 0, kick: 0, phase: 0, pace: 0, vx: 0, vy: 0, ...rest });
 
 test('Project_PointAheadBesideBehind_FallsWhereCameraSees', () => {
   const { camera: cam } = createGame();

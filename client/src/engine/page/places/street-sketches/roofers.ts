@@ -232,7 +232,7 @@ export const roofersScene = {
     );
     statuePoses[0] = poseWithHands(statuePoses[0], null, flagHandTarget);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 24);
         const elapsed = Math.max(0, time);
         const isFrozen = elapsed > 7 && elapsed < 14.4;

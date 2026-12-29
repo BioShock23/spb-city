@@ -64,7 +64,7 @@ export function buildRostralColumns(builder) {
         segments: 16,
       },
     );
-    const addRostraPair = (y2, turn, scale) => {
+    const addRostraPair = (y2: number, turn: number, scale: number) => {
       builder.at(x, y, 31 + turn);
       addRostrum(builder, y2, scale, bronzeColor);
     };

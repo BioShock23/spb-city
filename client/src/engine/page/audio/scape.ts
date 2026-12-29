@@ -11,7 +11,7 @@ export function createScape(context, { city, world }, loadClip) {
   const updateBeds = createBeds(context, city, loadClip);
   const roll = createRoll();
 
-  const call = async (name) => {
+  const call = async (name: string) => {
     const { files, level, distance } = CALLERS[name];
     const clip = await loadClip(`city/${files[Math.floor(Math.random() * files.length)]}`);
     if (!clip) return;
@@ -24,7 +24,7 @@ export function createScape(context, { city, world }, loadClip) {
     });
   };
 
-  return function update(place, dt) {
+  return function update(place, dt: number) {
     updateBeds(bedLevels(place));
     for (const name of roll(dt, place)) call(name);
   };

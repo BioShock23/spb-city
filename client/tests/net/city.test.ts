@@ -7,27 +7,27 @@ import { createCity } from '../../src/net/city.ts';
 const OWN = 1;
 const ANYA = 2;
 const SCENE = { daytime: 'day', weather: 'clear', flooded: false, raised: false };
-const cityOf = (by, scene = {}, salute = 0) => ({ by, scene: { ...SCENE, ...scene }, salute });
+const cityOf = (by: number, scene = {}, salute = 0) => ({ by, scene: { ...SCENE, ...scene }, salute });
 
 const createStand = () => {
   const stand = { sent: [], news: [], water: [], now: 0, time: 100_000 };
   const game = {
     daytime: 'day', weather: { now: 'clear' }, flooded: false, bridgeRaised: false, saluteLeft: 0,
     timeOfDayPresets: { day: { n: 'День' }, night: { title: 'Ночь' } },
-    setTime: (key) => (game.daytime = key),
-    setWeather: (kind) => (game.weather.now = kind),
-    setFlood(on) {
+    setTime: (key: string) => (game.daytime = key),
+    setWeather: (kind: string) => (game.weather.now = kind),
+    setFlood(on: boolean) {
       game.flooded = on;
       game.weather.now = on ? 'rain' : 'clear';
     },
     setFloodInstantly: (level) => stand.water.push(level),
-    raiseBridge: (raised) => (game.bridgeRaised = raised),
-    playSalute: (seconds) => (game.saluteLeft = seconds),
+    raiseBridge: (raised: boolean) => (game.bridgeRaised = raised),
+    playSalute: (seconds: number) => (game.saluteLeft = seconds),
   };
   const city = createCity({
     game,
     clock: { now: () => stand.time },
-    peers: { own: OWN, name: (id) => (id === ANYA ? 'Аня' : 'Я') },
+    peers: { own: OWN, name: (id: number) => (id === ANYA ? 'Аня' : 'Я') },
     send: (change) => stand.sent.push(change),
     tell: (text) => stand.news.push(text),
   });

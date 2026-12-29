@@ -52,7 +52,7 @@ const landmarkFarLimits = [2200, 3800, 6000];
 
 const lowMobileDistances = [16, 110, 500];
 
-let mobileDistances;
+let mobileDistances: number[][];
 
 export function startLandmarkLod() {
   buildQueue = createGeneratorQueue();
@@ -63,7 +63,7 @@ export function startLandmarkLod() {
   ].map((distances) => distances.map((distance) => distance * quality.landmarkDistanceScale));
 }
 
-export const setLandmarkLevel = (landmark, level) => {
+export const setLandmarkLevel = (landmark, level: number) => {
   for (level = Math.min(level, landmark.g.length - 1); level < 3 && landmark.z && landmark.g[level] === undefined;) {
     level++;
   }
@@ -241,7 +241,7 @@ export function addLandmarks(payload) {
   collisionState.landmarkSegments = firstShape.solids;
   collisionState.landmarkOutlines = firstShape.solids.slice();
   collisionState.landmarkTops.add(payload.tops);
-  payload.tags.forEach((labelPoint, labelIndex) => {
+  payload.tags.forEach((labelPoint, labelIndex: number) => {
     landmarkLabels[labelIndex].topHeight = labelPoint.topHeight;
     landmarkLabels[labelIndex].worldX = labelPoint.topX;
     landmarkLabels[labelIndex].worldZ = labelPoint.topZ;
@@ -252,7 +252,7 @@ export function addLandmarks(payload) {
     uMat: makeUniform(tileMatrix),
     uS: makeUniform(1),
   };
-  const addLandmarkMesh = (wrappedShape, extraUniforms) => {
+  const addLandmarkMesh = (wrappedShape, extraUniforms?) => {
     const packedShape = wrappedShape.packGeometry();
     const indexCount = packedShape.indices.length;
     const geometry = new BufferGeometry();
@@ -290,7 +290,7 @@ export function addLandmarks(payload) {
       yield;
       const propTools = {
         proto: buildPropGeometry,
-        mesh: (towerGeometry, capacity) =>
+        mesh: (towerGeometry, capacity: number) =>
           addMesh(
             instancedGeometry(towerGeometry, new Float32Array(capacity * 4), new Float32Array(capacity * 4), 0),
             instancedVertex,
@@ -304,7 +304,7 @@ export function addLandmarks(payload) {
             },
           ),
       };
-      const pylonSpots = [];
+      const pylonSpots: number[][] = [];
       const craneSpots = districtData.constructionSites
         .map(
           ([x, y, angle, unusedPart, floorCount], craneIndex) =>
@@ -413,7 +413,7 @@ export function addLandmarks(payload) {
   groundHeightState.palaceBridge = payload.palaceBridge;
   const [centerX, centerY, axisX, axisY] = groundHeightState.palaceBridge.at;
   groundHeightState.palaceBridge.fixedSpan = {
-    w: (along, across) => [centerX + along * axisX + across * axisY, -centerY - along * axisY + across * axisX],
+    w: (along: number, across: number) => [centerX + along * axisX + across * axisY, -centerY - along * axisY + across * axisX],
   };
   addLandmarkMesh(wrapShape(payload.fixedSpan));
   for (const [leafShape, hinge, side] of [

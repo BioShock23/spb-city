@@ -8,7 +8,7 @@ const { min, max } = Math;
 const NO_LIMIT = 99;
 
 /** торможение перед перекрёстком, на проезд которого ещё нет разрешения */
-const junctionAccel = (car, pace, time) => {
+const junctionAccel = (car, pace, time: number) => {
   const junction = car.nextJunction;
   let accel = NO_LIMIT;
   if (!junction) {
@@ -34,7 +34,7 @@ const junctionAccel = (car, pace, time) => {
 };
 
 /** торможение перед стоп-линиями маршрута на красный и жёлтый */
-const stopLineAccel = (car, pace, time) => {
+const stopLineAccel = (car, pace, time: number) => {
   const junction = car.nextJunction;
   let accel = NO_LIMIT;
   let base = -car.routeDistance - car.halfLength;
@@ -77,7 +77,7 @@ const stopLineAccel = (car, pace, time) => {
 };
 
 /** как тормозить перед перекрёстком и светофором */
-export const brakeForJunctions = (car, pace, time) => {
+export const brakeForJunctions = (car, pace, time: number) => {
   if (pace.isMotorcade) {
     const junction = car.nextJunction;
     return junction && car.waitReason == 'busy' && car.speed * car.speed < 14 * max(0.3, junction.distance)

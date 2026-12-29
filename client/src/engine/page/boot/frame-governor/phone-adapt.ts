@@ -7,7 +7,7 @@ import { mobileResolutionSteps, MOBILE_START_STEP, pixelLoad } from './quality-s
 const LAST_STEP = mobileResolutionSteps.length - 1;
 
 /** телефон показывает каждый второй кадр */
-const adaptHalfRate = (governor, frameMs, gpuMs, cpuMs) => {
+const adaptHalfRate = (governor, frameMs: number, gpuMs: number, cpuMs: number) => {
   const { host, samples, quality, phone } = governor;
   if (frameMs > 41) {
     samples.goodWindows = 0;
@@ -38,7 +38,7 @@ const adaptHalfRate = (governor, frameMs, gpuMs, cpuMs) => {
 };
 
 /** проверяет, помогло ли последнее упрощение, и откатывает бесполезное; true, если откатил */
-const judgeTrial = (governor, trial, frameMs) => {
+const judgeTrial = (governor, trial, frameMs: number) => {
   const { quality, phone } = governor;
   if (frameMs > 18.4 && frameMs > trial.frameMs * (trial.economyLevel ? 0.97 : 0.9)) {
     if (trial.economyLevel) {
@@ -63,7 +63,7 @@ const judgeTrial = (governor, trial, frameMs) => {
 };
 
 /** на более резкой ступени опять медленно: возвращается на гладкую и запоминает, что резче нельзя */
-const relapse = (governor, isLoading) => {
+const relapse = (governor, isLoading: boolean) => {
   const { quality, phone } = governor;
   if (isLoading) {
     phone.relapsesByStep[quality.step] = (phone.relapsesByStep[quality.step] || 0) + 1;
@@ -78,7 +78,7 @@ const relapse = (governor, isLoading) => {
 };
 
 /** медленно второе окно подряд: по очереди пробует чёткость, экономию и половинную частоту */
-const adaptToSlowFrames = (governor, frameMs, gpuMs, cpuMs) => {
+const adaptToSlowFrames = (governor, frameMs: number, gpuMs: number, cpuMs: number) => {
   const { samples, quality, phone } = governor;
   const time = performance.now();
   const isLoading = time - phone.loadingAt < 1500;
@@ -137,7 +137,7 @@ const adaptToSlowFrames = (governor, frameMs, gpuMs, cpuMs) => {
 };
 
 /** несколько гладких окон подряд: возвращает эффекты и добавляет чёткость */
-const sharpenWhenSmooth = (governor, frameMs, gpuMs) => {
+const sharpenWhenSmooth = (governor, frameMs: number, gpuMs: number) => {
   const { samples, quality, phone } = governor;
   const time = performance.now();
   samples.goodWindows++;
@@ -210,7 +210,7 @@ export const adaptPhone = (governor, { mean, gpuMs, cpuMs, slowShare }) => {
 };
 
 /** добавляет или убирает чёткость, пока телефон подгружает город */
-export const adaptPhoneWhileLoading = (governor, frameMs) => {
+export const adaptPhoneWhileLoading = (governor, frameMs: number) => {
   const { host, samples, quality, phone } = governor;
   settleJump(governor);
   if (phone.jump || phone.trial || quality.isHalfRate || quality.economyLevel || !isResolutionAuto() || host.qualityLevel()) {
@@ -223,7 +223,7 @@ export const adaptPhoneWhileLoading = (governor, frameMs) => {
   }
   const count = phone.busySamples.length;
   const average = sum / count;
-  const slowShare = phone.busySamples.filter((ms) => ms > 24).length / count;
+  const slowShare = phone.busySamples.filter((ms: number) => ms > 24).length / count;
   phone.busySamples.length = 0;
   if (phone.slowStep !== null && quality.step < phone.slowStep && average > 20) {
     if (++phone.slowStreak > 1) {

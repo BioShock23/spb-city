@@ -88,7 +88,7 @@ export const heavySettingThresholds = {
   mat: 2,
 };
 
-export function applyLevelDefaults(level) {
+export function applyLevelDefaults(level: number) {
   for (const definition of graphicsSettingDefs) {
     gs[definition[0]] = isValidSetting(definition, userSettings[definition[0]]) ? userSettings[definition[0]] : definition[3][level];
   }
@@ -98,7 +98,7 @@ const nativePixelRatio = () => devicePixelRatio || 1;
 
 export const renderPixelRatio = () => userSettings.res ?? Math.min(nativePixelRatio(), gs.res);
 
-export function setSetting(key, chosen, level) {
+export function setSetting(key, chosen: number, level: number) {
   const definition = graphicsSettingDefs.find((candidate) => candidate[0] == key);
   if (!definition || !isValidSetting(definition, chosen)) {
     return false;
@@ -113,23 +113,23 @@ export function setSetting(key, chosen, level) {
   return true;
 }
 
-export const isUserChanged = (key) => userSettings[key] !== undefined;
+export const isUserChanged = (key: string) => userSettings[key] !== undefined;
 
-export function resetSetting(key, level) {
+export function resetSetting(key, level: number) {
   delete userSettings[key];
   saveUserSettings();
   applyLevelDefaults(level);
 }
 
-export function resetAllSettings(level) {
+export function resetAllSettings(level: number) {
   userSettings = {};
   saveUserSettings();
   applyLevelDefaults(level);
 }
 
-export function resetQualitySettings(level) {
+export function resetQualitySettings(level: number) {
   for (const definition of graphicsSettingDefs) {
-    if (definition[3].some((preset) => preset !== definition[3][0])) {
+    if (definition[3].some((preset: number) => preset !== definition[3][0])) {
       delete userSettings[definition[0]];
     }
   }

@@ -132,7 +132,7 @@ export const dachaScene = {
         bone: islandBone,
       },
       (islandBuilder) => {
-        const islandRing = (ringY, ringScale) => {
+        const islandRing = (ringY: number, ringScale: number) => {
           const ring = [];
           for (let i = 0; i < 20; i++) {
             const angle = (i / 20) * 2 * Math.PI;
@@ -151,7 +151,7 @@ export const dachaScene = {
             islandRing(-6.4, 0.2),
             islandRing(-7.2, 0.02),
           ],
-          (share, angle, point) => [
+          (share, angle: number, point: number[]) => [
             ...lerpColor([0.16, 0.09, 0.045], [0.3, 0.2, 0.12], hashBySeed(Math.floor(point[1] * 2) + Math.floor(angle * 4), 2)),
             0,
           ],
@@ -337,7 +337,7 @@ export const dachaScene = {
           [0, 5, 0],
         ],
         [0.6, 0.95, 0.6, 0.05],
-        (share) => [1, 0.62 - 0.3 * share, 0.12, 1.85 - share * 0.6],
+        (share: number) => [1, 0.62 - 0.3 * share, 0.12, 1.85 - share * 0.6],
         10,
       );
     });
@@ -540,7 +540,7 @@ export const dachaScene = {
     const dachaSign = createSpeechSign(scene, 'А МЫ НА ДАЧЕ', 7, 2.2);
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = clock % 34;
         const descent = smoothStepPose(cycle, 0.5, 6) * (1 - smoothStepPose(cycle, 23, 33));

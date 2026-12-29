@@ -20,7 +20,7 @@ export const addColumns = (builder, { columnOffsets }) => {
 
 /** окна трёх этажей с лепниной */
 export const addWindows = (builder, { edgeIndex, isMainFront, windowOffsets }) => {
-  windowOffsets.forEach((windowX, i) => {
+  windowOffsets.forEach((windowX: number, i: number) => {
     const wallZ = wallDepth;
     const alternate = (i + (edgeIndex & 1)) % 2;
     if (!isMainFront || Math.abs(windowX) > 14) {

@@ -12,7 +12,7 @@ void main(){vec3 N=normalize(vN);float pulse=.5+.5*sin(uTime*3.);
  vec3 c=lit(vC,N,vP,1.,1.)+vC*(.05+.12*pulse);O=vec4(fog(c,vP),1.);}`;
 
 /** Рисует одинаковые ящики одной сеткой: до limit штук сразу. Сетка собирается к первому ящику. */
-export const createLayer = (createMesh, limit) => {
+export const createLayer = (createMesh, limit: number) => {
   let layer = null;
 
   const build = (kit) => {

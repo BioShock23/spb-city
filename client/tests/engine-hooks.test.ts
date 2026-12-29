@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { createHooks } from '../src/engine-hooks.ts';
 
 const createParts = (log) => {
-  const record = (name, answer) => (...args) => {
+  const record = (name: string, answer?) => (...args) => {
     log.push([name, ...args]);
     return answer;
   };

@@ -29,7 +29,7 @@ export function addKunstkamera(mesh) {
       [10.8, 0.7, 0.7],
     ],
   };
-  const addWing = (path, overrides = {}) => {
+  const addWing = (path: number[][], overrides = {}) => {
     const facade = buildFacade(mesh, path, {
       ...facadeStyle,
       ...overrides,
@@ -101,7 +101,7 @@ export function addKunstkamera(mesh) {
     addBalustrade(mesh, -7, 7, 17, 7.1, ivoryWhite, 1, 0.7);
   }
   mesh.at(towerX, towerZ, towerTurn);
-  const addTowerTier = (baseY, radius, tierHeight, unusedA, unusedB) => {
+  const addTowerTier = (baseY: number, radius: number, tierHeight: number, unusedA?, unusedB?) => {
     mesh.lathe(
       0,
       baseY,

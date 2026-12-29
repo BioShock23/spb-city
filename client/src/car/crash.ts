@@ -22,9 +22,9 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
   const wrecks = createWrecks(game, getWorld);
   const noise = createCrashNoise({ game, getWorld, createCrashSound });
 
-  const claim = (ref, vx, vy, nx, ny) => (ref.remote ? ref : wrecks.take(ref, closingSpeed(ref, vx, vy, nx, ny)));
+  const claim = (ref, vx: number, vy: number, nx: number, ny: number) => (ref.remote ? ref : wrecks.take(ref, closingSpeed(ref, vx, vy, nx, ny)));
 
-  const strikeBody = (striker, body, nx, ny, px, py) => {
+  const strikeBody = (striker, body, nx: number, ny, px, py) => {
     const before = [body.vx, body.vy];
     const hit = collide(striker, body, nx, ny, px, py);
     if (!hit) return 0;
@@ -36,7 +36,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
   };
 
   /** Чужую машину удар здесь только подталкивает на вид, по-настоящему её двигает хозяин. body: своё тело, null для машины игрока. */
-  const strikeForeign = (striker, body, ref, nx, ny, px, py) => {
+  const strikeForeign = (striker, body, ref, nx: number, ny, px, py) => {
     const links = foreign();
     if (links?.settled(body, ref)) return 0;
     const { vx, vy, w } = ref;
@@ -47,7 +47,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     return hit;
   };
 
-  const collideWith = (body, other, ...contact) => {
+  const collideWith = (body, other, ...contact: number[]) => {
     if (!other) return collide(body, WALL, ...contact);
     if (!other.remote) return strikeBody(body, other, ...contact);
     const hit = strikeForeign(body, body, other, ...contact);
@@ -55,7 +55,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     return hit;
   };
 
-  const bounce = (body, other, nx, ny, px, py) => {
+  const bounce = (body, other, nx: number, ny: number, px: number, py: number) => {
     const before = [body.vx, body.vy];
     const hit = collideWith(body, other, nx, ny, px, py);
     if (!(hit > 1.5)) return;
@@ -83,7 +83,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     return touched;
   };
 
-  const move = (body, dt) => {
+  const move = (body, dt: number) => {
     const steps = clamp(Math.ceil((hypot(body.vx, body.vy) * dt) / 0.3), 1, 6);
     let touched = false;
     moving = body;
@@ -123,7 +123,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     },
     crunch: noise.crunch,
     parked: (cell, index) => ({ cell, index }),
-    strike(car, ref, vx, vy, nx, ny, px, py) {
+    strike(car, ref, vx: number, vy: number, nx: number, ny: number, px, py) {
       const other = claim(ref, vx, vy, nx, ny);
       if (!other) return null;
       const player = { x: car.x, y: car.y, vx, vy, w: car.w, mass: 1 };
@@ -141,7 +141,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
       rock(body, push.x, push.y);
       noise.crunch(body.x, body.y, strength);
     },
-    block(x, y) {
+    block(x: number, y: number) {
       for (const body of wrecks.bodies) {
         const outside = stepOutside(body, x, y);
         if (outside) return outside;

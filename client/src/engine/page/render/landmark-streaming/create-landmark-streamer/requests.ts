@@ -63,7 +63,7 @@ export function createLandmarkRequests({
       streamer.far = [];
     }
   };
-  const requestFar = (farIndex) => {
+  const requestFar = (farIndex: number) => {
     if (
       requestData({
         far: streamer.far[farIndex][0],
@@ -95,7 +95,7 @@ export function createLandmarkRequests({
         candidates.splice(0, candidates.length, ...aimed);
       }
     } else if (urgent.length) {
-      candidates.splice(0, candidates.length, ...urgent.map((entry) => [soonDistance(entry), entry]).sort((a, b) => a[0] - b[0]));
+      candidates.splice(0, candidates.length, ...urgent.map((entry) => [soonDistance(entry), entry]).sort((a: number[], b: number[]) => a[0] - b[0]));
     }
     return candidates;
   };
@@ -113,7 +113,7 @@ export function createLandmarkRequests({
     }
     return batch;
   };
-  const requestBatch = (batch, isUrgent) => {
+  const requestBatch = (batch, isUrgent: boolean) => {
     if (
       requestData({
         src: batch[0].src,

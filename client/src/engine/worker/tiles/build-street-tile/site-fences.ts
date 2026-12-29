@@ -12,9 +12,9 @@ export function addSiteFences({ solids, originX, originY, segments, tile, first,
     originX,
     originY,
     tileSize: TILE_SIZE,
-    road: (x, y) => nearestRoad(segments, x, y, 0.2),
-    busy: (x, y, radius) => buildingHits.hitsSquare(tile, x, y, radius),
-    find: (x, y) => {
+    road: (x: number, y: number) => nearestRoad(segments, x, y, 0.2),
+    busy: (x: number, y: number, radius: number) => buildingHits.hitsSquare(tile, x, y, radius),
+    find: (x: number, y: number) => {
       let found = null;
       let nearest = 12;
       for (let buildingIndex = first; first >= 0 && buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {

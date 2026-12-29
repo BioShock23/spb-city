@@ -34,7 +34,7 @@ const fullscreenVertex =
 const gradeInverseTable = new Float32Array(256);
 
 {
-  const tonemap = (linear) => {
+  const tonemap = (linear: number) => {
     const root = Math.sqrt(linear);
     return (root * (0.31349 + 0.95842 * root)) / (0.47983 + root * (0.04808 + root));
   };
@@ -87,7 +87,7 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
     depthTest: false,
     depthWrite: false,
   });
-  const setScreenBlending = (useScreen) => {
+  const setScreenBlending = (useScreen: boolean) => {
     for (const material of additiveMaterials) {
       const originalBlend = material.userData.originalBlend;
       if (useScreen) {
@@ -165,7 +165,7 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
     get adaptedExposure() {
       return adaptedEv;
     },
-    begin(grade, width, height, timeOfView) {
+    begin(grade, width: number, height: number, timeOfView) {
       if (!isActive) {
         isActive = true;
         setScreenBlending(true);
@@ -179,7 +179,7 @@ export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) 
       sharedUniforms.uGhi.value.fromArray(grade.highlightTint);
       sharedUniforms.uGsh.value.fromArray(grade.shadowTint);
     },
-    end(grade, width, height, key, delta, isMoving) {
+    end(grade, width, height, key: number, delta: number, isMoving) {
       sharedUniforms.uPhX.value.w = 0;
       gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH, gl.STENCIL]);
       targetKey = key;

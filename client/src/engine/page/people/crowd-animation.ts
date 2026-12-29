@@ -215,7 +215,7 @@ export const crowdClips = {
   ],
   run: [
     14,
-    (t) => {
+    (t: number) => {
       const swing = sinTurns(t);
       const pose = makeWalkPose(t, 1.35);
       pose.torso = [11, 10 * swing, 0];
@@ -434,12 +434,12 @@ export const crowdClips = {
   talk: [
     24,
     withHandGrips(
-      (t) => ({
+      (t: number) => ({
         ...idleStandPose({})(t),
         head: [3 * sinTurns(t * 4), 6 * sinTurns(t), 3 * sinTurns(t * 2)],
         torso: [2, 3 * sinTurns(t * 2), 0],
       }),
-      (t) => {
+      (t: number) => {
         const raise = 0.5 + 0.5 * sinTurns(t * 3);
         const turn = 0.5 + 0.5 * sinTurns(t * 2 + 0.2);
         return {
@@ -456,13 +456,13 @@ export const crowdClips = {
   laugh: [
     24,
     withHandGrips(
-      (t) => ({
+      (t: number) => ({
         ...idleStandPose({})(t),
         torso: [7 + 5 * sinTurns(t * 6), 0, 0],
         head: [-9 + 5 * sinTurns(t * 6), 4 * sinTurns(t), 3],
       }),
       0,
-      (t) => ({
+      (t: number) => ({
         handPoint: [0.03, 1.13 + 0.01 * sinTurns(t * 6), 0.165],
         fingerDirection: [-0.95, 0.05, 0.1],
         palmNormal: [0, 0.05, -1],
@@ -525,7 +525,7 @@ export const crowdClips = {
   fear: [
     8,
     withHandGrips(
-      (t) => ({
+      (t: number) => ({
         torso: [-10 + 2 * sinTurns(t * 3), 0, 0],
         head: [4, 0, 0],
         leftLeg: [14, 6],
@@ -551,7 +551,7 @@ export const crowdClips = {
   ],
   wave: [
     12,
-    withHandGrips(idleStandPose({}), (t) => ({
+    withHandGrips(idleStandPose({}), (t: number) => ({
       handPoint: [-0.36 + 0.09 * sinTurns(t * 3), 1.8, 0.2],
       fingerDirection: [0.35 * sinTurns(t * 3), 1, 0.05],
       palmNormal: [0, 0, 1],
@@ -582,12 +582,12 @@ export const crowdClips = {
   sitTalk: [
     24,
     withHandGrips(
-      (t) => ({
+      (t: number) => ({
         ...sitUprightPose,
         torso: [3, -6 + 4 * sinTurns(t), 0],
         head: [3 * sinTurns(t * 3), -12, 0],
       }),
-      (t) => {
+      (t: number) => {
         const raise = 0.5 + 0.5 * sinTurns(t * 3);
         return {
           handPoint: [-0.19, 1.03 + 0.12 * raise, 0.27 + 0.05 * raise],
@@ -605,7 +605,7 @@ export const crowdClips = {
   feed: [
     24,
     withHandGrips(
-      (t) => {
+      (t: number) => {
         const reach = Math.max(0, sinTurns(t)) ** 2;
         return {
           ...sitUprightPose,
@@ -613,7 +613,7 @@ export const crowdClips = {
           head: [16, 8 * sinTurns(t), 0],
         };
       },
-      (t) => {
+      (t: number) => {
         const reach = Math.max(0, sinTurns(t)) ** 2;
         return {
           handPoint: [-0.1 - 0.12 * reach, 0.99 + 0.1 * reach, 0.25 + 0.23 * reach],
@@ -672,12 +672,12 @@ export const crowdClips = {
   stairTalk: [
     24,
     withHandGrips(
-      (t) => ({
+      (t: number) => ({
         ...sitRelaxedPose,
         torso: [9, -6 + 4 * sinTurns(t), 0],
         head: [3 * sinTurns(t * 3), -12, 0],
       }),
-      (t) => {
+      (t: number) => {
         const raise = 0.5 + 0.5 * sinTurns(t * 3);
         return {
           handPoint: [-0.19, 1.03 + 0.12 * raise, 0.27 + 0.05 * raise],
@@ -695,12 +695,12 @@ export const crowdClips = {
   iceFish: [
     24,
     withHandGrips(
-      (t) => ({
+      (t: number) => ({
         ...sitUprightPose,
         torso: [16 + 2 * sinTurns(t), 0, 0],
         head: [18, 6 * sinTurns(t), 0],
       }),
-      (t) => {
+      (t: number) => {
         const jerk = Math.max(0, sinTurns(t * 2)) ** 8;
         return {
           handPoint: [-0.13, 1.04 + 0.1 * jerk, 0.3],
@@ -718,7 +718,7 @@ export const crowdClips = {
   fish: [
     24,
     withHandGrips(
-      (t) => {
+      (t: number) => {
         const jerk = Math.max(0, sinTurns(t)) ** 6;
         return {
           ...idleStandPose({})(t),
@@ -728,7 +728,7 @@ export const crowdClips = {
           rightLeg: [-7, 8],
         };
       },
-      (t) => {
+      (t: number) => {
         const jerk = Math.max(0, sinTurns(t)) ** 6;
         return {
           handPoint: [-0.13, 1.1 + 0.08 * jerk, 0.27],
@@ -737,7 +737,7 @@ export const crowdClips = {
           elbowDirection: [-0.5, -1, -0.4],
         };
       },
-      (t) => ({
+      (t: number) => ({
         handPoint: [-0.075, 1.215 + 0.11 * Math.max(0, sinTurns(t)) ** 6, 0.5],
         fingerDirection: [-0.35, -0.2, 0.4],
         palmNormal: [-0.1, 1, 0.2],
@@ -820,13 +820,13 @@ for (const clipName in crowdClips) {
 export function bakePoseTexture() {
   const textureWidth = peopleConstant22 * 3;
   const texels = new Float32Array(textureWidth * totalPoseFrames * 4);
-  const boneMatrices = [];
+  const boneMatrices: Matrix4[] = [];
   const identity = new Matrix4();
   const scratch = new Matrix4();
   const combined = new Matrix4();
   const figure = new PosedPerson(
     {
-      set(boneIndex, matrix) {
+      set(boneIndex: number, matrix: Matrix4) {
         boneMatrices[boneIndex] = matrix;
       },
     },
@@ -838,7 +838,7 @@ export function bakePoseTexture() {
     },
   );
   const footPoint = new Vector3();
-  const writeMatrix = (frame, bone, matrix) => {
+  const writeMatrix = (frame: number, bone: number, matrix: Matrix4) => {
     const elements = matrix.elements;
     for (let row = 0; row < 3; row++) {
       const offset = (frame * textureWidth + bone * 3 + row) * 4;
@@ -848,7 +848,7 @@ export function bakePoseTexture() {
       texels[offset + 3] = elements[row + 12];
     }
   };
-  const rotateAbout = (out, pivot, pitch, yaw = 0) =>
+  const rotateAbout = (out: Matrix4, pivot: number[], pitch: number, yaw = 0) =>
     out
       .makeTranslation(pivot[0], pivot[1], pivot[2])
       .multiply(scratch.makeRotationFromEuler(new Euler((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0, 'YXZ')))

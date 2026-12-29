@@ -4,7 +4,7 @@ import { buildPersonMesh } from '../../body.ts';
 import { bodyColorSlot } from '../../mesh-builder.ts';
 
 /** добавляет к общей модели вершины другой одежды, они видны только с её признаком */
-const addOptionalPart = (combined, options, part) => {
+const addOptionalPart = (combined: SkinMeshBuilder, options, part) => {
   const model = buildPersonMesh(options, 0);
   const baseVertexCount = combined.positions.length / 3;
   const keptVertices = [];
@@ -36,7 +36,7 @@ const addOptionalPart = (combined, options, part) => {
 };
 
 /** одна модель на всех: со всеми вещами сразу, лишние прячет шейдер. Вблизи (level 0) ещё и крупные вещи */
-export function buildCombinedPerson(level) {
+export function buildCombinedPerson(level: number) {
   const partOptions = {
     opts: 1,
     wear: 'zip',
@@ -68,7 +68,7 @@ export function buildCombinedPerson(level) {
     },
     {
       b: accessoryOptionIds.hat,
-      keepsVertex: (material) => material == bodyColorSlot.hat,
+      keepsVertex: (material: number) => material == bodyColorSlot.hat,
     },
   );
   addOptionalPart(
@@ -80,7 +80,7 @@ export function buildCombinedPerson(level) {
     },
     {
       b: accessoryOptionIds.longh,
-      keepsVertex: (material) => material == bodyColorSlot.hair,
+      keepsVertex: (material: number) => material == bodyColorSlot.hair,
     },
   );
   addOptionalPart(
@@ -91,7 +91,7 @@ export function buildCombinedPerson(level) {
     },
     {
       b: accessoryOptionIds.coat,
-      keepsVertex: (material, unusedBone, height) => material == bodyColorSlot.top && height < 1.06,
+      keepsVertex: (material: number, unusedBone, height: number) => material == bodyColorSlot.top && height < 1.06,
     },
   );
   combined.optionId = 0;

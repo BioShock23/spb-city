@@ -275,7 +275,7 @@ export const polivkaScene = {
     const scrubBubble = createThoughtSign(stage, 'Спинку потереть?', 2.8);
     const steamBubble = createThoughtSign(stage, 'С лёгким паром!', 2.6);
     return {
-      tick(clock, dt) {
+      tick(clock: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         clock = loopTime(clock, 29);
         const time = Math.max(0, clock);

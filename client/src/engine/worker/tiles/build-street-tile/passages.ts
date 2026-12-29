@@ -37,7 +37,7 @@ export function addPassages({ tile, originX, originY, ground }) {
 }
 
 /** цвет стен арки: приглушённый цвет дома */
-function passageWallColor(buildingIndex) {
+function passageWallColor(buildingIndex: number) {
   return buildingIndex < 0 ||
     ([4, 5, 7, 9].includes(workerCityState.workerCity.buildings.style[buildingIndex]) &&
       !workerCityState.workerCity.buildings.wallColorIndex[buildingIndex])
@@ -47,5 +47,5 @@ function passageWallColor(buildingIndex) {
         workerCityState.workerCity.buildings.style[buildingIndex] == 10 ? 6 : workerCityState.workerCity.buildings.style[buildingIndex],
         hash01(buildingIndex, 1),
         workerCityState.workerCity.buildings.flags[buildingIndex] & 1,
-      ).map((channel, channelIndex) => channel * 0.62 + [72, 65, 52][channelIndex]);
+      ).map((channel: number, channelIndex: number) => channel * 0.62 + [72, 65, 52][channelIndex]);
 }

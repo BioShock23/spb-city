@@ -13,14 +13,14 @@ const ROOF_PROBE_CELL = 40;
 /** функция высоты соседних домов в точке возле дома */
 export function makeNeighbourHeightProbe(buildingIndex) {
   const buildings = workerCityState.workerCity.buildings;
-  const forEachCell = (box, visit) => {
+  const forEachCell = (box: number[], visit) => {
     for (let gx = Math.floor(box[0] / ROOF_PROBE_CELL); gx <= Math.floor(box[2] / ROOF_PROBE_CELL); gx++) {
       for (let gy = Math.floor(box[1] / ROOF_PROBE_CELL); gy <= Math.floor(box[3] / ROOF_PROBE_CELL); gy++) {
         visit(gx * 4099 + gy);
       }
     }
   };
-  const paddedBounds = (index, pad) => {
+  const paddedBounds = (index, pad: number) => {
     let minX = 1000000000;
     let minY = 1000000000;
     let maxX = -1000000000;
@@ -55,7 +55,7 @@ export function makeNeighbourHeightProbe(buildingIndex) {
       total += count;
     }
     const filled = new Uint32Array(total);
-    forEachEntry((key, index) => {
+    forEachEntry((key, index: number) => {
       const offset = slots.get(key);
       entries[offset + filled[offset]++] = index;
     });
@@ -85,7 +85,7 @@ export function makeNeighbourHeightProbe(buildingIndex) {
       blockers.push([box, buildingRings(other), buildings.heightQuarters[other] / 4]);
     }
   }
-  return (x, y) => {
+  return (x: number, y: number) => {
     let highest = 0;
     for (const [box, rings, height] of blockers) {
       if (height <= highest || x < box[0] || x > box[2] || y < box[1] || y > box[3]) {
@@ -107,7 +107,7 @@ export function makeNeighbourHeightProbe(buildingIndex) {
   };
 }
 
-export const isEdgeBlocked = (isCovered, ring, edgeStart) => {
+export const isEdgeBlocked = (isCovered, ring, edgeStart: number) => {
   const j = (edgeStart + 2) % ring.length;
   const dx = ring[j] - ring[edgeStart];
   const dy = ring[j + 1] - ring[edgeStart + 1];
@@ -122,12 +122,12 @@ export const isEdgeBlocked = (isCovered, ring, edgeStart) => {
 };
 
 /** делит стену на участки по значению прикрытия снаружи */
-export const splitEdgeByCover = (coverProbe, ring, edgeStart) => {
+export const splitEdgeByCover = (coverProbe, ring, edgeStart: number) => {
   const j = (edgeStart + 2) % ring.length;
   const dx = ring[j] - ring[edgeStart];
   const dy = ring[j + 1] - ring[edgeStart + 1];
   const edgeLength = vectorLength(dx, dy) || 1;
-  const isCoveredAt = (t) =>
+  const isCoveredAt = (t: number) =>
     coverProbe(ring[edgeStart] + dx * t + (dy / edgeLength) * 0.5, ring[edgeStart + 1] + dy * t - (dx / edgeLength) * 0.5) > 0;
   const samples = [0.03, 0.27, 0.5, 0.73, 0.97].map(isCoveredAt);
   if (samples.every((sample) => sample == samples[0])) {
@@ -178,7 +178,7 @@ export const splitEdgeByCover = (coverProbe, ring, edgeStart) => {
 };
 
 /** материал первого этажа по близости улицы перед стеной */
-export const streetFrontKind = (ring, edgeStart, roadSegments) => {
+export const streetFrontKind = (ring, edgeStart: number, roadSegments) => {
   const j = (edgeStart + 2) % ring.length;
   const midX = (ring[edgeStart] + ring[j]) / 2;
   const midY = (ring[edgeStart + 1] + ring[j + 1]) / 2;
@@ -198,7 +198,7 @@ const SHOPPING_STREETS =
 
 let shoppingStreetCache = null;
 
-export const shopfrontKind = (buildingIndex, buildingStyle, frontKind) => {
+export const shopfrontKind = (buildingIndex: number, buildingStyle: number, frontKind: number) => {
   if (frontKind != 4 || buildingStyle > 1 || workerCityState.workerCity.buildings.noShops[buildingIndex]) {
     return frontKind;
   }
@@ -218,7 +218,7 @@ export const CORNER_TURRET_RADIUS = 2.5;
 export const CORNER_TURRET_MARGIN = 3.3;
 
 /** ищет парадный угол двух уличных стен для башенки */
-export function findTurretCorner(buildingIndex, ring, height, roadSegments, isCovered) {
+export function findTurretCorner(buildingIndex: number, ring, height: number, roadSegments, isCovered) {
   const buildings = workerCityState.workerCity.buildings;
   const pointCount = ring.length;
   if (
@@ -255,7 +255,7 @@ export function findTurretCorner(buildingIndex, ring, height, roadSegments, isCo
       isEdgeBlocked(isCovered, ring, i) ||
       isEdgeBlocked(isCovered, ring, j) ||
       (buildings.arch.get(buildingIndex) || []).some(
-        (arch) => (arch[0] == i / 2 && arch[1] > lengthA - 6) || (arch[0] == j / 2 && arch[1] < 6),
+        (arch: number[]) => (arch[0] == i / 2 && arch[1] > lengthA - 6) || (arch[0] == j / 2 && arch[1] < 6),
       )
     ) {
       continue;
@@ -274,7 +274,7 @@ export function findTurretCorner(buildingIndex, ring, height, roadSegments, isCo
   return -1;
 }
 
-export const cornerTurretCenter = (ring, edgeStart) => {
+export const cornerTurretCenter = (ring, edgeStart: number) => {
   const pointCount = ring.length;
   const j = (edgeStart + 2) % pointCount;
   const k = (edgeStart + 4) % pointCount;
@@ -286,7 +286,7 @@ export const cornerTurretCenter = (ring, edgeStart) => {
   return [ring[j] - (bisectX / bisectLength) * 1.1, ring[j + 1] - (bisectY / bisectLength) * 1.1];
 };
 
-export const appendRoofCaps = (mesh, originX, originY) => {
+export const appendRoofCaps = (mesh, originX: number, originY: number) => {
   const firstIndex = mesh.indices.length;
   for (const [rings, roofY, color, material] of buildingsState.roofCapture) {
     for (const polygon of clipToPolygons(
@@ -294,7 +294,7 @@ export const appendRoofCaps = (mesh, originX, originY) => {
       rings.map((ring) => toClipperPath(ring, originX, originY)),
       [],
     )) {
-      triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, roofY, -y, material + 64, 0, 1, 0, ...color, x % 1000, y % 1000, 240));
+      triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, roofY, -y, material + 64, 0, 1, 0, ...color, x % 1000, y % 1000, 240));
     }
   }
   return [firstIndex, mesh.indices.length];

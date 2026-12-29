@@ -38,7 +38,7 @@ const busyStreetBoost = {
   'Каменноостровский проспект': 1.25,
 };
 
-const busynessAt = (city, x, y) => {
+const busynessAt = (city, x: number, y) => {
   const mix = usageAround(city, x, y);
   return (
     Math.max(0.035, Math.min(1, mix.pop / 1.5)) *
@@ -84,7 +84,7 @@ export const walkerWeight = (city, road) => {
 };
 
 /** порциями строит таблицу случайных мест появления */
-function* buildSpawnSampler(roads, x, y, radius, weightOf, nearRadius, buffers) {
+function* buildSpawnSampler(roads, x: number, y: number, radius: number, weightOf, nearRadius: number, buffers) {
   const segmentRoads = buffers.r;
   segmentRoads.length = 0;
   let table = buffers.a;
@@ -161,7 +161,7 @@ function* buildSpawnSampler(roads, x, y, radius, weightOf, nearRadius, buffers) 
 }
 
 /** пересчитывает раз в секунду таблицу мест появления */
-export function createSpawnSampler(radius, weightOf, nearRadius) {
+export function createSpawnSampler(radius: number, weightOf, nearRadius?) {
   let current = null;
   let job = null;
   let timer = 0;
@@ -169,7 +169,7 @@ export function createSpawnSampler(radius, weightOf, nearRadius) {
     r: [],
     a: new Float64Array(2048),
   }));
-  const updateSampler = (dt, roads, x, y, budgetMs = 2) => {
+  const updateSampler = (dt: number, roads, x: number, y: number, budgetMs = 2) => {
     if (!job && ((timer -= dt) < 0 || !current)) {
       timer = 1;
       job = buildSpawnSampler(
@@ -197,7 +197,7 @@ export function createSpawnSampler(radius, weightOf, nearRadius) {
   return updateSampler;
 }
 
-export const crowdFactor = (kind, conditions) =>
+export const crowdFactor = (kind: string, conditions) =>
   (1 - (1 - crowdDamping.night) * Math.min(1, conditions.night)) *
   (1 - (1 - crowdDamping[kind].win) * Math.min(1, conditions.win || 0)) *
   (1 - (1 - crowdDamping[kind].wet) * Math.min(1, (conditions.wet || 0) * 1.6));

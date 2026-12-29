@@ -19,12 +19,12 @@ export const createPeople = (game, { pools, crowd: drawnCrowd, car, guests = () 
   const dodge = createDodge({ ...shared, car });
   const { panic, calm, step: stepPanic } = createPanic(shared);
 
-  const hitBody = (target, dir, force) => {
+  const hitBody = (target, dir: number[], force: number) => {
     bodies.shove(target.body, dir, force);
     if (now() - target.body.since > VOLLEY) blood.splatter(target, dir, 3);
   };
 
-  const knockDown = (target, dir, force) => {
+  const knockDown = (target, dir: number[], force: number) => {
     const { man, kind } = target;
     const state = bodies.lay(target, dir, running.get(man)?.walk ?? man.appearance?.walkClip);
     if (kind === 'crowd') {
@@ -44,13 +44,13 @@ export const createPeople = (game, { pools, crowd: drawnCrowd, car, guests = () 
 
   return {
     trace: targets.trace,
-    hit(target, dir, force = 2) {
+    hit(target, dir: number[], force = 2) {
       if (target.kind === 'player' || target.grazed) blood.splatter(target, dir, 3);
       else if (target.body) hitBody(target, dir, force);
       else knockDown(target, dir, force);
     },
     /** Роняет человека уличной сцены, в которого попал кто-то другой. */
-    fell(man, dir, force = 2) {
+    fell(man, dir: number[], force = 2) {
       const target = !fallen.has(man) && targets.find(man);
       if (target) knockDown(target, dir, force);
     },

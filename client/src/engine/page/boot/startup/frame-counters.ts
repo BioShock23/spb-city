@@ -27,7 +27,7 @@ function frameFlags(loading, pacing, governorState) {
 }
 
 /** раз в 450 мс пересчитывает счётчики кадров и замечает смену размера окна */
-export function countFrame(loading, pacing, elapsed) {
+export function countFrame(loading, pacing, elapsed: number) {
   frameCounters.frameCount++;
   frameCounters.elapsedMs += elapsed;
   if (frameCounters.elapsedMs > 450) {

@@ -15,7 +15,7 @@ export const createShooting = ({ game, weapon, health, squad, wanted, onWound, o
 
   return {
     /** target.id есть только у другого игрока: его ранит его же игра. */
-    shoot(cop, target, distance) {
+    shoot(cop, target, distance: number) {
       const from = squad.muzzle(cop.slot, cop);
       const chest = [target.x, target.eyes - 0.35, -target.y];
       const lucky = Math.random() < hitChance(wanted.state.level, distance, target.speed);

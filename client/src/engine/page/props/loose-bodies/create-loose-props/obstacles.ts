@@ -46,7 +46,7 @@ export function createObstacles({ context, physics, playImpact, activity }) {
     physics.people[physics.people.count++] = person;
     return person;
   };
-  const addVehicle = (x, y, yaw, speed, height, busHalfLength, owner = null) => {
+  const addVehicle = (x, y: number, yaw: number, speed: number, height: number, busHalfLength: number, owner = null) => {
     const vehicle = nextKinematicVehicle();
     vehicle.owner = owner;
     vehicle.x = x;
@@ -63,7 +63,7 @@ export function createObstacles({ context, physics, playImpact, activity }) {
     vehicle.cabinHeight = busHalfLength ? 3 : 1.44;
     vehicle.reachSq = (vehicle.halfLength + 1.2) ** 2 + 2;
   };
-  const playerTouch = (body, speed) => {
+  const playerTouch = (body, speed: number) => {
     player.drag = Math.min(1, (player.drag || 0) + Math.min(0.5, body.bodyType.mass * 0.012));
     if (!body.lastTouchTime || physics.time - body.lastTouchTime > 0.35) {
       body.lastTouchTime = physics.time;
@@ -73,7 +73,7 @@ export function createObstacles({ context, physics, playImpact, activity }) {
       }
     }
   };
-  const isNear = (x, y, radius) => {
+  const isNear = (x: number, y: number, radius: number) => {
     const dx = x - player.x;
     const dy = y - player.y;
     return dx * dx + dy * dy < radius * radius;

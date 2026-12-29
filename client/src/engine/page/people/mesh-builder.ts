@@ -2,12 +2,12 @@
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { clampUnit } from '../../shared/math/scalar.ts';
 
-export const smoothStep = (edge0, edge1, x) => {
+export const smoothStep = (edge0: number, edge1: number, x: number) => {
   const t = clampUnit((x - edge0) / (edge1 - edge0));
   return t * t * (3 - 2 * t);
 };
 
-export const gaussianBump = (distance, width) => Math.exp(-(distance / width) * (distance / width));
+export const gaussianBump = (distance: number, width: number) => Math.exp(-(distance / width) * (distance / width));
 
 export const peopleConstant22 = 22;
 
@@ -68,14 +68,14 @@ export class SkinMeshBuilder {
     this.indices = [];
     this.optionId = 0;
   }
-  addVertex(point, normal, colorSlot, material, occlusion, bone) {
+  addVertex(point, normal, colorSlot: number, material: number, occlusion: number, bone) {
     this.positions.push(point[0], point[1], point[2]);
     this.normals.push(normal[0], normal[1], normal[2]);
     this.paint.push(colorSlot, material, occlusion, this.optionId);
     this.b.push(bone[0], bone[1], bone[2]);
     return this.positions.length / 3 - 1;
   }
-  skin(rings, colorSlot, material, bone, { capStart, capEnd, ao: occlusion = 1, open: isOpen } = {}) {
+  skin(rings, colorSlot: number, material: number, bone: number[], { capStart, capEnd, ao: occlusion = 1, open: isOpen } = {}) {
     const sides = rings[0].length;
     const ringCount = rings.length;
     const hasBoneFn = typeof bone == 'function';
@@ -178,7 +178,7 @@ export class SkinMeshBuilder {
     }
     return this;
   }
-  box(x, y, z, width, height, depth, colorSlot, material, bone, occlusion = 1) {
+  box(x: number, y: number, z: number, width: number, height: number, depth: number, colorSlot: number, material: number, bone: number[], occlusion = 1) {
     const getBone = typeof bone == 'function' ? bone : () => bone;
     const faces = [
       [
@@ -233,8 +233,8 @@ export class SkinMeshBuilder {
     }
     return this;
   }
-  tube(path, colorSlot, material, bone, sides = 5, occlusion = 1) {
-    const rings = path.map((node, i) => {
+  tube(path, colorSlot: number, material: number, bone: number[], sides = 5, occlusion = 1) {
+    const rings = path.map((node: number[], i: number) => {
       const previous = path[Math.max(0, i - 1)];
       const next = path[Math.min(path.length - 1, i + 1)];
       let tangent = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
@@ -275,7 +275,7 @@ export class SkinMeshBuilder {
       ao: occlusion,
     });
   }
-  blob(x, y, z, radiusX, radiusY, radiusZ, colorSlot, material, bone, sides = 8, stacks = 4, occlusion = 1) {
+  blob(x: number, y: number, z: number, radiusX: number, radiusY: number, radiusZ: number, colorSlot: number, material: number, bone: number[], sides = 8, stacks = 4, occlusion = 1) {
     const rings = [];
     for (let i = 0; i <= stacks; i++) {
       const polar = 0.12 + (i / stacks) * (Math.PI - 0.24);
@@ -288,7 +288,7 @@ export class SkinMeshBuilder {
       ao: occlusion,
     });
   }
-  wheel(x, y, z, radius, width, colorSlot, material, bone, segments = 10) {
+  wheel(x: number, y: number, z: number, radius: number, width: number, colorSlot: number, material: number, bone: number[], segments = 10) {
     const rings = [
       [radius * 0.7, -width / 2],
       [radius, -width / 2],
@@ -312,7 +312,7 @@ export class SkinMeshBuilder {
   }
 }
 
-export const makeSuperellipseRing = (y, centerX, centerZ, radiusX, radiusZ, sides = 12, squareness = 2) => {
+export const makeSuperellipseRing = (y: number, centerX: number, centerZ: number, radiusX: number, radiusZ: number, sides = 12, squareness = 2) => {
   const ring = [];
   const exponent = 2 / squareness;
   for (let i = 0; i < sides; i++) {
@@ -332,16 +332,16 @@ export const makeSuperellipseRing = (y, centerX, centerZ, radiusX, radiusZ, side
 export const makeSpline = (keys) => {
   const keyCount = keys.length;
   const columnCount = keys[0].length;
-  const slopes = keys.map((row, i) =>
-    row.map((cell, column) => {
+  const slopes = keys.map((row, i: number) =>
+    row.map((cell, column: number) => {
       const previous = keys[Math.max(0, i - 1)];
       const next = keys[Math.min(keyCount - 1, i + 1)];
       return column ? (next[column] - previous[column]) / (next[0] - previous[0]) : 0;
     }),
   );
-  const result = [];
+  const result: number[] = [];
   let lastX = NaN;
-  return (x) => {
+  return (x: number) => {
     if (x === lastX) {
       return result;
     }

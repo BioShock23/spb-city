@@ -18,7 +18,7 @@ const STILL = 0.001;
 const createFollower = () => {
   let [value, speed] = [0, 0];
   return {
-    pull(goal, [frequency, damping], dt) {
+    pull(goal: number, [frequency, damping], dt: number) {
       speed += (frequency ** 2 * (goal - value) - 2 * damping * frequency * speed) * dt;
       value += speed * dt;
     },
@@ -41,12 +41,12 @@ export const createBenchMotion = () => {
 
   return {
     /** cursor: курсор от середины экрана, от -1 до 1. */
-    step(dt, open, cursor) {
+    step(dt: number, open: boolean, cursor) {
       active ||= open;
       if (!active) return;
       time += dt;
       const pace = open ? RAISE : LOWER;
-      advance(dt, (tick) => {
+      advance(dt, (tick: number) => {
         for (const [name, part] of Object.entries(parts)) part.pull(Number(open), pace[name], tick);
         for (const i of [0, 1]) lean[i] += ((open ? cursor[i] : 0) - lean[i]) * FOLLOW.rate * tick;
       });
@@ -59,8 +59,8 @@ export const createBenchMotion = () => {
       if (!active) return carried;
       const [at, pitch, yaw, roll] = [parts.at.value, parts.pitch.value, parts.yaw.value, parts.roll.value];
       const breath = Math.sin(time * 1.7);
-      const between = (from, to, share) => from + (to - from) * share;
-      const [x, y, z] = carried.at.map((value, i) => between(value, LOOK.at[i], at));
+      const between = (from: number, to: number, share: number) => from + (to - from) * share;
+      const [x, y, z] = carried.at.map((value: number, i: number) => between(value, LOOK.at[i], at));
       return {
         at: [x, y - DIP * 4 * at * (1 - at) + BREATH.lift * breath * at, z],
         turn: [

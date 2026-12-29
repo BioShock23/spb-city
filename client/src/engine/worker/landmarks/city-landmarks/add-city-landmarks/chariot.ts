@@ -3,7 +3,7 @@ import { monumentBronze } from './colors.ts';
 
 /** готовит функцию, которая ставит колесницу с упряжкой и возницей */
 export function createChariotBuilder(mesh) {
-  return (x, y, turn, frontX, baseY, horseCount, scale, style = {}) => {
+  return (x, y, turn, frontX: number, baseY: number, horseCount: number, scale: number, style = {}) => {
     mesh.at(x, y, turn);
     for (let i = 0; i < horseCount; i++) {
       mesh.horse(

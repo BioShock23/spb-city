@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { DataTexture, Matrix4, Vector4 } from 'three';
 
-const makePixelTexture = (r, g, b, a) => {
+const makePixelTexture = (r: number, g: number, b: number, a: number) => {
   const texture = new DataTexture(new Uint8Array([r, g, b, a]), 1, 1);
   texture.needsUpdate = true;
   return texture;

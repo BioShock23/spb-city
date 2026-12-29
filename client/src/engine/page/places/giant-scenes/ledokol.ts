@@ -70,7 +70,7 @@ export const ledokolScene = {
           [sectionX - (sectionX > 20 ? 2 : 0), 0.7, keelHalfWidth * 1.25],
           [sectionX - (sectionX > 20 ? 3.4 : sectionX > 10 ? 1.5 : 0), -2, keelHalfWidth],
         ]);
-        loftRings(shipBuilder, hullRings, (share, angle, point) => (point[1] < 1.2 ? blackPaint : hullRed));
+        loftRings(shipBuilder, hullRings, (share, angle, point: number[]) => (point[1] < 1.2 ? blackPaint : hullRed));
         shipBuilder.loft(
           hullProfile.map(([deckX, deckWidth, deckY]) => [
             [deckX, deckY - 0.8, -deckWidth * 0.96],
@@ -355,7 +355,7 @@ export const ledokolScene = {
         ),
       ),
     );
-    const buildDuck = (builder, bodyColor, headColor, size) => {
+    const buildDuck = (builder, bodyColor, headColor, size: number) => {
       const beakColor = linearColor('#e8801a', 0.1);
       loftRings(
         builder,
@@ -369,7 +369,7 @@ export const ledokolScene = {
         ].map(([bodyZ, bodyY, bodyRadius]) =>
           ellipseRing([0, bodyY * size, bodyZ * size], [bodyRadius * size, 0, 0], [0, bodyRadius * size * 0.85, 0], 10),
         ),
-        (share, angle, point) => (point[1] > 0.5 * size && share < 0.8 ? linearColor('#6b5236') : bodyColor),
+        (share: number, angle, point: number[]) => (point[1] > 0.5 * size && share < 0.8 ? linearColor('#6b5236') : bodyColor),
       );
       addTubePath(
         builder,
@@ -468,13 +468,13 @@ export const ledokolScene = {
     const unusedIndices = [0, 1, 2, 3, 4, 5, 6, 7];
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = clock % 36;
         const RAM_PERIOD = 2.25;
         const ramIndex = Math.floor(cycle / RAM_PERIOD);
         const ramShare = fract(cycle / RAM_PERIOD);
-        const ramStop = (ramNumber) => -46 + 11.5 * ramNumber;
+        const ramStop = (ramNumber: number) => -46 + 11.5 * ramNumber;
         const shipOffset =
           cycle < 9
             ? lerp(ramStop(ramIndex), ramStop(ramIndex + 1), smoothStepPose(ramShare, 0, 0.72))
@@ -610,7 +610,7 @@ export const ledokolScene = {
           scale: 1,
         });
         const ramTime = cycle > RAM_PERIOD && cycle < 11.25 ? fract(cycle / RAM_PERIOD) * RAM_PERIOD : 9;
-        const duckHop = (hopIndex) => {
+        const duckHop = (hopIndex: number) => {
           const hopTime = ramTime - 0.04 * hopIndex;
           return hopTime > 0 ? Math.max(0, (hopIndex ? 4.2 : 3) * hopTime - 4.9 * hopTime * hopTime) : 0;
         };

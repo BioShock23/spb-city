@@ -52,7 +52,7 @@ export function addGrassSlope({
 
 /** гранитная стенка берега, у нулевой высоты добавлена полоса асфальта */
 export function createBankWall({ ax, bx, edgeLength, ay, by, groundMesh, bankVertex, waterNormal, graniteColor, nx, ny }) {
-  return (from, to, topY) => {
+  return (from: number, to: number, topY) => {
     if (to - from < 0.05) {
       return;
     }
@@ -92,7 +92,7 @@ export function createParapet({
   graniteColor,
   tile,
 }) {
-  return (ax, ay, bx, by, span) => {
+  return (ax: number, ay: number, bx: number, by: number, span: number) => {
     const thickness = bankKind == 2 ? 0.42 : 0.5;
     const height = bankKind == 2 ? 1.05 : 0.35;
     parapetSegments.push(ax + originX, ay + originY, bx + originX, by + originY, thickness, bankKind == 3 ? 1.2 : height, nx, ny);
@@ -142,8 +142,8 @@ export function addWaterStairs({ bx, ax, edgeLength, by, ay, nx, ny, graniteColo
   const dirY = (by - ay) / edgeLength;
   const middle = edgeLength / 2;
   const angle = Math.atan2(dirY, dirX);
-  const pointAt = (along, out) => [ax + dirX * along + nx * out, ay + dirY * along + ny * out];
-  const addStone = (along, out, baseY, halfLength, halfWidth, height, color = graniteColor) => {
+  const pointAt = (along: number, out: number) => [ax + dirX * along + nx * out, ay + dirY * along + ny * out];
+  const addStone = (along: number, out: number, baseY: number, halfLength: number, halfWidth: number, height: number, color = graniteColor) => {
     const point = pointAt(along, out);
     if (baseY == -4 && along == middle) {
       stairSpots.push(point[0] + originX, point[1] + originY, nx, ny);

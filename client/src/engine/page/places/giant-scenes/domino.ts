@@ -37,7 +37,7 @@ export const dominoScene = {
     const once = createOnceTrigger();
     const TREE_COUNT = 13;
     const treeHeights = [...Array(TREE_COUNT)].map((unusedTree, sizeIndex) => 1.9 * Math.pow(1.205, sizeIndex));
-    const treePositions = [];
+    const treePositions: number[] = [];
     let nextX = -31;
     for (let placeIndex = 0; placeIndex < TREE_COUNT; placeIndex++) {
       treePositions.push(nextX);
@@ -99,7 +99,7 @@ export const dominoScene = {
                 }
                 return ring;
               }),
-              (share) => [...lerpColor(needleColors[1], needleColors[0], share), 0],
+              (share: number) => [...lerpColor(needleColors[1], needleColors[0], share), 0],
             );
             loftRings(
               treeBuilder,
@@ -232,7 +232,7 @@ export const dominoScene = {
     const crashTime = fallTimes[TREE_COUNT - 1] + 1.42;
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = time < 0 ? 0 : time % 31;
         const riseStart = crashTime + 7.5;

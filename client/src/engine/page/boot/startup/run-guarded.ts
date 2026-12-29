@@ -2,7 +2,7 @@
 const reportedErrors = {};
 
 /** сбой одной системы не останавливает кадр, в консоль он попадает один раз */
-export function runGuarded(label, action) {
+export function runGuarded(label: string, action) {
   try {
     action();
   } catch (error) {

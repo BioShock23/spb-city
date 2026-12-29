@@ -311,7 +311,7 @@ function addLavraTowers(mesh) {
       const cornerAngle = (i * Math.PI) / 4;
       const faceRadius = radius * 0.945;
       const halfWindow = radius * 0.2;
-      const facePoint = (across, pointY, outset) => [
+      const facePoint = (across: number, pointY, outset: number) => [
         cos * (faceRadius + outset) - sin * across,
         pointY,
         sin * (faceRadius + outset) + cos * across,
@@ -591,7 +591,7 @@ function addWesternDiameterDetails(mesh, sections) {
       const heading = Math.atan2(dy, dx) / DEG_TO_RAD;
       mesh.at(midX, midY, heading);
       const halfLength = segmentLength / 2 + 0.05;
-      const addSidePanel = (fromY, toY, color, depth) => {
+      const addSidePanel = (fromY: number, toY: number, color: number[], depth: number) => {
         for (const face of [1, -1]) {
           const z = depth + face * 0.05;
           mesh.face(
@@ -622,7 +622,7 @@ function addWesternDiameterDetails(mesh, sections) {
           const point = [deckY + 9.4 * (1 - (1 - t) ** 1.6), -4.8 * t ** 2.3];
           if (previous) {
             const thickness = 0.18 - 0.017 * k;
-            const sideQuad = (dy, dz) => [
+            const sideQuad = (dy: number, dz: number) => [
               [lampX - thickness, previous[0] + dy, previous[1] + dz],
               [lampX + thickness, previous[0] + dy, previous[1] + dz],
               [lampX + thickness, point[0] + dy, point[1] + dz],
@@ -696,7 +696,7 @@ const squareGroveRects = [
   [352, -9603, 376, -9575],
 ];
 
-const pickTreeSeed = (isConifer, random) => {
+const pickTreeSeed = (isConifer, random: number) => {
   for (let i = 0; i < 999; i++) {
     const seed = (random + i * 0.00437) % 1;
     const shade = (seed * 91.7) % 1;
@@ -708,8 +708,8 @@ const pickTreeSeed = (isConifer, random) => {
 };
 
 /** деревья, ряды и кусты Московской площади в плитке */
-export function plantMoscowSquare(plants, tileX, tileY, tileSize, isFree, hashAt) {
-  const isInTile = (x, y) => x >= tileX && x < tileX + tileSize && y >= tileY && y < tileY + tileSize;
+export function plantMoscowSquare(plants: number[], tileX: number, tileY: number, tileSize: number, isFree, hashAt) {
+  const isInTile = (x: number, y: number) => x >= tileX && x < tileX + tileSize && y >= tileY && y < tileY + tileSize;
   for (const [x0, y0, x1, y1] of squareGroveRects) {
     if (!(x1 < tileX || x0 > tileX + tileSize || y1 < tileY || y0 > tileY + tileSize)) {
       for (let i = plants.length - 4; i >= 0; i -= 4) {
@@ -771,7 +771,7 @@ export function plantMoscowSquare(plants, tileX, tileY, tileSize, isFree, hashAt
   }
 }
 
-export function placeSquareFlowerbeds(flora, tileX, tileY, tileSize) {
+export function placeSquareFlowerbeds(flora, tileX: number, tileY: number, tileSize: number) {
   for (const [kind, x, y, angle = 0, carpetLength, carpetWidth] of flowerbeds) {
     if (x >= tileX && x < tileX + tileSize && y >= tileY && y < tileY + tileSize) {
       if (kind == 'carpet') {

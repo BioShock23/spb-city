@@ -9,7 +9,7 @@ const FRAME = 1 / 60;
 const LONG_STREET = [road(Array.from({ length: 41 }, (_, i) => [0, -1000 + i * 100]))];
 
 /** Игрок стоит, вокруг него count машин; рядом чужая разбитая и чужая припаркованная. */
-const standWithCars = async (count, options = {}) => {
+const standWithCars = async (count: number, options = {}) => {
   const stand = await createChaseStand({ level: 5, speed: 0, ...options });
   const [wreck, parked] = [{ x: 900, y: 900, vx: 0, vy: 0, w: 0, yaw: 0 }, { on: 1, x: 900, y: 950 }];
   stand.crash.bodies.push(wreck);
@@ -19,7 +19,7 @@ const standWithCars = async (count, options = {}) => {
   return { stand, bodies: stand.bodies(), wreck, parked };
 };
 
-const put = (body, x, y) => Object.assign(body, { x, y, vx: 0, vy: 0, w: 0 });
+const put = (body, x: number, y) => Object.assign(body, { x, y, vx: 0, vy: 0, w: 0 });
 
 const assertGone = ({ stand, wreck, parked }, body) => {
   assert.ok(!stand.bodies().includes(body));
@@ -164,7 +164,7 @@ test('Dismiss_ThenStillWanted_CarsComeAgainAfterPause', async () => {
 test('Hold_CarsMoving_StandWhilePausedAndContinueWithSameSpeed', async () => {
   // Arrange
   const { stand, bodies } = await standWithCars(2);
-  bodies.forEach((body, i) => Object.assign(body, { w: 0.2 + i }));
+  bodies.forEach((body, i: number) => Object.assign(body, { w: 0.2 + i }));
   const before = bodies.map(({ vx, vy, w }) => ({ vx, vy, w }));
 
   // Act
@@ -174,7 +174,7 @@ test('Hold_CarsMoving_StandWhilePausedAndContinueWithSameSpeed', async () => {
 
   // Assert
   assert.deepEqual(paused, [[0, 0, 0], [0, 0, 0]]);
-  bodies.forEach((body, i) => {
+  bodies.forEach((body, i: number) => {
     for (const name of ['vx', 'vy', 'w']) assert.ok(Math.abs(body[name] - before[i][name]) < 1e-6, `${name}: ${body[name]} вместо ${before[i][name]}`);
   });
 });

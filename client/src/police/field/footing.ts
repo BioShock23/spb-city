@@ -8,9 +8,9 @@ const STRIDE = 0.7;
 export const createFooting = (game) => {
   const known = new Map();
 
-  const standable = (x, y, height) => !game.isInsideBuilding(x, y) && !game.inSol(x, y) && game.ground(x, y, height + 1) !== null;
+  const standable = (x: number, y: number, height: number) => !game.isInsideBuilding(x, y) && !game.inSol(x, y) && game.ground(x, y, height + 1) !== null;
 
-  const isOpen = (column, row, height) => {
+  const isOpen = (column: number, row: number, height: number) => {
     const key = `${column}/${row}/${height > 2 ? 1 : 0}`;
     const before = known.get(key);
     if (before !== undefined) return before;
@@ -20,7 +20,7 @@ export const createFooting = (game) => {
     return answer;
   };
 
-  const isClear = ([x, y], [tx, ty], height) => {
+  const isClear = ([x, y], [tx, ty], height: number) => {
     const count = Math.ceil(Math.hypot(tx - x, ty - y) / STRIDE);
     for (let i = 1; i <= count; i++) if (!standable(x + ((tx - x) * i) / count, y + ((ty - y) * i) / count, height)) return false;
     return true;

@@ -2,9 +2,9 @@
 /** Случайность через переданный генератор random, чтобы бой можно было повторить. */
 export const createChance = (random) => ({
   random,
-  between: (low, high) => low + random() * (high - low),
+  between: (low: number, high: number) => low + random() * (high - low),
   side: () => (random() < 0.5 ? -1 : 1),
-  happens: (share) => random() < share,
+  happens: (share: number) => random() < share,
   pick: (list) => list[Math.floor(random() * list.length)],
   /** Точка внутри круга, все места равновероятны. */
   inside({ x, y, radius }, share = 1) {

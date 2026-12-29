@@ -24,7 +24,7 @@ export function createPrecipitationMeshes({ three, makeMaterial, scene }) {
   const precipitationNearUniform = {
     value: 0,
   };
-  const makeQuadGeometry = (vertexCount, fill) => {
+  const makeQuadGeometry = (vertexCount: number, fill) => {
     const vertices = new Float32Array(vertexCount * 4);
     fill(vertices);
     return new three.BufferGeometry().setAttribute('position', new three.BufferAttribute(vertices, 4));
@@ -39,7 +39,7 @@ export function createPrecipitationMeshes({ three, makeMaterial, scene }) {
       blendSrcAlpha: three.OneFactor,
       blendDstAlpha: three.OneFactor,
     };
-    const addHidden = (mesh, order) => {
+    const addHidden = (mesh, order: number) => {
       mesh.frustumCulled = false;
       mesh.renderOrder = order;
       mesh.visible = false;

@@ -2,7 +2,7 @@
 import { TAU } from './garland-builder.ts';
 
 /** разведённый мост со звёздами */
-const addDrawbridgeMotif = ({ addBulbLine, addStar }, height) => {
+const addDrawbridgeMotif = ({ addBulbLine, addStar }, height: number) => {
   for (const side of [1, -1]) {
     addBulbLine(
       [
@@ -61,7 +61,7 @@ const addDrawbridgeMotif = ({ addBulbLine, addStar }, height) => {
 };
 
 /** парусник на волнах */
-const addShipMotif = ({ addBulbLine, addStar }, height) => {
+const addShipMotif = ({ addBulbLine, addStar }, height: number) => {
   addBulbLine(
     [
       [0, height + 1.2, -4],
@@ -174,7 +174,7 @@ const addShipMotif = ({ addBulbLine, addStar }, height) => {
 };
 
 /** шпиль и снежинки по бокам */
-const addSpireMotif = ({ addBulbLine }, height) => {
+const addSpireMotif = ({ addBulbLine }, height: number) => {
   addBulbLine(
     [
       [0, height, -0.9],
@@ -220,7 +220,7 @@ const addSpireMotif = ({ addBulbLine }, height) => {
     ]) {
       for (let ray = 0; ray < 6; ray++) {
         const angle = (ray / 6) * TAU + Math.PI / 6;
-        const rayPoint = (distance, angleShift) => [
+        const rayPoint = (distance: number, angleShift: number) => [
           0,
           height + offsetY + Math.sin(angle + angleShift) * distance,
           side * alongZ + Math.cos(angle + angleShift) * distance,

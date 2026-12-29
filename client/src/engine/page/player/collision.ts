@@ -27,7 +27,7 @@ export const yardSegmentsByTile = new Map();
 
 export const segmentBuilders = new Map();
 
-export const wallSegmentsOf = (tileIndex) => {
+export const wallSegmentsOf = (tileIndex: number) => {
   const ready = wallSegmentsByTile.get(tileIndex);
   if (ready) {
     return ready;
@@ -42,7 +42,7 @@ export const wallSegmentsOf = (tileIndex) => {
   return step.value;
 };
 
-export const prepareWallSegments = (tileIndex, budgetMs = 2) => {
+export const prepareWallSegments = (tileIndex: number, budgetMs = 2) => {
   if (wallSegmentsByTile.has(tileIndex)) {
     return true;
   }
@@ -65,7 +65,7 @@ export const prepareWallSegments = (tileIndex, budgetMs = 2) => {
 };
 
 /** генератор отрезков: дома, арки, проходы, достопримечательности */
-function* buildWallSegments(tileIndex) {
+function* buildWallSegments(tileIndex: number) {
   const segments = [];
   if (!passagesByTile) {
     passagesByTile = new Map();
@@ -93,7 +93,7 @@ function* buildWallSegments(tileIndex) {
       nearbyPassages.push(...(passagesByTile.get(tileIndex + rowOffset * TILE_COLUMNS + columnOffset) || []));
     }
   }
-  const cutByPassages = (sourceSegments, ownPassage) => {
+  const cutByPassages = (sourceSegments, ownPassage?) => {
     let remaining = sourceSegments;
     let minX = 1000000000;
     let minY = 1000000000;
@@ -126,7 +126,7 @@ function* buildWallSegments(tileIndex) {
         const boxMaxX = Math.max(points[i], points[i + 2]) + margin;
         const boxMinY = Math.min(points[i + 1], points[i + 3]) - margin;
         const boxMaxY = Math.max(points[i + 1], points[i + 3]) + margin;
-        const touchesBox = (segment) =>
+        const touchesBox = (segment: number[]) =>
           (segment[0] > boxMinX || segment[2] > boxMinX) &&
           (segment[0] < boxMaxX || segment[2] < boxMaxX) &&
           (segment[1] > boxMinY || segment[3] > boxMinY) &&
@@ -169,7 +169,7 @@ function* buildWallSegments(tileIndex) {
             pieces.push(segment);
             continue;
           }
-          const pointAt = (t) => [segment[0] + (segment[2] - segment[0]) * t, segment[1] + (segment[3] - segment[1]) * t];
+          const pointAt = (t: number) => [segment[0] + (segment[2] - segment[0]) * t, segment[1] + (segment[3] - segment[1]) * t];
           const enterPoint = pointAt(enterT);
           const exitPoint = pointAt(exitT);
           if (enterT > 0.001) {
@@ -206,7 +206,7 @@ function* buildWallSegments(tileIndex) {
           const startY = buildings.pointY[pointIndex];
           const endX = buildings.pointX[nextPoint];
           const endY = buildings.pointY[nextPoint];
-          const arch = arches && arches.find((candidateArch) => candidateArch[0] == edgeNumber);
+          const arch = arches && arches.find((candidateArch: number[]) => candidateArch[0] == edgeNumber);
           edgeNumber++;
           if (arch) {
             const edgeLength = vectorLength(endX - startX, endY - startY);
@@ -270,7 +270,7 @@ const LEG_LIFT = 0.42;
 const JUMPABLE_TOP = 1.5;
 
 /** отодвигает круг от стен, возвращает точку и мешает ли низкая ограда; feetZ: высота ног в прыжке */
-export function pushOutOfWalls(x, y, radius, feetZ = -Infinity) {
+export function pushOutOfWalls(x: number, y: number, radius: number, feetZ = -Infinity) {
   let isAtLowFence = false;
   for (let pass = 0; pass < 3; pass++) {
     let wasPushed = false;
@@ -316,7 +316,7 @@ export function pushOutOfWalls(x, y, radius, feetZ = -Infinity) {
 
 let buildingHitTest;
 
-export function isInsideBuilding(x, y) {
+export function isInsideBuilding(x: number, y: number) {
   return (buildingHitTest ||= createBuildingHitTest(tileStreamingState.city.buildings))(x, y);
 }
 
@@ -325,7 +325,7 @@ let landmarkEdgesByRow = null;
 let indexedEdgeCount = -1;
 
 /** стены достопримечательностей в полосе точки */
-const landmarkEdgesNear = (y) => {
+const landmarkEdgesNear = (y: number) => {
   if (indexedEdgeCount !== collisionState.landmarkOutlines.length) {
     indexedEdgeCount = collisionState.landmarkOutlines.length;
     landmarkEdgesByRow = new Map();
@@ -349,7 +349,7 @@ const landmarkEdgesNear = (y) => {
   return landmarkEdgesByRow.get(Math.floor(y / 4)) || [];
 };
 
-export const isInsideLandmark = (x, y) => {
+export const isInsideLandmark = (x: number, y: number) => {
   let rightWinding = 0;
   let leftWinding = 0;
   if (collisionState.landmarkOutlines) {
@@ -369,7 +369,7 @@ export const isInsideLandmark = (x, y) => {
 };
 
 /** не пускает сквозь трамвай, в открытую дверь сажает */
-export function collideWithTrams(x, y) {
+export function collideWithTrams(x: number, y: number) {
   if (!streetTrafficState.trams || floodState.waterLevel > -0.2) {
     return [x, y];
   }
@@ -414,7 +414,7 @@ export function collideWithTrams(x, y) {
 }
 
 /** не пускает сквозь стоящие машины */
-export function collideWithParkedCars(previousX, previousY, x, y) {
+export function collideWithParkedCars(previousX: number, previousY: number, x: number, y: number) {
   const crashBlock = hooks.crash.block(x, y);
   if (crashBlock) {
     return crashBlock;

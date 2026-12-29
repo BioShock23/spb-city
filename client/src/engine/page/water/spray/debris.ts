@@ -109,7 +109,7 @@ export function createDebris({ prepareProto, addInstanced, player, isFloatable }
       piece.w = (rand() - 0.5) * 1.6;
     }
   };
-  const move = (dt, frame) => {
+  const move = (dt: number, frame: number) => {
     for (let i = 0; i < debris.length; i++) {
       const piece = debris[i];
       if ((frame + i) % 14 == 0) {
@@ -120,7 +120,7 @@ export function createDebris({ prepareProto, addInstanced, player, isFloatable }
       piece.a += piece.w * dt;
     }
   };
-  const draw = (waterLevel) => {
+  const draw = (waterLevel: number) => {
     for (let kind = 0; kind < 5; kind++) {
       const mesh = debrisMeshes[kind];
       const attributes = mesh.geometry.attributes;
@@ -139,7 +139,7 @@ export function createDebris({ prepareProto, addInstanced, player, isFloatable }
       mesh.userData.on = count > 0;
     }
   };
-  const step = (dt, waterLevel, frame) => {
+  const step = (dt: number, waterLevel: number, frame: number) => {
     if (!debris.length) {
       for (let i = 0; i < 42; i++) {
         debris.push({

@@ -7,12 +7,12 @@ export function addBolsheokhtinskyBridge(mesh) {
   const deckLevel = 3.6;
   mesh.at(4762, 402.5, -3.2);
   const panelCount = 17;
-  const topChord = (t) => deckLevel + 9.5 + 46.5 * t - 39 * t * t;
-  const bottomChord = (t) => deckLevel + 0.6 + 17.2 * Math.sin(Math.PI * t) ** 0.92;
+  const topChord = (t: number) => deckLevel + 9.5 + 46.5 * t - 39 * t * t;
+  const bottomChord = (t: number) => deckLevel + 0.6 + 17.2 * Math.sin(Math.PI * t) ** 0.92;
   for (const side of [1, -1]) {
     for (const flank of [1, -1]) {
       const trussZ = flank * 10.4;
-      const spanX = (t) => side * (26 + 136 * t);
+      const spanX = (t: number) => side * (26 + 136 * t);
       for (let i = 0; i < panelCount; i++) {
         const t = i / panelCount;
         const nextT = (i + 1) / panelCount;

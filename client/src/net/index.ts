@@ -42,7 +42,7 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
   let around = [];
   const watchPilot = createPilot(game, () => peers.own);
   let pilot = watchPilot.step(0);
-  const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)), reply: (shot) => link?.reply(shot) };
+  const send = { shoot: (shot) => link?.shoot(shot), harm: (left: number) => link?.harm(Math.ceil(left)), reply: (shot) => link?.reply(shot) };
   const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
   const felled = () => {
     fight.felled();
@@ -93,13 +93,13 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
     officers.clear();
   };
 
-  const checkClock = (now) => {
+  const checkClock = (now: number) => {
     if (now - state.pinged < (state.pings < QUICK_PINGS ? QUICK_PAUSE : PING_EVERY)) return;
     Object.assign(state, { pinged: now, pings: state.pings + 1 });
     link.ping();
   };
 
-  const report = (now) => {
+  const report = (now: number) => {
     const motion = self.report(now, clock.now());
     if (motion) link.move(motion);
   };
@@ -112,7 +112,7 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
   };
 
   const hearSlides = createSlides(game, (...sound) => footwork?.scrape(...sound));
-  const draw = (dt) => {
+  const draw = (dt: number) => {
     pilot = watchPilot.step(dt);
     around = peers.step(clock.now(), dt);
     const shown = around.filter(({ mode }) => mode !== 'plane');
@@ -125,7 +125,7 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
   };
 
   let previous = performance.now();
-  everyFrame((now) => {
+  everyFrame((now: number) => {
     const dt = Math.min(0.1, Math.max(0, now - previous) / 1000);
     previous = now;
     if (!link) {
@@ -177,6 +177,6 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
     /** Сам игрок в том же виде, что и остальные. */
     pilot: () => pilot,
     hurt: send.harm,
-    drawMap: (canvas, scale, edge) => drawPeers(canvas, game.player, secrecy.marks(game.player, clock.now()), scale, edge, battle ? Infinity : undefined),
+    drawMap: (canvas, scale: number, edge: number) => drawPeers(canvas, game.player, secrecy.marks(game.player, clock.now()), scale, edge, battle ? Infinity : undefined),
   };
 };

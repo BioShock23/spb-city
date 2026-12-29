@@ -13,7 +13,7 @@ beforeEach(async () => {
   ({ createRecoil } = await loadRecoil());
 });
 
-const track = (recoil, steps) => Array.from({ length: steps }, () => {
+const track = (recoil, steps: number) => Array.from({ length: steps }, () => {
   recoil.step(1 / 60);
   return [recoil.shift(), recoil.turn(), recoil.view()];
 });
@@ -45,7 +45,7 @@ test('Step_AfterShot_ReturnsToRest', () => {
 
 const peaks = (recoil, seconds = 0.5) => {
   const high = { shift: [0, 0, 0], turn: [0, 0, 0], view: [0, 0, 0], zoom: 0 };
-  const stronger = (a, b) => (Math.abs(b) > Math.abs(a) ? b : a);
+  const stronger = (a: number, b: number) => (Math.abs(b) > Math.abs(a) ? b : a);
   for (let i = 0; i < seconds * 240; i++) {
     recoil.step(1 / 240);
     high.shift = high.shift.map((value, axis) => stronger(value, recoil.shift()[axis]));
@@ -55,9 +55,9 @@ const peaks = (recoil, seconds = 0.5) => {
   }
   return high;
 };
-const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < Math.abs(expected) * 0.1 + 1e-9, `${actual} != ${expected}`);
+const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < Math.abs(expected) * 0.1 + 1e-9, `${actual} != ${expected}`);
 // Пружина с шагом 1/240 не дотягивает до заказанного размаха на 10-20 %
-const reaches = (actual, expected) => assert.ok(actual / expected > 0.75 && actual / expected <= 1, `${actual} != ${expected}`);
+const reaches = (actual: number, expected: number) => assert.ok(actual / expected > 0.75 && actual / expected <= 1, `${actual} != ${expected}`);
 const steadyRandom = () => (Math.random = () => 0.5);
 
 test('Nudge_GunAndView_ReachesRequestedPeaks', () => {
@@ -141,7 +141,7 @@ test('Shot_Series_MovesGunAsBefore', () => {
   // Arrange
   const recoil = createRecoil('rifle');
   const path = [];
-  const record = (steps) => {
+  const record = (steps: number) => {
     for (let i = 0; i < steps; i++) {
       recoil.step(1 / 60);
       path.push([recoil.shift(), recoil.turn(), recoil.view()]);

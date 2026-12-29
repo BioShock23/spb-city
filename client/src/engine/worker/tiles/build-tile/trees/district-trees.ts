@@ -10,7 +10,7 @@ export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPl
   const { boxes, bigCount } = collectNearBuildings(tile, originX, originY);
   if (bigCount > 2) {
     const lawns = greens.filter((green) => !green.hole && (green.kind == 2 || green.kind == 3));
-    const isInRing = (ring, x, y) => {
+    const isInRing = (ring, x: number, y: number) => {
       let inside = false;
       for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
         if (ring[i + 1] > y != ring[j + 1] > y && x < ((ring[j] - ring[i]) * (y - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]) {
@@ -93,14 +93,14 @@ export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPl
     }
   }
   if (isSleepingDistrict(originX + 250, originY + 250)) {
-    const valueNoise = (x, y) => {
+    const valueNoise = (x: number, y: number) => {
       const cellX = Math.floor(x);
       const cellY = Math.floor(y);
       const fracX = x - cellX;
       const fracY = y - cellY;
       const smoothX = fracX * fracX * (3 - 2 * fracX);
       const smoothY = fracY * fracY * (3 - 2 * fracY);
-      const corner = (du, dv) => hash01(cellX + du + 31, cellY + dv + 57);
+      const corner = (du: number, dv: number) => hash01(cellX + du + 31, cellY + dv + 57);
       return (
         (corner(0, 0) * (1 - smoothX) + corner(1, 0) * smoothX) * (1 - smoothY) +
         (corner(0, 1) * (1 - smoothX) + corner(1, 1) * smoothX) * smoothY
@@ -173,7 +173,7 @@ export function plantLotShrubs({ tile, trees, originX, originY, groundMask }) {
       }
     }
   }
-  const addShrub = (x, y) => {
+  const addShrub = (x: number, y: number) => {
     if (!(x <= originX || y <= originY || x >= originX + TILE_SIZE || y >= originY + TILE_SIZE)) {
       for (const [dx, dy] of [
         [0, 0],

@@ -21,12 +21,12 @@ export const paintClothAtlas = function* () {
   const context = canvas.getContext('2d', {
     willReadFrequently: true,
   });
-  const fillBox = (color, x, y, w, h) => {
+  const fillBox = (color, x: number, y: number, w: number, h: number) => {
     context.fillStyle = color;
     context.fillRect(x, y, w, h);
   };
   yield;
-  const drawBanner = (key, text, background, ink) => {
+  const drawBanner = (key: string, text: string, background: string, ink) => {
     const [x, y, w, h] = clothAtlasRects[key];
     fillBox(background, x, y, w, h);
     context.fillStyle = ink;

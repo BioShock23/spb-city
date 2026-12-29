@@ -4,7 +4,7 @@ import { vectorLength } from '../math/vector-length.ts';
 const STONE_TRIM_COLOR = [1, 1, 1, 0.23];
 
 /** вытягивает профиль вдоль окна с изгибом по высоте */
-const extrudeProfileAlongX = (mesh, profile, x0, x1, liftAt = () => 0, segments = 1) => {
+const extrudeProfileAlongX = (mesh, profile, x0: number, x1: number, liftAt = () => 0, segments = 1) => {
   const addQuad = (...corners) => {
     mesh.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
   };
@@ -89,7 +89,7 @@ const buildStraightPediment = (mesh) => {
 };
 
 /** эллипсоид из широт и долгот для лепнины */
-const addEllipsoid = (mesh, cx, cy, cz, radiusX, radiusY, radiusZ, columns, rows) => {
+const addEllipsoid = (mesh, cx: number, cy: number, cz: number, radiusX: number, radiusY: number, radiusZ: number, columns: number, rows: number) => {
   const previousRing = [];
   for (let row = 0; row <= rows; row++) {
     const latitude = -Math.PI / 2 + (Math.PI * row) / rows;
@@ -116,7 +116,7 @@ const addEllipsoid = (mesh, cx, cy, cz, radiusX, radiusY, radiusZ, columns, rows
 
 /** замковый камень над окном */
 const buildKeystone = (mesh) => {
-  const addQuad = (a, b, c, d, normal) => {
+  const addQuad = (a: number[], b: number[], c: number[], d: number[], normal: number[]) => {
     const vertices = [a, b, c, d].map((corner) => mesh.addVertex(corner, normal, STONE_TRIM_COLOR));
     mesh.indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
   };
@@ -142,7 +142,7 @@ export const facadeTrimBuilders = {
   straightPediment: buildStraightPediment,
   triangularPediment: (mesh) => {
     buildStraightPediment(mesh);
-    const triangularRise = (x) => 0.42 * (1 - Math.abs(x) * 2);
+    const triangularRise = (x: number) => 0.42 * (1 - Math.abs(x) * 2);
     extrudeProfileAlongX(
       mesh,
       pedimentProfile.map(([y, z]) => [y + 0.46, z]),
@@ -168,7 +168,7 @@ export const facadeTrimBuilders = {
   },
   curvedPediment: (mesh2) => {
     buildStraightPediment(mesh2);
-    const arcRise = (x2) => 0.4 * Math.sqrt(Math.max(0, 1 - x2 * x2 * 3.7));
+    const arcRise = (x2: number) => 0.4 * Math.sqrt(Math.max(0, 1 - x2 * x2 * 3.7));
     extrudeProfileAlongX(
       mesh2,
       pedimentProfile.map(([y3, z3]) => [y3 + 0.46, z3]),

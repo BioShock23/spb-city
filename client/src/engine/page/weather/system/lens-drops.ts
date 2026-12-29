@@ -4,7 +4,7 @@ import { clamp, lerp } from '../../../shared/math/scalar.ts';
 /** капли дождя на стекле камеры */
 export function createLensDrops({ three, uniforms, pass, settings, qualityLevel, player, weather, materials }) {
   let dropsTarget = null;
-  return (eye, ease) => {
+  return (eye, ease: number) => {
     const lensDrops =
       qualityLevel() && settings.lens > 0 && !weather.car
         ? weather.pour * clamp((1150 - eye.y) / 300, 0, 1) * (0.45 + 0.55 * clamp((player.pitch || 0) * 3 + 0.6, 0, 1))

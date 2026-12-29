@@ -6,7 +6,7 @@ const SILENCE = 6.9;
  * decay: за сколько секунд затихает, delay: когда приходит первое эхо, bright и dark: верх в начале и в конце от 0 до 1,
  * echoes: отдельные отражения [секунда, громкость, сторона от -1 до 1].
  */
-export const makeImpulse = ({ seconds, decay, delay, bright, dark, tail = 1, echoes = [] }, rate, random = Math.random) => {
+export const makeImpulse = ({ seconds, decay, delay, bright, dark, tail = 1, echoes = [] }, rate: number, random = Math.random) => {
   const length = Math.round(seconds * rate);
   const channels = [new Float32Array(length), new Float32Array(length)];
   const start = Math.round(delay * rate);

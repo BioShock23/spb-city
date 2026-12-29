@@ -9,14 +9,14 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
   const highX = (cache.voxelHighX ||= new Int16Array(tableSize));
   const exactY = (cache.voxelY ||= new Int16Array(tableSize));
   const highZ = (cache.voxelHighZ ||= new Int16Array(tableSize));
-  const hashVoxel = (x, y, z) => {
+  const hashVoxel = (x: number, y: number, z: number) => {
     const hash = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) >>> 0;
     return (hash ^ (hash >>> 13)) & (tableSize - 1);
   };
-  const packKey = (x, y, z) => ((x + 8192) * 16384 + (z + 8192)) & 2147483647;
+  const packKey = (x: number, y: number, z: number) => ((x + 8192) * 16384 + (z + 8192)) & 2147483647;
   let filledCount = 0;
   const maxDistanceSquared = 30000000;
-  const addVoxel = (x, y, z) => {
+  const addVoxel = (x: number, y: number, z: number) => {
     if (filledCount > tableSize * 0.7) {
       return;
     }
@@ -34,7 +34,7 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
     highZ[slot] = z >> 14;
     filledCount++;
   };
-  const hasVoxel = (x, y, z) => {
+  const hasVoxel = (x: number, y: number, z: number) => {
     let slot = hashVoxel(x, y, z);
     const key = packKey(x, y, z);
     for (; keys[slot] >= 0;) {
@@ -56,7 +56,7 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
     ) {
       continue;
     }
-    const edgeLength = (from, to) => {
+    const edgeLength = (from: number, to: number) => {
       const dx = positions[from] - positions[to];
       const dy = positions[from + 1] - positions[to + 1];
       const dz = positions[from + 2] - positions[to + 2];
@@ -213,10 +213,10 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
 }
 
 /** склеивает вершины по ячейкам и строит уровни детализации */
-export const weldAndSimplify = (positions, normals, indices, groups, cellSizes, scratch = {}) => {
+export const weldAndSimplify = (positions, normals: number[], indices, groups, cellSizes: number[], scratch = {}) => {
   const vertexCount = positions.length / 4;
   const levels = groups.map(() => []);
-  const reuseArray = (key, ArrayType, size) =>
+  const reuseArray = (key: string, ArrayType, size: number) =>
     scratch[key] && scratch[key].length >= size ? scratch[key] : (scratch[key] = new ArrayType(size));
   const tableSize = 1 << (vertexCount > 800000 ? 22 : vertexCount > 200000 ? 21 : 19);
   const table = reuseArray('H', Int32Array, tableSize).subarray(0, tableSize);
@@ -254,23 +254,23 @@ export const weldAndSimplify = (positions, normals, indices, groups, cellSizes, 
         }
       }
     }
-    const isSameCell = (first, second) =>
+    const isSameCell = (first: number, second: number) =>
       cells[first * 3] == cells[second * 3] &&
       cells[first * 3 + 1] == cells[second * 3 + 1] &&
       cells[first * 3 + 2] == cells[second * 3 + 2];
-    const distanceSquared = (first, second) => {
+    const distanceSquared = (first: number, second: number) => {
       const dx = positions[first * 4] - positions[second * 4];
       const dy = positions[first * 4 + 1] - positions[second * 4 + 1];
       const dz = positions[first * 4 + 2] - positions[second * 4 + 2];
       return dx * dx + dy * dy + dz * dz;
     };
-    const isLargeTriangle = (cornerA, cornerB, cornerC) => {
+    const isLargeTriangle = (cornerA: number, cornerB: number, cornerC: number) => {
       const ab = distanceSquared(cornerA, cornerB);
       const bc = distanceSquared(cornerB, cornerC);
       const ac = distanceSquared(cornerA, cornerC);
       return ab > 0.000001 && bc > 0.000001 && ac > 0.000001 && Math.max(ab, bc, ac) > 4;
     };
-    groups.forEach(([start, count], group) => {
+    groups.forEach(([start, count], group: number) => {
       const output = reuseArray('o', Uint32Array, count);
       let written = 0;
       for (let i = start; i < start + count; i += 3) {
@@ -361,8 +361,8 @@ export function splitByCells(mesh) {
 }
 
 export const makeHeightProfile = (profile) => {
-  const mix = (from, to, t) => from + (to - from) * t;
-  return (t) => {
+  const mix = (from: number, to: number, t: number) => from + (to - from) * t;
+  return (t: number) => {
     if (!profile.length) {
       return 5 * Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
     }

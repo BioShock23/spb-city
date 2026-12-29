@@ -243,7 +243,7 @@ export const cutletScene = {
       [15.2, 0.85, 2.17, -1.5, 0],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 18;
         let fromPoint = crowRoute[0];
         let toPoint = crowRoute[0];
@@ -331,7 +331,7 @@ export const cutletScene = {
         const forkAtMouth = makeHandPose('R', [-0.12, 1.47, 0.27], [0.55, 0.6, -0.2]);
         const pointAtCrow = makeHandPose('R', [-0.17, 1.28, 0.34], [0.25, 0.7, 0.6]);
         const lapHand = mirrorHandPose(handPoses.lapGrip);
-        const eatingPose = (phase) =>
+        const eatingPose = (phase: number) =>
           blendPoses(
             poseWithHands(
               {
@@ -353,7 +353,7 @@ export const cutletScene = {
             ),
             smoothStepPose(Math.sin(cycleTime * 2.2 + phase), -0.3, 0.6),
           );
-        const outragedPose = (lookSide) =>
+        const outragedPose = (lookSide: number) =>
           poseWithHands(
             {
               ...namedPoses.sit,

@@ -10,7 +10,7 @@ const SPRITE_LAYOUT = [4, 4, 2];
 const SPRITE_VALUES = SPRITE_LAYOUT.reduce((sum, size) => sum + size, 0);
 const SOLID_UNIFORMS = ['offset', 'turn', 'shift', 'twist', 'pivot', 'lens', 'sun', 'sunColor', 'sky', 'earth', 'flash'];
 
-const createProgram = (gl, vertex, fragment) => {
+const createProgram = (gl, vertex: string, fragment: string) => {
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
     const shader = gl.createShader(type);
@@ -24,7 +24,7 @@ const createProgram = (gl, vertex, fragment) => {
   return program;
 };
 
-const createBuffer = (gl, data, sizes) => {
+const createBuffer = (gl, data, sizes: number[]) => {
   const vao = gl.createVertexArray();
   const vbo = gl.createBuffer();
   gl.bindVertexArray(vao);
@@ -32,7 +32,7 @@ const createBuffer = (gl, data, sizes) => {
   if (data) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
   const stride = sizes.reduce((sum, size) => sum + size, 0);
   let start = 0;
-  sizes.forEach((size, i) => {
+  sizes.forEach((size: number, i) => {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i, size, gl.FLOAT, false, stride * 4, start * 4);
     start += size;

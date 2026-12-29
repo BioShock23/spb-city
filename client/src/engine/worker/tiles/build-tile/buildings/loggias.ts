@@ -14,7 +14,7 @@ export function addLoggias({ edge, building, tile, addWall, mesh, originX, origi
   for (const [firstBay, bayCount] of balconyColumns(facadeKind, isDoorWall, grid, roll, flags)) {
     const start = firstBay * grid.bayWidth + 0.07;
     const span = bayCount * grid.bayWidth - 0.14;
-    const pointAt = (along, out) => [ax + dirX * along + normalX * out, ay + dirY * along + normalY * out];
+    const pointAt = (along: number, out: number) => [ax + dirX * along + normalX * out, ay + dirY * along + normalY * out];
     if (
       (archCode && Math.abs(((archCode - 1) >> 1) / 5 - start - span / 2) < span / 2 + 2) ||
       [
@@ -32,7 +32,7 @@ export function addLoggias({ edge, building, tile, addWall, mesh, originX, origi
     addWall(...rootLeft, ...frontLeft, fromY, toY, 1);
     addWall(...frontLeft, ...frontRight, fromY, toY, 3);
     addWall(...frontRight, ...rootRight, fromY, toY, 2);
-    const slabVertex = (along, out, y, normalY) => {
+    const slabVertex = (along: number, out: number, y: number, normalY: number) => {
       const point = pointAt(along, out);
       return mesh.addVertex(point[0] - originX, y, -(point[1] - originY), 9, 0, normalY, 0, 186, 184, 178);
     };

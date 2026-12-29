@@ -17,7 +17,7 @@ const createCanvas = () => {
 };
 
 /** Двое полицейских, первый стоит в точке (x, y) от игрока, второй убит. */
-const standWithCopAt = async (x, y, yaw = 0) => {
+const standWithCopAt = async (x: number, y: number, yaw = 0) => {
   const stand = await createPoliceStand();
   stand.attack('person');
   stand.runUntil(() => stand.alive().length === 2);

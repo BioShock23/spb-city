@@ -216,9 +216,9 @@ export const kofeScene = {
     const offerBubbles = [createThoughtSign(stage, 'Ещё?', 1.3), createThoughtSign(stage, 'Для бодрости?', 2.5)];
     const noSleepBubble = createThoughtSign(stage, 'ЯНЕСПЛЮ!', 2.4);
     const coffeeBubble = createThoughtSign(stage, 'Кофе?', 1.5);
-    const getServingX = (kioskIndex) => kioskXs[kioskIndex] - 0.2;
+    const getServingX = (kioskIndex: number) => kioskXs[kioskIndex] - 0.2;
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 27);
         const time = Math.max(0, clock);
         const serveStarts = [2.2, 5.6, 8.8];
@@ -233,13 +233,13 @@ export const kofeScene = {
             z: kioskZ,
           }),
         );
-        let x;
+        let x: number;
         let z = 0.35;
-        let heading;
+        let heading: number;
         let isWalking = 1;
         const walkerLift = 0;
         const frenzy = cityLifePhase(time, 11.4, 17.8);
-        const walkTo = (fromX, toX, startTime, endTime) => {
+        const walkTo = (fromX: number, toX: number, startTime: number, endTime: number) => {
           const progress = cityLifePhase(time, startTime, endTime);
           x = lerp(fromX, toX, progress);
           heading = progress < 1 ? 90 : 180;

@@ -8,7 +8,7 @@ import { clamp } from '../../../shared/math/scalar.ts';
 import { joystick } from './joystick.ts';
 
 /** поворачивает взгляд на сдвиг указателя */
-export const turnView = (dx, dy, sensitivity = 0.0021) => {
+export const turnView = (dx: number, dy: number, sensitivity = 0.0021) => {
   sensitivity *= gs.sens * hooks.player.lookSpeed();
   carState.look = 0;
   player.yaw += dx * sensitivity;

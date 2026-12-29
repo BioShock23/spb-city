@@ -22,7 +22,7 @@ const tapThenHold = (gap = 100, code = 'ShiftLeft') => {
   clock.frame(gap);
   down(code);
 };
-const run = (seconds, { speed = 11, forward = 1, reloading = false, wanted = true } = {}) => {
+const run = (seconds: number, { speed = 11, forward = 1, reloading = false, wanted = true } = {}) => {
   for (let i = 0; i < seconds * 60; i++) {
     clock.frame();
     sprint.ask(wanted, forward, false);
@@ -33,7 +33,7 @@ const isTactical = (forward = 1) => {
   sprint.ask(true, forward, false);
   return sprint.boost() > 1;
 };
-const near = (actual, expected, slack = 0.01) => assert.ok(Math.abs(actual - expected) < slack, `${actual} != ${expected}`);
+const near = (actual: number, expected, slack = 0.01) => assert.ok(Math.abs(actual - expected) < slack, `${actual} != ${expected}`);
 
 for (const [speed, expected] of [[0, 0], [2, 3.5], [4.2, 7.35], [11, 10.75]])
   test(`Cadence_Speed${speed}_WidensStrideAboveWalk`, () => {
@@ -320,7 +320,7 @@ test('Step_InterruptedWhileRunning_ReturnsGunAndReportsReady', () => {
 test('Step_RunThenTacticalThenStop_MovesAsBefore', () => {
   // Arrange
   const path = [];
-  const record = (frames, motion) => {
+  const record = (frames: number, motion?) => {
     for (let i = 0; i < frames; i++) {
       run(1 / 60, motion);
       path.push([sprint.carry, sprint.raise, sprint.ready]);

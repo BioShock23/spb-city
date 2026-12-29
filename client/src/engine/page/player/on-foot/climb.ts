@@ -4,7 +4,7 @@ import { lerp } from '../../../shared/math/scalar.ts';
 /** подъём из воды и со льда: поиск спуска или стенки, плавный перенос игрока наверх */
 export function createClimbing({ context, body }) {
   const { player, tiles, tileOf, water: isWater, isInsideBuilding: isInBuilding, ground: groundAt } = context;
-  const findStairs = (x, y, maxDistance) => {
+  const findStairs = (x: number, y: number, maxDistance: number) => {
     let best = null;
     let bestDistanceSq = maxDistance * maxDistance;
     for (const [offsetX, offsetY] of [
@@ -28,7 +28,7 @@ export function createClimbing({ context, body }) {
     }
     return best;
   };
-  const findClimbSpot = (x, y) => {
+  const findClimbSpot = (x: number, y: number) => {
     for (let radius = 1; radius < 4.4; radius += 0.6) {
       for (let i = 0; i < 16; i++) {
         const angle = i * 0.3927;
@@ -62,7 +62,7 @@ export function createClimbing({ context, body }) {
     player.swim = 0;
     body.velocityX = body.velocityY = 0;
   };
-  const stepClimb = (dt) => {
+  const stepClimb = (dt: number) => {
     body.climbTween.progress += dt / body.climbTween.duration;
     const t = Math.min(1, body.climbTween.progress);
     const eased = t * t * (3 - 2 * t);

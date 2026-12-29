@@ -51,7 +51,7 @@ export function createLiteClouds({
       uniforms.uClA.value = uniforms.uClB.value = uniforms.uClS.value = blankTexture;
     }
   };
-  const startDome = (now, eye) => {
+  const startDome = (now: number, eye) => {
     liteTargets ||= [0, 1].map(
       () =>
         new three.WebGLRenderTarget(LITE_DOME_SIZE, LITE_DOME_SIZE, {
@@ -102,7 +102,7 @@ export function createLiteClouds({
       clouds.domeFrames = 0;
     }
   };
-  return (dt, eye) => {
+  return (dt: number, eye) => {
     const now = performance.now() / 1000;
     if (!liteDomeMaterial) {
       prepare();

@@ -29,8 +29,8 @@ export const createScene = ({ x = 0, y = 10, people: men = [{}], ground = 0, bad
     description: { z: 0 },
     hasFailed: bad,
     people: men.map((props) => new SceneMan(props)),
-    world: (localX, localZ) => [x + localX, y - localZ],
-    at: (worldX, worldY) => [worldX - x, y - worldY],
+    world: (localX: number, localZ: number) => [x + localX, y - localZ],
+    at: (worldX: number, worldY: number) => [worldX - x, y - worldY],
     ground: () => ground,
   },
 });
@@ -43,7 +43,7 @@ export const createStreet = async ({ people: men = [], scenes = [], car, seed = 
   game.citySound.ouch = (voice) => street.moans.push(voice);
   const pools = { add: (spot) => street.spots.push(spot) };
   const people = createPeople(game, { pools, crowd: () => street.crowd, car: () => street.car });
-  const shoot = (from, dir, force) => {
+  const shoot = (from, dir: number[], force?) => {
     const found = people.trace(from, dir, 200);
     people.hit(found.target, dir, force);
     return found;
@@ -52,7 +52,7 @@ export const createStreet = async ({ people: men = [], scenes = [], car, seed = 
     game,
     people,
     shoot,
-    shootDown: (man, dir = NORTH, force) => shoot([man.x - dir[0] * 0.5, 1.2 + (man.z ?? 0), -man.y - dir[2] * 0.5], dir, force),
+    shootDown: (man, dir = NORTH, force?) => shoot([man.x - dir[0] * 0.5, 1.2 + (man.z ?? 0), -man.y - dir[2] * 0.5], dir, force),
     advance(seconds, step = STEP, onStep = () => {}) {
       for (let i = 0; i < Math.round(seconds / step); i++) {
         game.sharedUniforms.uTime.value += step;
@@ -60,8 +60,8 @@ export const createStreet = async ({ people: men = [], scenes = [], car, seed = 
         people.step();
       }
     },
-    drive(seconds, onStep) {
-      this.advance(seconds, STEP, (dt) => {
+    drive(seconds: number, onStep?) {
+      this.advance(seconds, STEP, (dt: number) => {
         const { a, speed: v, sideSpeed: vl } = this.car;
         this.car.x += (Math.sin(a) * v + Math.cos(a) * vl) * dt;
         this.car.y += (Math.cos(a) * v - Math.sin(a) * vl) * dt;

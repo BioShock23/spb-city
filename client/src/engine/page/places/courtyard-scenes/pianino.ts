@@ -245,7 +245,7 @@ export const pianinoScene = {
     );
     const crashBubble = createThoughtSign(stage, 'ДЗЫНЬ-ДРЯМ!', 2.6);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 32);
         const clock = clampNonNegative(time);
         const liftHeight = 5.2;
@@ -366,8 +366,8 @@ export const pianinoScene = {
             mover.y = 0;
             mover.at(standX - (clock > 25.4 && clock < 31 ? 0.25 * Math.sin(clock * 2.2) : 0), 0.45, -90, 0);
             const handX = standX - 0.3 + 0.3 * pull;
-            const ropeHeight = (x) => 1.36 - 0.12 * (x - moverPulleyX - 0.3);
-            const ropePoint = (x) => [x, ropeHeight(x), 0.66];
+            const ropeHeight = (x: number) => 1.36 - 0.12 * (x - moverPulleyX - 0.3);
+            const ropePoint = (x: number) => [x, ropeHeight(x), 0.66];
             mover.pose({
               tilt: -13 * pull - 4,
               torso: [0, -32, 0],

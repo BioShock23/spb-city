@@ -2,7 +2,7 @@
 export const ornamentWhite = [232, 226, 210];
 
 /** арочная мозаичная икона в раме */
-export const addMosaicIcon = (builder, x, y, iconWidth, iconHeight, z, color = [60, 96, 170], frameColor = ornamentWhite) => {
+export const addMosaicIcon = (builder, x: number, y: number, iconWidth: number, iconHeight: number, z: number, color = [60, 96, 170], frameColor = ornamentWhite) => {
   const outline = [
     [-1, 0],
     [1, 0],

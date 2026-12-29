@@ -41,8 +41,8 @@ const build = (place) => {
       draw({ box: (...sizes) => boxes.push(sizes) });
       scene.guns.push({ man, hold, boxes });
     },
-    at: (x, y) => [x - place.x, place.y - y],
-    world: (x, z) => [place.x + x, place.y - z],
+    at: (x: number, y: number) => [x - place.x, place.y - y],
+    world: (x, z: number) => [place.x + x, place.y - z],
   };
   place.build(scene);
   return scene;

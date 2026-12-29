@@ -198,7 +198,7 @@ export const pochtaScene = {
     const excuseBubble = createThoughtSign(stage, 'Разрешите', 2);
     const answeredBubble = createThoughtSign(stage, 'Уже ответили', 2.4);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 30);
         const clock = clampNonNegative(time);
         const signalBars =

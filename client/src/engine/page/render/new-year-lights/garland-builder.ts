@@ -4,7 +4,7 @@ import { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 export const TAU = Math.PI * 2;
 
 /** провисающая между двумя точками линия */
-export const sagLine = (from, to, sag, segments = 10) =>
+export const sagLine = (from: number[], to, sag: number, segments = 10) =>
   [...Array(segments + 1)].map((unused, i) => {
     const t = i / segments;
     return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - sag * 4 * t * (1 - t), from[2] + (to[2] - from[2]) * t];
@@ -12,22 +12,22 @@ export const sagLine = (from, to, sag, segments = 10) =>
 
 /** собирает лампочки, провода и опоры в местных координатах вокруг заданной точки */
 export function createGarlandBuilder() {
-  const positions = [];
-  const attributes = [];
+  const positions: number[] = [];
+  const attributes: number[] = [];
   const builder = new MeshBuilder();
   let originX = 0;
   let originY = 0;
   let originCos = 1;
   let originSin = 0;
-  const setOrigin = (x, y, angle) => {
+  const setOrigin = (x: number, y: number, angle: number) => {
     originX = x;
     originY = y;
     originCos = Math.cos(angle);
     originSin = Math.sin(angle);
     builder.at(x, y, (angle * 180) / Math.PI);
   };
-  const turnOrigin = (angle) => setOrigin(originX, originY, angle);
-  const addBulb = (localX, height, localZ, color = 0, phase = 0, mode = 0, size = 0.5) => {
+  const turnOrigin = (angle: number) => setOrigin(originX, originY, angle);
+  const addBulb = (localX: number, height: number, localZ: number, color = 0, phase = 0, mode = 0, size = 0.5) => {
     positions.push(originX + localX * originCos + localZ * originSin, height, -originY - localX * originSin + localZ * originCos);
     attributes.push(color, (phase - Math.floor(phase)) * 255, mode, size * 255);
   };
@@ -87,7 +87,7 @@ export function createGarlandBuilder() {
       }
     }
   };
-  const addStar = (x, y, z, radius, rays, color, options = {}) => {
+  const addStar = (x, y: number, z: number, radius: number, rays: number, color, options = {}) => {
     for (let i = 0; i < rays; i++) {
       const angle = (i / rays) * TAU + Math.PI / 2;
       const rayLength = i % 2 ? radius * 0.45 : radius;

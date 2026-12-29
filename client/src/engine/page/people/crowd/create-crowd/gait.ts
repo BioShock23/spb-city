@@ -5,7 +5,7 @@ import { crowdClips } from '../../crowd-animation.ts';
 import { TAU } from '../../poses.ts';
 
 /** шаги под пройденный путь: фаза ног и насколько человек идёт, а не стоит */
-export function updateGait(person, now) {
+export function updateGait(person, now: number) {
   const dt = now - (person.gaitTime ?? now);
   if (dt === 0 && person.gaitPhase !== undefined) {
     return;
@@ -40,7 +40,7 @@ export function updateGait(person, now) {
 }
 
 /** кадр анимации на месте в этот момент */
-export const standFrameAt = (clipName, time, phase) => {
+export const standFrameAt = (clipName: number, time: number, phase: number) => {
   const clip = crowdClips[clipName];
   return clip.firstFrame + ((time / clip.period + phase) % 1) * clip[0];
 };

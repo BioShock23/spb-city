@@ -1,6 +1,6 @@
 // @ts-nocheck
 const GOLDEN = 0.618;
-const playerLook = (id) => ({ kind: 9, colorSeed: (id * GOLDEN) % 1 });
+const playerLook = (id: number) => ({ kind: 9, colorSeed: (id * GOLDEN) % 1 });
 const BODY = { length: 2.6, width: 1.3 };
 
 const playerDriver = (id) => ({ target: id, officer: 0 });
@@ -12,7 +12,7 @@ const playerDriver = (id) => ({ target: id, officer: 0 });
 export const createCars = (game, { lookOf = playerLook, driverOf = playerDriver, mass = 1 } = {}) => {
   const cars = new Map();
 
-  const park = (id) => {
+  const park = (id: number) => {
     const car = { on: 1, ...lookOf(id), lit: 1, mass, remote: driverOf(id) };
     cars.set(id, car);
     game.still.push(car);

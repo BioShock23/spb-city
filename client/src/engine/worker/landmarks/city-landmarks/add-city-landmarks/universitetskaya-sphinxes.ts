@@ -5,7 +5,7 @@ export function addUniversitetskayaSphinxes(mesh) {
   const sphinxGranite = [158, 116, 102];
   const pedestalGraniteDark = [136, 108, 100];
   for (const side of [1, -1]) {
-    const mirrorX = (offset) => side * (8 + offset);
+    const mirrorX = (offset: number) => side * (8 + offset);
     mesh
       .box(mirrorX(2.4), 0, 0, 6.4, 0.5, 3.2, 2, pedestalGraniteDark)
       .box(mirrorX(2.4), 0.5, 0, 5.7, 1.9, 2.5, 2, pedestalGraniteDark)

@@ -12,7 +12,7 @@ export const toCamera = (camera, [x, y, z]) => {
 export const toClip = (camera, point) => {
   const m = camera.matrixWorld.elements;
   const p = camera.projectionMatrix.elements;
-  const [x, y, z] = toCamera(camera, point.map((value, i) => value - m[i + 12]));
+  const [x, y, z] = toCamera(camera, point.map((value: number, i: number) => value - m[i + 12]));
   return [x * p[0] + z * p[8], y * p[5] + z * p[9], 0, -z];
 };
 

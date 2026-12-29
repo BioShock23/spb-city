@@ -9,7 +9,7 @@ const createLightList = () => {
   return {
     positions,
     attributes,
-    b: (x, y, height, kind, phase = 0.5, size = 0.4) => {
+    b: (x, y: number, height, kind, phase = 0.5, size = 0.4) => {
       positions.push(x, height, -y);
       attributes.push(kind, phase * 255, (size * 255) / 2, 0);
     },
@@ -20,7 +20,7 @@ const createLightList = () => {
 const addLakhtaLights = (addLight, [towerX, towerY, towerAngle]) => {
   const cos = Math.cos((towerAngle * Math.PI) / 180);
   const sin = Math.sin((towerAngle * Math.PI) / 180);
-  const towerRadius = (height) => {
+  const towerRadius = (height: number) => {
     const t = height / 462;
     return Math.max(0.25, 31 * (1 - Math.pow(t, 1.75)) * (1 + 0.1 * Math.sin(Math.min(1, t * 2) * Math.PI))) * 1.03 + 0.5;
   };
@@ -102,7 +102,7 @@ export function createTowerLights(landmarks, { createShader, addLightMesh }) {
   const { positions, attributes, b: addLight } = createLightList();
   addLakhtaLights(addLight, landmarks.tower);
   addTvTowerLights(addLight);
-  landmarks.tips.forEach(([x, y, height], i) => addLight(x, y, height, 3, (i * 0.37) % 1, 0.8));
+  landmarks.tips.forEach(([x, y, height], i: number) => addLight(x, y, height, 3, (i * 0.37) % 1, 0.8));
   const firstLeafLight = positions.length / 3;
   const leafLights = addBridgeLeafLights(addLight, landmarks.leaf);
   const towerGeometry = new BufferGeometry()

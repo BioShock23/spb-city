@@ -19,7 +19,7 @@ export const alignToEdge = (builder, from, to, offset = 0) => {
   return edgeLength;
 };
 
-const addDisc = (builder, x, y, z, radius, color, material = 15, segments = 24) =>
+const addDisc = (builder, x: number, y: number, z: number, radius: number, color: number[], material = 15, segments = 24) =>
   addFlatPolygon(
     builder,
     Array.from(
@@ -34,7 +34,7 @@ const addDisc = (builder, x, y, z, radius, color, material = 15, segments = 24) 
   );
 
 /** циферблат с делениями и стрелками */
-export const addClockFace = (builder, x, y, z, radius) => {
+export const addClockFace = (builder, x: number, y: number, z: number, radius: number) => {
   addDisc(builder, x, y, z, radius * 1.16, [74, 68, 58]);
   addDisc(builder, x, y, z + 0.05, radius, [240, 238, 228], 19);
   for (let i = 0; i < 12; i++) {
@@ -59,11 +59,11 @@ export const addClockFace = (builder, x, y, z, radius) => {
 export const darkGlass = [44, 50, 58];
 
 /** триангулирует контур и кладёт плоскую крышу */
-export const addFlatRoof = (builder, outline, y, material, color) => {
+export const addFlatRoof = (builder, outline, y: number, material: number, color: number[]) => {
   builder.at(0, 0, 0);
   const remaining = outline.map((unused, i) => i);
   const vertices = outline.map(([x, z]) => builder.addVertex(x, y, -z, 0, 1, 0, material, color, x, z));
-  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const cross = (a: number[], b: number[], c: number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   let guard = 400;
   for (; remaining.length > 2 && guard--;) {
     for (let i = 0; i < remaining.length; i++) {
@@ -74,7 +74,7 @@ export const addFlatRoof = (builder, outline, y, material, color) => {
       if (!(
         cross(outline[prev], outline[current], outline[next]) <= 0 ||
         remaining.some(
-          (other) =>
+          (other: number) =>
             other != prev &&
             other != current &&
             other != next &&

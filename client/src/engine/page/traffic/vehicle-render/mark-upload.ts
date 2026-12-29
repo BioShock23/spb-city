@@ -1,6 +1,6 @@
 // @ts-nocheck
 /** отправляет на видеокарту только изменившийся кусок буфера копий */
-export const markUpload = (geometry, from, to) => {
+export const markUpload = (geometry, from: number, to: number) => {
   const buffer = geometry.attributes.iA.data;
   buffer.clearUpdateRanges();
   if (to > from) {

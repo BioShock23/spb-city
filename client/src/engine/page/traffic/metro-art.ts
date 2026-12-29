@@ -281,7 +281,7 @@ const MURAL_WIDTH = 1024;
 
 const MURAL_HEIGHT = 768;
 
-const paintPolygon = (ctx, points, fill, stroke, lineWidth = 3) => {
+const paintPolygon = (ctx, points, fill: string, stroke?, lineWidth = 3) => {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
@@ -296,7 +296,7 @@ const paintPolygon = (ctx, points, fill, stroke, lineWidth = 3) => {
   }
 };
 
-const paintOval = (ctx, x, y, radiusX, radiusY, fill, stroke, lineWidth = 3, rotation = 0) => {
+const paintOval = (ctx, x: number, y: number, radiusX: number, radiusY: number, fill, stroke?, lineWidth = 3, rotation = 0) => {
   ctx.beginPath();
   ctx.ellipse(x, y, radiusX, radiusY, rotation, 0, TAU);
   if (fill) {
@@ -310,13 +310,13 @@ const paintOval = (ctx, x, y, radiusX, radiusY, fill, stroke, lineWidth = 3, rot
   }
 };
 
-const verticalGradient = (ctx, y0, y1, ...colors) => {
+const verticalGradient = (ctx, y0: number, y1: number, ...colors: string[]) => {
   const gradient = ctx.createLinearGradient(0, y0, 0, y1);
   colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
   return gradient;
 };
 
-const paintPolyline = (ctx, points, color, lineWidth) => {
+const paintPolyline = (ctx, points, color: string, lineWidth: number) => {
   ctx.beginPath();
   points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.strokeStyle = color;
@@ -326,7 +326,7 @@ const paintPolyline = (ctx, points, color, lineWidth) => {
   ctx.stroke();
 };
 
-const paintSunburst = (ctx, x, y, rays, evenColor, oddColor) => {
+const paintSunburst = (ctx, x: number, y: number, rays: number, evenColor: string, oddColor: string) => {
   for (let ray = 0; ray < rays; ray++) {
     const a0 = (ray / rays) * TAU;
     const a1 = ((ray + 1) / rays) * TAU;
@@ -343,10 +343,10 @@ const paintSunburst = (ctx, x, y, rays, evenColor, oddColor) => {
 };
 
 /** фигура человека в заданной позе и одежде */
-function paintFigure(ctx, x, footY, height, style = {}) {
+function paintFigure(ctx, x: number, footY: number, height: number, style = {}) {
   const unit = height / 8;
   const facing = style.facing || 1;
-  const point = (u, v) => [x + u * unit * facing, footY - v * unit];
+  const point = (u: number, v: number) => [x + u * unit * facing, footY - v * unit];
   const coatColor = style.coat || '#2c4a3a';
   const outlineColor = style.outlineColor || '#16241d';
   const legColor = style.leg || '#d8cdb4';
@@ -421,7 +421,7 @@ function paintFigure(ctx, x, footY, height, style = {}) {
 }
 
 /** парусник с тремя мачтами и флагами */
-const paintSailShip = (ctx, x, y, scale, sailColor = '#e9e2cf') => {
+const paintSailShip = (ctx, x: number, y: number, scale: number, sailColor = '#e9e2cf') => {
   paintPolygon(
     ctx,
     [
@@ -1017,7 +1017,7 @@ const muralPainters = {
     ctx5.fillStyle = verticalGradient(ctx5, 0, MURAL_HEIGHT, '#0f2a4a', '#1d4b6c', '#4d3a2a');
     ctx5.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
     paintOval(ctx5, 512, 300, 360, 250, '#c98a2a', '#f0c35a', 8);
-    const nodes = [];
+    const nodes: number[][] = [];
     for (let nodeIndex = 0; nodeIndex < 34; nodeIndex++) {
       const angle2 = artRandom() * TAU;
       const radiusShare = Math.sqrt(artRandom());
@@ -1140,8 +1140,8 @@ const muralPainters = {
         );
       }
     }
-    const paintRunner = (baseX, baseY, scale) => {
-      const point = (u, v) => [baseX + u * scale, baseY - v * scale];
+    const paintRunner = (baseX: number, baseY: number, scale: number) => {
+      const point = (u: number, v: number) => [baseX + u * scale, baseY - v * scale];
       paintPolygon(ctx6, [point(-16, 150), point(24, 160), point(30, 96), point(-14, 92)], ink);
       paintOval(ctx6, ...point(22, 190), 17 * scale, 21 * scale, ink);
       paintPolygon(ctx6, [point(6, 196), point(-14, 206), point(8, 218), point(34, 206)], ink);
@@ -1289,7 +1289,7 @@ const muralPainters = {
   yard(ctx8) {
     ctx8.fillStyle = verticalGradient(ctx8, 0, MURAL_HEIGHT, '#27303a', '#4c4a44', '#6d6250');
     ctx8.fillRect(0, 0, MURAL_WIDTH, MURAL_HEIGHT);
-    const paintHouse = (houseX, houseWidth, houseTop, wallColor) => {
+    const paintHouse = (houseX: number, houseWidth: number, houseTop: number, wallColor: string) => {
       ctx8.fillStyle = wallColor;
       ctx8.fillRect(houseX, houseTop, houseWidth, MURAL_HEIGHT);
       for (let windowColumn2 = 0; windowColumn2 < houseWidth / 52 - 1; windowColumn2++) {
@@ -2148,7 +2148,7 @@ const muralPainters = {
 };
 
 /** сепия-фриз старого города с Невой для стены */
-function paintCityPanorama(ctx, width, height) {
+function paintCityPanorama(ctx, width: number, height: number) {
   ctx.fillStyle = verticalGradient(ctx, 0, height, '#e2d3ae', '#efe2c0', '#d9c79c');
   ctx.fillRect(0, 0, width, height);
   const ink = '#6b5436';
@@ -2329,10 +2329,10 @@ function paintCityPanorama(ctx, width, height) {
   }
 }
 
-const grayColor = (level) => `rgb(${level},${level},${level})`;
+const grayColor = (level: number) => `rgb(${level},${level},${level})`;
 
 /** круглый медальон с рельефом по теме станции */
-function paintMedallion(ctx, theme, variant) {
+function paintMedallion(ctx, theme: string, variant: number) {
   const isColored = theme == 'myth' || theme == 'olymp' || theme == 'flag';
   paintOval(ctx, 128, 128, 124, 124, isColored ? '#c9a24a' : grayColor(150));
   paintOval(
@@ -2658,7 +2658,7 @@ function paintMedallion(ctx, theme, variant) {
   } else if (theme == 'olymp') {
     paintOval(ctx, 128, 128, 110, 110, '#c8733a');
     const ink = '#22130c';
-    const point = (u, v) => [124 + u * 0.92, 206 - v * 0.92];
+    const point = (u: number, v: number) => [124 + u * 0.92, 206 - v * 0.92];
     if (variant % 2) {
       paintPolygon(ctx, [point(-16, 96), point(20, 96), point(26, 164), point(-22, 160)], ink);
       paintOval(ctx, ...point(4, 182), 15, 18, ink);
@@ -2721,7 +2721,7 @@ function paintMedallion(ctx, theme, variant) {
 }
 
 /** рисует панно, фриз или медальоны станции на канве */
-export function paintStationArt(stationName, canvas, artKind) {
+export function paintStationArt(stationName: number, canvas, artKind: string) {
   const ctx = canvas.getContext('2d');
   artSeed = 7919;
   for (const letter of stationName) {

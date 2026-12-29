@@ -16,7 +16,7 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
   const crossInnerArcs = createClusterCrossing({ traffic, world, graph, laneOf });
 
   /** привлекательность поворота: прямо и по той же улице охотнее, из неудобной полосы и в тупик почти никогда */
-  const turnWeight = (car, lane, option, turnAngle) => {
+  const turnWeight = (car, lane, option, turnAngle: number) => {
     const arc = lane.a;
     let weight = weightByRoadClass[option.r.roadClass];
     if (abs(turnAngle) < 0.5) {
@@ -76,7 +76,7 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
   };
 
   /** номер полосы на следующей дороге: поворот направо в крайнюю правую, налево в левую, прямо в ближайшую */
-  const chooseLaneIndex = (lane, nextArc, turnAngle, car) => {
+  const chooseLaneIndex = (lane, nextArc, turnAngle: number, car) => {
     if (car.convoyPlace !== undefined) {
       return -1;
     }
@@ -108,7 +108,7 @@ export function createRoutePlanner({ traffic, world, graph, laneOf, connectors }
   };
 
   /** достраивает маршрут, пока впереди меньше horizon метров */
-  return function extendRoute(car, horizon) {
+  return function extendRoute(car, horizon: number) {
     let remaining = -car.routeDistance;
     for (const path of car.route) {
       remaining += path.len;

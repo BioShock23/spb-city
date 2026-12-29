@@ -3,7 +3,7 @@ import { ESCALATOR_SLOPE, metroStationState, randomPassengerColors } from '../ki
 import { ESCALATOR_SPACING } from './station-plan.ts';
 
 /** поднимает точку по наклону эскалатора, который начинается у z = 64 */
-const tiltUp = (vx, vy, vz) => [vx, vy + Math.max(0, vz - 64) * ESCALATOR_SLOPE, vz];
+const tiltUp = (vx, vy: number, vz: number) => [vx, vy + Math.max(0, vz - 64) * ESCALATOR_SLOPE, vz];
 
 /** наклонный ход: свод и пол */
 const addShaft = ({ mesh, white }) => {
@@ -62,7 +62,7 @@ const addShaftPortal = ({ mesh, white }) => {
 };
 
 /** торшеры на балюстраде */
-const addBalustradeLamps = ({ mesh, gold }, balustradeX) => {
+const addBalustradeLamps = ({ mesh, gold }, balustradeX: number) => {
   for (let lampNumber = 0; lampNumber < 15; lampNumber++) {
     const lampZ = 66 + lampNumber * 5.5;
     const lampBase = (lampZ - 64) * ESCALATOR_SLOPE + 0.86;
@@ -173,7 +173,7 @@ const addBalustrades = (station) => {
 };
 
 /** ступени одной ленты, direction 1 едет вниз */
-const addSteps = ({ mesh }, laneX, direction) => {
+const addSteps = ({ mesh }, laneX: number, direction: number) => {
   for (let stepIndex = -1; stepIndex < 215; stepIndex++) {
     const stepZ = 64 + stepIndex * 0.4;
     const stepY = stepIndex * 0.4 * ESCALATOR_SLOPE;
@@ -218,7 +218,7 @@ const addSteps = ({ mesh }, laneX, direction) => {
 };
 
 /** пассажиры на ленте */
-const addRiders = ({ mesh }, laneX, direction) => {
+const addRiders = ({ mesh }, laneX: number, direction: number) => {
   for (let riderIndex = 0; riderIndex < 9; riderIndex++) {
     const riderOffset = (riderIndex + metroStationState.stationRandom() * 0.6) * 7.5;
     if (!(metroStationState.stationRandom() < 0.2)) {

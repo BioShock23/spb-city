@@ -6,7 +6,7 @@ import { createMan, createScene, createStreet, NORTH } from '../support/life-str
 
 const LONG_STEP = 0.5;
 
-const knockDown = async (man, overrides) => {
+const knockDown = async (man, overrides?) => {
   const street = await createStreet({ people: [man], ...overrides });
   street.shootDown(man);
   return street;

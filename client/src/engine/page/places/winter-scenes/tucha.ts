@@ -23,7 +23,7 @@ export const tuchaScene = {
   note: 'Двор убран. Туча закреплена за дворником персонально, график совпадает',
   build(scene) {
     const snow = linearColor('#eef4f9');
-    const stripSegmentX = (segment) => -4.05 + segment * 0.9;
+    const stripSegmentX = (segment: number) => -4.05 + segment * 0.9;
     const stripZ = 0.6;
     scene.mesh(
       {
@@ -117,7 +117,7 @@ export const tuchaScene = {
     const restShovel = createShaft([0.34, 0.47, 0.26], [0, 1, 0]);
     return {
       loop: 1,
-      tick(sceneTime) {
+      tick(sceneTime: number) {
         const cycle = Math.max(0, sceneTime) % 16;
         const clearProgress = clampUnit((cycle - 0.6) / 7.4);
         const janitorX = lerp(-4, 3.2, clearProgress);

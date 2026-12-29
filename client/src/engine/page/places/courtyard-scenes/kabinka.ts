@@ -320,7 +320,7 @@ export const kabinkaScene = {
       .solid(5, craneZ, 1.5)
       .solid(7.4, craneZ, 1.5);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 33);
         const clock = clampNonNegative(time);
         const lift = smoothStepPose(clock, 2.2, 7.5) * (1 - smoothStepPose(clock, 17, 21.4));
@@ -355,7 +355,7 @@ export const kabinkaScene = {
         const tilt = swing * 0.55;
         const tiltCos = Math.cos(tilt * DEGREE);
         const tiltSin = Math.sin(tilt * DEGREE);
-        const cabinPoint = (x, y) => [hookX + x * tiltCos - (y - 3.15) * tiltSin, hookY + (y - 3.15) * tiltCos + x * tiltSin];
+        const cabinPoint = (x: number, y: number) => [hookX + x * tiltCos - (y - 3.15) * tiltSin, hookY + (y - 3.15) * tiltCos + x * tiltSin];
         const cabinBase = cabinPoint(0, 0);
         const unusedZero = 0;
         stage.cabinSolid = liftHeight < 1.8 ? [cabinBase[0], craneZ, 0.95] : [0, -60, 0.1];

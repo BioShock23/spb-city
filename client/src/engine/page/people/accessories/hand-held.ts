@@ -5,7 +5,7 @@ import { rightHandBones } from './shared.ts';
 /** телефон в руке */
 export function addPhone(builder, person, isLowDetail) {
   const diagonal = Math.SQRT1_2;
-  const makePhoneRing = (x, halfLength, halfWidth, pointCount) => {
+  const makePhoneRing = (x: number, halfLength: number, halfWidth: number, pointCount: number) => {
     const ring = [];
     for (let i = 0; i < pointCount; i++) {
       const angle = ((i + 0.5) / pointCount) * 2 * Math.PI;
@@ -50,7 +50,7 @@ export function addPhone(builder, person, isLowDetail) {
 /** раскрытый зонт */
 export function addUmbrella(builder, person, isLowDetail) {
   const sides = isLowDetail ? 8 : 16;
-  const getUmbrellaPoint = (radius, z, angle) => [-0.206 + Math.cos(angle) * radius, 0.815 + Math.sin(angle) * radius, 0.02 + z];
+  const getUmbrellaPoint = (radius: number, z: number, angle: number) => [-0.206 + Math.cos(angle) * radius, 0.815 + Math.sin(angle) * radius, 0.02 + z];
   builder.tube(
     [
       [-0.206, 0.815 + 0.028, -0.105, 0.01],
@@ -65,7 +65,7 @@ export function addUmbrella(builder, person, isLowDetail) {
     rightHandBones,
     isLowDetail ? 4 : 6,
   );
-  const makeCanopyRing = (radius, z) =>
+  const makeCanopyRing = (radius: number, z: number) =>
     Array.from(
       {
         length: sides,

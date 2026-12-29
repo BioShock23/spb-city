@@ -76,14 +76,14 @@ export const addClockPediment = (builder) => {
 /** балюстрада с вазами и статуями: figures.count считает фигуры по всему дворцу */
 export const addParapet = (builder, { halfLength, isMainFront, isPlainFront, columnOffsets, pediments }, figures) => {
   const statueOffsets = columnOffsets.filter(
-    (offset, index) =>
-      !columnOffsets.some((other, otherIndex) => otherIndex < index && Math.abs(other - offset) < 2) &&
-      !pediments.some((pediment) => Math.abs(pediment[0] - offset) < pediment[1] / 2) &&
+    (offset: number, index: number) =>
+      !columnOffsets.some((other: number, otherIndex: number) => otherIndex < index && Math.abs(other - offset) < 2) &&
+      !pediments.some((pediment: number[]) => Math.abs(pediment[0] - offset) < pediment[1] / 2) &&
       !(isMainFront && Math.abs(offset) < 8),
   );
   const solidSpans = [
-    ...statueOffsets.map((offset) => [offset - 0.5, offset + 0.5]),
-    ...pediments.map((pediment) => [pediment[0] - pediment[1] / 2, pediment[0] + pediment[1] / 2]),
+    ...statueOffsets.map((offset: number) => [offset - 0.5, offset + 0.5]),
+    ...pediments.map((pediment: number[]) => [pediment[0] - pediment[1] / 2, pediment[0] + pediment[1] / 2]),
   ];
   if (isMainFront) {
     solidSpans.push([-7.4, 7.4]);

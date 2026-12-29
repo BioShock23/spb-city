@@ -71,7 +71,7 @@ export function createPlantLayout({
     }
   }
   /** сдвигает центр подробных деревьев, false: раскладка ещё годится */
-  function moveCenter(quality, tilesStamp) {
+  function moveCenter(quality: number, tilesStamp: number) {
     const nextCenterUniform = treeUniforms.uAn.value;
     const previousCenterUniform = treeUniforms.uAp.value;
     const now = performance.now();
@@ -214,7 +214,7 @@ export function createPlantLayout({
       }
     }
   }
-  function update(quality, tilesStamp) {
+  function update(quality: number, tilesStamp: number) {
     view.lod = lodDistances[quality];
     view.altitude = Math.max(0, player.eyeHeight || 0);
     view.plantRange = view.lod[1] * 0.6 + 4;

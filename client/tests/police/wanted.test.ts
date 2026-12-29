@@ -41,7 +41,7 @@ test('Witness_ScaredPeople_CountsHalf', async () => {
   assert.deepEqual(levels, [1, 1, 1, 1, 2]);
 });
 
-const withCop = async (options) => {
+const withCop = async (options?) => {
   const stand = await createPoliceStand(options);
   stand.attack('person');
   stand.runUntil(() => stand.alive().length > 0);

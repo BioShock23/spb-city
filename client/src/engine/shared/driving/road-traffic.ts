@@ -22,24 +22,24 @@ export function roadTraffic() {
     }
   }
 
-  function permits(road, d) {
+  function permits(road, d: number) {
     if (!road.rules) return d > 0 || !road.isOneWay;
     return d > 0 ? road.rules.allowForward : road.rules.allowBackward;
   }
 
   function directions(road, preferred = 1) {
-    return [preferred, -preferred].filter(d => permits(road, d));
+    return [preferred, -preferred].filter((d) => permits(road, d));
   }
 
   // Lane 0 in the traffic simulator is the rightmost lane. Offsets are
   // measured from the centreline along its left normal, even in reverse.
-  function offset(road, d, lane) {
+  function offset(road, d: number, lane: number) {
     const inset=road.rules?.lines?.inset;
     if (inset) return d * ((road.w-inset)*(lane+.5)/road.laneCount-road.w/2);
     return d * road.w * ((lane + .5) / road.laneCount - .5);
   }
 
-  function lane(arc, preferred, bus) {
+  function lane(arc, preferred: number, bus) {
     const r = arc.r.rules;
     const mask = arc.direction > 0 ? r?.psvForward : r?.psvBackward;
     if (!mask || preferred < 0) return preferred;
@@ -51,12 +51,12 @@ export function roadTraffic() {
     return best < 0 ? preferred : best;
   }
 
-  function at(road, point, end) {
+  function at(road, point, end: boolean) {
     const nodes = road.rules?.nodes;
     if (!nodes?.length) return;
     const endpoint = end ? nodes.at(-1) : nodes[0];
     if (endpoint.x === point.x && endpoint.y === point.y) return endpoint;
-    return nodes.find(n => n.x === point.x && n.y === point.y);
+    return nodes.find((n) => n.x === point.x && n.y === point.y);
   }
 
   function turn(from, to) {
@@ -83,7 +83,7 @@ export function roadTraffic() {
 
   // turn:lanes describes markings, not a substitute for a restriction
   // relation. Bias route selection at the indicated end of the way.
-  function preference(path, angle) {
+  function preference(path, angle: number) {
     const {r, direction: d, to, laneCount: n} = path.a;
     const turns = d > 0 ? r.rules?.turnForward : r.rules?.turnBackward;
     if (!turns || path.laneIndex < 0) return 1;
@@ -92,7 +92,7 @@ export function roadTraffic() {
     const lane = turns.split('|')[n - 1 - path.laneIndex];
     if (!lane || lane === 'none' || lane.includes('merge_to')) return 1;
     const movement = Math.abs(angle) < .45 ? 'through' : angle > 0 ? 'left' : 'right';
-    return lane.split(';').some(x => x === movement || x.endsWith('_' + movement)) ? 1 : .001;
+    return lane.split(';').some((x: string) => x === movement || x.endsWith('_' + movement)) ? 1 : .001;
   }
 
   return {attach, permits, directions, offset, lane, turn, preference};

@@ -159,7 +159,7 @@ const letterStrokes = {
 
 /** готовит функцию, которая набирает вывеску из штрихов букв */
 export function createSignWriter(mesh) {
-  return (text, baseY, z, letterHeight, spacing, thickness, material, color) => {
+  return (text, baseY: number, z, letterHeight: number, spacing: number, thickness, material, color) => {
     const unit = letterHeight / 3;
     const textWidth = text.length * spacing;
     for (let i = 0; i < text.length; i++) {

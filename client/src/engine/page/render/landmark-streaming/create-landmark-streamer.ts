@@ -49,10 +49,10 @@ export function createLandmarkStreamer({
       none: [0, 0],
     };
   };
-  const isFarListFree = (x, y, radius) =>
+  const isFarListFree = (x: number, y: number, radius: number) =>
     !(streamer.far || [])
       .concat(streamer.fly ? [streamer.fly] : [])
-      .some(([, boxes]) => boxes.some((box) => distanceToRect(box, x, y) < radius));
+      .some(([, boxes]) => boxes.some((box: number[]) => distanceToRect(box, x, y) < radius));
   const mergeFarLevels = (toMerge) => {
     merger.pack(toMerge, (rejected) => {
       const packedMesh = toMerge.find((item) => item.entry === rejected).packedMesh;
@@ -139,7 +139,7 @@ export function createLandmarkStreamer({
     get busy() {
       return loader.busy;
     },
-    aim(x, y, radii) {
+    aim(x: number, y: number, radii: number[]) {
       if (!aim.point) {
         mayAbortRun = 1;
       }
@@ -163,7 +163,7 @@ export function createLandmarkStreamer({
       }
       return isReady || streamer.fails > 2;
     },
-    rough(x, y, radius) {
+    rough(x: number, y: number, radius: number) {
       return (
         !!streamer.far &&
         entries.length > 0 &&

@@ -36,7 +36,7 @@ const upperFloors = [
 ];
 
 /** крыло сбоку от портика с частью вывески */
-const addPortalWing = (mesh, wingStart, wingEnd, signText) => {
+const addPortalWing = (mesh, wingStart: number[], wingEnd: number[], signText: string) => {
   const facade = buildFacade(mesh, toWorldPath([wingStart, wingEnd]), {
     ...centerStyle,
     bayWidth: 3.6,

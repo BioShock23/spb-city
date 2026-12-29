@@ -38,7 +38,7 @@ export const prizrakScene = {
   lastShadowCascade: 0,
   lit: 0.4,
   timeOfDay: 'night',
-  when: (timeOfDay) => timeOfDay == 'night' || timeOfDay == 'winter' || timeOfDay == 'white' || timeOfDay == 'dusk',
+  when: (timeOfDay: string) => timeOfDay == 'night' || timeOfDay == 'winter' || timeOfDay == 'white' || timeOfDay == 'dusk',
   from: viewpointToward(1264, 4, 1225, 140, 17),
   note: 'Хозяин прожил в замке всего сорок дней. Замок прошёл приёмку, а прописку оформить не успели',
   build(scene) {
@@ -47,7 +47,7 @@ export const prizrakScene = {
     const ghostColor = [0.26, 0.46, 0.42];
     const cloakBone = scene.bone();
     const headBone = scene.bone();
-    const ghostTint = (color, alpha) => [...color, 1.005 + alpha * 0.98];
+    const ghostTint = (color: number[], alpha: number) => [...color, 1.005 + alpha * 0.98];
     scene.mesh(
       {
         bone: cloakBone,
@@ -74,7 +74,7 @@ export const prizrakScene = {
             }
             return ring;
           }),
-          (share, angle, point) =>
+          (share, angle: number, point: number[]) =>
             ghostTint(
               lerpColor(robeColor, ghostColor, 0.25 + 0.25 * Math.sin(angle * 9)),
               0.52 * clampUnit(point[1] / 15) * (0.75 + 0.25 * Math.sin(angle * 9)),
@@ -317,7 +317,7 @@ export const prizrakScene = {
           [0, 0, 34],
         ],
         [0.09, 3.6],
-        (share) => [1, 0.97, 0.8, 1.2 - 0.19 * share],
+        (share: number) => [1, 0.97, 0.8, 1.2 - 0.19 * share],
         12,
       ),
     );
@@ -346,7 +346,7 @@ export const prizrakScene = {
     const registrationSign = createSpeechSign(scene, 'ПРОПИСКА?', 2.5, 0.75);
     const tooLateSign = createSpeechSign(scene, 'НЕ УСПЕЛ...', 13, 4);
     return {
-      tick(time) {
+      tick(time: number) {
         const timeOfDay = scene.time();
         const isHaunting = time >= 0 && timeOfDay != 'day' && timeOfDay != 'frost';
         const clock = time < 0 ? 0 : time;
@@ -386,7 +386,7 @@ export const prizrakScene = {
             const ghostPoint = new Vector3(localX, localY, localZ).applyMatrix4(cloakMatrix);
             return [ghostPoint.x, ghostPoint.y, ghostPoint.z];
           };
-          const bendArm = (armChain, startPoint, endPoint, elbowPoint) => {
+          const bendArm = (armChain, startPoint: number[], endPoint: number[], elbowPoint: number[]) => {
             const spine = [];
             for (let jointIndex = 0; jointIndex <= 6; jointIndex++) {
               const share = jointIndex / 6;

@@ -56,7 +56,7 @@ export const sackCarriersScene = {
       },
       (sackMesh) => {
         const plasticColor = [0.012, 0.012, 0.014, 0.1];
-        const crossSection = (along, halfHeight, halfDepth) => {
+        const crossSection = (along: number, halfHeight: number, halfDepth: number) => {
           const ring = [];
           for (let i = 0; i < 10; i++) {
             const angle = (i / 10) * 6.2832;
@@ -155,7 +155,7 @@ export const sackCarriersScene = {
     const surfacedBubble = createSpeechBubble(stage, 'Всплыл…', 1.7);
     const carpetBubble = createSpeechBubble(stage, 'Ковры так|не делают', 2.1);
     const strangerBubble = createSpeechBubble(stage, 'Мы его|не знаем', 2);
-    const resurfaceAmount = (time) => {
+    const resurfaceAmount = (time: number) => {
       const cycle = time < throwEnd + 9 ? -1 : (time - throwEnd - 9) % 15;
       return cycle < 0 ? 0 : smoothStepPose(cycle, 0, 1.4) * (1 - smoothStepPose(cycle, 8, 11));
     };
@@ -171,7 +171,7 @@ export const sackCarriersScene = {
       rightLeg: [4, 6],
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const elapsed = Math.max(0, time);
         for (const ripple of ripples) {
           ripple.set(BELOW_GROUND);
@@ -209,7 +209,7 @@ export const sackCarriersScene = {
             const swing = (end < 0 ? -1 : 1) * sway;
             const gripLocal = worldToActorSpace(man, [carrier.x + end * axisX * 1, sackHeight, sackZ + end * axisZ * 1]);
             const isBehind = gripLocal[2] < 0;
-            const gripAt = (sideScale) => ({
+            const gripAt = (sideScale: number) => ({
               root: 1,
               handPoint: [gripLocal[0] * sideScale - 0.13, gripLocal[1], gripLocal[2]],
               fingerDirection: [0.15, -1, isBehind ? -0.4 : 0.5],
@@ -297,7 +297,7 @@ export const sackCarriersScene = {
           }
           const clapping =
             smoothStepPose(elapsed, throwEnd + 0.9, throwEnd + 1.3) * (1 - smoothStepPose(elapsed, throwEnd + 3.1, throwEnd + 3.6));
-          const lookWindow = (start) =>
+          const lookWindow = (start: number) =>
             smoothStepPose(elapsed, start, start + 0.4) * (1 - smoothStepPose(elapsed, start + 1.3, start + 1.8));
           for (const [man, route, side, delay] of [
             [thinMan, thinExit, -1, 0],

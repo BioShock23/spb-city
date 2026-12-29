@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { matchesGolden } from '../support/golden.ts';
 import { createPlayer } from '../support/life-player.ts';
 
-const near = (actual, expected, gap = 1e-6) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
+const near = (actual: number, expected, gap = 1e-6) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
 for (const [speed, left] of [[0, 100], [10.5, 100], [11.45, 90], [15.25, 50], [20, 0], [40, 0]])
   test(`Land_At${speed}MetresPerSecond_Leaves${left}Health`, async () => {
@@ -167,7 +167,7 @@ test('Step_CarHitsPlayer_ThrowsHimAlongAsBefore', async () => {
   matchesGolden('player/thrown', path);
 });
 
-for (const [name, overrides] of [['Wall', { isInsideBuilding: (x, y) => y > 0.5 }], ['Water', { ground: (x, y) => (y > 0.5 ? null : 0) }]])
+for (const [name, overrides] of [['Wall', { isInsideBuilding: (x, y: number) => y > 0.5 }], ['Water', { ground: (x, y: number) => (y > 0.5 ? null : 0) }]])
   test(`Step_CarThrowsPlayerInto${name}_HeStopsBeforeIt`, async () => {
     // Arrange
     const player = await createPlayer({ cars: [{ x: 0, y: -2, vx: 0, vy: 9 }], ...overrides });
@@ -348,7 +348,7 @@ test('Step_UnderThreeSecondsAfterDeath_StaysDead', async () => {
 
 test('Step_ThreeSecondsAfterDeath_RevivesNearby', async () => {
   // Arrange
-  const player = await createPlayer({ freeAt: (x, y) => [x + 3, y + 4] });
+  const player = await createPlayer({ freeAt: (x: number, y: number) => [x + 3, y + 4] });
   Object.assign(player.game.player, { x: 10, y: 20, yaw: Math.PI / 2 });
   player.die();
 

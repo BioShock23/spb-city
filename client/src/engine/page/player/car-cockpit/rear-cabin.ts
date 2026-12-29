@@ -32,7 +32,7 @@ export function addRearSeat(mesh) {
   setPaint(mesh, [0.12, 0.078, 0.053], 1);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const across = u * 2 - 1;
       return [across * 0.69, 0.47 + 0.09 * (1 - abs(across) ** 10) ** 0.5 + 0.02 * v, 0.82 + v * 0.46];
     },
@@ -42,7 +42,7 @@ export function addRearSeat(mesh) {
   );
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const across = u * 2 - 1;
       const angle = (v * PI) / 2;
       return [
@@ -57,7 +57,7 @@ export function addRearSeat(mesh) {
   );
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const across = u * 2 - 1;
       return [
         across * 0.685,
@@ -74,8 +74,8 @@ export function addRearSeat(mesh) {
 /** полка с динамиками и стойки заднего стекла */
 export function addRearShelf(mesh) {
   setPaint(mesh, [0.05, 0.045, 0.04], 2);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.7, 0.95 - 0.012 * v, 1.3 + v * 0.3], 2, 1);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.74, 0.28 + v * 0.68, 1.585], 1, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.7, 0.95 - 0.012 * v, 1.3 + v * 0.3], 2, 1);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.74, 0.28 + v * 0.68, 1.585], 1, 1);
   for (const side of [-1, 1]) {
     setPaint(mesh, blackPlastic, 0);
     mesh.partTransform = makeTransform([side * 0.42, 0.947, 1.42], -PI / 2);
@@ -94,7 +94,7 @@ export function addRearShelf(mesh) {
   for (const side of [-1, 1]) {
     addSurface(
       mesh,
-      (u, v) => {
+      (u: number, v: number) => {
         const y = 0.93 + v * 0.4;
         return [side * (0.63 - (y - 0.93) * 0.3 - 0.05 * u), y, 1.5 - (y - 0.92) * 0.7 - 0.05 * (1 - u)];
       },
@@ -102,5 +102,5 @@ export function addRearShelf(mesh) {
       4,
     );
   }
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.58, 1.28 + 0.06 * v, 1.22 - v * 0.16], 4, 3);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.58, 1.28 + 0.06 * v, 1.22 - v * 0.16], 4, 3);
 }

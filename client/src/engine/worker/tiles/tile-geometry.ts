@@ -18,7 +18,7 @@ export const TileMeshBuilder = class TileMeshBuilder {
     this.vertexCount = 0;
   }
   static free = [];
-  static make(capacity) {
+  static make(capacity: number) {
     return {
       capacity,
       positions: new Int16Array(capacity * 4),
@@ -35,7 +35,7 @@ export const TileMeshBuilder = class TileMeshBuilder {
     }
     Object.assign(this, bigger);
   }
-  addVertex(x, y, z, material, nx, ny, nz, r, g, b, u = 0, v = 0, alpha = 255) {
+  addVertex(x: number, y: number, z: number, material, nx: number, ny: number, nz: number, r, g, b, u = 0, v = 0, alpha = 255) {
     if (this.vertexCount == this.capacity) {
       this.grow();
     }
@@ -71,7 +71,7 @@ export const TileMeshBuilder = class TileMeshBuilder {
     other.out();
     return this;
   }
-  put(source, count, base) {
+  put(source: number[], count: number, base: number) {
     const indices = this.indices;
     for (; indices.count + count > indices.a.length;) {
       indices.need(count);
@@ -165,13 +165,13 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
     }
     return result;
   }
-  split(result, mainCount) {
+  split(result, mainCount: number) {
     const indices = result.indices;
     const positions = result.positions;
     const indexCount = indices.length;
     const triangleTile = new Uint8Array(indexCount / 3);
     const starts = new Uint32Array(34);
-    const quarterOf = (coordinate) => Math.max(0, Math.min(3, ((coordinate / 100 + 250) / 125) | 0));
+    const quarterOf = (coordinate: number) => Math.max(0, Math.min(3, ((coordinate / 100 + 250) / 125) | 0));
     let highest = 0;
     for (let i = 0; i < indexCount; i += 3) {
       const vertex = indices[i] * 4;
@@ -201,7 +201,7 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
     result.blockStarts = starts;
     result.top = highest / 100;
   }
-  addVertex(x, y, z, material, nx, ny, nz, r, g, b, u = 0, v = 0, alpha = 255) {
+  addVertex(x: number, y: number, z: number, material, nx: number, ny: number, nz: number, r, g, b, u = 0, v = 0, alpha = 255) {
     const index = super.addVertex(0, 0, 0, material, nx, ny, nz, r, g, b, 0, 0, alpha);
     const { positions, uvs } = this;
     positions[index * 4] = Math.round((x - 250) * 100);
@@ -226,7 +226,7 @@ export const buildingRings = (building) => {
   return rings;
 };
 
-export const roadSegmentsAt = (key, unusedX, unusedY) => {
+export const roadSegmentsAt = (key: number, unusedX?, unusedY?) => {
   const segments = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(key) || []) {
     if (!(road.roadClass > 5)) {
@@ -238,7 +238,7 @@ export const roadSegmentsAt = (key, unusedX, unusedY) => {
   return segments;
 };
 
-export const nearestRoad = (segments, x, y, maxDistance) => {
+export const nearestRoad = (segments, x: number, y: number, maxDistance: number) => {
   let best = maxDistance;
   let bestKind = -1;
   for (let i = 0; i < segments.length; i += 6) {

@@ -14,7 +14,7 @@ const LENS_OPENS = [0.5, 0.85];
 /** Сетки оружия уходят на видеокарту, когда его впервые берут в руки. */
 const createMeshes = (renderer, models) => {
   const uploaded = {};
-  return (name) => (uploaded[name] ??= Object.fromEntries(Object.entries(models[name]()).map(([part, data]) => [part, renderer.upload(data)])));
+  return (name: number) => (uploaded[name] ??= Object.fromEntries(Object.entries(models[name]()).map(([part, data]) => [part, renderer.upload(data)])));
 };
 
 /** Рисует один кадр оружия снизу вверх: следы пуль, дым, оружие, рука, метка прицела, падающие магазины, вспышка. */
@@ -22,20 +22,20 @@ export const createPicture = (game, renderer, models) => {
   const meshes = createMeshes(renderer, models);
   const project = (point) => toClip(game.camera, point);
 
-  const drawSmoke = ({ puffs, wisps }, light, aspect) => {
+  const drawSmoke = ({ puffs, wisps }, light, aspect: number) => {
     const view = { toClip: project, zoom: game.camera.projectionMatrix.elements[5], aspect };
     const color = smokeColor(light);
     renderer.drawSmoke(puffQuads(puffs, view, color), true);
     renderer.drawSmoke(wispQuads(wisps, view, color), false);
   };
 
-  const drawReticle = (view, held, aim, lens) => {
+  const drawReticle = (view, held, aim: number, lens: number[]) => {
     const at = view.reticle && reticleAt(view, pointOn(held, view.sight), forwardOf(held), aim);
     renderer.drawReticle(at ? reticleQuad(at, view.reticle, lens) : []);
   };
 
   /** Окуляр прозрачен: сквозь него виден город, приближенный камерой. */
-  const drawLens = (view, held, aim, lens) => {
+  const drawLens = (view, held, aim: number, lens: number[]) => {
     const [from, to] = LENS_OPENS;
     const open = clamp((aim - from) / (to - from), 0, 1);
     const center = pointOn(held, view.sight);
@@ -43,7 +43,7 @@ export const createPicture = (game, renderer, models) => {
     renderer.drawLens(at ? lensQuad(center, { ...view.lens, mark: [at[0] - center[0], at[1] - center[1]], open }, lens) : []);
   };
 
-  const drawFlash = (weapon, held, { flash, flashTurn }, aim, lens) => {
+  const drawFlash = (weapon, held, { flash, flashTurn }, aim: number, lens: number[]) => {
     const size = weapon.flash * (1 - 0.45 * aim) * (0.75 + Math.random() * 0.5);
     renderer.drawGlow(flashQuads({ center: pointOn(held, weapon.muzzle), size, turn: flashTurn, strength: flash }, lens), aim > 0.5);
   };
@@ -57,7 +57,7 @@ export const createPicture = (game, renderer, models) => {
     const lens = lensFor({ width: innerWidth, height: innerHeight });
     const aspect = innerWidth / innerHeight;
     const scene = { lens, light: lightFor(game.camera, game.sharedUniforms.uSun.value, game.getConditions), flash: stance.flash * 3 };
-    const drawParts = (name, placed) => renderer.drawParts(meshes(name), { ...placed, ...scene });
+    const drawParts = (name: number, placed) => renderer.drawParts(meshes(name), { ...placed, ...scene });
 
     renderer.clear();
     renderer.drawGlow(state.tracers.flatMap((tracer) => tracerQuads(tracer, project, aspect)));

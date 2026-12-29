@@ -17,7 +17,7 @@ let carSound;
 let sound;
 let warnings;
 
-const createSound = (options) => {
+const createSound = (options?) => {
   audio = createAudio(options);
   sound = carSound.createCarSound(audio.context, audio.destination);
   return sound.ready;
@@ -27,8 +27,8 @@ const startWarm = async () => {
   sound.start();
   audio.context.currentTime = 10;
 };
-const loop = (name) => audio.sources('car-loops.m4a').find(({ started }) => started[1] === LOOPS[name]);
-const noise = (name, state) => {
+const loop = (name: string) => audio.sources('car-loops.m4a').find(({ started }) => started[1] === LOOPS[name]);
+const noise = (name: string, state) => {
   sound.update({ ...QUIET, ...state });
   return audio.loudness(loop(name));
 };
@@ -174,7 +174,7 @@ for (const [kind, pause] of [['up', 0.2], ['down', 0.1]])
     // Arrange
     await startWarm();
     sound.shift({ kind });
-    const loadAfter = (time) => {
+    const loadAfter = (time: number) => {
       audio.context.currentTime = 10 + time;
       sound.update({ ...QUIET, load: 1 });
       return motor().load;
@@ -197,7 +197,7 @@ test('Shift_ManyTimes_NeverRepeatsPreviousClick', async () => {
   // Assert
   const played = gearsPlayed();
   assert.equal(new Set(played).size, 4);
-  assert.ok(played.length === 40 && played.every((file, i) => file !== played[i - 1]));
+  assert.ok(played.length === 40 && played.every((file, i: number) => file !== played[i - 1]));
 });
 
 test('Handbrake_Loaded_PlaysClickWithSlightlyRandomSpeed', async () => {
@@ -209,7 +209,7 @@ test('Handbrake_Loaded_PlaysClickWithSlightlyRandomSpeed', async () => {
 
   // Assert
   const rates = audio.sources('car-handbrake.m4a').map(({ playbackRate }) => playbackRate.value);
-  assert.ok(rates.length === 20 && new Set(rates).size > 10 && rates.every((rate) => rate >= 0.96 && rate <= 1.04));
+  assert.ok(rates.length === 20 && new Set(rates).size > 10 && rates.every((rate: number) => rate >= 0.96 && rate <= 1.04));
 });
 
 test('Handbrake_NotLoaded_DoesNotBreak', () => {
@@ -226,7 +226,7 @@ test('Handbrake_NotLoaded_DoesNotBreak', () => {
 test('Update_Inside_MutesStreetAndRaisesIntake', async () => {
   // Arrange
   await startWarm();
-  const listen = (inside) => {
+  const listen = (inside: boolean) => {
     sound.update({ ...QUIET, inside, load: 1 });
     return { exhaust: audio.loudness(audio.motor(), 0), intake: audio.loudness(audio.motor(), 1), tone: audio.tone(audio.motor()) };
   };
@@ -253,7 +253,7 @@ test('Start_Exhaust_HasBrighterBarkThanIntake', async () => {
 test('Update_MoreLoad_OpensEngineTone', async () => {
   // Arrange
   await startWarm();
-  const toneAt = (load) => {
+  const toneAt = (load: number) => {
     sound.update({ ...QUIET, load });
     return audio.tone(audio.motor());
   };

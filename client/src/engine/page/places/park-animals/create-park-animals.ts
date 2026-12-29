@@ -16,12 +16,12 @@ import {
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Vector3 } from 'three';
 import { animalBehaviors } from './animal-behaviors.ts';
 
-const smoothBlend = (from, to, value) => {
+const smoothBlend = (from: number, to: number, value: number) => {
   const t = animalMin(1, animalMax(0, (value - from) / (to - from)));
   return t * t * (3 - 2 * t);
 };
 
-const mixColor = (from, to, t) => from.map((channel, i) => channel + (to[i] - channel) * t);
+const mixColor = (from: number[], to: number[], t: number) => from.map((channel: number, i: number) => channel + (to[i] - channel) * t);
 
 const raccoonSpawn = {
   kind: 'enot',
@@ -51,7 +51,7 @@ const raccoonWhiteFur = [0.92, 0.89, 0.84, RACCOON_FUR_ALPHA];
 const raccoonNoseBlack = [0.012, 0.011, 0.011, RACCOON_FUR_ALPHA];
 
 /** сглаживает профиль сплайном в нужное число сечений */
-const resampleProfile = (rows, count) =>
+const resampleProfile = (rows, count: number) =>
   Array.from(
     {
       length: count,
@@ -60,12 +60,12 @@ const resampleProfile = (rows, count) =>
       const position = (i / (count - 1)) * (rows.length - 1);
       const segment = animalMin(rows.length - 2, Math.floor(position));
       const t = position - segment;
-      const rowAt = (index) => rows[animalMax(0, animalMin(rows.length - 1, index))];
+      const rowAt = (index: number) => rows[animalMax(0, animalMin(rows.length - 1, index))];
       const before = rowAt(segment - 1);
       const start = rowAt(segment);
       const end = rowAt(segment + 1);
       const after = rowAt(segment + 2);
-      return start.map((unusedValue, k) => {
+      return start.map((unusedValue, k: number) => {
         const value =
           0.5 *
           (2 * start[k] +
@@ -80,7 +80,7 @@ const resampleProfile = (rows, count) =>
 /** подробная модель енота с маской и хвостом */
 function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes }) {
   const parts = [];
-  const loftPart = (rows, sides) => (painter) =>
+  const loftPart = (rows, sides: number) => (painter) =>
     painter.loft(
       rows.map((row) => ring(0, row[1], row[0], row[2], row[3], sides)),
       raccoonWhite,
@@ -105,7 +105,7 @@ function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes 
     ),
     0,
     raccoonZeroPivot,
-    (point) =>
+    (point: number[]) =>
       mixColor(
         raccoonLightFur,
         mixColor(raccoonDarkFur, [0.2, 0.18, 0.16, RACCOON_FUR_ALPHA], smoothBlend(0.27, 0.31, point[1])),
@@ -201,7 +201,7 @@ function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes 
     },
     1,
     raccoonZeroPivot,
-    (point) => (point[1] > 0.33 ? raccoonWhiteFur : point[2] > 0.345 ? raccoonBlack : raccoonDarkFur),
+    (point: number[]) => (point[1] > 0.33 ? raccoonWhiteFur : point[2] > 0.345 ? raccoonBlack : raccoonDarkFur),
   ]);
   const tailLength = 0.3;
   const tailRows = resampleProfile(
@@ -222,15 +222,15 @@ function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes 
         raccoonWhite,
         1,
       ),
-    (point) => [2, -point[2]],
+    (point: number[]) => [2, -point[2]],
     [0, 0.15, -0.075],
-    (point) => {
+    (point: number[]) => {
       const along = -point[2];
       return along > 0.252 || (along > 0.035 && (along - 0.035) % 0.055 < 0.024) ? raccoonBlack : raccoonLightFur;
     },
   ]);
   for (const side of [1, -1]) {
-    const legPart = (x, z, rows) => (painter) =>
+    const legPart = (x: number, z: number, rows) => (painter) =>
       painter.loft(
         rows.map(([y, halfWidth, halfDepth, offsetZ]) =>
           flatRing(x * (z > 0.1 ? 0.5 + animalMin(0.5, y * 2.6) : 1), y, z + offsetZ, halfWidth, halfDepth, 9),
@@ -250,7 +250,7 @@ function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes 
       ]),
       () => [side > 0 ? 3 : 4, side > 0 ? 0 : 1],
       [0, 0.19, 0.25],
-      (point) => (point[1] < 0.075 ? raccoonBlack : raccoonDarkFur),
+      (point: number[]) => (point[1] < 0.075 ? raccoonBlack : raccoonDarkFur),
     ]);
     for (let toe = 0; toe < 4; toe++) {
       parts.push([
@@ -281,7 +281,7 @@ function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes 
       ]),
       () => [side > 0 ? 5 : 6, 1],
       [0, 0.15, 0],
-      (point) => (point[1] < 0.045 ? raccoonBlack : raccoonDarkFur),
+      (point: number[]) => (point[1] < 0.045 ? raccoonBlack : raccoonDarkFur),
     ]);
   }
   parts.push([
@@ -304,11 +304,11 @@ function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes 
   const geometry = join(toGeometry, parts);
   const sizeScale = 1.2;
   for (const attributeName of ['position', 'aV']) {
-    geometry.attributes[attributeName].array.forEach((value, i, array) => {
+    geometry.attributes[attributeName].array.forEach((value: number, i: number, array: number[]) => {
       array[i] = value * sizeScale;
     });
   }
-  geometry.attributes.aG.array.forEach((value, i, array) => {
+  geometry.attributes.aG.array.forEach((value: number, i: number, array: number[]) => {
     if (i & 1 && array[i - 1] == 2) {
       array[i] = value * sizeScale;
     }
@@ -345,7 +345,7 @@ void main(){
 #endif
 }`;
 
-const animalRingXY = (x, y, z, halfWidth, halfHeight, sides) =>
+const animalRingXY = (x: number, y: number, z: number, halfWidth: number, halfHeight: number, sides: number) =>
   Array.from(
     {
       length: sides,
@@ -356,7 +356,7 @@ const animalRingXY = (x, y, z, halfWidth, halfHeight, sides) =>
     },
   );
 
-const animalRingXZ = (x, y, z, halfWidth, halfDepth, sides) =>
+const animalRingXZ = (x: number, y: number, z: number, halfWidth: number, halfDepth: number, sides: number) =>
   Array.from(
     {
       length: sides,
@@ -400,7 +400,7 @@ function mergeAnimalParts(toGeometry, parts) {
     }
   }
   const geometry = new InstancedBufferGeometry();
-  const setFloatAttribute = (attributeName, values, itemSize) =>
+  const setFloatAttribute = (attributeName: string, values, itemSize: number) =>
     geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(values), itemSize));
   setFloatAttribute('position', positions, 3);
   setFloatAttribute('normal', normals, 3);
@@ -417,15 +417,15 @@ const zeroPivot = [0, 0, 0];
 const animalWhite = [1, 1, 1, 0];
 
 const loftAlongBody =
-  (rows, sides, cap = 1) =>
+  (rows: number[][], sides: number, cap = 1) =>
   (painter) =>
     painter.loft(
-      rows.map((row) => animalRingXY(0, row[1], row[0], row[2], row[3], sides)),
+      rows.map((row: number[]) => animalRingXY(0, row[1], row[0], row[2], row[3], sides)),
       animalWhite,
       cap,
     );
 
-const animalEyes = (x, y, z, radius) => [
+const animalEyes = (x: number, y: number, z: number, radius: number) => [
   (painter) => {
     for (const side of [1, -1]) {
       painter.loft(
@@ -459,7 +459,7 @@ const animalEyes = (x, y, z, radius) => [
 ];
 
 const animalLeg =
-  (x, z, rows, sides = 5) =>
+  (x: number, z: number, rows, sides = 5) =>
   (painter) =>
     painter.loft(
       rows.map(([y, halfWidth, halfDepth, offsetZ]) => animalRingXZ(x, y, z + offsetZ, halfWidth, halfDepth, sides)),
@@ -472,7 +472,7 @@ function createHareModel(toGeometry) {
   const brown = [0.17, 0.118, 0.074, 0.2];
   const cream = [0.62, 0.58, 0.52, 0.2];
   const darkTip = [0.03, 0.026, 0.024, 0];
-  const bodyColor = (point) => (point[1] < 0.085 ? cream : point[1] > 0.19 ? [0.135, 0.092, 0.058, 0.2] : brown);
+  const bodyColor = (point: number[]) => (point[1] < 0.085 ? cream : point[1] > 0.19 ? [0.135, 0.092, 0.058, 0.2] : brown);
   const parts = [];
   parts.push([
     loftAlongBody(
@@ -505,7 +505,7 @@ function createHareModel(toGeometry) {
     ),
     1,
     zeroPivot,
-    (point) => (point[2] > 0.355 ? [0.12, 0.07, 0.05, 0] : point[1] < 0.19 ? cream : brown),
+    (point: number[]) => (point[2] > 0.355 ? [0.12, 0.07, 0.05, 0] : point[1] < 0.19 ? cream : brown),
   ]);
   parts.push(animalEyes(0.0405, 0.228, 0.302, 0.0115));
   parts.push([
@@ -528,7 +528,7 @@ function createHareModel(toGeometry) {
     },
     7,
     [0, 0.258, 0.262],
-    (point) => (point[1] > 0.352 ? darkTip : [0.27, 0.19, 0.13, 0.2]),
+    (point: number[]) => (point[1] > 0.352 ? darkTip : [0.27, 0.19, 0.13, 0.2]),
   ]);
   parts.push([
     (painter) =>
@@ -544,7 +544,7 @@ function createHareModel(toGeometry) {
       ),
     0,
     zeroPivot,
-    (point) => (point[1] > 0.135 ? darkTip : cream),
+    (point: number[]) => (point[1] > 0.135 ? darkTip : cream),
   ]);
   for (const side of [1, -1]) {
     parts.push([
@@ -556,7 +556,7 @@ function createHareModel(toGeometry) {
       ]),
       side > 0 ? 3 : 4,
       [0, 0.13, 0.205],
-      (point) => (point[1] < 0.03 ? cream : brown),
+      (point: number[]) => (point[1] < 0.03 ? cream : brown),
     ]);
     parts.push([
       animalLeg(
@@ -575,7 +575,7 @@ function createHareModel(toGeometry) {
       ),
       side > 0 ? 5 : 6,
       [0, 0.1, 0.01],
-      (point) => (point[1] < 0.028 ? cream : brown),
+      (point: number[]) => (point[1] < 0.028 ? cream : brown),
     ]);
   }
   return {
@@ -605,7 +605,7 @@ function createSquirrelModel(toGeometry) {
     ),
     0,
     zeroPivot,
-    (point) => (point[1] < 0.03 + point[2] * 0.22 ? cream : red),
+    (point: number[]) => (point[1] < 0.03 + point[2] * 0.22 ? cream : red),
   ]);
   parts.push([
     loftAlongBody(
@@ -621,7 +621,7 @@ function createSquirrelModel(toGeometry) {
     ),
     1,
     zeroPivot,
-    (point) => (point[2] > 0.19 ? [0.05, 0.02, 0.015, 0] : point[1] < 0.08 ? cream : orange),
+    (point: number[]) => (point[2] > 0.19 ? [0.05, 0.02, 0.015, 0] : point[1] < 0.08 ? cream : orange),
   ]);
   parts.push(animalEyes(0.0215, 0.1, 0.161, 0.0072));
   parts.push([
@@ -643,7 +643,7 @@ function createSquirrelModel(toGeometry) {
     },
     1,
     zeroPivot,
-    (point) => (point[1] > 0.14 ? darkRed : orange),
+    (point: number[]) => (point[1] > 0.14 ? darkRed : orange),
   ]);
   parts.push([
     (painter) =>
@@ -660,9 +660,9 @@ function createSquirrelModel(toGeometry) {
         animalWhite,
         1,
       ),
-    (point) => [2, -point[2]],
+    (point: number[]) => [2, -point[2]],
     [0, 0.036, 0],
-    (point) => (point[1] > 0.05 ? darkRed : red),
+    (point: number[]) => (point[1] > 0.05 ? darkRed : red),
   ]);
   for (const side of [1, -1]) {
     parts.push([
@@ -696,7 +696,7 @@ function createSquirrelModel(toGeometry) {
       ),
       side > 0 ? 5 : 6,
       [0, 0.035, 0.02],
-      (point) => (point[1] < 0.02 ? orange : red),
+      (point: number[]) => (point[1] < 0.02 ? orange : red),
     ]);
   }
   parts.push([
@@ -744,7 +744,7 @@ function createDuckModel(toGeometry) {
     ),
     0,
     zeroPivot,
-    (point) => (point[2] < 0.035 ? black : point[2] > 0.25 ? chestBrown : point[1] > 0.075 ? [0.13, 0.11, 0.09, 0.6] : bodyBrown),
+    (point: number[]) => (point[2] < 0.035 ? black : point[2] > 0.25 ? chestBrown : point[1] > 0.075 ? [0.13, 0.11, 0.09, 0.6] : bodyBrown),
   ]);
   parts.push([
     (painter) => {
@@ -760,7 +760,7 @@ function createDuckModel(toGeometry) {
     },
     0,
     zeroPivot,
-    (point) => (point[1] > 0.06 && point[1] < 0.11 ? white : chestBrown),
+    (point: number[]) => (point[1] > 0.06 && point[1] < 0.11 ? white : chestBrown),
   ]);
   parts.push([
     loftAlongBody(
@@ -969,7 +969,7 @@ export function createParkAnimals({
   let lastPlayerY = player.y;
   let playerSpeed = 0;
   let lastNutToastAt = 0;
-  const ensureKindMesh = (kind) => {
+  const ensureKindMesh = (kind: string) => {
     if (meshByKind[kind]) {
       return meshByKind[kind];
     }
@@ -1002,7 +1002,7 @@ export function createParkAnimals({
     }
     return (meshByKind[kind] = mesh);
   };
-  const isFreeGround = (x, y) => {
+  const isFreeGround = (x: number, y: number) => {
     const groundZ = groundHeight(x, y, 0.2);
     return groundZ !== null && groundZ < 0.6 && !isInsideBuilding(x, y) && !isInsideSolid(x, y) && !isWater(x, y);
   };
@@ -1013,7 +1013,7 @@ export function createParkAnimals({
     playerHeight: 0,
     water: isWater,
     getWaterLevel,
-    spot: (animal, x, y) => {
+    spot: (animal, x: number, y: number) => {
       for (let attempt = 0; attempt < 5; attempt++) {
         const tryX = x + (attempt ? parkRandom() - 0.5 : 0) * attempt * 1.2;
         const tryY = y + (attempt ? parkRandom() - 0.5 : 0) * attempt * 1.2;
@@ -1034,7 +1034,7 @@ export function createParkAnimals({
       }
     },
   };
-  const pickTree = (habitat, animalIndex, takenTreeIds) => {
+  const pickTree = (habitat, animalIndex: number, takenTreeIds) => {
     let bestTree = null;
     let bestScore = -1;
     for (const tile of tiles.values()) {
@@ -1055,7 +1055,7 @@ export function createParkAnimals({
           const score = parkAbs(jitter) + 0.6 * (1 - distance / habitat.r);
           if (score > bestScore) {
             const treeSeed = tile.treeSizes[treeIndex];
-            const seedFraction = (factor) => treeSeed * factor - Math.floor(treeSeed * factor);
+            const seedFraction = (factor: number) => treeSeed * factor - Math.floor(treeSeed * factor);
             bestScore = score;
             bestTree = {
               x: treeX,
@@ -1075,7 +1075,7 @@ export function createParkAnimals({
     }
     return bestTree;
   };
-  const spawnAnimal = (habitat, animalIndex, takenTreeIds) => {
+  const spawnAnimal = (habitat, animalIndex: number, takenTreeIds) => {
     const newborn = {
       kind: habitat.kind,
       habitat,
@@ -1138,7 +1138,7 @@ export function createParkAnimals({
       return activeAnimals;
     },
     w: surroundings,
-    step(dt, onlyFixed) {
+    step(dt: number, onlyFixed) {
       if ((habitatTimer -= dt) < 0) {
         habitatTimer = 0.5;
         const isHidden = getMode() == 'sub' || getMode() == 'intro' || player.eyeHeight > 45;
@@ -1215,7 +1215,7 @@ export function createParkAnimals({
         const attributes = mesh.geometry.attributes;
         const instanceLimit = animalKinds[kind].maxCounts[quality];
         if (visible.length > instanceLimit) {
-          visible.sort((a, b) => a[0] - b[0]);
+          visible.sort((a: number[], b: number[]) => a[0] - b[0]);
           visible.length = instanceLimit;
         }
         let instanceIndex = 0;

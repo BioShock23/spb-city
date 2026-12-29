@@ -30,7 +30,7 @@ const MAP_WIDTH = 4096;
 
 export const mapPixelsPerMeter = MAP_WIDTH / (TILE_COLUMNS * TILE_SIZE);
 
-const prepareMapContext = (pixelsPerMeter) => {
+const prepareMapContext = (pixelsPerMeter: number) => {
   const context = cityMapCanvas.getContext('2d', snapshotCanvasOptions);
   context.fillStyle = '#23262a';
   context.fillRect(0, 0, cityMapCanvas.width, cityMapCanvas.height);
@@ -67,7 +67,7 @@ const releaseCityMapLater = () => {
 };
 
 /** рисует дома, воду и дороги заданных плиток */
-function paintMapTiles(context, minColumn, minRow, maxColumn, maxRow, isWholeCity) {
+function paintMapTiles(context, minColumn: number, minRow, maxColumn, maxRow, isWholeCity) {
   const buildings = tileStreamingState.city.buildings;
   const waterShapes = [];
   const roads = new Set();
@@ -132,7 +132,7 @@ function paintMapTiles(context, minColumn, minRow, maxColumn, maxRow, isWholeCit
   }
 }
 
-const toMapPoint = (x, y) => [(x - CITY_MIN_X) * mapPixelsPerMeter, (CITY_MIN_Y + TILE_ROWS * TILE_SIZE - y) * mapPixelsPerMeter];
+const toMapPoint = (x: number, y: number) => [(x - CITY_MIN_X) * mapPixelsPerMeter, (CITY_MIN_Y + TILE_ROWS * TILE_SIZE - y) * mapPixelsPerMeter];
 
 /** большая карта: метро, находки, видовые точки, игрок */
 export function drawCityMap() {
@@ -281,7 +281,7 @@ export function drawCityMap() {
   }
   hooks.drawCityMap({
     canvas: context,
-    toMap: (x, y) => {
+    toMap: (x: number, y: number) => {
       const mapPoint = toMapPoint(x, y);
       return [
         canvasWidth / 2 + (mapPoint[0] - cityMapState.mapCenterX) * pixelScale,
@@ -310,7 +310,7 @@ export function drawCityMap() {
   context.stroke();
 }
 
-export function toggleCityMap(shouldOpen) {
+export function toggleCityMap(shouldOpen?) {
   if (frameStats) {
     frameStats.note('map');
   }
@@ -332,7 +332,7 @@ export function toggleCityMap(shouldOpen) {
   document.body.classList.toggle('mapon', isMapOpen);
 }
 
-let minimapBackCanvas;
+let minimapBackCanvas: HTMLCanvasElement;
 
 let minimapScale = 0;
 
@@ -344,7 +344,7 @@ const MINIMAP_BACK_SIZE = 520;
 
 const badgeCache = {};
 
-const drawBadge = (context, x, y, radius, symbol, isFound) => {
+const drawBadge = (context, x: number, y: number, radius: number, symbol: string, isFound?) => {
   const cacheKey = symbol + radius + (isFound ? 1 : 0);
   const halfSize = radius + 4;
   let badgeCanvas = badgeCache[cacheKey];
@@ -358,7 +358,7 @@ const drawBadge = (context, x, y, radius, symbol, isFound) => {
   context.drawImage(badgeCanvas, x - halfSize, y - halfSize, halfSize * 2, halfSize * 2);
 };
 
-const paintBadge = (context, x, y, radius, symbol, isFound) => {
+const paintBadge = (context, x: number, y: number, radius: number, symbol: string, isFound) => {
   context.beginPath();
   context.arc(x, y, radius, 0, 7);
   context.fillStyle = isFound ? '#ff2d8a' : '#ffd12e';

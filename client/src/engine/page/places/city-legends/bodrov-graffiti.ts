@@ -6,7 +6,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { fract } from '../../../shared/math/scalar.ts';
 
 /** рисует на холсте граффити с портретом Бодрова */
-function paintBodrovMural(painter, width, height) {
+function paintBodrovMural(painter, width, height: number) {
   painter.fillStyle = '#c9e0d8';
   painter.fillRect(0, 0, width, height);
   painter.translate(0, 56);
@@ -241,7 +241,7 @@ export const bodrovGraffitiScene = {
     ];
     const unusedOne = 1;
     return {
-      tick(time) {
+      tick(time: number) {
         const elapsed = Math.max(0, time);
         const phase = elapsed / 3.2;
         const step = Math.floor(phase);

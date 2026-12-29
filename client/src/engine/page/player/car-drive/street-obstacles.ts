@@ -18,7 +18,7 @@ const solidPropKinds = [
   'mdoor',
 ];
 
-const lowerBound = (sortedCodes, code) => {
+const lowerBound = (sortedCodes, code: number) => {
   let low = 0;
   let high = sortedCodes.length;
   for (; low < high;) {
@@ -33,7 +33,7 @@ const lowerBound = (sortedCodes, code) => {
 };
 
 /** клетки 20 на 20 см, занятые на высоте пешехода; нечётные зимой не мешают */
-export function gatherSolidDots(contacts, detail, isWinter, x, y, range) {
+export function gatherSolidDots(contacts, detail, isWinter: boolean, x: number, y: number, range: number) {
   const solidCells = detail.solidCells;
   const originX = detail.origin[0] - 10;
   const originY = detail.origin[1] + 510;
@@ -59,7 +59,7 @@ export function gatherSolidDots(contacts, detail, isWinter, x, y, range) {
   }
 }
 
-export function gatherProps(contacts, detail, getPropFootprint, x, y, range) {
+export function gatherProps(contacts, detail, getPropFootprint, x: number, y: number, range: number) {
   for (const propKind of solidPropKinds) {
     const instances = detail.inst[propKind];
     if (!instances) {
@@ -92,7 +92,7 @@ export function gatherProps(contacts, detail, getPropFootprint, x, y, range) {
 }
 
 /** гранитные спуски к воде */
-export function gatherDescents(contacts, tile, x, y, range) {
+export function gatherDescents(contacts, tile, x: number, y: number, range: number) {
   for (let staSpots = tile.waterStairs, i = 0; i < staSpots.length; i += 4) {
     if (Math.abs(staSpots[i] - x) < range + 5 && Math.abs(staSpots[i + 1] - y) < range + 5) {
       addObstacle(
@@ -108,7 +108,7 @@ export function gatherDescents(contacts, tile, x, y, range) {
   }
 }
 
-export function gatherParapets(contacts, tile, x, y, range) {
+export function gatherParapets(contacts, tile, x: number, y: number, range: number) {
   for (let parapets = tile.parapets, i = 0; i < parapets.length; i += 8) {
     if (
       parapets[i + 5] < 0.35 ||
@@ -134,7 +134,7 @@ export function gatherParapets(contacts, tile, x, y, range) {
   }
 }
 
-export function gatherParkedCars(contacts, detail, x, y, range) {
+export function gatherParkedCars(contacts, detail, x: number, y: number, range: number) {
   const parkedList = detail.park;
   const localX = x - detail.origin[0];
   const localY = detail.origin[1] - y;
@@ -154,7 +154,7 @@ export function gatherParkedCars(contacts, detail, x, y, range) {
   }
 }
 
-export function gatherLampPosts(contacts, tile, x, y, range) {
+export function gatherLampPosts(contacts, tile, x: number, y: number, range: number) {
   const localX = x - tile.originX;
   const localY = tile.originY - y;
   for (let lamps = tile.lamps, i = 0; i < lamps.length; i += 5) {
@@ -164,7 +164,7 @@ export function gatherLampPosts(contacts, tile, x, y, range) {
   }
 }
 
-export function gatherTrees(contacts, tile, x, y, range) {
+export function gatherTrees(contacts, tile, x: number, y: number, range: number) {
   const localX = x - tile.originX;
   const localY = tile.originY - y;
   for (let trees = tile.trees, i = 0; i < trees.length; i += 2) {
@@ -182,7 +182,7 @@ export function gatherTrees(contacts, tile, x, y, range) {
   }
 }
 
-export function gatherBridgeRailings(contacts, game, x, y, ground, range) {
+export function gatherBridgeRailings(contacts, game, x: number, y: number, ground: number, range: number) {
   for (const road of game.roadsNear(x, y, 0)) {
     if (road.isBridge && !road.own && !road.wide && (road.roadClass == 6 || road.isOverWater)) {
       for (let points = road.points, i = 0; i < points.length - 2; i += 2) {

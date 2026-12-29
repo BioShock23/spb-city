@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { createSlides } from '../../src/net/slides.ts';
 
-const slider = (id, x, y, extra) => ({ id, x, y, stance: 'slide', dead: 0, ...extra });
+const slider = (id: number, x: number, y: number, extra?) => ({ id, x, y, stance: 'slide', dead: 0, ...extra });
 const listen = () => {
   const heard = [];
   return { heard, hear: createSlides({ player: { x: 0, y: 0, yaw: 0 } }, (...sound) => heard.push(sound)) };

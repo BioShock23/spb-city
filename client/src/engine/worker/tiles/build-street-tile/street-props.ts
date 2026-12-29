@@ -19,9 +19,9 @@ export function placeStreetProps({ instances, originX, originY, tile, segments, 
   const occupied = collectOccupiedSpots({ instances, originX, originY, tile });
   const roadGrid = indexSegments(segments);
   const isFreeSpot = createFreeSpotTest(roadGrid, occupied, tile);
-  const claimSpot = (x, y, radius, margin) => isFreeSpot(x, y, radius, margin) && (occupied.push([x, y, radius]), true);
-  const hitsRoad = (x, y) => roadGrid(x, y, 0);
-  const crossings = (workerCityState.pointsByTile.get(tile) || []).filter((node) => node[0] == 3 || node[0] == 2);
+  const claimSpot = (x: number, y: number, radius, margin) => isFreeSpot(x, y, radius, margin) && (occupied.push([x, y, radius]), true);
+  const hitsRoad = (x: number, y: number) => roadGrid(x, y, 0);
+  const crossings = (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 3 || node[0] == 2);
   const passagePaths = (workerCityState.passagesByTileWorkerCity.get(tile) || []).map((passage) => passage.path);
   placeCafes({
     originX,
@@ -32,7 +32,7 @@ export function placeStreetProps({ instances, originX, originY, tile, segments, 
     propKit,
     looseProps,
     occupiedSpots: occupied,
-    door: (x, y, radius) => {
+    door: (x: number, y: number, radius: number) => {
       for (const kind of ['porch', 'mdoor']) {
         for (let i = 0, list = instances[kind]; i < list.length; i += 8) {
           if (vectorLength(list[i] + originX - x, originY - list[i + 2] - y) < radius) {
@@ -75,9 +75,9 @@ export function placeStreetProps({ instances, originX, originY, tile, segments, 
     originY,
     tileSize: TILE_SIZE,
     road: hitsRoad,
-    hit: (x, y) => isNearPath(tile, x, y, 1.6) || buildingHits.in(tile, x, y) || isInPond(tile, x, y),
-    cross: (x, y) =>
-      crossings.some((node) => vectorLength(node[1] - x, node[2] - y) < (node[0] == 3 ? 12 : 9)) ||
+    hit: (x: number, y: number) => isNearPath(tile, x, y, 1.6) || buildingHits.in(tile, x, y) || isInPond(tile, x, y),
+    cross: (x: number, y: number) =>
+      crossings.some((node: number[]) => vectorLength(node[1] - x, node[2] - y) < (node[0] == 3 ? 12 : 9)) ||
       passagePaths.some(
         (path) => vectorLength(path[0] - x, path[1] - y) < 5 || vectorLength(path[path.length - 2] - x, path[path.length - 1] - y) < 5,
       ),
@@ -92,6 +92,6 @@ export function placeStreetProps({ instances, originX, originY, tile, segments, 
     looseProps,
     road: hitsRoad,
     instances,
-    ray: (x, y, dirX, dirY, reach) => buildingHits.ray(tile, x, y, dirX, dirY, reach, 2),
+    ray: (x: number, y: number, dirX: number, dirY: number, reach: number) => buildingHits.ray(tile, x, y, dirX, dirY, reach, 2),
   });
 }

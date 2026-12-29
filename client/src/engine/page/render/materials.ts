@@ -41,7 +41,7 @@ const integerInputVertexShaders = new Set([genericVertex, wallVertex, farDetailV
 const shaderTextCache = new Map();
 
 /** собирает полный текст вершинного и фрагментного шейдера */
-const composeShaderText = (vertex, fragment, defines) => {
+const composeShaderText = (vertex: string, fragment: string, defines) => {
   const key = shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + (useSimpleShadows() ? 1 : 0) + (inlineGrade ? 1 : 0) + '|' + defines;
   let sources = shaderTextCache.get(key);
   if (!sources) {
@@ -77,7 +77,7 @@ const composeShaderText = (vertex, fragment, defines) => {
 const defineOverrides = new Map();
 
 /** материал из пары шейдеров с общими униформами */
-export const createMaterial = (vertex, fragment, uniforms = {}, options = {}) => {
+export const createMaterial = (vertex: string, fragment, uniforms = {}, options = {}) => {
   const { defines: requestedDefines = '', noShadow, renderOrder, refl: inReflection, ...materialOptions } = options;
   const defines = defineOverrides.get(shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + requestedDefines) || requestedDefines;
   const sources = composeShaderText(vertex, fragment, defines);
@@ -103,7 +103,7 @@ export const createMaterial = (vertex, fragment, uniforms = {}, options = {}) =>
 };
 
 /** меняет define у материалов, когда новый шейдер готов */
-export const swapShaderDefines = (vertex, fragment, fromDefines, toDefines, hintPriority) => {
+export const swapShaderDefines = (vertex: string, fragment: string, fromDefines: string, toDefines: string, hintPriority: number) => {
   const materialKey = shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + fromDefines;
   const ticket = requestShader(vertex, fragment, toDefines);
   const applySwap = () => {
@@ -178,7 +178,7 @@ export const sharedMaterials = new Map();
 
 const shaderIds = new Map();
 
-export const shaderIdOf = (shaderSource) => {
+export const shaderIdOf = (shaderSource: string) => {
   let id = shaderIds.get(shaderSource);
   if (!id) {
     shaderIds.set(shaderSource, (id = shaderIds.size + 1));
@@ -199,7 +199,7 @@ const uniformIdOf = (uniform) => {
 };
 
 /** берёт общий материал, считая пользователей */
-export const acquireMaterial = (vertex, fragment, uniforms, options) => {
+export const acquireMaterial = (vertex: string, fragment: string, uniforms, options) => {
   const ownUniforms = {};
   let key =
     shaderIdOf(vertex) +
@@ -246,7 +246,7 @@ let hasLiteShaders;
 
 export let liteFragments;
 
-export let liteDecalShader;
+export let liteDecalShader: string;
 
 export function startMaterials() {
   {
@@ -283,9 +283,9 @@ export function startMaterials() {
   liteDecalShader = mustCompileInSequence ? makeLiteDecalFragment(genericFragment, roadDecalGlsl) : basicDecalFragment;
 }
 
-export const keepLiteDefine = (defines) => (/#define (LM|DECAL|CORN|AIR)\n/.exec(defines) || [''])[0];
+export const keepLiteDefine = (defines: string) => (/#define (LM|DECAL|CORN|AIR)\n/.exec(defines) || [''])[0];
 
-export const liteFragmentFor = (fragment, defines) =>
+export const liteFragmentFor = (fragment: string, defines) =>
   !liteFragments || /DEPTH|WETR|BAKE/.test(defines) || (!mustCompileInSequence && /CORN|LM|AIR/.test(defines))
     ? 0
     : defines.includes('AIR')

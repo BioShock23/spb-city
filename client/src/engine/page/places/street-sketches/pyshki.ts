@@ -79,7 +79,7 @@ export const pyshkiScene = {
       (counterMesh) => {
         counterMesh.box(0, 0, 0, 1.1, 0.85, 0.55, linearColor('#d9d4c6'));
         counterMesh.box(0, 0.85, 0, 1.2, 0.05, 0.65, linearColor('#8d9094', 0.1));
-        const addDonutPile = (x, y, z) => {
+        const addDonutPile = (x: number, y, z) => {
           for (let i = 0; i < 8; i++) {
             const angle = (i / 8) * 2 * Math.PI;
             addSphereShape(counterMesh, x + Math.cos(angle) * 0.1, y, z + Math.sin(angle) * 0.1, 0.06, linearColor('#d99a45'), 5);
@@ -219,7 +219,7 @@ export const pyshkiScene = {
     const sneezeBubble = createThoughtSign(stage, 'Апчхи!', 1.7);
     const tenMoreBubble = createThoughtSign(stage, 'Мне ещё десять', 2.5);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 20);
         const elapsed = time < 0 ? 0 : time;
         const bite = rampUpDown(elapsed, 1.2, 2, 3.2, 3.8);

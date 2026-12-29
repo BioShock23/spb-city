@@ -17,7 +17,7 @@ import { clampUnit, fract } from '../../shared/math/scalar.ts';
 
 export const noShopfrontZones = [[769, -484, 9]];
 
-const channelToLinear = (channel) => channel * channel * (channel * 0.3 + 0.7);
+const channelToLinear = (channel: number) => channel * channel * (channel * 0.3 + 0.7);
 
 /** расставляет наличники, сандрики и замки по окнам фасада */
 export const addWindowTrim = (addTrim, { facadeLength, style, baseY, houseSeed, g: grid, col: wallColor, shop: isShop, ok: isFree }) => {
@@ -33,13 +33,13 @@ export const addWindowTrim = (addTrim, { facadeLength, style, baseY, houseSeed, 
   const hasPediment = houseSeed > 0.62;
   const tintMix = 0.35 + 0.45 * fract(houseSeed * 19.1);
   const whiteMix = fract(houseSeed * 53.9) >= 0.62 ? 0.7 : 0;
-  const wallLinear = wallColor.map((channel) => channelToLinear(channel / 255));
+  const wallLinear = wallColor.map((channel: number) => channelToLinear(channel / 255));
   const whiteLinear = [0.88, 0.86, 0.8].map(channelToLinear);
-  const trimLinear = wallLinear.map((channel, i) => {
+  const trimLinear = wallLinear.map((channel: number, i: number) => {
     const paleTone = whiteLinear[i] * (1 - whiteMix) + (channel * 1.35 + 0.05) * whiteMix;
     return channel * 1.05 * (1 - tintMix) + paleTone * tintMix;
   });
-  const packedColor = trimLinear.reduce((packed, channel) => packed * 256 + Math.min(255, Math.round(Math.sqrt(channel) * 255)), 0);
+  const packedColor = trimLinear.reduce((packed: number, channel: number) => packed * 256 + Math.min(255, Math.round(Math.sqrt(channel) * 255)), 0);
   for (let floor = 0; floor < floorCount; floor++) {
     for (let bay = 0; bay < bayCount; bay++) {
       let halfWidth = halfOpening;
@@ -91,19 +91,19 @@ export const addWindowTrim = (addTrim, { facadeLength, style, baseY, houseSeed, 
   }
 };
 
-const smoothStepBetween = (from, to, x) => {
+const smoothStepBetween = (from: number, to: number, x: number) => {
   x = clampUnit((x - from) / (to - from));
   return x * x * (3 - 2 * x);
 };
 
-const safeSqrt = (x) => Math.sqrt(Math.max(0, x));
+const safeSqrt = (x: number) => Math.sqrt(Math.max(0, x));
 
-const domeHeight = (x, y, radiusX, radiusY) => safeSqrt(1 - (x / radiusX) ** 2 - (y / radiusY) ** 2);
+const domeHeight = (x: number, y: number, radiusX: number, radiusY: number) => safeSqrt(1 - (x / radiusX) ** 2 - (y / radiusY) ** 2);
 
 const reliefAspect = 0.72;
 
 /** рельеф маскарона: лицо и волосы */
-const mascaronRelief = (x, y, size, hairStyle = 1) => {
+const mascaronRelief = (x: number, y: number, size: number, hairStyle = 1) => {
   x /= size;
   y /= size;
   const distance = vectorLength(x * 1.2, y);
@@ -128,7 +128,7 @@ const mascaronRelief = (x, y, size, hairStyle = 1) => {
 };
 
 /** рельеф провисающей гирлянды с лентами */
-const garlandRelief = (x, y, halfSpan, sag) => {
+const garlandRelief = (x: number, y: number, halfSpan: number, sag: number) => {
   const u = x / halfSpan;
   if (Math.abs(u) > 1.06) {
     return 0;
@@ -152,21 +152,21 @@ const garlandRelief = (x, y, halfSpan, sag) => {
   return depth;
 };
 
-const stepBelow = (x, edge) => (x <= edge ? 1 : 0);
+const stepBelow = (x: number, edge: number) => (x <= edge ? 1 : 0);
 
-const consoleRelief = (x, y, offsetX) => {
+const consoleRelief = (x: number, y: number, offsetX: number) => {
   const distance = Math.abs(Math.abs(x) - offsetX);
   return distance < 0.05 && y > 0.03 && y < 0.32 ? 0.06 + 0.13 * smoothStepBetween(0.03, 0.3, y) + 0.02 * Math.cos(distance * 90) : 0;
 };
 
-const corniceRelief = (x, y, halfWidth = 0.88) =>
+const corniceRelief = (x: number, y: number, halfWidth = 0.88) =>
   Math.abs(x) < halfWidth && y > 0.32 && y < 0.5
     ? 0.13 + 0.03 * stepBelow(0.36, y) + 0.05 * stepBelow(0.41, y) + 0.03 * stepBelow(0.46, y)
     : 0;
 
 /** функции высоты для лепных наличников и замков */
 const ornamentReliefs = [
-  (x, y) => {
+  (x: number, y: number) => {
     let depth = Math.max(consoleRelief(x, y, 0.6), corniceRelief(x, y));
     const gableHeight = (0.9 - Math.abs(x)) * 0.47;
     if (y >= 0.48 && y - 0.48 < gableHeight) {
@@ -180,7 +180,7 @@ const ornamentReliefs = [
     }
     return depth;
   },
-  (x, y) => {
+  (x: number, y: number) => {
     let depth = Math.max(consoleRelief(x, y, 0.6), corniceRelief(x, y));
     const archHeight = 0.42 * safeSqrt(1 - (x / 0.9) ** 2);
     if (y >= 0.48 && y - 0.48 < archHeight) {
@@ -199,13 +199,13 @@ const ornamentReliefs = [
     }
     return depth;
   },
-  (x, y) =>
+  (x: number, y: number) =>
     Math.max(
       consoleRelief(x, y, 0.6),
       corniceRelief(x, y),
       y > 0.06 && y < 0.3 && Math.abs(x) < 0.5 ? 0.03 + 0.07 * garlandRelief(((x + 0.5) % 0.334) - 0.167, y - 0.25, 0.15, 0.11) : 0,
     ),
-  (x, y) => {
+  (x: number, y: number) => {
     const halfWidth = 0.14 + y * 0.2;
     return Math.max(
       y < 0.56 && Math.abs(x) < halfWidth ? 0.07 + 0.14 * mascaronRelief(x, y - 0.27, 0.17, 2) : 0,
@@ -213,7 +213,7 @@ const ornamentReliefs = [
       0.09 * garlandRelief(Math.abs(x) - 0.5, y - 0.4, 0.26, 0.14),
     );
   },
-  (x, y) => {
+  (x: number, y: number) => {
     const halfWidth = 0.12 + y * 0.18;
     return Math.max(
       y < 0.5 && Math.abs(x) < halfWidth ? 0.07 + 0.14 * mascaronRelief(x, y - 0.25, 0.15) : 0,
@@ -221,7 +221,7 @@ const ornamentReliefs = [
       0.08 * garlandRelief(Math.abs(x) - 0.45, y - 0.36, 0.23, 0.15),
     );
   },
-  (x, y) => {
+  (x: number, y: number) => {
     const halfWidth = 0.1 + y * 0.2;
     return y < 0.36 && Math.abs(x) < halfWidth
       ? 0.11 + 0.02 * stepBelow(Math.abs(x), halfWidth - 0.035)
@@ -229,16 +229,16 @@ const ornamentReliefs = [
         ? 0.15
         : 0;
   },
-  (x, y) =>
+  (x: number, y: number) =>
     Math.max(
       0.1 * garlandRelief(x, y - 0.42, 0.72, 0.24),
       0.1 * domeHeight(x, y - 0.46, 0.09, 0.12) * (1 + 0.3 * Math.cos(Math.atan2(x, y - 0.46) * 8)),
     ),
-  (x, y) =>
+  (x: number, y: number) =>
     y > 0.2 && y < 0.4 && Math.abs(x) < 0.88
       ? 0.1 + 0.05 * stepBelow(0.27, y) + 0.05 * stepBelow(0.34, y)
       : consoleRelief(x, y * 1.5, 0.62) * 0.8,
-  (x, y) => {
+  (x: number, y: number) => {
     if (Math.abs(x) > 0.68) {
       return 0;
     }
@@ -255,7 +255,7 @@ const ornamentReliefs = [
       0.012 * Math.exp(-((t - 0.8) ** 2) / 0.002);
     return localX < radius ? -0.045 + 0.1 * safeSqrt(1 - (localX / radius) ** 2) : -0.05;
   },
-  (x, y) => {
+  (x: number, y: number) => {
     const inset = Math.min(0.66 - Math.abs(x), Math.min(y - 0.1, 0.88 - y) * 0.62);
     return inset < 0
       ? 0
@@ -271,8 +271,8 @@ const ornamentReliefs = [
                 0.8 * domeHeight(Math.abs(x) - 0.3, (y - 0.49) * 0.62 - 0.03 * Math.sin(x * 22), 0.17, 0.045),
               );
   },
-  (x, y) => (Math.abs(Math.abs(x) - 0.58) < 0.06 && y > 0.35 ? 0.05 + 0.09 * smoothStepBetween(0.35, 0.95, y) : 0),
-  (x, y) => {
+  (x: number, y: number) => (Math.abs(Math.abs(x) - 0.58) < 0.06 && y > 0.35 ? 0.05 + 0.09 * smoothStepBetween(0.35, 0.95, y) : 0),
+  (x: number, y: number) => {
     x *= 1.05;
     y = (y - 0.5) * 2;
     const radius = vectorLength(x, y);
@@ -282,7 +282,7 @@ const ornamentReliefs = [
         ? 0.1 + 0.035 * Math.cos((radius - 0.6) * 36) + 0.02 * Math.sin(Math.atan2(x, y) * 22)
         : Math.max(0.09 * garlandRelief(x, y + 0.62, 0.5, 0.2), 0.1 * domeHeight(Math.abs(x) - 0.12, y - 0.78, 0.16, 0.09));
   },
-  (x, y) => {
+  (x: number, y: number) => {
     const fromTop = 1 - y;
     const halfWidth = 0.16 + 0.2 * fromTop * (1 - fromTop) * 4;
     return y > 0.93 && Math.abs(x) < 0.3
@@ -291,7 +291,7 @@ const ornamentReliefs = [
         ? 0.09 * safeSqrt(1 - (x / halfWidth) ** 2) * (0.6 + 0.4 * Math.abs(Math.sin(x * 22) * Math.cos(fromTop * 21)))
         : 0;
   },
-  (x, y) => {
+  (x: number, y: number) => {
     const absX = Math.abs(x);
     let depth = 0.03;
     for (const [leafBaseY, leafCount, phase] of [
@@ -313,7 +313,7 @@ const ornamentReliefs = [
     }
     return absX < 0.72 + 0.12 * stepBelow(0.88, y) ? depth : 0;
   },
-  (x, y) => {
+  (x: number, y: number) => {
     if (y > 0.46 && !(Math.abs(x) < 0.24 && y < 0.56)) {
       return 0;
     }
@@ -328,7 +328,7 @@ const ornamentReliefs = [
         ? 0.05 * smoothStepBetween(0, 0.025, 0.13 - flute)
         : 0;
   },
-  (x, y) => {
+  (x: number, y: number) => {
     const cellX = ((((x / 0.45) % 1) + 1) % 1) - 0.5;
     return (
       0.02 +
@@ -344,7 +344,7 @@ const ornamentReliefs = [
   },
 ];
 
-const paintFramedPicture = (ctx, x, y, width, height) => {
+const paintFramedPicture = (ctx, x: number, y: number, width: number, height: number) => {
   paintRect(ctx, pickRandom(['#8a6a2c', '#3a2618', '#c8b98c']), x - 2, y - 2, width + 4, height + 4);
   const sky = ctx.createLinearGradient(0, y, 0, y + height);
   sky.addColorStop(0, pickRandom(['#a9b8bd', '#c7a77c', '#5a7383']));
@@ -354,7 +354,7 @@ const paintFramedPicture = (ctx, x, y, width, height) => {
   paintEllipse(ctx, pickRandom(goodsColors), x + width * shopArtRandom(), y + height * 0.7, width * 0.2, height * 0.22);
 };
 
-const paintSofa = (ctx, x, width, color) => {
+const paintSofa = (ctx, x: number, width: number, color: string) => {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.roundRect(x, 90, width, 34, 6);
@@ -372,7 +372,7 @@ const paintSofa = (ctx, x, width, color) => {
   }
 };
 
-const paintWardrobe = (ctx, x, width) => {
+const paintWardrobe = (ctx, x: number, width: number) => {
   const woodColor = pickRandom(['#6b4527', '#d9d2c2', '#8b7355']);
   paintRect(ctx, woodColor, x, 38, width, 88);
   paintRect(ctx, 'rgba(0,0,0,.45)', x + width / 2 - 0.6, 40, 1.2, 84);
@@ -382,7 +382,7 @@ const paintWardrobe = (ctx, x, width) => {
 };
 
 /** растение в горшке с поникшими листьями */
-const paintPottedPlant = (ctx, x, y, size, leafColor = '#3d6b2f') => {
+const paintPottedPlant = (ctx, x: number, y: number, size: number, leafColor = '#3d6b2f') => {
   paintRect(ctx, '#a5583a', x - size * 0.13, y - size * 0.22, size * 0.26, size * 0.22);
   for (let i = 0; i < 16; i++) {
     const angle = shopArtRandom() * 3.1 + 3.2;
@@ -403,7 +403,7 @@ const paintPottedPlant = (ctx, x, y, size, leafColor = '#3d6b2f') => {
 };
 
 /** новогодняя ёлка с игрушками и звездой */
-const paintFirTree = (ctx, x, groundY, height) => {
+const paintFirTree = (ctx, x: number, groundY: number, height: number) => {
   for (let tier = 0; tier < 5; tier++) {
     const halfWidth = height * (0.12 + 0.075 * tier);
     const tierY = groundY - height + height * 0.17 * tier;
@@ -498,7 +498,7 @@ const furnitureWindows = [
 ];
 
 /** манекен в одежде с выбранной позой рук */
-const paintMannequin = (ctx, x, clothColor, hairStyle = 1, pose = 0) => {
+const paintMannequin = (ctx, x: number, clothColor: string, hairStyle = 1, pose = 0) => {
   const skinColor = '#b98a6a';
   paintRect(ctx, '#22252c', x - 10, 70, 20, 58);
   ctx.fillStyle = clothColor;
@@ -508,7 +508,7 @@ const paintMannequin = (ctx, x, clothColor, hairStyle = 1, pose = 0) => {
   ctx.lineWidth = 8;
   ctx.lineCap = ctx.lineJoin = 'round';
   ctx.strokeStyle = clothColor;
-  const strokePath = (...points) => {
+  const strokePath = (...points: number[]) => {
     ctx.beginPath();
     ctx.moveTo(points[0], points[1]);
     for (let i = 2; i < points.length; i += 2) {
@@ -536,9 +536,9 @@ const paintMannequin = (ctx, x, clothColor, hairStyle = 1, pose = 0) => {
   }
 };
 
-const paintFloorPlant = (ctx, x, size, leafColor) => paintPottedPlant(ctx, x, 127, size, leafColor);
+const paintFloorPlant = (ctx, x: number, size: number, leafColor?) => paintPottedPlant(ctx, x, 127, size, leafColor);
 
-const paintFlowerVase = (ctx, x, vaseColor) => {
+const paintFlowerVase = (ctx, x: number, vaseColor: string) => {
   paintEllipse(ctx, vaseColor, x, 114, 8, 12);
   paintRect(ctx, vaseColor, x - 4, 98, 8, 8);
   for (let i = 0; i < 5; i++) {
@@ -552,7 +552,7 @@ const paintFlowerVase = (ctx, x, vaseColor) => {
   }
 };
 
-const paintCat = (ctx, x, furColor) => {
+const paintCat = (ctx, x: number, furColor: string) => {
   paintEllipse(ctx, furColor, x, 108, 17, 20);
   paintEllipse(ctx, furColor, x + 6, 82, 11, 10);
   ctx.fillStyle = furColor;
@@ -645,18 +645,18 @@ const fashionWindows = [
   },
 ];
 
-const paintShelf = (ctx, x, y, width, color) => {
+const paintShelf = (ctx, x: number, y: number, width: number, color: string) => {
   paintRect(ctx, 'rgba(0,0,0,.35)', x, y + 2, width, 3);
   paintRect(ctx, color, x, y, width, 2.5);
 };
 
-const paintBottle = (ctx, x, bottomY, height, color) => {
+const paintBottle = (ctx, x: number, bottomY: number, height: number, color: string) => {
   paintRect(ctx, color, x, bottomY - height * 0.7, 4, height * 0.7);
   paintRect(ctx, color, x + 1.2, bottomY - height, 1.6, height * 0.35);
   paintRect(ctx, 'rgba(255,255,255,.55)', x + 0.6, bottomY - height * 0.45, 2.6, height * 0.2);
 };
 
-const paintBreadLoaf = (ctx, x, y, radius) => {
+const paintBreadLoaf = (ctx, x: number, y: number, radius: number) => {
   paintEllipse(ctx, pickRandom(['#b8752e', '#d29a4a', '#8f5522']), x, y - radius * 0.45, radius, radius * 0.5);
   ctx.strokeStyle = 'rgba(255,230,180,.7)';
   ctx.lineWidth = 1;
@@ -789,7 +789,7 @@ const storeWindows = [
   },
 ];
 
-const paintDressForm = (ctx, x, dressColor, scale = 1) => {
+const paintDressForm = (ctx, x: number, dressColor: string, scale = 1) => {
   paintEllipse(ctx, '#e6ddd0', x, 16, 6, 8);
   paintDress(ctx, x, 26, 74, dressColor);
   ctx.lineWidth = 6;
@@ -806,7 +806,7 @@ const paintDressForm = (ctx, x, dressColor, scale = 1) => {
   paintRect(ctx, '#8a8a8a', x - 10, 124, 20, 3);
 };
 
-const paintCakeStand = (ctx, x, topY, width) => {
+const paintCakeStand = (ctx, x: number, topY: number, width: number) => {
   paintRect(ctx, '#c9a54a', x - width / 2, topY, width, 2.5);
   paintRect(ctx, '#c9a54a', x - 1.5, topY, 3, 127 - topY);
   paintRect(ctx, '#c9a54a', x - 8, 124, 16, 3);
@@ -916,7 +916,7 @@ export const buildFacadeAtlas = (contextOptions = {}) => {
     willReadFrequently: true,
   });
   ctx.lineCap = 'round';
-  const paintCell = (painter, index, cellWidth, rowTop) => {
+  const paintCell = (painter, index: number, cellWidth: number, rowTop: number) => {
     const perRow = 1024 / cellWidth;
     shopWindowsState.shopArtSeed = index * 7919 + 13;
     ctx.save();

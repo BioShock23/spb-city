@@ -4,7 +4,7 @@ import { bodyColorSlot, bodyMaterial, makeSuperellipseRing } from '../mesh-build
 import { collarBones, getTorsoBones } from './torso-shape.ts';
 
 /** валик капюшона вокруг шеи */
-function addHoodRoll(builder, outfit, isPuffer) {
+function addHoodRoll(builder, outfit, isPuffer: boolean) {
   const { seed, topSlot } = outfit;
   const nodeCount = 13;
   builder.skin(
@@ -46,7 +46,7 @@ function addHoodRoll(builder, outfit, isPuffer) {
 }
 
 /** капюшон на спине */
-function addHoodBag(builder, outfit, isPuffer) {
+function addHoodBag(builder, outfit, isPuffer: boolean) {
   const { thickness, topSlot } = outfit;
   builder.skin(
     [
@@ -97,7 +97,7 @@ function addHoodCords(builder, surface) {
 }
 
 /** откинутый капюшон */
-export function addHood(builder, outfit, surface) {
+export function addHood(builder: SkinMeshBuilder, outfit, surface) {
   const { person, wear } = outfit;
   const isPuffer = wear == 'puff';
   addHoodRoll(builder, outfit, isPuffer);
@@ -111,7 +111,7 @@ export function addHood(builder, outfit, surface) {
 }
 
 /** карман-кенгуру */
-export function addHoodiePocket(builder, outfit, surface) {
+export function addHoodiePocket(builder: SkinMeshBuilder, outfit, surface) {
   const { topSlot } = outfit;
   const { getFrontPoint } = surface;
   for (const side of [-1, 1]) {

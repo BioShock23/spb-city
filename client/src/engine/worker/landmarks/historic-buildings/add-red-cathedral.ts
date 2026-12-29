@@ -23,7 +23,7 @@ export function addRedCathedral(mesh) {
   mesh.addPediment(0, 17, -12, 17, 4.8, 28, 15, redWall).addPediment(0, 17, -13.6, 17, 4.8, 34, 15, redWall, Math.PI / 2);
   const origin = mesh.w(0, 0);
   const heading = Math.atan2(frontEnd[1] - frontStart[1], frontEnd[0] - frontStart[0]) / DEG_TO_RAD;
-  const placeAt = (x, z) => {
+  const placeAt = (x: number, z: number) => {
     mesh.at(origin[0], -origin[1], heading);
     const spot = mesh.w(x, z);
     mesh.at(spot[0], -spot[1], heading);
@@ -56,7 +56,7 @@ export function addRedCathedral(mesh) {
       }
     }
   }
-  const addDomedTower = (x, z, y, radius, height) => {
+  const addDomedTower = (x: number, z: number, y: number, radius: number, height: number) => {
     placeAt(x, z);
     mesh
       .lathe(

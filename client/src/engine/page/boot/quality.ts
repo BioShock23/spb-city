@@ -113,7 +113,7 @@ quality.setWeak = (reason = '') => {
   }
 };
 
-export const reportOpenDuration = (duration) => {
+export const reportOpenDuration = (duration: number) => {
   openDurationMs = duration;
   if (canUseMidMode && duration > 1300 && duration <= SLOW_OPEN_MS) {
     setMidMode(true, 'open' + Math.round(duration / 100));
@@ -124,7 +124,7 @@ export const reportOpenDuration = (duration) => {
 };
 
 /** по первым кадрам включает или снимает слабый режим */
-export const sampleStartFrame = (frameMs, now) => {
+export const sampleStartFrame = (frameMs: number, now: number) => {
   if (
     !canAutoWeaken ||
     !startFrameSamples ||
@@ -159,9 +159,9 @@ let fastWindows = 0;
 
 let midEnterCount = 0;
 
-const midFrameSamples = [];
+const midFrameSamples: number[] = [];
 
-const setMidMode = (isOn, reason) => {
+const setMidMode = (isOn: boolean, reason?) => {
   if (quality.mid != isOn) {
     quality.mid = isOn;
     fastWindows = 0;
@@ -172,7 +172,7 @@ const setMidMode = (isOn, reason) => {
   }
 };
 
-export const sampleFrameForMidMode = (frameMs, now) => {
+export const sampleFrameForMidMode = (frameMs: number, now: number) => {
   if (
     !canUseMidMode ||
     quality.weak ||
@@ -201,7 +201,7 @@ export const sampleFrameForMidMode = (frameMs, now) => {
 const isLowMemoryDevice = () => navigator.deviceMemory <= 3;
 
 /** уровень качества по прошлым падениям, false если сдаёмся */
-export function startCrashCare(isEnabled, forcedLevel, weakParam, midParam) {
+export function startCrashCare(isEnabled: boolean, forcedLevel, weakParam: string, midParam) {
   if (!isEnabled) {
     return true;
   }
@@ -240,7 +240,7 @@ export function startCrashCare(isEnabled, forcedLevel, weakParam, midParam) {
   canAutoWeaken = !weakParam && /Android/.test(navigator.userAgent);
   weakSince = Date.now() - (saved.w || 0) < WEAK_MEMORY_MS ? saved.w : 0;
   let lastAlive = 1;
-  const saveAlive = (isAlive) => {
+  const saveAlive = (isAlive: number) => {
     lastAlive = isAlive;
     saveCareState({
       l: level,

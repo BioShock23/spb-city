@@ -11,7 +11,7 @@ const releaseAfterUpload = (attribute) => {
 };
 
 /** картинка обрезана по высоте: растягивает координаты под неё */
-const fitUvsToAtlas = (uvs, atlasHeight) => {
+const fitUvsToAtlas = (uvs, atlasHeight: number) => {
   if (atlasHeight < 1024) {
     for (let i = 1; i < uvs.length; i += 2) {
       if (uvs[i] >= 0 && uvs[i - 1] >= 0) {
@@ -25,7 +25,7 @@ const fitUvsToAtlas = (uvs, atlasHeight) => {
 const takeGeometries = (buffers) => {
   const { positions, normals, colors, boneAttr, uvs, indices, airIndices } = buffers;
   const geometry = new BufferGeometry();
-  const setFloatAttribute = (attributeName, source, itemSize) =>
+  const setFloatAttribute = (attributeName: string, source, itemSize: number) =>
     geometry.setAttribute(attributeName, releaseAfterUpload(new BufferAttribute(new Float32Array(source), itemSize)));
   setFloatAttribute('position', positions, 3);
   setFloatAttribute('normal', normals, 3);
@@ -50,7 +50,7 @@ const takeGeometries = (buffers) => {
 /** пишет кости в текстуру, а движущимся рядом с игроком даёт номер для сглаживания */
 const createBoneFlush = ({ stage, bones, boneData, boneTexture, baseZ, player, motionSlot }) => {
   const boneCount = boneData.length / 16;
-  const assignMotion = (target, firstBone, boneSpan, x, y, z) => {
+  const assignMotion = (target, firstBone: number, boneSpan: number, x, y, z) => {
     const worldPoint = stage.world(x, z);
     const slot = motionSlot(target, worldPoint[0], worldPoint[1], baseZ + y);
     if (slot) {

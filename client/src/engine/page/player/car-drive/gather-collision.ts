@@ -17,8 +17,8 @@ import {
 export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads }) {
   const getPropFootprint = createPropFootprints(game);
   const visitedTiles = [0, 0, 0, 0];
-  const addSceneryPost = (x, y, radius) => addObstacle(contacts, x, y, 0, radius, 0, 0);
-  const gatherWalls = (tileKey, cornerX, cornerY, x, y, ground, range) => {
+  const addSceneryPost = (x: number, y: number, radius: number) => addObstacle(contacts, x, y, 0, radius, 0, 0);
+  const gatherWalls = (tileKey, cornerX: number, cornerY: number, x: number, y: number, ground: number, range: number) => {
     for (const wall of getWallsOffRoads(tileKey, cornerX, cornerY)) {
       if (
         wall[4] < ground ||
@@ -37,7 +37,7 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
       addWall(contacts, wall);
     }
   };
-  const gatherStreet = (tileKey, isWinter, x, y, range) => {
+  const gatherStreet = (tileKey, isWinter: boolean, x: number, y: number, range: number) => {
     const detail = game.detailTiles.get(tileKey);
     const tile = game.tiles.get(tileKey);
     if (detail && detail.solidCells) {
@@ -62,7 +62,7 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
       gatherTrees(contacts, tile, x, y, range);
     }
   };
-  const gatherCars = (x, y, ground, range) => {
+  const gatherCars = (x: number, y: number, ground: number, range: number) => {
     for (const vehicle of game.cars) {
       if (Math.abs(vehicle.x - x) < range + 7 && Math.abs(vehicle.y - y) < range + 7 && Math.abs((vehicle.z || 0) + 0.15 - ground) < 2.2) {
         addObstacle(
@@ -90,7 +90,7 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
       }
     }
   };
-  const gatherTrams = (ground) => {
+  const gatherTrams = (ground: number) => {
     const trams = game.trams();
     if (trams) {
       for (const tram of trams) {
@@ -102,7 +102,7 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
       }
     }
   };
-  return (x, y, ground, range) => {
+  return (x: number, y: number, ground: number, range: number) => {
     contacts.wallCount = contacts.obstacleCount = contacts.dotCount = 0;
     const isWinter = game.sharedUniforms.uWinter.value > 0.5;
     const reach = Math.max(range, 40);

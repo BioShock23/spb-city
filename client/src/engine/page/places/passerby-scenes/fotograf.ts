@@ -154,7 +154,7 @@ export const fotografScene = {
           6,
         );
         const canopySides = 32;
-        const canopyRing = (radius, ringY, scallop) => {
+        const canopyRing = (radius: number, ringY: number, scallop: number) => {
           const ring = [];
           for (let i = 0; i < canopySides; i++) {
             const angle = (i / canopySides) * 2 * Math.PI;
@@ -295,7 +295,7 @@ export const fotografScene = {
         a: 14,
       },
       (painter) => {
-        const dogRing = (ringZ, ringY, halfWidth, halfHeight) => {
+        const dogRing = (ringZ: number, ringY: number, halfWidth: number, halfHeight: number) => {
           const ring = [];
           for (let i = 0; i < 12; i++) {
             const angle = (i / 12) * 2 * Math.PI;
@@ -450,7 +450,7 @@ export const fotografScene = {
       },
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 22;
         const approach = smoothStepPose(cycleTime, 8.6, 9.8) * (1 - smoothStepPose(cycleTime, 18, 19.4));
         const isWalking = (cycleTime > 8.6 && cycleTime < 9.8) || (cycleTime > 18 && cycleTime < 19.4);

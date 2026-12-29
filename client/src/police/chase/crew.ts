@@ -19,7 +19,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
   const { state } = wanted;
   const awayFromPlayer = ({ x, y }) => hypot(game.player.x - x, game.player.y - y);
 
-  const look = (unit, dt) => {
+  const look = (unit, dt: number) => {
     const { body } = unit;
     unit.watch -= dt;
     if (unit.watch > 0) return;
@@ -28,7 +28,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
     if (unit.sight) wanted.seen({ x: game.player.x, y: game.player.y, height: game.player.g || 0 });
   };
 
-  const noteIdle = (unit, dt) => {
+  const noteIdle = (unit, dt: number) => {
     const { body, anchor } = unit;
     unit.idle += dt;
     if (hypot(body.x - anchor[0], body.y - anchor[1]) > 9) Object.assign(unit, { idle: 0, anchor: [body.x, body.y] });
@@ -42,7 +42,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
   };
 
   /** Застрявшая машина ненадолго сдаёт назад. */
-  const escape = (unit, order, dt) => {
+  const escape = (unit, order, dt: number) => {
     if (unit.back > 0) {
       unit.back -= dt;
       return { ...order, back: true };
@@ -53,7 +53,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
     return order;
   };
 
-  const steer = (body, order, dt) => {
+  const steer = (body, order, dt: number) => {
     const { push, lean, ...motion } = drive(body, order, dt);
     Object.assign(body, motion, { awake: true });
     Object.assign(body, keepOnRoad(body, (x, y) => navigator.roads.nearest(x, y), dt));
@@ -62,7 +62,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
   };
 
   return {
-    act(unit, dt) {
+    act(unit, dt: number) {
       const { body } = unit;
       if (!body.body) {
         fleet.forget(unit);

@@ -42,13 +42,13 @@ export function addStroganovPalace(mesh) {
       addMedallion(mesh, 0, 3.25, wallZ + 0.05, 0.6, 0.32, stuccoWhite, 0.16, 8);
     }
   };
-  const addAtticPediment = (facade, offset, pedimentWidth = 4.6) => {
+  const addAtticPediment = (facade, offset: number, pedimentWidth = 4.6) => {
     facade.go(offset);
     addPediment(mesh, 0, 14.4, pedimentWidth, 1.55, -1.6, 1.3, stuccoWhite, 1);
     addPediment(mesh, 0, 14.4, pedimentWidth - 1.1, 1.15, 0.3, 1.34, facadePink, 1);
     addMedallion(mesh, 0, 14.6, 1.34, 0.75, 0.6, stuccoWhite, 0.2, 9);
   };
-  const addBalcony = (facade, offset, balconyWidth) => {
+  const addBalcony = (facade, offset: number, balconyWidth: number) => {
     facade.go(offset);
     addWallSlab(mesh, 0, 4.45, balconyWidth, 0.22, 0.3, 1.5, stuccoWhite, 15, 7);
     for (const railZ of [1.42]) {
@@ -74,7 +74,7 @@ export function addStroganovPalace(mesh) {
     bayWidth: 3,
     startMargin: 0.7,
     endMargin: 0.7,
-    skip: (distance) => Math.abs(distance - 36.7) < 8.6,
+    skip: (distance: number) => Math.abs(distance - 36.7) < 8.6,
   });
   addWindowDecor(moikaFacade);
   addAtticPediment(moikaFacade, 8.3);
@@ -139,7 +139,7 @@ export function addStroganovPalace(mesh) {
     bayWidth: 2.75,
     startMargin: 0.5,
     endMargin: 0.5,
-    skip: (distance) => Math.abs(distance - 24.6) < 6.9,
+    skip: (distance: number) => Math.abs(distance - 24.6) < 6.9,
   });
   addWindowDecor(sideFacade);
   addAtticPediment(sideFacade, 5.2, 4);

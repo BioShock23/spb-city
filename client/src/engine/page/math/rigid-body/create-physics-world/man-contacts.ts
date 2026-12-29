@@ -3,7 +3,7 @@ import { clamp } from '../../../../shared/math/scalar.ts';
 
 /** касания тела с человеком: мяч игрок подбивает вверх, остальное отодвигает */
 export function createManCollider(addContact) {
-  const collideBallWithMan = (body, man, dx, dz, manSpeed) => {
+  const collideBallWithMan = (body, man, dx: number, dz: number, manSpeed: number) => {
     const bodyType = body.bodyType;
     const nearY = clamp(body.y, man.y + 0.12, man.y + man.height - man.r);
     let nx = dx;
@@ -44,7 +44,7 @@ export function createManCollider(addContact) {
       man.touch(body, manSpeed);
     }
   };
-  const collideBoxesWithMan = (body, man, dx, dz, manSpeed) => {
+  const collideBoxesWithMan = (body, man, dx: number, dz: number, manSpeed: number) => {
     const bodyType = body.bodyType;
     const rotation = body.rotation;
     let deepest = 0;

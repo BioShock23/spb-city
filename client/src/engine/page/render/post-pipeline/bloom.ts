@@ -3,7 +3,7 @@ import { gs } from '../../ui/graphics-settings.ts';
 
 /** свечение ярких мест и лучи звёздочек вокруг огней */
 export function createBloomPass({ frame, targets, effects, programs, isCompiled, drawPass, drawFresh, createTarget, hdrFormat }) {
-  const drawSimpleBloom = (colorTexture, frameParams, cheapBloom) => {
+  const drawSimpleBloom = (colorTexture, frameParams, cheapBloom: number) => {
     let bloomMaterial = programs.bloomDownsample(1, cheapBloom);
     let bloomParams = bloomMaterial.uniforms;
     bloomParams.tA.value = colorTexture;

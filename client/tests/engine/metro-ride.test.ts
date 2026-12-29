@@ -7,7 +7,7 @@ import { actionLabel, hudText } from '../../src/engine/page/traffic/metro-ride/c
 import { transfersFrom } from '../../src/engine/page/traffic/metro-ride/route.ts';
 import { canStandInTrain, canStandOnStation } from '../../src/engine/page/traffic/metro-ride/walkable.ts';
 
-const createMetroAt = (name, lineIndex, place = {}) => ({
+const createMetroAt = (name: string, lineIndex: number, place = {}) => ({
   name,
   lineIndex,
   stationIndex: metroLines[lineIndex].indexOf(name),

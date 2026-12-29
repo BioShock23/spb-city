@@ -27,7 +27,7 @@ export const createScreen = (onPress) => {
     onPress();
   });
 
-  const write = (element, text) => {
+  const write = (element, text: string) => {
     if (element.textContent !== text) element.textContent = text;
   };
 

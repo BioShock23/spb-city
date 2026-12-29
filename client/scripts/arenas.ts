@@ -46,12 +46,12 @@ const STEP = 6;
 const WALL_NEAR = 30;
 const CAR = { length: 2.6, width: 1.1, gap: 1.2, fromCorner: 14 };
 
-const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url));
 const city = decodeCity(new Uint8Array(Buffer.concat([read('data/city.bin'), read('data/roads/routes.json')])), false);
 const inHouse = createBuildingHitTest(city.buildings);
 
 /** То же правило, что у isWaterAt в движке: он тянет за собой всю страницу, поэтому здесь своё. */
-const isWaterAt = (x, y) => {
+const isWaterAt = (x: number, y) => {
   let inside = false;
   for (const { outline: p } of city.waterByTile.get(tileIndexAt(x, y)) ?? [])
     for (let i = 0, last = p.length - 2; i < p.length; last = i, i += 2)
@@ -59,9 +59,9 @@ const isWaterAt = (x, y) => {
   return inside;
 };
 
-const turns = (count) => Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2);
-const around = (x, y, radius, count = 12) => turns(count).map((turn) => [x + Math.sin(turn) * radius, y + Math.cos(turn) * radius]);
-const isFree = (x, y) => !inHouse(x, y) && !isWaterAt(x, y);
+const turns = (count: number) => Array.from({ length: count }, (_, i) => (i / count) * Math.PI * 2);
+const around = (x: number, y: number, radius: number, count = 12) => turns(count).map((turn) => [x + Math.sin(turn) * radius, y + Math.cos(turn) * radius]);
+const isFree = (x: number, y) => !inHouse(x, y) && !isWaterAt(x, y);
 
 const segmentsOf = (road) =>
   Array.from({ length: road.points.length / 2 - 1 }, (_, i) => {
@@ -70,13 +70,13 @@ const segmentsOf = (road) =>
     return { road, x, y, length, ux: (toX - x) / length, uy: (toY - y) / length, low: !road.isBridge && Math.max(road.z?.[i] ?? 0, road.z?.[i + 1] ?? 0) < 0.1 };
   }).filter(({ length }) => length > 0.5);
 
-const distanceTo = ({ x, y, ux, uy, length }, px, py) => {
+const distanceTo = ({ x, y, ux, uy, length }, px: number, py) => {
   const along = Math.min(length, Math.max(0, (px - x) * ux + (py - y) * uy));
   return Math.hypot(x + ux * along - px, y + uy * along - py);
 };
 
 /** Дальние друг от друга места: каждое следующее дальше всего от уже выбранных. */
-const spread = (candidates, count, [x, y], ready = []) => {
+const spread = (candidates, count: number, [x, y]: number[], ready = []) => {
   const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const rest = candidates.map((spot) => ({ spot, away: Math.min(1e6 - apart(spot, { x, y }), ...ready.map((one) => apart(spot, one))) }));
   const chosen = [...ready];
@@ -88,7 +88,7 @@ const spread = (candidates, count, [x, y], ready = []) => {
   return chosen;
 };
 
-const alongRoads = (segments, offset, center, edge, isGood) =>
+const alongRoads = (segments, offset: number, center: number[], edge: number, isGood) =>
   segments.flatMap((segment) => {
     const { road, x, y, ux, uy, length } = segment;
     const count = Math.floor(length / STEP);
@@ -111,8 +111,8 @@ const createTight = ([name, lon, lat, radius]) => {
   const center = projectLonLat(lon, lat).map(Math.round);
   const { step } = CLOSE;
   const side = Math.floor(radius / step);
-  const placeOf = (column, row) => [center[0] + column * step, center[1] + row * step];
-  const isOpen = (column, row) => Math.hypot(column, row) * step < radius && isFree(...placeOf(column, row));
+  const placeOf = (column: number, row: number) => [center[0] + column * step, center[1] + row * step];
+  const isOpen = (column: number, row) => Math.hypot(column, row) * step < radius && isFree(...placeOf(column, row));
   const seen = new Set();
   const pieces = [];
   for (let start = -side; start <= side; start++)
@@ -140,7 +140,7 @@ const createTight = ([name, lon, lat, radius]) => {
   return { name, kind: 'Tight', center, radius, spots, cars: [] };
 };
 
-const createArena = (kind) => ([name, lon, lat]) => {
+const createArena = (kind: string) => ([name, lon, lat]) => {
   const wallsAt = kind === 'District' ? [10, 20, WALL_NEAR, 45, 60, 80] : [10, 20, WALL_NEAR];
   const center = projectLonLat(lon, lat).map(Math.round);
   const near = city.roads.flatMap(segmentsOf).filter((segment) => distanceTo(segment, ...center) < RADIUS + 50);
@@ -185,7 +185,7 @@ const createArena = (kind) => ([name, lon, lat]) => {
   const grid = Array.from({ length: 121 * 121 }, (_, i) => [((i % 121) - 60) * 10, (Math.floor(i / 121) - 60) * 10]).filter(([x, y]) => Math.hypot(x, y) <= RADIUS);
   const land = grid.filter(([x, y]) => !isWaterAt(center[0] + x, center[1] + y)).length / grid.length;
   const inner = spots.filter(isInner).length;
-  const apart = (list) => Math.min(...list.flatMap((a, i) => list.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
+  const apart = (list) => Math.min(...list.flatMap((a, i: number) => list.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
   const streetOf = ({ segment }) => city.names[segment.road.nameIndex - 1];
   console.log(`${name}: центр ${center}, суши ${Math.round(land * 100)}%, мест ${spots.length} (через ${Math.round(apart(spots))} м), ближе к центру ${inner}, машин ${cars.length} (через ${Math.round(apart(cars))} м)`);
   console.log(`  ${[...new Set([...spots, ...cars].map(streetOf))].join(', ')}`);
@@ -193,7 +193,7 @@ const createArena = (kind) => ([name, lon, lat]) => {
   return { name, kind, center, radius: RADIUS, spots, cars };
 };
 
-const float = (value) => {
+const float = (value: number) => {
   const text = value.toFixed(2).replace(/0$/, '');
   return text === '-0.0' ? '0.0' : text;
 };

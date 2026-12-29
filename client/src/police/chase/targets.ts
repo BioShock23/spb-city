@@ -44,7 +44,7 @@ export const createTargets = ({ game, state, units, rivals, sees }) => {
 
   return {
     /** Другой игрок, за которым гнаться, или null, если остаётся свой. */
-    pick(unit, dt) {
+    pick(unit, dt: number) {
       const drivers = rivals().filter(({ mode }) => mode === 'car');
       unit.search -= dt;
       if (!drivers.length) unit.rival = null;

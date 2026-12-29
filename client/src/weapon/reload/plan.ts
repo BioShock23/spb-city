@@ -12,16 +12,16 @@ const toPose = (values) => ({ shift: values.slice(0, 3), turn: values.slice(3, 6
 
 export const createPlan = ({ gun, hand, magazine, steps, duration }) => {
   const [gunAt, handAt] = [createCurve(gun), createCurve(hand)];
-  return { duration, steps, pose: (now) => ({ gun: toPose(gunAt(now)), hand: toPose(handAt(now)), magazine: magazine(now) }) };
+  return { duration, steps, pose: (now: number) => ({ gun: toPose(gunAt(now)), hand: toPose(handAt(now)), magazine: magazine(now) }) };
 };
 
-export const atTempo = ({ duration, steps, pose }, tempo) => ({
+export const atTempo = ({ duration, steps, pose }, tempo: number) => ({
   duration: duration * tempo,
   steps: steps.map((step) => ({ ...step, at: step.at * tempo })),
-  pose: (now) => pose(now / tempo),
+  pose: (now: number) => pose(now / tempo),
 });
 
-export const swapMagazine = ({ removed, taken, fitted }) => (now) => {
+export const swapMagazine = ({ removed, taken, fitted }) => (now: number) => {
   if (now < removed) return 'fitted';
   if (now < taken) return 'none';
   return now < fitted ? 'held' : 'fitted';

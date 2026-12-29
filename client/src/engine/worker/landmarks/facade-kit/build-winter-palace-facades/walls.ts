@@ -7,7 +7,7 @@ import { corniceBase, firstFloorTop, plinthColor, roofBase, wallDepth, wallGreen
 export const addWalls = (builder, facade) => {
   const { halfLength, wallEnd, isStartConvex, isMainFront, arches } = facade;
   let segmentStart = -halfLength - (isStartConvex ? wallDepth : 0);
-  const addWallStrip = (fromX, toX, bottom, stripHeight, color, faces) =>
+  const addWallStrip = (fromX: number, toX: number, bottom: number, stripHeight: number, color: number[], faces?) =>
     toX - fromX > 0.02 && addWallSlab(builder, (fromX + toX) / 2, bottom, toX - fromX, stripHeight, 0, wallDepth, color, faces, 1);
   for (const [archX, archWidth] of [...arches, [wallEnd, 0]]) {
     addWallStrip(segmentStart, archX - archWidth / 2, 0, firstFloorTop, wallGreen);
@@ -54,7 +54,7 @@ export const addWalls = (builder, facade) => {
 /** карнизы между этажами и под крышей */
 export const addCornices = (builder, facade) => {
   const { halfLength, wallEnd, isStartConvex, isEndConvex, isMainFront, arches } = facade;
-  const addCornice = (y, corniceHeight, depth, color = trimWhite) =>
+  const addCornice = (y: number, corniceHeight: number, depth: number, color = trimWhite) =>
     addWallSlab(
       builder,
       (wallEnd - halfLength - (isStartConvex ? wallDepth : 0)) / 2,

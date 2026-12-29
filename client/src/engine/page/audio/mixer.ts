@@ -19,7 +19,7 @@ const createPress = (context, output) => {
  * Пульт: shots для выстрелов, hands для перезарядки и гильз, world для машин, шагов и ударов, city для фона.
  * У стрельбы свой компрессор, поэтому выстрел не давит остальное; фон под неё уступает сам, через duck.
  */
-export function createMixer(context, isOn) {
+export function createMixer(context, isOn: boolean) {
   const master = context.createGain();
   master.gain.value = isOn ? 1 : 0;
   master.connect(createLimiter(context));
@@ -57,7 +57,7 @@ export function createMixer(context, isOn) {
       master.gain.setTargetAtTime(on ? 1 : 0, context.currentTime, 0.08);
     },
     /** фон ненадолго уступает выстрелу; loudness: 1 у своего, меньше у далёкого */
-    duck(loudness) {
+    duck(loudness: number) {
       const now = context.currentTime;
       const depth = 1 - (1 - DUCK.deepest) * Math.min(1, loudness);
       quieter.gain.cancelScheduledValues(now);

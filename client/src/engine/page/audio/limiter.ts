@@ -5,7 +5,7 @@ const ROOM = 0.29;
 const POINTS = 4097;
 
 /** громкость на выходе: до CLEAN не меняется, выше плавно упирается в предел, поэтому залп не хрипит */
-export const limit = (value) => {
+export const limit = (value: number) => {
   const loudness = Math.abs(value);
   return loudness <= CLEAN ? value : Math.sign(value) * (CLEAN + ROOM * Math.tanh((loudness - CLEAN) / ROOM));
 };

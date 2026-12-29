@@ -8,7 +8,7 @@ const BUS_STOP = 2;
 /** ищет автобусные остановки вдоль участка дороги */
 export function createBusStopIndex(city) {
   const busStopGrid = new Map();
-  const busStopCellKey = (x, y) => Math.floor(x / 30) * 4099 + Math.floor(y / 30);
+  const busStopCellKey = (x: number, y: number) => Math.floor(x / 30) * 4099 + Math.floor(y / 30);
   for (const poi of city.streetNodes) {
     if (poi[0] == BUS_STOP) {
       const key = busStopCellKey(poi[1], poi[2]);
@@ -20,9 +20,9 @@ export function createBusStopIndex(city) {
     }
   }
 
-  return function busStopsAlongEdge(edge, direction) {
+  return function busStopsAlongEdge(edge, direction: number) {
     const pts = edge.r.points;
-    const stops = [];
+    const stops: number[] = [];
     const seen = new Set();
     let along = 0;
     for (let i = edge.a; i < edge.b; i++) {

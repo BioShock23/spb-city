@@ -3,7 +3,7 @@ const TURN = 2 * Math.PI;
 const STEPS = 65536;
 const TEXT_LIMIT = 255;
 
-const number = (kind, size) => ({
+const number = (kind: string, size: number) => ({
   write: (out, value) => out.put(size, (view, at) => view[`set${kind}`](at, value, true)),
   read: (input) => input.take(size, (view, at) => view[`get${kind}`](at, true)),
 });
@@ -19,20 +19,20 @@ export const bool = {
 };
 
 export const angle = {
-  write: (out, value) => u16.write(out, Math.round((value / TURN) * STEPS) & (STEPS - 1)),
+  write: (out, value: number) => u16.write(out, Math.round((value / TURN) * STEPS) & (STEPS - 1)),
   read(input) {
     const value = (u16.read(input) / STEPS) * TURN;
     return value > Math.PI ? value - TURN : value;
   },
 };
 
-const encodeText = (text) => {
+const encodeText = (text: string) => {
   const bytes = new Uint8Array(TEXT_LIMIT);
   return bytes.subarray(0, new TextEncoder().encodeInto(text, bytes).written);
 };
 
 export const text = {
-  write(out, value) {
+  write(out, value: string) {
     const bytes = encodeText(value);
     u8.write(out, bytes.length);
     for (const byte of bytes) u8.write(out, byte);
@@ -76,7 +76,7 @@ const createOutput = () => {
   let view = new DataView(new ArrayBuffer(64));
   let length = 0;
   return {
-    put(size, write) {
+    put(size: number, write) {
       if (length + size > view.byteLength) {
         const larger = new Uint8Array(view.byteLength * 2);
         larger.set(new Uint8Array(view.buffer));
@@ -93,7 +93,7 @@ const createInput = (buffer) => {
   const view = new DataView(buffer);
   let at = 0;
   return {
-    take(size, read) {
+    take(size: number, read) {
       const value = read(view, at);
       at += size;
       return value;

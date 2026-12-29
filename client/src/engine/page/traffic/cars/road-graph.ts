@@ -8,7 +8,7 @@ import { createRoadNodes } from './road-nodes.ts';
 const { min, max, abs } = Math;
 
 /** направление участка у его конца: в сторону конца при direction 1, начала при -1 */
-export const headingAtEnd = (edge, direction) => {
+export const headingAtEnd = (edge, direction: number) => {
   const pts = edge.r.points;
   const endIndex = direction > 0 ? edge.b : edge.a;
   const prevIndex = direction > 0 ? edge.b - 1 : edge.a + 1;
@@ -23,7 +23,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
   const { roadEdges, nodeAt, nodeStubs, clearJunctions } = createRoadNodes(nodeIndex);
 
   /** направление участка заводится при первом обращении */
-  const arcOf = (edge, direction) =>
+  const arcOf = (edge, direction: number) =>
     (edge.arc[direction] ??= (() => {
       const road = edge.r;
       const pts = road.points;
@@ -54,7 +54,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
       .map(([edge, direction]) => arcOf(edge, -direction)));
 
   /** отступ полосы от узла, чтобы поворот поместился на перекрёстке */
-  const junctionSetback = (edge, direction) => {
+  const junctionSetback = (edge, direction: number) => {
     const cacheKey = direction > 0 ? 't1' : 't0';
     if (edge[cacheKey] !== undefined) {
       return edge[cacheKey];

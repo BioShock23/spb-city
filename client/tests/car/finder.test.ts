@@ -10,8 +10,8 @@ let game;
 let world;
 let boarded;
 
-const isShown = (query) => !world.document.querySelector(query).hidden;
-const start = async (overrides) => {
+const isShown = (query: string) => !world.document.querySelector(query).hidden;
+const start = async (overrides?) => {
   world = createWorld({ html: '' });
   boarded = 0;
   game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, canBoard: () => false, carMarked: true, driveIn: () => boarded++, ...overrides });
@@ -70,7 +70,7 @@ for (const [name, change] of [
 test('DrawMap_SharedCars_ShowsOnlyThoseWithinMap', async () => {
   // Arrange
   const dots = [];
-  const canvas = { beginPath() {}, closePath() {}, fill() {}, stroke() {}, arc() {}, lineTo() {}, moveTo: (x, y) => dots.push([Math.round(x), Math.round(y)]) };
+  const canvas = { beginPath() {}, closePath() {}, fill() {}, stroke() {}, arc() {}, lineTo() {}, moveTo: (x: number, y: number) => dots.push([Math.round(x), Math.round(y)]) };
   world = createWorld({ html: '' });
   game = createGame({ playerCar: { parkedCar: null }, fleet: { free: [{ x: 0, y: 40 }, { x: 60, y: 0 }, { x: 0, y: 500 }] }, canBoard: () => false });
   const finder = (await load('src/car/finder.ts')).startCarFinder(game, { shared: true });

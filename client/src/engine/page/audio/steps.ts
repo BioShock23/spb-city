@@ -7,7 +7,7 @@ const RUN = 0.3;
 const STROLL = 0.75;
 
 /** как сильно ступает нога: чем короче пауза между шагами, тем твёрже */
-export const stepForce = (pause) => 0.5 + 0.5 * Math.min(1, Math.max(0, (STROLL - pause) / (STROLL - RUN)));
+export const stepForce = (pause: number) => 0.5 + 0.5 * Math.min(1, Math.max(0, (STROLL - pause) / (STROLL - RUN)));
 
 /** шаги игрока записями: каждый раз другая, со своей высотой, ноги чуть слева и справа */
 export function createSteps(context, output, loadClip) {
@@ -19,7 +19,7 @@ export function createSteps(context, output, loadClip) {
     Promise.all(Array.from({ length: count }, (_, i) => loadClip(`city/${name}-${i + 1}`))).then((all) => (clips[surface] = all.filter(Boolean)));
   }
   /** false: записи ещё не загрузились */
-  return function step(surface) {
+  return function step(surface: number) {
     const set = clips[surface];
     if (!set?.length) return false;
     let index = Math.floor(Math.random() * (set.length - 1));

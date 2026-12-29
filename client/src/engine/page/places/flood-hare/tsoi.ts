@@ -379,7 +379,7 @@ export const tsoiScene = {
     const nextBubble = createThoughtSign(stage, 'Следующий!', 1.9);
     const pityBubble = createThoughtSign(stage, 'Топить жалко!', 2.3);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 19.2);
         const sceneTime = Math.max(0, time);
         const shovelPeriod = 3.2;

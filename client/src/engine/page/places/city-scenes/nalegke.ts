@@ -317,7 +317,7 @@ export const nalegkeScene = {
     const arrivedBubble = createThoughtSign(scene, 'Приехали?', 2);
     const readBubble = createThoughtSign(scene, 'Нет. Читай', 2);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 24);
         const time = Math.max(0, sceneTime);
@@ -361,7 +361,7 @@ export const nalegkeScene = {
         };
         sofaBone.set(sofaPlacement);
         const tilt = sway * DEGREE;
-        const pointOnSofa = (dx, dy) => [
+        const pointOnSofa = (dx: number, dy: number) => [
           cartX + tremble + dx * Math.cos(tilt) - dy * Math.sin(tilt),
           sofaY + dx * Math.sin(tilt) + dy * Math.cos(tilt),
         ];

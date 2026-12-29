@@ -29,7 +29,7 @@ export const createMeshBuffers = () => ({
 });
 
 /** дописывает готовую модель, перекрашивая её белые места */
-export const appendGeometry = (buffers, geometry, skinVertex, matrix, tintColor, targetIndices) => {
+export const appendGeometry = (buffers, geometry, skinVertex, matrix: Matrix4, tintColor, targetIndices) => {
   const { positions, normals, colors, boneAttr, uvs } = buffers;
   const srcPositions = geometry.attributes.position.array;
   const srcNormals = geometry.attributes.normal.array;
@@ -65,7 +65,7 @@ export const appendGeometry = (buffers, geometry, skinVertex, matrix, tintColor,
 };
 
 /** дописывает тело человека, его кости начинаются с firstBone */
-export const appendPerson = (buffers, bodySpec, firstBone) => {
+export const appendPerson = (buffers, bodySpec, firstBone: number) => {
   const { positions, normals, colors, boneAttr, uvs, indices } = buffers;
   const [body, palette, styleCode] = makePersonModel(bodySpec);
   const baseVertex = positions.length / 3;

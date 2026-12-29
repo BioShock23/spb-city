@@ -304,7 +304,7 @@ export const mishkaScene = {
     const summerBubble = createThoughtSign(scene, 'Лето!!!', 2);
     const bringBackBubble = createThoughtSign(scene, 'Верните как было', 3.6);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 26);
         const time = Math.max(0, sceneTime);
@@ -374,7 +374,7 @@ export const mishkaScene = {
         }
         const cos = Math.cos(bearPitch * DEGREE);
         const sin = Math.sin(bearPitch * DEGREE);
-        const bearPoint = (px, py, pz) => ({
+        const bearPoint = (px: number, py: number, pz: number) => ({
           x: bearX + px * bearScale,
           y: bearY + (py * cos - pz * sin) * bearScale,
           z: bearZ + (py * sin + pz * cos) * bearScale,

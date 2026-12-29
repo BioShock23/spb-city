@@ -160,7 +160,7 @@ export function createJunctionPermits({ traffic, world }) {
     return senior;
   };
 
-  const waitFor = (car, reason, blocker) => {
+  const waitFor = (car, reason: string, blocker) => {
     car.waitReason = reason;
     car.yieldsTo = blocker;
   };

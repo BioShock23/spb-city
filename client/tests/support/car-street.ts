@@ -1,6 +1,6 @@
 // @ts-nocheck
 const { abs, cos, hypot, sin } = Math;
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const TILE = 500;
 
 /** Улица для столкновений: стены, едущие, стоящие и припаркованные машины. Выталкивание круга из коробки повторяет движок. */
@@ -29,7 +29,7 @@ export const createStreet = (game, { crash, walls = [], ground = () => 0, own = 
   };
 
   /** Как и движок, при ударе о стену отдаёт последнюю задетую раньше машину: различать их надо по kind. */
-  const press = (x, y, radius) => {
+  const press = (x: number, y: number, radius: number) => {
     let [px, py, kind] = [x, y, 0];
     for (const box of boxes) {
       const [s, c] = [sin(box.yaw), cos(box.yaw)];
@@ -53,7 +53,7 @@ export const createStreet = (game, { crash, walls = [], ground = () => 0, own = 
     press,
     parked: () => own,
     game: Object.assign(game, {
-      tileOf: (x, y) => `${Math.floor(x / TILE)}:${Math.floor(y / TILE)}`,
+      tileOf: (x: number, y: number) => `${Math.floor(x / TILE)}:${Math.floor(y / TILE)}`,
       isSoundOn: () => Boolean(audio),
       getAudioContext: () => audio,
       out: () => null,

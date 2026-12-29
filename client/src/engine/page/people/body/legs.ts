@@ -48,7 +48,7 @@ const femaleLegProfile = makeSpline([
 ]);
 
 /** запас ширины штанины над ногой */
-const getLegLooseness = (skirt, legFit) =>
+const getLegLooseness = (skirt, legFit: string) =>
   skirt ? 0 : legFit == 'wide' ? 0.02 : legFit == 'slim' ? -0.003 : legFit == 'tight' ? -0.01 : legFit == 'sport' ? 0.007 : 0.005;
 
 const getLegProfile = (isFemale) => (isFemale ? femaleLegProfile : maleLegProfile);
@@ -59,9 +59,9 @@ const isBootShoe = (person) => person.shoe == 'boot' || person.shoe == 'high';
 
 const getShortsBottomY = (person) => (person.shorts ? 0.56 : 0);
 
-const makeLegBones = (side) => {
+const makeLegBones = (side: number) => {
   const thighBone = side > 0 ? 7 : 9;
-  return (point) =>
+  return (point: number[]) =>
     point[1] > 0.64
       ? [0, thighBone, clampUnit((0.965 - point[1]) / 0.14)]
       : point[1] > 0.12
@@ -70,7 +70,7 @@ const makeLegBones = (side) => {
 };
 
 /** высоты колец ноги между верхом и низом */
-export const pickLegHeights = (topY, bottomY, isLowDetail) => {
+export const pickLegHeights = (topY: number, bottomY: number, isLowDetail: boolean) => {
   let heights = [topY];
   for (const y of legRingHeights) {
     if (y < topY - 0.012 && y > bottomY + 0.012) {
@@ -85,7 +85,7 @@ export const pickLegHeights = (topY, bottomY, isLowDetail) => {
 };
 
 /** сечение ноги на высоте; ниже колена штанина расходится или сужается по крою */
-function getLegSection(person, y, extraRadius, isTrouser, kneeSection) {
+function getLegSection(person, y: number, extraRadius: number, isTrouser: boolean, kneeSection) {
   const legFit = person.legFit || 'reg';
   let [x, radiusX, radiusZ, z] = getLegProfile(person.isFemale)(y);
   if (isTrouser && y < 0.57) {
@@ -108,7 +108,7 @@ function getLegSection(person, y, extraRadius, isTrouser, kneeSection) {
 }
 
 /** складка штанины: колено, гармошка у щиколотки, стрелка на костюме */
-function getTrouserFold(outfit, side, y, row, angle, extraRadius) {
+function getTrouserFold(outfit, side: number, y: number, row: number, angle: number, extraRadius: number) {
   const { person, wear, seed } = outfit;
   const shortsBottomY = getShortsBottomY(person);
   const cosAngle = Math.cos(angle);
@@ -125,7 +125,7 @@ function getTrouserFold(outfit, side, y, row, angle, extraRadius) {
   return fold;
 }
 
-function addLeg(builder, outfit, surface, side, topY, bottomY, extraRadius, colorSlot, material) {
+function addLeg(builder, outfit, surface, side: number, topY: number, bottomY: number, extraRadius: number, colorSlot: number, material: number) {
   const { person, isLowDetail, isFemale, fatScale, wear, hemY, isTucked } = outfit;
   const { fitSkinRing } = surface;
   const ringSides = isLowDetail ? 6 : 12;
@@ -160,7 +160,7 @@ function addLeg(builder, outfit, surface, side, topY, bottomY, extraRadius, colo
   });
   if (!isLowDetail && isTrouser) {
     rings.push(
-      rings[rings.length - 1].map((point) => [
+      rings[rings.length - 1].map((point: number[]) => [
         side * 0.097 + (point[0] - side * 0.097) * 0.8,
         point[1] + 0.02,
         point[2] * 0.8 - 0.002,
@@ -169,12 +169,12 @@ function addLeg(builder, outfit, surface, side, topY, bottomY, extraRadius, colo
     );
   }
   builder.skin(rings, colorSlot, material, makeLegBones(side), {
-    ao: (point) => 1 - 0.42 * smoothStep(0.05, 0, point[0] * side) * smoothStep(0.5, 0.86, point[1]),
+    ao: (point: number[]) => 1 - 0.42 * smoothStep(0.05, 0, point[0] * side) * smoothStep(0.5, 0.86, point[1]),
   });
 }
 
 /** подвёрнутый край джинсов */
-function addRolledCuff(builder, outfit, side) {
+function addRolledCuff(builder, outfit, side: number) {
   const { person, isLowDetail, isFemale } = outfit;
   const ringSides = isLowDetail ? 6 : 12;
   const rollY = isBootShoe(person) ? 0.2 : 0.135;
@@ -203,7 +203,7 @@ function addRolledCuff(builder, outfit, side) {
 }
 
 /** голая нога, чулок или штанина */
-export function addLegs(builder, outfit, surface, side) {
+export function addLegs(builder: SkinMeshBuilder, outfit, surface, side: number) {
   const { person, isLowDetail, skirt } = outfit;
   const legFit = person.legFit || 'reg';
   const legLooseness = getLegLooseness(skirt, legFit);

@@ -115,7 +115,7 @@ export function buildAlexandrinskyTheatre(builder) {
   addMedallion(builder, 0, 22.8, 3.7, 0.7, 0.75, [204, 166, 96], 0.16, 10);
   for (const side of [1, -1]) {
     addRoofStatue(builder, side * 3.4, 21.5, 3.8, 1.5, colonnadeStone, side > 0);
-    const vertex = (vx, vy) => builder.addVertex(vx, vy, 3.72, 0, 0, 1, 15, colonnadeStone, vx, vy);
+    const vertex = (vx: number, vy: number) => builder.addVertex(vx, vy, 3.72, 0, 0, 1, 15, colonnadeStone, vx, vy);
     const quad = [vertex(side * 3.6, 22.6), vertex(side * 6.6, 22.2), vertex(side * 6.2, 23.7), vertex(side * 3.7, 23.4)];
     if (side > 0) {
       builder.addQuad(...quad);

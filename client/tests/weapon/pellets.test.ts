@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { struckMen, survivorsOf } from '../../src/weapon/pellets.ts';
 
 const man = { name: 'прохожий' };
-const hitsAt = (...distances) => distances.map((distance) => ({ distance, target: { man } }));
+const hitsAt = (...distances: number[]) => distances.map((distance) => ({ distance, target: { man } }));
 
 for (const [name, distances, alive] of [['OneClosePellet', [8], false], ['TwoHalfPellets', [15, 15], false], ['OneHalfPellet', [15], true], ['ManyFarPellets', [22, 30, 40], true]])
   test(`SurvivorsOf_${name}_AliveIs${alive}`, () => {

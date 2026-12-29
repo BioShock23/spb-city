@@ -6,16 +6,16 @@ import { createRams } from '../../src/net/rams.ts';
 
 const PATROL = 21;
 const STRANGER = 7;
-const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} вместо ${expected}`);
+const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} вместо ${expected}`);
 
-let time;
+let time: number;
 let game;
 let log;
 let rams;
 let patrol;
 
 const foreign = (officer = 0) => ({ remote: { target: STRANGER, officer } });
-const push = (x, y = 0, spin = 0) => ({ x, y, spin });
+const push = (x: number, y = 0, spin = 0) => ({ x, y, spin });
 const blow = (overrides = {}) => ({ by: STRANGER, car: 0, officer: 0, x: 0, y: 6.5, spin: 1, ...overrides });
 
 beforeEach(() => {
@@ -28,7 +28,7 @@ beforeEach(() => {
     crash: { crunch() {}, shove: (...args) => log.shoved.push(args) },
     health: { crash: (strength) => log.crashes.push(strength) },
     numberOf: (body) => (body === patrol ? PATROL : undefined),
-    bodyOf: (number) => (number === PATROL ? patrol : undefined),
+    bodyOf: (number: number) => (number === PATROL ? patrol : undefined),
     nudge: (...args) => log.nudged.push(args),
     send: (ram) => log.sent.push(ram),
     clock: () => time,

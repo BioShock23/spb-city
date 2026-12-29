@@ -12,7 +12,7 @@ const skidFragment = `
 in vec3 vP;in vec2 vT;out vec4 O;
 void main(){float a=vT.x*(1.-smoothstep(45.,60.,uTime-vT.y));if(a<.01)discard;O=vec4(fog(lit(vec3(.012),vec3(0,1,0),vP,1.,1.),vP),a);}`;
 
-const between = (from, to) => Math.hypot(...from.map((value, i) => value - to[i]));
+const between = (from: number[], to: number[]) => Math.hypot(...from.map((value: number, i: number) => value - to[i]));
 
 const createGeometry = ({ Geometry, Attribute }) => {
   const marks = new Geometry();
@@ -40,7 +40,7 @@ export const createSkidMarks = (kit) => {
 
   return {
     marks,
-    skid(wheel, point, side, strength, time) {
+    skid(wheel: number, point: number[], side: number[], strength, time) {
       if (!strength) {
         tails[wheel] = null;
         return;
@@ -48,7 +48,7 @@ export const createSkidMarks = (kit) => {
       const tail = tails[wheel];
       const length = tail ? between(point, tail.point) : Infinity;
       if (length < SHORTEST) return;
-      const edges = [1, -1].map((sign) => point.map((value, i) => value + sign * side[i] * HALF_WIDTH));
+      const edges = [1, -1].map((sign) => point.map((value: number, i: number) => value + sign * side[i] * HALF_WIDTH));
       tails[wheel] = { point, edges, strength };
       if (length < LONGEST) draw(tail, tails[wheel], time);
     },

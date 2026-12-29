@@ -370,7 +370,7 @@ export const raskopScene = {
     const notYetBubble = createThoughtSign(stage, 'Нет ещё', 1.7);
     const lieDownBubble = createThoughtSign(stage, 'Тогда полежу', 2.4);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 33);
         const clock = clampNonNegative(time);
         const isBrushing = clock < 4.2 || clock > 30;
@@ -465,7 +465,7 @@ export const raskopScene = {
         const boardCenterX = 1.15;
         const boardY = lerp(-1.6, 0.55, boardRaise);
         const boardTilt = boardRaise > 0.02 ? 3 * Math.sin(clock * 2.1) : 0;
-        const ropeEnds = [];
+        const ropeEnds: number[][][] = [];
         diggers.forEach((digger, i) => {
           const boardCorner = [
             boardCenterX + (i ? 0.95 : -0.95) * Math.cos(boardTilt * DEGREE),

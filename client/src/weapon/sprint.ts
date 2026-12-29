@@ -21,7 +21,7 @@ export const createSprint = ({ battle = false } = {}) => {
     pause = HOLD_OFF;
   };
 
-  const ask = (wanted, forward, busy) => {
+  const ask = (wanted, forward: number, busy) => {
     if (busy) interrupt();
     const running = Boolean(wanted) && pause <= 0;
     tactical = running && taps.doubled && forward > 0;
@@ -29,7 +29,7 @@ export const createSprint = ({ battle = false } = {}) => {
     return running;
   };
 
-  const step = (dt, { speed, reloading }) => {
+  const step = (dt: number, { speed, reloading }) => {
     pause = Math.max(0, pause - dt);
     const running = performance.now() - askedAt < FRESH && pause <= 0 && speed > MOVING && !reloading;
     carry.step(running ? 1 : 0, dt);
@@ -38,9 +38,9 @@ export const createSprint = ({ battle = false } = {}) => {
 
   return {
     ask, step, interrupt,
-    place: (name, hip, phase) => placeGun(name, hip, phase, follow()),
+    place: (name: number, hip, phase: number) => placeGun(name, hip, phase, follow()),
     hand: placeFreeHand,
-    look: (phase) => lookSway(phase, follow()),
+    look: (phase: number) => lookSway(phase, follow()),
     boost: () => (tactical ? dash : run),
     get carry() { return carry.value; },
     get raise() { return raise.value; },

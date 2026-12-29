@@ -45,7 +45,7 @@ function giveMemoryToLandmarks(loading) {
 }
 
 /** памятники приходят частями: сначала грубый вид, затем клетки по мере приближения */
-function receiveLandmarks(loading, worker, preview, messageEvent, firstRequest) {
+function receiveLandmarks(loading, worker: Worker, preview, messageEvent, firstRequest: number) {
   const payload = messageEvent.data;
   if (Array.isArray(payload)) {
     applyDrawnTextures(loading, messageEvent);
@@ -100,7 +100,7 @@ export function startLandmarks(loading) {
   const preview = { meshes: [] };
   landmarkLodState.currentLandmarkWorker = () => loading.landmarkWorker;
   const firstTextureRequest = isMobile ? loading.textureRequest : 1;
-  const startLandmarkWorker = (requestOptions, firstRequest) => {
+  const startLandmarkWorker = (requestOptions, firstRequest: number) => {
     if (loading.landmarkWorker || (!firstRequest && (!enterCityState.isWorldReady || loading.landmarkStage < 3))) {
       return false;
     }
@@ -116,7 +116,7 @@ export function startLandmarks(loading) {
     }
     loading.landmarksStoppedAt = performance.now();
     const worker = (loading.landmarkWorker = new Worker(loading.workerUrl));
-    const handleFailure = (reason) => {
+    const handleFailure = (reason: string) => {
       worker.terminate();
       loading.landmarkWorker = null;
       if (loading.hasLandmarks) {

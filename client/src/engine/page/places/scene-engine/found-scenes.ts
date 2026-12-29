@@ -1,6 +1,6 @@
 // @ts-nocheck
 /** найденные игроком сценки, переживают перезагрузку страницы */
-export function createFoundScenes(storageKey) {
+export function createFoundScenes(storageKey: string) {
   let ids = {};
   try {
     ids = JSON.parse(localStorage.getItem(storageKey) || '{}');

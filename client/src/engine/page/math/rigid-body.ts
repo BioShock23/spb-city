@@ -37,7 +37,7 @@ export function prepareBodyType(bodyType) {
   return bodyType;
 }
 
-export const makeBoxBodyType = (mass, width, height, depth, options = {}) => {
+export const makeBoxBodyType = (mass: number, width: number, height: number, depth: number, options = {}) => {
   const cornerRadius = Math.min(width, height, depth) * 0.12;
   const halfWidth = width / 2 - cornerRadius;
   const halfHeight = height / 2 - cornerRadius;
@@ -60,7 +60,7 @@ export const makeBoxBodyType = (mass, width, height, depth, options = {}) => {
 };
 
 /** тип тела в форме цилиндра или усечённого конуса */
-export const makeCylinderBodyType = (mass, bottomRadius, topRadius, height, options = {}) => {
+export const makeCylinderBodyType = (mass: number, bottomRadius: number, topRadius: number, height: number, options = {}) => {
   const points = [];
   const sides = options.sides || 4;
   for (let i = 0; i < sides; i++) {

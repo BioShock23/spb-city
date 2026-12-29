@@ -27,14 +27,14 @@ const buildCompensator = () => {
 };
 
 /** Сдвигает низ магазина: стенки тянутся за ним. */
-const stretch = (magazine, by) => {
+const stretch = (magazine: number[], by) => {
   const data = [...magazine];
-  for (let i = 0; i < data.length; i += VERTEX) if (data[i + 1] < MAGAZINE_WAIST) by.forEach((value, axis) => (data[i + axis] += value));
+  for (let i = 0; i < data.length; i += VERTEX) if (data[i + 1] < MAGAZINE_WAIST) by.forEach((value: number, axis: number) => (data[i + axis] += value));
   return data;
 };
 
 /** Сменные модули оружия отдельными деталями. */
-export const buildModules = (model, magazine) => ({
+export const buildModules = (model, magazine: number[]) => ({
   ...unpackModules(model),
   compensator: buildCompensator(),
   longMagazine: stretch(magazine, LONGER),

@@ -3,12 +3,12 @@ export const shopWindowsState = {
   shopArtSeed: 1,
 };
 
-export const paintRect = (ctx, color, x, y, width, height) => {
+export const paintRect = (ctx, color: string, x: number, y: number, width: number, height: number) => {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, width, height);
 };
 
-export const paintEllipse = (ctx, color, x, y, radiusX, radiusY = radiusX) => {
+export const paintEllipse = (ctx, color: string, x: number, y: number, radiusX: number, radiusY = radiusX) => {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.ellipse(x, y, radiusX, radiusY, 0, 0, 7);
@@ -22,7 +22,7 @@ export const pickRandom = (list) => list[(shopArtRandom() * list.length) | 0];
 export const goodsColors = ['#7a3b2e', '#2f4b5e', '#b08d4a', '#4c5a3a', '#8c8577', '#5b2f45', '#c9bda0', '#33393f'];
 
 /** шкаф с корешками книг */
-export const paintBookshelves = (ctx, x, y, width, height, shelves) => {
+export const paintBookshelves = (ctx, x: number, y: number, width: number, height: number, shelves: number) => {
   paintRect(ctx, '#4a2f1c', x, y, width, height);
   const shelfHeight = height / shelves;
   for (let shelf = 0; shelf < shelves; shelf++) {
@@ -38,7 +38,7 @@ export const paintBookshelves = (ctx, x, y, width, height, shelves) => {
   }
 };
 
-export const paintDress = (ctx, x, y, height, color) => {
+export const paintDress = (ctx, x: number, y: number, height: number, color: string) => {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(x - height * 0.12, y);
@@ -50,7 +50,7 @@ export const paintDress = (ctx, x, y, height, color) => {
   ctx.fill();
 };
 
-export const paintBouquet = (ctx, x, y, radius, color) => {
+export const paintBouquet = (ctx, x: number, y: number, radius: number, color: string) => {
   for (let blossom = 0; blossom < 14; blossom++) {
     const angle = shopArtRandom() * 6.3;
     const distance = radius * Math.sqrt(shopArtRandom());
@@ -60,14 +60,14 @@ export const paintBouquet = (ctx, x, y, radius, color) => {
 
 export const blossomColors = ['#d8404a', '#f2c14e', '#f3f0ea', '#c46ac8', '#e88a3a', '#e86a9a', '#6a8ad8'];
 
-const paintCafeTable = (ctx, x) => {
+const paintCafeTable = (ctx, x: number) => {
   paintRect(ctx, '#5c3a1f', x - 22, 88, 44, 4);
   paintRect(ctx, '#2a2a2a', x - 2, 90, 4, 36);
   paintEllipse(ctx, '#f3f0ea', x - 8, 86, 5, 2.5);
   paintEllipse(ctx, '#ffd9a0', x + 6, 82, 3, 5);
 };
 
-const paintSeatedGuest = (ctx, x, shirtColor, facing) => {
+const paintSeatedGuest = (ctx, x: number, shirtColor: string, facing: number) => {
   paintEllipse(ctx, '#b98a6a', x, 52, 7, 9);
   paintEllipse(ctx, pickRandom(['#2a1d14', '#5a3a1f', '#c9a24a']), x - facing, 46, 8, 6);
   ctx.fillStyle = shirtColor;
@@ -79,7 +79,7 @@ const paintSeatedGuest = (ctx, x, shirtColor, facing) => {
   paintRect(ctx, '#5c3a1f', x - facing * 13 - 1.5, 70, 3, 56);
 };
 
-const cafeScenePainter = (leftShirt, rightShirt) => (ctx) => {
+const cafeScenePainter = (leftShirt: string, rightShirt: string) => (ctx) => {
   paintSeatedGuest(ctx, 26, leftShirt, 1);
   paintSeatedGuest(ctx, 102, rightShirt, -1);
   paintCafeTable(ctx, 64);

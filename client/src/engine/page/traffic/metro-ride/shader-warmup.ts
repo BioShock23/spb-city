@@ -6,7 +6,7 @@ import { metroFragment, metroVertexHighp } from '../metro-shaders.ts';
 import { createMaterial } from './materials.ts';
 import { layoutOf } from './station.ts';
 
-const variantForStation = (stationName) =>
+const variantForStation = (stationName: string) =>
   layoutOf(
     stationName,
     metroLines.findIndex((lineList) => lineList.includes(stationName)),
@@ -35,7 +35,7 @@ const createSceneWarmup = ({ metro, stage, renderer, build, addShaderSample }) =
 /** слабые машины собирают шейдеры по одному в общей очереди, отдельно для станций под землёй и снаружи */
 const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
   const shaderSets = {};
-  const createShaderSet = (variant) => {
+  const createShaderSet = (variant: string) => {
     const programs = [
       [metroVertexHighp, metroFragment, 1],
       [metroVertexHighp, metroFragment, 2],
@@ -56,7 +56,7 @@ const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
     return shaderSet;
   };
   return {
-    prep: (stationName, priority = 8) => {
+    prep: (stationName: string, priority = 8) => {
       build();
       const variant = variantForStation(stationName);
       const shaderSet = (shaderSets[variant] ||= createShaderSet(variant));
@@ -65,7 +65,7 @@ const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
       }
       return shaderSet.completion;
     },
-    isStationReady: (stationName) => !!shaderSets[variantForStation(stationName)]?.ok,
+    isStationReady: (stationName: string) => !!shaderSets[variantForStation(stationName)]?.ok,
   };
 };
 

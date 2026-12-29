@@ -6,7 +6,7 @@ import { roadSegmentsAt } from '../tile-geometry.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** проверка: точка у подъезда или входа в метро */
-export function createEntranceTest(originX, originY, tile) {
+export function createEntranceTest(originX: number, originY: number, tile: number) {
   const entranceZones = [];
   for (const node of workerCityState.workerCity.streetNodes) {
     if (
@@ -38,14 +38,14 @@ export function createEntranceTest(originX, originY, tile) {
       }
     }
   }
-  return (x, y) =>
+  return (x: number, y: number) =>
     entranceZones.some(
       (zone) => Math.abs(zone[0] - x) < zone[2] && Math.abs(zone[1] - y) < zone[2] && vectorLength(zone[0] - x, zone[1] - y) < zone[2],
     );
 }
 
 /** проверка: точка в парке или сквере, дыры учитываются */
-export function createParkTest(tile) {
+export function createParkTest(tile: number) {
   const parks = (workerCityState.workerCity.greensByTile.get(tile) || [])
     .filter((green) => green.kind == 2 || green.kind == 3)
     .map((green) => {
@@ -62,7 +62,7 @@ export function createParkTest(tile) {
       }
       return [minX, minY, maxX, maxY, points, green.hole];
     });
-  return (x, y) => {
+  return (x: number, y: number) => {
     let inside = false;
     for (const [minX, minY, maxX, maxY, points, isHole] of parks) {
       if (x < minX || x > maxX || y < minY || y > maxY || !!isHole !== inside) {
@@ -86,7 +86,7 @@ export function createParkTest(tile) {
 }
 
 /** проверка: точка у достопримечательности или на линии вида на неё */
-export function createLandmarkTest(originX, originY) {
+export function createLandmarkTest(originX: number, originY: number) {
   const nearCapsules = workerCityState.viewCorridors.filter(
     (capsule) =>
       Math.max(capsule[0], capsule[2]) > originX - 9 &&
@@ -98,7 +98,7 @@ export function createLandmarkTest(originX, originY) {
     (circle) =>
       circle[0] > originX - 40 && circle[0] < originX + TILE_SIZE + 40 && circle[1] > originY - 40 && circle[1] < originY + TILE_SIZE + 40,
   );
-  return (x, y) => {
+  return (x: number, y: number) => {
     for (const circle of nearCircles) {
       if (vectorLength(x - circle[0], y - circle[1]) < circle[2] + 1.6) {
         return true;

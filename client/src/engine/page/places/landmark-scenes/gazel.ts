@@ -498,7 +498,7 @@ export const gazelScene = {
     stage.solid(() => [0, vanZ + 1.4, 1.3]);
     stage.solid(() => [0, vanZ - 1.2, 1.3]);
     return {
-      tick(time, frameDelta) {
+      tick(time: number, frameDelta) {
         const season = stage.time();
         snowBone.set(season == 'frost' || season == 'winter' ? {} : HIDDEN_PLACEMENT);
         const stopZ = 4 + cargoFrontZ + 0.02;

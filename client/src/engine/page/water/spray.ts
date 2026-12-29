@@ -50,7 +50,7 @@ export function createWaterSpray({
   const debris = createDebris({ prepareProto, addInstanced, player, isFloatable });
   const surf = createSurf({ player, globalUniforms, waterEffects, getWallSegments, tileOf, isInBuilding, addDrop, burst });
   let floodFrame = 0;
-  const stepFlood = (dt, waterLevel) => {
+  const stepFlood = (dt: number, waterLevel: number) => {
     floodFrame++;
     debris.step(dt, waterLevel, floodFrame);
     if (floodFrame % 40 == 1) {
@@ -66,7 +66,7 @@ export function createWaterSpray({
       fountainPoints.visible = pools.visible = !!fountainPoints.on;
       bowWave.visible = !!bowWave.on;
     },
-    step(dt, waterLevel, mode, boatSpeed) {
+    step(dt: number, waterLevel: number, mode: string, boatSpeed: number) {
       drops.visible = seaMist.visible = fountainPoints.visible = pools.visible = bowWave.visible = false;
       fountainPoints.on = false;
       if (globalUniforms.uWinter.value < 0.6 && sea.floodAmount < 0.5 && player.eyeHeight < 200) {

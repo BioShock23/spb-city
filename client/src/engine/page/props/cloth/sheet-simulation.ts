@@ -6,7 +6,7 @@ const STEP = 1 / 60;
 const MAX_COLLIDERS = 10;
 
 /** сводит две точки полотна к длине нити; закреплённая точка не двигается */
-const satisfyLink = (points, pins, a, b, restLength) => {
+const satisfyLink = (points: number[], pins: number[], a: number, b: number, restLength: number) => {
   const ia = a * 3;
   const ib = b * 3;
   const dx = points[ib] - points[ia];
@@ -31,7 +31,7 @@ const satisfyLink = (points, pins, a, b, restLength) => {
   }
 };
 
-const satisfyLinks = (sheet, iteration) => {
+const satisfyLinks = (sheet, iteration: number) => {
   const { positions, pin: pins, columns, rows } = sheet;
   const diagonal = Math.sqrt(sheet.columnSpacing * sheet.columnSpacing + sheet.rowSpacing * sheet.rowSpacing);
   for (let j = 0; j < rows; j++) {
@@ -81,7 +81,7 @@ export function createSheetSimulation(context) {
       }
     }
   };
-  const pushOutOfColliders = (sheet, originX, originZ) => {
+  const pushOutOfColliders = (sheet, originX: number, originZ: number) => {
     const { positions, pin: pins } = sheet;
     for (let k = 0; k < colliderCount; k++) {
       const collider = colliders[k];
@@ -107,7 +107,7 @@ export function createSheetSimulation(context) {
       }
     }
   };
-  const movePoints = (sheet, installation, time) => {
+  const movePoints = (sheet, installation, time: number) => {
     const { positions, previousPositions: previous, restPositions: rest, pin: pins, columns, rows } = sheet;
     const wetness = getConditions().wet;
     const windX = wind.x;
@@ -192,7 +192,7 @@ export function createSheetSimulation(context) {
       }
     }
   };
-  const simulateSheet = (sheet, installation, time) => {
+  const simulateSheet = (sheet, installation, time: number) => {
     const originX = sheet.positions[0];
     const originZ = sheet.positions[2];
     sampleWind(originX, -originZ, time);

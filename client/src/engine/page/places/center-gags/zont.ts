@@ -198,7 +198,7 @@ export const zontScene = {
     );
     const anotherBubble = createThoughtSign(stage, 'Ещё один?', 2.1);
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 25);
         const time = Math.max(0, clock);
         const walkIn = getPhase(time, 1.8, 4.6);

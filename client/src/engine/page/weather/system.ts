@@ -52,7 +52,7 @@ export function createWeather({
     snow: 0,
     dry: 0,
     cloudParams,
-    lite(dt, eye) {
+    lite(dt: number, eye) {
       stepLiteClouds(dt, eye);
     },
     init() {
@@ -76,7 +76,7 @@ export function createWeather({
       }
       return skyUnderWeather(preset, weather.now, weather.dry > 0);
     },
-    set(kind) {
+    set(kind: string) {
       if (kind == weather.now) {
         return;
       }
@@ -88,7 +88,7 @@ export function createWeather({
       weather.dry = wasRainy && (kind == 'clear' || kind == 'cloud') ? 75 : 0;
       weather.bowT = weather.dry && kind == 'clear' ? 70 : 0;
     },
-    bolt(azimuthDegrees, distance = 2600, strikeX, strikeZ) {
+    bolt(azimuthDegrees, distance = 2600, strikeX, strikeZ: number) {
       const azimuth =
         (azimuthDegrees ?? (Math.random() < 0.7 ? player.yaw * 57.3 + (Math.random() - 0.5) * 70 : Math.random() * 360)) / 57.3;
       if (strikeX === undefined) {
@@ -104,7 +104,7 @@ export function createWeather({
         sounds.thunder(vectorLength(strikeX - player.x, strikeZ + player.y));
       }
     },
-    step(dt, eye) {
+    step(dt: number, eye) {
       // No cloud or rain resources on a clear launch. Once weather is selected
       // let the normal system finish transitions and dry the roads.
       if (cityGraphics && !settings.clouds && weather.now === 'clear' && !materials.noise && !meshes.rain) return;

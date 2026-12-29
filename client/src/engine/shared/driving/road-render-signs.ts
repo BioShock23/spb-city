@@ -1,8 +1,8 @@
 // @ts-nocheck
 // Local +x points to the driver's right and +y towards the top of the sign
 // (ahead for road paint). The same shapes serve both kinds of arrows.
-export function roadArrow(token, paint) {
-  function stroke(x, y, a, b, head = false) {
+export function roadArrow(token: string, paint) {
+  function stroke(x: number, y: number, a: number, b: number, head = false) {
     const length = Math.hypot(a - x, b - y);
     const u = (a - x) / length, v = (b - y) / length;
     if (head) {
@@ -75,7 +75,7 @@ export function installRoadSigns(models, mesh, arrow) {
     models['road_' + key] = mesh(p => {
       const shape = key==='yield' ? triangle : key==='stop' ? octagon : key === 'oneWay' ? square : outline;
       const mandatory = key === 'oneWay' || key.startsWith('only_');
-      function face(points, color, depth, width, halfHeight = width) {
+      function face(points, color: number[], depth: number, width: number, halfHeight = width) {
         const side = Math.sign(depth);
         const indices = points.map(([x, y]) =>
           p.addVertex([x * width, height + y * halfHeight, depth], [0, 0, side], color));
@@ -87,7 +87,7 @@ export function installRoadSigns(models, mesh, arrow) {
       for (let i = 0; i < shape.length; i++) {
         const a = shape[i], b = shape[(i + 1) % shape.length];
         const normal = [b[1] - a[1], a[0] - b[0], 0];
-        const v = ([x, y], z) => p.addVertex([x * .43, height + y * .43, z], normal, metal);
+        const v = ([x, y]: number[], z: number) => p.addVertex([x * .43, height + y * .43, z], normal, metal);
         const l = v(a, -.022), r = v(b, -.022), u = v(b, .022), t = v(a, .022);
         p.indices.push(l, r, u, l, u, t);
       }

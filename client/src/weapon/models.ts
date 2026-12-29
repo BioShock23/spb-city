@@ -8,11 +8,11 @@ import { standardParts } from './modules.ts';
 /** Сетки одного вида считаются один раз: они нужны и видеокарте, и значкам модулей. */
 const once = (build) => {
   const built = {};
-  return (name) => (built[name] ??= build(name));
+  return (name: number) => (built[name] ??= build(name));
 };
 
 export const createWeaponModels = (gunModels) => ({
-  parts: once((name) => BUILDERS[name](gunModels[name])),
+  parts: once((name: number) => BUILDERS[name](gunModels[name])),
   ...Object.fromEntries(Object.entries(BUILDERS).map(([name, build]) => [name, () => build(gunModels[name])])),
   /** Ящики по виду оружия, которое лежит сверху. */
   crates: (found = FOUND) =>

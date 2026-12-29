@@ -10,7 +10,7 @@ const SINK = 13;
 const STEP_LENGTH = { run: 2.7, walk: 1.45 };
 
 /** Шаг, падение и отдача того, кого ведёт другая игра. */
-export const walk = (peer, place, dt) => {
+export const walk = (peer, place, dt: number) => {
   const { shown } = peer;
   const pace = shown && dt > 0 ? Math.hypot(place.x - shown.x, place.y - shown.y) / dt : 0;
   peer.pace = Math.min(TOP_PACE, (peer.pace ?? 0) + (pace - (peer.pace ?? 0)) * Math.min(1, dt * 10));

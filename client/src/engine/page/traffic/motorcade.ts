@@ -48,7 +48,7 @@ export function createMotorcade(env) {
     countdown = motorcadeIntervalRange[0] + random() * (motorcadeIntervalRange[1] - motorcadeIntervalRange[0]);
   };
 
-  function startMotorcade(isFacingPlayer, searchRadius = 170, leadDistance = MOTORCADE_LEAD_DISTANCE) {
+  function startMotorcade(isFacingPlayer?, searchRadius = 170, leadDistance = MOTORCADE_LEAD_DISTANCE) {
     if (motorcade) {
       removeConvoyCars();
       dismissMotorcade();
@@ -66,7 +66,7 @@ export function createMotorcade(env) {
     return true;
   }
 
-  const waitForNext = (dt) => {
+  const waitForNext = (dt: number) => {
     if (!env.ok()) {
       return;
     }
@@ -93,14 +93,14 @@ export function createMotorcade(env) {
     return nearestDistance;
   };
 
-  const isOver = (convoy, leader, nearestDistance) =>
+  const isOver = (convoy, leader, nearestDistance: number) =>
     motorcade.elapsed > 12 &&
     (nearestDistance > 470 ||
       (motorcade.elapsed > 240 && nearestDistance > 200) ||
       (motorcade.stuck > 40 && nearestDistance > 60 && convoy.every((car) => isBehindPlayer(car, player))) ||
       ((leader.gone || (leader.end && leader.speed < 0.5)) && nearestDistance > 150));
 
-  function stepMotorcade(dt) {
+  function stepMotorcade(dt: number) {
     if (!motorcade) {
       waitForNext(dt);
       return;

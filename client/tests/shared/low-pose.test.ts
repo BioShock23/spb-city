@@ -31,7 +31,7 @@ for (const [name, amount] of [['Crouched', { crouched: 1 }], ['Sliding', { crouc
 
 test('LowPose_CrouchWalking_MovesLegsInTurn', () => {
   // Arrange
-  const legsAt = (phase) => lowPose(STANDING, { phase, pace: 2, crouched: 1 }).leftLeg[0];
+  const legsAt = (phase: number) => lowPose(STANDING, { phase, pace: 2, crouched: 1 }).leftLeg[0];
 
   // Act
   const [ahead, behind] = [legsAt(Math.PI / 2), legsAt(-Math.PI / 2)];

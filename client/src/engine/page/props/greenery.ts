@@ -91,7 +91,7 @@ export function createGreenery({
     }
   };
   let leavesMesh = null;
-  function updateGreenery(quality, tilesStamp, isNearGround) {
+  function updateGreenery(quality: number, tilesStamp: number, isNearGround) {
     if (!leavesMesh && globalUniforms.uAut.value > 0.02) {
       leavesMesh = createFallingLeaves({ addToScene, setBoundingSphere, makeInstanced });
     }

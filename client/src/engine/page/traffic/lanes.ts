@@ -17,7 +17,7 @@ export const lanesPerDirection = (road) => {
 };
 
 /** боковое смещение полосы от оси дороги */
-export const laneOffset = (road, direction, laneIndex) => {
+export const laneOffset = (road, direction: number, laneIndex: number) => {
   const parking = parkingSide(road);
   const halfWidth = road.w / 2;
   if (road.rules?.forward != null && !parking) return roadNet.offset(road, direction, laneIndex);

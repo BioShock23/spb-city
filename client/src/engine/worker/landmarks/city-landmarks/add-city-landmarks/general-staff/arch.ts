@@ -15,7 +15,7 @@ const addCoffers = (mesh) => {
     for (const depthOffset of [-4.3, -1.5, 1.5, 4.3]) {
       for (const unusedOffset of [0]) {
         const radial = [Math.cos(angle), Math.sin(angle)];
-        const cofferPoint = (radius, across, depth) => [
+        const cofferPoint = (radius: number, across: number, depth: number) => [
           radial[0] * radius - radial[1] * across,
           10.8 + radial[1] * radius + radial[0] * across,
           depth,

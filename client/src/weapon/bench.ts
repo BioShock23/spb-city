@@ -48,19 +48,19 @@ export const createBench = ({ modules, meshes, onFit }) => {
       return Boolean(name);
     },
     close,
-    press(weapon, now) {
+    press(weapon, now: number) {
       pressedAt = now;
       if (name) close();
       else if (modules.has(weapon)) open(weapon);
     },
     /** Клавишу держали: отпустили и осмотр закончен. */
-    lift: (now) => now - pressedAt > HOLD && close(),
+    lift: (now: number) => now - pressedAt > HOLD && close(),
     /** Ставит модуль под курсором. */
     choose() {
       const tile = near();
       if (tile) onFit(name, tile.slot, tile.option);
     },
-    step: (dt) => motion.step(dt, Boolean(name), [pointer[0] / (innerWidth / 2), pointer[1] / (innerHeight / 2)]),
+    step: (dt: number) => motion.step(dt, Boolean(name), [pointer[0] / (innerWidth / 2), pointer[1] / (innerHeight / 2)]),
     /** Место оружия: carried, пока его не осматривают. */
     place: motion.place,
     hand: HAND,

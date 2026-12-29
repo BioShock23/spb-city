@@ -8,13 +8,13 @@ import { createMan, removeScatter, startRig, turnCamera } from '../support/weapo
 const EYE = [0, 1.72, 0];
 const AHEAD = [0, 0, -1];
 const DOWN = [0, -1, 0];
-const wallAt = (distance, height = 20) => ({ roofWalker: { surfaceHeight: (x, y) => (y > distance ? height : -1) } });
+const wallAt = (distance: number, height = 20) => ({ roofWalker: { surfaceHeight: (x, y: number) => (y > distance ? height : -1) } });
 const RIVER = { roofWalker: { surfaceHeight: () => -9 }, waterLevel: -2.2, ground: () => null, water: () => true };
-const createBody = (extra) => ({ on: true, x: 0, y: 1.72, z: -5, bodyType: { boundingRadius: 0.4 }, inverseMass: 1, vx: 0, vy: 0, vz: 0, spinX: 0, spinZ: 0, up: false, stillTime: 3, ...extra });
+const createBody = (extra?) => ({ on: true, x: 0, y: 1.72, z: -5, bodyType: { boundingRadius: 0.4 }, inverseMass: 1, vx: 0, vy: 0, vz: 0, spinX: 0, spinZ: 0, up: false, stillTime: 3, ...extra });
 const withBody = (body) => ({ looseProps: { physics: { bodies: [body] } } });
 const near = (actual, expected, gap = 0.01) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
-const shoot = async (name, overrides, view) => {
+const shoot = async (name: string, overrides, view?) => {
   const rig = await startRig({ overrides });
   rig.arm(name);
   removeScatter();
@@ -28,8 +28,8 @@ const trace = async (overrides, from, dir, ...rest) => (await startRig({ overrid
 const SURFACES = [
   ['House', wallAt(10), AHEAD, 'stone', 10],
   ['HouseFarAway', wallAt(300), AHEAD, 'stone', 300],
-  ['BuildingWithoutRoof', { isInsideBuilding: (x, y) => y > 10 }, AHEAD, 'stone', 10],
-  ['SolidObject', { inSol: (x, y) => y > 10 }, AHEAD, 'stone', 10],
+  ['BuildingWithoutRoof', { isInsideBuilding: (x, y: number) => y > 10 }, AHEAD, 'stone', 10],
+  ['SolidObject', { inSol: (x, y: number) => y > 10 }, AHEAD, 'stone', 10],
   ['Ground', {}, DOWN, 'ground', 1.72],
   ['River', RIVER, DOWN, 'water', 3.92],
   ['RiverWithBottom', { ...RIVER, ground: () => -1.5 }, DOWN, 'water', 3.22],
@@ -47,7 +47,7 @@ for (const [name, overrides, dir, surface, distance] of SURFACES)
     // Assert
     assert.equal(hit.surface, surface);
     near(hit.distance, distance);
-    hit.point.forEach((value, i) => near(value, EYE[i] + dir[i] * distance));
+    hit.point.forEach((value, i: number) => near(value, EYE[i] + dir[i] * distance));
   });
 
 const CARS = [
@@ -76,7 +76,7 @@ for (const [name, height, surface] of [['Low', 1.4, 'metal'], ['High', 1.5, null
   test(`Trace_${name}OverParkedCar_Finds${surface}`, async () => {
     // Arrange
     // Act
-    const hit = await trace({ collideWithParkedCars: (x, y) => (y > 10 ? [x + 1, y] : [x, y]) }, [0, height, 0], AHEAD);
+    const hit = await trace({ collideWithParkedCars: (x: number, y: number) => (y > 10 ? [x + 1, y] : [x, y]) }, [0, height, 0], AHEAD);
 
     // Assert
     assert.equal(hit.surface, surface);
@@ -227,7 +227,7 @@ test('Impact_Nothing_DoesNothing', async () => {
 test('Impact_FarSurface_EnlargesParticlesUpToFiveTimes', async () => {
   // Arrange
   const rig = await startRig();
-  const sizeAt = (distance) => {
+  const sizeAt = (distance: number) => {
     rig.game.log.length = 0;
     rig.weapon.world.impact({ surface: 'stone', point: [0, 1, -distance], distance }, AHEAD, { punch: 4, force: 1 });
     return rig.calls('DB.emit')[0][8];
@@ -381,7 +381,7 @@ test('Shot_PersonFarFromWall_LeavesWallClean', async () => {
 test('Shot_PersonNearCar_LeavesCarClean', async () => {
   // Arrange
   // Act
-  const rig = await shoot('pistol', { collideWithParkedCars: (x, y) => (y > 6 ? [x + 1, y] : [x, y]), people: [createMan(5)] });
+  const rig = await shoot('pistol', { collideWithParkedCars: (x: number, y: number) => (y > 6 ? [x + 1, y] : [x, y]), people: [createMan(5)] });
 
   // Assert
   assert.equal(rig.scattered().walls.length, 0);
@@ -389,7 +389,7 @@ test('Shot_PersonNearCar_LeavesCarClean', async () => {
 
 test('Shot_PersonNearCorner_StainsAsBefore', async () => {
   // Arrange
-  const rig = await startRig({ overrides: { roofWalker: { surfaceHeight: (x, y) => (y > 7 || x > 1.5 ? 20 : -1) }, people: [createMan(5)] } });
+  const rig = await startRig({ overrides: { roofWalker: { surfaceHeight: (x: number, y: number) => (y > 7 || x > 1.5 ? 20 : -1) }, people: [createMan(5)] } });
   rig.arm('pistol');
 
   // Act
@@ -430,8 +430,8 @@ for (const [name, distance, damage] of [['rifle', 5, 18], ['pistol', 5, 22], ['p
     const rig = await startRig({ overrides: { people: [man] } });
     rig.arm(name);
     removeScatter();
-    const taken = [];
-    rig.weapon.people.tough.set(man, (amount) => taken.push(Math.round(amount)) > 0);
+    const taken: number[] = [];
+    rig.weapon.people.tough.set(man, (amount: number) => taken.push(Math.round(amount)) > 0);
 
     // Act
     rig.click();

@@ -11,7 +11,7 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
     animals: [0, 1, 3],
     effects: [0, 0, 0],
   };
-  const jobQueue = [];
+  const jobQueue: number[] = [];
   let frameTime = 1 / 60;
   let cpuTime = 5;
   let divisor = 1;
@@ -37,7 +37,7 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
     get used() {
       return isJobTaken;
     },
-    step(dt) {
+    step(dt: number) {
       isEnabled = isAdaptive();
       if (dt > 0 && dt < 0.2) {
         frameTime += (dt - frameTime) * 0.1;
@@ -68,13 +68,13 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
         currentJob = jobQueue.shift();
       }
     },
-    work(workMs) {
+    work(workMs: number) {
       cpuTime += (Math.min(workMs, 120) - cpuTime) * 0.12;
       if (isJobTaken) {
         jobCooldownUntil = performance.now() + Math.min(250, workMs * 1.5);
       }
     },
-    go(system, dt, isForced) {
+    go(system: number, dt, isForced) {
       const pending = (pendingTime[system] || 0) + dt;
       if (isEnabled && isStale[system] && !isForced) {
         if (this.job(system)) {
@@ -103,10 +103,10 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
       pendingTime.scenes = 0;
       cpuTime = Math.max(cpuTime, 22);
     },
-    getPendingTime(system) {
+    getPendingTime(system: number) {
       return Math.min(pendingTime[system] || 0, 0.2);
     },
-    job(job) {
+    job(job: number) {
       if (isEnabled) {
         if (currentJob == job && !isJobTaken) {
           return (isJobTaken = true);
@@ -151,7 +151,7 @@ export function createGeneratorQueue() {
     get queuedCount() {
       return queue.length;
     },
-    step(budgetMs) {
+    step(budgetMs: number) {
       for (const startTime = performance.now(); queue.length;) {
         let step;
         try {

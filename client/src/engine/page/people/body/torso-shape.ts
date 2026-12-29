@@ -58,7 +58,7 @@ const childTorsoProfile = makeSpline([
   [1.61, 0.05, 0.038, 0.05],
 ]);
 
-export const getTorsoBones = (point) =>
+export const getTorsoBones = (point: number[]) =>
   point[1] > 0.97
     ? [0, 1, clampUnit((point[1] - 0.97) / 0.13)]
     : [0, point[0] > 0 ? 7 : 9, 0.62 * smoothStep(0.93, 0.45, point[1]) * smoothStep(0, 0.07, Math.abs(point[0]))];
@@ -74,7 +74,7 @@ let cachedTorsoY = 0;
 let cachedTorsoDrape = 0;
 
 /** полуширина, перед и спина туловища на высоте */
-export const getTorsoSection = (person, y, drape = 0) => {
+export const getTorsoSection = (person: number, y: number, drape = 0) => {
   if (person === cachedTorsoPerson && y === cachedTorsoY && drape === cachedTorsoDrape) {
     return cachedTorsoSection;
   }
@@ -114,7 +114,7 @@ export const getTorsoSection = (person, y, drape = 0) => {
   return cachedTorsoSection;
 };
 
-export const getTorsoEllipse = (person, y) => {
+export const getTorsoEllipse = (person: number, y: number) => {
   const [halfWidth, frontDepth, backDepth] = getTorsoSection(person, y, (clothDrape[person.wear || 'zip'] || clothDrape.zip)[0]);
   return [halfWidth, (frontDepth + backDepth) / 2, (frontDepth - backDepth) / 2];
 };
@@ -122,7 +122,7 @@ export const getTorsoEllipse = (person, y) => {
 export const torsoSquareness = 2 / 2.25;
 
 /** точка поверхности туловища с грудью и складками спины */
-export const getTorsoPoint = (person, y, angle, offset, drape) => {
+export const getTorsoPoint = (person: number, y: number, angle: number, offset: number, drape) => {
   const [halfWidth, frontDepth, backDepth] = getTorsoSection(person, y, drape);
   const sinAngle = Math.sin(angle);
   const cosAngle = Math.cos(angle);

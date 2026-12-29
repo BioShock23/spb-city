@@ -39,7 +39,7 @@ const prepare = () => {
 };
 
 /** Сломанная часть не должна ронять остальную игру. */
-const attempt = (title, begin) => {
+const attempt = (title: string, begin) => {
   try {
     return begin();
   } catch (error) {
@@ -86,7 +86,7 @@ const start = (game, { crowd, look }) => {
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {
     const lifeBars = createLifeBars(game, police.sees);
-    everyFrame((now) => lifeBars.show([...police.report().map((cop) => ({ ...cop, id: cop.number })), ...(net?.officers() ?? [])], now));
+    everyFrame((now: number) => lifeBars.show([...police.report().map((cop) => ({ ...cop, id: cop.number })), ...(net?.officers() ?? [])], now));
   }
   const lawless = { state: { level: 0 } };
   const lights = (uniform) => {

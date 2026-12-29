@@ -8,7 +8,7 @@ export const statuePatina = [158, 156, 142];
 
 const windowDark = [40, 46, 54];
 
-export const archOutline = (x, bottom, openingWidth, openingHeight, archRise = 0, segments = 6) => {
+export const archOutline = (x: number, bottom: number, openingWidth: number, openingHeight: number, archRise = 0, segments = 6) => {
   const points = [
     [x - openingWidth / 2, bottom],
     [x + openingWidth / 2, bottom],
@@ -24,7 +24,7 @@ export const archOutline = (x, bottom, openingWidth, openingHeight, archRise = 0
 };
 
 /** треугольный или лучковый фронтон */
-export const addPediment = (builder, x, y, pedimentWidth, rise, backZ, frontZ, color, isRounded) => {
+export const addPediment = (builder, x: number, y: number, pedimentWidth: number, rise: number, backZ: number, frontZ: number, color: number[], isRounded?) => {
   if (builder.indices.farIndices && !builder.indices.isMuted && !builder.isOutOfRange && pedimentWidth < 4) {
     builder.mute(() => addPediment(builder, x, y, pedimentWidth, rise, backZ, frontZ, color, isRounded));
     return;
@@ -51,7 +51,7 @@ export const addPediment = (builder, x, y, pedimentWidth, rise, backZ, frontZ, c
       builder.addVertex(x1, y1, frontZ, normalX, normalY, 0, 15, color, x1, frontZ),
     );
   }
-  const soffitVertex = (x, z) => builder.addVertex(x, y, z, 0, -1, 0, 15, color, x, z);
+  const soffitVertex = (x: number, z: number) => builder.addVertex(x, y, z, 0, -1, 0, 15, color, x, z);
   builder.addQuad(
     soffitVertex(x - pedimentWidth / 2, backZ),
     soffitVertex(x + pedimentWidth / 2, backZ),
@@ -61,7 +61,7 @@ export const addPediment = (builder, x, y, pedimentWidth, rise, backZ, frontZ, c
 };
 
 /** окно с наличником, стеклом и подоконником */
-export const addWindow = (builder, x, bottom, windowWidth, windowHeight, wallZ, options = {}) => {
+export const addWindow = (builder, x: number, bottom: number, windowWidth: number, windowHeight: number, wallZ: number, options = {}) => {
   const { r: archRise = 0, frameWidth = 0.3, frameColor = trimWhite, depth = 0.14, uv: uvTiles = [2, 4] } = options;
   const segments = options.segments || 4;
   if (archRise) {
@@ -106,7 +106,7 @@ export const addWindow = (builder, x, bottom, windowWidth, windowHeight, wallZ, 
 };
 
 /** колонна с базой и капителью */
-export const addColumn = (builder, x, y, z, radius, columnHeight, color = trimWhite, capitalColor = GILT_COLOR, sides = 6) => {
+export const addColumn = (builder, x: number, y: number, z: number, radius: number, columnHeight: number, color = trimWhite, capitalColor = GILT_COLOR, sides = 6) => {
   const latheOptions = {
     segments: sides,
     startAngle: -0.35,
@@ -154,7 +154,7 @@ export const addColumn = (builder, x, y, z, radius, columnHeight, color = trimWh
 };
 
 /** балюстрада с балясинами и перилами */
-export const addBalustrade = (builder, fromX, toX, y, z, color = trimWhite, railHeight = 1.1, spacing = 0.55) => {
+export const addBalustrade = (builder, fromX: number, toX: number, y: number, z: number, color = trimWhite, railHeight = 1.1, spacing = 0.55) => {
   const span = toX - fromX;
   const count = Math.max(1, Math.round(span / spacing));
   if (!(span < 0.6)) {
@@ -163,7 +163,7 @@ export const addBalustrade = (builder, fromX, toX, y, z, color = trimWhite, rail
     for (let i = 0; i < count; i++) {
       const x = fromX + ((i + 0.5) * span) / count;
       for (const face of [1, -1]) {
-        const vertex = (x, y) => builder.addVertex(x, y, z + face * 0.09, 0, 0, face, 15, color, x, y);
+        const vertex = (x: number, y: number) => builder.addVertex(x, y, z + face * 0.09, 0, 0, face, 15, color, x, y);
         if (face > 0) {
           builder.addQuad(
             vertex(x - 0.13, y + 0.2),

@@ -26,14 +26,14 @@ export function createLandmarkMerger({ three, add: addMesh, getOcclusion, player
     });
     return attribute;
   };
-  const mortonCode = (x, y) => {
+  const mortonCode = (x: number, y: number) => {
     let code = 0;
     for (let bit = 0; bit < 5; bit++) {
       code |= (((x >> bit) & 1) << (2 * bit)) | (((y >> bit) & 1) << (2 * bit + 1));
     }
     return code;
   };
-  const partVisibility = (entry, passKind, planes, isOccluded, spheres, offset) => {
+  const partVisibility = (entry, passKind: string, planes: number[], isOccluded, spheres, offset: number) => {
     if (!entry.on) {
       return 0;
     }
@@ -62,7 +62,7 @@ export function createLandmarkMerger({ three, add: addMesh, getOcclusion, player
     const box = userData.bounds;
     return isOccluded && isOccluded(box[0], -box[5], box[1], -box[4], box[3] + 1) ? 1 : 2;
   };
-  const buildBatch = function* (cellX, cellZ, parts, vertexTotal, indexTotal) {
+  const buildBatch = function* (cellX: number, cellZ: number, parts, vertexTotal: number, indexTotal: number) {
     const positions = new Int16Array(vertexTotal * 4);
     const normals = new Int8Array(vertexTotal * 4);
     const colors = new Uint8Array(vertexTotal * 4);
@@ -105,7 +105,7 @@ export function createLandmarkMerger({ three, add: addMesh, getOcclusion, player
     geometry.setIndex(indexAttribute);
     const spheres = new Float64Array(parts.length * 4);
     let batchRadius = 0;
-    parts.forEach((part, i) => {
+    parts.forEach((part, i: number) => {
       const { center, radius } = part.entry.boundingSphere;
       spheres[i * 4] = center.x;
       spheres[i * 4 + 1] = center.y;
@@ -127,7 +127,7 @@ export function createLandmarkMerger({ three, add: addMesh, getOcclusion, player
     userData.isMergedBatch = 1;
     userData.z = 1500;
     userData.on = true;
-    userData.cut = (passKind, camera, planes) => {
+    userData.cut = (passKind: string, camera, planes: number[]) => {
       const occlusion = getOcclusion();
       const isOccluded = occlusion && passKind != 'd' ? occlusion.isBoxHidden : null;
       let groupCount = 0;

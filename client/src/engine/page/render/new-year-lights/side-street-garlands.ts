@@ -48,7 +48,7 @@ export function* addSideStreetGarlands({ city, garland, distanceToWall }) {
             });
             if (strandCounter % 3 == 0) {
               addWire(crossStrand, 0.012);
-              addBulbLine(crossStrand, /Рубин|Думск/.test(streetName) ? (walked) => [7, 6, 4, 0][(walked / 2) & 3] : 1, {
+              addBulbLine(crossStrand, /Рубин|Думск/.test(streetName) ? (walked: number) => [7, 6, 4, 0][(walked / 2) & 3] : 1, {
                 bulbSpacing: 0.55,
                 mode: 2,
               });

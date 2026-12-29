@@ -1,6 +1,6 @@
 // @ts-nocheck
-export const createSoundFiles = (context, folder) => {
-  const request = async (file) => {
+export const createSoundFiles = (context: BaseAudioContext, folder: string) => {
+  const request = async (file: string) => {
     const response = await fetch(folder + file);
     if (!response.ok) throw new Error(`Звук ${file}: ${response.status}`);
     return response;

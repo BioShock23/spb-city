@@ -29,7 +29,7 @@ export const sodaMachineBrawlScene = {
   clear: 6,
   note: '«Академка» знаменита разборкой 2010 года. В нашей версии мужик требует сдачу с трёх копеек, а автомат Аркадий — уважения.',
   build(stage) {
-    const signTexture = stage.paintTexture(315, 420, (painter, width, height) => {
+    const signTexture = stage.paintTexture(315, 420, (painter, width: number, height: number) => {
       painter.scale(0.75, 0.75);
       width = 420;
       height = 560;
@@ -271,7 +271,7 @@ export const sodaMachineBrawlScene = {
     const brawlBubble = createSpeechBubble(stage, 'Это разборка|питерская!', 2.5);
     const filmingBubble = createSpeechBubble(stage, 'Не лезь,|я снимаю', 2.1);
     return {
-      tick(time) {
+      tick(time: number) {
         const elapsed = Math.max(0, time);
         const isRunning = time >= 0;
         const loopTime = elapsed < 2.4 ? elapsed : 2.4 + ((elapsed - 2.4) % 24);
@@ -398,8 +398,8 @@ export const sodaMachineBrawlScene = {
             roll: -(1 - victory) * 16 + victory * 8,
           }),
         );
-        const armSwing = (phase) => Math.sin(elapsed * 5 + phase) * 9 * (1 - victory);
-        const poseArm = (side, pitch, elbow, spread) => {
+        const armSwing = (phase: number) => Math.sin(elapsed * 5 + phase) * 9 * (1 - victory);
+        const poseArm = (side: string, pitch: number, elbow: number, spread: number) => {
           const sign = side == 'L' ? 1 : -1;
           const shoulder = onBody({
             x: sign * 0.63,

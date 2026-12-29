@@ -33,7 +33,7 @@ const WATER_BLUE = linearColor('#5b8fa6', 0.1);
 /** фигурка самоката с колёсами и рулём */
 const addKickScooter = (painter, color = '#2fb457') => {
   const frameColor = linearColor(color, 0.1);
-  const addWheel = (x) => {
+  const addWheel = (x: number) => {
     const tyre = [-0.035, 0.035].map((z) => {
       const ring = [];
       for (let i = 0; i < 14; i++) {
@@ -324,7 +324,7 @@ export const ulovScene = {
       hair: '#6a3a1a',
     });
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 19);
         const time = Math.max(0, sceneTime);

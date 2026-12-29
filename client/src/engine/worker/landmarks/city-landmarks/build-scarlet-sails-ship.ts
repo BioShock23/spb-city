@@ -10,8 +10,8 @@ export function buildScarletSailsShip() {
   const ironColor = [30, 28, 28];
   const sailScarlet = [206, 14, 24];
   const lampGlow = [255, 206, 140];
-  const halfBeamAt = (x) => 4.1 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x + 1) / (x > -1 ? 17.6 : 19), x > -1 ? 2.6 : 4.5)), 0.6);
-  const deckHeightAt = (x) => 1.5 + Math.pow((x + 1) / 17, 2) * 1.5;
+  const halfBeamAt = (x: number) => 4.1 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(x + 1) / (x > -1 ? 17.6 : 19), x > -1 ? 2.6 : 4.5)), 0.6);
+  const deckHeightAt = (x: number) => 1.5 + Math.pow((x + 1) / 17, 2) * 1.5;
   const hullSections = [];
   for (let i = 0; i <= 22; i++) {
     const x = -16 + (i * 32) / 22;
@@ -56,7 +56,7 @@ export function buildScarletSailsShip() {
     .box(1, deckHeightAt(1) + 0.9, 0, 3, 0.8, 2.2, 15, woodColor);
   ship.bar(14, 3.2, 0, 24, 7.2, 0, 0.26, 15, woodColor, 0.12);
   const bowspritTip = [23.6, 7.1];
-  const addSquareSail = (mastX, lowY, highY, halfWidthLow, halfWidthHigh, billow) => {
+  const addSquareSail = (mastX: number, lowY: number, highY: number, halfWidthLow: number, halfWidthHigh: number, billow: number) => {
     for (const layer of [0, 1]) {
       const verts = [];
       for (let row = 0; row <= 5; row++) {
@@ -90,7 +90,7 @@ export function buildScarletSailsShip() {
       }
     }
   };
-  const addJib = (head, tack, clew) => {
+  const addJib = (head: number[], tack: number[], clew: number[]) => {
     let previous = null;
     for (let i = 0; i <= 8; i++) {
       const t = i / 8;

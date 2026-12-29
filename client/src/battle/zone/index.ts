@@ -19,7 +19,7 @@ export const startZone = (game, { round, now }) => {
   return {
     step: () => chill.show(!round.result && round.isOutside(game.player, now())),
     draw: (kit) => drawWall(kit, isShown(round) ? round.circle(now()) : null),
-    drawMap(canvas, scale, edge) {
+    drawMap(canvas, scale: number, edge: number) {
       const view = describe();
       if (view) drawMini(canvas, view, scale, edge);
     },

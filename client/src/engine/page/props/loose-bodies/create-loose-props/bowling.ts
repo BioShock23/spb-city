@@ -45,7 +45,7 @@ export function createBowling({ context, groupPools, collectSurroundings, poseBo
     bowling.pinCount = pinCount;
     bowling.fallenCount = fallenCount;
   };
-  const updateBowling = (dt) => {
+  const updateBowling = (dt: number) => {
     if (bowling.announced < 0) {
       if ((bowling.announced += dt) >= 0) {
         bowling.announced = 0;

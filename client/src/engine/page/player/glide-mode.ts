@@ -128,7 +128,7 @@ const landOnWater = ({ sink }) => {
 
 const LANDINGS = { roof: landOnRoof, ground: landOnStreet, water: landOnWater };
 
-export function stepGlide(dt, forward, sideways) {
+export function stepGlide(dt: number, forward: number, sideways: number) {
   if (!isHandled && flight.state.above < SELF_OPENING) {
     flight.open();
   }
@@ -149,7 +149,7 @@ export function stepGlide(dt, forward, sideways) {
 }
 
 /** ставит камеру за спину летящего, а после прыжка и посадки плавно ведёт её на новое место */
-export function placeGlideCamera(dt, position, pose) {
+export function placeGlideCamera(dt: number, position: Vector3Like, pose) {
   if (placementState.playerMode == 'glide') {
     const { x, y, height, canopy } = flight.state;
     const view = chase.step(dt, { x, y, height }, { yaw: player.yaw, pitch: player.pitch, distance: lerp(BEHIND_FALLING.distance, BEHIND.distance, canopy), up: lerp(BEHIND_FALLING.up, BEHIND.up, canopy) });

@@ -36,7 +36,7 @@ export const indexSegments = (segments) => {
       }
     }
   }
-  return (x, y, maxDistance) => nearestRoad(grid.get(Math.floor(x / 32) * 4096 + Math.floor(y / 32)) || empty, x, y, maxDistance);
+  return (x: number, y: number, maxDistance: number) => nearestRoad(grid.get(Math.floor(x / 32) * 4096 + Math.floor(y / 32)) || empty, x, y, maxDistance);
 };
 
 const lampSpotsByTile = new Map();
@@ -52,7 +52,7 @@ const RAILING_ZONES = [
 
 const DEFAULT_RAILING = [[40, 46, 44], 0];
 
-export const railingStyleAt = (x, y) => {
+export const railingStyleAt = (x: number, y: number) => {
   for (const zone of RAILING_ZONES) {
     if (Math.abs(x - zone[0]) < zone[2] && Math.abs(y - zone[1]) < zone[2]) {
       return [zone[3], zone[4]];
@@ -61,11 +61,11 @@ export const railingStyleAt = (x, y) => {
   return DEFAULT_RAILING;
 };
 
-export const isNearMoikaRoad = (roads, x, y) =>
+export const isNearMoikaRoad = (roads, x: number, y: number) =>
   roads.some(
     (road) =>
       /реки Мойки/.test(workerCityState.workerCity.names[road.nameIndex - 1] || '') &&
-      road.points.some((coord, i) => {
+      road.points.some((coord: number, i: number) => {
         if (i & 1 || (i + 3 >= road.points.length + 1 && i)) {
           return false;
         }
@@ -87,7 +87,7 @@ const ORNATE_LAMP_STREETS = new Set([
 ]);
 
 /** места у краёв мостовой вокруг точки внутри неё */
-function findPavementEdgeSpots(tile, x, y) {
+function findPavementEdgeSpots(tile: number, x: number, y: number) {
   const patches = workerCityState.squaresByTile.get(tile);
   if (!patches) {
     return null;
@@ -111,7 +111,7 @@ function findPavementEdgeSpots(tile, x, y) {
   }
   const spots = [];
   let deepest = 1000000000;
-  const collect = (ring, isOutward) => {
+  const collect = (ring, isOutward?) => {
     const pointCount = ring.length;
     for (let i = 0; i < pointCount; i += 2) {
       const j = (i + 2) % pointCount;
@@ -151,14 +151,14 @@ function findPavementEdgeSpots(tile, x, y) {
 }
 
 /** расставляет фонари вдоль дорог и по скверам плитки */
-export function placeStreetLamps(tile) {
+export function placeStreetLamps(tile: number) {
   const cached = lampSpotsByTile.get(tile);
   if (cached) {
     return cached;
   }
   const originX = CITY_MIN_X + (tile % TILE_COLUMNS) * TILE_SIZE;
   const originY = CITY_MIN_Y + ((tile / TILE_COLUMNS) | 0) * TILE_SIZE;
-  const lamps = [];
+  const lamps: number[] = [];
   const nearRoad = indexSegments(roadSegmentsAt(tile));
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (road.roadClass > 4 || (road.roadClass == 0 && !road.z)) {
@@ -333,7 +333,7 @@ export function placeStreetLamps(tile) {
           if (x < originX + 1 || x >= originX + TILE_SIZE - 1 || y < originY + 1 || y >= originY + TILE_SIZE - 1 || added > 50) {
             continue;
           }
-          const isFree = (x, y, gap) => {
+          const isFree = (x: number, y: number, gap: number) => {
             const localX = x - originX;
             const localZ = originY - y;
             if (localX < 1 || localX >= TILE_SIZE - 1 || -localZ < 1 || -localZ >= TILE_SIZE - 1) {

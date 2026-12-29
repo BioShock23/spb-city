@@ -49,7 +49,7 @@ export function createLoopState() {
   };
 }
 
-function stepFrameGovernor(pacing, elapsed, isCityReady) {
+function stepFrameGovernor(pacing, elapsed: number, isCityReady) {
   qualityLevelState.frameGovernor.step(
     elapsed,
     isCityReady && !isVeilUp && !placementState.pendingJump && gs.fps > 0 && !isMapOpen && !pacing.isIdle,
@@ -61,7 +61,7 @@ function stepFrameGovernor(pacing, elapsed, isCityReady) {
   }
 }
 
-function stepPlayer(dt) {
+function stepPlayer(dt: number) {
   const isWaiting = isMapOpen && !hooks.battle && !isCarried(placementState.playerMode);
   if (placementState.playerMode != 'intro' && !isWaiting && !placementState.pendingJump) {
     movePlayer(dt);
@@ -69,7 +69,7 @@ function stepPlayer(dt) {
 }
 
 /** шаг перемещения; возвращает, что игрок только что оказался на новом месте */
-function finishJump(dt) {
+function finishJump(dt: number) {
   const wasJumpPending = placementState.pendingJump;
   stepJump(dt);
   return wasJumpPending && !placementState.pendingJump;
@@ -100,7 +100,7 @@ function revealCity(loop) {
   }
 }
 
-function drawCity(dt) {
+function drawCity(dt: number) {
   if (!isVeilUp) {
     stepVisibleCity(dt);
   }
@@ -113,7 +113,7 @@ function drawCity(dt) {
 export function createFrameLoop(loading, loop, pacing) {
   const warmBehindVeil = createVeilWarmup(loop.startSpot);
 
-  const stepFrame = (now) => {
+  const stepFrame = (now: number) => {
     if (isContextLost) {
       return;
     }
@@ -160,7 +160,7 @@ export function createFrameLoop(loading, loop, pacing) {
     }
   };
 
-  const handleAnimationFrame = (now) => {
+  const handleAnimationFrame = (now: number) => {
     if (frameStats) {
       frameStats.tick(now, placementState.hasEntered && placementState.playerMode != 'intro');
     }

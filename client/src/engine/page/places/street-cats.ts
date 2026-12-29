@@ -57,7 +57,7 @@ export function createStreetCats({
     cells: cellSpots,
     catPoses,
     place: spawnSpot,
-    step(dt) {
+    step(dt: number) {
       behavior.purrCooldown -= dt;
       if (getMode() == 'sub' || player.eyeHeight > 70) {
         if (drawing.isShown()) {

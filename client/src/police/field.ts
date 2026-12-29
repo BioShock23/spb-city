@@ -15,11 +15,11 @@ export const createField = (game) => {
   let draft = null;
   let age = Infinity;
 
-  const cellUnder = (x, y) => (ready ? cellAt(ready, x, y) : -1);
+  const cellUnder = (x: number, y: number) => (ready ? cellAt(ready, x, y) : -1);
 
   return {
     standable,
-    step(goal, dt) {
+    step(goal, dt: number) {
       age += dt;
       const moved = !ready || Math.hypot(goal.x - ready.x, goal.y - ready.y) > MOVED;
       if (!draft && moved && age > FRESH) draft = beginFlood(goal);
@@ -30,11 +30,11 @@ export const createField = (game) => {
     get ready() {
       return Boolean(ready);
     },
-    distance(x, y) {
+    distance(x: number, y: number) {
       const cell = cellUnder(x, y);
       return cell < 0 ? Infinity : ready.far[cell] * CELL;
     },
-    toward(x, y) {
+    toward(x: number, y: number) {
       let cell = cellUnder(x, y);
       if (cell < 0) return null;
       let target = null;
@@ -47,7 +47,7 @@ export const createField = (game) => {
       }
       return target;
     },
-    sample(near, far) {
+    sample(near: number, far: number) {
       if (!ready) return null;
       for (let i = 0; i < SAMPLES; i++) {
         const cell = ready.queue[Math.floor(Math.random() * ready.queue.length)];

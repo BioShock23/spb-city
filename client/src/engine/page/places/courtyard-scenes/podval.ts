@@ -8,7 +8,7 @@ import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 
-const crawlPose = (phase) => ({
+const crawlPose = (phase: number) => ({
   rightGrip: floorPalmGrip(-0.2, 1.4 + 0.17 * Math.sin(phase)),
   leftGrip: handPoses.toLeftHand(floorPalmGrip(-0.2, 1.4 - 0.17 * Math.sin(phase))),
   tilt: 74,
@@ -37,7 +37,7 @@ export const podvalScene = {
   clear: 7,
   note: 'Петербургские подвалы знают только коты. Группа до пяти человек, вход на четвереньках.',
   build(stage) {
-    const paintVent = (painter, ventX) => {
+    const paintVent = (painter, ventX: number) => {
       painter.box(ventX, 0, 0.17, 1.5, 1, 0.03, [0.006, 0.005, 0.005, 0]);
       painter.box(ventX, 1, 0.12, 1.8, 0.16, 0.2, linearColor('#d8d2c4'));
       for (const side of [-1, 1]) {
@@ -235,7 +235,7 @@ export const podvalScene = {
     ];
     const exitLength = polylineLength(exitPath);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 34);
         const clock = clampNonNegative(time);
         const walkSpeed = 1.15;

@@ -11,10 +11,10 @@ const PROBE = 3;
 const SIDES = [0.4, 0.8, 1.3];
 
 /** дом, собор или шпиль на пути: их верх выше ног */
-const isWall = (world, x, y, height) => world.surfaceAt(x, y, height).height > height + STEP_UP;
+const isWall = (world, x: number, y: number, height: number) => world.surfaceAt(x, y, height).height > height + STEP_UP;
 
 /** сколько метров вперёд свободно по этому курсу */
-function freeDistance(world, { x, y, height, speed, sink }, course, reach) {
+function freeDistance(world, { x, y, height, speed, sink }, course: number, reach: number) {
   for (let distance = PROBE; distance <= reach; distance += PROBE) {
     const heightThere = height - (sink * distance) / Math.max(speed, 1);
     if (isWall(world, x + Math.sin(course) * distance, y + Math.cos(course) * distance, heightThere)) {
@@ -25,27 +25,27 @@ function freeDistance(world, { x, y, height, speed, sink }, course, reach) {
 }
 
 /** куда и насколько сильно отвернуть от стены впереди: от -1 до 1, 0 если путь свободен */
-export function turnFromWalls(world, flight, previous) {
+export function turnFromWalls(world, flight, previous: number) {
   const reach = Math.max(10, flight.speed * LOOK_AHEAD);
   const ahead = freeDistance(world, flight, flight.course, reach);
   if (ahead >= reach || isGroundAhead(world, flight, flight.course, ahead)) {
     return 0;
   }
-  const openness = (side) =>
+  const openness = (side: number) =>
     SIDES.reduce((sum, turn) => sum + freeDistance(world, flight, flight.course + side * turn, reach), previous * side > 0 ? PROBE * 2 : 0);
   const side = openness(1) >= openness(-1) ? 1 : -1;
   return side * clamp(1.15 - ahead / reach, 0.3, 1);
 }
 
 /** впереди просто земля, на которую снижаемся: отворачивать не от чего */
-function isGroundAhead(world, { x, y, height, speed, sink }, course, distance) {
+function isGroundAhead(world, { x, y, height, speed, sink }, course: number, distance: number) {
   const there = distance + PROBE;
   const { kind } = world.surfaceAt(x + Math.sin(course) * there, y + Math.cos(course) * there, height - (sink * there) / Math.max(speed, 1));
   return kind == 'ground' || kind == 'water';
 }
 
 /** направление от стен вокруг точки или null, если они её не касаются */
-function awayFromWalls(world, x, y, height) {
+function awayFromWalls(world, x: number, y: number, height: number) {
   let awayX = 0;
   let awayY = 0;
   for (let i = 0; i < AROUND; i++) {
@@ -60,7 +60,7 @@ function awayFromWalls(world, x, y, height) {
 }
 
 /** сдвиг, который не заводит в стену: вдоль неё или никуда; touched: стена задета */
-export function slideAlongWalls(world, { x, y, height }, moveX, moveY) {
+export function slideAlongWalls(world, { x, y, height }, moveX: number, moveY: number) {
   const away = awayFromWalls(world, x + moveX, y + moveY, height);
   if (!away) {
     const isStuck = isWall(world, x + moveX, y + moveY, height);

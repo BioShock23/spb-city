@@ -188,9 +188,9 @@ export const bardScene = {
     const thenTwoSpeech = createThoughtSign(scene, 'Тогда две', 1.7);
     const soulfulSpeech = createThoughtSign(scene, 'Душевно…', 1.8);
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 25;
-        const timeWindow = (from, to) => rampUpDown(cycleTime, from, from + 0.3, to - 0.3, to);
+        const timeWindow = (from: number, to: number) => rampUpDown(cycleTime, from, from + 0.3, to - 0.3, to);
         const isPlaying = 1 - timeWindow(9.4, 14.6);
         const strumPhase = cycleTime * 2 * Math.PI * 0.62;
         const strumWave = Math.sin(strumPhase);

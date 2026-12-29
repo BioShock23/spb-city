@@ -18,7 +18,7 @@ const { selectVehicle, hull } = await import('../../src/engine/page/driving/gara
 const { createCarTraffic, nodeKey } = await import('../../src/engine/page/traffic/cars.ts');
 const { buildTrafficSignals } = await import('../../src/engine/shared/traffic/signals.ts');
 const { voLayer } = await import('../../src/engine/worker/facades/layer.ts');
-const read = file => readFileSync(new URL('../../' + file, import.meta.url));
+const read = (file: string) => readFileSync(new URL('../../' + file, import.meta.url));
 const city = decodeCity(new Uint8Array(Buffer.concat([read('data/city.bin'), read('data/roads/routes.json')])), false);
 const garage = () => ({ playerCar: { carState: createCarState(), on: true, hit: () => false, changeVehicle() {} } });
 
@@ -33,7 +33,7 @@ test('Each vehicle uses its own hull and refuses a switch without enough room', 
   assert.deepEqual(hull, vehicles.at(-1).hull);
 });
 
-test('Controls roll, steer and stop through the car hook without selecting reverse while stopping', t => {
+test('Controls roll, steer and stop through the car hook without selecting reverse while stopping', (t) => {
   globalThis.addEventListener = () => {};
   t.after(() => { delete globalThis.addEventListener; });
   for (const profile of vehicles) {
@@ -43,7 +43,7 @@ test('Controls roll, steer and stop through the car hook without selecting rever
       const car = game.playerCar.carState;
       car.speed = 80 / 3.6;
       const driver = startCar({ game });
-      const step = (axis, steering, handbrake = false) => driver.drive(car, 1 / 60, {
+      const step = (axis: number, steering: number, handbrake = false) => driver.drive(car, 1 / 60, {
         ...dynamics.pedals(car, axis, {}, true), cap: 50, grip: 1, steering, handbrake, slope: 0,
       });
       for (let i = 0; i < 60; i++) step(gas, 1);
@@ -63,13 +63,13 @@ test('Controls roll, steer and stop through the car hook without selecting rever
 
 test('Street faces, returns and centre extensions resolve against the actual upstream building table', () => {
   const buildings = city.buildings;
-  const outer = id => {
+  const outer = (id: number) => {
     const ring = [], start = buildings.firstRing[id];
     for (let j = buildings.ring[start]; j < buildings.ring[start + 1]; j++) ring.push(buildings.pointX[j], buildings.pointY[j]);
     return ring;
   };
   const registry = JSON.parse(read('data/facades/credits.json'));
-  assert.equal(new Set([...registry.models, ...registry.center].map(r => r.osm)).size, 672);
+  assert.equal(new Set([...registry.models, ...registry.center].map((r) => r.osm)).size, 672);
   assert.equal(registry.corners.length, 211);
   for (const { host } of JSON.parse(read('src/engine/worker/facades/island.json')))
     assert(voLayer.owner(buildings, host, outer(host)), String(host));
@@ -80,9 +80,9 @@ test('Street faces, returns and centre extensions resolve against the actual ups
 });
 
 test('Local traffic spawns and drives in permitted directions on real island streets', () => {
-  assert.equal(city.roads.filter(r => r.rules).length, 27035);
+  assert.equal(city.roads.filter((r) => r.rules).length, 27035);
   const pl = { x: -1775, y: 80, g: 0, eyeHeight: 2, yaw: 0 };
-  const near = city.roads.filter(r => r.roadClass < 5 && r.points.some((x, i) => i % 2 === 0 && Math.hypot(x - pl.x, r.points[i + 1] - pl.y) < 1500));
+  const near = city.roads.filter((r) => r.roadClass < 5 && r.points.some((x: number, i: number) => i % 2 === 0 && Math.hypot(x - pl.x, r.points[i + 1] - pl.y) < 1500));
   const nodeIx = new Map(), cars = [];
   for (const road of near) for (let k = 0; k < road.points.length; k += 2) {
     const id = nodeKey(road.points[k], road.points[k + 1]);
@@ -129,7 +129,7 @@ test('Curb delivery, parked model changes and boarding respect road direction, e
   assert.equal(isBesideCar(parked, game.player), false);
   let probe;
   car.hit = (...args) => { probe = args; return true; };
-  const next = vehicles.find(v => v.hull[0] !== hull[0]);
+  const next = vehicles.find((v) => v.hull[0] !== hull[0]);
   assert.equal(selectVehicle(game, next), false);
   assert.deepEqual(probe, [parked.x, parked.y, parked.yaw, 5.15]);
   car.hit = () => false;

@@ -38,10 +38,10 @@ function addBriefcase(builder, isLowDetail) {
 }
 
 /** ремень через грудь */
-function addCrossBodyStrap(builder, person, bagX) {
+function addCrossBodyStrap(builder, person: number, bagX: number) {
   const thickness = clothThickness[person.wear || 'zip'];
   const chestZ = 0.135 + thickness;
-  const getStrapZ = (y, x, minZ) => {
+  const getStrapZ = (y: number, x: number, minZ: number) => {
     const [halfWidth, halfDepth, centerZ] = getTorsoEllipse(person, y);
     return Math.max(minZ, centerZ + halfDepth * Math.sqrt(Math.max(0, 1 - (x / halfWidth) ** 2)) + thickness + 0.012);
   };
@@ -66,7 +66,7 @@ function addCrossBodyStrap(builder, person, bagX) {
 }
 
 /** ремень на плече */
-function addShoulderStrap(builder, person, bagX) {
+function addShoulderStrap(builder, person, bagX: number) {
   const thickness = clothThickness[person.wear || 'zip'];
   builder.tube(
     [
@@ -87,7 +87,7 @@ function addShoulderStrap(builder, person, bagX) {
 }
 
 /** сумка: 1 через плечо, 2 большая на плече, 3 портфель */
-export function addBag(builder, person, isLowDetail, bagKind) {
+export function addBag(builder, person, isLowDetail, bagKind: number) {
   if (bagKind == 3) {
     addBriefcase(builder, isLowDetail);
     return;

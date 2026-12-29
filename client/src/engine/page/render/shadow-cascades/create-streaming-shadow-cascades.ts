@@ -35,7 +35,7 @@ export function createStreamingShadowCascades({
       (geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount, geometry._maxInstanceCount || 1000000000) : 1)
     );
   };
-  const placeCamera = (camera, cascade, center, halfSize, sunDirection) => {
+  const placeCamera = (camera, cascade: number, center: Vector3Like, halfSize: number, sunDirection) => {
     const texelSize = (2 * halfSize) / cascades[cascade].mapSize;
     camera.left = camera.bottom = -halfSize;
     camera.right = camera.top = halfSize;
@@ -60,12 +60,12 @@ export function createStreamingShadowCascades({
     return camera;
   };
   const setViewProjection = (camera) => sharedUniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const setShadowMatrix = (cascade) =>
+  const setShadowMatrix = (cascade: number) =>
     sharedUniforms['uM' + cascade].value.multiplyMatrices(
       biasMatrix,
       matrix.multiplyMatrices(cascades[cascade].camera.projectionMatrix, cascades[cascade].camera.matrixWorldInverse),
     );
-  const startJob = (cascade, center, halfSize, sceneVersion, sunDirection, frame) => {
+  const startJob = (cascade: number, center, halfSize: number, sceneVersion, sunDirection, frame) => {
     const state = cascades[cascade];
     spareTarget ||= createShadowTarget(state.mapSize, 1);
     job = {
@@ -81,7 +81,7 @@ export function createStreamingShadowCascades({
       id: ++jobCounter,
     };
   };
-  const setJobLod = (cascade, isEntering) => {
+  const setJobLod = (cascade: number, isEntering: boolean) => {
     const level = cascade || shadows.lite ? (cascade ? cascade + 1 : 1) : -1;
     for (const layer of getLodLayers()) {
       if (isEntering) {
@@ -130,7 +130,7 @@ export function createStreamingShadowCascades({
     }
     job = null;
   };
-  const runJob = (finishAll) => {
+  const runJob = (finishAll: boolean) => {
     const { cascade, camera } = job;
     setJobLod(cascade, true);
     shadows.casterFilter = 1;
@@ -151,7 +151,7 @@ export function createStreamingShadowCascades({
       applyJob();
     }
   };
-  const composeCascade = (cascade) => {
+  const composeCascade = (cascade: number) => {
     const state = cascades[cascade];
     setViewProjection(state.camera);
     renderer.initRenderTarget(state.r);
@@ -166,7 +166,7 @@ export function createStreamingShadowCascades({
       framesSinceCompose = 0;
     }
   };
-  const drawNearDirect = (center, halfSize, sunDirection) => {
+  const drawNearDirect = (center, halfSize: number, sunDirection) => {
     const near = cascades[0];
     placeCamera(near.camera, 0, center, halfSize, sunDirection);
     setViewProjection(near.camera);
@@ -223,7 +223,7 @@ export function createStreamingShadowCascades({
         frame < lastFrame ||
         !staticTargets[0] ||
         !staticTargets[1] ||
-        cascades.some((cascade, i) => cascade.ok !== cascade.r || cascade.halfSize != halfSizes[i] || !cascade.center);
+        cascades.some((cascade, i: number) => cascade.ok !== cascade.r || cascade.halfSize != halfSizes[i] || !cascade.center);
       lastFrame = frame;
       if (isStale) {
         job = null;
@@ -234,7 +234,7 @@ export function createStreamingShadowCascades({
         composeCascade(1);
         return composeCascade(0);
       }
-      const relativeShift = (cascade) => cascades[cascade].center.distanceTo(getCenter(cascade, halfSizes[cascade])) / halfSizes[cascade];
+      const relativeShift = (cascade: number) => cascades[cascade].center.distanceTo(getCenter(cascade, halfSizes[cascade])) / halfSizes[cascade];
       const nearShift = relativeShift(0);
       triangleBudget = (quality ? 120000 : 80000) * (isSunJump || nearShift > 0.5 ? 1.6 : 1);
       if (job && job.cascade && !isSunJump && nearShift > 0.45 && job.partsDone < job.partCount * 0.6) {

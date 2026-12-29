@@ -25,7 +25,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
     return target === peers.own ? police()?.officer(officer) : officers.place(target, officer);
   };
 
-  const land = (from, to, aim, weaponName) => {
+  const land = (from: number[], to, aim, weaponName: string) => {
     if (aim.target === peers.own && !aim.officer) return;
     const dir = directionTo(from, to);
     const rules = WEAPONS[weaponName];
@@ -35,7 +35,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
       weapon.world.impact({ surface: 'person', target: { kind: 'player', x, z: -y, bottom: height, height: 1.84 }, point: to, distance: distanceTo(to) }, dir, rules);
       return;
     }
-    const range = Math.hypot(...to.map((value, i) => value - from[i])) + BEYOND;
+    const range = Math.hypot(...to.map((value: number, i: number) => value - from[i])) + BEYOND;
     const hit = weapon.world.trace(from, dir, range, { people: false });
     if (hit.surface) weapon.world.impact({ ...hit, distance: distanceTo(hit.point) }, dir, rules);
   };
@@ -57,7 +57,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
       send.reply({ number, ray });
       if (lucky && rival) land(from, to, ray, 'pistol');
     },
-    shot(name, hits, quiet = false) {
+    shot(name: string, hits, quiet = false) {
       const rays = hits.map((hit) => ({ x: hit.point[0], y: -hit.point[2], height: hit.point[1], ...targetOf(hit) }));
       for (const { target, officer } of rays) {
         if (!officer || target === peers.own) continue;
@@ -75,7 +75,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         const ends = rays.map(({ x, y, height }) => [x, height, -y]);
         peers.recoil(id);
         showShot({ name, shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends, quiet });
-        ends.forEach((to, i) => land(from, to, rays[i], name));
+        ends.forEach((to, i: number) => land(from, to, rays[i], name));
       },
       /** Стреляет полиция другого игрока: в него самого или в кого-то ещё в розыске. */
       replied({ id, number, ray }) {

@@ -7,7 +7,7 @@ const MAX_ROAD_DISTANCE = 260;
 const CURB_GAP = 1.2;
 
 /** отрезки проезжих дорог рядом, лучшие первыми: [оценка, дорога, точка, доля, длина, направление x, y] */
-function rankRoadSegments(roads, x, y, groundHeight) {
+function rankRoadSegments(roads, x: number, y: number, groundHeight: number) {
   const candidates = [];
   for (const road of roads) {
     if (road.roadClass > 3 || road.w < 4) {
@@ -46,7 +46,7 @@ const curbside = (road) => road.w / 2 - CURB_GAP;
 
 /** ищет на своей стороне дороги место, куда машина встаёт целиком: [x, y, курс, земля] или null */
 export function createSpawnSpotFinder({ game, canPlaceCar }) {
-  return (x, y, heading, groundHeight, { minDistance = 0, isAtCurb = false } = {}) => {
+  return (x: number, y: number, heading: number, groundHeight: number, { minDistance = 0, isAtCurb = false } = {}) => {
     const sinHeading = Math.sin(heading);
     const cosHeading = Math.cos(heading);
     const candidates = rankRoadSegments(game.roadsNear(x, y, 1), x, y, groundHeight);

@@ -8,7 +8,7 @@ import { moveOnColonnade, roofWalker } from '../roof-mode.ts';
 import { citySound } from '../surroundings.ts';
 
 /** кадр на крыше; с края можно упасть на улицу */
-export function walkOnRoof(dt, forward, sideways, isFast) {
+export function walkOnRoof(dt: number, forward: number, sideways: number, isFast: boolean) {
   const wasAirborne = roofWalker.air;
   const isRunning = hooks.player.running(isFast, forward);
   const pace = isRunning ? 1 : hooks.player.pace;
@@ -29,7 +29,7 @@ export function walkOnRoof(dt, forward, sideways, isFast) {
 }
 
 /** кадр на колоннаде Исаакия: пол всегда на одной высоте */
-export function walkOnColonnade(dt, forward, sideways, isFast) {
+export function walkOnColonnade(dt: number, forward: number, sideways: number, isFast) {
   const yawCos = Math.cos(player.yaw);
   const yawSin = Math.sin(player.yaw);
   const inputLength = Math.max(1, vectorLength(forward, sideways));

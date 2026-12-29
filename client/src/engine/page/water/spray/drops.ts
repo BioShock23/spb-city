@@ -15,7 +15,7 @@ export function createDrops({ addPoints }) {
   let lastDropTime = -9;
   let isDirty = false;
   const rand = Math.random;
-  const addDrop = (x, height, y, vx, vy, vz, size) => {
+  const addDrop = (x: number, height: number, y: number, vx: number, vy: number, vz: number, size: number) => {
     const offset = nextDrop * 4;
     dropPositions[offset] = x;
     dropPositions[offset + 1] = height;
@@ -29,7 +29,7 @@ export function createDrops({ addPoints }) {
     isDirty = true;
     lastDropTime = sea.time;
   };
-  const burst = (x, y, height, power = 1, dirX = 0, dirY = 0) => {
+  const burst = (x: number, y: number, height: number, power = 1, dirX = 0, dirY = 0) => {
     for (let i = 0; i < 20 + power * 14; i++) {
       const angle = rand() * 6.283;
       const speed = rand() * 1.5 * power;

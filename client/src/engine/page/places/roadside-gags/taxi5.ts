@@ -102,7 +102,7 @@ export const taxi5Scene = {
         );
       },
     );
-    const airplaneTexture = stage.paintTexture(230, 230, (ctx, canvasSize) => {
+    const airplaneTexture = stage.paintTexture(230, 230, (ctx, canvasSize: number) => {
       ctx.fillStyle = '#fff';
       ctx.beginPath();
       ctx.arc(canvasSize / 2, canvasSize / 2, canvasSize * 0.48, 0, 7);
@@ -177,7 +177,7 @@ export const taxi5Scene = {
       for (let i = 0; i < 26; i += 2) {
         const angle = (i / 26) * TAU;
         const nextAngle = angle + TAU / 26;
-        const curbPoint = (angle, y, radius) => [Math.cos(angle) * radius, y, 0.35 + Math.sin(angle) * radius];
+        const curbPoint = (angle: number, y: number, radius: number) => [Math.cos(angle) * radius, y, 0.35 + Math.sin(angle) * radius];
         painter.loft(
           [
             [curbPoint(angle, 0.12, 2.16), curbPoint(nextAngle, 0.12, 2.16), curbPoint(nextAngle, 0.12, 2.1), curbPoint(angle, 0.12, 2.1)],
@@ -257,17 +257,17 @@ export const taxi5Scene = {
       3,
     );
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 26);
         const clock = clampNonNegative(time);
         const orbitRadius = 6.5;
-        const unusedEase = (t) => (t < 11 ? t - 1.2 * (1 - Math.exp(-t / 1.2)) + 0 * t : 0);
+        const unusedEase = (t: number) => (t < 11 ? t - 1.2 * (1 - Math.exp(-t / 1.2)) + 0 * t : 0);
         const driveDirection =
           clock < 13
             ? smoothStepPose(clock, 0, 1.4) * (1 - smoothStepPose(clock, 10, 11.4))
             : -smoothStepPose(clock, 13, 14.4) * (1 - smoothStepPose(clock, 23, 24.4));
-        const rampDistance = (riseStart, riseEnd, fallStart, fallEnd, time) => {
-          const easedRamp = (start, end, time) => {
+        const rampDistance = (riseStart: number, riseEnd: number, fallStart: number, fallEnd: number, time: number) => {
+          const easedRamp = (start: number, end: number, time: number) => {
             const share = clampUnit((time - start) / (end - start));
             return (end - start) * (share * share * share - (share * share * share * share) / 2) + Math.max(0, time - end);
           };
@@ -344,7 +344,7 @@ export const taxi5Scene = {
               ),
         );
         passenger.y = passengerWoman.y = islandHeight;
-        const taxiRoofPoint = (taxiIndex) => {
+        const taxiRoofPoint = (taxiIndex: number) => {
           const angle = orbitAngle + (taxiIndex / 5) * TAU;
           return [Math.cos(angle) * orbitRadius, 1.85, Math.sin(angle) * orbitRadius + 0.3];
         };

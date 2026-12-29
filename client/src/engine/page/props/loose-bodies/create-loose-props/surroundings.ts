@@ -4,7 +4,7 @@ import { iceCoverAt } from '../../../water/waves.ts';
 
 const MAX_BODY_PARAPETS = 6;
 
-const iceAmountAt = (x, y) => (iceCoverAt ? iceCoverAt(x, y) : 1);
+const iceAmountAt = (x: number, y: number) => (iceCoverAt ? iceCoverAt(x, y) : 1);
 
 /** что окружает тело: стены, парапеты, высота опоры, поребрик и вода */
 export function createSurroundings({ context, collectWalls, isWinter }) {
@@ -40,7 +40,7 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
     }
     body.parapetCount = count;
   };
-  const findRoadEdge = (body, x, y) => {
+  const findRoadEdge = (body, x: number, y: number) => {
     let nearestEdge = 1000000000;
     for (const road of roadsNear(x, y, 0)) {
       if (road.roadClass > 3 || (road.z && road.isBridge)) {
@@ -112,7 +112,7 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
       body.sidewalkHeight = 0.15;
     }
   };
-  const isOnRoad = (x, y) => {
+  const isOnRoad = (x: number, y: number) => {
     for (const road of roadsNear(x, y, 0)) {
       if (road.roadClass > 3) {
         continue;

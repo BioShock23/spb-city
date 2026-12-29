@@ -6,7 +6,7 @@ import { clampUnit } from '../../../shared/math/scalar.ts';
 
 export const TAU = Math.PI * 2;
 
-export const createStretchRod = (stage, radius, color, sides = 6) => {
+export const createStretchRod = (stage, radius: number, color, sides = 6) => {
   const bone = stage.bone(HIDDEN_PLACE);
   stage.mesh(
     {
@@ -25,7 +25,7 @@ export const createStretchRod = (stage, radius, color, sides = 6) => {
         sides,
       ),
   );
-  return (from, to) => {
+  return (from, to: number[]) => {
     if (!from) {
       return bone.set(HIDDEN_PLACE);
     }
@@ -44,7 +44,7 @@ export const createStretchRod = (stage, radius, color, sides = 6) => {
   };
 };
 
-export const addWheel = (painter, x, y, z, radius, width = 0.2) => {
+export const addWheel = (painter, x: number, y: number, z: number, radius: number, width = 0.2) => {
   addTubePath(
     painter,
     [
@@ -67,7 +67,7 @@ export const addWheel = (painter, x, y, z, radius, width = 0.2) => {
   );
 };
 
-export const addHardHat = (stage, man, color) =>
+export const addHardHat = (stage, man, color: string) =>
   stage.mesh(
     {
       man,
@@ -94,7 +94,7 @@ export const addHardHat = (stage, man, color) =>
     },
   );
 
-export const addTrafficCone = (stage, x, z) =>
+export const addTrafficCone = (stage, x: number, z: number) =>
   stage.mesh(
     {
       x,
@@ -139,16 +139,16 @@ export const addTrafficCone = (stage, x, z) =>
     },
   );
 
-export const clampNonNegative = (seconds) => Math.max(0, seconds);
+export const clampNonNegative = (seconds: number) => Math.max(0, seconds);
 
 export const normalizeVector = (vector) => {
   const magnitude = vectorLength(vector[0], vector[1], vector[2]) || 1;
-  return vector.map((component) => component / magnitude);
+  return vector.map((component: number) => component / magnitude);
 };
 
-export const rejectFromAxis = (vector, axis) => {
+export const rejectFromAxis = (vector: number[], axis: number[]) => {
   const projection = vector[0] * axis[0] + vector[1] * axis[1] + vector[2] * axis[2];
-  return vector.map((component, i) => component - axis[i] * projection);
+  return vector.map((component: number, i: number) => component - axis[i] * projection);
 };
 
 export const twoHandShaftGrip = (rightPoint, leftPoint, options = {}) => {

@@ -3,7 +3,7 @@
  * не пускает сквозь парапеты набережных.
  * result: [высота парапета под ногами или -1, x, y]
  */
-export function resolveParapets(parapets, x, y, radius, feetZ, result) {
+export function resolveParapets(parapets, x: number, y: number, radius: number, feetZ: number, result: number[]) {
   result[0] = -1;
   result[1] = x;
   result[2] = y;
@@ -46,7 +46,7 @@ export function resolveParapets(parapets, x, y, radius, feetZ, result) {
 }
 
 /** выталкивает из корпусов судов; hull: [x, y, курс, полудлина, полуширина]; место в result[1], result[2] */
-export function pushOutOfHulls(hulls, x, y, radius, result) {
+export function pushOutOfHulls(hulls: number[][], x: number, y: number, radius: number, result: number[]) {
   result[1] = x;
   result[2] = y;
   for (const hull of hulls) {

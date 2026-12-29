@@ -64,11 +64,11 @@ function addLetterStrokes(builder, text, origin, direction, outward, letterHeigh
   const advance = letterWidth * 1.42;
   const stroke = letterHeight * 0.075;
   const startAlong = -(text.length * advance - (advance - letterWidth)) / 2;
-  const point = (along, up) => [origin[0] + direction[0] * along, origin[1] + up, origin[2] + direction[2] * along];
+  const point = (along: number, up: number) => [origin[0] + direction[0] * along, origin[1] + up, origin[2] + direction[2] * along];
   [...text].forEach((letter, letterIndex) => {
     for (const polyline of (LETTER_STROKES[letter] || '').split(' ')) {
       for (let i = 0; i + 3 < polyline.length; i += 2) {
-        const alongAt = (gridX) => startAlong + letterIndex * advance + (gridX / 4) * letterWidth;
+        const alongAt = (gridX: number) => startAlong + letterIndex * advance + (gridX / 4) * letterWidth;
         const from = [alongAt(+polyline[i]), (+polyline[i + 1] / 6) * letterHeight];
         const to = [alongAt(+polyline[i + 2]), (+polyline[i + 3] / 6) * letterHeight];
         const dx = to[0] - from[0];

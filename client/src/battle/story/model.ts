@@ -16,7 +16,7 @@ const statsOf = ({ result, rival, cause }) => [
   rival ? { label: 'Кто выбил', rival } : cause ? { label: 'Что случилось', value: cause } : null,
 ].filter(Boolean);
 
-const describeCard = (screen, facts) => {
+const describeCard = (screen: string, facts) => {
   const { result, data, winner } = facts;
   if (TROUBLES[screen]) return TROUBLES[screen];
   const place = result && { title: `${result.place} место из ${data.fighters}`, stats: statsOf(facts) };
@@ -51,7 +51,7 @@ const describeAir = ({ touch, above, fresh, isOpen }) => {
   return { big, hot, falling: !isOpen, keys: [{ names: ['Пробел'], label: act }, ...(fresh ? [...steering, { names: ['A', 'D'], label: isOpen ? 'поворот' : 'вбок' }] : [])] };
 };
 
-const describeHint = (screen, facts) => {
+const describeHint = (screen: string, facts) => {
   const { touch } = facts;
   if (screen === 'seek') return { title: 'Ищу бой' };
   if (screen === 'lost') return { title: 'Связь пропала, возвращаю в бой' };
@@ -63,7 +63,7 @@ const describeHint = (screen, facts) => {
 const describeWatched = (watched) => (watched ? { title: 'Смотришь за', ...watched } : { title: 'Наблюдение', name: 'Никого не видно' });
 
 /** Что показать на экране: данные для каждой части страницы или null, если её сейчас нет. */
-export const describe = (screen, facts) => {
+export const describe = (screen: string, facts) => {
   const { watched, news, back } = facts;
   const offline = screen === 'seek' || screen === 'lost' || TROUBLES[screen];
   return {

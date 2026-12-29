@@ -174,7 +174,7 @@ export const bathhouseParadeGag = {
           painter.box(0, 1.25, 0, 2.5, 0.74, 0.02, linearColor(side ? '#e8f4f6' : '#2a7f9a'));
         },
       );
-      const bannerTexture = stage.paintTexture(500, 148, (ctx, canvasWidth, canvasHeight) => {
+      const bannerTexture = stage.paintTexture(500, 148, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = side ? '#e8f4f6' : '#2a7f9a';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = side ? '#20427a' : '#fff';
@@ -239,7 +239,7 @@ export const bathhouseParadeGag = {
       2.2,
     );
     const niceBubble = createThoughtSign(stage, 'Хорошо-о-о…', 2.3);
-    const makeMarchPose = (stepPhase, vigor, extraPose) => {
+    const makeMarchPose = (stepPhase: number, vigor: number, extraPose) => {
       const swing = Math.sin(stepPhase * 2 * Math.PI);
       const leftLift = Math.max(0, swing);
       const rightLift = Math.max(0, -swing);
@@ -260,10 +260,10 @@ export const bathhouseParadeGag = {
       palmNormal: [0, 1, 0],
       elbowDirection: [-0.8, -1, -0.3],
     });
-    const makePoleGrip = (handY) => handPoses.grip(0, [-0.3, handY, 0.3], [0, 1, 0], [1, 0, 0.1]);
+    const makePoleGrip = (handY: number) => handPoses.grip(0, [-0.3, handY, 0.3], [0, 1, 0], [1, 0, 0.1]);
     const broomShoulderGrip = handPoses.grip(0, [-0.31, 1.26, 0.22], [-0.05, 0.9, -0.3], [1, 0, 0.15]);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 32;
         const isReturning = clock > 15.4;
         const legClock = isReturning ? clock - 15.4 : clock;

@@ -1,11 +1,11 @@
 // @ts-nocheck
 import { hooks } from '../../../game.ts';
 
-export const queryElement = (selector) => document.querySelector(selector);
+export const queryElement = (selector: string) => document.querySelector(selector);
 
-export let urlParams;
+export let urlParams: URLSearchParams;
 
-export const base64ToBytes = (base64) => {
+export const base64ToBytes = (base64: string) => {
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {

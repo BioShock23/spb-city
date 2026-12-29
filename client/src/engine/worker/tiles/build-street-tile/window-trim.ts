@@ -62,11 +62,11 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
         const angle = Math.atan2(nx, -ny);
         const from = turretEdge >= 0 && i == (turretEdge + 2) % pointCount ? 3.4 : 0;
         const to = edgeLength - (i == turretEdge ? 3.4 : 0);
-        const edgeArches = arches.filter((arch) => arch[0] == i / 2);
+        const edgeArches = arches.filter((arch: number[]) => arch[0] == i / 2);
         addWindowTrim(
-          (kind, along, y, scaleX, extra, scaleY = 1, scaleZ = 1) =>
+          (kind: string, along: number, y: number, scaleX: number, extra, scaleY = 1, scaleZ = 1) =>
             owned ? voFit(busy, owned, [ax, ay], along, Math.floor((y - grid.firstFloorY - .25) / grid.floorHeight), kind, scaleX,
-              (x, y, h, width, scale) => addInstance(kind, x, y, h, angle, width, scaleY * scale, scaleZ, extra)) :
+              (x, y, h, width, scale: number) => addInstance(kind, x, y, h, angle, width, scaleY * scale, scaleZ, extra)) :
             addInstance(
               kind,
               ax + dirX * along + nx * outShift,
@@ -86,7 +86,7 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
             g: grid,
             col: wallColor,
             shop: frontKind & 8 && !buildings.noShops[buildingIndex],
-            ok: (along, isOnWall, halfWidth) =>
+            ok: (along: number, isOnWall, halfWidth: number) =>
               !noShopfrontZones.some((circle) => vectorLength(ax + dirX * along - circle[0], ay + dirY * along - circle[1]) < circle[2]) &&
               (isOnWall
                 ? along - halfWidth > from &&
@@ -94,7 +94,7 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
                   !bayWindows.some(
                     (bayWindow) => along + halfWidth > bayWindow[0] - 0.3 && along - halfWidth < bayWindow[0] + bayWindow[1] + 0.3,
                   )
-                : !edgeArches.some((arch) => Math.abs(arch[1] - along) < halfWidth + 2.4)),
+                : !edgeArches.some((arch: number[]) => Math.abs(arch[1] - along) < halfWidth + 2.4)),
           },
         );
       }

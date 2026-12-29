@@ -5,7 +5,7 @@ import { localFrame } from './primitives.ts';
 /** большой цветочный ковёр с узором */
 export const createFlowerCarpet =
   ({ builder, addBox }) =>
-  (x, y, z, yaw, carpetLength, carpetWidth) => {
+  (x: number, y: number, z: number, yaw, carpetLength: number, carpetWidth: number) => {
     const frame = localFrame(x, y, yaw);
     const columns = Math.round(carpetLength / 0.9);
     const rows = Math.round(carpetWidth / 0.85);
@@ -23,7 +23,7 @@ export const createFlowerCarpet =
               : [flowerColors[2], [176, 30, 40], flowerColors[2], flowerColors[3], [176, 30, 40], flowerColors[2]][
                   Math.max(0, (band * 1.9) | 0) % 6
                 ];
-        const petalVertex = (offsetAlong, offsetAcross, lift, unused, shade) => {
+        const petalVertex = (offsetAlong: number, offsetAcross: number, lift: number, unused: number, shade: number) => {
           const spot = frame((alongT - 0.5) * carpetLength + offsetAlong, (sideT * carpetWidth) / 2 + offsetAcross);
           return builder.addVertex(spot[0], z + lift, -spot[1], 29, 0, 1, 0, ...color.map((channel) => channel * shade));
         };

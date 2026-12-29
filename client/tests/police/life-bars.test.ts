@@ -6,7 +6,7 @@ import { createLifeBars } from '../../src/police/life-bars.ts';
 import { createGame } from '../support/game.ts';
 import { createWorld } from '../support/world.ts';
 
-const cop = (extra) => ({ id: 1, mode: 'walk', health: 60, x: 0, y: 10, height: 0, ...extra });
+const cop = (extra?) => ({ id: 1, mode: 'walk', health: 60, x: 0, y: 10, height: 0, ...extra });
 
 const show = (cops, sees = () => true) => {
   const { document } = createWorld();

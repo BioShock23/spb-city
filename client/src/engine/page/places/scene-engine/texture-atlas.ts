@@ -9,7 +9,7 @@ export const makeBlankTexture = () => {
 };
 
 /** общая картинка сценки: надписи раскладываются по строкам, рисуются отложенно */
-export function createTextureAtlas(sceneId, buildSteps) {
+export function createTextureAtlas(sceneId: string, buildSteps) {
   let canvas = null;
   let context = null;
   let nextX = 0;
@@ -18,7 +18,7 @@ export function createTextureAtlas(sceneId, buildSteps) {
   return {
     isEmpty: () => !canvas,
     height: () => (canvas ? Math.min(1024, Math.ceil((nextY + rowHeight + 2) / 64) * 64) : 1),
-    paintTexture(texWidth, texHeight, paint) {
+    paintTexture(texWidth: number, texHeight: number, paint) {
       if (!canvas) {
         canvas = new OffscreenCanvas(1024, 1024);
         context = canvas.getContext('2d', {

@@ -39,7 +39,7 @@ export const isSphereVisible = (sphere) => {
   return true;
 };
 
-export const isBoxVisible = (box, halfSize) => {
+export const isBoxVisible = (box: number[], halfSize: number) => {
   for (let i = 0; i < 24; i += 4) {
     if (
       frustumPlanes[i] * box[0] +

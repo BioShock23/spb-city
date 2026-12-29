@@ -4,7 +4,7 @@ import { bodyColorSlot, bodyMaterial, gaussianBump, makeSpline, smoothStep } fro
 import { clothThickness } from './body.ts';
 import { clampUnit, lerp } from '../../shared/math/scalar.ts';
 
-export const hashNoise = (seed) => {
+export const hashNoise = (seed: number) => {
   const hashed = Math.sin(seed * 127.1 + 31.7) * 43758.5453;
   return hashed - Math.floor(hashed);
 };
@@ -101,13 +101,13 @@ export const headRingHeights = [
 
 export const headRingHeightsCoarse = [1.56, 1.59, 1.625, 1.66, 1.7, 1.74, 1.78, 1.81];
 
-export const getHeadAngle = (index, count) => {
+export const getHeadAngle = (index: number, count: number) => {
   const angle = (index / count) * 2 * Math.PI;
   return angle - 0.66 * Math.sin(angle);
 };
 
 /** точка поверхности головы по высоте и углу */
-export const getHeadSurfacePoint = (y, angle, face, hasFeatures = 1) => {
+export const getHeadSurfacePoint = (y: number, angle: number, face, hasFeatures = 1) => {
   const sinAngle = Math.sin(angle);
   const cosAngle = Math.cos(angle);
   const jawWeight = smoothStep(1.665, 1.59, y);
@@ -140,7 +140,7 @@ export const getHeadSurfacePoint = (y, angle, face, hasFeatures = 1) => {
   return [x, y + (0.036 * smoothStep(1.62, 1.56, y) * (1 - cosAngle)) / 2, z + 0.004];
 };
 
-export const headOcclusion = (point) => {
+export const headOcclusion = (point: number[]) => {
   const absX = Math.abs(point[0]);
   const y = point[1];
   const isFront = point[2] > 0.04 ? 1 : 0;
@@ -159,9 +159,9 @@ export const torsoBone = [1, 1, 0];
 
 export const headBone = [2, 2, 0];
 
-export const longHairBone = (point) => [1, 2, smoothStep(1.47, 1.57, point[1])];
+export const longHairBone = (point: number[]) => [1, 2, smoothStep(1.47, 1.57, point[1])];
 
-const offsetHeadPoint = (face, y, angle, offset) => {
+const offsetHeadPoint = (face, y: number, angle: number, offset: number) => {
   y = Math.min(y, 1.822);
   const surface = getHeadSurfacePoint(clampUnit(y, 1.6, 1.822), angle, face, 0);
   const normal = [surface[0], (Math.max(y, 1.62) - 1.7) * 0.9, surface[2]];
@@ -177,8 +177,8 @@ const offsetHeadPoint = (face, y, angle, offset) => {
 export function addHairShell(
   builder,
   face,
-  colorSlot,
-  material,
+  colorSlot: number,
+  material: number,
   { hairlineAt, thicknessAt, sides = 22, r: rows = 7, ao: occlusion = 1, top: crownY = 1.823, reshape, shadeAt, bone = headBone },
 ) {
   const rings = [];
@@ -220,9 +220,9 @@ export function addHairShell(
   });
 }
 
-export const makeProfile = (keys) => {
+export const makeProfile = (keys: number[][]) => {
   const spline = makeSpline(keys);
-  return (x) => spline(x)[0];
+  return (x: number) => spline(x)[0];
 };
 
 export const shortHairlineHeight = makeProfile([
@@ -244,7 +244,7 @@ export const shortHairlineHeight = makeProfile([
 /** одна прядь волос полоской по пути */
 function addHairStrand(builder, path, bone = headBone, occlusion = 1) {
   const nodeCount = path.length;
-  const sections = path.map((node, i) => {
+  const sections = path.map((node: number[], i: number) => {
     const previous = path[Math.max(0, i - 1)];
     const next = path[Math.min(nodeCount - 1, i + 1)];
     const tangent = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
@@ -271,9 +271,9 @@ function addHairStrand(builder, path, bone = headBone, occlusion = 1) {
   });
 }
 
-const makeStrandPath = (face, nodes, strandWidth, thicknessRatio = 0.4) => {
+const makeStrandPath = (face, nodes, strandWidth: number, thicknessRatio = 0.4) => {
   const nodeCount = nodes.length;
-  return nodes.map(([degrees, y, offset], i) => {
+  return nodes.map(([degrees, y, offset], i: number) => {
     const t = i / (nodeCount - 1);
     return [
       ...offsetHeadPoint(face, y, (degrees * Math.PI) / 180, offset),
@@ -290,18 +290,18 @@ export function addHair(builder, person, isLowDetail, face) {
   const colorSlot = bodyColorSlot.hair;
   const material = bodyMaterial.hair;
   const seed = face.sd * 40;
-  const randomAt = (salt) => hashNoise(seed + salt);
-  const clumpNoise = (angle, t) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2));
-  const waveNoise = (angle, t) => 0.0035 * Math.sin(angle * 7 + t * 5 + seed) + 0.003 * Math.sin(angle * 12 - t * 8);
-  const hairlineJag = isLowDetail ? (angle) => 0 : (angle) => 0.0045 * Math.sin(angle * 19 + seed) + 0.003 * Math.sin(angle * 31);
-  const strandShade = isLowDetail ? 0 : (degrees, t, angle) => 0.72 + 0.28 * clumpNoise(angle, t);
+  const randomAt = (salt: number) => hashNoise(seed + salt);
+  const clumpNoise = (angle: number, t: number) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2));
+  const waveNoise = (angle: number, t: number) => 0.0035 * Math.sin(angle * 7 + t * 5 + seed) + 0.003 * Math.sin(angle * 12 - t * 8);
+  const hairlineJag = isLowDetail ? (angle) => 0 : (angle: number) => 0.0045 * Math.sin(angle * 19 + seed) + 0.003 * Math.sin(angle * 31);
+  const strandShade = isLowDetail ? 0 : (degrees, t: number, angle: number) => 0.72 + 0.28 * clumpNoise(angle, t);
   if (style == 'bald') {
     addHairShell(builder, face, colorSlot, material, {
       sides: isLowDetail ? 10 : 24,
       r: 3,
       top: 1.755,
-      hairlineAt: (degrees) => Math.min(shortHairlineHeight(degrees), 1.75),
-      thicknessAt: (degrees, t) => (degrees < 66 ? -0.006 : 0.007 * (1 - t * 0.75) * smoothStep(66, 84, degrees)),
+      hairlineAt: (degrees: number) => Math.min(shortHairlineHeight(degrees), 1.75),
+      thicknessAt: (degrees: number, t: number) => (degrees < 66 ? -0.006 : 0.007 * (1 - t * 0.75) * smoothStep(66, 84, degrees)),
     });
     return;
   }
@@ -319,12 +319,12 @@ export function addHair(builder, person, isLowDetail, face) {
     addHairShell(builder, face, colorSlot, material, {
       sides,
       r: isLowDetail ? 4 : 8,
-      hairlineAt: (degrees, angle) =>
+      hairlineAt: (degrees: number, angle: number) =>
         shortHairlineHeight(degrees) +
         hairlineJag(angle) * (degrees < 70 || degrees > 125 ? 1 : 0.4) +
         foreheadLift * gaussianBump(degrees - 38, 14),
       shadeAt: strandShade,
-      thicknessAt: (degrees, t, angle) => {
+      thicknessAt: (degrees: number, t: number, angle: number) => {
         const topWeight = 1 - smoothStep(0.38, 0.8, t);
         const frontWeight = 1 - smoothStep(30, 85, degrees);
         let thickness =
@@ -478,8 +478,8 @@ export function addHair(builder, person, isLowDetail, face) {
       sides,
       r: isLowDetail ? 4 : 8,
       shadeAt: strandShade,
-      hairlineAt: (degrees, angle) => tiedHairline(degrees) + hairlineJag(angle) * 0.6,
-      thicknessAt: (degrees, t, angle) =>
+      hairlineAt: (degrees: number, angle: number) => tiedHairline(degrees) + hairlineJag(angle) * 0.6,
+      thicknessAt: (degrees: number, t: number, angle: number) =>
         t > 0.99 ? 0.0008 : 0.011 + 0.0035 * clumpNoise(angle, t) + 0.004 * smoothStep(100, 170, degrees) * (1 - t),
     });
     if (!isLowDetail) {
@@ -620,18 +620,18 @@ export function addFallingHair(
     top: crownY,
     shadeAt: strandShade,
     bone: isLong ? longHairBone : headBone,
-    hairlineAt: (degrees, angle) =>
+    hairlineAt: (degrees: number, angle: number) =>
       Math.min(hairlineProfile(degrees), isUnderHat ? 1.765 : 9) +
       (isLowDetail
         ? 0
         : smoothStep(50, 75, degrees) * (isLong ? 0.016 : 0.005) * Math.sin(angle * 9 + sides) +
           (degrees < 50 ? 0.002 * Math.sin(angle * 21) : 0)),
-    thicknessAt: (degrees, t, angle, y) =>
+    thicknessAt: (degrees: number, t: number, angle, y) =>
       (isUnderHat && t < 0.45 ? 0.002 : thickness) +
       (isLowDetail ? 0 : 0.0045 * (clumpNoise(angle, t) - 0.4)) +
       (isLong ? 0 : 0.007 * smoothStep(0.5, 0.8, t)) -
       (degrees < 50 && t > 0.98 ? 0.013 : 0),
-    reshape: (point, y, angle, degrees) => {
+    reshape: (point, y: number, angle: number, degrees) => {
       const cosAngle = Math.cos(angle);
       const sinAngle = Math.sin(angle);
       const fallBlend = smoothStep(1.665, 1.55, y);

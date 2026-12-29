@@ -33,7 +33,7 @@ export function addWall(contacts, wall) {
   contacts.wallSegments[offset + 3] = wall[3];
 }
 
-export function addObstacle(contacts, x, y, heading, halfLength, halfWidth, obstacleKind, owner = null) {
+export function addObstacle(contacts, x: number, y: number, heading: number, halfLength: number, halfWidth: number, obstacleKind: number, owner = null) {
   if (contacts.obstacleCount >= MAX_OBSTACLES) {
     return;
   }
@@ -49,7 +49,7 @@ export function addObstacle(contacts, x, y, heading, halfLength, halfWidth, obst
 }
 
 /** выталкивает круг из стен, точек и препятствий в два прохода; сдвиг остаётся в contacts */
-export function pushCircleOut(contacts, x, y, radius) {
+export function pushCircleOut(contacts, x: number, y: number, radius: number) {
   const { wallSegments, obstacles, obstacleOwners, solidDots, wallCount, obstacleCount, dotCount } = contacts;
   const startX = x;
   const startY = y;

@@ -58,7 +58,7 @@ const standing = (overrides = {}) => ({ x: 0, y: 4.4, z: -0.15, yaw: 0, kind: 1,
 const driving = (overrides = {}) => ({ ...standing(), speed: 8, ...overrides });
 /** Удар носом игрока в машину впереди: нормаль смотрит от неё к игроку. */
 const ram = (ref, speed, { car = createPlayer(), side = 0, across = 0 } = {}) => crash.strike(car, ref, across, speed, 0, -1, side, 2.2);
-const run = (seconds) => {
+const run = (seconds: number) => {
   for (let i = 0; i < Math.round(seconds * 60); i++) {
     clock.frame();
     crash.step();
@@ -113,7 +113,7 @@ test('Strike_AnyHit_DoesNotAddEnergy', () => {
   const car = standing();
   game.still.push(car);
   const player = createPlayer();
-  const turning = (mass, w) => 1.3 * mass * w * w;
+  const turning = (mass: number, w: number) => 1.3 * mass * w * w;
 
   // Act
   const [vx, vy] = ram(car, 12, { car: player, side: 0.8, across: 4 });
@@ -642,10 +642,10 @@ test('Step_ManyTouchingCars_StaysCalm', () => {
   assert.ok(crash.bodies.every((body) => !body.awake && hypot(body.x, body.y) < 40));
 });
 
-for (const [name, height] of [['Cliff', () => null], ['HighStep', (y) => (y > 6 ? 2 : 0)]])
+for (const [name, height] of [['Cliff', () => null], ['HighStep', (y: number) => (y > 6 ? 2 : 0)]])
   test(`Step_${name}_TurnsCarBack`, async () => {
     // Arrange
-    await start({ ground: (_, y) => (y > 6 ? height(y) : 0) });
+    await start({ ground: (_, y: number) => (y > 6 ? height(y) : 0) });
     const car = standing();
     game.still.push(car);
     shove(car, { vy: 10 });
@@ -659,7 +659,7 @@ for (const [name, height] of [['Cliff', () => null], ['HighStep', (y) => (y > 6 
 
 test('Step_LowCurb_LiftsCar', async () => {
   // Arrange
-  await start({ ground: (_, y) => (y > 6 ? 0.15 : 0) });
+  await start({ ground: (_, y: number) => (y > 6 ? 0.15 : 0) });
   const car = standing();
   game.still.push(car);
   shove(car, { vy: 10 });
@@ -923,7 +923,7 @@ test('Block_NoBodies_ReturnsNull', () => {
   assert.equal(place, null);
 });
 
-const near = (actual, expected) => assert.ok(actual.every((value, i) => abs(value - expected[i]) < 1e-9), `${actual} != ${expected}`);
+const near = (actual, expected: number[]) => assert.ok(actual.every((value: number, i: number) => abs(value - expected[i]) < 1e-9), `${actual} != ${expected}`);
 
 for (const [name, point, expected] of [['Right', [0.5, 4.4], [1.25, 4.4]], ['Left', [-0.5, 4.4], [-1.25, 4.4]], ['Front', [0, 6.8], [0, 6.9]], ['Rear', [0, 2], [0, 1.9]], ['Center', [0, 4.4], [1.25, 4.4]]])
   test(`Block_InsideMovedCar${name}_PushesToNearestSide`, () => {

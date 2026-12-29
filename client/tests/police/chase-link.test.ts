@@ -194,7 +194,7 @@ for (const [name, place, visible] of [
   });
 
 /** Игрок едет на машине на север с этой скоростью. */
-const driveFor = (stand, seconds, speed, each = () => {}) => stand.run(seconds, (time) => {
+const driveFor = (stand, seconds: number, speed, each = () => {}) => stand.run(seconds, (time) => {
   stand.player.y += speed * FRAME;
   each(time);
 });

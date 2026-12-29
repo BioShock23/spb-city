@@ -16,7 +16,7 @@ export function addBarriers({ deck, segment, road, i, mesh }) {
       const outer = (halfWidth + 0.2) * side;
       const inner = halfWidth * side;
       const height = 0.75;
-      const wallVertex = (node, offset, lift, normal) =>
+      const wallVertex = (node, offset: number, lift: number, normal) =>
         vertexAt(node, offset, node.z + lift, 2, normal, deckColor, node.distanceAlong, lift);
       const outNormal = [start.normalX * side, 0, -start.normalY * side];
       const inNormal = [-start.normalX * side, 0, start.normalY * side];

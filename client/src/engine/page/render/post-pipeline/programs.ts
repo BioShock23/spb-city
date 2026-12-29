@@ -114,7 +114,7 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
         tH: makeUniform(null),
         uRe: makeUniform(0),
       })),
-    bloomDownsample: (isFirst, isCheap) =>
+    bloomDownsample: (isFirst: string, isCheap: string) =>
       getMaterial(
         'dn' + isFirst + isCheap,
         () =>

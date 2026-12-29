@@ -60,7 +60,7 @@ const findAddressWall = (tile, streetIndex, candidates) => {
 };
 
 /** сокращённая улица и номер дома без литеры */
-const addressText = (buildingIndex, streetIndex) => {
+const addressText = (buildingIndex: number, streetIndex: number) => {
   const { buildings } = workerCityState.workerCity;
   let streetText = workerCityState.workerCity.names[streetIndex - 1] || '';
   for (const [fullWord, shortWord] of STREET_ABBREVIATIONS) {
@@ -84,7 +84,7 @@ const drawPlate = (context, { streetText, houseNumber, streetWidth, platePixels 
 };
 
 /** место для таблички между окнами, -1 если занято */
-const findPlateCenter = (wall, grid, plateWidth, isBlocked) => {
+const findPlateCenter = (wall, grid, plateWidth: number, isBlocked) => {
   const bayWidth = grid.bayWidth || 3;
   for (const candidate of [bayWidth, wall.wallLength - bayWidth, 2 * bayWidth, wall.wallLength - 2 * bayWidth, plateWidth / 2 + 0.2]) {
     if (

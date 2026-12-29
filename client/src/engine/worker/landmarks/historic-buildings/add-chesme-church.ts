@@ -3,7 +3,7 @@ import { addRoundPanel, darkGlass } from './kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addPediment } from '../facade-kit/kit.ts';
 
-const pointedArchOutline = (x, y, width, height, rise, segments = 5) => {
+const pointedArchOutline = (x: number, y: number, width: number, height: number, rise: number, segments = 5) => {
   const outline = [
     [x - width / 2, y],
     [x + width / 2, y],
@@ -27,8 +27,8 @@ export function addChesmeChurch(mesh) {
   const heading = 221;
   const towerRadius = 5.6;
   const towerOffset = 6;
-  const polar = (angle, radius) => [Math.cos(angle) * radius, Math.sin(angle) * radius];
-  const addPilaster = (angle, width, y0, y1, radius, color, peakHeight = 0, isDoubleSided) => {
+  const polar = (angle: number, radius: number) => [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  const addPilaster = (angle: number, width: number, y0: number, y1: number, radius: number, color: number[], peakHeight = 0, isDoubleSided?) => {
     const facing = polar(angle, 1);
     const halfAngle = width / radius;
     const corners = [
@@ -37,7 +37,7 @@ export function addChesmeChurch(mesh) {
       [angle - halfAngle, y1],
       [angle + halfAngle, y1],
     ].map(([angle, y]) => [...polar(angle, radius), y]);
-    const addVertex = (point, sign) =>
+    const addVertex = (point, sign: number) =>
       mesh.addVertex(point[0], point[2], point[1] + 0, facing[0] * sign, 0, facing[1] * sign, 15, color, point[0] + point[1], point[2]);
     const front = corners.map((corner) => addVertex(corner, 1));
     mesh.addQuad(front[0], front[1], front[2], front[3]);
@@ -53,7 +53,7 @@ export function addChesmeChurch(mesh) {
       }
     }
   };
-  const addPinnacle = (x, y, z, scale) => {
+  const addPinnacle = (x: number, y: number, z: number, scale: number) => {
     mesh.box(x, y, z, 0.85 * scale, 1.9 * scale, 0.85 * scale, 15, pink);
     for (const side of [1, -1]) {
       for (const side2 of [1, -1]) {
@@ -75,7 +75,7 @@ export function addChesmeChurch(mesh) {
       },
     );
   };
-  const addTurretDome = (x, y, z, radius, height, windowCount) => {
+  const addTurretDome = (x: number, y: number, z: number, radius: number, height: number, windowCount: number) => {
     mesh.lathe(
       x,
       y,

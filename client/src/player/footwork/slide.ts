@@ -12,14 +12,14 @@ export const FAST_ENOUGH = 6;
 
 const { cos, hypot, max, min, sin } = Math;
 
-const turned = (x, y, angle) => [x * cos(angle) + y * sin(angle), y * cos(angle) - x * sin(angle)];
+const turned = (x: number, y: number, angle: number) => [x * cos(angle) + y * sin(angle), y * cos(angle) - x * sin(angle)];
 
 /** Подкат: толчок вперёд, дальше трение. Скорости в метрах в секунду. */
 export const createSlide = ({ battle = false } = {}) => {
   const friction = FRICTION[battle ? 'battle' : 'city'];
   let rested = TIRED;
   return {
-    rest: (dt) => (rested += dt),
+    rest: (dt: number) => (rested += dt),
     /** Скорость в начале подката. */
     start({ velocityX, velocityY }) {
       const speed = hypot(velocityX, velocityY);
@@ -29,7 +29,7 @@ export const createSlide = ({ battle = false } = {}) => {
       return [(velocityX / speed) * wanted, (velocityY / speed) * wanted];
     },
     /** Скорость через dt или null, если подкат выдохся. */
-    glide({ velocityX, velocityY, sideInput, air, onIce }, dt) {
+    glide({ velocityX, velocityY, sideInput, air, onIce }, dt: number) {
       rested = 0;
       const speed = hypot(velocityX, velocityY);
       const slowed = air ? speed : speed - (onIce ? ICE_FRICTION : friction) * dt;

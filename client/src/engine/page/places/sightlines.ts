@@ -53,7 +53,7 @@ export function makeSightlineBlocker(spots) {
       }
     }
   }
-  return (x, y, clearance, viewerRadius = 0) => {
+  return (x: number, y: number, clearance: number, viewerRadius = 0) => {
     const nearLines = grid.get(Math.floor(x / cellSize) * 65536 + Math.floor(y / cellSize));
     if (nearLines) {
       for (const sightline of nearLines) {
@@ -69,7 +69,7 @@ export function makeSightlineBlocker(spots) {
   };
 }
 
-export const distanceToSightline = (x, y, segment) => {
+export const distanceToSightline = (x: number, y: number, segment: number[]) => {
   const dx = segment[2] - segment[0];
   const dy = segment[3] - segment[1];
   let t = ((x - segment[0]) * dx + (y - segment[1]) * dy) / (dx * dx + dy * dy || 1);

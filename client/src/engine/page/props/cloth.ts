@@ -24,7 +24,7 @@ export function createClothSim(context) {
   let lastScanY = 0;
   let lastScanRich = -1;
   let lastScanWinter = -1;
-  const rescanWhenNeeded = (dt, isRich) => {
+  const rescanWhenNeeded = (dt: number, isRich: boolean) => {
     if (
       (rescanTimer -= dt) < 0 &&
       (Math.abs(player.x - lastScanX) + Math.abs(player.y - lastScanY) > 4 ||
@@ -49,7 +49,7 @@ export function createClothSim(context) {
       setSheetArt(installation.sheets[0], installation.bannerArt, side);
     }
   };
-  const simulateInstallations = (steps, time) => {
+  const simulateInstallations = (steps: number, time: number) => {
     let isAnyVisible = false;
     for (const installation of installations) {
       if (!installation.tile) {
@@ -80,7 +80,7 @@ export function createClothSim(context) {
     get tris() {
       return view.triangleCount;
     },
-    step(dt, time) {
+    step(dt: number, time: number) {
       const isRich = context.qualityLevel() > 0;
       if (!(getMode() != 'sub' && getMode() != 'intro' && player.eyeHeight < 70)) {
         if (view.mesh) {

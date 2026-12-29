@@ -9,8 +9,8 @@ const SIDEARMS = ['pistol', 'beretta'];
 const SUBMACHINE = ['mp9', 'apc9'];
 const RIFLES = ['rifle', 'scar'];
 const SNIPERS = ['mrad', 'barrett'];
-const best = (names, distance) => Math.min(...names.map((name) => timeToKill(name, distance)));
-const worst = (names, distance) => Math.max(...names.map((name) => timeToKill(name, distance)));
+const best = (names: string[], distance: number) => Math.min(...names.map((name: string) => timeToKill(name, distance)));
+const worst = (names: string[], distance: number) => Math.max(...names.map((name: string) => timeToKill(name, distance)));
 
 test('Duel_Close_SubmachineGunsBeatRiflesAndRiflesBeatSidearms', () => {
   // Arrange

@@ -10,7 +10,7 @@ const WAKE_MAX_VERTICES = 14 * WAKE_POINTS * 2 + 192;
 
 const RING_RADIUS = 9;
 
-const uploadRange = (attribute, count) => {
+const uploadRange = (attribute, count: number) => {
   attribute.clearUpdateRanges();
   attribute.addUpdateRange(0, count);
   attribute.needsUpdate = true;
@@ -32,7 +32,7 @@ export function createWakeMesh(wakeGeometry) {
   wakeGeometry.setIndex(new BufferAttribute(wakeIndices, 1).setUsage(DynamicDrawUsage));
   let vertexCount = 0;
   let indexCount = 0;
-  const pushVertex = (x, y, side, distance, spread, strength, halfWidth, shipLength, speed, age) => {
+  const pushVertex = (x: number, y: number, side: number, distance: number, spread: number, strength: number, halfWidth: number, shipLength: number, speed: number, age: number) => {
     wakePositions[vertexCount * 3] = x;
     wakePositions[vertexCount * 3 + 1] = y;
     wakeShapeData[vertexCount * 4] = side;

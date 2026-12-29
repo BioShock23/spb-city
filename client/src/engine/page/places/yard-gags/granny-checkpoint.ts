@@ -87,7 +87,7 @@ export const grannyCheckpointGag = {
       },
       1.4,
       0.55,
-      stage.paintTexture(260, 102, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(260, 102, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#f2be2c';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#17181b';
@@ -130,7 +130,7 @@ export const grannyCheckpointGag = {
       },
       1.62,
       0.66,
-      stage.paintTexture(420, 171, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(420, 171, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#d8261c';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -286,7 +286,7 @@ export const grannyCheckpointGag = {
       elbowDirection: [-1, -0.5, -0.4],
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = warpLoopTime(time, 2.2, 1.3, 8.6, 35);
         const isAlarm = (clock > 3.4 && clock < 8.6) || (clock > 14.4 && clock < 18.6);
         const isLampLit = isAlarm && (clock * 4) % 1 < 0.6;

@@ -55,10 +55,10 @@ let soundDt = 0;
 const ownSpeed = () =>
   placementState.playerMode == 'boat' ? Math.abs(boatModeState.boatSpeed) : placementState.playerMode == 'fly' ? flyVelocity.length() : 0;
 
-const probeSpace = createSpaceProbe((x, y) => isInsideBuilding(x, y) || isInsideLandmark(x, y));
+const probeSpace = createSpaceProbe((x: number, y: number) => isInsideBuilding(x, y) || isInsideLandmark(x, y));
 
 /** трамваи, суда, чайки, кнопки действий и звук вокруг игрока */
-export function stepSurroundings(dt) {
+export function stepSurroundings(dt: number) {
   (cityEdge ||= createCityEdge({
     buildings: tileStreamingState.city.buildings,
     player,

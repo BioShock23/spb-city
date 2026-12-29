@@ -46,7 +46,7 @@ function addTop(builder, outfit, surface) {
     );
   }
   if (!isLowDetail && !isTucked && wear != 'skin') {
-    rings.unshift(rings[0].map((point) => [point[0] * 0.9, point[1] + 0.03, point[2] * 0.9, 0.45]));
+    rings.unshift(rings[0].map((point: number[]) => [point[0] * 0.9, point[1] + 0.03, point[2] * 0.9, 0.45]));
   }
   builder.skin(rings, topSlot, topMaterial, getTorsoBones);
 }
@@ -92,13 +92,13 @@ function addHips(builder, outfit, surface) {
     person.pskin ? bodyMaterial.skin : (person.pantsMaterial ?? bodyMaterial.denim),
     [0, 0, 0],
     {
-      ao: (point) => 1 - 0.45 * smoothStep(0.09, 0, Math.abs(point[0])) * smoothStep(0.86, 0.79, point[1]),
+      ao: (point: number[]) => 1 - 0.45 * smoothStep(0.09, 0, Math.abs(point[0])) * smoothStep(0.86, 0.79, point[1]),
     },
   );
 }
 
 /** туловище: верх, резинка по низу и таз */
-export function addTorso(builder, outfit, surface) {
+export function addTorso(builder: SkinMeshBuilder, outfit, surface) {
   addTop(builder, outfit, surface);
   if (outfit.hasRibHem) {
     addRibHem(builder, outfit, surface);

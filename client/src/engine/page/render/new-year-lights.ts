@@ -76,7 +76,7 @@ export function createNewYearLights({
     get ready() {
       return isReady;
     },
-    step(x, y, unusedHeight, night, glow, tiles, tilesVersion) {
+    step(x: number, y: number, unusedHeight, night: number, glow: number, tiles, tilesVersion: number) {
       const isOn = night > 0.4;
       if (!isReady) {
         if (!isOn) {

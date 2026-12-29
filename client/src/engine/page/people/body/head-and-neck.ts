@@ -47,9 +47,9 @@ function addNeck(builder, outfit) {
     ),
     bodyColorSlot.skin,
     bodyMaterial.skin,
-    (point) => [1, 2, smoothStep(1.47, 1.58, point[1])],
+    (point: number[]) => [1, 2, smoothStep(1.47, 1.58, point[1])],
     {
-      ao: (point) => 1 - 0.45 * smoothStep(1.5, 1.57, point[1]) * smoothStep(-0.06, 0.05, point[2]),
+      ao: (point: number[]) => 1 - 0.45 * smoothStep(1.5, 1.57, point[1]) * smoothStep(-0.06, 0.05, point[2]),
     },
   );
 }
@@ -64,7 +64,7 @@ function addEars(builder, outfit) {
 }
 
 /** голова, шея и уши */
-export function addHeadAndNeck(builder, outfit) {
+export function addHeadAndNeck(builder: SkinMeshBuilder, outfit) {
   addHead(builder, outfit);
   addNeck(builder, outfit);
   if (!outfit.isLowDetail) {

@@ -268,7 +268,7 @@ export const hareScene = {
     const clinkBubble = createThoughtSign(stage, 'Дзынь!', 1.5);
     const earBubble = createThoughtSign(stage, 'Опять по уху…', 2.3);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 16);
         const sceneTime = Math.max(0, time);
         const earHitAt = 3;
@@ -295,7 +295,7 @@ export const hareScene = {
           a: headYaw,
           roll: headTilt,
         });
-        const placeEar = (ear, side, earBend) => {
+        const placeEar = (ear, side: number, earBend: number) => {
           const yawRad = headYaw * DEGREE;
           const earOffsetX = side * 0.07;
           const earOffsetY = 0.2;
@@ -327,7 +327,7 @@ export const hareScene = {
           scale: hareScale,
           pitch: -50,
         });
-        const poseThrow = (thrower, unusedSlot, throwAt, basePose) => {
+        const poseThrow = (thrower, unusedSlot: number, throwAt: number, basePose) => {
           const windUp = rampUpDown(sceneTime, throwAt - 1, throwAt - 0.4, throwAt - 0.35, throwAt - 0.1);
           const followThrough = rampUpDown(sceneTime, throwAt - 0.12, throwAt, throwAt + 0.4, throwAt + 1);
           thrower.pose(

@@ -6,7 +6,7 @@ import { runPose } from '../police-scenes/kit.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 
 /** продавец убегает от облавы с баллоном под мышкой */
-const fleeWithTank = (seller, tank, sellerIndex, homeX, homeZ, cycleTime) => {
+const fleeWithTank = (seller, tank, sellerIndex: number, homeX: number, homeZ: number, cycleTime: number) => {
   const fledDistance = (cycleTime - 23) * 4.4;
   const x = homeX - fledDistance;
   if (fledDistance < 34) {
@@ -30,7 +30,7 @@ const fleeWithTank = (seller, tank, sellerIndex, homeX, homeZ, cycleTime) => {
 
 /** продавцы надувают шары и бегут от облавы */
 export const animateSellers = ({ sellers, tanks, sellerBalloons }, { cycleTime, alarm, isRaid }) => {
-  sellers.forEach((seller, sellerIndex) => {
+  sellers.forEach((seller, sellerIndex: number) => {
     const homeX = [-0.75, 1.05][sellerIndex];
     const homeZ = [-0.4, -0.55][sellerIndex];
     if (isRaid && cycleTime < 36.4) {

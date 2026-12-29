@@ -26,7 +26,7 @@ export const fillGrade = () => {
 };
 
 /** сцена сразу на экран: цвет считают сами материалы */
-export function drawInlineGraded(dt) {
+export function drawInlineGraded(dt: number) {
   const grade = gradeSettings;
   grade.exposureStops = gs.ev;
   grade.warm = gs.warm;
@@ -54,7 +54,7 @@ export function drawInlineGraded(dt) {
 }
 
 /** подстраивает экспозицию и заполняет настройки сборки кадра */
-const adaptExposure = (grade, dt) => {
+const adaptExposure = (grade, dt: number) => {
   postProcessingState.exposureDt += dt || 0.016;
   if (
     colorBufferType == HalfFloatType &&
@@ -86,7 +86,7 @@ const adaptExposure = (grade, dt) => {
 };
 
 /** сцена в буфер, затем постобработка */
-export function drawPostProcessed(dt, pose) {
+export function drawPostProcessed(dt: number, pose) {
   if (gpuProfiler && gpuProfiler.activePhase) {
     gpuProfiler.isolate(() => drawPass('m', camera));
   }

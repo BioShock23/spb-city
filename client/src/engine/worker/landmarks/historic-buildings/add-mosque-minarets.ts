@@ -68,9 +68,9 @@ export function addMosqueMinarets(mesh) {
           flat: 1,
         },
       );
-    const shaftRadius = (y) => 2.75 - (0.25 * (y - 2)) / 30 + 0.05;
-    const stripEdge = (angle, y, halfAngle) => {
-      const addVertex = (angle, y) =>
+    const shaftRadius = (y: number) => 2.75 - (0.25 * (y - 2)) / 30 + 0.05;
+    const stripEdge = (angle: number, y: number, halfAngle: number) => {
+      const addVertex = (angle: number, y: number) =>
         mesh.addVertex(
           Math.cos(angle) * shaftRadius(y),
           y,

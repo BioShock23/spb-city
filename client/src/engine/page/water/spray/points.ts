@@ -3,7 +3,7 @@ import { Points } from 'three';
 
 /** добавляет в сцену прозрачные точки; видимость им включает отдельный проход */
 export function createPointsAdder({ makeShader, scene }) {
-  return (geometry, vertexShader, fragmentShader, renderOrder) => {
+  return (geometry, vertexShader, fragmentShader, renderOrder: number) => {
     const points = new Points(
       geometry,
       makeShader(

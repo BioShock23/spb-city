@@ -12,11 +12,11 @@ export const createGarage = ({ fleet, driving, getOut, send, say, now }) => {
   let seat = 0;
   let left = null;
 
-  const driverOf = (number) => cars.get(number)?.driver ?? 0;
+  const driverOf = (number: number) => cars.get(number)?.driver ?? 0;
 
   const show = () => fleet.set([...cars.values()].map((car) => (car.number === left?.number ? { ...car, ...left.place, driver: 0 } : car)));
 
-  const release = (number, place) => {
+  const release = (number: number, place) => {
     left = { number, place };
     send.park(place);
   };

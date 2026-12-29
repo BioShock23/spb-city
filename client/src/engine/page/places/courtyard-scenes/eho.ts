@@ -32,7 +32,7 @@ export const ehoScene = {
   build(stage) {
     const floorHeights = [4, 6.7];
     const windowColumns = [-3.6, -1.8, 0, 1.8, 3.6];
-    const windows = [];
+    const windows: number[][] = [];
     for (const floorY of floorHeights) {
       for (const columnX of windowColumns) {
         windows.push([columnX, floorY, 0.95, 1.45]);
@@ -226,7 +226,7 @@ export const ehoScene = {
     ];
     const echoTimes = [1.7, 2.6, 3.6, 4.6, 5.5];
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 32);
         const clock = clampNonNegative(time);
         echoWords.forEach(([wordScale, bubble], i) => {
@@ -277,7 +277,7 @@ export const ehoScene = {
             scale: arcScale,
           });
         });
-        const isWindowLit = (windowIndex) => {
+        const isWindowLit = (windowIndex: number) => {
           const wakeTime = 10.6 + ((windowIndex * 5) % 7) * 0.3;
           return (clock > wakeTime && clock < 28.6 + ((windowIndex * 3) % 5) * 0.4) || (windowIndex == 6 && clock > 7.4);
         };
@@ -390,7 +390,7 @@ export const ehoScene = {
         const passPhase = (clock - 21.6) / 1.1;
         const passIndex = Math.floor(passPhase);
         const passShare = passPhase - passIndex;
-        const receiver = (index) => lyokhas[((((index % 5) + 5) % 5) * 2) % 5];
+        const receiver = (index: number) => lyokhas[((((index % 5) + 5) % 5) * 2) % 5];
         const passer = receiver(passIndex);
         const catcher = receiver(passIndex + 1);
         if (clock > 21.6 && clock < 27.6) {

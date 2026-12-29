@@ -18,7 +18,7 @@ export const repeatJump = (governor) => {
   const time = performance.now();
   if (!(
     quality.step > phone.jump.low ||
-    phone.jump.returnedAt.filter((returnedAt) => time - returnedAt < 120000).length > 1 ||
+    phone.jump.returnedAt.filter((returnedAt: number) => time - returnedAt < 120000).length > 1 ||
     time - quality.changedAt < 7000 * 2 ** Math.max(0, phone.jump.returnedAt.length - 1) ||
     !mayResize(governor)
   )) {
@@ -47,7 +47,7 @@ export const settleJump = (governor) => {
 };
 
 /** проверяет подъём чёткости, пока телефон подгружает город */
-export const watchJumpWhileLoading = (governor, frameMs) => {
+export const watchJumpWhileLoading = (governor, frameMs: number) => {
   const { samples, quality, phone } = governor;
   if (!phone.jump || !isResolutionAuto()) {
     return;

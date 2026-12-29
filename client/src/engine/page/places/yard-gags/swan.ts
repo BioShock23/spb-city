@@ -131,7 +131,7 @@ export const swanGag = {
     const mud = linearColor('#4a3b2c');
     const stemGreen = linearColor('#4f6b35');
     stage.mesh({}, (ground) => {
-      const addPuddleBlob = (scale, y, color) => {
+      const addPuddleBlob = (scale: number, y: number, color) => {
         const rim = [];
         for (let i = 0; i < 40; i++) {
           const angle = (i / 40) * 2 * Math.PI;
@@ -299,7 +299,7 @@ export const swanGag = {
       2.3,
     );
     const springBubble = createThoughtSign(stage, 'Весной вернётся', 2.6);
-    const getSwimPoint = (progress) => {
+    const getSwimPoint = (progress: number) => {
       const waypoints = [
         [-6.9, 0, 0.16],
         [-4.9, 0.2, 0.12],
@@ -316,7 +316,7 @@ export const swanGag = {
       const scaled = clampUnit(progress) * segmentCount;
       const segment = Math.min(segmentCount - 1, scaled | 0);
       const t = scaled - segment;
-      const getWaypoint = (i) => waypoints[Math.max(0, Math.min(segmentCount, i))];
+      const getWaypoint = (i: number) => waypoints[Math.max(0, Math.min(segmentCount, i))];
       return [0, 1, 2].map((axis) => {
         const p0 = getWaypoint(segment - 1)[axis];
         const p1 = getWaypoint(segment)[axis];
@@ -325,7 +325,7 @@ export const swanGag = {
         return 0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
       });
     };
-    const placeSwan = (bone, progress, scale, time) => {
+    const placeSwan = (bone, progress: number, scale, time: number) => {
       const point = getSwimPoint(progress);
       const ahead = getSwimPoint(progress + 0.004);
       const isAfloat = point[2] < -0.05;
@@ -355,7 +355,7 @@ export const swanGag = {
       leftGrip: handPoses.crossedArmLeft,
     };
     return {
-      tick(realTime) {
+      tick(realTime: number) {
         const time = warpLoopTime(realTime, 1.3, 1.5, 7, 30);
         const swimProgress = time < 1.6 ? 0 : time < 26 ? (time - 1.6) / 24.4 : 1;
         placeSwan(swan, smoothStepPose(swimProgress, 0, 1) * 0.35 + swimProgress * 0.65, 1.25, time);

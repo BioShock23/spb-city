@@ -14,7 +14,7 @@ const rounded = (value) => {
 };
 
 /** Сверяет значение с записанным поведением. Намеренно изменённое поведение перезаписывает npm run test:record. */
-export const matchesGolden = (name, value) => {
+export const matchesGolden = (name: string, value) => {
   const file = new URL(`${name}.json`, folder);
   const actual = JSON.parse(JSON.stringify(rounded(value)));
   if (process.env.GOLDEN === 'write') {

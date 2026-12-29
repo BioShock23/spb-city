@@ -7,12 +7,12 @@ import { PI, atan2, cos, extrudeOutline, hypot, max, round, sin } from '../../sh
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
-const placeAlongSegment = (builder, start, end) => {
+const placeAlongSegment = (builder, start: number[], end: number[]) => {
   builder.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, atan2(end[1] - start[1], end[0] - start[0]) * DEGREES_PER_RADIAN);
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
 
-const curvedPedimentOutline = (leftX, rightX, baseY, rise, segments = 10) => {
+const curvedPedimentOutline = (leftX: number, rightX: number, baseY: number, rise: number, segments = 10) => {
   const outline = [
     [leftX, baseY],
     [rightX, baseY],
@@ -517,17 +517,17 @@ function* buildIoannovskyGate(builder) {
 }
 
 /** скульптура зайца: сидит, на четырёх лапах или стоит */
-const buildHareStatue = (builder, x, baseY, z, scale, yaw, poseKind, color, material = 23) => {
+const buildHareStatue = (builder, x: number, baseY: number, z: number, scale: number, yaw: number, poseKind: number, color: number[], material = 23) => {
   const cosYaw = cos(yaw);
   const sinYaw = sin(yaw);
-  const toWorld = (localX, localY, localZ, radius) => [
+  const toWorld = (localX: number, localY, localZ, radius) => [
     x + (localX * cosYaw + localZ * sinYaw) * scale,
     baseY + localY * scale,
     z + (-localX * sinYaw + localZ * cosYaw) * scale,
     radius * scale,
     radius * scale,
   ];
-  const limb = (...points) =>
+  const limb = (...points: number[][]) =>
     builder.tube(
       points.map((point) => toWorld(...point)),
       material,
@@ -605,7 +605,7 @@ function* buildRampAndHares(builder) {
       const startZ = side * halfWidth;
       const endZ = side * (halfWidth + (side > 0 ? 0.9 : 0.6));
       const parapetDepth = side * 0.4;
-      const addParapetFace = (startTop, endTop, zAt, normal, color) =>
+      const addParapetFace = (startTop: number, endTop: number, zAt, normal: number[], color: number[]) =>
         builder.face(
           [
             [-rampLength / 2, -0.1, zAt(0)],
@@ -725,7 +725,7 @@ function* buildRoofWalk(builder) {
     const innerEnd = roofWalkInnerEdge[sectionIndex + 1];
     builder.at(0, 0, 0);
     const plankCount = Math.ceil(hypot(outerEnd[0] - outerStart[0], outerEnd[1] - outerStart[1]) / 6);
-    const pointBetween = (start, end, t) => [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
+    const pointBetween = (start: number[], end: number[], t: number) => [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
     for (let plankIndex = 0; plankIndex < plankCount; plankIndex++) {
       const outerNear = pointBetween(outerStart, outerEnd, plankIndex / plankCount);
       const outerFar = pointBetween(outerStart, outerEnd, (plankIndex + 1) / plankCount);
@@ -792,7 +792,7 @@ function* buildHelipadMarkings(builder) {
       const endAngle = startAngle + PI / 10;
       const innerRadius = 4.3;
       const outerRadius = 4.75;
-      const ringVertex = (angle, radius) =>
+      const ringVertex = (angle: number, radius: number) =>
         builder.addVertex(cos(angle) * radius, 0.17, sin(angle) * radius, 0, 1, 0, 15, paint, angle, radius);
       builder.addQuad(
         ringVertex(endAngle, innerRadius),
@@ -806,7 +806,7 @@ function* buildHelipadMarkings(builder) {
       [1.25, 0.55, 0, 4],
       [0, 2, 0, 0.55],
     ]) {
-      const barVertex = (sideX, sideZ) =>
+      const barVertex = (sideX: number, sideZ: number) =>
         builder.addVertex(barX + (sideX * barWidth) / 2, 0.171, barZ + (sideZ * barLength) / 2, 0, 1, 0, 15, paint, sideX, sideZ);
       builder.addQuad(barVertex(-1, 1), barVertex(1, 1), barVertex(1, -1), barVertex(-1, -1));
     }
@@ -1008,7 +1008,7 @@ export const fortressClearings = [
 /** отрезки столкновений для деталей крепости */
 export const fortressColliders = () => {
   const segments = [];
-  const addCircle = (x, y, radius) => {
+  const addCircle = (x: number, y: number, radius: number) => {
     for (let i = 0; i < 8; i++) {
       const startAngle = (i * PI) / 4;
       const endAngle = startAngle + PI / 4;
@@ -1028,11 +1028,11 @@ export const fortressColliders = () => {
   const gateLength = 11.1;
   const along = [(gateEnd[0] - gateStart[0]) / gateLength, (gateEnd[1] - gateStart[1]) / gateLength];
   const across = [along[1], -along[0]];
-  const toWorld = (alongMeters, acrossMeters) => [
+  const toWorld = (alongMeters: number, acrossMeters: number) => [
     gateStart[0] + along[0] * (alongMeters + gateLength / 2) + across[0] * acrossMeters,
     gateStart[1] + along[1] * (alongMeters + gateLength / 2) + across[1] * acrossMeters,
   ];
-  const addSegment = (start, end) => segments.push([...start, ...end]);
+  const addSegment = (start: number[], end: number[]) => segments.push([...start, ...end]);
   for (const side of [1, -1]) {
     addSegment(toWorld(side * 5, 0.4), toWorld(side * 2.1, 0.4));
     addSegment(toWorld(side * 2.1, 0.4), toWorld(side * 1.9, -3.8));

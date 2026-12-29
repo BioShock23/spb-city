@@ -11,7 +11,7 @@ const createMessage = (changes = {}) => ({
   fighters: 20, left: 20, waiting: 0, ...changes,
 });
 
-const createStand = (changes) => {
+const createStand = (changes?) => {
   const round = createRound();
   round.receive({ type: 'welcome', id: 5 });
   round.receive(createMessage(changes));

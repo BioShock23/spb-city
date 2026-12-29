@@ -5,7 +5,7 @@ import { localFrame } from './primitives.ts';
 /** тумбы с провисающими цепями */
 export const createChainPosts =
   ({ addCylinder, addFineDetail, addBar }) =>
-  (x, y, z, yaw, seed, postCount = 5) => {
+  (x: number, y: number, z: number, yaw, seed, postCount = 5) => {
     const frame = localFrame(x, y, yaw);
     const spacing = 1.75;
     for (let i = 0; i < postCount; i++) {
@@ -36,13 +36,13 @@ export const createChainPosts =
 /** складной рекламный щит */
 export const createSandwichBoard =
   ({ builder }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw: number, seed: number) => {
     const frame = localFrame(x, y, yaw);
     const posterColor = [(seed * 255) | 0, ((seed * 907) % 255) | 0, ((seed * 3301) % 255) | 0];
     for (const face of [0, Math.PI]) {
       const cosYaw = Math.cos(yaw + face);
       const sinYaw = Math.sin(yaw + face);
-      const boardVertex = (across, up, depth, material, color) =>
+      const boardVertex = (across: number, up: number, depth: number, material: number, color: number[]) =>
         builder.addVertex(
           x + cosYaw * across + sinYaw * depth,
           z + up,
@@ -73,7 +73,7 @@ export const createSandwichBoard =
 /** синий почтовый ящик */
 export const createMailbox =
   ({ builder, addBox, addCylinder, addPanel }) =>
-  (x, y, z, yaw, seed) => {
+  (x, y, z: number, yaw, seed) => {
     addBox(builder, x, y, z, yaw, 0.04, 0.04, 0.7, [60, 64, 68]);
     addBox(builder, x, y, z + 0.7, yaw, 0.25, 0.19, 0.62, [34, 78, 160]);
     addCylinder(x, y, z + 1.32, 0.24, 0.1, 0.1, 8, [34, 78, 160]);

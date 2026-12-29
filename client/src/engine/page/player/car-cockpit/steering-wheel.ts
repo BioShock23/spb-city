@@ -5,14 +5,14 @@ import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
 
-function addSpoke(mesh, spokeAngle) {
+function addSpoke(mesh, spokeAngle: number) {
   const sinSpoke = sin(spokeAngle);
   const cosSpoke = cos(spokeAngle);
   setPaint(mesh, [0.022, 0.022, 0.024], 0);
   const spokeHalfWidth = spokeAngle == PI ? 0.021 : 0.024;
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const radial = 0.03 + v * 0.155;
       const lateral = (u * 2 - 1) * spokeHalfWidth * (1 - 0.25 * v);
       return [
@@ -54,7 +54,7 @@ export function addSteeringWheel(mesh) {
       const angle = side * (1.25 + k * 0.07);
       gripPath.push([sin(angle) * 0.19, cos(angle) * 0.19, 0]);
     }
-    addTube(mesh, gripPath, (t) => 0.0106 + 0.0038 * min(1, 9 * t * (1 - t)), 10);
+    addTube(mesh, gripPath, (t: number) => 0.0106 + 0.0038 * min(1, 9 * t * (1 - t)), 10);
   }
   for (const spokeAngle of [PI / 2, -PI / 2, PI]) {
     addSpoke(mesh, spokeAngle);
@@ -88,7 +88,7 @@ export function addSteeringColumn(mesh) {
         [side * 0.13, 0.022, -0.07],
         [side * 0.172, 0.03, -0.058],
       ],
-      (t) => 0.005 + 0.0025 * t,
+      (t: number) => 0.005 + 0.0025 * t,
       7,
     );
   }

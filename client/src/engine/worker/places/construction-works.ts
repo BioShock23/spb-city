@@ -13,12 +13,12 @@ export function buildRailwayBridge(builder, addBox, { originX, originY, tileSize
   const segmentCount = Math.round((endAlong - startAlong) / 12);
   const segmentLength = (endAlong - startAlong) / segmentCount;
   const middle = (startAlong + endAlong) / 2;
-  const deckHeightAt = (along) => 7.2 + 4.6 * (1 - (((along - middle) / (endAlong - startAlong)) * 2) ** 2);
-  const isInTile = (x, y) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
-  const toTileLocal = (along, across) => [x0 + dirX * along - dirY * across - originX, y0 + dirY * along + dirX * across - originY];
+  const deckHeightAt = (along: number) => 7.2 + 4.6 * (1 - (((along - middle) / (endAlong - startAlong)) * 2) ** 2);
+  const isInTile = (x: number, y: number) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
+  const toTileLocal = (along: number, across: number) => [x0 + dirX * along - dirY * across - originX, y0 + dirY * along + dirX * across - originY];
   const steelColor = [92, 112, 124];
   const concreteColor = [158, 156, 150];
-  const deckVertex = (along, across, z, normal, color, u, v) => {
+  const deckVertex = (along: number, across: number, z: number, normal: number[], color: number[], u: number, v: number) => {
     const point = toTileLocal(along, across);
     return builder.addVertex(point[0], z, -point[1], 9, ...normal, ...color, u, v);
   };
@@ -31,7 +31,7 @@ export function buildRailwayBridge(builder, addBox, { originX, originY, tileSize
     }
     const fromZ = deckHeightAt(fromAlong);
     const toZ = deckHeightAt(toAlong);
-    const girderDepth = (along) => {
+    const girderDepth = (along: number) => {
       const spanPhase = (((along - startAlong) / (endAlong - startAlong)) * spanCount) % 1;
       return 1.9 + 2.1 * (2 * Math.abs(spanPhase - 0.5)) ** 2;
     };
@@ -152,7 +152,7 @@ export function buildSiteFences(builder, addBox, { originX, originY, tileSize, f
     for (let i = 0; i < cornerCount; i++) {
       const prevIndex = (i + cornerCount - 1) % cornerCount;
       const nextIndex = (i + 1) % cornerCount;
-      const edgeNormal = (from, to) => {
+      const edgeNormal = (from: number, to: number) => {
         const dx = outline[to * 2] - outline[from * 2];
         const dy = outline[to * 2 + 1] - outline[from * 2 + 1];
         const edgeLength = vectorLength(dx, dy) || 1;

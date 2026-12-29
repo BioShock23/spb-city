@@ -237,13 +237,13 @@ const shiftGrip = (grip, dx = 0, dy = 0, dz = 0) => ({
   handPoint: [grip.handPoint[0] + dx, grip.handPoint[1] + dy, grip.handPoint[2] + dz],
 });
 
-const normalizePoseVector = (vector) => {
+const normalizePoseVector = (vector: number[]) => {
   const magnitude = vectorLength(...vector);
-  return vector.map((component) => component / magnitude);
+  return vector.map((component: number) => component / magnitude);
 };
 
-const makeFacingGrip = (position, target, elbow, twist = 0) => {
-  const normal = normalizePoseVector(target.map((component, i) => component - position[i]));
+const makeFacingGrip = (position: number[], target: number[], elbow: number[], twist = 0) => {
+  const normal = normalizePoseVector(target.map((component: number, i: number) => component - position[i]));
   const sideAxis = normalizePoseVector(cross([0, 1, 0], normal));
   const upAxis = cross(normal, sideAxis);
   const angle = ((45 + twist) * Math.PI) / 180;
@@ -374,7 +374,7 @@ export const gripLibrary = {
 };
 
 {
-  const attachGrips = (poseName, rightGrip, leftGrip) => {
+  const attachGrips = (poseName: string, rightGrip, leftGrip?) => {
     const pose = namedPoses[poseName];
     const sittingFlags =
       poseName == 'sit'
@@ -416,7 +416,7 @@ export const gripLibrary = {
 
 const extraPoseKeys = ['leftFoot', 'rightFoot', 'pelvisYaw', 'pelvisRoll', 'pelvisShift'];
 
-export const completePose = (pose) => {
+export const completePose = (pose: number) => {
   const completed = {};
   for (const key in neutralPose) {
     completed[key] = pose[key] ?? neutralPose[key];
@@ -437,7 +437,7 @@ export const completePose = (pose) => {
 };
 
 /** плавная смесь двух поз вместе с хватами */
-export const blendPoses = (fromPose, toPose, t) => {
+export const blendPoses = (fromPose, toPose, t: number) => {
   fromPose = completePose(fromPose);
   toPose = completePose(toPose);
   const blended = {
@@ -470,10 +470,10 @@ export const blendPoses = (fromPose, toPose, t) => {
     const grip =
       fromGrip && toGrip && !fromGrip.root == !toGrip.root && !fromGrip.hip == !toGrip.hip
         ? {
-            handPoint: fromGrip.handPoint.map((component, i) => lerp(component, toGrip.handPoint[i], gripT)),
-            fingerDirection: fromGrip.fingerDirection.map((component, i) => lerp(component, toGrip.fingerDirection[i], gripT)),
-            palmNormal: fromGrip.palmNormal.map((component, i) => lerp(component, toGrip.palmNormal[i], gripT)),
-            elbowDirection: (fromGrip.elbowDirection || [gripKey == 'leftGrip' ? 0.35 : -0.35, -1, -0.35]).map((component, i) =>
+            handPoint: fromGrip.handPoint.map((component, i: number) => lerp(component, toGrip.handPoint[i], gripT)),
+            fingerDirection: fromGrip.fingerDirection.map((component, i: number) => lerp(component, toGrip.fingerDirection[i], gripT)),
+            palmNormal: fromGrip.palmNormal.map((component, i: number) => lerp(component, toGrip.palmNormal[i], gripT)),
+            elbowDirection: (fromGrip.elbowDirection || [gripKey == 'leftGrip' ? 0.35 : -0.35, -1, -0.35]).map((component, i: number) =>
               lerp(component, (toGrip.elbowDirection || [gripKey == 'leftGrip' ? 0.35 : -0.35, -1, -0.35])[i], gripT),
             ),
             root: fromGrip.root,
@@ -489,7 +489,7 @@ export const blendPoses = (fromPose, toPose, t) => {
   return blended;
 };
 
-const sampleCycle = (keys, phase) => {
+const sampleCycle = (keys, phase: number) => {
   phase = (((phase % 1) + 1) % 1) * 10;
   const index = phase | 0;
   const t = phase - index;
@@ -507,15 +507,15 @@ const walkKneeCycle = [4, 15, 14, 7, 5, 10, 36, 60, 50, 18];
 const walkFootCycle = [18, 3, 0, 0, -2, -14, -42, -30, -4, 12];
 
 /** поза ходьбы по фазе шага */
-export const makeWalkPose = (phase, stride = 1, basePose) => {
+export const makeWalkPose = (phase: number, stride = 1, basePose?) => {
   const sinPhase = Math.sin(phase * 6.2832);
   const cosPhase = Math.cos(phase * 6.2832);
   const base = basePose ? completePose(basePose) : null;
   const legPhase = phase - 0.25;
   const amount = Math.min(stride, 1.2);
-  const getHip = (phaseAt) => [sampleCycle(walkHipCycle, phaseAt) * stride, 1.5];
-  const getKnee = (phaseAt) => 4 + sampleCycle(walkKneeCycle, phaseAt) * amount;
-  const getFoot = (phaseAt) => sampleCycle(walkFootCycle, phaseAt) * amount;
+  const getHip = (phaseAt: number) => [sampleCycle(walkHipCycle, phaseAt) * stride, 1.5];
+  const getKnee = (phaseAt: number) => 4 + sampleCycle(walkKneeCycle, phaseAt) * amount;
+  const getFoot = (phaseAt: number) => sampleCycle(walkFootCycle, phaseAt) * amount;
   return {
     ...(base || {}),
     leftLeg: getHip(legPhase),

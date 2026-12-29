@@ -1,13 +1,13 @@
 // @ts-nocheck
 import { nearestTransfer, nextStationName, terminusName } from './route.ts';
 
-const transferTarget = (metro, transfer) => (transfer[0] == metro.name ? 'линию ' + (transfer[1] + 1) : '«' + transfer[0] + '»');
+const transferTarget = (metro, transfer: string[]) => (transfer[0] == metro.name ? 'линию ' + (transfer[1] + 1) : '«' + transfer[0] + '»');
 
 const transferPhrase = (metro, transfer) => (transfer[0] == metro.name ? '' : 'станцию ') + transferTarget(metro, transfer);
 
 const allTransfersPhrase = (metro) =>
   metro.transfers.length > 1
-    ? 'станции ' + metro.transfers.map((transfer) => transferTarget(metro, transfer)).join(' и ')
+    ? 'станции ' + metro.transfers.map((transfer: string[]) => transferTarget(metro, transfer)).join(' и ')
     : transferPhrase(metro, metro.transfers[0]);
 
 export const arrivalMessage = (metro) =>

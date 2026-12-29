@@ -9,7 +9,7 @@ const { sin, cos, max, min } = Math;
 export const createRoutePlanner = ({ traffic, player, nearbyRoads, roadChoice }) => {
   const { isMajorRoad, roadRank, isAlongTramTrack, reachableLength, bestAdjacentArc } = roadChoice;
 
-  const findEdgeNearPlayer = (isFacingPlayer, searchRadius) => {
+  const findEdgeNearPlayer = (isFacingPlayer, searchRadius: number) => {
     let bestScore = isFacingPlayer ? 170 : 110;
     let bestEdge = null;
     for (const road of nearbyRoads()) {
@@ -45,7 +45,7 @@ export const createRoutePlanner = ({ traffic, player, nearbyRoads, roadChoice })
   };
 
   /** улицы от места появления до улицы игрока; null, если подъезд или продолжение коротки */
-  const collectApproach = (arc, leadDistance) => {
+  const collectApproach = (arc, leadDistance: number) => {
     let approachLength = arc.len / 2;
     const arcs = [arc];
     for (; approachLength < leadDistance + MOTORCADE_SPACING * motorcadeLineup.length && arcs.length < 40;) {
@@ -83,7 +83,7 @@ export const createRoutePlanner = ({ traffic, player, nearbyRoads, roadChoice })
   };
 
   /** место первой машины: за leadDistance метров до середины улицы игрока */
-  const leaderStart = (route, arc, leadDistance) => {
+  const leaderStart = (route, arc, leadDistance: number) => {
     let centerS = 0;
     const centerIndex = route.indexOf(traffic.lane(arc, -1));
     for (let i = 0; i < centerIndex; i++) {
@@ -93,7 +93,7 @@ export const createRoutePlanner = ({ traffic, player, nearbyRoads, roadChoice })
     return max(MOTORCADE_SPACING * motorcadeLineup.length + 4, centerS - leadDistance);
   };
 
-  const planAlong = (arc, leadDistance) => {
+  const planAlong = (arc, leadDistance: number) => {
     const arcs = collectApproach(arc, leadDistance);
     if (!arcs) {
       return null;
@@ -104,7 +104,7 @@ export const createRoutePlanner = ({ traffic, player, nearbyRoads, roadChoice })
     return routeLength < leadS + 4 ? null : { arc, route, leadS, followRoute: createFollowing(arcs) };
   };
 
-  return function planRoute(isFacingPlayer, searchRadius, leadDistance) {
+  return function planRoute(isFacingPlayer, searchRadius: number, leadDistance: number) {
     const edge = findEdgeNearPlayer(isFacingPlayer, searchRadius);
     if (!edge) {
       return null;

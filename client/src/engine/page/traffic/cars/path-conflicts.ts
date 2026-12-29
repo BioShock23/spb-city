@@ -2,7 +2,7 @@
 const { cos, sin, min, max, abs, sqrt } = Math;
 
 /** время на distance метров при разгоне с accel до maxSpeed */
-const timeToTravel = (distance, speed, accel, maxSpeed) => {
+const timeToTravel = (distance: number, speed: number, accel: number, maxSpeed: number) => {
   const finalSpeedSq = speed * speed + 2 * accel * distance;
   return finalSpeedSq < maxSpeed * maxSpeed
     ? (sqrt(finalSpeedSq) - speed) / accel
@@ -44,7 +44,7 @@ const canPassConflict = (car, junction, ownPath, other, otherPath, conflict) => 
 };
 
 /** задевает ли стоящий кузов пути */
-export const isBodyOnPaths = (paths, car, radiusSq) => {
+export const isBodyOnPaths = (paths, car, radiusSq: number) => {
   const bodyPoints = car.collisionBody.circleCenters;
   const coordCount = bodyPoints.length;
   for (let i = 0; i < paths.length; i++) {
@@ -66,7 +66,7 @@ export const isBodyOnPaths = (paths, car, radiusSq) => {
 };
 
 /** где два пути сближаются: по id пути последняя отметка сближения, в firstContact первая; false, если не сближаются */
-const findPathConflict = (first, second, hasBus) => {
+const findPathConflict = (first, second, hasBus: number) => {
   let conflict = false;
   const radiusSq = (hasBus ? 2.75 : 2.3) ** 2;
   const firstCount = first.samples.length;
@@ -99,7 +99,7 @@ const findPathConflict = (first, second, hasBus) => {
 /** пересечения путей на перекрёстках, каждая пара считается один раз */
 export function createPathConflicts() {
   const conflicts = new Map();
-  const pathConflict = (first, second, hasBus) => {
+  const pathConflict = (first, second, hasBus: number) => {
     if (first === second) {
       return false;
     }

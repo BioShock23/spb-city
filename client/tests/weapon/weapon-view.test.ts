@@ -6,16 +6,16 @@ import { matchesGolden } from '../support/golden.ts';
 import { startRig, turnCamera } from '../support/weapon-rig.ts';
 
 const NAMES = ['pistol', 'rifle', 'shotgun'];
-const armed = async (name, options) => {
+const armed = async (name: string, options?) => {
   const rig = await startRig(options);
   rig.arm(name);
   return rig;
 };
-const near = (actual, expected, gap = 1e-3) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
+const near = (actual: number, expected: number, gap = 1e-3) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 const solids = (drawn) => drawn.filter(({ layer }) => layer === 'solid').map(({ mesh, uniforms: { offset, turn, shift, twist, pivot } }) => ({ mesh, offset, turn, shift, twist, pivot }));
 
 /** Записывает, где детали оружия, раз в every кадров. */
-const film = (rig, count, every, move = () => {}) => {
+const film = (rig, count: number, every: number, move = () => {}) => {
   const path = [];
   for (let i = 0; i < count; i++) {
     move(i);
@@ -24,7 +24,7 @@ const film = (rig, count, every, move = () => {}) => {
   }
   return path;
 };
-const walk = (rig, speed) => () => {
+const walk = (rig, speed: number) => () => {
   rig.game.player.y += speed / 60;
   rig.game.player.bobPhase += speed / 30;
 };
@@ -384,7 +384,7 @@ for (const name of NAMES)
     const { vertices, depth } = rig.drawFrame().find(({ layer }) => layer === 'reticle');
 
     // Assert
-    const [x, y] = [0, 1].map((axis) => vertices.reduce((sum, [position]) => sum + position[axis] / position[3], 0) / vertices.length);
+    const [x, y] = [0, 1].map((axis) => vertices.reduce((sum: number, [position]) => sum + position[axis] / position[3], 0) / vertices.length);
     near(x, 0);
     near(y, 0);
     assert.equal(depth, true);
@@ -489,7 +489,7 @@ test('View_Idle_LeavesCameraAlone', async () => {
   const angles = rig.weapon.view(0.1, 0.2, 0.3, camera);
 
   // Assert
-  angles.forEach((value, i) => near(value, [0.1, 0.2, 0.3][i], 1e-9));
+  angles.forEach((value: number, i: number) => near(value, [0.1, 0.2, 0.3][i], 1e-9));
   near(camera.fov, 60, 1e-9);
 });
 
@@ -527,7 +527,7 @@ for (const [name, begin] of Object.entries(SCENES))
     const path = [];
 
     // Act
-    rig.frames(60, (i) => {
+    rig.frames(60, (i: number) => {
       const camera = { fov: 60 };
       const angles = rig.weapon.view(0, 0, 0, camera);
       if (i % 3 === 0) path.push([angles, camera.fov]);
@@ -544,7 +544,7 @@ test('View_Running_ShakesCameraAsBefore', async () => {
   const path = [];
 
   // Act
-  rig.frames(60, (i) => {
+  rig.frames(60, (i: number) => {
     rig.weapon.running(true, 1);
     step();
     if (i % 3 === 0) path.push(rig.weapon.view(0, 0, 0, { fov: 60 }));

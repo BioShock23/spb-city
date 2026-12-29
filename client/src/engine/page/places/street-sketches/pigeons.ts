@@ -113,7 +113,7 @@ const buildPigeonMan = (stage, placement) => {
   return pigeonMan;
 };
 
-const waddlePose = (phase, arms) => ({
+const waddlePose = (phase: number, arms) => ({
   ...makeWalkPose(phase, 0.8, arms),
   roll: Math.sin(phase * 6.283) * 9,
 });
@@ -359,7 +359,7 @@ export const pigeonsScene = {
       [13, 2.2],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 19);
         const elapsed = Math.max(0, time);
         const approach = smoothStepPose(elapsed, 0.5, 2.6);

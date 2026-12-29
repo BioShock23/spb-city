@@ -319,7 +319,7 @@ export const kuraScene = {
       2.7,
     );
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 25);
         const time = Math.max(0, clock);
         const confusion = rampUpDown(time, 3.4, 4, 14.2, 14.6);
@@ -359,7 +359,7 @@ export const kuraScene = {
         const ordering = rampUpDown(time, 1, 1.3, 2.8, 3.1);
         const spelling = rampUpDown(time, 7.8, 8.1, 11.4, 11.8);
         const receiving = rampUpDown(time, 17.2, 17.6, 21.4, 22);
-        const getPlateGrip = (side) => ({
+        const getPlateGrip = (side: number) => ({
           root: 1,
           handPoint: [-0.25 * side, 1.32, 0.56],
           fingerDirection: [0.35 * side, 0.1, 1],

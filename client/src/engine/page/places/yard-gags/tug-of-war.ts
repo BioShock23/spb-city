@@ -46,7 +46,7 @@ export const tugOfWarGag = {
     const wetMud = linearColor('#5a4028', 0.056);
     const mudEdge = linearColor('#6b4c30');
     stage.mesh({}, (painter) => {
-      const paintPuddle = (radius, y, color) => {
+      const paintPuddle = (radius: number, y: number, color) => {
         const outline = [];
         for (let i = 0; i < 36; i++) {
           const angle = (i / 36) * 2 * Math.PI;
@@ -105,7 +105,7 @@ export const tugOfWarGag = {
         },
       );
     }
-    const makePuller = (topColor, manHeight, isFemale, fat, variant, extras = {}) =>
+    const makePuller = (topColor: string, manHeight: number, isFemale: number, fat: number, variant: number, extras = {}) =>
       stage.man({
         lite: 1,
         rightHandPose: 1,
@@ -218,7 +218,7 @@ export const tugOfWarGag = {
       2.3,
     );
     const fireCue = createCueTrigger();
-    const ropeGrips = (man, direction, firstOffset, secondOffset) => ({
+    const ropeGrips = (man, direction: number, firstOffset: number, secondOffset: number) => ({
       rightGrip: handPoses.hold(man, 0, [man.x + direction * firstOffset, 1.03, 0], [direction, 0, 0], [0.85, 0.5, 0]),
       leftGrip: handPoses.hold(man, 1, [man.x + direction * secondOffset, 1.03, 0], [direction, 0, 0], [-0.85, 0.5, 0]),
     });
@@ -226,7 +226,7 @@ export const tugOfWarGag = {
       ...handPoses.handOnBelly,
       handPoint: [-0.09, 1.1, 0.175],
     };
-    const pullPose = (man, direction, strain, order, time) => ({
+    const pullPose = (man, direction: number, strain: number, order: number, time: number) => ({
       ...relaxPose,
       ...ropeGrips(man, direction, -0.42, -0.18),
       tilt: -24 - 6 * strain,
@@ -244,7 +244,7 @@ export const tugOfWarGag = {
       leftElbow: 16,
       rightElbow: 16,
     };
-    const ropeShiftAt = (time) =>
+    const ropeShiftAt = (time: number) =>
       time < 11.6
         ? -1.15 * smoothStepPose(time, 2, 10.6) +
           0.24 * Math.sin(time * 2.7) * smoothStepPose(time, 0.6, 2) * (1 - smoothStepPose(time, 10.6, 11.6))
@@ -255,7 +255,7 @@ export const tugOfWarGag = {
             : 4.6 * (1 - smoothStepPose(time, 28.4, 33.4));
     const trolleyGrip = makeTrailingHandleGrip(granny, 0, 1, 0.24, 1);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 35;
         const ropeShift = ropeShiftAt(clock);
         const strain = clampUnit(0.5 + 0.7 * Math.sin(clock * 5.4));

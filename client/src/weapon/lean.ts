@@ -9,12 +9,12 @@ export const UPRIGHT = { stance: 'stand', crouched: 0, sliding: 0, lowered: 0 };
 
 /** В приседе и подкате оружие завалено набок и ближе к груди. */
 export const lean = ({ at, turn }, { crouched, sliding }) => {
-  const share = (kind, i) => CROUCHED[kind][i] * crouched * (1 - sliding) + SLIDING[kind][i] * sliding;
-  return { at: at.map((value, i) => value + share('at', i)), turn: turn.map((value, i) => value + share('turn', i)) };
+  const share = (kind: string, i: number) => CROUCHED[kind][i] * crouched * (1 - sliding) + SLIDING[kind][i] * sliding;
+  return { at: at.map((value: number, i: number) => value + share('at', i)), turn: turn.map((value: number, i: number) => value + share('turn', i)) };
 };
 
 /** Из приседа разброс меньше. */
 export const steadiness = ({ crouched }) => 1 - STEADY * crouched;
 
 /** В подкате руки качает слабее, чем на бегу с той же скоростью. */
-export const shakySpeed = (speed, { sliding }) => speed * (1 - SMOOTH_RIDE * sliding);
+export const shakySpeed = (speed: number, { sliding }) => speed * (1 - SMOOTH_RIDE * sliding);

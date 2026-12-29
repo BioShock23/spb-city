@@ -10,7 +10,7 @@ export const createKits = () => {
     get offered() {
       return offered;
     },
-    offer: (on) => (offered = on),
+    offer: (on: boolean) => (offered = on),
     get count() {
       return count;
     },

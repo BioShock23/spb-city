@@ -21,7 +21,7 @@ const serverRules = () => {
   const rules = {};
   for (const [, name, body] of blocks) {
     const base = body.match(/\.\.(\w+)/)?.[1].toLowerCase();
-    const number = (field) => body.match(new RegExp(`${field}: ([\\d.]+)`))?.[1];
+    const number = (field: string) => body.match(new RegExp(`${field}: ([\\d.]+)`))?.[1];
     const falloff = body.match(/falloff: \(([\d.]+), ([\d.]+), ([\d.]+)\)/);
     const own = { interval: number('interval'), rays: number('rays'), range: number('range'), damage: number('damage') };
     const known = Object.fromEntries(Object.entries(own).filter(([, value]) => value !== undefined).map(([field, value]) => [field, Number(value)]));
@@ -30,7 +30,7 @@ const serverRules = () => {
   return rules;
 };
 
-const shootOnce = (name, loaded) => {
+const shootOnce = (name: string, loaded: number) => {
   const weapon = WEAPONS[name];
   const [state, store] = [createTrigger(), { loaded, reserve: 0 }];
   take(state, name, weapon, store);
@@ -87,7 +87,7 @@ for (const name of ['mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'])
     const [fitting, end] = [seated * 1.03, plan.duration].map((time) => plan.pose(time));
 
     // Assert
-    assert.ok(fitting.hand.shift.every((value, i) => Math.abs(value - grab[i]) < 0.004), `${fitting.hand.shift} != ${grab}`);
+    assert.ok(fitting.hand.shift.every((value: number, i: number) => Math.abs(value - grab[i]) < 0.004), `${fitting.hand.shift} != ${grab}`);
     assert.deepEqual([end.hand.shift, end.magazine], [REST, 'fitted']);
   });
 
@@ -128,7 +128,7 @@ test('PlaceParts_BoltHalfway_RightHandHoldsHandleAndPulls', () => {
   // Arrange
   const weapon = WEAPONS.mrad;
   const stance = { slide: 0, hand: REST, handTurn: REST };
-  const at = (part) => placeParts(weapon, { pumped: part * weapon.cycle.time }, stance, 'fitted').gun;
+  const at = (part: number) => placeParts(weapon, { pumped: part * weapon.cycle.time }, stance, 'fitted').gun;
 
   // Act
   const [before, pulled, after] = [0, 0.47, 1].map(at);
@@ -139,7 +139,7 @@ test('PlaceParts_BoltHalfway_RightHandHoldsHandleAndPulls', () => {
   assert.ok(Math.abs(pulled.right.shift[2] - weapon.bolt.reach[2] - weapon.slideTravel) < 1e-9);
 });
 
-const scoped = (name) => startRig({ outfit: { slots: [name, null], ammo: { [name]: { loaded: 5, reserve: 5 } } } });
+const scoped = (name: string) => startRig({ outfit: { slots: [name, null], ammo: { [name]: { loaded: 5, reserve: 5 } } } });
 
 test('Aim_SniperRifle_OpensSeeThroughEyepiece', async () => {
   // Arrange

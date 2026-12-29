@@ -11,7 +11,7 @@ export const createLamps = ({ mesh, frame }) => {
   const lamps = {
     count: 0,
 
-    pushLights(kind, x, height, y, yaw, widthScale, lengthScale, flags, speed, colorSeed) {
+    pushLights(kind: number, x: number, height, y: number, yaw: number, widthScale: number, lengthScale: number, flags, speed, colorSeed) {
       if (lamps.count >= LAMP_CAPACITY) {
         return;
       }
@@ -31,7 +31,7 @@ export const createLamps = ({ mesh, frame }) => {
       instances[offset + 11] = 0;
     },
 
-    pushSpark(x, height, y, age, seed) {
+    pushSpark(x: number, height, y: number, age: number, seed: number) {
       if (lamps.count >= LAMP_CAPACITY || age >= 1) {
         return;
       }

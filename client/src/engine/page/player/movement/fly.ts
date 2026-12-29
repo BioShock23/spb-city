@@ -6,7 +6,7 @@ import { floodState } from '../../water/flood.ts';
 import { flyVelocity, placementState, player } from '../placement.ts';
 
 /** кадр свободного полёта: чем выше, тем быстрее */
-export function flyPlayer(dt, forward, sideways, isFast) {
+export function flyPlayer(dt: number, forward: number, sideways: number, isFast) {
   const yawCos = Math.cos(player.yaw);
   const yawSin = Math.sin(player.yaw);
   const flySpeed = (isFast ? 4 : 1) * clamp(player.eyeHeight * 0.55, 14, 260);

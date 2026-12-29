@@ -41,7 +41,7 @@ export function createNearbyLamps(uniforms) {
       );
     }
   };
-  const setLamps = (lampData, count) => {
+  const setLamps = (lampData: number[], count: number) => {
     let offset = 0;
     for (let i = 0; i < count; i++) {
       lampPositions[offset++] = lampData[i * 5];

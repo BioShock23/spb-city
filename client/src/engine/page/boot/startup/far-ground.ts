@@ -43,7 +43,7 @@ function drawWaterMask() {
 /** проверка воды по копии карты с запасом в две точки */
 function createWaterMaskTest(waterMask) {
   const waterMaskCopy = waterMask.slice();
-  return (x, y) => {
+  return (x: number, y: number) => {
     const maskX = ((x - CITY_MIN_X) * 0.04) | 0;
     const maskY = ((CITY_MIN_Y + TILE_ROWS * TILE_SIZE - y) * 0.04) | 0;
     for (const [offsetX, offsetY] of [

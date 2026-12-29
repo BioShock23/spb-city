@@ -4,7 +4,7 @@ import { clamp } from '../shared/math.ts';
 const REACH = 2.1;
 
 /** Ищет прохожих перед бампером тремя лучами и бросает найденных вперёд и вверх. */
-export const runOver = (people, { x, y, height, vx, vy, speed }, { edge, slowest, softest }, dt, onHit) => {
+export const runOver = (people, { x, y, height, vx, vy, speed }, { edge, slowest, softest }, dt: number, onHit?) => {
   if (!people || speed < slowest) return;
   const heading = [vx / speed, 0, -vy / speed];
   for (const offset of [-edge, 0, edge]) {

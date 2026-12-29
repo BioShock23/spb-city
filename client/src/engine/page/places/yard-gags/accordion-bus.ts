@@ -49,7 +49,7 @@ export const accordionBusGag = {
     addGroundSlab(stage, 31, 4.6, '#4a4b4f', -0.3, -1.2);
     const cabBone = stage.bone();
     const tailBone = stage.bone();
-    const buildBusSection = (bone, sectionLength, isCab) =>
+    const buildBusSection = (bone, sectionLength: number, isCab: number) =>
       stage.mesh(
         {
           bone,
@@ -100,7 +100,7 @@ export const accordionBusGag = {
       );
     buildBusSection(cabBone, 7.2, 1);
     buildBusSection(tailBone, 5.6, 0);
-    const routeSignTexture = stage.paintTexture(400, 60, (ctx, canvasWidth, canvasHeight) => {
+    const routeSignTexture = stage.paintTexture(400, 60, (ctx, canvasWidth: number, canvasHeight) => {
       ctx.fillStyle = '#101216';
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
       ctx.fillStyle = '#ffcf3a';
@@ -130,7 +130,7 @@ export const accordionBusGag = {
           const isOdd = i % 2;
           const ridge = isOdd ? 1 : 0.93;
           const foldColor = linearColor(isOdd ? '#3a3c42' : '#c4291f');
-          const foldRing = (x, ringScale) => [
+          const foldRing = (x: number, ringScale: number) => [
             [x, 1.72 - 1.27 * ringScale, (-busWidth / 2) * ringScale],
             [x, 1.72 - 1.27 * ringScale, (busWidth / 2) * ringScale],
             [x, 1.72 + 1.33 * ringScale, (busWidth / 2) * ringScale],
@@ -261,7 +261,7 @@ export const accordionBusGag = {
         ),
     );
     const noteTextures = ['♪', '♫'].map((glyph) =>
-      stage.paintTexture(90, 90, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(90, 90, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.font = '900 84px Arial,sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 10;
@@ -301,7 +301,7 @@ export const accordionBusGag = {
     const allHereBubble = createThoughtSign(stage, 'Все здесь!', 2);
     const exhaustPuffs = createPuffCloud(stage, 10, '#8f8a80');
     const fireCue = createCueTrigger();
-    const springEase = (time, start, duration = 0.75) =>
+    const springEase = (time: number, start: number, duration = 0.75) =>
       time < start
         ? 0
         : time < start + duration
@@ -312,7 +312,7 @@ export const accordionBusGag = {
       stage.solid(() => [x, -1.4, 1.7]);
     }
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 31;
         const cabShift = 8.2 * (smoothStepPose(clock, 2, 7) - springEase(clock, 22.6));
         const tailShift = 8.2 * (springEase(clock, 8.4) - smoothStepPose(clock, 17.4, 22));

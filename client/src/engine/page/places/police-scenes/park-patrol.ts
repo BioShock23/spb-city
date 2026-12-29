@@ -31,7 +31,7 @@ const leanPose = {
   rightKnee: 6,
 };
 
-const binocularScanPose = (time) => ({
+const binocularScanPose = (time: number) => ({
   rightGrip: binocularHandTarget,
   leftGrip: mirrorHandPose(binocularHandTarget),
   torso: [10, 22 * Math.sin(time * 0.5), 0],
@@ -42,7 +42,7 @@ const binocularScanPose = (time) => ({
 });
 
 /** описание сценки патруля у парка */
-export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) => ({
+export const parkPatrolScene = (slug: string, x: number, y: number, yaw: number, variant, note: string, options = {}) => ({
   id: 'duty_' + slug,
   title: options.title || 'Патруль у парка',
   words: 'полиция менты патруль парк',
@@ -62,7 +62,7 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
     }
     const chat = buildPatrolChat(stage, options.say);
     const mirror = options.flip ? -1 : 1;
-    const flipX = (offset) => offset * mirror;
+    const flipX = (offset: number) => offset * mirror;
     const carKind = options.car || (variant % 3 == 1 ? 'bobik' : 'police');
     const flashCar = addPoliceCar(stage, carKind, {
       x: -2.7 * mirror,
@@ -142,7 +142,7 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
     }
     const officerPosture = options.lean
       ? variant % 4 == 1
-        ? (time) => ({
+        ? (time: number) => ({
             ...sipCoffeePose(time),
             torso: leanPose.torso,
             leftLeg: leanPose.leftLeg,
@@ -155,9 +155,9 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
     const officerX = (options.lean ? -2.5 : 0.75) * mirror;
     const officerZ = options.lean ? 0.28 : -0.1;
     const partnerPosture = [namedPoses.belt, yawnStretchPose, namedPoses.crossed, yawnStretchPose][variant % 4];
-    const resolveTimedPose = (pose, time) => (typeof pose == 'function' ? pose(time) : pose);
+    const resolveTimedPose = (pose, time: number) => (typeof pose == 'function' ? pose(time) : pose);
     return {
-      tick(time) {
+      tick(time: number) {
         flashCar(options.light && time >= 0 ? time * 0.6 : false);
         const elapsed = Math.max(0, time);
         officer.at(officerX, officerZ, options.lean ? 0 : flipX(parkYaw));

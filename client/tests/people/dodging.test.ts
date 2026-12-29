@@ -7,7 +7,7 @@ import { createMan, createStreet } from '../support/life-street.ts';
 
 const createCar = (props = {}) => ({ x: 0, y: 0, a: 0, speed: 10, sideSpeed: 0, ...props });
 const onRoad = (men, car = createCar(), overrides = {}) => createStreet({ people: men, car, mode: 'car', ...overrides });
-const reach = (pace) => 3.45 + pace * 1.7;
+const reach = (pace: number) => 3.45 + pace * 1.7;
 
 test('Drive_AtMan_HeLeavesCarPath', async () => {
   // Arrange
@@ -41,7 +41,7 @@ for (const [name, x] of [['Right', 0.3], ['Left', -0.3]])
 test('Drive_NearestSideBlocked_ManRunsOther', async () => {
   // Arrange
   const man = createMan({ x: 0.3, y: 15 });
-  const street = await onRoad([man], createCar(), { isInsideBuilding: (x) => x > 1 });
+  const street = await onRoad([man], createCar(), { isInsideBuilding: (x: number) => x > 1 });
 
   // Act
   street.drive(2);
@@ -53,7 +53,7 @@ test('Drive_NearestSideBlocked_ManRunsOther', async () => {
 test('Drive_NearestSideIsWater_ManRunsOther', async () => {
   // Arrange
   const man = createMan({ x: 0.3, y: 15 });
-  const street = await onRoad([man], createCar(), { ground: (x) => (x > 1 ? null : 0) });
+  const street = await onRoad([man], createCar(), { ground: (x: number) => (x > 1 ? null : 0) });
 
   // Act
   street.drive(2);
@@ -65,7 +65,7 @@ test('Drive_NearestSideIsWater_ManRunsOther', async () => {
 test('Drive_BothSidesBlocked_ManDoesNotEnterWalls', async () => {
   // Arrange
   const man = createMan({ x: 0.3, y: 15 });
-  const street = await onRoad([man], createCar(), { isInsideBuilding: (x) => Math.abs(x) > 0.5 });
+  const street = await onRoad([man], createCar(), { isInsideBuilding: (x: number) => Math.abs(x) > 0.5 });
 
   // Act
   street.drive(2);
@@ -349,8 +349,8 @@ test('Step_LongFreeze_MovesManByShortStepOnly', async () => {
 });
 
 for (const [name, wall, axis] of [
-  ['North', (x, y) => y < 9.5 || x < 9.5, 'x'],
-  ['East', (x, y) => x > 10.5 || y > 10.5, 'y'],
+  ['North', (x: number, y: number) => y < 9.5 || x < 9.5, 'x'],
+  ['East', (x: number, y: number) => x > 10.5 || y > 10.5, 'y'],
 ])
   test(`Drive_WallAcrossEscapeTo${name}_ManSlidesAlongIt`, async () => {
     // Arrange

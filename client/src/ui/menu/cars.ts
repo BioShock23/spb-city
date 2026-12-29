@@ -6,7 +6,7 @@ import { vehicles } from '../../engine/shared/driving/vehicles.ts';
 const SHORT = { tagaz: 'Accent ТагАЗ', bmw330i: 'BMW 330i', fiesta: 'Ford Fiesta', accent: 'Accent LC' };
 const CREDITS = [['Источники фасадов', 'facades.json'], ['Модели машин', 'vehicles.LICENSE.txt'], ['Дороги', 'roads.LICENSE.txt']];
 
-const create = (tag, props, ...children) => {
+const create = (tag: string, props, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;

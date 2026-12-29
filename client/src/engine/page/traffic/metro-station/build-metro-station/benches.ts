@@ -2,7 +2,7 @@
 import { metroStationState, randomPassengerColors } from '../kit.ts';
 
 /** скамейки, на некоторых сидят пассажиры */
-export const addBenches = ({ mesh, isLift, isPylon }, side) => {
+export const addBenches = ({ mesh, isLift, isPylon }, side: number) => {
   for (let benchIndex = 0; benchIndex < 9; benchIndex++) {
     const benchZ = isPylon ? -57 + benchIndex * 12 : -48 + benchIndex * 12;
     const benchX = isPylon ? 3.86 : isLift ? 0.32 : 4.9;

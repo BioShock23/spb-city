@@ -7,14 +7,14 @@ export const roofColor = [128, 140, 150];
 export const towerX = -25;
 
 /** лепной картуш с крыльями */
-export const addWingedOrnament = (builder, x, y, z, scale, color, material = 15) => {
+export const addWingedOrnament = (builder, x: number, y: number, z: number, scale: number, color: number[], material = 15) => {
   builder.ball(x, y, z + 0.12 * scale, 0.2 * scale, 0.24 * scale, 0.18 * scale, material, color, 8);
   for (const side of [1, -1]) {
     for (const [y2, rise, span] of [
       [0.12, 0.1, 0.62],
       [-0.12, -0.06, 0.5],
     ]) {
-      const vertex = (dx, dy, dz) =>
+      const vertex = (dx: number, dy: number, dz: number) =>
         builder.addVertex(x + side * dx * scale, y + dy * scale, z + dz * scale, side * 0.2, 0.3, 1, material, color, dx, dy);
       const points = [
         vertex(0.12, y2 + 0.06, 0.1),

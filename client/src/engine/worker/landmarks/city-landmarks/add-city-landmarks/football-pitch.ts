@@ -3,7 +3,7 @@
 export function addFootballPitch(mesh, { x, y, turn, pitchLength, pitchWidth }) {
   mesh.at(x, y, turn).box(0, 1, 0, pitchLength, 0.45, pitchWidth, 9, [62, 84, 38]);
   const lineWhite = [232, 236, 228];
-  const addLine = (x, z, sizeX, sizeZ) => mesh.box(x, 1.4, z, sizeX, 0.1, sizeZ, 15, lineWhite);
+  const addLine = (x: number, z: number, sizeX: number, sizeZ: number) => mesh.box(x, 1.4, z, sizeX, 0.1, sizeZ, 15, lineWhite);
   for (const side of [1, -1]) {
     addLine(0, side * 34, 105, 0.25);
     addLine(side * 52.5, 0, 0.25, 68);

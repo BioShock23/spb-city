@@ -4,7 +4,7 @@ import { TILE_COLUMNS, TILE_ROWS, TILE_SIZE, tileIndexAt } from '../city/grid.ts
 /** состав застройки плитки: плотность, жильё, центр, промзона */
 function createTileUsage(city) {
   const cache = city.mix || (city.mix = new Map());
-  return (tileKey) => {
+  return (tileKey: number) => {
     let usage = cache.get(tileKey);
     if (usage) {
       return usage;
@@ -45,7 +45,7 @@ function createTileUsage(city) {
   };
 }
 
-export function usageAround(city, x, y) {
+export function usageAround(city, x: number, y) {
   const usageOf = createTileUsage(city);
   const mix = {
     pop: 0,

@@ -23,7 +23,7 @@ export const collectYardRoads = () => {
   return yardRoads;
 };
 
-export const yardRoadsAt = (x, y, exceptRoad) => {
+export const yardRoadsAt = (x: number, y: number, exceptRoad) => {
   const found = [];
   for (const road of yardRoads) {
     if (road === exceptRoad) {
@@ -41,7 +41,7 @@ export const yardRoadsAt = (x, y, exceptRoad) => {
 };
 
 /** сколько места для пешехода сбоку дороги */
-export const sidewalkOffset = (road, segmentIndex, distance, side) => {
+export const sidewalkOffset = (road, segmentIndex: number, distance: number, side: number) => {
   if (road.in) {
     return side > 0 ? 0 : road.isBridge || road.z[segmentIndex] > 0.3 ? 2.6 : 9;
   }
@@ -84,7 +84,7 @@ export function startSidewalks() {
 }
 
 /** точка тротуара: место, длина отрезка и направление */
-export const sidewalkPoint = (walker, road, segmentIndex, distance, side, target = []) => {
+export const sidewalkPoint = (walker, road, segmentIndex: number, distance: number, side: number, target = []) => {
   const points = road.points;
   const startX = points[segmentIndex * 2];
   const startY = points[segmentIndex * 2 + 1];
@@ -115,7 +115,7 @@ const wallCheckPoint = [0, 0, 0, 0, 0];
 
 /** прижимает пешехода к дороге, если впереди стена */
 export const keepOffWalls = (walker) => {
-  const hitsWall = (inset) => {
+  const hitsWall = (inset: number) => {
     walker.wallInset = inset;
     sidewalkPoint(walker, walker.r, walker.segmentIndex, walker.segmentDistance, walker.side, wallCheckPoint);
     const directionX = wallCheckPoint[3];

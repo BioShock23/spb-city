@@ -12,7 +12,7 @@ export function tracePassageAxis({ pointCount, path, passage, originX, originY, 
   for (let i = 0; i < pointCount; i++) {
     const prev = Math.max(0, i - 1);
     const next = Math.min(pointCount - 1, i + 1);
-    const directionBetween = (from, to) => {
+    const directionBetween = (from: number, to: number) => {
       const dx = path[to * 2] - path[from * 2];
       const dy = path[to * 2 + 1] - path[from * 2 + 1];
       const spanLength = vectorLength(dx, dy) || 1;

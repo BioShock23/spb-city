@@ -23,7 +23,7 @@ const LEAST_EFFORT = 0.6;
 const FASTEST_EFFORT = 1.3;
 const MODES = new Set(['walk', 'roof']);
 
-const isTyped = (event) => event.metaKey || event.altKey || event.ctrlKey || event.target.matches?.('input');
+const isTyped = (event: KeyboardEvent) => event.metaKey || event.altKey || event.ctrlKey || event.target.matches?.('input');
 
 /** Присед и подкат. Движок каждый кадр спрашивает step, куда и как быстро двигать игрока. */
 export const createFootwork = (game, { battle = false } = {}) => {
@@ -73,14 +73,14 @@ export const createFootwork = (game, { battle = false } = {}) => {
   };
 
   /** Как быстро игрок бежит, в долях обычного бега. Считается по пути, поэтому годится и для крыш. */
-  const effortOf = (dt) => {
+  const effortOf = (dt: number) => {
     const { x, y } = game.player;
     const pace = from && dt ? Math.hypot(x - from.x, y - from.y) / dt / runSpeed : 0;
     from = { x, y };
     return runs && pace > LEAST_EFFORT ? Math.min(pace, FASTEST_EFFORT) : 0;
   };
 
-  const tire = (dt) => {
+  const tire = (dt: number) => {
     const effort = effortOf(dt);
     if (document.body.matches('.dead, .out') || game.mode === 'car') stamina.reset();
     else stamina.step(effort, dt);
@@ -88,7 +88,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
     bar.show(stamina, able());
   };
 
-  const frame = (dt) => {
+  const frame = (dt: number) => {
     tire(dt);
     if (!able()) {
       stand();
@@ -102,7 +102,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
   };
 
   let previous = performance.now();
-  everyFrame((now) => {
+  everyFrame((now: number) => {
     frame(Math.min(LONGEST_FRAME, Math.max(0, now - previous) / 1000));
     previous = now;
   });
@@ -144,7 +144,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
       return free;
     },
     /** Новая скорость [x, y] во время подката, иначе null. */
-    step(dt, body) {
+    step(dt: number, body) {
       speed = Math.hypot(body.velocityX, body.velocityY);
       asked = Math.max(0, asked - dt);
       if (stance === 'slide') {

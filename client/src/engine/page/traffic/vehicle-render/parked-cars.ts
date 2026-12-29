@@ -6,7 +6,7 @@ export const createParkedCarDrawing = ({ context, frame, pushVehicle, lamps }) =
   const { player } = context;
 
   /** вид, рост и поворот колёс выводятся из одного числа, целая его часть значит, что машина стоит на тротуаре */
-  const pushParkedCar = (x, y, turn, code, distanceSq) => {
+  const pushParkedCar = (x, y: number, turn: number, code: number, distanceSq: number) => {
     const seed = code % 1;
     const kind = context.kind(seed);
     const scale = 0.97 + ((seed * 61.7) % 1) * 0.06;
@@ -19,7 +19,7 @@ export const createParkedCarDrawing = ({ context, frame, pushVehicle, lamps }) =
     }
   };
 
-  return function pushParkedCars(parkedTiles, quality) {
+  return function pushParkedCars(parkedTiles, quality: number) {
     const range = frame.isWeak ? 130 : [300, 650, 1100][quality];
     const rangeSq = range * range;
     const sinView = sin(player.yaw);

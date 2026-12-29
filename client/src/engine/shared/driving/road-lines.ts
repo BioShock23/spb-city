@@ -9,7 +9,7 @@ export function roadLines() {
     for (let i=0; i<s.length; i++) {
       const x=p[2*i], y=p[2*i+1];
       if (!junction(x,y)) continue;
-      const node = rules.nodes.find(n => n.x === x && n.y === y);
+      const node = rules.nodes.find((n) => n.x === x && n.y === y);
       const radius = Math.max(road.w/2+3, rules.lines.gaps?.[node?.id] || 0);
       gaps.push([s[i]-radius,s[i]+radius,2]);
     }
@@ -48,7 +48,7 @@ export function roadLines() {
 
   // At most one estimated separator between a dedicated turning group
   // and a through lane. turn:lanes reads from the driver's left.
-  function pocket({turnForward,turnBackward,direction,psvForward,psvBackward,lines},count) {
+  function pocket({turnForward,turnBackward,direction,psvForward,psvBackward,lines},count: number) {
     const turns=direction>0 ? turnForward : turnBackward;
     if (!turns) {
       // Keep an existing boundary beside a designated rightmost PSV
@@ -56,12 +56,12 @@ export function roadLines() {
       const reserved=direction>0 ? psvForward : psvBackward;
       return reserved===1 && count>=4 && !lines.innerEdge && !lines.partialPair && lines.inset==null ? 1 : 0;
     }
-    const lanes=turns.split('|').map(s=>s.split(';').map(t=>t.trim()));
+    const lanes=turns.split('|').map((s: string)=>s.split(';').map((t: string)=>t.trim()));
     if (lanes.length!==count) return 0;
     for (const side of ['left','right']) {
       const left=side==='left', step=left ? 1 : -1;
       let i=left ? 0 : count-1;
-      while (lanes[i]?.every(t=>t===side || t==='slight_'+side || t==='sharp_'+side)) i+=step;
+      while (lanes[i]?.every((t: string)=>t===side || t==='slight_'+side || t==='sharp_'+side)) i+=step;
       if (!lanes[i]?.includes('through')) continue;
       const j=left ? i : i+1;
       if (j>0 && j<count) return count-j;
@@ -71,9 +71,9 @@ export function roadLines() {
 
   // Offset each endpoint along the shared normal at a bend. Adjacent
   // segments meet exactly. Bound the join at a hairpin.
-  function edge(road, track, i, offset) {
+  function edge(road, track, i: number, offset: number) {
     const {points: p,z}=road, s=track.distances;
-    const dir = k => {
+    const dir = (k: number) => {
       const n=s[k+1]-s[k] || 1;
       return [(p[2*k+2]-p[2*k])/n,(p[2*k+3]-p[2*k+1])/n];
     };
@@ -88,7 +88,7 @@ export function roadLines() {
     const runs=sections(road,track,junction,crossings);
     const s=track.distances, pitch=(road.w-(lines.inset || 0))/(forward+backward);
     const center=forward*pitch-road.w/2;
-    function stripe(offset,lo,hi,dashed=false,half=dashed ? .075 : .1,role='center',shared) {
+    function stripe(offset: number,lo: number,hi: number,dashed=false,half=dashed ? .075 : .1,role='center',shared?) {
       if (hi-lo < .05) return;
       for (let i=1; i<s.length && s[i-1]<hi; i++) {
         const a=Math.max(s[i-1],lo), b=Math.min(s[i],hi);
@@ -96,12 +96,12 @@ export function roadLines() {
         const offsets=[offset-half,offset+half];
         if (role==='center' && lines.center==='double') offsets.push(center);
         if (shared?.double) offsets.push(0);
-        const sides=offsets.map(off => {
+        const sides=offsets.map((off) => {
           // A peer segment may cover only a small fraction of this one.
           // Evaluate the fitted offset at the clipped station, never
           // extrapolate the peer's taper past its endpoints.
           const x=edge(road,track,i-1,shared ? 1 : off), y=edge(road,track,i,shared ? 1 : off);
-          return pos => {
+          return (pos: number) => {
             const t=(pos-s[i-1])/(s[i]-s[i-1]);
             const point=x.map((v,k) => v+(y[k]-v)*t);
             if (shared) {
@@ -114,7 +114,7 @@ export function roadLines() {
             return point;
           };
         });
-        const quad=(u,v) => paint([sides[0](u),sides[0](v),sides[1](v),sides[1](u)],
+        const quad=(u: number,v: number) => paint([sides[0](u),sides[0](v),sides[1](v),sides[1](u)],
           road,dashed ? 'dash' : 'solid',role,sides[2] && [sides[2](u),sides[2](v)]);
         // Use the same dash phase across bends and tile boundaries.
         if (!dashed) {
@@ -143,8 +143,8 @@ export function roadLines() {
     // Intersect both polylines' open runs. A side street or zebra mapped
     // only on the opposite way must still interrupt the shared divider.
     for (const [peer,u,v,m,n,l,h,double] of lines.seams || []) {
-      const local=t=>u+(t-m)*(v-u)/(n-m);
-      const shared={double,at:t=>direction*(road.w/2-l-(h-l)*(t-u)/(v-u))};
+      const local=(t: number)=>u+(t-m)*(v-u)/(n-m);
+      const shared={double,at:(t: number)=>direction*(road.w/2-l-(h-l)*(t-u)/(v-u))};
       for (const [start,end] of peerRuns(peer)) {
         const x=local(start),y=local(end);
         for (const [a,b] of runs) {
@@ -183,7 +183,7 @@ export function roadLines() {
       if (lines.innerEdge) stripe(direction*(road.w/2-.2),lo,hi,false,.1,'edge');
       if (lines.approach) {
         // A zebra can interrupt a turn pocket, but never start one.
-        const stop=direction>0 ? stops.find(x=>x>=hi) : stops.findLast(x=>x<=lo);
+        const stop=direction>0 ? stops.find((x)=>x>=hi) : stops.findLast((x)=>x<=lo);
         const a=direction<0 && stop!=null ? Math.max(lo,Math.min(stop+25,hi)) : lo;
         const b=direction>0 && stop!=null ? Math.min(hi,Math.max(lo,stop-25)) : hi;
         for (let k=1; k<forward+backward; k++) {

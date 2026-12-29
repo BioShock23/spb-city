@@ -2,16 +2,16 @@
 /** полотна, верёвки с шестами и зонты: общий список вершин, у каждой части в нём своё место */
 export function createClothParts() {
   const sheets = [];
-  const colors = [];
-  const uvs = [];
-  const indices = [];
+  const colors: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
   let vertexCount = 0;
-  const addVertex = (rgba, u = -1, v = -1) => {
+  const addVertex = (rgba: number[], u = -1, v = -1) => {
     colors.push(...rgba);
     uvs.push(u, v);
     return vertexCount++;
   };
-  const createSheet = (columns, rows, isLite, kind) => {
+  const createSheet = (columns: number, rows: number, isLite: number, kind: number) => {
     const sheet = {
       kind,
       columns,
@@ -45,7 +45,7 @@ export function createClothParts() {
     return sheet;
   };
   const rods = [];
-  const createRod = (pointCount, color, isLite) => {
+  const createRod = (pointCount: number, color: number[], isLite: number) => {
     const rod = {
       firstVertex: vertexCount,
       pointCount,
@@ -72,7 +72,7 @@ export function createClothParts() {
   const installations = [];
   const ropeColor = [0.35, 0.22, 0.1, 0.06];
   const poleColor = [0.5, 0.47, 0.4, 0];
-  const createSlots = (isLite) => {
+  const createSlots = (isLite: number) => {
     for (let i = 0; i < 1; i++) {
       installations.push({
         kind: 11,
@@ -110,7 +110,7 @@ export function createClothParts() {
     [0.66, 0.4, 0.04],
     [0.06, 0.25, 0.1],
   ];
-  const createUmbrella = (isLite, colorIndex) => {
+  const createUmbrella = (isLite: number, colorIndex: number) => {
     const umbrella = {
       firstVertex: vertexCount,
       firstIndex: indices.length,

@@ -14,11 +14,11 @@ beforeEach(async () => {
 });
 
 const still = { speed: 0, air: false };
-const settle = (hipfire, name, motion, seconds) => {
+const settle = (hipfire, name: string, motion, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) hipfire.step(name, 1 / 60, motion);
   return hipfire.cone(name);
 };
-const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-4, `${actual} != ${expected}`);
+const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-4, `${actual} != ${expected}`);
 
 for (const [name, cone] of [['pistol', 0.034], ['rifle', 0.045], ['shotgun', 0.07]])
   test(`Cone_${name}Standing_IsStandingSpread`, () => {

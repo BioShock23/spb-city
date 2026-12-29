@@ -55,7 +55,7 @@ export function createCloudState({ three, uniforms }) {
       }
     }
   };
-  const shiftCapture = (capture, shift, now, eye, cloudHeight) => {
+  const shiftCapture = (capture, shift, now: number, eye, cloudHeight) => {
     const inverseHeight = 1 / Math.max(300, (cloudHeight || 1600) - eye.y);
     const age = now - capture.capturedAt;
     shift.set(
@@ -65,7 +65,7 @@ export function createCloudState({ three, uniforms }) {
     );
   };
   /** сдвигает снятые купола на движение игрока и ветер */
-  const shiftCaptures = (now, eye, cloudHeight) => {
+  const shiftCaptures = (now: number, eye, cloudHeight) => {
     shiftCapture(domeCaptures.older, uniforms.uCa.value, now, eye, cloudHeight);
     shiftCapture(domeCaptures.newer, uniforms.uCb.value, now, eye, cloudHeight);
   };

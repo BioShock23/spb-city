@@ -31,11 +31,11 @@ export function setupControls() {
     touch: isMobile,
     getQualityLevel: () => requestedQuality,
     auto: () => qualityLevelState.frameGovernor.on,
-    level: (level) => {
+    level: (level: string) => {
       chooseQuality(level);
       updateHud();
     },
-    set: (settingKey, settingValue) => {
+    set: (settingKey: string, settingValue: number) => {
       setSetting(settingKey, settingValue, requestedQuality);
       if (settingKey == 'res') {
         qualityLevelState.resolutionScale = 1;
@@ -46,12 +46,12 @@ export function setupControls() {
     },
     apply: applySettingChange,
     dpr: () => devicePixelRatio || 1,
-    getSettingValue: (settingKey) => (settingKey == 'res' ? renderPixelRatio() : gs[settingKey]),
+    getSettingValue: (settingKey: string) => (settingKey == 'res' ? renderPixelRatio() : gs[settingKey]),
     hide: () => {
       toggleHud(false);
       showToast.wasHudHidden = 1;
     },
-    watch: (isWatching) => {
+    watch: (isWatching: boolean) => {
       qualityLevelState.isWatchingStats = isWatching;
       renderer.info.autoReset = !isWatching;
     },

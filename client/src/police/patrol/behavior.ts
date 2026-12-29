@@ -12,7 +12,7 @@ const OPEN_GROUND = 14;
 const ON_THE_SPOT = 5;
 
 export const createBehavior = ({ game, field, sight, wanted, movement, shooting }) => ({
-  fight(cop, target, distance, dt) {
+  fight(cop, target, distance: number, dt: number) {
     const { id, x, y, eyes } = target;
     const pace = distance > cop.prefer ? ADVANCE : 0;
     if (pace) movement.walk(cop, (!id && distance >= OPEN_GROUND && field.toward(cop.x, cop.y)) || [x, y], pace, dt);
@@ -25,7 +25,7 @@ export const createBehavior = ({ game, field, sight, wanted, movement, shooting 
   },
 
   /** Бежит туда, где игрока видели последний раз, и ходит вокруг этого места. */
-  search(cop, dt) {
+  search(cop, dt: number) {
     const arrived = field.distance(cop.x, cop.y) < ON_THE_SPOT;
     if (arrived && (!cop.goal || Math.hypot(cop.goal[0] - cop.x, cop.goal[1] - cop.y) < 1.5 || cop.stuck > 1)) Object.assign(cop, { goal: field.sample(6, 22), stuck: 0 });
     if (!arrived && wanted.state.unseen < TRAIL) cop.goal = null;

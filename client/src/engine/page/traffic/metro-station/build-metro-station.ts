@@ -37,7 +37,7 @@ const addFloor = ({ mesh, halfWidth, white }) => {
 };
 
 /** всё, что повторяется слева и справа от оси зала */
-const addSide = (station, side) => {
+const addSide = (station, side: number) => {
   addTrackBed(station, side);
   if (station.isLift) {
     addLiftSide(station, side);
@@ -57,7 +57,7 @@ const addSide = (station, side) => {
 };
 
 /** подземная станция по типу: колонная, пилонная, односводчатая, лифтовая */
-export function buildMetroStation(layout) {
+export function buildMetroStation(layout: string) {
   if (layout == 'gnd') {
     return buildGroundStation();
   }

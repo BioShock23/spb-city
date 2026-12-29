@@ -4,7 +4,7 @@ import { clamp } from '../../../shared/math.ts';
 const { abs, hypot, max } = Math;
 
 /** Где препятствие относительно пути: side вбок от него, along метров вперёд. */
-const markOnPath = (points, { x, y, size }, reach) => {
+const markOnPath = (points, { x, y, size }, reach: number) => {
   let [passed, best] = [0, null];
   for (let i = 1; i < points.length && passed < reach; i++) {
     const [from, to] = [points[i - 1].place, points[i].place];
@@ -19,7 +19,7 @@ const markOnPath = (points, { x, y, size }, reach) => {
 };
 
 /** Выбирает смещение от оси пути, при котором меньше всего мешают препятствия. */
-export const dodge = (points, obstacles, reach, room, wish, current) => {
+export const dodge = (points, obstacles, reach: number, room: number, wish: number, current: number) => {
   const marks = obstacles.map((obstacle) => markOnPath(points, obstacle, reach)).filter((mark) => mark && mark.along > 1 && mark.along < reach);
   let choice = { offset: clamp(wish, -room, room), cost: Infinity };
   for (let offset = -room; offset <= room + 0.01; offset += max(0.5, room / 5)) {

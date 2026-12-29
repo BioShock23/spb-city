@@ -13,7 +13,7 @@ export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vault
   }
   const dirX = (bx - ax) / segmentLength;
   const dirY = (by - ay) / segmentLength;
-  const vertexAt = (end, offset, y, normal, texU, texV) =>
+  const vertexAt = (end: number, offset: number, y: number, normal: number[], texU: number, texV: number) =>
     ground.addVertex(
       xs[i + end] + normalsX[i + end] * offset,
       y,
@@ -47,7 +47,7 @@ export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vault
     ground.quad(...face);
     ground.quad(face[1], face[0], face[3], face[2]);
   }
-  const floorVertex = (end, offset) =>
+  const floorVertex = (end: number, offset: number) =>
     ground.addVertex(
       xs[i + end] + normalsX[i + end] * offset,
       0.1,
@@ -66,7 +66,7 @@ export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vault
   for (const end of [0, 1]) {
     if (extendedEnds.includes(i + end)) {
       const sign = end ? -1 : 1;
-      const frontVertex = (offset, y) =>
+      const frontVertex = (offset: number, y: number) =>
         ground.addVertex(
           xs[i + end] + normalsX[i + end] * offset,
           y,

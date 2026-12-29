@@ -2,13 +2,13 @@
 import { createFigureKit, isLowDetail, withPlacement } from './kit.ts';
 
 /** конь с гривой, ногами, сбруей и седлом, умеет дыбиться */
-export function addHorseModel(builder, x, baseY, y, scale, rearAngle = 0, material = 23, color = [70, 84, 72], options = {}) {
+export function addHorseModel(builder, x: number, baseY: number, y: number, scale: number, rearAngle = 0, material = 23, color = [70, 84, 72], options = {}) {
   return withPlacement(builder, x, y, 0, () => {
     const isLow = isLowDetail(options, baseY);
     const { addTube: tube, addBall: ball, armorMaterial } = createFigureKit(builder, baseY, scale, material, color, isLow);
     const cosRear = Math.cos(rearAngle);
     const sinRear = Math.sin(rearAngle);
-    const rearSection = (px, py, pz, radiusA, radiusB) => [
+    const rearSection = (px: number, py, pz?, radiusA?, radiusB?) => [
       (px + 0.75) * cosRear - (py - 1.15) * sinRear - 0.75,
       1.15 + (px + 0.75) * sinRear + (py - 1.15) * cosRear,
       pz,
@@ -16,7 +16,7 @@ export function addHorseModel(builder, x, baseY, y, scale, rearAngle = 0, materi
       radiusB ?? radiusA,
     ];
     const rearSections = (rings) => rings.map((ring) => rearSection(...ring));
-    const addMuscle = (x, y, z, halfSpan, radiusY, radiusZ, segments) => {
+    const addMuscle = (x: number, y: number, z: number, halfSpan: number, radiusY: number, radiusZ: number, segments?) => {
       const rings = [];
       for (const k of [-1, -0.6, 0, 0.6, 1]) {
         rings.push(
@@ -142,7 +142,7 @@ export function addHorseModel(builder, x, baseY, y, scale, rearAngle = 0, materi
         6,
       );
     }
-    const addHoof = (x, y, z, toe = 0) =>
+    const addHoof = (x: number, y: number, z: number, toe = 0) =>
       tube(
         [
           [x - 0.012, y + 0.085, z, 0.058, 0.055],
@@ -171,7 +171,7 @@ export function addHorseModel(builder, x, baseY, y, scale, rearAngle = 0, materi
         2,
       );
       addHoof(-0.785 + stride, 0, legZ);
-      const addRaisedLeg = (x, y, lift) => {
+      const addRaisedLeg = (x: number, y: number, lift: number) => {
         tube(
           [
             [x, y, legZ, 0.2, 0.125],
@@ -221,13 +221,13 @@ export function addHorseModel(builder, x, baseY, y, scale, rearAngle = 0, materi
       }
     }
     if (!isLow && options.tack !== 0) {
-      const addStrap = (strapPoints, thickness) =>
+      const addStrap = (strapPoints, thickness: number) =>
         tube(
           strapPoints.map((point) => [...rearSection(...point).slice(0, 3), thickness, thickness]),
           5,
           1,
         );
-      const makeLoop = (x, y, axis, halfHeight, halfWidth) =>
+      const makeLoop = (x: number, y: number, axis: number[], halfHeight: number, halfWidth: number) =>
         [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => {
           const angle = (i * Math.PI) / 4;
           return [x + Math.cos(angle) * halfHeight * axis[0], y + Math.cos(angle) * halfHeight * axis[1], Math.sin(angle) * halfWidth];

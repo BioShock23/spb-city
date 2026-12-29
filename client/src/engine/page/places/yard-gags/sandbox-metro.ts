@@ -133,7 +133,7 @@ export const sandboxMetroGag = {
       },
       3.3,
       0.6,
-      stage.paintTexture(520, 94, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(520, 94, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#e8e6e0';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#2f6fb5';
@@ -153,7 +153,7 @@ export const sandboxMetroGag = {
     const loopHalfLength = 2.35;
     const loopCenterZ = -0.1;
     const loopLength = 4 * loopHalfLength + 2 * Math.PI * loopRadius;
-    const pointOnTrack = (distance) => {
+    const pointOnTrack = (distance: number) => {
       distance = ((distance % loopLength) + loopLength) % loopLength;
       if (distance < 2 * loopHalfLength) {
         return [-loopHalfLength + distance, loopCenterZ + loopRadius, 90];
@@ -180,7 +180,7 @@ export const sandboxMetroGag = {
         }
         const c = Math.cos(headingRad);
         const s = Math.sin(headingRad);
-        const sleeperPoint = (across, along) => [trackPoint[0] + s * across + c * along, 0.15, trackPoint[1] + c * across - s * along];
+        const sleeperPoint = (across: number, along: number) => [trackPoint[0] + s * across + c * along, 0.15, trackPoint[1] + c * across - s * along];
         painter.loft(
           [
             [sleeperPoint(-0.05, -0.3), sleeperPoint(0.05, -0.3), sleeperPoint(0.05, 0.3), sleeperPoint(-0.05, 0.3)],
@@ -421,7 +421,7 @@ export const sandboxMetroGag = {
       palmNormal: [0.1, -1, -0.3],
       elbowDirection: [-1, 0.1, -0.4],
     };
-    const makeShovelPose = (lift) => {
+    const makeShovelPose = (lift: number) => {
       const shaftDirection = [0.17, 0.8, -0.57];
       const gripPoint = [-0.14, 0.94 + 0.13 * lift, 0.4 + 0.05 * lift];
       return {
@@ -446,7 +446,7 @@ export const sandboxMetroGag = {
       ...bothHands(kneeGrip),
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 34;
         const rideTime = clock < 9.4 ? 0 : clock < 27.6 ? clock - 9.4 : 18.2;
         const trainTravel =
@@ -461,12 +461,12 @@ export const sandboxMetroGag = {
                   : 17.1;
         const fullDistance = loopLength * 3;
         const traveled = (trainTravel / 17.1) * fullDistance;
-        const carPoint = (carIndex) => pointOnTrack(loopHalfLength + 1.5 - carIndex * 1.04 + traveled);
+        const carPoint = (carIndex: number) => pointOnTrack(loopHalfLength + 1.5 - carIndex * 1.04 + traveled);
         trainCars.forEach((carBone, i) => {
           const point = carPoint(i);
           placeBone(carBone, point[0], 0.17 + 0.008 * Math.sin(clock * 30 + i) * (clock > 9.6 && clock < 28 ? 1 : 0), point[1], point[2]);
         });
-        const seatRider = (rider, carIndex, pose) => {
+        const seatRider = (rider, carIndex: number, pose) => {
           const point = carPoint(carIndex);
           rider.at(point[0], point[1], point[2], 0.17 + 0.49 - 0.45).pose(pose);
         };
@@ -475,7 +475,7 @@ export const sandboxMetroGag = {
           ...ridePose,
           rightGrip: makeWaveGrip(Math.sin(clock * 9)),
         };
-        const movePassenger = (passenger, carIndex, queueX, order) => {
+        const movePassenger = (passenger, carIndex: number, queueX: number, order: number) => {
           if (isRiding || (clock > 8.2 - 0.3 * order && clock <= 8.6)) {
             seatRider(passenger, carIndex, order == 2 ? ridePose : clock > 12 && clock % 5 < 2.4 ? wavingPose : ridePose);
           } else if (clock < 9) {

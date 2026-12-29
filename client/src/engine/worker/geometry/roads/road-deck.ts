@@ -5,7 +5,7 @@ import { workerCityState } from '../../tiles/worker-city.ts';
 import { bridgeDeckDepth } from '../../landmarks/nevsky-bridge.ts';
 
 /** ширина, материалы, цвет и толщина полотна дороги или моста */
-export function describeRoadDeck(road, roadLength) {
+export function describeRoadDeck(road, roadLength: number) {
   const isFootway = road.roadClass == 6;
   const sidewalk = isFootway
     ? 0

@@ -7,7 +7,7 @@ import { pickLegHeights } from '../../src/engine/page/people/body/legs.ts';
 import { pickSleeveSections } from '../../src/engine/page/people/body/sleeves.ts';
 import { bodyMaterial } from '../../src/engine/page/people/mesh-builder.ts';
 
-const countVertices = ({ paint }, offset) => {
+const countVertices = ({ paint }: SkinMeshBuilder, offset: number) => {
   const counts = {};
   for (let i = offset; i < paint.length; i += 4) {
     counts[paint[i]] = (counts[paint[i]] || 0) + 1;

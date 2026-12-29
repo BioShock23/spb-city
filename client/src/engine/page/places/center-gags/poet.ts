@@ -84,7 +84,7 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
     ),
   );
   return {
-    set(x, y, z, heading, motion = {}) {
+    set(x, y?, z?, heading?, motion = {}) {
       if (x === null) {
         for (const bone of [bodyBone, headBone, ...wingBones]) {
           bone.set(HIDDEN_PLACE);
@@ -93,7 +93,7 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
       }
       const { flapTime = null, nod = 0, gaitPhase: phase = 0 } = motion;
       const headingRad = heading * DEGREE;
-      const toBodyPoint = (localX, localY, localZ) => ({
+      const toBodyPoint = (localX: number, localY: number, localZ: number) => ({
         x: x + (localX * Math.cos(headingRad) + localZ * Math.sin(headingRad)) * scale,
         y: y + localY * scale,
         z: z + (localZ * Math.cos(headingRad) - localX * Math.sin(headingRad)) * scale,
@@ -233,7 +233,7 @@ export const poetScene = {
       },
     );
     const pigeonCount = 12;
-    const getPigeonSpot = (spotIndex) => [-1.35 + (spotIndex % 4) * 0.9, 0.35 + ((spotIndex / 4) | 0) * 0.95];
+    const getPigeonSpot = (spotIndex: number) => [-1.35 + (spotIndex % 4) * 0.9, 0.35 + ((spotIndex / 4) | 0) * 0.95];
     const pigeons = [];
     for (let i = 0; i < pigeonCount; i++) {
       const [x, z] = getPigeonSpot(i);
@@ -270,7 +270,7 @@ export const poetScene = {
     );
     const loyalPigeonIndex = 5;
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 26);
         const time = Math.max(0, clock);
         const dejection = smoothStepPose(time, 11.2, 12) * (1 - smoothStepPose(time, 24.4, 25.6));

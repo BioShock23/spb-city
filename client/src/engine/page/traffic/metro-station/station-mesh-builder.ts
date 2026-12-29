@@ -12,17 +12,17 @@ export class StationMeshBuilder {
     this.indices = [];
     this.vertexCount = 0;
   }
-  addVertex(x, y, z, normalX, normalY, normalZ, materialId, color, u = 0, v = 0, extra = 0) {
+  addVertex(x: number, y: number, z: number, normalX: number, normalY: number, normalZ: number, materialId: number, color, u = 0, v = 0, extra = 0) {
     this.positions.push(x, y, z, materialId);
     this.normals.push(normalX, normalY, normalZ);
     this.colors.push(color[0], color[1], color[2], extra);
     this.uvs.push(u, v);
     return this.vertexCount++;
   }
-  addQuad(a, b, c, d) {
+  addQuad(a: number, b, c, d) {
     this.indices.push(a, b, c, a, c, d);
   }
-  box(x, y, z, width, height, depth, materialId, color, extra = 0) {
+  box(x: number, y: number, z: number, width: number, height: number, depth: number, materialId: number, color: number[], extra = 0) {
     const halfWidth = width / 2;
     const halfDepth = depth / 2;
     const faceNormals = [
@@ -66,9 +66,9 @@ export class StationMeshBuilder {
     }
     return this;
   }
-  quad(points, normal, materialId, color, uvs, extra = 0) {
+  quad(points, normal: number[], materialId: number, color: number[], uvs?, extra = 0) {
     this.addQuad(
-      ...points.map((point, i) =>
+      ...points.map((point, i: number) =>
         this.addVertex(
           point[0],
           point[1],
@@ -86,14 +86,14 @@ export class StationMeshBuilder {
     );
     return this;
   }
-  sweep(profile, z0, z1, materialId, color, insideX, insideY, slices = 1, options = {}) {
+  sweep(profile, z0: number, z1: number, materialId: number, color: number[], insideX: number, insideY: number, slices = 1, options = {}) {
     const transform = options.transform || ((px, py, pz) => [px, py, pz]);
     let run = 0;
     for (let i = 0; i < profile.length - 1; i++) {
       const [x0, y0] = profile[i];
       const [x1, y1] = profile[i + 1];
       const edgeLength = vectorLength(x1 - x0, y1 - y0) || 1;
-      const normalAt = (index) => {
+      const normalAt = (index: number) => {
         const previous = profile[Math.max(0, index - 1)];
         const next = profile[Math.min(profile.length - 1, index + 1)];
         const nx = -(next[1] - previous[1]);
@@ -147,9 +147,9 @@ export class StationMeshBuilder {
     }
     return this;
   }
-  lathe(cx, cy, cz, latheProfile, materialId2, color2, segments = 16, extra2 = 0, scaleX = 1, scaleZ = 1) {
+  lathe(cx: number, cy: number, cz: number, latheProfile, materialId2: number, color2: number[], segments = 16, extra2 = 0, scaleX = 1, scaleZ = 1) {
     let previousRing;
-    latheProfile.forEach(([radius, height], ringIndex) => {
+    latheProfile.forEach(([radius, height], ringIndex: number) => {
       const before = latheProfile[Math.max(0, ringIndex - 1)];
       const after = latheProfile[Math.min(latheProfile.length - 1, ringIndex + 1)];
       const dy = after[1] - before[1];
@@ -183,7 +183,7 @@ export class StationMeshBuilder {
     });
     return this;
   }
-  man(x, y, z, yaw, colors, options = {}) {
+  man(x: number, y: number, z: number, yaw: number, colors, options = {}) {
     if (!options.materialId && !options.sit) {
       (this.standingPeople ??= []).push([x, z]);
     }

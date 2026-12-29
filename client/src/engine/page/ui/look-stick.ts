@@ -38,7 +38,7 @@ export function createLookStick(pad, rotateView) {
     },
     off: release,
     set: moveStick,
-    drag: (dx, dy) => {
+    drag: (dx: number, dy: number) => {
       const sign = gs.inv ? -1 : 1;
       rotateView(dx * sign, dy * sign, 0.0046);
     },
@@ -58,7 +58,7 @@ export function createLookStick(pad, rotateView) {
       moveStick(pointer);
       return true;
     },
-    step(dt) {
+    step(dt: number) {
       const ease = 1 - Math.exp(-dt * 16);
       x += (targetX - x) * ease;
       y += (targetY - y) * ease;

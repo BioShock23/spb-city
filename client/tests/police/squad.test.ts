@@ -17,13 +17,13 @@ beforeEach(async () => {
   ({ createSquad } = await loadPoliceSquad());
 });
 
-const squadIn = (options) => {
+const squadIn = (options?) => {
   const town = createTown(options);
   Object.assign(town.game.player, { x: 100, y: 200 });
   return { ...town, squad: createSquad(town.game, town.people) };
 };
 
-const loadedSquad = (options) => {
+const loadedSquad = (options?) => {
   const stand = squadIn(options);
   stand.squad.call(stand.game.player);
   stepScenes(stand.game);

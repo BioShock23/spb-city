@@ -50,7 +50,7 @@ export function createFinalPass({ frame, targets, effects, uniforms, sharedUnifo
     uFk: makeUniform(new Vector4()),
     uPx: makeUniform(new Vector2()),
   });
-  const chooseFinalMaterial = (useFilm, useDrops, useChroma, useSharpen) =>
+  const chooseFinalMaterial = (useFilm, useDrops: boolean, useChroma, useSharpen: boolean) =>
     keepCompiled(
       'out',
       getMaterial(

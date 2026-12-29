@@ -5,7 +5,7 @@ export const ATLAS_SIZE = 2048;
 export const ROW_HEIGHT = 40;
 
 /** место под картинку в атласе вывесок, null если атлас кончился */
-export const claimAtlasSlot = (atlas, width, advance) => {
+export const claimAtlasSlot = (atlas, width: number, advance: number) => {
   if (atlas.x + width > ATLAS_SIZE) {
     atlas.x = 0;
     atlas.row++;
@@ -19,16 +19,16 @@ export const claimAtlasSlot = (atlas, width, advance) => {
 };
 
 /** прямоугольник с картинкой из атласа вдоль стены */
-export const addWallBoard = ({ mesh, originX, originY }, wall, center, boardWidth, baseY, boardHeight, outShift, slot) => {
+export const addWallBoard = ({ mesh, originX, originY }, wall, center: number, boardWidth: number, baseY: number, boardHeight: number, outShift: number, slot) => {
   const nx = wall.dy;
   const ny = -wall.dx;
-  const pointAt = (along) => [
+  const pointAt = (along: number) => [
     wall.startX + wall.dx * along + nx * outShift - originX,
     wall.startY + wall.dy * along + ny * outShift - originY,
   ];
   const start = pointAt(center - boardWidth / 2);
   const end = pointAt(center + boardWidth / 2);
-  const corner = (point, y, texU, texV) => mesh.addVertex(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
+  const corner = (point: number[], y: number, texU: number, texV: number) => mesh.addVertex(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
   mesh.quad(
     corner(start, baseY, slot.left, slot.top + ROW_HEIGHT - 1),
     corner(end, baseY, slot.left + slot.width, slot.top + ROW_HEIGHT - 1),

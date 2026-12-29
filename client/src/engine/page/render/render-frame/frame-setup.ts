@@ -17,7 +17,7 @@ import { farShaderDistances } from '../draw-pass.ts';
 import { renderFrameState, gpuProfiler } from '../render-frame.ts';
 
 /** выбирает, где считать цвет: сразу в материалах или постобработкой, и как далеко идут простые шейдеры */
-export const chooseInlineGrade = (dt) => {
+export const chooseInlineGrade = (dt: number) => {
   const canInline = canUseInlineGrade();
   if (canInline != postProcessingState.usesInlineGrade) {
     postProcessingState.usesInlineGrade = canInline;

@@ -3,10 +3,10 @@ import { clamp } from './math.ts';
 
 export const STILL = 0.1;
 
-const bend = (value) => Math.max(0, value);
-const runShare = (pace) => clamp((pace - 1.6) / 3, 0, 1);
+const bend = (value: number) => Math.max(0, value);
+const runShare = (pace: number) => clamp((pace - 1.6) / 3, 0, 1);
 
-export const legs = (phase, pace) => {
+export const legs = (phase: number, pace: number) => {
   const run = runShare(pace);
   const swing = pace < STILL ? 0 : 20 + 20 * run;
   const lift = pace < STILL ? 0 : 26 + 52 * run;

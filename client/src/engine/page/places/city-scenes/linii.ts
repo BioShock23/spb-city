@@ -194,14 +194,14 @@ export const liniiScene = {
       leftGrip: handPoses.grip(1, [0.25, 1.12, 0.27], [0.1, 1, 0.22], [-1, 0, 0.1]),
     };
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 26);
         const time = Math.max(0, sceneTime);
         const sidewalkX = 2.7;
         const cycle = time % 13;
         const direction = time < 13 ? 1 : -1;
-        const routeFor = (side) => [
+        const routeFor = (side: number) => [
           [0, side * sidewalkX * direction, 0.4, side * 50 * direction],
           [5.4, side * sidewalkX * direction, 0.4, side * 50 * direction],
           [6.9, side * direction * 1.2, side > 0 ? 1.5 : 0.15],
@@ -213,7 +213,7 @@ export const liniiScene = {
           ...namedPoses.relax,
           ...phoneToEar,
         };
-        const gestureGrip = (lift) => handPoses.shiftGrip(handPoses.toLeftHand(handPoses.shrugHand), 0.02, 0.07 * lift, 0);
+        const gestureGrip = (lift: number) => handPoses.shiftGrip(handPoses.toLeftHand(handPoses.shrugHand), 0.02, 0.07 * lift, 0);
         walkRoute(
           boyfriend,
           cycle,

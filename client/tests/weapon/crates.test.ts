@@ -11,10 +11,10 @@ const KINDS = ['aa12', 'apc9', 'barrett', 'beretta', 'mp9', 'mrad', 'rifle', 'sc
 const MESHES = Object.fromEntries(KINDS.map((name) => [name, () => Array(9 * 3).fill(0)]));
 const CELL = { column: 2001, row: 1999 };
 
-const setUp = (overrides) => {
+const setUp = (overrides?) => {
   const game = createGame(overrides);
   const crates = createCrates(game, MESHES);
-  const wait = (from, frames = 30) => {
+  const wait = (from: number, frames = 30) => {
     for (let i = 0; i < frames; i++) crates.step(from + i);
   };
   return { game, crates, wait };
@@ -52,7 +52,7 @@ test('PlaceCrate_ManyCells_HoldEveryWeaponAndSnipersRarely', () => {
   const weapons = cellsAround(0, 0, 10).map((cell) => placeCrate(game, cell).weapon);
 
   // Assert
-  const share = (name) => weapons.filter((found) => found === name).length / weapons.length;
+  const share = (name: string) => weapons.filter((found: string) => found === name).length / weapons.length;
   assert.deepEqual([...new Set(weapons)].sort(), KINDS);
   assert.ok(['mrad', 'barrett'].every((name) => share(name) < share('rifle') / 2));
 });

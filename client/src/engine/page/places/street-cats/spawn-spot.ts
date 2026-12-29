@@ -5,17 +5,17 @@ import { clamp } from '../../../shared/math/scalar.ts';
 import { CAT_CELL_SIZE } from './constants.ts';
 import { rayDistance } from './surroundings.ts';
 
-const offsetPoint = (x, y, angle, sideways, forward) => [
+const offsetPoint = (x: number, y: number, angle: number, sideways: number, forward: number) => [
   x + sideways * Math.cos(angle) + forward * Math.sin(angle),
   y - (-sideways * Math.sin(angle) + forward * Math.cos(angle)),
 ];
 
 /** клетка города: её границы, случайные числа и вещи на ней */
-const createCell = (cellX, cellY, detail) => {
-  const random = (salt) => hash01(cellX * 73 + salt * 19, cellY * 131 - salt * 7);
+const createCell = (cellX: number, cellY: number, detail) => {
+  const random = (salt: number) => hash01(cellX * 73 + salt * 19, cellY * 131 - salt * 7);
   const minX = cellX * CAT_CELL_SIZE;
   const minY = cellY * CAT_CELL_SIZE;
-  const isInCell = (x, y) => x >= minX && x < minX + CAT_CELL_SIZE && y >= minY && y < minY + CAT_CELL_SIZE;
+  const isInCell = (x: number, y: number) => x >= minX && x < minX + CAT_CELL_SIZE && y >= minY && y < minY + CAT_CELL_SIZE;
   const makeSpot = (x, y, z, yaw, kind) => ({
     x,
     y,
@@ -27,7 +27,7 @@ const createCell = (cellX, cellY, detail) => {
     scale: 1.05 + 0.25 * random(7),
   });
   const instances = detail.inst || {};
-  const forEachInstance = (type, visit) => {
+  const forEachInstance = (type: number, visit) => {
     const list = instances[type];
     if (list) {
       for (let i = 0; i < list.length; i += 8) {
@@ -43,7 +43,7 @@ const createCell = (cellX, cellY, detail) => {
 };
 
 const addBenches = (perches, { cellX, cellY, random, makeSpot, forEachInstance }) => {
-  forEachInstance('bench', (x, y, height, angle, i) => {
+  forEachInstance('bench', (x: number, y: number, height: number, angle: number, i: number) => {
     if (hash01(i, cellX + cellY) < 0.3) {
       perches.push(() => {
         const point = offsetPoint(x, y, angle, (random(5) - 0.5) * 1.1, -0.02);
@@ -61,7 +61,7 @@ const addBenches = (perches, { cellX, cellY, random, makeSpot, forEachInstance }
 
 /** козырёк подъезда, лавка рядом или крыльцо */
 const addPorches = (perches, { cellX, cellY, random, makeSpot, forEachInstance }) => {
-  forEachInstance('porch', (x, y, height, angle, i) => {
+  forEachInstance('porch', (x: number, y: number, height: number, angle: number, i: number) => {
     const choice = hash01(i * 3, cellX - cellY);
     if (choice < 0.34) {
       perches.push(() => {
@@ -114,7 +114,7 @@ const addParkedCar = (perches, { detail, random, isInCell, makeSpot }) => {
   }
 };
 
-const findNearestWall = (walls, x, y) => {
+const findNearestWall = (walls, x: number, y: number) => {
   let bestDistance = 16;
   let bestWall = null;
   for (const wall of walls) {
@@ -134,7 +134,7 @@ const findNearestWall = (walls, x, y) => {
 };
 
 /** сколько из двенадцати направлений упирается в стену: много значит двор */
-const countWallsAround = (walls, x, y) => {
+const countWallsAround = (walls, x: number, y: number) => {
   let hits = 0;
   for (let i = 0; i < 12; i++) {
     if (rayDistance(walls, x, y, i * 0.5236, 56) < 55) {
@@ -158,7 +158,7 @@ export function createSpotFinder({ details, isInBuilding, surroundings }) {
       spot.kind = 'sit';
     }
   };
-  const sendHunting = (spot, normalX, normalY, outward) => {
+  const sendHunting = (spot, normalX: number, normalY: number, outward: number) => {
     const preyX = spot.x + normalX * 4.6;
     const preyY = spot.y + normalY * 4.6;
     if (isPathClear(spot.x, spot.y, preyX, preyY) && roadClearance(preyX, preyY) > 1.5) {
@@ -222,7 +222,7 @@ export function createSpotFinder({ details, isInBuilding, surroundings }) {
     }
     return 0;
   };
-  return function spawnSpot(cellX, cellY) {
+  return function spawnSpot(cellX: number, cellY: number) {
     const centerX = cellX * CAT_CELL_SIZE + CAT_CELL_SIZE / 2;
     const centerY = cellY * CAT_CELL_SIZE + CAT_CELL_SIZE / 2;
     const walls = wallsAround(centerX, centerY, 58);

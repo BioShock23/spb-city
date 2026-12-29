@@ -12,7 +12,7 @@ export const createCockpitMesh = () => ({
   partTransform: null,
 });
 
-export function setPaint(mesh, color, material) {
+export function setPaint(mesh, color: number[], material: number) {
   mesh.paintColor = color;
   mesh.materialId = material;
 }

@@ -70,7 +70,7 @@ export const handOptionIds = {
 };
 
 /** общее для частей кисти: где она, чем покрыта, к какой кости привязана */
-const describeHand = (side, person) => {
+const describeHand = (side: number, person) => {
   const handBone = side > 0 ? 20 : 21;
   const bones = [handBone, handBone, 0];
   const colorSlot = person.glove ? bodyColorSlot.glove : bodyColorSlot.skin;
@@ -81,7 +81,7 @@ const describeHand = (side, person) => {
 };
 
 /** кисть издалека: сжатая или раскрытая, без пальцев */
-function addSimpleHand(builder, side, person) {
+function addSimpleHand(builder, side: number, person) {
   const { bones, colorSlot, material, x } = describeHand(side, person);
   if (person[side > 0 ? 'leftHandPose' : 'rightHandPose'] == 1) {
     builder.skin(
@@ -150,7 +150,7 @@ function addPalm(builder, hand) {
 }
 
 /** пальцы в одной из поз handPoses; option помечает вершины, чтобы толпа выбирала позу без новой сетки */
-function addPosedHand(builder, hand, poseIndex, option) {
+function addPosedHand(builder, hand, poseIndex: number, option: number) {
   const { side, bones, colorSlot, material, x, handScale } = hand;
   const previousOption = builder.optionId;
   builder.optionId = option;
@@ -212,7 +212,7 @@ function addPosedHand(builder, hand, poseIndex, option) {
 }
 
 /** кисть или варежка с пальцами в нужной позе */
-export function addHand(builder, side, person, isLowDetail) {
+export function addHand(builder: SkinMeshBuilder, side: number, person, isLowDetail: boolean) {
   if (isLowDetail) {
     addSimpleHand(builder, side, person);
     return;

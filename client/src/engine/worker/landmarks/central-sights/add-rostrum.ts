@@ -1,11 +1,11 @@
 // @ts-nocheck
 /** нос корабля для ростральной колонны */
-export function addRostrum(builder, y, scale, color) {
+export function addRostrum(builder, y: number, scale: number, color: number[]) {
   const levels = [1.2, 2.1, 2.9, 3.6, 4.1, 4.35];
   const halfWidths = [0.86, 0.86, 0.74, 0.48, 0.2, 0.04];
   const backOffsets = [-0.72, -0.74, -0.62, -0.36, 0, 0.4];
   const frontOffsets = [0.42, 0.46, 0.56, 0.78, 1.08, 1.4];
-  const hullPoint = (level, side, ringIndex) => {
+  const hullPoint = (level: number, side: number, ringIndex: number) => {
     const ring = [
       [0.06, 0],
       [0.62, 0.22],

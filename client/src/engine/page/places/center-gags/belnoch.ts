@@ -207,7 +207,7 @@ export const belnochScene = {
     const foilXs = [-1.24, 0, 1.24];
     const foilTimes = [4, 6.4, 8.8];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 27);
         const time = Math.max(0, clock);
         const isAsleep = time > 9.6 && time < 15.6;

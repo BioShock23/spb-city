@@ -7,10 +7,10 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 const windowGlass = [52, 64, 68];
 
 /** стеклянный четырёхугольник, развёрнутый наружу */
-const addGlazedQuad = (mesh, corners, outward, uvScale = 2, color = windowGlass, alpha = 255) => {
+const addGlazedQuad = (mesh, corners, outward: number[], uvScale = 2, color = windowGlass, alpha = 255) => {
   let [a, b, c, d] = corners;
-  const edgeB = b.map((coord, axis) => coord - a[axis]);
-  const edgeD = d.map((coord, axis) => coord - a[axis]);
+  const edgeB = b.map((coord: number, axis: number) => coord - a[axis]);
+  const edgeD = d.map((coord: number, axis: number) => coord - a[axis]);
   let normal = [
     edgeB[1] * edgeD[2] - edgeB[2] * edgeD[1],
     edgeB[2] * edgeD[0] - edgeB[0] * edgeD[2],

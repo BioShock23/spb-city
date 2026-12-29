@@ -26,7 +26,7 @@ export const takeInHands = (stance, weapon) =>
 export const poseOf = (weapon, reload) =>
   reload ? reload.pose(reload.time) : { gun: { shift: REST, turn: REST }, hand: { shift: weapon.hand, turn: REST }, magazine: weapon.pump ? 'none' : 'fitted' };
 
-export const followPose = (stance, { gun, hand }, dt) => {
+export const followPose = (stance, { gun, hand }, dt: number) => {
   stance.slide *= Math.exp(-dt * 24);
   stance.tilt = mix(stance.tilt, gun.turn, approach(dt, 24));
   stance.lift = mix(stance.lift, gun.shift, approach(dt, 24));
@@ -37,7 +37,7 @@ export const followPose = (stance, { gun, hand }, dt) => {
 };
 
 /** Уводит взгляд вверх после выстрелов и возвращает на 60 % назад. Отдаёт новый наклон взгляда. */
-export const climbView = (stance, pitch, dt) => {
+export const climbView = (stance, pitch: number, dt: number) => {
   const rise = stance.rise * approach(dt, 45);
   const settle = stance.climb * approach(dt, 7);
   stance.rise -= rise;
@@ -46,24 +46,24 @@ export const climbView = (stance, pitch, dt) => {
 };
 
 /** Качает оружие вслед за поворотом взгляда. Отдаёт скорость игрока, м/с. */
-export const followPlayer = (stance, { yaw, pitch, x, y }, dt) => {
+export const followPlayer = (stance, { yaw, pitch, x, y }, dt: number) => {
   const look = [yaw, pitch];
-  stance.sway = stance.sway.map((value, i) =>
+  stance.sway = stance.sway.map((value: number, i: number) =>
     clamp(value * Math.exp(-dt * 9) + clamp(look[i] - stance.look[i], -0.2, 0.2) * 0.12, -SWAY_LIMIT, SWAY_LIMIT));
   const walked = min(1, hypot(x - stance.position[0], y - stance.position[1]));
   Object.assign(stance, { look, position: [x, y] });
   return walked / dt || 0;
 };
 
-const bob = (phase, strength) => [sin(phase * 2) * 0.007 * strength, -abs(cos(phase * 2)) * 0.008 * strength];
+const bob = (phase: number, strength: number) => [sin(phase * 2) * 0.007 * strength, -abs(cos(phase * 2)) * 0.008 * strength];
 
 /** Отдача крутит оружие вокруг кисти, при прицеливании вокруг прицела. */
-const kick = ({ offset, turn: steady }, recoil, { sight, kick: aimedKick }, aim) => {
+const kick = ({ offset, turn: steady }, recoil, { sight, kick: aimedKick }, aim: number) => {
   const strength = 1 + (aimedKick - 1) * aim;
   const pivot = mix(recoil.pivot, sight, aim);
-  const turn = recoil.turn().map((value, i) => value * strength + steady[i]);
+  const turn = recoil.turn().map((value: number, i: number) => value * strength + steady[i]);
   const [before, after] = [steady, turn].map((angles) => rotate(pivot, angles));
-  return { turn, offset: recoil.shift().map((value, i) => offset[i] + value * strength + before[i] - after[i]) };
+  return { turn, offset: recoil.shift().map((value: number, i: number) => offset[i] + value * strength + before[i] - after[i]) };
 };
 
 /** Место оружия в осях камеры: carried с учётом бега, у глаза при aim равном 1. */
@@ -83,5 +83,5 @@ export const holdWeapon = (stance, { view, carried, recoil, aim, carry, breadth,
 };
 
 /** Углы камеры с отдачей, бегом и наклоном при перезарядке. */
-export const shakeView = (angles, { tilt }, recoilTurn, jolt, aim) =>
-  angles.map((value, i) => value + jolt[i] + recoilTurn[i] * (1 - 0.35 * aim) + tilt[i] * RELOAD_LOOK[i]);
+export const shakeView = (angles, { tilt }, recoilTurn: number[], jolt: number[], aim: number) =>
+  angles.map((value: number, i: number) => value + jolt[i] + recoilTurn[i] * (1 - 0.35 * aim) + tilt[i] * RELOAD_LOOK[i]);

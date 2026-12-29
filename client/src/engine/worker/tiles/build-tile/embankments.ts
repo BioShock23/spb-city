@@ -37,7 +37,7 @@ export function addLand(ponds, pondPaths, landMesh) {
           holes: [],
         },
       ]) {
-    triangulatePolygon(landMesh, polygon, (x, y) => landMesh.addVertex(x, 0, -y, 12, 0, 1, 0, 128, 128, 128, x, y));
+    triangulatePolygon(landMesh, polygon, (x, y: number) => landMesh.addVertex(x, 0, -y, 12, 0, 1, 0, 128, 128, 128, x, y));
   }
 }
 
@@ -85,7 +85,7 @@ export function addEmbankments({ ponds, originX, originY, groundMesh, tile, para
       const ny = (bx - ax) / edgeLength;
       const waterNormal = [nx, 0, -ny];
       const graniteColor = [168, 140, 130];
-      const bankVertex = (x, y, height, material, normal, color, texU, texV) =>
+      const bankVertex = (x, y: number, height, material, normal, color, texU, texV) =>
         groundMesh.addVertex(x, height, -y, material, ...normal, ...color, texU, texV);
       if (bankKind == 1) {
         addGrassSlope({ nx, ny, groundMesh, bankVertex, ax, ay, bx, by, edgeLength, pond, next, pointCount, points, originX, originY });

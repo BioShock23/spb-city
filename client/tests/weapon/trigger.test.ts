@@ -8,13 +8,13 @@ import { beginReload, createTrigger, pull, release, step, take } from '../../src
 
 const FRAME = 1 / 60;
 
-const holding = (name, store = {}) => {
+const holding = (name: string, store = {}) => {
   const weapon = WEAPONS[name];
   const rounds = { loaded: weapon.capacity, reserve: weapon.reserve, ...store };
   const state = createTrigger();
   take(state, name, weapon, rounds);
   state.cooldown = 0;
-  const run = (seconds, ready = true) =>
+  const run = (seconds: number, ready = true) =>
     Array.from({ length: Math.round(seconds / FRAME) }, () => step(state, weapon, rounds, FRAME, ready)).flat();
   return { state, weapon, rounds, run, pull: () => pull(state, weapon, rounds) };
 };
@@ -30,12 +30,12 @@ for (const [name, shots] of [['pistol', 1], ['shotgun', 1], ['rifle', 12]])
     const events = gun.run(1);
 
     // Assert
-    assert.equal(names(events).filter((event) => event === 'shot').length, shots);
+    assert.equal(names(events).filter((event: string) => event === 'shot').length, shots);
   });
 
 test('Step_RifleOnSlowAndFastScreens_ShootsAtTheSamePace', () => {
   // Arrange
-  const shotsAt = (rate) => {
+  const shotsAt = (rate: number) => {
     const [state, rounds] = [createTrigger(), { loaded: 100, reserve: 0 }];
     take(state, 'rifle', WEAPONS.rifle, rounds);
     Object.assign(state, { cooldown: 0, trigger: true });

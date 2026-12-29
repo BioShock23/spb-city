@@ -313,7 +313,7 @@ export const wizardScene = {
       );
     }
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 22;
         let boardX = -9;
         let boardZ = 0.9;

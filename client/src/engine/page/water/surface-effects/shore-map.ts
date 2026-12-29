@@ -6,7 +6,7 @@ import { clearTarget, makeByteTarget, makeSingleMeshScene } from './pass-targets
 import { flowAt } from './river-flow.ts';
 import { SHORE_REACH, SHORE_SPAN, createShoreQuads } from './shore-quads.ts';
 
-const findTilesAround = (centerX, centerY) => {
+const findTilesAround = (centerX: number, centerY: number) => {
   const tileKeys = new Set();
   for (let j = -2; j < 3; j++) {
     for (let i = -2; i < 3; i++) {
@@ -16,7 +16,7 @@ const findTilesAround = (centerX, centerY) => {
   return tileKeys;
 };
 
-const isOnTileEdge = (a, b, edge) => Math.abs(a - edge) < 0.35 && Math.abs(b - edge) < 0.35;
+const isOnTileEdge = (a: number, b: number, edge: number) => Math.abs(a - edge) < 0.35 && Math.abs(b - edge) < 0.35;
 
 /** берега рек и каналов в клетке, без разрезов по её границам */
 const addWaterEdges = ({ addShoreSegment }, city, tileKey) => {
@@ -44,7 +44,7 @@ const addWaterEdges = ({ addShoreSegment }, city, tileKey) => {
 };
 
 /** след течения за опорой моста: возвращает его начало, направление и полуширину */
-const addPierWake = ({ addQuad }, [x, y, axisX, axisY, halfA, halfB], flow) => {
+const addPierWake = ({ addQuad }, [x, y, axisX, axisY, halfA, halfB], flow: number[]) => {
   const isBLonger = halfB >= halfA;
   const halfLong = isBLonger ? halfB : halfA;
   const halfShort = isBLonger ? halfA : halfB;
@@ -56,7 +56,7 @@ const addPierWake = ({ addQuad }, [x, y, axisX, axisY, halfA, halfB], flow) => {
   }
   const startX = x - dirX * halfLong;
   const startY = y - dirY * halfLong;
-  const toWorld = (along, across) => [startX + dirX * along - dirY * across, startY + dirY * along + dirX * across];
+  const toWorld = (along: number, across: number) => [startX + dirX * along - dirY * across, startY + dirY * along + dirX * across];
   const spread = halfShort + 14;
   const tailLength = halfLong * 2 + 46;
   addQuad(
@@ -68,7 +68,7 @@ const addPierWake = ({ addQuad }, [x, y, axisX, axisY, halfA, halfB], flow) => {
 };
 
 /** в наводнение берегом становятся и стены домов */
-const addFloodedBuildings = ({ addShoreSegment }, buildings, tileKeys, centerX, centerY) => {
+const addFloodedBuildings = ({ addShoreSegment }, buildings, tileKeys, centerX: number, centerY: number) => {
   const BUILDING_RADIUS = 330;
   for (const tileKey of tileKeys) {
     const firstBuilding = buildings.firstInTile[tileKey];
@@ -100,7 +100,7 @@ export function createShoreMap({ city, player, renderer, uniforms, shoreMaterial
   const pierWakes = [];
   let shoreTarget = null;
   let shoreCenter = null;
-  const addPiers = (quads, centerX, centerY) => {
+  const addPiers = (quads, centerX: number, centerY: number) => {
     pierWakes.length = 0;
     for (const pier of waterObstacles.all) {
       const [x, y] = pier;
@@ -114,7 +114,7 @@ export function createShoreMap({ city, player, renderer, uniforms, shoreMaterial
       }
     }
   };
-  const collectShores = (centerX, centerY, isFlooded) => {
+  const collectShores = (centerX: number, centerY: number, isFlooded: boolean) => {
     const quads = createShoreQuads(centerX, centerY);
     const tileKeys = findTilesAround(centerX, centerY);
     for (const tileKey of tileKeys) {

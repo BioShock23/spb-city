@@ -84,7 +84,7 @@ export function addBuildings({
         addSoffit(mesh, polygons, wallFrom, canopy.kind ? [150, 152, 152] : [226, 228, 226]);
         if (buildings.roofShape[buildingIndex] < 2) {
           for (const polygon of polygons) {
-            triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, wallTo, -y, 9, 0, 1, 0, 150, 154, 156));
+            triangulatePolygon(mesh, polygon, (x, y: number) => mesh.addVertex(x, wallTo, -y, 9, 0, 1, 0, 150, 154, 156));
           }
           continue;
         }

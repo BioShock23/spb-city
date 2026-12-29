@@ -8,8 +8,8 @@ function addCollar(
   builder,
   outfit,
   surface,
-  colorSlot,
-  material,
+  colorSlot: number,
+  material: number,
   {
     baseY = 1.505,
     height: collarHeight = 0.036,
@@ -65,7 +65,7 @@ function addCollar(
 }
 
 /** ворот издалека */
-export function addSimpleCollar(builder, outfit, surface) {
+export function addSimpleCollar(builder: SkinMeshBuilder, outfit, surface) {
   const { wear, topSlot } = outfit;
   const { makeTorsoRing } = surface;
   if (wear != 'tee' && wear != 'skin') {
@@ -79,7 +79,7 @@ export function addSimpleCollar(builder, outfit, surface) {
 }
 
 /** круглый вырез футболки и свитера */
-export function addRoundNeck(builder, outfit, surface) {
+export function addRoundNeck(builder: SkinMeshBuilder, outfit, surface) {
   const { sides, wear, thickness, topMaterial, topSlot } = outfit;
   const { getRingAngle, getCollarY, getSurfacePoint } = surface;
   const isKnit = wear == 'knit';
@@ -150,7 +150,7 @@ function addShirtAndJacketCollars(builder, outfit, surface) {
 }
 
 /** отложные воротники рубашки, пиджака и пальто */
-export function addFoldedCollars(builder, outfit, surface) {
+export function addFoldedCollars(builder: SkinMeshBuilder, outfit, surface) {
   const { person, wear, thickness, topSlot, coatKind } = outfit;
   if (wear == 'plaid') {
     addCollar(builder, outfit, surface, topSlot, bodyMaterial.plaid, {
@@ -179,7 +179,7 @@ export function addFoldedCollars(builder, outfit, surface) {
 }
 
 /** воротник-стойка куртки и пуховика */
-export function addStandCollar(builder, outfit, surface) {
+export function addStandCollar(builder: SkinMeshBuilder, outfit, surface) {
   const { person, sides, wear, thickness, topSlot } = outfit;
   const { getRingAngle, getSurfacePoint } = surface;
   const isPuffer = wear == 'puff';

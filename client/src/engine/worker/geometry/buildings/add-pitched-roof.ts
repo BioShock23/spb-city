@@ -10,17 +10,17 @@ import { POSITION_SCALE } from '../../tiles/tile-geometry.ts';
 export function addPitchedRoof(
   mesh,
   roofPaths,
-  buildingIndex,
-  style,
-  eaveY,
-  roofRise,
-  roofColor,
-  originX,
-  originY,
-  chimneyList,
-  dormerList,
+  buildingIndex: number,
+  style: number,
+  eaveY: number,
+  roofRise: number,
+  roofColor: number[],
+  originX: number,
+  originY: number,
+  chimneyList: number[],
+  dormerList: number[],
   firewallEdges,
-  firewallColor,
+  firewallColor: number[],
 ) {
   const firstIndex = mesh.indices.length;
   const firstVertex = mesh.vertexCount;
@@ -42,15 +42,15 @@ export function addPitchedRoof(
     : [2.3, 4.4, 6.6].map((inset) => [inset, Math.min(roofRise || 9, inset * pitch)]);
   const extensions = [];
   const edges = [];
-  roofPaths.forEach((ring, ringIndex) => {
+  roofPaths.forEach((ring, ringIndex: number) => {
     const pointCount = ring.length;
-    const edgeDirection = (i) => {
+    const edgeDirection = (i: number) => {
       const start = ring[(i + pointCount) % pointCount];
       const end = ring[(i + 1 + pointCount) % pointCount];
       const edgeLength = vectorLength(end.X - start.X, end.Y - start.Y) || 1;
       return [(end.X - start.X) / edgeLength, (end.Y - start.Y) / edgeLength];
     };
-    const isFirewall = (i) => firewallEdges && firewallEdges[ringIndex] && firewallEdges[ringIndex][(i + pointCount) % pointCount];
+    const isFirewall = (i: number) => firewallEdges && firewallEdges[ringIndex] && firewallEdges[ringIndex][(i + pointCount) % pointCount];
     const reach = 900;
     const addExtension = (corners) =>
       extensions.push(
@@ -111,11 +111,11 @@ export function addPitchedRoof(
     lowerRise = rise;
   }
   for (const polygon of clipToPolygons(1, lowerPaths, [])) {
-    triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, eaveY + lowerRise, -y, 3, 0, 1, 0, ...roofColor, x % 1000, y % 1000));
+    triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, eaveY + lowerRise, -y, 3, 0, 1, 0, ...roofColor, x % 1000, y % 1000));
   }
   const endIndex = mesh.indices.length;
   const edgeUse = new Map();
-  const pointKey = (vertex) => mesh.positions[vertex * 4] + ',' + mesh.positions[vertex * 4 + 2];
+  const pointKey = (vertex: number) => mesh.positions[vertex * 4] + ',' + mesh.positions[vertex * 4 + 2];
   const wallColor = firewallColor || [196, 182, 158];
   for (let i = firstVertex; i < mesh.vertexCount; i++) {
     mesh.colors[i * 4 + 3] = 240;
@@ -137,7 +137,7 @@ export function addPitchedRoof(
     if (!openEdge) {
       continue;
     }
-    const [pointA, pointB, pointC] = openEdge.map((vertex) => [
+    const [pointA, pointB, pointC] = openEdge.map((vertex: number) => [
       mesh.positions[vertex * 4] / POSITION_SCALE,
       mesh.positions[vertex * 4 + 1] / POSITION_SCALE,
       mesh.positions[vertex * 4 + 2] / POSITION_SCALE,
@@ -179,7 +179,7 @@ export function addPitchedRoof(
   if (!dormerList || eaveY < 5) {
     return;
   }
-  const roofHeightAt = (x, y) => {
+  const roofHeightAt = (x: number, y: number) => {
     const z = -y;
     for (let i = firstIndex; i < endIndex; i += 3) {
       const ia = mesh.indices.a[i] * 4;
@@ -207,9 +207,9 @@ export function addPitchedRoof(
     }
     return -99;
   };
-  const occupied = [];
-  const isClear = (x, y, radius) => occupied.every((spot) => vectorLength(spot[0] - x, spot[1] - y) > radius);
-  const placeChimney = (x, y, dirX, dirY, chimneyKind) => {
+  const occupied: number[][] = [];
+  const isClear = (x: number, y: number, radius: number) => occupied.every((spot) => vectorLength(spot[0] - x, spot[1] - y) > radius);
+  const placeChimney = (x: number, y: number, dirX: number, dirY: number, chimneyKind: number) => {
     const halfLength = chimneyKind == 1 ? 1.1 : 0.6;
     let lowest = 99;
     let highest = -99;

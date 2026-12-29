@@ -44,7 +44,7 @@ export function boardTram(tram) {
 }
 
 /** высаживает игрока на свободное место рядом */
-export function leaveTram(isLastStop) {
+export function leaveTram(isLastStop?) {
   const tram = riddenTram;
   riddenTram = null;
   if (tram) {

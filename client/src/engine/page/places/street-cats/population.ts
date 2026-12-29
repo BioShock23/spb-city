@@ -21,7 +21,7 @@ export const createLiveCat = (spot) => ({
 export function createCatPopulation({ player, getQuality }) {
   const cellSpots = new Map();
   const liveCats = new Map();
-  const cellKey = (cellX, cellY) => cellX * 20011 + cellY;
+  const cellKey = (cellX: number, cellY: number) => cellX * 20011 + cellY;
   const population = {
     cellSpots,
     liveCats,

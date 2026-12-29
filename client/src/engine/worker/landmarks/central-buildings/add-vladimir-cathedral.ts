@@ -4,12 +4,12 @@ import { addBalustrade, addColumn, addPediment, addWindow, archOutline } from '.
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 
 /** пятиглавый жёлтый собор с колокольней, вероятно Владимирский */
-export function addVladimirCathedral(mesh, unused) {
+export function addVladimirCathedral(mesh, unused?) {
   const facadeYellow = [236, 208, 136];
   const domeDark = [66, 62, 62];
   const cathedralCenter = [1813.5, -1208.9];
   const cathedralTurn = 143.3;
-  const placeFacade = (x, z, turn = 0) => {
+  const placeFacade = (x: number, z: number, turn = 0) => {
     mesh.at(...cathedralCenter, cathedralTurn);
     const world = mesh.w(x, z);
     mesh.at(world[0], -world[1], cathedralTurn + turn);
@@ -84,7 +84,7 @@ export function addVladimirCathedral(mesh, unused) {
       addMedallion(mesh, i * 1.3, 18.9, faceDistance + 1.02, 0.7, 1.5 - Math.abs(i) * 0.22, ivoryWhite, 0.2, 8);
     }
   }
-  const addDrum = (x, z, radius, drumHeight, baseY = 17.2) => {
+  const addDrum = (x: number, z: number, radius: number, drumHeight: number, baseY = 17.2) => {
     mesh.lathe(
       x,
       baseY,

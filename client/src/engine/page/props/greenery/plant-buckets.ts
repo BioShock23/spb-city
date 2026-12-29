@@ -1,5 +1,5 @@
 // @ts-nocheck
-const createBucket = (kind, lodLevel) => ({
+const createBucket = (kind: number, lodLevel: number) => ({
   kind,
   lodLevel,
   plantCount: 0,
@@ -25,7 +25,7 @@ export function createPlantBuckets() {
 }
 
 /** расширяет корзину, сохраняя записанные растения */
-export const ensureCapacity = (bucket, needed) => {
+export const ensureCapacity = (bucket, needed: number) => {
   if (needed <= bucket.cap) {
     return;
   }

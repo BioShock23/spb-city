@@ -1,20 +1,20 @@
 // @ts-nocheck
 import { metroLines, metroTransfers } from '../metro-data.ts';
 
-const validStep = (metro, delta) => (metroLines[metro.lineIndex][metro.stationIndex + delta] ? delta : -delta);
+const validStep = (metro, delta: number) => (metroLines[metro.lineIndex][metro.stationIndex + delta] ? delta : -delta);
 
 /** на сколько станций по списку линии сдвинется поезд с этой стороны платформы */
-export const stepForTrain = (metro, side) => validStep(metro, side * metro.lineDirection);
+export const stepForTrain = (metro, side: number) => validStep(metro, side * metro.lineDirection);
 
-export const nextStationName = (metro, side) => metroLines[metro.lineIndex][metro.stationIndex + stepForTrain(metro, side)];
+export const nextStationName = (metro, side: number) => metroLines[metro.lineIndex][metro.stationIndex + stepForTrain(metro, side)];
 
-export const terminusName = (metro, side) => {
+export const terminusName = (metro, side: number) => {
   const lineStations = metroLines[metro.lineIndex];
   return stepForTrain(metro, side) > 0 ? lineStations[lineStations.length - 1] : lineStations[0];
 };
 
 /** пересадки со станции: пары из имени и номера линии */
-export const transfersFrom = (stationName, lineIndex) => {
+export const transfersFrom = (stationName: string, lineIndex: number) => {
   const transfers = [];
   for (const transferGroup of metroTransfers) {
     const entries = transferGroup.map((entry) => entry.split('@'));

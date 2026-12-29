@@ -1,12 +1,12 @@
 // @ts-nocheck
 /** Элемент страницы: свойства, затем содержимое. Имена игроков попадают на страницу только как текст. */
-export const h = (tag, props = {}, ...children) => {
+export const h = (tag: string, props = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), props);
   element.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
   return element;
 };
 
-export const drawing = (className, svg) => h('i', { className, innerHTML: svg });
+export const drawing = (className: string, svg: string) => h('i', { className, innerHTML: svg });
 
 /** Кнопка с клавишей: на телефоне клавишу прячет стиль. */
 export const button = ({ label, key, main, press }) => {
@@ -19,7 +19,7 @@ export const button = ({ label, key, main, press }) => {
 };
 
 /** Место на странице, которое перерисовывается, только когда поменялись данные: иначе нажатие на кнопку терялось бы. */
-export const createSlot = (id, draw) => {
+export const createSlot = (id: string, draw) => {
   const root = h('div', { id, hidden: true });
   document.body.append(root);
   let shown = 'null';

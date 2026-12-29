@@ -58,7 +58,7 @@ export const createReinforcements = ({ game, state, fleet, navigator, onScreen }
   return {
     restart: () => (waiting = FIRST),
     replace: () => (waiting = max(waiting, REPLACEMENT - state.level * 0.8)),
-    step(dt) {
+    step(dt: number) {
       if (!state.level || game.mode !== 'car') {
         waiting = max(waiting, FIRST);
         return;

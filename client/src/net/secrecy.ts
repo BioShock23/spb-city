@@ -13,7 +13,7 @@ export const createSecrecy = ({ battle, peers }) => {
 
   const isOpen = () => !battle || watching || (phase !== 'flight' && phase !== 'fight');
 
-  const loud = (player, now) =>
+  const loud = (player, now: number) =>
     [...shots].flatMap(([id, at]) => {
       const place = now - at <= LOUD && peers.place(id);
       return place && Math.hypot(place.x - player.x, place.y - player.y) <= HEARD ? [{ id, x: place.x, y: place.y, loud: true }] : [];
@@ -34,6 +34,6 @@ export const createSecrecy = ({ battle, peers }) => {
       return isOpen();
     },
     /** Кого поставить на миникарту. */
-    marks: (player, now) => (isOpen() ? peers.marks().filter(({ mode }) => mode !== 'plane') : loud(player, now)),
+    marks: (player, now: number) => (isOpen() ? peers.marks().filter(({ mode }) => mode !== 'plane') : loud(player, now)),
   };
 };

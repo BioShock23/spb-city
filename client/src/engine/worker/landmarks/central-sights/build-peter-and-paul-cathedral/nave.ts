@@ -12,7 +12,7 @@ export const addNaveBody = (builder) => {
     .addPediment(4, 19, 0, 18, 3.4, 50, 15, yellow, Math.PI / 2)
     .box(31, 0, 0, 3, 17, 20, 15, yellow)
     .addPediment(31, 17, 0, 20, 5, 3, 15, white, Math.PI / 2);
-  const roofVertex = (vx, vy, vz, roofSide) => builder.addVertex(vx, vy, vz, 0, 0.95, roofSide * 0.3, 3, roofColor, vz, vx);
+  const roofVertex = (vx: number, vy: number, vz: number, roofSide: number) => builder.addVertex(vx, vy, vz, 0, 0.95, roofSide * 0.3, 3, roofColor, vz, vx);
   for (const side of [1, -1]) {
     const lowerSlope = [
       roofVertex(-22, 16, side * 15.2, side),
@@ -37,7 +37,7 @@ export const addNaveBody = (builder) => {
 };
 
 /** окна и пилястры вдоль боковых стен */
-export const addNaveWindows = (builder, naveOrigin) => {
+export const addNaveWindows = (builder, naveOrigin: number[]) => {
   for (const turn of [0, 180]) {
     builder.at(naveOrigin[0], -naveOrigin[1], baseYaw + turn);
     for (let i = 0; i < 8; i++) {

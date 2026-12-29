@@ -71,7 +71,7 @@ export function addNationalLibrary(mesh) {
       ...facadeStyle,
       wallHeight: 17.2,
       bayWidth: 7.6,
-      skip: (bayIndex, bayCount) => bayCount == 1,
+      skip: (bayIndex, bayCount: number) => bayCount == 1,
     },
   );
   alignToEdge(mesh, [1069.2, -577.4], [1057.2, -587.8]);

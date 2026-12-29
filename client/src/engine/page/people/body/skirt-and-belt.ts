@@ -4,7 +4,7 @@ import { bodyColorSlot, bodyMaterial, gaussianBump, smoothStep } from '../mesh-b
 import { collarBones, getTorsoBones, getTorsoPoint } from './torso-shape.ts';
 
 /** юбка со складками */
-export function addSkirt(builder, outfit, surface) {
+export function addSkirt(builder: SkinMeshBuilder, outfit, surface) {
   const { person, isLowDetail, sides, seed, coatKind, hemY, skirt, isTucked } = outfit;
   const { getRingAngle } = surface;
   const skirtBottomY = skirt == 2 ? 0.33 : 0.5;
@@ -50,7 +50,7 @@ export function addSkirt(builder, outfit, surface) {
     }),
     person.skirtc ? bodyColorSlot.belt : bodyColorSlot.top,
     skirtMaterial,
-    (point) =>
+    (point: number[]) =>
       point[1] > 0.97
         ? getTorsoBones(point)
         : [
@@ -62,7 +62,7 @@ export function addSkirt(builder, outfit, surface) {
 }
 
 /** пояс юбки поверх заправленного верха */
-export function addWaistband(builder, outfit, surface) {
+export function addWaistband(builder: SkinMeshBuilder, outfit, surface) {
   const { person } = outfit;
   const { makeTorsoRing } = surface;
   builder.skin(
@@ -82,7 +82,7 @@ export function addWaistband(builder, outfit, surface) {
 }
 
 /** ремень брюк */
-export function addBelt(builder, outfit, surface) {
+export function addBelt(builder: SkinMeshBuilder, outfit, surface) {
   const { thickness } = outfit;
   const { makeTorsoRing } = surface;
   builder.skin(

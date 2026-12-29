@@ -11,7 +11,7 @@ export function createUmbrellaUpdate({ context, umbrellas, view }) {
   const { getConditions, windSample: wind, units: walkers } = context;
   const sampleWind = context.wind;
   const { positions, normals } = view;
-  const swingUmbrella = (umbrella, carrier, dt) => {
+  const swingUmbrella = (umbrella, carrier, dt: number) => {
     const isUpright = carrier.rotation[4] > 0.7;
     umbrella.flipCooldown -= dt;
     if (isUpright) {
@@ -42,12 +42,12 @@ export function createUmbrellaUpdate({ context, umbrellas, view }) {
     umbrella.tiltX += umbrella.tiltSpeedX * dt;
     umbrella.tiltZ += (tiltTargetZ - umbrella.tiltZ) * Math.min(1, dt * 4);
   };
-  const writeUmbrella = (umbrella, carrier, time) => {
+  const writeUmbrella = (umbrella, carrier, time: number) => {
     const rotation = carrier.rotation;
     const openness = umbrella.openness * 0.5 + 0.5;
     const shaftHeight = 2.09;
     let offset = umbrella.firstVertex * 3;
-    const writeVertex = (x, y, z, nx, ny, nz) => {
+    const writeVertex = (x: number, y: number, z: number, nx: number, ny: number, nz: number) => {
       const bentX = x + umbrella.tiltX * (y - 1.1) * -1;
       const bentZ = z + umbrella.tiltZ * (y - 1.1) * -1;
       positions[offset] = rotation[0] * bentX + rotation[1] * y + rotation[2] * bentZ + carrier.x - view.originX;
@@ -80,12 +80,12 @@ export function createUmbrellaUpdate({ context, umbrellas, view }) {
       }
     }
   };
-  const animateUmbrella = (umbrella, carrier, dt, time) => {
+  const animateUmbrella = (umbrella, carrier, dt: number, time: number) => {
     sampleWind(carrier.x, -carrier.z, time);
     swingUmbrella(umbrella, carrier, dt);
     writeUmbrella(umbrella, carrier, time);
   };
-  const updateUmbrellas = (dt, time, isRich) => {
+  const updateUmbrellas = (dt: number, time: number, isRich) => {
     let isAnyVisible = false;
     let umbrellaIndex = 0;
     for (const walker of walkers) {

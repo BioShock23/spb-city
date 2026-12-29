@@ -48,7 +48,7 @@ export const pickupPointGag = {
     const stackLayers = 9;
     const boxCount = stackColumns * stackRows * stackLayers;
     const stackX = -0.9;
-    const seededNoise = (seed) => {
+    const seededNoise = (seed: number) => {
       const hashed = Math.sin(seed * 127.1 + 3.7) * 43758.5;
       return hashed - Math.floor(hashed);
     };
@@ -101,7 +101,7 @@ export const pickupPointGag = {
           }
         }),
     );
-    const stackSlot = (i) => {
+    const stackSlot = (i: number) => {
       const layer = (i / (stackColumns * stackRows)) | 0;
       const cell = i % (stackColumns * stackRows);
       return [
@@ -275,7 +275,7 @@ export const pickupPointGag = {
     const fireCue = createCueTrigger();
     const carryBoxPose = makeCarryBoxPose(0.44, 1.08, 0.42);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = warpLoopTime(time, 0.5, 1.6, 7.2, 36);
         const wobble = clock > 4.6 && clock < collapseTime ? 0.012 * Math.sin(clock * 37) * smoothStepPose(clock, 4.6, 6) : 0;
         parcelBoxes.forEach((box, i) => {
@@ -298,7 +298,7 @@ export const pickupPointGag = {
           const frame = framePosition | 0;
           const blend = framePosition - frame;
           const offset = frame * boxCount * 6 + i * 6;
-          const sampleChannel = (channel) =>
+          const sampleChannel = (channel: number) =>
             lerp(
               collapseFrames[offset + channel],
               collapseFrames[Math.min(collapseFrames.length - 6, offset + boxCount * 6) + channel],
@@ -394,7 +394,7 @@ export const pickupPointGag = {
         const parcelX = lerp(stackX - boxSize * 1.5 - 0.06, -1.72, pullOut);
         const parcelY = lerp(0.13, 0.3, pullOut);
         if (clock > 4.4 && clock < 6.8) {
-          const gripPoint = (offsetZ) => [parcelX - 0.05, parcelY + 0.02, lerp(0.08, 0.05, pullOut) + offsetZ];
+          const gripPoint = (offsetZ: number) => [parcelX - 0.05, parcelY + 0.02, lerp(0.08, 0.05, pullOut) + offsetZ];
           clerk.pose({
             ...clerk.currentPose,
             rightGrip: handPoses.to(clerk, gripPoint(0.25), [0.1, -0.3, 1], [1, 0, 0], [-1, 0.1, -0.4]),

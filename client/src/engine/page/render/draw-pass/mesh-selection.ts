@@ -34,7 +34,7 @@ export const sortKeys = new Float64Array(8192);
 export const drawnMeshes = [];
 
 /** нужен ли меш проходу: включён, отбрасывает тень или отражается, виден и не закрыт домами */
-const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile) => {
+const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile: number) => {
   if (
     !meshInfo.on ||
     meshInfo.up === 0 ||
@@ -189,7 +189,7 @@ const chooseMaterial = (meshInfo) => {
   return material;
 };
 
-const addMeshes = (candidates, isFromTile) => {
+const addMeshes = (candidates, isFromTile: number) => {
   for (const mesh of candidates) {
     const meshInfo = mesh.userData;
     const geometry = mesh.geometry;
@@ -219,7 +219,7 @@ const addMeshes = (candidates, isFromTile) => {
 };
 
 /** отбирает меши сцены и плиток для прохода с уже прочитанными плоскостями обзора */
-export function selectMeshes(pass, passCamera, cascadeIndex, shadowCasterFilter) {
+export function selectMeshes(pass: string, passCamera, cascadeIndex: number, shadowCasterFilter: number) {
   selection.pass = pass;
   selection.cascadeIndex = cascadeIndex;
   selection.shadowCasterFilter = shadowCasterFilter;

@@ -79,7 +79,7 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
       ? color
       : (shade * 7.9) % 1 < 0.45 && baseStyle == 0
         ? [166, 144, 126]
-        : color.map((channel, channelIndex) =>
+        : color.map((channel: number, channelIndex: number) =>
             Math.round(
               (channel * 0.25 +
                 ([204, 173, 120][channelIndex] * (1 - ((shade * 6.1) % 1)) + [184, 168, 148][channelIndex] * ((shade * 6.1) % 1)) * 0.75) *
@@ -100,7 +100,7 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
     : null;
   const coveredEdges = hasCoverCheck
     ? edgeCover.map((ringSpans) =>
-        ringSpans.map((spans) => spans.reduce((coveredShare, span) => coveredShare + (span[2] ? span[1] - span[0] : 0), 0) > 0.5),
+        ringSpans.map((spans) => spans.reduce((coveredShare: number, span: number[]) => coveredShare + (span[2] ? span[1] - span[0] : 0), 0) > 0.5),
       )
     : null;
   const turretEdge = hasCoverCheck ? findTurretCorner(buildingIndex, rings[0], eaveY - baseY, roadSegments, neighbourHeight) : -1;

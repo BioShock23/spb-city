@@ -2,7 +2,7 @@
 /** Двоичная куча: pop отдаёт самую дешёвую пару [цена, узел]. */
 export const createHeap = () => {
   const items = [];
-  const swap = (one, two) => ([items[one], items[two]] = [items[two], items[one]]);
+  const swap = (one: number, two: number) => ([items[one], items[two]] = [items[two], items[one]]);
 
   const sinkFirst = () => {
     for (let at = 0; ;) {
@@ -18,7 +18,7 @@ export const createHeap = () => {
     get size() {
       return items.length;
     },
-    push(cost, node) {
+    push(cost: number, node: number) {
       let at = items.push([cost, node]) - 1;
       while (at && items[(at - 1) >> 1][0] > items[at][0]) {
         const up = (at - 1) >> 1;

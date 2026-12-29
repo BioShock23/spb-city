@@ -29,7 +29,7 @@ export const tram3Scene = {
     const chrome = glossColor('#c9ced3', 0.1);
     const seatBlue = glossColor('#2f5bb7');
     const floorY = 0.45;
-    const seatXAt = (i) => -1.9 + i * 1.35;
+    const seatXAt = (i: number) => -1.9 + i * 1.35;
     const seatZ = -2.35;
     stage.mesh(
       {
@@ -41,7 +41,7 @@ export const tram3Scene = {
         painter.box(0.2, 0.28, 0, 9.4, floorY - 0.28, 2.3, tramDark);
         for (const bogieX of [-2.6, 2.9]) {
           for (const wheelOffset of [-0.55, 0.55]) {
-            const wheelRing = (z) => {
+            const wheelRing = (z: number) => {
               const ring = [];
               for (let i = 0; i < 14; i++) {
                 const angle = (i / 14) * 6.2832;
@@ -105,7 +105,7 @@ export const tram3Scene = {
       stage.solid(x, -1.7, 0.9);
     }
     const bagTextures = ['#c4121a', '#2f5bb7', '#1f7a4a', '#8b3fb0'].map((checkColor) =>
-      stage.paintTexture(96, 80, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(96, 80, (ctx, canvasWidth: number, canvasHeight: number) => {
         ctx.fillStyle = '#f4efe2';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.globalAlpha = 0.55;
@@ -211,10 +211,10 @@ export const tram3Scene = {
       [2.2, -3.8, aisleZ],
       [6.4, seatXAt(4) - 0.1, aisleZ],
     ];
-    const bagPlaceTime = (i) => 2.75 + i * 0.95;
+    const bagPlaceTime = (i: number) => 2.75 + i * 0.95;
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const cycleTime = Math.max(0, time) % 19;
         const isCycleEnd = cycleTime > 18;
         let fromPoint = grandmaRoute[0];

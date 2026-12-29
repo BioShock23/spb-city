@@ -5,12 +5,12 @@ import { setPaint } from './cockpit-mesh.ts';
 import { addBeveledBox, addRevolved, addSurface } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
 
-function addCushion(mesh, seatX, seatZ, seatHalfWidth) {
+function addCushion(mesh, seatX: number, seatZ: number, seatHalfWidth: number) {
   const flatUv = [0, 0, 1, 1];
   setPaint(mesh, [0.13, 0.085, 0.058], 1);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const across = u * 2 - 1;
       const edgeFalloff = 1 - abs(across) ** 6;
       return [
@@ -25,7 +25,7 @@ function addCushion(mesh, seatX, seatZ, seatHalfWidth) {
   );
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const angle = u * PI;
       const edgeFalloff = 1 - abs(v * 2 - 1) ** 6;
       return [
@@ -41,13 +41,13 @@ function addCushion(mesh, seatX, seatZ, seatHalfWidth) {
   for (const side of [-1, 1]) {
     addSurface(
       mesh,
-      (u, v) => [seatX + side * (seatHalfWidth + 0.008 * sin(u * PI)), 0.38 + u * (0.082 + 0.03 * v), seatZ - 0.285 + v * 0.545],
+      (u: number, v: number) => [seatX + side * (seatHalfWidth + 0.008 * sin(u * PI)), 0.38 + u * (0.082 + 0.03 * v), seatZ - 0.285 + v * 0.545],
       4,
       1,
       [0, 2.5, 1, 2.5],
     );
   }
-  addSurface(mesh, (u, v) => [seatX + (u * 2 - 1) * seatHalfWidth, 0.38 + v * 0.06, seatZ - 0.272], 1, 1, [0, 2.5, 1, 2.5]);
+  addSurface(mesh, (u: number, v: number) => [seatX + (u * 2 - 1) * seatHalfWidth, 0.38 + v * 0.06, seatZ - 0.272], 1, 1, [0, 2.5, 1, 2.5]);
   setPaint(mesh, [0.03, 0.03, 0.033], 0);
   addBeveledBox(mesh, [seatX, 0.365, seatZ - 0.01], [seatHalfWidth - 0.012, 0.026, 0.26], 0.012);
   for (const side of [-1, 1]) {
@@ -56,14 +56,14 @@ function addCushion(mesh, seatX, seatZ, seatHalfWidth) {
   }
 }
 
-function addBackrest(mesh, seatX, seatZ, seatHalfWidth) {
-  const softSign = (amount) => abs(amount) ** 0.45 * Math.sign(amount);
-  const stripeUv = (u, v, point) => [(point[0] - seatX + seatHalfWidth) / (2 * seatHalfWidth), sin(u * 2 * PI) < 0.05 ? v : 2.5];
+function addBackrest(mesh, seatX: number, seatZ: number, seatHalfWidth: number) {
+  const softSign = (amount: number) => abs(amount) ** 0.45 * Math.sign(amount);
+  const stripeUv = (u: number, v, point: number[]) => [(point[0] - seatX + seatHalfWidth) / (2 * seatHalfWidth), sin(u * 2 * PI) < 0.05 ? v : 2.5];
   setPaint(mesh, [0.13, 0.085, 0.058], 1);
-  const backrestZ = (y) => seatZ + 0.2 + (y - 0.55) * 0.32;
+  const backrestZ = (y: number) => seatZ + 0.2 + (y - 0.55) * 0.32;
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const angle = u * 2 * PI;
       const capShrink = v < 0.86 ? 1 : sqrt(max(0, 1 - ((v - 0.86) / 0.14) ** 2));
       const y = v < 0.86 ? 0.44 + (v / 0.86) * 0.56 : 1 + sin((((v - 0.86) / 0.14) * PI) / 2) * 0.055;
@@ -106,7 +106,7 @@ function addBackrest(mesh, seatX, seatZ, seatHalfWidth) {
 }
 
 /** переднее кресло: подушка и спинка с ручкой наклона */
-export function addFrontSeat(mesh, seatX, seatZ, seatHalfWidth) {
+export function addFrontSeat(mesh, seatX: number, seatZ: number, seatHalfWidth: number) {
   addCushion(mesh, seatX, seatZ, seatHalfWidth);
   addBackrest(mesh, seatX, seatZ, seatHalfWidth);
 }

@@ -96,7 +96,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     state.riding = true;
     game.ride(watch.place);
   };
-  const turnWatch = (side) => {
+  const turnWatch = (side: number) => {
     const { target } = watch;
     watch.turn(side);
     if (watch.target !== target) rideAlong();
@@ -147,7 +147,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     outdated: { Enter: actions.reload },
   };
   const SILENT = new Set(['Enter', 'Slash']);
-  listenKeys((code, repeat) => {
+  listenKeys((code: string, repeat) => {
     if (!isEntered() || document.body.matches('.menu,.gpon')) return false;
     const action = keys[state.screen]?.[code];
     const passed = action && !repeat && action() === false;
@@ -159,13 +159,13 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     else if (state.screen === 'fight') game.openGlider();
   });
 
-  const tellNews = (time) => {
+  const tellNews = (time: number) => {
     const news = round.data && describeNews(round.data, now());
     if (news && news.key !== state.newsKey) Object.assign(state, { news: state.newsKey ? news.text : FIRST_NEWS, newsKey: news.key, newsUntil: time + NEWS_TIME });
     return time < state.newsUntil ? state.news : '';
   };
 
-  const spectate = (time) => {
+  const spectate = (time: number) => {
     const { target } = watch;
     if (target) watch.step(time);
     else watch.begin(state.killer, game.player);
@@ -178,13 +178,13 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     if (now() >= round.data.flight.until) leap();
   };
 
-  const change = (screen) => {
+  const change = (screen: string) => {
     if (isCard(screen) && !isCard(state.screen)) freeCursor();
     state.screen = screen;
     page.enter(screen);
   };
 
-  everyFrame((time) => {
+  everyFrame((time: number) => {
     if (!isEntered()) return;
     const ready = Boolean(net.link?.ready);
     if (ready || !net.link) state.silentSince = time;

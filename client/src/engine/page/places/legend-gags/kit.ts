@@ -1,5 +1,5 @@
 // @ts-nocheck
-export const legendNoise = (seed) => {
+export const legendNoise = (seed: number) => {
   const hashed = Math.sin(seed * 127.1 + 3.7) * 43758.5;
   return hashed - Math.floor(hashed);
 };

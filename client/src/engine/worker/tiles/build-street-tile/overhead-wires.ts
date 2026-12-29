@@ -9,7 +9,7 @@ import { SKIPPED_BRIDGES } from '../exclusions.ts';
 
 /** рисует отрезок провода, если его середина в плитке */
 export function createWireDrawer({ isInTile, decals, originX, originY }) {
-  return (ax, ay, az, bx, by, bz) => {
+  return (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => {
     az = capHeightNearBridge(ax, ay, az);
     bz = capHeightNearBridge(bx, by, bz);
     const wireLength = vectorLength(bx - ax, by - ay, bz - az);
@@ -30,14 +30,14 @@ export function createWireDrawer({ isInTile, decals, originX, originY }) {
 export function addContactNetwork({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground, addWire, tramLines, roads }) {
   const findWireSupport = createWireSupportFinder({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground });
   const endCounts = new Map();
-  const endKey = (path, i, group) => Math.round(path[i] * 2) + ',' + Math.round(path[i + 1] * 2) + ',' + group;
-  const countEnds = (path, group) => {
+  const endKey = (path: number[], i: number, group: string) => Math.round(path[i] * 2) + ',' + Math.round(path[i + 1] * 2) + ',' + group;
+  const countEnds = (path, group: number) => {
     for (const i of [0, path.length - 2]) {
       const key = endKey(path, i, group);
       endCounts.set(key, (endCounts.get(key) || 0) + 1);
     }
   };
-  const addContactWires = (path, heights, offsets, wireY, supportReach, supportY, group) => {
+  const addContactWires = (path, heights, offsets: number[], wireY: number, supportReach: number, supportY: number, group: number) => {
     let nextAt = 8;
     anchorWireEnds({ path, isInTile, endCounts, endKey, group, heights, offsets, findWireSupport, supportReach, supportY, addWire, wireY });
     for (let i = 0; i < path.length - 2; i += 2) {
@@ -55,7 +55,7 @@ export function addContactNetwork({ isInTile, originX, originY, blocks, tile, is
         1,
         Math.ceil(segmentLength / (fromZ + toZ < 0.6 && tileTouchesBridgeApproach(originX, originY, TILE_SIZE) ? 6 : 40)),
       );
-      const miterAt = (i) => {
+      const miterAt = (i: number) => {
         if (i < 0 || i + 3 >= path.length) {
           return 0;
         }

@@ -256,7 +256,7 @@ export const klodtScene = {
       2.6,
     );
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);
         const walkToWater = smoothStepPose(time, 1.2, 4.4);

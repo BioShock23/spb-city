@@ -6,7 +6,7 @@ import {roadLines} from '../../src/engine/shared/driving/road-lines.ts';
 import {createRoadRenderer} from '../../src/engine/shared/driving/road-render.ts';
 
 const renderer=createRoadRenderer(()=>{},roadLines(),roadStrips());
-function street(i,y,center='double',options={}) {
+function street(i: number,y: number,center='double',options={}) {
   const {start=0,end=48,z,dir=0,change=false}=options;
   const lines=change ? {frameWidth:[3]} : dir ? {approach:true,innerEdge:true} : {center};
   const n=dir || center==='noPassing' ? 2 : 4;
@@ -17,7 +17,7 @@ function street(i,y,center='double',options={}) {
 function render(roads,tracks=[],kind='solid') {
   const result=[];
   renderer.tile({roads,tracks,crossings:[],junction:()=>false,blocked:()=>true,emit(){},
-    paint(q,road,type) {
+    paint(q,road,type: string) {
       if (type!==kind) return;
       assert.ok(q.flat().every(Number.isFinite));
       const [[a,b,h],[x,y,z],[u,v]]=q;
@@ -26,7 +26,7 @@ function render(roads,tracks=[],kind='solid') {
     }});
   return result;
 }
-const span=parts=>parts.reduce((sum,p)=>sum+Math.abs(p.end-p.x),0);
+const span=parts=>parts.reduce((sum: number,p)=>sum+Math.abs(p.end-p.x),0);
 
 test('one deliberate double survives coincident reversed ways, also at a tile seam',()=>{
   const a=street(2,0),b=street(4,.3,'double',{start:60,end:12});

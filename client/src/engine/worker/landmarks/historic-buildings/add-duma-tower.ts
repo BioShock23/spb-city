@@ -10,7 +10,7 @@ const stoneTrim = [230, 222, 206];
 export function addDumaTower(mesh) {
   const brickRed = [168, 58, 44];
   const rotation = -0.42;
-  const addBelt = (radius, y, profile) =>
+  const addBelt = (radius: number, y: number, profile) =>
     mesh.lathe(
       0,
       y,
@@ -62,11 +62,11 @@ export function addDumaTower(mesh) {
       [0.28, 0.8],
       [0.05, 0.95],
     ]);
-    forEachTowerFace(mesh, 769.1, -484.1, 5, tierRadius, rotation, (faceWidth) => {
+    forEachTowerFace(mesh, 769.1, -484.1, 5, tierRadius, rotation, (faceWidth: number) => {
       for (const side of [1, -1]) {
         addWallSlab(mesh, side * (faceWidth / 2 - 0.38), tierY + 0.8, 0.76, tierHeight - 1.7, -0.05, 0.17, stoneTrim, 15, 1);
       }
-      const levelY = (offset) => tierY + offset;
+      const levelY = (offset: number) => tierY + offset;
       if (tier == 0) {
         for (const height of [1.2, 6, 10.2]) {
           for (const x of [-1.35, 1.35]) {

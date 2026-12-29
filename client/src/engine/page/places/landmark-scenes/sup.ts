@@ -30,7 +30,7 @@ export const supScene = {
   pitch: -17,
   note: 'Фонтанка SUP: в 2026-м по рекам проплыли 11 тысяч человек в костюмах. Адмиралтейство тоже пыталось',
   build(stage) {
-    const paddleStroke = (strokePhase) => createShaft([-0.2, 1, 0.36 + 0.06 * strokePhase], [0.26, 1, -0.1 - 0.26 * strokePhase]);
+    const paddleStroke = (strokePhase: number) => createShaft([-0.2, 1, 0.36 + 0.06 * strokePhase], [0.26, 1, -0.1 - 0.26 * strokePhase]);
     const isWinter = isWinterTime(stage);
     if (isWinter) {
       addIceHole(stage, 2.55, 1.5, 1.05);
@@ -172,7 +172,7 @@ export const supScene = {
         index: i,
       };
     });
-    const dressPaddler = (paddlerIndex, bodyPart, build) =>
+    const dressPaddler = (paddlerIndex: number, bodyPart: string, build) =>
       stage.mesh(
         {
           man: paddlers[paddlerIndex].man,
@@ -314,7 +314,7 @@ export const supScene = {
       );
     }
     return {
-      tick(time) {
+      tick(time: number) {
         const sceneTime = Math.max(0, time);
         for (const crew of paddlers) {
           if (crew.index == 0 || crew.index == 3) {

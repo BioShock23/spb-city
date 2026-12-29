@@ -27,7 +27,7 @@ export const createGliders = () => {
   const wings = new Map();
   let aboard = new Set();
 
-  const fly = (wing, flyer, dt) => {
+  const fly = (wing, flyer, dt: number) => {
     const heading = headingOf(flyer);
     Object.assign(wing, {
       flying: true,
@@ -38,7 +38,7 @@ export const createGliders = () => {
     });
   };
 
-  const fold = (wing, dt) => {
+  const fold = (wing, dt: number) => {
     const left = Math.max(0, wing.open - dt / FOLDING);
     const step = (wing.open - left) * BEHIND;
     Object.assign(wing, { flying: false, open: left, x: wing.x - sin(wing.heading) * step, y: wing.y - cos(wing.heading) * step, shoulders: wing.shoulders - step * 0.8 });
@@ -46,7 +46,7 @@ export const createGliders = () => {
 
   return {
     /** flyers: все, кто рядом, с режимом. Возвращает парапланы, которые сейчас видно. */
-    step(flyers, dt) {
+    step(flyers, dt: number) {
       const gliding = new Map(flyers.filter(({ mode, dead }) => isInAir(mode) && !dead).map((flyer) => [flyer.id, flyer]));
       for (const [id, flyer] of gliding) {
         if (!wings.has(id)) wings.set(id, { id, heading: headingOf(flyer), bank: 0, open: Number(flyer.mode === 'glide' && !aboard.has(id)) });

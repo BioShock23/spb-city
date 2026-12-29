@@ -16,7 +16,7 @@ export const createSiren = (game, state, units) => {
       .sort((one, two) => one.away - two.away);
 
   return {
-    step(dt) {
+    step(dt: number) {
       noise -= dt;
       if (noise > 0) return;
       noise = EVERY;

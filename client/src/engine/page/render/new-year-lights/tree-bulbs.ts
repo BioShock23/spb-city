@@ -3,7 +3,7 @@ import { TAU } from './garland-builder.ts';
 
 const FIR_SPECIES = 4;
 
-const fraction = (value) => value - Math.floor(value);
+const fraction = (value: number) => value - Math.floor(value);
 
 /** лампочки по спирали вокруг кроны ели */
 const addFirSpiral = (addTreeBulb) => {
@@ -18,7 +18,7 @@ const addFirSpiral = (addTreeBulb) => {
 
 /** лампочки вдоль ствола и веток лиственного дерева */
 const addBranchBulbs = (addTreeBulb, branches) => {
-  branches.forEach(({ points: branchPoints, r: branchRadius }, branchIndex) => {
+  branches.forEach(({ points: branchPoints, r: branchRadius }, branchIndex: number) => {
     let bulbIndex = 0;
     let branchLength = 0;
     for (let i = 1; i < branchPoints.length; i++) {
@@ -50,10 +50,10 @@ const addBranchBulbs = (addTreeBulb, branches) => {
 };
 
 /** места лампочек на модели дерева одного вида */
-export function placeTreeBulbs(species, treeModel) {
+export function placeTreeBulbs(species: number, treeModel) {
   const positions = [];
-  const attributes = [];
-  const addTreeBulb = (x, y, z, phase) => {
+  const attributes: number[] = [];
+  const addTreeBulb = (x, y, z, phase: number) => {
     positions.push(x, y, z);
     attributes.push(0, fraction(phase) * 255, (attributes.length / 4) % 6 == 5 ? 2 : 0, 60);
   };

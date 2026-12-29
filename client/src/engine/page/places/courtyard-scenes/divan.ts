@@ -199,7 +199,7 @@ export const divanScene = {
     );
     const screamBubble = createThoughtSign(stage, 'А-а-а!', 1.6);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 34);
         const clock = clampNonNegative(time);
         const creepShift =

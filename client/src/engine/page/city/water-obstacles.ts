@@ -9,9 +9,9 @@ export function createWaterObstacleTest({ city, roads: roadsOfTile, skip: skippe
   const obstaclesByTile = new Map();
   const nearbyByTile = new Map();
   let railwayBridge;
-  const addObstacle = (list, x, y, directionX, directionY, halfLength, halfWidth, isPier) =>
+  const addObstacle = (list: number[][], x: number, y: number, directionX: number, directionY: number, halfLength: number, halfWidth: number, isPier: number) =>
     list.push([x, y, directionX, directionY, halfLength, halfWidth, isPier, vectorLength(halfLength, halfWidth)]);
-  const obstaclesOfTile = (tileIndex) => {
+  const obstaclesOfTile = (tileIndex: number) => {
     let obstacles = obstaclesByTile.get(tileIndex);
     if (obstacles) {
       return obstacles;
@@ -104,7 +104,7 @@ export function createWaterObstacleTest({ city, roads: roadsOfTile, skip: skippe
     }
     return obstacles;
   };
-  const isBlocked = (x, y, onlyPiers) => {
+  const isBlocked = (x: number, y: number, onlyPiers) => {
     const tileIndex = Math.floor((x - CITY_MIN_X) / TILE_SIZE) + Math.floor((y - CITY_MIN_Y) / TILE_SIZE) * TILE_COLUMNS;
     let nearby = nearbyByTile.get(tileIndex);
     if (!nearby) {

@@ -79,7 +79,7 @@ export const singleLiftGag = {
       },
       2.7,
       1.9,
-      stage.paintTexture(330, 232, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(330, 232, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#d8452f';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -137,7 +137,7 @@ export const singleLiftGag = {
         },
         2.4,
         0.46,
-        stage.paintTexture(300, 58, (ctx, canvasWidth, canvasHeight) => {
+        stage.paintTexture(300, 58, (ctx, canvasWidth: number, canvasHeight) => {
           ctx.fillStyle = background;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
           ctx.fillStyle = foreground;
@@ -300,7 +300,7 @@ export const singleLiftGag = {
       elbowDirection: [-1, -0.6, -0.1],
     });
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 34;
         const cabinY = 0.08 + 6.6 * (smoothStepPose(clock, 21.4, 25.6) - smoothStepPose(clock, 28.6, 32.4));
         const doorOpen = 1 - smoothStepPose(clock, 19.4, 20.6) + smoothStepPose(clock, 32.6, 33.4);

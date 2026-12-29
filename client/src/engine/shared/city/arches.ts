@@ -16,7 +16,7 @@ export function mergeCornerArches(buildings) {
           continue;
         }
         const nextSlot = arches.findIndex(
-          (nextEdgeTest) => nextEdgeTest && nextEdgeTest != arch && nextEdgeTest[0] == edgeBase + ((arch[0] - edgeBase + 1) % ringSize),
+          (nextEdgeTest: number[]) => nextEdgeTest && nextEdgeTest != arch && nextEdgeTest[0] == edgeBase + ((arch[0] - edgeBase + 1) % ringSize),
         );
         if (nextSlot < 0) {
           continue;
@@ -76,7 +76,7 @@ export function splitEdgesBetweenArches(buildings) {
       const ringStart = buildings.ring[ringIndex];
       const ringSize = buildings.ring[ringIndex + 1] - ringStart;
       for (let i = 0; i < ringSize; i++) {
-        const onEdge = arches.filter((arch) => arch[0] == edgeBase + i).sort((a, b) => a[1] - b[1]);
+        const onEdge = arches.filter((arch: number[]) => arch[0] == edgeBase + i).sort((a: number[], b: number[]) => a[1] - b[1]);
         const j = (i + 1) % ringSize;
         const x = buildings.pointX[ringStart + i];
         const y = buildings.pointY[ringStart + i];
@@ -84,7 +84,7 @@ export function splitEdgesBetweenArches(buildings) {
         const dy = buildings.pointY[ringStart + j] - y;
         const edgeLength = vectorLength(dx, dy) || 1;
         let cutDistance = 0;
-        onEdge.forEach((arch, k) => {
+        onEdge.forEach((arch, k: number) => {
           remapped.push([edgeBase + i + addedEdges, arch[1] - cutDistance, arch[2]]);
           const following = onEdge[k + 1];
           if (following) {
@@ -127,7 +127,7 @@ export function splitEdgesBetweenArches(buildings) {
 export function indexArches(city) {
   const buildings = city.buildings;
   const grid = new Map();
-  const gridKey = (x, y) => Math.floor(x / 4) * 100000 + Math.floor(y / 4);
+  const gridKey = (x: number, y: number) => Math.floor(x / 4) * 100000 + Math.floor(y / 4);
   for (const [building, arches] of buildings.arch) {
     let edgeBase = 0;
     for (let ringIndex = buildings.firstRing[building]; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
@@ -158,7 +158,7 @@ export function indexArches(city) {
       edgeBase += ringSize;
     }
   }
-  const findArch = (city.archAt = (x, y, dirX, dirY) => {
+  const findArch = (city.archAt = (x: number, y: number, dirX: number, dirY: number) => {
     let best;
     let bestScore = 3.8;
     for (let k = 0; k < 9; k++) {
@@ -187,7 +187,7 @@ export function indexArches(city) {
       const segmentLength = vectorLength(dx, dy) || 1;
       return findArch(points[endIndex], points[endIndex + 1], dx / segmentLength, dy / segmentLength);
     });
-    passage.g.forEach((arch, side) => {
+    passage.g.forEach((arch, side: number) => {
       const offset = side * (size - 2);
       if (
         arch &&

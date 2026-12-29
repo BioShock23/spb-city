@@ -17,7 +17,7 @@ export function createCloudShadow({ three, uniforms, pass, weather, cloudUniform
     cloudSignature: 0,
     mapSize: 0,
   };
-  function updateCloudShadow(now, eye, domeSize) {
+  function updateCloudShadow(now: number, eye, domeSize: number) {
     if (!materials.shadow.userData.ok.isReady) {
       return;
     }

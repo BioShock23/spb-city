@@ -16,14 +16,14 @@ const HULL_POINTS = [
   [1, -1.3],
 ];
 
-const hullPointAt = (hull, x, y, [along, across]) => [x + hull.sin * along + hull.cos * across, y + hull.cos * along - hull.sin * across];
+const hullPointAt = (hull, x: number, y: number, [along, across]: number[]) => [x + hull.sin * along + hull.cos * across, y + hull.cos * along - hull.sin * across];
 
 /** сколько точек корпуса оказалось на суше, если поставить катер в x, y; hull хранит sin и cos курса */
-export const countBlockedPoints = (hull, x, y) =>
+export const countBlockedPoints = (hull, x: number, y: number) =>
   HULL_POINTS.reduce((blockedCount, hullPoint) => blockedCount + !canBoatBeAt(...hullPointAt(hull, x, y, hullPoint)), 0);
 
 /** в наводнение катер ходит по улицам: отталкивает корпус от стен */
-export function pushBoatOffWalls(hull, dt) {
+export function pushBoatOffWalls(hull, dt: number) {
   let pushX = 0;
   let pushY = 0;
   for (const hullPoint of HULL_POINTS) {
@@ -69,7 +69,7 @@ const sumDirectionsToWater = (hull) => {
 };
 
 /** ведёт катер вдоль берега: убирает ход в берег, доворачивает нос, отталкивает корпус */
-export function slideAlongShore(hull, dt, sideways) {
+export function slideAlongShore(hull, dt: number, sideways: number) {
   const [shoreX, shoreY] = sumDirectionsToWater(hull);
   const shoreLength = vectorLength(shoreX, shoreY);
   if (shoreLength > 0.001) {

@@ -13,7 +13,7 @@ export function buildTrafficSignals(city) {
   const posts = [];
   const crossingGrid = new Map();
   const CELL = 16;
-  const gridKey = (cellX, cellY) => cellX * 8191 + cellY;
+  const gridKey = (cellX: number, cellY: number) => cellX * 8191 + cellY;
   const floor = Math.floor;
   for (const node of city.streetNodes) {
     if (node[0] == 3) {
@@ -92,7 +92,7 @@ export function buildTrafficSignals(city) {
       }
     }
   }
-  const findRoot = (index) => {
+  const findRoot = (index: number) => {
     for (; signals[index].parent != index;) {
       index = signals[index].parent = signals[signals[index].parent].parent;
     }
@@ -152,7 +152,7 @@ export function buildTrafficSignals(city) {
     }
     const basePhase = hash01(centerX, centerY);
     for (const signal of cluster) {
-      signal.isCrossroad = signal.w.some((approach) => Math.abs(approach[3] * signal.w[0][4] - approach[4] * signal.w[0][3]) > 0.5);
+      signal.isCrossroad = signal.w.some((approach: number[]) => Math.abs(approach[3] * signal.w[0][4] - approach[4] * signal.w[0][3]) > 0.5);
     }
     for (const signal of cluster) {
       const isCrossroad = signal.isCrossroad;

@@ -1,7 +1,7 @@
 // @ts-nocheck
 /** рассаживает птиц: на карнизе и парапете в ряд, на земле кружком */
 export function createSeating({ groundAt }) {
-  const settleBird = (bird, flock, index, count) => {
+  const settleBird = (bird, flock, index: number, count: number) => {
     bird.on = true;
     bird.isFlying = 0;
     bird.vx = bird.vy = bird.vz = 0;
@@ -27,7 +27,7 @@ export function createSeating({ groundAt }) {
     }
   };
   /** ставит птице место посадки, сама она остаётся в полёте */
-  const aimAtSeat = (bird, flock, index, count) => {
+  const aimAtSeat = (bird, flock, index: number, count: number) => {
     const x = bird.x;
     const z = bird.z;
     const y = bird.y;

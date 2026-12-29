@@ -82,4 +82,4 @@ const PLACE_FACTS = {
   'Маяк в парке 300-летия': 'Парк разбили к трёхсотлетию города, его праздновали в 2003 году.',
 };
 
-export const factForPlace = (place) => PLACE_FACTS[place];
+export const factForPlace = (place: string) => PLACE_FACTS[place];

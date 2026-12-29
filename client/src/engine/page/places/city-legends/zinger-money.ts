@@ -33,7 +33,7 @@ export const zingerMoneyScene = {
   from: [584.5, -399.5, 314, 13],
   note: 'Май 2012-го, День города. Из башни Дома Зингера на набережную летели самолётики с пятитысячными, внизу за них дрались. Всё так и было.',
   build(stage) {
-    const noteTexture = stage.paintTexture(300, 140, (painter, canvasWidth, canvasHeight) => {
+    const noteTexture = stage.paintTexture(300, 140, (painter, canvasWidth: number, canvasHeight: number) => {
       painter.fillStyle = '#c8431f';
       painter.fillRect(0, 0, canvasWidth, canvasHeight);
       painter.fillStyle = '#ee7a45';
@@ -58,7 +58,7 @@ export const zingerMoneyScene = {
     const windowX = towerX + dirX * windowDistance;
     const windowZ = towerZ + dirZ * windowDistance;
     const windowHeight = 28.5;
-    const atWindow = (forward, sideways = 0) => ({
+    const atWindow = (forward: number, sideways = 0) => ({
       x: windowX + dirX * forward - dirZ * sideways,
       z: windowZ + dirZ * forward + dirX * sideways,
     });
@@ -151,7 +151,7 @@ export const zingerMoneyScene = {
           bone: planeBone,
         },
         (planeMesh) => {
-          const addTriangle = (tipA, tipB, tipC, color) => {
+          const addTriangle = (tipA: number[], tipB: number[], tipC: number[], color) => {
             const normal = [0, 1, 0];
             const vertexIds = [tipA, tipB, tipC].map((point) => planeMesh.addVertex(point, normal, [...color, 0]));
             planeMesh.indices.push(vertexIds[0], vertexIds[1], vertexIds[2]);
@@ -164,7 +164,7 @@ export const zingerMoneyScene = {
       );
       planeBones.push(planeBone);
     }
-    const addCatcher = (x, z, look) => {
+    const addCatcher = (x: number, z: number, look) => {
       const catcher = stage.man({
         x,
         z,
@@ -318,7 +318,7 @@ export const zingerMoneyScene = {
       rightLeg: [-34, 0],
     };
     return {
-      tick(time) {
+      tick(time: number) {
         const isRunning = time >= 0;
         const elapsed = Math.max(0, time);
         {
@@ -337,7 +337,7 @@ export const zingerMoneyScene = {
           const round = Math.floor(noteTime / 15);
           const age = noteTime - round * 15;
           const seed = i + round * noteCount;
-          const noise = (salt) => sceneHash(seed, salt);
+          const noise = (salt: number) => sceneHash(seed, salt);
           const fallSpeed = 2.55 + noise(3) * 0.8;
           const height = 31 - fallSpeed * age;
           const flightTime = Math.min(age, 30.97 / fallSpeed);
@@ -381,7 +381,7 @@ export const zingerMoneyScene = {
           const round = Math.floor(planeTime / 12.5);
           const age = planeTime - round * 12.5;
           const seed = i + round * planeCount;
-          const flightPoint = (t) => {
+          const flightPoint = (t: number) => {
             const swirlRadius = 5 + sceneHash(seed, 1) * 4;
             const turnRate = (sceneHash(seed, 2) < 0.5 ? -1 : 1) * (0.55 + sceneHash(seed, 3) * 0.3);
             const drift = smoothStepPose(t, 0.8, 11.5);

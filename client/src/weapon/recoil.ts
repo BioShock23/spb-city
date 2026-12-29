@@ -7,9 +7,9 @@ const REST_TIME = 0.28;
 const AXES = ['back', 'lift', 'side', 'pitch', 'yaw', 'roll'];
 const VIEW_AXES = ['pitch', 'yaw', 'roll', 'zoom'];
 
-const vary = (amount) => 1 - amount + Math.random() * amount * 2;
+const vary = (amount: number) => 1 - amount + Math.random() * amount * 2;
 
-const kick = (springs, axes, strength, direction, spread) => {
+const kick = (springs, axes: string[], strength: number, direction: number, spread: number) => {
   for (const axis of axes) springs[axis].push(springs[axis].peak * strength * direction * vary(spread));
 };
 
@@ -17,7 +17,7 @@ const pushAll = (springs, reaches) => {
   for (const [axis, reach] of Object.entries(reaches)) springs[axis].push(reach);
 };
 
-export const createRecoil = (name) => {
+export const createRecoil = (name: string) => {
   const profile = PROFILES[name];
   const gun = createSprings(AXES, profile);
   const view = createSprings(VIEW_AXES, profile.view);
@@ -45,10 +45,10 @@ export const createRecoil = (name) => {
     pivot: profile.pivot,
     shot,
     nudge,
-    pump: (stage) => nudge(PUMP[stage]),
-    step: (dt) => {
+    pump: (stage: number) => nudge(PUMP[stage]),
+    step: (dt: number) => {
       idle += dt;
-      advance(dt, (tick) => springs.forEach((spring) => spring.step(tick)));
+      advance(dt, (tick: number) => springs.forEach((spring) => spring.step(tick)));
     },
     shift: () => [gun.side.value, gun.lift.value, gun.back.value],
     turn: () => [gun.pitch.value, gun.yaw.value, gun.roll.value],

@@ -110,7 +110,7 @@ export function setUpParkAnimals() {
     tileOf: tileIndexAt,
     ground: groundHeightAt,
     lawn: Object.assign((x, y) => grassField.lawn(x, y), {
-      ready: (x, y) => detailTiles.has(tileIndexAt(x, y)),
+      ready: (x: number, y: number) => detailTiles.has(tileIndexAt(x, y)),
     }),
     water: isWaterAt,
     isInsideBuilding,

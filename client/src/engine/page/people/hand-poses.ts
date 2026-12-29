@@ -130,7 +130,7 @@ export const handPoses = {
     palmNormal: [0.25, 0, 1],
     elbowDirection: [-1, -0.2, 0.1],
   },
-  grip(isRight, position, axis, palmNormal, elbow, extra) {
+  grip(isRight: number, position, axis: number[], palmNormal: number[], elbow?, extra?) {
     return {
       handPoint: position,
       fingerDirection: isRight ? cross(axis, palmNormal) : cross(palmNormal, axis),
@@ -139,7 +139,7 @@ export const handPoses = {
       ...extra,
     };
   },
-  toManLocal(man, point, isDirection) {
+  toManLocal(man, point, isDirection?) {
     const yaw = man.a * man.yawSign * DEGREE;
     const cos = Math.cos(yaw);
     const sin = Math.sin(yaw);
@@ -149,7 +149,7 @@ export const handPoses = {
     const manScale = isDirection ? 1 : man.heightScale;
     return [(dx * cos + dz * sin) / manScale, dy / manScale, (dz * cos - dx * sin) / manScale];
   },
-  to(man, point, fingers, palmNormal, elbow, extra) {
+  to(man, point, fingers: number[], palmNormal: number[], elbow?, extra?) {
     return {
       root: 1,
       handPoint: handPoses.toManLocal(man, point),
@@ -159,13 +159,13 @@ export const handPoses = {
       ...extra,
     };
   },
-  hold(man, isRight, point, axis, palmNormal, elbow, extra) {
+  hold(man, isRight: number, point, axis: number[], palmNormal: number[], elbow?, extra?) {
     return handPoses.grip(isRight, handPoses.toManLocal(man, point), handPoses.toManLocal(man, axis, 1), palmNormal, elbow, {
       root: 1,
       ...extra,
     });
   },
-  attachToHand(scene, man, isLeft, placement, buildMesh) {
+  attachToHand(scene, man, isLeft: number, placement, buildMesh) {
     return scene.mesh(
       {
         ...placement,
@@ -182,7 +182,7 @@ export const handPoses = {
 };
 
 /** поза из базовой, хватов двух рук и правок */
-export const composePose = (base, rightGrip, leftGrip, overrides) => {
+export const composePose = (base, rightGrip, leftGrip?, overrides?) => {
   const pose = {
     ...(typeof base == 'string' ? namedPoses[base] : base),
   };

@@ -5,7 +5,7 @@ import { addFlatPolygon, addWallSlab } from '../../../../shared/geometry/relief-
 import { withPlacement } from '../../../../shared/landmarks/statues/kit.ts';
 
 /** решётка между гранитными столбами с шарами */
-const addFenceSpans = (mesh, side) => {
+const addFenceSpans = (mesh, side: number) => {
   const fenceEnd = side > 0 ? 60.7 : -59.9;
   const spanCount = 15;
   const fenceStart = side * 4.75;
@@ -49,7 +49,7 @@ const addFenceSpans = (mesh, side) => {
 };
 
 /** пилон ворот с нишей и колонками и открытая створка */
-const addGatePier = (mesh, side) => {
+const addGatePier = (mesh, side: number) => {
   const pierX = side * 3.25;
   mesh
     .box(pierX, 0, 0, 3.1, 0.6, 1.7, 2, bankPlinth)

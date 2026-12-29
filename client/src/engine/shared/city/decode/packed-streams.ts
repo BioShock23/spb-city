@@ -5,7 +5,7 @@ export const openPack = (bytes) => {
   const headerLength = view.getUint32(0, true);
   const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
   const bodyStart = 4 + headerLength;
-  const openStream = (key) => {
+  const openStream = (key: number) => {
     const [offset, byteLength, count] = header.s[key];
     let cursor = bodyStart + offset;
     const reader = {
@@ -36,7 +36,7 @@ export const openPack = (bytes) => {
     };
     return reader;
   };
-  const readColumn = (key, ArrayType) => {
+  const readColumn = (key: number, ArrayType) => {
     const stream = openStream(key);
     const column = new ArrayType(stream.valueCount);
     for (let i = 0; i < stream.valueCount; i++) {
@@ -44,7 +44,7 @@ export const openPack = (bytes) => {
     }
     return column;
   };
-  const readLines = (key) => {
+  const readLines = (key: number) => {
     const [offset, byteLength] = header.s[key];
     return new TextDecoder().decode(bytes.subarray(bodyStart + offset, bodyStart + offset + byteLength)).split(`
 `);

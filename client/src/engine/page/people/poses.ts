@@ -25,9 +25,9 @@ export const {
 
 export const TAU = Math.PI * 2;
 
-export const sinTurns = (t) => Math.sin(t * TAU);
+export const sinTurns = (t: number) => Math.sin(t * TAU);
 
-export const setArmSwing = (pose, left, right, swing, leftSwing = 1, rightSwing = 1) => {
+export const setArmSwing = (pose, left, right, swing: number, leftSwing = 1, rightSwing = 1) => {
   const swingDegrees = 20 * swing;
   if (left) {
     pose.leftArm = [left[0] - swingDegrees * leftSwing, left[1], left[2] || 0];
@@ -42,7 +42,7 @@ export const setArmSwing = (pose, left, right, swing, leftSwing = 1, rightSwing 
 
 export const walkPose =
   (style = {}) =>
-  (t) => {
+  (t: number) => {
     const swing = sinTurns(t);
     const pose = makeWalkPose(t, style.a ?? 1);
     pose.torso = [style.lean ?? 3, pose.torso[1] * (style.torsoTwist ?? 1), pose.torso[2]];
@@ -72,7 +72,7 @@ export const walkPose =
     return pose;
   };
 
-export const swayBonesStrong = (t) => [
+export const swayBonesStrong = (t: number) => [
   [14, 0, 0.012 * sinTurns(t * 2), 0, 2 * sinTurns(t * 2)],
   [15, 4 * sinTurns(t * 2 + 0.2), 0, 0, 0],
   [16, 34 * sinTurns(t)],
@@ -81,7 +81,7 @@ export const swayBonesStrong = (t) => [
   [19, 34 * sinTurns(t + 0.05)],
 ];
 
-export const swayBonesLight = (t) => [
+export const swayBonesLight = (t: number) => [
   [14, 0, 0.003 * sinTurns(t), 0, 0],
   [15, 14 * sinTurns(t), 0, 0, 24 * sinTurns(t * 2)],
   [16, 0],
@@ -92,7 +92,7 @@ export const swayBonesLight = (t) => [
 
 export const idleStandPose =
   (overrides, amount = 1) =>
-  (t) => {
+  (t: number) => {
     const sway = sinTurns(t) * amount;
     const base = {
       ...namedPoses.stand,
@@ -132,8 +132,8 @@ export const sitRelaxedPose = {
 };
 
 export const withHandGrips =
-  (animation, rightGrip, leftGrip, jitter = 0.004) =>
-  (t) => {
+  (animation, rightGrip, leftGrip?, jitter = 0.004) =>
+  (t: number) => {
     const pose = animation(t);
     const offset = [jitter * 0.6 * sinTurns(t), jitter * sinTurns(t * 2 + 0.15), jitter * 0.6 * sinTurns(t * 2 + 0.4)];
     if (rightGrip) {

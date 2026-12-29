@@ -111,7 +111,7 @@ const GUNS = {
   },
 };
 
-export const barrelOf = (weapon) => GUNS[weapon]?.barrel ?? 0;
+export const barrelOf = (weapon: string) => GUNS[weapon]?.barrel ?? 0;
 
 /** По одному стволу каждого вида на фигуру: виден тот, что в руке. */
 export const createGuns = (scene) => {
@@ -120,7 +120,7 @@ export const createGuns = (scene) => {
     scene.mesh({ bone }, draw);
     return { name, bone };
   });
-  return (weapon, place) => {
+  return (weapon: string, place) => {
     for (const { name, bone } of bones) bone.set(name === weapon ? place : HIDDEN);
   };
 };

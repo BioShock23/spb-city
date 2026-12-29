@@ -58,7 +58,7 @@ const walkerPoint = [0, 0, 0, 0, 0];
 
 let companionObstacles = null;
 
-const canCompanionStand = (x, y) => {
+const canCompanionStand = (x: number, y: number) => {
   const obstacles = companionObstacles;
   if (obstacles) {
     for (let i = 0; i < obstacles.length; i += 3) {
@@ -74,7 +74,7 @@ const canCompanionStand = (x, y) => {
 };
 
 /** обводит пешехода вокруг машины */
-function pushWalkerOffCar(walker, car, dx, dy, isWalking, dt) {
+function pushWalkerOffCar(walker, car, dx: number, dy: number, isWalking, dt: number) {
   const carSin = Math.sin(car.yaw);
   const carCos = Math.cos(car.yaw);
   const along = dx * carSin + dy * carCos;
@@ -114,7 +114,7 @@ function pushWalkerOffCar(walker, car, dx, dy, isWalking, dt) {
   }
 }
 
-const isDetourFree = (x, y, directionX, directionY, offset) => {
+const isDetourFree = (x: number, y: number, directionX: number, directionY: number, offset: number) => {
   const farOffset = offset + Math.sign(offset) * 0.3;
   return (
     !isInsideBuilding(x - directionY * offset, y + directionX * offset) &&
@@ -122,7 +122,7 @@ const isDetourFree = (x, y, directionX, directionY, offset) => {
   );
 };
 
-function pushWalkerOffCars(walker, isWalking, dt) {
+function pushWalkerOffCars(walker, isWalking, dt: number) {
   for (let i = 0; i < movingCars.length; i++) {
     const car = movingCars[i];
     const dx = walker.x - car.x;
@@ -134,7 +134,7 @@ function pushWalkerOffCars(walker, isWalking, dt) {
 }
 
 /** пешеход обходит игрока и не толкает его */
-export const makeWayForPlayer = (walker, isWalking, dt, previousX, previousY) => {
+export const makeWayForPlayer = (walker, isWalking: number, dt: number, previousX?, previousY?) => {
   if (placementState.playerMode != 'walk') {
     return;
   }
@@ -143,7 +143,7 @@ export const makeWayForPlayer = (walker, isWalking, dt, previousX, previousY) =>
   if (dx * dx + dy * dy > 7.3 || Math.abs((walker.z || 0) - (player.g || 0)) > 2) {
     return;
   }
-  const isFree = (x, y) => !isInsideBuilding(x, y) && (!isWaterAt(x, y) || (walker.r && walker.r.isBridge));
+  const isFree = (x: number, y: number) => !isInsideBuilding(x, y) && (!isWaterAt(x, y) || (walker.r && walker.r.isBridge));
   const yawSin = Math.sin(walker.yaw);
   const yawCos = Math.cos(walker.yaw);
   const ahead = -dx * yawSin - dy * yawCos;
@@ -194,7 +194,7 @@ export const makeWayForPlayer = (walker, isWalking, dt, previousX, previousY) =>
 };
 
 /** шаг пешехода: тротуар, обход людей, машин и стен, переходы */
-export function stepWalker(walkers, index, frameDt) {
+export function stepWalker(walkers, index: number, frameDt: number) {
   let dt = frameDt;
   const walker = walkers[index];
   const leader = walker.leader || walker;

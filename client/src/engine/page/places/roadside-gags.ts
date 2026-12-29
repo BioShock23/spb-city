@@ -10,7 +10,7 @@ import { samokScene } from './roadside-gags/samok.ts';
 
 export const streetGagList = [];
 
-export const bouncingFallHeight = (time, startHeight) => {
+export const bouncingFallHeight = (time: number, startHeight: number) => {
   if (time <= 0) {
     return startHeight;
   }
@@ -31,7 +31,7 @@ export const bouncingFallHeight = (time, startHeight) => {
   return 0;
 };
 
-export const mirroredRaisedGrips = (halfWidth, gripHeight, forward, overrides) => {
+export const mirroredRaisedGrips = (halfWidth: number, gripHeight: number, forward: number, overrides?) => {
   const rightGrip = {
     handPoint: [-halfWidth, gripHeight, forward],
     fingerDirection: [0.35, 0.9, -0.05],
@@ -50,7 +50,7 @@ export const lowReachGrip = {
   elbowDirection: [-1, -0.2, -0.5],
 };
 
-export const palmDownGrip = (man, handIndex, x, y, z) =>
+export const palmDownGrip = (man, handIndex: number, x: number, y: number, z: number) =>
   handPoses.grip(
     handIndex,
     [x / man.heightScale, y / man.heightScale, z / man.heightScale],
@@ -82,7 +82,7 @@ streetGagList.push(evakScene);
 
 streetGagList.push(samokScene);
 
-export const floorPalmGrip = (x, z) => ({
+export const floorPalmGrip = (x: number, z: number) => ({
   root: 1,
   handPoint: [x, 0.055, z],
   fingerDirection: [0.05, -0.05, 1],

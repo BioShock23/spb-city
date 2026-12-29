@@ -20,7 +20,7 @@ const RULES = {
   battle: { mark: 60, map: 70, refill: Infinity },
 };
 
-const titleOf = (name) => WEAPONS[name].title.replace(/^[А-Я](?=[а-я])/, (letter) => letter.toLowerCase());
+const titleOf = (name: number) => WEAPONS[name].title.replace(/^[А-Я](?=[а-я])/, (letter: string) => letter.toLowerCase());
 
 const DEALS = {
   ammo: () => 'Взять патроны',
@@ -58,7 +58,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
     return nearest([...crates.all(), ...bags.all()].filter((find) => isReachable(find) && offerOf(find)));
   };
 
-  const collect = (name, from) => {
+  const collect = (name: string, from?) => {
     if (name === MEDKIT) {
       kits.add();
       voice.play('pickup');
@@ -79,7 +79,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
   const showMissed = () => (news = { text: 'Тебя опередили', until: time + NEWS_TIME });
 
   /** Ящик открыт на wait миллисекунд. own: открыл его сам игрок. */
-  const open = (cell, wait, own) => {
+  const open = (cell, wait: number, own: boolean) => {
     const mine = answer(cell);
     if (!crates.isFull(cell)) return;
     crates.open(cell, wait);
@@ -88,7 +88,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
   };
 
   /** Сумку забрали. own: забрал её сам игрок. */
-  const empty = (number, own) => {
+  const empty = (number, own: boolean) => {
     const mine = answer({ number });
     const bag = bags.remove(number);
     if (own && bag) collect(bag.weapon, { bag: true });
@@ -121,7 +121,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
     else hud.hideLoot();
   };
 
-  const isLowOnAmmo = (name) => Boolean(name) && arsenal.ammo[name].reserve < WEAPONS[name].capacity;
+  const isLowOnAmmo = (name: number) => Boolean(name) && arsenal.ammo[name].reserve < WEAPONS[name].capacity;
   const isWanting = () => (battle ? !arsenal.owned().length : arsenal.slots.includes(null)) || isLowOnAmmo(held());
 
   /** Метка ведёт к ближайшему полезному оружию, пока его не хватает или кончаются патроны. */
@@ -133,7 +133,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
     else hud.showCrate(find.weapon, markPlace(toClip(game.camera, [find.x, find.height + MARK_HEIGHT, -find.y])), distance);
   };
 
-  const drawDot = (canvas, [x, y], find) => {
+  const drawDot = (canvas, [x, y]: number[], find) => {
     canvas.beginPath();
     if (isBag(find)) canvas.arc(x, y, DOT, 0, Math.PI * 2);
     else canvas.rect(x - DOT, y - DOT, DOT * 2, DOT * 2);
@@ -156,7 +156,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
       bags.reset();
       kits.reset();
     },
-    step(now) {
+    step(now: number) {
       time = now;
       crates.step(now);
       showPrompt();
@@ -166,7 +166,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
       crates.draw(kit, access.shown);
       bags.draw(kit);
     },
-    drawMap(canvas, scale, edge) {
+    drawMap(canvas, scale: number, edge: number) {
       const place = createMapPlace(game.player, scale, edge);
       for (const find of [...(access.shown ? crates.all() : []), ...bags.all()]) {
         const distance = crates.distance(find);

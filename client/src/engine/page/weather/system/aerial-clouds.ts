@@ -19,7 +19,7 @@ export function createAerialClouds({ three, makeMaterial, qualityLevel, scene, w
     uUn: uniform(0),
     uJt: uniform(0),
   };
-  return (dt, eye) => {
+  return (dt: number, eye) => {
     const cloudProximity = clamp((eye.y - 1430) / 350, 0, 1);
     weather.cloudProximity = cloudProximity;
     if (eye.y > 1150 && !meshes.aerial) {

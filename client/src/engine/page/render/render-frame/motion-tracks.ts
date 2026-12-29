@@ -36,7 +36,7 @@ export const trackOwnVehicle = () => {
   }
 };
 
-const trackMotion = (cameraPosition, motionState, x, y, z, yaw, halfWidth, halfLength, height) => {
+const trackMotion = (cameraPosition, motionState, x: number, y, z, yaw, halfWidth: number, halfLength, height: number) => {
   const squaredDistance = (x - cameraPosition.x) ** 2 + (y + cameraPosition.z) ** 2;
   if (squaredDistance < 6400) {
     postPipeline.trackVehicle(motionState, x, y, z, yaw, halfWidth, halfLength, height, squaredDistance);
@@ -61,7 +61,7 @@ export const trackTraffic = (cameraPosition) => {
   if (streetTrafficState.trams) {
     for (const tram of streetTrafficState.trams) {
       if (tram.sections) {
-        tram.sections.forEach((section, sectionIndex) =>
+        tram.sections.forEach((section, sectionIndex: number) =>
           trackMotion(
             cameraPosition,
             (tram.sectionMotion || (tram.sectionMotion = [{}, {}, {}]))[sectionIndex],

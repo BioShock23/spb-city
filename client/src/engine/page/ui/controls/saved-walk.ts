@@ -10,7 +10,7 @@ import { jumpWhenReady, placePlayer, placementState, player, setPlayerMode } fro
 import { streetNameAt } from '../../city/ground-height.ts';
 import { isMapOpen } from '../city-map.ts';
 
-const isFiniteNumber = (candidate) => typeof candidate == 'number' && isFinite(candidate);
+const isFiniteNumber = (candidate: number) => typeof candidate == 'number' && isFinite(candidate);
 
 /** можно ли вернуть игрока на место: оно внутри города и не у точки начала */
 export const canReturnTo = (lastWalk) =>

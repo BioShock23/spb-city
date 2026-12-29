@@ -30,7 +30,7 @@ const continueDetour = (car) => {
 };
 
 /** свободно ли место, куда машина сместится при объезде: нет ни встречных, ни попутных, ни трамвая */
-const isDetourClear = (world, car, blockerBody, sample, ahead, shift, crossesCenter) => {
+const isDetourClear = (world, car, blockerBody, sample: number[], ahead: number, shift: number, crossesCenter: boolean) => {
   for (const other of world.cars) {
     if (other === car || other === blockerBody.owner) {
       continue;
@@ -55,7 +55,7 @@ const isDetourClear = (world, car, blockerBody, sample, ahead, shift, crossesCen
   for (const tram of world.trams()) {
     if (
       tram.sections &&
-      tram.sections.some((section) => {
+      tram.sections.some((section: number[]) => {
         const dx = section[0] - car.x;
         const dy = section[1] - car.y;
         const ahead2 = dx * sample[3] + dy * sample[4];

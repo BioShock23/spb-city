@@ -21,16 +21,16 @@ export const siyanieScene = {
   lastShadowCascade: 0,
   lit: 1,
   timeOfDay: 'night',
-  when: (timeOfDay) => timeOfDay == 'night' || timeOfDay == 'white',
+  when: (timeOfDay: string) => timeOfDay == 'night' || timeOfDay == 'white',
   from: viewpointToward(9, 360, -20, 700, 14),
   note: 'Сияние над городом бывает пару раз в год. Память телефона заканчивается чаще',
   build(scene) {
-    const createAurora = (auroraZ, auroraY, auroraHeight, lowColor, midColor, highColor, seed) => {
+    const createAurora = (auroraZ: number, auroraY: number, auroraHeight: number, lowColor: string, midColor: string, highColor: string, seed) => {
       const bones = [...Array(10)].map(() => scene.bone(HIDDEN_PLACE));
       scene.mesh(
         {
           air: 1,
-          skin: (vertexPos) => {
+          skin: (vertexPos: number[]) => {
             const chainPosition = Math.min(8.999, Math.max(0, (vertexPos[0] / 2700 + 0.5) * 9));
             const boneIndex = Math.floor(chainPosition);
             return [bones[boneIndex].boneIndex, bones[boneIndex + 1].boneIndex, chainPosition - boneIndex];
@@ -59,7 +59,7 @@ export const siyanieScene = {
                 ],
                 [0, 1, 0],
                 [
-                  ...rowColor.map((channel) => channel * 1.05),
+                  ...rowColor.map((channel: number) => channel * 1.05),
                   1.005 + Math.min(0.8, brightness * edgeFade * clampUnit(0.35 + flicker) * 0.85),
                 ],
               );
@@ -151,7 +151,7 @@ export const siyanieScene = {
       createSpeechSign(scene, 'ТОЛЬКО УБРАЛ!', 3.2, 0.85),
     ];
     return {
-      tick(time, deltaTime) {
+      tick(time: number, deltaTime) {
         const timeOfDay = scene.time();
         const isVisible = time >= 0 && (timeOfDay == 'night' || timeOfDay == 'white') && scene.getWeather() == 'clear';
         const clock = time < 0 ? 0 : time;
@@ -221,7 +221,7 @@ export const siyanieScene = {
                 ),
           );
         }
-        const headOf = (index) => watchers[index].man.head();
+        const headOf = (index: number) => watchers[index].man.head();
         let headPos = headOf(4);
         signs[0].show(headPos.x, headPos.y + 0.3, headPos.z, rampUpDown(cycle, 3.4, 3.8, 6.6, 7));
         headPos = headOf(8);

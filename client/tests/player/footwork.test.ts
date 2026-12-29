@@ -17,7 +17,7 @@ const enter = ({ speed = 0, battle = false, ...options } = {}) => {
   const footwork = createFootwork(game, { battle });
   const body = { velocityX: 0, velocityY: speed, sideInput: 0, air: false, onIce: false };
   let way = 0;
-  const frames = (count) => {
+  const frames = (count: number) => {
     for (let i = 0; i < count; i++) {
       const carried = footwork.step(STEP, body);
       if (carried) [body.velocityX, body.velocityY] = carried;
@@ -243,7 +243,7 @@ for (const [battle, wider] of [[true, true], [false, false]])
 test('Run_ForLong_StopsUntilRested', () => {
   // Arrange
   const player = enter({ battle: true });
-  const run = (count) => {
+  const run = (count: number) => {
     let allowed = true;
     for (let i = 0; i < count; i++) {
       allowed = player.footwork.run(true);

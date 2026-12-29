@@ -7,7 +7,7 @@ import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { TREE_CLEARINGS, YARD_CLEARINGS } from '../../exclusions.ts';
 
 /** расстояние от точки до стен дома, внутри дома минус один */
-export const signedDistance = (rings, x, y) => {
+export const signedDistance = (rings, x: number, y: number) => {
   let inside = false;
   let nearest = 1000000000;
   for (const ring of rings) {
@@ -60,10 +60,10 @@ export function collectBuildingBoxes({ tile, buildings, originX, originY }) {
 
 /** занимает место под машину, если рядом нет домов, дорог, деревьев, воды и других машин */
 export function createCarSpotReserver({ tile, originX, originY, isAtEntrance, segments, ponds, boxes }) {
-  const mappedTrees = (workerCityState.pointsByTile.get(tile) || []).filter((node) => node[0] == 0);
+  const mappedTrees = (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 0);
   const passagePaths = (workerCityState.passagesByTileWorkerCity.get(tile) || []).map((passage) => passage.path);
   const carGrid = new Map();
-  return (x, y, dirX, dirY) => {
+  return (x: number, y: number, dirX: number, dirY: number) => {
     if (
       isOnBridgeApproach(x, y, 3) ||
       x < originX ||

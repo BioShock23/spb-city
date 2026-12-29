@@ -21,7 +21,7 @@ const { cos, exp, max, min, PI, sqrt } = Math;
 
 const reloadTime = (weapon) => weapon.reload({ dry: true, count: weapon.capacity }).time ?? 2.5;
 
-const fight = (name, distance, tempo, random) => {
+const fight = (name: number, distance: number, tempo: number, random) => {
   const [weapon, aimed] = [WEAPONS[name], AIMED[name]];
   const pause = max(weapon.interval, weapon.interval * tempo);
   const steady = HAND * (1 - VIEWS[name].zoom);
@@ -47,7 +47,7 @@ const fight = (name, distance, tempo, random) => {
 };
 
 /** За сколько секунд средний игрок убивает стоящего с distance метров, если сам выбирает темп стрельбы. */
-export const timeToKill = (name, distance) =>
+export const timeToKill = (name: string, distance: number) =>
   min(...TEMPOS.map((tempo) => {
     const random = createRandom(11);
     return Array.from({ length: DUELS }, () => fight(name, distance, tempo, random)).reduce((sum, time) => sum + time, 0) / DUELS;

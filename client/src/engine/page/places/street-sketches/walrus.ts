@@ -77,7 +77,7 @@ export const walrusScene = {
       ushankas.push(ushanka);
     }
     const black = linearColor('#121316');
-    const addShorts = (man, belly, color) =>
+    const addShorts = (man, belly: number, color) =>
       stage.mesh(
         {
           man,
@@ -93,7 +93,7 @@ export const walrusScene = {
             color,
           ),
       );
-    const addBather = (look, fat) => {
+    const addBather = (look, fat: number) => {
       const bather = stage.man({
         hair: '#d6d2ca',
         shoes: look.skin,
@@ -179,7 +179,7 @@ export const walrusScene = {
       height: 1.58,
     });
     stage.mesh({}, (matsMesh) => {
-      const addMat = (x, z, width, color, stripeColor) => {
+      const addMat = (x: number, z: number, width: number, color: string, stripeColor: string) => {
         matsMesh.box(x, 0.015, z, width, 0.025, 0.8, linearColor(color));
         for (const dx of [-0.42, 0.42]) {
           matsMesh.box(x + dx * width, 0.016, z, 0.12, 0.027, 0.81, linearColor(stripeColor));
@@ -404,7 +404,7 @@ export const walrusScene = {
       }),
     );
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 20);
         const elapsed = Math.max(0, time);
         const cloudX = elapsed < 7 ? lerp(-15, 1.6, smoothStepPose(elapsed, 2, 7)) : lerp(1.6, 17, smoothStepPose(elapsed, 11.5, 16.5));

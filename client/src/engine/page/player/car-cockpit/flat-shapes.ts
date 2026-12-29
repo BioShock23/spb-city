@@ -3,7 +3,7 @@ import { DASHBOARD_ATLAS, PI, cos, sin } from '../car-interior.ts';
 import { addVertex } from './cockpit-mesh.ts';
 
 /** круг с картинкой из атласа приборов */
-export function addTexturedDisc(mesh, center, radius, atlasKey, segments = 24) {
+export function addTexturedDisc(mesh, center, radius: number, atlasKey: string, segments = 24) {
   const [atlasX, atlasY, atlasWidth, atlasHeight] = DASHBOARD_ATLAS[atlasKey];
   const centerVertex = addVertex(mesh, center, [0, 0, 1], (atlasX + atlasWidth / 2) / 1024, (atlasY + atlasHeight / 2) / 512);
   let previousVertex;
@@ -24,7 +24,7 @@ export function addTexturedDisc(mesh, center, radius, atlasKey, segments = 24) {
 }
 
 /** прямоугольник с картинкой из атласа приборов */
-export function addDecal(mesh, center, halfWidth, halfHeight, atlasKey) {
+export function addDecal(mesh, center, halfWidth: number, halfHeight: number, atlasKey: string) {
   const [atlasX, atlasY, atlasWidth, atlasHeight] = DASHBOARD_ATLAS[atlasKey];
   const quad = [
     [-1, -1],
@@ -44,7 +44,7 @@ export function addDecal(mesh, center, halfWidth, halfHeight, atlasKey) {
 }
 
 /** круглая лампочка */
-export function addIndicatorLamp(mesh, center, radius) {
+export function addIndicatorLamp(mesh, center, radius: number) {
   const centerVertex = addVertex(mesh, center, [0, 0, 1]);
   let previousVertex;
   for (let s = 0; s <= 12; s++) {

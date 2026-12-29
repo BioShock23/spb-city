@@ -53,7 +53,7 @@ export function createWaterEffects({
   }
   let geometryLevel = -1;
   const SEGMENTS_BY_LEVEL = [isMobile ? 52 : 72, 128, 220];
-  const setGeometryLevel = (seaMesh, level) => {
+  const setGeometryLevel = (seaMesh, level: number) => {
     if (geometryLevel == level) {
       return;
     }
@@ -77,7 +77,7 @@ export function createWaterEffects({
     isWater,
   });
   let mirrorBlurTarget = null;
-  const blurMirror = (source, width, height) => {
+  const blurMirror = (source, width: number, height: number) => {
     const blurWidth = Math.max(2, width >> 2);
     const blurHeight = Math.max(2, height >> 2);
     if (!mirrorBlurTarget || mirrorBlurTarget.width != blurWidth || mirrorBlurTarget.height != blurHeight) {
@@ -109,7 +109,7 @@ export function createWaterEffects({
       }
       return isReady;
     },
-    frame(seaMesh, level, isForced, fov, viewHeight, isLowDetail) {
+    frame(seaMesh, level: number, isForced, fov: number, viewHeight: number, isLowDetail) {
       if (!isReady) {
         if (!isSyncCompile || !isForced) {
           return;

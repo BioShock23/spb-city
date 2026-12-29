@@ -11,7 +11,7 @@ const NEARBY = 150;
 const FEET = new Set(['walk', 'roof']);
 const OPEN = new Set(['flight', 'fight']);
 
-const isTyped = (event) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
+const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
 
 /** Аптечки, сумки погибших и здоровье игрока в бою. */
 export const startLoot = (game, { round, net, weapon, health }) => {
@@ -75,7 +75,7 @@ export const startLoot = (game, { round, net, weapon, health }) => {
       healing.stop();
       weapon.keepCalm(false);
     },
-    step(now, dt) {
+    step(now: number, dt: number) {
       bags.all().forEach(settle);
       if (healing.step(dt, { able: isAble(), shots: weapon.shots })) {
         kits.spend();

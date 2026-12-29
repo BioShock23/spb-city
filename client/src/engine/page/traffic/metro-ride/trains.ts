@@ -7,9 +7,9 @@ export const TRAIN_SPEED = 19;
 
 const TRAIN_ACCELERATION = 1.25;
 
-export const trainOnSide = (metro, side) => metro.trains[side > 0 ? 0 : 1];
+export const trainOnSide = (metro, side: number) => metro.trains[side > 0 ? 0 : 1];
 
-const createTrain = (side, delay) => ({
+const createTrain = (side: number, delay: number) => ({
   g: side,
   trackOffset: 900,
   speed: 0,
@@ -18,13 +18,13 @@ const createTrain = (side, delay) => ({
   phaseTimer: delay,
 });
 
-export const createTrains = (firstDelay, secondDelay) => [createTrain(1, firstDelay), createTrain(-1, secondDelay)];
+export const createTrains = (firstDelay: number, secondDelay: number) => [createTrain(1, firstDelay), createTrain(-1, secondDelay)];
 
 /** движение поезда: ждёт в тоннеле, подъезжает, стоит с дверями, уезжает и везёт игрока до следующей станции */
 export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) => {
   const { citySound: sound, toast } = context;
 
-  const waitAway = (train, dt) => {
+  const waitAway = (train, dt: number) => {
     train.phaseTimer -= dt;
     if (train.phaseTimer <= 0) {
       train.phase = 'in';
@@ -33,7 +33,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const approachPlatform = (train, dt, isRiding) => {
+  const approachPlatform = (train, dt: number, isRiding) => {
     train.speed = Math.min(
       train.speed + TRAIN_ACCELERATION * dt,
       TRAIN_SPEED,
@@ -52,7 +52,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const standWithDoors = (train, dt, isRiding) => {
+  const standWithDoors = (train, dt: number, isRiding) => {
     train.phaseTimer -= dt;
     train.doorOpenness = train.phaseTimer > 1.4 ? Math.min(1, train.doorOpenness + dt / 1.1) : Math.max(0, train.doorOpenness - dt / 1.1);
     if (!train.w && train.phaseTimer < 4) {
@@ -72,7 +72,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     }
   };
 
-  const leavePlatform = (train, dt, isRiding) => {
+  const leavePlatform = (train, dt: number, isRiding) => {
     train.speed = Math.min(TRAIN_SPEED, train.speed + TRAIN_ACCELERATION * dt);
     train.trackOffset -= train.speed * dt;
     if (isRiding && train.trackOffset < -190) {
@@ -101,7 +101,7 @@ export const createTrainDriver = ({ context, metro, setStation, spawnCrowd }) =>
     spawnCrowd(1);
   };
 
-  const rideTunnel = (train, dt) => {
+  const rideTunnel = (train, dt: number) => {
     train.phaseTimer -= dt;
     train.speed = TRAIN_SPEED;
     train.trackOffset -= train.speed * dt;

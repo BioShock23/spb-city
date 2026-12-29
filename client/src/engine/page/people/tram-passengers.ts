@@ -34,13 +34,13 @@ export function createTramPassengers(env) {
   ];
   const random = Math.random;
   const isNear = (tram) => tram.distance < 150 && tram.sections;
-  const carPoint = (tram, carIndex, along, side) => {
+  const carPoint = (tram, carIndex: number, along: number, side: number) => {
     const [x, y, yaw] = tram.sections[carIndex];
     const sin = Math.sin(yaw);
     const cos = Math.cos(yaw);
     return [x + sin * along + cos * side, y + cos * along - sin * side, yaw];
   };
-  const addPerson = (tram, state, x, y, extra) => {
+  const addPerson = (tram, state: string, x: number, y: number, extra) => {
     const person = {
       tram,
       tripState: state,
@@ -60,7 +60,7 @@ export function createTramPassengers(env) {
     people.push(person);
     return person;
   };
-  function stepPassengers(dt, shouldReset) {
+  function stepPassengers(dt: number, shouldReset) {
     if (shouldReset) {
       people.length = 0;
       return;

@@ -3,7 +3,7 @@ import { cityEnabled } from '../../../shared/driving/enabled.ts';
 const { sin, cos, atan2, max, abs } = Math;
 
 /** кузов для проверки сближения: круги вдоль оси, w радиус; isGhost: будущее положение */
-const makeBody = (owner, x, y, yaw, halfLength, halfWidth, body) => {
+const makeBody = (owner, x: number, y: number, yaw: number, halfLength: number, halfWidth: number, body?) => {
   const hx = sin(yaw);
   const hy = cos(yaw);
   const circleCount = Math.ceil(halfLength / 1.35);
@@ -39,7 +39,7 @@ const makeBody = (owner, x, y, yaw, halfLength, halfWidth, body) => {
   return body;
 };
 
-const makeTramBody = (tram, x, y, yaw, halfLength) => makeBody({ speed: tram.speed, z: tram.z || 0, tram }, x, y, yaw, halfLength, 1.28);
+const makeTramBody = (tram, x: number, y: number, yaw: number, halfLength: number) => makeBody({ speed: tram.speed, z: tram.z || 0, tram }, x, y, yaw, halfLength, 1.28);
 
 /** собирает кузова всего, во что машина может въехать */
 export function createBodyCollector(world) {

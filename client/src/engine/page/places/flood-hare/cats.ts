@@ -26,8 +26,8 @@ export const catsScene = {
   clear: 8,
   note: 'Елисей и Василиса, живут на карнизах с 2000 года. Монетка не упала, значит, желание приняли в работу.',
   build(stage) {
-    const boostColor = (hexColor, gain) => toLinearRgb(hexColor).map((channel) => channel * gain);
-    const buildLedge = (painter, ledgeWidth) => {
+    const boostColor = (hexColor: string, gain: number) => toLinearRgb(hexColor).map((channel) => channel * gain);
+    const buildLedge = (painter, ledgeWidth: number) => {
       painter.box(0, -0.16, 0, ledgeWidth, 0.16, 0.75, linearColor(boostColor('#e6dfce', 2)));
       painter.box(0, -0.26, -0.08, ledgeWidth * 0.92, 0.1, 0.55, linearColor(boostColor('#d2c9b4', 1.8)));
       for (const side of [-1, 1]) {
@@ -198,7 +198,7 @@ export const catsScene = {
     const landedBubble = createThoughtSign(stage, 'Легла!', 1.5);
     const meowBubble = createThoughtSign(stage, 'Мяу. Принято', 2.3);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 18);
         const sceneTime = Math.max(0, time);
         const celebration = smoothStepPose(sceneTime, 8.6, 9) * (1 - smoothStepPose(sceneTime, 16.5, 17.5));

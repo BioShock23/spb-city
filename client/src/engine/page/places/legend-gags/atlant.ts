@@ -231,7 +231,7 @@ export const atlantScene = {
     );
     const nextBubble = createThoughtSign(stage, 'Следующий', 2.5);
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 27);
         const time = Math.max(0, clock);
         const turnIndex = Math.min(2, (time / 8) | 0);
@@ -311,7 +311,7 @@ export const atlantScene = {
               .pose(approach < 1 && approach > 0 ? makeWalkPose(approach * 1.4, 0.8) : namedPoses.relax);
           } else if (sinceTurn < 4.7) {
             tourist.at(toePoint.x + 0.62, toePoint.z + 0.1, -90, 0);
-            const getRubGrip = (side) => {
+            const getRubGrip = (side: number) => {
               const grip = worldToActorSpace(tourist, [toePoint.x + 0.17, toePoint.y + 0.17, toePoint.z]);
               return {
                 root: 1,

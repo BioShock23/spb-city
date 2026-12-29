@@ -12,11 +12,11 @@ const CITY = 14;
 const FAST = 28;
 
 /** Машина, разогнанная до speed метров в секунду, и руль с педалями к ней. */
-const cruise = (profile, speed) => {
+const cruise = (profile, speed: number) => {
   const drive = dynamics.createDrive();
   const car = { a: 0, speed: 0, sideSpeed: 0, w: 0, steerAngle: 0, forwardAcceleration: 0, throttle: 0, gear: 1, rpm: 900, vehicleProfile: profile };
   const { power = 1, steeringScale = 1 } = profile;
-  const run = (seconds, { throttle = 0, steering = 0, ...rest } = {}, visit = () => {}) => {
+  const run = (seconds: number, { throttle = 0, steering = 0, ...rest } = {}, visit = () => {}) => {
     for (let i = 0; i < Math.round(seconds / FRAME); i++) {
       drive.step(car, FRAME, { brake: 0, reverse: false, handbrake: false, grip: 1, slope: 0, ...rest, throttle: throttle * power, steering: steering * steeringScale });
       visit(car, i * FRAME);

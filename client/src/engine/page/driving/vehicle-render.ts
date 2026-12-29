@@ -112,7 +112,7 @@ void main(){
       layers.set(profile, layer);
       return layer;
     };
-    return (vehicle, profile, inside, spin, time) => {
+    return (vehicle, profile, inside, spin, time: number) => {
       if (active) active.userData.on = false;
       const parked = !vehicle.on && vehicle.parkedCar?.on ? vehicle.parkedCar : null;
       if (profile.stock || (!parked && (!vehicle.on || inside))) return;

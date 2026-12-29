@@ -6,7 +6,7 @@ import { addCarvedDoor } from '../../../central-sights.ts';
 import { isaacBronze, isaacPlinth, isaacRedGranite, isaacStone } from './colors.ts';
 
 /** колонна из красного гранита с бронзовой капителью */
-const addGraniteColumn = (mesh, x, z) => {
+const addGraniteColumn = (mesh, x: number, z: number) => {
   mesh.shaft(x, 1.6, z, 1, 17.4, 16, isaacRedGranite, {
     baseMaterial: 23,
     baseColor: isaacBronze,

@@ -1,15 +1,15 @@
 // @ts-nocheck
 const { cos, hypot, max, min, sin, sqrt, PI } = Math;
 
-const minus = (a, b) => a.map((value, i) => value - b[i]);
+const minus = (a: number[], b: number[]) => a.map((value: number, i: number) => value - b[i]);
 const cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x];
-const unit = (vector) => {
+const unit = (vector: number[]) => {
   const length = hypot(...vector) || 1;
-  return vector.map((value) => value / length);
+  return vector.map((value: number) => value / length);
 };
 
 /** Цвет #rrggbb в линейном свете, в котором считают шейдеры. */
-export const paint = (color) => [1, 3, 5].map((at) => (parseInt(color.slice(at, at + 2), 16) / 255) ** 2.2);
+export const paint = (color: string) => [1, 3, 5].map((at) => (parseInt(color.slice(at, at + 2), 16) / 255) ** 2.2);
 
 /**
  * Собирает сетку из простых форм. Оси формы: x вправо, y вверх, вперёд значит -z.
@@ -18,7 +18,7 @@ export const paint = (color) => [1, 3, 5].map((at) => (parseInt(color.slice(at, 
 export const createShape = () => {
   const [position, normal, look, index] = [[], [], [], []];
 
-  const vertex = (point, side, extra) => {
+  const vertex = (point, side: number[], extra) => {
     position.push(...point);
     normal.push(...side);
     look.push(...extra);
@@ -31,9 +31,9 @@ export const createShape = () => {
     /** Поверхность по рядам точек, гладкая. lookAt(row, column) отвечает за look вершины. */
     surface(rows, lookAt, { closed = false } = {}) {
       const count = rows[0].length;
-      const column = (i) => (closed ? (i + count) % count : max(0, min(count - 1, i)));
-      const ids = rows.map((points, row) =>
-        points.map((point, i) => {
+      const column = (i: number) => (closed ? (i + count) % count : max(0, min(count - 1, i)));
+      const ids = rows.map((points, row: number) =>
+        points.map((point, i: number) => {
           const along = minus(rows[min(rows.length - 1, row + 1)][i], rows[max(0, row - 1)][i]);
           const across = minus(points[column(i + 1)], points[column(i - 1)]);
           return vertex(point, unit(cross(along, across)), lookAt(row, i));
@@ -48,18 +48,18 @@ export const createShape = () => {
       for (let i = 1; i + 1 < ids.length; i++) index.push(ids[0], ids[i], ids[i + 1]);
     },
     box([x, y, z], [width, height, length], extra) {
-      const corner = (i) => [x + (i & 1 ? 0.5 : -0.5) * width, y + (i & 2 ? 0.5 : -0.5) * height, z + (i & 4 ? 0.5 : -0.5) * length];
+      const corner = (i: number) => [x + (i & 1 ? 0.5 : -0.5) * width, y + (i & 2 ? 0.5 : -0.5) * height, z + (i & 4 ? 0.5 : -0.5) * length];
       for (const side of [[0, 2, 3, 1], [4, 5, 7, 6], [0, 4, 6, 2], [1, 3, 7, 5], [2, 6, 7, 3], [0, 1, 5, 4]]) shape.face(side.map(corner), extra);
     },
     /** Труба от точки к точке. */
-    tube(from, to, radius, extra, sides = 6, end = radius) {
+    tube(from, to, radius: number, extra, sides = 6, end = radius) {
       const along = unit(minus(to, from));
       const right = unit(cross(along, Math.abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
       const up = cross(right, along);
-      const ring = (center, size) =>
+      const ring = (center: number[], size: number) =>
         Array.from({ length: sides }, (_, i) => {
           const [c, s] = [cos((i / sides) * 2 * PI) * size, sin((i / sides) * 2 * PI) * size];
-          return center.map((value, axis) => value + right[axis] * c + up[axis] * s);
+          return center.map((value: number, axis: number) => value + right[axis] * c + up[axis] * s);
         });
       const [first, last] = [ring(from, radius), ring(to, end)];
       shape.surface([first, last], () => extra, { closed: true });
@@ -74,7 +74,7 @@ export const createShape = () => {
 };
 
 /** Сечение корпуса: от круга (power 2) до скруглённого прямоугольника (power 4 и больше). */
-export const outline = ({ at, y = 0, width, height, power = 2 }, sides) =>
+export const outline = ({ at, y = 0, width, height, power = 2 }, sides: number) =>
   Array.from({ length: sides }, (_, i) => {
     const [c, s] = [cos((i / sides) * 2 * PI), sin((i / sides) * 2 * PI)];
     const size = (Math.abs(c) ** power + Math.abs(s) ** power) ** (-1 / power);
@@ -82,8 +82,8 @@ export const outline = ({ at, y = 0, width, height, power = 2 }, sides) =>
   });
 
 /** Профиль крыла: замкнутый ряд точек [вдоль хорды от 0 спереди до 1, вверх в долях хорды]. */
-export const wingSection = (thickness, points) => {
-  const half = (share) => 5 * thickness * (0.2969 * sqrt(share) - 0.126 * share - 0.3516 * share ** 2 + 0.2843 * share ** 3 - 0.1015 * share ** 4);
+export const wingSection = (thickness: number, points: number) => {
+  const half = (share: number) => 5 * thickness * (0.2969 * sqrt(share) - 0.126 * share - 0.3516 * share ** 2 + 0.2843 * share ** 3 - 0.1015 * share ** 4);
   const shares = Array.from({ length: points + 1 }, (_, i) => (1 - cos((i / points) * PI)) / 2);
   return [...shares.map((share) => [share, half(share) * 1.25]), ...shares.slice(1, -1).reverse().map((share) => [share, -half(share) * 0.75])];
 };

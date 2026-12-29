@@ -4,7 +4,7 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 
 /** фасадная стенка с карнизами и окнами позади сценки */
-export const addHouseFacade = (stage, wallZ, width, height, wallColor, windows, options = {}) => {
+export const addHouseFacade = (stage, wallZ: number, width: number, height: number, wallColor: string, windows: number[][], options = {}) => {
   const paintWall = linearColor(wallColor);
   const trimColor = linearColor('#efe7d6');
   const glassColor = [0.03, 0.04, 0.05, 0.3];
@@ -34,7 +34,7 @@ export const addHouseFacade = (stage, wallZ, width, height, wallColor, windows, 
 };
 
 /** бюст соседа в окне: причёска, колпак или бигуди */
-export const createWindowNeighbor = (stage, variant) => {
+export const createWindowNeighbor = (stage, variant: number) => {
   const bone = stage.bone(HIDDEN_PLACE);
   const skinColor = linearColor(['#d8a888', '#c89878', '#e0b498'][variant % 3]);
   const hairColor = linearColor(['#e8e4da', '#3a2414', '#c8a050', '#8a8f98'][variant % 4]);
@@ -97,7 +97,7 @@ export const polylineLength = (points) => {
   return total;
 };
 
-export const pointOnPolyline = (points, distance) => {
+export const pointOnPolyline = (points, distance: number) => {
   let i = 0;
   for (distance = Math.max(0, distance); i < points.length - 2; i++) {
     const segmentLength = vectorLength(points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]);

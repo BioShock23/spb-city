@@ -12,7 +12,7 @@ import { cross } from '../../shared/math/vec3.ts';
 /** скрытая проба: все позы, полицейский и табличка */
 export const testScenes = [testScene];
 
-export const linearColor = (color, material = 0) => [...toLinearRgb(color), material];
+export const linearColor = (color: number[], material = 0) => [...toLinearRgb(color), material];
 
 export const DEGREE = Math.PI / 180;
 
@@ -20,17 +20,17 @@ export const HIDDEN_PLACE = {
   scale: 0.0001,
 };
 
-export const loopTime = (time, period) => (time < 0 ? -1 : time % period);
+export const loopTime = (time: number, period: number) => (time < 0 ? -1 : time % period);
 
 export const isWinterScene = (kit) => {
   const season = kit.time();
   return season == 'winter' || season == 'frost';
 };
 
-export const rampUpDown = (time, inStart, inEnd, outStart, outEnd) =>
+export const rampUpDown = (time: number, inStart: number, inEnd: number, outStart: number, outEnd: number) =>
   smoothStepPose(time, inStart, inEnd) * (1 - smoothStepPose(time, outStart, outEnd));
 
-export const ellipseRing = (y, x, z, radiusX, radiusZ = radiusX, segments = 10) => {
+export const ellipseRing = (y: number, x: number, z: number, radiusX: number, radiusZ = radiusX, segments = 10) => {
   const ring = [];
   for (let i = 0; i < segments; i++) {
     const angle = (i / segments) * 2 * Math.PI;
@@ -51,7 +51,7 @@ export const addSphereShape = (builder, x, y, z, radius, color, segments = 10, h
 
 /** труба переменной толщины вдоль точек */
 export const addTubePath = (builder, points, radii, color, sides = 6) => {
-  const rings = points.map((point, i) => {
+  const rings = points.map((point: number[], i: number) => {
     const previous = points[Math.max(0, i - 1)];
     const next = points[Math.min(points.length - 1, i + 1)];
     const delta = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
@@ -87,7 +87,7 @@ export const addTubePath = (builder, points, radii, color, sides = 6) => {
   builder.loft(rings, color, 1);
 };
 
-const fitSignFont = (ctx, lines, maxWidth, height, weight = '800') => {
+const fitSignFont = (ctx, lines, maxWidth: number, height: number, weight = '800') => {
   let fontSize = (height / lines.length) * 0.84;
   ctx.font = weight + ' 100px "Arial Narrow",Arial,sans-serif';
   {
@@ -102,7 +102,7 @@ const fitSignFont = (ctx, lines, maxWidth, height, weight = '800') => {
   return fontSize;
 };
 
-const fillRoundRect = (ctx, x, y, width, height, radius) => {
+const fillRoundRect = (ctx, x: number, y: number, width: number, height: number, radius: number) => {
   ctx.beginPath();
   ctx.roundRect(x, y, width, height, radius);
   ctx.fill();
@@ -112,15 +112,15 @@ const fillRoundRect = (ctx, x, y, width, height, radius) => {
 export const addSignPanel = (
   kit,
   placement,
-  width,
-  height,
-  text,
+  width: number,
+  height: number,
+  text: string,
   { background = '#f4f2ea', textColor = '#17181a', edge: edgeColor, pixelsPerMeter = 150, font: fontWeight } = {},
 ) => {
   const lines = text.split(`
 `);
   const density = Math.min(pixelsPerMeter, 1000 / width);
-  const texture = kit.paintTexture((width * density) | 0, (height * density) | 0, (ctx, canvasWidth, canvasHeight) => {
+  const texture = kit.paintTexture((width * density) | 0, (height * density) | 0, (ctx, canvasWidth: number, canvasHeight: number) => {
     if (background) {
       ctx.fillStyle = edgeColor || background;
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
@@ -130,7 +130,7 @@ export const addSignPanel = (
     }
     ctx.fillStyle = textColor;
     const fontSize = fitSignFont(ctx, lines, canvasWidth * 0.9, canvasHeight * 0.92, fontWeight);
-    lines.forEach((line, lineIndex) =>
+    lines.forEach((line, lineIndex: number) =>
       ctx.fillText(line, canvasWidth / 2, canvasHeight / 2 + (lineIndex - (lines.length - 1) / 2) * fontSize * 1.1 + fontSize * 0.04),
     );
   });
@@ -138,19 +138,19 @@ export const addSignPanel = (
   return kit;
 };
 
-export const yawToPlayer = (kit, x, z) => {
+export const yawToPlayer = (kit, x: number, z: number) => {
   const [playerX, playerZ] = kit.at(kit.player.x, kit.player.y);
   return Math.atan2(x - playerX, playerZ - z) / DEGREE;
 };
 
 /** комиксная реплика с чёрной рамкой над персонажем */
-export const createThoughtSign = (kit, text, width = 2.3, height) => {
+export const createThoughtSign = (kit, text: string, width = 2.3, height?) => {
   const lines = text.split(`
 `);
   height = height || 0.36 * lines.length + 0.42;
   const density = Math.min(170, 1000 / width);
   const bone = kit.bone(HIDDEN_PLACE);
-  const texture = kit.paintTexture((width * density) | 0, (height * density) | 0, (ctx, canvasWidth, canvasHeight) => {
+  const texture = kit.paintTexture((width * density) | 0, (height * density) | 0, (ctx, canvasWidth: number, canvasHeight: number) => {
     const tailHeight = 0.2 * density;
     ctx.fillStyle = '#17181a';
     fillRoundRect(ctx, 0, 0, canvasWidth, canvasHeight - tailHeight, 0.2 * density);
@@ -169,7 +169,7 @@ export const createThoughtSign = (kit, text, width = 2.3, height) => {
     ctx.fill();
     ctx.fillStyle = '#17181a';
     const fontSize = fitSignFont(ctx, lines, canvasWidth * 0.86, canvasHeight - tailHeight - 0.16 * density);
-    lines.forEach((line, lineIndex) =>
+    lines.forEach((line, lineIndex: number) =>
       ctx.fillText(
         line,
         canvasWidth / 2,
@@ -191,7 +191,7 @@ export const createThoughtSign = (kit, text, width = 2.3, height) => {
   };
   return {
     b: bone,
-    show(speaker, time, from, until) {
+    show(speaker: number, time: number, from, until) {
       const placement = kit.placeBubble(bubbleState, speaker, time, from, until, width, height);
       if (!placement) {
         bone.set(HIDDEN_PLACE);
@@ -204,7 +204,7 @@ export const createThoughtSign = (kit, text, width = 2.3, height) => {
 };
 
 /** ведёт человека по ломаной на пройденное расстояние */
-export const walkAlongPath = (actor, path, distance, basePose, stride = 1) => {
+export const walkAlongPath = (actor, path, distance: number, basePose?, stride = 1) => {
   let i = 0;
   for (; i < path.length - 1; i++) {
     const dx = path[i + 1][0] - path[i][0];
@@ -232,7 +232,7 @@ export const pathLength = (path) => {
   return total;
 };
 
-export const tossInArc = (bone, from, to, t, arcHeight = 1, extra = {}) => {
+export const tossInArc = (bone, from, to, t: number, arcHeight = 1, extra = {}) => {
   if (t <= 0 || t >= 1) {
     bone.set(HIDDEN_PLACE);
     return;
@@ -245,7 +245,7 @@ export const tossInArc = (bone, from, to, t, arcHeight = 1, extra = {}) => {
   });
 };
 
-export const attachToManBone = (bone, man, boneIndex, isShown = 1) =>
+export const attachToManBone = (bone, man, boneIndex: number, isShown = 1) =>
   bone.set(isShown ? man.boneMatrices[boneIndex].clone() : HIDDEN_PLACE);
 
 const HAND_DEGREE = Math.PI / 180;
@@ -254,7 +254,7 @@ export const mirrorHandPose = gripLibrary.mirrorGrip;
 
 export const shiftHandPose = gripLibrary.shiftGrip;
 
-export const poseWithHands = (basePose, rightHand, leftHand, extra) => {
+export const poseWithHands = (basePose, rightHand, leftHand?, extra?) => {
   const base = typeof basePose == 'string' ? namedPoses[basePose] : basePose;
   const pose = {
     ...base,
@@ -274,7 +274,7 @@ export const poseWithHands = (basePose, rightHand, leftHand, extra) => {
   return pose;
 };
 
-export const worldToActorSpace = (actor, point, isDirection) => {
+export const worldToActorSpace = (actor, point, isDirection?) => {
   const yaw = actor.a * actor.yawSign * HAND_DEGREE;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
@@ -294,7 +294,7 @@ export const actorToWorldSpace = (actor, point) => {
   return [actor.x + x * cos - z * sin, actor.y + point[1] * actor.heightScale, actor.z + x * sin + z * cos];
 };
 
-export const handAtWorldPoint = (actor, point, fingers, palmNormal, elbow, extra) => ({
+export const handAtWorldPoint = (actor, point: number[], fingers: number[], palmNormal: number[], elbow: number[], extra?) => ({
   root: 1,
   handPoint: worldToActorSpace(actor, point),
   fingerDirection: fingers,
@@ -303,7 +303,7 @@ export const handAtWorldPoint = (actor, point, fingers, palmNormal, elbow, extra
   ...extra,
 });
 
-export const attachMeshToHand = (kit, man, side, buildShape, options = {}) =>
+export const attachMeshToHand = (kit, man, side: string, buildShape, options = {}) =>
   kit.mesh(
     {
       ...options,
@@ -332,7 +332,7 @@ const composeScale = new Vector3();
 
 const composeEuler = new Euler();
 
-const composePlacement = (matrix, placement) =>
+const composePlacement = (matrix: Matrix4, placement) =>
   matrix.compose(
     composePosition.set(placement.x || 0, placement.y || 0, placement.z || 0),
     composeRotation.setFromEuler(
@@ -343,7 +343,7 @@ const composePlacement = (matrix, placement) =>
 
 const boneMatrix = (bone) => bone.matrix || (bone.matrix = new Matrix4());
 
-export const setBoneToHand = (bone, man, side, offset = {}) =>
+export const setBoneToHand = (bone, man, side: string, offset = {}) =>
   bone.set(
     boneMatrix(bone)
       .copy(man.boneMatrices[side == 'L' ? 13 : 14])
@@ -364,7 +364,7 @@ export const setBoneOnActor = (bone, actor, placement) =>
 export const setBoneOnTorso = (bone, man, placement) =>
   bone.set(boneMatrix(bone).copy(man.boneMatrices[1]).multiply(composePlacement(placementMatrix, placement)));
 
-export const runningPose = (phase, extra) => {
+export const runningPose = (phase: number, extra?) => {
   const swing = Math.sin(phase * 2 * Math.PI);
   return {
     leftArm: [8 - 46 * swing, 8, 0],
@@ -386,23 +386,23 @@ export const createShaft = (origin, direction, hint = [0, 0, 1]) => {
     direction,
     x: sideAxis,
     z: forwardAxis,
-    at: (pointAt) => [origin[0] + direction[0] * pointAt, origin[1] + direction[1] * pointAt, origin[2] + direction[2] * pointAt],
-    gripRight: (distance, options = {}) =>
+    at: (pointAt: number) => [origin[0] + direction[0] * pointAt, origin[1] + direction[1] * pointAt, origin[2] + direction[2] * pointAt],
+    gripRight: (distance: number, options = {}) =>
       makeHandPose(
         'R',
         [origin[0] + direction[0] * distance, origin[1] + direction[1] * distance, origin[2] + direction[2] * distance],
-        options.up == -1 ? direction.map((c) => -c) : direction,
+        options.up == -1 ? direction.map((c: number) => -c) : direction,
         options.palmNormal,
         options.elbowDirection,
         {
           root: 1,
         },
       ),
-    gripLeft: (distanceLeft, optionsLeft = {}) =>
+    gripLeft: (distanceLeft: number, optionsLeft = {}) =>
       makeHandPose(
         'L',
         [origin[0] + direction[0] * distanceLeft, origin[1] + direction[1] * distanceLeft, origin[2] + direction[2] * distanceLeft],
-        optionsLeft.up == -1 ? direction.map((c2) => -c2) : direction,
+        optionsLeft.up == -1 ? direction.map((c2: number) => -c2) : direction,
         optionsLeft.palmNormal,
         optionsLeft.elbowDirection,
         {
@@ -436,19 +436,19 @@ export const createShaft = (origin, direction, hint = [0, 0, 1]) => {
   };
 };
 
-export const slantedShaft = (mirror) => createShaft([0.24 * mirror, 0.39, 0.6], [-0.2 * mirror, 1, -0.32]);
+export const slantedShaft = (mirror: number) => createShaft([0.24 * mirror, 0.39, 0.6], [-0.2 * mirror, 1, -0.32]);
 
-export const slantedShaftHands = (mirror) => {
+export const slantedShaftHands = (mirror: number) => {
   const shaft = slantedShaft(mirror);
   return [shaft.gripRight(1.02), shaft.gripLeft(0.56)];
 };
 
-export const tiltedShaft = (tilt, y = 1, z = 0.36) =>
+export const tiltedShaft = (tilt: number, y = 1, z = 0.36) =>
   createShaft([-0.03, y, z], [0, Math.cos(tilt * HAND_DEGREE), -Math.sin(tilt * HAND_DEGREE)]);
 
 export const RADIANS_PER_DEGREE = Math.PI / 180;
 
-export const sceneHash = (x, y) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5);
+export const sceneHash = (x: number, y: number) => fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5);
 
 export const placementToMatrix = (placement = {}) =>
   new Matrix4().compose(
@@ -469,10 +469,10 @@ export const BELOW_GROUND = {
   scale: 0.0001,
 };
 
-export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / RADIANS_PER_DEGREE;
+export const headingDegrees = (dx: number, dz: number) => Math.atan2(-dx, dz) / RADIANS_PER_DEGREE;
 
 /** положение, курс и путь по ключам времени */
-export const sampleTrack = (keys, time) => {
+export const sampleTrack = (keys, time: number) => {
   let travelled = 0;
   let i = 0;
   for (; i < keys.length - 2 && time > keys[i + 1][0]; i++) {
@@ -493,7 +493,7 @@ export const sampleTrack = (keys, time) => {
   if (movingIndex < 0) {
     movingIndex = i;
   }
-  const headingOf = (index) => headingDegrees(keys[index + 1][1] - keys[index][1], keys[index + 1][2] - keys[index][2]);
+  const headingOf = (index: number) => headingDegrees(keys[index + 1][1] - keys[index][1], keys[index + 1][2] - keys[index][2]);
   let heading = headingOf(movingIndex);
   if (movingIndex > 0 && movingIndex == i) {
     let previousIndex = movingIndex - 1;
@@ -515,7 +515,7 @@ export const sampleTrack = (keys, time) => {
   };
 };
 
-export const paintDots = (ctx, x, y, radius, color, count = 60) => {
+export const paintDots = (ctx, x: number, y: number, radius: number, color: string, count = 60) => {
   ctx.fillStyle = color;
   for (let i = 0; i < count; i++) {
     const angle = sceneHash(i, x) * 6.28;
@@ -526,7 +526,7 @@ export const paintDots = (ctx, x, y, radius, color, count = 60) => {
   }
 };
 
-export const paintShape = (ctx, color, ...points) => {
+export const paintShape = (ctx, color: string, ...points: number[][]) => {
   ctx.fillStyle = color;
   ctx.beginPath();
   points.forEach((point, i) => (i ? (point.length > 2 ? ctx.quadraticCurveTo(...point) : ctx.lineTo(...point)) : ctx.moveTo(...point)));
@@ -535,11 +535,11 @@ export const paintShape = (ctx, color, ...points) => {
 };
 
 /** белое облачко речи с текстом */
-export const createSpeechBubble = (kit, text, width = 2) => {
+export const createSpeechBubble = (kit, text: string, width = 2) => {
   const lines = text.split('|');
   const canvasWidth = Math.round(width * 170);
   const canvasHeight = lines.length * 50 + 52;
-  const texture = kit.paintTexture(canvasWidth, canvasHeight, (ctx, w, h) => {
+  const texture = kit.paintTexture(canvasWidth, canvasHeight, (ctx, w: number, h: number) => {
     ctx.fillStyle = '#fffdf6';
     ctx.beginPath();
     ctx.roundRect(3, 3, w - 6, h - 32, 24);
@@ -552,7 +552,7 @@ export const createSpeechBubble = (kit, text, width = 2) => {
     ctx.fillStyle = '#1b1d22';
     ctx.font = '800 38px Arial,sans-serif';
     ctx.textAlign = 'center';
-    lines.forEach((line, lineIndex) => ctx.fillText(line, w / 2, 50 + lineIndex * 50));
+    lines.forEach((line, lineIndex: number) => ctx.fillText(line, w / 2, 50 + lineIndex * 50));
   });
   const bone = kit.bone(BELOW_GROUND);
   kit.panel(
@@ -576,4 +576,4 @@ export const createSpeechBubble = (kit, text, width = 2) => {
   };
 };
 
-export const fadeWindow = (time, start, end) => smoothStepPose(time, start, start + 0.25) * (1 - smoothStepPose(time, end - 0.2, end));
+export const fadeWindow = (time: number, start: number, end: number) => smoothStepPose(time, start, start + 0.25) * (1 - smoothStepPose(time, end - 0.2, end));

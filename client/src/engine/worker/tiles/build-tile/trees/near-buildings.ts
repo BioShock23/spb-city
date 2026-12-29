@@ -4,7 +4,7 @@ import { buildingRings } from '../../tile-geometry.ts';
 import { TILE_SIZE } from '../../../../shared/city/grid.ts';
 
 /** дома плитки и её соседей с рамками и число крупных домов среди них */
-export function collectNearBuildings(tile, originX, originY) {
+export function collectNearBuildings(tile: number, originX: number, originY: number) {
   const buildings = workerCityState.workerCity.buildings;
   const boxes = [];
   const tileColumns = 65;

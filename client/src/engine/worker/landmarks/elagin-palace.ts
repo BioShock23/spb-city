@@ -21,7 +21,7 @@ const palaceGlass = [46, 52, 60];
 
 const palaceRoof = [196, 202, 204];
 
-const addFanlight = (mesh, x, y, radius, z, color, material) => {
+const addFanlight = (mesh, x: number, y: number, radius: number, z: number, color: number[], material: number) => {
   for (let i = 0; i < 8; i++) {
     const fromAngle = (i * PI) / 8;
     const toAngle = fromAngle + PI / 8;
@@ -33,7 +33,7 @@ const addFanlight = (mesh, x, y, radius, z, color, material) => {
   }
 };
 
-const addStuccoBlock = (mesh, x, y, z, width, height, depth, color) => mesh.box(x, y, z, width, height, depth, 15, color);
+const addStuccoBlock = (mesh, x: number, y: number, z: number, width: number, height: number, depth: number, color: number[]) => mesh.box(x, y, z, width, height, depth, 15, color);
 
 /** Елагин дворец: корпус, купол ротонды, колонны и окна */
 export function addElaginPalace(mesh) {
@@ -149,8 +149,8 @@ export function addElaginPalace(mesh) {
   placeAtEastFacade(mesh);
   for (let i = -3; i < 4; i++) {
     const angle = i * 0.42;
-    const addCurvedWindow = (radius, y, width, height, color, material) => {
-      const curvedPoint = (across, pointY) => {
+    const addCurvedWindow = (radius: number, y: number, width: number, height: number, color: number[], material: number) => {
+      const curvedPoint = (across: number, pointY: number) => {
         const pointAngle = angle + across / radius;
         return mesh.addVertex(
           rotundaX + sin(pointAngle) * radius,

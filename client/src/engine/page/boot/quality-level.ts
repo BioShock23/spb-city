@@ -34,9 +34,9 @@ export let updateScheduler;
 
 export let isAutoQuality = false;
 
-export let qualityLevel;
+export let qualityLevel: number;
 
-export let requestedQuality;
+export let requestedQuality: number;
 
 export const gpuWeakness = () => (gl.lowG ? 2 : quality.weak ? 1 : 0);
 
@@ -86,7 +86,7 @@ export function startQuality() {
 }
 
 /** применяет уровень качества ко всем системам */
-export function applyQuality(level, scale = initialResolutionScale(isMobile, level, gpuWeakness())) {
+export function applyQuality(level: number, scale = initialResolutionScale(isMobile, level, gpuWeakness())) {
   requestedQuality = level;
   qualityLevel = Math.min(level, 2);
   applyLevelDefaults(level);
@@ -100,7 +100,7 @@ export function applyQuality(level, scale = initialResolutionScale(isMobile, lev
   qualityLevelState.resolutionScale = scale;
   qualityLevelState.economyLevel = isWeakAndLow() ? 2 : 0;
   qualityLevelState.frameGovernor?.reset();
-  shadowMaps.forEach((shadowMap, cascadeIndex) => {
+  shadowMaps.forEach((shadowMap, cascadeIndex: string) => {
     const size = shadowMapSize(cascadeIndex);
     if (size != shadowMap.mapSize) {
       shadowMap.r.depthTexture.dispose();
@@ -118,7 +118,7 @@ export function applyQuality(level, scale = initialResolutionScale(isMobile, lev
   qualityLevelState.graphicsPanel?.sync();
 }
 
-export function chooseQuality(choice) {
+export function chooseQuality(choice: string) {
   const isAuto = choice == 'a';
   try {
     if (isAuto) {
@@ -134,11 +134,11 @@ export function chooseQuality(choice) {
   qualityLevelState.frameGovernor?.set(isAuto);
 }
 
-export let gpuString;
+export let gpuString: string;
 
-export let gpuModel;
+export let gpuModel: string;
 
-export let isIntegratedGpu;
+export let isIntegratedGpu: boolean;
 
 export const isLightDesktop = () => !isMobile && qualityLevel < 2 && (isIntegratedGpu || qualityLevelState.economyLevel > 0);
 

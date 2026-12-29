@@ -14,7 +14,7 @@ export function simulation({ drivetrain, frames = [0.01], kph = 0 } = {}) {
   const car = { a: 0, speed: v, sideSpeed: 0, w: 0, steerAngle: 0, forwardAcceleration: 0, throttle: 0, gear: ge, rpm };
   let x = 0, y = 0;
   if (drivetrain) car.vehicleProfile = { id: 'test', drivetrain };
-  const run = (seconds, throttle = 0, steering = 0, extra = {}) => {
+  const run = (seconds: number, throttle = 0, steering = 0, extra = {}) => {
     const rows = [];
     const input = { throttle, steering, brake: 0, reverse: false, handbrake: false, grip: 1, slope: 0, ...extra };
     for (let t = 0, i = 0; t < seconds - 1e-9; i++) {
@@ -34,7 +34,7 @@ export function simulation({ drivetrain, frames = [0.01], kph = 0 } = {}) {
     return rows;
   };
   // Match entry speed (and hence gear) even when launch acceleration changes.
-  const accelerateTo = (kmh) => {
+  const accelerateTo = (kmh: number) => {
     for (let i = 0; i < 2000 && car.speed * 3.6 < kmh; i++) run(0.01, 1);
     assert.ok(car.speed * 3.6 >= kmh && car.speed * 3.6 < kmh + 0.2);
     x = y = 0;

@@ -20,7 +20,7 @@
   }
 
   const lastAttempt = 8;
-  const megabytes = (bytes) => (bytes / 1e6).toFixed(1).replace('.', ',');
+  const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1).replace('.', ',');
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
   const bytes = new Uint8Array(pack.size);
   let received = 0;
@@ -32,7 +32,7 @@
   };
 
   /** У части людей скачивание замирает молча: после тишины обрываем соединение и докачиваем с того же места. */
-  const download = async (attempt) => {
+  const download = async (attempt: number) => {
     const from = canResume ? received : 0;
     canResume = true;
     const connection = new AbortController();

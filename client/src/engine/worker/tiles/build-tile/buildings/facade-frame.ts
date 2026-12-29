@@ -8,8 +8,8 @@ export function createFacadeFrame({ edge, building, mesh, originX, originY }) {
   const grid = facadeGrid(width, eaveY - baseY, baseStyle, roll);
   const dirX = (bx - ax) / width;
   const dirY = (by - ay) / width;
-  const pointAt = (along, out) => [ax + dirX * along + normalX * out, ay + dirY * along + normalY * out];
-  const vertexAt = (point, y, normal, color, material = 9) =>
+  const pointAt = (along: number, out: number) => [ax + dirX * along + normalX * out, ay + dirY * along + normalY * out];
+  const vertexAt = (point: number[], y, normal, color, material = 9) =>
     mesh.addVertex(point[0] - originX, y, -(point[1] - originY), material, ...normal, ...color);
   return { grid, dirX, dirY, pointAt, vertexAt };
 }

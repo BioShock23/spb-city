@@ -41,7 +41,7 @@ function describeCityForWorker(workerCityBytes) {
   };
 }
 
-function receiveTile(loading, worker, payload) {
+function receiveTile(loading, worker: Worker, payload) {
   if (payload.ready) {
     loading.onWorkerReady?.();
   } else {
@@ -175,7 +175,7 @@ export function pauseWorkersWhenHidden(loading) {
 }
 
 /** держит столько воркеров плиток, сколько нужно готовому городу, и уступает память памятникам */
-export function adjustTileWorkers(loading, now, isCityReady) {
+export function adjustTileWorkers(loading, now: number, isCityReady) {
   if (
     isCityReady &&
     loading.liveWorkerCount > steadyWorkerCount() &&

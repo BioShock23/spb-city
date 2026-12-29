@@ -40,7 +40,7 @@ export function addCrosswalks({ tile, originX, originY, roads, decals }) {
     }
     if (crossing) {
       const [x, y, dirX, dirY, halfWidth, z, isBridge] = crossing;
-      const vertexAt = (along, across) =>
+      const vertexAt = (along: number, across: number) =>
         decals.addVertex(
           x + dirX * along - dirY * across - originX,
           z + (z > 0.2 ? 0.15 : isBridge ? 0.1 : 0.05),

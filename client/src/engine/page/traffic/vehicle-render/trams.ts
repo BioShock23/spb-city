@@ -7,7 +7,7 @@ const FRONT_SECTION_KIND = 16;
 
 const isOnChizhikLine = (tram) => tram.x > 5300 && tram.y > -2600 && tram.y < 4600 && tram.colorSeed < 0.6;
 
-const smoothAcceleration = (tram, speed, dt) => {
+const smoothAcceleration = (tram, speed: number, dt: number) => {
   if (dt > 0) {
     tram.acceleration =
       (tram.acceleration || 0) + ((speed - (tram.previousSpeed ?? speed)) / dt - (tram.acceleration || 0)) * Math.min(1, dt * 6);
@@ -17,7 +17,7 @@ const smoothAcceleration = (tram, speed, dt) => {
 
 /** рисует обе секции трамваев, их огни и искры от токоприёмника */
 export const createTramDrawing = ({ player, frame, pushVehicle, lamps }) => {
-  const throwSparks = (tram, speed, sectionX, sectionY, sectionYaw) => {
+  const throwSparks = (tram, speed: number, sectionX: number, sectionY: number, sectionYaw: number) => {
     if (speed > 1) {
       tram.stopSideDistance = (tram.stopSideDistance ?? 20) - speed * frame.dt;
       if (tram.stopSideDistance < 0) {
@@ -37,7 +37,7 @@ export const createTramDrawing = ({ player, frame, pushVehicle, lamps }) => {
     }
   };
 
-  const pushSection = (tram, section, speed, lights, isHidden) => {
+  const pushSection = (tram, section: number, speed: number, lights: number, isHidden: boolean) => {
     const [x, y, yaw] = tram.sections[section];
     const dx = x - player.x;
     const dy = y - player.y;

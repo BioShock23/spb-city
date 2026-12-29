@@ -33,7 +33,7 @@ export const bridgeScene = {
   size: 26,
   clear: 8,
   from: localSpot(-291.7, 173, 125, 1.6, 6.6, -0.4, 0, -2),
-  when: (timeMode) => timeMode == 'night' || timeMode == 'white' || timeMode == 'winter',
+  when: (timeMode: string) => timeMode == 'night' || timeMode == 'white' || timeMode == 'winter',
   note: 'До дома четыреста метров. Мост разведён, метро закрыто. Встречаемся в пять утра',
   build(stage) {
     const cue = makeCueTrigger();
@@ -253,7 +253,7 @@ export const bridgeScene = {
     const farBeacon = addBoneMesh(stage, (painter) => painter.box(0, 0, 0, 0.9, 0.9, 0.9, [1, 0.75, 0.3, 0.95]), HIDDEN_PLACEMENT);
     let bridgeRaise = 0;
     let isRaiseStarted = 0;
-    const setBridgeRaise = (raiseAmount) => {
+    const setBridgeRaise = (raiseAmount: number) => {
       try {
         globalThis.__spb.bridge(raiseAmount);
         document.querySelector('#bbr')?.classList.toggle('on', raiseAmount > 0);
@@ -267,7 +267,7 @@ export const bridgeScene = {
         }
         bridgeRaise = 0;
       },
-      tick(time, frameDelta) {
+      tick(time: number, frameDelta) {
         const sceneTime = Math.max(0, time);
         if (time >= 0 && bridgeRaise < 1) {
           if (!isRaiseStarted) {

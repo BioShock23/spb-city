@@ -10,7 +10,7 @@ const ESCALATOR_RIDER_MATERIAL = 19;
 export const createVisiblePeople = ({ metro, stage, crowd }) => {
   const actorByKey = new Map();
 
-  const actorFor = (actorKey, x, height, z, yaw, options) => {
+  const actorFor = (actorKey: number, x: number, height: number, z: number, yaw, options) => {
     let actor = actorByKey.get(actorKey);
     if (!actor) {
       actor = {
@@ -39,7 +39,7 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     return actor;
   };
 
-  const collectPassengers = (visibleActors, peopleRenderer, dt) => {
+  const collectPassengers = (visibleActors, peopleRenderer, dt: number) => {
     for (const passenger of crowd) {
       if (!passenger.on) {
         actorByKey.delete(passenger);
@@ -67,7 +67,7 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     }
   };
 
-  const collectEscalatorRider = (visibleActors, rider) => {
+  const collectEscalatorRider = (visibleActors, rider: number) => {
     const direction = Math.sign(rider.a);
     const travelled = (((Math.abs(rider.a) - direction * stage.uniforms.uEt.value) % 68) + 68) % 68;
     if (travelled < 1) {
@@ -99,12 +99,12 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
   };
 
   const collectTrainPeople = (visibleActors) => {
-    metro.trains.forEach((train, trainIndex) => {
+    metro.trains.forEach((train, trainIndex: number) => {
       if (train.phase == 'away') {
         return;
       }
       const side = train.g;
-      stage.trainPeople.forEach((rider, riderIndex) => {
+      stage.trainPeople.forEach((rider, riderIndex: number) => {
         const riderZ = side * (rider.z + train.trackOffset);
         const riderX = side * (rider.x - metro.trackShift);
         if (Math.abs(riderZ - metro.z) < 60) {
@@ -119,7 +119,7 @@ export const createVisiblePeople = ({ metro, stage, crowd }) => {
     });
   };
 
-  return (peopleRenderer, dt) => {
+  return (peopleRenderer, dt: number) => {
     const visibleActors = [];
     collectPassengers(visibleActors, peopleRenderer, dt);
     collectStationPeople(visibleActors);

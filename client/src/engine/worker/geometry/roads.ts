@@ -17,7 +17,7 @@ import { collectNearbySegments, probeCrossingRoads } from './roads/crossing-road
 export { collectNearbySegments, probeCrossingRoads };
 
 /** есть ли ломаная плитки ближе заданного радиуса */
-export const isNearPath = (tile, x, y, radius) => {
+export const isNearPath = (tile: number, x: number, y: number, radius: number) => {
   for (const line of workerCityState.tramTracksByTile.get(tile) || []) {
     for (let i = 0; i < line.length - 2; i += 2) {
       const ax = line[i] - x;
@@ -43,7 +43,7 @@ export const isNearPath = (tile, x, y, radius) => {
 };
 
 /** поднимает линии плитки на высоту мостовых дорог */
-export const liftLinesOntoBridges = (tile, roads, source = workerCityState.tramTracksByTile) => {
+export const liftLinesOntoBridges = (tile: number, roads, source = workerCityState.tramTracksByTile) => {
   const decks = [];
   for (const road of roads) {
     if (road.z && (road.roadClass <= 4 || road.trackLift) && road.roadClass > 0) {
@@ -125,7 +125,7 @@ export const liftLinesOntoBridges = (tile, roads, source = workerCityState.tramT
 
 const bridgeCeilingByTile = new Map();
 
-export const tileBridgeCeiling = (tile) => {
+export const tileBridgeCeiling = (tile: number) => {
   if (cityEnabled) {
     const city = workerCityState.workerCity;
     if (!('ceiling' in city)) city.ceiling = buildBridgeCeiling(city.roads);
@@ -141,7 +141,7 @@ export const tileBridgeCeiling = (tile) => {
 };
 
 /** проезжая часть, тротуары, бордюры, перила и опоры моста */
-export function addRoad(mesh, road, originX, originY, tile) {
+export function addRoad(mesh, road, originX: number, originY: number, tile: number) {
   if (road.own) {
     return;
   }
@@ -178,10 +178,10 @@ export function addRoad(mesh, road, originX, originY, tile) {
 
 /** проверка, является ли точка перекрёстком дорог */
 export const makeJunctionTest = () => {
-  const pointKey = (x, y) => Math.round(x * 4) * 200003 + Math.round(y * 4);
+  const pointKey = (x: number, y: number) => Math.round(x * 4) * 200003 + Math.round(y * 4);
   const keys = new Float64Array(524288);
   const counts = new Uint8Array(524288);
-  const slotOf = (key) => {
+  const slotOf = (key: number) => {
     let slot = ((Math.imul(key | 0, -1640531527) ^ (key / 65536)) >>> 13) & 524287;
     for (; counts[slot] && keys[slot] != key;) {
       slot = (slot + 1) & 524287;
@@ -216,7 +216,7 @@ export const makeJunctionTest = () => {
   junctions.sort();
   releaseBuffer(keys.buffer);
   releaseBuffer(counts.buffer);
-  return (x, y) => {
+  return (x: number, y: number) => {
     const key = pointKey(x, y);
     let low = 0;
     let high = junctions.length;

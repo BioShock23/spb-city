@@ -6,7 +6,7 @@ export const stationLiftByLayout = {
 };
 
 /** размеры и материалы станции, общие для всех её частей */
-export const createStationPlan = (layout, mesh) => {
+export const createStationPlan = (layout: string, mesh: StationMeshBuilder) => {
   const inset = stationLiftByLayout[layout] || 0;
   return {
     mesh,

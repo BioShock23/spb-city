@@ -7,20 +7,20 @@ const TURN = 0.3;
 export function createMetroSound(audio, { playTone }, step) {
   const loops = {};
   let lastStepPhase = 0;
-  const glide = (name, level, rate = 1) => {
+  const glide = (name: string, level: number, rate = 1) => {
     if (!loops[name]) return;
     loops[name].gain.setTargetAtTime(level, audio.context.currentTime, TURN);
     loops[name].rate.setTargetAtTime(rate, audio.context.currentTime, TURN);
   };
   const silence = () => Object.keys(loops).forEach((name) => glide(name, 0));
-  const load = (names) => {
+  const load = (names: string[]) => {
     for (const name of names) {
       loops[name] ??= null;
       audio.loadClip(`city/${name}`).then((clip) => clip && (loops[name] ??= loopClip(audio.context, clip, audio.world)));
     }
   };
   return {
-    sub1(kind) {
+    sub1(kind: string) {
       if (!audio.context || !audio.isOn) return;
       if (kind == 'chime') {
         playTone(784, 0.5, 0.09, 0, 'triangle');

@@ -7,7 +7,7 @@ export function addAttic({ facade, edge, building, bayWindows, mesh }) {
   const { color, turretEdge, baseStyle, eaveY, buildingIndex } = building;
   const { isShopFront, width, normalX, normalY } = edge;
   const { grid, pointAt, vertexAt, dirX, dirY } = facade;
-  const tint = color.map((channel) => channel * 0.55 + 100);
+  const tint = color.map((channel: number) => channel * 0.55 + 100);
   if (
     !bayWindows.length &&
     isShopFront &&
@@ -18,7 +18,7 @@ export function addAttic({ facade, edge, building, bayWindows, mesh }) {
     hash01(buildingSeed(buildingIndex), 35) < 0.32
   ) {
     const atticBays = grid.bayCount % 2 ? 3 : grid.bayCount > 7 ? 4 : 2;
-    const addAtticBlock = (start, span, front, back, y, height, color) => {
+    const addAtticBlock = (start: number, span: number, front: number, back: number, y: number, height: number, color: number[]) => {
       const backStart = pointAt(start, back);
       const backEnd = pointAt(start + span, back);
       const frontEnd = pointAt(start + span, front);

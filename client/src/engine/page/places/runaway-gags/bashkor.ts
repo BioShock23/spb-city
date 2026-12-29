@@ -121,7 +121,7 @@ export const bashkorScene = {
         (wheel) => buildSpokedWheel(wheel, 0.33, linearColor('#c8ccd0', 0.1), 10, 0.03),
       ),
     );
-    const labelTexture = stage.paintTexture(150, 150, (ctx, width, height) => {
+    const labelTexture = stage.paintTexture(150, 150, (ctx, width: number, height) => {
       ctx.fillStyle = '#e8e0cc';
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = '#17181a';
@@ -224,7 +224,7 @@ export const bashkorScene = {
       2,
     );
     const stopZ = -6.6;
-    const getQueueZ = (queueIndex) => stopZ + 0.82 * (queueIndex + 0.5);
+    const getQueueZ = (queueIndex: number) => stopZ + 0.82 * (queueIndex + 0.5);
     const handlebarGrip = makeTwoHandGrip(0.25, 1.03, 0.42);
     const standingGrip = makeTwoHandGrip(0.25, 1.13, 0.42);
     const catchPose = {
@@ -234,7 +234,7 @@ export const bashkorScene = {
       elbowDirection: [-1, -0.8, -0.2],
     };
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 31);
         const time = Math.max(0, clock);
         const rideIn = runawayPhase(time, 0, 4.2);
@@ -268,7 +268,7 @@ export const bashkorScene = {
         heading = -heading;
         const headingRad = heading * DEGREE;
         const isRiding = (rideIn > 0 && rideIn < 1) || (rideOut > 0 && rideOut < 1);
-        const toWorld = (offset) => [x + offset * Math.sin(headingRad), z + offset * Math.cos(headingRad)];
+        const toWorld = (offset: number) => [x + offset * Math.sin(headingRad), z + offset * Math.cos(headingRad)];
         bikeBone.set({
           x,
           z,

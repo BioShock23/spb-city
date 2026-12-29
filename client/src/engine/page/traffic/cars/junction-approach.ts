@@ -6,7 +6,7 @@ import { dropPassedGrants, releaseAllGrants } from './junction-grants.ts';
 const { min, max, abs } = Math;
 
 /** передняя машина стоит, не доехав до перекрёстка, и разрешения не имеет: ехать за ней некуда */
-export const isLeaderShortOfExit = (car, clusters, distance) => {
+export const isLeaderShortOfExit = (car, clusters, distance: number) => {
   const leader = car.blocker;
   return (
     leader &&
@@ -77,7 +77,7 @@ const giveUpStalledGrants = (car) => {
 };
 
 /** находит стоп-линии перед перекрёстком и решает, горит ли машине красный */
-const readTrafficLights = (car, junction, time) => {
+const readTrafficLights = (car, junction, time: number) => {
   let base = -car.routeDistance - car.halfLength;
   let stopLines = null;
   for (let i = 0; i <= junction.entryIndex + 1 && i < car.route.length; i++) {
@@ -122,7 +122,7 @@ const crossingPriority = (car, junction, road) =>
   car.colorSeed * 0.2;
 
 /** подводит машину к перекрёстку: достраивает маршрут и собирает сведения о ближайшем перекрёстке */
-const approachJunction = (car, extendRoute, time) => {
+const approachJunction = (car, extendRoute, time: number) => {
   extendRoute(car, 55 + car.speed * 3);
   if (car.grants.length) {
     dropPassedGrants(car);
@@ -151,7 +151,7 @@ const approachJunction = (car, extendRoute, time) => {
 };
 
 /** готовит машины к ближайшим перекрёсткам и возвращает, кто у какого ждёт */
-export const approachJunctions = (cars, extendRoute, time) => {
+export const approachJunctions = (cars, extendRoute, time: number) => {
   const waitingByCluster = new Map();
   for (const car of cars) {
     approachJunction(car, extendRoute, time);
@@ -171,7 +171,7 @@ export const approachJunctions = (cars, extendRoute, time) => {
 };
 
 /** между пересчётами расстояние до перекрёстка убывает само */
-export const coastToJunctions = (cars, dt) => {
+export const coastToJunctions = (cars, dt: number) => {
   for (const car of cars) {
     if (car.nextJunction) {
       car.nextJunction.distance -= car.speed * dt;

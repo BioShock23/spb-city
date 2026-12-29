@@ -44,7 +44,7 @@ const createLayers = (kit) => {
   return { floor, wall };
 };
 
-const toInstance = ({ x, y, z, size, seed, since, grow, normal }, i, time) => {
+const toInstance = ({ x, y, z, size, seed, since, grow, normal }, i: number, time: number) => {
   const age = Math.max(0, time - since);
   const grown = age && 1 - (1 - Math.min(1, age / grow)) ** 2;
   const lift = 0.012 + i * 0.00006;
@@ -62,7 +62,7 @@ export const createPools = (game) => {
   const now = () => game.sharedUniforms.uTime.value;
   let layers = null;
 
-  const removeOld = (time) => {
+  const removeOld = (time: number) => {
     for (let i = pools.length - 1; i >= 0; i--) {
       const age = time - pools[i].since;
       if (age < -5 || age > KEEP + FADE) pools.splice(i, 1);
@@ -78,7 +78,7 @@ export const createPools = (game) => {
       const time = now();
       removeOld(time);
       layers ??= createLayers(kit);
-      const show = (mesh, spots) => showInstances(mesh, spots.map((pool, i) => toInstance(pool, i, time)));
+      const show = (mesh, spots) => showInstances(mesh, spots.map((pool, i: number) => toInstance(pool, i, time)));
       show(layers.floor, pools.filter(({ normal }) => !normal));
       show(layers.wall, pools.filter(({ normal }) => normal));
     },

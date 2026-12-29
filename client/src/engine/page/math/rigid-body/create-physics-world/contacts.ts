@@ -26,7 +26,7 @@ export class Contact {
 }
 
 /** две оси трения: первая вдоль скольжения (tx, ty, tz), вторая поперёк */
-const setTangents = (contact, tx, ty, tz) => {
+const setTangents = (contact: Contact, tx: number, ty: number, tz: number) => {
   const { normalX: nx, normalY: ny, normalZ: nz } = contact;
   const tangentSpeed = Math.sqrt(tx * tx + ty * ty + tz * tz);
   if (tangentSpeed > 0.001) {
@@ -58,7 +58,7 @@ export function createContacts(environment) {
     pool: Array.from({ length: MAX_CONTACTS }, () => new Contact()),
     count: 0,
   };
-  const addContact = (bodyA, bodyB, nx, ny, nz, x, y, z, penetration, surfaceVx, surfaceVy, surfaceVz, restitution, friction) => {
+  const addContact = (bodyA, bodyB, nx: number, ny: number, nz: number, x: number, y: number, z: number, penetration: number, surfaceVx: number, surfaceVy: number, surfaceVz: number, restitution: number, friction) => {
     if (contacts.count >= MAX_CONTACTS) {
       return;
     }

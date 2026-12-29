@@ -145,7 +145,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
   const bench = createBench({
     modules,
     meshes: models.parts,
-    onFit(name, slot, option) {
+    onFit(name: string, slot: string, option: string) {
       if (!modules.fit(name, slot, option)) return voice.play('dry', name);
       Object.assign(ammo[name], refit(ammo[name], weaponNow().capacity));
       voice.play('magazineIn', name);
@@ -180,7 +180,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
 
   const loot = createLoot(game, {
     arsenal, bags, kits, hud, voice, usable, battle,
-    hold(name) {
+    hold(name: string) {
       modules.reset(name);
       hold(name);
     },
@@ -197,7 +197,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     smoke.clear();
   };
 
-  const move = (weapon, view, pose, dt) => {
+  const move = (weapon, view, pose, dt: number) => {
     recoil.step(dt);
     aim.step(view, state.aiming && !state.reload && stance.raise > 0.6, dt);
     followPose(stance, pose, dt);
@@ -220,9 +220,9 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     hud.showCrosshair(opacity, (coneNow() * game.camera.projectionMatrix.elements[5] * innerHeight) / 2);
   };
 
-  const age = (items, limit, dt) => items.filter((item) => (item.age += dt) < limit);
+  const age = (items, limit: number, dt) => items.filter((item) => (item.age += dt) < limit);
 
-  const play = (dt) => {
+  const play = (dt: number) => {
     const [weapon, view] = [weaponNow(), viewNow()];
     react(mechanics.step(state, weapon, ammo[state.name], dt, sprint.ready && !bench.open));
     if (state.reload) bench.close();
@@ -239,7 +239,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
   };
 
   let previous = performance.now();
-  everyFrame((now) => {
+  everyFrame((now: number) => {
     const dt = Math.min(LONGEST_FRAME, (now - previous) / 1000);
     previous = now;
     voice.prepare();
@@ -260,7 +260,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     usable, armed, pull, release, reload, select, inspect,
     endInspection: () => bench.lift(performance.now()),
     current: () => state.name,
-    aim(on) {
+    aim(on: boolean) {
       if (on) bench.close();
       state.aiming = on;
     },
@@ -292,7 +292,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
       return shots;
     },
     /** Пока on, игрок не бегает. */
-    keepCalm: (on) => (calm = on),
+    keepCalm: (on: boolean) => (calm = on),
     /** Начало боя: с чем начинали, ящики полны, сумок нет. */
     reset() {
       arsenal.reset();
@@ -311,9 +311,9 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
       return armed() && state.aiming;
     },
     /** Пока on, прицел почти не гуляет, но дыхания хватает ненадолго. */
-    holdBreath: (on) => (breathless = on),
-    running: (wanted, forward) => sprint.ask(wanted && !calm, forward, armed() && (state.aiming || state.trigger || bench.open)),
-    view(pitch, yaw, roll, camera) {
+    holdBreath: (on: boolean) => (breathless = on),
+    running: (wanted, forward: number) => sprint.ask(wanted && !calm, forward, armed() && (state.aiming || state.trigger || bench.open)),
+    view(pitch: number, yaw: number, roll, camera) {
       if (!armed()) return [pitch, yaw, roll];
       const { turn, zoom } = recoil.view();
       camera.fov *= (1 + zoom) * (1 - viewNow().zoom * aim.value);

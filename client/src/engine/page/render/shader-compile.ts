@@ -11,7 +11,7 @@ export function createCompileScheduler({
   getCostWeight: costWeight,
 }) {
   const isAndroid = /Android/.test(navigator.userAgent);
-  const frameTimes = [];
+  const frameTimes: number[] = [];
   const now = () => performance.now();
   const MIN_REST_MS = isAndroid ? 150 : 300;
   let isSlowCompiler = false;
@@ -31,7 +31,7 @@ export function createCompileScheduler({
   let linkMs = 0;
   let framesSincePause = 9;
   let pickedWeight = 0;
-  const rateSamples = [];
+  const rateSamples: number[][] = [];
   const msPerWeight = () =>
     rateSamples.length < 4
       ? 0
@@ -43,8 +43,8 @@ export function createCompileScheduler({
     return sorted[sorted.length >> 1] || 16;
   };
   const isGentle = () => isWeakAllowed() && (quality.weak || isSlowCompiler);
-  const isRecentlyNeeded = (job, now) => now - job.lastSeenAt < 700;
-  const urgency = (job, now, isVeiled) =>
+  const isRecentlyNeeded = (job, now: number) => now - job.lastSeenAt < 700;
+  const urgency = (job, now: number, isVeiled?) =>
     isOptional(job.a)
       ? isRecentlyNeeded(job, now)
         ? 2
@@ -57,7 +57,7 @@ export function createCompileScheduler({
           ? 1.5
           : 3;
   const isSkipped = (job) => quality.weak && isWeakAllowed() && isSkippable(job.a);
-  const isUrgent = (job, now) => job.w > 0 && !isSkipped(job) && urgency(job, now) < 2;
+  const isUrgent = (job, now: number) => job.w > 0 && !isSkipped(job) && urgency(job, now) < 2;
   const isEssential = (job) => !isSkipped(job) && !isOptional(job.a) && priorityClass(job) < 5;
   const hasEssentialWaiting = (jobs) => jobs.some((job) => job.w > 0 && isEssential(job) && priorityClass(job) < 3);
   const startRest = () =>
@@ -90,17 +90,17 @@ export function createCompileScheduler({
     done: () => {
       settleFrames = 2;
     },
-    cpu(ms) {
+    cpu(ms: number) {
       cpuMs = ms;
     },
-    link(ms) {
+    link(ms: number) {
       if (settleFrames) {
         settleFrames = 0;
         finishCompile();
       }
       linkMs = ms;
     },
-    frame(frameMs, isCompiling) {
+    frame(frameMs: number, isCompiling) {
       const now2 = now();
       const gpuMs = Math.max(0, frameMs - cpuMs);
       if (!isStill()) {
@@ -189,7 +189,7 @@ export function createCompileScheduler({
       return [+msPerWeight().toFixed(2), ...rateSamples.map((sample) => (sample[0] | 0) + '/' + sample[1])];
     },
     has: (job) => !isTooCostly(job) && (!isGentle() || isEssential(job)),
-    left: (jobs) => jobs.reduce((sum, job) => sum + (job.w > 0 && isEssential(job) ? 1 : 0), 0),
+    left: (jobs) => jobs.reduce((sum: number, job) => sum + (job.w > 0 && isEssential(job) ? 1 : 0), 0),
     canBakeMaterial(jobs) {
       const now2 = now();
       return (

@@ -7,7 +7,7 @@ const CORNER = { mild: 0.3, sharp: 1.5, fast: 21, slow: 7.5 };
 const { abs, atan2, hypot, max, min, sqrt } = Math;
 
 /** Место на пути через reach метров и направление пути в нём. */
-export const walkPath = (points, reach) => {
+export const walkPath = (points, reach: number) => {
   let left = reach;
   for (let i = 1; i < points.length; i++) {
     const [from, to] = [points[i - 1].place, points[i].place];

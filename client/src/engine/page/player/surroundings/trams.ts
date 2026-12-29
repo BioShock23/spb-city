@@ -10,9 +10,9 @@ import { stepTramRide, tramModeState } from '../tram-mode.ts';
 import { soundPan } from './sound-pan.ts';
 
 /** трамваи на улицах: светофоры, звонок, остановки, пассажиры, поездка игрока */
-export function stepTrams(dt, citySound) {
+export function stepTrams(dt: number, citySound) {
   streetTrafficState.trams.signals ??= streetTrafficState.trafficSignals.list;
-  streetTrafficState.trams.lightStateOf ??= (signal) => trafficLightState(sharedUniforms.uTime.value, signal);
+  streetTrafficState.trams.lightStateOf ??= (signal: number) => trafficLightState(sharedUniforms.uTime.value, signal);
   streetTrafficState.trams.step(
     floodState.waterLevel > 0 ? 0 : dt,
     player,

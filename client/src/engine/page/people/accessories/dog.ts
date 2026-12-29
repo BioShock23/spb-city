@@ -3,7 +3,7 @@ import { clampUnit } from '../../../shared/math/scalar.ts';
 import { bodyColorSlot, bodyMaterial } from '../mesh-builder.ts';
 
 /** собака на поводке рядом с человеком */
-export function addDog(builder, person, isLowDetail, dogKind) {
+export function addDog(builder, person, isLowDetail, dogKind: number) {
   const x = -0.62;
   const z = 0.42;
   const coatSlot = bodyColorSlot.hat;
@@ -15,7 +15,7 @@ export function addDog(builder, person, isLowDetail, dogKind) {
   const bodyHeight = isSmall ? 0.21 : 0.4;
   const halfLength = 0.27;
   const girth = isSmall ? 0.075 : 0.1;
-  const makeRing = (dz, y, radiusX, radiusY) =>
+  const makeRing = (dz: number, y: number, radiusX: number, radiusY: number) =>
     Array.from(
       {
         length: sides,
@@ -138,7 +138,7 @@ export function addDog(builder, person, isLowDetail, dogKind) {
     ],
     bodyColorSlot.accessory,
     bodyMaterial.leather,
-    (point) => [14, 21, clampUnit((point[0] - x) / 0.36)],
+    (point: number[]) => [14, 21, clampUnit((point[0] - x) / 0.36)],
     3,
   );
 }

@@ -19,7 +19,7 @@ export const politeGopnikScene = {
   clear: 6,
   note: 'Культурная столица. Сначала прочтут Бродского, потом попросят закурить. На «вы» и в рифму.',
   build(stage) {
-    const addStripes = (man, side) =>
+    const addStripes = (man, side?) =>
       stage.mesh(
         {
           man,
@@ -171,7 +171,7 @@ export const politeGopnikScene = {
       mirrorHandPose(handPoses.phoneReadGrip),
     );
     return {
-      tick(time) {
+      tick(time: number) {
         const loopTime = Math.max(0, time) % 30;
         const at = sampleTrack(guestRoute, loopTime);
         const attention = smoothStepPose(loopTime, 3.2, 4.4) * (1 - smoothStepPose(loopTime, 12.4, 13.6));

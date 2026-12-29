@@ -9,7 +9,7 @@ export const rightHandBones = [21, 21, 0];
 export const rollingBones = [13, 13, 0];
 
 /** z одежды на груди: на неё ложатся ремни и камера */
-export function getChestSurfaceZ(person, x, y, margin = 0.006) {
+export function getChestSurfaceZ(person: number, x: number, y: number, margin = 0.006) {
   const [halfWidth, halfDepth, centerZ] = getTorsoEllipse(person, y);
   const thickness = clothThickness[person.wear || 'zip'];
   const ratio = Math.min(0.94, Math.abs(x) / (halfWidth + thickness));

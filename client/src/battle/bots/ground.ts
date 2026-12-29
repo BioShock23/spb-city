@@ -39,14 +39,14 @@ export const createGround = (game, { x, y, radius }) => {
   let ahead = 0;
   let main = 0;
 
-  const placeOf = (cell) => ({ x: (left + (cell % width) + 0.5) * CELL, y: (low + Math.floor(cell / width) + 0.5) * CELL });
+  const placeOf = (cell: number) => ({ x: (left + (cell % width) + 0.5) * CELL, y: (low + Math.floor(cell / width) + 0.5) * CELL });
 
   const archCells = new Map();
 
   /** Клетки вдоль середины арки. Соседние всегда граничат стороной, иначе по ним не пройти. */
   const openArch = ({ path }) => {
     let last = null;
-    const add = (px, py) => {
+    const add = (px: number, py: number) => {
       const [column, row] = [Math.floor(px / CELL) - left, Math.floor(py / CELL) - low];
       const joint = last && last[0] !== column && last[1] !== row ? [[column, last[1]]] : [];
       for (const [c, r] of [...joint, [column, row]]) {
@@ -66,7 +66,7 @@ export const createGround = (game, { x, y, radius }) => {
 
   for (const passage of game.city?.passages ?? []) if (Math.hypot(passage.path[0] - x, passage.path[1] - y) < radius + SPARE) openArch(passage);
 
-  const closeWall = ({ 0: ax, 1: ay, 2: bx, 3: by, isFence }, from, to, bottom, top) => {
+  const closeWall = ({ 0: ax, 1: ay, 2: bx, 3: by, isFence }, from: number, to: number, bottom: number, top: number) => {
     const count = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (CELL / 3)));
     for (let i = 0; i <= count; i++) {
       const column = Math.floor((ax + ((bx - ax) * i) / count) / CELL) - left;
@@ -77,7 +77,7 @@ export const createGround = (game, { x, y, radius }) => {
     }
   };
 
-  const wallsIn = (from, bottom) => {
+  const wallsIn = (from: number, bottom: number) => {
     const corners = [[0, 0], [BLOCK, 0], [0, BLOCK], [BLOCK, BLOCK]];
     const tiles = new Set(corners.map(([dx, dy]) => game.tileOf((left + from + dx) * CELL, (low + bottom + dy) * CELL)));
     for (const tile of tiles) if (tile >= 0 && !walls.has(tile)) walls.set(tile, game.segs(tile));
@@ -89,15 +89,15 @@ export const createGround = (game, { x, y, radius }) => {
     });
   };
 
-  const stateAt = (px, py) => {
+  const stateAt = (px: number, py: number) => {
     if (game.isInsideBuilding(px, py) || game.inSol(px, py)) return CLOSED | TALL;
     return game.water(px, py) && game.ground(px, py, HIGH_DECK) === null ? CLOSED : 0;
   };
 
   /** За краем поля боя всё закрыто: туда ходить незачем. */
-  const isOutside = (from, bottom) => Math.hypot((left + from + BLOCK / 2) * CELL - x, (low + bottom + BLOCK / 2) * CELL - y) > radius + SPARE;
+  const isOutside = (from: number, bottom: number) => Math.hypot((left + from + BLOCK / 2) * CELL - x, (low + bottom + BLOCK / 2) * CELL - y) > radius + SPARE;
 
-  const buildBlock = (block) => {
+  const buildBlock = (block: number) => {
     built[block] = 1;
     const [from, bottom] = [(block % blocks) * BLOCK, Math.floor(block / blocks) * BLOCK];
     if (isOutside(from, bottom)) {
@@ -110,12 +110,12 @@ export const createGround = (game, { x, y, radius }) => {
     for (const wall of wallsIn(from, bottom)) closeWall(wall, from, from + BLOCK, bottom, bottom + BLOCK);
   };
 
-  const cellAt = (px, py) => {
+  const cellAt = (px: number, py: number) => {
     const [column, row] = [Math.floor(px / CELL) - left, Math.floor(py / CELL) - low];
     return column < 1 || row < 1 || column >= width - 1 || row >= width - 1 ? -1 : row * width + column;
   };
 
-  const read = (cell) => {
+  const read = (cell: number) => {
     const column = cell % width;
     const block = ((((cell - column) / width) >> 4) * blocks) + (column >> 4);
     if (!built[block]) buildBlock(block);
@@ -148,7 +148,7 @@ export const createGround = (game, { x, y, radius }) => {
     }
   }
 
-  const cellAtEdge = (cell) => {
+  const cellAtEdge = (cell: number) => {
     const [column, row] = [cell % width, Math.floor(cell / width)];
     return column < 1 || row < 1 || column >= width - 1 || row >= width - 1;
   };
@@ -163,14 +163,14 @@ export const createGround = (game, { x, y, radius }) => {
     return true;
   };
 
-  const isOpenCell = (cell) => cell >= 0 && !(read(cell) & CLOSED);
-  const isOpen = (px, py) => isOpenCell(cellAt(px, py));
+  const isOpenCell = (cell: number) => cell >= 0 && !(read(cell) & CLOSED);
+  const isOpen = (px: number, py: number) => isOpenCell(cellAt(px, py));
 
-  const isMain = (cell) => isOpenCell(cell) && (!labelled || labels[cell] === main);
+  const isMain = (cell: number) => isOpenCell(cell) && (!labelled || labels[cell] === main);
   const isClear = (from, to) => along(from, to, isOpenCell) && isOpen(to.x, to.y);
 
   /** Ближайшая подходящая клетка или -1, смотрит кругами до steps клеток. */
-  const nearest = (px, py, steps, suits) => {
+  const nearest = (px: number, py: number, steps: number, suits) => {
     const cell = cellAt(px, py);
     if (suits(cell)) return cell;
     for (let away = 1; away <= steps; away++)
@@ -181,7 +181,7 @@ export const createGround = (game, { x, y, radius }) => {
       }
     return -1;
   };
-  const openCellNear = (px, py) => {
+  const openCellNear = (px: number, py: number) => {
     const cell = nearest(px, py, NEAR, isMain);
     return cell < 0 ? nearest(px, py, NEAR, isOpenCell) : cell;
   };
@@ -195,17 +195,17 @@ export const createGround = (game, { x, y, radius }) => {
     isOpenCell,
     isOpen,
     /** Можно ли дойти отсюда до остального города. Пока карта не готова, верит любому свободному месту. */
-    isConnected: (px, py) => isMain(cellAt(px, py)),
+    isConnected: (px: number, py: number) => isMain(cellAt(px, py)),
     /** Есть ли дорога хотя бы к месту рядом: ящик может стоять вплотную к стене. */
-    isReachable: (px, py) => nearest(px, py, 2, isMain) >= 0,
-    areJoined: (one, two) => !labelled || labels[one] === labels[two],
+    isReachable: (px: number, py: number) => nearest(px, py, 2, isMain) >= 0,
+    areJoined: (one: number, two: number) => !labelled || labels[one] === labels[two],
     /** Есть ли в этом квадрате хоть одно свободное место. */
-    hasRoom(px, py, side) {
+    hasRoom(px: number, py: number, side: number) {
       for (let dx = 0; dx <= side; dx += CELL * 2) for (let dy = 0; dy <= side; dy += CELL * 2) if (isOpen(px + dx, py + dy)) return true;
       return false;
     },
     /** Свободно ли вокруг на away метров: для посадки. */
-    isWide: (px, py, away) => isOpen(px, py) && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => isOpen(px + Math.sin((i * Math.PI) / 4) * away, py + Math.cos((i * Math.PI) / 4) * away)),
+    isWide: (px: number, py: number, away: number) => isOpen(px, py) && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => isOpen(px + Math.sin((i * Math.PI) / 4) * away, py + Math.cos((i * Math.PI) / 4) * away)),
     /** Пройти по прямой не мешают ни дома, ни вода, ни заборы. */
     isClear,
     /** Убирает лишние повороты: ведёт сразу к самой дальней точке, до которой дорога прямая. */
@@ -225,10 +225,10 @@ export const createGround = (game, { x, y, radius }) => {
       return kept;
     },
     /** Дома не закрывают обзор. Заборы и вода видеть не мешают. */
-    sees: (from, to) => along(from, to, (cell) => cell < 0 || !(read(cell) & TALL)),
+    sees: (from, to) => along(from, to, (cell: number) => cell < 0 || !(read(cell) & TALL)),
     /** Ближайшая свободная клетка или -1, лучше такая, откуда есть выход в город. */
     openCellNear,
-    mainCellNear: (px, py) => nearest(px, py, FAR, isMain),
+    mainCellNear: (px: number, py: number) => nearest(px, py, FAR, isMain),
     get ready() {
       return labelled;
     },
@@ -246,7 +246,7 @@ export const createGround = (game, { x, y, radius }) => {
       labelled = labelling.next().done;
     },
     /** Заборы дворов приходят вместе с плиткой города, когда рядом игрок. Проверяет одну плитку за вызов. */
-    refresh(turn) {
+    refresh(turn: number) {
       const known = [...walls.keys()];
       if (!known.length) return;
       const tile = known[turn % known.length];

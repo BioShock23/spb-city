@@ -2,7 +2,7 @@
 import { gullCounts, pigeonCounts } from './bird-protos.ts';
 
 /** все птицы: каждой достаются три подряд идущие кости, тушка и два крыла */
-export const createBirds = (firstSlots) => {
+export const createBirds = (firstSlots: number[]) => {
   const birds = [];
   for (const setIndex of [0, 1]) {
     for (let i = 0; i < pigeonCounts[setIndex] + gullCounts[setIndex]; i++) {

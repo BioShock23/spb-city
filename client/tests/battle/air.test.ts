@@ -8,7 +8,7 @@ import { hearPlane, hearWind } from '../../src/battle/air/loudness.ts';
 import { createPlaneShape } from '../../src/battle/air/plane-model.ts';
 
 const flyer = (changes = {}) => ({ id: 2, mode: 'glide', x: 0, y: 0, height: 100, yaw: 0, vx: 0, vy: 10, spin: 0, ...changes });
-const settle = (gliders, flyers, seconds) => {
+const settle = (gliders, flyers, seconds: number) => {
   let wings = [];
   for (let time = 0; time < seconds; time += 0.05) wings = gliders.step(flyers, 0.05);
   return wings;
@@ -99,7 +99,7 @@ test('BankOf_TurnsRightAndLeft_LeansIntoTurnWithinLimit', () => {
 test('HearPlane_FartherAndToTheRight_IsQuieterDullerAndOnTheRight', () => {
   // Arrange
   const listener = { x: 0, y: 0, height: 0, yaw: 0 };
-  const at = (x) => hearPlane({ x, y: 0, height: 100 }, listener);
+  const at = (x: number) => hearPlane({ x, y: 0, height: 100 }, listener);
 
   // Act
   const [near, far, gone] = [at(10), at(600), at(5000)];

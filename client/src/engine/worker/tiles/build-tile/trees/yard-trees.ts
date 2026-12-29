@@ -10,7 +10,7 @@ import { tileYardPlots } from '../../ground-mask.ts';
 export function plantCourtyards({ tile, originX, originY, trees }) {
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
-  const signedDepth = (ring, x, y) => {
+  const signedDepth = (ring, x: number, y: number) => {
     let inside = false;
     let nearest = 1000000000;
     for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {

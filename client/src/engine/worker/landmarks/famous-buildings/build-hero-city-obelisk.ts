@@ -8,7 +8,7 @@ export function buildHeroCityObelisk(builder) {
   builder.at(2569.1, -903.7, 14);
   const graniteColor = [166, 156, 150];
   const bronzeColor = [92, 82, 58];
-  const starOutline = (innerRadius, outerRadius, turn = 0) =>
+  const starOutline = (innerRadius: number, outerRadius: number, turn = 0) =>
     Array.from(
       {
         length: 10,

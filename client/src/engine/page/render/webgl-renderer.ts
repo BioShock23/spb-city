@@ -19,21 +19,21 @@ export const showNoGpuMessage = () => {
     'Браузер рисует без видеокарты, и город не запустится. Открой настройки браузера, раздел «Система», включи графическое (аппаратное) ускорение и перезапусти браузер.';
 };
 
-export let isMobile;
+export let isMobile: boolean;
 
-export let crashCareLevel;
+export let crashCareLevel: boolean;
 
-export let renderer;
+export let renderer: WebGLRenderer;
 
 export let inlineGrade = null;
 
-export let isSoftwareRendering;
+export let isSoftwareRendering: boolean;
 
-export let isAppleDesktop;
+export let isAppleDesktop: boolean;
 
 export let msaaSamples;
 
-export let colorBufferType;
+export let colorBufferType: number;
 
 export const createColorTarget = (width, height, options) => createRenderTarget(width, height, options);
 
@@ -48,7 +48,7 @@ const createRenderTarget = (width, height, options = {}) =>
 
 export let gl;
 
-export let mustCompileInSequence;
+export let mustCompileInSequence: boolean;
 
 export function startRenderer() {
   isMobile = matchMedia('(pointer:coarse)').matches;
@@ -102,7 +102,7 @@ export function startRenderer() {
     const renderbuffer = gl.createRenderbuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
     gl.bindRenderbuffer(gl.RENDERBUFFER, renderbuffer);
-    const isRenderable = (samples, format) => {
+    const isRenderable = (samples: number, format) => {
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, 8, 8);
       gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, renderbuffer);
       return !gl.getError() && gl.checkFramebufferStatus(gl.FRAMEBUFFER) == gl.FRAMEBUFFER_COMPLETE;

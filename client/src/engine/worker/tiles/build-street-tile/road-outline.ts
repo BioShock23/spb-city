@@ -33,18 +33,18 @@ export function outlineRoads({ tramLines, originX, originY, roads }) {
       }
       run = [];
     };
-    const heightAt = (i) => (road.z ? road.z[i] : 0);
+    const heightAt = (i: number) => (road.z ? road.z[i] : 0);
     let maxHeight = 0;
     for (let i = 0; i < pointCount; i++) {
       maxHeight = Math.max(maxHeight, heightAt(i));
     }
     const deckLimit = road.isBridge ? (road.isOverWater && maxHeight < 4 ? 9 : 0.6) : 1;
-    const addPoint = (x, y) =>
+    const addPoint = (x: number, y: number) =>
       run.push({
         X: Math.round((x - originX) * clipperScale),
         Y: Math.round((y - originY) * clipperScale),
       });
-    const addCrossingPoint = (from, to) => {
+    const addCrossingPoint = (from: number, to: number) => {
       const ratio = (deckLimit - heightAt(from)) / (heightAt(to) - heightAt(from));
       addPoint(
         road.points[from * 2] + (road.points[to * 2] - road.points[from * 2]) * ratio,

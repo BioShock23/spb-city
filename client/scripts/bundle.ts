@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 
 import { packGuns } from './gun-models.ts';
 
-const gunModels = (folder) => ({
+const gunModels = (folder: URL) => ({
   name: 'gun-models',
   setup(context) {
     context.onResolve({ filter: /^gun-models$/ }, ({ path }) => ({ path, namespace: 'gun-models' }));
@@ -37,7 +37,7 @@ const onlyUsed = {
   },
 };
 
-const bundle = async (root, entry, plugins, city) => {
+const bundle = async (root, entry: string, plugins, city: boolean) => {
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(root),
     entryPoints: [entry],
@@ -61,4 +61,4 @@ const bundle = async (root, entry, plugins, city) => {
 export const bundlePage = (root, city = false) => bundle(root, 'src/index.ts', [gunModels(new URL('models/', root)), fastHypot], city);
 
 /** Воркер: строит дома, дороги и памятники. */
-export const bundleWorker = (root, city = false) => bundle(root, 'src/engine/worker/index.ts', [onlyUsed], city);
+export const bundleWorker = (root: URL, city = false) => bundle(root, 'src/engine/worker/index.ts', [onlyUsed], city);

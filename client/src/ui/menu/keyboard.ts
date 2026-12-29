@@ -5,7 +5,7 @@ const ESCAPE_PAUSE = 300;
 
 /** search: поле поиска или null, если искать нельзя. */
 export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, search) => {
-  const take = (event) => {
+  const take = (event: KeyboardEvent) => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
@@ -17,13 +17,13 @@ export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, sea
     else open();
   };
 
-  const escape = (event) => {
+  const escape = (event: KeyboardEvent) => {
     take(event);
     if (!isOpen()) open();
     else if (performance.now() - openedAt() > ESCAPE_PAUSE) close();
   };
 
-  const startSearch = (event) => {
+  const startSearch = (event: KeyboardEvent) => {
     take(event);
     open();
     search.focus();

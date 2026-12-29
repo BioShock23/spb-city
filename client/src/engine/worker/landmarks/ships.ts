@@ -5,7 +5,7 @@ const hullBlack = [34, 36, 40];
 
 const portholeColor = [44, 54, 62];
 
-const hullSections = (hullLength, beam, deckHeight, shape = {}) => {
+const hullSections = (hullLength: number, beam: number, deckHeight: number, shape = {}) => {
   const sections = [];
   for (let i = 0; i <= 14; i++) {
     const s = (i / 14) * 2 - 1;
@@ -21,17 +21,17 @@ const hullSections = (hullLength, beam, deckHeight, shape = {}) => {
 };
 
 /** ряд иллюминаторов по обоим бортам */
-const addPortholes = (builder, fromX, toX, z, sections, count, size = 0.32) => {
+const addPortholes = (builder, fromX: number, toX: number, z: number, sections, count: number, size = 0.32) => {
   for (let i = 0; i < count; i++) {
     const x = fromX + ((toX - fromX) * i) / (count - 1);
     const index = Math.max(
       1,
-      sections.findIndex((section) => section[0] >= x),
+      sections.findIndex((section: number[]) => section[0] >= x),
     );
     const previous = sections[index - 1];
     const next = sections[index];
     const t = (x - previous[0]) / (next[0] - previous[0]);
-    const lerpSection = (channel) => previous[channel] + (next[channel] - previous[channel]) * t;
+    const lerpSection = (channel: number) => previous[channel] + (next[channel] - previous[channel]) * t;
     const waterHalfBeam = lerpSection(1);
     const deckHalfBeam = lerpSection(2);
     const deckZ = lerpSection(3);
@@ -49,7 +49,7 @@ const addPortholes = (builder, fromX, toX, z, sections, count, size = 0.32) => {
 };
 
 /** палубная надстройка с крышей и окнами */
-const addDeckhouse = (builder, x, z, houseLength, houseWidth, houseHeight, color, windowCount) => {
+const addDeckhouse = (builder, x: number, z: number, houseLength: number, houseWidth: number, houseHeight: number, color: number, windowCount: number) => {
   builder
     .box(x, z, 0, houseLength, houseHeight, houseWidth, 15, color)
     .box(x, z + houseHeight, 0, houseLength + 0.7, 0.18, houseWidth + 0.7, 15, shipWhite);

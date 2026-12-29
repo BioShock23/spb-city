@@ -9,10 +9,10 @@ import { createKit, instancesOf } from '../support/weapon-kit.ts';
 const { BARE, BATTLE, createArsenal, createCrates, MEDKIT } = await loadCrates();
 const MESHES = Object.fromEntries(BATTLE.found.map((name) => [name, () => Array(9 * 3).fill(0)]));
 
-const setUp = (overrides) => {
+const setUp = (overrides?) => {
   const game = createGame(overrides);
   const crates = createCrates(game, MESHES, { battle: true });
-  const wait = (from, frames = 130) => {
+  const wait = (from: number, frames = 130) => {
     for (let i = 0; i < frames; i++) crates.step(from + i);
   };
   return { game, crates, wait };
@@ -38,7 +38,7 @@ test('PlaceCrate_ManyBattleCells_GiveMostlyWeakWeaponsAndSomeMedkits', () => {
   const found = BATTLE.cellsAround(0, 0, 20).map((cell) => BATTLE.placeCrate(game, cell).weapon);
 
   // Assert
-  const share = (...names) => found.filter((name) => names.includes(name)).length / found.length;
+  const share = (...names: string[]) => found.filter((name: string) => names.includes(name)).length / found.length;
   assert.ok(Math.abs(share(MEDKIT) - 0.3) < 0.05, `${share(MEDKIT)}`);
   assert.ok(share('mrad', 'barrett') > 0 && share('mrad', 'barrett') < 0.06);
   assert.ok(share('pistol', 'mp9', 'apc9', 'shotgun') > share('rifle', 'scar', 'aa12', 'mrad', 'barrett') * 1.5);

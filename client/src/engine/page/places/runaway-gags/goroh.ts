@@ -308,7 +308,7 @@ export const gorohScene = {
     const ouchBubble = createThoughtSign(stage, 'Ой-ой-ой!', 1.9);
     const whoSpilledBubble = createThoughtSign(stage, 'А кто сыпал?', 2.2);
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 31);
         const time = Math.max(0, clock);
         const tipAmount = smoothStepPose(time, 2.4, 5.2) * (1 - smoothStepPose(time, 22, 25));

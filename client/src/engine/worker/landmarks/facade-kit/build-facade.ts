@@ -19,15 +19,15 @@ export function buildFacade(builder, line, spec) {
   } = spec;
   const pointCount = line.length;
   const runs = [0];
-  const directions = [];
+  const directions: number[][] = [];
   for (let i = 0; i < pointCount - 1; i++) {
     const segmentLength = vectorLength(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]);
     runs.push(runs[i] + segmentLength);
     directions.push([(line[i + 1][0] - line[i][0]) / segmentLength, (line[i + 1][1] - line[i][1]) / segmentLength]);
   }
   const totalLength = runs[pointCount - 1];
-  const offsetLine = (offset) =>
-    line.map((point, i) => {
+  const offsetLine = (offset: number) =>
+    line.map((point: number[], i: number) => {
       const dirIn = directions[Math.max(0, i - 1)];
       const dirOut = directions[Math.min(pointCount - 2, i)];
       const normalX = dirIn[1] + dirOut[1];
@@ -35,13 +35,13 @@ export function buildFacade(builder, line, spec) {
       const miterScale = 2 / (normalX * normalX + normalY * normalY);
       return [point[0] + normalX * miterScale * offset, point[1] + normalY * miterScale * offset];
     });
-  const addStrip = (innerOffset, outerOffset, bottom, topY, color, material = 15, faces = 3) => {
+  const addStrip = (innerOffset: number, outerOffset: number, bottom: number, topY: number, color, material = 15, faces = 3) => {
     builder.at(0, 0, 0);
     const innerLine = offsetLine(innerOffset);
     const outerLine = offsetLine(outerOffset);
     for (let i = 0; i < pointCount - 1; i++) {
       const [normalX, normalY] = [directions[i][1], directions[i][0]];
-      const stripVertex = (point, y, nx, ny, nz, run) => builder.addVertex(point[0], y, -point[1], nx, ny, nz, material, color, run, y);
+      const stripVertex = (point: number[], y: number, nx: number, ny: number, nz: number, run: number) => builder.addVertex(point[0], y, -point[1], nx, ny, nz, material, color, run, y);
       builder.addQuad(
         stripVertex(outerLine[i], bottom, normalX, 0, normalY, runs[i]),
         stripVertex(outerLine[i + 1], bottom, normalX, 0, normalY, runs[i + 1]),
@@ -71,7 +71,7 @@ export function buildFacade(builder, line, spec) {
         [pointCount - 1, 1],
       ]) {
         const direction = directions[Math.min(index, pointCount - 2)];
-        const endVertex = (point, y) =>
+        const endVertex = (point: number[], y: number) =>
           builder.addVertex(point[0], y, -point[1], direction[0] * sign, 0, -direction[1] * sign, material, color, y, 0);
         const corners = [
           endVertex(innerLine[index], bottom),
@@ -87,7 +87,7 @@ export function buildFacade(builder, line, spec) {
       }
     }
   };
-  const goToRun = (run) => {
+  const goToRun = (run: number) => {
     let i = 0;
     for (; i < pointCount - 2 && run > runs[i + 1];) {
       i++;
@@ -114,7 +114,7 @@ export function buildFacade(builder, line, spec) {
     }
     builder.at(0, 0, 0);
     for (let i = 0; i < pointCount - 1; i++) {
-      const roofVertex = (point, y, u) =>
+      const roofVertex = (point: number[], y: number, u: number) =>
         builder.addVertex(point[0], y, -point[1], -directions[i][1] * 0.4, 0.92, -directions[i][0] * 0.4, 3, roofColor, runs[i] * 0 + u, y);
       builder.addQuad(
         roofVertex(eaveLine[i], eaveZ, runs[i]),
@@ -128,7 +128,7 @@ export function buildFacade(builder, line, spec) {
       [pointCount - 1, 1],
     ]) {
       const direction = directions[Math.min(index, pointCount - 2)];
-      const gableVertex = (point, y) =>
+      const gableVertex = (point: number[], y: number) =>
         builder.addVertex(point[0], y, -point[1], direction[0] * sign, 0, -direction[1] * sign, 15, [104, 101, 98], y, 0);
       const corners = [
         gableVertex(backLine[index], ridgeZ - 1.5),
@@ -150,7 +150,7 @@ export function buildFacade(builder, line, spec) {
     builder.at(0, 0, 0);
     const backLine = offsetLine(-spec.back);
     for (let i = 0; i < pointCount - 1; i++) {
-      const backVertex = (point, y) =>
+      const backVertex = (point: number[], y: number) =>
         builder.addVertex(point[0], y, -point[1], -directions[i][1], 0, -directions[i][0], 15, wallColor, 0, y);
       builder.addQuad(
         backVertex(backLine[i + 1], wallHeight - 14),

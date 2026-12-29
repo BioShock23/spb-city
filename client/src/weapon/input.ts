@@ -4,7 +4,7 @@ const WHEEL_PAUSE = 160;
 const WHEEL_STEP = 4;
 const SLOT_KEY = /^Digit([1-9])$/;
 
-const isTyped = (event) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
+const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
 
 /** Превращает мышь и клавиши в команды оружия. */
 export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, inspect, endInspection, slots, open }, { list, loot }) => {

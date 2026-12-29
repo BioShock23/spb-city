@@ -15,7 +15,7 @@ const createQueue = () => {
       costs.length = 0;
       cells.length = 0;
     },
-    push(cost, cell) {
+    push(cost: number, cell: number) {
       let at = cells.length;
       for (; at > 0; ) {
         const up = (at - 1) >> 1;
@@ -67,7 +67,7 @@ export const createPaths = (ground) => {
   let round = 0;
   let current = null;
 
-  const guess = (cell, goal) => {
+  const guess = (cell: number, goal: number) => {
     const dx = Math.abs((cell % width) - (goal % width));
     const dy = Math.abs(Math.floor(cell / width) - Math.floor(goal / width));
     return (Math.max(dx, dy) + (DIAGONAL - 1) * Math.min(dx, dy)) * HURRY;
@@ -100,7 +100,7 @@ export const createPaths = (ground) => {
     [far[start], seen[start], back[start]] = [0, round, start];
   };
 
-  const visit = (cell) => {
+  const visit = (cell: number) => {
     const { goal } = current;
     const so = far[cell];
     for (let i = 0; i < 8; i++) {
@@ -126,7 +126,7 @@ export const createPaths = (ground) => {
     get waiting() {
       return waiting.length + Number(current !== null);
     },
-    step(nodes) {
+    step(nodes: number) {
       for (let left = nodes; left > 0; left--) {
         if (!current) {
           if (!waiting.length) return;

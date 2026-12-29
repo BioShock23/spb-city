@@ -5,7 +5,7 @@ import { localFrame } from './primitives.ts';
 /** каменная ваза с цветами на постаменте */
 export const createVase =
   ({ builder, kit, addBox, addCylinder, addFoliage }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw, seed: number) => {
     (kit.vases ||= []).push(x, -y, z + 0.9, 0.55, seed);
     const stoneColor = seed < 0.5 ? [140, 96, 84] : [136, 134, 130];
     addBox(builder, x, y, z, yaw, 0.42, 0.42, 0.3, stoneColor);
@@ -49,7 +49,7 @@ export const createVase =
 /** прямоугольная клумба в каменном бортике */
 export const createFlowerBed =
   ({ builder, kit, addBox, addFoliage }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw, seed: number) => {
     const frame = localFrame(x, y, yaw);
     for (const along of [-1.1, 0, 1.1]) {
       (kit.vases ||= []).push(frame(along, 0)[0], -frame(along, 0)[1], z + 0.44, 0.34, seed);
@@ -67,7 +67,7 @@ export const createFlowerBed =
 /** круглая чаша с цветами */
 export const createFlowerBowl =
   ({ kit, addCylinder, addFoliage }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw, seed: number) => {
     for (let i = 0; i < 5; i++) {
       (kit.vases ||= []).push(x + Math.cos(i * 1.257) * 0.52, -y - Math.sin(i * 1.257) * 0.52, z + 0.6, 0.5, (seed + i * 0.13) % 1);
     }
@@ -94,7 +94,7 @@ export const createFlowerBowl =
 /** кольцо белых цветов на земле */
 export const createFlowerRing =
   ({ addFoliage }) =>
-  (x, y, z, yaw, seed) => {
+  (x: number, y: number, z: number, yaw, seed: number) => {
     for (let i = 0; i < 54; i++) {
       const angle = i * 0.1164 + seed;
       const radius = 2.45 + 0.17 * (i % 4);
@@ -105,7 +105,7 @@ export const createFlowerRing =
 /** кадка с деревцем */
 export const createPlanter =
   ({ builder, addBox, addCylinder, addFoliage }) =>
-  (x, y, z, yaw, seed) => {
+  (x, y, z: number, yaw, seed: number) => {
     addBox(builder, x, y, z, yaw, 0.3, 0.3, 0.52, seed < 0.5 ? [92, 66, 46] : [60, 64, 66]);
     addCylinder(x, y, z + 0.5, 0.035, 0.03, 0.7, 5, [86, 66, 50], 9, 0);
     addFoliage(x, y, z + 1.05, 0.42, 0.8, [58, 92, 50], 9, seed, 7);

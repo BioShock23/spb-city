@@ -3,7 +3,7 @@ import { DEGREE, HIDDEN_PLACE, isWinterScene } from '../scene-kit.ts';
 
 export const TWO_PI_WINTER = Math.PI * 2;
 
-export const headingFromOffset = (dx, dz) => Math.atan2(-dx, dz) / DEGREE;
+export const headingFromOffset = (dx: number, dz: number) => Math.atan2(-dx, dz) / DEGREE;
 
 export const addWinterProp = (scene, buildMesh, initialPose = HIDDEN_PLACE) => {
   const bone = scene.bone(initialPose);
@@ -23,7 +23,7 @@ export const GARLAND_COLORS = [
   [0.15, 0.9, 0.3, 0.95],
 ];
 
-export const addBulb = (painter, x, y, z, radius, color, sides = 4) =>
+export const addBulb = (painter, x: number, y: number, z: number, radius: number, color, sides = 4) =>
   painter.cylinder(
     x,
     y - radius,

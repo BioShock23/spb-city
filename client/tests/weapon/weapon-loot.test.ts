@@ -8,14 +8,14 @@ import { startRig } from '../support/weapon-rig.ts';
 const { cellsAround, placeCrate, START } = await loadCrates();
 
 /** Ставит игрока у ближайшего ящика с этим оружием. */
-const standAt = (rig, weapon) => {
+const standAt = (rig, weapon: string) => {
   const crate = cellsAround(rig.game.player.x, rig.game.player.y, 2).map((cell) => placeCrate(rig.game, cell)).find((found) => found.weapon === weapon && rig.weapon);
   Object.assign(rig.game.player, { x: crate.x, y: crate.y - 1 });
   rig.frames(30);
   return { column: crate.column, row: crate.row };
 };
 
-const start = async (options) => {
+const start = async (options?) => {
   const rig = await startRig({ outfit: START, overrides: { freeAt: (x, y) => [x, y] }, ...options });
   rig.game.player.yaw = 0;
   return rig;

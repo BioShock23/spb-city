@@ -34,7 +34,7 @@ export const streetTrafficState = {
   ships: undefined,
 };
 
-export const randomCarModel = (random) => {
+export const randomCarModel = (random: number) => {
   const secondRandom = (random * 37.3) % 1;
   return random > 0.965
     ? 10
@@ -72,7 +72,7 @@ export const standingCars = [];
 let tramRailsByCell;
 
 /** точка ближе 2,7 метра к рельсам */
-export const isOnTramRails = (x, y) => {
+export const isOnTramRails = (x: number, y: number) => {
   if (!tramRailsByCell) {
     tramRailsByCell = new Map();
     for (const track of tileStreamingState.city.tram) {
@@ -120,8 +120,8 @@ export const isOnTramRails = (x, y) => {
 let crossingsByCell;
 
 /** светофор, который пешеход пересекает */
-export const signalToCross = (x, y, directionX, directionY) => {
-  const cellKey = (x, y) => Math.floor(x / 20) * 8191 + Math.floor(y / 20);
+export const signalToCross = (x: number, y: number, directionX: number, directionY: number) => {
+  const cellKey = (x: number, y: number) => Math.floor(x / 20) * 8191 + Math.floor(y / 20);
   if (!crossingsByCell) {
     crossingsByCell = new Map();
     for (const signal of streetTrafficState.trafficSignals.list) {
@@ -183,7 +183,7 @@ export const updateRoadsNear = () => {
 };
 
 /** шаг машин и пешеходов за кадр */
-export function stepStreet(dt) {
+export function stepStreet(dt: number) {
   {
     const isLowEnough = !(player.eyeHeight > 420 || (placementState.playerMode == 'intro' && !tileStreamingState.city));
     for (const mesh of streetTrafficState.vehicleMeshes) {
@@ -222,7 +222,7 @@ export function stepStreet(dt) {
   }
 }
 
-const isNearSegment = (x, y, startX, startY, dx, dy, radius) => {
+const isNearSegment = (x: number, y: number, startX: number, startY: number, dx: number, dy: number, radius: number) => {
   if (
     (x < startX - radius && x < startX + dx - radius) ||
     (x > startX + radius && x > startX + dx + radius) ||
@@ -238,7 +238,7 @@ const isNearSegment = (x, y, startX, startY, dx, dy, radius) => {
   return awayX * awayX + awayY * awayY < radius * radius;
 };
 
-const segmentNear = (x, y, points, radius) => {
+const segmentNear = (x: number, y: number, points, radius: number) => {
   for (let i = 0; i < points.length - 2; i += 2) {
     if (isNearSegment(x, y, points[i], points[i + 1], points[i + 2] - points[i], points[i + 3] - points[i + 1], radius)) {
       return i;
@@ -249,7 +249,7 @@ const segmentNear = (x, y, points, radius) => {
 
 const roadDirection = [0, 0];
 
-export const roadDirectionAt = (x, y) => {
+export const roadDirectionAt = (x: number, y: number) => {
   const roads = roadsWithYards;
   for (let roadIndex = 0; roadIndex < roads.length; roadIndex++) {
     const road = roads[roadIndex];
@@ -302,7 +302,7 @@ export const isRoadShut = (road) =>
   !!road.nameIndex && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nameIndex - 1] == 'Дворцовый мост';
 
 /** рисует машины, стоянки, трамваи, суда и машину игрока */
-function drawVehicles(dt, isTrafficHidden) {
+function drawVehicles(dt: number, isTrafficHidden?) {
   const isLandDry = floodState.waterLevel < 1.7;
   const lag = isTrafficHidden ? 0 : updateScheduler.getPendingTime('cars');
   if (lag) {

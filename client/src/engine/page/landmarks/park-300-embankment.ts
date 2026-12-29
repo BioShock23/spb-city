@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { PI, atan2, chainLines, hypot, max, round } from '../../shared/landmarks/park-300-embankment.ts';
 
-const placeAlongSegment = (builder, start, end) => {
+const placeAlongSegment = (builder, start: number[], end: number[]) => {
   builder.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, (atan2(end[1] - start[1], end[0] - start[0]) * 180) / PI);
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
@@ -54,7 +54,7 @@ const graniteBlockLines = [
 ];
 
 /** режет ломаную на отрезки примерно заданной длины */
-const splitPolyline = (polyline, pieceLength) => {
+const splitPolyline = (polyline, pieceLength: number) => {
   const pieces = [];
   for (let i = 0; i < polyline.length - 1; i++) {
     const start = polyline[i];
@@ -83,7 +83,7 @@ const graniteBlocks = graniteBlockLines.flatMap((line) => splitPolyline(line, 3.
 
 const chainSpans = chainLines.flatMap((line) => splitPolyline(line, 3));
 
-const buildGraniteBlock = (builder, start, end) => {
+const buildGraniteBlock = (builder, start: number[], end: number[]) => {
   const blockLength = placeAlongSegment(builder, start, end);
   builder
     .box(0, -0.2, 0, blockLength - 0.02, 0.34, 0.86, 2, graniteColor)
@@ -91,7 +91,7 @@ const buildGraniteBlock = (builder, start, end) => {
     .box(0, 0.4, 0, blockLength - 0.05, 0.36, 0.78, 2, graniteTopColor);
 };
 
-const buildChainSpan = (builder, start, end) => {
+const buildChainSpan = (builder, start: number[], end: number[]) => {
   const spanLength = placeAlongSegment(builder, start, end);
   builder.lathe(
     -spanLength / 2,
@@ -112,7 +112,7 @@ const buildChainSpan = (builder, start, end) => {
       segments: 7,
     },
   );
-  const chainHeight = (t) => 0.42 - 0.26 * 4 * t * (1 - t);
+  const chainHeight = (t: number) => 0.42 - 0.26 * 4 * t * (1 - t);
   for (let i = 0; i < 5; i++) {
     builder.bar(
       -spanLength / 2 + (spanLength * i) / 5,

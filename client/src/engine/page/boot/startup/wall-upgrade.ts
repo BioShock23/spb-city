@@ -12,7 +12,7 @@ import { coverBriefly, isVeilUp } from '../enter-city.ts';
 import { qualityLevel } from '../quality-level.ts';
 
 /** переход на полный шейдер стен ждёт остановки игрока, но не дольше трёх попыток */
-function upgradeWallsWhenStill(requestedDefines, attempt = 0, previousYaw = player.yaw) {
+function upgradeWallsWhenStill(requestedDefines: string, attempt = 0, previousYaw = player.yaw) {
   if (requestedDefines != wallDefinesForQuality() || (isWallShaderFull && wallDefines == requestedDefines)) {
     return;
   }

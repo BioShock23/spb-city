@@ -6,10 +6,10 @@ const GRAVITY = 9.81;
 const SPRINGS = [[0, 85, 5], [2, 85, 5], [4, 150, 8]];
 
 const { abs, cos, hypot, max, min, sign, sin } = Math;
-const toward = (value, amount) => value - sign(value) * min(abs(value), amount);
+const toward = (value: number, amount: number) => value - sign(value) * min(abs(value), amount);
 
 /** Раскачивает кузов от изменения скорости (jx, jy). */
-export const rock = (body, jx, jy) => {
+export const rock = (body, jx: number, jy: number) => {
   const [s, c] = [sin(body.yaw), cos(body.yaw)];
   const [forward, right] = [jx * s + jy * c, jx * c - jy * s];
   body.bodySway[1] = clamp(body.bodySway[1] - forward * 0.09, -0.7, 0.7);
@@ -17,7 +17,7 @@ export const rock = (body, jx, jy) => {
   body.bodySway[5] += min(0.5, hypot(forward, right) * 0.05);
 };
 
-export const sway = (body, dt) => {
+export const sway = (body, dt: number) => {
   const steps = Math.ceil(dt / 0.02);
   for (let i = 0; i < steps; i++) for (const [at, stiffness, damping] of SPRINGS) {
     body.bodySway[at + 1] -= (body.bodySway[at] * stiffness + body.bodySway[at + 1] * damping) * (dt / steps);
@@ -26,7 +26,7 @@ export const sway = (body, dt) => {
 };
 
 /** Трение о дорогу: вдоль машина катится, поперёк скребёт резиной. */
-export const slideOnRoad = (body, dt, { wet, winter }) => {
+export const slideOnRoad = (body, dt: number, { wet, winter }) => {
   const [s, c] = [sin(body.yaw), cos(body.yaw)];
   const grip = 1 - 0.25 * wet - 0.55 * winter;
   const spin = abs(body.w) * 1.2;
@@ -39,7 +39,7 @@ export const slideOnRoad = (body, dt, { wet, winter }) => {
   body.w = toward(body.w, ((2.4 * grip * spin) / total + 0.35) * dt);
 };
 
-export const fallAsleep = (body, touched) => {
+export const fallAsleep = (body, touched: boolean) => {
   body.awake = touched || hypot(body.vx, body.vy) > 0.04 || abs(body.w) > 0.02;
   if (!body.awake) body.vx = body.vy = body.w = 0;
 };

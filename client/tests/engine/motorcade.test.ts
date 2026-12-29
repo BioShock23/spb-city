@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import { keepSpacing } from '../../src/engine/page/traffic/motorcade/convoy-driving.ts';
 import { pullOverShift } from '../../src/engine/page/traffic/motorcade/giving-way.ts';
 
-const rounded = (values) => values.map((value) => Number(value.toFixed(3)));
+const rounded = (values) => values.map((value: number) => Number(value.toFixed(3)));
 
-const createCarInLane = (road, laneIndex, direction = 1) => ({
+const createCarInLane = (road, laneIndex: number, direction = 1) => ({
   halfWidth: 0.95,
   currentPath: { laneIndex, a: { r: { points: [0, 0, 100, 0], roadClass: 1, laneCount: 4, ...road }, direction, laneCount: 3 } },
 });

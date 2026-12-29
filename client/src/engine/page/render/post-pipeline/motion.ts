@@ -11,7 +11,7 @@ export function createMotion({ frame, uniforms }) {
   const inverseOwnMatrix = new Matrix4();
   let hasOwnPrevious = false;
   let ownExtraMatrix = null;
-  const trackVehicle = (vehicle, posX, posY, posZ, heading, halfWidth, halfLength, boxHeight, distance) => {
+  const trackVehicle = (vehicle, posX: number, posY: number, posZ, heading, halfWidth, halfLength, boxHeight, distance) => {
     if (!frame.useTaa) {
       return;
     }
@@ -43,7 +43,7 @@ export function createMotion({ frame, uniforms }) {
     mover.boxHeight = boxHeight;
     mover.distance = distance;
   };
-  const trackWalker = (walker, posX, posY, posZ) => {
+  const trackWalker = (walker, posX: number, posY: number, posZ: number) => {
     if (!frame.useTaa) {
       return 0;
     }
@@ -63,7 +63,7 @@ export function createMotion({ frame, uniforms }) {
     uniforms.uWk.value[++walkerCount].set(dx, dz, -dy, 0);
     return walkerCount;
   };
-  const trackOwn = (boxX, boxY, boxZ, boxRadius, matrix, extraMatrix) => {
+  const trackOwn = (boxX: number, boxY: number, boxZ: number, boxRadius: number, matrix: Matrix4, extraMatrix) => {
     ownExtraMatrix = extraMatrix || null;
     if (hasOwnPrevious) {
       uniforms.uPB.value.copy(prevOwnMatrix).multiply(inverseOwnMatrix.copy(matrix).invert());

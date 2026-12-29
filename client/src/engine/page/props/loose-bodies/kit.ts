@@ -2,7 +2,7 @@
 import { prepareBodyType } from '../../math/rigid-body.ts';
 
 /** добавить в сетку сферу или сплюснутый эллипсоид */
-export const addEllipsoid = (builder, radius, colorAt, segments = 14, rings = 9, cx = 0, cy = 0, cz = 0, squash = 1) => {
+export const addEllipsoid = (builder, radius: number, colorAt, segments = 14, rings = 9, cx = 0, cy = 0, cz = 0, squash = 1) => {
   const grid = [];
   for (let j = 0; j <= rings; j++) {
     for (let i = 0; i <= segments; i++) {
@@ -24,14 +24,14 @@ export const addEllipsoid = (builder, radius, colorAt, segments = 14, rings = 9,
   }
 };
 
-export const mirroredCorners = (x, y, z, radius) => [
+export const mirroredCorners = (x: number, y: number, z: number, radius: number) => [
   [x, y, z, radius],
   [-x, y, z, radius],
   [x, y, -z, radius],
   [-x, y, -z, radius],
 ];
 
-const limbBodyType = (mass, radius, partLength, overrides = {}) =>
+const limbBodyType = (mass: number, radius: number, partLength: number, overrides = {}) =>
   prepareBodyType({
     mass,
     size: [radius * 2.2, partLength, radius * 2.2],
@@ -51,7 +51,7 @@ const limbBodyType = (mass, radius, partLength, overrides = {}) =>
 const mannequinColor = [0.74, 0.68, 0.6, 0.12];
 
 const limbMesh =
-  (bottomRadius, topRadius, partLength, color = mannequinColor) =>
+  (bottomRadius: number, topRadius: number, partLength: number, color = mannequinColor) =>
   (builder) => {
     builder.cylinder(
       0,

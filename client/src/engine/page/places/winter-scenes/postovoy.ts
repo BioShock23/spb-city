@@ -8,7 +8,7 @@ import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../peo
 import { lerp } from '../../../shared/math/scalar.ts';
 
 /** положение на пути по времени, узлы t x z */
-const samplePathAtTime = (time, waypoints) => {
+const samplePathAtTime = (time: number, waypoints) => {
   let travelled = 0;
   for (let i = 0; i < waypoints.length - 1; i++) {
     const [startTime, startX, startZ] = waypoints[i];
@@ -222,7 +222,7 @@ export const postovoyScene = {
     const offerPose = poseWithHands('relax', makeHandPose('R', [-0.19, 1.1, 0.33], [0.25, 0.35, 1], [0.9, 0, -0.15]));
     return {
       loop: 1,
-      tick(sceneTime) {
+      tick(sceneTime: number) {
         const cycle = Math.max(0, sceneTime) % 14;
         const walk = samplePathAtTime(cycle, [
           [0, 2.6, -1.2],

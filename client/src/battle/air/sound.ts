@@ -116,7 +116,7 @@ const createVoice = (sounds, build) => {
     voice = null;
   };
 
-  return (mix, dt) => {
+  return (mix, dt: number) => {
     const { audioContext: ac, out } = sounds();
     const audible = Boolean(mix) && mix.level > SILENT;
     if (!ac || (!voice && !audible)) return;

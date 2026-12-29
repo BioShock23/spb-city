@@ -2,7 +2,7 @@
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** режет стены там, где сквозь них идёт проезжая дорога: арки и ворота */
-export function cutWallsAtRoads(walls, roads) {
+export function cutWallsAtRoads(walls: number[][], roads) {
   const roadSegments = [];
   for (const road of roads) {
     if (road.roadClass <= 3 && road.w >= 4) {
@@ -48,7 +48,7 @@ export function cutWallsAtRoads(walls, roads) {
     }
     gaps.sort((a, b) => a[0] - b[0]);
     let cursor = 0;
-    const keepPiece = (from, to) => {
+    const keepPiece = (from: number, to: number) => {
       if (to - from > 0.5) {
         clipped.push([
           wall[0] + (dx * from) / wallLength,

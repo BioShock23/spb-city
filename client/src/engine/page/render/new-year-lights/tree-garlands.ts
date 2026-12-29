@@ -2,7 +2,7 @@
 import { isInGarlandZone } from './garland-zones.ts';
 
 /** развешивает гирлянды по деревьям рядом с точкой; возвращает клетки, которые они освещают */
-export function placeTreeGarlands(treePoints, tiles, x, y) {
+export function placeTreeGarlands(treePoints, tiles, x: number, y: number) {
   const treeCounts = [0, 0, 0, 0, 0];
   const litCells = new Map();
   for (const tile of tiles.values()) {
@@ -31,7 +31,7 @@ export function placeTreeGarlands(treePoints, tiles, x, y) {
       }
     }
   }
-  treePoints.forEach((points, species) => {
+  treePoints.forEach((points, species: number) => {
     const geometry = points.geometry;
     geometry.instanceCount = treeCounts[species];
     for (const attributeName of ['iT', 'iH']) {

@@ -8,7 +8,7 @@ import { qualityLevel } from '../quality-level.ts';
 import { quality } from '../quality.ts';
 
 /** Общее состояние загрузки: воркеры плиток и памятников, их очередь и то, без чего нельзя показать первый кадр. */
-export function createLoading(packedCity, workerUrl, isUsualStart) {
+export function createLoading(packedCity, workerUrl: string, isUsualStart: boolean) {
   const arrivedTiles = [];
   tileStreamingState.queuedPayloadCount = () => arrivedTiles.length + pendingTileJobs.size;
   tileStreamingState.queuedPayloadCount.getCount = () => arrivedTiles.length;

@@ -291,7 +291,7 @@ export const taksaScene = {
       2.4,
     );
     const woofBubble = createThoughtSign(stage, 'Гав.', 1.2);
-    const stretchLeash = (from, to) => {
+    const stretchLeash = (from, to: number[]) => {
       const dx = to[0] - from[0];
       const dy = to[1] - from[1];
       const dz = to[2] - from[2];
@@ -307,7 +307,7 @@ export const taksaScene = {
       });
     };
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 20);
         const elapsed = Math.max(0, time);
         const writerX =

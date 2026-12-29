@@ -6,7 +6,7 @@ export function addBankBridge(mesh) {
   const pedestalStone = [116, 121, 118];
   const gold = [236, 178, 62];
   const useBridgeFrame = () => mesh.at(508.7, -765.05, -49.73);
-  const deckHeight = (x) => 0.27 + 0.8 * Math.max(0, 1 - Math.abs(x) / 10.35);
+  const deckHeight = (x: number) => 0.27 + 0.8 * Math.max(0, 1 - Math.abs(x) / 10.35);
   for (const [griffinX, griffinZ] of [
     [-10.9, -1.6],
     [-10.9, 1.6],
@@ -72,7 +72,7 @@ export function addBankBridge(mesh) {
     for (const sideX of [-1, 1]) {
       const anchorX = sideX < 0 ? -9.05 : 11.35;
       const anchorZ = sideZ * 1.6 - 0.2;
-      const cablePoint = (t) => [anchorX * (1 - t), 2.33 - 1.55 * t + 0.5 * t * t, anchorZ + (sideZ * 1.33 - anchorZ) * Math.min(1, t * 3)];
+      const cablePoint = (t: number) => [anchorX * (1 - t), 2.33 - 1.55 * t + 0.5 * t * t, anchorZ + (sideZ * 1.33 - anchorZ) * Math.min(1, t * 3)];
       for (let i = 0; i < 5; i++) {
         const from = cablePoint(i / 5);
         const to = cablePoint((i + 1) / 5);
@@ -97,7 +97,7 @@ export function addBankBridge(mesh) {
       const rightY = deckHeight(rightX);
       const centerY = deckHeight(centerX);
       const fanRadius = 0.88;
-      const fanPoint = (angle, radius) => [
+      const fanPoint = (angle: number, radius: number) => [
         centerX + Math.cos(angle) * radius,
         centerY + 0.06 + Math.sin(angle) * radius + (deckHeight(centerX + Math.cos(angle) * radius) - centerY),
         railZ,
@@ -129,7 +129,7 @@ export function addBankBridge(mesh) {
       for (const end of [-1, 1]) {
         for (let i = 0; i < 6; i++) {
           const curlCenter = [end > 0 ? rightX - 0.17 : leftX + 0.17, (end > 0 ? rightY : leftY) + 0.84];
-          const curlPoint = (angle) => [curlCenter[0] + Math.cos(angle) * 0.13, curlCenter[1] + Math.sin(angle) * 0.13, railZ];
+          const curlPoint = (angle: number) => [curlCenter[0] + Math.cos(angle) * 0.13, curlCenter[1] + Math.sin(angle) * 0.13, railZ];
           addFlatStrip(mesh, curlPoint((i / 3) * Math.PI), curlPoint(((i + 1) / 3) * Math.PI), 0.026, 23, ironColor);
         }
       }

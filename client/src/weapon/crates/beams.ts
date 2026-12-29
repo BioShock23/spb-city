@@ -24,7 +24,7 @@ const POLE = [[-1, 0, 0], [1, 0, 0], [1, 1, 0], [-1, 1, 0]];
 const SPOT = [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
 
 /** Слабый столб света и пятно на земле: по ним находку видно с параплана. */
-export const createBeams = (limit) => {
+export const createBeams = (limit: number) => {
   let mesh = null;
 
   const build = (kit) => {

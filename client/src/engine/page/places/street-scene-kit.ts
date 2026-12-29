@@ -40,19 +40,19 @@ export const addBoneMesh = (stage, build, placement = {}) => {
   return bone;
 };
 
-export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / DEG_TO_RAD;
+export const headingDegrees = (dx: number, dz: number) => Math.atan2(-dx, dz) / DEG_TO_RAD;
 
-export const localSpot = (originX, originZ, originYaw, localX, localZ, lookX = 0, lookZ = 0, extraValue = 0) => {
+export const localSpot = (originX: number, originZ: number, originYaw: number, localX: number, localZ: number, lookX = 0, lookZ = 0, extraValue = 0) => {
   const cosYaw = Math.cos(Math.PI - originYaw * DEG_TO_RAD);
   const sinYaw = Math.sin(Math.PI - originYaw * DEG_TO_RAD);
-  const toWorld = (lx, lz) => [originX + lx * cosYaw + lz * sinYaw, originZ + lx * sinYaw - lz * cosYaw];
+  const toWorld = (lx: number, lz: number) => [originX + lx * cosYaw + lz * sinYaw, originZ + lx * sinYaw - lz * cosYaw];
   const spot = toWorld(localX, localZ);
   const lookPoint = toWorld(lookX, lookZ);
   return [spot[0], spot[1], Math.atan2(lookPoint[0] - spot[0], lookPoint[1] - spot[1]) / DEG_TO_RAD, extraValue];
 };
 
 /** ведёт человечка по маршруту с расписанием, иначе стоит */
-export const walkRoute = (actor, time, route, restPose = 'relax', gait = {}) => {
+export const walkRoute = (actor, time: number, route, restPose = 'relax', gait = {}) => {
   let walkedDistance = 0;
   for (let i = 0; i < route.length - 1; i++) {
     const [fromTime, fromX, fromZ] = route[i];
@@ -88,8 +88,8 @@ export const walkRoute = (actor, time, route, restPose = 'relax', gait = {}) => 
 };
 
 /** текстура таблички с центрированными строками текста */
-export const signTexture = (stage, texWidth, texHeight, background, lines, style = {}) =>
-  stage.paintTexture(texWidth, texHeight, (ctx, canvasWidth, canvasHeight) => {
+export const signTexture = (stage, texWidth: number, texHeight: number, background: string, lines, style = {}) =>
+  stage.paintTexture(texWidth, texHeight, (ctx, canvasWidth: number, canvasHeight: number) => {
     if (background) {
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
@@ -102,7 +102,7 @@ export const signTexture = (stage, texWidth, texHeight, background, lines, style
     style.prepare?.(ctx, canvasWidth, canvasHeight);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const textHeight = lines.reduce((sum, line) => sum + line[1] * 1.12, 0);
+    const textHeight = lines.reduce((sum: number, line: number[]) => sum + line[1] * 1.12, 0);
     let lineTop = (canvasHeight - textHeight) / 2;
     for (const [text, fontSize, textColor] of lines) {
       ctx.fillStyle = textColor || '#fff';
@@ -142,7 +142,7 @@ export const addPolygon = (painter, corners, color) => {
 const isPlayerNear = (scene, radius = 70) =>
   vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < radius;
 
-export const playSceneSound = (scene, play, radius) => {
+export const playSceneSound = (scene, play, radius?) => {
   try {
     const sound = globalThis.__spb?.citySound;
     if (sound?.on && isPlayerNear(scene, radius)) {
@@ -151,14 +151,14 @@ export const playSceneSound = (scene, play, radius) => {
   } catch {}
 };
 
-export const addGradientPolygon = (painter, corners, cornerColors) => {
-  const indices = corners.map((corner, i) => painter.addVertex(corner, [0, 0, 1], cornerColors[i]));
+export const addGradientPolygon = (painter, corners, cornerColors: number[][]) => {
+  const indices = corners.map((corner, i: number) => painter.addVertex(corner, [0, 0, 1], cornerColors[i]));
   for (let i = 2; i < corners.length; i++) {
     painter.indices.push(indices[0], indices[i - 1], indices[i]);
   }
 };
 
-export const addTwoSidedPanel = (stage, placement, panelWidth, panelHeight, frontTexture, backTexture) => {
+export const addTwoSidedPanel = (stage, placement, panelWidth: number, panelHeight: number, frontTexture, backTexture?) => {
   stage.panel(placement, panelWidth, panelHeight, frontTexture);
   const yawRad = (placement.a || 0) * DEG_TO_RAD;
   stage.panel(
@@ -175,18 +175,18 @@ export const addTwoSidedPanel = (stage, placement, panelWidth, panelHeight, fron
 };
 
 /** прорубь: тёмная вода, ледяной бортик и обломки */
-export const addIceHole = (stage, x, z, radius) =>
+export const addIceHole = (stage, x: number, z: number, radius: number) =>
   stage.mesh(
     {
       x,
       z,
     },
     (painter) => {
-      const rimPoint = (step, ringRadius, y) => {
+      const rimPoint = (step: number, ringRadius: number, y: number) => {
         const angle = (step / 16) * 6.2832;
         return [Math.cos(angle) * ringRadius, y, Math.sin(angle) * ringRadius];
       };
-      const outerRadius = (step) => radius * (1.22 + 0.16 * Math.sin((step % 16) * 2.3));
+      const outerRadius = (step: number) => radius * (1.22 + 0.16 * Math.sin((step % 16) * 2.3));
       const iceWhite = glossColor('#dcebf5', 0.1);
       const iceBlue = glossColor('#8fc4de', 0.1);
       painter.cylinder(
@@ -231,7 +231,7 @@ export const isWinterTime = (stage) => {
 
 export const makeCueTrigger = () => {
   let fired = {};
-  return (sceneTime, cueKey, cueAt, fire) => {
+  return (sceneTime: number, cueKey: number, cueAt: number, fire) => {
     if (sceneTime < 0) {
       fired = {};
     } else if (sceneTime >= cueAt && !fired[cueKey]) {
@@ -243,7 +243,7 @@ export const makeCueTrigger = () => {
   };
 };
 
-export const horizontalRing = (y, centerX, centerZ, radiusX, radiusZ, segments = 12) => {
+export const horizontalRing = (y: number, centerX: number, centerZ: number, radiusX: number, radiusZ: number, segments = 12) => {
   const ring = [];
   for (let i = 0; i < segments; i++) {
     const angle = (i / segments) * 6.2832;
@@ -252,7 +252,7 @@ export const horizontalRing = (y, centerX, centerZ, radiusX, radiusZ, segments =
   return ring;
 };
 
-export const verticalRing = (z, centerY, radiusX, radiusY, segments = 12, bottomSquash = 1) => {
+export const verticalRing = (z: number, centerY: number, radiusX: number, radiusY: number, segments = 12, bottomSquash = 1) => {
   const ring = [];
   for (let i = 0; i < segments; i++) {
     const angle = (i / segments) * 6.2832;

@@ -50,7 +50,7 @@ export const neptunScene = {
     const shadowColor = [0.2, 0.4, 0.4];
     const beardColor = [0.72, 0.82, 0.78];
     const goldColor = linearColor('#d9a52a', 0.13);
-    const scaleShade = (point) => 0.86 + 0.2 * ((Math.floor(point[1] * 1.1) + Math.floor(Math.atan2(point[2], point[0]) * 3.4)) % 2);
+    const scaleShade = (point: number[]) => 0.86 + 0.2 * ((Math.floor(point[1] * 1.1) + Math.floor(Math.atan2(point[2], point[0]) * 3.4)) % 2);
     const bodyBone = scene.bone();
     const headBone = scene.bone();
     scene.mesh(
@@ -72,7 +72,7 @@ export const neptunScene = {
             [21.6, 2.7, 2.7],
             [23.5, 2.5, 2.6],
           ].map(([torsoY, torsoWidth, torsoDepth]) => ellipseRing([0, torsoY, 0], [torsoWidth, 0, 0], [0, 0, torsoDepth], 24)),
-          (share, angle, point) => {
+          (share, angle: number, point: number[]) => {
             const front = Math.sin(angle);
             const chestShade =
               front > 0 && point[1] > 9 && point[1] < 14
@@ -264,7 +264,7 @@ export const neptunScene = {
               [16.8, 1.7],
               [17.4, 0.4],
             ].map(([armY, armRadius]) => ellipseRing([0, armY, 0], [armRadius, 0, 0], [0, 0, armRadius * 0.92], 12)),
-            (share, angle, point) => [...lerpColor(skinColor, shadowColor, point[1] > 8 && point[1] < 9.6 ? 0.3 : 0), 0.05],
+            (share, angle, point: number[]) => [...lerpColor(skinColor, shadowColor, point[1] > 8 && point[1] < 9.6 ? 0.3 : 0), 0.05],
           );
           loftRings(
             armBuilder,
@@ -358,7 +358,7 @@ export const neptunScene = {
             ].map(([waveX, waveY, waveZ]) => [across, waveY + 0.04 * Math.sin(waveIndex * 1.7) * swell, waveZ]),
           );
         }
-        loftRings(waveBuilder, waveRings, (share, angle, point) => [
+        loftRings(waveBuilder, waveRings, (share, angle, point: number[]) => [
           ...lerpColor([0.025, 0.12, 0.15], [0.16, 0.42, 0.44], clampUnit(point[1] * 1.1 - 0.2)),
           0.14,
         ]);
@@ -454,7 +454,7 @@ export const neptunScene = {
     );
     const againSign = createSpeechSign(scene, 'ОПЯТЬ?..', 7, 2.8);
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time;
         const cycle = time < 0 ? -1 : time % 36;
         const emerge = smoothStepPose(cycle, 0.6, 4.6) * (1 - smoothStepPose(cycle, 26.5, 31));
@@ -506,7 +506,7 @@ export const neptunScene = {
           const bodyPoint = new Vector3(localX, localY, localZ).applyMatrix4(bodyMatrix);
           return [bodyPoint.x, bodyPoint.y, bodyPoint.z];
         };
-        const bendArm = (armChain, startPoint, endPoint, elbowPoint, sideHint) => {
+        const bendArm = (armChain, startPoint: number[], endPoint, elbowPoint: number[], sideHint: number[]) => {
           const spine = [];
           for (let jointIndex = 0; jointIndex <= ARM_BONES; jointIndex++) {
             const share = jointIndex / ARM_BONES;

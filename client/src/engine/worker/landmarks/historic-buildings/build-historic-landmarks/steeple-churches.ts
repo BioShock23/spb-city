@@ -3,7 +3,7 @@ import { addChurchWindow, plinthGranite, whiteStone } from '../kit.ts';
 import { HISTORIC_RADIANS_PER_DEGREE, addPortico } from './portico.ts';
 
 /** башня у западной стены: со шпилем или с главкой */
-const addTower = (mesh, z, size, bodyLength, { wallColor, wallHeight, towerHeight, top: towerTopKind }) => {
+const addTower = (mesh, z: number, size: number, bodyLength: number, { wallColor, wallHeight, towerHeight, top: towerTopKind }) => {
   const x = -bodyLength / 2 + size / 2 - 0.4;
   mesh
     .box(x, 0, z, size, towerHeight, size, 15, wallColor)

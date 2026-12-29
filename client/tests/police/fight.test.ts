@@ -20,7 +20,7 @@ const duel = async ({ level = 1, distance = 10, ...options } = {}) => {
 };
 
 /** Держит полицейского на одном расстоянии и считает его выстрелы и попадания. */
-const holdFire = (stand, distance, seconds) => {
+const holdFire = (stand, distance: number, seconds: number) => {
   const { town, cop, player } = stand;
   const [x, y] = [cop.x, cop.y];
   Object.assign(player, { x, y: y + distance });
@@ -466,7 +466,7 @@ test('Walk_ParkedCarPushesAside_CopStandsWhereCarAllows', async () => {
   // Arrange
   const stand = await duel({ distance: 24 });
   const start = stand.cop.x;
-  stand.game.collideWithParkedCars = (fromX, fromY, x, y) => [x + 0.02, y];
+  stand.game.collideWithParkedCars = (fromX, fromY, x: number, y) => [x + 0.02, y];
 
   // Act
   stand.run(1);
@@ -495,7 +495,7 @@ test('Walk_ThinPostOnTheWay_CopGoesAround', async () => {
   const stand = await duel({ distance: 24 });
   const { x, y } = stand.cop;
   const post = { left: x - 0.2, right: x + 0.2, low: y + 2, high: y + 2.4 };
-  stand.game.inSol = (atX, atY) => atX > post.left && atX < post.right && atY > post.low && atY < post.high;
+  stand.game.inSol = (atX: number, atY: number) => atX > post.left && atX < post.right && atY > post.low && atY < post.high;
 
   // Act
   stand.run(6);
@@ -509,7 +509,7 @@ test('Stuck_CopLockedOutOfView_DisappearsAndIsReplaced', async () => {
   const stand = await duel({ distance: 24 });
   slipAway(stand);
   const { cop } = stand;
-  stand.game.inSol = (x, y) => Math.hypot(x - cop.x, y - cop.y) > 0.1 && Math.hypot(x - cop.x, y - cop.y) < 2;
+  stand.game.inSol = (x: number, y: number) => Math.hypot(x - cop.x, y - cop.y) > 0.1 && Math.hypot(x - cop.x, y - cop.y) < 2;
 
   // Act
   stand.run(5);
@@ -522,7 +522,7 @@ test('Stuck_CopLockedInView_Stays', async () => {
   // Arrange
   const stand = await duel({ distance: 24 });
   const { cop } = stand;
-  stand.game.inSol = (x, y) => Math.hypot(x - cop.x, y - cop.y) > 0.1 && Math.hypot(x - cop.x, y - cop.y) < 2;
+  stand.game.inSol = (x: number, y: number) => Math.hypot(x - cop.x, y - cop.y) > 0.1 && Math.hypot(x - cop.x, y - cop.y) < 2;
 
   // Act
   stand.run(8);
@@ -588,7 +588,7 @@ test('Search_InBlockOfHouses_GoesAsBefore', async () => {
 
 const lock = (stand, cop) => {
   const [x, y] = [cop.x, cop.y];
-  stand.game.inSol = (atX, atY) => Math.hypot(atX - x, atY - y) > 0.1 && Math.hypot(atX - x, atY - y) < 2;
+  stand.game.inSol = (atX: number, atY: number) => Math.hypot(atX - x, atY - y) > 0.1 && Math.hypot(atX - x, atY - y) < 2;
 };
 
 for (const [name, near] of [['NearLastSeenPlace', true], ['OnPatrol', false]])
@@ -619,7 +619,7 @@ test('Leave_WallBehindCop_GoesAlongItAsBefore', async () => {
   stand.runUntil(() => stand.police.state.unseen > 15.9);
   stand.standOff(stand.cop, 8);
   const { x, y } = stand.cop;
-  stand.game.inSol = (atX, atY) => atY < y - 1 || Math.abs(atX - x) > 3;
+  stand.game.inSol = (atX: number, atY: number) => atY < y - 1 || Math.abs(atX - x) > 3;
   const frames = [];
 
   // Act
@@ -655,7 +655,7 @@ test('Accuracy_PlayerTeleported_IsNotSpoiledForLong', async () => {
   town.wounds.length = 0;
 
   // Act
-  stand.run(200, (time) => {
+  stand.run(200, (time: number) => {
     Object.assign(cop, { x, y });
     Object.assign(player, { x, y: y + (Math.floor(time / 1.5) % 2 ? 5 : -5) });
   });

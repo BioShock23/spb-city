@@ -203,7 +203,7 @@ const broadleafSpecies = [
     twigCount: 5,
     leafCardSize: 1.9,
     r: 0.17,
-    lengthProfile: (t) => Math.sin(3.14 * (t * 0.78 + 0.17)) ** 0.7,
+    lengthProfile: (t: number) => Math.sin(3.14 * (t * 0.78 + 0.17)) ** 0.7,
     droop: 0.1,
     crownShape: [6.1, 3.7, 4.1],
   },
@@ -217,7 +217,7 @@ const broadleafSpecies = [
     twigCount: 6,
     leafCardSize: 2,
     r: 0.18,
-    lengthProfile: (t2) => Math.sin(3.14 * (t2 * 0.7 + 0.22)) ** 0.6,
+    lengthProfile: (t2: number) => Math.sin(3.14 * (t2 * 0.7 + 0.22)) ** 0.6,
     droop: -0.05,
     crownShape: [6.2, 4.3, 3.9],
   },
@@ -231,7 +231,7 @@ const broadleafSpecies = [
     twigCount: 4,
     leafCardSize: 1.8,
     r: 0.12,
-    lengthProfile: (t3) => Math.sin(3.14 * (t3 * 0.72 + 0.2)),
+    lengthProfile: (t3: number) => Math.sin(3.14 * (t3 * 0.72 + 0.2)),
     droop: 0.75,
     crownShape: [6, 2.9, 4.4],
   },
@@ -245,23 +245,23 @@ const broadleafSpecies = [
     twigCount: 3,
     leafCardSize: 1.55,
     r: 0.16,
-    lengthProfile: (t4) => Math.sin(3.14 * (t4 * 0.75 + 0.2)) ** 0.5,
+    lengthProfile: (t4: number) => Math.sin(3.14 * (t4 * 0.75 + 0.2)) ** 0.5,
     droop: -0.2,
     crownShape: [5.5, 1.9, 4.8],
   },
 ];
 
 /** строит ствол, ветви и крону дерева по породе */
-export function buildTreeGeometry(species) {
+export function buildTreeGeometry(species: number) {
   let seed = 11 + species * 97;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const positions = [];
-  const normals = [];
+  const normals: number[] = [];
   const colors = [];
   const cardOffsets = [];
   const indices = [];
   const liteIndices = [];
-  const addVertex = (position, normal, color, offset) => {
+  const addVertex = (position: Vector3, normal: Vector3, color, offset: number[]) => {
     positions.push(position.x, position.y, position.z);
     normals.push(normal.x, normal.y, normal.z);
     colors.push(...color);
@@ -269,11 +269,11 @@ export function buildTreeGeometry(species) {
     return positions.length / 3 - 1;
   };
   const randomVector = () => new Vector3(random() - 0.5, random() - 0.5, random() - 0.5);
-  const mix = (a, b, t) => a + (b - a) * t;
-  const addTube = (points, radii, sides, swayAmount, isInLite) => {
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const addTube = (points, radii: number[], sides: number, swayAmount: number, isInLite: number) => {
     let previousRing;
     let runLength = 0;
-    points.forEach((point, pointIndex) => {
+    points.forEach((point, pointIndex: number) => {
       const tangent = (points[pointIndex + 1] || point)
         .clone()
         .sub(points[pointIndex - 1] || point)
@@ -325,7 +325,7 @@ export function buildTreeGeometry(species) {
   const spec = broadleafSpecies[species];
   const [crownY, crownRadius, crownHalfHeight] = spec ? spec.crownShape : species == 4 ? [4, 2.6, 6] : [4.5, 5, 5.5];
   let cardCounter = 0;
-  const addLeafCard = (base, direction, width, cardLength, facing, fixedSeed) => {
+  const addLeafCard = (base: Vector3, direction: Vector3, width: number, cardLength: number, facing: Vector3, fixedSeed?) => {
     direction = direction.clone().normalize();
     const sideAxis = direction.clone().cross(facing.clone().normalize().addScaledVector(randomVector(), 2.6)).normalize();
     const center = base.clone().addScaledVector(direction, cardLength * 0.45);
@@ -371,7 +371,7 @@ export function buildTreeGeometry(species) {
       const share = level / 7;
       trunk.push(new Vector3((random() - 0.5) * 0.35 * share, spec.height * share, (random() - 0.5) * 0.35 * share));
     }
-    const trunkPointAt = (atHeight) => {
+    const trunkPointAt = (atHeight: number) => {
       const trunkStep = Math.min(6.999, (atHeight / spec.height) * 7);
       const trunkIndex = trunkStep | 0;
       return trunk[trunkIndex].clone().lerp(trunk[trunkIndex + 1], trunkStep - trunkIndex);
@@ -428,13 +428,13 @@ export function buildTreeGeometry(species) {
         points: branchPoints,
         r: branchRadius,
       });
-      const branchPointAt = (along) => {
+      const branchPointAt = (along: number) => {
         const branchStepAt = Math.min(2.999, along * 3);
         const branchIndex = branchStepAt | 0;
         return branchPoints[branchIndex].clone().lerp(branchPoints[branchIndex + 1], branchStepAt - branchIndex);
       };
-      const crownFacing = (at) => new Vector3(at.x, (at.y - crownY) * 0.7, at.z);
-      const addLeafCluster = (clusterPosition, clusterDirection, clusterScale) => {
+      const crownFacing = (at: Vector3) => new Vector3(at.x, (at.y - crownY) * 0.7, at.z);
+      const addLeafCluster = (clusterPosition: Vector3, clusterDirection: Vector3, clusterScale: number) => {
         const hanging = clusterDirection.clone().addScaledVector(randomVector(), 0.9);
         hanging.y += species == 2 ? -spec.droop * (0.7 + random()) : 0.15;
         addLeafCard(
@@ -626,7 +626,7 @@ export function buildTreeGeometry(species) {
   };
 }
 
-export function pickTreeSpecies(greenType, seed, x, y) {
+export function pickTreeSpecies(greenType: number, seed: number, x: number, y: number) {
   if (greenType < 3) {
     return 5;
   }

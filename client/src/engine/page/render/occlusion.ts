@@ -29,7 +29,7 @@ export function createHorizonOcclusion(city) {
   let eyeZ = 0;
   let isActive = false;
   const passageGrid = new Map();
-  const gridKey = (x, y) => Math.floor(x / 60) * 4096 + Math.floor(y / 60);
+  const gridKey = (x: number, y: number) => Math.floor(x / 60) * 4096 + Math.floor(y / 60);
   for (const passage of city.passages) {
     const points = passage.path;
     for (let i = 0; i < points.length - 2; i += 2) {
@@ -46,7 +46,7 @@ export function createHorizonOcclusion(city) {
       }
     }
   }
-  const touchesPassage = (minX, minY, maxX, maxY) => {
+  const touchesPassage = (minX: number, minY: number, maxX: number, maxY: number) => {
     for (let cellX = Math.floor((minX - 3) / 60); cellX <= Math.floor((maxX + 3) / 60); cellX++) {
       for (let cellY = Math.floor((minY - 3) / 60); cellY <= Math.floor((maxY + 3) / 60); cellY++) {
         const cell = passageGrid.get(cellX * 4096 + cellY);
@@ -61,7 +61,7 @@ export function createHorizonOcclusion(city) {
     }
     return false;
   };
-  const tileOccluders = (tileId) => {
+  const tileOccluders = (tileId: number) => {
     let cached = occluderCache.get(tileId);
     if (cached) {
       return cached;
@@ -103,7 +103,7 @@ export function createHorizonOcclusion(city) {
     }
     return cached;
   };
-  const drawWall = (horizon, startX, startY, endX, endY, height) => {
+  const drawWall = (horizon: number[][], startX: number, startY: number, endX: number, endY: number, height: number) => {
     const cross = startX * endY - startY * endX;
     if (Math.abs(cross) < 0.001) {
       return;
@@ -141,7 +141,7 @@ export function createHorizonOcclusion(city) {
       }
     }
   };
-  const rebuildHorizon = (horizon, minRadius, maxRadius) => {
+  const rebuildHorizon = (horizon, minRadius: number, maxRadius: number) => {
     for (const ringBins of horizon) {
       ringBins.fill(-9);
     }
@@ -178,7 +178,7 @@ export function createHorizonOcclusion(city) {
   return {
     far: farHorizon,
     near: nearHorizon,
-    eye(x, y, z, isEnabled) {
+    eye(x: number, y: number, z: number, isEnabled: boolean) {
       isActive = isEnabled && z < 45;
       if (!isActive) {
         return;
@@ -200,7 +200,7 @@ export function createHorizonOcclusion(city) {
         rebuildHorizon(nearHorizon, 0, HORIZON_NEAR_RADIUS);
       }
     },
-    isBoxHidden(minX, minY, maxX, maxY, topZ) {
+    isBoxHidden(minX: number, minY: number, maxX: number, maxY: number, topZ: number) {
       if (!isActive) {
         return false;
       }

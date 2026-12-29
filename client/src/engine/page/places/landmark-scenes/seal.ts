@@ -72,7 +72,7 @@ export const sealScene = {
         y: 0.12,
       },
       (painter) => {
-        const addBar = (x, y, z, barWidth, barHeight, barDepth) => painter.box(x, y, z, barWidth, barHeight, barDepth, cageSteel);
+        const addBar = (x: number, y: number, z: number, barWidth: number, barHeight: number, barDepth: number) => painter.box(x, y, z, barWidth, barHeight, barDepth, cageSteel);
         for (const z of [-0.75, 0.75]) {
           addBar(0, 0, z, 2.1, 0.06, 0.06);
           addBar(0, 1.15, z, 2.1, 0.06, 0.06);
@@ -141,11 +141,11 @@ export const sealScene = {
             segment++;
           }
           const t = (spotZ - bodyProfile[segment][0]) / (bodyProfile[segment + 1][0] - bodyProfile[segment][0]);
-          const profileAt = (column) => lerp(bodyProfile[segment][column], bodyProfile[segment + 1][column], t) * (column < 3 ? 1.012 : 1);
-          const spotPoint = (across, along) => {
+          const profileAt = (column: number) => lerp(bodyProfile[segment][column], bodyProfile[segment + 1][column], t) * (column < 3 ? 1.012 : 1);
+          const spotPoint = (across: number, along: number) => {
             const z = spotZ + along * spotRadius;
             const t = (z - bodyProfile[segment][0]) / (bodyProfile[segment + 1][0] - bodyProfile[segment][0]);
-            const profileAt2 = (column) =>
+            const profileAt2 = (column: number) =>
               lerp(bodyProfile[segment][column], bodyProfile[segment + 1][column], t) * (column < 3 ? 1.02 : 1);
             const angle = spotAngle + (across * spotRadius) / profileAt(1);
             return [Math.cos(angle) * profileAt2(1), profileAt2(3) + Math.sin(angle) * profileAt2(2), z];
@@ -330,7 +330,7 @@ export const sealScene = {
       [18.4, 3.3, 0],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = Math.max(0, time) % 36;
         const isReturning = cycleTime > 24;
         let sealX = -2.9;

@@ -22,7 +22,7 @@ const torqueCurve = createCurve([0, 0.95, 0], [3.6, 1, 0], [5.6, 0.95, -0.0625],
 
 export const createDrivetrain = () => ({ engineRpm: 0, torque: 0, feedback: 0, shift: 0, reversing: false });
 
-export const chooseDirection = (train, speed, { back }) => {
+export const chooseDirection = (train, speed: number, { back }) => {
   if (back > 0 && speed < 1) train.reversing = true;
   else if (speed >= 0) train.reversing = false;
 };
@@ -33,7 +33,7 @@ export const turnEngine = (train, { accel, back }) => {
   train.torque = train.feedback > train.engineRpm ? 0 : torqueCurve(train.feedback * 0.001) * lerp(train.torque, input > 0 ? POWER : 0, ENGINE_RATE);
 };
 
-const chooseGear = (train, car, { accel, back }, wheelRpm, events) => {
+const chooseGear = (train, car, { accel, back }, wheelRpm: number, events) => {
   if (train.shift > 0 || !(abs(car.speed) > 1 || accel > 0 || back > 0)) return;
   const gear = GEARS.get(car.gear);
   const [above, below] = [car.gear < 0 ? 1 : car.gear + 1, car.gear === 1 ? -1 : car.gear - 1];
@@ -49,7 +49,7 @@ const chooseGear = (train, car, { accel, back }, wheelRpm, events) => {
   train.shift = SHIFT_STEPS;
 };
 
-export const turnGearbox = (train, car, controls, axleRpm, events) => {
+export const turnGearbox = (train, car, controls, axleRpm: number, events) => {
   train.shift = max(0, train.shift - 1);
   const { ratio } = GEARS.get(car.gear);
   const output = train.shift === 0 ? { rpm: train.engineRpm / ratio, torque: abs(ratio) * train.torque * TORQUE_PER_WHEEL } : { rpm: 0, torque: 0 };

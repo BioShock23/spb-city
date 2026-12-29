@@ -18,26 +18,26 @@ const CONES = {
 const WALK_SPEED = 4.2;
 const FASTEST = 1.5;
 
-const follow = (value, target, rate, dt) => value + (target - value) * (approach(dt, rate));
+const follow = (value: number, target: number, rate: number, dt: number) => value + (target - value) * (approach(dt, rate));
 
 export const createHipfire = () => {
   let [moving, flying, bloom] = [0, 0, 0];
   return {
-    cone: (name) => {
+    cone: (name: number) => {
       const { stand, move, air } = CONES[name];
       return stand + move * moving + air * flying + bloom;
     },
-    step: (name, dt, { speed, air }) => {
+    step: (name: number, dt: number, { speed, air }) => {
       moving = follow(moving, Math.min(FASTEST, speed / WALK_SPEED), 9, dt);
       flying = follow(flying, air ? 1 : 0, air ? 20 : 7, dt);
       bloom = follow(bloom, 0, CONES[name].calm, dt);
     },
-    shot: (name) => (bloom = Math.min(CONES[name].limit, bloom + CONES[name].shot)),
+    shot: (name: number) => (bloom = Math.min(CONES[name].limit, bloom + CONES[name].shot)),
     reset: () => (bloom = 0),
   };
 };
 
-export const scatter = (cone) => {
+export const scatter = (cone: number) => {
   const [reach, angle] = [cone * Math.sqrt(Math.random()), Math.random() * Math.PI * 2];
   return [Math.cos(angle) * reach, Math.sin(angle) * reach];
 };

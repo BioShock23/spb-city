@@ -31,7 +31,7 @@ export const svadbyScene = {
   note: 'Суббота, мост с видом на Спас. На фото попадут все, главное — уйти домой со своими.',
   build(stage) {
     const coupleXs = [-2, -1, 0, 1, 2];
-    const getCoupleZ = (coupleIndex) => (coupleIndex % 2 ? -1.5 : -0.2);
+    const getCoupleZ = (coupleIndex: number) => (coupleIndex % 2 ? -1.5 : -0.2);
     const white = linearColor('#f7f4ee');
     const grooms = [];
     const brides = [];
@@ -80,7 +80,7 @@ export const svadbyScene = {
           hold: 'hip',
         },
         (gown) => {
-          const getHemRing = (y, radius) => {
+          const getHemRing = (y: number, radius: number) => {
             const ring = [];
             for (let i = 0; i < 16; i++) {
               const angle = (i / 8) * Math.PI;
@@ -225,7 +225,7 @@ export const svadbyScene = {
     const whoBubble = createThoughtSign(stage, 'А вы кто?', 2);
     const greatShotBubble = createThoughtSign(stage, 'Отлично стоим!', 2.7);
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 27);
         const time = Math.max(0, clock);
         const posing = Math.max(rampUpDown(time, 2, 2.6, 5, 5.6), rampUpDown(time, 14.4, 15, 17, 17.4));

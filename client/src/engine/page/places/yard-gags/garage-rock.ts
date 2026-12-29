@@ -70,7 +70,7 @@ export const garageRockGag = {
         for (const side of [-1, 1]) {
           for (let level = 0; level < 2; level++) {
             painter.box(side * 1.95, 0.03 + level * 0.92, -1.2, 0.86, 0.9, 0.6, black);
-            const paintSpeaker = (radius, z, color) =>
+            const paintSpeaker = (radius: number, z: number, color) =>
               painter.loft(
                 [0, 1].map((ring) =>
                   Array.from(
@@ -117,7 +117,7 @@ export const garageRockGag = {
       },
       4.7,
       0.5,
-      stage.paintTexture(700, 76, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(700, 76, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#c4291f';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#ffe9b0';
@@ -138,7 +138,7 @@ export const garageRockGag = {
       (painter) => {
         const drumRed = linearColor('#c4291f', 0.14);
         const drumSkin = linearColor('#e8e4d8');
-        const paintDrum = (x, y, z, radius, drumHeight) => {
+        const paintDrum = (x: number, y: number, z: number, radius: number, drumHeight: number) => {
           painter.cylinder(
             x,
             y,
@@ -206,7 +206,7 @@ export const garageRockGag = {
         }
       },
     );
-    const makeGuitarPainter = (color) => (painter) => {
+    const makeGuitarPainter = (color: string) => (painter) => {
       const bodyColor = linearColor(color, 0.14);
       painter.loft(
         [-0.03, 0.03].map((z) =>
@@ -358,7 +358,7 @@ export const garageRockGag = {
       }),
     );
     const noteTextures = ['♪', '♫'].map((glyph) =>
-      stage.paintTexture(90, 90, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(90, 90, (ctx, canvasWidth: number, canvasHeight) => {
         ctx.fillStyle = '#fff';
         ctx.font = '900 84px Arial,sans-serif';
         ctx.textAlign = 'center';
@@ -396,7 +396,7 @@ export const garageRockGag = {
           for (let i = 0; i < 20; i++) {
             const angle = (i / 20) * 2 * Math.PI;
             const nextAngle = ((i + 1) / 20) * 2 * Math.PI;
-            const ringPoint = (radius, angle) => [Math.cos(angle) * radius, Math.sin(angle) * radius, 0];
+            const ringPoint = (radius: number, angle: number) => [Math.cos(angle) * radius, Math.sin(angle) * radius, 0];
             painter.loft(
               [
                 [ringPoint(1, angle), ringPoint(0.95, angle), ringPoint(0.95, angle)],
@@ -422,7 +422,7 @@ export const garageRockGag = {
     const goGrannyBubble = createThoughtSign(stage, 'Баб Зин, огонь!', 2.6);
     const fireCue = createCueTrigger();
     return {
-      tick(time) {
+      tick(time: number) {
         const clock = time < 0 ? 0 : time % 33;
         const elapsed = Math.max(0, time);
         const isBandAlone = clock < 7.4 || clock > 29.6;
@@ -455,7 +455,7 @@ export const garageRockGag = {
             isPlaying ? 60 + 26 * (handIndex ? -1 : 1) * Math.sin(elapsed * Math.PI * 4) : 70,
           );
         }
-        const poseGuitarist = (player, x, z, heading, hasGuitar) => {
+        const poseGuitarist = (player, x: number, z: number, heading: number, hasGuitar) => {
           player.at(x, z, heading, 0).pose(
             isPlaying
               ? {

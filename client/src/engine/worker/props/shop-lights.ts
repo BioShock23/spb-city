@@ -14,7 +14,7 @@ const BAR_STREETS = [
 ];
 
 /** свет витрины с цветом вывески бара или аптеки */
-export const addShopLight = (lights, wall, along, depth, height, signText, roll, width) => {
+export const addShopLight = (lights, wall, along: number, depth: number, height: number, signText: string, roll: number, width: number) => {
   const x = wall.startX + wall.dx * along;
   const y = wall.startY + wall.dy * along;
   const isBarStreet = BAR_STREETS.some(([ax, ay, bx, by]) => {
@@ -36,7 +36,7 @@ export const addShopLight = (lights, wall, along, depth, height, signText, roll,
 };
 
 /** редкие световые пятна на стенах домов плитки */
-export function addWindowLights(tile, lights, originX, originY) {
+export function addWindowLights(tile: number, lights, originX: number, originY: number) {
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
   if (!(first >= 0)) {

@@ -25,7 +25,7 @@ const findOpenHeading = () => {
 };
 
 /** катер долго жмёт вперёд и стоит: запоминает курс к открытой воде в player.escape на 3,5 секунды */
-const noticeStuckBoat = (dt, forward) => {
+const noticeStuckBoat = (dt: number, forward: number) => {
   if (!forward || vectorLength(player.x - (player.stuckCheckX ?? 1000000000), player.y - player.stuckCheckY) > 2.5) {
     player.stuckCheckX = player.x;
     player.stuckCheckY = player.y;
@@ -37,7 +37,7 @@ const noticeStuckBoat = (dt, forward) => {
 };
 
 /** разворачивает застрявший катер к открытой воде; возвращает поворот за кадр */
-const turnToOpenWater = (dt, forward) => {
+const turnToOpenWater = (dt: number, forward: number) => {
   const turnLeft = Math.atan2(Math.sin(player.escapeapeCourse[0] - player.boatYaw), Math.cos(player.escapeapeCourse[0] - player.boatYaw));
   const turn = clamp(turnLeft, -dt * 1.7, dt * 1.7);
   player.escapeapeCourse[1] -= dt;
@@ -59,7 +59,7 @@ const turnToOpenWater = (dt, forward) => {
 };
 
 /** кадр на катере: ход, поворот, берег, удары о суда */
-export function steerBoat(dt, forward, sideways, isFast, locomotion) {
+export function steerBoat(dt: number, forward: number, sideways: number, isFast, locomotion) {
   boatModeState.boatSpeed += (forward * (isFast ? 17 : 9) - boatModeState.boatSpeed) * Math.min(1, dt * 0.7);
   const previousSpeed = boatModeState.boatSpeed;
   player.boatYaw = player.boatYaw ?? player.yaw;

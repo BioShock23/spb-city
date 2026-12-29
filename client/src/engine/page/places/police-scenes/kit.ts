@@ -12,21 +12,21 @@ const POLICE_JACKET_COLOR = '#1b2743';
 
 const POLICE_PANTS_COLOR = '#141a2b';
 
-export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / RADIANS_PER_DEGREE;
+export const headingDegrees = (dx: number, dz: number) => Math.atan2(-dx, dz) / RADIANS_PER_DEGREE;
 
 export const hiddenPlacement = {
   scale: 0.0001,
   y: -3,
 };
 
-export const posedWith = (base, overrides) => ({
+export const posedWith = (base: string, overrides) => ({
   ...(typeof base == 'string' ? namedPoses[base] : base),
   ...overrides,
 });
 
-const resolvePose = (pose) => (typeof pose == 'string' ? namedPoses[pose] : pose);
+const resolvePose = (pose: number) => (typeof pose == 'string' ? namedPoses[pose] : pose);
 
-export const runPose = (phase) => {
+export const runPose = (phase: number) => {
   const sine = Math.sin(phase * 6.2832);
   const cosine = Math.cos(phase * 6.2832);
   return {
@@ -80,7 +80,7 @@ export const photographPose = {
   rightLeg: [2, 5],
 };
 
-export const squatDigPose = (time) =>
+export const squatDigPose = (time: number) =>
   posedWith('squat', {
     leftArm: [52 + 14 * Math.sin(time * 9), 2, 0],
     rightArm: [52 - 14 * Math.sin(time * 9), 2, 0],
@@ -90,7 +90,7 @@ export const squatDigPose = (time) =>
     head: [14, 0, 0],
   });
 
-export const squatLookAroundPose = (time) =>
+export const squatLookAroundPose = (time: number) =>
   posedWith('squat', {
     head: [-14, 62 * Math.sin(time * 2.6), 0],
     torso: [16, 14 * Math.sin(time * 2.6), 0],
@@ -122,7 +122,7 @@ export const escortPose = {
   leftGrip: mirrorHandPose(escortHandTarget),
 };
 
-export const sipCoffeePose = (time) =>
+export const sipCoffeePose = (time: number) =>
   blendPoses(
     posedWith('relax', {
       rightGrip: handPoses.holdCup,
@@ -134,7 +134,7 @@ export const sipCoffeePose = (time) =>
     smoothStepPose(Math.sin(time * 0.7), 0.3, 0.8),
   );
 
-export const yawnStretchPose = (time) => {
+export const yawnStretchPose = (time: number) => {
   const stretch = smoothStepPose(Math.sin(time * 0.45), 0.55, 0.85);
   return blendPoses(
     namedPoses.belt,
@@ -152,17 +152,17 @@ export const yawnStretchPose = (time) => {
 };
 
 /** ведёт человека по расписанию точек с позами и плавными переходами */
-export function playRouteActor(person, route, time) {
+export function playRouteActor(person, route, time: number) {
   let index = 0;
   for (; index < route.length - 1 && time >= route[index + 1][0];) {
     index++;
   }
-  const yawAt = (i) => {
+  const yawAt = (i: number) => {
     for (; i > 0 && route[i][3] == null && !isMoving(i); i--) {}
     return route[i][3] ?? (isMoving(i) ? headingDegrees(route[i + 1][1] - route[i][1], route[i + 1][2] - route[i][2]) : 0);
   };
-  const isMoving = (i) => i < route.length - 1 && vectorLength(route[i + 1][1] - route[i][1], route[i + 1][2] - route[i][2]) > 0.4;
-  const poseAt = (i, at) => {
+  const isMoving = (i: number) => i < route.length - 1 && vectorLength(route[i + 1][1] - route[i][1], route[i + 1][2] - route[i][2]) > 0.4;
+  const poseAt = (i: number, at: number) => {
     const key = route[i];
     const nextKey = route[i + 1];
     if (!isMoving(i)) {
@@ -194,7 +194,7 @@ export function playRouteActor(person, route, time) {
   return person;
 }
 
-export function poseFacingPlayer(stage, man, pose, amount = 1, maxTurn = 72) {
+export function poseFacingPlayer(stage, man, pose: number, amount = 1, maxTurn = 72) {
   const [x, z] = stage.at(stage.player.x, stage.player.y);
   const bearing = wrapDegrees(headingDegrees(x - man.x, z - man.z) - man.a);
   pose = resolvePose(pose);
@@ -248,7 +248,7 @@ export function buildOfficer(stage, look, variant = 0) {
   });
   const labelTexture =
     stage.policeLabel ||
-    (stage.policeLabel = stage.paintTexture(256, 64, (painter, width, height) => {
+    (stage.policeLabel = stage.paintTexture(256, 64, (painter, width: number, height) => {
       painter.fillStyle = '#e9edf2';
       painter.font = '800 46px Arial';
       painter.textAlign = 'center';
@@ -290,7 +290,7 @@ export function buildOfficer(stage, look, variant = 0) {
   return officer;
 }
 
-const isHeavyOfficer = (variant) => (officerBodies[variant % 5].fat ? 1 : 0);
+const isHeavyOfficer = (variant: number) => (officerBodies[variant % 5].fat ? 1 : 0);
 
 const phonePoses = new Set([phoneScrollPose, photographPose]);
 
@@ -333,7 +333,7 @@ export const LEAF_DARK = [0.035, 0.1, 0.04, 0];
 
 export const LEAF_LIGHT = [0.05, 0.135, 0.05, 0];
 
-const addFirTier = (mesh, x, y, z, radius, treeHeight, color, segments = 9) => {
+const addFirTier = (mesh, x: number, y: number, z: number, radius: number, treeHeight: number, color: number[], segments = 9) => {
   mesh.cylinder(
     x,
     y,
@@ -349,7 +349,7 @@ const addFirTier = (mesh, x, y, z, radius, treeHeight, color, segments = 9) => {
   );
 };
 
-export const addFirTree = (mesh, treeHeight, radius = 1) => {
+export const addFirTree = (mesh, treeHeight: number, radius = 1) => {
   mesh.cylinder(
     0,
     0,
@@ -383,7 +383,7 @@ export const addStashPacket = (stage, placement) =>
     mesh.box(0.02, -0.002, 0, 0.03, 0.06, 0.08, [0.03, 0.17, 0.62, 0.1]);
   });
 
-export const addTorusRing = (mesh, x, y, z, color, radius = 0.36) => {
+export const addTorusRing = (mesh, x: number, y: number, z: number, color: number[], radius = 0.36) => {
   const profile = [];
   for (let i = 0; i <= 12; i++) {
     const angle = (i / 12) * 6.2832;
@@ -401,7 +401,7 @@ export const VAN_GLASS_COLOR = [0, 0, 0, 0.3];
 export const TYRE_COLOR = [0.02, 0.02, 0.022, 0];
 
 /** колёса с дисками по осям машины */
-export const addVanWheels = (mesh, halfTrack, axles, radius) => {
+export const addVanWheels = (mesh, halfTrack: number, axles: number[], radius: number) => {
   for (const side of [1, -1]) {
     for (const z of axles) {
       const tyreIds = [];
@@ -434,7 +434,7 @@ export const addVanWheels = (mesh, halfTrack, axles, radius) => {
 
 /** модель полицейского уазика буханки */
 const addBobikVan = (mesh) => {
-  const section = (z, halfWidth, bottomY, topY, rounding = 0.2) => [
+  const section = (z: number, halfWidth: number, bottomY: number, topY: number, rounding = 0.2) => [
     [halfWidth - 0.05, bottomY, z],
     [halfWidth, bottomY + 0.12, z],
     [halfWidth, topY - rounding * 1.6, z],
@@ -509,7 +509,7 @@ const addBobikVan = (mesh) => {
 };
 
 /** полицейская машина с мигалками, возвращает управление ими */
-export function addPoliceCar(stage, kind, placement) {
+export function addPoliceCar(stage, kind: string, placement) {
   try {
     stage.put(kind, placement);
   } catch {
@@ -571,11 +571,11 @@ export function addPoliceCar(stage, kind, placement) {
     beacons.forEach((beacon, i) => beacon.set(flashTime === false || Math.floor((flashTime * 5) % 4) % 2 != i ? hiddenPlacement : parked));
 }
 
-export const buildPatrolChat = (stage, lines) => {
+export const buildPatrolChat = (stage, lines: string[]) => {
   if (!lines) {
     return () => {};
   }
-  const bubbles = lines.map((line) =>
+  const bubbles = lines.map((line: string) =>
     createThoughtSign(
       stage,
       line,
@@ -591,8 +591,8 @@ export const buildPatrolChat = (stage, lines) => {
           ),
     ),
   );
-  const windowAmount = (time, from, to) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
-  return (time, first, second) => {
+  const windowAmount = (time: number, from: number, to: number) => smoothStepPose(time, from, from + 0.25) * (1 - smoothStepPose(time, to - 0.25, to));
+  return (time: number, first, second) => {
     const cycle = time < 1 ? -1 : (time - 1) % 17;
     [
       [first, 2.2, 5.6],

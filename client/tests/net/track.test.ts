@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import { createTrack, predict } from '../../src/net/track.ts';
 
 const FRAME = 1000 / 60;
-const motion = (at, rest = {}) => ({ at, mode: 'walk', x: 0, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0, ...rest });
-const near = (actual, expected, limit) => assert.ok(Math.abs(actual - expected) <= limit, `${actual} вместо ${expected}`);
+const motion = (at: number, rest = {}) => ({ at, mode: 'walk', x: 0, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0, ...rest });
+const near = (actual: number, expected: number, limit: number) => assert.ok(Math.abs(actual - expected) <= limit, `${actual} вместо ${expected}`);
 
 /** Машина едет по кругу, положения приходят раз в 50 мс с задержкой. Возвращает ошибки и рывки показа по кадрам. */
 const follow = (path, { delay = 60, until = 4000 } = {}) => {
@@ -20,7 +20,7 @@ const follow = (path, { delay = 60, until = 4000 } = {}) => {
   return shown;
 };
 
-const circle = (radius, speed) => (at) => {
+const circle = (radius: number, speed: number) => (at: number) => {
   const [spin, turn] = [speed / radius, (speed / radius) * (at / 1000)];
   return motion(at, { mode: 'car', x: -radius * Math.cos(turn), y: radius * Math.sin(turn), yaw: turn, vx: speed * Math.sin(turn), vy: speed * Math.cos(turn), spin });
 };
@@ -34,14 +34,14 @@ test('Show_CarOnBend_IsDrawnWhereItIsNow', () => {
 });
 
 test('Show_CarBrakesSuddenly_ReturnsWithoutJump', () => {
-  const path = (at) => motion(at, { mode: 'car', y: Math.min(at, 2000) * 0.025, vy: at < 2000 ? 25 : 0 });
+  const path = (at: number) => motion(at, { mode: 'car', y: Math.min(at, 2000) * 0.025, vy: at < 2000 ? 25 : 0 });
   const shown = follow(path);
   for (let i = 1; i < shown.length; i++) near(shown[i].y - shown[i - 1].y, 0, 0.6);
   near(shown.at(-1).y, 50, 0.01);
 });
 
 test('Show_Walker_FollowsExactPathSlightlyLate', () => {
-  const path = (at) => motion(at, { x: Math.sin(at / 300), y: at * 0.004, vy: 4 });
+  const path = (at: number) => motion(at, { x: Math.sin(at / 300), y: at * 0.004, vy: 4 });
   for (const { now, x } of follow(path)) near(x, Math.sin((now - 120) / 300), 0.01);
 });
 
@@ -82,7 +82,7 @@ test('Predict_ConnectionLost_StopsAfterShortWhile', () => {
 test('Show_CarShovedHere_FliesAtOnceAndMeetsOwnersReplySmoothly', () => {
   // Arrange
   const REPLY = 200;
-  const path = (at) => motion(at, { mode: 'car', y: Math.max(0, at - 1000) * 0.008, vy: at > 1000 ? 8 : 0 });
+  const path = (at: number) => motion(at, { mode: 'car', y: Math.max(0, at - 1000) * 0.008, vy: at > 1000 ? 8 : 0 });
   const track = createTrack();
   track.push(path(500));
   track.show(1000, FRAME / 1000);

@@ -54,7 +54,7 @@ export const kolesaScene = {
     const catchUpSpeech = createThoughtSign(scene, 'Догоняй!', 1.7);
     const anotherLapSpeech = createThoughtSign(scene, 'Ещё кружок?', 2);
     const breatheSpeech = createThoughtSign(scene, 'Дай… отдышаться…', 2.6);
-    const pointOnStadium = (distance, halfStraight, turnRadius, centerZ) => {
+    const pointOnStadium = (distance: number, halfStraight: number, turnRadius: number, centerZ: number) => {
       const lapLength = 4 * halfStraight + 2 * Math.PI * turnRadius;
       distance = ((distance % lapLength) + lapLength) % lapLength;
       if (distance < 2 * halfStraight) {
@@ -72,7 +72,7 @@ export const kolesaScene = {
       const angle = (distance - 2 * halfStraight) / turnRadius;
       return [-halfStraight - Math.sin(angle) * turnRadius, centerZ - Math.cos(angle) * turnRadius, -90 + angle / DEGREE];
     };
-    const easedDistance = (time, duration, totalDistance, accelTime = 0.9, brakeTime = 1.1) => {
+    const easedDistance = (time: number, duration: number, totalDistance: number, accelTime = 0.9, brakeTime = 1.1) => {
       const cruiseSpeed = totalDistance / (duration - accelTime / 2 - brakeTime / 2);
       return time <= 0
         ? 0
@@ -96,7 +96,7 @@ export const kolesaScene = {
     const runnerStart = runnerHalfStraight - 0.75;
     const unusedZero = 0;
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 27;
         const dogDistance = easedDistance(cycleTime - 0.8, 16.4, 2 * dogLap);
         const [dogX, dogZ, dogHeading] = pointOnStadium(dogStart + dogDistance, dogHalfStraight, dogTurnRadius, dogCenterZ);

@@ -329,7 +329,7 @@ export const rubinScene = {
     ];
     const routeLength = pathLength(drunkRoute);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 22);
         const elapsed = Math.max(0, time);
         const walked = Math.min(routeLength, elapsed * 1.05);

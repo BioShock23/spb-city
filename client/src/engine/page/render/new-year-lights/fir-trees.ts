@@ -13,7 +13,7 @@ const FIR_TREE_PLACES = [
   [250, -9860, 14],
 ];
 
-const buildFirTree = (garland, treeHeight) => {
+const buildFirTree = (garland, treeHeight: number) => {
   const { addBulb, addStar } = garland;
   const greens = [
     [24, 66, 40],

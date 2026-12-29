@@ -14,7 +14,7 @@ const garlandZones = [
   [570, -60, 75],
 ];
 
-const nevskyLineY = (x) => -416 - 0.2509 * (x - 581);
+const nevskyLineY = (x: number) => -416 - 0.2509 * (x - 581);
 
 /** горят ли в этой точке гирлянды на деревьях: вдоль Невского и в кругах у площадей */
 export const isInGarlandZone = (x, y) =>

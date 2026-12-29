@@ -41,7 +41,7 @@ export const dutchScene = {
   win: 0,
   lit: 0,
   timeOfDay: 'night',
-  when: (timeOfDay) => timeOfDay == 'night' || timeOfDay == 'white' || timeOfDay == 'dusk',
+  when: (timeOfDay: string) => timeOfDay == 'night' || timeOfDay == 'white' || timeOfDay == 'dusk',
   from: viewpointToward(663.3, 1016.7, 643, 1099, 6),
   note: 'Капитан проклят вечно плавать по морям. График разводки мостов его тоже не спасает',
   build(scene) {
@@ -81,7 +81,7 @@ export const dutchScene = {
           [halfWidth * 0.96, 0.9, sectionZ],
           [halfWidth * 0.62, -1, sectionZ],
         ]);
-        loftRings(hullBuilder, hullRings, (share, angle, point) => [
+        loftRings(hullBuilder, hullRings, (share, angle, point: number[]) => [
           ...lerpColor(hullColor, mossColor, clampUnit(1.1 - point[1] * 0.42) * 0.75 + 0.18 * hashBySeed(point[2] * 3 + point[1], 2)),
           point[1] < 1.6 ? 0.62 : 0,
         ]);
@@ -328,7 +328,7 @@ export const dutchScene = {
       [31.5, 86],
     ];
     return {
-      tick(time) {
+      tick(time: number) {
         const timeOfDay = scene.time();
         if (!(time >= 0 && timeOfDay != 'day' && timeOfDay != 'frost')) {
           for (const bone of shipBones) {

@@ -4,11 +4,11 @@
 export function trafficFlow({lane, at, connect, roadNet}) {
   const {min, max, abs, sin, cos, floor, sqrt} = Math;
   const cells = new Map(), buckets = [], candidates = [];
-  const key = (x, y) => x * 65536 + y;
-  const cell = x => floor(x / 48);
+  const key = (x: number, y: number) => x * 65536 + y;
+  const cell = (x: number) => floor(x / 48);
   let cursor = 0, rearRange = 85;
 
-  function target(cap, demand, cars) {
+  function target(cap: number, demand: number, cars) {
     let queued = 0;
     for (const car of cars) if (car.stoppedTime > 4 && car.speed < .4 && !car.isWaitingLight) queued++;
     // Keep weather / device / user scaling, including zero. Pause spawning
@@ -35,7 +35,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
 
   // Scratch result, consumed before the next query. PN still performs
   // the exact height, distance, route and capsule tests.
-  function near(car, radius) {
+  function near(car, radius: number) {
     candidates.length = 0;
     const right = cell(car.x + radius), top = cell(car.y + radius);
     for (let x = cell(car.x - radius); x <= right; x++) {
@@ -47,7 +47,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
     return candidates;
   }
 
-  function speed(body, dx, dy) {
+  function speed(body, dx: number, dy: number) {
     const player = body.owner.player;
     const along = sin(body.yaw) * dx + cos(body.yaw) * dy;
     if (!player) return max(0, (body.speed || 0) * along);
@@ -57,7 +57,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
 
   // IDM interaction term. The free acceleration already contains PN's
   // road speed, driver style and weather. Keep signal braking independent.
-  function follow(car, free, accel, gap, leader, merging) {
+  function follow(car, free: number, accel: number, gap: number, leader: number, merging) {
     const v = car.speed;
     const headway = (car.bus ? 1.65 : 1.35) / car.speedFactor;
     const desired = 2.3 + max(0, v * headway + v * (v - leader) / (2 * sqrt(accel * 2.25)));
@@ -71,7 +71,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
   // Two lanes tapering into one may have no intersection cluster at all.
   // Anticipate PN's merge order (distance to the common exit, then stable
   // vehicle id within 2 m) before the side-by-side capsules overlap.
-  function merge(car, link, bodies, free) {
+  function merge(car, link, bodies, free: number) {
     if (!link || link.cluster || car.currentPath.isConnector || !link.isConnector) return free;
     const remaining = car.currentPath.len - car.at + link.len;
     if (remaining > 18 + car.speed * 3) return free;
@@ -93,12 +93,12 @@ export function trafficFlow({lane, at, connect, roadNet}) {
   // A lane change is an offset on the new lane, decaying with distance.
   // Sampling the same curve for lookahead prevents blind acceleration into
   // an obstacle. A stopped car cannot slide sideways.
-  function shift(change, s) {
+  function shift(change, s: number) {
     const u = min(1, max(0, (s - change.start) / change.length));
     return change.offset * (1 - u*u*(3 - 2*u));
   }
 
-  function moving(car, dt) {
+  function moving(car, dt: number) {
     if (!car.change) return false;
     if (car.sirenYield) { // hand over the existing shift to convoy avoidance
       car.change = null;
@@ -113,7 +113,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
 
   // Reserve both lanes during the manoeuvre. Look in both directions and
   // leave the rear driver time to close without having to brake hard.
-  function clear(car, point, length) {
+  function clear(car, point: number[], length: number) {
     const dx = point[3], dy = point[4];
     for (const body of near(car, rearRange)) {
       if (body.owner === car || abs(body.z - car.z) > 2.4) continue;
@@ -136,12 +136,12 @@ export function trafficFlow({lane, at, connect, roadNet}) {
     return true;
   }
 
-  function straight(path, s, p, length) {
+  function straight(path, s: number, p: number[], length: number) {
     const end = at(path,s+length);
     return Math.hypot(end[0]-p[0]-length*p[3], end[1]-p[1]-length*p[4]) < .15;
   }
 
-  function consider(car, time) {
+  function consider(car, time: number) {
     const path = car.currentPath, arc = path.a;
     if (car.convoyPlace !== undefined || car.bus || car.busStop || car.sirenYield || car.detourObstacle || car.change || car.cooldown > time ||
         car.grants.length || car.sideShift || car.targetShift || car.speed < 5 || path.isConnector || path.cluster || car.route[0] !== path ||
@@ -191,7 +191,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
     }
   }
 
-  function plan(cars, time) {
+  function plan(cars, time: number) {
     for (let i=0; i<min(4,cars.length); i++) {
       if (cursor >= cars.length) cursor = 0;
       consider(cars[cursor++],time);
@@ -207,7 +207,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
     for (const path of request.crossingPaths) if (occupied(path, path.len)) return true;
     return exit && occupied(exit, clearance);
 
-    function occupied(path, distance) {
+    function occupied(path, distance: number) {
       const samples = path.samples;
       const end = min(samples.length - 1, Math.ceil(distance / path.len * (samples.length - 1)));
       const start = samples[0];

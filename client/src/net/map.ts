@@ -7,7 +7,7 @@ const RED = '#e0503a';
 const LIMIT = 12;
 
 /** Другие игроки на миникарте: ближайшие, далёкие прижаты к краю. */
-export const drawPeers = (canvas, player, marks, scale, edge, limit = LIMIT) => {
+export const drawPeers = (canvas, player, marks, scale: number, edge: number, limit = LIMIT) => {
   const place = createMapPlace(player, scale, edge);
   const far = ({ x, y }) => Math.hypot(x - player.x, y - player.y);
   const nearest = [...marks].sort((a, b) => far(a) - far(b)).slice(0, limit);

@@ -3,7 +3,7 @@ import { pickAt } from '../../../../shared/people/crowd.ts';
 import { pedestrianTypeByName } from '../kit.ts';
 
 /** ставит человека у воды: рыбак или зевака, 1: встал */
-export function placeAtWaterEdge(person, dirX, dirY, isWater, random) {
+export function placeAtWaterEdge(person, dirX: number, dirY: number, isWater, random) {
   if (random() > 0.3) {
     return;
   }

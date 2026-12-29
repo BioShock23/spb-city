@@ -53,7 +53,7 @@ export const stargazerPoses = {
   },
 };
 
-export const swayPose = (pose, time, seed) => ({
+export const swayPose = (pose, time: number, seed: number) => ({
   ...pose,
   tilt: (pose.tilt || 0) + 2.2 * Math.sin(time * 0.45 + seed * 1.7),
   roll: (pose.roll || 0) + 3.2 * Math.sin(time * 0.37 + seed * 2.3),
@@ -67,7 +67,7 @@ export const swayPose = (pose, time, seed) => ({
   rightKnee: pose.rightKnee + 5 * Math.sin(time * 0.45 + seed * 1.7),
 });
 
-const signOfCrossPose = (t) => {
+const signOfCrossPose = (t: number) => {
   const keyframes = [
     [118, -14, 124],
     [34, -10, 92],
@@ -124,7 +124,7 @@ export const buildCartGranny = (stage, look = {}) => {
 };
 
 /** ведёт бабушку с тележкой по маршруту, крестится мимо зевак */
-export const walkCartGranny = (cartGranny, route, time, lookYaw, gazeAt) => {
+export const walkCartGranny = (cartGranny, route, time: number, lookYaw: number, gazeAt: number) => {
   let routeTime = Math.max(0, time);
   {
     const legDuration = route[route.length - 1][0] + 7;

@@ -5,7 +5,7 @@ import { gaussianBump, smoothStep } from '../mesh-builder.ts';
 import { getTorsoSection, getTorsoPoint, torsoSquareness } from './torso-shape.ts';
 
 /** стёжка пуховика */
-export const getQuiltOffset = (y) => 0.0105 * (Math.abs(Math.sin((y * Math.PI) / 0.085)) ** 0.6 - 0.75);
+export const getQuiltOffset = (y: number) => 0.0105 * (Math.abs(Math.sin((y * Math.PI) / 0.085)) ** 0.6 - 0.75);
 
 /** поверхность одежды на туловище: складки, расклешение подола, точки для деталей */
 export function createTorsoSurface(outfit) {
@@ -25,8 +25,8 @@ export function createTorsoSurface(outfit) {
     isTucked,
     hasRoundNeck,
   } = outfit;
-  const getRingAngle = (i) => (i / sides) * 2 * Math.PI;
-  const makeTorsoRing = (y, offset, ringDrape = drape) =>
+  const getRingAngle = (i: number) => (i / sides) * 2 * Math.PI;
+  const makeTorsoRing = (y, offset: number, ringDrape = drape) =>
     Array.from(
       {
         length: sides,
@@ -34,11 +34,11 @@ export function createTorsoSurface(outfit) {
       (unused, j) => getTorsoPoint(person, typeof y == 'function' ? y(getRingAngle(j)) : y, getRingAngle(j), offset, ringDrape),
     );
   const neckDip = hasRoundNeck ? (person.isFemale ? 0.05 : 0.044) : 0;
-  const getCollarY = (angle) =>
+  const getCollarY = (angle: number) =>
     (person.kid ? 1.528 : hasRoundNeck ? (person.isFemale ? 1.508 : 1.519) : 1.512) -
     (person.isFemale ? 0.01 : 0) -
     neckDip * ((1 + Math.cos(angle)) / 2) ** 2.2;
-  const getFoldDepth = (y, angle) => {
+  const getFoldDepth = (y: number, angle: number) => {
     if (!wrinkliness) {
       return 0;
     }
@@ -63,7 +63,7 @@ export function createTorsoSurface(outfit) {
     return fold * wrinkliness + (hasRibHem ? 0.007 * gaussianBump(y - ribTopY - 0.04, 0.04) : 0);
   };
   const coatFlare = (person.flare ?? 1) * (coatKind ? (coatKind == 2 ? 0.17 : 0.09) : 0.05);
-  const getTopPoint = (y, angle, extraOffset = 0) => {
+  const getTopPoint = (y: number, angle: number, extraOffset = 0) => {
     const belowWaist = Math.max(0, 0.93 - y);
     const fold = isLowDetail || wear == 'skin' ? 0 : getFoldDepth(y, angle);
     const point = getTorsoPoint(
@@ -90,8 +90,8 @@ export function createTorsoSurface(outfit) {
   };
   const fitSkinRing =
     person.pskin && wear == 'skin'
-      ? (ring) =>
-          ring.map((point) => {
+      ? (ring: number[][]) =>
+          ring.map((point: number[]) => {
             const hipBand = smoothStep(0.64, 0.72, point[1]) * smoothStep(1.14, 1, point[1]);
             if (hipBand > 0) {
               const fatScale = 1 + 0.45 * (person.fat || 0);
@@ -105,14 +105,14 @@ export function createTorsoSurface(outfit) {
             return point;
           })
       : (keepRing) => keepRing;
-  const getFrontPoint = (x, y, offset, occlusion = 1) => {
+  const getFrontPoint = (x: number, y: number, offset, occlusion = 1) => {
     const halfWidth = getTorsoSection(person, y, drape)[0] + thickness;
     const sinAngle = Math.min(0.999, (Math.abs(x) / halfWidth) ** (1 / torsoSquareness));
     const point = getTopPoint(y, Math.sign(x) * Math.asin(sinAngle), offset);
     point[3] = occlusion;
     return point;
   };
-  const getSurfacePoint = (y, angle, offset, occlusion = 1) => {
+  const getSurfacePoint = (y: number, angle: number, offset: number, occlusion = 1) => {
     const point = getTorsoPoint(person, y, angle, offset, 0);
     point[3] = occlusion;
     return point;

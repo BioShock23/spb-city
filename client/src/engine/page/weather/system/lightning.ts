@@ -6,7 +6,7 @@ export const peterPaulSpire = [37, -1241, 121];
 /** молния: ломаный ствол и девять ветвей */
 export function createLightning({ meshes, cloudParams }) {
   let segmentCount = 0;
-  const addBoltSegment = (from, to, width) => {
+  const addBoltSegment = (from: number[], to: number[], width: number) => {
     if (segmentCount >= 420) {
       return;
     }
@@ -26,7 +26,7 @@ export function createLightning({ meshes, cloudParams }) {
       ends[base + corner * 4 + 3] = width;
     }
   };
-  function jaggedPath(from, to, depth, spread) {
+  function jaggedPath(from, to, depth: number, spread: number) {
     let path = [from, to];
     for (let level = 0; level < depth; level++) {
       const refined = [path[0]];
@@ -47,7 +47,7 @@ export function createLightning({ meshes, cloudParams }) {
     }
     return path;
   }
-  function strikeLightning(x, z) {
+  function strikeLightning(x: number, z: number) {
     segmentCount = 0;
     const spread = () => Math.random() - 0.5;
     const groundY = x == peterPaulSpire[0] ? peterPaulSpire[2] : 0;
@@ -72,12 +72,12 @@ export function createLightning({ meshes, cloudParams }) {
 }
 
 /** подсвечивает солнце, небо и горизонт вспышкой */
-export const lightByFlash = (uniforms, flash) => {
+export const lightByFlash = (uniforms, flash: number) => {
   if (flash < 0.004) {
     return;
   }
   const boost = uniforms.uNight.value > 0.9 ? 1 : 1.7;
-  const addLight = (uniform, r, g, b) => {
+  const addLight = (uniform, r: number, g: number, b: number) => {
     uniform.value.x += r * flash * boost;
     uniform.value.y += g * flash * boost;
     uniform.value.z += b * flash * boost;

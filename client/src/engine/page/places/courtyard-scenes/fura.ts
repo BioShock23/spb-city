@@ -129,7 +129,7 @@ export const furaScene = {
         },
         2.1,
         1.32,
-        stage.paintTexture(118, 74, (ctx, canvasWidth, canvasHeight) => {
+        stage.paintTexture(118, 74, (ctx, canvasWidth: number, canvasHeight: number) => {
           ctx.fillStyle = '#101114';
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
           ctx.fillStyle = days ? '#4be06a' : '#ff3a26';
@@ -398,7 +398,7 @@ export const furaScene = {
       .solid(() => [stage.truckX - 6, 0, 1.4])
       .solid(() => [stage.truckX + 1, 0, 1.4]);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 37.4);
         const clock = Math.max(0, time - 1.4);
         const sinceImpact = clock - impactTime;
@@ -428,7 +428,7 @@ export const furaScene = {
               : Math.abs(Math.sin((sinceImpact - 0.55) * 7)) * 1.5 * Math.exp(-(sinceImpact - 0.55) * 3.2)
             : 0;
         const radians = -bounceAngle * DEGREE;
-        const bodyPoint = (x, y) => [
+        const bodyPoint = (x: number, y: number) => [
           truckX + x * Math.cos(radians) - y * Math.sin(radians),
           y * Math.cos(radians) + x * Math.sin(radians) - sag,
         ];

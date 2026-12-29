@@ -9,7 +9,7 @@ const CROWD = 28;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Пора ли к новому кругу. walk: сколько метров идти до его середины на самом деле, null, если неизвестно. Нетерпеливые уходят рано, наглые в последний момент. */
-export const mustMove = (bot, zone, circle, now, walk = null) => {
+export const mustMove = (bot, zone, circle, now: number, walk = null) => {
   if (!zone) return false;
   if (circle && distance(bot, circle) > circle.radius - 2) return true;
   const straight = distance(bot, zone.to) - zone.to.radius * INSIDE;
@@ -27,7 +27,7 @@ export const chooseSpot = (bot, circle, { ground, chance, others, near = LEG }) 
   for (let i = 0; i < CANDIDATES; i++) {
     const spot = chance.inside(circle, INSIDE);
     if (!ground.isConnected(spot.x, spot.y)) continue;
-    const crowd = others.reduce((sum, other) => sum + (other !== bot && distance(other, spot) < CROWD ? 1 : 0), 0);
+    const crowd = others.reduce((sum: number, other) => sum + (other !== bot && distance(other, spot) < CROWD ? 1 : 0), 0);
     const cost = Math.abs(distance(bot, spot) - near) + crowd * 60 + chance.between(0, 40);
     if (cost < least) [best, least] = [spot, cost];
   }
@@ -60,7 +60,7 @@ export const chooseFooting = (bot, enemy, { ground, chance, circle, others, want
     if (circle && distance(spot, circle) > circle.radius - 2) continue;
     const gap = distance(spot, enemy);
     const hidden = !ground.sees(spot, enemy);
-    let worth = chance.between(0, 4) - others.reduce((sum, other) => sum + (other !== bot && distance(other, spot) < 3 ? 6 : 0), 0);
+    let worth = chance.between(0, 4) - others.reduce((sum: number, other) => sum + (other !== bot && distance(other, spot) < 3 ? 6 : 0), 0);
     if (wants.cover) worth += hidden ? 30 - away : 0;
     if (wants.flee) worth += gap + (hidden ? 25 : 0);
     if (wants.distance) worth += (hidden ? -20 : 0) - Math.abs(gap - wants.distance) * 0.7;

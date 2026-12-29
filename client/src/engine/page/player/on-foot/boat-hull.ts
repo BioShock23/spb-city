@@ -29,11 +29,11 @@ export function createBoatHull({ context, body, cameraBob }) {
     cameraHeight: 0,
   };
   const boatMatrix = new Float64Array(9);
-  const waveSurfaceAt = (x, y) => getWaterLevel() + waveHeight(x, y) + getWakeHeight(x, y);
+  const waveSurfaceAt = (x: number, y: number) => getWaterLevel() + waveHeight(x, y) + getWakeHeight(x, y);
   const probeWasWet = [0, 0, 0, 0];
   const hull = { sinH: 0, cosH: 0, speed: 0, absSpeed: 0, planing: 0, turnRate: 0 };
   const { splashJump, splashSlam, splashHit, sprayFromSides } = createBoatSpray({ context, boatState, hull, probeWasWet });
-  const settleAfterTeleport = (heading) => {
+  const settleAfterTeleport = (heading: number) => {
     if (
       Math.abs(boatState.z - getWaterLevel()) > 4 ||
       boatState.new ||
@@ -46,7 +46,7 @@ export function createBoatHull({ context, body, cameraBob }) {
     }
   };
   /** качка за кадр; возвращает силу удара днищем */
-  const floatHull = (dt) => {
+  const floatHull = (dt: number) => {
     const { sinH, cosH, speed, absSpeed, planing, turnRate } = hull;
     const SUBSTEPS = 2;
     const stepDt = dt / SUBSTEPS;
@@ -94,7 +94,7 @@ export function createBoatHull({ context, body, cameraBob }) {
     }
     return slamSpeed;
   };
-  const jumpOffWave = (dt) => {
+  const jumpOffWave = (dt: number) => {
     const { sinH, cosH, speed } = hull;
     boatState.jumpCooldown = Math.max(0, (boatState.jumpCooldown || 0) - dt);
     if (speed > 8 && !boatState.jumpCooldown && !boatState.air) {
@@ -133,7 +133,7 @@ export function createBoatHull({ context, body, cameraBob }) {
     matrix[8] = cosY * cosP;
     scenes.bone(scenes.boat, matrix, player.x, boatState.z, -player.y, 1);
   };
-  const sail = (dt, speed, unusedInput, collisionSpeed, wakeSources) => {
+  const sail = (dt: number, speed: number, unusedInput, collisionSpeed: number, wakeSources) => {
     setWakeBoats(wakeSources || []);
     const heading = player.boatYaw;
     settleAfterTeleport(heading);

@@ -5,9 +5,9 @@ const TRAFFIC_LIGHT = 1;
 
 const CROSSWALK = 3;
 
-const crosswalkCellKey = (x, y) => Math.floor(x / 16) * 8191 + Math.floor(y / 16);
+const crosswalkCellKey = (x: number, y: number) => Math.floor(x / 16) * 8191 + Math.floor(y / 16);
 
-const addToCell = (grid, poi) => {
+const addToCell = (grid, poi: number[]) => {
   const key = crosswalkCellKey(poi[1], poi[2]);
   if (grid.has(key)) {
     grid.get(key).push(poi);
@@ -16,7 +16,7 @@ const addToCell = (grid, poi) => {
   }
 };
 
-const isNearLight = (lightGrid, poi) => {
+const isNearLight = (lightGrid, poi: number[]) => {
   for (let cellDx = -2; cellDx < 3; cellDx++) {
     for (let cellDy = -2; cellDy < 3; cellDy++) {
       for (const light of lightGrid.get(crosswalkCellKey(poi[1] + cellDx * 16, poi[2] + cellDy * 16)) || []) {
@@ -44,7 +44,7 @@ export function createCrosswalkIndex(city) {
     }
   }
 
-  return function isNearCrosswalk(x, y) {
+  return function isNearCrosswalk(x: number, y: number) {
     for (let cellDx = -1; cellDx < 2; cellDx++) {
       for (let cellDy = -1; cellDy < 2; cellDy++) {
         for (const crosswalk of crosswalkGrid.get(crosswalkCellKey(x + cellDx * 16, y + cellDy * 16)) || []) {

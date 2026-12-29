@@ -2,7 +2,7 @@
 import { fittingsDark, shipGrey } from './kit.ts';
 
 /** орудия вдоль борта */
-export const addSideGuns = (mesh, side) => {
+export const addSideGuns = (mesh, side: number) => {
   for (const gunX of [-9.6, 4.4, -17, 11.7]) {
     mesh
       .box(gunX, 7, side * 6.2, 1.5, 1.7, 1.3, 40, shipGrey)

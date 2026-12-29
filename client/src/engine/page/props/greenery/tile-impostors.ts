@@ -58,7 +58,7 @@ export function createTileImpostors({ addToScene, setBoundingSphere, makeInstanc
     impostorMesh.userData.lastShadowCascade = 2;
     impostorMesh.userData.lod = 1;
     impostorMesh.userData.on = false;
-    impostorMesh.userData.cut = (passName) => passName != 'r' || impostorMesh.userData.z < 1800;
+    impostorMesh.userData.cut = (passName: string) => passName != 'r' || impostorMesh.userData.z < 1800;
     tile.meshes.push(impostorMesh);
     tile.impostorMesh = impostorMesh;
   }

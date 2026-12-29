@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { matchesGolden } from '../support/golden.ts';
 import { createMan, createScene, createStreet, EAST, NORTH } from '../support/life-street.ts';
 
-const near = (actual, expected, gap = 1e-6) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
+const near = (actual: number, expected: number, gap = 1e-6) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
 test('Trace_StandingMan_ReturnsHimAndDistanceToBody', async () => {
   // Arrange
@@ -486,7 +486,7 @@ test('Hit_LyingMan_PushesHimAlongShot', async () => {
 test('Hit_LyingManAgainstWall_KeepsHimInPlace', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ people: [man], isInsideBuilding: (x) => x > 0.05 });
+  const street = await createStreet({ people: [man], isInsideBuilding: (x: number) => x > 0.05 });
   street.shootDown(man);
   street.advance(1);
 
@@ -589,7 +589,7 @@ test('Hit_ManOfScene_LaysHimDownInsteadOfScript', async () => {
   // Assert
   near(man.currentPose.tilt, -90);
   near(man.currentPose.dy, 0.13);
-  assert.deepEqual(man.drawnAt.map((value) => Number(value.toFixed(6))), [0, 0.4, -0.4]);
+  assert.deepEqual(man.drawnAt.map((value: number) => Number(value.toFixed(6))), [0, 0.4, -0.4]);
 });
 
 test('Step_ManOfSceneFalling_PosesAsBefore', async () => {

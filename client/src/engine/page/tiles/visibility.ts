@@ -25,7 +25,7 @@ export const visibilityStateVisibility = {
   sceneVersion: 0,
 };
 
-export const instancedGeometry = (baseGeometry, placements, parameters, instanceCount, releaseMemory) => {
+export const instancedGeometry = (baseGeometry, placements, parameters, instanceCount: number, releaseMemory?) => {
   const geometry = new InstancedBufferGeometry();
   for (const attributeName in baseGeometry.attributes) {
     geometry.setAttribute(attributeName, baseGeometry.attributes[attributeName]);
@@ -42,7 +42,7 @@ export const instancedGeometry = (baseGeometry, placements, parameters, instance
   return geometry;
 };
 
-export function addLodInstances(tile, levels, placements, parameters, originUniform, defines, options = {}) {
+export function addLodInstances(tile, levels, placements, parameters, originUniform, defines: string, options = {}) {
   (tile.lodGroups || (tile.lodGroups = [])).push({
     levels,
     levelMeshes: levels.map(() => null),
@@ -62,7 +62,7 @@ export function addLodInstances(tile, levels, placements, parameters, originUnif
 }
 
 /** меш уровня детализации, создаёт при первом обращении */
-const ensureLodMesh = (tile, lodGroup, level) => {
+const ensureLodMesh = (tile, lodGroup, level: number) => {
   if (lodGroup.levelMeshes[level]) {
     return lodGroup.levelMeshes[level];
   }
@@ -93,7 +93,7 @@ const ensureLodMesh = (tile, lodGroup, level) => {
   return (lodGroup.levelMeshes[level] = mesh);
 };
 
-const dropLodMesh = (tile, lodGroup, level) => {
+const dropLodMesh = (tile, lodGroup, level: number) => {
   const mesh = lodGroup.levelMeshes[level];
   if (mesh) {
     lodGroup.levelMeshes[level] = null;
@@ -147,7 +147,7 @@ function updateTileLods(tile) {
     lodGroup.y = player.y;
     lodGroup.z = player.eyeHeight;
     const counts = lodGroup.levelMeshes.map(() => 0);
-    const squaredRanges = lodGroup.levels.map((levelSpec) => (levelSpec[1][qualityLevel] * rangeScale) ** 2);
+    const squaredRanges = lodGroup.levels.map((levelSpec: number[][]) => (levelSpec[1][qualityLevel] * rangeScale) ** 2);
     const playerLocalX = player.x - lodGroup.originX;
     const playerLocalZ = lodGroup.originY - player.y;
     const squaredAltitude = altitude * altitude;
@@ -172,7 +172,7 @@ function updateTileLods(tile) {
         levelParameters[targetOffset + component] = lodGroup.parameters[offset + component];
       }
     }
-    lodGroup.levelMeshes.forEach((mesh, level) => {
+    lodGroup.levelMeshes.forEach((mesh, level: number) => {
       if (mesh) {
         mesh.userData.on = counts[level] > 0;
         setInstanceCount(mesh.geometry, counts[level]);
@@ -181,7 +181,7 @@ function updateTileLods(tile) {
   }
 }
 
-const setInstanceCount = (geometry, count) => {
+const setInstanceCount = (geometry, count: number) => {
   geometry.instanceCount = count;
   if (count) {
     for (const attributeName of ['iA', 'iB']) {
@@ -193,7 +193,7 @@ const setInstanceCount = (geometry, count) => {
   }
 };
 
-const fillInstances = (geometry, placements, parameters, count) => {
+const fillInstances = (geometry, placements, parameters, count: number) => {
   geometry.attributes.iA.array.set(placements);
   geometry.attributes.iB.array.set(parameters);
   setInstanceCount(geometry, count);
@@ -204,7 +204,7 @@ export const leanMode = {
   rangeScale: 1,
 };
 
-export const setLeanMode = (isOn) => {
+export const setLeanMode = (isOn: boolean) => {
   if (leanMode.on != isOn) {
     if (frameStats) {
       frameStats.note('k1');

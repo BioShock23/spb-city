@@ -18,7 +18,7 @@ const SLIDE = { leftLeg: [79, 5], leftKnee: 4, rightLeg: [114, 14], rightKnee: 1
 const LEAN = { crouch: 15, slide: -28 };
 
 /** Наклоняет корпус, а руки и голову оставляет направленными туда же. */
-const leaning = ({ leftArm, rightArm, head }, lean) => ({
+const leaning = ({ leftArm, rightArm, head }, lean: number) => ({
   torso: [lean, 0, 0],
   head: [head[0] - lean * 0.7, head[1], head[2]],
   leftArm: [leftArm[0] + lean, leftArm[1], leftArm[2]],

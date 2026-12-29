@@ -76,7 +76,7 @@ export const yarmarkaScene = {
             [2.35, 1.28],
             [3.35, 0],
           ];
-          const addRoofSlab = (lift, thickness, overhang) =>
+          const addRoofSlab = (lift: number, thickness: number, overhang: number) =>
             painter.loft(
               [-1.9, 1.9].map((x) => [
                 [x, 2.32 + lift, 1.3 + overhang],
@@ -366,7 +366,7 @@ export const yarmarkaScene = {
     });
     const askBubble = createThoughtSign(scene, 'А правая где?');
     const answerBubble = createThoughtSign(scene, 'Правые летом');
-    const bubbleFade = (t, start, end) => smoothStepPose(t, start, start + 0.3) * (1 - smoothStepPose(t, end, end + 0.3));
+    const bubbleFade = (t: number, start: number, end: number) => smoothStepPose(t, start, start + 0.3) * (1 - smoothStepPose(t, end, end + 0.3));
     let time = 0;
     return {
       tick(sceneTime, dt) {

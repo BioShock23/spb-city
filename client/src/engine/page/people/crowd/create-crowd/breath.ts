@@ -43,7 +43,7 @@ export function createBreath(addMesh) {
   };
   return {
     getMesh: () => breathMesh,
-    add(person, look, origin, breathCount) {
+    add(person, look, origin: number[], breathCount) {
       const breath = getBreathMesh().geometry.attributes;
       const headYaw = person.yaw - (person.headYaw || 0);
       const mouthHeight =
@@ -57,7 +57,7 @@ export function createBreath(addMesh) {
       );
       breath.iB.setXYZW(breathCount, (person.seed * 7.3) % 1, 0, 0, 0);
     },
-    show(breathCount, origin) {
+    show(breathCount: number, origin: number[]) {
       if (!breathMesh) {
         return;
       }

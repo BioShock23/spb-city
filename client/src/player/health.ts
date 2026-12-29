@@ -21,14 +21,14 @@ export const startHealth = (game, { onHurt, crowded = () => false, mortal = fals
   const onFoot = () => game.mode === 'walk' || game.mode === 'roof';
   const vulnerable = () => (onFoot() || game.mode === 'car') && (mortal || crowded() || !document.body.matches(SCREENS));
 
-  const hurt = (amount, cause) => {
+  const hurt = (amount: number, cause: string) => {
     if (!vulnerable() || !life.hurt(amount, cause)) return false;
     feel(amount);
     onHurt?.(state.value);
     return true;
   };
 
-  const feel = (amount) => {
+  const feel = (amount: number) => {
     screen.jolt(amount);
     game.player.shake = Math.max(game.player.shake || 0, Math.min(0.6, amount / 90));
     game.citySound.hit('box', clamp(amount / 60, 0.3, 1));
@@ -45,7 +45,7 @@ export const startHealth = (game, { onHurt, crowded = () => false, mortal = fals
   const fallCamera = createFallCamera(game, onFoot);
 
   let previous = performance.now();
-  everyFrame((now) => {
+  everyFrame((now: number) => {
     const dt = Math.min(LONGEST_STEP, (now - previous) / 1000);
     previous = now;
     crashed -= dt;
@@ -61,7 +61,7 @@ export const startHealth = (game, { onHurt, crowded = () => false, mortal = fals
     state,
     hurt,
     /** soft: здоровье уходит понемногу, без толчка и звука. */
-    struck(left, cause, { soft = false } = {}) {
+    struck(left: number, cause, { soft = false } = {}) {
       const lost = life.drop(left, cause);
       if (lost && soft && left) screen.ache();
       else if (lost) feel(lost);
@@ -70,9 +70,9 @@ export const startHealth = (game, { onHurt, crowded = () => false, mortal = fals
     /** Начало боя: здоровье полное, прошлая смерть забыта. */
     reset: life.reset,
     /** Пока on, падения и аварии не ранят. */
-    protect: (on) => (state.safe = on),
-    land: (speed) => hurt(damage(speed, FALL), 'Падение с высоты'),
-    crash(speed) {
+    protect: (on: boolean) => (state.safe = on),
+    land: (speed: number) => hurt(damage(speed, FALL), 'Падение с высоты'),
+    crash(speed: number) {
       if (crashed <= 0 && hurt(damage(speed, CRASH), 'Авария')) crashed = CRASH_PAUSE;
     },
     camera: fallCamera.apply,

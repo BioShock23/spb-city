@@ -103,7 +103,7 @@ export const yardPlaces = [
         framedPictureImage = null;
       });
       const frameY = 2.3;
-      const brickTexture = scene.paintTexture(500, 430, (ctx, width, height) => {
+      const brickTexture = scene.paintTexture(500, 430, (ctx, width: number, height: number) => {
         const brickHeight = 15.000375009375235;
         ctx.fillStyle = '#96877c';
         ctx.fillRect(0, 0, width, height);

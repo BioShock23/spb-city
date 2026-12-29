@@ -109,14 +109,14 @@ const addPorch = (builder) => {
   addWallSlab(builder, 0, 8.3, 9, 0.14, 8, 8 + 2.3, white);
   addPediment(builder, 0, 8.42, 9, 1.75, 8, 8 + 2.05, white);
   for (const side of [1, -1]) {
-    const pedimentVertex = (vx, vy, vz) => builder.addVertex(vx * side, vy, 8 + vz, 0.35 * side, 0.9, 0, 15, white, vx, vz);
+    const pedimentVertex = (vx: number, vy: number, vz: number) => builder.addVertex(vx * side, vy, 8 + vz, 0.35 * side, 0.9, 0, 15, white, vx, vz);
     const slopeQuad = [
       pedimentVertex(4.6, 8.42, 2.35),
       pedimentVertex(4.6, 8.42, 0),
       pedimentVertex(0, 10.35, 0),
       pedimentVertex(0, 10.35, 2.35),
     ];
-    const faceVertex = (fx, fy) => builder.addVertex(fx * side, fy, 8 + 2.35, 0, 0, 1, 15, white, fx, fy);
+    const faceVertex = (fx: number, fy: number) => builder.addVertex(fx * side, fy, 8 + 2.35, 0, 0, 1, 15, white, fx, fy);
     const faceQuad = [faceVertex(4.6, 8.42), faceVertex(0, 10.35), faceVertex(0, 10.05), faceVertex(3.9, 8.42)];
     if (side > 0) {
       builder.addQuad(...slopeQuad);
@@ -138,7 +138,7 @@ const addVolutes = (builder) => {
       profile.push([side * (6.5 + 6 * (1 - Math.sin(t * 1.5708))), 21 + 10 * (1 - Math.cos(t * 1.5708))]);
     }
     for (const wallZ of [7.4]) {
-      const scrollVertex = (point, vz, normalX, normalY, normalZ) =>
+      const scrollVertex = (point, vz: number, normalX: number, normalY: number, normalZ: number) =>
         builder.addVertex(point[0], point[1], vz, normalX, normalY, normalZ, 15, white, point[0], point[1]);
       for (let i = 0; i < 8; i++) {
         const start = profile[i];

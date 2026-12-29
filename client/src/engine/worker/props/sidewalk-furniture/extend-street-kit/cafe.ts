@@ -5,7 +5,7 @@ import { localFrame } from './primitives.ts';
 /** полосатый зонт или навес с юбкой */
 const createUmbrella =
   (builder) =>
-  (x, y, z, radius, rise, colorA, colorB, segments = 8, material = 9) => {
+  (x: number, y: number, z: number, radius: number, rise: number, colorA, colorB, segments = 8, material = 9) => {
     for (let i = 0; i < segments; i++) {
       const fromAngle = (i / segments) * 2 * Math.PI;
       const toAngle = ((i + 1) / segments) * 2 * Math.PI;
@@ -13,7 +13,7 @@ const createUmbrella =
       const color = i & 1 ? colorA : colorB;
       const cosMid = Math.cos(midAngle);
       const sinMid = Math.sin(midAngle);
-      const umbrellaVertex = (angle, vertexRadius, vertexZ, normalUp = 0.8) =>
+      const umbrellaVertex = (angle: number, vertexRadius: number, vertexZ: number, normalUp = 0.8) =>
         builder.addVertex(
           x + Math.cos(angle) * vertexRadius,
           vertexZ,
@@ -42,7 +42,7 @@ const createUmbrella =
 /** стул, место на нём запоминается для посетителей */
 const createChair =
   ({ builder, kit, addBox, addFineDetail, addBar }) =>
-  (x, y, z, yaw, color, material) => {
+  (x: number, y: number, z: number, yaw: number, color, material) => {
     const frame = localFrame(x, y, yaw);
     (kit.seats ||= []).push(x, y, z, -yaw);
     addBox(builder, x, y, z + 0.42, yaw, 0.2, 0.2, 0.04, color, material);
@@ -60,7 +60,7 @@ export const createCafe = (drawing) => {
   const { builder, kit, addBox, addCylinder, addFineDetail, addBar, addFoliage } = drawing;
   const addUmbrella = createUmbrella(builder);
   const addChair = createChair(drawing);
-  return (x, y, z, yaw, seed, tableCount = 2) => {
+  return (x: number, y: number, z: number, yaw: number, seed: number, tableCount = 2) => {
     const frame = localFrame(x, y, yaw);
     const [umbrellaColorA, umbrellaColorB] = umbrellaPalettes[(seed * 4) | 0];
     const chairColor = (seed * 13) % 1 < 0.5 ? [150, 96, 54] : [52, 58, 60];
@@ -109,7 +109,7 @@ export const createCafe = (drawing) => {
         (kit.vases ||= []).push(flowerSpot[0], -flowerSpot[1], z + 0.52, 0.4, (seed * 5 + across + side * 0.2 + 1) % 1);
       }
     }
-    const garland = [];
+    const garland: number[][] = [];
     for (let k = 0; k <= 12; k++) {
       const t = k / 12;
       const along = (t * 2 - 1) * (halfSpan + 0.25);

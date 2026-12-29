@@ -57,7 +57,7 @@ export const createScreen = (actions) => {
 
   return {
     /** Имя экрана попадает в класс страницы: по нему стиль прячет лишнее. */
-    enter(screen) {
+    enter(screen: string) {
       if (screen === shown) return;
       const { classList } = document.body;
       if (shown) classList.remove(`br-${shown}`);

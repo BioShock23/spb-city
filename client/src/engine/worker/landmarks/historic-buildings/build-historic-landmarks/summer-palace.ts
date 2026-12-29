@@ -61,8 +61,8 @@ const addRoof = (mesh) => {
   const eaveY = 8.3;
   const ridgeY = 13.6;
   const ridgeHalf = 6;
-  const roofVertex = (x, y, z, normal) => mesh.addVertex(x, y, z, ...normal, 3, roofGrey, x + z, y);
-  const addRoofSlope = (corners, normal) => mesh.addQuad(...corners.map((point) => roofVertex(...point, normal)));
+  const roofVertex = (x, y: number[], z, normal) => mesh.addVertex(x, y, z, ...normal, 3, roofGrey, x + z, y);
+  const addRoofSlope = (corners, normal: number[]) => mesh.addQuad(...corners.map((point) => roofVertex(...point, normal)));
   addRoofSlope(
     [
       [-halfWidth, eaveY, halfDepth],

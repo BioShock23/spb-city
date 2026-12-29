@@ -115,7 +115,7 @@ export const konScene = {
         bone: horse.b,
       },
       (coatMesh) => {
-        const coatRing = (z, halfWidth, bottomY, topY) => {
+        const coatRing = (z: number, halfWidth: number, bottomY: number, topY: number) => {
           const ring = [];
           for (let i = 0; i < 14; i++) {
             const angle = (i / 14) * 2 * Math.PI;
@@ -327,7 +327,7 @@ export const konScene = {
     const neighBubble = createThoughtSign(stage, 'Иго-го!', 1.5);
     const dutyBubble = createThoughtSign(stage, 'Мы на службе', 2.1);
     return {
-      tick(time) {
+      tick(time: number) {
         const elapsed = Math.max(0, time);
         const loopTime = elapsed % 20;
         const beat = elapsed * 2 * Math.PI * 0.95;

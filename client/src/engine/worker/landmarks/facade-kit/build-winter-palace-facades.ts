@@ -10,7 +10,7 @@ export { addRoofStatue, addUrn } from './build-winter-palace-facades/roof-figure
 /** не пускает игрока за колонны */
 const addColliders = (builder, { halfLength, isMainFront, columnOffsets }) => {
   if (columnOffsets.length) {
-    const addCollider = (fromX, toX) => {
+    const addCollider = (fromX: number, toX: number) => {
       const start = builder.w(fromX, 1.5);
       const end = builder.w(toX, 1.5);
       builder.solids.push([start[0], -start[1], end[0], -end[1]]);

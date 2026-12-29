@@ -13,7 +13,7 @@ export const beginFlood = ({ x, y, height }) => {
   return { x, y, height, left: Math.floor(x / CELL) - SIDE, low: Math.floor(y / CELL) - SIDE, far, queue: [middle], next: 0 };
 };
 
-const freeSteps = ({ left, low, height }, cell, isOpen) => {
+const freeSteps = ({ left, low, height }, cell: number, isOpen) => {
   const [column, row] = columnAndRow(cell);
   const free = STEPS.map(([dx, dy]) => inside(column + dx, row + dy) && isOpen(left + column + dx, low + row + dy, height));
   return free.map((open, i) => {
@@ -22,7 +22,7 @@ const freeSteps = ({ left, low, height }, cell, isOpen) => {
   });
 };
 
-const visit = (flood, cell, isOpen) => {
+const visit = (flood, cell: number, isOpen) => {
   const { far, queue } = flood;
   const free = freeSteps(flood, cell, isOpen);
   STEPS.forEach(([dx, dy], i) => {
@@ -45,7 +45,7 @@ export const spreadFlood = (flood, isOpen) => {
   return true;
 };
 
-export const downhill = ({ far }, cell) => {
+export const downhill = ({ far }, cell: number) => {
   const [column, row] = columnAndRow(cell);
   let best = cell;
   for (const [dx, dy] of STEPS) {

@@ -6,7 +6,7 @@ const rim = Array.from({ length: SIDES + 1 }, (_, i) => [Math.cos((i / SIDES) * 
 /** Гильза вдоль оси z: стенка корпуса, латунное донце (base равен 1) и две крышки. */
 export const buildCase = () => {
   const [position, normal, base] = [[], [], []];
-  const addQuad = (points, normals, brass) => {
+  const addQuad = (points, normals, brass: number) => {
     for (const i of [0, 1, 2, 0, 2, 3]) {
       position.push(...points[i]);
       normal.push(...normals[i]);

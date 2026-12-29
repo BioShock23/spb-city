@@ -45,7 +45,7 @@ export const lakhtaScene = {
           [4, -10, 18, 19],
         ];
         for (const [puffX, puffY, puffZ, puffRadius] of cloudPuffs) {
-          const puffRing = (heightShare, radiusShare) =>
+          const puffRing = (heightShare: number, radiusShare: number) =>
             horizontalRing(puffY + puffRadius * heightShare, puffX, puffZ, puffRadius * radiusShare, puffRadius * radiusShare * 0.8, 16);
           painter.loft([puffRing(-0.96, 0.1), puffRing(-0.85, 0.5), puffRing(-0.68, 0.74), puffRing(-0.45, 0.89)], cloudShadow, 1);
           painter.loft(
@@ -118,7 +118,7 @@ export const lakhtaScene = {
     });
     const unusedSideVector = [Math.cos((-faceHeading + 90) * DEG_TO_RAD), Math.sin((-faceHeading + 90) * DEG_TO_RAD)];
     return {
-      tick(time) {
+      tick(time: number) {
         const sceneTime = Math.max(0, time);
         const cycleTime = sceneTime % 30;
         const isPoking = cycleTime > 2 && cycleTime < 9 ? 1 : 0;

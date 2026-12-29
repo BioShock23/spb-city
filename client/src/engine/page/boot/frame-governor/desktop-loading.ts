@@ -3,7 +3,7 @@ import { gpuMedian, median, pushLimited } from './frame-samples.ts';
 import { applyResolution, isResolutionAuto, switchLevel } from './quality-control.ts';
 
 /** на повышенном уровне загрузка тормозит кадр: убирает чёткость, а если мало, то и уровень */
-const lowerWhileLoading = (governor, busyMedian) => {
+const lowerWhileLoading = (governor, busyMedian: number) => {
   const { host, hasGpuTimer, resolutionSteps, samples, quality, desktop } = governor;
   const lastStep = resolutionSteps[host.qualityLevel()].length - 1;
   const gpuMs = gpuMedian(samples);
@@ -22,7 +22,7 @@ const lowerWhileLoading = (governor, busyMedian) => {
 };
 
 /** на минимальном уровне: убирает чёткость и возвращает, если это не помогло */
-const blurWhileLoading = (governor, busyMedian) => {
+const blurWhileLoading = (governor, busyMedian: number) => {
   const { host, resolutionSteps, samples, quality, desktop } = governor;
   if (desktop.busyDowngrade && busyMedian > desktop.busyDowngrade.frameMs * 0.9) {
     quality.step = desktop.busyDowngrade.step;
@@ -46,7 +46,7 @@ const blurWhileLoading = (governor, busyMedian) => {
 };
 
 /** компьютер подгружает город: обычные окна не годятся, решения только по серединному времени */
-export const adaptDesktopWhileLoading = (governor, frameMs) => {
+export const adaptDesktopWhileLoading = (governor, frameMs: number) => {
   const { host, hasGpuTimer, samples, quality, desktop } = governor;
   samples.window.length = 0;
   samples.windowMs = 0;

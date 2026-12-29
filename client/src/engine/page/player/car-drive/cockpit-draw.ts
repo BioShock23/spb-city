@@ -27,7 +27,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
       .multiply(uniforms.uVP.value)
       .multiply(translationMatrix.makeTranslation(cameraPosition.x, cameraPosition.y, cameraPosition.z));
   };
-  const setPartMatrix = (target, pivotX, pivotY, pivotZ, tiltAngle, spinAngle) =>
+  const setPartMatrix = (target, pivotX: number, pivotY: number, pivotZ: number, tiltAngle: number, spinAngle: number) =>
     target
       .copy(relativeMatrix)
       .multiply(scratchMatrix.makeTranslation(pivotX, pivotY, pivotZ))
@@ -42,7 +42,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
     elements[14] -= cameraPosition.z;
     inputs.parts.value[0].copy(relativeMatrix);
   };
-  const turnWheelAndNeedles = (dt) => {
+  const turnWheelAndNeedles = (dt: number) => {
     const kmh = Math.abs(carState.speed) * 3.6;
     shownKmh += (kmh - shownKmh) * Math.min(1, dt * 8);
     shownRpm += (carState.rpm - shownRpm) * Math.min(1, dt * 12);
@@ -85,7 +85,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
       -(gearColumn - 1) * 0.09,
     );
   };
-  const swingFreshener = (dt) => {
+  const swingFreshener = (dt: number) => {
     const step = dt / 3;
     for (let i = 0; i < 3; i++) {
       freshenerSpeedZ +=
@@ -117,7 +117,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
       carState.g,
     );
   };
-  const findCarsBehind = (dt) => {
+  const findCarsBehind = (dt: number) => {
     if ((mirrorTimer -= dt) < 0) {
       mirrorTimer = 0.05;
       const sinHeading = Math.sin(carState.a);
@@ -140,7 +140,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
       }
     }
   };
-  const draw = (dt, camera) => {
+  const draw = (dt: number, camera) => {
     hooks.car.draw(carState);
     if (!car.mesh) {
       return;

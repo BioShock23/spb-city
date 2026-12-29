@@ -12,7 +12,7 @@ const HERO_CAPACITY = 32;
 export const createVehiclePools = ({ context, frame }) => {
   const { propGeometries: models, player } = context;
   const kindCount = models.kinds.length;
-  const heroKinds = [];
+  const heroKinds: number[] = [];
   const meshes = [
     ...models.kinds.map((geometry) => context.addInstances(geometry, NEAR_CAPACITY)),
     ...models.kindsLo.map((lowGeometry) => context.addInstances(lowGeometry, FAR_CAPACITY)),
@@ -21,39 +21,39 @@ export const createVehiclePools = ({ context, frame }) => {
       return context.addInstances(models.kindsLo[kindKey], HERO_CAPACITY);
     }),
   ];
-  const heroSlotByKind = models.kinds.map((geometry, kind) => heroKinds.indexOf(kind));
+  const heroSlotByKind = models.kinds.map((geometry, kind: number) => heroKinds.indexOf(kind));
   const heroLoaded = new Uint8Array(kindCount);
   const boxMeshIndex = context.far ? meshes.push(context.addInstances(models.carFar, FAR_CAPACITY)) - 1 : -1;
-  const boxScales = models.kindsLo.map((lowModel, kind) => (boxMeshIndex < 0 ? null : boxScaleOf(lowModel, kind)));
+  const boxScales = models.kindsLo.map((lowModel, kind: number) => (boxMeshIndex < 0 ? null : boxScaleOf(lowModel, kind)));
   const counts = new Int32Array(meshes.length);
   const parkedCounts = new Int32Array(meshes.length);
   const uploadFrom = new Int32Array(meshes.length);
   const instanceArrays = meshes.map((mesh) => mesh.geometry.attributes.iA.array);
   for (let lowIndex = kindCount; lowIndex < 2 * kindCount; lowIndex++) {
-    meshes[lowIndex].userData.cut = (pass, isShadow) => !(pass == 'd' && !isShadow && frame.viewKey > 1 && player.eyeHeight < 60);
+    meshes[lowIndex].userData.cut = (pass: string, isShadow) => !(pass == 'd' && !isShadow && frame.viewKey > 1 && player.eyeHeight < 60);
   }
   let wantedHero = -1;
   let heroCooldown = 0;
 
-  const capacityOf = (meshIndex) =>
+  const capacityOf = (meshIndex: number) =>
     meshIndex < kindCount ? NEAR_CAPACITY : meshIndex < 2 * kindCount || meshIndex == boxMeshIndex ? FAR_CAPACITY : HERO_CAPACITY;
 
   const pushVehicle = (
-    kind,
-    x,
+    kind: number,
+    x: number,
     height,
-    y,
-    yaw,
-    scaleX,
-    scaleY,
-    scaleZ,
+    y: number,
+    yaw: number,
+    scaleX: number,
+    scaleY: number,
+    scaleZ: number,
     paintAndWheel,
     steer,
     pitch,
     lean,
     lights,
-    distanceSq,
-    detailDistanceSq,
+    distanceSq: number,
+    detailDistanceSq: number,
   ) => {
     let meshIndex = kind;
     if (frame.isWeak && distanceSq > 10000 && !boxScales[kind]) {

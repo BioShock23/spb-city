@@ -39,7 +39,7 @@ const BUTTONS = {
 };
 
 /** какое действие вызывает клавиша; в машине L меняет вид, а не подписи */
-export const actionOfKey = (keyCode, mode) => (keyCode == 'KeyL' && mode == 'car' ? undefined : KEYS[keyCode]);
+export const actionOfKey = (keyCode: string, mode: string) => (keyCode == 'KeyL' && mode == 'car' ? undefined : KEYS[keyCode]);
 
 /** прячет кнопки запрещённых действий, что бы их ни пыталось показать */
 export function hideForbiddenButtons(isAllowed) {
@@ -53,10 +53,10 @@ export function hideForbiddenButtons(isAllowed) {
 }
 
 /** убирает из подсказки клавиши запрещённых действий */
-export const keepAllowedHints = (hint, mode, isAllowed) =>
+export const keepAllowedHints = (hint: string, mode: string, isAllowed) =>
   hint
     .split(/,\s+(?=[^,]*—)/)
-    .filter((part) => {
+    .filter((part: string) => {
       const action = actionOfKey('Key' + part.split(/\s/)[0], mode);
       return !action || isAllowed(action, mode);
     })

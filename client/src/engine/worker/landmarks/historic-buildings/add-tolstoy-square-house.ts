@@ -11,7 +11,7 @@ export function addTolstoySquareHouse(mesh) {
   const leftEnd = [-231.6, 3009];
   const rightEnd = [-195.2, 3003];
   const height = 25.6;
-  const addTowerBelt = (radius, y, profile, color = stoneGrey) =>
+  const addTowerBelt = (radius: number, y: number, profile, color = stoneGrey) =>
     mesh.lathe(
       0,
       y,
@@ -109,7 +109,7 @@ export function addTolstoySquareHouse(mesh) {
       [1.1, 2.4],
       [0.2, 2.5],
     ]);
-    forEachTowerFace(mesh, towerX, towerY, 6, 5.2, 0.3, (faceWidth) => {
+    forEachTowerFace(mesh, towerX, towerY, 6, 5.2, 0.3, (faceWidth: number) => {
       for (const side of [1, -1]) {
         for (let i = 0; i < 17; i++) {
           addWallSlab(

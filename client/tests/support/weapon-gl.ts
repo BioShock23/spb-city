@@ -18,7 +18,7 @@ export const createGl = ({ brokenShaders = false } = {}) => {
   };
   const vertexReader = () => {
     const attributes = vao.attributes.map(({ buffer: { data }, ...layout }) => ({ data, ...layout }));
-    return (index) => attributes.map(({ data, size, stride, offset }) => {
+    return (index: number) => attributes.map(({ data, size, stride, offset }) => {
       const start = (stride * index + offset) / 4;
       return Array.from(data.subarray(start, start + size));
     });
@@ -42,8 +42,8 @@ export const createGl = ({ brokenShaders = false } = {}) => {
     bindVertexArray: (value) => (vao = value),
     bindBuffer: (_, value) => (buffer = value),
     bufferData: (_, data) => (buffer.data = data),
-    enableVertexAttribArray: (index) => (vao.attributes[index] = {}),
-    vertexAttribPointer: (index, size, type, normalized, stride, offset) => Object.assign(vao.attributes[index], { buffer, size, stride, offset }),
+    enableVertexAttribArray: (index: number) => (vao.attributes[index] = {}),
+    vertexAttribPointer: (index: number, size, type, normalized, stride, offset) => Object.assign(vao.attributes[index], { buffer, size, stride, offset }),
     useProgram: (value) => (program = value),
     uniform1f: setUniform,
     uniform2fv: (location, value) => setUniform(location, [...value]),
@@ -54,7 +54,7 @@ export const createGl = ({ brokenShaders = false } = {}) => {
     viewport: (...area) => (viewport = area),
     clearColor() {},
     clear() {},
-    drawArrays(_, first, count) {
+    drawArrays(_, first: number, count) {
       const vertexAt = vertexReader();
       draws.push({
         layer: program.layer,

@@ -143,7 +143,7 @@ dumskayaScenes.push({
     });
     let walkTime = 0;
     return {
-      tick(time, dt) {
+      tick(time: number, dt: number) {
         dt = dt || 0;
         if (time < 0 && !isPlayerWithin(scene, 150) && walkTime > 0) {
           return;
@@ -201,7 +201,7 @@ dumskayaScenes.push({
 
 const UNIVERSITY_ORIGIN = [632.7, -912.6, 40.27 * DEGREE];
 
-const universityPoint = (along, across) => ({
+const universityPoint = (along: number, across: number) => ({
   x: UNIVERSITY_ORIGIN[0] + along * Math.cos(UNIVERSITY_ORIGIN[2]) + across * Math.sin(UNIVERSITY_ORIGIN[2]),
   y: UNIVERSITY_ORIGIN[1] + along * Math.sin(UNIVERSITY_ORIGIN[2]) - across * Math.cos(UNIVERSITY_ORIGIN[2]),
 });
@@ -376,7 +376,7 @@ dumskayaScenes.push({
         walkPhase = 0;
         previousX = 9;
       },
-      tick(time, dt) {
+      tick(time: number, dt) {
         const cycleTime = time < 0 ? 0 : time % 30;
         const approach = smoothStepPose(cycleTime, 3.5, 10.5);
         const x = lerp(9, 0.95, approach);
@@ -464,7 +464,7 @@ dumskayaScenes.push({
             torso: [4 + 4 * laughing * Math.sin(cycleTime * 14), 0, 0],
           });
         });
-        const sayAbove = (speaker, phraseIndex, from, to) => {
+        const sayAbove = (speaker, phraseIndex: number, from: number, to: number) => {
           const headPos = speaker.head();
           speeches[phraseIndex].show(headPos.x, headPos.y + 0.3, headPos.z + 0.1, rampUpDown(cycleTime, from, from + 0.25, to - 0.25, to));
         };

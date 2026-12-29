@@ -82,14 +82,14 @@ export function createLooseProps(context) {
     bods: bodies,
     units: groupPools[4],
     windSample: context.windSample,
-    flap: (body, strength) => playImpact('flap', strength * 9, body.x, body.z),
+    flap: (body, strength: number) => playImpact('flap', strength * 9, body.x, body.z),
   });
   const isMeshReady = () => {
     const userData = mesh.userData;
     return !!((userData.liteMaterial && userData.liteMaterial.ok_.r) || userData.mainMaterial.userData.ok.isReady);
   };
   let physicsAccumulator = 0;
-  const simulate = (dt, isRich) => {
+  const simulate = (dt: number, isRich: number) => {
     physicsAccumulator = Math.min(physicsAccumulator + dt, 0.07);
     let stepCount = 0;
     for (; physicsAccumulator >= PHYSICS_STEP;) {
@@ -103,7 +103,7 @@ export function createLooseProps(context) {
       }
     }
   };
-  const poseBodies = (alpha) => {
+  const poseBodies = (alpha: number) => {
     for (const body of bodies) {
       if (body.up || body.wasAwake) {
         body.wasAwake = body.up;
@@ -116,7 +116,7 @@ export function createLooseProps(context) {
   const looseProps = {
     physics,
     seen: isMeshReady,
-    home: (tile, spotIndex) => {
+    home: (tile, spotIndex: number) => {
       if (!isMeshReady() || (tile.spotUnits ? tile.spotUnits[spotIndex] : -1) < 0) {
         return false;
       }
@@ -141,7 +141,7 @@ export function createLooseProps(context) {
     },
     walls: (x, y) => getWallSegments(tileOf(x, y)),
     push: createPushOut(bodies),
-    step(dt, isIntroAllowed) {
+    step(dt: number, isIntroAllowed) {
       if (!(getMode() != 'sub' && (isIntroAllowed || getMode() != 'intro') && player.eyeHeight < 90)) {
         mesh.userData.on = false;
         return;

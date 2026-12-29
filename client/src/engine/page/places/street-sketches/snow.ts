@@ -417,7 +417,7 @@ export const snowScene = {
     const ellipsisBubble = createThoughtSign(stage, '…', 1);
     const handsOffBubble = createThoughtSign(stage, 'Руки! Она отдыхает', 2.9);
     return {
-      tick(time) {
+      tick(time: number) {
         const isWinter = isWinterScene(stage);
         time = loopTime(time, 24);
         const elapsed = Math.max(0, time);

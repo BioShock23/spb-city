@@ -94,7 +94,7 @@ export function createPostPipeline({
     jitR: view.jitterMirror,
     unjR: view.restoreMirror,
     lamps: lamps.setLamps,
-    run(camera, frameParams) {
+    run(camera, frameParams: string) {
       const tanHalfFov = Math.tan((camera.fov * Math.PI) / 360);
       const isUnderground = frameParams.sub;
       view.loadCamera(camera, tanHalfFov);

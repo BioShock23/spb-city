@@ -2,7 +2,7 @@
 import { pedestalGranite } from '../kit.ts';
 
 /** памятник Петру Первому у Михайловского замка */
-export function addPeterMonument(mesh, monumentBronze) {
+export function addPeterMonument(mesh, monumentBronze: number[]) {
   mesh
     .at(1268, 18.5, -71)
     .box(0, 0, 0, 6.4, 0.6, 4, 2, pedestalGranite)
@@ -21,7 +21,7 @@ export function addPeterMonument(mesh, monumentBronze) {
 }
 
 /** памятник Александру Третьему у Мраморного дворца */
-export function addAlexanderThirdMonument(mesh, monumentBronze) {
+export function addAlexanderThirdMonument(mesh, monumentBronze: number[]) {
   mesh
     .at(649.5, 706, 29.4)
     .box(0, 0, 0, 6, 0.8, 3.4, 2, [132, 66, 54])
@@ -34,7 +34,7 @@ export function addAlexanderThirdMonument(mesh, monumentBronze) {
 }
 
 /** памятник Александру Невскому */
-export function addAlexanderNevskyMonument(mesh, monumentBronze) {
+export function addAlexanderNevskyMonument(mesh, monumentBronze: number[]) {
   mesh
     .at(3878.5, -1721.5, 120)
     .box(0, 0, 0, 7, 1, 4.6, 2, pedestalGranite)

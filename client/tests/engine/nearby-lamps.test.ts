@@ -4,7 +4,7 @@ import { beforeEach, test } from 'node:test';
 
 import { createNearbyLamps } from '../../src/engine/page/render/post-pipeline/nearby-lamps.ts';
 
-const lampAt = (y) => [0, y, 5, 0, 0];
+const lampAt = (y: number) => [0, y, 5, 0, 0];
 const camera = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 5, 0, 1] } };
 
 let uniforms;

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { createPeers } from '../../src/net/peers.ts';
 
-const motion = (at, x) => ({ at, mode: 'walk', x, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0 });
+const motion = (at: number, x: number) => ({ at, mode: 'walk', x, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0 });
 const enter = () => {
   const peers = createPeers();
   peers.receive({ type: 'welcome', id: 1, people: [{ id: 2, name: 'Аня' }] });
@@ -44,7 +44,7 @@ test('Step_NeighborMovesAndDisappears_FollowsSnapshots', () => {
 
 test('Wanted_Neighbors_OnlyAliveOnGroundWithStarsAreListed', () => {
   // Arrange
-  const wantedWith = (health, mode, stars) => {
+  const wantedWith = (health: number, mode: string, stars: number) => {
     const peers = enter();
     peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health, stars, motion: { ...motion(1000, 8), mode } }] });
     peers.step(1200, 0.016);
@@ -76,7 +76,7 @@ test('Receive_WelcomeAfterReconnect_ForgetsOldWorld', () => {
 
 test('Step_NeighborDies_CountsTimeSinceDeath', () => {
   const peers = enter();
-  const tell = (health, at) => peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health, motion: motion(at, 0) }] });
+  const tell = (health: number, at: number) => peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health, motion: motion(at, 0) }] });
   tell(30, 1000);
   assert.equal(peers.step(1100, 0.1)[0].dead, 0);
   tell(0, 1100);
@@ -89,7 +89,7 @@ test('Step_NeighborDies_CountsTimeSinceDeath', () => {
 test('Step_NeighborSlides_SinksSmoothlyAndEyesGoDown', () => {
   // Arrange
   const peers = enter();
-  const sliding = (at) => ({ type: 'snapshot', neighbors: [{ id: 2, health: 100, stars: 1, motion: { ...motion(at, 0), stance: 'slide' } }] });
+  const sliding = (at: number) => ({ type: 'snapshot', neighbors: [{ id: 2, health: 100, stars: 1, motion: { ...motion(at, 0), stance: 'slide' } }] });
   for (const at of [1000, 1050]) peers.receive(sliding(at));
 
   // Act

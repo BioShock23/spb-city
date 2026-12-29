@@ -10,7 +10,7 @@ export const ESCALATOR_SPEED = 1.9;
 
 /** громкость самого слышного поезда, кроме того, в котором едет игрок */
 const passingTrainLoudness = (metro) =>
-  metro.trains.reduce((loudest, passingTrain) => {
+  metro.trains.reduce((loudest: number, passingTrain) => {
     if (passingTrain.phase == 'away' || passingTrain.g == metro.in) {
       return loudest;
     }
@@ -23,7 +23,7 @@ export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => 
   const { player, citySound: sound, out: leaveToStreet } = context;
 
   /** возвращает смещение вдоль зала за кадр */
-  const walk = (dt, forward, strafe, isRunning) => {
+  const walk = (dt: number, forward: number, strafe: number, isRunning) => {
     const cosYaw = Math.cos(player.yaw);
     const sinYaw = Math.sin(player.yaw);
     const inputLength = Math.max(1, vectorLength(forward, strafe));
@@ -37,7 +37,7 @@ export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => 
     return moveZ;
   };
 
-  const rideEscalator = (dt) => {
+  const rideEscalator = (dt: number) => {
     if (!metro.in && (metro.z > 63.3 || (metro.z > 61.7 && Math.abs(metro.x + ESCALATOR_SPACING) < 0.4))) {
       const escalatorDirection = metro.x < -1 ? -1 : 1;
       const escalatorZ = metro.z + escalatorDirection * ESCALATOR_SPEED * dt;
@@ -54,14 +54,14 @@ export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => 
     }
   };
 
-  const leaveGroundStation = (moveZ) => {
+  const leaveGroundStation = (moveZ: number) => {
     if (metro.out && !metro.in && !metro.lift && metro.z > 58.8 && Math.abs(metro.x) < 4.8 && moveZ > 0) {
       metro.lift = 1;
       leaveToStreet();
     }
   };
 
-  const rideTrain = (dt) => {
+  const rideTrain = (dt: number) => {
     if (metro.in) {
       const side = metro.in;
       const train = trainOnSide(metro, side);
@@ -77,7 +77,7 @@ export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => 
     }
   };
 
-  const swayHead = (walkSpeed, rideShake) => {
+  const swayHead = (walkSpeed: number, rideShake: number) => {
     metro.y =
       (metro.in ? 0.03 : Math.max(0, metro.z - 64) * ESCALATOR_SLOPE) +
       1.66 +
@@ -86,7 +86,7 @@ export const createMovement = ({ context, metro, updateTrain, updateCrowd }) => 
     metro.roll = (Math.sin(metro.elapsed * 1.3) * 0.004 + Math.sin(metro.elapsed * 5.1) * 0.0016) * rideShake;
   };
 
-  return function move(dt, forward, strafe, isRunning) {
+  return function move(dt: number, forward: number, strafe: number, isRunning) {
     metro.elapsed += dt;
     for (const train of metro.trains) {
       updateTrain(train, dt);

@@ -61,7 +61,7 @@ uniform vec2 uAoP;
       (effects.useGi ? 'g' : '') +
       (effects.useScreenReflections ? 'r' : '');
   };
-  const applyMotionBlur = (colorTexture, motionBlur) => {
+  const applyMotionBlur = (colorTexture, motionBlur: number) => {
     const effectMaterial = getMaterial(
       'fx',
       () => motionBlurFragment,

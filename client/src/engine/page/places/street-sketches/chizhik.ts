@@ -470,7 +470,7 @@ export const chizhikScene = {
     const clinkBubble = createThoughtSign(stage, 'Дзынь!', 1.5);
     const fareBubble = createThoughtSign(stage, 'На проезд набрал', 2.6);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 18);
         const elapsed = Math.max(0, time);
         const lean = smoothStepPose(elapsed, 0.6, 3.6) * (1 - smoothStepPose(elapsed, 8.5, 10.5));

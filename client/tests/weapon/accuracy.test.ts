@@ -7,11 +7,11 @@ import { WEAPONS } from '../../src/weapon/catalog.ts';
 
 const STEP = 1 / 60;
 const STILL = { speed: 0, air: false };
-const settle = (accuracy, name, motion, seconds = 1) => {
+const settle = (accuracy, name: string, motion, seconds = 1) => {
   for (let i = 0; i < seconds / STEP; i++) accuracy.step(name, STEP, motion);
 };
 /** Самый большой сдвиг прицела за seconds секунд. */
-const widest = (sway, seconds, wanted, legs) => {
+const widest = (sway, seconds: number, wanted: boolean, legs?) => {
   let most = 0;
   for (let i = 0; i < seconds / STEP; i++) {
     sway.step(STEP, wanted);

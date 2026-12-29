@@ -87,7 +87,7 @@ export function createNightLights({
       }
       nearLamps.place(lamps, lampCount, x, y, radius);
     },
-    step(x, y, altitude, night) {
+    step(x: number, y: number, altitude: number, night: number) {
       if (!isInstalled) {
         if (night < 0.05) {
           return;

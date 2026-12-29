@@ -10,7 +10,7 @@ export function placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance })
   if (
     !near ||
     near.r.w < 6 ||
-    (workerCityState.pointsByTile.get(tile) || []).some((other) => other[0] == 1 && vectorLength(other[1] - x, other[2] - y) < 16)
+    (workerCityState.pointsByTile.get(tile) || []).some((other: number[]) => other[0] == 1 && vectorLength(other[1] - x, other[2] - y) < 16)
   ) {
     return;
   }

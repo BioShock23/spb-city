@@ -274,7 +274,7 @@ export function buildGroundStation() {
     }
   }
   {
-    const addSkyQuad = (corners, normal) => mesh.quad(corners, normal, 30, white);
+    const addSkyQuad = (corners: number[][], normal: number[]) => mesh.quad(corners, normal, 30, white);
     for (const wallSide of [1, -1]) {
       addSkyQuad(
         [

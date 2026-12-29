@@ -138,7 +138,7 @@ vec3 comp(vec2 u,vec4 q){vec3 c=q.rgb;
 `;
 
 /** строит сборку кадра с дымкой и эффектами */
-export const makeAtmosphereCompositeFragment = (defines) =>
+export const makeAtmosphereCompositeFragment = (defines: string) =>
   postPrecisionPrefix +
   `in vec2 vU;out vec4 O;uniform sampler2D tC;uniform float uNight;uniform vec3 uHr2,uHor,uGlow,uSuC;uniform vec4 uHz;
 ` +
@@ -242,7 +242,7 @@ void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0,1);
 }`;
 
 /** фрагментный шейдер финальной сборки кадра */
-export const compositeFragment = (defines) =>
+export const compositeFragment = (defines: string) =>
   postPrecisionPrefix +
   defines +
   'in vec2 vU;out vec4 O;uniform sampler2D tC,tB,tEv;uniform float uExp,uBl,uT2,uSh;uniform vec3 uTint,uLn,uFg,uFl;uniform vec4 uFk;uniform vec2 uPx;' +

@@ -17,7 +17,7 @@ const NONE = { x: 0, y: 0, height: 0, yaw: 0 };
 const { cos, hypot, sin } = Math;
 
 /** Где окажется игрок через столько миллисекунд, если не сменит скорость и поворот. */
-export const predict = (motion, later) => {
+export const predict = (motion, later: number) => {
   const time = clamp(later, 0, LONGEST_GUESS) / 1000;
   const half = (motion.spin * time) / 2;
   const [s, c] = [sin(half), cos(half)];
@@ -29,10 +29,10 @@ export const predict = (motion, later) => {
   };
 };
 
-const between = (from, to, time) => {
+const between = (from, to, time: number) => {
   const start = Math.max(from.at, to.at - 3 * STEP);
   const part = clamp((time - start) / (to.at - start || 1), 0, 1);
-  const turn = (a, b) => a + wrapAngle(b - a) * part;
+  const turn = (a: number, b: number) => a + wrapAngle(b - a) * part;
   return {
     ...to,
     x: lerp(from.x, to.x, part),
@@ -60,7 +60,7 @@ export const createTrack = (behind = BEHIND) => {
 
   const newest = () => samples.at(-1);
 
-  const past = (time) => {
+  const past = (time: number) => {
     const after = samples.findIndex(({ at }) => at > time);
     if (after < 0) return predict(newest(), time - newest().at);
     return after === 0 ? samples[0] : between(samples[after - 1], samples[after], time);
@@ -74,10 +74,10 @@ export const createTrack = (behind = BEHIND) => {
     yaw: place.yaw + offset.yaw,
   });
 
-  const present = (motion, now) => predict(motion, now - motion.at);
+  const present = (motion, now: number) => predict(motion, now - motion.at);
 
   /** Новое положение не двигает машину рывком: разница с тем, что уже показано, гаснет постепенно. */
-  const keepSmooth = (now) => {
+  const keepSmooth = (now: number) => {
     const [before, after] = [corrected(present(outdated, now)), present(newest(), now)];
     const forgotten = now - outdated.at > LONGEST_GUESS && now - shoved > LONGEST_GUESS;
     outdated = null;
@@ -103,7 +103,7 @@ export const createTrack = (behind = BEHIND) => {
     nudge({ x, y, spin }) {
       shove = { x: x + (shove?.x ?? 0), y: y + (shove?.y ?? 0), spin: spin + (shove?.spin ?? 0), left: AHEAD, before: shove?.before ?? newest() };
     },
-    show(now, dt) {
+    show(now: number, dt: number) {
       if (newest().mode !== 'car') return past(now - behind);
       if (outdated) keepSmooth(now);
       if (!shove) {

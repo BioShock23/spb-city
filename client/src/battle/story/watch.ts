@@ -34,7 +34,7 @@ export const createWatch = ({ peers, isOut, ground = () => 0 }) => {
     },
     /** Запоминает, кто кого выбил. */
     note: ({ id, by }) => killers.set(id, by),
-    begin(id, from) {
+    begin(id: number, from) {
       [target, seen] = [0, { x: from.x, y: from.y }];
       const list = alive();
       const first = list.find((mark) => mark.id === id) ?? nearest(list);
@@ -44,13 +44,13 @@ export const createWatch = ({ peers, isOut, ground = () => 0 }) => {
       killers.clear();
       [target, seen] = [0, null];
     },
-    turn(side) {
+    turn(side: number) {
       const list = alive();
       if (!list.length) return;
       const index = list.findIndex(({ id }) => id === target);
       follow(list.at((index + side) % list.length));
     },
-    step(now) {
+    step(now: number) {
       const list = alive();
       const mark = list.find(({ id }) => id === target);
       if (mark) return follow(mark);

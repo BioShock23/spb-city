@@ -10,7 +10,7 @@ import { buildModules } from '../../src/weapon/models/modules.ts';
 import { createModules, standardParts } from '../../src/weapon/modules.ts';
 import { RACKS } from '../../src/weapon/modules/catalog.ts';
 
-const fitAll = (...names) => {
+const fitAll = (...names: string[]) => {
   const modules = createModules();
   for (const [slot, { options }] of Object.entries(RACKS.rifle)) {
     const wanted = options.find(({ name }) => names.includes(name));

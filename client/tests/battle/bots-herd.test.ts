@@ -12,7 +12,7 @@ import { createYard, createYardGame, describeRound, motion } from '../support/bo
 
 const WALL = [-60, 10, 60, 20];
 const YARD = { x: 0, y: 0, radius: 90 };
-const lengthOf = (points) => points.slice(1).reduce((sum, { x, y }, i) => sum + Math.hypot(x - points[i].x, y - points[i].y), 0);
+const lengthOf = (points) => points.slice(1).reduce((sum: number, { x, y }, i: number) => sum + Math.hypot(x - points[i].x, y - points[i].y), 0);
 
 const prepared = (town) => {
   const ground = createGround(createYardGame(town), YARD);
@@ -140,7 +140,7 @@ test('Fighters_PlayerRunsInSecondBattle_BotsKnowSpeed', () => {
   // Arrange
   const game = { mode: 'walk', player: { x: 0, y: 0, eyeHeight: 1.72 } };
   const fighters = createFighters(game, { round: { own: 9, isOut: () => false } });
-  const run = (now) => {
+  const run = (now: number) => {
     game.player.x += 1;
     return fighters.all(new Map(), now)[0].vx;
   };
@@ -172,7 +172,7 @@ test('Crate_UnarmedBot_ReachesItAndTakesWeaponOnlyAfterAnswer', () => {
   assert.deepEqual([before, yard.bots.bots.get(1).weapon], ['empty', 'scar']);
 });
 
-const duel = (town, extra = {}) => {
+const duel = (town?, extra = {}) => {
   const yard = createYard({ town, ...extra });
   yard.run(2);
   yard.herd({ id: 1, weapon: 'rifle', x: 0, y: 0, yaw: 0 }, { id: 2, weapon: 'apc9', x: 0, y: 30, yaw: Math.PI });

@@ -30,7 +30,7 @@ export const probeStartLevel = (governor, gpuTimer) => {
   gpuTimer.read();
   if (samples.gpu.length > 13 || performance.now() - probe.startedAt > 2500) {
     probe.state = 2;
-    const gpuMs = samples.gpu.length > 5 ? samples.gpu.slice().sort((a, b) => a - b)[samples.gpu.length >> 2] : 0;
+    const gpuMs = samples.gpu.length > 5 ? samples.gpu.slice().sort((a: number, b: number) => a - b)[samples.gpu.length >> 2] : 0;
     const choice = gpuMs && pickUpgrade(governor, gpuMs, median(samples.submit));
     if (choice) {
       desktop.plannedStart = choice;

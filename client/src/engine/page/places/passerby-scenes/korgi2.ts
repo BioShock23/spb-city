@@ -19,7 +19,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses, walkCycleLength } from '../../people/pose-library.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
 
-const createLeash = (scene, radius, color, sides = 5) => {
+const createLeash = (scene, radius: number, color, sides = 5) => {
   const leashBone = scene.bone(HIDDEN_PLACE);
   scene.mesh(
     {
@@ -38,7 +38,7 @@ const createLeash = (scene, radius, color, sides = 5) => {
         sides,
       ),
   );
-  return (start, end) => {
+  return (start, end: number[]) => {
     if (!start) {
       return leashBone.set(HIDDEN_PLACE);
     }
@@ -209,7 +209,7 @@ export const korgi2Scene = {
     const stillWalkingSpeech = createThoughtSign(scene, 'Я ещё гуляю', 2);
     const syrnikiSpeech = createThoughtSign(scene, 'Дома сырники', 2.2);
     const everyEveningSpeech = createThoughtSign(scene, 'И так каждый вечер', 2.7);
-    const pointAlongPath = (path, fraction) => {
+    const pointAlongPath = (path, fraction: number) => {
       let totalLength = 0;
       for (let i = 1; i < path.length; i++) {
         totalLength += vectorLength(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
@@ -245,9 +245,9 @@ export const korgi2Scene = {
       [-1, -1.7],
       [-1, -3.7],
     ];
-    const reversedPath = (path) => [...path].reverse();
+    const reversedPath = (path: number[][]) => [...path].reverse();
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 28;
         const doorOpen = rampUpDown(cycleTime, 10.9, 11.4, 19, 19.6) + rampUpDown(cycleTime, 20.4, 20.9, 26.2, 26.8);
         doorBone.set({

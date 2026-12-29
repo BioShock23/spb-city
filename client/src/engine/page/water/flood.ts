@@ -26,7 +26,7 @@ let wasRainingBeforeFlood = false;
 
 floodState.isWaterBlocked = () => false;
 
-export function canBoatBeAt(x, y) {
+export function canBoatBeAt(x: number, y) {
   if (floodState.waterLevel < 0.9) {
     return isWaterAt(x, y) && !groundHeightState.isInsidePier(x, y) && !floodState.isWaterBlocked(x, y);
   }
@@ -41,7 +41,7 @@ export function canBoatBeAt(x, y) {
   return pushed[0] == x && pushed[1] == y;
 }
 
-export function toggleFlood(isOn) {
+export function toggleFlood(isOn?) {
   isOn = isOn ?? !floodState.isFlooding;
   if (isOn != floodState.isFlooding) {
     floodState.isFlooding = isOn;
@@ -60,7 +60,7 @@ export function toggleFlood(isOn) {
 }
 
 /** двигает уровень воды и пересаживает игрока в катер */
-export function stepFlood(dt) {
+export function stepFlood(dt: number) {
   const targetLevel = floodState.isFlooding ? FLOOD_WATER_LEVEL : NORMAL_WATER_LEVEL;
   if (floodState.waterLevel > 0.9 && placementState.playerMode == 'tram') {
     const tramIndex = streetTrafficState.trams.indexOf(riddenTram);

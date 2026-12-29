@@ -23,13 +23,13 @@ export const createLifeBars = (game, seesPlayer) => {
   document.body.append(root);
   let looks = new Map();
 
-  const inSight = (cop, now) => {
+  const inSight = (cop, now: number) => {
     const last = looks.get(cop.id);
     return last && now - last.now < LOOK_EVERY ? last : { now, seen: seesPlayer(cop, cop.height + EYES, FAR) };
   };
 
   return {
-    show(cops, now) {
+    show(cops, now: number) {
       const wounded = cops.filter(({ health, mode }) => mode !== 'car' && health > 0 && health < 100);
       looks = new Map(wounded.map((cop) => [cop.id, inSight(cop, now)]));
       const visible = wounded.flatMap((cop) => {

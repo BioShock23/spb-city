@@ -12,7 +12,7 @@ export const createFighters = (game, { round, health }) => {
   const people = new Set();
   const lastSelf = { ...UNSEEN };
 
-  const self = (now) => {
+  const self = (now: number) => {
     const { mode, player: pl, carState: drv } = game;
     if (!round.own || round.isOut(round.own) || HIDDEN.has(mode) || mode === 'intro' || (health?.state.value ?? 100) <= 0) return null;
     const place = mode === 'car' ? { mode, x: drv.x, y: drv.y, height: drv.g } : { mode: isInAir(mode) ? mode : 'walk', stance: pl.stance, x: pl.x, y: pl.y, height: pl.eyeHeight - EYES };
@@ -24,7 +24,7 @@ export const createFighters = (game, { round, health }) => {
     return { ...place, id: round.own, human: true, vx: lastSelf.vx, vy: lastSelf.vy };
   };
 
-  const other = (id, { motion }, now) => {
+  const other = (id, { motion }, now: number) => {
     const seconds = Math.min(GUESS, Math.max(0, now - motion.at) / 1000);
     return { id, human: people.has(id), mode: motion.mode, stance: motion.stance, x: motion.x + motion.vx * seconds, y: motion.y + motion.vy * seconds, height: motion.height, vx: motion.vx, vy: motion.vy };
   };
@@ -48,7 +48,7 @@ export const createFighters = (game, { round, health }) => {
     },
     place: (id) => near.get(id)?.motion ?? null,
     /** bots: свои боты, их места известны точнее, чем в снимках. */
-    all(bots, now) {
+    all(bots, now: number) {
       const list = [...bots.values()].filter(({ mode }) => !HIDDEN.has(mode)).map((bot) => ({ id: bot.id, human: false, mode: bot.mode, x: bot.x, y: bot.y, height: bot.height, vx: bot.told?.vx ?? 0, vy: bot.told?.vy ?? 0 }));
       for (const [id, neighbor] of near) {
         const { mode, at } = neighbor.motion;

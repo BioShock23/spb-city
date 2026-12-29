@@ -15,7 +15,7 @@ export const createShotArrow = () => {
   return {
     root,
     struck: (from) => ([source, pain] = [from, 1]),
-    show(player, dt) {
+    show(player, dt: number) {
       pain = Math.max(0, pain - dt);
       root.style.opacity = Math.min(1, pain * 2).toFixed(2);
       if (pain) root.style.transform = `rotate(${wrapAngle(Math.atan2(source.x - player.x, source.y - player.y) - player.yaw).toFixed(3)}rad)`;

@@ -27,7 +27,7 @@ export function addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile }) {
       const midX = path[i] + dx / 2;
       const midY = path[i + 1] + dy / 2;
       const sideOffset = road.w / 2 + 0.7;
-      const isOnOtherRoad = (x, y) =>
+      const isOnOtherRoad = (x: number, y: number) =>
         roads.some((other) => {
           if (other === road || other.roadClass > 4 || other.roadClass < 1) {
             return false;

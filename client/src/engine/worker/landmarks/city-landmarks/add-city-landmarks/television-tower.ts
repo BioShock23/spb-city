@@ -3,7 +3,7 @@
 export function addTelevisionTower(mesh) {
   mesh.at(286.8, 4177.3, 0);
   const towerRed = [196, 84, 70];
-  const towerRadius = (y) => (y < 180 ? 30 * Math.pow(1 - y / 205, 1.25) + 2.4 : 3.4);
+  const towerRadius = (y: number) => (y < 180 ? 30 * Math.pow(1 - y / 205, 1.25) + 2.4 : 3.4);
   for (let i = 0; i < 6; i++) {
     const angle = (i / 6) * Math.PI * 2;
     const nextAngle = ((i + 1) / 6) * Math.PI * 2;

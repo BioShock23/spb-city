@@ -12,12 +12,12 @@ export function addBuddhistDatsan(mesh) {
   const ochreBand = [226, 190, 112];
   const whiteDot = [232, 230, 220];
   const gildingUnused = [214, 160, 60];
-  const moveToLocal = (x, z) => {
+  const moveToLocal = (x: number, z: number) => {
     mesh.at(-3336.2, 4953.3, 1.5);
     const point = mesh.w(x, z);
     mesh.at(point[0], -point[1], 1.5);
   };
-  const addSlopedWall = (x, z, width, depth, y, height, inset) => {
+  const addSlopedWall = (x: number, z: number, width: number, depth: number, y: number, height: number, inset: number) => {
     moveToLocal(x, z);
     const corners = [
       [-1, 1],
@@ -29,7 +29,7 @@ export function addBuddhistDatsan(mesh) {
       const [ax, az] = corners[i];
       const [bx, bz] = corners[(i + 1) % 4];
       const normal = [(ax + bx) / 2, 0.05, (az + bz) / 2];
-      const cornerVertex = (signX, signZ, y, shrink) => {
+      const cornerVertex = (signX: number, signZ: number, y: number, shrink: number) => {
         const u = i % 2 ? signZ * (depth / 2 - shrink) : signX * (width / 2 - shrink);
         return mesh.addVertex(signX * (width / 2 - shrink), y, signZ * (depth / 2 - shrink), ...normal, 2, baseStone, u, y);
       };
@@ -41,7 +41,7 @@ export function addBuddhistDatsan(mesh) {
       );
     }
   };
-  const addTempleFrieze = (x, z, width, depth, y, height, hiddenSides) => {
+  const addTempleFrieze = (x: number, z: number, width: number, depth: number, y: number, height: number, hiddenSides: number) => {
     moveToLocal(x, z);
     mesh
       .box(0, y, 0, width, 0.7, depth, 15, ochreBand)
@@ -93,7 +93,7 @@ export function addBuddhistDatsan(mesh) {
     }
     moveToLocal(x, z);
   };
-  const addTempleWindow = (x, y, width, height, z) => {
+  const addTempleWindow = (x: number, y: number, width: number, height: number, z: number) => {
     const surround = [
       [x - width / 2 - 0.45, y - 0.4],
       [x + width / 2 + 0.45, y - 0.4],

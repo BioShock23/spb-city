@@ -43,12 +43,12 @@ export const morzhScene = {
         z: holeZ,
       },
       (painter) => {
-        const angleAt = (i) => (i / 20) * 6.2832;
-        const outerPoint = (i) => {
+        const angleAt = (i: number) => (i / 20) * 6.2832;
+        const outerPoint = (i: number) => {
           const jag = 1 + 0.09 * Math.sin(i * 2.3) + 0.06 * Math.sin(i * 4.7);
           return [Math.cos(angleAt(i)) * 3.5 * jag, Math.sin(angleAt(i)) * 2.2 * jag];
         };
-        const innerPoint = (i) => [Math.cos(angleAt(i)) * 1.05, Math.sin(angleAt(i)) * 0.85];
+        const innerPoint = (i: number) => [Math.cos(angleAt(i)) * 1.05, Math.sin(angleAt(i)) * 0.85];
         for (let i = 0; i < 20; i++) {
           const outerStart = outerPoint(i);
           const outerEnd = outerPoint(i + 1 == 20 ? 0 : i + 1);
@@ -298,7 +298,7 @@ export const morzhScene = {
     }
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const cycleTime = Math.max(0, time) % 15;
         const arrive = smoothStepPose(cycleTime, 0.6, 2.6);
         const leave = smoothStepPose(cycleTime, 13.2, 14.8);

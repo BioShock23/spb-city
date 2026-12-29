@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { createPlayer } from '../support/life-player.ts';
 
-const createFighter = (overrides, listeners) => createPlayer(overrides, { mortal: true, ...listeners });
+const createFighter = (overrides?, listeners?) => createPlayer(overrides, { mortal: true, ...listeners });
 const isBarShown = ({ bar }) => bar.classList.contains('on');
 
 test('Step_LongAfterHurt_DoesNotHeal', async () => {
@@ -116,8 +116,8 @@ for (const mode of ['plane', 'glide'])
 
 test('Land_InBattle_HurtsAndTellsServerUnlessProtected', async () => {
   // Arrange
-  const told = [];
-  const player = await createFighter({}, { onHurt: (left) => told.push(Math.round(left)) });
+  const told: number[] = [];
+  const player = await createFighter({}, { onHurt: (left: number) => told.push(Math.round(left)) });
   player.health.protect(true);
   player.health.land(15.25);
 

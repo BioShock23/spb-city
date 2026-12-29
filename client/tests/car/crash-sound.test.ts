@@ -14,7 +14,7 @@ let crashSound;
 let sound;
 let warnings;
 
-const createSound = (options) => {
+const createSound = (options?) => {
   audio = createAudio(options);
   sound = crashSound.createCrashSound(audio.context, audio.destination);
   return sound.ready;
@@ -133,7 +133,7 @@ test('Hit_ManyTimes_NeverRepeatsPreviousCrunch', () => {
   // Assert
   const crunches = played().map(({ buffer }) => buffer.file).filter((file) => file.includes('mid'));
   assert.equal(new Set(crunches).size, 5);
-  assert.ok(crunches.every((file, i) => file !== crunches[i - 1]));
+  assert.ok(crunches.every((file, i: number) => file !== crunches[i - 1]));
 });
 
 test('Hit_Glass_FallsSlightlyLater', () => {

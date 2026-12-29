@@ -20,7 +20,7 @@ import { districtRandom, facadeKindOf } from './buildings/add-building-roof.ts';
 import { streetFrontKind } from './buildings.ts';
 
 /** из двух длинных стен берёт самую открытую */
-export const pickMainFacadeEdge = (buildingIndex, ring, roadSegments) => {
+export const pickMainFacadeEdge = (buildingIndex: number, ring, roadSegments) => {
   const pointCount = ring.length;
   const edges = [];
   for (let i = 0; i < pointCount; i += 2) {
@@ -51,7 +51,7 @@ export const pickMainFacadeEdge = (buildingIndex, ring, roadSegments) => {
 };
 
 /** этажи и секции стены по её размерам и стилю */
-export const facadeGrid = (width, height, style, roll, facadeKind = 0) => {
+export const facadeGrid = (width: number, height: number, style: number, roll: number, facadeKind = 0) => {
   if (facadeKind) {
     const base = facadeKind == 7 ? 0.3 : facadeKind > 2 && facadeKind < 6 ? 0.7 : 0.9;
     const crown = facadeKind > 2 && facadeKind < 6 ? 1.5 : 0.7;
@@ -93,7 +93,7 @@ export const facadeGrid = (width, height, style, roll, facadeKind = 0) => {
 };
 
 /** входы вдоль главной стены через каждые шесть секций */
-export const facadeEntranceSpots = (buildingIndex, roadSegments) => {
+export const facadeEntranceSpots = (buildingIndex: number, roadSegments) => {
   const buildings = workerCityState.workerCity.buildings;
   const style = buildings.style[buildingIndex];
   const height = (buildings.heightQuarters[buildingIndex] - buildings.baseHeightQuarters[buildingIndex]) / 4;
@@ -118,16 +118,16 @@ export const facadeEntranceSpots = (buildingIndex, roadSegments) => {
   return spots;
 };
 
-export const isBalconyBay = (bay, isMainFacade, bayCount) => {
+export const isBalconyBay = (bay: number, isMainFacade: boolean, bayCount: number) => {
   const phase = bay % 6;
   return isMainFacade ? phase == 0 || phase == 4 : phase == 1 || phase == 4;
 };
 
 /** столбцы выступов фасада как начало и ширина */
-export const balconyColumns = (facadeKind, isMainFacade, grid, roll, openEnds) => {
-  const columns = [];
+export const balconyColumns = (facadeKind: number, isMainFacade, grid, roll: number, openEnds: number) => {
+  const columns: number[][] = [];
   const bays = grid.bayCount;
-  const addColumn = (firstBay, span) => {
+  const addColumn = (firstBay: number, span: number) => {
     if (!(
       firstBay < 0 ||
       firstBay + span > bays ||
@@ -194,7 +194,7 @@ export const balconyColumns = (facadeKind, isMainFacade, grid, roll, openEnds) =
   return columns;
 };
 
-const isPointInBuilding = (buildingIndex, x, y) => {
+const isPointInBuilding = (buildingIndex: number, x: number, y: number) => {
   const buildings = workerCityState.workerCity.buildings;
   const px = buildings.pointX;
   const py = buildings.pointY;
@@ -217,7 +217,7 @@ const isPointInBuilding = (buildingIndex, x, y) => {
   return inside;
 };
 
-export const isInsideNeighbour = (tile, selfIndex, x, y, height, maxBase) => {
+export const isInsideNeighbour = (tile: number, selfIndex, x: number, y: number, height: number, maxBase) => {
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
   for (let i = first; i < first + buildings.countInTile[tile]; i++) {
@@ -232,7 +232,7 @@ export const isInsideNeighbour = (tile, selfIndex, x, y, height, maxBase) => {
   return false;
 };
 
-export const isPointInRings = (rings, x, y) => {
+export const isPointInRings = (rings, x: number, y: number) => {
   let inside = false;
   for (const ring of rings) {
     for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
@@ -291,7 +291,7 @@ export const ringMetrics = (ring) => {
   };
 };
 
-export const pickStyleVariant = (style, metrics, height, roll, centerDistance, isLowOnly) =>
+export const pickStyleVariant = (style: number, metrics, height: number, roll: number, centerDistance?, isLowOnly?) =>
   style == 4
     ? !isLowOnly && ((metrics.area > 1800 && height < 17 && metrics.w > 9) || (metrics.area > 7000 && height < 25))
       ? 1
@@ -388,7 +388,7 @@ export const VARIANT_PALETTES = {
 };
 
 /** повёрнутый параллелепипед без дна */
-export const addBox = (mesh, centerX, centerY, baseY, angle, halfLength, halfWidth, height, color, material = 9) => {
+export const addBox = (mesh, centerX: number, centerY: number, baseY: number, angle: number, halfLength: number, halfWidth: number, height: number, color: number[], material = 9) => {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const corners = [
@@ -412,10 +412,10 @@ export const addBox = (mesh, centerX, centerY, baseY, angle, halfLength, halfWid
   mesh.quad(...corners.map((corner) => mesh.addVertex(corner[0], baseY + height, -corner[1], material, 0, 1, 0, ...color)));
 };
 
-export const addSoffit = (mesh, polygons, y, color) => {
+export const addSoffit = (mesh, polygons, y: number, color: number[]) => {
   for (const polygon of polygons) {
     const firstIndex = mesh.indices.length;
-    triangulatePolygon(mesh, polygon, (x, py) => mesh.addVertex(x, y, -py, 9, 0, -1, 0, ...color));
+    triangulatePolygon(mesh, polygon, (x, py: number) => mesh.addVertex(x, y, -py, 9, 0, -1, 0, ...color));
     for (let i = firstIndex; i < mesh.indices.length; i += 3) {
       const swapped = mesh.indices.a[i + 1];
       mesh.indices.a[i + 1] = mesh.indices.a[i + 2];
@@ -425,7 +425,7 @@ export const addSoffit = (mesh, polygons, y, color) => {
 };
 
 /** вид навеса: заправка, у путей или обычный */
-export function describeCanopy(buildingIndex, rings, tile, metrics) {
+export function describeCanopy(buildingIndex: number, rings, tile: number, metrics) {
   const buildings = workerCityState.workerCity.buildings;
   const trackSegments = [];
   for (const line of workerCityState.railwaysByTile.get(tile) || []) {
@@ -461,7 +461,7 @@ export function describeCanopy(buildingIndex, rings, tile, metrics) {
   }
   const obstacles = curbSegments.concat(roadSegmentsAt(tile));
   const hasFuelBrand = (workerCityState.lampsByTile.get(tile) || []).some(
-    (poi) =>
+    (poi: string[]) =>
       vectorLength(poi[0] - metrics.x, poi[1] - metrics.y) < 45 &&
       /лукойл|газпром|роснефть|neste|shell|татнефть|птк|азс|teboil|линос|circle/i.test(poi[2]),
   );
@@ -535,7 +535,7 @@ export function describeCanopy(buildingIndex, rings, tile, metrics) {
 }
 
 /** стойки навеса и колонки заправки */
-export function addCanopySupports(mesh, rings, canopy, metrics, originX, originY) {
+export function addCanopySupports(mesh, rings, canopy, metrics, originX: number, originY: number) {
   const outline = rings[0];
   const pointCount = outline.length;
   const posts = [];
@@ -597,7 +597,7 @@ export function addCanopySupports(mesh, rings, canopy, metrics, originX, originY
 }
 
 /** отрезки дорог и соседние дома плитки для построек */
-export const outbuildingContext = (tile) => {
+export const outbuildingContext = (tile: number) => {
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
   const segments = roadSegmentsAt(tile);
@@ -630,7 +630,7 @@ export const outbuildingContext = (tile) => {
   }
   return {
     roadSegments: segments,
-    hit: (x, y, selfIndex) =>
+    hit: (x: number, y: number, selfIndex) =>
       boxes.some((box) => box[5] != selfIndex && x > box[0] && x < box[2] && y > box[1] && y < box[3] && isPointInRings([box[4]], x, y)),
     mate: (metrics, selfIndex) =>
       boxes.some(
@@ -643,7 +643,7 @@ export const outbuildingContext = (tile) => {
   };
 };
 
-export const pickOutbuildingVariant = (buildingIndex, outline, metrics, height, roadSegments, context, centerDistance) => {
+export const pickOutbuildingVariant = (buildingIndex: number, outline, metrics, height: number, roadSegments, context, centerDistance: number) => {
   const roll = hash01(buildingSeed(buildingIndex), 1);
   if (height > 6 && metrics.area > 120) {
     return 8;
@@ -668,7 +668,7 @@ export const pickOutbuildingVariant = (buildingIndex, outline, metrics, height, 
 };
 
 /** выбирает стены, где будут двери или ворота */
-export function pickEntranceEdges(buildingIndex, style, variant, ring, metrics, roadSegments, context) {
+export function pickEntranceEdges(buildingIndex, style: number, variant: number, ring, metrics, roadSegments, context) {
   const doorEdges = new Set();
   const pointCount = ring.length;
   const edges = [];
@@ -684,7 +684,7 @@ export function pickEntranceEdges(buildingIndex, style, variant, ring, metrics, 
     const ny = -dx / edgeLength;
     const midX = (ring[i] + ring[j]) / 2;
     const midY = (ring[i + 1] + ring[j + 1]) / 2;
-    const clearanceAt = (offset, segments) => {
+    const clearanceAt = (offset: number, segments) => {
       const near = nearestRoad(segments, midX + nx * offset, midY + ny * offset, 40);
       return near ? Math.max(0, near[0]) : 40;
     };
@@ -745,10 +745,10 @@ export function pickEntranceEdges(buildingIndex, style, variant, ring, metrics, 
   return doorEdges;
 }
 
-export const isRareFacade = (style, height, roll) => style == 0 && height > 12 && ((((roll * 255) | 0) / 255) * 61.7) % 1 < 0.016;
+export const isRareFacade = (style: number, height: number, roll: number) => style == 0 && height > 12 && ((((roll * 255) | 0) / 255) * 61.7) % 1 < 0.016;
 
 /** где на стене разместить эркеры */
-export const pickBayWindows = (buildingIndex, edgeStart, width, height, style, ring, isCovered) => {
+export const pickBayWindows = (buildingIndex: number, edgeStart: number, width: number, height: number, style: number, ring, isCovered) => {
   if (
     style > 1 ||
     workerCityState.workerCity.buildings.wallColorIndex[buildingIndex] ||
@@ -763,16 +763,16 @@ export const pickBayWindows = (buildingIndex, edgeStart, width, height, style, r
   const { bayCount: bays, bayWidth } = facadeGrid(width, height, style, hash01(buildingSeed(buildingIndex), 1));
   const span = bays % 2 ? 1 : 2;
   const sideBay = Math.max(1, (bays * 0.2) | 0);
-  const arches = (workerCityState.workerCity.buildings.arch.get(buildingIndex) || []).filter((arch) => arch[0] == edgeStart / 2);
+  const arches = (workerCityState.workerCity.buildings.arch.get(buildingIndex) || []).filter((arch: number[]) => arch[0] == edgeStart / 2);
   const j = (edgeStart + 2) % ring.length;
   const dirX = (ring[j] - ring[edgeStart]) / width;
   const dirY = (ring[j + 1] - ring[edgeStart + 1]) / width;
-  const toBayWindows = (bayList) =>
+  const toBayWindows = (bayList: number[]) =>
     bayList
-      .map((bay) => [bay * bayWidth, span * bayWidth, span])
+      .map((bay: number) => [bay * bayWidth, span * bayWidth, span])
       .filter(
         ([start, spanWidth]) =>
-          !arches.some((arch) => arch[1] + 2.2 > start && arch[1] - 2.2 < start + spanWidth) &&
+          !arches.some((arch: number[]) => arch[1] + 2.2 > start && arch[1] - 2.2 < start + spanWidth) &&
           ![-0.3, spanWidth / 2, spanWidth + 0.3].some((along) =>
             isCovered(ring[edgeStart] + dirX * (start + along) + dirY * 1.1, ring[edgeStart + 1] + dirY * (start + along) - dirX * 1.1),
           ),
@@ -786,7 +786,7 @@ export const pickBayWindows = (buildingIndex, edgeStart, width, height, style, r
 };
 
 /** выходит ли стена на улицу или открытое место */
-export const isStreetFacade = (ring, edgeStart, roadSegments) => {
+export const isStreetFacade = (ring, edgeStart: number, roadSegments) => {
   if (streetFrontKind(ring, edgeStart, roadSegments)) {
     return true;
   }
@@ -801,13 +801,13 @@ export const isStreetFacade = (ring, edgeStart, roadSegments) => {
   return !!nearRoad && !!fartherRoad && fartherRoad[0] < nearRoad[0] - 3;
 };
 
-export const hasPortico = (buildingIndex, style, width, grid) =>
+export const hasPortico = (buildingIndex: number, style: number, width: number, grid) =>
   style == 1 && width > 19 && grid.floorCount > 4 && grid.bayCount > 5 && hash01(buildingSeed(buildingIndex), 51) < 0.6;
 
 export const firstOfGroups = (entry) => (entry.g[0] || entry.g[1] || [-1])[0];
 
 /** цвет стен дома по стилю, серии и кварталу */
-export const wallColorOf = (buildingIndex, style, roll, isNewBuild) => {
+export const wallColorOf = (buildingIndex: number, style: number, roll: number, isNewBuild: number) => {
   const buildings = workerCityState.workerCity.buildings;
   const facadeKind = facadeKindOf(buildingIndex);
   let color = buildings.wallColorIndex[buildingIndex]
@@ -865,7 +865,7 @@ export const wallColorOf = (buildingIndex, style, roll, isNewBuild) => {
       : pickAt(wallColorsByStyle[facadeKind], isNewBuild || roll < 0.55 ? districtRoll : (roll * 7) % 1);
     if (!isNewBuild) {
       const shade = (facadeKind == 7 ? 0.92 : 0.87) + 0.1 * hash01(buildingSeed(buildingIndex), 8);
-      color = color.map((channel) => Math.min(250, channel * shade));
+      color = color.map((channel: number) => Math.min(250, channel * shade));
     }
   }
   return color;

@@ -10,7 +10,7 @@ import { ROW_HEIGHT, addWallBoard, claimAtlasSlot } from './sign-atlas.ts';
 import { findStreetWall } from './walls.ts';
 
 /** шрифт, надпись и размеры доски под фасад дома */
-const measureSign = (context, wall, title, roll, colorRoll) => {
+const measureSign = (context, wall, title: string, roll: number, colorRoll: number) => {
   const { buildings } = workerCityState.workerCity;
   const font = ['600 26px Arial', '700 26px Georgia', '700 27px "Trebuchet MS"', '800 25px Verdana', '700 28px "Arial Narrow"'][
     (roll * 5) | 0
@@ -37,7 +37,7 @@ const measureSign = (context, wall, title, roll, colorRoll) => {
 };
 
 /** свободное место для доски рядом с заведением, null если стена занята */
-const findSignCenter = (wall, along, boardWidth) => {
+const findSignCenter = (wall, along: number, boardWidth: number) => {
   for (const shift of [0, boardWidth, -boardWidth, 2 * boardWidth, -2 * boardWidth, 3 * boardWidth, -3 * boardWidth]) {
     const candidate = Math.max(boardWidth / 2 + 0.25, Math.min(wall.wallLength - boardWidth / 2 - 0.25, along + shift));
     if (!wall.occupiedSpans.some(([from, to]) => candidate - boardWidth / 2 < to && candidate + boardWidth / 2 > from)) {
@@ -48,7 +48,7 @@ const findSignCenter = (wall, along, boardWidth) => {
 };
 
 /** цвета доски и букв */
-const signColors = (roll, colorRoll, isOldHouse) => {
+const signColors = (roll: number, colorRoll: number, isOldHouse: boolean) => {
   const background = [
     '#14181c',
     '#f1efe9',
@@ -73,7 +73,7 @@ const drawSign = (context, { font, label, boardPixels }, { background, textColor
 };
 
 /** свет над вывеской и, если есть место, у двери */
-const addSignLight = (signs, wall, sign, title, colorRoll) => {
+const addSignLight = (signs, wall, sign, title: string, colorRoll: number) => {
   const { tile, isBlocked, lights, replaced } = signs;
   const { center, boardWidth, baseY } = sign;
   const nx = wall.dy;
@@ -106,7 +106,7 @@ const drawBladeSign = (context, label, { background, textColor }, { left, top })
 };
 
 /** торцевая вывеска поперёк стены старого дома */
-const addBladeSign = (signs, wall, sign, colors, colorRoll) => {
+const addBladeSign = (signs, wall, sign, colors, colorRoll: number) => {
   const { tile, originX, originY, isBlocked, context, mesh, atlas } = signs;
   const { label, center, boardWidth, baseY, isOldHouse } = sign;
   const nx = wall.dy;
@@ -126,7 +126,7 @@ const addBladeSign = (signs, wall, sign, colors, colorRoll) => {
   }
   drawBladeSign(context, label, colors, slot);
   for (const side of [1, -1]) {
-    const bladeVertex = (out, y, texU, texV) =>
+    const bladeVertex = (out: number, y: number, texU: number, texV: number) =>
       mesh.addVertex(
         wall.startX + wall.dx * (bladeAlong + side * 0.03) + nx * out - originX,
         y,

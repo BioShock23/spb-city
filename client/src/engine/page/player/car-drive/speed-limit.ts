@@ -5,7 +5,7 @@ import { CAR_TOP_SPEED } from './state.ts';
 /** предел скорости у края загруженного города и пешеход перед машиной */
 export function createSpeedLimit({ game, car, driving }) {
   const carState = car.carState;
-  const limitSpeed = (dt) => {
+  const limitSpeed = (dt: number) => {
     if ((driving.speedCapTimer -= dt) < 0) {
       driving.speedCapTimer = 0.3;
       let speedCap = CAR_TOP_SPEED;
@@ -24,7 +24,7 @@ export function createSpeedLimit({ game, car, driving }) {
     car.cap += clamp(driving.targetSpeedCap - car.cap, -7 * dt, 5 * dt);
   };
   // Условие всегда ложно: торможение перед пешеходом выключено, pedestrianAhead остаётся бесконечным.
-  const watchPedestrians = (dt) => {
+  const watchPedestrians = (dt: number) => {
     if ((driving.pedestrianTimer -= dt) < 0 && ((driving.pedestrianTimer = 0.08), (driving.pedestrianAhead = 1000000000), false)) {
       const aheadX = Math.sin(carState.a) * Math.sign(carState.speed);
       const aheadY = Math.cos(carState.a) * Math.sign(carState.speed);

@@ -17,8 +17,8 @@ const COLORS = [
 ].map((set) => set.map(paint));
 const PATTERNS = 3;
 
-const vec3 = (color) => `vec3(${color.map((value) => value.toFixed(4)).join()})`;
-const is = (kind) => `(k>${(kind - 0.5).toFixed(1)}&&k<${(kind + 0.5).toFixed(1)})`;
+const vec3 = (color: number[]) => `vec3(${color.map((value: number) => value.toFixed(4)).join()})`;
+const is = (kind: number) => `(k>${(kind - 0.5).toFixed(1)}&&k<${(kind + 0.5).toFixed(1)})`;
 
 /**
  * iA: место плеч и курс. iB: раскрытие, крен, номер расцветки, 1 для параплана, которому нужна простая фигурка, 2 для пустого после посадки.

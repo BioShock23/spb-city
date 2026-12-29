@@ -61,7 +61,7 @@ export const drawCrossingSign = (shape) => {
   shape.box(0, 2.3, 0, 0.68, 0.68, 0.025, signBlue);
   if (cityEnabled) shape.box(0, 2.3, -0.016, 0.68, 0.68, 0.004, [0.31, 0.33, 0.34, 0]);
   for (const side of cityEnabled ? [1] : [1, -1]) {
-    const addSignPolygon = (outline, color, offsetZ) => {
+    const addSignPolygon = (outline, color: number[], offsetZ: number) => {
       const vertices = outline.map(([x, y]) => shape.addVertex([x * side, y, side * offsetZ], [0, 0, side], color));
       for (let i = 1; i < vertices.length - 1; i++) {
         shape.indices.push(vertices[0], vertices[i], vertices[i + 1]);

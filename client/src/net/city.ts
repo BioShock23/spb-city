@@ -22,9 +22,9 @@ export const createCity = ({ game, clock, peers, send, tell }) => {
 
   const settle = () => (settled = seen = read());
 
-  const secondsLeft = (salute) => Math.max(0, (salute - clock.now()) / 1000);
+  const secondsLeft = (salute: number) => Math.max(0, (salute - clock.now()) / 1000);
 
-  const apply = ({ scene, salute }, entering) => {
+  const apply = ({ scene, salute }, entering: boolean) => {
     if (game.flooded !== scene.flooded) {
       game.setFlood(scene.flooded);
       if (entering) game.setFloodInstantly(scene.flooded ? 1 : 0);
@@ -69,7 +69,7 @@ export const createCity = ({ game, clock, peers, send, tell }) => {
       shared = settled = seen = asked = null;
       if (city) receive(city, true);
     },
-    step(now) {
+    step(now: number) {
       const local = read();
       const endedByItself = settled?.salute && !local.salute && saluteLeft > 0 && saluteLeft < LAST_MOMENT;
       saluteLeft = game.saluteLeft;

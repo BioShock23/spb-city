@@ -2,7 +2,7 @@
 import { bodyColorSlot, bodyMaterial } from '../mesh-builder.ts';
 import { collarBones } from './torso-shape.ts';
 
-function addVestBand(builder, outfit, surface, bottomY, topY, colorSlot, material, offset) {
+function addVestBand(builder, outfit, surface, bottomY: number, topY: number, colorSlot: number, material: number, offset: number) {
   const { isLowDetail, sides } = outfit;
   const { getRingAngle, getCollarY, getTopPoint } = surface;
   builder.skin(
@@ -33,7 +33,7 @@ function addVestBand(builder, outfit, surface, bottomY, topY, colorSlot, materia
 }
 
 /** жилет со светоотражающими полосами */
-export function addVest(builder, outfit, surface) {
+export function addVest(builder: SkinMeshBuilder, outfit, surface) {
   const { person } = outfit;
   addVestBand(builder, outfit, surface, 0.96, 1.445, bodyColorSlot.vest, bodyMaterial.tee, 0.01);
   if (person.stripe) {

@@ -33,7 +33,7 @@ export function createCarDelivery({ getParkedCar, isReady, parkNear, onDelivered
     return !car || hypot(car.x - x, car.y - y) > NEAR;
   };
 
-  return (dt, place) => {
+  return (dt: number, place) => {
     if (place.mode === 'walk' && hasArrived(place)) {
       attemptsLeft = isCarFar(place) ? MAX_ATTEMPTS : 0;
       pause = 0;

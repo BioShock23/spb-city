@@ -40,11 +40,11 @@ export const renderFrameState = {
 
 export const camera = new PerspectiveCamera(68, 1, 0.2, 30000);
 
-export let reflectionCamera;
+export let reflectionCamera: PerspectiveCamera;
 
 export let waterProbe;
 
-let ambientMap;
+let ambientMap: TopDownAmbientMap;
 
 export let gpuProfiler;
 
@@ -59,7 +59,7 @@ export function startRenderFrame() {
           renderer,
           desk: !isMobile,
           getLevel: () => requestedQuality,
-          send: (report) =>
+          send: (report: string) =>
             reportStage(
               'gpu',
               report +
@@ -75,7 +75,7 @@ export function startRenderFrame() {
 }
 
 /** рисует кадр: камера, видимость, тени, отражение, сцена, обработка */
-export function renderFrame(dt) {
+export function renderFrame(dt: number) {
   stepSky(dt);
   chooseInlineGrade(dt);
   stepGpuProfiler();

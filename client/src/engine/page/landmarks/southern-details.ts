@@ -13,7 +13,7 @@ function* buildPlaneMonument(builder) {
   const cosPitch = cos(pitch);
   const sinPitch = sin(pitch);
   const planeHeight = 8.7;
-  const toPlane = (along, up, side = 0, ...rest) => [
+  const toPlane = (along: number, up, side = 0, ...rest) => [
     along * cosPitch - up * sinPitch,
     planeHeight + along * sinPitch + up * cosPitch,
     side,
@@ -66,15 +66,15 @@ function* buildPlaneMonument(builder) {
     });
   }
   yield;
-  const addPlate = (outline, offsetAt, color) => {
+  const addPlate = (outline, offsetAt, color: number[]) => {
     const cornerCount = outline.length;
     const corners = outline.map((corner) => toPlane(...corner));
     const offset = offsetAt(1);
-    const frontFace = corners.map((corner) => corner.map((coordinate, axis) => coordinate + offset[axis]));
-    const backFace = corners.map((corner) => corner.map((coordinate, axis) => coordinate - offset[axis]));
+    const frontFace = corners.map((corner) => corner.map((coordinate, axis: number) => coordinate + offset[axis]));
+    const backFace = corners.map((corner: number[]) => corner.map((coordinate: number, axis: number) => coordinate - offset[axis]));
     builder.face(frontFace, offset, 17, color).face(
       backFace,
-      offset.map((component) => -component),
+      offset.map((component: number) => -component),
       17,
       color,
     );
@@ -89,7 +89,7 @@ function* buildPlaneMonument(builder) {
       );
     }
   };
-  const thicknessUp = (thickness) => () => [-sinPitch * thickness, cosPitch * thickness, 0];
+  const thicknessUp = (thickness: number) => () => [-sinPitch * thickness, cosPitch * thickness, 0];
   for (const side of [1, -1]) {
     addPlate(
       [
@@ -165,7 +165,7 @@ function* buildPowerLines(builder) {
       const mounts = wireMounts[lineKind];
       const poleHeight = lineKind ? 25 : 28;
       builder.at(x, y, heading * DEGREES_PER_RADIAN);
-      const halfWidthAt = (height) => (height < 16 ? 2.3 - (1.75 * height) / 16 : 0.55 - (0.4 * (height - 16)) / (poleHeight - 16));
+      const halfWidthAt = (height: number) => (height < 16 ? 2.3 - (1.75 * height) / 16 : 0.55 - (0.4 * (height - 16)) / (poleHeight - 16));
       const corners = [
         [1, 1],
         [1, -1],
@@ -274,7 +274,7 @@ function* buildPowerLines(builder) {
         const spanLength = hypot(nextPole[0] - x, nextPole[1] - y);
         const sag = (spanLength * spanLength) / 9000;
         builder.at(0, 0);
-        const mountPoint = (pole, offset, height) => [pole[0] + sin(pole[2]) * offset, height, -(pole[1] - cos(pole[2]) * offset)];
+        const mountPoint = (pole: number[], offset: number, height) => [pole[0] + sin(pole[2]) * offset, height, -(pole[1] - cos(pole[2]) * offset)];
         for (const [mountOffset, mountHeight] of mounts) {
           const wireStart = mountPoint(poles[poleIndex], mountOffset, mountHeight);
           const wireEnd = mountPoint(nextPole, mountOffset, mountHeight);
@@ -374,7 +374,7 @@ export const southernDetails = [
 /** столкновения опор, забора и постамента */
 export const southernColliders = () => {
   const segments = [[...concreteFenceLine[0], ...concreteFenceLine[1]]];
-  const addRectangle = (centerX, centerY, angle, halfLength, halfWidth) => {
+  const addRectangle = (centerX: number, centerY: number, angle: number, halfLength: number, halfWidth: number) => {
     const cosAngle = cos(angle);
     const sinAngle = sin(angle);
     const corners = [

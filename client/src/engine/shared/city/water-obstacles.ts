@@ -39,7 +39,7 @@ export const railwayBridgeSpan = (isWater) => {
 };
 
 /** есть ли у ребра набережной спуск к воде */
-export const hasEmbankmentStairs = (outline, edgeIndex, roads) => {
+export const hasEmbankmentStairs = (outline, edgeIndex: number, roads) => {
   const cornerCount = outline.length / 2;
   const nextIndex = (edgeIndex + 1) % cornerCount;
   const startX = outline[edgeIndex * 2];

@@ -2,7 +2,7 @@
 const BRASS = ['casing-1', 'casing-2', 'casing-3', 'casing-4'];
 
 /** Щелчки приставного магазина и затвора: у тяжёлого оружия те же записи звучат ниже. */
-const handling = (name, rate, heft = 1) => ({
+const handling = (name: string, rate: number, heft = 1) => ({
   [`${name}-magazineOut`]: { files: ['rifle-magazineOut'], level: 0.32 * heft, rate },
   [`${name}-magazineIn`]: { files: ['rifle-magazineIn'], level: 0.45 * heft, rate },
   [`${name}-bolt`]: { files: ['rifle-bolt'], level: 0.45 * heft, rate },

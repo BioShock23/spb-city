@@ -20,7 +20,7 @@ import { actionOfKey } from './actions.ts';
 import { toggleFireworks } from '../../places/river-festival.ts';
 
 /** клавиши смены режима: машина, полёт, пешком, катер, крыши */
-const pressModeHotkey = (keyCode) => {
+const pressModeHotkey = (keyCode: string) => {
   if (keyCode == 'KeyZ' && isCarEnabled) {
     enterCity();
     requestMode(placementState.playerMode == 'car' ? 'walk' : 'car');
@@ -44,7 +44,7 @@ const pressModeHotkey = (keyCode) => {
 };
 
 /** клавиши города и интерфейса: карта, время, мост, салют, погода, звук, панели */
-const pressCityHotkey = (keyCode) => {
+const pressCityHotkey = (keyCode: string) => {
   if (keyCode == 'KeyM') {
     toggleCityMap();
   }
@@ -85,7 +85,7 @@ const pressCityHotkey = (keyCode) => {
 };
 
 /** клавиши действий на месте, true: нажатие потрачено и клавиша зажатой не считается */
-const pressActionHotkey = (keyEvent, searchInput) => {
+const pressActionHotkey = (keyEvent: KeyboardEvent, searchInput) => {
   const keyCode = keyEvent.code;
   if (placementState.playerMode == 'car') {
     if (keyCode == 'KeyQ' || keyCode == 'KeyE') {
@@ -128,7 +128,7 @@ const pressActionHotkey = (keyEvent, searchInput) => {
 };
 
 /** выполняет действие клавиши, true: нажатие потрачено и клавиша зажатой не считается */
-export function pressHotkey(keyEvent, searchInput) {
+export function pressHotkey(keyEvent: KeyboardEvent, searchInput) {
   const action = actionOfKey(keyEvent.code, placementState.playerMode);
   if (action && !hooks.allows(action, placementState.playerMode)) {
     return false;

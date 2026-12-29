@@ -32,7 +32,7 @@ export const createNavigator = (game, state) => {
     trails.clear();
   };
 
-  const wander = (dt) => {
+  const wander = (dt: number) => {
     search.left -= dt;
     if (!search.spot || search.left <= 0) {
       const around = route && roads.sample(route, SEARCH.from, SEARCH.to);
@@ -41,13 +41,13 @@ export const createNavigator = (game, state) => {
     return search.spot;
   };
 
-  const chooseGoal = (dt) => {
+  const chooseGoal = (dt: number) => {
     if (!state.level || state.unseen >= SEARCH_AFTER) return wander(dt);
     search.spot = null;
     return state.unseen < IN_SIGHT ? playerMotion(game) : state.spot;
   };
 
-  const plan = (dt) => {
+  const plan = (dt: number) => {
     rerouted -= dt;
     const goal = chooseGoal(dt);
     if (route && (rerouted > 0 || Math.hypot(goal.x - led.x, goal.y - led.y) < MOVED)) return;
@@ -56,7 +56,7 @@ export const createNavigator = (game, state) => {
     rerouted = REROUTE;
   };
 
-  const ageTrails = (dt) => {
+  const ageTrails = (dt: number) => {
     for (const [id, trail] of trails) {
       trail.left -= dt;
       if (trail.left < -FORGET) trails.delete(id);
@@ -79,7 +79,7 @@ export const createNavigator = (game, state) => {
       return fresh.route;
     },
     forget: () => (route = null),
-    step(dt) {
+    step(dt: number) {
       learnRoads();
       ageTrails(dt);
       plan(dt);

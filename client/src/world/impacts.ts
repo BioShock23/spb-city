@@ -21,7 +21,7 @@ const CRUMBS = { count: 18, scatter: 2, size: 0.028, life: 0.7, gravity: 9.8, co
 const STONE_DUST = { count: 8, scatter: 1.1, size: 0.13, life: 1, gravity: 0.3, color: [0.36, 0.33, 0.3], alpha: 0.2 };
 const STONE_SPARKS = { count: 5, scatter: 2.8, size: 0.012, life: 0.2, gravity: 6, color: [5, 2.8, 0.9], alpha: 1 };
 
-const pushThing = (body, dir, punch) => {
+const pushThing = (body, dir: number[], punch: number) => {
   const speed = punch * min(1, body.inverseMass * 4);
   Object.assign(body, { up: true, stillTime: 0 });
   body.vx += dir[0] * speed;
@@ -33,11 +33,11 @@ const pushThing = (body, dir, punch) => {
 
 /** Что остаётся от попадания: частицы, звук, толчок предмета, падение человека и пятна на стене за ним. */
 export const createImpact = (game, people, { solidAt, wallNormal }) => {
-  const emit = (at, speed, { count, scatter, size, life, gravity, color, alpha }, zoom) =>
+  const emit = (at, speed, { count, scatter, size, life, gravity, color, alpha }, zoom: number) =>
     game.particles?.emit(count, ...at, ...speed, scatter, size * zoom, life, gravity, ...color, alpha);
 
-  const stainWall = (point, ray, first) => {
-    const along = (distance) => point.map((value, axis) => value + ray[axis] * distance);
+  const stainWall = (point: number[], ray: number[], first: boolean) => {
+    const along = (distance: number) => point.map((value: number, axis: number) => value + ray[axis] * distance);
     for (let t = 0.3; t < STAIN_REACH; t += STAIN_STEP) {
       const at = along(t);
       if (at[1] < FOOT_OF_WALL) return;
@@ -49,8 +49,8 @@ export const createImpact = (game, people, { solidAt, wallNormal }) => {
     }
   };
 
-  const stainWalls = (point, dir, count) => {
-    for (let i = 0; i < count; i++) stainWall(point, dir.map((value, axis) => value + (i ? spread(axis === 1 ? 0.3 : 0.4) : 0)), i === 0);
+  const stainWalls = (point: number[], dir: number[], count: number) => {
+    for (let i = 0; i < count; i++) stainWall(point, dir.map((value: number, axis: number) => value + (i ? spread(axis === 1 ? 0.3 : 0.4) : 0)), i === 0);
   };
 
   const wound = ({ target, point, at, dir, force, zoom, loudness }) => {
@@ -66,7 +66,7 @@ export const createImpact = (game, people, { solidAt, wallNormal }) => {
   const strikeThing = ({ body, at, dir, back, punch, zoom, loudness }) => {
     pushThing(body, dir, punch);
     emit(at, [back[0], back[1] + 0.8, back[2]], SPLINTERS, zoom);
-    emit(at, back.map((value) => value * 0.3), THING_DUST, zoom);
+    emit(at, back.map((value: number) => value * 0.3), THING_DUST, zoom);
     game.citySound.hit('box', loudness);
   };
 
@@ -90,14 +90,14 @@ export const createImpact = (game, people, { solidAt, wallNormal }) => {
 
   const strikes = { water: strikeWater, metal: strikeMetal };
 
-  return (hit, dir, { punch, force, pellets = 1 }) => {
+  return (hit, dir: number[], { punch, force, pellets = 1 }) => {
     const { surface, body, target, point, distance } = hit;
     if (!surface) return;
     const strike = target ? wound : body ? strikeThing : strikes[surface] ?? strikeStone;
     strike({
       ...hit, dir, punch, force,
-      at: point.map((value, i) => value - dir[i] * (surface === 'metal' ? 0.2 : 0.05)),
-      back: dir.map((value) => -value * 1.6),
+      at: point.map((value: number, i: number) => value - dir[i] * (surface === 'metal' ? 0.2 : 0.05)),
+      back: dir.map((value: number) => -value * 1.6),
       zoom: min(5, 1 + distance / 9),
       loudness: 0.5 / (1 + (distance / 25) ** 2) / sqrt(pellets),
     });

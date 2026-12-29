@@ -8,13 +8,13 @@ const CLOSING = 160;
 const HEADING = 14;
 const SVG = 'http://www.w3.org/2000/svg';
 
-const create = (tag, props = {}, ...children) => {
+const create = (tag: string, props = {}, ...children) => {
   const element = Object.assign(document.createElement(tag), props);
   element.append(...children);
   return element;
 };
 
-const at = (element, x, y) => (element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
+const at = (element: HTMLElement, x: number, y) => (element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
 
 /** Крестовина с модулями поверх игры. meshes(name) отдаёт детали оружия, из них рисуются значки. */
 export const createBenchScreen = (meshes) => {
@@ -26,14 +26,14 @@ export const createBenchScreen = (meshes) => {
   let [tiles, lines, hiding, described] = [[], [], 0, null];
 
 
-  const createLine = (svg) => {
+  const createLine = (svg: SVGSVGElement) => {
     const [line, dot] = ['line', 'circle'].map((tag) => document.createElementNS(SVG, tag));
     dot.setAttribute('r', 3.5);
     svg.append(line, dot);
     return { line, dot };
   };
 
-  const heading = (title, own, scale) => {
+  const heading = (title, own, scale: number) => {
     const element = create('h4', { textContent: title });
     const [x, y] = [own[0].x, Math.min(...own.map((tile) => tile.y))];
     const middle = own.length > 1 && own[0].y === own[1].y ? 0 : x;
@@ -56,7 +56,7 @@ export const createBenchScreen = (meshes) => {
       described = null;
       const icons = new Map(Object.values(rack).flatMap(({ options }) => {
         const drawn = drawParts(options.map(({ part = 'frame', tip, behind }) => ({ mesh: parts[part], tip, behind })), ICON);
-        return options.map((option, i) => [option, drawn[i] ?? create('i', { textContent: '×' })]);
+        return options.map((option, i: number) => [option, drawn[i] ?? create('i', { textContent: '×' })]);
       }));
       tiles = layOut(rack, size).map((tile) => {
         const option = rack[tile.slot].options.find((one) => one.name === tile.option);

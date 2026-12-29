@@ -16,7 +16,7 @@ let people;
 let api;
 let car;
 let engine;
-let crashSteps;
+let crashSteps: number;
 let soundsMade;
 let geometry;
 let shown;
@@ -33,7 +33,7 @@ const createKit = () => ({
       geometry = this;
     }
 
-    setAttribute(name, attribute) {
+    setAttribute(name: number, attribute) {
       this.attributes[name] = attribute;
     }
 
@@ -50,7 +50,7 @@ const createKit = () => ({
 
 const createEngine = () => {
   const log = [];
-  const record = (name) => (...args) => void log.push([name, ...args]);
+  const record = (name: string) => (...args) => void log.push([name, ...args]);
   return { log, ...Object.fromEntries(['start', 'stop', 'shift', 'handbrake', 'update', 'mute'].map((name) => [name, record(name)])) };
 };
 
@@ -66,16 +66,16 @@ const createCrowd = (...targets) => ({
   },
 });
 
-const ride = (seconds, input, visit = () => {}) => {
+const ride = (seconds: number, input, visit = () => {}) => {
   for (let i = 0; i < Math.round(seconds / FRAME); i++) {
     api.drive(car, FRAME, pedals({ cap: CAP, ...input }));
     visit();
   }
 };
 const hear = ({ on = true, dt = FRAME, honk = false, ac = { destination: 'speakers' }, out = null, allowed = true } = {}) => api.sound({ on, carState: car }, dt, honk, { audioContext: ac, out, on: allowed });
-const heard = (name) => engine.log.filter(([called]) => called === name);
+const heard = (name: string) => engine.log.filter(([called]) => called === name);
 const smoke = () => game.log.filter(([name]) => name === 'DB.emit');
-const marksDrawn = () => geometry.attributes.position.array.reduce((count, _, i, places) => count + (i % 12 === 0 && places.subarray(i, i + 12).some(Boolean) ? 1 : 0), 0);
+const marksDrawn = () => geometry.attributes.position.array.reduce((count: number, _, i: number, places) => count + (i % 12 === 0 && places.subarray(i, i + 12).some(Boolean) ? 1 : 0), 0);
 const press = (options = {}, target = window) => target.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', bubbles: true, ...options }));
 const lookFromBehind = (place, player = { yaw: 0, pitch: 0 }) => {
   api.nextView();
@@ -363,7 +363,7 @@ test('Drive_Drift_MarksAndSmokeAsBefore', () => {
   written.push([...geometry.attributes.position.array.slice(0, 12 * 40)], [...geometry.attributes.aT.array.slice(0, 8 * 40)]);
 
   // Assert
-  matchesGolden('car/traces', { written, count: marksDrawn(), puffs: smoke().filter((_, i) => i % 10 === 0) });
+  matchesGolden('car/traces', { written, count: marksDrawn(), puffs: smoke().filter((_, i: number) => i % 10 === 0) });
 });
 
 test('Drive_CruisingStraight_LeavesNoTraces', () => {
@@ -406,7 +406,7 @@ test('Drive_WetRoad_LeavesPalerMarks', () => {
   // Arrange
   api.frame(createKit(), { on: true });
   const slide = () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 });
-  const strongest = () => geometry.attributes.aT.array.reduce((most, value, i) => (i % 2 ? most : Math.max(most, value)), 0);
+  const strongest = () => geometry.attributes.aT.array.reduce((most: number, value: number, i: number) => (i % 2 ? most : Math.max(most, value)), 0);
   ride(0.5, {}, slide);
   const dry = strongest();
   game.sharedUniforms.uWet.value = 1;
@@ -751,7 +751,7 @@ test('Camera_PlayerLooksUp_StaysAboveGround', () => {
 for (const [name, wall, expected] of [['NearWall', 4, 3.1], ['RightAtWall', 1, 1.2]])
   test(`Camera_${name}_StopsBeforeWall`, () => {
     // Arrange
-    game.isInsideBuilding = (_, y) => y <= -wall;
+    game.isInsideBuilding = (_, y: number) => y <= -wall;
     const place = {};
 
     // Act

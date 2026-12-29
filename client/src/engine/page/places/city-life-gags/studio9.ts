@@ -270,10 +270,10 @@ export const studio9Scene = {
     const missedBubble = createThoughtSign(stage, 'Эх, увели…', 2.2);
     const unfoldTimes = [4.2, 7.6, 11];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);
-        const getUnfold = (startTime) => {
+        const getUnfold = (startTime: number) => {
           const t = clampUnit((time - startTime) / 0.32);
           const sinceOpen = time - startTime - 0.32;
           return (

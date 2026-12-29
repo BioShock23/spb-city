@@ -28,7 +28,7 @@ export const shashScene = {
     const black = glossColor('#17181b');
     const lowerFloorY = 1.05;
     const upperFloorY = 3.95;
-    const buildBalcony = (painter, floorY, railColor, wallColor) => {
+    const buildBalcony = (painter, floorY: number, railColor: number[], wallColor: number[]) => {
       painter.box(0, floorY - 0.18, 0.75, 5, 0.18, 1.5, balconyConcrete);
       for (let i = 0; i < 14; i++) {
         painter.box(-2.34 + i * 0.36, floorY, 1.44, 0.25, 0.5, 0.04, railColor);
@@ -133,7 +133,7 @@ export const shashScene = {
         10,
       );
     });
-    const fanningGrip = (wave) => makeHandPose('R', [-0.27, 1.13 + 0.05 * wave, 0.36], [0.1, 0.15 + 0.45 * wave, 1]);
+    const fanningGrip = (wave: number) => makeHandPose('R', [-0.27, 1.13 + 0.05 * wave, 0.36], [0.1, 0.15 + 0.45 * wave, 1]);
     const questionBone = stage.bone();
     stage.panel(
       {
@@ -178,7 +178,7 @@ export const shashScene = {
     }
     return {
       loop: 1,
-      tick(time) {
+      tick(time: number) {
         const cycleTime = Math.max(0, time) % 14;
         const isRunning = time >= 0;
         const hookLower = smoothStepPose(cycleTime, 0.8, 2.6) * (1 - smoothStepPose(cycleTime, 3.6, 5.8));

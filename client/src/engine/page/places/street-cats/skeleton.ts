@@ -40,7 +40,7 @@ const catMatrixA = new Matrix4();
 
 const catMatrixB = new Matrix4();
 
-const rotateAroundPivot = (matrix, pivot, pitch, yaw, roll) => {
+const rotateAroundPivot = (matrix: Matrix4, pivot: number[], pitch: number, yaw: number, roll: number) => {
   catRotation.makeRotationFromEuler(catEuler.set(pitch * CAT_DEGREE, yaw * CAT_DEGREE, roll * CAT_DEGREE, 'YXZ'));
   matrix
     .multiply(catMatrixA.makeTranslation(pivot[0], pivot[1], pivot[2]))
@@ -49,14 +49,14 @@ const rotateAroundPivot = (matrix, pivot, pitch, yaw, roll) => {
 };
 
 /** переводит позу кота в матрицы текстуры костей */
-export function writeCatBones(pose, x, y, z, yaw, scale, boneData, row) {
+export function writeCatBones(pose: number[], x: number, y: number, z: number, yaw: number, scale: number, boneData, row: number) {
   const bones = catBoneMatrices;
   bones[0]
     .makeTranslation(x, y + pose[0] * scale, z)
     .multiply(catRotation.makeRotationFromEuler(catEuler.set(-pose[1] * CAT_DEGREE, yaw, pose[2] * CAT_DEGREE, 'YXZ')))
     .multiply(catMatrixA.makeScale(scale, scale, scale))
     .multiply(catMatrixB.makeTranslation(0, -catRootPivot[1], -catRootPivot[2] - 0.05));
-  const rotateJoint = (joint, pitch, yaw) =>
+  const rotateJoint = (joint: number, pitch: number, yaw: number) =>
     rotateAroundPivot(bones[joint].copy(bones[catJointParents[joint]]), catJointPivots[joint], pitch, yaw, 0);
   rotateJoint(1, -pose[3], pose[4]);
   rotateJoint(2, -pose[5], pose[6]);
@@ -73,7 +73,7 @@ export function writeCatBones(pose, x, y, z, yaw, scale, boneData, row) {
 }
 
 /** ставит воробья: тело, клюющая голова и машущие крылья */
-export function writeSparrowBones(x, y, z, heading, isFlying, peck, flap, boneData, row) {
+export function writeSparrowBones(x: number, y: number, z: number, heading: number, isFlying: boolean, peck: number, flap: number, boneData, row: number) {
   const bones = catBoneMatrices;
   bones[0]
     .makeTranslation(x, y, z)

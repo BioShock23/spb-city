@@ -8,7 +8,7 @@ export const buildingsState = {
   roofCapture: null,
 };
 
-export const buildingSeed = (buildingIndex) => {
+export const buildingSeed = (buildingIndex: number) => {
   const buildings = workerCityState.workerCity.buildings;
   const seeds = buildings.seed || (buildings.seed = new Int32Array(buildings.count));
   if (!seeds[buildingIndex]) {
@@ -22,11 +22,11 @@ export const buildingSeed = (buildingIndex) => {
 };
 
 /** перекидывает диагонали треугольников для гладких скатов */
-function flipRoofDiagonals(indices, points, heights) {
-  const cross = (a, b, c) =>
+function flipRoofDiagonals(indices, points: number[], heights: number[]) {
+  const cross = (a: number, b: number, c: number) =>
     (points[b * 2] - points[a * 2]) * (points[c * 2 + 1] - points[a * 2 + 1]) -
     (points[b * 2 + 1] - points[a * 2 + 1]) * (points[c * 2] - points[a * 2]);
-  const cost = (a, b, c) => {
+  const cost = (a: number, b: number, c: number) => {
     const doubleArea = cross(a, b, c);
     const riseB = heights[b] - heights[a];
     const riseC = heights[c] - heights[a];
@@ -77,10 +77,10 @@ function flipRoofDiagonals(indices, points, heights) {
 }
 
 /** наклонный пояс крыши между внешним и внутренним контуром */
-export function addRoofBand(mesh, outerPaths, innerPaths, lowY, highY, color, material, isSmooth) {
+export function addRoofBand(mesh, outerPaths, innerPaths, lowY: number, highY: number, color: number[], material: number, isSmooth?) {
   const vertexCache = new Map();
   for (const polygon of clipToPolygons(2, outerPaths, innerPaths)) {
-    const coords = [];
+    const coords: number[] = [];
     const holeStarts = [];
     const unused = [];
     const pushPath = (path) => {
@@ -111,7 +111,7 @@ export function addRoofBand(mesh, outerPaths, innerPaths, lowY, highY, color, ma
     }
     for (let i = 0; i < triangles.length; i += 3) {
       const [ia, ib, ic] = [triangles[i], triangles[i + 1], triangles[i + 2]];
-      const pointAt = (index) => [coords[index * 2], heights[index], -coords[index * 2 + 1]];
+      const pointAt = (index: number) => [coords[index * 2], heights[index], -coords[index * 2 + 1]];
       const pointA = pointAt(ia);
       let pointB = pointAt(ib);
       let pointC = pointAt(ic);

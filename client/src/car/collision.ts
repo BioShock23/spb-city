@@ -13,11 +13,11 @@ export const CIRCLES = { offsets: [1.38, 0.46, -0.46, -1.38], radius: 0.84 };
 
 const { abs, cos, sign, sin } = Math;
 
-const turningArm = (body, px, py, nx, ny) => (body.mass === Infinity ? 0 : (py - body.y) * nx - (px - body.x) * ny);
-const pointVelocity = (body, px, py) => [body.vx + body.w * (py - body.y), body.vy - body.w * (px - body.x)];
-const response = (body, arm) => (1 + (arm * arm) / SPIN_RESISTANCE) / body.mass;
+const turningArm = (body, px: number, py: number, nx: number, ny: number) => (body.mass === Infinity ? 0 : (py - body.y) * nx - (px - body.x) * ny);
+const pointVelocity = (body, px: number, py: number) => [body.vx + body.w * (py - body.y), body.vy - body.w * (px - body.x)];
+const response = (body, arm: number) => (1 + (arm * arm) / SPIN_RESISTANCE) / body.mass;
 
-const push = (body, jx, jy, px, py) => {
+const push = (body, jx: number, jy: number, px: number, py: number) => {
   if (body.mass === Infinity) return;
   body.vx += jx / body.mass;
   body.vy += jy / body.mass;
@@ -25,12 +25,12 @@ const push = (body, jx, jy, px, py) => {
 };
 
 /** Удар двух тел в точке (px, py), нормаль смотрит от second к first. Возвращает скорость сближения, 0, если они расходятся. */
-export const collide = (first, second, nx, ny, px, py) => {
+export const collide = (first, second, nx: number, ny, px, py) => {
   const [va, vb] = [pointVelocity(first, px, py), pointVelocity(second, px, py)];
   const [dx, dy] = [va[0] - vb[0], va[1] - vb[1]];
   const closing = -(dx * nx + dy * ny);
   if (closing <= 0) return 0;
-  const along = (x, y) => response(first, turningArm(first, px, py, x, y)) + response(second, turningArm(second, px, py, x, y));
+  const along = (x: number, y: number) => response(first, turningArm(first, px, py, x, y)) + response(second, turningArm(second, px, py, x, y));
   const [tx, ty] = [-ny, nx];
   const impulse = ((1 + (closing > 1 ? RESTITUTION : 0)) * closing) / along(nx, ny);
   const drag = clamp(-(dx * tx + dy * ty) / along(tx, ty), -SCRAPE * impulse, SCRAPE * impulse);
@@ -41,14 +41,14 @@ export const collide = (first, second, nx, ny, px, py) => {
 };
 
 /** Скорость сближения с машиной, которая ещё может ехать по правилам движения, а не как тело. */
-export const closingSpeed = (car, vx, vy, nx, ny) => {
+export const closingSpeed = (car, vx: number, vy: number, nx: number, ny: number) => {
   const speed = car.body || car.cell ? 0 : car.speed ?? 0;
   const yaw = car.yaw ?? 0;
   return -((vx - (car.vx ?? sin(yaw) * speed)) * nx + (vy - (car.vy ?? cos(yaw) * speed)) * ny);
 };
 
 /** Ближайшая точка снаружи машины для пешехода, null, если он и так не внутри. */
-export const stepOutside = (body, x, y) => {
+export const stepOutside = (body, x: number, y: number) => {
   const [dx, dy] = [x - body.x, y - body.y];
   if (dx * dx + dy * dy > 9) return null;
   const [s, c] = [sin(body.yaw), cos(body.yaw)];

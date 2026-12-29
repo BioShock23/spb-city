@@ -6,7 +6,7 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 
-export const manLocalToScene = (man, point) => {
+export const manLocalToScene = (man, point: number[]) => {
   const headingRad = man.a * man.yawSign * DEGREE;
   const c = Math.cos(headingRad);
   const s = Math.sin(headingRad);
@@ -17,7 +17,7 @@ export const manLocalToScene = (man, point) => {
   ];
 };
 
-export const lerpPoint = (from, to, t) => from.map((component, i) => lerp(component, to[i], t));
+export const lerpPoint = (from, to: number[], t: number) => from.map((component, i: number) => lerp(component, to[i], t));
 
 export const aimBone = (bone, from, to) => {
   const direction = normalizeVector([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
@@ -98,7 +98,7 @@ export const sixScene = {
     });
     addTrafficCone(stage, -2.2, 2.2);
     addTrafficCone(stage, 2, 2.4);
-    const makeScoreSign = (watcherCount) => {
+    const makeScoreSign = (watcherCount: number) => {
       const bone = stage.bone(HIDDEN_PLACE);
       addSignPanel(
         stage,
@@ -221,7 +221,7 @@ export const sixScene = {
     const justLookingBubble = createThoughtSign(stage, 'Я посмотреть', 2.5);
     const digPeriod = 1.7;
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 28);
         const clock = clampNonNegative(time);
         const digPhase = (clock % digPeriod) / digPeriod;

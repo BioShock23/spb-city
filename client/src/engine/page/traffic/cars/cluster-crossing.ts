@@ -39,7 +39,7 @@ export function createClusterCrossing({ traffic, world, graph, laneOf }) {
       return [(totalWeight += weight), option];
     });
     const roll = random() * totalWeight;
-    return weighted.find((entry) => entry[0] >= roll)[1];
+    return weighted.find((entry: number[]) => entry[0] >= roll)[1];
   };
 
   /** проходит составной перекрёсток насквозь: первая дорога за ним и стоп-линии, встреченные внутри */

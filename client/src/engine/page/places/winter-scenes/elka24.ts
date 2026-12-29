@@ -26,8 +26,8 @@ export const elka24Scene = {
     const needleDark = linearColor('#174a2c');
     const needleLight = linearColor('#1f5c36');
     const snowWhite = linearColor('#dfe9f2');
-    const treeRadiusAt = (treeY) => 6.3 * (1 - (treeY - 1.6) / 22.5);
-    const branchRing = (ringY, radius, innerRatio, phase = 0) => {
+    const treeRadiusAt = (treeY: number) => 6.3 * (1 - (treeY - 1.6) / 22.5);
+    const branchRing = (ringY: number, radius: number, innerRatio: number, phase = 0) => {
       const ring = [];
       for (let i = 0; i < 26; i++) {
         const angle = ((i + phase) / 26) * TWO_PI_WINTER;

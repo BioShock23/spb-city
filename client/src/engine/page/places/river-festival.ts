@@ -57,9 +57,9 @@ const fireworkColors = [
 ];
 
 /** точка плавного пути брига по параметру */
-const shipRoutePoint = (routeProgress) => {
+const shipRoutePoint = (routeProgress: number) => {
   const pointCount = shipRoute.length;
-  const wrapIndex = (pointIndex) =>
+  const wrapIndex = (pointIndex: number) =>
     pointIndex < pointCount ? pointIndex : shipLoopStart + ((pointIndex - pointCount) % (pointCount - shipLoopStart));
   const segment = Math.floor(routeProgress);
   const t = routeProgress - segment;
@@ -76,7 +76,7 @@ const shipRoutePoint = (routeProgress) => {
   );
 };
 
-export function launchShip(startProgress) {
+export function launchShip(startProgress?) {
   if (!riverFestivalState.shipState || startProgress !== undefined) {
     riverFestivalState.shipState = {
       routePosition: startProgress ?? 0.35,
@@ -128,7 +128,7 @@ const FIREWORKS_SECONDS = 62;
 export const fireworksLeft = () => Math.max(0, fireworksTimeLeft);
 
 /** салют на столько секунд, ноль прекращает его */
-export function playFireworks(seconds) {
+export function playFireworks(seconds: number) {
   fireworksTimeLeft = seconds;
   riverFestivalState.burstDelay = 1.2;
   queryElement('#bfw').classList.toggle('on', seconds > 0);
@@ -167,7 +167,7 @@ export function toggleFireworks() {
 }
 
 /** выпускает залпы большого салюта */
-function stepFireworksShow(dt) {
+function stepFireworksShow(dt: number) {
   if (riverFestivalState.fillFireworkGeometry) {
     riverFestivalState.fillFireworkGeometry();
   }
@@ -207,7 +207,7 @@ function stepFireworksShow(dt) {
 }
 
 /** шаг брига, вспышек, их звука и подсветки города */
-export function stepFestival(dt) {
+export function stepFestival(dt: number) {
   if (streetLightsState.nightLights) {
     streetLightsState.nightLights.beams(
       currentSky.night > 0.2 &&

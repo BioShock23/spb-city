@@ -34,7 +34,7 @@ export function packInstances(instances, transfers) {
 }
 
 /** карта земли: биты газонов и размытая картинка 1024 на 1024 в шестнадцати битах */
-export function packGroundMask(groundMask) {
+export function packGroundMask(groundMask: number[]) {
   const grassBits = new Uint8Array(131072);
   for (let i = 0; i < 1048576; i++) {
     if (groundMask[i * 4] > 175 && groundMask[i * 4 + 1] < 50 && groundMask[i * 4 + 2] < 50) {
@@ -53,7 +53,7 @@ export function packGroundMask(groundMask) {
 }
 
 /** дорожки плитки длиннее девяти метров: число координат, ширина, координаты */
-export function collectYardPaths(tile, isInTile) {
+export function collectYardPaths(tile: number, isInTile) {
   const yardData = [];
   for (const passage of workerCityState.pathsByTile.get(tile) || []) {
     const path = passage.path;
@@ -72,7 +72,7 @@ export function collectYardPaths(tile, isInTile) {
 }
 
 /** размывает зелёный канал карты земли по соседям: сначала строки, затем столбцы */
-const blurMask = (groundMask) => {
+const blurMask = (groundMask: number[]) => {
   const previousLine = new Uint8Array(1024);
   for (let row = 0; row < 1024; row++) {
     let pixel = row * 1024 * 4 + 1;

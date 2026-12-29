@@ -31,7 +31,7 @@ export function addIcicles({ first, originX, originY, buildings, tile, segments,
         }
         const dirX = (outline[next] - outline[i]) / edgeLength;
         const dirY = (outline[next + 1] - outline[i + 1]) / edgeLength;
-        const snowVertex = (along, y, texV) =>
+        const snowVertex = (along: number, y: number, texV: number) =>
           snowMesh.addVertex(
             outline[i] + dirX * along + dirY * 0.46 - originX,
             y,

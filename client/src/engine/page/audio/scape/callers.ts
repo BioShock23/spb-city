@@ -18,7 +18,7 @@ const TOO_HIGH = 80;
 /** считает паузы; возвращает, кто подал голос в этот раз. Чем меньше ему тут места, тем реже кричит. */
 export const createRoll = (callers = CALLERS, random = Math.random) => {
   const left = Object.fromEntries(Object.entries(callers).map(([name, { every }]) => [name, every[0] + random() * (every[1] - every[0])]));
-  return (dt, place) => {
+  return (dt: number, place) => {
     if (place.height > TOO_HIGH) return [];
     return Object.keys(callers).filter((name) => {
       const { every, chance } = callers[name];

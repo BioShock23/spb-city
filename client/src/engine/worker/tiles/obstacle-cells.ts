@@ -2,7 +2,7 @@
 import { tileGeometryState } from './tile-geometry.ts';
 
 /** растр клеток, занятых препятствиями на уровне пешехода */
-export const collectObstacleCells = (mesh, transfers) => {
+export const collectObstacleCells = (mesh, transfers: ArrayBuffer[]) => {
   const positions = mesh.positions;
   const indices = mesh.indices;
   const found = [];

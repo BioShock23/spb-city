@@ -13,7 +13,7 @@ export function fillYards({ tile, originX, originY, isAtEntrance, ponds, cars, i
   const boxes = collectBuildingBoxes({ tile, buildings, originX, originY });
 
   const reserveCarSpot = createCarSpotReserver({ tile, originX, originY, isAtEntrance, segments, ponds, boxes });
-  const addParkedCar = (x, y, dirX, dirY, roll, isMarkedLot) => {
+  const addParkedCar = (x: number, y: number, dirX: number, dirY: number, roll: number, isMarkedLot) => {
     if (cars.length < 5200 && (isMarkedLot || !isInPark(x, y)) && !isNearLandmark(x, y) && reserveCarSpot(x, y, dirX, dirY)) {
       cars.push(x - originX, -(y - originY), Math.PI - Math.atan2(dirX, dirY) + (roll - 0.2) * 0.1, 1 + ((roll * 53) % 1));
     }

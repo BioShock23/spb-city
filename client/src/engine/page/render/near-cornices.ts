@@ -21,7 +21,7 @@ export const createNearCornices = (mesh, sourceArrays) => {
   };
 };
 
-const resizeCorniceBuffers = (cornices, shouldAllocate) => {
+const resizeCorniceBuffers = (cornices, shouldAllocate: number) => {
   const geometry = cornices.mesh.geometry;
   const index = geometry.index;
   geometry.index = null;
@@ -39,7 +39,7 @@ const resizeCorniceBuffers = (cornices, shouldAllocate) => {
 };
 
 /** отбирает отрезки карнизов вокруг камеры */
-export function updateNearCornices(cornices, localX, localY, camHeight, radius) {
+export function updateNearCornices(cornices, localX: number, localY: number, camHeight: number, radius: number) {
   if (vectorLength(localX - cornices.x, localY - cornices.y, camHeight - cornices.z) < (camHeight > 8 ? 24 : 8) && cornices.r == radius) {
     return;
   }

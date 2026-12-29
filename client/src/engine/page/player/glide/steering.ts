@@ -25,7 +25,7 @@ const MOST_BANK = 0.7;
 const AGILITY = 14.7;
 
 /** к какой скорости и снижению ведут клямки: 1 отпущены, -1 затянуты до конца */
-export function trimFor(pitch) {
+export function trimFor(pitch: number) {
   const edge = pitch > 0 ? FAST : SLOW;
   const share = Math.abs(clamp(pitch, -1, 1));
   return { speed: lerp(TRIM.speed, edge.speed, share), sink: lerp(TRIM.sink, edge.sink, share) };
@@ -44,19 +44,19 @@ export function fallFor({ pitch, turn, gaze = 0 }) {
 }
 
 /** снижение с учётом крена и запаса скорости: торможение после разгона ненадолго подхватывает купол */
-export const sinkFor = (trim, speed, bank) =>
+export const sinkFor = (trim, speed: number, bank: number) =>
   clamp(trim.sink + (trim.speed - speed) * SWOOP + (1 - Math.cos(bank)) * TURN_COST, LEAST_SINK, FAST.sink);
 
 /** крен, который просит взгляд: вбок ведёт мягко, взгляд назад курса не меняет */
-export function bankForLook(lookYaw, course) {
+export function bankForLook(lookYaw: number, course: number) {
   const offset = wrapAngle(lookYaw - course);
   const attention = clamp((LOOK_ENDS - Math.abs(offset)) / (LOOK_ENDS - LOOK_FADES), 0, 1);
   return clamp(offset * LOOK_GAIN, -1, 1) * LOOK_BANK * attention;
 }
 
-export const bankForTurn = (turn) => clamp(turn, -1, 1) * TURN_BANK;
+export const bankForTurn = (turn: number) => clamp(turn, -1, 1) * TURN_BANK;
 
-export const limitBank = (bank) => clamp(bank, -MOST_BANK, MOST_BANK);
+export const limitBank = (bank: number) => clamp(bank, -MOST_BANK, MOST_BANK);
 
 /** на скорости тот же крен поворачивает шире */
-export const turnRate = (bank, speed) => (AGILITY * Math.tan(bank)) / Math.max(speed, 9);
+export const turnRate = (bank: number, speed: number) => (AGILITY * Math.tan(bank)) / Math.max(speed, 9);

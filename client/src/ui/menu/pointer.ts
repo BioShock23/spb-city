@@ -4,7 +4,7 @@ import { find } from './layout.ts';
 const CHOICE_TIME = 160;
 const UNLOCK_PAUSE = 60;
 
-export const listenPointer = ({ open, close, lock }, more) => {
+export const listenPointer = ({ open, close, lock }, more: HTMLElement) => {
   const resume = () => close({ resume: true });
 
   find('#go').addEventListener('click', lock);

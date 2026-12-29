@@ -23,14 +23,14 @@ beforeEach(async () => {
   ({ createField } = await loadPoliceField());
 });
 
-const fieldIn = (options, goal = GOAL) => {
+const fieldIn = (options?, goal = GOAL) => {
   const town = createTown(options);
   const field = createField(town.game);
   field.step(goal, 1);
   return { field };
 };
 
-const follow = (field, from) => {
+const follow = (field, from: number[]) => {
   const path = [from];
   for (let i = 0; i < 100; i++) {
     const next = field.toward(...path.at(-1));
@@ -40,10 +40,10 @@ const follow = (field, from) => {
   return path;
 };
 
-const lengthOf = (path) => path.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - path[i][0], y - path[i][1]), 0);
+const lengthOf = (path) => path.slice(1).reduce((sum: number, [x, y], i: number) => sum + Math.hypot(x - path[i][0], y - path[i][1]), 0);
 
 // Старый код проверяет отрезок точками через 0.7 м, поэтому срезает угол стены не глубже половины этого шага.
-const crossesWall = ({ left, right, low, high }, path) => path.slice(1).some(([x, y], i) => {
+const crossesWall = ({ left, right, low, high }, path) => path.slice(1).some(([x, y], i: number) => {
   const [fromX, fromY] = path[i];
   return Array.from({ length: 101 }, (_, k) => [fromX + ((x - fromX) * k) / 100, fromY + ((y - fromY) * k) / 100])
     .some(([atX, atY]) => atX > left + 0.35 && atX < right - 0.35 && atY > low + 0.35 && atY < high - 0.35);
@@ -78,7 +78,7 @@ test('Standable_OpenGround_ReturnsTrue', () => {
 
 test('Standable_GroundOneMetreHigher_IsAskedWithStepUp', () => {
   // Arrange
-  const field = createField(createTown({ ground: (x, y, height) => (height >= 4 ? 4 : null) }).game);
+  const field = createField(createTown({ ground: (x, y, height: number) => (height >= 4 ? 4 : null) }).game);
 
   // Act
   const answers = [2.9, 3].map((height) => field.standable(0, 0, height));
@@ -229,7 +229,7 @@ test('Distance_TownWithSeveralHouses_IsAsBefore', () => {
 
 test('Distance_GoalUpstairs_UsesUpstairsGround', () => {
   // Arrange
-  const town = createTown({ ground: (x, y, height) => (height < 2 || x < 6 ? 0 : null) });
+  const town = createTown({ ground: (x: number, y, height: number) => (height < 2 || x < 6 ? 0 : null) });
   const field = createField(town.game);
   field.step(GOAL, 1);
   const below = field.distance(20, 0);

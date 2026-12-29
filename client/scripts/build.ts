@@ -18,13 +18,13 @@ const pack = (...files) => {
   return Buffer.concat([header, ...parts]);
 };
 
-const fill = (template, values) =>
-  template.replace(/\{\{([\w.]+)\}\}/g, (mark, name) => {
+const fill = (template: string, values) =>
+  template.replace(/\{\{([\w.]+)\}\}/g, (mark, name: string) => {
     if (!(name in values)) throw new Error(`Нечем заполнить ${mark}`);
     return values[name];
   });
 
-const minify = async (path, loader) => (await transform(read(path).toString('utf8'), { loader, minify: true, target: 'es2022' })).code.trim();
+const minify = async (path: string, loader: string) => (await transform(read(path).toString('utf8'), { loader, minify: true, target: 'es2022' })).code.trim();
 
 const city = !process.argv.includes('--stock');
 const [page, worker, styles, loader] = await Promise.all([

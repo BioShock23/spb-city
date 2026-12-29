@@ -30,7 +30,7 @@ const SHOP_KINDS = [
 ];
 
 /** место доски в атласе: одинаковые надписи рисуются один раз */
-const shopBoardSlot = ({ context, atlas }, boardCache, label, color, roll) => {
+const shopBoardSlot = ({ context, atlas }, boardCache, label: string, color: string, roll: number) => {
   const cached = boardCache.get(label + color);
   if (cached) {
     return cached;

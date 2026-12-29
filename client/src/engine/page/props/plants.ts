@@ -4,15 +4,15 @@ import { vectorLength } from '../../shared/math/vector-length.ts';
 import { forEachTrellisSection } from '../places/summer-garden.ts';
 
 /** кусты, изгородь, плющ и цветы из листовых карточек */
-export function buildPlantGeometry(plantKind) {
+export function buildPlantGeometry(plantKind: number) {
   let seed = 31 + plantKind * 61;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const positions = [];
-  const normals = [];
-  const colors = [];
-  const cardOffsets = [];
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colors: number[] = [];
+  const cardOffsets: number[] = [];
   const indices = [];
-  const addVertex = (position, normal, color, offset) => {
+  const addVertex = (position: Vector3, normal: Vector3, color: number[], offset: number[]) => {
     positions.push(position.x, position.y, position.z);
     normals.push(normal.x, normal.y, normal.z);
     colors.push(...color);
@@ -20,7 +20,7 @@ export function buildPlantGeometry(plantKind) {
     return positions.length / 3 - 1;
   };
   const randomVector = () => new Vector3(random() - 0.5, random() - 0.5, random() - 0.5);
-  const addLeafCard = (center, axisU, axisV, width, height, cardNormal, leafSeed, swayWeight = 1, shade = 1) => {
+  const addLeafCard = (center: Vector3, axisU: Vector3, axisV: Vector3, width: number, height: number, cardNormal: Vector3, leafSeed: number, swayWeight = 1, shade = 1) => {
     const corners = [
       [-1, -1],
       [1, -1],
@@ -42,8 +42,8 @@ export function buildPlantGeometry(plantKind) {
     indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
   };
   if (plantKind == 6) {
-    const addHedgeFace = (faceCorners, faceNormal) => {
-      const faceVertices = faceCorners.map((corner) =>
+    const addHedgeFace = (faceCorners: number[][], faceNormal: Vector3) => {
+      const faceVertices = faceCorners.map((corner: number[]) =>
         addVertex(new Vector3(...corner), faceNormal, [corner[0] * 2, corner[1] * 2, 0.35 + 0.5 * corner[1], 0], [0, 0, 0, 0]),
       );
       indices.push(faceVertices[0], faceVertices[1], faceVertices[2], faceVertices[0], faceVertices[2], faceVertices[3]);
@@ -159,7 +159,7 @@ export function buildPlantGeometry(plantKind) {
     }
   } else {
     const rim = [];
-    const moundPoint = (angle, radiusShare) =>
+    const moundPoint = (angle: number, radiusShare: number) =>
       new Vector3(Math.cos(angle) * 2.5 * radiusShare, 0.02 + 0.1 * (1 - radiusShare * radiusShare), Math.sin(angle) * 1.25 * radiusShare);
     const apex = addVertex(moundPoint(0, 0), new Vector3(0, 1, 0), [0, 0, 0.5, 0], [0, 0, 0, 0]);
     for (let rimSegment = 0; rimSegment < 13; rimSegment++) {
@@ -208,7 +208,7 @@ export function buildPlantGeometry(plantKind) {
   return geometry;
 }
 
-const positionHash = (x, y) => {
+const positionHash = (x: number, y: number) => {
   let h = (Math.imul(Math.round(x * 4), 374761393) + Math.imul(Math.round(y * 4), 668265263)) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -218,14 +218,14 @@ const positionHash = (x, y) => {
 export function scatterPlants({ city, tileIndex, originX, originY, tileSize, lawn: isLawn, trees, vases }) {
   const plants = [];
   const buildings = city.buildings;
-  const pushPlant = (kind, x, y, yaw, scale, seed) => plants.push(kind, x - originX, -(y - originY), yaw, scale, seed);
-  const isInTile = (x2, y2) => x2 >= originX && x2 < originX + tileSize && y2 >= originY && y2 < originY + tileSize;
+  const pushPlant = (kind: number, x: number, y: number, yaw: number, scale: number, seed: number) => plants.push(kind, x - originX, -(y - originY), yaw, scale, seed);
+  const isInTile = (x2: number, y2: number) => x2 >= originX && x2 < originX + tileSize && y2 >= originY && y2 < originY + tileSize;
   if (vases) {
     for (let i = 0; i < vases.length; i += 5) {
       pushPlant(9, vases[i] + originX, originY - vases[i + 1], vases[i + 4] * 6.28, vases[i + 2] + 0.06, vases[i + 4]);
     }
   }
-  forEachTrellisSection((hedgeX, hedgeY, hedgeYaw, hedgeScale) => {
+  forEachTrellisSection((hedgeX: number, hedgeY: number, hedgeYaw: number, hedgeScale: number) => {
     if (isInTile(hedgeX, hedgeY)) {
       pushPlant(6, hedgeX, hedgeY, hedgeYaw, hedgeScale, positionHash(hedgeX, hedgeY));
     }

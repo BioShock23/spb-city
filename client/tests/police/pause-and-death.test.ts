@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { createPoliceStand } from '../support/police-stand.ts';
 
-const attacked = async (options) => {
+const attacked = async (options?) => {
   const stand = await createPoliceStand(options);
   stand.attack('person');
   stand.runUntil(() => stand.alive().length > 0);

@@ -5,7 +5,7 @@ import { catRingXY, catRingXZ, mergeSkinnedParts } from './skinned-parts.ts';
 
 const white = [0, 0, 0, 0];
 
-const addBody = (addPart, isLowDetail, sides) => {
+const addBody = (addPart, isLowDetail, sides: number) => {
   addPart(
     (painter) =>
       painter.loft(
@@ -30,12 +30,12 @@ const addBody = (addPart, isLowDetail, sides) => {
         white,
         1,
       ),
-    (point) => [0, 1, clamp((point[2] + 0.09) / 0.14, 0, 1)],
-    (point) => [point[1] < 0.175 ? 1 : point[2] > 0.13 && point[1] < 0.25 ? 0.8 : 0, point[2] * 150],
+    (point: number[]) => [0, 1, clamp((point[2] + 0.09) / 0.14, 0, 1)],
+    (point: number[]) => [point[1] < 0.175 ? 1 : point[2] > 0.13 && point[1] < 0.25 ? 0.8 : 0, point[2] * 150],
   );
 };
 
-const addHeadAndEars = (addPart, isLowDetail, sides) => {
+const addHeadAndEars = (addPart, isLowDetail, sides: number) => {
   addPart(
     (painter) => {
       painter.loft(
@@ -78,7 +78,7 @@ const addHeadAndEars = (addPart, isLowDetail, sides) => {
       }
     },
     () => [2, 2, 0],
-    (point) => [point[2] > 0.238 || point[1] < 0.292 ? 0.95 : 0, point[1] * 210],
+    (point: number[]) => [point[2] > 0.238 || point[1] < 0.292 ? 0.95 : 0, point[1] * 210],
   );
 };
 
@@ -89,7 +89,7 @@ const addEyesAndNose = (addPart, isLowDetail) => {
         const eyeX = side * 0.024;
         const eyeY = 0.334;
         const eyeZ = 0.2512;
-        const addEyeQuad = (halfWidth, halfHeight, color, depth = 0) => {
+        const addEyeQuad = (halfWidth: number, halfHeight: number, color: number[], depth = 0) => {
           const corners = [
             [eyeX - halfWidth, eyeY - halfHeight * 0.8, eyeZ + depth - 0.001 * side * 0],
             [eyeX + halfWidth, eyeY - halfHeight, eyeZ + depth],
@@ -141,7 +141,7 @@ const addTail = (addPart, isLowDetail) => {
         white,
         1,
       ),
-    (point) => {
+    (point: number[]) => {
       const along = -point[2];
       return along < 0.25
         ? [0, 3, clamp((along - 0.185) / 0.03, 0, 1)]
@@ -149,7 +149,7 @@ const addTail = (addPart, isLowDetail) => {
           ? [3, 4, clamp((along - 0.26) / 0.05, 0, 1)]
           : [4, 5, clamp((along - 0.34) / 0.05, 0, 1)];
     },
-    (point) => [point[2] < -0.43 ? 0.4 : 0, point[2] * 170],
+    (point: number[]) => [point[2] < -0.43 ? 0.4 : 0, point[2] * 170],
   );
 };
 
@@ -187,17 +187,17 @@ const addLegs = (addPart, isLowDetail) => {
           ),
           white,
         ),
-      (point) =>
+      (point: number[]) =>
         point[1] > 0.14
           ? [catJointParents[joint], joint, clamp((0.24 - point[1]) / 0.05, 0, 1)]
           : [joint, joint + 1, clamp((0.135 - point[1]) / 0.06, 0, 1)],
-      (point) => [point[1] < 0.035 ? 1 : point[1] < 0.1 ? 0.35 : 0, point[1] * 150],
+      (point: number[]) => [point[1] < 0.035 ? 1 : point[1] < 0.1 ? 0.35 : 0, point[1] * 150],
     );
   }
 };
 
 /** модель кота из лофтов с весами костей */
-export function createCatGeometry(toGeometry, isLowDetail) {
+export function createCatGeometry(toGeometry, isLowDetail?) {
   const parts = [];
   const addPart = (draw, skinOf, markOf) => parts.push([toGeometry(draw), skinOf, markOf]);
   const sides = isLowDetail ? 5 : 8;

@@ -7,7 +7,7 @@ import { clampUnit, lerp, wrapDegrees } from '../../shared/math/scalar.ts';
 
 const DUMSKAYA_ANGLE = 31.6 * DEGREE;
 
-export const dumskayaPoint = (along, across) => ({
+export const dumskayaPoint = (along, across: number) => ({
   x: 684.55 + Math.sin(DUMSKAYA_ANGLE) * along + Math.cos(DUMSKAYA_ANGLE) * across,
   y: -645.9 + Math.cos(DUMSKAYA_ANGLE) * along - Math.sin(DUMSKAYA_ANGLE) * across,
 });
@@ -18,21 +18,21 @@ export const DUMSKAYA_OPPOSITE_YAW = 301.6;
 
 export const dumskayaScenes = [];
 
-export const dodgePlayerZ = (walker, x, z, playerX, playerZ, dt) => {
+export const dodgePlayerZ = (walker, x: number, z: number, playerX: number, playerZ: number, dt: number) => {
   const proximity = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - playerX) / 4.5));
   const dodgedZ = playerZ > 2.3 ? Math.max(0.8, Math.min(z, playerZ - 1.9 * proximity)) : Math.max(z, playerZ + 1.9 * proximity);
   const offset = playerZ > -1 && playerZ < 6 && proximity > 0 ? dodgedZ - z : 0;
   return z + (walker.dodgeOffset = (walker.dodgeOffset || 0) + (offset - (walker.dodgeOffset || 0)) * Math.min(1, dt * 3.5));
 };
 
-const hashNoise = (seed) => {
+const hashNoise = (seed: number) => {
   const wave = Math.sin(seed * 91.7 + 2.3) * 43758.5;
   return wave - Math.floor(wave);
 };
 
-export const headingTo = (fromX, fromZ, toX, toZ) => Math.atan2(toX - fromX, toZ - fromZ) / DEGREE;
+export const headingTo = (fromX: number, fromZ: number, toX: number, toZ: number) => Math.atan2(toX - fromX, toZ - fromZ) / DEGREE;
 
-export const isPlayerWithin = (scene, radius) =>
+export const isPlayerWithin = (scene, radius: number) =>
   vectorLength(scene.description.x - scene.player.x, scene.description.y - scene.player.y) < radius;
 
 const maleLooks = [
@@ -97,7 +97,7 @@ export const skinTones = ['#e6b794', '#d9a27c', '#edc3a4', '#c98f6c'];
 
 const hairColors = ['#2a1a12', '#5a3a1e', '#8a6a3a', '#1a1614'];
 
-export const randomLook = (seed, isWoman) => ({
+export const randomLook = (seed: number, isWoman) => ({
   skin: skinTones[seed % 4],
   hair: hairColors[(seed * 3 + 1) % 4],
   height: isWoman ? 1.62 + 0.08 * hashNoise(seed) : 1.72 + 0.14 * hashNoise(seed + 9),
@@ -139,7 +139,7 @@ const beckonGrip = {
   elbowDirection: [-0.8, -0.8, -0.2],
 };
 
-export const idleSwayPose = (time, seed) => ({
+export const idleSwayPose = (time: number, seed: number) => ({
   ...namedPoses.relax,
   head: [0, 12 * Math.sin(time * 0.7 + seed), 3 * Math.sin(time * 0.5 + seed)],
   torso: [2, 4 * Math.sin(time * 0.4 + seed * 2), 2 * Math.sin(time * 0.9 + seed)],
@@ -651,8 +651,8 @@ const dumskayaBars = [
 ];
 
 /** рисует витрину бара с полками и посетителями */
-const barWindowTexture = (scene, seed, tintColor) =>
-  scene.paintTexture(250, 190, (ctx, width, height) => {
+const barWindowTexture = (scene, seed: number, tintColor: number) =>
+  scene.paintTexture(250, 190, (ctx, width: number, height) => {
     const glow = ctx.createLinearGradient(0, 0, 0, height);
     glow.addColorStop(0, '#5a2c12');
     glow.addColorStop(0.55, '#d8862c');
@@ -924,7 +924,7 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
       let barkerTime = timeShift * 3;
       let heading = 0;
       return {
-        tick(time, dt) {
+        tick(time: number, dt) {
           if (time >= 0 || dt) {
             barkerTime += dt || 0;
           }
@@ -985,7 +985,7 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
   });
 });
 
-export const pingPong = (travel, from, to) => {
+export const pingPong = (travel: number, from: number, to: number) => {
   const span = to - from;
   const wrapped = ((travel % (2 * span)) + 2 * span) % (2 * span);
   return wrapped < span ? [from + wrapped, 1] : [to - (wrapped - span), -1];
@@ -1194,7 +1194,7 @@ dumskayaScenes.push({
     );
     let crowdTime = 0;
     const walkers = [...revellers, ...rushers];
-    const moveWalker = (walker, x, z, targetHeading, dt, turnRate) => {
+    const moveWalker = (walker, x: number, z: number, targetHeading: number, dt: number, turnRate: number) => {
       const previousX = walker.x ?? x;
       const previousZ = walker.previousZ ?? z;
       const movedX = x - previousX;
@@ -1204,7 +1204,7 @@ dumskayaScenes.push({
       return movedX;
     };
     return {
-      tick(time, dt) {
+      tick(time: number, dt: number) {
         dt = dt || 0;
         if (time < 0 && !isPlayerWithin(scene, 150) && crowdTime > 0) {
           return;
@@ -1368,7 +1368,7 @@ dumskayaScenes.push({
             roll: 2 * sway,
           });
         });
-        const sayPhrase = (speech, speaker, from, to, period, shift = 0) => {
+        const sayPhrase = (speech, speaker, from: number, to: number, period: number, shift = 0) => {
           const headPos = speaker.head();
           const distance = vectorLength(headPos.x - playerX, headPos.z - playerZ);
           speech.show(

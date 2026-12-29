@@ -16,5 +16,5 @@ const ALLOWED = {
 };
 
 /** Можно ли действие в этом режиме игрока. Без режима отвечает, бывает ли оно в бою вообще. */
-export const isAllowed = (action, mode) =>
+export const isAllowed = (action, mode?) =>
   Object.hasOwn(ALLOWED, action) && (ALLOWED[action] === ANYWHERE || mode === undefined || ALLOWED[action].includes(mode));

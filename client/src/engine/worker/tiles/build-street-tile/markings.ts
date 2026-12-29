@@ -20,17 +20,17 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
     roads, junction:workerCityState.isInTunnel, crossings, tracks,
     // Generate the same site in every overlapping tile. No tile-local
     // obstacles or ordering decisions until after world-space arbitration.
-    blocked:(east,north,height) => {
+    blocked:(east: number,north: number,height: number) => {
       const owner=tileIndexAt(east,north);
       return owner<0 || height>.3 || roadCtl.onRoad(workerCityState.roadsByTileWorkerCity.get(owner),east,north,height);
     },
-    emit(key,x,y,height,yaw,phase,options) {
+    emit(key: string,x,y: number,height,yaw: number,phase,options) {
       const site={key,x,y,height,yaw,phase};
       if (!options.length) poles.push({...site,options});
       options.push(site);
       return false;
     },
-    curb(x,y,h,dx,dy,pad,half) {
+    curb(x: number,y: number,h: number,dx: number,dy: number,pad: number,half: number) {
       if (h>.1 || !isInTile(x,y)) return [-half,half];
       return onSidewalk.span(x-originX,y-originY,dx,dy,pad,half,TILE_SIZE);
     },
@@ -39,7 +39,7 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
         if (!isInTile(...anchor)) return;
       } else if (!isInTile(points[0][0],points[0][1])) return;
       const solid = divider === 'solid';
-      const indices = points.map(([east,north,h],j) => {
+      const indices = points.map(([east,north,h],j: number) => {
         const height = road.z && road.isBridge && !(road.peakHeight>2.7) && ceiling ? ceiling(east,north,h) : h;
         if (across) return decals.addVertex(east-originX,height+(road.z ? .15 : .1),originY-north,61,0,1,0,255,255,255,yellow,across[j]);
         // One extra step of the 5 cm vertex grid above the road decal.

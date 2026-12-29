@@ -2,7 +2,7 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 
 /** кольца воды вокруг игрока, чем дальше, тем крупнее */
-export const buildSeaGeometry = (segments) => {
+export const buildSeaGeometry = (segments: number) => {
   const positions = [0, 0.4, 0];
   const indices = [];
   const radii = [0.5];

@@ -18,7 +18,7 @@ export const openTramDoorZones = (trams) =>
     });
 
 /** где будет кортеж на ближайших метрах маршрута */
-const motorcadePointsNear = (cars, tram, range) => {
+const motorcadePointsNear = (cars, tram, range: number) => {
   const motorcadePoints = [];
   for (const car of cars) {
     if (car.convoyPlace !== undefined && vectorLength(car.x - tram.x, car.y - tram.y) < 110) {

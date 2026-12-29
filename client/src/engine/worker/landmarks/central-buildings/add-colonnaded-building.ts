@@ -70,7 +70,7 @@ export function addColonnadedBuilding(mesh) {
     ],
     {
       ...mainStyle,
-      skip: (distance, bayIndex, bayCount) => bayIndex == 0 || bayIndex == bayCount - 1,
+      skip: (distance, bayIndex: number, bayCount: number) => bayIndex == 0 || bayIndex == bayCount - 1,
     },
   );
   const facadeLength = mainFacade.totalLength;

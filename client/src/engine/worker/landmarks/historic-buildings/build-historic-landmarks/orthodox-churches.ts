@@ -4,7 +4,7 @@ import { addChurchWindow, churchGold, plinthGranite, whiteStone } from '../kit.t
 import { orthodoxChurches } from '../orthodox-churches.ts';
 
 /** ярусная колокольня сбоку от входа */
-const addTieredBellTower = (mesh, side, bodyLength, width, church) => {
+const addTieredBellTower = (mesh, side: number, bodyLength, width, church) => {
   const x = -bodyLength / 2 + 5.4;
   const z = side * (width / 2 - 9.6);
   let y = 0;

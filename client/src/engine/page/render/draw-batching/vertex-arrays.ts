@@ -2,7 +2,7 @@
 const hasUploadCallback = (attribute) => Object.hasOwn(attribute, 'onUploadCallback');
 
 /** последние два набора лежат прямо в состоянии меша: почти всегда нужен один из них */
-const findVertexArray = (meshState, programId) => {
+const findVertexArray = (meshState, programId: number) => {
   if (meshState.lastProgramId === programId) {
     return meshState.lastVertexArray;
   }
@@ -69,7 +69,7 @@ export function createVertexArrays(gl) {
     meshState.lastProgramId = meshState.previousProgramId = -1;
     return vertexArray;
   };
-  const syncBuffers = (mesh, geometry, programId) => {
+  const syncBuffers = (mesh, geometry, programId: number) => {
     const vertexArray = findVertexArray(mesh.userData, programId);
     if (!vertexArray || vertexArray.x !== geometry.index || (vertexArray.x && vertexArray.indexVersion !== vertexArray.x.version)) {
       return null;

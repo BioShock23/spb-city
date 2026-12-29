@@ -6,10 +6,10 @@ export function splitRingsByCover(building) {
     return { splitRings: rings, coverFlags: null };
   }
   const coverFlags = [];
-  const splitRings = rings.map((ring, ringIndex) => {
+  const splitRings = rings.map((ring, ringIndex: number) => {
     const points = [];
     const flags = [];
-    edgeCover[ringIndex].forEach((spans, edge) => {
+    edgeCover[ringIndex].forEach((spans, edge: number) => {
       const i = edge * 2;
       const j = (i + 2) % ring.length;
       for (const [from, , covered] of spans) {

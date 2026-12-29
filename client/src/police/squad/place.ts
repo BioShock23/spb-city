@@ -7,7 +7,7 @@ const NAVY = { top: '#1b2743', pants: '#141a2b', belt: '#0b0c0f', hat: 'police',
 const LOOKS = [{ height: 1.82, fat: 0.35 }, { height: 1.72, skin: '#e0b592' }, { height: 1.77, hair: '#6a4a2a' }, { height: 1.69, isFemale: 1, hair: '#7a5530' }, { height: 1.88 }];
 const BLACK = [0.016, 0.016, 0.019, 0.1];
 
-const drawLabel = (canvas, width) => {
+const drawLabel = (canvas, width: number) => {
   Object.assign(canvas, { fillStyle: '#10182e', font: '800 46px Arial', textAlign: 'center' });
   canvas.fillText('ПОЛИЦИЯ', width / 2, 48, width - 8);
 };
@@ -17,7 +17,7 @@ const drawGun = (part) => {
   part.box(0, -0.012, 0.0, 0.028, 0.045, 0.11, BLACK);
 };
 
-const buildSquad = (slots) => (scene) => {
+const buildSquad = (slots: number) => (scene) => {
   const label = scene.paintTexture(256, 64, drawLabel);
   for (let i = 0; i < slots; i++) {
     const look = LOOKS[i % LOOKS.length];

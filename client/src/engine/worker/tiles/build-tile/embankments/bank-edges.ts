@@ -4,12 +4,12 @@ import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { workerCityState } from '../../worker-city.ts';
 
 /** края берега без набережной короче семи метров: их не строят */
-export const findShortGaps = (pond, originX, originY) => {
-  const isOnTileBorder = (x, y) => x - originX < 0.3 || y - originY < 0.3 || originX + TILE_SIZE - x < 0.3 || originY + TILE_SIZE - y < 0.3;
+export const findShortGaps = (pond, originX: number, originY: number) => {
+  const isOnTileBorder = (x: number, y: number) => x - originX < 0.3 || y - originY < 0.3 || originX + TILE_SIZE - x < 0.3 || originY + TILE_SIZE - y < 0.3;
   const points = pond.outline;
   const pointCount = points.length / 2;
   const gapEdges = new Set();
-  const isOpenEdge = (i) => {
+  const isOpenEdge = (i: number) => {
     const bankKind = pond.bankKinds[(i + pointCount) % pointCount];
     return !bankKind || bankKind == 4;
   };
@@ -34,7 +34,7 @@ export const findShortGaps = (pond, originX, originY) => {
 };
 
 /** куски края берега между мостами */
-export const clipBankByBridges = (points, bankKinds, edge, edgeLength, tile) => {
+export const clipBankByBridges = (points, bankKinds, edge: number, edgeLength: number, tile: number) => {
   const pointCount = points.length / 2;
   const next = (edge + 1) % pointCount;
   const ax = points[edge * 2];
@@ -77,7 +77,7 @@ export const clipBankByBridges = (points, bankKinds, edge, edgeLength, tile) => 
     return [[0, edgeLength]];
   }
   cuts.sort((a, b) => a[0] - b[0]);
-  const isOpenEdge = (i) => {
+  const isOpenEdge = (i: number) => {
     const bankKind = bankKinds[(i + pointCount) % pointCount];
     return !bankKind || bankKind == 4;
   };

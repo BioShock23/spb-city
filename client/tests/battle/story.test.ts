@@ -32,7 +32,7 @@ const createStand = () => {
   });
   const link = { ready: true, vote: (ready) => log.votes.push(ready), again: () => log.again++ };
   const marks = [{ id: RIVAL, x: 30, y: 0, mode: 'walk' }];
-  const peers = { marks: () => marks, name: (id) => (id === RIVAL ? 'Боря' : 'Ты') };
+  const peers = { marks: () => marks, name: (id: number) => (id === RIVAL ? 'Боря' : 'Ты') };
   const round = createRound();
   const health = { state: { cause: '' }, reset: () => log.resets++ };
   const story = startStory(game, { round, net: { link, peers }, now: clock.now, weapon: { reset: () => log.resets++ }, health });

@@ -2,7 +2,7 @@
 export const GILT_COLOR = [202, 146, 46];
 
 /** брусок на стене с выбором видимых граней */
-export const addWallSlab = (builder, x, y, width, height, back, front, color, material = 15, faces = 7) => {
+export const addWallSlab = (builder, x: number, y: number, width: number, height: number, back: number, front: number, color: number, material = 15, faces = 7) => {
   if (builder.indices.farIndices && !builder.indices.isMuted && !builder.isOutOfRange) {
     if (Math.max(width, height) < 1.2 || (Math.min(width, height) < 0.35 && Math.max(width, height) < 5)) {
       builder.mute(() => addWallSlab(builder, x, y, width, height, back, front, color, material, faces));
@@ -17,7 +17,7 @@ export const addWallSlab = (builder, x, y, width, height, back, front, color, ma
   const left = x - width / 2;
   const right = x + width / 2;
   const topY = y + height;
-  const vertex = (x, y, z, nx, ny, nz, u, v) => builder.addVertex(x, y, z, nx, ny, nz, material, color, u, v);
+  const vertex = (x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number) => builder.addVertex(x, y, z, nx, ny, nz, material, color, u, v);
   if (!(faces & 8)) {
     builder.addQuad(
       vertex(left, y, front, 0, 0, 1, left, y),
@@ -59,7 +59,7 @@ export const addWallSlab = (builder, x, y, width, height, back, front, color, ma
 };
 
 /** плоский выпуклый многоугольник, лицом вперёд */
-export const addFlatPolygon = (builder, outline, z, color, material = 15, uvSize, alpha) => {
+export const addFlatPolygon = (builder, outline, z: number, color: number, material = 15, uvSize?, alpha?) => {
   let minX = 1000000000;
   let minY = 1000000000;
   let maxX = -1000000000;
@@ -111,7 +111,7 @@ const GILT_EMBLEM_OUTLINE = [
 ];
 
 /** выпуклый овальный медальон или золотая эмблема */
-export const addMedallion = (builder, x, y, z, radiusX, radiusY, color = GILT_COLOR, bulge = 0.1, segments = 10) => {
+export const addMedallion = (builder, x: number, y: number, z: number, radiusX: number, radiusY: number, color = GILT_COLOR, bulge = 0.1, segments = 10) => {
   if (builder.indices.farIndices && !builder.indices.isMuted && !builder.isOutOfRange && radiusX < 0.9) {
     builder.mute(() => addMedallion(builder, x, y, z, radiusX, radiusY, color, bulge, segments));
     return;

@@ -479,10 +479,10 @@ export const fontanScene = {
     const hotWaterBubble = createThoughtSign(stage, 'Горячую бы!', 2.1);
     stage.solid(0, 0, 1.9);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 31);
         const clock = clampNonNegative(time);
-        const burst = (elapsed) => (elapsed < 0 ? 0 : 4.6 * (1 - Math.exp(-elapsed * 3.4) * Math.cos(elapsed * 5)));
+        const burst = (elapsed: number) => (elapsed < 0 ? 0 : 4.6 * (1 - Math.exp(-elapsed * 3.4) * Math.cos(elapsed * 5)));
         const shutOff = smoothStepPose(clock, 20, 21.2);
         const jetHeight = clock < 21.6 ? burst(clock - 3) * (1 - shutOff * 0.93) : 0.32 + burst(clock - 23.6) * (clock > 23.6 ? 1 : 0);
         const finalShut = smoothStepPose(clock, 28.6, 30.2);
@@ -594,7 +594,7 @@ export const fontanScene = {
               : HIDDEN_PLACE,
           );
         });
-        const makeWheelGrip = (angle, side) => {
+        const makeWheelGrip = (angle: number, side: number) => {
           const cos = Math.cos(angle * DEGREE);
           const sin = Math.sin(angle * DEGREE);
           return handPoses.grip(

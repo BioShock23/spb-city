@@ -58,7 +58,7 @@ export const paradScene = {
         }
       },
     );
-    const atPorch = (x, y, z) => ({
+    const atPorch = (x: number, y: number, z: number) => ({
       x: 0.9 + x * Math.cos(-7.9 * DEGREE) - z * Math.sin(-7.9 * DEGREE),
       y,
       z: -6.35 + x * Math.sin(-7.9 * DEGREE) + z * Math.cos(-7.9 * DEGREE),
@@ -218,7 +218,7 @@ export const paradScene = {
     const paradnayaBubble = createThoughtSign(stage, 'У парадной…', 2.2);
     const satisfiedBubble = createThoughtSign(stage, 'То-то же', 1.8);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 22);
         const elapsed = Math.max(0, time);
         const doorOpen = rampUpDown(elapsed, 3.4, 3.8, 5, 5.4) + rampUpDown(elapsed, 15.6, 16.2, 17.6, 18.2);

@@ -45,7 +45,7 @@ export function scatterSidewalkFurniture({
           if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
             continue;
           }
-          const claimAt = (offset, radius) => {
+          const claimAt = (offset: number, radius: number) => {
             const spotX = x + normalX * (road.w / 2 + offset);
             const spotY = y + normalY * (road.w / 2 + offset);
             return (
@@ -60,7 +60,7 @@ export function scatterSidewalkFurniture({
               claimSpot(spotX, spotY, radius) && [spotX - originX, spotY - originY, 0.16]
             );
           };
-          const claimDeepest = (radius, minOffset = 3.3) => {
+          const claimDeepest = (radius: number, minOffset = 3.3) => {
             for (let offset = 11; offset >= minOffset + radius * 0.75; offset -= 0.8) {
               const spot = claimAt(offset, radius);
               if (spot) {
@@ -110,7 +110,7 @@ export function scatterSidewalkFurniture({
           const secondShift = 6.2;
           const secondRoll = hash(road.index * 41 + i, along * 5 + side * 3);
           if (along + secondShift < segmentLength) {
-            const claimShifted = (offset, radius) => {
+            const claimShifted = (offset: number, radius: number) => {
               const spotX = x + dirX * secondShift + normalX * (road.w / 2 + offset);
               const spotY = y + dirY * secondShift + normalY * (road.w / 2 + offset);
               return (

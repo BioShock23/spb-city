@@ -23,7 +23,7 @@ export const groundHeightState = {
 };
 
 /** точка внутри контура воды, за городом берётся край */
-export function isWaterAt(x, y) {
+export function isWaterAt(x: number, y: number) {
   if (distanceOutsideCity(x, y) >= 0) {
     x = clamp(x, CITY_MIN_X + 1, CITY_MIN_X + TILE_COLUMNS * TILE_SIZE - 1);
     y = clamp(y, CITY_MIN_Y + 1, CITY_MIN_Y + TILE_ROWS * TILE_SIZE - 1);
@@ -54,7 +54,7 @@ export const roadsByTile = new Map();
 groundHeightState.isInsidePier = () => false;
 
 /** высота полотна моста под точкой, минус 9 если нет */
-export function roadDeckHeightAt(x, y, maxHeight) {
+export function roadDeckHeightAt(x: number, y: number, maxHeight: number) {
   let highest = -9;
   for (const road of elevatedRoadsByTile.get(tileIndexAt(x, y)) || []) {
     if (road.nameIndex && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nameIndex - 1] == 'Дворцовый мост') {
@@ -93,7 +93,7 @@ export function roadDeckHeightAt(x, y, maxHeight) {
 }
 
 let surfaceCity, vehicleSurface;
-export function vehicleGroundAt(x, y, maxHeight) {
+export function vehicleGroundAt(x: number, y: number, maxHeight: number) {
   const city = tileStreamingState.city;
   if (!cityEnabled || !city) return groundHeightAt(x, y, maxHeight);
   if (city !== surfaceCity) {
@@ -104,13 +104,13 @@ export function vehicleGroundAt(x, y, maxHeight) {
     groundHeightState.bridgeRaise > .02 ? groundHeightState.palaceBridge : null);
 }
 
-export function groundHeightAt(x, y, maxHeight) {
+export function groundHeightAt(x: number, y: number, maxHeight: number) {
   const deckHeight = roadDeckHeightAt(x, y, maxHeight);
   return isWaterAt(x, y) ? (deckHeight > -9 ? deckHeight : null) : Math.max(deckHeight, 0.15);
 }
 
 /** попадает ли точка моста на соседнюю дорогу той же высоты */
-export function isOnAnotherRoad(ownRoad, x, y, height, directionX, directionY) {
+export function isOnAnotherRoad(ownRoad, x: number, y: number, height: number, directionX: number, directionY: number) {
   for (const road of elevatedRoadsByTile.get(tileIndexAt(x, y)) || []) {
     if (road === ownRoad || road.roadClass > 4) {
       continue;
@@ -139,7 +139,7 @@ export function isOnAnotherRoad(ownRoad, x, y, height, directionX, directionY) {
 const roadsNearCache = new Map();
 
 /** дороги в плитках вокруг точки */
-export const roadsNear = (x, y, tileRadius) => {
+export const roadsNear = (x: number, y: number, tileRadius: number) => {
   const key = (Math.floor((x - CITY_MIN_X) / TILE_SIZE) * 10000 + Math.floor((y - CITY_MIN_Y) / TILE_SIZE)) * 2 + tileRadius;
   let roads = roadsNearCache.get(key);
   if (roads) {
@@ -160,7 +160,7 @@ export const roadsNear = (x, y, tileRadius) => {
 };
 
 /** название ближайшей улицы */
-export function streetNameAt(x, y, maxDistance = 45) {
+export function streetNameAt(x: number, y: number, maxDistance = 45) {
   let nearest = maxDistance;
   let nameIndex = 0;
   for (const road of roadsNear(x, y, 0)) {
@@ -183,7 +183,7 @@ export function streetNameAt(x, y, maxDistance = 45) {
 }
 
 /** адрес и название дома, на который смотрит игрок */
-export function addressInFront(x, y) {
+export function addressInFront(x: number, y: number) {
   const buildings = tileStreamingState.city.buildings;
   const lookX = Math.sin(player.yaw);
   const lookY = Math.cos(player.yaw);
@@ -238,7 +238,7 @@ export function addressInFront(x, y) {
 const distanceToPalaceBridge = () => vectorLength(player.x + 430, player.y - 240);
 
 /** разводит или сводит мост, пешехода с моста убирает на берег */
-export function raisePalaceBridge(isRaised) {
+export function raisePalaceBridge(isRaised: boolean) {
   groundHeightState.isBridgeRaisedByPlayers = isRaised;
   if (isRaised == !!groundHeightState.bridgeRaiseGoal) {
     return;
@@ -277,7 +277,7 @@ export function togglePalaceBridge() {
 export const bridgeLeaves = [];
 
 /** поворачивает створки Дворцового моста и сообщает подсветке их положение */
-export function stepPalaceBridge(dt) {
+export function stepPalaceBridge(dt: number) {
   if (!groundHeightState.palaceBridge) {
     return;
   }

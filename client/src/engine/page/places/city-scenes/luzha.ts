@@ -241,7 +241,7 @@ export const luzhaScene = {
     const metroBubble = createThoughtSign(scene, 'Там метро!', 2.2);
     const dryBubble = createThoughtSign(scene, 'Пишем: сухо', 2.1);
     return {
-      tick(sceneTime, dt) {
+      tick(sceneTime: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
         sceneTime = loopTime(sceneTime, 27);
         const time = Math.max(0, sceneTime);

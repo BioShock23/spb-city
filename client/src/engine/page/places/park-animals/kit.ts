@@ -15,12 +15,12 @@ export const {
   random: parkRandom,
 } = Math;
 
-export const wrapAngle = (angle) => parkAtan2(parkSin(angle), parkCos(angle));
+export const wrapAngle = (angle: number) => parkAtan2(parkSin(angle), parkCos(angle));
 
-export const lookAngleTo = (animal, target, limit) =>
+export const lookAngleTo = (animal, target, limit: number) =>
   clamp(wrapAngle(parkAtan2(target.x - animal.x, -(target.y - animal.y)) - animal.yaw), -limit, limit);
 
-export const easeAnimalPose = (animal, dt, rate, ...targets) => {
+export const easeAnimalPose = (animal, dt: number, rate: number, ...targets: number[]) => {
   const blend = parkMin(1, dt * rate);
   for (let i = 0; i < 6; i++) {
     animal.poseAngles[i] += (targets[i] - animal.poseAngles[i]) * blend;

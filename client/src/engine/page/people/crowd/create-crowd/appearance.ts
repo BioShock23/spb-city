@@ -20,7 +20,7 @@ const wearCodes = {
 
 const totalTypeWeight = pedestrianTypes.reduce((sum, type) => sum + type.w, 0);
 
-const parseHexColor = (hex) => parseInt(hex.slice(1), 16);
+const parseHexColor = (hex: string) => parseInt(hex.slice(1), 16);
 
 /** кто занят делом и не отвлекается на телефон */
 const busyTypes = {
@@ -34,7 +34,7 @@ const busyTypes = {
 };
 
 /** случайное число человека: одно и то же при каждом вызове с этой солью */
-const personRandom = (person) => (salt) => {
+const personRandom = (person) => (salt: number) => {
   const hash = Math.sin(person.seed * 977.1 + salt * 37.7) * 43758.5453;
   return hash - Math.floor(hash);
 };
@@ -68,7 +68,7 @@ const pickTypeIndex = (person, random, getNight) => {
   return typeIndex;
 };
 
-const partBit = (partName) => 1 << accessoryOptionIds[partName];
+const partBit = (partName: string) => 1 << accessoryOptionIds[partName];
 
 const pickPartMask = (person, outfit, random) => {
   let partMask = 0;
@@ -123,7 +123,7 @@ const packClothing = (outfit) =>
       (outfit.skirtc && !outfit.coat ? 8 : 0));
 
 /** внешность прохожего: тип, рост, вещи, цвета, походка. Зависит только от его seed и сезона */
-export function describePerson(person, winterFlag, getNight) {
+export function describePerson(person, winterFlag: number, getNight) {
   const random = personRandom(person);
   if (person.typeIndex === undefined) {
     person.typeIndex = person.ice ? pedestrianTypeByName.fisher : pickTypeIndex(person, random, getNight);

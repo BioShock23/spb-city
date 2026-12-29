@@ -28,11 +28,11 @@ const setUp = () => {
     const [floor, walls] = kit.meshes.map((mesh) => instancesOf(mesh).map(spot));
     return { floor, walls };
   };
-  const wait = (seconds) => (game.sharedUniforms.uTime.value += seconds);
+  const wait = (seconds: number) => (game.sharedUniforms.uTime.value += seconds);
   return { game, pools, kit, visible, wait };
 };
 
-const near = (actual, expected, gap = 1e-4) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
+const near = (actual: number, expected: number, gap = 1e-4) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
 test('Add_WithoutNormal_LiesOnFloor', () => {
   // Arrange

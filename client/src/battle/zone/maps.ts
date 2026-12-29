@@ -6,7 +6,7 @@ const NEXT = '#fff';
 const OUTSIDE = 'rgba(38,120,220,.27)';
 const WHOLE = Math.PI * 2;
 
-const ring = (canvas, [x, y], radius, { color, width, dash = [] }) => {
+const ring = (canvas, [x, y]: number[], radius: number, { color, width, dash = [] }) => {
   canvas.beginPath();
   canvas.arc(x, y, radius, 0, WHOLE);
   canvas.setLineDash(dash);
@@ -15,7 +15,7 @@ const ring = (canvas, [x, y], radius, { color, width, dash = [] }) => {
   canvas.setLineDash([]);
 };
 
-const line = (canvas, from, to, { color, width, dash = [] }) => {
+const line = (canvas, from: number[], to: number[], { color, width, dash = [] }) => {
   canvas.beginPath();
   canvas.moveTo(...from);
   canvas.lineTo(...to);
@@ -25,7 +25,7 @@ const line = (canvas, from, to, { color, width, dash = [] }) => {
   canvas.setLineDash([]);
 };
 
-const shadeOutside = (canvas, [x, y], radius, [left, top, width, height]) => {
+const shadeOutside = (canvas, [x, y]: number[], radius: number, [left, top, width, height]) => {
   canvas.beginPath();
   canvas.rect(left, top, width, height);
   canvas.arc(x, y, radius, 0, WHOLE, true);
@@ -34,7 +34,7 @@ const shadeOutside = (canvas, [x, y], radius, [left, top, width, height]) => {
 };
 
 /** Переводит место в городе в точку миникарты без прижимания к краю: круг больше самой миникарты. */
-export const createMiniPlace = (player, scale) => {
+export const createMiniPlace = (player, scale: number) => {
   const [s, c] = [Math.sin(player.yaw), Math.cos(player.yaw)];
   return ({ x, y }) => {
     const [dx, dy] = [(x - player.x) * scale, (player.y - y) * scale];
@@ -42,7 +42,7 @@ export const createMiniPlace = (player, scale) => {
   };
 };
 
-export const drawMini = (canvas, { player, circle, next, outside }, scale, edge) => {
+export const drawMini = (canvas, { player, circle, next, outside }, scale: number, edge: number) => {
   const place = createMiniPlace(player, scale);
   const reach = edge * 1.6;
   canvas.save();
@@ -53,7 +53,7 @@ export const drawMini = (canvas, { player, circle, next, outside }, scale, edge)
   canvas.restore();
 };
 
-const drawPlaneMark = (canvas, [x, y], yaw, size) => {
+const drawPlaneMark = (canvas, [x, y], yaw, size: number) => {
   canvas.save();
   canvas.translate(x, y);
   canvas.rotate(yaw);

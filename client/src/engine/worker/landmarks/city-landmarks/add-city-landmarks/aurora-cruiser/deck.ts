@@ -2,7 +2,7 @@
 import { fittingsDark, portholeColor, shipGrey } from './kit.ts';
 
 /** шлюпки на шлюпбалках */
-export const addBoats = (mesh, side) => {
+export const addBoats = (mesh, side: number) => {
   for (const boatX of [-14, -3, 7.5, 17]) {
     mesh.tube(
       [
@@ -27,7 +27,7 @@ export const addBoats = (mesh, side) => {
 };
 
 /** раструбы вентиляции */
-export const addVents = (mesh, side) => {
+export const addVents = (mesh, side: number) => {
   for (const ventX of [25, -23.5, -18, 1.2]) {
     mesh
       .lathe(
@@ -50,7 +50,7 @@ export const addVents = (mesh, side) => {
 };
 
 /** шпиль и якорь на носу */
-export const addAnchor = (mesh, side) => {
+export const addAnchor = (mesh, side: number) => {
   mesh
     .lathe(
       54,

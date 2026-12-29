@@ -3,22 +3,22 @@ import { pedestalGranite } from '../kit.ts';
 
 /** вантовые мосты: два на ЗСД и Обуховский */
 export function addCableStayedBridges(mesh) {
-  const makeDeckProfile = (endHeight, rise, rampLength) => (x) => {
+  const makeDeckProfile = (endHeight: number, rise: number, rampLength: number) => (x: number) => {
     const share = Math.min(1, Math.max(0, (Math.abs(x) - 200) / rampLength));
     return endHeight + rise * (1 - share * share * (3 - 2 * share));
   };
   const pylonWhite = [226, 229, 232];
   const cableGrey = [206, 212, 218];
   const beaconRed = [255, 40, 30];
-  const addPylonLeg = (x1, y1, z1, x2, y2, z2, bottomWidth, bottomDepth, topWidth, topDepth, color = pylonWhite) =>
+  const addPylonLeg = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, bottomWidth: number, bottomDepth: number, topWidth: number, topDepth: number, color = pylonWhite) =>
     mesh.beam(x1, y1, z1, x2, y2, z2, bottomWidth, bottomDepth, topWidth, topDepth, 15, color);
-  const addCable = (x1, y1, z1, x2, y2, z2) => mesh.bar(x1, y1, z1, x2, y2, z2, 0.13, 17, cableGrey);
+  const addCable = (x1: number, y1: number, z1: number, x2: number, y2: number, z2: number) => mesh.bar(x1, y1, z1, x2, y2, z2, 0.13, 17, cableGrey);
   {
     mesh.at(-5856.5, -2175.5, -95.8);
     const deckHeight = makeDeckProfile(9, 28, 930);
     for (const side of [1, -1]) {
       const pylonX = side * 160;
-      const legX = (y) => pylonX - side * (y - deckHeight(160)) * 0.2126;
+      const legX = (y: number) => pylonX - side * (y - deckHeight(160)) * 0.2126;
       for (const flank of [1, -1]) {
         const legZ = flank * 20.5;
         mesh.box(pylonX, -5, legZ, 13, 8.5, 9, 2, pedestalGranite);

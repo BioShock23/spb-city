@@ -102,7 +102,7 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
               z: 2.2,
             })
           : null;
-      const speeches = phrases.map((phrase) =>
+      const speeches = phrases.map((phrase: string) =>
         createThoughtSign(
           scene,
           phrase,
@@ -189,14 +189,14 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
       }
       let sceneTime = sceneIndex * 5;
       return {
-        tick(time, dt) {
+        tick(time: number, dt) {
           if (time < 0 && !isPlayerWithin(scene, 100) && sceneTime > sceneIndex * 5) {
             return;
           }
           sceneTime += dt || 0;
           flashVanLights(sceneIndex == 3 || sceneIndex == 1 || (sceneIndex == 0 && sceneTime % 14 < 5) ? sceneTime * 0.6 : false);
           const cycleTime = sceneTime % 14;
-          const sayAbove = (speaker, speech, from, to) => {
+          const sayAbove = (speaker, speech, from: number, to: number) => {
             const headPos = speaker.head();
             speech.show(
               headPos.x,

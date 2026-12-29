@@ -1,7 +1,7 @@
 // @ts-nocheck
 /** край платформы, полотно, рельсы и контактный рельс */
-export const addTrackBed = ({ mesh, inset }, side) => {
-  const sideX = (platformX) => side * (platformX - inset);
+export const addTrackBed = ({ mesh, inset }, side: number) => {
+  const sideX = (platformX: number) => side * (platformX - inset);
   mesh.quad(
     [
       [sideX(9.5), -1.25, -60],
@@ -37,8 +37,8 @@ export const addTrackBed = ({ mesh, inset }, side) => {
 };
 
 /** путевая стена с названиями станции и полоса у края платформы */
-export const addTrackWall = ({ mesh, white, gold, inset }, side) => {
-  const sideX = (platformX) => side * (platformX - inset);
+export const addTrackWall = ({ mesh, white, gold, inset }, side: number) => {
+  const sideX = (platformX: number) => side * (platformX - inset);
   mesh.quad(
     [
       [sideX(13.3), -1.25, -60],
@@ -87,7 +87,7 @@ export const addTrackWall = ({ mesh, white, gold, inset }, side) => {
 };
 
 /** свод над путями и ряды светильников под ним */
-export const addSideVault = ({ mesh, layout, white, gold, isLift, isSingleVault, isPylon }, side) => {
+export const addSideVault = ({ mesh, layout, white, gold, isLift, isSingleVault, isPylon }, side: number) => {
   if (layout == 'col' || isPylon) {
     const vaultProfile = [];
     for (let i = 0; i <= 18; i++) {

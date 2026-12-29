@@ -300,7 +300,7 @@ export const kommunScene = {
       [-0.3, 1],
     ];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);
         const doorOpen = smoothStepPose(time, 3, 3.4) * (1 - smoothStepPose(time, 26.2, 26.8));

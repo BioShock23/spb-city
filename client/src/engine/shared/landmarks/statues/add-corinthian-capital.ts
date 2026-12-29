@@ -2,7 +2,7 @@
 import { vectorLength } from '../../math/vector-length.ts';
 
 /** коринфская капитель с листьями, волютами и абакой */
-export function addCorinthianCapital(builder, x, y, z, radius, height, material, color, isHalf) {
+export function addCorinthianCapital(builder, x: number, y: number, z: number, radius: number, height: number, material, color, isHalf) {
   const leafCount = isHalf ? 6 : 8;
   const startAngle = isHalf ? -0.25 : 0;
   const arc = isHalf ? Math.PI + 0.5 : Math.PI * 2;
@@ -24,7 +24,7 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
       arc,
     },
   );
-  const addLeaf = (angle, baseY, leafHeight, baseRadius, halfWidth, _unused) => {
+  const addLeaf = (angle: number, baseY: number, leafHeight: number, baseRadius: number, halfWidth: number, _unused?) => {
     const cosAngle = Math.cos(angle);
     const sinAngle = Math.sin(angle);
     const profile = [
@@ -38,7 +38,7 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
       const [reach, rise, widthScale] = profile[i];
       const ringY = baseY + leafHeight * rise;
       const normalY = i > 1 ? 0.7 : 0.12;
-      const point = (across, pull) =>
+      const point = (across: number, pull: number) =>
         builder.addVertex(
           x + cosAngle * (reach - pull) - sinAngle * across * widthScale * halfWidth,
           ringY,
@@ -110,7 +110,7 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
     const normalX = to[1] - from[1];
     const normalZ = from[0] - to[0];
     const edgeLength = vectorLength(normalX, normalZ) || 1;
-    const vertex = (point, y) =>
+    const vertex = (point, y: number) =>
       builder.addVertex(x + point[0], y, z + point[1], normalX / edgeLength, 0, normalZ / edgeLength, material, color, point[0], y);
     builder.addQuad(vertex(to, slabBottom), vertex(from, slabBottom), vertex(from, slabTop), vertex(to, slabTop));
     builder.indices.push(

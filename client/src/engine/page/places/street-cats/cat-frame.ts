@@ -3,12 +3,12 @@ import { clamp } from '../../../shared/math/scalar.ts';
 import { catPoses, catWashPose } from './cat-poses.ts';
 
 /** переставляет лапы шагом или рысью */
-const addGait = (frame, cat, targetPose, dt) => {
+const addGait = (frame: number[], cat, targetPose: number[], dt: number) => {
   const isTrotting = cat.speed > 2;
   cat.gaitPhase += dt * (isTrotting ? 3.4 : 1.1 + cat.speed * 0.9);
   const stride = isTrotting ? 44 : targetPose == catPoses.crouch ? 15 : 22;
   const phase = cat.gaitPhase * 6.283;
-  const swingLeg = (joint, offset) => {
+  const swingLeg = (joint: number, offset: number) => {
     const wave = Math.sin(phase + offset);
     frame[joint] += wave * stride;
     frame[joint + 1] -= Math.max(0, Math.cos(phase + offset)) * stride * 1.3;
@@ -29,7 +29,7 @@ const addGait = (frame, cat, targetPose, dt) => {
 };
 
 /** поза этого кадра: плавный переход к нужной и живые движения поверх */
-export function composeCatFrame(cat, { targetPose, poseRate }, { distance, heightDiff, isNoticing }, dt) {
+export function composeCatFrame(cat, { targetPose, poseRate }, { distance, heightDiff, isNoticing }, dt: number) {
   const { spot } = cat;
   const { kind } = spot;
   const pose = cat.pose;

@@ -35,7 +35,7 @@ export function buildMetroTrain() {
     mesh.box(trackX - 0.45, 2.42, carZ, 0.16, 0.03, 2 * halfLength - 1, 21, [1, 0.93, 0.78]);
     mesh.box(trackX + 0.45, 2.42, carZ, 0.16, 0.03, 2 * halfLength - 1, 21, [1, 0.93, 0.78]);
     for (const side of [1, -1]) {
-      const addWallPanel = (from, to, bottom, height) => {
+      const addWallPanel = (from: number, to: number, bottom: number, height: number) => {
         const centerZ = carZ + (from + to) / 2;
         const panelLength = to - from;
         mesh.box(trackX + side * 1.33, bottom, centerZ, 0.05, height, panelLength, 6, bottom < 0.9 && bottom >= 0.7 ? silver : blue);
@@ -111,7 +111,7 @@ export function buildMetroTrain() {
       for (const door3 of doorOffsets) {
         for (const leaf of [1, -1]) {
           const leafZ = carZ + door3 + leaf * 0.32;
-          const addLeafPart = (bottom2, height2, offsetZ, depth) => {
+          const addLeafPart = (bottom2: number, height2: number, offsetZ: number, depth: number) => {
             const doorSign = side < 0 ? leaf : 0;
             mesh.box(trackX + side * 1.31, bottom2, leafZ + offsetZ, 0.05, height2, depth, 23, blue, doorSign);
             mesh.box(trackX + side * 1.27, bottom2, leafZ + offsetZ, 0.03, height2, depth, 24, cream, doorSign);

@@ -28,7 +28,7 @@ export function addMikhailovskyPalace(mesh) {
     ],
     hasBalustrade: 1,
   };
-  const addColonnadeWing = (path, bayCount) => {
+  const addColonnadeWing = (path: number[][], bayCount: number) => {
     const facade = buildFacade(mesh, path, {
       ...facadeStyle,
       floorRows: [],

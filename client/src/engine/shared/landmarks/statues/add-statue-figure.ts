@@ -2,7 +2,7 @@
 import { addHead, addWing, createFigureKit, isLowDetail, withPlacement } from './kit.ts';
 
 /** статуя в полный рост с позой, одеждой и крыльями */
-export function addStatueFigure(builder, x, height, y, scale, turn = 0, material = 23, color = [70, 84, 72], options = {}) {
+export function addStatueFigure(builder, x: number, height: number, y: number, scale: number, turn = 0, material = 23, color = [70, 84, 72], options = {}) {
   return withPlacement(builder, x, y, turn, () => {
     options = {
       ...options,

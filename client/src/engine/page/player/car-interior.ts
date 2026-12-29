@@ -101,7 +101,7 @@ export function* drawDashboardAtlas() {
   context.fillStyle = '#0b0b0c';
   context.fillRect(0, 0, 1024, 512);
   const fontFamily = '"Arial Narrow",Arial,sans-serif';
-  const drawRegion = (region, draw) => {
+  const drawRegion = (region: string, draw) => {
     const [x, y, width, height] = DASHBOARD_ATLAS[region];
     context.save();
     context.beginPath();
@@ -111,14 +111,14 @@ export function* drawDashboardAtlas() {
     draw(width, height);
     context.restore();
   };
-  const drawText = (text, x, y, size, color = '#fff', align = 'center', style = '') => {
+  const drawText = (text: string, x: number, y: number, size: number, color = '#fff', align = 'center', style = '') => {
     context.fillStyle = color;
     context.font = style + ' ' + size + 'px ' + fontFamily;
     context.textAlign = align;
     context.textBaseline = 'middle';
     context.fillText(text, x, y);
   };
-  const drawDial = (tickCount, majorEvery, labelFor, labelSize, redFrom) => {
+  const drawDial = (tickCount: number, majorEvery: number, labelFor, labelSize: number, redFrom?) => {
     context.translate(128, 128);
     for (let i = 0; i <= tickCount; i++) {
       const angle = -2.25 + (4.5 * i) / tickCount;
@@ -138,7 +138,7 @@ export function* drawDashboardAtlas() {
   };
   yield;
   drawRegion('speedometer', () => {
-    drawDial(36, 4, (i) => i * 5, 25);
+    drawDial(36, 4, (i: number) => i * 5, 25);
     drawText('км/ч', 0, 46, 20);
     context.fillStyle = '#e9e9e0';
     context.fillRect(-42, 62, 84, 22);
@@ -146,11 +146,11 @@ export function* drawDashboardAtlas() {
   });
   yield;
   drawRegion('tachometer', () => {
-    drawDial(32, 4, (i) => i / 4, 30, 26);
+    drawDial(32, 4, (i: number) => i / 4, 30, 26);
     drawText('об/мин', 0, 44, 17);
     drawText('x1000', 0, 64, 17);
   });
-  const drawSmallGauge = (lowLabel, highLabel, kind) => (_size) => {
+  const drawSmallGauge = (lowLabel: string, highLabel: string, kind: string) => (_size) => {
     context.translate(64, 70);
     context.lineWidth = 5;
     context.strokeStyle = '#f4f4ea';
@@ -197,7 +197,7 @@ export function* drawDashboardAtlas() {
     }
   });
   yield;
-  drawRegion('radio', (width, height) => {
+  drawRegion('radio', (width: number, height: number) => {
     context.fillStyle = '#19191b';
     context.fillRect(0, 0, width, height);
     context.fillStyle = '#26302a';
@@ -234,7 +234,7 @@ export function* drawDashboardAtlas() {
     }
   });
   yield;
-  drawRegion('heaterPanel', (width, height) => {
+  drawRegion('heaterPanel', (width: number, height: number) => {
     context.fillStyle = '#161618';
     context.fillRect(0, 0, width, height);
     [
@@ -261,12 +261,12 @@ export function* drawDashboardAtlas() {
     drawText('3', 350, 102, 17);
   });
   yield;
-  drawRegion('stickyNote', (width, height) => {
+  drawRegion('stickyNote', (width: number, height: number) => {
     context.fillStyle = '#f3e06a';
     context.fillRect(0, 0, width, height);
     context.fillStyle = 'rgba(0,0,0,.06)';
     context.fillRect(0, 0, width, 30);
-    const writeNote = (text, y, size = 27) => {
+    const writeNote = (text: string, y: number, size = 27) => {
       context.fillStyle = '#23356e';
       context.font = 'italic 700 ' + size + 'px "Segoe Print","Comic Sans MS",cursive';
       context.textAlign = 'left';
@@ -279,7 +279,7 @@ export function* drawDashboardAtlas() {
     writeNote('не опоздать', 182, 20);
   });
   yield;
-  drawRegion('switches', (width, height) => {
+  drawRegion('switches', (width: number, height: number) => {
     context.fillStyle = '#0e0e10';
     context.fillRect(0, 0, width, height);
     for (let i = 0; i < 4; i++) {
@@ -319,13 +319,13 @@ export function* drawDashboardAtlas() {
     }
   });
   yield;
-  drawRegion('badge', (width, height) => {
+  drawRegion('badge', (width: number, height: number) => {
     context.fillStyle = '#1b1b1d';
     context.fillRect(0, 0, width, height);
     drawText('Жигули', width / 2, height / 2 + 2, 44, '#d9d9d4', 'center', 'italic 700');
   });
   yield;
-  drawRegion('airVent', (width, height) => {
+  drawRegion('airVent', (width: number, height: number) => {
     context.fillStyle = '#060607';
     context.fillRect(0, 0, width, height);
     for (let i = 0; i < 6; i++) {

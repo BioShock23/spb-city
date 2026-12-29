@@ -2,7 +2,7 @@
 /** разбирает накопленные удары: ком снега рассыпается */
 export function createImpactResolver({ context, impacts, releaseUnit, playImpact }) {
   const { particles } = context;
-  const burstSnow = (body, x, y, z, nx, ny, nz) => {
+  const burstSnow = (body, x, y, z, nx: number, ny: number, nz: number) => {
     const unit = body.unit;
     const tile = unit.tile;
     const spotIndex = unit.spotIndex;

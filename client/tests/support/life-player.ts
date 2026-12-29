@@ -5,7 +5,7 @@ import { createWorld } from './world.ts';
 
 const PAGE = '<canvas id="snap"></canvas><div id="pl"></div>';
 
-export const createPlayer = async (overrides = {}, listeners) => {
+export const createPlayer = async (overrides = {}, listeners?) => {
   const { clock, document } = createWorld({ html: PAGE });
   const { start } = await loadHealth();
   const game = createGame(overrides);
@@ -17,7 +17,7 @@ export const createPlayer = async (overrides = {}, listeners) => {
     health,
     bar,
     body: document.body,
-    advance: (seconds) => clock.frames(Math.round(seconds * 60)),
+    advance: (seconds: number) => clock.frames(Math.round(seconds * 60)),
     clock,
     left: () => health.state.value,
     calls,

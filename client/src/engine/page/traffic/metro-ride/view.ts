@@ -1,14 +1,14 @@
 // @ts-nocheck
 import { ESCALATOR_SPEED } from './movement.ts';
 
-const smoothDoor = (openness) => openness * openness * (3 - 2 * openness);
+const smoothDoor = (openness: number) => openness * openness * (3 - 2 * openness);
 
 /** рисует метро: поезда, отражение в полу и сам кадр */
 export const createMetroView = ({ renderer, player, metro, stage, animatePeople }) => {
   const { camera, mirrorCamera, uniforms } = stage;
 
   const placeTrains = () => {
-    stage.trainMeshes.forEach((trainMesh, meshIndex) => {
+    stage.trainMeshes.forEach((trainMesh, meshIndex: number) => {
       const train = metro.trains[meshIndex];
       trainMesh.visible = train.phase != 'away';
       trainMesh.un.uO.value.set(-train.g * metro.trackShift, 0, train.g * train.trackOffset);
@@ -17,7 +17,7 @@ export const createMetroView = ({ renderer, player, metro, stage, animatePeople 
     uniforms.uPd.value.set(...metro.trains.map((train) => smoothDoor(train.doorOpenness)));
   };
 
-  const placeCamera = (viewWidth, viewHeight) => {
+  const placeCamera = (viewWidth: number, viewHeight: number) => {
     camera.aspect = mirrorCamera.aspect = viewWidth / viewHeight;
     camera.fov = viewWidth < viewHeight ? 78 : 70;
     camera.position.set(metro.x, metro.y, metro.z);
@@ -34,7 +34,7 @@ export const createMetroView = ({ renderer, player, metro, stage, animatePeople 
     mirrorCamera.updateProjectionMatrix();
   };
 
-  const renderView = (viewCamera, viewTarget, clipLevel) => {
+  const renderView = (viewCamera, viewTarget, clipLevel: number) => {
     uniforms.uVP.value.multiplyMatrices(viewCamera.projectionMatrix, viewCamera.matrixWorldInverse);
     uniforms.uCam.value.copy(viewCamera.position);
     uniforms.uClip.value = clipLevel;
@@ -44,7 +44,7 @@ export const createMetroView = ({ renderer, player, metro, stage, animatePeople 
     renderer.render(stage.scene, viewCamera);
   };
 
-  return function render(target, mirrorTarget, viewWidth, viewHeight, reflectionQuality, antialias) {
+  return function render(target, mirrorTarget, viewWidth: number, viewHeight: number, reflectionQuality: number, antialias) {
     uniforms.uEsc.value = ((metro.elapsed * ESCALATOR_SPEED) / 0.4) % 1;
     uniforms.uEt.value = metro.elapsed * ESCALATOR_SPEED;
     uniforms.uIn.value = metro.in ? 1 : 0;

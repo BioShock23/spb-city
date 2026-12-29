@@ -18,7 +18,7 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 
 /** сетка прокатного самоката на кости */
-export const addScooter = (stage, bone, color) =>
+export const addScooter = (stage, bone, color: number) =>
   stage.mesh(
     {
       bone,
@@ -78,9 +78,9 @@ export const samokScene = {
   clear: 8,
   note: 'Зимой их увозят на склад, летом они ложатся поперёк тротуара сами. Один ещё мигает.',
   build(stage) {
-    const addScooterTo = (bone, color) => addScooter(stage, bone, color);
+    const addScooterTo = (bone, color: string) => addScooter(stage, bone, color);
     const scooterColors = ['#7ad03a', '#f4f4f0', '#ffd21a'];
-    const rowX = (i) => -3.6 + i * 0.66;
+    const rowX = (i: number) => -3.6 + i * 0.66;
     const dominoRow = [...Array(11)].map((unused, i) => {
       const bone = stage.bone();
       addScooterTo(bone, scooterColors[i % 3]);
@@ -279,7 +279,7 @@ export const samokScene = {
     const aliveBubble = createThoughtSign(stage, 'Живой!', 1.7);
     const toPayBubble = createThoughtSign(stage, 'К оплате 48 210 ₽', 2.8);
     return {
-      tick(time) {
+      tick(time: number) {
         time = loopTime(time, 30);
         const clock = clampNonNegative(time);
         const pushTime = 3.4;
@@ -326,7 +326,7 @@ export const samokScene = {
           }
         });
         const isRaising = clock > 14;
-        const makeRaiseGrips = (time, man) => {
+        const makeRaiseGrips = (time: number, man) => {
           const scooterIndex = clampUnit(Math.round(((time - 0.4 - 14) * 0.8 - 4.4 + 3.6) / 0.66), 0, 10);
           const tilt = dominoRow[scooterIndex].r || 0;
           const reachStart = 14 + (rowX(scooterIndex) + 4.4) / 0.8;
@@ -337,7 +337,7 @@ export const samokScene = {
           if (reachWeight < 0.02) {
             return {};
           }
-          const handlePoint = (offsetX) => [
+          const handlePoint = (offsetX: number) => [
             rowX(scooterIndex) + Math.sin(tilt * DEGREE) * 1.08 + offsetX,
             Math.cos(tilt * DEGREE) * 1.08,
             0.92,

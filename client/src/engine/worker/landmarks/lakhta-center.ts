@@ -24,19 +24,19 @@ const lakhtaPodiums = [
     outline: eastPodiumOutline,
     center: [-7775, 5345],
     flare: 9,
-    heightAt: (x, y, distance) => 24 + 20 * (distance / 115) ** 1.35,
+    heightAt: (x, y, distance: number) => 24 + 20 * (distance / 115) ** 1.35,
   },
   {
     outline: westPodiumOutline,
     center: [-8180, 5385],
     flare: 7,
-    heightAt: (x, y, distance) => 21 + 25 * clamp01((5395 - y) / 125) ** 1.2 + 13 * clamp01((x + 8170) / 215),
+    heightAt: (x: number, y: number, distance) => 21 + 25 * clamp01((5395 - y) / 125) ** 1.2 + 13 * clamp01((x + 8170) / 215),
   },
   {
     outline: farPodiumOutline,
     center: [-7612, 5368],
     flare: 0,
-    heightAt: (x, y) => 17 - 11 * clamp01(lakhtaAbs(y - 5368) / 108) ** 1.3,
+    heightAt: (x, y: number) => 17 - 11 * clamp01(lakhtaAbs(y - 5368) / 108) ** 1.3,
   },
 ];
 
@@ -93,7 +93,7 @@ export function addLakhtaPodiums(mesh) {
       const segmentLength = lakhtaHypot(nextFoot[0] - foot[0], nextFoot[1] - foot[1]);
       const normalX = (nextFoot[1] - foot[1]) / segmentLength;
       const normalY = -(nextFoot[0] - foot[0]) / segmentLength;
-      const wallVertex = (x, y, h, along) => mesh.addVertex(x, h, -y, normalX, 0.04, -normalY, 18, glassColor, along, h, 191);
+      const wallVertex = (x: number, y: number, h: number, along: number) => mesh.addVertex(x, h, -y, normalX, 0.04, -normalY, 18, glassColor, along, h, 191);
       mesh.addQuad(
         wallVertex(foot[0], foot[1], 0, wallRun),
         wallVertex(nextFoot[0], nextFoot[1], 0, wallRun + segmentLength),

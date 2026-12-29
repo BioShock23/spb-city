@@ -20,7 +20,7 @@ export let screenScene;
 
 export let screenMesh;
 
-export let screenCamera;
+export let screenCamera: Camera;
 
 export let runScreenPass;
 
@@ -34,7 +34,7 @@ export const createScreenMaterial = (fragmentShader, uniforms) =>
     depthWrite: false,
   });
 
-export let exposureAdapter;
+export let exposureAdapter: ExposureAdapter;
 
 export const neutralExposure = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 

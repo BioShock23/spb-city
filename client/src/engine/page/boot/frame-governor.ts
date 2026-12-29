@@ -30,7 +30,7 @@ const watchBattery = (quality) => {
 };
 
 /** на экране 90 Гц кадр через один длится 22 мс: если работы на нём мало, это не перегрузка */
-const ignoreSkippedRefresh = ({ host, samples, probe }, frameMs) => {
+const ignoreSkippedRefresh = ({ host, samples, probe }, frameMs: number) => {
   if (frameMs > 19 && frameMs < 25.5 && host.hz90?.()) {
     const gpuMs = gpuMedian(samples) || probe.state;
     if (gpuMs && Math.max(gpuMs, median(samples.cpu)) < 15) {
@@ -51,7 +51,7 @@ const canJudgeWhileLoading = ({ host, hasGpuTimer, quality }) =>
   hasGpuTimer && !host.qualityLevel() && quality.isAuto && host.ready() && !host.build() && performance.now() - quality.runningSince > 1500;
 
 /** особые случаи телефона до обычных правил; true, если кадр уже разобран */
-const handlePhoneFrame = (governor, frameMs, isLoading) => {
+const handlePhoneFrame = (governor, frameMs: number, isLoading) => {
   const { host, samples, quality, phone } = governor;
   if (host.build() || host.queue() || (host.load && host.load())) {
     phone.loadingAt = performance.now();
@@ -99,7 +99,7 @@ const adaptToWindow = (governor, isLoading) => {
   }
 };
 
-const stepGovernor = (governor, measuredMs, isActive) => {
+const stepGovernor = (governor, measuredMs: number, isActive) => {
   const { isMobile, cadence, samples, quality, desktop, phone } = governor;
   const frameMs = ignoreSkippedRefresh(governor, measuredMs);
   if (isMobile && !document.hidden) {
@@ -187,7 +187,7 @@ export function createFrameGovernor(host) {
         cpu: median(samples.cpu),
         lastMedianMs: samples.lastMedianMs,
         probeState: probe.state,
-        probeFrames: probe.frames.map((frame) => frame.map((ms) => +ms.toFixed(1))),
+        probeFrames: probe.frames.map((frame) => frame.map((ms: number) => +ms.toFixed(1))),
         isProbeDone: probe.isDone,
         recentMedianMs: median(samples.recent),
       };
@@ -203,7 +203,7 @@ export function createFrameGovernor(host) {
       forgetDesktopDecisions(governor);
     },
     reset: () => resetGovernor(governor),
-    begin(isForced) {
+    begin(isForced?) {
       beginSubmitProbe(governor);
       probe.beginAt = performance.now();
       if (gpuTimer && (!isFixedQuality || isForced)) {
@@ -224,9 +224,9 @@ export function createFrameGovernor(host) {
       }
       return probeStartLevel(governor, gpuTimer);
     },
-    work(ms) {
+    work(ms: number) {
       pushLimited(samples.cpu, ms, 30);
     },
-    step: (frameMs, isActive) => stepGovernor(governor, frameMs, isActive),
+    step: (frameMs: number, isActive) => stepGovernor(governor, frameMs, isActive),
   };
 }

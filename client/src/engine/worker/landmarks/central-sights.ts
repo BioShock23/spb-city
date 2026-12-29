@@ -106,7 +106,7 @@ const SUMMER_GARDEN_BENCH_DATA = [
   10921, 8200, 10979, 8032, 11161, 7788,
 ];
 
-const decimetersToMeters = (decimeters) => decimeters / 10;
+const decimetersToMeters = (decimeters: number) => decimeters / 10;
 
 const SUMMER_GARDEN_OUTLINE = SUMMER_GARDEN_OUTLINE_DATA.map(decimetersToMeters);
 
@@ -116,7 +116,7 @@ const summerGardenTrellisPaths = decodeDeltaPaths(SUMMER_GARDEN_HEDGE_DATA);
 
 const SUMMER_GARDEN_BOUNDS = [925, 325, 1230, 960];
 
-const isPointInFlatPolygon = (polygon, x, y) => {
+const isPointInFlatPolygon = (polygon, x: number, y: number) => {
   let isInside = false;
   for (let i = 0, previous = polygon.length - 2; i < polygon.length; previous = i, i += 2) {
     if (
@@ -129,17 +129,17 @@ const isPointInFlatPolygon = (polygon, x, y) => {
   return isInside;
 };
 
-export const isInSummerGarden = (x, y) =>
+export const isInSummerGarden = (x: number, y: number) =>
   x > SUMMER_GARDEN_BOUNDS[0] &&
   x < SUMMER_GARDEN_BOUNDS[2] &&
   y > SUMMER_GARDEN_BOUNDS[1] &&
   y < SUMMER_GARDEN_BOUNDS[3] &&
   isPointInFlatPolygon(SUMMER_GARDEN_OUTLINE, x, y);
 
-export const overlapsSummerGarden = (x, y, size) =>
+export const overlapsSummerGarden = (x: number, y: number, size: number) =>
   x < SUMMER_GARDEN_BOUNDS[2] && x + size > SUMMER_GARDEN_BOUNDS[0] && y < SUMMER_GARDEN_BOUNDS[3] && y + size > SUMMER_GARDEN_BOUNDS[1];
 
-export const avoidTreeVariant = (seed) => {
+export const avoidTreeVariant = (seed: number) => {
   for (let i = 0; i < 9 && (seed * 13.7) % 1 >= 0.8; i++) {
     seed = (seed + 0.0173) % 1;
   }
@@ -147,7 +147,7 @@ export const avoidTreeVariant = (seed) => {
 };
 
 export function drawSummerGardenMask(ctx, tracePath) {
-  const fillPaths = (paths, style) => {
+  const fillPaths = (paths: number[][], style: string) => {
     ctx.fillStyle = style;
     for (const path of paths) {
       ctx.beginPath();
@@ -163,7 +163,7 @@ export function drawSummerGardenMask(ctx, tracePath) {
 
 const isClosedPath = (path) => vectorLength(path[0] - path[path.length - 2], path[1] - path[path.length - 1]) < 1;
 
-export const isNearHedgeOrFountain = (x, y, clearance) => {
+export const isNearHedgeOrFountain = (x: number, y: number, clearance: number) => {
   for (const hedge of summerGardenHedgePaths) {
     for (let i = 0; i < hedge.length - 2; i += 2) {
       const dx = hedge[i + 2] - hedge[i];
@@ -217,7 +217,7 @@ export function buildGardenHedges(builder, addBox, { originX, originY, tileSize 
   }
 }
 
-const facingFromHedges = (x, y) => {
+const facingFromHedges = (x: number, y) => {
   let awayX = 0;
   let awayY = 0;
   for (let i = 0; i < 12; i++) {
@@ -260,7 +260,7 @@ export function placeGardenBenches(addProp, isAllowed) {
         place(x, y, hash01(x, y));
       }
     }
-  })(SUMMER_GARDEN_BENCH_DATA, (benchX, benchY, noise) =>
+  })(SUMMER_GARDEN_BENCH_DATA, (benchX: number, benchY, noise) =>
     addProp('bench', benchX, benchY, 0.12, facingFromHedges(benchX, benchY), 1, 1, 1, noise),
   );
 }
@@ -373,7 +373,7 @@ const pedestalColor = [150, 142, 130];
 /** мраморные статуи и бюсты Летнего сада */
 export function buildGardenSculptures(builder) {
   forEachGardenSculpture(
-    (x, y, noise, yaw) => {
+    (x, y, noise: number, yaw) => {
       builder
         .at(x, y, yaw)
         .box(0, 0.1, 0, 1.2, 0.16, 1.2, 2, pedestalColor)
@@ -457,7 +457,7 @@ export function buildGardenSculptures(builder) {
         );
       }
     },
-    (bustX, bustY, bustNoise, bustYaw) => {
+    (bustX, bustY, bustNoise: number, bustYaw) => {
       builder
         .at(bustX, bustY, bustYaw)
         .box(0, 0.1, 0, 0.62, 0.14, 0.62, 2, pedestalColor)
@@ -485,7 +485,7 @@ export function buildGardenSculptures(builder) {
 }
 
 /** двустворчатая резная дверь с наличником */
-export function addCarvedDoor(builder, x, y, doorWidth, doorHeight, z, panelRows, frameColor) {
+export function addCarvedDoor(builder, x: number, y: number, doorWidth: number, doorHeight: number, z: number, panelRows: number, frameColor: number[]) {
   const woodColor = [92, 80, 56];
   const shadowColor = [70, 62, 46];
   const frameWidth = doorWidth * 0.09;

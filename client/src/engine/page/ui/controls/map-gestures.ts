@@ -22,7 +22,7 @@ export function setupMapGestures() {
       (firstPointer[1] + secondPointer[1]) / 2,
     ];
   };
-  const zoomMapAt = (screenX, screenY, zoomFactor) => {
+  const zoomMapAt = (screenX: number, screenY: number, zoomFactor: number) => {
     const pixelScale = (cityMapState.mapZoom * innerWidth) / 1400;
     const mapX = (screenX - innerWidth / 2) / pixelScale + cityMapState.mapCenterX;
     const mapY = (screenY - innerHeight / 2) / pixelScale + cityMapState.mapCenterY;
@@ -32,7 +32,7 @@ export function setupMapGestures() {
     cityMapState.mapCenterY = mapY - (screenY - innerHeight / 2) / newPixelScale;
     drawCityMap();
   };
-  let lastPinch;
+  let lastPinch: number[];
   mapCanvas.onpointercancel = (pointerEvent) => {
     mapPointers.delete(pointerEvent.pointerId);
     mapDrag = null;

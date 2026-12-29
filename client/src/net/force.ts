@@ -8,7 +8,7 @@ export const createForce = ({ police, send }) => {
   let last = { now: -Infinity, places: new Map() };
 
   return {
-    step(now, at) {
+    step(now: number, at: number) {
       const time = now - last.now;
       if (time < EVERY - 5) return;
       const officers = police()?.report() ?? [];

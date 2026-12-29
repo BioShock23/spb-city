@@ -44,14 +44,14 @@ export function createGarage(drive, camera) {
   let render;
   const spin = { front: 0, rear: 0 };
   return {
-    step(car, dt) {
+    step(car, dt: number) {
       const roll = car.speed * dt / profile.wheelRadius;
       const slip = drive.state.spin * dt * 30 * (car.gear < 0 ? -1 : 1);
       const fwd = profile.drivetrain === 'fwd';
       spin.front = (spin.front + roll + (fwd ? slip : 0)) % (2 * Math.PI);
       if (!car.isHandbrakeOn) spin.rear = (spin.rear + roll + (fwd ? 0 : slip)) % (2 * Math.PI);
     },
-    frame(kit, vehicle, inside) {
+    frame(kit, vehicle, inside: boolean) {
       render ??= vehicleRender.createRenderer(kit);
       vehicle.carState.vehicleProfile = profile;
       if (vehicle.parkedCar) {

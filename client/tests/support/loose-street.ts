@@ -33,7 +33,7 @@ export const digest = (...arrays) => {
 
 const buildShape = (describe) => {
   const [positions, normals, colors, indices] = [[], [], [], []];
-  const v = (position, normal, color) => {
+  const v = (position, normal: number[], color) => {
     positions.push(...position);
     normals.push(...normal);
     colors.push(...color);
@@ -47,7 +47,7 @@ const buildShape = (describe) => {
   describe({
     addVertex: v,
     indices,
-    box: (x, y, z, width, height, depth, color) =>
+    box: (x: number, y, z: number, width: number, height, depth: number, color) =>
       strip(
         [y, y + height].map((level) => [
           [x - width / 2, level, z - depth / 2],
@@ -55,7 +55,7 @@ const buildShape = (describe) => {
         ]),
         color,
       ),
-    cylinder: (x, y, z, profile, color) =>
+    cylinder: (x: number, y, z, profile, color) =>
       strip(
         profile.map(([radius, height]) => [
           [x - radius, y + height, z],
@@ -88,7 +88,7 @@ const createCity = () => {
   const px = BUILDINGS.flatMap((ring) => ring.filter((_, index) => index % 2 === 0));
   const py = BUILDINGS.flatMap((ring) => ring.filter((_, index) => index % 2 === 1));
   const none = Array(200).fill(-1);
-  const at = (tile) => none.map((value, index) => (index === tile ? 0 : value));
+  const at = (tile: number) => none.map((value, index) => (index === tile ? 0 : value));
   return {
     buildings: {
       firstInTile: at(0),
@@ -111,7 +111,7 @@ export const createLooseStreet = (
 ) => {
   let frame = 0;
   const events = [];
-  const log = (...event) => events.push([frame, ...event]);
+  const log = (...event: string[]) => events.push([frame, ...event]);
   mock.method(Math, 'random', createRandom(7));
   mock.method(performance, 'now', () => frame * 16);
   globalThis.document = createFakeDocument(log);
@@ -131,9 +131,9 @@ export const createLooseStreet = (
     wind,
     events,
   };
-  const tileOf = (x, y) => Math.floor((x - X0) / TILE_SIZE) + Math.floor((y - Y0) / TILE_SIZE) * 10;
+  const tileOf = (x: number, y: number) => Math.floor((x - X0) / TILE_SIZE) + Math.floor((y - Y0) / TILE_SIZE) * 10;
   const tile = { tileIndex: 0, originX: X0, originY: Y0, loose: spots.flat(), park: parked.flat() };
-  const isWater = (x, y) => y > 10 && y < 60;
+  const isWater = (x, y: number) => y > 10 && y < 60;
   street.tile = tile;
   street.context = {
     add(geometry, vertex, fragment, uniforms, defines, options) {
@@ -165,7 +165,7 @@ export const createLooseStreet = (
     segs: () => WALLS,
     segsUp: () => true,
     water: isWater,
-    ground: (x, y) => (isWater(x, y) ? null : 0.15),
+    ground: (x, y: number) => (isWater(x, y) ? null : 0.15),
     deck: () => -99,
     roadsNear: () => ROADS,
     tileOf,
@@ -177,17 +177,17 @@ export const createLooseStreet = (
     still: street.still,
     people: street.walkers,
     trams: () => street.trams,
-    citySound: { hit: (...sound) => log('sound', ...sound), ouch: (pitch) => log('ouch', pitch) },
+    citySound: { hit: (...sound) => log('sound', ...sound), ouch: (pitch: string) => log('ouch', pitch) },
     getConditions: () => street.conditions,
     waterLevel: () => street.waterLevel,
     qualityLevel: () => street.rich,
     mode: () => street.mode,
     isInsideBuilding: () => false,
-    particles: { emit: (count, ...rest) => log('emit', count, ...rest.slice(0, 6)), splash: (...splash) => log('splash', ...splash) },
-    toast: (text) => log('toast', text),
-    pan: (x) => (x - street.player.x) / 50,
+    particles: { emit: (count: string, ...rest) => log('emit', count, ...rest.slice(0, 6)), splash: (...splash) => log('splash', ...splash) },
+    toast: (text: string) => log('toast', text),
+    pan: (x: number) => (x - street.player.x) / 50,
     carState: () => street.driven,
-    wind(x, y) {
+    wind(x: number, y: number) {
       const time = frame * FRAME;
       Object.assign(street.context.windSample, {
         x: street.wind[0] + Math.sin(time + x * 0.1),
@@ -201,7 +201,7 @@ export const createLooseStreet = (
   };
 
   street.at = (kind, x, y, angle = 0, seed = 0.3) => [kind, x, y, angle, seed];
-  street.frames = (count, step, before = () => {}) => {
+  street.frames = (count: number, step, before = () => {}) => {
     for (let index = 0; index < count; index++) {
       frame++;
       before(index);

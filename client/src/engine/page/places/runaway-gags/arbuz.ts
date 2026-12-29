@@ -19,7 +19,7 @@ import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 
-const getFootbridgeHeight = (x) => {
+const getFootbridgeHeight = (x: number) => {
   const rise = Math.max(0, Math.abs(x) - 4.6);
   return rise * rise * 0.2;
 };
@@ -334,7 +334,7 @@ export const arbuzScene = {
       [20, 0],
     ];
     return {
-      tick(clock) {
+      tick(clock: number) {
         clock = loopTime(clock, 32);
         const time = Math.max(0, clock);
         let melonX = rollKeys[0][1];
@@ -347,7 +347,7 @@ export const arbuzScene = {
             rollSpeed = t < 1 ? span * Math.sin(t * Math.PI) : 0;
           }
         }
-        const getPumpGrip = (side, press) => makeTwoHandGrip(0.14, (1.085 - 0.3 * press) / 0.945, 0.43)(side);
+        const getPumpGrip = (side: number, press: number) => makeTwoHandGrip(0.14, (1.085 - 0.3 * press) / 0.945, 0.43)(side);
         const pumpDuration = 4.4;
         const strokeCount = (time / pumpDuration) * 6;
         const inflation =

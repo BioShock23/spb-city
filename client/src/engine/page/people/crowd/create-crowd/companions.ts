@@ -3,7 +3,7 @@ import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { wrapAngle } from './reactions.ts';
 
 /** спутник держится рядом с ведущим и обходит непроходимое */
-export function followLeader(follower, dt, isWalkable) {
+export function followLeader(follower, dt: number, isWalkable) {
   const leader = follower.leader;
   const sin = Math.sin(leader.yaw || 0);
   const cos = Math.cos(leader.yaw || 0);

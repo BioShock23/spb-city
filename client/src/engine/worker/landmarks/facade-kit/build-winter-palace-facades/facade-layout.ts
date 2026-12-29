@@ -2,7 +2,7 @@
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { wallDepth } from './dimensions.ts';
 
-const isConvexTurn = (edge, nextEdge) =>
+const isConvexTurn = (edge: number[], nextEdge: number[]) =>
   (edge[2] - edge[0]) * (nextEdge[3] - nextEdge[1]) - (edge[3] - edge[1]) * (nextEdge[2] - nextEdge[0]) > 0;
 
 /** места окон, колонн, фронтонов и арок на длинном главном фасаде */
@@ -57,7 +57,7 @@ const layoutSideFront = ({ edgeLength, halfLength, midY, isPlainFront, isStartCo
 };
 
 /** разметка одного фасада по ребру контура, null для слишком короткого */
-export const layoutFacade = (edges, edgeIndex) => {
+export const layoutFacade = (edges, edgeIndex: number) => {
   const edge = edges[edgeIndex];
   const [x0, y0, x1, y1] = edge;
   const edgeLength = vectorLength(x1 - x0, y1 - y0);

@@ -4,7 +4,7 @@ import { vectorLength } from '../../../../shared/math/vector-length.ts';
 /** брусок квадратного сечения между двумя точками */
 export const createBar =
   (builder) =>
-  (from, to, radius, color, material = 9) => {
+  (from: number[], to: number[], radius: number, color, material = 9) => {
     const delta = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const barLength = vectorLength(...delta) || 1;
     const direction = delta.map((channel) => channel / barLength);
@@ -21,8 +21,8 @@ export const createBar =
       [upAxis, side, -1],
       [side, upAxis, -1],
       [upAxis, side, 1],
-    ].map(([axisA, axisB, sign], faceIndex) => [faceIndex < 2 ? axisA : axisA.map((channel) => -channel), axisB, sign])) {
-      const barVertex = (point, widthSign) =>
+    ].map(([axisA, axisB, sign], faceIndex) => [faceIndex < 2 ? axisA : axisA.map((channel: number) => -channel), axisB, sign])) {
+      const barVertex = (point: number[], widthSign: number) =>
         builder.addVertex(
           point[0] + (faceAxis[0] + widthAxis[0] * widthSign) * radius,
           point[2] + (faceAxis[2] + widthAxis[2] * widthSign) * radius,
@@ -40,10 +40,10 @@ export const createBar =
 /** плоское кольцо, стоящее на ребре */
 export const createRing =
   (builder) =>
-  (x, y, z, yaw, radius, bandWidth, color, material = 9, segments = 10) => {
+  (x: number, y: number, z: number, yaw: number, radius: number, bandWidth: number, color, material = 9, segments = 10) => {
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
-    const ringVertex = (angle, ringRadius) =>
+    const ringVertex = (angle: number, ringRadius: number) =>
       builder.addVertex(
         x + cosYaw * Math.cos(angle) * ringRadius,
         z + Math.sin(angle) * ringRadius,
@@ -69,7 +69,7 @@ export const createRing =
 /** куст или цветок: три неровных яруса и макушка */
 export const createFoliage =
   (builder) =>
-  (x, y, z, radius, height, color, material, seed, sides = 6) => {
+  (x: number, y: number, z: number, radius: number, height: number, color: number[], material, seed: number, sides = 6) => {
     const rings = [];
     for (let level = 0; level < 3; level++) {
       const ring = [];
@@ -89,7 +89,7 @@ export const createFoliage =
             cosA * 0.8,
             0.3 + level * 0.35,
             -sinA * 0.8,
-            ...color.map((channel) => Math.min(255, channel * shade)),
+            ...color.map((channel: number) => Math.min(255, channel * shade)),
           ),
         );
       }
@@ -106,8 +106,8 @@ export const createFoliage =
   };
 
 /** из координат предмета в координаты плитки */
-export const localFrame = (originX, originY, yaw) => {
+export const localFrame = (originX: number, originY: number, yaw) => {
   const cosYaw = Math.cos(yaw);
   const sinYaw = Math.sin(yaw);
-  return (along, across) => [originX + cosYaw * along - sinYaw * across, originY + sinYaw * along + cosYaw * across];
+  return (along: number, across: number) => [originX + cosYaw * along - sinYaw * across, originY + sinYaw * along + cosYaw * across];
 };

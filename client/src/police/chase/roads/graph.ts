@@ -4,9 +4,9 @@ const PARKED = 2.1;
 const KERB = 0.3;
 const SHORTEST = 0.05;
 
-const nodeKey = (x, y) => Math.round(x * 4) * 200003 + Math.round(y * 4);
+const nodeKey = (x: number, y: number) => Math.round(x * 4) * 200003 + Math.round(y * 4);
 
-const describePart = (from, to, length, { w: width, roadClass: kind }) => {
+const describePart = (from, to, length: number, { w: width, roadClass: kind }) => {
   const half = Math.max(0.5, width / 2 - CAR_HALF);
   return {
     from, to, length, width, half,
@@ -21,7 +21,7 @@ export const buildGraph = (roads) => {
   const parts = [];
   const byKey = new Map();
 
-  const nodeAt = (x, y) => {
+  const nodeAt = (x: number, y) => {
     const key = nodeKey(x, y);
     if (!byKey.has(key)) byKey.set(key, nodes.push({ x, y, links: [] }) - 1);
     return byKey.get(key);

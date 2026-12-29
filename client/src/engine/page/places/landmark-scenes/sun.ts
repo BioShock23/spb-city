@@ -109,7 +109,7 @@ export const sunScene = {
           for (let j = 0; j < 2; j++) {
             const angle = edgeAngles[j];
             const nextAngle = edgeAngles[j + 1];
-            const vertexColor = (edgeIndex, isTop) => [...beamColor, edgeIndex == 1 ? (isTop ? 1.42 : 1.07) : 1.002];
+            const vertexColor = (edgeIndex: number, isTop?) => [...beamColor, edgeIndex == 1 ? (isTop ? 1.42 : 1.07) : 1.002];
             addGradientPolygon(
               painter,
               [
@@ -178,7 +178,7 @@ export const sunScene = {
       );
     });
     const sunbathers = [];
-    const addSunbather = (x, z, heading, pose, look, isCrawler) => {
+    const addSunbather = (x: number, z: number, heading: number, pose, look, isCrawler?) => {
       const bather = stage.man({
         ...look,
         x,
@@ -304,9 +304,9 @@ export const sunScene = {
       }
     });
     return {
-      tick(time) {
+      tick(time: number) {
         const sceneTime = Math.max(0, time);
-        const sunXAt = (atTime) => {
+        const sunXAt = (atTime: number) => {
           const cycleTime = atTime % 24;
           return cycleTime < 11 ? lerp(-3.5, 3.5, smoothStepPose(cycleTime, 3, 10)) : lerp(3.5, -3.5, smoothStepPose(cycleTime, 14, 21));
         };

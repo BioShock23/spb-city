@@ -80,7 +80,7 @@ export const createFigures = (game, { onFall, slots = SLOTS } = {}) => {
     place: { id: 'players', title: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 1000, far: 600, untouchable: true, build },
     slots,
     poseOf,
-    dress(slot, peer) {
+    dress(slot: number, peer) {
       if (!peer || !isArmed(peer)) return guns[slot]('empty');
       const { x, y, z } = troupe.man(slot).hand('R');
       const [turn, lift] = isRunning(peer) ? [CARRIED.turn, CARRIED.lift] : [0, peer.pitch * DEGREES + peer.kick * 9];
@@ -89,5 +89,5 @@ export const createFigures = (game, { onFall, slots = SLOTS } = {}) => {
     onFall,
   });
 
-  return { targets: troupe.targets, drawn: troupe.drawn, show: (peers, expected) => troupe.show(peers.map(alongFlight), expected), move: (peer) => troupe.move(alongFlight(peer)), muzzle: (id) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
+  return { targets: troupe.targets, drawn: troupe.drawn, show: (peers, expected?) => troupe.show(peers.map(alongFlight), expected), move: (peer) => troupe.move(alongFlight(peer)), muzzle: (id: number) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
 };

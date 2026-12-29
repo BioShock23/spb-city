@@ -103,7 +103,7 @@ const relaxLimits = (governor, gpuMs) => {
 };
 
 /** возвращает эффекты или чёткость, если хватит запаса; true, если вернул */
-const restoreDetail = (governor, gpuMs) => {
+const restoreDetail = (governor, gpuMs: number) => {
   const { host, isMobile, samples, quality, desktop } = governor;
   const level = host.qualityLevel();
   if (

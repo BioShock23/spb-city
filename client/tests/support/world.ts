@@ -4,7 +4,7 @@ import { Window } from 'happy-dom';
 const FROM_DOM = ['document', 'Node', 'Element', 'HTMLElement', 'Event', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', 'WheelEvent', 'MutationObserver'];
 const FRAME = 1000 / 60;
 
-const put = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+const put = (name, value: number) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 
 /** Повторяемая случайность: одинаковое зерно даёт одинаковую последовательность. */
 export const createRandom = (seed = 1) => {
@@ -47,7 +47,7 @@ const createClock = () => {
       frames = [];
       for (const callback of due) callback(now);
     },
-    frames(count, ms = FRAME) {
+    frames(count: number, ms = FRAME) {
       for (let i = 0; i < count; i++) this.frame(ms);
     },
   };

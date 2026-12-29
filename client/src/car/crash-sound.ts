@@ -23,7 +23,7 @@ const createLimiter = (context, output) => {
 
 const createPicker = () => {
   const last = new Map();
-  return (kind) => {
+  return (kind: number) => {
     const fresh = FILES[kind].filter((name) => name !== last.get(kind));
     last.set(kind, fresh[Math.floor(Math.random() * fresh.length)]);
     return last.get(kind);
@@ -49,13 +49,13 @@ export const createCrashSound = (context, output, folder = 'sounds/') => {
   const ready = Promise.all([...Object.values(FILES).flat().map(async (name) => clips.set(name, await files.clip(name))), loadSkid()])
     .catch((error) => console.warn(error.message));
 
-  const lowpass = (frequency, target) => {
+  const lowpass = (frequency: number, target) => {
     const node = Object.assign(context.createBiquadFilter(), { type: 'lowpass' });
     node.frequency.value = frequency;
     node.connect(target);
     return node;
   };
-  const play = (name, target, { level, rate, delay = 0 }) => {
+  const play = (name: string, target, { level, rate, delay = 0 }) => {
     const buffer = clips.get(name);
     if (!buffer) return;
     const source = Object.assign(context.createBufferSource(), { buffer });
@@ -68,7 +68,7 @@ export const createCrashSound = (context, output, folder = 'sounds/') => {
 
   return {
     ready,
-    hit(power, { nearness = 1, side = 0 } = {}) {
+    hit(power: number, { nearness = 1, side = 0 } = {}) {
       const place = context.createStereoPanner();
       place.pan.value = side * 0.7;
       place.connect(limiter);

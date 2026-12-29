@@ -24,7 +24,7 @@ const yieldToFrame = () =>
     : yieldToTasks();
 
 /** склеивает байтовые плоскости и дельты порциями */
-async function decodeMeshColumns(counts, packed, sliceMs) {
+async function decodeMeshColumns(counts, packed: ArrayBuffer, sliceMs: number) {
   const output = new ArrayBuffer(packed.byteLength);
   const bytes = new Uint8Array(packed);
   let offset = 0;
@@ -49,7 +49,7 @@ async function decodeMeshColumns(counts, packed, sliceMs) {
   return output;
 }
 
-const decodeDeltaRange = (bytes, output, planeStart, planeSize, components, component, elementBytes, from, to, running) => {
+const decodeDeltaRange = (bytes, output, planeStart: number, planeSize: number, components: number, component: number, elementBytes: number, from: number, to: number, running: number) => {
   for (let i = from; i < to; i++) {
     let delta = bytes[planeStart + i];
     if (elementBytes > 1) {

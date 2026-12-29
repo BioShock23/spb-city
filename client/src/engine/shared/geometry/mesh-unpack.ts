@@ -1,5 +1,5 @@
 // @ts-nocheck
-let transferSinkPort;
+let transferSinkPort: MessagePort;
 
 const createTransferSink = () => {
   const channel = new MessageChannel();
@@ -33,7 +33,7 @@ export const MERGED_MESH_PARAMS = {
   simplifyTolerances: [0.14, 0.5, 1.7],
 };
 
-export function viewMeshBuffer(counts, buffer) {
+export function viewMeshBuffer(counts, buffer: ArrayBuffer) {
   const vertexCount = counts[0];
   const views = [
     new Int16Array(buffer, 0, vertexCount * 4),

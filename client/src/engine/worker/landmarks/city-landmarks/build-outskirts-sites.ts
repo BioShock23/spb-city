@@ -16,7 +16,7 @@ const signWhite = [232, 232, 228];
 const mastGrey = [120, 124, 128];
 
 /** вагон метро с окнами, дверями и крышей */
-const addMetroCar = (mesh, x, y, heading, hasEndWindows) => {
+const addMetroCar = (mesh, x, y, heading: number, hasEndWindows: number) => {
   const carBlue = [30, 70, 150];
   const carSilver = [206, 212, 218];
   mesh
@@ -145,11 +145,11 @@ export function buildOutskirtsSites(city) {
     }
   }
   city.metroCars.forEach(([trainX, trainY, trainAngle], trainIndex) => addMetroCar(mesh, trainX, trainY, (trainAngle * 180) / Math.PI, 1));
-  city.constructionSites.forEach(([siteX, siteY, siteAngle, houseLength, floors], siteIndex) => {
+  city.constructionSites.forEach(([siteX, siteY, siteAngle, houseLength, floors], siteIndex: number) => {
     if (!floors) {
       return;
     }
-    const siteRandom = (salt) => {
+    const siteRandom = (salt: number) => {
       const noise = Math.sin(siteIndex * 12.9898 + salt * 78.233) * 43758.5453;
       return noise - Math.floor(noise);
     };
@@ -232,10 +232,10 @@ export function buildOutskirtsSites(city) {
       .box(houseLength / 2 + 1, 2.6, -houseDepth / 2 - 6, 6, 2.6, 2.4, 9, [210, 210, 204]);
     mesh.box(-houseLength / 2 + 6, 0, -houseDepth / 2 - 6, 5, 1.1, 1.2, 9, [188, 176, 150]).solid(0, 0, houseLength, houseDepth);
   });
-  city.footprints.forEach((area, areaIndex) => {
+  city.footprints.forEach((area, areaIndex: number) => {
     if (
       area.kind != 2 ||
-      !city.constructionSites.some((site) => site[4] && vectorLength(site[0] - area.x, site[1] - area.y) < Math.max(area.lotLength, area.w))
+      !city.constructionSites.some((site: number[]) => site[4] && vectorLength(site[0] - area.x, site[1] - area.y) < Math.max(area.lotLength, area.w))
     ) {
       return;
     }

@@ -80,7 +80,7 @@ export function setUpPlayerMovement() {
     toast: showToast,
     pan: soundPan,
     carState: () => (placementState.playerMode == 'car' ? carState : null),
-    wind: (x, y) => sampleWind(x, y, sharedUniforms.uTime.value),
+    wind: (x: number, y: number) => sampleWind(x, y, sharedUniforms.uTime.value),
     windSample,
     time: () => sharedUniforms.uTime.value,
     push: pushOutOfWalls,

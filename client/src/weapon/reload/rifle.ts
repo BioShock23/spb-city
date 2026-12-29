@@ -8,7 +8,7 @@ const POUCH = [[-0.1, -0.5, 0.15], [0.4, 0, 0.3]];
 const TAP = { lift: 0.007, pitch: 0.022, roll: 0.02, view: { pitch: 0.002 } };
 const SLAP = { side: 0.008, back: 0.01, yaw: 0.03, roll: 0.06, view: { yaw: 0.002, roll: 0.004 } };
 
-const gunKeys = (dry, slaps, end) => [
+const gunKeys = (dry, slaps, end: number) => [
   [0, ZERO, ZERO],
   [0.2, [0, 0.05, -0.05], [0.16, 0.14, -0.2]],
   ...(dry
@@ -22,7 +22,7 @@ const gunKeys = (dry, slaps, end) => [
   [end, ZERO, ZERO],
 ];
 
-const handKeys = ({ grab, bolt }, slaps, end) => [
+const handKeys = ({ grab, bolt }, slaps, end: number) => [
   [0, ZERO, ZERO],
   [0.1, [-0.012, -0.02, 0.01], [0, 0, 0.1]],
   [0.4, ...POUCH],

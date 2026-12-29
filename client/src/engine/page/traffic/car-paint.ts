@@ -7,7 +7,7 @@ export function buildCarModels(models, makeGeometry) {
   models.kinds = [];
   models.kindsLo = [];
   models.hero = [];
-  const registerKind = (spec, kind) => {
+  const registerKind = (spec, kind: number) => {
     models.kinds[kind] = makeGeometry((builder) => buildCarBody(builder, spec, 0, 1));
     models.kindsLo[kind] = makeGeometry((builder2) => buildCarBody(builder2, spec, 1));
     models.hero[kind] = () => makeGeometry((builder3) => buildCarBody(builder3, spec, 0));
@@ -24,10 +24,10 @@ export function buildCarModels(models, makeGeometry) {
   models.carFar = makeGeometry((builder4) => {
     const bodyColor = [1, 1, 1, 0];
     const glassColor = [0.02, 0.022, 0.026, 0.5];
-    const addQuad = (corners, normal, color) => {
+    const addQuad = (corners, normal: number[], color: number[]) => {
       const [origin, cornerB, cornerC] = corners;
-      const edgeB = cornerB.map((coord, axis) => coord - origin[axis]);
-      const edgeC = cornerC.map((coord2, axis2) => coord2 - origin[axis2]);
+      const edgeB = cornerB.map((coord: number, axis: number) => coord - origin[axis]);
+      const edgeC = cornerC.map((coord2: number, axis2: number) => coord2 - origin[axis2]);
       if (
         (edgeB[1] * edgeC[2] - edgeB[2] * edgeC[1]) * normal[0] +
           (edgeB[2] * edgeC[0] - edgeB[0] * edgeC[2]) * normal[1] +
@@ -39,7 +39,7 @@ export function buildCarModels(models, makeGeometry) {
       const indices = corners.map((corner) => builder4.addVertex(corner, normal, color));
       builder4.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
     };
-    const addBodySection = (bottomRect, bottomY, topRect, topY, sideColor) => {
+    const addBodySection = (bottomRect, bottomY: number, topRect, topY: number, sideColor: number[]) => {
       const [bottomHalfWidth, bottomFront, bottomRear] = bottomRect;
       const [topHalfWidth, topFront, topRear] = topRect;
       for (const side of [1, -1]) {
@@ -135,15 +135,15 @@ export function refineCarModels(models) {
         newColors[offset + 3] = paint[5];
       }
     }
-    const addWheelDisc = (i0, i1, i2, isHeavy) => {
-      const positionAt = (vertex2) => [positions[vertex2 * 3], positions[vertex2 * 3 + 1], positions[vertex2 * 3 + 2]];
+    const addWheelDisc = (i0: number, i1: number, i2: number, isHeavy: boolean) => {
+      const positionAt = (vertex2: number) => [positions[vertex2 * 3], positions[vertex2 * 3 + 1], positions[vertex2 * 3 + 2]];
       const p0 = positionAt(i0);
       const p1 = positionAt(i1);
       const p2 = positionAt(i2);
       const faceNormal = [normals[i0 * 3], 0, 0];
       const center = [(p0[0] + p2[0]) / 2, (p0[1] + p2[1]) / 2, (p0[2] + p2[2]) / 2];
       const radius = Math.abs(p2[1] - p0[1]) / 2;
-      const addRimVertex = (radiusShare, angle, outset, shade2) => {
+      const addRimVertex = (radiusShare: number, angle: number, outset: number, shade2: number) => {
         positions.push(
           center[0] + faceNormal[0] * outset,
           center[1] + Math.sin(angle) * radiusShare * radius,
@@ -154,7 +154,7 @@ export function refineCarModels(models) {
         return positions.length / 3 - 1;
       };
       const segments = 12;
-      const addRimRing = (innerShare, outerShare, ringOutset, ringShade) => {
+      const addRimRing = (innerShare: number, outerShare: number, ringOutset: number, ringShade: number) => {
         let previousPair;
         for (let segment = 0; segment <= segments; segment++) {
           const angle2 = (segment / segments) * 6.2832;
@@ -210,7 +210,7 @@ export function refineCarModels(models) {
     };
   };
   const cache = {};
-  const defineLazyModel = (target, key, kind) =>
+  const defineLazyModel = (target, key, kind: number) =>
     Object.defineProperty(target, key, {
       get: () => cache[kind] || (cache[kind] = refineGeometry(models.kinds[kind])),
       enumerable: true,

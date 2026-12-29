@@ -4,8 +4,8 @@ import { test } from 'node:test';
 
 import { createCarTraffic, nodeKey } from '../../src/engine/page/traffic/cars.ts';
 
-const mainRoad = (index, ...points) => ({ index, points, w: 14, roadClass: 1, isOneWay: 0, laneCount: 4, nm: 0 });
-const sideRoad = (index, ...points) => ({ index, points, w: 7, roadClass: 3, isOneWay: 0, laneCount: 2, nm: 0 });
+const mainRoad = (index: number, ...points: number[]) => ({ index, points, w: 14, roadClass: 1, isOneWay: 0, laneCount: 4, nm: 0 });
+const sideRoad = (index: number, ...points: number[]) => ({ index, points, w: 7, roadClass: 3, isOneWay: 0, laneCount: 2, nm: 0 });
 
 /** Перекрёсток главной улицы с запада на восток и переулка с юга на север, новые машины сами не появляются. */
 const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = [] } = {}) => {
@@ -39,7 +39,7 @@ const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = 
     kind: () => 0,
   });
   const laneFrom = (road, laneIndex = 0) => traffic.lane(traffic.arcOf(traffic.edges(road)[0], 1), laneIndex);
-  const addCar = (road, s, speed) => {
+  const addCar = (road, s, speed: number) => {
     const car = traffic.add(laneFrom(road), s, { colorSeed: 0.5 });
     // Прямо через перекрёсток, чтобы маршрут не зависел от случая.
     car.next = (lane) => (lane.a.to.x === 0 && lane.a.to.y === 0 ? [traffic.arcOf(traffic.edges(road)[1], 1), 0] : null);
@@ -47,7 +47,7 @@ const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = 
     cars.push(car);
     return car;
   };
-  const run = (seconds) => {
+  const run = (seconds: number) => {
     for (let step = 0; step < Math.round(seconds * 40); step++) {
       time += 0.025;
       traffic.step(0.025);
@@ -56,7 +56,7 @@ const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = 
   return { main, side, traffic, laneFrom, addCar, run };
 };
 
-const rounded = (...values) => values.map((value) => Number(value.toFixed(3)) + 0);
+const rounded = (...values: number[]) => values.map((value) => Number(value.toFixed(3)) + 0);
 
 test('BuildLane_BeforeCrossing_LeavesRoomForTurn', () => {
   // Arrange

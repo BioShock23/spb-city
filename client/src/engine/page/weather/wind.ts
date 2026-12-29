@@ -14,13 +14,13 @@ const WIND_DIR_X = 0.86;
 
 const WIND_DIR_Y = 0.51;
 
-export function setWindStrength(wetness, isFlood, isStorm = 0) {
+export function setWindStrength(wetness: number, isFlood: number, isStorm = 0) {
   windBaseSpeed = 3.1 + wetness * 2.4 + isFlood * 4 + isStorm * 1.8;
   windGustSpeed = 3.4 + wetness * 4.4 + isFlood * 6 + isStorm * 4;
 }
 
 /** ветер в точке и времени с порывами */
-export function sampleWind(x, y, time) {
+export function sampleWind(x: number, y: number, time: number) {
   const along = x * WIND_DIR_X + y * WIND_DIR_Y;
   const across = -x * WIND_DIR_Y + y * WIND_DIR_X;
   const longWave = Math.sin(along * 0.052 - time * 0.46 + Math.sin(across * 0.021 + time * 0.11) * 1.7);

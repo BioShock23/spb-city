@@ -12,7 +12,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
   const slope = (endNode.z - startNode.z) / segmentLength;
   const slopeLength = vectorLength(1, slope);
   const upNormal = [(-dirX * slope) / slopeLength, 1 / slopeLength, (dirY * slope) / slopeLength];
-  const vertexAt = (node, offset, y, material, normal, color, u, v) => {
+  const vertexAt = (node, offset: number, y, material, normal: number[], color, u, v: number) => {
     const x = node.x + node.normalX * offset;
     const worldY = node.y + node.normalY * offset;
     return mesh.addVertex(
@@ -26,7 +26,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
       v,
     );
   };
-  const nodeAt = (t) => ({
+  const nodeAt = (t: number) => ({
     x: startNode.x + (endNode.x - startNode.x) * t,
     y: startNode.y + (endNode.y - startNode.y) * t,
     z: startNode.z + (endNode.z - startNode.z) * t,
@@ -34,7 +34,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
     normalX: startNode.normalX + (endNode.normalX - startNode.normalX) * t,
     normalY: startNode.normalY + (endNode.normalY - startNode.normalY) * t,
   });
-  const addStrip = (start, end, fromOffset, toOffset, lift, material, color) => {
+  const addStrip = (start, end, fromOffset: number, toOffset: number, lift, material, color) => {
     if (
       bridgeCeiling &&
       toOffset - fromOffset > 4 &&
@@ -61,7 +61,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
       addStripQuad(start, end, fromOffset, toOffset, lift, material, color);
     }
   };
-  const addStripQuad = (start, end, fromOffset, toOffset, lift, material, color) =>
+  const addStripQuad = (start, end, fromOffset: number, toOffset: number, lift, material, color) =>
     mesh.quad(
       vertexAt(start, fromOffset, start.z + lift, material, upNormal, color, start.distanceAlong, fromOffset),
       vertexAt(end, fromOffset, end.z + lift, material, upNormal, color, end.distanceAlong, fromOffset),

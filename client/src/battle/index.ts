@@ -20,14 +20,14 @@ export const startBattle = (game, { net, ...rest }) => {
   const round = createRound();
   const kit = { round, net, now: net.clock.now, ...rest };
   const parts = Object.entries({ startAir, startZone, startGarage, startLoot, startBots, startStory }).map(([title, start]) => ({ title, ...guard(title, () => start(game, kit)) }));
-  const each = (name) => (...args) => {
+  const each = (name: string) => (...args) => {
     for (const part of parts) if (part[name]) guard(`${part.title}.${name}`, () => part[name](...args));
   };
 
   const [step, pause] = [each('step'), each('pause')];
   let online = false;
   let previous = performance.now();
-  everyFrame((now) => {
+  everyFrame((now: number) => {
     const dt = Math.min(LONGEST_STEP, Math.max(0, now - previous) / 1000);
     previous = now;
     if (net.link?.ready) step(now, dt);

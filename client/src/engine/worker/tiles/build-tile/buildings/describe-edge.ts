@@ -63,7 +63,7 @@ export function describeEdge({ building, doorwayCode, edgeStart, pointCount, rin
   let leftJoint = 0;
   let rightJoint = 0;
   if (baseStyle < 2 || baseStyle == 6) {
-    const jointAngle = (ax, ay, bx, by) => {
+    const jointAngle = (ax: number, ay: number, bx: number, by: number) => {
       const lengthA = vectorLength(ax, ay) || 1;
       const lengthB = vectorLength(bx, by) || 1;
       const cos = (ax * bx + ay * by) / lengthA / lengthB;

@@ -3,8 +3,8 @@ import { bodyColorSlot, bodyMaterial, makeSuperellipseRing } from '../mesh-build
 import { clothThickness } from '../body/cloth.ts';
 import { torsoBones, getChestSurfaceZ } from './shared.ts';
 
-function addBackpackStrap(builder, person, x, thickness, colorSlot, material) {
-  const strapNode = (spread, y, radius) => [x * spread, y, getChestSurfaceZ(person, x * spread, y), radius];
+function addBackpackStrap(builder, person, x: number, thickness: number, colorSlot: number, material: number) {
+  const strapNode = (spread: number, y: number, radius: number) => [x * spread, y, getChestSurfaceZ(person, x * spread, y), radius];
   builder.tube(
     [
       [x * 0.75, 1.485 + thickness * 0.4, -0.035, 0.012],

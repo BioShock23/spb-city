@@ -14,7 +14,7 @@ import {
   wrapAngle,
 } from './kit.ts';
 
-const moveAnimalToward = (animal, x, y, speed, dt, turnRate = 8) => {
+const moveAnimalToward = (animal, x: number, y: number, speed: number, dt: number, turnRate = 8) => {
   const dx = x - animal.x;
   const dy = y - animal.y;
   const distance = parkHypot(dx, dy);
@@ -31,7 +31,7 @@ const moveAnimalToward = (animal, x, y, speed, dt, turnRate = 8) => {
 
 /** поведение зайца, белки и утки */
 export const animalBehaviors = {
-  hare(animal, world, dt) {
+  hare(animal, world, dt: number) {
     const distance = parkHypot(world.x - animal.x, world.y - animal.y);
     animal.stateTimer -= dt;
     let frontLegAngle = 0.2;
@@ -107,7 +107,7 @@ export const animalBehaviors = {
     }
     easeAnimalPose(animal, dt, isHopping(animal) ? 16 : 7, frontLegAngle, gaitAmount, hindLegAngle, headPitch, headYaw, earAngle);
   },
-  squirrel(animal, world, dt) {
+  squirrel(animal, world, dt: number) {
     const distance = parkHypot(world.x - animal.x, world.y - animal.y);
     const tree = animal.tree;
     animal.stateTimer -= dt;
@@ -119,7 +119,7 @@ export const animalBehaviors = {
     let gaitAmount = 0;
     const isPlayerCalm = world.playerSpeed < 1.1 && world.playerHeight < 3;
     const isThreatened = (distance < 6 && world.playerSpeed > 3) || distance < 0.55;
-    const climbTo = (targetZ, speed) => {
+    const climbTo = (targetZ: number, speed: number) => {
       const direction = Math.sign(targetZ - animal.z);
       const step = parkMin(parkAbs(targetZ - animal.z), speed * dt);
       animal.z += direction * step;
@@ -274,7 +274,7 @@ export const animalBehaviors = {
     animal.cool -= dt;
     easeAnimalPose(animal, dt, animal.state == 'tree' ? 9 : 11, bodyPitch, gaitAmount, armAngle, headPitch, headYaw, tailCurl);
   },
-  duck(animal, world, dt) {
+  duck(animal, world, dt: number) {
     const distance = parkHypot(world.x - animal.x, world.y - animal.y);
     const pond = animal.homeArea;
     animal.stateTimer -= dt;

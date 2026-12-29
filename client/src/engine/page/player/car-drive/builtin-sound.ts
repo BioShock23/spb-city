@@ -1,5 +1,5 @@
 // @ts-nocheck
-const makeNoiseBuffer = (audioContext, seconds) => {
+const makeNoiseBuffer = (audioContext, seconds: number) => {
   const buffer = audioContext.createBuffer(1, audioContext.sampleRate * seconds, audioContext.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) {
@@ -41,7 +41,7 @@ const createEngineAudio = (game) => {
   engineOscillator.start();
   firingLfo.start();
   const noiseBuffer = makeNoiseBuffer(audioContext, 2.7);
-  const makeNoiseVoice = (filterType, frequency, quality) => {
+  const makeNoiseVoice = (filterType: string, frequency: number, quality: number) => {
     const source = audioContext.createBufferSource();
     const filter = audioContext.createBiquadFilter();
     const gain = audioContext.createGain();
@@ -101,7 +101,7 @@ export function createBuiltinSound({ game, car }) {
   const carState = car.carState;
   let engineAudio = null;
   let soundTimer = 0;
-  const updateEngine = (dt, isHonking) => {
+  const updateEngine = (dt: number, isHonking) => {
     if (!engineAudio && !car.on) {
       return;
     }
@@ -128,7 +128,7 @@ export function createBuiltinSound({ game, car }) {
     const speed = Math.abs(carState.speed);
     const rpm = carState.rpm;
     const throttle = carState.throttle;
-    const rampParam = (audioParam, target, smoothing = 0.05) => audioParam.setTargetAtTime(target, now, smoothing);
+    const rampParam = (audioParam, target: number, smoothing = 0.05) => audioParam.setTargetAtTime(target, now, smoothing);
     rampParam(engineAudio.masterVolume, 1, 0.1);
     rampParam(engineAudio.engineFrequency, rpm / 60, 0.04);
     rampParam(engineAudio.firingFrequency, rpm / 120, 0.05);
@@ -143,7 +143,7 @@ export function createBuiltinSound({ game, car }) {
     rampParam(engineAudio.wet.g, uniforms.uWet.value * Math.min(0.05, speed * 0.003) * (1 - uniforms.uWinter.value));
     rampParam(engineAudio.hornVolume, isHonking ? 0.16 : 0, 0.012);
   };
-  const playNoiseBurst = (frequency, quality, duration, volume, filterType = 'bandpass') => {
+  const playNoiseBurst = (frequency: number, quality: number, duration: number, volume: number, filterType = 'bandpass') => {
     if (!engineAudio || !game.isSoundOn()) {
       return;
     }
@@ -164,7 +164,7 @@ export function createBuiltinSound({ game, car }) {
     source.start(now, Math.random() * 2, duration + 0.05);
   };
   const playGearClunk = () => playNoiseBurst(210, 1.2, 0.07, 0.2);
-  const playBumpThud = (strength) => playNoiseBurst(95, 0.8, 0.12, 0.5 * strength, 'lowpass');
+  const playBumpThud = (strength: number) => playNoiseBurst(95, 0.8, 0.12, 0.5 * strength, 'lowpass');
   const playBlinkerClick = (isOn) => playNoiseBurst(isOn ? 1900 : 1300, 5, 0.022, 0.16);
   return { updateEngine, playGearClunk, playBumpThud, playBlinkerClick };
 }

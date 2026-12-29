@@ -2,7 +2,7 @@
 /** ставит кости птицы по её месту, наклону и взмаху крыльев */
 export function createBirdPose({ setBone }) {
   const rotation = new Float64Array(9);
-  return function poseBird(bird, size, wingOpen) {
+  return function poseBird(bird, size: number, wingOpen: number) {
     const cosYaw = Math.cos(Math.PI - bird.a);
     const sinYaw = Math.sin(Math.PI - bird.a);
     const cosPitch = Math.cos(-bird.pitch);

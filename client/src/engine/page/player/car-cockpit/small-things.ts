@@ -10,7 +10,7 @@ export function addSeatBelt(mesh) {
   setPaint(mesh, [0.02, 0.02, 0.022], 2);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const beltCenter = [-0.552 + 0.464 * v, 1.15 - 0.53 * v, 0.405 - 0.045 * v];
       return [beltCenter[0] + (u - 0.5) * 0.03, beltCenter[1] + (u - 0.5) * 0.03, beltCenter[2] - 0.02 * sin(v * PI)];
     },
@@ -33,7 +33,7 @@ export function addDashboardClutter(mesh) {
   mesh.partTransform = null;
   setPaint(mesh, [0.62, 0.6, 0.56], 2);
   mesh.partTransform = makeTransform([0.03, 0.909, -0.5], -PI / 2 + 0.02, 0, 0.4);
-  addSurface(mesh, (u, v) => [(u * 2 - 1) * 0.055, (v * 2 - 1) * 0.05, 0.004 * sin(u * 9) * sin(v * 7)], 6, 6);
+  addSurface(mesh, (u: number, v: number) => [(u * 2 - 1) * 0.055, (v * 2 - 1) * 0.05, 0.004 * sin(u * 9) * sin(v * 7)], 6, 6);
   mesh.partTransform = null;
   const donutPath = [];
   for (let k = 0; k < 22; k++) {

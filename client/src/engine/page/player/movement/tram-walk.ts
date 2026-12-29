@@ -5,7 +5,7 @@ import { player } from '../placement.ts';
 import { leaveTram, riddenTram, salonPosition } from '../tram-mode.ts';
 
 /** кадр в салоне трамвая; шаг в открытую дверь выводит на улицу */
-export function walkInTram(dt, forward, sideways, isFast) {
+export function walkInTram(dt: number, forward: number, sideways: number, isFast) {
   const lookAngle = player.yaw - (player.lastTramYaw ?? player.yaw);
   const step = (isFast ? 3 : 1.5) * dt;
   salonPosition[1] = clamp(salonPosition[1] + (Math.cos(lookAngle) * forward - Math.sin(lookAngle) * sideways) * step, -5.6, 5.15);

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { Matrix4 } from 'three';
 
-const halton = (index, base) => {
+const halton = (index: number, base: number) => {
   let fraction = 1;
   let result = 0;
   for (; index > 0;) {
@@ -62,7 +62,7 @@ export function createViewHistory({ frame, targets, uniforms, sharedUniforms }) 
     projection[8] = reflectionProj8;
     projection[9] = reflectionProj9;
   };
-  const loadCamera = (camera, tanHalfFov) => {
+  const loadCamera = (camera, tanHalfFov: number) => {
     uniforms.tD.value = targets.scene.depthTexture;
     uniforms.uNF.value.set(camera.near, camera.far);
     uniforms.uPr.value.set(tanHalfFov * camera.aspect, tanHalfFov);
@@ -78,7 +78,7 @@ export function createViewHistory({ frame, targets, uniforms, sharedUniforms }) 
     uniforms.uPM.value.multiplyMatrices(reprojectFrom, invViewProj);
     uniforms.uPV.value.copy(reprojectFrom);
   };
-  const loadDirections = (camera, tanHalfFov) => {
+  const loadDirections = (camera, tanHalfFov: number) => {
     const world = camera.matrixWorld.elements;
     uniforms.uFd3.value.set(-world[8], -world[9], -world[10]);
     uniforms.uFd.value.copy(uniforms.uFd3.value);

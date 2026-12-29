@@ -11,7 +11,7 @@ export function createChase(isSolid) {
   return {
     reset: () => (share = 1),
     /** place: { x, y, height }; возвращает точку камеры и её расстояние до головы */
-    step(dt, place, { yaw, pitch, distance, up }) {
+    step(dt: number, place, { yaw, pitch, distance, up }) {
       const head = { ...place, height: place.height + HEAD };
       const wanted = cameraBehind(place, yaw, pitch, distance, up);
       const free = clearShare(head, wanted, isSolid);

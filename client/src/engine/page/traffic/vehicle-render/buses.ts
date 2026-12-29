@@ -10,7 +10,7 @@ const TROLLEY_POLE_KIND = 18;
 export const createBusDrawing = ({ context, frame, pushVehicle, lamps }) => {
   const wirePoint = [0, 0, 0, 0, 0];
 
-  const throwSparks = (bus, hasWire, tipX, tipHeight, tipY, dt) => {
+  const throwSparks = (bus, hasWire, tipX: number, tipHeight, tipY: number, dt: number) => {
     if (hasWire && bus.speed > 1) {
       bus.sparkDistance = (bus.sparkDistance ?? 12) - bus.speed * dt;
       if (bus.sparkDistance < 0) {
@@ -24,7 +24,7 @@ export const createBusDrawing = ({ context, frame, pushVehicle, lamps }) => {
     }
   };
 
-  const pushTrolleyPoles = (bus, busHeight, distanceSq, dt) => {
+  const pushTrolleyPoles = (bus, busHeight: number, distanceSq: number, dt: number) => {
     const sinYaw = sin(bus.yaw);
     const cosYaw = cos(bus.yaw);
     const rightX = -cosYaw;
@@ -70,7 +70,7 @@ export const createBusDrawing = ({ context, frame, pushVehicle, lamps }) => {
     }
   };
 
-  return function pushBus(bus, lights, distanceSq) {
+  return function pushBus(bus, lights, distanceSq: number) {
     if (bus.isTrolleybus === undefined) {
       bus.isTrolleybus = isWideRoad(bus.r) && bus.colorSeed < 0.5 ? 1 : 0;
     }

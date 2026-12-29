@@ -19,7 +19,7 @@ const program = {
 const makeRenderer = () => {
   let vertexArrays = 0;
   const gl = new Proxy(
-    { VERTEX_ARRAY_BINDING: 'vertexArray', getParameter: (name) => (name === 'vertexArray' ? ++vertexArrays : 32) },
+    { VERTEX_ARRAY_BINDING: 'vertexArray', getParameter: (name: string) => (name === 'vertexArray' ? ++vertexArrays : 32) },
     { get: (target, name) => target[name] ?? (/^[A-Z_\d]+$/.test(name) ? name : () => 1) },
   );
   const properties = new Map();
@@ -50,7 +50,7 @@ const makeGeometry = () => {
   return geometry;
 };
 
-const makeMesh = (material) => {
+const makeMesh = (material: ShaderMaterial) => {
   const mesh = new Mesh(makeGeometry(), material);
   mesh.userData = new BatchState({});
   return mesh;

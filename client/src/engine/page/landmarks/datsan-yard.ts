@@ -26,9 +26,9 @@ const placeAlongSegment = (builder, start, end) => {
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
 
-export const buildLatticePanel = (builder, leftX, rightX, baseY, z, height, patternIndex = 0, color = [22, 24, 24]) => {
+export const buildLatticePanel = (builder, leftX: number, rightX: number, baseY: number, z: number, height: number, patternIndex = 0, color = [22, 24, 24]) => {
   const patternCode = patternIndex * 64 + round(height * 20);
-  const panelVertex = (x, localY, normalZ) =>
+  const panelVertex = (x: number, localY: number, normalZ: number) =>
     builder.addVertex(x, baseY + localY, z, 0, 0, normalZ, 10, color, x - leftX, localY, patternCode);
   builder.addQuad(panelVertex(leftX, 0, 1), panelVertex(rightX, 0, 1), panelVertex(rightX, height, 1), panelVertex(leftX, height, 1));
   builder.addQuad(panelVertex(rightX, 0, -1), panelVertex(leftX, 0, -1), panelVertex(leftX, height, -1), panelVertex(rightX, height, -1));
@@ -67,7 +67,7 @@ export function* buildDatsanYard(builder) {
   const blueColor = [62, 96, 122];
   const crimsonColor = [150, 20, 30];
   const roofColor = [62, 54, 52];
-  const buildFenceRun = (start, end, startGap, endGap) => {
+  const buildFenceRun = (start: number[], end: number[], startGap: number, endGap: number) => {
     const runLength = placeAlongSegment(builder, start, end);
     const startX = -runLength / 2 + startGap;
     const endX = runLength / 2 - endGap;
@@ -80,7 +80,7 @@ export function* buildDatsanYard(builder) {
       .box(centerX, 1.74, 0, wallLength, 0.3, 0.32, 15, brickColor)
       .box(centerX, 2.04, 0, wallLength, 0.07, 0.42, 15, roofColor);
     for (const side of [1, -1]) {
-      const stripeVertex = (x, y) => builder.addVertex(x, y, side * 0.166, 0, 0, side, 15, blueColor, x, y);
+      const stripeVertex = (x: number, y: number) => builder.addVertex(x, y, side * 0.166, 0, 0, side, 15, blueColor, x, y);
       if (side > 0) {
         builder.addQuad(stripeVertex(startX, 1.76), stripeVertex(endX, 1.76), stripeVertex(endX, 1.83), stripeVertex(startX, 1.83));
       } else {
@@ -116,7 +116,7 @@ export function* buildDatsanYard(builder) {
   }
   yield;
   builder.at(-3335.4, 4915.4, -4.8);
-  const buildRoofTier = (tierX, tierY, tierWidth, tierDepth) =>
+  const buildRoofTier = (tierX: number, tierY: number, tierWidth: number, tierDepth: number) =>
     builder
       .box(tierX, tierY, 0, tierWidth + 0.16, 0.12, tierDepth + 0.16, 15, blueColor)
       .box(tierX, tierY + 0.12, 0, tierWidth, 0.62, tierDepth, 15, [122, 48, 40])
@@ -206,7 +206,7 @@ export function* buildDatsanYard(builder) {
     builder.ball(0.5, 1.72, lionSide * 0.17, 0.17, 0.17, 0.17, 2, lionColor, 10);
     yield;
   }
-  const buildPrayerWheels = (start, end, wheelCount) => {
+  const buildPrayerWheels = (start: number[], end: number[], wheelCount: number) => {
     const rowLength = placeAlongSegment(builder, start, end);
     for (let postIndex = 0; postIndex <= 2; postIndex++) {
       for (const postZ of [-0.34, 0.34]) {
@@ -302,7 +302,7 @@ export function* buildDatsanYard(builder) {
     [56, 140, 72],
     [232, 190, 52],
   ];
-  const hangFlags = (start, end, sag) => {
+  const hangFlags = (start: number[], end: number[], sag: number) => {
     builder.at(0, 0, 0);
     const ropeLength = hypot(end[0] - start[0], end[1] - start[1]);
     const flagCount = round(ropeLength / 0.42);
@@ -318,10 +318,10 @@ export function* buildDatsanYard(builder) {
     for (let i = 0; i < flagCount; i += 4) {
       builder.bar(...ropePoints[i], ...ropePoints[min(flagCount, i + 4)], 0.008, 23, [120, 116, 108]);
     }
-    const addFlag = (ropeStart, ropeEnd, color, drop, sway) => {
+    const addFlag = (ropeStart, ropeEnd: number[], color: number[], drop: number, sway: number) => {
       const direction = [ropeEnd[0] - ropeStart[0], ropeEnd[1] - ropeStart[1], ropeEnd[2] - ropeStart[2]];
-      const topStart = ropeStart.map((coordinate, axis) => coordinate + direction[axis] * 0.1);
-      const topEnd = ropeStart.map((coordinate, axis) => coordinate + direction[axis] * 0.9);
+      const topStart = ropeStart.map((coordinate: number, axis: number) => coordinate + direction[axis] * 0.1);
+      const topEnd = ropeStart.map((coordinate: number, axis: number) => coordinate + direction[axis] * 0.9);
       const horizontalLength = hypot(direction[0], direction[2]) || 1;
       const dropVector = [(-direction[2] / horizontalLength) * sway, -drop, (direction[0] / horizontalLength) * sway];
       builder.plate(

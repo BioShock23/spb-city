@@ -47,7 +47,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     lowMode: 0,
   };
   const targets = createEmptyTargets();
-  const createTarget = (width, height, options = {}) =>
+  const createTarget = (width: number, height: number, options = {}) =>
     new WebGLRenderTarget(Math.max(2, width | 0), Math.max(2, height | 0), {
       type: hdrType,
       minFilter: LinearFilter,
@@ -88,7 +88,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     frame.lowMode || (gs.aa != 1 && (frame.useTaa || !gs.aa))
       ? 0
       : Math.min(maxSamples, [2, deviceModeFlags.mid() ? 4 : 2, 4][frame.qualityTier]);
-  const createSceneTarget = (width, height, samples) => {
+  const createSceneTarget = (width, height, samples: number) => {
     const target = createTarget(width, height, {
       depthBuffer: true,
       samples,
@@ -97,7 +97,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     target.depthTexture = new DepthTexture(width, height, UnsignedIntType);
     return target;
   };
-  const resize = (width, height, tier, low, upscale, isMinimal) => {
+  const resize = (width: number, height: number, tier: number, low: number, upscale: number, isMinimal) => {
     for (const target of allTargets()) {
       if (target) {
         target.dispose();

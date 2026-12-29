@@ -139,7 +139,7 @@ export const tvgraveScene = {
       },
       1.14,
       0.94,
-      stage.paintTexture(228, 188, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(228, 188, (ctx, canvasWidth: number, canvasHeight: number) => {
         for (let x = 0; x < canvasWidth; x += 4) {
           for (let y = 0; y < canvasHeight; y += 4) {
             const shade = (Math.random() * 150) | 0;
@@ -283,7 +283,7 @@ export const tvgraveScene = {
       }
     });
     return {
-      tick(time) {
+      tick(time: number) {
         const cycleTime = time < 0 ? 0 : time % 17;
         const channel = cycleTime > 3.6 && cycleTime < 11.5 ? (cycleTime < 5.2 || cycleTime > 10.9 ? 1 : 2) : 0;
         tvScreens.forEach((screenBone, i) =>

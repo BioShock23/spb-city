@@ -36,18 +36,18 @@ const conventHeading = conventAtan2(8.6, 30.4) * CONVENT_DEGREES_PER_RADIAN;
 
 const brickBandHeight = 0.78;
 
-const addStripedWall = (mesh, x0, x1, y0, y1, z) => {
+const addStripedWall = (mesh, x0: number, x1: number, y0: number, y1: number, z: number) => {
   for (let y = y0; y < y1 - 0.05;) {
     const band = conventRound(y / brickBandHeight);
     const nextY = y1 - (band + 1) * brickBandHeight < 0.2 ? y1 : (band + 1) * brickBandHeight;
     const color = band & 1 ? darkBrick : lightBrick;
-    const wallVertex = (x, height) => mesh.addVertex(x, height, z, 0, 0, 1, 27, color, x, height);
+    const wallVertex = (x: number, height: number) => mesh.addVertex(x, height, z, 0, 0, 1, 27, color, x, height);
     mesh.addQuad(wallVertex(x0, y), wallVertex(x1, y), wallVertex(x1, nextY), wallVertex(x0, nextY));
     y = nextY;
   }
 };
 
-const addStripedDrum = (mesh, x, z, radius, y0, y1, segments, options = {}) => {
+const addStripedDrum = (mesh, x: number, z: number, radius: number, y0: number, y1: number, segments: number, options = {}) => {
   for (let y = y0; y < y1 - 0.05;) {
     const band = conventRound(y / brickBandHeight);
     const nextY = y1 - (band + 1) * brickBandHeight < 0.2 ? y1 : (band + 1) * brickBandHeight;
@@ -70,7 +70,7 @@ const addStripedDrum = (mesh, x, z, radius, y0, y1, segments, options = {}) => {
   }
 };
 
-const addConventWindow = (mesh, x, y, width, height, z) => {
+const addConventWindow = (mesh, x: number, y: number, width: number, height: number, z: number) => {
   mesh.mute(() => {
     addFlatPolygon(mesh, archOutline(x, y - 0.15, width + 0.36, height + 0.33, width / 2 + 0.18, 5), z + 0.05, conventTrim);
     addWallSlab(mesh, x, y - 0.3, width + 0.7, 0.2, z, z + 0.16, conventTrim);
@@ -78,11 +78,11 @@ const addConventWindow = (mesh, x, y, width, height, z) => {
   addFlatPolygon(mesh, archOutline(x, y, width, height, width / 2, 5), z + 0.09, conventGlass, 18, [2, 3], 191);
 };
 
-const addCornice = (mesh, x0, x1, y, z, height = 0.4, depth = 0.3) =>
+const addCornice = (mesh, x0: number, x1: number, y: number, z: number, height = 0.4, depth = 0.3) =>
   addWallSlab(mesh, (x0 + x1) / 2, y, x1 - x0, height, z - 0.1, z + depth, conventTrim, 15, 7);
 
 /** участок стены с цоколем, карнизами и окнами */
-const addConventWall = (mesh, from, to, height, windowRows, options = {}) => {
+const addConventWall = (mesh, from: number[], to: number[], height: number, windowRows: number[][], options = {}) => {
   const wallLength = conventHypot(to[0] - from[0], to[1] - from[1]);
   if (wallLength < 0.6) {
     return;
@@ -123,7 +123,7 @@ const highWindowRows = [
 ];
 
 /** барабан с окнами, куполом, главкой и крестом */
-const addDomedDrum = (mesh, x, z, radius, y, height, segments, windows, finialScale) => {
+const addDomedDrum = (mesh, x: number, z: number, radius: number, y: number, height: number, segments: number, windows: number, finialScale: number) => {
   const [worldX, worldZ] = mesh.w(x, z);
   const centerX = worldX;
   const centerY = -worldZ;
@@ -209,13 +209,13 @@ const addDomedDrum = (mesh, x, z, radius, y, height, segments, windows, finialSc
 };
 
 /** остроконечный полосатый фронтон с кровлей */
-const addPointedGable = (mesh, width, baseY, rise, backZ, frontZ, centerX = 0) => {
+const addPointedGable = (mesh, width: number, baseY: number, rise: number, backZ: number, frontZ: number, centerX = 0) => {
   const bands = conventRound(rise / brickBandHeight);
   for (let i = 0; i < bands; i++) {
     const t0 = i / bands;
     const t1 = (i + 1) / bands;
     const color = i & 1 ? darkBrick : lightBrick;
-    const gableVertex = (t, side) =>
+    const gableVertex = (t: number, side: number) =>
       mesh.addVertex(
         centerX + ((side * width) / 2) * (1 - t),
         baseY + t * rise,
@@ -262,7 +262,7 @@ const addPointedGable = (mesh, width, baseY, rise, backZ, frontZ, centerX = 0) =
 };
 
 /** вальмовая крыша над прямоугольником */
-const addConventHipRoof = (mesh, x0, x1, z0, z1, y, rise, insetX, insetZ) => {
+const addConventHipRoof = (mesh, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, insetX: number, insetZ: number) => {
   const base = [
     [x0, z1],
     [x1, z1],
@@ -305,7 +305,7 @@ const addConventHipRoof = (mesh, x0, x1, z0, z1, y, rise, insetX, insetZ) => {
 
 /** Иоанновский монастырь: корпуса, собор и пять куполов */
 export function addIoannovskyConvent(mesh) {
-  const addWallRun = (points, height, windowRows) => {
+  const addWallRun = (points, height: number, windowRows: number[][]) => {
     for (let i = 0; i < points.length - 1; i++) {
       addConventWall(mesh, points[i], points[i + 1], height, windowRows);
     }

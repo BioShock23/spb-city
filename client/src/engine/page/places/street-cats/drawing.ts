@@ -22,7 +22,7 @@ export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catN
     },
     uO: originUniform,
   };
-  const createCrowdMesh = (geometry, capacity) => {
+  const createCrowdMesh = (geometry: InstancedBufferGeometry, capacity: number) => {
     const instanceData = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
     instanceData.setUsage(DynamicDrawUsage);
     geometry.setAttribute('iC', instanceData);
@@ -36,7 +36,7 @@ export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catN
   const nearCatMesh = createCrowdMesh(createCatGeometry(toGeometry), MAX_CATS + 1);
   const farCatMesh = createCrowdMesh(createCatGeometry(toGeometry, 1), MAX_CATS + 1);
   const sparrowMesh = createCrowdMesh(createSparrowGeometry(toGeometry), MAX_SPARROWS);
-  const drawSparrows = (sparrowList, originX, originZ) => {
+  const drawSparrows = (sparrowList, originX: number, originZ: number) => {
     const sparrowData = sparrowMesh.geometry.attributes.iC;
     let sparrowCount = 0;
     for (const [x, y, heading, flight, time, hunterSpot] of sparrowList) {
@@ -68,7 +68,7 @@ export function createCatDrawing({ addMesh, toGeometry, player, getQuality, catN
     hide() {
       nearCatMesh.userData.on = farCatMesh.userData.on = sparrowMesh.userData.on = false;
     },
-    draw(liveCats, updateCat, dt) {
+    draw(liveCats, updateCat, dt: number) {
       originUniform.value.set(Math.round(player.x / 50) * 50, 0, -Math.round(player.y / 50) * 50);
       const originX = originUniform.value.x;
       const originZ = originUniform.value.z;

@@ -7,7 +7,7 @@ import { DEGREE, HIDDEN_PLACE, addSphereShape, addTubePath, createThoughtSign, l
 import { composePose, handPoses } from '../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../shared/math/scalar.ts';
 
-export const hashBySeed = (seed, salt = 1) => fract(Math.sin(seed * 127.1 + salt * 311.7) * 43758.5);
+export const hashBySeed = (seed: number, salt = 1) => fract(Math.sin(seed * 127.1 + salt * 311.7) * 43758.5);
 
 export const poseMatrix = (pose = {}) =>
   new Matrix4().compose(
@@ -39,15 +39,15 @@ export const addAirBone = (stage, paint, pose = HIDDEN_PLACE) => {
   return bone;
 };
 
-export const setBoneFade = (scene, bone, opacity) => {
+export const setBoneFade = (scene, bone, opacity: number) => {
   scene.mats[bone.boneIndex].elements[3] = 1 - clampUnit(opacity);
 };
 
-export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / DEGREE;
+export const headingDegrees = (dx: number, dz: number) => Math.atan2(-dx, dz) / DEGREE;
 
-export const lerpPoint = (fromPoint, toPoint, t) => fromPoint.map((coord, axis) => lerp(coord, toPoint[axis], t));
+export const lerpPoint = (fromPoint, toPoint: number[], t: number) => fromPoint.map((coord, axis: number) => lerp(coord, toPoint[axis], t));
 
-export const lerpColor = (fromColor, toColor, t) => fromColor.map((channel, channelIndex) => lerp(channel, toColor[channelIndex], t));
+export const lerpColor = (fromColor, toColor, t: number) => fromColor.map((channel, channelIndex: number) => lerp(channel, toColor[channelIndex], t));
 
 export const ellipseRing = (center, axisA, axisB, segments = 12) => {
   const ring = [];
@@ -70,7 +70,7 @@ export const loftRings = (builder, rings, colorAt) => {
   const sideCount = rings[0].length;
   const ringCenters = rings.map((ringPoints) =>
     ringPoints.reduce(
-      (sum, point) => [sum[0] + point[0] / sideCount, sum[1] + point[1] / sideCount, sum[2] + point[2] / sideCount],
+      (sum: number[], point: number[]) => [sum[0] + point[0] / sideCount, sum[1] + point[1] / sideCount, sum[2] + point[2] / sideCount],
       [0, 0, 0],
     ),
   );
@@ -114,8 +114,8 @@ export const loftRings = (builder, rings, colorAt) => {
 };
 
 /** труба по точкам с цветом из функции */
-export const addTaperedTube = (builder, path, radius, colorAt, segments = 10) => {
-  const rings = path.map((point, i) => {
+export const addTaperedTube = (builder, path, radius: number, colorAt, segments = 10) => {
+  const rings = path.map((point, i: number) => {
     const prevPoint = path[Math.max(0, i - 1)];
     const nextPoint = path[Math.min(path.length - 1, i + 1)];
     const tangent = [nextPoint[0] - prevPoint[0], nextPoint[1] - prevPoint[1], nextPoint[2] - prevPoint[2]];
@@ -146,7 +146,7 @@ export const addTaperedTube = (builder, path, radius, colorAt, segments = 10) =>
 };
 
 /** цепочка костей для гибких тел: щупальца, хоботы, шея */
-export const createBoneChain = (scene, segmentCount, segmentLength) => {
+export const createBoneChain = (scene, segmentCount: number, segmentLength: number) => {
   const bones = [];
   for (let i = 0; i <= segmentCount; i++) {
     bones.push(scene.bone(HIDDEN_PLACE));
@@ -156,7 +156,7 @@ export const createBoneChain = (scene, segmentCount, segmentLength) => {
   const binormal = new Vector3();
   return {
     bones,
-    skin: (vertexPos) => {
+    skin: (vertexPos: number[]) => {
       const chainPosition = Math.min(segmentCount, Math.max(0, vertexPos[1] / segmentLength));
       const boneIndex = Math.min(segmentCount - 1, Math.floor(chainPosition));
       return [bones[boneIndex].boneIndex, bones[boneIndex + 1].boneIndex, chainPosition - boneIndex];
@@ -263,7 +263,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
           }
           return ring;
         }),
-        (point) => [SPLASH_COLOR[0] + 4, SPLASH_COLOR[1], SPLASH_COLOR[2], 0.8 * (1 - point * point)],
+        (point: number) => [SPLASH_COLOR[0] + 4, SPLASH_COLOR[1], SPLASH_COLOR[2], 0.8 * (1 - point * point)],
       );
     }
   });
@@ -299,7 +299,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
     ),
   );
   return {
-    at(splashX, splashZ, age, sizeScale = 1) {
+    at(splashX: number, splashZ: number, age: number, sizeScale = 1) {
       if (!(age > 0 && age < 7)) {
         for (const hiddenBone of [columnBone, dropsBone, ...waveBones]) {
           hiddenBone.set(HIDDEN_PLACE);
@@ -362,7 +362,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
 };
 
 /** брызги и волна по кругу, если игрок рядом */
-export const splashAt = (scene, localX, localZ, strength = 2, radius = 5, waveForce = 1, burstCount = 6) => {
+export const splashAt = (scene, localX: number, localZ: number, strength = 2, radius = 5, waveForce = 1, burstCount = 6) => {
   try {
     const game = globalThis.__spb;
     const [worldX, worldZ] = scene.world(localX, localZ);
@@ -392,8 +392,8 @@ export const splashAt = (scene, localX, localZ, strength = 2, radius = 5, waveFo
 };
 
 /** матрица предмета, качающегося на волнах */
-export const floatOnWaves = (scene, localX, localZ, yaw = 0, halfLength = 3, waveScale = 1.5) => {
-  const waveAt = (offsetX, offsetZ) => waveHeight(...scene.world(localX + offsetX, localZ + offsetZ)) * waveScale;
+export const floatOnWaves = (scene, localX: number, localZ: number, yaw = 0, halfLength = 3, waveScale = 1.5) => {
+  const waveAt = (offsetX: number, offsetZ: number) => waveHeight(...scene.world(localX + offsetX, localZ + offsetZ)) * waveScale;
   const yawRadians = yaw * DEGREE;
   const cosine = Math.cos(yawRadians);
   const sine = Math.sin(yawRadians);
@@ -415,7 +415,7 @@ export const floatOnWaves = (scene, localX, localZ, yaw = 0, halfLength = 3, wav
 };
 
 /** байдарка с гребцом, качающаяся на волнах */
-export const createKayaker = (scene, kayakX, kayakZ, kayakYaw, hullColor, paddlerOptions = {}) => {
+export const createKayaker = (scene, kayakX: number, kayakZ: number, kayakYaw, hullColor: string, paddlerOptions = {}) => {
   const hullBone = scene.bone();
   scene.mesh(
     {
@@ -462,12 +462,12 @@ export const createKayaker = (scene, kayakX, kayakZ, kayakYaw, hullColor, paddle
     ...paddlerOptions,
   });
   return {
-    tick(time) {
+    tick(time: number) {
       const hullMatrix = floatOnWaves(scene, kayakX, kayakZ, kayakYaw, 2.8, 1.7);
       hullBone.set(hullMatrix);
       const seatPoint = new Vector3(-0.7, 0.45, 0).applyMatrix4(hullMatrix);
       paddler.at(seatPoint.x, seatPoint.z, kayakYaw + 90, seatPoint.y - 0.42 * paddler.heightScale);
-      const paddleGrip = (handSide) => {
+      const paddleGrip = (handSide: number) => {
         const gripPoint = new Vector3(-1.33, 0.955, handSide * 0.3).applyMatrix4(hullMatrix);
         return [gripPoint.x, gripPoint.y, gripPoint.z];
       };
@@ -492,10 +492,10 @@ export const createKayaker = (scene, kayakX, kayakZ, kayakYaw, hullColor, paddle
   };
 };
 
-export const addSoftPuff = (builder, x, y, z, radius, color, segments = 10, squash = 1) =>
+export const addSoftPuff = (builder, x: number, y: number, z: number, radius: number, color, segments = 10, squash = 1) =>
   addSphereShape(builder, x, y, z, radius, [color[0] + 4, color[1], color[2], color[3]], segments, squash);
 
-export const createFoamRing = (scene, radius, opacity = 0.8) => {
+export const createFoamRing = (scene, radius: number, opacity = 0.8) => {
   const ringBone = addAirBone(scene, (builder) =>
     addSplashRings(
       builder,
@@ -510,7 +510,7 @@ export const createFoamRing = (scene, radius, opacity = 0.8) => {
   );
   return {
     b: ringBone,
-    at(x, z, strength, waterY = 0.12, stretch = 1) {
+    at(x: number, z: number, strength: number, waterY = 0.12, stretch = 1) {
       if (strength < 0.02) {
         return ringBone.set(HIDDEN_PLACE);
       }
@@ -543,7 +543,7 @@ export const attachToHand = (bone, figure, isRightHand = 0, scale = 1 / figure.h
   return matrix;
 };
 
-export const gripOnShaft = (handIndex, gripPoint, shaftAxis, palmDirection, elbowHint, curl) => {
+export const gripOnShaft = (handIndex: number, gripPoint, shaftAxis, palmDirection: number[], elbowHint?, curl?) => {
   const projection =
     (shaftAxis[0] * palmDirection[0] + shaftAxis[1] * palmDirection[1] + shaftAxis[2] * palmDirection[2]) /
     (shaftAxis[0] * shaftAxis[0] + shaftAxis[1] * shaftAxis[1] + shaftAxis[2] * shaftAxis[2]);
@@ -551,19 +551,19 @@ export const gripOnShaft = (handIndex, gripPoint, shaftAxis, palmDirection, elbo
     handIndex,
     gripPoint,
     shaftAxis,
-    palmDirection.map((component, axisIndex) => component - shaftAxis[axisIndex] * projection),
+    palmDirection.map((component: number, axisIndex: number) => component - shaftAxis[axisIndex] * projection),
     elbowHint,
     curl,
   );
 };
 
-export const twoHandGrip = (firstPoint, shaftAxis, spacing, firstPalm = [0.8, -0.3, -0.5], secondPalm = [-0.8, 0.2, -0.5], curl) => {
+export const twoHandGrip = (firstPoint, shaftAxis, spacing: number, firstPalm = [0.8, -0.3, -0.5], secondPalm = [-0.8, 0.2, -0.5], curl?) => {
   const axisLength = vectorLength(vectorLength(shaftAxis[0], shaftAxis[1]), shaftAxis[2]);
   return [
     gripOnShaft(0, firstPoint, shaftAxis, firstPalm, 0, curl),
     gripOnShaft(
       1,
-      firstPoint.map((coord, axisIndex) => coord + (shaftAxis[axisIndex] / axisLength) * spacing),
+      firstPoint.map((coord: number, axisIndex: number) => coord + (shaftAxis[axisIndex] / axisLength) * spacing),
       shaftAxis,
       secondPalm,
       0,
@@ -589,7 +589,7 @@ export const createFishingLine = (scene) =>
 
 const scratchPoint = new Vector3();
 
-export const stretchLine = (lineBone, rodMatrix, rodLength, waterY, target) => {
+export const stretchLine = (lineBone, rodMatrix: Matrix4, rodLength: number, waterY: number, target?) => {
   scratchPoint.set(0, rodLength, 0).applyMatrix4(rodMatrix);
   const tipX = scratchPoint.x;
   const tipY = scratchPoint.y;
@@ -608,11 +608,11 @@ export const stretchLine = (lineBone, rodMatrix, rodLength, waterY, target) => {
   });
 };
 
-export const createSpeechSign = (scene, text, worldWidth, worldHeight) => {
+export const createSpeechSign = (scene, text: string, worldWidth: number, worldHeight: number) => {
   const widthScale = worldWidth / 2.9;
   const sign = createThoughtSign(scene, text, 2.9, worldHeight && worldHeight / widthScale);
   return {
-    show(x, y, z, visibility) {
+    show(x: number, y: number, z, visibility) {
       if (visibility < 0.02) {
         return sign.show(0, 0, 0, 0);
       }
@@ -623,10 +623,10 @@ export const createSpeechSign = (scene, text, worldWidth, worldHeight) => {
   };
 };
 
-const isPlayerWithin = (scene, distance) =>
+const isPlayerWithin = (scene, distance: number) =>
   vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < distance;
 
-export const playSceneSound = (scene, distance, play) => {
+export const playSceneSound = (scene, distance: number, play) => {
   try {
     const sounds = globalThis.__spb?.citySound;
     if (sounds?.on && isPlayerWithin(scene, distance)) {
@@ -637,7 +637,7 @@ export const playSceneSound = (scene, distance, play) => {
 
 export const createOnceTrigger = () => {
   const fired = {};
-  return (time, key, moment, action) => {
+  return (time: number, key: number, moment: number, action) => {
     if (time < moment) {
       fired[key] = 0;
     } else if (!fired[key]) {
@@ -649,7 +649,7 @@ export const createOnceTrigger = () => {
   };
 };
 
-export const viewpointToward = (fromX, fromZ, targetX, targetZ, pitch = 0) => [
+export const viewpointToward = (fromX: number, fromZ: number, targetX: number, targetZ: number, pitch = 0) => [
   fromX,
   fromZ,
   Math.atan2(targetX - fromX, targetZ - fromZ) / DEGREE,

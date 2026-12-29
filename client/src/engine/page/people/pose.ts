@@ -1,5 +1,5 @@
 // @ts-nocheck
-export const toLinearRgb = (color) => {
+export const toLinearRgb = (color: string) => {
   if (Array.isArray(color)) {
     return color;
   }

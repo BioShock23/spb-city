@@ -32,7 +32,7 @@ export function makePersonModel(person) {
   const seed =
     person.seed ??
     hashString(topColor + pantsColor + (person.hair || '') + skinColor + (person.hatc || '') + (person.x || 0) + (person.height || 0));
-  const rollSeed = (factor) => (seed * factor) % 1;
+  const rollSeed = (factor: number) => (seed * factor) % 1;
   const isShirtless = isSameColor(topColor, skinColor);
   const wear =
     person.wear ||
@@ -139,7 +139,7 @@ export const eulerScratch = new Euler();
 
 export const pointScratch = new Vector3();
 
-const rotateAroundPivot = (matrix, pivot, pitch, yawAngle, rollAngle) =>
+const rotateAroundPivot = (matrix, pivot: number[], pitch: number, yawAngle: number, rollAngle: number) =>
   matrix
     .multiply(translationScratch.makeTranslation(pivot[0], pivot[1], pivot[2]))
     .multiply(
@@ -184,7 +184,7 @@ export class PosedPerson {
     }
     return this;
   }
-  pose(pose) {
+  pose(pose: number) {
     pose = completePose(typeof pose == 'string' ? namedPoses[pose] : pose);
     this.currentPose = pose;
     const bones = this.boneMatrices || (this.boneMatrices = [...Array(POSE_BONE_COUNT)].map(() => new Matrix4()));

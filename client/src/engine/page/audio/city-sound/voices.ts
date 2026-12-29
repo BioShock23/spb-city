@@ -3,7 +3,7 @@
 export function createVoices(audio) {
   const now = () => audio.context.currentTime;
   const glide = (parameter, target, timeConstant = 0.15) => parameter.setTargetAtTime(target, now(), timeConstant);
-  const playTone = (frequency, duration, volume, pan = 0, waveform = 'sine', endFrequency) => {
+  const playTone = (frequency, duration: number, volume, pan = 0, waveform = 'sine', endFrequency) => {
     const oscillator = audio.context.createOscillator();
     const gain = audio.context.createGain();
     const panner = audio.context.createStereoPanner();
@@ -23,7 +23,7 @@ export function createVoices(audio) {
     oscillator.start(startTime);
     oscillator.stop(startTime + duration + 0.05);
   };
-  const playNoise = (frequency, resonance, duration, volume, filterType = 'bandpass', noise) => {
+  const playNoise = (frequency, resonance, duration: number, volume, filterType = 'bandpass', noise) => {
     const source = audio.context.createBufferSource();
     const filter = audio.context.createBiquadFilter();
     const gain = audio.context.createGain();

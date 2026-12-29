@@ -13,7 +13,7 @@ import { rideNearestTram } from '../player/tram-mode.ts';
 import { enterMetro, metroModeState } from '../player/metro-mode.ts';
 import { startScarletSails, toggleFireworks } from '../places/river-festival.ts';
 
-const normalizeAddress = (address) =>
+const normalizeAddress = (address: string) =>
   address
     .toLowerCase()
     .replace(/ё/g, 'е')
@@ -37,7 +37,7 @@ export const getAddressLocator = () =>
   }));
 
 /** подбирает улицы, дома, станции, места и действия по запросу */
-export function searchPlaces(queryText) {
+export function searchPlaces(queryText: string) {
   const query = normalizeAddress(
     queryText
       .replace(/(\d)\s*,?\s*(?:корпус|корп|к)\.?\s*(\d+)\s*$/i, '$1 к$2')
@@ -158,7 +158,7 @@ export function searchPlaces(queryText) {
   if ('алые паруса'.startsWith(query) || /^парус|^бриг/.test(query)) {
     results.push(sailsOption);
   }
-  const matchesQuery = (title) => (' ' + normalizeAddress(title).replace(/[«»"-]/g, ' ')).includes(' ' + query);
+  const matchesQuery = (title: number) => (' ' + normalizeAddress(title).replace(/[«»"-]/g, ' ')).includes(' ' + query);
   for (const viewpoint of VIEWPOINTS) {
     if (matchesQuery(viewpoint[0]) || (viewpoint[5] && matchesQuery(viewpoint[5]))) {
       if (normalizeAddress(viewpoint[0]).startsWith(query)) {
@@ -221,12 +221,12 @@ export function searchPlaces(queryText) {
   for (const [, nameIndex, streetBuildings] of streetMatches.slice(0, houseQuery ? 4 : 7)) {
     if (houseQuery) {
       const matchingHouses = streetBuildings
-        .map((buildingIndex) => [
+        .map((buildingIndex: number) => [
           buildingIndex,
           tileStreamingState.city.nums[tileStreamingState.city.buildings.houseNumberIndex[buildingIndex]],
         ])
         .map(([buildingIndex, houseNumber]) => [buildingIndex, houseNumber, houseNumber.toLowerCase().replace(/[\s,]/g, '')])
-        .filter((house) => house[2].startsWith(houseQuery));
+        .filter((house: string[]) => house[2].startsWith(houseQuery));
       for (const { b: buildingIndex, houseNumber } of getAddressLocator().pick(matchingHouses, houseQuery)) {
         results.splice(insertAt++, 0, {
           title: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber,
@@ -237,11 +237,11 @@ export function searchPlaces(queryText) {
         const wantedNumber = parseInt(houseQuery);
         closestHouses = closestHouses.concat(
           streetBuildings
-            .map((buildingIndex) => [
+            .map((buildingIndex: number) => [
               tileStreamingState.city.nums[tileStreamingState.city.buildings.houseNumberIndex[buildingIndex]],
               buildingIndex,
             ])
-            .sort((houseA, houseB) => Math.abs(parseInt(houseA[0]) - wantedNumber) - Math.abs(parseInt(houseB[0]) - wantedNumber))
+            .sort((houseA: string[], houseB: string[]) => Math.abs(parseInt(houseA[0]) - wantedNumber) - Math.abs(parseInt(houseB[0]) - wantedNumber))
             .slice(0, 3)
             .map(([houseNumber, buildingIndex]) => ({
               title: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber + ' (рядом)',

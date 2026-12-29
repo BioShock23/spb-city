@@ -4,9 +4,9 @@ import { addVertex } from './cockpit-mesh.ts';
 import { addScaled, cross, normalize, subtract } from './vectors.ts';
 
 /** коробка со скошенными рёбрами */
-export function addBeveledBox(mesh, center, halfSize, bevel = 0.006, deform) {
+export function addBeveledBox(mesh, center: number[], halfSize: number[], bevel = 0.006, deform?) {
   bevel = min(bevel, halfSize[0], halfSize[1], halfSize[2]);
-  const addCorner = (signX, signY, signZ, faceAxis) => {
+  const addCorner = (signX: number, signY: number, signZ: number, faceAxis: number) => {
     const signs = [signX, signY, signZ];
     const corner = [0, 0, 0];
     const cornerNormal = [0, 0, 0];
@@ -24,7 +24,7 @@ export function addBeveledBox(mesh, center, halfSize, bevel = 0.006, deform) {
       }
     }
   }
-  const addQuad = (a, b, c, d) => mesh.indices.push(a, b, c, a, c, d);
+  const addQuad = (a: number, b: number, c: number, d: number) => mesh.indices.push(a, b, c, a, c, d);
   for (let faceAxis = 0; faceAxis < 3; faceAxis++) {
     const faceBit = [4, 2, 1][faceAxis];
     const otherBits = [4, 2, 1].filter((bit) => bit != faceBit);
@@ -54,7 +54,7 @@ export function addBeveledBox(mesh, center, halfSize, bevel = 0.006, deform) {
 }
 
 /** поверхность по функции точки от u и v, uvSpec задаёт прямоугольник текстуры или функцию */
-export function addSurface(mesh, surfacePoint, uSteps, vSteps, uvSpec) {
+export function addSurface(mesh, surfacePoint, uSteps: number, vSteps: number, uvSpec?) {
   const grid = [];
   for (let j = 0; j <= vSteps; j++) {
     for (let i = 0; i <= uSteps; i++) {
@@ -86,7 +86,7 @@ export function addSurface(mesh, surfacePoint, uSteps, vSteps, uvSpec) {
 }
 
 /** профиль в плоскости yz, протянутый вдоль x */
-export function addExtrudedProfile(mesh, profile, xFrom, xTo, hasCaps) {
+export function addExtrudedProfile(mesh, profile, xFrom: number, xTo: number, hasCaps: number) {
   const pointCount = profile.length;
   for (let i = 0; i < pointCount - 1; i++) {
     const from = profile[i];
@@ -114,7 +114,7 @@ export function addExtrudedProfile(mesh, profile, xFrom, xTo, hasCaps) {
 }
 
 /** трубка вдоль ломаной */
-export function addTube(mesh, path, radius, sides = 8, isClosed) {
+export function addTube(mesh, path, radius: number, sides = 8, isClosed?) {
   const pointCount = path.length;
   let previousRing;
   let previousAxis;

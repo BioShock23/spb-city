@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 
-export const isAtNewStationSite = (x, y) =>
+export const isAtNewStationSite = (x: number, y: number) =>
   [
     [-3066, -751],
     [-3032, -713],

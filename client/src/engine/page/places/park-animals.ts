@@ -3,7 +3,7 @@ import { animalHypot, animalMax, animalMin, animalSin, easeAnimalPose, lookAngle
 import { animalBehaviors } from './park-animals/animal-behaviors.ts';
 
 /** енот полощет, смотрит и встаёт на задние лапы */
-function updateRaccoon(animal, world, dt, lookAngle) {
+function updateRaccoon(animal, world, dt: number, lookAngle) {
   const distance = animalHypot(world.x - animal.x, world.y - animal.y);
   const cycle = animal.elapsed % 19;
   animal.stateTimer -= dt;
@@ -47,4 +47,4 @@ function updateRaccoon(animal, world, dt, lookAngle) {
   return [rearUp, washAmount, armAngle, headPitch, headYaw, rearRatio()];
 }
 
-animalBehaviors.enot = (animal, world, dt) => easeAnimalPose(animal, dt, 7, ...updateRaccoon(animal, world, dt, lookAngleTo));
+animalBehaviors.enot = (animal, world, dt: number) => easeAnimalPose(animal, dt, 7, ...updateRaccoon(animal, world, dt, lookAngleTo));

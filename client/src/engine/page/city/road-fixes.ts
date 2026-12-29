@@ -12,7 +12,7 @@ export const collectCurbSegments = (city) => {
         const fromIndex = road.bord[k][1];
         const toIndex = road.bord[k][2];
         const points = road.points;
-        const edgePoint = (index) => {
+        const edgePoint = (index: number) => {
           const prev = Math.max(0, index - 1) * 2;
           const next = Math.min(points.length / 2 - 1, index + 1) * 2;
           const scale = (vectorLength(points[next] - points[prev], points[next + 1] - points[prev + 1]) / road.w) * 2 * side;
@@ -24,7 +24,7 @@ export const collectCurbSegments = (city) => {
         for (let i = fromIndex | 0; i < toIndex; i++) {
           const start = edgePoint(i);
           const end = edgePoint(i + 1);
-          const pointBetween = (t) => [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
+          const pointBetween = (t: number) => [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
           segments.push([...pointBetween(Math.max(0, fromIndex - i)), ...pointBetween(Math.min(1, toIndex - i))]);
         }
       }

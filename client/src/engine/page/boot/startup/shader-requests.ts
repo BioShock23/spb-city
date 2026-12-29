@@ -65,7 +65,7 @@ export function requestSequentialShaders() {
 }
 
 /** заявка на набор шейдеров; группа показывается на экране только целиком */
-function requestShaderBatch(shaderSpecs, isGroup) {
+function requestShaderBatch(shaderSpecs, isGroup?) {
   const shaderGroup = isGroup && {
     pendingCount: 0,
     revealStartedAt: 0,

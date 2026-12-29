@@ -31,7 +31,7 @@ export function createShadowCascades({
       (geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount, geometry._maxInstanceCount || 1000000000) : 1)
     );
   };
-  const placeCamera = (camera, cascade, center, halfSize, sunDirection) => {
+  const placeCamera = (camera, cascade: number, center: Vector3Like, halfSize: number, sunDirection) => {
     const texelSize = (2 * halfSize) / cascades[cascade].mapSize;
     camera.left = camera.bottom = -halfSize;
     camera.right = camera.top = halfSize;
@@ -55,7 +55,7 @@ export function createShadowCascades({
     camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
     return camera;
   };
-  const startJob = (cascade, center, halfSize, sceneVersion, sunDirection, frame) => {
+  const startJob = (cascade: number, center, halfSize: number, sceneVersion, sunDirection, frame) => {
     const state = cascades[cascade];
     spareTarget ||= createShadowTarget(state.mapSize);
     job = {
@@ -109,7 +109,7 @@ export function createShadowCascades({
     lastApplyFrame = lastFrame;
     return cascade == 0;
   };
-  const runJob = (finishAll) => {
+  const runJob = (finishAll: boolean) => {
     const { cascade, camera } = job;
     if (cascade) {
       for (const layer of getLodLayers()) {

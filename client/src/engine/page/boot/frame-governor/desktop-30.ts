@@ -23,7 +23,7 @@ const enterCap30 = (governor) => {
 };
 
 /** принимает пробный кадр; true, если кадр ушёл на пробу и больше ни на что не годится */
-export const feedCadence = (governor, frameMs) => {
+export const feedCadence = (governor, frameMs: number) => {
   const { isMobile, cadence } = governor;
   if (!cadence.on) {
     return false;
@@ -45,7 +45,7 @@ export const feedCadence = (governor, frameMs) => {
 };
 
 /** проверяет, помогло ли последнее упрощение, и откатывает бесполезное; true, если решение принято */
-const judgeTrial = (governor, frameMs, isSteady30) => {
+const judgeTrial = (governor, frameMs: number, isSteady30: boolean) => {
   const { host, quality, desktop } = governor;
   const previousTrial = desktop.trial;
   desktop.trial = null;
@@ -72,7 +72,7 @@ const judgeTrial = (governor, frameMs, isSteady30) => {
 };
 
 /** экран уже на 30 кадрах: следит, не ускорился ли он и хватает ли сил */
-const keepCap30 = (governor, frameMs, gpuMs, cpuMs) => {
+const keepCap30 = (governor, frameMs: number, gpuMs: number, cpuMs: number) => {
   const { host, cadence, quality, desktop } = governor;
   if (frameMs < 26) {
     quality.isCapped30 = 0;
@@ -115,7 +115,7 @@ const keepCap30 = (governor, frameMs, gpuMs, cpuMs) => {
 };
 
 /** решения для экрана с 30 кадрами в секунду; true, если остальные правила в этом окне не нужны */
-export const adaptDesktop30 = (governor, frameMs, gpuMs, cpuMs, isSteady30) => {
+export const adaptDesktop30 = (governor, frameMs: number, gpuMs: number, cpuMs: number, isSteady30: boolean) => {
   const { cadence, quality, desktop } = governor;
   if (quality.isCapped30) {
     keepCap30(governor, frameMs, gpuMs, cpuMs);

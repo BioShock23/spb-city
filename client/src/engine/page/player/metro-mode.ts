@@ -40,7 +40,7 @@ export const fadeThrough = (action) => {
 let pendingDescent = null;
 
 /** спускает игрока на станцию */
-export function enterMetro(stationName) {
+export function enterMetro(stationName: number) {
   enterCity();
 
   if (isMapOpen) {
@@ -86,7 +86,7 @@ export function enterMetro(stationName) {
 }
 
 /** выводит игрока на улицу у станции */
-export function leaveMetro(nextMode) {
+export function leaveMetro(nextMode?) {
   if (placementState.playerMode == 'sub') {
     fadeThrough(() => {
       if (placementState.playerMode != 'sub') {
@@ -113,7 +113,7 @@ export function leaveMetro(nextMode) {
   }
 }
 
-export function rideToStation(station) {
+export function rideToStation(station: string[]) {
   citySound.metro();
   jumpWhenReady(station[1], station[2], () => {
     placementState.playerMode = 'walk';
@@ -127,7 +127,7 @@ export function rideToStation(station) {
   });
 }
 
-const openDistance = (yaw) => {
+const openDistance = (yaw: number) => {
   let distance = 3;
   for (; distance < 60 && !isInsideBuilding(player.x + Math.sin(yaw) * distance, player.y + Math.cos(yaw) * distance); distance += 4) {}
   return distance;

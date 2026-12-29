@@ -10,23 +10,23 @@ const wispShape = ({ age, strength }) => ({
   alpha: 0.95 * strength * Math.min(1, age / 0.08) * (1 - age / WISP_LIFE) ** 1.4,
 });
 
-const smoothed = (wisps, i) => {
+const smoothed = (wisps, i: number) => {
   const reach = Math.min(SMOOTHING, i, wisps.length - 1 - i);
   const near = wisps.slice(i - reach, i + reach + 1).filter(({ trail }) => trail === wisps[i].trail);
-  return wisps[i].at.map((_, axis) => near.reduce((sum, { at }) => sum + at[axis], 0) / near.length);
+  return wisps[i].at.map((_, axis: number) => near.reduce((sum, { at }) => sum + at[axis], 0) / near.length);
 };
 
 const joined = (spot, near) => spot && near && spot.trail === near.trail && spot.clip[3] > NEAREST && near.clip[3] > NEAREST;
 
-const onScreen = ({ clip }, aspect) => [(clip[0] / clip[3]) * aspect, clip[1] / clip[3]];
+const onScreen = ({ clip }, aspect: number) => [(clip[0] / clip[3]) * aspect, clip[1] / clip[3]];
 
-const sideways = (before, after) => {
+const sideways = (before: number[], after: number[]) => {
   const [x, y] = [after[0] - before[0], after[1] - before[1]];
   const length = Math.hypot(x, y);
   return length > 1e-5 ? [-y / length, x / length] : [1, 0];
 };
 
-const wispEdge = (spots, i, { zoom, aspect }, color) => {
+const wispEdge = (spots, i: number, { zoom, aspect }, color) => {
   const spot = spots[i];
   const [before, after] = [spots[i - 1], spots[i + 1]].map((near) => onScreen(joined(spot, near) ? near : spot, aspect));
   const side = sideways(before, after);
@@ -38,9 +38,9 @@ const wispEdge = (spots, i, { zoom, aspect }, color) => {
 };
 
 export const wispQuads = (wisps, view, color) => {
-  const spots = wisps.map((wisp, i) => ({ ...wisp, ...wispShape(wisp), clip: view.toClip(smoothed(wisps, i)) }));
-  const edges = spots.map((_, i) => wispEdge(spots, i, view, color));
-  return edges.slice(1).flatMap(([nextLeft, nextRight], i) => {
+  const spots = wisps.map((wisp, i: number) => ({ ...wisp, ...wispShape(wisp), clip: view.toClip(smoothed(wisps, i)) }));
+  const edges = spots.map((_, i: number) => wispEdge(spots, i, view, color));
+  return edges.slice(1).flatMap(([nextLeft, nextRight], i: number) => {
     if (!joined(spots[i], spots[i + 1])) return [];
     const [left, right] = edges[i];
     return [left, right, nextRight, left, nextRight, nextLeft].flat();

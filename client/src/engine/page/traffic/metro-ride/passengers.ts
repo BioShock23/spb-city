@@ -9,7 +9,7 @@ const { random } = Math;
 const CROWD_SIZE = 60;
 
 const createPassenger = () => ({
-  coatColor: pickStationRandom(coatColors).map((channel) => channel * (0.8 + random() * 0.5)),
+  coatColor: pickStationRandom(coatColors).map((channel: number) => channel * (0.8 + random() * 0.5)),
   lookSeed: random(),
   hairSeed: random() * random(),
   paceFactor: 0.93 + random() * 0.12,
@@ -79,7 +79,7 @@ export const createPassengers = (metro) => {
     }
   };
 
-  const letRidersOut = (train, leaveCount) => {
+  const letRidersOut = (train, leaveCount: number) => {
     for (const rider of crowd) {
       if (rider.on && rider.state == 'ride' && rider.g == train.g && random() < 0.45) {
         leaveCount--;
@@ -97,7 +97,7 @@ export const createPassengers = (metro) => {
     return leaveCount;
   };
 
-  const addNewcomers = (train, count) => {
+  const addNewcomers = (train, count: number) => {
     for (const [freeIndex, newcomer] of crowd.entries()) {
       if (!newcomer.on && freeIndex > 39 && count-- > 0) {
         newcomer.g = train.g;
@@ -122,7 +122,7 @@ export const createPassengers = (metro) => {
     }
   };
 
-  const updateCrowd = (dt) => {
+  const updateCrowd = (dt: number) => {
     for (const [personIndex, person] of crowd.entries()) {
       if (person.on) {
         stepPassenger(metro, person, dt);

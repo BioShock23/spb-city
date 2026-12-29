@@ -43,7 +43,7 @@ import { paintGroundMask } from './ground-mask.ts';
 import { addBox } from '../geometry/facades.ts';
 
 /** уличный слой плитки: дороги, тротуары, машины, реквизит, провода */
-export function buildStreetTile(tile) {
+export function buildStreetTile(tile: number) {
   const column = tile % TILE_COLUMNS;
   const row = (tile / TILE_COLUMNS) | 0;
   const originX = CITY_MIN_X + column * TILE_SIZE;
@@ -98,8 +98,8 @@ export function buildStreetTile(tile) {
   const segments = roadSegmentsAt(tile);
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
-  const isInTile = (x, y) => x >= originX && x < originX + TILE_SIZE && y >= originY && y < originY + TILE_SIZE;
-  const addInstance = (kind, x, y, height, angle, ...extra) =>
+  const isInTile = (x: number, y: number) => x >= originX && x < originX + TILE_SIZE && y >= originY && y < originY + TILE_SIZE;
+  const addInstance = (kind: number, x: number, y: number, height: number, angle, ...extra) =>
     (height < 0.6 && isOnBridgeApproach(x, y, 0.5)) || instances[kind].push(x - originX, height, -(y - originY), angle, ...extra);
   const busy = new Set();
   placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance });
@@ -110,7 +110,7 @@ export function buildStreetTile(tile) {
   addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh });
   const findNearestRoad = createNearestRoadFinder(roads);
   removePorchesUnderRoads({ tile, instances, originX, originY });
-  const isOnRoad = (x, y) => {
+  const isOnRoad = (x: number, y: number) => {
     const near = findNearestRoad(x, y, 30);
     return !!near && near.distance < near.r.w / 2 + 0.3;
   };
@@ -118,7 +118,7 @@ export function buildStreetTile(tile) {
   const isOnRoadway = createRoadwayTest(roads);
   if (cityEnabled) addMarkings({tile, roads, tramLines, ground, decals, originX, originY, isInTile, addInstance, instances});
   else placeTrafficSignals({ tile, isInTile, isOnRoadway, findNearestRoad, addInstance, instances, originX, originY });
-  const isOnLawn = (x, y) => {
+  const isOnLawn = (x: number, y: number) => {
     const pixel =
       (Math.min(1023, Math.max(0, Math.floor(((TILE_SIZE - (y - originY)) * 1024) / TILE_SIZE))) * 1024 +
         Math.min(1023, Math.max(0, Math.floor(((x - originX) * 1024) / TILE_SIZE)))) *

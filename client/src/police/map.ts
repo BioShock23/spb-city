@@ -5,7 +5,7 @@ const DOT = 9;
 const BLUE = '#2f6bff';
 
 /** Полиция на карте вокруг игрока: пешие точками, машины треугольниками по ходу. Далёкие прижаты к краю карты. */
-export const drawPolice = (canvas, player, { cops, cars }, scale, edge) => {
+export const drawPolice = (canvas, player, { cops, cars }, scale: number, edge: number) => {
   const place = createMapPlace(player, scale, edge);
 
   const mark = (who, addShape) => {
@@ -15,5 +15,5 @@ export const drawPolice = (canvas, player, { cops, cars }, scale, edge) => {
   };
 
   for (const cop of cops) mark(cop, ([x, y]) => canvas.arc(x, y, DOT, 0, 7));
-  for (const car of cars) mark(car, (point) => drawTriangle(canvas, point, car.yaw - player.yaw));
+  for (const car of cars) mark(car, (point: number[]) => drawTriangle(canvas, point, car.yaw - player.yaw));
 };

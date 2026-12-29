@@ -2,7 +2,7 @@
 /** дописывает стену: шестнадцать чисел на отрезок */
 export function createWallWriter({ building, wallData, originX, originY }) {
   const { facadeKind, buildingIndex, color, baseStyle, roll } = building;
-  return (fromX, fromY, toX, toY, lowY, highY, wallFlags, kind = facadeKind, part = 2) =>
+  return (fromX: number, fromY: number, toX: number, toY: number, lowY, highY, wallFlags, kind = facadeKind, part = 2) =>
     wallData.push(
       fromX - originX,
       -(fromY - originY),
@@ -60,7 +60,7 @@ export function addMainWall({ edge, building, ringIndex, wallData, originX, orig
 export function addSplitWall({ edge, building, spans, addWall }) {
   const { baseY, eaveY } = building;
   const { ax, bx, ay, by, flags, leftJoint, rightJoint } = edge;
-  spans.forEach(([from, to, covered], spanIndex) =>
+  spans.forEach(([from, to, covered], spanIndex: number) =>
     addWall(
       ax + (bx - ax) * from,
       ay + (by - ay) * from,

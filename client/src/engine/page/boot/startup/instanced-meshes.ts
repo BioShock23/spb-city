@@ -10,7 +10,7 @@ import { attachCarInstanceBuffer } from '../../traffic/car-effects.ts';
 import { carFragment, carVertex } from '../../traffic/car-rendering.ts';
 
 /** меш из множества копий, положение которых меняется каждый кадр */
-export function addDynamicInstances(geometry, capacity, defines) {
+export function addDynamicInstances(geometry, capacity: number, defines) {
   const originUniform = makeUniform(new Vector3());
   const meshGeometry = instancedGeometry(geometry, new Float32Array(capacity * 4), new Float32Array(capacity * 4).fill(1), 0);
   meshGeometry.attributes.iA.setUsage(DynamicDrawUsage);
@@ -31,7 +31,7 @@ export function addDynamicInstances(geometry, capacity, defines) {
 }
 
 /** то же для машин и трамваев: у каждой копии есть свой цвет и поворот колёс */
-export function addVehicleInstances(geometry, capacity, isInterleaved) {
+export function addVehicleInstances(geometry, capacity: number, isInterleaved?) {
   const originUniform = makeUniform(new Vector3());
   const meshGeometry = instancedGeometry(geometry, new Float32Array(capacity * 4), new Float32Array(capacity * 4).fill(1), 0);
   meshGeometry.setAttribute(

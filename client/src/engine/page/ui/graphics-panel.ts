@@ -27,13 +27,13 @@ const graphicsPanelCss = `#gp{position:fixed;z-index:4;right:16px;top:74px;botto
 @media(pointer:coarse) and (max-height:500px){#gp{left:auto;right:0;top:0;bottom:0;height:auto;width:min(392px,56vw);border-radius:14px 0 0 14px}#gp header{padding:6px 8px 4px 16px}#gp footer{padding:5px 17px}#gp footer div+div,.gpon #top .g{display:none}.gpon #note,.gpon #hint,.gpon #osm{visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#gp{transition:none}}`;
 
-const makeSvgIcon = (pathData) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${pathData}"/></svg>`;
+const makeSvgIcon = (pathData: string) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${pathData}"/></svg>`;
 
 const resetIcon = makeSvgIcon('M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z');
 
 const closeIcon = makeSvgIcon('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z');
 
-const createElement = (tag, className, html) => {
+const createElement = (tag: string, className?, html?) => {
   const element = document.createElement(tag);
   if (className) {
     element.className = className;
@@ -44,13 +44,13 @@ const createElement = (tag, className, html) => {
   return element;
 };
 
-const formatRussianNumber = (number, digits = 0) =>
+const formatRussianNumber = (number: number, digits = 0) =>
   number.toLocaleString('ru-RU', {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 
-const pluralRussian = (count, one, few, many) =>
+const pluralRussian = (count: number, one: string, few: string, many: string) =>
   count % 10 == 1 && count % 100 != 11 ? one : count % 10 > 1 && count % 10 < 5 && (count % 100 < 12 || count % 100 > 14) ? few : many;
 
 /** панель настроек графики и выпадающие меню */
@@ -63,7 +63,7 @@ export function createGraphicsPanel(host) {
   const body = doc.body;
   const isChoice = (definition) => typeof definition[2][0] == 'string';
   const currentValue = (key) => host.getSettingValue(key);
-  const formatValue = (definition, amount) =>
+  const formatValue = (definition, amount: number) =>
     definition[0] == 'res'
       ? Math.round((amount * 100) / host.dpr()) + ' %'
       : definition[2][0] < 0
@@ -154,7 +154,7 @@ export function createGraphicsPanel(host) {
         control = createElement('div', 'sg');
         control.setAttribute('role', 'group');
         control.setAttribute('aria-label', definition[1]);
-        definition[2].forEach((label, i) => {
+        definition[2].forEach((label: number, i: number) => {
           const optionButton = createElement(
             'button',
             '',
@@ -317,7 +317,7 @@ export function createGraphicsPanel(host) {
     }
   };
   const menus = [...doc.querySelectorAll('.mn')];
-  const openMenu = (menu) => {
+  const openMenu = (menu?) => {
     if (menu) {
       doc.querySelector('#toast').classList.remove('on');
     }

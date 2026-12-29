@@ -43,7 +43,7 @@ export function createSignals(audio, { now, glide }) {
   let bell = null;
   return {
     useBell: (loadClip) => loadClip('city/tram-bell').then((clip) => (bell = clip)),
-    siren(distance, pan) {
+    siren(distance: number, pan) {
       if (audio.context) {
         if (distance > 600 || !audio.isOn) {
           if (audio.channels.siren) {

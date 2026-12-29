@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { add } from '../../shared/vectors.ts';
 
-const deeper = ({ run, high }, back) => ({ run: { ...run, at: add(run.at, [0, 0, -back]) }, high: { ...high, at: add(high.at, [0, 0, -back]) } });
+const deeper = ({ run, high }, back: number) => ({ run: { ...run, at: add(run.at, [0, 0, -back]) }, high: { ...high, at: add(high.at, [0, 0, -back]) } });
 
 const BASIC = {
   pistol: {
@@ -34,30 +34,30 @@ const GAIT = {
 const LOOK = { run: [0.003, 0.006], high: [0.005, 0.012] };
 const FREE_HAND = { at: [-0.2, -0.19, -0.4], turn: [0.55, -0.15, 0.1], swing: [0.035, 0.06, -0.08], bend: 0.3 };
 
-const waves = (phase) => ({ side: Math.sin(phase), beat: Math.cos(phase * 2) });
-const share = (run, high, { carry, raise }) => run * (carry - raise) + high * raise;
+const waves = (phase: number) => ({ side: Math.sin(phase), beat: Math.cos(phase * 2) });
+const share = (run: number, high: number, { carry, raise }) => run * (carry - raise) + high * raise;
 
-const blend = (hip, run, high, { carry, raise }) =>
-  hip.map((value, i) => value + (run[i] - value) * (carry - raise) + (high[i] - value) * raise);
+const blend = (hip: number[], run: number[], high: number[], { carry, raise }) =>
+  hip.map((value: number, i: number) => value + (run[i] - value) * (carry - raise) + (high[i] - value) * raise);
 
-export const placeGun = (name, hip, phase, follow) => {
+export const placeGun = (name: number, hip, phase: number, follow) => {
   const { run, high } = POSES[name];
   const { side, beat } = waves(phase);
-  const sway = (kind, wave, i) => wave[i] * share(GAIT.run[kind][i], GAIT.high[kind][i], follow);
+  const sway = (kind: string, wave: number[], i: number) => wave[i] * share(GAIT.run[kind][i], GAIT.high[kind][i], follow);
   return {
-    at: blend(hip.at, run.at, high.at, follow).map((value, i) => value + sway('shift', [side, beat, side], i)),
-    turn: blend(hip.turn, run.turn, high.turn, follow).map((value, i) => value + sway('turn', [beat, side, side], i)),
+    at: blend(hip.at, run.at, high.at, follow).map((value: number, i: number) => value + sway('shift', [side, beat, side], i)),
+    turn: blend(hip.turn, run.turn, high.turn, follow).map((value: number, i: number) => value + sway('turn', [beat, side, side], i)),
   };
 };
 
-export const placeFreeHand = (phase) => {
+export const placeFreeHand = (phase: number) => {
   const { side } = waves(phase);
   const { at, turn, swing, bend } = FREE_HAND;
   return { at: at.map((value, i) => value + swing[i] * side), turn: [turn[0] + bend * side, turn[1], turn[2]] };
 };
 
-export const lookSway = (phase, follow) => {
+export const lookSway = (phase: number, follow) => {
   const { side, beat } = waves(phase);
-  const reach = (axis) => share(LOOK.run[axis], LOOK.high[axis], follow);
+  const reach = (axis: number) => share(LOOK.run[axis], LOOK.high[axis], follow);
   return [beat * reach(0), 0, side * reach(1)];
 };

@@ -20,7 +20,7 @@ const schoolGlass = [44, 50, 58];
 const schoolDarkMetal = [52, 46, 44];
 
 /** мансардная крыша над прямоугольником */
-const addMansardRoof = (mesh, x0, x1, z0, z1, y, rise, insetX, insetZ = insetX, color = schoolRoof) => {
+const addMansardRoof = (mesh, x0: number, x1: number, z0: number, z1: number, y, rise, insetX, insetZ = insetX, color = schoolRoof) => {
   const base = [
     [x0, z1],
     [x1, z1],
@@ -79,7 +79,7 @@ const schoolWings = [
 export function addNakhimovSchool(mesh) {
   const heading = (atan2(schoolFrontEnd[1] - schoolFrontStart[1], schoolFrontEnd[0] - schoolFrontStart[0]) * 180) / PI;
   const placeSchool = () => mesh.at((schoolFrontStart[0] + schoolFrontEnd[0]) / 2, (schoolFrontStart[1] + schoolFrontEnd[1]) / 2, heading);
-  const photoToX = (photoX) => (photoX - 70) / 14.29 - 50.4;
+  const photoToX = (photoX: number) => (photoX - 70) / 14.29 - 50.4;
   placeSchool();
   for (const [x0, x1, z0, z1] of schoolWings) {
     const midX = (x0 + x1) / 2;
@@ -100,7 +100,7 @@ export function addNakhimovSchool(mesh) {
   addMansardRoof(mesh, -48.8, -36, -41, -1.6, 26.5, 2, 5);
   addMansardRoof(mesh, -19.8, -9.8, -15.4, 0.35, 23.7, 4, 1.4);
   addMansardRoof(mesh, -18.4, -11.2, -14, -1, 27.7, 1.4, 3);
-  const addWindow = (x, y, halfWidth, height, z, alpha = 191) =>
+  const addWindow = (x: number, y: number, halfWidth: number, height: number, z: number, alpha = 191) =>
     mesh.addQuad(
       ...[
         [-1, 0],
@@ -123,7 +123,7 @@ export function addNakhimovSchool(mesh) {
         ),
       ),
     );
-  const addWindowColumn = (photoX, z, width, rows) => {
+  const addWindowColumn = (photoX: number, z: number, width: number, rows: number[][]) => {
     for (const [rowY, rowHeight] of rows) {
       addWallSlab(mesh, photoToX(photoX), rowY - 0.12, width + 0.4, rowHeight + 0.3, z - 0.1, z + 0.1, schoolWhite, 15, 7);
       addWindow(photoToX(photoX), rowY, width, rowHeight, z + 0.12);
@@ -260,7 +260,7 @@ export function addNakhimovSchool(mesh) {
       );
     }
   }
-  const addDisc = (x, y, z, radius, color, material, stretch = 1) => {
+  const addDisc = (x: number, y: number, z: number, radius: number, color: number[], material: number, stretch = 1) => {
     const centerVertex = mesh.addVertex(x, y, z, 0, 0, 1, material, color, 0, 0);
     let previous = null;
     for (let i = 0; i <= 20; i++) {
@@ -421,7 +421,7 @@ export function addNakhimovSchool(mesh) {
         },
       );
   }
-  const addWingWindows = (ax, az, bx, bz, normalX, normalZ) => {
+  const addWingWindows = (ax: number, az: number, bx: number, bz: number, normalX: number, normalZ: number) => {
     const wallLength = vectorLength(bx - ax, bz - az);
     const count = Math.round(wallLength / 3.7);
     for (let i = 0; i < count; i++) {

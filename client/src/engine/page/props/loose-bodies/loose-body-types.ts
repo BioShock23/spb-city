@@ -21,7 +21,7 @@ export const looseBodyTypes = {
       impactSound: 'metal',
       buoyancy: 1.5,
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       const paint = variant & 1 ? [0.075, 0.085, 0.082, 0.12] : [0.26, 0.27, 0.27, 0.12];
       const bottom = -0.385;
       builder.cylinder(
@@ -101,7 +101,7 @@ export const looseBodyTypes = {
         [-0.04, 0.45, 0.45, 0.03],
       ],
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       const paint = variant % 5 < 3 ? [0.86, 0.55, 0.02, 0.1] : [0.6, 0.62, 0.6, 0.1];
       const x = -0.04;
       const y = -0.42;
@@ -178,7 +178,7 @@ export const looseBodyTypes = {
     }),
     (builder, variant) => {
       builder.box(0, -0.21, 0, 0.36, 0.045, 0.36, blackPlastic);
-      const radiusAt = (height) => 0.145 - (0.112 * height) / 0.66;
+      const radiusAt = (height: number) => 0.145 - (0.112 * height) / 0.66;
       for (const [fromY, toY, color] of [
         [0.045, 0.24, coneOrange],
         [0.24, 0.36, ceramicWhite],
@@ -231,7 +231,7 @@ export const looseBodyTypes = {
         ...mirroredCorners(0.19, 0.02, 0.19, 0.02),
       ],
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       const paint = variant % 3 ? [0.028, 0.05, 0.04, 0.1] : [0.3, 0.03, 0.03, 0.1];
       for (const x of [-0.17, 0.17]) {
         builder.box(x, -0.442, 0.18, 0.022, 0.46, 0.022, paint);
@@ -411,7 +411,7 @@ export const looseBodyTypes = {
       angularDamping: 0.1,
     }),
     (builder, variant) =>
-      addEllipsoid(builder, 0.2, (nx, ny, nz, i, j) => (j == 4 || j == 5 ? [0.95, 0.82, 0.2, 0.14] : [0.09, 0.1, 0.4, 0.14]), 16, 10),
+      addEllipsoid(builder, 0.2, (nx, ny, nz, i, j: number) => (j == 4 || j == 5 ? [0.95, 0.82, 0.2, 0.14] : [0.09, 0.1, 0.4, 0.14]), 16, 10),
   ],
   ball: [
     prepareBodyType({
@@ -424,7 +424,7 @@ export const looseBodyTypes = {
       buoyancy: 7,
       angularDamping: 0.35,
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       const palette = [
         [
           [0.8, 0.8, 0.78, 0.1],
@@ -442,7 +442,7 @@ export const looseBodyTypes = {
       addEllipsoid(
         builder,
         0.115,
-        (nx, ny, nz, i, j) =>
+        (nx, ny, nz, i: number, j: number) =>
           variant % 3 ? (j > 2 && j < 7 ? palette[0] : palette[1]) : (i * 5 + j * 3) % 7 < 2 && j > 0 && j < 9 ? palette[1] : palette[0],
         14,
         9,
@@ -456,7 +456,7 @@ export const looseBodyTypes = {
       impactSound: 'box',
       buoyancy: 3,
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       const cardboard = [
         [0.42, 0.27, 0.14, 0],
         [0.46, 0.31, 0.17, 0],
@@ -477,7 +477,7 @@ export const looseBodyTypes = {
       buoyancy: 2.4,
       angularDamping: 1.2,
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       const glassColor = [
         [0.03, 0.13, 0.05, 0.14],
         [0.16, 0.07, 0.02, 0.14],
@@ -532,7 +532,7 @@ export const looseBodyTypes = {
       angularDamping: 3,
       isWindblown: 1,
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       if (variant % 4 == 0) {
         builder.cylinder(
           0,
@@ -569,7 +569,7 @@ export const looseBodyTypes = {
         addEllipsoid(
           builder,
           0.055,
-          (nx, ny, nz, i, j) => {
+          (nx, ny, nz, i: number, j: number) => {
             const shade = 0.5 + (0.22 * ((i * 7 + j * 5) % 4)) / 3;
             return variant % 4 == 2 ? [shade, shade, shade * 0.96, 0] : [shade * 0.75, shade * 0.5, shade * 0.28, 0];
           },
@@ -590,7 +590,7 @@ export const looseBodyTypes = {
       buoyancy: 6,
       angularDamping: 0,
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       const bagColor = variant & 1 ? [0.72, 0.13, 0.11, 0.1] : [0.8, 0.82, 0.84, 0.1];
       const stripeColor = variant & 1 ? [0.8, 0.78, 0.74, 0.1] : [0.16, 0.32, 0.62, 0.1];
       const grid = [];
@@ -604,7 +604,7 @@ export const looseBodyTypes = {
           const bulge = (j == 0 ? 0.55 : 0.86 + 0.2 * Math.sin(t * 2.6)) * (1 + 0.1 * Math.sin(crease) + 0.07 * Math.sin(crease * 2.7));
           const cosA = Math.cos(angle);
           const sinA = Math.sin(angle);
-          const squarish = (c) => Math.sign(c) * Math.pow(Math.abs(c), 0.6);
+          const squarish = (c: number) => Math.sign(c) * Math.pow(Math.abs(c), 0.6);
           grid.push(
             builder.addVertex(
               [
@@ -712,11 +712,11 @@ export const looseBodyTypes = {
       buoyancy: 1.4,
       angularDamping: 1.6,
     }),
-    (builder, variant) =>
+    (builder, variant: number) =>
       addEllipsoid(
         builder,
         0.12,
-        (nx, ny, nz, i, j) => {
+        (nx, ny, nz, i: number, j: number) => {
           const shade = 0.74 + (0.12 * ((i * 7 + j * 3 + variant) % 4)) / 3;
           return [shade, shade, shade * 1.04, 0];
         },
@@ -743,7 +743,7 @@ export const looseBodyTypes = {
       addEllipsoid(
         builder,
         0.43,
-        (nx, ny, nz, i, j) => {
+        (nx, ny, nz, i: number, j: number) => {
           const shade = 0.76 + (0.07 * ((i * 5 + j * 7) % 4)) / 3;
           return [shade, shade, shade * 1.04, 0];
         },
@@ -766,7 +766,7 @@ export const looseBodyTypes = {
       addEllipsoid(
         builder,
         0.31,
-        (nx, ny, nz, i, j) => {
+        (nx, ny, nz, i: number, j: number) => {
           const shade = 0.77 + (0.07 * ((i * 5 + j * 7) % 4)) / 3;
           return [shade, shade, shade * 1.04, 0];
         },
@@ -797,11 +797,11 @@ export const looseBodyTypes = {
       buoyancy: 1.4,
       angularDamping: 2.4,
     }),
-    (builder, variant) => {
+    (builder, variant: number) => {
       addEllipsoid(
         builder,
         0.22,
-        (nx, ny, nz, i, j) => {
+        (nx, ny, nz, i: number, j: number) => {
           const shade = 0.78 + (0.07 * ((i * 5 + j * 7) % 4)) / 3;
           return [shade, shade, shade * 1.04, 0];
         },

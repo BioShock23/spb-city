@@ -3,7 +3,7 @@ const WEAK_GPU_PATTERN = /Adreno \(TM\) ([345]\d\d|6[01]\d)\b|Mali-([4T]|G31|G51
 
 const SLOW_GPU_STORAGE_KEY = 'spbgs';
 
-export const rememberSlowGpu = (isSlow) => {
+export const rememberSlowGpu = (isSlow: number) => {
   try {
     if (isSlow) {
       localStorage.setItem(SLOW_GPU_STORAGE_KEY, Date.now());
@@ -22,10 +22,10 @@ const wasSlowGpu = () => {
 };
 
 /** создаёт WebGL2, на слабых Android без сглаживания */
-export const createGlContext = (canvas, forceSlow) => {
+export const createGlContext = (canvas, forceSlow: boolean) => {
   let isMaskedAdreno = false;
   let isLowEnd = !!forceSlow;
-  const requestContext = (target, antialias) =>
+  const requestContext = (target, antialias: boolean) =>
     target.getContext('webgl2', {
       alpha: false,
       antialias,

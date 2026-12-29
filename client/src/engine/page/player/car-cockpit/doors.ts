@@ -6,13 +6,13 @@ import { addBeveledBox, addRevolved, addSurface, addTube } from './shapes.ts';
 import { makeTransform } from './vectors.ts';
 
 /** x рамы двери на высоте y: борт заваливается внутрь к крыше */
-const pillarFrameX = (y, side) => side * (0.672 - (y - 0.93) * 0.24);
+const pillarFrameX = (y: number, side: number) => side * (0.672 - (y - 0.93) * 0.24);
 
-function addFrontDoorCard(mesh, side) {
+function addFrontDoorCard(mesh, side: number) {
   setPaint(mesh, [0.07, 0.046, 0.034], 1);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const y = 0.27 + v * 0.65;
       return [side * (0.71 - 0.035 * v ** 3), y, -0.6 + u * 1];
     },
@@ -36,7 +36,7 @@ function addFrontDoorCard(mesh, side) {
   addBeveledBox(mesh, [side * 0.655, 0.725, 0.02], [0.035, 0.018, 0.15], 0.014);
 }
 
-function addDoorHandles(mesh, side) {
+function addDoorHandles(mesh, side: number) {
   setPaint(mesh, chrome, 3);
   mesh.partTransform = makeTransform([side * 0.678, 0.8, -0.27], 0, (-side * PI) / 2);
   addBeveledBox(mesh, [0, 0, 0.004], [0.045, 0.017, 0.004], 0.004);
@@ -85,7 +85,7 @@ function addDoorHandles(mesh, side) {
   );
 }
 
-function addFrontWindowFrame(mesh, side) {
+function addFrontWindowFrame(mesh, side: number) {
   setPaint(mesh, [0.03, 0.03, 0.032], 0);
   addTube(
     mesh,
@@ -109,11 +109,11 @@ function addFrontWindowFrame(mesh, side) {
   );
 }
 
-function addMiddlePillar(mesh, side) {
+function addMiddlePillar(mesh, side: number) {
   setPaint(mesh, trimBeige, 2);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const y = 0.88 + v * 0.46;
       const across = u * 2 - 1;
       return [pillarFrameX(y, side) + side * 0.012 - side * 0.05 * (1 - abs(across) ** 4) ** 0.5, y, 0.41 + across * 0.062];
@@ -141,11 +141,11 @@ function addMiddlePillar(mesh, side) {
   addBeveledBox(mesh, [side * 0.655, 0.5, 0.41], [0.012, 0.05, 0.022], 0.005);
 }
 
-function addRearSidePanel(mesh, side) {
+function addRearSidePanel(mesh, side: number) {
   setPaint(mesh, [0.07, 0.046, 0.034], 1);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const y = 0.27 + v * 0.65;
       return [side * (0.71 - 0.035 * v ** 3), y, 0.45 + u * 0.65];
     },
@@ -161,7 +161,7 @@ function addRearSidePanel(mesh, side) {
   addBeveledBox(mesh, [side * 0.665, 0.915, 0.77], [0.035, 0.014, 0.33], 0.01);
 }
 
-function addSillAndDoorPocket(mesh, side) {
+function addSillAndDoorPocket(mesh, side: number) {
   setPaint(mesh, [0.034, 0.034, 0.037], 0);
   addBeveledBox(mesh, [side * 0.69, 0.3, 0.02], [0.045, 0.022, 0.66], 0.012);
   addBeveledBox(mesh, [side * 0.69, 0.3, 0.78], [0.045, 0.022, 0.34], 0.012);
@@ -190,7 +190,7 @@ function addSillAndDoorPocket(mesh, side) {
   mesh.partTransform = null;
 }
 
-function addRearWindowFrame(mesh, side) {
+function addRearWindowFrame(mesh, side: number) {
   setPaint(mesh, [0.036, 0.036, 0.039], 0);
   addBeveledBox(mesh, [side * 0.705, 0.6, -0.71], [0.025, 0.34, 0.12], 0.012);
   setPaint(mesh, [0.07, 0.046, 0.034], 1);
@@ -208,7 +208,7 @@ function addRearWindowFrame(mesh, side) {
   setPaint(mesh, trimBeige, 2);
   addSurface(
     mesh,
-    (u, v) => {
+    (u: number, v: number) => {
       const y = 0.89 + v * 0.45;
       return [pillarFrameX(y, side) * (1 - 0.1 * u * u) - side * 0.02 * sin(u * PI), y, 0.94 + u * (0.6 - v * 0.33)];
     },

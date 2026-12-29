@@ -6,7 +6,7 @@ export const setWakeBoats = (boats) => {
 };
 
 /** высота кильватерных волн катеров в точке */
-export function getWakeHeight(x, y, unusedArg) {
+export function getWakeHeight(x: number, y: number, unusedArg?) {
   let waveHeight = 0;
   for (let i = 0; i < wakeBoats.length; i++) {
     const boat = wakeBoats[i];

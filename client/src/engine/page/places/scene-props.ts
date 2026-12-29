@@ -149,7 +149,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
       Object.assign(cat.placement, nextPlacement);
       const { x = 0, y = 0, z: z2 = 0, a: yaw = 0, scale = 1 } = cat.placement;
       const yawRadians = yaw * DEGREE;
-      const localPoint = (px, py, pz) => ({
+      const localPoint = (px: number, py: number, pz: number) => ({
         x: x + (px * Math.cos(yawRadians) + pz * Math.sin(yawRadians) * 1) * scale,
         y: y + py * scale,
         z: z2 + (pz * Math.cos(yawRadians) - px * Math.sin(yawRadians)) * scale,
@@ -276,7 +276,7 @@ export const prepareScenes = (scenes) =>
     const yaw = (scene.yaw || 0) * DEGREE;
     const cosYaw = -Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
-    const toWorld = (localX, localZ) => [scene.x + localX * cosYaw + localZ * sinYaw, scene.y + localX * sinYaw - localZ * cosYaw];
+    const toWorld = (localX: number, localZ: number) => [scene.x + localX * cosYaw + localZ * sinYaw, scene.y + localX * sinYaw - localZ * cosYaw];
     const [camX, camZ, lookX = 0, lookZ = -1, camHeight = 2] = scene.cameraView;
     const camPoint = toWorld(camX, camZ);
     const lookPoint = toWorld(lookX, lookZ);
@@ -291,7 +291,7 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
   const body = kit.bone(placement);
   const neck = kit.bone();
   const legs = [0, 1, 2, 3].map(() => kit.bone());
-  const bodyRing = (z, y, radiusX, radiusY) => {
+  const bodyRing = (z: number, y: number, radiusX: number, radiusY: number) => {
     const ring = [];
     for (let i = 0; i < 12; i++) {
       const angle = (i / 12) * 2 * Math.PI;
@@ -477,7 +477,7 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
       const { x = 0, y: y2 = 0, z: z2 = 0, a: yaw = 0, scale = 1 } = this.placement;
       const yawRadians = yaw * DEGREE;
       const rearRadians = rearAngle * DEGREE;
-      const localPoint = (px, py, pz) => {
+      const localPoint = (px: number, py: number, pz: number) => {
         const rearedY = 1 + (py - 1) * Math.cos(rearRadians) + (pz + 0.6) * Math.sin(rearRadians);
         const rearedZ = -0.6 + (pz + 0.6) * Math.cos(rearRadians) - (py - 1) * Math.sin(rearRadians);
         return {

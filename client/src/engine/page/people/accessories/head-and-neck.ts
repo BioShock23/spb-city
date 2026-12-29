@@ -5,11 +5,11 @@ import { clothThickness } from '../body/cloth.ts';
 import { torsoBones } from './shared.ts';
 
 /** очки */
-export function addGlasses(builder, person, isLowDetail, glassesKind) {
+export function addGlasses(builder, person, isLowDetail, glassesKind: number) {
   const glassesMaterial = glassesKind == 2 ? bodyMaterial.lens : bodyMaterial.gloss;
   for (const side of [-1, 1]) {
     const sides = isLowDetail ? 6 : 12;
-    const makeRim = (radius) =>
+    const makeRim = (radius: number) =>
       Array.from(
         {
           length: sides,
@@ -25,7 +25,7 @@ export function addGlasses(builder, person, isLowDetail, glassesKind) {
       );
     const outerRim = makeRim(0.019);
     const innerRim = makeRim(0.0165);
-    const shiftRing = (ring, dz) => ring.map((point) => [point[0], point[1], point[2] + dz]);
+    const shiftRing = (ring: number[][], dz: number) => ring.map((point: number[]) => [point[0], point[1], point[2] + dz]);
     builder.skin(
       [shiftRing(innerRim, -0.0015), shiftRing(outerRim, -0.0015), shiftRing(outerRim, 0.002), shiftRing(innerRim, 0.002)],
       bodyColorSlot.dark,
@@ -62,7 +62,7 @@ export function addGlasses(builder, person, isLowDetail, glassesKind) {
 }
 
 /** шарф, второй вид без свисающего конца */
-export function addScarf(builder, person, isLowDetail, scarfKind) {
+export function addScarf(builder, person, isLowDetail, scarfKind: number) {
   const thickness = clothThickness[person.wear || 'zip'];
   const pufferShift = thickness > 0.03 ? 0.02 : 0;
   const sides = isLowDetail ? 6 : 14;
@@ -77,7 +77,7 @@ export function addScarf(builder, person, isLowDetail, scarfKind) {
     ].map(([y, radiusX, radiusZ, centerZ]) => makeSuperellipseRing(y, 0, centerZ, radiusX, radiusZ, sides)),
     bodyColorSlot.accessory,
     bodyMaterial.knit,
-    (point) => [1, 2, smoothStep(1.5, 1.6, point[1]) * 0.5],
+    (point: number[]) => [1, 2, smoothStep(1.5, 1.6, point[1]) * 0.5],
     {
       ao: 0.9,
     },

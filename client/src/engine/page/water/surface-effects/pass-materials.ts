@@ -9,7 +9,7 @@ import {
   wakeFieldVertex,
 } from '../shaders.ts';
 
-const makeMaterial = (vertexShader, fragmentShader, materialUniforms, overrides = {}) =>
+const makeMaterial = (vertexShader: string, fragmentShader: string, materialUniforms, overrides = {}) =>
   new RawShaderMaterial({
     glslVersion: GLSL3,
     vertexShader,

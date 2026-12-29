@@ -29,7 +29,7 @@ export const SEA_MAP_WIDTH = (TILE_COLUMNS * TILE_SIZE) / 50;
 
 export const SEA_MAP_HEIGHT = (TILE_ROWS * TILE_SIZE) / 50;
 
-export function seaOpenness(x, y) {
+export function seaOpenness(x: number, y: number) {
   const openMap = sea.map;
   if (!openMap) {
     return 1;
@@ -48,11 +48,11 @@ export function seaOpenness(x, y) {
   );
 }
 
-const waveAmplitude = (x, y) => (0.22 + 0.78 * Math.max(seaOpenness(x, y), sea.floodAmount * 0.45)) * sea.waveStrength;
+const waveAmplitude = (x: number, y: number) => (0.22 + 0.78 * Math.max(seaOpenness(x, y), sea.floodAmount * 0.45)) * sea.waveStrength;
 
 const bigWaves = [];
 
-export function addBigWave(x, y, strength) {
+export function addBigWave(x, y, strength: number) {
   if (!(sea.waveStrength < 0.05)) {
     if (bigWaves.length > 7) {
       bigWaves.shift();
@@ -61,7 +61,7 @@ export function addBigWave(x, y, strength) {
   }
 }
 
-const bigWaveHeight = (x, y) => {
+const bigWaveHeight = (x: number, y: number) => {
   let height = 0;
   for (let i = bigWaves.length; i--;) {
     const wave = bigWaves[i];
@@ -79,10 +79,10 @@ const bigWaveHeight = (x, y) => {
   return height;
 };
 
-const waveGustFactor = (x, y, time) =>
+const waveGustFactor = (x: number, y: number, time: number) =>
   0.75 + 0.25 * Math.sin(x * 0.021 + y * 0.034 + time * 0.11) * Math.sin(y * 0.017 - x * 0.029 - time * 0.07);
 
-export function waveHeight(x, y, time = sea.time) {
+export function waveHeight(x: number, y, time = sea.time) {
   const amplitude = waveAmplitude(x, y) * waveGustFactor(x, y, time);
   let sum = 0;
   for (const wave of waveComponents) {
@@ -92,7 +92,7 @@ export function waveHeight(x, y, time = sea.time) {
   return sum * amplitude + (bigWaves.length ? bigWaveHeight(x, y) : 0);
 }
 
-function waveHeightAndSlope(x, y, result = [0, 0, 0], time = sea.time) {
+function waveHeightAndSlope(x: number, y: number, result = [0, 0, 0], time = sea.time) {
   const amplitude = waveAmplitude(x, y) * waveGustFactor(x, y, time);
   let height = 0;
   let slopeX = 0;
@@ -111,7 +111,7 @@ function waveHeightAndSlope(x, y, result = [0, 0, 0], time = sea.time) {
   return result;
 }
 
-export function flowAt(x, y, result) {
+export function flowAt(x: number, y: number, result: number[]) {
   const flowMap = sea.dir;
   result[0] = result[1] = 0;
   if (!flowMap) {
@@ -125,7 +125,7 @@ export function flowAt(x, y, result) {
   return result;
 }
 
-export function iceCoverAt(x, y) {
+export function iceCoverAt(x: number, y: number) {
   const openness = seaOpenness(x, y);
   const noise =
     0.5 +
@@ -135,7 +135,7 @@ export function iceCoverAt(x, y) {
   return t * t * (3 - 2 * t);
 }
 
-const glslFloat = (number) => {
+const glslFloat = (number: number) => {
   const text = (+number).toFixed(6);
   return text.includes('.') ? text : text + '.';
 };
@@ -155,7 +155,7 @@ float waveH(vec2 p,float t){return waveD(p,t,seaA(seaT(p).r),0.).x;}
 `;
 
 /** карта открытости воды и течений */
-export function buildSeaMap(waterMask, maskWidth, maskHeight, flowLines) {
+export function buildSeaMap(waterMask, maskWidth: number, maskHeight: number, flowLines) {
   const cellCount = SEA_MAP_WIDTH * SEA_MAP_HEIGHT;
   const openness = new Float32Array(cellCount);
   const scratch = new Float32Array(cellCount);
@@ -168,7 +168,7 @@ export function buildSeaMap(waterMask, maskWidth, maskHeight, flowLines) {
         (waterMask[source] + waterMask[source + 1] + waterMask[source + maskWidth] + waterMask[source + maskWidth + 1]) / 1020;
     }
   }
-  const boxBlur = (input, output, step, lineStep, lineLength, lineCount) => {
+  const boxBlur = (input, output, step: number, lineStep: number, lineLength: number, lineCount: number) => {
     for (let line = 0; line < lineCount; line++) {
       let sum = 0;
       for (let i = -3; i < lineLength; i++) {
@@ -233,7 +233,7 @@ export function buildSeaMap(waterMask, maskWidth, maskHeight, flowLines) {
   return rgba;
 }
 
-export const sinHash = (x, y) => {
+export const sinHash = (x: number, y: number) => {
   const wave = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return wave - Math.floor(wave);
 };

@@ -2,7 +2,7 @@
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 
-const forEachGridCell = (x0, y0, x1, y1, pad, visit) => {
+const forEachGridCell = (x0: number, y0: number, x1: number, y1, pad, visit) => {
   const firstColumn = Math.max(0, Math.floor((x0 - pad - CITY_MIN_X) / TILE_SIZE));
   const lastColumn = Math.min(TILE_COLUMNS - 1, Math.floor((x1 + pad - CITY_MIN_X) / TILE_SIZE));
   const firstRow = Math.max(0, Math.floor((y0 - pad - CITY_MIN_Y) / TILE_SIZE));
@@ -15,7 +15,7 @@ const forEachGridCell = (x0, y0, x1, y1, pad, visit) => {
 };
 
 /** раскладывает объекты по клеткам по их точкам */
-export const bucketByGrid = (items, getPoints, pad) => {
+export const bucketByGrid = (items, getPoints, pad: number) => {
   const grid = new Map();
   items.forEach((item, unused) => {
     const points = getPoints(item);
@@ -53,7 +53,7 @@ export const PooledArray = class PooledArray {
   get length() {
     return this.count;
   }
-  need(extra) {
+  need(extra: number) {
     if (this.count + extra > this.a.length) {
       const grown = new this.arrayType(this.a.length * 2);
       grown.set(this.a);
@@ -74,7 +74,7 @@ export const PooledArray = class PooledArray {
       this.a[this.count++] = values[i];
     }
   }
-  end(count) {
+  end(count: number) {
     return Array.from(this.a.subarray(this.count - count, this.count));
   }
   done() {
@@ -92,20 +92,20 @@ export const PooledArray = class PooledArray {
 };
 
 /** ленивый пространственный индекс объектов по клеткам */
-export const createGridIndex = (count, getBounds, pad, getItem) => {
+export const createGridIndex = (count: number, getBounds, pad: number, getItem) => {
   const starts = new Uint32Array(TILE_COLUMNS * TILE_ROWS + 1);
   const forEachCell = (visit) => {
     for (let i = 0; i < count; i++) {
       forEachGridCell(...getBounds(i), pad, (key) => visit(key, i));
     }
   };
-  forEachCell((key) => starts[key + 1]++);
+  forEachCell((key: number) => starts[key + 1]++);
   for (let i = 0; i < TILE_COLUMNS * TILE_ROWS; i++) {
     starts[i + 1] += starts[i];
   }
   const members = new Uint32Array(starts[TILE_COLUMNS * TILE_ROWS]);
   const cursors = starts.slice();
-  forEachCell((key, i) => (members[cursors[key]++] = i));
+  forEachCell((key: number, i: number) => (members[cursors[key]++] = i));
   const extras = new Map();
   const cache = new Map();
   return {
@@ -117,7 +117,7 @@ export const createGridIndex = (count, getBounds, pad, getItem) => {
         extras.set(key, added);
       }
     },
-    get(key) {
+    get(key: number) {
       if (!(key >= 0 && key < TILE_COLUMNS * TILE_ROWS)) {
         return;
       }

@@ -9,15 +9,15 @@ export const chromeColor = [0.75, 0.76, 0.78, 0.64];
 
 export const { abs, max, min, sqrt, PI, sign, hypot, cos: cosCarModels, sin: sinCarModels } = Math;
 
-const encodeBodyZ = (x) => (x + 4) / 8;
+const encodeBodyZ = (x: number) => (x + 4) / 8;
 
-export const resolveValue = (source, x) => (typeof source == 'function' ? source(x) : source);
+export const resolveValue = (source, x: number) => (typeof source == 'function' ? source(x) : source);
 
 /** монотонный кубический сплайн по опорным точкам */
 export const monotoneSpline = (knots) => {
   const knotCount = knots.length;
-  const slopes = knots.slice(1).map((knot, i) => (knot[1] - knots[i][1]) / (knot[0] - knots[i][0]));
-  const tangents = knots.map((knot, i) =>
+  const slopes = knots.slice(1).map((knot: number[], i: number) => (knot[1] - knots[i][1]) / (knot[0] - knots[i][0]));
+  const tangents = knots.map((knot, i: number) =>
     i
       ? i == knotCount - 1
         ? slopes[knotCount - 2]
@@ -26,7 +26,7 @@ export const monotoneSpline = (knots) => {
           : 0
       : slopes[0],
   );
-  return memoizeLastTwo((x) => {
+  return memoizeLastTwo((x: number) => {
     if (x <= knots[0][0]) {
       return knots[0][1];
     }
@@ -57,7 +57,7 @@ export const memoizeLastTwo = (compute) => {
   let lastResult = 0;
   let olderX = NaN;
   let olderResult = 0;
-  return (x) => {
+  return (x: number) => {
     if (x === lastX) {
       return lastResult;
     }
@@ -81,7 +81,7 @@ export const addLoftSurface = (
   center = [0, 0.7, 0],
   inflate = 0,
   normalSurfaceAt = surfaceAt,
-  remapV,
+  remapV?,
 ) => {
   const vertices = [];
   const uCount = uSamples.length;
@@ -152,7 +152,7 @@ export const addLoftSurface = (
   }
 };
 
-export const linspace = (from, to, segments) =>
+export const linspace = (from: number, to: number, segments: number) =>
   Array.from(
     {
       length: segments + 1,
@@ -160,16 +160,16 @@ export const linspace = (from, to, segments) =>
     (unused, i) => from + ((to - from) * i) / segments,
   );
 
-export const addQuad = (mesh, corners, normal, material) => {
-  const indices = corners.map((corner, i) =>
+export const addQuad = (mesh, corners, normal, material: number[]) => {
+  const indices = corners.map((corner, i: number) =>
     mesh.addVertex(corner, normal, typeof material == 'function' ? material(i == 1 || i == 2 ? 1 : 0, i > 1 ? 1 : 0) : material),
   );
   mesh.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
 };
 
 /** пара колёс на оси: шина, протектор, диск */
-export const addWheel = (mesh, x, radius, z, isLow, tireWidth = 0.2, isMedium, isSteel) => {
-  const treadUv = (v) => [encodeBodyZ(z), v, 0, 0.52];
+export const addWheel = (mesh, x: number, radius: number, z: number, isLow: number, tireWidth = 0.2, isMedium: number, isSteel?) => {
+  const treadUv = (v: number) => [encodeBodyZ(z), v, 0, 0.52];
   const segments = isLow ? 9 : isMedium ? 15 : 26;
   for (const side of [1, -1]) {
     if (isLow) {
@@ -250,14 +250,14 @@ export const addWheel = (mesh, x, radius, z, isLow, tireWidth = 0.2, isMedium, i
   }
 };
 
-const signedPow = (x, exponent) => sign(x) * Math.pow(abs(x), exponent);
+const signedPow = (x: number, exponent: number) => sign(x) * Math.pow(abs(x), exponent);
 
-export const addSuperEllipsoid = (mesh, x, y, z, rx, ry, rz, material, lonSegments = 10, latSegments = 6, exponent = 0.5, shear = 0) =>
+export const addSuperEllipsoid = (mesh, x: number, y: number, z: number, rx: number, ry: number, rz: number, material: number[], lonSegments = 10, latSegments = 6, exponent = 0.5, shear = 0) =>
   addLoftSurface(
     mesh,
     linspace(PI / lonSegments, 2 * PI + PI / lonSegments, lonSegments),
     linspace(-PI / 2 + 0.03, PI / 2 - 0.03, latSegments),
-    (lon, lat) => {
+    (lon: number, lat: number) => {
       const cosLat = signedPow(cosCarModels(lat), exponent);
       const sinLat = signedPow(sinCarModels(lat), exponent);
       return [

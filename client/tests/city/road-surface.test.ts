@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { followRoad, roadSurface, smoothRoads } from '../../src/engine/shared/driving/road-surface.ts';
 import { vehicles } from '../../src/engine/shared/driving/vehicles.ts';
 
-const close = (actual, expected) => assert.ok(Math.abs(actual-expected) < 1e-5, `${actual} vs ${expected}`);
-const road = (p,z,flags={}) => ({points: p, z, roadClass:1, w:11, ...flags});
+const close = (actual: number, expected: number) => assert.ok(Math.abs(actual-expected) < 1e-5, `${actual} vs ${expected}`);
+const road = (p: number[],z,flags={}) => ({points: p, z, roadClass:1, w:11, ...flags});
 const land = () => false, river = () => true;
 const sample = (...R) => roadSurface({roads: R,names:[]});
 
@@ -63,7 +63,7 @@ test('a higher deck, an endpoint and an open drawbridge cannot supply phantom su
 });
 
 test('the tyre plane reproduces uphill, downhill and sideways inclines at all wheelbases', () => {
-  const plane = (x,y) => 4 + .06*y - .03*x;
+  const plane = (x: number,y: number) => 4 + .06*y - .03*x;
   for (const profile of vehicles) {
     for (const a of [0,Math.PI/2,Math.PI,4.2]) {
       const car = {x:1,y:2,a,g:4};
@@ -76,7 +76,7 @@ test('the tyre plane reproduces uphill, downhill and sideways inclines at all wh
       assert.deepEqual(car,held);
     }
     const car = {x:0,y:0,a:0,g:4};
-    followRoad(car,profile,(x,y)=>x>0 && y>0 ? 4.65 : 4);
+    followRoad(car,profile,(x: number,y: number)=>x>0 && y>0 ? 4.65 : 4);
     close(car.g,4);
     close(car.slopePitch,0);
     close(car.slopeRoll,0);

@@ -41,7 +41,7 @@ export const placeBoatMesh = () => {
 };
 
 /** следы на воде от катера и кораблей, брызги и поле волн */
-export const stepWaterEffects = (dt) => {
+export const stepWaterEffects = (dt: number) => {
   if (placementState.playerMode == 'boat') {
     renderFrameState.waterEffects.ship(player, player.x, player.y, player.boatYaw ?? 0, 1.25, 7, boatModeState.boatSpeed);
   }

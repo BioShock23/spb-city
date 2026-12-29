@@ -45,7 +45,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
   let parked = [];
   let [turn, told, refreshed] = [0, 0, 0];
 
-  const send = (name, ...values) => net.link?.[name](...values);
+  const send = (name: string, ...values) => net.link?.[name](...values);
 
   const remember = (cell) => {
     opened.push(cell);
@@ -71,7 +71,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     for (const bot of bots.values()) Object.assign(bot, { goal: null, path: [], ticket: null, spot: null });
   };
 
-  const look = (now) => {
+  const look = (now: number) => {
     noises = noises.filter(({ until }) => until > now);
     const { phase, data } = round;
     const others = [...bots.values()];
@@ -90,12 +90,12 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     return new Map(all.map((fighter) => [fighter.id, fighter]));
   };
 
-  const landing = (bot, circle, share) => {
+  const landing = (bot, circle, share?) => {
     const taken = [...bots.values()].filter(({ spot }) => spot).map(({ spot }) => spot);
     return chooseSpot({ circle, taken, ground: town.ground, chance, share });
   };
 
-  const ride = (bot, now) => {
+  const ride = (bot, now: number) => {
     const plane = round.plane(now);
     if (plane) Object.assign(bot, { x: plane.x, y: plane.y, height: plane.height, yaw: plane.yaw, pitch: 0 });
     const late = plane && now > round.data.flight.until - LATE;
@@ -107,7 +107,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     if (thrown || (bot.jumps && now >= bot.jumps)) bot.mode = 'glide';
   };
 
-  const fly = (bot, dt) => {
+  const fly = (bot, dt: number) => {
     const floor = game.ground(bot.x, bot.y, 0) ?? 0;
     const above = bot.height - floor;
     bot.spot ??= landing(bot, { x: bot.x, y: bot.y, radius: Math.max(40, above * 1.5) }, 1) ?? { x: bot.x, y: bot.y };
@@ -116,7 +116,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
   };
 
   /** Куда смотреть: на цель, на шум, по ходу или по сторонам. */
-  const face = (bot, target, way, now, dt) => {
+  const face = (bot, target, way, now: number, dt: number) => {
     if (target && bot.gun && now - bot.seen < 900) {
       const off = turnTo(bot, headingTo(bot, target), dt);
       bot.pitch = Math.atan2(chestOf(target) - chestOf(bot), Math.hypot(target.x - bot.x, target.y - bot.y));
@@ -129,7 +129,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     return Infinity;
   };
 
-  const stride = (bot, dt, now, places) => {
+  const stride = (bot, dt: number, now: number, places) => {
     if (bot.mode === 'plane') return ride(bot, now);
     if (bot.mode === 'glide') return fly(bot, dt);
     if (bot.mode !== 'walk') return;
@@ -145,7 +145,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
   };
 
   /** Точный луч дорогой, поэтому за кадр бывает не больше одного: free заканчивается на первом. */
-  const shoot = (bot, places, now, free) => {
+  const shoot = (bot, places, now: number, free: boolean) => {
     const target = places.get(bot.target);
     if (!bot.gun || bot.mode !== 'walk' || !target || now < bot.ready || now - bot.seen > 700 || bot.off > AIMED || isReloading(bot.gun, now) || now < bot.gun.next) return false;
     if (!isInSight(town.ground, bot, target)) return false;
@@ -180,7 +180,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     bots.delete(bot.id);
   };
 
-  const learnHealth = (id, left) => {
+  const learnHealth = (id, left: number) => {
     const bot = bots.get(id);
     if (!bot) return;
     bot.health = left;
@@ -238,7 +238,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     },
   };
 
-  const tell = (now) => {
+  const tell = (now: number) => {
     if (now - told < TELL_EVERY) return;
     told = now;
     send('lead', [...bots.values()].map((bot) => ({ id: bot.id, motion: motionOf(bot, now) })));
@@ -252,7 +252,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
       fighters.receive(message);
       RECEIVE[message.type]?.(message);
     },
-    step(frame, dt) {
+    step(frame: number, dt: number) {
       if (!round.data || round.phase === 'over' && !bots.size) return;
       const now = clock();
       settle();

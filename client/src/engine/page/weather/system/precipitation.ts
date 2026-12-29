@@ -18,7 +18,7 @@ export function createPrecipitation({
   updateAerialClouds,
 }) {
   const wind = [2.2, -1];
-  const stepWind = (kind, dt, ease) => {
+  const stepWind = (kind: string, dt: number, ease: number) => {
     const now = performance.now() / 1000;
     const gust = 1 + 0.35 * Math.sin(now * 0.31) + 0.25 * Math.sin(now * 0.83 + 2);
     const windSpeed = kind == 'storm' ? 4.4 : kind == 'snow' ? 2.6 : kind == 'rain' ? 2 : 0.7;
@@ -29,7 +29,7 @@ export function createPrecipitation({
     uniforms.uWind.value.set(wind[0], wind[1], 1);
     uniforms.uWsh.value.set(windDrift[0], windDrift[1]);
   };
-  const stepStorm = (kind, dt) => {
+  const stepStorm = (kind: string, dt: number) => {
     if (kind == 'storm' && !weather.isFrozen && (weather.nextBoltDelay -= dt) < 0) {
       weather.nextBoltDelay = 2.5 + Math.random() * 7;
       if (Math.random() < 0.14 && vectorLength(player.x - peterPaulSpire[0], player.y + peterPaulSpire[1]) > 250) {
@@ -67,7 +67,7 @@ export function createPrecipitation({
     );
     meshes.lightning.on = weather.flash > 0.004 && isCompiled(meshes.lightning);
   };
-  return (dt, eye) => {
+  return (dt: number, eye) => {
     const kind = weather.now;
     const ease = 1 - Math.exp(-dt * (weather.fast ? 60 : 1.1));
     const rainGoal = kind == 'storm' ? 1 : kind == 'rain' ? 0.8 : 0;

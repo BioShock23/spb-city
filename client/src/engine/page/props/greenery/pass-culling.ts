@@ -2,7 +2,7 @@
 import { DynamicDrawUsage } from 'three';
 import { treeFragment, treeVertex } from '../trees.ts';
 
-const isSphereVisible = (planes, x, y, z, radius) => {
+const isSphereVisible = (planes: number[], x: number, y: number, z: number, radius: number) => {
   for (let plane = 0; plane < 16; plane += 4) {
     if (planes[plane] * x + planes[plane + 1] * y + planes[plane + 2] * z + planes[plane + 3] < -radius) {
       return false;
@@ -12,7 +12,7 @@ const isSphereVisible = (planes, x, y, z, radius) => {
 };
 
 /** сдвинулся ли взгляд настолько, что отсев пора повторить */
-const hasFrustumMoved = (planes, savedPlanes, player) => {
+const hasFrustumMoved = (planes: number[], savedPlanes: number[], player) => {
   const eyeX = player.x;
   const eyeY = player.cameraHeight || 0;
   const eyeZ = -player.y;
@@ -28,7 +28,7 @@ const hasFrustumMoved = (planes, savedPlanes, player) => {
   return isChanged;
 };
 
-const uploadVisible = (buckets, passIndex) => {
+const uploadVisible = (buckets, passIndex: number) => {
   for (const bucket of buckets) {
     const mesh = bucket.passMeshes[passIndex];
     if (!mesh) {
@@ -59,7 +59,7 @@ export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced
     savedPlanes: new Float64Array(16),
     layoutVersion: -1,
   }));
-  function createBucketMesh(bucket, pass, count) {
+  function createBucketMesh(bucket, pass: number, count: number) {
     const capacity = Math.max(64, 1 << Math.ceil(Math.log2(count + 8)));
     const instancedGeometry = makeInstanced(
       species[bucket.kind].g[bucket.lodLevel],
@@ -109,13 +109,13 @@ export function createPassCulling({ addToScene, setBoundingSphere, makeInstanced
       lastShadowCascade: 1,
       cap: capacity,
       visibleCount: 0,
-      cut: (renderKind, cascade, frustum) =>
+      cut: (renderKind: string, cascade: number, frustum) =>
         (pass ? renderKind == 'd' && cascade == pass - 1 : renderKind == 'm') &&
         (cullForPass(cullPass, frustum), bucketMesh.userData.visibleCount > 0),
     });
     return bucketMesh;
   }
-  function copyVisible(sourceBucket, passIndex, planes) {
+  function copyVisible(sourceBucket, passIndex: number, planes: number[]) {
     const originX = originUniform.value.x;
     const originZ = originUniform.value.z;
     const targetBucket = passIndex == 2 && sourceBucket.kind < 6 ? buckets[sourceBucket.kind * 2 + 1] : sourceBucket;

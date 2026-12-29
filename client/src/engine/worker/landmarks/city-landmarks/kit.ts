@@ -173,7 +173,7 @@ const strokeGlyphs = {
   ],
 };
 
-export const addStrokeText = (mesh, text, x, y, z, letterHeight, advance, thickness, material, color, direction = 1) => {
+export const addStrokeText = (mesh, text, x: number, y: number, z: number, letterHeight: number, advance: number, thickness: number, material: number, color: number[], direction = 1) => {
   const unit = letterHeight / 3;
   const textWidth = text.length * advance;
   for (let i = 0; i < text.length; i++) {

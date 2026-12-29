@@ -18,7 +18,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
   const leafStart = bridgeLength / 2 - 28;
   const leafEnd = bridgeLength / 2 + 28;
   const ironColor = [92, 104, 100];
-  const addDeck = (mesh, from, to, deckHeightAt, girderDepthAt) => {
+  const addDeck = (mesh, from: number, to: number, deckHeightAt, girderDepthAt) => {
     const segments = Math.max(1, Math.round((to - from) / 7));
     for (let i = 0; i < segments; i++) {
       const x0 = from + ((to - from) * i) / segments;
@@ -27,7 +27,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
       const y1 = deckHeightAt(x1);
       const slope = (y1 - y0) / (x1 - x0);
       const deckNormal = [-slope, 1, 0];
-      const addStrip = (z0, z1, lift, material, color) =>
+      const addStrip = (z0: number, z1: number, lift: number, material: number, color: number[]) =>
         mesh.addQuad(
           mesh.addVertex(x0, y0 + lift, z0, ...deckNormal, material, color, x0, z0),
           mesh.addVertex(x0, y0 + lift, z1, ...deckNormal, material, color, x0, z1),
@@ -101,11 +101,11 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
       }
     }
   };
-  const deckHeightAtX = (x) => deckProfile(x / bridgeLength);
+  const deckHeightAtX = (x: number) => deckProfile(x / bridgeLength);
   const pierPositions = [leafStart - 86, leafStart - 43, leafStart, leafEnd, leafEnd + 43, leafEnd + 86].filter(
     (x) => x > 10 && x < bridgeLength - 10,
   );
-  const girderDepth = (x) => {
+  const girderDepth = (x: number) => {
     let nearest = 99;
     for (const pierX of [0, bridgeLength, ...pierPositions]) {
       nearest = Math.min(nearest, Math.abs(x - pierX));
@@ -147,10 +147,10 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
   }
   const startLeafMesh = createBridgeMesh();
   const endLeafMesh = createBridgeMesh();
-  const leafGirderDepth = (hingeX, unusedSide) => (x) => 1.2 + 2.1 * Math.max(0, 1 - Math.abs(x - hingeX) / 28);
+  const leafGirderDepth = (hingeX: number, unusedSide?) => (x: number) => 1.2 + 2.1 * Math.max(0, 1 - Math.abs(x - hingeX) / 28);
   addDeck(startLeafMesh, leafStart, bridgeLength / 2 - 0.06, deckHeightAtX, leafGirderDepth(leafStart));
   addDeck(endLeafMesh, bridgeLength / 2 + 0.06, leafEnd, deckHeightAtX, leafGirderDepth(leafEnd));
-  const hingePoint = (x) => {
+  const hingePoint = (x: number) => {
     const [worldX, worldZ] = fixedMesh.w(x, 0);
     return [worldX, deckHeightAtX(x) - 0.6, worldZ];
   };

@@ -1,13 +1,13 @@
 // @ts-nocheck
 import { createGame } from './game.ts';
 
-const within = ({ left, right, low, high }, x, y) => x > left && x < right && y > low && y < high;
+const within = ({ left, right, low, high }, x: number, y: number) => x > left && x < right && y > low && y < high;
 
 /** Город из прямоугольных стен. Стены мешают ходить, видеть и стрелять. */
 export const createTown = ({ walls = [], ...overrides } = {}) => {
   const town = { walls, blind: false, impacts: [], shots: [], wounds: [], protected: false };
 
-  town.blocked = (x, y) => town.walls.some((wall) => within(wall, x, y));
+  town.blocked = (x: number, y: number) => town.walls.some((wall) => within(wall, x, y));
   town.game = createGame({
     isInsideBuilding: town.blocked,
     sceneManager: { entries: [] },
@@ -15,9 +15,9 @@ export const createTown = ({ walls = [], ...overrides } = {}) => {
     ...overrides,
   });
 
-  const trace = (from, dir, range) => {
+  const trace = (from: number[], dir: number[], range: number) => {
     if (town.blind) return { surface: 'wall', distance: 0, point: from };
-    const at = (distance) => from.map((value, i) => value + dir[i] * distance);
+    const at = (distance: number) => from.map((value: number, i: number) => value + dir[i] * distance);
     for (let distance = 0; distance < range; distance += 0.1) {
       const [x, height, z] = at(distance);
       if (height < 0) return { surface: 'ground', distance, point: at(distance) };
