@@ -1,5 +1,5 @@
 const LOCAL = new Set(['localhost', '127.0.0.1']);
-const PUBLIC = '';
+const PUBLIC = 'wss://nikitakaralius-spb-city-a1b9.twc1.net/play';
 
 /** Адрес сервера: из ссылки ?server=…, на своём компьютере местный, на сайте общий. Пустой адрес выключает мультиплеер. */
 export const chooseServer = ({ hostname, search }) => {
