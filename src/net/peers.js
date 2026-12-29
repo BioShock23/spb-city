@@ -39,13 +39,14 @@ export const createPeers = () => {
     },
     /** Где игрока видно сейчас или undefined, если он далеко. */
     place: (id) => near.get(id)?.shown,
-    /** Живые игроки в розыске рядом, пешком или за рулём: на них нападает любая полиция. */
+    /** Живые игроки в розыске рядом, пешком или за рулём: за ними гонится любая полиция. */
     wanted: () =>
       [...near].flatMap(([id, { shown, health, stars }]) => {
         if (!stars || !health || !shown || !EYES[shown.mode]) return [];
-        const { x, y, height, mode, vx, vy } = shown;
-        return [{ id, x, y, eyes: height + EYES[mode], speed: Math.hypot(vx, vy) }];
+        const { x, y, height, yaw, mode, vx, vy } = shown;
+        return [{ id, x, y, eyes: height + EYES[mode], mode, yaw, vx, vy, speed: Math.hypot(vx, vy) }];
       }),
+    nudge: (id, push) => near.get(id)?.track.nudge(push),
     recoil(id) {
       if (near.has(id)) near.get(id).kick = 1;
     },

@@ -3,6 +3,7 @@ import { createRoads } from './roads.js';
 
 const REROUTE = 0.35;
 const MOVED = 3;
+const FORGET = 3;
 const NARROWEST = 4;
 const SEARCH = { every: 7, from: 30, to: 110 };
 
@@ -19,6 +20,7 @@ export const createNavigator = (game, state) => {
   let rerouted = 0;
   let led = null;
   let search = { spot: null, left: 0 };
+  const trails = new Map();
 
   const learnRoads = () => {
     const list = game.roads();
@@ -26,6 +28,7 @@ export const createNavigator = (game, state) => {
     source = list;
     roads = createRoads(list.filter((road) => !game.shut(road) && road.w >= NARROWEST));
     route = null;
+    trails.clear();
   };
 
   const wander = (dt) => {
@@ -52,6 +55,13 @@ export const createNavigator = (game, state) => {
     rerouted = REROUTE;
   };
 
+  const ageTrails = (dt) => {
+    for (const [id, trail] of trails) {
+      trail.left -= dt;
+      if (trail.left < -FORGET) trails.delete(id);
+    }
+  };
+
   return {
     get roads() {
       return roads;
@@ -59,9 +69,18 @@ export const createNavigator = (game, state) => {
     get route() {
       return route;
     },
+    /** Маршрут к другому игроку, общий для всех машин, которые за ним едут. */
+    routeTo({ id, x, y }) {
+      const trail = trails.get(id);
+      if (trail && (trail.left > 0 || Math.hypot(x - trail.x, y - trail.y) < MOVED)) return trail.route;
+      const fresh = { route: roads.lead(x, y), x, y, left: REROUTE };
+      trails.set(id, fresh);
+      return fresh.route;
+    },
     forget: () => (route = null),
     step(dt) {
       learnRoads();
+      ageTrails(dt);
       plan(dt);
     },
   };

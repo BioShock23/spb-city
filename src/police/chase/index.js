@@ -5,16 +5,21 @@ import { createOrders } from './orders.js';
 import { createReinforcements } from './reinforcements.js';
 import { createSiren } from './siren.js';
 
-/** Погоня на машинах: начинается, когда игрок в розыске и за рулём. */
-export const createChase = ({ game, crash, sees, onScreen, wanted }) => {
+/** Погоня на машинах: начинается, когда игрок в розыске и за рулём. По пути машины берутся и за других водителей в розыске, rivals. */
+export const createChase = ({ game, crash, sees, seesRival, onScreen, wanted, rivals = () => [] }) => {
   const { state } = wanted;
   const fleet = createFleet(game, crash);
   const { units } = fleet;
   const navigator = createNavigator(game, state);
   const reinforcements = createReinforcements({ game, state, fleet, navigator, onScreen });
-  const decide = createOrders({ game, state, units, navigator });
+  const decide = createOrders({ game, state, units, navigator, rivals, sees: seesRival });
   const crew = createCrew({ game, wanted, fleet, reinforcements, navigator, decide, sees, onScreen });
-  const siren = createSiren(game, state, units);
+  const alarm = {
+    get level() {
+      return state.level || Number(units.some(({ rival }) => rival !== null));
+    },
+  };
+  const siren = createSiren(game, alarm, units);
 
   return {
     units,

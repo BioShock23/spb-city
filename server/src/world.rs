@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::health::Health;
-use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ray, Shot};
+use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Shot};
 use crate::weapons::rules;
 
 const NAME_LENGTH: usize = 20;
@@ -13,6 +13,8 @@ const HASTE: f64 = 300.0;
 const REACH: f32 = 10.0;
 const OFFICERS: usize = 16;
 const STARS: u8 = 5;
+const BUMPERS: f32 = 30.0;
+const HARDEST_RAM: f32 = 60.0;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
@@ -72,10 +74,10 @@ impl Player {
 }
 
 impl Police {
-    fn target(&self, number: u8, now: f64) -> Option<&Motion> {
+    fn target(&self, number: u8, mode: Mode, now: f64) -> Option<&Motion> {
         let there = |officer: &&Officer| officer.number == number && officer.health > 0;
         let officer = self.officers.iter().find(there)?;
-        (now - self.heard < AWAY && officer.motion.mode == Mode::Walk).then_some(&officer.motion)
+        (now - self.heard < AWAY && officer.motion.mode == mode).then_some(&officer.motion)
     }
 }
 
@@ -173,6 +175,25 @@ impl World {
         }
     }
 
+    /// Могла ли одна машина толкнуть другую: обе едут рядом, и толчок не сильнее возможного.
+    pub fn rams(&self, id: PlayerId, ram: &Ram, now: f64) -> bool {
+        let possible = [ram.x, ram.y, ram.spin].iter().all(|push| push.abs() <= HARDEST_RAM);
+        let cars = self.car(id, ram.car, now).zip(self.car(ram.target, ram.officer, now));
+        possible
+            && id != ram.target
+            && cars.is_some_and(|(one, other)| (one.x - other.x).hypot(one.y - other.y) <= BUMPERS)
+    }
+
+    /// Машина игрока, если number 0, иначе полицейская из погони за ним.
+    fn car(&self, id: PlayerId, number: u8, now: f64) -> Option<&Motion> {
+        let player = self.players.get(&id)?;
+        if number > 0 {
+            return player.police.target(number, Mode::Car, now);
+        }
+        let motion = player.motion.as_ref()?;
+        (now - player.heard < AWAY && motion.mode == Mode::Car).then_some(motion)
+    }
+
     pub fn harm(&mut self, id: PlayerId, left: u8, now: f64) {
         if let Some(player) = self.players.get_mut(&id) {
             player.health.lower(left.into(), now);
@@ -210,7 +231,7 @@ impl World {
             if number > 0 {
                 let damage = player
                     .police
-                    .target(number, now)
+                    .target(number, Mode::Walk, now)
                     .map_or(0.0, |motion| damage(motion, count));
                 if damage > 0.0 {
                     harmed.police.push(Hurt {
@@ -534,6 +555,51 @@ mod tests {
         world.police(1, vec![officer(3, 100, 0.0)], 0.0).unwrap();
         let ray = &shot(Weapon::Pistol, &[0]).rays[0];
         assert!(world.fires(1, 3, ray) && !world.fires(1, 4, ray) && !world.fires(9, 3, ray));
+    }
+
+    #[test]
+    fn only_cars_side_by_side_ram_each_other() {
+        // Arrange
+        let mut world = world_at(&[0.0, 10.0, 90.0, 5.0]);
+        let car = |x| Motion {
+            mode: Mode::Car,
+            ..motion(x, 0.0, 0.0)
+        };
+        for (id, x) in [(1, 0.0), (2, 10.0), (3, 90.0)] {
+            assert!(world.travel(id, car(x), 0.0));
+        }
+        let patrol = Officer {
+            motion: car(5.0),
+            ..officer(21, 100, 0.0)
+        };
+        world.police(2, vec![patrol, officer(1, 100, 5.0)], 0.0).unwrap();
+        let ram = |target, officer, x| Ram {
+            car: 0,
+            target,
+            officer,
+            x,
+            y: 0.0,
+            spin: 0.0,
+        };
+
+        // Act
+        let possible = |ram| world.rams(1, &ram, 0.0);
+
+        // Assert
+        assert!(possible(ram(2, 0, 8.0)) && possible(ram(2, 21, 8.0)));
+        for wrong in [
+            ram(1, 0, 8.0),
+            ram(3, 0, 8.0),
+            ram(4, 0, 8.0),
+            ram(9, 0, 8.0),
+            ram(2, 1, 8.0),
+            ram(2, 22, 8.0),
+            ram(2, 0, 90.0),
+            ram(2, 0, f32::NAN),
+        ] {
+            assert!(!possible(wrong));
+        }
+        assert!(!world.rams(1, &ram(2, 0, 8.0), 5000.0));
     }
 
     #[test]

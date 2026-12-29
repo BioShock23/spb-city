@@ -4,6 +4,7 @@ import { CIRCLES, closingSpeed, collide, stepOutside, WALL } from './collision.j
 import { flashHazards, smokeFromHood, throwWreckage } from './crash-effects.js';
 import { createCrashNoise } from './crash-noise.js';
 import { runOver } from './run-over.js';
+import { strengthOf } from './shove.js';
 import { createWrecks } from './wrecks.js';
 
 const CAR_KIND = 2;
@@ -11,13 +12,16 @@ const BUMPER = { edge: 0.9, slowest: 3, softest: 1.2 };
 
 const { abs, cos, hypot, max, min, sin } = Math;
 
-export const startCrash = ({ game, people, createCrashSound }) => {
+/** foreign: удары о машины, которые ведёт другая игра, { settled(body, ref), struck(body, ref, push) }. */
+export const startCrash = ({ game, people, createCrashSound, foreign = () => null }) => {
   let world = null;
   let moving = null;
   let last = 0;
   const getWorld = () => world;
   const wrecks = createWrecks(game, getWorld);
   const noise = createCrashNoise({ game, getWorld, createCrashSound });
+
+  const claim = (ref, vx, vy, nx, ny) => (ref.remote ? ref : wrecks.take(ref, closingSpeed(ref, vx, vy, nx, ny)));
 
   const strikeBody = (striker, body, nx, ny, px, py) => {
     const before = [body.vx, body.vy];
@@ -30,9 +34,29 @@ export const startCrash = ({ game, people, createCrashSound }) => {
     return hit;
   };
 
+  /** Чужую машину удар здесь только подталкивает на вид, по-настоящему её двигает хозяин. body: своё тело, null для машины игрока. */
+  const strikeForeign = (striker, body, ref, nx, ny, px, py) => {
+    const links = foreign();
+    if (links?.settled(body, ref)) return 0;
+    const { vx, vy, w } = ref;
+    const hit = collide(striker, ref, nx, ny, px, py);
+    if (!hit) return 0;
+    throwWreckage(game.DB, px, py, ref.z, striker.vx, striker.vy, hit);
+    links?.struck(body, ref, { x: ref.vx - vx, y: ref.vy - vy, spin: ref.w - w });
+    return hit;
+  };
+
+  const collideWith = (body, other, ...contact) => {
+    if (!other) return collide(body, WALL, ...contact);
+    if (!other.remote) return strikeBody(body, other, ...contact);
+    const hit = strikeForeign(body, body, other, ...contact);
+    body.damage = max(body.damage, hit);
+    return hit;
+  };
+
   const bounce = (body, other, nx, ny, px, py) => {
     const before = [body.vx, body.vy];
-    const hit = other ? strikeBody(body, other, nx, ny, px, py) : collide(body, WALL, nx, ny, px, py);
+    const hit = collideWith(body, other, nx, ny, px, py);
     if (!(hit > 1.5)) return;
     rock(body, body.vx - before[0], body.vy - before[1]);
     if (!other) throwWreckage(game.DB, px, py, body.z, body.vx, body.vy, hit);
@@ -52,7 +76,7 @@ export const startCrash = ({ game, people, createCrashSound }) => {
       const step = min(depth, 0.4);
       body.x += nx * step;
       body.y += ny * step;
-      const other = kind === CAR_KIND && ref ? wrecks.take(ref, closingSpeed(ref, body.vx, body.vy, nx, ny)) : null;
+      const other = kind === CAR_KIND && ref ? claim(ref, body.vx, body.vy, nx, ny) : null;
       bounce(body, other, nx, ny, cx - nx * CIRCLES.radius, cy - ny * CIRCLES.radius);
     }
     return touched;
@@ -99,14 +123,21 @@ export const startCrash = ({ game, people, createCrashSound }) => {
     crunch: noise.crunch,
     parked: (cell, index) => ({ cell, index }),
     strike(car, ref, vx, vy, nx, ny, px, py) {
-      const other = wrecks.take(ref, closingSpeed(ref, vx, vy, nx, ny));
+      const other = claim(ref, vx, vy, nx, ny);
       if (!other) return null;
       const player = { x: car.x, y: car.y, vx, vy, w: car.w, mass: 1 };
-      const hit = strikeBody(player, other, nx, ny, px, py);
+      const hit = other.remote ? strikeForeign(player, null, other, nx, ny, px, py) : strikeBody(player, other, nx, ny, px, py);
       car.w = clamp(player.w, -5, 5);
       const right = (player.vx - vx) * cos(car.a) - (player.vy - vy) * sin(car.a);
       car.rv += clamp(right * 0.09, -0.6, 0.6);
       return [player.vx, player.vy, hit];
+    },
+    /** Толкает тело, в которое въехала машина из другой игры. */
+    shove(body, push) {
+      const strength = strengthOf(push);
+      Object.assign(body, { vx: body.vx + push.x, vy: body.vy + push.y, w: body.w + push.spin, awake: true, damage: max(body.damage, strength) });
+      rock(body, push.x, push.y);
+      noise.crunch(body.x, body.y, strength);
     },
     block(x, y) {
       for (const body of wrecks.bodies) {

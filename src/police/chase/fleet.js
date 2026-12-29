@@ -1,6 +1,6 @@
 import { MODELS } from './models.js';
 
-const MASS = 1.15;
+export const MASS = 1.15;
 const SPEED = 15;
 /** Номера до него заняты пешими. */
 const FIRST_NUMBER = 20;
@@ -14,7 +14,7 @@ const createBody = (x, y, yaw, height) => ({
 });
 
 const createUnit = (body, role, number) => ({
-  body, number, role, offset: 0, watch: Math.random() * 0.3, scan: 0, sight: false, stuck: 0, back: 0, rest: 0, idle: 0, anchor: [body.x, body.y],
+  body, number, role, offset: 0, watch: Math.random() * 0.3, scan: 0, sight: false, stuck: 0, back: 0, rest: 0, idle: 0, rival: null, search: 0, faded: 0, anchor: [body.x, body.y],
 });
 
 /** Полицейские машины в мире: ставит их, убирает и замораживает на паузе. */

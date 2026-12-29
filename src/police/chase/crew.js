@@ -33,8 +33,9 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
     if (hypot(body.x - anchor[0], body.y - anchor[1]) > 9) Object.assign(unit, { idle: 0, anchor: [body.x, body.y] });
   };
 
-  const isNeedless = ({ body, idle }) => {
+  const isNeedless = ({ body, idle, rival }) => {
     const away = awayFromPlayer(body);
+    if (rival !== null) return away > GONE;
     const seen = away < 200 && onScreen(body, body.z);
     return away > GONE || (!seen && ((!state.level && away > 60) || (idle > 5 && away > 45) || (away > 170 && state.unseen > HOT)));
   };

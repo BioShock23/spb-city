@@ -77,3 +77,31 @@ test('Push_StaleMotion_IsIgnored', () => {
 test('Predict_ConnectionLost_StopsAfterShortWhile', () => {
   assert.equal(predict(motion(0, { vx: 10 }), 60000).x, 4);
 });
+
+test('Show_CarShovedHere_FliesAtOnceAndMeetsOwnersReplySmoothly', () => {
+  // Arrange
+  const REPLY = 200;
+  const path = (at) => motion(at, { mode: 'car', y: Math.max(0, at - 1000) * 0.008, vy: at > 1000 ? 8 : 0 });
+  const track = createTrack();
+  track.push(path(500));
+  track.show(1000, FRAME / 1000);
+
+  // Act
+  track.nudge({ x: 0, y: 8, spin: 0 });
+  const shown = [];
+  let sent = 950;
+  for (let now = 1000; now < 3000; now += FRAME) {
+    for (; sent + REPLY <= now; sent += 50) track.push(path(sent));
+    shown.push(track.show(now, FRAME / 1000));
+  }
+
+  // Assert
+  assert.equal(shown[1].vy, 8);
+  assert.ok(shown.every(({ vy }) => vy <= 8));
+  assert.ok(shown[6].y > 0.7, `${shown[6].y}`);
+  for (let i = 1; i < shown.length; i++) {
+    const step = shown[i].y - shown[i - 1].y;
+    assert.ok(step > -0.05 && step < 0.4, `${i}: ${step}`);
+  }
+  near(shown.at(-1).y, 16, 0.2);
+});

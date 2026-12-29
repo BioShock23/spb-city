@@ -3,8 +3,8 @@ use std::fmt::Write;
 
 use crate::protocol::{
     Change, City, ClientMessage, Daytime, Died, Dot, Fired, Force, Harm, Hello, Left, Mode, Motion, Neighbor, Officer,
-    Overview, Patrol, Person, Ping, Pong, Ray, Reason, Refused, Replied, Reply, Scene, ServerMessage, Shot, Snapshot,
-    Struck, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
+    Overview, Patrol, Person, Ping, Pong, Ram, Rammed, Ray, Reason, Refused, Replied, Reply, Scene, ServerMessage,
+    Shot, Snapshot, Struck, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
 };
 use crate::wire::{Angle, Shape};
 
@@ -176,6 +176,30 @@ pub fn examples() -> String {
                 by: 3,
                 number: 5,
                 damage: 16,
+            })
+            .encode(),
+        ),
+        (
+            "ram",
+            ClientMessage::Ram(Ram {
+                car: 21,
+                target: 300,
+                officer: 22,
+                x: 4.5,
+                y: -8.0,
+                spin: 0.25,
+            })
+            .encode(),
+        ),
+        (
+            "rammed",
+            ServerMessage::Rammed(Rammed {
+                by: 300,
+                car: 21,
+                officer: 22,
+                x: 4.5,
+                y: -8.0,
+                spin: 0.25,
             })
             .encode(),
         ),

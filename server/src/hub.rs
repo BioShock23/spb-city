@@ -10,8 +10,8 @@ use tracing::info;
 
 use crate::city::{Outcome, SharedCity};
 use crate::protocol::{
-    Change, ClientMessage, Died, Fired, Left, Motion, Officer, Overview, Patrol, PlayerId, Pong, Replied, Reply,
-    ServerMessage, Shot, Snapshot, Struck, Welcome, Wounded,
+    Change, ClientMessage, Died, Fired, Left, Motion, Officer, Overview, Patrol, PlayerId, Pong, Ram, Rammed, Replied,
+    Reply, ServerMessage, Shot, Snapshot, Struck, Welcome, Wounded,
 };
 use crate::world::{Limits, World};
 
@@ -56,6 +56,10 @@ enum Command {
     Reply {
         id: PlayerId,
         reply: Reply,
+    },
+    Ram {
+        id: PlayerId,
+        ram: Ram,
     },
     Leave {
         id: PlayerId,
@@ -146,6 +150,7 @@ impl Hub {
                 stars: wanted.stars,
             },
             ClientMessage::Reply(reply) => Command::Reply { id, reply },
+            ClientMessage::Ram(ram) => Command::Ram { id, ram },
             ClientMessage::Hello(_) => return,
         };
         let _ = self.commands.send(command).await;
@@ -226,6 +231,27 @@ impl Room {
                 let Reply { number, ray } = reply;
                 if self.world.fires(id, number, &ray) {
                     self.show(id, &ServerMessage::Replied(Replied { id, number, ray }));
+                }
+            }
+            Command::Ram { id, ram } => {
+                if self.world.rams(id, &ram, self.now()) {
+                    let Ram {
+                        car,
+                        target,
+                        officer,
+                        x,
+                        y,
+                        spin,
+                    } = ram;
+                    let rammed = Rammed {
+                        by: id,
+                        car,
+                        officer,
+                        x,
+                        y,
+                        spin,
+                    };
+                    self.tell(target, ServerMessage::Rammed(rammed).encode().into());
                 }
             }
             Command::Leave { id } => self.leave(id),

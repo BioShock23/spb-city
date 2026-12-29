@@ -11,6 +11,7 @@ import { drawPeers } from './map.js';
 import { askNickname } from './nickname.js';
 import { createOfficers } from './officers.js';
 import { createPeers } from './peers.js';
+import { createRams } from './rams.js';
 import { createSelf } from './self.js';
 import { createStatus } from './status.js';
 import { STYLE } from './style.js';
@@ -21,7 +22,7 @@ const QUICK_PINGS = 5;
 const QUICK_PAUSE = 250;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
-export const startNet = (game, { url, weapon, health, people, police, onStruck }) => {
+export const startNet = (game, { url, weapon, health, people, police, crash, onStruck }) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const bleed = ({ x, y, height, yaw }) =>
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
@@ -40,6 +41,14 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
   const force = createForce({ police, send: (list) => link.police(list) });
   const fight = createFight({ game, weapon, health, peers, figures, cars, officers, police, send, onStruck });
 
+  const rams = createRams({
+    game, crash, health,
+    numberOf: (body) => police()?.chase.units.find((unit) => unit.body === body)?.number,
+    bodyOf: (number) => police()?.chase.units.find((unit) => unit.number === number)?.body,
+    nudge: ({ target, officer }, push) => (officer ? officers.nudge(target, officer, push) : peers.nudge(target, push)),
+    send: (blow) => link.ram(blow),
+  });
+
   const receive = (message) => {
     if (message.type === 'pong') clock.learn(message);
     else if (message.type === 'refused') state.refused = message.reason;
@@ -51,6 +60,7 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
       if (health.state.value < WHOLE) send.harm(health.state.value);
     }
     if (message.type === 'police') officers.receive(message);
+    else if (message.type === 'rammed') rams.receive(message);
     else if (message.type === 'left') officers.forget(message.id);
     fight.receive[message.type]?.(message);
     status.tell(peers.receive(message));
@@ -101,6 +111,7 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
       checkClock(now);
       report(now);
       tellStars();
+      rams.step();
       if (peers.online) force.step(now, clock.now());
       city.step(now);
     }
@@ -113,6 +124,7 @@ export const startNet = (game, { url, weapon, health, people, police, onStruck }
     peers,
     clock,
     targets: () => [...figures.targets(), ...officers.targets()],
+    rams,
     shot: fight.shot,
     felled: fight.felled,
     replied: (shot) => peers.online && fight.replied(shot),

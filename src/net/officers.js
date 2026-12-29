@@ -1,5 +1,6 @@
 import { fallAmount } from '../people/body.js';
 import { lyingPose } from '../people/scene-pose.js';
+import { MASS } from '../police/chase/fleet.js';
 import { MODELS } from '../police/chase/models.js';
 import { createSiren } from '../police/chase/siren.js';
 import { createSquadPlace } from '../police/squad/place.js';
@@ -34,7 +35,7 @@ export const createOfficers = (game, { onFall, onKill, local = () => performance
   const near = new Map();
   const heard = new Map();
   const wounded = new Map();
-  const cars = createCars(game, lookOf);
+  const cars = createCars(game, { lookOf, mass: MASS, driverOf: (id) => ({ target: ownerOf(id), officer: numberOf(id) }) });
   const units = [];
   const siren = createSiren(game, { level: 1 }, units);
   const troupe = createTroupe(game, { place: { ...createSquadPlace('police-of-others', SLOTS), untouchable: true }, slots: SLOTS, poseOf, onFall });
@@ -72,6 +73,7 @@ export const createOfficers = (game, { onFall, onKill, local = () => performance
     place: (owner, number) => near.get(idOf(owner, number))?.shown,
     /** Этот игрок попал в чужого полицейского. */
     hit: (owner, number) => wounded.set(idOf(owner, number), local()),
+    nudge: (owner, number, push) => near.get(idOf(owner, number))?.track.nudge(push),
     recoil(owner, number) {
       const officer = near.get(idOf(owner, number));
       if (officer) officer.kick = 1;

@@ -1,7 +1,7 @@
 // Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.js';
 
-export const VERSION = 6;
+export const VERSION = 7;
 
 const Hello = record({ version: u16, name: text });
 const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub']);
@@ -19,6 +19,7 @@ const Officer = record({ number: u8, health: u8, motion: Motion });
 const Force = record({ officers: list(Officer) });
 const Reply = record({ number: u8, ray: Ray });
 const Wanted = record({ stars: u8 });
+const Ram = record({ car: u8, target: u16, officer: u8, x: f32, y: f32, spin: f32 });
 const Person = record({ id: u16, name: text });
 const City = record({ by: u16, scene: Scene, salute: f64 });
 const Welcome = record({ id: u16, time: f64, tick: u16, people: list(Person), city: list(City) });
@@ -36,6 +37,7 @@ const Died = record({ id: u16, by: u16, weapon: Weapon });
 const Patrol = record({ id: u16, officers: list(Officer) });
 const Replied = record({ id: u16, number: u8, ray: Ray });
 const Wounded = record({ by: u16, number: u8, damage: u8 });
+const Rammed = record({ by: u16, car: u8, officer: u8, x: f32, y: f32, spin: f32 });
 
 const CLIENT = {
   hello: [1, Hello],
@@ -47,6 +49,7 @@ const CLIENT = {
   police: [7, Force],
   reply: [8, Reply],
   wanted: [9, Wanted],
+  ram: [10, Ram],
 };
 const SERVER = {
   welcome: [1, Welcome],
@@ -63,6 +66,7 @@ const SERVER = {
   police: [12, Patrol],
   replied: [13, Replied],
   wounded: [14, Wounded],
+  rammed: [15, Rammed],
 };
 
 export const encode = createEncoder(CLIENT);

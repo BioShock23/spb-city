@@ -42,7 +42,7 @@ test('Wanted_Neighbors_OnlyAliveOnGroundWithStarsAreListed', () => {
   const lists = [wantedWith(100, 'walk', 1), wantedWith(100, 'walk', 0), wantedWith(0, 'walk', 1), wantedWith(100, 'fly', 1)];
 
   // Assert
-  assert.deepEqual(lists, [[{ id: 2, x: 8, y: 0, eyes: 1.72, speed: 0 }], [], [], []]);
+  assert.deepEqual(lists, [[{ id: 2, x: 8, y: 0, eyes: 1.72, mode: 'walk', yaw: 0, vx: 0, vy: 0, speed: 0 }], [], [], []]);
 });
 
 test('Marks_OwnDotIsSkipped_NearOnesAreExact', () => {

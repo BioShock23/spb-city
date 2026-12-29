@@ -25,7 +25,7 @@ test('Cars_DriverComesMovesAndLeaves_OneCarInCity', () => {
   cars.show([peer(3, { height: 1, vx: 3, vy: 4 })]);
   cars.show([peer(3, { x: 50, height: 1, vx: 3, vy: 4 })]);
   const [, car] = game.still;
-  assert.deepEqual([game.still.length, car.x, car.z, car.v, car.remote], [2, 50, 0.85, 5, true]);
+  assert.deepEqual([game.still.length, car.x, car.z, car.v, car.remote], [2, 50, 0.85, 5, { target: 3, officer: 0 }]);
   cars.show([]);
   assert.deepEqual(game.still, [{ own: true }]);
 });

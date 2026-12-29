@@ -22,7 +22,7 @@ const edge = ({ p, w }, { x, y }) => {
  * Погоня на сетке улиц. Игрок едет на север от точки (0, 10), машины двигаются по скоростям, которые им задала погоня.
  * visible и onScreen решают, видит ли полиция игрока и видит ли игрок место на экране.
  */
-export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads = createGrid(), visible = () => true, onScreen = () => false, ...overrides } = {}) => {
+export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads = createGrid(), visible = () => true, onScreen = () => false, rivals = () => [], seesRival = () => true, ...overrides } = {}) => {
   createWorld({ seed });
   const { createChase } = await loadPoliceChase();
   const sirens = [];
@@ -50,7 +50,7 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
     looks.push({ x: from.x, y: from.y, height, reach });
     return visible(from);
   };
-  const chase = createChase({ game, crash, sees, onScreen, wanted });
+  const chase = createChase({ game, crash, sees, seesRival, onScreen, wanted, rivals });
 
   const syncPlayer = () => {
     if (game.mode === 'car') Object.assign(game.pl, { x: game.drv.x, y: game.drv.y, yaw: game.drv.a });

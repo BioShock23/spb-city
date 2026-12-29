@@ -47,7 +47,7 @@ const start = (game, { crowd, look }) => {
   const crowded = () => net?.peers.online > 0;
   const pools = createPools(game);
   const people = createPeople(game, { pools, crowd, car: () => car?.car, guests: () => net?.targets() ?? [] });
-  const crash = startCrash({ game, people, createCrashSound });
+  const crash = startCrash({ game, people, createCrashSound, foreign: () => net?.rams });
   car = startCar({ game, people, crash, createCarSound });
   const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded });
   attempt('меню', () => startMenu(game));
@@ -68,7 +68,7 @@ const start = (game, { crowd, look }) => {
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
   }
   const server = chooseServer(location);
-  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, police: () => police, onStruck: (from) => police?.struck(from) })) : null;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, crash, police: () => police, onStruck: (from) => police?.struck(from) })) : null;
   if (police) {
     const lifeBars = createLifeBars(game, police.sees);
     everyFrame((now) => lifeBars.show([...police.report().map((cop) => ({ ...cop, id: cop.number })), ...(net?.officers() ?? [])], now));

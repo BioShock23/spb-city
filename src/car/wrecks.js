@@ -47,9 +47,8 @@ export const createWrecks = (game, getWorld) => {
     get version() {
       return version;
     },
-    /** Тело для задетой машины. null, если она останется на месте: чужой игрок, автобус, трамвай, едва задетая в потоке. */
+    /** Тело для задетой машины. null, если она останется на месте: автобус, трамвай, едва задетая в потоке. */
     take(ref, closing) {
-      if (ref.remote) return null;
       if (ref.body) return ref;
       if (ref.loose) return ref.loose;
       if (ref.cell) return (ref.loose = loosenParked(ref));

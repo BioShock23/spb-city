@@ -16,7 +16,7 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill,
   const hud = createHud();
   const suspect = createSuspect(game, health);
   const sight = createSight(game, weapon.world);
-  const chase = createChase({ game, sees: sight.seesPlayer, onScreen: sight.onScreen, wanted });
+  const chase = createChase({ game, sees: sight.seesPlayer, seesRival: sight.sees, onScreen: sight.onScreen, wanted, rivals });
   const patrol = createPatrol({ game, weapon, health, wanted, suspect, sight, onWound: hud.struck, onShot, onKill, rivals });
   const { state } = wanted;
 

@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 6;
+pub const VERSION: u16 = 7;
 
 pub type PlayerId = u16;
 
@@ -78,6 +78,17 @@ record!(Officer {
 });
 record!(Force { officers: Vec<Officer> });
 record!(Reply { number: u8, ray: Ray });
+record!(
+    /// Толчок чужой машине. car: чем ударили, officer: во что. 0 означает машину самого игрока, иначе номер полицейской.
+    Ram {
+        car: u8,
+        target: PlayerId,
+        officer: u8,
+        x: f32,
+        y: f32,
+        spin: f32
+    }
+);
 record!(Scene {
     daytime: Daytime,
     weather: Weather,
@@ -142,6 +153,14 @@ record!(Wounded {
     number: u8,
     damage: u8
 });
+record!(Rammed {
+    by: PlayerId,
+    car: u8,
+    officer: u8,
+    x: f32,
+    y: f32,
+    spin: f32
+});
 record!(Refused { reason: Reason });
 
 messages!(ClientMessage {
@@ -154,6 +173,7 @@ messages!(ClientMessage {
     7 => Police(Force),
     8 => Reply(Reply),
     9 => Wanted(Wanted),
+    10 => Ram(Ram),
 });
 
 messages!(ServerMessage {
@@ -171,6 +191,7 @@ messages!(ServerMessage {
     12 => Police(Patrol),
     13 => Replied(Replied),
     14 => Wounded(Wounded),
+    15 => Rammed(Rammed),
 });
 
 #[cfg(test)]

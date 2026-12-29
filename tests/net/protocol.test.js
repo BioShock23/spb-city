@@ -24,6 +24,7 @@ test('браузер пишет те же байты, что и сервер', (
   assert.equal(hex(encode.harm({ left: 70 })), examples.harm);
   assert.equal(hex(encode.police({ officers: [OFFICER] })), examples.police);
   assert.equal(hex(encode.reply({ number: 5, ray: RAY })), examples.reply);
+  assert.equal(hex(encode.ram({ car: 21, target: 300, officer: 22, x: 4.5, y: -8, spin: 0.25 })), examples.ram);
   assert.equal(hex(encode.wanted({ stars: 3 })), examples.wanted);
   assert.equal(hex(encode.change({ scene: SCENE, salute: true })), examples.change);
 });
@@ -38,6 +39,7 @@ test('браузер читает сообщения сервера', () => {
   assert.deepEqual(decode(buffer('struck')), { type: 'struck', by: 3, left: 84 });
   assert.deepEqual(decode(buffer('died')), { type: 'died', id: 9, by: 3, weapon: 'rifle' });
   assert.deepEqual(decode(buffer('replied')), { type: 'replied', id: 3, number: 5, ray: RAY });
+  assert.deepEqual(decode(buffer('rammed')), { type: 'rammed', by: 300, car: 21, officer: 22, x: 4.5, y: -8, spin: 0.25 });
   assert.deepEqual(decode(buffer('wounded')), { type: 'wounded', by: 3, number: 5, damage: 16 });
   assert.deepEqual(decode(buffer('city')), { type: 'city', ...CITY });
   assert.deepEqual(decode(buffer('refused')), { type: 'refused', reason: 'full' });

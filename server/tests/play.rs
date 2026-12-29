@@ -5,8 +5,8 @@ use futures_util::{SinkExt, StreamExt};
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
-    Change, City, ClientMessage, Daytime, Force, Harm, Hello, Mode, Motion, Officer, Ping, Ray, Reason, Reply, Scene,
-    ServerMessage, Shot, Snapshot, VERSION, Wanted, Weapon, Weather, Welcome,
+    Change, City, ClientMessage, Daytime, Force, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason, Reply,
+    Scene, ServerMessage, Shot, Snapshot, VERSION, Wanted, Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -217,6 +217,39 @@ async fn stars_are_seen_by_neighbors() {
             })
             .await;
     }
+}
+
+#[tokio::test]
+async fn rammed_driver_learns_about_the_blow() {
+    // Arrange
+    let address = start(10).await;
+    let (mut striker, own) = Client::enter(address, "Аня").await;
+    let (mut struck, met) = Client::enter(address, "Боря").await;
+    striker.go(0.0).await;
+    struck.go(4.0).await;
+    striker.sees(|snapshot| !snapshot.neighbors.is_empty()).await;
+
+    // Act
+    let ram = |x| {
+        ClientMessage::Ram(Ram {
+            car: 0,
+            target: met.id,
+            officer: 0,
+            x,
+            y: -2.0,
+            spin: 0.5,
+        })
+    };
+    striker.send(ram(500.0)).await;
+    striker.send(ram(8.0)).await;
+
+    // Assert
+    let rammed = struck.find(|message| match message {
+        ServerMessage::Rammed(rammed) => Some(rammed),
+        _ => None,
+    });
+    let rammed = rammed.await;
+    assert_eq!((rammed.by, rammed.x, rammed.y, rammed.spin), (own.id, 8.0, -2.0, 0.5));
 }
 
 #[tokio::test]
