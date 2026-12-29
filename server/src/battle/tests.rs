@@ -191,6 +191,7 @@ fn shot_at(target: PlayerId) -> Shot {
     };
     Shot {
         weapon: Weapon::Barrett,
+        quiet: false,
         rays: vec![ray],
     }
 }

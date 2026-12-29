@@ -65,7 +65,7 @@ const start = (game, { crowd, look }) => {
   const weapon = attempt('оружие', () => startWeapon(game, {
     people, gunModels, battle: battling, footwork: footwork ?? undefined,
     witness: (men, scared) => police?.witness(men, scared),
-    onShot: (name, hits) => net?.shot(name, hits),
+    onShot: (name, hits, quiet) => net?.shot(name, hits, quiet),
     askCrate: (cell) => net?.takeCrate(cell),
   }));
   if (weapon) {

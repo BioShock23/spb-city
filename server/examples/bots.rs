@@ -107,7 +107,7 @@ async fn play(
                 let Some((id, motion)) = &target else { continue };
                 let lucky = started.elapsed().as_secs() % 3 == u64::from(index) % 3;
                 let ray = Ray { x: motion.x, y: motion.y, height: motion.height + 1.2, target: if lucky { *id } else { 0 }, officer: 0 };
-                let shot = Shot { weapon: Weapon::Pistol, rays: vec![ray] };
+                let shot = Shot { weapon: Weapon::Pistol, quiet: false, rays: vec![ray] };
                 socket.send(Message::Binary(ClientMessage::Shoot(shot).encode().into())).await?;
             }
             message = socket.next() => {

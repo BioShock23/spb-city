@@ -31,9 +31,16 @@ impl Town {
         let Some(harmed) = self.world.shoot(id, &shot, now) else {
             return;
         };
-        let Shot { weapon, rays } = shot;
-        self.mail
-            .send(To::Near(id), ServerMessage::Fired(Fired { id, weapon, rays }));
+        let Shot { weapon, quiet, rays } = shot;
+        self.mail.send(
+            To::Near(id),
+            ServerMessage::Fired(Fired {
+                id,
+                weapon,
+                quiet,
+                rays,
+            }),
+        );
         for hurt in harmed.police {
             let wounded = Wounded {
                 by: id,

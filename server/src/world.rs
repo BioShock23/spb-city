@@ -588,6 +588,7 @@ mod tests {
         };
         Shot {
             weapon,
+            quiet: false,
             rays: targets.iter().map(ray).collect(),
         }
     }

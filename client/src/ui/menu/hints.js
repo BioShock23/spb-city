@@ -12,6 +12,7 @@ const WEAPON_KEYS = [
   AIM_KEY,
   { names: ['ПКМ', 'Shift'], label: 'задержать дыхание' },
   { names: ['R'], label: 'перезарядить' },
+  { names: ['X'], label: 'обвес автомата AR-15' },
   { names: ['1', '2'], label: 'оружие' },
   { names: ['E'], label: 'открыть ящик' },
 ];

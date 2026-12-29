@@ -24,3 +24,5 @@ const unpackPart = (packed, scale, palette) => {
 /** Треугольник упакован десятью числами Int16: номер цвета и три точки. */
 export const unpack = ({ scale, palette, parts }) =>
   Object.fromEntries(Object.entries(parts).map(([name, packed]) => [name, unpackPart(packed, scale, palette)]));
+
+export const unpackModules = ({ modules = {}, ...model }) => unpack({ ...model, parts: modules });

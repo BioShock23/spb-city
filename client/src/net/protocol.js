@@ -1,7 +1,7 @@
 // Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.js';
 
-export const VERSION = 13;
+export const VERSION = 14;
 
 const Game = choice(['city', 'battle']);
 const Hello = record({ version: u16, name: text, game: Game });
@@ -11,7 +11,7 @@ const Weapon = choice(['empty', 'rifle', 'pistol', 'shotgun', 'beretta', 'mp9', 
 const Motion = record({ at: f64, mode: Mode, stance: Stance, weapon: Weapon, x: f32, y: f32, height: f32, yaw: angle, pitch: angle, vx: f32, vy: f32, spin: f32 });
 const Ping = record({ stamp: f64 });
 const Ray = record({ x: f32, y: f32, height: f32, target: u16, officer: u8 });
-const Shot = record({ weapon: Weapon, rays: list(Ray) });
+const Shot = record({ weapon: Weapon, quiet: bool, rays: list(Ray) });
 const Harm = record({ left: u8 });
 const Daytime = choice(['dawn', 'day', 'dusk', 'autumn', 'white', 'night', 'winter', 'frost']);
 const Weather = choice(['clear', 'cloud', 'rain', 'storm', 'fog', 'snow', 'aurora']);
@@ -44,7 +44,7 @@ const Overview = record({ dots: list(Dot) });
 const Pong = record({ stamp: f64, time: f64 });
 const Reason = choice(['version', 'full']);
 const Refused = record({ reason: Reason });
-const Fired = record({ id: u16, weapon: Weapon, rays: list(Ray) });
+const Fired = record({ id: u16, weapon: Weapon, quiet: bool, rays: list(Ray) });
 const Struck = record({ by: u16, left: u8 });
 const Died = record({ id: u16, by: u16, weapon: Weapon });
 const Patrol = record({ id: u16, officers: list(Officer) });

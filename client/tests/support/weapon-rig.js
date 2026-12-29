@@ -81,7 +81,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const shots = [];
 
   const { startWeapon } = await loadWeapon();
-  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests, askCrate, outfit, battle });
+  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits, quiet) => shots.push({ name, hits, quiet }), guests, askCrate, outfit, battle });
 
   const frames = (count, each = () => {}) => {
     for (let i = 0; i < count; i++) {
