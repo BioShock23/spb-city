@@ -1,0 +1,230 @@
+use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
+
+use axum::body::Bytes;
+use tokio::sync::{mpsc, oneshot, watch};
+use tokio::time::{Instant, MissedTickBehavior, interval};
+
+use crate::protocol::{ClientMessage, Left, Motion, Overview, PlayerId, Pong, ServerMessage, Snapshot, Welcome};
+use crate::world::{Limits, World};
+
+const COMMANDS: usize = 1024;
+const EVENTS: usize = 256;
+const OVERVIEW_EVERY: Duration = Duration::from_secs(1);
+
+enum Command {
+    Join {
+        name: String,
+        reply: oneshot::Sender<Option<(PlayerId, Inbox)>>,
+    },
+    Travel {
+        id: PlayerId,
+        motion: Motion,
+    },
+    Ping {
+        id: PlayerId,
+        stamp: f64,
+    },
+    Leave {
+        id: PlayerId,
+    },
+}
+
+pub struct Inbox {
+    pub events: mpsc::Receiver<Bytes>,
+    pub snapshot: watch::Receiver<Bytes>,
+    pub overview: watch::Receiver<Bytes>,
+}
+
+struct Outbox {
+    events: mpsc::Sender<Bytes>,
+    snapshot: watch::Sender<Bytes>,
+    overview: watch::Sender<Bytes>,
+    alone: bool,
+}
+
+fn mailbox() -> (Outbox, Inbox) {
+    let (events, events_in) = mpsc::channel(EVENTS);
+    let (snapshot, snapshot_in) = watch::channel(Bytes::new());
+    let (overview, overview_in) = watch::channel(Bytes::new());
+    (
+        Outbox {
+            events,
+            snapshot,
+            overview,
+            alone: true,
+        },
+        Inbox {
+            events: events_in,
+            snapshot: snapshot_in,
+            overview: overview_in,
+        },
+    )
+}
+
+#[derive(Clone)]
+pub struct Hub {
+    commands: mpsc::Sender<Command>,
+    online: Arc<AtomicUsize>,
+}
+
+impl Hub {
+    pub fn start(limits: Limits, tick: Duration) -> Self {
+        let (commands, inbox) = mpsc::channel(COMMANDS);
+        let online = Arc::new(AtomicUsize::new(0));
+        let room = Room {
+            world: World::new(limits),
+            outboxes: BTreeMap::new(),
+            started: Instant::now(),
+            tick,
+        };
+        tokio::spawn(room.run(inbox, online.clone()));
+        Self { commands, online }
+    }
+
+    pub fn online(&self) -> usize {
+        self.online.load(Ordering::Relaxed)
+    }
+
+    pub fn alive(&self) -> bool {
+        !self.commands.is_closed()
+    }
+
+    pub async fn join(&self, name: String) -> Option<(PlayerId, Inbox)> {
+        let (reply, answer) = oneshot::channel();
+        self.commands.send(Command::Join { name, reply }).await.ok()?;
+        answer.await.ok()?
+    }
+
+    pub async fn receive(&self, id: PlayerId, message: ClientMessage) {
+        let command = match message {
+            ClientMessage::Move(motion) => Command::Travel { id, motion },
+            ClientMessage::Ping(ping) => Command::Ping { id, stamp: ping.stamp },
+            ClientMessage::Hello(_) => return,
+        };
+        let _ = self.commands.send(command).await;
+    }
+
+    pub async fn leave(&self, id: PlayerId) {
+        let _ = self.commands.send(Command::Leave { id }).await;
+    }
+}
+
+struct Room {
+    world: World,
+    outboxes: BTreeMap<PlayerId, Outbox>,
+    started: Instant,
+    tick: Duration,
+}
+
+impl Room {
+    async fn run(mut self, mut inbox: mpsc::Receiver<Command>, online: Arc<AtomicUsize>) {
+        let mut tick = interval(self.tick);
+        let mut overview = interval(OVERVIEW_EVERY);
+        tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        overview.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        loop {
+            tokio::select! {
+                command = inbox.recv() => match command {
+                    Some(command) => self.obey(command),
+                    None => return,
+                },
+                _ = tick.tick() => self.show_neighbors(),
+                _ = overview.tick() => self.show_overview(),
+            }
+            online.store(self.world.count(), Ordering::Relaxed);
+        }
+    }
+
+    fn now(&self) -> f64 {
+        self.started.elapsed().as_secs_f64() * 1000.0
+    }
+
+    fn obey(&mut self, command: Command) {
+        match command {
+            Command::Join { name, reply } => {
+                let _ = reply.send(self.join(&name));
+            }
+            Command::Travel { id, motion } => {
+                let now = self.now();
+                self.world.travel(id, motion, now);
+            }
+            Command::Ping { id, stamp } => {
+                let pong = ServerMessage::Pong(Pong {
+                    stamp,
+                    time: self.now(),
+                });
+                self.tell(id, pong.encode().into());
+            }
+            Command::Leave { id } => self.leave(id),
+        }
+    }
+
+    fn join(&mut self, name: &str) -> Option<(PlayerId, Inbox)> {
+        let people = self.world.people();
+        let person = self.world.join(name)?;
+        let id = person.id;
+        self.announce(&ServerMessage::Joined(person));
+        let (outbox, inbox) = mailbox();
+        self.outboxes.insert(id, outbox);
+        let welcome = Welcome {
+            id,
+            time: self.now(),
+            tick: self.tick.as_millis() as u16,
+            people,
+        };
+        self.tell(id, ServerMessage::Welcome(welcome).encode().into());
+        Some((id, inbox))
+    }
+
+    fn leave(&mut self, id: PlayerId) {
+        self.outboxes.remove(&id);
+        if self.world.leave(id) {
+            self.announce(&ServerMessage::Left(Left { id }));
+        }
+    }
+
+    fn announce(&mut self, message: &ServerMessage) {
+        let bytes = Bytes::from(message.encode());
+        for id in Vec::from_iter(self.outboxes.keys().copied()) {
+            self.tell(id, bytes.clone());
+        }
+    }
+
+    fn tell(&mut self, id: PlayerId, bytes: Bytes) {
+        let Some(outbox) = self.outboxes.get(&id) else { return };
+        if outbox.events.try_send(bytes).is_err() {
+            self.leave(id);
+        }
+    }
+
+    fn show_neighbors(&mut self) {
+        let time = self.now();
+        for (&id, outbox) in &mut self.outboxes {
+            let neighbors = self.world.neighbors(id);
+            let alone = neighbors.is_empty();
+            if !(alone && outbox.alone) {
+                let snapshot = ServerMessage::Snapshot(Snapshot { time, neighbors });
+                outbox.snapshot.send_replace(snapshot.encode().into());
+            }
+            outbox.alone = alone;
+        }
+    }
+
+    fn show_overview(&mut self) {
+        if self.outboxes.is_empty() {
+            return;
+        }
+        let overview = Bytes::from(
+            ServerMessage::Overview(Overview {
+                dots: self.world.dots(),
+            })
+            .encode(),
+        );
+        for outbox in self.outboxes.values() {
+            outbox.overview.send_replace(overview.clone());
+        }
+    }
+}

@@ -1,0 +1,175 @@
+use std::collections::BTreeSet;
+use std::fmt::Write;
+
+use crate::protocol::{
+    ClientMessage, Dot, Hello, Left, Mode, Motion, Neighbor, Overview, Person, Ping, Pong, Reason, Refused,
+    ServerMessage, Snapshot, VERSION, Welcome,
+};
+use crate::wire::{Angle, Shape};
+
+type Catalog = Vec<(u8, String, Shape)>;
+
+pub fn module() -> String {
+    let (client, server) = (ClientMessage::catalog(), ServerMessage::catalog());
+    let mut plain = BTreeSet::from(["createDecoder", "createEncoder"]);
+    let mut declared = BTreeSet::new();
+    let mut declarations = String::new();
+    for (_, _, shape) in client.iter().chain(&server) {
+        declare(shape, &mut plain, &mut declared, &mut declarations);
+    }
+    let imports = Vec::from_iter(plain).join(", ");
+    let (client, server) = (table(&client), table(&server));
+    format!(
+        "// Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.\n\
+         import {{ {imports} }} from './wire.js';\n\n\
+         export const VERSION = {VERSION};\n\n\
+         {declarations}\n\
+         const CLIENT = {client};\n\
+         const SERVER = {server};\n\n\
+         export const encode = createEncoder(CLIENT);\n\
+         export const decode = createDecoder(SERVER);\n"
+    )
+}
+
+fn table(catalog: &Catalog) -> String {
+    let rows = catalog
+        .iter()
+        .map(|(code, name, shape)| format!("  {name}: [{code}, {}],\n", reference(shape)));
+    format!("{{\n{}}}", rows.collect::<String>())
+}
+
+fn reference(shape: &Shape) -> String {
+    match shape {
+        Shape::Plain(name) => (*name).into(),
+        Shape::List(item) => format!("list({})", reference(item)),
+        Shape::Choice { name, .. } | Shape::Record { name, .. } => (*name).into(),
+    }
+}
+
+fn declare(shape: &Shape, plain: &mut BTreeSet<&'static str>, declared: &mut BTreeSet<&'static str>, out: &mut String) {
+    match shape {
+        Shape::Plain(name) => {
+            plain.insert(name);
+        }
+        Shape::List(item) => {
+            plain.insert("list");
+            declare(item, plain, declared, out);
+        }
+        Shape::Choice { name, options } => {
+            plain.insert("choice");
+            if declared.insert(name) {
+                let options = Vec::from_iter(options.iter().map(|option| format!("'{option}'"))).join(", ");
+                let _ = writeln!(out, "const {name} = choice([{options}]);");
+            }
+        }
+        Shape::Record { name, fields } => {
+            plain.insert("record");
+            for (_, field) in fields {
+                declare(field, plain, declared, out);
+            }
+            if declared.insert(name) {
+                let fields = fields.iter().map(|(field, shape)| match reference(shape) {
+                    same if same == *field => same,
+                    other => format!("{field}: {other}"),
+                });
+                let _ = writeln!(
+                    out,
+                    "const {name} = record({{ {} }});",
+                    Vec::from_iter(fields).join(", ")
+                );
+            }
+        }
+    }
+}
+
+pub fn examples() -> String {
+    let motion = Motion {
+        at: 1234.5,
+        mode: Mode::Car,
+        look: 7,
+        x: -1520.25,
+        y: 880.5,
+        height: 1.75,
+        yaw: Angle(1.5),
+        pitch: Angle(-0.25),
+        roll: Angle(0.0),
+        steer: Angle(-0.5),
+        vx: 12.5,
+        vy: -3.0,
+        spin: 0.125,
+    };
+    let person = Person {
+        id: 300,
+        name: "Ёжик 🦔".into(),
+    };
+    let lines = [
+        (
+            "hello",
+            ClientMessage::Hello(Hello {
+                version: 1,
+                name: "Никита".into(),
+            })
+            .encode(),
+        ),
+        ("move", ClientMessage::Move(motion.clone()).encode()),
+        ("ping", ClientMessage::Ping(Ping { stamp: 1e12 }).encode()),
+        (
+            "welcome",
+            ServerMessage::Welcome(Welcome {
+                id: 2,
+                time: 99.5,
+                tick: 50,
+                people: vec![person.clone()],
+            })
+            .encode(),
+        ),
+        ("joined", ServerMessage::Joined(person).encode()),
+        ("left", ServerMessage::Left(Left { id: 300 }).encode()),
+        (
+            "snapshot",
+            ServerMessage::Snapshot(Snapshot {
+                time: 2000.0,
+                neighbors: vec![Neighbor { id: 9, motion }],
+            })
+            .encode(),
+        ),
+        (
+            "overview",
+            ServerMessage::Overview(Overview {
+                dots: vec![Dot {
+                    id: 1,
+                    mode: Mode::Walk,
+                    x: 1.0,
+                    y: -2.0,
+                }],
+            })
+            .encode(),
+        ),
+        ("pong", ServerMessage::Pong(Pong { stamp: 1.0, time: 2.0 }).encode()),
+        (
+            "refused",
+            ServerMessage::Refused(Refused { reason: Reason::Full }).encode(),
+        ),
+    ];
+    let rows = lines.map(|(name, bytes)| {
+        let hex = bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
+        format!("  \"{name}\": \"{hex}\"")
+    });
+    format!("{{\n{}\n}}\n", rows.join(",\n"))
+}
+
+pub const MODULE_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../src/net/protocol.js");
+pub const EXAMPLES_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../tests/golden/net-protocol.json");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn browser_files_match_the_protocol() {
+        for (path, expected) in [(MODULE_PATH, module()), (EXAMPLES_PATH, examples())] {
+            let actual = std::fs::read_to_string(path).unwrap_or_default();
+            assert!(actual == expected, "{path} устарел, запустите cargo run --bin protocol");
+        }
+    }
+}

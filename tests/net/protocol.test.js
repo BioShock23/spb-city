@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { decode, encode, VERSION } from '../../src/net/protocol.js';
+
+const examples = JSON.parse(readFileSync(new URL('../golden/net-protocol.json', import.meta.url), 'utf8'));
+const hex = (bytes) => Buffer.from(bytes).toString('hex');
+const buffer = (name) => Uint8Array.from(Buffer.from(examples[name], 'hex')).buffer;
+const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-3, `${actual} вместо ${expected}`);
+
+const MOTION = { at: 1234.5, mode: 'car', look: 7, x: -1520.25, y: 880.5, height: 1.75, yaw: 1.5, pitch: -0.25, roll: 0, steer: -0.5, vx: 12.5, vy: -3, spin: 0.125 };
+const PERSON = { id: 300, name: 'Ёжик 🦔' };
+
+test('браузер пишет те же байты, что и сервер', () => {
+  assert.equal(hex(encode.hello({ version: VERSION, name: 'Никита' })), examples.hello);
+  assert.equal(hex(encode.move(MOTION)), examples.move);
+  assert.equal(hex(encode.ping({ stamp: 1e12 })), examples.ping);
+});
+
+test('браузер читает сообщения сервера', () => {
+  assert.deepEqual(decode(buffer('welcome')), { type: 'welcome', id: 2, time: 99.5, tick: 50, people: [PERSON] });
+  assert.deepEqual(decode(buffer('joined')), { type: 'joined', ...PERSON });
+  assert.deepEqual(decode(buffer('left')), { type: 'left', id: 300 });
+  assert.deepEqual(decode(buffer('overview')), { type: 'overview', dots: [{ id: 1, mode: 'walk', x: 1, y: -2 }] });
+  assert.deepEqual(decode(buffer('pong')), { type: 'pong', stamp: 1, time: 2 });
+  assert.deepEqual(decode(buffer('refused')), { type: 'refused', reason: 'full' });
+});
+
+test('снимок сохраняет движение соседа, углы с точностью упаковки', () => {
+  const { type, time, neighbors: [{ id, motion }] } = decode(buffer('snapshot'));
+  assert.deepEqual([type, time, id, motion.mode], ['snapshot', 2000, 9, 'car']);
+  for (const [name, value] of Object.entries(MOTION)) if (name !== 'mode') near(motion[name], value);
+});
+
+test('обрезанное и незнакомое сообщение не разбирается', () => {
+  assert.throws(() => decode(buffer('joined').slice(0, -1)), RangeError);
+  assert.throws(() => decode(Uint8Array.of(99).buffer), RangeError);
+});
+
+test('длинное имя режется по целой букве', () => {
+  assert.equal(encode.hello({ version: 1, name: 'ы'.repeat(200) }).length, 1 + 2 + 1 + 254);
+});

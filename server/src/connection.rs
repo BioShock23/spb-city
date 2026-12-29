@@ -1,0 +1,136 @@
+use std::time::Duration;
+
+use axum::body::Bytes;
+use axum::extract::ws::{Message, WebSocket};
+use futures_util::stream::{SplitSink, SplitStream};
+use futures_util::{SinkExt, StreamExt};
+use tokio::time::{Instant, interval, timeout};
+use tracing::info;
+
+use crate::hub::{Hub, Inbox};
+use crate::protocol::{ClientMessage, PlayerId, Reason, Refused, ServerMessage, VERSION};
+
+const GREETING: Duration = Duration::from_secs(5);
+const HEARTBEAT: Duration = Duration::from_secs(10);
+const SILENCE: Duration = Duration::from_secs(30);
+const STUCK: Duration = Duration::from_secs(10);
+const RATE: f64 = 60.0;
+const BURST: f64 = 200.0;
+
+pub async fn serve(mut socket: WebSocket, hub: Hub) {
+    let Some(name) = greet(&mut socket).await else { return };
+    let Some((id, inbox)) = hub.join(name).await else {
+        return refuse(&mut socket, Reason::Full).await;
+    };
+    info!(id, online = hub.online(), "вошёл");
+    let (sink, stream) = socket.split();
+    let ending = tokio::select! {
+        ending = listen(stream, &hub, id) => ending,
+        ending = speak(sink, inbox) => ending,
+    };
+    hub.leave(id).await;
+    info!(id, ending, "вышел");
+}
+
+async fn greet(socket: &mut WebSocket) -> Option<String> {
+    let Ok(Some(Ok(Message::Binary(bytes)))) = timeout(GREETING, socket.recv()).await else {
+        return None;
+    };
+    match ClientMessage::decode(&bytes) {
+        Ok(ClientMessage::Hello(hello)) if hello.version == VERSION => return Some(hello.name),
+        Ok(ClientMessage::Hello(_)) => refuse(socket, Reason::Version).await,
+        _ => {}
+    }
+    None
+}
+
+async fn refuse(socket: &mut WebSocket, reason: Reason) {
+    let refusal = ServerMessage::Refused(Refused { reason }).encode();
+    let _ = timeout(STUCK, async {
+        socket.send(Message::Binary(refusal.into())).await?;
+        socket.send(Message::Close(None)).await
+    })
+    .await;
+}
+
+async fn listen(mut stream: SplitStream<WebSocket>, hub: &Hub, id: PlayerId) -> &'static str {
+    let mut allowance = Allowance::new(Instant::now());
+    loop {
+        let message = match timeout(SILENCE, stream.next()).await {
+            Err(_) => return "молчит",
+            Ok(None | Some(Err(_)) | Some(Ok(Message::Close(_)))) => return "соединение закрыто",
+            Ok(Some(Ok(message))) => message,
+        };
+        if !allowance.spend(Instant::now()) {
+            return "слишком много сообщений";
+        }
+        match message {
+            Message::Binary(bytes) => match ClientMessage::decode(&bytes) {
+                Ok(message) => hub.receive(id, message).await,
+                Err(_) => return "непонятное сообщение",
+            },
+            Message::Text(_) => return "непонятное сообщение",
+            _ => {}
+        }
+    }
+}
+
+async fn speak(mut sink: SplitSink<WebSocket, Message>, mut inbox: Inbox) -> &'static str {
+    let mut heartbeat = interval(HEARTBEAT);
+    loop {
+        let message = tokio::select! {
+            biased;
+            event = inbox.events.recv() => match event {
+                Some(bytes) => Message::Binary(bytes),
+                None => return "не успевает читать",
+            },
+            Ok(()) = inbox.snapshot.changed() => Message::Binary(inbox.snapshot.borrow_and_update().clone()),
+            Ok(()) = inbox.overview.changed() => Message::Binary(inbox.overview.borrow_and_update().clone()),
+            _ = heartbeat.tick() => Message::Ping(Bytes::new()),
+        };
+        if !matches!(timeout(STUCK, sink.send(message)).await, Ok(Ok(()))) {
+            return "не принимает данные";
+        }
+    }
+}
+
+struct Allowance {
+    left: f64,
+    since: Instant,
+}
+
+impl Allowance {
+    fn new(now: Instant) -> Self {
+        Self {
+            left: BURST,
+            since: now,
+        }
+    }
+
+    fn spend(&mut self, now: Instant) -> bool {
+        self.left = (self.left + (now - self.since).as_secs_f64() * RATE).min(BURST) - 1.0;
+        self.since = now;
+        self.left >= 0.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allowance_runs_out_on_flood_and_returns_with_time() {
+        let start = Instant::now();
+        let mut allowance = Allowance::new(start);
+        assert!((0..200).all(|_| allowance.spend(start)));
+        assert!(!allowance.spend(start));
+        assert!(allowance.spend(start + Duration::from_secs(1)));
+    }
+
+    #[test]
+    fn allowance_never_ends_at_normal_pace() {
+        let start = Instant::now();
+        let mut allowance = Allowance::new(start);
+        assert!((0..10_000).all(|step| allowance.spend(start + Duration::from_millis(step * 20))));
+    }
+}
