@@ -78,6 +78,7 @@ export function stepSurroundings(dt) {
   if (placementState.playerMode == 'sub') {
     citySound.place(HALL);
     citySound.surround({ height: Infinity, space: HALL }, dt);
+    citySound.drive({ cars: [], tram: null }, dt);
     showMetroAction();
     return;
   }
@@ -100,6 +101,7 @@ export function stepSurroundings(dt) {
     );
     citySound.place(OPEN);
     citySound.surround({ height: player.eyeHeight, space: OPEN }, dt);
+    citySound.drive({ cars: [], tram: null }, dt);
     return;
   }
   if (tileStreamingState.city.tram.length) {

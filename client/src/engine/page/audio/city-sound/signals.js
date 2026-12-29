@@ -1,5 +1,5 @@
 /** сирена и трамвайный звонок */
-export function createSignals(audio, { now, glide, playTone }) {
+export function createSignals(audio, { now, glide }) {
   const createSirenChannel = () => {
     const sawWave = audio.context.createOscillator();
     const squareWave = audio.context.createOscillator();
@@ -37,7 +37,9 @@ export function createSignals(audio, { now, glide, playTone }) {
       wobbleFrequency: wobble.frequency,
     };
   };
+  let bell = null;
   return {
+    useBell: (loadClip) => loadClip('city/tram-bell').then((clip) => (bell = clip)),
     siren(distance, pan) {
       if (audio.context) {
         if (distance > 600 || !audio.isOn) {
@@ -61,10 +63,19 @@ export function createSignals(audio, { now, glide, playTone }) {
       if (!audio.context || !audio.isOn) {
         return;
       }
-      const volume = 0.22 / (1 + (tram.distance * tram.distance) / 500);
-      const pan = panAt(tram.x, tram.y);
-      playTone(1480, 0.5, volume, pan, 'triangle');
-      setTimeout(() => audio.context && playTone(1480, 0.6, volume, pan, 'triangle'), 190);
+      if (!bell) {
+        return;
+      }
+      const source = audio.context.createBufferSource();
+      const gain = audio.context.createGain();
+      const panner = audio.context.createStereoPanner();
+      source.buffer = bell;
+      gain.gain.value = 0.4 / (1 + (tram.distance * tram.distance) / 500);
+      panner.pan.value = panAt(tram.x, tram.y);
+      source.connect(gain);
+      gain.connect(panner);
+      panner.connect(audio.world);
+      source.start();
     },
   };
 }

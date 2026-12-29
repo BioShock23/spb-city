@@ -1,6 +1,6 @@
 import { clamp } from '../../../shared/math/scalar.js';
 
-/** постоянный фон синтезом: погода, свой мотор, поток, трамвай, куранты; живые записи места лежат в scape.js */
+/** постоянный фон синтезом: погода, свой мотор, куранты; живые записи места лежат в scape.js, машин и трамваев в traffic-voices.js */
 export function createAmbience(audio, { now, glide, ringBell }) {
   let lastQuarter = -1;
   const playWeather = (surroundings, altitude) => {
@@ -42,34 +42,6 @@ export function createAmbience(audio, { now, glide, ringBell }) {
     }
     glide(audio.channels.carMotor.g, surroundings.car >= 0 ? 0.05 + 0.0012 * surroundings.car : 0);
     audio.channels.carMotor.frequency.setTargetAtTime(38 + gearPhase * 48 + Math.max(0, surroundings.car) * 0.7, now(), 0.1);
-    if (surroundings.car > 4) {
-      glide(audio.channels.railHiss.g, 0);
-    }
-  };
-  const playTraffic = (cars) => {
-    for (let i = 0; i < 4; i++) {
-      const car = cars[i];
-      if (!car) {
-        glide(audio.carChannels[i].g, 0);
-        continue;
-      }
-      glide(audio.carChannels[i].g, Math.min(0.24, (0.32 * (0.12 + car.speed / 13)) / (1 + (car.distance * car.distance) / 70)), 0.12);
-      audio.carChannels[i].frequency.setTargetAtTime(260 + car.speed * 48, now(), 0.2);
-      audio.carChannels[i].pan.setTargetAtTime(car.pan, now(), 0.1);
-    }
-  };
-  const playTram = (tram) => {
-    if (tram) {
-      const volume = (1 / (1 + (tram.distance * tram.distance) / 260)) * Math.min(1, tram.speed / 8);
-      glide(audio.channels.tram.g, volume * 0.95);
-      glide(audio.channels.railHiss.g, volume * 0.035 * (1 + Math.sin(now() * 5)));
-      audio.channels.tram.pan.setTargetAtTime(tram.pan, now(), 0.1);
-      audio.channels.railHiss.pan.setTargetAtTime(tram.pan, now(), 0.1);
-      audio.channels.tram.frequency.setTargetAtTime(120 + tram.speed * 22, now(), 0.2);
-    } else {
-      glide(audio.channels.tram.g, 0);
-      glide(audio.channels.railHiss.g, 0);
-    }
   };
   /** куранты бьют каждые четверть часа, в полдень стреляет пушка */
   const strikeClock = (surroundings) => {
@@ -101,7 +73,6 @@ export function createAmbience(audio, { now, glide, ringBell }) {
       green: 0,
       road: 0,
       speed: 0,
-      cars: [],
       fort: 10000,
       rain: 0,
       car: -1,
@@ -110,8 +81,6 @@ export function createAmbience(audio, { now, glide, ringBell }) {
     const altitude = clamp(surroundings.listenerHeight / 250, 0, 1);
     playWeather(surroundings, altitude);
     playOwnEngine(surroundings);
-    playTraffic(surroundings.cars);
-    playTram(surroundings.tram);
     strikeClock(surroundings);
   };
 }

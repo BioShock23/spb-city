@@ -1,6 +1,9 @@
 import { clamp } from '../../../shared/math/scalar.js';
 
 const SILENT_HEIGHT = 250;
+/** даже вдали от дорог слышно, что вокруг город, а на площади кто-то гуляет */
+const FAR_CITY = 0.22;
+const STROLLERS = 0.4;
 
 /**
  * Какой фон слышен в этом месте, громкость каждой записи от 0 до 1.
@@ -12,8 +15,8 @@ export const bedLevels = ({ water = 0, green = 0, road = 0, rain = 0, winter = f
   const busy = road * (1 - 0.85 * enclosed) * (night ? 0.35 : 1);
   const asleep = winter || night || rain > 0.4;
   return {
-    avenue: low * busy * (winter ? 0.75 : 1),
-    people: asleep ? 0 : low * busy * (1 - water * 0.7) * (0.35 + 0.65 * space.street),
+    avenue: low * Math.max(busy, FAR_CITY * (1 - enclosed)) * (winter ? 0.75 : 1),
+    people: asleep ? 0 : low * (1 - water * 0.7) * Math.max(busy * (0.35 + 0.65 * space.street), STROLLERS * (1 - enclosed) * (1 - green)),
     yard: night || rain > 0.4 ? 0 : low * enclosed * (winter ? 0.4 : 1),
     quay: winter ? 0 : low * clamp(water * 1.4 - 0.2, 0, 1),
     park: asleep ? 0 : low * clamp(green * 1.5 - 0.3, 0, 1) * (1 - 0.6 * road),

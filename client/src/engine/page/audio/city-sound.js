@@ -6,13 +6,18 @@ import { makeNoise } from './city-sound/noise.js';
 import { createSignals } from './city-sound/signals.js';
 import { createVoices } from './city-sound/voices.js';
 import { createMixer } from './mixer.js';
+import { createClips } from './clips.js';
 import { createScape } from './scape.js';
+import { createSteps } from './steps.js';
+import { createTrafficVoices } from './traffic-voices.js';
 
 /** весь звук города синтезом: ветер, дождь, машины, трамвай, птицы, куранты */
 export function createCitySound() {
   let preparedContext;
   let mixer;
   let scape;
+  let traffic;
+  let recordedStep;
   const audio = {
     context: undefined,
     /** дорожки пульта: разовые звуки и постоянный фон */
@@ -21,7 +26,6 @@ export function createCitySound() {
     isOn: true,
     /** постоянно звучащие петли, их громкость меняется каждый кадр */
     channels: {},
-    carChannels: [],
     whiteNoise: undefined,
     brownNoise: undefined,
     /** один отсчёт на стук колёс в метро и на пение птиц */
@@ -38,12 +42,8 @@ export function createCitySound() {
     audio.channels.rain = makeLoopChannel(audio.whiteNoise, 'highpass', 2600, 0.3);
     audio.channels.rlow = makeLoopChannel(audio.whiteNoise, 'bandpass', 780, 0.5);
     audio.channels.engine = makeLoopChannel(audio.brownNoise, 'lowpass', 150, 2);
-    audio.channels.tram = makeLoopChannel(audio.brownNoise, 'lowpass', 260, 1.2, 1);
     audio.channels.railHiss = makeLoopChannel(audio.whiteNoise, 'bandpass', 1900, 3, 1);
     audio.channels.trainRumble = makeLoopChannel(audio.brownNoise, 'lowpass', 420, 2);
-    for (let i = 0; i < 4; i++) {
-      audio.carChannels.push(makeLoopChannel(audio.whiteNoise, 'bandpass', 420, 0.7, 1));
-    }
   };
   return {
     hit: impacts.hit,
@@ -110,7 +110,11 @@ export function createCitySound() {
       mixer = createMixer(audio.context, audio.isOn);
       audio.world = mixer.world;
       audio.city = mixer.city;
-      scape = createScape(audio.context, mixer);
+      const loadClip = createClips(audio.context);
+      scape = createScape(audio.context, mixer, loadClip);
+      traffic = createTrafficVoices(audio.context, mixer.city, loadClip);
+      recordedStep = createSteps(audio.context, mixer.world, loadClip);
+      signals.useBell(loadClip);
       startChannels();
     },
     siren: signals.siren,
@@ -122,11 +126,17 @@ export function createCitySound() {
     boom: explosions.boom,
     thunder: explosions.thunder,
     cannon: explosions.cannon,
-    step: impacts.step,
+    step(surface) {
+      if (audio.isOn && (surface === 'roof' || !recordedStep?.(surface || 'stone'))) impacts.step(surface);
+    },
     update: createAmbience(audio, voices),
     /** фон места: что слышно вокруг, см. scape/mood.js */
     surround(place, dt) {
       if (scape && audio.isOn) scape(place, dt);
+    },
+    /** ближайшие машины и трамвай, см. traffic-voices.js */
+    drive(around, dt) {
+      if (traffic && audio.isOn) traffic(around, dt);
     },
   };
 }

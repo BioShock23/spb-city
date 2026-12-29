@@ -1,4 +1,3 @@
-import { createClips } from './clips.js';
 import { createBeds } from './scape/beds.js';
 import { CALLERS, createRoll } from './scape/callers.js';
 import { bedLevels } from './scape/mood.js';
@@ -6,8 +5,7 @@ import { bedLevels } from './scape/mood.js';
 const FULL = 12;
 
 /** звучание места: фоновые записи и одиночные голоса вокруг игрока */
-export function createScape(context, { city, world }) {
-  const loadClip = createClips(context);
+export function createScape(context, { city, world }, loadClip) {
   const updateBeds = createBeds(context, city, loadClip);
   const roll = createRoll();
 
