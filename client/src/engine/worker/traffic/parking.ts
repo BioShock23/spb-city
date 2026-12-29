@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { hash01 } from '../../shared/city/grid.ts';
 import { roadMidPoint, usageAround } from '../../shared/traffic/density.ts';
+import type { City } from '../../shared/city/decode.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
 
 const parkingUsageWeights = {
   center: 0.74,
@@ -9,7 +10,7 @@ const parkingUsageWeights = {
   max: 0.8,
 };
 
-export const parkingOccupancy = (city, road) => {
+export const parkingOccupancy = (city: City, road: Road) => {
   if (road.parkingOccupancy !== undefined) {
     return road.parkingOccupancy;
   }

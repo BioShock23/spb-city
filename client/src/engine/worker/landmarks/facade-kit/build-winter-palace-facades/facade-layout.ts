@@ -1,16 +1,26 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { wallDepth } from './dimensions.ts';
+
+export type FacadeLayout = NonNullable<ReturnType<typeof layoutFacade>>;
+
+interface SideFront {
+  edgeLength: number;
+  halfLength: number;
+  midY: number;
+  isPlainFront: boolean;
+  isStartConvex: boolean;
+  isEndConvex: boolean;
+}
 
 const isConvexTurn = (edge: number[], nextEdge: number[]) =>
   (edge[2] - edge[0]) * (nextEdge[3] - nextEdge[1]) - (edge[3] - edge[1]) * (nextEdge[2] - nextEdge[0]) > 0;
 
 /** места окон, колонн, фронтонов и арок на длинном главном фасаде */
 const layoutMainFront = () => {
-  const windowOffsets = [];
-  const columnOffsets = [];
-  const pediments = [];
-  const archOffsets = [];
+  const windowOffsets: number[] = [];
+  const columnOffsets: number[] = [];
+  const pediments: number[][] = [];
+  const archOffsets: number[] = [];
   for (const side of [1, -1]) {
     pediments.push([side * 31, 5]);
     archOffsets.push(side * 9.8);
@@ -24,10 +34,10 @@ const layoutMainFront = () => {
 };
 
 /** места окон, колонн и фронтонов на обычном фасаде */
-const layoutSideFront = ({ edgeLength, halfLength, midY, isPlainFront, isStartConvex, isEndConvex }) => {
-  const windowOffsets = [];
-  const columnOffsets = [];
-  const pediments = [];
+const layoutSideFront = ({ edgeLength, halfLength, midY, isPlainFront, isStartConvex, isEndConvex }: SideFront) => {
+  const windowOffsets: number[] = [];
+  const columnOffsets: number[] = [];
+  const pediments: number[][] = [];
   if (!(edgeLength < 3.2)) {
     const bayCount = Math.max(1, Math.round((edgeLength - 1) / 4.15));
     const bayWidth = (edgeLength - 1.6) / bayCount;
@@ -53,11 +63,11 @@ const layoutSideFront = ({ edgeLength, halfLength, midY, isPlainFront, isStartCo
       }
     }
   }
-  return { windowOffsets, columnOffsets, pediments, archOffsets: [] };
+  return { windowOffsets, columnOffsets, pediments, archOffsets: [] as number[] };
 };
 
 /** разметка одного фасада по ребру контура, null для слишком короткого */
-export const layoutFacade = (edges, edgeIndex: number) => {
+export const layoutFacade = (edges: number[][], edgeIndex: number) => {
   const edge = edges[edgeIndex];
   const [x0, y0, x1, y1] = edge;
   const edgeLength = vectorLength(x1 - x0, y1 - y0);

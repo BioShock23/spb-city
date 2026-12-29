@@ -156,7 +156,7 @@ const addBladeSign = (signs, wall, sign, colors, colorRoll: number) => {
 };
 
 /** вывески заведений из данных города */
-export const placeShopSigns = (signs, places) => {
+export const placeShopSigns = (signs, places: PointOfInterest[]) => {
   const { originX, originY, walls, segments, isBlocked, context, atlas } = signs;
   const seenNames = new Set();
   for (const [x, y, title] of places) {

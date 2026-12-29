@@ -1,4 +1,8 @@
-// @ts-nocheck
+/** в старых браузерах transfer нет */
+interface TransferableBuffer extends ArrayBuffer {
+  transfer?(newByteLength: number): ArrayBuffer;
+}
+
 let transferSinkPort: MessagePort;
 
 const createTransferSink = () => {
@@ -7,7 +11,7 @@ const createTransferSink = () => {
   transferSinkPort = channel.port1;
 };
 
-export const releaseBuffer = (buffer) => {
+export const releaseBuffer = (buffer: ArrayBufferLike | null | undefined) => {
   try {
     if (!buffer || !buffer.byteLength) {
       return;
@@ -15,12 +19,12 @@ export const releaseBuffer = (buffer) => {
     if (!transferSinkPort) {
       createTransferSink();
     }
-    transferSinkPort.postMessage(0, [buffer]);
+    transferSinkPort.postMessage(0, [buffer as ArrayBuffer]);
     if (buffer.byteLength) {
       createTransferSink();
-      transferSinkPort.postMessage(0, [buffer]);
-      if (buffer.byteLength && buffer.transfer) {
-        buffer.transfer(0);
+      transferSinkPort.postMessage(0, [buffer as ArrayBuffer]);
+      if (buffer.byteLength && (buffer as TransferableBuffer).transfer) {
+        (buffer as TransferableBuffer).transfer!(0);
       }
     }
   } catch {}
@@ -33,9 +37,18 @@ export const MERGED_MESH_PARAMS = {
   simplifyTolerances: [0.14, 0.5, 1.7],
 };
 
-export function viewMeshBuffer(counts, buffer: ArrayBuffer) {
+/** Столбцы сетки: положения, нормали, цвета, координаты рисунка и дальше списки вершин, по одному на детальность. */
+export type MeshViews = [
+  positions: Int16Array<ArrayBuffer>,
+  normals: Int8Array<ArrayBuffer>,
+  colors: Uint8Array<ArrayBuffer>,
+  uvs: Int16Array<ArrayBuffer>,
+  ...indices: (Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>)[],
+];
+
+export function viewMeshBuffer(counts: number[], buffer: ArrayBuffer) {
   const vertexCount = counts[0];
-  const views = [
+  const views: MeshViews = [
     new Int16Array(buffer, 0, vertexCount * 4),
     new Int8Array(buffer, vertexCount * 8, vertexCount * 4),
     new Uint8Array(buffer, vertexCount * 12, vertexCount * 4),
@@ -50,7 +63,7 @@ export function viewMeshBuffer(counts, buffer: ArrayBuffer) {
   return views;
 }
 
-export const meshColumnLayout = (counts) => [
+export const meshColumnLayout = (counts: number[]) => [
   [counts[0] * 4, 4, 2],
   [counts[0] * 4, 4, 1],
   [counts[0] * 4, 4, 1],
@@ -66,7 +79,7 @@ export const typedArrayByBytes = {
 
 export const boundRequestFrame = typeof requestAnimationFrame == 'function' ? requestAnimationFrame.bind(globalThis) : null;
 
-export const inflateToBuffer = (bytes) =>
+export const inflateToBuffer = (bytes: Uint8Array<ArrayBuffer> | ArrayBuffer) =>
   new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
 
 export const CHUNKED_MAGIC = 1514294347;

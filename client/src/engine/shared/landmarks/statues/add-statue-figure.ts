@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { addHead, addWing, createFigureKit, isLowDetail, withPlacement } from './kit.ts';
+import type { MeshBuilder } from '../../geometry/mesh-builder.ts';
+import type { StatueOptions } from './kit.ts';
 
 /** статуя в полный рост с позой, одеждой и крыльями */
-export function addStatueFigure(builder, x: number, height: number, y: number, scale: number, turn = 0, material = 23, color = [70, 84, 72], options = {}) {
+export function addStatueFigure(builder: MeshBuilder, x: number, height: number, y: number, scale: number, turn = 0, material = 23, color = [70, 84, 72], options: StatueOptions = {}) {
   return withPlacement(builder, x, y, turn, () => {
     options = {
       ...options,
@@ -12,7 +13,7 @@ export function addStatueFigure(builder, x: number, height: number, y: number, s
     const { addTube: tube, addBall: ball, armorMaterial } = kit;
     const seatShift = options.seat ? -0.86 : 0;
     const isNude = options.nude ?? material == 16;
-    const shiftRings = (rings) => rings.map(([x, y, z, rx, rz]) => [x, y + seatShift, z, rx, rz]);
+    const shiftRings = (rings: number[][]) => rings.map(([x, y, z, rx, rz]) => [x, y + seatShift, z, rx, rz]);
     addHead(kit, color, options, seatShift, options.isAtlant ? 0.05 : 0);
     if (isNude) {
       tube(
@@ -115,7 +116,7 @@ export function addStatueFigure(builder, x: number, height: number, y: number, s
       const armPose = side > 0 ? options.arm : options.arm2;
       const sleeveMaterial = isNude || options.robe ? material : armorMaterial;
       const sleeveUv = isNude || options.robe ? undefined : 3;
-      let armRings;
+      let armRings: number[][];
       if (options.isAtlant) {
         armRings = [
           shoulder,

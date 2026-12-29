@@ -1,8 +1,10 @@
-// @ts-nocheck
+import type { Color, MeshBuilder } from './mesh-builder.ts';
+import type { Vec2 } from '../math/vec3.ts';
+
 export const GILT_COLOR = [202, 146, 46];
 
 /** брусок на стене с выбором видимых граней */
-export const addWallSlab = (builder, x: number, y: number, width: number, height: number, back: number, front: number, color: number, material = 15, faces = 7) => {
+export const addWallSlab = (builder: MeshBuilder, x: number, y: number, width: number, height: number, back: number, front: number, color: Color, material = 15, faces = 7) => {
   if (builder.indices.farIndices && !builder.indices.isMuted && !builder.isOutOfRange) {
     if (Math.max(width, height) < 1.2 || (Math.min(width, height) < 0.35 && Math.max(width, height) < 5)) {
       builder.mute(() => addWallSlab(builder, x, y, width, height, back, front, color, material, faces));
@@ -59,7 +61,7 @@ export const addWallSlab = (builder, x: number, y: number, width: number, height
 };
 
 /** плоский выпуклый многоугольник, лицом вперёд */
-export const addFlatPolygon = (builder, outline, z: number, color: number, material = 15, uvSize?, alpha?) => {
+export const addFlatPolygon = (builder: MeshBuilder, outline: number[][], z: number, color: Color, material = 15, uvSize?: number[], alpha?: number) => {
   let minX = 1000000000;
   let minY = 1000000000;
   let maxX = -1000000000;
@@ -111,13 +113,13 @@ const GILT_EMBLEM_OUTLINE = [
 ];
 
 /** выпуклый овальный медальон или золотая эмблема */
-export const addMedallion = (builder, x: number, y: number, z: number, radiusX: number, radiusY: number, color = GILT_COLOR, bulge = 0.1, segments = 10) => {
+export const addMedallion = (builder: MeshBuilder, x: number, y: number, z: number, radiusX: number, radiusY: number, color = GILT_COLOR, bulge = 0.1, segments = 10) => {
   if (builder.indices.farIndices && !builder.indices.isMuted && !builder.isOutOfRange && radiusX < 0.9) {
     builder.mute(() => addMedallion(builder, x, y, z, radiusX, radiusY, color, bulge, segments));
     return;
   }
   const center = builder.addVertex(x, y, z + bulge, 0, 0, 1, 15, color, 0, 0);
-  let previous = null;
+  let previous: number | null = null;
   for (let i = 0; i <= segments; i++) {
     const angle = (i / segments) * 6.2832;
     const [dirX, dirY] = color == GILT_COLOR ? GILT_EMBLEM_OUTLINE[i % 10] : [Math.cos(angle), Math.sin(angle)];

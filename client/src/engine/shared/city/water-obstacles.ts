@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
 import { hash01 } from './grid.ts';
+import type { Coords } from '../math/vec3.ts';
+import type { Road } from './decode/roads-and-water.ts';
 
 export const railwayBridgeLine = [6071, -4020, 6517, -3528];
 
 /** по берегам считает длину, опоры и ширину моста */
-export const railwayBridgeSpan = (isWater) => {
+export const railwayBridgeSpan = (isWater: (x: number, y: number) => unknown) => {
   const [startX, startY, endX, endY] = railwayBridgeLine;
   const lineLength = vectorLength(endX - startX, endY - startY);
   const directionX = (endX - startX) / lineLength;
@@ -21,7 +22,7 @@ export const railwayBridgeSpan = (isWater) => {
   startOffset -= 14;
   endOffset += 14;
   const spanCount = Math.round((endOffset - startOffset) / 62);
-  const pierOffsets = [];
+  const pierOffsets: number[] = [];
   for (let i = 1; i < spanCount; i++) {
     pierOffsets.push(startOffset + ((endOffset - startOffset) * i) / spanCount);
   }
@@ -39,7 +40,7 @@ export const railwayBridgeSpan = (isWater) => {
 };
 
 /** есть ли у ребра набережной спуск к воде */
-export const hasEmbankmentStairs = (outline, edgeIndex: number, roads) => {
+export const hasEmbankmentStairs = (outline: Coords, edgeIndex: number, roads: Road[]) => {
   const cornerCount = outline.length / 2;
   const nextIndex = (edgeIndex + 1) % cornerCount;
   const startX = outline[edgeIndex * 2];

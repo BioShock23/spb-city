@@ -1,11 +1,28 @@
-// @ts-nocheck
 import { addBridgePier } from './bridge-pier.ts';
 import { toBridgeLocal, bridgePierStations } from '../../../shared/landmarks/nevsky-bridge.ts';
 import { bridgeRoadsideWidth } from '../../landmarks/nevsky-bridge.ts';
 import { isPierExcluded } from '../../../shared/city/bridge-piers.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { TileMeshBuilder } from '../../tiles/tile-geometry.ts';
+import type { RoadDeck } from './road-deck.ts';
+import type { RoadSegment } from './road-segment.ts';
+
+interface BridgeUndersideParts {
+  deck: RoadDeck;
+  segment: RoadSegment;
+  road: Road;
+  midX: number;
+  midY: number;
+  mesh: TileMeshBuilder;
+  roadLength: number;
+  i: number;
+  nodeCount: number;
+  originX: number;
+  originY: number;
+}
 
 /** низ моста и его опоры */
-export function addBridgeUnderside({ deck, segment, road, midX, midY, mesh, roadLength, i, nodeCount, originX, originY }) {
+export function addBridgeUnderside({ deck, segment, road, midX, midY, mesh, roadLength, i, nodeCount, originX, originY }: BridgeUndersideParts) {
   const { deckColor, girderBottom, halfWidth, outerHalf, undersideMaterial, archCount, isTroitsky } = deck;
   const { startNode, endNode, vertexAt, segmentLength } = segment;
   if (road.isBridge) {
@@ -27,7 +44,7 @@ export function addBridgeUnderside({ deck, segment, road, midX, midY, mesh, road
     const pierDistances = road.in
       ? bridgePierStations.map(
           (along) =>
-            startNode.distanceAlong + ((along - rampStart) / (toBridgeLocal(endNode.x, endNode.y)[0] - rampStart || 1)) * segmentLength,
+            startNode.distanceAlong + ((along - (rampStart as number)) / (toBridgeLocal(endNode.x, endNode.y)[0] - (rampStart as number) || 1)) * segmentLength,
         )
       : 0;
     for (let i2 = 0; i2 <= (pierDistances ? pierDistances.length + 1 : archCount); i2++) {

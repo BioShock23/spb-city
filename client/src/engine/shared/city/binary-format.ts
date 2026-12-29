@@ -1,5 +1,18 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { Coords } from '../math/vec3.ts';
+import type { Road } from './decode/roads-and-water.ts';
+
+/** ручная правка дома: точка, цвет стен, высота, вид, цвет крыши, плоская ли крыша, без надстроек ли */
+export type BuildingOverride = [
+  x: number,
+  y: number,
+  wallColor: number[] | 0,
+  height?: number,
+  style?: number,
+  roofColor?: number[],
+  isFlatRoof?: number,
+  hasNoRoofDetails?: number,
+];
 
 export const removedWaterRings = new Set([
   '421.25,-9715.75',
@@ -11,9 +24,13 @@ export const removedWaterRings = new Set([
   '-4132.25,3689.5',
 ]);
 
-export const makeAreaPolygonClass = (sharedPoints) =>
+export const makeAreaPolygonClass = (sharedPoints: Float32Array) =>
   class {
-    constructor(type, hole, from, to) {
+    declare kind: number;
+    declare hole: number;
+    declare a: number;
+    declare b: number;
+    constructor(type: number, hole: number, from: number, to: number) {
       this.kind = type;
       this.hole = hole;
       this.a = from;
@@ -24,7 +41,7 @@ export const makeAreaPolygonClass = (sharedPoints) =>
     }
   };
 
-export const roofBaseBuildings = [
+export const roofBaseBuildings: number[][] = [
   [-14421.8, -9507, 40],
   [69.4, -111.8],
   [90.4, -135.6],
@@ -78,7 +95,7 @@ export const roofBaseBuildings = [
   [-864.6, 4667.6],
 ];
 
-export const paintedBuildings = [
+export const paintedBuildings: number[][][] = [
   [
     [126, 80, 66],
     [2665, 1577.6],
@@ -136,7 +153,7 @@ export const isClearedSpot = (x: number, y: number) =>
   (x < -4415 && x > -4432 && y > 4550 && y < 4586);
 
 /** ручные цвета, высота, стиль и крыша домов */
-export const buildingOverrides = [
+export const buildingOverrides: BuildingOverride[] = [
   ...[
     [-3482.8, -9035],
     [-3533.8, -9082.8],
@@ -144,7 +161,7 @@ export const buildingOverrides = [
     [-3638.8, -9181.4],
     [-3688, -9227.6],
     [-3736.8, -9274.6],
-  ].map((spot) => [...spot, [222, 208, 180], 0, 8]),
+  ].map((spot) => [...spot, [222, 208, 180], 0, 8] as unknown as BuildingOverride),
   [-890.4, 3536.2, [168, 120, 98], 0, 11, [70, 72, 78], 1],
   [-883.4, 3509.2, [168, 120, 98], 0, 11, [70, 72, 78], 1],
   [-908.2, 3561, [168, 120, 98], 0, 11, [70, 72, 78], 1],
@@ -393,19 +410,19 @@ export const buildingOverrides = [
 ];
 
 /** помечает короткие сети широких дорог */
-export const flagShortWideRoads = (roads) => {
-  const parents = new Map();
-  const netLengths = new Map();
+export const flagShortWideRoads = (roads: Road[]) => {
+  const parents = new Map<number, number>();
+  const netLengths = new Map<number, number>();
   const findRoot = (node: number) => {
-    let parentKey;
+    let parentKey: number | undefined;
     for (; (parentKey = parents.get(node)) !== undefined && parentKey !== node;) {
       node = parentKey;
     }
     return node;
   };
   const wideRoads = roads.filter((road) => road.roadClass > 0 && road.roadClass < 3 && road.w >= 10);
-  const endKey = (points: number[], i: number) => Math.round(points[i] * 2) * 1048576 + Math.round(points[i + 1] * 2);
-  const rootOf = (road) => findRoot(endKey(road.points, 0));
+  const endKey = (points: Coords, i: number) => Math.round(points[i] * 2) * 1048576 + Math.round(points[i + 1] * 2);
+  const rootOf = (road: Road) => findRoot(endKey(road.points, 0));
   for (const road of wideRoads) {
     const startRoot = rootOf(road);
     const endRoot = findRoot(endKey(road.points, road.points.length - 2));
@@ -424,7 +441,7 @@ export const flagShortWideRoads = (roads) => {
     netLengths.set(root, (netLengths.get(root) || 0) + roadLength);
   }
   for (const road of wideRoads) {
-    if (netLengths.get(rootOf(road)) < 260) {
+    if (netLengths.get(rootOf(road))! < 260) {
       road.isShortNetwork = 1;
     }
   }
@@ -438,8 +455,8 @@ export const buildingPassages = [
 ];
 
 /** отсекает полигон полуплоскостью */
-export const clipPolygonByLine = (points, originX: number, originY: number, normalX: number, normalY: number, offset: number, keepSign: number) => {
-  const clipped = [];
+export const clipPolygonByLine = (points: Coords, originX: number, originY: number, normalX: number, normalY: number, offset: number, keepSign: number) => {
+  const clipped: number[] = [];
   const size = points.length;
   const signedDistance = (index: number) => keepSign * ((points[index] - originX) * normalX + (points[index + 1] - originY) * normalY - offset);
   for (let i = 0; i < size; i += 2) {

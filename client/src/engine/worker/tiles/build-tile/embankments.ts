@@ -8,7 +8,7 @@ import { workerCityState } from '../worker-city.ts';
 import { hasEmbankmentStairs } from '../../../shared/city/water-obstacles.ts';
 
 /** суша плитки: квадрат минус вода */
-export function addLand(ponds, pondPaths, landMesh) {
+export function addLand(ponds, pondPaths: Path[], landMesh) {
   const tileSquare = [
     [
       {

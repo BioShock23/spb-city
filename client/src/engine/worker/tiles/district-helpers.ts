@@ -23,7 +23,7 @@ const sleepingDistrictZones = [
 export const isSleepingDistrict = (x: number, y: number) => sleepingDistrictZones.some((zone) => x > zone[0] && x < zone[2] && y > zone[1] && y < zone[3]);
 
 /** места машин внутри площадки: вдоль или поперёк */
-export function listParkingSpots(lot) {
+export function listParkingSpots(lot: Lot) {
   const spots = [];
   const cosA = Math.cos(lot.a);
   const sinA = Math.sin(lot.a);

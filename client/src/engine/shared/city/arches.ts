@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { City } from './decode.ts';
+import type { Arch, ArchSpot, Buildings } from './decode/buildings.ts';
 
 /** объединяет арки на соседних гранях угла дома */
-export function mergeCornerArches(buildings) {
+export function mergeCornerArches(buildings: Buildings) {
   const px = buildings.pointX;
   const py = buildings.pointY;
   for (const [building, arches] of buildings.arch) {
@@ -45,16 +46,16 @@ export function mergeCornerArches(buildings) {
           if (movedPosition > position) {
             arch[1] = position;
             arch[2] = isNarrow;
-            arches[nextSlot] = 0;
+            (arches as (Arch | 0)[])[nextSlot] = 0;
           } else {
             nextArch[1] = position - movedPosition;
             nextArch[2] = isNarrow;
-            arches[i] = 0;
+            (arches as (Arch | 0)[])[i] = 0;
           }
         } else if (firstLength > secondLength) {
-          arches[nextSlot] = 0;
+          (arches as (Arch | 0)[])[nextSlot] = 0;
         } else {
-          arches[i] = 0;
+          (arches as (Arch | 0)[])[i] = 0;
         }
       }
       edgeBase += ringSize;
@@ -66,12 +67,12 @@ export function mergeCornerArches(buildings) {
 }
 
 /** добавляет вершины между арками на одной грани */
-export function splitEdgesBetweenArches(buildings) {
-  const inserts = [];
+export function splitEdgesBetweenArches(buildings: Buildings) {
+  const inserts: [after: number, x: number, y: number, ring: number][] = [];
   for (const [building, arches] of buildings.arch) {
     let edgeBase = 0;
     let addedEdges = 0;
-    const remapped = [];
+    const remapped: Arch[] = [];
     for (let ringIndex = buildings.firstRing[building]; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
       const ringStart = buildings.ring[ringIndex];
       const ringSize = buildings.ring[ringIndex + 1] - ringStart;
@@ -124,9 +125,9 @@ export function splitEdgesBetweenArches(buildings) {
 }
 
 /** поиск арки по месту и направлению, привязка проходов */
-export function indexArches(city) {
+export function indexArches(city: City) {
   const buildings = city.buildings;
-  const grid = new Map();
+  const grid = new Map<number, ArchSpot[]>();
   const gridKey = (x: number, y: number) => Math.floor(x / 4) * 100000 + Math.floor(y / 4);
   for (const [building, arches] of buildings.arch) {
     let edgeBase = 0;
@@ -147,7 +148,7 @@ export function indexArches(city) {
         const archX = x + ux * arch[1];
         const archY = y + uy * arch[1];
         const key = gridKey(archX, archY);
-        const entry = [building, ux, uy, archX, archY];
+        const entry: ArchSpot = [building, ux, uy, archX, archY];
         const cell = grid.get(key);
         if (cell) {
           cell.push(entry);
@@ -159,7 +160,7 @@ export function indexArches(city) {
     }
   }
   const findArch = (city.archAt = (x: number, y: number, dirX: number, dirY: number) => {
-    let best;
+    let best: ArchSpot | undefined;
     let bestScore = 3.8;
     for (let k = 0; k < 9; k++) {
       for (const entry of grid.get(gridKey(x + ((k % 3) - 1) * 4, y + (((k / 3) | 0) - 1) * 4)) || []) {

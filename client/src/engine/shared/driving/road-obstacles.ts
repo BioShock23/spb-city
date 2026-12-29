@@ -1,9 +1,50 @@
-// @ts-nocheck
+import type { Road } from '../city/decode/roads-and-water.ts';
+
+/** проезжая полоса отрезка дороги: направление, полудлина, полуширина, середина, охват по осям */
+interface LaneBox {
+  r: Road;
+  u: number;
+  v: number;
+  half: number;
+  width: number;
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+type LaneTest = (x: number, y: number, angle?: number, along?: number, across?: number) => boolean;
+
+/** растущий список номеров вершин */
+interface IndexPool {
+  a: Uint16Array | Uint32Array;
+  count: number;
+}
+
+/** сетка мелочей тайла: подробные предметы лежат отдельным списком */
+interface PropMesh {
+  vertexCount: number;
+  positions: Int16Array;
+  indices: IndexPool;
+  detailIndices?: IndexPool | null;
+}
+
+/** набор уличных предметов: функции по именам, рядом списки сидений и ваз */
+interface PropKit {
+  seats?: unknown[];
+  vases?: unknown[];
+}
+
+type PropDrawer = (...args: unknown[]) => void;
+
+type Rasterize = (mesh: { positions: Int16Array; indices: Uint16Array | Uint32Array }, transfers: ArrayBuffer[]) => Iterable<number>;
+
+
 // Runs in the tile worker, after roadNet.attach has set the final widths.
 // All queries use metres east/north. Only ground-level clutter is eligible.
 export function roadObstacles() {
-  function corridor(roads = []) {
-    const strips = [];
+  function corridor(roads: Road[] = []) {
+    const strips: LaneBox[] = [];
     for (const r of roads) {
       if (r.roadClass > 5 || r.trackLift || (r.rules?.allowForward === false && r.rules.allowBackward === false)) continue;
       const {points: p, z} = r;
@@ -67,12 +108,12 @@ export function roadObstacles() {
 
   // K8 paths have a style, height and pairs of world coordinates. Split
   // once, before Zs assigns each span to a tile and writes BOTH mesh and fen.
-  function fences(paths, tileAt, tiles) {
-    const masks = new Map(), clean = [];
-    function at(x,y) {
+  function fences(paths: number[][], tileAt: (x: number, y: number) => number, tiles: { get(tile: number): Road[] | undefined }) {
+    const masks = new Map<number, ReturnType<typeof corridor>>(), clean: number[][] = [];
+    function at(x: number,y: number) {
       const tile=tileAt(x,y);
       if (!masks.has(tile)) masks.set(tile,corridor(tiles.get(tile)));
-      return masks.get(tile);
+      return masks.get(tile)!;
     }
     for (const original of paths) {
       const [style,height] = original;
@@ -80,13 +121,13 @@ export function roadObstacles() {
         clean.push(original);
         continue;
       }
-      const path=original.slice(), parts=[];
+      const path=original.slice(), parts: number[][]=[];
       for (let j=2; j<path.length; j+=2) {
         const x=original[j], y=original[j+1];
         const a=Math.max(2,j-2), b=Math.min(path.length-2,j+2);
         [path[j],path[j+1]]=at(x,y).median(x,y,original[b]-original[a],original[b+1]-original[a+1]);
       }
-      let run, cut=false;
+      let run: number[] | null | undefined, cut=false;
       for (let j=2; j+3<path.length; j+=2) {
         const x=path[j], y=path[j+1], dx=path[j+2]-x, dy=path[j+3]-y;
         const angle=Math.atan2(dy,dx), length=Math.hypot(dx,dy), steps=Math.ceil(length/.5);
@@ -117,7 +158,7 @@ export function roadObstacles() {
 
   // The original placement checks an anchor, but a long row may extend
   // across a junction. Only rasterize candidates whose bounds reach a lane.
-  function props(draw, mesh, rasterize, overlaps, east: number, north: number) {
+  function props(draw: PropKit, mesh: PropMesh, rasterize: Rasterize, overlaps: LaneTest, east: number, north: number) {
     function nearLane(first: number) {
       let left=Infinity, right=-Infinity, top=-Infinity, bottom=Infinity;
       // Is stores centimetres relative to the centre of the 500 m tile.
@@ -132,7 +173,7 @@ export function roadObstacles() {
         0,(right-left)/200+.1,(top-bottom)/200+.1);
     }
 
-    function blocks(indices, start) {
+    function blocks(indices: IndexPool | null | undefined, start: number) {
       if (!indices || indices.count===start) return false;
       // Reuse Yl's collision heights, 20 cm grid, 10 m margins and winter
       // bit. Use a private transfer list, only the final mesh is sent.
@@ -145,8 +186,8 @@ export function roadObstacles() {
     }
 
     for (const key of ['bins','chain','bikes','roadworks','kiosk','cafe','wash','rug','tyres','bed','domino','shells','booth']) {
-      const emit = draw[key];
-      draw[key] = (...args) => {
+      const emit = (draw as Record<string, PropDrawer>)[key];
+      (draw as Record<string, PropDrawer>)[key] = (...args) => {
         const first=mesh.vertexCount, main=mesh.indices.count, fine=mesh.detailIndices?.count ?? 0;
         const seats=draw.seats?.length ?? 0, pots=draw.vases?.length ?? 0;
         emit(...args);
@@ -161,7 +202,7 @@ export function roadObstacles() {
     }
   }
 
-  function compact(list, stride: number, remove) {
+  function compact(list: number[], stride: number, remove: (index: number) => boolean) {
     let dest=0;
     for (let j=0; j<list.length; j+=stride) {
       if (remove(j)) continue;
@@ -170,13 +211,13 @@ export function roadObstacles() {
     list.length=dest;
   }
 
-  function detail(inst, loose, overlaps, east, north: number) {
+  function detail(inst: { stop: number[]; bench: number[] }, loose: number[], overlaps: LaneTest, east: number, north: number) {
     // World positions for loose groups. 11 and 12 are suspended cloth,
     // including banners anchored on the road axis, not ground obstacles.
     compact(loose,5,(j: number) => (loose[j]<5 || loose[j]===6 || loose[j]===7 || loose[j]===13) &&
       overlaps(loose[j+1],loose[j+2]));
     // Local +Z points south. Include the pole/bin at the end of the model.
-    for (const [list,offset,along,across] of [[inst.stop,.5,2.45,.68],[inst.bench,.43,1.39,.3]]) {
+    for (const [list,offset,along,across] of [[inst.stop,.5,2.45,.68],[inst.bench,.43,1.39,.3]] as [number[], number, number, number][]) {
       compact(list,8,(j: number) => {
         const a=list[j+3];
         return list[j+1]<.6 && overlaps(east+list[j]+offset*Math.cos(a),
@@ -185,7 +226,7 @@ export function roadObstacles() {
     }
   }
 
-  function trees(list: number[], roads, east, north: number) {
+  function trees(list: number[], roads: Road[] | undefined, east: number, north: number) {
     const {overlaps} = corridor(roads);
     compact(list,4,(j: number) => overlaps(east+list[j],north-list[j+1]));
   }

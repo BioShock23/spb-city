@@ -1,8 +1,18 @@
-// @ts-nocheck
 import { TILE_COLUMNS, TILE_ROWS, TILE_SIZE, tileIndexAt } from '../city/grid.ts';
+import type { City } from '../city/decode.ts';
+import type { Road } from '../city/decode/roads-and-water.ts';
+import type { Vec2 } from '../math/vec3.ts';
+
+/** состав застройки: плотность, центр, промзона */
+export interface TileUsage {
+  pop: number;
+  home: number;
+  center: number;
+  industrial: number;
+}
 
 /** состав застройки плитки: плотность, жильё, центр, промзона */
-function createTileUsage(city) {
+function createTileUsage(city: City) {
   const cache = city.mix || (city.mix = new Map());
   return (tileKey: number) => {
     let usage = cache.get(tileKey);
@@ -45,7 +55,7 @@ function createTileUsage(city) {
   };
 }
 
-export function usageAround(city, x: number, y) {
+export function usageAround(city: City, x: number, y: number) {
   const usageOf = createTileUsage(city);
   const mix = {
     pop: 0,
@@ -66,13 +76,13 @@ export function usageAround(city, x: number, y) {
     }
     const usage = usageOf(tileKey);
     for (const key in mix) {
-      mix[key] += usage[key] / 5;
+      mix[key as keyof TileUsage] += usage[key as keyof TileUsage] / 5;
     }
   }
   return mix;
 }
 
-export const roadMidPoint = (road) => {
+export const roadMidPoint = (road: Road): Vec2 => {
   const midIndex = road.points.length >> 2;
   return [road.points[midIndex * 2], road.points[midIndex * 2 + 1]];
 };

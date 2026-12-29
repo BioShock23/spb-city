@@ -1,12 +1,80 @@
-// @ts-nocheck
 import { isClearedSpot, removedWaterRings } from '../binary-format.ts';
+import type { CityPack } from './packed-streams.ts';
+import type { RoadControls, RoadEdge, RoadRules } from '../../driving/road-traffic.ts';
+
+/** дорога: ломаная с шириной, полосами и высотами */
+export interface Road {
+  /** 0 магистраль, 1..3 улицы, 4 дворы, 5 рельсы и съезды, 6 пешеходные */
+  roadClass: number;
+  isBridge: boolean;
+  isOneWay: boolean;
+  isOverWater: boolean;
+  w: number;
+  laneCount: number;
+  /** номер названия плюс один, 0: без названия */
+  nameIndex: number;
+  points: Float32Array;
+  z: Float32Array | null;
+  index: number;
+  /** правила движения и знаки, есть только в сборке с городом */
+  rules?: RoadRules;
+  controls?: RoadControls;
+  peakHeight?: number;
+  trackLift?: number;
+  maxSidewalkOffset?: number;
+  /** бортики: сторона, от и до вдоль дороги */
+  bord?: number[][];
+  /** нормали стыка на концах по номеру точки */
+  joins?: Record<number, number[]>;
+  dry?: number;
+  /** полотно моста строится отдельно */
+  own?: number;
+  in?: number;
+  wide?: number;
+  isShortNetwork?: number;
+  clipDashes?: boolean;
+  /** дальше то, что посчитано при первом обращении */
+  edges?: RoadEdge[];
+  sidewalkOffsets?: Map<number, number>;
+  parkingOccupancy?: number;
+  nearbySegments?: NearbySegment[];
+  bounds?: number[];
+  activity?: RoadActivity;
+}
+
+/** отрезок чужой дороги рядом */
+export type NearbySegment = [road: Road, x: number, y: number, dx: number, dy: number, length: number, z0: number, z1: number];
+
+/** оживлённость улицы */
+export interface RoadActivity {
+  busyness: number;
+  b: number;
+  embankmentFactor: number;
+  industrial: number;
+}
+
+/** многоугольник воды, у каждого ребра свой вид берега */
+export interface WaterPolygon {
+  hole: number;
+  outline: Float32Array;
+  bankKinds: Uint8Array;
+}
+
+/** ось реки или канала */
+export interface WaterLine {
+  nameIndex: number;
+  points: number[];
+}
+
+/** точка на улице: вид, место, число при точке */
+export type StreetNode = [kind: number, x: number, y: number, value: number];
 
 /** дороги с шириной, полосами и высотами мостов */
-export const readRoads = ({ header, openStream }) => {
+export const readRoads = ({ header, openStream }: CityPack) => {
   const roadStream = openStream('g_rd');
   const roadPointStream = openStream('g_rp');
   const roadHeightStream = openStream('g_rz');
-  const roads = [];
+  const roads: Road[] = [];
   let curX = 0;
   let curY = 0;
   for (let roadId = 0; roadId < header.roads; roadId++) {
@@ -24,7 +92,7 @@ export const readRoads = ({ header, openStream }) => {
       points[k * 2] = curX / 4;
       points[k * 2 + 1] = curY / 4;
       if (hasHeights) {
-        heights[k] = roadHeightStream.readUnsigned() / 5;
+        heights![k] = roadHeightStream.readUnsigned() / 5;
       }
     }
     roads.push({
@@ -46,9 +114,9 @@ export const readRoads = ({ header, openStream }) => {
 };
 
 /** ломаные трамвайных и железных путей */
-export const readPolylines = ({ openStream }, key: string, count: number, scale: number) => {
+export const readPolylines = ({ openStream }: CityPack, key: string, count: number, scale: number) => {
   const stream = openStream(key);
-  const lines = [];
+  const lines: Float32Array[] = [];
   let x = 0;
   let y = 0;
   for (let i = 0; i < count; i++) {
@@ -66,16 +134,16 @@ export const readPolylines = ({ openStream }, key: string, count: number, scale:
 };
 
 /** вода по плиткам: многоугольники с видом берега у каждого ребра */
-export const readWaterByTile = ({ header, openStream }) => {
+export const readWaterByTile = ({ header, openStream }: CityPack) => {
   const waterStream = openStream('g_wt');
   const waterPointStream = openStream('g_wp');
-  const waterByTile = new Map();
+  const waterByTile = new Map<number, WaterPolygon[]>();
   let curX = 0;
   let curY = 0;
   for (let i = 0, tileId = 0; i < header.wt; i++) {
     tileId += waterStream.readUnsigned();
     let ringCount = waterStream.readUnsigned();
-    const polygons = [];
+    const polygons: WaterPolygon[] = [];
     for (; ringCount--;) {
       const packed = waterStream.readUnsigned();
       const size = packed >> 1;
@@ -102,15 +170,15 @@ export const readWaterByTile = ({ header, openStream }) => {
 };
 
 /** оси рек и каналов с названиями */
-export const readWaterLines = ({ header, openStream }) => {
+export const readWaterLines = ({ header, openStream }: CityPack) => {
   const waterLineStream = openStream('g_wl');
-  const waterLines = [];
+  const waterLines: WaterLine[] = [];
   let curX = 0;
   let curY = 0;
   for (let i = 0; i < header.wl; i++) {
     const nameId = waterLineStream.readUnsigned();
     const size = waterLineStream.readUnsigned();
-    const points = [];
+    const points: number[] = [];
     for (let k = 0; k < size; k++) {
       curX += waterLineStream.readSigned();
       curY += waterLineStream.readSigned();
@@ -125,9 +193,9 @@ export const readWaterLines = ({ header, openStream }) => {
 };
 
 /** точки на улицах: вид, место и число при точке */
-export const readStreetNodes = ({ header, openStream }) => {
+export const readStreetNodes = ({ header, openStream }: CityPack) => {
   const nodeStream = openStream('g_nd');
-  const streetNodes = [];
+  const streetNodes: StreetNode[] = [];
   let curX = 0;
   let curY = 0;
   for (let i = 0; i < header.nd; i++) {

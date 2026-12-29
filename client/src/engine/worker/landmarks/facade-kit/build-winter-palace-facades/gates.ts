@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { addColumn, trimWhite } from '../kit.ts';
 import { GILT_COLOR, addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { wallDepth } from './dimensions.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeLayout } from './facade-layout.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** скруглённый верх проёма с белой каймой */
-const addArchCurve = (builder, archX: number, archTop: number, radius: number) => {
+const addArchCurve = (builder: MeshBuilder, archX: number, archTop: number, radius: number) => {
   const soffitZ = wallDepth + 0.02;
   const arcSegments = 8;
   for (let i = 0; i < arcSegments; i++) {
@@ -14,8 +16,8 @@ const addArchCurve = (builder, archX: number, archTop: number, radius: number) =
       [archX + Math.cos(fromAngle) * radius, archTop - radius + Math.sin(fromAngle) * radius],
       [archX + Math.cos(toAngle) * radius, archTop - radius + Math.sin(toAngle) * radius],
     ];
-    const archVertex = (point, y, z: number, normal?) =>
-      builder.addVertex(point[0], y ?? point[1], z, ...(normal || [0, 0, 1]), 15, trimWhite, point[0], y ?? point[1]);
+    const archVertex = (point: number[], y: number | null, z: number, normal?: number[]) =>
+      builder.addVertex(point[0], y ?? point[1], z, ...((normal || [0, 0, 1]) as Vec3), 15, trimWhite, point[0], y ?? point[1]);
     builder.addQuad(
       archVertex(arcPoints[0], null, soffitZ),
       archVertex(arcPoints[0], 9.1, soffitZ),
@@ -43,9 +45,9 @@ const addArchCurve = (builder, archX: number, archTop: number, radius: number) =
 };
 
 /** тёмная глубина проёма, у левых ворот с калиткой */
-const addGateBack = (builder, archX: number, archTop, radius: number) => {
+const addGateBack = (builder: MeshBuilder, archX: number, archTop: number, radius: number) => {
   const gateBackColor = [20, 22, 24];
-  const addGatePanel = (left: number, right: number, bottom: number, topY) =>
+  const addGatePanel = (left: number, right: number, bottom: number, topY: number) =>
     addFlatPolygon(
       builder,
       [
@@ -67,7 +69,7 @@ const addGateBack = (builder, archX: number, archTop, radius: number) => {
 };
 
 /** решётка ворот */
-const addGateBars = (builder, archX: number, archWidth: number, archTop: number, radius: number) => {
+const addGateBars = (builder: MeshBuilder, archX: number, archWidth: number, archTop: number, radius: number) => {
   const ironColor = [30, 32, 34];
   const gateZ = wallDepth + 0.45;
   const doorBottom = archX < -1 ? 3.3 : 0.15;
@@ -95,7 +97,7 @@ const addGateBars = (builder, archX: number, archWidth: number, archTop: number,
 };
 
 /** золотой двуглавый орёл на воротах */
-const addGateEagle = (builder, archX: number, archTop: number) => {
+const addGateEagle = (builder: MeshBuilder, archX: number, archTop: number) => {
   const gateZ = wallDepth + 0.45;
   const eagleScale = archX ? 0.8 : 1;
   const eagleY = archTop - (archX ? 2.1 : 2.4);
@@ -126,7 +128,7 @@ const addGateEagle = (builder, archX: number, archTop: number) => {
 };
 
 /** трое ворот главного фасада */
-export const addGates = (builder, { arches }) => {
+export const addGates = (builder: MeshBuilder, { arches }: FacadeLayout) => {
   for (const [archX, archWidth, archTop] of arches) {
     const radius = archWidth / 2;
     addArchCurve(builder, archX, archTop, radius);

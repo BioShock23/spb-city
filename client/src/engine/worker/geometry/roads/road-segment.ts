@@ -1,9 +1,34 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { collectNearbySegments } from './crossing-roads.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { BridgeCeiling } from '../../../shared/city/road-fixes.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { TileMeshBuilder } from '../../tiles/tile-geometry.ts';
+import type { RoadNode } from './road-nodes.ts';
+
+export type RoadSegment = ReturnType<typeof createRoadSegment>;
+
+/** идёт по отрезку и отдаёт в out куски с одним и тем же ответом classify */
+interface RunWalker {
+  (classify: (t: number) => number): void;
+  /** ставит тот, кто обходит отрезок, до вызова */
+  out?: (start: RoadNode, end: RoadNode, cover: number) => void;
+}
+
+interface RoadSegmentParts {
+  startNode: RoadNode;
+  endNode: RoadNode;
+  mesh: TileMeshBuilder;
+  originX: number;
+  bridgeCeiling: BridgeCeiling | null | undefined;
+  originY: number;
+  outerHalf: number;
+  road: Road;
+  tile: number;
+}
 
 /** отрезок дороги между двумя узлами: направление, соседние дороги и запись полос в меш */
-export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCeiling, originY, outerHalf, road, tile }) {
+export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCeiling, originY, outerHalf, road, tile }: RoadSegmentParts) {
   const segmentStart = startNode;
   const segmentEnd = endNode;
   const segmentLength = endNode.distanceAlong - startNode.distanceAlong || 1;
@@ -12,7 +37,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
   const slope = (endNode.z - startNode.z) / segmentLength;
   const slopeLength = vectorLength(1, slope);
   const upNormal = [(-dirX * slope) / slopeLength, 1 / slopeLength, (dirY * slope) / slopeLength];
-  const vertexAt = (node, offset: number, y, material, normal: number[], color, u, v: number) => {
+  const vertexAt = (node: RoadNode, offset: number, y: number, material: number, normal: number[], color: number[], u: number, v: number) => {
     const x = node.x + node.normalX * offset;
     const worldY = node.y + node.normalY * offset;
     return mesh.addVertex(
@@ -20,13 +45,13 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
       bridgeCeiling ? y + bridgeCeiling(x, worldY, node.z) - node.z : y,
       -(worldY - originY),
       material,
-      ...normal,
-      ...color,
+      ...(normal as Vec3),
+      ...(color as Vec3),
       u,
       v,
     );
   };
-  const nodeAt = (t: number) => ({
+  const nodeAt = (t: number): RoadNode => ({
     x: startNode.x + (endNode.x - startNode.x) * t,
     y: startNode.y + (endNode.y - startNode.y) * t,
     z: startNode.z + (endNode.z - startNode.z) * t,
@@ -34,7 +59,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
     normalX: startNode.normalX + (endNode.normalX - startNode.normalX) * t,
     normalY: startNode.normalY + (endNode.normalY - startNode.normalY) * t,
   });
-  const addStrip = (start, end, fromOffset: number, toOffset: number, lift, material, color) => {
+  const addStrip = (start: RoadNode, end: RoadNode, fromOffset: number, toOffset: number, lift: number, material: number, color: number[]) => {
     if (
       bridgeCeiling &&
       toOffset - fromOffset > 4 &&
@@ -61,7 +86,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
       addStripQuad(start, end, fromOffset, toOffset, lift, material, color);
     }
   };
-  const addStripQuad = (start, end, fromOffset: number, toOffset: number, lift, material, color) =>
+  const addStripQuad = (start: RoadNode, end: RoadNode, fromOffset: number, toOffset: number, lift: number, material: number, color: number[]) =>
     mesh.quad(
       vertexAt(start, fromOffset, start.z + lift, material, upNormal, color, start.distanceAlong, fromOffset),
       vertexAt(end, fromOffset, end.z + lift, material, upNormal, color, end.distanceAlong, fromOffset),
@@ -81,13 +106,13 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
         )
       : [];
   const steps = nearby.length ? Math.max(1, Math.min(60, Math.ceil(segmentLength / 1.5))) : 1;
-  const forEachRun = (classify) => {
+  const forEachRun: RunWalker = (classify) => {
     let runStart = 0;
     let current = classify(0.5 / steps);
     for (let k = 1; k <= steps; k++) {
       const next = k < steps ? classify((k + 0.5) / steps) : -1;
       if (next !== current) {
-        forEachRun.out(nodeAt(runStart / steps), nodeAt(k / steps), current);
+        forEachRun.out!(nodeAt(runStart / steps), nodeAt(k / steps), current);
         runStart = k;
         current = next;
       }

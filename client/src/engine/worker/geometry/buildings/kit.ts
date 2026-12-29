@@ -1,11 +1,17 @@
-// @ts-nocheck
 import { workerCityState } from '../../tiles/worker-city.ts';
 import { clipToPolygons, clipperScale } from '../polygon-clipping.ts';
 import { triangulate } from '../triangulation.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Path } from 'clipper-lib';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { TileMeshBuilder } from '../../tiles/tile-geometry.ts';
+
+/** крыша, над которой на слабом устройстве будет плоская крышка */
+type RoofCapture = [rings: number[][], roofY: number, color: number[], material: number];
 
 export const buildingsState = {
-  roofCapture: null,
+  roofCapture: null as RoofCapture[] | null,
 };
 
 export const buildingSeed = (buildingIndex: number) => {
@@ -22,7 +28,7 @@ export const buildingSeed = (buildingIndex: number) => {
 };
 
 /** перекидывает диагонали треугольников для гладких скатов */
-function flipRoofDiagonals(indices, points: number[], heights: number[]) {
+function flipRoofDiagonals(indices: number[], points: number[], heights: number[]) {
   const cross = (a: number, b: number, c: number) =>
     (points[b * 2] - points[a * 2]) * (points[c * 2 + 1] - points[a * 2 + 1]) -
     (points[b * 2 + 1] - points[a * 2 + 1]) * (points[c * 2] - points[a * 2]);
@@ -37,7 +43,7 @@ function flipRoofDiagonals(indices, points: number[], heights: number[]) {
   };
   for (let changed = 1, pass = 0; changed && pass < 8; pass++) {
     changed = 0;
-    const edgeOwners = new Map();
+    const edgeOwners = new Map<number, number>();
     const touched = new Set();
     for (let i = 0; i < indices.length; i += 3) {
       for (let side = 0; side < 3 && !touched.has(i); side++) {
@@ -77,13 +83,13 @@ function flipRoofDiagonals(indices, points: number[], heights: number[]) {
 }
 
 /** наклонный пояс крыши между внешним и внутренним контуром */
-export function addRoofBand(mesh, outerPaths, innerPaths, lowY: number, highY: number, color: number[], material: number, isSmooth?) {
-  const vertexCache = new Map();
+export function addRoofBand(mesh: TileMeshBuilder, outerPaths: Path[], innerPaths: Path[], lowY: number, highY: number, color: number[], material: number, isSmooth?: Flag) {
+  const vertexCache = new Map<string, number>();
   for (const polygon of clipToPolygons(2, outerPaths, innerPaths)) {
     const coords: number[] = [];
-    const holeStarts = [];
+    const holeStarts: number[] = [];
     const unused = [];
-    const pushPath = (path) => {
+    const pushPath = (path: Path) => {
       for (const point of path) {
         coords.push(point.X / clipperScale, point.Y / clipperScale);
       }
@@ -99,7 +105,7 @@ export function addRoofBand(mesh, outerPaths, innerPaths, lowY: number, highY: n
         rimKeys.add(point.X + ',' + point.Y);
       }
     }
-    const heights = [];
+    const heights: number[] = [];
     for (let i = 0; i < coords.length; i += 2) {
       heights.push(
         rimKeys.has(Math.round(coords[i] * clipperScale) + ',' + Math.round(coords[i + 1] * clipperScale)) == !isSmooth ? highY : lowY,
@@ -152,7 +158,7 @@ export function addRoofBand(mesh, outerPaths, innerPaths, lowY: number, highY: n
               nx,
               ny,
               nz,
-              ...color,
+              ...(color as Vec3),
               point[0] * alongX + point[2] * alongZ,
               (point[0] * nx + point[2] * nz) / horizontal,
             )),

@@ -75,7 +75,7 @@ export const createBlockedProbe = (tile: number) => (wall, along: number, width:
   );
 
 /** занимает на стене места арок, эркеров и угловых башенок */
-const occupyFacadeDetails = (wall, segments) => {
+const occupyFacadeDetails = (wall, segments: number[]) => {
   const { buildings } = workerCityState.workerCity;
   const { b: buildingIndex, edgeStart, outline, wallLength, style } = wall;
   const pointCount = outline.length;

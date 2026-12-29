@@ -56,7 +56,7 @@ export function markParkingLots({ tile, originX, originY, decals, addParkedCar }
 }
 
 /** машины вдоль дворовых проездов */
-export function parkAlongDriveways(tile, addParkedCar) {
+export function parkAlongDriveways(tile: number, addParkedCar) {
   for (const way of workerCityState.pathsByTile.get(tile) || []) {
     if (way.kind != 3) {
       continue;

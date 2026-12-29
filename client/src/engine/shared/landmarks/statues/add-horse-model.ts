@@ -1,22 +1,24 @@
-// @ts-nocheck
 import { createFigureKit, isLowDetail, withPlacement } from './kit.ts';
+import type { MeshBuilder } from '../../geometry/mesh-builder.ts';
+import type { StatueOptions } from './kit.ts';
+import type { Vec3 } from '../../math/vec3.ts';
 
 /** конь с гривой, ногами, сбруей и седлом, умеет дыбиться */
-export function addHorseModel(builder, x: number, baseY: number, y: number, scale: number, rearAngle = 0, material = 23, color = [70, 84, 72], options = {}) {
+export function addHorseModel(builder: MeshBuilder, x: number, baseY: number, y: number, scale: number, rearAngle = 0, material = 23, color = [70, 84, 72], options: StatueOptions = {}) {
   return withPlacement(builder, x, y, 0, () => {
     const isLow = isLowDetail(options, baseY);
     const { addTube: tube, addBall: ball, armorMaterial } = createFigureKit(builder, baseY, scale, material, color, isLow);
     const cosRear = Math.cos(rearAngle);
     const sinRear = Math.sin(rearAngle);
-    const rearSection = (px: number, py, pz?, radiusA?, radiusB?) => [
+    const rearSection = (px: number, py: number, pz?: number, radiusA?: number, radiusB?: number): number[] => [
       (px + 0.75) * cosRear - (py - 1.15) * sinRear - 0.75,
       1.15 + (px + 0.75) * sinRear + (py - 1.15) * cosRear,
-      pz,
-      radiusA,
-      radiusB ?? radiusA,
+      pz!,
+      radiusA!,
+      (radiusB ?? radiusA)!,
     ];
-    const rearSections = (rings) => rings.map((ring) => rearSection(...ring));
-    const addMuscle = (x: number, y: number, z: number, halfSpan: number, radiusY: number, radiusZ: number, segments?) => {
+    const rearSections = (rings: number[][]) => rings.map((ring) => rearSection(...(ring as Vec3)));
+    const addMuscle = (x: number, y: number, z: number, halfSpan: number, radiusY: number, radiusZ: number, segments?: number) => {
       const rings = [];
       for (const k of [-1, -0.6, 0, 0.6, 1]) {
         rings.push(
@@ -221,9 +223,9 @@ export function addHorseModel(builder, x: number, baseY: number, y: number, scal
       }
     }
     if (!isLow && options.tack !== 0) {
-      const addStrap = (strapPoints, thickness: number) =>
+      const addStrap = (strapPoints: number[][], thickness: number) =>
         tube(
-          strapPoints.map((point) => [...rearSection(...point).slice(0, 3), thickness, thickness]),
+          strapPoints.map((point) => [...rearSection(...(point as Vec3)).slice(0, 3), thickness, thickness]),
           5,
           1,
         );

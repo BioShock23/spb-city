@@ -1,11 +1,19 @@
-// @ts-nocheck
 import { buildingPassages, clipPolygonByLine } from '../binary-format.ts';
+import type { Coords } from '../../math/vec3.ts';
+import type { Buildings } from './buildings.ts';
+import type { Arch } from './buildings.ts';
+
+/** что поправить у части дома: основание, верх, убрать ли номер */
+type PartSettings = [base: number, height?: number, hasNoNumber?: number];
+
+/** колонки, которые можно продолжить */
+type ColumnName = { [Name in keyof Buildings]-?: Buildings[Name] extends Uint8Array | Uint16Array | Uint32Array | Int32Array | Float32Array ? Name : never }[keyof Buildings];
 
 /** дома с проездом режет на три части, средняя с проездом: возвращает части и их высоты */
-const splitBuildingsWithPassages = (buildings) => {
-  const sourceIds = [];
-  const partRings = [];
-  const partSettings = [];
+const splitBuildingsWithPassages = (buildings: Buildings) => {
+  const sourceIds: number[] = [];
+  const partRings: number[][][] = [];
+  const partSettings: (PartSettings | undefined)[] = [];
   for (const [buildingId, x, y, normalX, normalY, fromOffset, toOffset, clearance, facadeHeight] of buildingPassages) {
     const tileIndex = buildings.firstInTile.findIndex(
       (start: number, index: number) => start >= 0 && buildingId >= start && buildingId < start + buildings.countInTile[index],
@@ -14,15 +22,15 @@ const splitBuildingsWithPassages = (buildings) => {
     const tileCount = buildings.countInTile[tileIndex];
     const newTileStart = buildings.count + sourceIds.length;
     for (let building = tileStart; building < tileStart + tileCount; building++) {
-      const rings = [];
+      const rings: number[][] = [];
       for (let ringIndex = buildings.firstRing[building]; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
-        const ring = [];
+        const ring: number[] = [];
         for (let i = buildings.ring[ringIndex]; i < buildings.ring[ringIndex + 1]; i++) {
           ring.push(buildings.pointX[i], buildings.pointY[i]);
         }
         rings.push(ring);
       }
-      const addPart = (rings, settings?) => {
+      const addPart = (rings: number[][], settings?: PartSettings) => {
         sourceIds.push(building);
         partRings.push(rings);
         partSettings.push(settings);
@@ -46,16 +54,16 @@ const splitBuildingsWithPassages = (buildings) => {
 };
 
 /** дописывает значения в конец колонки */
-const appendColumn = (buildings, field: string, extra) => {
+const appendColumn = (buildings: Buildings, field: ColumnName, extra: Coords) => {
   const column = buildings[field];
-  const grown = new column.constructor(column.length + extra.length);
+  const grown = new (column.constructor as Float32ArrayConstructor)(column.length + extra.length);
   grown.set(column);
   grown.set(extra, column.length);
-  buildings[field] = grown;
+  (buildings as Record<ColumnName, unknown>)[field] = grown;
 };
 
 /** копирует свойства исходных домов и ставит частям свои высоты, исходный дом опускает до нуля */
-const appendPartProperties = (buildings, sourceIds, partSettings) => {
+const appendPartProperties = (buildings: Buildings, sourceIds: number[], partSettings: (PartSettings | undefined)[]) => {
   const oldCount = buildings.count;
   const newCount = oldCount + sourceIds.length;
   for (const field of [
@@ -70,7 +78,7 @@ const appendPartProperties = (buildings, sourceIds, partSettings) => {
     'noShops',
     'street',
     'houseNumberIndex',
-  ]) {
+  ] as const) {
     appendColumn(
       buildings,
       field,
@@ -97,7 +105,7 @@ const appendPartProperties = (buildings, sourceIds, partSettings) => {
     }
     for (const sparseMap of [buildings.arch, buildings.name]) {
       if (sparseMap && sparseMap.has(sourceId)) {
-        sparseMap.set(oldCount + partIndex, sparseMap.get(sourceId));
+        sparseMap.set(oldCount + partIndex, sparseMap.get(sourceId)! as Arch[] & number);
       }
     }
     buildings.houseNumberIndex[sourceId] = -1;
@@ -106,12 +114,12 @@ const appendPartProperties = (buildings, sourceIds, partSettings) => {
 };
 
 /** дописывает контуры частей */
-const appendPartRings = (buildings, partRings) => {
+const appendPartRings = (buildings: Buildings, partRings: number[][][]) => {
   let pointTotal = buildings.pointX.length;
-  const addedRingStarts = [];
-  const addedRingEnds = [];
-  const addedX = [];
-  const addedY = [];
+  const addedRingStarts: number[] = [];
+  const addedRingEnds: number[] = [];
+  const addedX: number[] = [];
+  const addedY: number[] = [];
   for (const rings of partRings) {
     for (const ring of rings) {
       for (let i = 0; i < ring.length; i += 2) {
@@ -130,7 +138,7 @@ const appendPartRings = (buildings, partRings) => {
 };
 
 /** прорезает проезды в домах: новые части встают в конец списка домов */
-export const cutPassagesThroughBuildings = (buildings) => {
+export const cutPassagesThroughBuildings = (buildings: Buildings) => {
   const { sourceIds, partRings, partSettings } = splitBuildingsWithPassages(buildings);
   appendPartProperties(buildings, sourceIds, partSettings);
   appendPartRings(buildings, partRings);

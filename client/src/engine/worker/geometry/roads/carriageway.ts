@@ -1,10 +1,22 @@
-// @ts-nocheck
 import { probeCrossingRoads } from './crossing-roads.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { bridgeRoadsideWidth } from '../../landmarks/nevsky-bridge.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { RoadDeck } from './road-deck.ts';
+import type { RoadSegment } from './road-segment.ts';
+
+interface CarriagewayParts {
+  deck: RoadDeck;
+  segment: RoadSegment;
+  road: Road;
+  i: number;
+  nodeCount: number;
+  midX: number;
+  midY: number;
+}
 
 /** проезжая часть или пешеходная дорожка отрезка, у воды с деформационными швами */
-export function addCarriageway({ deck, segment, road, i, nodeCount, midX, midY }) {
+export function addCarriageway({ deck, segment, road, i, nodeCount, midX, midY }: CarriagewayParts) {
   const { isFootway, halfWidth, isWaterBridge, isTroitsky } = deck;
   const { forEachRun, addStrip, nodeAt, nearby, dirX, dirY, startNode, endNode, segmentLength } = segment;
   if (isFootway) {

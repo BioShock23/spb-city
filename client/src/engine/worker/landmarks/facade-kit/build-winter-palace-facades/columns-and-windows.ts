@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { addColumn, addPediment, addWindow, archOutline, trimWhite } from '../kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { corniceBase, firstFloorTop, pedestalHeight, upperColumnBase, wallDepth } from './dimensions.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeLayout } from './facade-layout.ts';
 
 /** колонны в два яруса */
-export const addColumns = (builder, { columnOffsets }) => {
+export const addColumns = (builder: MeshBuilder, { columnOffsets }: FacadeLayout) => {
   const pilasterFront = wallDepth + 0.58;
   for (const x of columnOffsets) {
     addWallSlab(builder, x, 0, 1.14, pedestalHeight, wallDepth, pilasterFront + 0.6, trimWhite, 15, 3);
@@ -19,7 +20,7 @@ export const addColumns = (builder, { columnOffsets }) => {
 };
 
 /** окна трёх этажей с лепниной */
-export const addWindows = (builder, { edgeIndex, isMainFront, windowOffsets }) => {
+export const addWindows = (builder: MeshBuilder, { edgeIndex, isMainFront, windowOffsets }: FacadeLayout) => {
   windowOffsets.forEach((windowX: number, i: number) => {
     const wallZ = wallDepth;
     const alternate = (i + (edgeIndex & 1)) % 2;
@@ -49,7 +50,7 @@ export const addWindows = (builder, { edgeIndex, isMainFront, windowOffsets }) =
 };
 
 /** большие окна над воротами */
-export const addGateWindows = (builder) => {
+export const addGateWindows = (builder: MeshBuilder) => {
   for (const x of [0, 3.9, -3.9, 9.8, -9.8]) {
     addWindow(builder, x, 10.7, x ? 2 : 2.3, 4.6, wallDepth, {
       r: x ? 1 : 1.15,

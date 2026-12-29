@@ -1,14 +1,32 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { railingStyleAt } from '../../props/street-lamps.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { TileMeshBuilder } from '../../tiles/tile-geometry.ts';
+import type { RoadDeck } from './road-deck.ts';
+import type { RoadNode } from './road-nodes.ts';
+import type { RoadSegment } from './road-segment.ts';
+
+interface RailingParts {
+  segment: RoadSegment;
+  deck: RoadDeck;
+  road: Road;
+  cover: number;
+  start: RoadNode;
+  end: RoadNode;
+  side: number;
+  faceNormal: number[];
+  mesh: TileMeshBuilder;
+}
+
+type QuadCorners = [number, number, number, number];
 
 /** перила или каменный парапет по краю моста */
-export function addRailing({ segment, deck, road, cover, start, end, side, faceNormal, mesh }) {
+export function addRailing({ segment, deck, road, cover, start, end, side, faceNormal, mesh }: RailingParts) {
   const { isFootway, isWaterBridge, isCentral, outerHalf } = deck;
   const { vertexAt, upNormal } = segment;
   if (road.isBridge && cover == 0 && !(isFootway && vectorLength(road.points[0] - 501, road.points[1] + 757) < 4)) {
     const railHeight = isFootway || isWaterBridge ? 1.1 : 0.9;
-    const railStyle = railingStyleAt((start.x + end.x) / 2, (start.y + end.y) / 2);
+    const railStyle = railingStyleAt((start.x + end.x) / 2, (start.y + end.y) / 2) as [color: number[], tone: number];
     const isParapet = railStyle[1] < 0;
     const railMaterial = isParapet ? 2 : (isWaterBridge || isFootway) && isCentral ? 10 : 9;
     const railLift = 0.2;
@@ -39,7 +57,7 @@ export function addRailing({ segment, deck, road, cover, start, end, side, faceN
       ),
     ];
     if (isParapet) {
-      const parapetVertex = (node, offset: number, height: number, v: number) =>
+      const parapetVertex = (node: RoadNode, offset: number, height: number, v: number) =>
         vertexAt(node, offset * side, node.z + railLift + height, 2, upNormal, railColor, node.distanceAlong, v);
       const parapetTop = [
         parapetVertex(start, outerHalf - 0.1, railHeight, 0),
@@ -63,12 +81,12 @@ export function addRailing({ segment, deck, road, cover, start, end, side, faceN
           railHeight,
         ),
       ];
-      mesh.quad(...parapetTop);
+      mesh.quad(...(parapetTop as QuadCorners));
       mesh.quad(parapetTop[1], parapetTop[0], parapetTop[3], parapetTop[2]);
-      mesh.quad(...parapetBack);
+      mesh.quad(...(parapetBack as QuadCorners));
       mesh.quad(parapetBack[1], parapetBack[0], parapetBack[3], parapetBack[2]);
     }
-    mesh.quad(...rail);
+    mesh.quad(...(rail as QuadCorners));
     mesh.quad(rail[1], rail[0], rail[3], rail[2]);
   }
 }

@@ -1,8 +1,53 @@
-// @ts-nocheck
+/** во сколько раз слабее или сильнее помощь водителю, единица: как в расчёте */
+export interface DriverHelp {
+  bite: number;
+  settle: number;
+  hands: number;
+  drift: number;
+  heft: number;
+  tyres: number;
+  rear: number;
+  sway: number;
+}
+
+/** паспорт машины в метрах; нос и хвост от начала координат, front и rear: где оси */
+interface VehicleSpec {
+  id: string;
+  model: string;
+  drivetrain: 'fwd' | 'rwd';
+  stock?: boolean;
+  power?: number;
+  speedLimit?: number;
+  steeringScale?: number;
+  width: number;
+  height: number;
+  nose: number;
+  tail: number;
+  front: number;
+  rear: number;
+  frontTrack: number;
+  rearTrack: number;
+  wheelRadius: number;
+  tireWidth: number;
+  /** проскальзывание ведущих колёс на полном газу */
+  pull: number;
+  help: Partial<DriverHelp>;
+}
+
+export interface VehicleProfile extends Readonly<VehicleSpec> {
+  readonly wheelbase: number;
+  readonly length: number;
+  /** колёса: вбок и вдоль, порядок передние правое и левое, задние правое и левое */
+  readonly wheels: readonly (readonly number[])[];
+  /** круги столкновений: вдоль, вбок, радиус */
+  readonly hull: readonly (readonly number[])[];
+}
+
+
 // Metres, origin on the road, +x to the driver's right and +z towards the nose.
 // The same immutable profile goes to the driver, renderer and contact effects.
 export const vehicles = (() => {
-  function profile(spec) {
+  function profile(spec: VehicleSpec): VehicleProfile {
     const { width, nose, tail, front, rear, frontTrack, rearTrack } = spec;
     const wheels = [[frontTrack / 2, front], [-frontTrack / 2, front],
       [rearTrack / 2, rear], [-rearTrack / 2, rear]];
@@ -14,7 +59,7 @@ export const vehicles = (() => {
       for (const side of [-1, 1]) hull.push([end, side * (radius - corner), corner]);
     }
     return Object.freeze({ ...spec, wheelbase: front - rear, length: nose + tail,
-      wheels: Object.freeze(wheels.map(Object.freeze)), hull: Object.freeze(hull.map(Object.freeze)) });
+      wheels: Object.freeze(wheels.map(Object.freeze) as number[][]), hull: Object.freeze(hull.map(Object.freeze) as number[][]) });
   }
 
   // help lowers the solver's driver aids so that a car feels its weight, see HELP in drive.ts.

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { triangulate } from '../triangulation.ts';
 import { addUpwardTriangle, clipToPolygons, clipperScale, offsetPaths, toClipperPath, triangulatePolygon } from '../polygon-clipping.ts';
@@ -11,9 +10,13 @@ import { roofColors } from '../wall-colors.ts';
 import { addPitchedRoof } from './add-pitched-roof.ts';
 import ClipperLib from 'clipper-lib';
 import { VARIANT_PALETTES, addBox, addSoffit, isPointInRings, pickStyleVariant, ringMetrics } from '../facades.ts';
+import type { Path } from 'clipper-lib';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { QuadCorners, TileMeshBuilder } from '../../tiles/tile-geometry.ts';
 
 /** двускатная, сводчатая или односкатная крыша вдоль длинной стороны */
-function addRidgeRoof(mesh, ring, baseY: number, roofShape: number, roofHeight: number, color, material: number) {
+function addRidgeRoof(mesh: TileMeshBuilder, ring: number[], baseY: number, roofShape: number, roofHeight: number, color: number[], material: number) {
   let longest = 0;
   let axisX = 1;
   let axisY = 0;
@@ -45,8 +48,8 @@ function addRidgeRoof(mesh, ring, baseY: number, roofShape: number, roofHeight: 
         : roofHeight * (1 - Math.abs(t));
   };
   const profileStops = roofShape == 7 ? [-1, -0.92, -0.72, -0.4, 0, 0.4, 0.72, 0.92, 1] : roofShape == 8 ? [-1, 1] : [-1, 0, 1];
-  const clipHalfPlane = (polygon, limit: number, side: number) => {
-    const clipped = [];
+  const clipHalfPlane = (polygon: number[], limit: number, side: number) => {
+    const clipped: number[] = [];
     for (let i = 0; i < polygon.length; i += 2) {
       const j = (i + 2) % polygon.length;
       const distA = (crossOffset(polygon[i], polygon[i + 1]) - limit) * side;
@@ -77,7 +80,7 @@ function addRidgeRoof(mesh, ring, baseY: number, roofShape: number, roofHeight: 
     const normalX = (axisY * slope) / slopeLength;
     const normalY = 1 / slopeLength;
     const normalZ = (axisX * slope) / slopeLength;
-    const stripVertices = [];
+    const stripVertices: number[] = [];
     for (let i = 0; i < strip.length; i += 2) {
       stripVertices.push(
         mesh.addVertex(
@@ -88,7 +91,7 @@ function addRidgeRoof(mesh, ring, baseY: number, roofShape: number, roofHeight: 
           normalX,
           normalY,
           normalZ,
-          ...color,
+          ...(color as Vec3),
           (strip[i] * axisX + strip[i + 1] * axisY) % 1000,
           crossOffset(strip[i], strip[i + 1]) % 1000,
         ),
@@ -122,8 +125,8 @@ function addRidgeRoof(mesh, ring, baseY: number, roofShape: number, roofHeight: 
         [strip[j], baseY, strip[j + 1]],
         [strip[j], baseY + riseB, strip[j + 1]],
         [strip[i], baseY + riseA, strip[i + 1]],
-      ].map((corner) => mesh.addVertex(corner[0], corner[1], -corner[2], 9, ...wallNormal, ...wallColor));
-      mesh.quad(...corners);
+      ].map((corner) => mesh.addVertex(corner[0], corner[1], -corner[2], 9, ...(wallNormal as Vec3), ...(wallColor as Vec3)));
+      mesh.quad(...(corners as QuadCorners));
     }
   }
 }
@@ -142,7 +145,7 @@ const onionDomeProfile = [
 ];
 
 /** купол луковичный, круглый или шатёр поверх контура */
-export function addDome(mesh, ring, baseY: number, roofShape: number, roofHeight: number, color, material: number, alpha = 255) {
+export function addDome(mesh: TileMeshBuilder, ring: number[], baseY: number, roofShape: number, roofHeight: number, color: number[], material: number, alpha = 255) {
   let centerX = 0;
   let centerY = 0;
   const cornerCount = ring.length / 2;
@@ -159,11 +162,11 @@ export function addDome(mesh, ring, baseY: number, roofShape: number, roofHeight
             [1, 0],
             [0.01, 1],
           ];
-  let prevRow;
+  let prevRow: number[] | undefined;
   profile.forEach(([radiusScale, heightScale], level) => {
     const below = profile[Math.max(0, level - 1)];
     const above = profile[Math.min(profile.length - 1, level + 1)];
-    const rowVertices = [];
+    const rowVertices: number[] = [];
     let meanRadius = 0;
     for (let i = 0; i < cornerCount; i++) {
       meanRadius += vectorLength(ring[i * 2] - centerX, ring[i * 2 + 1] - centerY) / cornerCount;
@@ -185,7 +188,7 @@ export function addDome(mesh, ring, baseY: number, roofShape: number, roofHeight
           ((offsetX / radius) * slopeUp) / slopeLength,
           -slopeRadial / slopeLength,
           ((-offsetY / radius) * slopeUp) / slopeLength,
-          ...color,
+          ...(color as Vec3),
           i,
           level,
           alpha,
@@ -202,7 +205,7 @@ export function addDome(mesh, ring, baseY: number, roofShape: number, roofHeight
 }
 
 /** случайные места на крыше вдали от краёв и соседей */
-function scatterRoofSpots(buildingIndex: number, rings, roofArea: number, wanted: number) {
+function scatterRoofSpots(buildingIndex: number, rings: number[][], roofArea: number, wanted: number) {
   const outline = rings[0];
   const spots: number[][] = [];
   let longest = 0;
@@ -245,11 +248,11 @@ function scatterRoofSpots(buildingIndex: number, rings, roofArea: number, wanted
   const buildings = workerCityState.workerCity.buildings;
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;
-  const tallNeighbours = [];
+  const tallNeighbours: number[][][] = [];
   if (!buildings.kid) {
     indexTallNeighbours();
   }
-  for (const neighbour of buildings.kid.get(buildingIndex) || []) {
+  for (const neighbour of buildings.kid!.get(buildingIndex) || []) {
     tallNeighbours.push(buildingRings(neighbour));
   }
   for (let placed = 0, attempt = 0; placed < wanted && attempt < wanted * 14; attempt++) {
@@ -281,8 +284,8 @@ function scatterRoofSpots(buildingIndex: number, rings, roofArea: number, wanted
 }
 
 /** места вдоль кромки крыши с отступом от края */
-function scatterEdgeRoofSpots(rings, taken: number[][]) {
-  const spots = [];
+function scatterEdgeRoofSpots(rings: number[][], taken: number[][]) {
+  const spots: number[][] = [];
   for (const ring of rings) {
     for (let i = 0; i < ring.length; i += 2) {
       const j = (i + 2) % ring.length;
@@ -312,7 +315,7 @@ function scatterEdgeRoofSpots(rings, taken: number[][]) {
 }
 
 /** расстояние до края внутри контура, снаружи минус один */
-const depthInsideRings = (rings, px: number, py: number) => {
+const depthInsideRings = (rings: number[][], px: number, py: number) => {
   let nearest = 1000000000;
   let inside = false;
   for (const ring of rings) {
@@ -332,7 +335,7 @@ const depthInsideRings = (rings, px: number, py: number) => {
 };
 
 /** ось и габариты контура по самой длинной стороне */
-export const ringOrientedBox = (ring) => {
+export const ringOrientedBox = (ring: number[]) => {
   let longest = 0;
   let axisX = 1;
   let axisY = 0;
@@ -400,15 +403,15 @@ export const facadeKindOf = (buildingIndex: number) => {
 /** сетка высоких частей зданий и поиск соседних по высоте */
 function indexTallNeighbours() {
   const buildings = workerCityState.workerCity.buildings;
-  const grid = new Map();
-  const neighbourIndex = (buildings.kid = new Map());
+  const grid = new Map<number, number[]>();
+  const neighbourIndex = (buildings.kid = new Map<number, number[]>());
   const cellKey = (x: number, y: number) => Math.floor(x / 60) * 4099 + Math.floor(y / 60);
   for (let i = 0; i < buildings.count; i++) {
     if (buildings.baseHeightQuarters[i] > 9) {
       const point = buildings.ring[buildings.firstRing[i]];
       const key = cellKey(buildings.pointX[point], buildings.pointY[point]);
       if (grid.has(key)) {
-        grid.get(key).push(i);
+        grid.get(key)!.push(i);
       } else {
         grid.set(key, [i]);
       }
@@ -426,7 +429,7 @@ function indexTallNeighbours() {
       minY = Math.min(minY, outline[i + 1]);
       maxY = Math.max(maxY, outline[i + 1]);
     }
-    const found = [];
+    const found: number[] = [];
     for (let gx = Math.floor(minX / 60) - 1; gx <= Math.floor(maxX / 60) + 1; gx++) {
       for (let gy = Math.floor(minY / 60) - 1; gy <= Math.floor(maxY / 60) + 1; gy++) {
         for (const other of grid.get(gx * 4099 + gy) || []) {
@@ -446,16 +449,16 @@ function indexTallNeighbours() {
 
 /** выбирает и строит крышу дома по стилю и форме */
 export function addBuildingRoof(
-  mesh,
-  roofRings,
+  mesh: TileMeshBuilder,
+  roofRings: number[][],
   buildingIndex: number,
-  footprintRings,
+  footprintRings: number[][],
   eaveY: number,
   originX: number,
   originY: number,
   roofItems: number[],
   dormerList: number[],
-  firewallEdges,
+  firewallEdges: Flag[][] | null | undefined,
   firewallColor: number[],
 ) {
   const buildings = workerCityState.workerCity.buildings;
@@ -474,7 +477,7 @@ export function addBuildingRoof(
   if (buildingsState.roofCapture) {
     buildingsState.roofCapture.push([roofRings, eaveY, color, material]);
   }
-  const localRings = footprintRings.map((ring) => {
+  const localRings = footprintRings.map((ring: number[]) => {
     const shifted = ring.slice();
     for (let i = 0; i < shifted.length; i += 2) {
       shifted[i] -= originX;
@@ -520,7 +523,7 @@ export function addBuildingRoof(
   if (((roofShape == 5 && style != 9) || roofShape == 7 || roofShape == 8) && roofRise > 0.2 && rectangularity > 0.8) {
     return addRidgeRoof(mesh, localRings[0], eaveY, roofShape, roofRise, color, material);
   }
-  const paths = localRings.map((ring) => toClipperPath(ring, 0, 0));
+  const paths = localRings.map((ring: number[]) => toClipperPath(ring, 0, 0));
   if (style == 9 && roofShape != 1 && !(buildings.flags[buildingIndex] & 1)) {
     return addCottageRoof(mesh, paths, localRings[0], buildingIndex, eaveY, roofItems);
   }
@@ -554,7 +557,7 @@ export function addBuildingRoof(
       [inset * 0.55, rise * 0.55],
       [inset, rise],
     ];
-    let topPaths = null;
+    let topPaths: Path[] | null = null;
     let prevRise = 0;
     let lowerPaths = paths;
     for (const [stepInset, stepRise] of profile) {
@@ -568,7 +571,7 @@ export function addBuildingRoof(
       topPaths = insetPaths;
     }
     for (const polygon of clipToPolygons(1, lowerPaths, [])) {
-      triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, eaveY + prevRise, -y, material, 0, 1, 0, ...color, x % 1000, y % 1000));
+      triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, eaveY + prevRise, -y, material, 0, 1, 0, ...(color as Vec3), x % 1000, y % 1000));
     }
     return;
   }
@@ -587,27 +590,27 @@ export function addBuildingRoof(
           const edgeLength = vectorLength(dx, dy) || 1;
           const normal = [-dy / edgeLength, 0, -dx / edgeLength];
           mesh.quad(
-            mesh.addVertex(end.X / clipperScale, eaveY - parapetDepth, -end.Y / clipperScale, 9, ...normal, ...parapetColor),
-            mesh.addVertex(start.X / clipperScale, eaveY - parapetDepth, -start.Y / clipperScale, 9, ...normal, ...parapetColor),
-            mesh.addVertex(start.X / clipperScale, eaveY, -start.Y / clipperScale, 9, ...normal, ...parapetColor),
-            mesh.addVertex(end.X / clipperScale, eaveY, -end.Y / clipperScale, 9, ...normal, ...parapetColor),
+            mesh.addVertex(end.X / clipperScale, eaveY - parapetDepth, -end.Y / clipperScale, 9, ...(normal as Vec3), ...(parapetColor as Vec3)),
+            mesh.addVertex(start.X / clipperScale, eaveY - parapetDepth, -start.Y / clipperScale, 9, ...(normal as Vec3), ...(parapetColor as Vec3)),
+            mesh.addVertex(start.X / clipperScale, eaveY, -start.Y / clipperScale, 9, ...(normal as Vec3), ...(parapetColor as Vec3)),
+            mesh.addVertex(end.X / clipperScale, eaveY, -end.Y / clipperScale, 9, ...(normal as Vec3), ...(parapetColor as Vec3)),
           );
         }
       }
       addRoofBand(mesh, paths, parapetPaths, eaveY, eaveY, parapetColor, 9);
       for (const polygon of clipToPolygons(1, parapetPaths, [])) {
         triangulatePolygon(mesh, polygon, (x: number, y: number) =>
-          mesh.addVertex(x, eaveY - parapetDepth, -y, material, 0, 1, 0, ...color, x % 1000, y % 1000),
+          mesh.addVertex(x, eaveY - parapetDepth, -y, material, 0, 1, 0, ...(color as Vec3), x % 1000, y % 1000),
         );
       }
-      if (style == 4 || style == 5) {
+      if ((style as number) == 4 || style == 5) {
         addFlatRoofDetails(mesh, footprintRings, buildingIndex, eaveY - parapetDepth, originX, originY);
       } else if (roofItems && facadeKind) {
         const penthousePaths =
           facadeKind == 7 &&
           roofArea > 260 &&
           hash01(buildingSeed(buildingIndex), 71) < 0.65 &&
-          (buildings.kid || indexTallNeighbours(), !buildings.kid.get(buildingIndex).length) &&
+          (buildings.kid || indexTallNeighbours(), !buildings.kid!.get(buildingIndex)!.length) &&
           offsetPaths(paths, -3.4, 0, 2).filter((path) => Math.abs(ClipperLib.Clipper.Area(path)) / clipperScale / clipperScale > 70);
         if (penthousePaths && penthousePaths.length) {
           const penthouseColor = [168, 166, 160];
@@ -622,16 +625,16 @@ export function addBuildingRoof(
               const edgeLength = vectorLength(dx, dy) || 1;
               const normal = [dy / edgeLength, 0, dx / edgeLength];
               mesh.quad(
-                mesh.addVertex(start.X / clipperScale, baseY, -start.Y / clipperScale, 9, ...normal, ...penthouseColor),
-                mesh.addVertex(end.X / clipperScale, baseY, -end.Y / clipperScale, 9, ...normal, ...penthouseColor),
-                mesh.addVertex(end.X / clipperScale, baseY + penthouseHeight, -end.Y / clipperScale, 9, ...normal, ...penthouseColor),
-                mesh.addVertex(start.X / clipperScale, baseY + penthouseHeight, -start.Y / clipperScale, 9, ...normal, ...penthouseColor),
+                mesh.addVertex(start.X / clipperScale, baseY, -start.Y / clipperScale, 9, ...(normal as Vec3), ...(penthouseColor as Vec3)),
+                mesh.addVertex(end.X / clipperScale, baseY, -end.Y / clipperScale, 9, ...(normal as Vec3), ...(penthouseColor as Vec3)),
+                mesh.addVertex(end.X / clipperScale, baseY + penthouseHeight, -end.Y / clipperScale, 9, ...(normal as Vec3), ...(penthouseColor as Vec3)),
+                mesh.addVertex(start.X / clipperScale, baseY + penthouseHeight, -start.Y / clipperScale, 9, ...(normal as Vec3), ...(penthouseColor as Vec3)),
               );
             }
           }
           for (const polygon of clipToPolygons(1, penthousePaths, [])) {
             triangulatePolygon(mesh, polygon, (x: number, y: number) =>
-              mesh.addVertex(x, baseY + penthouseHeight, -y, 4, 0, 1, 0, ...color, x % 1000, y % 1000),
+              mesh.addVertex(x, baseY + penthouseHeight, -y, 4, 0, 1, 0, ...(color as Vec3), x % 1000, y % 1000),
             );
           }
         } else {
@@ -657,13 +660,13 @@ export function addBuildingRoof(
   }
   for (const polygon of clipToPolygons(1, paths, [])) {
     triangulatePolygon(mesh, polygon, (x: number, y: number) =>
-      mesh.addVertex(x, eaveY, -y, material, 0, 1, 0, ...color, x % 1000, y % 1000, style < 2 || style == 6 ? 240 : 255),
+      mesh.addVertex(x, eaveY, -y, material, 0, 1, 0, ...(color as Vec3), x % 1000, y % 1000, style < 2 || style == 6 ? 240 : 255),
     );
   }
 }
 
 /** фонари, техблоки и вентиляция на плоской крыше */
-function addFlatRoofDetails(mesh, rings, buildingIndex: number, roofY: number, originX: number, originY: number) {
+function addFlatRoofDetails(mesh: TileMeshBuilder, rings: number[][], buildingIndex: number, roofY: number, originX: number, originY: number) {
   const buildings = workerCityState.workerCity.buildings;
   const style = buildings.style[buildingIndex];
   const metrics = ringMetrics(rings[0]);
@@ -673,7 +676,7 @@ function addFlatRoofDetails(mesh, rings, buildingIndex: number, roofY: number, o
   if (!buildings.kid) {
     indexTallNeighbours();
   }
-  const tallNeighbours = (buildings.kid.get(buildingIndex) || []).map(buildingRings);
+  const tallNeighbours = (buildings.kid!.get(buildingIndex) || []).map(buildingRings);
   const variant = pickStyleVariant(
     style,
     metrics,
@@ -698,7 +701,7 @@ function addFlatRoofDetails(mesh, rings, buildingIndex: number, roofY: number, o
         const sv = v + (halfWidth * j) / stepsV;
         const x = metrics.x + su * cos - sv * sin;
         const y = metrics.y + su * sin + sv * cos;
-        if (!isPointInRings(rings, x, y) || tallNeighbours.some((rings) => isPointInRings(rings, x, y))) {
+        if (!isPointInRings(rings, x, y) || tallNeighbours.some((rings: number[][]) => isPointInRings(rings, x, y))) {
           return false;
         }
       }
@@ -733,7 +736,7 @@ function addFlatRoofDetails(mesh, rings, buildingIndex: number, roofY: number, o
     for (let i = 0; i < 4; i++) {
       const start = corners[i];
       const end = corners[(i + 1) % 4];
-      glassData.push(
+      glassData!.push(
         start[0],
         -start[1],
         end[0],
@@ -800,7 +803,7 @@ function addFlatRoofDetails(mesh, rings, buildingIndex: number, roofY: number, o
 }
 
 /** двускатная или вальмовая крыша малого дома с фронтонами */
-function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number, chimneyList: number[]) {
+function addCottageRoof(mesh: TileMeshBuilder, paths: Path[], ring: number[], buildingIndex: number, eaveY: number, chimneyList: number[]) {
   const buildings = workerCityState.workerCity.buildings;
   const roll = hash01(buildingSeed(buildingIndex), 7);
   const metrics = ringMetrics(ring);
@@ -848,7 +851,7 @@ function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number,
         normal[0] * cos - normal[1] * sin,
         normal[2],
         -(normal[0] * sin + normal[1] * cos),
-        ...color,
+        ...(color as Vec3),
         texU,
         texV,
       );
@@ -859,8 +862,8 @@ function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number,
     const ridgeY = eaveY + rise;
     for (const side of [1, -1]) {
       const upNormal = [0, (side * slope) / slopeLength, 1 / slopeLength];
-      const downNormal = upNormal.map((c) => -c);
-      const addSlopeQuad = (a, b, c, d) => (side > 0 ? mesh.quad(a, b, c, d) : mesh.quad(b, a, d, c));
+      const downNormal = upNormal.map((c: number) => -c);
+      const addSlopeQuad = (a: number, b: number, c: number, d: number) => (side > 0 ? mesh.quad(a, b, c, d) : mesh.quad(b, a, d, c));
       addSlopeQuad(
         vertexAt(halfLength, side * halfWidth, lowY + thickness, 3, upNormal, roofColor, halfLength, 0),
         vertexAt(-halfLength, side * halfWidth, lowY + thickness, 3, upNormal, roofColor, -halfLength, 0),
@@ -881,7 +884,7 @@ function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number,
       );
       for (const end of [1, -1]) {
         const endNormal = [end, 0, 0];
-        ((a, b, c, d) => (end * side > 0 ? mesh.quad(a, b, c, d) : mesh.quad(b, a, d, c)))(
+        ((a: number, b: number, c: number, d: number) => (end * side > 0 ? mesh.quad(a, b, c, d) : mesh.quad(b, a, d, c)))(
           vertexAt(end * halfLength, 0, ridgeY - 0.08, 9, endNormal, trimColor),
           vertexAt(end * halfLength, side * halfWidth, lowY - 0.08, 9, endNormal, trimColor),
           vertexAt(end * halfLength, side * halfWidth, lowY + thickness, 9, endNormal, trimColor),
@@ -900,7 +903,7 @@ function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number,
           vertexAt(end * u, halfWidth * end, y + height, 9, normal, color),
           vertexAt(end * u, -halfWidth * end, y + height, 9, normal, color),
         ];
-        mesh.quad(...corners);
+        mesh.quad(...(corners as QuadCorners));
       };
       const apex = vertexAt(end * metrics.halfLength, 0, ridgeY, 9, normal, gableColor);
       mesh.quad(
@@ -942,10 +945,10 @@ function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number,
       }
       const normal = [dy / edgeLength, 0, dx / edgeLength];
       mesh.quad(
-        mesh.addVertex(start.X / clipperScale, y, -start.Y / clipperScale, 9, ...normal, ...trimColor),
-        mesh.addVertex(end.X / clipperScale, y, -end.Y / clipperScale, 9, ...normal, ...trimColor),
-        mesh.addVertex(end.X / clipperScale, y + 0.15, -end.Y / clipperScale, 9, ...normal, ...trimColor),
-        mesh.addVertex(start.X / clipperScale, y + 0.15, -start.Y / clipperScale, 9, ...normal, ...trimColor),
+        mesh.addVertex(start.X / clipperScale, y, -start.Y / clipperScale, 9, ...(normal as Vec3), ...(trimColor as Vec3)),
+        mesh.addVertex(end.X / clipperScale, y, -end.Y / clipperScale, 9, ...(normal as Vec3), ...(trimColor as Vec3)),
+        mesh.addVertex(end.X / clipperScale, y + 0.15, -end.Y / clipperScale, 9, ...(normal as Vec3), ...(trimColor as Vec3)),
+        mesh.addVertex(start.X / clipperScale, y + 0.15, -start.Y / clipperScale, 9, ...(normal as Vec3), ...(trimColor as Vec3)),
       );
     }
   }
@@ -962,7 +965,7 @@ function addCottageRoof(mesh, paths, ring, buildingIndex: number, eaveY: number,
     y += step * pitch;
   }
   for (const polygon of clipToPolygons(1, paths2, [])) {
-    triangulatePolygon(mesh, polygon, (x: number, y2: number) => mesh.addVertex(x, y, -y2, 3, 0, 1, 0, ...roofColor, x % 1000, y2 % 1000));
+    triangulatePolygon(mesh, polygon, (x: number, y2: number) => mesh.addVertex(x, y, -y2, 3, 0, 1, 0, ...(roofColor as Vec3), x % 1000, y2 % 1000));
   }
   if (chimneyList && metrics.area < 900 && paths2[0]) {
     const topPath = paths2[0];

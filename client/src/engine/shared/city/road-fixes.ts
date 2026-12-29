@@ -1,5 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { City } from './decode.ts';
+import type { Road } from './decode/roads-and-water.ts';
+import type { Flag } from '../math/scalar.ts';
+
+export type BridgeCeiling = NonNullable<ReturnType<typeof buildBridgeCeiling>>;
+
+type RoadStartTest = (road: Road, x: number, y: number) => boolean;
 
 const extraBridgeDecks = [
   [190.6, 81.2, 209.7, 79.9, 13.9, 0, 0.8, 0],
@@ -28,7 +34,7 @@ export const isOnExtraDeck = (x: number, y: number, margin: number) =>
     return along > -2 && along < deckLength + 2 && Math.abs(across) < width / 2 + margin;
   });
 
-const roadBulges = [
+const roadBulges: [startX: number, startY: number, bulges: number[][]][] = [
   [
     -672.5,
     -172.3,
@@ -41,7 +47,7 @@ const roadBulges = [
 ];
 
 /** вставляет в дороги точки боковых отгибов */
-function applyRoadBulges(city) {
+function applyRoadBulges(city: City) {
   for (const [startX, startY, bulges] of roadBulges) {
     for (const road of city.roads) {
       if (
@@ -52,7 +58,7 @@ function applyRoadBulges(city) {
         road.roadClass == 3
       ) {
         const points = road.points;
-        const bentPoints = [];
+        const bentPoints: number[] = [];
         for (let i = 0; i < points.length; i += 2) {
           bentPoints.push(points[i], points[i + 1]);
           if (i + 3 < points.length) {
@@ -92,17 +98,17 @@ const ceilingNearSegment = (halfWidth: number, startX: number, startY: number, d
   return deckZ + CLEARANCE_SLOPE * vectorLength(beyondEnds, Math.max(0, across - halfWidth)) + 3 * Math.max(0, z - deckZ - 0.7);
 };
 
-const isLowBridgeRoad = (road) =>
-  road.isBridge && road.isOverWater && !road.own && ((road.roadClass < 5 && road.roadClass > 0) || road.wide) && !(road.peakHeight > 2.7);
+const isLowBridgeRoad = (road: Road) =>
+  road.isBridge && road.isOverWater && !road.own && ((road.roadClass < 5 && road.roadClass > 0) || road.wide) && !(road.peakHeight! > 2.7);
 
 const CEILING_CELL = 20;
 
 const cellKey = (cellX: number, cellY: number) => cellX * 8192 + cellY;
 
 /** строит функцию ограничения высоты возле низких мостов */
-export function buildBridgeCeiling(roads) {
-  let grid = null;
-  const addRoad = (road, onlyExisting?) => {
+export function buildBridgeCeiling(roads: Road[]) {
+  let grid = null as Map<number, number[][]> | null;
+  const addRoad = (road: Road, onlyExisting?: number) => {
     const points = road.points;
     const reach = road.w / 2 + 7;
     for (let i = 0; i < points.length - 2; i += 2) {
@@ -110,16 +116,16 @@ export function buildBridgeCeiling(roads) {
       const maxCellX = Math.floor((Math.max(points[i], points[i + 2]) + reach) / CEILING_CELL);
       const minCellY = Math.floor((Math.min(points[i + 1], points[i + 3]) - reach) / CEILING_CELL);
       const maxCellY = Math.floor((Math.max(points[i + 1], points[i + 3]) + reach) / CEILING_CELL);
-      let segment = null;
+      let segment: number[] | null = null;
       for (let cellX = minCellX; cellX <= maxCellX; cellX++) {
         for (let cellY = minCellY; cellY <= maxCellY; cellY++) {
           const key = cellKey(cellX, cellY);
-          let cell = grid.get(key);
+          let cell = grid!.get(key);
           if (!cell) {
             if (onlyExisting) {
               continue;
             }
-            grid.set(key, (cell = []));
+            grid!.set(key, (cell = []));
           }
           cell.push(
             segment ||
@@ -151,7 +157,7 @@ export function buildBridgeCeiling(roads) {
   for (const road of roads) {
     if (!road.isBridge && road.roadClass > 0 && road.roadClass < 5 && !road.own) {
       const points = road.points;
-      let touches = 0;
+      let touches: Flag = 0;
       for (let i = 0; i < points.length && !touches; i += 2) {
         touches = grid.has(cellKey(Math.floor(points[i] / CEILING_CELL), Math.floor(points[i + 1] / CEILING_CELL)));
       }
@@ -165,7 +171,7 @@ export function buildBridgeCeiling(roads) {
     let limited = z;
     if (cell) {
       for (let i = 0; i < cell.length; i++) {
-        const segment = cell[i];
+        const segment: number[] | null = cell[i];
         const ceiling = ceilingNearSegment(segment[0], segment[1], segment[2], segment[3], segment[4], segment[5], segment[6], x, y, z);
         if (ceiling < limited) {
           limited = ceiling;
@@ -176,7 +182,7 @@ export function buildBridgeCeiling(roads) {
   };
 }
 
-const roadHeightOverrides = [
+const roadHeightOverrides: [startX: number, startY: number, heights: number[], endY?: number][] = [
   [1892, 1487.3, [5.6, 5.4, 5.1, 4.9, 4.7, 4.5, 4.4, 4.3, 4.2, 4.2]],
   [1906.8, 1604.8, [4.2, 4.2], 1616.8],
   [1906.8, 1616.8, [4.2, 4]],
@@ -194,7 +200,7 @@ const roadHeightOverrides = [
   [1916.5, 1609.5, [0, 0, 0]],
 ];
 
-const roadCurbOverrides = [
+const roadCurbOverrides: [startX: number, startY: number, pointCount: number, curbs: number[][]][] = [
   [1910.25, 1645, 0, [[-1, 1.55, 11]]],
   [
     1910.25,
@@ -219,7 +225,7 @@ const roadCurbOverrides = [
   ],
 ];
 
-function applyCurbOverrides(road, startsAt) {
+function applyCurbOverrides(road: Road, startsAt: RoadStartTest) {
   for (let i = 0; i < roadCurbOverrides.length; i++) {
     const override = roadCurbOverrides[i];
     const expectedCount = override[2];
@@ -231,14 +237,14 @@ function applyCurbOverrides(road, startsAt) {
 }
 
 /** назначает дороге высоты из таблицы */
-function applyHeightOverrides(road, startsAt) {
+function applyHeightOverrides(road: Road, startsAt: RoadStartTest) {
   for (let i = 0; i < roadHeightOverrides.length; i++) {
     const override = roadHeightOverrides[i];
-    const heights = override[2];
+    const heights: number[] = override[2];
     const endY = override[3];
     if (startsAt(road, override[0], override[1]) && (!endY || Math.abs(road.points[road.points.length - 1] - endY) < 0.6)) {
       if (heights.length == 6 && road.points.length == 10) {
-        const points = [...road.points];
+        const points: number[] = [...road.points];
         points.splice(8, 0, 2009.6, 1600.2);
         road.points = new Float32Array(points);
       }
@@ -257,8 +263,8 @@ function applyHeightOverrides(road, startsAt) {
 }
 
 /** ручные высоты, бордюры и новые участки дорог */
-function applyManualRoadFixes(city) {
-  const startsAt = (road, x: number, y: number) => Math.abs(road.points[0] - x) < 0.6 && Math.abs(road.points[1] - y) < 0.6;
+function applyManualRoadFixes(city: City) {
+  const startsAt = (road: Road, x: number, y: number) => Math.abs(road.points[0] - x) < 0.6 && Math.abs(road.points[1] - y) < 0.6;
   for (let i = 0; i < city.roads.length; i++) {
     const road = city.roads[i];
     if (road.roadClass == 1 || road.roadClass == 6) {
@@ -275,9 +281,9 @@ function applyManualRoadFixes(city) {
       [0, 1, false],
       [1, 2, true],
       [2, 13, false],
-    ]) {
+    ] as [from: number, to: number, isBridge: boolean][]) {
       const points = [];
-      const heights = [];
+      const heights: number[] = [];
       for (let i = fromIndex; i <= toIndex; i++) {
         points.push(rampPoints[i * 3], rampPoints[i * 3 + 1]);
         heights.push(rampPoints[i * 3 + 2] - 0.03);
@@ -319,7 +325,7 @@ function applyManualRoadFixes(city) {
 }
 
 /** все правки дорог, высот мостов и кромок воды */
-export function fixRoadsAndWater(city) {
+export function fixRoadsAndWater(city: City) {
   applyRoadBulges(city);
   applyManualRoadFixes(city);
   for (const road of city.roads) {
@@ -353,10 +359,10 @@ export function fixRoadsAndWater(city) {
       wide: 1,
     }),
   );
-  const jointHeights = new Map();
-  const raisedEndKeys = (road) =>
-    [0, road.z.length - 1]
-      .filter((end) => road.z[end] > 1)
+  const jointHeights = new Map<number, number>();
+  const raisedEndKeys = (road: Road) =>
+    [0, road.z!.length - 1]
+      .filter((end) => road.z![end] > 1)
       .map((end) => Math.round(road.points[end * 2] * 4) * 200000 + Math.round(road.points[end * 2 + 1] * 4));
   const bridges = city.roads.filter((road) => road.z && road.isBridge && road.roadClass != 6);
   for (const road of city.roads) {
@@ -373,7 +379,7 @@ export function fixRoadsAndWater(city) {
   for (let pass = 0; pass < 4; pass++) {
     for (const road of bridges) {
       for (const key of raisedEndKeys(road)) {
-        const highest = Math.max(road.peakHeight, jointHeights.get(key) || 0);
+        const highest = Math.max(road.peakHeight!, jointHeights.get(key) || 0);
         jointHeights.set(key, highest);
         road.peakHeight = highest;
       }
@@ -381,10 +387,10 @@ export function fixRoadsAndWater(city) {
   }
   {
     const ceiling = buildBridgeCeiling(city.roads);
-    const updates = [];
+    const updates: [Road, Float32Array][] = [];
     for (const road of city.roads) {
       if (road.z && isLowBridgeRoad(road)) {
-        updates.push([road, road.z.map((z: number, i: number) => ceiling(road.points[i * 2], road.points[i * 2 + 1], z))]);
+        updates.push([road, road.z.map((z: number, i: number) => ceiling!(road.points[i * 2], road.points[i * 2 + 1], z))]);
       }
     }
     for (const [road, heights] of updates) {

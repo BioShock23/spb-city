@@ -1,9 +1,37 @@
-// @ts-nocheck
 import { vectorLength } from '../../math/vector-length.ts';
+import type { Color, MeshBuilder } from '../../geometry/mesh-builder.ts';
+import type { Flag } from '../../math/scalar.ts';
+import type { Vec3 } from '../../math/vec3.ts';
+
+/** чем статуя отличается от обычной стоящей фигуры */
+export interface StatueOptions {
+  isLowDetail?: Flag;
+  pose?: string;
+  arm?: Flag | 'up';
+  arm2?: Flag | 'up';
+  beard?: Flag;
+  wreath?: Flag;
+  wing?: Flag;
+  ball?: Flag;
+  cloak?: Flag;
+  cloth?: Flag;
+  robe?: Flag;
+  nude?: Flag;
+  seat?: Flag;
+  step?: Flag;
+  stride?: Flag;
+  isAtlant?: Flag;
+  saddle?: Flag;
+  tack?: Flag;
+  /** куда тянутся поводья */
+  rein?: number[];
+}
+
+export type FigureKit = ReturnType<typeof createFigureKit>;
 
 const statueMaterialCode = (material: number) => (material == 23 || material == 35 ? 35 : 34);
 
-export const withPlacement = (builder, x: number, y: number, turn: number, build) => {
+export const withPlacement = (builder: MeshBuilder, x: number, y: number, turn: number, build: () => void) => {
   const saved = [builder.originX, builder.originY, builder.a, builder.cosAngle, builder.sinAngle];
   const worldPoint = builder.w(x, y);
   builder.originX = worldPoint[0];
@@ -17,9 +45,9 @@ export const withPlacement = (builder, x: number, y: number, turn: number, build
 };
 
 /** перо крыла: двусторонняя лопасть */
-export const addFeather = (builder, base: number[], tip: number[], width: number, normal: number[], color: number, material: number[], spread = 2) => {
+export const addFeather = (builder: MeshBuilder, base: number[], tip: number[], width: number, normal: number[], color: number, material: number[], spread = 2) => {
   const axis = [0, 1, 2].map((i) => tip[i] - base[i]);
-  const featherLength = vectorLength(...axis) || 1;
+  const featherLength = vectorLength(...(axis as Vec3)) || 1;
   const direction = axis.map((component) => component / featherLength);
   const side = [
     direction[1] * normal[2] - direction[2] * normal[1],
@@ -33,7 +61,7 @@ export const addFeather = (builder, base: number[], tip: number[], width: number
     for (const facing of [1, -1]) {
       const faceNormal = [0, 1, 2].map((i) => facing * (normal[i] + side[i] * face * 0.55));
       const vertices = outline.map(([along, across, lift], i) =>
-        builder.addVertex(along, across + 0, lift, ...faceNormal, color, material, i == 1 || i == 2 ? spread * 0.5 : 0, i),
+        builder.addVertex(along, across + 0, lift, ...(faceNormal as Vec3), color, material, i == 1 || i == 2 ? spread * 0.5 : 0, i),
       );
       for (const [a, b, c] of [
         [0, 1, 4],
@@ -51,7 +79,7 @@ export const addFeather = (builder, base: number[], tip: number[], width: number
 };
 
 /** крыло из трёх рядов перьев и кости */
-export const addWing = (builder, root, side: number, span: number, raise: number, color: number, material: number[], isLow: number) => {
+export const addWing = (builder: MeshBuilder, root: number[], side: number, span: number, raise: number, color: number, material: number[], isLow?: Flag) => {
   const _unused = [-0.35, 0.1, side * 0 - 0];
   const featherCount = isLow ? 6 : 11;
   const spinePoint = (t: number) => [
@@ -60,7 +88,7 @@ export const addWing = (builder, root, side: number, span: number, raise: number
     root[2] + side * span * (0.12 + 0.68 * t),
   ];
   const rawNormal = [-0.8, 0.1, side * -0.55].map((component) => component);
-  const normalLength = vectorLength(...rawNormal);
+  const normalLength = vectorLength(...(rawNormal as Vec3));
   const normal = rawNormal.map((component) => component / normalLength);
   for (const [lengthScale, featherWidth, layer, count] of isLow
     ? [[1, 0.16, 0, featherCount]]
@@ -106,20 +134,20 @@ export const addWing = (builder, root, side: number, span: number, raise: number
 };
 
 /** построители трубы и шара в масштабе фигуры */
-export const createFigureKit = (builder, baseY: number, scale: number, color: number, material: number[], isLow?) => {
+export const createFigureKit = (builder: MeshBuilder, baseY: number, scale: number, color: number, material: number[], isLow?: Flag) => {
   const armorMaterial = statueMaterialCode(color);
-  const scaleRings = (rings) => rings.map(([x, y, z, rx, rz]) => [x * scale, baseY + y * scale, z * scale, rx * scale, (rz ?? rx) * scale]);
+  const scaleRings = (rings: number[][]) => rings.map(([x, y, z, rx, rz]) => [x * scale, baseY + y * scale, z * scale, rx * scale, (rz ?? rx) * scale]);
   return {
     armorMaterial,
     scaleRings,
-    addTube: (rings, segments = 8, subdivisions = 2, partColor = color, uvMode) =>
+    addTube: (rings: number[][], segments = 8, subdivisions = 2, partColor = color, uvMode?: number) =>
       builder.tube(scaleRings(rings), partColor, material, {
         segments: isLow ? Math.max(5, (segments * 0.62) | 0) : segments,
         sub: isLow ? 1 : subdivisions,
         uRepeats: uvMode,
       }),
     addBall: (x: number, y: number, z: number, radiusX: number, radiusY: number, radiusZ: number, segments = 8) => {
-      const profile = [];
+      const profile: number[][] = [];
       const stacks = isLow ? 4 : 6;
       if (isLow) {
         segments = 6;
@@ -138,7 +166,7 @@ export const createFigureKit = (builder, baseY: number, scale: number, color: nu
 };
 
 /** шея, голова, нос, волосы, борода и венок */
-export const addHead = (kit, color: number[], options, offsetY = 0, offsetX = 0) => {
+export const addHead = (kit: FigureKit, color: number[], options: StatueOptions, offsetY = 0, offsetX = 0) => {
   const { addTube: tube, addBall: ball, armorMaterial } = kit;
   tube(
     [
@@ -214,4 +242,4 @@ export const addHead = (kit, color: number[], options, offsetY = 0, offsetX = 0)
   }
 };
 
-export const isLowDetail = (options, height: number) => options.isLowDetail ?? (height > 12 ? 1 : 0);
+export const isLowDetail = (options: StatueOptions, height: number) => options.isLowDetail ?? (height > 12 ? 1 : 0);

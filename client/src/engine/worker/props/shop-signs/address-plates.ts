@@ -29,7 +29,7 @@ const groupAddressWalls = (walls) => {
 };
 
 /** стена дома, которая смотрит на улицу из его адреса */
-const findAddressWall = (tile, streetIndex, candidates) => {
+const findAddressWall = (tile: number, streetIndex: number, candidates) => {
   let bestDistance = 34;
   let bestWall = null;
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {

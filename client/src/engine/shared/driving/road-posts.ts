@@ -1,10 +1,31 @@
-// @ts-nocheck
+/** место под столб или знак: что ставим, где, высота, поворот, фаза светофора */
+export interface PostSite {
+  key: string;
+  x: number;
+  y: number;
+  height: number;
+  yaw: number;
+  phase: number;
+}
+
+/** столб со всеми местами, куда его можно сдвинуть */
+export interface PostGroup extends PostSite {
+  options: PostSite[];
+}
+
+/** есть ли точка на тротуаре тайла; span: свободная ширина перехода между бортами */
+export interface SidewalkTest {
+  (east: number, north: number): boolean;
+  span(x: number, y: number, dx: number, dy: number, pad: number, half: number, size: number): number[];
+}
+
+
 // The final raised sidewalk is the positive evidence for a pole. Road
 // centreline buffers alone miss the asphalt left after corner rounding,
 // island removal, merging junction arms and cutting out water.
 export function roadPosts() {
-  function sidewalk(p,indices,scale: number) {
-    const triangles=[],edges=new Map();
+  function sidewalk(p: ArrayLike<number>,indices: ArrayLike<number>,scale: number): SidewalkTest {
+    const triangles: number[]=[],edges=new Map<number,number[]>();
     // Shared triangle edges are interior. Keep the actual outer, hole and
     // tile boundaries after the worker's 5 cm quantization.
     function edge(a: number,b: number) {
@@ -62,7 +83,7 @@ export function roadPosts() {
 
   // All tiles see the same nominal sites in the overlap. Resolve conflicting
   // sites by world coordinates, not by the order in which a tile is loaded.
-  function radius(a,b) {
+  function radius(a: PostSite,b: PostSite) {
     if (a.key!==b.key) {
       if ((a.key==='road_oneWay' && b.key==='road_noEntry') ||
           (a.key==='road_noEntry' && b.key==='road_oneWay')) return 6;
@@ -78,10 +99,10 @@ export function roadPosts() {
     if (key==='crossingSign') return 2;
     return key==='road_oneWay' ? 4 : 3;
   }
-  function select(sites,owns,allowed,place) {
+  function select(sites: PostGroup[],owns: (x: number, y: number) => boolean,allowed: (site: PostSite) => unknown,place: (site: PostSite) => void) {
     sites.sort((a,b)=>rank(a.key)-rank(b.key) || a.x-b.x || a.y-b.y || a.yaw-b.yaw ||
       (a.key<b.key ? -1 : a.key>b.key ? 1 : 0));
-    const reserved=[];
+    const reserved: PostSite[]=[];
     for (const group of sites) {
       // The first geometrically viable site selects exactly one tile.
       // Reserve all possible placements of higher-priority neighbours

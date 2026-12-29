@@ -1,4 +1,35 @@
-// @ts-nocheck
+/** коэффициенты Magic Formula */
+interface TireCurve {
+  B: number;
+  C: number;
+  E: number;
+}
+
+interface TireParams extends Partial<TireCurve> {
+  loadSensN?: number;
+  loadSensRefFz?: number;
+  alphaPeak?: number;
+  pneumTrail0?: number;
+  camber?: number;
+  lateral?: TireCurve;
+  longitudinal?: TireCurve;
+  isRear?: boolean;
+  driftBias?: number;
+}
+
+interface TireOptions {
+  mu?: number;
+  lateralB?: number;
+  lateralC?: number;
+  lateralE?: number;
+  longB?: number;
+  longC?: number;
+  longE?: number;
+  isRear?: boolean;
+  driftBias?: number;
+}
+
+
 /**
  * TIRE — Modelo de pneu Pacejka simplificado (Magic Formula)
  *
@@ -126,7 +157,7 @@ export const KAPPA_PEAK = 0.10;    // 10%
  * @param {object} params { loadSensN?, loadSensRefFz? }
  * @returns {number} D (N) — força máxima disponível neste eixo
  */
-export function effectiveD(mu: number, N: number, params = {}) {
+export function effectiveD(mu: number, N: number, params: TireParams = {}) {
   if (N <= 0) return 0;
   const n = params.loadSensN ?? 0.85;
   if (n >= 0.999 && n <= 1.001) return mu * N;   // fast path linear
@@ -156,7 +187,7 @@ export function effectiveD(mu: number, N: number, params = {}) {
  * @param {object} params     { alphaPeak?, pneumTrail0? }
  * @returns {number} trail (m), com sinal do slip angle
  */
-export function pneumaticTrail(slipAngle: number, params = {}) {
+export function pneumaticTrail(slipAngle: number, params: TireParams = {}) {
   const alphaPeak = params.alphaPeak ?? ALPHA_PEAK;
   const t0 = params.pneumTrail0 ?? 0.040;        // m
   const a = Math.abs(slipAngle);
@@ -198,7 +229,7 @@ export function camberFactor(camberRad: number) {
  * @param {object} params     { B, C, E, camber? } opcional
  * @returns {number} força lateral (N) — sinal oposto ao slipAngle
  */
-export function pacejkaLateral(slipAngle: number, mu: number, N: number, params = {}) {
+export function pacejkaLateral(slipAngle: number, mu: number, N: number, params: TireParams = {}) {
   if (N <= 0) return 0;
   const B = params.B ?? DEFAULT_PACEJKA_LATERAL.B;
   const C = params.C ?? DEFAULT_PACEJKA_LATERAL.C;
@@ -225,7 +256,7 @@ export function pacejkaLateral(slipAngle: number, mu: number, N: number, params 
  * @param {object} params     { B, C, E } opcional
  * @returns {number} força longitudinal (N)
  */
-export function pacejkaLongitudinal(slipRatio: number, mu: number, N: number, params = {}) {
+export function pacejkaLongitudinal(slipRatio: number, mu: number, N: number, params: TireParams = {}) {
   if (N <= 0) return 0;
   const B = params.B ?? DEFAULT_PACEJKA_LONGITUDINAL.B;
   const C = params.C ?? DEFAULT_PACEJKA_LONGITUDINAL.C;
@@ -262,7 +293,7 @@ export function pacejkaLongitudinal(slipRatio: number, mu: number, N: number, pa
  *     (default 0.4 = 40% de viés pra longitudinal sob power-on)
  * @returns {{Fx: number, Fy: number}}
  */
-export function combinedSlipForces(slipAngle: number, slipRatio: number, mu: number, N: number, params = {}) {
+export function combinedSlipForces(slipAngle: number, slipRatio: number, mu: number, N: number, params: TireParams = {}) {
   if (N <= 0) return { Fx: 0, Fy: 0 };
 
   // Auto-routing dos params de Pacejka lateral por eixo:
@@ -338,7 +369,12 @@ export function combinedSlipForces(slipAngle: number, slipRatio: number, mu: num
 // ---------------------------------------------------------------
 
 export class Tire {
-  constructor(opts = {}) {
+  declare mu: number;
+  declare lateral: TireCurve;
+  declare longitudinal: TireCurve;
+  declare isRear: boolean;
+  declare driftBias: number;
+  constructor(opts: TireOptions = {}) {
     this.mu = opts.mu ?? 1.0;
     this.lateral = {
       B: opts.lateralB ?? DEFAULT_PACEJKA_LATERAL.B,
@@ -355,7 +391,7 @@ export class Tire {
     this.driftBias = opts.driftBias ?? 0.5;
   }
 
-  computeForces(slipAngle: number, slipRatio: number, N: number, muOverride = null) {
+  computeForces(slipAngle: number, slipRatio: number, N: number, muOverride: number | null = null) {
     const mu = muOverride ?? this.mu;
     return combinedSlipForces(slipAngle, slipRatio, mu, N, {
       lateral: this.lateral,

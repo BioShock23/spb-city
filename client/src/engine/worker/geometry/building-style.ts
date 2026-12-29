@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { hash01 } from '../../shared/city/grid.ts';
 import { isSleepingDistrict } from '../tiles/district-helpers.ts';
 import { workerCityState } from '../tiles/worker-city.ts';

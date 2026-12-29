@@ -1,9 +1,13 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { Vec3 } from '../math/vec3.ts';
+import type { Color, MeshBuilder } from './mesh-builder.ts';
+
+/** надпись: текст, середина низа, направление строки и наружу, высота букв, материал, цвет */
+type InscriptionArgs = [text: string, origin: Vec3, direction: Vec3, outward: Vec3, letterHeight: number, material: number, color: Color];
 
 const DEG_LETTERING = Math.PI / 180;
 
-const LETTER_STROKES = {
+const LETTER_STROKES: Record<string, string> = {
   А: '0026 2640 1232',
   Б: '000646 00403303',
   В: '00063634 033341403000',
@@ -42,7 +46,7 @@ const LETTER_STROKES = {
   7: '06464310',
 };
 
-export function addInscription(builder, ...args) {
+export function addInscription(builder: MeshBuilder, ...args: InscriptionArgs) {
   const indices = builder.indices;
   const previousAll = indices.all;
   if (!indices.farIndices || indices.isMuted) {
@@ -59,7 +63,7 @@ export function addInscription(builder, ...args) {
 }
 
 /** строит надпись из плоских штрихов на стене */
-function addLetterStrokes(builder, text, origin, direction, outward, letterHeight, material, color) {
+function addLetterStrokes(builder: MeshBuilder, text: string, origin: Vec3, direction: Vec3, outward: Vec3, letterHeight: number, material: number, color: Color) {
   const letterWidth = letterHeight * 0.56;
   const advance = letterWidth * 1.42;
   const stroke = letterHeight * 0.075;

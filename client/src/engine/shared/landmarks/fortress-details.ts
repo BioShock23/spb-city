@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { addFlatPolygon } from '../geometry/relief-primitives.ts';
+import type { Color, MeshBuilder } from '../geometry/mesh-builder.ts';
 
 export const { PI, cos, sin, hypot, atan2, round, max } = Math;
 
 /** выдавливает контур по глубине между двумя плоскостями */
-export const extrudeOutline = (builder, outline, backZ: number, frontZ: number, color: number[], material = 15) => {
+export const extrudeOutline = (builder: MeshBuilder, outline: number[][], backZ: number, frontZ: number, color: Color, material = 15) => {
   addFlatPolygon(builder, outline, frontZ, color, material);
   const backVertices = outline.map(([x, y]) => builder.addVertex(x, y, backZ, 0, 0, -1, material, color, x, y));
   for (let i = 1; i < backVertices.length - 1; i++) {

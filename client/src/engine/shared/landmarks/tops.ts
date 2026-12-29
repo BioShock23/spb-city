@@ -1,4 +1,16 @@
-// @ts-nocheck
+/** сетка памятника: вершины по четыре числа, вторая ось вверх, и тройки вершин */
+interface SolidMesh {
+  positions: ArrayLike<number>;
+  indices: ArrayLike<number>;
+}
+
+/** высоты по клеткам в виде, в котором их пересылает воркер */
+export interface PackedTops {
+  keys: Float64Array;
+  heights: Float32Array;
+}
+
+
 const CELL = 4;
 const ROW = 65536;
 const HALF = ROW / 2;
@@ -9,7 +21,7 @@ const keyAt = (x: number, y: number) => (Math.floor(y / CELL) + HALF) * ROW + Ma
 
 /** верх памятников по клеткам четыре на четыре метра: собирает воркер, пока треугольники ещё у него */
 export function createTopsCollector() {
-  const tops = new Map();
+  const tops = new Map<number, number>();
   const mark = (x: number, height: number, z: number) => {
     const key = keyAt(x, -z);
     if (height > (tops.get(key) ?? LOWEST)) {
@@ -18,7 +30,7 @@ export function createTopsCollector() {
   };
   return {
     /** p: вершины по четыре числа, вторая ось вверх, i: тройки вершин */
-    add({ positions: points, indices }) {
+    add({ positions: points, indices }: SolidMesh) {
       for (let at = 0; at < indices.length; at += 3) {
         const [a, b, c] = [indices[at] * 4, indices[at + 1] * 4, indices[at + 2] * 4];
         const [ax, ay, az] = [points[a], points[a + 1], points[a + 2]];
@@ -43,10 +55,10 @@ export function createTopsCollector() {
 }
 
 export function createLandmarkTops() {
-  const tops = new Map();
+  const tops = new Map<number, number>();
   return {
-    add({ keys, heights }) {
-      keys.forEach((key, index: number) => tops.set(key, Math.max(heights[index], tops.get(key) ?? 0)));
+    add({ keys, heights }: PackedTops) {
+      keys.forEach((key: number, index: number) => tops.set(key, Math.max(heights[index], tops.get(key) ?? 0)));
     },
     /** верх памятника в точке или -1, если его здесь нет */
     at: (x: number, y: number) => tops.get(keyAt(x, y)) ?? -1,

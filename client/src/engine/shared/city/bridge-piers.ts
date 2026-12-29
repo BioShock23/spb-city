@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { City } from './decode.ts';
+import type { Road } from './decode/roads-and-water.ts';
 
 const BRIDGE_PIER_EXCLUSIONS = [
   [-5856.5, -2175.5, 306],
@@ -9,10 +10,10 @@ const BRIDGE_PIER_EXCLUSIONS = [
   [4856, 397, 62, 1],
 ];
 
-export const isPierExcluded = (road, x: number, y: number) =>
+export const isPierExcluded = (road: Road, x: number, y: number) =>
   BRIDGE_PIER_EXCLUSIONS.some((zone) => (zone[3] || road.roadClass == 0) && vectorLength(x - zone[0], y - zone[1]) < zone[2]);
 
-export const isTroitskyBridge = (city, road) => {
+export const isTroitskyBridge = (city: City, road: Road) => {
   if (!road.isBridge) {
     return false;
   }

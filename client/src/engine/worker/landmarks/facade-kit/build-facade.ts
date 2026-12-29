@@ -1,10 +1,47 @@
-// @ts-nocheck
 import { addBalustrade, addColumn, addPediment, addWindow, trimWhite } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { Color, MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+
+/** ряд окон: украшение t фронтон, a лучок, x через один, b полка, k замковый камень, s без подоконника */
+export type FloorRow = [y: number, width: number, height: number, archRise?: number, ornament?: string | number];
+
+/** пояс вдоль стены */
+export type FacadeBelt = [y: number, height: number, depth: number, color?: Color, faces?: number];
+
+/** описание фасада */
+export interface FacadeSpec {
+  wallHeight: number;
+  wallColor: Color;
+  depth?: number;
+  bayWidth?: number;
+  /** цвет наличников и поясов */
+  w?: Color;
+  floorRows?: FloorRow[];
+  belt?: FacadeBelt[];
+  startMargin?: number;
+  endMargin?: number;
+  /** какие окна пропустить */
+  skip?: (offset: number, bayIndex: number, bayCount: number) => unknown;
+  /** скат до конька на высоте z, a и b: крайние точки конька */
+  slope?: { z: number; roofColor?: Color; a?: number[]; b?: number[] };
+  /** глубина дома за фасадом */
+  back?: number;
+  roof?: Color;
+  plinth?: [height: number, color: Color];
+  windowSegments?: number;
+  windowFrameWidth?: number;
+  uv?: number[];
+  cols?: [from: number, to: number, y: number, height: number, radius: number, spacing: number];
+  cap?: Color;
+  hasBalustrade?: number | boolean;
+}
+
+/** готовый фасад: go ставит построитель в точку вдоль стены, at: середины окон */
+export type Facade = ReturnType<typeof buildFacade>;
 
 /** фасад вдоль ломаной: этажи, окна, пояса, крыша, колонны */
-export function buildFacade(builder, line, spec) {
+export function buildFacade(builder: MeshBuilder, line: number[][], spec: FacadeSpec) {
   const {
     wallHeight,
     depth = 0.4,
@@ -35,7 +72,7 @@ export function buildFacade(builder, line, spec) {
       const miterScale = 2 / (normalX * normalX + normalY * normalY);
       return [point[0] + normalX * miterScale * offset, point[1] + normalY * miterScale * offset];
     });
-  const addStrip = (innerOffset: number, outerOffset: number, bottom: number, topY: number, color, material = 15, faces = 3) => {
+  const addStrip = (innerOffset: number, outerOffset: number, bottom: number, topY: number, color: Color, material = 15, faces = 3) => {
     builder.at(0, 0, 0);
     const innerLine = offsetLine(innerOffset);
     const outerLine = offsetLine(outerOffset);
@@ -80,7 +117,7 @@ export function buildFacade(builder, line, spec) {
           endVertex(innerLine[index], topY),
         ];
         if (sign < 0) {
-          builder.addQuad(...corners);
+          builder.addQuad(...(corners as [number, number, number, number]));
         } else {
           builder.addQuad(corners[1], corners[0], corners[3], corners[2]);
         }
@@ -102,7 +139,7 @@ export function buildFacade(builder, line, spec) {
   };
   if (spec.slope) {
     addStrip(-0.5, depth, 0, wallHeight, wallColor, 15, 1);
-    const backLine = offsetLine(-spec.back);
+    const backLine = offsetLine(-spec.back!);
     const eaveLine = offsetLine(-0.4);
     const { z: ridgeZ, roofColor = [126, 122, 118] } = spec.slope;
     const eaveZ = wallHeight - 0.4;
@@ -137,7 +174,7 @@ export function buildFacade(builder, line, spec) {
         gableVertex(backLine[index], ridgeZ),
       ];
       if (sign < 0) {
-        builder.addQuad(...corners);
+        builder.addQuad(...(corners as [number, number, number, number]));
       } else {
         builder.addQuad(corners[1], corners[0], corners[3], corners[2]);
       }
@@ -148,7 +185,7 @@ export function buildFacade(builder, line, spec) {
       addStrip(-spec.back, depth, wallHeight - 0.02, wallHeight, spec.roof, 3, 5);
     }
     builder.at(0, 0, 0);
-    const backLine = offsetLine(-spec.back);
+    const backLine = offsetLine(-spec.back!);
     for (let i = 0; i < pointCount - 1; i++) {
       const backVertex = (point: number[], y: number) =>
         builder.addVertex(point[0], y, -point[1], -directions[i][1], 0, -directions[i][0], 15, wallColor, 0, y);
@@ -175,7 +212,7 @@ export function buildFacade(builder, line, spec) {
     }
   }
   breaks.push(totalLength);
-  const bayCenters = [];
+  const bayCenters: number[] = [];
   for (let i = 0; i < breaks.length - 1; i++) {
     const from = breaks[i] + (i ? 0.9 : startMargin);
     const to = breaks[i + 1] - (i < breaks.length - 2 ? 0.9 : endMargin);

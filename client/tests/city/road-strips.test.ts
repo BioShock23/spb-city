@@ -8,7 +8,7 @@ import {createRoadRenderer} from '../../src/engine/shared/driving/road-render.ts
 const renderer=createRoadRenderer(()=>{},roadLines(),roadStrips());
 function street(i: number,y: number,center='double',options={}) {
   const {start=0,end=48,z,dir=0,change=false}=options;
-  const lines=change ? {frameWidth:[3]} : dir ? {approach:true,innerEdge:true} : {center};
+  const lines=change ? {f:[3]} : dir ? {approach:true,innerEdge:true} : {center};
   const n=dir || center==='noPassing' ? 2 : 4;
   return {index: i,points:[start,y,end,y],z,w:n*3.5,laneCount:n,
     rules:{direction:dir,forward:dir<0 ? 0 : dir ? n : n/2,
@@ -57,7 +57,7 @@ test('explicit change divider takes priority over an inferred double on the same
   assert.equal(span(q.filter(p=>p.i===5)),48);
   assert.equal(span(q.filter(p=>p.i===3)),96);
   assert.equal(span(q.filter(p=>p.i===1)),0);
-  assert.deepEqual(marked.rules.lines.frameWidth,[3]);
+  assert.deepEqual(marked.rules.lines.f,[3]);
 });
 
 test('clip only the occupied part of a crossing, both halves of a double together',()=>{

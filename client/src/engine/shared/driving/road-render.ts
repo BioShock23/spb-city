@@ -1,15 +1,72 @@
-// @ts-nocheck
+import type { Road } from '../city/decode/roads-and-water.ts';
+import type { JunctionTest, roadLines } from './road-lines.ts';
+import type { PostSite } from './road-posts.ts';
+import type { DrawArrow } from './road-render-signs.ts';
+import type { roadStrips } from './road-strips.ts';
+
+/** точка на дороге: место, высота, единичное направление езды, уклон */
+export interface TrackPoint {
+  x: number;
+  y: number;
+  h: number;
+  dx: number;
+  dy: number;
+  slope: number;
+}
+
+/** дорога, размеченная по длине */
+export interface RoadTrack {
+  /** расстояние от начала до каждой точки */
+  distances: number[];
+  length: number;
+  sample(along: number, direction: number): TrackPoint | null;
+}
+
+/**
+ * Кладёт краску на дорогу. kind: вид полосы, у стрелок его нет.
+ * У перехода across, yellow и место середины; у полос последним идёт их роль.
+ */
+export type PaintMark = (
+  points: number[][],
+  road: Road,
+  kind?: string,
+  across?: number[],
+  yellow?: number,
+  anchor?: number[] | string,
+) => void;
+
+/** пробует поставить столб, false: место не занято, пробуем дальше */
+export type EmitPost = (key: string, x: number, y: number, height: number, yaw: number, phase: number, options: PostSite[]) => unknown;
+
+/** что нужно тайлу, чтобы нарисовать разметку, переходы и знаки */
+export interface RoadLayer {
+  roads: Road[];
+  junction: JunctionTest;
+  /** переходы и другие разрывы разметки: место и радиус */
+  crossings: number[][];
+  /** трамвайные пути: точки и высоты */
+  tracks?: TramTrack[];
+  blocked(east: number, north: number, height: number): unknown;
+  emit: EmitPost;
+  /** свободная ширина перехода между бортами */
+  curb?(x: number, y: number, height: number, dx: number, dy: number, pad: number, half: number): number[];
+  paint: PaintMark;
+}
+
+export type TramTrack = [points: ArrayLike<number>, heights?: ArrayLike<number> | null];
+
+
 // The worker stores horizontal positions as [east, north]. WebGL uses
 // [east, elevation, -north]. All directions below refer to the unchanged p.
-export function createRoadRenderer(arrow, lines, strips) {
+export function createRoadRenderer(arrow: DrawArrow, lines?: ReturnType<typeof roadLines>, strips?: ReturnType<typeof roadStrips>) {
   const restrictionSigns = new Set([
     'no_left_turn', 'no_right_turn', 'no_u_turn',
     'only_left_turn', 'only_right_turn', 'only_straight_on',
   ]);
-  function layout(road) {
+  function layout(road: Road) {
     const r = road.rules;
     if (!r) return null;
-    const forward = r.forward, backward = r.backward;
+    const forward = r.forward!, backward = r.backward!;
     const lanes = forward + backward;
     if (!Number.isInteger(forward) || !Number.isInteger(backward) ||
         forward < 0 || backward < 0 || lanes < 1 || lanes > 15 ||
@@ -21,11 +78,11 @@ export function createRoadRenderer(arrow, lines, strips) {
     return {lanes, width: (road.w-(r.lines?.inset || 0)) / lanes, bits: 16 | divider};
   }
 
-  function path(road) {
+  function path(road: Road): RoadTrack {
     const p = road.points, distances = [0];
     for (let i = 2; i < p.length; i += 2)
-      distances.push(distances.at(-1) + Math.hypot(p[i] - p[i-2], p[i+1] - p[i-1]));
-    const length = distances.at(-1);
+      distances.push(distances.at(-1)! + Math.hypot(p[i] - p[i-2], p[i+1] - p[i-1]));
+    const length = distances.at(-1)!;
     function sample(s: number, d: number) {
       if (s < 0 || s > length) return null;
       for (let i = 1; i < distances.length; i++) {
@@ -43,8 +100,8 @@ export function createRoadRenderer(arrow, lines, strips) {
     return {distances, length, sample};
   }
 
-  function signs(road, track, emit, blocked, junction) {
-    const p = road.points, nodes = road.rules.nodes || [];
+  function signs(road: Road, track: RoadTrack, emit: EmitPost, blocked: RoadLayer['blocked'], junction: JunctionTest) {
+    const p = road.points, nodes = road.rules!.nodes || [];
     for (const node of nodes) {
       if (!node.oneWay && !node.noEntry && !node.restrictions?.length) continue;
       let index = -1, nearest = 1.5;
@@ -63,7 +120,7 @@ export function createRoadRenderer(arrow, lines, strips) {
       function place(name: string, d: number, approach: boolean) {
         if (d !== 1 && d !== -1) return;
         const step = approach ? -d : d;
-        const options=[];
+        const options: PostSite[]=[];
         let next = index + step;
         // Move along the sidewalk past the crossing, never beyond another
         // junction. Road signs on an approach face the incoming driver.
@@ -90,22 +147,22 @@ export function createRoadRenderer(arrow, lines, strips) {
     }
   }
 
-  function markings(road, track, paint, junction, crossings) {
+  function markings(road: Road, track: RoadTrack, paint: PaintMark, junction: JunctionTest, crossings: number[][]) {
     const lanes = layout(road);
     if (!lanes) return;
-    const r = road.rules, p = road.points;
+    const r = road.rules!, p = road.points;
     for (const d of [1, -1]) {
       const turns = d === 1 ? r.turnForward : r.turnBackward;
       const reserved = d === 1 ? r.psvForward : r.psvBackward;
       if (!turns && !reserved) continue;
-      const count = d === 1 ? r.forward : r.backward;
+      const count = (d === 1 ? r.forward : r.backward)!;
       const end = d === 1 ? track.length : 0;
       let approach = track.length;
       for (let i = 1; i < track.distances.length - 1; i++) {
         const distance = Math.abs(end - track.distances[i]);
         if (distance < approach && junction(p[2*i], p[2*i+1])) approach = distance;
       }
-      function row(tokens, setbacks: number[]) {
+      function row(tokens: string[], setbacks: number[]) {
         if (count !== tokens.length) return;
         for (const setback of setbacks) {
           if (setback + 3 > approach) continue;
@@ -115,22 +172,22 @@ export function createRoadRenderer(arrow, lines, strips) {
       function paintRow(tokens: string[], setback: number) {
         const distance = end - d * setback;
         const center = track.sample(distance, d);
-        const {x, y, dx, dy} = center;
+        const {x, y, dx, dy} = center!;
         if (crossings.some(([a,b]) => Math.hypot(a-x, b-y) < 5)) return false;
         // Skip a sharp bend instead of projecting the glyph into the curb.
         if ([-2.5, 2.5].some((t) => {
           const q = track.sample(distance + t*d, d);
-          return q.dx*dx + q.dy*dy < .985;
+          return q!.dx*dx + q!.dy*dy < .985;
         })) return false;
         // OSM tokens are ordered left to right as seen by this driver.
         tokens.forEach((lane: string, i: number) => {
-          const offset = road.w / 2 - (count - i - .5) * lanes.width;
-          const width = Math.min(1.02, .38 * lanes.width);
+          const offset = road.w / 2 - (count - i - .5) * lanes!.width;
+          const width = Math.min(1.02, .38 * lanes!.width);
           for (const token of lane.split(';'))
             arrow(token.trim(), (vertices) => paint(vertices.map(([u, v]) => {
               const along = v * 2.1, right = offset + width*u;
               return [x + dx*along + dy*right, y + dy*along - dx*right,
-                      center.h + center.slope * along];
+                      center!.h + center!.slope * along];
             }), road));
         });
         return true;
@@ -143,16 +200,16 @@ export function createRoadRenderer(arrow, lines, strips) {
     }
   }
 
-  function tile({roads, emit, blocked, junction, crossings, paint, tracks=[]}) {
+  function tile({roads, emit, blocked, junction, crossings, paint, tracks=[]}: RoadLayer) {
     const batch=strips?.batch(tracks,paint,roads);
-    const divider=batch?.add || ((q,road,kind)=>paint(q,road,kind));
-    let byIndex;
-    function peerRuns(i) {
+    const divider=batch?.add || ((q: number[][],road: Road,kind: string)=>paint(q,road,kind));
+    let byIndex: Map<number, Road> | undefined;
+    function peerRuns(i: number) {
       byIndex ??= new Map(roads.map(road=>[road.index,road]));
       const peer=byIndex.get(i);
       const peerLines=peer?.rules?.lines;
       if (!peerLines || (peerLines.inset==null && !peerLines.partialPair) || !layout(peer)) return [];
-      return lines.sections(peer,path(peer),junction,crossings);
+      return lines!.sections(peer,path(peer),junction,crossings);
     }
     for (const road of roads) {
       const r = road.rules;
@@ -168,13 +225,13 @@ export function createRoadRenderer(arrow, lines, strips) {
   }
   // Lane count occupies the tens digit in the original decal package.
   // 1 replaces the centre only, 2 replaces/suppresses all divider paint.
-  function dividerMode(road) {
+  function dividerMode(road: Road) {
     if (road.clipDashes) return 2;
     const r = road.rules?.lines;
     if (!r) return 0;
     if (r.unmarked) return 2;
     if (!lines || !layout(road)) return 0;
-    return r.frameWidth || r.b || r.approach ? 2 : 1;
+    return r.f || r.b || r.approach ? 2 : 1;
   }
   return {layout, tile, dividerMode,prepareTracks:strips?.prepareTracks,prepareDeck:strips?.prepareDeck};
 }

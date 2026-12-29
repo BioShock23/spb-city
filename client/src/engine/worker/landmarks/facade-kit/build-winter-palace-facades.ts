@@ -1,14 +1,15 @@
-// @ts-nocheck
 import { addColumns, addGateWindows, addWindows } from './build-winter-palace-facades/columns-and-windows.ts';
 import { layoutFacade } from './build-winter-palace-facades/facade-layout.ts';
 import { addGates } from './build-winter-palace-facades/gates.ts';
 import { addClockPediment, addParapet, addSmallPediments } from './build-winter-palace-facades/roof-line.ts';
 import { addCornices, addWalls } from './build-winter-palace-facades/walls.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeLayout } from './build-winter-palace-facades/facade-layout.ts';
 
 export { addRoofStatue, addUrn } from './build-winter-palace-facades/roof-figures.ts';
 
 /** не пускает игрока за колонны */
-const addColliders = (builder, { halfLength, isMainFront, columnOffsets }) => {
+const addColliders = (builder: MeshBuilder, { halfLength, isMainFront, columnOffsets }: FacadeLayout) => {
   if (columnOffsets.length) {
     const addCollider = (fromX: number, toX: number) => {
       const start = builder.w(fromX, 1.5);
@@ -25,7 +26,7 @@ const addColliders = (builder, { halfLength, isMainFront, columnOffsets }) => {
 };
 
 /** фасады Зимнего: арки, колонны, окна, статуи на крыше */
-export function buildWinterPalaceFacades(builder, edges) {
+export function buildWinterPalaceFacades(builder: MeshBuilder, edges: number[][] | null | undefined) {
   if (!edges || !edges.length) {
     return builder;
   }

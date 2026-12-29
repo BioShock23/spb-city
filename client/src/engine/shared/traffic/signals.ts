@@ -1,17 +1,38 @@
-// @ts-nocheck
 import { cityEnabled } from '../driving/enabled.ts';
 import { roadControls } from '../driving/road-controls.ts';
 const controls = roadControls();
 import { vectorLength } from '../math/vector-length.ts';
 import { hash01 } from '../city/grid.ts';
+import type { City } from '../city/decode.ts';
+import type { StreetNode, Road } from '../city/decode/roads-and-water.ts';
+
+/** дорога у светофора: участок, место на нём, направление, расстояние до светофора, длина участка */
+type SignalApproach = [road: Road, segment: number, along: number, ux: number, uy: number, distance: number, length: number];
+
+interface Signal {
+  x: number;
+  y: number;
+  w: SignalApproach[];
+  /** номер другого светофора того же перекрёстка */
+  parent: number;
+  isCrossroad?: boolean;
+}
+
+/** стоп-линия: участок, место, направления 1 | 2, отступы вперёд и назад, фаза */
+export type RoadStop = [segment: number, along: number, directions: number, stopForward: number, stopBackward: number, phase: number];
+
+/** столб светофора: место, высота, направление, отступ вбок, фаза */
+export type SignalPost = [x: number, y: number, z: number, dirX: number, dirY: number, side: number, phase: number];
+
+export type TrafficSignals = ReturnType<typeof buildTrafficSignals>;
 
 /** группирует светофоры, стоп-линии на дорогах и столбы */
-export function buildTrafficSignals(city) {
-  const signals = [];
-  const signalGrid = new Map();
-  const roadStops = new Map();
-  const posts = [];
-  const crossingGrid = new Map();
+export function buildTrafficSignals(city: City) {
+  const signals: Signal[] = [];
+  const signalGrid = new Map<number, Signal[]>();
+  const roadStops = new Map<Road, RoadStop[]>();
+  const posts: SignalPost[] = [];
+  const crossingGrid = new Map<number, StreetNode[]>();
   const CELL = 16;
   const gridKey = (cellX: number, cellY: number) => cellX * 8191 + cellY;
   const floor = Math.floor;
@@ -25,7 +46,7 @@ export function buildTrafficSignals(city) {
         crossingGrid.set(key, [node]);
       }
     } else if (node[0] == 1) {
-      const signal = {
+      const signal: Signal = {
         x: node[1],
         y: node[2],
         w: [],
@@ -98,7 +119,7 @@ export function buildTrafficSignals(city) {
     }
     return index;
   };
-  const clusterGrid = new Map();
+  const clusterGrid = new Map<number, number[]>();
   signals.forEach((signal, index) => {
     if (!signal.w.length) {
       return;
@@ -116,19 +137,19 @@ export function buildTrafficSignals(city) {
     }
     const key = gridKey(cellX, cellY);
     if (clusterGrid.has(key)) {
-      clusterGrid.get(key).push(index);
+      clusterGrid.get(key)!.push(index);
     } else {
       clusterGrid.set(key, [index]);
     }
   });
-  const clusters = new Map();
+  const clusters = new Map<number, Signal[]>();
   signals.forEach((signal, index) => {
     if (!signal.w.length) {
       return;
     }
     const root = findRoot(index);
     if (clusters.has(root)) {
-      clusters.get(root).push(signal);
+      clusters.get(root)!.push(signal);
     } else {
       clusters.set(root, [signal]);
     }
@@ -136,7 +157,7 @@ export function buildTrafficSignals(city) {
   for (const cluster of clusters.values()) {
     let centerX = 0;
     let centerY = 0;
-    let mainApproach = null;
+    let mainApproach: SignalApproach | null = null;
     for (const signal of cluster) {
       centerX += signal.x / cluster.length;
       centerY += signal.y / cluster.length;
@@ -152,14 +173,14 @@ export function buildTrafficSignals(city) {
     }
     const basePhase = hash01(centerX, centerY);
     for (const signal of cluster) {
-      signal.isCrossroad = signal.w.some((approach: number[]) => Math.abs(approach[3] * signal.w[0][4] - approach[4] * signal.w[0][3]) > 0.5);
+      signal.isCrossroad = signal.w.some((approach) => Math.abs(approach[3] * signal.w[0][4] - approach[4] * signal.w[0][3]) > 0.5);
     }
     for (const signal of cluster) {
       const isCrossroad = signal.isCrossroad;
       for (const approach of signal.w) {
         const [road, segmentIndex, along, ux, uy, , segmentLength] = approach;
         const lastSegment = road.points.length / 2 - 1;
-        const phase = (basePhase + (Math.abs(ux * mainApproach[3] + uy * mainApproach[4]) > 0.707 ? 0 : 0.5)) % 1;
+        const phase = (basePhase + (Math.abs(ux * mainApproach![3] + uy * mainApproach![4]) > 0.707 ? 0 : 0.5)) % 1;
         let directionMask = 0;
         let crossHalfWidth = 1;
         let stopForward = 1;
@@ -228,9 +249,9 @@ export function buildTrafficSignals(city) {
           }
         }
         if (directionMask) {
-          const stop = [segmentIndex, along, directionMask, stopForward, stopBackward, phase];
+          const stop: RoadStop = [segmentIndex, along, directionMask, stopForward, stopBackward, phase];
           if (roadStops.has(road)) {
-            roadStops.get(road).push(stop);
+            roadStops.get(road)!.push(stop);
           } else {
             roadStops.set(road, [stop]);
           }

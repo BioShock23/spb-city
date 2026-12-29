@@ -1,7 +1,25 @@
-// @ts-nocheck
 import { addDoubleEagle, addStatueBust, addWingedGlory, withFarBox } from '../../shared/landmarks/statues.ts';
 import { addColumn, addPediment, statuePatina, trimWhite } from './facade-kit/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
+import type { Color, MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+
+/** портик: z плоскость стены, out вынос колонн, g подъём фронтона, step ступени, back глубина крыши за стеной */
+export interface PorticoOptions {
+  z?: number;
+  out?: number;
+  tympanumColor?: Color;
+  trimColor?: Color;
+  stepColor?: Color;
+  entablatureHeight?: number;
+  g?: number;
+  hasRelief?: Flag;
+  step?: Flag;
+  relief?: Color;
+  /** цвет капителей */
+  cap?: Color;
+  back?: number;
+}
 
 export const addSeatedStatue = withFarBox(addStatueBust);
 
@@ -10,7 +28,7 @@ export const addTrophyStatue = withFarBox(addWingedGlory);
 export const addEagleStatue = withFarBox(addDoubleEagle);
 
 /** портик: колонны, антаблемент и фронтон с рельефом */
-export function addPortico(builder, x: number, porticoWidth: number, columnCount: number, y: number, columnHeight: number, radius: number, options = {}) {
+export function addPortico(builder: MeshBuilder, x: number, porticoWidth: number, columnCount: number, y: number, columnHeight: number, radius: number, options: PorticoOptions = {}) {
   const {
     z: backZ = 0,
     out: projection = 1.6,

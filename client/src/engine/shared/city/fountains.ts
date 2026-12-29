@@ -1,12 +1,25 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
 import { packedFountainsPacked } from './fountains.data.ts';
+
+/** чаша фонтана, у прямоугольной есть размеры, поворот и ряды струй */
+export interface Fountain {
+  x: number;
+  y: number;
+  r: number;
+  outline?: number[][];
+  w?: number;
+  basinLength?: number;
+  basinWidth?: number;
+  cosYaw?: number;
+  sinYaw?: number;
+  g?: unknown;
+}
 
 const packedFountains = packedFountainsPacked;
 
 const VLQ_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
-export const createVlqReader = (packed) => {
+export const createVlqReader = (packed: string) => {
   let position = 0;
   const readNumber = () => {
     let accumulated = 0;
@@ -23,7 +36,7 @@ export const createVlqReader = (packed) => {
   return readNumber;
 };
 
-let fountainCache;
+let fountainCache: Fountain[] | undefined;
 
 /** список чаш фонтанов с контурами, считается один раз */
 export const getFountains = () => {
@@ -41,7 +54,7 @@ export const getFountains = () => {
     const fountain = {
       x: xTicks / 5,
       y: yTicks / 5,
-    };
+    } as Fountain;
     if (!cornerCount) {
       fountain.r = readNumber() / 5;
     } else {

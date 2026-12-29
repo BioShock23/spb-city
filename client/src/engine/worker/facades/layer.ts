@@ -41,7 +41,7 @@ const facadeLayer = (function facadeLayer(rows, draw) {
   }
 
   const nearby=(ring: number[])=>ring[0]>=bounds[0] && ring[0]<=bounds[1] && ring[1]>=bounds[2] && ring[1]<=bounds[3];
-  function match(ring, arches) {
+  function match(ring: number[], arches) {
     if (!nearby(ring)) return null;
     const matches=rows.map((h)=>locate(ring,arches,h)).filter(Boolean);
     return matches.length===1 ? matches[0] : null;
@@ -51,7 +51,7 @@ const facadeLayer = (function facadeLayer(rows, draw) {
   // workers. Derive ownership from the decoded building in both jobs.
   // Cache only the small neighbourhood, including failed matches.
   const maps=new WeakMap();
-  function owner(table,id: number,ring,edge) {
+  function owner(table,id: number,ring: number[],edge) {
     if (!nearby(ring) || table.baseHeightQuarters[id] || !table.heightQuarters[id] || (table.flags[id]&2)) return null;
     let runs=maps.get(table);
     if (!runs) maps.set(table,runs=new Map());
@@ -134,12 +134,12 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const list=[];
     for(const child of row.returns||[]) {
       const {house:h}=child;
-      const make=(near: boolean)=>layer([h],(h,w,H,p,emit)=>draw(h,w,H,p,(q,c,lod: number)=>{
+      const make=(near: boolean)=>layer([h],(h,w: number,H: number,p,emit)=>draw(h,w,H,p,(q,c,lod: number)=>{
         if((lod<child.roofLod)===near) emit(q,c,lod);
       }));
       list.push({...child,far:make(false),close:make(true)});
     }
-    const extra=row.extra&&layer([row.house],(h,w,H,p,emit)=>paint(row.special,h,w,H,p,(q,c,lod: number)=>{
+    const extra=row.extra&&layer([row.house],(h,w: number,H: number,p: number,emit)=>paint(row.special,h,w,H,p,(q,c,lod: number)=>{
       if(lod>=row.extra[0]&&lod<row.extra[1]) emit(q,c,lod);
     }));
     groups.set(row.host,{list,extra,row});
@@ -147,7 +147,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     detail.get(row.tile).push(row.host);
   }
   const cache=new WeakMap();
-  function resolve(table,id,ring) {
+  function resolve(table,id: number,ring) {
     let runs=cache.get(table);
     if(!runs) cache.set(table,runs=new Map());
     if(runs.has(id)) return runs.get(id);
@@ -170,13 +170,13 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
   return {
     compact(t: number,mesh) {if(detail.has(t)&&mesh.vertexCount>64500) weld(mesh);},
-    owner(table,id,ring,edge?) {
+    owner(table: Buildings,id: number,ring: number[],edge?) {
       if(!groups.has(id)) return primary.owner(table,id,ring,edge);
       const group=resolve(table,id,ring);
       return edge===undefined?group:group?.byEdge.get(edge);
     },
     add:primary.add,
-    append(t: number,table,mesh,x: number,y: number) {
+    append(t: number,table: Buildings,mesh,x: number,y: number) {
       // This opaque local mesh uses exactly the building vertex format
       // and the same material 9. Never touch its original prefix or any
       // map, collision, elevation, land-mask or road buffers.
@@ -192,7 +192,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
         }
       }
     },
-    trim(part,mesh,x,y,height,run) {part.add(mesh,x,y,height,run);}
+    trim(part,mesh,x: number,y: number,height,run) {part.add(mesh,x,y,height,run);}
   };
 })((function combined(rows,layer,paint) {
   const hosts=new Map();
@@ -215,7 +215,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
     return match;
   }
-  function owner(table,id,ring,edge?) {
+  function owner(table,id: number,ring,edge?) {
     const r=hosts.get(id);
     if(!r) return null;
     const match=resolve(table,r,id,ring,edge);
@@ -235,7 +235,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }};
 }),facadeLayer,(function painters(draw,custom,street,entry,west,study,north,east,harbour,written) {
   const drawWest=west(draw),drawHarbour=harbour(street);
-  return (special,h,w,y: number,p,emit,compact=h.compact)=>{
+  return (special,h,w: number,y: number,p: number,emit,compact=h.compact)=>{
     // On an overfull tile, move only the flat upper window surrounds of
     // generic templates to the near bin. Never remove the glass itself,
     // structural trim, door surrounds or any part of the ground floor.
@@ -263,7 +263,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const X=house.x.map((x: number)=>x*width), Y=house.y.map((y: number)=>y*height);
   const last=X.length-1, levels=Y.length-1;
   const at=(i: number)=>(X[Math.floor(i)]*(1-i%1)+X[Math.ceil(i)]*(i%1));
-  const shade=(c,k: number)=>c.map((x: number)=>Math.min(255,Math.round(x*k)));
+  const shade=(c: number[],k: number)=>c.map((x: number)=>Math.min(255,Math.round(x*k)));
   const dark=shade(trim,.54), light=shade(trim,1.08), iron=[53,53,52], wood=[91,61,49];
   const brick=surface==='brick', rust=surface==='rusticated';
   const face=(points,c: number[],lod=0)=>emit(points,c,lod);
@@ -273,14 +273,14 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
   // Projecting string courses, cornices and balcony slabs have real
   // undersides, including when viewed from right below the window.
-  function shelf(a: number,b: number,y: number,t,d: number,c,z=0,lod=0) {
+  function shelf(a: number,b: number,y: number,t: number,d: number,c: number[],z=0,lod=0) {
     rect(a,b,y,t,d,c,lod);
     face([[a,t,d],[b,t,d],[b,t,z],[a,t,z]],light,lod);
     face([[a,y,z],[b,y,z],[b,y,d],[a,y,d]],dark,lod);
     for (const [x,front,back] of [[a,z,d],[b,d,z]])
       face([[x,y,front],[x,y,back],[x,t,back],[x,t,front]],c,lod);
   }
-  function peak(x: number,y: number,r: number,h: number,z: number,c,lod=1) {
+  function peak(x: number,y: number,r: number,h: number,z: number,c: number[],lod=1) {
     face([[x-r,y,z],[x+r,y,z],[x,y+h,z]],c,lod);
   }
   // A segmental moulding, optionally with a solid tympanum.
@@ -305,7 +305,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const rise=portal[1]==='flat' ? 0 : portal[1]==='segment' ? .51 : 1.03;
   const spring=apex-rise;
   // The host collision opening is authoritative. Never paint across it.
-  function ground(y: number,t: number,d: number,c,lod=0) {
+  function ground(y: number,t: number,d: number,c: number[],lod=0) {
     rect(0,left,y,t,d,c,lod);
     rect(right,width,y,t,d,c,lod);
   }
@@ -367,7 +367,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
 
   const arcade=pattern==='vrevsky' || pattern==='geschwend';
-  function windowPane(x: number,y: number,w: number,h: number,z: number,door: boolean,arch: boolean,frame,j: number) {
+  function windowPane(x: number,y: number,w: number,h: number,z: number,door: boolean,arch: boolean,frame: number[],j: number) {
     const a=x-w/2,b=x+w/2,t=y+h;
     const glass=door?wood:[46+j*4,55+j*6,63+j*7];
     const sill=door?0:.1;
@@ -570,12 +570,12 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
 }),(function streetElevation(house,width: number,height: number,passage,emit) {
   const {wall,base,trim,street:{kind,plaques,gate,narrow}}=house;
   const X=house.x.map((u: number)=>u*width), Y=house.y.map((v: number)=>v*height);
-  const shade=(c,k: number)=>c.map((v: number)=>Math.max(0,Math.min(255,Math.round(v*k))));
+  const shade=(c: number[],k: number)=>c.map((v: number)=>Math.max(0,Math.min(255,Math.round(v*k))));
   const ink=[50,53,55], shadow=shade(base,.61), light=shade(trim,1.08);
   const rect=(a: number,b: number,y: number,t: number,z: number,c: number[],lod=0)=>{
     if(b-a>.004 && t-y>.004) emit([[a,y,z],[b,y,z],[b,t,z],[a,t,z]],c,lod);
   };
-  function course(a: number,b: number,y: number,t: number,z: number,c,lod=1) {
+  function course(a: number,b: number,y: number,t: number,z: number,c: number[],lod=1) {
     if(b-a<.02) return;
     rect(a,b,y,t,z,c,lod);
     emit([[a,t,z],[b,t,z],[b,t,0],[a,t,0]],light,lod);
@@ -590,7 +590,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const radius=open?(narrow?1.2:1.8):1.5, rise=radius*.55;
   const apex=open?(narrow?3:3.9):Math.min(3.55,Y[1]-.3);
   const spring=apex-rise;
-  const band=(y: number,t: number,z: number,c,lod)=>{
+  const band=(y: number,t: number,z: number,c: number[],lod)=>{
     if(center==null) rect(0,width,y,t,z,c,lod);
     else {
       rect(0,center-radius,y,t,z,c,lod);
@@ -696,12 +696,12 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
 }),(function entryElevation(h,w: number,height: number,passage,emit,types) {
   if(passage!=null) throw Error('Entry template cannot cover a passage');
   const {wall,trim,base}=h;
-  const shade=(c,k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
+  const shade=(c: number[],k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
   const shadow=shade(base,.73), light=shade(trim,1.05), iron=[53,60,65];
   function rect(a: number,b: number,y: number,t: number,z: number,c: number[],lod: number) {
     if(b>a&&t>y) emit([[a,y,z],[b,y,z],[b,t,z],[a,t,z]],c,lod);
   }
-  function sill(a: number,b,y: number,t,z: number,c,lod: number) {
+  function sill(a: number,b: number,y: number,t: number,z: number,c: number[],lod: number) {
     rect(a,b,y,t,z,c,lod);
     emit([[a,y,0],[b,y,0],[b,y,z],[a,y,z]],shadow,lod);
     emit([[a,t,z],[b,t,z],[b,t,0],[a,t,0]],light,lod);
@@ -757,7 +757,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const corner=h.west==='borhovCorner', brick=h.west==='borhov';
     const university=h.west==='university',demidov=h.west==='demidov';
     const {wall,trim,base}=h,glass=[50,62,73],wood=[92,68,53],iron=[84,83,77];
-    const scale=(c,k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
+    const scale=(c: number[],k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
     const shadow=scale(trim,.57),dark=scale(base,.74),light=scale(trim,1.08);
     const X=h.x.map((x: number)=>x*w),Y=h.y.map((y: number)=>y*hgt),last=X.length-1,levels=Y.length-1;
     const rect=(a: number,b: number,y: number,t: number,z: number,c: number[],lod=0)=>{
@@ -775,7 +775,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const p=passage??0,opening=passage!=null;
     const radius=opening?Math.min(1.75,p-.22,w-p-.22):0;
     const l=p-radius,r=p+radius;
-    const ground=(y: number,t: number,z: number,c,lod)=>{
+    const ground=(y: number,t: number,z: number,c: number[],lod)=>{
       if(opening) rect(0,l,y,t,z,c,lod);
       rect(r,w,y,t,z,c,lod);
     };
@@ -922,13 +922,13 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const rect=(a: number,b: number,y: number,t: number,z: number,c: number[],lod=0)=>{
     if(a<b && y<t) emit([[a,y,z],[b,y,z],[b,t,z],[a,t,z]],c,lod);
   };
-  function band(y: number,t: number,z: number,c,lod) {
+  function band(y: number,t: number,z: number,c: number[],lod) {
     if(y>=apex) return rect(0,w,y,t,z,c,lod);
     rect(0,l,y,t,z,c,lod);
     rect(r,w,y,t,z,c,lod);
     if(t>apex) rect(l,r,apex,t,z,c,lod);
   }
-  function slab(a: number,b,y: number,t,z: number,c) {
+  function slab(a: number,b: number,y: number,t: number,z: number,c: number[]) {
     rect(a,b,y,t,z,c,1);
     emit([[a,y,0],[b,y,0],[b,y,z],[a,y,z]],dark,1);
     emit([[a,t,z],[b,t,z],[b,t,0],[a,t,0]],trim,1);
@@ -1011,7 +1011,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const {pattern,wall,trim,base}=h;
   const X=h.x.map((u: number)=>u*w), Y=h.y.map((v: number)=>v*H), C=w/2;
   const ink=[49,54,55], glass=[54,73,82], ice=[90,116,124], wood=[98,69,55];
-  const shade=(c,k: number)=>c.map((x: number)=>Math.min(255,Math.round(k*x)));
+  const shade=(c: number[],k: number)=>c.map((x: number)=>Math.min(255,Math.round(k*x)));
   const shadow=shade(base,.74), cap=shade(trim,1.08);
   const rect=(a: number,b: number,y: number,t: number,z: number,c: number[],lod=0)=>{
     if(a+.018<b&&y+.018<t) emit([[a,y,z],[b,y,z],[b,t,z],[a,t,z]],c,lod);
@@ -1063,7 +1063,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   if(pattern==='kudryavtsev') {
     // Use the common shader-matched arch and mapped door up to the belt.
     const granite=[139,89,80], ash=[163,149,137], grey=[172,169,160];
-    street({...h,base:ash,trim:granite},w,H,passage,(pts,c,lod)=>{
+    street({...h,base:ash,trim:granite},w,H,passage,(pts: number[][],c,lod)=>{
       if(pts.some((p: number[])=>p[1]<Y[1]-.18)&&pts.every((p: number[])=>p[1]<=Y[1])) emit(pts,c,lod);
     });
     const door=X[h.doors[0]];
@@ -1214,7 +1214,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
 }),(function eastElevation(h,w: number,H: number,passage,emit) {
   const {wall,trim,base}=h, s=h.pattern.slice(4);
   const x=h.x.map((v: number)=>v*w), y=h.y.map((v: number)=>v*H), band=y[1];
-  const shade=(c,k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
+  const shade=(c: number[],k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
   const shadow=shade(trim,.66), stone=shade(base,.85), iron=[53,58,60], wood=[82,60,46];
   const academy=s==='academy', portico=academy||s==='customs', arcade=s==='arcade';
   const archRow=['cadets','stores','customs'].includes(s), brick=s==='strauss', library=s==='library';
@@ -1231,7 +1231,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     emit([[l,t,d],[r,t,d],[r,t,z],[l,t,z]],c,lod);
     emit([[l,b,z],[r,b,z],[r,b,d],[l,b,d]],shade(c,.7),lod);
   }
-  function low(b: number,t: number,d: number,c,lod=0) {
+  function low(b: number,t: number,d: number,c: number[],lod=0) {
     if(!cut) return rect(0,w,b,t,d,c,lod);
     rect(0,passage-half,b,t,d,c,lod);
     rect(passage+half,w,b,t,d,c,lod);
@@ -1267,7 +1267,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     box(0,w,a-(large?.27:.16),a,.02,large?.5:.23,trim,large?2:1);
     if(large) rect(0,w,a-.42,a-.34,.24,trim);
   }
-  function arched(u: number,r: number,b,t: number,color: number[],detail: boolean) {
+  function arched(u: number,r: number,b: number,t: number,color: number[],detail: boolean) {
     const n=detail?10:6, spring=t-r;
     const arc=(i: number,R: number,d: number)=>[u+R*Math.cos(i*Math.PI/n),spring+R*Math.sin(i*Math.PI/n),d];
     const d=detail?.54:.17;
@@ -1321,7 +1321,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const p=[[u-1.6,.02],[u-1,1.07],[u+1,1.07],[u+1.6,.02]];
     for(let i=0;i<3;i++) {
       const [l,z]=p[i],[r,d]=p[i+1];
-      const at=(f: number,v,dz)=>[l+(r-l)*f,v,z+(d-z)*f+dz];
+      const at=(f: number,v: number,dz: number)=>[l+(r-l)*f,v,z+(d-z)*f+dz];
       const face=(a: number,c: number,f: number,g: number,dz: number,color: number[],lod: number)=>emit([at(a,f,dz),at(c,f,dz),at(c,g,dz),at(a,g,dz)],color,lod);
       face(0,1,b,t,0,shade(wall,i===1?1.06:.92),2);
       for(let j=1;j<y.length-2;j++) {
@@ -1392,7 +1392,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
   for(const [i,j] of h.balconies) balcony(x[i-1]-1,x[i+1]+1,y[j]);
 
-  function pilaster(u: number,r: number,b,t: number,d: number) {
+  function pilaster(u: number,r: number,b: number,t: number,d: number) {
     box(u-r,u+r,b,t,.02,d,trim,1);
     for(const a of [b,t-.31]) {
       box(u-r-.13,u+r+.13,a,a+.18,.05,d+.16,trim,1);
@@ -1460,12 +1460,12 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     if(!style) return street(h,w,H,pass,emit);
     const {wall,trim,base}=h;
     const X=h.x.map((x: number)=>x*w),Y=h.y.map((y: number)=>y*H);
-    const shade=(c,k: number)=>c.map((x: number)=>Math.max(0,Math.min(255,Math.round(x*k))));
+    const shade=(c: number[],k: number)=>c.map((x: number)=>Math.max(0,Math.min(255,Math.round(x*k))));
     const dark=shade(base,.74),light=shade(trim,1.08),face=shade(wall,1.09);
     function rect(a: number,b: number,s: number,t: number,z: number,c: number[],lod=0) {
       if(b-a>.025&&t-s>.025) emit([[a,s,z],[b,s,z],[b,t,z],[a,t,z]],c,lod);
     }
-    function course(a: number,b: number,y: number,t: number,z: number,c,lod=1) {
+    function course(a: number,b: number,y: number,t: number,z: number,c: number[],lod=1) {
       rect(a,b,y,t,z,c,lod);
       emit([[a,t,z],[b,t,z],[b,t,.01],[a,t,.01]],light,lod);
       emit([[a,y,.01],[b,y,.01],[b,y,z],[a,y,z]],dark,lod);
@@ -1595,7 +1595,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const press=p==='press',reich=p==='reichel',vor=p==='voronin',ere=p==='eremeev';
   const corner=p==='corner',factory=p==='factory',mill=corner||factory;
   const X=h.x.map((x: number)=>w*x),Y=h.y.map((y: number)=>H*y),last=X.length-1,levels=Y.length-1;
-  const shade=(c,f: number)=>c.map((x: number)=>Math.min(255,Math.round(x*f)));
+  const shade=(c: number[],f: number)=>c.map((x: number)=>Math.min(255,Math.round(x*f)));
   const dark=shade(base,.72),stone=shade(trim,.86),metal=[75,80,81],iron=[55,52,48];
   const wood=[96,65,49],glass=[55,71,79],brick=[158,93,67],tile=[113,141,137];
   const rect=(l: number,r: number,b: number,t: number,z: number,c: number[],lod=0)=>{
@@ -1623,19 +1623,19 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
       emit(q,c,lod);
     }
   }
-  const peak=(x: number,y,r: number,d: number,z: number,c,lod=1)=>emit([[x-r,y,z],[x+r,y,z],[x,y+d,z]],c,lod);
+  const peak=(x: number,y: number,r: number,d: number,z: number,c,lod=1)=>emit([[x-r,y,z],[x+r,y,z],[x,y+d,z]],c,lod);
   // Return a roof edge to the original roof plane for oblique street
   // views. Do not extend the geometry into the next facade.
-  function returnEdge(x: number,y,u: number,t,z,c) {
+  function returnEdge(x: number,y: number,u: number,t: number,z,c) {
     emit([[x,y,z],[u,t,z],[u,t,-.42],[x,y,-.42]],c,1);
   }
-  function attic(l: number,r,y,z: number,c) {
+  function attic(l: number,r: number,y: number,z: number,c: number[]) {
     rect(l,r,H,y,z,c,2);
     returnEdge(l,H,l,y,z,c);
     returnEdge(l,y,r,y,z,c);
     returnEdge(r,y,r,H,z,c);
   }
-  function archReturn(x: number,y: number,r: number,rise: number,z: number,c) {
+  function archReturn(x: number,y: number,r: number,rise: number,z: number,c: number) {
     const edge=(i: number)=>[x-r*Math.cos(i*Math.PI/6),y+rise*Math.sin(i*Math.PI/6)];
     for(let i=0;i<6;i++) returnEdge(...edge(i),...edge(i+1),z,c);
   }
@@ -1644,7 +1644,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const cutoff=corner?Y[2]:Y[1],apex=corner?cutoff-.59:3.98;
   const rise=corner?radius:.98,spring=apex-rise;
   const opening=passage!=null,left=passage-radius,right=passage+radius;
-  const band=(b: number,t: number,z: number,c,lod=0)=>{
+  const band=(b: number,t: number,z: number,c: number[],lod=0)=>{
     if(!opening||b>=apex+.16) return rect(0,w,b,t,z,c,lod);
     rect(0,left,b,t,z,c,lod);
     rect(right,w,b,t,z,c,lod);
@@ -1925,7 +1925,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
 })),(function returnElevation(h,w: number,H: number,passage,emit) {
   const {wall,base,trim,profile:{levels,courses},ends}=h;
   const Y=h.y.map((v: number)=>v*H),X=h.x.map((v: number)=>v*w);
-  const shade=(c,k: number)=>c.map((x: number)=>Math.min(255,Math.round(k*x)));
+  const shade=(c: number[],k: number)=>c.map((x: number)=>Math.min(255,Math.round(k*x)));
   const shadow=shade(base,.65),light=shade(trim,1.08);
   function rect(l: number,r: number,b: number,t: number,d: number,c: number[],lod=0) {
     if(r-l>.035&&t-b>.035) emit([[l,b,d],[r,b,d],[r,t,d],[l,t,d]],c,lod);
@@ -1934,7 +1934,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const open=passage!=null,center=open?passage:h.gate==null?null:h.gate*w;
   // Extra 6 cm clears the 5 cm packing grid, including diagonal walls.
   const radius=open?(h.narrow?1.26:1.86):center==null?0:Math.min(1.38,center-.12,w-center-.12);
-  function band(b: number,t: number,d: number,c,lod=0) {
+  function band(b: number,t: number,d: number,c: number[],lod=0) {
     if(center==null) rect(0,w,b,t,d,c,lod);
     else {
       rect(0,center-radius,b,t,d,c,lod);
@@ -2042,7 +2042,7 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
   const upper=rows.find((r)=>r.cap);
   for(const {house,host,low,minLod,fraction} of rows) {
     if(fraction!==1)continue;
-    const facade=make([house],(h,w,H,p,emit)=>draw(h,w,H,p,(q,c,l: number)=>{if(l>=minLod)emit(q,c,l);}));
+    const facade=make([house],(h,w: number,H,p,emit)=>draw(h,w,H,p,(q,c,l: number)=>{if(l>=minLod)emit(q,c,l);}));
     for(const member of [host,low].filter(Boolean)) {
       if(!groups.has(member.id))groups.set(member.id,[]);
       groups.get(member.id).push({facade,member,host,low,minLod});
@@ -2108,7 +2108,7 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
       if(part.refine) {
         // Only the measured low segment changes. Keep the final 667
         // renderer, original boundary, passage and balcony layout beyond.
-        const update=(w,h,emit)=>{
+        const update=(w: number,h,emit)=>{
           draw(line.house,w,h,null,(p,c,l: number)=>{if(l>=line.minLod)emit(p,c,l);});
           if(seen)seen({...part,first,stop:mesh.vertexCount,height:h,house:line.house,host:line.host.id,
             passage:null,width:w,end:part.start.map((v: number,i: number)=>v+(part.end[i]-v)*line.fraction)});
@@ -2129,11 +2129,11 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
   const avenue=mak&&part==='newSide',wood=[83,61,44];
   const union=kind==='union',bosse=kind==='bosse';
   const T=Y.at(-1),dark=base.map((v: number)=>Math.round(v*.69)),ink=[50,48,44],glass=[51,70,79];
-  const shade=(c)=>c.map((x: number)=>Math.round(x*.83)),stone=shade(trim);
+  const shade=(c: number[])=>c.map((x: number)=>Math.round(x*.83)),stone=shade(trim);
   const rect=(a: number,b: number,l: number,u: number,d: number,c: number[],k=0)=>{
     if(a+.008<b&&l+.008<u)emit([[a,l,d],[b,l,d],[b,u,d],[a,u,d]],c,k);
   };
-  function ledge(a: number,b: number,l: number,u,d: number,c,k=1) {
+  function ledge(a: number,b: number,l: number,u: number,d: number,c: number[],k=1) {
     rect(a,b,l,u,d,c,k);
     emit([[a,l,0],[b,l,0],[b,l,d],[a,l,d]],dark,k);
     emit([[a,u,d],[b,u,d],[b,u,0],[a,u,0]],trim,k);
@@ -2153,9 +2153,9 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
       emit(q,c,k);
     }
   }
-  const peak=(x: number,y,r: number,v: number,d: number,c,k=1)=>emit([[x-r,y,d],[x+r,y,d],[x,y+v,d]],c,k);
+  const peak=(x: number,y: number,r: number,v: number,d: number,c,k=1)=>emit([[x-r,y,d],[x+r,y,d],[x,y+v,d]],c,k);
   const open=passage!=null,L=passage-1.87,R=passage+1.87;
-  function band(y: number,t: number,z: number,c,k=0) {
+  function band(y: number,t: number,z: number,c: number[],k=0) {
     if(!open||y>=4.07)rect(0,w,y,t,z,c,k);
     else {rect(0,L,y,t,z,c,k);rect(R,w,y,t,z,c,k);}
   }
@@ -2242,9 +2242,9 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
     const [a,b]=h.returns;
     emit([[0,T,0],[w,T,0],[w-.5*b,H,-.5],[-.5*a,H,-.5]],[104,105,101],2);
   }
-  function column(x: number,a: number,b: number,r: number,z: number,c) {
+  function column(x: number,a: number,b: number,r: number,z: number,c: number[]) {
     for(let i=0;i<6;i++) {
-      const pt=(j: number,y)=>[x-r*Math.cos(j*Math.PI/6),y,z+r*Math.sin(j*Math.PI/6)];
+      const pt=(j: number,y: number)=>[x-r*Math.cos(j*Math.PI/6),y,z+r*Math.sin(j*Math.PI/6)];
       emit([pt(i,a),pt(i+1,a),pt(i+1,b),pt(i,b)],i<2?shade(c):c,1);
     }
     for(const y of [a,b-.19])ledge(x-r-.096,x+r+.096,y,y+.19,z+r+.08,trim);
@@ -2256,13 +2256,13 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
     const points=rounded?[[a,.15],[a+.12,.7],[a+.5,z],[b-.5,z],[b-.12,.7],[b,.15]]:[[a,z],[b,z]];
     for(let i=1;i<points.length;i++) {
       const [x,A]=points[i-1],[u,B]=points[i];
-      const strip=(l: number,t,c: number[])=>emit([[x,l,A],[u,l,B],[u,t,B],[x,t,A]],c,1);
+      const strip=(l: number,t: number,c: number[])=>emit([[x,l,A],[u,l,B],[u,t,B],[x,t,A]],c,1);
       strip(y-.17,y,trim);
       strip(y+.83,y+.92,ink);
       emit([[x,y-.17,0],[u,y-.17,0],[u,y-.17,B],[x,y-.17,A]],dark,1);
       emit([[x,y,A],[u,y,B],[u,y,0],[x,y,0]],trim,1);
       const n=Math.max(1,Math.round((u-x)/.18));
-      const post=(f: number,h)=>[x+(u-x)*f,h,A+(B-A)*f];
+      const post=(f: number,h: number)=>[x+(u-x)*f,h,A+(B-A)*f];
       for(let j=0;j<n;j++)
         emit([post(j/n,y),post((j+.36)/n,y),post((j+.36)/n,y+.83),post(j/n,y+.83)],ink,j%3?0:1);
     }

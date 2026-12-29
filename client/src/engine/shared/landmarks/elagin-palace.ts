@@ -1,12 +1,15 @@
-// @ts-nocheck
 import { addLion } from './statues.ts';
 import { addWallSlab } from '../geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../geometry/mesh-builder.ts';
+
+/** окно дворца: фасад, место вдоль фасада, низ, ширина, высота, глубина, арочное ли */
+type PalaceWindow = [facade: string, x: number, y: number, width: number, height: number, z: number, isArched?: number];
 
 export const { PI, cos, sin, hypot, atan2, round, max, min } = Math;
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
-const placeAlongSegment = (builder, start: number[], end: number[]) => {
+const placeAlongSegment = (builder: MeshBuilder, start: number[], end: number[]) => {
   builder.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, atan2(end[1] - start[1], end[0] - start[0]) * DEGREES_PER_RADIAN);
   return hypot(end[0] - start[0], end[1] - start[1]);
 };
@@ -15,9 +18,9 @@ const eastFacadeStart = [-2541.4, 4463.4];
 
 const eastFacadeEnd = [-2539.4, 4509.6];
 
-export const placeAtEastFacade = (builder) => placeAlongSegment(builder, eastFacadeStart, eastFacadeEnd);
+export const placeAtEastFacade = (builder: MeshBuilder) => placeAlongSegment(builder, eastFacadeStart, eastFacadeEnd);
 
-export const placeAtWestFacade = (builder) =>
+export const placeAtWestFacade = (builder: MeshBuilder) =>
   builder.at(
     -2567.2,
     4487.7,
@@ -34,7 +37,7 @@ export const rotundaX = -0.4;
 
 export const rotundaZ = -3.2;
 
-export const palaceWindows = [];
+export const palaceWindows: PalaceWindow[] = [];
 
 for (const side of [1, -1]) {
   for (const eastX of [7.7, 10.2, 12.8]) {
@@ -69,7 +72,7 @@ for (const facade of ['N', 'S']) {
   }
 }
 
-export const placeAtFacade = (builder, facade: string) => {
+export const placeAtFacade = (builder: MeshBuilder, facade: string) => {
   if (facade == 'E') {
     return placeAtEastFacade(builder);
   }
@@ -86,7 +89,7 @@ export const placeAtFacade = (builder, facade: string) => {
   );
 };
 
-export const palaceColumns = [];
+export const palaceColumns: [facade: string, x: number, z: number][] = [];
 
 for (const side of [1, -1]) {
   for (const facade of ['E', 'W']) {
@@ -100,7 +103,7 @@ for (let i = 0; i < 6; i++) {
   palaceColumns.push(['W', -8.75 + i * 3.5, 2.6]);
 }
 
-const rotundaColumns = [];
+const rotundaColumns: number[][] = [];
 
 for (let i = 0; i < 8; i++) {
   const angle = (i - 3.5) * 0.42;
@@ -111,18 +114,18 @@ for (const [x, z] of rotundaColumns) {
   palaceColumns.push(['E', x, z]);
 }
 
-const buildBalustradeRun = (builder, startX: number, endX: number, baseY: number, z: number, sectionCount?) => {
+const buildBalustradeRun = (builder: MeshBuilder, startX: number, endX: number, baseY: number, z: number, sectionCount?: number) => {
   const runLength = endX - startX;
   sectionCount = sectionCount || max(1, round(runLength / 2.6));
   for (let i = 0; i <= sectionCount; i++) {
     builder.box(startX + (runLength * i) / sectionCount, baseY, z, 0.2, 0.95, 0.2, 15, whiteStone);
   }
   builder.box((startX + endX) / 2, baseY + 0.84, z, runLength, 0.09, 0.14, 15, whiteStone);
-  builder.buildLatticePanel(builder, startX, endX, baseY + 0.05, z, 0.8, 1, whiteStone);
+  builder.buildLatticePanel!(builder, startX, endX, baseY + 0.05, z, 0.8, 1, whiteStone);
 };
 
 /** ваза с ручками на постаменте */
-const buildVaseOnPedestal = (builder, x: number, z: number, pedestalHeight: number) => {
+const buildVaseOnPedestal = (builder: MeshBuilder, x: number, z: number, pedestalHeight: number) => {
   builder
     .box(x, 0, z, 1.5, pedestalHeight, 1.5, 2, plinthStone)
     .box(x, pedestalHeight - 0.14, z, 1.66, 0.16, 1.66, 15, whiteStone)
@@ -173,7 +176,7 @@ const buildVaseOnPedestal = (builder, x: number, z: number, pedestalHeight: numb
 };
 
 /** прямой марш ступеней */
-const buildSteps = (builder, leftX: number, rightX: number, startZ: number, topY: number, stepCount: number, treadDepth: number, riserHeight: number) => {
+const buildSteps = (builder: MeshBuilder, leftX: number, rightX: number, startZ: number, topY: number, stepCount: number, treadDepth: number, riserHeight: number) => {
   for (let stepIndex = 0; stepIndex < stepCount; stepIndex++) {
     const stepY = topY - (stepIndex + 1) * riserHeight;
     const stepZ = startZ + (stepIndex + 1) * treadDepth;
@@ -217,8 +220,8 @@ const buildSteps = (builder, leftX: number, rightX: number, startZ: number, topY
 };
 
 /** Елагин дворец: колонны, рамы, террасы, лестницы, львы */
-function* buildElaginPalace(builder) {
-  let currentFacade = 0;
+function* buildElaginPalace(builder: MeshBuilder) {
+  let currentFacade: string | number = 0;
   let columnCount = 0;
   for (const [columnFacade, columnX, columnZ] of palaceColumns) {
     if (columnFacade != currentFacade) {
@@ -370,7 +373,7 @@ function* buildElaginPalace(builder) {
   }
   yield;
   for (const railZ of [-3.9, -22.6]) {
-    builder.buildLatticePanel(builder, -11.8, 11.8, 17.05, railZ, 0.8, 0, [196, 200, 202]);
+    builder.buildLatticePanel!(builder, -11.8, 11.8, 17.05, railZ, 0.8, 0, [196, 200, 202]);
   }
   placeAtEastFacade(builder);
   for (const side of [1, -1]) {
@@ -387,14 +390,14 @@ function* buildElaginPalace(builder) {
   yield;
   placeAtEastFacade(builder);
   {
-    const unusedProfile = [];
+    const unusedProfile: number[][] = [];
     for (let profileIndex = 0; profileIndex <= 11; profileIndex++) {
       unusedProfile.push([8.9 + profileIndex * 0.36, 2 - (profileIndex * 2) / 11]);
       if (profileIndex < 11) {
         unusedProfile.push([8.9 + profileIndex * 0.36 + 0.36, 2 - (profileIndex * 2) / 11]);
       }
     }
-    const stepProfile = [];
+    const stepProfile: number[][] = [];
     for (let stepIndex = 0; stepIndex < 11; stepIndex++) {
       stepProfile.push(
         [8.9 + (stepIndex + 1) * 0.36, 2.02 - ((stepIndex + 1) * 2) / 11 + 2 / 11],
@@ -433,7 +436,7 @@ function* buildElaginPalace(builder) {
       .box(lionX, 0, lionZ, 1.9, 0.25, 1.15, 2, plinthStone)
       .box(lionX, 0.25, lionZ, 1.6, 1.05, 0.9, 15, [214, 212, 204])
       .box(lionX, 1.3, lionZ, 1.8, 0.14, 1.06, 15, [222, 220, 212]);
-    addLion(builder, lionX, 1.44, lionZ, 0.92, (side > 0, PI / 2), 15, [226, 226, 220], {
+    addLion(builder, lionX, 1.44, lionZ, 0.92, (side > 0 as boolean, PI / 2), 15, [226, 226, 220], {
       pose: 'walk',
       ball: 1,
     });
@@ -441,7 +444,7 @@ function* buildElaginPalace(builder) {
     yield;
   }
   for (const side of [1, -1]) {
-    let previousSection = null;
+    let previousSection: [outer: number[], inner: number[], y: number] | null = null;
     for (let sectionIndex = 0; sectionIndex <= 9; sectionIndex++) {
       const t = sectionIndex / 9;
       const angle = 0.215 + t * 0.6;
@@ -449,7 +452,7 @@ function* buildElaginPalace(builder) {
       const rampPoint = (radius: number) => [side * sin(angle) * radius, 49.5 - cos(angle) * radius + 0];
       const outerPoint = rampPoint(50.6);
       const innerPoint = rampPoint(45.4);
-      const section = [outerPoint, innerPoint, rampY];
+      const section: [outer: number[], inner: number[], y: number] = [outerPoint, innerPoint, rampY];
       if (previousSection) {
         const [previousOuter, previousInner, previousY] = previousSection;
         builder.face(
@@ -466,7 +469,7 @@ function* buildElaginPalace(builder) {
         for (const [edgeStart, edgeEnd, edgeSide] of [
           [previousOuter, outerPoint, -1],
           [previousInner, innerPoint, 1],
-        ]) {
+        ] as [start: number[], end: number[], side: number][]) {
           const edgeNormal = [
             -sin(angle) * side * edgeSide * -1 * 0 + (edgeStart[0] - 0) * 0 + (edgeSide < 0 ? side * sin(angle) : -side * sin(angle)),
             0,
@@ -516,7 +519,7 @@ export const spitParapetLine = [
 ];
 
 /** парапет и львы с шарами на Стрелке Елагина острова */
-function* buildElaginSpit(builder) {
+function* buildElaginSpit(builder: MeshBuilder) {
   const graniteColor = [142, 124, 116];
   const copingColor = [164, 146, 138];
   const lionColor = [206, 204, 198];
@@ -528,7 +531,7 @@ function* buildElaginSpit(builder) {
   for (const [start, end, side] of [
     [[-4427.8, 4581.6], [-4427.2, 4574], 1],
     [[-4421.3, 4556], [-4424, 4563], -1],
-  ]) {
+  ] as [start: number[], end: number[], side: number][]) {
     builder.at(start[0], start[1], atan2(end[1] - start[1], end[0] - start[0]) * DEGREES_PER_RADIAN);
     builder
       .box(0, -0.6, 0, 2.7, 2.5, 1.35, 2, graniteColor)
@@ -556,7 +559,7 @@ export const birdFeeders = [
 
 /** построитель деревянной кормушки в точке */
 const makeBirdFeeder = (x: number, y: number) =>
-  function* (builder) {
+  function* (builder: MeshBuilder) {
     const woodColor = [150, 104, 62];
     const darkWoodColor = [92, 64, 40];
     builder.at(x, y, (x * 7 + y * 3) % 360);

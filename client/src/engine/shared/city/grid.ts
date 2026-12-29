@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const TILE_SIZE = 500;
 
 export const TILE_COLUMNS = 65;

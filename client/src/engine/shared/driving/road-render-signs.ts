@@ -1,7 +1,14 @@
-// @ts-nocheck
+import type { DrawProp, PropShape } from '../geometry/prop-shape.ts';
+
+/** закрашивает выпуклый контур из пар: вправо и вперёд */
+export type PaintShape = (points: number[][]) => void;
+
+export type DrawArrow = (token: string, paint: PaintShape) => void;
+
+
 // Local +x points to the driver's right and +y towards the top of the sign
 // (ahead for road paint). The same shapes serve both kinds of arrows.
-export function roadArrow(token: string, paint) {
+export function roadArrow(token: string, paint: PaintShape) {
   function stroke(x: number, y: number, a: number, b: number, head = false) {
     const length = Math.hypot(a - x, b - y);
     const u = (a - x) / length, v = (b - y) / length;
@@ -54,7 +61,7 @@ export function roadArrow(token: string, paint) {
 // Bn meshes use scene units (metres), linear RGB and +Z for the face.
 // The back is plain metal. Duplicating the arrow on the back would show
 // a false prohibition to traffic moving in the opposite direction.
-export function installRoadSigns(models, mesh, arrow) {
+export function installRoadSigns<Model>(models: Record<string, Model>, mesh: (draw: DrawProp) => Model, arrow: DrawArrow) {
   const metal = [.31, .33, .34, 0], white = [.95, .95, .92, 0];
   const red = [.88, .012, .012, 0], blue = [.008, .095, .55, 0], black = [.009, .01, .012, 0];
   const outline = Array.from({length: 32}, (_, i) =>
@@ -63,7 +70,7 @@ export function installRoadSigns(models, mesh, arrow) {
   const triangle = [[-1,.64],[0,-1.09],[1,.64]];
   const octagon = Array.from({length:8},(_,i)=>[Math.cos((i+.5)*Math.PI/4),Math.sin((i+.5)*Math.PI/4)]);
   const digits=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg'];
-  const segments={a:[0,1,.6,.095],b:[.51,.5,.095,.55],c:[.51,-.5,.095,.55],
+  const segments: Record<string, number[]>={a:[0,1,.6,.095],b:[.51,.5,.095,.55],c:[.51,-.5,.095,.55],
     d:[0,-1,.6,.095],e:[-.51,-.5,.095,.55],f:[-.51,.5,.095,.55],g:[0,0,.6,.095],t:[0,0,.095,1]};
   const height = 2.54;
   for (const [key, symbol] of Object.entries({
@@ -75,7 +82,7 @@ export function installRoadSigns(models, mesh, arrow) {
     models['road_' + key] = mesh(p => {
       const shape = key==='yield' ? triangle : key==='stop' ? octagon : key === 'oneWay' ? square : outline;
       const mandatory = key === 'oneWay' || key.startsWith('only_');
-      function face(points, color: number[], depth: number, width: number, halfHeight = width) {
+      function face(points: number[][], color: number[], depth: number, width: number, halfHeight = width) {
         const side = Math.sign(depth);
         const indices = points.map(([x, y]) =>
           p.addVertex([x * width, height + y * halfHeight, depth], [0, 0, side], color));
@@ -100,7 +107,7 @@ export function installRoadSigns(models, mesh, arrow) {
       if (key==='stop' || key.startsWith('speed')) {
         const stop=key==='stop', size=stop ? .095 : .16;
         if (!stop) face(shape,white,.033,.327);
-        const text=stop ? [digits[5],'at',digits[0],'abefg'] : [...symbol].map(n=>digits[n]);
+        const text=stop ? [digits[5],'at',digits[0],'abefg'] : [...symbol!].map(n=>digits[n as unknown as number]);
         text.forEach((letters,i)=>{
           const x=(i-(text.length-1)/2)*1.48;
           for (const letter of letters) {
@@ -116,7 +123,7 @@ export function installRoadSigns(models, mesh, arrow) {
       }
       if (!mandatory) face(shape, white, .033, .327);
       const size = key === 'oneWay' ? .317 : .23;
-      arrow(symbol, points => face(points, mandatory ? white : black, .039, size));
+      arrow(symbol!, points => face(points, mandatory ? white : black, .039, size));
       if (!mandatory) {
         const d = symbol === 'right' ? -1 : 1;
         const bar = [[-.27,.2], [.2,-.27], [.27,-.2], [-.2,.27]];

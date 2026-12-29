@@ -1,11 +1,26 @@
-// @ts-nocheck
 import { makeAreaPolygonClass } from '../binary-format.ts';
+import type { CityPack } from './packed-streams.ts';
+
+/** место с названием: x, y, название */
+export type PointOfInterest = [x: number, y: number, name: string];
+
+/** зелень или площадь */
+export interface GreenPolygon {
+  kind: number;
+  hole: number;
+  /** участок общего массива точек */
+  a: number;
+  b: number;
+  readonly outline: Float32Array;
+}
+
+export type CityPaths = ReturnType<typeof readPaths>;
 
 /** заведения и места с названиями */
-export const readPointsOfInterest = ({ header, openStream, readLines }) => {
+export const readPointsOfInterest = ({ header, openStream, readLines }: CityPack) => {
   const poiStream = openStream('poi');
   const poiNames = readLines('pnames');
-  const pointsOfInterest = [];
+  const pointsOfInterest: PointOfInterest[] = [];
   for (let i = 0, x = 0, y = 0; i < header.npoi; i++) {
     const nameId = poiStream.readUnsigned();
     x += poiStream.readSigned();
@@ -16,19 +31,19 @@ export const readPointsOfInterest = ({ header, openStream, readLines }) => {
 };
 
 /** зелень и площади по плиткам */
-export const readGreensByTile = ({ header, openStream }) => {
+export const readGreensByTile = ({ header, openStream }: CityPack) => {
   const areaStream = openStream('g_gt');
   const areaPointStream = openStream('g_gp');
   const areaPoints = new Float32Array(areaPointStream.valueCount);
   const AreaPolygon = makeAreaPolygonClass(areaPoints);
-  const greensByTile = new Map();
+  const greensByTile = new Map<number, GreenPolygon[]>();
   let curX = 0;
   let curY = 0;
   let cursor = 0;
   for (let i = 0, tileId = 0; i < header.gt; i++) {
     tileId += areaStream.readUnsigned();
     let ringCount = areaStream.readUnsigned();
-    const polygons = [];
+    const polygons: GreenPolygon[] = [];
     for (; ringCount--;) {
       const packed = areaStream.readUnsigned();
       const size = packed >> 4;
@@ -47,7 +62,7 @@ export const readGreensByTile = ({ header, openStream }) => {
 };
 
 /** пешеходные дорожки одним массивом точек */
-export const readPaths = ({ header, openStream }) => {
+export const readPaths = ({ header, openStream }: CityPack) => {
   const pathStream = openStream('g_pt');
   const pathPointStream = openStream('g_pp');
   const pathPoints = new Float32Array(pathPointStream.valueCount);

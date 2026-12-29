@@ -1,6 +1,18 @@
-// @ts-nocheck
 import { GILT_COLOR, addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addCapital } from '../../../shared/landmarks/statues.ts';
+import type { Color, MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+
+/** окно: r высота арки, uv клетки переплёта по ширине и высоте */
+export interface WindowOptions {
+  r?: number;
+  uv?: number[];
+  frameWidth?: number;
+  frameColor?: Color;
+  depth?: number;
+  segments?: number;
+  sill?: Flag;
+}
 
 export const trimWhite = [216, 213, 202];
 
@@ -24,12 +36,12 @@ export const archOutline = (x: number, bottom: number, openingWidth: number, ope
 };
 
 /** треугольный или лучковый фронтон */
-export const addPediment = (builder, x: number, y: number, pedimentWidth: number, rise: number, backZ: number, frontZ: number, color: number[], isRounded?) => {
+export const addPediment = (builder: MeshBuilder, x: number, y: number, pedimentWidth: number, rise: number, backZ: number, frontZ: number, color: number[], isRounded?: Flag) => {
   if (builder.indices.farIndices && !builder.indices.isMuted && !builder.isOutOfRange && pedimentWidth < 4) {
     builder.mute(() => addPediment(builder, x, y, pedimentWidth, rise, backZ, frontZ, color, isRounded));
     return;
   }
-  const outline = [];
+  const outline: number[][] = [];
   if (isRounded) {
     for (let i = 0; i <= 6; i++) {
       const s = 1 - i / 3;
@@ -61,7 +73,7 @@ export const addPediment = (builder, x: number, y: number, pedimentWidth: number
 };
 
 /** окно с наличником, стеклом и подоконником */
-export const addWindow = (builder, x: number, bottom: number, windowWidth: number, windowHeight: number, wallZ: number, options = {}) => {
+export const addWindow = (builder: MeshBuilder, x: number, bottom: number, windowWidth: number, windowHeight: number, wallZ: number, options: WindowOptions = {}) => {
   const { r: archRise = 0, frameWidth = 0.3, frameColor = trimWhite, depth = 0.14, uv: uvTiles = [2, 4] } = options;
   const segments = options.segments || 4;
   if (archRise) {
@@ -106,7 +118,7 @@ export const addWindow = (builder, x: number, bottom: number, windowWidth: numbe
 };
 
 /** колонна с базой и капителью */
-export const addColumn = (builder, x: number, y: number, z: number, radius: number, columnHeight: number, color = trimWhite, capitalColor = GILT_COLOR, sides = 6) => {
+export const addColumn = (builder: MeshBuilder, x: number, y: number, z: number, radius: number, columnHeight: number, color = trimWhite, capitalColor = GILT_COLOR, sides = 6) => {
   const latheOptions = {
     segments: sides,
     startAngle: -0.35,
@@ -154,7 +166,7 @@ export const addColumn = (builder, x: number, y: number, z: number, radius: numb
 };
 
 /** балюстрада с балясинами и перилами */
-export const addBalustrade = (builder, fromX: number, toX: number, y: number, z: number, color = trimWhite, railHeight = 1.1, spacing = 0.55) => {
+export const addBalustrade = (builder: MeshBuilder, fromX: number, toX: number, y: number, z: number, color = trimWhite, railHeight = 1.1, spacing = 0.55) => {
   const span = toX - fromX;
   const count = Math.max(1, Math.round(span / spacing));
   if (!(span < 0.6)) {

@@ -15,7 +15,7 @@ import {
 } from '../../shared/landmarks/nevsky-bridge.ts';
 import { clamp01 } from '../../shared/math/scalar.ts';
 
-export const bridgeRoadsideWidth = (road, x: number, y: number) =>
+export const bridgeRoadsideWidth = (road: Road, x: number, y: number) =>
   road.in > 1 ? 0.1 : ((along) => bridgeDeckWidth(along) - bridgeSideShift(along) - 10.9)(toBridgeLocal(x, y)[0]);
 
 export const bridgeDeckDepth = (x: number, y: number) => {

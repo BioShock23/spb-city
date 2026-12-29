@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { vectorLength } from '../../math/vector-length.ts';
+import type { Color, MeshBuilder } from '../../geometry/mesh-builder.ts';
+import type { Flag } from '../../math/scalar.ts';
 
 /** коринфская капитель с листьями, волютами и абакой */
-export function addCorinthianCapital(builder, x: number, y: number, z: number, radius: number, height: number, material, color, isHalf) {
+export function addCorinthianCapital(builder: MeshBuilder, x: number, y: number, z: number, radius: number, height: number, material: number, color: Color, isHalf?: Flag) {
   const leafCount = isHalf ? 6 : 8;
   const startAngle = isHalf ? -0.25 : 0;
   const arc = isHalf ? Math.PI + 0.5 : Math.PI * 2;
@@ -24,7 +25,7 @@ export function addCorinthianCapital(builder, x: number, y: number, z: number, r
       arc,
     },
   );
-  const addLeaf = (angle: number, baseY: number, leafHeight: number, baseRadius: number, halfWidth: number, _unused?) => {
+  const addLeaf = (angle: number, baseY: number, leafHeight: number, baseRadius: number, halfWidth: number, _unused?: unknown) => {
     const cosAngle = Math.cos(angle);
     const sinAngle = Math.sin(angle);
     const profile = [
@@ -33,7 +34,7 @@ export function addCorinthianCapital(builder, x: number, y: number, z: number, r
       [baseRadius * 1.4, 1, 0.55],
       [baseRadius * 1.47, 0.86, 0.15],
     ];
-    let previous = null;
+    let previous: number[] | null = null;
     for (let i = 0; i < 4; i++) {
       const [reach, rise, widthScale] = profile[i];
       const ringY = baseY + leafHeight * rise;
@@ -88,7 +89,7 @@ export function addCorinthianCapital(builder, x: number, y: number, z: number, r
       },
     );
   }
-  const abacus = [];
+  const abacus: number[][] = [];
   for (let i = 0; i < 4; i++) {
     const angle = Math.PI / 4 + (i * Math.PI) / 2;
     abacus.push(
@@ -110,7 +111,7 @@ export function addCorinthianCapital(builder, x: number, y: number, z: number, r
     const normalX = to[1] - from[1];
     const normalZ = from[0] - to[0];
     const edgeLength = vectorLength(normalX, normalZ) || 1;
-    const vertex = (point, y: number) =>
+    const vertex = (point: number[], y: number) =>
       builder.addVertex(x + point[0], y, z + point[1], normalX / edgeLength, 0, normalZ / edgeLength, material, color, point[0], y);
     builder.addQuad(vertex(to, slabBottom), vertex(from, slabBottom), vertex(from, slabTop), vertex(to, slabTop));
     builder.indices.push(

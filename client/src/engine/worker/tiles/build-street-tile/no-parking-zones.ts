@@ -7,7 +7,7 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 
 /** проверка: точка у подъезда или входа в метро */
 export function createEntranceTest(originX: number, originY: number, tile: number) {
-  const entranceZones = [];
+  const entranceZones: number[][] = [];
   for (const node of workerCityState.workerCity.streetNodes) {
     if (
       node[0] == 4 &&

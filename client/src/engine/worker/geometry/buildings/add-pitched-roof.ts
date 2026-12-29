@@ -1,15 +1,21 @@
-// @ts-nocheck
 import ClipperLib from 'clipper-lib';
 import { clipPaths, clipToPolygons, clipperScale, offsetPaths, triangulatePolygon } from '../polygon-clipping.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
 import { addRoofBand, buildingSeed } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { POSITION_SCALE } from '../../tiles/tile-geometry.ts';
+import type { IntPoint, Path } from 'clipper-lib';
+import type { Flag } from '../../../shared/math/scalar.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { QuadCorners, TileMeshBuilder } from '../../tiles/tile-geometry.ts';
+
+/** ребро крыши и смотрит ли оно на глухую стену соседа */
+type RoofEdge = [start: IntPoint, end: IntPoint, direction: number[], isFirewall: Flag | null | undefined];
 
 /** скатная крыша с брандмауэрами, трубами и слуховыми окнами */
 export function addPitchedRoof(
-  mesh,
-  roofPaths,
+  mesh: TileMeshBuilder,
+  roofPaths: Path[],
   buildingIndex: number,
   style: number,
   eaveY: number,
@@ -19,7 +25,7 @@ export function addPitchedRoof(
   originY: number,
   chimneyList: number[],
   dormerList: number[],
-  firewallEdges,
+  firewallEdges: Flag[][] | null | undefined,
   firewallColor: number[],
 ) {
   const firstIndex = mesh.indices.length;
@@ -40,8 +46,8 @@ export function addPitchedRoof(
         [6, 3.6],
       ]
     : [2.3, 4.4, 6.6].map((inset) => [inset, Math.min(roofRise || 9, inset * pitch)]);
-  const extensions = [];
-  const edges = [];
+  const extensions: Path[] = [];
+  const edges: RoofEdge[] = [];
   roofPaths.forEach((ring, ringIndex: number) => {
     const pointCount = ring.length;
     const edgeDirection = (i: number) => {
@@ -52,7 +58,7 @@ export function addPitchedRoof(
     };
     const isFirewall = (i: number) => firewallEdges && firewallEdges[ringIndex] && firewallEdges[ringIndex][(i + pointCount) % pointCount];
     const reach = 900;
-    const addExtension = (corners) =>
+    const addExtension = (corners: number[][]) =>
       extensions.push(
         corners.map(([x, y]) => ({
           X: Math.round(x),
@@ -97,7 +103,7 @@ export function addPitchedRoof(
   const grownPaths = extensions.length ? clipPaths(1, roofPaths.concat(extensions), []) : roofPaths;
   let lowerPaths = roofPaths;
   let lowerRise = 0;
-  let topPaths;
+  let topPaths: Path[] | undefined;
   for (const [inset, rise] of profile) {
     const offsetPaths2 = offsetPaths(grownPaths, -inset, 0, 2);
     const insetPaths = (extensions.length ? clipPaths(0, offsetPaths2, roofPaths) : offsetPaths2).filter(
@@ -111,10 +117,10 @@ export function addPitchedRoof(
     lowerRise = rise;
   }
   for (const polygon of clipToPolygons(1, lowerPaths, [])) {
-    triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, eaveY + lowerRise, -y, 3, 0, 1, 0, ...roofColor, x % 1000, y % 1000));
+    triangulatePolygon(mesh, polygon, (x: number, y: number) => mesh.addVertex(x, eaveY + lowerRise, -y, 3, 0, 1, 0, ...(roofColor as Vec3), x % 1000, y % 1000));
   }
   const endIndex = mesh.indices.length;
-  const edgeUse = new Map();
+  const edgeUse = new Map<string, number[] | 0>();
   const pointKey = (vertex: number) => mesh.positions[vertex * 4] + ',' + mesh.positions[vertex * 4 + 2];
   const wallColor = firewallColor || [196, 182, 158];
   for (let i = firstVertex; i < mesh.vertexCount; i++) {
@@ -168,12 +174,12 @@ export function addPitchedRoof(
     const side = (pointC[0] - pointA[0]) * dz - (pointC[2] - pointA[2]) * dx > 0 ? -1 : 1;
     const normal = [(dz / span) * side, 0, (-dx / span) * side];
     mesh.quad(
-      ...[
+      ...(([
         [pointA, eaveY - 0.1],
         [pointB, eaveY - 0.1],
         [pointB, pointB[1]],
         [pointA, pointA[1]],
-      ].map(([point, y]) => mesh.addVertex(point[0], y, point[2], 9, ...normal, ...wallColor)),
+      ] as [number[], number][]).map(([point, y]) => mesh.addVertex(point[0], y, point[2], 9, ...(normal as Vec3), ...(wallColor as Vec3))) as QuadCorners),
     );
   }
   if (!dormerList || eaveY < 5) {

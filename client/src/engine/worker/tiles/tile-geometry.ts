@@ -1,24 +1,58 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 import { workerCityState } from './worker-city.ts';
 import { PooledArray } from './grid-index.ts';
 
+/** вершины четырёхугольника против часовой стрелки */
+export type QuadCorners = [a: number, b: number, c: number, d: number];
+
+/** готовый меш тайла: ушёл из построителя и летит на страницу */
+export interface PackedTileMesh {
+  positions: Int16Array<ArrayBuffer>;
+  normals: Int8Array<ArrayBuffer>;
+  colors: Uint8Array<ArrayBuffer>;
+  uvs: Int16Array<ArrayBuffer>;
+  indices: Uint32Array<ArrayBuffer> | Uint16Array<ArrayBuffer>;
+  /** сколько индексов в главном слое, дальше мелочи */
+  b?: number;
+  /** начала шестнадцати частей плитки, отдельно для каждого слоя */
+  blockStarts?: Uint32Array<ArrayBuffer>;
+  top?: number;
+}
+
+/** массивы вершин, которые построители берут друг у друга */
+interface VertexStore {
+  capacity: number;
+  positions: Int16Array<ArrayBuffer>;
+  normals: Int8Array<ArrayBuffer>;
+  colors: Uint8Array<ArrayBuffer>;
+  uvs: Int16Array<ArrayBuffer>;
+}
+
 export const tileGeometryState = {
-  obstacleCells: undefined,
+  obstacleCells: undefined as Uint8Array | undefined,
 };
 
 export const POSITION_SCALE = 20;
 
 /** построитель меша тайла в целочисленных массивах */
 export const TileMeshBuilder = class TileMeshBuilder {
+  declare capacity: number;
+  declare positions: Int16Array<ArrayBuffer>;
+  declare normals: Int8Array<ArrayBuffer>;
+  declare colors: Uint8Array<ArrayBuffer>;
+  declare uvs: Int16Array<ArrayBuffer>;
+  declare indices: PooledArray;
+  declare vertexCount: number;
+  /** описания стен домов, по ним страница рисует фасады */
+  declare wallData?: PooledArray<Float64Array>;
   constructor() {
     Object.assign(this, TileMeshBuilder.free.pop() || TileMeshBuilder.make(16384));
     this.indices = new PooledArray(Uint32Array, 16384);
     this.vertexCount = 0;
   }
-  static free = [];
-  static make(capacity: number) {
+  static free: VertexStore[] = [];
+  static make(capacity: number): VertexStore {
     return {
       capacity,
       positions: new Int16Array(capacity * 4),
@@ -29,13 +63,13 @@ export const TileMeshBuilder = class TileMeshBuilder {
   }
   grow() {
     const bigger = TileMeshBuilder.make(this.capacity * 2);
-    for (const field of ['positions', 'normals', 'colors', 'uvs']) {
+    for (const field of ['positions', 'normals', 'colors', 'uvs'] as const) {
       bigger[field].set(this[field]);
       releaseBuffer(this[field].buffer);
     }
     Object.assign(this, bigger);
   }
-  addVertex(x: number, y: number, z: number, material, nx: number, ny: number, nz: number, r, g, b, u = 0, v = 0, alpha = 255) {
+  addVertex(x: number, y: number, z: number, material: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, u = 0, v = 0, alpha = 255) {
     if (this.vertexCount == this.capacity) {
       this.grow();
     }
@@ -57,12 +91,12 @@ export const TileMeshBuilder = class TileMeshBuilder {
     uvs[offset / 2 + 1] = Math.max(-32767, Math.min(32767, v * POSITION_SCALE));
     return this.vertexCount++;
   }
-  join(other) {
+  join(other: TileMeshBuilder) {
     for (; this.capacity < this.vertexCount + other.vertexCount;) {
       this.grow();
     }
     const base = this.vertexCount;
-    for (const field of ['positions', 'normals', 'colors', 'uvs']) {
+    for (const field of ['positions', 'normals', 'colors', 'uvs'] as const) {
       this[field].set(other[field].subarray(0, other.vertexCount * (field == 'uvs' ? 2 : 4)), base * (field == 'uvs' ? 2 : 4));
     }
     this.vertexCount += other.vertexCount;
@@ -71,7 +105,7 @@ export const TileMeshBuilder = class TileMeshBuilder {
     other.out();
     return this;
   }
-  put(source: number[], count: number, base: number) {
+  put(source: ArrayLike<number>, count: number, base: number) {
     const indices = this.indices;
     for (; indices.count + count > indices.a.length;) {
       indices.need(count);
@@ -83,7 +117,7 @@ export const TileMeshBuilder = class TileMeshBuilder {
     }
     indices.count = cursor;
   }
-  add(part) {
+  add(part: PackedTileMesh) {
     const base = this.vertexCount;
     const count = part.positions.length / 4;
     for (; this.capacity < base + count;) {
@@ -96,11 +130,11 @@ export const TileMeshBuilder = class TileMeshBuilder {
     this.vertexCount += count;
     this.put(part.indices, part.indices.length, base);
   }
-  quad(cornerA, cornerB, cornerC, cornerD) {
+  quad(cornerA: number, cornerB: number, cornerC: number, cornerD: number) {
     this.indices.pushTriangle(cornerA, cornerB, cornerC);
     this.indices.pushTriangle(cornerA, cornerC, cornerD);
   }
-  out(transfers) {
+  out(transfers?: ArrayBuffer[]): PackedTileMesh | null {
     const count = this.vertexCount;
     const { capacity, positions, normals, colors, uvs } = this;
     const isReusable = capacity < 1 << 17 && TileMeshBuilder.free.length < 10;
@@ -135,14 +169,18 @@ export const TileMeshBuilder = class TileMeshBuilder {
           : new Uint16Array(this.indices.a.subarray(0, this.indices.count)),
     };
     release();
-    transfers.push(result.positions.buffer, result.normals.buffer, result.colors.buffer, result.uvs.buffer, result.indices.buffer);
+    transfers!.push(result.positions.buffer, result.normals.buffer, result.colors.buffer, result.uvs.buffer, result.indices.buffer);
     return result;
   }
 };
 
+export type TileMeshBuilder = InstanceType<typeof TileMeshBuilder>;
+
 /** построитель тайла с двумя слоями, поделённый на части */
 export class SubTileMeshBuilder extends TileMeshBuilder {
-  fn(draw) {
+  /** мелочи, которые вдали не рисуются */
+  declare detailIndices?: PooledArray | null;
+  fn(draw: () => void) {
     this.detailIndices ??= new PooledArray(Uint32Array, 4096);
     const main = this.indices;
     this.indices = this.detailIndices;
@@ -150,7 +188,7 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
     this.detailIndices = this.indices;
     this.indices = main;
   }
-  out(transfers) {
+  out(transfers?: ArrayBuffer[]) {
     const mainCount = this.indices.count;
     if (this.detailIndices) {
       this.put(this.detailIndices.a, this.detailIndices.count, 0);
@@ -161,11 +199,11 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
     if (result) {
       result.b = mainCount;
       this.split(result, mainCount);
-      transfers.push(result.blockStarts.buffer);
+      transfers!.push(result.blockStarts!.buffer);
     }
     return result;
   }
-  split(result, mainCount: number) {
+  split(result: PackedTileMesh, mainCount: number) {
     const indices = result.indices;
     const positions = result.positions;
     const indexCount = indices.length;
@@ -187,7 +225,7 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
       }
     }
     const cursors = starts.slice();
-    const sorted = new indices.constructor(indexCount);
+    const sorted = new (indices.constructor as new (size: number) => PackedTileMesh['indices'])(indexCount);
     for (let i = 0; i < indexCount; i += 3) {
       const bucket = (i < mainCount ? 0 : 17) + triangleTile[i / 3];
       const cursor = cursors[bucket];
@@ -201,7 +239,7 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
     result.blockStarts = starts;
     result.top = highest / 100;
   }
-  addVertex(x: number, y: number, z: number, material, nx: number, ny: number, nz: number, r, g, b, u = 0, v = 0, alpha = 255) {
+  addVertex(x: number, y: number, z: number, material: number, nx: number, ny: number, nz: number, r: number, g: number, b: number, u = 0, v = 0, alpha = 255) {
     const index = super.addVertex(0, 0, 0, material, nx, ny, nz, r, g, b, 0, 0, alpha);
     const { positions, uvs } = this;
     positions[index * 4] = Math.round((x - 250) * 100);
@@ -213,11 +251,11 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
   }
 }
 
-export const buildingRings = (building) => {
+export const buildingRings = (building: number): number[][] => {
   const buildings = workerCityState.workerCity.buildings;
-  const rings = [];
+  const rings: number[][] = [];
   for (let ring = buildings.firstRing[building]; ring < buildings.firstRing[building + 1]; ring++) {
-    const points = [];
+    const points: number[] = [];
     for (let i = buildings.ring[ring]; i < buildings.ring[ring + 1]; i++) {
       points.push(buildings.pointX[i], buildings.pointY[i]);
     }
@@ -226,8 +264,8 @@ export const buildingRings = (building) => {
   return rings;
 };
 
-export const roadSegmentsAt = (key: number, unusedX?, unusedY?) => {
-  const segments = [];
+export const roadSegmentsAt = (key: number, unusedX?: number, unusedY?: number) => {
+  const segments: number[] = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(key) || []) {
     if (!(road.roadClass > 5)) {
       for (let i = 0; i < road.points.length - 2; i += 2) {
@@ -238,7 +276,7 @@ export const roadSegmentsAt = (key: number, unusedX?, unusedY?) => {
   return segments;
 };
 
-export const nearestRoad = (segments, x: number, y: number, maxDistance: number) => {
+export const nearestRoad = (segments: ArrayLike<number>, x: number, y: number, maxDistance: number): [distance: number, kind: number] | null => {
   let best = maxDistance;
   let bestKind = -1;
   for (let i = 0; i < segments.length; i += 6) {

@@ -1,6 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
 import { clamp01, lerp } from '../math/scalar.ts';
+import type { City } from '../city/decode.ts';
+import type { Road } from '../city/decode/roads-and-water.ts';
+import type { Vec2 } from '../math/vec3.ts';
 
 const nevskyBridgeOrigin = [4750.5, -1373.75];
 
@@ -20,13 +22,13 @@ export const BRIDGE_PIER_STEP = 48.43;
 
 export const bridgeFirstPierU = -52;
 
-export const toBridgeLocal = (x: number, y: number) => {
+export const toBridgeLocal = (x: number, y: number): Vec2 => {
   x -= nevskyBridgeOrigin[0];
   y -= nevskyBridgeOrigin[1];
   return [x * nevskyBridgeAxis[0] + y * nevskyBridgeAxis[1], y * nevskyBridgeAxis[0] - x * nevskyBridgeAxis[1]];
 };
 
-export const fromBridgeLocal = (u: number, v) => [
+export const fromBridgeLocal = (u: number, v: number): Vec2 => [
   nevskyBridgeOrigin[0] + nevskyBridgeAxis[0] * u - nevskyBridgeAxis[1] * v,
   nevskyBridgeOrigin[1] + nevskyBridgeAxis[1] * u + nevskyBridgeAxis[0] * v,
 ];
@@ -61,12 +63,12 @@ export const bridgeRampFootprint = [
   [172, 26.4],
   [-58, 26.4],
 ]
-  .map((corner) => fromBridgeLocal(...corner))
+  .map((corner) => fromBridgeLocal(...(corner as Vec2)))
   .flat();
 
 export const bridgeStairStations = [14, 30.6, 33.8];
 
-const bridgeApproachRoads = [
+const bridgeApproachRoads: [roadClass: number, lanes: number, street: string, coords: number[]][] = [
   [4, 2, 'Заневский проспект', [4713, -1320, 4733.3, -1313.8, 4806.3, -1291.4, 4900.7, -1262.4]],
   [
     4,
@@ -84,9 +86,9 @@ const bridgeApproachRoads = [
 ];
 
 /** подъезды, высоты и настилы дорог моста */
-export function addBridgeRoads(city) {
+export function addBridgeRoads(city: City) {
   const roads = city.roads;
-  const isVertexAt = (road, index: number, x: number, y: number) => vectorLength(road.points[index] - x, road.points[index + 1] - y) < 1.2;
+  const isVertexAt = (road: Road, index: number, x: number, y: number) => vectorLength(road.points[index] - x, road.points[index + 1] - y) < 1.2;
   const unused = [];
   let nextIndex = roads.length;
   const snapToRoadVertex = (x: number, y: number) => {
@@ -128,10 +130,10 @@ export function addBridgeRoads(city) {
       });
     }
   }
-  const densifyAndLift = (road, stepAt, heightAt) => {
+  const densifyAndLift = (road: Road, stepAt: (u: number) => number, heightAt: (u: number) => number) => {
     const points = road.points;
-    const densePoints = [];
-    const heights = [];
+    const densePoints: number[] = [];
+    const heights: number[] = [];
     for (let i = 0; i < points.length; i += 2) {
       const x = points[i];
       const y = points[i + 1];
@@ -174,7 +176,7 @@ export function addBridgeRoads(city) {
         } else {
           road.own = 1;
           for (let i = 0; i <= last; i += 2) {
-            road.z[i / 2] = rampHeight(toBridgeLocal(points[i], points[i + 1])[0]);
+            road.z![i / 2] = rampHeight(toBridgeLocal(points[i], points[i + 1])[0]);
           }
         }
       } else if (
@@ -191,7 +193,7 @@ export function addBridgeRoads(city) {
       }
     }
   }
-  const addDeck = (width: number, stations) =>
+  const addDeck = (width: number, stations: number[][]) =>
     roads.push({
       roadClass: 6,
       isBridge: true,
@@ -205,8 +207,8 @@ export function addBridgeRoads(city) {
       index: nextIndex++,
       own: 1,
     });
-  const profileLine = (fromU: number, toU: number, sideAt) => {
-    const line = [];
+  const profileLine = (fromU: number, toU: number, sideAt: (u: number) => number) => {
+    const line: number[][] = [];
     for (let u = fromU; u <= toU + 0.1; u += 6) {
       line.push([u, sideAt(u), bridgeDeckHeight(u)]);
     }
@@ -225,7 +227,7 @@ export function addBridgeRoads(city) {
     profileLine(0, 174, (u: number) => (bridgeDeckWidth(u) + bridgeSideShift(u)) / 2),
   );
   {
-    const line = [];
+    const line: number[][] = [];
     for (let u = bridgeFarEndU + 1; u <= 0.1; u += u > -100 ? 3 : 15) {
       line.push([Math.min(0, u), (bridgeDeckWidth(u) + bridgeSideShift(u)) / 2, rampHeight(u)]);
     }

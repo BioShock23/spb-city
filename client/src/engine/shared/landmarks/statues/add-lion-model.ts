@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { addFeather, createFigureKit, withPlacement } from './kit.ts';
+import type { MeshBuilder } from '../../geometry/mesh-builder.ts';
+import type { StatueOptions } from './kit.ts';
 
 /** лев сидящий, лежащий или стоящий, с крыльями по желанию */
-export function addLionModel(builder, x: number, baseY: number, y: number, scale: number, turn = 0, material = 23, color = [46, 46, 44], options = {}) {
+export function addLionModel(builder: MeshBuilder, x: number, baseY: number, y: number, scale: number, turn = 0, material = 23, color = [46, 46, 44], options: StatueOptions = {}) {
   return withPlacement(builder, x, y, turn, () => {
     const { addTube: tube, addBall: ball, armorMaterial } = createFigureKit(builder, baseY, scale, material, color);
     const pose = options.pose || 'sit';
@@ -236,7 +237,7 @@ export function addLionModel(builder, x: number, baseY: number, y: number, scale
                 baseY + (root[1] + Math.sin(angle) * featherLength) * scale,
                 (root[2] + side * (0.04 + 0.13 * featherLength)) * scale,
               ],
-              featherWidth * scale * (1 + 0.5 * (reach < 0.9)),
+              featherWidth * scale * (1 + 0.5 * ((reach < 0.9) as unknown as number)),
               [0.12 * side * 0, 0.08, side * 0.99],
               11,
               [255, 190, 70],

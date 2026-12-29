@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { City } from './decode.ts';
 
 export const OCTAGON_LATHE = {
   segments: 8,
@@ -171,7 +171,7 @@ export function* decodeDistrictData(encoded: string) {
   };
 }
 
-export const ROW_SECTION_PLACEMENTS = [];
+export const ROW_SECTION_PLACEMENTS: number[][] = [];
 
 for (const [sideOffset, alongStart, count] of [
   [-11.8, 8, 8],
@@ -190,7 +190,7 @@ for (const [sideOffset, alongStart, count] of [
 }
 
 /** задаёт высоту и стиль одному зданию по двум углам */
-export function patchDistrictBuilding(city, cellIndexAt) {
+export function patchDistrictBuilding(city: City, cellIndexAt: (x: number, y: number) => number) {
   const buildings = city.buildings;
   const _centerCell = cellIndexAt(7073, 12392);
   for (let i = -1; i < 2; i++) {

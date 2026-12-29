@@ -1,4 +1,3 @@
-// @ts-nocheck
 /** сжатые ломаные шпалер Летнего сада */
 export const SUMMER_GARDEN_TRELLIS_DATA = [
   26, 10694, 8750, 153, -452, 455, 166, -190, 479, -16, -8, -7, 18, -164, -75, 8, -19, -29, -14, -9, 20, -195, -90, 7, -19, -13, -6, 44,
@@ -38,7 +37,7 @@ export const SUMMER_GARDEN_TRELLIS_DATA = [
 
 const SUMMER_GARDEN_FOUNTAIN_DATA = [10274, 7851, 21, 10279, 8603, 35, 10600, 7689, 42, 10447, 8126, 57, 10751, 7253, 44, 11519, 6376, 23];
 
-export const decodeDeltaPaths = (encoded) => {
+export const decodeDeltaPaths = (encoded: number[]) => {
   const paths = [];
   for (let cursor = 0; cursor < encoded.length;) {
     const valueCount = encoded[cursor++];

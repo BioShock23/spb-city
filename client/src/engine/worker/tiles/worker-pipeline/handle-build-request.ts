@@ -23,11 +23,12 @@ import { buildLandmarkGround, buildLandmarkShells, buildWesternDiameterMesh } fr
 import { createTopsCollector } from '../../../shared/landmarks/tops.ts';
 import { createCellCollector } from './create-cell-collector.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { PreparedLandmarkRequest } from '../../boot/worker.ts';
 
 const packedByteLength = (sizes) => sizes[0] * 20 + sizes.slice(1).reduce((sum, count) => sum + count, 0) * (sizes[0] < 65536 ? 2 : 4);
 
 /** дельта-кодирование и перестановка байтов перед сжатием */
-function deltaShuffle(sizes, buffer: ArrayBuffer) {
+function deltaShuffle(sizes: number[], buffer: ArrayBuffer) {
   const output = new Uint8Array(buffer.byteLength);
   let offset = 0;
   for (const [count, stride, bytesPer] of meshColumnLayout(sizes)) {
@@ -56,7 +57,7 @@ function deltaShuffle(sizes, buffer: ArrayBuffer) {
   return output.buffer;
 }
 
-const deflate = (bytes) => new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+const deflate = (bytes: BlobPart) => new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
 
 let blockCheckPromise = null;
 
@@ -74,7 +75,7 @@ const needsBlockCompression = () =>
     }
   })());
 
-async function deflateInBlocks(buffer) {
+async function deflateInBlocks(buffer: ArrayBuffer) {
   const blocks = [];
   for (let offset = 0; offset < buffer.byteLength; offset += LAMP_MAP_SIZE) {
     blocks.push(await deflate(new Uint8Array(buffer, offset, Math.min(LAMP_MAP_SIZE, buffer.byteLength - offset))));
@@ -286,7 +287,7 @@ function buildCoreScene(request: string, isNear) {
   };
 }
 
-function buildDistantSource(subset, isNear, sourceIndex = 2, zones) {
+function buildDistantSource(subset: string, isNear, sourceIndex = 2, zones) {
   const collector = createCellCollector(sourceIndex > 3 ? sourceIndex - 2 : 1);
   collector.near = isNear;
   const tops = createTopsCollector();
@@ -313,7 +314,7 @@ function buildDistantSource(subset, isNear, sourceIndex = 2, zones) {
 }
 
 /** обрабатывает запрос воркеру и шлёт части */
-export async function handleBuildRequest(request: string, post) {
+export async function handleBuildRequest(request: PreparedLandmarkRequest, post) {
   const { at: viewPoint } = request;
   const isNear = (cell, level: number) =>
     vectorLength(Math.max(0, Math.abs(cell.x - viewPoint[0]) - 110), Math.max(0, Math.abs(cell.z + viewPoint[1]) - 110)) <

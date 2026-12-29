@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const { hypot: hypot, atan2: atan2, sin: sin, cos: cos, round: round, max: max, PI: PI } = Math;
 
 export const tallMasts = [
@@ -22,7 +21,7 @@ const lightPowerLine = [
   -7006, -3077, -6907,
 ];
 
-const polesWithHeading = (flatPoints) => {
+const polesWithHeading = (flatPoints: number[]) => {
   const poleCount = flatPoints.length / 2;
   return Array.from(
     {

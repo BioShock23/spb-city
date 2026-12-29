@@ -44,7 +44,7 @@ const MASK_CUTOUTS = [
 const roadsideGapsByTile = new Map();
 
 /** участки линий, зажатые между двумя параллельными проезжими частями */
-export const findRoadsideGaps = (tile) => {
+export const findRoadsideGaps = (tile: number) => {
   let gaps = roadsideGapsByTile.get(tile);
   if (gaps) {
     return gaps;
@@ -132,7 +132,7 @@ const isPointInRing = (ring, x: number, y: number) => {
   return inside;
 };
 
-const hasNestedArea = (areas, area) =>
+const hasNestedArea = (areas, area: GreenPolygon) =>
   areas.some((other) => {
     if (other === area || other.kind != 5 || other.hole) {
       return false;
@@ -152,7 +152,7 @@ const hasNestedArea = (areas, area) =>
     );
   });
 
-export const hasNestedAreaAcrossTiles = (tile: number, area) =>
+export const hasNestedAreaAcrossTiles = (tile: number, area: GreenPolygon) =>
   hasNestedArea(workerCityState.workerCity.greensByTile.get(tile) || [], area) ||
   [1, -1, TILE_COLUMNS, -TILE_COLUMNS].some((offset) => {
     const areas = workerCityState.workerCity.greensByTile.get(tile + offset) || [];
@@ -435,7 +435,7 @@ export function paintGroundMask(tile: number, size: number, isDetailed: boolean,
     const roadSegments = roadSegmentsAt(tile);
     context.strokeStyle = 'rgb(0,255,0)';
     context.lineCap = 'butt';
-    const strokeLine = (fromX: number, fromY: number, toX, toY, width: number) => {
+    const strokeLine = (fromX: number, fromY: number, toX: number, toY: number, width: number) => {
       context.lineWidth = width;
       context.beginPath();
       context.moveTo(fromX, fromY);

@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
+import type { NearbySegment, Road } from '../../../shared/city/decode/roads-and-water.ts';
 
-const sidewalkWidthOf = (road) =>
+const sidewalkWidthOf = (road: Road) =>
   road.roadClass == 6
     ? 0
     : road.isBridge
@@ -18,7 +18,7 @@ const sidewalkWidthOf = (road) =>
         : 0;
 
 /** попадает ли точка тротуара на чужую дорогу */
-export function probeCrossingRoads(road, segments, x: number, y: number, z: number, outX: number, outY: number, dirX: number, dirY: number) {
+export function probeCrossingRoads(road: Road, segments: NearbySegment[], x: number, y: number, z: number, outX: number, outY: number, dirX: number, dirY: number) {
   let onCarriageway = false;
   let onPavement = false;
   let nearParallel = false;
@@ -64,8 +64,8 @@ export function probeCrossingRoads(road, segments, x: number, y: number, z: numb
 }
 
 /** отрезки других дорог внутри прямоугольника */
-export const collectNearbySegments = (tile: number, ownRoad, minX: number, minY: number, maxX: number, maxY: number) => {
-  const found = [];
+export const collectNearbySegments = (tile: number, ownRoad: Road, minX: number, minY: number, maxX: number, maxY: number) => {
+  const found: NearbySegment[] = [];
   for (const other of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (other === ownRoad || other.own || (other.roadClass == 0 && !other.isBridge)) {
       continue;

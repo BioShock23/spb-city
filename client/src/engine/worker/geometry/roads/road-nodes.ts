@@ -1,12 +1,22 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { isTroitskyBridge } from '../../../shared/city/bridge-piers.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+
+/** точка оси дороги */
+export interface RoadNode {
+  x: number;
+  y: number;
+  z: number;
+  distanceAlong: number;
+  normalX: number;
+  normalY: number;
+}
 
 /** узлы дороги с расстоянием от начала и нормалями, короткие мосты через воду разбиты мельче */
-export function createRoadNodes(road) {
+export function createRoadNodes(road: Road) {
   let nodeCount = road.points.length / 2;
-  const nodes = [];
+  const nodes: RoadNode[] = [];
   let roadLength = 0;
   for (let i = 0; i < nodeCount; i++) {
     const x = road.points[i * 2];
@@ -19,7 +29,7 @@ export function createRoadNodes(road) {
       y,
       distanceAlong: roadLength,
       z: road.z ? road.z[i] : 0,
-    });
+    } as RoadNode);
   }
   if (
     road.isBridge &&
@@ -44,7 +54,7 @@ export function createRoadNodes(road) {
                 y: prev.y + (cur.y - prev.y) * t,
                 distanceAlong: prev.distanceAlong + (cur.distanceAlong - prev.distanceAlong) * t,
                 z: prev.z + (cur.z - prev.z) * t,
-              },
+              } as RoadNode,
         );
       }
     }

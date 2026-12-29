@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { DrawProp, PropShape } from './prop-shape.ts';
 
 const STONE_TRIM_COLOR = [1, 1, 1, 0.23];
 
 /** вытягивает профиль вдоль окна с изгибом по высоте */
-const extrudeProfileAlongX = (mesh, profile, x0: number, x1: number, liftAt = () => 0, segments = 1) => {
-  const addQuad = (...corners) => {
+const extrudeProfileAlongX = (mesh: PropShape, profile: number[][], x0: number, x1: number, liftAt: (x: number) => number = () => 0, segments = 1) => {
+  const addQuad = (...corners: number[]) => {
     mesh.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
   };
   for (let segment = 0; segment < segments; segment++) {
@@ -71,7 +71,7 @@ const pedimentProfile = [
   [0.12, 0.02],
 ];
 
-const buildStraightPediment = (mesh) => {
+const buildStraightPediment = (mesh: PropShape) => {
   extrudeProfileAlongX(
     mesh,
     cornicePlateProfile.map(([y, z]) => [y + 0.32, z]),
@@ -89,8 +89,8 @@ const buildStraightPediment = (mesh) => {
 };
 
 /** эллипсоид из широт и долгот для лепнины */
-const addEllipsoid = (mesh, cx: number, cy: number, cz: number, radiusX: number, radiusY: number, radiusZ: number, columns: number, rows: number) => {
-  const previousRing = [];
+const addEllipsoid = (mesh: PropShape, cx: number, cy: number, cz: number, radiusX: number, radiusY: number, radiusZ: number, columns: number, rows: number) => {
+  const previousRing: number[] = [];
   for (let row = 0; row <= rows; row++) {
     const latitude = -Math.PI / 2 + (Math.PI * row) / rows;
     const ring = [];
@@ -115,7 +115,7 @@ const addEllipsoid = (mesh, cx: number, cy: number, cz: number, radiusX: number,
 };
 
 /** замковый камень над окном */
-const buildKeystone = (mesh) => {
+const buildKeystone = (mesh: PropShape) => {
   const addQuad = (a: number[], b: number[], c: number[], d: number[], normal: number[]) => {
     const vertices = [a, b, c, d].map((corner) => mesh.addVertex(corner, normal, STONE_TRIM_COLOR));
     mesh.indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
@@ -138,9 +138,9 @@ const buildKeystone = (mesh) => {
 };
 
 /** виды лепнины окон: сандрики, подоконник, замок, маскарон */
-export const facadeTrimBuilders = {
+export const facadeTrimBuilders: Record<string, DrawProp> = {
   straightPediment: buildStraightPediment,
-  triangularPediment: (mesh) => {
+  triangularPediment: (mesh: PropShape) => {
     buildStraightPediment(mesh);
     const triangularRise = (x: number) => 0.42 * (1 - Math.abs(x) * 2);
     extrudeProfileAlongX(
@@ -166,7 +166,7 @@ export const facadeTrimBuilders = {
     mesh.indices.push(...gableVertices);
     addEllipsoid(mesh, 0, 0.62, 0.06, 0.07, 0.1, 0.09, 6, 5);
   },
-  curvedPediment: (mesh2) => {
+  curvedPediment: (mesh2: PropShape) => {
     buildStraightPediment(mesh2);
     const arcRise = (x2: number) => 0.4 * Math.sqrt(Math.max(0, 1 - x2 * x2 * 3.7));
     extrudeProfileAlongX(
@@ -183,7 +183,7 @@ export const facadeTrimBuilders = {
       const x3 = -0.5 + step / 8;
       const vertex = mesh2.addVertex([x3, 0.48 + arcRise(x3), 0.06], [0, 0, 1], STONE_TRIM_COLOR);
       if (step) {
-        mesh2.indices.push(apex, previous, vertex);
+        mesh2.indices.push(apex, previous!, vertex);
       }
       previous = vertex;
     }
@@ -192,7 +192,7 @@ export const facadeTrimBuilders = {
       addEllipsoid(mesh2, side * 0.2, 0.56, 0.06, 0.09, 0.05, 0.06, 5, 4);
     }
   },
-  windowSill: (mesh3) => {
+  windowSill: (mesh3: PropShape) => {
     extrudeProfileAlongX(
       mesh3,
       [
@@ -223,7 +223,7 @@ export const facadeTrimBuilders = {
     }
   },
   keystone: buildKeystone,
-  mascaron: (mesh4) => {
+  mascaron: (mesh4: PropShape) => {
     buildKeystone(mesh4);
     const faceY = 0.24;
     addEllipsoid(mesh4, 0, faceY, 0.2, 0.115, 0.16, 0.1, 8, 8);

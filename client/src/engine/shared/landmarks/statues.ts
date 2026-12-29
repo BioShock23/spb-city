@@ -1,11 +1,24 @@
-// @ts-nocheck
 import { addFeather, addHead, addWing, createFigureKit, isLowDetail, withPlacement } from './statues/kit.ts';
 import { addStatueFigure } from './statues/add-statue-figure.ts';
 import { addHorseModel } from './statues/add-horse-model.ts';
 import { addLionModel } from './statues/add-lion-model.ts';
 import { addCorinthianCapital } from './statues/add-corinthian-capital.ts';
+import type { Color, MeshBuilder } from '../geometry/mesh-builder.ts';
+import type { Flag } from '../math/scalar.ts';
+import type { StatueOptions } from './statues/kit.ts';
 
-export function addStatueBust(builder, x: number, height: number, y: number, scale: number, turn: number, material: number, color: number[], options = {}) {
+/** база и капитель колонны */
+export interface ColumnShaftOptions {
+  /** высота капители */
+  cap?: number;
+  baseMaterial?: number;
+  baseColor?: Color;
+  capitalMaterial?: number;
+  capitalColor?: Color;
+  isFluted?: Flag;
+}
+
+export function addStatueBust(builder: MeshBuilder, x: number, height: number, y: number, scale: number, turn: number, material: number, color: number[], options: StatueOptions = {}) {
   return withPlacement(builder, x, y, turn, () => {
     const kit = createFigureKit(builder, height - 1.02 * scale, scale, material, color, 0);
     const { addTube: tube, armorMaterial } = kit;
@@ -36,7 +49,7 @@ export function addStatueBust(builder, x: number, height: number, y: number, sca
 }
 
 /** простая фигура в плаще для дальних крыш */
-function addDrapedStatue(builder, x: number, height: number, y: number, scale: number, material: number, color: number[], variant = 0, options = {}) {
+function addDrapedStatue(builder: MeshBuilder, x: number, height: number, y: number, scale: number, material: number, color: number[], variant = 0, options: StatueOptions = {}) {
   return withPlacement(builder, x, y, Math.PI / 2, () => {
     const kit = createFigureKit(builder, height, scale * 0.92, material, color, isLowDetail(options, height));
     const { addTube: tube, addBall: ball, armorMaterial } = kit;
@@ -130,7 +143,7 @@ function addDrapedStatue(builder, x: number, height: number, y: number, scale: n
 }
 
 /** египетский сфинкс в высоком головном уборе */
-function addSphinxModel(builder, x: number, baseY: number, y: number, scale: number, turn: number, material: number, color: number[]) {
+function addSphinxModel(builder: MeshBuilder, x: number, baseY: number, y: number, scale: number, turn: number, material: number, color: number[]) {
   return withPlacement(builder, x, y, turn, () => {
     const { addTube: tube, addBall: ball } = createFigureKit(builder, baseY, scale, material, color);
     tube(
@@ -255,7 +268,7 @@ function addSphinxModel(builder, x: number, baseY: number, y: number, scale: num
 }
 
 /** база, ствол колонны и капитель сверху */
-export function addColumnShaft(builder, x: number, y, z, radius, height, material, color, options = {}) {
+export function addColumnShaft(builder: MeshBuilder, x: number, y: number, z: number, radius: number, height: number, material: number, color: Color, options: ColumnShaftOptions = {}) {
   const capitalHeight = options.cap ?? radius * 2.3;
   builder.box(x, y, z, radius * 2.7, radius * 0.34, radius * 2.7, options.baseMaterial || material, options.baseColor || color).lathe(
     x,
@@ -312,7 +325,7 @@ export function addColumnShaft(builder, x: number, y, z, radius, height, materia
 }
 
 /** наклоняет добавленные вершины вокруг точки в системе фигуры */
-function tiltVertices(builder, firstVertex: number, pivotX: number, pivotY: number, tilt: number) {
+function tiltVertices(builder: MeshBuilder, firstVertex: number, pivotX: number, pivotY: number, tilt: number) {
   const { positions, normals, cosAngle: cosTurn, sinAngle: sinTurn, originX, originY } = builder;
   const cosTilt = Math.cos(tilt);
   const sinTilt = Math.sin(tilt);
@@ -341,14 +354,14 @@ function tiltVertices(builder, firstVertex: number, pivotX: number, pivotY: numb
 }
 
 /** летящая крылатая фигура с венком в руке */
-export function addWingedGlory(builder, x: number, baseY: number, y: number, scale: number, side: number, material, color) {
+export function addWingedGlory(builder: MeshBuilder, x: number, baseY: number, y: number, scale: number, side: number, material: number, color: Color) {
   const firstVertex = builder.vertexCount;
   addRoofFigure(builder, x, baseY, y, scale, material, color, side > 0 ? 0 : 1, {
     wing: 1,
     arm: 1,
     isLowDetail: 1,
   });
-  const wreath = [];
+  const wreath: number[][] = [];
   for (let i = 0; i <= 24; i++) {
     const angle = (i * Math.PI) / 12;
     const radius = (0.2 + (i & 1) * 0.02) * scale;
@@ -367,7 +380,7 @@ export function addWingedGlory(builder, x: number, baseY: number, y: number, sca
 }
 
 /** двуглавый орёл с расправленными крыльями и короной */
-export function addDoubleEagle(builder, x: number, y: number, z: number, scale: number, material: number, color: number[]) {
+export function addDoubleEagle(builder: MeshBuilder, x: number, y: number, z: number, scale: number, material: number, color: number[]) {
   builder.tube(
     [
       [x, y + 0.02 * scale, z, 0.05 * scale, 0.05 * scale],
@@ -448,8 +461,8 @@ export function addDoubleEagle(builder, x: number, y: number, z: number, scale: 
 }
 
 export const withFarBox =
-  (buildModel) =>
-  (builder, ...args) => {
+  <Args extends unknown[]>(buildModel: (builder: MeshBuilder, ...args: Args) => MeshBuilder) =>
+  (builder: MeshBuilder, ...args: Args) => {
     const firstVertex = builder.vertexCount;
     if (!builder.indices.farIndices || builder.indices.isMuted) {
       return buildModel(builder, ...args);

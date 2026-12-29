@@ -167,7 +167,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
       const n = path.laneIndex + delta;
       if (n < 0 || n >= arc.laneCount || roadNet.lane(arc,n,false) !== n) continue;
       const lines = arc.r.rules.lines;
-      const boundaries = arc.direction > 0 ? lines?.frameWidth : lines?.b;
+      const boundaries = arc.direction > 0 ? lines?.f : lines?.b;
       if (boundaries?.[min(n,path.laneIndex)] & (delta > 0 ? 1 : 2)) continue;
       if (roadNet.preference({a:arc,laneIndex:n},turn) < 1) continue;
       const next = lane(arc,n);

@@ -1,16 +1,41 @@
-// @ts-nocheck
+import type { Road } from '../city/decode/roads-and-water.ts';
+import type { RoadTrack } from './road-render.ts';
+import type { RoadRules } from './road-traffic.ts';
+
+/** правила дороги с известным направлением и числом полос */
+type LaneRules = RoadRules & { direction: number; forward: number; backward: number };
+
+/** открытый кусок разметки: от, до, вид разрыва перед ним и после: 1 переход, 2 перекрёсток */
+export type RoadRun = [from: number, to: number, before: number, after: number | false];
+
+/** разрыв разметки: от, до, вид */
+type PaintGap = [from: number, to: number, kind: number];
+
+/** стоит ли в точке перекрёсток */
+export type JunctionTest = (x: number, y: number) => unknown;
+
+/** кладёт полосу краски; axis: линия шва, если разделитель общий с соседней дорогой */
+export type StripPainter = (quad: number[][], road: Road, kind: string, role: string, axis?: number[][]) => void;
+
+/** шов с соседней дорогой: двойной ли и сдвиг от оси по расстоянию */
+interface SharedSeam {
+  double: boolean;
+  at(along: number): number;
+}
+
+
 // Divider geometry in the worker's (east, north, elevation) frame. Distances
 // refer to the entire polyline, so a gap can span several short segments.
 export function roadLines() {
-  function sections(road, track, junction, crossings) {
+  function sections(road: Road, track: RoadTrack, junction: JunctionTest, crossings: number[][]): RoadRun[] {
     const {distances:s, length} = track;
     const {points: p, rules} = road;
-    const gaps = [];
+    const gaps: PaintGap[] = [];
     for (let i=0; i<s.length; i++) {
       const x=p[2*i], y=p[2*i+1];
       if (!junction(x,y)) continue;
-      const node = rules.nodes.find((n) => n.x === x && n.y === y);
-      const radius = Math.max(road.w/2+3, rules.lines.gaps?.[node?.id] || 0);
+      const node = rules!.nodes.find((n) => n.x === x && n.y === y);
+      const radius = Math.max(road.w/2+3, rules!.lines!.gaps?.[node?.id!] || 0);
       gaps.push([s[i]-radius,s[i]+radius,2]);
     }
     for (const [x,y,radius=3] of crossings) {
@@ -26,7 +51,7 @@ export function roadLines() {
     gaps.sort((a,b) => a[0]-b[0]);
     // Merge overlapping gaps first. Only a junction (2) can justify
     // separating a turn pocket. A standalone zebra (1) just cuts the line.
-    const merged=[];
+    const merged: PaintGap[]=[];
     for (const gap of gaps) {
       const last=merged.at(-1);
       if (!last || gap[0]>last[1]) merged.push(gap);
@@ -36,7 +61,7 @@ export function roadLines() {
       }
     }
     let start=0, afterGap=0;
-    const runs=[];
+    const runs: RoadRun[]=[];
     for (const [lo,hi,kind] of merged) {
       if (lo>start) runs.push([start,Math.min(length,lo),afterGap,kind]);
       start=Math.max(start,hi);
@@ -48,13 +73,13 @@ export function roadLines() {
 
   // At most one estimated separator between a dedicated turning group
   // and a through lane. turn:lanes reads from the driver's left.
-  function pocket({turnForward,turnBackward,direction,psvForward,psvBackward,lines},count: number) {
-    const turns=direction>0 ? turnForward : turnBackward;
+  function pocket({turnForward,turnBackward,direction,psvForward,psvBackward,lines}: RoadRules,count: number) {
+    const turns=direction!>0 ? turnForward : turnBackward;
     if (!turns) {
       // Keep an existing boundary beside a designated rightmost PSV
       // lane. Neither width nor total bus lane count identifies its side.
-      const reserved=direction>0 ? psvForward : psvBackward;
-      return reserved===1 && count>=4 && !lines.innerEdge && !lines.partialPair && lines.inset==null ? 1 : 0;
+      const reserved=direction!>0 ? psvForward : psvBackward;
+      return reserved===1 && count>=4 && !lines!.innerEdge && !lines!.partialPair && lines!.inset==null ? 1 : 0;
     }
     const lanes=turns.split('|').map((s: string)=>s.split(';').map((t: string)=>t.trim()));
     if (lanes.length!==count) return 0;
@@ -71,7 +96,7 @@ export function roadLines() {
 
   // Offset each endpoint along the shared normal at a bend. Adjacent
   // segments meet exactly. Bound the join at a hairpin.
-  function edge(road, track, i: number, offset: number) {
+  function edge(road: Road, track: RoadTrack, i: number, offset: number) {
     const {points: p,z}=road, s=track.distances;
     const dir = (k: number) => {
       const n=s[k+1]-s[k] || 1;
@@ -82,19 +107,19 @@ export function roadLines() {
     return [p[2*i]-(b+d)*scale,p[2*i+1]+(a+c)*scale,z?.[i] || 0];
   }
 
-  function draw(road,track,junction,crossings,paint,peerRuns) {
-    const {direction,forward,backward,lines}=road.rules;
+  function draw(road: Road,track: RoadTrack,junction: JunctionTest,crossings: number[][],paint: StripPainter,peerRuns: (peer: number) => RoadRun[]) {
+    const {direction,forward,backward,lines}=road.rules as LaneRules;
     if (!lines || lines.unmarked || forward == null) return;
     const runs=sections(road,track,junction,crossings);
     const s=track.distances, pitch=(road.w-(lines.inset || 0))/(forward+backward);
     const center=forward*pitch-road.w/2;
-    function stripe(offset: number,lo: number,hi: number,dashed=false,half=dashed ? .075 : .1,role='center',shared?) {
+    function stripe(offset: number,lo: number,hi: number,dashed=false,half=dashed ? .075 : .1,role='center',shared?: SharedSeam) {
       if (hi-lo < .05) return;
       for (let i=1; i<s.length && s[i-1]<hi; i++) {
         const a=Math.max(s[i-1],lo), b=Math.min(s[i],hi);
         if (b<=a) continue;
         const offsets=[offset-half,offset+half];
-        if (role==='center' && lines.center==='double') offsets.push(center);
+        if (role==='center' && lines!.center==='double') offsets.push(center);
         if (shared?.double) offsets.push(0);
         const sides=offsets.map((off) => {
           // A peer segment may cover only a small fraction of this one.
@@ -137,7 +162,7 @@ export function roadLines() {
         }
       }
     }
-    const boundary=lines.approach ? pocket(road.rules,forward+backward) : 0;
+    const boundary=lines.approach ? pocket(road.rules!,forward+backward) : 0;
     const stops=boundary ? runs.flatMap(([lo,hi,left,right])=>
       direction>0 ? (right===2 ? [hi] : []) : (left===2 ? [lo] : [])) : [];
     // Intersect both polylines' open runs. A side street or zebra mapped
@@ -160,7 +185,7 @@ export function roadLines() {
     for (const [lo,hi,leftGap,rightGap] of runs) {
       // Avoid isolated paint chips between overlapping intersection setbacks.
       // Apply this only to inferred approaches, never explicit change masks.
-      if (hi-lo<5 && (lines.approach || lines.center==='approach') && !lines.frameWidth && !lines.b) continue;
+      if (hi-lo<5 && (lines.approach || lines.center==='approach') && !lines.f && !lines.b) continue;
       if (lines.center === 'double') {
         stripe(center-.17,lo,hi,false,.08);
         stripe(center+.17,lo,hi,false,.08);
@@ -175,7 +200,7 @@ export function roadLines() {
 
       // Move only the shader's ordinary separators into the clipped pass.
       // The centre and explicit change tags already own their boundaries.
-      if (road.clipDashes && !lines.approach && !lines.frameWidth && !lines.b) {
+      if (road.clipDashes && !lines.approach && !lines.f && !lines.b) {
         for (let k=1;k<forward+backward;k++)
           if (k!==forward) stripe(k*pitch-road.w/2,lo,hi,true,.075,'lane');
       }
@@ -199,9 +224,9 @@ export function roadLines() {
       }
 
       // With an asymmetric ban, put the solid stripe on the restricted side.
-      if (!lines.frameWidth && !lines.b) continue;
+      if (!lines.f && !lines.b) continue;
       for (const d of [1,-1]) {
-        const flags=d>0 ? lines.frameWidth : lines.b;
+        const flags=d>0 ? lines.f : lines.b;
         const n=d>0 ? forward : backward;
         for (let i=0; i<n-1; i++) {
           const offset=d*((i+1)*pitch-road.w/2), mask=flags?.[i] || 0;

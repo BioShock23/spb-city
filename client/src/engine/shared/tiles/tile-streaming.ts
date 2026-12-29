@@ -1,1 +1,1 @@
-export const pendingTileJobs = new Set();
+export const pendingTileJobs = new Set<number>();

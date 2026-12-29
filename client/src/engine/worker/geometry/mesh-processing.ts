@@ -1,6 +1,18 @@
-// @ts-nocheck
+/** рабочие таблицы затенения, их берут повторно между клетками */
+export interface OcclusionScratch {
+  voxelKeys?: Int32Array;
+  voxelHighX?: Int16Array;
+  voxelY?: Int16Array;
+  voxelHighZ?: Int16Array;
+  occlusionKeys?: Int32Array;
+  occlusionValues?: Uint8Array;
+}
+
+type WeldValues = Int32Array | Uint32Array;
+
+
 /** считает затенение вершин лучами по воксельной сетке */
-export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22, cache = {}) {
+export function bakeAmbientOcclusion(positions: ArrayLike<number>, normals: ArrayLike<number>, indices: ArrayLike<number>, tableBits = 22, cache: OcclusionScratch = {}) {
   const vertexCount = positions.length / 4;
   const occlusion = new Uint8Array(vertexCount * 4);
   const voxelSize = 0.75;
@@ -154,9 +166,9 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
       occlusion[offset] = cacheValues[slot];
       continue;
     }
-    let tangentX;
-    let tangentY;
-    let tangentZ;
+    let tangentX: number;
+    let tangentY: number;
+    let tangentZ: number;
     if (Math.abs(normalY) > 0.8) {
       tangentX = 1;
       tangentY = 0;
@@ -213,11 +225,11 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
 }
 
 /** склеивает вершины по ячейкам и строит уровни детализации */
-export const weldAndSimplify = (positions, normals: number[], indices, groups, cellSizes: number[], scratch = {}) => {
+export const weldAndSimplify = (positions: ArrayLike<number>, normals: ArrayLike<number>, indices: ArrayLike<number>, groups: number[][], cellSizes: number[], scratch: Record<string, WeldValues | undefined> = {}) => {
   const vertexCount = positions.length / 4;
-  const levels = groups.map(() => []);
-  const reuseArray = (key: string, ArrayType, size: number) =>
-    scratch[key] && scratch[key].length >= size ? scratch[key] : (scratch[key] = new ArrayType(size));
+  const levels = groups.map((): Uint32Array[] => []);
+  const reuseArray = <Values extends WeldValues>(key: string, ArrayType: new (size: number) => Values, size: number) =>
+    (scratch[key] && scratch[key].length >= size ? scratch[key] : (scratch[key] = new ArrayType(size))) as Values;
   const tableSize = 1 << (vertexCount > 800000 ? 22 : vertexCount > 200000 ? 21 : 19);
   const table = reuseArray('H', Int32Array, tableSize).subarray(0, tableSize);
   const remap = reuseArray('R', Uint32Array, vertexCount);
@@ -294,15 +306,15 @@ export const weldAndSimplify = (positions, normals: number[], indices, groups, c
 
 const resolvedPromise = Promise.resolve();
 
-let resolveSimplifierReady;
+let resolveSimplifierReady: (value: unknown) => void;
 
 const readyPromise = new Promise((resolve) => (resolveSimplifierReady = resolve));
 
 /** раскладывает треугольники по клеткам с габаритами */
-export function splitByCells(mesh) {
+export function splitByCells(mesh: { positions: ArrayLike<number>; indices: ArrayLike<number> }) {
   const triangleCount = mesh.indices.length / 3;
-  const cellSlots = new Map();
-  const counts = [];
+  const cellSlots = new Map<number, number>();
+  const counts: number[] = [];
   const positions = mesh.positions;
   const triangleCell = new Int32Array(triangleCount);
   for (let triangle = 0; triangle < triangleCount; triangle++) {
@@ -318,7 +330,7 @@ export function splitByCells(mesh) {
     triangleCell[triangle] = slot;
     counts[slot] += 3;
   }
-  const ranges = [];
+  const ranges: number[][] = [];
   let total = 0;
   for (const count of counts) {
     ranges.push([total, count]);
@@ -360,7 +372,7 @@ export function splitByCells(mesh) {
   };
 }
 
-export const makeHeightProfile = (profile) => {
+export const makeHeightProfile = (profile: number[][]) => {
   const mix = (from: number, to: number, t: number) => from + (to - from) * t;
   return (t: number) => {
     if (!profile.length) {
@@ -374,6 +386,6 @@ export const makeHeightProfile = (profile) => {
         return mix(profile[i - 1][1], profile[i][1], (t - profile[i - 1][0]) / (profile[i][0] - profile[i - 1][0]));
       }
     }
-    return profile.at(-1)[1];
+    return profile.at(-1)![1];
   };
 };

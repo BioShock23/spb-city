@@ -1,4 +1,7 @@
-// @ts-nocheck
+/** признак: в игре вперемешку false/true и 0/1 */
+export type Flag = boolean | number;
+
+
 /** Ограничивает число отрезком. */
 export const clamp = (x: number, min: number, max: number) => (x < min ? min : x > max ? max : x);
 
@@ -9,7 +12,7 @@ export const clampUnit = (x: number, min = 0, max = 1) => (x < min ? min : x > m
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
 /** Число между from и to: 0 даёт from, 1 даёт to. */
-export const lerp = (from, to, t: number) => from + (to - from) * t;
+export const lerp = (from: number, to: number, t: number) => from + (to - from) * t;
 
 /** Дробная часть, у отрицательных тоже от 0 до 1. */
 export const fract = (x: number) => x - Math.floor(x);

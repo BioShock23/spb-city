@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadArt } from '../tiles/street.ts';
 import { SKIPPED_BRIDGES } from '../tiles/exclusions.ts';
@@ -27,13 +26,94 @@ import { bucketByGrid, createGridIndex } from '../tiles/grid-index.ts';
 import { makeJunctionTest } from '../geometry/roads.ts';
 import { buildTile } from '../tiles/build-tile.ts';
 import { buildStreetTile } from '../tiles/build-street-tile.ts';
+import type { BridgeDeck } from '../../shared/driving/road-strips.ts';
+import type { CityPaths } from '../../shared/city/decode/map-layers.ts';
 
-onmessage = (incoming) => {
+/** памятник с подписью: воркер находит его высшую точку */
+export interface LandmarkTag {
+  x: number;
+  y: number;
+  r: number;
+  topHeight: number;
+  topX?: number;
+  topZ?: number;
+}
+
+/** просьба построить памятники; без preview, more, box и far строятся главные */
+export interface LandmarkBuildRequest {
+  /** стены Зимнего дворца: отрезки x, y, x, y */
+  win: number[][];
+  bridgeProfile: number[][];
+  /** районы за пределами плиток, сжатые */
+  sub: string;
+  /** дальности ближнего и среднего вида; без них просьба пропускается */
+  near?: number[];
+  tags: LandmarkTag[];
+  /** где стоит игрок */
+  at: number[];
+  needsOcclusion?: unknown;
+  /** участки ЗСД: точки, высоты и ширина дороги */
+  diameterSections?: (number | number[])[][];
+  preview?: number;
+  /** пары: номер клетки у страницы и ключ клетки */
+  more?: number[][];
+  src?: number;
+  nearCircle?: number[] | null;
+  box?: number;
+  far?: number;
+  /** первый свободный номер клетки */
+  no?: number;
+}
+
+/** та же просьба с готовым профилем разводного моста */
+export type PreparedLandmarkRequest = LandmarkBuildRequest & { prof: ReturnType<typeof makeHeightProfile> };
+
+interface TextureJob {
+  foliageAtlasSize: 1024 | 2048;
+  canvasOptions: CanvasRenderingContext2DSettings;
+  landmarkRequest?: undefined;
+  raw?: undefined;
+}
+
+interface LandmarkJob {
+  foliageAtlasSize?: undefined;
+  landmarkRequest: LandmarkBuildRequest;
+  raw?: undefined;
+}
+
+/** данные города: приходят воркеру плиток первыми */
+interface CityJob {
+  foliageAtlasSize?: undefined;
+  landmarkRequest?: undefined;
+  raw: ArrayBuffer;
+  sub: string;
+  skipDiameterLamps: boolean;
+  cap: boolean;
+  clearSpots: number[][];
+  viewCorridors: number[][];
+}
+
+/** плитка: kind 1 улица, 0 дома */
+interface TileJob {
+  foliageAtlasSize?: undefined;
+  landmarkRequest?: undefined;
+  raw?: undefined;
+  tileIndex: number;
+  kind: number;
+}
+
+/** задания, которые страница шлёт воркеру */
+export type WorkerJob = TextureJob | LandmarkJob | CityJob | TileJob;
+
+/** у глобальной postMessage в типах страницы другая форма */
+type PostReply = (reply: unknown, transfer?: Transferable[]) => void;
+
+onmessage = (incoming: MessageEvent<WorkerJob>) => {
   const message = incoming.data;
   if (message.foliageAtlasSize) {
     const facadeAtlas = buildFacadeAtlas(message.canvasOptions);
     const foliageAtlas = buildFoliageAtlas(message.foliageAtlasSize);
-    postMessage([facadeAtlas, foliageAtlas], [facadeAtlas.buffer, foliageAtlas.buffer]);
+    (postMessage as PostReply)([facadeAtlas, foliageAtlas], [facadeAtlas.buffer, foliageAtlas.buffer]);
     return;
   }
   if (message.landmarkRequest) {
@@ -43,7 +123,7 @@ onmessage = (incoming) => {
           ...message.landmarkRequest,
           prof: makeHeightProfile(message.landmarkRequest.bridgeProfile),
         },
-        (data, transfer: string) => postMessage(data, transfer),
+        (data: unknown, transfer?: Transferable[]) => (postMessage as PostReply)(data, transfer),
       ).catch((error) =>
         postMessage({
           error: String((error && error.message) || error),
@@ -78,7 +158,7 @@ onmessage = (incoming) => {
     workerCityState.roadsByTileWorkerCity = bucketByGrid(workerCityState.workerCity.roads, (road) => road.points, 30);
     {
       const patches = workerCityState.workerCity.paths;
-      workerCityState.workerCity.paths = null;
+      workerCityState.workerCity.paths = null as unknown as CityPaths;
       workerCityState.pathsByTile = createGridIndex(
         patches.count,
         (i: number) => {
@@ -106,8 +186,8 @@ onmessage = (incoming) => {
     if (cityEnabled) {
       const city = workerCityState.workerCity;
       workerCityState.paintTracks = bucketByGrid(city.tram, line => line, 30);
-      roadArt.prepareTracks(workerCityState.roadsByTileWorkerCity, workerCityState.paintTracks);
-      roadArt.prepareDeck(buildPalaceBridge(null, true), city.roads.find(road =>
+      roadArt.prepareTracks!(workerCityState.roadsByTileWorkerCity, workerCityState.paintTracks);
+      roadArt.prepareDeck!(buildPalaceBridge(null, true) as BridgeDeck, city.roads.find(road =>
         road.isBridge && road.z && road.points.length > 10 && SKIPPED_BRIDGES.has(city.nameSkip[road.nameIndex])));
     }
     workerCityState.tramTracksByTile = bucketByGrid(workerCityState.workerCity.tram, (line) => line, 4);
@@ -162,10 +242,10 @@ onmessage = (incoming) => {
   }
   try {
     const [result, transferList] = message.kind ? buildStreetTile(message.tileIndex) : buildTile(message.tileIndex);
-    postMessage(result, transferList);
+    (postMessage as PostReply)(result, transferList as ArrayBuffer[]);
   } catch (error) {
     postMessage({
-      error: String((error && error.stack) || error),
+      error: String((error && (error as Error).stack) || error),
       tileIndex: message.tileIndex,
       kind: message.kind,
     });

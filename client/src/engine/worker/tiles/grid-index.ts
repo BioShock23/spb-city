@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE } from '../../shared/city/grid.ts';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 
-const forEachGridCell = (x0: number, y0: number, x1: number, y1, pad, visit) => {
+type PooledValues = Uint32Array | Float64Array;
+type PooledValuesType<Values> = new (size: number) => Values;
+
+const forEachGridCell = (x0: number, y0: number, x1: number, y1: number, pad: number, visit: (key: number) => void) => {
   const firstColumn = Math.max(0, Math.floor((x0 - pad - CITY_MIN_X) / TILE_SIZE));
   const lastColumn = Math.min(TILE_COLUMNS - 1, Math.floor((x1 + pad - CITY_MIN_X) / TILE_SIZE));
   const firstRow = Math.max(0, Math.floor((y0 - pad - CITY_MIN_Y) / TILE_SIZE));
@@ -15,8 +17,8 @@ const forEachGridCell = (x0: number, y0: number, x1: number, y1, pad, visit) => 
 };
 
 /** раскладывает объекты по клеткам по их точкам */
-export const bucketByGrid = (items, getPoints, pad: number) => {
-  const grid = new Map();
+export const bucketByGrid = <Item>(items: Item[], getPoints: (item: Item) => ArrayLike<number>, pad: number) => {
+  const grid = new Map<number, Item[]>();
   items.forEach((item, unused) => {
     const points = getPoints(item);
     let minX = 1000000000;
@@ -41,15 +43,19 @@ export const bucketByGrid = (items, getPoints, pad: number) => {
 };
 
 /** растущий типизированный массив с повторным использованием */
-export const PooledArray = class PooledArray {
-  constructor(ArrayType, capacity) {
+export const PooledArray = class PooledArray<Values extends PooledValues = Uint32Array> {
+  declare arrayType: PooledValuesType<Values>;
+  declare freeArrays: Values[];
+  declare a: Values;
+  declare count: number;
+  constructor(ArrayType: PooledValuesType<Values>, capacity: number) {
     this.arrayType = ArrayType;
-    this.freeArrays = PooledArray.free.get(ArrayType) || [];
+    this.freeArrays = (PooledArray.free.get(ArrayType) as Values[] | undefined) || [];
     PooledArray.free.set(ArrayType, this.freeArrays);
     this.a = this.freeArrays.pop() || new ArrayType(capacity);
     this.count = 0;
   }
-  static free = new Map();
+  static free = new Map<PooledValuesType<PooledValues>, PooledValues[]>();
   get length() {
     return this.count;
   }
@@ -61,14 +67,14 @@ export const PooledArray = class PooledArray {
       this.a = grown;
     }
   }
-  pushTriangle(first, second, third) {
+  pushTriangle(first: number, second: number, third: number) {
     this.need(3);
     const array = this.a;
     array[this.count++] = first;
     array[this.count++] = second;
     array[this.count++] = third;
   }
-  push(...values) {
+  push(...values: number[]) {
     this.need(values.length);
     for (let i = 0; i < values.length; i++) {
       this.a[this.count++] = values[i];
@@ -80,7 +86,7 @@ export const PooledArray = class PooledArray {
   done() {
     const array = this.a;
     if (array) {
-      this.a = null;
+      this.a = null as unknown as Values;
       this.count = 0;
       if (array.byteLength <= 1 << 21 && this.freeArrays.length < 8) {
         this.freeArrays.push(array);
@@ -91,10 +97,17 @@ export const PooledArray = class PooledArray {
   }
 };
 
+export type PooledArray<Values extends PooledValues = Uint32Array> = InstanceType<typeof PooledArray<Values>>;
+
 /** ленивый пространственный индекс объектов по клеткам */
-export const createGridIndex = (count: number, getBounds, pad: number, getItem) => {
+export const createGridIndex = <Item>(
+  count: number,
+  getBounds: (index: number) => [minX: number, minY: number, maxX: number, maxY: number],
+  pad: number,
+  getItem: (index: number) => Item,
+) => {
   const starts = new Uint32Array(TILE_COLUMNS * TILE_ROWS + 1);
-  const forEachCell = (visit) => {
+  const forEachCell = (visit: (key: number, index: number) => void) => {
     for (let i = 0; i < count; i++) {
       forEachGridCell(...getBounds(i), pad, (key) => visit(key, i));
     }
@@ -106,10 +119,10 @@ export const createGridIndex = (count: number, getBounds, pad: number, getItem) 
   const members = new Uint32Array(starts[TILE_COLUMNS * TILE_ROWS]);
   const cursors = starts.slice();
   forEachCell((key: number, i: number) => (members[cursors[key]++] = i));
-  const extras = new Map();
-  const cache = new Map();
+  const extras = new Map<number, Item[]>();
+  const cache = new Map<number, Item[]>();
   return {
-    add(key, added) {
+    add(key: number, added: Item[]) {
       const existing = extras.get(key);
       if (existing) {
         existing.push(...added);

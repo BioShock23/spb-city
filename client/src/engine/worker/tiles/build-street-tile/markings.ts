@@ -24,7 +24,7 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
       const owner=tileIndexAt(east,north);
       return owner<0 || height>.3 || roadCtl.onRoad(workerCityState.roadsByTileWorkerCity.get(owner),east,north,height);
     },
-    emit(key: string,x,y: number,height,yaw: number,phase,options) {
+    emit(key: string,x: number,y: number,height: number,yaw: number,phase: number,options) {
       const site={key,x,y,height,yaw,phase};
       if (!options.length) poles.push({...site,options});
       options.push(site);
@@ -66,7 +66,7 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
     ((key!=='road_noEntry' && key!=='road_oneWay') ||
       onSidewalk(x-originX+.8*Math.cos(yaw),y-originY+.8*Math.sin(yaw))) &&
     !isOnBridgeApproach(x,y,.5) && !isNearPath(tile,x,y,1.75) && !buildingHits.hitsSquare(tile,x,y,.45) &&
-    (key!=='trafficLight' || !YARD_CLEARINGS.some(p=>Math.hypot(x-p[0],y-p[1])<p[2])),
+    (key!=='trafficLight' || !YARD_CLEARINGS.some((p)=>Math.hypot(x-p[0],y-p[1])<p[2])),
     ({key,x,y,yaw,phase})=>{
       instances[key] ??= [];
       addInstance(key,x,y,.15,yaw,1,1,1,phase);

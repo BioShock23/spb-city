@@ -1,11 +1,34 @@
-// @ts-nocheck
+/** заголовок пакета: сколько чего лежит и где */
+export interface CityHeader {
+  /** потоки по ключу: начало, длина в байтах, сколько чисел */
+  s: Record<string, [offset: number, byteLength: number, count: number]>;
+  /** палитра фасадов */
+  pal: number[][];
+  nb: number;
+  npas: number;
+  narch: number;
+  nbn: number;
+  npoi: number;
+  wl: number;
+  roads: number;
+  paths: number;
+  tram: number;
+  rail: number;
+  nd: number;
+  wt: number;
+  gt: number;
+}
+
+export type CityPack = ReturnType<typeof openPack>;
+
+
 /** чтение бинарного пакета: заголовок, потоки чисел переменной длины, колонки и списки строк */
-export const openPack = (bytes) => {
+export const openPack = (bytes: Uint8Array) => {
   const view = new DataView(bytes.buffer);
   const headerLength = view.getUint32(0, true);
-  const header = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
+  const header: CityHeader = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + headerLength)));
   const bodyStart = 4 + headerLength;
-  const openStream = (key: number) => {
+  const openStream = (key: string) => {
     const [offset, byteLength, count] = header.s[key];
     let cursor = bodyStart + offset;
     const reader = {
@@ -36,7 +59,7 @@ export const openPack = (bytes) => {
     };
     return reader;
   };
-  const readColumn = (key: number, ArrayType) => {
+  const readColumn = <Column extends Uint8Array | Uint16Array>(key: string, ArrayType: new (size: number) => Column) => {
     const stream = openStream(key);
     const column = new ArrayType(stream.valueCount);
     for (let i = 0; i < stream.valueCount; i++) {
@@ -44,7 +67,7 @@ export const openPack = (bytes) => {
     }
     return column;
   };
-  const readLines = (key: number) => {
+  const readLines = (key: string) => {
     const [offset, byteLength] = header.s[key];
     return new TextDecoder().decode(bytes.subarray(bodyStart + offset, bodyStart + offset + byteLength)).split(`
 `);

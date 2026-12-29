@@ -1,6 +1,99 @@
-// @ts-nocheck
 // DriftGang, MIT, licenses/drift-gang.txt. Vendored unchanged at 9fa67529ca9e817d16bc18d4d3ab55be4466d08b.
 import { combinedSlipForces, ALPHA_PEAK, KAPPA_PEAK } from './vendor/drift-gang/Tire.ts';
+import type { DriverHelp, VehicleProfile } from './vehicles.ts';
+
+/** что расчёт читает и меняет у машины; остальное её состояние ему не нужно */
+export interface DrivenCar {
+  /** курс */
+  a: number;
+  /** скорость вдоль кузова и поперёк, скорость поворота */
+  speed: number;
+  sideSpeed: number;
+  w: number;
+  steerAngle: number;
+  rpm: number;
+  /** передача, -1: задняя */
+  gear: number;
+  shiftTime: number;
+  throttle: number;
+  isBraking: number;
+  isHandbrakeOn: number;
+  forwardAcceleration: number;
+  sideAcceleration?: number;
+  vehicleProfile?: VehicleProfile;
+  /** тормоз удерживается до смены направления */
+  brakeHold?: boolean;
+}
+
+/** что нажал водитель и какая под ним дорога */
+export interface DriveInput {
+  throttle: number;
+  brake: number;
+  reverse: boolean;
+  /** от -1 до 1 */
+  steering: number;
+  handbrake: boolean;
+  clutch?: boolean;
+  grip: number;
+  slope: number;
+  cap?: number;
+}
+
+/** нажатые клавиши, которые важны педалям */
+interface PedalKeys {
+  KeyS?: unknown;
+  ArrowDown?: unknown;
+  Brake?: unknown;
+  ShiftLeft?: unknown;
+  ShiftRight?: unknown;
+}
+
+interface Gear {
+  ratio: number;
+  low: number;
+  high: number;
+}
+
+interface Axle {
+  z: number;
+  grip: number;
+  brake: number;
+  rear: boolean;
+}
+
+interface Wheel extends Axle {
+  x: number;
+  distance: number;
+  extension: number;
+  grounded: boolean;
+  current: number;
+  long: number;
+  side: number;
+  slide: number;
+  spin: number;
+  /** доля помощи в заносе, считается вместе со сцеплением */
+  assist?: number;
+}
+
+/** переключение передачи, по нему играет звук */
+export interface ShiftEvent {
+  kind: 'up' | 'down';
+  from: number;
+  to: number;
+  rpm: number;
+  throttle: number;
+}
+
+export interface DriveState {
+  slipRear: number;
+  slipFront: number;
+  spin: number;
+  angle: number;
+  pitch: number;
+  roll: number;
+  kick: number;
+  events: ShiftEvent[];
+}
 
 // Browser adaptation of Randomation Vehicle Physics (Justin Couch, MIT).
 // https://github.com/JustInvoke/Randomation-Vehicle-Physics — licenses/randomation-vehicle-physics.txt
@@ -37,9 +130,9 @@ export const dynamics = (() => {
   const HAND_TAP = 10; // minimum lock duration in 100 Hz steps
   const KICK = { open: 6, peak: 10, end: 30, repeat: 50 }; // 100 Hz steps from key press
   const RATIOS = [2.6, 1.9, 1.5, 1.22, 1];
-  const GEARS = new Map([
+  const GEARS = new Map<number, Gear>([
     [-1, { ratio: -2.8, low: -9000, high: 0 }],
-    ...RATIOS.map((ratio, i) => [i + 1, { ratio, high: UPSHIFT / ratio, low: i ? DOWNSHIFT / RATIOS[i - 1] : -1 }]),
+    ...RATIOS.map((ratio, i) => [i + 1, { ratio, high: UPSHIFT / ratio, low: i ? DOWNSHIFT / RATIOS[i - 1] : -1 }] as [number, Gear]),
   ]);
 
   const { abs, cos, exp, hypot, max, min, sign, sin } = Math;
@@ -51,8 +144,8 @@ export const dynamics = (() => {
     return t * t * (3 - 2 * t);
   };
 
-  const curve = (...keys) => (x: number) => {
-    const at = clamp(x, keys[0][0], keys.at(-1)[0]);
+  const curve = (...keys: number[][]) => (x: number) => {
+    const at = clamp(x, keys[0][0], keys.at(-1)![0]);
     const i = max(1, keys.findIndex(([edge]) => edge >= at));
     const [[x0, y0, s0], [x1, y1, s1]] = [keys[i - 1], keys[i]];
     const width = x1 - x0;
@@ -68,13 +161,13 @@ export const dynamics = (() => {
   // hands: speed of the steering wheel, drift: extra grip while sliding,
   // heft: yaw inertia of the body, tyres: grip of the tyres themselves, rear: the same for the rear axle only,
   // sway: how much the body leans.
-  const HELP = { bite: 1, settle: 1, hands: 1, drift: 1, heft: 1, tyres: 1, rear: 1, sway: 1 };
+  const HELP: DriverHelp = { bite: 1, settle: 1, hands: 1, drift: 1, heft: 1, tyres: 1, rear: 1, sway: 1 };
 
   const REST = TRAVEL * (1 - GRAVITY / (4 * SPRING.force));
-  const createAxle = (axle, z = axle.z, track = 1.41) => [track / 2, -track / 2].map((x) => ({
+  const createAxle = (axle: Axle, z = axle.z, track = 1.41): Wheel[] => [track / 2, -track / 2].map((x) => ({
     ...axle, x, z, distance: REST, extension: REST / TRAVEL, grounded: true, current: 0, long: 0, side: 0, slide: 0, spin: 0,
   }));
-  const createBody = (profile?) => ({
+  const createBody = (profile?: VehicleProfile) => ({
     profile,
     wheels: [...createAxle(FRONT, profile?.front, profile?.frontTrack), ...createAxle(REAR, profile?.rear, profile?.rearTrack)],
     help: { ...HELP, ...profile?.help },
@@ -117,7 +210,7 @@ export const dynamics = (() => {
   // The city sends a signed axis (W minus S). Recover a simultaneous
   // brake press even when those inputs cancel. A press that began as a
   // stop holds the car at rest until S is released and pressed again.
-  const pedals = (car, axis: number, keys, ready) => {
+  const pedals = (car: DrivenCar, axis: number, keys: PedalKeys, ready: unknown) => {
     // Loading a tile can briefly zero the axis while the brake is still down.
     const overlap = (ready || car.brakeHold) && axis === 0 && !!(keys.KeyS || keys.ArrowDown || keys.Brake);
     // STOP_SPEED belongs to the solver's snap to rest. A pedal switch
@@ -135,7 +228,7 @@ export const dynamics = (() => {
   };
 
   const createDrive = () => {
-    const state = { slipRear: 0, slipFront: 0, spin: 0, angle: 0, pitch: 0, roll: 0, kick: 0, events: [] };
+    const state: DriveState = { slipRear: 0, slipFront: 0, spin: 0, angle: 0, pitch: 0, roll: 0, kick: 0, events: [] };
     let body = createBody();
 
     const reset = () => {
@@ -145,13 +238,13 @@ export const dynamics = (() => {
 
     // The car adapter has applied the vehicle's power and speed limit.
     // Shift on road speed so spinning the rear tyres cannot trigger a shift mid-slide.
-    const turnGearbox = (car, input) => {
+    const turnGearbox = (car: DrivenCar, input: DriveInput) => {
       body.shift = max(0, body.shift - 1);
       const rpm = abs(car.speed) * RPM_PER_SPEED;
       // In a fast slide the chassis rotates across the path. Don't cut
       // torque for a downshift just because the longitudinal component fell.
       const roadRpm = mix(rpm, hypot(car.speed, car.sideSpeed) * RPM_PER_SPEED, body.driftTurn);
-      const gear = GEARS.get(car.gear);
+      const gear = GEARS.get(car.gear)!;
       if (abs(car.speed) < 0.6 && input.throttle && input.reverse !== (car.gear < 0)) {
         car.gear = input.reverse ? -1 : 1;
         body.shift = 0;
@@ -164,7 +257,7 @@ export const dynamics = (() => {
           body.shift = SHIFT_STEPS;
         }
       }
-      const ratio = GEARS.get(car.gear).ratio;
+      const ratio = GEARS.get(car.gear)!.ratio;
       body.freeSpeed = mix(IDLE, UPSHIFT, car.throttle) / (RPM_PER_SPEED * abs(ratio));
       const torque = torqueCurve(rpm * abs(ratio) * 0.001) * car.throttle;
       if (body.shift || input.brake || body.kickStep < KICK.open || (car.gear < 0 && !input.reverse)) return 0;
@@ -174,7 +267,7 @@ export const dynamics = (() => {
     // One key press opens the clutch for 60 ms, then feeds the RPM mismatch
     // into the driven tyres. Adapted from DriftGang src/powertrain.js Clutch
     // (MIT): bounded tanh transfer during slip, no clutch wear or temperature.
-    const updateClutch = (car, input) => {
+    const updateClutch = (car: DrivenCar, input: DriveInput) => {
       const active = car.speed > 2 && car.gear > 0 && !input.reverse && !input.brake && !input.handbrake && input.throttle > 0;
       body.kickStep = min(KICK.repeat, body.kickStep + 1);
       if (body.kickPending && active && body.kickStep === KICK.repeat) {
@@ -186,13 +279,13 @@ export const dynamics = (() => {
       if (!active) body.kickStep = max(body.kickStep, KICK.end);
       body.kick = 0;
       if (body.kickStep < KICK.open || body.kickStep >= KICK.end) return;
-      const shaft = car.speed * RPM_PER_SPEED * GEARS.get(car.gear).ratio;
+      const shaft = car.speed * RPM_PER_SPEED * GEARS.get(car.gear)!.ratio;
       const slip = Math.tanh(max(0, car.rpm - shaft) / 850);
       const pulse = ramp(body.kickStep, KICK.open, KICK.peak) * (1 - ramp(body.kickStep, KICK.peak, KICK.end));
       body.kick = slip * car.throttle * pulse;
     };
 
-    const steer = (car, input, speed: number, angle: number, fwd: boolean) => {
+    const steer = (car: DrivenCar, input: DriveInput, speed: number, angle: number, fwd: boolean) => {
       // Keyboard taps get a fine centre range. Faster return keeps consecutive
       // lane corrections separate, while a slide still crosses progressively.
       const crossing = body.slide > 0.25 && angle * input.steering > 0;
@@ -315,7 +408,7 @@ export const dynamics = (() => {
       car.steerAngle = clamp(mix(normal, counter, blend), -travel, travel);
     };
 
-    const rub = (wheel, along: number, across: number, up: number, drive: number, input, fwd: boolean) => {
+    const rub = (wheel: Wheel, along: number, across: number, up: number, drive: number, input: DriveInput, fwd: boolean) => {
       if (!wheel.grounded) {
         wheel.slide = wheel.spin = 0;
         return [0, 0];
@@ -374,7 +467,7 @@ export const dynamics = (() => {
 
     // RVP-style autoSteerDrift: damp the difference between the requested and
     // actual slip angle. Apply torque only, without turning or propelling the car directly.
-    const driftAssist = (car, speed: number, angle: number, total, grounded: number, grip: number) => {
+    const driftAssist = (car: DrivenCar, speed: number, angle: number, total: { long: number; side: number }, grounded: number, grip: number) => {
       if (!body.slide || speed < 1 || car.speed <= 0) return 0;
       const turnRate = (car.speed * total.side - car.sideSpeed * total.long) / (speed * speed);
       const desired = body.driftLock * mix(1.0, 0.56 + 0.04 * body.driftTurn, ramp(speed, 9, 20));
@@ -393,14 +486,14 @@ export const dynamics = (() => {
       return clamp(7 * (yaw - car.w), -6, 6) * (1 + recovery) * body.slide * (1 - neutral * (1 - body.driftTurn)) * (grounded / 4);
     };
 
-    const spring = (wheel, travel: number) => {
+    const spring = (wheel: Wheel, travel: number) => {
       if (!wheel.grounded) return 0;
       const push = SPRING.force * (1 - wheel.extension - SPRING.damping * clamp(travel, -1, 1));
       const stop = wheel.extension === 0 ? -(clamp(travel, -2, 0) + min(0, wheel.distance)) * SPRING.bump : 0;
       return push + stop;
     };
 
-    const advance = (car, input) => {
+    const advance = (car: DrivenCar, input: DriveInput) => {
       const speed = hypot(car.speed, car.sideSpeed);
       const angle = Math.atan2(car.sideSpeed, max(car.speed, 0.1));
       car.throttle = mix(car.throttle, input.throttle, approach(STEP, input.throttle > car.throttle ? 5.5 : 9));
@@ -427,7 +520,7 @@ export const dynamics = (() => {
         const [push, hold] = rub(wheel, along, slipping, up, drive, input, fwd);
         // Project the extra steering support perpendicular to the contact
         // velocity. Only the underlying tyre should scrub speed under power.
-        const scrub = along > 3 && drive > 0 && wheel.grounded ? min(0, hold * slipping / along) * wheel.assist : 0;
+        const scrub = along > 3 && drive > 0 && wheel.grounded ? min(0, hold * slipping / along) * wheel.assist! : 0;
         wheel.long = mix(wheel.long, (push - scrub) * c - hold * s, 1 - FRICTION_SMOOTHNESS);
         wheel.side = mix(wheel.side, (push - scrub) * s + hold * c, 1 - FRICTION_SMOOTHNESS);
         const [long, side] = wheel.grounded ? [wheel.long, wheel.side] : [0, 0];
@@ -467,16 +560,16 @@ export const dynamics = (() => {
         wheel.distance = body.height + body.pitch * wheel.z - body.roll * wheel.x - body.radius;
         wheel.grounded = wheel.distance < TRAVEL;
       }
-      car.sideAcceleration += (total.side - car.sideAcceleration) * approach(STEP, 9);
+      car.sideAcceleration! += (total.side - car.sideAcceleration!) * approach(STEP, 9);
       car.forwardAcceleration = mix(car.forwardAcceleration, (car.speed - before) / STEP, approach(STEP, 8));
       const axle = fwd ? 0 : 2;
-      const rpm = (body.wheels[axle].current + body.wheels[axle + 1].current) * GEARS.get(car.gear).ratio / 2;
+      const rpm = (body.wheels[axle].current + body.wheels[axle + 1].current) * GEARS.get(car.gear)!.ratio / 2;
       const idle = IDLE * (1 + (body.shift ? 0 : car.throttle));
       const free = body.kickStep < KICK.open;
       car.rpm = mix(car.rpm, free ? REDLINE : clamp(abs(rpm), idle, REDLINE), approach(STEP, free ? 24 : 10));
     };
 
-    const step = (car, dt: number, input) => {
+    const step = (car: DrivenCar, dt: number, input: DriveInput) => {
       if (!(dt > 0)) return;
       if (body.profile !== car.vehicleProfile) body = createBody(car.vehicleProfile);
       car.sideAcceleration ??= 0;

@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
 import { packedRoadProfilesPacked } from './road-profiles.data.ts';
+import type { City } from './decode.ts';
 
 const packedRoadProfiles = packedRoadProfilesPacked;
 
@@ -23,7 +23,7 @@ const extraLinkRoads = [
 ];
 
 /** распаковывает высоты дорог и правит дома */
-export function applyRoadProfiles(city) {
+export function applyRoadProfiles(city: City) {
   if (globalThis.NOCLEAR) {
     return;
   }
@@ -56,8 +56,8 @@ export function applyRoadProfiles(city) {
     }
     const points = road.points;
     const count = points.length / 2;
-    const densePoints = [];
-    const heights = [];
+    const densePoints: number[] = [];
+    const heights: number[] = [];
     let walked = 0;
     let keyIndex = 0;
     let peak = 0;
@@ -70,7 +70,7 @@ export function applyRoadProfiles(city) {
       const after = keys[i];
       return (before[1] + (after[1] - before[1]) * Math.max(0, Math.min(1, (distance - before[0]) / (after[0] - before[0] || 1)))) / 10;
     };
-    const addPoint = (x, y, distance: number) => {
+    const addPoint = (x: number, y: number, distance: number) => {
       const z = heightAt(distance);
       densePoints.push(x, y);
       heights.push(z);
@@ -114,8 +114,8 @@ export function applyRoadProfiles(city) {
     city.roads[roadId].own = 1;
   }
   for (const [isBridge, width, ...coords] of extraLinkRoads) {
-    const points = [];
-    const heights = [];
+    const points: number[] = [];
+    const heights: number[] = [];
     for (let i = 0; i < coords.length; i += 3) {
       points.push(coords[i], coords[i + 1]);
       heights.push(coords[i + 2]);

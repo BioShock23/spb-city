@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { addCarriageway } from './roads/carriageway.ts';
 import { addRoadsides } from './roads/roadsides.ts';
@@ -13,6 +12,10 @@ import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE } from '../../shared/ci
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 import { workerCityState } from '../tiles/worker-city.ts';
 import { collectNearbySegments, probeCrossingRoads } from './roads/crossing-roads.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { BridgeCeiling } from '../../shared/city/road-fixes.ts';
+import type { TileMeshBuilder } from '../tiles/tile-geometry.ts';
+import type { TramTrack } from '../../shared/driving/road-render.ts';
 
 export { collectNearbySegments, probeCrossingRoads };
 
@@ -43,8 +46,8 @@ export const isNearPath = (tile: number, x: number, y: number, radius: number) =
 };
 
 /** поднимает линии плитки на высоту мостовых дорог */
-export const liftLinesOntoBridges = (tile: number, roads, source = workerCityState.tramTracksByTile) => {
-  const decks = [];
+export const liftLinesOntoBridges = (tile: number, roads: Road[], source = workerCityState.tramTracksByTile): TramTrack[] => {
+  const decks: number[][] = [];
   for (const road of roads) {
     if (road.z && (road.roadClass <= 4 || road.trackLift) && road.roadClass > 0) {
       for (let i = 0, trackLift = road.trackLift || 0; i < road.points.length / 2 - 1; i++) {
@@ -66,8 +69,8 @@ export const liftLinesOntoBridges = (tile: number, roads, source = workerCitySta
     if (!decks.length) {
       return [line, null];
     }
-    const points = [];
-    const heights = [];
+    const points: number[] = [];
+    const heights: number[] = [];
     let isRaised = false;
     for (let i = 0; i < line.length - 2; i += 2) {
       const dx = line[i + 2] - line[i];
@@ -87,7 +90,7 @@ export const liftLinesOntoBridges = (tile: number, roads, source = workerCitySta
         const y = line[i + 1] + (dy * k) / pieces;
         let bestDistance = 1000000000;
         let height = 0;
-        const underHeights = [];
+        const underHeights: number[] = [];
         for (const deck of candidates) {
           const lengthSq = deck[2] * deck[2] + deck[3] * deck[3] + 1e-9;
           let t = ((x - deck[0]) * deck[2] + (y - deck[1]) * deck[3]) / lengthSq;
@@ -123,7 +126,7 @@ export const liftLinesOntoBridges = (tile: number, roads, source = workerCitySta
   });
 };
 
-const bridgeCeilingByTile = new Map();
+const bridgeCeilingByTile = new Map<number, BridgeCeiling | null>();
 
 export const tileBridgeCeiling = (tile: number) => {
   if (cityEnabled) {
@@ -141,14 +144,14 @@ export const tileBridgeCeiling = (tile: number) => {
 };
 
 /** проезжая часть, тротуары, бордюры, перила и опоры моста */
-export function addRoad(mesh, road, originX: number, originY: number, tile: number) {
+export function addRoad(mesh: TileMeshBuilder, road: Road, originX: number, originY: number, tile: number) {
   if (road.own) {
     return;
   }
   const { nodeCount, nodes, roadLength } = createRoadNodes(road);
   const deck = describeRoadDeck(road, roadLength);
   const { outerHalf } = deck;
-  const bridgeCeiling = road.isBridge && road.isOverWater && road.roadClass && !(road.peakHeight > 2.7) ? tileBridgeCeiling(tile) : null;
+  const bridgeCeiling = road.isBridge && road.isOverWater && road.roadClass && !(road.peakHeight! > 2.7) ? tileBridgeCeiling(tile) : null;
   const tileCenterX = CITY_MIN_X + ((tile % TILE_COLUMNS) + 0.5) * TILE_SIZE;
   const tileCenterY = CITY_MIN_Y + (((tile / TILE_COLUMNS) | 0) + 0.5) * TILE_SIZE;
   for (let i = 0; i < nodeCount - 1; i++) {

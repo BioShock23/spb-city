@@ -1,11 +1,12 @@
-// @ts-nocheck
 import ClipperLib from 'clipper-lib';
 import { triangulate } from './triangulation.ts';
+import type { ExPolygon, Path } from 'clipper-lib';
+import type { TileMeshBuilder } from '../tiles/tile-geometry.ts';
 
 export const clipperScale = 100;
 
-export const toClipperPath = (points, originX: number, originY: number) => {
-  const path = [];
+export const toClipperPath = (points: ArrayLike<number>, originX: number, originY: number) => {
+  const path: Path = [];
   for (let i = 0; i < points.length; i += 2) {
     path.push({
       X: Math.round((points[i] - originX) * clipperScale),
@@ -15,7 +16,7 @@ export const toClipperPath = (points, originX: number, originY: number) => {
   return path;
 };
 
-export const clipPaths = (operation: number, subjects, clips, fillType = 1) => {
+export const clipPaths = (operation: number, subjects: Path[], clips: Path[], fillType = 1) => {
   const clipper = new ClipperLib.Clipper();
   const solution = new ClipperLib.Paths();
   clipper.AddPaths(subjects, 0, true);
@@ -26,7 +27,7 @@ export const clipPaths = (operation: number, subjects, clips, fillType = 1) => {
   return solution;
 };
 
-export const clipToPolygons = (operation: number, subjects, clips) => {
+export const clipToPolygons = (operation: number, subjects: Path[], clips: Path[]) => {
   const clipper = new ClipperLib.Clipper();
   const tree = new ClipperLib.PolyTree();
   clipper.AddPaths(subjects, 0, true);
@@ -37,7 +38,7 @@ export const clipToPolygons = (operation: number, subjects, clips) => {
   return ClipperLib.JS.PolyTreeToExPolygons(tree);
 };
 
-export const offsetPaths = (paths, distance: number, endStyle: number, joinType = 1) => {
+export const offsetPaths = (paths: Path[], distance: number, endStyle: number, joinType = 1) => {
   const offsetter = new ClipperLib.ClipperOffset(2, 12);
   const solution = new ClipperLib.Paths();
   offsetter.AddPaths(paths, joinType, endStyle ? (endStyle == 2 ? 2 : 1) : 4);
@@ -46,10 +47,10 @@ export const offsetPaths = (paths, distance: number, endStyle: number, joinType 
 };
 
 /** триангулирует многоугольник с дырами в меш */
-export const triangulatePolygon = (builder, polygon, addVertex) => {
-  const flat = [];
-  const holes = [];
-  const pushRing = (ring) => {
+export const triangulatePolygon = (builder: TileMeshBuilder, polygon: ExPolygon, addVertex: (x: number, y: number) => number) => {
+  const flat: number[] = [];
+  const holes: number[] = [];
+  const pushRing = (ring: Path) => {
     for (const point of ring) {
       flat.push(point.X / clipperScale, point.Y / clipperScale);
     }
@@ -60,7 +61,7 @@ export const triangulatePolygon = (builder, polygon, addVertex) => {
     pushRing(hole);
   }
   const triangles = triangulate(flat, holes);
-  const vertices = [];
+  const vertices: number[] = [];
   for (let i = 0; i < flat.length; i += 2) {
     vertices.push(addVertex(flat[i], flat[i + 1]));
   }
@@ -69,7 +70,7 @@ export const triangulatePolygon = (builder, polygon, addVertex) => {
   }
 };
 
-export const addUpwardTriangle = (builder, cornerA: number, cornerB: number, cornerC: number) => {
+export const addUpwardTriangle = (builder: TileMeshBuilder, cornerA: number, cornerB: number, cornerC: number) => {
   const positions = builder.positions;
   const pointAt = (index: number) => [positions[index * 4], positions[index * 4 + 2]];
   const [ax, az] = pointAt(cornerA);

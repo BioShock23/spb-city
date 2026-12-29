@@ -1,11 +1,14 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { isTroitskyBridge, isPierExcluded } from '../../../shared/city/bridge-piers.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
 import { bridgeDeckDepth } from '../../landmarks/nevsky-bridge.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { RoadNode } from './road-nodes.ts';
+
+export type RoadDeck = ReturnType<typeof describeRoadDeck>;
 
 /** ширина, материалы, цвет и толщина полотна дороги или моста */
-export function describeRoadDeck(road, roadLength: number) {
+export function describeRoadDeck(road: Road, roadLength: number) {
   const isFootway = road.roadClass == 6;
   const sidewalk = isFootway
     ? 0
@@ -41,7 +44,7 @@ export function describeRoadDeck(road, roadLength: number) {
           ? [150, 142, 136]
           : [158, 156, 150];
   const sideColor = deckColor;
-  const girderBottom = (node) => {
+  const girderBottom = (node: RoadNode) => {
     if (!road.isBridge) {
       return Math.min(-0.2, 0);
     }

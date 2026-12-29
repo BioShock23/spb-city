@@ -1,16 +1,94 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
 import { releaseBuffer } from './mesh-unpack.ts';
 import { addCapital, addColumnShaft, addHorse, addLion, addRoofFigure, addSphinx, addStatue } from '../landmarks/statues.ts';
+import type { Flag } from '../math/scalar.ts';
+import type { Vec3 } from '../math/vec3.ts';
+import type { Vec2 } from '../math/vec3.ts';
+import type { StatueOptions } from '../landmarks/statues/kit.ts';
+
+/** рисует пролёт решётки между двумя краями */
+export type LatticePanelDrawer = (
+  builder: MeshBuilder,
+  leftX: number,
+  rightX: number,
+  baseY: number,
+  z: number,
+  height: number,
+  patternIndex?: number,
+  color?: Color,
+) => void;
+
+/** цвет: красный, зелёный, синий от 0 до 255 */
+export type Color = number[];
+
+/** тело вращения: профиль [радиус, высота][] крутится вокруг оси */
+export interface LatheOptions {
+  segments?: number;
+  scaleX?: number;
+  scaleZ?: number;
+  startAngle?: number;
+  arc?: number;
+  twist?: number;
+  alpha?: number;
+  flat?: Flag;
+  hard?: Flag;
+  uv?: 'turn';
+  uRepeats?: number;
+  vRepeats?: number;
+  /** сюда складываются номера первых вершин колец */
+  ringStarts?: number[];
+}
+
+export interface OnionOptions extends LatheOptions {
+  withoutCross?: Flag;
+}
+
+/** труба по сечениям [x, y, z, радиус, второй радиус][] */
+export interface TubeOptions {
+  segments?: number;
+  /** промежуточных сечений между заданными */
+  sub?: number;
+  open?: Flag;
+  uRepeats?: number;
+  referenceAxis?: number[];
+}
+
+export interface HullOptions {
+  belowWaterlineColor?: Color;
+  deck?: Color;
+}
+
+export interface ArchOptions {
+  in?: Color;
+  trimColor?: Color;
+}
+
+/** готовая сетка в массивах своего размера */
+export interface PackedGeometry {
+  positions: Float32Array<ArrayBuffer>;
+  normals: Int8Array<ArrayBuffer>;
+  colors: Uint8Array<ArrayBuffer>;
+  uvs: Float32Array<ArrayBuffer>;
+  indices: Uint32Array<ArrayBuffer>;
+}
+
+/** параметры функции(сетка, ...) без самой сетки */
+type AfterMesh<Build> = Build extends (mesh: MeshBuilder, ...rest: infer Rest) => unknown ? Rest : never;
 
 class IndexBuffer {
+  declare a: Uint32Array<ArrayBuffer>;
+  declare length: number;
+  declare farIndices: IndexBuffer | null;
+  declare isMuted: number;
+  declare all: number;
+  declare isOutOfRange?: boolean;
   constructor() {
     this.a = new Uint32Array(4096);
     this.length = 0;
     this.farIndices = null;
     this.isMuted = this.all = 0;
   }
-  push(...indices) {
+  push(...indices: number[]) {
     if (!this.isOutOfRange) {
       if (this.farIndices && !this.isMuted) {
         this.farIndices.push(...indices);
@@ -37,6 +115,29 @@ const isTinyBox = (sizeX: number, sizeY: number, sizeZ: number) => {
 
 /** построитель сетки: бруски, тела вращения, трубы, колонны, арки */
 export const MeshBuilder = class MeshBuilderClass {
+  declare positions: Float32Array<ArrayBuffer>;
+  declare normals: Int8Array<ArrayBuffer>;
+  declare colors: Uint8Array<ArrayBuffer>;
+  declare uvs: Float32Array<ArrayBuffer>;
+  declare indices: IndexBuffer;
+  declare vertexCount: number;
+  /** отрезки препятствий [x0, y0, x1, y1] */
+  declare solids: number[][];
+  declare originX: number;
+  declare originY: number;
+  declare a: number;
+  declare cosAngle: number;
+  declare sinAngle: number;
+  declare isOutOfRange: boolean;
+  /** строить только в круге [x, y, радиус] */
+  /** решётка ограды, её подставляет страница перед сборкой деталей */
+  declare buildLatticePanel?: LatticePanelDrawer;
+  declare static near: number[] | null;
+  /** множитель упрощения дальней сетки, false: дальняя не строится */
+  declare static farDetailFactor: number | false;
+  declare static cap: number;
+  /** зовётся, когда вершин больше cap */
+  declare static big: ((mesh: MeshBuilderClass) => void) | null;
   constructor() {
     this.positions = new Float32Array(4096);
     this.normals = new Int8Array(4096);
@@ -50,9 +151,9 @@ export const MeshBuilder = class MeshBuilderClass {
     this.solids = [];
     this.at(0, 0, 0);
   }
-  at(x: number, y: number, degrees = 0) {
+  at(x: number, y: number, degrees = 0): this {
     if (this.vertexCount > MeshBuilderClass.cap) {
-      MeshBuilderClass.big(this);
+      MeshBuilderClass.big!(this);
     }
     const nearLimit = MeshBuilderClass.near;
     this.indices.isOutOfRange = this.isOutOfRange =
@@ -70,17 +171,17 @@ export const MeshBuilder = class MeshBuilderClass {
       -this.originY - localX * this.sinAngle + localY * this.cosAngle,
     ];
   }
-  addVertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, material, color, u, v, alpha = 255) {
+  addVertex(x: number, y: number, z: number, nx: number, ny: number, nz: number, material: number, color: Color, u: number, v: number, alpha = 255) {
     if (this.isOutOfRange) {
       return 0;
     }
     const offset = this.vertexCount * 4;
     if (offset == this.positions.length) {
-      for (const key of ['positions', 'normals', 'colors', 'uvs']) {
+      for (const key of ['positions', 'normals', 'colors', 'uvs'] as const) {
         const source = this[key];
-        const grown = new source.constructor(source.length * 2);
+        const grown = new (source.constructor as Float32ArrayConstructor)(source.length * 2);
         grown.set(source);
-        this[key] = grown;
+        (this as Record<typeof key, unknown>)[key] = grown;
       }
     }
     const { positions, normals, colors, uvs, cosAngle: cosA, sinAngle: sinA } = this;
@@ -100,7 +201,7 @@ export const MeshBuilder = class MeshBuilderClass {
     uvs[offset / 2 + 1] = v;
     return this.vertexCount++;
   }
-  addQuad(a: number, b, c, d) {
+  addQuad(a: number, b: number, c: number, d: number) {
     const indices = this.indices;
     if (indices.farIndices && !indices.isMuted && !indices.all && !this.isOutOfRange) {
       const positions = this.positions;
@@ -119,7 +220,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     indices.push(a, b, c, a, c, d);
   }
-  mute(build) {
+  mute(build: () => void): this {
     const indices = this.indices;
     const wasMuted = indices.isMuted;
     indices.isMuted = 1;
@@ -127,7 +228,7 @@ export const MeshBuilder = class MeshBuilderClass {
     indices.isMuted = wasMuted;
     return this;
   }
-  post(firstVertex: number) {
+  post(firstVertex: number): void {
     const { indices, positions } = this;
     const farIndices = indices.farIndices;
     if (!farIndices || indices.isMuted || indices.isOutOfRange || this.isOutOfRange || this.vertexCount <= firstVertex) {
@@ -197,7 +298,7 @@ export const MeshBuilder = class MeshBuilderClass {
     const roof = [boxCorner(-1, 1, 1, 0, 1, 0), boxCorner(1, 1, 1, 0, 1, 0), boxCorner(1, -1, 1, 0, 1, 0), boxCorner(-1, -1, 1, 0, 1, 0)];
     farIndices.push(roof[0], roof[1], roof[2], roof[0], roof[2], roof[3]);
   }
-  solid(x: number, y: number, width: number, depth: number) {
+  solid(x: number, y: number, width: number, depth: number): this {
     const corners = [
       [-width / 2, -depth / 2],
       [width / 2, -depth / 2],
@@ -210,8 +311,8 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  round(x: number, y: number, radius: number) {
-    let previous = null;
+  round(x: number, y: number, radius: number): this {
+    let previous: number[] | null = null;
     for (let i = 0; i <= 12; i++) {
       const angle = (i * Math.PI) / 6;
       const point = this.w(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
@@ -222,7 +323,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  box(x: number, y: number, z: number, width: number, height: number, depth: number, material: number, color: number[], alpha?) {
+  box(x: number, y: number, z: number, width: number, height: number, depth: number, material: number, color: number[], alpha?: number): this {
     if (this.isOutOfRange) {
       return this;
     }
@@ -293,13 +394,13 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  lathe(x: number, y: number, z: number, profile, material: number, color: number[], options = {}) {
+  lathe(x: number, y: number, z: number, profile: number[][], material: number, color: number[], options: LatheOptions = {}): this {
     if (this.isOutOfRange) {
       return this;
     }
     if (this.indices.farIndices && !this.indices.isMuted) {
       const segments = options.segments || 24;
-      const ringStarts = [];
+      const ringStarts: number[] = [];
       this.mute(() =>
         this.lathe(x, y, z, profile, material, color, {
           ...options,
@@ -405,19 +506,19 @@ export const MeshBuilder = class MeshBuilderClass {
         ring < profile.length - 2 && !options.hard
           ? [profile[ring + 2][1] - profile[ring + 1][1], profile[ring + 1][0] - profile[ring + 2][0]]
           : null;
-      const smoothNormal = (neighbour) => {
+      const smoothNormal = (neighbour: number[] | null) => {
         if (!neighbour) {
           return [rise, inset];
         }
         const slopeLength = vectorLength(rise, inset);
-        const otherLength = vectorLength(...neighbour) || 1;
+        const otherLength = vectorLength(...(neighbour as Vec2)) || 1;
         return (rise * neighbour[0] + inset * neighbour[1]) / slopeLength / otherLength > 0.6
           ? [rise / slopeLength + neighbour[0] / otherLength, inset / slopeLength + neighbour[1] / otherLength]
           : [rise, inset];
       };
       const lowerNormal = smoothNormal(previousSlope);
       const upperNormal = smoothNormal(nextSlope);
-      let previousColumn = null;
+      let previousColumn: number[] | null = null;
       for (let s = 0; s <= segments; s++) {
         const t = s / segments;
         const angle0 = startAngle + t * arc + twist * y0;
@@ -540,7 +641,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  addPediment(x: number, y: number, z: number, width: number, rise: number, depth: number, material, color, turn = 0) {
+  addPediment(x: number, y: number, z: number, width: number, rise: number, depth: number, material: number, color: Color, turn = 0): this {
     if (this.indices.farIndices && !this.indices.isMuted && width < 2.5 && !this.isOutOfRange) {
       return this.mute(() => this.addPediment(x, y, z, width, rise, depth, material, color, turn));
     }
@@ -562,8 +663,8 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     for (const side of [1, -1]) {
       const [normalX, normalZ] = rotate(side * rise, 0);
-      const normal = [normalX, width / 2, normalZ];
-      const slope = [
+      const normal: Vec3 = [normalX, width / 2, normalZ];
+      const slope: number[] = [
         [(side * width) / 2, 0, 1],
         [0, rise, 1],
         [0, rise, -1],
@@ -572,11 +673,11 @@ export const MeshBuilder = class MeshBuilderClass {
         const [px, pz] = place(dx * 1.03, ((depthSign * depth) / 2) * 1.03);
         return this.addVertex(px, y + dy + 0.15, pz, ...normal, 3, [120, 124, 122], (depthSign * depth) / 2, dy);
       });
-      this.addQuad(...slope);
+      this.addQuad(...(slope as [number, number, number, number]));
     }
     return this;
   }
-  col(x: number, y: number, z: number, radius: number, height: number, material = 16, color = [214, 206, 190]) {
+  col(x: number, y: number, z: number, radius: number, height: number, material = 16, color = [214, 206, 190]): this {
     return this.lathe(
       x,
       y,
@@ -599,14 +700,14 @@ export const MeshBuilder = class MeshBuilderClass {
       },
     );
   }
-  cols(x0: number, z0: number, x1: number, z1: number, count: number, y: number, radius: number, height: number, material, color) {
+  cols(x0: number, z0: number, x1: number, z1: number, count: number, y: number, radius: number, height: number, material: number, color: Color): this {
     for (let i = 0; i < count; i++) {
       const t = count > 1 ? i / (count - 1) : 0.5;
       this.col(x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t, radius, height, material, color);
     }
     return this;
   }
-  dome(x: number, y: number, z: number, radius: number, height: number, material: number, color: number[], options = {}) {
+  dome(x: number, y: number, z: number, radius: number, height: number, material: number, color: number[], options: LatheOptions = {}): this {
     const profile = [];
     for (let i = 0; i <= 12; i++) {
       const angle = ((i / 12) * Math.PI) / 2;
@@ -617,7 +718,7 @@ export const MeshBuilder = class MeshBuilderClass {
       ...options,
     });
   }
-  onion(x: number, y: number, z: number, radius: number, height: number, material: number, color: number[], options = {}) {
+  onion(x: number, y: number, z: number, radius: number, height: number, material: number, color: number[], options: OnionOptions = {}): this {
     const profile = [
       [0.72, 0],
       [0.86, 0.05],
@@ -638,7 +739,7 @@ export const MeshBuilder = class MeshBuilderClass {
     });
     return options.withoutCross ? this : this.cross(x, y + height, z, radius * 0.75);
   }
-  cross(x: number, y: number, z: number, size: number) {
+  cross(x: number, y: number, z: number, size: number): this {
     size = Math.max(0.7, size);
     const gold = [255, 190, 70];
     this.lathe(
@@ -661,10 +762,10 @@ export const MeshBuilder = class MeshBuilderClass {
     this.box(x, y + size * 1.2, z, size * 0.4, size * 0.06, size * 0.06, 11, gold);
     return this;
   }
-  man(x: number, baseY: number, z: number, scale: number, material = 23, color = [78, 86, 74], options = {}) {
+  man(x: number, baseY: number, z: number, scale: number, material = 23, color = [78, 86, 74], options: StatueOptions = {}): MeshBuilder {
     return this.isOutOfRange ? this : addRoofFigure(this, x, baseY, z, scale, material, color, Math.round(x * 3 + z) & 1, options);
   }
-  face(corners, outward: number[], material: number, color: number) {
+  face(corners: number[][], outward: number[], material: number, color: Color): this {
     if (this.isOutOfRange) {
       return this;
     }
@@ -675,24 +776,24 @@ export const MeshBuilder = class MeshBuilderClass {
       edgeU[2] * edgeV[0] - edgeU[0] * edgeV[2],
       edgeU[0] * edgeV[1] - edgeU[1] * edgeV[0],
     ];
-    const normalLength = vectorLength(...normal) || 1;
+    const normalLength = vectorLength(...(normal as Vec3)) || 1;
     normal = normal.map((component) => component / normalLength);
     if (normal[0] * outward[0] + normal[1] * outward[1] + normal[2] * outward[2] < 0) {
       corners = [corners[1], corners[0], corners[3], corners[2]];
       normal = normal.map((component) => -component);
     }
-    const width = vectorLength(...edgeU);
-    const height = vectorLength(...edgeV);
+    const width = vectorLength(...(edgeU as Vec3));
+    const height = vectorLength(...(edgeV as Vec3));
     this.addQuad(
-      this.addVertex(...corners[0], ...normal, material, color, 0, 0),
-      this.addVertex(...corners[1], ...normal, material, color, width, 0),
-      this.addVertex(...corners[2], ...normal, material, color, width, height),
-      this.addVertex(...corners[3], ...normal, material, color, 0, height),
+      this.addVertex(...(corners[0] as Vec3), ...(normal as Vec3), material, color, 0, 0),
+      this.addVertex(...(corners[1] as Vec3), ...(normal as Vec3), material, color, width, 0),
+      this.addVertex(...(corners[2] as Vec3), ...(normal as Vec3), material, color, width, height),
+      this.addVertex(...(corners[3] as Vec3), ...(normal as Vec3), material, color, 0, height),
     );
     return this;
   }
-  beam(x0: number, y0, z0: number, x1: number, y1, z1: number, halfX0: number, halfZ0: number, halfX1: number, halfZ1: number, material: number, color: number) {
-    const sectionCorners = (x: number, y, z: number, halfX: number, halfZ: number) => [
+  beam(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, halfX0: number, halfZ0: number, halfX1: number, halfZ1: number, material: number, color: Color): this {
+    const sectionCorners = (x: number, y: number, z: number, halfX: number, halfZ: number) => [
       [x - halfX, y, z - halfZ],
       [x + halfX, y, z - halfZ],
       [x + halfX, y, z + halfZ],
@@ -712,7 +813,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this.face(topSection, [0, 1, 0], material, color);
   }
-  plate(corners: number[][], material: number, color: number[]) {
+  plate(corners: number[][], material: number, color: number[]): this {
     const edgeU = [0, 1, 2].map((axis) => corners[1][axis] - corners[0][axis]);
     const edgeV = [0, 1, 2].map((axis) => corners[3][axis] - corners[0][axis]);
     const normal = [
@@ -727,7 +828,7 @@ export const MeshBuilder = class MeshBuilderClass {
       color,
     );
   }
-  plane(liveryColor: number[]) {
+  plane(liveryColor: number[]): this {
     const white = [232, 235, 238];
     const grey = [176, 182, 188];
     this.tube(
@@ -809,7 +910,7 @@ export const MeshBuilder = class MeshBuilderClass {
       .box(13.2, 0.7, 0, 0.25, 1.4, 0.25, 17, grey);
     return this.solid(0, 0, 34, 4);
   }
-  bar(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, radius: number, material: number, color: number[], endRadius?) {
+  bar(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, radius: number, material: number, color: number[], endRadius?: number): this {
     if (this.isOutOfRange) {
       return this;
     }
@@ -838,7 +939,7 @@ export const MeshBuilder = class MeshBuilderClass {
     const barLength = vectorLength(dx, dy, dz) || 1;
     const axis = [dx / barLength, dy / barLength, dz / barLength];
     const helper = Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-    const side = [
+    const side: Vec3 = [
       axis[1] * helper[2] - axis[2] * helper[1],
       axis[2] * helper[0] - axis[0] * helper[2],
       axis[0] * helper[1] - axis[1] * helper[0],
@@ -848,18 +949,18 @@ export const MeshBuilder = class MeshBuilderClass {
     side[1] /= sideLength;
     side[2] /= sideLength;
     const up = [axis[1] * side[2] - axis[2] * side[1], axis[2] * side[0] - axis[0] * side[2], axis[0] * side[1] - axis[1] * side[0]];
-    let previous = null;
+    let previous: number[] | null = null;
     endRadius = endRadius ?? radius;
     for (let k = 0; k <= 8; k++) {
       const angle = (k * Math.PI) / 4;
       const normal = [0, 1, 2].map((component) => side[component] * Math.cos(angle) + up[component] * Math.sin(angle));
       const pair = [
-        this.addVertex(x0 + normal[0] * radius, y0 + normal[1] * radius, z0 + normal[2] * radius, ...normal, material, color, k * 0.2, 0),
+        this.addVertex(x0 + normal[0] * radius, y0 + normal[1] * radius, z0 + normal[2] * radius, ...(normal as Vec3), material, color, k * 0.2, 0),
         this.addVertex(
           x1 + normal[0] * endRadius,
           y1 + normal[1] * endRadius,
           z1 + normal[2] * endRadius,
-          ...normal,
+          ...(normal as Vec3),
           material,
           color,
           k * 0.2,
@@ -873,7 +974,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  ball(x: number, y: number, z: number, radiusX: number, radiusY: number, radiusZ: number, material: number, color: number[], segments = 14) {
+  ball(x: number, y: number, z: number, radiusX: number, radiusY: number, radiusZ: number, material: number, color: number[], segments = 14): this {
     const profile = [];
     for (let i = 0; i <= 10; i++) {
       const angle = -Math.PI / 2 + (i / 10) * Math.PI;
@@ -885,7 +986,7 @@ export const MeshBuilder = class MeshBuilderClass {
       scaleZ: radiusZ,
     });
   }
-  tube(sections, material: number, color: number[], options = {}) {
+  tube(sections: number[][], material: number, color: number[], options: TubeOptions = {}): this {
     if (this.isOutOfRange) {
       return this;
     }
@@ -906,7 +1007,7 @@ export const MeshBuilder = class MeshBuilderClass {
       }
       const subdivisions = options.sub || 3;
       const capRings = options.open ? 0 : 2;
-      const ringBases = [];
+      const ringBases: number[] = [];
       for (let i = 0; i < sections.length; i++) {
         ringBases.push(firstVertex + Math.min(ringCount - 1, capRings + i * subdivisions) * (segments + 1));
       }
@@ -936,7 +1037,7 @@ export const MeshBuilder = class MeshBuilderClass {
     sections = sections.map((section) => (section.length > 4 ? section : [...section, section[3]]));
     const segments = options.segments || 10;
     const subdivisions = options.sub || 3;
-    const spline = [];
+    const spline: number[][] = [];
     const catmullRom = (p0: number, p1: number, p2: number, p3: number, t: number) =>
       0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
     for (let i = 0; i < sections.length - 1; i++) {
@@ -960,14 +1061,14 @@ export const MeshBuilder = class MeshBuilderClass {
       options.referenceAxis || Math.abs(end[2] - start[2]) > vectorLength(end[0] - start[0], end[1] - start[1]) * 1.3
         ? [1, 0, 0]
         : [0, 0, 1];
-    let previousRing = null;
+    let previousRing: number[] | null = null;
     const _unused = 0;
     let vDistance = 0;
-    const makeRing = (section, tangent: number[], capTilt?) => {
+    const makeRing = (section: number[], tangent: number[], capTilt?: number) => {
       const dot = tangent[0] * reference[0] + tangent[1] * reference[1] + tangent[2] * reference[2];
-      let side = [reference[0] - tangent[0] * dot, reference[1] - tangent[1] * dot, reference[2] - tangent[2] * dot];
+      let side: Vec3 = [reference[0] - tangent[0] * dot, reference[1] - tangent[1] * dot, reference[2] - tangent[2] * dot];
       const sideLength = vectorLength(...side) || 1;
-      side = side.map((component) => component / sideLength);
+      side = side.map((component) => component / sideLength) as Vec3;
       const other = [
         side[1] * tangent[2] - side[2] * tangent[1],
         side[2] * tangent[0] - side[0] * tangent[2],
@@ -990,7 +1091,7 @@ export const MeshBuilder = class MeshBuilderClass {
             section[0] + other[0] * cosAngle * radiusA + side[0] * sinAngle * radiusB,
             section[1] + other[1] * cosAngle * radiusA + side[1] * sinAngle * radiusB,
             section[2] + other[2] * cosAngle * radiusA + side[2] * sinAngle * radiusB,
-            ...normal,
+            ...(normal as Vec3),
             material,
             color,
             i * uStep,
@@ -1002,12 +1103,12 @@ export const MeshBuilder = class MeshBuilderClass {
     };
     for (let index = 0; index < spline.length; index++) {
       const section = spline[index];
-      const previous = spline[Math.max(0, index - 1)];
+      const previous: number[] | null = spline[Math.max(0, index - 1)];
       const next = spline[Math.min(spline.length - 1, index + 1)];
       let tangent = [next[0] - previous[0], next[1] - previous[1], next[2] - previous[2]];
-      const stepLength = vectorLength(...tangent) || 1;
+      const stepLength = vectorLength(...(tangent as Vec3)) || 1;
       tangent = tangent.map((component) => component / stepLength);
-      const stitch = (ring) => {
+      const stitch = (ring: number[]) => {
         if (previousRing) {
           for (let i = 0; i < segments; i++) {
             this.addQuad(previousRing[i], ring[i], ring[i + 1], previousRing[i + 1]);
@@ -1039,27 +1140,27 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  horse(...args) {
+  horse(...args: AfterMesh<typeof addHorse>): MeshBuilder {
     return this.isOutOfRange ? this : addHorse(this, ...args);
   }
-  hero(...args) {
+  hero(...args: AfterMesh<typeof addStatue>): MeshBuilder {
     return this.isOutOfRange ? this : addStatue(this, ...args);
   }
-  corinth(...args) {
+  corinth(...args: AfterMesh<typeof addCapital>): MeshBuilder {
     return this.isOutOfRange ? this : addCapital(this, ...args);
   }
-  shaft(...args) {
+  shaft(...args: AfterMesh<typeof addColumnShaft>): MeshBuilder {
     return this.isOutOfRange ? this : addColumnShaft(this, ...args);
   }
-  lion(...args) {
+  lion(...args: AfterMesh<typeof addLion>): MeshBuilder {
     return this.isOutOfRange ? this : addLion(this, ...args);
   }
-  sphinx(...args) {
+  sphinx(...args: AfterMesh<typeof addSphinx>): MeshBuilder {
     return this.isOutOfRange ? this : addSphinx(this, ...args);
   }
-  hull(stations, waterlineY: number, color: number[], options = {}) {
+  hull(stations: number[][], waterlineY: number, color: number[], options: HullOptions = {}): this {
     for (const side of [1, -1]) {
-      let previous = null;
+      let previous: number[] | null = null;
       for (let i = 0; i < stations.length; i++) {
         const [x, halfBeam, deckHalfWidth, deckY] = stations[i];
         const before = stations[Math.max(0, i - 1)];
@@ -1126,7 +1227,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  rail(path, y: number, railHeight = 1.05, color = [190, 192, 188]) {
+  rail(path: number[][], y: number, railHeight = 1.05, color = [190, 192, 188]): this {
     for (let i = 0; i < path.length - 1; i++) {
       const [x0, z0] = path[i];
       const [x1, z1] = path[i + 1];
@@ -1140,7 +1241,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  arch(x: number, y: number, z: number, width: number, height: number, depth: number, openingWidth: number, openingHeight: number, material, color, options = {}) {
+  arch(x: number, y: number, z: number, width: number, height: number, depth: number, openingWidth: number, openingHeight: number, material: number, color: Color, options: ArchOptions = {}): this {
     const archRadius = openingWidth / 2;
     const springY = openingHeight - archRadius;
     const steps = 16;
@@ -1154,11 +1255,11 @@ export const MeshBuilder = class MeshBuilderClass {
     const halfDepth = depth / 2;
     const innerColor = options.in || color;
     for (const side of [1, -1]) {
-      const point = (px: number, py) => this.addVertex(x + px, y + py, z + side * halfDepth, 0, 0, side, material, color, px, py);
+      const point = (px: number, py: number) => this.addVertex(x + px, y + py, z + side * halfDepth, 0, 0, side, material, color, px, py);
       this.addQuad(point(-halfWidth, 0), point(-archRadius, 0), point(-archRadius, height), point(-halfWidth, height));
       this.addQuad(point(archRadius, 0), point(halfWidth, 0), point(halfWidth, height), point(archRadius, height));
       for (let i = 1; i < outline.length - 2; i++) {
-        this.addQuad(point(...outline[i]), point(...outline[i + 1]), point(outline[i + 1][0], height), point(outline[i][0], height));
+        this.addQuad(point(...(outline[i] as Vec2)), point(...(outline[i + 1] as Vec2)), point(outline[i + 1][0], height), point(outline[i][0], height));
       }
       for (let i = 0; i < outline.length - 1; i++) {
         const [x0, y0] = outline[i];
@@ -1220,7 +1321,7 @@ export const MeshBuilder = class MeshBuilderClass {
     }
     return this;
   }
-  packGeometry(copyMethod = 'slice') {
+  packGeometry(copyMethod: 'slice' | 'subarray' = 'slice'): PackedGeometry {
     const floatCount = this.vertexCount * 4;
     const indices = this.indices;
     const result = {
@@ -1238,6 +1339,8 @@ export const MeshBuilder = class MeshBuilderClass {
     return result;
   }
 };
+
+export type MeshBuilder = InstanceType<typeof MeshBuilder>;
 
 MeshBuilder.near = null;
 

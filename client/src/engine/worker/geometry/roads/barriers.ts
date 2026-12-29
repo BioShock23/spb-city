@@ -1,6 +1,20 @@
-// @ts-nocheck
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { TileMeshBuilder } from '../../tiles/tile-geometry.ts';
+import type { RoadDeck } from './road-deck.ts';
+import type { RoadNode } from './road-nodes.ts';
+import type { RoadSegment } from './road-segment.ts';
+
+interface BarrierParts {
+  deck: RoadDeck;
+  segment: RoadSegment;
+  road: Road;
+  i: number;
+  mesh: TileMeshBuilder;
+}
+
+
 /** бетонные ограждения вдоль отрезка */
-export function addBarriers({ deck, segment, road, i, mesh }) {
+export function addBarriers({ deck, segment, road, i, mesh }: BarrierParts) {
   const { halfWidth, deckColor } = deck;
   const { nodeAt, vertexAt, upNormal, dirX, dirY } = segment;
   if (road.bord) {
@@ -16,11 +30,11 @@ export function addBarriers({ deck, segment, road, i, mesh }) {
       const outer = (halfWidth + 0.2) * side;
       const inner = halfWidth * side;
       const height = 0.75;
-      const wallVertex = (node, offset: number, lift: number, normal) =>
+      const wallVertex = (node: RoadNode, offset: number, lift: number, normal: number[]) =>
         vertexAt(node, offset, node.z + lift, 2, normal, deckColor, node.distanceAlong, lift);
       const outNormal = [start.normalX * side, 0, -start.normalY * side];
       const inNormal = [-start.normalX * side, 0, start.normalY * side];
-      const addFace = (a, b, c, d) => (side < 0 ? mesh.quad(a, b, c, d) : mesh.quad(b, a, d, c));
+      const addFace = (a: number, b: number, c: number, d: number) => (side < 0 ? mesh.quad(a, b, c, d) : mesh.quad(b, a, d, c));
       addFace(
         wallVertex(start, outer, -0.1, outNormal),
         wallVertex(end, outer, -0.1, outNormal),

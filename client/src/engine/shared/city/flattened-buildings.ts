@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { vectorLength } from '../math/vector-length.ts';
+import type { City } from './decode.ts';
 
 const flattenedBuildingSpots = [
   [-3061.9, -757.5],
@@ -9,7 +9,7 @@ const flattenedBuildingSpots = [
 ];
 
 /** понижает до метра ошибочные дома у заданных точек */
-export function flattenWrongBuildings(city, tileIndexOf) {
+export function flattenWrongBuildings(city: City, tileIndexOf: (x: number, y: number) => number) {
   const buildings = city.buildings;
   for (const [x, y] of flattenedBuildingSpots) {
     let bestBuilding = -1;

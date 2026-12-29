@@ -1,9 +1,27 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { railwayBridgeLine, railwayBridgeSpan } from '../../shared/city/water-obstacles.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { AddBox } from '../geometry/facades.ts';
+import type { QuadCorners, TileMeshBuilder } from '../tiles/tile-geometry.ts';
+
+interface RailwayBridgeTile {
+  originX: number;
+  originY: number;
+  tileSize: number;
+  wet: (x: number, y: number) => unknown;
+}
+
+interface SiteFenceTile {
+  originX: number;
+  originY: number;
+  tileSize: number;
+  find: (x: number, y: number) => { outline: number[]; height: number } | null | undefined;
+  road: (x: number, y: number) => unknown;
+  busy: (x: number, y: number, radius: number) => unknown;
+}
 
 /** пролёты железнодорожного моста через Неву и два крана */
-export function buildRailwayBridge(builder, addBox, { originX, originY, tileSize, wet: isWater }) {
+export function buildRailwayBridge(builder: TileMeshBuilder, addBox: AddBox, { originX, originY, tileSize, wet: isWater }: RailwayBridgeTile) {
   const [x0, y0, x1, y1] = railwayBridgeLine;
   if (x1 + 300 < originX || x0 - 300 > originX + tileSize || y1 + 300 < originY || y0 - 300 > originY + tileSize) {
     return;
@@ -20,7 +38,7 @@ export function buildRailwayBridge(builder, addBox, { originX, originY, tileSize
   const concreteColor = [158, 156, 150];
   const deckVertex = (along: number, across: number, z: number, normal: number[], color: number[], u: number, v: number) => {
     const point = toTileLocal(along, across);
-    return builder.addVertex(point[0], z, -point[1], 9, ...normal, ...color, u, v);
+    return builder.addVertex(point[0], z, -point[1], 9, ...(normal as Vec3), ...(color as Vec3), u, v);
   };
   for (let i = 0; i < segmentCount; i++) {
     const fromAlong = startAlong + i * segmentLength;
@@ -60,7 +78,7 @@ export function buildRailwayBridge(builder, addBox, { originX, originY, tileSize
       if (side > 0) {
         builder.quad(corners[1], corners[0], corners[3], corners[2]);
       } else {
-        builder.quad(...corners);
+        builder.quad(...(corners as QuadCorners));
       }
       const railPoint = toTileLocal(midAlong, side * (halfWidth - 0.3));
       addBox(builder, railPoint[0], railPoint[1], (fromZ + toZ) / 2 + 0.95, yaw, segmentLength / 2, 0.04, 0.08, [214, 120, 40]);
@@ -129,7 +147,8 @@ export function buildRailwayBridge(builder, addBox, { originX, originY, tileSize
   }
 }
 
-const constructionSites = [
+/** стройки: f забор, l леса */
+const constructionSites: [x: number, y: number, kind: string, offset: number][] = [
   [95, -3651, 'f', 5],
   [338, -8100, 'f', 5],
   [588, 262, 'l', 1.1],
@@ -137,7 +156,7 @@ const constructionSites = [
 ];
 
 /** ставит заборы и строительные леса вокруг контура дома */
-export function buildSiteFences(builder, addBox, { originX, originY, tileSize, find: findBuilding, road: isOnRoad, busy: isBusy }) {
+export function buildSiteFences(builder: TileMeshBuilder, addBox: AddBox, { originX, originY, tileSize, find: findBuilding, road: isOnRoad, busy: isBusy }: SiteFenceTile) {
   for (const [x, y, fenceKind, offset] of constructionSites) {
     if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
       continue;
@@ -148,7 +167,7 @@ export function buildSiteFences(builder, addBox, { originX, originY, tileSize, f
     }
     const outline = building.outline;
     const cornerCount = outline.length / 2;
-    const expanded = [];
+    const expanded: number[][] = [];
     for (let i = 0; i < cornerCount; i++) {
       const prevIndex = (i + cornerCount - 1) % cornerCount;
       const nextIndex = (i + 1) % cornerCount;

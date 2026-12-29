@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { addBalustrade, addPediment, statuePatina, trimWhite } from '../kit.ts';
 import { GILT_COLOR, addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { roofBase, wallDepth, wallGreen } from './dimensions.ts';
 import { addRoofStatue, addUrn } from './roof-figures.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeLayout } from './facade-layout.ts';
 
 /** малые фронтоны над парами колонн */
-export const addSmallPediments = (builder, { pediments }) => {
+export const addSmallPediments = (builder: MeshBuilder, { pediments }: FacadeLayout) => {
   for (const [x, width] of pediments) {
     addPediment(builder, x, 21.9, width, 1.5, wallDepth - 0.6, wallDepth + 1.25, trimWhite, 1);
     addPediment(builder, x, 21.9, width - 0.9, 1.1, wallDepth, wallDepth + 1.3, [196, 206, 194], 1);
@@ -14,7 +15,7 @@ export const addSmallPediments = (builder, { pediments }) => {
 };
 
 /** главный фронтон с часами, статуями и флагштоком */
-export const addClockPediment = (builder) => {
+export const addClockPediment = (builder: MeshBuilder) => {
   addWallSlab(builder, 0, roofBase, 14.6, 1.2, -0.6, wallDepth + 0.7, trimWhite, 15, 3);
   addPediment(builder, 0, roofBase + 1.2, 15.2, 3.6, -0.6, wallDepth + 1, trimWhite);
   addFlatPolygon(
@@ -74,7 +75,7 @@ export const addClockPediment = (builder) => {
 };
 
 /** балюстрада с вазами и статуями: figures.count считает фигуры по всему дворцу */
-export const addParapet = (builder, { halfLength, isMainFront, isPlainFront, columnOffsets, pediments }, figures) => {
+export const addParapet = (builder: MeshBuilder, { halfLength, isMainFront, isPlainFront, columnOffsets, pediments }: FacadeLayout, figures: { count: number }) => {
   const statueOffsets = columnOffsets.filter(
     (offset: number, index: number) =>
       !columnOffsets.some((other: number, otherIndex: number) => otherIndex < index && Math.abs(other - offset) < 2) &&

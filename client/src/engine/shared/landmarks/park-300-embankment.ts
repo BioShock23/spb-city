@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const { hypot, round, max, PI, atan2 } = Math;
 
 const promenadeWestLine = [
