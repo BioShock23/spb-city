@@ -1,0 +1,97 @@
+import {
+  BufferAttribute,
+  CustomBlending,
+  DynamicDrawUsage,
+  InstancedBufferGeometry,
+  InstancedInterleavedBuffer,
+  InterleavedBufferAttribute,
+  Mesh,
+  OneFactor,
+  OneMinusSrcAlphaFactor,
+  Vector3,
+} from 'three';
+import { boatModeState } from '../../player/boat-mode.js';
+import { player } from '../../player/placement.js';
+import { tramModeState } from '../../player/tram-mode.js';
+import { buildPropGeometry, propGeometries } from '../../props/prop-geometries.js';
+import { createMaterial } from '../../render/materials.js';
+import { scene } from '../../render/mesh-registry.js';
+import { makeUniform } from '../../render/shared-uniforms.js';
+import { isMobile, renderHeight } from '../../render/webgl-renderer.js';
+import { isWeakAndLow } from '../../tiles/tile-streaming.js';
+import { carLightsGeometry } from '../../traffic/car-effects.js';
+import { carLightsFragment, carLightsVertex } from '../../traffic/car-rendering.js';
+import { isOnTramRails, packColorAndWheelRoll, randomCarModel, streetTrafficState } from '../../traffic/street-traffic.js';
+import { addTramModels } from '../../traffic/transit-models.js';
+import { createVehicleRenderer } from '../../traffic/vehicle-render.js';
+import { currentSky } from '../../weather/day-state.js';
+import { addDynamicInstances, addVehicleInstances } from './instanced-meshes.js';
+
+function createCarLightsMesh() {
+  const carLightsMesh = new Mesh(
+    carLightsGeometry({
+      InstancedBufferGeometry,
+      BufferAttribute,
+      InstancedInterleavedBuffer,
+      InterleavedBufferAttribute,
+      DynamicDrawUsage,
+    }),
+    createMaterial(
+      carLightsVertex,
+      carLightsFragment,
+      {
+        uO: makeUniform(new Vector3()),
+        uFx: makeUniform(1),
+      },
+      {
+        transparent: true,
+        depthWrite: false,
+        blending: CustomBlending,
+        blendSrc: OneFactor,
+        blendDst: OneMinusSrcAlphaFactor,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -12,
+      },
+    ),
+  );
+  carLightsMesh.frustumCulled = false;
+  carLightsMesh.material.fxc = 1;
+  return carLightsMesh;
+}
+
+/** рисование машин и их фар */
+export function setUpVehicleDrawing() {
+  const carLightsMesh = createCarLightsMesh();
+  carLightsMesh.renderOrder = 4;
+  scene.add(carLightsMesh);
+  streetTrafficState.vehicleRenderer = createVehicleRenderer({
+    P: propGeometries,
+    far: true,
+    weak: () => isWeakAndLow(),
+    rows: isMobile ? 0 : () => renderHeight,
+    dyn: (geometry, capacity) => addVehicleInstances(geometry, capacity, 1),
+    fx: carLightsMesh,
+    pl: player,
+    onT: isOnTramRails,
+    kind: randomCarModel,
+    roll: packColorAndWheelRoll,
+    winter: () => currentSky.win,
+  });
+  streetTrafficState.vehicleMeshes = streetTrafficState.vehicleRenderer.M;
+}
+
+/** двери и салон трамвая */
+export function setUpTramDrawing() {
+  addTramModels(propGeometries, buildPropGeometry);
+  tramModeState.tramDoorMesh = addVehicleInstances(propGeometries.door, 64);
+  tramModeState.tramSalonMesh = addDynamicInstances(propGeometries.salon, 1, '');
+  tramModeState.tramSalonMesh.geometry.instanceCount = 1;
+  tramModeState.tramSalonMesh.userData.on = false;
+}
+
+/** лодка игрока */
+export function setUpBoat() {
+  boatModeState.boatMesh = addDynamicInstances(propGeometries.boat, 1, '');
+  boatModeState.boatMesh.geometry.instanceCount = 1;
+}
