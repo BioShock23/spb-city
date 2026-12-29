@@ -37,20 +37,20 @@ import { applyObliqueClipPlane, clipState } from '../render/reflection.js';
 
 /** берега, кильватер, рябь, панорама отражений, меш воды */
 export function createWaterEffects({
-  mob: isMobile,
-  obl: useObliqueClip,
+  isMobile,
+  useObliqueClip,
   rate: getPanoInterval,
   renderer,
-  G: globalUniforms,
-  C: city,
-  u: makeUniform,
-  mk: makeTarget,
-  fs: makeScreenMaterial,
+  sharedUniforms: globalUniforms,
+  city,
+  makeUniform,
+  createColorTarget: makeTarget,
+  createScreenMaterial: makeScreenMaterial,
   pass: runPass,
-  pl: player,
-  np: isSyncCompile,
+  player,
+  mustCompileInSequence: isSyncCompile,
   wet: waterObstacles,
-  blk: floatingBoxes,
+  isWaterBlocked: floatingBoxes,
   water: isWater,
 }) {
   const Vector42 = Vector4;
@@ -207,11 +207,11 @@ export function createWaterEffects({
   let shoreCenter = null;
   const SHORE_SPAN = 1024;
   function updateShoreMap() {
-    const isFlooded = sea.fl > 0.02;
+    const isFlooded = sea.floodAmount > 0.02;
     if (
       ((shoreCenter ? vectorLength(player.x - shoreCenter[0], player.y - shoreCenter[1]) : 1000000000) < (isFlooded ? 90 : 180) &&
         shoreCenter[2] == isFlooded) ||
-      player.y3 > 900
+      player.eyeHeight > 900
     ) {
       return;
     }
@@ -275,8 +275,8 @@ export function createWaterEffects({
       const tileX = CITY_MIN_X + (tileKey % TILE_COLUMNS) * TILE_SIZE;
       const tileY = CITY_MIN_Y + ((tileKey / TILE_COLUMNS) | 0) * TILE_SIZE;
       const isOnTileEdge = (a, b, edge) => Math.abs(a - edge) < 0.35 && Math.abs(b - edge) < 0.35;
-      for (const waterPolygon of city.W.get(tileKey) || []) {
-        const points = waterPolygon.p;
+      for (const waterPolygon of city.waterByTile.get(tileKey) || []) {
+        const points = waterPolygon.outline;
         const coordCount = points.length;
         for (let i = 0; i < coordCount; i += 2) {
           const next = (i + 2) % coordCount;
@@ -348,22 +348,22 @@ export function createWaterEffects({
       );
     }
     if (isFlooded) {
-      const buildings = city.B;
+      const buildings = city.buildings;
       const BUILDING_RADIUS = 330;
       for (const tileKey of tileKeys) {
-        const firstBuilding = buildings.t0[tileKey];
+        const firstBuilding = buildings.firstInTile[tileKey];
         if (firstBuilding >= 0) {
-          for (let b = firstBuilding; b < firstBuilding + buildings.tn[tileKey]; b++) {
-            if (!(buildings.mh[b] > 8)) {
-              for (let r = buildings.r0[b]; r < buildings.r0[b + 1]; r++) {
+          for (let b = firstBuilding; b < firstBuilding + buildings.countInTile[tileKey]; b++) {
+            if (!(buildings.baseHeightQuarters[b] > 8)) {
+              for (let r = buildings.firstRing[b]; r < buildings.firstRing[b + 1]; r++) {
                 const ringStart = buildings.ring[r];
                 const ringEnd = buildings.ring[r + 1];
                 if (!(
-                  Math.abs(buildings.px[ringStart] - centerX) > BUILDING_RADIUS ||
-                  Math.abs(buildings.py[ringStart] - centerY) > BUILDING_RADIUS
+                  Math.abs(buildings.pointX[ringStart] - centerX) > BUILDING_RADIUS ||
+                  Math.abs(buildings.pointY[ringStart] - centerY) > BUILDING_RADIUS
                 )) {
                   for (let i = ringStart, j = ringEnd - 1; i < ringEnd; j = i++) {
-                    addShoreSegment(buildings.px[j], buildings.py[j], buildings.px[i], buildings.py[i], 1);
+                    addShoreSegment(buildings.pointX[j], buildings.pointY[j], buildings.pointX[i], buildings.pointY[i], 1);
                   }
                 }
               }
@@ -389,7 +389,7 @@ export function createWaterEffects({
   }
   const pierWakes = [];
   const flowAt = (x, y) => {
-    const flowMap = sea.o;
+    const flowMap = sea.flowMap;
     if (!flowMap) {
       return null;
     }
@@ -436,60 +436,60 @@ export function createWaterEffects({
       wakeTrails.set(
         shipId,
         (trail = {
-          X: new Float32Array(WAKE_POINTS),
-          Y: new Float32Array(WAKE_POINTS),
-          t: new Float32Array(WAKE_POINTS),
-          n: 0,
-          hw: halfWidth,
-          L: shipLength,
-          v: 0,
+          pointsX: new Float32Array(WAKE_POINTS),
+          pointsY: new Float32Array(WAKE_POINTS),
+          pointTimes: new Float32Array(WAKE_POINTS),
+          pointCount: 0,
+          halfWidth,
+          shipLength,
+          speed: 0,
         }),
       );
       for (let i = 0; i < 3; i++) {
-        trail.X[i] = bowX - Math.sin(heading) * i * shipLength * 0.5;
-        trail.Y[i] = bowY - Math.cos(heading) * i * shipLength * 0.5;
-        trail.t[i] = sea.t - i;
-        trail.n++;
+        trail.pointsX[i] = bowX - Math.sin(heading) * i * shipLength * 0.5;
+        trail.pointsY[i] = bowY - Math.cos(heading) * i * shipLength * 0.5;
+        trail.pointTimes[i] = sea.time - i;
+        trail.pointCount++;
       }
     }
-    trail.f = wakeFrame;
-    trail.v += (Math.abs(speed) - trail.v) * 0.1;
-    trail.bx = bowX;
+    trail.lastSeenFrame = wakeFrame;
+    trail.speed += (Math.abs(speed) - trail.speed) * 0.1;
+    trail.bowX = bowX;
     trail.by = bowY;
-    trail.h = heading;
-    if (vectorLength(bowX - trail.X[0], bowY - trail.Y[0]) > 1.4 + shipLength * 0.05) {
-      trail.X.copyWithin(1, 0);
-      trail.Y.copyWithin(1, 0);
-      trail.t.copyWithin(1, 0);
-      trail.X[0] = bowX;
-      trail.Y[0] = bowY;
-      trail.t[0] = sea.t;
-      trail.n = Math.min(WAKE_POINTS, trail.n + 1);
+    trail.heading = heading;
+    if (vectorLength(bowX - trail.pointsX[0], bowY - trail.pointsY[0]) > 1.4 + shipLength * 0.05) {
+      trail.pointsX.copyWithin(1, 0);
+      trail.pointsY.copyWithin(1, 0);
+      trail.pointTimes.copyWithin(1, 0);
+      trail.pointsX[0] = bowX;
+      trail.pointsY[0] = bowY;
+      trail.pointTimes[0] = sea.time;
+      trail.pointCount = Math.min(WAKE_POINTS, trail.pointCount + 1);
     }
   }
   function addSplashRing(x, y, strength = 1) {
     if (splashRings.length > 47) {
       splashRings.shift();
     }
-    splashRings.push([x, y, sea.t, strength]);
+    splashRings.push([x, y, sea.time, strength]);
   }
   const WAKE_SPAN = 300;
   let frameCounter = 0;
   function renderWakes() {
-    if (isMobile && ++frameCounter % (player.y3 > 30 ? 4 : 2)) {
+    if (isMobile && ++frameCounter % (player.eyeHeight > 30 ? 4 : 2)) {
       return;
     }
     wakeFrame++;
     for (const [shipId, trail] of wakeTrails) {
-      if (trail.f < wakeFrame - 1) {
-        trail.v *= 0.97;
-        if (trail.f < wakeFrame - 400) {
+      if (trail.lastSeenFrame < wakeFrame - 1) {
+        trail.speed *= 0.97;
+        if (trail.lastSeenFrame < wakeFrame - 400) {
           wakeTrails.delete(shipId);
         }
       }
     }
     for (let i = splashRings.length; i--;) {
-      if (sea.t - splashRings[i][2] > 3.5 || sea.t < splashRings[i][2]) {
+      if (sea.time - splashRings[i][2] > 3.5 || sea.time < splashRings[i][2]) {
         splashRings.splice(i, 1);
       }
     }
@@ -509,19 +509,19 @@ export function createWaterEffects({
       vertexCount++;
     };
     for (const trail of wakeTrails.values()) {
-      if (trail.v < 0.35 || trail.n < 3) {
+      if (trail.speed < 0.35 || trail.pointCount < 3) {
         continue;
       }
       let distance = 0;
-      let prevX = trail.bx + Math.sin(trail.h) * 1.2;
-      let prevY = trail.by + Math.cos(trail.h) * 1.2;
-      let normalX = Math.cos(trail.h);
-      let normalY = -Math.sin(trail.h);
+      let prevX = trail.bowX + Math.sin(trail.heading) * 1.2;
+      let prevY = trail.by + Math.cos(trail.heading) * 1.2;
+      let normalX = Math.cos(trail.heading);
+      let normalY = -Math.sin(trail.heading);
       const firstVertex = vertexCount;
-      const strength = Math.min(1.6, 0.35 + trail.v * 0.16) * (trail.L > 30 ? 1.3 : 1);
-      for (let i = -1; i < trail.n; i++) {
-        const x = i < 0 ? prevX : trail.X[i];
-        const y = i < 0 ? prevY : trail.Y[i];
+      const strength = Math.min(1.6, 0.35 + trail.speed * 0.16) * (trail.shipLength > 30 ? 1.3 : 1);
+      for (let i = -1; i < trail.pointCount; i++) {
+        const x = i < 0 ? prevX : trail.pointsX[i];
+        const y = i < 0 ? prevY : trail.pointsY[i];
         const dx = prevX - x;
         const dy = prevY - y;
         const segmentLength = vectorLength(dx, dy);
@@ -536,8 +536,8 @@ export function createWaterEffects({
           normalX /= normalLength;
           normalY /= normalLength;
         }
-        const spread = trail.hw + 3 + distance * 0.42;
-        const fade = strength * (1 - Math.max(0, i) / (trail.n - 1)) ** 0.6;
+        const spread = trail.halfWidth + 3 + distance * 0.42;
+        const fade = strength * (1 - Math.max(0, i) / (trail.pointCount - 1)) ** 0.6;
         for (const side of [1, -1]) {
           pushVertex(
             x + normalX * spread * side,
@@ -546,10 +546,10 @@ export function createWaterEffects({
             distance - 1.2,
             spread,
             fade,
-            trail.hw,
-            trail.L,
-            trail.v,
-            i < 0 ? 0 : Math.max(0, sea.t - trail.t[i]),
+            trail.halfWidth,
+            trail.shipLength,
+            trail.speed,
+            i < 0 ? 0 : Math.max(0, sea.time - trail.pointTimes[i]),
           );
         }
         if (vertexCount - firstVertex > 2) {
@@ -566,7 +566,7 @@ export function createWaterEffects({
       }
     }
     for (const [x, y, startTime, strength] of splashRings) {
-      const age = sea.t - startTime;
+      const age = sea.time - startTime;
       const firstVertex = vertexCount;
       const RING_RADIUS = 9;
       for (const [cornerX, cornerY] of [
@@ -623,9 +623,9 @@ export function createWaterEffects({
     x: 1000000000,
     y: 0,
     z: 0,
-    v: 0.5,
+    topSlope: 0.5,
     a: -1000000000,
-    s: '',
+    lightKey: '',
     w: 0,
   }));
   const mirrorCamera = new PerspectiveCamera(90, 1, 0.5, 3500);
@@ -635,7 +635,7 @@ export function createWaterEffects({
     const heightAboveWater = cameraPos.y - waterLevel;
     if (--waterCheckCountdown < 0) {
       waterCheckCountdown = 12;
-      isWaterNearby = sea.fl > 0.3;
+      isWaterNearby = sea.floodAmount > 0.3;
       for (let i = 0; i < 7 && !isWaterNearby; i++) {
         for (const distance of [6, 18, 45, 90, 170, 320]) {
           const angle = player.yaw + (i - 3) * 0.26;
@@ -649,8 +649,8 @@ export function createWaterEffects({
     const isActive = isWaterNearby && heightAboveWater < 95;
     const lightKey = [
       (conditions.sun[0] * 4) | 0,
-      (conditions.hor[0] * 24) | 0,
-      (conditions.zen[2] * 24) | 0,
+      (conditions.horizon[0] * 24) | 0,
+      (conditions.zenith[2] * 24) | 0,
       (conditions.night * 8) | 0,
       (conditions.win * 4) | 0,
       (conditions.wet * 6) | 0,
@@ -669,7 +669,7 @@ export function createWaterEffects({
         if (now - face.a > 100000000) {
           score = 1000000 * weight;
         } else {
-          if (face.s != lightKey) {
+          if (face.lightKey != lightKey) {
             score = Math.max(score, weight * 4);
           }
           if (now - face.a > 420) {
@@ -697,15 +697,22 @@ export function createWaterEffects({
         face.y = mirrorY;
         face.z = cameraPos.z;
         face.a = now;
-        face.s = lightKey;
-        face.v = Math.min(1.3, 0.42 + heightAboveWater * 0.012 + (sea.fl > 0.3 ? 0.5 : 0));
+        face.lightKey = lightKey;
+        face.topSlope = Math.min(1.3, 0.42 + heightAboveWater * 0.012 + (sea.floodAmount > 0.3 ? 0.5 : 0));
         mirrorCamera.position.set(cameraPos.x, mirrorY, cameraPos.z);
         mirrorCamera.rotation.set(0, -faceYaw, 0);
         mirrorCamera.updateMatrix();
         mirrorCamera.matrixWorld.copy(mirrorCamera.matrix);
         mirrorCamera.matrixWorldInverse.copy(mirrorCamera.matrix).invert();
         const halfSize = 0.5;
-        mirrorCamera.projectionMatrix.makePerspective(-halfSize, halfSize, face.v * halfSize, HORIZON_OFFSET * halfSize, halfSize, 3500);
+        mirrorCamera.projectionMatrix.makePerspective(
+          -halfSize,
+          halfSize,
+          face.topSlope * halfSize,
+          HORIZON_OFFSET * halfSize,
+          halfSize,
+          3500,
+        );
         mirrorCamera.projectionMatrixInverse.copy(mirrorCamera.projectionMatrix).invert();
         mirrorCamera.fov = (Math.atan((0.005 * viewHeight) / 1.2) * 360) / Math.PI;
         globalUniforms.uVP.value.multiplyMatrices(mirrorCamera.projectionMatrix, mirrorCamera.matrixWorldInverse);
@@ -724,7 +731,7 @@ export function createWaterEffects({
         renderer.setClearColor(16777215, 1);
         renderer.clear();
         if (renderScene('r', mirrorCamera)) {
-          face.s = '';
+          face.lightKey = '';
         }
         globalUniforms.uFast.value = previousFast;
         globalUniforms.uClip.value = 0;
@@ -740,7 +747,7 @@ export function createWaterEffects({
       const drift = vectorLength(cameraPos.x - face.x, cameraPos.z - face.z, (2 * waterLevel - cameraPos.y - face.y) * 2);
       const targetWeight = now - face.a > 100000000 ? 0 : Math.max(0, Math.min(1, (26 + heightAboveWater - drift) / 14));
       uniforms.uPw.value.setComponent(i, (face.w = face.w + (targetWeight - face.w) * 0.12 || 0));
-      uniforms.uPn.value[i].set(face.x, face.y, face.z, face.v);
+      uniforms.uPn.value[i].set(face.x, face.y, face.z, face.topSlope);
     }
     if (panoTarget) {
       uniforms.uRefl.value = panoTarget.texture;
@@ -762,19 +769,19 @@ export function createWaterEffects({
     uniforms.uReB.value = mirrorBlurTarget.texture;
   };
   return {
-    U: uniforms,
-    BK: pierWakes,
-    geo: buildSeaGeometry(SEGMENTS_BY_LEVEL[0]),
+    uniforms,
+    pierWakes,
+    geometry: buildSeaGeometry(SEGMENTS_BY_LEVEL[0]),
     ship: trackShip,
     splash: addSplashRing,
     pano: updatePanorama,
     mirror: blurMirror,
-    get rdy() {
+    get isReady() {
       return isReady;
     },
     flowAt,
-    rt: makeByteTarget,
-    pre() {
+    makeByteTarget,
+    prepareShore() {
       if (isReady) {
         updateShoreMap();
       }

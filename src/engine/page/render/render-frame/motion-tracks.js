@@ -12,7 +12,7 @@ export const trackOwnVehicle = () => {
   if (placementState.playerMode == 'car') {
     playerCar.own();
   } else if (placementState.playerMode == 'boat') {
-    const boatAxes = movementState.locomotion.RB;
+    const boatAxes = movementState.locomotion.boatMatrix;
     boatMatrix.set(
       boatAxes[0],
       boatAxes[1],
@@ -21,7 +21,7 @@ export const trackOwnVehicle = () => {
       boatAxes[3],
       boatAxes[4],
       boatAxes[5],
-      movementState.locomotion.B.z,
+      movementState.locomotion.boatState.z,
       boatAxes[6],
       boatAxes[7],
       boatAxes[8],
@@ -31,14 +31,14 @@ export const trackOwnVehicle = () => {
       0,
       1,
     );
-    postPipeline.own(player.x, movementState.locomotion.B.z + 0.4, -player.y, 3.9, boatMatrix);
+    postPipeline.own(player.x, movementState.locomotion.boatState.z + 0.4, -player.y, 3.9, boatMatrix);
   }
 };
 
 const trackMotion = (cameraPosition, motionState, x, y, z, yaw, halfWidth, halfLength, height) => {
   const squaredDistance = (x - cameraPosition.x) ** 2 + (y + cameraPosition.z) ** 2;
   if (squaredDistance < 6400) {
-    postPipeline.mv(motionState, x, y, z, yaw, halfWidth, halfLength, height, squaredDistance);
+    postPipeline.trackVehicle(motionState, x, y, z, yaw, halfWidth, halfLength, height, squaredDistance);
   }
 };
 
@@ -52,24 +52,24 @@ export const trackTraffic = (cameraPosition) => {
       car.y,
       car.z || 0,
       car.yaw,
-      (car.wd || 0.95) + 0.2,
-      (car.hl || 2.25) + 0.25,
+      (car.halfWidth || 0.95) + 0.2,
+      (car.halfLength || 2.25) + 0.25,
       car.bus ? 3.7 : 2.3,
     );
   }
   if (streetTrafficState.trams) {
     for (const tram of streetTrafficState.trams) {
-      if (tram.sec) {
-        tram.sec.forEach((section, sectionIndex) =>
+      if (tram.sections) {
+        tram.sections.forEach((section, sectionIndex) =>
           trackMotion(
             cameraPosition,
-            (tram.mo_ || (tram.mo_ = [{}, {}, {}]))[sectionIndex],
+            (tram.sectionMotion || (tram.sectionMotion = [{}, {}, {}]))[sectionIndex],
             section[0],
             section[1],
             tram.z,
             section[2],
             1.45,
-            tram.sl || 7.6,
+            tram.sectionHalfLength || 7.6,
             4,
           ),
         );

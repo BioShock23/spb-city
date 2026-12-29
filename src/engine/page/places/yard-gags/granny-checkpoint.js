@@ -32,7 +32,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Бабушки: рамка досмотра»: без шапки не пройти */
 export const grannyCheckpointGag = {
   id: 'babki',
-  t: 'Бабушки: рамка досмотра',
+  title: 'Бабушки: рамка досмотра',
   words: 'бабушки лавочка подъезд парадная рамка контроль шапка',
   x: 587,
   y: -8844,
@@ -41,7 +41,7 @@ export const grannyCheckpointGag = {
   clear: 9,
   near: 26,
   r: 28,
-  cam: [0.3, 6.6, 0.7, -0.3, 4],
+  cameraView: [0.3, 6.6, 0.7, -0.3, 4],
   note: 'Проносить можно: рассаду и котов. Без шапки не пройдёт никто',
   build(stage) {
     const frameGrey = linearColor('#dfe5ea', 0.1);
@@ -86,7 +86,7 @@ export const grannyCheckpointGag = {
       },
       1.4,
       0.55,
-      stage.tex(260, 102, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(260, 102, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#f2be2c';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#17181b';
@@ -99,7 +99,7 @@ export const grannyCheckpointGag = {
     const frameLamps = ['#ff2a1a', '#2aff5a'].map((hexColor, i) =>
       createPropBone(stage, (painter) => {
         const glowColor = [...(i ? [0.05, 0.9, 0.15] : [1, 0.06, 0.03]), 0.95];
-        painter.cyl(
+        painter.cylinder(
           0,
           2.98,
           0,
@@ -129,7 +129,7 @@ export const grannyCheckpointGag = {
       },
       1.62,
       0.66,
-      stage.tex(420, 171, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(420, 171, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#d8261c';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -147,8 +147,8 @@ export const grannyCheckpointGag = {
       stage.man({
         x: 2 + i * 1,
         z: -1.5,
-        f: 1,
-        h: manHeight,
+        isFemale: 1,
+        height: manHeight,
         top: topColor,
         coat: 2,
         hat: 'hood',
@@ -162,9 +162,9 @@ export const grannyCheckpointGag = {
       }),
     );
     const guardGranny = stage.man({
-      gR: 1,
-      f: 1,
-      h: 1.56,
+      rightHandPose: 1,
+      isFemale: 1,
+      height: 1.56,
       top: '#3a80c8',
       coat: 2,
       hat: 'hood',
@@ -176,7 +176,7 @@ export const grannyCheckpointGag = {
       solid: false,
     });
     const detectorWand = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.08,
         0,
@@ -194,7 +194,7 @@ export const grannyCheckpointGag = {
       top: '#e0508a',
       pants: '#2b3a55',
       hair: '#5a3a22',
-      h: 1.82,
+      height: 1.82,
       shoes: '#f0f0ee',
       solid: false,
     });
@@ -203,7 +203,7 @@ export const grannyCheckpointGag = {
       pants: '#23262e',
       hat: 'cap',
       hatc: '#f2be2c',
-      h: 1.78,
+      height: 1.78,
       solid: false,
     });
     const courierBag = createPropBone(stage, (painter) => {
@@ -275,14 +275,14 @@ export const grannyCheckpointGag = {
     const fireCue = createCueTrigger();
     const trayGrip = makeHoldTrayPose(1.1, 0.4);
     const nibbleGrip = {
-      ...handPoses.MOUTH,
-      g: [-0.03, 1.575, 0.16],
+      ...handPoses.handAtMouth,
+      handPoint: [-0.03, 1.575, 0.16],
     };
     const lapGrip = {
-      g: [-0.1, 1, 0.3],
-      f: [0.35, -0.1, 1],
-      n: [0.2, -1, 0.1],
-      e: [-1, -0.5, -0.4],
+      handPoint: [-0.1, 1, 0.3],
+      fingerDirection: [0.35, -0.1, 1],
+      palmNormal: [0.2, -1, 0.1],
+      elbowDirection: [-1, -0.5, -0.4],
     };
     return {
       tick(time) {
@@ -314,8 +314,8 @@ export const grannyCheckpointGag = {
             clock < 8
               ? {
                   ...relaxPose,
-                  aL: [clock > 4 && clock < 8 ? 168 : 4, 30, 0],
-                  aR: [clock > 4 && clock < 8 ? 168 : 4, 30, 0],
+                  leftArm: [clock > 4 && clock < 8 ? 168 : 4, 30, 0],
+                  rightArm: [clock > 4 && clock < 8 ? 168 : 4, 30, 0],
                   head: [0, clock > 4 && clock < 8 ? -30 : 0, 0],
                 }
               : relaxPose,
@@ -325,7 +325,7 @@ export const grannyCheckpointGag = {
         }
         if (clock < 13.2 && hatlessLad.y > -1 && clock > 8) {
           const head = hatlessLad.head();
-          placeBone(knitHat, head.x, head.y + 0.03, head.z, hatlessLad.a, hatlessLad.p.tor[0] + hatlessLad.p.head[0]);
+          placeBone(knitHat, head.x, head.y + 0.03, head.z, hatlessLad.a, hatlessLad.currentPose.torso[0] + hatlessLad.currentPose.head[0]);
         }
         if (clock > 10.8 && clock < 24) {
           walkRoute(
@@ -382,10 +382,10 @@ export const grannyCheckpointGag = {
                 relaxPose,
                 {
                   ...relaxPose,
-                  aL: [150, 4, 0],
-                  aR: [150, 4, 0],
-                  eL: 24,
-                  eR: 24,
+                  leftArm: [150, 4, 0],
+                  rightArm: [150, 4, 0],
+                  leftElbow: 24,
+                  rightElbow: 24,
                   head: [-20, 0, 0],
                 },
                 hatFitting,
@@ -401,9 +401,9 @@ export const grannyCheckpointGag = {
                 )
               : {
                   ...relaxPose,
-                  aR: [lerp(20, 80 + 34 * Math.sin(clock * 3.4), clampUnit(inspecting)), 6, 0],
-                  eR: 20,
-                  iL: mirrorGrip(handPoses.HIP),
+                  rightArm: [lerp(20, 80 + 34 * Math.sin(clock * 3.4), clampUnit(inspecting)), 6, 0],
+                  rightElbow: 20,
+                  leftGrip: mirrorGrip(handPoses.handOnHip),
                   head: [-10 * clampUnit(inspecting), 0, 0],
                 },
         );
@@ -443,7 +443,7 @@ export const grannyCheckpointGag = {
               z: 0,
               y: 0.03 + 0.02 * Math.abs(Math.sin(clock * 15)),
               a: 90,
-              s: 1.15,
+              scale: 1.15,
             },
             0,
             14 * Math.sin(clock * 5),
@@ -464,29 +464,29 @@ export const grannyCheckpointGag = {
             ...(isNibbling
               ? {
                   ...namedPoses.sit,
-                  iR: lerpGrip(lapGrip, nibbleGrip, smoothStepPose(Math.sin(clock * 2.4 + i * 1.7), -0.5, 0.5)),
-                  iL: mirrorGrip(lapGrip),
+                  rightGrip: lerpGrip(lapGrip, nibbleGrip, smoothStepPose(Math.sin(clock * 2.4 + i * 1.7), -0.5, 0.5)),
+                  leftGrip: mirrorGrip(lapGrip),
                 }
               : {
                   ...namedPoses.sit,
                   ...(isScolding > 0.3
                     ? {
-                        iL: mirrorGrip(lapGrip),
-                        iR:
+                        leftGrip: mirrorGrip(lapGrip),
+                        rightGrip:
                           i == 1
                             ? {
-                                ...handPoses.FIST,
-                                g: [-0.34, 1.7, 0.2 + 0.05 * Math.sin(clock * 9)],
+                                ...handPoses.raisedFist,
+                                handPoint: [-0.34, 1.7, 0.2 + 0.05 * Math.sin(clock * 9)],
                               }
                             : {
-                                ...handPoses.SHOW,
-                                g: [-0.26, 1.34 + 0.03 * Math.sin(clock * 9 + i), 0.48],
+                                ...handPoses.showHand,
+                                handPoint: [-0.26, 1.34 + 0.03 * Math.sin(clock * 9 + i), 0.48],
                               },
                       }
                     : bothHands(lapGrip)),
                 }),
             head: [clock > 27 && clock < 29.6 ? 16 : 0, lookAngle * 0.82, 0],
-            tor: [6, lookAngle * 0.18, 0],
+            torso: [6, lookAngle * 0.18, 0],
           });
         });
         beepBubble.show(1.75, 2.35, 0.5, getShowWindow(clock, 3.4, 5));

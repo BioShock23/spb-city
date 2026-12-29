@@ -105,7 +105,7 @@ const addPalaceFacade = (mesh, width, bays, options = {}) => {
     addWallSlab(mesh, 0, courseY, width + projection * 2, courseHeight, -0.1, projection, color, 15, 7);
   }
   for (const side of [-1, 1]) {
-    if (!(options.q & (side > 0 ? 1 : 2))) {
+    if (!(options.hiddenCorners & (side > 0 ? 1 : 2))) {
       addWallSlab(mesh, side * (width / 2 - 0.45), 0.5, 0.9, 13.1, 0, 0.12, strelnaTrim, 15, 1);
     }
   }
@@ -155,7 +155,7 @@ export function addKonstantinovskyPalace(mesh) {
       7,
       {
         b: 1,
-        q: 3,
+        hiddenCorners: 3,
       },
     ],
     [
@@ -166,7 +166,7 @@ export function addKonstantinovskyPalace(mesh) {
       7,
       {
         b: 1,
-        q: 3,
+        hiddenCorners: 3,
       },
     ],
     [
@@ -177,7 +177,7 @@ export function addKonstantinovskyPalace(mesh) {
       9,
       {
         b: 1,
-        q: 2,
+        hiddenCorners: 2,
       },
     ],
     [
@@ -188,7 +188,7 @@ export function addKonstantinovskyPalace(mesh) {
       9,
       {
         b: 1,
-        q: 1,
+        hiddenCorners: 1,
       },
     ],
     [-47.1, -1.55, -90, 12.1, 3],
@@ -243,7 +243,7 @@ export function addKonstantinovskyPalace(mesh) {
   }
   for (const i of [-1, 0, 1]) {
     mesh.arch(i * 7.95, 0, 0, 7.95, 7, 18.9, 4.3, 6.1, 15, [212, 198, 168], {
-      tr: strelnaTrim,
+      trimColor: strelnaTrim,
       in: [136, 124, 102],
     });
   }
@@ -335,9 +335,9 @@ export function addKonstantinovskyPalace(mesh) {
     15,
     strelnaWall,
     {
-      n: 8,
+      segments: 8,
       flat: 1,
-      a0: PI / 8,
+      startAngle: PI / 8,
     },
   );
   for (let i = 0; i < 8; i++) {
@@ -345,7 +345,7 @@ export function addKonstantinovskyPalace(mesh) {
   }
   mesh
     .dome(0, 24.75, 0, 2.4, 2, 3, strelnaRoof, {
-      n: 16,
+      segments: 16,
     })
     .ball(0, 27, 0, 0.3, 0.34, 0.3, 11, strelnaGold, 8)
     .bar(0, 27, 0, 0, 34, 0, 0.07, 17, [222, 222, 220], 0.04);

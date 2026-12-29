@@ -29,7 +29,7 @@ const buildPigeonMan = (stage, placement) => {
     hat: 'none',
     hair: '#8f97a3',
     glove: '#8f97a3',
-    h: 1.72,
+    height: 1.72,
   });
   stage.mesh(
     {
@@ -40,7 +40,7 @@ const buildPigeonMan = (stage, placement) => {
       addSphereShape(headMesh, 0, 0.06, -0.01, 0.29, grey, 14, 1.02);
       addSphereShape(headMesh, 0, -0.2, 0, 0.25, neckGreen, 12, 0.5);
       addSphereShape(headMesh, 0, -0.3, 0, 0.29, neckPurple, 12, 0.35);
-      headMesh.cyl(
+      headMesh.cylinder(
         0,
         0.02,
         0.26,
@@ -64,7 +64,7 @@ const buildPigeonMan = (stage, placement) => {
       hold: 'head',
       y: -0.02,
       z: 0.25,
-      rx: 90,
+      pitch: 90,
     },
     (beakMesh) =>
       beakMesh.loft(
@@ -119,7 +119,7 @@ const waddlePose = (phase, arms) => ({
 
 export const pigeonsScene = {
   id: 'pigeons',
-  t: 'Люди-голуби у арки Главного штаба',
+  title: 'Люди-голуби у арки Главного штаба',
   words: ['голуби', 'ряженые', 'пётр и екатерина', 'фото с голубем'],
   x: 62,
   y: -78,
@@ -136,7 +136,7 @@ export const pigeonsScene = {
       shoes: '#f0f0f0',
       hat: 'cap',
       hatc: '#f2c21a',
-      h: 1.7,
+      height: 1.7,
     });
     stage.mesh(
       {
@@ -157,7 +157,7 @@ export const pigeonsScene = {
       x: 3.9,
       z: -1.6,
       a: -20,
-      h: 2.08,
+      height: 2.08,
       top: '#1f5a38',
       coat: 1,
       pants: '#e8e2d2',
@@ -226,7 +226,7 @@ export const pigeonsScene = {
           hold: side,
         },
         (cuffMesh) =>
-          cuffMesh.cyl(
+          cuffMesh.cylinder(
             0,
             0.05,
             0,
@@ -243,8 +243,8 @@ export const pigeonsScene = {
       x: -4.1,
       z: -1.5,
       a: 20,
-      f: 1,
-      h: 1.72,
+      isFemale: 1,
+      height: 1.72,
       top: '#6fb4dd',
       skirt: 1,
       hair: '#f2efe8',
@@ -346,10 +346,10 @@ export const pigeonsScene = {
     }
     const offerPose = poseWithHands('belt', {
       root: 1,
-      g: [-0.14, 1.27, 0.42],
-      f: [0.12, 1, -0.15],
-      n: [0, 0.1, 1],
-      e: [-0.6, -1, -0.1],
+      handPoint: [-0.14, 1.27, 0.42],
+      fingerDirection: [0.12, 1, -0.15],
+      palmNormal: [0, 0.1, 1],
+      elbowDirection: [-0.6, -1, -0.1],
     });
     const escapeRoute = [
       [0, 0],
@@ -365,11 +365,11 @@ export const pigeonsScene = {
         const hugging = rampUpDown(elapsed, 2.4, 3, 6.8, 7.1);
         const escapeTime = elapsed - 7;
         const hugPose = {
-          aL: [78, 34, 0],
-          aR: [78, 34, 0],
-          eL: 30,
-          eR: 30,
-          tor: [6, 0, 0],
+          leftArm: [78, 34, 0],
+          rightArm: [78, 34, 0],
+          leftElbow: 30,
+          rightElbow: 30,
+          torso: [6, 0, 0],
         };
         if (escapeTime <= 0) {
           for (const [pigeonMan, side] of [
@@ -382,10 +382,10 @@ export const pigeonsScene = {
                 ? waddlePose(elapsed * 1.6, hugPose)
                 : blendPoses(
                     {
-                      aL: [20, 60, 0],
-                      aR: [20, 60, 0],
-                      eL: 10,
-                      eR: 10,
+                      leftArm: [20, 60, 0],
+                      rightArm: [20, 60, 0],
+                      leftElbow: 10,
+                      rightElbow: 10,
                       roll: 4 * Math.sin(elapsed * 4),
                     },
                     hugPose,
@@ -398,8 +398,8 @@ export const pigeonsScene = {
               blendPoses(
                 namedPoses.relax,
                 {
-                  aL: [0, 14, 0],
-                  aR: [0, 14, 0],
+                  leftArm: [0, 14, 0],
+                  rightArm: [0, 14, 0],
                   head: [0, Math.sin(elapsed * 5) * 30, 0],
                 },
                 approach,
@@ -418,11 +418,11 @@ export const pigeonsScene = {
               escapeRoute,
               escapeTime * 4.6,
               {
-                aL: [150, 20, 0],
-                aR: [150, 20, 0],
-                eL: 20,
-                eR: 20,
-                tor: [14, 0, 0],
+                leftArm: [150, 20, 0],
+                rightArm: [150, 20, 0],
+                leftElbow: 20,
+                rightElbow: 20,
+                torso: [14, 0, 0],
               },
               1.5,
             )
@@ -442,19 +442,19 @@ export const pigeonsScene = {
             if (chased > 0 && !walkAlongPath(pigeonMan, chaseRoute, chased)) {
               pigeonMan.pose(
                 waddlePose(chased / 1.1, {
-                  aL: [70, 40, 0],
-                  aR: [70, 40, 0],
-                  eL: 10,
-                  eR: 10,
+                  leftArm: [70, 40, 0],
+                  rightArm: [70, 40, 0],
+                  leftElbow: 10,
+                  rightElbow: 10,
                 }),
               );
             } else {
               pigeonMan.pose({
-                aL: [30, 30, 0],
-                aR: [30, 30, 0],
-                eL: 70,
-                eR: 70,
-                tor: [20, 0, 0],
+                leftArm: [30, 30, 0],
+                rightArm: [30, 30, 0],
+                leftElbow: 70,
+                rightElbow: 70,
+                torso: [20, 0, 0],
               });
             }
           }
@@ -470,8 +470,8 @@ export const pigeonsScene = {
             x: -0.13,
             y: 1.12,
             z: 0.465,
-            rx: -12,
-            s: 1.25,
+            pitch: -12,
+            scale: 1.25,
           });
         } else {
           terminal.set(HIDDEN_PLACE);
@@ -486,7 +486,7 @@ export const pigeonsScene = {
                 x: -1.1,
                 y: 1.6,
                 z: 1.6,
-                s: 1.3 * Math.sin(((elapsed - 3.9) / 0.25) * Math.PI),
+                scale: 1.3 * Math.sin(((elapsed - 3.9) / 0.25) * Math.PI),
               }
             : HIDDEN_PLACE,
         );
@@ -498,7 +498,7 @@ export const pigeonsScene = {
             x: -1.5 + i * 0.75 + 0.2 * Math.sin(elapsed * 0.5 + i),
             z: 2.6 + (i % 2) * 0.7,
             a: i * 70 + 20 * Math.sin(elapsed * 0.6 + i),
-            rx: peck > 0.6 ? 35 : 0,
+            pitch: peck > 0.6 ? 35 : 0,
           });
         });
       },

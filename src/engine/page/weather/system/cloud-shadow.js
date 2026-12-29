@@ -8,22 +8,22 @@ export function createCloudShadow({ three, uniforms, pass, weather, cloudUniform
   const shadowState = {
     x: 1000000000,
     z: 0,
-    ox: 0,
-    oz: 0,
-    t: 0,
-    k: 0,
+    offsetX: 0,
+    offsetZ: 0,
+    drawnAt: 0,
+    strength: 0,
     sun: new three.Vector3(),
-    c: 0,
-    n: 0,
+    cloudSignature: 0,
+    mapSize: 0,
   };
   function updateCloudShadow(now, eye, domeSize) {
-    if (!materials.shadow.userData.ok.v) {
+    if (!materials.shadow.userData.ok.isReady) {
       return;
     }
     const sunDirection = uniforms.uSun.value;
     const mapSize = domeSize > 600 ? 512 : 256;
     const signature = (weather.now == 'clear') + cloudParams[2] * 9 + cloudParams[3] * 99 + cloudParams[0] * 0.003 + cloudParams[1] * 0.003;
-    if (shadowState.n != mapSize) {
+    if (shadowState.mapSize != mapSize) {
       if (shadowTarget) {
         shadowTarget.dispose();
       }
@@ -33,20 +33,20 @@ export function createCloudShadow({ three, uniforms, pass, weather, cloudUniform
         magFilter: three.LinearFilter,
         depthBuffer: false,
       });
-      shadowState.n = mapSize;
+      shadowState.mapSize = mapSize;
       shadowState.x = 1000000000;
     }
     if (
       vectorLength(eye.x - shadowState.x, eye.z - shadowState.z) > 1500 ||
       shadowState.sun.distanceToSquared(sunDirection) > 0.00001 ||
-      Math.abs(signature - shadowState.c) > 0.02 ||
-      now - shadowState.t > 900
+      Math.abs(signature - shadowState.cloudSignature) > 0.02 ||
+      now - shadowState.drawnAt > 900
     ) {
       shadowState.x = eye.x;
       shadowState.z = eye.z;
       shadowState.sun.copy(sunDirection);
-      shadowState.c = signature;
-      shadowState.t = now;
+      shadowState.cloudSignature = signature;
+      shadowState.drawnAt = now;
       const shadowHeight = cloudParams[0] + (cloudParams[1] - cloudParams[0]) * 0.3;
       const sunReach = shadowHeight / Math.max(sunDirection.y, 0.04);
       const savedShape = cloudUniforms.uK0.value.clone();
@@ -63,8 +63,8 @@ export function createCloudShadow({ three, uniforms, pass, weather, cloudUniform
     }
     const coverage = Math.min(1, Math.max(0, (0.72 - cloudParams[2]) / 0.1));
     uniforms.uClP.value.set(
-      shadowState.x + CLOUD_WIND[0] * (now - shadowState.t),
-      shadowState.z + CLOUD_WIND[1] * (now - shadowState.t),
+      shadowState.x + CLOUD_WIND[0] * (now - shadowState.drawnAt),
+      shadowState.z + CLOUD_WIND[1] * (now - shadowState.drawnAt),
       1 / 13000,
       lerp(0.4, 0.74, Math.min(1, Math.max(0, (eye.y - 8) / 110))) * coverage * (1 - Math.min(1, weather.flash * 3)),
     );

@@ -7,7 +7,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 /** сценка: человек перекапывает двор в поисках закладки */
 export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
   id: 'klad_' + slug,
-  t: options.t || 'Археолог',
+  title: options.t || 'Археолог',
   words: 'закладка копает ямы',
   x,
   y,
@@ -37,7 +37,7 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
     ];
     stage.mesh({}, (holesMesh) => {
       for (const [x, z] of holes) {
-        holesMesh.cyl(
+        holesMesh.cylinder(
           x,
           0,
           z,
@@ -49,7 +49,7 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
           [0.012, 0.009, 0.007, 0],
           10,
         );
-        holesMesh.cyl(
+        holesMesh.cylinder(
           x + 0.42,
           0,
           z - 0.1,
@@ -71,7 +71,7 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
         bone: shovel,
       },
       (shovelMesh) => {
-        shovelMesh.cyl(
+        shovelMesh.cylinder(
           0,
           0.25,
           0,
@@ -87,19 +87,19 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
       },
     );
     const digPose = (time) => ({
-      tor: [24 + 6 * Math.sin(time * 5), 0, 0],
+      torso: [24 + 6 * Math.sin(time * 5), 0, 0],
       head: [10, 0, 0],
-      iR: shovelAim(Math.sin(time * 5)).R(1),
-      iL: shovelAim(Math.sin(time * 5)).L(0.62),
-      lL: [18, 5],
-      lR: [-8, 5],
-      kL: 20,
-      kR: 10,
+      rightGrip: shovelAim(Math.sin(time * 5)).gripRight(1),
+      leftGrip: shovelAim(Math.sin(time * 5)).gripLeft(0.62),
+      leftLeg: [18, 5],
+      rightLeg: [-8, 5],
+      leftKnee: 20,
+      rightKnee: 10,
     });
     const restPose = (time) =>
       posedWith('relax', {
-        iR: handPoses.CHIN,
-        iL: restShovel.L(0.92),
+        rightGrip: handPoses.handOnChin,
+        leftGrip: restShovel.gripLeft(0.92),
         head: [14, 14 * Math.sin(time * 1.5), 0],
       });
     return {
@@ -121,7 +121,7 @@ export const diggingSearcherScene = (slug, x, y, yaw, note, options = {}) => ({
               null,
               0,
               {
-                iL: restShovel.L(0.92),
+                leftGrip: restShovel.gripLeft(0.92),
               },
             ],
             [7, nextHole[0], nextHole[1] - 0.5, 24, digPose],

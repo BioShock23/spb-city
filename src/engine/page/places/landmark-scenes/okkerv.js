@@ -16,7 +16,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const okkervScene = {
   id: 'okkerv',
-  t: 'Курьер ищет корпус',
+  title: 'Курьер ищет корпус',
   words: 'кудрово новый оккервиль человейник доставка',
   x: 10708,
   y: -2600,
@@ -39,7 +39,7 @@ export const okkervScene = {
         z: -1.2,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -51,7 +51,7 @@ export const okkervScene = {
           8,
         );
         painter.box(0, 0, 0, 0.7, 0.12, 0.7, glossColor('#8f8c84'));
-        painter.cyl(
+        painter.cylinder(
           0,
           5.45,
           0,
@@ -101,7 +101,7 @@ export const okkervScene = {
       const signWidth = 1.75 + ((i * 37) % 5) * 0.09;
       const arrowTexture = (direction) =>
         signTexture(stage, 300, 56, signColors[i], [[signText, 38, '#fff']], {
-          pre: (ctx, canvasWidth, canvasHeight) => {
+          prepare: (ctx, canvasWidth, canvasHeight) => {
             ctx.clearRect(direction > 0 ? canvasWidth - 24 : 0, 0, 24, canvasHeight);
             ctx.fillStyle = signColors[i];
             ctx.beginPath();
@@ -168,7 +168,7 @@ export const okkervScene = {
     skeleton.pose({
       ...namedPoses.sit,
       head: [22, 0, 12],
-      tor: [10, 0, 6],
+      torso: [10, 0, 6],
     });
     stage.mesh(
       {
@@ -230,11 +230,11 @@ export const okkervScene = {
         const gatherProgress = smoothStepPose(cycleTime, 16.5, 19.5);
         const carryPose = {
           ...namedPoses.bag,
-          tor: [-8, 0, 0],
-          aL: [52, 2, 0],
-          aR: [52, 2, 0],
-          eL: 40,
-          eR: 40,
+          torso: [-8, 0, 0],
+          leftArm: [52, 2, 0],
+          rightArm: [52, 2, 0],
+          leftElbow: 40,
+          rightElbow: 40,
         };
         const isDropped = cycleTime > 9.6;
         askBubble.show(-1.35, 2.3, 1.7, time < 0 ? 0 : smoothStepPose(cycleTime, 5.2, 5.5) * (1 - smoothStepPose(cycleTime, 8.6, 8.9)));
@@ -258,8 +258,8 @@ export const okkervScene = {
           carryPose,
           {
             carry: carryPose,
-            amp: 0.8,
-            st: 0.7,
+            strideAmount: 0.8,
+            stepLength: 0.7,
           },
         );
         const swayStrength = cycleTime > 4.2 ? 0.05 + 0.03 * cycleTime : 0.03;
@@ -288,7 +288,7 @@ export const okkervScene = {
               z: frontZ,
               y: stackY,
               a: courier.a + 4 * Math.sin(i * 7),
-              rz: -swayX * 22,
+              roll: -swayX * 22,
             });
           } else {
             const fallT = cycleTime - 9.6 - i * 0.03;
@@ -301,8 +301,8 @@ export const okkervScene = {
               z: lerp(1.75 + (0.5 + ((i * 31) % 5) * 0.28) * flightT, 1.77, gather),
               y: lerp(parcelY, 0.98 + stackHeights[i], gather) + 0.5 * gather * (1 - gather),
               a: 20 + i * 47 * flightT,
-              rx: parcelY > 0 ? fallT * 180 * (i % 2 ? 1 : -1) : 0,
-              rz: 0,
+              pitch: parcelY > 0 ? fallT * 180 * (i % 2 ? 1 : -1) : 0,
+              roll: 0,
             });
           }
         });

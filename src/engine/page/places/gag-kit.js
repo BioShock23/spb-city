@@ -15,9 +15,9 @@ export const placeBone = (bone, x, y, z, heading = 0, pitch = 0, roll = 0, scale
     y,
     z,
     a: -heading,
-    rx: pitch,
-    rz: roll,
-    s: scale,
+    pitch,
+    roll,
+    scale,
   });
 
 export const hideBone = (bone) => bone.set(HIDDEN_PLACE);
@@ -45,7 +45,7 @@ export const walkRoute = (
   time,
   route,
   standPose = relaxPose,
-  { carry: carryPose, amp: stride = 1, y: height = 0, back: isBackward } = {},
+  { carry: carryPose, strideAmount: stride = 1, y: height = 0, back: isBackward } = {},
 ) => {
   let walked = 0;
   for (let i = 0; i < route.length - 1; i++) {
@@ -81,8 +81,8 @@ export const walkRoute = (
 
 export const withNearbyAudio = (scene, play) => {
   try {
-    const audio = globalThis.__spb?.SN;
-    if (audio?.on && vectorLength(scene.pl.x - scene.d.x, scene.pl.y - scene.d.y) < 45) {
+    const audio = globalThis.__spb?.citySound;
+    if (audio?.on && vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < 45) {
       play(audio);
     }
   } catch {}
@@ -158,7 +158,7 @@ export const addGroundSlab = (stage, width, depth, color = '#55565a', x = 0, z =
   );
 
 export const addDisc = (mesh, x, y, z, radius, color, scaleX = 1, scaleZ = 1, segments = 28) =>
-  mesh.cyl(
+  mesh.cylinder(
     x,
     y,
     z,
@@ -181,70 +181,70 @@ export const throwBone = (bone, origin, velocity, time, scale = 1, gravity = 9.8
       x: origin[0] + velocity[0] * time,
       y,
       z: origin[2] + velocity[2] * time,
-      s: scale,
+      scale,
     });
   }
 };
 
-export const mirrorGrip = handPoses.L;
+export const mirrorGrip = handPoses.toLeftHand;
 
 export const bothHands = (rightGrip) => ({
-  iR: rightGrip,
-  iL: mirrorGrip(rightGrip),
+  rightGrip,
+  leftGrip: mirrorGrip(rightGrip),
 });
 
-export const handsOnHead = bothHands(handPoses.HEAD);
+export const handsOnHead = bothHands(handPoses.handOnHead);
 
-export const shrugHands = bothHands(handPoses.SHRUG);
+export const shrugHands = bothHands(handPoses.shrugHand);
 
-export const handsOnHips = bothHands(handPoses.HIP);
+export const handsOnHips = bothHands(handPoses.handOnHip);
 
 export const carryHands = {
-  iR: handPoses.CRR,
-  iL: handPoses.CRL,
+  rightGrip: handPoses.crossedArmRight,
+  leftGrip: handPoses.crossedArmLeft,
 };
 
 export const bellyHands = {
-  iR: handPoses.BELLY,
-  iL: mirrorGrip({
-    ...handPoses.BELLY,
-    g: [-0.02, 1.13, 0.18],
+  rightGrip: handPoses.handOnBelly,
+  leftGrip: mirrorGrip({
+    ...handPoses.handOnBelly,
+    handPoint: [-0.02, 1.13, 0.18],
   }),
 };
 
 export const makeClapPose = (phase) =>
   bothHands({
-    ...handPoses.CLAPR,
-    g: [-0.015 - 0.13 * Math.abs(phase), 1.24, 0.3],
+    ...handPoses.clapHand,
+    handPoint: [-0.015 - 0.13 * Math.abs(phase), 1.24, 0.3],
   });
 
 export const makeWaveGrip = (swing) => ({
-  ...handPoses.WAVE,
-  g: [-0.36 + 0.07 * swing, 1.7, 0.2],
-  f: [-0.1 + 0.4 * swing, 1, 0.05],
+  ...handPoses.waveHand,
+  handPoint: [-0.36 + 0.07 * swing, 1.7, 0.2],
+  fingerDirection: [-0.1 + 0.4 * swing, 1, 0.05],
 });
 
 export const makeCarryBoxPose = (width, gripY = 1.08, gripZ = 0.38) =>
   bothHands({
-    g: [-width / 2 - 0.02, gripY, gripZ],
-    f: [0.12, 0.12, 1],
-    n: [0.92, 0.4, 0],
-    e: [-0.6, -1, -0.4],
+    handPoint: [-width / 2 - 0.02, gripY, gripZ],
+    fingerDirection: [0.12, 0.12, 1],
+    palmNormal: [0.92, 0.4, 0],
+    elbowDirection: [-0.6, -1, -0.4],
   });
 
 export const makeHoldTrayPose = (gripY = 1.1, gripZ = 0.4) =>
   bothHands({
-    g: [-0.13, gripY, gripZ],
-    f: [0.12, 0.05, 1],
-    n: [0.1, 1, 0],
-    e: [-0.6, -1, -0.3],
+    handPoint: [-0.13, gripY, gripZ],
+    fingerDirection: [0.12, 0.05, 1],
+    palmNormal: [0.1, 1, 0],
+    elbowDirection: [-0.6, -1, -0.3],
   });
 
 const attachMatrix = new Matrix4();
 
 export const attachToHand = (bone, man, isLeft, pitch = 90, offsetX = 0, offsetY = 0, offsetZ = 0, yaw = 0) =>
   bone.set(
-    man.m[isLeft ? 13 : 14]
+    man.boneMatrices[isLeft ? 13 : 14]
       .clone()
       .multiply(attachMatrix.makeTranslation((isLeft ? 0.206 : -0.206) + offsetX, 0.815 + offsetY, 0.018 + offsetZ))
       .multiply(attachMatrix.makeRotationFromEuler(new Euler((pitch * Math.PI) / 180, (yaw * Math.PI) / 180, 0, 'YXZ'))),
@@ -252,7 +252,7 @@ export const attachToHand = (bone, man, isLeft, pitch = 90, offsetX = 0, offsetY
 
 export const attachToHead = (bone, man, offsetX, offsetY, offsetZ, pitch = 0, roll = 0, scale = 1) =>
   bone.set(
-    man.m[1]
+    man.boneMatrices[1]
       .clone()
       .multiply(attachMatrix.makeTranslation(offsetX, offsetY, offsetZ))
       .multiply(attachMatrix.makeRotationFromEuler(new Euler((pitch * Math.PI) / 180, 0, (roll * Math.PI) / 180)))
@@ -260,10 +260,10 @@ export const attachToHead = (bone, man, offsetX, offsetY, offsetZ, pitch = 0, ro
   );
 
 const manToWorld = (man, localX, localY, localZ) => {
-  const headingRad = (man.a * man.k * Math.PI) / 180;
+  const headingRad = (man.a * man.yawSign * Math.PI) / 180;
   const cos = Math.cos(headingRad);
   const sin = Math.sin(headingRad);
-  const bodyScale = man.h;
+  const bodyScale = man.heightScale;
   return [man.x + (localX * cos - localZ * sin) * bodyScale, man.y + localY * bodyScale, man.z + (localX * sin + localZ * cos) * bodyScale];
 };
 
@@ -272,23 +272,23 @@ const trailingOffset = [0.27, 0.52];
 export const makeTrailingHandleGrip = (man, isLeft, handleY, handleZ, propScale = 0.88) => {
   const grip = {
     root: 1,
-    g: [-trailingOffset[0], (handleY * propScale) / man.h, -(trailingOffset[1] - handleZ * propScale) / man.h],
-    f: [0.05, -1, -0.25],
-    n: [0.15, 0.25, -1],
-    e: [-0.6, 0.1, -1],
+    handPoint: [-trailingOffset[0], (handleY * propScale) / man.heightScale, -(trailingOffset[1] - handleZ * propScale) / man.heightScale],
+    fingerDirection: [0.05, -1, -0.25],
+    palmNormal: [0.15, 0.25, -1],
+    elbowDirection: [-0.6, 0.1, -1],
   };
   return isLeft ? mirrorGrip(grip) : grip;
 };
 
 export const placeTrailingProp = (bone, man, isLeft, scale = 0.88, lift = 0) => {
-  const position = manToWorld(man, (isLeft ? 1 : -1) * trailingOffset[0], 0, -trailingOffset[1] / man.h);
+  const position = manToWorld(man, (isLeft ? 1 : -1) * trailingOffset[0], 0, -trailingOffset[1] / man.heightScale);
   bone.set({
     x: position[0],
     y: man.y + lift,
     z: position[2],
     a: -man.a + 180,
-    rx: 0,
-    s: scale,
+    pitch: 0,
+    scale,
   });
 };
 
@@ -297,7 +297,7 @@ export const lerpGrip = (from, to, t) => {
     ...from,
     a: undefined,
   };
-  for (const key of ['g', 'f', 'n', 'e']) {
+  for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection']) {
     grip[key] = from[key].map((coordinate, i) => lerp(coordinate, to[key][i], t));
   }
   return grip;
@@ -310,13 +310,13 @@ export const getHandsMidpoint = (man, lift = 0) => {
 };
 
 export const makeGuitarPose = (strum = 0) => ({
-  iR: {
-    g: [-0.03, 1.09 + 0.045 * strum, 0.255],
-    f: [0.85, -0.35, -0.1],
-    n: [0.1, 0.1, -1],
-    e: [-1, -0.6, -0.2],
+  rightGrip: {
+    handPoint: [-0.03, 1.09 + 0.045 * strum, 0.255],
+    fingerDirection: [0.85, -0.35, -0.1],
+    palmNormal: [0.1, 0.1, -1],
+    elbowDirection: [-1, -0.6, -0.2],
   },
-  iL: handPoses.grip(1, [0.55, 1.285, 0.215], [1, 0.36, 0], [0, 1, -0.1], [0.6, -1, -0.2]),
+  leftGrip: handPoses.grip(1, [0.55, 1.285, 0.215], [1, 0.36, 0], [0, 1, -0.1], [0.6, -1, -0.2]),
 });
 
 export const paperWhite = linearColor('#eceae4');

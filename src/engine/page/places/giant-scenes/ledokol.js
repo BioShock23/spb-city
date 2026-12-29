@@ -25,7 +25,7 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 export const ledokolScene = {
   id: 'ledokol',
   win: 1,
-  t: 'Ледокол Деда Мороза и утки',
+  title: 'Ледокол Деда Мороза и утки',
   words: 'дед мороз ледокол утки нева подарки новый год пробка лёд переход',
   x: -930,
   y: -65,
@@ -36,7 +36,7 @@ export const ledokolScene = {
   near: 420,
   r: 190,
   size: 80,
-  sh: 1,
+  lastShadowCascade: 1,
   from: viewpointToward(-866, -136, -922, -68, 5),
   note: 'Первый в мире ледокол арктического класса строили для России в 1899 году. Уток в проекте не учли',
   build(scene) {
@@ -101,7 +101,7 @@ export const ledokolScene = {
         shipBuilder.box(-2.34, 14.1, 0, 0.1, 1.5, 8.6, [1, 0.85, 0.5, 0.7]);
         for (const side of [-1, 1]) {
           for (let portIndex = 0; portIndex < 7; portIndex++) {
-            shipBuilder.cyl(
+            shipBuilder.cylinder(
               -17.5 + portIndex * 2.2,
               7.6,
               side * 5.02,
@@ -134,7 +134,7 @@ export const ledokolScene = {
           }
         }
         for (const funnelX of [-12, -16.5]) {
-          shipBuilder.cyl(
+          shipBuilder.cylinder(
             funnelX,
             12.5,
             0,
@@ -145,7 +145,7 @@ export const ledokolScene = {
             linearColor('#f2c21c', 0.1),
             14,
           );
-          shipBuilder.cyl(
+          shipBuilder.cylinder(
             funnelX,
             17.2,
             0,
@@ -157,7 +157,7 @@ export const ledokolScene = {
             14,
           );
         }
-        shipBuilder.cyl(
+        shipBuilder.cylinder(
           -6,
           16.4,
           0,
@@ -169,7 +169,7 @@ export const ledokolScene = {
           6,
         );
         addSphereShape(shipBuilder, 6, 8.6, 0, 3.7, linearColor('#c4121a'), 14, 0.95);
-        shipBuilder.cyl(
+        shipBuilder.cylinder(
           6,
           11.4,
           0,
@@ -201,15 +201,15 @@ export const ledokolScene = {
           y: 4.6,
           z: nameSide * 7.2,
           a: nameSide > 0 ? 0 : 180,
-          rx: 0,
+          pitch: 0,
         },
         7,
         1.3,
         'ДЕДУШКА',
         {
-          bg: null,
-          fg: '#ffffff',
-          px: 60,
+          background: null,
+          textColor: '#ffffff',
+          pixelsPerMeter: 60,
         },
       );
     }
@@ -223,12 +223,12 @@ export const ledokolScene = {
       beard: 1,
       hair: '#f4f4f2',
       fat: 1.4,
-      h: 5.4,
+      height: 5.4,
       solid: false,
     });
     const unusedBone = addAirBone(scene, (unusedBuilder) => {});
     const staffBone = addPaintedBone(scene, (staffBuilder) => {
-      staffBuilder.cyl(
+      staffBuilder.cylinder(
         0,
         -2.9,
         0,
@@ -275,14 +275,14 @@ export const ledokolScene = {
           ]);
         }
         for (let segmentIndex = 0; segmentIndex < 26; segmentIndex++) {
-          channelBuilder.i.push(
+          channelBuilder.indices.push(
             ...(() => {
               const quad = [
                 channelRows[segmentIndex][0],
                 channelRows[segmentIndex][1],
                 channelRows[segmentIndex + 1][1],
                 channelRows[segmentIndex + 1][0],
-              ].map((corner) => channelBuilder.v(corner, [0, 1, 0], waterColor));
+              ].map((corner) => channelBuilder.addVertex(corner, [0, 1, 0], waterColor));
               return [quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]];
             })(),
           );
@@ -325,7 +325,7 @@ export const ledokolScene = {
         z: 16,
       },
       (lightPostBuilder) => {
-        lightPostBuilder.cyl(
+        lightPostBuilder.cylinder(
           0,
           0,
           0,
@@ -341,7 +341,7 @@ export const ledokolScene = {
     );
     const trafficLamps = [0, 1].map((lampIndex) =>
       addPaintedBone(scene, (lampBuilder) =>
-        lampBuilder.cyl(
+        lampBuilder.cylinder(
           0,
           0,
           0,
@@ -411,7 +411,7 @@ export const ledokolScene = {
       [0, 1].map((footIndex) =>
         addPaintedBone(scene, (footBuilder) => {
           const footSize = duckNumber ? 1.7 : 4;
-          footBuilder.cyl(
+          footBuilder.cylinder(
             0,
             0,
             0,
@@ -445,8 +445,8 @@ export const ledokolScene = {
               [nextX + sideX * nextWidth, nextZ + sideZ * nextWidth],
               [nextX - sideX * nextWidth, nextZ - sideZ * nextWidth],
               [crackX - sideX * crackWidth, crackZ - sideZ * crackWidth],
-            ].map((corner) => crackBuilder.v([corner[0], 0.09, corner[1]], [0, 1, 0], waterColor));
-            crackBuilder.i.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
+            ].map((corner) => crackBuilder.addVertex([corner[0], 0.09, corner[1]], [0, 1, 0], waterColor));
+            crackBuilder.indices.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
             crackX = nextX;
             crackZ = nextZ;
             crackWidth = nextWidth;
@@ -486,8 +486,8 @@ export const ledokolScene = {
         const shipMatrix = poseMatrix({
           x: shipOffset - 11,
           y: climb * 1.7 - crash * 0.7 * Math.cos(ramShare * 9),
-          rz: climb * 6.5 - crash * 3.4 * Math.cos(ramShare * 11),
-          rx: 0.5 * Math.sin(clock * 1.1),
+          roll: climb * 6.5 - crash * 3.4 * Math.cos(ramShare * 11),
+          pitch: 0.5 * Math.sin(clock * 1.1),
         });
         shipBone.set(shipMatrix);
         channelBone.set({
@@ -514,7 +514,7 @@ export const ledokolScene = {
                 : 0),
             z: floeZ,
             a: floeNumber * 50 + (isSideFloe ? 0 : 8 * Math.sin(clock * 0.4 + floeNumber)),
-            rz: isSideFloe
+            roll: isSideFloe
               ? (floeNumber % 2 ? -1 : 1) *
                 (12 +
                   16 * climb +
@@ -545,7 +545,7 @@ export const ledokolScene = {
                   y: 0,
                   z: (crackIndex % 2 ? 1 : -1) * 1.5,
                   a: crackIndex * 50,
-                  s: [
+                  scale: [
                     0.15 + (crackIndex > 2 ? 1.35 : 1) * smoothStepPose(crackAge, 0, 0.35),
                     1,
                     0.15 + (crackIndex > 2 ? 1.35 : 1) * smoothStepPose(crackAge, 0, 0.35),
@@ -568,7 +568,7 @@ export const ledokolScene = {
             x: funnelPoint.x - steamAge * 2.4,
             y: funnelPoint.y + steamAge * 4.6,
             z: funnelPoint.z + Math.sin(steamIndex * 2) * steamAge,
-            s: 0.8 + steamAge * 1.9,
+            scale: 0.8 + steamAge * 1.9,
           });
           setBoneFade(scene, steamPuff, (1 - steamAge / 2.2) * steamFade);
         });
@@ -577,19 +577,19 @@ export const ledokolScene = {
         frost.at(deckPoint.x, deckPoint.z, frostWaving ? -70 : -52, deckPoint.y).pose(
           frostWaving && cycle < 14.6
             ? composePose('relax', railGrip, {
-                ...handPoses.L(handPoses.UPR),
-                g: [0.34 + 0.12 * Math.sin(cycle * 9), 1.98, 0.08],
+                ...handPoses.toLeftHand(handPoses.raisedHand),
+                handPoint: [0.34 + 0.12 * Math.sin(cycle * 9), 1.98, 0.08],
               })
             : cycle > 16 && cycle < 24
-              ? composePose('relax', railGrip, handPoses.L(handPoses.HIP), {
+              ? composePose('relax', railGrip, handPoses.toLeftHand(handPoses.handOnHip), {
                   head: [10, 0, 0],
                 })
               : composePose(
                   'relax',
                   railGrip,
-                  handPoses.L({
-                    ...handPoses.BELLY,
-                    g: [-0.02, 1.02, 0.33 + 0.01 * Math.sin(clock * 2)],
+                  handPoses.toLeftHand({
+                    ...handPoses.handOnBelly,
+                    handPoint: [-0.02, 1.02, 0.33 + 0.01 * Math.sin(clock * 2)],
                   }),
                 ),
         );
@@ -606,7 +606,7 @@ export const ledokolScene = {
           y: frostHead.y - 0.72,
           z: frostHead.z + Math.cos(frostYaw) * 0.42,
           a: frostWaving ? -70 : -52,
-          s: 1,
+          scale: 1,
         });
         const ramTime = cycle > RAM_PERIOD && cycle < 11.25 ? fract(cycle / RAM_PERIOD) * RAM_PERIOD : 9;
         const duckHop = (hopIndex) => {
@@ -637,8 +637,8 @@ export const ledokolScene = {
             y: (0.2 + 0.05 * Math.abs(Math.sin(stepPhase))) * duckSize * 0.5 + 0.14 + duckHop(duckNumber),
             z: duckZ,
             a: duckYaw,
-            rz: isWalking ? 8 * Math.sin(stepPhase) : 0,
-            s: duckScale,
+            roll: isWalking ? 8 * Math.sin(stepPhase) : 0,
+            scale: duckScale,
           });
           duckFeet[duckNumber].forEach((foot, footIndex) => {
             const footOffset = (footIndex ? 1 : -1) * 0.12 * duckSize;
@@ -649,7 +649,7 @@ export const ledokolScene = {
               y: 0.14 + duckHop(duckNumber) + Math.max(0, footSwing) * 0.1 * duckSize,
               z: duckZ - footSwing * 0.16 * duckSize * (isStopping ? 0 : 1) + footOffset * Math.sin(yawRadians),
               a: duckYaw,
-              s: duckScale,
+              scale: duckScale,
             });
           });
         });
@@ -657,15 +657,15 @@ export const ledokolScene = {
           x: 29,
           y: cycle < 8 || cycle > 25 ? 6 : 7,
           z: 16,
-          rz: 90,
-          s: cycle < 8 || cycle > 25 ? 0.001 : 1,
+          roll: 90,
+          scale: cycle < 8 || cycle > 25 ? 0.001 : 1,
         });
         trafficLamps[1].set({
           x: 29,
           y: 6,
           z: 16,
-          rz: 90,
-          s: cycle < 8 || cycle > 25 ? 1 : 0.001,
+          roll: 90,
+          scale: cycle < 8 || cycle > 25 ? 1 : 0.001,
         });
         busyNightSign.show(frostHead.x, frostHead.y + 1.2, frostHead.z, rampUpDown(cycle, 11.2, 11.6, 14.4, 14.8));
         quackSign.show(34, 7, 17 - marchDistance, rampUpDown(cycle, 15, 15.2, 17, 17.3));

@@ -12,7 +12,7 @@ export const addUploadBatch = () => {
       drawRange.count = 0;
       {
         const meshInfo = mesh.userData;
-        mesh.material = meshInfo.m.userData.ok.r || !meshInfo.s ? meshInfo.m : meshInfo.s;
+        mesh.material = meshInfo.mainMaterial.userData.ok.r || !meshInfo.liteMaterial ? meshInfo.mainMaterial : meshInfo.liteMaterial;
       }
       sortKeys[selection.drawnCount] = 9000000 * 8192 + selection.drawnCount;
       drawnMeshes.push(mesh);

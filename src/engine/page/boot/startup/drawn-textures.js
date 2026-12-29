@@ -9,7 +9,7 @@ import { reportStage } from '../telemetry.js';
 
 /** картинка деревьев из воркера попадает в поле деревьев */
 export function applyTreePixels(loading) {
-  tileStreamingState.treeField.tex(loading.treePixels);
+  tileStreamingState.treeField.setTreeTexture(loading.treePixels);
   loading.treePixels = null;
 }
 
@@ -36,8 +36,8 @@ export function applyDrawnTextures(loading, messageEvent) {
 /** рисунки фасадов и деревьев: на компьютере своим воркером, на телефоне заодно с памятниками */
 export function startDrawnTextures(loading) {
   loading.textureRequest = {
-    tx: isMobile || (qualityLevel < 1 && innerWidth < 900) ? 1024 : 2048,
-    c2: snapshotCanvasOptions,
+    foliageAtlasSize: isMobile || (qualityLevel < 1 && innerWidth < 900) ? 1024 : 2048,
+    canvasOptions: snapshotCanvasOptions,
   };
   if (!isMobile) {
     const textureWorker = new Worker(loading.workerUrl);

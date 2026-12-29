@@ -23,7 +23,7 @@ import { clamp01, lerp } from '../../../shared/math/scalar.js';
 export const sealScene = {
   id: 'seal',
   win: 2,
-  t: 'Тюлень Крошик',
+  title: 'Тюлень Крошик',
   words: 'нерпа крошик стрелка',
   x: -450.1,
   y: 527.4,
@@ -51,7 +51,7 @@ export const sealScene = {
       }
       for (const z of [-1.7, 1.7]) {
         for (const x of [-3, 0, 3]) {
-          painter.cyl(
+          painter.cylinder(
             x,
             -0.5,
             z,
@@ -262,17 +262,17 @@ export const sealScene = {
         y: 0.12,
         top: '#c4121a',
         pants: '#1c2433',
-        f: i,
+        isFemale: i,
         hat: isWinter ? 'beanie' : i ? 0 : 'cap',
         hatc: '#c4121a',
         stripe: 0,
       }),
     );
-    stage.men.forEach((keeper) => (keeper.y = 0.12));
+    stage.people.forEach((keeper) => (keeper.y = 0.12));
     const fishBucket = addBoneMesh(
       stage,
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -301,7 +301,7 @@ export const sealScene = {
         addBoneMesh(
           stage,
           (painter) =>
-            painter.cyl(
+            painter.cylinder(
               0,
               0,
               0,
@@ -372,8 +372,8 @@ export const sealScene = {
           y: sealY,
           z: 0.55,
           a: sealHeading,
-          rx: isSwimming ? -5 + 9 * Math.sin(cycleTime * 11) : -rearUpDegrees + leapT * 62,
-          s: [1.25, 1.25 * (1 - 0.06 * hop), 1.25],
+          pitch: isSwimming ? -5 + 9 * Math.sin(cycleTime * 11) : -rearUpDegrees + leapT * 62,
+          scale: [1.25, 1.25 * (1 - 0.06 * hop), 1.25],
         });
         const isUnderwater = cycleTime > 20 && cycleTime < 24;
         bodyBone.set(isUnderwater ? HIDDEN_PLACEMENT : sealMatrix);
@@ -384,7 +384,7 @@ export const sealScene = {
                 placementMatrix({
                   y: 0.56,
                   z: 0.92,
-                  rx: cycleTime > 5 && cycleTime < 5.8 ? 16 * Math.sin((cycleTime - 5) * 8) : -8,
+                  pitch: cycleTime > 5 && cycleTime < 5.8 ? 16 * Math.sin((cycleTime - 5) * 8) : -8,
                   a: (cycleTime > 6.8 && cycleTime < 7) || cycleTime < 1.2 ? 24 * Math.sin(cycleTime * 2) : 0,
                 }),
               ),
@@ -396,7 +396,7 @@ export const sealScene = {
                 placementMatrix({
                   y: 0.12,
                   z: -0.95,
-                  rx: isSwimming ? 14 * Math.sin(cycleTime * 11) : 0,
+                  pitch: isSwimming ? 14 * Math.sin(cycleTime * 11) : 0,
                 }),
               ),
         );
@@ -411,7 +411,7 @@ export const sealScene = {
                     x: side * 0.42,
                     y: 0.3,
                     z: 0.36,
-                    rz: side * (isWaving ? 55 + 28 * Math.sin(cycleTime * 11) : isSwimming ? -24 + 18 * Math.sin(cycleTime * 11) : -30),
+                    roll: side * (isWaving ? 55 + 28 * Math.sin(cycleTime * 11) : isSwimming ? -24 + 18 * Math.sin(cycleTime * 11) : -30),
                   }),
                 ),
           );
@@ -427,7 +427,7 @@ export const sealScene = {
                   x: 5.4 + Math.cos(angle) * splashSpeed * splashT,
                   z: 0.55 + Math.sin(angle) * splashSpeed * splashT,
                   y: Math.max(-0.4, (3.4 + (i % 3)) * splashT - 4.9 * splashT * splashT),
-                  s: 1.3,
+                  scale: 1.3,
                 }
               : HIDDEN_PLACEMENT,
           );
@@ -438,8 +438,8 @@ export const sealScene = {
         const farewell = smoothStepPose(cycleTime, 17, 17.6) * (1 - smoothStepPose(cycleTime, 24.4, 25));
         const wavingPose = {
           ...namedPoses.wave,
-          aR: [158, 20 + 16 * Math.sin(cycleTime * 8), 0],
-          eR: 24,
+          rightArm: [158, 20 + 16 * Math.sin(cycleTime * 8), 0],
+          rightElbow: 24,
         };
         keepers[0]
           .at(-1.1, -1.3, headingDegrees(sealX + 1.1, 2), 0.12)

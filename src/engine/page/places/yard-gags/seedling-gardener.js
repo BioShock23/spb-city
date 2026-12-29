@@ -25,7 +25,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Дачник с рассадой»: стопка ящиков проходит габарит лимбо */
 export const seedlingGardenerGag = {
   id: 'rassada',
-  t: 'Дачник с рассадой',
+  title: 'Дачник с рассадой',
   words: 'дачник рассада электричка девяткино помидоры лимбо',
   x: 7190,
   y: 12302,
@@ -34,7 +34,7 @@ export const seedlingGardenerGag = {
   clear: 11,
   near: 26,
   r: 30,
-  cam: [0.3, 9, 0.2, 0, 8],
+  cameraView: [0.3, 9, 0.2, 0, 8],
   note: 'Май, электричка. Рассаду провозят только лежа, зато всю сразу',
   build(stage) {
     const steelGrey = linearColor('#b9bec2', 0.06);
@@ -81,7 +81,7 @@ export const seedlingGardenerGag = {
       },
       3.3,
       0.7,
-      stage.tex(560, 120, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(560, 120, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#20427a';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -104,7 +104,7 @@ export const seedlingGardenerGag = {
       },
       0.6,
       0.42,
-      stage.tex(120, 84, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(120, 84, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#c4121a';
@@ -192,7 +192,7 @@ export const seedlingGardenerGag = {
       shoes: '#2f4a3a',
       hair: '#8a8a8a',
       beard: 1,
-      h: 1.78,
+      height: 1.78,
       solid: false,
     });
     const panamaBone = stage.bone(HIDDEN_PLACE);
@@ -200,8 +200,8 @@ export const seedlingGardenerGag = {
       x: 2.7,
       z: 0.55,
       a: -70,
-      f: 1,
-      h: 1.68,
+      isFemale: 1,
+      height: 1.68,
       top: '#20427a',
       skirt: 1,
       skirtc: '#20427a',
@@ -216,13 +216,13 @@ export const seedlingGardenerGag = {
       a: 20,
       top: '#7a2f3a',
       pants: '#23262e',
-      h: 1.8,
+      height: 1.8,
     });
     const passengerWoman = stage.man({
       x: -2.5,
       z: -2.1,
       a: -10,
-      f: 1,
+      isFemale: 1,
       top: '#f2be2c',
       pants: '#2b3a55',
       long: 1,
@@ -307,27 +307,27 @@ export const seedlingGardenerGag = {
           ...makeWalkPose(isWalking ? gaitPhase : 0.02, duck > 0.3 ? 0.35 : 0.85),
           ...(duck > 0
             ? {
-                lL: [lerp(26 * Math.sin(gaitPhase * 6.28), 46 + 10 * Math.sin(gaitPhase * 6.28), duck), 8],
-                lR: [lerp(-26 * Math.sin(gaitPhase * 6.28), 46 - 10 * Math.sin(gaitPhase * 6.28), duck), 8],
-                kL: lerp(16, 92 + 8 * Math.sin(gaitPhase * 6.28), duck),
-                kR: lerp(16, 92 - 8 * Math.sin(gaitPhase * 6.28), duck),
+                leftLeg: [lerp(26 * Math.sin(gaitPhase * 6.28), 46 + 10 * Math.sin(gaitPhase * 6.28), duck), 8],
+                rightLeg: [lerp(-26 * Math.sin(gaitPhase * 6.28), 46 - 10 * Math.sin(gaitPhase * 6.28), duck), 8],
+                leftKnee: lerp(16, 92 + 8 * Math.sin(gaitPhase * 6.28), duck),
+                rightKnee: lerp(16, 92 - 8 * Math.sin(gaitPhase * 6.28), duck),
               }
             : {}),
-          tor: [lerp(-8, -58, duck) - 6 * jolt, 0, 0],
+          torso: [lerp(-8, -58, duck) - 6 * jolt, 0, 0],
           tilt: -6 * duck,
           head: [lerp(0, 34, duck), duck > 0.4 ? 0 : clock > 5 && clock < 7.4 ? -30 * Math.sin(clock * 2) : 0, 0],
-          aL: [82, 6, 0],
-          aR: [82, 6, 0],
-          eL: 30,
-          eR: 30,
+          leftArm: [82, 6, 0],
+          rightArm: [82, 6, 0],
+          leftElbow: 30,
+          rightElbow: 30,
           ...(duck < 1
             ? {
-                iR: {
-                  ...trayGrip.iR,
+                rightGrip: {
+                  ...trayGrip.rightGrip,
                   w: 1 - duck,
                 },
-                iL: {
-                  ...trayGrip.iL,
+                leftGrip: {
+                  ...trayGrip.leftGrip,
                   w: 1 - duck,
                 },
               }
@@ -352,13 +352,20 @@ export const seedlingGardenerGag = {
             x: crateX,
             y: crateY,
             z: 0,
-            rz: -leanAngle,
+            roll: -leanAngle,
           });
           crateX += Math.sin(leanRadians) * crateStep;
           crateY += Math.cos(leanRadians) * crateStep;
         }
         const head = gardener.head();
-        placeBone(panamaBone, head.x, head.y, head.z, 90, gardener.p.tor[0] + gardener.p.head[0] + gardener.p.tilt);
+        placeBone(
+          panamaBone,
+          head.x,
+          head.y,
+          head.z,
+          90,
+          gardener.currentPose.torso[0] + gardener.currentPose.head[0] + gardener.currentPose.tilt,
+        );
         fallingLeaves.forEach((leaf, i) =>
           throwBone(
             leaf,
@@ -373,11 +380,11 @@ export const seedlingGardenerGag = {
           clock > 16.2 && clock < 20.4
             ? {
                 ...relaxPose,
-                iR: {
-                  ...handPoses.GIVE,
-                  g: [-0.1 + 0.03 * Math.sin(clock * 5), 1.16, 0.46],
+                rightGrip: {
+                  ...handPoses.giveHand,
+                  handPoint: [-0.1 + 0.03 * Math.sin(clock * 5), 1.16, 0.46],
                 },
-                iL: mirrorGrip(handPoses.HIP),
+                leftGrip: mirrorGrip(handPoses.handOnHip),
               }
             : {
                 ...relaxPose,
@@ -406,7 +413,7 @@ export const seedlingGardenerGag = {
                   head: [duck > 0.3 ? 10 : -12, 0, 0],
                   ...(i
                     ? {
-                        iL: mirrorGrip(handPoses.HIP),
+                        leftGrip: mirrorGrip(handPoses.handOnHip),
                       }
                     : carryHands),
                 },

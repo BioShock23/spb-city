@@ -29,23 +29,23 @@ import { buildStreetTile } from '../tiles/build-street-tile.js';
 
 onmessage = (incoming) => {
   const message = incoming.data;
-  if (message.tx) {
-    const facadeAtlas = buildFacadeAtlas(message.c2);
-    const foliageAtlas = buildFoliageAtlas(message.tx);
+  if (message.foliageAtlasSize) {
+    const facadeAtlas = buildFacadeAtlas(message.canvasOptions);
+    const foliageAtlas = buildFoliageAtlas(message.foliageAtlasSize);
     postMessage([facadeAtlas, foliageAtlas], [facadeAtlas.buffer, foliageAtlas.buffer]);
     return;
   }
-  if (message.lm) {
-    if (message.lm.near) {
+  if (message.landmarkRequest) {
+    if (message.landmarkRequest.near) {
       handleBuildRequest(
         {
-          ...message.lm,
-          prof: makeHeightProfile(message.lm.pts),
+          ...message.landmarkRequest,
+          prof: makeHeightProfile(message.landmarkRequest.bridgeProfile),
         },
         (data, transfer) => postMessage(data, transfer),
       ).catch((error) =>
         postMessage({
-          err: String((error && error.message) || error),
+          error: String((error && error.message) || error),
         }),
       );
     }
@@ -56,38 +56,38 @@ onmessage = (incoming) => {
     releaseBuffer(message.raw);
     if (message.sub) {
       const railData = decodeDistrictSync(message.sub);
-      workerCityState.workerCity.rail.push(...railData.R);
-      workerCityState.areasByTile = bucketByGrid(railData.A, (item) => item.p, 1);
-      workerCityState.linesByTile = bucketByGrid(buildPowerWires(railData.L), (line) => [line[0], line[1], line[3], line[4]], 1);
+      workerCityState.workerCity.rail.push(...railData.railLines);
+      workerCityState.areasByTile = bucketByGrid(railData.footprints, (item) => item.outline, 1);
+      workerCityState.linesByTile = bucketByGrid(buildPowerWires(railData.powerLines), (line) => [line[0], line[1], line[3], line[4]], 1);
       patchDistrictBuilding(workerCityState.workerCity, tileIndexAt);
     }
     flattenWrongBuildings(workerCityState.workerCity, tileIndexAt);
-    workerCityState.extraClearSpots = (message.sc || []).concat(getFountains().map((item) => [item.x, item.y, item.w ? 15 : item.r + 1]));
+    workerCityState.extraClearSpots = (message.clearSpots || []).concat(getFountains().map((item) => [item.x, item.y, item.w ? 15 : item.r + 1]));
     workerCityState.squaresByTile = bucketByGrid(
       decodeGroundAreas().concat(spitPavedAreas, lakhtaSiteAreas, strelnaPavedAreas, gardenPavedAreas, embankmentPavedAreas),
-      (item) => item.p,
+      (item) => item.outline,
       2,
     );
-    workerCityState.viewCorridors = message.vw || [];
-    workerCityState.zayachyFlag = message.za;
+    workerCityState.viewCorridors = message.viewCorridors || [];
+    workerCityState.zayachyFlag = message.skipDiameterLamps;
     workerCityState.workerCity.cap = message.cap;
     workerCityState.workerCity.nameSkip = ['']
       .concat(workerCityState.workerCity.names)
       .map((streetName) => (streetName == 'Дворцовый мост' ? streetName : ''));
-    workerCityState.roadsByTileWorkerCity = bucketByGrid(workerCityState.workerCity.R, (road) => road.p, 30);
+    workerCityState.roadsByTileWorkerCity = bucketByGrid(workerCityState.workerCity.roads, (road) => road.points, 30);
     {
-      const patches = workerCityState.workerCity.P;
-      workerCityState.workerCity.P = null;
+      const patches = workerCityState.workerCity.paths;
+      workerCityState.workerCity.paths = null;
       workerCityState.pathsByTile = createGridIndex(
-        patches.n,
+        patches.count,
         (i) => {
           let minX = 1000000000;
           let minY = 1000000000;
           let maxX = -1000000000;
           let maxY = -1000000000;
           for (let k = patches.a[i]; k < patches.a[i + 1]; k += 2) {
-            const x = patches.f[k];
-            const y = patches.f[k + 1];
+            const x = patches.coordinates[k];
+            const y = patches.coordinates[k + 1];
             minX = Math.min(minX, x);
             maxX = Math.max(maxX, x);
             minY = Math.min(minY, y);
@@ -97,8 +97,8 @@ onmessage = (incoming) => {
         },
         4,
         (i) => ({
-          t: patches.t[i],
-          p: patches.f.subarray(patches.a[i], patches.a[i + 1]),
+          kind: patches.types[i],
+          path: patches.coordinates.subarray(patches.a[i], patches.a[i + 1]),
         }),
       );
     }
@@ -106,16 +106,16 @@ onmessage = (incoming) => {
       const city = workerCityState.workerCity;
       workerCityState.paintTracks = bucketByGrid(city.tram, line => line, 30);
       roadArt.prepareTracks(workerCityState.roadsByTileWorkerCity, workerCityState.paintTracks);
-      roadArt.prepareDeck(buildPalaceBridge(null, true), city.R.find(road =>
-        road.br && road.z && road.p.length > 10 && SKIPPED_BRIDGES.has(city.nameSkip[road.nm])));
+      roadArt.prepareDeck(buildPalaceBridge(null, true), city.roads.find(road =>
+        road.isBridge && road.z && road.points.length > 10 && SKIPPED_BRIDGES.has(city.nameSkip[road.nameIndex])));
     }
     workerCityState.tramTracksByTile = bucketByGrid(workerCityState.workerCity.tram, (line) => line, 4);
     workerCityState.railwaysByTile = bucketByGrid(workerCityState.workerCity.rail, (line) => line, 4);
-    workerCityState.passagesByTileWorkerCity = bucketByGrid(workerCityState.workerCity.pas, (item) => item.p, 1);
+    workerCityState.passagesByTileWorkerCity = bucketByGrid(workerCityState.workerCity.passages, (item) => item.path, 1);
     workerCityState.isInTunnel = makeJunctionTest();
     workerCityState.stairsByTile = bucketByGrid(buildTrafficSignals(workerCityState.workerCity).list, (item) => [item[0], item[1]], cityEnabled ? 32 : 12);
     {
-      const nodes = workerCityState.workerCity.N;
+      const nodes = workerCityState.workerCity.streetNodes;
       const nodeCount = nodes.length;
       const positions = new Float32Array(nodeCount * 2);
       const types = new Uint8Array(nodeCount);
@@ -126,7 +126,7 @@ onmessage = (incoming) => {
         positions[i * 2 + 1] = node[2];
         extras[i] = node[3];
       });
-      workerCityState.workerCity.N = nodes.filter((node) => node[0] == 4);
+      workerCityState.workerCity.streetNodes = nodes.filter((node) => node[0] == 4);
       workerCityState.pointsByTile = createGridIndex(
         nodeCount,
         (i) => [positions[i * 2], positions[i * 2 + 1], positions[i * 2], positions[i * 2 + 1]],
@@ -134,7 +134,7 @@ onmessage = (incoming) => {
         (i) => [types[i], positions[i * 2], positions[i * 2 + 1], extras[i]],
       );
     }
-    workerCityState.lampsByTile = bucketByGrid(workerCityState.workerCity.S, (item) => [item[0], item[1]], 1);
+    workerCityState.lampsByTile = bucketByGrid(workerCityState.workerCity.pointsOfInterest, (item) => [item[0], item[1]], 1);
     if (encodedTileData) {
       const extraData = decodeExtraAreas(encodedTileData);
       ((target, source) => {
@@ -148,9 +148,9 @@ onmessage = (incoming) => {
         }
       })(
         workerCityState.areasByTile,
-        bucketByGrid(extraData.A, (item) => item.p, 1),
+        bucketByGrid(extraData.areas, (item) => item.outline, 1),
       );
-      for (const [key, items] of bucketByGrid(extraData.P, (item) => item.p, 4)) {
+      for (const [key, items] of bucketByGrid(extraData.paths, (item) => item.path, 4)) {
         workerCityState.pathsByTile.add(key, items);
       }
     }
@@ -160,12 +160,12 @@ onmessage = (incoming) => {
     return;
   }
   try {
-    const [result, transferList] = message.kind ? buildStreetTile(message.t) : buildTile(message.t);
+    const [result, transferList] = message.kind ? buildStreetTile(message.tileIndex) : buildTile(message.tileIndex);
     postMessage(result, transferList);
   } catch (error) {
     postMessage({
-      err: String((error && error.stack) || error),
-      t: message.t,
+      error: String((error && error.stack) || error),
+      tileIndex: message.tileIndex,
       kind: message.kind,
     });
   }

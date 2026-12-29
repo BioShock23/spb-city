@@ -72,11 +72,11 @@ function addRollerCoaster(mesh, trackPoints, trackColor, supportColor, loop) {
       const flatLength = parkHypot(chord[0], chord[1]) || 1;
       const chordLength = parkHypot(...chord) || 1;
       const isLooping = point[3] || point[4] != 1;
-      const normalX = isLooping ? path.X[1] : -chord[1] / flatLength;
-      const normalY = isLooping ? -path.X[0] : chord[0] / flatLength;
+      const normalX = isLooping ? path.loopDirection[1] : -chord[1] / flatLength;
+      const normalY = isLooping ? -path.loopDirection[0] : chord[0] / flatLength;
       return [normalX, normalY, chord.map((component) => component / chordLength)];
     },
-    (path.X = loop
+    (path.loopDirection = loop
       ? [coordinateAt(loop[0] + 1, 0) - coordinateAt(loop[0], 0), coordinateAt(loop[0] + 1, 1) - coordinateAt(loop[0], 1)].map(
           (component, i, direction) => component / parkHypot(...direction),
         )
@@ -90,7 +90,8 @@ function addRollerCoaster(mesh, trackPoints, trackColor, supportColor, loop) {
     const upSign = up[2] * (point[4] || 1) < 0 && !point[3] ? -1 : 1;
     const sign =
       point[3] || point[4] != 1
-        ? up[0] * -point[3] * 0 + (up[2] * point[4] + (up[0] * path.X[0] + up[1] * path.X[1]) * point[3] > 0 ? 1 : -1)
+        ? up[0] * -point[3] * 0 +
+          (up[2] * point[4] + (up[0] * path.loopDirection[0] + up[1] * path.loopDirection[1]) * point[3] > 0 ? 1 : -1)
         : upSign;
     return [
       point[0] + normalX * lateral + up[0] * lift * sign,
@@ -225,7 +226,7 @@ export function addIslandLandmarks(mesh) {
         17,
         [220, 180, 60],
         {
-          n: 12,
+          segments: 12,
         },
       )
       .round(0, 0, 3);
@@ -249,10 +250,10 @@ export function addIslandLandmarks(mesh) {
         43,
         greyColor,
         {
-          n: 60,
+          segments: 60,
           uv: 'turn',
-          ku: 60,
-          kv: 3,
+          uRepeats: 60,
+          vRepeats: 3,
         },
       )
       .lathe(
@@ -269,10 +270,10 @@ export function addIslandLandmarks(mesh) {
         43,
         brownColor,
         {
-          n: 60,
+          segments: 60,
           uv: 'turn',
-          ku: 30,
-          kv: 2,
+          uRepeats: 30,
+          vRepeats: 2,
         },
       )
       .lathe(
@@ -286,10 +287,10 @@ export function addIslandLandmarks(mesh) {
         18,
         [44, 50, 58],
         {
-          n: 60,
+          segments: 60,
           uv: 'turn',
-          ku: 60,
-          kv: 1,
+          uRepeats: 60,
+          vRepeats: 1,
         },
       )
       .lathe(
@@ -304,10 +305,10 @@ export function addIslandLandmarks(mesh) {
         43,
         greyColor,
         {
-          n: 48,
+          segments: 48,
           uv: 'turn',
-          ku: 24,
-          kv: 5,
+          uRepeats: 24,
+          vRepeats: 5,
         },
       );
     for (let i = 0; i < 20; i++) {
@@ -336,7 +337,7 @@ export function addIslandLandmarks(mesh) {
       .cols(-9.4, 3.4, 9.4, 3.4, 8, 0.9, 0.52, 9, 15, whiteColor)
       .box(0, 9.9, 1.8, 21.4, 1.4, 4, 15, whiteColor)
       .box(0, 11.3, 1.8, 22.2, 0.35, 4.8, 15, whiteColor)
-      .ped(0, 11.65, 1.6, 21.8, 4.7, 4.2, 15, pinkColor);
+      .addPediment(0, 11.65, 1.6, 21.8, 4.7, 4.2, 15, pinkColor);
     for (const side of [1, -1]) {
       mesh
         .bar(side * 11.3, 11.7, 3.9, 0, 16.6, 3.9, 0.28, 15, whiteColor)
@@ -350,7 +351,7 @@ export function addIslandLandmarks(mesh) {
           15,
           whiteColor,
           {
-            n: 6,
+            segments: 6,
           },
         )
         .tube(
@@ -362,7 +363,7 @@ export function addIslandLandmarks(mesh) {
           15,
           whiteColor,
           {
-            n: 6,
+            segments: 6,
           },
         );
     }
@@ -389,7 +390,7 @@ export function addIslandLandmarks(mesh) {
       .box(0, 0, 1.8, 18, 1.2, 4.4, 2, [176, 170, 160])
       .cols(-7.4, 3, 7.4, 3, 6, 1.2, 0.58, 9.8, 15, colonnadeWhite)
       .box(0, 11, 1.5, 17, 1.5, 3.8, 15, colonnadeWhite)
-      .ped(0, 12.5, 1.5, 17.4, 3.2, 4.2, 15, pedimentYellow)
+      .addPediment(0, 12.5, 1.5, 17.4, 3.2, 4.2, 15, pedimentYellow)
       .solid(0, 1.8, 18, 4.4);
   }
   {
@@ -406,7 +407,7 @@ export function addIslandLandmarks(mesh) {
     mesh
       .box(0, 5.9, 0.5, 8.4, 6.8, 1.6, 15, marketWall)
       .arch(0, 0, 0.7, 8.4, 5.9, 2, 3.4, 5.2, 15, marketRed, {
-        tr: marketRed,
+        trimColor: marketRed,
       })
       .box(0, 12.7, 0.5, 9.2, 0.5, 2.6, 15, marketRed)
       .box(0, 8.8, 1.34, 2, 2.9, 0.1, 18, [52, 62, 74])
@@ -461,7 +462,7 @@ export function addIslandLandmarks(mesh) {
         22,
         churchRed,
         {
-          n: 8,
+          segments: 8,
           flat: 1,
         },
       )
@@ -476,7 +477,7 @@ export function addIslandLandmarks(mesh) {
         17,
         spireSilver,
         {
-          n: 8,
+          segments: 8,
           flat: 1,
         },
       )
@@ -494,8 +495,8 @@ export function addIslandLandmarks(mesh) {
         18,
         [44, 48, 56],
         {
-          n: 1,
-          a0: angle - 0.17,
+          segments: 1,
+          startAngle: angle - 0.17,
           arc: 0.34,
         },
       );
@@ -506,14 +507,25 @@ export function addIslandLandmarks(mesh) {
         [0.5, 3, 0.1, 18, [44, 48, 56]],
       ]) {
         const windowVertex = (u, y) =>
-          mesh.v(x + normalZ * u + normalX * offset, y, z - normalX * u + normalZ * offset, normalX, 0, normalZ, material, color, u, y);
+          mesh.addVertex(
+            x + normalZ * u + normalX * offset,
+            y,
+            z - normalX * u + normalZ * offset,
+            normalX,
+            0,
+            normalZ,
+            material,
+            color,
+            u,
+            y,
+          );
         const rise = 0.12 * (material == 18);
         const bottomLeft = windowVertex(-halfWidth, 1.7 + rise);
         const bottomRight = windowVertex(halfWidth, 1.7 + rise);
         const topRight = windowVertex(halfWidth, 1.7 + height * 0.66);
         const apex = windowVertex(0, 1.7 + height);
         const topLeft = windowVertex(-halfWidth, 1.7 + height * 0.66);
-        mesh.I.push(bottomLeft, bottomRight, topRight, bottomLeft, topRight, apex, bottomLeft, apex, topLeft);
+        mesh.indices.push(bottomLeft, bottomRight, topRight, bottomLeft, topRight, apex, bottomLeft, apex, topLeft);
       }
     };
     for (const side of [1, -1]) {
@@ -555,7 +567,7 @@ export function addIslandLandmarks(mesh) {
         2,
         [184, 150, 134],
         {
-          n: 16,
+          segments: 16,
         },
       )
       .lathe(
@@ -569,7 +581,7 @@ export function addIslandLandmarks(mesh) {
         2,
         [184, 150, 134],
         {
-          n: 16,
+          segments: 16,
         },
       )
       .lathe(
@@ -586,7 +598,7 @@ export function addIslandLandmarks(mesh) {
         17,
         mastWhite,
         {
-          n: 8,
+          segments: 8,
         },
       );
     for (const crossY of [17.4, 20]) {
@@ -619,7 +631,7 @@ export function addIslandLandmarks(mesh) {
           2,
           gateShade,
           {
-            n: 9,
+            segments: 9,
           },
         )
         .beam(x - 0.17, y + 1.75, z, x - 0.24, y + 2.05, z, 0.14, 0.14, 0.03, 0.03, 2, gateShade)
@@ -632,7 +644,7 @@ export function addIslandLandmarks(mesh) {
       const towerX = mirror * (spanLength / 2 - 5);
       mesh
         .box(towerX, 28.3, -1.4, 9.6, 1.6, 3.4, 15, gateStone)
-        .ped(towerX, 29.9, -1.4, 9.6, 6.4, 3.4, 15, gateStone)
+        .addPediment(towerX, 29.9, -1.4, 9.6, 6.4, 3.4, 15, gateStone)
         .bar(towerX - 5, 29.8, 0.35, towerX, 36.5, 0.35, 0.24, 15, gateShade)
         .bar(towerX + 5, 29.8, 0.35, towerX, 36.5, 0.35, 0.24, 15, gateShade);
       for (let i = -1; i < 2; i++) {
@@ -641,16 +653,16 @@ export function addIslandLandmarks(mesh) {
       for (let i = 0; i < (mirror > 0 ? 4 : 2); i++) {
         mesh
           .box(towerX - mirror * (12 + i * 9), 28.3, -1.6, 3.4, 2.6, 3, 15, gateStone)
-          .ped(towerX - mirror * (12 + i * 9), 30.9, -1.6, 4, 2.2, 3.4, 17, [176, 184, 190])
+          .addPediment(towerX - mirror * (12 + i * 9), 30.9, -1.6, 4, 2.2, 3.4, 17, [176, 184, 190])
           .box(towerX - mirror * (12 + i * 9), 28.9, -0.08, 2, 1.5, 0.06, 18, gateGlass);
       }
       if (mirror < 0) {
         mesh
           .arch(4, 0, 0.35, 7.4, 5.8, 1, 3.2, 4.6, 37, gateStone, {
-            tr: gateShade,
+            trimColor: gateShade,
           })
           .box(4, 0, 0.1, 3.2, 4.6, 0.1, 15, [92, 62, 40])
-          .ped(4, 5.8, 0.35, 6.4, 2.8, 1, 37, gateStone)
+          .addPediment(4, 5.8, 0.35, 6.4, 2.8, 1, 37, gateStone)
           .box(4, 0, 1, 4.2, 0.3, 1.4, 2, gateShade);
         addOwl(4 - 2.6, 3.2, 1.2);
         addOwl(4 + 2.6, 3.2, 1.2);
@@ -670,7 +682,7 @@ export function addIslandLandmarks(mesh) {
       15,
       gateStone,
       {
-        n: 14,
+        segments: 14,
       },
     );
     for (let i = 0; i < 14; i++) {
@@ -712,7 +724,7 @@ export function addIslandLandmarks(mesh) {
       17,
       domeGreen,
       {
-        n: 20,
+        segments: 20,
       },
     );
     for (let i = 0; i < 8; i++) {
@@ -771,9 +783,9 @@ export function addIslandLandmarks(mesh) {
       15,
       pavilionStone,
       {
-        n: 6,
+        segments: 6,
         flat: 1,
-        a0: parkPI / 6,
+        startAngle: parkPI / 6,
       },
     );
     for (let i = 0; i < 9; i++) {

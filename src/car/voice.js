@@ -9,8 +9,8 @@ export const createCarVoice = ({ game, state, createCarSound }) => {
 
   const describe = (car, honk, inside) => {
     const { slipRear, slipFront, spin } = state;
-    const slide = max(slipFront, handbrake ? slipRear / 0.6 : clamp((abs(car.vl) - 2.2) / 3, 0, 1));
-    return { rpm: car.rpm, load: car.thr, speed: hypot(car.v, car.vl), slide, spin, braking: car.brk > 0, wet: game.G.uWet.value, honk, inside };
+    const slide = max(slipFront, handbrake ? slipRear / 0.6 : clamp((abs(car.sideSpeed) - 2.2) / 3, 0, 1));
+    return { rpm: car.rpm, load: car.throttle, speed: hypot(car.speed, car.sideSpeed), slide, spin, braking: car.isBraking > 0, wet: game.sharedUniforms.uWet.value, honk, inside };
   };
 
   return {
@@ -18,7 +18,7 @@ export const createCarVoice = ({ game, state, createCarSound }) => {
       if (held && !handbrake) sound?.handbrake();
       handbrake = held;
     },
-    play(vehicle, dt, { honk, inside }, { ac, out, on }) {
+    play(vehicle, dt, { honk, inside }, { audioContext: ac, out, on }) {
       if (on && ac) sound ??= createCarSound(ac, out || ac.destination);
       if (!vehicle.on) sound?.stop();
       if (!dt || !on || !ac || !vehicle.on) {
@@ -28,7 +28,7 @@ export const createCarVoice = ({ game, state, createCarSound }) => {
       }
       sound.start();
       for (const event of state.events.splice(0)) sound.shift(event);
-      sound.update(describe(vehicle.D, honk, inside));
+      sound.update(describe(vehicle.carState, honk, inside));
     },
   };
 };

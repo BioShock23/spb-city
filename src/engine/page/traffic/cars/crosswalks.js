@@ -32,12 +32,12 @@ const isNearLight = (lightGrid, poi) => {
 export function createCrosswalkIndex(city) {
   const lightGrid = new Map();
   const crosswalkGrid = new Map();
-  for (const poi of city.N) {
+  for (const poi of city.streetNodes) {
     if (poi[0] == TRAFFIC_LIGHT) {
       addToCell(lightGrid, poi);
     }
   }
-  for (const poi of city.N) {
+  for (const poi of city.streetNodes) {
     if (poi[0] == CROSSWALK && !isNearLight(lightGrid, poi)) {
       addToCell(crosswalkGrid, poi);
     }

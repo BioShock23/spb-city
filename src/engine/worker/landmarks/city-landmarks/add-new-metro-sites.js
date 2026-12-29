@@ -320,7 +320,7 @@ export function addNewMetroSites(mesh) {
       const angle = ((i + 0.5) / pitSegments) * Math.PI * 2;
       for (const radius of [pitRadius, pitRadius + 1.6]) {
         const spot = mesh.w(Math.cos(angle) * radius, Math.sin(angle) * radius);
-        const origin = [mesh.cx, mesh.cy];
+        const origin = [mesh.originX, mesh.originY];
         mesh
           .at(spot[0], -spot[1], 90 - (angle * 180) / Math.PI)
           .box(0, -0.1, 0, (2 * Math.PI * radius) / pitSegments + 0.1, 0.75, 0.35, 2, pitEdgeColor)
@@ -365,8 +365,8 @@ export function addNewMetroSites(mesh) {
         15,
         color,
         {
-          n: 14,
-          sz: 0.8,
+          segments: 14,
+          scaleZ: 0.8,
         },
       );
     }

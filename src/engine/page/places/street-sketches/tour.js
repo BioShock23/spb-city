@@ -19,12 +19,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const tourScene = {
   id: 'tour',
-  t: 'Экскурсия: собор или кот',
+  title: 'Экскурсия: собор или кот',
   words: ['экскурсия', 'экскурсовод', 'туристы', 'исаакиевский собор', 'кот'],
   x: -481.8,
   y: -682.9,
   yaw: 152,
-  cam: [0, 6.4, 0.1, -2, -1],
+  cameraView: [0, 6.4, 0.1, -2, -1],
   clear: 9,
   note: 'Исаакиевский собор строили сорок лет. Кот просто пришёл.',
   build(stage) {
@@ -32,17 +32,17 @@ export const tourScene = {
       x: -3.6,
       z: -0.6,
       a: 60,
-      f: 1,
+      isFemale: 1,
       top: '#c8281e',
       coat: 1,
       skirt: 1,
       hair: '#6a3a1e',
       long: 1,
-      h: 1.72,
+      height: 1.72,
       hat: 'beret',
       hatc: '#c8281e',
-      gR: 1,
-      gL: 3,
+      rightHandPose: 1,
+      leftHandPose: 3,
     });
     const umbrella = stage.bone();
     stage.mesh(
@@ -50,7 +50,7 @@ export const tourScene = {
         bone: umbrella,
       },
       (umbrellaMesh) => {
-        umbrellaMesh.cyl(
+        umbrellaMesh.cylinder(
           0,
           -0.3,
           0,
@@ -112,7 +112,7 @@ export const tourScene = {
         x,
         z,
         a: 180,
-        f: i % 2,
+        isFemale: i % 2,
         top: colors[i],
         pants: ['#cdbb90', '#33415c', '#5a5a5e'][i % 3],
         shoes: '#f0f0f0',
@@ -120,7 +120,7 @@ export const tourScene = {
         hatc: ['#f0f0f0', '#c8302a', '#1c2030'][i % 3],
         long: i % 2,
         hair: ['#17120f', '#c8a050', '#5a2f18', '#8a8a8a'][i % 4],
-        h: [1.8, 1.62, 1.74, 1.6, 1.7][i % 5],
+        height: [1.8, 1.62, 1.74, 1.6, 1.7][i % 5],
         fat: [0.2, 0.6, 0, 0.8][i % 4],
         phone: 1,
       }),
@@ -137,7 +137,7 @@ export const tourScene = {
       {
         x: 5,
         z: 1.7,
-        s: 1.35,
+        scale: 1.35,
       },
       '#e07a1e',
       {
@@ -202,7 +202,7 @@ export const tourScene = {
                 y: 0,
                 z: 1.1,
                 a: -90,
-                s: elapsed < 4 || elapsed > 23.6 ? 0.0001 : 1.35,
+                scale: elapsed < 4 || elapsed > 23.6 ? 0.0001 : 1.35,
               },
           0,
           isCatWalking ? 24 * Math.sin(elapsed * 7) : 0,
@@ -214,7 +214,7 @@ export const tourScene = {
                 x: 0.4,
                 y: 0,
                 z: 1.1,
-                s: 1.5,
+                scale: 1.5,
                 a: 0,
               }
             : HIDDEN_PLACE,
@@ -235,30 +235,30 @@ export const tourScene = {
           const isSquatting = i % 3 == 0 ? 1 : 0;
           tourist.at(standX, standZ, baseYaw + yawDelta * notice).pose(
             crowd > 0.05 && crowd < 0.95
-              ? poseWithHands(makeWalkPose(elapsed * 1.4, 0.6), handPoses.PHR)
+              ? poseWithHands(makeWalkPose(elapsed * 1.4, 0.6), handPoses.phoneReadGrip)
               : blendPoses(
                   poseWithHands(
                     {
                       ...namedPoses.relax,
                       head: [-16, 0, 0],
                     },
-                    handPoses.CAM,
-                    i % 2 ? handPoses.CAML : null,
+                    handPoses.cameraGripRight,
+                    i % 2 ? handPoses.cameraGripLeft : null,
                   ),
                   {
                     ...poseWithHands(
                       {
                         ...namedPoses.relax,
                         head: [16, 0, 0],
-                        tor: [10 + isSquatting * 14, 0, 0],
+                        torso: [10 + isSquatting * 14, 0, 0],
                       },
-                      i % 4 == 1 ? handPoses.PHT : handPoses.PHR,
-                      i % 4 == 1 ? handPoses.THL : null,
+                      i % 4 == 1 ? handPoses.phoneTwoHandGrip : handPoses.phoneReadGrip,
+                      i % 4 == 1 ? handPoses.phoneThumbGrip : null,
                     ),
-                    kL: isSquatting * 34,
-                    kR: isSquatting * 34,
-                    lL: [isSquatting * 18 + 4, 5],
-                    lR: [-isSquatting * 4, 5],
+                    leftKnee: isSquatting * 34,
+                    rightKnee: isSquatting * 34,
+                    leftLeg: [isSquatting * 18 + 4, 5],
+                    rightLeg: [-isSquatting * 4, 5],
                   },
                   notice,
                 ),
@@ -274,8 +274,8 @@ export const tourScene = {
                   x: hand.x,
                   y: hand.y + 0.05,
                   z: hand.z + 0.15,
-                  s: 0.4 + 0.8 * Math.sin((cycle / 0.22) * Math.PI),
-                  rz: i * 20,
+                  scale: 0.4 + 0.8 * Math.sin((cycle / 0.22) * Math.PI),
+                  roll: i * 20,
                 }
               : HIDDEN_PLACE,
           );
@@ -290,10 +290,10 @@ export const tourScene = {
                   poseWithHands('relax', raiseHandTarget),
                   poseWithHands(
                     {
-                      aL: [112, 70, 0],
-                      eL: 4,
+                      leftArm: [112, 70, 0],
+                      leftElbow: 4,
                       head: [-6, 30 * Math.sin(elapsed * 1.4), 0],
-                      tor: [-4, 0, 0],
+                      torso: [-4, 0, 0],
                     },
                     raiseHandTarget,
                   ),
@@ -303,10 +303,10 @@ export const tourScene = {
                   {
                     ...namedPoses.relax,
                     head: [16, 0, 6],
-                    tor: [12, 0, 0],
+                    torso: [12, 0, 0],
                   },
-                  handPoses.HEART,
-                  mirrorHandPose(handPoses.CHEEK),
+                  handPoses.handOnHeart,
+                  mirrorHandPose(handPoses.handOnCheek),
                 ),
                 shock,
               ),
@@ -314,16 +314,16 @@ export const tourScene = {
         if (shock < 0.5) {
           setBoneToHand(umbrella, guide, 'R', {
             y: 0.14,
-            s: 0.9,
-            rz: 3 * Math.sin(elapsed * 2),
+            scale: 0.9,
+            roll: 3 * Math.sin(elapsed * 2),
           });
         } else {
           umbrella.set({
             x: -3.2,
             y: 0.42,
             z: 0.9,
-            rz: 100,
-            s: 0.9,
+            roll: 100,
+            scale: 0.9,
             a: 20,
           });
         }

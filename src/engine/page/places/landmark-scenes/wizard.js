@@ -17,7 +17,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const wizardScene = {
   id: 'wizard',
-  t: 'Колдун на скейтборде',
+  title: 'Колдун на скейтборде',
   words: 'васильевский 7-я линия волшебник скейт',
   x: -1818,
   y: -5,
@@ -39,9 +39,9 @@ export const wizardScene = {
       shoes: '#c4121a',
       skin: '#d8a888',
       hair: '#2fae9a',
-      h: 1.86,
+      height: 1.86,
       solid: false,
-      gR: 1,
+      rightHandPose: 1,
     });
     stage.mesh(
       {
@@ -91,7 +91,7 @@ export const wizardScene = {
       },
     );
     const staff = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -1.1,
         0,
@@ -102,7 +102,7 @@ export const wizardScene = {
         glossColor('#22262a', 0.1),
         8,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.8,
         0,
@@ -115,7 +115,7 @@ export const wizardScene = {
         [1, 0.85, 0.45, 0.95],
         8,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         1.08,
         0,
@@ -146,7 +146,7 @@ export const wizardScene = {
       );
       for (const axleZ of [-0.28, 0.28]) {
         for (const side of [-1, 1]) {
-          painter.cyl(
+          painter.cylinder(
             side * 0.1,
             0,
             axleZ,
@@ -168,10 +168,10 @@ export const wizardScene = {
       coat: 2,
       pants: '#2b2e35',
       hat: 'none',
-      gR: 1,
+      rightHandPose: 1,
     });
     const umbrella = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.15,
         0,
@@ -182,7 +182,7 @@ export const wizardScene = {
         glossColor(INK_BLACK),
         5,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.68,
         0,
@@ -231,7 +231,7 @@ export const wizardScene = {
     );
     const bouquet = addBoneMesh(stage, (painter) => {
       const petalColors = ['#ff2d8a', '#ffd21c', '#ff7a1c', '#e9e7e0', '#8b3fb0'];
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.3,
         0,
@@ -358,13 +358,13 @@ export const wizardScene = {
           poseWithHands(
             {
               ...namedPoses.stand,
-              lL: [8, 16],
-              lR: [-4, 16],
-              kL: 26,
-              kR: 26,
-              tor: [8, -20 * castSpell, 0],
-              aL: [lerp(-14, 10, castSpell), 36, 0],
-              eL: 20,
+              leftLeg: [8, 16],
+              rightLeg: [-4, 16],
+              leftKnee: 26,
+              rightKnee: 26,
+              torso: [8, -20 * castSpell, 0],
+              leftArm: [lerp(-14, 10, castSpell), 36, 0],
+              leftElbow: 20,
               head: [0, isRiding ? -50 : 0, 0],
             },
             makeHandPose('R', [-0.31, lerp(1.2, 1.64, castSpell), lerp(0.27, 0.4, castSpell)], [0, 1, lerp(0.05, 1, castSpell)]),
@@ -379,7 +379,7 @@ export const wizardScene = {
                 ...namedPoses.relax,
                 head: [12, 0, 0],
               },
-              handPoses.UMB,
+              handPoses.umbrellaGrip,
             ),
             poseWithHands(
               {
@@ -387,14 +387,14 @@ export const wizardScene = {
                 head: [-10, -10, 0],
               },
               makeHandPose('R', [-0.1, 1.06, 0.33], [0.1, 1, 0.12]),
-              mirrorHandPose(handPoses.HEART),
+              mirrorHandPose(handPoses.handOnHeart),
             ),
             sunnyProgress,
           ),
         );
         if (cycleTime < 4.2 || cycleTime > 20.6) {
           setBoneToHand(umbrella, passerby, 'R', {
-            s: cycleTime > 20 ? smoothStepPose(cycleTime, 20.6, 21) : 1,
+            scale: cycleTime > 20 ? smoothStepPose(cycleTime, 20.6, 21) : 1,
           });
         } else {
           umbrella.set(HIDDEN_PLACEMENT);
@@ -405,14 +405,14 @@ export const wizardScene = {
                 x: 0.4,
                 y: 2.85 + 0.05 * Math.sin(cycleTime * 2) + smoothStepPose(cycleTime, 4, 4.5) * 1.2,
                 z: -1.9,
-                s: 1 - smoothStepPose(cycleTime, 4, 4.5) * 0.95,
+                scale: 1 - smoothStepPose(cycleTime, 4, 4.5) * 0.95,
               }
             : cycleTime > 19.5
               ? {
                   x: 0.4,
                   y: 2.85 + 0.05 * Math.sin(cycleTime * 2),
                   z: -1.9,
-                  s: smoothStepPose(cycleTime, 19.5, 20.6),
+                  scale: smoothStepPose(cycleTime, 19.5, 20.6),
                 }
               : HIDDEN_PLACEMENT,
         );
@@ -431,7 +431,7 @@ export const wizardScene = {
         if (cycleTime > 4.2 && cycleTime < 20.6) {
           setBoneToHand(bouquet, passerby, 'R', {
             y: -0.16 * sunnyProgress,
-            s: 0.4 + 0.65 * sunnyProgress,
+            scale: 0.4 + 0.65 * sunnyProgress,
           });
         } else {
           bouquet.set(HIDDEN_PLACEMENT);
@@ -442,8 +442,8 @@ export const wizardScene = {
                 x: 0.4,
                 y: 2.7 + 0.4 * sunnyProgress,
                 z: -1.9,
-                rz: cycleTime * 20,
-                s: sunnyProgress,
+                roll: cycleTime * 20,
+                scale: sunnyProgress,
               }
             : HIDDEN_PLACEMENT,
         );
@@ -457,8 +457,8 @@ export const wizardScene = {
                   x: 0.4 + Math.cos(angle) * sparkT * 1.5,
                   y: 1.7 + Math.sin(angle) * sparkT * 1.3,
                   z: -1.7 + 0.3 * Math.sin(i),
-                  rz: sparkT * 300,
-                  s: 1 - sparkT,
+                  roll: sparkT * 300,
+                  scale: 1 - sparkT,
                 }
               : HIDDEN_PLACEMENT,
           );

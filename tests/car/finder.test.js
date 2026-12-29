@@ -13,7 +13,7 @@ const isShown = (query) => !world.document.querySelector(query).hidden;
 const start = async (overrides) => {
   world = createWorld({ html: '' });
   boarded = 0;
-  game = createGame({ CAR: { pk: { x: 0, y: 30, z: 0, yaw: 0 } }, canBoard: () => false, carMarked: true, driveIn: () => boarded++, ...overrides });
+  game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, canBoard: () => false, carMarked: true, driveIn: () => boarded++, ...overrides });
   (await load('src/car/finder.js')).startCarFinder(game);
   world.clock.frame(16);
 };
@@ -53,7 +53,7 @@ test('Tap_OnOffer_SitsInCar', async () => {
 
 for (const [name, change] of [
   ['WhileDriving', { mode: 'car' }],
-  ['WithoutCar', { CAR: { pk: null } }],
+  ['WithoutCar', { playerCar: { parkedCar: null } }],
 ])
   test(`Frame_${name}_ShowsNothing`, () => {
     // Arrange
@@ -71,7 +71,7 @@ test('DrawMap_SharedCars_ShowsOnlyThoseWithinMap', async () => {
   const dots = [];
   const canvas = { beginPath() {}, fill() {}, stroke() {}, arc: (x, y) => dots.push([Math.round(x), Math.round(y)]) };
   world = createWorld({ html: '' });
-  game = createGame({ CAR: { pk: null }, fleet: { free: [{ x: 0, y: 40 }, { x: 60, y: 0 }, { x: 0, y: 500 }] }, canBoard: () => false });
+  game = createGame({ playerCar: { parkedCar: null }, fleet: { free: [{ x: 0, y: 40 }, { x: 60, y: 0 }, { x: 0, y: 500 }] }, canBoard: () => false });
   const finder = (await load('src/car/finder.js')).startCarFinder(game, { shared: true });
 
   // Act
@@ -84,7 +84,7 @@ test('DrawMap_SharedCars_ShowsOnlyThoseWithinMap', async () => {
 test('Frame_SharedCarIsMarkedAndFar_ShowsNoMarkOnScreen', async () => {
   // Arrange
   world = createWorld({ html: '' });
-  game = createGame({ CAR: { pk: { x: 0, y: 30, z: 0, yaw: 0 } }, fleet: { free: [] }, canBoard: () => false, carMarked: true });
+  game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, fleet: { free: [] }, canBoard: () => false, carMarked: true });
   (await load('src/car/finder.js')).startCarFinder(game, { shared: true });
 
   // Act

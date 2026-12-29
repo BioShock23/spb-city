@@ -4,17 +4,17 @@ const TILE = 500;
 
 /** Улица для столкновений: стены, едущие, стоящие и припаркованные машины. Выталкивание круга из коробки повторяет движок. */
 export const createStreet = (game, { crash, walls = [], ground = () => 0, own = null, audio = null } = {}) => {
-  Object.assign(game, { det: new Map(), ground });
-  game.TF.kill = (index) => {
+  Object.assign(game, { detailTiles: new Map(), ground });
+  game.carTraffic.kill = (index) => {
     game.log.push(['TF.kill', index]);
     game.cars.splice(index, 1);
   };
   let boxes = [];
   let touched = null;
 
-  const parkedBoxes = () => [...game.det.values()].filter((cell) => cell.park).flatMap((cell) => Array.from({ length: cell.park.length / 4 }, (_, i) => {
+  const parkedBoxes = () => [...game.detailTiles.values()].filter((cell) => cell.park).flatMap((cell) => Array.from({ length: cell.park.length / 4 }, (_, i) => {
     const [x, y, turn] = cell.park.slice(i * 4);
-    return { x: cell.o[0] + x, y: cell.o[1] - y, yaw: Math.PI - turn, length: 2.15, width: 0.9, kind: 2, ref: crash.parked(cell, i * 4) };
+    return { x: cell.origin[0] + x, y: cell.origin[1] - y, yaw: Math.PI - turn, length: 2.15, width: 0.9, kind: 2, ref: crash.parked(cell, i * 4) };
   }));
 
   const gather = () => {
@@ -53,16 +53,16 @@ export const createStreet = (game, { crash, walls = [], ground = () => 0, own = 
     parked: () => own,
     game: Object.assign(game, {
       tileOf: (x, y) => `${Math.floor(x / TILE)}:${Math.floor(y / TILE)}`,
-      snd: () => Boolean(audio),
-      ac: () => audio,
+      isSoundOn: () => Boolean(audio),
+      getAudioContext: () => audio,
       out: () => null,
     }),
   });
 
   return {
     park(...spots) {
-      const cell = { o: [0, 0], park: spots.flat(), pk: spots.flat() };
-      game.det.set('0:0', cell);
+      const cell = { origin: [0, 0], park: spots.flat(), drawnParkedCars: spots.flat() };
+      game.detailTiles.set('0:0', cell);
       return cell;
     },
   };

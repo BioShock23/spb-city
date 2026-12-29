@@ -22,7 +22,7 @@ export const targetFov = () => {
       : placementState.playerMode == 'boat'
         ? 58
         : placementState.playerMode == 'car'
-          ? 58 + Math.min(14, Math.abs(carState.v) * 0.36)
+          ? 58 + Math.min(14, Math.abs(carState.speed) * 0.36)
           : placementState.playerMode == 'glide'
             ? 54 + currentGlider().speed * 0.4
             : placementState.playerMode == 'fly'
@@ -55,7 +55,7 @@ const pose = { position: null, yaw: 0, pitch: 0, roll: 0, height: 0 };
 const swayHead = (dt) => {
   if ((placementState.playerMode == 'walk' || placementState.playerMode == 'boat') && !placementState.pendingJump) {
     pose.roll = player.roll || 0;
-    pose.pitch += player.dpt || 0;
+    pose.pitch += player.pitchOffset || 0;
     if (player.shake > 0.004) {
       player.shake *= Math.exp(-dt * 6);
       pose.pitch += Math.sin(renderFrameState.framesSinceReset * 2.1) * player.shake * 0.05;
@@ -84,7 +84,7 @@ export function aimCamera(dt, cameraHeight) {
     cameraPosition.z += Math.cos(boatYaw) * 1.9;
   }
   if (placementState.playerMode == 'car') {
-    const carTilt = playerCar.cam(cameraPosition);
+    const carTilt = playerCar.aimCamera(cameraPosition);
     pose.pitch += carTilt[0];
     pose.roll += carTilt[1];
     camera.near = reflectionCamera.near = 0.12;

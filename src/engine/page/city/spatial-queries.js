@@ -40,8 +40,8 @@ export function unpackTrees(packed) {
     sizes[i] = packed[i * 4 + 3];
   }
   return {
-    tr: positions,
-    th: heights,
-    ts: sizes,
+    trees: positions,
+    treeHeights: heights,
+    treeSizes: sizes,
   };
 }

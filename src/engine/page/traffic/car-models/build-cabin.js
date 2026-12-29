@@ -20,16 +20,16 @@ import { clamp, lerp } from '../../../shared/math/scalar.js';
 
 /** кабина: крыша, стёкла, стойки, дворники, зеркала */
 export function buildCabin(mesh, spec, cab, body) {
-  const { lo: isLow, PT: paint, n3: byDetail } = body;
-  const { A: hoodBase, B: roofFront, C: roofRear } = cab;
-  const trunkBase = cab.D;
-  const beltHalfWidth = cab.wb;
-  const roofHalfWidth = cab.wt;
-  const frontPillar = cab.cu || defaultFrontPillar;
-  const rearPillar = cab.cd || defaultRearPillar;
-  const glassMaterial = [((cab.sz ?? 0) + 3) / 6, (cab.top || roofFront[1] + 0.05) / 3, cab.in || 0, 0.3];
+  const { isLow, paint, byDetail } = body;
+  const { hoodBase, roofFront, roofRear } = cab;
+  const trunkBase = cab.trunkBase;
+  const beltHalfWidth = cab.beltHalfWidth;
+  const roofHalfWidth = cab.roofHalfWidth;
+  const frontPillar = cab.frontPillar || defaultFrontPillar;
+  const rearPillar = cab.rearPillar || defaultRearPillar;
+  const glassMaterial = [((cab.seatZ ?? 0) + 3) / 6, (cab.top || roofFront[1] + 0.05) / 3, cab.in || 0, 0.3];
   const cabinCenter = [0, hoodBase[1] + 0.1, (hoodBase[0] + trunkBase[0]) / 2];
-  const sideRounding = cab.rr ?? 0.03;
+  const sideRounding = cab.sideRounding ?? 0.03;
   const roofArc = cab.arc ?? 0.035;
   const roofDrop = 0.035;
   const roofRail = (t) => [
@@ -58,13 +58,13 @@ export function buildCabin(mesh, spec, cab, body) {
   };
   const windshield = makeScreen(0, hoodBase, roofFront);
   const rearScreen = makeScreen(1, trunkBase, roofRear);
-  const windshieldWidth = cab.wp ?? 0.9;
-  const rearScreenWidth = cab.rp ?? 0.87;
+  const windshieldWidth = cab.windshieldWidth ?? 0.9;
+  const rearScreenWidth = cab.rearScreenWidth ?? 0.87;
   const screenRows = byDetail(linspace(0, 1, 4), [0, 0.5, 1], [0, 1]);
   const xSamples = (halfSpan) => byDetail(linspace(-halfSpan, halfSpan, 8), linspace(-halfSpan, halfSpan, 4), [-halfSpan, 0, halfSpan]);
   const sideRows = byDetail(linspace(0, 1, 10), linspace(0, 1, 6), [0, 1]);
   const pillarRows = byDetail([0, 0.2, 0.4, 0.6, 0.8, 0.86, 0.92, 0.97, 1], [0, 0.4, 0.84, 0.93, 1], [0, 0.86, 1]);
-  const rearGlassRange = cab.rv || [0.05, 0.96];
+  const rearGlassRange = cab.rearGlassRange || [0.05, 0.96];
   const frontGlassRange = [0, 0.965];
   for (const [windowSurface, glassWidth, glassRange, isBlind] of [
     [windshield, windshieldWidth, frontGlassRange, 0],
@@ -149,8 +149,8 @@ export function buildCabin(mesh, spec, cab, body) {
     const zRear = sidePoint(1, up)[2];
     return clamp((z - zFront) / (zRear - zFront), 0, 1);
   };
-  const glassBottom = cab.v0 ?? 0.13;
-  const glassTop = cab.v1 ?? 0.84;
+  const glassBottom = cab.glassBottom ?? 0.13;
+  const glassTop = cab.glassTop ?? 0.84;
   const addWindow = (outline, material, upFrom, upTo, inflate, segments) => {
     const edgeLine = (corner) =>
       typeof corner[2] == 'number'
@@ -174,17 +174,19 @@ export function buildCabin(mesh, spec, cab, body) {
       );
     }
   };
-  const windows = cab.gl || [];
+  const windows = cab.windows || [];
   if (windows.length) {
     if (isLow) {
-      for (const glass of cab.gm || [[windows[0][0], windows[0][1], windows[windows.length - 1][2], windows[windows.length - 1][3]]]) {
+      for (const glass of cab.mergedWindows || [
+        [windows[0][0], windows[0][1], windows[windows.length - 1][2], windows[windows.length - 1][3]],
+      ]) {
         addWindow(glass, glassMaterial, glassBottom, glassTop, 0.012, 1);
       }
     } else {
       const firstWindow = windows[0];
       const lastWindow = windows[windows.length - 1];
       const frameWidth = 0.022;
-      for (const frame of cab.so || [
+      for (const frame of cab.windowFrames || [
         [
           firstWindow[0] + frameWidth * 1.5,
           firstWindow[1] + frameWidth * 1.6,
@@ -196,7 +198,7 @@ export function buildCabin(mesh, spec, cab, body) {
         addWindow(frame, glassSealColor, glassBottom - 0.035, glassTop + 0.035, 0.004, byDetail(8, 4));
       }
       if (cab.chrome) {
-        for (const chromeLine of cab.so || [[firstWindow[0] + frameWidth, firstWindow[1], lastWindow[2], lastWindow[3]]]) {
+        for (const chromeLine of cab.windowFrames || [[firstWindow[0] + frameWidth, firstWindow[1], lastWindow[2], lastWindow[3]]]) {
           addWindow(chromeLine, chromeColor, glassBottom - 0.05, glassBottom - 0.028, 0.007, byDetail(8, 4));
         }
       }
@@ -219,7 +221,7 @@ export function buildCabin(mesh, spec, cab, body) {
         [0, 0.3, hoodBase[0]],
       );
     }
-    for (const [from, to] of cab.wip || [
+    for (const [from, to] of cab.wipers || [
       [-0.62, 0.05],
       [-0.02, 0.72],
     ]) {
@@ -239,13 +241,13 @@ export function buildCabin(mesh, spec, cab, body) {
       }
     }
   }
-  const mirrorZ = cab.mz ?? hoodBase[0] - frontPillar[0] - 0.12;
-  const mirrorX = cab.mx ?? beltHalfWidth + 0.13;
-  const mirrorY = cab.my ?? hoodBase[1] + 0.12;
-  const mirrorScale = cab.ms || 1;
+  const mirrorZ = cab.mirrorZ ?? hoodBase[0] - frontPillar[0] - 0.12;
+  const mirrorX = cab.mirrorX ?? beltHalfWidth + 0.13;
+  const mirrorY = cab.mirrorY ?? hoodBase[1] + 0.12;
+  const mirrorScale = cab.mirrorScale || 1;
   for (const side of [1, -1]) {
     if (isLow) {
-      mesh.box(side * mirrorX, mirrorY - 0.07 * mirrorScale, mirrorZ, 0.2, 0.14 * mirrorScale, 0.1, cab.mk || paint);
+      mesh.box(side * mirrorX, mirrorY - 0.07 * mirrorScale, mirrorZ, 0.2, 0.14 * mirrorScale, 0.1, cab.mirrorPaint || paint);
     } else {
       addSuperEllipsoid(
         mesh,
@@ -255,7 +257,7 @@ export function buildCabin(mesh, spec, cab, body) {
         0.095,
         0.064 * mirrorScale,
         0.058,
-        cab.mk || paint,
+        cab.mirrorPaint || paint,
         byDetail(12, 8),
         byDetail(6, 4),
         0.55,
@@ -278,14 +280,14 @@ export function buildCabin(mesh, spec, cab, body) {
       }
     }
   }
-  body.ws = windshield;
-  body.rw = rearScreen;
-  body.sd = sidePoint;
+  body.windshield = windshield;
+  body.rearScreen = rearScreen;
+  body.cabinSidePoint = sidePoint;
   body.rail = roofRail;
   body.pan = addWindow;
-  body.G = glassMaterial;
-  body.tz = alongForZ;
-  body.ctr = cabinCenter;
+  body.glassMaterial = glassMaterial;
+  body.alongForZ = alongForZ;
+  body.cabinCenter = cabinCenter;
   body.roofY = (z) => {
     const along = clamp((roofFront[0] - z) / (roofFront[0] - roofRear[0]), 0, 1);
     return roofRail(along)[1] + roofDrop + roofCrown * sqrt(4 * along * (1 - along));

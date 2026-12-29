@@ -75,7 +75,7 @@ export function addTelevisionTower(mesh) {
       15,
       towerRed,
       {
-        n: 10,
+        segments: 10,
       },
     )
     .round(0, 0, 31);

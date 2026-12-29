@@ -30,7 +30,7 @@ export function buildTile(tile) {
   const row = (tile / TILE_COLUMNS) | 0;
   const originX = CITY_MIN_X + column * TILE_SIZE;
   const originY = CITY_MIN_Y + row * TILE_SIZE;
-  const buildings = workerCityState.workerCity.B;
+  const buildings = workerCityState.workerCity.buildings;
   const transfers = [];
   const wallData = new PooledArray(Float64Array, 32768);
   const mesh = new TileMeshBuilder();
@@ -38,9 +38,9 @@ export function buildTile(tile) {
   const dormerList = [];
   const roadSegments = roadSegmentsAt(tile);
   const context = outbuildingContext(tile);
-  mesh.W = wallData;
+  mesh.wallData = wallData;
   buildingsState.roofCapture = workerCityState.workerCity.cap ? [] : null;
-  const firstBuilding = buildings.t0[tile];
+  const firstBuilding = buildings.firstInTile[tile];
   const topY = addBuildings({
     tile,
     originX,
@@ -57,8 +57,8 @@ export function buildTile(tile) {
   const { wallCount, walls, cornices } = packWalls(wallData, transfers);
   const landMesh = new TileMeshBuilder();
   const groundMesh = new TileMeshBuilder();
-  const ponds = workerCityState.workerCity.W.get(tile) || [];
-  const pondPaths = ponds.map((pond) => toClipperPath(pond.p, originX, originY));
+  const ponds = workerCityState.workerCity.waterByTile.get(tile) || [];
+  const pondPaths = ponds.map((pond) => toClipperPath(pond.outline, originX, originY));
   addLand(ponds, pondPaths, landMesh);
 
   const fenceSegments = [];
@@ -68,19 +68,22 @@ export function buildTile(tile) {
   addEmbankments({ ponds, originX, originY, groundMesh, tile, parapetSegments, stairSpots });
   if (overlapsSummerGarden(originX, originY, TILE_SIZE)) {
     buildGardenHedges(groundMesh, addBox, {
-      ox: originX,
-      oy: originY,
-      TILE: TILE_SIZE,
+      originX,
+      originY,
+      tileSize: TILE_SIZE,
     });
   }
   buildRailwayBridge(groundMesh, addBox, {
-    ox: originX,
-    oy: originY,
-    TILE: TILE_SIZE,
+    originX,
+    originY,
+    tileSize: TILE_SIZE,
     wet: (x, y) => isInPond(Math.floor((x - CITY_MIN_X) / TILE_SIZE) + Math.floor((y - CITY_MIN_Y) / TILE_SIZE) * TILE_COLUMNS, x, y),
   });
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
-    if ((road.br || road.z) && !SKIPPED_BRIDGES.has(workerCityState.workerCity.nameSkip && workerCityState.workerCity.nameSkip[road.nm])) {
+    if (
+      (road.isBridge || road.z) &&
+      !SKIPPED_BRIDGES.has(workerCityState.workerCity.nameSkip && workerCityState.workerCity.nameSkip[road.nameIndex])
+    ) {
       addRoad(groundMesh, road, originX, originY, tile);
     }
   }
@@ -105,9 +108,9 @@ export function buildTile(tile) {
   const stairArray = new Float32Array(stairSpots);
   const fenceArray = new Float32Array(fenceSegments);
   transfers.push(fenceArray.buffer, lampArray.buffer, parapetArray.buffer, stairArray.buffer);
-  const buildingEnd = mesh.I.length;
+  const buildingEnd = mesh.indices.length;
   mesh.join(groundMesh);
-  const totalEnd = mesh.I.length;
+  const totalEnd = mesh.indices.length;
   const [groundEnd, largeEnd, mediumEnd, smallEnd, coarseEnd] = sortTrianglesBySize(mesh, buildingEnd, totalEnd);
   const land = landMesh.out(transfers);
   if (land) {
@@ -118,32 +121,32 @@ export function buildTile(tile) {
   buildingsState.roofCapture = null;
   return [
     {
-      t: tile,
+      tileIndex: tile,
       kind: 0,
-      ox: originX,
-      oy: originY,
+      originX,
+      originY,
       top: topY,
       walls,
       corn: cornices,
-      nW: wallCount,
-      nr: buildingEnd,
-      nl: totalEnd,
-      n0: groundEnd,
-      ns: largeEnd,
-      nt: mediumEnd,
-      nw: smallEnd,
-      ne: coarseEnd,
-      cp: roofCaps,
+      wallCount,
+      roofIndexCount: buildingEnd,
+      fullRangeEnd: totalEnd,
+      roofIndexStart: groundEnd,
+      startWithoutTiny: largeEnd,
+      startWithoutSmall: mediumEnd,
+      startWithoutMedium: smallEnd,
+      compactRangeStart: coarseEnd,
+      roofCapRange: roofCaps,
       roof: mesh.out(transfers),
       land,
-      img: maskImage,
+      groundImage: maskImage,
       trees: treeArray,
-      ch: roofItemArray,
-      top_: dormerArray,
+      chimneys: roofItemArray,
+      dormersAndAntennas: dormerArray,
       lamps: lampArray,
-      par: parapetArray,
-      sta: stairArray,
-      fen: fenceArray,
+      parapets: parapetArray,
+      waterStairs: stairArray,
+      fences: fenceArray,
     },
     transfers,
   ];

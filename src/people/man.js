@@ -1,8 +1,8 @@
-export const isChild = (man) => man.kid || man.h < 0.8 || (man.pk && man.pk.h < 0.8);
+export const isChild = (man) => man.kid || man.heightScale < 0.8 || (man.appearance && man.appearance.heightScale < 0.8);
 
 /** Куда человек может ступить: не в дом и не в воду. */
 export const createFooting = (game) => {
-  const canStand = (x, y) => !game.inB(x, y) && game.ground(x, y, 1) !== null;
+  const canStand = (x, y) => !game.isInsideBuilding(x, y) && game.ground(x, y, 1) !== null;
   return {
     canStand,
     shift(man, dx, dy) {

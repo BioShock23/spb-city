@@ -72,14 +72,14 @@ export function slideAlongShore(hull, dt, sideways) {
   const [shoreX, shoreY] = sumDirectionsToWater(hull);
   const shoreLength = vectorLength(shoreX, shoreY);
   if (shoreLength > 0.001) {
-    const smoothing = player.side && player.wn ? Math.exp(-dt * 9) : 0;
-    let normalX = lerp(shoreX / shoreLength, player.wn?.[0] || 0, smoothing);
-    let normalY = lerp(shoreY / shoreLength, player.wn?.[1] || 0, smoothing);
+    const smoothing = player.side && player.shoreNormal ? Math.exp(-dt * 9) : 0;
+    let normalX = lerp(shoreX / shoreLength, player.shoreNormal?.[0] || 0, smoothing);
+    let normalY = lerp(shoreY / shoreLength, player.shoreNormal?.[1] || 0, smoothing);
     {
       const normalLength = vectorLength(normalX, normalY) || 1;
       normalX /= normalLength;
       normalY /= normalLength;
-      player.wn = [normalX, normalY];
+      player.shoreNormal = [normalX, normalY];
     }
     {
       const intoShore = (hull.x - player.x) * normalX + (hull.y - player.y) * normalY;

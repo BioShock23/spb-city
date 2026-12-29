@@ -3,7 +3,7 @@ import { iceCoverAt } from '../../water/waves.js';
 export const playerIceAt = (x, y) => (iceCoverAt ? iceCoverAt(x, y) : 1);
 
 /** где вода встала и держит человека */
-export function createIceCover({ cur: getConditions, wl: getWaterLevel }) {
+export function createIceCover({ getConditions, waterLevel: getWaterLevel }) {
   const isFrozen = () => getConditions().win > 0.5 && getWaterLevel() < -1;
   const isOnIceAt = (x, y) => isFrozen() && playerIceAt(x, y) > 0.45;
   return { isFrozen, isOnIceAt };

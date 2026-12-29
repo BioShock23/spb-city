@@ -26,7 +26,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Шкаф застрял в парадной»: шкаф стал тамбуром */
 export const stuckWardrobeGag = {
   id: 'shkaf',
-  t: 'Шкаф застрял в парадной',
+  title: 'Шкаф застрял в парадной',
   words: 'шкаф грузчики парадная дверь переезд лифт',
   x: -3532.26,
   y: -10634.32,
@@ -34,7 +34,7 @@ export const stuckWardrobeGag = {
   clear: 7,
   near: 30,
   r: 28,
-  cam: [-0.8, 8.6, 0, -1, 2],
+  cameraView: [-0.8, 8.6, 0, -1, 2],
   note: 'Заносили на один вечер. Теперь это тамбур: две створки, вешалка и зеркало',
   build(stage) {
     const wallStone = linearColor('#b9b4a8');
@@ -70,8 +70,8 @@ export const stuckWardrobeGag = {
       `\u041F\u0430\u0440\u0430\u0434\u043D\u0430\u044F 4
 \u043A\u0432. 109\u2013144`,
       {
-        bg: '#20427a',
-        fg: '#fff',
+        background: '#20427a',
+        textColor: '#fff',
       },
     );
     addSignPanel(
@@ -87,8 +87,8 @@ export const stuckWardrobeGag = {
 \u0417\u0410\u041A\u0420\u042B\u0412\u0410\u0422\u042C
 \u0417\u0410 \u0421\u041E\u0411\u041E\u0419!`,
       {
-        bg: '#fff',
-        fg: '#c4121a',
+        background: '#fff',
+        textColor: '#c4121a',
       },
     );
     stage.solid(-1.6, doorwayZ, 1);
@@ -156,14 +156,14 @@ export const stuckWardrobeGag = {
         hat: 'cap',
         hatc: '#c4291f',
         fat,
-        h: 1.84,
+        height: 1.84,
         beard: i,
         solid: false,
       }),
     );
     const granny = stage.man({
-      f: 1,
-      h: 1.54,
+      isFemale: 1,
+      height: 1.54,
       top: '#7a5a8a',
       coat: 2,
       hat: 'hood',
@@ -171,7 +171,7 @@ export const stuckWardrobeGag = {
       solid: false,
     });
     const skier = stage.man({
-      gR: 1,
+      rightHandPose: 1,
       top: '#5a3a22',
       coat: 1,
       pants: '#22242c',
@@ -302,13 +302,13 @@ export const stuckWardrobeGag = {
           if (clock < 6.2) {
             placeMan(mover, moverX, moverZ, lerpHeading(side * 110, side * 165, push), 0).pose({
               ...makeWalkPose(isStepping ? clock * 2.4 : 0, isStepping ? 0.9 : 0.05),
-              tor: [8 + 18 * push, 0, 0],
+              torso: [8 + 18 * push, 0, 0],
               ...bothHands({
                 root: 1,
-                g: [-0.21, 1.26, lerp(0.34, 0.5, push)],
-                f: [0.05, 1, 0.15],
-                n: [0.05, -0.1, 1],
-                e: [-0.9, -0.7, -0.2],
+                handPoint: [-0.21, 1.26, lerp(0.34, 0.5, push)],
+                fingerDirection: [0.05, 1, 0.15],
+                palmNormal: [0.05, -0.1, 1],
+                elbowDirection: [-0.9, -0.7, -0.2],
                 w: clampUnit(push * 3),
               }),
             });
@@ -325,8 +325,8 @@ export const stuckWardrobeGag = {
               clock > 22 && i == 0
                 ? {
                     ...relaxPose,
-                    iR: handPoses.CHIN,
-                    iL: handPoses.CRL,
+                    rightGrip: handPoses.handOnChin,
+                    leftGrip: handPoses.crossedArmLeft,
                     head: [0, -20, 0],
                   }
                 : {
@@ -350,12 +350,12 @@ export const stuckWardrobeGag = {
             ],
             {
               ...relaxPose,
-              iL: trolleyGrip,
+              leftGrip: trolleyGrip,
               ...(clock > 7.6 && clock < 9.2
                 ? {
-                    iR: {
-                      ...handPoses.STOP,
-                      g: [-0.12, 1.32, 0.5],
+                    rightGrip: {
+                      ...handPoses.stopHand,
+                      handPoint: [-0.12, 1.32, 0.5],
                       w: rampUpDown(clock, 7.6, 8.2, 8.8, 9.2),
                     },
                   }
@@ -365,7 +365,7 @@ export const stuckWardrobeGag = {
               y: 0,
               carry: {
                 ...relaxPose,
-                iL: trolleyGrip,
+                leftGrip: trolleyGrip,
               },
             },
           );
@@ -395,12 +395,12 @@ export const stuckWardrobeGag = {
             ],
             {
               ...relaxPose,
-              iR: skiGrip,
+              rightGrip: skiGrip,
             },
             {
               carry: {
                 ...relaxPose,
-                iR: skiGrip,
+                rightGrip: skiGrip,
               },
             },
           );

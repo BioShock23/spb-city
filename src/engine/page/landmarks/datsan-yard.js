@@ -16,7 +16,7 @@ export const strelnaClearings = [
   [-14300, -9525, 13],
 ];
 
-export const { PI: PI, cos: cos, sin: sin, hypot: hypot, atan2: atan2, round: round, max: max, min: min, floor } = Math;
+export const { PI, cos, sin, hypot, atan2, round, max, min, floor } = Math;
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
@@ -27,9 +27,10 @@ const placeAlongSegment = (builder, start, end) => {
 
 export const buildLatticePanel = (builder, leftX, rightX, baseY, z, height, patternIndex = 0, color = [22, 24, 24]) => {
   const patternCode = patternIndex * 64 + round(height * 20);
-  const panelVertex = (x, localY, normalZ) => builder.v(x, baseY + localY, z, 0, 0, normalZ, 10, color, x - leftX, localY, patternCode);
-  builder.q(panelVertex(leftX, 0, 1), panelVertex(rightX, 0, 1), panelVertex(rightX, height, 1), panelVertex(leftX, height, 1));
-  builder.q(panelVertex(rightX, 0, -1), panelVertex(leftX, 0, -1), panelVertex(leftX, height, -1), panelVertex(rightX, height, -1));
+  const panelVertex = (x, localY, normalZ) =>
+    builder.addVertex(x, baseY + localY, z, 0, 0, normalZ, 10, color, x - leftX, localY, patternCode);
+  builder.addQuad(panelVertex(leftX, 0, 1), panelVertex(rightX, 0, 1), panelVertex(rightX, height, 1), panelVertex(leftX, height, 1));
+  builder.addQuad(panelVertex(rightX, 0, -1), panelVertex(leftX, 0, -1), panelVertex(leftX, height, -1), panelVertex(rightX, height, -1));
 };
 
 const gold = [226, 168, 62];
@@ -78,11 +79,11 @@ export function* buildDatsanYard(builder) {
       .box(centerX, 1.74, 0, wallLength, 0.3, 0.32, 15, brickColor)
       .box(centerX, 2.04, 0, wallLength, 0.07, 0.42, 15, roofColor);
     for (const side of [1, -1]) {
-      const stripeVertex = (x, y) => builder.v(x, y, side * 0.166, 0, 0, side, 15, blueColor, x, y);
+      const stripeVertex = (x, y) => builder.addVertex(x, y, side * 0.166, 0, 0, side, 15, blueColor, x, y);
       if (side > 0) {
-        builder.q(stripeVertex(startX, 1.76), stripeVertex(endX, 1.76), stripeVertex(endX, 1.83), stripeVertex(startX, 1.83));
+        builder.addQuad(stripeVertex(startX, 1.76), stripeVertex(endX, 1.76), stripeVertex(endX, 1.83), stripeVertex(startX, 1.83));
       } else {
-        builder.q(stripeVertex(endX, 1.76), stripeVertex(startX, 1.76), stripeVertex(startX, 1.83), stripeVertex(endX, 1.83));
+        builder.addQuad(stripeVertex(endX, 1.76), stripeVertex(startX, 1.76), stripeVertex(startX, 1.83), stripeVertex(endX, 1.83));
       }
     }
     for (let i = 0; i <= sectionCount; i++) {
@@ -159,9 +160,9 @@ export function* buildDatsanYard(builder) {
         17,
         gold,
         {
-          n: 4,
+          segments: 4,
           sub: 1,
-          ax: [1, 0, 0],
+          referenceAxis: [1, 0, 0],
         },
       );
     }
@@ -247,7 +248,7 @@ export function* buildDatsanYard(builder) {
           15,
           gold,
           {
-            n: 10,
+            segments: 10,
           },
         )
         .lathe(
@@ -261,7 +262,7 @@ export function* buildDatsanYard(builder) {
           15,
           [182, 22, 30],
           {
-            n: 10,
+            segments: 10,
           },
         )
         .lathe(
@@ -278,7 +279,7 @@ export function* buildDatsanYard(builder) {
           15,
           gold,
           {
-            n: 10,
+            segments: 10,
           },
         );
       for (const side of [1, -1]) {

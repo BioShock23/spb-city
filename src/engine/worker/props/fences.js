@@ -85,7 +85,7 @@ export function buildFences(builder, originX, originY, tileSize, colliderSegment
       const frontNormal = [dirY, 0, dirX];
       const backNormal = [-dirY, 0, -dirX];
       const baseHeight = plinthHeight || 0.05;
-      const panelVertex = (x, y, z, normal, u, v) => builder.v(x, z, -y, 10, ...normal, ...color, u, v, packedPattern);
+      const panelVertex = (x, y, z, normal, u, v) => builder.addVertex(x, z, -y, 10, ...normal, ...color, u, v, packedPattern);
       const frontCorners = [
         panelVertex(startX, startY, baseHeight, frontNormal, startRun, 0),
         panelVertex(endX, endY, baseHeight, frontNormal, runLength, 0),
@@ -117,7 +117,7 @@ export function buildFences(builder, originX, originY, tileSize, colliderSegment
           const edgeY = toCorner[1] - fromCorner[1];
           const edgeLength = vectorLength(edgeX, edgeY);
           const sideNormal = [edgeY / edgeLength, 0, edgeX / edgeLength];
-          const sideVertex = (corner, z, u) => builder.v(corner[0], z, -corner[1], material, ...sideNormal, ...postColor, u, z);
+          const sideVertex = (corner, z, u) => builder.addVertex(corner[0], z, -corner[1], material, ...sideNormal, ...postColor, u, z);
           builder.quad(
             sideVertex(fromCorner, bottom, 0),
             sideVertex(toCorner, bottom, edgeLength),
@@ -125,7 +125,7 @@ export function buildFences(builder, originX, originY, tileSize, colliderSegment
             sideVertex(fromCorner, topZ, 0),
           );
         }
-        const capVertex = (corner) => builder.v(corner[0], topZ, -corner[1], material, 0, 1, 0, ...postColor, corner[0], corner[1]);
+        const capVertex = (corner) => builder.addVertex(corner[0], topZ, -corner[1], material, 0, 1, 0, ...postColor, corner[0], corner[1]);
         builder.quad(...corners.map(capVertex));
       };
       if (plinthHeight) {

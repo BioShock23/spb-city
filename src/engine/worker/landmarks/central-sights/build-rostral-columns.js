@@ -8,7 +8,7 @@ export function buildRostralColumns(builder) {
     [-496.3, 451.6],
     [-600.5, 626.2],
   ]) {
-    const firstVertex = builder.n;
+    const firstVertex = builder.vertexCount;
     builder.at(x, y, 31);
     const graniteColor = [166, 156, 146];
     builder
@@ -32,7 +32,7 @@ export function buildRostralColumns(builder) {
         15,
         brickColor,
         {
-          n: 24,
+          segments: 24,
         },
       )
       .box(0, 27, 0, 4.8, 0.5, 4.8, 15, bronzeColor)
@@ -60,7 +60,7 @@ export function buildRostralColumns(builder) {
       23,
       bronzeColor,
       {
-        n: 16,
+        segments: 16,
       },
     );
     const addRostraPair = (y2, turn, scale) => {
@@ -102,9 +102,9 @@ export function buildRostralColumns(builder) {
         .bar(-1.3, 3.3, 5.9, -1.45, 9.2, 5.7, 0.07, 23, bronzeColor);
     }
     builder.at(x, y, 31).solid(0, 0, 13, 13);
-    for (let i = firstVertex; i < builder.n; i++) {
-      if (builder.P[i * 4 + 1] > 6) {
-        builder.K[i * 4 + 3] = 236;
+    for (let i = firstVertex; i < builder.vertexCount; i++) {
+      if (builder.positions[i * 4 + 1] > 6) {
+        builder.colors[i * 4 + 3] = 236;
       }
     }
     for (let k = 0; k < 4; k++) {
@@ -116,9 +116,9 @@ export function buildRostralColumns(builder) {
         [1, 0],
         [1, 1],
         [-1, 1],
-      ].map(([sx, sy]) => builder.v(sx * dx, 31.2 + sy * 6.4, sx * dz, dz, 0.3, -dx, 32, [255, 160, 60], sx, sy));
-      builder.q(...quad);
-      builder.q(quad[1], quad[0], quad[3], quad[2]);
+      ].map(([sx, sy]) => builder.addVertex(sx * dx, 31.2 + sy * 6.4, sx * dz, dz, 0.3, -dx, 32, [255, 160, 60], sx, sy));
+      builder.addQuad(...quad);
+      builder.addQuad(quad[1], quad[0], quad[3], quad[2]);
     }
   }
   return builder;

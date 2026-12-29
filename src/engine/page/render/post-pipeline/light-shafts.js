@@ -18,8 +18,8 @@ export function createShaftsPass({
     const isUnderground = frameParams.sub;
     effects.useShafts = frame.isHalfFloat && !isUnderground && gs.shafts > 0 && !!frameParams.shOn && gs.haze > 0;
     if (effects.useShafts) {
-      const shaftMaterial = programs.sh();
-      const shaftBlur = programs.shb();
+      const shaftMaterial = programs.lightShafts();
+      const shaftBlur = programs.lightShaftsBlur();
       effects.useShafts = isCompiled(shaftMaterial) & isCompiled(shaftBlur);
       if (effects.useShafts) {
         if (!targets.shaft) {
@@ -49,12 +49,12 @@ export function createShaftsPass({
         uniforms.uSz.value.set(
           targets.shaft.width,
           targets.shaft.height,
-          frameParams.shK * 0.6 * shaftBoost * gs.haze * (1 - frameParams.night),
+          frameParams.shaftStrength * 0.6 * shaftBoost * gs.haze * (1 - frameParams.night),
           0,
         );
         uniforms.uSS.value
           .copy(sharedUniforms.uSunC.value)
-          .multiplyScalar(frameParams.shK * shaftBoost * gs.haze * Math.min(1, (3 / sharedUniforms.uSunC.value.x) ** 1.6));
+          .multiplyScalar(frameParams.shaftStrength * shaftBoost * gs.haze * Math.min(1, (3 / sharedUniforms.uSunC.value.x) ** 1.6));
         uniforms.uSN.value.set(1, 0.62, 0.32).multiplyScalar(0.04 * frameParams.night * shaftBoost * gs.haze * frameParams.lampK);
       }
     }

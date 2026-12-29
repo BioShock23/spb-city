@@ -26,9 +26,9 @@ export const decodeGroundAreas = () => {
       points.push(x * 0.8, y * 0.8);
     }
     areas.push({
-      p: points,
-      k: (header >> 1) & 1,
-      h: header & 1,
+      outline: points,
+      layer: (header >> 1) & 1,
+      isHole: header & 1,
     });
   }
   return areas;
@@ -75,7 +75,7 @@ function addKirovskyZavodPavilion(mesh) {
         15,
         columnGreen,
         {
-          n: 16,
+          segments: 16,
         },
       )
       .solid(columnX, -0.4, 1.2, 1.2);
@@ -106,7 +106,7 @@ function addKirovskyZavodPavilion(mesh) {
         15,
         columnGreen,
         {
-          n: 4,
+          segments: 4,
         },
       )
       .solid(pylonX, -3, 1.7, 1.7);
@@ -148,7 +148,7 @@ function addVasilievskyColonnade(mesh) {
       15,
       whiteColor,
       {
-        n: 14,
+        segments: 14,
       },
     );
     if (i < 7) {
@@ -245,9 +245,9 @@ function addLavraTowers(mesh) {
           3,
           [168, 84, 80],
           {
-            n: 4,
+            segments: 4,
             flat: 1,
-            a0: Math.PI / 4,
+            startAngle: Math.PI / 4,
           },
         );
       topY += 5.6;
@@ -270,7 +270,7 @@ function addLavraTowers(mesh) {
         15,
         wallColor,
         {
-          n: 8,
+          segments: 8,
           hard: 1,
         },
       )
@@ -285,7 +285,7 @@ function addLavraTowers(mesh) {
         15,
         whiteColor,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .lathe(
@@ -300,7 +300,7 @@ function addLavraTowers(mesh) {
         15,
         whiteColor,
         {
-          n: 8,
+          segments: 8,
         },
       );
     for (let i = 0; i < 8; i++) {
@@ -353,7 +353,7 @@ function addLavraTowers(mesh) {
     topY += drumHeight;
     mesh
       .dome(0, topY, 0, radius * 1.05, radius * 0.95, 3, [72, 72, 76], {
-        n: 16,
+        segments: 16,
       })
       .lathe(
         0,
@@ -368,7 +368,7 @@ function addLavraTowers(mesh) {
         15,
         whiteColor,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .onion(0, topY + radius * 1.85, 0, radius * 0.4, radius * 1.15, 11, [255, 190, 70]);
@@ -380,9 +380,9 @@ function addIcePalace(mesh) {
   const metalColor = [182, 188, 192];
   const glassColor = [40, 52, 62];
   const ovalOptions = {
-    n: 72,
-    sx: 1.56,
-    sz: 1.02,
+    segments: 72,
+    scaleX: 1.56,
+    scaleZ: 1.02,
   };
   mesh
     .at(8481, -1949, -26.1)
@@ -494,7 +494,7 @@ function addFountainBasins(mesh) {
   const stoneColor = [156, 148, 140];
   const waterColor = [96, 122, 134];
   for (const fountain of getFountains()) {
-    const { x, y, r: radius, p: outline } = fountain;
+    const { x, y, r: radius, outline } = fountain;
     if (!outline) {
       mesh
         .at(x, y)
@@ -512,7 +512,7 @@ function addFountainBasins(mesh) {
           16,
           stoneColor,
           {
-            n: radius > 4 ? 28 : 18,
+            segments: radius > 4 ? 28 : 18,
           },
         )
         .lathe(
@@ -526,7 +526,7 @@ function addFountainBasins(mesh) {
           18,
           waterColor,
           {
-            n: radius > 4 ? 28 : 18,
+            segments: radius > 4 ? 28 : 18,
           },
         )
         .lathe(
@@ -542,17 +542,17 @@ function addFountainBasins(mesh) {
           16,
           stoneColor,
           {
-            n: 10,
+            segments: 10,
           },
         )
         .solid(0, 0, radius * 1.6, radius * 1.6);
       continue;
     }
     const cornerCount = outline.length;
-    const centerVertex = (mesh.at(x, y), mesh.v(0, 0.42, 0, 0, 1, 0, 18, waterColor, 0, 0));
-    const ringVertices = outline.map(([px, py]) => mesh.v(px, 0.42, -py, 0, 1, 0, 18, waterColor, px, py));
+    const centerVertex = (mesh.at(x, y), mesh.addVertex(0, 0.42, 0, 0, 1, 0, 18, waterColor, 0, 0));
+    const ringVertices = outline.map(([px, py]) => mesh.addVertex(px, 0.42, -py, 0, 1, 0, 18, waterColor, px, py));
     for (let i = 0; i < cornerCount; i++) {
-      mesh.I.push(centerVertex, ringVertices[i], ringVertices[(i + 1) % cornerCount]);
+      mesh.indices.push(centerVertex, ringVertices[i], ringVertices[(i + 1) % cornerCount]);
     }
     for (let i = 0; i < cornerCount; i++) {
       const [ax, ay] = outline[i];
@@ -561,7 +561,7 @@ function addFountainBasins(mesh) {
       mesh
         .at(x + (ax + bx) / 2, y + (ay + by) / 2, Math.atan2(by - ay, bx - ax) * 57.29578)
         .box(0, 0, 0, edgeLength + 0.4, 0.55, 0.42, 16, stoneColor);
-      mesh.sol.push([x + ax, y + ay, x + bx, y + by]);
+      mesh.solids.push([x + ax, y + ay, x + bx, y + by]);
     }
   }
 }
@@ -655,7 +655,7 @@ function addWesternDiameterDetails(mesh, sections) {
 const createDiscardingMesh = () => {
   const mesh = new MeshBuilder();
   mesh.at = (...args) => {
-    mesh.n = 0;
+    mesh.vertexCount = 0;
     return MeshBuilder.prototype.at.apply(mesh, args);
   };
   return mesh;

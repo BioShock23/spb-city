@@ -29,8 +29,8 @@ export const showToast = (message, duration = 2600) => {
   const toastElement = queryElement('#toast');
   toastElement.textContent = message;
   toastElement.classList.add('on');
-  clearTimeout(showToast.t);
-  showToast.t = setTimeout(() => toastElement.classList.remove('on'), duration);
+  clearTimeout(showToast.hideTimer);
+  showToast.hideTimer = setTimeout(() => toastElement.classList.remove('on'), duration);
 };
 
 /** подсвечивает кнопки режима, времени, погоды и меняет подсказку */
@@ -41,7 +41,7 @@ export function updateHud() {
   boatButton.hidden = isIceSeason && placementState.playerMode != 'boat';
   qualityLevelState.graphicsPanel?.sync();
   qualityLevelState.graphicsPanel?.caps([
-    ['mt', timeOfDayPresets[dayStateState.timeOfDayKey].n, 0],
+    ['mt', timeOfDayPresets[dayStateState.timeOfDayKey].title, 0],
     [
       'mw',
       floodState.isFlooding ? 'Наводнение' : weatherKinds.find((weatherKind) => weatherKind[0] == weather.now)?.[1] || 'Погода',
@@ -157,7 +157,7 @@ export function updatePlaceNote() {
   }
   let placeName = '';
   let nearestDistance = 1000000000;
-  if (placementState.playerMode != 'intro' && placementState.playerMode != 'sub' && player.y3 < 60) {
+  if (placementState.playerMode != 'intro' && placementState.playerMode != 'sub' && player.eyeHeight < 60) {
     for (const viewpoint of VIEWPOINTS) {
       const distance = vectorLength(viewpoint[1] - player.x, viewpoint[2] - player.y);
       const noticeRadius =
@@ -187,4 +187,4 @@ export function updatePlaceNote() {
   }
 }
 
-export const findScene = (id) => hudState.placeScenes.L.find((place) => place.d.id == id);
+export const findScene = (id) => hudState.placeScenes.entries.find((place) => place.description.id == id);

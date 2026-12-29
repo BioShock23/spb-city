@@ -8,16 +8,16 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 /** заборы строек вокруг ближайшего дома */
 export function addSiteFences({ solids, originX, originY, segments, tile, first, buildings }) {
   buildSiteFences(solids, addBox, {
-    ox: originX,
-    oy: originY,
-    TILE: TILE_SIZE,
+    originX,
+    originY,
+    tileSize: TILE_SIZE,
     road: (x, y) => nearestRoad(segments, x, y, 0.2),
-    busy: (x, y, radius) => buildingHits.sq(tile, x, y, radius),
+    busy: (x, y, radius) => buildingHits.hitsSquare(tile, x, y, radius),
     find: (x, y) => {
       let found = null;
       let nearest = 12;
-      for (let buildingIndex = first; first >= 0 && buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
-        if (buildings.mh[buildingIndex] > 9) {
+      for (let buildingIndex = first; first >= 0 && buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
+        if (buildings.baseHeightQuarters[buildingIndex] > 9) {
           continue;
         }
         const outline = buildingRings(buildingIndex)[0];
@@ -31,8 +31,8 @@ export function addSiteFences({ solids, originX, originY, segments, tile, first,
         if (distance < nearest) {
           nearest = distance;
           found = {
-            p: outline,
-            h: buildings.h[buildingIndex] / 4,
+            outline,
+            height: buildings.heightQuarters[buildingIndex] / 4,
           };
         }
       }

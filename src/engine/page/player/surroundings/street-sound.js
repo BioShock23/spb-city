@@ -6,21 +6,21 @@ import { boatModeState } from '../boat-mode.js';
 import { flyVelocity, placementState, player } from '../placement.js';
 import { soundPan } from './sound-pan.js';
 
-/** четыре ближайшие машины ближе 70 метров: d расстояние, v скорость, p сторона */
+/** четыре ближайшие машины ближе 70 метров */
 const findNearCars = () => {
   const nearCars = movingCars
     .filter((car) => Math.abs(car.x - player.x) < 70 && Math.abs(car.y - player.y) < 70)
     .map((car) => ({
-      d: vectorLength(car.x - player.x, car.y - player.y),
-      v: car.v,
+      distance: vectorLength(car.x - player.x, car.y - player.y),
+      speed: car.speed,
       x: car.x,
       y: car.y,
     }))
-    .filter((nearCar) => nearCar.d < 70)
-    .sort((carA, carB) => carA.d - carB.d)
+    .filter((nearCar) => nearCar.distance < 70)
+    .sort((carA, carB) => carA.distance - carB.distance)
     .slice(0, 4);
   for (const nearCar of nearCars) {
-    nearCar.p = soundPan(nearCar.x, nearCar.y);
+    nearCar.pan = soundPan(nearCar.x, nearCar.y);
   }
   return nearCars;
 };
@@ -28,10 +28,10 @@ const findNearCars = () => {
 /** передаёт звуку города всё, что слышно игроку на улице */
 export function updateStreetSound(citySound, soundLevels, dt) {
   const nearCars = findNearCars();
-  const nearestTram = streetTrafficState.trams.filter((tram) => tram.sec).sort((tramA, tramB) => tramA.d - tramB.d)[0];
+  const nearestTram = streetTrafficState.trams.filter((tram) => tram.sections).sort((tramA, tramB) => tramA.distance - tramB.distance)[0];
   citySound.update(
     {
-      h: player.y3,
+      listenerHeight: player.eyeHeight,
       ...soundLevels,
       boat: placementState.playerMode == 'boat',
       speed:
@@ -42,15 +42,15 @@ export function updateStreetSound(citySound, soundLevels, dt) {
             : 0,
       cars: nearCars,
       tram:
-        nearestTram && nearestTram.d < 130
+        nearestTram && nearestTram.distance < 130
           ? {
-              d: nearestTram.in ? 7 : nearestTram.d,
-              v: nearestTram.v,
-              p: soundPan(nearestTram.x, nearestTram.y),
+              distance: nearestTram.in ? 7 : nearestTram.distance,
+              speed: nearestTram.speed,
+              pan: soundPan(nearestTram.x, nearestTram.y),
             }
           : null,
       winter: currentSky.win > 0.5,
-      rain: player.y3 < 400 ? weather.pour : 0,
+      rain: player.eyeHeight < 400 ? weather.pour : 0,
       night: currentSky.night > 0.5,
       noon: () => {
         citySound.cannon(vectorLength(player.x + 60, player.y - 1080));

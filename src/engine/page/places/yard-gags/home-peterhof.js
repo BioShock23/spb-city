@@ -18,7 +18,7 @@ import { handPoses } from '../../people/hand-poses.js';
 /** сценка «Петергоф дома»: прорыв трубы, Самсон во дворе */
 export const homePeterhofGag = {
   id: 'petergof',
-  t: 'Петергоф дома',
+  title: 'Петергоф дома',
   words: 'фонтан прорвало трубу самсон двор шезлонг авария',
   x: 9605,
   y: -2795,
@@ -28,7 +28,7 @@ export const homePeterhofGag = {
   clear: 14,
   r: 36,
   size: 34,
-  cam: [0, 11.5, 0, 0, 10],
+  cameraView: [0, 11.5, 0, 0, 10],
   note: 'Прорвало трубу. Аварийная обещала быть до вечера, соседи попросили не спешить',
   build(stage) {
     const waterBlue = linearColor('#bfe0ec', 0.12);
@@ -59,7 +59,7 @@ export const homePeterhofGag = {
           linearColor(i % 2 ? '#4b4c50' : '#5c5d61'),
         );
       }
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -73,7 +73,7 @@ export const homePeterhofGag = {
         linearColor('#7a4a30', 0.05),
         14,
       );
-      painter.cyl(
+      painter.cylinder(
         2.3,
         0,
         -1.5,
@@ -94,7 +94,7 @@ export const homePeterhofGag = {
       },
       (unused, i) =>
         createPropBone(stage, (painter) =>
-          painter.cyl(
+          painter.cylinder(
             0,
             -0.1,
             0,
@@ -121,7 +121,7 @@ export const homePeterhofGag = {
       hair: '#c98f1c',
       shoes: '#e0a92c',
       beard: 1,
-      h: 1.86,
+      height: 1.86,
       solid: false,
     });
     const crocodileBody = createPropBone(stage, (painter) => {
@@ -232,9 +232,9 @@ export const homePeterhofGag = {
         z: z + Math.cos((heading * Math.PI) / 180) * 0.02,
         a: heading,
         y: -0.1,
-        f: i != 1,
+        isFemale: i != 1,
         fat: i == 1 ? 0.9 : 0.2,
-        h: i ? 1.76 : 1.62,
+        height: i ? 1.76 : 1.62,
         top: i == 1 ? skinColor : ['#c4392a', 0, '#2f8f8a'][i],
         pants: i == 1 ? '#c4392a' : skinColor,
         sleeve: 0,
@@ -246,15 +246,15 @@ export const homePeterhofGag = {
         pose: {
           ...namedPoses.sit,
           tilt: -22,
-          lL: [92, 8],
-          lR: [92, 8],
-          kL: 10,
-          kR: 10,
+          leftLeg: [92, 8],
+          rightLeg: [92, 8],
+          leftKnee: 10,
+          rightKnee: 10,
         },
       });
     });
     const umbrella = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -331,7 +331,7 @@ export const homePeterhofGag = {
         z: -2.5,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -358,10 +358,10 @@ export const homePeterhofGag = {
     const getPressure = (time) =>
       time < 0 ? 1 : 1 - 0.93 * smoothStepPose(time, 9.2, 11) + 1 * smoothStepPose(time, 16, 17.2) - 0.07 * smoothStepPose(time, 16, 17.2);
     const behindHeadGrip = {
-      g: [-0.055, 1.67, -0.1],
-      f: [0.9, 0.15, -0.1],
-      n: [0.1, 0.15, 1],
-      e: [-1, 0.35, 0.25],
+      handPoint: [-0.055, 1.67, -0.1],
+      fingerDirection: [0.9, 0.15, -0.1],
+      palmNormal: [0.1, 0.15, 1],
+      elbowDirection: [-1, 0.35, 0.25],
     };
     return {
       tick(time) {
@@ -391,7 +391,7 @@ export const homePeterhofGag = {
             x: vx * age,
             y: height,
             z: vz * age,
-            s: [1.2, 1.2 + Math.abs(launchSpeed - 9.8 * age) * 0.09, 1.2],
+            scale: [1.2, 1.2 + Math.abs(launchSpeed - 9.8 * age) * 0.09, 1.2],
           });
         });
         splashes.forEach((splash, i) => {
@@ -411,20 +411,20 @@ export const homePeterhofGag = {
         const wobble = Math.sin(elapsed * 2.2);
         samson.pose({
           ...relaxPose,
-          lL: [30, 14],
-          lR: [-14, 12],
-          kL: 34,
-          kR: 14,
-          tor: [10, -18, 0],
-          aL: [92, 18 + 4 * wobble, 0],
-          aR: [78, 10 + 4 * wobble, 0],
-          eL: 42,
-          eR: 52,
+          leftLeg: [30, 14],
+          rightLeg: [-14, 12],
+          leftKnee: 34,
+          rightKnee: 14,
+          torso: [10, -18, 0],
+          leftArm: [92, 18 + 4 * wobble, 0],
+          rightArm: [78, 10 + 4 * wobble, 0],
+          leftElbow: 42,
+          rightElbow: 52,
           head: [4, 14, 0],
           ...(getPressure(clock) < 0.4
             ? {
                 head: [30, 0, 0],
-                tor: [24, 0, 0],
+                torso: [24, 0, 0],
               }
             : {}),
         });
@@ -444,26 +444,26 @@ export const homePeterhofGag = {
           sunbather.pose({
             ...namedPoses.sit,
             tilt: -22 + 14 * alarm,
-            lL: [92, 8],
-            lR: [92, 8],
-            kL: 10,
-            kR: 10,
+            leftLeg: [92, 8],
+            rightLeg: [92, 8],
+            leftKnee: 10,
+            rightKnee: 10,
             ...(alarm > 0.1
               ? {
-                  aL: [130, 30 + 14 * Math.sin(clock * 9 + i), 0],
-                  aR: [130, 30 - 14 * Math.sin(clock * 9 + i), 0],
-                  eL: 20,
-                  eR: 20,
+                  leftArm: [130, 30 + 14 * Math.sin(clock * 9 + i), 0],
+                  rightArm: [130, 30 - 14 * Math.sin(clock * 9 + i), 0],
+                  leftElbow: 20,
+                  rightElbow: 20,
                 }
               : {
-                  iL: mirrorGrip(behindHeadGrip),
-                  iR:
+                  leftGrip: mirrorGrip(behindHeadGrip),
+                  rightGrip:
                     i == 1
-                      ? handPoses.BELLY
+                      ? handPoses.handOnBelly
                       : i
                         ? {
-                            ...handPoses.VISOR,
-                            g: [-0.05, 1.76, 0.12],
+                            ...handPoses.shadeEyes,
+                            handPoint: [-0.05, 1.76, 0.12],
                           }
                         : behindHeadGrip,
                 }),
@@ -483,28 +483,28 @@ export const homePeterhofGag = {
           relaxPose,
         );
         if (clock >= 6.2 && clock < 24.5) {
-          const wheelLocal = handPoses.loc(plumber, [-2, 0.93, -2.5]);
+          const wheelLocal = handPoses.toManLocal(plumber, [-2, 0.93, -2.5]);
           const wheelTurn = 0.55 * Math.sin(clock * 6) * (getShowWindow(clock, 8.4, 11.4) + getShowWindow(clock, 15.4, 18));
-          const handRadius = 0.3 / plumber.h;
+          const handRadius = 0.3 / plumber.heightScale;
           const handOffset = [-handRadius * Math.cos(wheelTurn), handRadius * Math.sin(wheelTurn)];
           const wheelGrip = {
             root: 1,
-            f: [0.1, -0.35, 1],
-            n: [0, -1, -0.35],
-            e: [-1, -0.2, -0.3],
+            fingerDirection: [0.1, -0.35, 1],
+            palmNormal: [0, -1, -0.35],
+            elbowDirection: [-1, -0.2, -0.3],
           };
           plumber.pose({
             ...relaxPose,
-            tor: [24, 0, 0],
-            iR: {
+            torso: [24, 0, 0],
+            rightGrip: {
               ...wheelGrip,
-              g: [wheelLocal[0] + handOffset[0], wheelLocal[1], wheelLocal[2] + handOffset[1]],
+              handPoint: [wheelLocal[0] + handOffset[0], wheelLocal[1], wheelLocal[2] + handOffset[1]],
             },
-            iL: {
+            leftGrip: {
               ...wheelGrip,
-              f: [-0.1, -0.35, 1],
-              e: [1, -0.2, -0.3],
-              g: [wheelLocal[0] - handOffset[0], wheelLocal[1], wheelLocal[2] - handOffset[1]],
+              fingerDirection: [-0.1, -0.35, 1],
+              elbowDirection: [1, -0.2, -0.3],
+              handPoint: [wheelLocal[0] - handOffset[0], wheelLocal[1], wheelLocal[2] - handOffset[1]],
             },
             head: [-16, clock > 11.6 && clock < 15 ? 26 * Math.sin(clock * 2) : 0, 0],
           });

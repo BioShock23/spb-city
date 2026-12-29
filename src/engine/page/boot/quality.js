@@ -15,26 +15,26 @@ const saveCareState = (state) => {
 const qualityLevels = [
   {
     r: 1,
-    px: 1,
-    sh: 1024,
-    cr: 1,
-    lm: 1,
+    pixelBudgetScale: 1,
+    shadowMapSize: 1024,
+    crowdScale: 1,
+    landmarkDistanceScale: 1,
     wait: 0,
   },
   {
     r: 0.62,
-    px: 0.4,
-    sh: 512,
-    cr: 0.6,
-    lm: 0.7,
+    pixelBudgetScale: 0.4,
+    shadowMapSize: 512,
+    crowdScale: 0.6,
+    landmarkDistanceScale: 0.7,
     wait: 2,
   },
   {
     r: 0.45,
-    px: 0.27,
-    sh: 256,
-    cr: 0,
-    lm: 0.45,
+    pixelBudgetScale: 0.27,
+    shadowMapSize: 256,
+    crowdScale: 0,
+    landmarkDistanceScale: 0.45,
     wait: 2,
   },
 ];
@@ -50,9 +50,9 @@ export const quality = {
 
 const weakQualityCaps = {
   r: 0.8,
-  cr: 0.48,
-  px: 0.6,
-  lm: 0.7,
+  crowdScale: 0.48,
+  pixelBudgetScale: 0.6,
+  landmarkDistanceScale: 0.7,
 };
 
 const WEAK_MEMORY_MS = 2592000000;

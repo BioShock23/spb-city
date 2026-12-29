@@ -45,14 +45,14 @@ export const isNearPath = (tile, x, y, radius) => {
 export const liftLinesOntoBridges = (tile, roads, source = workerCityState.tramTracksByTile) => {
   const decks = [];
   for (const road of roads) {
-    if (road.z && (road.c <= 4 || road.tr) && road.c > 0) {
-      for (let i = 0, trackLift = road.tr || 0; i < road.p.length / 2 - 1; i++) {
+    if (road.z && (road.roadClass <= 4 || road.trackLift) && road.roadClass > 0) {
+      for (let i = 0, trackLift = road.trackLift || 0; i < road.points.length / 2 - 1; i++) {
         if (road.z[i] > 0.05 || road.z[i + 1] > 0.05) {
           decks.push([
-            road.p[i * 2],
-            road.p[i * 2 + 1],
-            road.p[i * 2 + 2] - road.p[i * 2],
-            road.p[i * 2 + 3] - road.p[i * 2 + 1],
+            road.points[i * 2],
+            road.points[i * 2 + 1],
+            road.points[i * 2 + 2] - road.points[i * 2],
+            road.points[i * 2 + 3] - road.points[i * 2 + 1],
             road.z[i] + trackLift,
             road.z[i + 1] + trackLift,
             road.w / 2 + 3,
@@ -127,7 +127,7 @@ const bridgeCeilingByTile = new Map();
 export const tileBridgeCeiling = (tile) => {
   if (cityEnabled) {
     const city = workerCityState.workerCity;
-    if (!('ceiling' in city)) city.ceiling = buildBridgeCeiling(city.R);
+    if (!('ceiling' in city)) city.ceiling = buildBridgeCeiling(city.roads);
     return city.ceiling;
   }
   if (!bridgeCeilingByTile.has(tile)) {
@@ -147,7 +147,7 @@ export function addRoad(mesh, road, originX, originY, tile) {
   const { nodeCount, nodes, roadLength } = createRoadNodes(road);
   const deck = describeRoadDeck(road, roadLength);
   const { outerHalf } = deck;
-  const bridgeCeiling = road.br && road.wat && road.c && !(road.hi > 2.7) ? tileBridgeCeiling(tile) : null;
+  const bridgeCeiling = road.isBridge && road.isOverWater && road.roadClass && !(road.peakHeight > 2.7) ? tileBridgeCeiling(tile) : null;
   const tileCenterX = CITY_MIN_X + ((tile % TILE_COLUMNS) + 0.5) * TILE_SIZE;
   const tileCenterY = CITY_MIN_Y + (((tile / TILE_COLUMNS) | 0) + 0.5) * TILE_SIZE;
   for (let i = 0; i < nodeCount - 1; i++) {
@@ -158,13 +158,13 @@ export function addRoad(mesh, road, originX, originY, tile) {
     if (
       Math.abs(midX - tileCenterX) > TILE_SIZE / 2 ||
       Math.abs(midY - tileCenterY) > TILE_SIZE / 2 ||
-      (!road.br && ((!startNode.z && !endNode.z) || ((!cityEnabled || deck.isFootway) && startNode.z < 0.31 && endNode.z < 0.31)))
+      (!road.isBridge && ((!startNode.z && !endNode.z) || ((!cityEnabled || deck.isFootway) && startNode.z < 0.31 && endNode.z < 0.31)))
     ) {
       continue;
     }
     const segment = createRoadSegment({ startNode, endNode, mesh, originX, bridgeCeiling, originY, outerHalf, road, tile });
 
-    if (cityEnabled && !road.br && startNode.z < .31 && endNode.z < .31) {
+    if (cityEnabled && !road.isBridge && startNode.z < .31 && endNode.z < .31) {
       segment.addStrip(startNode, endNode, -deck.halfWidth, deck.halfWidth, .05, 0, [70, 71, 74]);
       continue;
     }
@@ -187,13 +187,13 @@ export const makeJunctionTest = () => {
     }
     return slot;
   };
-  for (const road of workerCityState.workerCity.R) {
-    if (road.c == 6) {
+  for (const road of workerCityState.workerCity.roads) {
+    if (road.roadClass == 6) {
       continue;
     }
-    const nodeCount = road.p.length / 2;
+    const nodeCount = road.points.length / 2;
     for (let i = 0; i < nodeCount; i++) {
-      const key = pointKey(road.p[i * 2], road.p[i * 2 + 1]);
+      const key = pointKey(road.points[i * 2], road.points[i * 2 + 1]);
       const slot = slotOf(key);
       keys[slot] = key;
       counts[slot] = Math.min(9, counts[slot] + (i == 0 || i == nodeCount - 1 ? 1 : 2));

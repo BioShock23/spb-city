@@ -22,11 +22,11 @@ export function drawPeople(dt) {
   hooks.drawWorld(renderTools);
   walkersState.crowd.draw(
     hooks
-      .showCrowd(tramModeState.tramPassengers ? walkers.concat(tramModeState.tramPassengers.TP) : walkers)
+      .showCrowd(tramModeState.tramPassengers ? walkers.concat(tramModeState.tramPassengers.people) : walkers)
       .concat(
-        player.y3 < 70 && !hooks.battle ? updateSitters() : [],
+        player.eyeHeight < 70 && !hooks.battle ? updateSitters() : [],
         walkersState.crowd.plaza(dt, crowdFactor('man', currentSky) * gs.crowd, isPlazaSpotFree),
-        walkersState.crowd.ex,
+        walkersState.crowd.extraPeople,
       ),
     propGeometriesState.instanceOrigin,
   );

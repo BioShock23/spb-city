@@ -24,7 +24,7 @@ export function outlineRoads({ tramLines, originX, originY, roads }) {
     flushRun();
   }
   for (const road of roads) {
-    const pointCount = road.p.length / 2;
+    const pointCount = road.points.length / 2;
     let run = [];
     const flushRun = () => {
       if (run.length > 1) {
@@ -37,7 +37,7 @@ export function outlineRoads({ tramLines, originX, originY, roads }) {
     for (let i = 0; i < pointCount; i++) {
       maxHeight = Math.max(maxHeight, heightAt(i));
     }
-    const deckLimit = road.br ? (road.wat && maxHeight < 4 ? 9 : 0.6) : 1;
+    const deckLimit = road.isBridge ? (road.isOverWater && maxHeight < 4 ? 9 : 0.6) : 1;
     const addPoint = (x, y) =>
       run.push({
         X: Math.round((x - originX) * clipperScale),
@@ -46,8 +46,8 @@ export function outlineRoads({ tramLines, originX, originY, roads }) {
     const addCrossingPoint = (from, to) => {
       const ratio = (deckLimit - heightAt(from)) / (heightAt(to) - heightAt(from));
       addPoint(
-        road.p[from * 2] + (road.p[to * 2] - road.p[from * 2]) * ratio,
-        road.p[from * 2 + 1] + (road.p[to * 2 + 1] - road.p[from * 2 + 1]) * ratio,
+        road.points[from * 2] + (road.points[to * 2] - road.points[from * 2]) * ratio,
+        road.points[from * 2 + 1] + (road.points[to * 2 + 1] - road.points[from * 2 + 1]) * ratio,
       );
     };
     for (let i = 0; i < pointCount; i++) {
@@ -55,7 +55,7 @@ export function outlineRoads({ tramLines, originX, originY, roads }) {
         if (i && heightAt(i - 1) >= deckLimit && !run.length) {
           addCrossingPoint(i, i - 1);
         }
-        addPoint(road.p[i * 2], road.p[i * 2 + 1]);
+        addPoint(road.points[i * 2], road.points[i * 2 + 1]);
         if (i < pointCount - 1 && heightAt(i + 1) >= deckLimit) {
           addCrossingPoint(i, i + 1);
         }

@@ -10,14 +10,14 @@ export function addCircus(mesh) {
   const facadePink = [208, 164, 136];
   const trimStone = [228, 214, 192];
   const facadeStyle = {
-    H: 15,
-    D: 0.35,
-    c: facadePink,
+    wallHeight: 15,
+    depth: 0.35,
+    wallColor: facadePink,
     w: trimStone,
-    bay: 4.4,
+    bayWidth: 4.4,
     uv: [2, 4],
-    soc: [1, [150, 138, 128]],
-    fl: [
+    plinth: [1, [150, 138, 128]],
+    floorRows: [
       [1.4, 1.5, 2.6],
       [6.4, 2, 5, 1],
     ],
@@ -70,21 +70,21 @@ export function addCircus(mesh) {
   ]) {
     buildFacade(mesh, [start, end], {
       ...facadeStyle,
-      fl: [],
+      floorRows: [],
     });
   }
   const entranceStart = [1427.2, -91.4];
   const entranceEnd = [1448, -77.2];
   buildFacade(mesh, [entranceStart, entranceEnd], {
     ...facadeStyle,
-    fl: [],
+    floorRows: [],
   });
   const entranceWidth = alignToEdge(mesh, entranceStart, entranceEnd);
   for (const x of [-4.4, 0, 4.4]) {
     addWindow(mesh, x, 6, 2.6, 5.6, 0.35, {
       r: 1.3,
-      k: trimStone,
-      f: 0.4,
+      frameColor: trimStone,
+      frameWidth: 0.4,
       uv: [3, 5],
     });
     addRoofStatue(mesh, x, 5.9, 1.1, 2.1, trimStone, x > 0);
@@ -135,11 +135,11 @@ export function addCircus(mesh) {
       15,
       facadePink,
       {
-        n: 64,
+        segments: 64,
       },
     )
     .dome(0, 21.4, 0, 24.2, 8.6, 3, [122, 134, 134], {
-      n: 64,
+      segments: 64,
     })
     .lathe(
       0,
@@ -154,7 +154,7 @@ export function addCircus(mesh) {
       15,
       ivoryWhite,
       {
-        n: 20,
+        segments: 20,
       },
     );
   for (let i = 0; i < 32; i++) {
@@ -170,8 +170,8 @@ export function addCircus(mesh) {
       18,
       windowSlate,
       {
-        n: 3,
-        a0: angle - 0.045,
+        segments: 3,
+        startAngle: angle - 0.045,
         arc: 0.09,
       },
     );

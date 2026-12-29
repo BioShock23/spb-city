@@ -2,7 +2,7 @@ import { looseGroups } from '../kit.js';
 
 /** ответные снежки: прохожий поворачивается к игроку, бросает, попадание залепляет экран */
 export function createSnowFight({ context, groupPools, retaliations, releaseUnit, spawnBody }) {
-  const { pl: player, SN: sound, mode: getMode, toast } = context;
+  const { player, citySound: sound, mode: getMode, toast } = context;
   let snowOverlay = null;
   const turnToPlayer = (person, dt) => {
     if (person.yaw !== null) {
@@ -17,7 +17,7 @@ export function createSnowFight({ context, groupPools, retaliations, releaseUnit
     const handY = (person.z || 0) + 1.5;
     const dx = player.x - person.x;
     const dy = player.y - person.y;
-    const dz = player.y3 - 0.12 - handY;
+    const dz = player.eyeHeight - 0.12 - handY;
     const distance = Math.sqrt(dx * dx + dy * dy);
     if (distance > 26 || distance < 1 || getMode() != 'walk') {
       return;
@@ -33,7 +33,7 @@ export function createSnowFight({ context, groupPools, retaliations, releaseUnit
       (-dy / flightTime) * 0.97,
       4,
     );
-    snowball.fr_ = 1;
+    snowball.isRetaliation = 1;
     if (sound.hit) {
       sound.hit('throw', 0.4, context.pan(person.x, person.y));
     }
@@ -70,21 +70,21 @@ export function createSnowFight({ context, groupPools, retaliations, releaseUnit
     for (let i = retaliations.length - 1; i >= 0; i--) {
       const thrower = retaliations[i];
       const person = thrower.a;
-      if ((thrower.t -= dt) > 0) {
+      if ((thrower.throwDelay -= dt) > 0) {
         turnToPlayer(person, dt);
         continue;
       }
       retaliations.splice(i, 1);
       throwBack(person);
     }
-    for (const unit of groupPools[looseGroups.findIndex((groupDef) => groupDef.k == -5)]) {
+    for (const unit of groupPools[looseGroups.findIndex((groupDef) => groupDef.kind == -5)]) {
       const body = unit.b[0];
-      if (!unit.on || body.wt != 4) {
+      if (!unit.on || body.throwState != 4) {
         continue;
       }
       const dx = body.x - player.x;
       const dz = body.z + player.y;
-      const dy = body.y - player.y3 + 0.35;
+      const dy = body.y - player.eyeHeight + 0.35;
       if (dx * dx + dz * dz + dy * dy * 0.35 < 0.32) {
         releaseUnit(unit);
         if (sound.hit) {

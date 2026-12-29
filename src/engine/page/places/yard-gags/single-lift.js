@@ -27,7 +27,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Один лифт на человейник»: перегруз, толстяк и котёнок */
 export const singleLiftGag = {
   id: 'liftm',
-  t: 'Один лифт на человейник',
+  title: 'Один лифт на человейник',
   words: 'лифт перегруз человейник мурино очередь котёнок',
   x: 6763.49,
   y: 12652.23,
@@ -36,7 +36,7 @@ export const singleLiftGag = {
   near: 50,
   r: 32,
   see: 280,
-  cam: [-1.3, 10, -0.8, 0, 11],
+  cameraView: [-1.3, 10, -0.8, 0, 11],
   note: 'Двадцать пять этажей, один лифт. Худеть начинают прямо в кабине',
   build(stage) {
     const frameSteel = linearColor('#5c6470', 0.08);
@@ -78,7 +78,7 @@ export const singleLiftGag = {
       },
       2.7,
       1.9,
-      stage.tex(330, 232, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(330, 232, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#d8452f';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -136,7 +136,7 @@ export const singleLiftGag = {
         },
         2.4,
         0.46,
-        stage.tex(300, 58, (ctx, canvasWidth, canvasHeight) => {
+        stage.paintTexture(300, 58, (ctx, canvasWidth, canvasHeight) => {
           ctx.fillStyle = background;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
           ctx.fillStyle = foreground;
@@ -159,13 +159,13 @@ export const singleLiftGag = {
         lite: 1,
         phone: i % 3 == 0 ? 1 : 0,
         top: topColor,
-        f: isFemale,
+        isFemale,
         fat,
         pants: ['#23262e', '#2b3a55', '#4a4038'][i % 3],
         hair: ['#3a2a1e', '#c4562a', '#23262e', '#e6e4de', '#7a4a22', '#5a3a22'][i],
         long: i == 4,
         coat: i == 2 ? 1 : 0,
-        h: (isFemale ? 1.64 : 1.76) + 0.03 * (i % 3),
+        height: (isFemale ? 1.64 : 1.76) + 0.03 * (i % 3),
         beard: i == 2,
         solid: false,
       }),
@@ -176,7 +176,7 @@ export const singleLiftGag = {
       top: '#e8e4d8',
       pants: '#5a4a3a',
       fat: 1.1,
-      h: 1.82,
+      height: 1.82,
       bald: 1,
       beard: 1,
       hair: '#3a2a1e',
@@ -194,16 +194,16 @@ export const singleLiftGag = {
         z,
         a: heading,
         top: topColor,
-        f: isFemale,
+        isFemale,
         lite: i > 1,
-        h: isFemale ? 1.63 : 1.78,
+        height: isFemale ? 1.63 : 1.78,
         coat: i == 3 ? 2 : 0,
         hat: i == 4 ? 'beanie' : 0,
         hatc: '#1c2030',
       }),
     );
     const pottedTree = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0.12,
         -0.15,
         0.14,
@@ -276,7 +276,7 @@ export const singleLiftGag = {
       {
         x: 0,
         z: -60,
-        s: 0.62,
+        scale: 0.62,
       },
       '#8a8f96',
     );
@@ -293,10 +293,10 @@ export const singleLiftGag = {
     const fireCue = createCueTrigger();
     const carryBoxPose = makeCarryBoxPose(0.33, 1.1, 0.34);
     const bellyClutchPose = bothHands({
-      g: [-0.13, 1.1, 0.33],
-      f: [0.85, 0.05, 0.35],
-      n: [0.3, -0.05, -1],
-      e: [-1, -0.6, -0.1],
+      handPoint: [-0.13, 1.1, 0.33],
+      fingerDirection: [0.85, 0.05, 0.35],
+      palmNormal: [0.3, -0.05, -1],
+      elbowDirection: [-1, -0.6, -0.1],
     });
     return {
       tick(time) {
@@ -314,14 +314,14 @@ export const singleLiftGag = {
             x: side * (0.02 + 0 * doorOpen),
             y: cabinY + sag,
             z: shaftZ + shaftDepth / 2 - 0.08 - 0.03 * i,
-            s: [1 - 0.86 * doorOpen, 1, 1],
+            scale: [1 - 0.86 * doorOpen, 1, 1],
           });
           if (doorOpen > 0.02) {
             door.set({
               x: side * (1.02 * doorOpen + 0.02),
               y: cabinY + sag,
               z: shaftZ + shaftDepth / 2 - 0.08,
-              s: [1 - 0.86 * doorOpen, 1, 1],
+              scale: [1 - 0.86 * doorOpen, 1, 1],
             });
           }
         });
@@ -363,12 +363,12 @@ export const singleLiftGag = {
                 {},
                 namedPoses.phone,
                 {
-                  iL: handPoses.CRL,
-                  iR: handPoses.CHIN,
+                  leftGrip: handPoses.crossedArmLeft,
+                  rightGrip: handPoses.handOnChin,
                 },
                 bellyHands,
               ][i],
-              tor: [2, 0, 4 * Math.sin(clock * 1.1 + i) * clampUnit(squeeze)],
+              torso: [2, 0, 4 * Math.sin(clock * 1.1 + i) * clampUnit(squeeze)],
             });
         });
         const cabinStandZ = shaftZ + 0.52;
@@ -394,7 +394,7 @@ export const singleLiftGag = {
               ],
               {
                 ...relaxPose,
-                iL: mirrorGrip(handPoses.SHRUG),
+                leftGrip: mirrorGrip(handPoses.shrugHand),
                 head: [0, clock < 7 ? 24 * Math.sin(clock * 1.8) : 0, 0],
               },
               {},
@@ -410,7 +410,7 @@ export const singleLiftGag = {
               {
                 ...relaxPose,
                 ...bellyClutchPose,
-                tor: [-10, 0, 0],
+                torso: [-10, 0, 0],
                 head: [lookAtKitten > 0.2 ? 30 : -10, 0, 0],
               },
             );
@@ -419,7 +419,7 @@ export const singleLiftGag = {
           const floorY = fatMan.z < shaftZ + 0.62 && clock > 2.4 ? cabinY + sag + 0.1 : 0.06;
           fatMan
             .at(fatMan.x, fatMan.z, clock > 2.4 && clock < 4.4 ? lerp(180, 0, smoothStepPose(clock, 3, 3.6)) : fatMan.a, floorY)
-            .pose(fatMan.p);
+            .pose(fatMan.currentPose);
         } else {
           fatMan.at(0, cabinStandZ - 0.05, 0, cabinY + 0.1).pose({
             ...relaxPose,
@@ -438,7 +438,7 @@ export const singleLiftGag = {
             x: 0,
             y: -20,
             z: -60,
-            s: 0.62,
+            scale: 0.62,
           });
         } else {
           kitten.set(
@@ -449,7 +449,7 @@ export const singleLiftGag = {
                 0.05 * Math.abs(Math.sin(clock * 12)) * (kittenExit < 1 && kittenExit > 0 ? 1 : 0),
               z: lerp(cabinStandZ + 0.25, 0.95, kittenExit),
               a: kittenExit < 1 ? 40 : lerp(40, 0, smoothStepPose(clock, 16.6, 17)),
-              s: 0.55,
+              scale: 0.55,
             },
             0,
             14 * Math.sin(clock * 4),
@@ -466,11 +466,11 @@ export const singleLiftGag = {
                 ? carryHands
                 : i == 2
                   ? {
-                      iL: mirrorGrip(handPoses.HIP),
+                      leftGrip: mirrorGrip(handPoses.handOnHip),
                     }
                   : {}),
             head: [isLiftAway ? -34 : -4, isOverloaded ? 0 : 10 * Math.sin(clock * 0.6 + i * 2), 0],
-            kL: 2 + 2 * Math.abs(Math.sin(clock * 0.8 + i)),
+            leftKnee: 2 + 2 * Math.abs(Math.sin(clock * 0.8 + i)),
           });
           if (!i) {
             const handsMiddle = getHandsMidpoint(queuer, -0.02);

@@ -2,10 +2,10 @@
 export function createSlotGeometry() {
   const merged = {
     pos: [],
-    nor: [],
-    clr: [],
-    bon: [],
-    ix: [],
+    normals: [],
+    colors: [],
+    boneIndices: [],
+    indices: [],
   };
   const indexStart = [0];
   const indexEnd = [0];
@@ -24,19 +24,19 @@ export function createSlotGeometry() {
         merged.pos.push(component);
       }
       for (const component of normals) {
-        merged.nor.push(component);
+        merged.normals.push(component);
       }
       for (const component of colors) {
-        merged.clr.push(component);
+        merged.colors.push(component);
       }
       for (let i = 0; i < positions.length / 3; i++) {
-        merged.bon.push(slot, slot, 0);
+        merged.boneIndices.push(slot, slot, 0);
       }
-      indexStart[slot] = merged.ix.length;
+      indexStart[slot] = merged.indices.length;
       for (const index of geometry.index.array) {
-        merged.ix.push(index + baseVertex);
+        merged.indices.push(index + baseVertex);
       }
-      indexEnd[slot] = merged.ix.length;
+      indexEnd[slot] = merged.indices.length;
       return slot;
     },
   };

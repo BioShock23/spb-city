@@ -21,7 +21,7 @@ for (const [name, turn, expected] of [['Pitch', [Math.PI / 2, 0, 0], [0, 1, 0]],
 
 test('ToWorld_PointAndDirection_OnlyPointMovesWithCamera', () => {
   // Arrange
-  const { cam } = createGame();
+  const { camera: cam } = createGame();
 
   // Act
   const [point, direction] = [1, 0].map((w) => toWorld(cam, [0, 0, -1], w));
@@ -33,7 +33,7 @@ test('ToWorld_PointAndDirection_OnlyPointMovesWithCamera', () => {
 
 test('SeenAt_WeaponPoint_LandsOnSameScreenPlace', () => {
   // Arrange
-  const { cam } = createGame();
+  const { camera: cam } = createGame();
   const lens = lensFor(SCREEN);
   const [x, y, z] = [0.1, -0.1, -0.4];
 
@@ -68,7 +68,7 @@ for (const [name, clip, place] of [
 
 test('TracerQuads_BehindCamera_IsEmpty', () => {
   // Arrange
-  const { cam } = createGame();
+  const { camera: cam } = createGame();
 
   // Act
   const quads = tracerQuads({ from: [0, 1, 5], to: [0, 1, 50], age: 0 }, (point) => toClip(cam, point), 1);

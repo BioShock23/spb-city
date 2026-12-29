@@ -1,9 +1,9 @@
 import { physicsTimeStep } from './constants.js';
 
 const rotateBody = (body) => {
-  const halfWx = ((body.wx + body.ox) * physicsTimeStep) / 2;
-  const halfWy = ((body.wy + body.oy) * physicsTimeStep) / 2;
-  const halfWz = ((body.wz + body.oz) * physicsTimeStep) / 2;
+  const halfWx = ((body.spinX + body.pushSpinX) * physicsTimeStep) / 2;
+  const halfWy = ((body.spinY + body.pushSpinY) * physicsTimeStep) / 2;
+  const halfWz = ((body.spinZ + body.pushSpinZ) * physicsTimeStep) / 2;
   const { qx, qy, qz, qw } = body;
   body.qx = qx + halfWx * qw + halfWy * qz - halfWz * qy;
   body.qy = qy + halfWy * qw + halfWz * qx - halfWx * qz;
@@ -14,17 +14,17 @@ const rotateBody = (body) => {
   body.qy *= inverseNorm;
   body.qz *= inverseNorm;
   body.qw *= inverseNorm;
-  body.rot();
+  body.updateRotation();
 };
 
 /** двигает тела на подшаг: быстрые не пролетают сквозь стены, плавающие не выходят на берег */
 export function createIntegrator(environment) {
   const integrateBody = (body) => {
-    const bodyType = body.T;
-    let x = body.x + (body.vx + body.px) * physicsTimeStep;
-    const y = body.y + (body.vy + body.py) * physicsTimeStep;
-    let z = body.z + (body.vz + body.pz) * physicsTimeStep;
-    for (let i = 0, walls = body.w; i < body.nw * 4; i += 4) {
+    const bodyType = body.bodyType;
+    let x = body.x + (body.vx + body.pushVx) * physicsTimeStep;
+    const y = body.y + (body.vy + body.pushVy) * physicsTimeStep;
+    let z = body.z + (body.vz + body.pushVz) * physicsTimeStep;
+    for (let i = 0, walls = body.w; i < body.wallCount * 4; i += 4) {
       const dx = walls[i + 2] - walls[i];
       const dz = walls[i + 3] - walls[i + 1];
       const wallLength = Math.sqrt(dx * dx + dz * dz);
@@ -45,19 +45,19 @@ export function createIntegrator(environment) {
       }
       const side = sideBefore < 0 ? -1 : 1;
       const normalSpeed = (body.vx * nx + body.vz * nz) * side;
-      const margin = Math.min(0.12, bodyType.R * 0.5);
+      const margin = Math.min(0.12, bodyType.boundingRadius * 0.5);
       x = body.x + (x - body.x) * t + nx * side * margin;
       z = body.z + (z - body.z) * t + nz * side * margin;
       if (normalSpeed < 0) {
         if (environment.hit) {
           environment.hit(body, null, x - nx * side * margin, y, z - nz * side * margin, nx * side, 0, nz * side, -normalSpeed);
         }
-        const bounce = -(1 + bodyType.re) * normalSpeed * side;
+        const bounce = -(1 + bodyType.restitution) * normalSpeed * side;
         body.vx += nx * bounce;
         body.vz += nz * bounce;
       }
     }
-    if (body.wa && !environment.isW(x, z) && y < 0.02) {
+    if (body.isOverWater && !environment.isWater(x, z) && y < 0.02) {
       x = body.x;
       z = body.z;
       body.vx *= -0.35;
@@ -67,7 +67,7 @@ export function createIntegrator(environment) {
     body.y = y;
     body.z = z;
     rotateBody(body);
-    body.px = body.py = body.pz = body.ox = body.oy = body.oz = 0;
+    body.pushVx = body.pushVy = body.pushVz = body.pushSpinX = body.pushSpinY = body.pushSpinZ = 0;
   };
   return integrateBody;
 }

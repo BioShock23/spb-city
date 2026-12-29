@@ -25,7 +25,7 @@ export function buildAmusementPark(builder) {
         ]);
       }
       builder.tube(rimPoints, 15, white, {
-        n: 4,
+        segments: 4,
         sub: 1,
         open: 1,
       });
@@ -78,7 +78,7 @@ export function buildAmusementPark(builder) {
       15,
       white,
       {
-        n: 3,
+        segments: 3,
       },
     );
     for (const side of [-1, 1]) {
@@ -121,7 +121,7 @@ export function buildAmusementPark(builder) {
         15,
         red,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .box(0, towerHeight + 3.2, 0, 0.6, 0.6, 0.6, 19, [255, 90, 80])
@@ -138,7 +138,7 @@ export function buildAmusementPark(builder) {
         15,
         yellow,
         {
-          n: 12,
+          segments: 12,
         },
       );
     for (let i = 0; i < 12; i++) {
@@ -161,7 +161,7 @@ export function buildAmusementPark(builder) {
         2,
         [150, 146, 140],
         {
-          n: 20,
+          segments: 20,
         },
       )
       .lathe(
@@ -175,7 +175,7 @@ export function buildAmusementPark(builder) {
         15,
         yellow,
         {
-          n: 10,
+          segments: 10,
         },
       )
       .lathe(
@@ -192,7 +192,7 @@ export function buildAmusementPark(builder) {
         15,
         red,
         {
-          n: 20,
+          segments: 20,
         },
       );
     for (let i = 0; i < 20; i++) {
@@ -223,7 +223,7 @@ export function buildAmusementPark(builder) {
       gondolaRing.push([9 + Math.cos(angle) * 2.6 * 0.8, 5 + Math.cos(angle) * 2.6 * 0.6, Math.sin(angle) * 2.6, 0.35, 0.35]);
     }
     builder.tube(gondolaRing, 15, red, {
-      n: 5,
+      segments: 5,
       sub: 1,
       open: 1,
     });
@@ -244,7 +244,7 @@ export function buildAmusementPark(builder) {
       2,
       [150, 146, 140],
       {
-        n: 16,
+        segments: 16,
       },
     );
   }
@@ -276,8 +276,8 @@ export function buildAmusementPark(builder) {
         15,
         color,
         {
-          n: 4,
-          a0: Math.PI / 4,
+          segments: 4,
+          startAngle: Math.PI / 4,
           flat: 1,
         },
       )
@@ -293,8 +293,8 @@ const addWheelHub = (builder, x, y, z, radius, color, facing = 1) => {
     const angle = ((facing * i) / 16) * 6.2832;
     points.push([x + Math.cos(angle) * radius, y + Math.sin(angle) * radius]);
   }
-  const vertices = points.map(([px, py]) => builder.v(px, py, z, 0, 0, facing, 15, color, px, py));
+  const vertices = points.map(([px, py]) => builder.addVertex(px, py, z, 0, 0, facing, 15, color, px, py));
   for (let i = 1; i < 15; i++) {
-    builder.I.push(vertices[0], vertices[i], vertices[i + 1]);
+    builder.indices.push(vertices[0], vertices[i], vertices[i + 1]);
   }
 };

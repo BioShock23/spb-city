@@ -35,8 +35,8 @@ const addExtrudedOutline = (mesh, outline, backZ, frontZ, color, material = 15) 
     if (edgeLength < 0.01) {
       continue;
     }
-    const sideVertex = (x, y, z, u) => mesh.v(x, y, z, normalX, normalY, 0, material, color, u, z);
-    mesh.q(
+    const sideVertex = (x, y, z, u) => mesh.addVertex(x, y, z, normalX, normalY, 0, material, color, u, z);
+    mesh.addQuad(
       sideVertex(x, y, frontZ, 0),
       sideVertex(x, y, backZ, 0),
       sideVertex(nextX, nextY, backZ, edgeLength),
@@ -116,14 +116,14 @@ export function addStockExchange(mesh) {
     }
     mesh.box(0, 0, sideX * 38.9, 21, 3, 6.8, 2, exchangeGranite).solid(0, sideX * 38.9, 21, 6.8);
     for (const side of [1, -1]) {
-      const topVertex = (x, y, z) => mesh.v(side * x, y, sideX * z, 0, 1, 0, 2, exchangeGranite, x, z);
-      const wallVertex = (x, y, z) => mesh.v(side * x, y, sideX * z, 0, 0, sideX, 2, exchangeGranite, x, y);
-      mesh.q(
+      const topVertex = (x, y, z) => mesh.addVertex(side * x, y, sideX * z, 0, 1, 0, 2, exchangeGranite, x, z);
+      const wallVertex = (x, y, z) => mesh.addVertex(side * x, y, sideX * z, 0, 0, sideX, 2, exchangeGranite, x, y);
+      mesh.addQuad(
         ...(side * sideX > 0
           ? [topVertex(10.5, 3, 42.3), topVertex(33.4, 0.05, 42.3), topVertex(33.4, 0.05, 35.5), topVertex(10.5, 3, 35.5)]
           : [topVertex(10.5, 3, 35.5), topVertex(33.4, 0.05, 35.5), topVertex(33.4, 0.05, 42.3), topVertex(10.5, 3, 42.3)]),
       );
-      mesh.q(
+      mesh.addQuad(
         ...(side * sideX > 0
           ? [wallVertex(10.5, 0, 42.3), wallVertex(33.4, 0, 42.3), wallVertex(33.4, 0.05, 42.3), wallVertex(10.5, 3, 42.3)]
           : [wallVertex(33.4, 0, 42.3), wallVertex(10.5, 0, 42.3), wallVertex(10.5, 3, 42.3), wallVertex(33.4, 0.05, 42.3)]),
@@ -176,7 +176,7 @@ export function addStockExchange(mesh) {
         15,
         limestoneTrim,
         {
-          n: 20,
+          segments: 20,
         },
       )
       .box(x, 13.85, z, 2.6, 0.5, 2.6, 15, limestoneTrim);
@@ -214,8 +214,8 @@ export function addStockExchange(mesh) {
     for (let i = 0; i < 4; i++) {
       const next = (i + 1) % 4;
       const slopeNormal = [((outerRoof[i][0] + outerRoof[next][0]) / 2) * 0.1, 6, ((outerRoof[i][1] + outerRoof[next][1]) / 2) * 0.1];
-      const roofVertex = (spot, y, u, v) => mesh.v(spot[0], y, spot[1], ...slopeNormal, 3, exchangeRoof, u, v);
-      mesh.q(
+      const roofVertex = (spot, y, u, v) => mesh.addVertex(spot[0], y, spot[1], ...slopeNormal, 3, exchangeRoof, u, v);
+      mesh.addQuad(
         roofVertex(outerRoof[next], 18.5, 0, 0),
         roofVertex(outerRoof[i], 18.5, 80, 0),
         roofVertex(innerRoof[i], 20.2, 74, 6),
@@ -225,9 +225,9 @@ export function addStockExchange(mesh) {
   }
   mesh
     .box(0, 18, 0, 68.4, 7.2, 44.2, 2, exchangeWall)
-    .ped(0, 25.2, 0, 45.4, 5.4, 68.4, 2, exchangeWall, Math.PI / 2)
+    .addPediment(0, 25.2, 0, 45.4, 5.4, 68.4, 2, exchangeWall, Math.PI / 2)
     .box(0, 28.6, 0, 18, 2.4, 8.6, 18, [96, 110, 120])
-    .ped(0, 31, 0, 9.4, 1.6, 19, 15, exchangeRoof, Math.PI / 2);
+    .addPediment(0, 31, 0, 9.4, 1.6, 19, 15, exchangeRoof, Math.PI / 2);
   for (const face of [0, 1, 2, 3]) {
     const isLongSide = face & 1;
     const faceDistance = isLongSide ? 28.1 : 40.2;
@@ -306,7 +306,7 @@ export function addStockExchange(mesh) {
     const groupZ = 37.5;
     const material = 15;
     const flags = {
-      lo: 0,
+      isLowDetail: 0,
     };
     mesh.hero(0, groupY + (frontSign > 0 ? 0.72 : 1.05), groupZ - 0.4, 2.75, Math.PI / 2, material, sculptureStone, {
       arm: 'up',
@@ -333,8 +333,8 @@ export function addStockExchange(mesh) {
         material,
         sculptureStone,
         {
-          n: 18,
-          sz: 0.62,
+          segments: 18,
+          scaleZ: 0.62,
         },
       );
       mesh.box(0, groupY, groupZ - 0.9, 1.6, 0.75, 1, material, sculptureStone);
@@ -375,7 +375,7 @@ export function addStockExchange(mesh) {
           material,
           sculptureStone,
           {
-            n: 7,
+            segments: 7,
           },
         )
         .lathe(
@@ -391,7 +391,7 @@ export function addStockExchange(mesh) {
           material,
           sculptureStone,
           {
-            n: 12,
+            segments: 12,
           },
         );
       for (const side of [1, -1]) {
@@ -424,7 +424,7 @@ export function addStockExchange(mesh) {
           material,
           sculptureStone,
           {
-            n: 10,
+            segments: 10,
           },
         ),
       );

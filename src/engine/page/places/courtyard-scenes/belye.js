@@ -8,12 +8,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const belyeScene = {
   id: 'belye',
-  t: 'Бельё уехало вместе с хозяйкой',
+  title: 'Бельё уехало вместе с хозяйкой',
   words: ['бельё', 'верёвка', 'прищепки', 'ветер', 'двор', 'капелла', 'простыня'],
   x: 322.5,
   y: 37,
   yaw: 90,
-  cam: [0.2, 9, 0.1, 0, 5],
+  cameraView: [0.2, 9, 0.1, 0, 5],
   size: 20,
   clear: 7,
   note: 'Простыня в петербургском дворе — это парус. Прищепки здесь выдают вместе с ключами.',
@@ -22,7 +22,7 @@ export const belyeScene = {
     const metalGrey = linearColor('#9aa0a6', 0.1);
     stage.mesh({}, (painter) => {
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 5,
           0,
           0,
@@ -89,7 +89,7 @@ export const belyeScene = {
         ),
       );
       return {
-        h: height,
+        height,
         set(x, y, z, angles, isVisible = 1) {
           let segmentY = y;
           let segmentZ = z;
@@ -101,7 +101,7 @@ export const belyeScene = {
               x,
               y: segmentY,
               z: segmentZ,
-              rx: -angles[i],
+              pitch: -angles[i],
             });
             segmentY -= (height / 3) * Math.cos(angles[i] * DEGREE);
             segmentZ += (height / 3) * Math.sin(angles[i] * DEGREE);
@@ -122,8 +122,8 @@ export const belyeScene = {
       x: -3.2,
       z: 0.55,
       a: 180,
-      f: 1,
-      h: 1.62,
+      isFemale: 1,
+      height: 1.62,
       top: '#e0467a',
       coat: 1,
       skirt: 1,
@@ -131,8 +131,8 @@ export const belyeScene = {
       fat: 0.75,
       hair: '#8a3a1c',
       shoes: '#5a9ac0',
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       solid: false,
     });
     stage.mesh(
@@ -170,7 +170,7 @@ export const belyeScene = {
     const spareGlass = stage.bone(HIDDEN_PLACE);
     for (const glassBone of [
       {
-        i: neighbor.k0 + 14,
+        boneIndex: neighbor.firstBone + 14,
       },
       spareGlass,
     ]) {
@@ -243,7 +243,7 @@ export const belyeScene = {
         z: 0.9,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -270,7 +270,7 @@ export const belyeScene = {
           }
         }
         addSphereShape(painter, -0.15, 0.76, 0, 0.12, linearColor('#c9a227', 0.1), 8);
-        painter.cyl(
+        painter.cylinder(
           0.2,
           0.67,
           0.05,
@@ -356,18 +356,18 @@ export const belyeScene = {
           const side = gust > 0 ? -1 : 1;
           const handPoint = (offset) => [pulleyX + side * offset, pulleyY, 0];
           hostess.pose({
-            iR: handPoses.hold(hostess, 0, handPoint(0.13), [-side, 0, 0], [1, 0, 0], [-1, -0.3, 0.2]),
-            iL: handPoses.hold(hostess, 1, handPoint(-0.02), [-side, 0, 0], [-1, 0, 0], [1, -0.3, 0.2]),
+            rightGrip: handPoses.hold(hostess, 0, handPoint(0.13), [-side, 0, 0], [1, 0, 0], [-1, -0.3, 0.2]),
+            leftGrip: handPoses.hold(hostess, 1, handPoint(-0.02), [-side, 0, 0], [-1, 0, 0], [1, -0.3, 0.2]),
             tilt: 0,
             roll: 0,
-            tor: [6, 0, 0],
+            torso: [6, 0, 0],
             head: [-14, 0, 0],
-            lL: [-34 - 14 * Math.sin(clock * 13), 8],
-            lR: [-34 + 14 * Math.sin(clock * 13), 8],
-            kL: 34,
-            kR: 44,
+            leftLeg: [-34 - 14 * Math.sin(clock * 13), 8],
+            rightLeg: [-34 + 14 * Math.sin(clock * 13), 8],
+            leftKnee: 34,
+            rightKnee: 44,
             free: 1,
-            dy: ((pulleyY - 1.79) / hostess.h) * smoothStepPose(sag, 0.3, 0.75) + 0.04 * Math.sin(clock * 6),
+            dy: ((pulleyY - 1.79) / hostess.heightScale) * smoothStepPose(sag, 0.3, 0.75) + 0.04 * Math.sin(clock * 6),
           });
         } else {
           const isVisiting = clock > 8 && clock < 17.5;
@@ -376,44 +376,44 @@ export const belyeScene = {
             isVisiting
               ? {
                   ...namedPoses.relax,
-                  iR: makeSipGrip(rampUpDown(clock % 2.6, 0.4, 0.9, 1.4, 1.9)),
+                  rightGrip: makeSipGrip(rampUpDown(clock % 2.6, 0.4, 0.9, 1.4, 1.9)),
                   head: [clock % 2.6 > 0.6 && clock % 2.6 < 1.7 ? -10 : 4, 0, 0],
                 }
               : composePose(
                   {
                     head: [-24, 0, 0],
-                    tor: [-6, 0, 0],
+                    torso: [-6, 0, 0],
                   },
                   {
-                    ...handPoses.UPR,
-                    g: [-0.17, 1.97 + 0.03 * Math.sin(clock * 4), 0.2],
-                    f: [0, 0.9, 0.45],
+                    ...handPoses.raisedHand,
+                    handPoint: [-0.17, 1.97 + 0.03 * Math.sin(clock * 4), 0.2],
+                    fingerDirection: [0, 0.9, 0.45],
                   },
-                  handPoses.L({
-                    ...handPoses.UPR,
-                    g: [-0.17, 1.97 - 0.03 * Math.sin(clock * 4), 0.2],
-                    f: [0, 0.9, 0.45],
+                  handPoses.toLeftHand({
+                    ...handPoses.raisedHand,
+                    handPoint: [-0.17, 1.97 - 0.03 * Math.sin(clock * 4), 0.2],
+                    fingerDirection: [0, 0.9, 0.45],
                   }),
                 ),
           );
         }
-        spareGlass.set(clock > 8.6 && clock < 17.5 && !isHanging ? hostess.m[14].clone() : HIDDEN_PLACE);
+        spareGlass.set(clock > 8.6 && clock < 17.5 && !isHanging ? hostess.boneMatrices[14].clone() : HIDDEN_PLACE);
         {
           const greeting = rampUpDown(clock, 7.4, 7.7, 9.2, 9.5) + rampUpDown(clock, 17.2, 17.5, 20.8, 21.1);
           neighbor.pose(
             blendPoses(
               {
                 ...namedPoses.relax,
-                iR: makeSipGrip(rampUpDown((clock + 1) % 3.2, 0.4, 0.9, 1.4, 1.9) * (1 - greeting)),
+                rightGrip: makeSipGrip(rampUpDown((clock + 1) % 3.2, 0.4, 0.9, 1.4, 1.9) * (1 - greeting)),
                 head: [0, clock < 8 ? -10 + 16 * Math.sin(clock * 0.6) : 0, 0],
               },
               {
                 ...namedPoses.relax,
-                iR: makeSipGrip(0),
-                iL: {
-                  ...handPoses.L(handPoses.WAVE),
-                  g: [0.38 + 0.07 * Math.sin(clock * 10), 1.72, 0.2],
-                  f: [0.1 + 0.3 * Math.sin(clock * 10), 1, 0.05],
+                rightGrip: makeSipGrip(0),
+                leftGrip: {
+                  ...handPoses.toLeftHand(handPoses.waveHand),
+                  handPoint: [0.38 + 0.07 * Math.sin(clock * 10), 1.72, 0.2],
+                  fingerDirection: [0.1 + 0.3 * Math.sin(clock * 10), 1, 0.05],
                 },
               },
               greeting,
@@ -429,9 +429,9 @@ export const belyeScene = {
                   x: windSide * (-6 + 12 * t),
                   y: 0.4 + ((i * 0.37) % 1) * 2.6 + 0.3 * Math.sin(clock * 4 + i),
                   z: 0.9 - ((i * 0.61) % 1) * 2,
-                  rx: clock * 300 + i * 50,
-                  rz: clock * 210,
-                  s: Math.min(1, windStrength * 1.5) * 1.1,
+                  pitch: clock * 300 + i * 50,
+                  roll: clock * 210,
+                  scale: Math.min(1, windStrength * 1.5) * 1.1,
                 }
               : HIDDEN_PLACE,
           );

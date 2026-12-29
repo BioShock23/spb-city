@@ -8,7 +8,7 @@ import { isSleepingDistrict } from '../../district-helpers.js';
 export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPlantable }) {
   const { boxes, bigCount } = collectNearBuildings(tile, originX, originY);
   if (bigCount > 2) {
-    const lawns = greens.filter((green) => !green.hole && (green.t == 2 || green.t == 3));
+    const lawns = greens.filter((green) => !green.hole && (green.kind == 2 || green.kind == 3));
     const isInRing = (ring, x, y) => {
       let inside = false;
       for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
@@ -73,7 +73,7 @@ export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPl
         }
         if (!(isBlocked || !isNearBig)) {
           for (const lawn of lawns) {
-            if (isInRing(lawn.p, x, y)) {
+            if (isInRing(lawn.outline, x, y)) {
               isBlocked = true;
               break;
             }
@@ -156,7 +156,7 @@ export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPl
 
 /** живая изгородь у размеченных площадок и кусты вдоль размеченных проездов */
 export function plantLotShrubs({ tile, trees, originX, originY, groundMask }) {
-  const plazas = (workerCityState.areasByTile.get(tile) || []).filter((entry) => entry.mk);
+  const plazas = (workerCityState.areasByTile.get(tile) || []).filter((entry) => entry.isExtra);
   if (plazas.length) {
     for (let i = trees.length - 4; i >= 0; i -= 4) {
       if (
@@ -165,7 +165,7 @@ export function plantLotShrubs({ tile, trees, originX, originY, groundMask }) {
           const dy = originY - trees[i + 1] - plaza.y;
           const cos = Math.cos(plaza.a);
           const sin = Math.sin(plaza.a);
-          return Math.abs(dx * cos + dy * sin) < plaza.l / 2 + 0.8 && Math.abs(dy * cos - dx * sin) < plaza.w / 2 + 0.8;
+          return Math.abs(dx * cos + dy * sin) < plaza.lotLength / 2 + 0.8 && Math.abs(dy * cos - dx * sin) < plaza.w / 2 + 0.8;
         })
       ) {
         trees.splice(i, 4);
@@ -196,11 +196,11 @@ export function plantLotShrubs({ tile, trees, originX, originY, groundMask }) {
     }
   };
   for (const plaza of plazas) {
-    if (plaza.t == 1) {
+    if (plaza.kind == 1) {
       const cos = Math.cos(plaza.a);
       const sin = Math.sin(plaza.a);
       const side = hash01(Math.round(plaza.x), 7) < 0.5 ? 1 : -1;
-      for (let along = -plaza.l / 2; along <= plaza.l / 2; along += 1.7) {
+      for (let along = -plaza.lotLength / 2; along <= plaza.lotLength / 2; along += 1.7) {
         if (hash01(Math.round(along * 4), Math.round(plaza.y)) > 0.2) {
           addShrub(plaza.x + cos * along - sin * side * (plaza.w / 2 + 2), plaza.y + sin * along + cos * side * (plaza.w / 2 + 2));
         }
@@ -208,8 +208,8 @@ export function plantLotShrubs({ tile, trees, originX, originY, groundMask }) {
     }
   }
   for (const road of workerCityState.pathsByTile.get(tile) || []) {
-    if (road.mk) {
-      const path = road.p;
+    if (road.isExtra) {
+      const path = road.path;
       const span = vectorLength(path[6] - path[0], path[7] - path[1]);
       const dirX = (path[6] - path[0]) / span;
       const dirY = (path[7] - path[1]) / span;

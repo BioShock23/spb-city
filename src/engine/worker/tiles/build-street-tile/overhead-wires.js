@@ -17,10 +17,10 @@ export function createWireDrawer({ isInTile, decals, originX, originY }) {
     }
     const tangent = [(bx - ax) / wireLength, (bz - az) / wireLength, -(by - ay) / wireLength];
     const wireColor = [26, 27, 30];
-    const startLeft = decals.v(ax - originX, az, -(ay - originY), 25, ...tangent, ...wireColor, 0, 1);
-    const startRight = decals.v(ax - originX, az, -(ay - originY), 25, ...tangent, ...wireColor, 0, -1);
-    const endRight = decals.v(bx - originX, bz, -(by - originY), 25, ...tangent, ...wireColor, 0, -1);
-    const endLeft = decals.v(bx - originX, bz, -(by - originY), 25, ...tangent, ...wireColor, 0, 1);
+    const startLeft = decals.addVertex(ax - originX, az, -(ay - originY), 25, ...tangent, ...wireColor, 0, 1);
+    const startRight = decals.addVertex(ax - originX, az, -(ay - originY), 25, ...tangent, ...wireColor, 0, -1);
+    const endRight = decals.addVertex(bx - originX, bz, -(by - originY), 25, ...tangent, ...wireColor, 0, -1);
+    const endLeft = decals.addVertex(bx - originX, bz, -(by - originY), 25, ...tangent, ...wireColor, 0, 1);
     decals.quad(startLeft, startRight, endRight, endLeft);
   };
 }
@@ -109,21 +109,25 @@ export function addContactNetwork({ isInTile, originX, originY, blocks, tile, is
       ? []
       : roads.filter(
           (road) =>
-            road.c > 0 && road.c < 3 && road.w >= 10 && !road.nw && !SKIPPED_BRIDGES.has(workerCityState.workerCity.nameSkip[road.nm]),
+            road.roadClass > 0 &&
+            road.roadClass < 3 &&
+            road.w >= 10 &&
+            !road.isShortNetwork &&
+            !SKIPPED_BRIDGES.has(workerCityState.workerCity.nameSkip[road.nameIndex]),
         );
   for (const road of trolleyRoads) {
-    countEnds(road.p, road.w + '/' + road.ow);
+    countEnds(road.points, road.w + '/' + road.isOneWay);
   }
   for (const road of trolleyRoads) {
     const wireOffset = road.w / 2 - 3.4;
     addContactWires(
-      road.p,
+      road.points,
       road.z,
-      road.ow ? [wireOffset - 0.3, wireOffset + 0.3] : [wireOffset - 0.3, wireOffset + 0.3, -wireOffset - 0.3, -wireOffset + 0.3],
+      road.isOneWay ? [wireOffset - 0.3, wireOffset + 0.3] : [wireOffset - 0.3, wireOffset + 0.3, -wireOffset - 0.3, -wireOffset + 0.3],
       5.6,
       road.w / 2 + 0.9,
       5.9,
-      road.w + '/' + road.ow,
+      road.w + '/' + road.isOneWay,
     );
   }
 }

@@ -43,7 +43,7 @@ export function addPeterPaulFortress(mesh) {
     );
   }
   mesh.box(0, 9, 1.6, 13.2, 1.1, 3.8, 16, gateStone).box(0, 10.1, 1.6, 14.2, 0.5, 4.6, 16, gateStone);
-  mesh.ped(0, 10.6, 1.4, 14.2, 3, 4.4, 16, gateStone);
+  mesh.addPediment(0, 10.6, 1.4, 14.2, 3, 4.4, 16, gateStone);
   addPediment(mesh, 0, 10.6, 14.4, 3.1, 3.7, 4.1, gateStone);
   addMedallion(mesh, 0, 11.7, 3.65, 0.7, 0.8, towerCream, 0.3, 8);
   for (const side of [1, -1]) {
@@ -63,7 +63,7 @@ export function addPeterPaulFortress(mesh) {
     [5.9, 10.4],
   ];
   mesh.lathe(0, 0, 0, towerBaseProfile, 15, towerCream, {
-    n: 8,
+    segments: 8,
     flat: 1,
   });
   let tierY = 10.4;
@@ -87,7 +87,7 @@ export function addPeterPaulFortress(mesh) {
       15,
       towerCream,
       {
-        n: 8,
+        segments: 8,
         flat: 1,
       },
     );
@@ -124,7 +124,7 @@ export function addPeterPaulFortress(mesh) {
       15,
       towerCream,
       {
-        n: 8,
+        segments: 8,
       },
     )
     .bar(0, tierY + 3.8, 0, 0, tierY + 15, 0, 0.12, 17, [210, 210, 206]);

@@ -21,12 +21,12 @@ import { clampUnit } from '../../../shared/math/scalar.js';
 
 export const pyshkiScene = {
   id: 'pyshki',
-  t: 'Очередь за пышками',
+  title: 'Очередь за пышками',
   words: ['пышечная', 'пышка', 'пудра', 'большая конюшенная'],
   x: 380.8,
   y: -182.9,
   yaw: 104,
-  cam: [0.6, 7.5],
+  cameraView: [0.6, 7.5],
   clear: 9,
   note: 'Пышечная, с 1958 года. В чёрном сюда не ходят: сахарная пудра всё равно выиграет.',
   build(stage) {
@@ -65,8 +65,8 @@ export const pyshkiScene = {
       0.95,
       'ПЫШЕЧНАЯ',
       {
-        bg: '#0e4f8f',
-        fg: '#ffffff',
+        background: '#0e4f8f',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -100,7 +100,7 @@ export const pyshkiScene = {
       x: -0.9,
       z: 0.7,
       a: 0,
-      h: 1.86,
+      height: 1.86,
       top: '#0c0d10',
       pants: '#0c0d10',
       coat: 1,
@@ -115,7 +115,7 @@ export const pyshkiScene = {
           x: 1.6 + i * 0.95,
           z: -1.05,
           a: -90,
-          f: female,
+          isFemale: female,
           top: color,
           pants: '#1a1b20',
           coat: i % 3 != 1 ? 1 : 0,
@@ -123,7 +123,7 @@ export const pyshkiScene = {
           hatc: '#22252e',
           skirt: female && i > 2 ? 1 : 0,
           phone: i % 3 == 2,
-          h: female ? 1.6 + 0.03 * (i % 3) : 1.7 + 0.04 * (i % 4),
+          height: female ? 1.6 + 0.03 * (i % 3) : 1.7 + 0.04 * (i % 4),
         }),
       ),
     ];
@@ -206,7 +206,7 @@ export const pyshkiScene = {
       x: 4.1,
       y: 1.05,
       z: -1.85,
-      s: 0.8,
+      scale: 0.8,
     });
     stage.mesh(
       {
@@ -244,11 +244,11 @@ export const pyshkiScene = {
             ),
             poseWithHands(
               {
-                tor: [30, 0, 0],
+                torso: [30, 0, 0],
                 head: [26, 0, 0],
               },
               makeHandPose('R', [-0.27, 1.13, 0.33], [0.1, 1, 0]),
-              mirrorHandPose(handPoses.FACE),
+              mirrorHandPose(handPoses.handOnFace),
             ),
             sneeze,
           ),
@@ -267,7 +267,7 @@ export const pyshkiScene = {
             x,
             y: 1.25 + t * (0.2 + speedSeed * 1.1),
             z: z + (driftSeed - 0.5) * 1.1,
-            s: Math.sin((Math.min(1, t * 1.6) * Math.PI) / 2) * (1 - smoothStepPose(t, 0.65, 1)) * 1.25,
+            scale: Math.sin((Math.min(1, t * 1.6) * Math.PI) / 2) * (1 - smoothStepPose(t, 0.65, 1)) * 1.25,
           });
         });
         queue.forEach((person, i) => {
@@ -283,10 +283,10 @@ export const pyshkiScene = {
                       {
                         ...(i % 3 == 0 ? namedPoses.phone : namedPoses.relax),
                         head: [18, 0, 0],
-                        tor: [10, 0, 0],
+                        torso: [10, 0, 0],
                       },
                       null,
-                      mirrorHandPose(handPoses.FACE),
+                      mirrorHandPose(handPoses.handOnFace),
                     ),
                     rampUpDown(elapsed, hitAt, hitAt + 0.3, hitAt + 1, hitAt + 1.6),
                   )

@@ -29,12 +29,12 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const repkaScene = {
   id: 'repka',
-  t: 'Робота тянут, как репку',
+  title: 'Робота тянут, как репку',
   words: ['робот', 'доставщик', 'репка', 'лужа', 'петроградская', 'площадь льва толстого', 'мышка'],
   x: -204.5,
   y: 2956.5,
   yaw: 196,
-  cam: [0.3, 10, 0.3, -1, 3],
+  cameraView: [0.3, 10, 0.3, -1, 3],
   clear: 8,
   near: 45,
   size: 34,
@@ -187,37 +187,37 @@ export const repkaScene = {
       stage.man({
         x: 0,
         z: 0,
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
         top: '#1fa85a',
         pants: '#22262c',
         hat: 'cap',
         hatc: '#1fa85a',
-        h: 1.8,
+        height: 1.8,
         solid: false,
       }),
       stage.man({
         x: 0,
         z: 0,
-        f: 1,
+        isFemale: 1,
         top: '#8a4a9a',
         coat: 1,
         skirt: 1,
         hat: 'hood',
         hatc: '#e0503a',
         fat: 0.6,
-        h: 1.58,
+        height: 1.58,
         solid: false,
       }),
       stage.man({
         x: 0,
         z: 0,
-        f: 1,
+        isFemale: 1,
         long: 1,
         top: '#f2c21a',
         pants: '#2a4a8a',
         hair: '#c8602a',
-        h: 1.3,
+        height: 1.3,
         solid: false,
       }),
     ];
@@ -233,7 +233,7 @@ export const repkaScene = {
       {
         x: 0,
         z: 0,
-        s: 1.5,
+        scale: 1.5,
         stand: 1,
       },
       '#8a5a34',
@@ -246,7 +246,7 @@ export const repkaScene = {
       {
         x: 0,
         z: 0,
-        s: 1.05,
+        scale: 1.05,
         stand: 1,
       },
       '#e08a3a',
@@ -376,7 +376,7 @@ export const repkaScene = {
           x: bodyPos[0],
           y: bodyPos[1],
           z: robotZ,
-          rz: tilt,
+          roll: tilt,
         });
         const lidOpen = smoothStepPose(storyTime, 17.2, 17.8) * (1 - smoothStepPose(storyTime, 20, 20.6));
         const lidPos = toRobotPoint(-0.75 * lidOpen * 0.6, 0.9 + 0.36 * lidOpen);
@@ -384,7 +384,7 @@ export const repkaScene = {
           x: lidPos[0],
           y: lidPos[1],
           z: robotZ,
-          rz: tilt + 62 * lidOpen,
+          roll: tilt + 62 * lidOpen,
         });
         wheels.forEach(([axleX, sideZ, wheel]) => {
           const wheelPos = toRobotPoint(axleX, 0.23);
@@ -392,7 +392,7 @@ export const repkaScene = {
             x: wheelPos[0],
             y: wheelPos[1],
             z: robotZ + sideZ,
-            rz: wheelSpin,
+            roll: wheelSpin,
           });
         });
         const facePos = toRobotPoint(-0, 0.66);
@@ -402,7 +402,7 @@ export const repkaScene = {
                 x: facePos[0],
                 y: facePos[1],
                 z: robotZ + 0.67,
-                rz: tilt,
+                roll: tilt,
               }
             : HIDDEN_PLACE,
         );
@@ -412,7 +412,7 @@ export const repkaScene = {
                 x: facePos[0],
                 y: facePos[1],
                 z: robotZ + 0.67,
-                rz: tilt,
+                roll: tilt,
               }
             : HIDDEN_PLACE,
         );
@@ -439,7 +439,7 @@ export const repkaScene = {
           if (walkAway > 0) {
             puller.at(pullerSpots[i] - walkAway * 12, 0.5 * i * 0 + 0, -90);
             puller.y = 0;
-            puller.pose(makeWalkPose(walkAway * 7.4, 1.05, i ? undefined : composePose('relax', handPoses.WAVE)));
+            puller.pose(makeWalkPose(walkAway * 7.4, 1.05, i ? undefined : composePose('relax', handPoses.waveHand)));
             return;
           }
           puller.at(pullerX - 0.35 * fall, 0, 90);
@@ -455,13 +455,13 @@ export const repkaScene = {
                     [side * 0.7, -1, -0.2],
                   );
                 return {
-                  iL: gripWaist(1),
-                  iR: gripWaist(-1),
+                  leftGrip: gripWaist(1),
+                  rightGrip: gripWaist(-1),
                 };
               })(pullers[i - 1])
             : {
-                iR: rightGripAt(-0.03, 1.12, 0.42),
-                iL: handPoses.L(rightGripAt(-0.03, 1.12, 0.3)),
+                rightGrip: rightGripAt(-0.03, 1.12, 0.42),
+                leftGrip: handPoses.toLeftHand(rightGripAt(-0.03, 1.12, 0.3)),
               };
           puller.pose(
             fall > 0.01
@@ -470,20 +470,20 @@ export const repkaScene = {
                     ...namedPoses.relax,
                     tilt: -30,
                     ...grips,
-                    lL: [30, 6],
-                    lR: [14, 6],
+                    leftLeg: [30, 6],
+                    rightLeg: [14, 6],
                   },
                   {
                     ...namedPoses.stand,
                     tilt: -86,
                     dy: 0.12,
                     free: 1,
-                    aL: [150, 40, 0],
-                    aR: [150, 40, 0],
-                    lL: [60 + 14 * Math.sin(storyTime * 9 + i), 12],
-                    lR: [60 - 14 * Math.sin(storyTime * 9 + i), 12],
-                    kL: 30,
-                    kR: 30,
+                    leftArm: [150, 40, 0],
+                    rightArm: [150, 40, 0],
+                    leftLeg: [60 + 14 * Math.sin(storyTime * 9 + i), 12],
+                    rightLeg: [60 - 14 * Math.sin(storyTime * 9 + i), 12],
+                    leftKnee: 30,
+                    rightKnee: 30,
                   },
                   fall,
                 )
@@ -491,10 +491,10 @@ export const repkaScene = {
                   ...namedPoses.relax,
                   tilt: -12 - 16 * heave,
                   ...grips,
-                  lL: [36, 6],
-                  lR: [14, 6],
-                  kL: 18,
-                  kR: 10,
+                  leftLeg: [36, 6],
+                  rightLeg: [14, 6],
+                  leftKnee: 18,
+                  rightKnee: 10,
                   head: [-6, 0, 0],
                 },
           );
@@ -536,7 +536,7 @@ export const repkaScene = {
                       y: 0.5 * fall * 0 + 0.3 * Math.sin(fall * Math.PI),
                       z: 0.06,
                       a: -90,
-                      rx: 14 * heave - (fall > 0.02 ? 170 * fall : 0),
+                      pitch: 14 * heave - (fall > 0.02 ? 170 * fall : 0),
                     }
               : {
                   x: -60,
@@ -557,15 +557,15 @@ export const repkaScene = {
                     x: pullerSpots[5] - walkAway * 12,
                     z: 0.3,
                     a: 90,
-                    s: 1.7,
+                    scale: 1.7,
                   }
                 : {
                     x: lerp(-9, pullerSpots[5], arrival) - 0.3 * heave * (arrival == 1 ? 1 : 0) - 0.9 * fall,
                     y: 1.1 * Math.sin(fall * Math.PI) + 0.04 * Math.abs(Math.sin(storyTime * 20)) * (arrival < 1 ? 1 : 0),
                     z: 0.1,
                     a: -90,
-                    rx: 360 * fall,
-                    s: 1.7,
+                    pitch: 360 * fall,
+                    scale: 1.7,
                   },
           );
         }
@@ -577,7 +577,7 @@ export const repkaScene = {
               ? {
                   x: robotX,
                   z: robotZ,
-                  s: [0.7 + ripplePhase * 1.3, 1, 0.6 + ripplePhase * 0.8],
+                  scale: [0.7 + ripplePhase * 1.3, 1, 0.6 + ripplePhase * 0.8],
                 }
               : HIDDEN_PLACE,
           );
@@ -594,7 +594,7 @@ export const repkaScene = {
                     x: startX + Math.cos(direction) * age * (sincePop < 2 ? 5 : 2.2) * hashNoise(i, 3),
                     y: height + 0.05,
                     z: Math.sin(direction) * age * 2,
-                    s: 1.7,
+                    scale: 1.7,
                   }
                 : HIDDEN_PLACE,
             );
@@ -610,7 +610,7 @@ export const repkaScene = {
                     x: robotX + 0.6 + cycle * (1.2 + hashNoise(i, 3) * 1.5),
                     y: height,
                     z: (i % 2 ? 0.6 : -0.6) + (hashNoise(i, 4) - 0.5) * 0.5,
-                    s: 1.1,
+                    scale: 1.1,
                   }
                 : HIDDEN_PLACE,
             );
@@ -627,8 +627,8 @@ export const repkaScene = {
                   x: -6.7 + Math.cos(angle) * (0.6 + age * 1.6),
                   y: 0.9 + Math.sin(angle) * (0.6 + age * 1.3),
                   z: 0.8,
-                  s: 1.6 * (1 - age),
-                  rz: age * 200,
+                  scale: 1.6 * (1 - age),
+                  roll: age * 200,
                 }
               : HIDDEN_PLACE,
           );
@@ -639,8 +639,8 @@ export const repkaScene = {
                 x: robotX,
                 y: robotY + 0.86 + 0.5 * lidOpen,
                 z: robotZ + 0.05,
-                rx: 10,
-                s: 1.2,
+                pitch: 10,
+                scale: 1.2,
               }
             : HIDDEN_PLACE,
         );

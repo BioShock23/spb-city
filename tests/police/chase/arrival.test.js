@@ -13,7 +13,7 @@ const watchArrivals = (stand, seconds, move = stand.circle) => {
       known.add(body);
       const { x, y, yaw } = stand.player;
       const ahead = (body.x - x) * Math.sin(yaw) + (body.y - y) * Math.cos(yaw);
-      arrivals.push({ time, body: { ...body, sw: [...body.sw] }, away: stand.away(body), ahead });
+      arrivals.push({ time, body: { ...body, bodySway: [...body.bodySway] }, away: stand.away(body), ahead });
     }
   });
   return arrivals;
@@ -63,7 +63,7 @@ for (const [name, change] of [
   ['RoadsAreClosed', { shut: () => true }],
   ['RoadsNarrowerThanFourMeters', { roads: createGrid({ width: 3.9 }) }],
   ['NoGround', { ground: () => null }],
-  ['InsideHouses', { inB: () => true }],
+  ['InsideHouses', { isInsideBuilding: () => true }],
   ['RoadShorterThanSpawnDistance', { roads: [road([[0, 0], [0, 40]])], speed: 0 }],
 ])
   test(`Arrival_${name}_NobodyComes`, async () => {
@@ -93,7 +93,7 @@ test('Arrival_RoadFourMetersWide_IsWideEnough', async () => {
 test('Arrival_SomeRoadsClosed_CarsComeOnlyOnOpenOnes', async () => {
   // Arrange
   const roads = createGrid();
-  const closed = new Set(roads.filter(({ p }) => p[1] === p[3] && p[1] !== 0));
+  const closed = new Set(roads.filter(({ points: p }) => p[1] === p[3] && p[1] !== 0));
   const stand = await createChaseStand({ level: 5, roads, shut: (street) => closed.has(street) });
 
   // Act
@@ -266,7 +266,7 @@ test('Arrival_NewCar_IsLitPoliceCarAlreadyMoving', async () => {
   const models = new Map([[5, 0.9], [7, 0.8]]);
   for (const { body } of arrivals) {
     assert.deepEqual([body.on, body.lit, body.damage, body.smoke, body.awake, body.body, body.mass, body.big], [1, 1, 0, 0, true, true, 1.15, 1.03]);
-    assert.equal(body.c, models.get(body.k));
+    assert.equal(body.colorSeed, models.get(body.kind));
     assert.ok(Math.abs(body.z - 1.85) < 1e-9);
     assert.ok(Math.abs(Math.hypot(body.vx, body.vy) - 15) < 1.5, `${Math.hypot(body.vx, body.vy)}`);
   }

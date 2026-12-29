@@ -166,6 +166,6 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     /** Сам игрок в том же виде, что и остальные. */
     pilot: () => pilot,
     hurt: send.harm,
-    drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, secrecy.marks(game.pl, clock.now()), scale, edge, battle ? Infinity : undefined),
+    drawMap: (canvas, scale, edge) => drawPeers(canvas, game.player, secrecy.marks(game.player, clock.now()), scale, edge, battle ? Infinity : undefined),
   };
 };

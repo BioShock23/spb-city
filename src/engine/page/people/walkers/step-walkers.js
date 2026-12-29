@@ -37,7 +37,7 @@ export let farWalkerPhase = 0;
 
 /** добавляет и убирает пешеходов вокруг игрока, затем двигает всех */
 export function stepWalkers(dt, roads) {
-  walkersState.crowd.pre(dt, placementState.playerMode == 'walk');
+  walkersState.crowd.prepare(dt, placementState.playerMode == 'walk');
   const allWalkers = walkers;
   walkerSpawnTable = (walkerSpawnSampler ||= createSpawnSampler(190, (road) => walkerWeight(tileStreamingState.city, road)))(
     dt,
@@ -48,15 +48,15 @@ export function stepWalkers(dt, roads) {
   const nearRadius = 70;
   const yawSin = Math.sin(player.yaw);
   const yawCos = Math.cos(player.yaw);
-  const isLow = player.y3 < 25;
+  const isLow = player.eyeHeight < 25;
   const isAhead = (x, y, distance) => (x - player.x) * yawSin + (y - player.y) * yawCos > distance * 0.66;
-  if (allWalkers.px !== undefined && vectorLength(player.x - allWalkers.px, player.y - allWalkers.py) > 30) {
+  if (allWalkers.lastPlayerX !== undefined && vectorLength(player.x - allWalkers.lastPlayerX, player.y - allWalkers.lastPlayerY) > 30) {
     allWalkers.length = 0;
     allWalkers.warm = allWalkers.cool = 0;
     walkerSpawnSampler.reset();
   }
-  allWalkers.px = player.x;
-  allWalkers.py = player.y;
+  allWalkers.lastPlayerX = player.x;
+  allWalkers.lastPlayerY = player.y;
   let aheadCount = 0;
   let nearCount = 0;
   if (isLow) {
@@ -66,14 +66,14 @@ export function stepWalkers(dt, roads) {
       }
       const distance = vectorLength(walker.x - player.x, walker.y - player.y);
       if (distance > nearRadius) {
-        walker.lo = 0;
+        walker.isInSight = 0;
         continue;
       }
-      if ((walker.lq = (walker.lq || 0) - dt) < 0) {
-        walker.lq = 0.8 + Math.random() * 0.6;
-        walker.lo = isInSight(walker.x, walker.y);
+      if ((walker.sightTimer = (walker.sightTimer || 0) - dt) < 0) {
+        walker.sightTimer = 0.8 + Math.random() * 0.6;
+        walker.isInSight = isInSight(walker.x, walker.y);
       }
-      if (walker.lo) {
+      if (walker.isInSight) {
         nearCount++;
         if (isAhead(walker.x, walker.y, distance)) {
           aheadCount++;
@@ -104,57 +104,57 @@ export function stepWalkers(dt, roads) {
       }
       const walker = {
         r: road,
-        i: pieceIndex,
-        s: pieceOffset,
+        segmentIndex: pieceIndex,
+        segmentDistance: pieceOffset,
         dir: Math.random() < 0.5 ? 1 : -1,
-        v: 0.95 + Math.random() * 0.6,
-        c: Math.random(),
-        sd: Math.random() < 0.5 ? 1 : -1,
-        o: Math.random() * 1.6,
-        h: 0.92 + Math.random() * 0.14,
+        speed: 0.95 + Math.random() * 0.6,
+        seed: Math.random(),
+        side: Math.random() < 0.5 ? 1 : -1,
+        lateralOffset: Math.random() * 1.6,
+        heightScale: 0.92 + Math.random() * 0.14,
         yaw: null,
         x: 0.1,
         y: 0.1,
-        v0: 0.1,
-        dd: -0,
-        ot: -0,
-        sx: -0,
-        sy: -0,
-        hy: -0,
-        hp: -0,
-        og: 0,
-        wt: -0,
-        lq: -0,
-        am: -0,
-        gx: 0.1,
-        gy: 0.1,
-        ph: undefined,
-        gt: undefined,
-        gv: undefined,
-        ob: undefined,
-        or: undefined,
-        er: undefined,
-        sc: undefined,
-        sg: 0,
+        walkSpeed: 0.1,
+        pendingTime: -0,
+        obstacleTimer: -0,
+        shiftX: -0,
+        shiftY: -0,
+        headYaw: -0,
+        headPitch: -0,
+        detourSide: 0,
+        waitTime: -0,
+        sightTimer: -0,
+        walkAmount: -0,
+        previousX: 0.1,
+        previousY: 0.1,
+        gaitPhase: undefined,
+        gaitTime: undefined,
+        gaitSpeed: undefined,
+        obstacles: undefined,
+        isOnRoad: undefined,
+        isRoadAhead: undefined,
+        detourCar: undefined,
+        carDetourSide: 0,
         act: undefined,
         jolt: undefined,
-        jx: undefined,
-        jy: undefined,
-        kx: undefined,
-        ky: undefined,
-        lo: undefined,
-        pk: undefined,
-        ty: undefined,
-        cw: undefined,
-        cs: undefined,
-        ps: undefined,
-        bt: undefined,
-        dead_: undefined,
-        pal: undefined,
-        ld: undefined,
-        hn_: undefined,
+        shoveX: undefined,
+        shoveY: undefined,
+        shoveStepX: undefined,
+        shoveStepY: undefined,
+        isInSight: undefined,
+        appearance: undefined,
+        typeIndex: undefined,
+        walkClip: undefined,
+        standClip: undefined,
+        previousClip: undefined,
+        blendStart: undefined,
+        isRemoved: undefined,
+        isStationary: undefined,
+        leader: undefined,
+        handCompanion: undefined,
       };
-      const [x, y] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.sd);
+      const [x, y] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.side);
       const distance = vectorLength(x - player.x, y - player.y);
       if (!(
         distance <
@@ -165,46 +165,46 @@ export function stepWalkers(dt, roads) {
                 : 25
               : nearMode
                 ? 78
-                : road.c == 4
+                : road.roadClass == 4
                   ? 85
                   : 135
             : 3) ||
-        !sidewalkOffset(road, pieceIndex, pieceOffset, walker.sd) ||
+        !sidewalkOffset(road, pieceIndex, pieceOffset, walker.side) ||
         isInsideBuilding(x, y) ||
         (hudState.placeScenes && hudState.placeScenes.busy(x, y, 2)) ||
         movingCars.some((car) => Math.abs(car.x - x) < 4 && Math.abs(car.y - y) < 4)
       )) {
-        walker.v0 = walker.v;
+        walker.walkSpeed = walker.speed;
         walker.x = x;
         walker.y = y;
         allWalkers.push(walker);
         if (nearMode && allWalkers.warm) {
-          const [, , , directionX, directionY] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.sd);
+          const [, , , directionX, directionY] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.side);
           walker.dir = directionX * (player.x + yawSin * 18 - x) + directionY * (player.y + yawCos * 18 - y) > 0 ? 1 : -1;
         }
-        if (road.c == 4 && Math.random() < 0.15) {
-          const [, , pieceLength, directionX, directionY] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.sd);
+        if (road.roadClass == 4 && Math.random() < 0.15) {
+          const [, , pieceLength, directionX, directionY] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.side);
           if (pieceOffset + 0.95 < pieceLength) {
             const companion = {
               ...walker,
-              s: pieceOffset + 0.95,
-              c: Math.random(),
-              h: 0.92 + Math.random() * 0.14,
-              v: 0,
-              v0: 0,
+              segmentDistance: pieceOffset + 0.95,
+              seed: Math.random(),
+              heightScale: 0.92 + Math.random() * 0.14,
+              speed: 0,
+              walkSpeed: 0,
             };
-            [companion.x, companion.y] = sidewalkPoint(companion, road, pieceIndex, companion.s, companion.sd);
-            walker.v = walker.v0 = 0;
-            walker.pal = 1;
-            companion.pal = 1;
-            companion.ld = 0;
+            [companion.x, companion.y] = sidewalkPoint(companion, road, pieceIndex, companion.segmentDistance, companion.side);
+            walker.speed = walker.walkSpeed = 0;
+            walker.isStationary = 1;
+            companion.isStationary = 1;
+            companion.leader = 0;
             walker.act = {
-              c: 'talk',
-              e: 1000000000,
+              clip: 'talk',
+              endsAt: 1000000000,
             };
             companion.act = {
-              c: Math.random() < 0.4 ? 'laugh' : 'sCross',
-              e: 1000000000,
+              clip: Math.random() < 0.4 ? 'laugh' : 'sCross',
+              endsAt: 1000000000,
             };
             walker.yaw = Math.atan2(directionX, directionY);
             companion.yaw = walker.yaw + Math.PI;
@@ -213,11 +213,11 @@ export function stepWalkers(dt, roads) {
             }
           }
         } else if (!(
-          road.c < 4 &&
-          !road.br &&
+          road.roadClass < 4 &&
+          !road.isBridge &&
           (() => {
-            const [, , , directionX, directionY] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.sd);
-            return walkersState.crowd.shore(walker, -directionY * walker.sd, directionX * walker.sd, isWaterAt);
+            const [, , , directionX, directionY] = sidewalkPoint(walker, road, pieceIndex, pieceOffset, walker.side);
+            return walkersState.crowd.shore(walker, -directionY * walker.side, directionX * walker.side, isWaterAt);
           })()
         )) {
           for (const mate of walkersState.crowd.mates(walker)) {
@@ -229,7 +229,10 @@ export function stepWalkers(dt, roads) {
     }
   };
   const wantedCount = walkerSpawnTable
-    ? (Math.min(maxWalkers * Math.max(1, gs.crowd), walkerSpawnTable.total * crowdFactor('man', currentSky) * gs.crowd * quality.cr) *
+    ? (Math.min(
+        maxWalkers * Math.max(1, gs.crowd),
+        walkerSpawnTable.total * crowdFactor('man', currentSky) * gs.crowd * quality.crowdScale,
+      ) *
         (qualityLevelState.economyLevel ? 0.7 : 1) *
         (quality.weak ? 1 : leanMode.on ? 0.5 : quality.mid ? 0.6 : 1)) |
       0
@@ -262,18 +265,18 @@ export function stepWalkers(dt, roads) {
     allWalkers.length >= wantedCount - 1
   ) {
     const farIndex = allWalkers.findIndex((walker) => {
-      if (walker.ld || walker.x === undefined) {
+      if (walker.leader || walker.x === undefined) {
         return 0;
       }
       const distance = vectorLength(walker.x - player.x, walker.y - player.y);
       return (
         distance > 115 ||
         (distance > 80 && isOutOfView(walker.x, walker.y, distance)) ||
-        (distance > 25 && !walker.lo && !isInSight(walker.x, walker.y))
+        (distance > 25 && !walker.isInSight && !isInSight(walker.x, walker.y))
       );
     });
     if (farIndex >= 0) {
-      allWalkers[farIndex].dead_ = 1;
+      allWalkers[farIndex].isRemoved = 1;
       allWalkers.splice(farIndex, 1);
     }
   }
@@ -289,7 +292,7 @@ export function stepWalkers(dt, roads) {
       return distance > 150 || (distance > 25 && isOutOfView(walker.x, walker.y, distance));
     });
     if (extraIndex >= 0) {
-      allWalkers[extraIndex].dead_ = 1;
+      allWalkers[extraIndex].isRemoved = 1;
       allWalkers.splice(extraIndex, 1);
     }
   }

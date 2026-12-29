@@ -22,12 +22,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const leavesScene = {
   id: 'leaves',
-  t: 'Дворник против листьев',
+  title: 'Дворник против листьев',
   words: ['дворник', 'листья', 'осень', 'михайловский сад', 'метла'],
   x: 932,
   y: 128,
   yaw: 20,
-  cam: [-0.3, 7, -0.3, -2, 1],
+  cameraView: [-0.3, 7, -0.3, -2, 1],
   clear: 8,
   note: 'Михайловский сад. Счёт в этом сезоне: листья — 40 000, дворник — 0.',
   build(stage) {
@@ -119,7 +119,7 @@ export const leavesScene = {
       hatc: '#33415c',
       beard: 1,
       glove: '#7a6a4a',
-      gR: 1,
+      rightHandPose: 1,
     });
     const broom = stage.bone();
     stage.mesh(
@@ -192,7 +192,7 @@ export const leavesScene = {
                     y: lerp(5.5, 0.02, fall),
                     z: homeZ,
                     a: i * 40 + (1 - fall) * 200,
-                    rx: (1 - fall) * 40,
+                    pitch: (1 - fall) * 40,
                   },
             );
           }
@@ -203,7 +203,7 @@ export const leavesScene = {
             ? {
                 x: heapX,
                 z: heapZ,
-                s: [heapGrow, heapGrow, heapGrow],
+                scale: [heapGrow, heapGrow, heapGrow],
               }
             : HIDDEN_PLACE,
         );
@@ -213,7 +213,7 @@ export const leavesScene = {
             ? {
                 x: 1.2,
                 z: 0.85,
-                s: [0.6 + 0.4 * bigGrow, bigGrow, 0.6 + 0.4 * bigGrow],
+                scale: [0.6 + 0.4 * bigGrow, bigGrow, 0.6 + 0.4 * bigGrow],
               }
             : HIDDEN_PLACE,
         );
@@ -238,7 +238,7 @@ export const leavesScene = {
             poseWithHands(
               {
                 ...makeWalkPose(sweeperX / 1.1, 0.55),
-                tor: [12, -10 * sweep, 0],
+                torso: [12, -10 * sweep, 0],
                 head: [12, 0, 0],
               },
               ...slantedShaftHands(sweep),
@@ -248,14 +248,14 @@ export const leavesScene = {
           sweeper.at(sweeperX, 1, lerp(90, 14, smoothStepPose(elapsed, 8, 8.6))).pose(
             elapsed < 13
               ? blendPoses(
-                  poseWithHands('relax', leanAim.R(0.8), mirrorHandPose(handPoses.HIP)),
+                  poseWithHands('relax', leanAim.gripRight(0.8), mirrorHandPose(handPoses.handOnHip)),
                   poseWithHands(
                     {
                       ...namedPoses.relax,
                       head: [-34, 0, 0],
                     },
-                    leanAim.R(0.8),
-                    mirrorHandPose(handPoses.HIP),
+                    leanAim.gripRight(0.8),
+                    mirrorHandPose(handPoses.handOnHip),
                   ),
                   smoothStepPose(elapsed, 12, 12.4),
                 )
@@ -265,7 +265,7 @@ export const leavesScene = {
                     head: [elapsed > 15.4 ? 10 : -20, 16 * Math.sin(elapsed * 1.2), 0],
                   },
                   despairHandTarget,
-                  mirrorHandPose(handPoses.SHRUG),
+                  mirrorHandPose(handPoses.shrugHand),
                 ),
           );
         } else {
@@ -274,9 +274,9 @@ export const leavesScene = {
               {
                 ...makeWalkPose(sweeperX / 0.8, 0.8),
                 head: [24, 0, 0],
-                tor: [10, 0, 0],
+                torso: [10, 0, 0],
               },
-              shoulderAim.R(0.8, {
+              shoulderAim.gripRight(0.8, {
                 up: -1,
               }),
             ),
@@ -300,9 +300,9 @@ export const leavesScene = {
                 x: head.x + 0.7 * Math.sin(leafFall * 9) * (1 - leafFall),
                 y: lerp(4.6, head.y + 0.13, leafFall),
                 z: head.z + 0.1,
-                rz: 30 * Math.cos(leafFall * 9) * (1 - leafFall),
+                roll: 30 * Math.cos(leafFall * 9) * (1 - leafFall),
                 a: leafFall * 200,
-                rx: 0,
+                pitch: 0,
               }
             : HIDDEN_PLACE,
         );
@@ -313,7 +313,7 @@ export const leavesScene = {
                 x: 2,
                 y: lerp(0.1, 0.78, catShow),
                 z: 1.35,
-                s: 1.15,
+                scale: 1.15,
                 a: 10,
               }
             : HIDDEN_PLACE,

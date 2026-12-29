@@ -21,12 +21,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const walrusScene = {
   id: 'walrus',
-  t: 'Загорают стоя у Петропавловки',
+  title: 'Загорают стоя у Петропавловки',
   words: ['загорают', 'пляж', 'петропавловская крепость', 'моржи', 'солнце'],
   x: -60.5,
   y: 1057,
   yaw: 176.7,
-  cam: [-0.7, 7.4, -0.7, -2, 3],
+  cameraView: [-0.7, 7.4, -0.7, -2, 3],
   clear: 9,
   note: 'Плюс три. Слева пуховики, справа голые торсы. Так в Петербурге начинается лето.',
   build(stage) {
@@ -47,7 +47,7 @@ export const walrusScene = {
         lite: i > 3 ? 1 : 0,
         beard: i % 3 == 1,
         fat: [0.1, 1.1, 0, 0.6, 0.2, 0.9][i],
-        h: [1.8, 1.72, 1.88, 1.7, 1.78, 1.75][i],
+        height: [1.8, 1.72, 1.88, 1.7, 1.78, 1.75][i],
       });
       const belly = 1 + 0.45 * [0.1, 1.1, 0, 0.6, 0.2, 0.9][i];
       stage.mesh(
@@ -107,8 +107,8 @@ export const walrusScene = {
     };
     const addGrandma = (look) => {
       const grandma = stage.man({
-        f: 1,
-        h: 1.6,
+        isFemale: 1,
+        height: 1.6,
         fat: 0.8,
         hair: '#d8d4cc',
         style: 'bun',
@@ -130,7 +130,7 @@ export const walrusScene = {
         skin: '#b9764e',
         must: 1,
         style: 'bald',
-        h: 1.7,
+        height: 1.7,
       },
       1,
     );
@@ -141,14 +141,14 @@ export const walrusScene = {
         a: 84,
         skin: '#c98660',
         y: 0.04,
-        h: 1.72,
+        height: 1.72,
         lite: 1,
         pose: {
           ...namedPoses.lie,
-          aL: [6, 10, 0],
-          aR: [6, 10, 0],
-          lR: [38, 4],
-          kR: 70,
+          leftArm: [6, 10, 0],
+          rightArm: [6, 10, 0],
+          rightLeg: [38, 4],
+          rightKnee: 70,
         },
       },
       0.7,
@@ -175,7 +175,7 @@ export const walrusScene = {
       top: '#7a2348',
       skin: '#d99a78',
       glasses: 2,
-      h: 1.58,
+      height: 1.58,
     });
     stage.mesh({}, (matsMesh) => {
       const addMat = (x, z, width, color, stripeColor) => {
@@ -245,15 +245,15 @@ export const walrusScene = {
         x,
         z: -0.9999999999999999,
         a: 35,
-        f: female,
-        h: height,
+        isFemale: female,
+        height,
         top: color,
         fat: i == 2 ? 1 : 0.9,
         hat: 'beanie',
         hatc: ['#22252e', '#f0ece0', '#c8302a'][i],
         glove: '#22252e',
         pants: '#22252e',
-        gR: i == 2 ? 3 : 1,
+        rightHandPose: i == 2 ? 3 : 1,
       });
       stage.mesh(
         {
@@ -285,7 +285,7 @@ export const walrusScene = {
         bone: thermosCup,
       },
       (cupMesh) => {
-        cupMesh.cyl(
+        cupMesh.cylinder(
           0,
           -0.06,
           0,
@@ -339,7 +339,7 @@ export const walrusScene = {
         bone: signPost,
       },
       (postMesh) =>
-        postMesh.cyl(
+        postMesh.cylinder(
           0,
           0,
           0,
@@ -363,43 +363,43 @@ export const walrusScene = {
       `\u0412\u041E\u0414\u0410 +3
 \u0412\u041E\u0417\u0414\u0423\u0425 +3`,
       {
-        bg: '#ffffff',
-        fg: '#0f4f8f',
+        background: '#ffffff',
+        textColor: '#0f4f8f',
         edge: '#0f4f8f',
       },
     );
     const summerBubble = createThoughtSign(stage, 'Лето!', 1.4);
     const promisedSunBubble = createThoughtSign(stage, 'Обещали солнце…', 2.6);
     const basking = {
-      tor: [-6, 0, 0],
+      torso: [-6, 0, 0],
       head: [-22, 0, 0],
-      lL: [0, 8],
-      lR: [0, 8],
+      leftLeg: [0, 8],
+      rightLeg: [0, 8],
     };
     const poses = [
       {
         ...basking,
-        aL: [-8, 38, 0],
-        aR: [-8, 38, 0],
-        eL: 4,
-        eR: 4,
+        leftArm: [-8, 38, 0],
+        rightArm: [-8, 38, 0],
+        leftElbow: 4,
+        rightElbow: 4,
       },
-      poseWithHands(basking, handPoses.HIP, mirrorHandPose(handPoses.HIP)),
-      poseWithHands(basking, handPoses.NAPE, mirrorHandPose(handPoses.NAPE)),
+      poseWithHands(basking, handPoses.handOnHip, mirrorHandPose(handPoses.handOnHip)),
+      poseWithHands(basking, handPoses.handOnNape, mirrorHandPose(handPoses.handOnNape)),
     ];
     const shiverPose = poseWithHands(
       {
-        tor: [14, 0, 0],
+        torso: [14, 0, 0],
         head: [14, 0, 0],
-        lL: [0, 3],
-        lR: [0, 3],
-        kL: 8,
-        kR: 8,
+        leftLeg: [0, 3],
+        rightLeg: [0, 3],
+        leftKnee: 8,
+        rightKnee: 8,
       },
-      handPoses.SHLD,
+      handPoses.handOnShoulder,
       mirrorHandPose({
-        ...handPoses.SHLD,
-        g: [0.15, 1.25, 0.15],
+        ...handPoses.handOnShoulder,
+        handPoint: [0.15, 1.25, 0.15],
       }),
     );
     return {
@@ -414,7 +414,7 @@ export const walrusScene = {
                 x: cloudX,
                 y: 4.7 + 0.1 * Math.sin(elapsed),
                 z: -1.1,
-                s: 1.15,
+                scale: 1.15,
               }
             : HIDDEN_PLACE,
         );
@@ -429,18 +429,18 @@ export const walrusScene = {
             {
               ...namedPoses.reach,
               head: [0, 0, 0],
-              eL: 80,
-              eR: 80,
-              aL: [150, 10, 0],
-              aR: [150, 10, 0],
+              leftElbow: 80,
+              rightElbow: 80,
+              leftArm: [150, 10, 0],
+              rightArm: [150, 10, 0],
             },
             clampUnit(putOn),
           );
-          pose.tor = [pose.tor[0], shiver, shiver];
+          pose.torso = [pose.torso[0], shiver, shiver];
           bather.pose(pose);
           attachToManBone(ushankas[i], bather, 2, cold > 0.35);
           if (cold > 0.35) {
-            const headMatrix = bather.m[2].clone();
+            const headMatrix = bather.boneMatrices[2].clone();
             ushankas[i].set(headMatrix);
           }
         });
@@ -454,8 +454,8 @@ export const walrusScene = {
                       head: [0, -20, 0],
                     },
                     {
-                      ...handPoses.CUP,
-                      g: [-0.16, 1.17, 0.38],
+                      ...handPoses.holdCup,
+                      handPoint: [-0.16, 1.17, 0.38],
                     },
                   ),
                   poseWithHands(
@@ -464,8 +464,8 @@ export const walrusScene = {
                       head: [-8, 0, 0],
                     },
                     {
-                      ...handPoses.SIP,
-                      g: [-0.03, 1.495, 0.245],
+                      ...handPoses.sipCup,
+                      handPoint: [-0.03, 1.495, 0.245],
                     },
                   ),
                   rampUpDown(elapsed % 6, 2, 2.6, 3.6, 4.2),
@@ -477,15 +477,15 @@ export const walrusScene = {
                   }
                 : {
                     ...namedPoses.relax,
-                    aL: [4, 24, 0],
-                    aR: [elapsed > 9 ? 90 : 4, 24, 0],
+                    leftArm: [4, 24, 0],
+                    rightArm: [elapsed > 9 ? 90 : 4, 24, 0],
                     head: [-6, -20, 0],
                   },
           ),
         );
         setBoneToHand(thermosCup, jacketWearers[0], 'R', {
           y: -0.02,
-          s: 1.2,
+          scale: 1.2,
         });
         {
           const breathe = Math.sin(elapsed * 1.3);
@@ -493,25 +493,25 @@ export const walrusScene = {
             poseWithHands(
               {
                 ...basking,
-                tor: [-7 + breathe, 0, 0],
+                torso: [-7 + breathe, 0, 0],
               },
-              handPoses.HIP,
-              mirrorHandPose(handPoses.HIP),
+              handPoses.handOnHip,
+              mirrorHandPose(handPoses.handOnHip),
             ),
           );
           lyingBather.pose({
             ...namedPoses.lie,
-            aL: [6, 12, 0],
-            aR: [6, 12, 0],
-            lR: [38, 4],
-            kR: 70 + 4 * breathe,
+            leftArm: [6, 12, 0],
+            rightArm: [6, 12, 0],
+            rightLeg: [38, 4],
+            rightKnee: 70 + 4 * breathe,
             head: [4, 0, 0],
           });
           proneGrandma.pose({
             ...namedPoses.prone,
             head: [-8, 60, 0],
-            kL: 20 + 16 * Math.max(0, Math.sin(elapsed * 1.1)),
-            kR: 20 + 16 * Math.max(0, -Math.sin(elapsed * 1.1)),
+            leftKnee: 20 + 16 * Math.max(0, Math.sin(elapsed * 1.1)),
+            rightKnee: 20 + 16 * Math.max(0, -Math.sin(elapsed * 1.1)),
           });
           chairGrandma.pose(
             poseWithHands(
@@ -519,7 +519,7 @@ export const walrusScene = {
                 ...namedPoses.sit,
                 head: [-20, -10 + 14 * Math.sin(elapsed * 0.5), 0],
               },
-              elapsed > 14.4 && elapsed < 18.2 ? handPoses.SHOW : null,
+              elapsed > 14.4 && elapsed < 18.2 ? handPoses.showHand : null,
             ),
           );
           const head = lyingBather.head();

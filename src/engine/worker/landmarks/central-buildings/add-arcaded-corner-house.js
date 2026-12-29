@@ -10,13 +10,13 @@ export function addArcadedCornerHouse(mesh) {
   const facadeYellow = [234, 208, 136];
   const trimWhite = [240, 237, 226];
   const facadeStyle = {
-    H: 14.1,
-    D: 0.35,
-    c: facadeYellow,
+    wallHeight: 14.1,
+    depth: 0.35,
+    wallColor: facadeYellow,
     w: trimWhite,
-    bay: 3.6,
-    soc: [0.7, graniteRed],
-    fl: [
+    bayWidth: 3.6,
+    plinth: [0.7, graniteRed],
+    floorRows: [
       [0.9, 2.1, 3.2, 1.05],
       [5.7, 1.3, 2.7, 0, 'b'],
       [10.2, 1.2, 1.5],
@@ -35,8 +35,8 @@ export function addArcadedCornerHouse(mesh) {
   addPortico(mesh, -3, 24.5, 8, 5, 6.9, 0.44, {
     z: 0.35,
     out: 0.95,
-    c: facadeYellow,
-    k: trimWhite,
+    tympanumColor: facadeYellow,
+    trimColor: trimWhite,
     step: 0,
     back: 3,
   });
@@ -49,10 +49,10 @@ export function addArcadedCornerHouse(mesh) {
   const bayWidth = cornerLength / 5;
   buildFacade(mesh, cornerPath, {
     ...facadeStyle,
-    D: 0.5,
-    bay: bayWidth,
-    m0: 0,
-    m1: 0,
+    depth: 0.5,
+    bayWidth,
+    startMargin: 0,
+    endMargin: 0,
     cols: [0, cornerLength, 5.1, 7.4, 0.3, bayWidth],
   }).strip(0.5, 1.6, 4.7, 5, trimWhite);
   for (let i = 0; i < 6; i++) {
@@ -79,8 +79,8 @@ export function addArcadedCornerHouse(mesh) {
   addPortico(mesh, 0, 21.6, 6, 5, 6.9, 0.5, {
     z: 0.35,
     out: 1.1,
-    c: facadeYellow,
-    k: trimWhite,
+    tympanumColor: facadeYellow,
+    trimColor: trimWhite,
     step: 0,
     back: 3,
   });

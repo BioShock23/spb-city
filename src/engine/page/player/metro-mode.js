@@ -50,7 +50,7 @@ export function enterMetro(stationName) {
     return station && rideToStation(station);
   }
   cancelJump();
-  if (!metroModeState.metro.rdy(stationName)) {
+  if (!metroModeState.metro.isStationReady(stationName)) {
     const startX = player.x;
     const startY = player.y;
     const startMode = placementState.playerMode;
@@ -138,18 +138,25 @@ const metroShadowTint = [0.95, 1, 1.05];
 
 export function renderMetro() {
   waterProbe.drop();
-  const frame = metroModeState.metro.draw(postPipeline.RT, postPipeline.RR, postPipeline.w, postPipeline.h, qualityLevel, postPipeline);
+  const frame = metroModeState.metro.draw(
+    postPipeline.sceneTarget,
+    postPipeline.reflectionTarget,
+    postPipeline.w,
+    postPipeline.h,
+    qualityLevel,
+    postPipeline,
+  );
   const grade = gradeSettings;
   renderFrameState.framesSinceReset++;
   grade.exp = metroModeState.metro.out ? Math.min(1.2, currentSky.exp * 1.6) : 0.98;
-  grade.ghi = metroHighlightTint;
-  grade.gsh = metroShadowTint;
+  grade.highlightTint = metroHighlightTint;
+  grade.shadowTint = metroShadowTint;
   grade.sat = 1.18;
   grade.ev = neutralExposure;
   grade.night = 0;
   grade.shOn = grade.sunOn = false;
-  grade.thr = 1.5;
-  grade.bl = 0.12;
+  grade.bloomThreshold = 1.5;
+  grade.bloomStrength = 0.12;
   grade.sub = true;
   postPipeline.run(frame, grade);
 }

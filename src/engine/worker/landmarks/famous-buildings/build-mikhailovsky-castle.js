@@ -55,14 +55,14 @@ export function buildMikhailovskyCastle(builder) {
     [1226.4, 92.8],
   ];
   const facadeSpec = {
-    H: 21,
-    D: 0.4,
-    c: wallColor,
-    bay: 4.1,
+    wallHeight: 21,
+    depth: 0.4,
+    wallColor,
+    bayWidth: 4.1,
     w: trimStone,
     uv: [3, 5],
-    soc: [1.6, plinthStone],
-    fl: [
+    plinth: [1.6, plinthStone],
+    floorRows: [
       [2.6, 1.6, 3.2],
       [9.6, 1.5, 3.3, 0, 'b'],
       [15.8, 1.5, 2],
@@ -110,12 +110,12 @@ export function buildMikhailovskyCastle(builder) {
   addWallSlab(builder, 0, 5.8, 4.6, 2.3, 0, 0.7, trimStone, 2, 5);
   addWallSlab(builder, 0, 5.6, 6.4, 0.8, 0, 1.1, darkStone);
   for (const side of [1, -1]) {
-    const passageVertex = (y, z) => builder.v(side * 2.15, y, z, -side, 0, 0, 15, darkStone, z, y);
+    const passageVertex = (y, z) => builder.addVertex(side * 2.15, y, z, -side, 0, 0, 15, darkStone, z, y);
     const corners = [passageVertex(0, -0.5), passageVertex(0, 0.7), passageVertex(5.8, 0.7), passageVertex(5.8, -0.5)];
     if (side < 0) {
-      builder.q(...corners);
+      builder.addQuad(...corners);
     } else {
-      builder.q(corners[1], corners[0], corners[3], corners[2]);
+      builder.addQuad(corners[1], corners[0], corners[3], corners[2]);
     }
   }
   addWallSlab(builder, 0, 8.1, frontLength + 0.4, 0.6, 0, 1.1, darkStone);
@@ -123,10 +123,10 @@ export function buildMikhailovskyCastle(builder) {
   addWindow(builder, 0, 9.2, 4.2, 8, 0.3, {
     r: 2.1,
     uv: [4, 7],
-    k: darkStone,
-    f: 0.7,
-    d: 0.35,
-    n: 8,
+    frameColor: darkStone,
+    frameWidth: 0.7,
+    depth: 0.35,
+    segments: 8,
   });
   addWallSlab(builder, 0, 14.6, 4.4, 0.5, 0.3, 0.8, darkStone);
   addBalustrade(builder, -3, 3, 8.7, 0.95, trimStone, 0.95, 0.5);
@@ -140,15 +140,15 @@ export function buildMikhailovskyCastle(builder) {
     addWallSlab(builder, side * 12.6, 8.2, 4, 0.55, 0.7, 2.2, darkStone);
     addWindow(builder, side * 7.7, 2.6, 1.3, 3.4, 0.7, {
       r: 0.65,
-      k: darkStone,
+      frameColor: darkStone,
       uv: [2, 4],
     });
     addWindow(builder, side * 7.9 + side * 1, 10, 1.3, 2.8, 0.7, {
-      k: darkStone,
+      frameColor: darkStone,
       uv: [2, 4],
     });
     addWindow(builder, side * 8.9, 15.6, 1.3, 1.8, 0.7, {
-      k: darkStone,
+      frameColor: darkStone,
       uv: [2, 3],
     });
     builder
@@ -166,9 +166,9 @@ export function buildMikhailovskyCastle(builder) {
         2,
         [190, 180, 172],
         {
-          n: 4,
+          segments: 4,
           flat: 1,
-          a0: Math.PI / 4,
+          startAngle: Math.PI / 4,
         },
       )
       .solid(side * 6.3, 2.6, 3.2, 3.2);
@@ -220,7 +220,7 @@ export function buildMikhailovskyCastle(builder) {
     15,
     wallColor,
     {
-      n: 16,
+      segments: 16,
     },
   );
   for (let i = 0; i < 8; i++) {
@@ -242,7 +242,7 @@ export function buildMikhailovskyCastle(builder) {
       11,
       spireGold,
       {
-        n: 12,
+        segments: 12,
       },
     )
     .cross(0, 52.6, 0, 1.8);

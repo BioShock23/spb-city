@@ -2,7 +2,7 @@ import { clamp, lerp } from '../../../shared/math/scalar.js';
 
 /** качание камеры: пружина толчков, шаги, крен, удар при приземлении */
 export function createCameraBob({ context, body, isFrozen }) {
-  const { pl: player, SN: sound, fx: particles, cur: getConditions } = context;
+  const { player, citySound: sound, particles, getConditions } = context;
   const stepBounce = (dt) => {
     body.bounceVelocity += (-body.bounceOffset * 190 - body.bounceVelocity * 17) * dt;
     body.bounceOffset = clamp(body.bounceOffset + body.bounceVelocity * dt, -0.42, 0.2);
@@ -25,7 +25,7 @@ export function createCameraBob({ context, body, isFrozen }) {
     stepBounce(dt);
 
     const speedShare = Math.min(1, speed / 4.2);
-    const bobSine = Math.sin(player.bob);
+    const bobSine = Math.sin(player.bobPhase);
     body.bobAmount = lerp(body.bobAmount, player.air || player.swim ? 0 : speedShare, Math.min(1, dt * 6));
     const lateralVelocity = body.velocityX * Math.cos(player.yaw) - body.velocityY * Math.sin(player.yaw);
     body.cameraRoll = lerp(
@@ -34,7 +34,7 @@ export function createCameraBob({ context, body, isFrozen }) {
       Math.min(1, dt * 7),
     );
     player.roll = body.cameraRoll;
-    player.dpt = body.bounceOffset * 0.16;
+    player.pitchOffset = body.bounceOffset * 0.16;
     return body.bounceOffset + Math.abs(bobSine) * (0.034 + 0.012 * Math.min(1, speed / 11)) * body.bobAmount;
   };
   return { stepBounce, landingImpact, stepCameraBob };

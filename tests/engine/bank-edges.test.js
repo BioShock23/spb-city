@@ -8,7 +8,7 @@ const stoneBank = [1, 1, 1, 1];
 
 test('FindShortGaps_ShortBankBetweenOpenEdges_ReturnsItsEdge', () => {
   // Arrange
-  const pond = { p: [100, 100, 120, 100, 124, 100, 140, 100, 140, 120, 100, 120], e: [0, 1, 0, 1, 1, 1] };
+  const pond = { outline: [100, 100, 120, 100, 124, 100, 140, 100, 140, 120, 100, 120], bankKinds: [0, 1, 0, 1, 1, 1] };
 
   // Act
   const gaps = findShortGaps(pond, 0, 0);
@@ -19,7 +19,7 @@ test('FindShortGaps_ShortBankBetweenOpenEdges_ReturnsItsEdge', () => {
 
 test('ClipBankByBridges_BridgeAcrossEdge_LeavesGapForRoad', () => {
   // Arrange
-  workerCityState.roadsByTileWorkerCity = new Map([[7, [{ c: 3, w: 8, p: [50, -10, 50, 10] }]]]);
+  workerCityState.roadsByTileWorkerCity = new Map([[7, [{ roadClass: 3, w: 8, points: [50, -10, 50, 10] }]]]);
 
   // Act
   const pieces = clipBankByBridges(square, stoneBank, 0, 100, 7);
@@ -33,7 +33,7 @@ test('ClipBankByBridges_BridgeAcrossEdge_LeavesGapForRoad', () => {
 
 test('ClipBankByBridges_NoBridgeAcrossEdge_KeepsWholeEdge', () => {
   // Arrange
-  workerCityState.roadsByTileWorkerCity = new Map([[7, [{ c: 3, w: 8, p: [50, -10, 50, 10] }]]]);
+  workerCityState.roadsByTileWorkerCity = new Map([[7, [{ roadClass: 3, w: 8, points: [50, -10, 50, 10] }]]]);
 
   // Act
   const pieces = clipBankByBridges(square, stoneBank, 1, 60, 7);

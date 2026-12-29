@@ -7,17 +7,17 @@ import { addWindow } from '../../facade-kit/kit.js';
 export function addAlexandrinskyFacade(addChariot, mesh) {
   const theatreYellow = [224, 178, 96];
   addChariot(1136.5, -808.5, 76.6, 40.6, 24.55, 4, 1.75, {
-    fan: 1,
+    isFanned: 1,
   });
   mesh.at(1136.5, -808.5, 76.6);
   for (const side of [1, -1]) {
     mesh.box(0, 0, side * 29.4, 36, 6.6, 4.4, 15, theatreYellow).box(0, 6.6, side * 29.4, 37, 0.5, 5, 15, plasterWhite);
     for (let i = 0; i < 8; i++) {
       addColumnShaft(mesh, -15.4 + i * 4.4, 7.1, side * 30.6, 0.72, 11.4, 15, plasterWhite, {
-        fl: 1,
+        isFluted: 1,
       });
     }
-    mesh.box(0, 18.5, side * 29.6, 36, 1.8, 4.8, 15, plasterWhite).ped(0, 20.3, side * 29.4, 37, 5.4, 4.6, 15, theatreYellow);
+    mesh.box(0, 18.5, side * 29.6, 36, 1.8, 4.8, 15, plasterWhite).addPediment(0, 20.3, side * 29.4, 37, 5.4, 4.6, 15, theatreYellow);
     mesh.solid(0, side * 29.4, 36, 4.4);
   }
   for (const turn of [0, 180]) {
@@ -26,10 +26,10 @@ export function addAlexandrinskyFacade(addChariot, mesh) {
     for (let i = 0; i < 7; i++) {
       addWindow(mesh, -13.2 + i * 4.4, 1.5, 1.9, 3.5, 31.6, {
         r: 0.95,
-        k: plasterWhite,
+        frameColor: plasterWhite,
         uv: [3, 5],
-        f: 0.32,
-        n: 8,
+        frameWidth: 0.32,
+        segments: 8,
       });
     }
     for (let i = 0; i < 42; i++) {
@@ -43,7 +43,7 @@ export function addAlexandrinskyFacade(addChariot, mesh) {
         wreath.push([Math.cos(angle) * 1.3, 22.6 + Math.sin(angle) * 1.3, 31.74, i & 1 ? 0.15 : 0.11]);
       }
       mesh.tube(wreath, 15, plasterWhite, {
-        n: 6,
+        segments: 6,
         sub: 1,
       });
     }
@@ -60,7 +60,7 @@ export function addAlexandrinskyFacade(addChariot, mesh) {
           15,
           lampGold,
           {
-            n: 7,
+            segments: 7,
             sub: 2,
           },
         )
@@ -75,7 +75,7 @@ export function addAlexandrinskyFacade(addChariot, mesh) {
           15,
           plasterWhite,
           {
-            n: 7,
+            segments: 7,
             sub: 2,
           },
         );

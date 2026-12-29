@@ -19,7 +19,7 @@ export function buildNarvaGate(builder, addChariot, copperColor, graniteColor, g
       for (const x of [5.6, 9.2]) {
         builder.box(side2 * x, 0, side * 4.9, 1.9, 2.5, 1.9, 2, graniteColor);
         addColumnShaft(builder, side2 * x, 2.5, side * 4.9, 0.66, 14.6, 15, lightCopper, {
-          fl: 1,
+          isFluted: 1,
           cap: 1.75,
         })
           .solid(side2 * x, side * 4.9, 1.9, 1.9)
@@ -89,8 +89,8 @@ export function buildNarvaGate(builder, addChariot, copperColor, graniteColor, g
     );
   }
   addChariot(-2339.1, -4249.3, 24.9 - 90, 2.4, 25, 6, 1.45, {
-    k: [74, 108, 94],
-    h: {
+    bronzeColor: [74, 108, 94],
+    driverOptions: {
       wing: 1,
     },
   });
@@ -118,7 +118,7 @@ export function buildCatherineMonument(builder, bronzeColor, goldColor) {
       2,
       graniteColor,
       {
-        n: 32,
+        segments: 32,
         hard: 1,
       },
     )
@@ -142,7 +142,7 @@ export function buildCatherineMonument(builder, bronzeColor, goldColor) {
       16,
       graniteColor,
       {
-        n: 32,
+        segments: 32,
       },
     )
     .lathe(
@@ -164,7 +164,7 @@ export function buildCatherineMonument(builder, bronzeColor, goldColor) {
       16,
       graniteColor,
       {
-        n: 28,
+        segments: 28,
       },
     )
     .solid(0, 0, 8, 8);
@@ -191,7 +191,7 @@ export function buildCatherineMonument(builder, bronzeColor, goldColor) {
     23,
     bronzeColor,
     {
-      n: 14,
+      segments: 14,
       sub: 2,
     },
   );
@@ -209,7 +209,7 @@ export function buildCatherineMonument(builder, bronzeColor, goldColor) {
     11,
     goldColor,
     {
-      n: 10,
+      segments: 10,
     },
   );
 }
@@ -237,7 +237,7 @@ export function buildMoscowTriumphalGate(builder, graniteColor, goldColor) {
           23,
           darkIron,
           {
-            n: 20,
+            segments: 20,
           },
         )
         .lathe(
@@ -252,10 +252,10 @@ export function buildMoscowTriumphalGate(builder, graniteColor, goldColor) {
           39,
           lightIron,
           {
-            n: 20,
+            segments: 20,
             uv: 'turn',
-            ku: 20,
-            kv: 11.4,
+            uRepeats: 20,
+            vRepeats: 11.4,
           },
         )
         .lathe(
@@ -276,7 +276,7 @@ export function buildMoscowTriumphalGate(builder, graniteColor, goldColor) {
           23,
           lightIron,
           {
-            n: 20,
+            segments: 20,
           },
         )
         .box(x, 13.9, z, 2.75, 0.6, 2.75, 23, darkIron)
@@ -298,7 +298,7 @@ export function buildMoscowTriumphalGate(builder, graniteColor, goldColor) {
     for (let i = 0; i < 15; i++) {
       const x = (i - 7) * 2.34;
       addRoofFigure(builder, x, 16.72, 4.62, 1.22, 23, lightIron, i & 1, {
-        lo: 1,
+        isLowDetail: 1,
         wing: 1,
       });
       if (i < 14) {
@@ -321,7 +321,7 @@ export function buildMoscowTriumphalGate(builder, graniteColor, goldColor) {
           23,
           lightIron,
           {
-            n: 10,
+            segments: 10,
             sub: 1,
           },
         )
@@ -341,7 +341,7 @@ export function buildMoscowTriumphalGate(builder, graniteColor, goldColor) {
           23,
           darkIron,
           {
-            n: 10,
+            segments: 10,
           },
         );
       for (const side of [-1, 1]) {
@@ -360,7 +360,7 @@ export function buildMoscowTriumphalGate(builder, graniteColor, goldColor) {
           23,
           lightIron,
           {
-            n: 6,
+            segments: 6,
             sub: 1,
           },
         );
@@ -563,8 +563,8 @@ export const addDentils = (builder, fromX, toX, y, z, spacing = 0.62) => {
 export const addArchedDoor = (builder, x, y, doorWidth, doorHeight, z) => {
   addWindow(builder, x, y, doorWidth, doorHeight, z, {
     r: doorWidth / 2,
-    k: bankWhite,
-    n: 8,
+    frameColor: bankWhite,
+    segments: 8,
     uv: [4, 6],
   });
   addWallSlab(builder, x, y, doorWidth - 0.1, doorHeight - doorWidth / 2 - 0.1, z, z + 0.24, oakBrown, 15, 3);

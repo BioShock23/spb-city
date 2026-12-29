@@ -33,18 +33,18 @@ export const startCarFinder = (game, { shared = false } = {}) => {
     game.driveIn();
   });
 
-  const parked = () => (game.mode === 'car' ? null : game.CAR.pk);
+  const parked = () => (game.mode === 'car' ? null : game.playerCar.parkedCar);
   const onFoot = () => game.mode === 'walk';
 
   const onMap = (reach) => {
-    if (shared) return game.fleet.free.filter((car) => Math.hypot(car.x - game.pl.x, car.y - game.pl.y) < reach);
+    if (shared) return game.fleet.free.filter((car) => Math.hypot(car.x - game.player.x, car.y - game.player.y) < reach);
     return parked() ? [parked()] : [];
   };
 
   const showMark = (car) => {
-    const [across, up] = markPlace(toClip(game.cam, [car.x, car.z + ROOF, -car.y]));
+    const [across, up] = markPlace(toClip(game.camera, [car.x, car.z + ROOF, -car.y]));
     mark.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
-    mark.lastChild.textContent = `${Math.round(Math.hypot(car.x - game.pl.x, car.y - game.pl.y))} м`;
+    mark.lastChild.textContent = `${Math.round(Math.hypot(car.x - game.player.x, car.y - game.player.y))} м`;
   };
 
   everyFrame(() => {
@@ -57,7 +57,7 @@ export const startCarFinder = (game, { shared = false } = {}) => {
 
   return {
     drawMap(canvas, scale, edge) {
-      const place = createMapPlace(game.pl, scale, edge);
+      const place = createMapPlace(game.player, scale, edge);
       for (const car of onMap(edge / scale)) {
         const [x, y] = place(car);
         canvas.beginPath();

@@ -63,12 +63,13 @@ export function pickRoofCatSpot() {
     const radius = 7 + i * 0.35;
     const x = player.x + Math.sin(angle) * radius;
     const y = player.y + Math.cos(angle) * radius;
-    const height = roofWalker.H(x, y, 1);
+    const height = roofWalker.surfaceHeight(x, y, 1);
     if (
       height > 6 &&
       Math.abs(height - player.g) < 3 &&
       [0, 1, 2, 3].every(
-        (quarter) => Math.abs(roofWalker.H(x + Math.sin(quarter * 1.57) * 0.6, y + Math.cos(quarter * 1.57) * 0.6, 1) - height) < 0.45,
+        (quarter) =>
+          Math.abs(roofWalker.surfaceHeight(x + Math.sin(quarter * 1.57) * 0.6, y + Math.cos(quarter * 1.57) * 0.6, 1) - height) < 0.45,
       )
     ) {
       roofCatSpot = [x, y, height];
@@ -90,7 +91,7 @@ export let bellTowers;
 
 export function startRoofWalker() {
   roofWalker = createRoofWalker({
-    bad: (x, y) =>
+    isBlocked: (x, y) =>
       [
         [0, 0],
         [7, 0],
@@ -104,8 +105,8 @@ export function startRoofWalker() {
       ].some(([dx, dy]) => isInsideLandmark(x + dx, y + dy)),
     tiles,
     tileOf: tileIndexAt,
-    TILE: TILE_SIZE,
-    pl: player,
+    tileSize: TILE_SIZE,
+    player,
     keys: () => placementState.pressedKeys,
     ground: groundHeightAt,
     rdOf: readRoofGeometry,
@@ -145,8 +146,8 @@ export function climbColonnade(yaw = 322) {
     player.yaw = yaw;
     player.pitch = -0.06;
     player.g = 45;
-    player.ry = player.y3 = 46.72;
-    player.vy = 0;
+    player.cameraHeight = player.eyeHeight = 46.72;
+    player.verticalSpeed = 0;
     landmarkLabelsState.areLabelsOn = true;
     updateHud();
     showToast('262 ступени позади. Внизу 43 метра');

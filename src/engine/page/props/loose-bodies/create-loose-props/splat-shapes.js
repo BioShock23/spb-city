@@ -9,7 +9,7 @@ export const buildSplatShape = (builder, i) => {
   const edgeColor = isMelon ? [0.5, 0.02, 0.022, 0.12] : [0.84, 0.86, 0.91, 0];
   const thickness = isMelon ? 0.25 : 1;
   const addBlob = (x, y, radius, segments, seed) => {
-    const center = builder.v([x, y, (0.012 + radius * 0.16) * thickness], [0, 0, 1], color);
+    const center = builder.addVertex([x, y, (0.012 + radius * 0.16) * thickness], [0, 0, 1], color);
     let previousRing = [];
     for (let i = 0; i <= segments; i++) {
       const angle = (i / segments) * 2 * Math.PI;
@@ -17,7 +17,7 @@ export const buildSplatShape = (builder, i) => {
         radius *
         (1 + 0.13 * Math.sin(angle * 3 + seed) + 0.08 * Math.sin(angle * 5 + seed * 2.1) + 0.06 * Math.sin(angle * 7 + seed * 3.7));
       const ringVertex = (scale, z, normalScale) =>
-        builder.v(
+        builder.addVertex(
           [x + Math.cos(angle) * wobbleRadius * scale, y + Math.sin(angle) * wobbleRadius * scale, z * thickness],
           [Math.cos(angle) * normalScale, Math.sin(angle) * normalScale, 1],
           edgeColor,
@@ -25,7 +25,7 @@ export const buildSplatShape = (builder, i) => {
       const inner = ringVertex(0.62, 0.01 + radius * 0.13, 0.35);
       const outer = ringVertex(1, 0.001, 1.1);
       if (previousRing.length) {
-        builder.i.push(center, previousRing[0], inner, previousRing[0], previousRing[1], outer, previousRing[0], outer, inner);
+        builder.indices.push(center, previousRing[0], inner, previousRing[0], previousRing[1], outer, previousRing[0], outer, inner);
       }
       previousRing = [inner, outer];
     }

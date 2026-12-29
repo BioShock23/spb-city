@@ -38,7 +38,7 @@ export function roadStrips() {
     if (!axis) return;
     const {dx,dy,len}=axis, profile=[], masks=[];
     for (let j=0;j<source.z.length;j++) {
-      const s=(source.p[2*j]-a[0])*dx+(source.p[2*j+1]-a[1])*dy;
+      const s=(source.points[2*j]-a[0])*dx+(source.points[2*j+1]-a[1])*dy;
       profile.push([s,source.z[j]]);
     }
     profile.sort((p,q)=>p[0]-q[0]);
@@ -64,9 +64,9 @@ export function roadStrips() {
         if (rail) rails.push(rail);
       }
       for (const road of tiles.get(t)||[]) {
-        if (road.clipDashes || road.c>4 || road.w<4.5 || road.rules?.lines?.unmarked) continue;
-        if (road.L===1 || (!road.L && (road.c>3 || road.w<6.5))) continue;
-        const {p,w}=road;
+        if (road.clipDashes || road.roadClass>4 || road.w<4.5 || road.rules?.lines?.unmarked) continue;
+        if (road.laneCount===1 || (!road.laneCount && (road.roadClass>3 || road.w<6.5))) continue;
+        const {points: p,w}=road;
         for (let j=2;j<p.length;j+=2) {
           const s=segment(p[j-2],p[j-1],0,p[j],p[j+1],0);
           if (!s || !rails.some(r=>overlap(s,r,w/2,w/2+2))) continue;
@@ -103,8 +103,8 @@ export function roadStrips() {
     // width of its segments as well. Exclude driveways and parallel arms.
     for (const road of roads) {
       for (const mask of decks.get(road)||[]) insert({...mask},mask.deck);
-      if (road.c==null || road.c>4 || road.w<4) continue;
-      const {p,z,w}=road;
+      if (road.roadClass==null || road.roadClass>4 || road.w<4) continue;
+      const {points: p,z,w}=road;
       for (let i=2;i<p.length;i+=2) {
         const arm=segment(p[i-2],p[i-1],z?.[i/2-1]||0,p[i],p[i+1],z?.[i/2]||0);
         if (arm) insert(Object.assign(arm,{road,arm:w/2}),w/2);
@@ -133,7 +133,7 @@ export function roadStrips() {
             continue;
           }
           const other=r.road;
-          if (!r.arm || other.nm!==road.nm || other.z || other.br ||
+          if (!r.arm || other.nameIndex!==road.nameIndex || other.z || other.isBridge ||
               !other.rules?.lines?.innerEdge) continue;
           const sign=other.rules.direction;
           if ((ny*r.dx-nx*r.dy)*sign>-.996) continue;
@@ -158,7 +158,7 @@ export function roadStrips() {
       const s=axis ? segment(...axis[0],...axis[1]) :
         segment((a[0]+d[0])/2,(a[1]+d[1])/2,a[2],(b[0]+c[0])/2,(b[1]+c[1])/2,b[2]);
       if (!s) return;
-      if (role==='edge' && road.nm && !road.z && !road.br) {
+      if (role==='edge' && road.nameIndex && !road.z && !road.isBridge) {
         const prev=edges.at(-1);
         const joined=prev?.road===road && Math.hypot(s.x-prev.a,s.y-prev.b)<.001;
         s.start=joined ? prev.end : fitEdge(a,d,road);
@@ -182,7 +182,7 @@ export function roadStrips() {
       if (dot<.99) return overlap(s,r,.15,r.arm+(s.double ? .22 : .08),0,.35);
       if (s.double || s.role==='sharedSingle') return;
       const rule=r.road.rules, count=rule?.forward+rule?.backward;
-      if (!count || (r.road.L && r.road.L!==count)) return;
+      if (!count || (r.road.laneCount && r.road.laneCount!==count)) return;
       const pitch=(2*r.arm-(rule.lines?.inset||0))/count;
       if (pitch<2.35) return;
       // Outside the junction keep a margin at the pavement edge. An
@@ -275,7 +275,7 @@ export function roadStrips() {
         Object.assign(s,segment(s.x+start.nx*start.shift,s.y+start.ny*start.shift,s.h,
           s.a+end.nx*end.shift,s.b+end.ny*end.shift,s.h+s.dz*s.len));
       }
-      queue.sort((a,b)=>b.priority-a.priority || a.road.i-b.road.i);
+      queue.sort((a,b)=>b.priority-a.priority || a.road.index-b.road.index);
       for (const s of queue) clip(s);
     }
     return {add,flush};

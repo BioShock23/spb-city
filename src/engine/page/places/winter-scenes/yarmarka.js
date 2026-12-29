@@ -35,7 +35,7 @@ const marketStalls = [
 
 export const yarmarkaScene = {
   id: 'yarmarka',
-  t: 'Ярмарка на Манежной',
+  title: 'Ярмарка на Манежной',
   words: ['ярмарка', 'глинтвейн', 'блины', 'новый год', 'манежная'],
   win: 1,
   loop: 1,
@@ -101,7 +101,7 @@ export const yarmarkaScene = {
               ['#b5712c', '#c9ced3'],
             ][stallIndex];
             if (stallIndex == 5) {
-              painter.cyl(
+              painter.cylinder(
                 goodsX,
                 1.02,
                 0.95,
@@ -113,7 +113,7 @@ export const yarmarkaScene = {
                 3,
               );
             } else if (stallIndex == 4) {
-              painter.cyl(
+              painter.cylinder(
                 goodsX,
                 1.02,
                 0.95,
@@ -146,9 +146,9 @@ export const yarmarkaScene = {
         0.68,
         signText,
         {
-          bg: null,
-          fg: '#fff4d8',
-          px: 110,
+          background: null,
+          textColor: '#fff4d8',
+          pixelsPerMeter: 110,
         },
       );
       for (const along of [-1.1, 0, 1.1]) {
@@ -176,11 +176,11 @@ export const yarmarkaScene = {
       {
         x: 0,
         z: -1.6,
-        s: 1.5,
+        scale: 1.5,
       },
       (painter) => {
         painter.box(0, 0, 0, 1.5, 0.3, 1.5, woodDark);
-        painter.cyl(
+        painter.cylinder(
           0,
           0.3,
           0,
@@ -243,7 +243,7 @@ export const yarmarkaScene = {
     );
     scene.solid(0, -1.6, 1.4);
     const sbitenStream = addWinterProp(scene, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -270,7 +270,7 @@ export const yarmarkaScene = {
       addBystander(scene, {
         x: 0.2,
         z: 1.7,
-        f: 1,
+        isFemale: 1,
         top: '#c8433a',
         coat: 2,
         hatc: '#e9e7e0',
@@ -280,7 +280,7 @@ export const yarmarkaScene = {
         z: 2.9,
         top: '#4f8a5a',
         hatc: '#f2be2c',
-        gL: 1,
+        leftHandPose: 1,
       }),
     ];
     const sellers = [
@@ -296,20 +296,20 @@ export const yarmarkaScene = {
         x: 5.2,
         z: 6.2,
         a: 90,
-        f: 1,
+        isFemale: 1,
         top: '#8b3fb0',
         hatc: '#f2be2c',
-        gL: 1,
+        leftHandPose: 1,
       }),
     ];
     const mittenShopper = addBystander(scene, {
-      f: 1,
+      isFemale: 1,
       top: '#f08a5a',
       hatc: '#2f5bb7',
-      h: 1.7,
+      height: 1.7,
     });
     const mug = addWinterProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -323,7 +323,7 @@ export const yarmarkaScene = {
         linearColor('#3f7fb5'),
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.2,
         0,
@@ -337,13 +337,13 @@ export const yarmarkaScene = {
     });
     const mugGrip = {
       root: 1,
-      g: [-0.195, 0.6, 0.53],
-      f: [0.1, -0.3, 1],
-      n: [1, 0, 0],
-      e: [-1, -0.2, -0.3],
+      handPoint: [-0.195, 0.6, 0.53],
+      fingerDirection: [0.1, -0.3, 1],
+      palmNormal: [1, 0, 0],
+      elbowDirection: [-1, -0.2, -0.3],
     };
     attachMeshToHand(scene, customers[2], 'L', (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.06,
         0,
@@ -379,7 +379,7 @@ export const yarmarkaScene = {
           x: 0,
           y: 0.72,
           z: 0.05,
-          s: [1.4, 1 + 0.1 * Math.sin(time * 20), 1.4],
+          scale: [1.4, 1 + 0.1 * Math.sin(time * 20), 1.4],
         });
         steamPuffs.forEach((puff, i) => {
           const rise = (time * 0.3 + i / 3) % 1;
@@ -387,18 +387,18 @@ export const yarmarkaScene = {
             x: 0.15 * Math.sin(time + i * 2),
             y: 5.5 + rise * 2,
             z: -1.6,
-            s: (0.4 + rise * 1.1) * Math.min(1, (1 - rise) * 4),
+            scale: (0.4 + rise * 1.1) * Math.min(1, (1 - rise) * 4),
           });
         });
         customers[0].at(0, 0.56, 180).pose(
           poseWithHands(
             {
-              tor: [38, 0, 0],
+              torso: [38, 0, 0],
               head: [-14, 0, 0],
-              lL: [42, 9],
-              lR: [42, 9],
-              kL: 74,
-              kR: 74,
+              leftLeg: [42, 9],
+              rightLeg: [42, 9],
+              leftKnee: 74,
+              rightKnee: 74,
             },
             mugGrip,
             mirrorHandPose(mugGrip),
@@ -410,8 +410,8 @@ export const yarmarkaScene = {
         });
         customers[1].at(-1.35, 1.3, -125 + 10 * Math.sin(time * 0.6)).pose({
           ...namedPoses.crossed,
-          lL: [6 * Math.sin(time * 5), 4],
-          lR: [-6 * Math.sin(time * 5), 4],
+          leftLeg: [6 * Math.sin(time * 5), 4],
+          rightLeg: [-6 * Math.sin(time * 5), 4],
         });
         customers[2].at(-2.3, 2.3, -130).pose(
           poseWithHands(
@@ -420,12 +420,12 @@ export const yarmarkaScene = {
               head: [-4, 18 * Math.sin(time * 0.8), 0],
             },
             null,
-            mirrorHandPose(handPoses.CUP),
+            mirrorHandPose(handPoses.holdCup),
           ),
         );
         sellers[0].at(-5.3, 6.2, -90).pose({
           ...namedPoses.wave,
-          aR: [150, 24 + 12 * Math.sin(time * 5), 0],
+          rightArm: [150, 24 + 12 * Math.sin(time * 5), 0],
         });
         sellers[1].at(5.3, 6.2, 90).pose(
           poseWithHands(
@@ -437,19 +437,19 @@ export const yarmarkaScene = {
             makeHandPose('L', [0.24, 1.42 + 0.03 * Math.sin(time * 3), 0.36], [0, 1, 0.1]),
           ),
         );
-        scene.V = mittenShopper;
+        scene.mittenShopper = mittenShopper;
         mittenShopper.at(3.1, 6.1, -90).pose(
           poseWithHands(
             {
               ...namedPoses.relax,
               head: [12 + 4 * Math.sin(time * 2), 16 + 16 * Math.sin(time * 1.5), 0],
             },
-            handPoses.SHRUG,
+            handPoses.shrugHand,
             {
-              g: [0.17, 1.34, 0.36],
-              f: [-0.1, 1, 0.05],
-              n: [-0.25, 0.1, -1],
-              e: [0.7, -1, -0.2],
+              handPoint: [0.17, 1.34, 0.36],
+              fingerDirection: [-0.1, 1, 0.05],
+              palmNormal: [-0.25, 0.1, -1],
+              elbowDirection: [0.7, -1, -0.2],
             },
           ),
         );

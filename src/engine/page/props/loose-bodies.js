@@ -6,7 +6,7 @@ for (let i = 0; i < mannequinParts.length; i++) {
 }
 
 looseGroups.forEach((group, i) => {
-  if (group.k >= 0) {
-    groupIndexByKind[group.k] = i;
+  if (group.kind >= 0) {
+    groupIndexByKind[group.kind] = i;
   }
 });

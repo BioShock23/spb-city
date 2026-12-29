@@ -10,13 +10,13 @@ const { cos, min, max } = Math;
 /** стоит ли машина в очереди за target: тогда ждать её самой нельзя, иначе встанут обе */
 const isQueuedBehind = (car, target) => {
   for (let i = 0; car && i < 8; i++) {
-    if (!(car.v < 0.3 && car.ws > 1.5)) {
+    if (!(car.speed < 0.3 && car.stoppedTime > 1.5)) {
       return 0;
     }
-    if (car.bk === target) {
+    if (car.blocker === target) {
       return 1;
     }
-    car = car.bk;
+    car = car.blocker;
   }
   return 0;
 };
@@ -24,10 +24,10 @@ const isQueuedBehind = (car, target) => {
 /** какие пути перекрёстка машине ещё предстоит проехать */
 const remainingGrantPaths = (car, grant) => {
   let i = 0;
-  for (; i < grant.Z.length && !car.rt.includes(grant.Z[i]);) {
+  for (; i < grant.crossingPaths.length && !car.route.includes(grant.crossingPaths[i]);) {
     i++;
   }
-  return grant.Z.slice(max(i, grant.Z.indexOf(currentPath(car))));
+  return grant.crossingPaths.slice(max(i, grant.crossingPaths.indexOf(currentPath(car))));
 };
 
 /** хватит ли машине места за перекрёстком, чтобы не встать на нём */
@@ -39,16 +39,16 @@ const hasRoomAfter = (car, junction, cars) => {
       continue;
     }
     if (currentPath(other) === junction.out) {
-      freeRoom = min(freeRoom, other.at - other.hl + min(14, other.v * 1.6));
+      freeRoom = min(freeRoom, other.at - other.halfLength + min(14, other.speed * 1.6));
     } else {
-      for (const grant of other.gr) {
+      for (const grant of other.grants) {
         if (grant.out === junction.out) {
-          claimedRoom += other.hl * 2 + 2;
+          claimedRoom += other.halfLength * 2 + 2;
         }
       }
     }
   }
-  return freeRoom - claimedRoom >= car.hl * 2 + 1.6;
+  return freeRoom - claimedRoom >= car.halfLength * 2 + 1.6;
 };
 
 /** стоящая машина поперёк пути через перекрёсток */
@@ -56,15 +56,15 @@ const findBodyInTheWay = (car, junction, cars) => {
   for (const other of cars) {
     if (
       other === car ||
-      other.v > 1 ||
-      vectorLength(other.x - junction.cl.x, other.y - junction.cl.y) > 60 ||
+      other.speed > 1 ||
+      vectorLength(other.x - junction.cluster.x, other.y - junction.cluster.y) > 60 ||
       cos(other.yaw - car.yaw) > 0.5 ||
-      (car.ws > 7 && other.bk === car && other.ws > 5)
+      (car.stoppedTime > 7 && other.blocker === car && other.stoppedTime > 5)
     ) {
       continue;
     }
-    const radiusSq = (car.wd + other.wd) ** 2;
-    if (isBodyOnPaths(junction.Z, other, radiusSq)) {
+    const radiusSq = (car.halfWidth + other.halfWidth) ** 2;
+    if (isBodyOnPaths(junction.crossingPaths, other, radiusSq)) {
       return other;
     }
   }
@@ -73,15 +73,18 @@ const findBodyInTheWay = (car, junction, cars) => {
 
 /** кортеж отбирает разрешение у машины, которая ещё не въехала и успеет остановиться */
 const canTakeOverGrant = (other, grant) => {
-  if (grant.Z.includes(other.cp) || other.rt.indexOf(grant.Z[0], other.rt.indexOf(other.cp)) <= 0) {
+  if (
+    grant.crossingPaths.includes(other.currentPath) ||
+    other.route.indexOf(grant.crossingPaths[0], other.route.indexOf(other.currentPath)) <= 0
+  ) {
     return false;
   }
-  let gap = -other.at - other.hl;
-  let i = other.rt.indexOf(other.cp);
-  for (; i < other.rt.length && other.rt[i] !== grant.Z[0];) {
-    gap += other.rt[i++].len;
+  let gap = -other.at - other.halfLength;
+  let i = other.route.indexOf(other.currentPath);
+  for (; i < other.route.length && other.route[i] !== grant.crossingPaths[0];) {
+    gap += other.route[i++].len;
   }
-  return other.v * other.v < 8 * max(0.2, gap);
+  return other.speed * other.speed < 8 * max(0.2, gap);
 };
 
 /** раздаёт разрешения на проезд перекрёстков: по старшинству и только тем, кто никому не помешает */
@@ -92,19 +95,19 @@ export function createJunctionPermits({ traffic, world }) {
 
   /** машина, которая уже получила разрешение и ещё мешает */
   const findRivalOnJunction = (car, junction, approach) => {
-    const isMotorcade = car.cv !== undefined;
-    const isPushy = isMotorcade || car.jam;
-    for (const cluster of junction.CL) {
+    const isMotorcade = car.convoyPlace !== undefined;
+    const isPushy = isMotorcade || car.isJammed;
+    for (const cluster of junction.clusters) {
       for (const other of cluster.in) {
-        if (other.tk !== traffic.simTime) {
+        if (other.lastStepAt !== traffic.simTime) {
           cluster.in.delete(other);
           continue;
         }
         if (other === car) {
           continue;
         }
-        const grant = other.gr.find((grant) => grant.cl === cluster);
-        if (!grant || (car.jam && other.cv !== undefined)) {
+        const grant = other.grants.find((grant) => grant.cluster === cluster);
+        if (!grant || (car.isJammed && other.convoyPlace !== undefined)) {
           continue;
         }
         if (isMotorcade && canTakeOverGrant(other, grant)) {
@@ -114,8 +117,8 @@ export function createJunctionPermits({ traffic, world }) {
         const remainingPaths = remainingGrantPaths(other, grant);
         if (
           !isQueuedBehind(other, car) &&
-          !(isPushy && (other.cv !== undefined || (other.v < 0.3 && other.ws > 1.2))) &&
-          hasPathConflict(car, junction, approach, other, remainingPaths, grant.st)
+          !(isPushy && (other.convoyPlace !== undefined || (other.speed < 0.3 && other.stoppedTime > 1.2))) &&
+          hasPathConflict(car, junction, approach, other, remainingPaths, grant.approach)
         ) {
           return other;
         }
@@ -128,25 +131,25 @@ export function createJunctionPermits({ traffic, world }) {
   const findSeniorRival = (car, junction, approach, waitingByCluster) => {
     let senior = null;
     let crossingLength = 0;
-    for (const path of junction.Z) {
+    for (const path of junction.crossingPaths) {
       crossingLength += path.len;
     }
-    const crossingTime = (max(0, junction.d) + crossingLength + car.hl * 2) / max(4, car.v);
-    for (const cluster of junction.CL) {
+    const crossingTime = (max(0, junction.distance) + crossingLength + car.halfLength * 2) / max(4, car.speed);
+    for (const cluster of junction.clusters) {
       for (const rival of waitingByCluster.get(cluster) || []) {
-        const rivalJunction = rival.q;
+        const rivalJunction = rival.nextJunction;
         if (
           !(
             rival === car ||
             !rivalJunction ||
             rivalJunction.red ||
             rivalJunction.full ||
-            rivalJunction.pr <= junction.pr ||
-            rival.gr.some((grant) => grant.cl === cluster)
+            rivalJunction.priority <= junction.priority ||
+            rival.grants.some((grant) => grant.cluster === cluster)
           ) &&
-          !(max(0, rivalJunction.d) / max(3.5, rival.v) > crossingTime + 0.7) &&
-          !(rival.v < 1 && rival.why) &&
-          hasPathConflict(car, junction, approach, rival, rivalJunction.Z, rival.rt[rivalJunction.i - 1])
+          !(max(0, rivalJunction.distance) / max(3.5, rival.speed) > crossingTime + 0.7) &&
+          !(rival.speed < 1 && rival.waitReason) &&
+          hasPathConflict(car, junction, approach, rival, rivalJunction.crossingPaths, rival.route[rivalJunction.entryIndex - 1])
         ) {
           senior = rival;
           break;
@@ -157,13 +160,13 @@ export function createJunctionPermits({ traffic, world }) {
   };
 
   const waitFor = (car, reason, blocker) => {
-    car.why = reason;
-    car.bq = blocker;
+    car.waitReason = reason;
+    car.yieldsTo = blocker;
   };
 
   /** проверяет препятствия по очереди и записывает в машину первое найденное */
   const mayCross = (car, junction, approach, waitingByCluster) => {
-    const isMotorcade = car.cv !== undefined;
+    const isMotorcade = car.convoyPlace !== undefined;
     const rival = findRivalOnJunction(car, junction, approach);
     if (rival) {
       waitFor(car, 'busy', rival);
@@ -172,9 +175,9 @@ export function createJunctionPermits({ traffic, world }) {
     if (isMotorcade) {
       return true;
     }
-    if (!car.jam) {
+    if (!car.isJammed) {
       if (traffic.flow?.blocked(car, junction) || (junction.out && !hasRoomAfter(car, junction, cars))) {
-        car.why = 'full';
+        car.waitReason = 'full';
         junction.full = 1;
         return false;
       }
@@ -198,34 +201,36 @@ export function createJunctionPermits({ traffic, world }) {
   };
 
   const grantPassage = (car, junction, approach) => {
-    for (const cluster of junction.CL) {
+    for (const cluster of junction.clusters) {
       cluster.in.add(car);
-      car.gr.push({
-        cl: cluster,
-        Z: junction.Z,
-        st: approach,
+      car.grants.push({
+        cluster,
+        crossingPaths: junction.crossingPaths,
+        approach,
         out: junction.out,
-        last: junction.Z[junction.Z.length - 1],
+        last: junction.crossingPaths[junction.crossingPaths.length - 1],
       });
     }
-    car.q = null;
-    car.why = '';
+    car.nextJunction = null;
+    car.waitReason = '';
   };
 
   return (waitingByCluster) => {
-    const queuedCars = cars.filter((car) => car.q).sort((first, second) => second.q.pr - first.q.pr);
+    const queuedCars = cars
+      .filter((car) => car.nextJunction)
+      .sort((first, second) => second.nextJunction.priority - first.nextJunction.priority);
     for (const car of queuedCars) {
-      const junction = car.q;
-      const isMotorcade = car.cv !== undefined;
-      if (!isMotorcade && ((junction.red && !car.jam) || junction.line > (car.v * car.v) / 3.4 + 9)) {
-        car.why = 'red';
+      const junction = car.nextJunction;
+      const isMotorcade = car.convoyPlace !== undefined;
+      if (!isMotorcade && ((junction.red && !car.isJammed) || junction.line > (car.speed * car.speed) / 3.4 + 9)) {
+        car.waitReason = 'red';
         continue;
       }
-      if (!isMotorcade && isLeaderShortOfExit(car, junction.CL, junction.d)) {
-        car.why = 'за';
+      if (!isMotorcade && isLeaderShortOfExit(car, junction.clusters, junction.distance)) {
+        car.waitReason = 'за';
         continue;
       }
-      const approach = car.rt[junction.i - 1];
+      const approach = car.route[junction.entryIndex - 1];
       if (mayCross(car, junction, approach, waitingByCluster)) {
         grantPassage(car, junction, approach);
       }

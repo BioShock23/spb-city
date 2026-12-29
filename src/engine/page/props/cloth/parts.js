@@ -12,20 +12,20 @@ export function createClothParts() {
   };
   const createSheet = (columns, rows, isLite, kind) => {
     const sheet = {
-      k: kind,
-      nx: columns,
-      ny: rows,
-      n: columns * rows,
-      v0: vertexCount,
+      kind,
+      columns,
+      rows,
+      pointCount: columns * rows,
+      firstVertex: vertexCount,
       on: false,
       lite: isLite,
-      X: new Float32Array(columns * rows * 3),
-      L: new Float32Array(columns * rows * 3),
+      positions: new Float32Array(columns * rows * 3),
+      previousPositions: new Float32Array(columns * rows * 3),
       pin: new Uint8Array(columns * rows),
-      P: new Float32Array(columns * rows * 3),
-      rx: 0,
-      ry: 0,
-      i0: indices.length,
+      restPositions: new Float32Array(columns * rows * 3),
+      columnSpacing: 0,
+      rowSpacing: 0,
+      firstIndex: indices.length,
       sleep: 0,
     };
     for (let j = 0; j < rows; j++) {
@@ -35,20 +35,20 @@ export function createClothParts() {
     }
     for (let j = 0; j < rows - 1; j++) {
       for (let i = 0; i < columns - 1; i++) {
-        const corner = sheet.v0 + j * columns + i;
+        const corner = sheet.firstVertex + j * columns + i;
         indices.push(corner, corner + columns, corner + 1, corner + 1, corner + columns, corner + columns + 1);
       }
     }
-    sheet.i1 = indices.length;
+    sheet.endIndex = indices.length;
     sheets.push(sheet);
     return sheet;
   };
   const rods = [];
   const createRod = (pointCount, color, isLite) => {
     const rod = {
-      v0: vertexCount,
-      m: pointCount,
-      i0: indices.length,
+      firstVertex: vertexCount,
+      pointCount,
+      firstIndex: indices.length,
       on: false,
       lite: isLite,
     };
@@ -59,12 +59,12 @@ export function createClothParts() {
     }
     for (let i = 0; i < pointCount - 1; i++) {
       for (let k = 0; k < 4; k++) {
-        const a = rod.v0 + i * 4 + k;
-        const b = rod.v0 + i * 4 + ((k + 1) % 4);
+        const a = rod.firstVertex + i * 4 + k;
+        const b = rod.firstVertex + i * 4 + ((k + 1) % 4);
         indices.push(a, b, a + 4, b, b + 4, a + 4);
       }
     }
-    rod.i1 = indices.length;
+    rod.endIndex = indices.length;
     rods.push(rod);
     return rod;
   };
@@ -74,9 +74,9 @@ export function createClothParts() {
   const createSlots = (isLite) => {
     for (let i = 0; i < 1; i++) {
       installations.push({
-        k: 11,
+        kind: 11,
         lite: isLite,
-        s: [
+        sheets: [
           createSheet(6, 6, isLite, 11),
           createSheet(5, 5, isLite, 11),
           createSheet(4, 6, isLite, 11),
@@ -84,21 +84,21 @@ export function createClothParts() {
           createSheet(4, 4, isLite, 11),
         ],
         r: [createRod(2, ropeColor, isLite), createRod(2, ropeColor, isLite), createRod(9, poleColor, isLite)],
-        e: null,
+        tile: null,
       });
     }
     for (let i = 0; i < (isLite ? 1 : 2); i++) {
       installations.push({
-        k: 12,
+        kind: 12,
         lite: isLite,
-        s: [createSheet(15, 4, isLite, 12)],
+        sheets: [createSheet(15, 4, isLite, 12)],
         r: [
           createRod(3, poleColor, isLite),
           createRod(3, poleColor, isLite),
           createRod(2, poleColor, isLite),
           createRod(2, poleColor, isLite),
         ],
-        e: null,
+        tile: null,
       });
     }
   };
@@ -111,18 +111,18 @@ export function createClothParts() {
   ];
   const createUmbrella = (isLite, colorIndex) => {
     const umbrella = {
-      v0: vertexCount,
-      i0: indices.length,
+      firstVertex: vertexCount,
+      firstIndex: indices.length,
       on: false,
       lite: isLite,
-      q: colorIndex,
-      f: 1,
-      vf: 0,
-      t: 0,
-      sw: 0,
-      vs: 0,
-      tx: 0,
-      tz: 0,
+      colorIndex,
+      openness: 1,
+      opennessSpeed: 0,
+      flipCooldown: 0,
+      sway: 0,
+      tiltSpeedX: 0,
+      tiltX: 0,
+      tiltZ: 0,
     };
     for (let sector = 0; sector < 8; sector++) {
       const color = sector & 1 ? [0.78, 0.76, 0.7, 0] : [...umbrellaColors[colorIndex % 4], 0];
@@ -140,7 +140,7 @@ export function createClothParts() {
         previousRing = ringVertices;
       }
     }
-    umbrella.i1 = indices.length;
+    umbrella.endIndex = indices.length;
     umbrellas.push(umbrella);
   };
   createSlots(1);

@@ -61,7 +61,7 @@ export const darkGlass = [44, 50, 58];
 export const addFlatRoof = (builder, outline, y, material, color) => {
   builder.at(0, 0, 0);
   const remaining = outline.map((unused, i) => i);
-  const vertices = outline.map(([x, z]) => builder.v(x, y, -z, 0, 1, 0, material, color, x, z));
+  const vertices = outline.map(([x, z]) => builder.addVertex(x, y, -z, 0, 1, 0, material, color, x, z));
   const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   let guard = 400;
   for (; remaining.length > 2 && guard--;) {
@@ -82,7 +82,7 @@ export const addFlatRoof = (builder, outline, y, material, color) => {
             cross(outline[next], outline[prev], outline[other]) >= 0,
         )
       )) {
-        builder.I.push(vertices[prev], vertices[current], vertices[next]);
+        builder.indices.push(vertices[prev], vertices[current], vertices[next]);
         remaining.splice(i, 1);
         break;
       }

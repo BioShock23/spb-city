@@ -18,12 +18,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const pochtaScene = {
   id: 'pochta',
-  t: 'Интернет ловит только у ящика',
+  title: 'Интернет ловит только у ящика',
   words: ['интернет', 'связь', 'почтовый ящик', 'письмо', 'вайфай', 'глушат', 'телефон'],
   x: 1470,
   y: -955,
   yaw: 180,
-  cam: [0, 9.6, 0, 0, 4],
+  cameraView: [0, 9.6, 0, 0, 4],
   size: 20,
   clear: 8,
   note: 'Две полоски связи есть только у почтового ящика. Он и сам не знал, что умеет.',
@@ -57,8 +57,8 @@ export const pochtaScene = {
       0.34,
       'ПИСЬМА',
       {
-        bg: '#f4f4f0',
-        fg: '#2360b8',
+        background: '#f4f4f0',
+        textColor: '#2360b8',
       },
     );
     const signalIcons = ['#3ad05a', '#e8231a'].map((color) =>
@@ -96,12 +96,12 @@ export const pochtaScene = {
       x,
       z,
       a: heading,
-      m: stage.man({
+      man: stage.man({
         x,
         z,
         a: heading,
-        f: isWoman,
-        h: [1.7, 1.64, 1.86, 1.78, 1.6, 1.68, 1.74][i],
+        isFemale: isWoman,
+        height: [1.7, 1.64, 1.86, 1.78, 1.6, 1.68, 1.74][i],
         top: ['#e8a81e', '#e0467a', '#3a7a4a', '#2f5bb7', '#7a5a9a', '#e8502a', '#5a7a9a'][i],
         wear: ['tee', 'puff', 'plaid', 'zip', 'coat', 'knit', 'shirt'][i],
         pants: '#2b2e36',
@@ -110,12 +110,12 @@ export const pochtaScene = {
         hair: ['#3a2414', '#c8a050', '#22252b', '#8a8f98', '#6a3a1c', '#dddddd', '#3a2414'][i],
         long: isWoman,
         beard: i == 2,
-        gR: 2,
+        rightHandPose: 2,
         solid: i > 0,
       }),
     }));
-    crowd.forEach(({ m: man }) =>
-      handPoses.inH(stage, man, 0, {}, (painter) => {
+    crowd.forEach(({ man }) =>
+      handPoses.attachToHand(stage, man, 0, {}, (painter) => {
         painter.box(0.03, -0.185, 0, 0.014, 0.2, 0.095, linearColor('#101114', 0.1));
         painter.box(0.038, -0.175, 0, 0.004, 0.18, 0.083, [0.55, 0.8, 1, 0.95]);
         painter.box(0.021, -0.17, 0.022, 0.006, 0.035, 0.035, linearColor('#c9ced3', 0.1));
@@ -125,7 +125,7 @@ export const pochtaScene = {
       x: 2.3,
       z: 0.2,
       a: -50,
-      h: 1.3,
+      height: 1.3,
       top: '#7ad03a',
       pants: '#2f5bb7',
       hat: 'cap',
@@ -146,8 +146,8 @@ export const pochtaScene = {
       x: 7,
       z: 1.5,
       a: -90,
-      f: 1,
-      h: 1.56,
+      isFemale: 1,
+      height: 1.56,
       wear: 'coat',
       top: '#8a4a6a',
       coat: 1,
@@ -214,7 +214,7 @@ export const pochtaScene = {
                 ? {
                     y: 4.25 + 0.06 * Math.sin(clock * 3),
                     z: -0.1,
-                    s: 1.15 + (signalBars == 3 ? 0.12 * Math.sin(clock * 8) : 0),
+                    scale: 1.15 + (signalBars == 3 ? 0.12 * Math.sin(clock * 8) : 0),
                   }
                 : HIDDEN_PLACE,
             ),
@@ -224,8 +224,16 @@ export const pochtaScene = {
         const crowdLean = clock < 9 ? 22 * sweep * smoothStepPose(clock, 0.5, 1.6) : 0;
         const celebrate = rampUpDown(clock, 10, 10.3, 14.4, 14.7);
         const despair = rampUpDown(clock, 14.7, 15.1, 20.6, 21.4);
-        const leftGrips = [0, handPoses.L(handPoses.HIP), 0, handPoses.L(handPoses.VISOR), handPoses.L(handPoses.HIP), 0, 0];
-        crowd.forEach(({ x, z, a: heading, m: man }, i) => {
+        const leftGrips = [
+          0,
+          handPoses.toLeftHand(handPoses.handOnHip),
+          0,
+          handPoses.toLeftHand(handPoses.shadeEyes),
+          handPoses.toLeftHand(handPoses.handOnHip),
+          0,
+          0,
+        ];
+        crowd.forEach(({ x, z, a: heading, man }, i) => {
           const isOnBox = i == 0;
           const baseY = isOnBox ? 1.84 : 0;
           const lean = crowdLean + (i - 3) * 0.8 * Math.sin(clock * 2);
@@ -237,40 +245,45 @@ export const pochtaScene = {
                 ? composePose(
                     {
                       ...namedPoses.relax,
-                      tor: [22, 0, 0],
+                      torso: [22, 0, 0],
                       head: [28, 0, 0],
                     },
-                    handPoses.tel([-0.075, 1.2, 0.29], handPoses.EYE, [-0.55, -1, -0.25]),
+                    handPoses.phoneGripAt([-0.075, 1.2, 0.29], handPoses.eyePoint, [-0.55, -1, -0.25]),
                     0,
                     {
-                      aL: [16, 4, 0],
-                      eL: 8,
+                      leftArm: [16, 4, 0],
+                      leftElbow: 8,
                     },
                   )
                 : {
                     free: 1,
                     roll: lean,
-                    iR: handPoses.tel([-0.22 - 0.05 * (i % 2), 1.95 + 0.04 * (i % 3), 0.24], [-0.16, 1.8, -0.25], [-1, -0.5, 0.1], -45),
+                    rightGrip: handPoses.phoneGripAt(
+                      [-0.22 - 0.05 * (i % 2), 1.95 + 0.04 * (i % 3), 0.24],
+                      [-0.16, 1.8, -0.25],
+                      [-1, -0.5, 0.1],
+                      -45,
+                    ),
                     ...(celebrate > 0.3 && !isOnBox
                       ? {
-                          iL: handPoses.L(handPoses.FIST),
+                          leftGrip: handPoses.toLeftHand(handPoses.raisedFist),
                         }
                       : leftGrips[i]
                         ? {
-                            iL: leftGrips[i],
+                            leftGrip: leftGrips[i],
                           }
                         : {}),
-                    aL: [isOnBox ? 14 : 16, isOnBox ? 64 : 22, 0],
-                    eL: isOnBox ? 16 : 24,
-                    lL: isOnBox && !despair ? [44 * Math.cos(clock * 2), 10] : [4, 8],
-                    lR: [-2, 8],
-                    kL: isOnBox ? 50 : 6,
-                    kR: 4,
+                    leftArm: [isOnBox ? 14 : 16, isOnBox ? 64 : 22, 0],
+                    leftElbow: isOnBox ? 16 : 24,
+                    leftLeg: isOnBox && !despair ? [44 * Math.cos(clock * 2), 10] : [4, 8],
+                    rightLeg: [-2, 8],
+                    leftKnee: isOnBox ? 50 : 6,
+                    rightKnee: 4,
                     head: [-24, 0, 0],
                   },
             );
         });
-        const carrier = crowd[4].m;
+        const carrier = crowd[4].man;
         const tabletGrips = mirroredRaisedGrips(0.185, despair > 0.4 ? 1.22 : 1.9, despair > 0.4 ? 0.34 : 0.24);
         kid.at(carrier.x + 0.02 + crowdLean * 0.026, carrier.z - 0.03, -20, 1);
         kid.y = 1.02 + (carrier.y || 0) - 0.004 * Math.abs(crowdLean);
@@ -278,8 +291,8 @@ export const pochtaScene = {
           ...namedPoses.sit,
           roll: crowdLean * 1.1,
           dy: 0,
-          iR: tabletGrips[0],
-          iL: tabletGrips[1],
+          rightGrip: tabletGrips[0],
+          leftGrip: tabletGrips[1],
           head: [despair > 0.4 ? 20 : -20, 0, 0],
         });
         const leftHand = kid.hand('L');
@@ -288,7 +301,7 @@ export const pochtaScene = {
           x: (leftHand.x + rightHand.x) / 2,
           y: (leftHand.y + rightHand.y) / 2 - 0.13,
           z: (leftHand.z + rightHand.z) / 2 - 0.02,
-          rz: -crowdLean,
+          roll: -crowdLean,
         });
         const grannySpot =
           clock < 16
@@ -298,10 +311,10 @@ export const pochtaScene = {
               : [lerp(0.35, 6.5, smoothStepPose(clock, 24.8, 29.4)), 1.35];
         const isGrannyWalking = (clock > 11.2 && clock < 15.3) || (clock > 24.8 && clock < 29.4);
         const letterGrip = {
-          g: [-0.12, 1.16, 0.34],
-          f: [0.1, 0.75, 0.65],
-          n: [0.95, 0, -0.2],
-          e: [-0.6, -1, -0.3],
+          handPoint: [-0.12, 1.16, 0.34],
+          fingerDirection: [0.1, 0.75, 0.65],
+          palmNormal: [0.95, 0, -0.2],
+          elbowDirection: [-0.6, -1, -0.3],
         };
         const bothHandsGrips = mirroredRaisedGrips(0.29, 1.2, 0.36);
         granny.at(grannySpot[0], grannySpot[1], isGrannyWalking ? (clock < 16 ? -90 : 90) : clock < 19 || clock < 21 ? 186 : 10);
@@ -311,11 +324,11 @@ export const pochtaScene = {
                 ...makeWalkPose(grannySpot[0] * 1.3, 0.6),
                 ...(clock < 16
                   ? {
-                      iR: letterGrip,
+                      rightGrip: letterGrip,
                     }
                   : {
-                      iR: bothHandsGrips[0],
-                      iL: bothHandsGrips[1],
+                      rightGrip: bothHandsGrips[0],
+                      leftGrip: bothHandsGrips[1],
                     }),
               }
             : clock < 16.6
@@ -347,15 +360,15 @@ export const pochtaScene = {
                 x: grannyRightHand.x,
                 y: grannyRightHand.y + 0.16,
                 z: grannyRightHand.z + 0.02,
-                s: 1.2,
+                scale: 1.2,
               }
             : clock < 16.7 && clock > 16.2
               ? {
                   x: lerp(grannyRightHand.x, 0, smoothStepPose(clock, 16.2, 16.6)),
                   y: lerp(grannyRightHand.y + 0.06, 1.53, smoothStepPose(clock, 16.2, 16.6)),
                   z: lerp(grannyRightHand.z, 0.2, smoothStepPose(clock, 16.2, 16.7)),
-                  rx: -70,
-                  s: 1.2 * (1 - smoothStepPose(clock, 16.5, 16.7) * 0.6),
+                  pitch: -70,
+                  scale: 1.2 * (1 - smoothStepPose(clock, 16.5, 16.7) * 0.6),
                 }
               : HIDDEN_PLACE,
         );
@@ -367,16 +380,16 @@ export const pochtaScene = {
                   x: lerp(0, handsMiddle[0], throwShare),
                   y: lerp(1.5, 1.2, throwShare) + 1.5 * 4 * throwShare * (1 - throwShare) * 0.6,
                   z: lerp(0.35, handsMiddle[2], throwShare),
-                  rz: throwShare * 360,
-                  s: 1.2,
+                  roll: throwShare * 360,
+                  scale: 1.2,
                 }
               : {
                   x: handsMiddle[0],
                   y: handsMiddle[1] + 0.04,
                   z: handsMiddle[2] - 0.02 * (clock < 21 ? -1 : 1),
                   a: isGrannyWalking ? -90 : 0,
-                  rx: -8,
-                  s: 1.2,
+                  pitch: -8,
+                  scale: 1.2,
                 }
             : HIDDEN_PLACE,
         );

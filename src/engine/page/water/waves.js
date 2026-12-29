@@ -17,11 +17,11 @@ const waveComponents = waveSpectrum.map(([directionDegrees, wavelength, amplitud
 });
 
 export const sea = {
-  t: 0,
-  st: 1,
-  fl: 0,
+  time: 0,
+  waveStrength: 1,
+  floodAmount: 0,
   map: null,
-  o: null,
+  flowMap: null,
 };
 
 export const SEA_MAP_WIDTH = (TILE_COLUMNS * TILE_SIZE) / 50;
@@ -47,16 +47,16 @@ export function seaOpenness(x, y) {
   );
 }
 
-const waveAmplitude = (x, y) => (0.22 + 0.78 * Math.max(seaOpenness(x, y), sea.fl * 0.45)) * sea.st;
+const waveAmplitude = (x, y) => (0.22 + 0.78 * Math.max(seaOpenness(x, y), sea.floodAmount * 0.45)) * sea.waveStrength;
 
 const bigWaves = [];
 
 export function addBigWave(x, y, strength) {
-  if (!(sea.st < 0.05)) {
+  if (!(sea.waveStrength < 0.05)) {
     if (bigWaves.length > 7) {
       bigWaves.shift();
     }
-    bigWaves.push([x, y, sea.t, strength]);
+    bigWaves.push([x, y, sea.time, strength]);
   }
 }
 
@@ -64,7 +64,7 @@ const bigWaveHeight = (x, y) => {
   let height = 0;
   for (let i = bigWaves.length; i--;) {
     const wave = bigWaves[i];
-    const age = sea.t - wave[2];
+    const age = sea.time - wave[2];
     if (age > 16 || age < 0) {
       bigWaves.splice(i, 1);
       continue;
@@ -81,7 +81,7 @@ const bigWaveHeight = (x, y) => {
 const waveGustFactor = (x, y, time) =>
   0.75 + 0.25 * Math.sin(x * 0.021 + y * 0.034 + time * 0.11) * Math.sin(y * 0.017 - x * 0.029 - time * 0.07);
 
-export function waveHeight(x, y, time = sea.t) {
+export function waveHeight(x, y, time = sea.time) {
   const amplitude = waveAmplitude(x, y) * waveGustFactor(x, y, time);
   let sum = 0;
   for (const wave of waveComponents) {
@@ -91,7 +91,7 @@ export function waveHeight(x, y, time = sea.t) {
   return sum * amplitude + (bigWaves.length ? bigWaveHeight(x, y) : 0);
 }
 
-function waveHeightAndSlope(x, y, result = [0, 0, 0], time = sea.t) {
+function waveHeightAndSlope(x, y, result = [0, 0, 0], time = sea.time) {
   const amplitude = waveAmplitude(x, y) * waveGustFactor(x, y, time);
   let height = 0;
   let slopeX = 0;
@@ -187,7 +187,7 @@ export function buildSeaMap(waterMask, maskWidth, maskHeight, flowLines) {
   boxBlur(scratch, openness, SEA_MAP_WIDTH, 1, SEA_MAP_HEIGHT, SEA_MAP_WIDTH);
   const flowX = new Float32Array(cellCount);
   const flowY = new Float32Array(cellCount);
-  for (const { p: points } of flowLines) {
+  for (const { points } of flowLines) {
     for (let i = 0; i < points.length - 2; i += 2) {
       const dx = points[i + 2] - points[i];
       const dy = points[i + 3] - points[i + 1];
@@ -228,7 +228,7 @@ export function buildSeaMap(waterMask, maskWidth, maskHeight, flowLines) {
     rgba[i * 4 + 3] = 255;
   }
   sea.map = openBytes;
-  sea.o = sea.dir = rgba;
+  sea.flowMap = sea.dir = rgba;
   return rgba;
 }
 
@@ -238,13 +238,13 @@ export const sinHash = (x, y) => {
 };
 
 export const waves = {
-  MH: SEA_MAP_HEIGHT,
-  MW: SEA_MAP_WIDTH,
-  SEA: sea,
-  WAVE_GL: waveGlsl,
-  WV: waveComponents,
+  seaMapHeight: SEA_MAP_HEIGHT,
+  seaMapWidth: SEA_MAP_WIDTH,
+  sea,
+  waveGlsl,
+  waveComponents,
   bigWave: addBigWave,
-  flowAt: flowAt,
+  flowAt,
   iceAt: iceCoverAt,
   openAt: seaOpenness,
   seaAmp: waveAmplitude,

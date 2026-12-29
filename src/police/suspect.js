@@ -8,10 +8,10 @@ export const createSuspect = (game, health) => {
     motion,
     present: () => (ON_FOOT.has(game.mode) || game.mode === 'car') && !health.state.dead,
     /** В кого целиться: место, высота глаз и скорость. */
-    target: () => ({ x: game.pl.x, y: game.pl.y, eyes: game.pl.y3, speed: motion.speed }),
-    spot: () => ({ x: game.pl.x, y: game.pl.y, height: game.pl.g || 0 }),
+    target: () => ({ x: game.player.x, y: game.player.y, eyes: game.player.eyeHeight, speed: motion.speed }),
+    spot: () => ({ x: game.player.x, y: game.player.y, height: game.player.g || 0 }),
     measure(dt) {
-      const { x, y, yaw } = game.pl;
+      const { x, y, yaw } = game.player;
       const speed = Math.min(TOP_SPEED, Math.hypot(x - motion.x, y - motion.y) / dt);
       Object.assign(motion, { x, y, yaw, speed: motion.speed + (speed - motion.speed) * Math.min(1, dt * 5) });
     },

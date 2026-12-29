@@ -24,7 +24,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const prizrakScene = {
   id: 'prizrak',
-  t: 'Призрак Михайловского замка',
+  title: 'Призрак Михайловского замка',
   words: 'призрак михайловский инженерный замок свеча треуголка ночь охранник прописка',
   x: 1225,
   y: 140,
@@ -34,9 +34,9 @@ export const prizrakScene = {
   near: 330,
   r: 150,
   size: 70,
-  sh: 0,
+  lastShadowCascade: 0,
   lit: 0.4,
-  tm: 'night',
+  timeOfDay: 'night',
   when: (timeOfDay) => timeOfDay == 'night' || timeOfDay == 'winter' || timeOfDay == 'white' || timeOfDay == 'dusk',
   from: viewpointToward(1264, 4, 1225, 140, 17),
   note: 'Хозяин прожил в замке всего сорок дней. Замок прошёл приёмку, а прописку оформить не успели',
@@ -173,20 +173,24 @@ export const prizrakScene = {
           const angle = (i / HAT_SEGMENTS) * 2 * Math.PI + Math.PI / 6;
           const cornerRadius = 5.4 * (1 - 0.2 * Math.cos(3 * angle + Math.PI));
           const cornerHeight = 5.5 + 1.9 * (0.5 + 0.5 * Math.cos(3 * angle + Math.PI) * -1);
-          brimRing.push(headBuilder.v([Math.cos(angle) * 3.1, 5.3, Math.sin(angle) * 3.1], [0, 1, 0], ghostTint([0.1, 0.35, 0.38], 0.85)));
+          brimRing.push(
+            headBuilder.addVertex([Math.cos(angle) * 3.1, 5.3, Math.sin(angle) * 3.1], [0, 1, 0], ghostTint([0.1, 0.35, 0.38], 0.85)),
+          );
           crownRing.push(
-            headBuilder.v(
+            headBuilder.addVertex(
               [Math.cos(angle - 0) * cornerRadius * 0.8, cornerHeight + 1, Math.sin(angle) * cornerRadius * 0.8],
               [Math.cos(angle), 0, Math.sin(angle)],
               ghostTint([0.6, 1, 0.8], 0.9),
             ),
           );
-          innerRing.push(headBuilder.v([Math.cos(angle) * 2.6, 7.4, Math.sin(angle) * 2.6], [0, 1, 0], ghostTint([0.1, 0.3, 0.35], 0.8)));
+          innerRing.push(
+            headBuilder.addVertex([Math.cos(angle) * 2.6, 7.4, Math.sin(angle) * 2.6], [0, 1, 0], ghostTint([0.1, 0.3, 0.35], 0.8)),
+          );
         }
-        const hatTop = headBuilder.v([0, 7.9, 0], [0, 1, 0], ghostTint([0.1, 0.3, 0.35], 0.8));
+        const hatTop = headBuilder.addVertex([0, 7.9, 0], [0, 1, 0], ghostTint([0.1, 0.3, 0.35], 0.8));
         for (let faceIndex = 0; faceIndex < HAT_SEGMENTS; faceIndex++) {
           const nextFace = (faceIndex + 1) % HAT_SEGMENTS;
-          headBuilder.i.push(
+          headBuilder.indices.push(
             brimRing[faceIndex],
             brimRing[nextFace],
             crownRing[nextFace],
@@ -239,7 +243,7 @@ export const prizrakScene = {
       return armChain;
     });
     const candlestickBone = addPaintedBone(scene, (candlestickBuilder) => {
-      candlestickBuilder.cyl(
+      candlestickBuilder.cylinder(
         0,
         -3.4,
         0,
@@ -253,7 +257,7 @@ export const prizrakScene = {
         linearColor('#d9a52a', 0.15),
         14,
       );
-      candlestickBuilder.cyl(
+      candlestickBuilder.cylinder(
         0,
         -1.6,
         0,
@@ -301,8 +305,8 @@ export const prizrakScene = {
       hat: 'cap',
       hatc: '#17233f',
       fat: 0.7,
-      h: 1.85,
-      k: 1,
+      height: 1.85,
+      yawSign: 1,
     });
     const torchBeam = addAirBone(scene, (beamBuilder) =>
       addTaperedTube(
@@ -317,7 +321,7 @@ export const prizrakScene = {
       ),
     );
     const torchBone = addPaintedBone(scene, (torchBuilder) =>
-      torchBuilder.cyl(
+      torchBuilder.cylinder(
         0,
         -0.12,
         0,
@@ -354,11 +358,11 @@ export const prizrakScene = {
           x: 7 * Math.sin(clock * 0.21),
           y: ghostY,
           z: 36,
-          rx: reach * 13 + sadness * 5,
+          pitch: reach * 13 + sadness * 5,
           a: 9 * Math.sin(clock * 0.3),
         });
         const visibility = isHaunting ? Math.min(1, emerge * 1.6) * (timeOfDay == 'white' ? 0.8 : 1) : 0;
-        const ghostBones = [cloakBone, headBone, flameBone, ...arms.flatMap((arm) => arm.B)];
+        const ghostBones = [cloakBone, headBone, flameBone, ...arms.flatMap((arm) => arm.bones)];
         if (visibility < 0.03) {
           for (const bone of ghostBones) {
             bone.set(HIDDEN_PLACE);
@@ -370,9 +374,9 @@ export const prizrakScene = {
           const headMatrix = cloakMatrix.clone().multiply(
             poseMatrix({
               y: 34,
-              rx: reach * 16 + sadness * 24,
+              pitch: reach * 16 + sadness * 24,
               a: cycle > 6 && cycle < 9 ? 26 * Math.sin((cycle - 6) * 2) : 0,
-              rz: sadness * 8,
+              roll: sadness * 8,
             }),
           );
           headBone.set(headMatrix);
@@ -389,7 +393,7 @@ export const prizrakScene = {
               spine.push(lerpPoint(lerpPoint(startPoint, elbowPoint, share), lerpPoint(elbowPoint, endPoint, share), share));
             }
             armChain.set(spine);
-            for (const bone of armChain.B) {
+            for (const bone of armChain.bones) {
               setBoneFade(scene, bone, visibility);
             }
           };
@@ -405,7 +409,7 @@ export const prizrakScene = {
             x: candleHand[0],
             y: candleHand[1],
             z: candleHand[2],
-            rz: 3 * Math.sin(clock),
+            roll: 3 * Math.sin(clock),
           });
           const candleOut = cycle > 23.4;
           flameBone.set(
@@ -415,8 +419,8 @@ export const prizrakScene = {
                   x: candleHand[0],
                   y: candleHand[1] + 2,
                   z: candleHand[2],
-                  s: [1, 1 + 0.14 * Math.sin(clock * 17) + 0.08 * Math.sin(clock * 29), 1],
-                  rz: 6 * Math.sin(clock * 5),
+                  scale: [1, 1 + 0.14 * Math.sin(clock * 17) + 0.08 * Math.sin(clock * 29), 1],
+                  roll: 6 * Math.sin(clock * 5),
                 },
           );
           if (!candleOut) {
@@ -431,7 +435,7 @@ export const prizrakScene = {
               x: candleHand[0] + Math.sin(smokeAge * 2 + smokeIndex),
               y: candleHand[1] + 2.4 + smokeAge * 4,
               z: candleHand[2],
-              s: 0.7 + smokeAge * 1.1,
+              scale: 0.7 + smokeAge * 1.1,
             });
             setBoneFade(scene, smokePuff, 1 - smokeAge / 3);
           });
@@ -472,7 +476,7 @@ export const prizrakScene = {
               [1, 0, 0],
               [-0.8, -1, -0.2],
             ),
-            cycle > 17.8 && cycle < 21 ? handPoses.L(handPoses.GIVE) : 0,
+            cycle > 17.8 && cycle < 21 ? handPoses.toLeftHand(handPoses.giveHand) : 0,
             {
               head: [-26 * alert, 0, 0],
             },
@@ -484,7 +488,7 @@ export const prizrakScene = {
           torchOn
             ? torchMatrix.clone().multiply(
                 poseMatrix({
-                  rx: -90,
+                  pitch: -90,
                 }),
               )
             : HIDDEN_PLACE,

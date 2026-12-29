@@ -100,17 +100,17 @@ import { quality } from '../quality.js';
 
 /** рисование, шейдеры, качество */
 const describeRendering = () => ({
-  WKQ: compileScheduler,
-  PC: updateScheduler,
-  CARE: quality,
-  okS: shaderTickets,
-  wkC: shaderRank,
+  compileScheduler,
+  updateScheduler,
+  quality,
+  shaderTickets,
+  shaderRank,
   pfOf: liteFragmentFor,
-  GT: gpuProfiler,
-  FARZ: farShaderDistances,
-  WGK: leanMode,
+  gpuProfiler,
+  farShaderDistances,
+  leanMode,
   wkSet: setLeanMode,
-  SHOFF: plainShadowMode,
+  plainShadowMode,
   lmFull: (isFullDetail) => {
     landmarkLodState.isFullDetailForced = isFullDetail;
     visibilityState[3] = -1;
@@ -123,17 +123,17 @@ const describeRendering = () => ({
     qualityLevelState.isWatchingStats = isWatching;
     renderer.info.autoReset = !isWatching;
   },
-  MIR: waterProbe,
-  LMC: () => landmarkEntries,
-  GD: graphicsSettingDefs,
-  STAT: frameCounters,
-  PR: timeOfDayPresets,
-  get MTL() {
+  waterProbe,
+  getLandmarkEntries: () => landmarkEntries,
+  graphicsSettingDefs,
+  frameCounters,
+  timeOfDayPresets,
+  get materialBaker() {
     return materialBaker;
   },
-  PP: postPipeline,
-  G: sharedUniforms,
-  setQ_: (level) => {
+  postPipeline,
+  sharedUniforms,
+  applyQuality: (level) => {
     applyQuality(level);
     updateHud();
   },
@@ -142,68 +142,68 @@ const describeRendering = () => ({
     applySettingChange(settingKey);
     return result;
   },
-  get lq() {
+  get qualityLevel() {
     return requestedQuality;
   },
-  auq: () => urgentCompilingCount + hintedCompilingCount > 0 || pendingTickets.some(isWantedOrHinted),
-  auL: () => [
+  hasUrgentShaders: () => urgentCompilingCount + hintedCompilingCount > 0 || pendingTickets.some(isWantedOrHinted),
+  describeUrgentShaders: () => [
     urgentCompilingCount,
     hintedCompilingCount,
     compilingCount,
     pendingTickets.length,
     pendingTickets
       .filter(isWantedOrHinted)
-      .map((ticket) => ticket.w + '/' + ticket.h + ' ' + shaderIdOf(ticket.a[1]) + '|' + ticket.a[2].slice(0, 40))
+      .map((ticket) => ticket.w + '/' + ticket.hintPriority + ' ' + shaderIdOf(ticket.a[1]) + '|' + ticket.a[2].slice(0, 40))
       .slice(0, 6)
       .join('; '),
   ],
-  get shq() {
+  get sequentialShadersLeft() {
     const now = performance.now();
     return sequentialTickets.filter((ticket) => sequentialPriority(ticket, now) > 0).length + (sequentialJob ? 1 : 0);
   },
-  get shq_() {
+  get wantedSequentialShaders() {
     return sequentialTickets.filter((ticket) => ticket.w > 0).length;
   },
   get full() {
     return isWallShaderFull || (isMobile && !qualityLevel && !!tileAssemblyState.pendingWallUpgrade);
   },
-  get fit() {
+  get qualityState() {
     return {
       qual: qualityLevel,
-      eco: qualityLevelState.economyLevel,
+      economyLevel: qualityLevelState.economyLevel,
       scale: qualityLevelState.resolutionScale,
       hero: isVeilUp,
       ...qualityLevelState.frameGovernor.state,
     };
   },
-  AU: qualityLevelState.frameGovernor,
-  get UI() {
+  frameGovernor: qualityLevelState.frameGovernor,
+  get graphicsPanel() {
     return qualityLevelState.graphicsPanel;
   },
   pickQ: chooseQuality,
-  eco_: (economyLevel) => {
+  setEconomyLevel: (economyLevel) => {
     qualityLevelState.economyLevel = economyLevel;
     resizeRender();
   },
   drawM: () => drawPass('m', camera),
-  cam: camera,
-  get OC() {
+  camera,
+  get horizonOcclusion() {
     return horizonOcclusion;
   },
-  scale_: (scale) => {
+  setResolutionScale: (scale) => {
     qualityLevelState.resolutionScale = scale;
     resizeRender();
   },
   renderer,
-  PK: batchState,
+  batchStats: batchState,
   get left() {
     return missingTileCount + (mustCompileInSequence ? 0 : urgentShadersLeft());
   },
-  get HW() {
+  get landmarkWorker() {
     return landmarkLodState.currentLandmarkWorker();
   },
   get all() {
-    return [...meshes, ...[...tiles.values(), ...detailTiles.values()].flatMap((tile) => tile.m)];
+    return [...meshes, ...[...tiles.values(), ...detailTiles.values()].flatMap((tile) => tile.meshes)];
   },
   rend: renderFrame,
 });
@@ -212,24 +212,24 @@ const describeRendering = () => ({
 const describeCity = (loading) => ({
   segs: wallSegmentsOf,
   tileOf: tileIndexAt,
-  inB: isInsideBuilding,
+  isInsideBuilding,
   inSol: isInsideLandmark,
   roads: updateRoadsNear,
   shut: isRoadShut,
-  C: tileStreamingState.city,
+  city: tileStreamingState.city,
   tiles,
-  det: detailTiles,
+  detailTiles,
   queue: loading.arrivedTiles,
   pend: pendingTileJobs,
-  near_: areTilesReady,
-  get FOC() {
+  areTilesReady,
+  get extraStreamCenters() {
     return tileStreamingState.extraStreamCenters;
   },
-  get TRS() {
+  get treeField() {
     return tileStreamingState.treeField;
   },
-  P: propGeometries,
-  blk: (x, y, margin) => floodState.isWaterBlocked(x, y, margin),
+  propGeometries,
+  isWaterBlocked: (x, y, margin) => floodState.isWaterBlocked(x, y, margin),
   freeAt: findClearSpot,
   wet: (x, y) => groundHeightState.isInsidePier(x, y),
   deck: roadDeckHeightAt,
@@ -238,11 +238,11 @@ const describeCity = (loading) => ({
   streetAt: streetNameAt,
   houseAt: addressInFront,
   onRd: (x, y) => roadDirectionAt(x, y),
-  nav: canBoatBeAt,
-  get wl() {
+  isNavigable: canBoatBeAt,
+  get waterLevel() {
     return floodState.waterLevel;
   },
-  wl_: (level) => {
+  setFloodInstantly: (level) => {
     floodState.isFlooding = level > 0;
     floodState.waterLevel = level > 0 ? FLOOD_WATER_LEVEL : NORMAL_WATER_LEVEL;
     sharedUniforms.uWl.value = floodState.waterLevel;
@@ -258,60 +258,60 @@ const describeCity = (loading) => ({
   bridge: (openness) => {
     groundHeightState.bridgeRaise = groundHeightState.bridgeRaiseGoal = openness;
   },
-  TAG: landmarkLabels,
+  landmarkLabels,
   search: searchPlaces,
   goHouse: goToBuilding,
   toggleMap: toggleCityMap,
-  get mks() {
+  get mapPins() {
     return mapPins;
   },
   get room() {
     return sidewalkOffsetForDebug;
   },
-  get WT() {
+  get waterEffects() {
     return renderFrameState.waterEffects;
   },
 });
 
 /** жизнь города: люди, машины, сценки, погода, огни */
 const describeStreet = () => ({
-  get CRW() {
+  get crowd() {
     return walkersState.crowd;
   },
-  men: walkers,
+  people: walkers,
   sit: () => shownSitters,
   cars: movingCars,
   still: standingCars,
-  get TF() {
+  get carTraffic() {
     return streetTrafficState.carTraffic;
   },
   get flow() {
     return [movingCars.length, streetTrafficState.carTraffic.want, walkers.length, walkers.want];
   },
-  get SG() {
+  get trafficSignals() {
     return streetTrafficState.trafficSignals;
   },
   get convoy() {
     return streetTrafficState.motorcade;
   },
   convoyGo: startMotorcade,
-  get TR() {
+  get trams() {
     return streetTrafficState.trams;
   },
-  get TC() {
+  get tramPassengers() {
     return tramModeState.tramPassengers;
   },
-  get BT() {
+  get ships() {
     return streetTrafficState.ships;
   },
-  CRT: () => hudState.parkAnimals,
-  get CT() {
+  getParkAnimals: () => hudState.parkAnimals,
+  get streetCats() {
     return hudState.streetCats;
   },
-  get SCN() {
+  get sceneManager() {
     return hudState.placeScenes;
   },
-  DNX: () => hudState.localDetailsHud,
+  getLocalDetails: () => hudState.localDetailsHud,
   meme: goToPlace,
   salute: toggleFireworks,
   playSalute: playFireworks,
@@ -323,36 +323,36 @@ const describeStreet = () => ({
   get ship() {
     return riverFestivalState.shipState;
   },
-  get NT() {
+  get nightLights() {
     return streetLightsState.nightLights;
   },
-  get NY() {
+  get newYearLights() {
     return streetLightsState.newYearLights;
   },
-  WX: weather,
+  weather,
   setWeather,
   setTime: setTimeOfDay,
   get daytime() {
     return dayStateState.timeOfDayKey;
   },
   setRain,
-  get cur() {
+  get getConditions() {
     return currentSky;
   },
-  get FX() {
+  get waterSpray() {
     return renderFrameState.waterSpray;
   },
 });
 
 /** игрок: режимы, перемещение, звук */
 const describePlayer = () => ({
-  gs,
-  pl: player,
+  graphicsSettings: gs,
+  player,
   get mode() {
     return placementState.playerMode;
   },
   setMode: setPlayerMode,
-  tp: placePlayer,
+  placePlayer,
   get keys() {
     return placementState.pressedKeys;
   },
@@ -371,16 +371,16 @@ const describePlayer = () => ({
   },
   cross: coverWithSnapshot,
   iceAt: (x, y) => (movementState.locomotion.ice ? movementState.locomotion.ice(x, y) : 0),
-  get TH() {
+  get looseProps() {
     return movementState.throwing;
   },
-  get DB() {
+  get particles() {
     return movementState.effects;
   },
   get WK() {
     return movementState.locomotion;
   },
-  RF: roofWalker,
+  roofWalker,
   roofIn: climbRoof,
   get cat() {
     return roofCatSpot;
@@ -417,8 +417,8 @@ const describePlayer = () => ({
   board: enterBoat,
   bump: pushBoatOffShips,
   hulls: boatObstacles,
-  drv: carState,
-  CAR: playerCar,
+  carState,
+  playerCar,
   fleet,
   say: showToast,
   driveIn: startDriving,
@@ -427,8 +427,8 @@ const describePlayer = () => ({
     return isCarMarked();
   },
   carHit: (x, y, height) => playerCar.hit(x, y, height),
-  cars_: collideWithParkedCars,
-  SN: citySound,
+  collideWithParkedCars,
+  citySound,
 });
 
 /** Объект игры: им движок отдаёт себя частям вокруг и тестам. Поля с get читают текущее состояние. */

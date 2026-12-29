@@ -136,7 +136,7 @@ const addSeagull = (scene, sizeScale = 1.7) => {
       }
       body.set({
         ...placement,
-        s: sizeScale,
+        scale: sizeScale,
       });
       wings.forEach((wing, i) => {
         const side = i ? -1 : 1;
@@ -147,14 +147,14 @@ const addSeagull = (scene, sizeScale = 1.7) => {
                 y: placement.y + 0.09 * sizeScale,
                 z: placement.z,
                 a: (placement.a || 0) + side * 76,
-                rz: -side * 14,
-                s: [sizeScale * 0.62, sizeScale, sizeScale],
+                roll: -side * 14,
+                scale: [sizeScale * 0.62, sizeScale, sizeScale],
               }
             : {
                 ...placement,
                 y: placement.y + 0.05 * sizeScale,
-                rz: side * flapAngle,
-                s: sizeScale,
+                roll: side * flapAngle,
+                scale: sizeScale,
               },
         );
       });
@@ -164,12 +164,12 @@ const addSeagull = (scene, sizeScale = 1.7) => {
 
 export const chaikiScene = {
   id: 'chaiki',
-  t: 'Чайки унесли шаверму',
+  title: 'Чайки унесли шаверму',
   words: ['чайка', 'шаверма', 'стрелка', 'биржевая площадь', 'промоутер', 'ограбление'],
   x: -552.5,
   y: 458,
   yaw: 212,
-  cam: [2.6, 9.8, 1.5, 0, 10],
+  cameraView: [2.6, 9.8, 1.5, 0, 10],
   clear: 8,
   near: 46,
   size: 34,
@@ -191,7 +191,7 @@ export const chaikiScene = {
         hold: 'hip',
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.62,
           0,
@@ -297,22 +297,22 @@ export const chaikiScene = {
       fat: 0.5,
       beard: 1,
       hair: '#5a3a1a',
-      h: 1.8,
+      height: 1.8,
     });
     const filmingGirl = scene.man({
       x: -3.4,
       z: 0.4,
       a: 60,
       phone: 1,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#f2c21a',
       coat: 1,
       hair: '#3a2414',
-      h: 1.68,
+      height: 1.68,
     });
     const shawarma = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.2,
         0,
@@ -325,7 +325,7 @@ export const chaikiScene = {
         lavashColor,
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.21,
         0,
@@ -376,7 +376,7 @@ export const chaikiScene = {
             1,
           );
         }
-        painter.cyl(
+        painter.cylinder(
           -0.6,
           1.1,
           0,
@@ -403,8 +403,8 @@ export const chaikiScene = {
       0.55,
       'ШАВЕРМА',
       {
-        bg: '#c8302a',
-        fg: '#ffffff',
+        background: '#c8302a',
+        textColor: '#ffffff',
       },
     );
     const flyers = addPropSet(scene, 18, (painter) => painter.box(0, 0, 0, 0.2, 0.012, 0.28, linearColor('#fff3c0')));
@@ -466,14 +466,14 @@ export const chaikiScene = {
           pose = {
             ...namedPoses.stand,
             free: 1,
-            aL: [150 + 26 * Math.sin(time * 13), 50, 0],
-            aR: [150 - 26 * Math.sin(time * 13), 50, 0],
-            eL: 20,
-            eR: 20,
-            lL: [44 * Math.sin(time * 11), 8],
-            lR: [-44 * Math.sin(time * 11), 8],
-            kL: 30 + 26 * Math.sin(time * 11),
-            kR: 30 - 26 * Math.sin(time * 11),
+            leftArm: [150 + 26 * Math.sin(time * 13), 50, 0],
+            rightArm: [150 - 26 * Math.sin(time * 13), 50, 0],
+            leftElbow: 20,
+            rightElbow: 20,
+            leftLeg: [44 * Math.sin(time * 11), 8],
+            rightLeg: [-44 * Math.sin(time * 11), 8],
+            leftKnee: 30 + 26 * Math.sin(time * 11),
+            rightKnee: 30 - 26 * Math.sin(time * 11),
             roll: swing,
           };
         } else if (sinceDrop >= 0 && time < 21) {
@@ -504,12 +504,12 @@ export const chaikiScene = {
             free: sinceDrop < 4,
             tilt: -84 * flop * (1 - getUp),
             dy: 0.42 * flop * (1 - getUp),
-            aL: [60, 70, 0],
-            aR: [60, 70, 0],
-            lL: [16, 14],
-            lR: [10, 14],
-            kL: 10,
-            kR: 10,
+            leftArm: [60, 70, 0],
+            rightArm: [60, 70, 0],
+            leftLeg: [16, 14],
+            rightLeg: [10, 14],
+            leftKnee: 10,
+            rightKnee: 10,
             roll: swing * (1 - flop) * 0,
           };
         } else {
@@ -517,20 +517,20 @@ export const chaikiScene = {
             time > liftTime - 1.4 && time <= liftTime
               ? {
                   ...namedPoses.stand,
-                  aL: [30, 60, 0],
-                  aR: [30, 60, 0],
-                  eL: 90,
-                  eR: 90,
+                  leftArm: [30, 60, 0],
+                  rightArm: [30, 60, 0],
+                  leftElbow: 90,
+                  rightElbow: 90,
                 }
               : {
                   ...namedPoses.stand,
-                  aL: [60 + 30 * Math.sin(time * 4), 66, 0],
-                  aR: [60 - 30 * Math.sin(time * 4), 66, 0],
-                  eL: 30,
-                  eR: 30,
+                  leftArm: [60 + 30 * Math.sin(time * 4), 66, 0],
+                  rightArm: [60 - 30 * Math.sin(time * 4), 66, 0],
+                  leftElbow: 30,
+                  rightElbow: 30,
                   roll: 6 * Math.sin(time * 4),
-                  lL: [8 * Math.sin(time * 4), 4],
-                  lR: [-8 * Math.sin(time * 4), 4],
+                  leftLeg: [8 * Math.sin(time * 4), 4],
+                  rightLeg: [-8 * Math.sin(time * 4), 4],
                 };
         }
         promoter.at(promoterX, promoterZ, time < liftTime ? 18 * Math.sin(time * 1.2) : isAirborne ? 20 * Math.sin(time * 0.8) : 0);
@@ -611,7 +611,7 @@ export const chaikiScene = {
               y,
               z,
               a: -heading,
-              rx: 0,
+              pitch: 0,
             },
             flap,
             isFolded,
@@ -632,7 +632,7 @@ export const chaikiScene = {
                   x: (hashNoise(i, 3) - 0.5) * 3.6 * Math.min(1, age * 0.7) + 0.2 * Math.sin(age * 5 + i) * (y > 0.03 ? 1 : 0),
                   y: Math.max(0.02, y),
                   z: (hashNoise(i, 4) - 0.3) * 2.4 * Math.min(1, age * 0.7),
-                  rx: y > 0.03 ? age * 200 : 0,
+                  pitch: y > 0.03 ? age * 200 : 0,
                   a: i * 50,
                 }
               : HIDDEN_PLACE,
@@ -648,8 +648,8 @@ export const chaikiScene = {
                   y,
                   z: (hashNoise(i, 3) - 0.5) * 2,
                   a: age * 90,
-                  rx: 40 * Math.sin(age * 3),
-                  s: 1.5,
+                  pitch: 40 * Math.sin(age * 3),
+                  scale: 1.5,
                 }
               : HIDDEN_PLACE,
           );
@@ -664,7 +664,7 @@ export const chaikiScene = {
                   x: flightXAt(dropTime) + Math.cos(angle) * radius,
                   y: 0.15 + age * 0.4,
                   z: Math.sin(angle) * radius * 0.8,
-                  s: (1 - age / 1.2) * (0.6 + age),
+                  scale: (1 - age / 1.2) * (0.6 + age),
                 }
               : HIDDEN_PLACE,
           );
@@ -680,7 +680,7 @@ export const chaikiScene = {
                         x: 3 + flightTime * 2.6,
                         y: 1.25 + flightTime * 2.6,
                         z: 0.9 - flightTime * 3.4,
-                        rz: 40 * Math.sin(flightTime * 6),
+                        roll: 40 * Math.sin(flightTime * 6),
                       })(sinceTheft - 1.24)
               : {
                   x: vendorHand.x,
@@ -699,14 +699,14 @@ export const chaikiScene = {
                 head: [isAirborne ? -34 : 0, 0, 0],
               })
             : isStealing && time < 24.6
-              ? composePose('relax', handPoses.UPR, handPoses.L(handPoses.UPR), {
+              ? composePose('relax', handPoses.raisedHand, handPoses.toLeftHand(handPoses.raisedHand), {
                   head: [-20, 0, 0],
                 })
               : ((bite) =>
                   composePose(
                     'relax',
                     rightGripAt(-0.13 + 0.1 * bite, 1.22 + 0.24 * bite, 0.28 - 0.06 * bite),
-                    handPoses.L(handPoses.PKJ),
+                    handPoses.toLeftHand(handPoses.jacketPocketGrip),
                     {
                       head: [6 * bite, 0, 0],
                     },
@@ -719,7 +719,7 @@ export const chaikiScene = {
                 head: [-20, 0, 0],
               }
             : time > dropTime && time < 16
-              ? composePose('phone', 0, handPoses.L(handPoses.CHEEK), {
+              ? composePose('phone', 0, handPoses.toLeftHand(handPoses.handOnCheek), {
                   head: [-6, 0, 0],
                 })
               : namedPoses.phone,

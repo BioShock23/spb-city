@@ -2,14 +2,14 @@ import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, tileIndexAt } from '..
 import { CITY_HEIGHT, CITY_WIDTH, distanceOutsideCity } from '../city/bounds.js';
 
 /** у края города: замедление, кнопка и подсказка */
-export function createCityEdge({ B: buildings, pl: player, water: isWater, btn: button, toast: showToast }) {
+export function createCityEdge({ buildings, player, water: isWater, button, toast: showToast }) {
   let outsideTiles = null;
   let checkDelay = 0;
   let isOutside = false;
   let lastToastAt = -1000000000;
   const floodOutsideTiles = () => {
     outsideTiles = new Uint8Array(TILE_COLUMNS * TILE_ROWS);
-    const isEmptyTile = (tileId) => !buildings.tn[tileId];
+    const isEmptyTile = (tileId) => !buildings.countInTile[tileId];
     const queue = [];
     for (let tileId = 0; tileId < TILE_COLUMNS * TILE_ROWS; tileId++) {
       const column = tileId % TILE_COLUMNS;

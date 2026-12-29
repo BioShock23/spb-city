@@ -59,7 +59,7 @@ export const createGround = (game, { x, y, radius }) => {
   };
 
   const stateAt = (px, py) => {
-    if (game.inB(px, py) || game.inSol(px, py)) return CLOSED | TALL;
+    if (game.isInsideBuilding(px, py) || game.inSol(px, py)) return CLOSED | TALL;
     return game.water(px, py) && game.ground(px, py, HIGH_DECK) === null ? CLOSED : 0;
   };
 

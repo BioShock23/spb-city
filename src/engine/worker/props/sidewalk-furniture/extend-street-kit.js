@@ -2,7 +2,7 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 
 /** добавляет в набор кафе, клумбы, киоски, часы, ремонт */
 export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit) => {
-  const { cyl: addCylinder, pan: addPanel, disc: addDisc } = kit.p;
+  const { addCylinder, pan: addPanel, disc: addDisc } = kit.primitives;
   const addFineDetail = (drawDetail) => (builder.fn ? builder.fn(drawDetail) : drawDetail());
   const addBar = (from, to, radius, color, material = 9) => {
     const delta = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
@@ -23,7 +23,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
       [upAxis, side, 1],
     ].map(([axisA, axisB, sign], faceIndex) => [faceIndex < 2 ? axisA : axisA.map((channel) => -channel), axisB, sign])) {
       const barVertex = (point, widthSign) =>
-        builder.v(
+        builder.addVertex(
           point[0] + (faceAxis[0] + widthAxis[0] * widthSign) * radius,
           point[2] + (faceAxis[2] + widthAxis[2] * widthSign) * radius,
           -(point[1] + (faceAxis[1] + widthAxis[1] * widthSign) * radius),
@@ -40,7 +40,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     const ringVertex = (angle, ringRadius) =>
-      builder.v(
+      builder.addVertex(
         x + cosYaw * Math.cos(angle) * ringRadius,
         z + Math.sin(angle) * ringRadius,
         -(y + sinYaw * Math.cos(angle) * ringRadius),
@@ -73,7 +73,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
         const sinA = Math.sin(angle);
         const shade = 0.62 + 0.2 * level + 0.16 * Math.sin(k * 5 + level * 3 + seed * 20);
         ring.push(
-          builder.v(
+          builder.addVertex(
             x + cosA * ringRadius,
             z + height * [0, 0.45, 0.85][level] * wobble,
             -(y + sinA * ringRadius),
@@ -87,13 +87,13 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
       }
       rings.push(ring);
     }
-    const tipVertex = builder.v(x, z + height, -y, material, 0, 1, 0, ...color);
+    const tipVertex = builder.addVertex(x, z + height, -y, material, 0, 1, 0, ...color);
     for (let k = 0; k < sides; k++) {
       const nextK = (k + 1) % sides;
       for (let level = 0; level < 2; level++) {
         builder.quad(rings[level][k], rings[level][nextK], rings[level + 1][nextK], rings[level + 1][k]);
       }
-      builder.I.push(rings[2][k], rings[2][nextK], tipVertex);
+      builder.indices.push(rings[2][k], rings[2][nextK], tipVertex);
     }
   };
   const addUmbrella = (x, y, z, radius, rise, colorA, colorB, segments = 8, material = 9) => {
@@ -105,7 +105,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
       const cosMid = Math.cos(midAngle);
       const sinMid = Math.sin(midAngle);
       const umbrellaVertex = (angle, vertexRadius, vertexZ, normalUp = 0.8) =>
-        builder.v(
+        builder.addVertex(
           x + Math.cos(angle) * vertexRadius,
           vertexZ,
           -(y + Math.sin(angle) * vertexRadius),
@@ -177,7 +177,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
       [236, 234, 226],
     ],
   ];
-  Object.assign(kit.p, {
+  Object.assign(kit.primitives, {
     bar: addBar,
     ring: addRing,
     blob: addFoliage,
@@ -229,7 +229,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
         }
         for (const across of [-0.36, 0.36]) {
           const flowerSpot = frame(side * (halfSpan + 0.25), across);
-          (kit.vas ||= []).push(flowerSpot[0], -flowerSpot[1], z + 0.52, 0.4, (seed * 5 + across + side * 0.2 + 1) % 1);
+          (kit.vases ||= []).push(flowerSpot[0], -flowerSpot[1], z + 0.52, 0.4, (seed * 5 + across + side * 0.2 + 1) % 1);
         }
       }
       const garland = [];
@@ -328,7 +328,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
       }
     },
     vase(x, y, z, yaw, seed) {
-      (kit.vas ||= []).push(x, -y, z + 0.9, 0.55, seed);
+      (kit.vases ||= []).push(x, -y, z + 0.9, 0.55, seed);
       const stoneColor = seed < 0.5 ? [140, 96, 84] : [136, 134, 130];
       addBox(builder, x, y, z, yaw, 0.42, 0.42, 0.3, stoneColor);
       addCylinder(x, y, z + 0.3, 0.24, 0.15, 0.18, 10, stoneColor, 9, 0);
@@ -370,7 +370,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
     bed(x, y, z, yaw, seed) {
       const frame = localFrame(x, y, yaw);
       for (const along of [-1.1, 0, 1.1]) {
-        (kit.vas ||= []).push(frame(along, 0)[0], -frame(along, 0)[1], z + 0.44, 0.34, seed);
+        (kit.vases ||= []).push(frame(along, 0)[0], -frame(along, 0)[1], z + 0.44, 0.34, seed);
       }
       addBox(builder, x, y, z, yaw, 1.7, 0.42, 0.42, [128, 124, 120]);
       addBox(builder, x, y, z + 0.42, yaw, 1.62, 0.34, 0.02, [62, 48, 36]);
@@ -383,7 +383,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
     },
     bowl(x, y, z, yaw, seed) {
       for (let i = 0; i < 5; i++) {
-        (kit.vas ||= []).push(x + Math.cos(i * 1.257) * 0.52, -y - Math.sin(i * 1.257) * 0.52, z + 0.6, 0.5, (seed + i * 0.13) % 1);
+        (kit.vases ||= []).push(x + Math.cos(i * 1.257) * 0.52, -y - Math.sin(i * 1.257) * 0.52, z + 0.6, 0.5, (seed + i * 0.13) % 1);
       }
       addCylinder(x, y, z, 0.4, 0.5, 0.14, 12, [132, 128, 124], 9, 0);
       addCylinder(x, y, z + 0.14, 0.42, 1.05, 0.42, 14, [142, 138, 132], 9, 0);
@@ -431,7 +431,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
                   ];
           const petalVertex = (offsetAlong, offsetAcross, lift, unused, shade) => {
             const spot = frame((alongT - 0.5) * carpetLength + offsetAlong, (sideT * carpetWidth) / 2 + offsetAcross);
-            return builder.v(spot[0], z + lift, -spot[1], 29, 0, 1, 0, ...color.map((channel) => channel * shade));
+            return builder.addVertex(spot[0], z + lift, -spot[1], 29, 0, 1, 0, ...color.map((channel) => channel * shade));
           };
           const halfCellLength = carpetLength / columns / 2;
           const halfCellWidth = carpetWidth / rows / 2;
@@ -457,13 +457,13 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
               ),
             );
             for (let k = 0; k < 4; k++) {
-              builder.I.push(petals[k], petals[(k + 1) % 4], center);
+              builder.indices.push(petals[k], petals[(k + 1) % 4], center);
             }
           }
         }
       }
     },
-    tub(x, y, z, yaw, seed) {
+    planter(x, y, z, yaw, seed) {
       addBox(builder, x, y, z, yaw, 0.3, 0.3, 0.52, seed < 0.5 ? [92, 66, 46] : [60, 64, 66]);
       addCylinder(x, y, z + 0.5, 0.035, 0.03, 0.7, 5, [86, 66, 50], 9, 0);
       addFoliage(x, y, z + 1.05, 0.42, 0.8, [58, 92, 50], 9, seed, 7);
@@ -490,7 +490,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
         const stripeColor = i & 1 ? awningColorA : awningColorB;
         const awningVertex = (along, across, vertexZ) => {
           const spot = frame(along, across);
-          return builder.v(spot[0], vertexZ, -spot[1], 9, 0, 0.9, 0.3, ...stripeColor);
+          return builder.addVertex(spot[0], vertexZ, -spot[1], 9, 0, 0.9, 0.3, ...stripeColor);
         };
         builder.quad(
           awningVertex(along, -1.62, z + 2.08),
@@ -555,11 +555,20 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
         for (let k = 0; k < 18; k++) {
           const angle = (k / 18) * 2 * Math.PI;
           dialRim.push(
-            builder.v(...((point) => [point[0], point[2], -point[1]])(dialPoint(0.44, angle, 0)), 34, sinYaw, 0, cosYaw, 236, 226, 196),
+            builder.addVertex(
+              ...((point) => [point[0], point[2], -point[1]])(dialPoint(0.44, angle, 0)),
+              34,
+              sinYaw,
+              0,
+              cosYaw,
+              236,
+              226,
+              196,
+            ),
           );
         }
         for (let k = 1; k < 17; k++) {
-          builder.I.push(dialRim[0], dialRim[k], dialRim[k + 1]);
+          builder.indices.push(dialRim[0], dialRim[k], dialRim[k + 1]);
         }
         addFineDetail(() => {
           for (let k = 0; k < 12; k++) {
@@ -597,7 +606,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
       addCylinder(x, y, z + 3.03, 0.9, 0.14, 0.35, 8, [74, 96, 86]);
       addCylinder(x, y, z + 3.38, 0.06, 0.02, 0.5, 5, darkColor);
     },
-    dig(x, y, z, yaw, seed) {
+    roadworks(x, y, z, yaw, seed) {
       const frame = localFrame(x, y, yaw);
       const red = [204, 46, 36];
       const white = [236, 234, 228];
@@ -642,7 +651,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
         const cosYaw = Math.cos(yaw + face);
         const sinYaw = Math.sin(yaw + face);
         const boardVertex = (across, up, depth, material, color) =>
-          builder.v(
+          builder.addVertex(
             x + cosYaw * across + sinYaw * depth,
             z + up,
             -(y + sinYaw * across - cosYaw * depth),
@@ -677,7 +686,7 @@ export const extendStreetKit = (builder, addBox, snowBuilder, steamBuilder, kit)
     },
     steam(x, y, z, seed) {
       const steamVertex = (offsetX, offsetY, offsetZ, normal, u, v) =>
-        steamBuilder.v(x + offsetX, z + offsetZ, -(y + offsetY), 35, ...normal, (seed * 255) | 0, 0, 0, u, v);
+        steamBuilder.addVertex(x + offsetX, z + offsetZ, -(y + offsetY), 35, ...normal, (seed * 255) | 0, 0, 0, u, v);
       steamBuilder.quad(
         steamVertex(-0.55, -0.55, 0.03, [0, 1, 0], -1, -1),
         steamVertex(0.55, -0.55, 0.03, [0, 1, 0], 1, -1),

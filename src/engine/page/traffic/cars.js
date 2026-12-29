@@ -24,22 +24,22 @@ const { min } = Math;
 /** симуляция машин: полосы, перекрёстки, светофоры, обгоны, спавн */
 export function createCarTraffic(env) {
   const world = {
-    city: env.C,
+    city: env.city,
     cars: env.cars,
-    player: env.pl,
-    people: env.men,
+    player: env.player,
+    people: env.people,
     parkedCars: env.still,
-    trams: env.TR,
-    tramPassengers: env.TC,
-    playerCar: env.my,
+    trams: env.trams,
+    tramPassengers: env.tramPassengers,
+    playerCar: env.playerCar,
     isPlayerWalking: env.walk,
     isRoadShut: env.shut,
     roadsNearPlayer: env.roads,
-    densityFactor: env.k,
+    densityFactor: env.densityFactor,
     randomCarModel: env.kind,
-    currentWeather: env.cur,
+    currentWeather: env.getConditions,
     currentTime: env.time,
-    beforeSpawn: env.pre,
+    beforeSpawn: env.beforeSpawn,
   };
   const { city, cars } = world;
   const traffic = {
@@ -60,7 +60,7 @@ export function createCarTraffic(env) {
     tramDoorZones: [],
   };
   const graph = createRoadGraph({ traffic, nodeIndex: env.nodeIx });
-  const laneOf = createLanePaths({ traffic, graph, signals: env.SG, city });
+  const laneOf = createLanePaths({ traffic, graph, signals: env.trafficSignals, city });
   const connectors = createConnectors({ traffic, graph });
   if (cityEnabled) traffic.flow = trafficFlow({lane: laneOf, at: samplePath, connect: connectors.connectLanes, roadNet});
   const extendRoute = createRoutePlanner({ traffic, world, graph, laneOf, connectors });
@@ -76,7 +76,7 @@ export function createCarTraffic(env) {
     const { arcLoad, simTime } = traffic;
     arcLoad.clear();
     for (const car of cars) {
-      car.tk = simTime;
+      car.lastStepAt = simTime;
     }
     for (const car of cars) {
       if (car.arc) {
@@ -144,10 +144,10 @@ export function createCarTraffic(env) {
     block: (tram) => tramBlockDistance(world, tram),
     free: isSpotFree,
     edges: graph.roadEdges,
-    ins: graph.inArcs,
+    inArcs: graph.inArcs,
     arcOf: graph.arcOf,
     lane: laneOf,
-    con: connectors.connectLanes,
+    connectLanes: connectors.connectLanes,
     outs: graph.outArcs,
     add: addCar,
     clus: graph.junctionCluster,
@@ -159,7 +159,7 @@ export function createCarTraffic(env) {
     get warm() {
       return traffic.isWarm;
     },
-    get T() {
+    get simTime() {
       return traffic.simTime;
     },
   };

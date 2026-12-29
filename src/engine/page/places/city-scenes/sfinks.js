@@ -17,12 +17,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const sfinksScene = {
   id: 'sfinks',
-  t: 'Сфинкс простудился',
+  title: 'Сфинкс простудился',
   words: ['сфинкс', 'академия художеств', 'университетская набережная', 'фивы', 'шарф', 'египет', 'чихает'],
   x: -1384.6,
   y: -222.8,
   yaw: 241,
-  cam: [-0.2, 10.4, 0.3, 0, 13],
+  cameraView: [-0.2, 10.4, 0.3, 0, 13],
   clear: 7,
   size: 30,
   note: 'Сфинксам три с половиной тысячи лет. Из Фив их привезли в 1832-м и про климат не предупредили.',
@@ -102,7 +102,7 @@ export const sfinksScene = {
       x: 1.9,
       z: 3.4,
       a: 200,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#8a3fb0',
       coat: 1,
@@ -124,7 +124,7 @@ export const sfinksScene = {
       fat: 0.4,
     });
     const teaBucket = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -149,7 +149,7 @@ export const sfinksScene = {
         linearColor('#e8c21e', 0.1),
         7,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.66,
         0,
@@ -173,8 +173,8 @@ export const sfinksScene = {
       `\u0427\u0410\u0419
 \u0421 \u041C\u0410\u041B\u0418\u041D\u041E\u0419`,
       {
-        bg: '#ffffff',
-        fg: '#d8362a',
+        background: '#ffffff',
+        textColor: '#d8362a',
       },
     );
     const sneezeSpray = addPropSet(scene, 40, (painter) => addSphereShape(painter, 0, 0, 0, 0.06, linearColor('#c4e0ea', 0.1), 5));
@@ -245,8 +245,8 @@ export const sfinksScene = {
               x,
               y,
               z,
-              rx: -liftAngle > 86 ? -86 : -clampUnit(liftAngle, -14, 86),
-              rz: (i ? 1 : -1) * 4 * t,
+              pitch: -liftAngle > 86 ? -86 : -clampUnit(liftAngle, -14, 86),
+              roll: (i ? 1 : -1) * 4 * t,
             });
             y -= Math.cos(liftRadians) * 0.36;
             z += Math.sin(liftRadians) * 0.36;
@@ -256,8 +256,8 @@ export const sfinksScene = {
           const railGrip = (side, height) =>
             handPoses.to(ladderWorker, [-1.55 + side, height, 2.35 - 0.2556 * height], [0, 0.75, 0.65], [-side * 4, 0, 0.4]);
           return {
-            iR: railGrip(0.22, ladderWorker.y + 1.5 + handOffset),
-            iL: railGrip(-0.22, ladderWorker.y + 1.5 - handOffset),
+            rightGrip: railGrip(0.22, ladderWorker.y + 1.5 + handOffset),
+            leftGrip: railGrip(-0.22, ladderWorker.y + 1.5 - handOffset),
           };
         };
         if (sinceSneeze < 0) {
@@ -266,12 +266,12 @@ export const sfinksScene = {
           ladderWorker.y = 2.35;
           ladderWorker.pose({
             ...namedPoses.stand,
-            aL: [150 + 14 * Math.sin(time * 4), 20, 0],
-            aR: [150 - 14 * Math.sin(time * 4), 20, 0],
-            eL: 30,
-            eR: 30,
-            kL: 30,
-            lL: [30, 4],
+            leftArm: [150 + 14 * Math.sin(time * 4), 20, 0],
+            rightArm: [150 - 14 * Math.sin(time * 4), 20, 0],
+            leftElbow: 30,
+            rightElbow: 30,
+            leftKnee: 30,
+            leftLeg: [30, 4],
             head: [-20, 0, 0],
             free: 1,
           });
@@ -285,36 +285,36 @@ export const sfinksScene = {
           ladderWorker.y = 2.35 * (1 - fall) + 4 * 1.4 * fall * (1 - fall) + 0.1 * fall;
           ladderWorker.pose({
             tilt: -88 * fall,
-            aL: [120 + 50 * Math.sin(sinceSneeze * 20), 50, 0],
-            aR: [120 - 50 * Math.sin(sinceSneeze * 20), 50, 0],
-            lL: [30 * Math.sin(sinceSneeze * 16), 14],
-            lR: [-30 * Math.sin(sinceSneeze * 16), 14],
-            kL: 20,
-            kR: 20,
+            leftArm: [120 + 50 * Math.sin(sinceSneeze * 20), 50, 0],
+            rightArm: [120 - 50 * Math.sin(sinceSneeze * 20), 50, 0],
+            leftLeg: [30 * Math.sin(sinceSneeze * 16), 14],
+            rightLeg: [-30 * Math.sin(sinceSneeze * 16), 14],
+            leftKnee: 20,
+            rightKnee: 20,
             free: 1,
             head: [10, 0, 0],
           });
           ladderBone.set({
             x: -1.55,
             z: 2.35,
-            rx: 50 * fall * fall,
+            pitch: 50 * fall * fall,
           });
         } else if (time < 17) {
           ladderWorker.at(-2.95, 6.82, 120);
           ladderWorker.y = 0.1;
           ladderWorker.pose({
             tilt: -88,
-            aL: [10, 60, 0],
-            aR: [10, 60, 0],
-            lL: [6, 16],
-            lR: [4, 16],
+            leftArm: [10, 60, 0],
+            rightArm: [10, 60, 0],
+            leftLeg: [6, 16],
+            rightLeg: [4, 16],
             free: 1,
             head: [10 + 12 * Math.sin(time * 2), 0, 0],
           });
           ladderBone.set({
             x: -1.55,
             z: 2.35,
-            rx: 86 - 6 * Math.exp(-(sinceSneeze - 1.25) * 4) * Math.abs(Math.cos((sinceSneeze - 1.25) * 12)),
+            pitch: 86 - 6 * Math.exp(-(sinceSneeze - 1.25) * 4) * Math.abs(Math.cos((sinceSneeze - 1.25) * 12)),
             y: 0.06,
           });
         } else {
@@ -323,7 +323,7 @@ export const sfinksScene = {
           ladderBone.set({
             x: -1.55,
             z: 2.35,
-            rx: 86 * (1 - smoothStepPose(time, 19.4, 21.4)),
+            pitch: 86 * (1 - smoothStepPose(time, 19.4, 21.4)),
             y: 0,
           });
           ladderWorker.y = time > 22 ? lerp(0, 2.35, smoothStepPose(time, 22, 24.4)) : 0;
@@ -347,23 +347,23 @@ export const sfinksScene = {
         const womanPush = sinceSneeze > 0 ? 3.1 * (1 - Math.exp(-sinceSneeze * 1.5)) * (1 - smoothStepPose(time, 19, 23)) : 0;
         woman.at(1.9 + womanPush * 0.55, 3 + womanPush, time > 19 && time < 23 ? 200 : 180).pose(
           time > 19.2 && time < 22.8
-            ? makeWalkPose(time * 1.1, 0.8, time > 21.4 ? composePose('relax', handPoses.UMB) : undefined)
+            ? makeWalkPose(time * 1.1, 0.8, time > 21.4 ? composePose('relax', handPoses.umbrellaGrip) : undefined)
             : sinceSneeze > 0 && sinceSneeze < 4
               ? {
                   ...composePose(
                     'relax',
-                    sinceSneeze < 0.5 ? handPoses.mv(handPoses.UMB, 0, 0.1, 0.2) : handPoses.SHOW,
-                    handPoses.L(handPoses.HEAD),
+                    sinceSneeze < 0.5 ? handPoses.shiftGrip(handPoses.umbrellaGrip, 0, 0.1, 0.2) : handPoses.showHand,
+                    handPoses.toLeftHand(handPoses.handOnHead),
                   ),
                   tilt: -22 * blast,
-                  lL: [30, 8],
-                  lR: [12, 8],
-                  kL: 10,
+                  leftLeg: [30, 8],
+                  rightLeg: [12, 8],
+                  leftKnee: 10,
                   head: [-6, 0, 0],
                 }
               : sinceSneeze > 0 && time < 21.4
                 ? shrugPose
-                : composePose('relax', handPoses.UMB, handPoses.L(handPoses.PKJ), {
+                : composePose('relax', handPoses.umbrellaGrip, handPoses.toLeftHand(handPoses.jacketPocketGrip), {
                     head: [-30, 0, 0],
                   }),
         );
@@ -375,25 +375,25 @@ export const sfinksScene = {
               x: hand.x,
               y: hand.y,
               z: hand.z,
-              rx: sinceSneeze > 0 ? 60 * blast : 0,
+              pitch: sinceSneeze > 0 ? 60 * blast : 0,
             });
           } else if (gustAge < 4) {
             umbrella.set({
               x: hand.x + gustAge * 1.2,
               y: hand.y + gustAge * 2.6,
               z: hand.z + gustAge * 3.2,
-              rx: 60 + gustAge * 220,
-              rz: gustAge * 90,
+              pitch: 60 + gustAge * 220,
+              roll: gustAge * 90,
             });
           } else {
             umbrella.set(HIDDEN_PLACE);
           }
         }
         const earGrip = {
-          g: [-0.19, 1.9, 0.07],
-          f: [-0.5, 0.1, -0.85],
-          n: [0.1, 1, 0],
-          e: [-1, -0.3, 0.35],
+          handPoint: [-0.19, 1.9, 0.07],
+          fingerDirection: [-0.5, 0.1, -0.85],
+          palmNormal: [0.1, 1, 0],
+          elbowDirection: [-1, -0.3, 0.35],
         };
         const carry = time > 13.4 ? smoothStepPose(time, 13.4, 15) * (1 - smoothStepPose(time, 20.5, 22)) : 0;
         oldMan
@@ -404,13 +404,13 @@ export const sfinksScene = {
           )
           .pose(
             carry > 0 && carry < 1
-              ? makeWalkPose(time * 1.2, 0.8, composePose('relax', earGrip, handPoses.L(earGrip)))
+              ? makeWalkPose(time * 1.2, 0.8, composePose('relax', earGrip, handPoses.toLeftHand(earGrip)))
               : sinceSneeze > -0.4 && sinceSneeze < 2.4
                 ? {
                     ...coverEarsPose,
                   }
                 : carry >= 1
-                  ? composePose('relax', earGrip, handPoses.L(earGrip), {
+                  ? composePose('relax', earGrip, handPoses.toLeftHand(earGrip), {
                       head: [-24, 0, 0],
                     })
                   : {
@@ -442,7 +442,7 @@ export const sfinksScene = {
                   x,
                   y,
                   z: 0.75 + speed * age * 0.8,
-                  s: [1, 1, 2.4],
+                  scale: [1, 1, 2.4],
                 }
               : HIDDEN_PLACE,
           );
@@ -456,7 +456,7 @@ export const sfinksScene = {
                   x: (hashNoise(i) - 0.5) * 4 * spread,
                   y: 5.45 + (hashNoise(i, 2) - 0.6) * 2.4 * spread,
                   z: 0.7 + (3 + hashNoise(i, 3) * 4) * spread,
-                  s: (0.3 + spread * 1.6) * (1 - smoothStepPose(age, 0.6, 2.4)) + 0.001,
+                  scale: (0.3 + spread * 1.6) * (1 - smoothStepPose(age, 0.6, 2.4)) + 0.001,
                 }
               : HIDDEN_PLACE,
           );
@@ -471,7 +471,7 @@ export const sfinksScene = {
               y: 2.13 + landing * 4,
               z: 1.05,
               a: i % 2 ? 30 : -40,
-              s: 1.25,
+              scale: 1.25,
             };
           } else {
             placement = {
@@ -479,7 +479,7 @@ export const sfinksScene = {
               y: 2.2 + flight * 3 + 0.4 * Math.sin(flight * 5),
               z: 1.05 + flight * 5.5,
               a: 0,
-              s: 1.25,
+              scale: 1.25,
             };
           }
           if (flight > 4 && time < 21) {
@@ -493,7 +493,7 @@ export const sfinksScene = {
                 : {
                     ...placement,
                     y: placement.y + 0.06,
-                    rz: (i2 ? -1 : 1) * (flight > 0 || (time > 21 && time < 23) ? 50 * Math.sin(time * 24 + i) : -78),
+                    roll: (i2 ? -1 : 1) * (flight > 0 || (time > 21 && time < 23) ? 50 * Math.sin(time * 24 + i) : -78),
                   },
             ),
           );

@@ -19,12 +19,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const studio9Scene = {
   id: 'studio9',
-  t: 'Студия 9 м² с видом на стену',
+  title: 'Студия 9 м² с видом на стену',
   words: ['студия', 'риэлтор', 'аренда', '9 метров', 'квартира', 'рубинштейна'],
   x: 1599.35,
   y: -1039.6,
   yaw: 285,
-  cam: [-0.3, 7.4, 0.1, -1, 2],
+  cameraView: [-0.3, 7.4, 0.1, -1, 2],
   clear: 7,
   note: 'Евроремонт, тихие соседи, окно во двор-колодец. До двора четыре сантиметра.',
   build(stage) {
@@ -49,7 +49,7 @@ export const studio9Scene = {
           }
         }
         room.box(0, 2.75 - 0.32, 0.1, 0.03, 0.3, 0.03, linearColor('#17181a'));
-        room.cyl(
+        room.cylinder(
           0,
           2.75 - 0.5,
           0.1,
@@ -96,8 +96,8 @@ export const studio9Scene = {
       0.72,
       'СТУДИЯ 9 м²  45 000 ₽',
       {
-        bg: '#1d8a5a',
-        fg: '#ffffff',
+        background: '#1d8a5a',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -128,7 +128,7 @@ export const studio9Scene = {
           [0.3, 0.22],
           [0.7, 0.22],
         ]) {
-          stove.cyl(
+          stove.cylinder(
             0.15,
             burnerY,
             burnerZ,
@@ -150,7 +150,7 @@ export const studio9Scene = {
         bone: toiletBone,
       },
       (toilet) => {
-        toilet.cyl(
+        toilet.cylinder(
           0,
           0,
           0.2,
@@ -175,7 +175,7 @@ export const studio9Scene = {
       top: '#20305a',
       pants: '#20305a',
       hair: '#17120e',
-      h: 1.82,
+      height: 1.82,
     });
     stage.mesh(
       {
@@ -201,7 +201,7 @@ export const studio9Scene = {
       hat: 'beanie',
       hatc: '#2a7a5a',
       beard: 1,
-      h: 1.76,
+      height: 1.76,
     });
     const backpackBone = stage.bone();
     stage.mesh(
@@ -225,7 +225,7 @@ export const studio9Scene = {
         x: 3 + i * 0.75,
         z: 0.9 + i * 0.12,
         a: -80,
-        f: isFemale,
+        isFemale,
         top: topColor,
         coat: i % 2,
         pants: '#23262e',
@@ -287,19 +287,19 @@ export const studio9Scene = {
           x: 1.86,
           y: 0.72,
           z: -1.3,
-          rz: lerp(0, 84, bedOpen),
+          roll: lerp(0, 84, bedOpen),
         });
         stoveBone.set({
           x: -0.98,
           y: 0.95,
           z: -1.3,
-          rz: lerp(0, -86, stoveOpen),
+          roll: lerp(0, -86, stoveOpen),
         });
         toiletBone.set({
           x: 0.35,
           y: lerp(2.9, 0.12, toiletOpen),
           z: -0.62,
-          s: toiletOpen > 0 ? 1 : 0.001,
+          scale: toiletOpen > 0 ? 1 : 0.001,
         });
         unfoldTimes.forEach((startTime, furnitureIndex) => {
           for (let i = 0; i < 14; i++) {
@@ -309,7 +309,7 @@ export const studio9Scene = {
                 x: [1, -0.4, 0.35][furnitureIndex] + Math.cos(i * 0.45) * age * 1.6,
                 y: [0.8, 1, 0.15][furnitureIndex] + Math.sin(i * 0.45) * age * 0.9,
                 z: -0.3 + 0.6 * cityLifeNoise(i) * age,
-                s: 1 - age,
+                scale: 1 - age,
               });
             }
           }
@@ -330,35 +330,35 @@ export const studio9Scene = {
                 head: [0, 30 * Math.sin(time * 2), 0],
               },
               {
-                tor: [0, 0, -28],
+                torso: [0, 0, -28],
                 head: [0, 0, -30],
-                aL: [20, 10, 0],
-                aR: [30, 10, 0],
-                eL: 60,
-                eR: 60,
+                leftArm: [20, 10, 0],
+                rightArm: [30, 10, 0],
+                leftElbow: 60,
+                rightElbow: 60,
               },
               bedOpen,
             ),
             {
-              tor: [6, 0, 10],
+              torso: [6, 0, 10],
               head: [-10, 0, 34],
-              aL: [60, 30, 0],
-              aR: [150, 10, 0],
-              eL: 100,
-              eR: 60,
-              lL: [60, 10],
-              kL: 80,
+              leftArm: [60, 30, 0],
+              rightArm: [150, 10, 0],
+              leftElbow: 100,
+              rightElbow: 60,
+              leftLeg: [60, 10],
+              leftKnee: 80,
             },
             stoveOpen,
           ),
           {
             ...namedPoses.sit,
             head: [-14, 0, 10],
-            aL: [70, 40, 0],
-            aR: [70, 40, 0],
-            eL: 100,
-            eR: 100,
-            tor: [-4, 0, 0],
+            leftArm: [70, 40, 0],
+            rightArm: [70, 40, 0],
+            leftElbow: 100,
+            rightElbow: 100,
+            torso: [-4, 0, 0],
             dy: -0.36,
           },
           toiletOpen,
@@ -371,10 +371,10 @@ export const studio9Scene = {
                 {
                   ...namedPoses.sit,
                   dy: -0.36,
-                  aL: [70, 40, 0],
-                  eL: 100,
-                  aR: [165, 10, 0],
-                  eR: 10,
+                  leftArm: [70, 40, 0],
+                  leftElbow: 100,
+                  rightArm: [165, 10, 0],
+                  rightElbow: 10,
                   head: [-10, 0, 0],
                 },
                 rampUpDown(time, 17.6, 18, 20.8, 21.2),
@@ -392,13 +392,13 @@ export const studio9Scene = {
           blendPoses(
             {
               ...namedPoses.relax,
-              iL: folderHoldPose,
+              leftGrip: folderHoldPose,
               head: [0, -10, 4 * Math.sin(time)],
             },
             {
-              iR: shiftHandPose(handPoses.SHOW, 0, 0.08, 0.03),
-              iL: folderHoldPose,
-              tor: [4, 10, 0],
+              rightGrip: shiftHandPose(handPoses.showHand, 0, 0.08, 0.03),
+              leftGrip: folderHoldPose,
+              torso: [4, 10, 0],
               head: [-6, 0, 0],
             },
             presenting,
@@ -419,7 +419,7 @@ export const studio9Scene = {
               {
                 ...namedPoses.relax,
                 head: [34, 0, 0],
-                tor: [18, 0, 0],
+                torso: [18, 0, 0],
               },
               rampUpDown(time, 20.6, 21.2, 24, 24.6),
             ),

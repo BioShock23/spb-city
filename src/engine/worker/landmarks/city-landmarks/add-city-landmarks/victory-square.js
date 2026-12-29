@@ -18,7 +18,7 @@ export function addVictorySquare(mesh) {
     15,
     [140, 134, 130],
     {
-      n: 48,
+      segments: 48,
     },
   );
   for (let i = 0; i < 3; i++) {
@@ -51,8 +51,8 @@ export function addVictorySquare(mesh) {
     16,
     monumentGranite,
     {
-      n: 60,
-      a0: ringStart,
+      segments: 60,
+      startAngle: ringStart,
       arc: ringArc,
       hard: 1,
     },
@@ -68,8 +68,8 @@ export function addVictorySquare(mesh) {
     11,
     lampGold,
     {
-      n: 60,
-      a0: ringStart,
+      segments: 60,
+      startAngle: ringStart,
       arc: ringArc,
     },
   );
@@ -96,7 +96,7 @@ export function addVictorySquare(mesh) {
         23,
         figureBronze,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .lathe(
@@ -111,7 +111,7 @@ export function addVictorySquare(mesh) {
         19,
         [255, 150, 60],
         {
-          n: 7,
+          segments: 7,
         },
       );
   }

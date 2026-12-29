@@ -18,7 +18,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 /** сценка «Дрель в восемь утра»: подъезд отвечает оркестром кастрюль */
 export const morningDrillGag = {
   id: 'drel',
-  t: 'Дрель в восемь утра',
+  title: 'Дрель в восемь утра',
   words: 'дрель сосед перфоратор ремонт кастрюли оркестр батарея',
   x: 130.91,
   y: -8660.63,
@@ -27,7 +27,7 @@ export const morningDrillGag = {
   near: 50,
   r: 34,
   see: 260,
-  cam: [0, 11.5, 0, 0, 13],
+  cameraView: [0, 11.5, 0, 0, 13],
   note: 'Воскресенье, восемь утра. Сосед начал один, закончили всем подъездом',
   build(stage) {
     const wallSand = linearColor('#c9b48f');
@@ -116,10 +116,10 @@ export const morningDrillGag = {
         y,
         lite: i != drillFlat && i != 4,
         top: residentLooks[i][0],
-        f: residentLooks[i][1],
+        isFemale: residentLooks[i][1],
         fat: residentLooks[i][2],
         sleeve: i % 2 ? undefined : 0,
-        h: residentLooks[i][1] ? 1.64 : 1.78,
+        height: residentLooks[i][1] ? 1.64 : 1.78,
         hair: ['#3a2a1e', '#c4562a', '#23262e', '#7a4a22', '#e6e4de', '#8a8a8a', '#d9b45a', '#23262e', '#b9b6b0'][i],
         bald: i == 5,
         beard: i == 2 || i == 5,
@@ -153,7 +153,7 @@ export const morningDrillGag = {
             );
             painter.box(0, -0.42, 0, 0.05, 0.26, 0.03, inkBlack);
           } else {
-            painter.cyl(
+            painter.cylinder(
               0,
               -0.13,
               0,
@@ -180,7 +180,7 @@ export const morningDrillGag = {
       i == drillFlat
         ? 0
         : createPropBone(stage, (painter) => {
-            painter.cyl(
+            painter.cylinder(
               0,
               -0.05,
               0,
@@ -198,7 +198,7 @@ export const morningDrillGag = {
       const drillGreen = linearColor('#1f8f6a', 0.12);
       painter.box(0, -0.05, 0.12, 0.1, 0.13, 0.3, drillGreen);
       painter.box(0, -0.22, 0.02, 0.07, 0.2, 0.09, inkBlack);
-      painter.cyl(0, 0, 0, [[0, 0]], inkBlack, 4);
+      painter.cylinder(0, 0, 0, [[0, 0]], inkBlack, 4);
       painter.loft(
         [
           [0.27, 0.035],
@@ -218,7 +218,7 @@ export const morningDrillGag = {
     });
     const plasterDust = createPuffCloud(stage, 16, '#d8d2c4');
     const noteTextures = ['♪', '♫'].map((glyph) =>
-      stage.tex(90, 90, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(90, 90, (ctx, canvasWidth, canvasHeight) => {
         ctx.font = '900 84px Arial,sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 10;
@@ -293,11 +293,11 @@ export const morningDrillGag = {
             resident.at(x + 0.2 + shake, -0.42, -58, y + 0.16).pose({
               ...relaxPose,
               free: 1,
-              tor: [24, 0, 0],
-              aR: [80 + (isDrilling ? 3 * Math.sin(clock * 80) : 0), -6, 0],
-              aL: [70, -18, 0],
-              eR: 16,
-              eL: 30,
+              torso: [24, 0, 0],
+              rightArm: [80 + (isDrilling ? 3 * Math.sin(clock * 80) : 0), -6, 0],
+              leftArm: [70, -18, 0],
+              rightElbow: 16,
+              leftElbow: 30,
               head: [-6, isOrchestra ? 20 * Math.sin(clock * 3) : clock > 7 && clock < 10.4 ? 40 : 0, 0],
             });
             const rightHand = resident.hand('R');
@@ -308,21 +308,21 @@ export const morningDrillGag = {
                 ? {
                     ...relaxPose,
                     free: 1,
-                    aR: [clock > 8.4 && clock < 10.4 ? 150 : 120 + 20 * Math.sin(clock * 10), 12, 0],
-                    eR: 30,
-                    aL: [62, 0, 0],
-                    eL: 40,
-                    tor: [14, 0, 0],
+                    rightArm: [clock > 8.4 && clock < 10.4 ? 150 : 120 + 20 * Math.sin(clock * 10), 12, 0],
+                    rightElbow: 30,
+                    leftArm: [62, 0, 0],
+                    leftElbow: 40,
+                    torso: [14, 0, 0],
                   }
                 : {
                     ...relaxPose,
                     free: 1,
-                    tor: [8 + 6 * strike, isOrchestra ? 10 * Math.sin(clock * Math.PI) : 0, 0],
+                    torso: [8 + 6 * strike, isOrchestra ? 10 * Math.sin(clock * Math.PI) : 0, 0],
                     head: [14 * strike, 0, 0],
-                    aL: [88, 6, 0],
-                    eL: 30,
-                    aR: [lerp(128, 84, strike), lerp(24, 0, strike), 0],
-                    eR: lerp(60, 36, strike),
+                    leftArm: [88, 6, 0],
+                    leftElbow: 30,
+                    rightArm: [lerp(128, 84, strike), lerp(24, 0, strike), 0],
+                    rightElbow: lerp(60, 36, strike),
                   },
             );
             if (!isOut) {
@@ -364,8 +364,8 @@ export const morningDrillGag = {
             x: sourceFlat[0] + 0.6 * Math.sin(i * 3 + clock),
             y: sourceFlat[1] + 1.6 + 1.9 * t,
             z: 0.5 + 1.6 * t,
-            rz: 16 * Math.sin(clock * 4 + i),
-            s: (0.7 + 0.7 * t) * (1 - Math.pow(t, 5)),
+            roll: 16 * Math.sin(clock * 4 + i),
+            scale: (0.7 + 0.7 * t) * (1 - Math.pow(t, 5)),
           });
         });
         const drillSpot = flats[drillFlat];

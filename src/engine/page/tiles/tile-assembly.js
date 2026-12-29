@@ -33,16 +33,16 @@ export const upgradeWalls = () => {
   for (const tile of tiles.values()) {
     if (tile.w) {
       const drawState = tile.w.userData;
-      drawState.m2 = drawState.m;
-      drawState.m = acquireMaterial(
+      drawState.alternateMaterial = drawState.mainMaterial;
+      drawState.mainMaterial = acquireMaterial(
         wallVertex,
         wallFragment,
         {},
         {
-          def: wallDefines,
+          defines: wallDefines,
         },
       );
-      drawState.mg = false;
+      drawState.isMaterialSwapped = false;
     }
   }
   visibilityStateVisibility.sceneVersion++;
@@ -52,30 +52,30 @@ export let tileMatrix;
 
 /** читает крышу плитки обратно из видеокарты */
 export const readRoofGeometry = (tile) => {
-  if (tile.rd || !tile.rb) {
-    return tile.rd;
+  if (tile.roofGeometry || !tile.roofReadback) {
+    return tile.roofGeometry;
   }
-  const buffers = tile.rb;
+  const buffers = tile.roofReadback;
   const roofArrays = {};
   const geometry = tile.roof.geometry;
   for (const [key, attribute] of [
-    ['p', geometry.attributes.aP],
-    ['n', geometry.attributes.aN],
-    ['i', geometry.index],
+    ['positions', geometry.attributes.aP],
+    ['normals', geometry.attributes.aN],
+    ['indices', geometry.index],
   ]) {
     const glBuffer = buffers[key];
     if (!glBuffer) {
-      roofArrays[key] = key == 'i' ? attribute.array.subarray(buffers.n0) : attribute.array;
+      roofArrays[key] = key == 'indices' ? attribute.array.subarray(buffers.roofIndexStart) : attribute.array;
       continue;
     }
-    const elementCount = key == 'i' ? Math.min(buffers.nr, glBuffer[2] - buffers.n0) : glBuffer[2];
+    const elementCount = key == 'indices' ? Math.min(buffers.roofIndexCount, glBuffer[2] - buffers.roofIndexStart) : glBuffer[2];
     const contents = (roofArrays[key] = new glBuffer[1](elementCount));
     gl.bindBuffer(36662, glBuffer[0]);
-    gl.getBufferSubData(36662, key == 'i' ? buffers.n0 * contents.BYTES_PER_ELEMENT : 0, contents);
+    gl.getBufferSubData(36662, key == 'indices' ? buffers.roofIndexStart * contents.BYTES_PER_ELEMENT : 0, contents);
     gl.bindBuffer(36662, null);
   }
-  roofArrays.i = roofArrays.i.subarray(0, buffers.nr);
-  return (tile.rd = roofArrays);
+  roofArrays.indices = roofArrays.indices.subarray(0, buffers.roofIndexCount);
+  return (tile.roofGeometry = roofArrays);
 };
 
 export let corniceIndex;
@@ -103,11 +103,11 @@ export const dropTile = (tileMap, tileIndex) => {
   }
   const startedAt = performance.now();
   visibilityStateVisibility.sceneVersion++;
-  tile.m.forEach(dropMesh);
-  freeTexture(tile.tex);
+  tile.meshes.forEach(dropMesh);
+  freeTexture(tile.groundTexture);
   freeTexture(tile.tex2);
   tileMap.delete(tileIndex);
   if (frameStats) {
-    frameStats.m('d', performance.now() - startedAt);
+    frameStats.addTime('d', performance.now() - startedAt);
   }
 };

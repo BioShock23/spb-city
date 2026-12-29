@@ -68,17 +68,17 @@ const isInGarlandZone = (x, y) =>
 
 /** новогоднее убранство: перетяжки на Невском, ёлки, шатры, гирлянды деревьев */
 export function createNewYearLights({
-  C: city,
-  sh: createShader,
+  city,
+  createMaterial: createShader,
   scene,
   add: addStaticMesh,
-  G: sharedUniforms,
-  inB: isInBuilding,
+  sharedUniforms,
+  isInsideBuilding: isInBuilding,
   inSol: isInSolid,
   free: findFreeSpot,
-  S: shaderSources,
-  u: uniformOf,
-  trs: getTreeModels,
+  shaderSources,
+  makeUniform: uniformOf,
+  getTreeField: getTreeModels,
 }) {
   const positions = [];
   const attributes = [];
@@ -118,7 +118,7 @@ export function createNewYearLights({
     attributes.push(color, (phase - garlandFloor(phase)) * 255, mode, size * 255);
   };
   const addBulbLine = (path, color = 0, options = {}) => {
-    const spacing = options.st || 0.34;
+    const spacing = options.bulbSpacing || 0.34;
     let walked = 0;
     let nextBulb = 0;
     for (let i = 0; i < path.length - 1; i++) {
@@ -132,8 +132,8 @@ export function createNewYearLights({
           from[1] + (to[1] - from[1]) * t,
           from[2] + (to[2] - from[2]) * t,
           typeof color == 'function' ? color(nextBulb) : color,
-          (options.ph || 0) + nextBulb * (options.d ?? 0.05),
-          options.m || 0,
+          (options.phase || 0) + nextBulb * (options.phasePerMeter ?? 0.05),
+          options.mode || 0,
           options.w ?? 0.4,
         );
         nextBulb += spacing;
@@ -154,7 +154,7 @@ export function createNewYearLights({
         [(dz / flatLength) * 0.87, -0.5, (-dx / flatLength) * 0.87],
       ].map((offset) =>
         [from, to].map((point) =>
-          builder.v(
+          builder.addVertex(
             point[0] + offset[0] * radius,
             point[1] + offset[1] * radius,
             point[2] + offset[2] * radius,
@@ -169,7 +169,7 @@ export function createNewYearLights({
       for (let k = 0; k < 3; k++) {
         const edge = edges[k];
         const nextEdge = edges[(k + 1) % 3];
-        builder.q(edge[0], nextEdge[0], nextEdge[1], edge[1]);
+        builder.addQuad(edge[0], nextEdge[0], nextEdge[1], edge[1]);
       }
     }
   };
@@ -189,9 +189,9 @@ export function createNewYearLights({
         ],
         color,
         {
-          st: radius * 0.11,
-          d: 0.6 / radius,
-          m: 3,
+          bulbSpacing: radius * 0.11,
+          phasePerMeter: 0.6 / radius,
+          mode: 3,
           ...options,
         },
       );
@@ -208,8 +208,8 @@ export function createNewYearLights({
           ],
           4,
           {
-            m: 1,
-            d: 0.045,
+            mode: 1,
+            phasePerMeter: 0.045,
           },
         );
         addBulbLine(
@@ -228,7 +228,7 @@ export function createNewYearLights({
           outline.push([0, height + rise - (i % 2 ? 0.75 : 0), side * spread]);
         }
         addBulbLine(outline, 0, {
-          st: 0.42,
+          bulbSpacing: 0.42,
         });
         addBulbLine(
           [
@@ -249,8 +249,8 @@ export function createNewYearLights({
           ]),
           row ? 2 : 6,
           {
-            m: 1,
-            d: 0.09,
+            mode: 1,
+            phasePerMeter: 0.09,
           },
         );
       }
@@ -267,7 +267,7 @@ export function createNewYearLights({
         ],
         4,
         {
-          st: 0.22,
+          bulbSpacing: 0.22,
         },
       );
       addBulbLine(
@@ -278,7 +278,7 @@ export function createNewYearLights({
         ],
         4,
         {
-          st: 0.22,
+          bulbSpacing: 0.22,
         },
       );
       for (const [mastZ, mastHeight] of [
@@ -293,7 +293,7 @@ export function createNewYearLights({
           ],
           0,
           {
-            st: 0.3,
+            bulbSpacing: 0.3,
           },
         );
         for (const [level, widthFactor] of [
@@ -310,7 +310,7 @@ export function createNewYearLights({
             ],
             1,
             {
-              st: 0.2,
+              bulbSpacing: 0.2,
             },
           );
           addBulbLine(
@@ -321,7 +321,7 @@ export function createNewYearLights({
             ],
             1,
             {
-              st: 0.2,
+              bulbSpacing: 0.2,
             },
           );
           addBulbLine(
@@ -332,7 +332,7 @@ export function createNewYearLights({
             ],
             1,
             {
-              st: 0.2,
+              bulbSpacing: 0.2,
             },
           );
         }
@@ -343,7 +343,7 @@ export function createNewYearLights({
           ],
           3,
           {
-            st: 0.16,
+            bulbSpacing: 0.16,
           },
         );
       }
@@ -356,8 +356,8 @@ export function createNewYearLights({
           ]),
           row == 1 ? 6 : 2,
           {
-            m: 1,
-            d: 0.1,
+            mode: 1,
+            phasePerMeter: 0.1,
           },
         );
       }
@@ -379,9 +379,9 @@ export function createNewYearLights({
         ],
         4,
         {
-          st: 0.2,
-          m: 1,
-          d: 0.12,
+          bulbSpacing: 0.2,
+          mode: 1,
+          phasePerMeter: 0.12,
         },
       );
       addBulbLine(
@@ -391,7 +391,7 @@ export function createNewYearLights({
         ],
         4,
         {
-          st: 0.2,
+          bulbSpacing: 0.2,
         },
       );
       addBulbLine(
@@ -401,7 +401,7 @@ export function createNewYearLights({
         ],
         4,
         {
-          st: 0.2,
+          bulbSpacing: 0.2,
         },
       );
       for (const side of [1, -1]) {
@@ -418,12 +418,12 @@ export function createNewYearLights({
               side * alongZ + garlandCos(angle + angleShift) * distance,
             ];
             addBulbLine([rayPoint(0.1, 0), rayPoint(radius, 0)], 1, {
-              st: 0.2,
-              m: 3,
-              d: 0.5 / radius,
+              bulbSpacing: 0.2,
+              mode: 3,
+              phasePerMeter: 0.5 / radius,
             });
             addBulbLine([rayPoint(radius * 0.95, 0.32), rayPoint(radius * 0.62, 0), rayPoint(radius * 0.95, -0.32)], 2, {
-              st: 0.2,
+              bulbSpacing: 0.2,
             });
           }
         }
@@ -449,11 +449,11 @@ export function createNewYearLights({
     const nevskyNameId = city.names.indexOf('Невский проспект') + 1;
     const spans = [];
     let spanIndex = 0;
-    for (const road of city.R) {
-      if (road.nm != nevskyNameId || road.br || road.c > 4 || road.w < 11) {
+    for (const road of city.roads) {
+      if (road.nameIndex != nevskyNameId || road.isBridge || road.roadClass > 4 || road.w < 11) {
         continue;
       }
-      const points = road.p;
+      const points = road.points;
       for (let i = 0; i < points.length - 2; i += 2) {
         const dx = points[i + 2] - points[i];
         const dy = points[i + 3] - points[i + 1];
@@ -513,8 +513,8 @@ export function createNewYearLights({
         const guyLine = sagLine([0, motifHeight + 7, side * halfSpan], [0, motifHeight + 1.2, side * 10.6], 0.8, 8);
         addWire(guyLine);
         addBulbLine(guyLine, 0, {
-          st: 0.45,
-          m: 2,
+          bulbSpacing: 0.45,
+          mode: 2,
         });
         for (let i = 0; i < 7; i++) {
           const t = (i + 0.5) / 7;
@@ -527,10 +527,10 @@ export function createNewYearLights({
             ],
             1,
             {
-              st: 0.26,
-              m: 3,
-              ph: hash01(spanIndex, i + 9),
-              d: -0.25,
+              bulbSpacing: 0.26,
+              mode: 3,
+              phase: hash01(spanIndex, i + 9),
+              phasePerMeter: -0.25,
             },
           );
         }
@@ -547,11 +547,11 @@ export function createNewYearLights({
     ]) {
       const nameId = city.names.indexOf(streetName) + 1;
       let strandCounter = 0;
-      for (const road of city.R) {
-        if (road.nm != nameId || road.br || (road.c > 4 && !/Малая/.test(streetName))) {
+      for (const road of city.roads) {
+        if (road.nameIndex != nameId || road.isBridge || (road.roadClass > 4 && !/Малая/.test(streetName))) {
           continue;
         }
-        const points = road.p;
+        const points = road.points;
         for (let i = 0; i < points.length - 2; i += 2) {
           const dx = points[i + 2] - points[i];
           const dy = points[i + 3] - points[i + 1];
@@ -576,15 +576,15 @@ export function createNewYearLights({
               const crossStrand = sagLine([3, height + 0.2, -leftDistance], [-3, height + 0.2, rightDistance], 0.7, 8);
               addWire(strand, 0.012);
               addBulbLine(strand, 0, {
-                st: 0.5,
-                m: 0,
+                bulbSpacing: 0.5,
+                mode: 0,
                 w: 0.7,
               });
               if (strandCounter % 3 == 0) {
                 addWire(crossStrand, 0.012);
                 addBulbLine(crossStrand, /Рубин|Думск/.test(streetName) ? (walked) => [7, 6, 4, 0][(walked / 2) & 3] : 1, {
-                  st: 0.55,
-                  m: 2,
+                  bulbSpacing: 0.55,
+                  mode: 2,
                 });
               }
             }
@@ -605,10 +605,10 @@ export function createNewYearLights({
         const rayStrand = sagLine([x, 4.6, z], [garlandCos(angle) * 0.6, 23.2, garlandSin(angle) * 0.6], 2.6, 12);
         addWire(rayStrand, 0.012);
         addBulbLine(rayStrand, i % 5 == 0 ? 4 : 0, {
-          st: 0.42,
-          m: 1,
-          d: -0.028,
-          ph: (i % 2) * 0.5,
+          bulbSpacing: 0.42,
+          mode: 1,
+          phasePerMeter: -0.028,
+          phase: (i % 2) * 0.5,
           w: 0.6,
         });
         const nextAngle = ((i + 1.5) / poleCount) * GARLAND_TAU;
@@ -616,8 +616,8 @@ export function createNewYearLights({
         if (i % 5 != 2) {
           addWire(swag, 0.012);
           addBulbLine(swag, 1, {
-            st: 0.36,
-            m: 2,
+            bulbSpacing: 0.36,
+            mode: 2,
           });
         }
       }
@@ -631,9 +631,9 @@ export function createNewYearLights({
           }),
           [0, 4, 1][i],
           {
-            st: 0.27,
-            m: i == 1 ? 1 : 0,
-            d: 0.02,
+            bulbSpacing: 0.27,
+            mode: i == 1 ? 1 : 0,
+            phasePerMeter: 0.02,
             w: 0.55,
           },
         );
@@ -666,19 +666,19 @@ export function createNewYearLights({
         );
         const color = i < 6 ? 2 : i < 12 ? 6 : 0;
         addBulbLine(arch, color, {
-          st: 0.3,
-          m: 1,
-          d: 0,
-          ph: (i / archCount) * 2,
+          bulbSpacing: 0.3,
+          mode: 1,
+          phasePerMeter: 0,
+          phase: (i / archCount) * 2,
           w: 0.6,
         });
         if (i < archCount - 1) {
           for (const joint of [4, 9, 14]) {
             addBulbLine([arch[joint], [arch[joint][0] + tunnelLength / (archCount - 1), arch[joint][1], arch[joint][2]]], color, {
-              st: 0.5,
-              m: 1,
-              d: (1 / tunnelLength) * 2,
-              ph: (i / archCount) * 2,
+              bulbSpacing: 0.5,
+              mode: 1,
+              phasePerMeter: (1 / tunnelLength) * 2,
+              phase: (i / archCount) * 2,
               w: 0.35,
             });
           }
@@ -702,7 +702,7 @@ export function createNewYearLights({
         23,
         [70, 50, 34],
         {
-          n: 8,
+          segments: 8,
         },
       );
       for (let tier = 0; tier < 7; tier++) {
@@ -720,7 +720,7 @@ export function createNewYearLights({
           15,
           greens[tier % 2],
           {
-            n: 14,
+            segments: 14,
             flat: 1,
           },
         );
@@ -742,7 +742,7 @@ export function createNewYearLights({
         );
       }
       addStar(0, treeHeight - 0.3, 0, 0.8, 10, 1, {
-        st: 0.13,
+        bulbSpacing: 0.13,
       });
       builder.round(0, 0, treeHeight * 0.27);
     };
@@ -779,7 +779,7 @@ export function createNewYearLights({
           ],
           4,
           {
-            st: 0.2,
+            bulbSpacing: 0.2,
             w: 0.7,
           },
         );
@@ -791,7 +791,7 @@ export function createNewYearLights({
           ],
           4,
           {
-            st: 0.2,
+            bulbSpacing: 0.2,
             w: 0.7,
           },
         );
@@ -814,7 +814,7 @@ export function createNewYearLights({
             ],
             0,
             {
-              st: 0.25,
+              bulbSpacing: 0.25,
             },
           );
           for (const [level, halfYard] of [
@@ -836,7 +836,7 @@ export function createNewYearLights({
               ],
               1,
               {
-                st: 0.17,
+                bulbSpacing: 0.17,
                 w: 0.6,
               },
             );
@@ -848,7 +848,7 @@ export function createNewYearLights({
             ],
             3,
             {
-              st: 0.13,
+              bulbSpacing: 0.13,
             },
           );
         }
@@ -857,9 +857,9 @@ export function createNewYearLights({
             [...Array(41)].map((unused, i) => [((i / 40) * 2 - 1) * 7.5, 0.16 + 0.14 * garlandSin(i * 1.1 + row * 2), row ? 0.9 : -0.9]),
             2,
             {
-              st: 0.22,
-              m: 1,
-              d: 0.12,
+              bulbSpacing: 0.22,
+              mode: 1,
+              phasePerMeter: 0.12,
             },
           );
         }
@@ -876,7 +876,7 @@ export function createNewYearLights({
             if (garlandSin(turn) * 3.1 + ballY < 0.05) {
               if (arc.length) {
                 addBulbLine(arc.splice(0), 0, {
-                  st: 0.24,
+                  bulbSpacing: 0.24,
                   w: 0.6,
                 });
               }
@@ -888,9 +888,9 @@ export function createNewYearLights({
           }
           if (arc.length) {
             addBulbLine(arc, meridian % 2 ? 0 : 4, {
-              st: 0.24,
-              m: 1,
-              d: 0.05,
+              bulbSpacing: 0.24,
+              mode: 1,
+              phasePerMeter: 0.05,
               w: 0.6,
             });
           }
@@ -904,13 +904,13 @@ export function createNewYearLights({
             ]),
             0,
             {
-              st: 0.3,
-              m: 2,
+              bulbSpacing: 0.3,
+              mode: 2,
             },
           );
         }
         addStar(0, ballY + 3.1 + 0.8, 0, 0.8, 10, 1, {
-          st: 0.12,
+          bulbSpacing: 0.12,
         });
         builder.lathe(
           0,
@@ -923,7 +923,7 @@ export function createNewYearLights({
           23,
           [60, 62, 68],
           {
-            n: 20,
+            segments: 20,
           },
         );
       },
@@ -948,8 +948,8 @@ export function createNewYearLights({
     const decorGeometry = new BufferGeometry()
       .setAttribute('aP', new BufferAttribute(new Float32Array(positions), 3))
       .setAttribute('aL', new BufferAttribute(new Uint8Array(attributes), 4, true));
-    lightStats.n = positions.length / 3;
-    decorGeometry.setDrawRange(0, lightStats.n);
+    lightStats.bulbCount = positions.length / 3;
+    decorGeometry.setDrawRange(0, lightStats.bulbCount);
     positions.length = attributes.length = 0;
     decorPoints = new Points(
       decorGeometry,
@@ -969,7 +969,7 @@ export function createNewYearLights({
         positions.push(x, y, z);
         attributes.push(0, fraction(phase) * 255, (attributes.length / 4) % 6 == 5 ? 2 : 0, 60);
       };
-      const treeModel = getTreeModels().SPS[species];
+      const treeModel = getTreeModels().species[species];
       if (species == 4) {
         for (let i = 0; i < 210; i++) {
           const t = i / 210;
@@ -979,7 +979,7 @@ export function createNewYearLights({
           addTreeBulb(garlandCos(angle) * radius, y - radius * 0.34, garlandSin(angle) * radius, t * 5);
         }
       } else {
-        treeModel.br.forEach(({ P: branchPoints, r: branchRadius }, branchIndex) => {
+        treeModel.branches.forEach(({ points: branchPoints, r: branchRadius }, branchIndex) => {
           let bulbIndex = 0;
           let branchLength = 0;
           for (let i = 1; i < branchPoints.length; i++) {
@@ -1027,7 +1027,7 @@ export function createNewYearLights({
             },
             {
               ...additiveBlend,
-              def: `#define TR
+              defines: `#define TR
 `,
             },
           ),
@@ -1046,23 +1046,23 @@ export function createNewYearLights({
   }
   const fraction = (value) => value - garlandFloor(value);
   const lightStats = {
-    n: 0,
-    tre: treePoints,
+    bulbCount: 0,
+    treePoints,
   };
   const makeDecorMesh = (built) => {
     const geometry = new BufferGeometry();
-    const vertexCount = built.n;
-    geometry.setAttribute('aP', new BufferAttribute(built.P.slice(0, vertexCount * 4), 4));
-    geometry.setAttribute('aN', new BufferAttribute(built.N.slice(0, vertexCount * 4), 4));
-    geometry.setAttribute('aK', new BufferAttribute(built.K.slice(0, vertexCount * 4), 4));
-    geometry.setAttribute('aT', new BufferAttribute(built.T.slice(0, vertexCount * 2), 2));
-    lightStats.sol = built.sol;
-    const indices = built.I.out ? built.I.out() : built.I;
+    const vertexCount = built.vertexCount;
+    geometry.setAttribute('aP', new BufferAttribute(built.positions.slice(0, vertexCount * 4), 4));
+    geometry.setAttribute('aN', new BufferAttribute(built.normals.slice(0, vertexCount * 4), 4));
+    geometry.setAttribute('aK', new BufferAttribute(built.colors.slice(0, vertexCount * 4), 4));
+    geometry.setAttribute('aT', new BufferAttribute(built.uvs.slice(0, vertexCount * 2), 2));
+    lightStats.solids = built.solids;
+    const indices = built.indices.out ? built.indices.out() : built.indices;
     geometry.setIndex(new BufferAttribute(new Uint32Array(indices.a ? indices.a.subarray(0, indices.length) : indices), 1));
     return addStaticMesh(
       geometry,
-      shaderSources.GEN_V,
-      shaderSources.GEN_F,
+      shaderSources.genericVertex,
+      shaderSources.genericFragment,
       originUniforms,
       `#define LM
 `,
@@ -1073,7 +1073,7 @@ export function createNewYearLights({
     );
   };
   return {
-    N: lightStats,
+    lightStats,
     get ready() {
       return isReady;
     },
@@ -1102,12 +1102,12 @@ export function createNewYearLights({
         const treeCounts = [0, 0, 0, 0, 0];
         const litCells = new Map();
         for (const tile of tiles.values()) {
-          const treeArray = tile.tA;
-          const treeInfo = tile.tB;
-          if (!(!treeArray || garlandAbs(tile.ox + 250 - x) > 950 || garlandAbs(tile.oy + 250 - y) > 950)) {
+          const treeArray = tile.treePlacements;
+          const treeInfo = tile.treeParameters;
+          if (!(!treeArray || garlandAbs(tile.originX + 250 - x) > 950 || garlandAbs(tile.originY + 250 - y) > 950)) {
             for (let i = 0; i < treeArray.length; i += 4) {
-              const x2 = treeArray[i] + tile.ox;
-              const y2 = tile.oy - treeArray[i + 2];
+              const x2 = treeArray[i] + tile.originX;
+              const y2 = tile.originY - treeArray[i + 2];
               const species = treeInfo[i + 2];
               if (
                 species < 5 &&

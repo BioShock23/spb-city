@@ -13,12 +13,12 @@ export function addPortico(builder, x, porticoWidth, columnCount, y, columnHeigh
   const {
     z: backZ = 0,
     out: projection = 1.6,
-    c: tympanumColor,
-    k: color = trimWhite,
-    st: unusedStepColor = [196, 204, 206],
-    e: entablatureHeight = 2.2,
+    tympanumColor,
+    trimColor: color = trimWhite,
+    stepColor: unusedStepColor = [196, 204, 206],
+    entablatureHeight = 2.2,
     g: pedimentRise = porticoWidth * 0.13,
-    gem: hasRelief = 1,
+    hasRelief = 1,
     step: hasPlinth = 1,
     relief: reliefColor = statuePatina,
   } = options;

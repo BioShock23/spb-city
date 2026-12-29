@@ -16,7 +16,7 @@ import { renderFrameState, camera, reflectionCamera, waterProbe, gpuProfiler } f
 const isWaterNearPlayer = () => {
   for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
     for (let columnOffset = -1; columnOffset < 2; columnOffset++) {
-      if (tileStreamingState.city.W.has(tileIndexAt(player.x + columnOffset * 400, player.y + rowOffset * 400))) {
+      if (tileStreamingState.city.waterByTile.has(tileIndexAt(player.x + columnOffset * 400, player.y + rowOffset * 400))) {
         return true;
       }
     }
@@ -41,14 +41,14 @@ const drawMirror = (pose, mirrorHeight, isPuddleReflection) => {
     applyObliqueClipPlane(sharedUniforms.uVP.value, reflectionCamera, mirrorHeight + (isPuddleReflection ? 0.1 : 0.15));
   }
   weather.show(false);
-  const nearLandmarks = landmarkEntries.filter((landmark) => landmark.me.userData.on && !landmark.l && landmark.g[1]);
+  const nearLandmarks = landmarkEntries.filter((landmark) => landmark.mesh.userData.on && !landmark.level && landmark.g[1]);
   for (const landmark of nearLandmarks) {
     setLandmarkLevel(landmark, 1);
   }
   if (gpuProfiler) {
     gpuProfiler.a('r');
   }
-  renderer.setRenderTarget(postPipeline.RR);
+  renderer.setRenderTarget(postPipeline.reflectionTarget);
   renderer.clear();
   drawPass('r', reflectionCamera);
   gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
@@ -75,12 +75,12 @@ export function stepReflection(pose) {
     gs.refl > 0 &&
     (isWaterNear || cameraHeight > 25 || isPuddleReflection || floodState.waterLevel > -0.5) &&
     cameraHeight < 900;
-  const isReflectionVisible = isReflectionOn && (isPuddleReflection || waterProbe.vis);
+  const isReflectionVisible = isReflectionOn && (isPuddleReflection || waterProbe.isVisible);
   const mirrorHeight = isPuddleReflection ? 0.12 : floodState.waterLevel;
   sharedUniforms.uRon.value = isReflectionOn ? 1 : 0;
   const shouldDrawReflection =
     isReflectionVisible &&
-    ((waterProbe.lag = isLightDesktop() ? 3 : 1),
+    ((waterProbe.maxSkippedFrames = isLightDesktop() ? 3 : 1),
     waterProbe.need(
       cameraPosition,
       cameraYaw,
@@ -95,14 +95,17 @@ export function stepReflection(pose) {
   if (isReflectionOn && !isPuddleReflection) {
     sharedUniforms.uSt.value.w = 1;
     if (shouldDrawReflection) {
-      if (renderFrameState.waterEffects.rdy) {
-        renderFrameState.waterEffects.mirror(postPipeline.RR, postPipeline.w, postPipeline.h);
+      if (renderFrameState.waterEffects.isReady) {
+        renderFrameState.waterEffects.mirror(postPipeline.reflectionTarget, postPipeline.w, postPipeline.h);
       }
-      renderFrameState.waterEffects.U.uMVP.value.multiplyMatrices(reflectionCamera.projectionMatrix, reflectionCamera.matrixWorldInverse);
+      renderFrameState.waterEffects.uniforms.uMVP.value.multiplyMatrices(
+        reflectionCamera.projectionMatrix,
+        reflectionCamera.matrixWorldInverse,
+      );
     } else if (!isReflectionVisible && !waterProbe.old(cameraPosition)) {
-      renderFrameState.waterEffects.U.uMVP.value.set(0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+      renderFrameState.waterEffects.uniforms.uMVP.value.set(0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
     }
-  } else if (renderFrameState.waterEffects.rdy) {
+  } else if (renderFrameState.waterEffects.isReady) {
     if (gpuProfiler) {
       gpuProfiler.a('o');
     }

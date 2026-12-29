@@ -3,7 +3,7 @@ import { samplePath } from './path-geometry.js';
 
 const { min, max, abs } = Math;
 
-const isAlongTram = (tram, end, minCos) => end && end[3] * tram.hx + end[4] * tram.hy > minCos;
+const isAlongTram = (tram, end, minCos) => end && end[3] * tram.headingX + end[4] * tram.headingY > minCos;
 
 /** не пересечёт ли машина на перекрёстке путь трамвая раньше, чем он проедет */
 export function createTramCrossing(traffic) {
@@ -23,31 +23,32 @@ export function createTramCrossing(traffic) {
   const tramPathCache = new WeakMap();
   const tramPathPoints = (tram, trams) => {
     let cache = tramPathCache.get(tram);
-    const coordCount = stepsUpTo(max(3, tram.v) * 9 + 7) * 2;
-    if (!cache || cache.P.length < coordCount) {
+    const coordCount = stepsUpTo(max(3, tram.speed) * 9 + 7) * 2;
+    if (!cache || cache.points.length < coordCount) {
       cache = {
-        T: -1,
-        P: new Float64Array(coordCount + 60),
+        updatedAt: -1,
+        points: new Float64Array(coordCount + 60),
       };
       tramPathCache.set(tram, cache);
     }
-    if (cache.T !== traffic.simTime) {
-      cache.T = traffic.simTime;
+    if (cache.updatedAt !== traffic.simTime) {
+      cache.updatedAt = traffic.simTime;
       for (let i = 0; i < coordCount; i += 2) {
-        const point = trams.at(tram, max(0, tram.s + lookaheadSteps[i / 2]));
-        cache.P[i] = point[0];
-        cache.P[i + 1] = point[1];
+        const point = trams.at(tram, max(0, tram.pathDistance + lookaheadSteps[i / 2]));
+        cache.points[i] = point[0];
+        cache.points[i + 1] = point[1];
       }
     }
-    return cache.P;
+    return cache.points;
   };
 
   const isStandingLong = (tram, approachEnd, crossingTime) =>
-    tram.v < 0.4 && (tram.bg < 9 || tram.wait > crossingTime + 1 || (tram.rd && !isAlongTram(tram, approachEnd, 0.5)));
+    tram.speed < 0.4 &&
+    (tram.blockDistance < 9 || tram.wait > crossingTime + 1 || (tram.isWaitingLight && !isAlongTram(tram, approachEnd, 0.5)));
 
   /** машина едет прямо по рельсам вместе с трамваем, пересечения не будет */
   const sharesTrack = (tram, approachEnd, junction, tramPoints, tramSteps) => {
-    if (!isAlongTram(tram, approachEnd, 0.8) || abs(junction.t) >= 0.5) {
+    if (!isAlongTram(tram, approachEnd, 0.8) || abs(junction.turnAngle) >= 0.5) {
       return false;
     }
     for (let i = 0; i < tramSteps; i++) {
@@ -59,23 +60,23 @@ export function createTramCrossing(traffic) {
   };
 
   const willMeetTram = (car, junction, approachEnd, tram, trams) => {
-    const crossingSpeed = max(4, min(7, car.v + 2));
-    let totalLength = max(0, junction.d) + car.hl * 2;
-    for (const path of junction.Z) {
+    const crossingSpeed = max(4, min(7, car.speed + 2));
+    let totalLength = max(0, junction.distance) + car.halfLength * 2;
+    for (const path of junction.crossingPaths) {
       totalLength += path.len;
     }
     const isTramStopped = isStandingLong(tram, approachEnd, totalLength / crossingSpeed);
-    const tramSpeed = max(3, tram.v);
+    const tramSpeed = max(3, tram.speed);
     const tramPoints = tramPathPoints(tram, trams);
     const tramSteps = stepsUpTo(isTramStopped ? 0 : tramSpeed * 9 + 7);
     if (sharesTrack(tram, approachEnd, junction, tramPoints, tramSteps)) {
       return false;
     }
-    let base = max(0, junction.d);
-    for (const path of junction.Z) {
-      for (let i = 0; i < path.sm.length; i++) {
-        const sample = path.sm[i];
-        const arrivalTime = (base + (path.len * i) / (path.sm.length - 1) + car.hl * 2) / crossingSpeed + 1;
+    let base = max(0, junction.distance);
+    for (const path of junction.crossingPaths) {
+      for (let i = 0; i < path.samples.length; i++) {
+        const sample = path.samples[i];
+        const arrivalTime = (base + (path.len * i) / (path.samples.length - 1) + car.halfLength * 2) / crossingSpeed + 1;
         for (let k = 0; k < tramSteps && !(lookaheadSteps[k] > 7 + tramSpeed * arrivalTime); k++) {
           const dx = sample[0] - tramPoints[k * 2];
           const dy = sample[1] - tramPoints[k * 2 + 1];
@@ -92,7 +93,7 @@ export function createTramCrossing(traffic) {
   /** трамвай, которого надо пропустить на перекрёстке */
   return function findCrossingTram(car, junction, approach, trams) {
     for (const tram of trams) {
-      if (!tram.sec || vectorLength(tram.x - junction.cl.x, tram.y - junction.cl.y) > 75) {
+      if (!tram.sections || vectorLength(tram.x - junction.cluster.x, tram.y - junction.cluster.y) > 75) {
         continue;
       }
       const approachEnd = approach ? samplePath(approach, approach.len) : null;

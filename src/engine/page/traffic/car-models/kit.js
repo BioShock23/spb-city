@@ -6,7 +6,7 @@ export const glassSealColor = [0.009, 0.009, 0.011, 0.451];
 
 export const chromeColor = [0.75, 0.76, 0.78, 0.64];
 
-export const { abs: abs, max: max, min: min, sqrt: sqrt, PI: PI, sign, hypot: hypot, cos: cosCarModels, sin: sinCarModels } = Math;
+export const { abs, max, min, sqrt, PI, sign, hypot, cos: cosCarModels, sin: sinCarModels } = Math;
 
 const encodeBodyZ = (x) => (x + 4) / 8;
 
@@ -128,7 +128,7 @@ export const addLoftSurface = (
       ny /= normalLength;
       nz /= normalLength;
       vertices.push(
-        mesh.v(
+        mesh.addVertex(
           [point[0] + nx * inflate, point[1] + ny * inflate, point[2] + nz * inflate],
           [nx, ny, nz],
           isMaterialFn ? material((u - uFirst) / (uLast - uFirst), (v - vFirst) / (vLast - vFirst)) : material,
@@ -139,7 +139,7 @@ export const addLoftSurface = (
   for (let j = 0; j < vSamples.length - 1; j++) {
     for (let i = 0; i < uCount - 1; i++) {
       const base = j * uCount + i;
-      mesh.i.push(
+      mesh.indices.push(
         vertices[base],
         vertices[base + 1],
         vertices[base + uCount + 1],
@@ -161,9 +161,9 @@ export const linspace = (from, to, segments) =>
 
 export const addQuad = (mesh, corners, normal, material) => {
   const indices = corners.map((corner, i) =>
-    mesh.v(corner, normal, typeof material == 'function' ? material(i == 1 || i == 2 ? 1 : 0, i > 1 ? 1 : 0) : material),
+    mesh.addVertex(corner, normal, typeof material == 'function' ? material(i == 1 || i == 2 ? 1 : 0, i > 1 ? 1 : 0) : material),
   );
-  mesh.i.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
+  mesh.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
 };
 
 /** пара колёс на оси: шина, протектор, диск */
@@ -176,11 +176,15 @@ export const addWheel = (mesh, x, radius, z, isLow, tireWidth = 0.2, isMedium, i
       for (let i = 0; i < segments; i++) {
         const angle = ((i + 0.5) / segments) * 2 * PI;
         flatRing.push(
-          mesh.v([side * (x + 0.004), radius + sinCarModels(angle) * radius, z + cosCarModels(angle) * radius], [side, 0, 0], treadUv(0.9)),
+          mesh.addVertex(
+            [side * (x + 0.004), radius + sinCarModels(angle) * radius, z + cosCarModels(angle) * radius],
+            [side, 0, 0],
+            treadUv(0.9),
+          ),
         );
       }
       for (let i = 2; i < segments; i++) {
-        mesh.i.push(flatRing[0], flatRing[i - 1], flatRing[i]);
+        mesh.indices.push(flatRing[0], flatRing[i - 1], flatRing[i]);
       }
     } else {
       const tireProfile = isMedium
@@ -212,7 +216,7 @@ export const addWheel = (mesh, x, radius, z, isLow, tireWidth = 0.2, isMedium, i
           const cos = cosCarModels(angle);
           const sin = sinCarModels(angle);
           ring.push(
-            mesh.v(
+            mesh.addVertex(
               [side * px, radius + sin * ringRadius, z + cos * ringRadius],
               [(side * nx) / normalLength, (sin * nr) / normalLength, (cos * nr) / normalLength],
               treadUv(ringRadius / radius),
@@ -221,7 +225,7 @@ export const addWheel = (mesh, x, radius, z, isLow, tireWidth = 0.2, isMedium, i
         }
         if (previousRing) {
           for (let i = 0; i < segments; i++) {
-            mesh.i.push(previousRing[i], previousRing[i + 1], ring[i + 1], previousRing[i], ring[i + 1], ring[i]);
+            mesh.indices.push(previousRing[i], previousRing[i + 1], ring[i + 1], previousRing[i], ring[i + 1], ring[i]);
           }
         }
         previousRing = ring;
@@ -235,13 +239,13 @@ export const addWheel = (mesh, x, radius, z, isLow, tireWidth = 0.2, isMedium, i
       [1, 1],
       [-1, 1],
     ].map(([cu, cv]) =>
-      mesh.v(
+      mesh.addVertex(
         [side * faceX, radius + cv * rimRadius, z + cu * rimRadius],
         [side, 0, 0],
         [(cu + 1) / 2, (cv + 1) / 2, encodeBodyZ(z), isSteel ? 0.533 : 0.53],
       ),
     );
-    mesh.i.push(face[0], face[1], face[2], face[0], face[2], face[3]);
+    mesh.indices.push(face[0], face[1], face[2], face[0], face[2], face[3]);
   }
 };
 

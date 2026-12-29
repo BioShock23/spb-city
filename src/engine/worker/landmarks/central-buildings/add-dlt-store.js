@@ -11,12 +11,12 @@ export function addDltStore(mesh) {
   const terracotta = [112, 74, 52];
   const wallDepth = 0.5;
   const facadeStyle = {
-    H: 26,
-    D: wallDepth,
-    c: stoneGrey,
+    wallHeight: 26,
+    depth: wallDepth,
+    wallColor: stoneGrey,
     w: stoneGrey,
-    fl: [],
-    soc: [0.6, [96, 80, 76]],
+    floorRows: [],
+    plinth: [0.6, [96, 80, 76]],
     belt: [
       [5.2, 0.35, 0.25],
       [16.3, 0.35, 0.3],
@@ -26,21 +26,21 @@ export function addDltStore(mesh) {
   };
   const addWideBay = (x) => {
     addWindow(mesh, x, 0.7, 7.4, 4.1, wallDepth, {
-      k: bronzeDark,
-      f: 0.2,
+      frameColor: bronzeDark,
+      frameWidth: 0.2,
       uv: [4, 2],
     });
     addWindow(mesh, x, 6, 7.4, 9.8, wallDepth, {
       r: 1.1,
-      k: copperGreen,
-      f: 0.35,
+      frameColor: copperGreen,
+      frameWidth: 0.35,
       uv: [6, 6],
     });
     addWallSlab(mesh, x, 10.7, 7.4, 0.6, wallDepth, wallDepth + 0.3, copperGreen);
     for (let i = -2; i <= 2; i++) {
       addWindow(mesh, x + i * 1.6, 17.3, 0.95, 5.6, wallDepth, {
-        k: copperGreen,
-        f: 0.1,
+        frameColor: copperGreen,
+        frameWidth: 0.1,
         uv: [1, 4],
       });
     }
@@ -52,8 +52,8 @@ export function addDltStore(mesh) {
   };
   const addNarrowBay = (x) => {
     addWindow(mesh, x, 0.7, 2.1, 4.1, wallDepth, {
-      k: bronzeDark,
-      f: 0.2,
+      frameColor: bronzeDark,
+      frameWidth: 0.2,
       uv: [2, 2],
     });
     for (const [y, windowHeight] of [
@@ -61,8 +61,8 @@ export function addDltStore(mesh) {
       [17.1, 6],
     ]) {
       addWindow(mesh, x, y, 1.9, windowHeight, wallDepth, {
-        k: copperGreen,
-        f: 0.25,
+        frameColor: copperGreen,
+        frameWidth: 0.25,
         uv: [2, windowHeight > 8 ? 6 : 4],
       });
       addWallSlab(mesh, x, y + windowHeight * 0.46, 1.9, 0.8, wallDepth, wallDepth + 0.25, copperGreen);
@@ -121,7 +121,7 @@ export function addDltStore(mesh) {
       15,
       stoneGrey,
       {
-        n: 32,
+        segments: 32,
       },
     )
     .lathe(
@@ -137,7 +137,7 @@ export function addDltStore(mesh) {
       15,
       stoneGrey,
       {
-        n: 32,
+        segments: 32,
       },
     );
   for (const [turn, windowWidth] of [
@@ -156,8 +156,8 @@ export function addDltStore(mesh) {
       addWallSlab(mesh, 0, y - 0.2, windowWidth + 0.7, windowHeight + 0.4, 6.4, 7.25, stoneGrey);
       addWindow(mesh, 0, y, windowWidth, windowHeight, 7.25, {
         r: archRadius,
-        k: y < 1 ? bronzeDark : copperGreen,
-        f: 0.2,
+        frameColor: y < 1 ? bronzeDark : copperGreen,
+        frameWidth: 0.2,
         uv: [windowWidth > 3 ? 4 : 2, uvRows],
       });
     }
@@ -185,7 +185,7 @@ export function addDltStore(mesh) {
       15,
       stoneGrey,
       {
-        n: 20,
+        segments: 20,
       },
     )
     .lathe(
@@ -208,7 +208,7 @@ export function addDltStore(mesh) {
       15,
       [190, 188, 182],
       {
-        n: 20,
+        segments: 20,
       },
     );
   for (let i = 0; i < 10; i++) {
@@ -225,7 +225,7 @@ export function addDltStore(mesh) {
         15,
         stoneGrey,
         {
-          n: 7,
+          segments: 7,
         },
       )
       .box(Math.cos(angle) * 2.9, 33.6, Math.sin(angle) * 2.9, 0.7, 1.2, 0.7, 15, terracotta);

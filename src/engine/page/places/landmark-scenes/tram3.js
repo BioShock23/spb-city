@@ -7,7 +7,7 @@ import { clamp01, lerp } from '../../../shared/math/scalar.js';
 
 export const tram3Scene = {
   id: 'tram3',
-  t: 'Все места заняты',
+  title: 'Все места заняты',
   words: 'трамвай бабушка сумки место петроградка куйбышева',
   x: 1376,
   y: 2312,
@@ -68,7 +68,7 @@ export const tram3Scene = {
         }
         painter.box(-3.82, 0.18, 1.35, 1.1, 0.1, 0.45, chrome);
         painter.box(4.94, 0.55, 0.7, 0.05, 0.2, 0.3, [1, 0.95, 0.8, 0.9]);
-        painter.cyl(
+        painter.cylinder(
           1.4,
           3.48,
           0,
@@ -104,7 +104,7 @@ export const tram3Scene = {
       stage.solid(x, -1.7, 0.9);
     }
     const bagTextures = ['#c4121a', '#2f5bb7', '#1f7a4a', '#8b3fb0'].map((checkColor) =>
-      stage.tex(96, 80, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(96, 80, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#f4efe2';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.globalAlpha = 0.55;
@@ -158,8 +158,8 @@ export const tram3Scene = {
     const grandma = stage.man({
       x: -8,
       z: 0.6,
-      h: 1.72,
-      f: 1,
+      height: 1.72,
+      isFemale: 1,
       top: '#2f8a6a',
       coat: 2,
       fat: 0.9,
@@ -185,14 +185,14 @@ export const tram3Scene = {
         0.5,
         {
           top: '#f08a5a',
-          f: 1,
+          isFemale: 1,
           long: 1,
           hair: '#4a2a1a',
           pants: '#23262e',
         },
       ],
     ].map(([standX, standZ, look]) => ({
-      m: stage.man({
+      man: stage.man({
         ...look,
         x: standX,
         z: standZ,
@@ -231,11 +231,11 @@ export const tram3Scene = {
         const isWalking = toPoint != fromPoint && legT < 1 && cycleTime > 0.5;
         const aboardHeight = grandmaZ < 0.36 ? clamp01((0.6 - grandmaZ) / 0.25) : 0;
         const carryPose = {
-          aL: [14, 34, 0],
-          aR: [14, 34, 0],
-          eL: 14,
-          eR: 14,
-          tor: [14, 0, 0],
+          leftArm: [14, 34, 0],
+          rightArm: [14, 34, 0],
+          leftElbow: 14,
+          rightElbow: 14,
+          torso: [14, 0, 0],
         };
         let heading = isWalking ? headingDegrees(toPoint[1] - fromPoint[1], toPoint[2] - fromPoint[2]) : 0;
         if (cycleTime <= 0.5) {
@@ -249,20 +249,20 @@ export const tram3Scene = {
                 ? poseWithHands(
                     {
                       ...namedPoses.sit,
-                      aR: [90, 52, 0],
-                      eR: 6,
+                      rightArm: [90, 52, 0],
+                      rightElbow: 6,
                       head: [-4, 46, 0],
                     },
                     null,
-                    mirrorHandPose(handPoses.LAP),
+                    mirrorHandPose(handPoses.lapGrip),
                   )
                 : poseWithHands(
                     {
                       ...namedPoses.sit,
                       head: [-6, 0, 4 * Math.sin(cycleTime * 2)],
                     },
-                    handPoses.LAP,
-                    mirrorHandPose(handPoses.LAP),
+                    handPoses.lapGrip,
+                    mirrorHandPose(handPoses.lapGrip),
                   ),
               sitDown,
             ),
@@ -277,8 +277,8 @@ export const tram3Scene = {
                   isPlacingBag
                     ? {
                         ...carryPose,
-                        aR: [96, -10, 0],
-                        eR: 6,
+                        rightArm: [96, -10, 0],
+                        rightElbow: 6,
                       }
                     : carryPose,
                 )
@@ -305,8 +305,8 @@ export const tram3Scene = {
               y: handY,
               z: handZ,
               a: grandma.a * (isPurse ? 1 : 0),
-              s: isPurse ? 0.62 : 1,
-              rz: isWalking ? (isPurse ? 7 : 3 + i) * Math.sin(cycleTime * 14 + i) : 0,
+              scale: isPurse ? 0.62 : 1,
+              roll: isWalking ? (isPurse ? 7 : 3 + i) * Math.sin(cycleTime * 14 + i) : 0,
             });
           } else {
             bag.set({
@@ -319,7 +319,7 @@ export const tram3Scene = {
                   : 0),
               z: lerp(handZ, seatZ, eased),
               a: grandma.a * (isPurse ? 1 - eased : 0),
-              s: isPurse ? lerp(0.62, 1, eased) : 1,
+              scale: isPurse ? lerp(0.62, 1, eased) : 1,
             });
           }
         });
@@ -328,7 +328,7 @@ export const tram3Scene = {
             playSceneSound(stage, (sound) => sound.bump(0.22)),
           );
         }
-        passengers.forEach(({ m: passenger, x: standX, z: standZ }, i) => {
+        passengers.forEach(({ man: passenger, x: standX, z: standZ }, i) => {
           const boardAt = 7.4 + i * 0.8;
           const aisleX = [0.1, -1.6][i];
           const route = [
@@ -380,12 +380,12 @@ export const tram3Scene = {
                           ...namedPoses.relax,
                           head: [14, 0, 0],
                         },
-                        handPoses.SHOW,
+                        handPoses.showHand,
                       )
                     : {
                         ...namedPoses.relax,
-                        aR: [158, 10, 0],
-                        eR: 22,
+                        rightArm: [158, 10, 0],
+                        rightElbow: 22,
                         head: [18, 0, 6],
                       },
             );

@@ -10,7 +10,7 @@ const passportHandTarget = makeHandPose('R', [-0.1, 1.24, 0.3], [0.1, 1, 0.1], [
 /** описание сценки наряда у метро */
 export const metroPatrolScene = (slug, x, y, yaw, isDocumentCheck = 0, note = '', viewFrom) => ({
   id: 'nar_' + slug,
-  t: 'Наряд у метро',
+  title: 'Наряд у метро',
   words: 'полиция менты',
   x,
   y,
@@ -28,7 +28,7 @@ export const metroPatrolScene = (slug, x, y, yaw, isDocumentCheck = 0, note = ''
     const officer = buildOfficer(
       stage,
       {
-        gR: isDocumentCheck ? 1 : undefined,
+        rightHandPose: isDocumentCheck ? 1 : undefined,
       },
       variant,
     );
@@ -44,7 +44,7 @@ export const metroPatrolScene = (slug, x, y, yaw, isDocumentCheck = 0, note = ''
           x: 0.9,
           z: 0.7,
           a: 150,
-          h: 1.72,
+          height: 1.72,
           top: '#6b5136',
           pants: '#2b3140',
           hat: 'beanie',
@@ -74,10 +74,10 @@ export const metroPatrolScene = (slug, x, y, yaw, isDocumentCheck = 0, note = ''
             stage,
             officer,
             {
-              tor: [4, 0, 0],
+              torso: [4, 0, 0],
               head: [22 * reading, -6 * reading, 0],
-              iR: passportHandTarget,
-              iL: mirrorHandPose(handPoses.HIP),
+              rightGrip: passportHandTarget,
+              leftGrip: mirrorHandPose(handPoses.handOnHip),
             },
             1 - reading,
           );
@@ -87,8 +87,8 @@ export const metroPatrolScene = (slug, x, y, yaw, isDocumentCheck = 0, note = ''
           suspect.pose({
             ...namedPoses.relax,
             head: [-4, 20 * Math.sin(elapsed * 0.7), 0],
-            lL: [4, 5],
-            lR: [-3, 4 + 3 * Math.sin(elapsed * 3)],
+            leftLeg: [4, 5],
+            rightLeg: [-3, 4 + 3 * Math.sin(elapsed * 3)],
           });
           return;
         }

@@ -36,11 +36,11 @@ function* buildPetrovskyGate(builder) {
   const roofColor = [40, 42, 46];
   placeAlongSegment(builder, [255.8, 1303], [250.8, 1319.2]);
   builder.arch(0, 0, 0.98, 9.1, 9.1, 0.5, 4.5, 6.5, 15, wallColor, {
-    tr: trimColor,
+    trimColor,
     in: [92, 74, 64],
   });
   builder.arch(0, 0, 0.76, 4.6, 6.6, 0.06, 3.5, 3.7, 15, [70, 52, 46], {
-    tr: [84, 64, 56],
+    trimColor: [84, 64, 56],
   });
   for (const side of [1, -1]) {
     addWallSlab(builder, side * 6.42, 0, 4.24, 9.1, 0.04, 0.52, wallColor, 15, 3);
@@ -167,9 +167,9 @@ function* buildPetrovskyGate(builder) {
       15,
       trimColor,
       {
-        n: 4,
+        segments: 4,
         sub: 1,
-        ax: [0, 0, 1],
+        referenceAxis: [0, 0, 1],
       },
     );
     addFlatPolygon(
@@ -300,7 +300,7 @@ function* buildPetrovskyGate(builder) {
       11,
       gold,
       {
-        n: 9,
+        segments: 9,
       },
     );
   }
@@ -326,7 +326,7 @@ function* buildPetrovskyGate(builder) {
         23,
         [34, 62, 50],
         {
-          n: 8,
+          segments: 8,
         },
       )
       .lathe(
@@ -343,7 +343,7 @@ function* buildPetrovskyGate(builder) {
         23,
         [34, 62, 50],
         {
-          n: 6,
+          segments: 6,
         },
       );
   }
@@ -356,11 +356,11 @@ function* buildIoannovskyGate(builder) {
   const trophyColor = [44, 58, 54];
   placeAlongSegment(builder, [345, 1374.8], [334.8, 1379.2]);
   builder.arch(0, 0, -1.95, 9.5, 8.9, 3.7, 4.1, 5.7, 15, wallColor, {
-    tr: wallColor,
+    trimColor: wallColor,
     in: [214, 212, 206],
   });
   builder.arch(0, 0, -3.4, 4.2, 5.8, 0.1, 3.5, 3.7, 15, [96, 50, 46], {
-    tr: [84, 50, 46],
+    trimColor: [84, 50, 46],
   });
   for (const side of [1, -1]) {
     addWallSlab(builder, side * 3.6, 0, 2.9, 0.7, -0.1, 0.5, recessColor, 2, 7);
@@ -510,7 +510,7 @@ function* buildIoannovskyGate(builder) {
     11,
     [224, 170, 62],
     {
-      n: 9,
+      segments: 9,
     },
   );
 }
@@ -532,7 +532,7 @@ const buildHareStatue = (builder, x, baseY, z, scale, yaw, poseKind, color, mate
       material,
       color,
       {
-        n: 7,
+        segments: 7,
         sub: 2,
       },
     );
@@ -675,7 +675,7 @@ function* buildRampAndHares(builder) {
     2,
     pedestalColor,
     {
-      n: 22,
+      segments: 22,
     },
   );
   const unused = 0;
@@ -791,8 +791,9 @@ function* buildHelipadMarkings(builder) {
       const endAngle = startAngle + PI / 10;
       const innerRadius = 4.3;
       const outerRadius = 4.75;
-      const ringVertex = (angle, radius) => builder.v(cos(angle) * radius, 0.17, sin(angle) * radius, 0, 1, 0, 15, paint, angle, radius);
-      builder.q(
+      const ringVertex = (angle, radius) =>
+        builder.addVertex(cos(angle) * radius, 0.17, sin(angle) * radius, 0, 1, 0, 15, paint, angle, radius);
+      builder.addQuad(
         ringVertex(endAngle, innerRadius),
         ringVertex(endAngle, outerRadius),
         ringVertex(startAngle, outerRadius),
@@ -805,8 +806,8 @@ function* buildHelipadMarkings(builder) {
       [0, 2, 0, 0.55],
     ]) {
       const barVertex = (sideX, sideZ) =>
-        builder.v(barX + (sideX * barWidth) / 2, 0.171, barZ + (sideZ * barLength) / 2, 0, 1, 0, 15, paint, sideX, sideZ);
-      builder.q(barVertex(-1, 1), barVertex(1, 1), barVertex(1, -1), barVertex(-1, -1));
+        builder.addVertex(barX + (sideX * barWidth) / 2, 0.171, barZ + (sideZ * barLength) / 2, 0, 1, 0, 15, paint, sideX, sideZ);
+      builder.addQuad(barVertex(-1, 1), barVertex(1, 1), barVertex(1, -1), barVertex(-1, -1));
     }
     yield;
   }
@@ -837,7 +838,7 @@ function* buildDescentCapsules(builder) {
       23,
       color,
       {
-        n: 18,
+        segments: 18,
       },
     );
     builder.lathe(
@@ -852,7 +853,7 @@ function* buildDescentCapsules(builder) {
       23,
       [60, 60, 62],
       {
-        n: 14,
+        segments: 14,
       },
     );
     for (const windowAngle of [0.6, 2.7, 4.8]) {
@@ -868,7 +869,7 @@ function* buildDescentCapsules(builder) {
         23,
         [40, 42, 46],
         {
-          n: 8,
+          segments: 8,
         },
       );
     }
@@ -883,7 +884,7 @@ function* buildKronverkGate(builder) {
   const metalColor = [150, 156, 156];
   placeAlongSegment(builder, [-81, 1555.8], [-71.4, 1558.8]);
   builder.arch(0, 0, 0, 6, 6.6, 1.5, 4, 5.2, 15, brickColor, {
-    tr: darkBrickColor,
+    trimColor: darkBrickColor,
     in: [120, 64, 46],
   });
   for (const side of [1, -1]) {
@@ -925,7 +926,7 @@ function* buildKronverkGate(builder) {
       23,
       [26, 28, 28],
       {
-        n: 6,
+        segments: 6,
       },
     );
   }
@@ -946,49 +947,49 @@ export const fortressDetails = [
     y: 1557,
     r: 6,
     see: [120, 220, 300],
-    f: buildKronverkGate,
+    build: buildKronverkGate,
   },
   {
     x: 254,
     y: 1311,
     r: 9,
     see: [190, 330, 460],
-    f: buildPetrovskyGate,
+    build: buildPetrovskyGate,
   },
   {
     x: 340,
     y: 1377,
     r: 7,
     see: [170, 300, 420],
-    f: buildIoannovskyGate,
+    build: buildIoannovskyGate,
   },
   {
     x: 325,
     y: 1320,
     r: 26,
     see: [25, 45, 60],
-    f: buildRampAndHares,
+    build: buildRampAndHares,
   },
   {
     x: 293.5,
     y: 1393,
     r: 3,
     see: [50, 80, 110],
-    f: buildDescentCapsules,
+    build: buildDescentCapsules,
   },
   {
     x: -135,
     y: 1370,
     r: 26,
     see: [60, 110, 150],
-    f: buildHelipadMarkings,
+    build: buildHelipadMarkings,
   },
   {
     x: 208,
     y: 1164,
     r: 105,
     see: [60, 130, 200],
-    f: buildRoofWalk,
+    build: buildRoofWalk,
   },
 ];
 

@@ -21,19 +21,19 @@ const STONE_DUST = { count: 8, scatter: 1.1, size: 0.13, life: 1, gravity: 0.3, 
 const STONE_SPARKS = { count: 5, scatter: 2.8, size: 0.012, life: 0.2, gravity: 6, color: [5, 2.8, 0.9], alpha: 1 };
 
 const pushThing = (body, dir, punch) => {
-  const speed = punch * min(1, body.im * 4);
-  Object.assign(body, { up: true, sl: 0 });
+  const speed = punch * min(1, body.inverseMass * 4);
+  Object.assign(body, { up: true, stillTime: 0 });
   body.vx += dir[0] * speed;
   body.vy += dir[1] * speed + speed * 0.25;
   body.vz += dir[2] * speed;
-  body.wx += spread(6) * min(1, body.im * 4);
-  body.wz += spread(6) * min(1, body.im * 4);
+  body.spinX += spread(6) * min(1, body.inverseMass * 4);
+  body.spinZ += spread(6) * min(1, body.inverseMass * 4);
 };
 
 /** Что остаётся от попадания: частицы, звук, толчок предмета, падение человека и пятна на стене за ним. */
 export const createImpact = (game, people, { solidAt, wallNormal }) => {
   const emit = (at, speed, { count, scatter, size, life, gravity, color, alpha }, zoom) =>
-    game.DB?.emit(count, ...at, ...speed, scatter, size * zoom, life, gravity, ...color, alpha);
+    game.particles?.emit(count, ...at, ...speed, scatter, size * zoom, life, gravity, ...color, alpha);
 
   const stainWall = (point, ray, first) => {
     const along = (distance) => point.map((value, axis) => value + ray[axis] * distance);
@@ -58,26 +58,26 @@ export const createImpact = (game, people, { solidAt, wallNormal }) => {
     stainWalls(point, dir, fresh ? 7 : 1);
     for (const { push, lift, ...drops } of GORE)
       emit(at, [dir[0] * push, dir[1] * push + lift, dir[2] * push], { ...drops, count: round(drops.count * (fresh ? 1 : 0.22)) }, min(2.5, zoom));
-    game.SN.hit('melon', min(1, loudness * (fresh ? 1.8 : 0.9)));
-    if (fresh) game.SN.hit('box', loudness);
+    game.citySound.hit('melon', min(1, loudness * (fresh ? 1.8 : 0.9)));
+    if (fresh) game.citySound.hit('box', loudness);
   };
 
   const strikeThing = ({ body, at, dir, back, punch, zoom, loudness }) => {
     pushThing(body, dir, punch);
     emit(at, [back[0], back[1] + 0.8, back[2]], SPLINTERS, zoom);
     emit(at, back.map((value) => value * 0.3), THING_DUST, zoom);
-    game.SN.hit('box', loudness);
+    game.citySound.hit('box', loudness);
   };
 
   const strikeWater = ({ at, loudness }) => {
-    game.DB?.splash(...at, 0.35);
-    game.SN.hit('splash', loudness);
+    game.particles?.splash(...at, 0.35);
+    game.citySound.hit('splash', loudness);
   };
 
   const strikeMetal = ({ at, back, zoom, loudness }) => {
     emit(at, [back[0], back[1] + 0.8, back[2]], METAL_SPARKS, zoom);
     emit(at, [0, 0, 0], METAL_FLASH, zoom);
-    game.SN.hit('metal', loudness);
+    game.citySound.hit('metal', loudness);
   };
 
   const strikeStone = ({ surface, at, back, zoom }) => {

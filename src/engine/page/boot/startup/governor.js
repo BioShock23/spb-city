@@ -39,10 +39,10 @@ export function setUpFrameGovernor(pacing) {
     }
   });
   qualityLevelState.frameGovernor = createFrameGovernor({
-    R: renderer,
-    MOB: isMobile,
-    cad: (frameCadence) => reportStage('cad', frameCadence),
-    np: mustCompileInSequence,
+    renderer,
+    isMobile,
+    onCadence: (frameCadence) => reportStage('cad', frameCadence),
+    compilesInSequence: mustCompileInSequence,
     wait: mustCompileInSequence && !isMobile ? null : createGpuSync(renderer),
     jump: () => (!postProcessingState.usesInlineGrade || quality.lv ? 0 : 1),
     load: () => missingTileCount > 0 || uploadQueue.length > 0,
@@ -60,14 +60,14 @@ export function setUpFrameGovernor(pacing) {
     },
     apple: !isMobile && /^Apple/.test(gpuModel),
     on: isAutoQuality,
-    lq: () => requestedQuality,
+    qualityLevel: () => requestedQuality,
     dpr: () => devicePixelRatio || 1,
     resOf: (level) => graphicsSettingDefs.find((settingDef) => settingDef[0] == 'res')[3][level],
     size: (scale) => {
       qualityLevelState.resolutionScale = scale;
       resizeRender();
     },
-    eco: (level) => {
+    economyLevel: (level) => {
       qualityLevelState.economyLevel = isWeakAndLow() ? 2 : level;
       resizeRender();
     },
@@ -98,7 +98,7 @@ export function setUpFrameGovernor(pacing) {
         ? hasSequentialWork()
         : urgentCompilingCount + hintedCompilingCount > 0 || pendingTickets.some(isWantedOrHinted)),
     level: (level, isQuiet, scale) => {
-      if (!isQuiet && !joystick.t && !Object.values(placementState.pressedKeys).some(Boolean)) {
+      if (!isQuiet && !joystick.pulledSince && !Object.values(placementState.pressedKeys).some(Boolean)) {
         coverBriefly();
       }
       applyQuality(level, scale);

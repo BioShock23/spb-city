@@ -18,13 +18,13 @@ export function createBuildingHitTest(buildings) {
     for (let rowStep = -1; rowStep < 2; rowStep++) {
       for (let columnStep = -1; columnStep < 2; columnStep++) {
         const neighborTile = tileId + columnStep + rowStep * TILE_COLUMNS;
-        const tileStart = buildings.t0[neighborTile];
+        const tileStart = buildings.firstInTile[neighborTile];
         if (tileStart >= 0) {
-          for (let building = tileStart; building < tileStart + buildings.tn[neighborTile]; building++) {
-            if (buildings.mh[building] > 8) {
+          for (let building = tileStart; building < tileStart + buildings.countInTile[neighborTile]; building++) {
+            if (buildings.baseHeightQuarters[building] > 8) {
               continue;
             }
-            const ringIndex = buildings.r0[building];
+            const ringIndex = buildings.firstRing[building];
             const ringStart = buildings.ring[ringIndex];
             const ringEnd = buildings.ring[ringIndex + 1];
             let minX = 1000000000;
@@ -32,8 +32,8 @@ export function createBuildingHitTest(buildings) {
             let minY = 1000000000;
             let maxY = -1000000000;
             for (let i = ringStart; i < ringEnd; i++) {
-              const x = buildings.px[i];
-              const y = buildings.py[i];
+              const x = buildings.pointX[i];
+              const y = buildings.pointY[i];
               if (x < minX) {
                 minX = x;
               }
@@ -63,10 +63,10 @@ export function createBuildingHitTest(buildings) {
     const starts = new Uint32Array(401);
     cells.forEach((cell, i) => (starts[i + 1] = starts[i] + cell.length));
     const grid = {
-      ox: originX,
-      oy: originY,
-      s: starts,
-      l: Uint32Array.from(cells.flat()),
+      originX,
+      originY,
+      cellStarts: starts,
+      buildingIds: Uint32Array.from(cells.flat()),
     };
     if (cache.size > 23) {
       cache.delete(cache.keys().next().value);
@@ -85,10 +85,10 @@ export function createBuildingHitTest(buildings) {
       lastGrid = cache.get(tileId) || buildTileGrid(tileId);
       lastTile = tileId;
     }
-    const cellIndex = Math.min(19, ((x - lastGrid.ox) / SUBCELL) | 0) + 20 * Math.min(19, ((y - lastGrid.oy) / SUBCELL) | 0);
-    const { px, py, ring, r0 } = buildings;
-    for (let k = lastGrid.s[cellIndex], kEnd = lastGrid.s[cellIndex + 1]; k < kEnd; k++) {
-      const building = lastGrid.l[k];
+    const cellIndex = Math.min(19, ((x - lastGrid.originX) / SUBCELL) | 0) + 20 * Math.min(19, ((y - lastGrid.originY) / SUBCELL) | 0);
+    const { pointX: px, pointY: py, ring, firstRing: r0 } = buildings;
+    for (let k = lastGrid.cellStarts[cellIndex], kEnd = lastGrid.cellStarts[cellIndex + 1]; k < kEnd; k++) {
+      const building = lastGrid.buildingIds[k];
       let isInside = false;
       for (let ringIndex = r0[building], lastRing = r0[building + 1]; ringIndex < lastRing; ringIndex++) {
         const ringStart = ring[ringIndex];

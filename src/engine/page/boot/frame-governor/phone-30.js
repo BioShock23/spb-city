@@ -89,7 +89,7 @@ const keepCap30 = (governor, average, is30, isBusy) => {
   }
   if (!phone30.cadencePhase && !isBusy && samples.smoothSince && performance.now() - samples.smoothSince > 40000) {
     phone30.cadencePhase = 2;
-    cadence.ask(6);
+    cadence.start(6);
     return true;
   }
   phone30.recoverWindows = 0;
@@ -102,7 +102,7 @@ const detectCap30 = (governor) => {
   const { host, cadence, quality, phone, phone30, probe } = governor;
   if (!phone30.slowWindows++) {
     phone30.stepBefore = quality.step;
-    phone30.ecoBefore = quality.eco;
+    phone30.ecoBefore = quality.economyLevel;
   }
   if (cadence.who == 60) {
     return false;
@@ -111,7 +111,7 @@ const detectCap30 = (governor) => {
     return true;
   }
   if (cadence.who != 30) {
-    cadence.ask();
+    cadence.start();
     return true;
   }
   if (!(phone30.stepBefore < quality.step && !mayResize(governor))) {
@@ -119,9 +119,9 @@ const detectCap30 = (governor) => {
     quality.isCapped30 = 1;
     phone30.recoverWindows = phone30.overloadedWindows = 0;
     phone.trial = phone.returnStep = null;
-    if (quality.eco > phone30.ecoBefore) {
-      quality.eco = phone30.ecoBefore;
-      host.eco(quality.eco);
+    if (quality.economyLevel > phone30.ecoBefore) {
+      quality.economyLevel = phone30.ecoBefore;
+      host.economyLevel(quality.economyLevel);
     }
     probe.workAskedAt = LONG_AGO;
     probe.workSamples.length = 0;
@@ -133,7 +133,7 @@ const detectCap30 = (governor) => {
 /** телефон с экраном на 30 кадров в секунду; true, если остальные правила сейчас не нужны */
 export const adaptPhone30 = (governor, frameMs, isBusy) => {
   const { host, cadence, quality, phone30 } = governor;
-  if (quality.isHalfRate || host.lq() || !isResolutionAuto()) {
+  if (quality.isHalfRate || host.qualityLevel() || !isResolutionAuto()) {
     phone30.slowWindows = quality.isCapped30 = 0;
     phone30.window.length = 0;
     return false;

@@ -32,8 +32,8 @@ export const createLifeBars = (game, seesPlayer) => {
       const wounded = cops.filter(({ health, mode }) => mode !== 'car' && health > 0 && health < 100);
       looks = new Map(wounded.map((cop) => [cop.id, inSight(cop, now)]));
       const visible = wounded.flatMap((cop) => {
-        const at = looks.get(cop.id).seen && project(game.cam, [cop.x, cop.height + ABOVE, -cop.y]);
-        return at ? [{ at, health: cop.health, distance: Math.hypot(cop.x - game.pl.x, cop.y - game.pl.y) }] : [];
+        const at = looks.get(cop.id).seen && project(game.camera, [cop.x, cop.height + ABOVE, -cop.y]);
+        return at ? [{ at, health: cop.health, distance: Math.hypot(cop.x - game.player.x, cop.y - game.player.y) }] : [];
       });
       visible.sort((one, two) => one.distance - two.distance);
       bars.forEach((bar, i) => {

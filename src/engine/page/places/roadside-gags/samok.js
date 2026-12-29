@@ -67,12 +67,12 @@ export const addScooter = (stage, bone, color) =>
 
 export const samokScene = {
   id: 'samok',
-  t: 'Кладбище самокатов',
+  title: 'Кладбище самокатов',
   words: ['самокат', 'кикшеринг', 'кладбище', 'аренда', 'домино', 'тургенева', 'коломна'],
   x: -1490,
   y: -2308,
   yaw: 150,
-  cam: [0.2, 8.4, 0.2, 0, 1],
+  cameraView: [0.2, 8.4, 0.2, 0, 1],
   size: 20,
   clear: 8,
   note: 'Зимой их увозят на склад, летом они ложатся поперёк тротуара сами. Один ещё мигает.',
@@ -91,7 +91,7 @@ export const samokScene = {
         y: 0.06 + 0.05 * (i % 2),
         z: -2.1 - 0.5 * Math.sin(i * 2.3),
         a: i * 77,
-        rz: i % 2 ? 84 : -84,
+        roll: i % 2 ? 84 : -84,
       });
       addScooterTo(bone, scooterColors[(i * 2) % 3]);
     }
@@ -118,7 +118,7 @@ export const samokScene = {
         },
         (painter) => {
           painter.box(0, 0, -0.05, 2, 1.95, 0.12, linearColor('#4a4d52'));
-          painter.cyl(
+          painter.cylinder(
             0,
             1.85,
             -0.05,
@@ -157,8 +157,8 @@ export const samokScene = {
         1.2,
         text,
         {
-          bg: '#5c6066',
-          fg: '#f4f0e4',
+          background: '#5c6066',
+          textColor: '#f4f0e4',
         },
       );
     }
@@ -191,8 +191,8 @@ export const samokScene = {
       0.24,
       'ОТ КУРЬЕРОВ',
       {
-        bg: '#e8231a',
-        fg: '#ffe9a0',
+        background: '#e8231a',
+        textColor: '#ffe9a0',
       },
     );
     const unusedBone = stage.bone(HIDDEN_PLACE);
@@ -234,8 +234,8 @@ export const samokScene = {
       x: 4.6,
       z: -0.4,
       a: -70,
-      f: 1,
-      h: 1.58,
+      isFemale: 1,
+      height: 1.58,
       top: '#4a3a5a',
       coat: 1,
       skirt: 1,
@@ -243,9 +243,9 @@ export const samokScene = {
       hatc: '#f2ece0',
       hair: '#dddddd',
       fat: 0.7,
-      gR: 1,
+      rightHandPose: 1,
     });
-    handPoses.inH(stage, granny, 0, {}, (painter) => {
+    handPoses.attachToHand(stage, granny, 0, {}, (painter) => {
       addTubePath(
         painter,
         [
@@ -308,7 +308,7 @@ export const samokScene = {
             y: 0.1 * Math.sin(tilt * DEGREE) * 0.8,
             z: 0.5 + 0.06 * Math.sin(i * 3),
             a: 0,
-            rz: -tilt,
+            roll: -tilt,
           });
           if (i == 10) {
             const isBlinkOn = clock < 13.6 ? clock % 0.8 < 0.45 : clock % 1.6 < 0.5;
@@ -318,7 +318,7 @@ export const samokScene = {
                     x: rowX(i),
                     y: 0.08 * Math.sin(tilt * DEGREE),
                     z: 0.5 + 0.06 * Math.sin(i * 3),
-                    rz: -tilt,
+                    roll: -tilt,
                   }
                 : HIDDEN_PLACE,
             );
@@ -329,7 +329,7 @@ export const samokScene = {
           const scooterIndex = clampUnit(Math.round(((time - 0.4 - 14) * 0.8 - 4.4 + 3.6) / 0.66), 0, 10);
           const tilt = dominoRow[scooterIndex].r || 0;
           const reachStart = 14 + (rowX(scooterIndex) + 4.4) / 0.8;
-          const handleDistance = vectorLength(rowX(scooterIndex) + Math.sin(tilt * DEGREE) * 1.08 - man.x, 0.92 - man.z) / man.h;
+          const handleDistance = vectorLength(rowX(scooterIndex) + Math.sin(tilt * DEGREE) * 1.08 - man.x, 0.92 - man.z) / man.heightScale;
           const reachWeight =
             rampUpDown(time, reachStart + 0.05, reachStart + 0.25, reachStart + 0.6, reachStart + 0.8) *
             (1 - smoothStepPose(handleDistance, 0.76, 0.92));
@@ -342,10 +342,10 @@ export const samokScene = {
             0.92,
           ];
           return {
-            iR: handPoses.to(man, handlePoint(0.17), [0.1, -0.35, 1], [0, -1, -0.35], [-0.7, -0.6, -0.3], {
+            rightGrip: handPoses.to(man, handlePoint(0.17), [0.1, -0.35, 1], [0, -1, -0.35], [-0.7, -0.6, -0.3], {
               w: reachWeight,
             }),
-            iL: handPoses.to(man, handlePoint(-0.17), [-0.1, -0.35, 1], [0, -1, -0.35], [0.7, -0.6, -0.3], {
+            leftGrip: handPoses.to(man, handlePoint(-0.17), [-0.1, -0.35, 1], [0, -1, -0.35], [0.7, -0.6, -0.3], {
               w: reachWeight,
             }),
           };
@@ -355,11 +355,11 @@ export const samokScene = {
             ? clock < 24
               ? {
                   ...makeWalkPose(courierX / 1.2, 0.7),
-                  tor: [14 + 16 * Math.abs(Math.sin(courierX * 4.7)), 0, 0],
-                  aL: [60 + 30 * Math.sin(courierX * 9), 4, 0],
-                  aR: [60 + 30 * Math.sin(courierX * 9), 4, 0],
-                  eL: 20,
-                  eR: 20,
+                  torso: [14 + 16 * Math.abs(Math.sin(courierX * 4.7)), 0, 0],
+                  leftArm: [60 + 30 * Math.sin(courierX * 9), 4, 0],
+                  rightArm: [60 + 30 * Math.sin(courierX * 9), 4, 0],
+                  leftElbow: 20,
+                  rightElbow: 20,
                   ...makeRaiseGrips(clock, courier),
                 }
               : makeWalkPose(courierX / 1.5, 1)
@@ -372,13 +372,13 @@ export const samokScene = {
         const holdCandlePose = {
           ...namedPoses.relax,
           head: [22, 0, 0],
-          tor: [10, 0, 0],
-          iR: handPoses.grip(0, [-0.03, 1.24, 0.33], [0, 1, 0.05], [0.8, 0, -0.6], [-0.7, -1, -0.2]),
-          iL: {
-            g: [0.05, 1.15, 0.315],
-            f: [-0.85, 0.35, 0.2],
-            n: [-0.1, 0.6, -0.75],
-            e: [0.7, -1, -0.2],
+          torso: [10, 0, 0],
+          rightGrip: handPoses.grip(0, [-0.03, 1.24, 0.33], [0, 1, 0.05], [0.8, 0, -0.6], [-0.7, -1, -0.2]),
+          leftGrip: {
+            handPoint: [0.05, 1.15, 0.315],
+            fingerDirection: [-0.85, 0.35, 0.2],
+            palmNormal: [-0.1, 0.6, -0.75],
+            elbowDirection: [0.7, -1, -0.2],
           },
         };
         granny.at(4.6, -0.4, -70).pose(
@@ -387,8 +387,8 @@ export const samokScene = {
             {
               ...holdCandlePose,
               head: [0, 0, 0],
-              tor: [-8, 0, 0],
-              iL: handPoses.L(handPoses.CHEEK),
+              torso: [-8, 0, 0],
+              leftGrip: handPoses.toLeftHand(handPoses.handOnCheek),
             },
             startle,
           ),

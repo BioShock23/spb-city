@@ -9,8 +9,19 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
       rings.push([
-        builder.v(x + cosA * bottomRadius, z, -(y + sinA * bottomRadius), material, cosA, 0.05, -sinA, ...color, (i / sides) * 4, 0),
-        builder.v(
+        builder.addVertex(
+          x + cosA * bottomRadius,
+          z,
+          -(y + sinA * bottomRadius),
+          material,
+          cosA,
+          0.05,
+          -sinA,
+          ...color,
+          (i / sides) * 4,
+          0,
+        ),
+        builder.addVertex(
           x + cosA * topRadius,
           z + height,
           -(y + sinA * topRadius),
@@ -28,13 +39,22 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       builder.quad(rings[i][0], rings[i + 1][0], rings[i + 1][1], rings[i][1]);
     }
     if (hasCap && topRadius > 0.02) {
-      const capCenter = builder.v(x, z + height, -y, material, 0, 1, 0, ...color);
+      const capCenter = builder.addVertex(x, z + height, -y, material, 0, 1, 0, ...color);
       for (let i = 0; i < sides; i++) {
         const capRim = (k) => {
           const angle = (k / sides) * 2 * Math.PI;
-          return builder.v(x + Math.cos(angle) * topRadius, z + height, -(y + Math.sin(angle) * topRadius), material, 0, 1, 0, ...color);
+          return builder.addVertex(
+            x + Math.cos(angle) * topRadius,
+            z + height,
+            -(y + Math.sin(angle) * topRadius),
+            material,
+            0,
+            1,
+            0,
+            ...color,
+          );
         };
-        builder.I.push(capCenter, capRim(i), capRim(i + 1));
+        builder.indices.push(capCenter, capRim(i), capRim(i + 1));
       }
     }
   };
@@ -47,7 +67,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       const centerX = x + normalX * depthOffset;
       const centerY = y + normalY * depthOffset;
       const panelVertex = (along, z) =>
-        builder.v(
+        builder.addVertex(
           centerX + cosYaw * along * face,
           z,
           -(centerY + sinYaw * along * face),
@@ -75,19 +95,19 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
     const centerX = x + normalX * depthOffset;
     const centerY = y + normalY * depthOffset;
     const discVertex = (along, up) =>
-      builder.v(centerX + cosYaw * along, z + up, -(centerY + sinYaw * along), 9, normalX, 0, -normalY, ...color);
+      builder.addVertex(centerX + cosYaw * along, z + up, -(centerY + sinYaw * along), 9, normalX, 0, -normalY, ...color);
     const centerVertex = discVertex(0, 0);
     const rim = [];
     for (let i = 0; i < segments; i++) {
       rim.push(discVertex(Math.cos((i / segments) * 2 * Math.PI) * radius, Math.sin((i / segments) * 2 * Math.PI) * radius));
     }
     for (let i = 0; i < segments; i++) {
-      builder.I.push(centerVertex, rim[i], rim[(i + 1) % segments]);
+      builder.indices.push(centerVertex, rim[i], rim[(i + 1) % segments]);
     }
   };
   const poleColor = [92, 96, 98];
   const kit = {
-    urn(x, y, z, yaw, seed) {
+    litterBin(x, y, z, yaw, seed) {
       const urnColor = seed < 0.5 ? [44, 48, 48] : [84, 88, 86];
       addCylinder(x, y, z, 0.17, 0.24, 0.72, 7, urnColor, 9, 0);
       addCylinder(
@@ -115,7 +135,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
           const offsetAlong = (-(toUp - fromUp) / strokeLength) * 0.03;
           const offsetUp = ((toAlong - fromAlong) / strokeLength) * 0.03;
           const strokeVertex = (along, up) =>
-            builder.v(
+            builder.addVertex(
               x + cosYaw * along + sinYaw * 0.08,
               signZ + up,
               -(y + sinYaw * along - cosYaw * 0.08),
@@ -155,7 +175,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         addPanel(x, y, yaw, 0.3, signZ - 0.56, signZ - 0.35, 0.04, [232, 234, 232]);
       }
     },
-    adv(x, y, z, yaw, seed) {
+    advertColumn(x, y, z, yaw, seed) {
       addCylinder(x, y, z, 0.82, 0.82, 0.35, 12, [70, 74, 72]);
       addCylinder(x, y, z + 0.35, 0.72, 0.72, 2.35, 12, [(seed * 255) | 0, ((seed * 907) % 255) | 0, ((seed * 3301) % 255) | 0], 33, 0);
       addCylinder(x, y, z + 2.7, 0.86, 0.86, 0.16, 12, [48, 56, 52]);
@@ -222,7 +242,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
         }
       }
     },
-    met(x, y, z, yaw, seed) {
+    parkingMeter(x, y, z, yaw, seed) {
       addBox(builder, x, y, z, yaw, 0.17, 0.14, 1.55, [40, 58, 96]);
       addPanel(x, y, yaw, 0.13, z + 0.95, z + 1.4, 0.16, [196, 204, 210]);
       addBox(builder, x, y, z + 1.55, yaw, 0.03, 0.03, 0.5, poleColor);
@@ -360,7 +380,7 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       const sliceCount = 6;
       const snowColor = [176 + seed * 30, 182 + seed * 28, 190 + seed * 30];
       const snowVertex = (along, across, up) =>
-        snowBuilder.v(
+        snowBuilder.addVertex(
           x + cosYaw * along - sinYaw * across,
           z + up,
           -(y + sinYaw * along + cosYaw * across),
@@ -390,8 +410,8 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
       }
     },
   };
-  kit.p = {
-    cyl: addCylinder,
+  kit.primitives = {
+    addCylinder,
     pan: addPanel,
     disc: addDisc,
   };
@@ -400,26 +420,26 @@ export const createStreetKit = (builder, addBox, snowBuilder) => {
 
 /** расставляет уличную мелочь вдоль тротуаров плитки */
 export function scatterStreetClutter({
-  RR: roads,
+  roads,
   parkOf: isParkingStreet,
   hash,
-  ox: originX,
-  oy: originY,
-  TILE: tileSize,
+  originX,
+  originY,
+  tileSize,
   ok: claimSpot,
-  K: kit,
+  propKit: kit,
   road: isOnRoad,
 }) {
   for (const road of roads) {
-    if (road.c < 1 || road.c > 4 || road.br || road.z || road.w < 5 || !road.nm) {
+    if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 5 || !road.nameIndex) {
       continue;
     }
-    const path = road.p;
+    const path = road.points;
     const isCentral = vectorLength(originX + 250, originY + 250) < 5400;
-    const isMainRoad = road.c < 3;
+    const isMainRoad = road.roadClass < 3;
     const hasPaidParking = isParkingStreet(road);
     for (const side of [1, -1]) {
-      let along = 6 + hash(road.i, side + 40) * 18;
+      let along = 6 + hash(road.index, side + 40) * 18;
       for (let i = 0; i < path.length - 2; i += 2) {
         const edgeX = path[i + 2] - path[i];
         const edgeY = path[i + 3] - path[i + 1];
@@ -433,8 +453,8 @@ export function scatterStreetClutter({
         const normalY = dirX * side;
         const yaw = Math.atan2(dirY * side, dirX * side);
         for (; along < segmentLength; along += isCentral ? 15.5 : 24) {
-          const kindRoll = hash(road.i * 31 + i, along * 7 + side);
-          const seed = hash(road.i * 17 + i, along * 5 + side + 9);
+          const kindRoll = hash(road.index * 31 + i, along * 7 + side);
+          const seed = hash(road.index * 17 + i, along * 5 + side + 9);
           const x = path[i] + dirX * along;
           const y = path[i + 1] + dirY * along;
           if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
@@ -452,7 +472,7 @@ export function scatterStreetClutter({
           let spot;
           if (kindRoll < 0.26) {
             if ((spot = claimAt(0.75, 0.3))) {
-              kit.urn(...spot, yaw, seed);
+              kit.litterBin(...spot, yaw, seed);
             }
           } else if (kindRoll < 0.42) {
             if ((spot = claimAt(0.55, 0.3))) {
@@ -460,7 +480,7 @@ export function scatterStreetClutter({
             }
           } else if (kindRoll < 0.47 && isMainRoad && isCentral) {
             if ((spot = claimAt(1.5, 1.1))) {
-              kit.adv(...spot, yaw, seed);
+              kit.advertColumn(...spot, yaw, seed);
             }
           } else if (kindRoll < 0.53 && isMainRoad) {
             if ((spot = claimAt(1.1, 0.9))) {
@@ -472,7 +492,7 @@ export function scatterStreetClutter({
             }
           } else if (kindRoll < 0.65 && isCentral && hasPaidParking) {
             if ((spot = claimAt(0.7, 0.35))) {
-              kit.met(...spot, yaw, seed);
+              kit.parkingMeter(...spot, yaw, seed);
             }
           } else if (kindRoll < 0.7 && isCentral && (spot = claimAt(1, 1.2))) {
             kit.kick(...spot, yaw, seed);

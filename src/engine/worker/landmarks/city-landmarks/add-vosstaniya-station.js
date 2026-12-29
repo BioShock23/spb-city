@@ -12,12 +12,12 @@ export function addVosstaniyaStation(mesh) {
   const centerX = 2490.8;
   const centerY = -830.8;
   const facadeStyle = {
-    H: 9.2,
-    D: 0.35,
-    c: facadeCream,
+    wallHeight: 9.2,
+    depth: 0.35,
+    wallColor: facadeCream,
     w: facadeCream,
-    fl: [],
-    soc: [0.9, [150, 138, 120]],
+    floorRows: [],
+    plinth: [0.9, [150, 138, 120]],
     belt: [
       [7.3, 0.3, 0.15],
       [8.1, 0.35, 0.5],
@@ -73,8 +73,8 @@ export function addVosstaniyaStation(mesh) {
         if (i < bayCount) {
           addWindow(mesh, x + bayWidth / 2, 1.1, 1.9, 3.7, 0.35, {
             r: 0.95,
-            k: facadeCream,
-            f: 0.26,
+            frameColor: facadeCream,
+            frameWidth: 0.26,
             uv: [2, 4],
           });
         }
@@ -97,8 +97,8 @@ export function addVosstaniyaStation(mesh) {
       addFlatPolygon(mesh, archOutline(doorX, 0.12, 1.7, 4.6, 0.85), faceDistance + 0.34, [104, 70, 44]);
       addWindow(mesh, doorX, 2.7, 1.3, 1.8, faceDistance + 0.32, {
         r: 0.65,
-        k: facadeCream,
-        f: 0.1,
+        frameColor: facadeCream,
+        frameWidth: 0.1,
         uv: [2, 2],
       });
     }
@@ -122,7 +122,7 @@ export function addVosstaniyaStation(mesh) {
       3,
       roofGrey,
       {
-        n: 24,
+        segments: 24,
       },
     );
   for (const [x, y] of [
@@ -147,7 +147,7 @@ export function addVosstaniyaStation(mesh) {
       15,
       facadeCream,
       {
-        n: 32,
+        segments: 32,
       },
     )
     .lathe(
@@ -161,7 +161,7 @@ export function addVosstaniyaStation(mesh) {
       15,
       facadeCream,
       {
-        n: 32,
+        segments: 32,
       },
     );
   for (let i = 0; i < 20; i++) {
@@ -180,8 +180,8 @@ export function addVosstaniyaStation(mesh) {
         18,
         [70, 84, 92],
         {
-          n: 2,
-          a0: windowAngle - 0.07,
+          segments: 2,
+          startAngle: windowAngle - 0.07,
           arc: 0.14,
         },
       );
@@ -216,7 +216,7 @@ export function addVosstaniyaStation(mesh) {
       15,
       facadeCream,
       {
-        n: 32,
+        segments: 32,
       },
     )
     .lathe(
@@ -232,7 +232,7 @@ export function addVosstaniyaStation(mesh) {
       15,
       facadeCream,
       {
-        n: 14,
+        segments: 14,
       },
     )
     .lathe(
@@ -248,7 +248,7 @@ export function addVosstaniyaStation(mesh) {
       17,
       [176, 180, 182],
       {
-        n: 8,
+        segments: 8,
       },
     );
   return mesh;

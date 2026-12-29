@@ -2,7 +2,7 @@ import { clamp } from '../../../shared/math/scalar.js';
 
 /** брызги катера: прыжок с волны, удар днищем, столкновение, вода из-под бортов */
 export function createBoatSpray({ context, boatState, hull, probeWasWet }) {
-  const { pl: player, SN: sound, fx: particles, wl: getWaterLevel } = context;
+  const { player, citySound: sound, particles, waterLevel: getWaterLevel } = context;
   const splashJump = (jumpVelocity) => {
     const { sinH, cosH } = hull;
     particles.splash(player.x + sinH * 2.4, getWaterLevel() + 0.1, -(player.y + cosH * 2.4), 0.35 + jumpVelocity * 0.1);
@@ -45,9 +45,10 @@ export function createBoatSpray({ context, boatState, hull, probeWasWet }) {
   };
   const sprayFromSides = (dt) => {
     const { sinH, cosH, speed, absSpeed, planing, turnRate } = hull;
-    boatState.sp = (boatState.sp || 0) + dt * (absSpeed > 3 && probeWasWet[2] + probeWasWet[3] ? (absSpeed - 2) * 5.5 : 0);
-    for (; boatState.sp > 1;) {
-      boatState.sp--;
+    boatState.pendingSpray =
+      (boatState.pendingSpray || 0) + dt * (absSpeed > 3 && probeWasWet[2] + probeWasWet[3] ? (absSpeed - 2) * 5.5 : 0);
+    for (; boatState.pendingSpray > 1;) {
+      boatState.pendingSpray--;
       const side = Math.random() < 0.5 + clamp(turnRate * 0.35, -0.3, 0.3) ? 1 : -1;
       const along = 1.9 - Math.random() * 1.3 + planing * -1;
       particles.emit(

@@ -25,7 +25,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 /** сценка «Выбивание ковра»: пыль переносит цвет на выбивальщика */
 export const carpetBeatingGag = {
   id: 'kover',
-  t: 'Выбивание ковра',
+  title: 'Выбивание ковра',
   words: 'ковёр пыль выбивалка бельё соседка двор',
   x: -3027,
   y: -7912,
@@ -33,7 +33,7 @@ export const carpetBeatingGag = {
   clear: 9,
   near: 26,
   r: 28,
-  cam: [0.2, 7.4, 0.7, 0, 2],
+  cameraView: [0.2, 7.4, 0.7, 0, 2],
   note: 'Пыль в ковре старше хозяина. Зато теперь весь двор знает, какого он цвета',
   build(stage) {
     const railGrey = linearColor('#6f7a80', 0.1);
@@ -74,8 +74,8 @@ export const carpetBeatingGag = {
         ctx.fill();
       }
     };
-    const cleanCarpetTexture = stage.tex(300, 230, paintCarpet);
-    const dustyCarpetTexture = stage.tex(300, 230, (ctx, canvasWidth, canvasHeight) => {
+    const cleanCarpetTexture = stage.paintTexture(300, 230, paintCarpet);
+    const dustyCarpetTexture = stage.paintTexture(300, 230, (ctx, canvasWidth, canvasHeight) => {
       ctx.save();
       paintCarpet(ctx, canvasWidth, canvasHeight);
       ctx.restore();
@@ -144,19 +144,19 @@ export const carpetBeatingGag = {
         pants: pantsColor,
         skin: skinColor,
         hair: hairColor,
-        gR: 1,
+        rightHandPose: 1,
         shoes: topColor == pantsColor ? topColor : '#d8a23a',
         sleeve: 0,
         fat: 0.5,
-        h: 1.78,
+        height: 1.78,
         solid: false,
       });
     const freshBeater = makeBeaterMan('#eceae4', '#2b4a7a', '#d8a888', '#3a2a1e');
     const dustyBeater = makeBeaterMan('#c9bd9c', '#b8ab8a', '#d8ccaa', '#c9bd9c');
     const laundryWoman = stage.man({
-      gR: 0,
-      f: 1,
-      h: 1.64,
+      rightHandPose: 0,
+      isFemale: 1,
+      height: 1.64,
       top: '#3a8f8a',
       skirt: 1,
       skirtc: '#f2be2c',
@@ -165,7 +165,7 @@ export const carpetBeatingGag = {
     });
     const carpetBeater = createPropBone(stage, (painter) => {
       const wickerColor = linearColor('#c9983a');
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -206,7 +206,7 @@ export const carpetBeatingGag = {
     );
     const itsRedBubble = createThoughtSign(stage, 'О! Он красный', 2.3);
     const laundryBasin = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -235,10 +235,10 @@ export const carpetBeatingGag = {
     const windupGrip = handPoses.grip(0, [-0.36, 1.62, 0], [-0.1, 0.75, -0.65], [0.9, 0.1, 0.3], [-1, -0.2, 0.2]);
     const loweredGrip = handPoses.grip(0, [-0.25, 0.86, 0.08], [0.05, -0.25, 0.95], [1, 0, 0]);
     const basinGrip = {
-      g: [-0.25, 1.16, 0.34],
-      f: [0.32, 0.1, 1],
-      n: [0.9, 0.45, 0],
-      e: [-0.6, -1, -0.3],
+      handPoint: [-0.25, 1.16, 0.34],
+      fingerDirection: [0.32, 0.1, 1],
+      palmNormal: [0.9, 0.45, 0],
+      elbowDirection: [-0.6, -1, -0.3],
     };
     return {
       tick(time) {
@@ -268,30 +268,30 @@ export const carpetBeatingGag = {
               ? blendPoses(
                   {
                     ...relaxPose,
-                    iR: strikeGrip,
-                    tor: [14, 26, 0],
+                    rightGrip: strikeGrip,
+                    torso: [14, 26, 0],
                   },
                   {
                     ...relaxPose,
-                    iR: windupGrip,
-                    tor: [-8, -24, 0],
+                    rightGrip: windupGrip,
+                    torso: [-8, -24, 0],
                   },
                   clock < 2.4 ? 0 : windup,
                 )
               : clock < 16
                 ? {
                     ...relaxPose,
-                    tor: [30 * getShowWindow(clock, 11.4, 13) * Math.abs(Math.sin(clock * 7)), 0, 0],
-                    iL: mirrorGrip({
-                      ...handPoses.HEART,
-                      g: [0, 1.26 + 0.1 * Math.sin(clock * 14), 0.165],
+                    torso: [30 * getShowWindow(clock, 11.4, 13) * Math.abs(Math.sin(clock * 7)), 0, 0],
+                    leftGrip: mirrorGrip({
+                      ...handPoses.handOnHeart,
+                      handPoint: [0, 1.26 + 0.1 * Math.sin(clock * 14), 0.165],
                       w: getShowWindow(clock, 11.4, 13),
                     }),
-                    iR: loweredGrip,
+                    rightGrip: loweredGrip,
                   }
                 : {
                     ...relaxPose,
-                    iR: loweredGrip,
+                    rightGrip: loweredGrip,
                     head: [0, 0, 0],
                   },
           );
@@ -307,7 +307,7 @@ export const carpetBeatingGag = {
             ],
             relaxPose,
             {
-              amp: 1.5,
+              strideAmount: 1.5,
             },
           );
         }
@@ -339,16 +339,16 @@ export const carpetBeatingGag = {
             : clock < 21
               ? {
                   ...relaxPose,
-                  iL: mirrorGrip(handPoses.HIP),
-                  iR: {
-                    ...handPoses.FIST,
-                    g: [-0.36, 1.72 + 0.07 * Math.sin(clock * 9), 0.18 + 0.06 * Math.sin(clock * 9)],
+                  leftGrip: mirrorGrip(handPoses.handOnHip),
+                  rightGrip: {
+                    ...handPoses.raisedFist,
+                    handPoint: [-0.36, 1.72 + 0.07 * Math.sin(clock * 9), 0.18 + 0.06 * Math.sin(clock * 9)],
                   },
                   head: [-8, 0, 0],
                 }
               : relaxPose,
           {
-            amp: clock > 20 ? 1.5 : 1,
+            strideAmount: clock > 20 ? 1.5 : 1,
             carry:
               clock < 16
                 ? {
@@ -358,7 +358,7 @@ export const carpetBeatingGag = {
                 : clock < 25
                   ? {
                       ...relaxPose,
-                      iR: handPoses.grip(
+                      rightGrip: handPoses.grip(
                         0,
                         [-0.36, 1.66 + 0.06 * Math.sin(clock * 14), 0.14],
                         [-0.05, 0.9, 0.2 + 0.4 * Math.sin(clock * 14)],

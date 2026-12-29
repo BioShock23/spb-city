@@ -17,8 +17,8 @@ function addCapVisor(builder, y, visorLength, halfAngle, colorSlot, material, th
     }
   }
   builder.skin(rings, colorSlot, material, headBone, {
-    c0: 1,
-    c1: 1,
+    capStart: 1,
+    capEnd: 1,
   });
 }
 
@@ -30,31 +30,31 @@ export function addHat(builder, person, isLowDetail, face) {
   const hatSlot = bodyColorSlot.hat;
   if (hatKind == 'beanie' || hatKind == 'pom') {
     addHairShell(builder, face, hatSlot, bodyMaterial.knit, {
-      n: sides,
+      sides,
       r: rows,
       top: 1.838,
-      yh: makeProfile([
+      hairlineAt: makeProfile([
         [0, 1.742],
         [60, 1.735],
         [85, 1.7],
         [120, 1.69],
         [180, 1.675],
       ]),
-      th: (degrees, t, angle) => 0.012 + (t < 0.5 ? 0.006 : 0),
+      thicknessAt: (degrees, t, angle) => 0.012 + (t < 0.5 ? 0.006 : 0),
     });
     if (!isLowDetail) {
       addHairShell(builder, face, hatSlot, bodyMaterial.knit, {
-        n: sides,
+        sides,
         r: 2,
         top: 1.775,
-        yh: makeProfile([
+        hairlineAt: makeProfile([
           [0, 1.738],
           [60, 1.731],
           [85, 1.695],
           [120, 1.685],
           [180, 1.67],
         ]),
-        th: (degrees, t) => (t < 0.1 ? 0.012 : 0.019),
+        thicknessAt: (degrees, t) => (t < 0.1 ? 0.012 : 0.019),
       });
     }
     if (hatKind == 'pom') {
@@ -74,15 +74,15 @@ export function addHat(builder, person, isLowDetail, face) {
     }
   } else if (hatKind == 'cap') {
     addHairShell(builder, face, hatSlot, bodyMaterial.plain, {
-      n: sides,
+      sides,
       r: rows,
       top: 1.834,
-      yh: makeProfile([
+      hairlineAt: makeProfile([
         [0, 1.752],
         [90, 1.74],
         [180, 1.72],
       ]),
-      th: (degrees, t) => 0.01 + 0.004 * Math.sin(t * Math.PI),
+      thicknessAt: (degrees, t) => 0.01 + 0.004 * Math.sin(t * Math.PI),
     });
     addCapVisor(builder, 1.752, 0.075, 1.15, hatSlot, bodyMaterial.plain);
   } else if (hatKind == 'kepka') {
@@ -99,23 +99,23 @@ export function addHat(builder, person, isLowDetail, face) {
       bodyMaterial.coat,
       headBone,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
     addCapVisor(builder, 1.752, 0.052, 1, hatSlot, bodyMaterial.coat, 0.012, 0.076);
   } else if (hatKind == 'ushanka') {
     addHairShell(builder, face, hatSlot, bodyMaterial.leather, {
-      n: sides,
+      sides,
       r: rows,
       top: 1.858,
-      yh: () => 1.75,
-      th: (degrees, t) => 0.02 + 0.006 * Math.sin(t * Math.PI),
+      hairlineAt: () => 1.75,
+      thicknessAt: (degrees, t) => 0.02 + 0.006 * Math.sin(t * Math.PI),
     });
-    addHairShell(builder, face, bodyColorSlot.acc, bodyMaterial.fur, {
-      n: sides,
+    addHairShell(builder, face, bodyColorSlot.accessory, bodyMaterial.fur, {
+      sides,
       r: 3,
       top: 1.8,
-      yh: makeProfile([
+      hairlineAt: makeProfile([
         [0, 1.745],
         [55, 1.74],
         [72, 1.64],
@@ -123,15 +123,15 @@ export function addHat(builder, person, isLowDetail, face) {
         [135, 1.68],
         [180, 1.68],
       ]),
-      th: (degrees, t) => 0.024 + 0.006 * Math.sin(t * Math.PI),
+      thicknessAt: (degrees, t) => 0.024 + 0.006 * Math.sin(t * Math.PI),
     });
   } else if (hatKind == 'platok') {
     addHairShell(builder, face, hatSlot, bodyMaterial.silk, {
-      n: sides,
+      sides,
       r: isLowDetail ? 5 : 10,
       top: 1.832,
-      ah: isLowDetail ? 0 : (degrees, t, angle) => 0.82 + 0.18 * Math.sin(angle * 9 + t * 7),
-      yh: makeProfile([
+      shadeAt: isLowDetail ? 0 : (degrees, t, angle) => 0.82 + 0.18 * Math.sin(angle * 9 + t * 7),
+      hairlineAt: makeProfile([
         [0, 1.776],
         [22, 1.768],
         [40, 1.722],
@@ -141,8 +141,8 @@ export function addHat(builder, person, isLowDetail, face) {
         [120, 1.45],
         [180, 1.4],
       ]),
-      th: (degrees, t, angle) => 0.013 + (isLowDetail ? 0 : 0.003 * Math.sin(angle * 9 + t * 7) * t),
-      fl: (point, y, angle, degrees) => {
+      thicknessAt: (degrees, t, angle) => 0.013 + (isLowDetail ? 0 : 0.003 * Math.sin(angle * 9 + t * 7) * t),
+      reshape: (point, y, angle, degrees) => {
         const fallBlend = smoothStep(1.62, 1.46, y);
         const cosAngle = Math.cos(angle);
         const sinAngle = Math.sin(angle);
@@ -181,7 +181,7 @@ export function addHat(builder, person, isLowDetail, face) {
           bodyMaterial.silk,
           torsoBone,
           {
-            c1: 1,
+            capEnd: 1,
           },
         );
       }
@@ -189,18 +189,18 @@ export function addHat(builder, person, isLowDetail, face) {
   } else if (hatKind == 'hood') {
     if (!isLowDetail) {
       addHairShell(builder, face, bodyColorSlot.hair, bodyMaterial.hair, {
-        n: 18,
+        sides: 18,
         r: 4,
         top: 1.823,
-        yh: (degrees, angle) => shortHairlineHeight(degrees) - 0.004 + 0.005 * Math.sin(angle * 19),
-        th: (degrees, t) => 0.007 * (1 - t * 0.5),
+        hairlineAt: (degrees, angle) => shortHairlineHeight(degrees) - 0.004 + 0.005 * Math.sin(angle * 19),
+        thicknessAt: (degrees, t) => 0.007 * (1 - t * 0.5),
       });
     }
     addHairShell(builder, face, person.hatc ? hatSlot : bodyColorSlot.top, bodyMaterial.tee, {
-      n: sides,
+      sides,
       r: isLowDetail ? 5 : 9,
       top: 1.852,
-      yh: makeProfile([
+      hairlineAt: makeProfile([
         [0, 1.8],
         [24, 1.79],
         [40, 1.74],
@@ -209,8 +209,8 @@ export function addHat(builder, person, isLowDetail, face) {
         [76, 1.52],
         [180, 1.44],
       ]),
-      th: (degrees, t, angle) => 0.025 + 0.008 * (t > 0.9 ? 1 : 0) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 5 + t * 8) * t),
-      fl: (point, y, angle, degrees) => {
+      thicknessAt: (degrees, t, angle) => 0.025 + 0.008 * (t > 0.9 ? 1 : 0) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 5 + t * 8) * t),
+      reshape: (point, y, angle, degrees) => {
         const fallBlend = smoothStep(1.64, 1.47, y);
         const cosAngle = Math.cos(angle);
         const sinAngle = Math.sin(angle);
@@ -234,7 +234,7 @@ export function addHat(builder, person, isLowDetail, face) {
       bodyMaterial.coat,
       headBone,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
   } else if (hatKind == 'panama') {
@@ -250,7 +250,7 @@ export function addHat(builder, person, isLowDetail, face) {
       bodyMaterial.plain,
       headBone,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
   } else if (hatKind == 'brim') {
@@ -267,12 +267,12 @@ export function addHat(builder, person, isLowDetail, face) {
       bodyMaterial.coat,
       headBone,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
     builder.skin(
       [makeSuperellipseRing(1.768, 0, 0, 0.085, 0.103, sides), makeSuperellipseRing(1.788, 0, 0, 0.084, 0.102, sides)],
-      bodyColorSlot.acc,
+      bodyColorSlot.accessory,
       bodyMaterial.silk,
       headBone,
     );
@@ -289,7 +289,7 @@ export function addHat(builder, person, isLowDetail, face) {
       bodyMaterial.coat,
       headBone,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
     builder.skin(
@@ -314,20 +314,20 @@ export function addHat(builder, person, isLowDetail, face) {
       bodyMaterial.plain,
       headBone,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
   } else if (hatKind == 'helmet') {
     addHairShell(builder, face, hatSlot, bodyMaterial.gloss, {
-      n: sides,
+      sides,
       r: rows,
       top: 1.86,
-      yh: makeProfile([
+      hairlineAt: makeProfile([
         [0, 1.765],
         [90, 1.72],
         [180, 1.71],
       ]),
-      th: () => 0.022,
+      thicknessAt: () => 0.022,
     });
   }
 }

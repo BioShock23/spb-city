@@ -6,12 +6,12 @@ export const nodeKey = (x, y) => Math.round(x * 4) * 200003 + Math.round(y * 4);
 export function createRoadNodes(nodeIndex) {
   const nodes = new Map();
   const roadEdges = (road) => {
-    if (road.ed) {
-      return road.ed;
+    if (road.edges) {
+      return road.edges;
     }
-    const pts = road.p;
+    const pts = road.points;
     const pointCount = pts.length / 2;
-    const edges = (road.ed = []);
+    const edges = (road.edges = []);
     let startIndex = 0;
     let edgeLength = 0;
     for (let i = 1; i < pointCount; i++) {
@@ -38,7 +38,7 @@ export function createRoadNodes(nodeIndex) {
     let node = nodes.get(key);
     if (!node) {
       node = {
-        k: key,
+        key,
         x,
         y,
         out: null,
@@ -48,33 +48,33 @@ export function createRoadNodes(nodeIndex) {
     return node;
   };
   const nodeStubs = (node) => {
-    if (node.st) {
-      return node.st;
+    if (node.stubs) {
+      return node.stubs;
     }
-    const stubs = (node.st = []);
+    const stubs = (node.stubs = []);
     const seen = new Set();
-    for (const [road, pointIndex] of nodeIndex.get(node.k) || []) {
-      if (!(road.c > 4 || road.p.length < 4)) {
+    for (const [road, pointIndex] of nodeIndex.get(node.key) || []) {
+      if (!(road.roadClass > 4 || road.points.length < 4)) {
         for (const edge of roadEdges(road)) {
-          if (edge.a == pointIndex && !seen.has(edge.a + edge.r.i * 10000 + 0.1)) {
-            seen.add(edge.a + edge.r.i * 10000 + 0.1);
+          if (edge.a == pointIndex && !seen.has(edge.a + edge.r.index * 10000 + 0.1)) {
+            seen.add(edge.a + edge.r.index * 10000 + 0.1);
             stubs.push([edge, 1]);
           }
-          if (edge.b == pointIndex && !seen.has(edge.a + edge.r.i * 10000 + 0.2)) {
-            seen.add(edge.a + edge.r.i * 10000 + 0.2);
+          if (edge.b == pointIndex && !seen.has(edge.a + edge.r.index * 10000 + 0.2)) {
+            seen.add(edge.a + edge.r.index * 10000 + 0.2);
             stubs.push([edge, -1]);
           }
         }
       }
     }
-    node.deg = stubs.length;
+    node.degree = stubs.length;
     return stubs;
   };
 
   const clearJunctions = () => {
     for (const node of nodes.values()) {
-      if (node.cl) {
-        node.cl.in.clear();
+      if (node.cluster) {
+        node.cluster.in.clear();
       }
     }
   };

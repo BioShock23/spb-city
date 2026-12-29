@@ -9,9 +9,12 @@ const STANDING = 0.5;
 const FAR = 60;
 
 const motionOf = (car) => {
-  const pace = Math.hypot(car.v, car.vl);
+  const pace = Math.hypot(car.speed, car.sideSpeed);
   const nose = [Math.sin(car.a), Math.cos(car.a)];
-  const course = pace > STANDING ? [(nose[0] * car.v + nose[1] * car.vl) / pace, (nose[1] * car.v - nose[0] * car.vl) / pace] : nose;
+  const course =
+    pace > STANDING
+      ? [(nose[0] * car.speed + nose[1] * car.sideSpeed) / pace, (nose[1] * car.speed - nose[0] * car.sideSpeed) / pace]
+      : nose;
   return { pace, nose, course };
 };
 
@@ -30,7 +33,7 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
   const stop = (man) => {
     const dodge = dodging.get(man);
     if (!dodge) return;
-    if (man.pk && dodge.walk && !running.has(man)) man.pk.wk = dodge.walk;
+    if (man.appearance && dodge.walk && !running.has(man)) man.appearance.walkClip = dodge.walk;
     dodging.delete(man);
   };
 
@@ -50,12 +53,12 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
       since: now() + (isChild(man) ? 0 : 0.08 + Math.random() * 0.34),
       speed: 0,
       limit: 3.7 + Math.random() * 1.5,
-      walk: man.pk?.wk,
+      walk: man.appearance?.walkClip,
     });
   };
 
   const rest = (man, passing, time) => {
-    if (passing) man.act = { c: 'fear', e: time + 0.35, yaw: man.yaw };
+    if (passing) man.act = { clip: 'fear', endsAt: time + 0.35, yaw: man.yaw };
     else stop(man);
   };
 
@@ -72,9 +75,9 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
     const [dx, dy] = [cos * dodge.side, -sin * dodge.side];
     const yaw = Math.atan2(dx, dy);
     man.yaw = turnTowards(man.yaw || 0, yaw, Math.min(1, dt * 11));
-    man.act = { c: 'fear', e: time + 0.35, yaw };
-    man.lv = time + 1.5;
-    if (man.pk && !man.pk.busy && dodge.speed > 2) man.pk.wk = 'run';
+    man.act = { clip: 'fear', endsAt: time + 0.35, yaw };
+    man.lookAtPlayerUntil = time + 1.5;
+    if (man.appearance && !man.appearance.busy && dodge.speed > 2) man.appearance.walkClip = 'run';
     shift(man, dx * dodge.speed * dt, dy * dodge.speed * dt);
   };
 
@@ -105,12 +108,12 @@ export const createDodge = ({ game, now, crowd, car, fallen, running, dodging })
         for (const man of dodging.keys()) stop(man);
         return;
       }
-      const men = crowd().filter((man) => man.x !== undefined && !man.hid && !man.sit && !fallen.has(man));
-      const leaders = new Set(men.filter((man) => man.ld).map((man) => man.ld));
+      const men = crowd().filter((man) => man.x !== undefined && !man.isHidden && !man.sit && !fallen.has(man));
+      const leaders = new Set(men.filter((man) => man.leader).map((man) => man.leader));
       const present = new Set(men);
       for (const man of dodging.keys()) if (!present.has(man)) stop(man);
       const motion = motionOf(danger);
-      for (const man of men) if (!man.ld) react(man, danger, motion, leaders.has(man), dt);
+      for (const man of men) if (!man.leader) react(man, danger, motion, leaders.has(man), dt);
     },
   };
 };

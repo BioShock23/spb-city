@@ -20,7 +20,7 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const katspireScene = {
   id: 'katspire',
-  t: 'Кот поймал кораблик',
+  title: 'Кот поймал кораблик',
   words: 'адмиралтейство шпиль гигантский огромный рыжий кот золотой кораблик',
   x: -399,
   y: -176,
@@ -30,7 +30,7 @@ export const katspireScene = {
   near: 700,
   r: 230,
   size: 60,
-  sh: 2,
+  lastShadowCascade: 2,
   refl: 1,
   from: viewpointToward(-322, -94, -396, -176, 29),
   note: 'Кораблику на шпиле Адмиралтейства три века. Его чинили, золотили, снимали. Лапой пробуют впервые',
@@ -222,8 +222,8 @@ export const katspireScene = {
       );
       return {
         g: eyeSide,
-        e: eyeBone,
-        pu: pupilBone,
+        eyeBone,
+        pupilBone,
       };
     });
     const noseBone = addPaintedBone(scene, (noseBuilder) =>
@@ -266,7 +266,7 @@ export const katspireScene = {
         [0.6, 5, 1.75],
         [2.1, 3.7, 1.1],
       ]) {
-        shipBuilder.cyl(
+        shipBuilder.cylinder(
           mastX,
           0.4,
           0,
@@ -311,7 +311,7 @@ export const katspireScene = {
             [halfWidth, 0],
             [0, halfHeight],
           ].map(([cornerX, cornerY]) =>
-            sparklesBuilder.v(
+            sparklesBuilder.addVertex(
               [
                 Math.cos(sparkAngle) * sparkRadius - Math.sin(sparkAngle) * cornerX,
                 sparkHeight + cornerY,
@@ -321,14 +321,14 @@ export const katspireScene = {
               [1, 0.85, 0.4, 1.95],
             ),
           );
-          sparklesBuilder.i.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
+          sparklesBuilder.indices.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
         }
       }
     });
     const mineSign = createSpeechSign(scene, 'МОЁ', 9, 4);
     const snoreSigns = [0, 1, 2].map(() => {
       const snoreBone = scene.bone(HIDDEN_PLACE);
-      const snoreTexture = scene.tex(96, 96, (context, canvasSize) => {
+      const snoreTexture = scene.paintTexture(96, 96, (context, canvasSize) => {
         context.fillStyle = '#fff';
         context.font = '900 88px Arial';
         context.textAlign = 'center';
@@ -381,7 +381,7 @@ export const katspireScene = {
           y: 71.1,
           z: 0,
           a: shipSpin,
-          rz: 3 * Math.sin(shipSpin * DEGREE),
+          roll: 3 * Math.sin(shipSpin * DEGREE),
         });
         const spinShare = clampUnit((Math.abs(spinSpeed) - 60) / 200);
         sparklesBone.set(
@@ -401,15 +401,15 @@ export const katspireScene = {
           x: 0,
           y: 34 * (1 - chestScale),
           z: shake * 0.5,
-          s: [1, chestScale, 1 + 0.02 * breath],
-          rz: 0,
+          scale: [1, chestScale, 1 + 0.02 * breath],
+          roll: 0,
         });
         leftPaw.set({
           x: 7.2,
           y: 56.5,
           z: 3.4,
-          rz: -6,
-          rx: -4,
+          roll: -6,
+          pitch: -4,
           a: -22,
         });
         const pawAngle = lerp(8, lerp(-10, -78, swipe), 1 - sleepiness);
@@ -417,7 +417,7 @@ export const katspireScene = {
           x: 6.4,
           y: 59 + swipe * 1.5,
           z: -3.2,
-          rz: pawAngle + (sleepiness > 0.5 ? 0 : 4 * Math.sin(cycle * 2) * (1 - swipe)),
+          roll: pawAngle + (sleepiness > 0.5 ? 0 : 4 * Math.sin(cycle * 2) * (1 - swipe)),
           a: 18 * (1 - swipe) + 6,
         });
         const headY = 65.4 + 0.3 * breath - sleepiness * 4.2;
@@ -427,13 +427,13 @@ export const katspireScene = {
           x: headZ,
           y: headY,
           z: -sleepiness * 1.2,
-          rz: -headPitch,
-          rx: sleepiness * 20 + (cycle > 8.4 && cycle < 10 ? 16 * Math.sin((cycle - 8.4) * 3.9) : 0),
+          roll: -headPitch,
+          pitch: sleepiness * 20 + (cycle > 8.4 && cycle < 10 ? 16 * Math.sin((cycle - 8.4) * 3.9) : 0),
         });
         headBone.set(headMatrix);
         const eyeOpen = (1 - sleepiness) * (1 - yawn) * (fract(cycle * 0.31) > 0.95 ? 0.1 : 1);
         const pupilWidth = cycle > 1 && cycle < 8.4 ? 1.15 : 0.8;
-        for (const { g: eyeSide, e: eyeBone, pu: pupilBone } of eyes) {
+        for (const { g: eyeSide, eyeBone, pupilBone } of eyes) {
           eyeBone.set(
             headMatrix.clone().multiply(
               poseMatrix({
@@ -441,7 +441,7 @@ export const katspireScene = {
                 y: 0.75,
                 z: eyeSide * 1.95,
                 a: eyeSide * -18,
-                s: [1, Math.max(0.12, eyeOpen), 1],
+                scale: [1, Math.max(0.12, eyeOpen), 1],
               }),
             ),
           );
@@ -454,7 +454,7 @@ export const katspireScene = {
                     y: 0.75,
                     z: eyeSide * 2.02,
                     a: eyeSide * -18,
-                    s: [1, eyeOpen, pupilWidth],
+                    scale: [1, eyeOpen, pupilWidth],
                   }),
                 ),
           );
@@ -466,7 +466,7 @@ export const katspireScene = {
                   x: -4.4,
                   y: -2 - yawn * 0.6,
                   z: 0,
-                  s: [1.3, 0.3 + 2.1 * yawn, 1.4],
+                  scale: [1.3, 0.3 + 2.1 * yawn, 1.4],
                 }),
               )
             : HIDDEN_PLACE,
@@ -492,7 +492,7 @@ export const katspireScene = {
                   x: 9 + snorePhase * 4,
                   y: 70 + snorePhase * 9,
                   z: -3 - snorePhase * 2,
-                  s: 0.4 + snorePhase * 0.9,
+                  scale: 0.4 + snorePhase * 0.9,
                   a: yawToPlayer(scene, 9, -3),
                 }
               : HIDDEN_PLACE,

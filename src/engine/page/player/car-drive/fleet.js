@@ -11,7 +11,7 @@ export const colorOfNumber = (number) => (number * GOLDEN) % 1;
 
 /**
  * Общие машины города. Свободные стоят среди стоящих машин движка, занятых тут нет: их рисует водитель.
- * Ближайшая свободная становится машиной игрока (car.pk), поэтому посадка, салон и подсказка работают как с одной своей.
+ * Ближайшая свободная становится машиной игрока (car.parkedCar), поэтому посадка, салон и подсказка работают как с одной своей.
  */
 export function createFleet({ car, still, player, ground, clearParked, dress = () => {}, canSit = () => true, sit }) {
   const free = new Map();
@@ -27,8 +27,8 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
     if (at >= 0) {
       still.splice(at, 1);
     }
-    if (car.pk === free.get(number)) {
-      car.pk = null;
+    if (car.parkedCar === free.get(number)) {
+      car.parkedCar = null;
     }
     free.delete(number);
   };
@@ -36,7 +36,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
   const put = ({ number, x, y, height, yaw }) => {
     let body = free.get(number);
     if (!body) {
-      body = { k: 9, c: colorOfNumber(number), lit: 0, on: 1, anchored: true, number };
+      body = { kind: 9, colorSeed: colorOfNumber(number), lit: 0, on: 1, anchored: true, number };
       dress(body);
       free.set(number, body);
       still.push(body);
@@ -50,8 +50,8 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
     if (!driven || car.on) {
       return;
     }
-    if (car.pk && !free.has(driven)) {
-      free.set(driven, Object.assign(car.pk, { anchored: true, number: driven }));
+    if (car.parkedCar && !free.has(driven)) {
+      free.set(driven, Object.assign(car.parkedCar, { anchored: true, number: driven }));
     }
     driven = 0;
   };
@@ -63,7 +63,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
         nearest = body;
       }
     }
-    car.pk = nearest;
+    car.parkedCar = nearest;
   };
 
   const takeSeat = () => {
@@ -75,8 +75,8 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
     if (!car.prep()) {
       return;
     }
-    car.pk = body;
-    car.c = body.c;
+    car.parkedCar = body;
+    car.colorSeed = body.colorSeed;
     free.delete(boarding);
     driven = boarding;
     boarding = 0;
@@ -121,10 +121,10 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
       ask = answer;
     },
     /** можно ли садиться в машину под рукой прямо сейчас */
-    mayBoard: () => !ask || ask(car.pk.number) === true,
+    mayBoard: () => !ask || ask(car.parkedCar.number) === true,
     /** номер машины под рукой или 0 */
     get near() {
-      return !car.on && car.pk && isBesideCar(car.pk, player) ? car.pk.number ?? 0 : 0;
+      return !car.on && car.parkedCar && isBesideCar(car.parkedCar, player) ? car.parkedCar.number ?? 0 : 0;
     },
     /** номер машины, в которой игрок едет или в которую садится, или 0 */
     get driven() {

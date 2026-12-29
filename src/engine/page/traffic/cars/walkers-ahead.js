@@ -15,28 +15,28 @@ export function createWalkerCollector(world) {
   const isNearCrosswalk = createCrosswalkIndex(world.city);
   return (walkers, bystanders) => {
     for (const man of world.people) {
-      if (man.or) {
-        const record = man.pr_ || (man.pr_ = [0, 0, 0, 0, 0]);
+      if (man.isOnRoad) {
+        const record = man.walkerRecord || (man.walkerRecord = [0, 0, 0, 0, 0]);
         record[0] = man.x;
         record[1] = man.y;
-        record[2] = sin(man.yaw || 0) * man.v;
-        record[3] = cos(man.yaw || 0) * man.v;
+        record[2] = sin(man.yaw || 0) * man.speed;
+        record[3] = cos(man.yaw || 0) * man.speed;
         record[4] = man.z || 0;
         walkers.push(record);
-      } else if (man.wt > 0.5) {
+      } else if (man.waitTime > 0.5) {
         const hx = sin(man.yaw || 0);
         const hy = cos(man.yaw || 0);
-        if (man.zx !== man.x) {
-          man.zx = man.x;
-          man.zz = isNearCrosswalk(man.x + hx * 4, man.y + hy * 4);
+        if (man.crosswalkCheckX !== man.x) {
+          man.crosswalkCheckX = man.x;
+          man.isNearCrosswalk = isNearCrosswalk(man.x + hx * 4, man.y + hy * 4);
         }
-        if (man.zz) {
+        if (man.isNearCrosswalk) {
           for (const distance of [2.4, 4.8, 7.2]) {
             walkers.push([man.x + hx * distance, man.y + hy * distance, 0, 0, man.z || 0, WAITING_WALKER]);
           }
         }
       } else {
-        const record = man.pq_ || (man.pq_ = [0, 0, 0, 0, 0, BYSTANDER]);
+        const record = man.bystanderRecord || (man.bystanderRecord = [0, 0, 0, 0, 0, BYSTANDER]);
         record[0] = man.x;
         record[1] = man.y;
         record[6] = man.z || 0;
@@ -45,8 +45,8 @@ export function createWalkerCollector(world) {
     }
     const crowd = world.tramPassengers();
     if (crowd) {
-      for (const person of crowd.TP) {
-        if (person.st == 'go' || person.st == 'off') {
+      for (const person of crowd.people) {
+        if (person.tripState == 'go' || person.tripState == 'off') {
           walkers.push([person.x, person.y, 0, 0, person.z || 0]);
         }
       }

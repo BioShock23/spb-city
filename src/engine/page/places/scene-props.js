@@ -36,7 +36,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
         addSphereShape(bodyShape, 0, 0.44, 0.25, 0.1, fur, 8);
         for (const legX of [-0.07, 0.07]) {
           for (const legZ of [-0.21, 0.17]) {
-            bodyShape.cyl(
+            bodyShape.cylinder(
               legX,
               0,
               legZ,
@@ -58,7 +58,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
         bone: body,
       },
       (sitShape) => {
-        sitShape.cyl(
+        sitShape.cylinder(
           0,
           0,
           -0.04,
@@ -77,7 +77,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
         );
         addSphereShape(sitShape, 0, 0.27, 0.09, 0.1, belly, 8, 1.5);
         for (const side of [-1, 1]) {
-          sitShape.cyl(
+          sitShape.cylinder(
             side * 0.07,
             0,
             0.17,
@@ -101,7 +101,7 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
       addSphereShape(headShape, 0, 0.1, 0, 0.125, fur, 10, 0.92, 1.08);
       addSphereShape(headShape, 0, 0.06, 0.1, 0.05, belly, 6, 0.8, 1.3);
       for (const side2 of [-1, 1]) {
-        headShape.cyl(
+        headShape.cylinder(
           side2 * 0.075,
           0.18,
           0,
@@ -138,33 +138,33 @@ export const createCat = (kit, placement, furColor = '#c8702a', { stand: isStand
   );
   const cat = {
     b: body,
-    h: head,
-    t: tail,
-    o: {
+    headBone: head,
+    tailBone: tail,
+    placement: {
       ...placement,
     },
     stand: isStanding,
     set(nextPlacement = {}, headTurn = 0, tailTurn = 0, headPitch = 0) {
-      Object.assign(cat.o, nextPlacement);
-      const { x = 0, y = 0, z: z2 = 0, a: yaw = 0, s: scale = 1 } = cat.o;
+      Object.assign(cat.placement, nextPlacement);
+      const { x = 0, y = 0, z: z2 = 0, a: yaw = 0, scale = 1 } = cat.placement;
       const yawRadians = yaw * DEGREE;
       const localPoint = (px, py, pz) => ({
         x: x + (px * Math.cos(yawRadians) + pz * Math.sin(yawRadians) * 1) * scale,
         y: y + py * scale,
         z: z2 + (pz * Math.cos(yawRadians) - px * Math.sin(yawRadians)) * scale,
-        s: scale,
+        scale,
       });
       body.set({
         x,
         y,
         z: z2,
         a: -yaw,
-        s: scale,
+        scale,
       });
       head.set({
         ...localPoint(0, isStanding ? 0.42 : 0.48, isStanding ? 0.3 : 0.04),
         a: -yaw - headTurn,
-        rx: -headPitch,
+        pitch: -headPitch,
       });
       tail.set({
         ...localPoint(0, isStanding ? 0.4 : 0.05, isStanding ? -0.27 : -0.2),
@@ -191,7 +191,7 @@ export const addCapWithHair = (builder, hairColor = '#6b4a30') => {
 };
 
 export const addBroom = (builder, baseY = 0) => {
-  builder.cyl(
+  builder.cylinder(
     0,
     baseY,
     0,
@@ -202,7 +202,7 @@ export const addBroom = (builder, baseY = 0) => {
     linearColor('#8a6a42'),
     6,
   );
-  builder.cyl(
+  builder.cylinder(
     0,
     baseY - 0.4,
     0,
@@ -264,19 +264,19 @@ export const prepareScenes = (scenes) =>
             value: (manOptions) =>
               kit.man({
                 ...manOptions,
-                k: -1,
+                yawSign: -1,
               }),
           },
         }),
       );
-    if (!scene.cam) {
+    if (!scene.cameraView) {
       return scene;
     }
     const yaw = (scene.yaw || 0) * DEGREE;
     const cosYaw = -Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     const toWorld = (localX, localZ) => [scene.x + localX * cosYaw + localZ * sinYaw, scene.y + localX * sinYaw - localZ * cosYaw];
-    const [camX, camZ, lookX = 0, lookZ = -1, camHeight = 2] = scene.cam;
+    const [camX, camZ, lookX = 0, lookZ = -1, camHeight = 2] = scene.cameraView;
     const camPoint = toWorld(camX, camZ);
     const lookPoint = toWorld(lookX, lookZ);
     scene.from = [camPoint[0], camPoint[1], Math.atan2(lookPoint[0] - camPoint[0], lookPoint[1] - camPoint[1]) / DEGREE, camHeight];
@@ -364,7 +364,7 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
         10,
       );
       for (const side of [-1, 1]) {
-        neckShape.cyl(
+        neckShape.cylinder(
           side * 0.06,
           0.74,
           0.26,
@@ -449,7 +449,7 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
             8,
           );
         }
-        legShape.cyl(
+        legShape.cylinder(
           0,
           -1,
           legIndex < 2 ? 0.02 : 0,
@@ -466,14 +466,14 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
   );
   return {
     b: body,
-    h: neck,
-    lg: legs,
-    o: {
+    neckBone: neck,
+    legBones: legs,
+    placement: {
       ...placement,
     },
     set(nextPlacement = {}, neckPitch = 0, gaitPhase = null, rearAngle = 0) {
-      Object.assign(this.o, nextPlacement);
-      const { x = 0, y: y2 = 0, z: z2 = 0, a: yaw = 0, s: scale = 1 } = this.o;
+      Object.assign(this.placement, nextPlacement);
+      const { x = 0, y: y2 = 0, z: z2 = 0, a: yaw = 0, scale = 1 } = this.placement;
       const yawRadians = yaw * DEGREE;
       const rearRadians = rearAngle * DEGREE;
       const localPoint = (px, py, pz) => {
@@ -484,22 +484,22 @@ export const createHorse = (kit, placement, coatColor = '#6a4630', maneColor = '
           y: y2 + rearedY * scale,
           z: z2 + (rearedZ * Math.cos(yawRadians) - px * Math.sin(yawRadians)) * scale,
           a: -yaw,
-          s: scale,
+          scale,
         };
       };
       body.set({
         ...localPoint(0, 0, 0),
-        rx: -rearAngle,
+        pitch: -rearAngle,
       });
       neck.set({
         ...localPoint(0, 1.38, 0.62),
-        rx: neckPitch - rearAngle * 0.6,
+        pitch: neckPitch - rearAngle * 0.6,
       });
       legs.forEach((leg, legNumber) => {
         const isFront = legNumber < 2;
         leg.set({
           ...localPoint(legNumber % 2 ? 0.16 : -0.16, 1.02, isFront ? 0.5 : -0.55),
-          rx:
+          pitch:
             gaitPhase === null
               ? isFront
                 ? -rearAngle * 1.4

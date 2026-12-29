@@ -49,12 +49,12 @@ const bronzeColor = '#2c2723';
 
 export const klodtScene = {
   id: 'klodt',
-  t: 'Конь Клодта отошёл попить',
+  title: 'Конь Клодта отошёл попить',
   words: ['клодт', 'аничков мост', 'конь', 'фонтанка', 'водопой', 'бронзовый конь'],
   x: 1492.6,
   y: -683,
   yaw: 201,
-  cam: [1.5, 9, 0.2, -1, 1],
+  cameraView: [1.5, 9, 0.2, -1, 1],
   clear: 9,
   note: 'Четверо на мосту держат лицо. Этот пятый, запасной: коней Клодта отливали не раз, копии уезжали в Берлин и Неаполь.',
   build(stage) {
@@ -65,14 +65,14 @@ export const klodtScene = {
         x: 0,
         z: 0,
         a: 90,
-        s: 1.55,
+        scale: 1.55,
       },
       bronzeColor,
       '#231f1c',
       0.12,
     );
     horse.b;
-    stage.solid(() => [horse.o.x, horse.o.z, 1.3]);
+    stage.solid(() => [horse.placement.x, horse.placement.z, 1.3]);
     const bellyBone = stage.bone(HIDDEN_PLACE);
     stage.mesh(
       {
@@ -96,7 +96,7 @@ export const klodtScene = {
           [0.6, 0.3],
           [0.65, -0.4],
         ]) {
-          pedestal.cyl(
+          pedestal.cylinder(
             x,
             1.68,
             z,
@@ -136,7 +136,7 @@ export const klodtScene = {
       `\u0423\u0428\u0401\u041B \u041F\u041E\u041F\u0418\u0422\u042C
 \u0431\u0443\u0434\u0443 \u0447\u0435\u0440\u0435\u0437 5 \u043C\u0438\u043D\u0443\u0442`,
       {
-        bg: '#f6f1e2',
+        background: '#f6f1e2',
         edge: '#17181a',
       },
     );
@@ -144,14 +144,14 @@ export const klodtScene = {
       x: -2.5,
       z: 1.1,
       a: 90,
-      h: 2.55,
+      height: 2.55,
       top: bronzeColor,
       pants: bronzeColor,
       skin: bronzeColor,
       hair: '#3a3129',
       shoes: bronzeColor,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     stage.mesh(
       {
@@ -170,7 +170,7 @@ export const klodtScene = {
         bone: reinsBone,
       },
       (reins) =>
-        reins.cyl(
+        reins.cylinder(
           0,
           0,
           0,
@@ -220,7 +220,7 @@ export const klodtScene = {
         bone: puddleBone,
       },
       (puddle) =>
-        puddle.cyl(
+        puddle.cylinder(
           0,
           0,
           0,
@@ -288,7 +288,7 @@ export const klodtScene = {
                 y: 1.72 - 0.1 * fullness,
                 z: -0.4,
                 a: 90,
-                s: lerp(0.6, 0.96, fullness),
+                scale: lerp(0.6, 0.96, fullness),
               },
         );
         gushBone.set(
@@ -298,7 +298,7 @@ export const klodtScene = {
                 y: 1.25,
                 z: -0.4,
                 a: time * 400,
-                s: [2, 3.6, 2],
+                scale: [2, 3.6, 2],
               }
             : HIDDEN_PLACE,
         );
@@ -307,13 +307,13 @@ export const klodtScene = {
         const pullDirection = [0.3, -0.58, 0.78];
         const tugWobble = 0.03 * Math.sin(time * 5);
         const pullPose = {
-          iR: makeHandPose('R', [0.05, 1.23, 0.44 + tugWobble], pullDirection),
-          iL: makeHandPose('L', [-0.02, 1.37, 0.26 + tugWobble], pullDirection),
+          rightGrip: makeHandPose('R', [0.05, 1.23, 0.44 + tugWobble], pullDirection),
+          leftGrip: makeHandPose('L', [-0.02, 1.37, 0.26 + tugWobble], pullDirection),
           tilt: -22,
-          lL: [34, 4],
-          lR: [18, 6],
-          kL: 14,
-          kR: 22,
+          leftLeg: [34, 4],
+          rightLeg: [18, 6],
+          leftKnee: 14,
+          rightKnee: 22,
           head: [-6, 0, 0],
         };
         tamer.at(time > 22.6 ? lerp(-2.1, -3, smoothStepPose(time, 22.6, 25.6)) : tamerX - 0.5 * dragged, 1, 90, 0);
@@ -352,7 +352,7 @@ export const klodtScene = {
                   y: 0.05 + t * 0.5 * legendNoise(i),
                   z: 1 + (legendNoise(i + 9) - 0.5) * 0.7,
                   a: 90,
-                  s: 1 - t,
+                  scale: 1 - t,
                 }
               : HIDDEN_PLACE,
           );
@@ -366,7 +366,7 @@ export const klodtScene = {
             flight,
             0.55 + 0.3 * legendNoise(i + 7),
             {
-              s: 0.7 + flight,
+              scale: 0.7 + flight,
             },
           );
         });
@@ -376,7 +376,7 @@ export const klodtScene = {
                 x: -2.8,
                 y: 0.012,
                 z: 1,
-                s: smoothStepPose(time, 15.6, 17.6) * (1 - smoothStepPose(time, 23, 26)) + 0.001,
+                scale: smoothStepPose(time, 15.6, 17.6) * (1 - smoothStepPose(time, 23, 26)) + 0.001,
               }
             : HIDDEN_PLACE,
         );

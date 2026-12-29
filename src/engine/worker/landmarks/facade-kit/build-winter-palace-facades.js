@@ -21,7 +21,7 @@ export const addUrn = (builder, x, y, z, scale, color = statuePatina) =>
     15,
     color,
     {
-      n: 7,
+      segments: 7,
     },
   );
 
@@ -164,15 +164,15 @@ export function buildWinterPalaceFacades(builder, edges) {
           [archX + Math.cos(toAngle) * radius, archTop - radius + Math.sin(toAngle) * radius],
         ];
         const archVertex = (point, y, z, normal) =>
-          builder.v(point[0], y ?? point[1], z, ...(normal || [0, 0, 1]), 15, trimWhite, point[0], y ?? point[1]);
-        builder.q(
+          builder.addVertex(point[0], y ?? point[1], z, ...(normal || [0, 0, 1]), 15, trimWhite, point[0], y ?? point[1]);
+        builder.addQuad(
           archVertex(arcPoints[0], null, soffitZ),
           archVertex(arcPoints[0], 9.1, soffitZ),
           archVertex(arcPoints[1], 9.1, soffitZ),
           archVertex(arcPoints[1], null, soffitZ),
         );
         const soffitNormal = [-Math.cos(fromAngle), -Math.sin(fromAngle), 0];
-        builder.q(
+        builder.addQuad(
           archVertex(arcPoints[0], null, 0.05, soffitNormal),
           archVertex(arcPoints[0], null, soffitZ, soffitNormal),
           archVertex(arcPoints[1], null, soffitZ, soffitNormal),
@@ -182,7 +182,7 @@ export function buildWinterPalaceFacades(builder, edges) {
           archX + Math.cos(angle) * (radius + 0.45),
           archTop - radius + Math.sin(angle) * (radius + 0.45),
         ]);
-        builder.q(
+        builder.addQuad(
           archVertex(arcPoints[0], null, soffitZ + 0.2),
           archVertex(rimPoints[0], null, soffitZ + 0.2),
           archVertex(rimPoints[1], null, soffitZ + 0.2),
@@ -345,7 +345,7 @@ export function buildWinterPalaceFacades(builder, edges) {
         addWindow(builder, x, 10.7, x ? 2 : 2.3, 4.6, wallDepth, {
           r: x ? 1 : 1.15,
           uv: [2, 5],
-          f: 0.34,
+          frameWidth: 0.34,
         });
         addMedallion(builder, x, 15.7, wallDepth + 0.12, 0.8, 0.5);
         addWindow(builder, x, 16.8, x ? 1.9 : 2.2, 2.5, wallDepth, {
@@ -423,7 +423,7 @@ export function buildWinterPalaceFacades(builder, edges) {
           15,
           statuePatina,
           {
-            n: 10,
+            segments: 10,
           },
         )
         .bar(0, roofBase + 6.4, 0, 0, roofBase + 13, 0, 0.09, 17, [214, 216, 214], 0.05);
@@ -467,7 +467,7 @@ export function buildWinterPalaceFacades(builder, edges) {
       const addCollider = (fromX, toX) => {
         const start = builder.w(fromX, 1.5);
         const end = builder.w(toX, 1.5);
-        builder.sol.push([start[0], -start[1], end[0], -end[1]]);
+        builder.solids.push([start[0], -start[1], end[0], -end[1]]);
       };
       if (isMainFront) {
         addCollider(-halfLength, -12.6);

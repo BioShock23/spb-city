@@ -7,7 +7,7 @@ import { roadSegmentsAt } from '../tile-geometry.js';
 
 /** дворы: спортплощадки, парковки, мусорные баки и машины у стен */
 export function fillYards({ tile, originX, originY, isAtEntrance, ponds, cars, isInPark, isNearLandmark, decals, solids, propKit }) {
-  const buildings = workerCityState.workerCity.B;
+  const buildings = workerCityState.workerCity.buildings;
   const segments = roadSegmentsAt(tile);
   const boxes = collectBuildingBoxes({ tile, buildings, originX, originY });
 

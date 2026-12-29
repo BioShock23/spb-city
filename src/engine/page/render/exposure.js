@@ -14,8 +14,8 @@ export class ExposureAdapter {
       magFilter: NearestFilter,
     };
     this.r = [0, 1].map(() => new WebGLRenderTarget(1, 1, targetOptions));
-    this.i = 0;
-    this.m = new RawShaderMaterial({
+    this.targetIndex = 0;
+    this.material = new RawShaderMaterial({
       glslVersion: GLSL3,
       vertexShader: exposureVertex,
       fragmentShader:
@@ -35,15 +35,15 @@ export class ExposureAdapter {
       depthWrite: false,
     });
   }
-  get tex() {
-    return this.r[this.i].texture;
+  get texture() {
+    return this.r[this.targetIndex].texture;
   }
   step(sceneTexture, keyA, keyB, dt, isInstant) {
-    const uniforms = this.m.uniforms;
+    const uniforms = this.material.uniforms;
     uniforms.tC.value = sceneTexture;
-    uniforms.tP.value = this.tex;
+    uniforms.tP.value = this.texture;
     uniforms.uK.value.set(keyA, keyB, isInstant ? 1 : 1 - Math.exp(-dt * 1.6), 0);
-    this.i ^= 1;
-    this.pass(this.m, this.r[this.i]);
+    this.targetIndex ^= 1;
+    this.pass(this.material, this.r[this.targetIndex]);
   }
 }

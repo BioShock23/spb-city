@@ -19,12 +19,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const raskopScene = {
   id: 'raskop',
-  t: 'Археологи нашли прошлый ремонт',
+  title: 'Археологи нашли прошлый ремонт',
   words: ['археологи', 'раскопки', 'ремонт', 'теплотрасса', 'трубы', 'коломна', 'репина'],
   x: -1981,
   y: -2690,
   yaw: 180,
-  cam: [0.1, 8.2, 0.1, -1, 0],
+  cameraView: [0.1, 8.2, 0.1, -1, 0],
   size: 20,
   clear: 7.5,
   note: 'Теплотрассу вскрывают каждое лето. Культурный слой: асфальт, асфальт, каска, асфальт.',
@@ -33,7 +33,7 @@ export const raskopScene = {
     const soilLight = linearColor('#8a6a4a');
     const steel = linearColor('#8d949a', 0.1);
     stage.mesh({}, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0.012,
         0.3,
@@ -151,8 +151,8 @@ export const raskopScene = {
         0.42,
         signText,
         {
-          bg: '#f4eeda',
-          fg: '#3a2414',
+          background: '#f4eeda',
+          textColor: '#3a2414',
           edge: '#3a2414',
         },
       );
@@ -167,19 +167,19 @@ export const raskopScene = {
       beard: 1,
       hair: '#d8d4c8',
       hat: 'none',
-      h: 1.74,
+      height: 1.74,
     });
     const student = stage.man({
       x: 1.6,
       z: 1.55,
       a: -150,
-      f: 1,
+      isFemale: 1,
       top: '#7a9a5a',
       pants: '#6a5a42',
       long: 1,
       hair: '#a8522a',
       glove: '#f4f4f0',
-      gR: 1,
+      rightHandPose: 1,
     });
     const diggers = [
       [1, -1.35],
@@ -195,8 +195,8 @@ export const raskopScene = {
         hatc: i ? '#c9b48a' : '#c8302a',
         beard: i,
         glove: '#d8c9a0',
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
       }),
     );
     const fossilWorker = stage.man({
@@ -220,7 +220,7 @@ export const raskopScene = {
         hold: 'head',
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0.03,
           0,
@@ -288,7 +288,7 @@ export const raskopScene = {
         bone: helmetBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.06,
           0,
@@ -328,8 +328,8 @@ export const raskopScene = {
 \u041E\u041A\u041E\u041D\u0427\u0410\u041D\u0418\u0415 \u0420\u0410\u0411\u041E\u0422
 \u041C\u0410\u0419 2019`,
       {
-        bg: '#c9b684',
-        fg: '#3a0f06',
+        background: '#c9b684',
+        textColor: '#3a0f06',
         edge: '#7a4a24',
       },
     );
@@ -384,17 +384,17 @@ export const raskopScene = {
         const amazement = rampUpDown(clock, 15.6, 16, 17.4, 18.4);
         const helmetGrip = {
           root: 1,
-          g: [-0.285, 1.52, 0.24],
-          f: [0.1, 0.9, 0.3],
-          n: [1, 0.05, 0],
-          e: [-0.8, -0.8, 0.1],
+          handPoint: [-0.285, 1.52, 0.24],
+          fingerDirection: [0.1, 0.9, 0.3],
+          palmNormal: [1, 0.05, 0],
+          elbowDirection: [-0.8, -0.8, 0.1],
         };
         student.at(2.35, 1.35 + 0.25 * amazement, -140).pose(
           isBrushing || (clock > 8.8 && clock < 15)
             ? composePose(
                 {
                   ...namedPoses.kneel,
-                  tor: [46, 0, 0],
+                  torso: [46, 0, 0],
                   head: [10, 0, 0],
                 },
                 handPoses.grip(
@@ -407,41 +407,41 @@ export const raskopScene = {
                     root: 1,
                   },
                 ),
-                handPoses.L({
+                handPoses.toLeftHand({
                   ...lowReachGrip,
-                  g: [-0.14, 0.42, 0.24],
+                  handPoint: [-0.14, 0.42, 0.24],
                 }),
               )
             : clock < 8.8
               ? blendPoses(
-                  composePose('kneel', lowReachGrip, handPoses.L(lowReachGrip)),
+                  composePose('kneel', lowReachGrip, handPoses.toLeftHand(lowReachGrip)),
                   composePose(
                     {
                       ...namedPoses.kneel,
-                      tor: [-4, 0, 0],
+                      torso: [-4, 0, 0],
                       head: [-14, 0, 0],
                     },
                     helmetGrip,
-                    handPoses.L(helmetGrip),
+                    handPoses.toLeftHand(helmetGrip),
                   ),
                   liftHelmet * (1 - putHelmetAside),
                 )
               : blendPoses(
-                  composePose('kneel', lowReachGrip, handPoses.L(lowReachGrip)),
+                  composePose('kneel', lowReachGrip, handPoses.toLeftHand(lowReachGrip)),
                   composePose(
                     {
                       ...namedPoses.kneel,
-                      tor: [-14, 0, 0],
+                      torso: [-14, 0, 0],
                     },
-                    handPoses.CHEEK,
-                    handPoses.L(handPoses.CHEEK),
+                    handPoses.handOnCheek,
+                    handPoses.toLeftHand(handPoses.handOnCheek),
                   ),
                   amazement,
                 ),
         );
         const rightHand = student.hand('R');
         const leftHand = student.hand('L');
-        brushBone.set(isBrushing || (clock > 8.8 && clock < 15) ? student.m[14].clone() : HIDDEN_PLACE);
+        brushBone.set(isBrushing || (clock > 8.8 && clock < 15) ? student.boneMatrices[14].clone() : HIDDEN_PLACE);
         helmetBone.set(
           clock > 4.4 && clock < 8.8
             ? {
@@ -449,14 +449,14 @@ export const raskopScene = {
                 y: (rightHand.y + leftHand.y) / 2 - 0.04,
                 z: (rightHand.z + leftHand.z) / 2,
                 a: 140,
-                s: 1.35,
+                scale: 1.35,
               }
             : {
                 x: -2.1,
                 y: 0.08,
                 z: 1.7,
                 a: 30,
-                s: 1.2,
+                scale: 1.2,
               },
         );
         const isPulling = (clock > 8.6 && clock < 14.8) || (clock > 27.6 && clock < 31) ? 1 : 0;
@@ -479,12 +479,12 @@ export const raskopScene = {
             isPulling
               ? {
                   tilt: -8 - 6 * effort,
-                  iR: handPoses.hold(digger, 0, upperHand, pullDirection, [1, 0, 0], [-0.8, -1, -0.2]),
-                  iL: handPoses.hold(digger, 1, hands, pullDirection, [-1, 0, 0], [0.8, -1, -0.3]),
-                  lL: [20, 6],
-                  lR: [-8, 6],
-                  kL: 16,
-                  kR: 16,
+                  rightGrip: handPoses.hold(digger, 0, upperHand, pullDirection, [1, 0, 0], [-0.8, -1, -0.2]),
+                  leftGrip: handPoses.hold(digger, 1, hands, pullDirection, [-1, 0, 0], [0.8, -1, -0.3]),
+                  leftLeg: [20, 6],
+                  rightLeg: [-8, 6],
+                  leftKnee: 16,
+                  rightKnee: 16,
                   head: [-6, 0, 0],
                 }
               : blendPoses(
@@ -500,19 +500,19 @@ export const raskopScene = {
                   i
                     ? composePose(
                         {
-                          tor: [-18, 0, 0],
-                          lR: [-24, 4],
+                          torso: [-18, 0, 0],
+                          rightLeg: [-24, 4],
                         },
-                        handPoses.HEAD,
-                        handPoses.L(handPoses.HEAD),
+                        handPoses.handOnHead,
+                        handPoses.toLeftHand(handPoses.handOnHead),
                       )
                     : composePose(
                         {
-                          tor: [-18, 0, 0],
-                          lR: [-24, 4],
+                          torso: [-18, 0, 0],
+                          rightLeg: [-24, 4],
                         },
-                        handPoses.STOP,
-                        handPoses.L(handPoses.STOP),
+                        handPoses.stopHand,
+                        handPoses.toLeftHand(handPoses.stopHand),
                       ),
                   amazement,
                 ),
@@ -524,22 +524,22 @@ export const raskopScene = {
                 x: boardCenterX,
                 y: boardY,
                 z: -0.45,
-                rz: boardTilt,
+                roll: boardTilt,
               }
             : HIDDEN_PLACE,
         );
         drawRopes.forEach((drawRope, i) => (boardRaise > 0.01 && isPulling ? drawRope(ropeEnds[i][0], ropeEnds[i][1]) : drawRope()));
         professor.at(-2.9 + (clock > 5 && clock < 8.6, 0), -0.6, 60).pose(
           clock > 5 && clock < 8.4
-            ? composePose('relax', handPoses.SHOW)
+            ? composePose('relax', handPoses.showHand)
             : clock > 12.4 && clock < 15.4
               ? composePose(
                   {
                     ...namedPoses.relax,
                     head: [-6, 0, 0],
                   },
-                  handPoses.CHEEK,
-                  handPoses.L(handPoses.CHEEK),
+                  handPoses.handOnCheek,
+                  handPoses.toLeftHand(handPoses.handOnCheek),
                 )
               : clock > 22.4 && clock < 25
                 ? composePose(
@@ -547,8 +547,8 @@ export const raskopScene = {
                       ...namedPoses.relax,
                       head: [8, 14 * Math.sin(clock * 6), 0],
                     },
-                    handPoses.SHRUG,
-                    handPoses.L(handPoses.SHRUG),
+                    handPoses.shrugHand,
+                    handPoses.toLeftHand(handPoses.shrugHand),
                   )
                 : blendPoses(
                     composePose(
@@ -556,17 +556,17 @@ export const raskopScene = {
                         ...namedPoses.relax,
                         head: [10, 0, 0],
                       },
-                      handPoses.CHIN,
-                      handPoses.L(handPoses.BELLY),
+                      handPoses.handOnChin,
+                      handPoses.toLeftHand(handPoses.handOnBelly),
                     ),
                     composePose(
                       {
                         ...namedPoses.relax,
-                        tor: [-20, 0, 0],
-                        lR: [-26, 4],
+                        torso: [-20, 0, 0],
+                        rightLeg: [-26, 4],
                       },
-                      handPoses.HEART,
-                      handPoses.L(handPoses.STOP),
+                      handPoses.handOnHeart,
+                      handPoses.toLeftHand(handPoses.stopHand),
                     ),
                     amazement,
                   ),
@@ -576,10 +576,10 @@ export const raskopScene = {
         fossilWorker.pose(
           clock < 17.6
             ? {
-                aL: [lerp(166, 60, smoothStepPose(clock, 16.6, 17.6)), 20, 0],
-                aR: [lerp(166, 60, smoothStepPose(clock, 16.6, 17.6)), 20, 0],
-                eL: 20,
-                eR: 20,
+                leftArm: [lerp(166, 60, smoothStepPose(clock, 16.6, 17.6)), 20, 0],
+                rightArm: [lerp(166, 60, smoothStepPose(clock, 16.6, 17.6)), 20, 0],
+                leftElbow: 20,
+                rightElbow: 20,
                 head: [-14, 0, 0],
                 free: 0,
               }
@@ -589,7 +589,7 @@ export const raskopScene = {
                     ...namedPoses.relax,
                     head: [0, 18 * Math.sin(clock * 4), 0],
                   },
-                  handPoses.HEAD,
+                  handPoses.handOnHead,
                 )
               : clock < 23
                 ? composePose(
@@ -597,16 +597,16 @@ export const raskopScene = {
                       ...namedPoses.relax,
                       head: [-8, 0, 0],
                     },
-                    handPoses.SHRUG,
-                    handPoses.L(handPoses.SHRUG),
+                    handPoses.shrugHand,
+                    handPoses.toLeftHand(handPoses.shrugHand),
                   )
                 : composePose(
                     {
                       ...namedPoses.relax,
                       head: [-4, 0, 10],
                     },
-                    handPoses.CHEEK,
-                    handPoses.L(handPoses.BELLY),
+                    handPoses.handOnCheek,
+                    handPoses.toLeftHand(handPoses.handOnBelly),
                   ),
         );
         fossilWorker.y = workerY;
@@ -619,7 +619,7 @@ export const raskopScene = {
                   x: -0.35 + Math.cos(angle) * (0.4 + 0.9 * t),
                   y: 0.1 + 0.9 * t,
                   z: 0.45 + Math.sin(angle) * (0.3 + 0.6 * t),
-                  s: (0.5 + 1.2 * t) * (1 - smoothStepPose(t, 0.4, 1)),
+                  scale: (0.5 + 1.2 * t) * (1 - smoothStepPose(t, 0.4, 1)),
                 }
               : HIDDEN_PLACE,
           );
@@ -630,7 +630,7 @@ export const raskopScene = {
             x: -0.45 + 0.12 * t - 0.7 * t * t,
             y: 0.78 + 2.2 * t,
             z: -0.35 - 0.3 * t,
-            s: (0.35 + 1.3 * t) * (1 - smoothStepPose(t, 0.55, 1)),
+            scale: (0.35 + 1.3 * t) * (1 - smoothStepPose(t, 0.55, 1)),
             a: i * 60,
           });
         });

@@ -5,15 +5,15 @@ import { quality } from '../../boot/quality.js';
 
 /** подгружает и выгружает уровни детализации памятников */
 export function createLandmarkStreamer({
-  T: three,
+  three,
   big: isBigDevice,
   stop: mayInterrupt = () => false,
   put: addMesh,
   load: uploadGeometry,
-  ask: requestData,
-  LMC: meshRegistry,
-  LMF: farLodDistances,
-  pl: player,
+  requestLandmarks: requestData,
+  landmarkEntries: meshRegistry,
+  farLodDistances,
+  player,
   lod: lodDistances,
   moved: onChanged,
   far: merger,
@@ -74,7 +74,7 @@ export function createLandmarkStreamer({
         geometry.setAttribute(attributeName, attributes[attributeName]);
       }
       geometry.setIndex(releaseAfterUpload(new three.BufferAttribute(indices.slice(), 1)));
-      geometry.boundingSphere = entry.s;
+      geometry.boundingSphere = entry.boundingSphere;
       uploadGeometry(geometry);
       return geometry;
     });
@@ -87,7 +87,7 @@ export function createLandmarkStreamer({
     } else {
       [entry.g[0], entry.g[1]] = made;
     }
-    entry.me.geometry = entry.g.find((geometry, level) => geometry && level >= entry.l) || entry.g[3] || emptyGeometry;
+    entry.mesh.geometry = entry.g.find((geometry, level) => geometry && level >= entry.level) || entry.g[3] || emptyGeometry;
     for (const geometry of oldGeometries) {
       if (geometry) {
         geometry.dispose();
@@ -101,8 +101,8 @@ export function createLandmarkStreamer({
     } else {
       entry.g[0] = entry.g[1] = entry.none[0] ? null : undefined;
     }
-    if (oldGeometries.includes(entry.me.geometry)) {
-      entry.me.geometry = entry.g[3] || emptyGeometry;
+    if (oldGeometries.includes(entry.mesh.geometry)) {
+      entry.mesh.geometry = entry.g[3] || emptyGeometry;
     }
     for (const geometry of oldGeometries) {
       if (geometry) {
@@ -118,7 +118,7 @@ export function createLandmarkStreamer({
     const box = entry.b;
     const distance = vectorLength(
       Math.max(0, box[0] - player.x, player.x - box[1]),
-      Math.max(0, box[2] - player.y3, player.y3 - box[3]),
+      Math.max(0, box[2] - player.eyeHeight, player.eyeHeight - box[3]),
       Math.max(0, box[4] + player.y, -player.y - box[5]),
     );
     return aimPoint ? Math.min(distance, groundDistanceToBox(box, aimPoint[0], aimPoint[1])) : distance;
@@ -182,7 +182,7 @@ export function createLandmarkStreamer({
   const expireRequest = () => {
     const now = performance.now();
     trackVelocity(now);
-    if (!(aimPoint || !streamer.run || streamer.urg || now - requestedAt < 1200 || !missingNearby().length || !mayInterrupt())) {
+    if (!(aimPoint || !streamer.run || streamer.isUrgent || now - requestedAt < 1200 || !missingNearby().length || !mayInterrupt())) {
       requestedAt = now;
       for (const entry of streamer.run) {
         if (!entry.z[0] || !entry.z[1]) {
@@ -193,7 +193,7 @@ export function createLandmarkStreamer({
     }
   };
   const streamer = {
-    urg: false,
+    isUrgent: false,
     cells(cellList) {
       if (entries.length) {
         streamer.fly = null;
@@ -205,48 +205,49 @@ export function createLandmarkStreamer({
           vectorLength(cell.b[1] - cell.b[0], cell.b[3] - cell.b[2], cell.b[5] - cell.b[4]) / 2,
         );
         const entry = {
-          s: sphere,
-          i: entries.length,
+          boundingSphere: sphere,
+          index: entries.length,
           y: cell.y,
-          n: cell.n,
+          vertexCount: cell.indexCount,
           src: cell.src,
           asked: 0,
-          re: 0,
-          mx: cell.mx > 2 ? [900, 1600, 2600] : cell.mx > 1 ? [260, 450, 750] : cell.mx ? farLodDistances : undefined,
+          reloadMask: 0,
+          maxDistances:
+            cell.rangeClass > 2 ? [900, 1600, 2600] : cell.rangeClass > 1 ? [260, 450, 750] : cell.rangeClass ? farLodDistances : undefined,
           b: cell.b,
-          l: 3,
+          level: 3,
           g: [undefined, undefined, undefined, null],
           z: [],
           none: [0, 0],
         };
-        if (cell.F) {
+        if (cell.packedMesh) {
           if (merger) {
             toMerge.push({
-              o: entry,
-              F: cell.F,
+              entry,
+              packedMesh: cell.packedMesh,
               x: cell.x,
               z: cell.z,
             });
-            entry.g[3] = merger.QC;
+            entry.g[3] = merger.placeholderGeometry;
           } else {
-            entry.g[3] = makeGeometries(entry, cell.F.m, cell.F.b)[0];
+            entry.g[3] = makeGeometries(entry, cell.packedMesh.meshCounts, cell.packedMesh.b)[0];
           }
         }
-        entry.me = addMesh(entry.g[3] || emptyGeometry, new three.Vector3(cell.x, MERGED_MESH_PARAMS.Y0, cell.z));
-        entry.on = entry.me.userData.on = !!entry.g[3];
-        entry.me.userData.bx = cell.b;
+        entry.mesh = addMesh(entry.g[3] || emptyGeometry, new three.Vector3(cell.x, MERGED_MESH_PARAMS.originY, cell.z));
+        entry.on = entry.mesh.userData.on = !!entry.g[3];
+        entry.mesh.userData.bounds = cell.b;
         if (merger) {
-          entry.me.userData.cut = () => entry.me.geometry !== merger.QC;
+          entry.mesh.userData.cut = () => entry.mesh.geometry !== merger.placeholderGeometry;
         }
         entries.push(entry);
         meshRegistry.push(entry);
       }
       if (toMerge.length) {
         merger.pack(toMerge, (rejected) => {
-          const packedMesh = toMerge.find((item) => item.o === rejected).F;
-          rejected.g[3] = makeGeometries(rejected, packedMesh.m, packedMesh.b)[0];
-          if (rejected.me.geometry === merger.QC) {
-            rejected.me.geometry = rejected.g[3] || emptyGeometry;
+          const packedMesh = toMerge.find((item) => item.entry === rejected).packedMesh;
+          rejected.g[3] = makeGeometries(rejected, packedMesh.meshCounts, packedMesh.b)[0];
+          if (rejected.mesh.geometry === merger.placeholderGeometry) {
+            rejected.mesh.geometry = rejected.g[3] || emptyGeometry;
           }
           onChanged();
         });
@@ -258,14 +259,14 @@ export function createLandmarkStreamer({
         streamer.far = message.sbox;
         return;
       }
-      const entry = entries[message.c];
+      const entry = entries[message.cellId];
       if (message.z) {
-        entry.z[message.j] = [message.m, message.z];
-        if (entry.g[message.j ? 2 : 0] !== undefined) {
-          entry.re |= 1 << message.j;
+        entry.z[message.level] = [message.counts, message.z];
+        if (entry.g[message.level ? 2 : 0] !== undefined) {
+          entry.reloadMask |= 1 << message.level;
         }
       } else {
-        installLevel(entry, message.j, message.m, message.b);
+        installLevel(entry, message.level, message.counts, message.b);
       }
       onChanged();
     },
@@ -347,30 +348,30 @@ export function createLandmarkStreamer({
       for (const [, entry] of candidates) {
         if (
           entry.src == candidates[0][1].src &&
-          (!vertexCount || vertexCount + entry.n < (isBigDevice ? (candidates[0][0] < 700 ? 6000000 : 12000000) : 2200000))
+          (!vertexCount || vertexCount + entry.vertexCount < (isBigDevice ? (candidates[0][0] < 700 ? 6000000 : 12000000) : 2200000))
         ) {
           batch.push(entry);
-          vertexCount += entry.n;
+          vertexCount += entry.vertexCount;
         }
       }
       if (
         requestData({
           src: batch[0].src,
-          more: batch.map((entry) => [entry.i, entry.y]),
-          box_: batch[0].src ? null : boundingCircle(batch),
+          more: batch.map((entry) => [entry.index, entry.y]),
+          nearCircle: batch[0].src ? null : boundingCircle(batch),
         })
       ) {
         for (const entry of batch) {
           entry.asked = 1;
         }
-        streamer.last = batch.map((entry) => entry.i);
+        streamer.last = batch.map((entry) => entry.index);
         streamer.run = batch;
-        streamer.urg = urgent.length > 0;
+        streamer.isUrgent = urgent.length > 0;
       }
     },
     end() {
       streamer.run = null;
-      streamer.urg = false;
+      streamer.isUrgent = false;
     },
     step() {
       expireRequest();
@@ -385,15 +386,15 @@ export function createLandmarkStreamer({
           const range = distances[level + 1] + (level ? 150 : 160);
           const slot = level ? 2 : 0;
           if (distance > range + (level ? 450 : 200)) {
-            if (entry.re) {
-              entry.re &= ~(1 << level);
+            if (entry.reloadMask) {
+              entry.reloadMask &= ~(1 << level);
             }
             if (entry.g[slot] !== undefined && entry.z[level] && !entry.w) {
               unloadLevel(entry, level);
             }
           } else if (
             distance < range &&
-            (entry.g[slot] === undefined || (entry.re >> level) & 1) &&
+            (entry.g[slot] === undefined || (entry.reloadMask >> level) & 1) &&
             entry.z[level] &&
             !entry.w &&
             loadingCount < 2
@@ -415,7 +416,7 @@ export function createLandmarkStreamer({
         if (loadingCount < 2) {
           onChanged();
         }
-        entry.re &= ~(1 << level);
+        entry.reloadMask &= ~(1 << level);
         const [counts, buffer] = entry.z[level];
         unpackMesh(counts, buffer, isBigDevice ? 7 : quality.mid && quality.go ? 1.5 : 3).then(
           (decoded) => {
@@ -480,14 +481,16 @@ export function createLandmarkStreamer({
           ) &&
         entries.every(
           (entry) =>
-            groundDistanceToBox(entry.b, x, y) > radius || entry.fr || (entry.g[3] !== undefined && (!merger || entry.g[3] !== merger.QC)),
+            groundDistanceToBox(entry.b, x, y) > radius ||
+            entry.isMerged ||
+            (entry.g[3] !== undefined && (!merger || entry.g[3] !== merger.placeholderGeometry)),
         )
       );
     },
     drop() {
       aimPoint = null;
     },
-    L: entries,
+    entries,
   };
   return streamer;
 }

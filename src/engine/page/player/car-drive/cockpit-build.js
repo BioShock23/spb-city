@@ -14,7 +14,7 @@ const createCockpitInputs = (THREE) => ({
 
 /** готовит салон по частям, чтобы не задержать кадр: геометрия, приборы, меш, стены вокруг, шейдер */
 export function createCockpit({ game, car, getWallsOffRoads }) {
-  const { T: THREE, pl: player } = game;
+  const { THREE, player } = game;
   const inputs = createCockpitInputs(THREE);
   const cockpit = { inputs, geometry: null, rainGlassMesh: null };
   let warmupStep = 0;
@@ -75,7 +75,7 @@ export function createCockpit({ game, car, getWallsOffRoads }) {
       refl: false,
     }));
     mesh.userData.on = false;
-    mesh.userData.rk = 0;
+    mesh.userData.sortRank = 0;
   };
   const prepareWalls = () => {
     const warmupX = player.x + (warmupStep & 1 ? 130 : -130);
@@ -84,12 +84,12 @@ export function createCockpit({ game, car, getWallsOffRoads }) {
     getWallsOffRoads(game.tileOf(warmupX, warmupY), warmupX, warmupY);
   };
   cockpit.prepare = (budgetMs = 5) => {
-    if (car.rdy) {
+    if (car.isReady) {
       return true;
     }
     prepareStartedAt ||= performance.now();
     if (!cockpitMaterial) {
-      cockpitMaterial = game.sh(cabinVertex, cabinFragment, cabinInputs());
+      cockpitMaterial = game.createMaterial(cabinVertex, cabinFragment, cabinInputs());
       cockpitMaterial.userData.ok.want(4);
     }
     cockpitMaterial.userData.ok.see(4);
@@ -113,7 +113,7 @@ export function createCockpit({ game, car, getWallsOffRoads }) {
     if (!cockpitMaterial.userData.ok.r && performance.now() - prepareStartedAt < 6000) {
       return false;
     }
-    car.rdy = true;
+    car.isReady = true;
     return true;
   };
   cockpit.buildTime = () => (prepareStartedAt ? performance.now() - prepareStartedAt : 0);

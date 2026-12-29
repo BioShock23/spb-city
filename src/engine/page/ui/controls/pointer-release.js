@@ -3,7 +3,7 @@ import { joystick } from './joystick.js';
 import { buttonPointers } from './hold-buttons.js';
 import { findLostPointers } from './lost-pointers.js';
 
-const BUTTON_KEY_CODES = ['Space', 'Down', 'Gas', 'Brk', 'Horn'];
+const BUTTON_KEY_CODES = ['Space', 'Down', 'Gas', 'Brake', 'Horn'];
 
 /** отпускает джойстик, взгляд и кнопки, когда окно потеряло фокус или касание пропало */
 export function setupPointerRelease({ joystickControl, lookStick, look }) {

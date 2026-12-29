@@ -14,9 +14,9 @@ export const createLabels = (game) => {
   document.body.append(root);
 
   const place = (peer) => {
-    const distance = hypot(peer.x - game.pl.x, peer.y - game.pl.y);
+    const distance = hypot(peer.x - game.player.x, peer.y - game.player.y);
     if (!peer.name || distance > FAR) return null;
-    const at = project(game.cam, [peer.x, peer.height + (ABOVE[peer.mode] ?? ABOVE.other), -peer.y]);
+    const at = project(game.camera, [peer.x, peer.height + (ABOVE[peer.mode] ?? ABOVE.other), -peer.y]);
     return at && { name: peer.name, distance, at, health: peer.health };
   };
 

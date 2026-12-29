@@ -71,7 +71,7 @@ const ride = (seconds, input, visit = () => {}) => {
     visit();
   }
 };
-const hear = ({ on = true, dt = FRAME, honk = false, ac = { destination: 'speakers' }, out = null, allowed = true } = {}) => api.sound({ on, D: car }, dt, honk, { ac, out, on: allowed });
+const hear = ({ on = true, dt = FRAME, honk = false, ac = { destination: 'speakers' }, out = null, allowed = true } = {}) => api.sound({ on, carState: car }, dt, honk, { audioContext: ac, out, on: allowed });
 const heard = (name) => engine.log.filter(([called]) => called === name);
 const smoke = () => game.log.filter(([name]) => name === 'DB.emit');
 const marksDrawn = () => geometry.attributes.position.array.reduce((count, _, i, places) => count + (i % 12 === 0 && places.subarray(i, i + 12).some(Boolean) ? 1 : 0), 0);
@@ -133,7 +133,7 @@ for (const cap of [9, 14, 30])
     const speeds = [];
 
     // Act
-    ride(20, { throttle: 1, cap }, () => speeds.push(car.v));
+    ride(20, { throttle: 1, cap }, () => speeds.push(car.speed));
 
     // Assert
     const fastest = Math.max(...speeds);
@@ -142,42 +142,42 @@ for (const cap of [9, 14, 30])
 
 test('Drive_MuchFasterThanCap_BrakesByItself', () => {
   // Arrange
-  car.v = 20;
+  car.speed = 20;
   const lights = [];
 
   // Act
-  ride(1, { cap: 14 }, () => lights.push(car.brk));
+  ride(1, { cap: 14 }, () => lights.push(car.isBraking));
 
   // Assert
   assert.equal(lights[0], 1);
-  assert.ok(car.v < 16);
+  assert.ok(car.speed < 16);
 });
 
 test('Drive_SlightlyFasterThanCap_OnlyCoasts', () => {
   // Arrange
-  car.v = 14.4;
+  car.speed = 14.4;
 
   // Act
   ride(FRAME, { cap: 14, throttle: 1 });
 
   // Assert
-  assert.equal(car.brk, 0);
-  assert.equal(car.thr, 0);
+  assert.equal(car.isBraking, 0);
+  assert.equal(car.throttle, 0);
 });
 
 test('Drive_FasterThanCapWithFullBrake_KeepsDriversBrake', () => {
   // Arrange
-  const other = createCar({ v: 20 });
-  car.v = 20;
+  const other = createCar({ speed: 20 });
+  car.speed = 20;
   ride(1, { cap: 14, brake: 1 });
-  const braked = car.v;
+  const braked = car.speed;
   car = other;
 
   // Act
   ride(1, { cap: 14 });
 
   // Assert
-  assert.ok(braked < car.v - 1);
+  assert.ok(braked < car.speed - 1);
 });
 
 test('Drive_CarPlacedAnew_ForgetsPreviousRide', () => {
@@ -234,7 +234,7 @@ test('Drive_PersonAhead_IsThrownForwardAndUp', async () => {
   const person = {};
   people = createCrowd(person);
   await restart();
-  Object.assign(car, { v: 10, a: Math.PI / 2 });
+  Object.assign(car, { speed: 10, a: Math.PI / 2 });
 
   // Act
   ride(FRAME, {});
@@ -250,31 +250,31 @@ test('Drive_PersonAhead_SlowsCarAndSoundsHit', async () => {
   // Arrange
   people = createCrowd({});
   await restart();
-  car.v = 10;
+  car.speed = 10;
 
   // Act
   ride(FRAME, {});
 
   // Assert
-  assert.ok(car.v < 10 * 0.96 ** 3 && car.v > 8.5);
+  assert.ok(car.speed < 10 * 0.96 ** 3 && car.speed > 8.5);
   assert.deepEqual(game.log.filter(([name]) => name === 'SN.hit'), Array(3).fill(['SN.hit', 'melon', 0.8]));
 });
 
 test('Drive_Fast_LooksForPeopleAcrossWholeBumper', () => {
   // Arrange
-  Object.assign(car, { x: 5, y: 7, g: 2, v: 10 });
+  Object.assign(car, { x: 5, y: 7, g: 2, speed: 10 });
 
   // Act
   ride(FRAME, {});
 
   // Assert
   assert.deepEqual(people.asked.map(({ from }) => Number((from[0] - 5).toFixed(6))), [-0.7, 0, 0.7]);
-  assert.ok(people.asked.every(({ from, heading, limit }) => from[1] === 2.7 && abs(from[2] + 7) < 1e-9 && heading[2] === -1 && abs(limit - 2.1 - car.v * FRAME) < 1e-9));
+  assert.ok(people.asked.every(({ from, heading, limit }) => from[1] === 2.7 && abs(from[2] + 7) < 1e-9 && heading[2] === -1 && abs(limit - 2.1 - car.speed * FRAME) < 1e-9));
 });
 
 test('Drive_DriftingCar_LooksAlongItsMovement', () => {
   // Arrange
-  Object.assign(car, { v: 6, vl: 6 });
+  Object.assign(car, { speed: 6, sideSpeed: 6 });
 
   // Act
   ride(FRAME, {});
@@ -286,7 +286,7 @@ test('Drive_DriftingCar_LooksAlongItsMovement', () => {
 
 test('Drive_SlowerThanFour_DoesNotTouchPeople', () => {
   // Arrange
-  car.v = 3.9;
+  car.speed = 3.9;
 
   // Act
   ride(FRAME, {});
@@ -299,7 +299,7 @@ test('Drive_PersonAlreadyLying_IsNotHitAgain', async () => {
   // Arrange
   people = createCrowd({ body: {} });
   await restart();
-  car.v = 10;
+  car.speed = 10;
 
   // Act
   ride(FRAME, {});
@@ -313,7 +313,7 @@ for (const [speed, expected] of [[4.5, 1.5], [40, 4]])
     // Arrange
     people = createCrowd({}, { body: {} }, { body: {} });
     await restart();
-    car.v = speed;
+    car.speed = speed;
 
     // Act
     ride(FRAME, {});
@@ -326,13 +326,13 @@ test('Drive_PeopleNotReady_KeepsDriving', async () => {
   // Arrange
   people = undefined;
   await restart();
-  car.v = 10;
+  car.speed = 10;
 
   // Act
   ride(1, { throttle: 1 });
 
   // Assert
-  assert.ok(car.v > 10);
+  assert.ok(car.speed > 10);
 });
 
 const drift = () => {
@@ -358,7 +358,7 @@ test('Drive_Drift_MarksAndSmokeAsBefore', () => {
 
   // Act
   ride(4, { throttle: 1 });
-  ride(1, { steering: 1, handbrake: true }, () => (car.x += car.v * FRAME * Math.sin(car.a), car.y += car.v * FRAME * Math.cos(car.a)));
+  ride(1, { steering: 1, handbrake: true }, () => (car.x += car.speed * FRAME * Math.sin(car.a), car.y += car.speed * FRAME * Math.cos(car.a)));
   written.push([...geometry.attributes.position.array.slice(0, 12 * 40)], [...geometry.attributes.aT.array.slice(0, 8 * 40)]);
 
   // Assert
@@ -368,7 +368,7 @@ test('Drive_Drift_MarksAndSmokeAsBefore', () => {
 test('Drive_CruisingStraight_LeavesNoTraces', () => {
   // Arrange
   api.frame(createKit(), { on: true });
-  car.v = 15;
+  car.speed = 15;
 
   // Act
   ride(1, { throttle: 0.2 });
@@ -391,7 +391,7 @@ test('Drive_WetRoad_SmokesLess', () => {
   drift();
   const dry = smoke().length;
   game.log.length = 0;
-  game.G.uWet.value = 1;
+  game.sharedUniforms.uWet.value = 1;
   car = createCar();
 
   // Act
@@ -404,11 +404,11 @@ test('Drive_WetRoad_SmokesLess', () => {
 test('Drive_WetRoad_LeavesPalerMarks', () => {
   // Arrange
   api.frame(createKit(), { on: true });
-  const slide = () => Object.assign(car, { y: car.y + 0.5, v: 10, vl: 6 });
+  const slide = () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 });
   const strongest = () => geometry.attributes.aT.array.reduce((most, value, i) => (i % 2 ? most : Math.max(most, value)), 0);
   ride(0.5, {}, slide);
   const dry = strongest();
-  game.G.uWet.value = 1;
+  game.sharedUniforms.uWet.value = 1;
   ride(0.1, {}, slide);
   geometry.attributes.aT.array.fill(0);
 
@@ -440,7 +440,7 @@ test('Drive_CarMovedFarWhileSliding_DoesNotDrawMarkAcrossCity', () => {
     const { array } = geometry.attributes.position;
     return Math.max(...Array.from({ length: marksDrawn() }, (_, i) => hypot(array[i * 12] - array[i * 12 + 9], array[i * 12 + 2] - array[i * 12 + 11])));
   };
-  const move = () => (car.y += car.v * FRAME);
+  const move = () => (car.y += car.speed * FRAME);
   ride(2, { throttle: 1 }, move);
 
   // Act
@@ -454,7 +454,7 @@ test('Drive_CarMovedFarWhileSliding_DoesNotDrawMarkAcrossCity', () => {
 test('Drive_LongDrift_ReusesOldestMarks', () => {
   // Arrange
   api.frame(createKit(), { on: true });
-  const slide = () => Object.assign(car, { y: car.y + 0.5, v: 10, vl: 6 });
+  const slide = () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 });
   ride(1, {}, slide);
   const first = [...geometry.attributes.position.array.slice(0, 12)];
 
@@ -471,7 +471,7 @@ test('Drive_NewMark_AsksToRedrawBuffers', () => {
   api.frame(createKit(), { on: true });
 
   // Act
-  ride(1, {}, () => Object.assign(car, { y: car.y + 0.5, v: 10, vl: 6 }));
+  ride(1, {}, () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 }));
 
   // Assert
   assert.deepEqual([geometry.attributes.position.needsUpdate, geometry.attributes.aT.needsUpdate], [true, true]);
@@ -505,7 +505,7 @@ const dash = () => document.querySelector('#dash');
 
 test('Draw_Driving_ShowsSpeedAndGear', () => {
   // Arrange
-  Object.assign(car, { v: 30, vl: 4, ge: 4, rpm: 3400 });
+  Object.assign(car, { speed: 30, sideSpeed: 4, gear: 4, rpm: 3400 });
 
   // Act
   api.draw(car);
@@ -517,7 +517,7 @@ test('Draw_Driving_ShowsSpeedAndGear', () => {
 
 test('Draw_ReverseNearRedline_ShowsRAndHotScale', () => {
   // Arrange
-  Object.assign(car, { v: -10, ge: -1, rpm: 9000 });
+  Object.assign(car, { speed: -10, gear: -1, rpm: 9000 });
 
   // Act
   api.draw(car);
@@ -633,7 +633,7 @@ test('KeyL_OnPageElement_ChangesView', () => {
 
 test('Heading_Drift_LooksWhereCarMoves', () => {
   // Arrange
-  Object.assign(car, { v: 10, vl: 4 });
+  Object.assign(car, { speed: 10, sideSpeed: 4 });
   ride(FRAME, {});
 
   // Act
@@ -647,7 +647,7 @@ test('Heading_Drift_LooksWhereCarMoves', () => {
 
 test('Heading_HugeDrift_IsLimited', () => {
   // Arrange
-  Object.assign(car, { v: 5, vl: -20 });
+  Object.assign(car, { speed: 5, sideSpeed: -20 });
   ride(FRAME, {});
   api.nextView();
 
@@ -660,9 +660,9 @@ test('Heading_HugeDrift_IsLimited', () => {
 
 test('Heading_Slow_IsZero', () => {
   // Arrange
-  Object.assign(car, { v: 10, vl: 4 });
+  Object.assign(car, { speed: 10, sideSpeed: 4 });
   ride(FRAME, {});
-  car.v = 2.9;
+  car.speed = 2.9;
 
   // Act
   const heading = api.heading(car);
@@ -698,11 +698,11 @@ test('Camera_SecondOuterView_IsFartherAndHigher', () => {
 test('Camera_HighSpeed_MovesAwayNoMoreThanLimit', () => {
   // Arrange
   const [slow, fast] = [{}, {}];
-  car.v = 10;
+  car.speed = 10;
   lookFromBehind(slow);
   api.nextView();
   api.nextView();
-  car.v = 100;
+  car.speed = 100;
 
   // Act
   lookFromBehind(fast);
@@ -750,7 +750,7 @@ test('Camera_PlayerLooksUp_StaysAboveGround', () => {
 for (const [name, wall, expected] of [['NearWall', 4, 3.1], ['RightAtWall', 1, 1.2]])
   test(`Camera_${name}_StopsBeforeWall`, () => {
     // Arrange
-    game.inB = (_, y) => y <= -wall;
+    game.isInsideBuilding = (_, y) => y <= -wall;
     const place = {};
 
     // Act
@@ -764,7 +764,7 @@ test('Camera_BodySwaying_FollowsQuarterwise', () => {
   // Arrange
   const [still, raised] = [{}, {}];
   lookFromBehind(still);
-  car.h = 0.5;
+  car.heave = 0.5;
 
   // Act
   const offset = api.camera(car, raised, { yaw: 0, pitch: 0 });
@@ -794,8 +794,8 @@ test('Sound_OwnMixer_PlaysIntoIt', () => {
 
 test('Sound_CarState_IsPassedToEngine', () => {
   // Arrange
-  Object.assign(car, { v: 3, vl: 4, rpm: 3000, thr: 0.4, brk: 1 });
-  game.G.uWet.value = 0.7;
+  Object.assign(car, { speed: 3, sideSpeed: 4, rpm: 3000, throttle: 0.4, isBraking: 1 });
+  game.sharedUniforms.uWet.value = 0.7;
 
   // Act
   hear({ honk: true });

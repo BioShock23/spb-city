@@ -28,8 +28,8 @@ export function addGrassSlope({
     bankVertex(bx + nx * 3.2, by + ny * 3.2, -3, 8, slopeNormal, [92, 90, 66], edgeLength, 3),
     bankVertex(ax + nx * 3.2, ay + ny * 3.2, -3, 8, slopeNormal, [92, 90, 66], 0, 3),
   );
-  groundMesh.I.push(...groundMesh.I.end(6).reverse());
-  if (pond.e[next] == 1) {
+  groundMesh.indices.push(...groundMesh.indices.end(6).reverse());
+  if (pond.bankKinds[next] == 1) {
     const third = (next + 1) % pointCount;
     const dx = points[third * 2] - originX - bx;
     const dy = points[third * 2 + 1] - originY - by;
@@ -44,7 +44,7 @@ export function addGrassSlope({
         bankVertex(bx + nextNx * 3.2, by + nextNy * 3.2, -3, 8, [nextNx * 0.6, 0.8, -nextNy * 0.6], [92, 90, 66], 3.2, 3),
         corner,
       );
-      groundMesh.I.push(...groundMesh.I.end(6).reverse());
+      groundMesh.indices.push(...groundMesh.indices.end(6).reverse());
     }
   }
 }
@@ -63,7 +63,7 @@ export function createBankWall({ ax, bx, edgeLength, ay, by, groundMesh, bankVer
       bankVertex(...start, topY, 2, waterNormal, graniteColor, from, topY),
       bankVertex(...end, topY, 2, waterNormal, graniteColor, to, topY),
     );
-    groundMesh.I.push(...groundMesh.I.end(6).reverse());
+    groundMesh.indices.push(...groundMesh.indices.end(6).reverse());
     if (!topY) {
       const asphalt = [70, 71, 74];
       const strip = [

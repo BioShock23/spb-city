@@ -19,12 +19,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const taksaScene = {
   id: 'taksa',
-  t: 'Писатель и длинная такса',
+  title: 'Писатель и длинная такса',
   words: ['писатель', 'такса', 'довлатов', 'рюмочная', 'рубинштейна', 'собака'],
   x: 1514,
   y: -1274,
   yaw: 105,
-  cam: [2.2, 6.6, 2.2, -2, 2],
+  cameraView: [2.2, 6.6, 2.2, -2, 2],
   clear: 8,
   note: 'Писатель вышел погулять с собакой. На этой улице дойти до угла и не свернуть в рюмочную — подвиг.',
   build(stage) {
@@ -32,7 +32,7 @@ export const taksaScene = {
       x: 2,
       z: 0,
       a: 60,
-      h: 1.95,
+      height: 1.95,
       top: '#4a4338',
       coat: 2,
       pants: '#2a2a2e',
@@ -40,7 +40,7 @@ export const taksaScene = {
       hair: '#1c1410',
       beard: 1,
       fat: 0.35,
-      gR: 1,
+      rightHandPose: 1,
     });
     stage.mesh(
       {
@@ -65,7 +65,7 @@ export const taksaScene = {
         doorMesh.box(0, 1.2, 0.19, 0.9, 1.1, 0.03, [1, 0.72, 0.35, 0.8]);
         doorMesh.box(0, 0, 0.5, 1.9, 0.12, 0.9, linearColor('#8d8a84'));
         for (const side of [-1, 1]) {
-          doorMesh.cyl(
+          doorMesh.cylinder(
             side * 1.35,
             0,
             0.5,
@@ -78,7 +78,7 @@ export const taksaScene = {
             12,
           );
           for (const y of [0.2, 0.6]) {
-            doorMesh.cyl(
+            doorMesh.cylinder(
               side * 1.35,
               y,
               0.5,
@@ -105,8 +105,8 @@ export const taksaScene = {
       0.75,
       'РЮМОЧНАЯ',
       {
-        bg: '#5a1016',
-        fg: '#ffd97a',
+        background: '#5a1016',
+        textColor: '#ffd97a',
         edge: '#ffd97a',
       },
     );
@@ -126,7 +126,7 @@ export const taksaScene = {
         a: -75,
         top: '#8a2a3a',
         hair: '#8a5a2a',
-        h: 1.7,
+        height: 1.7,
       }),
     ];
     const furColor = linearColor('#7a3f1c');
@@ -202,7 +202,7 @@ export const taksaScene = {
           bone: leg,
         },
         (legMesh) => {
-          legMesh.cyl(
+          legMesh.cylinder(
             0,
             -0.2,
             0,
@@ -238,7 +238,7 @@ export const taksaScene = {
         bone: leash,
       },
       (leashMesh) =>
-        leashMesh.cyl(
+        leashMesh.cylinder(
           0,
           0,
           0,
@@ -269,17 +269,17 @@ export const taksaScene = {
     const gestures = [
       {
         root: 1,
-        g: [-0.27, 1.42, 0.46],
-        f: [-0.1, 0.75, 0.7],
-        n: [0.2, 0.65, -0.7],
-        e: [-0.6, -1, -0.1],
+        handPoint: [-0.27, 1.42, 0.46],
+        fingerDirection: [-0.1, 0.75, 0.7],
+        palmNormal: [0.2, 0.65, -0.7],
+        elbowDirection: [-0.6, -1, -0.1],
       },
       {
         root: 1,
-        g: [-0.22, 1.56, 0.27],
-        f: [0.1, 0.9, -0.35],
-        n: [0.2, -0.3, -0.95],
-        e: [-0.6, -1, -0.1],
+        handPoint: [-0.22, 1.56, 0.27],
+        fingerDirection: [0.1, 0.9, -0.35],
+        palmNormal: [0.2, -0.3, -0.95],
+        elbowDirection: [-0.6, -1, -0.1],
       },
     ];
     const callBubble = createThoughtSign(stage, 'Серёга, на минутку!', 2.8);
@@ -301,8 +301,8 @@ export const taksaScene = {
         y: from[1],
         z: from[2],
         a: -leashYaw,
-        rx: Math.acos(clampUnit(dy / leashLength, -1, 1)) / DEGREE,
-        s: [1, leashLength, 1],
+        pitch: Math.acos(clampUnit(dy / leashLength, -1, 1)) / DEGREE,
+        scale: [1, leashLength, 1],
       });
     };
     return {
@@ -344,7 +344,7 @@ export const taksaScene = {
           x: dogFrontX + tremble,
           z: dogZ,
           a: 90,
-          rx: pulling * 8,
+          pitch: pulling * 8,
         });
         dogRear.set({
           x: dogRearX,
@@ -355,14 +355,14 @@ export const taksaScene = {
           x: dogRearX,
           z: dogZ,
           a: 90,
-          s: [1 - pulling * 0.2, 1, Math.max(0.1, dogRearX - dogFrontX)],
+          scale: [1 - pulling * 0.2, 1, Math.max(0.1, dogRearX - dogFrontX)],
         });
         dogTail.set({
           x: dogRearX + 0.12,
           y: 0.34,
           z: dogZ,
           a: 90,
-          rz: 30 * Math.sin(elapsed * (yank ? 20 : 9)),
+          roll: 30 * Math.sin(elapsed * (yank ? 20 : 9)),
         });
         const gait = elapsed < 3 || elapsed > 17.5 || yank > 0 ? 1 : pulling;
         dogLegs.forEach((leg, i) => {
@@ -372,7 +372,7 @@ export const taksaScene = {
             y: 0.2,
             z: dogZ + (i % 2 ? 0.08 : -0.08),
             a: 90,
-            rx: Math.sin(elapsed * (pulling ? 14 : 11) + i * 2.2) * (isFront ? 34 : pulling ? 8 : 30) * gait,
+            pitch: Math.sin(elapsed * (pulling ? 14 : 11) + i * 2.2) * (isFront ? 34 : pulling ? 8 : 30) * gait,
           });
         });
         const isTurned = elapsed > 12.2 && elapsed < 17.5;
@@ -381,14 +381,14 @@ export const taksaScene = {
         if (yank > 0.02) {
           writer.pose({
             tilt: 58 * yank,
-            aR: [170, 4, 0],
-            eR: 4,
-            aL: [150, 24, 0],
-            eL: 10,
-            lL: [-20 + 16 * Math.sin(elapsed * 14), 4],
-            lR: [-20 - 16 * Math.sin(elapsed * 14), 4],
-            kL: 30,
-            kR: 30,
+            rightArm: [170, 4, 0],
+            rightElbow: 4,
+            leftArm: [150, 24, 0],
+            leftElbow: 10,
+            leftLeg: [-20 + 16 * Math.sin(elapsed * 14), 4],
+            rightLeg: [-20 - 16 * Math.sin(elapsed * 14), 4],
+            leftKnee: 30,
+            rightKnee: 30,
             head: [-50 * yank, 0, 0],
             free: 1,
             dy: 0.55 * yank,
@@ -398,29 +398,29 @@ export const taksaScene = {
             isWalking
               ? {
                   ...makeWalkPose(writerX / 1.6, 0.8, {
-                    aR: [lerp(16, -64, pulling), 14, 0],
-                    eR: 8,
-                    aL: [lerp(10, 80, pulling), 6, 0],
-                    eL: 20,
-                    tor: [lerp(3, 20, pulling), -14 * pulling, 0],
+                    rightArm: [lerp(16, -64, pulling), 14, 0],
+                    rightElbow: 8,
+                    leftArm: [lerp(10, 80, pulling), 6, 0],
+                    leftElbow: 20,
+                    torso: [lerp(3, 20, pulling), -14 * pulling, 0],
                   }),
                   head: [0, isTurned ? 0 : -10, 0],
                 }
               : elapsed < 12.2
                 ? {
-                    aR: [-64, 14, 0],
-                    eR: 4,
-                    aL: [84, 8, 0],
-                    eL: 10,
-                    tor: [22, -14, 0],
-                    lL: [22, 4],
-                    lR: [-20, 4],
-                    kL: 20,
-                    kR: 6,
+                    rightArm: [-64, 14, 0],
+                    rightElbow: 4,
+                    leftArm: [84, 8, 0],
+                    leftElbow: 10,
+                    torso: [22, -14, 0],
+                    leftLeg: [22, 4],
+                    rightLeg: [-20, 4],
+                    leftKnee: 20,
+                    rightKnee: 6,
                   }
                 : {
                     ...namedPoses.relax,
-                    aR: [24, 10, 0],
+                    rightArm: [24, 10, 0],
                     head: [elapsed > 14.6 && elapsed < 17.5 ? 14 : 0, 20, 0],
                   },
           );
@@ -436,12 +436,12 @@ export const taksaScene = {
                     ...namedPoses.relax,
                     head: [0, 10, 0],
                   },
-                  handPoses.SHRUG,
-                  mirrorHandPose(handPoses.SHRUG),
+                  handPoses.shrugHand,
+                  mirrorHandPose(handPoses.shrugHand),
                 )
               : blendPoses(
-                  poseWithHands('relax', gestures[0], i ? mirrorHandPose(handPoses.HIP) : null),
-                  poseWithHands('relax', gestures[1], i ? mirrorHandPose(handPoses.HIP) : null),
+                  poseWithHands('relax', gestures[0], i ? mirrorHandPose(handPoses.handOnHip) : null),
+                  poseWithHands('relax', gestures[1], i ? mirrorHandPose(handPoses.handOnHip) : null),
                   toast,
                 ),
           );

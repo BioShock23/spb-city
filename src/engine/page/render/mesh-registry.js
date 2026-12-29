@@ -55,7 +55,7 @@ export const addMesh = (geometry, vertex, fragment, uniforms, defines = '', opti
 `;
   const needsFull = isSequentialLandmark && needsFullShader(geometry);
   const material = acquireMaterial(vertex, fragment, uniforms, {
-    def:
+    defines:
       isSequentialLandmark && !needsFull
         ? defines +
           `#define LMF
@@ -67,36 +67,36 @@ export const addMesh = (geometry, vertex, fragment, uniforms, defines = '', opti
   mesh.frustumCulled = false;
   mesh.matrixAutoUpdate = false;
   mesh.userData = new BatchState({
-    m: material,
-    rr: needsFull,
-    ia: !!geometry.attributes.iA,
-    ig: !!geometry.isInstancedBufferGeometry,
-    d: options.noShadow
+    mainMaterial: material,
+    needsFullShader: needsFull,
+    hasInstanceData: !!geometry.attributes.iA,
+    isInstanced: !!geometry.isInstancedBufferGeometry,
+    depthMaterial: options.noShadow
       ? null
       : acquireMaterial(vertex, fragment, uniforms, {
-          def:
+          defines:
             defines +
             `#define DEPTH
 `,
           colorWrite: false,
         }),
     uO: uniforms.uO && uniforms.uO.value,
-    rk: (options.ro || 0) * 100000000 + materialSortRank(vertex, defines) * 1000000,
-    s:
+    sortRank: (options.renderOrder || 0) * 100000000 + materialSortRank(vertex, defines) * 1000000,
+    liteMaterial:
       liteFragmentFor(fragment, defines) && (mustCompileInSequence || fragment !== instancedFragment || vertex === instancedVertex)
         ? acquireMaterial(vertex, liteFragmentFor(fragment, defines), uniforms, {
             ...options,
-            def: keepLiteDefine(defines),
+            defines: keepLiteDefine(defines),
           })
         : mustCompileInSequence
           ? null
           : fragment === instancedFragment && vertex !== instancedVertex && !defines
             ? acquireMaterial(vertex, instancedSimpleFragment, uniforms, {
-                def: defines,
+                defines,
                 ...options,
               })
             : null,
-    wk:
+    weakMaterial:
       compileScheduler &&
       (fragment === carFragment ||
         defines ==
@@ -105,10 +105,10 @@ export const addMesh = (geometry, vertex, fragment, uniforms, defines = '', opti
         ? () =>
             acquireMaterial(vertex, fragment === carFragment ? liteVehicleFragment : basicDecalFragment, uniforms, {
               ...options,
-              def: fragment === carFragment ? '' : defines,
+              defines: fragment === carFragment ? '' : defines,
             })
         : undefined,
-    lr:
+    reflectionMaterial:
       compileScheduler &&
       defines ==
         `#define LM
@@ -116,14 +116,14 @@ export const addMesh = (geometry, vertex, fragment, uniforms, defines = '', opti
         ? () =>
             acquireMaterial(vertex, liteGenericFragment, uniforms, {
               ...options,
-              def: defines,
+              defines,
             })
         : undefined,
     refl: options.refl !== false,
     near: 0,
     on: true,
   });
-  mesh.renderOrder = options.ro || 0;
+  mesh.renderOrder = options.renderOrder || 0;
   meshes.push(mesh);
   if (!geometry.attributes.iA) {
     mesh.userData.up = 0;
@@ -163,15 +163,15 @@ export const scheduleUploads = () => {
         if (
           !ticket.r &&
           (drawState.on &&
-            !(drawState.rr && !(drawState.z < 90)) &&
-            ((drawState.z || 0) < 500 ? ticket.see(drawState.s ? 3 : 2) : ticket.want(drawState.s ? 3 : 1)),
-          !drawState.s || !drawState.s.userData.ok.r)
+            !(drawState.needsFullShader && !(drawState.z < 90)) &&
+            ((drawState.z || 0) < 500 ? ticket.see(drawState.liteMaterial ? 3 : 2) : ticket.want(drawState.liteMaterial ? 3 : 1)),
+          !drawState.liteMaterial || !drawState.liteMaterial.userData.ok.r)
         ) {
-          if (drawState.s && drawState.on) {
+          if (drawState.liteMaterial && drawState.on) {
             if ((drawState.z || 0) < 500) {
-              drawState.s.userData.ok.see(4);
+              drawState.liteMaterial.userData.ok.see(4);
             } else {
-              drawState.s.userData.ok.want(4);
+              drawState.liteMaterial.userData.ok.want(4);
             }
           }
           uploadQueue.push(mesh);
@@ -187,11 +187,11 @@ export const scheduleUploads = () => {
   }
   for (let tileIndex = tilesAwaitingUpload.length; tileIndex--;) {
     const tile = tilesAwaitingUpload[tileIndex];
-    const tileMeshes = tile.m;
+    const tileMeshes = tile.meshes;
     if (tileMeshes.length && tileMeshes[0].userData.dead) {
       tilesAwaitingUpload.splice(tileIndex, 1);
-    } else if (tileMeshes.every((mesh) => mesh.userData.up !== 0 || !mesh.userData.m.userData.ok.r)) {
-      tile.rdy = 1;
+    } else if (tileMeshes.every((mesh) => mesh.userData.up !== 0 || !mesh.userData.mainMaterial.userData.ok.r)) {
+      tile.isReady = 1;
       visibilityStateVisibility.sceneVersion++;
       tilesAwaitingUpload.splice(tileIndex, 1);
     }
@@ -242,10 +242,10 @@ export const dropMesh = (mesh) => {
     geometry.index = null;
   }
   geometry.dispose();
-  releaseMaterial(mesh.userData.m);
-  releaseMaterial(mesh.userData.m2);
-  releaseMaterial(mesh.userData.fr);
-  releaseMaterial(mesh.userData.d);
+  releaseMaterial(mesh.userData.mainMaterial);
+  releaseMaterial(mesh.userData.alternateMaterial);
+  releaseMaterial(mesh.userData.farMaterial);
+  releaseMaterial(mesh.userData.depthMaterial);
 };
 
 export const withBoundingSphere = (geometry, x, y, z, radius) => {

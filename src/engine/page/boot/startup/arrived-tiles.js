@@ -10,7 +10,7 @@ import { runGuarded } from './run-guarded.js';
 
 const takeArrivedTile = (loading) => {
   const arrivedTile = loading.arrivedTiles.shift();
-  pendingTileJobs.delete(arrivedTile.kind ? -arrivedTile.t - 1 : arrivedTile.t);
+  pendingTileJobs.delete(arrivedTile.kind ? -arrivedTile.tileIndex - 1 : arrivedTile.tileIndex);
   return arrivedTile;
 };
 
@@ -28,7 +28,7 @@ export function assembleArrivedTiles(loading, isCityReady) {
   for (
     const assemblyStart = performance.now(), assemblyBudget = isCityReady && !placementState.pendingJump ? 4 : 14;
     loading.arrivedTiles.length &&
-    !(sequentialJob && isCityReady && !sequentialJob.l) &&
+    !(sequentialJob && isCityReady && !sequentialJob.isCheap) &&
     performance.now() - assemblyStart < assemblyBudget &&
     (placementState.pendingJump || isVeilUp || updateScheduler.job('tile'));
   ) {
@@ -36,18 +36,18 @@ export function assembleArrivedTiles(loading, isCityReady) {
     const arrivedTile = takeArrivedTile(loading);
     runGuarded('плитка', () => assembleTile(arrivedTile));
     if (frameStats) {
-      frameStats.m('p', performance.now() - tileStart);
+      frameStats.addTime('p', performance.now() - tileStart);
     }
   }
 }
 
 /** достраивает памятники порциями */
 export function stepBuildQueue() {
-  if (buildQueue.n) {
+  if (buildQueue.queuedCount) {
     const queueStart = performance.now();
     buildQueue.step(requestedQuality || !enterCityState.isWorldReady ? 6 : 1.2);
     if (frameStats) {
-      frameStats.m('p', performance.now() - queueStart);
+      frameStats.addTime('p', performance.now() - queueStart);
     }
   }
 }

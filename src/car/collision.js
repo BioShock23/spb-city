@@ -41,7 +41,7 @@ export const collide = (first, second, nx, ny, px, py) => {
 
 /** Скорость сближения с машиной, которая ещё может ехать по правилам движения, а не как тело. */
 export const closingSpeed = (car, vx, vy, nx, ny) => {
-  const speed = car.body || car.cell ? 0 : car.v ?? 0;
+  const speed = car.body || car.cell ? 0 : car.speed ?? 0;
   const yaw = car.yaw ?? 0;
   return -((vx - (car.vx ?? sin(yaw) * speed)) * nx + (vy - (car.vy ?? cos(yaw) * speed)) * ny);
 };

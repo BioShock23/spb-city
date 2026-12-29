@@ -61,7 +61,7 @@ export function createGraphicsPanel(host) {
   const doc = document;
   const body = doc.body;
   const isChoice = (definition) => typeof definition[2][0] == 'string';
-  const currentValue = (key) => host.val(key);
+  const currentValue = (key) => host.getSettingValue(key);
   const formatValue = (definition, amount) =>
     definition[0] == 'res'
       ? Math.round((amount * 100) / host.dpr()) + ' %'
@@ -120,7 +120,7 @@ export function createGraphicsPanel(host) {
     const statusLine = createElement('div', 'st', '<span></span>');
     const resetButton = createElement('button', 't', 'Сбросить всё');
     resetButton.onclick = () => {
-      resetAllSettings(host.lq());
+      resetAllSettings(host.getQualityLevel());
       host.apply();
       syncPanel();
     };
@@ -143,7 +143,7 @@ export function createGraphicsPanel(host) {
       undoButton.title = 'Вернуть как в наборе';
       undoButton.setAttribute('aria-label', definition[1] + ': вернуть как в наборе');
       undoButton.onclick = () => {
-        resetSetting(key, host.lq());
+        resetSetting(key, host.getQualityLevel());
         host.apply(key);
         syncPanel();
       };
@@ -210,12 +210,12 @@ export function createGraphicsPanel(host) {
       }
       list.append(row);
       rows.push({
-        d: definition,
-        k: key,
+        definition,
+        key,
         r: row,
-        c: control,
+        control,
         out: output,
-        o: isOptions,
+        isChoice: isOptions,
       });
     }
     list.append(createElement('p', 'lg', '<i class="hv"></i>заметно грузит видеокарту'));
@@ -238,7 +238,7 @@ export function createGraphicsPanel(host) {
     if (!panel) {
       return;
     }
-    const level = host.lq();
+    const level = host.getQualityLevel();
     const isAuto = host.auto();
     for (const button of panel.lv.children) {
       const isActive = button.dataset.q == (isAuto ? 'a' : level);
@@ -247,29 +247,29 @@ export function createGraphicsPanel(host) {
     }
     let changedCount = 0;
     for (const row of rows) {
-      const isChanged = isUserChanged(row.k, level);
+      const isChanged = isUserChanged(row.key, level);
       changedCount += isChanged;
       row.r.classList.toggle('ch', isChanged);
       {
-        const dependency = settingDependencies[row.k];
+        const dependency = settingDependencies[row.key];
         if (dependency) {
           const isBlocked = gs[dependency[0]] != dependency[1];
           row.r.classList.toggle('no', isBlocked);
           row.r.title = isBlocked ? dependency[2] : '';
         }
       }
-      const current = currentValue(row.k);
-      if (row.o) {
-        [...row.c.children].forEach((button, i) => {
+      const current = currentValue(row.key);
+      if (row.isChoice) {
+        [...row.control.children].forEach((button, i) => {
           button.classList.toggle('on', i == current);
           button.setAttribute('aria-pressed', i == current);
         });
       } else {
-        if (doc.activeElement != row.c || +row.c.value != current) {
-          row.c.value = current;
+        if (doc.activeElement != row.control || +row.control.value != current) {
+          row.control.value = current;
         }
-        paintSlider(row.c);
-        row.out.textContent = formatValue(row.d, current);
+        paintSlider(row.control);
+        row.out.textContent = formatValue(row.definition, current);
       }
     }
     const changedText = changedCount
@@ -283,8 +283,8 @@ export function createGraphicsPanel(host) {
   const showStats = () => {
     const stats = host.stat();
     if (!(!panel || !stats)) {
-      panel.f[0].innerHTML = `<b>${stats.fps}</b> \u043A/\u0441, \u043A\u0430\u0434\u0440 <b>${formatRussianNumber(stats.ms, 1)}</b> \u043C\u0441${stats.gpu ? `: \u0432\u0438\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u0430 <b>${formatRussianNumber(stats.gpu, 1)}</b>` : ''}${stats.cpu ? `, \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u043E\u0440 <b>${formatRussianNumber(stats.cpu, 1)}</b>` : ''}`;
-      panel.f[1].innerHTML = `<b>${stats.w}\xD7${stats.h}</b> \u0442\u043E\u0447\u0435\u043A, <b>${formatRussianNumber(stats.tri / 1000000, 1)}</b> \u043C\u043B\u043D \u0442\u0440\u0435\u0443\u0433\u043E\u043B\u044C\u043D\u0438\u043A\u043E\u0432, \u0432\u044B\u0437\u043E\u0432\u043E\u0432 ${stats.calls}`;
+      panel.f[0].innerHTML = `<b>${stats.fps}</b> \u043A/\u0441, \u043A\u0430\u0434\u0440 <b>${formatRussianNumber(stats.frameMs, 1)}</b> \u043C\u0441${stats.gpu ? `: \u0432\u0438\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u0430 <b>${formatRussianNumber(stats.gpu, 1)}</b>` : ''}${stats.cpu ? `, \u043F\u0440\u043E\u0446\u0435\u0441\u0441\u043E\u0440 <b>${formatRussianNumber(stats.cpu, 1)}</b>` : ''}`;
+      panel.f[1].innerHTML = `<b>${stats.w}\xD7${stats.h}</b> \u0442\u043E\u0447\u0435\u043A, <b>${formatRussianNumber(stats.triangles / 1000000, 1)}</b> \u043C\u043B\u043D \u0442\u0440\u0435\u0443\u0433\u043E\u043B\u044C\u043D\u0438\u043A\u043E\u0432, \u0432\u044B\u0437\u043E\u0432\u043E\u0432 ${stats.calls}`;
       panel.f[2].textContent = stats.name;
     }
   };
@@ -370,7 +370,7 @@ export function createGraphicsPanel(host) {
     sync: syncPanel,
     menu: openMenu,
     own: (keyEvent) => !!keyEvent.target.closest?.('#gp,.mn') && /^(Arrow|Home|End|Page|Space|Enter|Tab)/.test(keyEvent.code),
-    esc: () => {
+    handleEscape: () => {
       if (hasOpenMenu()) {
         openMenu();
         return true;

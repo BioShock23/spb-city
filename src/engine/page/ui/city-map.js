@@ -45,7 +45,7 @@ const prepareMapContext = (pixelsPerMeter) => {
 };
 
 function ensureCityMap() {
-  clearTimeout(ensureCityMap.t);
+  clearTimeout(ensureCityMap.releaseTimer);
   if (!cityMapCanvas) {
     cityMapCanvas = new OffscreenCanvas(MAP_WIDTH, Math.round(TILE_ROWS * TILE_SIZE * mapPixelsPerMeter));
     paintMapTiles(prepareMapContext(mapPixelsPerMeter), 0, 0, TILE_COLUMNS - 1, TILE_ROWS - 1, 1);
@@ -53,8 +53,8 @@ function ensureCityMap() {
 }
 
 const releaseCityMapLater = () => {
-  clearTimeout(ensureCityMap.t);
-  ensureCityMap.t = setTimeout(
+  clearTimeout(ensureCityMap.releaseTimer);
+  ensureCityMap.releaseTimer = setTimeout(
     () => {
       if (cityMapCanvas && !isMapOpen) {
         cityMapCanvas.width = cityMapCanvas.height = 1;
@@ -67,7 +67,7 @@ const releaseCityMapLater = () => {
 
 /** рисует дома, воду и дороги заданных плиток */
 function paintMapTiles(context, minColumn, minRow, maxColumn, maxRow, isWholeCity) {
-  const buildings = tileStreamingState.city.B;
+  const buildings = tileStreamingState.city.buildings;
   const waterShapes = [];
   const roads = new Set();
   context.fillStyle = '#34383d';
@@ -75,8 +75,8 @@ function paintMapTiles(context, minColumn, minRow, maxColumn, maxRow, isWholeCit
   for (let row = Math.max(0, minRow); row <= Math.min(TILE_ROWS - 1, maxRow); row++) {
     for (let column = Math.max(0, minColumn); column <= Math.min(TILE_COLUMNS - 1, maxColumn); column++) {
       const tileIndex = row * TILE_COLUMNS + column;
-      const firstBuilding = buildings.t0[tileIndex];
-      const tileWater = tileStreamingState.city.W.get(tileIndex);
+      const firstBuilding = buildings.firstInTile[tileIndex];
+      const tileWater = tileStreamingState.city.waterByTile.get(tileIndex);
       if (tileWater) {
         waterShapes.push(tileWater);
       }
@@ -86,13 +86,13 @@ function paintMapTiles(context, minColumn, minRow, maxColumn, maxRow, isWholeCit
         }
       }
       if (firstBuilding >= 0) {
-        for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.tn[tileIndex]; buildingIndex++) {
-          const ringStart = buildings.ring[buildings.r0[buildingIndex]];
-          const ringEnd = buildings.ring[buildings.r0[buildingIndex] + 1];
-          if (!(isWholeCity && Math.abs(buildings.px[ringStart]) > 5000 && buildingIndex & 1)) {
-            context.moveTo(buildings.px[ringStart], buildings.py[ringStart]);
+        for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.countInTile[tileIndex]; buildingIndex++) {
+          const ringStart = buildings.ring[buildings.firstRing[buildingIndex]];
+          const ringEnd = buildings.ring[buildings.firstRing[buildingIndex] + 1];
+          if (!(isWholeCity && Math.abs(buildings.pointX[ringStart]) > 5000 && buildingIndex & 1)) {
+            context.moveTo(buildings.pointX[ringStart], buildings.pointY[ringStart]);
             for (let pointIndex = ringStart + 1; pointIndex < ringEnd; pointIndex++) {
-              context.lineTo(buildings.px[pointIndex], buildings.py[pointIndex]);
+              context.lineTo(buildings.pointX[pointIndex], buildings.pointY[pointIndex]);
             }
           }
         }
@@ -104,9 +104,9 @@ function paintMapTiles(context, minColumn, minRow, maxColumn, maxRow, isWholeCit
   for (const waterShape of waterShapes) {
     context.beginPath();
     for (const waterRing of waterShape) {
-      context.moveTo(waterRing.p[0], waterRing.p[1]);
-      for (let i = 2; i < waterRing.p.length; i += 2) {
-        context.lineTo(waterRing.p[i], waterRing.p[i + 1]);
+      context.moveTo(waterRing.outline[0], waterRing.outline[1]);
+      for (let i = 2; i < waterRing.outline.length; i += 2) {
+        context.lineTo(waterRing.outline[i], waterRing.outline[i + 1]);
       }
       context.closePath();
     }
@@ -119,11 +119,11 @@ function paintMapTiles(context, minColumn, minRow, maxColumn, maxRow, isWholeCit
     context.strokeStyle = ['#d9a441', '#d8c9a0', '#8d8877', '#5b5e62'][roadClass];
     context.lineWidth = [22, 16, 11, 7][roadClass];
     context.beginPath();
-    for (const road of isWholeCity ? tileStreamingState.city.R : roads) {
-      if (road.c == roadClass) {
-        context.moveTo(road.p[0], road.p[1]);
-        for (let i = 2; i < road.p.length; i += 2) {
-          context.lineTo(road.p[i], road.p[i + 1]);
+    for (const road of isWholeCity ? tileStreamingState.city.roads : roads) {
+      if (road.roadClass == roadClass) {
+        context.moveTo(road.points[0], road.points[1]);
+        for (let i = 2; i < road.points.length; i += 2) {
+          context.lineTo(road.points[i], road.points[i + 1]);
         }
       }
     }
@@ -196,7 +196,7 @@ export function drawCityMap() {
     context.textAlign = 'center';
     const pinRadius = (innerWidth < innerHeight ? 12 : 11) * pixelRatio;
     mapPins = [];
-    for (const { d: place } of hudState.placeScenes.L) {
+    for (const { description: place } of hudState.placeScenes.entries) {
       if (place.hidden || !hudState.placeScenes.on(place)) {
         continue;
       }
@@ -206,18 +206,18 @@ export function drawCityMap() {
       if (x < -pinRadius || y < -pinRadius || x > canvasWidth + pinRadius || y > canvasHeight + pinRadius) {
         continue;
       }
-      const nearPin = mapPins.find((pin) => vectorLength(pin.X - x, pin.Y - y) < pinRadius * 2.3);
+      const nearPin = mapPins.find((pin) => vectorLength(pin.screenX - x, pin.screenY - y) < pinRadius * 2.3);
       if (nearPin) {
-        nearPin.L.push(place);
+        nearPin.places.push(place);
       } else {
         mapPins.push({
-          X: x,
-          Y: y,
-          L: [place],
+          screenX: x,
+          screenY: y,
+          places: [place],
         });
       }
     }
-    for (const { X: x, Y: y, L: places } of mapPins) {
+    for (const { screenX: x, screenY: y, places } of mapPins) {
       const firstPlace = places[0];
       const placeCount = places.length;
       if (placeCount > 1) {
@@ -238,8 +238,8 @@ export function drawCityMap() {
         context.font = `600 ${12 * pixelRatio}px system-ui`;
         context.strokeStyle = '#1b1d20';
         context.lineWidth = 4 * pixelRatio;
-        context.strokeText(firstPlace.t, x, y + 17 * pixelRatio);
-        context.fillText(firstPlace.t, x, y + 17 * pixelRatio);
+        context.strokeText(firstPlace.title, x, y + 17 * pixelRatio);
+        context.fillText(firstPlace.title, x, y + 17 * pixelRatio);
         context.font = `800 ${11 * pixelRatio}px system-ui`;
       }
     }
@@ -378,7 +378,10 @@ export function drawMinimap() {
   const context = miniCanvas.getContext('2d', snapshotCanvasOptions);
   const canvasSize = miniCanvas.width;
   const pixelScale =
-    1.6 * (player.y3 > 200 ? 0.4 : hooks.police.wanted ? (placementState.playerMode == 'car' ? 1.5 : 2.4) : 1) * 2 * mapPixelsPerMeter;
+    1.6 *
+    (player.eyeHeight > 200 ? 0.4 : hooks.police.wanted ? (placementState.playerMode == 'car' ? 1.5 : 2.4) : 1) *
+    2 *
+    mapPixelsPerMeter;
   if (
     pixelScale != minimapScale ||
     Math.max(Math.abs(player.x - minimapCenterX), Math.abs(player.y - minimapCenterY)) > (MINIMAP_BACK_SIZE - canvasSize) / 2 / pixelScale
@@ -435,7 +438,7 @@ export function drawMinimap() {
     const innerRadius = canvasSize / 2 - 22;
     let nearestFind = null;
     if (hudState.placeScenes) {
-      for (const { d: place } of hudState.placeScenes.L) {
+      for (const { description: place } of hudState.placeScenes.entries) {
         if (place.hidden || !hudState.placeScenes.on(place)) {
           continue;
         }

@@ -67,16 +67,16 @@ function* buildWallSegments(tileIndex) {
   const segments = [];
   if (!passagesByTile) {
     passagesByTile = new Map();
-    for (const passage of tileStreamingState.city.pas) {
-      const ownerTile = tileIndexAt(passage.p[0], passage.p[1]);
+    for (const passage of tileStreamingState.city.passages) {
+      const ownerTile = tileIndexAt(passage.path[0], passage.path[1]);
       let bucket = passagesByTile.get(ownerTile);
       if (!bucket) {
         passagesByTile.set(ownerTile, (bucket = []));
       }
       bucket.push(passage);
-      const points = passage.p;
+      const points = passage.path;
       const margin = passage.w / 2 + 1.18;
-      const bounds = (passage.bx = [1000000000, 1000000000, -1000000000, -1000000000]);
+      const bounds = (passage.bounds = [1000000000, 1000000000, -1000000000, -1000000000]);
       for (let i = 0; i < points.length; i += 2) {
         bounds[0] = Math.min(bounds[0], points[i] - margin);
         bounds[1] = Math.min(bounds[1], points[i + 1] - margin);
@@ -104,11 +104,11 @@ function* buildWallSegments(tileIndex) {
       maxY = Math.max(maxY, segment[1], segment[3]);
     }
     for (const passage of nearbyPassages) {
-      const bounds = passage.bx;
+      const bounds = passage.bounds;
       if (passage === ownPassage || bounds[0] > maxX || bounds[2] < minX || bounds[1] > maxY || bounds[3] < minY) {
         continue;
       }
-      const points = passage.p;
+      const points = passage.path;
       const halfWidth = passage.w / 2 - 0.12;
       for (let i = 0; i < points.length - 2; i += 2) {
         let directionX = points[i + 2] - points[i];
@@ -182,28 +182,28 @@ function* buildWallSegments(tileIndex) {
     }
     return remaining;
   };
-  const buildings = tileStreamingState.city.B;
-  const firstBuilding = buildings.t0[tileIndex];
+  const buildings = tileStreamingState.city.buildings;
+  const firstBuilding = buildings.firstInTile[tileIndex];
   if (firstBuilding >= 0) {
-    for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.tn[tileIndex]; buildingIndex++) {
+    for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.countInTile[tileIndex]; buildingIndex++) {
       if (!(buildingIndex & 7)) {
         yield;
       }
-      if (buildings.mh[buildingIndex] > 9) {
+      if (buildings.baseHeightQuarters[buildingIndex] > 9) {
         continue;
       }
       const arches = buildings.arch.get(buildingIndex);
       const edges = [];
       let edgeNumber = 0;
-      for (let ringIndex = buildings.r0[buildingIndex]; ringIndex < buildings.r0[buildingIndex + 1]; ringIndex++) {
+      for (let ringIndex = buildings.firstRing[buildingIndex]; ringIndex < buildings.firstRing[buildingIndex + 1]; ringIndex++) {
         const ringStart = buildings.ring[ringIndex];
         const ringEnd = buildings.ring[ringIndex + 1];
         for (let pointIndex = ringStart; pointIndex < ringEnd; pointIndex++) {
           const nextPoint = pointIndex + 1 < ringEnd ? pointIndex + 1 : ringStart;
-          const startX = buildings.px[pointIndex];
-          const startY = buildings.py[pointIndex];
-          const endX = buildings.px[nextPoint];
-          const endY = buildings.py[nextPoint];
+          const startX = buildings.pointX[pointIndex];
+          const startY = buildings.pointY[pointIndex];
+          const endX = buildings.pointX[nextPoint];
+          const endY = buildings.pointY[nextPoint];
           const arch = arches && arches.find((candidateArch) => candidateArch[0] == edgeNumber);
           edgeNumber++;
           if (arch) {
@@ -226,7 +226,7 @@ function* buildWallSegments(tileIndex) {
     }
   }
   for (const passage of passagesByTile.get(tileIndex) || []) {
-    const points = passage.p;
+    const points = passage.path;
     const sideSegments = [];
     for (let i = 0; i < points.length - 2; i += 2) {
       const dx = points[i + 2] - points[i];
@@ -306,7 +306,7 @@ export function pushOutOfWalls(x, y, radius) {
 let buildingHitTest;
 
 export function isInsideBuilding(x, y) {
-  return (buildingHitTest ||= createBuildingHitTest(tileStreamingState.city.B))(x, y);
+  return (buildingHitTest ||= createBuildingHitTest(tileStreamingState.city.buildings))(x, y);
 }
 
 let landmarkEdgesByRow = null;
@@ -363,9 +363,9 @@ export function collideWithTrams(x, y) {
     return [x, y];
   }
   for (const tram of streetTrafficState.trams) {
-    if (!(!tram.sec || tram.d > 40 || player.y3 - 1.72 > tram.z + 2.6 || player.y3 + 1 < tram.z)) {
+    if (!(!tram.sections || tram.distance > 40 || player.eyeHeight - 1.72 > tram.z + 2.6 || player.eyeHeight + 1 < tram.z)) {
       for (let sectionIndex = 0; sectionIndex < 2; sectionIndex++) {
-        const [sectionX, sectionY, heading] = tram.sec[sectionIndex];
+        const [sectionX, sectionY, heading] = tram.sections[sectionIndex];
         const headingSin = Math.sin(heading);
         const headingCos = Math.cos(heading);
         const dx = x - sectionX;
@@ -377,7 +377,7 @@ export function collideWithTrams(x, y) {
         if (Math.abs(along) > halfLength || Math.abs(across) > halfWidth) {
           continue;
         }
-        const openDoorZ = across > 0 && tram.dr > 0.7 && TRAM_DOOR_Z.find((doorZ) => Math.abs(along - doorZ) < 0.42);
+        const openDoorZ = across > 0 && tram.doorOpenness > 0.7 && TRAM_DOOR_Z.find((doorZ) => Math.abs(along - doorZ) < 0.42);
         if (openDoorZ !== false && openDoorZ !== undefined) {
           if (across < 1.05) {
             boardTram(tram);
@@ -408,7 +408,7 @@ export function collideWithParkedCars(previousX, previousY, x, y) {
   if (crashBlock) {
     return crashBlock;
   }
-  if (player.y3 - 1.72 > 1.2) {
+  if (player.eyeHeight - 1.72 > 1.2) {
     return [x, y];
   }
   const tile = detailTiles.get(tileIndexAt(x, y));
@@ -416,8 +416,8 @@ export function collideWithParkedCars(previousX, previousY, x, y) {
     return [x, y];
   }
   const parked = tile.park;
-  const localX = x - tile.o[0];
-  const localZ = tile.o[1] - y;
+  const localX = x - tile.origin[0];
+  const localZ = tile.origin[1] - y;
   for (let i = 0; i < parked.length; i += 4) {
     const dx = localX - parked[i];
     const dz = localZ - parked[i + 1];
@@ -431,8 +431,8 @@ export function collideWithParkedCars(previousX, previousY, x, y) {
     if (Math.abs(along) > 2.55 || Math.abs(across) > 1.22) {
       continue;
     }
-    const previousDx = previousX - tile.o[0] - parked[i];
-    const previousDz = tile.o[1] - previousY - parked[i + 1];
+    const previousDx = previousX - tile.origin[0] - parked[i];
+    const previousDz = tile.origin[1] - previousY - parked[i + 1];
     const previousAlong = previousDx * carSin + previousDz * carCos;
     const previousAcross = previousDx * carCos - previousDz * carSin;
     if (Math.abs(previousAlong) < 2.54 && Math.abs(previousAcross) < 1.21) {
@@ -442,8 +442,8 @@ export function collideWithParkedCars(previousX, previousY, x, y) {
     const newAlong = isSideHit ? along : Math.sign(previousAlong) * 2.56;
     const newAcross = isSideHit ? Math.sign(previousAcross) * 1.23 : across;
     return [
-      tile.o[0] + parked[i] + newAlong * carSin + newAcross * carCos,
-      tile.o[1] - (parked[i + 1] + newAlong * carCos - newAcross * carSin),
+      tile.origin[0] + parked[i] + newAlong * carSin + newAcross * carCos,
+      tile.origin[1] - (parked[i + 1] + newAlong * carCos - newAcross * carSin),
     ];
   }
   return [x, y];

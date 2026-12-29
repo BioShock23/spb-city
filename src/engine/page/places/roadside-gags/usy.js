@@ -7,12 +7,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const usyScene = {
   id: 'usy',
-  t: 'Троллейбус: рога на удочку',
+  title: 'Троллейбус: рога на удочку',
   words: ['троллейбус', 'рога', 'усы', 'удочка', 'водитель', 'балтийский вокзал', 'провода'],
   x: -761,
   y: -3466,
   yaw: 180,
-  cam: [-0.6, 14, -0.6, 0, 5],
+  cameraView: [-0.6, 14, -0.6, 0, 5],
   size: 30,
   clear: 12,
   near: 55,
@@ -76,7 +76,7 @@ export const usyScene = {
         );
       },
     );
-    const routeSignTexture = stage.tex(330, 70, (ctx, canvasWidth, canvasHeight) => {
+    const routeSignTexture = stage.paintTexture(330, 70, (ctx, canvasWidth, canvasHeight) => {
       ctx.fillStyle = '#101114';
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
       ctx.fillStyle = '#ffb52e';
@@ -109,7 +109,7 @@ export const usyScene = {
     );
     stage.mesh({}, (painter) => {
       for (const x of [-9, 9]) {
-        painter.cyl(
+        painter.cylinder(
           x,
           0,
           -1.9,
@@ -184,8 +184,8 @@ export const usyScene = {
       stripe: '#e8e8e0',
       beard: 1,
       fat: 0.3,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       solid: false,
     });
     const rodBone = stage.bone();
@@ -196,7 +196,7 @@ export const usyScene = {
         bone: rodBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.4,
           0,
@@ -225,7 +225,7 @@ export const usyScene = {
         bone: bootBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.62,
           0,
@@ -285,7 +285,7 @@ export const usyScene = {
         x,
         z,
         a: 180 + x * 4,
-        f: isFemale,
+        isFemale,
         top: topColor,
         pants: '#2b2e36',
         hat: i == 0 ? 'beanie' : i == 1 ? 'cap' : 'none',
@@ -338,13 +338,13 @@ export const usyScene = {
           x: 1.6 - driveOffset,
           y: 3.45,
           z: -0.3,
-          rz: wirePitch,
+          roll: wirePitch,
         });
         trolleyPoles[1].set({
           x: poleBase[0],
           y: poleBase[1],
           z: poleBase[2],
-          rz: rightPolePitch,
+          roll: rightPolePitch,
           a: rightPoleYaw,
         });
         const firstCast = rampUpDown(clock, 2, 2.7, 3, 3.3);
@@ -375,20 +375,20 @@ export const usyScene = {
           blendPoses(
             {
               ...twoHandShaftGrip(lowerHand, rodGripPoint(rodAngle, lowerHand)),
-              tor: [lerp(8, -16, Math.max(hookAttempt, castSwing)), 0, 0],
-              lL: [18, 6],
-              lR: [-16, 6],
-              kL: lerp(12, 34, hookAttempt),
-              kR: 14,
+              torso: [lerp(8, -16, Math.max(hookAttempt, castSwing)), 0, 0],
+              leftLeg: [18, 6],
+              rightLeg: [-16, 6],
+              leftKnee: lerp(12, 34, hookAttempt),
+              rightKnee: 14,
               head: [lerp(4, -22, hookAttempt), 0, 0],
             },
             {
               ...namedPoses.relax,
               head: [-10, 0, 0],
-              iR: twoHandShaftGrip(raisedHand, rodGripPoint(20, raisedHand)).iR,
-              iL: {
-                ...handPoses.L(handPoses.FIST),
-                g: [0.36, 1.8 + 0.07 * Math.sin(clock * 9 + 2), 0.1],
+              rightGrip: twoHandShaftGrip(raisedHand, rodGripPoint(20, raisedHand)).rightGrip,
+              leftGrip: {
+                ...handPoses.toLeftHand(handPoses.raisedFist),
+                handPoint: [0.36, 1.8 + 0.07 * Math.sin(clock * 9 + 2), 0.1],
               },
             },
             cheer,
@@ -400,10 +400,10 @@ export const usyScene = {
           y: rightHand.y,
           z: rightHand.z,
           a: -90,
-          rx: heldRodAngle,
+          pitch: heldRodAngle,
         };
         rodBone.set(rodTransform);
-        const rodRad = rodTransform.rx * DEGREE;
+        const rodRad = rodTransform.pitch * DEGREE;
         const rodTip = [rightHand.x + 2.6 * Math.sin(rodRad), rightHand.y + 2.6 * Math.cos(rodRad), rightHand.z];
         let hookPoint;
         if (clock < 3) {
@@ -439,8 +439,8 @@ export const usyScene = {
                 x: hookPoint[0],
                 y: hookPoint[1],
                 z: hookPoint[2],
-                rz: 20 * Math.sin(clock * 2.6) * fishing,
-                s: 1.25 * (1 - smoothStepPose(clock, 9.3, 9.7)),
+                roll: 20 * Math.sin(clock * 2.6) * fishing,
+                scale: 1.25 * (1 - smoothStepPose(clock, 9.3, 9.7)),
                 a: clock * 40,
               }
             : HIDDEN_PLACE,
@@ -453,8 +453,8 @@ export const usyScene = {
                 x: poleTip[0],
                 y: poleTip[1],
                 z: poleTip[2] + 0.15,
-                s: 1.2 * flashAmount,
-                rz: clock * 300,
+                scale: 1.2 * flashAmount,
+                roll: clock * 300,
               }
             : HIDDEN_PLACE,
         );
@@ -468,8 +468,8 @@ export const usyScene = {
                   x: 6.9 - driveOffset + Math.cos(i * 2.1) * t * 1.5,
                   y: 5.75 + (1.6 + (i % 3) * 0.5) * t - 4.9 * t * t,
                   z: 0.3 + Math.sin(i * 2.4) * t * 1.3,
-                  s: 1 - t * 0.7,
-                  rz: t * 400,
+                  scale: 1 - t * 0.7,
+                  roll: t * 400,
                 }
               : HIDDEN_PLACE,
           );
@@ -482,8 +482,8 @@ export const usyScene = {
                   namedPoses.up,
                   {
                     ...namedPoses.hands,
-                    aL: [150 + 18 * Math.sin(clock * 9 + i), 24, 0],
-                    aR: [150 - 18 * Math.sin(clock * 9 + i), 24, 0],
+                    leftArm: [150 + 18 * Math.sin(clock * 9 + i), 24, 0],
+                    rightArm: [150 - 18 * Math.sin(clock * 9 + i), 24, 0],
                   },
                   applause,
                 )
@@ -498,17 +498,17 @@ export const usyScene = {
                         ...namedPoses.up,
                         head: [-26, 0, 0],
                       },
-                      handPoses.VISOR,
+                      handPoses.shadeEyes,
                     )
                   : i == 4
                     ? composePose(
                         {
                           ...namedPoses.up,
-                          tor: [-10, 0, 0],
+                          torso: [-10, 0, 0],
                           head: [-18, 0, 0],
                         },
-                        handPoses.mv(handPoses.CAM, 0, 0.12, -0.02),
-                        handPoses.mv(handPoses.CAML, 0, 0.12, -0.02),
+                        handPoses.shiftGrip(handPoses.cameraGripRight, 0, 0.12, -0.02),
+                        handPoses.shiftGrip(handPoses.cameraGripLeft, 0, 0.12, -0.02),
                       )
                     : {
                         ...namedPoses.up,

@@ -14,7 +14,7 @@ const POLICE_PANTS_COLOR = '#141a2b';
 export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / RADIANS_PER_DEGREE;
 
 export const hiddenPlacement = {
-  s: 0.0001,
+  scale: 0.0001,
   y: -3,
 };
 
@@ -29,105 +29,105 @@ export const runPose = (phase) => {
   const sine = Math.sin(phase * 6.2832);
   const cosine = Math.cos(phase * 6.2832);
   return {
-    lL: [46 * sine + 10, 2],
-    lR: [-46 * sine + 10, 2],
-    kL: 18 + 68 * Math.max(0, cosine),
-    kR: 18 + 68 * Math.max(0, -cosine),
-    tor: [17, 9 * sine, 0],
+    leftLeg: [46 * sine + 10, 2],
+    rightLeg: [-46 * sine + 10, 2],
+    leftKnee: 18 + 68 * Math.max(0, cosine),
+    rightKnee: 18 + 68 * Math.max(0, -cosine),
+    torso: [17, 9 * sine, 0],
     head: [-8, 0, 0],
-    aL: [-52 * sine, 9, 0],
-    aR: [52 * sine, 9, 0],
-    eL: 92,
-    eR: 92,
+    leftArm: [-52 * sine, 9, 0],
+    rightArm: [52 * sine, 9, 0],
+    leftElbow: 92,
+    rightElbow: 92,
   };
 };
 
-const stopHandTarget = shiftHandPose(handPoses.STOP, -0.1, 0.04, -0.16);
+const stopHandTarget = shiftHandPose(handPoses.stopHand, -0.1, 0.04, -0.16);
 
 const restrainHandTarget = {
-  g: [-0.21, 1.27, 0.52],
-  f: [0.25, 0.1, 1],
-  n: [1, -0.2, -0.25],
-  e: [-0.6, -1, -0.1],
+  handPoint: [-0.21, 1.27, 0.52],
+  fingerDirection: [0.25, 0.1, 1],
+  palmNormal: [1, -0.2, -0.25],
+  elbowDirection: [-0.6, -1, -0.1],
 };
 
 const escortHandTarget = {
-  g: [-0.13, 1.1, 0.44],
-  f: [0.2, -0.25, 1],
-  n: [0.35, -1, -0.2],
-  e: [-0.6, -1, -0.3],
+  handPoint: [-0.13, 1.1, 0.44],
+  fingerDirection: [0.2, -0.25, 1],
+  palmNormal: [0.35, -1, -0.2],
+  elbowDirection: [-0.6, -1, -0.3],
 };
 
 export const phoneScrollPose = {
-  tor: [6, 0, 0],
+  torso: [6, 0, 0],
   head: [26, 0, 0],
-  aL: [6, 7, 0],
-  iR: handPoses.PHR,
-  eL: 14,
-  lL: [3, 5],
-  lR: [-3, 5],
+  leftArm: [6, 7, 0],
+  rightGrip: handPoses.phoneReadGrip,
+  leftElbow: 14,
+  leftLeg: [3, 5],
+  rightLeg: [-3, 5],
 };
 
 export const photographPose = {
-  tor: [24, 0, 0],
+  torso: [24, 0, 0],
   head: [22, 0, 0],
-  iR: handPoses.CAM,
-  iL: handPoses.CAML,
-  kL: 14,
-  kR: 14,
-  lL: [14, 5],
-  lR: [2, 5],
+  rightGrip: handPoses.cameraGripRight,
+  leftGrip: handPoses.cameraGripLeft,
+  leftKnee: 14,
+  rightKnee: 14,
+  leftLeg: [14, 5],
+  rightLeg: [2, 5],
 };
 
 export const squatDigPose = (time) =>
   posedWith('squat', {
-    aL: [52 + 14 * Math.sin(time * 9), 2, 0],
-    aR: [52 - 14 * Math.sin(time * 9), 2, 0],
-    eL: 22,
-    eR: 22,
-    tor: [36, 0, 0],
+    leftArm: [52 + 14 * Math.sin(time * 9), 2, 0],
+    rightArm: [52 - 14 * Math.sin(time * 9), 2, 0],
+    leftElbow: 22,
+    rightElbow: 22,
+    torso: [36, 0, 0],
     head: [14, 0, 0],
   });
 
 export const squatLookAroundPose = (time) =>
   posedWith('squat', {
     head: [-14, 62 * Math.sin(time * 2.6), 0],
-    tor: [16, 14 * Math.sin(time * 2.6), 0],
+    torso: [16, 14 * Math.sin(time * 2.6), 0],
   });
 
 export const handsUpStopPose = {
-  tor: [-14, 0, 0],
+  torso: [-14, 0, 0],
   head: [-10, 0, 0],
-  iR: stopHandTarget,
-  iL: mirrorHandPose(stopHandTarget),
-  lL: [-6, 9],
-  lR: [12, 9],
-  kR: 16,
+  rightGrip: stopHandTarget,
+  leftGrip: mirrorHandPose(stopHandTarget),
+  leftLeg: [-6, 9],
+  rightLeg: [12, 9],
+  rightKnee: 16,
 };
 
 export const grabPose = {
-  tor: [16, 0, 0],
-  iR: restrainHandTarget,
-  iL: mirrorHandPose(restrainHandTarget),
-  lL: [22, 8],
-  lR: [-16, 8],
-  kL: 20,
-  kR: 14,
+  torso: [16, 0, 0],
+  rightGrip: restrainHandTarget,
+  leftGrip: mirrorHandPose(restrainHandTarget),
+  leftLeg: [22, 8],
+  rightLeg: [-16, 8],
+  leftKnee: 20,
+  rightKnee: 14,
 };
 
 export const escortPose = {
-  tor: [8, 0, 0],
-  iR: escortHandTarget,
-  iL: mirrorHandPose(escortHandTarget),
+  torso: [8, 0, 0],
+  rightGrip: escortHandTarget,
+  leftGrip: mirrorHandPose(escortHandTarget),
 };
 
 export const sipCoffeePose = (time) =>
   blendPoses(
     posedWith('relax', {
-      iR: handPoses.CUP,
+      rightGrip: handPoses.holdCup,
     }),
     posedWith('relax', {
-      iR: handPoses.SIP,
+      rightGrip: handPoses.sipCup,
       head: [-6, 0, 0],
     }),
     smoothStepPose(Math.sin(time * 0.7), 0.3, 0.8),
@@ -138,13 +138,13 @@ export const yawnStretchPose = (time) => {
   return blendPoses(
     namedPoses.belt,
     {
-      aL: [158, 34, 0],
-      iR: shiftHandPose(handPoses.MOUTH, 0.02, 0, 0.01),
-      eL: 50,
-      tor: [-12, 0, 0],
+      leftArm: [158, 34, 0],
+      rightGrip: shiftHandPose(handPoses.handAtMouth, 0.02, 0, 0.01),
+      leftElbow: 50,
+      torso: [-12, 0, 0],
       head: [-20, 0, 0],
-      lL: [0, 7],
-      lR: [0, 7],
+      leftLeg: [0, 7],
+      rightLeg: [0, 7],
     },
     stretch,
   );
@@ -189,45 +189,45 @@ export function playRouteActor(person, route, time) {
   }
   person.at(progress ? x : isMoving(index) ? key[1] : x, progress ? z : isMoving(index) ? key[2] : z, yaw);
   person.pose(blend < 1 ? blendPoses(poseAt(index - 1, key[0]), poseAt(index, time), blend) : poseAt(index, time));
-  person.tel = phonePoses.has((blend < 0.5 ? route[index - 1] : key)[4]);
+  person.isOnPhone = phonePoses.has((blend < 0.5 ? route[index - 1] : key)[4]);
   return person;
 }
 
 export function poseFacingPlayer(stage, man, pose, amount = 1, maxTurn = 72) {
-  const [x, z] = stage.at(stage.pl.x, stage.pl.y);
+  const [x, z] = stage.at(stage.player.x, stage.player.y);
   const bearing = wrapDegrees(headingDegrees(x - man.x, z - man.z) - man.a);
   pose = resolvePose(pose);
   const turn = Math.max(-maxTurn, Math.min(maxTurn, bearing)) * (Math.abs(bearing) > 150 ? 0 : amount);
   const headRot = pose.head || [0, 0, 0];
-  const torsoRot = pose.tor || [0, 0, 0];
+  const torsoRot = pose.torso || [0, 0, 0];
   return man.pose({
     ...pose,
     head: [headRot[0], headRot[1] + turn * 0.75, headRot[2]],
-    tor: [torsoRot[0], torsoRot[1] + turn * 0.25, torsoRot[2]],
+    torso: [torsoRot[0], torsoRot[1] + turn * 0.25, torsoRot[2]],
   });
 }
 
 const officerBodies = [
   {
-    h: 1.82,
+    height: 1.82,
     fat: 0.35,
   },
   {
-    h: 1.7,
+    height: 1.7,
     skin: '#e0b592',
   },
   {
-    h: 1.76,
+    height: 1.76,
     hair: '#6a4a2a',
     beard: 0,
   },
   {
-    h: 1.68,
-    f: 1,
+    height: 1.68,
+    isFemale: 1,
     hair: '#7a5530',
   },
   {
-    h: 1.9,
+    height: 1.9,
   },
 ];
 
@@ -246,8 +246,8 @@ export function buildOfficer(stage, look, variant = 0) {
     ...look,
   });
   const labelTexture =
-    stage.tx ||
-    (stage.tx = stage.tex(256, 64, (painter, width, height) => {
+    stage.policeLabel ||
+    (stage.policeLabel = stage.paintTexture(256, 64, (painter, width, height) => {
       painter.fillStyle = '#e9edf2';
       painter.font = '800 46px Arial';
       painter.textAlign = 'center';
@@ -259,7 +259,7 @@ export function buildOfficer(stage, look, variant = 0) {
       z: -0.152 - isHeavyOfficer(variant) * 0.03,
       a: 180,
       bone: {
-        i: officer.k0 + 1,
+        boneIndex: officer.firstBone + 1,
       },
     },
     0.34,
@@ -273,7 +273,7 @@ export function buildOfficer(stage, look, variant = 0) {
     },
     (beltMesh) => {
       beltMesh.box(-0.2, -0.06, 0.02, 0.05, 0.17, 0.1, [0.012, 0.012, 0.014, 0.1]);
-      beltMesh.cyl(
+      beltMesh.cylinder(
         0.2,
         -0.2,
         -0.03,
@@ -295,7 +295,7 @@ const phonePoses = new Set([phoneScrollPose, photographPose]);
 
 export const buildCourier = (stage, look = {}) =>
   stage.man({
-    h: 1.75,
+    height: 1.75,
     top: '#2a2b2f',
     pants: '#3b3d42',
     shoes: '#c9c9c6',
@@ -317,10 +317,10 @@ export const buildHandPhone = (stage, man) => {
     },
   );
   return (isShown) => {
-    if (isShown ?? man.tel) {
+    if (isShown ?? man.isOnPhone) {
       setBoneToHand(phone, man, 'R', {
         x: 0.004,
-        rx: 45,
+        pitch: 45,
       });
     } else {
       phone.set(hiddenPlacement);
@@ -333,7 +333,7 @@ export const LEAF_DARK = [0.035, 0.1, 0.04, 0];
 export const LEAF_LIGHT = [0.05, 0.135, 0.05, 0];
 
 const addFirTier = (mesh, x, y, z, radius, treeHeight, color, segments = 9) => {
-  mesh.cyl(
+  mesh.cylinder(
     x,
     y,
     z,
@@ -349,7 +349,7 @@ const addFirTier = (mesh, x, y, z, radius, treeHeight, color, segments = 9) => {
 };
 
 export const addFirTree = (mesh, treeHeight, radius = 1) => {
-  mesh.cyl(
+  mesh.cylinder(
     0,
     0,
     0,
@@ -388,7 +388,7 @@ export const addTorusRing = (mesh, x, y, z, color, radius = 0.36) => {
     const angle = (i / 12) * 6.2832;
     profile.push([radius - 0.11 + Math.cos(angle) * 0.11, 0.11 + Math.sin(angle) * 0.1]);
   }
-  mesh.cyl(x, y, z, profile, color, 14);
+  mesh.cylinder(x, y, z, profile, color, 14);
 };
 
 export const VAN_BODY_COLOR = [0.6, 0.61, 0.62, 0.1];
@@ -406,16 +406,18 @@ export const addVanWheels = (mesh, halfTrack, axles, radius) => {
       const tyreIds = [];
       for (let i = 0; i < 12; i++) {
         const angle = (i / 12) * 6.2832;
-        tyreIds.push(mesh.v([side * halfTrack, radius + Math.sin(angle) * radius, z + Math.cos(angle) * radius], [side, 0, 0], TYRE_COLOR));
+        tyreIds.push(
+          mesh.addVertex([side * halfTrack, radius + Math.sin(angle) * radius, z + Math.cos(angle) * radius], [side, 0, 0], TYRE_COLOR),
+        );
       }
       for (let i = 2; i < 12; i++) {
-        mesh.i.push(tyreIds[0], tyreIds[i - 1], tyreIds[i]);
+        mesh.indices.push(tyreIds[0], tyreIds[i - 1], tyreIds[i]);
       }
       const hubIds = [];
       for (let i = 0; i < 8; i++) {
         const angle = (i / 8) * 6.2832;
         hubIds.push(
-          mesh.v(
+          mesh.addVertex(
             [side * (halfTrack + 0.01), radius + Math.sin(angle) * radius * 0.5, z + Math.cos(angle) * radius * 0.5],
             [side, 0, 0],
             [0.5, 0.5, 0.5, 0.1],
@@ -423,7 +425,7 @@ export const addVanWheels = (mesh, halfTrack, axles, radius) => {
         );
       }
       for (let i = 2; i < 8; i++) {
-        mesh.i.push(hubIds[0], hubIds[i - 1], hubIds[i]);
+        mesh.indices.push(hubIds[0], hubIds[i - 1], hubIds[i]);
       }
     }
   }
@@ -467,7 +469,7 @@ const addBobikVan = (mesh) => {
     ]) {
       mesh.box(side * 0.945, 1.4, z, 0.02, 0.4, width, VAN_GLASS_COLOR, 0.94);
     }
-    mesh.cyl(
+    mesh.cylinder(
       side * 0.6,
       0.86,
       2.08,
@@ -515,7 +517,7 @@ export function addPoliceCar(stage, kind, placement) {
     } else {
       stage.put('cars', {
         ...placement,
-        v: 0,
+        variant: 0,
         tint: '#d3d6da',
       });
       stage.mesh(placement, (stripeMesh) => {
@@ -631,7 +633,7 @@ export const hideoutProps = {
         stoveMesh.box(0, 0, 0, 0.62, 0.85, 0.6, [0.5, 0.5, 0.47, 0.1]);
         stoveMesh.box(0, 0.5, 0.31, 0.5, 0.24, 0.02, [0.03, 0.03, 0.03, 0.3]);
         for (let i = 0; i < 4; i++) {
-          stoveMesh.cyl(
+          stoveMesh.cylinder(
             -0.2 + i * 0.13,
             0.78,
             0.31,
@@ -649,7 +651,7 @@ export const hideoutProps = {
       {
         x: -2,
         z: -1.2,
-        rz: 0,
+        roll: 0,
       },
       (tyresMesh) => {
         addTorusRing(tyresMesh, 0, 0, 0, TYRE_COLOR);
@@ -676,7 +678,7 @@ export const hideoutProps = {
       },
       (flowerbedMesh) => {
         addTorusRing(flowerbedMesh, 0, 0, 0, [0.7, 0.7, 0.66, 0], 0.46);
-        flowerbedMesh.cyl(
+        flowerbedMesh.cylinder(
           0,
           0.05,
           0,
@@ -693,7 +695,7 @@ export const hideoutProps = {
           const radius = 0.08 + i * 0.028;
           const x = Math.cos(angle) * radius;
           const z = Math.sin(angle) * radius;
-          flowerbedMesh.cyl(
+          flowerbedMesh.cylinder(
             x,
             0.14,
             z,
@@ -704,7 +706,7 @@ export const hideoutProps = {
             LEAF_LIGHT,
             4,
           );
-          flowerbedMesh.cyl(
+          flowerbedMesh.cylinder(
             x,
             0.36 + (i % 3) * 0.05,
             z,

@@ -20,7 +20,7 @@ before(async () => {
 for (const [name, tiles] of [['centre', centre], ['everywhere', everywhere]])
   test(`BuildTiles_${name}_MatchesGolden`, async () => {
     // Act
-    for (const t of tiles) for (const kind of [0, 1]) worker.send({ t, kind });
+    for (const tileIndex of tiles) for (const kind of [0, 1]) worker.send({ tileIndex, kind });
     const answers = await worker.settle((all) => all.length >= tiles.length * 2);
 
     // Assert
@@ -29,7 +29,7 @@ for (const [name, tiles] of [['centre', centre], ['everywhere', everywhere]])
 
 test('BuildLandmarks_AroundCentre_MatchesGolden', async () => {
   // Act
-  worker.send({ lm: { ...readRequest('landmarks'), sub: packedMetroData } });
+  worker.send({ landmarkRequest: { ...readRequest('landmarks'), sub: packedMetroData } });
   const answers = await worker.settle((all) => all.some((answer) => 'end' in answer));
 
   // Assert
@@ -38,7 +38,7 @@ test('BuildLandmarks_AroundCentre_MatchesGolden', async () => {
 
 test('DrawAtlases_ForDesktop_MatchesGolden', async () => {
   // Act
-  worker.send({ tx: 2048, c2: { willReadFrequently: false } });
+  worker.send({ foliageAtlasSize: 2048, canvasOptions: { willReadFrequently: false } });
   const answers = await worker.settle((all) => all.length > 0);
 
   // Assert

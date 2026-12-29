@@ -1,4 +1,4 @@
-export const { sin, cos, abs, min, max, PI: PI, sqrt } = Math;
+export const { sin, cos, abs, min, max, PI, sqrt } = Math;
 
 export const DRIVER_EYE = [-0.36, 1.165, 0.32];
 
@@ -74,19 +74,19 @@ void main(){vec2 p=vG;float a=uW.x<0.?9.:ag(p),al=0.;vec3 V=normalize(vR);vec3 c
  if(al<.01)discard;O=vec4(c,al);}`.replace('ss_(age)', 'smoothstep(.02,.7,age)');
 
 export const DASHBOARD_ATLAS = {
-  sp: [0, 0, 256, 256],
-  ta: [256, 0, 256, 256],
-  fu: [512, 0, 128, 128],
-  te: [640, 0, 128, 128],
-  ck: [768, 0, 128, 128],
-  vt: [896, 0, 128, 128],
-  ra: [0, 256, 384, 128],
-  he: [384, 256, 384, 128],
-  nt: [768, 128, 256, 192],
-  sw: [512, 128, 256, 64],
-  bd: [512, 192, 256, 64],
-  vn: [768, 320, 256, 96],
-  kn: [0, 384, 128, 128],
+  speedometer: [0, 0, 256, 256],
+  tachometer: [256, 0, 256, 256],
+  fuelGauge: [512, 0, 128, 128],
+  temperatureGauge: [640, 0, 128, 128],
+  clock: [768, 0, 128, 128],
+  voltmeter: [896, 0, 128, 128],
+  radio: [0, 256, 384, 128],
+  heaterPanel: [384, 256, 384, 128],
+  stickyNote: [768, 128, 256, 192],
+  switches: [512, 128, 256, 64],
+  badge: [512, 192, 256, 64],
+  airVent: [768, 320, 256, 96],
+  gearKnob: [0, 384, 128, 128],
 };
 
 /** рисует атлас приборов Жигулей на canvas */
@@ -136,7 +136,7 @@ export function* drawDashboardAtlas() {
     }
   };
   yield;
-  drawRegion('sp', () => {
+  drawRegion('speedometer', () => {
     drawDial(36, 4, (i) => i * 5, 25);
     drawText('км/ч', 0, 46, 20);
     context.fillStyle = '#e9e9e0';
@@ -144,7 +144,7 @@ export function* drawDashboardAtlas() {
     drawText('052 703', 0, 74, 20, '#141414', 'center', '700');
   });
   yield;
-  drawRegion('ta', () => {
+  drawRegion('tachometer', () => {
     drawDial(32, 4, (i) => i / 4, 30, 26);
     drawText('об/мин', 0, 44, 17);
     drawText('x1000', 0, 64, 17);
@@ -169,11 +169,11 @@ export function* drawDashboardAtlas() {
     drawText(kind == 't' ? '°C' : kind == 'v' ? 'V' : 'бенз.', 0, 34, kind == 'f' ? 16 : 20);
   };
   yield;
-  drawRegion('fu', drawSmallGauge('0', '1', 'f'));
-  drawRegion('te', drawSmallGauge('50', '115', 't'));
-  drawRegion('vt', drawSmallGauge('8', '16', 'v'));
+  drawRegion('fuelGauge', drawSmallGauge('0', '1', 'f'));
+  drawRegion('temperatureGauge', drawSmallGauge('50', '115', 't'));
+  drawRegion('voltmeter', drawSmallGauge('8', '16', 'v'));
   yield;
-  drawRegion('ck', () => {
+  drawRegion('clock', () => {
     context.translate(64, 64);
     for (let i = 0; i < 12; i++) {
       context.save();
@@ -196,7 +196,7 @@ export function* drawDashboardAtlas() {
     }
   });
   yield;
-  drawRegion('ra', (width, height) => {
+  drawRegion('radio', (width, height) => {
     context.fillStyle = '#19191b';
     context.fillRect(0, 0, width, height);
     context.fillStyle = '#26302a';
@@ -233,7 +233,7 @@ export function* drawDashboardAtlas() {
     }
   });
   yield;
-  drawRegion('he', (width, height) => {
+  drawRegion('heaterPanel', (width, height) => {
     context.fillStyle = '#161618';
     context.fillRect(0, 0, width, height);
     [
@@ -260,7 +260,7 @@ export function* drawDashboardAtlas() {
     drawText('3', 350, 102, 17);
   });
   yield;
-  drawRegion('nt', (width, height) => {
+  drawRegion('stickyNote', (width, height) => {
     context.fillStyle = '#f3e06a';
     context.fillRect(0, 0, width, height);
     context.fillStyle = 'rgba(0,0,0,.06)';
@@ -278,7 +278,7 @@ export function* drawDashboardAtlas() {
     writeNote('не опоздать', 182, 20);
   });
   yield;
-  drawRegion('sw', (width, height) => {
+  drawRegion('switches', (width, height) => {
     context.fillStyle = '#0e0e10';
     context.fillRect(0, 0, width, height);
     for (let i = 0; i < 4; i++) {
@@ -318,13 +318,13 @@ export function* drawDashboardAtlas() {
     }
   });
   yield;
-  drawRegion('bd', (width, height) => {
+  drawRegion('badge', (width, height) => {
     context.fillStyle = '#1b1b1d';
     context.fillRect(0, 0, width, height);
     drawText('Жигули', width / 2, height / 2 + 2, 44, '#d9d9d4', 'center', 'italic 700');
   });
   yield;
-  drawRegion('vn', (width, height) => {
+  drawRegion('airVent', (width, height) => {
     context.fillStyle = '#060607';
     context.fillRect(0, 0, width, height);
     for (let i = 0; i < 6; i++) {
@@ -337,7 +337,7 @@ export function* drawDashboardAtlas() {
     context.fillRect(width / 2 - 9, 36, 18, 24);
   });
   yield;
-  drawRegion('kn', (width, height) => {
+  drawRegion('gearKnob', (width, height) => {
     context.translate(64, 64);
     context.fillStyle = '#17171a';
     context.beginPath();

@@ -27,7 +27,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Моя посылка самая нижняя»: башня коробок рушится */
 export const pickupPointGag = {
   id: 'pvz',
-  t: 'Моя посылка — самая нижняя',
+  title: 'Моя посылка — самая нижняя',
   words: 'пункт выдачи посылки коробки очередь возврат',
   x: 10608,
   y: -2940,
@@ -37,7 +37,7 @@ export const pickupPointGag = {
   near: 26,
   r: 32,
   see: 280,
-  cam: [0.4, 9.6, 0.3, 0, 7],
+  cameraView: [0.4, 9.6, 0.3, 0, 7],
   note: 'Заказ прибыл в пункт выдачи. Пункт выдачи прибыл на заказ',
   build(stage) {
     const cardboardTones = ['#c99a62', '#b98850', '#d8ac74'].map((color) => linearColor(color));
@@ -81,8 +81,8 @@ export const pickupPointGag = {
       0.52,
       'ПУНКТ ВЫДАЧИ',
       {
-        bg: '#ffffff',
-        fg: '#4a2a78',
+        background: '#ffffff',
+        textColor: '#4a2a78',
       },
     );
     const parcelBoxes = Array.from(
@@ -121,11 +121,11 @@ export const pickupPointGag = {
       for (let i = 0; i < boxCount; i++) {
         const slot = stackSlot(i);
         bodies.push({
-          p: [...slot.slice(0, 3)],
-          v: null,
+          position: [...slot.slice(0, 3)],
+          velocity: null,
           r: [slot[3], 0, 0],
           w: [0, 0, 0],
-          i,
+          index: i,
           done: 0,
         });
       }
@@ -136,64 +136,71 @@ export const pickupPointGag = {
         if (!hasCollapsed && ((tiltSpeed += tiltAngle * 5.4 * simStep), (tiltAngle += tiltSpeed * simStep), tiltAngle > 0.42)) {
           hasCollapsed = 1;
           for (const body of bodies) {
-            const slot = stackSlot(body.i);
+            const slot = stackSlot(body.index);
             const armX = slot[0] - pivotX;
             const armY = slot[1] - 0.03;
-            body.v = [
-              tiltSpeed * (armX * -Math.sin(tiltAngle) + armY * Math.cos(tiltAngle)) * (0.8 + 0.5 * seededNoise(body.i + 20)),
-              tiltSpeed * (-armY * Math.sin(tiltAngle) - armX * Math.cos(tiltAngle)) + 0.6 * seededNoise(body.i + 30),
-              (seededNoise(body.i + 40) - 0.38) * 2.6,
+            body.velocity = [
+              tiltSpeed * (armX * -Math.sin(tiltAngle) + armY * Math.cos(tiltAngle)) * (0.8 + 0.5 * seededNoise(body.index + 20)),
+              tiltSpeed * (-armY * Math.sin(tiltAngle) - armX * Math.cos(tiltAngle)) + 0.6 * seededNoise(body.index + 30),
+              (seededNoise(body.index + 40) - 0.38) * 2.6,
             ];
-            body.w = [200 * (seededNoise(body.i + 50) - 0.5), 60 * (seededNoise(body.i + 60) - 0.5), -160 * seededNoise(body.i + 70)];
+            body.w = [
+              200 * (seededNoise(body.index + 50) - 0.5),
+              60 * (seededNoise(body.index + 60) - 0.5),
+              -160 * seededNoise(body.index + 70),
+            ];
           }
         }
-        const byHeight = bodies.slice().sort((a, b) => a.p[1] - b.p[1]);
+        const byHeight = bodies.slice().sort((a, b) => a.position[1] - b.position[1]);
         for (const body of byHeight) {
-          const slot = stackSlot(body.i);
+          const slot = stackSlot(body.index);
           if (hasCollapsed) {
             if (body.done) {
-              const settle = smoothStepPose(step, body.f, body.f + 8);
-              body.r = [body.r0[0], ...[1, 2].map((axis) => lerp(body.r0[axis], Math.round(body.r0[axis] / 90) * 90, settle))];
+              const settle = smoothStepPose(step, body.landedStep, body.landedStep + 8);
+              body.r = [
+                body.landedRotation[0],
+                ...[1, 2].map((axis) => lerp(body.landedRotation[axis], Math.round(body.landedRotation[axis] / 90) * 90, settle)),
+              ];
             } else {
-              body.v[1] -= 9.8 * simStep;
+              body.velocity[1] -= 9.8 * simStep;
               for (let axis = 0; axis < 3; axis++) {
-                body.p[axis] += body.v[axis] * simStep;
+                body.position[axis] += body.velocity[axis] * simStep;
                 body.r[axis] += body.w[axis] * simStep;
               }
-              const cellKey = Math.round(body.p[0] / 0.44) + '|' + Math.round(body.p[2] / 0.44);
+              const cellKey = Math.round(body.position[0] / 0.44) + '|' + Math.round(body.position[2] / 0.44);
               const restY = (pileHeights[cellKey] || 0) + 0.03 + boxSize / 2;
-              if (body.p[1] < restY) {
-                body.p[1] = restY;
-                if (body.v[1] < -1.6) {
-                  body.v[1] *= -0.32;
-                  body.v[0] *= 0.62;
-                  body.v[2] *= 0.62;
+              if (body.position[1] < restY) {
+                body.position[1] = restY;
+                if (body.velocity[1] < -1.6) {
+                  body.velocity[1] *= -0.32;
+                  body.velocity[0] *= 0.62;
+                  body.velocity[2] *= 0.62;
                   body.w = body.w.map((spin) => spin * 0.5);
                 } else {
                   body.done = 1;
                   pileHeights[cellKey] = (pileHeights[cellKey] || 0) + boxSize * 0.97;
-                  body.r0 = [...body.r];
-                  body.f = step;
+                  body.landedRotation = [...body.r];
+                  body.landedStep = step;
                 }
               }
             }
           } else {
             const armX = slot[0] - pivotX;
             const armY = slot[1] - 0.03;
-            body.p = [
+            body.position = [
               pivotX + armX * Math.cos(tiltAngle) + armY * Math.sin(tiltAngle),
               0.03 + armY * Math.cos(tiltAngle) - armX * Math.sin(tiltAngle),
               slot[2],
             ];
             body.r = [slot[3], 0, -tiltAngle * 57.3];
           }
-          recording.push(...body.p, ...body.r);
+          recording.push(...body.position, ...body.r);
         }
         const stepFrame = recording.splice(-boxCount * 6);
         const orderedFrame = new Array(boxCount * 6);
         byHeight.forEach((body, sortedIndex) => {
           for (let channel = 0; channel < 6; channel++) {
-            orderedFrame[body.i * 6 + channel] = stepFrame[sortedIndex * 6 + channel];
+            orderedFrame[body.index * 6 + channel] = stepFrame[sortedIndex * 6 + channel];
           }
         });
         recording.push(...orderedFrame);
@@ -215,13 +222,13 @@ export const pickupPointGag = {
       pants: '#23262e',
       hat: 'cap',
       hatc: '#7a4fb0',
-      h: 1.8,
+      height: 1.8,
       solid: false,
     });
     const customer = stage.man({
-      f: 1,
+      isFemale: 1,
       long: 1,
-      h: 1.68,
+      height: 1.68,
       top: '#e0508a',
       pants: '#2b3a55',
       hair: '#c4562a',
@@ -236,8 +243,8 @@ export const pickupPointGag = {
       stage.man({
         lite: 1,
         top: topColor,
-        f: isFemale,
-        h: manHeight,
+        isFemale,
+        height: manHeight,
         long: i == 1,
         pants: ['#23262e', '#4a3a6a', '#5a4a3a', '#33415c'][i],
         coat: i == 2 ? 1 : 0,
@@ -304,8 +311,8 @@ export const pickupPointGag = {
               y: fallState[1],
               z: fallState[2],
               a: -fallState[3],
-              rx: fallState[4],
-              rz: fallState[5],
+              pitch: fallState[4],
+              roll: fallState[5],
             });
           } else {
             box.set({
@@ -313,8 +320,8 @@ export const pickupPointGag = {
               y: lerp(fallState[1], slot[1], restack) + 4 * restack * (1 - restack) * (1.1 + 0.12 * layer),
               z: lerp(fallState[2], slot[2], restack),
               a: -lerp(fallState[3], slot[3] + 360, restack),
-              rx: lerp(fallState[4], 0, restack),
-              rz: lerp(fallState[5], 0, restack),
+              pitch: lerp(fallState[4], 0, restack),
+              roll: lerp(fallState[5], 0, restack),
             });
           }
         });
@@ -351,7 +358,7 @@ export const pickupPointGag = {
           clock > 4.4 && clock < 6.8
             ? {
                 ...namedPoses.squat,
-                tor: [30, 0, 0],
+                torso: [30, 0, 0],
               }
             : clock >= 6.8 && clock < 13.5
               ? {
@@ -388,9 +395,9 @@ export const pickupPointGag = {
         if (clock > 4.4 && clock < 6.8) {
           const gripPoint = (offsetZ) => [parcelX - 0.05, parcelY + 0.02, lerp(0.08, 0.05, pullOut) + offsetZ];
           clerk.pose({
-            ...clerk.p,
-            iR: handPoses.to(clerk, gripPoint(0.25), [0.1, -0.3, 1], [1, 0, 0], [-1, 0.1, -0.4]),
-            iL: handPoses.to(clerk, gripPoint(-0.25), [-0.1, -0.3, 1], [-1, 0, 0], [1, 0.1, -0.4]),
+            ...clerk.currentPose,
+            rightGrip: handPoses.to(clerk, gripPoint(0.25), [0.1, -0.3, 1], [1, 0, 0], [-1, 0.1, -0.4]),
+            leftGrip: handPoses.to(clerk, gripPoint(-0.25), [-0.1, -0.3, 1], [-1, 0, 0], [1, 0.1, -0.4]),
           });
         }
         const toVector = (point) => ({
@@ -443,19 +450,19 @@ export const pickupPointGag = {
         }
         const duckPose = {
           ...namedPoses.squat,
-          aL: [150, 10, 0],
-          aR: [150, 10, 0],
-          eL: 120,
-          eR: 120,
+          leftArm: [150, 10, 0],
+          rightArm: [150, 10, 0],
+          leftElbow: 120,
+          rightElbow: 120,
         };
         if (clock < 8.6) {
           walkRoute(customer, clock, [[0, -3.15, 1.9, 120]], {
             ...relaxPose,
-            iR: {
-              ...handPoses.SHOW,
+            rightGrip: {
+              ...handPoses.showHand,
               w: getShowWindow(clock, 0.6, 5.6),
             },
-            iL: mirrorGrip(handPoses.HIP),
+            leftGrip: mirrorGrip(handPoses.handOnHip),
           });
         } else {
           customer.at(-3.15, 1.95, clock < 13 ? 60 : -60 + 100 * smoothStepPose(clock, 16, 16.6), 0).pose(
@@ -470,17 +477,17 @@ export const pickupPointGag = {
                 : clock < 21.4
                   ? {
                       ...relaxPose,
-                      iR: {
-                        g: [-0.22, 1.62, 0.46],
-                        f: [0.1, 0.5, 0.9],
-                        n: [0.9, -0.3, 0],
-                        e: [-0.8, -1, -0.2],
+                      rightGrip: {
+                        handPoint: [-0.22, 1.62, 0.46],
+                        fingerDirection: [0.1, 0.5, 0.9],
+                        palmNormal: [0.9, -0.3, 0],
+                        elbowDirection: [-0.8, -1, -0.2],
                       },
-                      iL: mirrorGrip({
-                        g: [-0.27, 1.06, 0.38],
-                        f: [0.1, 0.05, 1],
-                        n: [0, 1, 0],
-                        e: [-0.8, -1, -0.3],
+                      leftGrip: mirrorGrip({
+                        handPoint: [-0.27, 1.06, 0.38],
+                        fingerDirection: [0.1, 0.05, 1],
+                        palmNormal: [0, 1, 0],
+                        elbowDirection: [-0.8, -1, -0.3],
                       }),
                       head: [0, 20 * Math.sin(clock * 5), 0],
                     }
@@ -529,22 +536,22 @@ export const pickupPointGag = {
                   : isRestacking
                     ? {
                         ...relaxPose,
-                        tor: [26 * (1 - throwPhase), 20 * Math.sin(clock * 4 + i), 0],
-                        aL: [40 + 120 * throwPhase, 8, 0],
-                        aR: [40 + 120 * throwPhase, 8, 0],
-                        eL: 20,
-                        eR: 20,
-                        kL: 20 * (1 - throwPhase),
-                        kR: 20 * (1 - throwPhase),
+                        torso: [26 * (1 - throwPhase), 20 * Math.sin(clock * 4 + i), 0],
+                        leftArm: [40 + 120 * throwPhase, 8, 0],
+                        rightArm: [40 + 120 * throwPhase, 8, 0],
+                        leftElbow: 20,
+                        rightElbow: 20,
+                        leftKnee: 20 * (1 - throwPhase),
+                        rightKnee: 20 * (1 - throwPhase),
                       }
                     : clock > 17 && clock < 24
                       ? {
                           ...relaxPose,
-                          iR: {
-                            ...handPoses.HEAD,
-                            g: [-0.09, 1.765, 0.02 + 0.02 * Math.sin(clock * 7 + i)],
+                          rightGrip: {
+                            ...handPoses.handOnHead,
+                            handPoint: [-0.09, 1.765, 0.02 + 0.02 * Math.sin(clock * 7 + i)],
                           },
-                          iL: mirrorGrip(handPoses.HIP),
+                          leftGrip: mirrorGrip(handPoses.handOnHip),
                           head: [10, 0, 0],
                         }
                       : relaxPose,

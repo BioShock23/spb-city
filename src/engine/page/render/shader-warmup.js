@@ -1,5 +1,5 @@
 /** прогревает шейдеры порциями до показа, ждёт GPU */
-export function createShaderWarmup({ R: renderer, scene, cam: camera, RT: getTarget, SM: shadowMaps }) {
+export function createShaderWarmup({ renderer, scene, camera, getSceneTarget: getTarget, shadowMaps }) {
   const gl = renderer.getContext();
   const properties = renderer.properties;
   const compiledKeys = new Set();
@@ -44,10 +44,10 @@ export function createShaderWarmup({ R: renderer, scene, cam: camera, RT: getTar
       return 0;
     }
     const programState = material.userData.ok;
-    const program = programState.p;
+    const program = programState.program;
     return (program ? program.isReady() : programState.r)
       ? prefix +
-          (programState.i ||= ++programCounter) +
+          (programState.programNumber ||= ++programCounter) +
           '|' +
           material.blending +
           (material.depthWrite ? 1 : 0) +
@@ -113,19 +113,24 @@ export function createShaderWarmup({ R: renderer, scene, cam: camera, RT: getTar
       for (const mesh2 of meshList) {
         const flags = mesh2.userData;
         const meshGeometry = mesh2.geometry;
-        if (!flags.m || meshGeometry.instanceCount === 0 || meshGeometry.drawRange.count === 0 || (meshState.get(mesh2) | 0) == 3) {
+        if (
+          !flags.mainMaterial ||
+          meshGeometry.instanceCount === 0 ||
+          meshGeometry.drawRange.count === 0 ||
+          (meshState.get(mesh2) | 0) == 3
+        ) {
           continue;
         }
         let doneBits = meshState.get(mesh2) | 0;
         if (!(doneBits & 1)) {
-          let mainMaterial = flags.m;
+          let mainMaterial = flags.mainMaterial;
           let colorKey = programKey(mesh2, mainMaterial, 'm');
-          if (!colorKey && flags.s) {
-            mainMaterial = flags.s;
+          if (!colorKey && flags.liteMaterial) {
+            mainMaterial = flags.liteMaterial;
             colorKey = programKey(mesh2, mainMaterial, 'm');
           }
           if (colorKey) {
-            if (mainMaterial === flags.m) {
+            if (mainMaterial === flags.mainMaterial) {
               doneBits |= 1;
             }
             if (!compiledKeys.has(colorKey)) {
@@ -137,12 +142,12 @@ export function createShaderWarmup({ R: renderer, scene, cam: camera, RT: getTar
           }
         }
         if (!(doneBits & 2)) {
-          const depthKey = flags.d ? programKey(mesh2, flags.d, 'd') : 1;
+          const depthKey = flags.depthMaterial ? programKey(mesh2, flags.depthMaterial, 'd') : 1;
           if (depthKey) {
             doneBits |= 2;
             if (depthKey !== 1 && !compiledKeys.has(depthKey) && !colorBatch.includes(mesh2)) {
               compiledKeys.add(depthKey);
-              mesh2.material = flags.d;
+              mesh2.material = flags.depthMaterial;
               depthBatch.push(mesh2);
               batchCount++;
             } else if (depthKey !== 1 && !compiledKeys.has(depthKey)) {
@@ -158,7 +163,7 @@ export function createShaderWarmup({ R: renderer, scene, cam: camera, RT: getTar
     }
     if (batchCount) {
       renderBatch(getTarget(), colorBatch, camera);
-      renderBatch(shadowMaps[1].r, depthBatch, shadowMaps[1].c);
+      renderBatch(shadowMaps[1].r, depthBatch, shadowMaps[1].camera);
       warmup.steps++;
       warmup.keys += batchCount;
       warmup.mark();
@@ -167,7 +172,7 @@ export function createShaderWarmup({ R: renderer, scene, cam: camera, RT: getTar
     return true;
   };
   warmup.own = (ownedMesh) => {
-    ownedMesh.userData.ok.p = properties.get(ownedMesh).currentProgram;
+    ownedMesh.userData.ok.program = properties.get(ownedMesh).currentProgram;
   };
   warmup.go = (goLists, isReady, onFirstFrame) => {
     const now = performance.now();

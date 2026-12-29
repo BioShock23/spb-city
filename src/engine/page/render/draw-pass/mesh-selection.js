@@ -38,22 +38,23 @@ const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile) => {
     !meshInfo.on ||
     meshInfo.up === 0 ||
     (meshInfo.cut && !meshInfo.cut(selection.pass, selection.cascadeIndex, frustumPlanes)) ||
-    (meshInfo.ig && (geometry.instanceCount === 0 || (isFromTile && !selection.isTileCenterVisible && meshInfo.ia))) ||
-    !(currentTicket = ((selection.pass == 'd' && meshInfo.d) || activeMaterialOf(meshInfo)).ok_)
+    (meshInfo.isInstanced &&
+      (geometry.instanceCount === 0 || (isFromTile && !selection.isTileCenterVisible && meshInfo.hasInstanceData))) ||
+    !(currentTicket = ((selection.pass == 'd' && meshInfo.depthMaterial) || activeMaterialOf(meshInfo)).ok_)
   ) {
     return false;
   }
   if (selection.pass == 'd') {
     if (
-      !meshInfo.d ||
+      !meshInfo.depthMaterial ||
       meshInfo.sky ||
-      meshInfo.hid ||
-      selection.cascadeIndex > (meshInfo.sh ?? 2) ||
+      meshInfo.isHidden ||
+      selection.cascadeIndex > (meshInfo.lastShadowCascade ?? 2) ||
       (selection.shadowCasterFilter && isMovingCaster(mesh, meshInfo, isFromTile) != (selection.shadowCasterFilter == 2)) ||
       ((selection.cascadeIndex || leanMode.on) &&
         isMobile &&
         !qualityLevel &&
-        ((selection.cascadeIndex > 1 && meshInfo.nl !== undefined) || isMovingCaster(mesh, meshInfo, isFromTile)))
+        ((selection.cascadeIndex > 1 && meshInfo.drawEnd !== undefined) || isMovingCaster(mesh, meshInfo, isFromTile)))
     ) {
       return false;
     }
@@ -61,8 +62,8 @@ const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile) => {
     selection.pass == 'r' &&
     (!meshInfo.refl ||
       mesh === renderFrameState.waterMesh ||
-      meshInfo.z > meshInfo.rl ||
-      (selection.isLight && meshInfo.nr && meshInfo.z > 40))
+      meshInfo.z > meshInfo.reflectionDistance ||
+      (selection.isLight && meshInfo.skipsFarReflection && meshInfo.z > 40))
   ) {
     return false;
   }
@@ -73,15 +74,15 @@ const isMeshNeeded = (mesh, meshInfo, geometry, isFromTile) => {
       (!isSphereVisible(meshSphere) ||
         meshSphere.radius <
           selection.minSizeRatio *
-            vectorLength(meshSphere.center.x - player.x, meshSphere.center.y - player.ry, meshSphere.center.z + player.y))
+            vectorLength(meshSphere.center.x - player.x, meshSphere.center.y - player.cameraHeight, meshSphere.center.z + player.y))
     ) {
       return false;
     }
   }
   if (
     selection.pass != 'd' &&
-    meshInfo.bx &&
-    horizonOcclusion.hid(meshInfo.bx[0], -meshInfo.bx[5], meshInfo.bx[1], -meshInfo.bx[4], meshInfo.bx[3] + 1)
+    meshInfo.bounds &&
+    horizonOcclusion.isBoxHidden(meshInfo.bounds[0], -meshInfo.bounds[5], meshInfo.bounds[1], -meshInfo.bounds[4], meshInfo.bounds[3] + 1)
   ) {
     return false;
   }
@@ -94,43 +95,43 @@ const chooseDrawRange = (meshInfo, geometry) => {
     postProcessingState.usesInlineGrade &&
     leanMode.on &&
     selection.pass == 'm' &&
-    meshInfo.cp &&
-    meshInfo.fr &&
-    meshInfo.fr.userData.ok.r &&
-    meshInfo.z > (player.y3 > 30 ? 250 : 90);
+    meshInfo.compactRange &&
+    meshInfo.farMaterial &&
+    meshInfo.farMaterial.userData.ok.r &&
+    meshInfo.z > (player.eyeHeight > 30 ? 250 : 90);
   const rangeEnd = shouldUseCompact
-    ? meshInfo.cp[2]
-    : meshInfo.mg && selection.pass != 'd' && selection.pass != 'r'
-      ? meshInfo.cp
-        ? meshInfo.cp[1]
+    ? meshInfo.compactRange[2]
+    : meshInfo.isMaterialSwapped && selection.pass != 'd' && selection.pass != 'r'
+      ? meshInfo.compactRange
+        ? meshInfo.compactRange[1]
         : 1 / 0
-      : meshInfo.nl;
+      : meshInfo.drawEnd;
   if (!rangeEnd) {
     return false;
   }
   const rangeStart = isMobile
     ? shouldUseCompact
-      ? meshInfo.cp[0]
+      ? meshInfo.compactRange[0]
       : postProcessingState.usesInlineGrade && leanMode.on && selection.pass == 'm'
         ? meshInfo.z > 60
-          ? meshInfo.nt
-          : player.y3 > 30
-            ? meshInfo.ns
+          ? meshInfo.farRangeStart
+          : player.eyeHeight > 30
+            ? meshInfo.midRangeStart
             : 0
         : postProcessingState.usesInlineGrade &&
             (selection.pass == 'd' ? selection.cascadeIndex : selection.pass == 'r' || meshInfo.z > 520)
           ? meshInfo.z > 900 || (selection.pass == 'd' && selection.cascadeIndex)
-            ? meshInfo.nt
-            : meshInfo.ns
+            ? meshInfo.farRangeStart
+            : meshInfo.midRangeStart
           : 0
     : selection.pass == 'd'
-      ? selection.cascadeIndex > 1 && !meshInfo.mg
-        ? meshInfo.nt
+      ? selection.cascadeIndex > 1 && !meshInfo.isMaterialSwapped
+        ? meshInfo.farRangeStart
         : 0
       : selection.pass == 'r' || meshInfo.z > selection.simplifyDistance
         ? meshInfo.z > selection.simplifyDistance * 1.5 || selection.pass == 'r'
-          ? meshInfo.nt
-          : meshInfo.ns
+          ? meshInfo.farRangeStart
+          : meshInfo.midRangeStart
         : 0;
   if (rangeEnd <= rangeStart) {
     return false;
@@ -142,45 +143,47 @@ const chooseDrawRange = (meshInfo, geometry) => {
 
 /** выбирает материал: полный, дальний, запасной, null: рисовать ещё нечем */
 const chooseMaterial = (meshInfo) => {
-  let material = selection.pass == 'd' ? meshInfo.d : activeMaterialOf(meshInfo);
+  let material = selection.pass == 'd' ? meshInfo.depthMaterial : activeMaterialOf(meshInfo);
   if (
     (postProcessingState.usesInlineGrade || (isIntegratedGpu && qualityLevel < 2)) &&
     selection.pass == 'm' &&
-    meshInfo.fr &&
+    meshInfo.farMaterial &&
     meshInfo.z >
-      (meshInfo.gr && (postProcessingState.usesInlineGrade || qualityLevelState.economyLevel) ? farShaderDistances.g : farShaderDistances.v)
+      (meshInfo.isGround && (postProcessingState.usesInlineGrade || qualityLevelState.economyLevel)
+        ? farShaderDistances.g
+        : farShaderDistances.buildings)
   ) {
-    const farTicket = meshInfo.fr.userData.ok;
+    const farTicket = meshInfo.farMaterial.userData.ok;
     if (farTicket.r) {
-      material = meshInfo.fr;
+      material = meshInfo.farMaterial;
     } else {
       farTicket.want(1);
     }
   }
-  if (selection.pass == 'r' && meshInfo.m2 && meshInfo.s !== meshInfo.m2 && !waterProbe.off) {
-    const alternateMaterial = meshInfo.mg ? meshInfo.m : meshInfo.m2;
+  if (selection.pass == 'r' && meshInfo.alternateMaterial && meshInfo.liteMaterial !== meshInfo.alternateMaterial && !waterProbe.off) {
+    const alternateMaterial = meshInfo.isMaterialSwapped ? meshInfo.mainMaterial : meshInfo.alternateMaterial;
     if (alternateMaterial.userData.ok.r) {
       material = alternateMaterial;
     }
   }
-  if (selection.pass == 'r' && drawGate && drawGate.q) {
+  if (selection.pass == 'r' && drawGate && drawGate.isInFrame) {
     if (!(material = drawGate.pick(meshInfo))) {
       return null;
     }
-  } else if (selection.pass == 'd' && !activeMaterialOf(meshInfo).ok_.r && !(meshInfo.s && meshInfo.s.ok_.r)) {
+  } else if (selection.pass == 'd' && !activeMaterialOf(meshInfo).ok_.r && !(meshInfo.liteMaterial && meshInfo.liteMaterial.ok_.r)) {
     return null;
   }
-  if (!currentTicket.r && !(selection.pass == 'r' && drawGate && drawGate.q)) {
-    if (!(meshInfo.rr && meshInfo.z > 90)) {
-      currentTicket.see(meshInfo.s ? 3 : 2);
+  if (!currentTicket.r && !(selection.pass == 'r' && drawGate && drawGate.isInFrame)) {
+    if (!(meshInfo.needsFullShader && meshInfo.z > 90)) {
+      currentTicket.see(meshInfo.liteMaterial ? 3 : 2);
     }
-    if (meshInfo.s && !meshInfo.s.ok_.r) {
-      meshInfo.s.ok_.see(4);
+    if (meshInfo.liteMaterial && !meshInfo.liteMaterial.ok_.r) {
+      meshInfo.liteMaterial.ok_.see(4);
     }
-    if (selection.pass == 'd' || !meshInfo.s || !meshInfo.s.ok_.r) {
+    if (selection.pass == 'd' || !meshInfo.liteMaterial || !meshInfo.liteMaterial.ok_.r) {
       return null;
     }
-    material = meshInfo.s;
+    material = meshInfo.liteMaterial;
   }
   return material;
 };
@@ -189,7 +192,7 @@ const addMeshes = (candidates, isFromTile) => {
   for (const mesh of candidates) {
     const meshInfo = mesh.userData;
     const geometry = mesh.geometry;
-    if (!isMeshNeeded(mesh, meshInfo, geometry, isFromTile) || (meshInfo.nl !== undefined && !chooseDrawRange(meshInfo, geometry))) {
+    if (!isMeshNeeded(mesh, meshInfo, geometry, isFromTile) || (meshInfo.drawEnd !== undefined && !chooseDrawRange(meshInfo, geometry))) {
       continue;
     }
     const origin = meshInfo.uO;
@@ -199,16 +202,17 @@ const addMeshes = (candidates, isFromTile) => {
       matrixElements[13] = origin.y;
       matrixElements[14] = origin.z;
     }
-    if (meshInfo.bl && !cullBlocks(meshInfo, geometry)) {
+    if (meshInfo.blockStarts && !cullBlocks(meshInfo, geometry)) {
       continue;
     }
     const material = chooseMaterial(meshInfo);
     if (!material) {
       continue;
     }
-    mesh.material = meshInfo.bl || meshInfo.mr ? (material.userData.one ||= [material]) : material;
+    mesh.material = meshInfo.blockStarts || meshInfo.isMergedBatch ? (material.userData.materialList ||= [material]) : material;
     sortKeys[selection.drawnCount] =
-      (selection.pass == 'd' ? material.id : meshInfo.rk + Math.min(900000, ((meshInfo.z || 0) * 50) | 0)) * 8192 + selection.drawnCount;
+      (selection.pass == 'd' ? material.id : meshInfo.sortRank + Math.min(900000, ((meshInfo.z || 0) * 50) | 0)) * 8192 +
+      selection.drawnCount;
     drawnMeshes[selection.drawnCount++] = mesh;
   }
 };
@@ -224,27 +228,34 @@ export function selectMeshes(pass, passCamera, cascadeIndex, shadowCasterFilter)
       ? 0
       : (Math.tan((passCamera.fov * Math.PI) / 360) / renderHeight) *
         1.2 *
-        (postProcessingState.usesInlineGrade ? (leanMode.on ? 9 : pass == 'r' ? 4 : player.y3 > 45 ? 2.4 : 1.4) : 1);
+        (postProcessingState.usesInlineGrade ? (leanMode.on ? 9 : pass == 'r' ? 4 : player.eyeHeight > 45 ? 2.4 : 1.4) : 1);
   selection.isTileCenterVisible = 0;
   selection.isLight = isLightDesktop();
-  selection.simplifyDistance = (selection.isLight ? (player.y3 > 30 ? 320 : 190) : 600) * Math.max(1, Math.min(renderHeight / 900, 2));
+  selection.simplifyDistance =
+    (selection.isLight ? (player.eyeHeight > 30 ? 320 : 190) : 600) * Math.max(1, Math.min(renderHeight / 900, 2));
   addMeshes(meshes, 0);
   if (shadowCasterFilter != 2) {
     for (const tileMap of [tiles, detailTiles]) {
       for (const tile of tileMap.values()) {
         if (
-          tile.s &&
-          tile.rdy &&
-          isBoxVisible(tile.s, 312) &&
+          tile.cullBox &&
+          tile.isReady &&
+          isBoxVisible(tile.cullBox, 312) &&
           !(
             pass != 'd' &&
             (tileMap === tiles
-              ? (tile.hd = horizonOcclusion.hid(tile.ox - 6, tile.oy - 6, tile.ox + 506, tile.oy + 506, Math.max(tile.top || 0, 26) + 8))
-              : (tiles.get(tile.t) || tile).hd)
+              ? (tile.isOccluded = horizonOcclusion.isBoxHidden(
+                  tile.originX - 6,
+                  tile.originY - 6,
+                  tile.originX + 506,
+                  tile.originY + 506,
+                  Math.max(tile.top || 0, 26) + 8,
+                ))
+              : (tiles.get(tile.tileIndex) || tile).isOccluded)
           )
         ) {
-          selection.isTileCenterVisible = isBoxVisible(tile.s, 264);
-          addMeshes(tile.m, 1);
+          selection.isTileCenterVisible = isBoxVisible(tile.cullBox, 264);
+          addMeshes(tile.meshes, 1);
         }
       }
     }

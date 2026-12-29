@@ -11,21 +11,21 @@ export function buildMoscowStation(builder, addLettering) {
   const facadeStart = [2613.8, -975.4];
   const facadeEnd = [2545.2, -987.6];
   const facadeSpec = {
-    D: 0.5,
-    c: wallColor,
+    depth: 0.5,
+    wallColor,
     w: white,
     back: 10,
     roof: roofGray,
     uv: [3, 6],
-    soc: [0.9, [150, 132, 122]],
+    plinth: [0.9, [150, 132, 122]],
   };
   buildFacade(builder, [facadeStart, facadeEnd], {
     ...facadeSpec,
-    H: 16.4,
-    bay: 4.6,
-    m0: 1.2,
-    m1: 1.2,
-    fl: [[1.3, 2.5, 5.6, 1.25]],
+    wallHeight: 16.4,
+    bayWidth: 4.6,
+    startMargin: 1.2,
+    endMargin: 1.2,
+    floorRows: [[1.3, 2.5, 5.6, 1.25]],
     belt: [
       [7.6, 0.4, 0.16],
       [8, 0.35, 0.6],
@@ -63,9 +63,9 @@ export function buildMoscowStation(builder, addLettering) {
     {
       ...facadeSpec,
       back: 7,
-      H: 12.6,
-      bay: 4,
-      fl: [
+      wallHeight: 12.6,
+      bayWidth: 4,
+      floorRows: [
         [1.4, 1.6, 3.4, 0.8],
         [7.4, 1.5, 2.8],
       ],
@@ -87,9 +87,9 @@ export function buildMoscowStation(builder, addLettering) {
     {
       ...facadeSpec,
       back: 7,
-      H: 12.6,
-      bay: 4,
-      fl: [
+      wallHeight: 12.6,
+      bayWidth: 4,
+      floorRows: [
         [1.4, 1.6, 3.4, 0.8],
         [7.4, 1.5, 2.8],
       ],
@@ -114,8 +114,8 @@ export function buildMoscowStation(builder, addLettering) {
     for (const side of [1, -1]) {
       addWindow(builder, side * 1.2, 17, 1.1, 2.4, 4.3, {
         uv: [2, 3],
-        k: white,
-        f: 0.2,
+        frameColor: white,
+        frameWidth: 0.2,
       });
       addWallSlab(builder, side * 3.2, 20.9, 0.8, 8.6, 3.6, 3.85, white);
       addWallSlab(builder, side * 3.7, 15.6, 0.9, 4.8, 4.3, 4.5, white);
@@ -124,8 +124,8 @@ export function buildMoscowStation(builder, addLettering) {
     addPediment(builder, 0, 28.2, 4, 0.8, 3.6, 4.1, white, 1);
     addWindow(builder, 0, 21.7, 1.2, 1.9, 3.6, {
       uv: [2, 2],
-      k: white,
-      f: 0.2,
+      frameColor: white,
+      frameWidth: 0.2,
     });
   }
   builder.at(towerCenter[0], -towerCenter[1], facadeYaw).lathe(
@@ -143,9 +143,9 @@ export function buildMoscowStation(builder, addLettering) {
     3,
     roofGray,
     {
-      n: 4,
+      segments: 4,
       flat: 1,
-      a0: Math.PI / 4,
+      startAngle: Math.PI / 4,
     },
   );
   alignToEdge(builder, facadeStart, facadeEnd);

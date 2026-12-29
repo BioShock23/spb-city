@@ -32,7 +32,7 @@ export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
         const vertexRow = offsets.map((offset) => {
           const x = point[0] + nx * width * offset;
           const y = point[1] + ny * width * offset;
-          return decals.v(
+          return decals.addVertex(
             x - originX,
             (isDraped ? bridgeCeiling(x, y, point[2]) : point[2]) + lift,
             -(y - originY),

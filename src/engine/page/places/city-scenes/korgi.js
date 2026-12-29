@@ -26,12 +26,12 @@ import { clampUnit, lerp, lerpDegrees } from '../../../shared/math/scalar.js';
 
 export const korgiScene = {
   id: 'korgi',
-  t: 'Двенадцать корги и один ноутбук',
+  title: 'Двенадцать корги и один ноутбук',
   words: ['корги', 'собаки', 'новая голландия', 'ноутбук', 'удалёнка', 'выгул'],
   x: -1472,
   y: -1027,
   yaw: 8,
-  cam: [0, 7.6, 0, -1, -2],
+  cameraView: [0, 7.6, 0, -1, -2],
   clear: 8,
   note: 'Новая Голландия. Приходишь поработать на траве, уходишь с собаками и номером телефона.',
   build(scene) {
@@ -87,7 +87,7 @@ export const korgiScene = {
           addSphereShape(painter, 0, 0.015, 0.215, 0.026, IRON_BLACK, 6);
           for (const side of [-1, 1]) {
             addSphereShape(painter, side * 0.055, 0.08, 0.09, 0.017, IRON_BLACK, 5);
-            painter.cyl(
+            painter.cylinder(
               side * 0.075,
               0.11,
               -0.01,
@@ -107,7 +107,7 @@ export const korgiScene = {
         const legPairs = [
           addSceneProp(scene, (painter) => {
             for (const side of [-1, 1]) {
-              painter.cyl(
+              painter.cylinder(
                 side * 0.07,
                 -0.2,
                 0,
@@ -123,7 +123,7 @@ export const korgiScene = {
           }),
           addSceneProp(scene, (painter) => {
             for (const side of [-1, 1]) {
-              painter.cyl(
+              painter.cylinder(
                 side * 0.07,
                 -0.2,
                 0,
@@ -140,8 +140,8 @@ export const korgiScene = {
         ];
         return {
           b: body,
-          h: corgiHead,
-          l: legPairs,
+          headBone: corgiHead,
+          legPairs,
         };
       },
     );
@@ -153,23 +153,23 @@ export const korgiScene = {
         y: py * scale + (options.y || 0),
         z: z + (pz * Math.cos(yaw) - px * Math.sin(yaw)) * scale,
         a: -heading,
-        s: scale,
+        scale,
       });
       const bob = gait === null ? 0 : Math.abs(Math.sin(gait)) * 0.07;
       corgi.b.set({
         ...localPoint(0, bob, 0),
-        rx: gait === null ? (options.sit ? -22 : 0) : 7 * Math.cos(gait),
+        pitch: gait === null ? (options.sit ? -22 : 0) : 7 * Math.cos(gait),
       });
-      corgi.h.set({
+      corgi.headBone.set({
         ...localPoint(0, (options.sit ? 0.5 : 0.43) + bob, options.sit ? 0.2 : 0.26),
-        a: -heading - (options.hd || 0),
-        rx: options.hx || 0,
-        rz: options.rz || 0,
+        a: -heading - (options.headYaw || 0),
+        pitch: options.headPitch || 0,
+        roll: options.headRoll || 0,
       });
-      corgi.l.forEach((legPair, i) =>
+      corgi.legPairs.forEach((legPair, i) =>
         legPair.set({
           ...localPoint(0, 0.21 + bob * (i ? 1.1 : 0.9) + (options.sit && !i ? -0.09 : 0), i ? 0.15 : -0.2),
-          rx: gait === null ? (options.sit && !i ? -60 : 0) : 42 * Math.sin(gait + (i ? 0 : 2.4)),
+          pitch: gait === null ? (options.sit && !i ? -60 : 0) : 42 * Math.sin(gait + (i ? 0 : 2.4)),
         }),
       );
     };
@@ -184,7 +184,7 @@ export const korgiScene = {
       hair: '#5a2f1a',
       hat: 'beanie',
       hatc: '#c8502a',
-      h: 1.8,
+      height: 1.8,
     });
     const laptop = addSceneProp(scene, (painter) => {
       painter.box(0, 0, 0, 0.36, 0.02, 0.25, linearColor('#c4c8cc', 0.1));
@@ -193,13 +193,13 @@ export const korgiScene = {
     const anya = scene.man({
       x: -7,
       z: -1,
-      f: 1,
+      isFemale: 1,
       long: 1,
       hair: '#2a1a14',
       top: '#e0307a',
       pants: '#1c1d22',
       shoes: '#ffffff',
-      h: 1.68,
+      height: 1.68,
     });
     scene.mesh(
       {
@@ -227,7 +227,7 @@ export const korgiScene = {
       for (const side of [-1, 1]) {
         addSphereShape(painter, side * 0.07, 0.06, 0, 0.09, linearColor('#e0204a'), 8);
       }
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.14,
         0,
@@ -309,19 +309,19 @@ export const korgiScene = {
           const isSitting = gait === null;
           if (!(x < 13)) {
             corgi.b.set(HIDDEN_PLACE);
-            corgi.h.set(HIDDEN_PLACE);
-            corgi.l.forEach((legPair) => legPair.set(HIDDEN_PLACE));
+            corgi.headBone.set(HIDDEN_PLACE);
+            corgi.legPairs.forEach((legPair) => legPair.set(HIDDEN_PLACE));
             leashes[i].set(null);
             return;
           }
           placeCorgi(corgi, x, z, heading, gait, {
             sit: isSitting,
-            hx: isSitting ? -26 : 0,
-            rz: isSitting ? 16 * Math.sin(time * 1.7 + i * 2) : 0,
+            headPitch: isSitting ? -26 : 0,
+            headRoll: isSitting ? 16 * Math.sin(time * 1.7 + i * 2) : 0,
           });
-          corgi.X = x;
-          corgi.Z = z;
-          corgi.A = heading;
+          corgi.positionX = x;
+          corgi.positionZ = z;
+          corgi.heading = heading;
         });
         let anyaX;
         let anyaZ;
@@ -361,28 +361,28 @@ export const korgiScene = {
           anyaPace == 1
             ? {
                 ...makeWalkPose(time * 2.6, 1.35),
-                tor: [-14, 0, 0],
+                torso: [-14, 0, 0],
                 tilt: -16,
-                iR: rightGripAt(-0.04, 1.24, 0.56),
-                iL: handPoses.L(rightGripAt(-0.04, 1.24, 0.48)),
+                rightGrip: rightGripAt(-0.04, 1.24, 0.56),
+                leftGrip: handPoses.toLeftHand(rightGripAt(-0.04, 1.24, 0.48)),
                 head: [10, 0, 0],
               }
             : anyaPace
               ? makeWalkPose(time * 1.4, 0.7)
               : time < 14
-                ? composePose('relax', rightGripAt(-0.2, 1.1, 0.34), handPoses.L(handPoses.SHRUG), {
+                ? composePose('relax', rightGripAt(-0.2, 1.1, 0.34), handPoses.toLeftHand(handPoses.shrugHand), {
                     head: [0, 0, 10],
                   })
-                : composePose('relax', handPoses.GIVE, 0, {
+                : composePose('relax', handPoses.giveHand, 0, {
                     head: [4, 0, 10],
                   }),
         );
         const hand = anya.hand('R');
         corgis.forEach((corgi, i) => {
-          if (corgi.X < 13 && anyaX < 13 && time < 24.6 && !(time > 10.4 && time < 20)) {
+          if (corgi.positionX < 13 && anyaX < 13 && time < 24.6 && !(time > 10.4 && time < 20)) {
             leashes[i].set(
               [hand.x, hand.y, hand.z],
-              [corgi.X + Math.sin(corgi.A * DEGREE) * 0.24, 0.46, corgi.Z + Math.cos(corgi.A * DEGREE) * 0.24],
+              [corgi.positionX + Math.sin(corgi.heading * DEGREE) * 0.24, 0.46, corgi.positionZ + Math.cos(corgi.heading * DEGREE) * 0.24],
             );
           } else {
             leashes[i].set(null);
@@ -398,9 +398,9 @@ export const korgiScene = {
                   y: 0.12 + i * 0.115,
                   z: 0,
                   a: time < 10 ? time * 117 + i * 40 : i * 40,
-                  rz: 6 * Math.sin(i * 3),
-                  rx: 5 * Math.cos(i * 2),
-                  s: [lerp(0.8, i < 6 ? 0.25 : 0.3, coilAmount), 1, lerp(0.8, i < 6 ? 0.2 : 0.22, coilAmount)],
+                  roll: 6 * Math.sin(i * 3),
+                  pitch: 5 * Math.cos(i * 2),
+                  scale: [lerp(0.8, i < 6 ? 0.25 : 0.3, coilAmount), 1, lerp(0.8, i < 6 ? 0.2 : 0.22, coilAmount)],
                 }
               : HIDDEN_PLACE,
           );
@@ -413,26 +413,26 @@ export const korgiScene = {
             isWrapped
               ? {
                   ...namedPoses.stand,
-                  aL: [10, 2, 0],
-                  aR: [34, -10, 0],
-                  eL: 60,
-                  eR: 100,
+                  leftArm: [10, 2, 0],
+                  rightArm: [34, -10, 0],
+                  leftElbow: 60,
+                  rightElbow: 100,
                   roll: 3 * Math.sin(time * 5) * (time < 11 ? 1 : 0.2),
                   head: [time > 14 ? 0 : -8, isFlirting ? 14 : 20 * Math.sin(time * 2), isFlirting ? 8 : 0],
                 }
               : {
                   ...namedPoses.relax,
-                  iL: {
-                    g: [0.07, 1.09, 0.36],
-                    f: [-0.45, 0.05, 0.9],
-                    n: [0, 1, 0],
-                    e: [0.6, -1, -0.3],
+                  leftGrip: {
+                    handPoint: [0.07, 1.09, 0.36],
+                    fingerDirection: [-0.45, 0.05, 0.9],
+                    palmNormal: [0, 1, 0],
+                    elbowDirection: [0.6, -1, -0.3],
                   },
-                  iR: {
-                    g: [-0.07, 1.165 + 0.012 * Math.sin(time * 14), 0.34],
-                    f: [0.25, -0.35, 1],
-                    n: [0, -1, -0.35],
-                    e: [-0.7, -1, -0.4],
+                  rightGrip: {
+                    handPoint: [-0.07, 1.165 + 0.012 * Math.sin(time * 14), 0.34],
+                    fingerDirection: [0.25, -0.35, 1],
+                    palmNormal: [0, -1, -0.35],
+                    elbowDirection: [-0.7, -1, -0.4],
                   },
                   head: [18, time > 1.4 && time < 3 ? -40 : 0, 0],
                 },
@@ -443,7 +443,7 @@ export const korgiScene = {
             x: headPos.x,
             y: headPos.y + 0.16,
             z: headPos.z + 0.02,
-            rx: 6 * Math.sin(time * 3),
+            pitch: 6 * Math.sin(time * 3),
             a: 8 * Math.sin(time),
           });
         } else {
@@ -462,7 +462,7 @@ export const korgiScene = {
                   x: 0.65 + 0.35 * Math.sin(i * 2.2 + age * 2),
                   y: 1.9 + age * 0.6,
                   z: 0.3,
-                  s: 0.7 + 0.5 * Math.sin((age / 2.4) * Math.PI),
+                  scale: 0.7 + 0.5 * Math.sin((age / 2.4) * Math.PI),
                 }
               : HIDDEN_PLACE,
           );

@@ -39,7 +39,19 @@ const noseProfile = makeSpline([
   [1.72, 0],
 ]);
 
-const faceTraitKeys = ['w', 'j', 'ch', 'nl', 'nw', 'nb', 'cb', 'br', 'lp', 'fl', 'ag'];
+const faceTraitKeys = [
+  'w',
+  'jawWidth',
+  'chin',
+  'noseProtrusion',
+  'noseWidth',
+  'noseHump',
+  'cheekbones',
+  'browRidge',
+  'lips',
+  'fullness',
+  'age',
+];
 
 const maleFacePresets = [
   [1, 1, 1, 1, 1, 0, 1, 1, 1, 0.35, 0.1],
@@ -60,18 +72,23 @@ const femaleFacePresets = [
 
 /** черты лица человека из заготовки с разбросом */
 export const makeFaceTraits = (person) => {
-  const presets = person.kid ? [[1.07, 0.93, -0.1, 0.42, 0.75, -0.9, 0.4, 0, 1.2, 1.7, 0]] : person.f ? femaleFacePresets : maleFacePresets;
+  const presets = person.kid
+    ? [[1.07, 0.93, -0.1, 0.42, 0.75, -0.9, 0.4, 0, 1.2, 1.7, 0]]
+    : person.isFemale
+      ? femaleFacePresets
+      : maleFacePresets;
   const seed =
-    person.seed ?? [...JSON.stringify(person)].reduce((hashSum, character) => (hashSum * 31 + character.charCodeAt(0)) % 9973, 7) / 9973;
-  const preset = presets[person.fc !== undefined ? person.fc % presets.length : Math.floor(hashNoise(seed * 91) * presets.length)];
+    person.seed ?? [...Object.values(person).join()].reduce((hashSum, character) => (hashSum * 31 + character.charCodeAt(0)) % 9973, 7) / 9973;
+  const preset =
+    presets[person.facePreset !== undefined ? person.facePreset % presets.length : Math.floor(hashNoise(seed * 91) * presets.length)];
   const face = {
     sd: seed,
   };
   faceTraitKeys.forEach((trait, i) => (face[trait] = preset[i] + (i < 2 ? 0.02 : 0.12) * (hashNoise(seed * 37 + i) - 0.5)));
   if (person.old) {
-    face.ag = 1;
+    face.age = 1;
   }
-  face.fl += 0.7 * (person.fat || 0);
+  face.fullness += 0.7 * (person.fat || 0);
   face.w *= 1 + 0.035 * (person.fat || 0);
   return face;
 };
@@ -99,25 +116,25 @@ export const getHeadSurfacePoint = (y, angle, face, hasFeatures = 1) => {
     Math.abs(sinAngle) ** 0.92 *
     halfWidth *
     face.w *
-    lerp(1, face.j, jawWeight) *
-    (1 + face.fl * 0.07 * gaussianBump(y - 1.622, 0.03));
+    lerp(1, face.jawWidth, jawWeight) *
+    (1 + face.fullness * 0.07 * gaussianBump(y - 1.622, 0.03));
   let z = cosAngle > 0 ? frontDepth * cosAngle ** 0.78 : -backDepth * (-cosAngle) ** 0.92;
   if (cosAngle > 0.2 && hasFeatures && y < 1.75) {
     const absX = Math.abs(x);
     z +=
-      0.0038 * face.cb * gaussianBump(y - 1.673, 0.013) * gaussianBump(absX - 0.05, 0.014) -
-      0.0038 * (1 - face.fl) * gaussianBump(y - 1.634, 0.017) * gaussianBump(absX - 0.051, 0.013) +
-      0.0028 * face.br * gaussianBump(y - 1.7165, 0.0065) * gaussianBump(absX - 0.027, 0.02) +
-      0.005 * face.ch * gaussianBump(absX, 0.017) * gaussianBump(y - 1.592, 0.0115) -
+      0.0038 * face.cheekbones * gaussianBump(y - 1.673, 0.013) * gaussianBump(absX - 0.05, 0.014) -
+      0.0038 * (1 - face.fullness) * gaussianBump(y - 1.634, 0.017) * gaussianBump(absX - 0.051, 0.013) +
+      0.0028 * face.browRidge * gaussianBump(y - 1.7165, 0.0065) * gaussianBump(absX - 0.027, 0.02) +
+      0.005 * face.chin * gaussianBump(absX, 0.017) * gaussianBump(y - 1.592, 0.0115) -
       0.0024 * gaussianBump(absX, 0.03) * gaussianBump(y - 1.6085, 0.0055) -
       0.0088 * gaussianBump(absX - 0.03, 0.0145) * gaussianBump(y - 1.7005, 0.0095) -
       0.0032 * gaussianBump(absX - 0.0155, 0.007) * gaussianBump(y - 1.703, 0.01) +
       0.0046 * gaussianBump(absX - 0.0315, 0.0105) * gaussianBump(y - 1.6985, 0.0078) +
-      face.lp * 0.0036 * gaussianBump(absX, 0.0185) * (gaussianBump(y - 1.6318, 0.0042) * 0.85 + gaussianBump(y - 1.6188, 0.005)) -
+      face.lips * 0.0036 * gaussianBump(absX, 0.0185) * (gaussianBump(y - 1.6318, 0.0042) * 0.85 + gaussianBump(y - 1.6188, 0.005)) -
       0.0022 * gaussianBump(y - 1.6257, 0.0022) * gaussianBump(absX, 0.022) +
-      face.nl * noseProfile(y)[0] * gaussianBump(absX, y < 1.668 ? 0.0098 : 0.0074) +
-      0.0085 * face.nw * gaussianBump(absX - 0.0125, 0.0052) * gaussianBump(y - 1.6555, 0.0065) +
-      face.nb * 0.0032 * gaussianBump(y - 1.687, 0.011) * gaussianBump(absX, 0.0085);
+      face.noseProtrusion * noseProfile(y)[0] * gaussianBump(absX, y < 1.668 ? 0.0098 : 0.0074) +
+      0.0085 * face.noseWidth * gaussianBump(absX - 0.0125, 0.0052) * gaussianBump(y - 1.6555, 0.0065) +
+      face.noseHump * 0.0032 * gaussianBump(y - 1.687, 0.011) * gaussianBump(absX, 0.0085);
   }
   return [x, y + (0.036 * smoothStep(1.62, 1.56, y) * (1 - cosAngle)) / 2, z + 0.004];
 };
@@ -161,17 +178,7 @@ export function addHairShell(
   face,
   colorSlot,
   material,
-  {
-    yh: hairlineAt,
-    th: thicknessAt,
-    n: sides = 22,
-    r: rows = 7,
-    ao: occlusion = 1,
-    top: crownY = 1.823,
-    fl: reshape,
-    ah: shadeAt,
-    bone = headBone,
-  },
+  { hairlineAt, thicknessAt, sides = 22, r: rows = 7, ao: occlusion = 1, top: crownY = 1.823, reshape, shadeAt, bone = headBone },
 ) {
   const rings = [];
   for (let j = 0; j <= rows; j++) {
@@ -207,7 +214,7 @@ export function addHairShell(
     );
   }
   return builder.skin(rings, colorSlot, material, bone, {
-    c0: 1,
+    capStart: 1,
     ao: occlusion,
   });
 }
@@ -277,7 +284,7 @@ const makeStrandPath = (face, nodes, strandWidth, thicknessRatio = 0.4) => {
 
 /** причёска человека по стилю */
 export function addHair(builder, person, isLowDetail, face) {
-  const style = person.style || (person.f ? (person.long ? 'long' : 'bob') : 'short');
+  const style = person.style || (person.isFemale ? (person.long ? 'long' : 'bob') : 'short');
   const sides = isLowDetail ? 10 : 30;
   const colorSlot = bodyColorSlot.hair;
   const material = bodyMaterial.hair;
@@ -289,11 +296,11 @@ export function addHair(builder, person, isLowDetail, face) {
   const strandShade = isLowDetail ? 0 : (degrees, t, angle) => 0.72 + 0.28 * clumpNoise(angle, t);
   if (style == 'bald') {
     addHairShell(builder, face, colorSlot, material, {
-      n: isLowDetail ? 10 : 24,
+      sides: isLowDetail ? 10 : 24,
       r: 3,
       top: 1.755,
-      yh: (degrees) => Math.min(shortHairlineHeight(degrees), 1.75),
-      th: (degrees, t) => (degrees < 66 ? -0.006 : 0.007 * (1 - t * 0.75) * smoothStep(66, 84, degrees)),
+      hairlineAt: (degrees) => Math.min(shortHairlineHeight(degrees), 1.75),
+      thicknessAt: (degrees, t) => (degrees < 66 ? -0.006 : 0.007 * (1 - t * 0.75) * smoothStep(66, 84, degrees)),
     });
     return;
   }
@@ -307,16 +314,16 @@ export function addHair(builder, person, isLowDetail, face) {
     part: 0.022,
   }[style];
   if (volume) {
-    const foreheadLift = 0.012 * (face.ag > 0.45 ? 1 : 0.3);
+    const foreheadLift = 0.012 * (face.age > 0.45 ? 1 : 0.3);
     addHairShell(builder, face, colorSlot, material, {
-      n: sides,
+      sides,
       r: isLowDetail ? 4 : 8,
-      yh: (degrees, angle) =>
+      hairlineAt: (degrees, angle) =>
         shortHairlineHeight(degrees) +
         hairlineJag(angle) * (degrees < 70 || degrees > 125 ? 1 : 0.4) +
         foreheadLift * gaussianBump(degrees - 38, 14),
-      ah: strandShade,
-      th: (degrees, t, angle) => {
+      shadeAt: strandShade,
+      thicknessAt: (degrees, t, angle) => {
         const topWeight = 1 - smoothStep(0.38, 0.8, t);
         const frontWeight = 1 - smoothStep(30, 85, degrees);
         let thickness =
@@ -467,11 +474,11 @@ export function addHair(builder, person, isLowDetail, face) {
       [180, 1.615],
     ]);
     addHairShell(builder, face, colorSlot, material, {
-      n: sides,
+      sides,
       r: isLowDetail ? 4 : 8,
-      ah: strandShade,
-      yh: (degrees, angle) => tiedHairline(degrees) + hairlineJag(angle) * 0.6,
-      th: (degrees, t, angle) =>
+      shadeAt: strandShade,
+      hairlineAt: (degrees, angle) => tiedHairline(degrees) + hairlineJag(angle) * 0.6,
+      thicknessAt: (degrees, t, angle) =>
         t > 0.99 ? 0.0008 : 0.011 + 0.0035 * clumpNoise(angle, t) + 0.004 * smoothStep(100, 170, degrees) * (1 - t),
     });
     if (!isLowDetail) {
@@ -559,8 +566,8 @@ export function addHair(builder, person, isLowDetail, face) {
           material,
           longHairBone,
           {
-            c0: 1,
-            c1: 1,
+            capStart: 1,
+            capEnd: 1,
           },
         );
       }
@@ -568,13 +575,13 @@ export function addHair(builder, person, isLowDetail, face) {
     return;
   }
   addFallingHair(builder, person, isLowDetail, face, {
-    n: sides,
-    jag: hairlineJag,
-    cu: clumpNoise,
-    aH: strandShade,
-    R: randomAt,
+    sides,
+    hairlineJag,
+    clumpNoise,
+    shadeAt: strandShade,
+    randomAt,
     top: 1.823,
-    th: 0.018,
+    thickness: 0.018,
   });
 }
 
@@ -584,7 +591,7 @@ export function addFallingHair(
   person,
   isLowDetail,
   face,
-  { n: sides, cu: clumpNoise, aH: strandShade, R: randomAt, top: crownY, th: thickness },
+  { sides, clumpNoise, shadeAt: strandShade, randomAt, top: crownY, thickness },
 ) {
   const isLong = (person.style || (person.long ? 'long' : 'bob')) == 'long';
   const backBottomY = isLong ? (person.goth ? 1.27 : 1.355) : 1.562;
@@ -607,23 +614,23 @@ export function addFallingHair(
     [180, backBottomY],
   ]);
   addHairShell(builder, face, bodyColorSlot.hair, bodyMaterial.hair, {
-    n: sides,
+    sides,
     r: isLowDetail ? 5 : 12,
     top: crownY,
-    ah: strandShade,
+    shadeAt: strandShade,
     bone: isLong ? longHairBone : headBone,
-    yh: (degrees, angle) =>
+    hairlineAt: (degrees, angle) =>
       Math.min(hairlineProfile(degrees), isUnderHat ? 1.765 : 9) +
       (isLowDetail
         ? 0
         : smoothStep(50, 75, degrees) * (isLong ? 0.016 : 0.005) * Math.sin(angle * 9 + sides) +
           (degrees < 50 ? 0.002 * Math.sin(angle * 21) : 0)),
-    th: (degrees, t, angle, y) =>
+    thicknessAt: (degrees, t, angle, y) =>
       (isUnderHat && t < 0.45 ? 0.002 : thickness) +
       (isLowDetail ? 0 : 0.0045 * (clumpNoise(angle, t) - 0.4)) +
       (isLong ? 0 : 0.007 * smoothStep(0.5, 0.8, t)) -
       (degrees < 50 && t > 0.98 ? 0.013 : 0),
-    fl: (point, y, angle, degrees) => {
+    reshape: (point, y, angle, degrees) => {
       const cosAngle = Math.cos(angle);
       const sinAngle = Math.sin(angle);
       const fallBlend = smoothStep(1.665, 1.55, y);
@@ -761,7 +768,7 @@ export function addBeard(builder, person, isLowDetail, face) {
     }
   }
   builder.skin(rings, bodyColorSlot.hair, bodyMaterial.hair, headBone, {
-    c0: 1,
+    capStart: 1,
   });
   addMustache(builder);
 }

@@ -2,7 +2,19 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 import { workerCityState } from '../../tiles/worker-city.js';
 
 const sidewalkWidthOf = (road) =>
-  road.c == 6 ? 0 : road.br ? (road.in ? 3.1 : road.c == 5 ? 0.6 : road.wat ? 2.2 : 1) : road.z && !road.in ? 1.6 : 0;
+  road.roadClass == 6
+    ? 0
+    : road.isBridge
+      ? road.in
+        ? 3.1
+        : road.roadClass == 5
+          ? 0.6
+          : road.isOverWater
+            ? 2.2
+            : 1
+      : road.z && !road.in
+        ? 1.6
+        : 0;
 
 /** попадает ли точка тротуара на чужую дорогу */
 export function probeCrossingRoads(road, segments, x, y, z, outX, outY, dirX, dirY) {
@@ -29,19 +41,19 @@ export function probeCrossingRoads(road, segments, x, y, z, outX, outY, dirX, di
     const offY = ay + dy * t - y;
     const distance = vectorLength(offX, offY);
     const sidewalk = sidewalkWidthOf(other);
-    if (distance > halfWidth + sidewalk + 1.6 || Math.abs(segment[6] + (segment[7] - segment[6]) * t - z) > (road.br ? 1.3 : 0.12)) {
+    if (distance > halfWidth + sidewalk + 1.6 || Math.abs(segment[6] + (segment[7] - segment[6]) * t - z) > (road.isBridge ? 1.3 : 0.12)) {
       continue;
     }
     const isParallel = Math.abs(dirX * dx + dirY * dy) / segmentLength > 0.9;
     if (!(isParallel && offX * outX + offY * outY < -(halfWidth + 0.1))) {
-      if (other.c != 6 && distance < halfWidth - 0.1) {
+      if (other.roadClass != 6 && distance < halfWidth - 0.1) {
         onCarriageway = true;
       }
       if (!(along < -0.3 || along > segmentLength + 0.3)) {
-        if (distance < halfWidth + sidewalk + 0.35 && !(road.c == 6 && offX * outX + offY * outY < 0.3)) {
+        if (distance < halfWidth + sidewalk + 0.35 && !(road.roadClass == 6 && offX * outX + offY * outY < 0.3)) {
           onPavement = true;
         }
-        if (other.c != 6 && isParallel && distance < halfWidth + sidewalk + 1.5 && offX * outX + offY * outY > -0.2) {
+        if (other.roadClass != 6 && isParallel && distance < halfWidth + sidewalk + 1.5 && offX * outX + offY * outY > -0.2) {
           nearParallel = true;
         }
       }
@@ -54,10 +66,10 @@ export function probeCrossingRoads(road, segments, x, y, z, outX, outY, dirX, di
 export const collectNearbySegments = (tile, ownRoad, minX, minY, maxX, maxY) => {
   const found = [];
   for (const other of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
-    if (other === ownRoad || other.own || (other.c == 0 && !other.br)) {
+    if (other === ownRoad || other.own || (other.roadClass == 0 && !other.isBridge)) {
       continue;
     }
-    const points = other.p;
+    const points = other.points;
     for (let i = 0; i < points.length - 2; i += 2) {
       if (
         Math.max(points[i], points[i + 2]) < minX ||

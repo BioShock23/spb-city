@@ -29,7 +29,7 @@ const soundLevels = {
   water: 0.01,
   green: 0.01,
   road: 0.01,
-  t: -0.01,
+  measureDelay: -0.01,
   fort: 10000,
 };
 
@@ -49,10 +49,10 @@ let soundDt = 0;
 /** трамваи, суда, чайки, кнопки действий и звук вокруг игрока */
 export function stepSurroundings(dt) {
   (cityEdge ||= createCityEdge({
-    B: tileStreamingState.city.B,
-    pl: player,
+    buildings: tileStreamingState.city.buildings,
+    player,
     water: isWaterAt,
-    btn: queryElement('#edge'),
+    button: queryElement('#edge'),
     toast: showToast,
   })).step(
     dt,
@@ -74,7 +74,7 @@ export function stepSurroundings(dt) {
     showMetroAction();
     return;
   }
-  const isNearGround = player.y3 < 420 && placementState.playerMode != 'intro';
+  const isNearGround = player.eyeHeight < 420 && placementState.playerMode != 'intro';
   for (const instancedMesh of [tramModeState.tramDoorMesh, surroundingsState.gullMesh]) {
     instancedMesh.userData.on = isNearGround;
   }
@@ -86,7 +86,7 @@ export function stepSurroundings(dt) {
     soundDt = 0;
     citySound.update(
       {
-        h: player.y3,
+        listenerHeight: player.eyeHeight,
         speed: placementState.playerMode == 'fly' ? flyVelocity.length() : 0,
       },
       dt,
@@ -98,15 +98,15 @@ export function stepSurroundings(dt) {
   }
   streetTrafficState.ships.step(dt, player);
   streetTrafficState.ships.ice = currentSky.win > 0.6;
-  soundLevels.t -= dt;
-  if (soundLevels.t < 0) {
-    soundLevels.t = 0.4;
+  soundLevels.measureDelay -= dt;
+  if (soundLevels.measureDelay < 0) {
+    soundLevels.measureDelay = 0.4;
     measureSoundLevels(soundLevels);
     offerNearbyActions();
   }
   moveGulls(gulls, dt, soundLevels.water);
   drawGulls(gulls, surroundingsState.gullMesh);
-  const stepNumber = Math.floor(player.bob / Math.PI);
+  const stepNumber = Math.floor(player.bobPhase / Math.PI);
   if (stepNumber != lastStepNumber) {
     lastStepNumber = stepNumber;
     if (placementState.playerMode == 'roof' && !roofWalker.air) {

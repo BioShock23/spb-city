@@ -7,9 +7,9 @@ const createVertexGeometry = (merged) => {
     geometry.setAttribute(attributeName, new BufferAttribute(new Float32Array(source), itemSize));
   const vertexCount = merged.pos.length / 3;
   setFloatAttribute('position', merged.pos, 3);
-  setFloatAttribute('normal', merged.nor, 3);
-  setFloatAttribute('color', merged.clr, 4);
-  setFloatAttribute('aB', merged.bon, 3);
+  setFloatAttribute('normal', merged.normals, 3);
+  setFloatAttribute('color', merged.colors, 4);
+  setFloatAttribute('aB', merged.boneIndices, 3);
   setFloatAttribute('aT', new Array(vertexCount * 2).fill(-1), 2);
   if (vertexCount > 65535) {
     throw Error('предметы: больше 65535 вершин');
@@ -27,8 +27,8 @@ export function createSlotMesh({ merged, indexStart, indexEnd, slotCount }, addM
   whiteTexture.needsUpdate = true;
   const geometry = createVertexGeometry(merged);
   const vertexCount = geometry.attributes.position.count;
-  const totalIndexCount = merged.ix.length;
-  const allIndices = new Uint16Array(merged.ix);
+  const totalIndexCount = merged.indices.length;
+  const allIndices = new Uint16Array(merged.indices);
   const drawIndices = new Uint16Array(allIndices.length);
   const indexAttribute = new BufferAttribute(drawIndices, 1);
   const isSlotVisible = new Uint8Array(slotCount);

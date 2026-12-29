@@ -7,7 +7,7 @@ import { addCorinthianCapital } from './statues/add-corinthian-capital.js';
 export function addStatueBust(builder, x, height, y, scale, turn, material, color, options = {}) {
   return withPlacement(builder, x, y, turn, () => {
     const kit = createFigureKit(builder, height - 1.02 * scale, scale, material, color, 0);
-    const { T: tube, M: armorMaterial } = kit;
+    const { addTube: tube, armorMaterial } = kit;
     tube(
       [
         [0, 1.02, 0, 0.075, 0.085],
@@ -38,13 +38,13 @@ export function addStatueBust(builder, x, height, y, scale, turn, material, colo
 function addDrapedStatue(builder, x, height, y, scale, material, color, variant = 0, options = {}) {
   return withPlacement(builder, x, y, Math.PI / 2, () => {
     const kit = createFigureKit(builder, height, scale * 0.92, material, color, isLowDetail(options, height));
-    const { T: tube, B: ball, M: armorMaterial } = kit;
+    const { addTube: tube, addBall: ball, armorMaterial } = kit;
     const mirror = variant & 1 ? 1 : -1;
     addHead(
       kit,
       color,
       {
-        lo: 1,
+        isLowDetail: 1,
       },
       0,
       0,
@@ -131,7 +131,7 @@ function addDrapedStatue(builder, x, height, y, scale, material, color, variant 
 /** египетский сфинкс в высоком головном уборе */
 function addSphinxModel(builder, x, baseY, y, scale, turn, material, color) {
   return withPlacement(builder, x, y, turn, () => {
-    const { T: tube, B: ball } = createFigureKit(builder, baseY, scale, material, color);
+    const { addTube: tube, addBall: ball } = createFigureKit(builder, baseY, scale, material, color);
     tube(
       [
         [-1.95, 0.3, 0, 0.2, 0.22],
@@ -256,7 +256,7 @@ function addSphinxModel(builder, x, baseY, y, scale, turn, material, color) {
 /** база, ствол колонны и капитель сверху */
 export function addColumnShaft(builder, x, y, z, radius, height, material, color, options = {}) {
   const capitalHeight = options.cap ?? radius * 2.3;
-  builder.box(x, y, z, radius * 2.7, radius * 0.34, radius * 2.7, options.bm || material, options.bk || color).lathe(
+  builder.box(x, y, z, radius * 2.7, radius * 0.34, radius * 2.7, options.baseMaterial || material, options.baseColor || color).lathe(
     x,
     y + radius * 0.34,
     z,
@@ -270,10 +270,10 @@ export function addColumnShaft(builder, x, y, z, radius, height, material, color
       [radius * 1.2, radius * 0.48],
       [radius * 1.02, radius * 0.54],
     ],
-    options.bm || material,
-    options.bk || color,
+    options.baseMaterial || material,
+    options.baseColor || color,
     {
-      n: 14,
+      segments: 14,
     },
   );
   builder.lathe(
@@ -285,28 +285,37 @@ export function addColumnShaft(builder, x, y, z, radius, height, material, color
       [radius * 0.985, (height - capitalHeight) * 0.35],
       [radius * 0.85, height - capitalHeight - radius * 0.88],
     ],
-    options.fl ? 39 : material,
+    options.isFluted ? 39 : material,
     color,
-    options.fl
+    options.isFluted
       ? {
-          n: 14,
+          segments: 14,
           uv: 'turn',
-          ku: 20,
-          kv: height,
+          uRepeats: 20,
+          vRepeats: height,
         }
       : {
-          n: radius > 0.8 && y < 4 ? 28 : 16,
+          segments: radius > 0.8 && y < 4 ? 28 : 16,
         },
   );
-  return addCapital(builder, x, y + height - capitalHeight, z, radius * 0.86, capitalHeight, options.cm || material, options.ck || color);
+  return addCapital(
+    builder,
+    x,
+    y + height - capitalHeight,
+    z,
+    radius * 0.86,
+    capitalHeight,
+    options.capitalMaterial || material,
+    options.capitalColor || color,
+  );
 }
 
 /** наклоняет добавленные вершины вокруг точки в системе фигуры */
 function tiltVertices(builder, firstVertex, pivotX, pivotY, tilt) {
-  const { P: positions, N: normals, c: cosTurn, s: sinTurn, cx: originX, cy: originY } = builder;
+  const { positions, normals, cosAngle: cosTurn, sinAngle: sinTurn, originX, originY } = builder;
   const cosTilt = Math.cos(tilt);
   const sinTilt = Math.sin(tilt);
-  for (let offset = firstVertex * 4; offset < builder.n * 4; offset += 4) {
+  for (let offset = firstVertex * 4; offset < builder.vertexCount * 4; offset += 4) {
     const dx = positions[offset] - originX;
     const dz = positions[offset + 2] + originY;
     const localX = dx * cosTurn - dz * sinTurn - pivotX;
@@ -332,11 +341,11 @@ function tiltVertices(builder, firstVertex, pivotX, pivotY, tilt) {
 
 /** летящая крылатая фигура с венком в руке */
 export function addWingedGlory(builder, x, baseY, y, scale, side, material, color) {
-  const firstVertex = builder.n;
+  const firstVertex = builder.vertexCount;
   addRoofFigure(builder, x, baseY, y, scale, material, color, side > 0 ? 0 : 1, {
     wing: 1,
     arm: 1,
-    lo: 1,
+    isLowDetail: 1,
   });
   const wreath = [];
   for (let i = 0; i <= 24; i++) {
@@ -350,7 +359,7 @@ export function addWingedGlory(builder, x, baseY, y, scale, side, material, colo
     ]);
   }
   builder.tube(wreath, material, color, {
-    n: 5,
+    segments: 5,
     sub: 1,
   });
   return tiltVertices(builder, firstVertex, x, baseY + 0.9 * scale, side * 0.95);
@@ -368,7 +377,7 @@ export function addDoubleEagle(builder, x, y, z, scale, material, color) {
     material,
     color,
     {
-      n: 9,
+      segments: 9,
       sub: 2,
     },
   );
@@ -384,7 +393,7 @@ export function addDoubleEagle(builder, x, y, z, scale, material, color) {
       material,
       color,
       {
-        n: 7,
+        segments: 7,
         sub: 2,
       },
     );
@@ -413,7 +422,7 @@ export function addDoubleEagle(builder, x, y, z, scale, material, color) {
       material,
       color,
       {
-        n: 6,
+        segments: 6,
         sub: 1,
       },
     );
@@ -432,7 +441,7 @@ export function addDoubleEagle(builder, x, y, z, scale, material, color) {
     material,
     color,
     {
-      n: 8,
+      segments: 8,
     },
   );
 }
@@ -440,14 +449,14 @@ export function addDoubleEagle(builder, x, y, z, scale, material, color) {
 export const withFarBox =
   (buildModel) =>
   (builder, ...args) => {
-    const firstVertex = builder.n;
-    if (!builder.I.L || builder.I.m) {
+    const firstVertex = builder.vertexCount;
+    if (!builder.indices.farIndices || builder.indices.isMuted) {
       return buildModel(builder, ...args);
     }
-    const indices = builder.I;
-    indices.m = 1;
+    const indices = builder.indices;
+    indices.isMuted = 1;
     const result = buildModel(builder, ...args);
-    indices.m = 0;
+    indices.isMuted = 0;
     builder.post(firstVertex);
     return result;
   };

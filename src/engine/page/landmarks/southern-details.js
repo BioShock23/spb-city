@@ -38,12 +38,12 @@ function* buildPlaneMonument(builder) {
     17,
     planeColor,
     {
-      n: 16,
+      segments: 16,
     },
   );
   builder
     .tube([toPlane(6.3, 0.02, 0, 0.33, 0.33), toPlane(6.12, 0.02, 0, 0.33, 0.33)], 17, [26, 28, 30], {
-      n: 12,
+      segments: 12,
     })
     .tube(
       [
@@ -56,12 +56,12 @@ function* buildPlaneMonument(builder) {
       18,
       [52, 64, 74],
       {
-        n: 10,
+        segments: 10,
       },
     );
   for (const side of [1, -1]) {
     builder.tube([toPlane(-5.9, 0.1, side * 0.32, 0.36, 0.36), toPlane(-6.75, 0.12, side * 0.32, 0.33, 0.33)], 17, darkMetal, {
-      n: 10,
+      segments: 10,
     });
   }
   yield;
@@ -262,7 +262,7 @@ function* buildPowerLines(builder) {
             15,
             [96, 66, 52],
             {
-              n: 6,
+              segments: 6,
             },
           );
         }
@@ -333,9 +333,9 @@ function* buildConcreteFence(builder) {
             const corner = rim[i];
             const nextCorner = rim[(i + 1) % 4];
             const normal = [(corner[0] + nextCorner[0]) / 2 - diamondX, (corner[1] + nextCorner[1]) / 2 - diamondY, side * 0.6];
-            const addVertex = (position) => builder.v(...position, ...normal, 2, panelColor, position[0], position[1]);
+            const addVertex = (position) => builder.addVertex(...position, ...normal, 2, panelColor, position[0], position[1]);
             const triangle = [addVertex(apex), addVertex(corner), addVertex(nextCorner)];
-            builder.I.push(...(side > 0 ? triangle : [triangle[0], triangle[2], triangle[1]]));
+            builder.indices.push(...(side > 0 ? triangle : [triangle[0], triangle[2], triangle[1]]));
           }
         }
       }
@@ -352,21 +352,21 @@ export const southernDetails = [
     y: -7819.9,
     r: 8,
     see: [260, 420, 600],
-    f: buildPlaneMonument,
+    build: buildPlaneMonument,
   },
   {
     x: -2680,
     y: -7040,
     r: 720,
     see: [250, 600, 1000],
-    f: buildPowerLines,
+    build: buildPowerLines,
   },
   {
     x: -2277.6,
     y: -7429,
     r: 84,
     see: [70, 140, 200],
-    f: buildConcreteFence,
+    build: buildConcreteFence,
   },
 ];
 

@@ -7,7 +7,7 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 /** проверка: точка у подъезда или входа в метро */
 export function createEntranceTest(originX, originY, tile) {
   const entranceZones = [];
-  for (const node of workerCityState.workerCity.N) {
+  for (const node of workerCityState.workerCity.streetNodes) {
     if (
       node[0] == 4 &&
       node[1] > originX - 20 &&
@@ -19,15 +19,15 @@ export function createEntranceTest(originX, originY, tile) {
     }
   }
   for (const tileIndex of [tile, tile - 1, tile + 1, tile - TILE_COLUMNS, tile + TILE_COLUMNS]) {
-    const first = workerCityState.workerCity.B.t0[tileIndex];
+    const first = workerCityState.workerCity.buildings.firstInTile[tileIndex];
     if (!(first >= 0)) {
       continue;
     }
     let segments = null;
-    for (let buildingIndex = first; buildingIndex < first + workerCityState.workerCity.B.tn[tileIndex]; buildingIndex++) {
-      const ringStart = workerCityState.workerCity.B.r0[buildingIndex];
-      const x = workerCityState.workerCity.B.px[workerCityState.workerCity.B.ring[ringStart]];
-      const y = workerCityState.workerCity.B.py[workerCityState.workerCity.B.ring[ringStart]];
+    for (let buildingIndex = first; buildingIndex < first + workerCityState.workerCity.buildings.countInTile[tileIndex]; buildingIndex++) {
+      const ringStart = workerCityState.workerCity.buildings.firstRing[buildingIndex];
+      const x = workerCityState.workerCity.buildings.pointX[workerCityState.workerCity.buildings.ring[ringStart]];
+      const y = workerCityState.workerCity.buildings.pointY[workerCityState.workerCity.buildings.ring[ringStart]];
       if (!(x < originX - 160 || x > originX + TILE_SIZE + 160 || y < originY - 160 || y > originY + TILE_SIZE + 160)) {
         for (const [x, y, nx, ny] of facadeEntranceSpots(buildingIndex, segments || (segments = roadSegmentsAt(tileIndex)))) {
           if (x > originX - 9 && x < originX + TILE_SIZE + 9 && y > originY - 9 && y < originY + TILE_SIZE + 9) {
@@ -45,10 +45,10 @@ export function createEntranceTest(originX, originY, tile) {
 
 /** проверка: точка в парке или сквере, дыры учитываются */
 export function createParkTest(tile) {
-  const parks = (workerCityState.workerCity.G.get(tile) || [])
-    .filter((green) => green.t == 2 || green.t == 3)
+  const parks = (workerCityState.workerCity.greensByTile.get(tile) || [])
+    .filter((green) => green.kind == 2 || green.kind == 3)
     .map((green) => {
-      const points = green.p;
+      const points = green.outline;
       let minX = 1000000000;
       let minY = 1000000000;
       let maxX = -1000000000;

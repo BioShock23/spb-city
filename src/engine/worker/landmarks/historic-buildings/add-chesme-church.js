@@ -37,18 +37,18 @@ export function addChesmeChurch(mesh) {
       [angle + halfAngle, y1],
     ].map(([angle, y]) => [...polar(angle, radius), y]);
     const addVertex = (point, sign) =>
-      mesh.v(point[0], point[2], point[1] + 0, facing[0] * sign, 0, facing[1] * sign, 15, color, point[0] + point[1], point[2]);
+      mesh.addVertex(point[0], point[2], point[1] + 0, facing[0] * sign, 0, facing[1] * sign, 15, color, point[0] + point[1], point[2]);
     const front = corners.map((corner) => addVertex(corner, 1));
-    mesh.q(front[0], front[1], front[2], front[3]);
+    mesh.addQuad(front[0], front[1], front[2], front[3]);
     const apex = [...polar(angle, radius), y1 + peakHeight];
     if (peakHeight) {
-      mesh.I.push(front[3], front[2], addVertex(apex, 1));
+      mesh.indices.push(front[3], front[2], addVertex(apex, 1));
     }
     if (isDoubleSided) {
       const back = corners.map((corner) => addVertex(corner, -1));
-      mesh.q(back[1], back[0], back[3], back[2]);
+      mesh.addQuad(back[1], back[0], back[3], back[2]);
       if (peakHeight) {
-        mesh.I.push(back[2], back[3], addVertex(apex, -1));
+        mesh.indices.push(back[2], back[3], addVertex(apex, -1));
       }
     }
   };
@@ -70,7 +70,7 @@ export function addChesmeChurch(mesh) {
       15,
       white,
       {
-        n: 6,
+        segments: 6,
       },
     );
   };
@@ -86,7 +86,7 @@ export function addChesmeChurch(mesh) {
       15,
       pink,
       {
-        n: 12,
+        segments: 12,
       },
     );
     mesh
@@ -109,7 +109,7 @@ export function addChesmeChurch(mesh) {
         15,
         white,
         {
-          n: 14,
+          segments: 14,
         },
       )
       .cross(x, y + height + radius * 2.9, z, radius * 0.5);
@@ -125,7 +125,7 @@ export function addChesmeChurch(mesh) {
       15,
       white,
       {
-        n: 14,
+        segments: 14,
       },
     );
     for (let i = 0; i < windowCount; i++) {
@@ -142,8 +142,8 @@ export function addChesmeChurch(mesh) {
         18,
         darkGlass,
         {
-          n: 2,
-          a0: angle - 0.24,
+          segments: 2,
+          startAngle: angle - 0.24,
           arc: 0.48,
         },
       );
@@ -159,7 +159,7 @@ export function addChesmeChurch(mesh) {
         15,
         white,
         {
-          n: 5,
+          segments: 5,
         },
       );
     }
@@ -177,7 +177,7 @@ export function addChesmeChurch(mesh) {
     3,
     [168, 174, 176],
     {
-      n: 20,
+      segments: 20,
     },
   );
   mesh.solid(0, 0, 13, 13);
@@ -200,7 +200,7 @@ export function addChesmeChurch(mesh) {
         15,
         [204, 128, 116],
         {
-          n: 28,
+          segments: 28,
         },
       )
       .lathe(
@@ -214,7 +214,7 @@ export function addChesmeChurch(mesh) {
         15,
         pink,
         {
-          n: 28,
+          segments: 28,
         },
       )
       .lathe(
@@ -230,7 +230,7 @@ export function addChesmeChurch(mesh) {
         15,
         white,
         {
-          n: 28,
+          segments: 28,
         },
       )
       .lathe(
@@ -246,7 +246,7 @@ export function addChesmeChurch(mesh) {
         15,
         white,
         {
-          n: 28,
+          segments: 28,
         },
       )
       .lathe(
@@ -261,7 +261,7 @@ export function addChesmeChurch(mesh) {
         3,
         [168, 174, 176],
         {
-          n: 16,
+          segments: 16,
         },
       );
     for (const y of [8.7, 10.8]) {
@@ -278,7 +278,7 @@ export function addChesmeChurch(mesh) {
         15,
         white,
         {
-          n: 28,
+          segments: 28,
         },
       );
     }
@@ -327,7 +327,7 @@ export function addChesmeChurch(mesh) {
           15,
           white,
           {
-            n: 7,
+            segments: 7,
           },
         );
       }

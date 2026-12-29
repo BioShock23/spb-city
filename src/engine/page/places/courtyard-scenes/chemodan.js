@@ -9,12 +9,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const chemodanScene = {
   id: 'chemodan',
-  t: 'Чемодан на колёсиках в пять утра',
+  title: 'Чемодан на колёсиках в пять утра',
   words: ['чемодан', 'колёсики', 'брусчатка', 'двор-колодец', 'пять утра', 'соседи', 'посуточно'],
   x: 1589.5,
   y: -1406,
   yaw: -138.7,
-  cam: [-0.3, 8.6, -0.1, -3, 6],
+  cameraView: [-0.3, 8.6, -0.1, -3, 6],
   size: 20,
   clear: 7,
   note: 'Квартира посуточно, заезд в пять утра. Двор-колодец усиливает каждый булыжник.',
@@ -53,7 +53,7 @@ export const chemodanScene = {
       hat: 'cap',
       hatc: '#ff6a3a',
       hair: '#3a2414',
-      h: 1.8,
+      height: 1.8,
     });
     const suitcaseBone = stage.bone();
     stage.mesh(
@@ -78,7 +78,7 @@ export const chemodanScene = {
           linearColor('#22252a'),
           5,
         );
-        painter.cyl(
+        painter.cylinder(
           lampX,
           3.4,
           -4.42 + 0.62,
@@ -93,7 +93,7 @@ export const chemodanScene = {
         );
       }
       for (let i = 0; i < 5; i++) {
-        painter.cyl(
+        painter.cylinder(
           0,
           0.012 + i * 0.002,
           -0.5,
@@ -152,7 +152,7 @@ export const chemodanScene = {
       },
       (painter) => {
         painter.box(0, -0.03, 0, 0.12, 0.04, 0.32, linearColor('#5a3a22'));
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0.08,
@@ -196,28 +196,28 @@ export const chemodanScene = {
         const carryGrip = {
           root: 1,
           w: carry,
-          g: [-0.262, lerp(0.8, 1.1, carry), 0.37],
-          f: [0.06, -0.3, 1],
-          n: [1, 0, 0],
-          e: [-1, -0.6, -0.4],
+          handPoint: [-0.262, lerp(0.8, 1.1, carry), 0.37],
+          fingerDirection: [0.06, -0.3, 1],
+          palmNormal: [1, 0, 0],
+          elbowDirection: [-1, -0.6, -0.4],
         };
         tourist.at(touristX + (isLeaving ? -0 : 0), 0.4, isLeaving ? -90 : clock > 8 && clock < 10.4 ? 150 : 90).pose(
           carry > 0.05
             ? composePose(
                 {
                   ...(isWalking ? makeWalkPose(touristX * 1.7, 0.5) : namedPoses.relax),
-                  tor: [-8, 0, 0],
+                  torso: [-8, 0, 0],
                   head: [12 * Math.sin(clock * 3), 0, 0],
                 },
                 carryGrip,
-                handPoses.L(carryGrip),
+                handPoses.toLeftHand(carryGrip),
               )
             : isWalking
               ? {
                   ...makeWalkPose(touristX / (isLeaving ? 2.1 : 1.5), isLeaving ? 1.2 : 0.9),
-                  aR: [-52, 14, 0],
-                  eR: 6,
-                  tor: [isLeaving ? 18 : 6, 0, 0],
+                  rightArm: [-52, 14, 0],
+                  rightElbow: 6,
+                  torso: [isLeaving ? 18 : 6, 0, 0],
                   head: [isLeaving ? -6 : 0, 0, 0],
                 }
               : clock > 15.6
@@ -225,20 +225,20 @@ export const chemodanScene = {
                     {
                       ...namedPoses.relax,
                       head: [-30, 0, 0],
-                      tor: [-6, 0, 0],
+                      torso: [-6, 0, 0],
                     },
-                    handPoses.HEAD,
-                    handPoses.L(handPoses.HEAD),
+                    handPoses.handOnHead,
+                    handPoses.toLeftHand(handPoses.handOnHead),
                   )
                 : composePose(
                     {
                       ...namedPoses.relax,
-                      aR: [-40, 14, 0],
+                      rightArm: [-40, 14, 0],
                       head: [clock > 8 ? -34 : 0, 0, 0],
-                      tor: [-6, 0, 0],
+                      torso: [-6, 0, 0],
                     },
                     0,
-                    clock > 8.6 ? handPoses.L(handPoses.HEART) : 0,
+                    clock > 8.6 ? handPoses.toLeftHand(handPoses.handOnHeart) : 0,
                   ),
         );
         const side = isLeaving ? 1 : -1;
@@ -247,14 +247,14 @@ export const chemodanScene = {
           y: bounce,
           z: 0.4,
           a: 0,
-          rz: side * -22 + (isRolling ? 5 * Math.sin(clock * 37) : 0),
+          roll: side * -22 + (isRolling ? 5 * Math.sin(clock * 37) : 0),
         };
         if (carry > 0.05) {
           suitcasePlace = {
             x: touristX + 0.38,
             y: lerp(bounce, 0.62, carry),
             z: 0.42,
-            rz: 0,
+            roll: 0,
             a: 90,
           };
         }
@@ -265,7 +265,7 @@ export const chemodanScene = {
             y: fallY,
             z: 0.5,
             a: 40,
-            rz: 6 * Math.exp(-(clock - 15.7) * 3) * Math.sin(clock * 30),
+            roll: 6 * Math.exp(-(clock - 15.7) * 3) * Math.sin(clock * 30),
           };
         }
         suitcaseBone.set(suitcasePlace);
@@ -278,7 +278,7 @@ export const chemodanScene = {
                   x: suitcasePlace.x,
                   y: 0.05 - 0.25 * phase,
                   z: 0.62,
-                  s: (0.5 + 1.7 * phase) * (isDropped ? 1.6 : 1) * (1 - smoothStepPose(phase, 0.75, 1)),
+                  scale: (0.5 + 1.7 * phase) * (isDropped ? 1.6 : 1) * (1 - smoothStepPose(phase, 0.75, 1)),
                 }
               : HIDDEN_PLACE,
           );
@@ -308,9 +308,9 @@ export const chemodanScene = {
                   y: windowY + 0.45 + 0.03 * Math.sin(clock * 7 + i),
                   z: -4.42 + lerp(-0.2, 0.32, leanOut),
                   a: (-Math.atan2(touristX - windowX, 4) / DEGREE) * 0.8,
-                  rx: 14,
-                  rz: 5 * Math.sin(clock * 6 + i * 2) * (clock > 16 ? 1 : 0.5),
-                  s: 1.12,
+                  pitch: 14,
+                  roll: 5 * Math.sin(clock * 6 + i * 2) * (clock > 16 ? 1 : 0.5),
+                  scale: 1.12,
                 }
               : HIDDEN_PLACE,
           );
@@ -340,7 +340,7 @@ const throwSlipper = (bone, from, to, t, time) =>
               x: lerp(from[0], to[0], t),
               y: lerp(from[1], to[1], t) + 2.6 * t * (1 - t),
               z: lerp(from[2], to[2], t),
-              rx: t * 720,
+              pitch: t * 720,
             }
           : {
               x: to[0] - 0.3,

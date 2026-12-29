@@ -19,7 +19,7 @@ import { clamp01, lerp } from '../../../shared/math/scalar.js';
 
 export const cutletScene = {
   id: 'cutlet',
-  t: 'Котлета навынос',
+  title: 'Котлета навынос',
   words: 'столовая котлета ворона обед васильевский',
   x: -1798.2,
   y: 7.6,
@@ -63,10 +63,10 @@ export const cutletScene = {
       pose: namedPoses.sit,
       top: '#f2be2c',
       pants: '#33415c',
-      f: 1,
+      isFemale: 1,
       long: 1,
       hair: '#8a3a1c',
-      gR: 1,
+      rightHandPose: 1,
     });
     const oldDiner = stage.man({
       x: 1.35,
@@ -77,7 +77,7 @@ export const cutletScene = {
       pants: '#4a4038',
       hair: '#e6e4de',
       fat: 0.8,
-      gR: 1,
+      rightHandPose: 1,
     });
     for (const side of [-1, 1]) {
       stage.mesh(
@@ -86,7 +86,7 @@ export const cutletScene = {
           y: 0.86,
         },
         (painter) => {
-          painter.cyl(
+          painter.cylinder(
             0,
             0,
             0,
@@ -108,7 +108,7 @@ export const cutletScene = {
             glossColor('#7a4f2c'),
             1,
           );
-          painter.cyl(
+          painter.cylinder(
             -side * 0.02,
             0.05,
             0.15,
@@ -120,7 +120,7 @@ export const cutletScene = {
             glossColor('#4f8a2f'),
             7,
           );
-          painter.cyl(
+          painter.cylinder(
             -side * 0.34,
             0,
             0.1,
@@ -183,8 +183,8 @@ export const cutletScene = {
           ['ворона · бесплатно', 38, '#ff9d8a'],
         ],
         {
-          br: '#e9e7e0',
-          f: 'Georgia,serif',
+          borderColor: '#e9e7e0',
+          font: 'Georgia,serif',
         },
       ),
     );
@@ -198,7 +198,7 @@ export const cutletScene = {
       1.35,
       0.34,
       signTexture(stage, 300, 76, '#fffdf5', [['УЛЕТЕЛА', 54, '#c4121a']], {
-        br: '#c4121a',
+        borderColor: '#c4121a',
       }),
     );
     for (const diner of [womanDiner, oldDiner]) {
@@ -220,7 +220,7 @@ export const cutletScene = {
       beak: '#1c1c1e',
       neck: 0.09,
       up: 16,
-      bl: 0.16,
+      beakLength: 0.16,
       tail: 1,
       slim: 0.72,
     });
@@ -271,20 +271,20 @@ export const cutletScene = {
             y: crowY,
             z: crowZ,
             a: isFlying ? headingDegrees(toPoint[1] - fromPoint[1], toPoint[3] - fromPoint[3]) * Math.min(1, flightArc * 2) : 0,
-            s: 1.15,
+            scale: 1.15,
           },
           {
             bow: peck * 34 + (isLooting ? 6 * Math.sin(cycleTime * 2.4) : 0),
             nod: peck * 30,
-            fl: isFlying ? Math.min(1, flightArc * 3) * (0.72 + 0.34 * Math.sin(cycleTime * 24)) : 0,
+            flap: isFlying ? Math.min(1, flightArc * 3) * (0.72 + 0.34 * Math.sin(cycleTime * 24)) : 0,
             turn: isFlying || peck ? 0 : 26 * Math.sin(cycleTime * 1.3),
           },
         );
-        const beakMatrix = crow.h.M.clone().multiply(
+        const beakMatrix = crow.headBone.poseMatrix.clone().multiply(
           placementMatrix({
-            y: crow.n + 0.02,
+            y: crow.neckLength + 0.02,
             z: 0.27,
-            s: 0.8,
+            scale: 0.8,
           }),
         );
         cutlets.forEach((cutletBone, i) =>
@@ -296,7 +296,7 @@ export const cutletScene = {
                     x: plateSpots[i][0],
                     y: plateSpots[i][1],
                     z: plateSpots[i][2],
-                    s: smoothStepPose(cycleTime, 15.4 + i * 0.5, 15.9 + i * 0.5),
+                    scale: smoothStepPose(cycleTime, 15.4 + i * 0.5, 15.9 + i * 0.5),
                   }
               : cycleTime < [4.1, 8.25][i]
                 ? {
@@ -320,8 +320,8 @@ export const cutletScene = {
                 x: 0.25,
                 y: 1.28,
                 z: -1.42,
-                rz: -9,
-                s: lerp(1.8, 1, signShown),
+                roll: -9,
+                scale: lerp(1.8, 1, signShown),
               }
             : HIDDEN_PLACEMENT,
         );
@@ -329,14 +329,14 @@ export const cutletScene = {
         const forkAtPlate = makeHandPose('R', [-0.13, 1.3, 0.4], [0.15, -0.35, 0.9]);
         const forkAtMouth = makeHandPose('R', [-0.12, 1.47, 0.27], [0.55, 0.6, -0.2]);
         const pointAtCrow = makeHandPose('R', [-0.17, 1.28, 0.34], [0.25, 0.7, 0.6]);
-        const lapHand = mirrorHandPose(handPoses.LAP);
+        const lapHand = mirrorHandPose(handPoses.lapGrip);
         const eatingPose = (phase) =>
           blendPoses(
             poseWithHands(
               {
                 ...namedPoses.sit,
                 head: [16, 0, 0],
-                tor: [8, 0, 0],
+                torso: [8, 0, 0],
               },
               forkAtPlate,
               lapHand,
@@ -345,7 +345,7 @@ export const cutletScene = {
               {
                 ...namedPoses.sit,
                 head: [4, 0, 0],
-                tor: [8, 0, 0],
+                torso: [8, 0, 0],
               },
               forkAtMouth,
               lapHand,
@@ -357,7 +357,7 @@ export const cutletScene = {
             {
               ...namedPoses.sit,
               head: [-22, lookSide * 42, 0],
-              tor: [-4, lookSide * 10, 0],
+              torso: [-4, lookSide * 10, 0],
             },
             pointAtCrow,
             lapHand,
@@ -365,11 +365,11 @@ export const cutletScene = {
         const shrug = poseWithHands(
           {
             ...namedPoses.sit,
-            tor: [4, 0, 0],
+            torso: [4, 0, 0],
             head: [8, 0, 8],
           },
-          handPoses.SHRUG,
-          mirrorHandPose(handPoses.SHRUG),
+          handPoses.shrugHand,
+          mirrorHandPose(handPoses.shrugHand),
         );
         womanDiner.pose(
           blendPoses(

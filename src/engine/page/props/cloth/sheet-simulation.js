@@ -31,16 +31,16 @@ const satisfyLink = (points, pins, a, b, restLength) => {
 };
 
 const satisfyLinks = (sheet, iteration) => {
-  const { X: positions, pin: pins, nx: columns, ny: rows } = sheet;
-  const diagonal = Math.sqrt(sheet.rx * sheet.rx + sheet.ry * sheet.ry);
+  const { positions, pin: pins, columns, rows } = sheet;
+  const diagonal = Math.sqrt(sheet.columnSpacing * sheet.columnSpacing + sheet.rowSpacing * sheet.rowSpacing);
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < columns; i++) {
       const index = j * columns + i;
       if (i < columns - 1) {
-        satisfyLink(positions, pins, index, index + 1, sheet.rx);
+        satisfyLink(positions, pins, index, index + 1, sheet.columnSpacing);
       }
       if (j < rows - 1) {
-        satisfyLink(positions, pins, index, index + columns, sheet.ry);
+        satisfyLink(positions, pins, index, index + columns, sheet.rowSpacing);
       }
       if (iteration & 1 && i < columns - 1 && j < rows - 1) {
         satisfyLink(positions, pins, index, index + columns + 1, diagonal);
@@ -52,7 +52,7 @@ const satisfyLinks = (sheet, iteration) => {
 
 /** физика полотна: ветер, натяжение нитей, игрок и летящие предметы */
 export function createSheetSimulation(context) {
-  const { cur: getConditions, W: wind, pl: player, mode: getMode } = context;
+  const { getConditions, windSample: wind, player, mode: getMode } = context;
   const sampleWind = context.wind;
   const colliders = [];
   for (let i = 0; i < MAX_COLLIDERS; i++) {
@@ -65,30 +65,30 @@ export function createSheetSimulation(context) {
       for (const bodyHeight of [0.35, 0.95, 1.5]) {
         const sphere = colliders[colliderCount++];
         sphere[0] = player.x;
-        sphere[1] = player.y3 - 1.72 + bodyHeight;
+        sphere[1] = player.eyeHeight - 1.72 + bodyHeight;
         sphere[2] = -player.y;
         sphere[3] = 0.36;
       }
     }
     for (const body of context.bods) {
-      if (colliderCount < MAX_COLLIDERS && body.on && body.up && body.vx * body.vx + body.vz * body.vz > 1 && body.T.m < 30) {
+      if (colliderCount < MAX_COLLIDERS && body.on && body.up && body.vx * body.vx + body.vz * body.vz > 1 && body.bodyType.mass < 30) {
         const sphere = colliders[colliderCount++];
         sphere[0] = body.x;
         sphere[1] = body.y;
         sphere[2] = body.z;
-        sphere[3] = body.T.R * 0.8 + 0.04;
+        sphere[3] = body.bodyType.boundingRadius * 0.8 + 0.04;
       }
     }
   };
   const pushOutOfColliders = (sheet, originX, originZ) => {
-    const { X: positions, pin: pins } = sheet;
+    const { positions, pin: pins } = sheet;
     for (let k = 0; k < colliderCount; k++) {
       const collider = colliders[k];
       if (Math.abs(collider[0] - originX) > 4 || Math.abs(collider[2] - originZ) > 4) {
         continue;
       }
       const radius = collider[3];
-      for (let p = 0; p < sheet.n; p++) {
+      for (let p = 0; p < sheet.pointCount; p++) {
         if (pins[p] == 1) {
           continue;
         }
@@ -107,12 +107,12 @@ export function createSheetSimulation(context) {
     }
   };
   const movePoints = (sheet, installation, time) => {
-    const { X: positions, L: previous, P: rest, pin: pins, nx: columns, ny: rows } = sheet;
+    const { positions, previousPositions: previous, restPositions: rest, pin: pins, columns, rows } = sheet;
     const wetness = getConditions().wet;
     const windX = wind.x;
     const windZ = -wind.y;
-    const gust = wind.k;
-    const dragCoefficient = installation.k == 12 ? 0.1 : 0.17;
+    const gust = wind.gust;
+    const dragCoefficient = installation.kind == 12 ? 0.1 : 0.17;
     const response = dragCoefficient / (1 + wetness * 0.5);
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < columns; i++) {
@@ -122,17 +122,17 @@ export function createSheetSimulation(context) {
           let offsetX = 0;
           let offsetY = 0;
           let offsetZ = 0;
-          if (installation.k == 11) {
+          if (installation.kind == 11) {
             const alongRope =
-              ((positions[i3] - installation.m[0]) * Math.sin(installation.m[2]) -
-                (positions[i3 + 2] + installation.m[1]) * Math.cos(installation.m[2])) /
+              ((positions[i3] - installation.mount[0]) * Math.sin(installation.mount[2]) -
+                (positions[i3 + 2] + installation.mount[1]) * Math.cos(installation.mount[2])) /
               2.5;
             const sag = Math.max(0, 1 - alongRope * alongRope);
             offsetY = -0.16 * sag;
-            const sway = Math.sin(time * 2.3 + alongRope) * 0.03 * (1 + gust * 3) + wind.sp * 0.006;
-            offsetX = Math.cos(installation.m[2]) * sway * sag * 0.6 + windX * 0.008 * sag;
-            offsetZ = Math.sin(installation.m[2]) * sway * sag * 0.6 + windZ * 0.008 * sag;
-          } else if (installation.k == 12) {
+            const sway = Math.sin(time * 2.3 + alongRope) * 0.03 * (1 + gust * 3) + wind.speed * 0.006;
+            offsetX = Math.cos(installation.mount[2]) * sway * sag * 0.6 + windX * 0.008 * sag;
+            offsetZ = Math.sin(installation.mount[2]) * sway * sag * 0.6 + windZ * 0.008 * sag;
+          } else if (installation.kind == 12) {
             const s = (i / (columns - 1)) * 2 - 1;
             offsetY = -0.12 * (1 - s * s);
           }
@@ -169,7 +169,7 @@ export function createSheetSimulation(context) {
           Math.sin(time * 12.1 - i * 1.1 + positions[i3 + 1] * 3) * 0.2 +
           Math.sin(time * 5.7 - j * 1.5 + i * 1.9) * 0.55;
         const relX = windX * (1 + flutter * 0.5) + windZ * flutter * 0.55 - velX;
-        const relY = wind.sp * flutter * 0.35 - velY;
+        const relY = wind.speed * flutter * 0.35 - velY;
         const relZ = windZ * (1 + flutter * 0.5) - windX * flutter * 0.55 - velZ;
         const normalFlow = relX * nx + relY * ny + relZ * nz;
         const pressure = ((clamp(normalFlow * Math.abs(normalFlow) * 0.62, -260, 260) * response) / 0.1) * 1.15;
@@ -192,8 +192,8 @@ export function createSheetSimulation(context) {
     }
   };
   const simulateSheet = (sheet, installation, time) => {
-    const originX = sheet.X[0];
-    const originZ = sheet.X[2];
+    const originX = sheet.positions[0];
+    const originZ = sheet.positions[2];
     sampleWind(originX, -originZ, time);
     movePoints(sheet, installation, time);
     for (let iteration = 0; iteration < 5; iteration++) {

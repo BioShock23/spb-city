@@ -18,12 +18,12 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const mishkaScene = {
   id: 'mishka',
-  t: 'Белому медведю жарко',
+  title: 'Белому медведю жарко',
   words: ['зоопарк', 'белый медведь', 'погода', 'жара', 'петроградка', 'дождь'],
   x: -430.5,
   y: 1581,
   yaw: 180,
-  cam: [0, 16.6, 0, -1, 1],
+  cameraView: [0, 16.6, 0, -1, 1],
   clear: 9,
   see: 200,
   size: 36,
@@ -133,7 +133,7 @@ export const mishkaScene = {
       painter.box(0, 0.03, 0, 0.5, 0.03, 0.03, IRON_BLACK);
     });
     const cocktail = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -207,7 +207,7 @@ export const mishkaScene = {
       {
         x: 0,
         z: 0,
-        s: 1.35,
+        scale: 1.35,
       },
     );
     scene.mesh(
@@ -239,8 +239,8 @@ export const mishkaScene = {
         1.7,
         text,
         {
-          bg: i ? '#f2b51e' : '#1f4f8f',
-          fg: i ? '#17181a' : '#ffffff',
+          background: i ? '#f2b51e' : '#1f4f8f',
+          textColor: i ? '#17181a' : '#ffffff',
         },
       );
       return bone;
@@ -258,8 +258,8 @@ export const mishkaScene = {
         hat: 'hood',
         hatc: visitorColors[i],
         pants: '#2a2d36',
-        f: i % 2,
-        h: i == 1 ? 1.2 : 1.75,
+        isFemale: i % 2,
+        height: i == 1 ? 1.2 : 1.75,
       }),
     );
     const umbrellas = visitors.map((unused, i) =>
@@ -268,7 +268,7 @@ export const mishkaScene = {
       ),
     );
     const rainDrops = addPropSet(scene, 90, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -335,8 +335,8 @@ export const mishkaScene = {
                 x: 3.6,
                 y: lerp(1, 5.2, sunniness),
                 z: -3.5,
-                s: sunniness,
-                rz: time * 20,
+                scale: sunniness,
+                roll: time * 20,
               }
             : HIDDEN_PLACE,
         );
@@ -377,28 +377,28 @@ export const mishkaScene = {
           x: bearX + px * bearScale,
           y: bearY + (py * cos - pz * sin) * bearScale,
           z: bearZ + (py * sin + pz * cos) * bearScale,
-          s: bearScale,
+          scale: bearScale,
         });
         bodyBone.set({
           x: bearX,
           y: bearY,
           z: bearZ,
-          rx: bearPitch,
-          s: bearScale,
+          pitch: bearPitch,
+          scale: bearScale,
         });
         const headPos = bearPoint(0, 1.55, 0.04);
         const headSway = 8 * Math.sin(time * 1.6);
         headBone.set({
           ...headPos,
-          rx: bearPitch * 0.4 + (heatDistress && !isSwimming ? 6 * Math.sin(time * 9) : -4),
+          pitch: bearPitch * 0.4 + (heatDistress && !isSwimming ? 6 * Math.sin(time * 9) : -4),
           a: heatDistress && !isSwimming && time < 12.4 ? 26 * Math.sin(time * 5) : isSwimming ? 14 * Math.sin(time * 1.3) : headSway,
         });
         sunglasses.set({
           x: headPos.x,
           y: headPos.y + 0.27 * bearScale,
           z: headPos.z + 0.36 * bearScale,
-          rx: -6,
-          s: 1.05 * bearScale,
+          pitch: -6,
+          scale: 1.05 * bearScale,
           a: heatDistress && !isSwimming && time < 12.4 ? 26 * Math.sin(time * 5) : 0,
         });
         const isGrounded = !isSwimming && !(diveProgress > 0 && diveProgress < 1);
@@ -406,7 +406,7 @@ export const mishkaScene = {
           const pos = bearPoint(i ? -0.36 : 0.36, 0.16, 0.36);
           bone.set({
             ...pos,
-            rx: isSwimming ? 60 : isGrounded ? 6 + 4 * Math.sin(time * 2 + i) : -30,
+            pitch: isSwimming ? 60 : isGrounded ? 6 + 4 * Math.sin(time * 2 + i) : -30,
             a: i ? 14 : -14,
           });
         });
@@ -415,14 +415,14 @@ export const mishkaScene = {
           const side = i ? -1 : 1;
           bone.set({
             ...pos,
-            rx: isSwimming
+            pitch: isSwimming
               ? -150 + 20 * Math.sin(time * 4 + i * 3)
               : heatDistress
                 ? -120 + 34 * Math.sin(time * (i ? 9 : 7))
                 : i
                   ? -46 + 5 * Math.sin(time * 2)
                   : -150,
-            rz: side * (heatDistress || isSwimming ? 24 : i ? 10 : 46),
+            roll: side * (heatDistress || isSwimming ? 24 : i ? 10 : 46),
           });
         });
         {
@@ -433,7 +433,7 @@ export const mishkaScene = {
                   x: pos.x - 0.05,
                   y: pos.y + 0.02,
                   z: pos.z + 0.12,
-                  s: bearScale,
+                  scale: bearScale,
                 }
               : HIDDEN_PLACE,
           );
@@ -446,8 +446,8 @@ export const mishkaScene = {
                   x: pos.x,
                   y: pos.y - 0.1,
                   z: pos.z,
-                  s: bearScale,
-                  rz: 34 * Math.sin(time * 9),
+                  scale: bearScale,
+                  roll: 34 * Math.sin(time * 9),
                 }
               : HIDDEN_PLACE,
           );
@@ -464,7 +464,7 @@ export const mishkaScene = {
                   x: Math.cos(angle) * age * 2.4,
                   y: -2.35 + y,
                   z: 5.6 + Math.sin(angle) * age * 1.4,
-                  s: 1.4,
+                  scale: 1.4,
                 }
               : HIDDEN_PLACE,
           );
@@ -477,7 +477,7 @@ export const mishkaScene = {
                   x: (hashNoise(i, 2) - 0.5) * 12 - fall * 0.9,
                   y: 5.4 * (1 - fall) - 0.6,
                   z: -1 + hashNoise(i, 3) * 13,
-                  rz: -10,
+                  roll: -10,
                 }
               : HIDDEN_PLACE,
           );
@@ -489,15 +489,19 @@ export const mishkaScene = {
             isHappy
               ? {
                   ...namedPoses.hands,
-                  aL: [164 + 12 * Math.sin(time * 8 + i), 20, 0],
-                  aR: [164 - 12 * Math.sin(time * 8 + i), 20, 0],
+                  leftArm: [164 + 12 * Math.sin(time * 8 + i), 20, 0],
+                  rightArm: [164 - 12 * Math.sin(time * 8 + i), 20, 0],
                 }
               : {
-                  ...composePose('relax', handPoses.UMB, i % 2 ? handPoses.L(handPoses.STP) : handPoses.L(handPoses.PKJ)),
-                  tor: [14 + 3 * wind, 0, 0],
+                  ...composePose(
+                    'relax',
+                    handPoses.umbrellaGrip,
+                    i % 2 ? handPoses.toLeftHand(handPoses.strapGrip) : handPoses.toLeftHand(handPoses.jacketPocketGrip),
+                  ),
+                  torso: [14 + 3 * wind, 0, 0],
                   head: [10, 0, 0],
-                  kL: 10,
-                  kR: 10,
+                  leftKnee: 10,
+                  rightKnee: 10,
                 },
           );
           const hand = visitor.hand('R');
@@ -509,13 +513,13 @@ export const mishkaScene = {
                   x: hand.x,
                   y: hand.y + 0,
                   z: hand.z,
-                  rz: -14 + 8 * wind,
-                  rx: -8,
-                  s: isGust ? [1, 0.98, 1] : 1.05,
+                  roll: -14 + 8 * wind,
+                  pitch: -8,
+                  scale: isGust ? [1, 0.98, 1] : 1.05,
                   ...(isGust
                     ? {
-                        s: [1.05, 1.05, 1.05],
-                        rz: -34 + 14 * wind,
+                        scale: [1.05, 1.05, 1.05],
+                        roll: -34 + 14 * wind,
                       }
                     : {}),
                 },

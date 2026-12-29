@@ -42,88 +42,93 @@ export const instancedGeometry = (baseGeometry, placements, parameters, instance
 };
 
 export function addLodInstances(tile, levels, placements, parameters, originUniform, defines, options = {}) {
-  (tile.li || (tile.li = [])).push({
-    L: levels,
-    m: levels.map(() => null),
-    A: placements,
-    B: parameters,
-    n: placements.length / 4,
-    o: originUniform,
-    def: defines,
-    opt: options,
-    ox: tile.ox,
-    oy: tile.oy,
+  (tile.lodGroups || (tile.lodGroups = [])).push({
+    levels,
+    levelMeshes: levels.map(() => null),
+    placements,
+    parameters,
+    instanceCount: placements.length / 4,
+    originUniform,
+    defines,
+    options,
+    originX: tile.originX,
+    originY: tile.originY,
     x: 1000000000,
     y: 0,
     z: 0,
-    k: -9,
+    lodKey: -9,
   });
 }
 
 /** меш уровня детализации, создаёт при первом обращении */
 const ensureLodMesh = (tile, lodGroup, level) => {
-  if (lodGroup.m[level]) {
-    return lodGroup.m[level];
+  if (lodGroup.levelMeshes[level]) {
+    return lodGroup.levelMeshes[level];
   }
   const meshCount = meshes.length;
-  const geometry = instancedGeometry(lodGroup.L[level][0], new Float32Array(lodGroup.n * 4), new Float32Array(lodGroup.n * 4), 0);
+  const geometry = instancedGeometry(
+    lodGroup.levels[level][0],
+    new Float32Array(lodGroup.instanceCount * 4),
+    new Float32Array(lodGroup.instanceCount * 4),
+    0,
+  );
   geometry.attributes.iA.setUsage(DynamicDrawUsage);
   geometry.attributes.iB.setUsage(DynamicDrawUsage);
   const mesh = addMesh(
-    withBoundingSphere(geometry, tile.ox + 250, 8, -tile.oy - 250, 380),
+    withBoundingSphere(geometry, tile.originX + 250, 8, -tile.originY - 250, 380),
     instancedVertex,
     instancedFragment,
     {
-      uO: lodGroup.o,
+      uO: lodGroup.originUniform,
     },
-    lodGroup.def,
-    lodGroup.opt,
+    lodGroup.defines,
+    lodGroup.options,
   );
   meshes.length = meshCount;
   mesh.userData.lod = 1;
-  mesh.userData.sh = lodGroup.L[level][2];
-  mesh.userData.z = Math.max(0, vectorLength(tile.ox + 250 - player.x, tile.oy + 250 - player.y) - 250);
-  tile.m.push(mesh);
-  return (lodGroup.m[level] = mesh);
+  mesh.userData.lastShadowCascade = lodGroup.levels[level][2];
+  mesh.userData.z = Math.max(0, vectorLength(tile.originX + 250 - player.x, tile.originY + 250 - player.y) - 250);
+  tile.meshes.push(mesh);
+  return (lodGroup.levelMeshes[level] = mesh);
 };
 
 const dropLodMesh = (tile, lodGroup, level) => {
-  const mesh = lodGroup.m[level];
+  const mesh = lodGroup.levelMeshes[level];
   if (mesh) {
-    lodGroup.m[level] = null;
-    tile.m.splice(tile.m.indexOf(mesh), 1);
+    lodGroup.levelMeshes[level] = null;
+    tile.meshes.splice(tile.meshes.indexOf(mesh), 1);
     dropMesh(mesh);
   }
 };
 
 /** раскладывает предметы плитки по уровням от расстояния */
 function updateTileLods(tile) {
-  for (const lodGroup of tile.li) {
-    const rangeScale = leanMode.l * (isWeakAndLow() ? (lodGroup.lp ? 0.6 : 0.35) : 1);
-    const altitude = Math.max(0, player.y3 - 14);
-    const dx = Math.abs(lodGroup.ox + 250 - player.x);
-    const dy = Math.abs(lodGroup.oy + 250 - player.y);
+  for (const lodGroup of tile.lodGroups) {
+    const rangeScale = leanMode.rangeScale * (isWeakAndLow() ? (lodGroup.isLampGroup ? 0.6 : 0.35) : 1);
+    const altitude = Math.max(0, player.eyeHeight - 14);
+    const dx = Math.abs(lodGroup.originX + 250 - player.x);
+    const dy = Math.abs(lodGroup.originY + 250 - player.y);
     const nearestDistance = vectorLength(Math.max(0, dx - 250), Math.max(0, dy - 250), altitude);
     const farthestDistance = vectorLength(dx + 250, dy + 250, altitude);
-    const levelCount = lodGroup.L.length;
+    const levelCount = lodGroup.levels.length;
     let nearestLevel = 0;
-    for (; nearestLevel < levelCount && nearestDistance > lodGroup.L[nearestLevel][1][qualityLevel] * rangeScale;) {
+    for (; nearestLevel < levelCount && nearestDistance > lodGroup.levels[nearestLevel][1][qualityLevel] * rangeScale;) {
       nearestLevel++;
     }
     let farthestLevel = nearestLevel;
-    for (; farthestLevel < levelCount && farthestDistance > lodGroup.L[farthestLevel][1][qualityLevel] * rangeScale;) {
+    for (; farthestLevel < levelCount && farthestDistance > lodGroup.levels[farthestLevel][1][qualityLevel] * rangeScale;) {
       farthestLevel++;
     }
     if (nearestLevel == farthestLevel) {
       const lodKey = nearestLevel + qualityLevel * 10;
-      if (lodGroup.k == lodKey) {
+      if (lodGroup.lodKey == lodKey) {
         continue;
       }
-      lodGroup.k = lodKey;
+      lodGroup.lodKey = lodKey;
       for (let level = 0; level < levelCount; level++) {
         if (level == nearestLevel) {
-          fillInstances(ensureLodMesh(tile, lodGroup, level).geometry, lodGroup.A, lodGroup.B, lodGroup.n);
-          lodGroup.m[level].userData.on = true;
+          fillInstances(ensureLodMesh(tile, lodGroup, level).geometry, lodGroup.placements, lodGroup.parameters, lodGroup.instanceCount);
+          lodGroup.levelMeshes[level].userData.on = true;
         } else {
           dropLodMesh(tile, lodGroup, level);
         }
@@ -131,24 +136,24 @@ function updateTileLods(tile) {
       continue;
     }
     if (
-      lodGroup.k == 100 + qualityLevel &&
-      vectorLength(player.x - lodGroup.x, player.y - lodGroup.y, player.y3 - lodGroup.z) < (altitude > 40 ? 18 : 5)
+      lodGroup.lodKey == 100 + qualityLevel &&
+      vectorLength(player.x - lodGroup.x, player.y - lodGroup.y, player.eyeHeight - lodGroup.z) < (altitude > 40 ? 18 : 5)
     ) {
       continue;
     }
-    lodGroup.k = 100 + qualityLevel;
+    lodGroup.lodKey = 100 + qualityLevel;
     lodGroup.x = player.x;
     lodGroup.y = player.y;
-    lodGroup.z = player.y3;
-    const counts = lodGroup.m.map(() => 0);
-    const squaredRanges = lodGroup.L.map((levelSpec) => (levelSpec[1][qualityLevel] * rangeScale) ** 2);
-    const playerLocalX = player.x - lodGroup.ox;
-    const playerLocalZ = lodGroup.oy - player.y;
+    lodGroup.z = player.eyeHeight;
+    const counts = lodGroup.levelMeshes.map(() => 0);
+    const squaredRanges = lodGroup.levels.map((levelSpec) => (levelSpec[1][qualityLevel] * rangeScale) ** 2);
+    const playerLocalX = player.x - lodGroup.originX;
+    const playerLocalZ = lodGroup.originY - player.y;
     const squaredAltitude = altitude * altitude;
-    for (let i = 0; i < lodGroup.n; i++) {
+    for (let i = 0; i < lodGroup.instanceCount; i++) {
       const offset = i * 4;
-      const dx = lodGroup.A[offset] - playerLocalX;
-      const dz = lodGroup.A[offset + 2] - playerLocalZ;
+      const dx = lodGroup.placements[offset] - playerLocalX;
+      const dz = lodGroup.placements[offset + 2] - playerLocalZ;
       const squaredDistance = dx * dx + dz * dz + squaredAltitude;
       let level = 0;
       for (; level < levelCount && squaredDistance > squaredRanges[level];) {
@@ -162,11 +167,11 @@ function updateTileLods(tile) {
       const levelParameters = attributes.iB.array;
       const targetOffset = counts[level]++ * 4;
       for (let component = 0; component < 4; component++) {
-        levelPlacements[targetOffset + component] = lodGroup.A[offset + component];
-        levelParameters[targetOffset + component] = lodGroup.B[offset + component];
+        levelPlacements[targetOffset + component] = lodGroup.placements[offset + component];
+        levelParameters[targetOffset + component] = lodGroup.parameters[offset + component];
       }
     }
-    lodGroup.m.forEach((mesh, level) => {
+    lodGroup.levelMeshes.forEach((mesh, level) => {
       if (mesh) {
         mesh.userData.on = counts[level] > 0;
         setInstanceCount(mesh.geometry, counts[level]);
@@ -195,7 +200,7 @@ const fillInstances = (geometry, placements, parameters, count) => {
 
 export const leanMode = {
   on: false,
-  l: 1,
+  rangeScale: 1,
 };
 
 export const setLeanMode = (isOn) => {
@@ -204,13 +209,13 @@ export const setLeanMode = (isOn) => {
       frameStats.note('k1');
     }
     leanMode.on = isOn;
-    leanMode.l = isOn ? 0.5 : 1;
-    farShaderDistances.v = isOn ? -1 : 260;
+    leanMode.rangeScale = isOn ? 0.5 : 1;
+    farShaderDistances.buildings = isOn ? -1 : 260;
     for (const tileMap of [tiles, detailTiles]) {
       for (const tile of tileMap.values()) {
-        if (tile.li) {
-          for (const lodGroup of tile.li) {
-            lodGroup.k = -9;
+        if (tile.lodGroups) {
+          for (const lodGroup of tile.lodGroups) {
+            lodGroup.lodKey = -9;
           }
         }
       }
@@ -238,8 +243,8 @@ export function updateVisibility() {
   sharedUniforms.uPud.value = Math.max(currentSky.wet, 0.1 + (sharedUniforms.uPud.value - 0.1) * 0.9998) * (1 - currentSky.win);
   const isWet = sharedUniforms.uWet.value > 0.004;
   if (!(
-    Math.abs(player.x - visibilityState[0]) + Math.abs(player.y - visibilityState[1]) + Math.abs(player.y3 - visibilityState[2]) <
-      clamp(player.y3 * (requestedQuality ? 0.04 : 0.12), 0.7, 12) &&
+    Math.abs(player.x - visibilityState[0]) + Math.abs(player.y - visibilityState[1]) + Math.abs(player.eyeHeight - visibilityState[2]) <
+      clamp(player.eyeHeight * (requestedQuality ? 0.04 : 0.12), 0.7, 12) &&
     visibilityState[3] == visibilityStateVisibility.sceneVersion &&
     visibilityState[4] == qualityLevel + isLight * 4 &&
     visibilityState[5] == isWet
@@ -253,39 +258,42 @@ export function updateVisibility() {
         now - visibilityUpdatedAt < 120 &&
         visibilityState[3] >= 0 &&
         visibilityState[4] == qualityLevel + isLight * 4 &&
-        Math.abs(player.x - visibilityState[0]) + Math.abs(player.y - visibilityState[1]) + Math.abs(player.y3 - visibilityState[2]) < 6
+        Math.abs(player.x - visibilityState[0]) +
+          Math.abs(player.y - visibilityState[1]) +
+          Math.abs(player.eyeHeight - visibilityState[2]) <
+          6
       ) {
         return;
       }
       visibilityUpdatedAt = now;
     }
-    visibilityState = [player.x, player.y, player.y3, visibilityStateVisibility.sceneVersion, qualityLevel + isLight * 4, isWet];
+    visibilityState = [player.x, player.y, player.eyeHeight, visibilityStateVisibility.sceneVersion, qualityLevel + isLight * 4, isWet];
     for (const tile of tiles.values()) {
       const distance = vectorLength(
-        Math.max(0, Math.abs(tile.ox + 250 - player.x) - 250),
-        Math.max(0, Math.abs(tile.oy + 250 - player.y) - 250),
-        Math.max(0, player.y3 - 30) * 0.8,
+        Math.max(0, Math.abs(tile.originX + 250 - player.x) - 250),
+        Math.max(0, Math.abs(tile.originY + 250 - player.y) - 250),
+        Math.max(0, player.eyeHeight - 30) * 0.8,
       );
-      const hasDetails = detailTiles.has(tile.t) && detailTiles.get(tile.t).rdy;
-      for (const mesh of tile.m) {
+      const hasDetails = detailTiles.has(tile.tileIndex) && detailTiles.get(tile.tileIndex).isReady;
+      for (const mesh of tile.meshes) {
         mesh.userData.z = distance;
         if (!mesh.userData.lod) {
           mesh.userData.on = true;
         }
       }
       if (isLight) {
-        for (const mesh of [tile.corn, tile.ch]) {
+        for (const mesh of [tile.corn, tile.chimneys]) {
           if (mesh) {
-            mesh.userData.nr = 1;
+            mesh.userData.skipsFarReflection = 1;
           }
         }
       }
-      if (tile.cr) {
+      if (tile.nearCornices) {
         updateNearCornices(
-          tile.cr,
-          player.x - tile.ox,
-          tile.oy - player.y,
-          Math.max(0, player.y3 - 20),
+          tile.nearCornices,
+          player.x - tile.originX,
+          tile.originY - player.y,
+          Math.max(0, player.eyeHeight - 20),
           isLight ? 140 : leanMode.on ? 75 : [190, 350, 500][qualityLevel],
         );
       } else if (tile.corn) {
@@ -295,68 +303,69 @@ export function updateVisibility() {
         const wallInfo = tile.w.userData;
         const shouldUseFar = qualityLevel
           ? distance > farWallDistances[requestedQuality]
-          : isMobile || distance > (player.y3 > 60 ? 160 : 260);
-        if (wallInfo.m2 && !!wallInfo.mg != shouldUseFar) {
-          wallInfo.mg = shouldUseFar;
-          [wallInfo.m, wallInfo.m2] = [wallInfo.m2, wallInfo.m];
+          : isMobile || distance > (player.eyeHeight > 60 ? 160 : 260);
+        if (wallInfo.alternateMaterial && !!wallInfo.isMaterialSwapped != shouldUseFar) {
+          wallInfo.isMaterialSwapped = shouldUseFar;
+          [wallInfo.mainMaterial, wallInfo.alternateMaterial] = [wallInfo.alternateMaterial, wallInfo.mainMaterial];
         }
       }
       if (tile.land) {
-        const shouldShowLand = !hasDetails || !detailTiles.get(tile.t).m.length;
+        const shouldShowLand = !hasDetails || !detailTiles.get(tile.tileIndex).meshes.length;
         const roofInfo = tile.roof && tile.roof.userData;
-        const isLandMerged = shouldShowLand && roofInfo && roofInfo.m2 && distance > 200 && !isWet;
+        const isLandMerged = shouldShowLand && roofInfo && roofInfo.alternateMaterial && distance > 200 && !isWet;
         tile.land.userData.on = shouldShowLand && !isLandMerged;
-        if (roofInfo && roofInfo.m2 && !!roofInfo.mg != !!isLandMerged) {
-          roofInfo.mg = isLandMerged;
-          [roofInfo.m, roofInfo.m2] = [roofInfo.m2, roofInfo.m];
+        if (roofInfo && roofInfo.alternateMaterial && !!roofInfo.isMaterialSwapped != !!isLandMerged) {
+          roofInfo.isMaterialSwapped = isLandMerged;
+          [roofInfo.mainMaterial, roofInfo.alternateMaterial] = [roofInfo.alternateMaterial, roofInfo.mainMaterial];
         }
       }
-      if (tile.li) {
+      if (tile.lodGroups) {
         updateTileLods(tile);
       }
-      if (tile.lm) {
-        for (const lampMesh of tile.lm) {
+      if (tile.shortRangeMeshes) {
+        for (const lampMesh of tile.shortRangeMeshes) {
           lampMesh.userData.on = distance < (isLight ? 180 : [260, 900, 900][qualityLevel]);
         }
       }
-      if (tile.ch) {
-        tile.ch.userData.on = distance < (isLight ? 380 : [650, 1300, 2600][qualityLevel]);
+      if (tile.chimneys) {
+        tile.chimneys.userData.on = distance < (isLight ? 380 : [650, 1300, 2600][qualityLevel]);
       }
     }
     for (const detailTile of detailTiles.values()) {
-      if (detailTile.li) {
+      if (detailTile.lodGroups) {
         updateTileLods(detailTile);
       }
       const distance = vectorLength(
-        Math.max(0, Math.abs(detailTile.ox + 250 - player.x) - 250),
-        Math.max(0, Math.abs(detailTile.oy + 250 - player.y) - 250),
+        Math.max(0, Math.abs(detailTile.originX + 250 - player.x) - 250),
+        Math.max(0, Math.abs(detailTile.originY + 250 - player.y) - 250),
       );
-      for (const mesh of detailTile.m) {
+      for (const mesh of detailTile.meshes) {
         mesh.userData.z = distance + 1;
-        const distanceLimit = (mesh.userData.lim || 0) * (leanMode.on && !qualityLevel ? 0.16 : isLight ? 0.28 : qualityLevel ? 1 : 0.4);
-        if (mesh.userData.bl) {
+        const distanceLimit =
+          (mesh.userData.visibleDistance || 0) * (leanMode.on && !qualityLevel ? 0.16 : isLight ? 0.28 : qualityLevel ? 1 : 0.4);
+        if (mesh.userData.blockStarts) {
           const meshInfo = mesh.userData;
-          const heightGap = Math.max(0, player.y3 - 30);
+          const heightGap = Math.max(0, player.eyeHeight - 30);
           const blockLimit = qualityLevel && !isLight ? distanceLimit : leanMode.on && !qualityLevel ? 70 : isLight ? 95 : 150;
-          meshInfo.sh = qualityLevel ? 0 : -1;
+          meshInfo.lastShadowCascade = qualityLevel ? 0 : -1;
           let visibleBlockCount = 0;
           for (let blockIndex = 0; blockIndex < 16; blockIndex++) {
             const distance = vectorLength(
-              Math.max(0, Math.abs(meshInfo.c[0] - 187.5 + (blockIndex % 4) * 125 - player.x) - 62.5),
-              Math.max(0, Math.abs(meshInfo.c[1] + 187.5 - (blockIndex >> 2) * 125 - player.y) - 62.5),
+              Math.max(0, Math.abs(meshInfo.center[0] - 187.5 + (blockIndex % 4) * 125 - player.x) - 62.5),
+              Math.max(0, Math.abs(meshInfo.center[1] + 187.5 - (blockIndex >> 2) * 125 - player.y) - 62.5),
               heightGap,
             );
-            visibleBlockCount += meshInfo.av[blockIndex] =
+            visibleBlockCount += meshInfo.blockDetails[blockIndex] =
               distance > blockLimit ? 0 : qualityLevel && distance < (isLight ? 40 : 90) ? 2 : 1;
           }
           meshInfo.on = visibleBlockCount > 0;
         } else if (distanceLimit) {
-          const center = mesh.userData.c;
+          const center = mesh.userData.center;
           mesh.userData.on =
             vectorLength(
               Math.max(0, Math.abs(center[0] - player.x) - 250),
               Math.max(0, Math.abs(center[1] - player.y) - 250),
-              Math.max(0, player.y3 - 30),
+              Math.max(0, player.eyeHeight - 30),
             ) < distanceLimit &&
             (!mesh.userData.snow || currentSky.win > 0.4);
         }

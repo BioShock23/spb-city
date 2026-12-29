@@ -20,12 +20,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const gorohScene = {
   id: 'goroh',
-  t: 'Горох на Гороховой',
+  title: 'Горох на Гороховой',
   words: ['горох', 'гороховая', 'самосвал', 'скользко', 'фигурное катание', 'адмиралтейский'],
   x: -284.1,
   y: -277.3,
   yaw: 325.5,
-  cam: [0.2, 8.2, 0.1, -1, 3],
+  cameraView: [0.2, 8.2, 0.1, -1, 3],
   clear: 9,
   size: 40,
   near: 75,
@@ -58,7 +58,7 @@ export const gorohScene = {
         for (const side of [-1, 1]) {
           addSphereShape(truck, -0.98, 0.95, side * 0.65, 0.14, linearColor('#fff2c0', 0.7), 8);
           for (const axleX of [-0.3, 3.2, 4.4]) {
-            truck.cyl(
+            truck.cylinder(
               axleX,
               0.45,
               side * 0.86,
@@ -80,10 +80,10 @@ export const gorohScene = {
             x: -4.3 + axleX,
             y: 0.46,
             z: -1.6 + side * 0.86,
-            rx: 90,
+            pitch: 90,
           },
           (wheel) => {
-            wheel.cyl(
+            wheel.cylinder(
               0,
               -0.16,
               0,
@@ -98,7 +98,7 @@ export const gorohScene = {
               linearColor('#17181a'),
               16,
             );
-            wheel.cyl(
+            wheel.cylinder(
               0,
               -0.17,
               0,
@@ -143,8 +143,8 @@ export const gorohScene = {
       0.72,
       'ГОРОХ',
       {
-        bg: '#e8822a',
-        fg: '#ffffff',
+        background: '#e8822a',
+        textColor: '#ffffff',
         font: '900',
       },
     );
@@ -168,12 +168,12 @@ export const gorohScene = {
       const rollRate = runawayNoise(i + 900);
       peas.push({
         b: bone,
-        T: 3.7 + i * 0.026,
+        dropTime: 3.7 + i * 0.026,
         x: -0.9 + 7 * Math.pow(scatterX, 0.7) - 2.6 * scatterZ,
         z: -1 + 4.6 * scatterZ,
-        k: 0.9 + rollRate * 0.8,
+        rollRate: 0.9 + rollRate * 0.8,
         r: 0.115 + (0.03 * (i % 3)) / 2,
-        z0: -1.6 + (rollRate - 0.5) * 1.7,
+        startZ: -1.6 + (rollRate - 0.5) * 1.7,
       });
     }
     const driver = stage.man({
@@ -197,7 +197,7 @@ export const gorohScene = {
       stage.man({
         x: 8,
         z: 1,
-        f: isFemale,
+        isFemale,
         top: topColor,
         skirt: i == 1 ? 1 : 0,
         skirtc: topColor,
@@ -207,7 +207,7 @@ export const gorohScene = {
         hat,
         hatc: '#17181a',
         hair: i == 1 ? '#c8a050' : '#3a2416',
-        h: 1.68 + 0.05 * i,
+        height: 1.68 + 0.05 * i,
       }),
     );
     stage.mesh(
@@ -225,18 +225,18 @@ export const gorohScene = {
       },
     );
     const scoreHoldPose = {
-      g: [-0.19, 1.66, 0.3],
-      f: [0.05, 1, 0],
-      n: [0, 0, 1],
-      e: [-1, -0.8, 0],
+      handPoint: [-0.19, 1.66, 0.3],
+      fingerDirection: [0.05, 1, 0],
+      palmNormal: [0, 0, 1],
+      elbowDirection: [-1, -0.8, 0],
     };
     const judges = [0, 1, 2].map((i) =>
       stage.man({
         x: 3.8 + i * 0.82,
         z: -2 + (i - 1) * 0.17,
         a: -14,
-        f: 1,
-        h: 1.56,
+        isFemale: 1,
+        height: 1.56,
         top: ['#6a4a7a', '#7a3a3a', '#3f5f4a'][i],
         coat: 2,
         skirt: 2,
@@ -258,9 +258,9 @@ export const gorohScene = {
         0.55,
         ['6,0', '5,9', '2,0'][i],
         {
-          bg: '#ffffff',
+          background: '#ffffff',
           edge: '#17181a',
-          fg: i == 2 ? '#d8302a' : '#17181a',
+          textColor: i == 2 ? '#d8302a' : '#17181a',
           font: '900',
         },
       );
@@ -275,8 +275,8 @@ export const gorohScene = {
       pants: '#33415c',
       hat: 'cap',
       hatc: '#e8822a',
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const broomBone = stage.bone();
     stage.mesh(
@@ -284,7 +284,7 @@ export const gorohScene = {
         bone: broomBone,
       },
       (broom) => {
-        broom.cyl(
+        broom.cylinder(
           0,
           0,
           0,
@@ -320,7 +320,7 @@ export const gorohScene = {
           x: hingeX,
           y: hingeY,
           z: -1.6,
-          rz: tipAngle,
+          roll: tipAngle,
         });
         const heapLeft = 1 - runawayPhase(time, 3.4, 6.6);
         const heapRestore = smoothStepPose(time, 28.5, 30.6);
@@ -334,15 +334,15 @@ export const gorohScene = {
                 x: hingeX + heapX * cosTip - heapLift * sinTip,
                 y: hingeY + heapX * sinTip + heapLift * cosTip,
                 z: -1.6,
-                rz: tipAngle,
-                s: [heapSize, heapSize, 1],
+                roll: tipAngle,
+                scale: [heapSize, heapSize, 1],
               }
             : HIDDEN_PLACE,
         );
         const sweepProgress = runawayPhase(time, 22.4, 29.6);
         const sweepX = lerp(-7.5, 7.6, sweepProgress);
         peas.forEach((pea, i) => {
-          const age = time - pea.T;
+          const age = time - pea.dropTime;
           if (age < 0 || (time > 22.4 && sweepX > 6.6)) {
             pea.b.set(HIDDEN_PLACE);
             return;
@@ -352,7 +352,7 @@ export const gorohScene = {
             pea.b.set({
               x: hingeX + slideDown * cosTip - 0.2 * sinTip,
               y: hingeY + slideDown * sinTip + 0.2 * cosTip,
-              z: pea.z0,
+              z: pea.startZ,
             });
             return;
           }
@@ -360,10 +360,10 @@ export const gorohScene = {
           const fallTime = Math.min(sinceDrop, 0.36);
           const height = Math.max(pea.r, 0.95 - 4.9 * fallTime * fallTime * 1.4);
           const rollTime = Math.max(0, sinceDrop - 0.2);
-          const rolled = 1 - Math.exp(-rollTime * pea.k);
+          const rolled = 1 - Math.exp(-rollTime * pea.rollRate);
           const bounce = sinceDrop > 0.36 && sinceDrop < 1.1 ? 0.16 * Math.abs(Math.sin((sinceDrop - 0.36) * 8)) * (1.1 - sinceDrop) : 0;
           let x = lerp(0.3, pea.x, rolled);
-          let z = lerp(pea.z0, pea.z, rolled);
+          let z = lerp(pea.startZ, pea.z, rolled);
           for (const skater of skaters) {
             const dx = x - skater.x;
             const dz = z - skater.z;
@@ -381,8 +381,8 @@ export const gorohScene = {
             x,
             y: height + bounce,
             z,
-            rz: -(x - 0.3) / pea.r / DEGREE,
-            s: shrink,
+            roll: -(x - 0.3) / pea.r / DEGREE,
+            scale: shrink,
           });
         });
         driver.at(lerp(-5.4, -5.7, smoothStepPose(time, 5, 6)), 1, time > 5 && time < 22 ? 95 : 70).pose(
@@ -393,11 +393,11 @@ export const gorohScene = {
             },
             time < 5
               ? {
-                  iR: handPoses.SHOW,
+                  rightGrip: handPoses.showHand,
                 }
               : {
-                  iR: handPoses.HEAD,
-                  iL: mirrorHandPose(handPoses.HEAD),
+                  rightGrip: handPoses.handOnHead,
+                  leftGrip: mirrorHandPose(handPoses.handOnHead),
                   head: [8, 8 * Math.sin(time * 3), 0],
                 },
             time < 5 ? rampUpDown(time, 0.6, 1, 2.6, 3) : rampUpDown(time, 6, 6.6, 19, 20),
@@ -436,38 +436,38 @@ export const gorohScene = {
           const flailPose = {
             tilt: -12 + 12 * Math.sin(time * 4 + i),
             roll: 10 * Math.sin(time * 5 + i * 2),
-            lL: [38 * Math.sin(legPhase), 8],
-            lR: [-38 * Math.sin(legPhase), 8],
-            kL: 22 + 18 * Math.sin(legPhase),
-            kR: 22 - 18 * Math.sin(legPhase),
-            aL: [70 + 80 * Math.sin(time * 9 + i), 60, 0],
-            aR: [70 - 80 * Math.sin(time * 9 + i), 60, 0],
-            eL: 10,
-            eR: 10,
-            tor: [14 * Math.sin(time * 6 + i), 0, 10 * Math.sin(time * 7 + i)],
+            leftLeg: [38 * Math.sin(legPhase), 8],
+            rightLeg: [-38 * Math.sin(legPhase), 8],
+            leftKnee: 22 + 18 * Math.sin(legPhase),
+            rightKnee: 22 - 18 * Math.sin(legPhase),
+            leftArm: [70 + 80 * Math.sin(time * 9 + i), 60, 0],
+            rightArm: [70 - 80 * Math.sin(time * 9 + i), 60, 0],
+            leftElbow: 10,
+            rightElbow: 10,
+            torso: [14 * Math.sin(time * 6 + i), 0, 10 * Math.sin(time * 7 + i)],
           };
           const trickPose =
             i == 1
               ? {
-                  aL: [172, 4, 0],
-                  aR: [172, 4, 0],
-                  eL: 14,
-                  eR: 14,
-                  lL: [0, 1],
-                  lR: [46, 2],
-                  kR: 96,
-                  kL: 0,
+                  leftArm: [172, 4, 0],
+                  rightArm: [172, 4, 0],
+                  leftElbow: 14,
+                  rightElbow: 14,
+                  leftLeg: [0, 1],
+                  rightLeg: [46, 2],
+                  rightKnee: 96,
+                  leftKnee: 0,
                 }
               : {
-                  aL: [60, 70, 0],
-                  aR: [130, 10, 0],
-                  eL: 4,
-                  eR: 4,
-                  lL: [88, 4],
-                  kL: 88,
-                  lR: [-14, 4],
-                  kR: 70,
-                  tor: [0, 0, 0],
+                  leftArm: [60, 70, 0],
+                  rightArm: [130, 10, 0],
+                  leftElbow: 4,
+                  rightElbow: 4,
+                  leftLeg: [88, 4],
+                  leftKnee: 88,
+                  rightLeg: [-14, 4],
+                  rightKnee: 70,
+                  torso: [0, 0, 0],
                   head: [-10, 0, 0],
                 };
           const cheer = rampUpDown(time, 19, 19.4, 20.2, 20.4);
@@ -476,7 +476,7 @@ export const gorohScene = {
               blendPoses(flailPose, trickPose, gather),
               {
                 ...cheerPose,
-                tor: [-10, 0, 0],
+                torso: [-10, 0, 0],
               },
               i < 2 ? cheer : 0,
             ),
@@ -492,8 +492,8 @@ export const gorohScene = {
               },
               {
                 ...namedPoses.sit,
-                iR: scoreHoldPose,
-                iL: mirrorHandPose(scoreHoldPose),
+                rightGrip: scoreHoldPose,
+                leftGrip: mirrorHandPose(scoreHoldPose),
               },
               raised,
             ),
@@ -516,10 +516,10 @@ export const gorohScene = {
           poseWithHands(
             {
               ...makeWalkPose(sweepX / walkCycleLength / 0.75, 0.9),
-              tor: [18, 0, 0],
+              torso: [18, 0, 0],
             },
-            broomGrips.R(1.24),
-            broomGrips.L(0.84),
+            broomGrips.gripRight(1.24),
+            broomGrips.gripLeft(0.84),
           ),
         );
         broomBone.set(
@@ -528,8 +528,8 @@ export const gorohScene = {
                 x: sweepX + 0.12,
                 y: 0.02,
                 z: 1.5,
-                rz: 28,
-                s: [1, 1, 2.6],
+                roll: 28,
+                scale: [1, 1, 2.6],
               }
             : HIDDEN_PLACE,
         );

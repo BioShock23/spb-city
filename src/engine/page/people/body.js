@@ -141,7 +141,7 @@ const getTorsoSection = (person, y, drape = 0) => {
   cachedTorsoPerson = person;
   cachedTorsoY = y;
   cachedTorsoDrape = drape;
-  const profile = person.kid ? childTorsoProfile : person.f ? femaleTorsoProfile : maleTorsoProfile;
+  const profile = person.kid ? childTorsoProfile : person.isFemale ? femaleTorsoProfile : maleTorsoProfile;
   const fat = person.fat || 0;
   y = Math.max(y, 0.8);
   let [halfWidth, frontDepth, backDepth] = profile(y);
@@ -161,10 +161,11 @@ const getTorsoSection = (person, y, drape = 0) => {
   }
   if (drape && y < 1.32) {
     const [chestWidth, chestFront, chestBack] = profile(1.32);
-    const hang = drape * smoothStep(1.32, 1.18, y) * (person.f ? 0.72 : 1) * (1 - 0.75 * (person.sash ? gaussianBump(y - 1.06, 0.09) : 0));
+    const hang =
+      drape * smoothStep(1.32, 1.18, y) * (person.isFemale ? 0.72 : 1) * (1 - 0.75 * (person.sash ? gaussianBump(y - 1.06, 0.09) : 0));
     const fatScale = 1 + 0.07 * fat;
     halfWidth = Math.max(halfWidth, lerp(halfWidth, chestWidth * fatScale, hang));
-    frontDepth = Math.max(frontDepth, lerp(frontDepth, chestFront * fatScale + (person.f ? 0.01 : 0), hang * 0.9));
+    frontDepth = Math.max(frontDepth, lerp(frontDepth, chestFront * fatScale + (person.isFemale ? 0.01 : 0), hang * 0.9));
     backDepth = Math.max(backDepth, lerp(backDepth, chestBack * fatScale, hang * 0.75));
   }
   cachedTorsoSection[0] = halfWidth;
@@ -193,7 +194,7 @@ const getTorsoPoint = (person, y, angle, offset, drape) => {
     z +=
       cosAngle *
       reliefScale *
-      (person.f
+      (person.isFemale
         ? 0.026 * gaussianBump(y - 1.292, 0.052) * gaussianBump(absX - 0.07, 0.05) -
           0.005 * gaussianBump(y - 1.3, 0.05) * gaussianBump(absX, 0.022)
         : person.kid
@@ -208,7 +209,7 @@ const getTorsoPoint = (person, y, angle, offset, drape) => {
           smoothStep(0.15, 0.1, absX) -
         0.007 * gaussianBump(absX, 0.017) * gaussianBump(y - 1.47, 0.014);
     }
-    if (!person.f && !person.kid) {
+    if (!person.isFemale && !person.kid) {
       z += 0.003 * gaussianBump(absX, 0.012) * gaussianBump(y - 1.545, 0.012);
     }
   } else {
@@ -227,7 +228,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
   const builder = new SkinMeshBuilder();
   const isLowDetail = !isDetailed;
   const sides = isLowDetail ? 10 : 22;
-  const isFemale = person.f;
+  const isFemale = person.isFemale;
   const face = makeFaceTraits(person);
   const legSides = isLowDetail ? 6 : 12;
   const fatScale = Math.sqrt(1 + 0.45 * (person.fat || 0));
@@ -279,11 +280,17 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
         (unused, j) => getHeadSurfacePoint(y, getHeadAngle(j, headSides), face),
       ),
     );
-    builder.skin(headRings, slots.skin, face.ag == 1 ? bodyMaterial.faceO : person.kid ? bodyMaterial.faceK : bodyMaterial.face, headBone, {
-      c0: 1,
-      c1: 1,
-      ao: headOcclusion,
-    });
+    builder.skin(
+      headRings,
+      slots.skin,
+      face.age == 1 ? bodyMaterial.faceO : person.kid ? bodyMaterial.faceK : bodyMaterial.face,
+      headBone,
+      {
+        capStart: 1,
+        capEnd: 1,
+        ao: headOcclusion,
+      },
+    );
     const isOpenNeck = wear == 'tee' || wear == 'shirt' || wear == 'knit' || wear == 'skin' || wear == 'plaid';
     const neckSides = isLowDetail ? 6 : 16;
     builder.skin(
@@ -323,20 +330,20 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
       const seed = face.sd * 40;
       if (style == 'long' || style == 'bob') {
         addFallingHair(builder, person, isLowDetail, face, {
-          n: isLowDetail ? 10 : 26,
-          cu: (angle, t) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
-          aH: isLowDetail ? 0 : (degrees, t, angle) => 0.72 + 0.28 * Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
-          R: (salt) => hashNoise(seed + salt),
+          sides: isLowDetail ? 10 : 26,
+          clumpNoise: (angle, t) => Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
+          shadeAt: isLowDetail ? 0 : (degrees, t, angle) => 0.72 + 0.28 * Math.abs(Math.sin(angle * 4.5 + seed + t * 2)),
+          randomAt: (salt) => hashNoise(seed + salt),
           top: 1.79,
-          th: 0.013,
+          thickness: 0.013,
         });
       } else {
         addHairShell(builder, face, slots.hair, bodyMaterial.hair, {
-          n: isLowDetail ? 8 : 22,
+          sides: isLowDetail ? 8 : 22,
           r: 3,
           top: 1.77,
-          yh: (degrees, angle) => shortHairlineHeight(degrees) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 17 + seed)),
-          th: (degrees, t) => (t > 0.99 ? 0.001 : 0.0075),
+          hairlineAt: (degrees, angle) => shortHairlineHeight(degrees) + (isLowDetail ? 0 : 0.004 * Math.sin(angle * 17 + seed)),
+          thicknessAt: (degrees, t) => (t > 0.99 ? 0.001 : 0.0075),
         });
         if (style == 'tail' && !isLowDetail) {
           builder.tube(
@@ -365,10 +372,10 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
     addMustache(builder);
   }
   const hasRoundNeck = wear == 'tee' || wear == 'knit' || wear == 'shirt';
-  const neckDip = hasRoundNeck ? (person.f ? 0.05 : 0.044) : 0;
+  const neckDip = hasRoundNeck ? (person.isFemale ? 0.05 : 0.044) : 0;
   const getCollarY = (angle) =>
-    (person.kid ? 1.528 : hasRoundNeck ? (person.f ? 1.508 : 1.519) : 1.512) -
-    (person.f ? 0.01 : 0) -
+    (person.kid ? 1.528 : hasRoundNeck ? (person.isFemale ? 1.508 : 1.519) : 1.512) -
+    (person.isFemale ? 0.01 : 0) -
     neckDip * ((1 + Math.cos(angle)) / 2) ** 2.2;
   const ribTopY = hasRibHem ? hemY + 0.046 : hemY;
   const getFoldDepth = (y, angle) => {
@@ -515,7 +522,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
         ),
       ),
       person.pskin ? slots.skin : slots.pants,
-      person.pskin ? bodyMaterial.skin : (person.kp ?? bodyMaterial.denim),
+      person.pskin ? bodyMaterial.skin : (person.pantsMaterial ?? bodyMaterial.denim),
       [0, 0, 0],
       {
         ao: (point) => 1 - 0.45 * smoothStep(0.09, 0, Math.abs(point[0])) * smoothStep(0.86, 0.79, point[1]),
@@ -538,18 +545,18 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
     colorSlot,
     material,
     {
-      y0: baseY = 1.505,
-      h: collarHeight = 0.036,
+      baseY = 1.505,
+      height: collarHeight = 0.036,
       w: backWidth = 0.01,
-      wf: frontWidth = backWidth,
-      tip: tipDrop = 0.03,
+      frontWidth = backWidth,
+      tipDrop = 0.03,
       gap: frontGap = 0.3,
-      t: standOff = 0.004,
-      dn: downDrop = 0.01,
-      sw: tipSweep = 0.42,
+      standOff = 0.004,
+      downDrop = 0.01,
+      tipSweep = 0.42,
     },
   ) => {
-    const femaleShift = person.f ? -0.01 : 0;
+    const femaleShift = person.isFemale ? -0.01 : 0;
     builder.skin(
       Array.from(
         {
@@ -624,34 +631,34 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
     if (wear == 'plaid') {
       addCollar(topSlot, bodyMaterial.plaid, {
         gap: 0.3,
-        t: 0.006,
+        standOff: 0.006,
         w: thickness + 0.004,
-        wf: thickness + 0.008,
+        frontWidth: thickness + 0.008,
       });
     }
     if (wear != 'puff') {
       if (wear == 'suit' || (wear == 'coat' && coatKind < 1 && !person.vest)) {
         addCollar(slots.light, bodyMaterial.plain, {
-          y0: 1.505,
-          h: 0.036,
+          baseY: 1.505,
+          height: 0.036,
           w: 0.01,
-          wf: 0.0125,
-          tip: 0.02,
+          frontWidth: 0.0125,
+          tipDrop: 0.02,
           gap: 0.16,
-          t: 0.003,
-          dn: -0.006,
-          sw: 0.1,
+          standOff: 0.003,
+          downDrop: -0.006,
+          tipSweep: 0.1,
         });
         addCollar(topSlot, bodyMaterial.plain, {
-          y0: 1.496,
-          h: 0.037,
+          baseY: 1.496,
+          height: 0.037,
           w: thickness + 0.008,
-          wf: thickness + 0.012,
-          tip: 0.004,
+          frontWidth: thickness + 0.012,
+          tipDrop: 0.004,
           gap: 0.46,
-          t: 0.013,
-          dn: 0.026,
-          sw: 0.1,
+          standOff: 0.013,
+          downDrop: 0.026,
+          tipSweep: 0.1,
         });
         if (wear == 'suit') {
           const buttonOffset = thickness * 0.6 + 0.004;
@@ -671,14 +678,14 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
         }
       } else if (coatKind) {
         addCollar(topSlot, bodyMaterial.plain, {
-          y0: 1.494,
-          h: 0.046,
+          baseY: 1.494,
+          height: 0.046,
           w: thickness + 0.008,
-          wf: thickness + 0.011,
-          tip: 0,
+          frontWidth: thickness + 0.011,
+          tipDrop: 0,
           gap: 0.74,
-          t: 0.014,
-          dn: 0.034,
+          standOff: 0.014,
+          downDrop: 0.034,
         });
       }
     }
@@ -781,7 +788,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
             (unused, j) => {
               const frontness = Math.max(0, Math.cos(getRingAngle(j)));
               return getSurfacePoint(
-                y - (row > 1 && row < 5 ? 0.014 * frontness * frontness : 0) - (person.f ? 0.008 : 0),
+                y - (row > 1 && row < 5 ? 0.014 * frontness * frontness : 0) - (person.isFemale ? 0.008 : 0),
                 getRingAngle(j),
                 offset,
                 row > 3 ? 0.6 : 1,
@@ -829,8 +836,8 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
         isPuffer ? bodyMaterial.puff : bodyMaterial.tee,
         collarBones,
         {
-          c0: 1,
-          c1: 1,
+          capStart: 1,
+          capEnd: 1,
         },
       );
       builder.skin(
@@ -847,7 +854,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
         isPuffer ? bodyMaterial.puff : bodyMaterial.tee,
         collarBones,
         {
-          c0: 1,
+          capStart: 1,
         },
       );
       if (person.furh) {
@@ -861,7 +868,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
               return [Math.sin(angle) * 0.118, 1.525 - 0.018 * (1 - Math.cos(angle)), -0.03 - Math.cos(angle) * 0.105, 0.021];
             },
           ),
-          slots.acc,
+          slots.accessory,
           bodyMaterial.fur,
           collarBones,
           6,
@@ -903,8 +910,8 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
   }
   if (skirt && coatKind != 2) {
     const skirtBottomY = skirt == 2 ? 0.33 : 0.5;
-    const skirtMaterial = person.skk ?? bodyMaterial.silk;
-    const flareScale = (person.skf ?? 0.13) / 0.17;
+    const skirtMaterial = person.skirtMaterial ?? bodyMaterial.silk;
+    const flareScale = (person.skirtFlare ?? 0.13) / 0.17;
     const foldCount = isTucked ? 6 : 5;
     builder.skin(
       (coatKind && hemY - skirtBottomY > 0.02
@@ -1012,7 +1019,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
       addVestBand(1.24, 1.29, slots.stripe, bodyMaterial.refl, 0.013);
     }
   }
-  const sleeveLength = isBareArms ? 0 : (person.sl ?? 2);
+  const sleeveLength = isBareArms ? 0 : (person.sleeveLength ?? 2);
   const armScale = (person.kid ? 0.84 : isFemale ? 0.83 : 0.98) * (person.fat < 0 ? 1 + 0.2 * person.fat : 1);
   const shoulderShift = person.kid ? -0.02 : isFemale ? -0.014 : -0.009;
   for (const side of [1, -1]) {
@@ -1106,7 +1113,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
         );
       }
       builder.skin(rings, colorSlot, material, getArmBones, {
-        c0: 1,
+        capStart: 1,
         ao: (point) => 1 - 0.35 * gaussianBump(point[1] - 1.34, 0.08) * smoothStep(0.195, 0.155, Math.abs(point[0])),
       });
     };
@@ -1144,7 +1151,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
     }
     addHand(builder, side, person, isLowDetail);
   }
-  const legFit = person.legs_ || 'reg';
+  const legFit = person.legFit || 'reg';
   const isTallShoe = person.shoe == 'high' || person.shoe == 'kir';
   const legLooseness = skirt
     ? 0
@@ -1222,7 +1229,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
                       (0.55 + 0.45 * Math.sin(angle + row * 1.3 + seed))
                     : 0) +
                   0.003 * Math.sin(angle * 3 + y * 9 + seed) * smoothStep(0.95, 0.8, y);
-                if (person.kp == bodyMaterial.suit || wear == 'suit') {
+                if (person.pantsMaterial == bodyMaterial.suit || wear == 'suit') {
                   fold += 0.004 * gaussianBump(sinAngle, 0.25) * (cosAngle > 0 ? 1 : 0.6);
                 }
               }
@@ -1267,7 +1274,7 @@ export function buildPersonMesh(person = {}, isDetailed = 1) {
         shortsBottomY || (isTallShoe ? 0.37 : legFit == 'roll' ? (isBoot ? 0.2 : 0.135) : 0.045),
         legLooseness + (shortsBottomY ? 0.014 : 0),
         person.pskin ? slots.skin : slots.pants,
-        person.pskin ? bodyMaterial.skin : (person.kp ?? bodyMaterial.denim),
+        person.pskin ? bodyMaterial.skin : (person.pantsMaterial ?? bodyMaterial.denim),
       );
     }
     if (legFit == 'roll' && !isLowDetail && !skirt && !shortsBottomY) {
@@ -1309,7 +1316,7 @@ const handPoses = [
       [24, 34, 24],
       [30, 38, 26],
     ],
-    t: [
+    thumb: [
       [0.02, 0.026],
       [0.027, 0.05],
       [0.03, 0.08],
@@ -1323,7 +1330,7 @@ const handPoses = [
       [68, 92, 48],
       [70, 94, 48],
     ],
-    t: [
+    thumb: [
       [0.02, 0.024],
       [0.034, 0.04],
       [0.05, 0.036],
@@ -1337,7 +1344,7 @@ const handPoses = [
       [4, 14, 34],
       [5, 22, 46],
     ],
-    t: [
+    thumb: [
       [0.022, 0.028],
       [0.032, 0.044],
       [0.04, 0.058],
@@ -1351,7 +1358,7 @@ const handPoses = [
       [66, 94, 50],
       [70, 94, 48],
     ],
-    t: [
+    thumb: [
       [0.02, 0.024],
       [0.034, 0.04],
       [0.05, 0.036],
@@ -1376,9 +1383,9 @@ function addHand(builder, side, person, isLowDetail) {
   const colorSlot = person.glove ? bodyColorSlot.glove : bodyColorSlot.skin;
   const material = person.glove ? bodyMaterial.knit : bodyMaterial.skin;
   const x = side * 0.232;
-  const handScale = (person.f ? 0.86 : 0.97) * (person.glove ? 1.14 : 1);
-  const previousOption = builder.opt;
-  if (isLowDetail && person['g' + (side > 0 ? 'L' : 'R')] == 1) {
+  const handScale = (person.isFemale ? 0.86 : 0.97) * (person.glove ? 1.14 : 1);
+  const previousOption = builder.optionId;
+  if (isLowDetail && person[side > 0 ? 'leftHandPose' : 'rightHandPose'] == 1) {
     builder.skin(
       [
         makeSuperellipseRing(0.93, x, 0.007, 0.021, 0.026, 5),
@@ -1390,7 +1397,7 @@ function addHand(builder, side, person, isLowDetail) {
       material,
       bones,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
     return;
@@ -1407,7 +1414,7 @@ function addHand(builder, side, person, isLowDetail) {
       material,
       bones,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
     return;
@@ -1425,7 +1432,7 @@ function addHand(builder, side, person, isLowDetail) {
     material,
     bones,
     {
-      c1: 1,
+      capEnd: 1,
     },
   );
   builder.blob(
@@ -1442,7 +1449,7 @@ function addHand(builder, side, person, isLowDetail) {
     4,
   );
   const addPosedHand = (poseIndex, option) => {
-    builder.opt = option;
+    builder.optionId = option;
     const pose = handPoses[poseIndex];
     [
       [0.0455, 0.073, 0.0092, 0.829],
@@ -1473,7 +1480,7 @@ function addHand(builder, side, person, isLowDetail) {
       path.push([x2 - side * Math.sin(angle) * 0.004, y2 - Math.cos(angle) * 0.004, path[path.length - 1][2], radius * 0.4 * handScale]);
       builder.tube(path, colorSlot, material, bones, 6);
     });
-    const thumb = pose.t;
+    const thumb = pose.thumb;
     builder.tube(
       [
         [x - side * 0.004, 0.886, 0.026, 0.0105 * handScale],
@@ -1497,7 +1504,7 @@ function addHand(builder, side, person, isLowDetail) {
       bones,
       6,
     );
-    builder.opt = previousOption;
+    builder.optionId = previousOption;
   };
   const sideLetter = side > 0 ? 'L' : 'R';
   if (person.opts) {
@@ -1509,11 +1516,11 @@ function addHand(builder, side, person, isLowDetail) {
     }
   } else {
     addPosedHand(
-      person['g' + sideLetter] ??
+      person[side > 0 ? 'leftHandPose' : 'rightHandPose'] ??
         (side < 0
           ? person.phone
             ? 2
-            : person.stick || person.umb || person.rod || person.bag == 3 || person.dog
+            : person.stick || person.umbrella || person.rod || person.bag == 3 || person.dog
               ? 1
               : 0
           : person.cart || person.pram
@@ -1619,8 +1626,8 @@ function addShoe(builder, side, person, isLowDetail) {
   const bones = [side > 0 ? 11 : 12, side > 0 ? 11 : 12, 0];
   const footX = side * 0.098;
   const isBoot = shoeKind == 'boot' || shoeKind == 'high' || shoeKind == 'kir';
-  const widthScale = (person.f ? 0.9 : 1) * (person.kid ? 1.06 : 1);
-  const lengthScale = person.f ? 0.94 : person.kid ? 0.92 : 1;
+  const widthScale = (person.isFemale ? 0.9 : 1) * (person.kid ? 1.06 : 1);
+  const lengthScale = person.isFemale ? 0.94 : person.kid ? 0.92 : 1;
   const profile = shoeProfiles[shoeKind == 'sneak' || isBoot ? 'sneak' : 'shoe'];
   const sections = isLowDetail ? [0, 2, 4, 6, 7, 9].map((i) => profile[i]) : profile;
   const soleHeight = shoeKind == 'heel' ? 0.007 : isBoot ? 0.026 : shoeKind == 'shoe' ? 0.014 : 0.024;
@@ -1652,8 +1659,8 @@ function addShoe(builder, side, person, isLowDetail) {
     isSneaker ? bodyMaterial.tee : bodyMaterial.leather,
     bones,
     {
-      c0: 1,
-      c1: 1,
+      capStart: 1,
+      capEnd: 1,
     },
   );
   const outline = sections.map(([z, halfWidth]) => [halfWidth * widthScale + 0.0025, z * (1 + 0.018) * lengthScale]);
@@ -1672,7 +1679,7 @@ function addShoe(builder, side, person, isLowDetail) {
     bodyMaterial.rubber,
     bones,
     {
-      c0: 1,
+      capStart: 1,
       ao: 0.85,
     },
   );
@@ -1687,13 +1694,13 @@ function addShoe(builder, side, person, isLowDetail) {
       bodyMaterial.gloss,
       bones,
       {
-        c0: 1,
+        capStart: 1,
       },
     );
   }
   if (isBoot) {
     const bootTopY =
-      shoeKind == 'boot' ? (!person.skirt && !person.shorts && /reg|wide|sport/.test(person.legs_ || 'reg') ? 0.13 : 0.23) : 0.42;
+      shoeKind == 'boot' ? (!person.skirt && !person.shorts && /reg|wide|sport/.test(person.legFit || 'reg') ? 0.13 : 0.23) : 0.42;
     const heights =
       bootTopY > 0.3
         ? [0.085, 0.12, 0.155, 0.2, 0.27, 0.34, 0.39, bootTopY]

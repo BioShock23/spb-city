@@ -4,9 +4,9 @@ import { followRoad, roadSurface, smoothRoads } from '../../src/engine/shared/dr
 import { vehicles } from '../../src/engine/shared/driving/vehicles.js';
 
 const close = (actual, expected) => assert.ok(Math.abs(actual-expected) < 1e-5, `${actual} vs ${expected}`);
-const road = (p,z,flags={}) => ({p, z, c:1, w:11, ...flags});
+const road = (p,z,flags={}) => ({points: p, z, roadClass:1, w:11, ...flags});
 const land = () => false, river = () => true;
-const sample = (...R) => roadSurface({R,names:[]});
+const sample = (...R) => roadSurface({roads: R,names:[]});
 
 test('irregular chainage, source quantisation, shared nodes and distinct decks', () => {
   const ramp = road([0,0, 1,0, 8,0, 28,0], [1,1.2,1.4,2.4]);
@@ -14,10 +14,10 @@ test('irregular chainage, source quantisation, shared nodes and distinct decks',
   const high = road([28,0, 29,0], [8,8]);
   const flat = road([40,0, 50,0], null);
   const foot = road([28,0, 40,0], [2.4,.2]);
-  const arch = road([1,1, 10,1, 19,1], [1,1.8,1], {br:true});
+  const arch = road([1,1, 10,1, 19,1], [1,1.8,1], {isBridge:true});
   const custom = road([3,5, 6,5, 9,5], [2,3,2], {own:true});
   smoothRoads([ramp,exit,high,flat,foot,arch,custom]);
-  assert.deepEqual(ramp.p,[0,0, 1,0, 8,0, 28,0]);
+  assert.deepEqual(ramp.points,[0,0, 1,0, 8,0, 28,0]);
   close(ramp.z[1],1.1);
   close(ramp.z[2],exit.z[0]);
   close(ramp.z.at(-1),2.4);
@@ -33,7 +33,7 @@ test('irregular chainage, source quantisation, shared nodes and distinct decks',
 
 test('wide bridge samples the nearest segment across grid and tile boundaries', () => {
   const deck = road([490,490, 496,496, 500,500, 504,504, 510,510], [0,.45,.75,.45,0],
-    {w:15,br:true,wat:true});
+    {w:15,isBridge:true,isOverWater:true});
   const ground = sample(deck);
   let g = .15;
   for (let x=490; x<=510; x+=.25) {
@@ -49,14 +49,14 @@ test('wide bridge samples the nearest segment across grid and tile boundaries', 
 });
 
 test('a higher deck, an endpoint and an open drawbridge cannot supply phantom support', () => {
-  const low = road([0,-15, 0,15], [2,2], {br:true});
-  const high = road([-20,0, 20,0], [8,8], {br:true,nm:1});
-  const ground = roadSurface({R:[low,high],names:['Дворцовый мост']});
+  const low = road([0,-15, 0,15], [2,2], {isBridge:true});
+  const high = road([-20,0, 20,0], [8,8], {isBridge:true,nameIndex:1});
+  const ground = roadSurface({roads:[low,high],names:['Дворцовый мост']});
   close(ground(0,0,2.15,river),2.15);
   close(ground(0,0,8.15,river),8.15);
   assert.equal(ground(0,0,.15,river),null);
   assert.equal(ground(23,0,8.15,river),null);
-  const open = {A:[-20,0],B:[20,0],L:40,c0:15,c1:25};
+  const open = {startBank:[-20,0],endBank:[20,0],bridgeLength:40,leafStart:15,leafEnd:25};
   assert.equal(ground(0,0,8.15,river,open),null);
   close(ground(9,0,8.15,river,open),8.15);
 });
@@ -68,8 +68,8 @@ test('the tyre plane reproduces uphill, downhill and sideways inclines at all wh
       const car = {x:1,y:2,a,g:4};
       followRoad(car,profile,plane);
       close(car.g,plane(1,2));
-      close(Math.tan(car.sp),.06*Math.cos(a)-.03*Math.sin(a));
-      close(Math.tan(car.sr),-.03*Math.cos(a)-.06*Math.sin(a));
+      close(Math.tan(car.slopePitch),.06*Math.cos(a)-.03*Math.sin(a));
+      close(Math.tan(car.slopeRoll),-.03*Math.cos(a)-.06*Math.sin(a));
       const held = {...car};
       followRoad(car,profile,()=>null);
       assert.deepEqual(car,held);
@@ -77,7 +77,7 @@ test('the tyre plane reproduces uphill, downhill and sideways inclines at all wh
     const car = {x:0,y:0,a:0,g:4};
     followRoad(car,profile,(x,y)=>x>0 && y>0 ? 4.65 : 4);
     close(car.g,4);
-    close(car.sp,0);
-    close(car.sr,0);
+    close(car.slopePitch,0);
+    close(car.slopeRoll,0);
   }
 });

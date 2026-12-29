@@ -15,12 +15,12 @@ import { fract } from '../../../shared/math/scalar.js';
 
 export const solnceScene = {
   id: 'solnce',
-  t: 'Сеанс солнца в планетарии',
+  title: 'Сеанс солнца в планетарии',
   words: ['планетарий', 'солнце', 'загар', 'очередь', 'александровский парк', 'петроградка'],
   x: -218.6,
   y: 1762.4,
   yaw: 162,
-  cam: [0, 8.2, 0, -1, 6],
+  cameraView: [0, 8.2, 0, -1, 6],
   clear: 6,
   near: 34,
   note: 'Александровский парк, планетарий. Сеанс «Солнце» идёт сорок минут, многие берут абонемент.',
@@ -69,8 +69,8 @@ export const solnceScene = {
       0.68,
       'ПЛАНЕТАРИЙ. СЕАНС «СОЛНЦЕ»',
       {
-        bg: '#1f2f6a',
-        fg: '#ffd84a',
+        background: '#1f2f6a',
+        textColor: '#ffd84a',
       },
     );
     scene.panel(
@@ -81,7 +81,7 @@ export const solnceScene = {
       },
       1.35,
       1.7,
-      scene.tex(270, 340, (ctx, width, height) => {
+      scene.paintTexture(270, 340, (ctx, width, height) => {
         ctx.scale(width / 400, height / 504);
         width = 400;
         height = 504;
@@ -111,7 +111,7 @@ export const solnceScene = {
       ['#6a5a6a', 0],
     ].map(([color, isFemale]) =>
       scene.man({
-        f: isFemale,
+        isFemale,
         long: 1,
         top: color,
         coat: 1,
@@ -120,7 +120,7 @@ export const solnceScene = {
         hat: 'hood',
         hatc: color,
         solid: false,
-        h: isFemale ? 1.66 : 1.78,
+        height: isFemale ? 1.66 : 1.78,
       }),
     );
     const tannedVisitors = [
@@ -129,7 +129,7 @@ export const solnceScene = {
       ['#3fae5a', 0, '#f2701a'],
     ].map(([color, isFemale, pantsColor]) =>
       scene.man({
-        f: isFemale,
+        isFemale,
         long: 1,
         top: isFemale ? color : tanSkin,
         sleeve: 0,
@@ -141,7 +141,7 @@ export const solnceScene = {
         hair: isFemale ? '#e8c86a' : '#2a1a12',
         solid: false,
         shoes: '#f4f4f2',
-        h: isFemale ? 1.66 : 1.78,
+        height: isFemale ? 1.66 : 1.78,
       }),
     );
     tannedVisitors.forEach((sunbather) =>
@@ -184,8 +184,8 @@ export const solnceScene = {
       x: 2.45,
       z: 0.6,
       a: -30,
-      f: 1,
-      h: 1.6,
+      isFemale: 1,
+      height: 1.6,
       top: '#8a2a3a',
       coat: 1,
       skirt: 1,
@@ -260,15 +260,15 @@ export const solnceScene = {
             enterRoute,
             {
               ...namedPoses.crossed,
-              tor: [8, Math.sin(time * 38) * 1.2, 0],
+              torso: [8, Math.sin(time * 38) * 1.2, 0],
             },
             {
               carry: {
                 ...namedPoses.crossed,
-                tor: [12, 0, 0],
+                torso: [12, 0, 0],
                 head: [10, 0, 0],
               },
-              amp: 0.7,
+              strideAmount: 0.7,
             },
           );
         });
@@ -295,19 +295,19 @@ export const solnceScene = {
             leaveRoute,
             {
               ...namedPoses.hands,
-              aL: [166, 24 + 10 * Math.sin(time * 6), 0],
-              aR: [166, 24 - 10 * Math.sin(time * 6), 0],
+              leftArm: [166, 24 + 10 * Math.sin(time * 6), 0],
+              rightArm: [166, 24 - 10 * Math.sin(time * 6), 0],
             },
             {
               carry: {
                 ...namedPoses.relax,
-                aL: [24, 34, 0],
-                aR: [24, 34, 0],
-                eL: 30,
-                eR: 30,
-                tor: [-4, 8 * Math.sin(time * 6), 0],
+                leftArm: [24, 34, 0],
+                rightArm: [24, 34, 0],
+                leftElbow: 30,
+                rightElbow: 30,
+                torso: [-4, 8 * Math.sin(time * 6), 0],
               },
-              amp: 1,
+              strideAmount: 1,
             },
           );
           swimRings[i].set({
@@ -315,7 +315,7 @@ export const solnceScene = {
             y: 0.98,
             z: visitor.z,
             a: -visitor.a,
-            rz: 5 * Math.sin(time * 7),
+            roll: 5 * Math.sin(time * 7),
           });
         });
         const charredTime = time - 17.6;
@@ -332,16 +332,16 @@ export const solnceScene = {
             ],
             {
               ...namedPoses.stand,
-              aL: [4, 28, 0],
-              aR: [4, 28, 0],
+              leftArm: [4, 28, 0],
+              rightArm: [4, 28, 0],
               head: [0, 14 * Math.sin(time * 1.6), 0],
             },
             {
-              amp: 0.6,
+              strideAmount: 0.6,
               carry: {
                 ...namedPoses.stand,
-                aL: [4, 28, 0],
-                aR: [4, 28, 0],
+                leftArm: [4, 28, 0],
+                rightArm: [4, 28, 0],
               },
             },
           );
@@ -351,7 +351,7 @@ export const solnceScene = {
               x: charredMan.x + 0.12 * Math.sin(i * 3),
               y: 1.75 + progress * 1.5,
               z: charredMan.z,
-              s: (0.4 + progress * 1.5) * (1 - progress) + 0.01,
+              scale: (0.4 + progress * 1.5) * (1 - progress) + 0.01,
             });
           });
         } else {
@@ -365,7 +365,11 @@ export const solnceScene = {
           .pose(
             charredTime > 1 && charredTime < 5
               ? shrugPose
-              : composePose('relax', handPoses.mv(handPoses.SHOW, 0, 0.06 * Math.sin(time * 3), 0), handPoses.L(handPoses.HIP)),
+              : composePose(
+                  'relax',
+                  handPoses.shiftGrip(handPoses.showHand, 0, 0.06 * Math.sin(time * 3), 0),
+                  handPoses.toLeftHand(handPoses.handOnHip),
+                ),
           );
         sunRays.forEach((ray, i) => {
           const angle = (i - 3) * 19 + 4 * Math.sin(time * 1.3);
@@ -373,8 +377,8 @@ export const solnceScene = {
             x: 0,
             y: 5.6,
             z: -1.1,
-            rz: angle,
-            s: [1.2, 1 + 0.14 * Math.sin(time * 4 + i), 1],
+            roll: angle,
+            scale: [1.2, 1 + 0.14 * Math.sin(time * 4 + i), 1],
           });
         });
         isItRealBubble.show(-0.9, 2.15, 1.2, Math.max(rampUpDown(time, 3.4, 3.6, 4.7, 4.9)));

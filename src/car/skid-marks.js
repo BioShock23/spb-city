@@ -24,7 +24,7 @@ const createGeometry = ({ Geometry, Attribute }) => {
 
 export const createSkidMarks = (kit) => {
   const marks = createGeometry(kit);
-  kit.add(marks, skidVertex, skidFragment, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, ro: 3 });
+  kit.add(marks, skidVertex, skidFragment, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, renderOrder: 3 });
 
   let next = 0;
   const tails = [null, null, null, null];

@@ -2,9 +2,9 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 import { clamp } from '../../../shared/math/scalar.js';
 
 /** не даёт колёсам сойти с обрыва: сдвигает кузов или возвращает на последнее свободное место */
-export function createEdgeGuard({ car, driving, motion, fit }) {
+export function createEdgeGuard({ car, driving, motion, bodyFit: fit }) {
   const { isDropOrStep, isWheelOverEdge } = fit;
-  const carState = car.D;
+  const carState = car.carState;
   /** сдвигает машину от обрыва туда, где земля ровная */
   const slideOffEdge = () => {
     let escapeX = 0;
@@ -30,8 +30,8 @@ export function createEdgeGuard({ car, driving, motion, fit }) {
         }
       }
       if (isFreed) {
-        motion.velocityX = motion.sinHeading * carState.v + motion.cosHeading * carState.vl;
-        motion.velocityY = motion.cosHeading * carState.v - motion.sinHeading * carState.vl;
+        motion.velocityX = motion.sinHeading * carState.speed + motion.cosHeading * carState.sideSpeed;
+        motion.velocityY = motion.cosHeading * carState.speed - motion.sinHeading * carState.sideSpeed;
         const normalSpeed = motion.velocityX * escapeX + motion.velocityY * escapeY;
         if (normalSpeed < 0) {
           motion.impact = Math.max(motion.impact, -normalSpeed);
@@ -40,11 +40,11 @@ export function createEdgeGuard({ car, driving, motion, fit }) {
           const crossHeading = motion.sinHeading * escapeY - motion.cosHeading * escapeX;
           const dotHeading = motion.sinHeading * escapeX + motion.cosHeading * escapeY;
           if (Math.abs(dotHeading) < 0.97) {
-            carState.a += clamp(-crossHeading * Math.sign(carState.v || 1) * 0.02, -0.03, 0.03);
+            carState.a += clamp(-crossHeading * Math.sign(carState.speed || 1) * 0.02, -0.03, 0.03);
           }
         }
-        carState.v = motion.velocityX * Math.sin(carState.a) + motion.velocityY * Math.cos(carState.a);
-        carState.vl = motion.velocityX * Math.cos(carState.a) - motion.velocityY * Math.sin(carState.a);
+        carState.speed = motion.velocityX * Math.sin(carState.a) + motion.velocityY * Math.cos(carState.a);
+        carState.sideSpeed = motion.velocityX * Math.cos(carState.a) - motion.velocityY * Math.sin(carState.a);
       }
     }
     return isFreed;
@@ -54,9 +54,9 @@ export function createEdgeGuard({ car, driving, motion, fit }) {
     carState.y = driving.safeY;
     carState.a = driving.safeHeading;
     carState.g = driving.safeGround;
-    motion.impact = Math.max(motion.impact, Math.abs(carState.v));
-    carState.v *= -0.15;
-    carState.vl = 0;
+    motion.impact = Math.max(motion.impact, Math.abs(carState.speed));
+    carState.speed *= -0.15;
+    carState.sideSpeed = 0;
   };
   const rememberSafeSpot = () => {
     driving.safeDistance += vectorLength(carState.x - driving.safeX, carState.y - driving.safeY);

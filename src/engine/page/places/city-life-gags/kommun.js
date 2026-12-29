@@ -22,12 +22,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const kommunScene = {
   id: 'kommun',
-  t: 'Коммуналка: восемь звонков',
+  title: 'Коммуналка: восемь звонков',
   words: ['коммуналка', 'звонок', 'курьер', 'соседи', 'рубинштейна', 'пицца'],
   x: 1603.7,
   y: -968.5,
   yaw: 105,
-  cam: [0.4, 7.6, 0.1, -1, 2],
+  cameraView: [0.4, 7.6, 0.1, -1, 2],
   clear: 7,
   note: 'Ивановым один звонок, Петровым два. Курьеру хватило одного, чтобы познакомиться со всеми.',
   build(stage) {
@@ -71,7 +71,7 @@ export const kommunScene = {
         bellBoard.box(0, 0.75, 0, 1.5, 1.95, 0.08, linearColor('#6a4a30'));
         for (let i = 0; i < 8; i++) {
           const bellY = 2.45 - i * 0.225;
-          bellBoard.cyl(
+          bellBoard.cylinder(
             -0.58,
             bellY,
             0.06,
@@ -112,17 +112,17 @@ export const kommunScene = {
         0.19,
         label,
         {
-          bg: i % 3 == 1 ? '#f2e9c8' : '#ffffff',
-          fg: '#17181a',
-          px: 110,
+          background: i % 3 == 1 ? '#f2e9c8' : '#ffffff',
+          textColor: '#17181a',
+          pixelsPerMeter: 110,
         },
       ),
     );
     const boxHoldPose = mirrorHandPose({
-      g: [-0.09, 1.13, 0.42],
-      f: [0.3, 0.05, 1],
-      n: [0, 1, -0.05],
-      e: [-0.6, -1, -0.2],
+      handPoint: [-0.09, 1.13, 0.42],
+      fingerDirection: [0.3, 0.05, 1],
+      palmNormal: [0, 1, -0.05],
+      elbowDirection: [-0.6, -1, -0.2],
     });
     const courier = stage.man({
       x: 1.2,
@@ -132,7 +132,7 @@ export const kommunScene = {
       pants: '#23262e',
       hat: 'cap',
       hatc: '#f2a81e',
-      h: 1.76,
+      height: 1.76,
     });
     stage.mesh(
       {
@@ -164,7 +164,7 @@ export const kommunScene = {
       stage.man({
         x: 0,
         z: -3,
-        f: isFemale,
+        isFemale,
         top: topColor,
         coat,
         skirt: isFemale ? 2 : 0,
@@ -174,15 +174,15 @@ export const kommunScene = {
         hat,
         hatc: hat == 'beanie' ? '#ffffff' : '#17120e',
         hair: hairColor,
-        h: 1.6 + 0.05 * ((i * 3) % 5),
+        height: 1.6 + 0.05 * ((i * 3) % 5),
         fat: i == 1 ? 0.8 : i == 4 ? 0.6 : 0,
         beard: i == 3 || i == 6,
         phone: i == 5 ? 1 : 0,
-        gR: i == 2 || i == 5 ? 0 : 1,
+        rightHandPose: i == 2 || i == 5 ? 0 : 1,
       }),
     );
     attachMeshToHand(stage, tenants[0], 'R', (fryingPan) => {
-      fryingPan.cyl(
+      fryingPan.cylinder(
         0,
         -0.07,
         0,
@@ -213,7 +213,7 @@ export const kommunScene = {
       },
       (curlers) => {
         for (let i = 0; i < 9; i++) {
-          curlers.cyl(
+          curlers.cylinder(
             ((i % 3) - 1) * 0.07,
             0.05 + ((i / 3) | 0) * 0.05,
             -0.05 * ((i / 3) | 0) + 0.02,
@@ -233,7 +233,7 @@ export const kommunScene = {
       }
     });
     attachMeshToHand(stage, tenants[4], 'R', (cane) => {
-      cane.cyl(
+      cane.cylinder(
         0,
         -0.85,
         0,
@@ -244,7 +244,7 @@ export const kommunScene = {
         linearColor('#8a5a30'),
         7,
       );
-      cane.cyl(
+      cane.cylinder(
         0,
         -0.01,
         0,
@@ -257,7 +257,7 @@ export const kommunScene = {
       );
     });
     attachMeshToHand(stage, tenants[6], 'R', (wineGlass) =>
-      wineGlass.cyl(
+      wineGlass.cylinder(
         0,
         -0.13,
         0,
@@ -278,7 +278,7 @@ export const kommunScene = {
         x: -0.5,
         y: -3,
         z: -1,
-        s: 1.35,
+        scale: 1.35,
       },
       '#d8782a',
       {
@@ -351,19 +351,20 @@ export const kommunScene = {
             rampUpDown(time, startTime + 1.6, startTime + 1.9, startTime + 3, startTime + 3.4),
             rampUpDown(time, 15.4, 15.7, 17.4, 17.8),
           );
-          const faceHeading = Math.atan2((isForCat ? cat.o.x : courier.x) - x, (isForCat ? cat.o.z : courier.z) - z) / DEGREE;
+          const faceHeading =
+            Math.atan2((isForCat ? cat.placement.x : courier.x) - x, (isForCat ? cat.placement.z : courier.z) - z) / DEGREE;
           tenant.at(x, z, faceHeading).pose(
             blendPoses(
               {
                 ...namedPoses.relax,
-                iR: i == 5 ? handPoses.PHR : i == 4 ? makeHandPose('R', [-0.27, 0.9, 0.24]) : handPoses.CUP,
+                rightGrip: i == 5 ? handPoses.phoneReadGrip : i == 4 ? makeHandPose('R', [-0.27, 0.9, 0.24]) : handPoses.holdCup,
                 head: [isForCat ? 16 : 0, 8 * Math.sin(time * 1.5 + i), 0],
               },
               {
-                aR: [110 + 34 * Math.sin(time * 13 + i), 14, 0],
-                eR: 30,
-                iL: mirrorHandPose(handPoses.HIP),
-                tor: [12, 0, 5 * Math.sin(time * 11 + i)],
+                rightArm: [110 + 34 * Math.sin(time * 13 + i), 14, 0],
+                rightElbow: 30,
+                leftGrip: mirrorHandPose(handPoses.handOnHip),
+                torso: [12, 0, 5 * Math.sin(time * 11 + i)],
                 head: [-6, 14 * Math.sin(time * 12 + i), 0],
               },
               shouting,
@@ -380,21 +381,21 @@ export const kommunScene = {
               blendPoses(
                 {
                   ...namedPoses.relax,
-                  iL: boxHoldPose,
+                  leftGrip: boxHoldPose,
                   head: [0, time > 4 && time < 18 ? 26 * Math.sin(time * 2.6) : 0, 0],
                 },
                 {
-                  iL: boxHoldPose,
-                  aR: [104, -24, 0],
-                  eR: 8,
+                  leftGrip: boxHoldPose,
+                  rightArm: [104, -24, 0],
+                  rightElbow: 8,
                   head: [-10, 0, 0],
                 },
                 ringing,
               ),
               {
-                iL: boxHoldPose,
-                iR: handPoses.STOP,
-                tor: [-12, 0, 0],
+                leftGrip: boxHoldPose,
+                rightGrip: handPoses.stopHand,
+                torso: [-12, 0, 0],
                 head: [-8, 26 * Math.sin(time * 5), 0],
               },
               rampUpDown(time, 6, 7, 18, 18.8),
@@ -424,7 +425,7 @@ export const kommunScene = {
                   x: catX,
                   y: 0.88 + (isCatWalking ? 0.03 * Math.sin(time * 12) : 0),
                   z: catZ + (catBack > 0 ? -0.3 : 0.3),
-                  rz: 4 * Math.sin(time * 10),
+                  roll: 4 * Math.sin(time * 10),
                 }
               : HIDDEN_PLACE
             : {

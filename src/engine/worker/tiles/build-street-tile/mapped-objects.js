@@ -17,7 +17,7 @@ export function placeMappedObjects({ tile, isInTile, findNearestRoad, addInstanc
         !nodeType ||
         !isInTile(x, y) ||
         YARD_CLEARINGS.some((circle) => vectorLength(x - circle[0], y - circle[1]) < circle[2]) ||
-        (nodeType > 4 && (isInSummerGarden(x, y) || buildingHits.sq(tile, x, y, nodeType == 5 ? 1.6 : 0.6)))
+        (nodeType > 4 && (isInSummerGarden(x, y) || buildingHits.hitsSquare(tile, x, y, nodeType == 5 ? 1.6 : 0.6)))
       ) &&
       nodeType != 1
     ) {
@@ -34,7 +34,7 @@ export function placeMappedObjects({ tile, isInTile, findNearestRoad, addInstanc
           x,
           y,
           0.1,
-          near && near.d > 1 ? Math.atan2(near.x - x, -(near.y - y)) : 0,
+          near && near.distance > 1 ? Math.atan2(near.x - x, -(near.y - y)) : 0,
           1,
           1,
           1,

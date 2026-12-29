@@ -10,10 +10,10 @@ const { cos, hypot, sin } = Math;
 export const shoveCar = (car, { x, y, spin }) => {
   const [s, c] = [sin(car.a), cos(car.a)];
   const right = x * c - y * s;
-  car.v += x * s + y * c;
-  car.vl += right;
+  car.speed += x * s + y * c;
+  car.sideSpeed += right;
   car.w = clamp(car.w + spin, -FASTEST_SPIN, FASTEST_SPIN);
-  car.rv += clamp(right * 0.09, -0.6, 0.6);
+  car.rollSpeed += clamp(right * 0.09, -0.6, 0.6);
 };
 
 /** Скорость сближения, от которой машину толкнуло с такой силой. */

@@ -11,9 +11,9 @@ const bendAt = (previous, corner, following) =>
 
 /** точка пути на расстоянии s от начала: x, y, высота, направление */
 export const samplePath = (path, s, out = [0, 0, 0, 0, 0]) => {
-  const packed = path.q;
+  const packed = path.packedPoints;
   let low = 0;
-  let high = path.n - 1;
+  let high = path.pointCount - 1;
   for (; high - low > 1;) {
     const middle = (low + high) >> 1;
     if (packed[middle * 4 + 3] <= s) {
@@ -37,10 +37,9 @@ export const samplePath = (path, s, out = [0, 0, 0, 0, 0]) => {
 
 /**
  * Строит путь машины: полосу или поворот на перекрёстке.
- * q: точки плотно, по четыре числа (x, y, высота, расстояние от начала), n: их число, len: длина;
- * lim: [расстояние, скорость] на изгибах, sm: отсчёты через 1,3 м для проверки пересечений;
- * остальное даёт extra: a направление дороги, ln номер полосы, cl перекрёсток, sg стоп-линии, st остановки,
- * con признак поворота, pa полоса въезда, turn угол поворота.
+ * packedPoints: точки плотно, по четыре числа (x, y, высота, расстояние от начала), len: длина;
+ * speedLimits: [расстояние, скорость] на изгибах, samples: отсчёты через 1,3 м для проверки пересечений;
+ * остальное даёт extra: направление и полоса дороги, перекрёсток, стоп-линии, остановки, turn угол поворота.
  */
 export const buildPath = (id, points, extra) => {
   const pointCount = points.length;
@@ -54,10 +53,10 @@ export const buildPath = (id, points, extra) => {
   }
   const path = {
     id,
-    q: packed,
-    n: pointCount,
+    packedPoints: packed,
+    pointCount,
     len: max(along, 0.01),
-    lim: [],
+    speedLimits: [],
     ...extra,
   };
   for (let i = 1; i < pointCount - 1; i++) {
@@ -65,21 +64,21 @@ export const buildPath = (id, points, extra) => {
     const headingOut = atan2(packed[i * 4 + 4] - packed[i * 4], packed[i * 4 + 5] - packed[i * 4 + 1]);
     const bend = abs(wrapAngle(headingOut - headingIn));
     const halfSpan = max(0.4, (packed[i * 4 + 7] - packed[i * 4 - 1]) / 2);
-    if (bend > 0.02 && !extra.con && halfSpan / bend < 110) {
-      path.lim.push([packed[i * 4 + 3], max(2.2, sqrt((2.3 * halfSpan) / bend))]);
+    if (bend > 0.02 && !extra.isConnector && halfSpan / bend < 110) {
+      path.speedLimits.push([packed[i * 4 + 3], max(2.2, sqrt((2.3 * halfSpan) / bend))]);
     }
   }
   const sampleCount = max(1, Math.ceil(path.len / 1.3));
-  path.sm = [];
+  path.samples = [];
   for (let i = 0; i <= sampleCount; i++) {
-    path.sm.push(samplePath(path, (path.len * i) / sampleCount));
+    path.samples.push(samplePath(path, (path.len * i) / sampleCount));
   }
   return path;
 };
 
 /** линия вдоль участка дороги, сдвинутая от оси вбок */
 export const offsetEdgeLine = (edge, startS, endS, lateralOffset) => {
-  const pts = edge.r.p;
+  const pts = edge.r.points;
   const heights = edge.r.z;
   const line = [];
   let along = 0;
@@ -193,9 +192,9 @@ export const minTurnRadius = (line) => {
 
 /** ограничения скорости на повороте перекрёстка: оставлены только те, что не перекрыты более строгими соседями */
 export const connectorSpeedLimits = (connector) => {
-  const packed = connector.q;
+  const packed = connector.packedPoints;
   const speedLimits = [];
-  for (let i = 1; i < connector.n - 1; i++) {
+  for (let i = 1; i < connector.pointCount - 1; i++) {
     const bend = abs(
       wrapAngle(
         atan2(packed[i * 4 + 4] - packed[i * 4], packed[i * 4 + 5] - packed[i * 4 + 1]) -

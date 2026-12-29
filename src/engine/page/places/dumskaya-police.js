@@ -54,11 +54,11 @@ const policeVanScenes = [
 policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
   dumskayaScenes.push({
     id: 'dbobik' + sceneIndex,
-    t: title,
+    title,
     words: ['думская', 'полиция', 'бобик', 'уазик', 'ппс', 'менты'],
     ...dumskayaPoint(along, 6.05),
     yaw: DUMSKAYA_OPPOSITE_YAW,
-    cam: sceneIndex == 1 ? [-3.2, 4.6, 0, 1, 2] : [0.6, 7, 0, 1, 2],
+    cameraView: sceneIndex == 1 ? [-3.2, 4.6, 0, 1, 2] : [0.6, 7, 0, 1, 2],
     clear: 3.6,
     see: 190,
     near: 34,
@@ -127,7 +127,7 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
             hold: 'R',
           },
           (painter) => {
-            painter.cyl(
+            painter.cylinder(
               0.02,
               -0.05,
               0,
@@ -139,7 +139,7 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
               linearColor('#f0e8d8'),
               10,
             );
-            painter.cyl(
+            painter.cylinder(
               0.02,
               0.08,
               0,
@@ -209,27 +209,27 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
             const civilianZ = 2.62 + 0.26 * Math.sin(sceneTime * 1.5);
             civilian.at(civilianX, civilianZ, direction * 90 + 18 * Math.sin(sceneTime * 1.2)).pose({
               ...makeWalkPose((civilianX * direction) / walkCycleLength, 0.6),
-              aL: [0, 72 + 10 * Math.sin(sceneTime * 2), 0],
-              aR: [0, 72 - 10 * Math.sin(sceneTime * 2), 0],
-              eL: 8,
-              eR: 8,
+              leftArm: [0, 72 + 10 * Math.sin(sceneTime * 2), 0],
+              rightArm: [0, 72 - 10 * Math.sin(sceneTime * 2), 0],
+              leftElbow: 8,
+              rightElbow: 8,
               roll: 9 * Math.sin(sceneTime * 1.7),
               head: [26, 10 * Math.sin(sceneTime), 8 * Math.sin(sceneTime * 1.7)],
-              tor: [6, 0, 8 * Math.sin(sceneTime * 1.7 + 1)],
+              torso: [6, 0, 8 * Math.sin(sceneTime * 1.7 + 1)],
             });
             officer.at(-1.3, 1.55, headingTo(-1.3, 1.55, civilianX, civilianZ)).pose(namedPoses.belt);
             partnerOfficer.at(1.4, 1.5, headingTo(1.4, 1.5, civilianX, civilianZ)).pose({
               ...namedPoses.relax,
-              tor: [8, 0, 0],
+              torso: [8, 0, 0],
               head: [14, 0, 0],
-              iL: gripLibrary.L_({
-                g: [-0.02, 1.18, 0.26],
-                f: [0.8, 0.1, 0.5],
-                n: [-0.2, 1, -0.2],
-                e: [-0.6, -1, -0.2],
+              leftGrip: gripLibrary.mirrorGrip({
+                handPoint: [-0.02, 1.18, 0.26],
+                fingerDirection: [0.8, 0.1, 0.5],
+                palmNormal: [-0.2, 1, -0.2],
+                elbowDirection: [-0.6, -1, -0.2],
               }),
-              aR: [36, -6, 0],
-              eR: 84,
+              rightArm: [36, -6, 0],
+              rightElbow: 84,
             });
             sayAbove(officer, speeches[0], 1, 4);
             sayAbove(civilian, speeches[1], 4.6, 8);
@@ -240,8 +240,8 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
               ...namedPoses.relax,
               roll: 5 * Math.sin(sceneTime * 1.4),
               head: [0, 0, 8 * Math.sin(sceneTime * 1.1)],
-              aR: [82 * handRaise, 4, 0],
-              eR: 60 * handRaise + 12 + 14 * handRaise * Math.max(0, Math.sin(sceneTime * 16)),
+              rightArm: [82 * handRaise, 4, 0],
+              rightElbow: 60 * handRaise + 12 + 14 * handRaise * Math.max(0, Math.sin(sceneTime * 16)),
             });
             officer.at(-1.25, 1.75, 58).pose(
               blendPoses(
@@ -249,7 +249,7 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
                 {
                   ...namedPoses.belt,
                   head: [0, 0, 0],
-                  tor: [4, 0, 0],
+                  torso: [4, 0, 0],
                 },
                 0.5,
               ),
@@ -266,13 +266,13 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
             const cupRaise = rampUpDown(cycleTime, 8.6, 9.3, 10.4, 11);
             officer.at(-1.1, 1.55, 14).pose({
               ...namedPoses.relax,
-              tor: [-3 * cupRaise, 0, 0],
+              torso: [-3 * cupRaise, 0, 0],
               head: [-10 * cupRaise, 10 * Math.sin(sceneTime * 0.6), 0],
-              iR: {
-                g: [lerp(-0.17, -0.05, cupRaise), lerp(1.16, 1.49, cupRaise), lerp(0.27, 0.19, cupRaise)],
-                f: [0.65, 0.05, 0.75],
-                n: [0.75, 0, -0.65],
-                e: [-0.8, -1, 0],
+              rightGrip: {
+                handPoint: [lerp(-0.17, -0.05, cupRaise), lerp(1.16, 1.49, cupRaise), lerp(0.27, 0.19, cupRaise)],
+                fingerDirection: [0.65, 0.05, 0.75],
+                palmNormal: [0.75, 0, -0.65],
+                elbowDirection: [-0.8, -1, 0],
               },
             });
             partnerOfficer.at(0.7, 1.62, -22).pose({
@@ -286,14 +286,14 @@ policeVanScenes.forEach(([along, title, noteText, phrases], sceneIndex) =>
             const announcing = rampUpDown(cycleTime, 0.6, 1.1, 5, 5.6);
             officer.at(-0.9, 1.75, 16 * Math.sin(sceneTime * 0.7)).pose({
               ...namedPoses.relax,
-              tor: [-3 * announcing, 0, 0],
-              aL: [12, 16, 0],
-              eL: 74,
-              iR: {
-                g: [lerp(-0.2, -0.05, announcing), lerp(1.1, 1.42, announcing), lerp(0.24, 0.23, announcing)],
-                f: [0.75, 0.1, 0.6],
-                n: [0.6, 0, -0.8],
-                e: [-0.9, -1, 0.1],
+              torso: [-3 * announcing, 0, 0],
+              leftArm: [12, 16, 0],
+              leftElbow: 74,
+              rightGrip: {
+                handPoint: [lerp(-0.2, -0.05, announcing), lerp(1.1, 1.42, announcing), lerp(0.24, 0.23, announcing)],
+                fingerDirection: [0.75, 0.1, 0.6],
+                palmNormal: [0.6, 0, -0.8],
+                elbowDirection: [-0.9, -1, 0.1],
               },
             });
             partnerOfficer.at(1, 1.62, -10).pose({

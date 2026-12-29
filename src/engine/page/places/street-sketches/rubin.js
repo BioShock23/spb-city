@@ -19,12 +19,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const rubinScene = {
   id: 'rubin',
-  t: 'Рубинштейна, вечер',
+  title: 'Рубинштейна, вечер',
   words: ['рубинштейна', 'бар', 'пьяная улица', 'пить'],
   x: 1578,
   y: -1067,
   yaw: 105,
-  cam: [0.4, 7.6, 0, -2, 3],
+  cameraView: [0.4, 7.6, 0, -2, 3],
   clear: 8,
   note: 'Рубинштейна. Приходят на один бокал, уходят, когда свели мосты.',
   build(stage) {
@@ -41,15 +41,15 @@ export const rubinScene = {
       0.95,
       'ЕЩЁ ПО ОДНОЙ',
       {
-        bg: '#1a0a16',
-        fg: '#ff5aa5',
+        background: '#1a0a16',
+        textColor: '#ff5aa5',
         edge: '#ff2d8a',
       },
     );
     stage.mesh({}, (tablesMesh) => {
       tablesMesh.box(2.2, 2.9, -2.72, 4.8, 1.05, 0.1, linearColor('#1a0a16'));
       for (const x of [1, 3.4]) {
-        tablesMesh.cyl(
+        tablesMesh.cylinder(
           x,
           0,
           -1.6,
@@ -70,7 +70,7 @@ export const rubinScene = {
         [3.3, '#d9a531'],
         [3.55, '#e8e0c8'],
       ]) {
-        tablesMesh.cyl(
+        tablesMesh.cylinder(
           x,
           1.1,
           -1.55,
@@ -90,18 +90,18 @@ export const rubinScene = {
       top: '#2a3a5a',
       pants: '#1b1c20',
       coat: 1,
-      gR: 1,
+      rightHandPose: 1,
     });
     const womanInRed = stage.man({
       x: 1.55,
       z: -1.7,
       a: -75,
-      f: 1,
+      isFemale: 1,
       top: '#a8262c',
       skirt: 1,
       long: 1,
       hair: '#1c1310',
-      gR: 1,
+      rightHandPose: 1,
     });
     const beardedDrinker = stage.man({
       x: 2.75,
@@ -110,17 +110,17 @@ export const rubinScene = {
       top: '#e8e2d2',
       pants: '#33415c',
       beard: 1,
-      gR: 1,
+      rightHandPose: 1,
     });
     const redHairedWoman = stage.man({
       x: 4.05,
       z: -1.6,
       a: -80,
-      f: 1,
+      isFemale: 1,
       top: '#3d6b52',
       pants: '#17181c',
       hair: '#b5562a',
-      gR: 1,
+      rightHandPose: 1,
     });
     const glasses = [bluecoatDrinker, womanInRed, beardedDrinker, redHairedWoman].map((drinker, i) => {
       const glass = stage.bone();
@@ -129,7 +129,7 @@ export const rubinScene = {
           bone: glass,
         },
         (glassMesh) => {
-          glassMesh.cyl(
+          glassMesh.cylinder(
             0,
             -0.08,
             0,
@@ -159,7 +159,7 @@ export const rubinScene = {
       },
       (postMesh) => {
         const iron = linearColor('#1f2a26');
-        postMesh.cyl(
+        postMesh.cylinder(
           0,
           0,
           0,
@@ -175,7 +175,7 @@ export const rubinScene = {
           ],
           iron,
         );
-        postMesh.cyl(
+        postMesh.cylinder(
           0,
           4.18,
           0,
@@ -198,7 +198,7 @@ export const rubinScene = {
         bone: lampLight,
       },
       (lightMesh) =>
-        lightMesh.cyl(
+        lightMesh.cylinder(
           0,
           3.75,
           0,
@@ -219,8 +219,8 @@ export const rubinScene = {
       top: '#c9a24a',
       pants: '#3a3f4a',
       hair: '#5a3a20',
-      h: 1.8,
-      gR: 1,
+      height: 1.8,
+      rightHandPose: 1,
     });
     const wineGlass = stage.bone();
     stage.mesh(
@@ -228,7 +228,7 @@ export const rubinScene = {
         bone: wineGlass,
       },
       (wineMesh) => {
-        wineMesh.cyl(
+        wineMesh.cylinder(
           0,
           0,
           0,
@@ -243,7 +243,7 @@ export const rubinScene = {
           [0.8, 0.9, 0.95, 0.1],
           10,
         );
-        wineMesh.cyl(
+        wineMesh.cylinder(
           0,
           0.17,
           0,
@@ -275,7 +275,7 @@ export const rubinScene = {
       },
       top: '#5a5f8a',
       pants: '#22252b',
-      gR: 1,
+      rightHandPose: 1,
     });
     const beerGlass = stage.bone();
     stage.mesh(
@@ -283,7 +283,7 @@ export const rubinScene = {
         bone: beerGlass,
       },
       (beerMesh) => {
-        beerMesh.cyl(
+        beerMesh.cylinder(
           0,
           0,
           0,
@@ -298,7 +298,7 @@ export const rubinScene = {
           [0.8, 0.9, 0.95, 0.1],
           10,
         );
-        beerMesh.cyl(
+        beerMesh.cylinder(
           0,
           0.17,
           0,
@@ -346,10 +346,10 @@ export const rubinScene = {
             back,
             poseWithHands(
               {
-                aL: [14, 24, 0],
-                eL: 10,
+                leftArm: [14, 24, 0],
+                leftElbow: 10,
               },
-              handPoses.CUP,
+              handPoses.holdCup,
             ),
           );
         } else if (!hasArrived && walkAlongPath(drunk, drunkRoute, walked) === false) {
@@ -358,51 +358,51 @@ export const rubinScene = {
             0.8,
             poseWithHands(
               {
-                aL: [20, 40, 0],
-                eL: 10,
+                leftArm: [20, 40, 0],
+                leftElbow: 10,
               },
-              handPoses.CUP,
+              handPoses.holdCup,
             ),
           );
           drunk.pose({
             ...stride,
             roll: sway * 13,
-            tor: [8 + 6 * sway, 0, -sway * 10],
+            torso: [8 + 6 * sway, 0, -sway * 10],
           });
         } else {
           drunk.at(lampX - 0.55 + 0.2 * confiding, lampZ + 0.05, 90).pose(
             blendPoses(
               poseWithHands(
                 {
-                  tor: [8, 0, 0],
+                  torso: [8, 0, 0],
                   head: [-22, 0, 0],
                   roll: sway * 4,
                 },
                 {
-                  ...handPoses.CUP,
-                  g: [-0.16, 1.22 + 0.05 * Math.sin(elapsed * 2), 0.33],
+                  ...handPoses.holdCup,
+                  handPoint: [-0.16, 1.22 + 0.05 * Math.sin(elapsed * 2), 0.33],
                 },
                 mirrorHandPose({
-                  ...handPoses.SHOW,
-                  g: [-0.26, 1.26 + 0.05 * Math.sin(elapsed * 2.6), 0.4],
+                  ...handPoses.showHand,
+                  handPoint: [-0.26, 1.26 + 0.05 * Math.sin(elapsed * 2.6), 0.4],
                 }),
               ),
               poseWithHands(
                 {
-                  tor: [8, 0, 0],
+                  torso: [8, 0, 0],
                   head: [10, 60, 14],
                   roll: 0,
                 },
                 {
-                  ...handPoses.CUP,
-                  g: [-0.24, 1.24, 0.3],
+                  ...handPoses.holdCup,
+                  handPoint: [-0.24, 1.24, 0.3],
                 },
                 mirrorHandPose({
                   root: 1,
-                  g: [-0.03, 1.3, 0.5],
-                  f: [0.85, 0.1, -0.5],
-                  n: [-0.35, 0, -1],
-                  e: [-1, -0.4, 0.1],
+                  handPoint: [-0.03, 1.3, 0.5],
+                  fingerDirection: [0.85, 0.1, -0.5],
+                  palmNormal: [-0.35, 0, -1],
+                  elbowDirection: [-1, -0.4, 0.1],
                 }),
               ),
               confiding,
@@ -411,29 +411,29 @@ export const rubinScene = {
         }
         setBoneToHand(wineGlass, drunk, 'R', {
           y: -0.1,
-          s: 1.35,
+          scale: 1.35,
         });
         const unusedNod = elapsed > 12 && elapsed < 13.6;
         lampLight.set({
           x: lampX,
           z: lampZ,
-          s: elapsed > 8 && elapsed < 8.9 && Math.sin(elapsed * 30) > 0 ? 0.0001 : 1,
+          scale: elapsed > 8 && elapsed < 8.9 && Math.sin(elapsed * 30) > 0 ? 0.0001 : 1,
         });
         lampPost.set({
           x: lampX,
           z: lampZ,
-          rx: 0,
-          rz: 0,
+          pitch: 0,
+          roll: 0,
         });
         sleeper.pose({
           ...namedPoses.sit,
-          tor: [14 + 2 * Math.sin(elapsed * 1.4), 0, 8],
+          torso: [14 + 2 * Math.sin(elapsed * 1.4), 0, 8],
           head: [44 + 3 * Math.sin(elapsed * 1.4), 0, 20],
-          iR: restHandTarget,
+          rightGrip: restHandTarget,
         });
         setBoneToHand(beerGlass, sleeper, 'R', {
           y: -0.1,
-          s: 1.35,
+          scale: 1.35,
         });
         glasses.forEach(([glass, person], i) => {
           const sip = rampUpDown(elapsed % 7, 1.5 + i * 0.9, 2 + i * 0.9, 2.7 + i * 0.9, 3.2 + i * 0.9);
@@ -441,10 +441,10 @@ export const rubinScene = {
             ...namedPoses.relax,
             head: [lerp(4, -12, sip), Math.sin(elapsed * 0.8 + i * 2) * 12 * (1 - sip), 0],
           };
-          person.pose(blendPoses(poseWithHands(basePose, handPoses.CUP), poseWithHands(basePose, handPoses.SIP), sip));
+          person.pose(blendPoses(poseWithHands(basePose, handPoses.holdCup), poseWithHands(basePose, handPoses.sipCup), sip));
           setBoneToHand(glass, person, 'R', {
             y: -0.03,
-            s: 1.15,
+            scale: 1.15,
           });
         });
         listeningBubble.show(lampX - 0.5, 2.15, lampZ + 0.2, rampUpDown(elapsed, 6, 6.3, 9, 9.3));

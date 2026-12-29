@@ -17,14 +17,14 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const roofersScene = {
   id: 'roofers',
-  t: 'Экскурсия по крышам',
+  title: 'Экскурсия по крышам',
   words: ['руферы', 'крыша', 'крыши', 'экскурсия по крышам', 'конюшенная'],
   x: 621.8,
   y: -92,
   z: 25.1,
   roof: 1,
   yaw: 194.6,
-  cam: [0, 6.2, 0.1, -2, -3],
+  cameraView: [0, 6.2, 0.1, -2, -3],
   near: 40,
   note: 'Крыши Петербурга: вид лучший в городе, кровельщик и участковый против.',
   build(stage) {
@@ -35,8 +35,8 @@ export const roofersScene = {
       top: '#17181c',
       pants: '#22252b',
       hat: 'hood',
-      h: 1.8,
-      gL: 1,
+      height: 1.8,
+      leftHandPose: 1,
     });
     const flag = stage.bone();
     stage.mesh(
@@ -44,7 +44,7 @@ export const roofersScene = {
         bone: flag,
       },
       (flagMesh) => {
-        flagMesh.cyl(
+        flagMesh.cylinder(
           0,
           -0.5,
           0,
@@ -68,13 +68,13 @@ export const roofersScene = {
         x: 0,
         z: 0,
         y: 0,
-        f: female,
+        isFemale: female,
         top: color,
         pants: '#33363c',
         hat: i % 2 ? 'cap' : 'beanie',
         hatc: ['#f2ece0', '#22252e', '#22252e', '#f2b81e'][i],
         long: female,
-        h: 1.62 + 0.06 * i,
+        height: 1.62 + 0.06 * i,
       });
       stage.mesh(
         {
@@ -105,7 +105,7 @@ export const roofersScene = {
         x: 1.75,
         y: 1.27,
         z: -2.2,
-        s: 1.3,
+        scale: 1.3,
       },
       '#c8702a',
     );
@@ -115,7 +115,7 @@ export const roofersScene = {
         z: -3.6,
       },
       (antennaMesh) => {
-        antennaMesh.cyl(
+        antennaMesh.cylinder(
           0,
           -0.6,
           0,
@@ -154,55 +154,55 @@ export const roofersScene = {
     const ellipsisBubble = createThoughtSign(stage, '…', 1);
     const statuePoses = [
       {
-        aR: [165, 20, 0],
-        eR: 6,
-        aL: [10, 40, 0],
-        eL: 80,
+        rightArm: [165, 20, 0],
+        rightElbow: 6,
+        leftArm: [10, 40, 0],
+        leftElbow: 80,
         head: [-14, 30, 0],
-        lR: [-20, 6],
-        kR: 20,
-        tor: [-4, 14, 0],
+        rightLeg: [-20, 6],
+        rightKnee: 20,
+        torso: [-4, 14, 0],
       },
       {
-        aL: [88, 60, 0],
-        aR: [88, 60, 0],
-        eL: 4,
-        eR: 4,
+        leftArm: [88, 60, 0],
+        rightArm: [88, 60, 0],
+        leftElbow: 4,
+        rightElbow: 4,
         head: [-6, -40, 0],
-        lL: [30, 4],
-        kL: 40,
+        leftLeg: [30, 4],
+        leftKnee: 40,
       },
       {
-        aR: [60, -10, 0],
-        eR: 134,
-        aL: [50, -10, 0],
-        eL: 60,
-        tor: [34, 0, 0],
+        rightArm: [60, -10, 0],
+        rightElbow: 134,
+        leftArm: [50, -10, 0],
+        leftElbow: 60,
+        torso: [34, 0, 0],
         head: [14, 0, 0],
-        kL: 34,
-        kR: 34,
-        lL: [24, 4],
-        lR: [4, 4],
+        leftKnee: 34,
+        rightKnee: 34,
+        leftLeg: [24, 4],
+        rightLeg: [4, 4],
       },
       {
-        aL: [150, 10, 0],
-        eL: 70,
-        aR: [20, 30, 0],
-        eR: 100,
+        leftArm: [150, 10, 0],
+        leftElbow: 70,
+        rightArm: [20, 30, 0],
+        rightElbow: 100,
         head: [0, 60, 0],
-        tor: [0, -20, 8],
-        lL: [10, 10],
+        torso: [0, -20, 8],
+        leftLeg: [10, 10],
       },
       {
-        aR: [92, 4, 0],
-        eR: 2,
-        aL: [-20, 12, 0],
-        eL: 50,
+        rightArm: [92, 4, 0],
+        rightElbow: 2,
+        leftArm: [-20, 12, 0],
+        leftElbow: 50,
         head: [-10, 0, 0],
-        lL: [24, 4],
-        kL: 10,
-        lR: [-18, 4],
-        tor: [-2, 0, 0],
+        leftLeg: [24, 4],
+        leftKnee: 10,
+        rightLeg: [-18, 4],
+        torso: [-2, 0, 0],
       },
     ];
     const roofRoute = [
@@ -214,17 +214,17 @@ export const roofersScene = {
       [-1.6, 3.2],
     ];
     const crouchPose = {
-      tor: [36, 0, 0],
-      aL: [44, 22, 0],
-      aR: [6, 24, 0],
-      eL: 80,
-      eR: 46,
+      torso: [36, 0, 0],
+      leftArm: [44, 22, 0],
+      rightArm: [6, 24, 0],
+      leftElbow: 80,
+      rightElbow: 46,
     };
     const flagHandTarget = makeHandPose('L', [0.25, 1.18, 0.32], [0, 1, 0.15]);
     const guidePose = poseWithHands(
       {
         ...crouchPose,
-        aR: [14, 30, 0],
+        rightArm: [14, 30, 0],
       },
       null,
       flagHandTarget,
@@ -265,10 +265,10 @@ export const roofersScene = {
                 : {
                     ...basePose,
                     head: [-26, 0, 0],
-                    kL: 30,
-                    kR: 30,
-                    lL: [20, 4],
-                    lR: [10, 4],
+                    leftKnee: 30,
+                    rightKnee: 30,
+                    leftLeg: [20, 4],
+                    rightLeg: [10, 4],
                   },
             );
           }
@@ -284,8 +284,8 @@ export const roofersScene = {
                 y: head.y + 0.13 + 3 * (1 - pigeonArrive),
                 z: lerp(head.z - 5, head.z, pigeonArrive),
                 a: 40,
-                rz: pigeonArrive < 0.98 ? 24 * Math.sin(elapsed * 30) : 0,
-                s: 1.1,
+                roll: pigeonArrive < 0.98 ? 24 * Math.sin(elapsed * 30) : 0,
+                scale: 1.1,
               },
         );
         cat.set({}, isFrozen ? -30 : 20 + 20 * Math.sin(elapsed * 0.6), 20 * Math.sin(elapsed * 1.5), -14);

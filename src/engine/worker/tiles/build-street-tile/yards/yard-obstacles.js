@@ -30,10 +30,10 @@ export const signedDistance = (rings, x, y) => {
 export function collectBuildingBoxes({ tile, buildings, originX, originY }) {
   const boxes = [];
   for (const tileIndex of [tile, tile - 1, tile + 1, tile - TILE_COLUMNS, tile + TILE_COLUMNS]) {
-    const first = buildings.t0[tileIndex];
+    const first = buildings.firstInTile[tileIndex];
     if (!(first === undefined || first < 0)) {
-      for (let i = first; i < first + buildings.tn[tileIndex]; i++) {
-        if (buildings.mh[i] > 16) {
+      for (let i = first; i < first + buildings.countInTile[tileIndex]; i++) {
+        if (buildings.baseHeightQuarters[i] > 16) {
           continue;
         }
         const rings = buildingRings(i);
@@ -60,7 +60,7 @@ export function collectBuildingBoxes({ tile, buildings, originX, originY }) {
 /** занимает место под машину, если рядом нет домов, дорог, деревьев, воды и других машин */
 export function createCarSpotReserver({ tile, originX, originY, isAtEntrance, segments, ponds, boxes }) {
   const mappedTrees = (workerCityState.pointsByTile.get(tile) || []).filter((node) => node[0] == 0);
-  const passagePaths = (workerCityState.passagesByTileWorkerCity.get(tile) || []).map((passage) => passage.p);
+  const passagePaths = (workerCityState.passagesByTileWorkerCity.get(tile) || []).map((passage) => passage.path);
   const carGrid = new Map();
   return (x, y, dirX, dirY) => {
     if (
@@ -116,7 +116,7 @@ export function createCarSpotReserver({ tile, originX, originY, isAtEntrance, se
       }
     }
     for (const pond of ponds) {
-      const points = pond.p;
+      const points = pond.outline;
       let inside = false;
       for (let i = 0, j = points.length - 2; i < points.length; j = i, i += 2) {
         if (

@@ -34,12 +34,12 @@ export function createClothMesh(parts, addMesh) {
   const setSheetArt = (sheet, artKey, isMirrored) => {
     const [x, y, w, h] = clothAtlasRects[artKey];
     const uvAttribute = geometry.attributes.aT;
-    for (let j = 0; j < sheet.ny; j++) {
-      for (let i = 0; i < sheet.nx; i++) {
+    for (let j = 0; j < sheet.rows; j++) {
+      for (let i = 0; i < sheet.columns; i++) {
         uvAttribute.setXY(
-          sheet.v0 + j * sheet.nx + i,
-          (x + 1 + (w - 2) * (isMirrored ? 1 - i / (sheet.nx - 1) : i / (sheet.nx - 1))) / 1024,
-          (y + 1 + ((h - 2) * j) / (sheet.ny - 1)) / 512,
+          sheet.firstVertex + j * sheet.columns + i,
+          (x + 1 + (w - 2) * (isMirrored ? 1 - i / (sheet.columns - 1) : i / (sheet.columns - 1))) / 1024,
+          (y + 1 + ((h - 2) * j) / (sheet.rows - 1)) / 512,
         );
       }
     }
@@ -88,13 +88,15 @@ export function createClothMesh(parts, addMesh) {
     maxVertex = 0;
     const appendRange = (part) => {
       if (part.on) {
-        minVertex = Math.min(minVertex, part.v0);
+        minVertex = Math.min(minVertex, part.firstVertex);
         maxVertex = Math.max(
           maxVertex,
-          part.v1 || (part.v1 = allIndices.subarray(part.i0, part.i1).reduce((maxIndex, index) => Math.max(maxIndex, index), 0) + 1),
+          part.endVertex ||
+            (part.endVertex =
+              allIndices.subarray(part.firstIndex, part.endIndex).reduce((maxIndex, index) => Math.max(maxIndex, index), 0) + 1),
         );
-        drawIndices.set(allIndices.subarray(part.i0, part.i1), written);
-        written += part.i1 - part.i0;
+        drawIndices.set(allIndices.subarray(part.firstIndex, part.endIndex), written);
+        written += part.endIndex - part.firstIndex;
       }
     };
     sheets.forEach(appendRange);

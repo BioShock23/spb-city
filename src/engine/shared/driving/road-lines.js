@@ -3,7 +3,7 @@
 export function roadLines() {
   function sections(road, track, junction, crossings) {
     const {distances:s, length} = track;
-    const {p, rules} = road;
+    const {points: p, rules} = road;
     const gaps = [];
     for (let i=0; i<s.length; i++) {
       const x=p[2*i], y=p[2*i+1];
@@ -71,7 +71,7 @@ export function roadLines() {
   // Offset each endpoint along the shared normal at a bend. Adjacent
   // segments meet exactly. Bound the join at a hairpin.
   function edge(road, track, i, offset) {
-    const {p,z}=road, s=track.distances;
+    const {points: p,z}=road, s=track.distances;
     const dir = k => {
       const n=s[k+1]-s[k] || 1;
       return [(p[2*k+2]-p[2*k])/n,(p[2*k+3]-p[2*k+1])/n];
@@ -106,7 +106,7 @@ export function roadLines() {
             if (shared) {
               const delta=off+shared.at(pos);
               for (let k=0;k<2;k++) {
-                const j=2*i+k, axis=road.p[j-2]+(road.p[j]-road.p[j-2])*t;
+                const j=2*i+k, axis=road.points[j-2]+(road.points[j]-road.points[j-2])*t;
                 point[k]=axis+(point[k]-axis)*delta;
               }
             }
@@ -122,7 +122,7 @@ export function roadLines() {
           // Subdivide the original segment first, then intersect each
           // fixed interval with the open run in this tile.
           const base=s[i-1], length=s[i]-base;
-          const step=length/Math.ceil(length/(road.br ? 2.2 : 16));
+          const step=length/Math.ceil(length/(road.isBridge ? 2.2 : 16));
           for (let j=Math.floor((a-base)/step);base+j*step<b;j++) {
             const u=Math.max(a,base+j*step), v=Math.min(b,base+(j+1)*step);
             if (v-u>.001) quad(u,v);
@@ -159,7 +159,7 @@ export function roadLines() {
     for (const [lo,hi,leftGap,rightGap] of runs) {
       // Avoid isolated paint chips between overlapping intersection setbacks.
       // Apply this only to inferred approaches, never explicit change masks.
-      if (hi-lo<5 && (lines.approach || lines.center==='approach') && !lines.f && !lines.b) continue;
+      if (hi-lo<5 && (lines.approach || lines.center==='approach') && !lines.frameWidth && !lines.b) continue;
       if (lines.center === 'double') {
         stripe(center-.17,lo,hi,false,.08);
         stripe(center+.17,lo,hi,false,.08);
@@ -174,7 +174,7 @@ export function roadLines() {
 
       // Move only the shader's ordinary separators into the clipped pass.
       // The centre and explicit change tags already own their boundaries.
-      if (road.clipDashes && !lines.approach && !lines.f && !lines.b) {
+      if (road.clipDashes && !lines.approach && !lines.frameWidth && !lines.b) {
         for (let k=1;k<forward+backward;k++)
           if (k!==forward) stripe(k*pitch-road.w/2,lo,hi,true,.075,'lane');
       }
@@ -198,9 +198,9 @@ export function roadLines() {
       }
 
       // With an asymmetric ban, put the solid stripe on the restricted side.
-      if (!lines.f && !lines.b) continue;
+      if (!lines.frameWidth && !lines.b) continue;
       for (const d of [1,-1]) {
-        const flags=d>0 ? lines.f : lines.b;
+        const flags=d>0 ? lines.frameWidth : lines.b;
         const n=d>0 ? forward : backward;
         for (let i=0; i<n-1; i++) {
           const offset=d*((i+1)*pitch-road.w/2), mask=flags?.[i] || 0;

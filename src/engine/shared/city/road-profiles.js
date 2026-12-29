@@ -26,7 +26,7 @@ export function applyRoadProfiles(city) {
   if (globalThis.NOCLEAR) {
     return;
   }
-  const buildings = city.B;
+  const buildings = city.buildings;
   let cursor = 0;
   let roadIndex = 0;
   const readUnsigned = () => {
@@ -46,14 +46,14 @@ export function applyRoadProfiles(city) {
     return raw & 1 ? -(raw + 1) / 2 : raw / 2;
   };
   for (; cursor < packedRoadProfiles.length;) {
-    const road = city.R[(roadIndex += readUnsigned())];
+    const road = city.roads[(roadIndex += readUnsigned())];
     const keys = [];
     for (let remaining = readUnsigned(), station = 0, height = 0; remaining--;) {
       station += readUnsigned();
       height += readSigned();
       keys.push([station, height]);
     }
-    const points = road.p;
+    const points = road.points;
     const count = points.length / 2;
     const densePoints = [];
     const heights = [];
@@ -96,21 +96,21 @@ export function applyRoadProfiles(city) {
       }
       walked += segmentLength;
     }
-    road.p = new Float32Array(densePoints);
+    road.points = new Float32Array(densePoints);
     road.z = new Float32Array(heights);
-    if (road.br) {
-      road.hi = Math.max(road.hi || 0, peak);
+    if (road.isBridge) {
+      road.peakHeight = Math.max(road.peakHeight || 0, peak);
     }
   }
   for (let i = 0; i < buildingHeightFixes.length; i += 3) {
-    buildings.mh[buildingHeightFixes[i]] = buildingHeightFixes[i + 1];
-    buildings.h[buildingHeightFixes[i]] = buildingHeightFixes[i + 2];
+    buildings.baseHeightQuarters[buildingHeightFixes[i]] = buildingHeightFixes[i + 1];
+    buildings.heightQuarters[buildingHeightFixes[i]] = buildingHeightFixes[i + 2];
   }
   for (const buildingId of [85191, 86735, 86736]) {
-    buildings.h[buildingId] = 12;
+    buildings.heightQuarters[buildingId] = 12;
   }
   for (const roadId of hiddenRoadIds) {
-    city.R[roadId].own = 1;
+    city.roads[roadId].own = 1;
   }
   for (const [isBridge, width, ...coords] of extraLinkRoads) {
     const points = [];
@@ -119,18 +119,18 @@ export function applyRoadProfiles(city) {
       points.push(coords[i], coords[i + 1]);
       heights.push(coords[i + 2]);
     }
-    city.R.push({
-      c: 5,
-      tr: 0.05,
-      br: !!isBridge,
-      ow: false,
-      wat: false,
+    city.roads.push({
+      roadClass: 5,
+      trackLift: 0.05,
+      isBridge: !!isBridge,
+      isOneWay: false,
+      isOverWater: false,
       w: width,
-      L: 0,
-      nm: 0,
-      p: new Float32Array(points),
+      laneCount: 0,
+      nameIndex: 0,
+      points: new Float32Array(points),
       z: new Float32Array(heights),
-      i: city.R.length,
+      index: city.roads.length,
     });
   }
 }

@@ -24,7 +24,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 /** сценка «Метро Кудрово из песка»: поезд в песочнице */
 export const sandboxMetroGag = {
   id: 'pesok',
-  t: 'Метро «Кудрово» из песка',
+  title: 'Метро «Кудрово» из песка',
   words: 'песочница метро кудрово дети стройка поезд',
   x: 10625,
   y: -3331,
@@ -33,7 +33,7 @@ export const sandboxMetroGag = {
   clear: 11,
   near: 45,
   r: 30,
-  cam: [0, 8.8, 0, -0.2, 6],
+  cameraView: [0, 8.8, 0, -0.2, 6],
   note: 'Сдали к обеду. Адаптировано под взрослых: колени можно подобрать',
   build(stage) {
     const sand = linearColor('#d9b878');
@@ -132,7 +132,7 @@ export const sandboxMetroGag = {
       },
       3.3,
       0.6,
-      stage.tex(520, 94, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(520, 94, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#e8e6e0';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#2f6fb5';
@@ -239,12 +239,12 @@ export const sandboxMetroGag = {
     const makeKid = (look) =>
       stage.man({
         lite: 1,
-        h: 1.18,
+        height: 1.18,
         ...look,
       });
     const builderKid = makeKid({
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       x: -1.75,
       z: 1.9,
       a: -20,
@@ -255,16 +255,16 @@ export const sandboxMetroGag = {
       solid: false,
     });
     const flagGirl = makeKid({
-      gR: 1,
+      rightHandPose: 1,
       x: 1.75,
       z: 2,
       a: -20,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#e0508a',
       pants: '#4a3a6a',
       hair: '#c4562a',
-      h: 1.12,
+      height: 1.12,
     });
     const diggerKid = makeKid({
       x: 3.55,
@@ -272,7 +272,7 @@ export const sandboxMetroGag = {
       a: -120,
       top: '#3aa0c8',
       pants: '#5a4a3a',
-      h: 1.05,
+      height: 1.05,
       solid: false,
     });
     for (const kid of [builderKid, diggerKid]) {
@@ -295,7 +295,7 @@ export const sandboxMetroGag = {
       );
     }
     const shovel = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.1,
         0,
@@ -309,7 +309,7 @@ export const sandboxMetroGag = {
       painter.box(0, -0.38, 0.02, 0.2, 0.28, 0.03, linearColor('#d8301f', 0.1));
     });
     const greenFlag = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.1,
         0,
@@ -334,12 +334,12 @@ export const sandboxMetroGag = {
       pants: '#23262e',
       hair: '#8a8a8a',
       fat: 0.6,
-      h: 1.78,
+      height: 1.78,
       solid: false,
     });
     const grannyPassenger = stage.man({
-      f: 1,
-      h: 1.6,
+      isFemale: 1,
+      height: 1.6,
       top: '#7a4fb0',
       hair: '#e6e4de',
       pants: '#4a3a4a',
@@ -350,7 +350,7 @@ export const sandboxMetroGag = {
       pants: '#33415c',
       hair: '#3a2a1e',
       beard: 1,
-      h: 1.82,
+      height: 1.82,
       solid: false,
     });
     const onlookers = [
@@ -363,10 +363,10 @@ export const sandboxMetroGag = {
         z,
         a: 90,
         top: topColor,
-        f: isFemale,
+        isFemale,
         lite: 1,
         phone: i == 1 ? 0 : 1,
-        h: isFemale ? 1.65 : 1.78,
+        height: isFemale ? 1.65 : 1.78,
         coat: i == 1 ? 1 : 0,
       }),
     );
@@ -415,17 +415,17 @@ export const sandboxMetroGag = {
       2.5,
     );
     const kneeGrip = {
-      g: [-0.27, 1.17, 0.36],
-      f: [0.25, -0.35, 1],
-      n: [0.1, -1, -0.3],
-      e: [-1, 0.1, -0.4],
+      handPoint: [-0.27, 1.17, 0.36],
+      fingerDirection: [0.25, -0.35, 1],
+      palmNormal: [0.1, -1, -0.3],
+      elbowDirection: [-1, 0.1, -0.4],
     };
     const makeShovelPose = (lift) => {
       const shaftDirection = [0.17, 0.8, -0.57];
       const gripPoint = [-0.14, 0.94 + 0.13 * lift, 0.4 + 0.05 * lift];
       return {
-        iR: handPoses.grip(0, gripPoint, shaftDirection, [0.95, 0, 0.3], [-1, -0.3, -0.2]),
-        iL: handPoses.grip(
+        rightGrip: handPoses.grip(0, gripPoint, shaftDirection, [0.95, 0, 0.3], [-1, -0.3, -0.2]),
+        leftGrip: handPoses.grip(
           1,
           gripPoint.map((coordinate, i) => coordinate + shaftDirection[i] * 0.36),
           shaftDirection,
@@ -437,11 +437,11 @@ export const sandboxMetroGag = {
     const ridePose = {
       ...namedPoses.sit,
       free: 1,
-      lL: [112, 20],
-      lR: [112, 20],
-      kL: 124,
-      kR: 124,
-      tor: [10, 0, 0],
+      leftLeg: [112, 20],
+      rightLeg: [112, 20],
+      leftKnee: 124,
+      rightKnee: 124,
+      torso: [10, 0, 0],
       ...bothHands(kneeGrip),
     };
     return {
@@ -472,7 +472,7 @@ export const sandboxMetroGag = {
         const isRiding = clock > 8.6 && clock < 29.4;
         const wavingPose = {
           ...ridePose,
-          iR: makeWaveGrip(Math.sin(clock * 9)),
+          rightGrip: makeWaveGrip(Math.sin(clock * 9)),
         };
         const movePassenger = (passenger, carIndex, queueX, order) => {
           if (isRiding || (clock > 8.2 - 0.3 * order && clock <= 8.6)) {
@@ -522,15 +522,15 @@ export const sandboxMetroGag = {
           clock < 2.4 || clock > 9
             ? {
                 ...relaxPose,
-                tor: [26, 0, 0],
+                torso: [26, 0, 0],
                 ...makeShovelPose(digStroke),
-                kL: 14,
-                kR: 14,
+                leftKnee: 14,
+                rightKnee: 14,
               }
             : {
                 ...relaxPose,
-                aR: [lerp(4, 160, getShowWindow(clock, 2.8, 8.4)), 14, 0],
-                eR: 14 + 16 * Math.sin(clock * 9),
+                rightArm: [lerp(4, 160, getShowWindow(clock, 2.8, 8.4)), 14, 0],
+                rightElbow: 14 + 16 * Math.sin(clock * 9),
                 head: [-10, 0, 0],
               },
         );
@@ -557,23 +557,23 @@ export const sandboxMetroGag = {
           ...relaxPose,
           ...(isFlagWaving
             ? {
-                aR: [160, 14, 0],
-                eR: 16 * Math.sin(clock * 10) + 18,
+                rightArm: [160, 14, 0],
+                rightElbow: 16 * Math.sin(clock * 10) + 18,
               }
             : {
-                iR: handPoses.grip(0, [-0.26, 1.18, 0.3], [0, 1, 0.1], [1, 0, 0.1]),
+                rightGrip: handPoses.grip(0, [-0.26, 1.18, 0.3], [0, 1, 0.1], [1, 0, 0.1]),
               }),
-          iL: mirrorGrip(handPoses.HIP),
+          leftGrip: mirrorGrip(handPoses.handOnHip),
           head: [-10, 0, 0],
         });
         const rightHand2 = flagGirl.hand('R');
         placeBone(greenFlag, rightHand2.x, rightHand2.y, rightHand2.z, flagGirl.a, isFlagWaving ? 0 : 30, 8 * Math.sin(clock * 8));
         diggerKid.at(3.55, -2.1, -120).pose({
           ...namedPoses.squat,
-          aR: [50 + 26 * Math.sin(clock * 5), 0, 0],
-          eR: 30,
-          aL: [50 - 26 * Math.sin(clock * 5), 0, 0],
-          eL: 30,
+          rightArm: [50 + 26 * Math.sin(clock * 5), 0, 0],
+          rightElbow: 30,
+          leftArm: [50 - 26 * Math.sin(clock * 5), 0, 0],
+          leftElbow: 30,
         });
         onlookers.forEach((onlooker, i) =>
           onlooker.pose({

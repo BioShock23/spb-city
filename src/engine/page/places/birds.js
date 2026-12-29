@@ -34,13 +34,13 @@ const buildBirdBody = (builder, isGull) => {
     [0.04, 0, -0.23],
     [-0.04, 0, -0.23],
   ].map((point) =>
-    builder.v(
+    builder.addVertex(
       point.map((coord) => coord * size),
       [0, 1, 0],
       isGull ? bodyColor : tailColor,
     ),
   );
-  builder.i.push(tailQuad[0], tailQuad[1], tailQuad[2], tailQuad[0], tailQuad[2], tailQuad[3]);
+  builder.indices.push(tailQuad[0], tailQuad[1], tailQuad[2], tailQuad[0], tailQuad[2], tailQuad[3]);
   for (const side of [-1, 1]) {
     builder.box(side * 0.018 * size, -0.085 * size, 0, 0.006, 0.05 * size, 0.006, [0.55, 0.12, 0.09, 0]);
   }
@@ -51,7 +51,7 @@ const buildBirdWing = (builder, side, isGull) => {
   const wingColor = isGull ? [0.4, 0.42, 0.46, 0] : [0.3, 0.32, 0.35, 0];
   const tipColor = isGull ? [0.04, 0.04, 0.045, 0] : [0.07, 0.075, 0.085, 0];
   const size = isGull ? 1.6 : 1;
-  const addQuad = (points, color) => points.map(([x, z, y]) => builder.v([side * x * size, y, z * size], [0, 1, 0], color));
+  const addQuad = (points, color) => points.map(([x, z, y]) => builder.addVertex([side * x * size, y, z * size], [0, 1, 0], color));
   const innerQuad = addQuad(
     [
       [0, 0.055, 0],
@@ -71,7 +71,7 @@ const buildBirdWing = (builder, side, isGull) => {
     tipColor,
   );
   for (const quad of [innerQuad, outerQuad]) {
-    builder.i.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
+    builder.indices.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
   }
 };
 
@@ -80,7 +80,7 @@ const findMovingCarNear = (cars, x, y) => {
     const car = cars[i];
     const dx = x - car.x;
     const dy = y - car.y;
-    if (car.v > 2 && dx * dx + dy * dy < 30) {
+    if (car.speed > 2 && dx * dx + dy * dy < 30) {
       return car;
     }
   }
@@ -103,22 +103,22 @@ export const buildBirdProtos = (makeProto, isLite) => {
 
 /** стаи голубей и чаек: посадка, испуг, полёт, крылья */
 export function createBirdFlocks({
-  pl: player,
-  C: city,
-  TILE: tileSize,
+  player,
+  city,
+  tileSize,
   tileOf,
   tiles,
   cars,
   still: unusedStill,
-  cur: getConditions,
-  wl: getWaterLevel,
-  lq: getQuality,
+  getConditions,
+  waterLevel: getWaterLevel,
+  qualityLevel: getQuality,
   ground: groundAt,
   water: isWater,
   onRoad: isOnRoad,
-  inB: isInBuilding,
-  SN: sound,
-  fx: unusedFx,
+  isInsideBuilding: isInBuilding,
+  citySound: sound,
+  particles: unusedFx,
   bone: setBone,
   hide: hideBone,
   bods: bodies,
@@ -130,10 +130,10 @@ export function createBirdFlocks({
   for (const setIndex of [0, 1]) {
     for (let i = 0; i < pigeonCounts[setIndex] + gullCounts[setIndex]; i++) {
       birds.push({
-        i: firstSlots[setIndex] + i * 3,
+        firstBone: firstSlots[setIndex] + i * 3,
         lite: !setIndex,
         g: i >= pigeonCounts[setIndex],
-        st: 0,
+        isFlying: 0,
         x: -0,
         y: -0,
         z: -0,
@@ -141,24 +141,24 @@ export function createBirdFlocks({
         vy: -0,
         vz: -0,
         a: -0,
-        t: -0,
-        del: -0,
-        fp: Math.random() * 6,
-        wg: -0,
-        rl: -0,
-        pt: -0,
-        tx: -0,
-        ty: -0,
-        tz: -0,
-        hd: -0,
-        k: Math.random(),
+        flightTime: -0,
+        takeoffDelay: -0,
+        flapPhase: Math.random() * 6,
+        wingOpen: -0,
+        roll: -0,
+        pitch: -0,
+        targetX: -0,
+        targetY: -0,
+        targetZ: -0,
+        targetHeading: -0,
+        seed: Math.random(),
         on: false,
         go: 0,
-        sx: -0,
-        sy: -0,
-        ck: -0,
-        cw: -0,
-        am: undefined,
+        awayX: -0,
+        awayZ: -0,
+        carCheckTimer: -0,
+        wallCheckTimer: -0,
+        flapStrength: undefined,
       });
     }
   }
@@ -167,21 +167,21 @@ export function createBirdFlocks({
     x: -0,
     y: -0,
     on: false,
-    t: -0,
-    cor: null,
+    spawnTimer: -0,
+    ledge: null,
     perch: 0,
-    u0: -0,
-    sn: -0,
+    ledgeOffset: -0,
+    nextSoundAt: -0,
     fly: -0,
-    cx: -0,
-    cy: -0,
+    orbitX: -0,
+    orbitY: -0,
     dir: 1,
-    dst: 0,
+    hasDestination: 0,
     rest: -0,
   }));
   let clock = 0;
   const findLedge = (x, y, maxDistance) => {
-    const buildings = city.B;
+    const buildings = city.buildings;
     let bestLedge = null;
     let bestScore = 1000000000;
     for (let j = -1; j < 2; j++) {
@@ -192,26 +192,26 @@ export function createBirdFlocks({
         if ((i || j) && tileKey == tileOf(x, y)) {
           continue;
         }
-        const firstBuilding = buildings.t0[tileKey];
+        const firstBuilding = buildings.firstInTile[tileKey];
         if (firstBuilding >= 0) {
-          for (let b = firstBuilding; b < firstBuilding + buildings.tn[tileKey]; b++) {
-            const height = buildings.h[b] / 4;
-            if (buildings.mh[b] > 1 || height < 5 || height > 27 || buildings.fl[b] & 1) {
+          for (let b = firstBuilding; b < firstBuilding + buildings.countInTile[tileKey]; b++) {
+            const height = buildings.heightQuarters[b] / 4;
+            if (buildings.baseHeightQuarters[b] > 1 || height < 5 || height > 27 || buildings.flags[b] & 1) {
               continue;
             }
-            const ringStart = buildings.ring[buildings.r0[b]];
-            const ringEnd = buildings.ring[buildings.r0[b] + 1];
-            if (!(Math.abs(buildings.px[ringStart] - x) > 90 || Math.abs(buildings.py[ringStart] - y) > 90)) {
+            const ringStart = buildings.ring[buildings.firstRing[b]];
+            const ringEnd = buildings.ring[buildings.firstRing[b] + 1];
+            if (!(Math.abs(buildings.pointX[ringStart] - x) > 90 || Math.abs(buildings.pointY[ringStart] - y) > 90)) {
               for (let k = ringStart; k < ringEnd; k++) {
                 const nextK = k + 1 < ringEnd ? k + 1 : ringStart;
-                const dx = buildings.px[nextK] - buildings.px[k];
-                const dy = buildings.py[nextK] - buildings.py[k];
+                const dx = buildings.pointX[nextK] - buildings.pointX[k];
+                const dy = buildings.pointY[nextK] - buildings.pointY[k];
                 const edgeLength = Math.sqrt(dx * dx + dy * dy);
                 if (edgeLength < 11) {
                   continue;
                 }
-                const midX = buildings.px[k] + dx / 2;
-                const midY = buildings.py[k] + dy / 2;
+                const midX = buildings.pointX[k] + dx / 2;
+                const midY = buildings.pointY[k] + dy / 2;
                 const distance = Math.sqrt((midX - x) ** 2 + (midY - y) ** 2);
                 const normalX = dy / edgeLength;
                 const normalY = -dx / edgeLength;
@@ -222,8 +222,8 @@ export function createBirdFlocks({
                 if (score < bestScore && !isInBuilding(midX + normalX * 1.2, midY + normalY * 1.2)) {
                   bestScore = score;
                   bestLedge = [
-                    buildings.px[k] + (dx / edgeLength) * 0.8,
-                    buildings.py[k] + (dy / edgeLength) * 0.8,
+                    buildings.pointX[k] + (dx / edgeLength) * 0.8,
+                    buildings.pointY[k] + (dy / edgeLength) * 0.8,
                     dx / edgeLength,
                     dy / edgeLength,
                     edgeLength - 1.6,
@@ -250,7 +250,7 @@ export function createBirdFlocks({
       const y = player.y + Math.cos(heading) * distance;
       if (flock.g) {
         const tile = tiles.get(tileOf(x, y));
-        const parapets = tile && tile.par;
+        const parapets = tile && tile.parapets;
         if (!parapets || !parapets.length) {
           return false;
         }
@@ -282,8 +282,8 @@ export function createBirdFlocks({
         const halfSpread = Math.min(segmentLength, 8) / 2;
         flock.x = parapets[bestSegment] + (dx / segmentLength) * along;
         flock.y = parapets[bestSegment + 1] + (dy / segmentLength) * along;
-        flock.u0 = clamp(along - halfSpread, 0, segmentLength - 2 * halfSpread);
-        flock.cor = [
+        flock.ledgeOffset = clamp(along - halfSpread, 0, segmentLength - 2 * halfSpread);
+        flock.ledge = [
           parapets[bestSegment] - (parapets[bestSegment + 6] * parapets[bestSegment + 4]) / 2,
           parapets[bestSegment + 1] - (parapets[bestSegment + 7] * parapets[bestSegment + 4]) / 2,
           dx / segmentLength,
@@ -312,68 +312,68 @@ export function createBirdFlocks({
   };
   const settleBird = (bird, flock, index, count) => {
     bird.on = true;
-    bird.st = 0;
+    bird.isFlying = 0;
     bird.vx = bird.vy = bird.vz = 0;
-    bird.rl = 0;
-    bird.pt = 0;
-    bird.wg = 0;
+    bird.roll = 0;
+    bird.pitch = 0;
+    bird.wingOpen = 0;
     if (flock.g || flock.perch) {
-      const ledge = flock.cor;
+      const ledge = flock.ledge;
       const along =
-        ((index + 0.5 + (bird.k - 0.5) * 0.6) / count) * Math.min(ledge[4], flock.g ? 8 : count * 0.75) +
-        (flock.g ? flock.u0 : Math.max(0, ledge[4] - count * 0.75) * 0.4);
+        ((index + 0.5 + (bird.seed - 0.5) * 0.6) / count) * Math.min(ledge[4], flock.g ? 8 : count * 0.75) +
+        (flock.g ? flock.ledgeOffset : Math.max(0, ledge[4] - count * 0.75) * 0.4);
       bird.x = ledge[0] + ledge[2] * along;
       bird.z = ledge[1] + ledge[3] * along;
       bird.y = ledge[5];
-      bird.a = Math.atan2(ledge[6], ledge[7]) + (bird.k - 0.5);
+      bird.a = Math.atan2(ledge[6], ledge[7]) + (bird.seed - 0.5);
     } else {
-      const angle = (bird.k * 37) % 6.283;
-      const radius = 0.4 + Math.sqrt(bird.k) * 2.6;
+      const angle = (bird.seed * 37) % 6.283;
+      const radius = 0.4 + Math.sqrt(bird.seed) * 2.6;
       bird.x = flock.x + Math.sin(angle) * radius;
       bird.z = flock.y + Math.cos(angle) * radius;
       bird.y = groundAt(bird.x, bird.z, 1) ?? 0.15;
-      bird.a = (bird.k * 91) % 6.283;
+      bird.a = (bird.seed * 91) % 6.283;
     }
   };
   const startleBird = (bird, unusedFlock, awayX, awayZ, delay) => {
-    if (!bird.st) {
-      bird.st = 1;
-      bird.del = delay;
-      bird.t = 0;
-      bird.sx = awayX;
-      bird.sy = awayZ;
+    if (!bird.isFlying) {
+      bird.isFlying = 1;
+      bird.takeoffDelay = delay;
+      bird.flightTime = 0;
+      bird.awayX = awayX;
+      bird.awayZ = awayZ;
     }
   };
   return {
-    L: birds,
-    FL: flocks,
+    birds,
+    flocks,
     step(dt) {
       clock += dt;
       const isRich = getQuality() > 0;
       const isDay = getConditions().night < 0.7;
-      const isActive = player.y3 < 40 && getMode() != 'sub';
+      const isActive = player.eyeHeight < 40 && getMode() != 'sub';
       for (const flock of flocks) {
-        flock.t -= dt;
+        flock.spawnTimer -= dt;
         const distance = vectorLength(flock.x - player.x, flock.y - player.y);
         if (flock.on && (distance > 95 || (flock.g && getConditions().win > 0.5) || !isActive)) {
           flock.on = false;
           for (const bird of birds) {
             if (bird.g == flock.g) {
               bird.on = false;
-              hideBone(bird.i);
-              hideBone(bird.i + 1);
-              hideBone(bird.i + 2);
+              hideBone(bird.firstBone);
+              hideBone(bird.firstBone + 1);
+              hideBone(bird.firstBone + 2);
             }
           }
         }
         if (!flock.on) {
           if (
-            flock.t < 0 &&
+            flock.spawnTimer < 0 &&
             isActive &&
             isDay &&
             getWaterLevel() < -1 &&
             !(flock.g && getConditions().win > 0.5) &&
-            ((flock.t = 1.2), (flock.perch = 0), placeFlock(flock, 16, 44))
+            ((flock.spawnTimer = 1.2), (flock.perch = 0), placeFlock(flock, 16, 44))
           ) {
             flock.on = true;
             let index = 0;
@@ -383,7 +383,7 @@ export function createBirdFlocks({
                 settleBird(bird, flock, index++, count);
               }
             }
-            flock.t = 6;
+            flock.spawnTimer = 6;
           }
           if (!flock.on) {
             continue;
@@ -391,18 +391,18 @@ export function createBirdFlocks({
         }
         let flyingCount = 0;
         let totalCount = 0;
-        const playerSpeed = Math.sqrt((player.vx || 0) ** 2 + (player.vy_ || 0) ** 2);
+        const playerSpeed = Math.sqrt((player.velocityX || 0) ** 2 + (player.velocityY || 0) ** 2);
         for (const bird of birds) {
           if (!(bird.g != flock.g || !bird.on)) {
             totalCount++;
-            if (bird.st) {
+            if (bird.isFlying) {
               flyingCount++;
             }
           }
         }
         const scareRadius = 1.7 + playerSpeed * 0.62 + (flock.g ? 1.2 : 0);
         for (const bird of birds) {
-          if (bird.g != flock.g || !bird.on || bird.st) {
+          if (bird.g != flock.g || !bird.on || bird.isFlying) {
             continue;
           }
           let isScared = 0;
@@ -410,7 +410,7 @@ export function createBirdFlocks({
           let awayZ = 0;
           const dx = bird.x - player.x;
           const dz = bird.z - player.y;
-          if (Math.abs(bird.y - player.y3 + 1.7) < 4 && dx * dx + dz * dz < scareRadius * scareRadius) {
+          if (Math.abs(bird.y - player.eyeHeight + 1.7) < 4 && dx * dx + dz * dz < scareRadius * scareRadius) {
             isScared = 1;
             awayX = dx;
             awayZ = dz;
@@ -428,8 +428,8 @@ export function createBirdFlocks({
               }
             }
           }
-          if (!isScared && (bird.ck = (bird.ck || 0) - dt) < 0) {
-            bird.ck = 0.2;
+          if (!isScared && (bird.carCheckTimer = (bird.carCheckTimer || 0) - dt) < 0) {
+            bird.carCheckTimer = 0.2;
             const car = findMovingCarNear(cars, bird.x, bird.z);
             if (car) {
               isScared = 1;
@@ -440,37 +440,37 @@ export function createBirdFlocks({
           if (isScared) {
             let startledCount = 0;
             for (const other of birds) {
-              if (other.g == flock.g && other.on && !other.st) {
+              if (other.g == flock.g && other.on && !other.isFlying) {
                 const dx = other.x - bird.x;
                 const dz = other.z - bird.z;
                 const distance = Math.sqrt(dx * dx + dz * dz);
                 if (distance < 4.5 || flyingCount > totalCount * 0.4) {
-                  startleBird(other, flock, awayX, awayZ, distance * 0.07 + other.k * 0.12);
+                  startleBird(other, flock, awayX, awayZ, distance * 0.07 + other.seed * 0.12);
                   startledCount++;
                 }
               }
             }
-            if (startledCount > 2 && !(flock.sn > clock)) {
-              flock.sn = clock + 1.2;
+            if (startledCount > 2 && !(flock.nextSoundAt > clock)) {
+              flock.nextSoundAt = clock + 1.2;
               if (sound.hit) {
                 sound.hit('wing', Math.min(1, startledCount / 9) / (1 + (dx * dx + dz * dz) / 160), panAt(bird.x, bird.z));
               }
             }
             flock.fly = 5 + Math.random() * 4;
-            flock.cx = flock.x;
-            flock.cy = flock.y;
+            flock.orbitX = flock.x;
+            flock.orbitY = flock.y;
             flock.dir = Math.random() < 0.5 ? -1 : 1;
-            flock.dst = 0;
+            flock.hasDestination = 0;
           }
         }
-        if (flyingCount && (flock.fly -= dt) < 0 && !flock.dst) {
-          flock.dst = 1;
+        if (flyingCount && (flock.fly -= dt) < 0 && !flock.hasDestination) {
+          flock.hasDestination = 1;
           if (flock.g) {
             placeFlock(flock, 18, 60);
           } else {
             const ledge = (flock.perch ? 0 : Math.random() < 0.65) && findLedge(flock.x, flock.y, 60);
             if (ledge) {
-              flock.cor = ledge;
+              flock.ledge = ledge;
               flock.perch = 1;
             } else {
               const oldX = flock.x;
@@ -492,35 +492,35 @@ export function createBirdFlocks({
               const vx = bird.vx;
               const vy = bird.vy;
               const vz = bird.vz;
-              const state = bird.st;
+              const state = bird.isFlying;
               settleBird(bird, flock, index++, count);
-              bird.tx = bird.x;
-              bird.tz = bird.z;
-              bird.ty = bird.y;
-              bird.hd = bird.a;
+              bird.targetX = bird.x;
+              bird.targetZ = bird.z;
+              bird.targetY = bird.y;
+              bird.targetHeading = bird.a;
               bird.x = x;
               bird.z = z;
               bird.y = y;
               bird.vx = vx;
               bird.vy = vy;
               bird.vz = vz;
-              bird.st = state || 1;
+              bird.isFlying = state || 1;
               bird.go = 1;
-              bird.del = 0;
-              bird.t = Math.max(bird.t, 1);
+              bird.takeoffDelay = 0;
+              bird.flightTime = Math.max(bird.flightTime, 1);
             }
           }
           flock.rest = 9 + Math.random() * 10;
         }
         if (!flyingCount && flock.perch && (flock.rest -= dt) < 0 && isDay) {
           flock.fly = 0.8;
-          flock.dst = 0;
-          flock.cx = flock.x;
-          flock.cy = flock.y;
+          flock.hasDestination = 0;
+          flock.orbitX = flock.x;
+          flock.orbitY = flock.y;
           flock.dir = 1;
           for (const bird of birds) {
             if (bird.g == flock.g && bird.on) {
-              startleBird(bird, flock, player.x - bird.x, player.y - bird.z, bird.k * 0.9);
+              startleBird(bird, flock, player.x - bird.x, player.y - bird.z, bird.seed * 0.9);
             }
           }
         }
@@ -534,13 +534,13 @@ export function createBirdFlocks({
   };
   function updateBird(bird, flock, dt) {
     const size = bird.g ? 1.35 : 1;
-    if (bird.st == 0) {
-      bird.wg = Math.max(0, bird.wg - dt * 5);
-      bird.rl = 0;
-      const pace = Math.sin(clock * 0.45 + bird.k * 40);
+    if (bird.isFlying == 0) {
+      bird.wingOpen = Math.max(0, bird.wingOpen - dt * 5);
+      bird.roll = 0;
+      const pace = Math.sin(clock * 0.45 + bird.seed * 40);
       if (!flock.g && !flock.perch) {
         if (pace > 0.25) {
-          bird.a += Math.sin(clock * 0.9 + bird.k * 70) * dt * 1.5;
+          bird.a += Math.sin(clock * 0.9 + bird.seed * 70) * dt * 1.5;
           const nextX = bird.x + Math.sin(bird.a) * 0.32 * dt;
           const nextZ = bird.z + Math.cos(bird.a) * 0.32 * dt;
           if ((nextX - flock.x) ** 2 + (nextZ - flock.y) ** 2 < 12) {
@@ -549,59 +549,59 @@ export function createBirdFlocks({
           } else {
             bird.a += dt * 3;
           }
-          bird.pt = 0.12 + 0.1 * Math.sin(clock * 9 + bird.k * 9);
+          bird.pitch = 0.12 + 0.1 * Math.sin(clock * 9 + bird.seed * 9);
         } else {
-          bird.pt = -0.75 * Math.max(0, Math.sin(clock * 5.2 + bird.k * 60)) ** 2;
+          bird.pitch = -0.75 * Math.max(0, Math.sin(clock * 5.2 + bird.seed * 60)) ** 2;
         }
       } else {
-        bird.pt = 0.1;
+        bird.pitch = 0.1;
       }
     } else {
-      if ((bird.del -= dt) > 0) {
-        bird.pt = 0.35;
+      if ((bird.takeoffDelay -= dt) > 0) {
+        bird.pitch = 0.35;
         return poseBird(bird, size, 1);
       }
-      bird.t += dt;
+      bird.flightTime += dt;
       let ax;
       let ay;
       let az;
-      if (bird.t < 0.7) {
-        const awayLength = Math.sqrt(bird.sx * bird.sx + bird.sy * bird.sy) || 1;
-        const jitter = (bird.k - 0.5) * 1.5;
-        const dirX = bird.sx / awayLength + (bird.sy / awayLength) * jitter;
-        const dirZ = bird.sy / awayLength - (bird.sx / awayLength) * jitter;
+      if (bird.flightTime < 0.7) {
+        const awayLength = Math.sqrt(bird.awayX * bird.awayX + bird.awayZ * bird.awayZ) || 1;
+        const jitter = (bird.seed - 0.5) * 1.5;
+        const dirX = bird.awayX / awayLength + (bird.awayZ / awayLength) * jitter;
+        const dirZ = bird.awayZ / awayLength - (bird.awayX / awayLength) * jitter;
         ax = dirX * 15;
         az = dirZ * 15;
         ay = bird.g ? 11 : 13;
       } else if (bird.go) {
-        const dx = bird.tx - bird.x;
-        const dz = bird.tz - bird.z;
-        const dy = bird.ty + 0.02 - bird.y;
+        const dx = bird.targetX - bird.x;
+        const dz = bird.targetZ - bird.z;
+        const dy = bird.targetY + 0.02 - bird.y;
         const distance = Math.sqrt(dx * dx + dz * dz);
         const speed = Math.min(9, 0.5 + distance * 1.15);
         const climb = dy + Math.min(5, Math.max(0, distance - 1.2) * 0.35);
         ax = ((dx / (distance + 0.01)) * speed - bird.vx) * 3.4;
         az = ((dz / (distance + 0.01)) * speed - bird.vz) * 3.4;
         ay = clamp((climb * 2 - bird.vy) * 3.6, -16, 14);
-        if ((distance < 0.12 && Math.abs(dy) < 0.12) || (distance < 0.4 && bird.t > 25)) {
-          bird.st = 0;
+        if ((distance < 0.12 && Math.abs(dy) < 0.12) || (distance < 0.4 && bird.flightTime > 25)) {
+          bird.isFlying = 0;
           bird.go = 0;
-          bird.x = bird.tx;
-          bird.y = bird.ty;
-          bird.z = bird.tz;
-          bird.a = bird.hd;
+          bird.x = bird.targetX;
+          bird.y = bird.targetY;
+          bird.z = bird.targetZ;
+          bird.a = bird.targetHeading;
           bird.vx = bird.vy = bird.vz = 0;
-          bird.wg = 1;
+          bird.wingOpen = 1;
           return poseBird(bird, size, 0);
         }
       } else {
-        const rx = bird.x - flock.cx;
-        const rz = bird.z - flock.cy;
+        const rx = bird.x - flock.orbitX;
+        const rz = bird.z - flock.orbitY;
         const radius = Math.sqrt(rx * rx + rz * rz) || 1;
-        const orbitRadius = 11 + bird.k * 7;
+        const orbitRadius = 11 + bird.seed * 7;
         const wantVx = (-rz / radius) * flock.dir * 9.5 - (rx / radius) * (radius - orbitRadius) * 0.9;
         const wantVz = (rx / radius) * flock.dir * 9.5 - (rz / radius) * (radius - orbitRadius) * 0.9;
-        const wantY = 9 + bird.k * 4 + Math.sin(clock * 0.9 + bird.k * 9) * 1.5;
+        const wantY = 9 + bird.seed * 4 + Math.sin(clock * 0.9 + bird.seed * 9) * 1.5;
         ax = (wantVx - bird.vx) * 2.2;
         az = (wantVz - bird.vz) * 2.2;
         ay = clamp((wantY - bird.y) * 1.6 - bird.vy * 1.8, -7, 9);
@@ -613,10 +613,10 @@ export function createBirdFlocks({
         let turn = Math.atan2(bird.vx, bird.vz) - bird.a;
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));
         bird.a += turn * Math.min(1, dt * 7);
-        bird.rl += (clamp(-turn * 1.5, -0.9, 0.9) - bird.rl) * Math.min(1, dt * 5);
+        bird.roll += (clamp(-turn * 1.5, -0.9, 0.9) - bird.roll) * Math.min(1, dt * 5);
       }
-      if (!bird.go && bird.t > 0.4 && bird.y < 18 && (bird.cw = (bird.cw || 0) - dt) < 0) {
-        bird.cw = 0.25;
+      if (!bird.go && bird.flightTime > 0.4 && bird.y < 18 && (bird.wallCheckTimer = (bird.wallCheckTimer || 0) - dt) < 0) {
+        bird.wallCheckTimer = 0.25;
         if (isInBuilding(bird.x + bird.vx * 0.7, bird.z + bird.vz * 0.7)) {
           flock.dir *= -1;
           bird.vx *= -0.2;
@@ -627,23 +627,23 @@ export function createBirdFlocks({
       bird.x += bird.vx * dt;
       bird.y += bird.vy * dt;
       bird.z += bird.vz * dt;
-      const isLanding = bird.go && (bird.tx - bird.x) ** 2 + (bird.tz - bird.z) ** 2 < 9;
-      bird.pt += ((isLanding ? 0.75 : clamp(bird.vy * 0.09, -0.4, 0.6)) - bird.pt) * Math.min(1, dt * 6);
-      bird.wg = Math.min(1, bird.wg + dt * 8);
+      const isLanding = bird.go && (bird.targetX - bird.x) ** 2 + (bird.targetZ - bird.z) ** 2 < 9;
+      bird.pitch += ((isLanding ? 0.75 : clamp(bird.vy * 0.09, -0.4, 0.6)) - bird.pitch) * Math.min(1, dt * 6);
+      bird.wingOpen = Math.min(1, bird.wingOpen + dt * 8);
       const flapStrength =
-        bird.t < 1.2 || isLanding ? 1 : bird.vy > 0.4 ? 0.8 : 0.28 + 0.4 * Math.max(0, Math.sin(clock * 0.8 + bird.k * 20));
-      bird.am = (bird.am ?? 1) + (flapStrength - (bird.am ?? 1)) * Math.min(1, dt * 5);
-      bird.fp += dt * (bird.g ? 17 : 30) * (0.55 + 0.45 * bird.am);
+        bird.flightTime < 1.2 || isLanding ? 1 : bird.vy > 0.4 ? 0.8 : 0.28 + 0.4 * Math.max(0, Math.sin(clock * 0.8 + bird.seed * 20));
+      bird.flapStrength = (bird.flapStrength ?? 1) + (flapStrength - (bird.flapStrength ?? 1)) * Math.min(1, dt * 5);
+      bird.flapPhase += dt * (bird.g ? 17 : 30) * (0.55 + 0.45 * bird.flapStrength);
     }
-    poseBird(bird, size, bird.wg);
+    poseBird(bird, size, bird.wingOpen);
   }
   function poseBird(bird, size, wingOpen) {
     const cosYaw = Math.cos(Math.PI - bird.a);
     const sinYaw = Math.sin(Math.PI - bird.a);
-    const cosPitch = Math.cos(-bird.pt);
-    const sinPitch = Math.sin(-bird.pt);
-    const cosRoll = Math.cos(bird.rl);
-    const sinRoll = Math.sin(bird.rl);
+    const cosPitch = Math.cos(-bird.pitch);
+    const sinPitch = Math.sin(-bird.pitch);
+    const cosRoll = Math.cos(bird.roll);
+    const sinRoll = Math.sin(bird.roll);
     const m00 = cosYaw * cosRoll + sinYaw * sinPitch * sinRoll;
     const m01 = -cosYaw * sinRoll + sinYaw * sinPitch * cosRoll;
     const m02 = sinYaw * cosPitch;
@@ -655,7 +655,7 @@ export function createBirdFlocks({
     const m22 = cosYaw * cosPitch;
     const matrix = rotation;
     const x = bird.x;
-    const y = bird.y + 0.085 * size * (bird.st && wingOpen, 1);
+    const y = bird.y + 0.085 * size * (bird.isFlying && wingOpen, 1);
     const z = -bird.z;
     matrix[0] = m00;
     matrix[1] = m01;
@@ -666,8 +666,8 @@ export function createBirdFlocks({
     matrix[6] = m20;
     matrix[7] = m21;
     matrix[8] = m22;
-    setBone(bird.i, matrix, x, y, z, 1);
-    const flapAngle = wingOpen > 0.02 ? (Math.sin(bird.fp) * 0.95 * (bird.am ?? 1) + 0.22) * wingOpen : 0;
+    setBone(bird.firstBone, matrix, x, y, z, 1);
+    const flapAngle = wingOpen > 0.02 ? (Math.sin(bird.flapPhase) * 0.95 * (bird.flapStrength ?? 1) + 0.22) * wingOpen : 0;
     const fold = 1 - wingOpen;
     for (const side of [-1, 1]) {
       const cosFlap = Math.cos(flapAngle);
@@ -697,7 +697,7 @@ export function createBirdFlocks({
       matrix[7] = m20 * w01 + m21 * w11;
       matrix[8] = m20 * w02 + m21 * w12 + m22 * w22;
       setBone(
-        bird.i + (side < 0 ? 1 : 2),
+        bird.firstBone + (side < 0 ? 1 : 2),
         matrix,
         x + m00 * shoulderX + m01 * shoulderY + m02 * shoulderZ,
         y + m10 * shoulderX + m11 * shoulderY + m12 * shoulderZ,

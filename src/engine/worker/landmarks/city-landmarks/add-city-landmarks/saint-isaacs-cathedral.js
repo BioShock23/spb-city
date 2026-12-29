@@ -33,10 +33,10 @@ export function addSaintIsaacsCathedral(mesh) {
       addWindow(mesh, side * 30.6, 6.2, 3.6, 9.4, 25, {
         r: 1.8,
         uv: [4, 8],
-        k: isaacPlinth,
-        f: 0.5,
-        d: 0.3,
-        n: 6,
+        frameColor: isaacPlinth,
+        frameWidth: 0.5,
+        depth: 0.3,
+        segments: 6,
       });
       for (const columnSide of [1, -1]) {
         addColumn(mesh, side * 30.6 + columnSide * 2.9, 5.2, 25.5, 0.42, 10.8, isaacPlinth, isaacPlinth);
@@ -77,7 +77,7 @@ export function addSaintIsaacsCathedral(mesh) {
           23,
           isaacBronze,
           {
-            n: 7,
+            segments: 7,
           },
         );
       for (const statueX of [21.6, 38.6]) {
@@ -86,10 +86,10 @@ export function addSaintIsaacsCathedral(mesh) {
     }
     const addGraniteColumn = (x, z) => {
       mesh.shaft(x, 1.6, z, 1, 17.4, 16, isaacRedGranite, {
-        bm: 23,
-        bk: isaacBronze,
-        cm: 23,
-        ck: isaacBronze,
+        baseMaterial: 23,
+        baseColor: isaacBronze,
+        capitalMaterial: 23,
+        capitalColor: isaacBronze,
         cap: 2.5,
       });
     };
@@ -193,7 +193,7 @@ export function addSaintIsaacsCathedral(mesh) {
           23,
           [120, 104, 70],
           {
-            n: 8,
+            segments: 8,
           },
         );
       }
@@ -210,7 +210,7 @@ export function addSaintIsaacsCathedral(mesh) {
           15,
           isaacPlinth,
           {
-            n: 16,
+            segments: 16,
           },
         )
         .dome(0, 53.2, 0, 3.2, 3.4, 11, lampGold)
@@ -226,7 +226,7 @@ export function addSaintIsaacsCathedral(mesh) {
           11,
           lampGold,
           {
-            n: 12,
+            segments: 12,
           },
         )
         .cross(0, 59, 0, 1.3);
@@ -245,7 +245,7 @@ export function addSaintIsaacsCathedral(mesh) {
     15,
     isaacStone,
     {
-      n: 48,
+      segments: 48,
     },
   );
   mesh.box(0, 42, 0, 70.6, 0.1, 42.6, 3, [132, 140, 134]).box(0, 31.6, 0, 77.4, 0.08, 49.4, 3, [132, 140, 134]);
@@ -263,7 +263,7 @@ export function addSaintIsaacsCathedral(mesh) {
       23,
       [34, 36, 38],
       {
-        n: 72,
+        segments: 72,
         hard: 1,
       },
     )
@@ -280,7 +280,7 @@ export function addSaintIsaacsCathedral(mesh) {
       23,
       [34, 36, 38],
       {
-        n: 72,
+        segments: 72,
         hard: 1,
       },
     );
@@ -302,10 +302,10 @@ export function addSaintIsaacsCathedral(mesh) {
   for (let i = 0; i < 24; i++) {
     const angle = (i / 24) * Math.PI * 2;
     mesh.shaft(Math.cos(angle) * 16.9, 45, Math.sin(angle) * 16.9, 0.74, 14, 16, isaacRedGranite, {
-      bm: 23,
-      bk: isaacBronze,
-      cm: 23,
-      ck: isaacBronze,
+      baseMaterial: 23,
+      baseColor: isaacBronze,
+      capitalMaterial: 23,
+      capitalColor: isaacBronze,
     });
     mesh.man(Math.cos(angle) * 17, 62.6, Math.sin(angle) * 17, 2);
   }
@@ -320,7 +320,7 @@ export function addSaintIsaacsCathedral(mesh) {
     15,
     isaacStone,
     {
-      n: 48,
+      segments: 48,
     },
   );
   for (let i = 0; i < 12; i++) {
@@ -336,8 +336,8 @@ export function addSaintIsaacsCathedral(mesh) {
       18,
       [50, 54, 60],
       {
-        n: 3,
-        a0: angle - 0.09,
+        segments: 3,
+        startAngle: angle - 0.09,
         arc: 0.18,
       },
     );
@@ -362,7 +362,7 @@ export function addSaintIsaacsCathedral(mesh) {
     15,
     isaacStone,
     {
-      n: 48,
+      segments: 48,
     },
   );
   for (let i = 0; i < 24; i++) {
@@ -378,8 +378,8 @@ export function addSaintIsaacsCathedral(mesh) {
       18,
       [50, 54, 60],
       {
-        n: 2,
-        a0: angle - 0.05,
+        segments: 2,
+        startAngle: angle - 0.05,
         arc: 0.1,
       },
     );
@@ -390,7 +390,7 @@ export function addSaintIsaacsCathedral(mesh) {
     domeProfile.push([Math.cos(angle) * 13.2, Math.sin(angle) * 15.6]);
   }
   mesh.lathe(0, 75.2, 0, domeProfile, 11, lampGold, {
-    n: 48,
+    segments: 48,
   });
   for (let i = 0; i < 24; i++) {
     const angle = (i / 24) * Math.PI * 2;
@@ -429,7 +429,7 @@ export function addSaintIsaacsCathedral(mesh) {
       11,
       lampGold,
       {
-        n: 20,
+        segments: 20,
       },
     )
     .cross(0, 98.9, 0, 2.6)

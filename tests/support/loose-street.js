@@ -18,7 +18,7 @@ const WALLS = [
   [70, -61, 84, -61],
   [40, -75, 90, -75],
 ];
-const ROADS = [{ c: 1, w: 8, z: 0, br: 0, p: [30, -66, 100, -66] }];
+const ROADS = [{ roadClass: 1, w: 8, z: 0, br: 0, points: [30, -66, 100, -66] }];
 const BUILDINGS = [
   [70, -50, 84, -50, 84, -47, 70, -47],
   [70, -61, 84, -61, 84, -64, 70, -64],
@@ -44,8 +44,8 @@ const buildShape = (describe) => {
       for (let i = 1; i < rows[row].length; i++) indices.push(rows[row - 1][i - 1], rows[row - 1][i], rows[row][i]);
   };
   describe({
-    v,
-    i: indices,
+    addVertex: v,
+    indices,
     box: (x, y, z, width, height, depth, color) =>
       strip(
         [y, y + height].map((level) => [
@@ -54,7 +54,7 @@ const buildShape = (describe) => {
         ]),
         color,
       ),
-    cyl: (x, y, z, profile, color) =>
+    cylinder: (x, y, z, profile, color) =>
       strip(
         profile.map(([radius, height]) => [
           [x - radius, y + height, z],
@@ -89,7 +89,17 @@ const createCity = () => {
   const none = Array(200).fill(-1);
   const at = (tile) => none.map((value, index) => (index === tile ? 0 : value));
   return {
-    B: { t0: at(0), tn: none.map(() => BUILDINGS.length), mh: [0, 0], ring: [0, 4, 8], r0: [0, 1], px, py, h: [60, 60], fl: [0, 0] },
+    buildings: {
+      firstInTile: at(0),
+      countInTile: none.map(() => BUILDINGS.length),
+      baseHeightQuarters: [0, 0],
+      ring: [0, 4, 8],
+      firstRing: [0, 1],
+      pointX: px,
+      pointY: py,
+      heightQuarters: [60, 60],
+      fl: [0, 0],
+    },
   };
 };
 
@@ -111,7 +121,7 @@ export const createLooseStreet = (
     waterLevel: -1.6,
     driven: null,
     conditions: { win: 0, wet: 0, night: 0, ...conditions },
-    player: { x: 60, y: -44, y3: 1.87, ry: 1.87, yaw: 0, pitch: 0, vx: 0, vy_: 0, ...player },
+    player: { x: 60, y: -44, eyeHeight: 1.87, cameraHeight: 1.87, yaw: 0, pitch: 0, velocityX: 0, velocityY: 0, ...player },
     cars: [],
     still: [],
     walkers: [],
@@ -121,17 +131,17 @@ export const createLooseStreet = (
     events,
   };
   const tileOf = (x, y) => Math.floor((x - X0) / TILE_SIZE) + Math.floor((y - Y0) / TILE_SIZE) * 10;
-  const tile = { t: 0, ox: X0, oy: Y0, loose: spots.flat(), park: parked.flat() };
+  const tile = { tileIndex: 0, originX: X0, originY: Y0, loose: spots.flat(), park: parked.flat() };
   const isWater = (x, y) => y > 10 && y < 60;
   street.tile = tile;
   street.context = {
     add(geometry, vertex, fragment, uniforms, defines, options) {
-      const mesh = { geometry, uniforms, options, userData: { m: { userData: { ok: { v: 1 } } } } };
+      const mesh = { geometry, uniforms, options, userData: { mainMaterial: { userData: { ok: { isReady: 1 } } } } };
       street.meshes.push(mesh);
       return mesh;
     },
     proto: buildShape,
-    P: {
+    propGeometries: {
       boat: buildShape((shape) => shape.box(0, 0, 0, 1, 1, 3, [1, 1, 1, 0])),
       kinds: [
         buildShape((shape) => {
@@ -141,16 +151,16 @@ export const createLooseStreet = (
               [x, 0.2, 2.1],
               [x * 0.8, 1.4, 2.1],
               [x * 0.8, 1.4, -2.1],
-            ].map((point) => shape.v(point, [1, 0, 0], [1, 1, 1, 0]));
-            shape.i.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+            ].map((point) => shape.addVertex(point, [1, 0, 0], [1, 1, 1, 0]));
+            shape.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
           }
         }),
       ],
     },
-    C: createCity(),
-    pl: street.player,
-    det: new Map([[0, tile]]),
-    tiles: new Map([[0, { par: [30, 9, 100, 9, 0.4, 0.9, 0, 0] }]]),
+    city: createCity(),
+    player: street.player,
+    detailTiles: new Map([[0, tile]]),
+    tiles: new Map([[0, { parapets: [30, 9, 100, 9, 0.4, 0.9, 0, 0] }]]),
     segs: () => WALLS,
     segsUp: () => true,
     water: isWater,
@@ -158,34 +168,34 @@ export const createLooseStreet = (
     deck: () => -99,
     roadsNear: () => ROADS,
     tileOf,
-    TILE: TILE_SIZE,
-    X0,
-    Y0,
-    GX: 10,
+    tileSize: TILE_SIZE,
+    cityMinX: X0,
+    cityMinY: Y0,
+    tileColumns: 10,
     cars: street.cars,
     still: street.still,
-    men: street.walkers,
-    TR: () => street.trams,
-    SN: { hit: (...sound) => log('sound', ...sound), ouch: (pitch) => log('ouch', pitch) },
-    cur: () => street.conditions,
-    wl: () => street.waterLevel,
-    lq: () => street.rich,
+    people: street.walkers,
+    trams: () => street.trams,
+    citySound: { hit: (...sound) => log('sound', ...sound), ouch: (pitch) => log('ouch', pitch) },
+    getConditions: () => street.conditions,
+    waterLevel: () => street.waterLevel,
+    qualityLevel: () => street.rich,
     mode: () => street.mode,
-    inB: () => false,
-    fx: { emit: (count, ...rest) => log('emit', count, ...rest.slice(0, 6)), splash: (...splash) => log('splash', ...splash) },
+    isInsideBuilding: () => false,
+    particles: { emit: (count, ...rest) => log('emit', count, ...rest.slice(0, 6)), splash: (...splash) => log('splash', ...splash) },
     toast: (text) => log('toast', text),
     pan: (x) => (x - street.player.x) / 50,
-    drv: () => street.driven,
+    carState: () => street.driven,
     wind(x, y) {
       const time = frame * FRAME;
-      Object.assign(street.context.W, {
+      Object.assign(street.context.windSample, {
         x: street.wind[0] + Math.sin(time + x * 0.1),
         y: street.wind[1] + Math.cos(time * 0.7 + y * 0.1),
-        k: street.wind[2],
+        gust: street.wind[2],
       });
-      street.context.W.sp = Math.hypot(street.context.W.x, street.context.W.y);
+      street.context.windSample.speed = Math.hypot(street.context.windSample.x, street.context.windSample.y);
     },
-    W: { x: 0, y: 0, k: 0, sp: 1 },
+    windSample: { x: 0, y: 0, gust: 0, speed: 1 },
     time: () => frame * FRAME,
   };
 
@@ -204,7 +214,7 @@ export const createLooseStreet = (
 export const drawn = ({ geometry, uniforms, userData }) => ({
   range: { ...geometry.drawRange },
   shown: userData.on,
-  shadow: userData.sh,
+  shadow: userData.lastShadowCascade,
   indices: digest(geometry.index.array.subarray(0, geometry.drawRange.count)),
   shape: digest(...['position', 'normal', 'color', 'aB', 'aT'].map((name) => geometry.attributes[name].array)),
   bones: digest(uniforms.uBn.value.image.data),

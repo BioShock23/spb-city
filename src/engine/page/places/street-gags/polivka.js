@@ -30,13 +30,13 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 
 export const polivkaScene = {
   id: 'polivka',
-  t: 'Поливалка в ливень',
+  title: 'Поливалка в ливень',
   words: ['поливалка', 'поливальная машина', 'ливень', 'дождь', 'шампунь', 'душ', 'график'],
   x: 1995,
   y: 2322,
   z: 0,
   yaw: 238,
-  cam: [0, 12.5, 0, -1, 5],
+  cameraView: [0, 12.5, 0, -1, 5],
   clear: 10,
   near: 66,
   size: 40,
@@ -154,8 +154,8 @@ export const polivkaScene = {
       0.75,
       'ПОЛИВ ПО ГРАФИКУ',
       {
-        bg: '#f2801a',
-        fg: '#ffffff',
+        background: '#f2801a',
+        textColor: '#ffffff',
       },
     );
     const wheels = [-3.1, -2.1, 2.6].flatMap((axleX) =>
@@ -189,7 +189,7 @@ export const polivkaScene = {
     });
     const splashDrops = addPropSet(stage, 70, (drop) => addSphereShape(drop, 0, 0, 0, 0.052, linearColor('#a8d0e0', 0.1), 5));
     const rainStreaks = addPropSet(stage, 120, (streak) =>
-      streak.cyl(
+      streak.cylinder(
         0,
         0,
         0,
@@ -208,13 +208,13 @@ export const polivkaScene = {
       coat: 1,
       pants: '#22262c',
       hair: '#4a2a1a',
-      h: 1.84,
+      height: 1.84,
     });
     const umbrella = addSceneProp(stage, (umbrellaMesh) => addOpenUmbrella(umbrellaMesh, '#17181a', '#33363c'));
     const foamLumps = addPropSet(stage, 16, (lump, lumpIndex) => addSphereShape(lump, 0, 0, 0, 0.13, PAINT_WHITE, 8));
     const soapBubbles = addPropSet(stage, 14, (bubble) => addSphereShape(bubble, 0, 0, 0, 0.09, linearColor('#eaf6ff', 0.1), 7));
     const shampooBottle = addSceneProp(stage, (bottle) => {
-      bottle.cyl(
+      bottle.cylinder(
         0,
         -0.12,
         0,
@@ -231,8 +231,8 @@ export const polivkaScene = {
     const backScrubber = stage.man({
       x: 0,
       z: -60,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       top: '#f2801a',
       pants: '#33363c',
       hat: 'cap',
@@ -240,7 +240,7 @@ export const polivkaScene = {
       beard: 1,
       hair: '#8a8680',
       fat: 0.5,
-      h: 1.76,
+      height: 1.76,
       solid: false,
     });
     const scrubBrush = addSceneProp(stage, (brush) => {
@@ -310,7 +310,7 @@ export const polivkaScene = {
                   x: truckX + axleX,
                   y: 0.5,
                   z: -0.6 + sideZ,
-                  rz: -truckX / 0.5 / DEGREE,
+                  roll: -truckX / 0.5 / DEGREE,
                 }
               : HIDDEN_PLACE,
           ),
@@ -323,7 +323,7 @@ export const polivkaScene = {
                   x: truckX - 1 + i * 0.55 + 0.05 * Math.sin(time * 9 + i),
                   y: -0.02,
                   z: 0.55,
-                  s: [1, 0.94 + 0.08 * Math.sin(time * 21 + i * 2), 0.94 + 0.1 * Math.sin(time * 17 + i)],
+                  scale: [1, 0.94 + 0.08 * Math.sin(time * 21 + i * 2), 0.94 + 0.1 * Math.sin(time * 17 + i)],
                 }
               : HIDDEN_PLACE,
           );
@@ -348,7 +348,7 @@ export const polivkaScene = {
             x: (hashNoise(i, 2) - 0.5) * 17 - fallPhase * 1.2,
             y: 7 * (1 - fallPhase) - 0.5,
             z: -2.5 + hashNoise(i, 3) * 8.5,
-            rz: -10,
+            roll: -10,
           });
         });
         const isShielding = time > 1.9 && time < 4.6;
@@ -371,31 +371,33 @@ export const polivkaScene = {
             ? {
                 ...composePose(
                   'relax',
-                  handPoses.mv(handPoses.UMB, 0, 0.08 * shieldAmount, 0.22 * shieldAmount),
-                  isShielding ? handPoses.L(handPoses.FACE) : handPoses.L(handPoses.PKJ),
+                  handPoses.shiftGrip(handPoses.umbrellaGrip, 0, 0.08 * shieldAmount, 0.22 * shieldAmount),
+                  isShielding ? handPoses.toLeftHand(handPoses.handOnFace) : handPoses.toLeftHand(handPoses.jacketPocketGrip),
                 ),
-                tor: [isShielding ? -8 : 4, 0, 0],
+                torso: [isShielding ? -8 : 4, 0, 0],
                 head: [isShielding ? -6 : 6, 0, 0],
               }
             : time < 11.4
-              ? composePose('stand', handPoses.SHRUG, handPoses.L(handPoses.SHRUG), {
+              ? composePose('stand', handPoses.shrugHand, handPoses.toLeftHand(handPoses.shrugHand), {
                   head: [-22, 0, 0],
                 })
               : isShowering
                 ? {
                     ...namedPoses.relax,
-                    iR: handPoses.mv(handPoses.HEAD, -0.01, 0.02 * Math.sin(time * 13), 0.04 * Math.sin(time * 13 + 1)),
-                    iL: handPoses.L(handPoses.mv(handPoses.HEAD, -0.01, -0.02 * Math.sin(time * 13), -0.04 * Math.sin(time * 13 + 1))),
+                    rightGrip: handPoses.shiftGrip(handPoses.handOnHead, -0.01, 0.02 * Math.sin(time * 13), 0.04 * Math.sin(time * 13 + 1)),
+                    leftGrip: handPoses.toLeftHand(
+                      handPoses.shiftGrip(handPoses.handOnHead, -0.01, -0.02 * Math.sin(time * 13), -0.04 * Math.sin(time * 13 + 1)),
+                    ),
                     head: [6, 0, 6 * Math.sin(time * 6)],
-                    tor: [0, 10 * Math.sin(time * 3.2), 0],
-                    lL: [6 * Math.sin(time * 6.4), 5],
-                    lR: [-6 * Math.sin(time * 6.4), 5],
+                    torso: [0, 10 * Math.sin(time * 3.2), 0],
+                    leftLeg: [6 * Math.sin(time * 6.4), 5],
+                    rightLeg: [-6 * Math.sin(time * 6.4), 5],
                   }
                 : time < 13.2
                   ? composePose(
                       'relax',
                       handPoses.grip(0, [-0.1, 1.95, 0.1], [0.2, -1, 0.1], [1, 0, 0.2], [-1, -0.2, 0.2]),
-                      handPoses.L(handPoses.HEAD),
+                      handPoses.toLeftHand(handPoses.handOnHead),
                       {
                         head: [-4, 0, 0],
                       },
@@ -412,20 +414,20 @@ export const polivkaScene = {
                 x: rightHand.x,
                 y: rightHand.y,
                 z: rightHand.z,
-                rx: time > 1.6 && time < 5.6 ? -74 * shieldAmount : -6,
+                pitch: time > 1.6 && time < 5.6 ? -74 * shieldAmount : -6,
               }
             : time < 11.4
               ? {
                   x: lerp(rightHand.x, -1.5, smoothStepPose(time, 9.8, 10.6)),
                   y: lerp(rightHand.y, 0.62, smoothStepPose(time, 9.8, 10.6)),
                   z: 4.2,
-                  rz: 120 * smoothStepPose(time, 9.8, 10.6),
+                  roll: 120 * smoothStepPose(time, 9.8, 10.6),
                 }
               : {
                   x: -1.5,
                   y: 0.62,
                   z: 4.2,
-                  rz: 120,
+                  roll: 120,
                 },
         );
         shampooBottle.set(
@@ -434,7 +436,7 @@ export const polivkaScene = {
                 x: rightHand.x,
                 y: rightHand.y,
                 z: rightHand.z,
-                rz: 150,
+                roll: 150,
               }
             : time >= 13.4 && time < 27
               ? {
@@ -454,7 +456,7 @@ export const polivkaScene = {
                   x: headPos.x + Math.cos(angle) * radius * 1.1,
                   y: headPos.y + 0.08 + hashNoise(i, 2) * 0.3,
                   z: headPos.z + Math.sin(angle) * radius,
-                  s: foamAmount * (1 + 0.12 * Math.sin(time * 8 + i)),
+                  scale: foamAmount * (1 + 0.12 * Math.sin(time * 8 + i)),
                 }
               : HIDDEN_PLACE,
           );
@@ -467,7 +469,7 @@ export const polivkaScene = {
                   x: (hashNoise(i, 2) - 0.5) * 1.4 + 0.3 * Math.sin(time * 2 + i),
                   y: 1.6 + rise * 2.6,
                   z: 3.5 + (hashNoise(i, 3) - 0.5),
-                  s: (0.5 + hashNoise(i, 4)) * Math.sin(rise * Math.PI),
+                  scale: (0.5 + hashNoise(i, 4)) * Math.sin(rise * Math.PI),
                 }
               : HIDDEN_PLACE,
           );
@@ -482,9 +484,9 @@ export const polivkaScene = {
               ? makeWalkPose(time * 1.4, 0.8, composePose('relax', rightGripAt(-0.26, 1.1, 0.28)))
               : {
                   ...namedPoses.relax,
-                  iR: handPoses.hold(backScrubber, 0, [1.65 - 0.44 + stroke, 0.98 + 0.2, 3.4], [-0.91, 0.41, 0], [1, 0, 0]),
-                  iL: handPoses.hold(backScrubber, 1, [1.65 - 0.66 + stroke, 0.98 + 0.297, 3.4], [-0.91, 0.41, 0], [-1, 0, 0]),
-                  tor: [10 + 4 * Math.sin(time * 8), 0, 0],
+                  rightGrip: handPoses.hold(backScrubber, 0, [1.65 - 0.44 + stroke, 0.98 + 0.2, 3.4], [-0.91, 0.41, 0], [1, 0, 0]),
+                  leftGrip: handPoses.hold(backScrubber, 1, [1.65 - 0.66 + stroke, 0.98 + 0.297, 3.4], [-0.91, 0.41, 0], [-1, 0, 0]),
+                  torso: [10 + 4 * Math.sin(time * 8), 0, 0],
                 },
           );
           const scrubberHand = backScrubber.hand('R');
@@ -499,7 +501,7 @@ export const polivkaScene = {
                   x: 1.65 + stroke,
                   y: 0.98,
                   z: 3.4,
-                  rz: 66,
+                  roll: 66,
                 },
           );
         } else {
@@ -516,7 +518,7 @@ export const polivkaScene = {
                   y: 0.05 * Math.abs(Math.sin(time * 11 + i)),
                   z: 1.5 + 0.12 * Math.sin(time * 5 + i),
                   a: -90,
-                  rz: 8 * Math.sin(time * 11 + i),
+                  roll: 8 * Math.sin(time * 11 + i),
                 }
               : time > 12.5 && time <= 25
                 ? {

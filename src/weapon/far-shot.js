@@ -18,12 +18,12 @@ export const directionTo = (from, to) => {
 /** Чужой выстрел: след пули, вспышка у ствола и звук с той стороны, откуда стреляли. */
 export const createFarShot = ({ game, weapon }) => {
   const flash = (from, dir) => {
-    game.DB?.emit(3, ...from, 0, 0, 0, 0.3, 0.13, 0.06, 0, 6, 4, 1.8, 0.9);
-    game.DB?.emit(5, ...from, ...dir.map((value) => value * 3), 1.2, 0.03, 0.12, 0, 6, 3.4, 1, 1);
+    game.particles?.emit(3, ...from, 0, 0, 0, 0.3, 0.13, 0.06, 0, 6, 4, 1.8, 0.9);
+    game.particles?.emit(5, ...from, ...dir.map((value) => value * 3), 1.2, 0.03, 0.12, 0, 6, 3.4, 1, 1);
   };
 
   const bang = (name, shooter, distance) => {
-    const { x, y, yaw } = game.pl;
+    const { x, y, yaw } = game.player;
     const side = clamp(Math.sin(Math.atan2(shooter.x - x, shooter.y - y) - yaw), -0.8, 0.8);
     weapon.sound.play('shot', name, loudnessAt(distance), side, toneAt(distance));
   };

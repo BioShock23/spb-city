@@ -8,12 +8,12 @@ const frontSample = [0, 0, 0, 0, 0];
 
 const rearSample = [0, 0, 0, 0, 0];
 
-export const currentPath = (car) => car.cp || car.rt[0];
+export const currentPath = (car) => car.currentPath || car.route[0];
 
 /** точка маршрута на расстоянии s от начала его первого пути */
 export const routePoint = (car, s, out) => {
   let i = 0;
-  const route = car.rt;
+  const route = car.route;
   for (; i < route.length - 1 && s > route[i].len;) {
     s -= route[i].len;
     i++;
@@ -24,16 +24,16 @@ export const routePoint = (car, s, out) => {
 /** ставит кузов на маршрут: передняя и задняя оси едут каждая по своей точке */
 export const placeCar = (car) => {
   const halfWheelbase = car.bus ? 2.9 : 1.35;
-  const front = routePoint(car, car.s + halfWheelbase, frontSample);
-  const rear = routePoint(car, car.s - halfWheelbase, rearSample);
-  let frontShift = car.sh;
-  let rearShift = car.sh;
-  if (car.bs) {
-    frontShift += busStopShift(car, car.s + halfWheelbase);
-    rearShift += busStopShift(car, car.s - halfWheelbase);
+  const front = routePoint(car, car.routeDistance + halfWheelbase, frontSample);
+  const rear = routePoint(car, car.routeDistance - halfWheelbase, rearSample);
+  let frontShift = car.sideShift;
+  let rearShift = car.sideShift;
+  if (car.busStop) {
+    frontShift += busStopShift(car, car.routeDistance + halfWheelbase);
+    rearShift += busStopShift(car, car.routeDistance - halfWheelbase);
   }
-  if (car.shv) {
-    const skew = clamp(car.shv / max(car.v, 1.2), -0.35, 0.35) * halfWheelbase;
+  if (car.shiftSpeed) {
+    const skew = clamp(car.shiftSpeed / max(car.speed, 1.2), -0.35, 0.35) * halfWheelbase;
     frontShift += skew;
     rearShift -= skew;
   }
@@ -45,69 +45,69 @@ export const placeCar = (car) => {
   car.y = (frontY + rearY) / 2;
   car.yaw = atan2(frontX - rearX, frontY - rearY);
   car.z = (front[2] + rear[2]) / 2;
-  car.pt = atan2(front[2] - rear[2], 2 * halfWheelbase);
+  car.pitch = atan2(front[2] - rear[2], 2 * halfWheelbase);
 };
 
 /** плавно сдвигает машину вбок к нужному смещению от полосы */
 const shiftSideways = (car, dt) => {
-  const maxStep = max(car.v * 0.2, car.yl ? 0.25 : 0.12) * dt;
-  const step = clamp(car.shT - car.sh, -maxStep, maxStep);
-  car.sh += step;
-  car.shv += (step / dt - car.shv) * min(1, dt * 2.5);
-  if (!step && abs(car.shv) < 0.01) {
-    car.shv = 0;
+  const maxStep = max(car.speed * 0.2, car.sirenYield ? 0.25 : 0.12) * dt;
+  const step = clamp(car.targetShift - car.sideShift, -maxStep, maxStep);
+  car.sideShift += step;
+  car.shiftSpeed += (step / dt - car.shiftSpeed) * min(1, dt * 2.5);
+  if (!step && abs(car.shiftSpeed) < 0.01) {
+    car.shiftSpeed = 0;
   }
 };
 
 /** убирает из маршрута пройденные пути */
 const dropPassedPaths = (car) => {
-  for (; car.rt.length > 1 && car.s - car.hl - 5 > car.rt[0].len;) {
-    car.s -= car.rt[0].len;
-    if (car.bs) {
-      car.bs.o -= car.rt[0].len;
+  for (; car.route.length > 1 && car.routeDistance - car.halfLength - 5 > car.route[0].len;) {
+    car.routeDistance -= car.route[0].len;
+    if (car.busStop) {
+      car.busStop.stopDistance -= car.route[0].len;
     }
-    car.rt.shift();
+    car.route.shift();
   }
 };
 
 /** находит, на каком пути маршрута машина сейчас, и останавливает её в конце последнего */
 const locateOnRoute = (car) => {
-  let along = car.s;
+  let along = car.routeDistance;
   let i = 0;
-  for (; i < car.rt.length - 1 && along > car.rt[i].len;) {
-    along -= car.rt[i].len;
+  for (; i < car.route.length - 1 && along > car.route[i].len;) {
+    along -= car.route[i].len;
     i++;
   }
-  const path = car.rt[i];
-  car.cp = path;
+  const path = car.route[i];
+  car.currentPath = path;
   car.at = along;
   car.r = path.a.r;
   car.arc = path.a;
-  car.dir = path.a.d;
-  car.ln = path.ln;
-  if (car.end && i == car.rt.length - 1 && along > path.len - car.hl - 1) {
-    car.s -= along - (path.len - car.hl - 1);
-    car.v = 0;
+  car.dir = path.a.direction;
+  car.laneIndex = path.laneIndex;
+  if (car.end && i == car.route.length - 1 && along > path.len - car.halfLength - 1) {
+    car.routeDistance -= along - (path.len - car.halfLength - 1);
+    car.speed = 0;
     car.gone = 1;
   }
 };
 
 /** продвигает машину по маршруту за шаг */
 export const advanceCar = (car, dt, flow) => {
-  car.s += car.v * dt;
-  if (!flow?.moving(car, dt) && (car.sh !== car.shT || car.shv)) {
+  car.routeDistance += car.speed * dt;
+  if (!flow?.moving(car, dt) && (car.sideShift !== car.targetShift || car.shiftSpeed)) {
     shiftSideways(car, dt);
   }
   dropPassedPaths(car);
   locateOnRoute(car);
   placeCar(car);
-  if (car.v < 0.3) {
-    car.ws += dt;
-    if (car.q) {
-      car.wq += dt;
+  if (car.speed < 0.3) {
+    car.stoppedTime += dt;
+    if (car.nextJunction) {
+      car.junctionWaitTime += dt;
     }
-  } else if (car.v > 2) {
-    car.ws = 0;
-    car.wq = 0;
+  } else if (car.speed > 2) {
+    car.stoppedTime = 0;
+    car.junctionWaitTime = 0;
   }
 };

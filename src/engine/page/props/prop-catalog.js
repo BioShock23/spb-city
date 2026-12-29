@@ -31,18 +31,18 @@ export function buildPropCatalog() {
   };
   tileStreamingState.treeField = createGreenery({
     add: addMesh,
-    sh: createMaterial,
+    createMaterial,
     sphere: withBoundingSphere,
     inst: instancedGeometry,
     renderer,
-    G: sharedUniforms,
-    pl: player,
+    sharedUniforms,
+    player,
     tiles,
     small: isMobile || (qualityLevel < 1 && innerWidth < 900),
-    rt: () => postProcessingState.usesInlineGrade || (postPipeline.RT && postPipeline.RT.samples > 0),
-    det: detailTiles,
+    isMultisampled: () => postProcessingState.usesInlineGrade || (postPipeline.sceneTarget && postPipeline.sceneTarget.samples > 0),
+    detailTiles,
     city: () => tileStreamingState.city,
-    TILE: TILE_SIZE,
+    tileSize: TILE_SIZE,
     lawn: (x, y) => grassField.lawn(x, y),
   });
   const lampPostColor = [0.035, 0.045, 0.042, 0];
@@ -50,7 +50,7 @@ export function buildPropCatalog() {
   propGeometries.post = buildPropGeometry(buildParapetPost);
   propGeometries.postLo = buildPropGeometry(buildParapetPostFar);
   propGeometries.lampNev = buildPropGeometry((shape) => {
-    shape.cyl(
+    shape.cylinder(
       0,
       0.1,
       0,
@@ -97,7 +97,7 @@ export function buildPropCatalog() {
         ]),
         lampPostColor,
       );
-      shape.cyl(
+      shape.cylinder(
         side * 0.98,
         8.1,
         0,
@@ -114,7 +114,7 @@ export function buildPropCatalog() {
         lampPostColor,
         8,
       );
-      shape.cyl(
+      shape.cylinder(
         side * 0.98,
         7.98,
         0,
@@ -131,7 +131,7 @@ export function buildPropCatalog() {
     }
   });
   propGeometries.lampNvL = buildPropGeometry((shape) => {
-    shape.cyl(
+    shape.cylinder(
       0,
       0.1,
       0,
@@ -146,7 +146,7 @@ export function buildPropCatalog() {
     );
     shape.box(0, 8.95, 0, 2, 0.07, 0.05, lampPostColor);
     for (const side of [1, -1]) {
-      shape.cyl(
+      shape.cylinder(
         side * 0.98,
         7.98,
         0,
@@ -161,7 +161,7 @@ export function buildPropCatalog() {
     }
   });
   propGeometries.lampLo = buildPropGeometry((shape) => {
-    shape.cyl(
+    shape.cylinder(
       0,
       0.1,
       0,
@@ -173,7 +173,7 @@ export function buildPropCatalog() {
       lampPostColor,
       4,
     );
-    shape.cyl(
+    shape.cylinder(
       0,
       4.55,
       0,
@@ -187,7 +187,7 @@ export function buildPropCatalog() {
     );
   });
   propGeometries.lampOld = buildPropGeometry((shape) => {
-    shape.cyl(
+    shape.cylinder(
       0,
       0.1,
       0,
@@ -203,7 +203,7 @@ export function buildPropCatalog() {
       ],
       lampPostColor,
     );
-    shape.cyl(
+    shape.cylinder(
       0,
       4.55,
       0,
@@ -215,7 +215,7 @@ export function buildPropCatalog() {
       lampGlowColor,
       6,
     );
-    shape.cyl(
+    shape.cylinder(
       0,
       4.98,
       0,
@@ -229,7 +229,7 @@ export function buildPropCatalog() {
     );
   });
   propGeometries.lampNew = buildPropGeometry((shape) => {
-    shape.cyl(
+    shape.cylinder(
       0,
       0,
       0,
@@ -254,16 +254,16 @@ export function buildPropCatalog() {
         [0, 1.2, 0.14],
         [0, 1.2, -2.8],
         [side * 0.74, 0.7, -1.7],
-      ].map((position) => shape.v(position, [side * 0.56, 0.83, 0], roofColor));
-      shape.i.push(roofCorners[0], roofCorners[1], roofCorners[2], roofCorners[0], roofCorners[2], roofCorners[3]);
+      ].map((position) => shape.addVertex(position, [side * 0.56, 0.83, 0], roofColor));
+      shape.indices.push(roofCorners[0], roofCorners[1], roofCorners[2], roofCorners[0], roofCorners[2], roofCorners[3]);
     }
     {
       const gableCorners = [
         [-0.55, 0.72, 0.005],
         [0.55, 0.72, 0.005],
         [0, 1.16, 0.005],
-      ].map((position) => shape.v(position, [0, 0, 1], wallColor));
-      shape.i.push(gableCorners[0], gableCorners[1], gableCorners[2]);
+      ].map((position) => shape.addVertex(position, [0, 0, 1], wallColor));
+      shape.indices.push(gableCorners[0], gableCorners[1], gableCorners[2]);
     }
     {
       const windowCorners = [
@@ -271,15 +271,15 @@ export function buildPropCatalog() {
         [0.34, 0.08, 0.012],
         [0.34, 0.68, 0.012],
         [-0.34, 0.68, 0.012],
-      ].map((position) => shape.v(position, [0, 0, 1], [0.022, 0.026, 0.032, 0]));
-      shape.i.push(windowCorners[0], windowCorners[1], windowCorners[2], windowCorners[0], windowCorners[2], windowCorners[3]);
+      ].map((position) => shape.addVertex(position, [0, 0, 1], [0.022, 0.026, 0.032, 0]));
+      shape.indices.push(windowCorners[0], windowCorners[1], windowCorners[2], windowCorners[0], windowCorners[2], windowCorners[3]);
     }
     shape.box(0, 0.06, 0.02, 0.05, 0.64, 0.03, wallColor);
     shape.box(0, 0.42, 0.02, 0.68, 0.05, 0.03, wallColor);
   });
-  propGeometries.ant = buildPropGeometry((shape) => {
+  propGeometries.antenna = buildPropGeometry((shape) => {
     const metalColor = [0.16, 0.165, 0.17, 0];
-    shape.cyl(
+    shape.cylinder(
       0,
       -0.4,
       0,
@@ -308,7 +308,7 @@ export function buildPropCatalog() {
   {
     const stoneColor = [0.5, 0.47, 0.41, 0];
     const ironColor = [0.028, 0.033, 0.032, 0];
-    propGeometries.balLo = buildPropGeometry((shape) => {
+    propGeometries.ironBalconyLo = buildPropGeometry((shape) => {
       shape.box(0, -0.16, 0.45, 1, 0.16, 0.95, stoneColor);
       for (const x of [-0.485, -0.24, 0, 0.24, 0.485]) {
         shape.box(x, 0, 0.88, 0.03, 0.92, 0.02, ironColor);
@@ -318,7 +318,7 @@ export function buildPropCatalog() {
         shape.box(x, 0.92, 0.45, 0.03, 0.06, 0.88, ironColor);
       }
     });
-    propGeometries.bal = buildPropGeometry((shape) => {
+    propGeometries.ironBalcony = buildPropGeometry((shape) => {
       shape.box(0, -0.16, 0.45, 1, 0.16, 0.95, stoneColor);
       for (const x of [-0.4, 0.4]) {
         shape.box(x, -0.5, 0.3, 0.09, 0.36, 0.5, stoneColor, 0.3);
@@ -351,8 +351,8 @@ export function buildPropCatalog() {
         }
         shape.box(0, 0.96, 0.92, 1.01, 0.05, 0.06, slabColor);
       };
-      propGeometries.kb = buildPropGeometry(addBalconyBase);
-      propGeometries.kg = buildPropGeometry((shape) => {
+      propGeometries.panelBalcony = buildPropGeometry(addBalconyBase);
+      propGeometries.glazedBalcony = buildPropGeometry((shape) => {
         addBalconyBase(shape);
         shape.box(0, 1, 0.9, 0.98, 1.35, 0.02, glassColor);
         for (const x of [-0.48, 0.48]) {
@@ -364,11 +364,11 @@ export function buildPropCatalog() {
         shape.box(0, 2.36, 0.48, 1.03, 0.07, 1.02, frameColor);
         shape.box(0, 2, 0.92, 0.97, 0.04, 0.04, frameColor);
       });
-      propGeometries.kbLo = buildPropGeometry((shape) => {
+      propGeometries.panelBalconyLo = buildPropGeometry((shape) => {
         shape.box(0, -0.12, 0.47, 1, 0.12, 0.96, slabColor);
         shape.box(0, 0, 0.5, 1, 0.98, 0.88, panelColor);
       });
-      propGeometries.kgLo = buildPropGeometry((shape) => {
+      propGeometries.glazedBalconyLo = buildPropGeometry((shape) => {
         shape.box(0, -0.12, 0.47, 1, 0.12, 0.96, slabColor);
         shape.box(0, 0, 0.5, 1, 1, 0.88, panelColor);
         shape.box(0, 1, 0.49, 0.98, 1.36, 0.86, glassColor);
@@ -376,9 +376,9 @@ export function buildPropCatalog() {
       });
     }
     if (cityEnabled) installRoadSigns(propGeometries, buildPropGeometry, roadArrow);
-    propGeometries.sig = buildPropGeometry((shape) => {
+    propGeometries.trafficLight = buildPropGeometry((shape) => {
       const housingColor = [0.03, 0.035, 0.035, 0];
-      shape.cyl(
+      shape.cylinder(
         0,
         0,
         0,
@@ -396,7 +396,7 @@ export function buildPropCatalog() {
         [2.8, [1, 0.62, 0.05, 0.95]],
         [2.48, [0.06, 1, 0.4, 0.95]],
       ]) {
-        shape.cyl(
+        shape.cylinder(
           0,
           height + 0.12,
           0.235,
@@ -415,11 +415,11 @@ export function buildPropCatalog() {
         shape.box(side * 0.23, 2.4, 0.1, 0.06, 1.1, 0.02, [0.75, 0.75, 0.72, 0]);
       }
     });
-    propGeometries.xsg = buildPropGeometry((shape) => {
+    propGeometries.crossingSign = buildPropGeometry((shape) => {
       const signBlue = [0.03, 0.14, 0.5, 0];
       const signWhite = [0.85, 0.86, 0.86, 0];
       const signBlack = [0.02, 0.02, 0.025, 0];
-      shape.cyl(
+      shape.cylinder(
         0,
         0,
         -0.05,
@@ -434,9 +434,9 @@ export function buildPropCatalog() {
       if (cityEnabled) shape.box(0, 2.3, -0.016, 0.68, 0.68, 0.004, [0.31, 0.33, 0.34, 0]);
       for (const side of cityEnabled ? [1] : [1, -1]) {
         const addSignPolygon = (outline, color, offsetZ) => {
-          const vertices = outline.map(([x, y]) => shape.v([x * side, y, side * offsetZ], [0, 0, side], color));
+          const vertices = outline.map(([x, y]) => shape.addVertex([x * side, y, side * offsetZ], [0, 0, side], color));
           for (let i = 1; i < vertices.length - 1; i++) {
-            shape.i.push(vertices[0], vertices[i], vertices[i + 1]);
+            shape.indices.push(vertices[0], vertices[i], vertices[i + 1]);
           }
         };
         addSignPolygon(
@@ -518,11 +518,15 @@ export function buildPropCatalog() {
           [-1, 1],
           [1, 1],
         ].map(([z, y]) =>
-          shape.v([1.9 + side * 0.075, 0.35 + y * 1.85, -0.05 + z * side * 0.55], [side, 0, 0], [z > 0 ? 0 : 1, y, side > 0 ? 0 : 1, 0.66]),
+          shape.addVertex(
+            [1.9 + side * 0.075, 0.35 + y * 1.85, -0.05 + z * side * 0.55],
+            [side, 0, 0],
+            [z > 0 ? 0 : 1, y, side > 0 ? 0 : 1, 0.66],
+          ),
         );
-        shape.i.push(posterCorners[0], posterCorners[1], posterCorners[2], posterCorners[0], posterCorners[2], posterCorners[3]);
+        shape.indices.push(posterCorners[0], posterCorners[1], posterCorners[2], posterCorners[0], posterCorners[2], posterCorners[3]);
       }
-      shape.cyl(
+      shape.cylinder(
         2.9,
         0,
         0.6,
@@ -544,8 +548,8 @@ export function buildPropCatalog() {
             [bottomEdge[2], bottomEdge[3]],
             [topEdge[0], topEdge[1]],
             [topEdge[2], topEdge[3]],
-          ].map(([x, y]) => shape.v([centerX + x, y + baseY, centerZ + offsetZ], [0, 0, Math.sign(offsetZ)], letterColor));
-          shape.i.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+          ].map(([x, y]) => shape.addVertex([centerX + x, y + baseY, centerZ + offsetZ], [0, 0, Math.sign(offsetZ)], letterColor));
+          shape.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
         }
       };
       addStroke([-0.75, 0, -0.5, 0], [-0.32, 1.25, -0.5, 1.25]);
@@ -574,7 +578,7 @@ export function buildPropCatalog() {
       shape.box(0, 2.95, 1.1, 4.6, 0.1, 0.12, [1, 0.86, 0.62, 0.7]);
       addMetroLetter(shape, 0, 3.36, 1.45);
     });
-    propGeometries.mst = buildPropGeometry((shape) => {
+    propGeometries.metroStairs = buildPropGeometry((shape) => {
       const wallColor = [0.33, 0.28, 0.25, 0];
       const copingColor = [0.42, 0.37, 0.34, 0];
       for (const x of [-1.95, 1.95]) {
@@ -592,7 +596,7 @@ export function buildPropCatalog() {
           [1.77, stepZ - 0.42],
           [-1.77, stepZ - 0.42],
         ].map(([x, z], cornerIndex) =>
-          shape.v(
+          shape.addVertex(
             [x, 0.03, z],
             [0, 1, 0],
             [
@@ -603,12 +607,12 @@ export function buildPropCatalog() {
             ],
           ),
         );
-        shape.i.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+        shape.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
       }
       for (const x of [-1.72, 1.72]) {
         shape.box(x * 0.97, 0.75, 1.7, 0.05, 0.05, 3.6, [0.3, 0.31, 0.32, 0]);
       }
-      shape.cyl(
+      shape.cylinder(
         1.95,
         1,
         3.45,
@@ -630,11 +634,11 @@ export function buildPropCatalog() {
             [bottomEdge[2], bottomEdge[3]],
             [topEdge[0], topEdge[1]],
             [topEdge[2], topEdge[3]],
-          ].map(([x, y]) => shape.v([x, y + 3, offsetZ], [0, 0, Math.sign(offsetZ)], letterColor));
-          shape.i.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+          ].map(([x, y]) => shape.addVertex([x, y + 3, offsetZ], [0, 0, Math.sign(offsetZ)], letterColor));
+          shape.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
         }
       };
-      shape.cyl(
+      shape.cylinder(
         0,
         0,
         0,
@@ -655,7 +659,7 @@ export function buildPropCatalog() {
     const bronzeColor = [0.075, 0.095, 0.08, 0];
     const addFigure = (shape, baseY, scale, isBust) => {
       if (!isBust) {
-        shape.cyl(
+        shape.cylinder(
           0,
           baseY,
           0,
@@ -671,7 +675,7 @@ export function buildPropCatalog() {
         );
         shape.box(0, baseY, 0, 0.7 * scale, 0.08 * scale, 0.6 * scale, bronzeColor);
       }
-      shape.cyl(
+      shape.cylinder(
         0,
         baseY + (isBust ? 0 : 0.85 * scale),
         0,
@@ -696,7 +700,7 @@ export function buildPropCatalog() {
         1,
         0.62,
       );
-      shape.cyl(
+      shape.cylinder(
         0,
         baseY + (isBust ? 0.58 : 1.6) * scale,
         0.01,
@@ -714,7 +718,7 @@ export function buildPropCatalog() {
       );
       if (!isBust) {
         for (const side of [-1, 1]) {
-          shape.cyl(
+          shape.cylinder(
             side * 0.29 * scale,
             baseY + 0.85 * scale,
             side > 0 ? 0.1 * scale : 0,
@@ -766,7 +770,7 @@ export function buildPropCatalog() {
       for (let slatIndex = 0; slatIndex < 3; slatIndex++) {
         shape.box(0, 0.52 + slatIndex * 0.13, -0.235 - slatIndex * 0.02, 1.9, 0.09, 0.03, woodColor);
       }
-      shape.cyl(
+      shape.cylinder(
         1.55,
         0,
         0,
@@ -800,7 +804,7 @@ export function buildPropCatalog() {
         [halfWidth * 0.9, 0.3],
         [halfWidth, 0.75 + Math.max(0, z) * 0.08],
       ].map(([x, y], pointIndex) =>
-        shape.v(
+        shape.addVertex(
           [x, y, z],
           [pointIndex < 2 ? -0.9 : pointIndex > 3 ? 0.9 : 0, pointIndex > 1 && pointIndex < 4 ? -1 : 0.2, 0],
           pointIndex < 1 || pointIndex > 4 ? hullColor : bottomColor,
@@ -808,7 +812,7 @@ export function buildPropCatalog() {
       );
       if (previousSection) {
         for (let i = 0; i < 5; i++) {
-          shape.i.push(previousSection[i], previousSection[i + 1], section[i + 1], previousSection[i], section[i + 1], section[i]);
+          shape.indices.push(previousSection[i], previousSection[i + 1], section[i + 1], previousSection[i], section[i + 1], section[i]);
         }
       }
       previousSection = section;
@@ -832,8 +836,8 @@ export function buildPropCatalog() {
       };
       const upNormal = [0, 1, 0];
       const addQuad = (corner1, corner2, corner3, corner4, color, normal = upNormal) => {
-        const vertices = [corner1, corner2, corner3, corner4].map((position) => shape.v(position, normal, color));
-        shape.i.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
+        const vertices = [corner1, corner2, corner3, corner4].map((position) => shape.addVertex(position, normal, color));
+        shape.indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
       };
       const deckStations = [1.15, 1.8, 2.4, 2.9, 3.3, 3.72];
       for (let stationIndex = 0; stationIndex < 5; stationIndex++) {

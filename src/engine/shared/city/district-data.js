@@ -1,9 +1,9 @@
 import { vectorLength } from '../math/vector-length.js';
 
 export const OCTAGON_LATHE = {
-  n: 8,
+  segments: 8,
   flat: 1,
-  a0: Math.PI / 8,
+  startAngle: Math.PI / 8,
 };
 
 export const DEG_BUILDER = Math.PI / 180;
@@ -85,13 +85,13 @@ export function* decodeDistrictData(encoded) {
       const midU = (minU + maxU) / 2;
       const midV = (minV + maxV) / 2;
       footprints.push({
-        t: kind,
+        kind,
         x: midU * cosAngle - midV * sinAngle,
         y: midU * sinAngle + midV * cosAngle,
-        l: maxU - minU,
+        lotLength: maxU - minU,
         w: maxV - minV,
         a: angle,
-        p: ring,
+        outline: ring,
       });
     } else {
       const boxLength = readVarint() / 2;
@@ -112,13 +112,13 @@ export function* decodeDistrictData(encoded) {
         );
       }
       footprints.push({
-        t: kind,
+        kind,
         x,
         y,
-        l: boxLength,
+        lotLength: boxLength,
         w: boxWidth,
         a: angle,
-        p: corners,
+        outline: corners,
       });
     }
   }
@@ -132,8 +132,8 @@ export function* decodeDistrictData(encoded) {
       points.push([x, y]);
     }
     hvLines.push({
-      hv: header & 1,
-      p: points,
+      isHighVoltage: header & 1,
+      path: points,
     });
   }
   const orientedSites = [];
@@ -162,11 +162,11 @@ export function* decodeDistrictData(encoded) {
     polylines.push(path);
   }
   return {
-    A: footprints,
-    L: hvLines,
-    F: orientedSites,
-    T: anglePoints,
-    R: polylines,
+    footprints,
+    powerLines: hvLines,
+    constructionSites: orientedSites,
+    metroCars: anglePoints,
+    railLines: polylines,
   };
 }
 
@@ -190,28 +190,28 @@ for (const [sideOffset, alongStart, count] of [
 
 /** задаёт высоту и стиль одному зданию по двум углам */
 export function patchDistrictBuilding(city, cellIndexAt) {
-  const buildings = city.B;
+  const buildings = city.buildings;
   const _centerCell = cellIndexAt(7073, 12392);
   for (let i = -1; i < 2; i++) {
     for (let j = -1; j < 2; j++) {
       const cell = cellIndexAt(7073 + j * 400, 12392 + i * 400);
-      const first = buildings.t0[cell];
+      const first = buildings.firstInTile[cell];
       if (!(first < 0)) {
-        for (let building = first; building < first + buildings.tn[cell]; building++) {
-          const start = buildings.ring[buildings.r0[building]];
-          const end = buildings.ring[buildings.r0[building] + 1];
+        for (let building = first; building < first + buildings.countInTile[cell]; building++) {
+          const start = buildings.ring[buildings.firstRing[building]];
+          const end = buildings.ring[buildings.firstRing[building] + 1];
           let matches = 0;
           for (let k = start; k < end; k++) {
             if (
-              vectorLength(buildings.px[k] - 7020, buildings.py[k] - 12274) < 3 ||
-              vectorLength(buildings.px[k] - 7116, buildings.py[k] - 12464) < 3
+              vectorLength(buildings.pointX[k] - 7020, buildings.pointY[k] - 12274) < 3 ||
+              vectorLength(buildings.pointX[k] - 7116, buildings.pointY[k] - 12464) < 3
             ) {
-              matches |= vectorLength(buildings.px[k] - 7020, buildings.py[k] - 12274) < 3 ? 1 : 2;
+              matches |= vectorLength(buildings.pointX[k] - 7020, buildings.pointY[k] - 12274) < 3 ? 1 : 2;
             }
           }
           if (matches == 3) {
-            buildings.h[building] = 4;
-            buildings.st[building] = 8;
+            buildings.heightQuarters[building] = 4;
+            buildings.style[building] = 8;
           }
         }
       }

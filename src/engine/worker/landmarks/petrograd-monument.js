@@ -10,9 +10,9 @@ const monumentBronze = [62, 70, 62];
 export function addPetrogradMonument(mesh) {
   mesh.at(roundPlazaCenter[0], roundPlazaCenter[1], 35.2 - 90);
   const octagon = {
-    n: 8,
+    segments: 8,
     flat: 1,
-    a0: PI / 8,
+    startAngle: PI / 8,
   };
   mesh
     .lathe(
@@ -28,7 +28,7 @@ export function addPetrogradMonument(mesh) {
       2,
       monumentPaving,
       {
-        n: 32,
+        segments: 32,
       },
     )
     .lathe(
@@ -66,7 +66,7 @@ export function addPetrogradMonument(mesh) {
       2,
       [136, 134, 130],
       {
-        n: 7,
+        segments: 7,
         sub: 2,
       },
     )

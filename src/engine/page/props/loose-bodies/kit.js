@@ -10,13 +10,15 @@ export const addEllipsoid = (builder, radius, colorAt, segments = 14, rings = 9,
       const nx = Math.cos(phi) * Math.sin(theta);
       const ny = Math.cos(theta);
       const nz = Math.sin(phi) * Math.sin(theta);
-      grid.push(builder.v([cx + nx * radius, cy + ny * radius * squash, cz + nz * radius], [nx, ny, nz], colorAt(nx, ny, nz, i, j)));
+      grid.push(
+        builder.addVertex([cx + nx * radius, cy + ny * radius * squash, cz + nz * radius], [nx, ny, nz], colorAt(nx, ny, nz, i, j)),
+      );
     }
   }
   for (let j = 0; j < rings; j++) {
     for (let i = 0; i < segments; i++) {
       const a = j * (segments + 1) + i;
-      builder.i.push(grid[a], grid[a + 1], grid[a + segments + 2], grid[a], grid[a + segments + 2], grid[a + segments + 1]);
+      builder.indices.push(grid[a], grid[a + 1], grid[a + segments + 2], grid[a], grid[a + segments + 2], grid[a + segments + 1]);
     }
   }
 };
@@ -30,15 +32,15 @@ export const mirroredCorners = (x, y, z, radius) => [
 
 const limbBodyType = (mass, radius, partLength, overrides = {}) =>
   prepareBodyType({
-    m: mass,
-    d: [radius * 2.2, partLength, radius * 2.2],
-    re: 0.15,
-    fr: 0.5,
-    s: 'plastic',
-    bu: 2.2,
-    ad: 1.6,
+    mass,
+    size: [radius * 2.2, partLength, radius * 2.2],
+    restitution: 0.15,
+    friction: 0.5,
+    impactSound: 'plastic',
+    buoyancy: 2.2,
+    angularDamping: 1.6,
     box: [[0, 0, 0, radius * 0.85, partLength / 2, radius * 0.85]],
-    pts: [
+    contactPoints: [
       [0, partLength / 2 - radius, 0, radius],
       [0, -partLength / 2 + radius, 0, radius],
     ],
@@ -50,7 +52,7 @@ const mannequinColor = [0.74, 0.68, 0.6, 0.12];
 const limbMesh =
   (bottomRadius, topRadius, partLength, color = mannequinColor) =>
   (builder) => {
-    builder.cyl(
+    builder.cylinder(
       0,
       -partLength / 2,
       0,
@@ -72,18 +74,18 @@ export const mannequinParts = [
   [
     'pel',
     prepareBodyType({
-      m: 9,
-      d: [0.32, 0.22, 0.22],
-      re: 0.15,
-      fr: 0.5,
-      s: 'plastic',
-      bu: 2.2,
-      ad: 1.4,
+      mass: 9,
+      size: [0.32, 0.22, 0.22],
+      restitution: 0.15,
+      friction: 0.5,
+      impactSound: 'plastic',
+      buoyancy: 2.2,
+      angularDamping: 1.4,
       box: [[0, 0, 0, 0.15, 0.1, 0.1]],
-      pts: mirroredCorners(0.09, -0.03, 0.04, 0.07).concat(mirroredCorners(0.09, 0.04, 0.04, 0.06)),
+      contactPoints: mirroredCorners(0.09, -0.03, 0.04, 0.07).concat(mirroredCorners(0.09, 0.04, 0.04, 0.06)),
     }),
     (builder) =>
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.12,
         0,
@@ -104,18 +106,18 @@ export const mannequinParts = [
   [
     'tor',
     prepareBodyType({
-      m: 16,
-      d: [0.36, 0.5, 0.24],
-      re: 0.15,
-      fr: 0.5,
-      s: 'plastic',
-      bu: 2.2,
-      ad: 1.4,
+      mass: 16,
+      size: [0.36, 0.5, 0.24],
+      restitution: 0.15,
+      friction: 0.5,
+      impactSound: 'plastic',
+      buoyancy: 2.2,
+      angularDamping: 1.4,
       box: [[0, 0, 0, 0.17, 0.22, 0.1]],
-      pts: mirroredCorners(0.1, 0.15, 0.03, 0.07).concat(mirroredCorners(0.07, -0.18, 0.03, 0.06)),
+      contactPoints: mirroredCorners(0.1, 0.15, 0.03, 0.07).concat(mirroredCorners(0.07, -0.18, 0.03, 0.06)),
     }),
     (builder) => {
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.24,
         0,
@@ -133,7 +135,7 @@ export const mannequinParts = [
         1.1,
         0.68,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.245,
         0,
@@ -155,15 +157,15 @@ export const mannequinParts = [
   [
     'hd',
     prepareBodyType({
-      m: 4,
-      d: [0.18, 0.24, 0.2],
-      re: 0.25,
-      fr: 0.5,
-      s: 'plastic',
-      bu: 2.4,
-      ad: 1.4,
+      mass: 4,
+      size: [0.18, 0.24, 0.2],
+      restitution: 0.25,
+      friction: 0.5,
+      impactSound: 'plastic',
+      buoyancy: 2.4,
+      angularDamping: 1.4,
       box: [[0, 0, 0, 0.08, 0.11, 0.09]],
-      pts: [
+      contactPoints: [
         [0, 0.03, 0, 0.095],
         [0, -0.06, 0.01, 0.075],
       ],
@@ -179,7 +181,7 @@ export const mannequinParts = [
   [
     'sn',
     limbBodyType(3.4, 0.05, 0.46, {
-      pts: [
+      contactPoints: [
         [0, 0.18, 0, 0.05],
         [0, -0.19, 0, 0.04],
         [0, -0.2, 0.12, 0.03],
@@ -195,7 +197,7 @@ export const mannequinParts = [
   [
     'sn',
     limbBodyType(3.4, 0.05, 0.46, {
-      pts: [
+      contactPoints: [
         [0, 0.18, 0, 0.05],
         [0, -0.19, 0, 0.04],
         [0, -0.2, 0.12, 0.03],
@@ -211,123 +213,123 @@ export const mannequinParts = [
 
 export const looseGroups = [
   {
-    k: 0,
+    kind: 0,
     b: ['urn'],
-    n: [20, 40],
-    R: 80,
+    unitCounts: [20, 40],
+    showRadius: 80,
   },
   {
-    k: 1,
+    kind: 1,
     b: ['kick'],
-    n: [14, 34],
-    R: 80,
-    s: 1,
+    unitCounts: [14, 34],
+    showRadius: 80,
+    season: 1,
   },
   {
-    k: 2,
+    kind: 2,
     b: ['cone'],
-    n: [12, 24],
-    R: 70,
+    unitCounts: [12, 24],
+    showRadius: 70,
   },
   {
-    k: 3,
+    kind: 3,
     b: ['chair'],
-    n: [12, 30],
-    R: 55,
-    s: 1,
+    unitCounts: [12, 30],
+    showRadius: 55,
+    season: 1,
   },
   {
-    k: 4,
+    kind: 4,
     b: ['table'],
-    n: [4, 10],
-    R: 60,
-    s: 1,
+    unitCounts: [4, 10],
+    showRadius: 60,
+    season: 1,
   },
   {
-    k: 5,
+    kind: 5,
     b: ['ball'],
-    n: [3, 7],
-    R: 70,
+    unitCounts: [3, 7],
+    showRadius: 70,
   },
   {
-    k: 6,
+    kind: 6,
     b: ['box'],
-    n: [8, 20],
-    R: 60,
+    unitCounts: [8, 20],
+    showRadius: 60,
   },
   {
-    k: 7,
-    b: ['bot'],
-    n: [6, 12],
-    R: 28,
+    kind: 7,
+    b: ['bottle'],
+    unitCounts: [6, 12],
+    showRadius: 28,
   },
   {
-    k: 8,
+    kind: 8,
     b: mannequinParts.map((part, i) => 'm' + i),
-    n: [1, 2],
-    R: 60,
+    unitCounts: [1, 2],
+    showRadius: 60,
   },
   {
-    k: 14,
+    kind: 14,
     b: ['bag'],
-    n: [1, 3],
+    unitCounts: [1, 3],
   },
   {
-    k: 17,
+    kind: 17,
     b: ['pin'],
-    n: [10, 10],
-    R: 60,
+    unitCounts: [10, 10],
+    showRadius: 60,
   },
   {
-    k: 16,
+    kind: 16,
     b: ['bowl'],
-    n: [1, 1],
-    R: 70,
+    unitCounts: [1, 1],
+    showRadius: 70,
   },
   {
-    k: 15,
+    kind: 15,
     b: ['goal'],
-    n: [1, 1],
-    R: 80,
+    unitCounts: [1, 1],
+    showRadius: 80,
   },
   {
-    k: 13,
+    kind: 13,
     b: ['clod'],
-    n: [6, 14],
-    R: 45,
-    s: 2,
+    unitCounts: [6, 14],
+    showRadius: 45,
+    season: 2,
   },
   {
-    k: 9,
-    b: ['sm0', 'sm1', 'sm2'],
-    n: [2, 5],
-    R: 80,
-    s: 2,
+    kind: 9,
+    b: ['snowmanBase', 'snowmanTorso', 'snowmanHead'],
+    unitCounts: [2, 5],
+    showRadius: 80,
+    season: 2,
   },
   {
-    k: -1,
+    kind: -1,
     b: ['lit'],
-    n: [8, 24],
+    unitCounts: [8, 24],
   },
   {
-    k: -2,
+    kind: -2,
     b: ['ball'],
-    n: [3, 5],
+    unitCounts: [3, 5],
   },
   {
-    k: -3,
-    b: ['mel'],
-    n: [2, 3],
+    kind: -3,
+    b: ['melon'],
+    unitCounts: [2, 3],
   },
   {
-    k: -4,
+    kind: -4,
     b: ['half'],
-    n: [4, 8],
+    unitCounts: [4, 8],
   },
   {
-    k: -5,
+    kind: -5,
     b: ['snow'],
-    n: [5, 10],
+    unitCounts: [5, 10],
   },
 ];
 

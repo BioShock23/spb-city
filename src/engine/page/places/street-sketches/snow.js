@@ -22,12 +22,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const snowScene = {
   id: 'snow',
-  t: 'Лопата, одна на район',
+  title: 'Лопата, одна на район',
   words: ['лопата', 'снег', 'сугроб', 'дворник', 'пушкинская'],
   x: 2262,
   y: -1140,
   yaw: 105,
-  cam: [0.6, 7.2, 0.3, -2, 6],
+  cameraView: [0.6, 7.2, 0.3, -2, 6],
   clear: 8,
   note: 'Лопата одна на район. Летом у неё отпуск, а в декабре снег снова всех застанет врасплох. Четвёртый век подряд.',
   build(stage) {
@@ -44,8 +44,8 @@ export const snowScene = {
       hatc: '#c8302a',
       glove: '#7a6a4a',
       beard: 1,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const shovel = stage.bone();
     stage.mesh(
@@ -53,7 +53,7 @@ export const snowScene = {
         bone: shovel,
       },
       (shovelMesh) => {
-        shovelMesh.cyl(
+        shovelMesh.cylinder(
           0,
           -0.1,
           0,
@@ -112,7 +112,7 @@ export const snowScene = {
         bone: flagPole,
       },
       (poleMesh) =>
-        poleMesh.cyl(
+        poleMesh.cylinder(
           0,
           0,
           0,
@@ -134,8 +134,8 @@ export const snowScene = {
       0.55,
       'ТУТ МОЯ ЛАДА',
       {
-        bg: '#c8281e',
-        fg: '#ffffff',
+        background: '#c8281e',
+        textColor: '#ffffff',
       },
     );
     const snowClumps = [];
@@ -179,15 +179,15 @@ export const snowScene = {
         x: 4.3 + i * 0.8,
         z: 0.4,
         a: -75 - i * 4,
-        f: female,
+        isFemale: female,
         top: color,
         fat: 0.7,
         hat: 'beanie',
         hatc: ['#f2ece0', '#22252e', '#c8302a'][i],
         glove: '#22252e',
         pants: '#22252b',
-        gL: 1,
-        gR: i ? 0 : 3,
+        leftHandPose: 1,
+        rightHandPose: i ? 0 : 3,
         phone: i == 1,
       }),
     );
@@ -198,7 +198,7 @@ export const snowScene = {
           bone: cup,
         },
         (cupMesh) =>
-          cupMesh.cyl(
+          cupMesh.cylinder(
             0,
             -0.06,
             0,
@@ -247,7 +247,7 @@ export const snowScene = {
           const t = (i + 0.5) / 4;
           beachMesh.box(0.55 + 0.8 * t, 0.45 + 0.73 * t, 0, 0.2, 0.05, 0.8, i % 2 ? blue : white);
         }
-        beachMesh.cyl(
+        beachMesh.cylinder(
           1.55,
           0,
           -0.75,
@@ -279,7 +279,7 @@ export const snowScene = {
             stripeColor,
           );
         }
-        beachMesh.cyl(
+        beachMesh.cylinder(
           -0.55,
           0,
           1.05,
@@ -293,7 +293,7 @@ export const snowScene = {
           linearColor('#e6dfcf'),
           12,
         );
-        beachMesh.cyl(
+        beachMesh.cylinder(
           -0.55,
           0.54,
           1.05,
@@ -334,8 +334,8 @@ export const snowScene = {
       `\u041B\u041E\u041F\u0410\u0422\u0410 \u0412 \u041E\u0422\u041F\u0423\u0421\u041A\u0415
 \u0414\u041E \u041F\u0415\u0420\u0412\u041E\u0413\u041E \u0421\u041D\u0415\u0413\u0410`,
       {
-        bg: '#0f5c9c',
-        fg: '#ffffff',
+        background: '#0f5c9c',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -345,7 +345,7 @@ export const snowScene = {
       },
       (postsMesh) => {
         for (const x of [-2.1, 1.9]) {
-          postsMesh.cyl(
+          postsMesh.cylinder(
             x,
             0,
             -1.66,
@@ -377,7 +377,7 @@ export const snowScene = {
         bone: palm,
       },
       (palmMesh) => {
-        palmMesh.cyl(
+        palmMesh.cylinder(
           0,
           0,
           0,
@@ -406,10 +406,10 @@ export const snowScene = {
     );
     const pushHandTarget = {
       root: 1,
-      g: [-0.14, 1.12, 0.58],
-      f: [0.1, -0.1, 1],
-      n: [0.35, -1, 0],
-      e: [-0.7, -1, 0],
+      handPoint: [-0.14, 1.12, 0.58],
+      fingerDirection: [0.1, -0.1, 1],
+      palmNormal: [0.35, -1, 0],
+      elbowDirection: [-0.7, -1, 0],
     };
     const digLeftBubble = createThoughtSign(stage, 'Левее копай', 2.1);
     const notMineBubble = createThoughtSign(stage, 'Не моя. Моя синяя', 2.7);
@@ -462,7 +462,7 @@ export const snowScene = {
                       x,
                       y: y + 3.5 * (1 - restored),
                       z,
-                      s: Math.min(1, 0.3 + restored),
+                      scale: Math.min(1, 0.3 + restored),
                     },
               );
             } else {
@@ -473,7 +473,7 @@ export const snowScene = {
                       x,
                       y: y - removed * 0.5,
                       z: z + removed * 0.7,
-                      s: 1 - removed,
+                      scale: 1 - removed,
                     },
               );
             }
@@ -490,24 +490,24 @@ export const snowScene = {
             isDigging
               ? poseWithHands(
                   {
-                    tor: [lerp(14, 38, scoop) - 10 * throwing, -14 * throwing, 0],
-                    lL: [18, 5],
-                    lR: [-14, 5],
-                    kL: lerp(12, 36, scoop),
-                    kR: 16,
+                    torso: [lerp(14, 38, scoop) - 10 * throwing, -14 * throwing, 0],
+                    leftLeg: [18, 5],
+                    rightLeg: [-14, 5],
+                    leftKnee: lerp(12, 36, scoop),
+                    rightKnee: 16,
                     head: [4, 0, 0],
                   },
-                  shovelAim.R(0.36),
-                  shovelAim.L(-0.2),
+                  shovelAim.gripRight(0.36),
+                  shovelAim.gripLeft(-0.2),
                 )
               : poseWithHands(
                   {
                     ...namedPoses.relax,
-                    tor: [10, 0, 0],
+                    torso: [10, 0, 0],
                     head: [elapsed > 18.4 ? 26 : 2, elapsed > 13 && elapsed < 17.6 ? 20 : 0, 0],
                   },
-                  shovelAim.R(0.22),
-                  shovelAim.L(0.06),
+                  shovelAim.gripRight(0.22),
+                  shovelAim.gripLeft(0.06),
                 ),
           );
           shovelAim.set(shovel, janitor);
@@ -519,7 +519,7 @@ export const snowScene = {
                     x: lerp(janitorX + 1, janitorX - 2.2 - i * 0.25, flight),
                     y: 0.9 + 3.2 * flight * (1 - flight) + 0.5 * (1 - flight) - 0.8 * flight,
                     z: 0.4 + 0.2 * i - 1.2 * flight,
-                    s: 1.2,
+                    scale: 1.2,
                   }
                 : HIDDEN_PLACE,
             );
@@ -530,24 +530,24 @@ export const snowScene = {
             neighbour.at(4.3 + i * 0.8, [0.5, 0.2, 0.6][i], -75 - i * 4).pose(
               blendPoses(
                 blendPoses(
-                  poseWithHands('relax', null, mirrorHandPose(handPoses.CUP)),
+                  poseWithHands('relax', null, mirrorHandPose(handPoses.holdCup)),
                   poseWithHands(
                     {
                       ...namedPoses.relax,
                       head: [-10, 0, 0],
                     },
                     null,
-                    mirrorHandPose(handPoses.SIP),
+                    mirrorHandPose(handPoses.sipCup),
                   ),
                   sip,
                 ),
-                poseWithHands('point', null, mirrorHandPose(handPoses.CUP)),
+                poseWithHands('point', null, mirrorHandPose(handPoses.holdCup)),
                 clampUnit(pointing),
               ),
             );
             setBoneToHand(cups[i], neighbour, 'L', {
               y: -0.02,
-              s: 1.2,
+              scale: 1.2,
             });
           });
           digLeftBubble.show(4.3, 2.1, 0.6, rampUpDown(elapsed, 3.2, 3.5, 6, 6.4));
@@ -564,15 +564,15 @@ export const snowScene = {
             x: 0.14,
             y: 0.8 + breathe,
             z: 0,
-            rz: 110,
-            s: 1.12,
+            roll: 110,
+            scale: 1.12,
           });
           sunglasses.set({
             x: 1,
             y: 1.1 + breathe,
             z: 0.07,
-            rz: -70,
-            s: 1.05,
+            roll: -70,
+            scale: 1.05,
           });
           const advance = smoothStepPose(elapsed % 12, 1.5, 4.4);
           const retreat = smoothStepPose(elapsed % 12, 6.2, 7.2);
@@ -589,11 +589,11 @@ export const snowScene = {
             poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [4 + 4 * sweep, 0, 0],
+                torso: [4 + 4 * sweep, 0, 0],
                 head: [4, 0, 0],
               },
-              broomAim.R(-0.18),
-              broomAim.L(0.16),
+              broomAim.gripRight(-0.18),
+              broomAim.gripLeft(0.16),
             ),
           );
           broomAim.set(palm, janitor, 1.15);
@@ -605,18 +605,18 @@ export const snowScene = {
                 halted > 0.3
                   ? {
                       ...namedPoses.hands,
-                      tor: [-10, 0, 0],
+                      torso: [-10, 0, 0],
                     }
                   : isWalking
                     ? blendPoses(
                         {
                           ...makeWalkPose(x / 1.3, 0.6),
-                          tor: [20, 0, 0],
+                          torso: [20, 0, 0],
                         },
                         poseWithHands(
                           {
                             ...makeWalkPose(x / 1.3, 0.6),
-                            tor: [20, 0, 0],
+                            torso: [20, 0, 0],
                           },
                           pushHandTarget,
                         ),
@@ -627,7 +627,7 @@ export const snowScene = {
                         poseWithHands(
                           {
                             ...namedPoses.relax,
-                            tor: [24, 0, 0],
+                            torso: [24, 0, 0],
                           },
                           pushHandTarget,
                         ),

@@ -16,12 +16,12 @@ import { namedPoses } from '../../people/pose-library.js';
 
 export const konScene = {
   id: 'kon',
-  t: 'Конь в пальто на Невском',
+  title: 'Конь в пальто на Невском',
   words: ['конь в пальто', 'музыкант', 'уличный музыкант', 'невский', 'танцы', 'гитарист'],
   x: 612.5,
   y: -400.5,
   yaw: 190,
-  cam: [0.3, 6.8, 0.2, -2, 2],
+  cameraView: [0.3, 6.8, 0.2, -2, 2],
   clear: 8,
   note: 'Невский, выходные. Танцуют все: дама, конь в пальто, двое полицейских притворяются, что нет.',
   build(stage) {
@@ -69,7 +69,7 @@ export const konScene = {
         caseMesh.box(0, 0.01, 0, 1.3, 0.07, 0.48, linearColor('#8a1f2a'));
         caseMesh.box(0, 0.02, -0.42, 1.3, 0.07, 0.4, linearColor('#17181a'), 1, 0.9);
         for (let i = 0; i < 22; i++) {
-          caseMesh.cyl(
+          caseMesh.cylinder(
             -0.5 + ((i * 37) % 100) / 100,
             0.085 + 0.008 * (i % 3),
             -0.16 + ((i * 53) % 100) / 300,
@@ -102,7 +102,7 @@ export const konScene = {
         x: 1.4,
         z: -1.1 - 0.2,
         a: -32,
-        s: 1.08,
+        scale: 1.08,
       },
       '#7a4a2a',
       '#1c1512',
@@ -152,12 +152,12 @@ export const konScene = {
     );
     stage.mesh(
       {
-        bone: horse.h,
+        bone: horse.neckBone,
       },
       (headMesh) => {
         headMesh.loft([ellipseRing(0.02, 0, 0, 0.24, 0.24, 12), ellipseRing(0.2, 0, 0.06, 0.23, 0.23, 12)], linearColor('#c8281e'));
         headMesh.box(0.12, -0.35, 0.2, 0.14, 0.45, 0.05, linearColor('#c8281e'));
-        headMesh.cyl(
+        headMesh.cylinder(
           0,
           0.76,
           0.33,
@@ -171,7 +171,7 @@ export const konScene = {
           linearColor('#3a2a1e'),
           14,
         );
-        headMesh.cyl(
+        headMesh.cylinder(
           0,
           0.79,
           0.33,
@@ -191,7 +191,7 @@ export const konScene = {
         z: 0.5,
       },
       (standMesh) =>
-        standMesh.cyl(
+        standMesh.cylinder(
           0,
           0,
           0,
@@ -218,7 +218,7 @@ export const konScene = {
       `\u041A\u041E\u041D\u042C \u0412 \u041F\u0410\u041B\u042C\u0422\u041E
 \u0424\u041E\u0422\u041E 300 \u20BD`,
       {
-        bg: '#f6c915',
+        background: '#f6c915',
         edge: '#17181a',
       },
     );
@@ -226,8 +226,8 @@ export const konScene = {
       x: -0.4,
       z: 0.6,
       a: 20,
-      f: 1,
-      h: 1.6,
+      isFemale: 1,
+      height: 1.6,
       top: '#e0206a',
       pants: '#c89a7a',
       shoes: '#e0206a',
@@ -280,7 +280,7 @@ export const konScene = {
         x,
         z,
         a: yaw,
-        f: female,
+        isFemale: female,
         top: color,
         phone: 1,
         pants: '#23262e',
@@ -300,7 +300,7 @@ export const konScene = {
         hat: 'police',
         hatc: '#1d2740',
         belt: '#e8e8e8',
-        h: 1.78 + 0.06 * i,
+        height: 1.78 + 0.06 * i,
       }),
     );
     const musicNotes = [];
@@ -339,19 +339,19 @@ export const konScene = {
           guitarist.pose(
             poseWithHands(
               {
-                tor: [4, 0, 2 * swing],
+                torso: [4, 0, 2 * swing],
                 head: [10 + 6 * swing, 14 + 8 * Math.sin(beat / 2), 0],
-                lL: [6, 5],
-                lR: [-4, 5],
-                kL: 4 + 6 * Math.max(0, swing),
-                kR: 4,
+                leftLeg: [6, 5],
+                rightLeg: [-4, 5],
+                leftKnee: 4 + 6 * Math.max(0, swing),
+                rightKnee: 4,
               },
               {
                 root: 1,
-                g: [-0.1, 1.09 + 0.055 * Math.sin(beat * 2), 0.335],
-                f: [0.85, -0.42, -0.12],
-                n: [-0.1, 0.05, -1],
-                e: [-1, 0.1, -0.2],
+                handPoint: [-0.1, 1.09 + 0.055 * Math.sin(beat * 2), 0.335],
+                fingerDirection: [0.85, -0.42, -0.12],
+                palmNormal: [-0.1, 0.05, -1],
+                elbowDirection: [-1, 0.1, -0.2],
               },
               makeHandPose(
                 'L',
@@ -369,30 +369,30 @@ export const konScene = {
             x: -0.09,
             y: 1.06,
             z: 0.235,
-            rz: 21,
+            roll: 21,
           });
         }
         const dancerX = -0.4 + 0.5 * Math.sin(elapsed * 0.7);
         const dancerZ = 0.7 + 0.25 * Math.cos(elapsed * 0.9);
         dancer.at(dancerX, dancerZ, 20 + 40 * Math.sin(elapsed * 0.9) + (loopTime > 5 && loopTime < 8 ? (loopTime - 5) * 240 : 0)).pose({
-          aL: [110 + 30 * swing, 50, 0],
-          aR: [110 - 30 * swing, 50, 0],
-          eL: 40 + 30 * swing,
-          eR: 40 - 30 * swing,
-          tor: [0, 20 * swing, 10 * swing],
+          leftArm: [110 + 30 * swing, 50, 0],
+          rightArm: [110 - 30 * swing, 50, 0],
+          leftElbow: 40 + 30 * swing,
+          rightElbow: 40 - 30 * swing,
+          torso: [0, 20 * swing, 10 * swing],
           roll: 3 * swing,
-          lL: [20 * Math.max(0, swing), 8],
-          lR: [20 * Math.max(0, -swing), 8],
-          kL: 50 * Math.max(0, swing),
-          kR: 50 * Math.max(0, -swing),
+          leftLeg: [20 * Math.max(0, swing), 8],
+          rightLeg: [20 * Math.max(0, -swing), 8],
+          leftKnee: 50 * Math.max(0, swing),
+          rightKnee: 50 * Math.max(0, -swing),
           head: [0, 0, 8 * swing],
         });
         skirt.set({
           x: dancerX,
-          y: dancer.m[0].elements[13] + 0.93,
+          y: dancer.boneMatrices[0].elements[13] + 0.93,
           z: dancerZ,
           a: dancer.a + 10 * swing,
-          rz: 5 * swing,
+          roll: 5 * swing,
         });
         horse.set(
           {
@@ -407,12 +407,12 @@ export const konScene = {
             ...poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [3, 0, 3 * Math.sin(beat + i)],
+                torso: [3, 0, 3 * Math.sin(beat + i)],
               },
-              i == 1 ? handPoses.PHR : handPoses.CAM,
-              i == 1 ? null : handPoses.CAML,
+              i == 1 ? handPoses.phoneReadGrip : handPoses.cameraGripRight,
+              i == 1 ? null : handPoses.cameraGripLeft,
             ),
-            kL: 4 + 8 * Math.max(0, Math.sin(beat + i)),
+            leftKnee: 4 + 8 * Math.max(0, Math.sin(beat + i)),
           }),
         );
         const isPoliceLooking = loopTime > 15.5 && loopTime < 19;
@@ -421,10 +421,10 @@ export const konScene = {
           officer.pose({
             ...namedPoses.belt,
             head: [isPoliceLooking ? 0 : 6 * swing, isPoliceLooking ? -50 * (i ? 1 : -1) : 0, 0],
-            tor: [0, 0, dancing * 6 * Math.sin(beat + i * Math.PI)],
-            kL: dancing * 24 * Math.max(0, swing),
-            lL: [dancing * 16 * Math.max(0, swing), 7],
-            lR: [0, 7],
+            torso: [0, 0, dancing * 6 * Math.sin(beat + i * Math.PI)],
+            leftKnee: dancing * 24 * Math.max(0, swing),
+            leftLeg: [dancing * 16 * Math.max(0, swing), 7],
+            rightLeg: [0, 7],
           });
         });
         musicNotes.forEach((musicNote, i) => {
@@ -436,8 +436,8 @@ export const konScene = {
                   x: -2.6 + t * (1.5 + (i % 3)) + 0.2 * Math.sin(t * 8 + i),
                   y: 1.6 + t * 2.3,
                   z: -1.1 + 0.5 + 0.3 * (i % 3),
-                  s: Math.max(0.0001, 1.5 * Math.sin(t * Math.PI)),
-                  rz: 12 * Math.sin(t * 9),
+                  scale: Math.max(0.0001, 1.5 * Math.sin(t * Math.PI)),
+                  roll: 12 * Math.sin(t * 9),
                 },
           );
         });

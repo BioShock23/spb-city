@@ -7,33 +7,33 @@ const STEP_ASIDE = 6;
 
 /** где стоит машина: появление, возврат на дорогу, парковка и выход из неё */
 export function createCarPlacement({ game, car, driving, contacts, gatherCollision, findSpawnSpot, view, cockpit, sound }) {
-  const { pl: player } = game;
-  const carState = car.D;
+  const { player } = game;
+  const carState = car.carState;
   const resetCarAt = (spot) => {
     if (cityEnabled) {
       carState.placement = (carState.placement ?? 0) + 1;
       carState.brakeHold = false;
-      carState.hb = carState.brk = carState.thr = carState.gt = 0;
+      carState.isHandbrakeOn = carState.isBraking = carState.throttle = carState.shiftTime = 0;
     }
     carState.x = spot[0];
     carState.y = spot[1];
     carState.a = spot[2];
     carState.g = spot[3];
-    carState.v =
-      carState.vl =
+    carState.speed =
+      carState.sideSpeed =
       carState.w =
-      carState.st =
-      carState.ax =
-      carState.p =
-      carState.pv =
+      carState.steerAngle =
+      carState.forwardAcceleration =
+      carState.pitch =
+      carState.pitchSpeed =
       carState.r =
-      carState.rv =
-      carState.h =
-      carState.hv =
-      carState.sp =
-      carState.sr =
+      carState.rollSpeed =
+      carState.heave =
+      carState.heaveSpeed =
+      carState.slopePitch =
+      carState.slopeRoll =
         0;
-    carState.ge = 1;
+    carState.gear = 1;
     carState.rpm = 900;
     carState.look = 0;
     driving.sinceLookTime = 9;
@@ -46,7 +46,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     driving.safeDistance = 0;
     driving.stuckTime = 0;
     car.stuck = false;
-    car.sig = 0;
+    car.turnSignal = 0;
     view.syncPlayerToCar();
   };
   const clearTraffic = (spot) => {
@@ -57,18 +57,18 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     }
   };
   const removeParkedCar = () => {
-    if (car.pk) {
-      const parkedIndex = game.still.indexOf(car.pk);
+    if (car.parkedCar) {
+      const parkedIndex = game.still.indexOf(car.parkedCar);
       if (parkedIndex >= 0) {
         game.still.splice(parkedIndex, 1);
       }
-      car.pk = null;
+      car.parkedCar = null;
     }
   };
   const parkAt = ([x, y, heading, ground]) => {
     removeParkedCar();
-    car.pk = { x, y, z: ground - 0.15, yaw: heading, k: 9, c: car.c, lit: 0, on: 1 };
-    game.still.push(car.pk);
+    car.parkedCar = { x, y, z: ground - 0.15, yaw: heading, kind: 9, colorSeed: car.colorSeed, lit: 0, on: 1 };
+    game.still.push(car.parkedCar);
   };
   /** ставит машину у обочины рядом с точкой, false: места нет */
   const parkNear = (x, y, heading, ground) => {
@@ -82,11 +82,11 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
   };
   /** сажает игрока в его стоящую машину */
   const board = () => {
-    const { x, y, yaw, z } = car.pk;
+    const { x, y, yaw, z } = car.parkedCar;
     removeParkedCar();
     resetCarAt([x, y, yaw, z + 0.15]);
     car.on = true;
-    car.ph = 0;
+    car.phase = 0;
     car.cap = CAR_TOP_SPEED;
     driving.lastBumpCell = 0;
   };
@@ -100,15 +100,15 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     }
     clearTraffic(spot);
     resetCarAt(spot);
-    game.ui();
+    game.updateHud();
     return true;
   };
   const leave = () => {
     if (car.on) {
       car.on = false;
       car.stuck = false;
-      car.sig = 0;
-      carState.v = 0;
+      car.turnSignal = 0;
+      carState.speed = 0;
       parkAt([carState.x, carState.y, carState.a, carState.g]);
       cockpit.setVisible(false);
       sound.update(0);
@@ -128,12 +128,12 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
         if (
           ground === null ||
           Math.abs(ground - carState.g) > 0.5 ||
-          game.inB(x, y) ||
+          game.isInsideBuilding(x, y) ||
           (gatherCollision(x, y, carState.g, 2), pushCircleOut(contacts, x, y, 0.42))
         ) {
           continue;
         }
-        const score = Math.abs(sideways) * 1.3 + Math.abs(forward) * 0.4 + (game.onR(x, y) ? 6 : 0) + (sideways < 0 ? 0.3 : 0);
+        const score = Math.abs(sideways) * 1.3 + Math.abs(forward) * 0.4 + (game.roadDirectionAt(x, y) ? 6 : 0) + (sideways < 0 ? 0.3 : 0);
         if (score < bestScore) {
           bestScore = score;
           bestSpot = [x, y, ground];

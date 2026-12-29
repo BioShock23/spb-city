@@ -4,10 +4,10 @@ export function createInstallationWriter(view, wind) {
   const setRodRing = (rod, pointIndex, x, y, z, radius) => {
     for (let k = 0; k < 4; k++) {
       const angle = (k * Math.PI) / 2 + Math.PI / 4;
-      const i3 = (rod.v0 + pointIndex * 4 + k) * 3;
+      const i3 = (rod.firstVertex + pointIndex * 4 + k) * 3;
       const cosA = Math.cos(angle);
       const sinA = Math.sin(angle);
-      if (rod.h) {
+      if (rod.isHorizontal) {
         positions[i3] = x - view.originX;
         positions[i3 + 1] = y + cosA * radius;
         positions[i3 + 2] = z - view.originZ + sinA * radius;
@@ -25,11 +25,11 @@ export function createInstallationWriter(view, wind) {
     }
   };
   function writeSheetMesh(sheet) {
-    const { X: points, nx: columns, ny: rows } = sheet;
+    const { positions: points, columns, rows } = sheet;
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < columns; i++) {
         const source = (j * columns + i) * 3;
-        const target = sheet.v0 * 3 + source;
+        const target = sheet.firstVertex * 3 + source;
         const left = i ? source - 3 : source;
         const right = i < columns - 1 ? source + 3 : source;
         const up = j ? source - columns * 3 : source;
@@ -51,9 +51,9 @@ export function createInstallationWriter(view, wind) {
   }
   function writeRods(installation) {
     const rodList = installation.r;
-    const sheet = installation.s[0];
-    const mount = installation.m;
-    if (installation.k == 11) {
+    const sheet = installation.sheets[0];
+    const mount = installation.mount;
+    if (installation.kind == 11) {
       const sinH = Math.sin(mount[2]);
       const cosH = Math.cos(mount[2]);
       for (const end of [0, 1]) {
@@ -74,9 +74,9 @@ export function createInstallationWriter(view, wind) {
         );
       }
     } else {
-      const points = sheet.X;
-      const columns = sheet.nx;
-      const lastRowStart = (sheet.ny - 1) * columns;
+      const points = sheet.positions;
+      const columns = sheet.columns;
+      const lastRowStart = (sheet.rows - 1) * columns;
       const cornerIndices = [0, columns - 1, lastRowStart, lastRowStart + columns - 1];
       for (let i = 0; i < 4; i++) {
         const i3 = cornerIndices[i] * 3;

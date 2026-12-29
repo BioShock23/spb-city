@@ -10,7 +10,7 @@ export const startShotArrow = (game) => {
   document.body.append(arrow.root);
   let previous = performance.now();
   everyFrame((now) => {
-    arrow.show(game.pl, Math.min(LONGEST_STEP, Math.max(0, now - previous) / 1000));
+    arrow.show(game.player, Math.min(LONGEST_STEP, Math.max(0, now - previous) / 1000));
     previous = now;
   });
   return arrow;

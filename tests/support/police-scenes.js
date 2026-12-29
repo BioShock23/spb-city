@@ -21,14 +21,14 @@ class Figure {
 
 const build = (place) => {
   const scene = {
-    men: [],
+    people: [],
     guns: [],
     bones: [],
     man(look) {
-      scene.men.push(new Figure(look));
-      return Object.assign(scene.men.at(-1), { k0: scene.men.length * 10 });
+      scene.people.push(new Figure(look));
+      return Object.assign(scene.people.at(-1), { firstBone: scene.people.length * 10 });
     },
-    tex: (width, height, draw) => draw({ fillText() {} }, width, height),
+    paintTexture: (width, height, draw) => draw({ fillText() {} }, width, height),
     panel() {},
     bone(place) {
       const bone = { place, set: (next) => (bone.place = next) };
@@ -48,11 +48,11 @@ const build = (place) => {
 };
 
 /** Как движок держит сцены: строит вблизи игрока, выбрасывает дальше 1.4 видимости. */
-export const stepScenes = ({ SCN, pl }) => {
-  for (const entry of SCN.L) {
-    const { d: place, S: scene } = entry;
+export const stepScenes = ({ sceneManager: SCN, player: pl }) => {
+  for (const entry of SCN.entries) {
+    const { description: place, stage: scene } = entry;
     const distance = Math.hypot(place.x - pl.x, place.y - pl.y);
-    if (!scene && distance < place.see) entry.S = build(place);
-    else if (scene && !scene.bad && distance > place.see * 1.4) entry.S = null;
+    if (!scene && distance < place.see) entry.stage = build(place);
+    else if (scene && !scene.hasFailed && distance > place.see * 1.4) entry.stage = null;
   }
 };

@@ -18,12 +18,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const kofeScene = {
   id: 'kofe',
-  t: 'Кофе, ещё кофе и кофе за углом',
+  title: 'Кофе, ещё кофе и кофе за углом',
   words: ['кофе', 'кофейня', 'малая садовая', 'кофе навынос', 'капучино', 'бариста'],
   x: 1216.8,
   y: -454,
   yaw: 103.4,
-  cam: [0.2, 7.7, 0.1, -1, 2],
+  cameraView: [0.2, 7.7, 0.1, -1, 2],
   clear: 8,
   size: 40,
   note: 'В Петербурге от кофейни до кофейни идут ровно столько, сколько пьют стаканчик.',
@@ -57,7 +57,7 @@ export const kofeScene = {
           kiosk.box(0, 2.18, 0.5, 1.9, 0.05, 0.1, [1, 0.85, 0.55, 0.95]);
           kiosk.box(0.6, 1.3, 0.02, 0.4, 0.12, 0.04, linearColor('#e8302a', 0.7));
           for (let i = 0; i < 5; i++) {
-            kiosk.cyl(
+            kiosk.cylinder(
               -0.8 + i * 0.13,
               1.12,
               0.55,
@@ -69,7 +69,7 @@ export const kofeScene = {
               8,
             );
           }
-          kiosk.cyl(
+          kiosk.cylinder(
             0,
             2.6,
             0.2,
@@ -84,7 +84,7 @@ export const kofeScene = {
             linearColor('#ffffff'),
             16,
           );
-          kiosk.cyl(
+          kiosk.cylinder(
             0,
             2.8,
             0.2,
@@ -109,8 +109,8 @@ export const kofeScene = {
         0.62,
         kioskSigns[i],
         {
-          bg: kioskColors[i],
-          fg: '#ffffff',
+          background: kioskColors[i],
+          textColor: '#ffffff',
           edge: '#ffffff',
         },
       );
@@ -122,14 +122,14 @@ export const kofeScene = {
         z: kioskZ - 0.25,
         y: 0.1,
         a: 0,
-        f: i % 2,
+        isFemale: i % 2,
         top: '#17181a',
         vest: kioskColors[i],
         hat: i % 2 ? 'none' : 'cap',
         hatc: kioskColors[i],
         beard: !(i % 2),
         hair: ['#3a2416', '#e0407a', '#17120e', '#4fa0d0'][i],
-        h: 1.74,
+        height: 1.74,
       }),
     );
     const walker = stage.man({
@@ -140,8 +140,8 @@ export const kofeScene = {
       coat: 1,
       pants: '#23262e',
       hair: '#5a3418',
-      gR: 1,
-      h: 1.8,
+      rightHandPose: 1,
+      height: 1.8,
     });
     stage.mesh(
       {
@@ -163,7 +163,7 @@ export const kofeScene = {
       },
     );
     const buildCup = (mesh) => {
-      mesh.cyl(
+      mesh.cylinder(
         0,
         0,
         0,
@@ -177,7 +177,7 @@ export const kofeScene = {
         linearColor('#ffffff'),
         10,
       );
-      mesh.cyl(
+      mesh.cylinder(
         0,
         0.05,
         0,
@@ -280,29 +280,29 @@ export const kofeScene = {
         const isDrinking = [2.4, 5.8, 9, 24.2].some((sipTime) => time > sipTime && time < sipTime + 1.3);
         x += jitter * 0.035 * Math.sin(time * 61);
         z += jitter * 0.03 * Math.sin(time * 53);
-        const cupHoldPose = shiftHandPose(handPoses.CUP, -0.05, 0, 0.04);
+        const cupHoldPose = shiftHandPose(handPoses.holdCup, -0.05, 0, 0.04);
         walker.at(x, z, heading, walkerLift).pose(
           isDashing
             ? {
                 ...makeWalkPose(time * 3.2, 1.35),
-                tor: [24, 0, 6 * Math.sin(time * 20)],
-                iR: cupHoldPose,
-                aL: [-60 * Math.sin(time * 20), 10, 0],
-                eL: 80,
+                torso: [24, 0, 6 * Math.sin(time * 20)],
+                rightGrip: cupHoldPose,
+                leftArm: [-60 * Math.sin(time * 20), 10, 0],
+                leftElbow: 80,
               }
             : {
                 ...(isWalking ? makeWalkPose(time * 1, 0.95) : namedPoses.relax),
                 ...(cupsDrunk || isDrinking
                   ? {
-                      iR: isDrinking ? shiftHandPose(cupHoldPose, 0, 0.06, 0.15) : cupHoldPose,
+                      rightGrip: isDrinking ? shiftHandPose(cupHoldPose, 0, 0.06, 0.15) : cupHoldPose,
                     }
                   : {}),
-                tor: [4, 0, 6 * jitter * Math.sin(time * 47)],
+                torso: [4, 0, 6 * jitter * Math.sin(time * 47)],
                 head: [-4 * cupsDrunk, 10 * jitter * Math.sin(time * 41), 8 * jitter * Math.sin(time * 37)],
-                kL: 4 + 12 * jitter * Math.abs(Math.sin(time * 33)),
-                kR: 4 + 12 * jitter * Math.abs(Math.cos(time * 33)),
-                lL: [4, 6],
-                lR: [-2, 6],
+                leftKnee: 4 + 12 * jitter * Math.abs(Math.sin(time * 33)),
+                rightKnee: 4 + 12 * jitter * Math.abs(Math.cos(time * 33)),
+                leftLeg: [4, 6],
+                rightLeg: [-2, 6],
               },
         );
         if (isWalking && !isDashing) {
@@ -310,7 +310,7 @@ export const kofeScene = {
             ...makeWalkPose(time * 1.05, 0.95),
             ...(cupsDrunk
               ? {
-                  iR: cupHoldPose,
+                  rightGrip: cupHoldPose,
                 }
               : {}),
           });
@@ -324,13 +324,13 @@ export const kofeScene = {
                   x: cupHand.x + 0.02 * i * Math.sin(time * 5 + i) * (1 + jitter),
                   y: cupHand.y - 0.09 + i * 0.2,
                   z: cupHand.z,
-                  rz: 3 * i * Math.sin(time * 6),
+                  roll: 3 * i * Math.sin(time * 6),
                 }
               : HIDDEN_PLACE,
           ),
         );
         if (cupsDrunk >= 2 && time < 25.8) {
-          eyesBone.set(walker.m[2].clone());
+          eyesBone.set(walker.boneMatrices[2].clone());
         } else {
           eyesBone.set(HIDDEN_PLACE);
         }
@@ -342,14 +342,14 @@ export const kofeScene = {
                   x: x - Math.sin(heading * DEGREE) * (0.4 + t * 2),
                   y: 0.12 + 0.3 * t,
                   z: z - Math.cos(heading * DEGREE) * (0.4 + t * 2) + 0.2 * Math.sin(i * 3),
-                  s: Math.sin(t * Math.PI) * 0.8 + 0.001,
+                  scale: Math.sin(t * Math.PI) * 0.8 + 0.001,
                 }
               : fourthKioskRise > 0.02 && fourthKioskRise < 0.98
                 ? {
                     x: 3.9 + Math.cos(i * 0.35) * (1 + t * 0.7),
                     y: 0.1 + 0.4 * t,
                     z: kioskZ + 0.7 + 0.5 * t * cityLifeNoise(i),
-                    s: 1 - t,
+                    scale: 1 - t,
                   }
                 : HIDDEN_PLACE,
           );
@@ -368,10 +368,10 @@ export const kofeScene = {
                   head: [0, isDashing ? 50 * Math.sin(time * 4) : 0, 0],
                 },
                 {
-                  aR: [80, 0, 0],
-                  eR: 6,
-                  aL: [20, 0, 0],
-                  tor: [14, 0, 0],
+                  rightArm: [80, 0, 0],
+                  rightElbow: 6,
+                  leftArm: [20, 0, 0],
+                  torso: [14, 0, 0],
                 },
                 serving,
               ),

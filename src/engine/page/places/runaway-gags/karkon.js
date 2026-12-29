@@ -16,12 +16,12 @@ import { blendPoses, makeWalkPose, namedPoses, walkCycleLength } from '../../peo
 
 export const karkonScene = {
   id: 'karkon',
-  t: 'Лошадь едет в карете, кучер везёт',
+  title: 'Лошадь едет в карете, кучер везёт',
   words: ['карета', 'лошадь', 'конюшенная площадь', 'кучер', 'выходной', 'покататься'],
   x: 577,
   y: 234,
   yaw: 186,
-  cam: [0.4, 11.5, 0.1, -1, 1],
+  cameraView: [0.4, 11.5, 0.1, -1, 1],
   clear: 10,
   size: 40,
   near: 75,
@@ -124,8 +124,8 @@ export const karkonScene = {
         0.42,
         'КРУГ — 2000 ₽',
         {
-          bg: '#b0202e',
-          fg: '#ffffff',
+          background: '#b0202e',
+          textColor: '#ffffff',
           edge: '#d8b050',
         },
       );
@@ -141,13 +141,13 @@ export const karkonScene = {
     );
     stage.mesh(
       {
-        bone: horse.h,
+        bone: horse.neckBone,
         y: 0.76,
         z: 0.3,
-        rx: -8,
+        pitch: -8,
       },
       (topHat) => {
-        topHat.cyl(
+        topHat.cylinder(
           0,
           0,
           0,
@@ -161,7 +161,7 @@ export const karkonScene = {
           linearColor('#17181a', 0.1),
           16,
         );
-        topHat.cyl(
+        topHat.cylinder(
           0,
           0.05,
           0,
@@ -176,7 +176,7 @@ export const karkonScene = {
     );
     stage.mesh(
       {
-        bone: horse.h,
+        bone: horse.neckBone,
         y: 0.05,
         z: 0.1,
       },
@@ -229,9 +229,9 @@ export const karkonScene = {
         hat: 'top',
         hatc: '#17181a',
         beard: 1,
-        gR: 1,
-        gL: 1,
-        h: 1.8,
+        rightHandPose: 1,
+        leftHandPose: 1,
+        height: 1.8,
       }),
       stage.man({
         x: 0,
@@ -240,28 +240,28 @@ export const karkonScene = {
         pants: '#d8c8a0',
         hat: 'cap',
         hatc: '#ffffff',
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
         fat: 0.6,
       }),
       stage.man({
         x: 0,
         z: -3,
-        f: 1,
+        isFemale: 1,
         top: '#2fae6e',
         coat: 1,
         long: 1,
         hair: '#c8a050',
-        h: 1.7,
+        height: 1.7,
       }),
     ];
     const shaftGrip = makeTwoHandGrip(0.22, 1.06, 0.4);
     const pushPose = {
       root: 1,
-      g: [-0.22, 1.27, 0.74],
-      f: [0.05, 1, 0.15],
-      n: [0.05, -0.1, 1],
-      e: [-0.7, -1, -0.2],
+      handPoint: [-0.22, 1.27, 0.74],
+      fingerDirection: [0.05, 1, 0.15],
+      palmNormal: [0.05, -0.1, 1],
+      elbowDirection: [-0.7, -1, -0.2],
     };
     const walkerSpots = [
       [-0.5, 2.95],
@@ -314,7 +314,7 @@ export const karkonScene = {
           z: centerZ,
           y: isRolling ? 0.012 * Math.sin(time * 15) : 0,
           a: -headingDeg,
-          rx: shake * 0.5,
+          pitch: shake * 0.5,
         });
         for (const wheel of wheels) {
           const [x, z] = toWorld(wheel.x, wheel.z);
@@ -323,7 +323,7 @@ export const karkonScene = {
             z,
             y: wheel.r + 0.045,
             a: -headingDeg,
-            rx: distance / wheel.r / DEGREE,
+            pitch: distance / wheel.r / DEGREE,
           });
         }
         const whipCrack = rampUpDown(time, 15, 15.3, 15.45, 15.9);
@@ -335,7 +335,7 @@ export const karkonScene = {
             z: horseZ,
             y: 0.42,
             a: headingDeg,
-            s: 0.82,
+            scale: 0.82,
           },
           34 + 8 * Math.sin(time * (isRolling ? 5 : 2)) + (time > 12.4 && time < 14.8 ? 10 * Math.sin(time * 6) : 0),
           null,
@@ -345,23 +345,23 @@ export const karkonScene = {
           const legSide = leg % 2 ? -0.16 : 0.16;
           if (leg < 2) {
             const [hipX, hipZ] = toWorld(legSide, -0.8419999999999999 + 0.82 * (0.98 * Math.cos(horseRear * DEGREE) * 0.95));
-            horse.lg[leg].set({
+            horse.legBones[leg].set({
               x: hipX,
               z: hipZ,
               y: 0.42 + 0.82 * (1 + 1.05 * Math.sin(horseRear * DEGREE)),
               a: -headingDeg,
-              s: 0.82,
-              rx: leg ? -52 - 10 * Math.sin(time * 4) : -70 - 60 * whipCrack + 14 * Math.sin(time * 5),
+              scale: 0.82,
+              pitch: leg ? -52 - 10 * Math.sin(time * 4) : -70 - 60 * whipCrack + 14 * Math.sin(time * 5),
             });
           } else {
             const [x, z] = toWorld(legSide * 1.1, -0.72);
-            horse.lg[leg].set({
+            horse.legBones[leg].set({
               x,
               z,
               y: 1.22,
               a: -headingDeg,
-              s: 0.82,
-              rx: -74 + 4 * Math.sin(time * 6 + leg),
+              scale: 0.82,
+              pitch: -74 + 4 * Math.sin(time * 6 + leg),
             });
           }
         });
@@ -371,7 +371,7 @@ export const karkonScene = {
           z: whipZ,
           y: 1.62 + 0.3 * whipCrack,
           a: -headingDeg,
-          rx: -34 + 88 * whipCrack + 6 * Math.sin(time * 4),
+          pitch: -34 + 88 * whipCrack + 6 * Math.sin(time * 4),
         });
         walkers.forEach((walker, i) => {
           const [x, z] = toWorld(...walkerSpots[i]);
@@ -381,10 +381,10 @@ export const karkonScene = {
             blendPoses(
               {
                 ...(isRolling ? makeWalkPose(distance / walkCycleLength / 0.95 + i * 0.3, 1.05) : namedPoses.relax),
-                tor: [i == 2 ? 34 : 26, 0, 3 * Math.sin(time * 9 + i)],
+                torso: [i == 2 ? 34 : 26, 0, 3 * Math.sin(time * 9 + i)],
                 head: [-14, 0, 0],
-                iR: i == 2 ? pushPose : shaftGrip(1),
-                iL: i == 2 ? mirrorHandPose(pushPose) : shaftGrip(-1),
+                rightGrip: i == 2 ? pushPose : shaftGrip(1),
+                leftGrip: i == 2 ? mirrorHandPose(pushPose) : shaftGrip(-1),
               },
               blendPoses(
                 {
@@ -392,10 +392,10 @@ export const karkonScene = {
                   dy: 0.012 * Math.sin(time * 9 + i),
                 },
                 {
-                  aR: [88, 20, 0],
-                  eR: 6,
-                  aL: [30, 30, 0],
-                  eL: 60,
+                  rightArm: [88, 20, 0],
+                  rightElbow: 6,
+                  leftArm: [30, 30, 0],
+                  leftElbow: 60,
                   head: [-14, 0, 0],
                 },
                 scolding,
@@ -413,7 +413,7 @@ export const karkonScene = {
                   x: x + 0.2 * Math.sin(i * 5),
                   z,
                   y: 0.12 + 0.4 * t,
-                  s: Math.sin(t * Math.PI) * (0.5 + runawayNoise(i)) + 0.001,
+                  scale: Math.sin(t * Math.PI) * (0.5 + runawayNoise(i)) + 0.001,
                 }
               : HIDDEN_PLACE,
           );

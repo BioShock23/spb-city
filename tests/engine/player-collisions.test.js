@@ -12,8 +12,8 @@ test('CutWallsAtRoads_RoadCrossesOneWall_LeavesGapOnlyThere', () => {
   // Arrange
   const crossed = [0, 0, 20, 0, 3, 7];
   const untouched = [0, 30, 20, 30, 3, 7];
-  const carRoad = { c: 1, w: 6, p: [10, -10, 10, 10] };
-  const footpath = { c: 5, w: 6, p: [4, -10, 4, 10] };
+  const carRoad = { roadClass: 1, w: 6, points: [10, -10, 10, 10] };
+  const footpath = { roadClass: 5, w: 6, p: [4, -10, 4, 10] };
 
   // Act
   const walls = cutWallsAtRoads([crossed, untouched], [carRoad, footpath]);

@@ -3,14 +3,18 @@ import { test } from 'node:test';
 
 import { createSelf } from '../../src/net/self.js';
 
-const createGame = () => ({ mode: 'walk', pl: { x: 10, y: 20, y3: 2.72, yaw: 1, pitch: 0.2 }, drv: { x: 5, y: 6, g: 0.4, a: 0 } });
+const createGame = () => ({
+  mode: 'walk',
+  player: { x: 10, y: 20, eyeHeight: 2.72, yaw: 1, pitch: 0.2 },
+  carState: { x: 5, y: 6, g: 0.4, a: 0 },
+});
 
 test('Report_Walking_TellsFeetHeightAndSpeed', () => {
   const game = createGame();
   const self = createSelf(game);
   const first = self.report(0, 1000);
   assert.deepEqual([first.at, first.mode, first.x, Math.round(first.height * 1e6) / 1e6, first.vx], [1000, 'walk', 10, 1, 0]);
-  game.pl.x += 0.5;
+  game.player.x += 0.5;
   assert.equal(self.report(100, 1100).vx, 5);
 });
 
@@ -26,16 +30,16 @@ test('Report_StandingStill_SpeaksRarelyAndStartsAtOnce', () => {
   const reports = Array.from({ length: 40 }, (_, i) => self.report(i * 50, i * 50)).filter(Boolean);
   assert.equal(reports.length, 5);
   assert.equal(self.report(2000, 2000), null);
-  game.pl.y += 0.2;
+  game.player.y += 0.2;
   assert.ok(self.report(2050, 2050));
 });
 
 test('Report_DrivingThroughPi_SpinsTheShortWay', () => {
   const game = Object.assign(createGame(), { mode: 'car' });
-  game.drv.a = 3.1;
+  game.carState.a = 3.1;
   const self = createSelf(game);
   self.report(0, 0);
-  game.drv.a = -3.1;
+  game.carState.a = -3.1;
   const { mode, x, height, spin } = self.report(100, 100);
   assert.deepEqual([mode, x, height], ['car', 5, 0.4]);
   assert.ok(spin > 0 && spin < 1);
@@ -45,7 +49,7 @@ test('Report_TeleportOrChangeOfMode_HasNoSpeed', () => {
   const game = createGame();
   const self = createSelf(game);
   self.report(0, 0);
-  game.pl.x = 5000;
+  game.player.x = 5000;
   assert.equal(self.report(50, 50).vx, 0);
   game.mode = 'car';
   assert.equal(self.report(100, 100).vx, 0);
@@ -60,7 +64,7 @@ test('Report_InPlaneOrGliding_TellsOwnModeAndHeight', () => {
     // Arrange
     const game = createGame();
     Object.assign(game, { mode });
-    game.pl.y3 = 201.72;
+    game.player.eyeHeight = 201.72;
 
     // Act
     const report = createSelf(game).report(0, 0);

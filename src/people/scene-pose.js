@@ -1,8 +1,8 @@
 import { spotOf } from './body.js';
 
 const LYING = {
-  iL: undefined, iR: undefined, free: true, aL: [20, 35, 0], aR: [10, 50, 0], eL: 35, eR: 25,
-  lL: [4, 9], lR: [-2, 7], kL: 8, kR: 14, tor: [0, 0, 0], head: [0, 12, 0],
+  leftGrip: undefined, rightGrip: undefined, free: true, leftArm: [20, 35, 0], rightArm: [10, 50, 0], leftElbow: 35, rightElbow: 25,
+  leftLeg: [4, 9], rightLeg: [-2, 7], leftKnee: 8, rightKnee: 14, torso: [0, 0, 0], head: [0, 12, 0],
 };
 
 export const lyingPose = (pose, { sign, amount, buried }) => ({
@@ -17,13 +17,13 @@ export const overridePose = (state) => {
   const { man } = state;
   const original = Object.getPrototypeOf(man).pose;
   const { y, a } = man;
-  state.script = man.p;
+  state.script = man.currentPose;
   state.apply = () => {
     const [spotX, spotZ] = spotOf(state);
     const [x, z] = state.scene.at(spotX, -spotZ);
     Object.assign(man, { x, y, z, a });
     original.call(man, state.script);
-    original.call(man, lyingPose(man.p, state));
+    original.call(man, lyingPose(man.currentPose, state));
   };
   man.pose = () => {
     state.apply();

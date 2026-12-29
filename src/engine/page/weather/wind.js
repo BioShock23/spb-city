@@ -1,8 +1,8 @@
 export const windSample = {
   x: 0,
   y: 0,
-  k: 0,
-  sp: 0,
+  gust: 0,
+  speed: 0,
 };
 
 let windBaseSpeed = 3.1;
@@ -33,7 +33,7 @@ export function sampleWind(x, y, time) {
   const sinSwing = Math.sin(swing);
   windSample.x = (WIND_DIR_X * cosSwing - WIND_DIR_Y * sinSwing) * speed;
   windSample.y = (WIND_DIR_Y * cosSwing + WIND_DIR_X * sinSwing) * speed;
-  windSample.k = gust;
-  windSample.sp = speed;
+  windSample.gust = gust;
+  windSample.speed = speed;
   return windSample;
 }

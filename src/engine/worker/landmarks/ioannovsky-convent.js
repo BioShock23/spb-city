@@ -40,8 +40,8 @@ const addStripedWall = (mesh, x0, x1, y0, y1, z) => {
     const band = conventRound(y / brickBandHeight);
     const nextY = y1 - (band + 1) * brickBandHeight < 0.2 ? y1 : (band + 1) * brickBandHeight;
     const color = band & 1 ? darkBrick : lightBrick;
-    const wallVertex = (x, height) => mesh.v(x, height, z, 0, 0, 1, 27, color, x, height);
-    mesh.q(wallVertex(x0, y), wallVertex(x1, y), wallVertex(x1, nextY), wallVertex(x0, nextY));
+    const wallVertex = (x, height) => mesh.addVertex(x, height, z, 0, 0, 1, 27, color, x, height);
+    mesh.addQuad(wallVertex(x0, y), wallVertex(x1, y), wallVertex(x1, nextY), wallVertex(x0, nextY));
     y = nextY;
   }
 };
@@ -61,7 +61,7 @@ const addStripedDrum = (mesh, x, z, radius, y0, y1, segments, options = {}) => {
       27,
       band & 1 ? darkBrick : lightBrick,
       {
-        n: segments,
+        segments,
         ...options,
       },
     );
@@ -141,7 +141,7 @@ const addDomedDrum = (mesh, x, z, radius, y, height, segments, windows, finialSc
       15,
       conventTrim,
       {
-        n: segments,
+        segments,
       },
     )
     .lathe(
@@ -157,11 +157,11 @@ const addDomedDrum = (mesh, x, z, radius, y, height, segments, windows, finialSc
       15,
       conventTrim,
       {
-        n: segments,
+        segments,
       },
     )
     .dome(x, topY + 0.2, z, radius + 0.12, radius * 0.88, 3, conventDome, {
-      n: segments,
+      segments,
     });
   const domeTop = topY + 0.2 + radius * 0.88;
   mesh
@@ -178,7 +178,7 @@ const addDomedDrum = (mesh, x, z, radius, y, height, segments, windows, finialSc
       3,
       conventDome,
       {
-        n: 8,
+        segments: 8,
       },
     )
     .ball(x, domeTop + 1.15 * finialScale, z, 0.42 * finialScale, 0.42 * finialScale, 0.42 * finialScale, 11, conventGold, 10)
@@ -200,7 +200,7 @@ const addDomedDrum = (mesh, x, z, radius, y, height, segments, windows, finialSc
       15,
       conventTrim,
       {
-        n: 6,
+        segments: 6,
       },
     );
   }
@@ -215,7 +215,7 @@ const addPointedGable = (mesh, width, baseY, rise, backZ, frontZ, centerX = 0) =
     const t1 = (i + 1) / bands;
     const color = i & 1 ? darkBrick : lightBrick;
     const gableVertex = (t, side) =>
-      mesh.v(
+      mesh.addVertex(
         centerX + ((side * width) / 2) * (1 - t),
         baseY + t * rise,
         frontZ,
@@ -228,9 +228,9 @@ const addPointedGable = (mesh, width, baseY, rise, backZ, frontZ, centerX = 0) =
         baseY + t * rise,
       );
     if (i < bands - 1) {
-      mesh.q(gableVertex(t0, -1), gableVertex(t0, 1), gableVertex(t1, 1), gableVertex(t1, -1));
+      mesh.addQuad(gableVertex(t0, -1), gableVertex(t0, 1), gableVertex(t1, 1), gableVertex(t1, -1));
     } else {
-      mesh.I.push(gableVertex(t0, -1), gableVertex(t0, 1), gableVertex(1, 0));
+      mesh.indices.push(gableVertex(t0, -1), gableVertex(t0, 1), gableVertex(1, 0));
     }
   }
   for (const side of [1, -1]) {
@@ -463,7 +463,7 @@ export function addIoannovskyConvent(mesh) {
     .solid(churchX, churchZ, churchWidth, churchDepth + 0.3);
   {
     const apseOptions = {
-      a0: -conventPI / 2,
+      startAngle: -conventPI / 2,
       arc: conventPI,
     };
     const apseX = churchX + churchWidth / 2 - 0.6;
@@ -482,7 +482,7 @@ export function addIoannovskyConvent(mesh) {
       3,
       conventRoof,
       {
-        n: 18,
+        segments: 18,
         ...apseOptions,
       },
     );
@@ -505,7 +505,7 @@ export function addIoannovskyConvent(mesh) {
     3,
     conventRoof,
     {
-      n: 16,
+      segments: 16,
     },
   );
   for (const sideX of [-1, 1]) {
@@ -545,7 +545,7 @@ export function addIoannovskyConvent(mesh) {
     3,
     conventRoof,
     {
-      n: 12,
+      segments: 12,
     },
   );
   addDomedDrum(mesh, 0, 0, 2.7, 7.1, 4, 16, 8, 0.5);

@@ -40,10 +40,10 @@ import { quality } from '../quality.js';
 /** пассажиры трамваев */
 export function setUpTramPassengers() {
   tramModeState.tramPassengers = createTramPassengers({
-    TR: streetTrafficState.trams,
-    pl: player,
+    trams: streetTrafficState.trams,
+    player,
     ground: groundHeightAt,
-    inB: isInsideBuilding,
+    isInsideBuilding,
     ride: () => riddenTram,
     putDoor: (doorInstances) => placeInstances(tramModeState.tramDoorMesh, doorInstances.slice(0, 64)),
   });
@@ -52,41 +52,41 @@ export function setUpTramPassengers() {
 /** поток машин, вместе с трамваями уступающий дорогу */
 export function setUpCarTraffic() {
   streetTrafficState.carTraffic = createCarTraffic({
-    C: tileStreamingState.city,
-    SG: streetTrafficState.trafficSignals,
+    city: tileStreamingState.city,
+    trafficSignals: streetTrafficState.trafficSignals,
     nodeIx: streetTrafficState.roadsByNode,
     cars: movingCars,
-    men: walkers,
+    people: walkers,
     still: standingCars,
-    pl: player,
-    TR: () => streetTrafficState.trams,
-    TC: () => tramModeState.tramPassengers,
-    cur: () => currentSky,
+    player,
+    trams: () => streetTrafficState.trams,
+    tramPassengers: () => tramModeState.tramPassengers,
+    getConditions: () => currentSky,
     time: () => sharedUniforms.uTime.value,
     walk: () => placementState.playerMode == 'walk',
-    my: () => (placementState.playerMode == 'car' ? carState : null),
+    playerCar: () => (placementState.playerMode == 'car' ? carState : null),
     shut: isRoadShut,
-    k: () => (qualityLevelState.economyLevel ? 0.7 : quality.mid && !quality.weak ? 0.65 : 1) * gs.crowd * quality.cr,
+    densityFactor: () => (qualityLevelState.economyLevel ? 0.7 : quality.mid && !quality.weak ? 0.65 : 1) * gs.crowd * quality.crowdScale,
     roads: updateRoadsNear,
     kind: randomCarModel,
-    pre: (dt) => {
+    beforeSpawn: (dt) => {
       streetTrafficState.motorcade.step(dt);
       streetTrafficState.motorcade.lights(sharedUniforms.uSir.value);
       hooks.police.lights(sharedUniforms.uSir.value);
     },
   });
-  streetTrafficState.trams.blk = streetTrafficState.carTraffic.block;
+  streetTrafficState.trams.findBlockDistance = streetTrafficState.carTraffic.block;
   streetTrafficState.trams.free = streetTrafficState.carTraffic.free;
 }
 
 /** кортеж */
 export function setUpMotorcade() {
   streetTrafficState.motorcade = createMotorcade({
-    F: streetTrafficState.carTraffic,
-    C: tileStreamingState.city,
+    traffic: streetTrafficState.carTraffic,
+    city: tileStreamingState.city,
     cars: movingCars,
-    pl: player,
-    onT: isOnTramRails,
+    player,
+    isOnTramTrack: isOnTramRails,
     shut: isRoadShut,
     roads: updateRoadsNear,
     ok: () =>
@@ -105,7 +105,7 @@ export function setUpMotorcade() {
     },
     siren: (motorcadeCar, groundDistance) =>
       citySound.siren(
-        placementState.playerMode == 'sub' ? 1000000000 : vectorLength(groundDistance, player.y3 - 2),
+        placementState.playerMode == 'sub' ? 1000000000 : vectorLength(groundDistance, player.eyeHeight - 2),
         motorcadeCar ? soundPan(motorcadeCar.x, motorcadeCar.y) : 0,
       ),
   });
@@ -161,19 +161,19 @@ export function setUpMetro() {
     }
   }
   metroModeState.metro = createMetro({
-    G: sharedUniforms,
+    sharedUniforms,
     renderer,
-    pl: player,
-    SN: citySound,
+    player,
+    citySound,
     toast: showToast,
-    u: makeUniform,
-    st: (stationName) => metroModeState.metroStations.find((station) => station[0] == stationName),
+    makeUniform,
+    findEntrance: (stationName) => metroModeState.metroStations.find((station) => station[0] == stationName),
     slow:
       mustCompileInSequence &&
       ((startCompile, onReady) => {
         const ticket = new ShaderTicket(['', '', ''], 0);
-        ticket.mk = startCompile;
-        ticket.f = onReady;
+        ticket.createMaterial = startCompile;
+        ticket.onReady = onReady;
         sequentialTickets.push(ticket);
         return ticket;
       }),

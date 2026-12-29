@@ -35,8 +35,8 @@ export function buildCarModels(models, makeGeometry) {
       ) {
         corners = [...corners].reverse();
       }
-      const indices = corners.map((corner) => builder4.v(corner, normal, color));
-      builder4.i.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
+      const indices = corners.map((corner) => builder4.addVertex(corner, normal, color));
+      builder4.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
     };
     const addBodySection = (bottomRect, bottomY, topRect, topY, sideColor) => {
       const [bottomHalfWidth, bottomFront, bottomRear] = bottomRect;

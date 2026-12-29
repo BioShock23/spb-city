@@ -29,15 +29,15 @@ export const startHealth = (game, { onHurt, crowded = () => false, mortal = fals
 
   const feel = (amount) => {
     screen.jolt(amount);
-    game.pl.shake = Math.max(game.pl.shake || 0, Math.min(0.6, amount / 90));
-    game.SN.hit('box', clamp(amount / 60, 0.3, 1));
+    game.player.shake = Math.max(game.player.shake || 0, Math.min(0.6, amount / 90));
+    game.citySound.hit('box', clamp(amount / 60, 0.3, 1));
   };
 
   const revive = () => {
     if (!vulnerable()) return;
     if (game.mode !== 'walk') game.setMode('walk');
-    const { x, y, yaw } = game.pl;
-    game.tp(...(game.freeAt(x, y, 0.8) ?? [x, y]), (yaw * 180) / Math.PI);
+    const { x, y, yaw } = game.player;
+    game.placePlayer(...(game.freeAt(x, y, 0.8) ?? [x, y]), (yaw * 180) / Math.PI);
   };
 
   const runOver = createRunOver(game, hurt);

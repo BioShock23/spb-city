@@ -69,6 +69,6 @@ export const startPolice = (game, { weapon, health, createChase, onShot, onKill,
     wound: patrol.struck,
     sees: sight.seesPlayer,
     report: () => describePolice(patrol.cops, chase.units),
-    drawMap: (canvas, scale, edge) => drawPolice(canvas, game.pl, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
+    drawMap: (canvas, scale, edge) => drawPolice(canvas, game.player, { cops: patrol.alive(), cars: chase.units.map(({ body }) => body) }, scale, edge),
   };
 };

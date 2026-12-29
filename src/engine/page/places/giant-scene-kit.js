@@ -11,8 +11,8 @@ export const hashBySeed = (seed, salt = 1) => fract(Math.sin(seed * 127.1 + salt
 export const poseMatrix = (pose = {}) =>
   new Matrix4().compose(
     new Vector3(pose.x || 0, pose.y || 0, pose.z || 0),
-    new Quaternion().setFromEuler(new Euler((pose.rx || 0) * DEGREE, -(pose.a || 0) * DEGREE, (pose.rz || 0) * DEGREE, 'YXZ')),
-    new Vector3(...(Array.isArray(pose.s) ? pose.s : [pose.s || 1, pose.s || 1, pose.s || 1])),
+    new Quaternion().setFromEuler(new Euler((pose.pitch || 0) * DEGREE, -(pose.a || 0) * DEGREE, (pose.roll || 0) * DEGREE, 'YXZ')),
+    new Vector3(...(Array.isArray(pose.scale) ? pose.scale : [pose.scale || 1, pose.scale || 1, pose.scale || 1])),
   );
 
 export const addPaintedBone = (stage, paint, pose = HIDDEN_PLACE) => {
@@ -39,7 +39,7 @@ export const addAirBone = (stage, paint, pose = HIDDEN_PLACE) => {
 };
 
 export const setBoneFade = (scene, bone, opacity) => {
-  scene.mats[bone.i].elements[3] = 1 - clampUnit(opacity);
+  scene.mats[bone.boneIndex].elements[3] = 1 - clampUnit(opacity);
 };
 
 export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / DEGREE;
@@ -97,7 +97,7 @@ export const loftRings = (builder, rings, colorAt) => {
           ? -1
           : 1;
       normal = normal.map((component) => (component / normalLength) * outwardSign);
-      indices.push(builder.v(vertexPos, normal, colorAt(ringIndex / (ringCount - 1), (side / sideCount) * 2 * Math.PI, vertexPos)));
+      indices.push(builder.addVertex(vertexPos, normal, colorAt(ringIndex / (ringCount - 1), (side / sideCount) * 2 * Math.PI, vertexPos)));
     }
   }
   for (let stripIndex = 0; stripIndex < ringCount - 1; stripIndex++) {
@@ -107,7 +107,7 @@ export const loftRings = (builder, rings, colorAt) => {
       const b = indices[stripIndex * sideCount + nextSide];
       const c = indices[stripIndex * sideCount + sideCount + nextSide];
       const d = indices[stripIndex * sideCount + sideCount + faceIndex];
-      builder.i.push(a, b, c, a, c, d);
+      builder.indices.push(a, b, c, a, c, d);
     }
   }
 };
@@ -154,11 +154,11 @@ export const createBoneChain = (scene, segmentCount, segmentLength) => {
   const sideAxis = new Vector3();
   const binormal = new Vector3();
   return {
-    B: bones,
+    bones,
     skin: (vertexPos) => {
       const chainPosition = Math.min(segmentCount, Math.max(0, vertexPos[1] / segmentLength));
       const boneIndex = Math.min(segmentCount - 1, Math.floor(chainPosition));
-      return [bones[boneIndex].i, bones[boneIndex + 1].i, chainPosition - boneIndex];
+      return [bones[boneIndex].boneIndex, bones[boneIndex + 1].boneIndex, chainPosition - boneIndex];
     },
     off() {
       for (const bone of bones) {
@@ -211,7 +211,7 @@ export const addSplashRings = (builder, profile, segments = 40) => {
     for (let i = 0; i < segments; i++) {
       const angle = (i / segments) * 2 * Math.PI;
       ring.push(
-        builder.v(
+        builder.addVertex(
           [Math.cos(angle) * radius, height, Math.sin(angle) * radius],
           [0, 1, 0],
           [SPLASH_COLOR[0] + 8, SPLASH_COLOR[1], SPLASH_COLOR[2], opacity],
@@ -223,7 +223,7 @@ export const addSplashRings = (builder, profile, segments = 40) => {
   for (let ringIndex = 0; ringIndex < profile.length - 1; ringIndex++) {
     for (let side = 0; side < segments; side++) {
       const nextSide = (side + 1) % segments;
-      builder.i.push(
+      builder.indices.push(
         rings[ringIndex][side],
         rings[ringIndex][nextSide],
         rings[ringIndex + 1][nextSide],
@@ -272,7 +272,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
       const dropSpread = 0.12 + 0.34 * hashBySeed(dropIndex, 3);
       const dropHeight = 0.55 + 0.5 * hashBySeed(dropIndex, 4);
       const dropSize = 0.0035 + 0.006 * hashBySeed(dropIndex, 5) ** 2;
-      dropsBuilder.cyl(
+      dropsBuilder.cylinder(
         Math.cos(dropAngle) * dropSpread,
         dropHeight,
         Math.sin(dropAngle) * dropSpread,
@@ -315,7 +315,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
           x: splashX,
           y: 0,
           z: splashZ,
-          s: [
+          scale: [
             fullRadius * (0.55 + 0.75 * riseShare),
             Math.max(0.01, fullHeight * 0.62 * Math.sin(Math.PI * Math.pow(riseShare, 0.7))),
             fullRadius * (0.55 + 0.75 * riseShare),
@@ -332,7 +332,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
               x: splashX,
               y: fallDrop,
               z: splashZ,
-              s: Math.max(0.01, launchSpeed * age),
+              scale: Math.max(0.01, launchSpeed * age),
             }
           : HIDDEN_PLACE,
       );
@@ -348,7 +348,7 @@ export const createBigSplash = (scene, baseRadius = 6, baseHeight = 8, dropCount
           x: splashX,
           y: 0.12 + 0.1 * waveIndex,
           z: splashZ,
-          s: [
+          scale: [
             fullRadius * (0.8 + waveAge * 1.25),
             (waveIndex ? 0.6 : 1.1) * Math.min(1.7, fullRadius * 0.13) * (1 - waveAge / 4.5) * Math.min(1, waveAge * 3),
             fullRadius * (0.8 + waveAge * 1.25),
@@ -365,16 +365,23 @@ export const splashAt = (scene, localX, localZ, strength = 2, radius = 5, waveFo
   try {
     const game = globalThis.__spb;
     const [worldX, worldZ] = scene.world(localX, localZ);
-    if (vectorLength(scene.pl.x - worldX, scene.pl.y - worldZ) > 700) {
+    if (vectorLength(scene.player.x - worldX, scene.player.y - worldZ) > 700) {
       return;
     }
     for (let i = 0; i < burstCount; i++) {
       const angle = (i / burstCount) * 2 * Math.PI + hashBySeed(localX + i);
       const cosine = Math.cos(angle);
       const sine = Math.sin(angle);
-      game.FX.burst(worldX + cosine * radius, worldZ + sine * radius, scene.d.z + 0.1, strength, cosine * 0.9, sine * 0.9);
+      game.waterSpray.burst(
+        worldX + cosine * radius,
+        worldZ + sine * radius,
+        scene.description.z + 0.1,
+        strength,
+        cosine * 0.9,
+        sine * 0.9,
+      );
       if (waveForce > 0) {
-        game.WT.splash(worldX + cosine * radius * 0.9, worldZ + sine * radius * 0.9, Math.min(1.6, strength * 0.6));
+        game.waterEffects.splash(worldX + cosine * radius * 0.9, worldZ + sine * radius * 0.9, Math.min(1.6, strength * 0.6));
       }
     }
     if (waveForce > 0) {
@@ -400,8 +407,8 @@ export const floatOnWaves = (scene, localX, localZ, yaw = 0, halfLength = 3, wav
     a: yaw,
   }).multiply(
     poseMatrix({
-      rz: clampUnit(Math.atan2(bowHeight - sternHeight, 2 * halfLength) / DEGREE, -32, 32),
-      rx: clampUnit((-Math.atan2(leftHeight - rightHeight, 2.8) / DEGREE) * 0.5, -24, 24),
+      roll: clampUnit(Math.atan2(bowHeight - sternHeight, 2 * halfLength) / DEGREE, -32, 32),
+      pitch: clampUnit((-Math.atan2(leftHeight - rightHeight, 2.8) / DEGREE) * 0.5, -24, 24),
     }),
   );
 };
@@ -449,7 +456,7 @@ export const createKayaker = (scene, kayakX, kayakZ, kayakYaw, hullColor, paddle
   );
   const paddler = scene.man({
     lite: 1,
-    h: 2.2,
+    height: 2.2,
     solid: false,
     ...paddlerOptions,
   });
@@ -458,7 +465,7 @@ export const createKayaker = (scene, kayakX, kayakZ, kayakYaw, hullColor, paddle
       const hullMatrix = floatOnWaves(scene, kayakX, kayakZ, kayakYaw, 2.8, 1.7);
       hullBone.set(hullMatrix);
       const seatPoint = new Vector3(-0.7, 0.45, 0).applyMatrix4(hullMatrix);
-      paddler.at(seatPoint.x, seatPoint.z, kayakYaw + 90, seatPoint.y - 0.42 * paddler.h);
+      paddler.at(seatPoint.x, seatPoint.z, kayakYaw + 90, seatPoint.y - 0.42 * paddler.heightScale);
       const paddleGrip = (handSide) => {
         const gripPoint = new Vector3(-1.33, 0.955, handSide * 0.3).applyMatrix4(hullMatrix);
         return [gripPoint.x, gripPoint.y, gripPoint.z];
@@ -471,10 +478,10 @@ export const createKayaker = (scene, kayakX, kayakZ, kayakYaw, hullColor, paddle
               handPoses.to(paddler, paddleGrip(1), [0.25, -0.35, 0.9], [0, -1, -0.35], [-0.9, -0.6, -0.2]),
               handPoses.to(paddler, paddleGrip(-1), [-0.25, -0.35, 0.9], [0, -1, -0.35], [0.9, -0.6, -0.2]),
             ),
-            tor: [12, 0, 0],
+            torso: [12, 0, 0],
           },
           {
-            ...composePose('sit', handPoses.UPR, handPoses.L(handPoses.UPR)),
+            ...composePose('sit', handPoses.raisedHand, handPoses.toLeftHand(handPoses.raisedHand)),
             head: [-24, 0, 0],
           },
           time,
@@ -510,7 +517,7 @@ export const createFoamRing = (scene, radius, opacity = 0.8) => {
         x,
         y: waterY,
         z,
-        s: [stretch * (0.6 + 0.4 * strength), 1, 0.6 + 0.4 * strength],
+        scale: [stretch * (0.6 + 0.4 * strength), 1, 0.6 + 0.4 * strength],
         a: 0,
       });
       setBoneFade(scene, ringBone, strength);
@@ -520,8 +527,8 @@ export const createFoamRing = (scene, radius, opacity = 0.8) => {
 
 const scratchMatrix = new Matrix4();
 
-export const attachToHand = (bone, figure, isRightHand = 0, scale = 1 / figure.h, twist = 0) => {
-  const matrix = figure.m[isRightHand ? 13 : 14]
+export const attachToHand = (bone, figure, isRightHand = 0, scale = 1 / figure.heightScale, twist = 0) => {
+  const matrix = figure.boneMatrices[isRightHand ? 13 : 14]
     .clone()
     .multiply(scratchMatrix.makeTranslation(isRightHand ? 0.206 : -0.206, 0.815, 0.018))
     .multiply(scratchMatrix.makeRotationX(Math.PI / 2));
@@ -566,7 +573,7 @@ export const twoHandGrip = (firstPoint, shaftAxis, spacing, firstPalm = [0.8, -0
 
 export const createFishingLine = (scene) =>
   addPaintedBone(scene, (builder) =>
-    builder.cyl(
+    builder.cylinder(
       0,
       0,
       0,
@@ -595,8 +602,8 @@ export const stretchLine = (lineBone, rodMatrix, rodLength, waterY, target) => {
     y: tipY,
     z: tipZ,
     a: -Math.atan2(dx, dz) / DEGREE,
-    rx: Math.acos(clampUnit(dy / lineLength, -1, 1)) / DEGREE,
-    s: [1, lineLength, 1],
+    pitch: Math.acos(clampUnit(dy / lineLength, -1, 1)) / DEGREE,
+    scale: [1, lineLength, 1],
   });
 };
 
@@ -608,18 +615,19 @@ export const createSpeechSign = (scene, text, worldWidth, worldHeight) => {
       if (visibility < 0.02) {
         return sign.show(0, 0, 0, 0);
       }
-      const [playerX, playerZ] = scene.at(scene.pl.x, scene.pl.y);
+      const [playerX, playerZ] = scene.at(scene.player.x, scene.player.y);
       const distance = vectorLength(playerX - x, playerZ - z);
       sign.show(x, y, z, visibility * widthScale * Math.min(3.2, Math.max(1, distance / 70)));
     },
   };
 };
 
-const isPlayerWithin = (scene, distance) => vectorLength(scene.pl.x - scene.d.x, scene.pl.y - scene.d.y) < distance;
+const isPlayerWithin = (scene, distance) =>
+  vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < distance;
 
 export const playSceneSound = (scene, distance, play) => {
   try {
-    const sounds = globalThis.__spb?.SN;
+    const sounds = globalThis.__spb?.citySound;
     if (sounds?.on && isPlayerWithin(scene, distance)) {
       play(sounds);
     }

@@ -22,7 +22,7 @@ test('PlaceCrate_BattleCell_IsSameForEveryPlayerInsideFiftyMetres', () => {
   const cell = { column: 2001, row: 1999 };
 
   // Act
-  const [first, second] = [{ x: 0, y: 0 }, { x: 500, y: 40 }].map((pl) => BATTLE.placeCrate(createGame({ pl }), cell));
+  const [first, second] = [{ x: 0, y: 0 }, { x: 500, y: 40 }].map((pl) => BATTLE.placeCrate(createGame({ player: pl }), cell));
 
   // Assert
   assert.deepEqual(first, second);
@@ -49,7 +49,7 @@ test('Step_PlayerWalksFar_KeepsCratesNearby', () => {
 
   // Act
   for (let i = 0; i < 60; i++) {
-    game.pl.x += 25;
+    game.player.x += 25;
     wait(i * 100, 15);
   }
   const before = crates.all().length;

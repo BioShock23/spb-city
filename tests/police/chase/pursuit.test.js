@@ -34,7 +34,7 @@ test('Pursuit_LongRideAroundBlock_MatchesRecording', async () => {
 
   // Act
   stand.circle(45, (time) => {
-    if (Math.round(time * 60) % 45 === 0) frames.push(stand.bodies().map(({ x, y, yaw, vx, vy, w, sw }) => [x, y, yaw, vx, vy, w, sw[1], sw[3]].map((value) => Number(value.toFixed(3)))));
+    if (Math.round(time * 60) % 45 === 0) frames.push(stand.bodies().map(({ x, y, yaw, vx, vy, w, bodySway: sw }) => [x, y, yaw, vx, vy, w, sw[1], sw[3]].map((value) => Number(value.toFixed(3)))));
   });
 
   // Assert
@@ -200,7 +200,7 @@ test('Ram_PlayerOnNextStreet_CarGoesAroundByRoad', async () => {
   assert.ok(farthest > 32, `${farthest}`);
 });
 
-const WIDE_STREET = [road(LONG_STREET[0].p, { width: 20 })];
+const WIDE_STREET = [road(LONG_STREET[0].points, { width: 20 })];
 
 /** Вторая машина появилась впереди игрока; она стоит в 45 м носом к нему. Остальные не мешают. */
 const standWithCarAhead = async (seed) => {
@@ -358,7 +358,7 @@ for (const [name, change] of [
   ['TrafficCar', { cars: [{ x: 2.5, y: -40 }] }],
   ['Bus', { cars: [{ x: 2.5, y: -40, bus: true }] }],
   ['ParkedCar', { still: [{ on: 1, x: 2.5, y: -40 }] }],
-  ['Tram', { TR: [{ sec: [[2.5, -40, 0]] }] }],
+  ['Tram', { trams: [{ sections: [[2.5, -40, 0]] }] }],
 ])
   test(`Dodge_${name}InLane_CarGoesAroundIt`, async () => {
     // Arrange
@@ -385,7 +385,7 @@ test('Dodge_BusInLane_CarPassesFartherThanFromCar', async () => {
 
 for (const [name, change] of [
   ['RemovedParkedCar', { still: [{ on: 0, x: 2.5, y: -40 }] }],
-  ['TramWithoutSections', { TR: [{}] }],
+  ['TramWithoutSections', { trams: [{}] }],
   ['NothingInLane', {}],
 ])
   test(`Dodge_${name}_CarKeepsLane`, async () => {
@@ -441,13 +441,13 @@ test('Body_AccelerationAndTurn_TiltsCar', async () => {
 
   // Act
   stand.run(0.5);
-  const started = body.sw[1];
-  Object.assign(body, { vy: 40, sw: [0, 0, 0, 0, 0, 0] });
+  const started = body.bodySway[1];
+  Object.assign(body, { vy: 40, bodySway: [0, 0, 0, 0, 0, 0] });
   stand.run(0.3);
 
   // Assert
   assert.ok(started < -0.1, `${started}`);
-  assert.ok(body.sw[1] > 0.1, `${body.sw[1]}`);
+  assert.ok(body.bodySway[1] > 0.1, `${body.bodySway[1]}`);
 });
 
 test('Hidden_JustLostSight_CarStillFollowsPlayer', async () => {

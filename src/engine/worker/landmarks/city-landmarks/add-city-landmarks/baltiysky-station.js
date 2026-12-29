@@ -26,11 +26,11 @@ export function addBaltiyskyStation(mesh) {
         3,
         stationRoof,
         {
-          n: 4,
+          segments: 4,
           flat: 1,
-          a0: Math.PI / 4,
-          sx: 9.6,
-          sz: 18.8,
+          startAngle: Math.PI / 4,
+          scaleX: 9.6,
+          scaleZ: 18.8,
         },
       )
       .box(towerX, 18.8, -13, 8.4, 0.15, 16.4, 3, stationRoof);
@@ -123,7 +123,7 @@ export function addBaltiyskyStation(mesh) {
     const to = [Math.cos(nextAngle) * 14, 8.6 + Math.sin(nextAngle) * 8.4];
     const midAngle = (angle + nextAngle) / 2;
     const vaultVertex = (spot, z) =>
-      mesh.v(
+      mesh.addVertex(
         spot[0],
         spot[1],
         z,
@@ -135,8 +135,8 @@ export function addBaltiyskyStation(mesh) {
         spot == from ? 0 : 1,
         z,
       );
-    mesh.q(vaultVertex(from, -2.4), vaultVertex(from, -26), vaultVertex(to, -26), vaultVertex(to, -2.4));
-    mesh.q(vaultVertex(to, -2.4), vaultVertex(to, -26), vaultVertex(from, -26), vaultVertex(from, -2.4));
+    mesh.addQuad(vaultVertex(from, -2.4), vaultVertex(from, -26), vaultVertex(to, -26), vaultVertex(to, -2.4));
+    mesh.addQuad(vaultVertex(to, -2.4), vaultVertex(to, -26), vaultVertex(from, -26), vaultVertex(from, -2.4));
   }
   for (let i = 0; i < 6; i++) {
     for (let j = 0; j < 16; j++) {

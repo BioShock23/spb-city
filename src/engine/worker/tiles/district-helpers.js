@@ -26,10 +26,10 @@ export function listParkingSpots(lot) {
   const spots = [];
   const cosA = Math.cos(lot.a);
   const sinA = Math.sin(lot.a);
-  const halfLength = lot.l / 2;
+  const halfLength = lot.lotLength / 2;
   const halfWidth = lot.w / 2;
   const isInsideLot = (x, y) => {
-    const outline = lot.p;
+    const outline = lot.outline;
     let inside = false;
     for (let i = 0, j = outline.length - 2; i < outline.length; j = i, i += 2) {
       if (
@@ -79,7 +79,7 @@ export function listParkingSpots(lot) {
 /** провисающие провода линий электропередачи отрезками */
 export function buildPowerWires(powerLines) {
   const segments = [];
-  for (const { hv: isHighVoltage, p: path } of powerLines) {
+  for (const { isHighVoltage, path } of powerLines) {
     const scale = isHighVoltage ? 1.2 : 1;
     const normals = path.map((spot, i) => {
       const previous = path[Math.max(0, i - 1)];
@@ -163,14 +163,14 @@ export function decodeExtraAreas(packed) {
       );
     }
     areas.push({
-      t: kind,
+      kind,
       x,
       y,
       a: angle,
-      l: areaLength,
+      lotLength: areaLength,
       w: areaWidth,
-      p: outline,
-      mk: 1,
+      outline,
+      isExtra: 1,
     });
   }
   x = y = 0;
@@ -184,9 +184,9 @@ export function decodeExtraAreas(packed) {
     const bendX = (-(endY - y) / distance) * bend;
     const bendY = ((endX - x) / distance) * bend;
     paths.push({
-      t: 0,
-      mk: 1,
-      p: [
+      kind: 0,
+      isExtra: 1,
+      path: [
         x,
         y,
         x + (endX - x) * 0.35 + bendX,
@@ -199,7 +199,7 @@ export function decodeExtraAreas(packed) {
     });
   }
   return {
-    A: areas,
-    P: paths,
+    areas,
+    paths,
   };
 }

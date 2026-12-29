@@ -14,102 +14,99 @@ halfLengthByModel[30] = 1.88;
 
 /**
  * Запись машины. Все поля заведены сразу, чтобы у машин был один скрытый класс.
- * Где едет: rt маршрут (пути), s расстояние от начала rt[0], cp текущий путь, at расстояние по нему, r дорога, arc направление.
- * Кузов: x, y, z, yaw, pt тангаж, hl и wd половины длины и ширины, sh смещение вбок, shT нужное смещение, shv его скорость.
- * Ход: v скорость, ac ускорение, a0 последнее решение водителя, vk доля от обычной скорости, ws сколько стоит, wq сколько ждёт перекрёсток.
- * Перекрёстки: q ближайший впереди, gr полученные разрешения на проезд, why причина ожидания, bq кого пропускает.
- * Помехи: bk кто впереди, bb его кузов, ob кого объезжает, obt как долго, ph впереди человек, rd ждёт сигнала светофора.
- * Остановки: bs ближайшая, dw сколько ещё стоять, last последняя пройденная. Кортеж: cv номер в нём, vm его скорость, yl уступает ему, jam пробка.
+ * Где едет: route пути, routeDistance расстояние от начала route[0], at расстояние по currentPath, r дорога.
+ * Помехи: blocker кто впереди, yieldsTo кого пропускает, detourObstacle кого объезжает.
+ * last: последняя пройденная остановка.
  */
 export const createCar = (traffic, world, lane, s, options = {}) => {
-  const colorSeed = options.c ?? random();
+  const colorSeed = options.colorSeed ?? random();
   const car = {
-    c: colorSeed,
-    rt: [lane],
-    s,
-    gr: [],
-    v: -0,
-    ac: -0,
+    colorSeed,
+    route: [lane],
+    routeDistance: s,
+    grants: [],
+    speed: -0,
+    acceleration: -0,
     bus: -0,
-    hl: 2.25,
-    wd: 0.95,
-    sh: -0,
-    shT: -0,
-    shv: -0,
+    halfLength: 2.25,
+    halfWidth: 0.95,
+    sideShift: -0,
+    targetShift: -0,
+    shiftSpeed: -0,
     z: -0,
-    ws: -0,
-    wq: -0,
+    stoppedTime: -0,
+    junctionWaitTime: -0,
     yaw: -0,
     x: -0,
     y: -0,
-    cp: lane,
+    currentPath: lane,
     at: s,
-    dir: lane.a.d,
+    dir: lane.a.direction,
     r: lane.a.r,
-    vk: 0.86 + colorSeed * 0.28,
+    speedFactor: 0.86 + colorSeed * 0.28,
     id: traffic.nextId++,
-    k: undefined,
-    pt: -0,
-    bd: undefined,
-    bk: null,
-    bb: undefined,
-    bq: undefined,
-    ob: undefined,
-    obt: -0,
-    q: undefined,
-    why: undefined,
-    ph: -0,
-    rd: 0,
-    a0: NaN,
-    nv: -0,
+    kind: undefined,
+    pitch: -0,
+    collisionBody: undefined,
+    blocker: null,
+    blockerBody: undefined,
+    yieldsTo: undefined,
+    detourObstacle: undefined,
+    detourTime: -0,
+    nextJunction: undefined,
+    waitReason: undefined,
+    isWalkerAhead: -0,
+    isWaitingLight: 0,
+    decidedAcceleration: NaN,
+    finalSpeed: -0,
     arc: undefined,
-    ln: 0,
-    tk: 0,
-    bs: undefined,
-    dw: -0,
-    dx: 0,
+    laneIndex: 0,
+    lastStepAt: 0,
+    busStop: undefined,
+    dwellTime: -0,
+    departDelays: 0,
     last: undefined,
-    zb: -0,
-    mel: -0,
-    hk: -0,
-    cv: undefined,
-    vm: -0,
-    vf: -0,
-    yl: undefined,
-    jam: undefined,
+    yieldedWalkerAt: -0,
+    forcedBrakeTime: -0,
+    hornReadyAt: -0,
+    convoyPlace: undefined,
+    convoySpeed: -0,
+    savedSpeedFactor: -0,
+    sirenYield: undefined,
+    isJammed: undefined,
     end: undefined,
     gone: undefined,
     big: undefined,
     long: undefined,
     wide: undefined,
     next: undefined,
-    pv: NaN,
-    pw: NaN,
-    fa: -0,
-    fw: -0,
-    sw: undefined,
-    bc: -0,
-    bt: undefined,
-    st: 0,
-    brk: -0,
-    tt: -0,
-    sg: 0,
-    wx: -0,
-    wy: -0,
-    rl: -0,
-    tb: undefined,
+    previousSpeed: NaN,
+    previousYaw: NaN,
+    smoothAcceleration: -0,
+    smoothYawRate: -0,
+    bodySway: undefined,
+    roadCell: -0,
+    wasOnTramTrack: undefined,
+    steerAngle: 0,
+    brakeLight: -0,
+    turnSignalTimer: -0,
+    turnSignal: 0,
+    lastWheelX: -0,
+    lastWheelY: -0,
+    wheelRoll: -0,
+    isTrolleybus: undefined,
     ...options,
   };
-  car.k ??= world.randomCarModel(colorSeed);
-  if (!options.hl) {
-    car.hl = car.bus ? 5.8 : halfLengthByModel[car.k];
+  car.kind ??= world.randomCarModel(colorSeed);
+  if (!options.halfLength) {
+    car.halfLength = car.bus ? 5.8 : halfLengthByModel[car.kind];
   }
   if (car.bus) {
-    car.wd = 1.27;
-  } else if (car.k == 3 || car.k == 4 || car.k == 6 || car.k == 27) {
-    car.wd = 1.02;
-  } else if (car.k == 12 || car.k == 13) {
-    car.wd = 1.12;
+    car.halfWidth = 1.27;
+  } else if (car.kind == 3 || car.kind == 4 || car.kind == 6 || car.kind == 27) {
+    car.halfWidth = 1.02;
+  } else if (car.kind == 12 || car.kind == 13) {
+    car.halfWidth = 1.12;
   }
   placeCar(car);
   return car;

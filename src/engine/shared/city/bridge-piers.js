@@ -9,20 +9,20 @@ const BRIDGE_PIER_EXCLUSIONS = [
 ];
 
 export const isPierExcluded = (road, x, y) =>
-  BRIDGE_PIER_EXCLUSIONS.some((zone) => (zone[3] || road.c == 0) && vectorLength(x - zone[0], y - zone[1]) < zone[2]);
+  BRIDGE_PIER_EXCLUSIONS.some((zone) => (zone[3] || road.roadClass == 0) && vectorLength(x - zone[0], y - zone[1]) < zone[2]);
 
 export const isTroitskyBridge = (city, road) => {
-  if (!road.br) {
+  if (!road.isBridge) {
     return false;
   }
-  if (city.names[road.nm - 1] == 'Троицкий мост') {
+  if (city.names[road.nameIndex - 1] == 'Троицкий мост') {
     return true;
   }
-  const path = road.p;
+  const path = road.points;
   const lengthM = path.length;
   return (
-    road.c == 6 &&
-    road.wat &&
+    road.roadClass == 6 &&
+    road.isOverWater &&
     lengthM > 40 &&
     Math.abs(vectorLength(path[lengthM - 2] - path[0], path[lengthM - 1] - path[1]) - 554) < 6 &&
     vectorLength((path[0] + path[lengthM - 2]) / 2 - 651, (path[1] + path[lengthM - 1]) / 2 - 1081) < 25

@@ -31,7 +31,7 @@ const createMesh = (kit) => {
     return [low, next, next + 1, low, next + 1, low + 1];
   }));
   prepareInstances(geometry, 1, kit);
-  return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, ro: 4 });
+  return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, renderOrder: 4 });
 };
 
 /** Стена вокруг круга { x, y, radius } или ничего. */

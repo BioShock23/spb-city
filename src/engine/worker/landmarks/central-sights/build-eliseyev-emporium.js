@@ -9,7 +9,7 @@ const patinaBronze = [88, 106, 82];
 /** стена с арочным проёмом и откосами */
 const addArchedWall = (builder, x, wallWidth, wallHeight, archWidth, archTop, archRise, frontZ, depth, color, material = 2) => {
   const vertex = (vx, vy, vz, normalX, normalY, normalZ) =>
-    builder.v(vx, vy, vz, normalX, normalY, normalZ, material, color, vx + vy * 0, vy);
+    builder.addVertex(vx, vy, vz, normalX, normalY, normalZ, material, color, vx + vy * 0, vy);
   const outline = [[x + archWidth / 2, 0]];
   for (let i = 0; i <= 10; i++) {
     const angle = (i / 10) * Math.PI;
@@ -33,7 +33,7 @@ const addArchedWall = (builder, x, wallWidth, wallHeight, archWidth, archTop, ar
   for (let i = 1; i < outline.length - 2; i++) {
     const [x0, y0] = outline[i];
     const [x1, y1] = outline[i + 1];
-    builder.q(
+    builder.addQuad(
       vertex(x1, y1, frontZ, 0, 0, 1),
       vertex(x0, y0, frontZ, 0, 0, 1),
       vertex(x0, wallHeight, frontZ, 0, 0, 1),
@@ -46,7 +46,7 @@ const addArchedWall = (builder, x, wallWidth, wallHeight, archWidth, archTop, ar
     const edgeLength = vectorLength(x1 - x0, y1 - y0) || 1;
     const nx = -(y1 - y0) / edgeLength;
     const ny = (x1 - x0) / edgeLength;
-    builder.q(
+    builder.addQuad(
       vertex(x0, y0, frontZ, nx, ny, 0),
       vertex(x1, y1, frontZ, nx, ny, 0),
       vertex(x1, y1, frontZ - depth, nx, ny, 0),
@@ -106,9 +106,9 @@ export function buildEliseyevEmporium(builder) {
       for (let i = 0; i < windowCount; i++) {
         addWindow(builder, x + (i - (windowCount - 1) / 2) * spacing, 17.5, spacing * 0.62, 2.3, 1.4, {
           uv: [1, 2],
-          k: trimColor,
-          f: 0.14,
-          d: 0.1,
+          frameColor: trimColor,
+          frameWidth: 0.14,
+          depth: 0.1,
         });
       }
     }
@@ -164,7 +164,7 @@ export function buildEliseyevEmporium(builder) {
         15,
         stoneColor,
         {
-          n: 6,
+          segments: 6,
         },
       )
       .ball(x, 29.4, z, 0.62, 0.8, 0.62, 23, patinaBronze, 7);
@@ -175,26 +175,27 @@ export function buildEliseyevEmporium(builder) {
     const backZ = -24.8;
     const fromX = 1.6;
     const toX = 19;
-    const roofVertex = (vx, vy, vz, normalX, normalY, normalZ) => builder.v(vx, vy, vz, normalX, normalY, normalZ, 17, roofColor, vx, vz);
-    builder.q(
+    const roofVertex = (vx, vy, vz, normalX, normalY, normalZ) =>
+      builder.addVertex(vx, vy, vz, normalX, normalY, normalZ, 17, roofColor, vx, vz);
+    builder.addQuad(
       roofVertex(fromX, 22, frontZ, 0, 0.6, 0.8),
       roofVertex(toX, 22, frontZ, 0, 0.6, 0.8),
       roofVertex(toX - 2, 25, frontZ - 2, 0, 0.6, 0.8),
       roofVertex(fromX + 2, 25, frontZ - 2, 0, 0.6, 0.8),
     );
-    builder.q(
+    builder.addQuad(
       roofVertex(fromX, 22, backZ, -0.8, 0.6, 0),
       roofVertex(fromX, 22, frontZ, -0.8, 0.6, 0),
       roofVertex(fromX + 2, 25, frontZ - 2, -0.8, 0.6, 0),
       roofVertex(fromX + 2, 25, backZ + 2, -0.8, 0.6, 0),
     );
-    builder.q(
+    builder.addQuad(
       roofVertex(toX, 22, frontZ, 0.8, 0.6, 0),
       roofVertex(toX, 22, backZ, 0.8, 0.6, 0),
       roofVertex(toX - 2, 25, backZ + 2, 0.8, 0.6, 0),
       roofVertex(toX - 2, 25, frontZ - 2, 0.8, 0.6, 0),
     );
-    builder.q(
+    builder.addQuad(
       roofVertex(fromX + 2, 25, frontZ - 2, 0, 1, 0),
       roofVertex(toX - 2, 25, frontZ - 2, 0, 1, 0),
       roofVertex(toX - 2, 25, backZ + 2, 0, 1, 0),

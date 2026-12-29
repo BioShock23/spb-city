@@ -18,12 +18,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const fontanScene = {
   id: 'fontan',
-  t: 'Прорвало трубу — открыли фонтан',
+  title: 'Прорвало трубу — открыли фонтан',
   words: ['фонтан', 'труба', 'прорвало', 'авария', 'ленточка', 'водоканал', 'лиговский'],
   x: 2306,
   y: -522,
   yaw: 180,
-  cam: [0, 12.4, 0, 0, 8],
+  cameraView: [0, 12.4, 0, 0, 8],
   size: 30,
   clear: 12,
   near: 60,
@@ -35,7 +35,7 @@ export const fontanScene = {
     const darkSteel = linearColor('#1c1e22');
     const asphaltGrey = linearColor('#3a3c42');
     stage.mesh({}, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0.012,
         0,
@@ -63,7 +63,7 @@ export const fontanScene = {
           0.7,
         );
       }
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -86,7 +86,7 @@ export const fontanScene = {
         linearColor('#a8722e', 0.1),
         9,
       );
-      painter.cyl(
+      painter.cylinder(
         -4.2,
         0.3,
         0.7,
@@ -109,7 +109,7 @@ export const fontanScene = {
           for (let i = 0; i <= 8; i++) {
             profile.push([[0.3, 0.24, 0.17][layer] * (1 + 0.18 * Math.sin(i * 2.1 + layer * 2)), i / 8]);
           }
-          painter.cyl(0, 0, 0, profile, layer == 1 ? foamWhite : waterBlue, 9);
+          painter.cylinder(0, 0, 0, profile, layer == 1 ? foamWhite : waterBlue, 9);
         },
       );
       return bone;
@@ -143,7 +143,7 @@ export const fontanScene = {
           bone,
         },
         (painter) =>
-          painter.cyl(
+          painter.cylinder(
             0,
             -0.12,
             0,
@@ -178,7 +178,7 @@ export const fontanScene = {
         bone: manholeBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.06,
           0,
@@ -240,8 +240,8 @@ export const fontanScene = {
       hat: 'kepka',
       fat: 0.5,
       must: 1,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const official = stage.man({
       x: 3.1,
@@ -253,13 +253,13 @@ export const fontanScene = {
       hair: '#8a8f98',
       fat: 0.8,
       glasses: 1,
-      gR: 1,
+      rightHandPose: 1,
     });
     const womanOfficial = stage.man({
       x: 1.2,
       z: 2.2,
       a: -20,
-      f: 1,
+      isFemale: 1,
       top: '#e0467a',
       skirt: 1,
       pants: '#e0467a',
@@ -268,7 +268,7 @@ export const fontanScene = {
     });
     const bathers = [
       stage.man({
-        gR: 1,
+        rightHandPose: 1,
         x: -1.9,
         z: 1.5,
         a: 20,
@@ -280,11 +280,11 @@ export const fontanScene = {
         fat: 0.8,
       }),
       stage.man({
-        gR: 1,
+        rightHandPose: 1,
         x: 4.6,
         z: 0.4,
         a: -90,
-        f: 1,
+        isFemale: 1,
         top: '#f2c81e',
         pants: '#2f7f86',
         hat: 'panama',
@@ -294,7 +294,7 @@ export const fontanScene = {
         x: -3,
         z: -1.4,
         a: 70,
-        h: 1.25,
+        height: 1.25,
         top: '#7ad03a',
         pants: '#2f5bb7',
         hat: 'cap',
@@ -313,7 +313,7 @@ export const fontanScene = {
         }
       },
     );
-    handPoses.inH(stage, bathers[0], 0, {}, (painter) => {
+    handPoses.attachToHand(stage, bathers[0], 0, {}, (painter) => {
       addTubePath(
         painter,
         [
@@ -327,16 +327,16 @@ export const fontanScene = {
       painter.box(-0.015, -0.05, 0.22, 0.04, 0.1, 0.24, linearColor('#c8955a'));
       painter.box(0.03, -0.045, 0.22, 0.05, 0.09, 0.22, linearColor('#f4eeda'));
     });
-    handPoses.inH(
+    handPoses.attachToHand(
       stage,
       bathers[1],
       0,
       {
-        rx: 90,
+        pitch: 90,
         z: 0.1,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.1,
           0,
@@ -347,7 +347,7 @@ export const fontanScene = {
           darkSteel,
           5,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.72,
           0,
@@ -364,7 +364,7 @@ export const fontanScene = {
     );
     stage.mesh({}, (painter) => {
       for (const postX of [1.1, 3.7]) {
-        painter.cyl(
+        painter.cylinder(
           postX,
           0,
           1.15,
@@ -393,7 +393,7 @@ export const fontanScene = {
         }
       },
     );
-    handPoses.inH(stage, official, 0, {}, (painter) => {
+    handPoses.attachToHand(stage, official, 0, {}, (painter) => {
       for (const side of [-1, 1]) {
         addTubePath(
           painter,
@@ -442,8 +442,8 @@ export const fontanScene = {
       1.1,
       'АВАРИЯ',
       {
-        bg: '#d8231a',
-        fg: '#ffffff',
+        background: '#d8231a',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -459,8 +459,8 @@ export const fontanScene = {
       1.1,
       'ФОНТАН ОТКРЫТ',
       {
-        bg: '#2f6fd0',
-        fg: '#ffffff',
+        background: '#2f6fd0',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -496,7 +496,7 @@ export const fontanScene = {
                   z: 0.03 * Math.sin(clock * 27 + i),
                   y: 0.1,
                   a: clock * (200 + i * 90),
-                  s: [1 + 0.12 * Math.sin(clock * 21 + i * 2), height + wobble, 1 + 0.12 * Math.sin(clock * 19 + i)],
+                  scale: [1 + 0.12 * Math.sin(clock * 21 + i * 2), height + wobble, 1 + 0.12 * Math.sin(clock * 19 + i)],
                 }
               : HIDDEN_PLACE,
           ),
@@ -506,7 +506,7 @@ export const fontanScene = {
             ? {
                 y: height + wobble,
                 a: clock * 220,
-                s: 0.9 + 0.15 * Math.sin(clock * 17),
+                scale: 0.9 + 0.15 * Math.sin(clock * 17),
               }
             : HIDDEN_PLACE,
         );
@@ -514,7 +514,7 @@ export const fontanScene = {
         manholeBone.set({
           x: sway,
           y: height + wobble + 0.2,
-          rz: isGushing ? 9 * Math.sin(clock * 2.3 + 1) : 0,
+          roll: isGushing ? 9 * Math.sin(clock * 2.3 + 1) : 0,
           a: isGushing ? clock * 40 : 0,
         });
         liftedWorker.at(sway, 0, isGushing ? 20 * Math.sin(clock * 0.8) : 0, height + wobble + 0.26);
@@ -528,30 +528,30 @@ export const fontanScene = {
                 },
                 {
                   root: 1,
-                  g: [-0.03 + 0.03 * Math.sin(clock * 6), 0.24, 0.5],
-                  f: [0.1, -0.8, 0.6],
-                  n: [0.2, -0.6, -0.7],
-                  e: [-0.8, -0.2, -0.4],
+                  handPoint: [-0.03 + 0.03 * Math.sin(clock * 6), 0.24, 0.5],
+                  fingerDirection: [0.1, -0.8, 0.6],
+                  palmNormal: [0.2, -0.6, -0.7],
+                  elbowDirection: [-0.8, -0.2, -0.4],
                 },
-                handPoses.L({
+                handPoses.toLeftHand({
                   root: 1,
-                  g: [-0.2, 0.6, 0.36],
-                  f: [0.2, -0.3, 1],
-                  n: [0.1, -1, -0.3],
-                  e: [-1, -0.2, -0.4],
+                  handPoint: [-0.2, 0.6, 0.36],
+                  fingerDirection: [0.2, -0.3, 1],
+                  palmNormal: [0.1, -1, -0.3],
+                  elbowDirection: [-1, -0.2, -0.4],
                 }),
               )
             : isGushing
               ? {
-                  aL: [20, 88 + 22 * Math.sin(clock * 5), 0],
-                  aR: [20, 88 - 22 * Math.sin(clock * 5), 0],
-                  eL: 8,
-                  eR: 8,
-                  lL: [16 + 10 * Math.sin(clock * 5), 14],
-                  lR: [-8 - 10 * Math.sin(clock * 5), 14],
-                  kL: 26,
-                  kR: 26,
-                  tor: [8 * Math.sin(clock * 4), 0, 12 * Math.sin(clock * 2.3)],
+                  leftArm: [20, 88 + 22 * Math.sin(clock * 5), 0],
+                  rightArm: [20, 88 - 22 * Math.sin(clock * 5), 0],
+                  leftElbow: 8,
+                  rightElbow: 8,
+                  leftLeg: [16 + 10 * Math.sin(clock * 5), 14],
+                  rightLeg: [-8 - 10 * Math.sin(clock * 5), 14],
+                  leftKnee: 26,
+                  rightKnee: 26,
+                  torso: [8 * Math.sin(clock * 4), 0, 12 * Math.sin(clock * 2.3)],
                   head: [10, 0, 0],
                 }
               : {
@@ -572,9 +572,9 @@ export const fontanScene = {
                   x: Math.cos(angle) * (0.3 + spread * age),
                   y,
                   z: Math.sin(angle) * (0.3 + spread * age),
-                  s: 1.75,
-                  rz: Math.cos(angle) * -40 * t,
-                  rx: Math.sin(angle) * 40 * t,
+                  scale: 1.75,
+                  roll: Math.cos(angle) * -40 * t,
+                  pitch: Math.sin(angle) * 40 * t,
                 }
               : HIDDEN_PLACE,
           );
@@ -588,7 +588,7 @@ export const fontanScene = {
                   x: Math.cos(angle) * 1.5,
                   y: 0.06,
                   z: Math.sin(angle) * 1.3,
-                  s: 0.25 + t * 1.1,
+                  scale: 0.25 + t * 1.1,
                 }
               : HIDDEN_PLACE,
           );
@@ -618,10 +618,10 @@ export const fontanScene = {
           clock > 18.2 && clock < 24.2
             ? {
                 ...namedPoses.relax,
-                tor: [26, 8 * Math.sin(clock * 7), 0],
+                torso: [26, 8 * Math.sin(clock * 7), 0],
                 head: [14, 0, 0],
-                iR: makeWheelGrip(-58 + 20 * Math.sin(clock * 7), 0),
-                iL: makeWheelGrip(58 + 20 * Math.sin(clock * 7), 1),
+                rightGrip: makeWheelGrip(-58 + 20 * Math.sin(clock * 7), 0),
+                leftGrip: makeWheelGrip(58 + 20 * Math.sin(clock * 7), 1),
               }
             : {
                 ...namedPoses.belt,
@@ -653,11 +653,11 @@ export const fontanScene = {
             ? composePose(
                 {
                   ...namedPoses.relax,
-                  tor: [12, 0, 0],
+                  torso: [12, 0, 0],
                   head: [12, 0, 0],
                 },
                 handPoses.grip(0, [-0.12, 1.06, 0.34], [0, 1, 0], [1, 0, 0], [-0.6, -1, -0.5]),
-                handPoses.L(handPoses.BACK),
+                handPoses.toLeftHand(handPoses.handBehindBack),
               )
             : clock > 11 && clock < 17
               ? composePose(
@@ -666,10 +666,10 @@ export const fontanScene = {
                     head: [-12, 0, 0],
                   },
                   0,
-                  handPoses.L({
-                    ...handPoses.SHOW,
-                    g: [-0.42, 1.5, 0.4],
-                    f: [-0.6, 0.35, 0.7],
+                  handPoses.toLeftHand({
+                    ...handPoses.showHand,
+                    handPoint: [-0.42, 1.5, 0.4],
+                    fingerDirection: [-0.6, 0.35, 0.7],
                   }),
                 )
               : {
@@ -684,11 +684,11 @@ export const fontanScene = {
                   ...namedPoses.relax,
                   head: [-10, 0, 0],
                 },
-                handPoses.mv(handPoses.CLAPR, -0.09 * Math.abs(Math.sin(clock * 9))),
-                handPoses.L(handPoses.mv(handPoses.CLAPR, -0.09 * Math.abs(Math.sin(clock * 9)))),
+                handPoses.shiftGrip(handPoses.clapHand, -0.09 * Math.abs(Math.sin(clock * 9))),
+                handPoses.toLeftHand(handPoses.shiftGrip(handPoses.clapHand, -0.09 * Math.abs(Math.sin(clock * 9)))),
               )
             : clock > 20.4 && clock < 23.4
-              ? composePose('relax', handPoses.SHRUG, handPoses.L(handPoses.SHRUG))
+              ? composePose('relax', handPoses.shrugHand, handPoses.toLeftHand(handPoses.shrugHand))
               : {
                   ...namedPoses.relax,
                   head: [isGushing ? -26 : 0, 20, 0],
@@ -696,7 +696,7 @@ export const fontanScene = {
         );
         bathers[0].at(lerp(-3.4, -1.95, smoothStepPose(clock, 12, 13.4)), 1.5, 20).pose({
           ...(clock > 12 && clock < 13.4 ? makeWalkPose(clock * 1.6, 0.6) : namedPoses.relax),
-          iR: handPoses.grip(
+          rightGrip: handPoses.grip(
             0,
             [-0.03 + 0.1 * Math.sin(clock * 9), 1.12 + 0.04 * Math.cos(clock * 9), 0.315],
             [0.1, 1, -0.12],
@@ -717,10 +717,10 @@ export const fontanScene = {
         bathers[2].pose(
           isGushing
             ? {
-                aL: [160, 20, 0],
-                aR: [160, 20, 0],
-                eL: 14,
-                eR: 14,
+                leftArm: [160, 20, 0],
+                rightArm: [160, 20, 0],
+                leftElbow: 14,
+                rightElbow: 14,
                 free: 1,
                 head: [-14, 0, 0],
               }

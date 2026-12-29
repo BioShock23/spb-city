@@ -9,10 +9,10 @@ export const createNearCornices = (mesh, sourceArrays) => {
     mesh.geometry.attributes[attribute].onUploadCallback = () => {};
   }
   return {
-    me: mesh,
-    L: sourceArrays,
-    A: null,
-    n: sourceArrays[0].length / 4,
+    mesh,
+    sourceArrays,
+    nearArrays: null,
+    segmentCount: sourceArrays[0].length / 4,
     x: 1000000000,
     y: 0,
     z: 0,
@@ -21,14 +21,16 @@ export const createNearCornices = (mesh, sourceArrays) => {
 };
 
 const resizeCorniceBuffers = (cornices, shouldAllocate) => {
-  const geometry = cornices.me.geometry;
+  const geometry = cornices.mesh.geometry;
   const index = geometry.index;
   geometry.index = null;
   geometry.dispose();
   geometry.index = index;
-  cornices.A = shouldAllocate
+  cornices.nearArrays = shouldAllocate
     ? CORNICE_ATTRIBUTES.map((attribute, i) => {
-        const buffer = new InstancedBufferAttribute(new cornices.L[i].constructor(cornices.n * 4), 4).setUsage(DynamicDrawUsage);
+        const buffer = new InstancedBufferAttribute(new cornices.sourceArrays[i].constructor(cornices.segmentCount * 4), 4).setUsage(
+          DynamicDrawUsage,
+        );
         geometry.setAttribute(attribute, buffer);
         return buffer.array;
       })
@@ -44,7 +46,7 @@ export function updateNearCornices(cornices, localX, localY, camHeight, radius) 
   cornices.y = localY;
   cornices.z = camHeight;
   cornices.r = radius;
-  const sources = cornices.L;
+  const sources = cornices.sourceArrays;
   const segments = sources[0];
   const codes = sources[2];
   const flags = sources[3];
@@ -56,7 +58,7 @@ export function updateNearCornices(cornices, localX, localY, camHeight, radius) 
   localY *= 20;
   let count = 0;
   if (reachSq > 0) {
-    for (let i = 0; i < cornices.n; i++) {
+    for (let i = 0; i < cornices.segmentCount; i++) {
       const offset = i * 4;
       const startX = segments[offset];
       const startY = segments[offset + 1];
@@ -69,10 +71,10 @@ export function updateNearCornices(cornices, localX, localY, camHeight, radius) 
       if (offX * offX + offY * offY > reachSq || flags[offset] > 127 || (kind != 0 && kind != 1 && kind != 6)) {
         continue;
       }
-      if (!cornices.A) {
+      if (!cornices.nearArrays) {
         resizeCorniceBuffers(cornices, 1);
       }
-      const buffers = cornices.A;
+      const buffers = cornices.nearArrays;
       for (let a = 0; a < 4; a++) {
         const source = sources[a];
         const buffer = buffers[a];
@@ -83,11 +85,11 @@ export function updateNearCornices(cornices, localX, localY, camHeight, radius) 
       count++;
     }
   }
-  const geometry = cornices.me.geometry;
+  const geometry = cornices.mesh.geometry;
   geometry.instanceCount = count;
-  cornices.me.userData.on = count > 0;
+  cornices.mesh.userData.on = count > 0;
   if (!count) {
-    if (cornices.A) {
+    if (cornices.nearArrays) {
       resizeCorniceBuffers(cornices, 0);
     }
   } else {

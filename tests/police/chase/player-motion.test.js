@@ -7,10 +7,10 @@ const pl = { x: 1, y: 2 };
 
 test('PlayerMotion_CarDriftsFacingEast_AddsForwardAndSidewaysSpeed', () => {
   // Arrange
-  const drv = { x: 10, y: 20, a: Math.PI / 2, v: 15, vl: 4 };
+  const drv = { x: 10, y: 20, a: Math.PI / 2, speed: 15, sideSpeed: 4 };
 
   // Act
-  const motion = playerMotion({ mode: 'car', drv, pl });
+  const motion = playerMotion({ mode: 'car', carState: drv, player: pl });
 
   // Assert
   assert.ok(Math.abs(motion.vx - 15) < 1e-9 && Math.abs(motion.vy + 4) < 1e-9, `${[motion.vx, motion.vy]}`);
@@ -19,10 +19,10 @@ test('PlayerMotion_CarDriftsFacingEast_AddsForwardAndSidewaysSpeed', () => {
 
 test('PlayerMotion_CarDriftsFacingNorth_SlidesToRight', () => {
   // Arrange
-  const drv = { x: 0, y: 0, a: 0, v: 15, vl: 4 };
+  const drv = { x: 0, y: 0, a: 0, speed: 15, sideSpeed: 4 };
 
   // Act
-  const { vx, vy } = playerMotion({ mode: 'car', drv, pl });
+  const { vx, vy } = playerMotion({ mode: 'car', carState: drv, player: pl });
 
   // Assert
   assert.deepEqual([vx, vy], [4, 15]);
@@ -33,7 +33,7 @@ test('PlayerMotion_PlayerWalks_StandsAtHisPlace', () => {
   const drv = { x: 10, y: 20, a: 0, v: 15, vl: 4 };
 
   // Act
-  const motion = playerMotion({ mode: 'walk', drv, pl });
+  const motion = playerMotion({ mode: 'walk', carState: drv, player: pl });
 
   // Assert
   assert.deepEqual(motion, { x: 1, y: 2, vx: 0, vy: 0, driving: false });

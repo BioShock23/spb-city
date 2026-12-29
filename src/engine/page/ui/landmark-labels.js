@@ -22,12 +22,12 @@ export const locateLabels = () => {
 
 export function createLabelElements() {
   for (const label of landmarkLabels) {
-    label.X ??= label.x;
-    label.Z ??= -label.y;
-    const tagElement = (label.e = document.createElement('div'));
+    label.worldX ??= label.x;
+    label.worldZ ??= -label.y;
+    const tagElement = (label.element = document.createElement('div'));
     tagElement.className = 'tag';
     tagElement.innerHTML = '<b></b><i></i>';
-    tagElement.firstChild.textContent = label.n;
+    tagElement.firstChild.textContent = label.title;
     queryElement('#tags').append(tagElement);
   }
 }
@@ -62,11 +62,11 @@ export function startLandmarkLabels() {
     ['Мариинский театр', -1081, -1487, 60],
     ['Исаакиевский собор', isaacCenter[0], isaacCenter[1], 30],
   ].map((labelRow) => ({
-    n: labelRow[0],
+    title: labelRow[0],
     x: labelRow[1],
     y: labelRow[2],
     r: labelRow[3],
-    h: labelRow[4] || 0,
+    topHeight: labelRow[4] || 0,
   }));
   projectedPoint = new Vector3();
 }
@@ -95,9 +95,9 @@ export function updateLandmarkLabels() {
   const viewHeight = innerHeight;
   const menuBottom = queryElement('#me').getBoundingClientRect().bottom;
   for (const label of landmarkLabels) {
-    projectedPoint.set(label.X, label.h + 2, label.Z).project(camera);
-    const dx = label.X - cameraX;
-    const dz = label.Z - cameraZ;
+    projectedPoint.set(label.worldX, label.topHeight + 2, label.worldZ).project(camera);
+    const dx = label.worldX - cameraX;
+    const dz = label.worldZ - cameraZ;
     const distance = vectorLength(dx, dz);
     let isVisible =
       projectedPoint.z < 1 &&
@@ -125,7 +125,7 @@ export function updateLandmarkLabels() {
             break;
           }
         }
-        if (isVisible && label.n != 'Лахта Центр' && bellTowers.some((bellTower) => isBlockedBy(bellTower[0], bellTower[1], 4.9))) {
+        if (isVisible && label.title != 'Лахта Центр' && bellTowers.some((bellTower) => isBlockedBy(bellTower[0], bellTower[1], 4.9))) {
           isVisible = false;
         }
       }
@@ -133,7 +133,7 @@ export function updateLandmarkLabels() {
     if (!isVisible) {
       if (label.on) {
         label.on = 0;
-        label.e.classList.remove('on');
+        label.element.classList.remove('on');
       }
       continue;
     }
@@ -141,7 +141,7 @@ export function updateLandmarkLabels() {
     if (screenY < menuBottom + 30) {
       if (label.on) {
         label.on = 0;
-        label.e.classList.remove('on');
+        label.element.classList.remove('on');
       }
       continue;
     }
@@ -150,7 +150,7 @@ export function updateLandmarkLabels() {
   const placedLabels = [];
   visibleLabels.sort((labelA, labelB) => labelA[3] - labelB[3]);
   for (const [label, screenX, screenY, distance] of visibleLabels) {
-    const halfWidth = label.w || (label.w = label.e.firstChild.offsetWidth / 2 + 5);
+    const halfWidth = label.w || (label.w = label.element.firstChild.offsetWidth / 2 + 5);
     let row = 0;
     for (
       ;
@@ -169,25 +169,25 @@ export function updateLandmarkLabels() {
     ) {
       if (label.on) {
         label.on = 0;
-        label.e.classList.remove('on');
+        label.element.classList.remove('on');
       }
       continue;
     }
     placedLabels.push([screenX, halfWidth, screenY - 24 - row * 32]);
-    label.k = label.k === undefined || !label.on ? row : lerp(label.k, row, 0.18);
+    label.smoothRow = label.smoothRow === undefined || !label.on ? row : lerp(label.smoothRow, row, 0.18);
     if (!label.on) {
       label.on = 1;
-      label.e.classList.add('on');
+      label.element.classList.add('on');
     }
-    label.e.style.transform = 'translate(' + screenX.toFixed(1) + 'px,' + screenY.toFixed(1) + 'px)';
-    label.e.firstChild.style.marginLeft = (clamp(screenX, halfWidth + 6, viewWidth - halfWidth - 6) - screenX).toFixed(1) + 'px';
-    label.e.firstChild.style.bottom = (12 + label.k * 32).toFixed(1) + 'px';
-    label.e.lastChild.style.height = (12 + label.k * 32).toFixed(1) + 'px';
+    label.element.style.transform = 'translate(' + screenX.toFixed(1) + 'px,' + screenY.toFixed(1) + 'px)';
+    label.element.firstChild.style.marginLeft = (clamp(screenX, halfWidth + 6, viewWidth - halfWidth - 6) - screenX).toFixed(1) + 'px';
+    label.element.firstChild.style.bottom = (12 + label.smoothRow * 32).toFixed(1) + 'px';
+    label.element.lastChild.style.height = (12 + label.smoothRow * 32).toFixed(1) + 'px';
     const distanceText = distance < 950 ? Math.round(distance / 50) * 50 + ' м' : (distance / 1000).toFixed(1).replace('.', ',') + ' км';
-    if (label.s != distanceText) {
-      label.s = distanceText;
-      label.e.dataset.d = distanceText;
-      label.e.firstChild.textContent = label.n + ', ' + distanceText;
+    if (label.distanceText != distanceText) {
+      label.distanceText = distanceText;
+      label.element.dataset.d = distanceText;
+      label.element.firstChild.textContent = label.title + ', ' + distanceText;
       label.w = 0;
     }
   }

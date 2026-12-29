@@ -7,48 +7,48 @@ import { fract, lerp, lerpDegrees } from '../../../shared/math/scalar.js';
 export const stargazerPoses = {
   a: {
     ...namedPoses.stars,
-    tor: [-34, 0, 3],
+    torso: [-34, 0, 3],
     head: [-34, 8, 10],
   },
   b: namedPoses.stars2,
   c: {
-    tor: [28, 24, 34],
+    torso: [28, 24, 34],
     head: [34, 20, 20],
-    aL: [20, 10, 0],
-    aR: [46, 22, 0],
-    eL: 4,
-    eR: 10,
-    lL: [26, 5],
-    lR: [8, 8],
-    kL: 46,
-    kR: 22,
+    leftArm: [20, 10, 0],
+    rightArm: [46, 22, 0],
+    leftElbow: 4,
+    rightElbow: 10,
+    leftLeg: [26, 5],
+    rightLeg: [8, 8],
+    leftKnee: 46,
+    rightKnee: 22,
     roll: -5,
   },
   d: {
-    tor: [78, 0, -6],
+    torso: [78, 0, -6],
     head: [26, 0, 0],
-    aL: [74, 6, 0],
-    aR: [82, 4, 0],
-    eL: 4,
-    eR: 4,
-    lL: [34, 5],
-    lR: [30, 6],
-    kL: 58,
-    kR: 52,
+    leftArm: [74, 6, 0],
+    rightArm: [82, 4, 0],
+    leftElbow: 4,
+    rightElbow: 4,
+    leftLeg: [34, 5],
+    rightLeg: [30, 6],
+    leftKnee: 58,
+    rightKnee: 52,
     tilt: -7,
   },
   e: {
     tilt: -6,
-    tor: [-30, -20, -12],
+    torso: [-30, -20, -12],
     head: [-46, -24, -10],
-    aL: [-44, 24, 0],
-    aR: [70, 10, 0],
-    eL: 8,
-    eR: 84,
-    lL: [30, 6],
-    lR: [14, 5],
-    kL: 52,
-    kR: 26,
+    leftArm: [-44, 24, 0],
+    rightArm: [70, 10, 0],
+    leftElbow: 8,
+    rightElbow: 84,
+    leftLeg: [30, 6],
+    rightLeg: [14, 5],
+    leftKnee: 52,
+    rightKnee: 26,
   },
 };
 
@@ -56,14 +56,14 @@ export const swayPose = (pose, time, seed) => ({
   ...pose,
   tilt: (pose.tilt || 0) + 2.2 * Math.sin(time * 0.45 + seed * 1.7),
   roll: (pose.roll || 0) + 3.2 * Math.sin(time * 0.37 + seed * 2.3),
-  tor: [
-    pose.tor[0] + 5 * Math.sin(time * 0.3 + seed),
-    pose.tor[1] + 3 * Math.sin(time * 0.23 + seed * 3),
-    pose.tor[2] + 3 * Math.sin(time * 0.41 + seed * 2),
+  torso: [
+    pose.torso[0] + 5 * Math.sin(time * 0.3 + seed),
+    pose.torso[1] + 3 * Math.sin(time * 0.23 + seed * 3),
+    pose.torso[2] + 3 * Math.sin(time * 0.41 + seed * 2),
   ],
   head: [pose.head[0] + 5 * Math.sin(time * 0.52 + seed * 4), pose.head[1], pose.head[2] + 4 * Math.sin(time * 0.33 + seed)],
-  kL: pose.kL + 5 * Math.sin(time * 0.45 + seed * 1.7),
-  kR: pose.kR + 5 * Math.sin(time * 0.45 + seed * 1.7),
+  leftKnee: pose.leftKnee + 5 * Math.sin(time * 0.45 + seed * 1.7),
+  rightKnee: pose.rightKnee + 5 * Math.sin(time * 0.45 + seed * 1.7),
 });
 
 const signOfCrossPose = (t) => {
@@ -79,16 +79,16 @@ const signOfCrossPose = (t) => {
   const from = keyframes[index];
   const to = keyframes[next];
   return {
-    aR: [lerp(from[0], to[0], mix), lerp(from[1], to[1], mix), 0],
-    eR: lerp(from[2], to[2], mix),
+    rightArm: [lerp(from[0], to[0], mix), lerp(from[1], to[1], mix), 0],
+    rightElbow: lerp(from[2], to[2], mix),
   };
 };
 
 /** бабушка с тележкой на колёсиках */
 export const buildCartGranny = (stage, look = {}) => {
   const granny = stage.man({
-    f: 1,
-    h: 1.54,
+    isFemale: 1,
+    height: 1.54,
     top: '#6b4a5e',
     skirt: 2,
     skirtc: look.top || '#6b4a5e',
@@ -96,7 +96,7 @@ export const buildCartGranny = (stage, look = {}) => {
     hatc: '#cfc5b2',
     hair: '#a9a6a0',
     legs: '#5a4a40',
-    gL: 1,
+    leftHandPose: 1,
     ...look,
   });
   const cart = stage.bone();
@@ -118,7 +118,7 @@ export const buildCartGranny = (stage, look = {}) => {
   );
   return {
     g: granny,
-    c: cart,
+    cart,
   };
 };
 
@@ -136,19 +136,19 @@ export const walkCartGranny = (cartGranny, route, time, lookYaw, gazeAt) => {
     routeTime = doubled % legDuration;
   }
   const at = sampleTrack(route, routeTime);
-  const { g: woman, c: cart } = cartGranny;
+  const { g: woman, cart } = cartGranny;
   const stopped = smoothStepPose(routeTime, gazeAt - 0.8, gazeAt - 0.3) * (1 - smoothStepPose(routeTime, gazeAt + 4.6, gazeAt + 5.2));
   const crossProgress = (routeTime - gazeAt) / 2.1;
   const yaw = lerpDegrees(at.a, lookYaw, stopped);
   woman.at(at.x, at.z, yaw);
-  const stride = at.mv ? makeWalkPose((at.d / walkCycleLength) * 1.3, 0.6) : namedPoses.relax;
-  const headShake = routeTime > gazeAt + 6.4 && at.mv ? 55 * Math.sin(Math.min(1, (routeTime - gazeAt - 6.4) / 2.4) * Math.PI) : 0;
+  const stride = at.isMoving ? makeWalkPose((at.travelled / walkCycleLength) * 1.3, 0.6) : namedPoses.relax;
+  const headShake = routeTime > gazeAt + 6.4 && at.isMoving ? 55 * Math.sin(Math.min(1, (routeTime - gazeAt - 6.4) / 2.4) * Math.PI) : 0;
   const handle = [0.27, 0.9, -0.17];
   woman.pose(
     poseWithHands(
       {
         ...stride,
-        tor: [14 - 6 * stopped, 0, 0],
+        torso: [14 - 6 * stopped, 0, 0],
         head: [-4, headShake, stopped * 6 * Math.sin(routeTime * 5)],
         ...(crossProgress > 0 && crossProgress < 2 ? signOfCrossPose(fract(crossProgress)) : {}),
       },
@@ -166,8 +166,8 @@ export const walkCartGranny = (cartGranny, route, time, lookYaw, gazeAt) => {
     y: 0,
     z: hand[2] + forwardZ * 0.42,
     a: at.a + 180,
-    rx: -22,
-    s: 0.85,
+    pitch: -22,
+    scale: 0.85,
   });
 };
 

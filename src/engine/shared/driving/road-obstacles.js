@@ -4,8 +4,8 @@ export function roadObstacles() {
   function corridor(roads = []) {
     const strips = [];
     for (const r of roads) {
-      if (r.c > 5 || r.tr || (r.rules?.allowForward === false && r.rules.allowBackward === false)) continue;
-      const {p, z} = r;
+      if (r.roadClass > 5 || r.trackLift || (r.rules?.allowForward === false && r.rules.allowBackward === false)) continue;
+      const {points: p, z} = r;
       for (let j = 0; j + 3 < p.length; j += 2) {
         const dx = p[j+2]-p[j], dy = p[j+3]-p[j+1], length = Math.hypot(dx,dy);
         const a = z?.[j/2] ?? 0, b = z?.[j/2+1] ?? 0;
@@ -46,13 +46,13 @@ export function roadObstacles() {
       const length=Math.hypot(dx,dy);
       if (!length) return [x,y];
       for (const s of strips) {
-        if (!s.r.ow || !s.r.nm || Math.abs(dx*s.u+dy*s.v)<.95*length) continue;
+        if (!s.r.isOneWay || !s.r.nameIndex || Math.abs(dx*s.u+dy*s.v)<.95*length) continue;
         const side=(y-s.y)*s.u-(x-s.x)*s.v;
         if (side<s.r.w/4 || side>=s.width || Math.abs((x-s.x)*s.u+(y-s.y)*s.v)>s.half) continue;
         const shift=s.r.w/2-side+.2;
         if (shift>2.2) continue;
         for (const other of strips) {
-          if (!other.r.ow || other.r.nm!==s.r.nm || other.u*s.u+other.v*s.v>-.95) continue;
+          if (!other.r.isOneWay || other.r.nameIndex!==s.r.nameIndex || other.u*s.u+other.v*s.v>-.95) continue;
           const a=x-other.x, b=y-other.y;
           if (Math.abs(a*other.u+b*other.v)>other.half+.5) continue;
           const gap=side+b*other.u-a*other.v-(s.r.w+other.r.w)/2;
@@ -120,22 +120,22 @@ export function roadObstacles() {
     function nearLane(first) {
       let left=Infinity, right=-Infinity, top=-Infinity, bottom=Infinity;
       // Is stores centimetres relative to the centre of the 500 m tile.
-      for (let j=first*4; j<mesh.n*4; j+=4) {
-        const x=mesh.P[j], y=-mesh.P[j+2];
+      for (let j=first*4; j<mesh.vertexCount*4; j+=4) {
+        const x=mesh.positions[j], y=-mesh.positions[j+2];
         left=Math.min(left,x);
         right=Math.max(right,x);
         bottom=Math.min(bottom,y);
         top=Math.max(top,y);
       }
-      return first<mesh.n && overlaps(east+250+(left+right)/200,north+250+(top+bottom)/200,
+      return first<mesh.vertexCount && overlaps(east+250+(left+right)/200,north+250+(top+bottom)/200,
         0,(right-left)/200+.1,(top-bottom)/200+.1);
     }
 
     function blocks(indices, start) {
-      if (!indices || indices.n===start) return false;
+      if (!indices || indices.count===start) return false;
       // Reuse Yl's collision heights, 20 cm grid, 10 m margins and winter
       // bit. Use a private transfer list, only the final mesh is sent.
-      const cells=rasterize({p:mesh.P,i:indices.a.subarray(start,indices.n)},[]);
+      const cells=rasterize({positions:mesh.positions,indices:indices.a.subarray(start,indices.count)},[]);
       for (const cell of cells) {
         const i=cell>>>1;
         if (overlaps(east-10+(i%2600+.5)*.2,north+510-(Math.floor(i/2600)+.5)*.2)) return true;
@@ -143,19 +143,19 @@ export function roadObstacles() {
       return false;
     }
 
-    for (const key of ['bins','chain','bikes','dig','kiosk','cafe','wash','rug','tyres','bed','domino','shells','booth']) {
+    for (const key of ['bins','chain','bikes','roadworks','kiosk','cafe','wash','rug','tyres','bed','domino','shells','booth']) {
       const emit = draw[key];
       draw[key] = (...args) => {
-        const first=mesh.n, main=mesh.I.n, fine=mesh.J?.n ?? 0;
-        const seats=draw.seats?.length ?? 0, pots=draw.vas?.length ?? 0;
+        const first=mesh.vertexCount, main=mesh.indices.count, fine=mesh.detailIndices?.count ?? 0;
+        const seats=draw.seats?.length ?? 0, pots=draw.vases?.length ?? 0;
         emit(...args);
-        if (!nearLane(first) || !(blocks(mesh.I,main) || blocks(mesh.J,fine))) return;
+        if (!nearLane(first) || !(blocks(mesh.indices,main) || blocks(mesh.detailIndices,fine))) return;
         // Drop the whole object from both LODs before Is.out and the final Yl.
-        mesh.n=first;
-        mesh.I.n=main;
-        if (mesh.J) mesh.J.n=fine;
+        mesh.vertexCount=first;
+        mesh.indices.count=main;
+        if (mesh.detailIndices) mesh.detailIndices.count=fine;
         if (draw.seats) draw.seats.length=seats;
-        if (draw.vas) draw.vas.length=pots;
+        if (draw.vases) draw.vases.length=pots;
       };
     }
   }

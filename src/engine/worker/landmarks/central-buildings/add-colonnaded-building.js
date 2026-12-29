@@ -7,17 +7,17 @@ import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geome
 export function addColonnadedBuilding(mesh) {
   const facadeSand = [226, 212, 172];
   const mainStyle = {
-    H: 22.4,
-    D: 0.6,
-    c: facadeSand,
+    wallHeight: 22.4,
+    depth: 0.6,
+    wallColor: facadeSand,
     w: stuccoWhite,
     back: 4,
     roof: [92, 112, 88],
-    bay: 5.05,
-    m0: 4.7,
-    m1: 4.7,
-    soc: [0.8, graniteRed],
-    fl: [
+    bayWidth: 5.05,
+    startMargin: 4.7,
+    endMargin: 4.7,
+    plinth: [0.8, graniteRed],
+    floorRows: [
       [1.7, 1.5, 2.5],
       [5.3, 1.5, 2],
       [9.8, 1.5, 3],
@@ -33,12 +33,12 @@ export function addColonnadedBuilding(mesh) {
   };
   const wingStyle = {
     ...mainStyle,
-    H: 20.6,
-    D: 0.35,
+    wallHeight: 20.6,
+    depth: 0.35,
     back: 0,
-    m0: 1,
-    m1: 1,
-    bay: 4.4,
+    startMargin: 1,
+    endMargin: 1,
+    bayWidth: 4.4,
     belt: [
       [8.3, 0.5, 0.2],
       [18.2, 1, 0.2],
@@ -72,7 +72,7 @@ export function addColonnadedBuilding(mesh) {
       skip: (distance, bayIndex, bayCount) => bayIndex == 0 || bayIndex == bayCount - 1,
     },
   );
-  const facadeLength = mainFacade.L;
+  const facadeLength = mainFacade.totalLength;
   const columnStep = (facadeLength - 9.4) / 11;
   for (let i = 0; i < 12; i++) {
     mainFacade.go(4.7 + columnStep * i);
@@ -96,7 +96,7 @@ export function addColonnadedBuilding(mesh) {
     addWallSlab(mesh, 0, 7.6, 5, 0.55, 0.6, 1.6, stuccoWhite);
     addFlatPolygon(mesh, archOutline(0, 0.2, 2.9, 7), 1.2, [210, 204, 190]);
     addWindow(mesh, 0, 4.7, 2.3, 2.3, 1.2, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
       uv: [3, 3],
     });
     addFlatPolygon(mesh, archOutline(0, 0.2, 2, 3.4), 1.24, [126, 88, 52]);
@@ -104,10 +104,10 @@ export function addColonnadedBuilding(mesh) {
       addWallSlab(mesh, side * 1.2, 0.2, 0.2, 4, 1.2, 1.35, stuccoWhite);
     }
     addWindow(mesh, 0, 9.8, 1.5, 3, 0.6, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
     });
     addWindow(mesh, 0, 14.6, 1.5, 2.4, 0.6, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
     });
   }
   return mesh;

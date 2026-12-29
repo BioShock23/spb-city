@@ -7,7 +7,7 @@ import { clampUnit } from '../../../shared/math/scalar.js';
 
 export const siyanieScene = {
   id: 'siyanie',
-  t: 'Северное сияние не снимается',
+  title: 'Северное сияние не снимается',
   words: 'северное сияние небо телефоны набережная дворцовая ночь толпа аврора',
   x: 7,
   y: 378,
@@ -17,9 +17,9 @@ export const siyanieScene = {
   near: 260,
   r: 70,
   size: 2300,
-  sh: 0,
+  lastShadowCascade: 0,
   lit: 1,
-  tm: 'night',
+  timeOfDay: 'night',
   when: (timeOfDay) => timeOfDay == 'night' || timeOfDay == 'white',
   from: viewpointToward(9, 360, -20, 700, 14),
   note: 'Сияние над городом бывает пару раз в год. Память телефона заканчивается чаще',
@@ -32,7 +32,7 @@ export const siyanieScene = {
           skin: (vertexPos) => {
             const chainPosition = Math.min(8.999, Math.max(0, (vertexPos[0] / 2700 + 0.5) * 9));
             const boneIndex = Math.floor(chainPosition);
-            return [bones[boneIndex].i, bones[boneIndex + 1].i, chainPosition - boneIndex];
+            return [bones[boneIndex].boneIndex, bones[boneIndex + 1].boneIndex, chainPosition - boneIndex];
           },
         },
         (builder) => {
@@ -50,7 +50,7 @@ export const siyanieScene = {
               const flicker = 0.55 + 0.45 * Math.sin(i * 0.9 + seed) * Math.sin(i * 0.37 + seed * 2) + 0.3 * (hashBySeed(i, seed) - 0.5);
               const edgeFade = Math.min(1, Math.min(across, 1 - across) * 6);
               const heightWave = 1 + 0.35 * Math.sin(i * 0.21 + seed);
-              return builder.v(
+              return builder.addVertex(
                 [
                   (across - 0.5) * 2700,
                   auroraHeight * heightShare * heightWave + 26 * Math.sin(i * 0.33 + seed),
@@ -66,7 +66,7 @@ export const siyanieScene = {
           );
           for (let rowIndex = 0; rowIndex < 5; rowIndex++) {
             for (let columnIndex = 0; columnIndex < 150; columnIndex++) {
-              builder.i.push(
+              builder.indices.push(
                 rows[rowIndex][columnIndex],
                 rows[rowIndex][columnIndex + 1],
                 rows[rowIndex + 1][columnIndex + 1],
@@ -79,10 +79,10 @@ export const siyanieScene = {
         },
       );
       return {
-        B: bones,
+        bones,
         z: auroraZ,
-        y0: auroraY,
-        sd: seed,
+        baseY: auroraY,
+        seed,
       };
     };
     const auroras = [
@@ -95,48 +95,48 @@ export const siyanieScene = {
       const watcherX = -9.6 + watcherIndex * 1.6 + 0.5 * (hashBySeed(watcherIndex) - 0.5);
       const watcherZ = -(4.6 + 0.15 * watcherX + 0.8 * hashBySeed(watcherIndex, 2) + (watcherIndex % 2) * 0.9);
       return {
-        m: scene.man({
+        man: scene.man({
           x: watcherX,
           z: watcherZ,
           a: 180 + 12 * (hashBySeed(watcherIndex, 3) - 0.5),
           top: palette[watcherIndex % 10],
-          f: watcherIndex % 3 == 1 ? 1 : 0,
+          isFemale: watcherIndex % 3 == 1 ? 1 : 0,
           hat: ['beanie', 'hood', 0, 'cap'][watcherIndex % 4],
           hatc: palette[(watcherIndex + 3) % 10],
           coat: watcherIndex % 2,
-          h: 1.62 + 0.26 * hashBySeed(watcherIndex, 4),
+          height: 1.62 + 0.26 * hashBySeed(watcherIndex, 4),
           fat: hashBySeed(watcherIndex, 5) * 0.6,
           lite: 1,
           phone: 1,
         }),
         x: watcherX,
         z: watcherZ,
-        i: watcherIndex,
+        index: watcherIndex,
       };
     });
-    const faceHand = handPoses.L({
-      g: [-0.34, 1.74, 0.4],
-      f: [-0.1, 0.8, 0.6],
-      n: [0.6, -0.5, 0.6],
-      e: [-1, -0.8, 0],
+    const faceHand = handPoses.toLeftHand({
+      handPoint: [-0.34, 1.74, 0.4],
+      fingerDirection: [-0.1, 0.8, 0.6],
+      palmNormal: [0.6, -0.5, 0.6],
+      elbowDirection: [-1, -0.8, 0],
     });
     const selfieGrip = {
-      ...handPoses.PHR,
-      ...handPoses.tel([-0.13, 1.13, 0.28], [0, 1.6, 0.05], [-0.6, -1, -0.2]),
+      ...handPoses.phoneReadGrip,
+      ...handPoses.phoneGripAt([-0.13, 1.13, 0.28], [0, 1.6, 0.05], [-0.6, -1, -0.2]),
     };
     const filmingPoses = [
       composePose(
         'relax',
-        handPoses.tel([-0.09, 1.56, 0.34], [-0.02, 1.7, 0], [-0.35, -1, -0.1]),
-        handPoses.mv(handPoses.CAML, -0.07, -0.04, -0.05),
+        handPoses.phoneGripAt([-0.09, 1.56, 0.34], [-0.02, 1.7, 0], [-0.35, -1, -0.1]),
+        handPoses.shiftGrip(handPoses.cameraGripLeft, -0.07, -0.04, -0.05),
       ),
-      composePose('relax', handPoses.tel([-0.17, 1.6, 0.33], [-0.03, 1.72, 0], [-0.35, -1, -0.1])),
+      composePose('relax', handPoses.phoneGripAt([-0.17, 1.6, 0.33], [-0.03, 1.72, 0], [-0.35, -1, -0.1])),
     ];
     const regretPoses = [
-      composePose('relax', handPoses.HEAD, handPoses.L(handPoses.HEAD)),
-      composePose('relax', selfieGrip, handPoses.L(handPoses.FACE)),
-      composePose('relax', handPoses.SHRUG, handPoses.L(handPoses.SHRUG)),
-      composePose('relax', selfieGrip, handPoses.L(handPoses.HEAD)),
+      composePose('relax', handPoses.handOnHead, handPoses.toLeftHand(handPoses.handOnHead)),
+      composePose('relax', selfieGrip, handPoses.toLeftHand(handPoses.handOnFace)),
+      composePose('relax', handPoses.shrugHand, handPoses.toLeftHand(handPoses.shrugHand)),
+      composePose('relax', selfieGrip, handPoses.toLeftHand(handPoses.handOnHead)),
     ];
     const signs = [
       createSpeechSign(
@@ -152,7 +152,7 @@ export const siyanieScene = {
     return {
       tick(time, deltaTime) {
         const timeOfDay = scene.time();
-        const isVisible = time >= 0 && (timeOfDay == 'night' || timeOfDay == 'white') && scene.wx() == 'clear';
+        const isVisible = time >= 0 && (timeOfDay == 'night' || timeOfDay == 'white') && scene.getWeather() == 'clear';
         const clock = time < 0 ? 0 : time;
         const cycle = time < 0 ? -1 : time % 34;
         const unusedDim = smoothStepPose(cycle, 5.4, 7) * (1 - smoothStepPose(cycle, 8.9, 9.9));
@@ -165,7 +165,7 @@ export const siyanieScene = {
                 ? 0
                 : Math.min(1.35, smoothStepPose(cycle, 10.4, 11) * (1.35 - 0.35 * smoothStepPose(cycle, 14, 19)))
           : 0;
-        for (const { B: bones, z: auroraZ, y0: auroraY, sd: seed } of auroras) {
+        for (const { bones, z: auroraZ, baseY: auroraY, seed } of auroras) {
           bones.forEach((bone, boneIndex) => {
             const drift = clock * 0.32;
             if (brightness < 0.02) {
@@ -175,7 +175,7 @@ export const siyanieScene = {
               x: 60 * Math.sin(drift * 0.7 + boneIndex * 0.9 + seed),
               y: auroraY + 36 * Math.sin(drift * 1.2 + boneIndex * 1.3 + seed),
               z: auroraZ + 190 * Math.sin(drift + boneIndex * 0.85 + seed) + 80 * Math.sin(drift * 2.1 + boneIndex * 1.7),
-              s: [1, 0.8 + 0.28 * Math.sin(drift * 2.3 + boneIndex * 2.1 + seed) + 0.2 * (brightness - 1), 1],
+              scale: [1, 0.8 + 0.28 * Math.sin(drift * 2.3 + boneIndex * 2.1 + seed) + 0.2 * (brightness - 1), 1],
             });
             setBoneFade(
               scene,
@@ -184,7 +184,7 @@ export const siyanieScene = {
             );
           });
         }
-        for (const { m: watcher, x: watcherX, z: watcherZ, i: watcherIndex } of watchers) {
+        for (const { man: watcher, x: watcherX, z: watcherZ, index: watcherIndex } of watchers) {
           const delay = hashBySeed(watcherIndex, 8) * 0.8;
           const raisePhone =
             cycle < 0
@@ -210,7 +210,7 @@ export const siyanieScene = {
                         ...namedPoses.relax,
                         ...(watcherIndex % 3 == 1
                           ? {
-                              iL: handPoses.L(handPoses.PKJ),
+                              leftGrip: handPoses.toLeftHand(handPoses.jacketPocketGrip),
                             }
                           : {}),
                         head: [-20, 6 * Math.sin(clock * 0.5 + watcherIndex), 0],
@@ -220,7 +220,7 @@ export const siyanieScene = {
                 ),
           );
         }
-        const headOf = (index) => watchers[index].m.head();
+        const headOf = (index) => watchers[index].man.head();
         let headPos = headOf(4);
         signs[0].show(headPos.x, headPos.y + 0.3, headPos.z, rampUpDown(cycle, 3.4, 3.8, 6.6, 7));
         headPos = headOf(8);

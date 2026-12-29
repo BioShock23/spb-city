@@ -39,8 +39,8 @@ const createState = () => ({ slipRear: 0, slipFront: 0, spin: 0, angle: 0, pitch
 const readPedals = ({ throttle, brake, reverse, handbrake }) => ({ ...(reverse ? { accel: brake, back: throttle } : { accel: throttle, back: brake }), handbrake: handbrake ? 1 : 0 });
 
 const steer = (body, car, steering) => {
-  body.steer = lerp(body.steer, steering * steerCurve(abs(car.v)), STEER_RATE);
-  car.st = body.steer * STEER_LIMIT;
+  body.steer = lerp(body.steer, steering * steerCurve(abs(car.speed)), STEER_RATE);
+  car.steerAngle = body.steer * STEER_LIMIT;
 };
 
 const sumForces = (body, car, drive, controls, grip) => {
@@ -60,18 +60,18 @@ const sumForces = (body, car, drive, controls, grip) => {
 const assistSpin = (body, car, { back, handbrake }, steering) => {
   const grounded = body.wheels.filter((wheel) => wheel.grounded).length;
   if (!grounded || !handbrake) return 0;
-  return (steering * SPIN_ASSIST.speed * (car.v < 0 && back > 0 ? -1 : 1) - car.w) * SPIN_ASSIST.force * assistCurve(abs(car.vl)) * (grounded / 4);
+  return (steering * SPIN_ASSIST.speed * (car.speed < 0 && back > 0 ? -1 : 1) - car.w) * SPIN_ASSIST.force * assistCurve(abs(car.sideSpeed)) * (grounded / 4);
 };
 
 const moveBody = (body, car, total, assist, slope) => {
   const hill = GRAVITY * 0.55 * sin(slope);
-  const before = car.v;
+  const before = car.speed;
   const calm = 1 - LINEAR_DAMPING * STEP;
   const still = 1 - ANGULAR_DAMPING * STEP;
-  car.v = (car.v + (total.long - hill + car.w * car.vl) * STEP) * calm;
-  car.vl = (car.vl + (total.side - car.w * before) * STEP) * calm;
+  car.speed = (car.speed + (total.long - hill + car.w * car.sideSpeed) * STEP) * calm;
+  car.sideSpeed = (car.sideSpeed + (total.side - car.w * before) * STEP) * calm;
   car.w = (car.w + (total.yaw / INERTIA.yaw + assist) * STEP) * still;
-  body.lift = (body.lift + (total.up - GRAVITY - DOWNFORCE * downforceCurve(abs(car.v))) * STEP) * calm;
+  body.lift = (body.lift + (total.up - GRAVITY - DOWNFORCE * downforceCurve(abs(car.speed))) * STEP) * calm;
   body.pitchRate = (body.pitchRate + (total.pitch / INERTIA.pitch) * STEP) * still;
   body.rollRate = (body.rollRate + (total.roll / INERTIA.roll) * STEP) * still;
   body.height += body.lift * STEP;
@@ -86,32 +86,32 @@ const moveBody = (body, car, total, assist, slope) => {
 const advance = (body, car, input, events) => {
   const controls = readPedals(input);
   const [, , right, left] = body.wheels;
-  chooseDirection(body.train, car.v, controls);
+  chooseDirection(body.train, car.speed, controls);
   turnEngine(body.train, controls);
   const drive = turnGearbox(body.train, car, controls, (right.current + left.current) / 2, events);
   steer(body, car, input.steering);
   const total = sumForces(body, car, drive, controls, input.grip);
   moveBody(body, car, total, assistSpin(body, car, controls, input.steering), input.slope);
-  car.lat += (total.side - car.lat) * approach(STEP, 9);
+  car.sideAcceleration += (total.side - car.sideAcceleration) * approach(STEP, 9);
 };
 
 const standStill = (car, { throttle, slope }) => {
-  if (!throttle && abs(car.v) < 0.12 && abs(car.vl) < 0.3 && abs(slope) < 0.14) car.v = car.vl = car.w = 0;
+  if (!throttle && abs(car.speed) < 0.12 && abs(car.sideSpeed) < 0.3 && abs(slope) < 0.14) car.speed = car.sideSpeed = car.w = 0;
 };
 
 const updateGauges = (body, car, dt, input, speedBefore) => {
   const idle = IDLE + input.throttle * (body.train.shift > 0 ? 0 : IDLE);
   car.rpm += (clamp(abs(body.train.feedback), idle, REDLINE) - car.rpm) * approach(dt, 10);
-  car.ax += ((car.v - speedBefore) / max(dt, 0.004) - car.ax) * approach(dt, 8);
-  car.brk = input.brake > 0.08 || input.handbrake ? 1 : 0;
-  car.gt = body.train.shift * STEP;
+  car.forwardAcceleration += ((car.speed - speedBefore) / max(dt, 0.004) - car.forwardAcceleration) * approach(dt, 8);
+  car.isBraking = input.brake > 0.08 || input.handbrake ? 1 : 0;
+  car.shiftTime = body.train.shift * STEP;
 };
 
 const describe = ({ wheels: [right, left, rearRight, rearLeft], pitch, roll }, car) => ({
   slipFront: max(right.slide, left.slide) * 0.85,
   slipRear: max(rearRight.slide, rearLeft.slide) * 0.6,
   spin: max(rearRight.spin, rearLeft.spin),
-  angle: car.v > 3 ? Math.atan2(car.vl, car.v) : 0,
+  angle: car.speed > 3 ? Math.atan2(car.sideSpeed, car.speed) : 0,
   pitch,
   roll: -roll,
 });
@@ -124,9 +124,9 @@ export const createDrive = () => {
     state,
     step(car, dt, input) {
       if (!(dt > 0)) return;
-      const speedBefore = car.v;
-      car.lat ??= 0;
-      car.thr += (input.throttle - car.thr) * approach(dt, input.throttle > car.thr ? 14 : 20);
+      const speedBefore = car.speed;
+      car.sideAcceleration ??= 0;
+      car.throttle += (input.throttle - car.throttle) * approach(dt, input.throttle > car.throttle ? 14 : 20);
       for (body.rest += dt; body.rest >= STEP; body.rest -= STEP) advance(body, car, input, state.events);
       car.a += car.w * dt;
       standStill(car, input);

@@ -63,11 +63,11 @@ export const loadWheel = (wheel, car, body, drive, controls, grip) => {
   const up = pressSpring(wheel, travel);
 
   const reach = wheel.distance + WHEEL_RADIUS;
-  const forward = car.v - car.w * wheel.x + body.pitchRate * reach;
-  const across = car.vl + car.w * wheel.z - body.rollRate * reach;
-  const turn = wheel.driven ? 0 : car.st * (sign(car.st) === sign(wheel.x) ? 1 + ACKERMANN : 1 - ACKERMANN);
+  const forward = car.speed - car.w * wheel.x + body.pitchRate * reach;
+  const across = car.sideSpeed + car.w * wheel.z - body.rollRate * reach;
+  const turn = wheel.driven ? 0 : car.steerAngle * (sign(car.steerAngle) === sign(wheel.x) ? 1 + ACKERMANN : 1 - ACKERMANN);
   const [s, c] = [sin(turn), cos(turn)];
-  turnWheel(wheel, forward * c + across * s, car.v, drive, controls);
+  turnWheel(wheel, forward * c + across * s, car.speed, drive, controls);
   const [push, hold] = rub(wheel, across * c - forward * s, across, grip, controls.handbrake);
   wheel.long = lerp(wheel.long, push * c - hold * s, 1 - FRICTION_SMOOTHNESS);
   wheel.side = lerp(wheel.side, push * s + hold * c, 1 - FRICTION_SMOOTHNESS);

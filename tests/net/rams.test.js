@@ -21,7 +21,7 @@ beforeEach(() => {
   time = 1000;
   patrol = {};
   log = { sent: [], nudged: [], shoved: [], crashes: [] };
-  game = { mode: 'car', drv: { x: 0, y: 0, a: 0, v: 3, vl: 0, w: 0, rv: 0 } };
+  game = { mode: 'car', carState: { x: 0, y: 0, a: 0, speed: 3, sideSpeed: 0, w: 0, rollSpeed: 0 } };
   rams = createRams({
     game,
     crash: { crunch() {}, shove: (...args) => log.shoved.push(args) },
@@ -65,8 +65,8 @@ test('Receive_BlowNotNoticedHere_ShovesAndHurtsPlayer', () => {
   rams.receive(blow());
 
   // Assert
-  near(game.drv.v, 9.5);
-  near(game.drv.w, 1);
+  near(game.carState.speed, 9.5);
+  near(game.carState.w, 1);
   near(log.crashes[0], 10);
   assert.ok(rams.settled(null, foreign()));
 });
@@ -77,13 +77,13 @@ test('Receive_BlowAlreadyNoticedHere_IsIgnoredUntilNextOne', () => {
 
   // Act
   rams.receive(blow());
-  const [after] = [game.drv.v];
+  const [after] = [game.carState.speed];
   time += 400;
   rams.receive(blow());
 
   // Assert
   assert.equal(after, 3);
-  near(game.drv.v, 9.5);
+  near(game.carState.speed, 9.5);
 });
 
 test('Receive_BlowToPatrolCar_MovesPatrolNotPlayer', () => {
@@ -93,7 +93,7 @@ test('Receive_BlowToPatrolCar_MovesPatrolNotPlayer', () => {
 
   // Assert
   assert.deepEqual(log.shoved, [[patrol, { x: 0, y: 6.5, spin: 1 }]]);
-  assert.equal(game.drv.v, 3);
+  assert.equal(game.carState.speed, 3);
   assert.ok(rams.settled(patrol, foreign()) && !rams.settled(null, foreign()));
 });
 
@@ -105,6 +105,6 @@ test('Receive_PlayerLeftCar_NothingHappens', () => {
   rams.receive(blow());
 
   // Assert
-  assert.equal(game.drv.v, 3);
+  assert.equal(game.carState.speed, 3);
   assert.deepEqual(log.crashes, []);
 });

@@ -7,12 +7,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const divanScene = {
   id: 'divan',
-  t: 'Грузчики потеряли диван',
+  title: 'Грузчики потеряли диван',
   words: ['диван', 'грузчики', 'проходной двор', 'переезд', 'техноложка'],
   x: 197,
   y: -2562,
   yaw: 171,
-  cam: [0.2, 7.6, 0.2, -1, -1],
+  cameraView: [0.2, 7.6, 0.2, -1, -1],
   size: 20,
   clear: 8,
   note: 'Проходные дворы забирают мебель. Говорят, диван здесь ходит сам и ни в чём себе не отказывает.',
@@ -77,7 +77,7 @@ export const divanScene = {
         bone: lampBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -90,7 +90,7 @@ export const divanScene = {
           linearColor('#8a6a42'),
           10,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           1.3,
           0,
@@ -115,14 +115,14 @@ export const divanScene = {
         hat,
         hatc: hatColor,
         fat,
-        h: height,
+        height,
         beard: fat > 0.5,
         glove: '#d8c9a0',
         solid: false,
       }),
     );
     movers.forEach((mover, i) => {
-      mover.ft = i ? 0.15 : 0.6;
+      mover.bellyBulge = i ? 0.15 : 0.6;
     });
     movers.forEach((mover) =>
       stage.mesh(
@@ -136,8 +136,8 @@ export const divanScene = {
               painter,
               [
                 [side * 0.13, 0.16, 0.05],
-                [side * 0.15, -0.1, 0.285 + 0.05 * mover.ft],
-                [side * 0.1, -0.34, 0.275 + 0.07 * mover.ft],
+                [side * 0.15, -0.1, 0.285 + 0.05 * mover.bellyBulge],
+                [side * 0.1, -0.34, 0.275 + 0.07 * mover.bellyBulge],
               ],
               0.025,
               linearColor('#f2ece0'),
@@ -156,7 +156,7 @@ export const divanScene = {
       (painter) => {
         painter.box(0, 0, 0, 0.8, 0.6, 0.6, linearColor('#b08a55'));
         painter.box(0.1, 0.6, 0, 0.55, 0.4, 0.45, linearColor('#a07c48'));
-        painter.cyl(
+        painter.cylinder(
           -0.1,
           1,
           0,
@@ -229,7 +229,7 @@ export const divanScene = {
           x: sofaX,
           y: bounce + lift,
           z: sofaZ,
-          rz: rock,
+          roll: rock,
           a: isCircling ? 12 * Math.sin(clock * 3) : 0,
         });
         legBones.forEach((leg, i) => {
@@ -240,16 +240,16 @@ export const divanScene = {
             x: sofaX + side * 0.92,
             y: 0.33 + lift + bounce + Math.max(0, swing) * 0.07,
             z: sofaZ + legZ,
-            rz: -34 * swing * (clock > 26 ? -1 : 1) * (isMoving ? 1 : 0),
-            s: 1,
+            roll: -34 * swing * (clock > 26 ? -1 : 1) * (isMoving ? 1 : 0),
+            scale: 1,
           });
         });
         lampBone.set({
           x: sofaX + 1.02,
           y: bounce + lift + 0.8,
           z: sofaZ + 0,
-          rz: rock * 1.6,
-          s: 0.62,
+          roll: rock * 1.6,
+          scale: 0.62,
         });
         const puzzled = rampUpDown(clock, 2.7, 3, 4.2, 4.5) + rampUpDown(clock, 6.1, 6.4, 7.6, 7.9);
         const sit = smoothStepPose(clock, 12.4, 13.3) * (1 - smoothStepPose(clock, 22, 22.5));
@@ -273,15 +273,15 @@ export const divanScene = {
                       ...namedPoses.relax,
                       head: [0, (i ? 1 : -1) * 20 * Math.sin(clock * 4), 0],
                     },
-                    handPoses.SHRUG,
-                    handPoses.L(handPoses.SHRUG),
+                    handPoses.shrugHand,
+                    handPoses.toLeftHand(handPoses.shrugHand),
                   )
                 : isSearching
                   ? {
                       ...makeWalkPose(x * 1.1, 0.6),
                       ...(i
                         ? {
-                            iR: handPoses.VISOR,
+                            rightGrip: handPoses.shadeEyes,
                           }
                         : {}),
                       head: [-4, 24 * Math.sin(clock * 2 + i), 0],
@@ -291,7 +291,7 @@ export const divanScene = {
                         ...namedPoses.relax,
                         head: [10, 0, 0],
                       },
-                      handPoses.HEAD,
+                      handPoses.handOnHead,
                     );
           } else if (clock < 22) {
             const approach = smoothStepPose(clock, 11, 12.4);
@@ -310,18 +310,18 @@ export const divanScene = {
                       ...(isCircling
                         ? {
                             ...namedPoses.sit,
-                            aL: [150 + 20 * Math.sin(clock * 12), 24, 0],
-                            aR: [150 - 20 * Math.sin(clock * 12), 24, 0],
-                            eL: 20,
-                            eR: 20,
+                            leftArm: [150 + 20 * Math.sin(clock * 12), 24, 0],
+                            rightArm: [150 - 20 * Math.sin(clock * 12), 24, 0],
+                            leftElbow: 20,
+                            rightElbow: 20,
                           }
                         : i
-                          ? composePose('sit', handPoses.CHEEK, handPoses.L(handPoses.CHEEK))
-                          : composePose('sit', handPoses.CHIN)),
+                          ? composePose('sit', handPoses.handOnCheek, handPoses.toLeftHand(handPoses.handOnCheek))
+                          : composePose('sit', handPoses.handOnChin)),
                       head: [isCircling ? -14 : 18, 0, 0],
-                      tor: [isCircling ? -10 : 18, 0, 0],
-                      lL: [84 + (isCircling ? 14 * Math.sin(clock * 11) : 0), 6],
-                      lR: [84 - (isCircling ? 14 * Math.sin(clock * 11) : 0), 6],
+                      torso: [isCircling ? -10 : 18, 0, 0],
+                      leftLeg: [84 + (isCircling ? 14 * Math.sin(clock * 11) : 0), 6],
+                      rightLeg: [84 - (isCircling ? 14 * Math.sin(clock * 11) : 0), 6],
                     },
                     sit,
                   );
@@ -347,21 +347,21 @@ export const divanScene = {
                       ? composePose(
                           {
                             ...namedPoses.relax,
-                            tor: [-6, 0, 0],
+                            torso: [-6, 0, 0],
                           },
-                          handPoses.CHEEK,
-                          handPoses.L(handPoses.CHEEK),
+                          handPoses.handOnCheek,
+                          handPoses.toLeftHand(handPoses.handOnCheek),
                         )
                       : composePose(
                           {
                             ...namedPoses.relax,
-                            tor: [-6, 0, 0],
+                            torso: [-6, 0, 0],
                           },
                           {
-                            g: [-0.17 + 0.03 * Math.sin(clock * 8), 1.47, 0.6],
-                            f: [0.05, 0.12, 1],
-                            n: [0.5, -0.85, 0.1],
-                            e: [-0.6, -1, 0],
+                            handPoint: [-0.17 + 0.03 * Math.sin(clock * 8), 1.47, 0.6],
+                            fingerDirection: [0.05, 0.12, 1],
+                            palmNormal: [0.5, -0.85, 0.1],
+                            elbowDirection: [-0.6, -1, 0],
                           },
                         )
                     : namedPoses.relax;

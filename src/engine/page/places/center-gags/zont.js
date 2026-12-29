@@ -17,12 +17,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const zontScene = {
   id: 'zont',
-  t: 'Кладбище зонтов',
+  title: 'Кладбище зонтов',
   words: ['зонт', 'ветер', 'фонтанка', 'урна', 'погода', 'сломанный зонт'],
   x: 1470.2,
   y: -102.1,
   yaw: 235,
-  cam: [0.2, 8.4, 0.1, -1, 2],
+  cameraView: [0.2, 8.4, 0.1, -1, 2],
   clear: 8,
   note: 'Средний срок жизни зонта на Фонтанке — один мост. Дальше его встречает урна.',
   build(stage) {
@@ -32,7 +32,7 @@ export const zontScene = {
         z: -0.6,
       },
       (bin) => {
-        bin.cyl(
+        bin.cylinder(
           0,
           0,
           0,
@@ -57,10 +57,10 @@ export const zontScene = {
         x: -3.3 + Math.cos(angle) * (i < 5 ? 0.22 : 0.95),
         y: i < 5 ? 0.5 : 0.12,
         z: -0.6 + Math.sin(angle) * (i < 5 ? 0.22 : 0.6),
-        rz: -Math.cos(angle) * (i < 5 ? 28 : 76),
-        rx: Math.sin(angle) * (i < 5 ? 28 : 76),
+        roll: -Math.cos(angle) * (i < 5 ? 28 : 76),
+        pitch: Math.sin(angle) * (i < 5 ? 28 : 76),
         a: i * 50,
-        s: 0.95,
+        scale: 0.95,
       });
     });
     addSignPanel(
@@ -76,7 +76,7 @@ export const zontScene = {
       `\u0417\u0414\u0415\u0421\u042C \u041B\u0415\u0416\u0410\u0422
 \u041D\u0410\u0428\u0418 \u0417\u041E\u041D\u0422\u042B`,
       {
-        bg: '#d8d4ca',
+        background: '#d8d4ca',
         edge: '#6a6860',
       },
     );
@@ -102,7 +102,7 @@ export const zontScene = {
           }
         }
         for (let i = 0; i < 7; i++) {
-          stall.cyl(
+          stall.cylinder(
             -0.6 + i * 0.2,
             0.81,
             -0.05,
@@ -130,7 +130,7 @@ export const zontScene = {
       0.6,
       'ЗОНТЫ 300 ₽',
       {
-        bg: '#f6c915',
+        background: '#f6c915',
         edge: '#17181a',
       },
     );
@@ -153,9 +153,9 @@ export const zontScene = {
       coat: 1,
       pants: '#23262e',
       hair: '#3a2416',
-      gR: 1,
-      gL: 1,
-      h: 1.78,
+      rightHandPose: 1,
+      leftHandPose: 1,
+      height: 1.78,
     });
     const wholeUmbrella = createUmbrella(stage, '#e0303a', 0);
     const brokenUmbrella = createUmbrella(stage, '#e0303a', 1);
@@ -220,28 +220,28 @@ export const zontScene = {
         const liftHeight = gust * 1.15 + gust * 0.12 * Math.sin(time * 7);
         const leanDirection = [0, 0.62, 0.78];
         const strugglePose = {
-          iR: makeHandPose('R', [-0.02, 1.46, 0.48], leanDirection),
-          iL: makeHandPose('L', [-0.02, 1.35, 0.34], leanDirection),
+          rightGrip: makeHandPose('R', [-0.02, 1.46, 0.48], leanDirection),
+          leftGrip: makeHandPose('L', [-0.02, 1.35, 0.34], leanDirection),
           tilt: -14 + 5 * Math.sin(time * 9),
           head: [-16, 0, 0],
-          lL: [34, 5],
-          lR: [8, 5],
-          kL: 10,
-          kR: 18,
+          leftLeg: [34, 5],
+          rightLeg: [8, 5],
+          leftKnee: 10,
+          rightKnee: 18,
         };
         const flyingPose = {
-          iR: makeHandPose('R', [-0.02, 1.95, 0.1], [0, 1, 0.1]),
-          iL: makeHandPose('L', [0, 1.81, 0.09], [0, 1, 0.1]),
+          rightGrip: makeHandPose('R', [-0.02, 1.95, 0.1], [0, 1, 0.1]),
+          leftGrip: makeHandPose('L', [0, 1.81, 0.09], [0, 1, 0.1]),
           tilt: 26,
           head: [-20, 0, 0],
-          lL: [-10 + 26 * Math.sin(time * 10), 6],
-          lR: [-10 - 26 * Math.sin(time * 10), 6],
-          kL: 30,
-          kR: 30,
+          leftLeg: [-10 + 26 * Math.sin(time * 10), 6],
+          rightLeg: [-10 - 26 * Math.sin(time * 10), 6],
+          leftKnee: 30,
+          rightKnee: 30,
           free: 1,
         };
         const carryPose = {
-          iR: handPoses.UMB,
+          rightGrip: handPoses.umbrellaGrip,
         };
         const throwing = rampUpDown(time, 14.7, 15.2, 15.6, 16.1);
         walker.at(walkerX, walkerZ, walkAway > 0 && walkAway < 1 ? 90 : walkAway >= 1 ? 165 : -90, liftHeight);
@@ -266,9 +266,9 @@ export const zontScene = {
           blendPoses(
             walkerPose,
             {
-              aR: [130, 0, 0],
-              eR: 20,
-              tor: [24, 0, 0],
+              rightArm: [130, 0, 0],
+              rightElbow: 20,
+              torso: [24, 0, 0],
               head: [20, 0, 0],
             },
             throwing,
@@ -279,8 +279,8 @@ export const zontScene = {
         if (time < 7 || time > 21.8) {
           setBoneToHand(wholeUmbrella, walker, 'R', {
             y: 0.04,
-            rz: umbrellaShake,
-            s: time > 21.8 ? smoothStepPose(time, 21.8, 22.2) + 0.001 : 1,
+            roll: umbrellaShake,
+            scale: time > 21.8 ? smoothStepPose(time, 21.8, 22.2) + 0.001 : 1,
           });
           brokenUmbrella.set(HIDDEN_PLACE);
         } else {
@@ -289,7 +289,7 @@ export const zontScene = {
           if (time < 15.3) {
             setBoneToHand(brokenUmbrella, walker, 'R', {
               y: 0.04,
-              rz: umbrellaShake,
+              roll: umbrellaShake,
               a: gust * time * 200,
             });
           } else {
@@ -299,13 +299,13 @@ export const zontScene = {
                     x: lerp(hand.x, -3.3, flight),
                     y: 1.5 + 0.6 * flight * (1 - flight) * 4 - 0.8 * flight,
                     z: lerp(hand.z, -0.6, flight),
-                    rz: flight * 160,
+                    roll: flight * 160,
                   }
                 : {
                     x: -3.25,
                     y: 0.62,
                     z: -0.55,
-                    rz: 18,
+                    roll: 18,
                     a: 40,
                   },
             );
@@ -319,9 +319,9 @@ export const zontScene = {
                   x: 5 - t * 11,
                   y: 0.4 + 2.6 * seededNoise(i + 60) + 0.2 * Math.sin(t * 9 + i),
                   z: -1.6 + 3 * seededNoise(i + 90),
-                  rz: i % 4 < 2 ? 0 : time * 500,
+                  roll: i % 4 < 2 ? 0 : time * 500,
                   a: i % 4 < 2 ? 0 : time * 300,
-                  s: wind * (i % 4 < 2 ? 1 : 1.3),
+                  scale: wind * (i % 4 < 2 ? 1 : 1.3),
                 }
               : HIDDEN_PLACE,
           );
@@ -334,8 +334,8 @@ export const zontScene = {
               head: [0, 8 * Math.sin(time), 0],
             },
             {
-              iR: handPoses.SHOW,
-              tor: [6, 0, 0],
+              rightGrip: handPoses.showHand,
+              torso: [6, 0, 0],
             },
             offering,
           ),

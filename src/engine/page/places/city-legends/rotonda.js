@@ -16,7 +16,7 @@ import { lerpDegrees } from '../../../shared/math/scalar.js';
 /** сценка: парадная с ротондой, вошедший выходит стариком */
 export const rotondaScene = {
   id: 'rotonda',
-  t: 'Ротонда на Гороховой',
+  title: 'Ротонда на Гороховой',
   words: 'ротонда гороховая 57 мистика парадная желания',
   x: 529.6,
   y: -1430.9,
@@ -50,7 +50,7 @@ export const rotondaScene = {
       (glowMesh) => glowMesh.box(0, 0.1, 0, 1.46, 2.6, 0.02, [0.42, 0.08, 0.95, 0.95]),
     );
     const doors = [stage.bone(), stage.bone()];
-    const wishesTexture = stage.tex(150, 480, (painter, width, height) => {
+    const wishesTexture = stage.paintTexture(150, 480, (painter, width, height) => {
       for (let i = 0; i < 15; i++) {
         painter.save();
         painter.translate(18 + (i % 3) * 50 + sceneHash(i, 1) * 10, 24 + Math.floor(i / 3) * 92 + sceneHash(i, 2) * 30);
@@ -101,14 +101,14 @@ export const rotondaScene = {
       pants: '#2b3a55',
       hair: '#e6e4de',
       beard: 1,
-      h: 1.66,
+      height: 1.66,
       shoes: '#e8e6e0',
     });
     const girl = stage.man({
       x: 2.5,
       z: -1.15,
       a: 50,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#2f6f8f',
       pants: '#22242c',
@@ -118,8 +118,8 @@ export const rotondaScene = {
       x: -2.3,
       z: -1.2,
       a: -60,
-      f: 1,
-      h: 1.55,
+      isFemale: 1,
+      height: 1.55,
       top: '#6a5a8a',
       skirt: 2,
       skirtc: '#6a5a8a',
@@ -182,10 +182,10 @@ export const rotondaScene = {
     );
     const knitHand = (phase) => ({
       root: 1,
-      g: [-0.125, 1.1 + 0.02 * phase, 0.33],
-      f: [0.35, 0.1, 1],
-      n: [0.35, -1, 0],
-      e: [-0.8, -1, -0.3],
+      handPoint: [-0.125, 1.1 + 0.02 * phase, 0.33],
+      fingerDirection: [0.35, 0.1, 1],
+      palmNormal: [0.35, -1, 0],
+      elbowDirection: [-0.8, -1, -0.3],
     });
     const minuteBubble = createSpeechBubble(stage, 'Я на минутку!', 1.9);
     const yearBubble = createSpeechBubble(stage, 'Который|нынче год?', 1.7);
@@ -226,7 +226,7 @@ export const rotondaScene = {
             ? {
                 y: 0,
                 z: -1.72 + 0.1,
-                s: [1, 1, 1],
+                scale: [1, 1, 1],
               }
             : BELOW_GROUND,
         );
@@ -250,14 +250,14 @@ export const rotondaScene = {
               stepHeight(youngAt.z),
             )
             .pose(
-              youngAt.mv
-                ? makeWalkPose(youngAt.d / walkCycleLength, 0.9)
+              youngAt.isMoving
+                ? makeWalkPose(youngAt.travelled / walkCycleLength, 0.9)
                 : {
                     ...namedPoses.relax,
                     ...(loopTime > 2.6
                       ? {
-                          aR: [150, 24, 0],
-                          eR: 30 + 16 * Math.sin(loopTime * 9),
+                          rightArm: [150, 24, 0],
+                          rightElbow: 30 + 16 * Math.sin(loopTime * 9),
                         }
                       : {}),
                   },
@@ -267,18 +267,18 @@ export const rotondaScene = {
         }
         if (loopTime > 7.9 && loopTime < 25) {
           oldMan.at(oldAt.x, oldAt.z, loopTime < 10.4 ? 0 : loopTime < 14 ? 25 * Math.sin(loopTime) : oldAt.a, stepHeight(oldAt.z)).pose(
-            oldAt.mv
+            oldAt.isMoving
               ? {
-                  ...makeWalkPose((oldAt.d / walkCycleLength) * 1.4, 0.5),
-                  tor: [26, 0, 0],
+                  ...makeWalkPose((oldAt.travelled / walkCycleLength) * 1.4, 0.5),
+                  torso: [26, 0, 0],
                   head: [-14, 0, 0],
                 }
               : {
                   ...namedPoses.relax,
-                  tor: [24, 0, 0],
+                  torso: [24, 0, 0],
                   head: [-18, 24 * Math.sin(loopTime * 2), 0],
-                  iR: handPoses.SHOW,
-                  iL: mirrorHandPose(handPoses.BACK),
+                  rightGrip: handPoses.showHand,
+                  leftGrip: mirrorHandPose(handPoses.handBehindBack),
                 },
           );
         } else {
@@ -292,18 +292,18 @@ export const rotondaScene = {
                 poseWithHands(
                   {
                     ...namedPoses.relax,
-                    tor: [-12, 0, 0],
-                    lR: [-20, 4],
+                    torso: [-12, 0, 0],
+                    rightLeg: [-20, 4],
                   },
-                  handPoses.CHEEK,
-                  mirrorHandPose(handPoses.CHEEK),
+                  handPoses.handOnCheek,
+                  mirrorHandPose(handPoses.handOnCheek),
                 ),
                 startle,
               )
             : {
                 ...namedPoses.relax,
-                aR: [108, 6, 0],
-                eR: 30 + 8 * Math.sin(loopTime * 7),
+                rightArm: [108, 6, 0],
+                rightElbow: 30 + 8 * Math.sin(loopTime * 7),
               },
         );
         knitter.pose(

@@ -18,12 +18,12 @@ import { clampUnit } from '../../../shared/math/scalar.js';
 
 export const tramspeedScene = {
   id: 'tramspeed',
-  t: 'Обогнал трамвай пешком. Дважды',
+  title: 'Обогнал трамвай пешком. Дважды',
   words: ['трамвай', 'светофор', 'пешком', 'обогнал', 'сенная', 'бабушка'],
   x: 226,
   y: -1319,
   yaw: 141,
-  cam: [0.4, 11.4, 0.2, 0, 4],
+  cameraView: [0.4, 11.4, 0.2, 0, 4],
   size: 28,
   clear: 12,
   near: 55,
@@ -40,7 +40,7 @@ export const tramspeedScene = {
       for (const railZ of [-1.96, -0.44]) {
         painter.box(0, 0.02, railZ, 20, 0.03, 0.08, linearColor('#aeb4ba', 0.1));
       }
-      painter.cyl(
+      painter.cylinder(
         5.9,
         0,
         0.75,
@@ -140,7 +140,7 @@ export const tramspeedScene = {
       },
       2.4,
       0.32,
-      stage.tex(420, 56, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(420, 56, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#101114';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#ffb52e';
@@ -195,8 +195,8 @@ export const tramspeedScene = {
       x: 0,
       z: 0,
       a: 90,
-      f: 1,
-      h: 1.56,
+      isFemale: 1,
+      height: 1.56,
       top: '#4a7a5a',
       coat: 1,
       skirt: 1,
@@ -204,8 +204,8 @@ export const tramspeedScene = {
       hatc: '#e0467a',
       hair: '#dddddd',
       fat: 0.7,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       solid: false,
     });
     const walkingFrame = stage.bone();
@@ -251,12 +251,12 @@ export const tramspeedScene = {
     stage.mesh(
       {
         bone: {
-          i: walker.k0 + 1,
+          boneIndex: walker.firstBone + 1,
         },
         x: 0,
         y: 1.225,
         z: 0.345,
-        rx: -34,
+        pitch: -34,
       },
       (painter) => {
         painter.box(0, 0, 0, 0.32, 0.02, 0.22, linearColor('#2f5bb7'));
@@ -271,10 +271,10 @@ export const tramspeedScene = {
       },
     );
     const bookGrip = {
-      g: [-0.135, 1.195, 0.345],
-      f: [0.45, 0.45, 0.75],
-      n: [0.28, 0.78, -0.55],
-      e: [-0.6, -1, -0.3],
+      handPoint: [-0.135, 1.195, 0.345],
+      fingerDirection: [0.45, 0.45, 0.75],
+      palmNormal: [0.28, 0.78, -0.55],
+      elbowDirection: [-0.6, -1, -0.3],
     };
     const walkLoop = [
       [-7, 1.75],
@@ -315,7 +315,7 @@ export const tramspeedScene = {
         tramBone.set({
           x: -0.6 + tramShift,
           z: -1.2,
-          rz: tramJerk,
+          roll: tramJerk,
         });
         driverBone.set({
           x: 3.7 + tramShift,
@@ -331,9 +331,9 @@ export const tramspeedScene = {
         const grannyPoint = pointOnPolyline(walkLoop, grannyDistance);
         walker.at(walkerPoint[0], walkerPoint[1], walkerPoint[2]).pose({
           ...makeWalkPose((clock * 2 * loopLength) / 30 / 1.5, 1, {
-            iR: bookGrip,
-            iL: handPoses.L(bookGrip),
-            tor: [4, 0, 0],
+            rightGrip: bookGrip,
+            leftGrip: handPoses.toLeftHand(bookGrip),
+            torso: [4, 0, 0],
           }),
           head: [
             24 * (1 - rampUpDown(clock, 3.6, 4, 8, 8.4)),
@@ -347,12 +347,12 @@ export const tramspeedScene = {
         const unusedDistance = grannyDistance;
         granny.at(grannyPoint[0], grannyPoint[1], grannyPoint[2]);
         {
-          const reach = (0.42 + 0.1 * stepPhase) / granny.h;
-          const handHeight = (0.875 + 0.06 * Math.sin(clampUnit(stepPhase * 2) * Math.PI)) / granny.h;
+          const reach = (0.42 + 0.1 * stepPhase) / granny.heightScale;
+          const handHeight = (0.875 + 0.06 * Math.sin(clampUnit(stepPhase * 2) * Math.PI)) / granny.heightScale;
           const makeFrameGrip = (side) =>
             handPoses.grip(
               side,
-              [(side ? 0.26 : -0.26) / granny.h, handHeight, reach - 0.02],
+              [(side ? 0.26 : -0.26) / granny.heightScale, handHeight, reach - 0.02],
               [0, 0.1, 1],
               rejectFromAxis([side ? -0.45 : 0.45, -0.9, 0], [0, 0.1, 0.995]),
               [side ? 0.8 : -0.8, -0.4, -0.8],
@@ -362,9 +362,9 @@ export const tramspeedScene = {
             );
           granny.pose({
             ...makeWalkPose((clock * loopLength) / 30 / 0.9, 0.55, {
-              iR: makeFrameGrip(0),
-              iL: makeFrameGrip(1),
-              tor: [20, 0, 0],
+              rightGrip: makeFrameGrip(0),
+              leftGrip: makeFrameGrip(1),
+              torso: [20, 0, 0],
             }),
             head: [-10, grannyPoint[1] > 0 ? -30 * rampUpDown(clock, 8, 8.6, 13, 13.6) : 0, 0],
           });
@@ -374,7 +374,7 @@ export const tramspeedScene = {
           y: 0.06 * Math.sin(clampUnit(stepPhase * 2) * Math.PI),
           z: grannyPoint[1] + Math.cos(radians) * (0.42 + 0.1 * stepPhase),
           a: -grannyPoint[2],
-          rx: -6 * Math.sin(clampUnit(stepPhase * 2) * Math.PI),
+          pitch: -6 * Math.sin(clampUnit(stepPhase * 2) * Math.PI),
         });
         rideBubble.show(3.4, 3.3, 0.3, 1.3 * rampUpDown(clock, 1.6, 1.9, 4, 4.3));
         noHurryBubble.show(Math.min(4.7, walkerPoint[0] - 0.2), 2.1, 1.8, 1.25 * rampUpDown(clock, 4.1, 4.4, 6.6, 6.9));

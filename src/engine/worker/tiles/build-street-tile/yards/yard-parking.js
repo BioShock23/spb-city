@@ -8,18 +8,18 @@ import { nearestRoad } from '../../tile-geometry.js';
 /** стоянки: линии между местами и машины */
 export function markParkingLots({ tile, originX, originY, decals, addParkedCar }) {
   for (const lot of workerCityState.areasByTile.get(tile) || []) {
-    if (lot.t) {
+    if (lot.kind) {
       continue;
     }
     const stalls = listParkingSpots(lot);
     const markingY = 0.172;
-    const isLargeLot = lot.l * lot.w > 3500;
+    const isLargeLot = lot.lotLength * lot.w > 3500;
     const addStallLine = (x, y, dirX, dirY, halfLength) => {
       if (x < originX || x >= originX + TILE_SIZE || y < originY || y >= originY + TILE_SIZE) {
         return;
       }
       const vertexAt = (along, across) =>
-        decals.v(
+        decals.addVertex(
           x + dirX * along - dirY * across - originX,
           markingY,
           -(y + dirY * along + dirX * across - originY),
@@ -57,10 +57,10 @@ export function markParkingLots({ tile, originX, originY, decals, addParkedCar }
 /** машины вдоль дворовых проездов */
 export function parkAlongDriveways(tile, addParkedCar) {
   for (const way of workerCityState.pathsByTile.get(tile) || []) {
-    if (way.t != 3) {
+    if (way.kind != 3) {
       continue;
     }
-    const path = way.p;
+    const path = way.path;
     for (let i = 0; i < path.length - 2; i += 2) {
       const dx = path[i + 2] - path[i];
       const dy = path[i + 3] - path[i + 1];
@@ -88,8 +88,8 @@ export function parkAlongDriveways(tile, addParkedCar) {
 /** машины у стен домов со двора */
 export function parkAlongWalls({ boxes, buildings, tile, segments, addParkedCar }) {
   for (const [, , , , rings, buildingIndex, tileIndex] of boxes) {
-    const style = buildings.st[buildingIndex];
-    if (!(tileIndex != tile || (style > 1 && style != 8) || buildings.fl[buildingIndex] & 1)) {
+    const style = buildings.style[buildingIndex];
+    if (!(tileIndex != tile || (style > 1 && style != 8) || buildings.flags[buildingIndex] & 1)) {
       for (const ring of rings) {
         for (let i = 0; i < ring.length; i += 2) {
           const next = (i + 2) % ring.length;

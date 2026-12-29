@@ -21,7 +21,7 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
       addSphereShape(painter, 0, 0.2, 0, 0.11, featherColor, 10, 1, 0.95, 1.5);
       painter.box(0, 0.2, -0.23, 0.12, 0.03, 0.2, wingColor, 0.7, 1);
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 0.04,
           0,
           0.01,
@@ -43,7 +43,7 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
     (painter) => {
       addSphereShape(painter, 0, -0.02, 0, 0.065, linearColor('#3f7a68', 0.1), 8, 1.3);
       addSphereShape(painter, 0, 0.09, 0.02, 0.058, featherColor, 8);
-      painter.cyl(
+      painter.cylinder(
         0,
         0.08,
         0.07,
@@ -100,18 +100,18 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
         y: y + up * scale,
         z: z + (forward * Math.cos(radians) - right * Math.sin(radians)) * scale,
         a: -heading,
-        s: scale,
+        scale,
       });
       bodyBone.set({
         x,
         y,
         z,
         a: -heading,
-        s: scale,
+        scale,
       });
       headBone.set({
         ...localPoint(0, 0.33 - 0.16 * peck, 0.14 + 0.07 * peck),
-        rx: 70 * peck,
+        pitch: 70 * peck,
       });
       wingBones.forEach((wingBone, wingIndex) => {
         const side = wingIndex ? -1 : 1;
@@ -119,12 +119,12 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
           flap === null
             ? {
                 ...localPoint(side * 0.1, 0.23, -0.02),
-                rz: -side * 78,
-                s: scale * 0.75,
+                roll: -side * 78,
+                scale: scale * 0.75,
               }
             : {
                 ...localPoint(side * 0.07, 0.27, 0),
-                rz: side * (55 * Math.sin(flap)),
+                roll: side * (55 * Math.sin(flap)),
               },
         );
       });
@@ -134,12 +134,12 @@ const createPigeon = (stage, breastColor = '#6f7884') => {
 
 export const kodScene = {
   id: 'kod',
-  t: 'Код от двора знает только голубь',
+  title: 'Код от двора знает только голубь',
   words: ['домофон', 'код', 'голубь', 'курьер', 'ворота', 'доставка', 'двор'],
   x: 1655,
   y: -1248.4,
   yaw: 119.8,
-  cam: [0.3, 6.8, 0.2, -2, 1],
+  cameraView: [0.3, 6.8, 0.2, -2, 1],
   size: 18,
   clear: 7,
   note: 'Навигатор привёл, клиент не отвечает, код сменили вчера. Местные в курсе, но молчат.',
@@ -223,7 +223,7 @@ export const kodScene = {
       pants: '#22252b',
       hat: 'cap',
       hatc: '#22252b',
-      h: 1.8,
+      height: 1.8,
     });
     stage.mesh(
       {
@@ -284,10 +284,10 @@ export const kodScene = {
         greenLamp.set(clock > 15.9 && clock < 20.4 ? {} : HIDDEN_PLACE);
         const kneeGrip = {
           root: 1,
-          g: [-0.135, 0.8, 0.185],
-          f: [0.3, -0.7, 0.62],
-          n: [0.1, -0.62, -0.78],
-          e: [-1, -0.1, -0.3],
+          handPoint: [-0.135, 0.8, 0.185],
+          fingerDirection: [0.3, -0.7, 0.62],
+          palmNormal: [0.1, -0.62, -0.78],
+          elbowDirection: [-1, -0.1, -0.3],
         };
         const isTyping = clock < 8.4 && clock % 2.6 < 1.7;
         const turnToPigeon = smoothStepPose(clock, 8.6, 9.6);
@@ -306,9 +306,9 @@ export const kodScene = {
             clock < 8.6
               ? {
                   ...namedPoses.relax,
-                  tor: [7, 0, 0],
+                  torso: [7, 0, 0],
                   head: [clock % 2.6 > 1.7 ? 16 : 4, 0, 0],
-                  iR: handPoses.to(
+                  rightGrip: handPoses.to(
                     courier,
                     [
                       2.02 + 0.13 * Math.round(Math.sin(Math.floor(clock * 4.8) * 2.4)),
@@ -324,15 +324,15 @@ export const kodScene = {
                 ? clock < 16
                   ? composePose(
                       {
-                        tor: [34, 0, 0],
+                        torso: [34, 0, 0],
                         head: [6, 0, 0],
-                        kL: 22,
-                        kR: 22,
-                        lL: [14, 4],
-                        lR: [10, 4],
+                        leftKnee: 22,
+                        rightKnee: 22,
+                        leftLeg: [14, 4],
+                        rightLeg: [10, 4],
                       },
                       kneeGrip,
-                      handPoses.L(kneeGrip),
+                      handPoses.toLeftHand(kneeGrip),
                     )
                   : {
                       ...namedPoses.relax,
@@ -348,18 +348,18 @@ export const kodScene = {
                                 ...namedPoses.relax,
                                 head: [18, 0, 0],
                               },
-                              handPoses.HEAD,
+                              handPoses.handOnHead,
                             )
                           : namedPoses.relax,
                         composePose(
                           {
                             tilt: -14,
                             head: [-20, 0, 0],
-                            lL: [8, 4],
-                            lR: [-6, 4],
+                            leftLeg: [8, 4],
+                            rightLeg: [-6, 4],
                           },
-                          handPoses.STOP,
-                          handPoses.L(handPoses.STOP),
+                          handPoses.stopHand,
+                          handPoses.toLeftHand(handPoses.stopHand),
                         ),
                         knockback,
                       )
@@ -377,8 +377,8 @@ export const kodScene = {
                   y: 1.98,
                   z: courierZ + 0.55 + Math.sin(clock * 5 + (i * Math.PI) / 2) * 0.34,
                   a: 40 * i,
-                  rz: clock * 200,
-                  s: 1.1,
+                  roll: clock * 200,
+                  scale: 1.1,
                 }
               : HIDDEN_PLACE,
           ),

@@ -20,14 +20,14 @@ for (const [name, across] of [['Right', 20], ['Left', -20]])
 
 test('Sway_HugeHits_KeepsBodyWithinLimits', () => {
   // Arrange
-  const body = { yaw: 0, sw: [0, 0, 0, 0, 0, 0] };
+  const body = { yaw: 0, bodySway: [0, 0, 0, 0, 0, 0] };
   const seen = [];
 
   // Act
   for (let i = 0; i < 30; i++) {
     rock(body, 100, 100);
     sway(body, 0.02);
-    seen.push(body.sw[0], body.sw[2], body.sw[4]);
+    seen.push(body.bodySway[0], body.bodySway[2], body.bodySway[4]);
   }
 
   // Assert

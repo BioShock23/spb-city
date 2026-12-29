@@ -15,15 +15,15 @@ const chairWood = [0.33, 0.17, 0.07, 0.04];
 export const looseBodyTypes = {
   urn: [
     makeCylinderBodyType(11, 0.18, 0.25, 0.77, {
-      re: 0.22,
-      fr: 0.55,
-      s: 'metal',
-      bu: 1.5,
+      restitution: 0.22,
+      friction: 0.55,
+      impactSound: 'metal',
+      buoyancy: 1.5,
     }),
     (builder, variant) => {
       const paint = variant & 1 ? [0.075, 0.085, 0.082, 0.12] : [0.26, 0.27, 0.27, 0.12];
       const bottom = -0.385;
-      builder.cyl(
+      builder.cylinder(
         0,
         bottom,
         0,
@@ -34,7 +34,7 @@ export const looseBodyTypes = {
         paint,
         10,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         bottom + 0.7,
         0,
@@ -46,7 +46,7 @@ export const looseBodyTypes = {
         paint.map((channel, c) => (c < 3 ? channel * 0.6 : channel)),
         10,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         bottom + 0.1,
         0,
@@ -58,7 +58,7 @@ export const looseBodyTypes = {
         10,
       );
       for (const bandY of [0.2, 0.42]) {
-        builder.cyl(
+        builder.cylinder(
           0,
           bottom + bandY,
           0,
@@ -75,18 +75,18 @@ export const looseBodyTypes = {
   ],
   kick: [
     prepareBodyType({
-      m: 13,
-      d: [0.45, 1, 1],
-      re: 0.12,
-      fr: 0.55,
-      s: 'metal',
-      bu: 0.7,
+      mass: 13,
+      size: [0.45, 1, 1],
+      restitution: 0.12,
+      friction: 0.55,
+      impactSound: 'metal',
+      buoyancy: 0.7,
       box: [
         [-0.04, -0.27, -0.02, 0.08, 0.045, 0.48],
         [-0.04, 0.16, 0.47, 0.035, 0.44, 0.04],
         [-0.04, 0.63, 0.42, 0.25, 0.03, 0.03],
       ],
-      pts: [
+      contactPoints: [
         [-0.04, -0.32, 0.5, 0.1],
         [-0.04, -0.32, -0.5, 0.1],
         [0.15, -0.405, -0.12, 0.012],
@@ -107,7 +107,7 @@ export const looseBodyTypes = {
       builder.box(x, y + 0.12, -0.02, 0.17, 0.05, 0.82, blackPlastic);
       builder.box(x, y + 0.17, -0.02, 0.13, 0.008, 0.7, [0.09, 0.09, 0.1, 0]);
       builder.box(x, y + 0.14, 0.42, 0.06, 0.06, 0.16, paint);
-      builder.cyl(
+      builder.cylinder(
         x,
         y + 0.18,
         0.47,
@@ -118,7 +118,7 @@ export const looseBodyTypes = {
         paint,
         7,
       );
-      builder.cyl(
+      builder.cylinder(
         x,
         y + 0.2,
         0.47,
@@ -142,35 +142,35 @@ export const looseBodyTypes = {
           const cosA = Math.cos(angle);
           const sinA = Math.sin(angle);
           rim.push([
-            builder.v([x - 0.022, y + 0.1 + sinA * 0.1, wheelZ + cosA * 0.1], [-0.4, sinA, cosA], blackPlastic),
-            builder.v([x + 0.022, y + 0.1 + sinA * 0.1, wheelZ + cosA * 0.1], [0.4, sinA, cosA], blackPlastic),
+            builder.addVertex([x - 0.022, y + 0.1 + sinA * 0.1, wheelZ + cosA * 0.1], [-0.4, sinA, cosA], blackPlastic),
+            builder.addVertex([x + 0.022, y + 0.1 + sinA * 0.1, wheelZ + cosA * 0.1], [0.4, sinA, cosA], blackPlastic),
           ]);
         }
-        const hubLeft = builder.v([x - 0.024, y + 0.1, wheelZ], [-1, 0, 0], metalGrey);
-        const hubRight = builder.v([x + 0.024, y + 0.1, wheelZ], [1, 0, 0], metalGrey);
+        const hubLeft = builder.addVertex([x - 0.024, y + 0.1, wheelZ], [-1, 0, 0], metalGrey);
+        const hubRight = builder.addVertex([x + 0.024, y + 0.1, wheelZ], [1, 0, 0], metalGrey);
         for (let i = 0; i < 10; i++) {
           const [a, b] = rim[i];
           const [c, u] = rim[i + 1];
-          builder.i.push(a, b, u, a, u, c, hubLeft, a, c, hubRight, b, u);
+          builder.indices.push(a, b, u, a, u, c, hubLeft, a, c, hubRight, b, u);
         }
       }
     },
   ],
   cone: [
     prepareBodyType({
-      m: 2.6,
-      d: [0.36, 0.5, 0.36],
-      re: 0.25,
-      fr: 0.8,
-      s: 'plastic',
-      bu: 2.4,
+      mass: 2.6,
+      size: [0.36, 0.5, 0.36],
+      restitution: 0.25,
+      friction: 0.8,
+      impactSound: 'plastic',
+      buoyancy: 2.4,
       box: [
         [0, -0.18, 0, 0.17, 0.03, 0.17],
         [0, 0.06, 0, 0.09, 0.22, 0.09],
         [0, 0.36, 0, 0.04, 0.12, 0.04],
       ],
-      pts: [...mirroredCorners(0.16, -0.19, 0.16, 0.02), ...mirroredCorners(0.16, -0.16, 0.16, 0.02), [0, 0.47, 0, 0.03]],
-      cyl: [
+      contactPoints: [...mirroredCorners(0.16, -0.19, 0.16, 0.02), ...mirroredCorners(0.16, -0.16, 0.16, 0.02), [0, 0.47, 0, 0.03]],
+      cylinderRings: [
         [0.1, 0.105],
         [0.45, 0.035],
       ],
@@ -185,7 +185,7 @@ export const looseBodyTypes = {
         [0.48, 0.56, ceramicWhite],
         [0.56, 0.7, coneOrange],
       ]) {
-        builder.cyl(
+        builder.cylinder(
           0,
           -0.21,
           0,
@@ -197,7 +197,7 @@ export const looseBodyTypes = {
           12,
         );
       }
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.21,
         0,
@@ -212,18 +212,18 @@ export const looseBodyTypes = {
   ],
   chair: [
     prepareBodyType({
-      m: 4.2,
-      d: [0.42, 0.8, 0.42],
-      re: 0.18,
-      fr: 0.5,
-      s: 'metal',
-      bu: 1.1,
+      mass: 4.2,
+      size: [0.42, 0.8, 0.42],
+      restitution: 0.18,
+      friction: 0.5,
+      impactSound: 'metal',
+      buoyancy: 1.1,
       box: [
         [0, 0.02, 0, 0.2, 0.025, 0.2],
         [0, 0.27, -0.2, 0.2, 0.18, 0.02],
         [0, -0.22, 0, 0.17, 0.2, 0.17],
       ],
-      pts: [
+      contactPoints: [
         ...mirroredCorners(0.185, -0.43, 0.185, 0.012),
         [0.18, 0.44, -0.21, 0.02],
         [-0.18, 0.44, -0.21, 0.02],
@@ -249,19 +249,19 @@ export const looseBodyTypes = {
   ],
   table: [
     prepareBodyType({
-      m: 19,
-      d: [0.7, 1.1, 0.7],
-      re: 0.12,
-      fr: 0.55,
-      s: 'metal',
-      bu: 1.1,
+      mass: 19,
+      size: [0.7, 1.1, 0.7],
+      restitution: 0.12,
+      friction: 0.55,
+      impactSound: 'metal',
+      buoyancy: 1.1,
       box: [
         [0, 0.36, 0, 0.33, 0.02, 0.33],
         [0, -0.02, 0, 0.04, 0.36, 0.04],
         [0, -0.34, 0, 0.2, 0.03, 0.2],
         [0, 1.15, 0, 0.03, 0.8, 0.03],
       ],
-      pts: [
+      contactPoints: [
         ...mirroredCorners(0.2, -0.355, 0.2, 0.012),
         ...mirroredCorners(0.24, 0.36, 0.24, 0.02),
         [1, 1.72, 0, 0.03],
@@ -269,11 +269,11 @@ export const looseBodyTypes = {
         [0, 1.72, 1, 0.03],
         [0, 1.72, -1, 0.03],
       ],
-      cyl: [[0.36, 0.35]],
+      cylinderRings: [[0.36, 0.35]],
     }),
     (builder, variant) => {
       const paint = [0.028, 0.05, 0.04, 0.1];
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.367,
         0,
@@ -285,7 +285,7 @@ export const looseBodyTypes = {
         paint,
         12,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.367 + 0.05,
         0,
@@ -296,7 +296,7 @@ export const looseBodyTypes = {
         paint,
         7,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.367 + 0.7,
         0,
@@ -309,7 +309,7 @@ export const looseBodyTypes = {
         [0.55, 0.53, 0.49, 0.12],
         16,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.367 + 0.72,
         0,
@@ -320,7 +320,7 @@ export const looseBodyTypes = {
         [0.5, 0.42, 0.3, 0.06],
         6,
       );
-      builder.cyl(
+      builder.cylinder(
         0.14,
         -0.367 + 0.73,
         0.1,
@@ -332,7 +332,7 @@ export const looseBodyTypes = {
         ceramicWhite,
         7,
       );
-      builder.cyl(
+      builder.cylinder(
         -0.15,
         -0.367 + 0.73,
         -0.05,
@@ -348,15 +348,15 @@ export const looseBodyTypes = {
   ],
   pin: [
     makeCylinderBodyType(0.7, 0.085, 0.05, 0.6, {
-      re: 0.55,
-      fr: 0.5,
-      s: 'plastic',
-      bu: 2,
-      ad: 0.9,
+      restitution: 0.55,
+      friction: 0.5,
+      impactSound: 'plastic',
+      buoyancy: 2,
+      angularDamping: 0.9,
     }),
     (builder, variant) => {
       const white = [0.88, 0.87, 0.83, 0.13];
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.3,
         0,
@@ -374,7 +374,7 @@ export const looseBodyTypes = {
         white,
         12,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         0.1,
         0,
@@ -385,7 +385,7 @@ export const looseBodyTypes = {
         [0.75, 0.05, 0.05, 0.13],
         12,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         0.055,
         0,
@@ -400,28 +400,28 @@ export const looseBodyTypes = {
   ],
   bowl: [
     prepareBodyType({
-      m: 9,
-      d: [0.4, 0.4, 0.4],
+      mass: 9,
+      size: [0.4, 0.4, 0.4],
       ball: 1,
-      re: 0.2,
-      fr: 0.3,
-      s: 'plastic',
-      bu: 0.8,
-      ad: 0.1,
+      restitution: 0.2,
+      friction: 0.3,
+      impactSound: 'plastic',
+      buoyancy: 0.8,
+      angularDamping: 0.1,
     }),
     (builder, variant) =>
       addEllipsoid(builder, 0.2, (nx, ny, nz, i, j) => (j == 4 || j == 5 ? [0.95, 0.82, 0.2, 0.14] : [0.09, 0.1, 0.4, 0.14]), 16, 10),
   ],
   ball: [
     prepareBodyType({
-      m: 0.43,
-      d: [0.23, 0.23, 0.23],
+      mass: 0.43,
+      size: [0.23, 0.23, 0.23],
       ball: 1,
-      re: 0.74,
-      fr: 0.55,
-      s: 'ball',
-      bu: 7,
-      ad: 0.35,
+      restitution: 0.74,
+      friction: 0.55,
+      impactSound: 'ball',
+      buoyancy: 7,
+      angularDamping: 0.35,
     }),
     (builder, variant) => {
       const palette = [
@@ -450,10 +450,10 @@ export const looseBodyTypes = {
   ],
   box: [
     makeBoxBodyType(3.2, 0.52, 0.4, 0.4, {
-      re: 0.12,
-      fr: 0.65,
-      s: 'box',
-      bu: 3,
+      restitution: 0.12,
+      friction: 0.65,
+      impactSound: 'box',
+      buoyancy: 3,
     }),
     (builder, variant) => {
       const cardboard = [
@@ -468,13 +468,13 @@ export const looseBodyTypes = {
       }
     },
   ],
-  bot: [
+  bottle: [
     makeCylinderBodyType(0.45, 0.036, 0.03, 0.26, {
-      re: 0.3,
-      fr: 0.35,
-      s: 'glass',
-      bu: 2.4,
-      ad: 1.2,
+      restitution: 0.3,
+      friction: 0.35,
+      impactSound: 'glass',
+      buoyancy: 2.4,
+      angularDamping: 1.2,
     }),
     (builder, variant) => {
       const glassColor = [
@@ -482,7 +482,7 @@ export const looseBodyTypes = {
         [0.16, 0.07, 0.02, 0.14],
         [0.4, 0.5, 0.48, 0.14],
       ][variant % 3];
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.13,
         0,
@@ -497,7 +497,7 @@ export const looseBodyTypes = {
         glassColor,
         9,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.09,
         0,
@@ -508,7 +508,7 @@ export const looseBodyTypes = {
         [0.7, 0.66, 0.5, 0],
         9,
       );
-      builder.cyl(
+      builder.cylinder(
         0,
         0.115,
         0,
@@ -524,16 +524,16 @@ export const looseBodyTypes = {
   ],
   lit: [
     makeBoxBodyType(0.06, 0.11, 0.1, 0.11, {
-      re: 0.15,
-      fr: 0.7,
-      s: '',
-      bu: 3.5,
-      ad: 3,
-      lt: 1,
+      restitution: 0.15,
+      friction: 0.7,
+      impactSound: '',
+      buoyancy: 3.5,
+      angularDamping: 3,
+      isWindblown: 1,
     }),
     (builder, variant) => {
       if (variant % 4 == 0) {
-        builder.cyl(
+        builder.cylinder(
           0,
           -0.05,
           0,
@@ -547,7 +547,7 @@ export const looseBodyTypes = {
           8,
         );
       } else if (variant % 4 == 1) {
-        builder.cyl(
+        builder.cylinder(
           0,
           -0.055,
           0,
@@ -578,30 +578,30 @@ export const looseBodyTypes = {
       }
     },
   ],
-  mel: [
+  melon: [
     prepareBodyType({
-      m: 3.6,
-      d: [0.27, 0.27, 0.27],
+      mass: 3.6,
+      size: [0.27, 0.27, 0.27],
       ball: 1,
-      re: 0.16,
-      fr: 0.6,
-      s: 'box',
-      bu: 1.5,
+      restitution: 0.16,
+      friction: 0.6,
+      impactSound: 'box',
+      buoyancy: 1.5,
     }),
     (builder, variant) =>
       addEllipsoid(builder, 0.135, (nx, ny, nz, i, j) => (i & 1 ? [0.035, 0.13, 0.025, 0.13] : [0.13, 0.3, 0.05, 0.13]), 16, 9),
   ],
   half: [
     prepareBodyType({
-      m: 1.6,
-      d: [0.26, 0.13, 0.26],
-      re: 0.15,
-      fr: 0.6,
-      s: '',
-      bu: 1.6,
-      ad: 1.4,
+      mass: 1.6,
+      size: [0.26, 0.13, 0.26],
+      restitution: 0.15,
+      friction: 0.6,
+      impactSound: '',
+      buoyancy: 1.6,
+      angularDamping: 1.4,
       box: [[0, -0.03, 0, 0.1, 0.05, 0.1]],
-      pts: [
+      contactPoints: [
         [0, -0.105, 0, 0.02],
         [0.085, -0.06, 0, 0.03],
         [-0.085, -0.06, 0, 0.03],
@@ -625,25 +625,26 @@ export const looseBodyTypes = {
           const nx = Math.cos(phi) * Math.cos(theta);
           const ny = -Math.sin(theta);
           const nz = Math.sin(phi) * Math.cos(theta);
-          grid.push(builder.v([nx * radius, 0.05 + ny * 0.13, nz * radius], [nx, ny, nz], rindColor));
+          grid.push(builder.addVertex([nx * radius, 0.05 + ny * 0.13, nz * radius], [nx, ny, nz], rindColor));
         }
       }
       for (let j = 0; j < rings; j++) {
         for (let i = 0; i < segments; i++) {
           const a = j * (segments + 1) + i;
-          builder.i.push(grid[a], grid[a + segments + 2], grid[a + 1], grid[a], grid[a + segments + 1], grid[a + segments + 2]);
+          builder.indices.push(grid[a], grid[a + segments + 2], grid[a + 1], grid[a], grid[a + segments + 1], grid[a + segments + 2]);
         }
       }
-      const center = builder.v([0, 0.045, 0], [0, 1, 0], [0.72, 0.035, 0.03, 0.13]);
+      const center = builder.addVertex([0, 0.045, 0], [0, 1, 0], [0.72, 0.035, 0.03, 0.13]);
       let previousRing = [];
       for (let i = 0; i <= segments; i++) {
         const angle = (i / segments) * 2 * Math.PI;
-        const ringVertex = (radius, y, color) => builder.v([Math.cos(angle) * radius, y, Math.sin(angle) * radius], [0, 1, 0], color);
+        const ringVertex = (radius, y, color) =>
+          builder.addVertex([Math.cos(angle) * radius, y, Math.sin(angle) * radius], [0, 1, 0], color);
         const flesh = ringVertex(0.108, 0.052 + 0.008 * Math.sin(i * 3 + variant), [0.7, 0.03, 0.03, 0.13]);
         const pith = ringVertex(0.118, 0.052, [0.72, 0.75, 0.5, 0.1]);
         const rindEdge = ringVertex(0.13, 0.05, rindColor);
         if (previousRing.length) {
-          builder.i.push(
+          builder.indices.push(
             center,
             previousRing[0],
             flesh,
@@ -671,13 +672,13 @@ export const looseBodyTypes = {
   ],
   snow: [
     prepareBodyType({
-      m: 0.16,
-      d: [0.1, 0.1, 0.1],
+      mass: 0.16,
+      size: [0.1, 0.1, 0.1],
       ball: 1,
-      re: 0.05,
-      fr: 0.9,
-      s: 'snow',
-      bu: 1.1,
+      restitution: 0.05,
+      friction: 0.9,
+      impactSound: 'snow',
+      buoyancy: 1.1,
     }),
     (builder, variant) =>
       addEllipsoid(
@@ -693,14 +694,14 @@ export const looseBodyTypes = {
   ],
   bag: [
     prepareBodyType({
-      m: 0.05,
-      d: [0.32, 0.44, 0.2],
+      mass: 0.05,
+      size: [0.32, 0.44, 0.2],
       ball: 1,
-      re: 0.05,
-      fr: 0.5,
-      s: '',
-      bu: 6,
-      ad: 0,
+      restitution: 0.05,
+      friction: 0.5,
+      impactSound: '',
+      buoyancy: 6,
+      angularDamping: 0,
     }),
     (builder, variant) => {
       const bagColor = variant & 1 ? [0.72, 0.13, 0.11, 0.1] : [0.8, 0.82, 0.84, 0.1];
@@ -718,7 +719,7 @@ export const looseBodyTypes = {
           const sinA = Math.sin(angle);
           const squarish = (c) => Math.sign(c) * Math.pow(Math.abs(c), 0.6);
           grid.push(
-            builder.v(
+            builder.addVertex(
               [
                 squarish(cosA) * 0.145 * bulge,
                 -0.23 + t * 0.35 + 0.012 * Math.sin(crease * 1.3),
@@ -733,7 +734,7 @@ export const looseBodyTypes = {
       for (let j = 0; j < rings; j++) {
         for (let i = 0; i < segments; i++) {
           const a = j * (segments + 1) + i;
-          builder.i.push(grid[a], grid[a + segments + 2], grid[a + 1], grid[a], grid[a + segments + 1], grid[a + segments + 2]);
+          builder.indices.push(grid[a], grid[a + segments + 2], grid[a + 1], grid[a], grid[a + segments + 1], grid[a + segments + 2]);
         }
       }
       for (const side of [-1, 1]) {
@@ -747,13 +748,13 @@ export const looseBodyTypes = {
             const z = 0.012 * face + side * 0.03 * sinA * sinA + 0.012 * Math.sin(i * 1.9 + side);
             const x = side * (0.088 + 0.02 * sinA);
             const pair = [0, 1].map((k) =>
-              builder.v([x + cosA * (k ? 0.05 : 0.024), y - (k ? 0 : 0.03 * sinA), z], [cosA * 0.4, 0.3 * sinA, face], bagColor),
+              builder.addVertex([x + cosA * (k ? 0.05 : 0.024), y - (k ? 0 : 0.03 * sinA), z], [cosA * 0.4, 0.3 * sinA, face], bagColor),
             );
             if (i) {
               if (face > 0) {
-                builder.i.push(previousPair[0], previousPair[1], pair[1], previousPair[0], pair[1], pair[0]);
+                builder.indices.push(previousPair[0], previousPair[1], pair[1], previousPair[0], pair[1], pair[0]);
               } else {
-                builder.i.push(previousPair[0], pair[1], previousPair[1], previousPair[0], pair[0], pair[1]);
+                builder.indices.push(previousPair[0], pair[1], previousPair[1], previousPair[0], pair[0], pair[1]);
               }
             }
             previousPair = pair;
@@ -764,12 +765,12 @@ export const looseBodyTypes = {
   ],
   goal: [
     prepareBodyType({
-      m: 46,
-      d: [2.5, 1.3, 0.8],
-      re: 0.12,
-      fr: 0.9,
-      s: 'metal',
-      bu: 0.5,
+      mass: 46,
+      size: [2.5, 1.3, 0.8],
+      restitution: 0.12,
+      friction: 0.9,
+      impactSound: 'metal',
+      buoyancy: 0.5,
       box: [
         [-1.2, 0, 0.35, 0.035, 0.62, 0.035],
         [1.2, 0, 0.35, 0.035, 0.62, 0.035],
@@ -778,7 +779,7 @@ export const looseBodyTypes = {
         [-1.2, -0.1, 0, 0.02, 0.5, 0.36],
         [1.2, -0.1, 0, 0.02, 0.5, 0.36],
       ],
-      pts: [
+      contactPoints: [
         ...mirroredCorners(1.18, -0.6, 0.36, 0.02),
         [1.18, 0.6, 0.35, 0.03],
         [-1.18, 0.6, 0.35, 0.03],
@@ -815,14 +816,14 @@ export const looseBodyTypes = {
   ],
   clod: [
     prepareBodyType({
-      m: 0.9,
-      d: [0.24, 0.24, 0.24],
+      mass: 0.9,
+      size: [0.24, 0.24, 0.24],
       ball: 1,
-      re: 0.05,
-      fr: 0.9,
-      s: 'snow',
-      bu: 1.4,
-      ad: 1.6,
+      restitution: 0.05,
+      friction: 0.9,
+      impactSound: 'snow',
+      buoyancy: 1.4,
+      angularDamping: 1.6,
     }),
     (builder, variant) =>
       addEllipsoid(
@@ -840,16 +841,16 @@ export const looseBodyTypes = {
         0.86,
       ),
   ],
-  sm0: [
+  snowmanBase: [
     prepareBodyType({
-      m: 38,
-      d: [0.86, 0.86, 0.86],
+      mass: 38,
+      size: [0.86, 0.86, 0.86],
       ball: 1,
-      re: 0.02,
-      fr: 0.9,
-      s: 'snow',
-      bu: 1.4,
-      ad: 2.6,
+      restitution: 0.02,
+      friction: 0.9,
+      impactSound: 'snow',
+      buoyancy: 1.4,
+      angularDamping: 2.6,
     }),
     (builder, variant) =>
       addEllipsoid(
@@ -863,16 +864,16 @@ export const looseBodyTypes = {
         11,
       ),
   ],
-  sm1: [
+  snowmanTorso: [
     prepareBodyType({
-      m: 17,
-      d: [0.62, 0.62, 0.62],
+      mass: 17,
+      size: [0.62, 0.62, 0.62],
       ball: 1,
-      re: 0.02,
-      fr: 0.9,
-      s: 'snow',
-      bu: 1.4,
-      ad: 2.6,
+      restitution: 0.02,
+      friction: 0.9,
+      impactSound: 'snow',
+      buoyancy: 1.4,
+      angularDamping: 2.6,
     }),
     (builder, variant) => {
       addEllipsoid(
@@ -889,7 +890,7 @@ export const looseBodyTypes = {
         addEllipsoid(builder, 0.026, () => [0.02, 0.02, 0.022, 0], 6, 4, 0, buttonY, Math.sqrt(0.096 - buttonY * buttonY) + 0.004);
       }
       for (const side of [-1, 1]) {
-        builder.cyl(0, 0, 0, [], [0, 0, 0, 0], 3);
+        builder.cylinder(0, 0, 0, [], [0, 0, 0, 0], 3);
         for (let i = 0; i < 5; i++) {
           builder.box(side * (0.29 + i * 0.09), 0.08 + i * 0.035, 0.02, 0.1, 0.022, 0.022, [0.09, 0.05, 0.025, 0]);
         }
@@ -898,16 +899,16 @@ export const looseBodyTypes = {
       }
     },
   ],
-  sm2: [
+  snowmanHead: [
     prepareBodyType({
-      m: 7,
-      d: [0.44, 0.44, 0.44],
+      mass: 7,
+      size: [0.44, 0.44, 0.44],
       ball: 1,
-      re: 0.03,
-      fr: 0.9,
-      s: 'snow',
-      bu: 1.4,
-      ad: 2.4,
+      restitution: 0.03,
+      friction: 0.9,
+      impactSound: 'snow',
+      buoyancy: 1.4,
+      angularDamping: 2.4,
     }),
     (builder, variant) => {
       addEllipsoid(
@@ -939,7 +940,7 @@ export const looseBodyTypes = {
         );
       }
       const hatColor = variant & 1 ? [0.55, 0.04, 0.04, 0.1] : [0.06, 0.14, 0.3, 0.1];
-      builder.cyl(
+      builder.cylinder(
         0,
         0.12,
         -0.02,

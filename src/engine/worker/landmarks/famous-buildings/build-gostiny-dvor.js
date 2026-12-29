@@ -18,17 +18,17 @@ export function buildGostinyDvor(builder) {
     [828.2, -506.8],
   ];
   const facadeSpec = {
-    H: wallHeight,
-    D: 0.35,
-    c: wallYellow,
+    wallHeight,
+    depth: 0.35,
+    wallColor: wallYellow,
     w: white,
     uv: [3, 4],
   };
   const buildWing = (line) => {
     const facade = buildFacade(builder, line, {
       ...facadeSpec,
-      fl: [],
-      soc: [0.5, [158, 148, 138]],
+      floorRows: [],
+      plinth: [0.5, [158, 148, 138]],
       belt: [
         [6.1, 0.3, 0.12],
         [6.5, 0.35, 0.3],
@@ -36,10 +36,10 @@ export function buildGostinyDvor(builder) {
         [12.6, 0.35, 0.5],
         [12.95, 0.5, 0.8],
       ],
-      par: 1,
+      hasBalustrade: 1,
     });
-    const bayCount = Math.round((facade.L - 2) / 4.7);
-    const bayWidth = (facade.L - 2) / bayCount;
+    const bayCount = Math.round((facade.totalLength - 2) / 4.7);
+    const bayWidth = (facade.totalLength - 2) / bayCount;
     for (let i = 0; i < bayCount; i++) {
       facade.go(1 + (i + 0.5) * bayWidth);
       for (const [archY, archHeight] of [
@@ -96,7 +96,7 @@ export function buildGostinyDvor(builder) {
     }
   }
   builder.box(0, 12.8, 1.4, porticoWidth + 0.4, 1.6, 5.4, 15, white).box(0, 14.4, 1.2, porticoWidth + 1.6, 0.5, 6.8, 15, white);
-  builder.ped(0, 14.9, 1.2, porticoWidth + 1.6, 3.4, 6.8, 15, wallYellow);
+  builder.addPediment(0, 14.9, 1.2, porticoWidth + 1.6, 3.4, 6.8, 15, wallYellow);
   addPediment(builder, 0, 14.9, porticoWidth + 1.8, 3.6, 4.5, 4.9, white);
   addFlatPolygon(
     builder,

@@ -7,42 +7,48 @@ const invertedRadii = [0, 0.42, 0.8, 1.06];
 
 /** зонты прохожих: порыв выворачивает купол, потом он встаёт обратно */
 export function createUmbrellaUpdate({ context, umbrellas, view }) {
-  const { cur: getConditions, W: wind, units: walkers } = context;
+  const { getConditions, windSample: wind, units: walkers } = context;
   const sampleWind = context.wind;
   const { positions, normals } = view;
   const swingUmbrella = (umbrella, carrier, dt) => {
-    const isUpright = carrier.R[4] > 0.7;
-    umbrella.t -= dt;
+    const isUpright = carrier.rotation[4] > 0.7;
+    umbrella.flipCooldown -= dt;
     if (isUpright) {
-      const windSpeed = wind.k * wind.sp;
-      if (umbrella.f > 0.4 && windSpeed > 5.6 && umbrella.t < 0 && Math.random() < dt * (0.35 + getConditions().wet * 1.2)) {
-        umbrella.vf = -9;
-        umbrella.t = 5 + Math.random() * 5;
+      const windSpeed = wind.gust * wind.speed;
+      if (
+        umbrella.openness > 0.4 &&
+        windSpeed > 5.6 &&
+        umbrella.flipCooldown < 0 &&
+        Math.random() < dt * (0.35 + getConditions().wet * 1.2)
+      ) {
+        umbrella.opennessSpeed = -9;
+        umbrella.flipCooldown = 5 + Math.random() * 5;
         context.flap(carrier, 1);
-      } else if (umbrella.f < -0.4 && umbrella.t < 0 && windSpeed < 4.5) {
-        umbrella.vf = 9;
-        umbrella.t = 6;
+      } else if (umbrella.openness < -0.4 && umbrella.flipCooldown < 0 && windSpeed < 4.5) {
+        umbrella.opennessSpeed = 9;
+        umbrella.flipCooldown = 6;
         context.flap(carrier, 0.7);
       }
     } else {
-      umbrella.f += 0;
+      umbrella.openness += 0;
     }
-    umbrella.vf += (34 * (umbrella.f - umbrella.f * umbrella.f * umbrella.f) - umbrella.vf * 4.5) * dt;
-    umbrella.f = clamp(umbrella.f + umbrella.vf * dt, -1.35, 1.35);
-    const tiltTargetX = isUpright ? -wind.x * 0.016 * (1 + wind.k) : 0;
-    const tiltTargetZ = isUpright ? wind.y * 0.016 * (1 + wind.k) : 0;
-    umbrella.vs += ((tiltTargetX - umbrella.tx) * 60 - umbrella.vs * 5) * dt;
-    umbrella.tx += umbrella.vs * dt;
-    umbrella.tz += (tiltTargetZ - umbrella.tz) * Math.min(1, dt * 4);
+    umbrella.opennessSpeed +=
+      (34 * (umbrella.openness - umbrella.openness * umbrella.openness * umbrella.openness) - umbrella.opennessSpeed * 4.5) * dt;
+    umbrella.openness = clamp(umbrella.openness + umbrella.opennessSpeed * dt, -1.35, 1.35);
+    const tiltTargetX = isUpright ? -wind.x * 0.016 * (1 + wind.gust) : 0;
+    const tiltTargetZ = isUpright ? wind.y * 0.016 * (1 + wind.gust) : 0;
+    umbrella.tiltSpeedX += ((tiltTargetX - umbrella.tiltX) * 60 - umbrella.tiltSpeedX * 5) * dt;
+    umbrella.tiltX += umbrella.tiltSpeedX * dt;
+    umbrella.tiltZ += (tiltTargetZ - umbrella.tiltZ) * Math.min(1, dt * 4);
   };
   const writeUmbrella = (umbrella, carrier, time) => {
-    const rotation = carrier.R;
-    const openness = umbrella.f * 0.5 + 0.5;
+    const rotation = carrier.rotation;
+    const openness = umbrella.openness * 0.5 + 0.5;
     const shaftHeight = 2.09;
-    let offset = umbrella.v0 * 3;
+    let offset = umbrella.firstVertex * 3;
     const writeVertex = (x, y, z, nx, ny, nz) => {
-      const bentX = x + umbrella.tx * (y - 1.1) * -1;
-      const bentZ = z + umbrella.tz * (y - 1.1) * -1;
+      const bentX = x + umbrella.tiltX * (y - 1.1) * -1;
+      const bentZ = z + umbrella.tiltZ * (y - 1.1) * -1;
       positions[offset] = rotation[0] * bentX + rotation[1] * y + rotation[2] * bentZ + carrier.x - view.originX;
       positions[offset + 1] = rotation[3] * bentX + rotation[4] * y + rotation[5] * bentZ + carrier.y;
       positions[offset + 2] = rotation[6] * bentX + rotation[7] * y + rotation[8] * bentZ + carrier.z - view.originZ;
@@ -61,13 +67,13 @@ export function createUmbrellaUpdate({ context, umbrellas, view }) {
           const cosA = Math.cos(angle);
           const sinA = Math.sin(angle);
           const isMidPanel = k == 1;
-          const flutter = Math.sin(time * (9 + wind.k * 6) + sector * 2.3 + ring) * 0.012 * ring * (0.3 + wind.k);
+          const flutter = Math.sin(time * (9 + wind.gust * 6) + sector * 2.3 + ring) * 0.012 * ring * (0.3 + wind.gust);
           const radius = (invertedRadii[ring] + (domeRadii[ring] - invertedRadii[ring]) * openness) * (isMidPanel ? 0.955 : 1);
           const height =
             shaftHeight +
             invertedRise[ring] +
             (domeDrop[ring] - invertedRise[ring]) * openness +
-            (isMidPanel ? -0.02 * ring * umbrella.f + flutter : 0);
+            (isMidPanel ? -0.02 * ring * umbrella.openness + flutter : 0);
           writeVertex(cosA * radius, height, sinA * radius, -cosA * normalTilt, 1, -sinA * normalTilt);
         }
       }
@@ -86,7 +92,7 @@ export function createUmbrellaUpdate({ context, umbrellas, view }) {
       for (; umbrellaIndex < umbrellas.length && !isRich && !umbrellas[umbrellaIndex].lite;) {
         umbrellaIndex++;
       }
-      const umbrella = walker.on && umbrellaIndex < umbrellas.length ? umbrellas[walker.q % umbrellas.length] : null;
+      const umbrella = walker.on && umbrellaIndex < umbrellas.length ? umbrellas[walker.variant % umbrellas.length] : null;
       if (umbrella && (isRich || umbrella.lite) && !umbrella.busy) {
         umbrella.busy = 1;
         if (!umbrella.on) {

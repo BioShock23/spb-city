@@ -66,22 +66,22 @@ export function requestSequentialShaders() {
 /** заявка на набор шейдеров; группа показывается на экране только целиком */
 function requestShaderBatch(shaderSpecs, isGroup) {
   const shaderGroup = isGroup && {
-    n: 0,
-    t: 0,
-    o: [],
+    pendingCount: 0,
+    revealStartedAt: 0,
+    tickets: [],
   };
   for (const [vertexShader, fragmentShader, defines, priority] of shaderSpecs) {
     const ticket = requestShader(vertexShader, fragmentShader, defines);
     ticket.want(priority);
     if (shaderGroup && !ticket.r && !ticket.g) {
       ticket.g = shaderGroup;
-      shaderGroup.n++;
-      shaderGroup.o.push(ticket);
+      shaderGroup.pendingCount++;
+      shaderGroup.tickets.push(ticket);
     }
   }
-  if (shaderGroup && shaderGroup.n) {
+  if (shaderGroup && shaderGroup.pendingCount) {
     shaderRevealQueue.push(shaderGroup);
-    shaderQueueState.requestedShaderCount += shaderGroup.n;
+    shaderQueueState.requestedShaderCount += shaderGroup.pendingCount;
   }
 }
 

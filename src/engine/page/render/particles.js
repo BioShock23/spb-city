@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Points } from 'three';
 
 /** брызги, искры, снег: общие точечные частицы */
-export function createParticles({ scene, sh: makeShader, ground, wl: getWaterLevel, floorY: getFloorY }) {
+export function createParticles({ scene, createMaterial: makeShader, ground, getWaterLevel, floorY: getFloorY }) {
   const positionSizes = new Float32Array(1680);
   const colors = new Float32Array(420 * 4);
   const velocities = new Float32Array(420 * 3);
@@ -38,7 +38,7 @@ export function createParticles({ scene, sh: makeShader, ground, wl: getWaterLev
   points.visible = false;
   scene.add(points);
   const particles = {
-    get n() {
+    get count() {
       return particleCount;
     },
     emit(count, x, y, z, vx, vy, vz, spread, size, life, gravity, r, g, b, alpha) {

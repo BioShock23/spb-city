@@ -54,10 +54,10 @@ export const findRoadsideGaps = (tile) => {
   roadsideGapsByTile.set(tile, (gaps = []));
   const lanes = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
-    if (road.c < 1 || road.c > 3) {
+    if (road.roadClass < 1 || road.roadClass > 3) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length - 2; i += 2) {
       lanes.push([points[i], points[i + 1], points[i + 2] - points[i], points[i + 3] - points[i + 1], road.w / 2]);
     }
@@ -133,32 +133,36 @@ const isPointInRing = (ring, x, y) => {
 
 const hasNestedArea = (areas, area) =>
   areas.some((other) => {
-    if (other === area || other.t != 5 || other.hole) {
+    if (other === area || other.kind != 5 || other.hole) {
       return false;
     }
     let centerX = 0;
     let centerY = 0;
-    const pointCount = other.p.length / 2;
+    const pointCount = other.outline.length / 2;
     for (let i = 0; i < pointCount; i++) {
-      centerX += other.p[i * 2] / pointCount;
-      centerY += other.p[i * 2 + 1] / pointCount;
+      centerX += other.outline[i * 2] / pointCount;
+      centerY += other.outline[i * 2 + 1] / pointCount;
     }
-    const outerArea = ringArea(area.p);
-    return isPointInRing(area.p, centerX, centerY) && ringArea(other.p) < outerArea * 0.85 && ringArea(other.p) > outerArea * 0.1;
+    const outerArea = ringArea(area.outline);
+    return (
+      isPointInRing(area.outline, centerX, centerY) &&
+      ringArea(other.outline) < outerArea * 0.85 &&
+      ringArea(other.outline) > outerArea * 0.1
+    );
   });
 
 export const hasNestedAreaAcrossTiles = (tile, area) =>
-  hasNestedArea(workerCityState.workerCity.G.get(tile) || [], area) ||
+  hasNestedArea(workerCityState.workerCity.greensByTile.get(tile) || [], area) ||
   [1, -1, TILE_COLUMNS, -TILE_COLUMNS].some((offset) => {
-    const areas = workerCityState.workerCity.G.get(tile + offset) || [];
+    const areas = workerCityState.workerCity.greensByTile.get(tile + offset) || [];
     return areas.some((other) => {
-      if (other.t != 5 || other.hole) {
+      if (other.kind != 5 || other.hole) {
         return false;
       }
       let shared = 0;
-      for (let i = 0; i < area.p.length; i += 2) {
-        for (let j = 0; j < other.p.length; j += 2) {
-          if (Math.abs(area.p[i] - other.p[j]) + Math.abs(area.p[i + 1] - other.p[j + 1]) < 1.2) {
+      for (let i = 0; i < area.outline.length; i += 2) {
+        for (let j = 0; j < other.outline.length; j += 2) {
+          if (Math.abs(area.outline[i] - other.outline[j]) + Math.abs(area.outline[i + 1] - other.outline[j + 1]) < 1.2) {
             shared++;
             break;
           }
@@ -186,14 +190,14 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
       context.lineTo(points[i], points[i + 1]);
     }
   };
-  const roads = (workerCityState.roadsByTileWorkerCity.get(tile) || []).filter((road) => road.c < 6);
+  const roads = (workerCityState.roadsByTileWorkerCity.get(tile) || []).filter((road) => road.roadClass < 6);
   if (isOutskirts) {
     context.strokeStyle = 'rgb(0,0,0)';
     for (const road of roads) {
-      if (road.c && road.c < 5) {
+      if (road.roadClass && road.roadClass < 5) {
         context.lineWidth = road.w + 5.5;
         context.beginPath();
-        tracePath(road.p);
+        tracePath(road.points);
         context.stroke();
       }
     }
@@ -203,10 +207,10 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     context.fillRect(originX, originY, TILE_SIZE, TILE_SIZE);
     context.strokeStyle = 'rgb(0,0,0)';
     for (const road of roads) {
-      if (road.c && !(road.c > 4)) {
-        context.lineWidth = road.w + (road.c < 4 ? 30 : 15);
+      if (road.roadClass && !(road.roadClass > 4)) {
+        context.lineWidth = road.w + (road.roadClass < 4 ? 30 : 15);
         context.beginPath();
-        tracePath(road.p);
+        tracePath(road.points);
         context.stroke();
       }
     }
@@ -220,16 +224,16 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
   if (!isOutskirts) {
     drawYardsOnMap(context, tileYardPlots(tile, originX, originY), 'rgb(255,0,0)', 'rgb(0,0,255)');
   }
-  const bigLots = (workerCityState.areasByTile.get(tile) || []).filter((lot) => lot.t == 3);
+  const bigLots = (workerCityState.areasByTile.get(tile) || []).filter((lot) => lot.kind == 3);
   if (bigLots.length) {
     const outlines = [];
     for (let row = -1; row < 2; row++) {
       for (let col = -1; col < 2; col++) {
         const tileIndex = tileIndexAt(originX + 250 + col * TILE_SIZE, originY + 250 + row * TILE_SIZE);
-        const first = workerCityState.workerCity.B.t0[tileIndex];
+        const first = workerCityState.workerCity.buildings.firstInTile[tileIndex];
         if (first >= 0) {
-          for (let i = first; i < first + workerCityState.workerCity.B.tn[tileIndex]; i++) {
-            if (workerCityState.workerCity.B.mh[i] < 8) {
+          for (let i = first; i < first + workerCityState.workerCity.buildings.countInTile[tileIndex]; i++) {
+            if (workerCityState.workerCity.buildings.baseHeightQuarters[i] < 8) {
               outlines.push(buildingRings(i)[0]);
             }
           }
@@ -240,9 +244,9 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     for (const lot of bigLots) {
       context.save();
       context.beginPath();
-      tracePath(lot.p);
+      tracePath(lot.outline);
       context.closePath();
-      if (lot.l * lot.w < 16000) {
+      if (lot.lotLength * lot.w < 16000) {
         context.fill();
       } else {
         context.clip();
@@ -262,17 +266,18 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     if (patches) {
       for (let i = 0; i < patches.length; i++) {
         const patch = patches[i];
-        if (!(patch.h || patch.k != layer)) {
+        if (!(patch.isHole || patch.layer != layer)) {
           context.fillStyle =
-            patch.c ||
-            (vectorLength(patch.p[0] - 405, patch.p[1] + 9680) < 190 || vectorLength(patch.p[0] - 2215, patch.p[1] - 1695) < 200
+            patch.maskColor ||
+            (vectorLength(patch.outline[0] - 405, patch.outline[1] + 9680) < 190 ||
+            vectorLength(patch.outline[0] - 2215, patch.outline[1] - 1695) < 200
               ? 'rgb(50,0,50)'
               : 'rgb(50,0,0)');
           context.beginPath();
-          tracePath(patch.p);
+          tracePath(patch.outline);
           context.closePath();
-          for (; patches[i + 1] && patches[i + 1].h;) {
-            tracePath(patches[++i].p);
+          for (; patches[i + 1] && patches[i + 1].isHole;) {
+            tracePath(patches[++i].outline);
             context.closePath();
           }
           context.fill('evenodd');
@@ -281,27 +286,27 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     }
   };
   paintPatches(0);
-  const greens = workerCityState.workerCity.G.get(tile) || [];
+  const greens = workerCityState.workerCity.greensByTile.get(tile) || [];
   for (let i = 0; i < greens.length; i++) {
     const green = greens[i];
     if (!green.hole) {
       context.fillStyle =
-        green.t == 4
+        green.kind == 4
           ? originX < -4600 && originY >= 1000 && originY < 3000
             ? 'rgb(0,50,255)'
             : 'rgb(0,0,255)'
-          : green.t == 6
+          : green.kind == 6
             ? 'rgb(0,255,0)'
-            : green.t == 5
+            : green.kind == 5
               ? hasNestedAreaAcrossTiles(tile, green)
                 ? 'rgb(0,0,255)'
                 : 'rgb(150,60,40)'
               : 'rgb(255,0,0)';
       context.beginPath();
-      tracePath(green.p);
+      tracePath(green.outline);
       context.closePath();
       for (; greens[i + 1] && greens[i + 1].hole;) {
-        tracePath(greens[++i].p);
+        tracePath(greens[++i].outline);
         context.closePath();
       }
       context.fill('evenodd');
@@ -327,7 +332,7 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     context.save();
     context.beginPath();
     for (const green of greens) {
-      tracePath(green.p);
+      tracePath(green.outline);
       context.closePath();
     }
     context.clip();
@@ -337,19 +342,19 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     context.beginPath();
     context.rect(originX - 9, originY - 9, TILE_SIZE + 18, TILE_SIZE + 18);
     for (const patch of workerCityState.squaresByTile.get(tile)) {
-      if (!patch.k) {
-        tracePath(patch.p);
+      if (!patch.layer) {
+        tracePath(patch.outline);
         context.closePath();
       }
     }
     context.clip('evenodd');
   }
   for (const line of workerCityState.pathsByTile.get(tile) || []) {
-    if (!line.t) {
+    if (!line.kind) {
       context.strokeStyle = 'rgb(0,0,255)';
       context.lineWidth = Math.max(2, 1.2 / scale);
       context.beginPath();
-      tracePath(line.p);
+      tracePath(line.path);
       context.stroke();
     }
   }
@@ -358,11 +363,11 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
   }
   paintPatches(1);
   for (const line of workerCityState.pathsByTile.get(tile) || []) {
-    if (line.t) {
-      context.strokeStyle = line.t == 3 || line.t == 2 ? 'rgb(0,255,0)' : line.t == 1 ? 'rgb(0,0,0)' : 'rgb(0,0,255)';
-      context.lineWidth = Math.max(line.t == 3 ? 4.2 : line.t == 2 ? 3.2 : line.t == 1 ? 5 : 2, 1.2 / scale);
+    if (line.kind) {
+      context.strokeStyle = line.kind == 3 || line.kind == 2 ? 'rgb(0,255,0)' : line.kind == 1 ? 'rgb(0,0,0)' : 'rgb(0,0,255)';
+      context.lineWidth = Math.max(line.kind == 3 ? 4.2 : line.kind == 2 ? 3.2 : line.kind == 1 ? 5 : 2, 1.2 / scale);
       context.beginPath();
-      tracePath(line.p);
+      tracePath(line.path);
       context.stroke();
     }
   }
@@ -381,11 +386,11 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     for (let row = -1; row < 2; row++) {
       for (let col = -1; col < 2; col++) {
         const tileIndex = tileIndexAt(originX + 250 + col * TILE_SIZE, originY + 250 + row * TILE_SIZE);
-        const buildings = workerCityState.workerCity.B;
-        const first = buildings.t0[tileIndex];
+        const buildings = workerCityState.workerCity.buildings;
+        const first = buildings.firstInTile[tileIndex];
         if (first >= 0) {
-          for (let i = first; i < first + buildings.tn[tileIndex]; i++) {
-            if (buildings.st[i] == 3 && buildings.mh[i] < 8 && facadeKindOf(i) == 7) {
+          for (let i = first; i < first + buildings.countInTile[tileIndex]; i++) {
+            if (buildings.style[i] == 3 && buildings.baseHeightQuarters[i] < 8 && facadeKindOf(i) == 7) {
               tracePath(buildingRings(i)[0]);
               context.closePath();
             }
@@ -397,17 +402,17 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
   }
   for (const lot of workerCityState.areasByTile.get(tile) || []) {
     if (
-      lot.t != 3 &&
-      ((context.fillStyle = lot.t ? 'rgb(0,0,255)' : 'rgb(0,255,0)'),
+      lot.kind != 3 &&
+      ((context.fillStyle = lot.kind ? 'rgb(0,0,255)' : 'rgb(0,255,0)'),
       context.beginPath(),
-      tracePath(lot.p),
+      tracePath(lot.outline),
       context.closePath(),
       context.fill(),
-      !isDetailed && !lot.t)
+      !isDetailed && !lot.kind)
     ) {
       for (const [x, y, dirX, dirY] of listParkingSpots(lot)) {
         const roll = hash01(Math.round(x * 4), Math.round(y * 4));
-        if (roll < (lot.l * lot.w > 3500 ? 0.3 : 0.5) && (roll * 61) % 1 < 0.62) {
+        if (roll < (lot.lotLength * lot.w > 3500 ? 0.3 : 0.5) && (roll * 61) % 1 < 0.62) {
           context.fillStyle = (roll * 31) % 1 < 0.7 ? 'rgb(0,0,0)' : 'rgb(0,60,190)';
           context.beginPath();
           tracePath([
@@ -425,7 +430,7 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
       }
     }
   }
-  if (isDetailed && workerCityState.workerCity.B.t0[tile] >= 0) {
+  if (isDetailed && workerCityState.workerCity.buildings.firstInTile[tile] >= 0) {
     const roadSegments = roadSegmentsAt(tile);
     context.strokeStyle = 'rgb(0,255,0)';
     context.lineCap = 'butt';
@@ -437,7 +442,8 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
       context.stroke();
     };
     for (
-      let building = workerCityState.workerCity.B.t0[tile], end = building + workerCityState.workerCity.B.tn[tile];
+      let building = workerCityState.workerCity.buildings.firstInTile[tile],
+        end = building + workerCityState.workerCity.buildings.countInTile[tile];
       building < end;
       building++
     ) {
@@ -451,15 +457,15 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     }
     context.lineCap = 'round';
   }
-  const buildings = workerCityState.workerCity.B;
-  const first = buildings.t0[tile];
+  const buildings = workerCityState.workerCity.buildings;
+  const first = buildings.firstInTile[tile];
   if (first >= 0) {
     context.fillStyle = 'rgb(0,0,0)';
     context.strokeStyle = 'rgb(0,0,0)';
     context.lineWidth = 2.6;
     context.beginPath();
-    for (let i = first; i < first + buildings.tn[tile]; i++) {
-      if (!(buildings.mh[i] > 8)) {
+    for (let i = first; i < first + buildings.countInTile[tile]; i++) {
+      if (!(buildings.baseHeightQuarters[i] > 8)) {
         tracePath(buildingRings(i)[0]);
         context.closePath();
       }
@@ -470,14 +476,14 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
     }
   }
   if (first >= 0) {
-    for (let i = first; i < first + buildings.tn[tile]; i++) {
-      if (buildings.fl[i] & 2 && buildings.mh[i] < 16) {
+    for (let i = first; i < first + buildings.countInTile[tile]; i++) {
+      if (buildings.flags[i] & 2 && buildings.baseHeightQuarters[i] < 16) {
         const rings = buildingRings(i);
         const box = ringMetrics(rings[0]);
-        if (box.A < 45) {
+        if (box.area < 45) {
           continue;
         }
-        const canopyKind = describeCanopy(i, rings, tile, box).k;
+        const canopyKind = describeCanopy(i, rings, tile, box).kind;
         context.fillStyle = context.strokeStyle = canopyKind == 1 ? 'rgb(0,0,0)' : 'rgb(0,255,0)';
         context.lineWidth = canopyKind ? 1 : 9;
         context.beginPath();
@@ -494,18 +500,18 @@ export function paintGroundMask(tile, size, isDetailed, originX, originY) {
       if (!(road.z && road.z.some((z) => z > 1))) {
         context.lineWidth = road.w;
         context.beginPath();
-        tracePath(road.p);
+        tracePath(road.points);
         context.stroke();
       }
     }
   }
-  const ponds = workerCityState.workerCity.W.get(tile);
+  const ponds = workerCityState.workerCity.waterByTile.get(tile);
   if (ponds) {
     context.globalCompositeOperation = 'lighten';
     context.fillStyle = 'rgb(0,0,60)';
     context.beginPath();
     for (const pond of ponds) {
-      tracePath(pond.p);
+      tracePath(pond.outline);
       context.closePath();
     }
     context.fill('evenodd');
@@ -536,7 +542,7 @@ export const buildingHits = (() => {
     }
     cachedTile = tile;
     cachedBoxes = [];
-    const buildings = workerCityState.workerCity.B;
+    const buildings = workerCityState.workerCity.buildings;
     const minX = CITY_MIN_X + (tile % TILE_COLUMNS) * TILE_SIZE - 120;
     const minY = CITY_MIN_Y + ((tile / TILE_COLUMNS) | 0) * TILE_SIZE - 120;
     const size = TILE_SIZE + 240;
@@ -551,10 +557,10 @@ export const buildingHits = (() => {
       tile + TILE_COLUMNS - 1,
       tile + TILE_COLUMNS + 1,
     ]) {
-      const first = buildings.t0[key];
+      const first = buildings.firstInTile[key];
       if (!(first === undefined || first < 0)) {
-        for (let i = first; i < first + buildings.tn[key]; i++) {
-          if (buildings.mh[i] > 32 || buildings.h[i] - buildings.mh[i] < 4) {
+        for (let i = first; i < first + buildings.countInTile[key]; i++) {
+          if (buildings.baseHeightQuarters[i] > 32 || buildings.heightQuarters[i] - buildings.baseHeightQuarters[i] < 4) {
             continue;
           }
           const rings = buildingRings(i);
@@ -578,8 +584,8 @@ export const buildingHits = (() => {
     return cachedBoxes;
   };
   const hits = {
-    fe: anyOffsetBlocked,
-    sq: (tile, x, y, half) =>
+    hitsAtOffsets: anyOffsetBlocked,
+    hitsSquare: (tile, x, y, half) =>
       anyOffsetBlocked(tile, x, y, 0, [
         [0, 0],
         [half, half],
@@ -589,7 +595,13 @@ export const buildingHits = (() => {
       ]),
     in(tile, x, y, maxBase = 12) {
       for (const box of boxesFor(tile)) {
-        if (workerCityState.workerCity.B.mh[box[5]] <= maxBase && x > box[0] && x < box[2] && y > box[1] && y < box[3]) {
+        if (
+          workerCityState.workerCity.buildings.baseHeightQuarters[box[5]] <= maxBase &&
+          x > box[0] &&
+          x < box[2] &&
+          y > box[1] &&
+          y < box[3]
+        ) {
           let inside = false;
           for (const ring of box[4]) {
             for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
@@ -611,8 +623,8 @@ export const buildingHits = (() => {
     ray(tile, x, y, dirX, dirY, distance, minHeight) {
       for (const box of boxesFor(tile)) {
         if (!(
-          workerCityState.workerCity.B.mh[box[5]] > 12 ||
-          workerCityState.workerCity.B.h[box[5]] < minHeight * 4 ||
+          workerCityState.workerCity.buildings.baseHeightQuarters[box[5]] > 12 ||
+          workerCityState.workerCity.buildings.heightQuarters[box[5]] < minHeight * 4 ||
           box[0] > x + distance ||
           box[2] < x - distance ||
           box[1] > y + distance ||
@@ -646,7 +658,7 @@ export const buildingHits = (() => {
 /** прямоугольные участки во дворах плитки */
 export const tileYardPlots = createYardFinder({
   hash: hash01,
-  TILE: TILE_SIZE,
+  tileSize: TILE_SIZE,
   hits: buildingHits,
   inWat: (tile, x, y) => isInPond(tile, x, y),
   far: (originX, originY) => {
@@ -655,15 +667,15 @@ export const tileYardPlots = createYardFinder({
   },
   free: (tile) => indexSegments(roadSegmentsAt(tile)),
   busy: (tile) => {
-    const circles = (workerCityState.areasByTile.get(tile) || []).map((site) => [site.x, site.y, vectorLength(site.l, site.w) / 2]);
+    const circles = (workerCityState.areasByTile.get(tile) || []).map((site) => [site.x, site.y, vectorLength(site.lotLength, site.w) / 2]);
     const segments = [];
     for (const line of workerCityState.pathsByTile.get(tile) || []) {
-      for (let i = 0; i < line.p.length - 2; i += 2) {
-        segments.push(line.p[i], line.p[i + 1], line.p[i + 2], line.p[i + 3], line.t == 3 ? 2.2 : 1, 0);
+      for (let i = 0; i < line.path.length - 2; i += 2) {
+        segments.push(line.path[i], line.path[i + 1], line.path[i + 2], line.path[i + 3], line.kind == 3 ? 2.2 : 1, 0);
       }
     }
     for (const line of workerCityState.passagesByTileWorkerCity.get(tile) || []) {
-      const points = line.p;
+      const points = line.path;
       const pointCount = points.length;
       circles.push([points[0], points[1], 6], [points[pointCount - 2], points[pointCount - 1], 6]);
     }
@@ -679,7 +691,7 @@ export const tileYardPlots = createYardFinder({
     for (const zone of workerCityState.extraClearSpots) {
       circles.push(zone);
     }
-    for (const green of workerCityState.workerCity.G.get(tile) || []) {
+    for (const green of workerCityState.workerCity.greensByTile.get(tile) || []) {
       if (!green.hole) {
         circles.push(green);
       }
@@ -689,14 +701,14 @@ export const tileYardPlots = createYardFinder({
       isNearRoad(x, y, radius) ||
       isNearPath(tile, x, y, radius + 1.5) ||
       circles.some((blocker) =>
-        blocker.p ? isPointInRing(blocker.p, x, y) : vectorLength(blocker[0] - x, blocker[1] - y) < blocker[2] + radius,
+        blocker.outline ? isPointInRing(blocker.outline, x, y) : vectorLength(blocker[0] - x, blocker[1] - y) < blocker[2] + radius,
       );
   },
 });
 
 export const isInPond = (tile, x, y) => {
-  for (const pond of workerCityState.workerCity.W.get(tile) || []) {
-    const points = pond.p;
+  for (const pond of workerCityState.workerCity.waterByTile.get(tile) || []) {
+    const points = pond.outline;
     let inside = false;
     for (let i = 0, j = points.length - 2; i < points.length; j = i, i += 2) {
       if (

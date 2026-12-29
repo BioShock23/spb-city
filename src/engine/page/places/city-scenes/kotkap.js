@@ -29,12 +29,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const kotkapScene = {
   id: 'kotkap',
-  t: 'Холостой с «Авроры»',
+  title: 'Холостой с «Авроры»',
   words: ['аврора', 'кот', 'капитан', 'выстрел', 'пушка', 'конфетти', 'петроградская набережная'],
   x: 1177.4,
   y: 1853,
   yaw: 212,
-  cam: [-0.4, 8.6, 0.2, -1, 3],
+  cameraView: [-0.4, 8.6, 0.2, -1, 3],
   clear: 7,
   note: 'Команду на «Авроре» несколько раз меняли. Кот остался и дослужился до капитана.',
   build(scene) {
@@ -44,7 +44,7 @@ export const kotkapScene = {
         x: -2.5,
         y: 0.62,
         z: -0.2,
-        s: 2.1,
+        scale: 2.1,
         a: 35,
       },
       '#8a8f96',
@@ -54,7 +54,7 @@ export const kotkapScene = {
     );
     scene.mesh(
       {
-        bone: captainCat.h,
+        bone: captainCat.headBone,
       },
       (painter) => {
         painter.loft(
@@ -110,7 +110,7 @@ export const kotkapScene = {
     const sabre = addSceneProp(scene, (painter) => {
       painter.box(0, 0, 0, 0.035, 0.95, 0.012, linearColor('#dfe6ea', 0.1));
       painter.box(0, -0.04, 0, 0.16, 0.04, 0.05, linearColor('#e8b21e', 0.1));
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.2,
         0,
@@ -200,7 +200,7 @@ export const kotkapScene = {
       x: -1.1,
       z: -1,
       a: 60,
-      gR: 1,
+      rightHandPose: 1,
       top: '#f4f4f2',
       pants: '#1b2747',
       hat: 'beanie',
@@ -214,7 +214,7 @@ export const kotkapScene = {
       (painter) => painter.box(0, 0.02, -0.03, 0.36, 0.24, 0.03, linearColor('#1b2747')),
     );
     const linstock = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.35,
         0,
@@ -253,7 +253,7 @@ export const kotkapScene = {
       x: 4.3,
       z: -0.5,
       a: -80,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#e8608a',
       skirt: 1,
@@ -323,7 +323,7 @@ export const kotkapScene = {
         cannonBone.set({
           x: -recoil,
           y: cannonHop * 0.6,
-          rz: sinceShot > 0 ? 9 * Math.exp(-sinceShot * 3) * Math.cos(sinceShot * 13) : 0,
+          roll: sinceShot > 0 ? 9 * Math.exp(-sinceShot * 3) * Math.cos(sinceShot * 13) : 0,
         });
         const pawRaise = time > 4.6 && time < shotTime + 0.15 ? smoothStepPose(time, 4.6, 5.2) : (time < shotTime + 0.15, 0);
         const pawDrop = sinceShot > 0 ? 1 - Math.min(1, sinceShot * 7) : 1;
@@ -347,8 +347,8 @@ export const kotkapScene = {
             x: sabreX,
             y: sabreY + catJump,
             z: sabreZ,
-            rz: pawRaise * pawDrop > 0.05 ? lerp(-50, -6, pawRaise * pawDrop) : -50,
-            s: 1.25,
+            roll: pawRaise * pawDrop > 0.05 ? lerp(-50, -6, pawRaise * pawDrop) : -50,
+            scale: 1.25,
           });
           catPaw.set([-2.28, 1.42 + catJump, 0], [sabreX, sabreY + catJump, sabreZ]);
         }
@@ -358,10 +358,14 @@ export const kotkapScene = {
             ? coverEarsPose
             : time > 4.4 && time < shotTime
               ? {
-                  ...composePose('relax', rightGripAt(-0.22, 1.22 + 0.12 * (1 - gunnerLean), 0.46), handPoses.L(handPoses.EARC)),
-                  tor: [14, 0, 0],
-                  lL: [18, 4],
-                  lR: [-14, 4],
+                  ...composePose(
+                    'relax',
+                    rightGripAt(-0.22, 1.22 + 0.12 * (1 - gunnerLean), 0.46),
+                    handPoses.toLeftHand(handPoses.handOverEar),
+                  ),
+                  torso: [14, 0, 0],
+                  leftLeg: [18, 4],
+                  rightLeg: [-14, 4],
                 }
               : composePose('relax', rightGripAt(-0.3, 1.18, 0.32)),
         );
@@ -370,8 +374,8 @@ export const kotkapScene = {
           x: hand.x,
           y: hand.y + 0.1,
           z: hand.z,
-          rz: -30 * gunnerLean - 10,
-          rx: 10,
+          roll: -30 * gunnerLean - 10,
+          pitch: 10,
         });
         const isAfterShot = sinceShot > 0.05 && time < 21.6;
         const approach = smoothStepPose(time, 2, 3.4);
@@ -380,22 +384,22 @@ export const kotkapScene = {
             ? makeWalkPose(time * 0, 1)
             : {
                 ...namedPoses.relax,
-                tor: [10 + 6 * Math.sin(time * 2), 0, 0],
+                torso: [10 + 6 * Math.sin(time * 2), 0, 0],
                 head: [-4, 0, 0],
-                iR: handPoses.BACK,
-                iL: handPoses.L(handPoses.BACK),
+                rightGrip: handPoses.handBehindBack,
+                leftGrip: handPoses.toLeftHand(handPoses.handBehindBack),
               },
         );
         if (isAfterShot) {
           for (let boneIndex = 0; boneIndex < 15; boneIndex++) {
-            cleanBystander.b.set(boneIndex, cleanBystander.m[boneIndex].clone().multiplyScalar(1).setPosition(0, -40, 0));
+            cleanBystander.b.set(boneIndex, cleanBystander.boneMatrices[boneIndex].clone().multiplyScalar(1).setPosition(0, -40, 0));
           }
           sootyBystander.at(2.15, 0.25, -60 + 50 * smoothStepPose(time, 10, 10.8)).pose(
             sinceShot < 2
               ? {
                   ...namedPoses.stand,
-                  aL: [4, 26, 0],
-                  aR: [4, 26, 0],
+                  leftArm: [4, 26, 0],
+                  rightArm: [4, 26, 0],
                 }
               : {
                   ...namedPoses.relax,
@@ -405,7 +409,7 @@ export const kotkapScene = {
         } else {
           sootyBystander.at(2.15, 0.25, 0).pose('stand');
           for (let boneIndex = 0; boneIndex < 15; boneIndex++) {
-            sootyBystander.b.set(boneIndex, sootyBystander.m[boneIndex].clone().setPosition(0, -40, 0));
+            sootyBystander.b.set(boneIndex, sootyBystander.boneMatrices[boneIndex].clone().setPosition(0, -40, 0));
           }
         }
         woman
@@ -415,7 +419,7 @@ export const kotkapScene = {
               ? coverEarsPose
               : sinceShot > 2.5 && time < 18
                 ? clapPose(time * 10)
-                : composePose('crossed', handPoses.CHIN),
+                : composePose('crossed', handPoses.handOnChin),
           );
         const muzzleX = 1.32;
         const muzzleY = 1.46;
@@ -424,8 +428,8 @@ export const kotkapScene = {
             ? {
                 x: muzzleX - recoil,
                 y: muzzleY,
-                rz: 20,
-                s: 1 + sinceShot * 7,
+                roll: 20,
+                scale: 1 + sinceShot * 7,
               }
             : HIDDEN_PLACE,
         );
@@ -439,7 +443,7 @@ export const kotkapScene = {
                   x: muzzleX + Math.cos(barrelElevation) * speed * travel * 0.7 + (hashNoise(i, 2) - 0.5) * travel * 1.3,
                   y: muzzleY + Math.sin(barrelElevation) * speed * travel * 0.7 + (hashNoise(i, 3) - 0.4) * travel + puffAge * 0.25,
                   z: (hashNoise(i, 4) - 0.5) * travel * 1.7,
-                  s: (0.35 + travel * 1.35) * (1 - smoothStepPose(puffAge, 1, 2.8)) + 0.001,
+                  scale: (0.35 + travel * 1.35) * (1 - smoothStepPose(puffAge, 1, 2.8)) + 0.001,
                 }
               : HIDDEN_PLACE,
           );
@@ -460,9 +464,9 @@ export const kotkapScene = {
                   y,
                   z: spread * speed * travel,
                   a: i * 50 + (y > 0.03 ? sinceShot * 200 : 0),
-                  rx: y > 0.03 ? sinceShot * (200 + i * 9) : 0,
-                  rz: y > 0.03 ? 30 * Math.sin(sinceShot * 5 + i) : 0,
-                  s: time > 20.6 ? 1 - smoothStepPose(time, 20.6, 21.8) + 0.001 : 1.25,
+                  pitch: y > 0.03 ? sinceShot * (200 + i * 9) : 0,
+                  roll: y > 0.03 ? 30 * Math.sin(sinceShot * 5 + i) : 0,
+                  scale: time > 20.6 ? 1 - smoothStepPose(time, 20.6, 21.8) + 0.001 : 1.25,
                 }
               : HIDDEN_PLACE,
           );

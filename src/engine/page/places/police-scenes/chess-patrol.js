@@ -66,7 +66,7 @@ export const chessPatrolScene = (stage, variant, chatLines) => {
         [5, 4],
         [4, 3],
       ].forEach(([file, rank]) =>
-        tableMesh.cyl(
+        tableMesh.cylinder(
           -0.175 + file * 0.05,
           0.718,
           -0.175 + rank * 0.05,
@@ -92,23 +92,23 @@ export const chessPatrolScene = (stage, variant, chatLines) => {
     },
   );
   const thinkPose = posedWith('sit', {
-    lL: [80, 9],
-    lR: [80, 9],
-    tor: [16, 0, 0],
+    leftLeg: [80, 9],
+    rightLeg: [80, 9],
+    torso: [16, 0, 0],
     head: [22, 0, 0],
-    iR: handPoses.CHIN,
+    rightGrip: handPoses.handOnChin,
   });
   const movePose = posedWith('sit', {
-    lL: [80, 9],
-    lR: [80, 9],
-    tor: [22, 0, 0],
+    leftLeg: [80, 9],
+    rightLeg: [80, 9],
+    torso: [22, 0, 0],
     head: [18, 0, 0],
-    iR: {
+    rightGrip: {
       root: 1,
-      g: [-0.02, 0.84, 0.56],
-      f: [0.1, -0.75, 0.7],
-      n: [0.1, -0.7, -0.7],
-      e: [-0.8, -0.5, -0.2],
+      handPoint: [-0.02, 0.84, 0.56],
+      fingerDirection: [0.1, -0.75, 0.7],
+      palmNormal: [0.1, -0.7, -0.7],
+      elbowDirection: [-0.8, -0.5, -0.2],
     },
   });
   return {

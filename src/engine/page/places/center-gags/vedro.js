@@ -37,12 +37,12 @@ const createMusicNote = (stage, color) => {
 
 export const vedroScene = {
   id: 'vedro',
-  t: 'Скрипач и соседка с ведром',
+  title: 'Скрипач и соседка с ведром',
   words: ['рубинштейна', 'соседка', 'ведро воды', 'скрипач', 'шумит', 'уличный музыкант'],
   x: 1594.4,
   y: -1005.7,
   yaw: 105,
-  cam: [-0.7, 8.8, 0.2, -1, 7],
+  cameraView: [-0.7, 8.8, 0.2, -1, 7],
   clear: 7,
   note: 'Рубинштейна, половина двенадцатого. Билеты дешёвые, партер мокрый.',
   build(stage) {
@@ -85,14 +85,14 @@ export const vedroScene = {
       z: -0.85,
       y: 3.5,
       a: 0,
-      f: 1,
-      h: 1.66,
+      isFemale: 1,
+      height: 1.66,
       top: '#d85a8a',
       coat: 2,
       skirt: 2,
       skirtc: '#d85a8a',
       fat: 0.7,
-      gL: 0,
+      leftHandPose: 0,
       hair: '#8a3a1a',
     });
     stage.mesh(
@@ -103,7 +103,7 @@ export const vedroScene = {
       (curlers) => {
         for (let i = 0; i < 9; i++) {
           const angle = ((i % 3) - 1) * 0.6;
-          curlers.cyl(
+          curlers.cylinder(
             Math.sin(angle) * 0.1,
             0.02 + ((i / 3) | 0) * 0.055,
             -0.02 - 0.03 * ((i / 3) | 0),
@@ -125,9 +125,9 @@ export const vedroScene = {
       pants: '#17181c',
       hair: '#6a5a4a',
       long: 1,
-      h: 1.8,
+      height: 1.8,
       coat: 1,
-      gR: 1,
+      rightHandPose: 1,
     });
     stage.mesh(
       {
@@ -161,7 +161,7 @@ export const vedroScene = {
         bone: bucketBone,
       },
       (bucket) => {
-        bucket.cyl(
+        bucket.cylinder(
           0,
           0,
           0,
@@ -196,7 +196,7 @@ export const vedroScene = {
         bone: puddleBone,
       },
       (puddle) =>
-        puddle.cyl(
+        puddle.cylinder(
           0,
           0,
           0,
@@ -221,7 +221,7 @@ export const vedroScene = {
         violinCase.box(0, 0, 0, 0.8, 0.09, 0.34, linearColor('#5a2a1a'));
         violinCase.box(0, 0.09, 0, 0.7, 0.012, 0.26, linearColor('#c8202c'));
         for (let i = 0; i < 9; i++) {
-          violinCase.cyl(
+          violinCase.cylinder(
             -0.28 + seededNoise(i) * 0.56,
             0.1,
             -0.08 + 0.16 * seededNoise(i + 9),
@@ -238,18 +238,18 @@ export const vedroScene = {
       },
     );
     const violinHandPose = mirrorHandPose({
-      g: [-0.22, 1.45, 0.5],
-      f: [0, 1, -0.12],
-      n: [-0.9, 0, -0.45],
-      e: [-0.1, -1, 0.2],
+      handPoint: [-0.22, 1.45, 0.5],
+      fingerDirection: [0, 1, -0.12],
+      palmNormal: [-0.9, 0, -0.45],
+      elbowDirection: [-0.1, -1, 0.2],
     });
     const getBowArmPose = (bowStroke) =>
       makeHandPose('R', [0.133 - 0.9 * bowStroke, 1.565, 0.25 + 0.45 * bowStroke], [0.9, 0, -0.45], [0, -1, 0], [-0.9, -0.6, -0.1]);
     const getBucketGrip = (side, raise) => ({
-      g: [-0.215 * side, 1.28 + 0.1 * raise, 0.36 + 0.14 * raise],
-      f: [0, -0.15, 1],
-      n: [side, 0, 0],
-      e: [-0.8 * side, -1, -0.2],
+      handPoint: [-0.215 * side, 1.28 + 0.1 * raise, 0.36 + 0.14 * raise],
+      fingerDirection: [0, -0.15, 1],
+      palmNormal: [side, 0, 0],
+      elbowDirection: [-0.8 * side, -1, -0.2],
     });
     const listeners = [
       stage.man({
@@ -265,7 +265,7 @@ export const vedroScene = {
         x: -2.9,
         z: 0.5,
         a: 62,
-        f: 1,
+        isFemale: 1,
         top: '#e8a030',
         coat: 1,
         long: 1,
@@ -299,25 +299,25 @@ export const vedroScene = {
           blendPoses(
             blendPoses(
               {
-                iL: violinHandPose,
-                iR: getBowArmPose(0.3 + 0.14 * bowSwing),
+                leftGrip: violinHandPose,
+                rightGrip: getBowArmPose(0.3 + 0.14 * bowSwing),
                 head: [6, -22, -14],
-                tor: [4 + 3 * Math.sin(bowPhase / 4), 6 * bowSwing, 4 * Math.sin(bowPhase / 4)],
-                lL: [8, 6],
-                lR: [-6, 6],
-                kL: 6 + 4 * Math.max(0, bowSwing),
+                torso: [4 + 3 * Math.sin(bowPhase / 4), 6 * bowSwing, 4 * Math.sin(bowPhase / 4)],
+                leftLeg: [8, 6],
+                rightLeg: [-6, 6],
+                leftKnee: 6 + 4 * Math.max(0, bowSwing),
               },
               {
                 ...namedPoses.relax,
                 head: [16, 0, 0],
-                iL: violinHandPose,
-                aR: [12, 24, 0],
+                leftGrip: violinHandPose,
+                rightArm: [12, 24, 0],
               },
               interruption,
             ),
             {
-              iL: violinHandPose,
-              iR: handPoses.UMB,
+              leftGrip: violinHandPose,
+              rightGrip: handPoses.umbrellaGrip,
               head: [-10, 0, 0],
             },
             sheltering,
@@ -334,12 +334,12 @@ export const vedroScene = {
         } else {
           setBoneToHand(bowBone, violinist, 'R', {
             y: 0.32,
-            rx: 90,
+            pitch: 90,
           });
         }
         if (sheltering > 0.3) {
           setBoneToHand(umbrella, violinist, 'R', {
-            s: 0.4 + 0.75 * sheltering,
+            scale: 0.4 + 0.75 * sheltering,
           });
         } else {
           umbrella.set(HIDDEN_PLACE);
@@ -361,8 +361,8 @@ export const vedroScene = {
               isHoldingBucket
                 ? {
                     ...namedPoses.relax,
-                    iR: getBucketGrip(1, 0),
-                    iL: getBucketGrip(-1, 0),
+                    rightGrip: getBucketGrip(1, 0),
+                    leftGrip: getBucketGrip(-1, 0),
                     head: [14, 0, 0],
                   }
                 : {
@@ -372,20 +372,20 @@ export const vedroScene = {
               {
                 ...(isHoldingBucket
                   ? {
-                      iL: getBucketGrip(-1, 0),
+                      leftGrip: getBucketGrip(-1, 0),
                     }
                   : {}),
-                aR: [120 + 30 * Math.sin(time * 14), 10, 0],
-                eR: 30,
-                tor: [14, 0, 0],
+                rightArm: [120 + 30 * Math.sin(time * 14), 10, 0],
+                rightElbow: 30,
+                torso: [14, 0, 0],
                 head: [10, 0, 0],
               },
               scolding,
             ),
             {
-              iR: getBucketGrip(1, 1),
-              iL: getBucketGrip(-1, 1),
-              tor: [26, 0, 0],
+              rightGrip: getBucketGrip(1, 1),
+              leftGrip: getBucketGrip(-1, 1),
+              torso: [26, 0, 0],
               head: [16, 0, 0],
             },
             readiness,
@@ -401,7 +401,7 @@ export const vedroScene = {
           setBoneOnTorso(bucketBone, neighbor, {
             y: 1.28 + 0.1 * readiness - 0.22 * Math.cos(tipAngle * DEGREE),
             z: 0.36 + 0.14 * readiness - 0.22 * Math.sin(tipAngle * DEGREE),
-            rx: tipAngle,
+            pitch: tipAngle,
           });
         } else {
           bucketBone.set(
@@ -411,15 +411,15 @@ export const vedroScene = {
                     x: headPos.x + (time < 19.05, 0),
                     y: headPos.y + 0.17 + 0.02 * Math.abs(bowSwing),
                     z: headPos.z,
-                    rx: 180,
-                    s: 1,
+                    pitch: 180,
+                    scale: 1,
                   }
                 : bucketFlight < 1
                   ? {
                       x: lerp(centerX, headPos.x, bucketFlight),
                       y: lerp(3.5 + 1, headPos.y + 0.17, bucketFlight * bucketFlight),
                       z: lerp(-0.2, headPos.z, bucketFlight),
-                      rx: 180 * bucketFlight + 20,
+                      pitch: 180 * bucketFlight + 20,
                     }
                   : HIDDEN_PLACE
               : time > 25.8
@@ -428,7 +428,7 @@ export const vedroScene = {
                     x: centerX,
                     y: lerp(leftHand.y - 0.38, leftHand.y - 0.1, pourTip),
                     z: leftHand.z + 0.12,
-                    rx: 128 * pourTip,
+                    pitch: 128 * pourTip,
                   },
           );
         }
@@ -449,7 +449,7 @@ export const vedroScene = {
                 x: 0.9 + offsetX,
                 y,
                 z: lerp(-0.15, landZ, fall),
-                s: 0.8 + fall * 0.5,
+                scale: 0.8 + fall * 0.5,
               });
             } else {
               const splash = (fall - 1) / 0.75;
@@ -459,7 +459,7 @@ export const vedroScene = {
                 x: 0.9 + offsetX + Math.cos(angle) * spread,
                 y: Math.max(0.05, hitY + 0.5 * splash - (hitY + 0.4) * splash * splash),
                 z: landZ + Math.sin(angle) * spread * 0.8,
-                s: 1 - 0.6 * splash,
+                scale: 1 - 0.6 * splash,
               });
             }
           }
@@ -473,7 +473,7 @@ export const vedroScene = {
                 x: 0.9,
                 y: 0.012,
                 z: 0.8,
-                s:
+                scale:
                   smoothStepPose(time, 5.7, 6.6) * (1 + 0.15 * smoothStepPose(time, 12.5, 13.5)) * (1 - smoothStepPose(time, 24, 26.6)) +
                   0.001,
               }
@@ -487,8 +487,8 @@ export const vedroScene = {
                   x: 0.9 - 0.5 - t * 0.9 * Math.sin(i * 2) + 0.3 * Math.sin(time * 2 + i),
                   y: 1.8 + t * 2.1,
                   z: 0.8 + 0.3 * Math.cos(i),
-                  s: Math.sin(t * Math.PI) * 1.25 + 0.001,
-                  rz: 14 * Math.sin(time * 3 + i),
+                  scale: Math.sin(t * Math.PI) * 1.25 + 0.001,
+                  roll: 14 * Math.sin(time * 3 + i),
                 }
               : HIDDEN_PLACE,
           );
@@ -497,8 +497,8 @@ export const vedroScene = {
           listener.pose(
             time > 19.4 && time < 25
               ? {
-                  iR: shiftHandPose(handPoses.CLAP, -0.05 - 0.045 * Math.sin(time * 16 + i), 0.08, 0),
-                  iL: mirrorHandPose(shiftHandPose(handPoses.CLAP, -0.05 - 0.045 * Math.sin(time * 16 + i), 0.08, 0)),
+                  rightGrip: shiftHandPose(handPoses.clapHand, -0.05 - 0.045 * Math.sin(time * 16 + i), 0.08, 0),
+                  leftGrip: mirrorHandPose(shiftHandPose(handPoses.clapHand, -0.05 - 0.045 * Math.sin(time * 16 + i), 0.08, 0)),
                   head: [-10, 0, 0],
                 }
               : {

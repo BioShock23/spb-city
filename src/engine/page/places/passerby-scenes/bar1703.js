@@ -20,12 +20,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const bar1703Scene = {
   id: 'bar1703',
-  t: 'Спор в рифму у «1703»',
+  title: 'Спор в рифму у «1703»',
   words: ['1703', 'бар', 'баттл', 'рэп', 'рифма', 'лиговский', 'спор', 'стихи'],
   x: 2557.5,
   y: -1547.7,
   yaw: 113,
-  cam: [0.1, 7.6, 0.05, -1, 3],
+  cameraView: [0.1, 7.6, 0.05, -1, 3],
   clear: 6.5,
   near: 42,
   r: 26,
@@ -61,8 +61,8 @@ export const bar1703Scene = {
       0.7,
       'БАР 1703',
       {
-        bg: '#17181a',
-        fg: '#f2be2c',
+        background: '#17181a',
+        textColor: '#f2be2c',
       },
     );
     scene.mesh(
@@ -108,8 +108,8 @@ export const bar1703Scene = {
       0.62,
       '1703',
       {
-        bg: '#17181a',
-        fg: '#f2be2c',
+        background: '#17181a',
+        textColor: '#f2be2c',
         edge: '#f2be2c',
       },
     );
@@ -126,8 +126,8 @@ export const bar1703Scene = {
       0.62,
       '1703',
       {
-        bg: '#17181a',
-        fg: '#f2be2c',
+        background: '#17181a',
+        textColor: '#f2be2c',
         edge: '#f2be2c',
       },
     );
@@ -148,7 +148,7 @@ export const bar1703Scene = {
           darkIron,
           6,
         );
-        painter.cyl(
+        painter.cylinder(
           -0.75,
           3.32,
           0,
@@ -192,8 +192,8 @@ export const bar1703Scene = {
       hair: '#3a2a1e',
       style: 'part',
       glasses: 1,
-      gR: 3,
-      h: 1.84,
+      rightHandPose: 3,
+      height: 1.84,
     });
     const rapper = scene.man({
       x: 1.25,
@@ -205,7 +205,7 @@ export const bar1703Scene = {
       shoes: '#f2f2ee',
       hair: '#c8a050',
       style: 'curly',
-      h: 1.74,
+      height: 1.74,
     });
     const judge = scene.man({
       x: 0,
@@ -218,9 +218,9 @@ export const bar1703Scene = {
       hair: '#8a8680',
       style: 'side',
       must: 1,
-      gR: 1,
+      rightHandPose: 1,
       lite: 1,
-      h: 1.72,
+      height: 1.72,
     });
     scene.mesh(
       {
@@ -270,7 +270,7 @@ export const bar1703Scene = {
         bone: watchBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0.02,
           0,
@@ -283,7 +283,7 @@ export const bar1703Scene = {
           linearColor('#c4c9cd', 0.1),
           16,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.034,
           0,
@@ -308,7 +308,7 @@ export const bar1703Scene = {
         x,
         z,
         a: heading,
-        f: isWoman,
+        isFemale: isWoman,
         top: topColor,
         pants: ['#23262e', '#3f5a80', '#2a2a2e'][spectatorIndex % 3],
         hat: ['beanie', 'none', 'cap', 'none', 'none', 'hood'][spectatorIndex],
@@ -316,7 +316,7 @@ export const bar1703Scene = {
         long: isWoman,
         hair: ['#3a2414', '#a8743a', '#2a1a10', '#5a2f1a', '#2a1a10', '#3a2a1e'][spectatorIndex],
         lite: 1,
-        h: isWoman ? 1.66 : 1.74 + 0.03 * (spectatorIndex % 4),
+        height: isWoman ? 1.66 : 1.74 + 0.03 * (spectatorIndex % 4),
       }),
     );
     const waiter = scene.man({
@@ -329,7 +329,7 @@ export const bar1703Scene = {
       hair: '#8a5a2a',
       beard: 1,
       fat: 0.5,
-      h: 1.78,
+      height: 1.78,
     });
     const trayBone = scene.bone(HIDDEN_PLACE);
     const cupBones = [0, 1, 2].map(() => scene.bone(HIDDEN_PLACE));
@@ -339,7 +339,7 @@ export const bar1703Scene = {
         bone: trayBone,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.012,
           0,
@@ -361,7 +361,7 @@ export const bar1703Scene = {
           bone: cup,
         },
         (painter) => {
-          painter.cyl(
+          painter.cylinder(
             0,
             -0.05,
             0,
@@ -374,7 +374,7 @@ export const bar1703Scene = {
             linearColor('#b8bcc0', 0.1),
             12,
           );
-          painter.cyl(
+          painter.cylinder(
             0,
             0,
             0,
@@ -458,27 +458,27 @@ export const bar1703Scene = {
             poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [2 + 5 * poetTurn, 0, 0],
+                torso: [2 + 5 * poetTurn, 0, 0],
                 head: [poetTurn ? 14 * Math.sin(cycleTime * 1.3) * (1 - rapperTurn) : 0, 0, 0],
               },
               poetTurn > 0.4
                 ? {
-                    g: [-0.24, 1.6 + 0.05 * Math.sin(cycleTime * 7), 0.26],
-                    f: [0.05, 1, 0.12],
-                    n: [0.7, 0, 0.6],
-                    e: [-0.7, -1, 0.1],
+                    handPoint: [-0.24, 1.6 + 0.05 * Math.sin(cycleTime * 7), 0.26],
+                    fingerDirection: [0.05, 1, 0.12],
+                    palmNormal: [0.7, 0, 0.6],
+                    elbowDirection: [-0.7, -1, 0.1],
                   }
                 : {
-                    g: [0, 1.2, 0.36],
-                    f: [0.75, -0.2, 0.6],
-                    n: [0, -1, 0],
-                    e: [-0.6, -1, -0.2],
+                    handPoint: [0, 1.2, 0.36],
+                    fingerDirection: [0.75, -0.2, 0.6],
+                    palmNormal: [0, -1, 0],
+                    elbowDirection: [-0.6, -1, -0.2],
                   },
               mirrorHandPose({
-                g: [-0.13, 1.12, 0.33],
-                f: [0.35, 0.05, 1],
-                n: [0.1, 1, 0],
-                e: [-0.4, -1, -0.3],
+                handPoint: [-0.13, 1.12, 0.33],
+                fingerDirection: [0.35, 0.05, 1],
+                palmNormal: [0.1, 1, 0],
+                elbowDirection: [-0.4, -1, -0.3],
               }),
             ),
             poseWithHands(
@@ -486,12 +486,12 @@ export const bar1703Scene = {
                 ...namedPoses.relax,
                 head: [-6 * sipWeight(0.3), 0, 0],
               },
-              blendGrip(handPoses.CUP, handPoses.SIP, sipWeight(0.3)),
+              blendGrip(handPoses.holdCup, handPoses.sipCup, sipWeight(0.3)),
               mirrorHandPose({
-                g: [-0.13, 1.12, 0.33],
-                f: [0.35, 0.05, 1],
-                n: [0.1, 1, 0],
-                e: [-0.4, -1, -0.3],
+                handPoint: [-0.13, 1.12, 0.33],
+                fingerDirection: [0.35, 0.05, 1],
+                palmNormal: [0.1, 1, 0],
+                elbowDirection: [-0.4, -1, -0.3],
               }),
             ),
             truce,
@@ -501,7 +501,7 @@ export const bar1703Scene = {
           x: 0.13,
           y: 1.15,
           z: 0.35,
-          rx: -14,
+          pitch: -14,
         });
         {
           const beat = cycleTime * 6.2;
@@ -511,23 +511,23 @@ export const bar1703Scene = {
             blendPoses(
               {
                 ...namedPoses.relax,
-                tor: [6 * energy + 4 * Math.sin(beat) * swing, 14 * Math.sin(beat / 2) * swing, 6 * Math.sin(beat / 2) * swing],
+                torso: [6 * energy + 4 * Math.sin(beat) * swing, 14 * Math.sin(beat / 2) * swing, 6 * Math.sin(beat / 2) * swing],
                 head: [4 * Math.sin(beat), 0, -8 * Math.sin(beat / 2) * swing],
-                lL: [8 + 8 * Math.sin(beat / 2) * swing, 8],
-                lR: [8 - 8 * Math.sin(beat / 2) * swing, 8],
-                kL: 16 + 14 * Math.sin(beat / 2) * swing,
-                kR: 16 - 14 * Math.sin(beat / 2) * swing,
-                aL: [lerp(14, 62 + 22 * Math.sin(beat), energy), lerp(10, 26, energy), 0],
-                aR: [lerp(14, 70 - 24 * Math.sin(beat), energy), lerp(10, 24, energy), 0],
-                eL: lerp(30, 64, energy),
-                eR: lerp(30, 58, energy),
+                leftLeg: [8 + 8 * Math.sin(beat / 2) * swing, 8],
+                rightLeg: [8 - 8 * Math.sin(beat / 2) * swing, 8],
+                leftKnee: 16 + 14 * Math.sin(beat / 2) * swing,
+                rightKnee: 16 - 14 * Math.sin(beat / 2) * swing,
+                leftArm: [lerp(14, 62 + 22 * Math.sin(beat), energy), lerp(10, 26, energy), 0],
+                rightArm: [lerp(14, 70 - 24 * Math.sin(beat), energy), lerp(10, 24, energy), 0],
+                leftElbow: lerp(30, 64, energy),
+                rightElbow: lerp(30, 58, energy),
               },
               poseWithHands(
                 {
                   ...namedPoses.relax,
                   head: [-6 * sipWeight(1.5), 0, 0],
                 },
-                blendGrip(handPoses.CUP, handPoses.SIP, sipWeight(1.5)),
+                blendGrip(handPoses.holdCup, handPoses.sipCup, sipWeight(1.5)),
               ),
               truce,
             ),
@@ -542,13 +542,13 @@ export const bar1703Scene = {
             },
             judgeCall > 0.4
               ? {
-                  g: [-0.2, 1.86, 0.1],
-                  f: [0, 1, 0],
-                  n: [0.3, 0, 1],
-                  e: [-1, 0.2, 0],
+                  handPoint: [-0.2, 1.86, 0.1],
+                  fingerDirection: [0, 1, 0],
+                  palmNormal: [0.3, 0, 1],
+                  elbowDirection: [-1, 0.2, 0],
                 }
               : makeHandPose('R', [-0.06, 1.27, 0.31], [0.1, 0.6, -0.8], [0.75, 0, -0.6], [-0.5, -1, -0.2]),
-            judgeCall > 0.4 ? mirrorHandPose(handPoses.STOP) : mirrorHandPose(handPoses.HIP),
+            judgeCall > 0.4 ? mirrorHandPose(handPoses.stopHand) : mirrorHandPose(handPoses.handOnHip),
           ),
         );
         setBoneToHand(watchBone, judge, 'R', {
@@ -570,8 +570,8 @@ export const bar1703Scene = {
               },
               {
                 ...namedPoses.hands,
-                aL: [150 + 14 * Math.sin(cycleTime * 8 + spectatorIndex), 24, 0],
-                aR: [150 - 14 * Math.sin(cycleTime * 8 + spectatorIndex), 24, 0],
+                leftArm: [150 + 14 * Math.sin(cycleTime * 8 + spectatorIndex), 24, 0],
+                rightArm: [150 - 14 * Math.sin(cycleTime * 8 + spectatorIndex), 24, 0],
               },
               hype,
             ),
@@ -599,19 +599,19 @@ export const bar1703Scene = {
             poseWithHands(
               {
                 ...(isWalking ? makeWalkPose(cycleTime * 1.05, 0.8) : namedPoses.relax),
-                tor: [waiterAway > 0.9 ? 6 : 2, 0, 0],
+                torso: [waiterAway > 0.9 ? 6 : 2, 0, 0],
               },
               {
-                g: [-0.17, 1.1, 0.36],
-                f: [0.3, 0.05, 1],
-                n: [0.1, 1, 0],
-                e: [-0.6, -1, -0.3],
+                handPoint: [-0.17, 1.1, 0.36],
+                fingerDirection: [0.3, 0.05, 1],
+                palmNormal: [0.1, 1, 0],
+                elbowDirection: [-0.6, -1, -0.3],
               },
               mirrorHandPose({
-                g: [-0.17, 1.1, 0.36],
-                f: [0.3, 0.05, 1],
-                n: [0.1, 1, 0],
-                e: [-0.6, -1, -0.3],
+                handPoint: [-0.17, 1.1, 0.36],
+                fingerDirection: [0.3, 0.05, 1],
+                palmNormal: [0.1, 1, 0],
+                elbowDirection: [-0.6, -1, -0.3],
               }),
             ),
           );
@@ -624,14 +624,14 @@ export const bar1703Scene = {
             if (isInHand) {
               setBoneToHand(cup, cupIndex ? rapper : poet, 'R', {
                 y: 0,
-                s: 1.1,
+                scale: 1.1,
               });
             } else {
               setBoneOnActor(cup, waiter, {
                 x: [0.1, -0.1, 0][cupIndex],
                 y: 1.215,
                 z: [0.44, 0.44, 0.33][cupIndex],
-                s: 1.05,
+                scale: 1.05,
               });
             }
             const hand = isInHand ? (cupIndex ? rapper : poet).hand('R') : null;
@@ -640,14 +640,14 @@ export const bar1703Scene = {
                 x: hand.x,
                 y: hand.y + 0.06,
                 z: hand.z,
-                s: 1 + 0.12 * Math.sin(cycleTime * 4 + cupIndex),
+                scale: 1 + 0.12 * Math.sin(cycleTime * 4 + cupIndex),
               });
             } else {
               setBoneOnActor(steamBones[cupIndex], waiter, {
                 x: [0.1, -0.1, 0][cupIndex],
                 y: 1.26 + 0.01 * Math.sin(cycleTime * 4 + cupIndex),
                 z: [0.44, 0.44, 0.33][cupIndex],
-                s: 1 + 0.12 * Math.sin(cycleTime * 4 + cupIndex),
+                scale: 1 + 0.12 * Math.sin(cycleTime * 4 + cupIndex),
               });
             }
           });
@@ -670,7 +670,7 @@ const blendGrip = (fromGrip, toGrip, t) => {
     ...fromGrip,
     a: undefined,
   };
-  for (const key of ['g', 'f', 'n', 'e']) {
+  for (const key of ['handPoint', 'fingerDirection', 'palmNormal', 'elbowDirection']) {
     blend[key] = fromGrip[key].map((component, axis) => lerp(component, toGrip[key][axis], t));
   }
   return blend;

@@ -29,12 +29,12 @@ export function addVladimirCathedral(mesh, unused) {
     for (let i = 0; i < 5; i++) {
       const x = (i - 2) * 4.2;
       addWindow(mesh, x, 1.6, 1.6, 3, faceDistance, {
-        k: ivoryWhite,
+        frameColor: ivoryWhite,
         uv: [2, 3],
       });
       addWindow(mesh, x, 7, 1.7, 4.6, faceDistance, {
         r: 0.85,
-        k: ivoryWhite,
+        frameColor: ivoryWhite,
         uv: [2, 5],
       });
       addMedallion(mesh, x, 13.8, faceDistance, 0.7, 0.7, windowSlate, 0.05, 12);
@@ -48,12 +48,12 @@ export function addVladimirCathedral(mesh, unused) {
       placeFacade(armX + 0, 0, turn);
       for (const x of [-3, 3]) {
         addWindow(mesh, x, 1.6, 1.5, 3, 9, {
-          k: ivoryWhite,
+          frameColor: ivoryWhite,
           uv: [2, 3],
         });
         addWindow(mesh, x, 7, 1.6, 4.6, 9, {
           r: 0.8,
-          k: ivoryWhite,
+          frameColor: ivoryWhite,
           uv: [2, 5],
         });
       }
@@ -65,7 +65,7 @@ export function addVladimirCathedral(mesh, unused) {
     for (const x of [-5.6, 0, 5.6]) {
       addWindow(mesh, x, 7, 1.9, 4.4, faceDistance, {
         r: 0.95,
-        k: ivoryWhite,
+        frameColor: ivoryWhite,
         uv: [3, 5],
       });
       addFlatPolygon(mesh, archOutline(x, 0.3, 2, 4.2, x ? 0 : 1), faceDistance + 0.15, x ? [70, 74, 78] : [96, 60, 40]);
@@ -77,7 +77,7 @@ export function addVladimirCathedral(mesh, unused) {
     for (const x of [-8, -6.9, -3.4, -2.3, 2.3, 3.4, 6.9, 8]) {
       addColumn(mesh, x, 5.9, faceDistance + 0.6, 0.42, 10, ivoryWhite, ivoryWhite, 8);
     }
-    mesh.ped(0, 17.2, faceDistance - 2, 20.4, 4.8, 6, 15, facadeYellow);
+    mesh.addPediment(0, 17.2, faceDistance - 2, 20.4, 4.8, 6, 15, facadeYellow);
     addPediment(mesh, 0, 17.2, 20.8, 5, faceDistance + 0.9, faceDistance + 1.3, ivoryWhite);
     for (let i = -4; i <= 4; i++) {
       addMedallion(mesh, i * 1.3, 18.9, faceDistance + 1.02, 0.7, 1.5 - Math.abs(i) * 0.22, ivoryWhite, 0.2, 8);
@@ -100,7 +100,7 @@ export function addVladimirCathedral(mesh, unused) {
       15,
       facadeYellow,
       {
-        n: 16,
+        segments: 16,
       },
     );
     for (let i = 0; i < 8; i++) {
@@ -117,8 +117,8 @@ export function addVladimirCathedral(mesh, unused) {
         18,
         windowSlate,
         {
-          n: 2,
-          a0: angle - 0.16,
+          segments: 2,
+          startAngle: angle - 0.16,
           arc: 0.32,
         },
       );
@@ -135,7 +135,7 @@ export function addVladimirCathedral(mesh, unused) {
         15,
         ivoryWhite,
         {
-          n: 6,
+          segments: 6,
         },
       );
     }
@@ -149,7 +149,7 @@ export function addVladimirCathedral(mesh, unused) {
   }
   addDrum(-2, 0, 5, 9.6);
   mesh.dome(-2, 27.6, 0, 5.4, 5, 17, domeDark, {
-    n: 24,
+    segments: 24,
   });
   for (let i = 0; i < 4; i++) {
     const angle = (i * Math.PI) / 2 + 0.785;
@@ -170,11 +170,11 @@ export function addVladimirCathedral(mesh, unused) {
     mesh.at(...belfryCenter, belfryTurn + i * 90);
     addWindow(mesh, 0, 6.2, 2.4, 5.2, 5.5, {
       r: 1.2,
-      k: ivoryWhite,
+      frameColor: ivoryWhite,
       uv: [3, 5],
     });
     addWindow(mesh, 0, 1.4, 1.4, 2.6, 5.5, {
-      k: ivoryWhite,
+      frameColor: ivoryWhite,
       uv: [2, 3],
     });
     for (const x of [-4.9, -3.6, 3.6, 4.9]) {
@@ -205,7 +205,7 @@ export function addVladimirCathedral(mesh, unused) {
       15,
       facadeYellow,
       {
-        n: 24,
+        segments: 24,
       },
     );
     for (let i = 0; i < 8; i++) {
@@ -221,8 +221,8 @@ export function addVladimirCathedral(mesh, unused) {
         18,
         [30, 32, 36],
         {
-          n: 3,
-          a0: angle - 0.22,
+          segments: 3,
+          startAngle: angle - 0.22,
           arc: 0.44,
         },
       );
@@ -241,7 +241,7 @@ export function addVladimirCathedral(mesh, unused) {
           15,
           ivoryWhite,
           {
-            n: 7,
+            segments: 7,
           },
         );
       }
@@ -249,7 +249,7 @@ export function addVladimirCathedral(mesh, unused) {
   }
   mesh
     .dome(0, 33.8, 0, 4.7, 4.6, 17, domeDark, {
-      n: 24,
+      segments: 24,
     })
     .lathe(
       0,
@@ -264,7 +264,7 @@ export function addVladimirCathedral(mesh, unused) {
       15,
       facadeYellow,
       {
-        n: 12,
+        segments: 12,
       },
     )
     .onion(0, 40.7, 0, 1.3, 2.8, 11, spireGold)

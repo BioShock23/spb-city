@@ -11,7 +11,7 @@ export function addLakhtaTower(mesh) {
   lakhtaProfile.push([0.1, 462]);
   const twistPerMeter = Math.PI / 2 / 462;
   mesh.lathe(0, 0, 0, lakhtaProfile, 18, [132, 158, 176], {
-    n: 5,
+    segments: 5,
     flat: 1,
     twist: twistPerMeter,
   });
@@ -23,10 +23,10 @@ export function addLakhtaTower(mesh) {
     18,
     [156, 178, 190],
     {
-      n: 5,
+      segments: 5,
       flat: 1,
       twist: twistPerMeter,
-      a0: Math.PI / 5,
+      startAngle: Math.PI / 5,
     },
   );
   mesh.round(0, 0, 36);

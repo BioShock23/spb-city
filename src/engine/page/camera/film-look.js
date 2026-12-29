@@ -1,7 +1,7 @@
 export const photoLook = {
   g: [1, 1, 1],
-  l: [0, 0, 0],
-  k: [1, 1, 0, 0],
+  lift: [0, 0, 0],
+  toneParams: [1, 1, 0, 0],
 };
 
 export const filmLooks = [
@@ -18,6 +18,6 @@ export const filmLooks = [
 export const applyFilmLook = (index) => {
   const film = filmLooks[index] || filmLooks[0];
   photoLook.g = film[1];
-  photoLook.l = film[2];
-  photoLook.k = film[3];
+  photoLook.lift = film[2];
+  photoLook.toneParams = film[3];
 };

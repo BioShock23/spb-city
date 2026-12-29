@@ -25,15 +25,15 @@ export const startCar = ({ game, people, crash, createCarSound }) => {
 
   const hitPeople = (car, dt) => {
     const [s, c] = [sin(car.a), cos(car.a)];
-    const motion = { x: car.x, y: car.y, height: car.g + 0.7, vx: s * car.v + c * car.vl, vy: c * car.v - s * car.vl, speed: hypot(car.v, car.vl) };
+    const motion = { x: car.x, y: car.y, height: car.g + 0.7, vx: s * car.speed + c * car.sideSpeed, vy: c * car.speed - s * car.sideSpeed, speed: hypot(car.speed, car.sideSpeed) };
     runOver(people, motion, BUMPER, dt, () => {
-      game.SN.hit('melon', 0.8);
-      car.v *= 0.96;
+      game.citySound.hit('melon', 0.8);
+      car.speed *= 0.96;
     });
   };
 
   const limitSpeed = (car, cap, input) => {
-    const room = cap - abs(car.v);
+    const room = cap - abs(car.speed);
     return { ...input, throttle: input.throttle * clamp(room, 0, 1), brake: max(input.brake, room < -0.5 ? 0.5 : 0) };
   };
 
@@ -65,7 +65,7 @@ export const startCar = ({ game, people, crash, createCarSound }) => {
       current = car;
       voice.holdHandbrake(Boolean(input.handbrake));
       // A sub-step pedal tap must survive even when the car has not moved yet.
-      if (garage ? car.placement !== placement : !car.v && !car.vl && !car.w && !car.thr) drive.reset();
+      if (garage ? car.placement !== placement : !car.speed && !car.sideSpeed && !car.w && !car.throttle) drive.reset();
       placement = car.placement;
       const before = car.a;
       if (garage) {

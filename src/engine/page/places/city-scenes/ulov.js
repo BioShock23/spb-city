@@ -79,12 +79,12 @@ const addKickScooter = (painter, color = '#2fb457') => {
 
 export const ulovScene = {
   id: 'ulov',
-  t: 'Клюёт самокат',
+  title: 'Клюёт самокат',
   words: ['самокат', 'рыбак', 'рыбалка', 'макарова', 'улов', 'прокат'],
   x: -1100,
   y: 726.6,
   yaw: 184,
-  cam: [0.5, 6.9, 0.5, -1, 2],
+  cameraView: [0.5, 6.9, 0.5, -1, 2],
   clear: 7,
   note: 'Корюшка ловится весной, самокаты — весь сезон. Берут на любую наживку.',
   build(scene) {
@@ -92,8 +92,8 @@ export const ulovScene = {
       x: -1.1,
       z: -0.1,
       a: 180,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       top: '#5a6a3a',
       coat: 1,
       pants: '#2f3330',
@@ -102,7 +102,7 @@ export const ulovScene = {
       hatc: '#33362a',
       beard: 1,
       fat: 0.35,
-      h: 1.8,
+      height: 1.8,
     });
     const rodBone = scene.bone();
     scene.mesh(
@@ -110,7 +110,7 @@ export const ulovScene = {
         bone: rodBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.35,
           0,
@@ -144,7 +144,7 @@ export const ulovScene = {
       hat: 'cap',
       hatc: '#f4f4f2',
       solid: false,
-      h: 1.76,
+      height: 1.76,
     });
     scene.mesh(
       {
@@ -205,8 +205,8 @@ export const ulovScene = {
           y: 0.78,
           z: 0.05 - i * 0.08,
           a: 102,
-          rx: 0,
-          rz: 82,
+          pitch: 0,
+          roll: 82,
         },
         (painter) => {
           addKickScooter(painter, color);
@@ -225,8 +225,8 @@ export const ulovScene = {
       0.5,
       'СВЕЖИЙ УЛОВ',
       {
-        bg: '#ffffff',
-        fg: '#0f4f8f',
+        background: '#ffffff',
+        textColor: '#0f4f8f',
         edge: '#0f4f8f',
       },
     );
@@ -243,8 +243,8 @@ export const ulovScene = {
       `\u0421\u0410\u041C\u041E\u041A\u0410\u0422\u042B
 \u041E\u0425\u041B\u0410\u0416\u0414\u0401\u041D\u041D\u042B\u0415`,
       {
-        bg: '#0f4f8f',
-        fg: '#ffffff',
+        background: '#0f4f8f',
+        textColor: '#ffffff',
       },
     );
     scene.mesh(
@@ -265,7 +265,7 @@ export const ulovScene = {
         z: 0.3,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -276,7 +276,7 @@ export const ulovScene = {
           linearColor('#3a6fa8', 0.1),
           12,
         );
-        painter.cyl(
+        painter.cylinder(
           0.02,
           0.2,
           0,
@@ -295,7 +295,7 @@ export const ulovScene = {
         x: -3.7,
         z: 0.35,
         a: 70,
-        s: 1.05,
+        scale: 1.05,
       },
       '#d07a2c',
     );
@@ -316,7 +316,7 @@ export const ulovScene = {
       z: 1.2,
       a: 200,
       phone: 1,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#5a8ad0',
       skirt: 1,
@@ -354,7 +354,7 @@ export const ulovScene = {
                 x: catchX,
                 y: catchY,
                 z: catchZ,
-                rz: catchRoll + (haulProgress < 1, 0),
+                roll: catchRoll + (haulProgress < 1, 0),
               }
             : HIDDEN_PLACE,
         );
@@ -371,15 +371,15 @@ export const ulovScene = {
           const isWaving = time > 9.8 && time < 12.6;
           scooterRider.pose({
             ...namedPoses.stand,
-            kL: 14 + landingBounce * 160,
-            kR: 22 + landingBounce * 160,
-            lL: [12 + landingBounce * 90, 3],
-            lR: [-10 + landingBounce * 90, 3],
+            leftKnee: 14 + landingBounce * 160,
+            rightKnee: 22 + landingBounce * 160,
+            leftLeg: [12 + landingBounce * 90, 3],
+            rightLeg: [-10 + landingBounce * 90, 3],
             roll: -catchRoll * 0.6,
-            tor: [8, 0, 0],
-            iL: handPoses.to(scooterRider, [catchX + 0.36, catchY + 1.12, catchZ - 0.2], [0, -0.3, 1], [0, -1, -0.3]),
-            iR: isWaving
-              ? handPoses.mv(handPoses.WAVE, 0.05 * Math.sin(time * 9), 0, 0)
+            torso: [8, 0, 0],
+            leftGrip: handPoses.to(scooterRider, [catchX + 0.36, catchY + 1.12, catchZ - 0.2], [0, -0.3, 1], [0, -1, -0.3]),
+            rightGrip: isWaving
+              ? handPoses.shiftGrip(handPoses.waveHand, 0.05 * Math.sin(time * 9), 0, 0)
               : handPoses.to(scooterRider, [catchX + 0.36, catchY + 1.12, catchZ + 0.2], [0, -0.3, 1], [0, -1, -0.3]),
             head: [-4, 0, 0],
             free: 1,
@@ -408,17 +408,17 @@ export const ulovScene = {
           )
           .pose(
             time > 12.8 && time < 15.4
-              ? composePose('relax', rightGrip, handPoses.L(handPoses.SHRUG), {
+              ? composePose('relax', rightGrip, handPoses.toLeftHand(handPoses.shrugHand), {
                   head: [0, 0, -10],
                 })
               : {
                   ...namedPoses.relax,
-                  iR: rightGrip,
-                  iL: leftGrip,
-                  tor: [6 - 22 * struggle, 0, 0],
-                  lL: [22 * struggle, 5],
-                  lR: [-14 * struggle, 5],
-                  kL: 22 * struggle,
+                  rightGrip,
+                  leftGrip,
+                  torso: [6 - 22 * struggle, 0, 0],
+                  leftLeg: [22 * struggle, 5],
+                  rightLeg: [-14 * struggle, 5],
+                  leftKnee: 22 * struggle,
                   head: [4, 0, 0],
                 },
           );
@@ -435,7 +435,7 @@ export const ulovScene = {
           y: hand.y,
           z: hand.z,
           a: -fisherman.a,
-          rx: -rodAngle,
+          pitch: -rodAngle,
         });
         const bend = 0.5 * struggle + 0.45 * (isCatchVisible && time < 9 ? 1 : 0);
         rodSegments.forEach((segment, i) => {
@@ -463,7 +463,7 @@ export const ulovScene = {
                   x: lineEnd[0] * (time < 7 ? 1 : 0) + (time < 7 ? 0 : 0.25),
                   y: waterLevel + 0.02,
                   z: -4.2,
-                  s: [0.15 + spread * (0.6 + struggle), 1, 0.15 + spread * (0.6 + struggle)],
+                  scale: [0.15 + spread * (0.6 + struggle), 1, 0.15 + spread * (0.6 + struggle)],
                 }
               : HIDDEN_PLACE,
           );
@@ -480,7 +480,7 @@ export const ulovScene = {
                     x: 0.25 + Math.cos(angle) * age * 1.3,
                     y,
                     z: -4.2 + Math.sin(angle) * age * 1.3,
-                    s: 1.5,
+                    scale: 1.5,
                   }
                 : HIDDEN_PLACE,
             );
@@ -490,7 +490,7 @@ export const ulovScene = {
               x: catchX + (hashNoise(i, 2) - 0.5) * 0.8,
               y: Math.max(0.02, catchY + 1.1 * (1 - progress * progress * 1.4)),
               z: catchZ + (hashNoise(i, 3) - 0.5) * 0.3,
-              s: 0.8,
+              scale: 0.8,
             });
           } else {
             drop.set(HIDDEN_PLACE);
@@ -499,7 +499,7 @@ export const ulovScene = {
         const unusedTen = time > 7 && time < 13 ? 10 : 0;
         passerby.at(-2.75 + 0.25 * smoothStepPose(time, 3, 4), 1.1, time > 3 ? 150 : 165).pose(
           time > 7 && time < 9.6
-            ? composePose('phone', 0, handPoses.L(handPoses.CHEEK), {
+            ? composePose('phone', 0, handPoses.toLeftHand(handPoses.handOnCheek), {
                 head: [-6, 0, 0],
               })
             : time > 9.6 && time < 15

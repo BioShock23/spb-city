@@ -85,7 +85,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     const [right, up, back] = optics.axes(placeNow());
     const [aside, above, behind] = [2.3, 1.7, 0.35].map((speed) => speed * weapon.toss * (0.8 + Math.random() * 0.4));
     const speed = right.map((value, i) => value * aside + up[i] * above + back[i] * behind);
-    shells.add(state.name, { at: optics.point(placeNow(), weapon.port), speed, yaw: game.pl.yaw });
+    shells.add(state.name, { at: optics.point(placeNow(), weapon.port), speed, yaw: game.player.yaw });
   };
 
   const shoot = () => {
@@ -104,7 +104,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     hipfire.shot(state.name);
     smoke.shot(muzzle, optics.barrel(placeNow()), weapon.smoke);
     stance.rise += weapon.climb * (0.8 + Math.random() * 0.4);
-    game.pl.yaw += spread(weapon.climb * 0.35);
+    game.player.yaw += spread(weapon.climb * 0.35);
     voice.play('shot', state.name);
   };
 
@@ -161,11 +161,11 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     recoil.step(dt);
     aim.step(view, state.aiming && !state.reload && stance.raise > 0.6, dt);
     followPose(stance, pose, dt);
-    game.pl.pitch = climbView(stance, game.pl.pitch, dt);
-    const speed = followPlayer(stance, game.pl, dt);
+    game.player.pitch = climbView(stance, game.player.pitch, dt);
+    const speed = followPlayer(stance, game.player, dt);
     sprint.step(dt, { speed, reloading: Boolean(state.reload) });
-    hipfire.step(state.name, dt, { speed, air: game.mode === 'walk' && game.pl.air });
-    const phase = game.pl.bob || 0;
+    hipfire.step(state.name, dt, { speed, air: game.mode === 'walk' && game.player.air });
+    const phase = game.player.bobPhase || 0;
     const carried = sprint.place(state.name, weapon, phase);
     held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
     smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
@@ -173,7 +173,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
 
   const showCrosshair = () => {
     const opacity = clamp(1 - aim.value * 2, 0, 1) * clamp(1 - sprint.carry, 0, 1);
-    hud.showCrosshair(opacity, (coneNow() * game.cam.projectionMatrix.elements[5] * innerHeight) / 2);
+    hud.showCrosshair(opacity, (coneNow() * game.camera.projectionMatrix.elements[5] * innerHeight) / 2);
   };
 
   const age = (items, limit, dt) => items.filter((item) => (item.age += dt) < limit);
@@ -186,7 +186,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     showCrosshair();
     fallen = age(fallen, FALL_TIME, dt);
     state.tracers = age(state.tracers, TRACER_LIFE, dt);
-    const freeHand = { place: sprint.hand(game.pl.bob || 0), share: sprint.raise };
+    const freeHand = { place: sprint.hand(game.player.bobPhase || 0), share: sprint.raise };
     draw({ state, stance, held, view, magazine: pose.magazine, freeHand, aim: aim.value, smoke: smoke.state, fallen });
   };
 
@@ -252,7 +252,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
       if (!armed()) return [pitch, yaw, roll];
       const { turn, zoom } = recoil.view();
       camera.fov *= (1 + zoom) * (1 - VIEWS[state.name].zoom * aim.value);
-      return shakeView([pitch, yaw, roll], stance, turn, sprint.look(game.pl.bob || 0), aim.value);
+      return shakeView([pitch, yaw, roll], stance, turn, sprint.look(game.player.bobPhase || 0), aim.value);
     },
     draw(kit) {
       loot.draw(kit);

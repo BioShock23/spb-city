@@ -24,7 +24,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const ladogaScene = {
   id: 'ladoga',
-  t: 'Ладожский лёд с мебелью',
+  title: 'Ладожский лёд с мебелью',
   words: 'лёд ледоход ладога апрель льдина диван телевизор рыбаки пианино остановка',
   x: 2890,
   y: 1290,
@@ -34,7 +34,7 @@ export const ladogaScene = {
   near: 380,
   r: 190,
   size: 115,
-  sh: 0,
+  lastShadowCascade: 0,
   refl: 1,
   from: viewpointToward(2890, 1256, 2890, 1290, 0),
   note: 'Ладожский лёд идёт по Неве в апреле, когда все уже убрали пуховики. С собой берёт что найдёт',
@@ -85,8 +85,8 @@ export const ladogaScene = {
       );
       return {
         b: floeBone,
-        R: floeRadius,
-        Rz: floeDepth,
+        radius: floeRadius,
+        depth: floeDepth,
       };
     });
     const onFloe = (floeNumber, draw) =>
@@ -101,18 +101,18 @@ export const ladogaScene = {
     const addPassenger = (floeNumber, localX, localZ, yaw, pose, look, lift = 0) => {
       const figure = scene.man({
         lite: look.lite ?? 1,
-        h: 2.5,
+        height: 2.5,
         solid: false,
         ...look,
       });
       passengers.push({
-        m: figure,
-        i: floeNumber,
+        man: figure,
+        floeIndex: floeNumber,
         x: localX,
         z: localZ,
         a: yaw,
         pose,
-        dy: lift,
+        liftHeight: lift,
       });
       return passengers.at(-1);
     };
@@ -133,7 +133,7 @@ export const ladogaScene = {
       buildSofa(sofaBuilder, '#a33b2c', 6.4);
       sofaBuilder.box(4.9, 0, 2.6, 1.9, 0.9, 1.1, woodColor);
       sofaBuilder.box(4.9, 0.9, 2.6, 1.8, 1.5, 1.1, linearColor('#23262e', 0.1));
-      sofaBuilder.cyl(
+      sofaBuilder.cylinder(
         4.6,
         2.4,
         2.4,
@@ -156,7 +156,7 @@ export const ladogaScene = {
       },
       1.4,
       1.1,
-      scene.tex(120, 94, (context, canvasWidth, canvasHeight) => {
+      scene.paintTexture(120, 94, (context, canvasWidth, canvasHeight) => {
         context.fillStyle = '#2f8a3a';
         context.fillRect(0, 0, canvasWidth, canvasHeight);
         context.strokeStyle = '#fff';
@@ -199,7 +199,7 @@ export const ladogaScene = {
     }
     const fishingRods = [0, 1, 2].map(() => [
       addPaintedBone(scene, (rodBuilder) =>
-        rodBuilder.cyl(
+        rodBuilder.cylinder(
           0,
           -0.45,
           0,
@@ -222,7 +222,7 @@ export const ladogaScene = {
       addSphereShape(fridgeBuilder, 2.6, 0.9, 0.6, 1.15, [0.9, 0.93, 0.97, 0], 12);
       addSphereShape(fridgeBuilder, 2.6, 2.35, 0.6, 0.85, [0.9, 0.93, 0.97, 0], 12);
       addSphereShape(fridgeBuilder, 2.6, 3.5, 0.6, 0.6, [0.9, 0.93, 0.97, 0], 12);
-      fridgeBuilder.cyl(
+      fridgeBuilder.cylinder(
         2.6,
         3.9,
         0.6,
@@ -252,7 +252,7 @@ export const ladogaScene = {
         }
       }
       tableBuilder.box(0, 1.6, 0, 4.5, 0.03, 2.5, linearColor('#e8e4d8'));
-      tableBuilder.cyl(
+      tableBuilder.cylinder(
         0,
         1.65,
         0,
@@ -270,7 +270,7 @@ export const ladogaScene = {
         12,
       );
       for (const cupX of [-1.5, 1.4]) {
-        tableBuilder.cyl(
+        tableBuilder.cylinder(
           cupX,
           1.65,
           0.6,
@@ -307,15 +307,15 @@ export const ladogaScene = {
       }
     });
     const giveCup = (figure) =>
-      handPoses.inH(
+      handPoses.attachToHand(
         scene,
         figure,
         0,
         {
-          rx: 90,
+          pitch: 90,
         },
         (cupBuilder) => {
-          cupBuilder.cyl(
+          cupBuilder.cylinder(
             0,
             -0.05,
             0,
@@ -329,7 +329,7 @@ export const ladogaScene = {
             linearColor('#f4f2ea', 0.1),
             10,
           );
-          cupBuilder.cyl(
+          cupBuilder.cylinder(
             0,
             0.045,
             0,
@@ -352,7 +352,7 @@ export const ladogaScene = {
         composePose(seatedPose, cupGrip),
         {
           top: '#8b3fb0',
-          f: 1,
+          isFemale: 1,
           skirt: 2,
           skirtc: '#5a2f7a',
           fat: 0.5,
@@ -368,7 +368,7 @@ export const ladogaScene = {
         90,
         composePose(seatedPose, {
           ...cupGrip,
-          g: [-0.13, 1.22, 0.29],
+          handPoint: [-0.13, 1.22, 0.29],
         }),
         {
           top: '#e8e4da',
@@ -379,7 +379,7 @@ export const ladogaScene = {
         0.75,
       ),
     ]) {
-      giveCup(drinker.m);
+      giveCup(drinker.man);
     }
     onFloe(3, (shelterBuilder) => {
       for (const postSide of [-1, 1]) {
@@ -403,9 +403,9 @@ export const ladogaScene = {
       `\u041A-7
 \u043F\u043E \u043B\u044C\u0434\u0443`,
       {
-        bg: '#f2c21c',
-        fg: '#17181a',
-        px: 70,
+        background: '#f2c21c',
+        textColor: '#17181a',
+        pixelsPerMeter: 70,
       },
     );
     addSignPanel(
@@ -420,9 +420,9 @@ export const ladogaScene = {
       0.75,
       'ОСТАНОВКА «СМОЛЬНЫЙ»',
       {
-        bg: '#2f5bb7',
-        fg: '#fff',
-        px: 70,
+        background: '#2f5bb7',
+        textColor: '#fff',
+        pixelsPerMeter: 70,
       },
     );
     const grandma = addPassenger(
@@ -434,7 +434,7 @@ export const ladogaScene = {
       {
         top: '#7a4a5a',
         coat: 2,
-        f: 1,
+        isFemale: 1,
         fat: 0.8,
         hat: 'beanie',
         hatc: '#d9c9a4',
@@ -444,7 +444,7 @@ export const ladogaScene = {
     );
     scene.mesh(
       {
-        man: grandma.m,
+        man: grandma.man,
         hold: 'R',
       },
       (bagBuilder) => {
@@ -519,9 +519,9 @@ export const ladogaScene = {
         1.1,
         'К-7 СМОЛЬНЫЙ',
         {
-          bg: '#17181a',
-          fg: '#ffcf3a',
-          px: 70,
+          background: '#17181a',
+          textColor: '#ffcf3a',
+          pixelsPerMeter: 70,
         },
       );
     }
@@ -532,7 +532,7 @@ export const ladogaScene = {
       for (let keyIndex = 0; keyIndex < 14; keyIndex++) {
         pianoBuilder.box(-1.85 + keyIndex * 0.285, 2.02, -0.22, 0.13, 0.07, 0.38, [0.02, 0.02, 0.02, 0.1]);
       }
-      pianoBuilder.cyl(
+      pianoBuilder.cylinder(
         0,
         0,
         0.72,
@@ -558,14 +558,14 @@ export const ladogaScene = {
         coat: 1,
         pants: '#17181a',
         long: 1,
-        f: 0,
+        isFemale: 0,
         lite: 1,
       },
       1,
     );
     onFloe(6, (firBuilder) => {
       for (let tierIndex = 0; tierIndex < 4; tierIndex++) {
-        firBuilder.cyl(
+        firBuilder.cylinder(
           0,
           1 + tierIndex * 1.7,
           0,
@@ -577,7 +577,7 @@ export const ladogaScene = {
           10,
         );
       }
-      firBuilder.cyl(
+      firBuilder.cylinder(
         0,
         0,
         0,
@@ -631,7 +631,7 @@ export const ladogaScene = {
       tentBuilder.box(1.2, 0, 0.4, 1, 0.9, 0.8, linearColor('#c4121a'));
       tentBuilder.box(3.6, 0, -0.2, 1, 0.9, 0.8, linearColor('#2f5bb7'));
       for (const holeX of [1.6, 4]) {
-        tentBuilder.cyl(
+        tentBuilder.cylinder(
           holeX,
           0.02,
           2.6,
@@ -649,7 +649,7 @@ export const ladogaScene = {
       [3.6, 0.2, '#7a5a2a'],
     ].map(([fisherX, fisherZ, coatColor], fisherIndex) => [
       addPaintedBone(scene, (rodBuilder) =>
-        rodBuilder.cyl(
+        rodBuilder.cylinder(
           0,
           -0.3,
           0,
@@ -670,8 +670,8 @@ export const ladogaScene = {
         composePose(
           seatedPose,
           gripOnShaft(0, [-0.1, 1.08, 0.3], [0.1, 0.3, 0.95], [0.9, -0.3, 0]),
-          handPoses.L({
-            ...namedPoses.sit.iR,
+          handPoses.toLeftHand({
+            ...namedPoses.sit.rightGrip,
           }),
           {
             head: [24, 0, 0],
@@ -811,18 +811,18 @@ export const ladogaScene = {
           floeStates[floeNumber] = {
             x: floeX,
             z: floeZ,
-            e: edgeFade,
+            edgeFade,
             bob,
-            rz: 1.5 * Math.sin(clock * 0.7 + floeNumber),
-            rx: 1.2 * Math.sin(clock * 0.6 + floeNumber * 2),
+            roll: 1.5 * Math.sin(clock * 0.7 + floeNumber),
+            pitch: 1.2 * Math.sin(clock * 0.6 + floeNumber * 2),
             a: 6 * Math.sin(clock * 0.21 + floeNumber * 2),
           };
           floe.b.set({
             x: floeX,
             z: floeZ,
             y: bob - 4.5 * (1 - edgeFade),
-            rz: floeStates[floeNumber].rz,
-            rx: floeStates[floeNumber].rx,
+            roll: floeStates[floeNumber].roll,
+            pitch: floeStates[floeNumber].pitch,
             a: floeStates[floeNumber].a,
           });
         });
@@ -830,7 +830,7 @@ export const ladogaScene = {
         const unusedShare = smoothStepPose(shelterX, -8, -13);
         const isBoarding = shelterX < -8 && shelterX > -RIVER_SPAN / 2;
         for (const passenger of passengers) {
-          const floeState = floeStates[passenger.i];
+          const floeState = floeStates[passenger.floeIndex];
           let localX = passenger.x;
           let localZ = passenger.z;
           let hop = 0;
@@ -849,36 +849,38 @@ export const ladogaScene = {
               jumpShare > 0 && jumpShare < 1
                 ? {
                     ...namedPoses.relax,
-                    lL: [52, 4],
-                    lR: [-34, 4],
-                    kL: 30,
-                    kR: 20,
-                    aL: [60, 30, 0],
-                    aR: [-30, 20, 0],
+                    leftLeg: [52, 4],
+                    rightLeg: [-34, 4],
+                    leftKnee: 30,
+                    rightKnee: 20,
+                    leftArm: [60, 30, 0],
+                    rightArm: [-30, 20, 0],
                   }
                 : composePose('relax', 0, {
-                    ...handPoses.L(handPoses.WAVE),
-                    g: [0.36 + 0.07 * Math.sin(clock * 6), 1.7, 0.2],
+                    ...handPoses.toLeftHand(handPoses.waveHand),
+                    handPoint: [0.36 + 0.07 * Math.sin(clock * 6), 1.7, 0.2],
                   });
           } else if (passenger === grandma) {
-            pose = composePose('relax', 0, shelterX < 30 ? handPoses.L(handPoses.VISOR) : 0, {
+            pose = composePose('relax', 0, shelterX < 30 ? handPoses.toLeftHand(handPoses.shadeEyes) : 0, {
               head: [0, shelterX < 30 ? -50 : 0, 0],
             });
           }
           const floeMatrix = poseMatrix({
             x: floeState.x,
             z: floeState.z,
-            y: floeState.bob - 4.5 * (1 - floeState.e),
-            rz: floeState.rz,
-            rx: floeState.rx,
+            y: floeState.bob - 4.5 * (1 - floeState.edgeFade),
+            roll: floeState.roll,
+            pitch: floeState.pitch,
             a: floeState.a,
           });
           const worldPoint = new Vector3(
             localX,
-            1 + (passenger.dy || 0) * (passenger === grandma || passenger === pianist ? (passenger === pianist ? 1.05 : 0) : 1) + hop,
+            1 +
+              (passenger.liftHeight || 0) * (passenger === grandma || passenger === pianist ? (passenger === pianist ? 1.05 : 0) : 1) +
+              hop,
             localZ,
           ).applyMatrix4(floeMatrix);
-          passenger.m.at(worldPoint.x, worldPoint.z, yaw - 0, worldPoint.y);
+          passenger.man.at(worldPoint.x, worldPoint.z, yaw - 0, worldPoint.y);
           if (passenger === pianist) {
             const keyHand = (keyX, phase) => {
               const keyPoint = new Vector3(keyX, 3.14 + 0.1 * Math.max(0, Math.sin(phase)), 0.1).applyMatrix4(floeMatrix);
@@ -886,25 +888,25 @@ export const ladogaScene = {
             };
             pose = {
               ...pose,
-              iR: handPoses.to(
-                passenger.m,
+              rightGrip: handPoses.to(
+                passenger.man,
                 keyHand(0.45 + 0.35 * Math.sin(clock * 1.7), clock * 7 + 2),
                 [0, -0.35, 1],
                 [0, -1, -0.35],
                 [-0.9, -0.5, -0.3],
               ),
-              iL: handPoses.to(
-                passenger.m,
+              leftGrip: handPoses.to(
+                passenger.man,
                 keyHand(-0.45 + 0.35 * Math.sin(clock * 2.1), clock * 7),
                 [0, -0.35, 1],
                 [0, -1, -0.35],
                 [0.9, -0.5, -0.3],
               ),
-              tor: [10 + 4 * Math.sin(clock * 1.4), 0, 4 * Math.sin(clock * 1.4)],
+              torso: [10 + 4 * Math.sin(clock * 1.4), 0, 4 * Math.sin(clock * 1.4)],
             };
           }
-          passenger.m.pose(pose);
-          if (passenger.i == 7) {
+          passenger.man.pose(pose);
+          if (passenger.floeIndex == 7) {
             const fisherNumber = passenger === iceFishers[0][2] ? 0 : 1;
             const holePoint = new Vector3(fisherNumber ? 4 : 1.6, 1.05, 2.6).applyMatrix4(floeMatrix);
             const lineTarget = iceFishers[fisherNumber][3];
@@ -913,11 +915,11 @@ export const ladogaScene = {
             lineTarget[2] = holePoint.z;
           }
         }
-        fishingRods.forEach((rodPair, rodIndex) => stretchLine(rodPair[1], attachToHand(rodPair[0], passengers[rodIndex].m), 4.55, -0.2));
+        fishingRods.forEach((rodPair, rodIndex) => stretchLine(rodPair[1], attachToHand(rodPair[0], passengers[rodIndex].man), 4.55, -0.2));
         iceFishers.forEach((iceFisher, fisherNumber) =>
           stretchLine(
             iceFisher[1],
-            attachToHand(iceFisher[0], iceFishers[fisherNumber][2].m),
+            attachToHand(iceFisher[0], iceFishers[fisherNumber][2].man),
             fisherNumber ? 1.75 : 1.25,
             0,
             iceFishers[fisherNumber][3],
@@ -932,19 +934,19 @@ export const ladogaScene = {
             y: 0.1 * Math.sin(clock + chunkIndex),
             z: chunkZ > -6 ? chunkZ - 24 : chunkZ,
             a: chunkIndex * 40 + clock * 3,
-            s: clampUnit((RIVER_SPAN / 2 - Math.abs(chunkX)) / 12) || 0.01,
+            scale: clampUnit((RIVER_SPAN / 2 - Math.abs(chunkX)) / 12) || 0.01,
           });
         });
-        const grandmaHead = grandma.m.head();
+        const grandmaHead = grandma.man.head();
         stopSign.show(
           grandmaHead.x,
           grandmaHead.y + 0.6,
           grandmaHead.z,
           shelterX < -13 && shelterX > -62 ? Math.min(1, (-13 - shelterX) * 0.5) : 0,
         );
-        const fisherHead = passengers[1].m.head();
+        const fisherHead = passengers[1].man.head();
         quietSign.show(fisherHead.x, fisherHead.y + 0.9, fisherHead.z, rampUpDown(floeStates[0].x, -48, -44, -14, -10));
-        const pianistHead = passengers[pianist ? passengers.indexOf(pianist) : 0].m.head();
+        const pianistHead = passengers[pianist ? passengers.indexOf(pianist) : 0].man.head();
         waltzSign.show(pianistHead.x, pianistHead.y + 2, pianistHead.z, rampUpDown(floeStates[4].x, -20, -16, 24, 28));
       },
     };

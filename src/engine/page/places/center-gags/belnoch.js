@@ -17,12 +17,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const belnochScene = {
   id: 'belnoch',
-  t: 'Белая ночь и фольга',
+  title: 'Белая ночь и фольга',
   words: ['белые ночи', 'фольга', 'бессонница', 'балкон', 'мойка', 'окно'],
   x: -73.8,
   y: -661.8,
   yaw: 157.6,
-  cam: [-0.4, 9.4, 0.1, -1, 10],
+  cameraView: [-0.4, 9.4, 0.1, -1, 10],
   clear: 6,
   note: 'Белые ночи прекрасны, если завтра не к девяти. Фольга держится до первого сквозняка.',
   build(stage) {
@@ -57,8 +57,8 @@ export const belnochScene = {
       0.8,
       '03:15  светло',
       {
-        bg: '#101318',
-        fg: '#ffd23a',
+        background: '#101318',
+        textColor: '#ffd23a',
       },
     );
     const sleeper = stage.man({
@@ -70,7 +70,7 @@ export const belnochScene = {
       pants: '#8fb0e0',
       hair: '#3a2416',
       beard: 1,
-      h: 1.78,
+      height: 1.78,
     });
     stage.mesh(
       {
@@ -134,8 +134,8 @@ export const belnochScene = {
       z: -0.75 + 0.05,
       y: 3.1,
       a: -20,
-      f: 1,
-      h: 1.62,
+      isFemale: 1,
+      height: 1.62,
       top: '#e0a030',
       hair: '#e8e4da',
       fat: 0.4,
@@ -170,8 +170,8 @@ export const belnochScene = {
         0.55,
         'Z',
         {
-          bg: null,
-          fg: '#2a4aff',
+          background: null,
+          textColor: '#2a4aff',
           font: '900',
         },
       );
@@ -192,16 +192,16 @@ export const belnochScene = {
       2.4,
     );
     const smoothingPose = {
-      g: [-0.3, 1.8, 0.27],
-      f: [0, 1, 0],
-      n: [0, 0, 1],
-      e: [-1, -0.8, 0],
+      handPoint: [-0.3, 1.8, 0.27],
+      fingerDirection: [0, 1, 0],
+      palmNormal: [0, 0, 1],
+      elbowDirection: [-1, -0.8, 0],
     };
     const mugPose = {
-      g: [-0.17, 1.075, 0.24],
-      f: [0.55, 0, 1],
-      n: [0, -1, 0],
-      e: [-1, -0.6, -0.3],
+      handPoint: [-0.17, 1.075, 0.24],
+      fingerDirection: [0.55, 0, 1],
+      palmNormal: [0, -1, 0],
+      elbowDirection: [-1, -0.6, -0.3],
     };
     const foilXs = [-1.24, 0, 1.24];
     const foilTimes = [4, 6.4, 8.8];
@@ -232,25 +232,25 @@ export const belnochScene = {
               {
                 ...namedPoses.relax,
                 head: [14, 0, 6 * Math.sin(time)],
-                tor: [8, 0, 3 * Math.sin(time * 0.9)],
+                torso: [8, 0, 3 * Math.sin(time * 0.9)],
               },
               {
-                iR: smoothingPose,
-                iL: mirrorHandPose(smoothingPose),
+                rightGrip: smoothingPose,
+                leftGrip: mirrorHandPose(smoothingPose),
                 head: [-10, 0, 0],
               },
               smoothing,
             ),
             {
-              iR: handPoses.HEAD,
-              iL: mirrorHandPose(handPoses.HEAD),
+              rightGrip: handPoses.handOnHead,
+              leftGrip: mirrorHandPose(handPoses.handOnHead),
               head: [-14, 12 * Math.sin(time * 9), 0],
-              tor: [-6, 0, 5 * Math.sin(time * 12)],
+              torso: [-6, 0, 5 * Math.sin(time * 12)],
             },
             despair,
           ),
         );
-        sleepMaskBone.set(sleeper.m[2].clone());
+        sleepMaskBone.set(sleeper.boneMatrices[2].clone());
         foilSheets.forEach((sheet, i) => {
           const hangTime = foilTimes[i];
           const peelTime = 15.6 + [0.5, 0, 0.9][i];
@@ -264,8 +264,8 @@ export const belnochScene = {
               x: foilXs[i],
               y: 3.1 + 0.02 + (1 - unroll) * 0,
               z: -0.75 + 0.27 + 0.02 * i,
-              s: [1, Math.max(0.02, unroll), 1],
-              rx: 3 * flutter,
+              scale: [1, Math.max(0.02, unroll), 1],
+              pitch: 3 * flutter,
             });
           }
           const sincePeel = time - peelTime;
@@ -274,9 +274,9 @@ export const belnochScene = {
             x: foilXs[i] + 0.35 * Math.sin(sincePeel * 3.4 + i),
             y: foilY,
             z: -0.75 + 0.5 + Math.min(1.1, sincePeel * 0.7) + 0.2 * i,
-            rx: foilY > 0.06 ? 40 * Math.sin(sincePeel * 4 + i) - 20 : -88,
-            rz: foilY > 0.06 ? 25 * Math.sin(sincePeel * 3.1 + i) : 10 * i,
-            s: 1,
+            pitch: foilY > 0.06 ? 40 * Math.sin(sincePeel * 4 + i) - 20 : -88,
+            roll: foilY > 0.06 ? 25 * Math.sin(sincePeel * 3.1 + i) : 10 * i,
+            scale: 1,
           });
         });
         snores.forEach((letter, i) => {
@@ -287,8 +287,8 @@ export const belnochScene = {
                   x: 1 + t * 0.8,
                   y: 3.1 + 1.5 + t * 1.4,
                   z: -0.75 + 0.6,
-                  s: Math.sin(t * Math.PI) * 1.2 + 0.001,
-                  rz: 12 * Math.sin(time * 3 + i),
+                  scale: Math.sin(t * Math.PI) * 1.2 + 0.001,
+                  roll: 12 * Math.sin(time * 3 + i),
                 }
               : HIDDEN_PLACE,
           );
@@ -297,9 +297,9 @@ export const belnochScene = {
           blendPoses(
             {
               ...namedPoses.relax,
-              iR: mugPose,
-              iL: mirrorHandPose(mugPose),
-              tor: [8, 0, 0],
+              rightGrip: mugPose,
+              leftGrip: mirrorHandPose(mugPose),
+              torso: [8, 0, 0],
             },
             namedPoses.wave,
             rampUpDown(time, 18.6, 19, 23.4, 23.8),

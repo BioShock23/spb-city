@@ -63,12 +63,12 @@ export const railingStyleAt = (x, y) => {
 export const isNearMoikaRoad = (roads, x, y) =>
   roads.some(
     (road) =>
-      /реки Мойки/.test(workerCityState.workerCity.names[road.nm - 1] || '') &&
-      road.p.some((coord, i) => {
-        if (i & 1 || (i + 3 >= road.p.length + 1 && i)) {
+      /реки Мойки/.test(workerCityState.workerCity.names[road.nameIndex - 1] || '') &&
+      road.points.some((coord, i) => {
+        if (i & 1 || (i + 3 >= road.points.length + 1 && i)) {
           return false;
         }
-        const path = road.p;
+        const path = road.points;
         const dx = path[i + 2] - coord;
         const dy = path[i + 3] - path[i + 1];
         const t = Math.max(0, Math.min(1, ((x - coord) * dx + (y - path[i + 1]) * dy) / (dx * dx + dy * dy || 1)));
@@ -93,12 +93,12 @@ function findPavementEdgeSpots(tile, x, y) {
   }
   let rings = null;
   for (let i = 0; i < patches.length; i++) {
-    if (patches[i].h) {
+    if (patches[i].isHole) {
       continue;
     }
-    const polygon = [patches[i].p];
-    for (; patches[i + 1] && patches[i + 1].h;) {
-      polygon.push(patches[++i].p);
+    const polygon = [patches[i].outline];
+    for (; patches[i + 1] && patches[i + 1].isHole;) {
+      polygon.push(patches[++i].outline);
     }
     if (isPointInRings(polygon, x, y)) {
       rings = polygon;
@@ -139,9 +139,9 @@ function findPavementEdgeSpots(tile, x, y) {
   for (const ring of rings) {
     collect(ring);
   }
-  for (const green of workerCityState.workerCity.G.get(tile) || []) {
-    if (!green.hole && green.t != 4 && green.t != 5 && green.t != 6 && !isPointInRings([green.p], x, y)) {
-      collect(green.p, 1);
+  for (const green of workerCityState.workerCity.greensByTile.get(tile) || []) {
+    if (!green.hole && green.kind != 4 && green.kind != 5 && green.kind != 6 && !isPointInRings([green.outline], x, y)) {
+      collect(green.outline, 1);
     }
   }
   spots.sort((a, b) => a[4] - b[4]);
@@ -160,16 +160,16 @@ export function placeStreetLamps(tile) {
   const lamps = [];
   const nearRoad = indexSegments(roadSegmentsAt(tile));
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
-    if (road.c > 4 || (road.c == 0 && !road.z)) {
+    if (road.roadClass > 4 || (road.roadClass == 0 && !road.z)) {
       continue;
     }
-    const path = road.p;
-    let nextAt = hash01(road.i, 3) * 20;
+    const path = road.points;
+    let nextAt = hash01(road.index, 3) * 20;
     let passed = 0;
     let side = 1;
-    const isBothSides = road.w > 13 && !road.ow;
-    const isOrnate = ORNATE_LAMP_STREETS.has(workerCityState.workerCity.names[road.nm - 1]);
-    if (workerCityState.zayachyFlag && road.z && road.w >= 14 && workerCityState.workerCity.names[road.nm - 1] == 'ЗСД') {
+    const isBothSides = road.w > 13 && !road.isOneWay;
+    const isOrnate = ORNATE_LAMP_STREETS.has(workerCityState.workerCity.names[road.nameIndex - 1]);
+    if (workerCityState.zayachyFlag && road.z && road.w >= 14 && workerCityState.workerCity.names[road.nameIndex - 1] == 'ЗСД') {
       let nextAt = 27;
       for (let i = 0; i < path.length - 2; i += 2) {
         const dx = path[i + 2] - path[i];
@@ -203,7 +203,7 @@ export function placeStreetLamps(tile) {
       for (; nextAt < passed + segmentLength;) {
         const t = (nextAt - passed) / segmentLength;
         const z = road.z ? road.z[i / 2] + (road.z[i / 2 + 1] - road.z[i / 2]) * t : 0;
-        const offset = road.w / 2 + (road.br ? 1.7 : 0.9);
+        const offset = road.w / 2 + (road.isBridge ? 1.7 : 0.9);
         for (let lampSide of isBothSides ? [1, -1] : [side]) {
           let x = path[i] + dx * t - (dy / segmentLength) * offset * lampSide;
           let y = path[i + 1] + dy * t + (dx / segmentLength) * offset * lampSide;
@@ -237,12 +237,15 @@ export function placeStreetLamps(tile) {
                 (!nearRoad(x, y, 0.2) &&
                   !nearRoad(x - (dy / segmentLength) * lampSide * 1.7, y + (dx / segmentLength) * lampSide * 1.7, 0))) &&
               !isNearPath(tile, x, y, 2.2) &&
-              (road.br || z > 0.6 || (!isInPond(tile, x, y) && !buildingHits.sq(tile, x, y, 0.3) && !buildingHits.in(tile, x, y, 32))) &&
+              (road.isBridge ||
+                z > 0.6 ||
+                (!isInPond(tile, x, y) && !buildingHits.hitsSquare(tile, x, y, 0.3) && !buildingHits.in(tile, x, y, 32))) &&
               !(
-                road.br &&
+                road.isBridge &&
                 probeCrossingRoads(
                   road,
-                  road.cd || (road.cd = collectNearbySegments(tile, road, -1000000000, -1000000000, 1000000000, 1000000000)),
+                  road.nearbySegments ||
+                    (road.nearbySegments = collectNearbySegments(tile, road, -1000000000, -1000000000, 1000000000, 1000000000)),
                   x,
                   y,
                   z,
@@ -265,7 +268,7 @@ export function placeStreetLamps(tile) {
                 z,
                 -(y - originY),
                 Math.atan2((-dx / segmentLength) * lampSide, (-dy / segmentLength) * lampSide) +
-                  (road.w > 9.5 || (road.c < 3 && road.w > 7) ? Math.round(Math.min(road.w, 40)) * Math.PI * 2 : 0),
+                  (road.w > 9.5 || (road.roadClass < 3 && road.w > 7) ? Math.round(Math.min(road.w, 40)) * Math.PI * 2 : 0),
                 isOrnate ? 2 : vectorLength(x, y) < 5200 ? 0 : 1,
               );
             }
@@ -281,13 +284,13 @@ export function placeStreetLamps(tile) {
     const patches = workerCityState.pathsByTile.get(tile) || [];
     const nearCurb = indexSegments(
       patches.flatMap((patch) =>
-        patch.t
-          ? [...Array(patch.p.length / 2 - 1)].flatMap((unused, i) => [
-              patch.p[i * 2],
-              patch.p[i * 2 + 1],
-              patch.p[i * 2 + 2],
-              patch.p[i * 2 + 3],
-              patch.t == 1 ? 2.5 : 2,
+        patch.kind
+          ? [...Array(patch.path.length / 2 - 1)].flatMap((unused, i) => [
+              patch.path[i * 2],
+              patch.path[i * 2 + 1],
+              patch.path[i * 2 + 2],
+              patch.path[i * 2 + 3],
+              patch.kind == 1 ? 2.5 : 2,
               3,
             ])
           : [],
@@ -295,13 +298,13 @@ export function placeStreetLamps(tile) {
     );
     const nearAreaEdge = indexSegments(
       patches.flatMap((patch) =>
-        patch.t
+        patch.kind
           ? []
-          : [...Array(patch.p.length / 2 - 1)].flatMap((unused, i) => [
-              patch.p[i * 2],
-              patch.p[i * 2 + 1],
-              patch.p[i * 2 + 2],
-              patch.p[i * 2 + 3],
+          : [...Array(patch.path.length / 2 - 1)].flatMap((unused, i) => [
+              patch.path[i * 2],
+              patch.path[i * 2 + 1],
+              patch.path[i * 2 + 2],
+              patch.path[i * 2 + 3],
               1,
               3,
             ]),
@@ -309,10 +312,10 @@ export function placeStreetLamps(tile) {
     );
     let added = 0;
     for (const patch of patches) {
-      if (patch.t || added > 50) {
+      if (patch.kind || added > 50) {
         continue;
       }
-      const path = patch.p;
+      const path = patch.path;
       let nextAt = 8 + hash01(Math.round(path[0]), Math.round(path[1])) * 8;
       let passed = 0;
       let side = 1;
@@ -345,7 +348,7 @@ export function placeStreetLamps(tile) {
               !nearCurb(x, y, 0.4) &&
               !nearAreaEdge(x, y, 0.25) &&
               !isInPond(tile, x, y) &&
-              !buildingHits.sq(tile, x, y, 1)
+              !buildingHits.hitsSquare(tile, x, y, 1)
             );
           };
           const edgeSpots = findPavementEdgeSpots(tile, path[i] + dx * t, path[i + 1] + dy * t) || findPavementEdgeSpots(tile, x, y);

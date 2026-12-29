@@ -28,17 +28,17 @@ export function createCloudState({ three, uniforms }) {
   }
   const cloudParams = cloudParamsByWeather.clear.slice();
   const domeCaptures = {
-    A: {
-      p: new Vector3(),
-      t: 0,
+    older: {
+      eyePosition: new Vector3(),
+      capturedAt: 0,
     },
-    B: {
-      p: new Vector3(),
-      t: 0,
+    newer: {
+      eyePosition: new Vector3(),
+      capturedAt: 0,
     },
-    C: {
-      p: new Vector3(),
-      t: 0,
+    working: {
+      eyePosition: new Vector3(),
+      capturedAt: 0,
     },
   };
   const clouds = { offset: [0, 0], urgentFrames: 2, domeFrames: 0 };
@@ -56,13 +56,17 @@ export function createCloudState({ three, uniforms }) {
   };
   const shiftCapture = (capture, shift, now, eye, cloudHeight) => {
     const inverseHeight = 1 / Math.max(300, (cloudHeight || 1600) - eye.y);
-    const age = now - capture.t;
-    shift.set((eye.x - capture.p.x - CLOUD_WIND[0] * age) * inverseHeight, 0, (eye.z - capture.p.z - CLOUD_WIND[1] * age) * inverseHeight);
+    const age = now - capture.capturedAt;
+    shift.set(
+      (eye.x - capture.eyePosition.x - CLOUD_WIND[0] * age) * inverseHeight,
+      0,
+      (eye.z - capture.eyePosition.z - CLOUD_WIND[1] * age) * inverseHeight,
+    );
   };
   /** сдвигает снятые купола на движение игрока и ветер */
   const shiftCaptures = (now, eye, cloudHeight) => {
-    shiftCapture(domeCaptures.A, uniforms.uCa.value, now, eye, cloudHeight);
-    shiftCapture(domeCaptures.B, uniforms.uCb.value, now, eye, cloudHeight);
+    shiftCapture(domeCaptures.older, uniforms.uCa.value, now, eye, cloudHeight);
+    shiftCapture(domeCaptures.newer, uniforms.uCb.value, now, eye, cloudHeight);
   };
   return { cloudUniforms, cloudParams, domeCaptures, clouds, copyLight, shiftCaptures };
 }

@@ -26,13 +26,13 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const greblyaScene = {
   id: 'greblya',
-  t: 'Гребут изо всех сил',
+  title: 'Гребут изо всех сил',
   words: ['гребля', 'гребной канал', 'лодка', 'верёвка', 'рулевой', 'мегафон', 'весло'],
   x: -5414.4,
   y: 4139.9,
   z: 0.01,
   yaw: 188.5,
-  cam: [0.3, 7.6, -1.5, -1, -7],
+  cameraView: [0.3, 7.6, -1.5, -1, -7],
   clear: 7,
   near: 48,
   size: 44,
@@ -92,23 +92,23 @@ export const greblyaScene = {
       stage.man({
         x: 0,
         z: 0,
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
         top: '#ffffff',
         sleeve: 0,
         pants: '#d8302a',
         hair: ['#3a2414', '#d8a83a', '#1c1412', '#8a4a2a'][i],
         hat: i % 2 ? 'cap' : undefined,
         hatc: '#d8302a',
-        h: 1.86,
+        height: 1.86,
         solid: false,
       }),
     );
     const coxswain = stage.man({
       x: 0,
       z: 0,
-      f: 1,
-      h: 1.5,
+      isFemale: 1,
+      height: 1.5,
       top: '#f2c21a',
       pants: '#33405a',
       hat: 'cap',
@@ -118,7 +118,7 @@ export const greblyaScene = {
       solid: false,
     });
     const megaphone = addSceneProp(stage, (cone) =>
-      cone.cyl(
+      cone.cylinder(
         0,
         0,
         0,
@@ -134,7 +134,7 @@ export const greblyaScene = {
     );
     const oars = rowers.map(() =>
       addSceneProp(stage, (oar) => {
-        oar.cyl(
+        oar.cylinder(
           0,
           -1,
           0,
@@ -174,7 +174,7 @@ export const greblyaScene = {
         }
         for (const sideX of [-1.1, 1.1]) {
           for (const pileZ of [-3.2, 1.6, 5]) {
-            pier.cyl(
+            pier.cylinder(
               sideX,
               -4,
               pileZ,
@@ -187,7 +187,7 @@ export const greblyaScene = {
             );
           }
         }
-        pier.cyl(
+        pier.cylinder(
           0.95,
           -1.7,
           -3.1,
@@ -270,7 +270,7 @@ export const greblyaScene = {
                 x: boatX,
                 y: boatY,
                 z: -4.2,
-                rz: sinceRelease > 0 && sinceRelease < 2 ? 5 : 0.8 * stroke,
+                roll: sinceRelease > 0 && sinceRelease < 2 ? 5 : 0.8 * stroke,
               }
             : HIDDEN_PLACE,
         );
@@ -293,22 +293,22 @@ export const greblyaScene = {
             ...namedPoses.sit,
             free: 1,
             dy: -0.78,
-            tor: [isRowing ? 16 - 30 * swing * -1 * -1 + -14 * swing * 0 : 0, 0, 0],
-            aL: [78 - 14 * swing, -10, 0],
-            aR: [78 - 14 * swing, -10, 0],
-            eL: isRowing ? 20 + 40 * Math.max(0, swing) : 40,
-            eR: isRowing ? 20 + 40 * Math.max(0, swing) : 40,
-            lL: [78, 5],
-            lR: [78, 5],
-            kL: isRowing ? 34 - 28 * swing : 40,
-            kR: isRowing ? 34 - 28 * swing : 40,
+            torso: [isRowing ? 16 - 30 * swing * -1 * -1 + -14 * swing * 0 : 0, 0, 0],
+            leftArm: [78 - 14 * swing, -10, 0],
+            rightArm: [78 - 14 * swing, -10, 0],
+            leftElbow: isRowing ? 20 + 40 * Math.max(0, swing) : 40,
+            rightElbow: isRowing ? 20 + 40 * Math.max(0, swing) : 40,
+            leftLeg: [78, 5],
+            rightLeg: [78, 5],
+            leftKnee: isRowing ? 34 - 28 * swing : 40,
+            rightKnee: isRowing ? 34 - 28 * swing : 40,
             head: [isCheering ? -10 : 4, 0, 0],
             ...(isCheering
               ? {
-                  aL: [164, 20, 0],
-                  aR: [164, 20, 0],
-                  eL: 6,
-                  eR: 6,
+                  leftArm: [164, 20, 0],
+                  rightArm: [164, 20, 0],
+                  leftElbow: 6,
+                  rightElbow: 6,
                 }
               : {}),
           });
@@ -322,7 +322,7 @@ export const greblyaScene = {
             y: oarY,
             z: oarZ,
             a: side > 0 ? sweep : 180 - sweep,
-            rx: 90 + dip,
+            pitch: 90 + dip,
           });
           if (!isCheering) {
             const yawRad = -(side > 0 ? sweep : 180 - sweep) * DEGREE;
@@ -336,9 +336,9 @@ export const greblyaScene = {
                 [0, -1, -0.25],
               );
             rower.pose({
-              ...rower.p,
-              [side > 0 ? 'iL' : 'iR']: gripAt(0.64),
-              [side > 0 ? 'iR' : 'iL']: gripAt(0.92),
+              ...rower.currentPose,
+              [side > 0 ? 'leftGrip' : 'rightGrip']: gripAt(0.64),
+              [side > 0 ? 'rightGrip' : 'leftGrip']: gripAt(0.92),
             });
           }
         });
@@ -349,13 +349,13 @@ export const greblyaScene = {
           ...namedPoses.sit,
           free: 1,
           dy: -0.78,
-          lL: [78, 8],
-          lR: [78, 8],
-          kL: 40,
-          kR: 40,
-          iR: rightGripAt(-0.03, 1.545, 0.24),
-          aL: [100 + 30 * Math.sin(strokePhase), 20, 0],
-          eL: 20,
+          leftLeg: [78, 8],
+          rightLeg: [78, 8],
+          leftKnee: 40,
+          rightKnee: 40,
+          rightGrip: rightGripAt(-0.03, 1.545, 0.24),
+          leftArm: [100 + 30 * Math.sin(strokePhase), 20, 0],
+          leftElbow: 20,
         };
         let coxHeading = 90;
         let isCoxShown = isBoatShown;
@@ -368,8 +368,8 @@ export const greblyaScene = {
             coxY = -2.33 + 0.42 + 0.03 * Math.sin(sinceRelease * 30);
             coxPose = {
               ...coxPose,
-              aL: sinceRelease > 0.7 ? [20, 34, 0] : coxPose.aL,
-              eL: sinceRelease > 0.7 ? 80 : 20,
+              leftArm: sinceRelease > 0.7 ? [20, 34, 0] : coxPose.leftArm,
+              leftElbow: sinceRelease > 0.7 ? 80 : 20,
               head: [sinceRelease > 0.7 ? 30 : 0, sinceRelease > 0.35 && sinceRelease < 0.7 ? 50 : 0, 0],
             };
           } else if (sinceRelease < 1.75) {
@@ -378,8 +378,8 @@ export const greblyaScene = {
             coxPose = {
               ...namedPoses.stand,
               free: 1,
-              aL: [170, 14, 0],
-              aR: [170, 14, 0],
+              leftArm: [170, 14, 0],
+              rightArm: [170, 14, 0],
             };
           } else if (sinceRelease < 3) {
             isCoxShown = 0;
@@ -391,9 +391,9 @@ export const greblyaScene = {
             coxPose = {
               ...namedPoses.stand,
               free: 1,
-              iR: rightGripAt(-0.03, 1.545, 0.24),
-              aL: [70, 60 + 14 * Math.sin(time * 5), 0],
-              eL: 20,
+              rightGrip: rightGripAt(-0.03, 1.545, 0.24),
+              leftArm: [70, 60 + 14 * Math.sin(time * 5), 0],
+              leftElbow: 20,
               head: [-8, 0, 0],
             };
             if (time > 24.4) {
@@ -405,12 +405,12 @@ export const greblyaScene = {
                   ...namedPoses.sit,
                   free: 1,
                   dy: -0.78,
-                  lL: [78, 8],
-                  lR: [78, 8],
-                  kL: 40,
-                  kR: 40,
-                  aL: [160, 10, 0],
-                  iR: rightGripAt(-0.03, 1.545, 0.24),
+                  leftLeg: [78, 8],
+                  rightLeg: [78, 8],
+                  leftKnee: 40,
+                  rightKnee: 40,
+                  leftArm: [160, 10, 0],
+                  rightGrip: rightGripAt(-0.03, 1.545, 0.24),
                 };
                 coxHeading = 90;
               }
@@ -428,7 +428,7 @@ export const greblyaScene = {
             y: hand.y + 0.035,
             z: hand.z - Math.cos(headingRad) * 0.1,
             a: -coxHeading,
-            rx: 84,
+            pitch: 84,
           });
         } else {
           coxswain.at(0, -80, 0);
@@ -439,7 +439,7 @@ export const greblyaScene = {
                   x: overboardX + 0.4,
                   y: -2.33 + 0.05,
                   z: -4.2 + 0.3,
-                  rz: 84,
+                  roll: 84,
                 }
               : HIDDEN_PLACE,
           );
@@ -476,23 +476,23 @@ export const greblyaScene = {
             : approach > 0.9 && time < releaseTime
               ? {
                   ...namedPoses.relax,
-                  tor: [36, 0, 0],
-                  aL: [70 + 8 * Math.sin(time * 9), -6, 0],
-                  aR: [70 - 8 * Math.sin(time * 9), -6, 0],
-                  eL: 20,
-                  eR: 20,
+                  torso: [36, 0, 0],
+                  leftArm: [70 + 8 * Math.sin(time * 9), -6, 0],
+                  rightArm: [70 - 8 * Math.sin(time * 9), -6, 0],
+                  leftElbow: 20,
+                  rightElbow: 20,
                 }
               : sinceRelease > 0 && sinceRelease < 9
                 ? {
                     ...namedPoses.relax,
-                    aR: [80, 0, 0],
-                    eR: 30,
-                    aL: [20, 30, 0],
-                    eL: 86,
+                    rightArm: [80, 0, 0],
+                    rightElbow: 30,
+                    leftArm: [20, 30, 0],
+                    leftElbow: 86,
                     head: [0, -40, 0],
                   }
                 : time > 5.6 && time < 9.6
-                  ? composePose('relax', handPoses.SHOW, handPoses.L(handPoses.HIP))
+                  ? composePose('relax', handPoses.showHand, handPoses.toLeftHand(handPoses.handOnHip))
                   : namedPoses.pockets,
         );
         waterDrops.forEach((drop, i) => {
@@ -507,7 +507,7 @@ export const greblyaScene = {
                     x: overboardX + Math.cos(angle) * age * (0.3 + 2.4 * hashNoise(i, 5)),
                     y: -2.33 + height,
                     z: -4.2 + Math.sin(angle) * age * (0.3 + 2.4 * hashNoise(i, 5)),
-                    s: 1.4,
+                    scale: 1.4,
                   }
                 : HIDDEN_PLACE,
             );
@@ -524,7 +524,7 @@ export const greblyaScene = {
                     x: boatX + seatXs[seatIndex] - 0.8 - cycle * (1 + hashNoise(i, 3) * 2),
                     y: -2.33 + height,
                     z: -4.2 + (seatIndex % 2 ? -1 : 1) * (2.4 + hashNoise(i, 4) * 0.7),
-                    s: 1.2,
+                    scale: 1.2,
                   }
                 : HIDDEN_PLACE,
             );
@@ -540,7 +540,7 @@ export const greblyaScene = {
               x: overboardX,
               y: -2.33 + 0.02,
               z: -4.2,
-              s: [0.4 + splashPhase * 2.6, 1, 0.4 + splashPhase * 2.6],
+              scale: [0.4 + splashPhase * 2.6, 1, 0.4 + splashPhase * 2.6],
             });
             return;
           }
@@ -550,7 +550,7 @@ export const greblyaScene = {
                   x: boatX - 1 - phase * (sinceRelease > 0 && sinceRelease < 4 ? 16 : 5) - (i % 4) * 0.8,
                   y: -2.33 + 0.02,
                   z: -4.2 + (i % 2 ? -2.6 : 2.6) * (sinceRelease > 0 && sinceRelease < 4 ? 0.3 : 1),
-                  s: [0.3 + phase * 0.9, 1, 0.2 + phase * 0.5],
+                  scale: [0.3 + phase * 0.9, 1, 0.2 + phase * 0.5],
                 }
               : HIDDEN_PLACE,
           );

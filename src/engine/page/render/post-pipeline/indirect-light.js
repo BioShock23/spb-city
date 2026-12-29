@@ -6,7 +6,7 @@ export function createReflectionPass({ frame, targets, effects, uniforms, progra
   return (isUnderground) => {
     effects.useScreenReflections = !isUnderground && gs.refl > 1 && !frame.lowMode && !targets.scene.samples;
     if (effects.useScreenReflections) {
-      const reflectionMaterial = programs.rf();
+      const reflectionMaterial = programs.screenReflection();
       effects.useScreenReflections = isCompiled(reflectionMaterial);
       if (effects.useScreenReflections) {
         targets.screenReflection ||= createTarget(frame.renderWidth >> 1, frame.renderHeight >> 1);
@@ -36,9 +36,9 @@ export function createIndirectLightPass({
     const isUnderground = frameParams.sub;
     effects.useGi = frame.useTaa && !isUnderground && !frame.lowMode && gs.gi > 1;
     if (effects.useGi) {
-      const giTrace = programs.g0();
-      const giTemporal = programs.g1();
-      const giBlur = programs.gb();
+      const giTrace = programs.indirectDownsample();
+      const giTemporal = programs.indirectLight();
+      const giBlur = programs.indirectBlur();
       effects.useGi = !!(isCompiled(giTrace) & isCompiled(giTemporal) & isCompiled(giBlur));
       if (effects.useGi) {
         const nearest = {

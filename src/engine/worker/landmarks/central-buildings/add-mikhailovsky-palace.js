@@ -10,14 +10,14 @@ export function addMikhailovskyPalace(mesh) {
   const trimWhite = [232, 226, 210];
   const graniteBase = [168, 150, 140];
   const facadeStyle = {
-    H: 15.4,
-    D: 0.4,
-    c: facadeYellow,
+    wallHeight: 15.4,
+    depth: 0.4,
+    wallColor: facadeYellow,
     w: trimWhite,
     back: 12,
     roof: [140, 146, 142],
     uv: [2, 4],
-    soc: [1.2, graniteBase],
+    plinth: [1.2, graniteBase],
     belt: [
       [5.6, 0.4, 0.3],
       [6.1, 0.3, 0.15],
@@ -25,28 +25,28 @@ export function addMikhailovskyPalace(mesh) {
       [14.4, 0.4, 0.5],
       [14.8, 0.6, 1],
     ],
-    par: 1,
+    hasBalustrade: 1,
   };
   const addColonnadeWing = (path, bayCount) => {
     const facade = buildFacade(mesh, path, {
       ...facadeStyle,
-      fl: [],
+      floorRows: [],
     });
-    const bayWidth = (facade.L - 1) / bayCount;
+    const bayWidth = (facade.totalLength - 1) / bayCount;
     for (let i = 0; i <= bayCount; i++) {
       facade.go(0.5 + i * bayWidth);
       addColumn(mesh, 0, 6.4, 0.85, 0.42, 7, trimWhite, trimWhite, 8);
       if (i < bayCount) {
         facade.go(0.5 + (i + 0.5) * bayWidth);
         addWindow(mesh, 0, 2, 1.4, 2.3, 0.4, {
-          k: trimWhite,
+          frameColor: trimWhite,
           uv: [2, 3],
         });
         addFlatPolygon(mesh, archOutline(0, 4.35, 1.9, 0.95, 0.95), 0.52, trimWhite);
         addWindow(mesh, 0, 7, 1.7, 4, 0.4, {
           r: 0.85,
-          k: trimWhite,
-          f: 0.35,
+          frameColor: trimWhite,
+          frameWidth: 0.35,
           uv: [2, 5],
         });
         addWallSlab(mesh, 0, 11.8, 2.2, 1.1, 0.4, 0.5, trimWhite, 15, 1);
@@ -82,8 +82,8 @@ export function addMikhailovskyPalace(mesh) {
   ]) {
     buildFacade(mesh, sidePath, {
       ...facadeStyle,
-      bay: 3.7,
-      fl: [
+      bayWidth: 3.7,
+      floorRows: [
         [2, 1.4, 2.3],
         [7, 1.6, 3.8, 0.8, 'k'],
       ],
@@ -104,7 +104,7 @@ export function addMikhailovskyPalace(mesh) {
       addFlatPolygon(mesh, archOutline(bayX, 1.2, 2.2, 3.9, 1.1), 0.45, [96, 84, 70]);
       addWindow(mesh, bayX, 7, 1.8, 4.4, 0.3, {
         r: 0.9,
-        k: trimWhite,
+        frameColor: trimWhite,
         uv: [2, 5],
       });
       addWallSlab(mesh, bayX, 12.4, 3, 1, 0.3, 0.4, trimWhite, 15, 1);
@@ -115,7 +115,7 @@ export function addMikhailovskyPalace(mesh) {
   for (let i = 0; i < 30; i++) {
     addWallSlab(mesh, (i - 14.5) * 1, 15.55, 0.45, 0.45, 4.9, 5.4, trimWhite, 15, 3);
   }
-  mesh.ped(0, 16.6, 1.2, centerWidth + 1.6, 4.4, 8.4, 15, facadeYellow);
+  mesh.addPediment(0, 16.6, 1.2, centerWidth + 1.6, 4.4, 8.4, 15, facadeYellow);
   addPediment(mesh, 0, 16.6, centerWidth + 2, 4.7, 5.3, 5.8, trimWhite);
   for (let i = -5; i <= 5; i++) {
     const figureHeight = (1 - Math.abs(i) / 6.2) * 1.9 + 0.35;
@@ -135,7 +135,7 @@ export function addMikhailovskyPalace(mesh) {
         15,
         trimWhite,
         {
-          n: 9,
+          segments: 9,
         },
       )
       .ball(side * 10.6, 3.55, 9.2, 0.5, 0.55, 0.5, 15, trimWhite, 9);

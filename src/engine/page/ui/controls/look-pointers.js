@@ -37,10 +37,10 @@ export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look
         look.drag = [pointerEvent.clientX, pointerEvent.clientY];
       } else if (joystickControl.grab(pointerEvent)) {
         if (joystick.id != null) {
-          const previousCenter = [joystick.ox, joystick.oy];
+          const previousCenter = [joystick.centerX, joystick.centerY];
           joystickControl.release();
           if (!joystickControl.grab(pointerEvent)) {
-            [joystick.ox, joystick.oy] = previousCenter;
+            [joystick.centerX, joystick.centerY] = previousCenter;
           }
         }
         joystick.id = pointerEvent.pointerId;

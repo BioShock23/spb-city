@@ -4,10 +4,10 @@ import { clampUnit } from '../../../shared/math/scalar.js';
 
 export const makeTwoHandGrip = (halfSpread, gripY, gripZ) => (side) => ({
   root: 1,
-  g: [-halfSpread * side, gripY, gripZ],
-  f: [0.05 * side, -0.25, 1],
-  n: [0, -1, -0.25],
-  e: [-0.9 * side, -0.8, -0.4],
+  handPoint: [-halfSpread * side, gripY, gripZ],
+  fingerDirection: [0.05 * side, -0.25, 1],
+  palmNormal: [0, -1, -0.25],
+  elbowDirection: [-0.9 * side, -0.8, -0.4],
 });
 
 export const runawayNoise = (seed) => {
@@ -18,16 +18,16 @@ export const runawayNoise = (seed) => {
 export const runawayPhase = (time, start, end) => clampUnit((time - start) / (end - start));
 
 export const cheerPose = {
-  aL: [165, 18, 0],
-  aR: [165, 18, 0],
-  eL: 12,
-  eR: 12,
+  leftArm: [165, 18, 0],
+  rightArm: [165, 18, 0],
+  leftElbow: 12,
+  rightElbow: 12,
   head: [-14, 0, 0],
 };
 
 export const makeRunPose = (stepPhase, overrides = {}) => ({
   ...makeWalkPose(stepPhase, 1.35),
-  tor: [20, 0, 0],
+  torso: [20, 0, 0],
   ...overrides,
 });
 
@@ -50,7 +50,7 @@ export const buildSpokedWheel = (mesh, radius, hubColor, spokeCount = 8, tubeRad
       4,
     );
   }
-  mesh.cyl(
+  mesh.cylinder(
     0,
     -tubeRadius,
     0,

@@ -25,7 +25,7 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 export const metrozmeyScene = {
   id: 'metrozmey',
   win: 0,
-  t: 'Поезд метро плывёт по Неве',
+  title: 'Поезд метро плывёт по Неве',
   words: 'метро поезд змей нева размыв лох-несс финляндский литейный мост вагон',
   x: 1400,
   y: 1192,
@@ -35,7 +35,7 @@ export const metrozmeyScene = {
   near: 480,
   r: 210,
   size: 90,
-  sh: 1,
+  lastShadowCascade: 1,
   refl: 1,
   from: viewpointToward(1397, 1101, 1400, 1192, 5),
   note: 'Тоннель под Невой самый глубокий в городе. Машинист уверяет, что поверху быстрее и вид лучше',
@@ -126,7 +126,7 @@ export const metrozmeyScene = {
         builder.box(0, 1.75 * CAR_SCALE, faceZ - 0.08, halfWidth * 1.35, 1.1 * CAR_SCALE, 0.12, darkGlass);
         builder.box(0, 1.1 * CAR_SCALE, faceZ, halfWidth * 1.6, 0.18 * CAR_SCALE, 0.08, whiteTrim);
         for (const lampSide of [-1, 1]) {
-          builder.cyl(
+          builder.cylinder(
             lampSide * halfWidth * 0.62,
             0.72 * CAR_SCALE,
             faceZ + 0.02,
@@ -156,9 +156,9 @@ export const metrozmeyScene = {
       0.44,
       'НЕВА',
       {
-        bg: '#111',
-        fg: '#ffb52e',
-        px: 80,
+        background: '#111',
+        textColor: '#ffb52e',
+        pixelsPerMeter: 80,
       },
     );
     for (const signSide of [-1, 1]) {
@@ -175,9 +175,9 @@ export const metrozmeyScene = {
         0.5,
         'ДЕВЯТКИНО — ЗАЛИВ',
         {
-          bg: '#eef0ee',
-          fg: '#1d5fae',
-          px: 90,
+          background: '#eef0ee',
+          textColor: '#1d5fae',
+          pixelsPerMeter: 90,
         },
       );
     }
@@ -238,11 +238,11 @@ export const metrozmeyScene = {
       stripe: '#e8e8e8',
       hat: 'cap',
       hatc: '#c4121a',
-      h: 2.6,
+      height: 2.6,
       solid: false,
     });
     const flagBone = addPaintedBone(scene, (flagBuilder) => {
-      flagBuilder.cyl(
+      flagBuilder.cylinder(
         0,
         -0.2,
         0,
@@ -294,12 +294,12 @@ export const metrozmeyScene = {
             y: position[1] - sinkDepth - 1.8,
             z: position[2],
             a: headingDegrees(dx, dz),
-            rx: -Math.atan2(dy, vectorLength(dx, dz)) / DEGREE,
-            rz: 2.5 * Math.sin(clock * 2 - carIndex),
+            pitch: -Math.atan2(dy, vectorLength(dx, dz)) / DEGREE,
+            roll: 2.5 * Math.sin(clock * 2 - carIndex),
           });
         });
         if (headDistance > 0 && headDistance < LOOP_LENGTH) {
-          headlightBeam.set(scene.mats[cars[0].i].clone());
+          headlightBeam.set(scene.mats[cars[0].boneIndex].clone());
         } else {
           headlightBeam.set(HIDDEN_PLACE);
         }
@@ -371,7 +371,7 @@ export const metrozmeyScene = {
                 [1, 0, 0.2],
                 [-1, -0.6, -0.1],
               ),
-              handPoses.L(handPoses.HIP),
+              handPoses.toLeftHand(handPoses.handOnHip),
             ),
           );
         attachToHand(flagBone, rower);

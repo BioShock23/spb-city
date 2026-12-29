@@ -23,19 +23,19 @@ import { roofColors } from '../../../geometry/wall-colors.js';
 /** всё, что нужно знать о доме до стен: стиль, цвета, навес, видимые части рёбер, угловая башня */
 export function describeBuilding({ buildingIndex, buildings, tile, roadSegments, context, originX, originY }) {
   const rings = buildingRings(buildingIndex);
-  const style = buildings.st[buildingIndex];
+  const style = buildings.style[buildingIndex];
   const baseStyle = style == 10 ? 6 : style;
   const facadeKind = facadeKindOf(buildingIndex);
   const roll = facadeKind == 7 ? encodeBuildingStyle(buildingIndex) : hash01(buildingSeed(buildingIndex), 1);
-  const baseY = buildings.mh[buildingIndex] / 4;
-  const eaveY = buildings.h[buildingIndex] / 4;
-  const isNewBuild = buildings.fl[buildingIndex] & 1;
+  const baseY = buildings.baseHeightQuarters[buildingIndex] / 4;
+  const eaveY = buildings.heightQuarters[buildingIndex] / 4;
+  const isNewBuild = buildings.flags[buildingIndex] & 1;
   const orientedBox = facadeKind && facadeKind < 6 ? ringOrientedBox(rings[0]) : 0;
   let wallStyle = style;
   let color = wallColorOf(buildingIndex, baseStyle, roll, isNewBuild);
   const hasVariants = baseStyle == 4 || baseStyle == 5 || baseStyle == 7 || baseStyle == 9;
   const metrics = hasVariants ? ringMetrics(rings[0]) : 0;
-  const canopy = buildings.fl[buildingIndex] & 2 ? describeCanopy(buildingIndex, rings, tile, metrics) : 0;
+  const canopy = buildings.flags[buildingIndex] & 2 ? describeCanopy(buildingIndex, rings, tile, metrics) : 0;
   let variant = canopy
     ? 6
     : baseStyle == 7 && !isNewBuild
@@ -43,10 +43,10 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
       : hasVariants && baseStyle != 7
         ? pickStyleVariant(baseStyle, metrics, eaveY - baseY, roll, vectorLength(originX, originY), isNewBuild)
         : 0;
-  const wallFrom = canopy ? canopy.y0 : baseY;
-  const wallTo = canopy ? canopy.y1 : eaveY;
+  const wallFrom = canopy ? canopy.bottomY : baseY;
+  const wallTo = canopy ? canopy.topY : eaveY;
   const doorEdges =
-    variant && !canopy && !(buildings.ns[buildingIndex] && isNewBuild)
+    variant && !canopy && !(buildings.noShops[buildingIndex] && isNewBuild)
       ? pickEntranceEdges(buildingIndex, baseStyle, variant, rings[0], metrics, roadSegments, context)
       : 0;
   if (baseStyle == 7 && variant == 8) {
@@ -60,9 +60,9 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
   if (canopy) {
     wallStyle = 7;
   }
-  if (hasVariants && !buildings.bc[buildingIndex]) {
+  if (hasVariants && !buildings.wallColorIndex[buildingIndex]) {
     color = canopy
-      ? canopy.c
+      ? canopy.color
       : pickAt(
           VARIANT_PALETTES[(wallStyle == 5 ? 5 : baseStyle) * 10 + variant] || VARIANT_PALETTES[70],
           hash01(buildingSeed(buildingIndex), 2),
@@ -74,7 +74,7 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
   const neighbourHeight = hasCoverCheck ? makeNeighbourHeightProbe(buildingIndex) : null;
   const shade = ((roll * 255) | 0) / 255;
   const firewallColor =
-    buildings.ns[buildingIndex] && buildings.bc[buildingIndex] > workerCityState.workerCity.H.pal.length
+    buildings.noShops[buildingIndex] && buildings.wallColorIndex[buildingIndex] > workerCityState.workerCity.header.pal.length
       ? color
       : (shade * 7.9) % 1 < 0.45 && baseStyle == 0
         ? [166, 144, 126]
@@ -85,8 +85,8 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
                 0.86,
             ),
           );
-  const roofColor = buildings.rc[buildingIndex]
-    ? workerCityState.workerCity.pal[buildings.rc[buildingIndex] - 1]
+  const roofColor = buildings.roofColorIndex[buildingIndex]
+    ? workerCityState.workerCity.palette[buildings.roofColorIndex[buildingIndex] - 1]
     : pickAt(roofColors, hash01(buildingSeed(buildingIndex), 7));
   const edgeCover = hasCoverCheck
     ? rings.map((ring) => {

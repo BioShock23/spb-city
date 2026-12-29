@@ -24,10 +24,10 @@ const addFanlight = (mesh, x, y, radius, z, color, material) => {
   for (let i = 0; i < 8; i++) {
     const fromAngle = (i * PI) / 8;
     const toAngle = fromAngle + PI / 8;
-    mesh.I.push(
-      mesh.v(x, y, z, 0, 0, 1, material, color, 0, 0),
-      mesh.v(x + cos(fromAngle) * radius, y + sin(fromAngle) * radius, z, 0, 0, 1, material, color, 0, 0),
-      mesh.v(x + cos(toAngle) * radius, y + sin(toAngle) * radius, z, 0, 0, 1, material, color, 0, 0),
+    mesh.indices.push(
+      mesh.addVertex(x, y, z, 0, 0, 1, material, color, 0, 0),
+      mesh.addVertex(x + cos(fromAngle) * radius, y + sin(fromAngle) * radius, z, 0, 0, 1, material, color, 0, 0),
+      mesh.addVertex(x + cos(toAngle) * radius, y + sin(toAngle) * radius, z, 0, 0, 1, material, color, 0, 0),
     );
   }
 };
@@ -73,11 +73,11 @@ export function addElaginPalace(mesh) {
       15,
       whiteStone,
       {
-        n: 40,
+        segments: 40,
       },
     )
     .dome(rotundaX, 18.6, rotundaZ, 6.05, 3.1, 3, [214, 218, 220], {
-      n: 40,
+      segments: 40,
     })
     .lathe(
       rotundaX,
@@ -93,7 +93,7 @@ export function addElaginPalace(mesh) {
       23,
       [120, 122, 120],
       {
-        n: 6,
+        segments: 6,
       },
     )
     .lathe(
@@ -108,13 +108,13 @@ export function addElaginPalace(mesh) {
       2,
       plinthStone,
       {
-        n: 40,
+        segments: 40,
       },
     );
   for (const placeFacade of [placeAtEastFacade, placeAtWestFacade]) {
     for (const side of [1, -1]) {
       placeFacade(mesh);
-      mesh.box(side * 19, 10.4, 0.9, 9.4, 1.55, 1.9, 15, whiteStone).ped(side * 19, 11.95, 0.5, 10, 2.1, 2.9, 15, whiteStone);
+      mesh.box(side * 19, 10.4, 0.9, 9.4, 1.55, 1.9, 15, whiteStone).addPediment(side * 19, 11.95, 0.5, 10, 2.1, 2.9, 15, whiteStone);
     }
   }
   placeAtWestFacade(mesh);
@@ -134,11 +134,11 @@ export function addElaginPalace(mesh) {
     }
     addWallSlab(mesh, x, y - 0.18, width + 0.44, height + (isArched ? 0.18 : 0.4), z - 0.1, z + 0.09, whiteStone, 15, 7);
     ((material, color, alpha, glassZ) =>
-      mesh.q(
-        mesh.v(x - width / 2, y, glassZ, 0, 0, 1, material, color, x - width / 2, y, alpha),
-        mesh.v(x + width / 2, y, glassZ, 0, 0, 1, material, color, x + width / 2, y, alpha),
-        mesh.v(x + width / 2, y + height, glassZ, 0, 0, 1, material, color, x + width / 2, y + height, alpha),
-        mesh.v(x - width / 2, y + height, glassZ, 0, 0, 1, material, color, x - width / 2, y + height, alpha),
+      mesh.addQuad(
+        mesh.addVertex(x - width / 2, y, glassZ, 0, 0, 1, material, color, x - width / 2, y, alpha),
+        mesh.addVertex(x + width / 2, y, glassZ, 0, 0, 1, material, color, x + width / 2, y, alpha),
+        mesh.addVertex(x + width / 2, y + height, glassZ, 0, 0, 1, material, color, x + width / 2, y + height, alpha),
+        mesh.addVertex(x - width / 2, y + height, glassZ, 0, 0, 1, material, color, x - width / 2, y + height, alpha),
       ))(18, palaceGlass, 191, z + 0.11);
     if (isArched) {
       addFanlight(mesh, x, y + height, width / 2 + 0.24, z + 0.09, whiteStone, 15);
@@ -151,7 +151,7 @@ export function addElaginPalace(mesh) {
     const addCurvedWindow = (radius, y, width, height, color, material) => {
       const curvedPoint = (across, pointY) => {
         const pointAngle = angle + across / radius;
-        return mesh.v(
+        return mesh.addVertex(
           rotundaX + sin(pointAngle) * radius,
           pointY,
           rotundaZ + cos(pointAngle) * radius,
@@ -165,7 +165,7 @@ export function addElaginPalace(mesh) {
           material == 18 ? 191 : 255,
         );
       };
-      mesh.q(
+      mesh.addQuad(
         curvedPoint(-width / 2, y),
         curvedPoint(width / 2, y),
         curvedPoint(width / 2, y + height),

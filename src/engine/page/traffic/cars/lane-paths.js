@@ -29,8 +29,8 @@ export function createLanePaths({ traffic, graph, signals, city }) {
 
   /** светофоры, поставленные на саму дорогу */
   const addRoadSignals = (lane, arc, trimStart, trimEnd) => {
-    const edge = arc.e;
-    const pts = arc.r.p;
+    const edge = arc.edge;
+    const pts = arc.r.points;
     const lengthUpTo = (pointIndex) => {
       let total = 0;
       for (let i = edge.a + 1; i <= pointIndex; i++) {
@@ -39,18 +39,18 @@ export function createLanePaths({ traffic, graph, signals, city }) {
       return total;
     };
     for (const [segmentIndex, segmentOffset, directionMask, setbackForward, setbackBackward, phase] of signals.at.get(arc.r) || []) {
-      if (segmentIndex < edge.a || segmentIndex >= edge.b || !(directionMask & (arc.d > 0 ? 1 : 2))) {
+      if (segmentIndex < edge.a || segmentIndex >= edge.b || !(directionMask & (arc.direction > 0 ? 1 : 2))) {
         continue;
       }
       const alongEdge = lengthUpTo(segmentIndex) + segmentOffset;
       const segmentLength =
         vectorLength(pts[segmentIndex * 2 + 2] - pts[segmentIndex * 2], pts[segmentIndex * 2 + 3] - pts[segmentIndex * 2 + 1]) || 1;
-      const dirX = ((pts[segmentIndex * 2 + 2] - pts[segmentIndex * 2]) / segmentLength) * arc.d;
-      const dirY = ((pts[segmentIndex * 2 + 3] - pts[segmentIndex * 2 + 1]) / segmentLength) * arc.d;
-      const setback = arc.d > 0 ? setbackForward : setbackBackward;
-      const stopX = pts[segmentIndex * 2] + dirX * arc.d * segmentOffset - dirX * setback;
-      const stopY = pts[segmentIndex * 2 + 1] + dirY * arc.d * segmentOffset - dirY * setback;
-      let stopS = arc.d > 0 ? alongEdge - setbackForward - trimStart : edge.len - alongEdge - setbackBackward - trimEnd;
+      const dirX = ((pts[segmentIndex * 2 + 2] - pts[segmentIndex * 2]) / segmentLength) * arc.direction;
+      const dirY = ((pts[segmentIndex * 2 + 3] - pts[segmentIndex * 2 + 1]) / segmentLength) * arc.direction;
+      const setback = arc.direction > 0 ? setbackForward : setbackBackward;
+      const stopX = pts[segmentIndex * 2] + dirX * arc.direction * segmentOffset - dirX * setback;
+      const stopY = pts[segmentIndex * 2 + 1] + dirY * arc.direction * segmentOffset - dirY * setback;
+      let stopS = arc.direction > 0 ? alongEdge - setbackForward - trimStart : edge.len - alongEdge - setbackBackward - trimEnd;
       if (stopS > 0 && stopS < lane.len) {
         for (let i = 0; i < 2; i++) {
           const sample = samplePath(lane, clamp(stopS, 0, lane.len));
@@ -60,13 +60,13 @@ export function createLanePaths({ traffic, graph, signals, city }) {
           }
         }
       }
-      lane.sg.push([stopS, phase]);
+      lane.stopLines.push([stopS, phase]);
     }
   };
 
   /** светофоры соседних дорог, чья стоп-линия пересекает полосу */
   const addNearbySignals = (lane) => {
-    for (const laneSample of lane.sm) {
+    for (const laneSample of lane.samples) {
       for (let cellDx = -1; cellDx < 2; cellDx++) {
         for (let cellDy = -1; cellDy < 2; cellDy++) {
           for (const stopLine of stopLinesNear(laneSample[0] + cellDx * 8, laneSample[1] + cellDy * 8)) {
@@ -80,9 +80,9 @@ export function createLanePaths({ traffic, graph, signals, city }) {
             ) {
               continue;
             }
-            const stopS = (lane.len * lane.sm.indexOf(laneSample)) / (lane.sm.length - 1) + ahead;
-            if (!lane.sg.some(([existingS]) => abs(existingS - stopS) < 3)) {
-              lane.sg.push([stopS, stopLine[6]]);
+            const stopS = (lane.len * lane.samples.indexOf(laneSample)) / (lane.samples.length - 1) + ahead;
+            if (!lane.stopLines.some(([existingS]) => abs(existingS - stopS) < 3)) {
+              lane.stopLines.push([stopS, stopLine[6]]);
             }
           }
         }
@@ -91,40 +91,40 @@ export function createLanePaths({ traffic, graph, signals, city }) {
   };
 
   const addBusStops = (lane, arc, trimStart, trimEnd) => {
-    const edge = arc.e;
-    for (const busStopAlong of busStopsAlongEdge(edge, arc.d)) {
-      const busStopS = arc.d > 0 ? busStopAlong - trimStart : edge.len - busStopAlong - trimEnd;
+    const edge = arc.edge;
+    for (const busStopAlong of busStopsAlongEdge(edge, arc.direction)) {
+      const busStopS = arc.direction > 0 ? busStopAlong - trimStart : edge.len - busStopAlong - trimEnd;
       if (busStopS > 16 && busStopS < lane.len - 3) {
-        lane.st.push(busStopS);
+        lane.busStops.push(busStopS);
       }
     }
   };
 
   const buildLane = (arc, laneIndex) => {
-    const edge = arc.e;
+    const edge = arc.edge;
     const trimStart = junctionSetback(edge, -1);
     const trimEnd = junctionSetback(edge, 1);
-    const line = offsetEdgeLine(edge, trimStart, edge.len - trimEnd, laneIndex < 0 ? 0 : laneOffset(arc.r, arc.d, laneIndex));
-    if (arc.d < 0) {
+    const line = offsetEdgeLine(edge, trimStart, edge.len - trimEnd, laneIndex < 0 ? 0 : laneOffset(arc.r, arc.direction, laneIndex));
+    if (arc.direction < 0) {
       line.reverse();
     }
     const lane = buildPath(traffic.nextPathId++, roundCorners(line), {
       a: arc,
-      ln: laneIndex,
-      cl: innerCluster(arc) || null,
+      laneIndex,
+      cluster: innerCluster(arc) || null,
     });
-    lane.sg = [];
+    lane.stopLines = [];
     addRoadSignals(lane, arc, trimStart, trimEnd);
-    if (!lane.cl) {
+    if (!lane.cluster) {
       addNearbySignals(lane);
     }
-    lane.st = [];
-    if (arc.r.c && arc.r.c < 3 && !lane.cl && laneIndex == 0 && lane.len > 30) {
+    lane.busStops = [];
+    if (arc.r.roadClass && arc.r.roadClass < 3 && !lane.cluster && laneIndex == 0 && lane.len > 30) {
       addBusStops(lane, arc, trimStart, trimEnd);
     }
     return lane;
   };
 
   /** полоса направления по номеру от края, -1 означает середину проезжей части */
-  return (arc, laneIndex) => (arc.L[laneIndex] ??= buildLane(arc, laneIndex));
+  return (arc, laneIndex) => (arc.lanes[laneIndex] ??= buildLane(arc, laneIndex));
 }

@@ -3,7 +3,7 @@ import { vectorLength } from '../../shared/math/vector-length.js';
 /** ищет во дворах свободные прямоугольные площадки, с кэшем */
 export function createYardFinder({
   hash,
-  TILE: tileSize,
+  tileSize,
   hits: collision,
   inWat: isInWater,
   far: isFar,
@@ -27,7 +27,13 @@ export function createYardFinder({
         const roll = hash(originX + col * 7, originY + row * 5);
         const x = originX + 10 + col * cellSize + roll * 8;
         const y = originY + 10 + row * cellSize + hash(originX + col * 3, originY - row * 7) * 8;
-        if (roll > 0.94 || isNearRoad(x, y, 6.5) || isNearBusy(x, y, 5) || collision.sq(tileKey, x, y, 4) || isInWater(tileKey, x, y)) {
+        if (
+          roll > 0.94 ||
+          isNearRoad(x, y, 6.5) ||
+          isNearBusy(x, y, 5) ||
+          collision.hitsSquare(tileKey, x, y, 4) ||
+          isInWater(tileKey, x, y)
+        ) {
           continue;
         }
         let wallDistance = 70;
@@ -75,7 +81,7 @@ export function createYardFinder({
                 y > originY + tileSize - 1 ||
                 isNearRoad(x, y, 2.2) ||
                 isNearBusy(x, y, 1.4) ||
-                collision.sq(tileKey, x, y, 2) ||
+                collision.hitsSquare(tileKey, x, y, 2) ||
                 isInWater(tileKey, x, y)
               ) {
                 return false;
@@ -160,7 +166,7 @@ export function drawYardsOnMap(ctx, yards, groundStyle, pathStyle) {
 
 /** предметы двора: шины, лебедь, бельё, гаражи, голубятня, кольцо */
 export const createYardKit = (builder, addBox, kit) => {
-  const { cyl: addCylinder, pan: addPanel, bar: addBar, ring: addRing, blob: addFoliage } = kit.p;
+  const { addCylinder, pan: addPanel, bar: addBar, ring: addRing, blob: addFoliage } = kit.primitives;
   const addFineDetail = (drawDetail) => (builder.fn ? builder.fn(drawDetail) : drawDetail());
   const localFrame = (originX, originY, yaw) => {
     const cosYaw = Math.cos(yaw);
@@ -204,7 +210,7 @@ export const createYardKit = (builder, addBox, kit) => {
                 ? [-Math.sin(yaw), 0.1, -Math.cos(yaw)]
                 : [Math.sin(yaw), 0.1, Math.cos(yaw)];
           const edgePair = face == 0 ? [0, 1] : face == 1 ? [1, 2] : [3, 0];
-          const tyreVertex = (point) => builder.v(point[0], point[2], -point[1], 9, ...normal, ...color);
+          const tyreVertex = (point) => builder.addVertex(point[0], point[2], -point[1], 9, ...normal, ...color);
           builder.quad(
             tyreVertex(previous[edgePair[0]]),
             tyreVertex(previous[edgePair[1]]),
@@ -253,7 +259,7 @@ export const createYardKit = (builder, addBox, kit) => {
       }
       for (let i = 0; i < 3; i++) {
         const angle = i * 2.09 + seed * 5;
-        (kit.vas ||= []).push(x + Math.cos(angle) * 0.5, -(y + Math.sin(angle) * 0.5), z + 0.12, 0.45, (seed * 7 + i * 0.31) % 1);
+        (kit.vases ||= []).push(x + Math.cos(angle) * 0.5, -(y + Math.sin(angle) * 0.5), z + 0.12, 0.45, (seed * 7 + i * 0.31) % 1);
       }
     },
     swan(x, y, z, yaw, seed) {
@@ -453,7 +459,7 @@ export const createYardKit = (builder, addBox, kit) => {
         addPanel(...doorSpot, yaw, 0.67, z + 0.46, z + 2.45, 0.035, [104, 116, 112]);
         addPanel(...doorSpot, yaw, 0.012, z + 0.46, z + 2.45, 0.05, [40, 44, 42]);
         const signVertex = (offsetX, offsetZ) =>
-          builder.v(
+          builder.addVertex(
             ...(([px, py]) => [px, z + offsetZ, -py])(frame(doorAlong + offsetX, -1.96)),
             9,
             Math.sin(yaw),
@@ -466,7 +472,7 @@ export const createYardKit = (builder, addBox, kit) => {
         const firstVertex = signVertex(-0.17, 1.55);
         signVertex(0.17, 1.55);
         signVertex(0, 1.86);
-        builder.I.push(firstVertex, firstVertex + 1, firstVertex + 2);
+        builder.indices.push(firstVertex, firstVertex + 1, firstVertex + 2);
         addFineDetail(() => {
           for (let i = 0; i < 5; i++) {
             addPanel(...doorSpot, yaw, 0.4, z + 0.75 + i * 0.07, z + 0.785 + i * 0.07, 0.045, [60, 64, 62]);
@@ -543,17 +549,17 @@ export const createYardKit = (builder, addBox, kit) => {
 /** расставляет предметы по дворовым площадкам и у стен */
 export function furnishYards({
   far: isFar,
-  L: yards,
+  yardPlots: yards,
   hash,
-  ox: originX,
-  oy: originY,
-  TILE: tileSize,
+  originX,
+  originY,
+  tileSize,
   ok: claimSpot,
-  K: kit,
+  propKit: kit,
   road: isOnRoad,
   lawn: isOnLawn,
   ray: castRay,
-  sq: isOnSquare,
+  isObstructed: isOnSquare,
 }) {
   const yardToWorld = (yard, along, across) => {
     const cosYaw = Math.cos(yard[2]);

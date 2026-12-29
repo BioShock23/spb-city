@@ -21,12 +21,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const atlantScene = {
   id: 'atlant',
-  t: 'Атлант на перерыве',
+  title: 'Атлант на перерыве',
   words: ['атланты', 'эрмитаж', 'палец', 'на удачу', 'миллионная', 'туристы'],
   x: 74.3,
   y: 206,
   yaw: 127,
-  cam: [0.7, 8.6, 0.5, -1, 7],
+  cameraView: [0.7, 8.6, 0.5, -1, 7],
   clear: 9,
   size: 40,
   note: 'Туристы веками трут атлантам палец на удачу. Никто не спросил, щекотно ли.',
@@ -37,14 +37,14 @@ export const atlantScene = {
       x: -1.5,
       z: -2.1,
       a: 14,
-      h: 6.4,
+      height: 6.4,
       top: graniteHex,
       pants: graniteHex,
       skin: graniteHex,
       hair: '#767c84',
       shoes: graniteHex,
       beard: 1,
-      gR: 1,
+      rightHandPose: 1,
       pose: namedPoses.sit,
     });
     stage.mesh(
@@ -85,7 +85,7 @@ export const atlantScene = {
 15 \u043C\u0438\u043D\u0443\u0442
 \u043F\u043E\u0440\u0442\u0438\u043A \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0442\u044C`,
       {
-        bg: '#f6c915',
+        background: '#f6c915',
         edge: '#17181a',
       },
     );
@@ -102,7 +102,7 @@ export const atlantScene = {
       },
     );
     attachMeshToHand(stage, atlas, 'R', (mug) => {
-      mug.cyl(
+      mug.cylinder(
         0,
         -0.09,
         0,
@@ -115,7 +115,7 @@ export const atlantScene = {
         linearColor('#b8322a'),
         12,
       );
-      mug.cyl(
+      mug.cylinder(
         0,
         0.06,
         0,
@@ -190,8 +190,8 @@ export const atlantScene = {
       0.46,
       'УДАЧА',
       {
-        bg: '#1f6fd0',
-        fg: '#ffffff',
+        background: '#1f6fd0',
+        textColor: '#ffffff',
       },
     );
     const touristLooks = [
@@ -204,7 +204,7 @@ export const atlantScene = {
         x: 1.6 + i,
         z: 0.6,
         a: -90,
-        f: isFemale,
+        isFemale,
         top: topColor,
         pants: i == 1 ? '#d8c8a0' : '#3a4a66',
         phone: i % 2,
@@ -241,40 +241,40 @@ export const atlantScene = {
         const giggle = tickle * Math.sin(time * 26);
         atlas.pose({
           ...namedPoses.sit,
-          lL: [84 - 6 * tickle * Math.abs(Math.sin(time * 9)), 5],
-          lR: [84, 9],
-          kL: 86 - 68 * kick + 6 * tickle * Math.sin(time * 18),
-          kR: 88,
-          tor: [4 - 10 * tickle - 8 * kick, 0, 3 * giggle],
+          leftLeg: [84 - 6 * tickle * Math.abs(Math.sin(time * 9)), 5],
+          rightLeg: [84, 9],
+          leftKnee: 86 - 68 * kick + 6 * tickle * Math.sin(time * 18),
+          rightKnee: 88,
+          torso: [4 - 10 * tickle - 8 * kick, 0, 3 * giggle],
           head: [14 - 26 * tickle, 10, 4 * giggle],
-          iR: {
+          rightGrip: {
             ...blendPoses(
               {
-                iR: handPoses.CUP,
+                rightGrip: handPoses.holdCup,
               },
               {
-                iR: handPoses.SIP,
+                rightGrip: handPoses.sipCup,
               },
               rampUpDown(time % 8, 6, 6.6, 7.2, 7.8),
-            ).iR,
+            ).rightGrip,
             a: undefined,
           },
           free: 0,
         });
-        const toePoint = new Vector3(0.1, 0.06, 0.16).applyMatrix4(atlas.m[8]);
+        const toePoint = new Vector3(0.1, 0.06, 0.16).applyMatrix4(atlas.boneMatrices[8]);
         const shine = 0.4 + 0.65 * smoothStepPose(time, 1, 20);
         toeBone.set({
           x: toePoint.x,
           y: toePoint.y,
           z: toePoint.z,
-          s: 0.7 + 0.45 * shine,
+          scale: 0.7 + 0.45 * shine,
         });
         glintBone.set({
           x: toePoint.x - 0.1,
           y: toePoint.y + 0.1,
           z: toePoint.z + 0.45,
-          rz: time * 40,
-          s: (0.6 + 1.3 * shine) * (0.75 + 0.25 * Math.sin(time * 7)) * (1 - kick) + 0.001,
+          roll: time * 40,
+          scale: (0.6 + 1.3 * shine) * (0.75 + 0.25 * Math.sin(time * 7)) * (1 - kick) + 0.001,
         });
         const mugHand = atlas.hand('R');
         steamPuffs.forEach((puff, i) => {
@@ -283,7 +283,7 @@ export const atlantScene = {
             x: mugHand.x + 0.15 * Math.sin(i * 3 + time),
             y: mugHand.y + 0.5 + t * 1.3,
             z: mugHand.z,
-            s: Math.sin(t * Math.PI) * 0.9 + 0.001,
+            scale: Math.sin(t * Math.PI) * 0.9 + 0.001,
           });
         });
         tourists.forEach((tourist, i) => {
@@ -314,10 +314,10 @@ export const atlantScene = {
               const grip = worldToActorSpace(tourist, [toePoint.x + 0.17, toePoint.y + 0.17, toePoint.z]);
               return {
                 root: 1,
-                g: [grip[0] - 0.07 * side + 0.04 * Math.sin(time * 20), grip[1] + 0.02 * side * Math.sin(time * 20), grip[2]],
-                f: [0.1 * side, 0.6, 0.8],
-                n: [0, -0.8, 0.6],
-                e: [-0.7 * side, -1, 0],
+                handPoint: [grip[0] - 0.07 * side + 0.04 * Math.sin(time * 20), grip[1] + 0.02 * side * Math.sin(time * 20), grip[2]],
+                fingerDirection: [0.1 * side, 0.6, 0.8],
+                palmNormal: [0, -0.8, 0.6],
+                elbowDirection: [-0.7 * side, -1, 0],
               };
             };
             tourist.pose(
@@ -346,10 +346,10 @@ export const atlantScene = {
               ...handsUpPose,
               tilt: -flight * 450,
               free: 1,
-              lL: [30 * Math.sin(sinceTurn * 14), 14],
-              lR: [-30 * Math.sin(sinceTurn * 14), 14],
-              aL: [150, 50, 0],
-              aR: [150, 50, 0],
+              leftLeg: [30 * Math.sin(sinceTurn * 14), 14],
+              rightLeg: [-30 * Math.sin(sinceTurn * 14), 14],
+              leftArm: [150, 50, 0],
+              rightArm: [150, 50, 0],
             });
           } else {
             const landing = smoothStepPose(sinceTurn, 7.2, 8.6);

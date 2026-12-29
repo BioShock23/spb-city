@@ -7,12 +7,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const evakScene = {
   id: 'evak',
-  t: 'Эвакуатор увозит эвакуатор',
+  title: 'Эвакуатор увозит эвакуатор',
   words: ['эвакуатор', 'парковка', 'штраф', 'кран', 'варшавский вокзал', 'матрёшка'],
   x: -352,
   y: -3592,
   yaw: 180,
-  cam: [-0.3, 11.6, -0.1, 0, 4],
+  cameraView: [-0.3, 11.6, -0.1, 0, 4],
   size: 28,
   clear: 11,
   near: 55,
@@ -45,7 +45,7 @@ export const evakScene = {
           }
           painter.box(1.15, 0.78, 0, 5.3, 0.14, 2.24, linearColor('#8d9298', 0.1));
           painter.box(-2.62, 2.52, 0, 0.34, 0.16, 1.3, [1, 0.5, 0.05, 0.85]);
-          painter.cyl(
+          painter.cylinder(
             -1.45,
             0.9,
             -0.8,
@@ -97,7 +97,7 @@ export const evakScene = {
         z: -0.6,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -109,7 +109,7 @@ export const evakScene = {
           8,
         ),
     );
-    const noParkingTexture = stage.tex(200, 200, (ctx, canvasSize) => {
+    const noParkingTexture = stage.paintTexture(200, 200, (ctx, canvasSize) => {
       ctx.fillStyle = '#d8231a';
       ctx.beginPath();
       ctx.arc(100, 100, 98, 0, 7);
@@ -173,13 +173,13 @@ export const evakScene = {
     stage.mesh(
       {
         bone: {
-          i: craneOperator.k0 + 1,
+          boneIndex: craneOperator.firstBone + 1,
         },
       },
       (painter) => {
         painter.box(0, 1.09, 0.335, 0.27, 0.09, 0.16, linearColor('#17181a'));
         for (const x of [-0.06, 0.06]) {
-          painter.cyl(
+          painter.cylinder(
             x,
             1.18,
             0.33,
@@ -252,9 +252,9 @@ export const evakScene = {
           x: anchorX,
           y: loadY,
           z: swungZ,
-          s: cargoScale,
-          rx: -swingPitch,
-          rz: swingRoll,
+          scale: cargoScale,
+          pitch: -swingPitch,
+          roll: swingRoll,
         });
         const cosRoll = Math.cos(swingRoll * DEGREE);
         const sinRoll = Math.sin(swingRoll * DEGREE);
@@ -271,18 +271,18 @@ export const evakScene = {
           x: point[0],
           y: point[1],
           z: point[2],
-          s: smallScale,
-          rx: -swingPitch,
-          rz: swingRoll,
+          scale: smallScale,
+          pitch: -swingPitch,
+          roll: swingRoll,
         });
         point = loadToScene(1.02 * cargoScale + 1.02 * smallScale, 0.92 * cargoScale + 0.92 * smallScale);
         pinkCar.set({
           x: point[0],
           y: point[1],
           z: point[2],
-          s: smallScale * 0.62,
-          rx: -swingPitch,
-          rz: swingRoll,
+          scale: smallScale * 0.62,
+          pitch: -swingPitch,
+          roll: swingRoll,
         });
         const isHooked = (clock > 1.2 && clock < 11.4) || (clock > 17.2 && clock < 27.6);
         const columnBase = [-1.65, 2.6, -3];
@@ -313,10 +313,10 @@ export const evakScene = {
         ].forEach(([x, z], i) => (isHooked ? slings[i](hookPoint, loadToScene(x * cargoScale, 0.62 * cargoScale, z)) : slings[i]()));
         {
           const remoteGrip = {
-            g: [-0.155, 1.15, 0.325],
-            f: [0.22, -0.05, 1],
-            n: [1, -0.25, -0.2],
-            e: [-0.7, -1, -0.4],
+            handPoint: [-0.155, 1.15, 0.325],
+            fingerDirection: [0.22, -0.05, 1],
+            palmNormal: [1, -0.25, -0.2],
+            elbowDirection: [-0.7, -1, -0.4],
           };
           craneOperator.pose(
             composePose(
@@ -327,10 +327,10 @@ export const evakScene = {
               isHooked
                 ? {
                     ...remoteGrip,
-                    g: [remoteGrip.g[0] + 0.02 * Math.sin(clock * 3), 1.16, 0.325],
+                    handPoint: [remoteGrip.handPoint[0] + 0.02 * Math.sin(clock * 3), 1.16, 0.325],
                   }
                 : 0,
-              handPoses.L(remoteGrip),
+              handPoses.toLeftHand(remoteGrip),
             ),
           );
         }
@@ -357,10 +357,10 @@ export const evakScene = {
           ownerHeading = -Math.sin(circleAngle) > 0 ? 90 : -90;
           ownerPose = {
             ...makeWalkPose(circleAngle * 2.1, 1.1),
-            aL: [160 + 16 * Math.sin(clock * 9), 20, 0],
-            aR: [160 - 16 * Math.sin(clock * 9), 20, 0],
-            eL: 20,
-            eR: 20,
+            leftArm: [160 + 16 * Math.sin(clock * 9), 20, 0],
+            rightArm: [160 - 16 * Math.sin(clock * 9), 20, 0],
+            leftElbow: 20,
+            rightElbow: 20,
             head: [-10, 0, 0],
           };
         } else if (clock < 27) {
@@ -376,10 +376,10 @@ export const evakScene = {
                 ? composePose(
                     {
                       ...namedPoses.relax,
-                      tor: [6, 0, 0],
+                      torso: [6, 0, 0],
                     },
-                    handPoses.mv(handPoses.SHRUG, 0, 0.04 * Math.sin(clock * 5), 0),
-                    handPoses.mv(handPoses.L(handPoses.SHRUG), 0, -0.04 * Math.sin(clock * 5), 0),
+                    handPoses.shiftGrip(handPoses.shrugHand, 0, 0.04 * Math.sin(clock * 5), 0),
+                    handPoses.shiftGrip(handPoses.toLeftHand(handPoses.shrugHand), 0, -0.04 * Math.sin(clock * 5), 0),
                   )
                 : {
                     ...namedPoses.relax,

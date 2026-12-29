@@ -8,14 +8,14 @@ export function addCornerTowerBuilding(mesh) {
   const terracotta = [142, 82, 62];
   const copperGreen = [120, 176, 158];
   const facadeStyle = {
-    H: 25,
-    D: 0.4,
-    c: stoneGrey,
+    wallHeight: 25,
+    depth: 0.4,
+    wallColor: stoneGrey,
     w: stoneGrey,
-    bay: 4.5,
-    m0: 1.1,
-    m1: 1.1,
-    fl: [],
+    bayWidth: 4.5,
+    startMargin: 1.1,
+    endMargin: 1.1,
+    floorRows: [],
     roof: [84, 88, 90],
     back: 4,
     belt: [
@@ -29,29 +29,29 @@ export function addCornerTowerBuilding(mesh) {
     for (const offset of facade.at) {
       facade.go(offset);
       addWindow(mesh, 0, 0.7, 3.3, 3.7, 0.4, {
-        k: stoneGrey,
-        f: 0.12,
+        frameColor: stoneGrey,
+        frameWidth: 0.12,
         uv: [4, 2],
       });
       for (const y of [5.3, 9.5]) {
         addWindow(mesh, 0, y, 3.2, 3.2, 0.4, {
-          k: stoneGrey,
-          f: 0.12,
+          frameColor: stoneGrey,
+          frameWidth: 0.12,
           uv: [4, 3],
         });
         addWallSlab(mesh, 0, y + 3.35, 3.3, 0.55, 0.4, 0.5, terracotta, 15, 0);
       }
       addWindow(mesh, 0, 13.6, 3.2, 3.9, 0.4, {
         r: 1.6,
-        k: stoneGrey,
-        f: 0.14,
+        frameColor: stoneGrey,
+        frameWidth: 0.14,
         uv: [4, 4],
       });
       for (const side of [1, -1]) {
         addWindow(mesh, side * 0.85, 20.5, 1.15, 2.7, 0.4, {
           r: 0.57,
-          k: stoneGrey,
-          f: 0.12,
+          frameColor: stoneGrey,
+          frameWidth: 0.12,
           uv: [2, 3],
         });
       }
@@ -59,7 +59,7 @@ export function addCornerTowerBuilding(mesh) {
       addWallSlab(mesh, 2.25, 4.9, 0.55, 15.2, 0.4, 0.72, stoneGrey);
       addMedallion(mesh, 2.25, 18.9, 0.72, 0.5, 1.3, stoneGrey, 0.2, 8);
     }
-    facade.go(facade.L / 2);
+    facade.go(facade.totalLength / 2);
     addWallSlab(mesh, 0, 25, 9.5, 1.5, -0.4, 1.1, terracotta, 15, 3);
   };
   addWing([-92.8, -668], [-62.4, -655.4]);
@@ -77,7 +77,7 @@ export function addCornerTowerBuilding(mesh) {
     15,
     stoneGrey,
     {
-      n: 8,
+      segments: 8,
     },
   );
   for (let i = 0; i < 8; i++) {
@@ -85,8 +85,8 @@ export function addCornerTowerBuilding(mesh) {
     const faceZ = 4.55;
     for (const y of [5.3, 9.5, 14.2, 19.8]) {
       addWindow(mesh, 0, y, 2.6, 3.1, faceZ, {
-        k: stoneGrey,
-        f: 0.14,
+        frameColor: stoneGrey,
+        frameWidth: 0.14,
         uv: [3, 3],
       });
     }
@@ -95,7 +95,7 @@ export function addCornerTowerBuilding(mesh) {
     }
     addWallSlab(mesh, 0, 18.4, 3, 0.3, faceZ, faceZ + 1.2, stoneGrey);
     addWindow(mesh, 0, 0.6, 2.4, 3.7, faceZ, {
-      k: stoneGrey,
+      frameColor: stoneGrey,
       uv: [2, 3],
     });
   }
@@ -114,7 +114,7 @@ export function addCornerTowerBuilding(mesh) {
       17,
       copperGreen,
       {
-        n: 8,
+        segments: 8,
       },
     )
     .lathe(
@@ -133,7 +133,7 @@ export function addCornerTowerBuilding(mesh) {
       18,
       [96, 120, 118],
       {
-        n: 12,
+        segments: 12,
       },
     );
   const ribProfile = [
@@ -175,7 +175,7 @@ export function addCornerTowerBuilding(mesh) {
       17,
       copperGreen,
       {
-        n: 12,
+        segments: 12,
       },
     )
     .lathe(
@@ -198,7 +198,7 @@ export function addCornerTowerBuilding(mesh) {
       17,
       copperGreen,
       {
-        n: 9,
+        segments: 9,
       },
     );
   for (const side of [1, -1]) {

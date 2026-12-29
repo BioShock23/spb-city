@@ -19,12 +19,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const kabinkaScene = {
   id: 'kabinka',
-  t: 'Кран поднял занятую кабинку',
+  title: 'Кран поднял занятую кабинку',
   words: ['кран', 'кабинка', 'туалет', 'занято', 'стройка', 'аттракцион', 'очередь'],
   x: 2584,
   y: -3021,
   yaw: 180,
-  cam: [-0.2, 12.6, -0.2, 0, 9],
+  cameraView: [-0.2, 12.6, -0.2, 0, 9],
   size: 32,
   clear: 13,
   near: 65,
@@ -82,7 +82,7 @@ export const kabinkaScene = {
       },
       (painter) => {
         painter.box(0.4, -0.2, 0, 7, 0.4, 0.42, cabinWhite);
-        painter.cyl(
+        painter.cylinder(
           3.85,
           -0.2,
           0,
@@ -161,8 +161,8 @@ export const kabinkaScene = {
       0.24,
       'ТУАЛЕТ',
       {
-        bg: '#ffffff',
-        fg: '#1f5f9a',
+        background: '#ffffff',
+        textColor: '#1f5f9a',
       },
     );
     addSignPanel(
@@ -177,8 +177,8 @@ export const kabinkaScene = {
       0.17,
       'ЗАНЯТО',
       {
-        bg: '#d8231a',
-        fg: '#ffffff',
+        background: '#d8231a',
+        textColor: '#ffffff',
       },
     );
     const occupant = stage.man({
@@ -214,7 +214,7 @@ export const kabinkaScene = {
         x: -2.4 - i * 1.15,
         z: 0.5 + 0.15 * (i % 2),
         a: 90,
-        f: i % 2,
+        isFemale: i % 2,
         top: ['#ff6a13', '#7a5a9a', '#3a7a4a', '#e0467a', '#2f5bb7'][i],
         vest: i == 0 ? '#c8d400' : undefined,
         stripe: '#f4f4e8',
@@ -261,8 +261,8 @@ export const kabinkaScene = {
       1.1,
       'РЕМОНТ. ИДЁТ ПОДЪЁМ',
       {
-        bg: '#f2c81e',
-        fg: '#17181a',
+        background: '#f2c81e',
+        textColor: '#17181a',
         edge: '#17181a',
       },
     );
@@ -279,8 +279,8 @@ export const kabinkaScene = {
       `\u0410\u0422\u0422\u0420\u0410\u041A\u0426\u0418\u041E\u041D
 \u043E\u0434\u0438\u043D \u043A\u0440\u0443\u0433 \u2014 100 \u20BD`,
       {
-        bg: '#e0467a',
-        fg: '#ffffff',
+        background: '#e0467a',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -315,7 +315,7 @@ export const kabinkaScene = {
     const nextBubble = createThoughtSign(stage, 'Я следующий!', 2.4);
     const againBubble = createThoughtSign(stage, 'Ещё круг!', 2);
     stage
-      .solid(() => stage.cb_ || [0, 0, 0.9])
+      .solid(() => stage.cabinSolid || [0, 0, 0.9])
       .solid(5, craneZ, 1.5)
       .solid(7.4, craneZ, 1.5);
     return {
@@ -338,13 +338,13 @@ export const kabinkaScene = {
           x: boomBaseX,
           y: boomBaseY,
           z: craneZ,
-          rz: boomAngle,
+          roll: boomAngle,
         });
         jibBone.set({
           x: boomBaseX + (dx / boomLength) * (boomLength - 3.85),
           y: boomBaseY + (dy / boomLength) * (boomLength - 3.85),
           z: craneZ,
-          rz: boomAngle,
+          roll: boomAngle,
         });
         const unusedDepth = lerp(0, craneZ, 1);
         const cableLength = tipY - (liftHeight + 3.15);
@@ -357,18 +357,18 @@ export const kabinkaScene = {
         const cabinPoint = (x, y) => [hookX + x * tiltCos - (y - 3.15) * tiltSin, hookY + (y - 3.15) * tiltCos + x * tiltSin];
         const cabinBase = cabinPoint(0, 0);
         const unusedZero = 0;
-        stage.cb_ = liftHeight < 1.8 ? [cabinBase[0], craneZ, 0.95] : [0, -60, 0.1];
+        stage.cabinSolid = liftHeight < 1.8 ? [cabinBase[0], craneZ, 0.95] : [0, -60, 0.1];
         cabinBone.set({
           x: cabinBase[0],
           y: cabinBase[1],
           z: craneZ,
-          rz: tilt,
+          roll: tilt,
         });
         hookBone.set({
           x: hookX,
           y: hookY,
           z: craneZ,
-          rz: tilt,
+          roll: tilt,
         });
         drawCable([tipX, tipY, craneZ], [hookX, hookY, craneZ]);
         const doorOpen = smoothStepPose(clock, 8.2, 8.7) * (1 - smoothStepPose(clock, 29.4, 30.2));
@@ -379,7 +379,7 @@ export const kabinkaScene = {
           y: hinge[1],
           z: craneZ + 0.62,
           a: doorAngle,
-          rz: tilt,
+          roll: tilt,
         });
         const isInside = clock < 22.6 || clock > 29.2;
         const dizziness = rampUpDown(clock, 22.6, 23, 27.6, 28.2);
@@ -394,17 +394,17 @@ export const kabinkaScene = {
               'sit',
               clock > 8.8 && clock < 16.6
                 ? {
-                    ...handPoses.WAVE,
-                    g: [-0.34 + 0.08 * waveSwing, 1.72, 0.24],
-                    f: [-0.1 - 0.3 * waveSwing, 1, 0.05],
+                    ...handPoses.waveHand,
+                    handPoint: [-0.34 + 0.08 * waveSwing, 1.72, 0.24],
+                    fingerDirection: [-0.1 - 0.3 * waveSwing, 1, 0.05],
                   }
                 : paperGrips[0],
               clock > 8.8 && clock < 16.6
                 ? {
-                    g: [0.17, 1.16, 0.32],
-                    f: [-0.4, 0.1, 0.9],
-                    n: [-0.6, 0.5, -0.2],
-                    e: [0.7, -1, -0.2],
+                    handPoint: [0.17, 1.16, 0.32],
+                    fingerDirection: [-0.4, 0.1, 0.9],
+                    palmNormal: [-0.6, 0.5, -0.2],
+                    elbowDirection: [0.7, -1, -0.2],
                   }
                 : paperGrips[1],
             ),
@@ -428,10 +428,10 @@ export const kabinkaScene = {
           occupant.at(walkX + 0.12 * Math.sin(clock * 4) * dizziness, walkZ, clock < 25.4 ? 50 : clock < 27.8 ? 10 : 200, 0).pose({
             ...(clock < 25.2 || clock > 27.8 ? makeWalkPose(clock * 1.7, 0.7) : namedPoses.relax),
             roll: clock < 26 ? 9 * Math.sin(clock * 4) : 0,
-            aL: clock > 25.8 && clock < 27.8 ? [164, 16, 0] : [14, 44 + 14 * Math.sin(clock * 4), 0],
-            aR: clock > 25.8 && clock < 27.8 ? [164, 16, 0] : [14, 44 - 14 * Math.sin(clock * 4), 0],
-            eL: 24,
-            eR: 24,
+            leftArm: clock > 25.8 && clock < 27.8 ? [164, 16, 0] : [14, 44 + 14 * Math.sin(clock * 4), 0],
+            rightArm: clock > 25.8 && clock < 27.8 ? [164, 16, 0] : [14, 44 - 14 * Math.sin(clock * 4), 0],
+            leftElbow: 24,
+            rightElbow: 24,
           });
         }
         const leftHand = occupant.hand('L');
@@ -442,17 +442,17 @@ export const kabinkaScene = {
                 x: (leftHand.x + rightHand.x) / 2,
                 y: (leftHand.y + rightHand.y) / 2 + 0.04,
                 z: (leftHand.z + rightHand.z) / 2 - 0.025,
-                rx: -6,
-                rz: tilt,
+                pitch: -6,
+                roll: tilt,
               }
             : isInside
               ? {
                   x: leftHand.x,
                   y: leftHand.y - 0.12,
                   z: leftHand.z + 0.02,
-                  rz: 14,
-                  rx: -10,
-                  s: [0.5, 1, 1],
+                  roll: 14,
+                  pitch: -10,
+                  scale: [0.5, 1, 1],
                 }
               : HIDDEN_PLACE,
         );
@@ -482,7 +482,7 @@ export const kabinkaScene = {
                   x: cabinBase[0] + Math.cos(angle) * (0.7 + 1.2 * t),
                   y: 0.1 + 0.4 * t,
                   z: craneZ + Math.sin(angle) * (0.7 + 0.9 * t),
-                  s: (0.5 + t) * (1 - smoothStepPose(t, 0.4, 1)),
+                  scale: (0.5 + t) * (1 - smoothStepPose(t, 0.4, 1)),
                 }
               : HIDDEN_PLACE,
           );
@@ -497,7 +497,7 @@ export const kabinkaScene = {
                   y: headPosition.y + 0.32,
                   z: headPosition.z + Math.sin(angle) * 0.42,
                   a: clock * 200,
-                  s: dizziness,
+                  scale: dizziness,
                 }
               : HIDDEN_PLACE,
           );
@@ -507,17 +507,17 @@ export const kabinkaScene = {
           x: -3.6,
           y: 2.9,
           z: -1.4,
-          rx: 0,
+          pitch: 0,
           a: 180 * signFlip,
         });
         const holdItGrip = {
           hip: 1,
-          g: [-0.015, 0.865, 0.175],
-          f: [0.42, -0.88, 0.05],
-          n: [0.05, 0.05, -1],
-          e: [-1, -0.3, -0.2],
+          handPoint: [-0.015, 0.865, 0.175],
+          fingerDirection: [0.42, -0.88, 0.05],
+          palmNormal: [0.05, 0.05, -1],
+          elbowDirection: [-1, -0.3, -0.2],
         };
-        const moveGrip = handPoses.mv;
+        const moveGrip = handPoses.shiftGrip;
         queue.forEach((onlooker, i) => {
           const isGawking = clock > 8 && clock < 17;
           const isCheering = rampUpDown(clock, 24.4, 24.8, 29, 29.6);
@@ -526,15 +526,15 @@ export const kabinkaScene = {
               ? {
                   ...(i % 2
                     ? {
-                        iR: handPoses.FIST,
-                        aL: [12, 16, 0],
-                        eL: 60,
+                        rightGrip: handPoses.raisedFist,
+                        leftArm: [12, 16, 0],
+                        leftElbow: 60,
                       }
                     : {
-                        aL: [166, 14, 0],
-                        aR: [166, 14, 0],
-                        eL: 10,
-                        eR: 10,
+                        leftArm: [166, 14, 0],
+                        rightArm: [166, 14, 0],
+                        leftElbow: 10,
+                        rightElbow: 10,
                       }),
                   dy: Math.abs(Math.sin(clock * 6 + i)) * 0.2,
                   free: 1,
@@ -546,41 +546,41 @@ export const kabinkaScene = {
                     ...(isGawking
                       ? [
                           {
-                            iR: {
-                              g: [-0.27, 1.86, 0.36],
-                              f: [0.05, 0.85, 0.5],
-                              n: [0.9, -0.1, 0.1],
-                              e: [-1, -0.6, 0],
+                            rightGrip: {
+                              handPoint: [-0.27, 1.86, 0.36],
+                              fingerDirection: [0.05, 0.85, 0.5],
+                              palmNormal: [0.9, -0.1, 0.1],
+                              elbowDirection: [-1, -0.6, 0],
                             },
                           },
                           {
-                            iR: handPoses.CHEEK,
-                            iL: handPoses.L(handPoses.CHEEK),
+                            rightGrip: handPoses.handOnCheek,
+                            leftGrip: handPoses.toLeftHand(handPoses.handOnCheek),
                           },
                           {
-                            iR: moveGrip(handPoses.VISOR, 0, 0.05, -0.07),
+                            rightGrip: moveGrip(handPoses.shadeEyes, 0, 0.05, -0.07),
                           },
                           {
-                            iR: handPoses.MOUTH,
-                            iL: handPoses.L(handPoses.MOUTH),
+                            rightGrip: handPoses.handAtMouth,
+                            leftGrip: handPoses.toLeftHand(handPoses.handAtMouth),
                           },
                           {
-                            iR: moveGrip(handPoses.HEAD, 0, 0.01, -0.05),
+                            rightGrip: moveGrip(handPoses.handOnHead, 0, 0.01, -0.05),
                           },
                         ][i]
                       : {}),
-                    tor: [-8 * lift, 0, 0],
+                    torso: [-8 * lift, 0, 0],
                   }
                 : {
-                    lL: [8, -6],
-                    lR: [-4, -6],
-                    kL: 20 + 16 * Math.sin(clock * 8 + i),
-                    kR: 20 - 16 * Math.sin(clock * 8 + i),
-                    tor: [10, 0, 0],
-                    iR: holdItGrip,
-                    iL: {
-                      ...handPoses.L(holdItGrip),
-                      g: [0.015, 0.895, 0.205],
+                    leftLeg: [8, -6],
+                    rightLeg: [-4, -6],
+                    leftKnee: 20 + 16 * Math.sin(clock * 8 + i),
+                    rightKnee: 20 - 16 * Math.sin(clock * 8 + i),
+                    torso: [10, 0, 0],
+                    rightGrip: holdItGrip,
+                    leftGrip: {
+                      ...handPoses.toLeftHand(holdItGrip),
+                      handPoint: [0.015, 0.895, 0.205],
                     },
                   },
           );
@@ -590,8 +590,8 @@ export const kabinkaScene = {
         signaller.pose(
           clock < 7.6
             ? composePose('belt', {
-                ...handPoses.UPR,
-                g: [-0.27 + 0.05 * Math.sin(clock * 7), 1.98, 0.1 + 0.05 * Math.cos(clock * 7)],
+                ...handPoses.raisedHand,
+                handPoint: [-0.27 + 0.05 * Math.sin(clock * 7), 1.98, 0.1 + 0.05 * Math.cos(clock * 7)],
               })
             : clock < 21
               ? composePose(
@@ -600,12 +600,12 @@ export const kabinkaScene = {
                     head: [-24, 0, 0],
                   },
                   {
-                    g: [-0.36, 1.36 + 0.26 * Math.abs(Math.sin(clock * 5)), 0.42],
-                    f: [-0.25, 0.1, 1],
-                    n: [0.1, -1, 0.1],
-                    e: [-1, -0.7, -0.1],
+                    handPoint: [-0.36, 1.36 + 0.26 * Math.abs(Math.sin(clock * 5)), 0.42],
+                    fingerDirection: [-0.25, 0.1, 1],
+                    palmNormal: [0.1, -1, 0.1],
+                    elbowDirection: [-1, -0.7, -0.1],
                   },
-                  clock < 14.2 ? handPoses.L(handPoses.HEAD) : handPoses.L(handPoses.MOUTH),
+                  clock < 14.2 ? handPoses.toLeftHand(handPoses.handOnHead) : handPoses.toLeftHand(handPoses.handAtMouth),
                 )
               : {
                   ...namedPoses.belt,

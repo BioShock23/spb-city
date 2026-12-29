@@ -3,14 +3,14 @@ import { vectorLength } from '../../shared/math/vector-length.js';
 /** превращает бордюры дорог в отрезки в плане */
 export const collectCurbSegments = (city) => {
   const segments = [];
-  for (let i = 0; i < city.R.length; i++) {
-    const road = city.R[i];
+  for (let i = 0; i < city.roads.length; i++) {
+    const road = city.roads[i];
     if (road.bord) {
       for (let k = 0; k < road.bord.length; k++) {
         const side = road.bord[k][0];
         const fromIndex = road.bord[k][1];
         const toIndex = road.bord[k][2];
-        const points = road.p;
+        const points = road.points;
         const edgePoint = (index) => {
           const prev = Math.max(0, index - 1) * 2;
           const next = Math.min(points.length / 2 - 1, index + 1) * 2;

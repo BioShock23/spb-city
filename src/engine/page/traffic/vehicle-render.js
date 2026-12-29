@@ -5,23 +5,23 @@ import { carLightDimensions } from './car-rendering.js';
 
 /** инстансы машин, автобусов, трамваев и лодок с огнями */
 export function createVehicleRenderer(context) {
-  const { P: models, pl: player } = context;
+  const { propGeometries: models, player } = context;
   const kindCount = models.kinds.length;
   const nearCapacity = 150;
   const farCapacity = 1500;
   const heroCapacity = 32;
   const heroKinds = [];
   const meshes = [
-    ...models.kinds.map((geometry) => context.dyn(geometry, nearCapacity)),
-    ...models.kindsLo.map((lowGeometry) => context.dyn(lowGeometry, farCapacity)),
+    ...models.kinds.map((geometry) => context.addInstances(geometry, nearCapacity)),
+    ...models.kindsLo.map((lowGeometry) => context.addInstances(lowGeometry, farCapacity)),
     ...Object.keys(models.hero).map((kindKey) => {
       heroKinds.push(+kindKey);
-      return context.dyn(models.kindsLo[kindKey], heroCapacity);
+      return context.addInstances(models.kindsLo[kindKey], heroCapacity);
     }),
   ];
   const heroSlotByKind = models.kinds.map((kindGeometry, kindIndex) => heroKinds.indexOf(kindIndex));
   const heroLoaded = new Uint8Array(kindCount);
-  const boxMeshIndex = context.far ? meshes.push(context.dyn(models.carFar, farCapacity)) - 1 : -1;
+  const boxMeshIndex = context.far ? meshes.push(context.addInstances(models.carFar, farCapacity)) - 1 : -1;
   const boxScales = models.kindsLo.map((lowModel, lowKind) => {
     if (
       boxMeshIndex < 0 ||
@@ -42,11 +42,11 @@ export function createVehicleRenderer(context) {
   const counts = new Int32Array(meshes.length);
   const parkedCounts = new Int32Array(meshes.length);
   const uploadFrom = new Int32Array(meshes.length);
-  const lightsMesh = context.fx;
+  const lightsMesh = context.lightsMesh;
   const lightsA = lightsMesh.geometry.attributes.iA.array;
   const instanceArrays = meshes.map((mesh) => mesh.geometry.attributes.iA.array);
   for (let lowIndex = kindCount; lowIndex < 2 * kindCount; lowIndex++) {
-    meshes[lowIndex].userData.cut = (pass, isShadow) => !(pass == 'd' && !isShadow && viewKey > 1 && player.y3 < 60);
+    meshes[lowIndex].userData.cut = (pass, isShadow) => !(pass == 'd' && !isShadow && viewKey > 1 && player.eyeHeight < 60);
   }
   let wantedHero = -1;
   let heroCooldown = 0;
@@ -155,29 +155,33 @@ export function createVehicleRenderer(context) {
     if (!(dt > 0)) {
       return;
     }
-    const speed2 = car.v || 0;
-    const acceleration = clamp((speed2 - (car.pv >= 0 ? car.pv : speed2)) / dt, -7, 5);
-    const yawRate = car.pw > -99 ? wrapAngle(car.yaw - car.pw) / dt : 0;
-    car.pv = speed2;
-    car.pw = car.yaw;
+    const speed2 = car.speed || 0;
+    const acceleration = clamp((speed2 - (car.previousSpeed >= 0 ? car.previousSpeed : speed2)) / dt, -7, 5);
+    const yawRate = car.previousYaw > -99 ? wrapAngle(car.yaw - car.previousYaw) / dt : 0;
+    car.previousSpeed = speed2;
+    car.previousYaw = car.yaw;
     const blend = 1 - Math.exp(-dt * 9);
-    car.fa = (car.fa || 0) + (acceleration - (car.fa || 0)) * blend;
-    car.fw = (car.fw || 0) + (clamp(yawRate, -1.2, 1.2) - (car.fw || 0)) * blend;
-    const springs = car.sw || (car.sw = [0, 0, 0, 0, 0, 0]);
+    car.smoothAcceleration = (car.smoothAcceleration || 0) + (acceleration - (car.smoothAcceleration || 0)) * blend;
+    car.smoothYawRate = (car.smoothYawRate || 0) + (clamp(yawRate, -1.2, 1.2) - (car.smoothYawRate || 0)) * blend;
+    const springs = car.bodySway || (car.bodySway = [0, 0, 0, 0, 0, 0]);
     const softness = car.bus ? 0.6 : 1;
-    const springTargets = [clamp(-car.fa * 0.0115, -0.045, 0.075) * softness, clamp(car.fw * speed2 * 0.0135, -0.07, 0.07) * softness, 0];
+    const springTargets = [
+      clamp(-car.smoothAcceleration * 0.0115, -0.045, 0.075) * softness,
+      clamp(car.smoothYawRate * speed2 * 0.0135, -0.07, 0.07) * softness,
+      0,
+    ];
     const roadCell = Math.floor(car.x / 2.6) * 7919 + Math.floor(car.y / 2.6);
-    if (roadCell !== car.bc) {
-      car.bc = roadCell;
+    if (roadCell !== car.roadCell) {
+      car.roadCell = roadCell;
       const noise = abs(sin(roadCell * 12.9898) * 43758.5453) % 1;
-      const onTramTrack = context.onT(car.x, car.y);
-      if (speed2 > 1.5 && (onTramTrack !== car.bt || noise < 0.05)) {
-        const jolt = Math.min(1, speed2 / 9) * (onTramTrack !== car.bt ? 0.9 : 0.7);
+      const onTramTrack = context.isOnTramTrack(car.x, car.y);
+      if (speed2 > 1.5 && (onTramTrack !== car.wasOnTramTrack || noise < 0.05)) {
+        const jolt = Math.min(1, speed2 / 9) * (onTramTrack !== car.wasOnTramTrack ? 0.9 : 0.7);
         springs[5] -= 0.42 * jolt;
         springs[1] += 0.32 * jolt * (((noise * 20) % 1) - 0.3);
         springs[3] += 0.3 * jolt * (((noise * 40) % 1) - 0.5);
       }
-      car.bt = onTramTrack;
+      car.wasOnTramTrack = onTramTrack;
     }
     const stepCount = Math.ceil(dt / 0.02);
     for (let step = 0; step < stepCount; step++) {
@@ -190,34 +194,35 @@ export function createVehicleRenderer(context) {
         springs[springAxis * 2] += springs[springAxis * 2 + 1] * stepTime;
       }
     }
-    const steerTarget = speed2 > 0.4 ? clamp(Math.atan((2.7 * car.fw) / Math.max(1.2, speed2)), -0.6, 0.6) : car.st || 0;
-    car.st = (car.st || 0) + (steerTarget - (car.st || 0)) * Math.min(1, dt * 6);
-    car.brk = acceleration < -0.9 || speed2 < 0.25 ? Math.min(0.35, (car.brk || 0) + dt * 3) : Math.max(0, (car.brk || 0) - dt);
-    if ((car.tt = (car.tt || 0) - dt) < 0) {
-      car.tt = 0.2;
+    const steerTarget = speed2 > 0.4 ? clamp(Math.atan((2.7 * car.smoothYawRate) / Math.max(1.2, speed2)), -0.6, 0.6) : car.steerAngle || 0;
+    car.steerAngle = (car.steerAngle || 0) + (steerTarget - (car.steerAngle || 0)) * Math.min(1, dt * 6);
+    car.brakeLight =
+      acceleration < -0.9 || speed2 < 0.25 ? Math.min(0.35, (car.brakeLight || 0) + dt * 3) : Math.max(0, (car.brakeLight || 0) - dt);
+    if ((car.turnSignalTimer = (car.turnSignalTimer || 0) - dt) < 0) {
+      car.turnSignalTimer = 0.2;
       let turnSide = 0;
-      if (car.cp && car.cp.con) {
-        turnSide = car.cp.turn || 0;
-      } else if (car.q && car.q.d < 38) {
-        turnSide = car.q.t || 0;
+      if (car.currentPath && car.currentPath.isConnector) {
+        turnSide = car.currentPath.turn || 0;
+      } else if (car.nextJunction && car.nextJunction.distance < 38) {
+        turnSide = car.nextJunction.turnAngle || 0;
       }
       if (!turnSide) {
-        if (car.shv > 0.25 || car.bs) {
+        if (car.shiftSpeed > 0.25 || car.busStop) {
           turnSide = -1;
-        } else if (car.shv < -0.25) {
+        } else if (car.shiftSpeed < -0.25) {
           turnSide = 1;
         }
       }
-      car.sg = turnSide > 0.45 ? 2 : turnSide < -0.45 ? 4 : 0;
+      car.turnSignal = turnSide > 0.45 ? 2 : turnSide < -0.45 ? 4 : 0;
     }
   };
   const wirePoint = [0, 0, 0, 0, 0];
   let frameTime = 0;
   const pushBus = (bus, busLights, busDistanceSq, busSway, busDt) => {
-    if (bus.tb === undefined) {
-      bus.tb = isWideRoad(bus.r) && bus.c < 0.5 ? 1 : 0;
+    if (bus.isTrolleybus === undefined) {
+      bus.isTrolleybus = isWideRoad(bus.r) && bus.colorSeed < 0.5 ? 1 : 0;
     }
-    const busKind = 14 + bus.tb;
+    const busKind = 14 + bus.isTrolleybus;
     const busHeight = (bus.z || 0) + 0.05;
     pushVehicle(
       busKind,
@@ -229,15 +234,15 @@ export function createVehicleRenderer(context) {
       1,
       1,
       context.roll(bus),
-      -(bus.st || 0),
-      (busSway ? busSway[0] : 0) - (bus.pt || 0),
+      -(bus.steerAngle || 0),
+      (busSway ? busSway[0] : 0) - (bus.pitch || 0),
       busSway ? -busSway[2] : 0,
       busLights,
       busDistanceSq,
       nearDistanceSq * 4,
     );
-    pushLights(busKind, bus.x, busHeight, bus.y, bus.yaw, 1, 1, busLights, bus.v, bus.c);
-    if (!bus.tb || busDistanceSq > 40000) {
+    pushLights(busKind, bus.x, busHeight, bus.y, bus.yaw, 1, 1, busLights, bus.speed, bus.colorSeed);
+    if (!bus.isTrolleybus || busDistanceSq > 40000) {
       return;
     }
     const sinYaw = sin(bus.yaw);
@@ -249,8 +254,8 @@ export function createVehicleRenderer(context) {
     const poleBaseHeight = busHeight + 3.42;
     const wire = overheadWireAnchor(bus.r, poleBaseX - sinYaw * 5.2, poleBaseY - cosYaw * 5.2, bus.yaw, wirePoint);
     const poles =
-      bus.pol ||
-      (bus.pol = [
+      bus.trolleyPoles ||
+      (bus.trolleyPoles = [
         [0.3, -5.2, 0.35],
         [-0.3, -5.2, 0.35],
       ]);
@@ -286,7 +291,7 @@ export function createVehicleRenderer(context) {
         1,
         pole[2],
         poleSpan,
-        bus.c % 1,
+        bus.colorSeed % 1,
         0,
         0,
         0,
@@ -295,16 +300,16 @@ export function createVehicleRenderer(context) {
         1600,
       );
       if (poleIndex == 0) {
-        if (wire && bus.v > 1) {
-          bus.sd = (bus.sd ?? 12) - bus.v * busDt;
-          if (bus.sd < 0) {
-            bus.sd = 14 + Math.random() * 46;
-            bus.sT = 0;
+        if (wire && bus.speed > 1) {
+          bus.sparkDistance = (bus.sparkDistance ?? 12) - bus.speed * busDt;
+          if (bus.sparkDistance < 0) {
+            bus.sparkDistance = 14 + Math.random() * 46;
+            bus.sparkAge = 0;
           }
         }
-        if (bus.sT < 1) {
-          bus.sT += busDt * 2.1;
-          pushSpark(tipX, poleBaseHeight + pole[2], tipY, bus.sT, bus.id || 1);
+        if (bus.sparkAge < 1) {
+          bus.sparkAge += busDt * 2.1;
+          pushSpark(tipX, poleBaseHeight + pole[2], tipY, bus.sparkAge, bus.id || 1);
         }
       }
     }
@@ -331,23 +336,25 @@ export function createVehicleRenderer(context) {
   };
   const pushTrams = (trams, riddenTram, tramDt) => {
     for (const tram of trams) {
-      if (!tram.sec) {
+      if (!tram.sections) {
         continue;
       }
-      tram.gr ??= tram.x > 5300 && tram.y > -2600 && tram.y < 4600 && tram.c < 0.6;
-      const tramSpeed = tram.v || 0;
+      tram.isChizhik ??= tram.x > 5300 && tram.y > -2600 && tram.y < 4600 && tram.colorSeed < 0.6;
+      const tramSpeed = tram.speed || 0;
       if (tramDt > 0) {
-        tram.ac = (tram.ac || 0) + ((tramSpeed - (tram.pv ?? tramSpeed)) / tramDt - (tram.ac || 0)) * Math.min(1, tramDt * 6);
-        tram.pv = tramSpeed;
+        tram.acceleration =
+          (tram.acceleration || 0) +
+          ((tramSpeed - (tram.previousSpeed ?? tramSpeed)) / tramDt - (tram.acceleration || 0)) * Math.min(1, tramDt * 6);
+        tram.previousSpeed = tramSpeed;
       }
-      const tramLights = 10 + (tram.ac < -0.4 || tramSpeed < 0.2 ? 1 : 0);
+      const tramLights = 10 + (tram.acceleration < -0.4 || tramSpeed < 0.2 ? 1 : 0);
       for (let section = 0; section < 2; section++) {
-        const [sectionX, sectionY, sectionYaw] = tram.sec[section];
+        const [sectionX, sectionY, sectionYaw] = tram.sections[section];
         const dx = sectionX - player.x;
         const dy = sectionY - player.y;
         const tramDistanceSq = dx * dx + dy * dy + altitudePenaltySq;
         const sectionKind = 16 + section;
-        const rocking = sin(tram.s * 0.9 + section * 2) * 0.006 * Math.min(1, tramSpeed / 5);
+        const rocking = sin(tram.pathDistance * 0.9 + section * 2) * 0.006 * Math.min(1, tramSpeed / 5);
         if (!(section == 0 && tram === riddenTram)) {
           pushVehicle(
             sectionKind,
@@ -355,30 +362,36 @@ export function createVehicleRenderer(context) {
             tram.z + 0.06,
             sectionY,
             sectionYaw,
-            tram.gr ? 1.002 : 1,
+            tram.isChizhik ? 1.002 : 1,
             1,
             1,
-            tram.c,
+            tram.colorSeed,
             0,
-            clamp(-(tram.ac || 0) * 0.004, -0.01, 0.015),
+            clamp(-(tram.acceleration || 0) * 0.004, -0.01, 0.015),
             rocking,
             tramLights,
             tramDistanceSq,
             nearDistanceSq * 4,
           );
         }
-        pushLights(sectionKind, sectionX, tram.z + 0.06, sectionY, sectionYaw, 1, 1, tramLights, tramSpeed, tram.c);
+        pushLights(sectionKind, sectionX, tram.z + 0.06, sectionY, sectionYaw, 1, 1, tramLights, tramSpeed, tram.colorSeed);
         if (section == 0 && tramDistanceSq < 60000) {
           if (tramSpeed > 1) {
-            tram.sd = (tram.sd ?? 20) - tramSpeed * tramDt;
-            if (tram.sd < 0) {
-              tram.sd = 25 + Math.random() * 70;
-              tram.sT = 0;
+            tram.stopSideDistance = (tram.stopSideDistance ?? 20) - tramSpeed * tramDt;
+            if (tram.stopSideDistance < 0) {
+              tram.stopSideDistance = 25 + Math.random() * 70;
+              tram.sparkAge = 0;
             }
           }
-          if (tram.sT < 1) {
-            tram.sT += tramDt * 2.1;
-            pushSpark(sectionX - sin(sectionYaw) * 0.2, tram.z + 5.68, sectionY - cos(sectionYaw) * 0.2, tram.sT, tram.c * 50 + 1);
+          if (tram.sparkAge < 1) {
+            tram.sparkAge += tramDt * 2.1;
+            pushSpark(
+              sectionX - sin(sectionYaw) * 0.2,
+              tram.z + 5.68,
+              sectionY - cos(sectionYaw) * 0.2,
+              tram.sparkAge,
+              tram.colorSeed * 50 + 1,
+            );
           }
         }
       }
@@ -386,38 +399,38 @@ export function createVehicleRenderer(context) {
   };
   const pushBoats = (boats, waterLevel, isIcySeason, isMoored) => {
     for (const boat of boats) {
-      const boatSpec = shipSpecs[boat.k];
+      const boatSpec = shipSpecs[boat.kind];
       const dx = boat.x - player.x;
       const dy = boat.y - player.y;
       const boatDistanceSq = dx * dx + dy * dy + altitudePenaltySq;
-      if (boatDistanceSq > 4000000 || (isMoored && isIcySeason && boat.k % 5 == 0) || (boat.k == 7 && boatDistanceSq > 400000)) {
+      if (boatDistanceSq > 4000000 || (isMoored && isIcySeason && boat.kind % 5 == 0) || (boat.kind == 7 && boatDistanceSq > 400000)) {
         continue;
       }
-      const sinHeading = sin(boat.h);
-      const cosHeading = cos(boat.h);
-      const probeLength = Math.min(boatSpec.L * 0.35, 9);
+      const sinHeading = sin(boat.heading);
+      const cosHeading = cos(boat.heading);
+      const probeLength = Math.min(boatSpec.hullLength * 0.35, 9);
       const bowWave = waveHeight(boat.x + sinHeading * probeLength, boat.y + cosHeading * probeLength);
       const sternWave = waveHeight(boat.x - sinHeading * probeLength, boat.y - cosHeading * probeLength);
       const rightWave = waveHeight(boat.x + cosHeading * boatSpec.w, boat.y - sinHeading * boatSpec.w);
       const leftWave = waveHeight(boat.x - cosHeading * boatSpec.w, boat.y + sinHeading * boatSpec.w);
-      const hullDip = boat.k == 2 ? 1 - clamp((boat.v || 0) / 11, 0, 1) : 0;
-      if (boat.k == 7 && boatDistanceSq < 40000) {
-        boat.ro = (boat.ro || 0) + frameTime * (0.9 + (boat.v || 0) * 0.9);
-        const oarSwing = 0.62 * cos(boat.ro);
-        const oarTilt = 0.1 + 0.13 * sin(boat.ro);
+      const hullDip = boat.kind == 2 ? 1 - clamp((boat.speed || 0) / 11, 0, 1) : 0;
+      if (boat.kind == 7 && boatDistanceSq < 40000) {
+        boat.oarPhase = (boat.oarPhase || 0) + frameTime * (0.9 + (boat.speed || 0) * 0.9);
+        const oarSwing = 0.62 * cos(boat.oarPhase);
+        const oarTilt = 0.1 + 0.13 * sin(boat.oarPhase);
         const oarHeight = waterLevel + 0.04 + (bowWave + sternWave + rightWave + leftWave) * 0.16 + 0.62;
         for (const oarAlong of [0.72, -0.43]) {
           for (const oarSide of [1, -1]) {
             pushVehicle(
-              rowboatKinds.k + 1,
+              rowboatKinds.firstKind + 1,
               boat.x + sinHeading * oarAlong + cosHeading * oarSide * 0.84,
               oarHeight,
               boat.y + cosHeading * oarAlong - sinHeading * oarSide * 0.84,
-              boat.h + (oarSide > 0 ? 0 : Math.PI) + oarSide * oarSwing,
+              boat.heading + (oarSide > 0 ? 0 : Math.PI) + oarSide * oarSwing,
               1,
               1,
               1,
-              boat.c,
+              boat.colorSeed,
               0,
               0,
               oarTilt,
@@ -429,18 +442,18 @@ export function createVehicleRenderer(context) {
         }
       }
       pushVehicle(
-        boat.k == 7 ? rowboatKinds.k : FIRST_SHIP_KIND + boat.k + (isMoored && boat.k == 5 ? 1 : 0),
+        boat.kind == 7 ? rowboatKinds.firstKind : FIRST_SHIP_KIND + boat.kind + (isMoored && boat.kind == 5 ? 1 : 0),
         boat.x,
         waterLevel + 0.04 + (bowWave + sternWave + rightWave + leftWave) * 0.16 - hullDip * 1.05,
         boat.y,
-        boat.h,
+        boat.heading,
         1,
         1,
         1,
-        boat.c,
+        boat.colorSeed,
         0,
-        (-(bowWave - sternWave) / probeLength) * 0.3 - (boat.k == 2 ? (1 - hullDip) * 0.012 : 0),
-        ((leftWave - rightWave) / boatSpec.w) * 0.16 - (boat.rl || 0),
+        (-(bowWave - sternWave) / probeLength) * 0.3 - (boat.kind == 2 ? (1 - hullDip) * 0.012 : 0),
+        ((leftWave - rightWave) / boatSpec.w) * 0.16 - (boat.roll || 0),
         isMoored && isIcySeason ? 18 : 10,
         boatDistanceSq,
         nearDistanceSq * 7,
@@ -451,7 +464,7 @@ export function createVehicleRenderer(context) {
   let altitudePenaltySq = 0;
   let boxDistanceSq = 14400;
   let isWeak = false;
-  const lightFlags = (signalCar) => 2 + (signalCar.brk > 0.08 ? 1 : 0) + (signalCar.sg || 0) + 8;
+  const lightFlags = (signalCar) => 2 + (signalCar.brakeLight > 0.08 ? 1 : 0) + (signalCar.turnSignal || 0) + 8;
   function drawVehicles(
     deltaTime,
     drivingCars,
@@ -487,9 +500,9 @@ export function createVehicleRenderer(context) {
       parkedStamp = -1;
     }
     wantedHero = -1;
-    const altitudeSq = (altitudePenaltySq = Math.max(0, player.y3 - 6) ** 2);
+    const altitudeSq = (altitudePenaltySq = Math.max(0, player.eyeHeight - 6) ** 2);
     const isWinter = context.winter() > 0.5;
-    const altitude = player.y3;
+    const altitude = player.eyeHeight;
     if (
       hypot(player.x - anchorX, player.y - anchorY) > (altitude > 60 ? 14 : 3.5) ||
       abs(wrapAngle(player.yaw - anchorYaw)) > 0.16 ||
@@ -569,19 +582,19 @@ export function createVehicleRenderer(context) {
       const toY = carY - player.y;
       const carDistanceSq = toX * toX + toY * toY + altitudeSq;
       const carLights = isDriving ? lightFlags(vehicle) : vehicle.lit ? vehicle.lit + 9 : 0;
-      const sway = vehicle.sw;
+      const sway = vehicle.bodySway;
       if (vehicle.bus) {
         pushBus(vehicle, carLights, carDistanceSq, sway, frameTime);
         return;
       }
-      if (vehicle.k === undefined) {
-        vehicle.k = context.kind(vehicle.c);
+      if (vehicle.kind === undefined) {
+        vehicle.kind = context.kind(vehicle.colorSeed);
       }
-      const carScale = (0.97 + ((vehicle.c * 61.7) % 1) * 0.06) * (vehicle.big || 1);
+      const carScale = (0.97 + ((vehicle.colorSeed * 61.7) % 1) * 0.06) * (vehicle.big || 1);
       const carHeight = (vehicle.z || 0) + 0.05;
-      if (!vehicle.nob) {
+      if (!vehicle.isBodyHidden) {
         pushVehicle(
-          vehicle.k,
+          vehicle.kind,
           carX,
           carHeight + (sway ? clamp(sway[4], -0.05, 0.04) : 0),
           carY,
@@ -590,8 +603,8 @@ export function createVehicleRenderer(context) {
           carScale,
           carScale * (vehicle.long || 1),
           context.roll(vehicle),
-          isDriving ? -(vehicle.st || 0) : 0,
-          (sway ? sway[0] : 0) - (vehicle.pt || 0),
+          isDriving ? -(vehicle.steerAngle || 0) : 0,
+          (sway ? sway[0] : 0) - (vehicle.pitch || 0),
           sway ? -sway[2] : 0,
           isDriving || vehicle.lit ? carLights : isWinter ? 18 : 0,
           carDistanceSq,
@@ -599,7 +612,7 @@ export function createVehicleRenderer(context) {
         );
       }
       pushLights(
-        vehicle.k,
+        vehicle.kind,
         carX,
         carHeight,
         carY,
@@ -607,8 +620,8 @@ export function createVehicleRenderer(context) {
         carScale * (vehicle.wide || 1),
         carScale * (vehicle.long || 1),
         carLights,
-        vehicle.v || 0,
-        vehicle.c,
+        vehicle.speed || 0,
+        vehicle.colorSeed,
       );
     };
     frameTime = deltaTime;
@@ -632,7 +645,7 @@ export function createVehicleRenderer(context) {
       const meshGeometry = instancedMesh.geometry;
       meshGeometry.instanceCount = counts[meshSlot];
       instancedMesh.userData.on = counts[meshSlot] > 0;
-      instancedMesh.userData.O.value.set(originX, 0, -originY);
+      instancedMesh.userData.originUniform.value.set(originX, 0, -originY);
       if (counts[meshSlot]) {
         markUpload(meshGeometry, uploadFrom[meshSlot], counts[meshSlot]);
       }
@@ -644,8 +657,8 @@ export function createVehicleRenderer(context) {
   }
   return {
     draw: drawVehicles,
-    M: meshes,
-    fx(fxStrength) {
+    meshes,
+    setLightsStrength(fxStrength) {
       lightsMesh.material.uniforms.uFx.value = fxStrength;
     },
     fxOff() {

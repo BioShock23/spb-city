@@ -25,8 +25,8 @@ export const addHouseFacade = (stage, wallZ, width, height, wallColor, windows, 
         painter.box(windowX, windowY + 0.1 + windowHeight * 0.62, 0.115, windowWidth, 0.05, 0.03, trimColor);
         painter.box(windowX, windowY - 0.06, 0.14, windowWidth + 0.36, 0.08, 0.2, trimColor);
       }
-      if (options.f) {
-        options.f(painter);
+      if (options.paint) {
+        options.paint(painter);
       }
     },
   );
@@ -55,7 +55,7 @@ export const createWindowNeighbor = (stage, variant) => {
       }
       painter.box(0, 0.1, 0.14, 0.09, 0.05, 0.02, linearColor('#5a1a1a'));
       if (variant % 4 == 0) {
-        painter.cyl(
+        painter.cylinder(
           0,
           0.3,
           -0.03,

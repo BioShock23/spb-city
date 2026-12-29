@@ -17,12 +17,12 @@ import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar
 
 export const cvetokScene = {
   id: 'cvetok',
-  t: 'Цветёт раз в год',
+  title: 'Цветёт раз в год',
   words: ['ботанический сад', 'цветок', 'очередь', 'кот', 'оранжерея', 'аптекарский остров'],
   x: 303,
   y: 3496.5,
   yaw: 214,
-  cam: [0, 9, 0, -1, 5],
+  cameraView: [0, 9, 0, -1, 5],
   clear: 7,
   note: 'Ботанический сад. Ради «Царицы ночи» здесь правда стоят в очереди: она цветёт одну ночь.',
   build(scene) {
@@ -34,7 +34,7 @@ export const cvetokScene = {
         z: -1.6,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -49,7 +49,7 @@ export const cvetokScene = {
           linearColor('#a8583a'),
           18,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.5,
           0,
@@ -152,8 +152,8 @@ export const cvetokScene = {
       `\u0426\u0412\u0415\u0422\u0401\u0422
 \u0420\u0410\u0417 \u0412 \u0413\u041E\u0414`,
       {
-        bg: '#f4f2ea',
-        fg: '#1f5a2a',
+        background: '#f4f2ea',
+        textColor: '#1f5a2a',
         edge: '#1f5a2a',
       },
     );
@@ -176,7 +176,7 @@ export const cvetokScene = {
       (painter) => {
         for (let i = 0; i < 5; i++) {
           const x = -2.6 + i * 1.3;
-          painter.cyl(
+          painter.cylinder(
             x,
             0,
             0,
@@ -213,7 +213,7 @@ export const cvetokScene = {
         x: -2.7 + i * 0.92,
         z: 1.25 + (i % 2) * 0.55,
         a: 180,
-        f: i % 2,
+        isFemale: i % 2,
         long: i % 3 == 1,
         top: color,
         coat: i % 4 == 3 ? 1 : 0,
@@ -221,7 +221,7 @@ export const cvetokScene = {
         hair: ['#3a2414', '#d8a83a', '#1c1412', '#8a5a2a'][i % 4],
         hat: i == 5 ? 'cap' : undefined,
         hatc: '#33363c',
-        h: 1.62 + hashNoise(i) * 0.24,
+        height: 1.62 + hashNoise(i) * 0.24,
         fat: i == 4 ? 0.6 : 0,
       }),
     );
@@ -229,8 +229,8 @@ export const cvetokScene = {
       x: -2.7,
       z: -1.5,
       a: 20,
-      f: 1,
-      h: 1.6,
+      isFemale: 1,
+      height: 1.6,
       top: '#3f7a5a',
       coat: 1,
       skirt: 1,
@@ -244,7 +244,7 @@ export const cvetokScene = {
         x: -9,
         z: 3.2,
         a: 90,
-        s: 1.15,
+        scale: 1.15,
         stand: 1,
       },
       '#d07a2c',
@@ -255,7 +255,7 @@ export const cvetokScene = {
     const catLegs = [0, 1].map(() =>
       addSceneProp(scene, (painter) => {
         for (const side of [-0.075, 0.075]) {
-          painter.cyl(
+          painter.cylinder(
             side,
             -0.2,
             0,
@@ -292,15 +292,15 @@ export const cvetokScene = {
             y: flowerY - 0.12 * wilt,
             z: flowerZ + Math.cos(angle * DEGREE) * 0.1,
             a: -angle,
-            rx: openAngle,
-            s: [pulse * lerp(0.8, 1.12, bloom), pulse * (1 - 0.24 * wilt), pulse],
+            pitch: openAngle,
+            scale: [pulse * lerp(0.8, 1.12, bloom), pulse * (1 - 0.24 * wilt), pulse],
           });
         });
         flowerHeart.set({
           x: flowerX,
           y: flowerY,
           z: flowerZ,
-          s: 0.35 + 0.75 * bloom,
+          scale: 0.35 + 0.75 * bloom,
         });
         pollen.forEach((mote, i) => {
           const progress = fract(time * 0.3 + hashNoise(i));
@@ -311,7 +311,7 @@ export const cvetokScene = {
                   x: Math.cos(angle) * (0.4 + progress * 2.6),
                   y: 3.2 + progress * 1.9 + 0.2 * Math.sin(time * 3 + i),
                   z: -1.5 + Math.sin(angle) * (0.4 + progress * 2.2),
-                  s: bloom * (1 - progress) * 1.5 + 0.01,
+                  scale: bloom * (1 - progress) * 1.5 + 0.01,
                 }
               : HIDDEN_PLACE,
           );
@@ -349,8 +349,8 @@ export const cvetokScene = {
                   y: 0.24,
                   z: catZ + (isCatRunning ? 0 : 0.4 * (i ? 0.4 : -0.4)),
                   a: -90,
-                  rx: isCatRunning ? 26 * Math.sin(time * 12 + i * 3.1) : 0,
-                  s: 1.15,
+                  pitch: isCatRunning ? 26 * Math.sin(time * 12 + i * 3.1) : 0,
+                  scale: 1.15,
                 },
           ),
         );
@@ -364,18 +364,22 @@ export const cvetokScene = {
             distraction > 0.5
               ? {
                   ...cameraPose(-0.16),
-                  tor: [16, 0, 0],
+                  torso: [16, 0, 0],
                   head: [16, 0, 0],
-                  kL: 12,
-                  kR: 12,
+                  leftKnee: 12,
+                  rightKnee: 12,
                 }
               : time > 19 && time < 25
-                ? composePose('phone', 0, handPoses.L(handPoses.SHRUG), {
+                ? composePose('phone', 0, handPoses.toLeftHand(handPoses.shrugHand), {
                     head: [0, 0, 10],
                   })
                 : {
                     ...(i % 3 == 1
-                      ? composePose('relax', handPoses.mv(handPoses.CAM, -0.06, 0.06, 0.02), handPoses.L(handPoses.POK))
+                      ? composePose(
+                          'relax',
+                          handPoses.shiftGrip(handPoses.cameraGripRight, -0.06, 0.06, 0.02),
+                          handPoses.toLeftHand(handPoses.pocketGrip),
+                        )
                       : cameraPose(0.05)),
                     head: [-14, 0, 0],
                   },
@@ -383,10 +387,14 @@ export const cvetokScene = {
         });
         gardener.at(-2.7, -1.4, time > 18 && time < 24 ? 25 : 60).pose(
           time < 5.4
-            ? composePose('relax', handPoses.SHOW)
+            ? composePose('relax', handPoses.showHand)
             : time < 18
               ? {
-                  ...composePose('relax', handPoses.mv(handPoses.WAVE, 0.06 * Math.sin(time * 8), 0.05, 0), handPoses.L(handPoses.HEART)),
+                  ...composePose(
+                    'relax',
+                    handPoses.shiftGrip(handPoses.waveHand, 0.06 * Math.sin(time * 8), 0.05, 0),
+                    handPoses.toLeftHand(handPoses.handOnHeart),
+                  ),
                   head: [0, -20, 0],
                 }
               : shrugPose,

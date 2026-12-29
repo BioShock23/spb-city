@@ -7,27 +7,27 @@ export const createPanic = ({ now, crowd, fallen, running, dodging }) => {
   const calm = (man) => {
     const before = running.get(man);
     if (!before) return;
-    man.v0 = before.speed;
-    if (man.pk && before.walk) man.pk.wk = before.walk;
+    man.walkSpeed = before.speed;
+    if (man.appearance && before.walk) man.appearance.walkClip = before.walk;
     running.delete(man);
   };
 
   const turnAway = (man, away) => {
-    if (man.tx !== undefined) {
+    if (man.targetX !== undefined) {
       const far = STROLL_FAR / (Math.hypot(...away) || 1);
-      Object.assign(man, { tx: man.x + away[0] * far, ty_: man.y + away[1] * far, no: 0 });
+      Object.assign(man, { targetX: man.x + away[0] * far, targetY: man.y + away[1] * far, no: 0 });
     } else if (Math.sin(man.yaw || 0) * away[0] + Math.cos(man.yaw || 0) * away[1] < 0) man.dir *= -1;
   };
 
   const run = (man, from) => {
-    if (man.sit || !(man.r || man.tx !== undefined) || man.ld || fallen.has(man)) return;
-    if (!running.has(man)) running.set(man, { speed: man.v0, walk: dodging.get(man)?.walk ?? man.pk?.wk });
+    if (man.sit || !(man.r || man.targetX !== undefined) || man.leader || fallen.has(man)) return;
+    if (!running.has(man)) running.set(man, { speed: man.walkSpeed, walk: dodging.get(man)?.walk ?? man.appearance?.walkClip });
     running.get(man).until = now() + PANIC_TIME * (0.7 + Math.random() * 0.6);
     turnAway(man, [man.x - from[0], man.y + from[2]]);
-    man.act = { c: 'fear', e: now() + 0.3 + Math.random() * 0.6 };
-    man.wt = 0;
-    if (man.pk && !man.pk.busy) man.pk.wk = 'run';
-    man.v0 = RUN_SPEED * (0.8 + Math.random() * 0.4);
+    man.act = { clip: 'fear', endsAt: now() + 0.3 + Math.random() * 0.6 };
+    man.waitTime = 0;
+    if (man.appearance && !man.appearance.busy) man.appearance.walkClip = 'run';
+    man.walkSpeed = RUN_SPEED * (0.8 + Math.random() * 0.4);
   };
 
   return {

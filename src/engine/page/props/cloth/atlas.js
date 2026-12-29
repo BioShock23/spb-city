@@ -2,9 +2,9 @@ import { CanvasTexture, LinearMipmapLinearFilter } from 'three';
 
 /** где в атласе лежит каждый рисунок: x, y, ширина, высота */
 export const clothAtlasRects = {
-  b0: [0, 136, 1024, 112],
-  b1: [0, 252, 1024, 112],
-  b2: [0, 368, 1024, 112],
+  newYearBanner: [0, 136, 1024, 112],
+  whiteNightsBanner: [0, 252, 1024, 112],
+  windBanner: [0, 368, 1024, 112],
   shirt: [400, 0, 128, 128],
   jeans: [532, 0, 96, 128],
   sheet: [632, 0, 128, 128],
@@ -34,11 +34,11 @@ export const paintClothAtlas = function* () {
     context.textBaseline = 'middle';
     context.fillText(text, x + w / 2, y + h / 2 + 4, w - 60);
   };
-  drawBanner('b0', 'С НОВЫМ ГОДОМ, ПЕТЕРБУРГ!', '#1f5a4a', '#fff4dc');
+  drawBanner('newYearBanner', 'С НОВЫМ ГОДОМ, ПЕТЕРБУРГ!', '#1f5a4a', '#fff4dc');
   yield;
-  drawBanner('b1', 'БЕЛЫЕ НОЧИ — СПАТЬ НЕКОГДА', '#24508f', '#ffffff');
+  drawBanner('whiteNightsBanner', 'БЕЛЫЕ НОЧИ — СПАТЬ НЕКОГДА', '#24508f', '#ffffff');
   yield;
-  drawBanner('b2', 'ВЕТЕР СЕГОДНЯ БЕСПЛАТНО', '#e8b23a', '#23201c');
+  drawBanner('windBanner', 'ВЕТЕР СЕГОДНЯ БЕСПЛАТНО', '#e8b23a', '#23201c');
   yield;
   context.lineWidth = 1;
   context.fillStyle = '#e9e4da';

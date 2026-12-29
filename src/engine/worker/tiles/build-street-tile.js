@@ -50,10 +50,10 @@ export function buildStreetTile(tile) {
   const transfers = [];
   const ground = new TileMeshBuilder();
   const decals = new TileMeshBuilder();
-  const roads = (workerCityState.roadsByTileWorkerCity.get(tile) || []).filter((road) => road.c < 6);
+  const roads = (workerCityState.roadsByTileWorkerCity.get(tile) || []).filter((road) => road.roadClass < 6);
   const groundMask = paintGroundMask(tile, 1024, true, originX, originY);
-  const ponds = workerCityState.workerCity.W.get(tile) || [];
-  const pondPaths = ponds.map((pond) => toClipperPath(pond.p, originX, originY));
+  const ponds = workerCityState.workerCity.waterByTile.get(tile) || [];
+  const pondPaths = ponds.map((pond) => toClipperPath(pond.outline, originX, originY));
   const tileUnits = TILE_SIZE * clipperScale;
   const tramLines = liftLinesOntoBridges(tile, roads);
   const roadPolygons = outlineRoads({ tramLines, originX, originY, roads });
@@ -78,25 +78,25 @@ export function buildStreetTile(tile) {
   parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLandmark, originX, originY, cars });
   fillYards({ tile, originX, originY, isAtEntrance, ponds, cars, isInPark, isNearLandmark, decals, solids, propKit });
   const instances = {
-    kb: [],
-    kg: [],
+    panelBalcony: [],
+    glazedBalcony: [],
     porch: [],
-    bal: [],
-    sig: [],
+    ironBalcony: [],
+    trafficLight: [],
     stop: [],
     metro: [],
     stat: [],
     bust: [],
     bench: [],
-    xsg: [],
+    crossingSign: [],
     play: [],
     swing: [],
     mdoor: [],
-    mst: [],
+    metroStairs: [],
   };
   const segments = roadSegmentsAt(tile);
-  const buildings = workerCityState.workerCity.B;
-  const first = buildings.t0[tile];
+  const buildings = workerCityState.workerCity.buildings;
+  const first = buildings.firstInTile[tile];
   const isInTile = (x, y) => x >= originX && x < originX + TILE_SIZE && y >= originY && y < originY + TILE_SIZE;
   const addInstance = (kind, x, y, height, angle, ...extra) =>
     (height < 0.6 && isOnBridgeApproach(x, y, 0.5)) || instances[kind].push(x - originX, height, -(y - originY), angle, ...extra);
@@ -111,7 +111,7 @@ export function buildStreetTile(tile) {
   removePorchesUnderRoads({ tile, instances, originX, originY });
   const isOnRoad = (x, y) => {
     const near = findNearestRoad(x, y, 30);
-    return !!near && near.d < near.r.w / 2 + 0.3;
+    return !!near && near.distance < near.r.w / 2 + 0.3;
   };
   placeMappedObjects({ tile, isInTile, findNearestRoad, addInstance, buildings, instances, isOnRoad, originX, originY });
   const isOnRoadway = createRoadwayTest(roads);
@@ -151,24 +151,24 @@ export function buildStreetTile(tile) {
   const solidData = solids.out(transfers);
   return [
     {
-      t: tile,
+      tileIndex: tile,
       kind: 1,
-      sol: solidData ? collectObstacleCells(solidData, transfers) : null,
+      solidCells: solidData ? collectObstacleCells(solidData, transfers) : null,
       loose: looseArray,
-      yd: new Float32Array(yardData),
+      yardPaths: new Float32Array(yardData),
       seat: new Float32Array(propKit.seats || []),
-      vas: new Float32Array(propKit.vas || []),
-      ox: originX,
-      oy: originY,
+      vases: new Float32Array(propKit.vases || []),
+      originX,
+      originY,
       ground: ground.out(transfers),
       prop: solidData,
       snow: snowMesh.out(transfers),
-      dec: decals.out(transfers),
-      img: maskImage,
-      gr: grassBits,
+      decals: decals.out(transfers),
+      groundImage: maskImage,
+      grassMask: grassBits,
       park: carArray,
       inst: instanceArrays,
-      pr: instanceArrays.stat || instanceArrays.bust ? getStatuePrototypes(MeshBuilder) : 0,
+      statueGeometries: instanceArrays.stat || instanceArrays.bust ? getStatuePrototypes(MeshBuilder) : 0,
       ...furniture,
     },
     transfers,

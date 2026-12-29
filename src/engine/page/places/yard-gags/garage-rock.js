@@ -28,7 +28,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 /** сценка «Гаражный рок с бабушкой»: соседка стала гитаристкой */
 export const garageRockGag = {
   id: 'garrok',
-  t: 'Гаражный рок с бабушкой',
+  title: 'Гаражный рок с бабушкой',
   words: 'гараж рок концерт группа бабушка гитара барабаны',
   x: -3444,
   y: -7666,
@@ -36,7 +36,7 @@ export const garageRockGag = {
   clear: 10,
   near: 50,
   r: 32,
-  cam: [0, 7.4, 0, -1, 4],
+  cameraView: [0, 7.4, 0, -1, 4],
   note: 'Пришла просить, чтобы потише. Осталась на второе отделение',
   build(stage) {
     const brick = linearColor('#8a4a34');
@@ -90,7 +90,7 @@ export const garageRockGag = {
           }
         }
         for (let i = 0; i < 3; i++) {
-          painter.cyl(
+          painter.cylinder(
             -2.05,
             0.03 + i * 0.22,
             0.9,
@@ -116,7 +116,7 @@ export const garageRockGag = {
       },
       4.7,
       0.5,
-      stage.tex(700, 76, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(700, 76, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#c4291f';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#ffe9b0';
@@ -138,7 +138,7 @@ export const garageRockGag = {
         const drumRed = linearColor('#c4291f', 0.14);
         const drumSkin = linearColor('#e8e4d8');
         const paintDrum = (x, y, z, radius, drumHeight) => {
-          painter.cyl(
+          painter.cylinder(
             x,
             y,
             z,
@@ -179,7 +179,7 @@ export const garageRockGag = {
         paintDrum(-0.3, 0.92, 0.25, 0.17, 0.16);
         paintDrum(0.72, 0.05, 0.1, 0.27, 0.5);
         for (const side of [-1, 1]) {
-          painter.cyl(
+          painter.cylinder(
             side * 0.95,
             0,
             0.35,
@@ -190,7 +190,7 @@ export const garageRockGag = {
             metalGrey,
             5,
           );
-          painter.cyl(
+          painter.cylinder(
             side * 0.95,
             1.25,
             0.35,
@@ -237,20 +237,20 @@ export const garageRockGag = {
       sleeve: 0,
       pants: '#23262e',
       hair: '#c98f3a',
-      f: 0,
-      h: 1.8,
+      isFemale: 0,
+      height: 1.8,
       solid: false,
     });
     const guitarist = stage.man({
       top: '#17181b',
       pants: '#2b3a55',
       long: 1,
-      f: 0,
+      isFemale: 0,
       hair: '#23262e',
       beard: 1,
-      gL: 1,
-      gR: 1,
-      h: 1.84,
+      leftHandPose: 1,
+      rightHandPose: 1,
+      height: 1.84,
       solid: false,
     });
     const bassist = stage.man({
@@ -259,16 +259,16 @@ export const garageRockGag = {
       hat: 'beanie',
       hatc: '#c4392a',
       hair: '#7a4a22',
-      gL: 1,
-      gR: 1,
-      h: 1.76,
+      leftHandPose: 1,
+      rightHandPose: 1,
+      height: 1.76,
       solid: false,
     });
     const granny = stage.man({
-      gL: 1,
-      gR: 1,
-      f: 1,
-      h: 1.56,
+      leftHandPose: 1,
+      rightHandPose: 1,
+      isFemale: 1,
+      height: 1.56,
       top: '#d8a0b0',
       coat: 2,
       belt: '#f4f2ea',
@@ -301,7 +301,7 @@ export const garageRockGag = {
     const blueGuitar = createPropBone(stage, makeGuitarPainter('#28b0c8'));
     const whiteGuitar = createPropBone(stage, makeGuitarPainter('#e8e4d8'));
     const rollingPin = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.12,
         0,
@@ -319,7 +319,7 @@ export const garageRockGag = {
     });
     const drumsticks = [0, 1].map(() =>
       createPropBone(stage, (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.05,
           0,
@@ -357,7 +357,7 @@ export const garageRockGag = {
       }),
     );
     const noteTextures = ['♪', '♫'].map((glyph) =>
-      stage.tex(90, 90, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(90, 90, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#fff';
         ctx.font = '900 84px Arial,sans-serif';
         ctx.textAlign = 'center';
@@ -432,14 +432,14 @@ export const garageRockGag = {
         fireCue(clock, 'z', 13, () => withNearbyAudio(stage, (sound) => sound.boom(3)));
         drummer.at(0, garageZ - 1.15, 0, 0).pose({
           ...namedPoses.sit,
-          lL: [70, 14],
-          lR: [70, 14],
-          aL: [52 + (isPlaying ? 26 * Math.sin(elapsed * Math.PI * 4) : 0), 12, 0],
-          aR: [52 - (isPlaying ? 26 * Math.sin(elapsed * Math.PI * 4) : 0), 12, 0],
-          eL: 44,
-          eR: 44,
+          leftLeg: [70, 14],
+          rightLeg: [70, 14],
+          leftArm: [52 + (isPlaying ? 26 * Math.sin(elapsed * Math.PI * 4) : 0), 12, 0],
+          rightArm: [52 - (isPlaying ? 26 * Math.sin(elapsed * Math.PI * 4) : 0), 12, 0],
+          leftElbow: 44,
+          rightElbow: 44,
           head: [isPlaying ? 18 * beat : -4, isPlaying ? 10 * sway : 0, 0],
-          tor: [10, 0, 0],
+          torso: [10, 0, 0],
         });
         for (const [handIndex, hand] of [
           ['L', 0],
@@ -459,19 +459,19 @@ export const garageRockGag = {
             isPlaying
               ? {
                   ...relaxPose,
-                  lL: [18, 12],
-                  lR: [-10, 12],
-                  kL: 14 + 14 * beat,
-                  kR: 10 + 10 * beat,
-                  tor: [16 + 22 * beat, 0, 0],
+                  leftLeg: [18, 12],
+                  rightLeg: [-10, 12],
+                  leftKnee: 14 + 14 * beat,
+                  rightKnee: 10 + 10 * beat,
+                  torso: [16 + 22 * beat, 0, 0],
                   head: [10 + 34 * beat, 0, 0],
                   ...(hasGuitar
                     ? makeGuitarPose(sway)
                     : {
-                        aR: [158, 16, 0],
-                        aL: [158, 16, 0],
-                        eL: 20 + 20 * beat,
-                        eR: 20 + 20 * beat,
+                        rightArm: [158, 16, 0],
+                        leftArm: [158, 16, 0],
+                        leftElbow: 20 + 20 * beat,
+                        rightElbow: 20 + 20 * beat,
                       }),
                 }
               : {
@@ -506,7 +506,7 @@ export const garageRockGag = {
             ],
             relaxPose,
             {
-              amp: 0.9,
+              strideAmount: 0.9,
             },
           );
         } else {
@@ -519,23 +519,23 @@ export const garageRockGag = {
             ],
             relaxPose,
             {
-              amp: 1.1,
+              strideAmount: 1.1,
             },
           );
         }
         if (clock > 28.4 && clock < 30) {
           placeMan(granny, 0.4, 0.6, 0).pose({
             ...relaxPose,
-            tor: [50 * getShowWindow(clock, 28.5, 29.9), 0, 0],
-            aR: [20, 40, 0],
+            torso: [50 * getShowWindow(clock, 28.5, 29.9), 0, 0],
+            rightArm: [20, 40, 0],
           });
         }
         if (clock > 6.8 && clock < 9.8) {
           granny.pose({
             ...relaxPose,
-            aR: [130 + (clock < 8.4 ? 26 * Math.sin(clock * 12) : 0), 14, 0],
-            eR: 40,
-            iL: mirrorGrip(handPoses.HIP),
+            rightArm: [130 + (clock < 8.4 ? 26 * Math.sin(clock * 12) : 0), 14, 0],
+            rightElbow: 40,
+            leftGrip: mirrorGrip(handPoses.handOnHip),
           });
         }
         if (isGrannyRocking || (clock > 10.6 && clock < 27.8)) {
@@ -548,22 +548,22 @@ export const garageRockGag = {
             )
             .pose({
               ...relaxPose,
-              lL: [isGrannyRocking ? 26 + 30 * (clock > 18 && clock < 24 ? beat : 0) : 4, 14],
-              lR: [-14, 14],
-              kL: 10 + 26 * beat,
-              kR: 12 + 20 * beat,
-              tor: [isGrannyRocking ? -10 - 14 * Math.sin(elapsed * Math.PI) : 4, 0, 0],
+              leftLeg: [isGrannyRocking ? 26 + 30 * (clock > 18 && clock < 24 ? beat : 0) : 4, 14],
+              rightLeg: [-14, 14],
+              leftKnee: 10 + 26 * beat,
+              rightKnee: 12 + 20 * beat,
+              torso: [isGrannyRocking ? -10 - 14 * Math.sin(elapsed * Math.PI) : 4, 0, 0],
               head: [isGrannyRocking ? -14 + 34 * beat : 0, 8 * sway, 0],
               ...makeGuitarPose(isGrannyRocking ? sway : 0),
             });
         } else if (guitarHandover >= 0.5) {
           granny.pose({
-            ...granny.p,
+            ...granny.currentPose,
             ...makeGuitarPose(),
           });
         }
         const head = granny.head();
-        placeBone(kerchiefBone, head.x, head.y + 0.02, head.z, granny.a, granny.p.head[0] + granny.p.tor[0]);
+        placeBone(kerchiefBone, head.x, head.y + 0.02, head.z, granny.a, granny.currentPose.head[0] + granny.currentPose.torso[0]);
         const rightHand = granny.hand('R');
         if (clock < 10.2 || clock > 29.6) {
           attachToHand(rollingPin, granny, 0, 105, 0, 0, 0);
@@ -592,8 +592,8 @@ export const garageRockGag = {
             y: 1.3 + 2.9 * t + 0.2 * Math.sin(elapsed * 5 + i),
             z: garageZ + 1.8 + 2.2 * t,
             a: 20 * Math.sin(elapsed * 3 + i),
-            rz: 16 * Math.sin(elapsed * 4 + i),
-            s: (0.6 + 0.7 * t) * (1 - Math.pow(t, 6)),
+            roll: 16 * Math.sin(elapsed * 4 + i),
+            scale: (0.6 + 0.7 * t) * (1 - Math.pow(t, 6)),
           });
         });
         whatMusicBubble.show(1, 1.9, 0.9, getShowWindow(clock, 6.9, 8.9));

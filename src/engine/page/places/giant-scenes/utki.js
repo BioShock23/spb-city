@@ -28,7 +28,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 export const utkiScene = {
   id: 'utki',
   win: 0,
-  t: 'Уточки сбежали с баржи',
+  title: 'Уточки сбежали с баржи',
   words: 'утки уточки резиновые баржа малая нева контейнер',
   x: -1040,
   y: 778,
@@ -38,7 +38,7 @@ export const utkiScene = {
   near: 360,
   r: 190,
   size: 80,
-  sh: 0,
+  lastShadowCascade: 0,
   refl: 1,
   from: viewpointToward(-1032, 721.6, -1036, 778, 2),
   note: 'В 1992 году океан унёс контейнер с игрушечными утками. Часть, видимо, шла к нам своим ходом',
@@ -122,9 +122,9 @@ export const utkiScene = {
         duckColor,
       );
       const beak = [place(-0.13, 0.8, 0.5), place(0.13, 0.8, 0.5), place(0, 0.74, 0.86), place(0, 0.9, 0.55)].map((corner) =>
-        builder.v(corner, [sine, 0.5, cosine], beakColor),
+        builder.addVertex(corner, [sine, 0.5, cosine], beakColor),
       );
-      builder.i.push(beak[0], beak[1], beak[2], beak[0], beak[2], beak[3], beak[1], beak[3], beak[2]);
+      builder.indices.push(beak[0], beak[1], beak[2], beak[0], beak[2], beak[3], beak[1], beak[3], beak[2]);
       if (!isSmall) {
         addSphereShape(builder, ...place(0, 0.78, 0.62), 0.2 * size, beakColor, 8, 0.45, 1.2, 1.2);
         for (const side of [-1, 1]) {
@@ -164,8 +164,10 @@ export const utkiScene = {
           [wakeSide * 17, -26, 0],
           [wakeSide * 11, -28, 0],
           [wakeSide * 3, -6, 0.45],
-        ].map(([cornerX, cornerZ, cornerAlpha]) => wakeBuilder.v([cornerX, 0.14, cornerZ], [0, 1, 0], [...SPLASH_COLOR, cornerAlpha]));
-        wakeBuilder.i.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+        ].map(([cornerX, cornerZ, cornerAlpha]) =>
+          wakeBuilder.addVertex([cornerX, 0.14, cornerZ], [0, 1, 0], [...SPLASH_COLOR, cornerAlpha]),
+        );
+        wakeBuilder.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
       }
     });
     const bargeBone = scene.bone();
@@ -219,9 +221,9 @@ export const utkiScene = {
       1.7,
       'УТКИ, 1000 ШТ.',
       {
-        bg: '#f4f2ea',
-        fg: '#17181a',
-        px: 60,
+        background: '#f4f2ea',
+        textColor: '#17181a',
+        pixelsPerMeter: 60,
       },
     );
     const containerDoors = [-1, 1].map(() =>
@@ -234,11 +236,11 @@ export const utkiScene = {
       hat: 'cap',
       hatc: '#17233f',
       fat: 0.5,
-      h: 2.6,
+      height: 2.6,
       solid: false,
     });
     const netBone = addPaintedBone(scene, (netBuilder) => {
-      netBuilder.cyl(
+      netBuilder.cylinder(
         0,
         -0.4,
         0,
@@ -260,7 +262,7 @@ export const utkiScene = {
         linearColor('#c9ced3', 0.1),
         5,
       );
-      netBuilder.cyl(
+      netBuilder.cylinder(
         0,
         3.3,
         -0.1,
@@ -296,7 +298,7 @@ export const utkiScene = {
           x: -20,
           y: bargeBob,
           z: -22,
-          rz: 0.8 * Math.sin(clock * 0.8),
+          roll: 0.8 * Math.sin(clock * 0.8),
           a: 8,
         });
         bargeBone.set(bargeMatrix);
@@ -337,8 +339,8 @@ export const utkiScene = {
                 y: motherY,
                 z: motherZ,
                 a: motherYaw,
-                rz: 3 * Math.sin(clock * 1.5),
-                rx: -3 + 3 * Math.sin(clock * 1.1) + (cycle > 13.5 && cycle < 16 ? 6 * Math.sin(cycle * 16) : 0),
+                roll: 3 * Math.sin(clock * 1.5),
+                pitch: -3 + 3 * Math.sin(clock * 1.1) + (cycle > 13.5 && cycle < 16 ? 6 * Math.sin(cycle * 16) : 0),
               },
         );
         motherFoam.at(motherX, motherZ, motherRise);
@@ -387,8 +389,8 @@ export const utkiScene = {
             y: fallHeight + 0.16 * Math.sin(clock * 2.1 + flockIndex) - leaveShare * 3,
             z: flockZ,
             a: flockYaw + 14 * Math.sin(clock * 0.8 + flockIndex * 2) * (1 - follow),
-            s: flockScale,
-            rz: 4 * Math.sin(clock * 1.7 + flockIndex),
+            scale: flockScale,
+            roll: 4 * Math.sin(clock * 1.7 + flockIndex),
           });
         });
         const sailorPoint = new Vector3(11.6, 1.7, -1.4).applyMatrix4(bargeMatrix);
@@ -396,12 +398,16 @@ export const utkiScene = {
         sailor.at(sailorPoint.x, sailorPoint.z, isScooping ? -40 + 30 * Math.sin(cycle * 2) : -60, sailorPoint.y).pose(
           isScooping
             ? composePose('relax', ...twoHandGrip([-0.12, 1.06, 0.17], [0.16, 0.05 + 0.4 * Math.sin(cycle * 4), 0.9], 0.27), {
-                tor: [24, 12 * Math.sin(cycle * 4), 0],
+                torso: [24, 12 * Math.sin(cycle * 4), 0],
               })
             : composePose(
                 'relax',
                 gripOnShaft(0, [-0.34, 1.1, 0.24], [0, 1, 0.05], [1, 0, 0.1]),
-                cycle < 1.8 ? handPoses.L(handPoses.HEART) : cycle < 14 ? handPoses.L(handPoses.HEAD) : handPoses.L(handPoses.HIP),
+                cycle < 1.8
+                  ? handPoses.toLeftHand(handPoses.handOnHeart)
+                  : cycle < 14
+                    ? handPoses.toLeftHand(handPoses.handOnHead)
+                    : handPoses.toLeftHand(handPoses.handOnHip),
                 {
                   head: [4, 0, 0],
                 },

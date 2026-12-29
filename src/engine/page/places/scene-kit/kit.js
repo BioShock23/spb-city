@@ -16,10 +16,10 @@ export const makeHandPose = (side, grip, fingers = [0, 1, 0], palmNormal, elbow,
   const fingerAxis = normalizeVector(fingers);
   palmNormal = rejectFromAxis(palmNormal || [sign * 0.85, 0, -0.5], fingerAxis);
   return {
-    g: grip,
-    f: sign > 0 ? cross(palmNormal, fingerAxis) : cross(fingerAxis, palmNormal),
-    n: palmNormal,
-    e: elbow || [-sign * 0.6, -1, -0.3],
+    handPoint: grip,
+    fingerDirection: sign > 0 ? cross(palmNormal, fingerAxis) : cross(fingerAxis, palmNormal),
+    palmNormal,
+    elbowDirection: elbow || [-sign * 0.6, -1, -0.3],
     ...extra,
   };
 };

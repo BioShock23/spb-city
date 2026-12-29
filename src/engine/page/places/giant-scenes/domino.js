@@ -20,7 +20,7 @@ import { namedPoses } from '../../people/pose-library.js';
 export const dominoScene = {
   id: 'domino',
   win: 1,
-  t: 'Ёлочное домино на Московской',
+  title: 'Ёлочное домино на Московской',
   words: 'ёлки домино московская площадь новый год монтажники неваляшка звезда',
   x: 372,
   y: -9698,
@@ -29,7 +29,7 @@ export const dominoScene = {
   near: 260,
   r: 95,
   size: 70,
-  sh: 1,
+  lastShadowCascade: 1,
   from: viewpointToward(374, -9754, 366, -9698, 9),
   note: 'Главную ёлку ставят в декабре и убирают в январе. Как именно она ложится, обычно не показывают',
   build(scene) {
@@ -63,7 +63,7 @@ export const dominoScene = {
           const tierCount = treeIndex > 7 ? 6 : treeIndex > 3 ? 5 : 4;
           const sideCount = treeIndex > 9 ? 16 : treeIndex > 5 ? 12 : 10;
           addSphereShape(treeBuilder, 0, treeHeight * 0.045, 0, treeHeight * 0.075, linearColor('#c4121a', 0.12), 12, 0.62);
-          treeBuilder.cyl(
+          treeBuilder.cylinder(
             0,
             treeHeight * 0.05,
             0,
@@ -160,8 +160,8 @@ export const dominoScene = {
       hat: 'beanie',
       hatc: '#c4121a',
       fat: 0.5,
-      h: 1.8,
-      k: 1,
+      height: 1.8,
+      yawSign: 1,
     });
     const lastBauble = addPaintedBone(scene, (baubleBuilder) => addSphereShape(baubleBuilder, 0, 0, 0, 0.12, [0.95, 0.1, 0.12, 0.7], 8));
     const foreman = scene.man({
@@ -170,8 +170,8 @@ export const dominoScene = {
       hat: 'helm',
       hatc: '#f4f2ea',
       fat: 1,
-      h: 1.85,
-      k: 1,
+      height: 1.85,
+      yawSign: 1,
       solid: false,
     });
     const snowPuffs = [...Array(12)].map(() =>
@@ -195,7 +195,7 @@ export const dominoScene = {
         bone: rolyDiscBone,
       },
       (discBuilder) => {
-        discBuilder.cyl(
+        discBuilder.cylinder(
           0,
           0,
           0,
@@ -268,7 +268,7 @@ export const dominoScene = {
             x: treePositions[treeNumber],
             y: 0,
             z: 0,
-            rz: -tilt,
+            roll: -tilt,
           });
         });
         once(time < 0 ? -1 : cycle, 'g', crashTime, () =>
@@ -287,7 +287,7 @@ export const dominoScene = {
           x: stopperX + 0.6,
           y: 2.5,
           z: 0,
-          rz: 90 + (sinceImpact > 0 ? 26 * Math.sin(sinceImpact * 5) * Math.exp(-sinceImpact * 0.7) : 0),
+          roll: 90 + (sinceImpact > 0 ? 26 * Math.sin(sinceImpact * 5) * Math.exp(-sinceImpact * 0.7) : 0),
         });
         snowPuffs.forEach((snowPuff, puffIndex) => {
           const puffAge = sinceImpact - 0.02 * puffIndex;
@@ -300,7 +300,7 @@ export const dominoScene = {
             x: lastTreeX + lastTreeHeight * 0.55 + Math.cos(puffAngle) * (lastTreeHeight * 0.42 + 4 * puffSpread),
             y: 0.6 + 2.4 * puffSpread,
             z: Math.sin(puffAngle) * (3 + 6 * puffSpread),
-            s: 0.8 + 2.6 * puffSpread,
+            scale: 0.8 + 2.6 * puffSpread,
           });
           setBoneFade(scene, snowPuff, 1 - puffAge / 3);
         });
@@ -324,25 +324,25 @@ export const dominoScene = {
               ? composePose(
                   'relax',
                   {
-                    g: [-0.135, handHeight, 0.44],
-                    f: [0.15, 0.6, 0.8],
-                    n: [1, 0, -0.1],
-                    e: [-0.8, -1, -0.1],
+                    handPoint: [-0.135, handHeight, 0.44],
+                    fingerDirection: [0.15, 0.6, 0.8],
+                    palmNormal: [1, 0, -0.1],
+                    elbowDirection: [-0.8, -1, -0.1],
                   },
                   {
-                    g: [0.135, handHeight, 0.44],
-                    f: [-0.15, 0.6, 0.8],
-                    n: [-1, 0, -0.1],
-                    e: [0.8, -1, -0.1],
+                    handPoint: [0.135, handHeight, 0.44],
+                    fingerDirection: [-0.15, 0.6, 0.8],
+                    palmNormal: [-1, 0, -0.1],
+                    elbowDirection: [0.8, -1, -0.1],
                   },
                   {
                     head: [-4, 0, 0],
-                    tor: [6, 0, 0],
+                    torso: [6, 0, 0],
                   },
                 )
               : cycle < crashTime + 1
-                ? composePose('relax', handPoses.HEAD, handPoses.L(handPoses.HEAD), {
-                    tor: [-6, 0, 0],
+                ? composePose('relax', handPoses.handOnHead, handPoses.toLeftHand(handPoses.handOnHead), {
+                    torso: [-6, 0, 0],
                   })
                 : cycle < 25
                   ? {
@@ -374,8 +374,8 @@ export const dominoScene = {
           .at(-38.6, 2.4, -70, 0)
           .pose(
             cycle > crashTime + 3 && cycle < crashTime + 8
-              ? composePose('relax', handPoses.SHOW, handPoses.L(handPoses.HIP))
-              : composePose('relax', handPoses.HIP, handPoses.L(handPoses.HIP)),
+              ? composePose('relax', handPoses.showHand, handPoses.toLeftHand(handPoses.handOnHip))
+              : composePose('relax', handPoses.handOnHip, handPoses.toLeftHand(handPoses.handOnHip)),
           );
         const foremanHead = foreman.head();
         redoSign.show(

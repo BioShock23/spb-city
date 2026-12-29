@@ -18,15 +18,15 @@ export function buildShopSigns(tile, originX, originY, transfers) {
   const lights = [];
   const replaced = new Set();
   const places = workerCityState.lampsByTile.get(tile) || [];
-  const buildings = workerCityState.workerCity.B;
-  const first = buildings.t0[tile];
+  const buildings = workerCityState.workerCity.buildings;
+  const first = buildings.firstInTile[tile];
   const walls = [];
   const segments = roadSegmentsAt(tile);
   if (first < 0) {
     return {};
   }
-  for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
-    if (buildings.mh[buildingIndex] > 9 || buildings.h[buildingIndex] < 18 || buildings.ns[buildingIndex]) {
+  for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
+    if (buildings.baseHeightQuarters[buildingIndex] > 9 || buildings.heightQuarters[buildingIndex] < 18 || buildings.noShops[buildingIndex]) {
       continue;
     }
     const outline = buildingRings(buildingIndex)[0];
@@ -36,20 +36,20 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       const edgeLength = vectorLength(outline[next] - outline[i], outline[next + 1] - outline[i + 1]);
       if (edgeLength > 2.6) {
         walls.push({
-          ax: outline[i],
-          ay: outline[i + 1],
+          startX: outline[i],
+          startY: outline[i + 1],
           dx: (outline[next] - outline[i]) / edgeLength,
           dy: (outline[next + 1] - outline[i + 1]) / edgeLength,
-          l: edgeLength,
-          u: (buildings.arch.get(buildingIndex) || [])
+          wallLength: edgeLength,
+          occupiedSpans: (buildings.arch.get(buildingIndex) || [])
             .filter((arch) => arch[0] == i / 2)
             .map((arch) => [arch[1] - (arch[2] ? 1.4 : 2), arch[1] + (arch[2] ? 1.4 : 2)]),
-          st: buildings.st[buildingIndex],
-          h: buildings.h[buildingIndex] / 4,
-          rd: null,
+          style: buildings.style[buildingIndex],
+          height: buildings.heightQuarters[buildingIndex] / 4,
+          facesRoad: null,
           b: buildingIndex,
-          i,
-          p: outline,
+          edgeStart: i,
+          outline,
           custom: voLayer && voLayer.owner(buildings, buildingIndex, outline, i),
         });
       }
@@ -58,9 +58,9 @@ export function buildShopSigns(tile, originX, originY, transfers) {
   for (const node of workerCityState.pointsByTile.get(tile) || []) {
     if (node[0] == 4) {
       for (const wall of walls) {
-        const along = (node[1] - wall.ax) * wall.dx + (node[2] - wall.ay) * wall.dy;
-        if (along > -2 && along < wall.l + 2 && Math.abs((node[1] - wall.ax) * wall.dy - (node[2] - wall.ay) * wall.dx) < 1.2) {
-          wall.u.push([along - 3.2, along + 3.2]);
+        const along = (node[1] - wall.startX) * wall.dx + (node[2] - wall.startY) * wall.dy;
+        if (along > -2 && along < wall.wallLength + 2 && Math.abs((node[1] - wall.startX) * wall.dy - (node[2] - wall.startY) * wall.dx) < 1.2) {
+          wall.occupiedSpans.push([along - 3.2, along + 3.2]);
         }
       }
     }
@@ -69,8 +69,8 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     [-0.5, 0, 0.5].some((offset) =>
       buildingHits.in(
         tile,
-        wall.ax + wall.dx * (along + width * offset) + wall.dy * 0.42,
-        wall.ay + wall.dy * (along + width * offset) - wall.dx * 0.42,
+        wall.startX + wall.dx * (along + width * offset) + wall.dy * 0.42,
+        wall.startY + wall.dy * (along + width * offset) - wall.dx * 0.42,
         20,
       ),
     );
@@ -90,41 +90,41 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     let bestWall = null;
     let bestAlong = 0;
     for (const wall of walls) {
-      const along = (x - wall.ax) * wall.dx + (y - wall.ay) * wall.dy;
-      const clamped = Math.max(0, Math.min(wall.l, along));
-      const distance = vectorLength(wall.ax + wall.dx * clamped - x, wall.ay + wall.dy * clamped - y);
+      const along = (x - wall.startX) * wall.dx + (y - wall.startY) * wall.dy;
+      const clamped = Math.max(0, Math.min(wall.wallLength, along));
+      const distance = vectorLength(wall.startX + wall.dx * clamped - x, wall.startY + wall.dy * clamped - y);
       if (!(distance >= bestDistance)) {
-        if (wall.rd === null) {
-          const midX = wall.ax + (wall.dx * wall.l) / 2 + wall.dy * 2;
-          const midY = wall.ay + (wall.dy * wall.l) / 2 - wall.dx * 2;
+        if (wall.facesRoad === null) {
+          const midX = wall.startX + (wall.dx * wall.wallLength) / 2 + wall.dy * 2;
+          const midY = wall.startY + (wall.dy * wall.wallLength) / 2 - wall.dx * 2;
           const nearRoad = nearestRoad(segments, midX, midY, 30);
           const fartherRoad = nearestRoad(segments, midX + wall.dy * 5, midY - wall.dx * 5, 30);
-          wall.rd = !!nearRoad && (nearRoad[0] < 5 || (!!fartherRoad && fartherRoad[0] < nearRoad[0]));
-          if (wall.rd) {
-            const { b: buildingIndex, i: edgeStart, p: outline, l: wallLength, st: style } = wall;
+          wall.facesRoad = !!nearRoad && (nearRoad[0] < 5 || (!!fartherRoad && fartherRoad[0] < nearRoad[0]));
+          if (wall.facesRoad) {
+            const { b: buildingIndex, edgeStart, outline, wallLength, style } = wall;
             const pointCount = outline.length;
-            const height = (buildings.h[buildingIndex] - buildings.mh[buildingIndex]) / 4;
+            const height = (buildings.heightQuarters[buildingIndex] - buildings.baseHeightQuarters[buildingIndex]) / 4;
             for (const arch of buildings.arch.get(buildingIndex) || []) {
               if (arch[0] == edgeStart / 2) {
-                wall.u.push([arch[1] - 2.1, arch[1] + 2.1]);
+                wall.occupiedSpans.push([arch[1] - 2.1, arch[1] + 2.1]);
               }
             }
-            if ((style < 2 || style == 6) && !(buildings.fl[buildingIndex] & 1)) {
+            if ((style < 2 || style == 6) && !(buildings.flags[buildingIndex] & 1)) {
               const isWallBlocked = makeNeighbourHeightProbe(buildingIndex);
               const turretEdge = findTurretCorner(buildingIndex, outline, height, segments, isWallBlocked);
               for (const [start, span] of pickBayWindows(buildingIndex, edgeStart, wallLength, height, style, outline, isWallBlocked)) {
-                wall.u.push([start - 0.1, start + span + 0.1]);
+                wall.occupiedSpans.push([start - 0.1, start + span + 0.1]);
               }
               if (edgeStart == turretEdge) {
-                wall.u.push([wallLength - CORNER_TURRET_MARGIN - 0.2, wallLength]);
+                wall.occupiedSpans.push([wallLength - CORNER_TURRET_MARGIN - 0.2, wallLength]);
               }
               if (turretEdge >= 0 && edgeStart == (turretEdge + 2) % pointCount) {
-                wall.u.push([0, CORNER_TURRET_MARGIN + 0.2]);
+                wall.occupiedSpans.push([0, CORNER_TURRET_MARGIN + 0.2]);
               }
             }
           }
         }
-        if (wall.rd) {
+        if (wall.facesRoad) {
           bestDistance = distance;
           bestWall = wall;
           bestAlong = clamped;
@@ -134,7 +134,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     if (!bestWall) {
       continue;
     }
-    const placeKey = title + (bestWall.ax | 0) + (bestWall.ay | 0);
+    const placeKey = title + (bestWall.startX | 0) + (bestWall.startY | 0);
     if (seenNames.has(placeKey)) {
       continue;
     }
@@ -148,20 +148,20 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     const label = colorRoll > 0.6 ? title.toUpperCase() : title;
     const textWidth = Math.min(500, context.measureText(label).width);
     const boardPixels = textWidth + 34;
-    const isOldHouse = bestWall.st < 2 || bestWall.st == 6;
-    const isPanelHouse = bestWall.st == 3 && facadeKindOf(bestWall.b) == 7 && buildings.mh[bestWall.b] < 4;
-    const grid = facadeGrid(bestWall.l, bestWall.h, bestWall.st, hash01(buildingSeed(bestWall.b), 1), isPanelHouse ? 7 : 0);
-    const boardHeight = isOldHouse ? Math.max(0.4, Math.min(0.62, grid.fh * 0.32 - 0.62)) : isPanelHouse ? grid.fh * 0.17 : 0.62;
-    const boardWidth = Math.min((boardPixels / ROW_HEIGHT) * boardHeight, bestWall.l - 0.5);
+    const isOldHouse = bestWall.style < 2 || bestWall.style == 6;
+    const isPanelHouse = bestWall.style == 3 && facadeKindOf(bestWall.b) == 7 && buildings.baseHeightQuarters[bestWall.b] < 4;
+    const grid = facadeGrid(bestWall.wallLength, bestWall.height, bestWall.style, hash01(buildingSeed(bestWall.b), 1), isPanelHouse ? 7 : 0);
+    const boardHeight = isOldHouse ? Math.max(0.4, Math.min(0.62, grid.floorHeight * 0.32 - 0.62)) : isPanelHouse ? grid.floorHeight * 0.17 : 0.62;
+    const boardWidth = Math.min((boardPixels / ROW_HEIGHT) * boardHeight, bestWall.wallLength - 0.5);
     if (boardWidth < 1) {
       continue;
     }
-    let center = Math.max(boardWidth / 2 + 0.25, Math.min(bestWall.l - boardWidth / 2 - 0.25, bestAlong));
+    let center = Math.max(boardWidth / 2 + 0.25, Math.min(bestWall.wallLength - boardWidth / 2 - 0.25, bestAlong));
     const unused = 0;
     let isPlaced = false;
     for (const shift of [0, boardWidth, -boardWidth, 2 * boardWidth, -2 * boardWidth, 3 * boardWidth, -3 * boardWidth]) {
-      const candidate = Math.max(boardWidth / 2 + 0.25, Math.min(bestWall.l - boardWidth / 2 - 0.25, bestAlong + shift));
-      if (!bestWall.u.some(([from, to]) => candidate - boardWidth / 2 < to && candidate + boardWidth / 2 > from)) {
+      const candidate = Math.max(boardWidth / 2 + 0.25, Math.min(bestWall.wallLength - boardWidth / 2 - 0.25, bestAlong + shift));
+      if (!bestWall.occupiedSpans.some(([from, to]) => candidate - boardWidth / 2 < to && candidate + boardWidth / 2 > from)) {
         center = candidate;
         isPlaced = true;
         break;
@@ -170,7 +170,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     if (!isPlaced || isBlocked(bestWall, center, boardWidth)) {
       continue;
     }
-    bestWall.u.push([center - boardWidth / 2 - 0.15, center + boardWidth / 2 + 0.15]);
+    bestWall.occupiedSpans.push([center - boardWidth / 2 - 0.15, center + boardWidth / 2 + 0.15]);
     if (atlasX + boardPixels > ATLAS_SIZE) {
       atlasX = 0;
       atlasRow++;
@@ -201,20 +201,20 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     const ny = -bestWall.dx;
     const outShift = 0.17;
     const baseY = isOldHouse
-      ? grid.bs + grid.fh - 0.14 - boardHeight
+      ? grid.firstFloorY + grid.floorHeight - 0.14 - boardHeight
       : isPanelHouse
-        ? grid.bs + grid.fh * 0.9 - boardHeight / 2
-        : Math.min(bestWall.h - 0.9, 3);
+        ? grid.firstFloorY + grid.floorHeight * 0.9 - boardHeight / 2
+        : Math.min(bestWall.height - 0.9, 3);
     const start = [
-      bestWall.ax + bestWall.dx * (center - boardWidth / 2) + nx * outShift - originX,
-      bestWall.ay + bestWall.dy * (center - boardWidth / 2) + ny * outShift - originY,
+      bestWall.startX + bestWall.dx * (center - boardWidth / 2) + nx * outShift - originX,
+      bestWall.startY + bestWall.dy * (center - boardWidth / 2) + ny * outShift - originY,
     ];
     const end = [
-      bestWall.ax + bestWall.dx * (center + boardWidth / 2) + nx * outShift - originX,
-      bestWall.ay + bestWall.dy * (center + boardWidth / 2) + ny * outShift - originY,
+      bestWall.startX + bestWall.dx * (center + boardWidth / 2) + nx * outShift - originX,
+      bestWall.startY + bestWall.dy * (center + boardWidth / 2) + ny * outShift - originY,
     ];
     const normal = [nx, 0, -ny];
-    const corner = (point, y, texU, texV) => signMesh.v(point[0], y, -point[1], 24, ...normal, 200, 200, 200, texU / 2, texV / 2, 255);
+    const corner = (point, y, texU, texV) => signMesh.addVertex(point[0], y, -point[1], 24, ...normal, 200, 200, 200, texU / 2, texV / 2, 255);
     if (!bestWall.custom) signMesh.quad(
       corner(start, baseY, atlasLeft, atlasY + ROW_HEIGHT - 1),
       corner(end, baseY, atlasLeft + boardPixels, atlasY + ROW_HEIGHT - 1),
@@ -224,15 +224,15 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     {
       const doorAlong = center + boardWidth / 2 + 0.5;
       const hasDoorLight =
-        doorAlong < bestWall.l - 0.35 &&
+        doorAlong < bestWall.wallLength - 0.35 &&
         baseY > 2.3 &&
-        !bestWall.u.some(([from, to]) => doorAlong > from - 0.25 && doorAlong < to + 0.25 && to != center + boardWidth / 2 + 0.15) &&
+        !bestWall.occupiedSpans.some(([from, to]) => doorAlong > from - 0.25 && doorAlong < to + 0.25 && to != center + boardWidth / 2 + 0.15) &&
         !isBlocked(bestWall, doorAlong, 0.3) &&
-        !buildingHits.in(tile, bestWall.ax + bestWall.dx * doorAlong + nx * 0.95, bestWall.ay + bestWall.dy * doorAlong + ny * 0.95, 20);
+        !buildingHits.in(tile, bestWall.startX + bestWall.dx * doorAlong + nx * 0.95, bestWall.startY + bestWall.dy * doorAlong + ny * 0.95, 20);
       if (bestWall.custom) replaced.add(lights.length);
       addShopLight(lights, bestWall, center, boardWidth, baseY, title, colorRoll, hasDoorLight ? doorAlong : 0);
       if (lights[lights.length - 1]) {
-        bestWall.u.push([doorAlong - 0.3, doorAlong + 0.3]);
+        bestWall.occupiedSpans.push([doorAlong - 0.3, doorAlong + 0.3]);
       }
     }
     const bladeAlong = center - boardWidth / 2 - 0.35;
@@ -241,9 +241,9 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       (colorRoll * 13) % 1 < 0.45 &&
       bladeAlong > 0.4 &&
       baseY > 2.75 &&
-      !bestWall.u.some(([from, to]) => bladeAlong > from - 0.1 && bladeAlong < to + 0.1 && to != center + boardWidth / 2 + 0.15) &&
+      !bestWall.occupiedSpans.some(([from, to]) => bladeAlong > from - 0.1 && bladeAlong < to + 0.1 && to != center + boardWidth / 2 + 0.15) &&
       !isBlocked(bestWall, bladeAlong, 0.2) &&
-      !buildingHits.in(tile, bestWall.ax + bestWall.dx * bladeAlong + nx * 0.95, bestWall.ay + bestWall.dy * bladeAlong + ny * 0.95, 20) &&
+      !buildingHits.in(tile, bestWall.startX + bestWall.dx * bladeAlong + nx * 0.95, bestWall.startY + bestWall.dy * bladeAlong + ny * 0.95, 20) &&
       (atlasX + ROW_HEIGHT > ATLAS_SIZE && ((atlasX = 0), atlasRow++), (atlasRow + 1) * ROW_HEIGHT <= ATLAS_SIZE)
     ) {
       const atlasY = atlasRow * ROW_HEIGHT;
@@ -260,10 +260,10 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       context.textAlign = 'left';
       for (const side of [1, -1]) {
         const bladeVertex = (out, y, texU, texV) =>
-          signMesh.v(
-            bestWall.ax + bestWall.dx * (bladeAlong + side * 0.03) + nx * out - originX,
+          signMesh.addVertex(
+            bestWall.startX + bestWall.dx * (bladeAlong + side * 0.03) + nx * out - originX,
             y,
-            -(bestWall.ay + bestWall.dy * (bladeAlong + side * 0.03) + ny * out - originY),
+            -(bestWall.startY + bestWall.dy * (bladeAlong + side * 0.03) + ny * out - originY),
             24,
             bestWall.dx * side,
             0,
@@ -317,9 +317,9 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       if (placed > 110) {
         break;
       }
-      if (!(wall.st != 3 || wall.l < 8 || facadeKindOf(wall.b) != 7 || buildings.mh[wall.b] > 8)) {
-        for (let along = 5; along < wall.l - 3.5 && placed < 111; along += 8.1) {
-          const roll = hash01(Math.round(wall.ax + wall.dx * along), Math.round(wall.ay + wall.dy * along));
+      if (!(wall.style != 3 || wall.wallLength < 8 || facadeKindOf(wall.b) != 7 || buildings.baseHeightQuarters[wall.b] > 8)) {
+        for (let along = 5; along < wall.wallLength - 3.5 && placed < 111; along += 8.1) {
+          const roll = hash01(Math.round(wall.startX + wall.dx * along), Math.round(wall.startY + wall.dy * along));
           if (roll > 0.62) {
             continue;
           }
@@ -347,13 +347,13 @@ export function buildShopSigns(tile, originX, originY, transfers) {
           const boardWidth = (slot[2] / ROW_HEIGHT) * boardHeight;
           if (
             along - boardWidth / 2 < 0.3 ||
-            along + boardWidth / 2 > wall.l - 0.3 ||
-            wall.u.some(([from, to]) => along - boardWidth / 2 < to && along + boardWidth / 2 > from) ||
+            along + boardWidth / 2 > wall.wallLength - 0.3 ||
+            wall.occupiedSpans.some(([from, to]) => along - boardWidth / 2 < to && along + boardWidth / 2 > from) ||
             isBlocked(wall, along, boardWidth)
           ) {
             continue;
           }
-          wall.u.push([along - boardWidth / 2 - 0.2, along + boardWidth / 2 + 0.2]);
+          wall.occupiedSpans.push([along - boardWidth / 2 - 0.2, along + boardWidth / 2 + 0.2]);
           placed++;
           {
             const doorAlong = along + boardWidth / 2 + 0.55;
@@ -365,7 +365,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
               2.66,
               label,
               roll,
-              doorAlong < wall.l - 0.4 && !isBlocked(wall, doorAlong, 0.3) ? doorAlong : 0,
+              doorAlong < wall.wallLength - 0.4 && !isBlocked(wall, doorAlong, 0.3) ? doorAlong : 0,
             );
           }
           const nx = wall.dy;
@@ -373,13 +373,13 @@ export function buildShopSigns(tile, originX, originY, transfers) {
           const outShift = 0.16;
           const baseY = 2.66;
           const pointAt = (along) => [
-            wall.ax + wall.dx * along + nx * outShift - originX,
-            wall.ay + wall.dy * along + ny * outShift - originY,
+            wall.startX + wall.dx * along + nx * outShift - originX,
+            wall.startY + wall.dy * along + ny * outShift - originY,
           ];
           const start = pointAt(along - boardWidth / 2);
           const end = pointAt(along + boardWidth / 2);
           const corner = (point, y, texU, texV) =>
-            signMesh.v(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
+            signMesh.addVertex(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
           signMesh.quad(
             corner(start, baseY, slot[0], slot[1] + ROW_HEIGHT - 1),
             corner(end, baseY, slot[0] + slot[2], slot[1] + ROW_HEIGHT - 1),
@@ -393,7 +393,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
   {
     const addressWalls = new Map();
     for (const wall of walls) {
-      if (buildings.num[wall.b] < 0 || !buildings.street[wall.b] || wall.l < 4) {
+      if (buildings.houseNumberIndex[wall.b] < 0 || !buildings.street[wall.b] || wall.wallLength < 4) {
         continue;
       }
       const list = addressWalls.get(wall.b);
@@ -408,17 +408,17 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       let bestDistance = 34;
       let bestWall = null;
       for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
-        if (road.nm !== streetIndex) {
+        if (road.nameIndex !== streetIndex) {
           continue;
         }
-        const path = road.p;
+        const path = road.points;
         for (let i = 0; i < path.length - 2; i += 2) {
           const dx = path[i + 2] - path[i];
           const dy = path[i + 3] - path[i + 1];
           const lengthSq = dx * dx + dy * dy || 1;
           for (const wall of candidates) {
-            const midX = wall.ax + (wall.dx * wall.l) / 2;
-            const midY = wall.ay + (wall.dy * wall.l) / 2;
+            const midX = wall.startX + (wall.dx * wall.wallLength) / 2;
+            const midY = wall.startY + (wall.dy * wall.wallLength) / 2;
             let t = ((midX - path[i]) * dx + (midY - path[i + 1]) * dy) / lengthSq;
             t = t < 0 ? 0 : t > 1 ? 1 : t;
             const ex = path[i] + dx * t - midX;
@@ -438,7 +438,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       for (const [fullWord, shortWord] of STREET_ABBREVIATIONS) {
         streetText = streetText.replace(fullWord, shortWord);
       }
-      const houseNumber = workerCityState.workerCity.nums[buildings.num[buildingIndex]].replace(/\s*лит.*$/i, '');
+      const houseNumber = workerCityState.workerCity.nums[buildings.houseNumberIndex[buildingIndex]].replace(/\s*лит.*$/i, '');
       if (!houseNumber || houseNumber.length > 9) {
         continue;
       }
@@ -449,17 +449,17 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       const platePixels = Math.ceil(streetWidth + numberWidth + 36);
       const PLATE_HEIGHT = 0.27;
       const plateWidth = (platePixels / ROW_HEIGHT) * PLATE_HEIGHT;
-      if (plateWidth > bestWall.l - 0.6) {
+      if (plateWidth > bestWall.wallLength - 0.6) {
         continue;
       }
-      const grid = facadeGrid(bestWall.l, bestWall.h, bestWall.st, hash01(buildingSeed(buildingIndex), 1), facadeKindOf(buildingIndex));
-      const bayWidth = grid.bw || 3;
+      const grid = facadeGrid(bestWall.wallLength, bestWall.height, bestWall.style, hash01(buildingSeed(buildingIndex), 1), facadeKindOf(buildingIndex));
+      const bayWidth = grid.bayWidth || 3;
       let plateCenter = -1;
-      for (const candidate of [bayWidth, bestWall.l - bayWidth, 2 * bayWidth, bestWall.l - 2 * bayWidth, plateWidth / 2 + 0.2]) {
+      for (const candidate of [bayWidth, bestWall.wallLength - bayWidth, 2 * bayWidth, bestWall.wallLength - 2 * bayWidth, plateWidth / 2 + 0.2]) {
         if (
           candidate - plateWidth / 2 > 0.1 &&
-          candidate + plateWidth / 2 < bestWall.l - 0.1 &&
-          !bestWall.u.some(([from, to]) => candidate - plateWidth / 2 < to && candidate + plateWidth / 2 > from) &&
+          candidate + plateWidth / 2 < bestWall.wallLength - 0.1 &&
+          !bestWall.occupiedSpans.some(([from, to]) => candidate - plateWidth / 2 < to && candidate + plateWidth / 2 > from) &&
           !isBlocked(bestWall, candidate, plateWidth)
         ) {
           plateCenter = candidate;
@@ -469,7 +469,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       if (plateCenter < 0) {
         continue;
       }
-      bestWall.u.push([plateCenter - plateWidth / 2, plateCenter + plateWidth / 2]);
+      bestWall.occupiedSpans.push([plateCenter - plateWidth / 2, plateCenter + plateWidth / 2]);
       if (atlasX + platePixels > ATLAS_SIZE) {
         atlasX = 0;
         atlasRow++;
@@ -492,14 +492,14 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       const nx = bestWall.dy;
       const ny = -bestWall.dx;
       const outShift = 0.17;
-      const baseY = bestWall.st < 2 || bestWall.st == 6 ? grid.bs + grid.fh - 0.41 : Math.min(bestWall.h - 0.7, 3.12);
+      const baseY = bestWall.style < 2 || bestWall.style == 6 ? grid.firstFloorY + grid.floorHeight - 0.41 : Math.min(bestWall.height - 0.7, 3.12);
       const pointAt = (along) => [
-        bestWall.ax + bestWall.dx * along + nx * outShift - originX,
-        bestWall.ay + bestWall.dy * along + ny * outShift - originY,
+        bestWall.startX + bestWall.dx * along + nx * outShift - originX,
+        bestWall.startY + bestWall.dy * along + ny * outShift - originY,
       ];
       const start = pointAt(plateCenter - plateWidth / 2);
       const end = pointAt(plateCenter + plateWidth / 2);
-      const corner = (point, y, texU, texV) => signMesh.v(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
+      const corner = (point, y, texU, texV) => signMesh.addVertex(point[0], y, -point[1], 24, nx, 0, -ny, 200, 200, 200, texU / 2, texV / 2, 255);
       signMesh.quad(
         corner(start, baseY, atlasLeft, atlasY + ROW_HEIGHT - 1),
         corner(end, baseY, atlasLeft + platePixels, atlasY + ROW_HEIGHT - 1),
@@ -508,10 +508,10 @@ export function buildShopSigns(tile, originX, originY, transfers) {
       );
     }
   }
-  if (!signMesh.n) {
+  if (!signMesh.vertexCount) {
     shrinkCanvas(context);
     return {
-      lt: new Float32Array(replaced.size ? lights.filter((_, k) => !replaced.has(k - k % 7)) : lights),
+      facadeLights: new Float32Array(replaced.size ? lights.filter((_, k) => !replaced.has(k - k % 7)) : lights),
     };
   }
   const usedHeight = Math.min(ATLAS_SIZE, (atlasRow + 1) * ROW_HEIGHT);
@@ -525,9 +525,9 @@ export function buildShopSigns(tile, originX, originY, transfers) {
   shrinkCanvas(context);
   transfers.push(packed.buffer);
   return {
-    lt: new Float32Array(replaced.size ? lights.filter((_, k) => !replaced.has(k - k % 7)) : lights),
+    facadeLights: new Float32Array(replaced.size ? lights.filter((_, k) => !replaced.has(k - k % 7)) : lights),
     sign: signMesh.out(transfers),
     simg: packed,
-    sh: usedHeight,
+    signImageHeight: usedHeight,
   };
 }

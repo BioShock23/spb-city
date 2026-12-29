@@ -29,7 +29,7 @@ const isJumpProbeDue = (governor) => {
   return (
     !probe.isDone &&
     samples.smoothSince &&
-    !host.lq() &&
+    !host.qualityLevel() &&
     performance.now() - samples.smoothSince >
       (probe.count < 5 ? 300 + probe.count * 350 : probe.count < 15 ? probe.count * 1800 - 7300 : probe.count * 3000 - 25300)
   );
@@ -109,7 +109,7 @@ const judgeProbeFrames = (governor) => {
     median(samples.cpu) > 9 ||
     !isResolutionAuto() ||
     !host.jump() ||
-    quality.eco ||
+    quality.economyLevel ||
     quality.isHalfRate
   ) {
     return;

@@ -47,7 +47,7 @@ const isCityLoading = ({ host, quality }) => {
 
 /** видеокарта измеряется отдельно, поэтому загрузка не мешает судить о кадре */
 const canJudgeWhileLoading = ({ host, hasGpuTimer, quality }) =>
-  hasGpuTimer && !host.lq() && quality.isAuto && host.ready() && !host.build() && performance.now() - quality.runningSince > 1500;
+  hasGpuTimer && !host.qualityLevel() && quality.isAuto && host.ready() && !host.build() && performance.now() - quality.runningSince > 1500;
 
 /** особые случаи телефона до обычных правил; true, если кадр уже разобран */
 const handlePhoneFrame = (governor, frameMs, isLoading) => {
@@ -66,14 +66,14 @@ const handlePhoneFrame = (governor, frameMs, isLoading) => {
     samples.ignoreUntil = performance.now() + 1200;
     return true;
   }
-  if (samples.hitchMs > 800 && samples.hitchCount > 2 && !host.lq() && quality.step < MOBILE_SLOW_STEP && isResolutionAuto()) {
+  if (samples.hitchMs > 800 && samples.hitchCount > 2 && !host.qualityLevel() && quality.step < MOBILE_SLOW_STEP && isResolutionAuto()) {
     samples.hitchMs = samples.hitchCount = phone.returnCount = 0;
     phone.slowStep = phone.trial = null;
     phone.returnStep = quality.step;
     setStep(governor, MOBILE_SLOW_STEP, 500);
     return true;
   }
-  if (!host.lq() && quality.step >= MOBILE_SLOW_STEP && host.queue()) {
+  if (!host.qualityLevel() && quality.step >= MOBILE_SLOW_STEP && host.queue()) {
     clearWindow(samples);
     samples.gpu.length = 0;
     samples.ignoreUntil = performance.now() + 1200;
@@ -91,7 +91,7 @@ const adaptToWindow = (governor, isLoading) => {
   const frameWindow = summarizeWindow(governor);
   retryWhenStuck(governor, frameWindow);
   closeWindow(samples, frameWindow.frameMedian);
-  if (isMobile && !host.lq()) {
+  if (isMobile && !host.qualityLevel()) {
     adaptPhone(governor, frameWindow);
   } else {
     adaptLevel(governor, frameWindow, isLoading);
@@ -144,7 +144,7 @@ const resetGovernor = (governor) => {
   desktop.revertedAt = LONG_AGO;
   desktop.stuckRetries = 0;
   desktop.trial = desktop.previousSetup = null;
-  desktop.recoveries = quality.eco = 0;
+  desktop.recoveries = quality.economyLevel = 0;
   quality.step = startStep(governor);
   if (quality.isHalfRate) {
     setHalfRate(governor, 0);
@@ -160,7 +160,7 @@ const resetGovernor = (governor) => {
 
 /** по времени кадра меняет уровень, чёткость и экономию */
 export function createFrameGovernor(host) {
-  const gl = host.R.getContext();
+  const gl = host.renderer.getContext();
   const timerExt = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const governor = createGovernorState(host, !!timerExt);
   const { cadence, isMobile, probe, quality, samples } = governor;
@@ -173,28 +173,28 @@ export function createFrameGovernor(host) {
     },
     get state() {
       return {
-        f30: quality.isHalfRate,
-        c30: quality.isCapped30,
-        kd: cadence.who,
+        isHalfRate: quality.isHalfRate,
+        isCapped30: quality.isCapped30,
+        cadenceFps: cadence.who,
         on: quality.isAuto,
         cap: quality.levelLimit,
-        lv: quality.step,
-        eco: quality.eco,
+        resolutionStep: quality.step,
+        economyLevel: quality.economyLevel,
         stuck: quality.isStuck,
-        bat: quality.isOnBattery,
+        isOnBattery: quality.isOnBattery,
         gpu: gpuMedian(samples),
         cpu: median(samples.cpu),
-        ms: samples.lastMedianMs,
-        pr: probe.state,
-        fin: probe.frames.map((frame) => frame.map((ms) => +ms.toFixed(1))),
-        fd: probe.isDone,
-        mr: median(samples.recent),
+        lastMedianMs: samples.lastMedianMs,
+        probeState: probe.state,
+        probeFrames: probe.frames.map((frame) => frame.map((ms) => +ms.toFixed(1))),
+        isProbeDone: probe.isDone,
+        recentMedianMs: median(samples.recent),
       };
     },
     get on() {
       return quality.isAuto;
     },
-    get lv() {
+    get resolutionStep() {
       return quality.step;
     },
     set(isOn) {

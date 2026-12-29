@@ -34,7 +34,7 @@ const findStationNearby = () => {
   let nearestDistance = 34;
   let stationName = null;
   if (placementState.playerMode == 'walk' && hooks.allows('metro')) {
-    for (const entrance of (tileStreamingState.city.sub_ ||= tileStreamingState.city.N.filter(
+    for (const entrance of (tileStreamingState.city.metroEntrances ||= tileStreamingState.city.streetNodes.filter(
       (cityPoint) => cityPoint[0] == 4 && cityPoint[3],
     ))) {
       const distance = vectorLength(entrance[1] - player.x, entrance[2] - player.y);
@@ -53,8 +53,8 @@ const findTramNearby = () => {
   tramModeState.tramNearby = null;
   if (placementState.playerMode == 'walk' && floodState.waterLevel < 0) {
     for (const tram of streetTrafficState.trams) {
-      if (tram.sec) {
-        for (const [sectionX, sectionY, sectionYaw] of tram.sec) {
+      if (tram.sections) {
+        for (const [sectionX, sectionY, sectionYaw] of tram.sections) {
           const dx = player.x - sectionX;
           const dy = player.y - sectionY;
           if (

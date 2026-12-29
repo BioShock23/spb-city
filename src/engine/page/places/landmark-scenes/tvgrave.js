@@ -20,7 +20,7 @@ import { clamp01, lerp } from '../../../shared/math/scalar.js';
 
 export const tvgraveScene = {
   id: 'tvgrave',
-  t: 'Могила телевизора',
+  title: 'Могила телевизора',
   words: 'телевизор стачек кировский район венок',
   x: -2158.5,
   y: -4952.3,
@@ -70,7 +70,7 @@ export const tvgraveScene = {
           glossColor('#c9ced3', 0.1),
         );
       }
-      painter.cyl(
+      painter.cylinder(
         0,
         2,
         -0.75,
@@ -83,7 +83,7 @@ export const tvgraveScene = {
         12,
       );
       for (const knobY of [1.75, 1.55]) {
-        painter.cyl(
+        painter.cylinder(
           0.62,
           knobY,
           -0.44,
@@ -118,7 +118,7 @@ export const tvgraveScene = {
           ['1939 — интернет', 34, '#e8c25a'],
         ],
         {
-          f: 'Georgia,serif',
+          font: 'Georgia,serif',
         },
       ),
     );
@@ -138,7 +138,7 @@ export const tvgraveScene = {
       },
       1.14,
       0.94,
-      stage.tex(228, 188, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(228, 188, (ctx, canvasWidth, canvasHeight) => {
         for (let x = 0; x < canvasWidth; x += 4) {
           for (let y = 0; y < canvasHeight; y += 4) {
             const shade = (Math.random() * 150) | 0;
@@ -198,7 +198,7 @@ export const tvgraveScene = {
         1.15,
         0.27,
         signTexture(stage, 300, 70, '#15161a', [[ribbonText, 46, '#e8c25a']], {
-          f: 'Georgia,serif',
+          font: 'Georgia,serif',
         }),
       );
     });
@@ -221,11 +221,11 @@ export const tvgraveScene = {
         {
           top: '#23262e',
           coat: 2,
-          f: 1,
+          isFemale: 1,
           skirt: 1,
           skirtc: '#23262e',
           hair: '#7a4a22',
-          gR: 1,
+          rightHandPose: 1,
         },
       ],
       [
@@ -240,7 +240,7 @@ export const tvgraveScene = {
         },
       ],
     ].map(([standX, standZ, heading, look]) => ({
-      m: stage.man({
+      man: stage.man({
         ...look,
         x: standX,
         z: standZ,
@@ -266,7 +266,7 @@ export const tvgraveScene = {
       }),
     );
     const rabbitAntenna = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.1,
         0,
@@ -292,7 +292,7 @@ export const tvgraveScene = {
                   x: -0.12,
                   y: 0.94,
                   z: -0.42 + 0.002 * i,
-                  s: i == 1 && Math.floor(cycleTime * 14) % 2 ? [-1, 1, 1] : 1,
+                  scale: i == 1 && Math.floor(cycleTime * 14) % 2 ? [-1, 1, 1] : 1,
                 }
               : HIDDEN_PLACEMENT,
           ),
@@ -303,29 +303,29 @@ export const tvgraveScene = {
         const bowDown = cycleTime > 7 && cycleTime < 8.6 ? Math.sin(((cycleTime - 7) / 1.6) * 3.14) : 0;
         const capGrip = {
           root: 1,
-          g: [-0.178, 1.02, 0.29],
-          f: [0.15, -0.5, 0.8],
-          n: [1, 0, 0],
-          e: [-0.8, -1, -0.3],
+          handPoint: [-0.178, 1.02, 0.29],
+          fingerDirection: [0.15, -0.5, 0.8],
+          palmNormal: [1, 0, 0],
+          elbowDirection: [-0.8, -1, -0.3],
         };
         const mourningPose = poseWithHands(
           {
             ...namedPoses.relax,
             head: [26, 0, 0],
-            tor: [6, 0, 0],
+            torso: [6, 0, 0],
           },
           capGrip,
           mirrorHandPose(capGrip),
         );
         const recoilPose = poseWithHands(
           {
-            tor: [-16, 0, 0],
+            torso: [-16, 0, 0],
             head: [-6, 0, 0],
-            lL: [16, 8],
-            lR: [-8, 8],
+            leftLeg: [16, 8],
+            rightLeg: [-8, 8],
           },
           capGrip,
-          mirrorHandPose(handPoses.STOP),
+          mirrorHandPose(handPoses.stopHand),
         );
         const antennaGrip = makeHandPose('R', [-0.07, 1.17, 0.31], [0.05, 1, 0.1]);
         const capAtChest = 1 - smoothStepPose(cycleTime, 6.4, 7.1) + smoothStepPose(cycleTime, 15.2, 15.8);
@@ -333,14 +333,14 @@ export const tvgraveScene = {
           ...namedPoses.relax,
           head: [8, 0, 6],
         };
-        mourners.forEach(({ m: mourner, x: standX, z: standZ, a: heading }, i) => {
+        mourners.forEach(({ man: mourner, x: standX, z: standZ, a: heading }, i) => {
           const distance = vectorLength(standX, standZ + 0.7);
           mourner.at(standX + (standX / distance) * startle * 0.55, standZ + ((standZ + 0.7) / distance) * startle * 0.6, heading);
           let pose = blendPoses(
             blendPoses(mourningPose, recoilPose, startle),
             {
               ...bowedPose,
-              tor: [4 + 10 * bowDown, 0, 0],
+              torso: [4 + 10 * bowDown, 0, 0],
             },
             smoothStepPose(cycleTime, 6.4, 7.2) * (1 - smoothStepPose(cycleTime, 14.8, 15.8)),
           );
@@ -348,12 +348,12 @@ export const tvgraveScene = {
             const salute = Math.sin(clamp01((cycleTime - 8.4) / 1.4) * 3.14);
             pose = {
               ...pose,
-              aR: [lerp(4, 150, salute), lerp(6, 14, salute), 0],
-              eR: lerp(14, 70, salute),
+              rightArm: [lerp(4, 150, salute), lerp(6, 14, salute), 0],
+              rightElbow: lerp(14, 70, salute),
             };
           }
           if (i == 1) {
-            pose = poseWithHands(pose, antennaGrip, cycleTime < 3.7 || cycleTime > 15.4 ? mirrorHandPose(handPoses.HEART) : null);
+            pose = poseWithHands(pose, antennaGrip, cycleTime < 3.7 || cycleTime > 15.4 ? mirrorHandPose(handPoses.handOnHeart) : null);
           }
           mourner.pose(pose);
           if (i != 1) {
@@ -372,7 +372,7 @@ export const tvgraveScene = {
               y: lerp(capInHand.y - 0.04, headPoint.y + 0.03, capOnHead),
               z: lerp(capInHand.z + 0.02, headPoint.z, capOnHead),
               a: mourner.a,
-              rx: lerp(70, 0, capOnHead),
+              pitch: lerp(70, 0, capOnHead),
             });
           } else {
             setBoneToHand(rabbitAntenna, mourner, 'R');

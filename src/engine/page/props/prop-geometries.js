@@ -23,10 +23,10 @@ export const propGeometries = {};
 
 export function propGeometry(meshData) {
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(meshData.p, 3));
-  geometry.setAttribute('normal', new BufferAttribute(meshData.n, 3));
-  geometry.setAttribute('color', new BufferAttribute(meshData.c, 4));
-  geometry.setIndex(new BufferAttribute(meshData.i, 1));
+  geometry.setAttribute('position', new BufferAttribute(meshData.positions, 3));
+  geometry.setAttribute('normal', new BufferAttribute(meshData.normals, 3));
+  geometry.setAttribute('color', new BufferAttribute(meshData.colors, 4));
+  geometry.setIndex(new BufferAttribute(meshData.indices, 1));
   return geometry;
 }
 
@@ -37,13 +37,13 @@ export function buildPropGeometry(describeShape) {
   const colors = [];
   const indices = [];
   const shape = {
-    v(position, normal, color) {
+    addVertex(position, normal, color) {
       positions.push(...position);
       normals.push(...normal);
       colors.push(...color);
       return positions.length / 3 - 1;
     },
-    i: indices,
+    indices,
     box(centerX, baseY, centerZ, width, height, depth, color, topDepthScale = 1, topWidthScale = 1) {
       const halfWidth = width / 2;
       const halfDepth = depth / 2;
@@ -90,11 +90,11 @@ export function buildPropGeometry(describeShape) {
         ],
       ];
       for (const face of faces) {
-        const vertices = face.slice(0, 4).map((corner) => shape.v(cornerAt(...corner), face[4], color));
+        const vertices = face.slice(0, 4).map((corner) => shape.addVertex(cornerAt(...corner), face[4], color));
         indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3]);
       }
     },
-    cyl(centerX, baseY, centerZ, profile, color, segmentCount = 8, scaleX = 1, scaleZ = 1) {
+    cylinder(centerX, baseY, centerZ, profile, color, segmentCount = 8, scaleX = 1, scaleZ = 1) {
       let previousRing;
       profile.forEach(([radius, height], profileIndex) => {
         const before = profile[Math.max(0, profileIndex - 1)];
@@ -108,7 +108,7 @@ export function buildPropGeometry(describeShape) {
           const cosAngle = Math.cos(angle);
           const sinAngle = Math.sin(angle);
           ring.push(
-            shape.v(
+            shape.addVertex(
               [centerX + cosAngle * radius * scaleX, baseY + height, centerZ + sinAngle * radius * scaleZ],
               [(cosAngle * rise) / slopeLength, radiusDrop / slopeLength, (sinAngle * rise) / slopeLength],
               color,
@@ -137,7 +137,7 @@ export function buildPropGeometry(describeShape) {
     let orientation = 0;
     for (const ring of rings) {
       for (let pointIndex = 0; pointIndex < ringSize; pointIndex++) {
-        shape.v(ring[pointIndex], [0, 0, 0], color);
+        shape.addVertex(ring[pointIndex], [0, 0, 0], color);
       }
     }
     const triangles = [];
@@ -198,7 +198,7 @@ export function buildPropGeometry(describeShape) {
         [0, -1],
         [rings.length - 1, 1],
       ]) {
-        const capVertices = rings[ringIndex].map((point) => shape.v(point, [0, 0, capNormalZ], color));
+        const capVertices = rings[ringIndex].map((point) => shape.addVertex(point, [0, 0, capNormalZ], color));
         for (let i = 1; i < ringSize - 1; i++) {
           indices.push(capVertices[0], capVertices[i], capVertices[i + 1]);
         }
@@ -218,11 +218,11 @@ export let grassField;
 
 export function startGrass() {
   grassField = createGrassField({
-    det: detailTiles,
+    detailTiles,
     tileOf: tileIndexAt,
-    TILE: TILE_SIZE,
+    tileSize: TILE_SIZE,
     roadsNear,
-    pl: player,
+    player,
   });
 }
 
@@ -231,7 +231,7 @@ export function updateGrass() {
     !!tileStreamingState.city &&
     placementState.playerMode != 'sub' &&
     placementState.playerMode != 'intro' &&
-    player.y3 < 16 &&
+    player.eyeHeight < 16 &&
     currentSky.win < 0.5 &&
     floodState.waterLevel < 0.05;
   propGeometriesState.grassMesh.userData.on =
@@ -259,9 +259,9 @@ export const createPropInstances = (describeShape, capacity) => {
     '',
     {},
   );
-  mesh.userData.O = originUniform;
+  mesh.userData.originUniform = originUniform;
   mesh.userData.on = false;
-  mesh.userData.sh = 1;
+  mesh.userData.lastShadowCascade = 1;
   return mesh;
 };
 
@@ -281,5 +281,5 @@ export const placeInstances = (mesh, instances) => {
   });
   attributes.iA.needsUpdate = attributes.iB.needsUpdate = true;
   mesh.geometry.instanceCount = instances.length;
-  mesh.userData.O.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
+  mesh.userData.originUniform.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
 };

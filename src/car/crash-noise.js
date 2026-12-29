@@ -22,8 +22,8 @@ export const createCrashNoise = ({ game, getWorld, createCrashSound }) => {
 
   const speaker = () => {
     const { game: engine } = getWorld();
-    if (!engine.snd() || !engine.ac()) return null;
-    return (sound ??= createCrashSound(engine.ac(), engine.out() || engine.ac().destination));
+    if (!engine.isSoundOn() || !engine.getAudioContext()) return null;
+    return (sound ??= createCrashSound(engine.getAudioContext(), engine.out() || engine.getAudioContext().destination));
   };
 
   return {
@@ -31,14 +31,14 @@ export const createCrashNoise = ({ game, getWorld, createCrashSound }) => {
       const now = performance.now();
       const power = clamp((strength - 1) / 14, 0.04, 1);
       if (now - last.time < REPEAT_PAUSE && power < last.power * 1.4) return;
-      const place = hearFrom(game.pl, x, y);
+      const place = hearFrom(game.player, x, y);
       if (place.nearness < 0.03) return;
       last = { time: now, power };
       speaker()?.hit(power, place);
     },
     squeal(bodies) {
-      const loudest = max(0, ...bodies.map((body) => (body.awake ? skidStrength(body) * hearFrom(game.pl, body.x, body.y).nearness : 0)));
-      if (loudest || sound) speaker()?.skid(loudest * 0.5 * (1 - 0.7 * game.G.uWinter.value));
+      const loudest = max(0, ...bodies.map((body) => (body.awake ? skidStrength(body) * hearFrom(game.player, body.x, body.y).nearness : 0)));
+      if (loudest || sound) speaker()?.skid(loudest * 0.5 * (1 - 0.7 * game.sharedUniforms.uWinter.value));
     },
   };
 };

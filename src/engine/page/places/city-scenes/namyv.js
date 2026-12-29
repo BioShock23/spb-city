@@ -17,12 +17,12 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 
 export const namyvScene = {
   id: 'namyv',
-  t: 'Чай на намыве',
+  title: 'Чай на намыве',
   words: ['намыв', 'ветер', 'чай', 'васильевский', 'залив', 'самовар'],
   x: -6160,
   y: 640,
   yaw: 92,
-  cam: [0.7, 7, 0.7, -1, 2],
+  cameraView: [0.7, 7, 0.7, -1, 2],
   clear: 7,
   note: 'Намыв, западный берег Васильевского. Прогноз погоды здесь звучит так: «Держитесь».',
   build(scene) {
@@ -34,7 +34,7 @@ export const namyvScene = {
         }
       }
       painter.box(0, 0.781, 0, 1.9, 0.01, 0.92, linearColor('#f4f4f2'));
-      painter.cyl(
+      painter.cylinder(
         -0.35,
         0.79,
         -0.1,
@@ -75,7 +75,7 @@ export const namyvScene = {
           5,
         );
       }
-      painter.cyl(
+      painter.cylinder(
         0.35,
         0.79,
         0.15,
@@ -109,13 +109,13 @@ export const namyvScene = {
       z: 0.1,
       a: 90,
       top: '#6a4a8a',
-      f: 1,
+      isFemale: 1,
       coat: 1,
       skirt: 1,
       hat: 'hood',
       hatc: '#e8c21e',
       fat: 0.7,
-      h: 1.62,
+      height: 1.62,
     });
     const guests = [
       scene.man({
@@ -132,7 +132,7 @@ export const namyvScene = {
         a: -90,
         top: '#e0503a',
         pants: '#3a352c',
-        f: 1,
+        isFemale: 1,
         long: 1,
         hair: '#d8a83a',
         solid: false,
@@ -140,7 +140,7 @@ export const namyvScene = {
     ];
     const cups = guests.map(() =>
       addSceneProp(scene, (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -157,7 +157,7 @@ export const namyvScene = {
       }),
     );
     const teapot = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.1,
         0,
@@ -204,7 +204,7 @@ export const namyvScene = {
         }
       }),
       addSceneProp(scene, (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -259,7 +259,7 @@ export const namyvScene = {
         z: -1.6,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -309,14 +309,14 @@ export const namyvScene = {
                 {
                   tilt: 87 + 4 * Math.sin(flapPhase * 0.5),
                   free: 1,
-                  iL: handPoses.to(guest, [1.14, 0.79, i ? 0 : 0.42], [0, -0.2, 1], [0, -1, -0.2]),
-                  iR: i ? handPoses.to(guest, [1.14, 0.79, -0.36], [0, -0.2, 1], [0, -1, -0.2]) : rightGripAt(-0.06, 1.72, 0.34),
+                  leftGrip: handPoses.to(guest, [1.14, 0.79, i ? 0 : 0.42], [0, -0.2, 1], [0, -1, -0.2]),
+                  rightGrip: i ? handPoses.to(guest, [1.14, 0.79, -0.36], [0, -0.2, 1], [0, -1, -0.2]) : rightGripAt(-0.06, 1.72, 0.34),
                   head: [-58, 0, 0],
-                  lL: [-6 + 12 * Math.sin(flapPhase), 3],
-                  lR: [-6 - 12 * Math.sin(flapPhase), 3],
-                  kL: 8 + 8 * Math.sin(flapPhase),
-                  kR: 8 - 8 * Math.sin(flapPhase),
-                  tor: [-6 + 3 * Math.sin(flapPhase), 0, 0],
+                  leftLeg: [-6 + 12 * Math.sin(flapPhase), 3],
+                  rightLeg: [-6 - 12 * Math.sin(flapPhase), 3],
+                  leftKnee: 8 + 8 * Math.sin(flapPhase),
+                  rightKnee: 8 - 8 * Math.sin(flapPhase),
+                  torso: [-6 + 3 * Math.sin(flapPhase), 0, 0],
                 },
                 windStrength,
               ),
@@ -327,14 +327,14 @@ export const namyvScene = {
             guest.pose({
               ...namedPoses.sit,
               dy: -0.8,
-              lL: [80, 8],
-              lR: [80, 8],
-              kL: 10,
-              kR: 10,
-              aL: [-24, 24, 0],
-              aR: [-24, 24, 0],
-              eL: 10,
-              eR: 10,
+              leftLeg: [80, 8],
+              rightLeg: [80, 8],
+              leftKnee: 10,
+              rightKnee: 10,
+              leftArm: [-24, 24, 0],
+              rightArm: [-24, 24, 0],
+              leftElbow: 10,
+              rightElbow: 10,
               head: [-10, 0, 10 * Math.sin(time * 2 + i)],
             });
           }
@@ -351,7 +351,7 @@ export const namyvScene = {
                     x: hand.x - 0.02,
                     y: hand.y - 0.02,
                     z: hand.z,
-                    rz: 0,
+                    roll: 0,
                   }
                 : {
                     x: 0.72,
@@ -363,17 +363,20 @@ export const namyvScene = {
         const pour = time > 5.4 && time < 10.6 ? smoothStepPose(time, 5.4, 6) * (1 - smoothStepPose(time, 10, 10.6)) : 0;
         hostess.at(-1.35, 0.1, 90).pose({
           ...namedPoses.relax,
-          tor: [8 - 14 * windStrength, 0, 0],
-          lR: [-20 * windStrength, 6],
-          lL: [14 * windStrength, 6],
-          kL: 18 * windStrength,
-          iR: handPoses.grip(
+          torso: [8 - 14 * windStrength, 0, 0],
+          rightLeg: [-20 * windStrength, 6],
+          leftLeg: [14 * windStrength, 6],
+          leftKnee: 18 * windStrength,
+          rightGrip: handPoses.grip(
             0,
             [-0.2, 1.12 + 0.2 * pour, 0.32 + 0.12 * pour],
             [0, Math.cos(38 * pour * DEGREE), Math.sin(38 * pour * DEGREE)],
             [1, 0, 0],
           ),
-          iL: windStrength > 0.5 ? handPoses.mv(handPoses.L(handPoses.HEAD), 0, 0.01 * flutter, 0) : handPoses.L(handPoses.BELLY),
+          leftGrip:
+            windStrength > 0.5
+              ? handPoses.shiftGrip(handPoses.toLeftHand(handPoses.handOnHead), 0, 0.01 * flutter, 0)
+              : handPoses.toLeftHand(handPoses.handOnBelly),
           head: [0, 0, 0],
         });
         const hand = hostess.hand('R');
@@ -384,7 +387,7 @@ export const namyvScene = {
             x: hand.x + 0.15 * cos,
             y: hand.y - 0.15 * sin,
             z: hand.z,
-            rz: -38 * pour,
+            roll: -38 * pour,
           });
         }
         teaStream.forEach((drop, i) => {
@@ -395,7 +398,7 @@ export const namyvScene = {
                   x: hand.x + 0.27 + progress * 3.4 * windStrength + progress * 0.1,
                   y: hand.y + 0.06 - progress * progress * 0.55 + (1 - windStrength) * -0.2,
                   z: hand.z + 0.04 * Math.sin(i),
-                  s: [1.5, 1, 1],
+                  scale: [1.5, 1, 1],
                 }
               : HIDDEN_PLACE,
           );
@@ -406,8 +409,8 @@ export const namyvScene = {
             x: 0.98 + 0.19 * i * lerp(0.05, 1, windStrength),
             y: 0.775 - (1 - windStrength) * i * 0.085 + 0.1 * windStrength * Math.sin(time * 14 - i * 0.9) * freeness,
             z: 0,
-            rz: windStrength * 28 * Math.cos(time * 14 - i * 0.9) * freeness - (1 - windStrength) * 80,
-            s: 1,
+            roll: windStrength * 28 * Math.cos(time * 14 - i * 0.9) * freeness - (1 - windStrength) * 80,
+            scale: 1,
           });
         });
         flyingThings.forEach((thing, i) => {
@@ -422,9 +425,9 @@ export const namyvScene = {
                   y: 1.5 + (i % 3) * 0.75 + 0.5 * Math.sin(age * 3 + i),
                   z: -1.7 - (i % 4) * 0.9,
                   a: age * 160 + i * 40,
-                  rx: age * 230,
-                  rz: age * (120 + i * 20),
-                  s: 1,
+                  pitch: age * 230,
+                  roll: age * (120 + i * 20),
+                  scale: 1,
                 }
               : HIDDEN_PLACE,
           );
@@ -435,7 +438,7 @@ export const namyvScene = {
             x: -3.3 + (0.02 + i * 0.5) * lerp(0.12, 1, windStrength),
             y: 3.75 - (1 - windStrength) * (0.1 + i * 0.42) + 0.06 * windStrength * Math.sin(time * 11 - i),
             z: -1.6,
-            rz: lerp(-86, 3 * Math.sin(time * 11 - i), windStrength),
+            roll: lerp(-86, 3 * Math.sin(time * 11 - i), windStrength),
           });
         });
         windStreaks.forEach((streak, i) => {

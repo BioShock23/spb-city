@@ -29,7 +29,7 @@ export const startAir = (game, { round, net, now }) => {
     },
     step(_, dt) {
       const plane = round.plane(now());
-      const { x, y, y3: height, yaw } = game.pl;
+      const { x, y, eyeHeight: height, yaw } = game.player;
       wings = gliders.step([net.pilot(), ...net.around()], dt);
       sound.motor(plane && hearPlane(plane, { x, y, height, yaw }), dt);
       sound.wind(game.mode === 'glide' ? hearWind(game.glider ?? {}) : null, dt);

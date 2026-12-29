@@ -13,7 +13,7 @@ export function setupBackButton() {
     try {
       history.pushState(
         {
-          spb: 1,
+          isBackTrap: 1,
         },
         '',
       );
@@ -30,7 +30,7 @@ export function setupBackButton() {
     const topPanel = queryElement('#top');
     if (isMapOpen) {
       toggleCityMap(false);
-    } else if (!qualityLevelState.graphicsPanel.esc()) {
+    } else if (!qualityLevelState.graphicsPanel.handleEscape()) {
       if (topPanel.classList.contains('m')) {
         topPanel.classList.remove('m');
       } else if (queryElement('#res').classList.contains('on')) {

@@ -3,7 +3,7 @@ import { addEllipsoid, darkTrimColor } from './car-models.js';
 import { addLoftSurface, chromeColor, linspace } from './car-models/kit.js';
 import { clamp, lerp } from '../../shared/math/scalar.js';
 
-const { PI: PI, sin: sin, cos: cos, max: max, min: min, abs: abs, pow } = Math;
+const { PI, sin, cos, max, min, abs, pow } = Math;
 
 const shipWhite = [0.6, 0.61, 0.6, 0.451];
 
@@ -18,11 +18,11 @@ const glowColor = (r, g, b) => [r, g, b, 0.7];
 /** корпус судна с палубой, поясами и леерами */
 function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
   const bowSharpness = style.bow || 2.4;
-  const sternWidth = style.st ?? 0.8;
+  const sternWidth = style.sternWidth ?? 0.8;
   const sheer = style.sheer ?? 0.8;
-  const rake = style.rk ?? 0.12;
+  const rake = style.bowRake ?? 0.12;
   const halfBeamAt = (u) => (beam / 2) * (u > 0 ? max(0.015, 1 - pow(u, bowSharpness)) : 1 - (1 - sternWidth) * pow(-u, 3));
-  const deckHeightAt = (u) => freeboard + (u > 0 ? sheer * pow(u, 2.2) : (style.ss ?? 0.2) * u * u);
+  const deckHeightAt = (u) => freeboard + (u > 0 ? sheer * pow(u, 2.2) : (style.sternSheer ?? 0.2) * u * u);
   const zAt = (u, heightFraction) =>
     ((u * hullLength) / 2) * (1 - (u > 0 ? rake * pow(u, 3) * (1 - heightFraction) : -0.03 * (1 - heightFraction)));
   const stations = isLow ? [-1, -0.4, 0.3, 0.75, 1] : [...linspace(-1, 0.2, 6), 0.4, 0.56, 0.7, 0.8, 0.88, 0.94, 0.98, 1];
@@ -49,7 +49,7 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
     addStrake(
       () => -0.7,
       () => 0.16,
-      style.bt || hullBottomRed,
+      style.bottomColor || hullBottomRed,
     );
     addStrake(() => 0.16, deckHeightAt, hullColor);
     if (style.band && !isLow) {
@@ -71,14 +71,14 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
     if (!isLow && style.rail) {
       const posts = style.rail;
       for (let i = 0; i <= posts; i++) {
-        const u = lerp(style.r0 ?? -0.96, 0.95, i / posts);
+        const u = lerp(style.railStart ?? -0.96, 0.95, i / posts);
         const point = surface(u, deckHeightAt(u));
         mesh.box(point[0] * 0.96, point[1], point[2] * 0.99, 0.03, 0.85, 0.03, mastMetal);
       }
       for (const railHeight of [0.45, 0.84]) {
         addLoftSurface(
           mesh,
-          linspace(style.r0 ?? -0.96, 0.95, posts),
+          linspace(style.railStart ?? -0.96, 0.95, posts),
           [0, 1],
           (u, v) => {
             const point = surface(u, deckHeightAt(u));
@@ -95,7 +95,7 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
     stations,
     [-1, 1],
     (u, v) => [v * halfBeamAt(u) * 0.985, deckHeightAt(u) - 0.04, zAt(u, 1)],
-    style.dk || deckWood,
+    style.deckColor || deckWood,
     [0, -5, 0],
   );
   addLoftSurface(
@@ -111,7 +111,7 @@ function addHull(mesh, hullLength, beam, freeboard, hullColor, style, isLow) {
   );
   return {
     w: halfBeamAt,
-    H: deckHeightAt,
+    deckHeightAt,
     z: zAt,
   };
 }
@@ -121,10 +121,10 @@ const shipWindowUv = (u, v) => [u / 40, v / 4, 0.85, 0.3];
 /** рубка с окнами и крышей */
 function addDeckhouse(mesh, z, y, width, height, houseLength, color, style, isLow) {
   const halfLength = houseLength / 2;
-  const rake = style.rk ?? 0.25;
+  const rake = style.frontRake ?? 0.25;
   const windowBottom = style.a ?? 0.38;
   const windowTop = style.b ?? 0.86;
-  const windowUv = shipWindowUv(halfLength, y - 0.95 + (style.fl || 0));
+  const windowUv = shipWindowUv(halfLength, y - 0.95 + (style.windowOffset || 0));
   const sidePoint = (side, t) => [((side * width) / 2) * (1 - 0.05 * t), y + height * t, 0];
   for (const side of [1, -1]) {
     addLoftSurface(
@@ -135,7 +135,7 @@ function addDeckhouse(mesh, z, y, width, height, houseLength, color, style, isLo
       color,
       [0, y, z],
     );
-    const panes = style.n || max(1, Math.round(houseLength / 1.7));
+    const panes = style.paneCount || max(1, Math.round(houseLength / 1.7));
     for (let i = 0; i < (isLow ? 1 : panes); i++) {
       const paneCount = isLow ? 1 : panes;
       const from = -halfLength + 0.18 + ((houseLength - 0.5 - rake * height * 0.6) * (i + 0.05)) / paneCount;
@@ -181,7 +181,7 @@ const addPassenger = (mesh, x, y, z, seed, isSeated) => {
     [0.42, 0.28, 0.06],
   ][seed % 6];
   const bodyHeight = isSeated ? 0.55 : 0.95;
-  mesh.cyl(
+  mesh.cylinder(
     x,
     y,
     z,
@@ -247,7 +247,7 @@ function buildExcursionBoat(mesh, isLow) {
     [0.5, 0.51, 0.5, 0.451],
     {
       band: [0.14, 0.42, [0.02, 0.09, 0.24, 0.451]],
-      st: 0.86,
+      sternWidth: 0.86,
       sheer: 0.45,
       bow: 2.6,
     },
@@ -262,10 +262,10 @@ function buildExcursionBoat(mesh, isLow) {
     7.4,
     shipWhite,
     {
-      fl: -0.62,
+      windowOffset: -0.62,
       a: 0.2,
       b: 0.88,
-      rk: 0.7,
+      frontRake: 0.7,
     },
     isLow,
   );
@@ -300,11 +300,11 @@ function buildCruiseShip(mesh, isLow) {
     shipWhite,
     {
       band: [0.3, 0.62, [0.02, 0.1, 0.3, 0.451]],
-      st: 0.84,
+      sternWidth: 0.84,
       sheer: 1,
       bow: 2.8,
       rail: 22,
-      r0: 0.62,
+      railStart: 0.62,
     },
     isLow,
   );
@@ -317,7 +317,7 @@ function buildCruiseShip(mesh, isLow) {
     25,
     shipWhite,
     {
-      rk: 0.35,
+      frontRake: 0.35,
       a: 0.26,
       b: 0.8,
     },
@@ -332,7 +332,7 @@ function buildCruiseShip(mesh, isLow) {
     7,
     shipWhite,
     {
-      rk: 0.45,
+      frontRake: 0.45,
       a: 0.38,
       b: 0.85,
     },
@@ -368,7 +368,7 @@ function buildCruiseShip(mesh, isLow) {
       }
     }
     for (const side of [1, -1]) {
-      mesh.cyl(
+      mesh.cylinder(
         side * 2.2,
         1.5 + 0.05,
         11.5,
@@ -389,11 +389,11 @@ function buildCruiseShip(mesh, isLow) {
 function buildHydrofoil(mesh, isLow) {
   const lifted = {
     ...mesh,
-    i: mesh.i,
-    v: (point, normal, material) => mesh.v([point[0], point[1] + 1.15, point[2]], normal, material),
+    indices: mesh.indices,
+    addVertex: (point, normal, material) => mesh.addVertex([point[0], point[1] + 1.15, point[2]], normal, material),
   };
   lifted.box = (x, y, ...rest) => mesh.box(x, y + 1.15, ...rest);
-  lifted.cyl = (x, y, ...rest) => mesh.cyl(x, y + 1.15, ...rest);
+  lifted.cylinder = (x, y, ...rest) => mesh.cylinder(x, y + 1.15, ...rest);
   addHull(
     lifted,
     34,
@@ -402,13 +402,13 @@ function buildHydrofoil(mesh, isLow) {
     shipWhite,
     {
       band: [0.55, 0.85, [0.02, 0.12, 0.4, 0.451]],
-      st: 0.74,
+      sternWidth: 0.74,
       sheer: 0.75,
       bow: 1.9,
-      rk: 0.3,
+      bowRake: 0.3,
       rim: shipWhite,
-      dk: shipWhite,
-      bt: [0.35, 0.36, 0.37, 0.451],
+      deckColor: shipWhite,
+      bottomColor: [0.35, 0.36, 0.37, 0.451],
     },
     isLow,
   );
@@ -475,10 +475,10 @@ function buildHydrofoil(mesh, isLow) {
 function buildTugboat(mesh, isLow, offsetZ = 0) {
   const shifted = offsetZ
     ? {
-        i: mesh.i,
-        v: (point, normal, material) => mesh.v([point[0], point[1], point[2] + offsetZ], normal, material),
+        indices: mesh.indices,
+        addVertex: (point, normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material),
         box: (x, y, z, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
-        cyl: (x, y, z, ...rest) => mesh.cyl(x, y, z + offsetZ, ...rest),
+        cylinder: (x, y, z, ...rest) => mesh.cylinder(x, y, z + offsetZ, ...rest),
         loft: (sections, ...rest) =>
           mesh.loft(
             sections.map((section) => section.map((point) => [point[0], point[1], point[2] + offsetZ])),
@@ -495,12 +495,12 @@ function buildTugboat(mesh, isLow, offsetZ = 0) {
     [0.02, 0.022, 0.026, 0.451],
     {
       band: [0.02, 0.2, [0.5, 0.5, 0.48, 0.451]],
-      st: 0.86,
+      sternWidth: 0.86,
       sheer: 1.3,
       bow: 2.6,
       rail: 10,
-      r0: -0.96,
-      dk: [0.16, 0.05, 0.035, 0.5],
+      railStart: -0.96,
+      deckColor: [0.16, 0.05, 0.035, 0.5],
     },
     isLow,
   );
@@ -513,7 +513,7 @@ function buildTugboat(mesh, isLow, offsetZ = 0) {
     8,
     orange,
     {
-      rk: 0.06,
+      frontRake: 0.06,
       a: 0.5,
       b: 0.84,
       top: shipWhite,
@@ -529,14 +529,14 @@ function buildTugboat(mesh, isLow, offsetZ = 0) {
     3.6,
     shipWhite,
     {
-      rk: -0.12,
+      frontRake: -0.12,
       a: 0.42,
       b: 0.88,
       top: orange,
     },
     isLow,
   );
-  shifted.cyl(
+  shifted.cylinder(
     0,
     3.5,
     -1.3,
@@ -550,7 +550,7 @@ function buildTugboat(mesh, isLow, offsetZ = 0) {
     1,
     1.3,
   );
-  shifted.cyl(
+  shifted.cylinder(
     0,
     4.55,
     -1.3,
@@ -587,10 +587,10 @@ function buildSandBarge(mesh, isLow) {
   const sandColor = [0.3, 0.22, 0.12, 0.5];
   const hullColor = [0.05, 0.075, 0.1, 0.451];
   const offsetZ = 8;
-  const shiftedVertex = (point, normal, material) => mesh.v([point[0], point[1], point[2] + offsetZ], normal, material);
+  const shiftedVertex = (point, normal, material) => mesh.addVertex([point[0], point[1], point[2] + offsetZ], normal, material);
   const shifted = {
-    i: mesh.i,
-    v: shiftedVertex,
+    indices: mesh.indices,
+    addVertex: shiftedVertex,
     box: (x, y, z, ...rest) => mesh.box(x, y, z + offsetZ, ...rest),
   };
   addHull(
@@ -600,11 +600,11 @@ function buildSandBarge(mesh, isLow) {
     1.5,
     hullColor,
     {
-      st: 1,
+      sternWidth: 1,
       bow: 9,
       sheer: 0.3,
-      rk: 0.07,
-      dk: [0.1, 0.105, 0.11, 0.5],
+      bowRake: 0.07,
+      deckColor: [0.1, 0.105, 0.11, 0.5],
     },
     isLow,
   );
@@ -631,8 +631,8 @@ function buildSandBarge(mesh, isLow) {
   if (!isLow) {
     for (const side of [1, -1]) {
       for (const z of [-22, 21]) {
-        if (!shifted.cyl) {
-          mesh.cyl(
+        if (!shifted.cylinder) {
+          mesh.cylinder(
             side * 3.4,
             1.5,
             z + offsetZ,
@@ -664,12 +664,12 @@ function buildSailboat(mesh, isLow, isFurled) {
     shipWhite,
     {
       band: [0.2, 0.3, [0.03, 0.08, 0.22, 0.451]],
-      st: 0.62,
+      sternWidth: 0.62,
       sheer: 0.35,
       bow: 2,
-      rk: 0.16,
+      bowRake: 0.16,
       rail: 7,
-      r0: -0.8,
+      railStart: -0.8,
     },
     isLow,
   );
@@ -682,14 +682,14 @@ function buildSailboat(mesh, isLow, isFurled) {
     3.6,
     shipWhite,
     {
-      rk: 1.1,
+      frontRake: 1.1,
       a: 0.35,
       b: 0.75,
-      fl: -1.3,
+      windowOffset: -1.3,
     },
     isLow,
   );
-  mesh.cyl(
+  mesh.cylinder(
     0,
     1.05,
     1,
@@ -779,12 +779,12 @@ function buildRowboat(mesh, isLow) {
     shipWhite,
     {
       band: [0.02, 0.12, [0.03, 0.16, 0.3, 0.451]],
-      st: 0.62,
+      sternWidth: 0.62,
       sheer: 0.28,
       bow: 2.1,
-      rk: 0.14,
+      bowRake: 0.14,
       rim: wood,
-      dk: [0.24, 0.15, 0.075, 0.5],
+      deckColor: [0.24, 0.15, 0.075, 0.5],
     },
     isLow,
   );
@@ -843,53 +843,53 @@ export const FIRST_SHIP_KIND = 19;
 
 export const shipSpecs = [
   {
-    L: 16,
+    hullLength: 16,
     w: 2,
-    v: 4.4,
-    tr: 0.42,
+    cruiseSpeed: 4.4,
+    turnRate: 0.42,
     look: 30,
   },
   {
-    L: 36,
+    hullLength: 36,
     w: 3.3,
-    v: 5,
-    tr: 0.13,
+    cruiseSpeed: 5,
+    turnRate: 0.13,
     look: 90,
   },
   {
-    L: 34,
+    hullLength: 34,
     w: 3.4,
-    v: 14.5,
-    tr: 0.2,
+    cruiseSpeed: 14.5,
+    turnRate: 0.2,
     look: 210,
   },
   {
-    L: 19,
+    hullLength: 19,
     w: 3,
-    v: 4.6,
-    tr: 0.28,
+    cruiseSpeed: 4.6,
+    turnRate: 0.28,
     look: 50,
   },
   {
-    L: 66,
+    hullLength: 66,
     w: 4.7,
-    v: 2.6,
-    tr: 0.06,
+    cruiseSpeed: 2.6,
+    turnRate: 0.06,
     look: 130,
   },
   {
-    L: 10.6,
+    hullLength: 10.6,
     w: 1.6,
-    v: 3.2,
-    tr: 0.2,
+    cruiseSpeed: 3.2,
+    turnRate: 0.2,
     look: 70,
   },
   ,
   {
-    L: 5.9,
+    hullLength: 5.9,
     w: 0.9,
-    v: 1.5,
-    tr: 0.35,
+    cruiseSpeed: 1.5,
+    turnRate: 0.35,
     look: 26,
   },
 ];
@@ -919,15 +919,15 @@ export function registerShips(fleet, makeMesh) {
     fleet.kinds[FIRST_SHIP_KIND + i] = makeMesh((mesh) => build(mesh, 0));
     fleet.kindsLo[FIRST_SHIP_KIND + i] = makeMesh((mesh) => build(mesh, 1));
   });
-  rowboatKinds.k = fleet.kinds.length;
+  rowboatKinds.firstKind = fleet.kinds.length;
   [buildRowboat, buildOar].forEach((build, i) => {
-    fleet.kinds[rowboatKinds.k + i] = makeMesh((mesh) => build(mesh, 0));
-    fleet.kindsLo[rowboatKinds.k + i] = makeMesh((mesh) => build(mesh, 1));
+    fleet.kinds[rowboatKinds.firstKind + i] = makeMesh((mesh) => build(mesh, 0));
+    fleet.kindsLo[rowboatKinds.firstKind + i] = makeMesh((mesh) => build(mesh, 1));
   });
 }
 
 export const rowboatKinds = {
-  k: 0,
+  firstKind: 0,
 };
 
 /** появление, курс, причалы и движение судов */
@@ -939,7 +939,7 @@ export function createShipTraffic(isWater, isBridge) {
   const clearDistance = (x, y, heading, spec = shipSpecs[0]) => {
     const step = spec === shipSpecs[0] ? 5 : 9;
     const margin = spec.w + 0.8;
-    let distance = spec === shipSpecs[0] ? 4 : spec.L * 0.4;
+    let distance = spec === shipSpecs[0] ? 4 : spec.hullLength * 0.4;
     for (; distance < spec.look; distance += step) {
       const px = x + sin(heading) * distance;
       const py = y + cos(heading) * distance;
@@ -1059,8 +1059,8 @@ export function createShipTraffic(isWater, isBridge) {
           for (let along = -1; along <= 1 && doesFit; along += 0.25) {
             if (
               !isWater(
-                mx + ((sin(heading) * spec.L) / 2) * along - sumX * (spec.w + 0.5),
-                my + ((cos(heading) * spec.L) / 2) * along - sumY * (spec.w + 0.5),
+                mx + ((sin(heading) * spec.hullLength) / 2) * along - sumX * (spec.w + 0.5),
+                my + ((cos(heading) * spec.hullLength) / 2) * along - sumY * (spec.w + 0.5),
               )
             ) {
               doesFit = 0;
@@ -1070,10 +1070,10 @@ export function createShipTraffic(isWater, isBridge) {
             ships.moor.push({
               x: mx,
               y: my,
-              h: heading,
-              k: kind,
-              v: 0,
-              c: random(),
+              heading,
+              kind,
+              speed: 0,
+              colorSeed: random(),
             });
             return 1;
           }
@@ -1086,7 +1086,7 @@ export function createShipTraffic(isWater, isBridge) {
   const spawnRowboats = (player) => {
     rowboatCount = 0;
     for (const ship of ships) {
-      if (ship.k == 7) {
+      if (ship.kind == 7) {
         rowboatCount++;
       }
     }
@@ -1106,7 +1106,7 @@ export function createShipTraffic(isWater, isBridge) {
         if (
           (ships.warm && vectorLength(x - player.x, y - player.y) < 90) ||
           isBridge(x, y) ||
-          ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 20 + shipSpecs[ship.k].L)
+          ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 20 + shipSpecs[ship.kind].hullLength)
         ) {
           continue;
         }
@@ -1121,15 +1121,15 @@ export function createShipTraffic(isWater, isBridge) {
           ships.push({
             x,
             y,
-            h: heading,
-            k: 7,
+            heading,
+            kind: 7,
             z: area,
-            th: heading,
-            v: 1,
-            ck: 0,
-            c: random(),
-            rl: 0,
-            ro: random() * 9,
+            targetHeading: heading,
+            speed: 1,
+            courseTimer: 0,
+            colorSeed: random(),
+            roll: 0,
+            oarPhase: random() * 9,
           });
           rowboatCount++;
         }
@@ -1140,7 +1140,7 @@ export function createShipTraffic(isWater, isBridge) {
     let attempts = 0;
     if (ships.ice) {
       for (let i = ships.length; i--;) {
-        if (ships[i].k != 3 && ships[i].k != 4) {
+        if (ships[i].kind != 3 && ships[i].kind != 4) {
           ships.splice(i, 1);
         }
       }
@@ -1178,40 +1178,40 @@ export function createShipTraffic(isWater, isBridge) {
       const spec = shipSpecs[kind];
       if (!(
         (kind && clearDistance(x, y, heading, spec) < spec.look * 0.6) ||
-        ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 24 + (shipSpecs[ship.k].L + spec.L) * 0.6) ||
-        ships.filter((ship) => ship.k == kind).length >= [7, 3, 2, 2, 1, 6][kind] ||
-        ships.moor.some((ship) => vectorLength(ship.x - x, ship.y - y) < 30 + spec.L * 0.5)
+        ships.some((ship) => vectorLength(ship.x - x, ship.y - y) < 24 + (shipSpecs[ship.kind].hullLength + spec.hullLength) * 0.6) ||
+        ships.filter((ship) => ship.kind == kind).length >= [7, 3, 2, 2, 1, 6][kind] ||
+        ships.moor.some((ship) => vectorLength(ship.x - x, ship.y - y) < 30 + spec.hullLength * 0.5)
       )) {
         ships.push({
           x,
           y,
-          h: heading,
-          k: kind,
-          th: heading,
-          v: spec.v * 0.7,
-          ck: 0,
-          c: random(),
-          rl: 0,
+          heading,
+          kind,
+          targetHeading: heading,
+          speed: spec.cruiseSpeed * 0.7,
+          courseTimer: 0,
+          colorSeed: random(),
+          roll: 0,
         });
       }
     }
-    ships.t = (ships.t || 0) + dt;
-    if (ships.t > 2) {
+    ships.elapsed = (ships.elapsed || 0) + dt;
+    if (ships.elapsed > 2) {
       ships.warm = 1;
     }
     for (let i = ships.length - 1; i >= 0; i--) {
       const ship = ships[i];
-      const spec = shipSpecs[ship.k];
-      ship.ck -= dt;
-      if (ship.ck < 0) {
-        ship.ck = ship.k ? 0.7 : 0.45;
+      const spec = shipSpecs[ship.kind];
+      ship.courseTimer -= dt;
+      if (ship.courseTimer < 0) {
+        ship.courseTimer = ship.kind ? 0.7 : 0.45;
         let bestScore = -1;
-        let bestCourse = ship.h;
+        let bestCourse = ship.heading;
         for (const turn of [0, 0.22, -0.22, 0.5, -0.5, 0.9, -0.9, 1.5, -1.5, 2.3, -2.3]) {
-          let score = clearDistance(ship.x, ship.y, ship.h + turn, spec) - Math.abs(turn) * spec.look * 0.17;
+          let score = clearDistance(ship.x, ship.y, ship.heading + turn, spec) - Math.abs(turn) * spec.look * 0.17;
           if (ship.z) {
-            const sin2 = sin(ship.h + turn);
-            const cos2 = cos(ship.h + turn);
+            const sin2 = sin(ship.heading + turn);
+            const cos2 = cos(ship.heading + turn);
             const fromCenter = vectorLength(ship.x - ship.z[0], ship.y - ship.z[1]);
             if (fromCenter > ship.z[2]) {
               score -= 8 + (8 * (sin2 * (ship.x - ship.z[0]) + cos2 * (ship.y - ship.z[1]))) / fromCenter;
@@ -1221,7 +1221,7 @@ export function createShipTraffic(isWater, isBridge) {
                 const dx = other.x - ship.x;
                 const dy = other.y - ship.y;
                 const distance = vectorLength(dx, dy);
-                if (distance < shipSpecs[other.k].L + 30) {
+                if (distance < shipSpecs[other.kind].hullLength + 30) {
                   score -= 14 * Math.max(0, (sin2 * dx + cos2 * dy) / distance + 0.3);
                 }
               }
@@ -1229,44 +1229,54 @@ export function createShipTraffic(isWater, isBridge) {
           }
           if (score > bestScore) {
             bestScore = score;
-            bestCourse = ship.h + turn;
+            bestCourse = ship.heading + turn;
           }
         }
-        ship.th = bestCourse;
+        ship.targetHeading = bestCourse;
         const freeRatio = bestScore / spec.look;
-        ship.vt = freeRatio > 0.73 ? spec.v : freeRatio > 0.35 ? spec.v * 0.55 : Math.max(0.8, spec.v * 0.12);
+        ship.targetSpeed =
+          freeRatio > 0.73 ? spec.cruiseSpeed : freeRatio > 0.35 ? spec.cruiseSpeed * 0.55 : Math.max(0.8, spec.cruiseSpeed * 0.12);
         for (const other of [...ships, ...ships.moor]) {
           if (other !== ship) {
             const dx = other.x - ship.x;
             const dy = other.y - ship.y;
-            const ahead = dx * sin(ship.h) + dy * cos(ship.h);
-            const side = Math.abs(dx * cos(ship.h) - dy * sin(ship.h));
-            const combinedLength = (shipSpecs[other.k].L + spec.L) / 2;
-            if (ahead > 0 && ahead < combinedLength + 10 + spec.v * 3 && side < combinedLength * 0.35 + shipSpecs[other.k].w + spec.w + 2) {
-              ship.vt = Math.min(ship.vt, ahead < combinedLength ? 0.2 : spec.v * 0.3);
+            const ahead = dx * sin(ship.heading) + dy * cos(ship.heading);
+            const side = Math.abs(dx * cos(ship.heading) - dy * sin(ship.heading));
+            const combinedLength = (shipSpecs[other.kind].hullLength + spec.hullLength) / 2;
+            if (
+              ahead > 0 &&
+              ahead < combinedLength + 10 + spec.cruiseSpeed * 3 &&
+              side < combinedLength * 0.35 + shipSpecs[other.kind].w + spec.w + 2
+            ) {
+              ship.targetSpeed = Math.min(ship.targetSpeed, ahead < combinedLength ? 0.2 : spec.cruiseSpeed * 0.3);
             }
           }
         }
       }
-      const turn = clamp(ship.th - ship.h, -spec.tr * dt, spec.tr * dt);
-      ship.h += turn;
-      ship.rl +=
-        ((ship.k == 5 ? 0.16 * (ship.c > 0.5 ? 1 : -1) : dt > 0 ? (turn / dt) * ship.v * (ship.k == 2 ? 0.05 : 0.03) : 0) - ship.rl) *
+      const turn = clamp(ship.targetHeading - ship.heading, -spec.turnRate * dt, spec.turnRate * dt);
+      ship.heading += turn;
+      ship.roll +=
+        ((ship.kind == 5
+          ? 0.16 * (ship.colorSeed > 0.5 ? 1 : -1)
+          : dt > 0
+            ? (turn / dt) * ship.speed * (ship.kind == 2 ? 0.05 : 0.03)
+            : 0) -
+          ship.roll) *
         Math.min(1, dt * 1.5);
-      ship.v += clamp((ship.vt || 3) - ship.v, -1.5 * dt, 0.7 * dt);
-      const nextX = ship.x + sin(ship.h) * ship.v * dt;
-      const nextY = ship.y + cos(ship.h) * ship.v * dt;
-      const halfLength = spec.L / 2 - 1;
-      if (isWater(nextX + sin(ship.h) * halfLength, nextY + cos(ship.h) * halfLength)) {
+      ship.speed += clamp((ship.targetSpeed || 3) - ship.speed, -1.5 * dt, 0.7 * dt);
+      const nextX = ship.x + sin(ship.heading) * ship.speed * dt;
+      const nextY = ship.y + cos(ship.heading) * ship.speed * dt;
+      const halfLength = spec.hullLength / 2 - 1;
+      if (isWater(nextX + sin(ship.heading) * halfLength, nextY + cos(ship.heading) * halfLength)) {
         ship.x = nextX;
         ship.y = nextY;
         ship.no = 0;
       } else {
-        ship.v = 0;
-        ship.h += dt * spec.tr;
+        ship.speed = 0;
+        ship.heading += dt * spec.turnRate;
         ship.no = (ship.no || 0) + dt;
       }
-      if (vectorLength(ship.x - player.x, ship.y - player.y) > (ship.k ? 1100 : 760) || ship.no > 25) {
+      if (vectorLength(ship.x - player.x, ship.y - player.y) > (ship.kind ? 1100 : 760) || ship.no > 25) {
         ships.splice(i, 1);
       }
     }

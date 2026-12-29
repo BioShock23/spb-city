@@ -28,7 +28,7 @@ export function addAlexanderColumn(mesh) {
       mesh.man(side * 1.55, 4, 3.12, 1.95, 23, bronzeLight, {
         wing: 0,
       });
-      const wingVertex = (x, y) => mesh.v(x, y, 3.1, 0, 0, 1, 23, bronzeLight, x, y);
+      const wingVertex = (x, y) => mesh.addVertex(x, y, 3.1, 0, 0, 1, 23, bronzeLight, x, y);
       const wingCorners = [
         wingVertex(side * 1.7, 5.2),
         wingVertex(side * 2.55, 4.6),
@@ -36,9 +36,9 @@ export function addAlexanderColumn(mesh) {
         wingVertex(side * 1.8, 6.6),
       ];
       if (side > 0) {
-        mesh.q(...wingCorners);
+        mesh.addQuad(...wingCorners);
       } else {
-        mesh.q(wingCorners[1], wingCorners[0], wingCorners[3], wingCorners[2]);
+        mesh.addQuad(wingCorners[1], wingCorners[0], wingCorners[3], wingCorners[2]);
       }
       mesh.ball(side * 2.95, 9.1, 2.95, 0.5, 0.75, 0.5, 23, bronzeLight, 8);
     }
@@ -73,7 +73,7 @@ export function addAlexanderColumn(mesh) {
       23,
       bronzeLight,
       {
-        n: 28,
+        segments: 28,
       },
     )
     .lathe(
@@ -90,7 +90,7 @@ export function addAlexanderColumn(mesh) {
       16,
       graniteRed,
       {
-        n: 36,
+        segments: 36,
       },
     );
   mesh
@@ -109,7 +109,7 @@ export function addAlexanderColumn(mesh) {
       23,
       bronzeDark,
       {
-        n: 28,
+        segments: 28,
       },
     )
     .box(0, 35.75, 0, 4.7, 0.35, 4.7, 23, bronzeDark)
@@ -133,7 +133,7 @@ export function addAlexanderColumn(mesh) {
       23,
       bronzeDark,
       {
-        n: 24,
+        segments: 24,
       },
     );
   const angelBaseY = 40.2;
@@ -143,7 +143,7 @@ export function addAlexanderColumn(mesh) {
       wing: 1,
       arm: 'up',
       arm2: 1,
-      lo: 0,
+      isLowDetail: 0,
     })
     .box(0.62, angelBaseY - 0.85, 1.42, 0.19, 6.6, 0.19, 23, reliefShadow)
     .box(0.62, angelBaseY + 4.46, 1.42, 2.2, 0.19, 0.19, 23, reliefShadow)
@@ -158,7 +158,7 @@ export function addAlexanderColumn(mesh) {
       23,
       reliefShadow,
       {
-        n: 6,
+        segments: 6,
       },
     );
   const railingGreen = [44, 54, 48];
@@ -186,7 +186,7 @@ export function addAlexanderColumn(mesh) {
         23,
         railingGreen,
         {
-          n: 7,
+          segments: 7,
         },
       );
     }

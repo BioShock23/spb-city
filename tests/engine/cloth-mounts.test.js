@@ -13,16 +13,16 @@ const createStreet = (heights) => ({
     [-6, -20, -6, 20],
     [8, -20, 8, 20],
   ],
-  C: {
-    B: {
-      t0: [0],
-      tn: [2],
-      mh: [0, 0],
-      r0: [0, 1],
+  city: {
+    buildings: {
+      firstInTile: [0],
+      countInTile: [2],
+      baseHeightQuarters: [0, 0],
+      firstRing: [0, 1],
       ring: [0, 4, 8],
-      px: [-16, -6, -6, -16, 8, 18, 18, 8],
-      py: [-20, -20, 20, 20, -20, -20, 20, 20],
-      h: heights,
+      pointX: [-16, -6, -6, -16, 8, 18, 18, 8],
+      pointY: [-20, -20, 20, 20, -20, -20, 20, 20],
+      heightQuarters: heights,
     },
   },
 });

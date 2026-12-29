@@ -21,7 +21,7 @@ const loadFramedPicture = () => {
 export const yardPlaces = [
   {
     id: 'enot',
-    t: 'Енот на Типанова',
+    title: 'Енот на Типанова',
     words: 'енот полоскун типанова 22 парадная звери',
     x: 1407.5,
     y: -9717.9,
@@ -55,7 +55,7 @@ export const yardPlaces = [
             [0.06, 0.118],
             [0.02, 0.098],
           ];
-          painter.cyl(
+          painter.cylinder(
             0,
             0.012,
             0.255,
@@ -63,7 +63,7 @@ export const yardPlaces = [
             [0.12, 0.24, 0.34, 0.1],
             18,
           );
-          painter.cyl(
+          painter.cylinder(
             0,
             0.05,
             0.255,
@@ -83,7 +83,7 @@ export const yardPlaces = [
   {
     id: 'dom57',
     hidden: 1,
-    t: '',
+    title: '',
     x: 6096.56,
     y: 3723.29,
     yaw: 180,
@@ -95,14 +95,14 @@ export const yardPlaces = [
     dist: 9.5,
     build(scene) {
       scene.hold = loadFramedPicture;
-      const pictureTexture = scene.tex(512, 384, (ctx, width, height) => {
+      const pictureTexture = scene.paintTexture(512, 384, (ctx, width, height) => {
         if (framedPictureImage && !framedPictureImage.bad) {
           ctx.drawImage(framedPictureImage, 0, 0, width, height);
         }
         framedPictureImage = null;
       });
       const frameY = 2.3;
-      const brickTexture = scene.tex(500, 430, (ctx, width, height) => {
+      const brickTexture = scene.paintTexture(500, 430, (ctx, width, height) => {
         const brickHeight = 15.000375009375235;
         ctx.fillStyle = '#96877c';
         ctx.fillRect(0, 0, width, height);
@@ -120,7 +120,7 @@ export const yardPlaces = [
           x: 0,
           y: 1.36,
           z: 0.075,
-          c: [1, 1, 1],
+          color: [1, 1, 1],
         },
         2.5,
         2.15,
@@ -150,7 +150,7 @@ export const yardPlaces = [
           x: 0,
           y: frameY - 0.75,
           z: 0.09,
-          c: [0.74, 0.74, 0.74],
+          color: [0.74, 0.74, 0.74],
         },
         2,
         1.5,

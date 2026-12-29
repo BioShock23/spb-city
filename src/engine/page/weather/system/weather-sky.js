@@ -4,16 +4,16 @@ import { weatherSkyModifiers } from '../sky.js';
 export const skyUnderWeather = (preset, kind, isDrying) => {
   const sky = {
     ...weatherSkyModifiers[kind](preset),
-    hr2: weatherSkyModifiers[kind]({
+    antiSunHorizon: weatherSkyModifiers[kind]({
       ...preset,
-      hor: preset.hr2,
-    }).hor,
+      horizon: preset.antiSunHorizon,
+    }).horizon,
   };
   return isDrying
     ? {
         ...sky,
         wet: Math.max(sky.wet, 0.75),
-        el: Math.min(sky.el, preset.el > 30 ? 31 : 99),
+        elevationDegrees: Math.min(sky.elevationDegrees, preset.elevationDegrees > 30 ? 31 : 99),
       }
     : sky;
 };

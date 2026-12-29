@@ -30,12 +30,12 @@ const CAR = { length: 2.6, width: 1.1, gap: 1.2, fromCorner: 14 };
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 const city = decodeCity(new Uint8Array(Buffer.concat([read('data/city.bin'), read('data/roads/routes.json')])), false);
-const inHouse = createBuildingHitTest(city.B);
+const inHouse = createBuildingHitTest(city.buildings);
 
 /** То же правило, что у isWaterAt в движке: он тянет за собой всю страницу, поэтому здесь своё. */
 const isWaterAt = (x, y) => {
   let inside = false;
-  for (const { p } of city.W.get(tileIndexAt(x, y)) ?? [])
+  for (const { outline: p } of city.waterByTile.get(tileIndexAt(x, y)) ?? [])
     for (let i = 0, last = p.length - 2; i < p.length; last = i, i += 2)
       if (p[i + 1] > y !== p[last + 1] > y && x < ((p[last] - p[i]) * (y - p[i + 1])) / (p[last + 1] - p[i + 1]) + p[i]) inside = !inside;
   return inside;
@@ -46,10 +46,10 @@ const around = (x, y, radius, count = 12) => turns(count).map((turn) => [x + Mat
 const isFree = (x, y) => !inHouse(x, y) && !isWaterAt(x, y);
 
 const segmentsOf = (road) =>
-  Array.from({ length: road.p.length / 2 - 1 }, (_, i) => {
-    const [x, y, toX, toY] = road.p.slice(i * 2, i * 2 + 4);
+  Array.from({ length: road.points.length / 2 - 1 }, (_, i) => {
+    const [x, y, toX, toY] = road.points.slice(i * 2, i * 2 + 4);
     const length = Math.hypot(toX - x, toY - y);
-    return { road, x, y, length, ux: (toX - x) / length, uy: (toY - y) / length, low: !road.br && Math.max(road.z?.[i] ?? 0, road.z?.[i + 1] ?? 0) < 0.1 };
+    return { road, x, y, length, ux: (toX - x) / length, uy: (toY - y) / length, low: !road.isBridge && Math.max(road.z?.[i] ?? 0, road.z?.[i + 1] ?? 0) < 0.1 };
   }).filter(({ length }) => length > 0.5);
 
 const distanceTo = ({ x, y, ux, uy, length }, px, py) => {
@@ -85,8 +85,8 @@ const alongRoads = (segments, offset, center, edge, isGood) =>
 
 const createArena = ([name, lon, lat]) => {
   const center = projectLonLat(lon, lat).map(Math.round);
-  const near = city.R.flatMap(segmentsOf).filter((segment) => distanceTo(segment, ...center) < RADIUS + 50);
-  const streets = near.filter(({ road, low }) => low && road.nm && road.c <= MAIN_ROAD && road.w >= 5);
+  const near = city.roads.flatMap(segmentsOf).filter((segment) => distanceTo(segment, ...center) < RADIUS + 50);
+  const streets = near.filter(({ road, low }) => low && road.nameIndex && road.roadClass <= MAIN_ROAD && road.w >= 5);
   const raised = near.filter(({ low }) => !low);
   const awayFromBridges = ({ x, y }) => raised.every((segment) => distanceTo(segment, x, y) > segment.road.w / 2 + 12);
 
@@ -100,7 +100,7 @@ const createArena = ([name, lon, lat]) => {
 
   const headingOf = ({ side, segment: { ux, uy } }) => Math.atan2(ux * side, uy * side);
   const goesRight = ({ side, segment: { road } }) => {
-    const only = road.rules?.direction || (road.ow ? 1 : 0);
+    const only = road.rules?.direction || (road.isOneWay ? 1 : 0);
     return !only || only === side;
   };
   const isParking = (spot) => {
@@ -128,7 +128,7 @@ const createArena = ([name, lon, lat]) => {
   const land = grid.filter(([x, y]) => !isWaterAt(center[0] + x, center[1] + y)).length / grid.length;
   const inner = spots.filter(isInner).length;
   const apart = (list) => Math.min(...list.flatMap((a, i) => list.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
-  const streetOf = ({ segment }) => city.names[segment.road.nm - 1];
+  const streetOf = ({ segment }) => city.names[segment.road.nameIndex - 1];
   console.log(`${name}: центр ${center}, суши ${Math.round(land * 100)}%, мест ${spots.length} (через ${Math.round(apart(spots))} м), ближе к центру ${inner}, машин ${cars.length} (через ${Math.round(apart(cars))} м)`);
   console.log(`  ${[...new Set([...spots, ...cars].map(streetOf))].join(', ')}`);
   if (land < LEAST.land || spots.length < LEAST.spots || inner < LEAST.inner || cars.length < CARS) throw new Error(`${name}: арена не годится`);

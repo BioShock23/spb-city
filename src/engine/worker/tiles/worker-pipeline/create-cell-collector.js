@@ -6,10 +6,10 @@ const clampInt16 = (amount) => (amount > 32767 ? 32767 : amount < -32767 ? -3276
 /** принимает меши и раскладывает по клеткам в упакованном виде */
 export function createCellCollector(meshIndex) {
   const cells = new Map();
-  const { S: scale, Y0: baseY } = MERGED_MESH_PARAMS;
+  const { unitSize: scale, originY: baseY } = MERGED_MESH_PARAMS;
   let remap = new Int32Array(1 << 18).fill(-1);
   const packPart = (mesh, cell, indexSets) => {
-    const { p: positions, n: normals, k: colors, t: uvs } = mesh;
+    const { positions, normals, colors, uvs } = mesh;
     const vertexCount = positions.length / 4;
     if (remap.length < vertexCount) {
       remap = new Int32Array((vertexCount * 1.5) | 0).fill(-1);
@@ -82,22 +82,22 @@ export function createCellCollector(meshIndex) {
     }
     releaseBuffer(sources.buffer);
     return {
-      P: packedPositions,
-      N: packedNormals,
-      K: packedColors,
-      T: packedUvs,
-      I: packedSets,
+      positions: packedPositions,
+      normals: packedNormals,
+      colors: packedColors,
+      uvs: packedUvs,
+      indices: packedSets,
     };
   };
   return {
-    C: cells,
-    mx: meshIndex,
+    cells,
+    distanceClass: meshIndex,
     near: null,
-    W: null,
-    eat(mesh) {
-      const wanted = this.W;
+    wantedCells: null,
+    addMesh(mesh) {
+      const wanted = this.wantedCells;
       if (wanted) {
-        const { p: positions, i: indices } = mesh;
+        const { positions, indices } = mesh;
         let kept = 0;
         for (let i = 0; i < indices.length; i += 3) {
           const vertex = indices[i] * 4;
@@ -108,17 +108,24 @@ export function createCellCollector(meshIndex) {
             kept += 3;
           }
         }
-        mesh.i = indices.subarray(0, kept);
+        mesh.indices = indices.subarray(0, kept);
       }
-      if (!mesh.i.length) {
+      if (!mesh.indices.length) {
         return;
       }
-      const { I: sortedIndices, cells: ranges, b: bounds } = splitByCells(mesh);
-      const levels = weldAndSimplify(mesh.p, mesh.n, sortedIndices, ranges, MERGED_MESH_PARAMS.ST.slice(0, 2), cellCollectorScratch);
+      const { indices: sortedIndices, cells: ranges, b: bounds } = splitByCells(mesh);
+      const levels = weldAndSimplify(
+        mesh.positions,
+        mesh.normals,
+        sortedIndices,
+        ranges,
+        MERGED_MESH_PARAMS.simplifyTolerances.slice(0, 2),
+        cellCollectorScratch,
+      );
       const cellAt = (vertex) => {
         const offset = vertex * 4;
-        const cellX = Math.floor(mesh.p[offset] / 180);
-        const cellZ = Math.floor(mesh.p[offset + 2] / 180);
+        const cellX = Math.floor(mesh.positions[offset] / 180);
+        const cellZ = Math.floor(mesh.positions[offset + 2] / 180);
         const key = cellX * 4096 + cellZ;
         let cell = cells.get(key);
         if (!cell) {
@@ -126,11 +133,11 @@ export function createCellCollector(meshIndex) {
             key,
             (cell = {
               y: key,
-              n: 0,
+              indexCount: 0,
               x: (cellX + 0.5) * 180,
               z: (cellZ + 0.5) * 180,
               b: [1000000000, -1000000000, 1000000000, -1000000000, 1000000000, -1000000000],
-              A: [[], [], []],
+              partsByLevel: [[], [], []],
             }),
           );
         }
@@ -143,24 +150,24 @@ export function createCellCollector(meshIndex) {
           cell.b[axis + 1] = Math.max(cell.b[axis + 1], bounds[group][axis + 1]);
         }
         if (!wanted) {
-          cell.n += count;
+          cell.indexCount += count;
         }
         const wantedLevels = wanted || !this.near ? [1, 1] : [0, 1].map((level) => this.near(cell, level));
         if (wantedLevels[0]) {
-          cell.A[0].push(packPart(mesh, cell, [sortedIndices.subarray(start, start + count), levels[group][0]]));
+          cell.partsByLevel[0].push(packPart(mesh, cell, [sortedIndices.subarray(start, start + count), levels[group][0]]));
         }
         if (wantedLevels[1] && levels[group][1].length) {
-          cell.A[1].push(packPart(mesh, cell, [levels[group][1]]));
+          cell.partsByLevel[1].push(packPart(mesh, cell, [levels[group][1]]));
         }
       });
-      if (!wanted && mesh.j && mesh.j.length) {
+      if (!wanted && mesh.farIndices && mesh.farIndices.length) {
         const extraCells = splitByCells({
-          p: mesh.p,
-          i: mesh.j,
+          positions: mesh.positions,
+          indices: mesh.farIndices,
         });
         extraCells.cells.forEach(([start, count]) => {
-          const cell = cellAt(extraCells.I[start]);
-          cell.A[2].push(packPart(mesh, cell, [extraCells.I.subarray(start, start + count)]));
+          const cell = cellAt(extraCells.indices[start]);
+          cell.partsByLevel[2].push(packPart(mesh, cell, [extraCells.indices.subarray(start, start + count)]));
         });
       }
       releaseBuffer(sortedIndices.buffer);

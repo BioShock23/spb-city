@@ -31,7 +31,7 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 export const korbusScene = {
   id: 'korbus',
   win: 0,
-  t: 'Корюшка размером с самолёт',
+  title: 'Корюшка размером с самолёт',
   words: 'рыба дворцовый мост нева рыбаки прыжок огурец гигантская',
   x: -430,
   y: 238.4,
@@ -42,7 +42,7 @@ export const korbusScene = {
   near: 520,
   r: 190,
   size: 170,
-  sh: 1,
+  lastShadowCascade: 1,
   refl: 1,
   from: viewpointToward(-318, 186, -440, 262, 9),
   note: 'Весной корюшка идёт из Ладоги в залив на нерест. Эта решила, что мосты разводят не для неё',
@@ -71,7 +71,7 @@ export const korbusScene = {
     scene.mesh(
       {
         skin: body.skin,
-        s: fishScale,
+        scale: fishScale,
       },
       (builder) => {
         const rings = [];
@@ -102,10 +102,10 @@ export const korbusScene = {
         const addFin = (outline, finColor = [0.34, 0.42, 0.4, 0.1]) => {
           for (const side of [-1, 1]) {
             const finVertices = outline.map(([finY, finX, finZ = 0]) =>
-              builder.v([finX, finY, finZ + side * 0.05], [0, 0, side], finColor),
+              builder.addVertex([finX, finY, finZ + side * 0.05], [0, 0, side], finColor),
             );
             for (let i = 1; i < finVertices.length - 1; i++) {
-              builder.i.push(finVertices[0], finVertices[i], finVertices[i + 1]);
+              builder.indices.push(finVertices[0], finVertices[i], finVertices[i + 1]);
             }
           }
         };
@@ -198,8 +198,10 @@ export const korbusScene = {
           [-22, wakeSide * 7, 0],
           [-24, wakeSide * 4.6, 0],
           [-9, wakeSide * 0.6, 0.55],
-        ].map(([cornerX, cornerZ, cornerAlpha]) => wakeBuilder.v([cornerX, 0.14, cornerZ], [0, 1, 0], [...SPLASH_COLOR, cornerAlpha]));
-        wakeBuilder.i.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+        ].map(([cornerX, cornerZ, cornerAlpha]) =>
+          wakeBuilder.addVertex([cornerX, 0.14, cornerZ], [0, 1, 0], [...SPLASH_COLOR, cornerAlpha]),
+        );
+        wakeBuilder.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
       };
       addWake(1);
       addWake(-1);
@@ -211,8 +213,8 @@ export const korbusScene = {
           [-1, 2.1],
           [-1.6, 1.9],
           [-1.2, 0],
-        ].map(([tailX, tailY]) => tailBuilder.v([tailX, tailY, tailSide * 0.05], [0, 0, tailSide], [0.2, 0.3, 0.28, 0.1]));
-        tailBuilder.i.push(tailVertices[0], tailVertices[1], tailVertices[2], tailVertices[0], tailVertices[2], tailVertices[3]);
+        ].map(([tailX, tailY]) => tailBuilder.addVertex([tailX, tailY, tailSide * 0.05], [0, 0, tailSide], [0.2, 0.3, 0.28, 0.1]));
+        tailBuilder.indices.push(tailVertices[0], tailVertices[1], tailVertices[2], tailVertices[0], tailVertices[2], tailVertices[3]);
       }
     });
     const iceHeight = (groundX) => scene.ground(groundX, 37, 30);
@@ -223,13 +225,13 @@ export const korbusScene = {
     ].map(([fisherX, fisherZ, coatColor, hatStyle], fisherIndex) => ({
       x: fisherX,
       z: fisherZ,
-      s: Math.sign(fisherX),
-      m: scene.man({
+      side: Math.sign(fisherX),
+      man: scene.man({
         x: fisherX,
         z: fisherZ,
         y: iceHeight(fisherX),
         a: fisherX > 0 ? -90 : 90,
-        h: 1.85,
+        height: 1.85,
         top: coatColor,
         coat: 1,
         hat: hatStyle,
@@ -240,7 +242,7 @@ export const korbusScene = {
       }),
       w: createFishingLine(scene),
       r: addPaintedBone(scene, (rodBuilder) =>
-        rodBuilder.cyl(
+        rodBuilder.cylinder(
           0,
           -0.4,
           0,
@@ -258,15 +260,15 @@ export const korbusScene = {
     const fishingPose = composePose('relax', ...rodGrip, {
       head: [14, 0, 0],
     });
-    const amazedPose = composePose('up', rodGrip[0], handPoses.L(handPoses.HEAD), {
+    const amazedPose = composePose('up', rodGrip[0], handPoses.toLeftHand(handPoses.handOnHead), {
       head: [0, 0, 0],
-      tor: [-18, 0, 0],
-      kL: 14,
-      kR: 14,
+      torso: [-18, 0, 0],
+      leftKnee: 14,
+      rightKnee: 14,
     });
     const netPose = composePose('relax', gripOnShaft(0, [-0.25, 0.92, 0.2], [0.05, 0.42, 0.9], [1, 0, 0.1]), 0, {
       head: [22, 0, 0],
-      tor: [10, 0, 0],
+      torso: [10, 0, 0],
     });
     const kayakers = [
       createKayaker(scene, 46, 46, 30, '#2f5bb7', {
@@ -274,7 +276,7 @@ export const korbusScene = {
       }),
       createKayaker(scene, -48, -50, 200, '#c4392a', {
         top: '#33a05a',
-        f: 1,
+        isFemale: 1,
       }),
     ];
     const letGoSign = createSpeechSign(
@@ -318,7 +320,7 @@ export const korbusScene = {
             y: -0.1 + 0.5 * Math.sin(jumpTime * 7),
             z: 0,
             a: jumpDirection > 0 ? 0 : 180,
-            s: 3.1,
+            scale: 3.1,
           });
           wakeBone.set({
             x: approachX,
@@ -347,8 +349,8 @@ export const korbusScene = {
                   x: dropX - jumpDirection * 10,
                   y: dropY - 5 - 3 * fract(airTime * 1.6),
                   z: 0,
-                  s: [4.4, 1.3, 3.8],
-                  rz: jumpDirection * -20,
+                  scale: [4.4, 1.3, 3.8],
+                  roll: jumpDirection * -20,
                 }
               : HIDDEN_PLACE,
           );
@@ -361,17 +363,17 @@ export const korbusScene = {
         kayakers.forEach((kayaker, kayakerIndex) => kayaker.tick(rampUpDown(airTime, 0.4, 1, 7.4, 8.2)));
         takeoffSplash.at(-67 * jumpDirection, 0, airTime);
         landingSplash.at(67 * jumpDirection, 0, airTime - 5.35);
-        fishers.forEach(({ m: fisher, x: sideX, z: sideZ, s: fisherSide, r: rod, w: fishingLine }, fisherNumber) => {
+        fishers.forEach(({ man: fisher, x: sideX, z: sideZ, side: fisherSide, r: rod, w: fishingLine }, fisherNumber) => {
           const lookWeight = rampUpDown(airTime, 0.6, 1.4, 5, 6);
           const netWeight = smoothStepPose(airTime, 6, 6.5) * (1 - smoothStepPose(airTime, 7.7, 8.3));
           const turnSign = jumpDirection * fisherSide > 0 ? 1 : -1;
           amazedPose.head[0] = -56;
           amazedPose.head[1] = lerp(-50, 50, clampUnit(airTime / 4.6)) * turnSign;
-          fishingPose.tor = [2 + 1.5 * Math.sin((cycle + fisherNumber) * 1.4), 0, 1];
+          fishingPose.torso = [2 + 1.5 * Math.sin((cycle + fisherNumber) * 1.4), 0, 1];
           fisher.pose(blendPoses(blendPoses(fishingPose, amazedPose, lookWeight), netPose, netWeight));
           stretchLine(fishingLine, attachToHand(rod, fisher), 3, -0.1);
         });
-        const headPos = fishers[0].m.head();
+        const headPos = fishers[0].man.head();
         const signVisibility = rampUpDown(airTime, 6.2, 6.5, 7.9, 8.2);
         letGoSign.show(headPos.x, headPos.y + 0.5, headPos.z, signVisibility);
       },

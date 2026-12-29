@@ -19,7 +19,7 @@ export function addCathedralMosque(mesh) {
         15,
         color,
         {
-          n: 6,
+          segments: 6,
           sub: 1,
           open: 1,
         },
@@ -39,10 +39,10 @@ export function addCathedralMosque(mesh) {
       21,
       mosqueTile,
       {
-        n: 40,
+        segments: 40,
         uv: 'turn',
-        ku: 14,
-        kv: 3,
+        uRepeats: 14,
+        vRepeats: 3,
       },
     )
     .lathe(
@@ -57,7 +57,7 @@ export function addCathedralMosque(mesh) {
       15,
       mosqueTileLight,
       {
-        n: 40,
+        segments: 40,
       },
     );
   const mainDomeProfile = [
@@ -71,7 +71,7 @@ export function addCathedralMosque(mesh) {
     [0.15, 13.1],
   ];
   mesh.lathe(0, 26.6, 0, mainDomeProfile, 15, mosqueTile, {
-    n: 40,
+    segments: 40,
   });
   addDomeRibs(0, 26.6, 0, mainDomeProfile, 36, 0.52, mosqueTileLight);
   mesh.lathe(
@@ -87,7 +87,7 @@ export function addCathedralMosque(mesh) {
     11,
     lampGold,
     {
-      n: 8,
+      segments: 8,
     },
   );
   {
@@ -107,7 +107,7 @@ export function addCathedralMosque(mesh) {
       const glassSize = isSideFace ? [0.24, windowHeight, windowWidth] : [windowWidth, windowHeight, 0.24];
       const frameSize = isSideFace ? [0.16, windowHeight + 0.5, windowWidth + 0.7] : [windowWidth + 0.7, windowHeight + 0.5, 0.16];
       mesh.box(x, y - 0.3, z, ...frameSize, 2, [158, 152, 144]).box(x, y, z, ...glassSize, 18, [34, 42, 50]);
-      mesh.ped(x, y + windowHeight, z, windowWidth + 0.7, windowWidth * 0.95, 0.2, 18, [34, 42, 50], isSideFace ? Math.PI / 2 : 0);
+      mesh.addPediment(x, y + windowHeight, z, windowWidth + 0.7, windowWidth * 0.95, 0.2, 18, [34, 42, 50], isSideFace ? Math.PI / 2 : 0);
     };
     for (const [y, windowHeight, windowWidth] of [
       [2, 2.6, 1.1],

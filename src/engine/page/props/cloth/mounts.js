@@ -1,7 +1,7 @@
 import { vectorLength } from '../../../shared/math/vector-length.js';
 
 /** ищет, к чему крепить: растяжке нужны две стены друг напротив друга и дома не ниже девяти метров */
-export function createMountSearch({ tileOf, segs: getWallSegments, C: city }) {
+export function createMountSearch({ tileOf, segs: getWallSegments, city }) {
   const raycastWalls = (x, y, dirX, dirY, maxDistance) => {
     let hitDistance = maxDistance;
     const hitNormal = [0, 0];
@@ -41,32 +41,34 @@ export function createMountSearch({ tileOf, segs: getWallSegments, C: city }) {
     return [hitDistance, hitNormal[0], hitNormal[1]];
   };
   const buildingHeightAt = (x, y) => {
-    const buildings = city.B;
+    const buildings = city.buildings;
     const tileKey = tileOf(x, y);
-    const firstBuilding = buildings.t0[tileKey];
+    const firstBuilding = buildings.firstInTile[tileKey];
     if (!(firstBuilding >= 0)) {
       return 0;
     }
-    for (let b = firstBuilding; b < firstBuilding + buildings.tn[tileKey]; b++) {
-      if (buildings.mh[b] > 1) {
+    for (let b = firstBuilding; b < firstBuilding + buildings.countInTile[tileKey]; b++) {
+      if (buildings.baseHeightQuarters[b] > 1) {
         continue;
       }
-      const ringStart = buildings.ring[buildings.r0[b]];
-      const ringEnd = buildings.ring[buildings.r0[b] + 1];
-      if (Math.abs(buildings.px[ringStart] - x) > 150 || Math.abs(buildings.py[ringStart] - y) > 150) {
+      const ringStart = buildings.ring[buildings.firstRing[b]];
+      const ringEnd = buildings.ring[buildings.firstRing[b] + 1];
+      if (Math.abs(buildings.pointX[ringStart] - x) > 150 || Math.abs(buildings.pointY[ringStart] - y) > 150) {
         continue;
       }
       let isInside = false;
       for (let i = ringStart, j = ringEnd - 1; i < ringEnd; j = i++) {
         if (
-          buildings.py[i] > y != buildings.py[j] > y &&
-          x < ((buildings.px[j] - buildings.px[i]) * (y - buildings.py[i])) / (buildings.py[j] - buildings.py[i]) + buildings.px[i]
+          buildings.pointY[i] > y != buildings.pointY[j] > y &&
+          x <
+            ((buildings.pointX[j] - buildings.pointX[i]) * (y - buildings.pointY[i])) / (buildings.pointY[j] - buildings.pointY[i]) +
+              buildings.pointX[i]
         ) {
           isInside = !isInside;
         }
       }
       if (isInside) {
-        return buildings.h[b] / 4;
+        return buildings.heightQuarters[b] / 4;
       }
     }
     return 0;

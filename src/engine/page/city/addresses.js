@@ -6,26 +6,26 @@ const addressSpotOverrides = {
 };
 
 /** выбор дома по номеру и точка перед фасадом */
-export function createAddressLocator({ C: city, roadsNear, inB: isInBuilding, inSol: isInSolid, ground: groundHeight, water: isWater }) {
-  const buildings = city.B;
+export function createAddressLocator({ city, roadsNear, isInBuilding, inSol: isInSolid, ground: groundHeight, water: isWater }) {
+  const buildings = city.buildings;
   const footprintInfo = (building) => {
-    const first = buildings.ring[buildings.r0[building]];
-    const end = buildings.ring[buildings.r0[building] + 1];
+    const first = buildings.ring[buildings.firstRing[building]];
+    const end = buildings.ring[buildings.firstRing[building] + 1];
     let cx = 0;
     let cy = 0;
     let doubleArea = 0;
     for (let i = first; i < end; i++) {
       const j = i + 1 < end ? i + 1 : first;
-      cx += buildings.px[i] / (end - first);
-      cy += buildings.py[i] / (end - first);
-      doubleArea += buildings.px[i] * buildings.py[j] - buildings.px[j] * buildings.py[i];
+      cx += buildings.pointX[i] / (end - first);
+      cy += buildings.pointY[i] / (end - first);
+      doubleArea += buildings.pointX[i] * buildings.pointY[j] - buildings.pointX[j] * buildings.pointY[i];
     }
     return {
       a: first,
       z: end,
       x: cx,
       y: cy,
-      s: Math.abs(doubleArea) / 2,
+      area: Math.abs(doubleArea) / 2,
     };
   };
   const closestOnSegment = (segment, x, y) => {
@@ -38,7 +38,7 @@ export function createAddressLocator({ C: city, roadsNear, inB: isInBuilding, in
     const segments = [];
     for (const road of roadsNear(x, y, 1)) {
       if (accepts(road)) {
-        for (let i = 0, points = road.p; i < points.length - 2; i += 2) {
+        for (let i = 0, points = road.points; i < points.length - 2; i += 2) {
           segments.push([points[i], points[i + 1], points[i + 2], points[i + 3], road.w / 2]);
         }
       }
@@ -60,14 +60,14 @@ export function createAddressLocator({ C: city, roadsNear, inB: isInBuilding, in
     if (segments.length) {
       for (let i = first; i < end; i++) {
         const j = i + 1 < end ? i + 1 : first;
-        const dx = buildings.px[j] - buildings.px[i];
-        const dy = buildings.py[j] - buildings.py[i];
+        const dx = buildings.pointX[j] - buildings.pointX[i];
+        const dy = buildings.pointY[j] - buildings.pointY[i];
         const wallLength = vectorLength(dx, dy);
         if (wallLength < 3) {
           continue;
         }
-        const x = (buildings.px[i] + buildings.px[j]) / 2;
-        const y = (buildings.py[i] + buildings.py[j]) / 2;
+        const x = (buildings.pointX[i] + buildings.pointX[j]) / 2;
+        const y = (buildings.pointY[i] + buildings.pointY[j]) / 2;
         let normal = [dy / wallLength, -dx / wallLength];
         let bestGap = 1000000000;
         let bestPoint;
@@ -97,16 +97,16 @@ export function createAddressLocator({ C: city, roadsNear, inB: isInBuilding, in
   const ownStreetSegments = (building) => {
     const streetName = city.names[buildings.street[building] - 1];
     const footprint = footprintInfo(building);
-    return roadSegmentsNear(footprint.x, footprint.y, (road) => city.names[road.nm - 1] == streetName);
+    return roadSegmentsNear(footprint.x, footprint.y, (road) => city.names[road.nameIndex - 1] == streetName);
   };
   const prominence = (building) => {
     const frontage = facadeWalls(building, ownStreetSegments(building)).reduce((sum, wall) => sum + wall[0] * (wall[5] < 30 ? 1 : 0.5), 0);
-    const area = footprintInfo(building).s;
+    const area = footprintInfo(building).area;
     return (
       area *
-      Math.min(8, 2 + buildings.h[building] / 20) *
+      Math.min(8, 2 + buildings.heightQuarters[building] / 20) *
       (frontage > 6 ? Math.min(6, 1 + frontage / 12) : 0.25) *
-      (frontage > 6 && area > 80 && buildings.h[building] > 20 ? 1000 : 1)
+      (frontage > 6 && area > 80 && buildings.heightQuarters[building] > 20 ? 1000 : 1)
     );
   };
   return {
@@ -119,36 +119,37 @@ export function createAddressLocator({ C: city, roadsNear, inB: isInBuilding, in
             : 1;
       const candidates = matches.map(([building, label, normalized]) => ({
         b: building,
-        n: label,
-        t: rankNumber(normalized),
+        houseNumber: label,
+        matchRank: rankNumber(normalized),
         w: 0,
       }));
       for (const candidate of candidates) {
-        if (candidate.t < 2) {
-          candidate.w = prominence(candidate.b) * (/к\d/.test(candidate.n.replace(/\s/g, '')) ? 0.5 : 1);
+        if (candidate.matchRank < 2) {
+          candidate.w = prominence(candidate.b) * (/к\d/.test(candidate.houseNumber.replace(/\s/g, '')) ? 0.5 : 1);
         }
       }
-      candidates.sort((a, b) => a.t - b.t || (a.t < 2 ? b.w - a.w : a.n.length - b.n.length));
-      if (candidates[0] && candidates[0].t == 1 && /^\d+$/.test(query)) {
-        candidates[0].n = query;
+      candidates.sort((a, b) => a.matchRank - b.matchRank || (a.matchRank < 2 ? b.w - a.w : a.houseNumber.length - b.houseNumber.length));
+      if (candidates[0] && candidates[0].matchRank == 1 && /^\d+$/.test(query)) {
+        candidates[0].houseNumber = query;
       }
       const seen = new Set();
-      return candidates.filter((candidate) => !seen.has(candidate.n) && seen.add(candidate.n)).slice(0, 3);
+      return candidates.filter((candidate) => !seen.has(candidate.houseNumber) && seen.add(candidate.houseNumber)).slice(0, 3);
     },
     spot: (building) => {
-      const override = addressSpotOverrides[city.names[buildings.street[building] - 1] + '|' + city.nums[buildings.num[building]]];
+      const override =
+        addressSpotOverrides[city.names[buildings.street[building] - 1] + '|' + city.nums[buildings.houseNumberIndex[building]]];
       if (override) {
         return {
           x: override[0],
           y: override[1],
-          X: override[2],
-          Y: override[3],
-          p: override[4],
-          t: 9,
+          facadeX: override[2],
+          facadeY: override[3],
+          pitch: override[4],
+          distance: 9,
         };
       }
       const footprint = footprintInfo(building);
-      const streetsAround = roadSegmentsNear(footprint.x, footprint.y, (road) => road.c > 0 && road.c < 5);
+      const streetsAround = roadSegmentsNear(footprint.x, footprint.y, (road) => road.roadClass > 0 && road.roadClass < 5);
       for (const segments of [ownStreetSegments(building), streetsAround]) {
         const walls = facadeWalls(building, segments);
         if (!walls.length) {
@@ -213,9 +214,9 @@ export function createAddressLocator({ C: city, roadsNear, inB: isInBuilding, in
             const viewSpot = {
               x: point[0],
               y: point[1],
-              X: wall[1],
-              Y: wall[2],
-              t: chosenDistance,
+              facadeX: wall[1],
+              facadeY: wall[2],
+              distance: chosenDistance,
             };
             if (chosenDistance >= 7) {
               return viewSpot;

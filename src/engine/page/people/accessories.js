@@ -7,11 +7,11 @@ export const accessoryOptionIds = {
   glasses: 1,
   scarf: 2,
   phones: 3,
-  umb: 4,
+  umbrella: 4,
   phone: 5,
   pack: 6,
   bag: 7,
-  cam: 8,
+  camera: 8,
   box: 9,
   cart: 10,
   pram: 11,
@@ -51,9 +51,9 @@ function addBackpackStrap(builder, person, x, thickness, colorSlot, material) {
 
 const addAccessory = (builder, person, isLowDetail, key, build) => {
   if (person[key]) {
-    builder.opt = (person.opts && accessoryOptionIds[key]) || 0;
+    builder.optionId = (person.opts && accessoryOptionIds[key]) || 0;
     build(person[key]);
-    builder.opt = 0;
+    builder.optionId = 0;
   }
 };
 
@@ -95,7 +95,7 @@ export function addAccessories(builder, person, isLowDetail) {
       );
       if (glassesKind == 2) {
         builder.skin([shiftRing(innerRim, 0), shiftRing(makeRim(0.004), 0.001)], slots.dark, materials.lens, headBone, {
-          c1: 1,
+          capEnd: 1,
         });
       }
       builder.tube(
@@ -132,7 +132,7 @@ export function addAccessories(builder, person, isLowDetail) {
         [1.572, 0.08, 0.088, 0.008],
         [1.565, 0.066, 0.07, 0.006],
       ].map(([y, radiusX, radiusZ, centerZ]) => makeSuperellipseRing(y, 0, centerZ, radiusX, radiusZ, sides)),
-      slots.acc,
+      slots.accessory,
       materials.knit,
       (point) => [1, 2, smoothStep(1.5, 1.6, point[1]) * 0.5],
       {
@@ -148,12 +148,12 @@ export function addAccessories(builder, person, isLowDetail) {
           [1.17, 0.054, 0.013, 0.166 + pufferShift],
           [1.14, 0.054, 0.012, 0.16 + pufferShift],
         ].map(([y, radiusX, radiusZ, centerZ]) => makeSuperellipseRing(y, 0.045, centerZ, radiusX, radiusZ, isLowDetail ? 4 : 8, 3)),
-        slots.acc,
+        slots.accessory,
         materials.knit,
         torsoBones,
         {
-          c0: 1,
-          c1: 1,
+          capStart: 1,
+          capEnd: 1,
         },
       );
     }
@@ -170,7 +170,7 @@ export function addAccessories(builder, person, isLowDetail) {
           return [Math.sin(angle) * 0.091, 1.7 + Math.cos(angle) * 0.148, -0.004, 0.0065];
         },
       ),
-      slots.acc,
+      slots.accessory,
       materials.gloss,
       headBone,
       4,
@@ -189,11 +189,11 @@ export function addAccessories(builder, person, isLowDetail) {
             },
           );
         }),
-        slots.acc,
+        slots.accessory,
         materials.gloss,
         headBone,
         {
-          c1: 1,
+          capEnd: 1,
         },
       );
     }
@@ -211,12 +211,12 @@ export function addAccessories(builder, person, isLowDetail) {
         [1.38, 0.125, 0.07],
         [1.425, 0.08, 0.045],
       ].map(([y, radiusX, radiusZ]) => makeSuperellipseRing(y, 0, backZ, radiusX, radiusZ, sides, squareness)),
-      slots.acc,
+      slots.accessory,
       materials.tee,
       torsoBones,
       {
-        c0: 1,
-        c1: 1,
+        capStart: 1,
+        capEnd: 1,
       },
     );
     if (!isLowDetail) {
@@ -227,12 +227,12 @@ export function addAccessories(builder, person, isLowDetail) {
           [1.17, 0.108, 0.03],
           [1.185, 0.09, 0.02],
         ].map(([y, radiusX, radiusZ]) => makeSuperellipseRing(y, 0, backZ - 0.085, radiusX, radiusZ, sides, squareness)),
-        slots.acc,
+        slots.accessory,
         materials.zip,
         torsoBones,
         {
-          c0: 1,
-          c1: 1,
+          capStart: 1,
+          capEnd: 1,
         },
       );
       builder.tube(
@@ -247,13 +247,13 @@ export function addAccessories(builder, person, isLowDetail) {
         4,
       );
       for (const side of [-1, 1]) {
-        addBackpackStrap(builder, person, side * 0.125, thickness, slots.acc, materials.tee);
+        addBackpackStrap(builder, person, side * 0.125, thickness, slots.accessory, materials.tee);
       }
     }
   });
   addAccessory(builder, person, isLowDetail, 'box', () => {
     const boxZ = -0.36 - thickness;
-    builder.box(0, 1, boxZ, 0.44, 0.46, 0.4, slots.acc, materials.gloss, torsoBones);
+    builder.box(0, 1, boxZ, 0.44, 0.46, 0.4, slots.accessory, materials.gloss, torsoBones);
     builder.box(0, 1.03, boxZ - 0.2, 0.36, 0.05, 0.012, slots.light, materials.refl, torsoBones);
     builder.box(0, 1.455, boxZ, 0.45, 0.03, 0.41, slots.dark, materials.tee, torsoBones);
     if (!isLowDetail) {
@@ -273,12 +273,12 @@ export function addAccessories(builder, person, isLowDetail) {
           [0.75, 0.04, 0.185],
           [0.765, 0.03, 0.17],
         ].map(([y, radiusX, radiusZ]) => makeSuperellipseRing(y, -0.21, 0.018, radiusX, radiusZ, isLowDetail ? 6 : 10, 5)),
-        slots.acc,
+        slots.accessory,
         materials.leather,
         rightHandBones,
         {
-          c0: 1,
-          c1: 1,
+          capStart: 1,
+          capEnd: 1,
         },
       );
       builder.tube(
@@ -290,7 +290,7 @@ export function addAccessories(builder, person, isLowDetail) {
           [-0.206, 0.808, 0.078, 0.008],
           [-0.207, 0.76, 0.088, 0.007],
         ],
-        slots.acc,
+        slots.accessory,
         materials.leather,
         rightHandBones,
         isLowDetail ? 4 : 6,
@@ -306,12 +306,12 @@ export function addAccessories(builder, person, isLowDetail) {
         [bagBottomY + 0.17, 0.045, halfDepth * 0.95],
         [bagBottomY + 0.24, 0.02, halfDepth * 0.7],
       ].map(([y, radiusX, radiusZ]) => makeSuperellipseRing(y, bagX - 0.02, bagZ, radiusX, radiusZ, isLowDetail ? 6 : 12, 3.5)),
-      slots.acc,
+      slots.accessory,
       bagKind == 2 ? materials.tee : materials.leather,
       (point) => [0, 1, 0],
       {
-        c0: 1,
-        c1: 1,
+        capStart: 1,
+        capEnd: 1,
       },
     );
     if (bagKind == 1) {
@@ -333,7 +333,7 @@ export function addAccessories(builder, person, isLowDetail) {
           [-0.04, 1.22, -0.128 - thickness, 0.007],
           [bagX + 0.03, 1.02, -0.07, 0.007],
         ],
-        slots.acc,
+        slots.accessory,
         materials.leather,
         torsoBones,
         4,
@@ -350,14 +350,14 @@ export function addAccessories(builder, person, isLowDetail) {
           [-0.18, 1.14, getChestSurfaceZ(person, -0.18, 1.14, 0.002), 0.009],
           [bagX - 0.01, 0.95, 0.09, 0.009],
         ],
-        slots.acc,
+        slots.accessory,
         materials.tee,
         torsoBones,
         4,
       );
     }
   });
-  addAccessory(builder, person, isLowDetail, 'cam', (cameraKind) => {
+  addAccessory(builder, person, isLowDetail, 'camera', (cameraKind) => {
     const cameraZ = getChestSurfaceZ(person, 0, 1.16, 0.026);
     const cameraY = 1.12;
     builder.box(0, cameraY, cameraZ, 0.13, 0.08, 0.05, slots.dark, materials.gloss, torsoBones);
@@ -380,7 +380,7 @@ export function addAccessories(builder, person, isLowDetail) {
         materials.lens,
         torsoBones,
         {
-          c1: 1,
+          capEnd: 1,
         },
       );
       for (const side of [-1, 1]) {
@@ -429,8 +429,8 @@ export function addAccessories(builder, person, isLowDetail) {
       materials.plain,
       rightHandBones,
       {
-        c0: 1,
-        c1: 1,
+        capStart: 1,
+        capEnd: 1,
       },
     );
     builder.skin(
@@ -439,11 +439,11 @@ export function addAccessories(builder, person, isLowDetail) {
       materials.screen,
       rightHandBones,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
   });
-  addAccessory(builder, person, isLowDetail, 'umb', () => {
+  addAccessory(builder, person, isLowDetail, 'umbrella', () => {
     const sides = isLowDetail ? 8 : 16;
     const getUmbrellaPoint = (radius, z, angle) => [-0.206 + Math.cos(angle) * radius, 0.815 + Math.sin(angle) * radius, 0.02 + z];
     builder.tube(
@@ -477,7 +477,7 @@ export function addAccessories(builder, person, isLowDetail) {
         makeCanopyRing(0.02, 1.02),
       ],
       slots.hat,
-      materials.umb,
+      materials.umbrella,
       rightHandBones,
     );
   });
@@ -491,7 +491,7 @@ export function addAccessories(builder, person, isLowDetail) {
         [-0.206, 0.77, 0.082, 0.0095],
         [-0.206, 0.02, 0.085, 0.009],
       ],
-      slots.acc,
+      slots.accessory,
       materials.leather,
       rightHandBones,
       isLowDetail ? 3 : 6,
@@ -508,12 +508,12 @@ export function addAccessories(builder, person, isLowDetail) {
       ].map(([y, radiusX, radiusZ]) =>
         makeSuperellipseRing(y, 0.22, -0.47 + (y - 0.16) * 0.12, radiusX, radiusZ, isLowDetail ? 6 : 12, 3.4),
       ),
-      slots.acc,
+      slots.accessory,
       materials.plaid,
       rollingBones,
       {
-        c0: 1,
-        c1: 1,
+        capStart: 1,
+        capEnd: 1,
       },
     );
     for (const side of [-1, 1]) {
@@ -562,11 +562,11 @@ export function addAccessories(builder, person, isLowDetail) {
         [0.62, 0.2, 0.38],
         [0.7, 0.205, 0.39],
       ].map(([y, radiusX, radiusZ]) => makeSuperellipseRing(y, 0, 0.93, radiusX, radiusZ, sides, 3)),
-      slots.acc,
+      slots.accessory,
       materials.tee,
       rollingBones,
       {
-        c0: 1,
+        capStart: 1,
       },
     );
     builder.skin(
@@ -579,7 +579,7 @@ export function addAccessories(builder, person, isLowDetail) {
       materials.knit,
       rollingBones,
       {
-        c1: 1,
+        capEnd: 1,
       },
     );
     {
@@ -600,8 +600,8 @@ export function addAccessories(builder, person, isLowDetail) {
         }
         hoodRings.push(ring);
       }
-      builder.skin(hoodRings, slots.acc, materials.tee, rollingBones, {
-        c1: 1,
+      builder.skin(hoodRings, slots.accessory, materials.tee, rollingBones, {
+        capEnd: 1,
       });
     }
     for (const side of [-1, 1]) {
@@ -695,8 +695,8 @@ function addDog(builder, x, z, isLowDetail, dogKind) {
     furMaterial,
     bodyBones,
     {
-      c0: 1,
-      c1: 1,
+      capStart: 1,
+      capEnd: 1,
     },
   );
   builder.skin(
@@ -712,8 +712,8 @@ function addDog(builder, x, z, isLowDetail, dogKind) {
     furMaterial,
     headBones,
     {
-      c0: 1,
-      c1: 1,
+      capStart: 1,
+      capEnd: 1,
     },
   );
   builder.blob(x, bodyHeight + 0.165, z + halfLength + 0.312, 0.014, 0.012, 0.01, bodyColorSlot.dark, bodyMaterial.gloss, headBones, 5, 3);
@@ -782,7 +782,7 @@ function addDog(builder, x, z, isLowDetail, dogKind) {
       [x, bodyHeight + 0.12, z + halfLength + 0.02, 0.052],
       [x, bodyHeight + 0.15, z + halfLength + 0.04, 0.052],
     ],
-    bodyColorSlot.acc,
+    bodyColorSlot.accessory,
     bodyMaterial.leather,
     headBones,
     8,
@@ -793,7 +793,7 @@ function addDog(builder, x, z, isLowDetail, dogKind) {
       [x + 0.1, 0.58, z - 0.02, 0.004],
       [-0.206, 0.815, 0.03, 0.004],
     ],
-    bodyColorSlot.acc,
+    bodyColorSlot.accessory,
     bodyMaterial.leather,
     (point) => [14, 21, clampUnit((point[0] - x) / 0.36)],
     3,

@@ -54,8 +54,8 @@ function receiveLandmarks(loading, worker, preview, messageEvent, firstRequest) 
     }
     preview.meshes = [];
     markLandmarksReady(loading);
-  } else if (payload.q) {
-    preview.meshes = addStaticMeshes(THREE, payload.q, (geometry, origin) =>
+  } else if (payload.preview) {
+    preview.meshes = addStaticMeshes(THREE, payload.preview, (geometry, origin) =>
       addMesh(
         geometry,
         genericVertex,
@@ -83,7 +83,7 @@ function receiveLandmarks(loading, worker, preview, messageEvent, firstRequest) 
   } else if (payload.ship) {
     addLandmarks(payload);
   } else if (payload.cells) {
-    collisionState.landmarkSegments = collisionState.landmarkSegments.concat(payload.sol);
+    collisionState.landmarkSegments = collisionState.landmarkSegments.concat(payload.landmarkSegments);
     collisionState.landmarkTops.add(payload.tops);
     wallSegmentsByTile.clear();
     segmentBuilders.clear();
@@ -131,15 +131,15 @@ export function startLandmarks(loading) {
     };
     worker.onerror = (errorEvent) => handleFailure(errorEvent.message);
     worker.onmessage = (messageEvent) => {
-      if (messageEvent.data.err) {
-        handleFailure(messageEvent.data.err);
+      if (messageEvent.data.error) {
+        handleFailure(messageEvent.data.error);
       } else {
         receiveLandmarks(loading, worker, preview, messageEvent, firstRequest);
       }
     };
     const postLandmarkRequest = (requestOptions) =>
       worker.postMessage({
-        lm: {
+        landmarkRequest: {
           ...landmarkContext,
           at: [player.x, player.y],
           ...requestOptions,
@@ -147,7 +147,7 @@ export function startLandmarks(loading) {
       });
     if (firstRequest && !quality.wait && !loading.hasLandmarks) {
       postLandmarkRequest({
-        q: 450,
+        preview: 450,
       });
     }
     if (firstRequest && firstRequest !== 1) {

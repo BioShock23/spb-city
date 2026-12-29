@@ -13,7 +13,7 @@ const HORIZON_NEAR_RADIUS = 70;
 
 /** отсекает скрытое за домами по горизонту с земли */
 export function createHorizonOcclusion(city) {
-  const buildings = city.B;
+  const buildings = city.buildings;
   const farHorizon = HORIZON_RINGS.map(() => new Float32Array(HORIZON_BINS));
   const nearHorizon = HORIZON_RINGS.map(() => new Float32Array(HORIZON_BINS));
   const occluderCache = new Map();
@@ -29,8 +29,8 @@ export function createHorizonOcclusion(city) {
   let isActive = false;
   const passageGrid = new Map();
   const gridKey = (x, y) => Math.floor(x / 60) * 4096 + Math.floor(y / 60);
-  for (const passage of city.pas) {
-    const points = passage.p;
+  for (const passage of city.passages) {
+    const points = passage.path;
     for (let i = 0; i < points.length - 2; i += 2) {
       const steps = Math.ceil(vectorLength(points[i + 2] - points[i], points[i + 3] - points[i + 1]) / 6) || 1;
       for (let k = 0; k <= steps; k++) {
@@ -66,33 +66,33 @@ export function createHorizonOcclusion(city) {
       return cached;
     }
     const boxes = [];
-    const tileStart = buildings.t0[tileId];
+    const tileStart = buildings.firstInTile[tileId];
     if (tileStart >= 0) {
-      for (let building = tileStart; building < tileStart + buildings.tn[tileId]; building++) {
+      for (let building = tileStart; building < tileStart + buildings.countInTile[tileId]; building++) {
         if (
-          buildings.mh[building] > 1 ||
-          buildings.h[building] - buildings.mh[building] < 20 ||
-          buildings.fl[building] & 2 ||
+          buildings.baseHeightQuarters[building] > 1 ||
+          buildings.heightQuarters[building] - buildings.baseHeightQuarters[building] < 20 ||
+          buildings.flags[building] & 2 ||
           buildings.arch.has(building)
         ) {
           continue;
         }
-        const ringStart = buildings.ring[buildings.r0[building]];
-        const ringEnd = buildings.ring[buildings.r0[building] + 1];
+        const ringStart = buildings.ring[buildings.firstRing[building]];
+        const ringEnd = buildings.ring[buildings.firstRing[building] + 1];
         let minX = 1000000000;
         let minY = 1000000000;
         let maxX = -1000000000;
         let maxY = -1000000000;
         for (let i = ringStart; i < ringEnd; i++) {
-          const x = buildings.px[i];
-          const y = buildings.py[i];
+          const x = buildings.pointX[i];
+          const y = buildings.pointY[i];
           minX = Math.min(minX, x);
           maxX = Math.max(maxX, x);
           minY = Math.min(minY, y);
           maxY = Math.max(maxY, y);
         }
         if (!touchesPassage(minX, minY, maxX, maxY)) {
-          boxes.push(minX, minY, maxX, maxY, buildings.h[building] / 4 - 0.3, ringStart, ringEnd);
+          boxes.push(minX, minY, maxX, maxY, buildings.heightQuarters[building] / 4 - 0.3, ringStart, ringEnd);
         }
       }
     }
@@ -161,11 +161,11 @@ export function createHorizonOcclusion(city) {
           const height = boxes[i + 4] - eyeZ;
           const ringStart = boxes[i + 5];
           const ringEnd = boxes[i + 6];
-          let prevX = buildings.px[ringEnd - 1] - eyeX;
-          let prevY = buildings.py[ringEnd - 1] - eyeY;
+          let prevX = buildings.pointX[ringEnd - 1] - eyeX;
+          let prevY = buildings.pointY[ringEnd - 1] - eyeY;
           for (let pointIndex = ringStart; pointIndex < ringEnd; pointIndex++) {
-            const x = buildings.px[pointIndex] - eyeX;
-            const y = buildings.py[pointIndex] - eyeY;
+            const x = buildings.pointX[pointIndex] - eyeX;
+            const y = buildings.pointY[pointIndex] - eyeY;
             drawWall(horizon, prevX, prevY, x, y, height);
             prevX = x;
             prevY = y;
@@ -199,7 +199,7 @@ export function createHorizonOcclusion(city) {
         rebuildHorizon(nearHorizon, 0, HORIZON_NEAR_RADIUS);
       }
     },
-    hid(minX, minY, maxX, maxY, topZ) {
+    isBoxHidden(minX, minY, maxX, maxY, topZ) {
       if (!isActive) {
         return false;
       }

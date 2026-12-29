@@ -5,15 +5,15 @@ import { addWallSlab } from '../../../shared/geometry/relief-primitives.js';
 /** фасад вдоль ломаной: этажи, окна, пояса, крыша, колонны */
 export function buildFacade(builder, line, spec) {
   const {
-    H: wallHeight,
-    D: depth = 0.4,
-    c: wallColor,
-    bay: bayWidth = 3.8,
+    wallHeight,
+    depth = 0.4,
+    wallColor,
+    bayWidth = 3.8,
     w: trimColor = trimWhite,
-    fl: floorRows = [],
+    floorRows = [],
     belt: belts = [],
-    m0: startMargin = 0.4,
-    m1: endMargin = 0.4,
+    startMargin = 0.4,
+    endMargin = 0.4,
     skip: skipBay,
   } = spec;
   const pointCount = line.length;
@@ -40,15 +40,15 @@ export function buildFacade(builder, line, spec) {
     const outerLine = offsetLine(outerOffset);
     for (let i = 0; i < pointCount - 1; i++) {
       const [normalX, normalY] = [directions[i][1], directions[i][0]];
-      const stripVertex = (point, y, nx, ny, nz, run) => builder.v(point[0], y, -point[1], nx, ny, nz, material, color, run, y);
-      builder.q(
+      const stripVertex = (point, y, nx, ny, nz, run) => builder.addVertex(point[0], y, -point[1], nx, ny, nz, material, color, run, y);
+      builder.addQuad(
         stripVertex(outerLine[i], bottom, normalX, 0, normalY, runs[i]),
         stripVertex(outerLine[i + 1], bottom, normalX, 0, normalY, runs[i + 1]),
         stripVertex(outerLine[i + 1], topY, normalX, 0, normalY, runs[i + 1]),
         stripVertex(outerLine[i], topY, normalX, 0, normalY, runs[i]),
       );
       if (faces & 1) {
-        builder.q(
+        builder.addQuad(
           stripVertex(outerLine[i], topY, 0, 1, 0, 0),
           stripVertex(outerLine[i + 1], topY, 0, 1, 0, 0),
           stripVertex(innerLine[i + 1], topY, 0, 1, 0, 0),
@@ -56,7 +56,7 @@ export function buildFacade(builder, line, spec) {
         );
       }
       if (faces & 2) {
-        builder.q(
+        builder.addQuad(
           stripVertex(innerLine[i], bottom, 0, -1, 0, 0),
           stripVertex(innerLine[i + 1], bottom, 0, -1, 0, 0),
           stripVertex(outerLine[i + 1], bottom, 0, -1, 0, 0),
@@ -71,7 +71,7 @@ export function buildFacade(builder, line, spec) {
       ]) {
         const direction = directions[Math.min(index, pointCount - 2)];
         const endVertex = (point, y) =>
-          builder.v(point[0], y, -point[1], direction[0] * sign, 0, -direction[1] * sign, material, color, y, 0);
+          builder.addVertex(point[0], y, -point[1], direction[0] * sign, 0, -direction[1] * sign, material, color, y, 0);
         const corners = [
           endVertex(innerLine[index], bottom),
           endVertex(outerLine[index], bottom),
@@ -79,9 +79,9 @@ export function buildFacade(builder, line, spec) {
           endVertex(innerLine[index], topY),
         ];
         if (sign < 0) {
-          builder.q(...corners);
+          builder.addQuad(...corners);
         } else {
-          builder.q(corners[1], corners[0], corners[3], corners[2]);
+          builder.addQuad(corners[1], corners[0], corners[3], corners[2]);
         }
       }
     }
@@ -103,7 +103,7 @@ export function buildFacade(builder, line, spec) {
     addStrip(-0.5, depth, 0, wallHeight, wallColor, 15, 1);
     const backLine = offsetLine(-spec.back);
     const eaveLine = offsetLine(-0.4);
-    const { z: ridgeZ, k: roofColor = [126, 122, 118] } = spec.slope;
+    const { z: ridgeZ, roofColor = [126, 122, 118] } = spec.slope;
     const eaveZ = wallHeight - 0.4;
     if (spec.slope.a) {
       backLine[0] = spec.slope.a;
@@ -114,8 +114,8 @@ export function buildFacade(builder, line, spec) {
     builder.at(0, 0, 0);
     for (let i = 0; i < pointCount - 1; i++) {
       const roofVertex = (point, y, u) =>
-        builder.v(point[0], y, -point[1], -directions[i][1] * 0.4, 0.92, -directions[i][0] * 0.4, 3, roofColor, runs[i] * 0 + u, y);
-      builder.q(
+        builder.addVertex(point[0], y, -point[1], -directions[i][1] * 0.4, 0.92, -directions[i][0] * 0.4, 3, roofColor, runs[i] * 0 + u, y);
+      builder.addQuad(
         roofVertex(eaveLine[i], eaveZ, runs[i]),
         roofVertex(eaveLine[i + 1], eaveZ, runs[i + 1]),
         roofVertex(backLine[i + 1], ridgeZ, runs[i + 1]),
@@ -128,7 +128,7 @@ export function buildFacade(builder, line, spec) {
     ]) {
       const direction = directions[Math.min(index, pointCount - 2)];
       const gableVertex = (point, y) =>
-        builder.v(point[0], y, -point[1], direction[0] * sign, 0, -direction[1] * sign, 15, [104, 101, 98], y, 0);
+        builder.addVertex(point[0], y, -point[1], direction[0] * sign, 0, -direction[1] * sign, 15, [104, 101, 98], y, 0);
       const corners = [
         gableVertex(backLine[index], ridgeZ - 1.5),
         gableVertex(eaveLine[index], ridgeZ - 1.5),
@@ -136,9 +136,9 @@ export function buildFacade(builder, line, spec) {
         gableVertex(backLine[index], ridgeZ),
       ];
       if (sign < 0) {
-        builder.q(...corners);
+        builder.addQuad(...corners);
       } else {
-        builder.q(corners[1], corners[0], corners[3], corners[2]);
+        builder.addQuad(corners[1], corners[0], corners[3], corners[2]);
       }
     }
   } else if (spec.back) {
@@ -149,8 +149,9 @@ export function buildFacade(builder, line, spec) {
     builder.at(0, 0, 0);
     const backLine = offsetLine(-spec.back);
     for (let i = 0; i < pointCount - 1; i++) {
-      const backVertex = (point, y) => builder.v(point[0], y, -point[1], -directions[i][1], 0, -directions[i][0], 15, wallColor, 0, y);
-      builder.q(
+      const backVertex = (point, y) =>
+        builder.addVertex(point[0], y, -point[1], -directions[i][1], 0, -directions[i][0], 15, wallColor, 0, y);
+      builder.addQuad(
         backVertex(backLine[i + 1], wallHeight - 14),
         backVertex(backLine[i], wallHeight - 14),
         backVertex(backLine[i], wallHeight),
@@ -160,8 +161,8 @@ export function buildFacade(builder, line, spec) {
   } else {
     addStrip(0, depth, 0, wallHeight, wallColor, 15, 1);
   }
-  if (spec.soc) {
-    addStrip(0, depth + 0.14, 0, spec.soc[0], spec.soc[1], 2, 1);
+  if (spec.plinth) {
+    addStrip(0, depth + 0.14, 0, spec.plinth[0], spec.plinth[1], 2, 1);
   }
   for (const [beltY, beltHeight, beltDepth, beltColor = trimColor, beltFaces = 3] of belts) {
     addStrip(0, depth + beltDepth, beltY, beltY + beltHeight, beltColor, 15, beltFaces);
@@ -190,12 +191,12 @@ export function buildFacade(builder, line, spec) {
         for (const [floorY, windowWidth, windowHeight, archRise = 0, ornament = 0] of floorRows) {
           addWindow(builder, 0, floorY, windowWidth, windowHeight, depth, {
             r: archRise,
-            n: spec.n,
+            segments: spec.windowSegments,
             uv: spec.uv || [2, windowHeight > 2.6 ? 4 : 3],
-            f: spec.f ?? 0.22,
-            k: trimColor,
+            frameWidth: spec.windowFrameWidth ?? 0.22,
+            frameColor: trimColor,
             sill: ornament !== 's',
-            d: 0.1,
+            depth: 0.1,
           });
           if (ornament == 't' || ornament == 'a' || ornament == 'x') {
             addWallSlab(builder, 0, floorY + windowHeight + 0.3, windowWidth + 0.9, 0.2, depth, depth + 0.32, trimColor);
@@ -227,7 +228,7 @@ export function buildFacade(builder, line, spec) {
       addColumn(builder, 0, columnY, depth + radius * 1.05, radius, columnHeight, trimColor, spec.cap || trimColor);
     }
   }
-  if (spec.par) {
+  if (spec.hasBalustrade) {
     builder.at(0, 0, 0);
     for (let i = 0; i < pointCount - 1; i++) {
       goToRun((runs[i] + runs[i + 1]) / 2);
@@ -239,6 +240,6 @@ export function buildFacade(builder, line, spec) {
     go: goToRun,
     strip: addStrip,
     at: bayCenters,
-    L: totalLength,
+    totalLength,
   };
 }

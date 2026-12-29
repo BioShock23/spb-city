@@ -24,15 +24,15 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
       unit.on = false;
       for (const body of unit.b) {
         body.on = body.up = false;
-        hideSlot(body.u);
+        hideSlot(body.slot);
       }
-      for (const joint of unit.J) {
+      for (const joint of unit.joints) {
         joint.on = false;
       }
-      if (unit.e && unit.e.lu) {
-        unit.e.lu[unit.i] = -1;
+      if (unit.tile && unit.tile.spotUnits) {
+        unit.tile.spotUnits[unit.spotIndex] = -1;
       }
-      unit.e = null;
+      unit.tile = null;
     }
   };
   const placeUnit = (unit, x, y, angle, unusedExtra, lift) => {
@@ -40,15 +40,15 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
     if (ground === null) {
       return false;
     }
-    const def = unit.d;
+    const def = unit.group;
     unit.on = true;
     unit.open = 0;
     const baseY = isOnRoad(x, y) ? 0.03 : ground;
-    if (def.k == 9) {
+    if (def.kind == 9) {
       unit.b[0].yaw(Math.PI - angle).put(x, baseY + 0.4, -y);
       unit.b[1].yaw(Math.PI - angle).put(x, baseY + 1.05, -y);
       unit.b[2].yaw(Math.PI - angle).put(x, baseY + 1.51, -y);
-    } else if (def.k == 8) {
+    } else if (def.kind == 8) {
       const cosA = Math.cos(Math.PI - angle);
       const sinA = Math.sin(Math.PI - angle);
       mannequinParts.forEach((part, i) => {
@@ -58,20 +58,20 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
           .put(x + origin[0] * cosA + origin[2] * sinA, baseY + origin[1] + 0.02, -y - origin[0] * sinA + origin[2] * cosA);
       });
     } else {
-      unit.b[0].yaw(Math.PI - angle, 0, 0).put(x, baseY + restHeights[def.k] + (lift || 0), -y);
+      unit.b[0].yaw(Math.PI - angle, 0, 0).put(x, baseY + restHeights[def.kind] + (lift || 0), -y);
     }
     for (const body of unit.b) {
       body.on = true;
       body.up = false;
-      body.s = 1;
-      body.wt = 0;
-      body.hx = body.x;
-      body.hz = body.z;
+      body.scale = 1;
+      body.throwState = 0;
+      body.homeX = body.x;
+      body.homeZ = body.z;
       collectSurroundings(body);
-      body.grp = def.k == 8 ? unit.q + 1 : 0;
+      body.collisionGroup = def.kind == 8 ? unit.variant + 1 : 0;
       poseBody(body, 1);
     }
-    for (const joint of unit.J) {
+    for (const joint of unit.joints) {
       joint.on = true;
     }
     return true;
@@ -94,7 +94,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
     releaseUnit(oldest);
     return oldest;
   };
-  const groupIndexOf = (kind) => looseGroups.findIndex((groupDef) => groupDef.k == kind);
+  const groupIndexOf = (kind) => looseGroups.findIndex((groupDef) => groupDef.kind == kind);
   const spawnBody = (kind, x, y, z, vx, vy, vz, throwState = 0) => {
     const unit = borrowUnit(groupIndexOf(kind));
     const body = unit.b[0];
@@ -102,8 +102,8 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
     unit.open = 0;
     body.yaw(Math.random() * 6).put(x, y, z);
     body.on = true;
-    body.s = 1;
-    body.wt = throwState;
+    body.scale = 1;
+    body.throwState = throwState;
     body.wake();
     body.vx = vx;
     body.vy = vy;

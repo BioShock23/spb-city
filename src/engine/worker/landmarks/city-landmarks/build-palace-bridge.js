@@ -27,41 +27,41 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
       const slope = (y1 - y0) / (x1 - x0);
       const deckNormal = [-slope, 1, 0];
       const addStrip = (z0, z1, lift, material, color) =>
-        mesh.q(
-          mesh.v(x0, y0 + lift, z0, ...deckNormal, material, color, x0, z0),
-          mesh.v(x0, y0 + lift, z1, ...deckNormal, material, color, x0, z1),
-          mesh.v(x1, y1 + lift, z1, ...deckNormal, material, color, x1, z1),
-          mesh.v(x1, y1 + lift, z0, ...deckNormal, material, color, x1, z0),
+        mesh.addQuad(
+          mesh.addVertex(x0, y0 + lift, z0, ...deckNormal, material, color, x0, z0),
+          mesh.addVertex(x0, y0 + lift, z1, ...deckNormal, material, color, x0, z1),
+          mesh.addVertex(x1, y1 + lift, z1, ...deckNormal, material, color, x1, z1),
+          mesh.addVertex(x1, y1 + lift, z0, ...deckNormal, material, color, x1, z0),
         );
       addStrip(-roadHalfWidth, roadHalfWidth, 0.05, 42, [88, 90, 93]);
       for (const side of [1, -1]) {
         addStrip(side * roadHalfWidth, side * halfWidth, 0.22, 2, [150, 146, 140]);
-        mesh.q(
-          mesh.v(x0, y0 + 0.05, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x0, 0),
-          mesh.v(x1, y1 + 0.05, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x1, 0),
-          mesh.v(x1, y1 + 0.22, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x1, 0.2),
-          mesh.v(x0, y0 + 0.22, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x0, 0.2),
+        mesh.addQuad(
+          mesh.addVertex(x0, y0 + 0.05, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x0, 0),
+          mesh.addVertex(x1, y1 + 0.05, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x1, 0),
+          mesh.addVertex(x1, y1 + 0.22, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x1, 0.2),
+          mesh.addVertex(x0, y0 + 0.22, side * roadHalfWidth, 0, 0, -side, 2, ironColor, x0, 0.2),
         );
         const bottom0 = y0 - girderDepthAt(x0);
         const bottom1 = y1 - girderDepthAt(x1);
-        mesh.q(
-          mesh.v(x0, bottom0, side * halfWidth, 0, 0, side, 40, ironColor, x0, 0),
-          mesh.v(x1, bottom1, side * halfWidth, 0, 0, side, 40, ironColor, x1, 0),
-          mesh.v(x1, y1 + 0.24, side * halfWidth, 0, 0, side, 40, ironColor, x1, 2),
-          mesh.v(x0, y0 + 0.24, side * halfWidth, 0, 0, side, 40, ironColor, x0, 2),
+        mesh.addQuad(
+          mesh.addVertex(x0, bottom0, side * halfWidth, 0, 0, side, 40, ironColor, x0, 0),
+          mesh.addVertex(x1, bottom1, side * halfWidth, 0, 0, side, 40, ironColor, x1, 0),
+          mesh.addVertex(x1, y1 + 0.24, side * halfWidth, 0, 0, side, 40, ironColor, x1, 2),
+          mesh.addVertex(x0, y0 + 0.24, side * halfWidth, 0, 0, side, 40, ironColor, x0, 2),
         );
-        mesh.q(
-          mesh.v(x0, y0 + 0.22, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x0, 0),
-          mesh.v(x1, y1 + 0.22, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x1, 0),
-          mesh.v(x1, y1 + 1.35, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x1, 1.05),
-          mesh.v(x0, y0 + 1.35, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x0, 1.05),
+        mesh.addQuad(
+          mesh.addVertex(x0, y0 + 0.22, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x0, 0),
+          mesh.addVertex(x1, y1 + 0.22, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x1, 0),
+          mesh.addVertex(x1, y1 + 1.35, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x1, 1.05),
+          mesh.addVertex(x0, y0 + 1.35, side * (halfWidth - 0.15), 0, 0, side, 10, [36, 44, 42], x0, 1.05),
         );
       }
-      mesh.q(
-        mesh.v(x0, y0 - girderDepthAt(x0), -halfWidth, 0, -1, 0, 15, ironColor, x0, 0),
-        mesh.v(x1, y1 - girderDepthAt(x1), -halfWidth, 0, -1, 0, 15, ironColor, x1, 0),
-        mesh.v(x1, y1 - girderDepthAt(x1), halfWidth, 0, -1, 0, 15, ironColor, x1, 9),
-        mesh.v(x0, y0 - girderDepthAt(x0), halfWidth, 0, -1, 0, 15, ironColor, x0, 9),
+      mesh.addQuad(
+        mesh.addVertex(x0, y0 - girderDepthAt(x0), -halfWidth, 0, -1, 0, 15, ironColor, x0, 0),
+        mesh.addVertex(x1, y1 - girderDepthAt(x1), -halfWidth, 0, -1, 0, 15, ironColor, x1, 0),
+        mesh.addVertex(x1, y1 - girderDepthAt(x1), halfWidth, 0, -1, 0, 15, ironColor, x1, 9),
+        mesh.addVertex(x0, y0 - girderDepthAt(x0), halfWidth, 0, -1, 0, 15, ironColor, x0, 9),
       );
     }
     for (let lampX = Math.ceil(from / 24) * 24 + 4; lampX < to - 2; lampX += 24) {
@@ -80,7 +80,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
           23,
           [40, 48, 46],
           {
-            n: 8,
+            segments: 8,
           },
         );
         for (const lanternOffset of [-0.55, 0, 0.55]) {
@@ -131,7 +131,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
         2,
         pedestalGranite,
         {
-          n: 16,
+          segments: 16,
         },
       );
     }
@@ -154,20 +154,20 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
     return [worldX, deckHeightAtX(x) - 0.6, worldZ];
   };
   return {
-    M: fixedMesh,
-    l1: startLeafMesh,
-    l2: endLeafMesh,
-    h1: hingePoint(leafStart),
-    h2: hingePoint(leafEnd),
+    fixedSpan: fixedMesh,
+    startLeaf: startLeafMesh,
+    endLeaf: endLeafMesh,
+    startHinge: hingePoint(leafStart),
+    endHinge: hingePoint(leafEnd),
     axis: (() => {
       const [tipX, tipZ] = fixedMesh.w(0, 1);
       const [originX, originZ] = fixedMesh.w(0, 0);
       return [tipX - originX, 0, tipZ - originZ];
     })(),
-    A: startBank,
-    B: endBank,
-    L: bridgeLength,
-    c0: leafStart,
-    c1: leafEnd,
+    startBank,
+    endBank,
+    bridgeLength,
+    leafStart,
+    leafEnd,
   };
 }

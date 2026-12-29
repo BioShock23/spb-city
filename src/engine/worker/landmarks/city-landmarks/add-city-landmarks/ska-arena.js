@@ -14,11 +14,11 @@ export function addSkaArena(mesh) {
       18,
       [70, 88, 104],
       {
-        al: 240,
-        n: 120,
+        alpha: 240,
+        segments: 120,
         uv: 'turn',
-        ku: 200,
-        kv: 2,
+        uRepeats: 200,
+        vRepeats: 2,
       },
     )
     .lathe(
@@ -35,7 +35,7 @@ export function addSkaArena(mesh) {
       2,
       [190, 190, 186],
       {
-        n: 120,
+        segments: 120,
       },
     )
     .lathe(
@@ -49,11 +49,11 @@ export function addSkaArena(mesh) {
       18,
       [74, 104, 134],
       {
-        al: 240,
-        n: 120,
+        alpha: 240,
+        segments: 120,
         uv: 'turn',
-        ku: 160,
-        kv: 7,
+        uRepeats: 160,
+        vRepeats: 7,
       },
     )
     .lathe(
@@ -74,7 +74,7 @@ export function addSkaArena(mesh) {
       17,
       roofWhite,
       {
-        n: 96,
+        segments: 96,
       },
     );
   for (let i = 0; i < 60; i++) {
@@ -117,7 +117,7 @@ export function addSkaArena(mesh) {
     19,
     [60, 120, 255],
     {
-      n: 96,
+      segments: 96,
     },
   );
   mesh.lathe(
@@ -132,7 +132,7 @@ export function addSkaArena(mesh) {
     17,
     [60, 96, 160],
     {
-      n: 96,
+      segments: 96,
     },
   );
   mesh.round(0, 0, 139.5);

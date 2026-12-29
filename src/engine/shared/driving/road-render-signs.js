@@ -77,18 +77,18 @@ export function installRoadSigns(models, mesh, arrow) {
       function face(points, color, depth, width, halfHeight = width) {
         const side = Math.sign(depth);
         const indices = points.map(([x, y]) =>
-          p.v([x * width, height + y * halfHeight, depth], [0, 0, side], color));
+          p.addVertex([x * width, height + y * halfHeight, depth], [0, 0, side], color));
         if (side < 0) indices.reverse();
-        for (let i = 2; i < indices.length; i++) p.i.push(indices[0], indices[i - 1], indices[i]);
+        for (let i = 2; i < indices.length; i++) p.indices.push(indices[0], indices[i - 1], indices[i]);
       }
-      p.cyl(0, 0, -.07, [[.047,0],[.041,height + .18]], metal, 7);
+      p.cylinder(0, 0, -.07, [[.047,0],[.041,height + .18]], metal, 7);
       face(shape, metal, -.022, .43);
       for (let i = 0; i < shape.length; i++) {
         const a = shape[i], b = shape[(i + 1) % shape.length];
         const normal = [b[1] - a[1], a[0] - b[0], 0];
-        const v = ([x, y], z) => p.v([x * .43, height + y * .43, z], normal, metal);
+        const v = ([x, y], z) => p.addVertex([x * .43, height + y * .43, z], normal, metal);
         const l = v(a, -.022), r = v(b, -.022), u = v(b, .022), t = v(a, .022);
-        p.i.push(l, r, u, l, u, t);
+        p.indices.push(l, r, u, l, u, t);
       }
       face(shape, white, .022, .43);
       face(shape, mandatory ? blue : red, .027, .401);

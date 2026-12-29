@@ -4,7 +4,7 @@ import { vectorLength } from '../../shared/math/vector-length.js';
 import { parkingSide } from '../../shared/traffic/lanes.js';
 import { laneOffset } from './lanes.js';
 
-const { sin: sin, cos: cos, abs: abs, min: min, max: max, random: random } = Math;
+const { sin, cos, abs, min, max, random } = Math;
 
 const motorcadeIntervalRange = [200, 420];
 
@@ -28,17 +28,20 @@ const motorcadeLineup = [
 
 /** кортеж: выбор маршрута, появление, уступание дороги */
 export function createMotorcade(env) {
-  const { F: traffic, C: city, cars, pl: player } = env;
-  const isMajorRoad = (road, isLoose) => road.c > 0 && road.c < 3 && road.w >= (isLoose ? 7 : 9) && road.p.length >= 4 && !env.shut(road);
+  const { traffic, city, cars, player } = env;
+  const isMajorRoad = (road, isLoose) =>
+    road.roadClass > 0 && road.roadClass < 3 && road.w >= (isLoose ? 7 : 9) && road.points.length >= 4 && !env.shut(road);
   let countdown = MOTORCADE_FIRST_DELAY;
   let motorcade = null;
   let isAnnounced = 0;
   const roadRank = (road) =>
-    [0, 1.5, 0.9][road.c] + min(0.8, road.w / 22) + (road.nm && city.names[road.nm - 1] == 'Невский проспект' ? 2 : 0);
+    [0, 1.5, 0.9][road.roadClass] +
+    min(0.8, road.w / 22) +
+    (road.nameIndex && city.names[road.nameIndex - 1] == 'Невский проспект' ? 2 : 0);
   const arcHeadings = (arc) => {
-    const headingForward = traffic.headAt(arc.e, 1);
-    const headingBackward = traffic.headAt(arc.e, -1);
-    return arc.d > 0
+    const headingForward = traffic.headAt(arc.edge, 1);
+    const headingBackward = traffic.headAt(arc.edge, -1);
+    return arc.direction > 0
       ? [headingBackward, headingForward]
       : [
           [-headingForward[0], -headingForward[1]],
@@ -46,19 +49,19 @@ export function createMotorcade(env) {
         ];
   };
   const isAlongTramTrack = (arc) =>
-    (arc.tm ??= (() => {
+    (arc.isOnTramTrack ??= (() => {
       const lane = traffic.lane(arc, -1);
       let onTrackCount = 0;
       let sampleCount = 0;
       for (let s = 0; s < lane.len; s += 9) {
         const point = traffic.pos(
           {
-            rt: [lane],
+            route: [lane],
           },
           s,
         );
         sampleCount++;
-        if (env.onT(point[0], point[1])) {
+        if (env.isOnTramTrack(point[0], point[1])) {
           onTrackCount++;
         }
       }
@@ -69,11 +72,11 @@ export function createMotorcade(env) {
     const headings = arcHeadings(arc);
     const ownHeading = isIncoming ? headings[0] : headings[1];
     const scored = [];
-    for (const other of isIncoming ? traffic.ins(node) : traffic.outs(node)) {
+    for (const other of isIncoming ? traffic.inArcs(node) : traffic.outs(node)) {
       if (
-        other.e === arc.e ||
+        other.edge === arc.edge ||
         (cityEnabled && !(isIncoming ? roadNet.turn(other, arc) : roadNet.turn(arc, other))) ||
-        (isRelaxed ? env.shut(other.r) || other.r.c > 3 || other.r.w < 5 : !isMajorRoad(other.r, 1) || isAlongTramTrack(other))
+        (isRelaxed ? env.shut(other.r) || other.r.roadClass > 3 || other.r.w < 5 : !isMajorRoad(other.r, 1) || isAlongTramTrack(other))
       ) {
         continue;
       }
@@ -81,7 +84,7 @@ export function createMotorcade(env) {
       const otherHeading = isIncoming ? otherHeadings[1] : otherHeadings[0];
       const alignment = ownHeading[0] * otherHeading[0] + ownHeading[1] * otherHeading[1];
       if (alignment >= (isRelaxed ? -0.5 : 0.1)) {
-        scored.push([alignment * 3 + roadRank(other.r) + (other.r.nm && other.r.nm === arc.r.nm ? 1.2 : 0), other]);
+        scored.push([alignment * 3 + roadRank(other.r) + (other.r.nameIndex && other.r.nameIndex === arc.r.nameIndex ? 1.2 : 0), other]);
       }
     }
     return scored;
@@ -122,10 +125,10 @@ export function createMotorcade(env) {
   };
   const dismissMotorcade = () => {
     for (const car of cars) {
-      if (car.yl) {
-        car.yl = null;
-        car.shT = 0;
-        car.jam = 0;
+      if (car.sirenYield) {
+        car.sirenYield = null;
+        car.targetShift = 0;
+        car.isJammed = 0;
       }
     }
     motorcade = null;
@@ -135,7 +138,7 @@ export function createMotorcade(env) {
   function startMotorcade(isFacingPlayer, searchRadius = 170, leadDistance = MOTORCADE_LEAD_DISTANCE) {
     if (motorcade) {
       for (let i = cars.length - 1; i >= 0; i--) {
-        if (cars[i].cv !== undefined) {
+        if (cars[i].convoyPlace !== undefined) {
           traffic.kill(i);
         }
       }
@@ -151,7 +154,7 @@ export function createMotorcade(env) {
             const lane = traffic.lane(arc, -1);
             const point = traffic.pos(
               {
-                rt: [lane],
+                route: [lane],
               },
               min(s, lane.len),
             );
@@ -200,7 +203,7 @@ export function createMotorcade(env) {
       const routeLength = () => route.reduce((total, path) => total + path.len, 0);
       for (let i = 1; i < arcs.length; i++) {
         const lane = traffic.lane(arcs[i], -1);
-        route.push(traffic.con(route[route.length - 1], lane), lane);
+        route.push(traffic.connectLanes(route[route.length - 1], lane), lane);
       }
       let centerS = 0;
       const centerIndex = route.indexOf(traffic.lane(arc, -1));
@@ -215,14 +218,14 @@ export function createMotorcade(env) {
       const convoy = motorcadeLineup.map(([model, color, bigScale, longScale, wideScale], place) => {
         const placeS = leadS - place * MOTORCADE_SPACING;
         const car = traffic.add(route[0], 0, {
-          k: model,
-          c: color,
-          cv: place,
+          kind: model,
+          colorSeed: color,
+          convoyPlace: place,
           big: bigScale,
           long: longScale,
           wide: wideScale,
-          hl: (model == 4 ? 2.75 : model == 5 || model == 7 ? 2.3 : 2.25) * bigScale * longScale,
-          wd: 0.95 * bigScale * wideScale + (model == 4 ? 0.05 : 0),
+          halfLength: (model == 4 ? 2.75 : model == 5 || model == 7 ? 2.3 : 2.25) * bigScale * longScale,
+          halfWidth: 0.95 * bigScale * wideScale + (model == 4 ? 0.05 : 0),
         });
         let s = placeS;
         let i = 0;
@@ -230,24 +233,24 @@ export function createMotorcade(env) {
           s -= route[i].len;
           i++;
         }
-        car.rt = route.slice(max(0, i - 2));
+        car.route = route.slice(max(0, i - 2));
         for (let j = max(0, i - 2); j < i; j++) {
           s += route[j].len;
         }
-        car.s = s;
+        car.routeDistance = s;
         car.next = followRoute;
-        car.vm = MOTORCADE_SPEED;
-        car.v = MOTORCADE_SPEED * 0.8;
+        car.convoySpeed = MOTORCADE_SPEED;
+        car.speed = MOTORCADE_SPEED * 0.8;
         return car;
       });
       for (let i = cars.length - 1; i >= 0; i--) {
         if (
           convoy.some((car) => {
-            const point = traffic.pos(car, car.s);
+            const point = traffic.pos(car, car.routeDistance);
             return (
               vectorLength(point[0] - cars[i].x, point[1] - cars[i].y) < 9 ||
               ([12, 24, 36, 48].some((ahead) => {
-                const point = traffic.pos(convoy[0], convoy[0].s + ahead);
+                const point = traffic.pos(convoy[0], convoy[0].routeDistance + ahead);
                 return vectorLength(point[0] - cars[i].x, point[1] - cars[i].y) < 7;
               }) &&
                 vectorLength(cars[i].x - player.x, cars[i].y - player.y) > 210)
@@ -262,7 +265,7 @@ export function createMotorcade(env) {
         const heading = arcHeadings(arc)[0];
         let escortedCount = cars.filter(
           (car) =>
-            car.cv === undefined &&
+            car.convoyPlace === undefined &&
             !car.bus &&
             sin(car.yaw) * heading[0] + cos(car.yaw) * heading[1] > 0.5 &&
             (car.x - player.x) * heading[0] + (car.y - player.y) * heading[1] < -20 &&
@@ -282,26 +285,26 @@ export function createMotorcade(env) {
           if (!path) {
             break;
           }
-          if (path.cl || path.con || s < 4 || s > path.len - 6) {
+          if (path.cluster || path.isConnector || s < 4 || s > path.len - 6) {
             continue;
           }
           const filler = traffic.add(traffic.lane(path.a, 0), s);
           if (!(
             vectorLength(filler.x - player.x, filler.y - player.y) < 70 ||
             cars.some((car) => vectorLength(car.x - filler.x, car.y - filler.y) < 8) ||
-            env.onT(filler.x, filler.y)
+            env.isOnTramTrack(filler.x, filler.y)
           )) {
-            filler.vf = filler.vk;
-            filler.vk *= 0.45;
-            filler.v = 6;
+            filler.savedSpeedFactor = filler.speedFactor;
+            filler.speedFactor *= 0.45;
+            filler.speed = 6;
             cars.push(filler);
             escortedCount++;
           }
         }
       }
       motorcade = {
-        V: convoy,
-        t: 0,
+        convoy,
+        elapsed: 0,
         stuck: 0,
       };
       isAnnounced = 0;
@@ -310,21 +313,21 @@ export function createMotorcade(env) {
     return false;
   }
   const pullOverShift = (car) => {
-    const lane = car.cp;
-    if (lane.con || lane.ln < 0) {
+    const lane = car.currentPath;
+    if (lane.isConnector || lane.laneIndex < 0) {
       return [0, 1];
     }
     const road = lane.a.r;
-    const laneOffset2 = laneOffset(road, lane.a.d, lane.ln) * lane.a.d;
+    const laneOffset2 = laneOffset(road, lane.a.direction, lane.laneIndex) * lane.a.direction;
     const parkingSide2 = parkingSide(road);
     const halfWidth = road.w / 2;
-    const side = road.ow && laneOffset2 > 1 ? -1 : 1;
-    const sideCode = side * (road.ow ? -1 : -lane.a.d);
+    const side = road.isOneWay && laneOffset2 > 1 ? -1 : 1;
+    const sideCode = side * (road.isOneWay ? -1 : -lane.a.direction);
     const hasParking = parkingSide2 == 2 || parkingSide2 == sideCode;
-    const maxOffset = halfWidth - (hasParking ? 2.1 : side < 0 ? 0.5 : 0.12) - car.wd;
-    const laneFromCurb = road.ow ? (side > 0 ? lane.ln : lane.a.n - 1 - lane.ln) : lane.ln;
+    const maxOffset = halfWidth - (hasParking ? 2.1 : side < 0 ? 0.5 : 0.12) - car.halfWidth;
+    const laneFromCurb = road.isOneWay ? (side > 0 ? lane.laneIndex : lane.a.laneCount - 1 - lane.laneIndex) : lane.laneIndex;
     const target = max(abs(laneOffset2), maxOffset - laneFromCurb * 2.28);
-    return [(target - abs(laneOffset2)) * side, target - car.wd > 1.15];
+    return [(target - abs(laneOffset2)) * side, target - car.halfWidth > 1.15];
   };
   const isBehindPlayer = (car) => (car.x - player.x) * sin(player.yaw) + (car.y - player.y) * cos(player.yaw) < 0;
   function stepMotorcade(dt) {
@@ -340,8 +343,8 @@ export function createMotorcade(env) {
       }
       return;
     }
-    const convoy = (motorcade.V = motorcade.V.filter((car) => cars.includes(car)));
-    motorcade.t += dt;
+    const convoy = (motorcade.convoy = motorcade.convoy.filter((car) => cars.includes(car)));
+    motorcade.elapsed += dt;
     if (!convoy.length) {
       return dismissMotorcade();
     }
@@ -356,12 +359,12 @@ export function createMotorcade(env) {
         reach < maxReach;
         reach += 3
       ) {
-        const point = traffic.pos(car, max(0, car.s + reach));
+        const point = traffic.pos(car, max(0, car.routeDistance + reach));
         corridor.push(point[0], point[1], point[2], reach);
       }
     }
     for (const car of cars) {
-      if (car.cv !== undefined) {
+      if (car.convoyPlace !== undefined) {
         continue;
       }
       let isInCorridor = 0;
@@ -380,56 +383,56 @@ export function createMotorcade(env) {
         }
       }
       if (isInCorridor) {
-        const pullOver = car.cp.con ? null : pullOverShift(car);
-        if (!car.yl) {
-          car.yl = {
-            t: 0,
+        const pullOver = car.currentPath.isConnector ? null : pullOverShift(car);
+        if (!car.sirenYield) {
+          car.sirenYield = {
+            elapsed: 0,
           };
         }
-        if (car.vf) {
-          car.vk = car.vf;
-          car.vf = 0;
+        if (car.savedSpeedFactor) {
+          car.speedFactor = car.savedSpeedFactor;
+          car.savedSpeedFactor = 0;
         }
-        car.yl.t = 0;
+        car.sirenYield.elapsed = 0;
         if (pullOver) {
-          car.yl.run =
-            car.jam ||
+          car.sirenYield.run =
+            car.isJammed ||
             (!pullOver[1] && cos(car.yaw - leader.yaw) > 0.5) ||
             vectorLength(car.x - player.x, car.y - player.y) < (car.bus ? 26 : 13);
-          if (car.yl.run && car.v < 1) {
-            car.jam = 1;
+          if (car.sirenYield.run && car.speed < 1) {
+            car.isJammed = 1;
           }
-          if (!car.yl.run) {
-            car.shT = pullOver[0] + (motorcade.stuck > 5 && car === leader.bk ? 0.4 : 0);
+          if (!car.sirenYield.run) {
+            car.targetShift = pullOver[0] + (motorcade.stuck > 5 && car === leader.blocker ? 0.4 : 0);
           }
         } else {
-          car.yl.run = 1;
+          car.sirenYield.run = 1;
         }
-      } else if (car.yl && (car.yl.t += dt) > 1.2 + car.c * 2) {
-        car.yl = null;
-        car.shT = 0;
-        car.jam = 0;
+      } else if (car.sirenYield && (car.sirenYield.elapsed += dt) > 1.2 + car.colorSeed * 2) {
+        car.sirenYield = null;
+        car.targetShift = 0;
+        car.isJammed = 0;
       }
     }
-    motorcade.stuck = leader.v < 0.8 ? motorcade.stuck + dt : 0;
+    motorcade.stuck = leader.speed < 0.8 ? motorcade.stuck + dt : 0;
     for (const car of convoy) {
-      car.sk = car.v < 0.8 ? (car.sk || 0) + dt : 0;
-      const blocker = car.bk;
-      if (car.sk > 1 && blocker && blocker.cp && blocker.cv === undefined) {
+      car.stuckTime = car.speed < 0.8 ? (car.stuckTime || 0) + dt : 0;
+      const blocker = car.blocker;
+      if (car.stuckTime > 1 && blocker && blocker.currentPath && blocker.convoyPlace === undefined) {
         let current = blocker;
-        for (let i = 0; current && i < 14 && current.cp && current.cv === undefined; i++) {
-          current.jam = 1;
-          current.yl = {
-            t: 0,
+        for (let i = 0; current && i < 14 && current.currentPath && current.convoyPlace === undefined; i++) {
+          current.isJammed = 1;
+          current.sirenYield = {
+            elapsed: 0,
             run: 1,
           };
-          const ahead = current.v < 1 && current.bk;
-          if (ahead && ahead.cp && ahead.cv === undefined && cos(ahead.yaw - current.yaw) < -0.5) {
-            current.shT = max(current.shT, 0.6);
+          const ahead = current.speed < 1 && current.blocker;
+          if (ahead && ahead.currentPath && ahead.convoyPlace === undefined && cos(ahead.yaw - current.yaw) < -0.5) {
+            current.targetShift = max(current.targetShift, 0.6);
           }
-          current = current.v < 1 && current.bk;
+          current = current.speed < 1 && current.blocker;
         }
-        if (car.sk > 5 && vectorLength(blocker.x - player.x, blocker.y - player.y) > (isBehindPlayer(blocker) ? 40 : 170)) {
+        if (car.stuckTime > 5 && vectorLength(blocker.x - player.x, blocker.y - player.y) > (isBehindPlayer(blocker) ? 40 : 170)) {
           const index = cars.indexOf(blocker);
           if (index >= 0) {
             traffic.kill(index);
@@ -440,7 +443,7 @@ export function createMotorcade(env) {
     let recentGap = 0;
     for (let i = convoy.length - 1; i >= 0; i--) {
       const gap = i ? vectorLength(convoy[i].x - convoy[i - 1].x, convoy[i].y - convoy[i - 1].y) : 0;
-      convoy[i].vm = MOTORCADE_SPEED * (recentGap > 27 ? max(0.15, 1 - (recentGap - 27) / 38) : gap > 24 ? 1.25 : 1);
+      convoy[i].convoySpeed = MOTORCADE_SPEED * (recentGap > 27 ? max(0.15, 1 - (recentGap - 27) / 38) : gap > 24 ? 1.25 : 1);
       recentGap = max(gap, recentGap * 0.8);
     }
     let nearestDistance = 1000000000;
@@ -458,14 +461,14 @@ export function createMotorcade(env) {
       env.say('Кортеж. Весь город подождёт');
     }
     if (
-      motorcade.t > 12 &&
+      motorcade.elapsed > 12 &&
       (nearestDistance > 470 ||
-        (motorcade.t > 240 && nearestDistance > 200) ||
+        (motorcade.elapsed > 240 && nearestDistance > 200) ||
         (motorcade.stuck > 40 && nearestDistance > 60 && convoy.every(isBehindPlayer)) ||
-        ((leader.gone || (leader.end && leader.v < 0.5)) && nearestDistance > 150))
+        ((leader.gone || (leader.end && leader.speed < 0.5)) && nearestDistance > 150))
     ) {
       for (let i = cars.length - 1; i >= 0; i--) {
-        if (cars[i].cv !== undefined) {
+        if (cars[i].convoyPlace !== undefined) {
           traffic.kill(i);
         }
       }
@@ -476,7 +479,7 @@ export function createMotorcade(env) {
     start: startMotorcade,
     step: stepMotorcade,
     get on() {
-      return motorcade && motorcade.V;
+      return motorcade && motorcade.convoy;
     },
     get wait() {
       return countdown;
@@ -485,12 +488,12 @@ export function createMotorcade(env) {
       countdown = seconds;
     },
     lights: (uniform) => {
-      if (!motorcade || !motorcade.V.length) {
+      if (!motorcade || !motorcade.convoy.length) {
         uniform.set(0, 1000000, 0, 1000000);
         return;
       }
-      const leader = motorcade.V[0];
-      const tail = motorcade.V[motorcade.V.length - 1];
+      const leader = motorcade.convoy[0];
+      const tail = motorcade.convoy[motorcade.convoy.length - 1];
       uniform.set(leader.x, -leader.y, tail.x, -tail.y);
     },
   };

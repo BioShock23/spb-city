@@ -10,7 +10,9 @@ export const createSiren = (game, state, units) => {
   let noise = 0;
 
   const nearestFirst = () =>
-    units.map(({ body }) => ({ body, away: hypot(body.x - game.pl.x, body.y - game.pl.y) })).sort((one, two) => one.away - two.away);
+    units
+      .map(({ body }) => ({ body, away: hypot(body.x - game.player.x, body.y - game.player.y) }))
+      .sort((one, two) => one.away - two.away);
 
   return {
     step(dt) {
@@ -19,9 +21,9 @@ export const createSiren = (game, state, units) => {
       noise = EVERY;
       const [near] = nearestFirst();
       if (!near || !state.level || near.away > HEARD) return;
-      const { x, y, yaw } = game.pl;
+      const { x, y, yaw } = game.player;
       const [dx, dy] = [near.body.x - x, near.body.y - y];
-      game.SN.siren(18 + near.away, clamp((dx * cos(yaw) - dy * sin(yaw)) / max(4, near.away), -0.8, 0.8));
+      game.citySound.siren(18 + near.away, clamp((dx * cos(yaw) - dy * sin(yaw)) / max(4, near.away), -0.8, 0.8));
     },
     lights(uniform) {
       if (!units.length || !state.level) return;

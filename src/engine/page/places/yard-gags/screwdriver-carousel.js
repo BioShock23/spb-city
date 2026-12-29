@@ -22,7 +22,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Карусель на шуруповёрте»: папа разгоняет детей */
 export const screwdriverCarouselGag = {
   id: 'krug',
-  t: 'Карусель на шуруповёрте',
+  title: 'Карусель на шуруповёрте',
   words: 'карусель шуруповёрт двор папа дети кот',
   x: 552,
   y: -8510,
@@ -32,7 +32,7 @@ export const screwdriverCarouselGag = {
   near: 36,
   r: 34,
   see: 300,
-  cam: [0, 7.8, 0, 0, 4],
+  cameraView: [0, 7.8, 0, 0, 4],
   note: 'Инструкция читана не была. Кот на оси утверждает, что ничего не заметил',
   build(stage) {
     const red = linearColor('#d8452f', 0.1);
@@ -42,7 +42,7 @@ export const screwdriverCarouselGag = {
     const riderCount = 5;
     const railRadius = 1.35;
     stage.mesh({}, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.14,
         0,
@@ -56,7 +56,7 @@ export const screwdriverCarouselGag = {
       ),
     );
     const carouselBone = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0.26,
         0,
@@ -85,7 +85,7 @@ export const screwdriverCarouselGag = {
           1,
         );
       }
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -127,7 +127,7 @@ export const screwdriverCarouselGag = {
         x: 0,
         z: 0,
         y: 1.56,
-        s: 0.8,
+        scale: 0.8,
       },
       '#e08a3a',
     );
@@ -172,8 +172,8 @@ export const screwdriverCarouselGag = {
       stage.man({
         top: topColor,
         pants: pantsColor,
-        h: manHeight,
-        f: isFemale,
+        height: manHeight,
+        isFemale,
         fat,
         long: i == 1,
         beard: i == 2,
@@ -181,20 +181,20 @@ export const screwdriverCarouselGag = {
         hat: i == 3 ? 'hood' : 0,
         hatc: '#e6d8c0',
         hair: ['#3a2a1e', '#c4562a', '#7a4a22', '#aaa', '#d9b45a'][i],
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
         solid: false,
       }),
     );
     const dad = stage.man({
-      gR: 1,
+      rightHandPose: 1,
       top: '#c96a1f',
       vest: '#2b3040',
       pants: '#5a5f6a',
       hat: 'cap',
       hatc: '#8c1c1c',
       fat: 0.5,
-      h: 1.8,
+      height: 1.8,
     });
     const filmingMom = stage.man({
       lite: 1,
@@ -202,7 +202,7 @@ export const screwdriverCarouselGag = {
       x: 4.3,
       z: -1.4,
       a: -70,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#c4392a',
       pants: '#2b3a55',
@@ -211,7 +211,7 @@ export const screwdriverCarouselGag = {
       painter.box(0, -0.2, 0, 0.07, 0.24, 0.1, linearColor('#1f8f8a'));
       painter.box(0, -0.3, 0, 0.11, 0.1, 0.17, inkBlack);
       painter.box(0, 0, 0.05, 0.1, 0.12, 0.32, linearColor('#1f8f8a'));
-      painter.cyl(
+      painter.cylinder(
         0,
         0.06,
         0.2,
@@ -234,7 +234,7 @@ export const screwdriverCarouselGag = {
         ),
         inkBlack,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.05,
         0,
@@ -271,35 +271,35 @@ export const screwdriverCarouselGag = {
     const fireCue = createCueTrigger();
     const runPose = {
       ...relaxPose,
-      tor: [14, 0, 0],
-      lL: [14, 6],
-      lR: [-10, 6],
-      kL: 16,
-      kR: 16,
+      torso: [14, 0, 0],
+      leftLeg: [14, 6],
+      rightLeg: [-10, 6],
+      leftKnee: 16,
+      rightKnee: 16,
     };
     const flyingPose = {
       ...relaxPose,
-      aL: [172, 6, 0],
-      aR: [172, 6, 0],
-      eL: 4,
-      eR: 4,
-      tor: [0, 0, 0],
+      leftArm: [172, 6, 0],
+      rightArm: [172, 6, 0],
+      leftElbow: 4,
+      rightElbow: 4,
+      torso: [0, 0, 0],
       head: [-24, 0, 0],
-      lL: [-4, 8],
-      lR: [6, 8],
-      kL: 14,
-      kR: 22,
+      leftLeg: [-4, 8],
+      rightLeg: [6, 8],
+      leftKnee: 14,
+      rightKnee: 22,
       free: 1,
     };
     const holdRailPose = (rider, angle, railY) => {
       const handPoints = [-0.15, 0.15]
-        .map((offset) => handPoses.loc(rider, [Math.cos(angle + offset) * railRadius, railY, Math.sin(angle + offset) * railRadius]))
+        .map((offset) => handPoses.toManLocal(rider, [Math.cos(angle + offset) * railRadius, railY, Math.sin(angle + offset) * railRadius]))
         .sort((a, b) => a[0] - b[0]);
       return {
-        iR: handPoses.grip(0, handPoints[0], [1, 0, 0], [0, -0.8, 0.6], 0, {
+        rightGrip: handPoses.grip(0, handPoints[0], [1, 0, 0], [0, -0.8, 0.6], 0, {
           root: 1,
         }),
-        iL: handPoses.grip(1, handPoints[1], [-1, 0, 0], [0, -0.8, 0.6], 0, {
+        leftGrip: handPoses.grip(1, handPoints[1], [-1, 0, 0], [0, -0.8, 0.6], 0, {
           root: 1,
         }),
       };
@@ -316,13 +316,13 @@ export const screwdriverCarouselGag = {
             y: 1.56,
             z: 0,
             a: (spin / Math.PI) * 180,
-            s: 0.8,
+            scale: 0.8,
           },
           8 * Math.sin(clock * 0.8),
           12 * Math.sin(clock * 2),
         );
         riders.forEach((rider, i) => {
-          const riderHeight = rider.h || [1.82, 1.2, 1.78, 1.6, 1.24][i];
+          const riderHeight = rider.heightScale || [1.82, 1.2, 1.78, 1.6, 1.24][i];
           const seatAngle = (i / riderCount) * 2 * Math.PI + 0.3;
           const riderAngle = seatAngle - spin;
           const bodyCenter = 1.09 * [1.82, 1.2, 1.78, 1.6, 1.24][i];
@@ -341,15 +341,15 @@ export const screwdriverCarouselGag = {
             const pose = blendPoses(
               {
                 ...runPose,
-                tor: [i % 3 == 1 ? 10 : 34, 0, 0],
+                torso: [i % 3 == 1 ? 10 : 34, 0, 0],
                 head: [i % 3 == 1 ? 0 : -26, 0, 0],
                 tilt: -14 * clampUnit(leanAngle / 1.1),
               },
               {
                 ...flyingPose,
                 tilt: (swing / Math.PI) * 180,
-                kL: 14 + 18 * Math.sin(clock * 17 + i),
-                kR: 14 - 18 * Math.sin(clock * 17 + i),
+                leftKnee: 14 + 18 * Math.sin(clock * 17 + i),
+                rightKnee: 14 - 18 * Math.sin(clock * 17 + i),
               },
               flight,
             );
@@ -388,8 +388,8 @@ export const screwdriverCarouselGag = {
                 ...makeWalkPose(flungTime * 0.8 + i * 0.3, 0.6),
                 roll: 15 * Math.sin(flungTime * 2.6 + i * 1.3) * wobble,
                 tilt: 9 * Math.sin(flungTime * 3.1 + i) * wobble,
-                aL: [20, lerp(10, 70, wobble), 0],
-                aR: [20, lerp(10, 70, wobble), 0],
+                leftArm: [20, lerp(10, 70, wobble), 0],
+                rightArm: [20, lerp(10, 70, wobble), 0],
                 head: [14 * Math.sin(flungTime * 2 + i) * wobble, 0, 18 * Math.sin(flungTime * 2.6 + i) * wobble],
                 free: 1,
               });
@@ -414,30 +414,30 @@ export const screwdriverCarouselGag = {
           clock < 3 || clock > 32.4
             ? {
                 ...relaxPose,
-                iR: handPoses.HIP,
-                iL: mirrorGrip({
-                  ...handPoses.STOP,
-                  g: [-0.16 + 0.16 * Math.sin(clock * 4), 1.28, 0.5 + 0.05 * Math.cos(clock * 4)],
+                rightGrip: handPoses.handOnHip,
+                leftGrip: mirrorGrip({
+                  ...handPoses.stopHand,
+                  handPoint: [-0.16 + 0.16 * Math.sin(clock * 4), 1.28, 0.5 + 0.05 * Math.cos(clock * 4)],
                 }),
-                tor: [8, 0, 0],
+                torso: [8, 0, 0],
               }
             : clock > 4.4 && clock < 5
               ? {
                   ...relaxPose,
-                  tor: [50, 0, 0],
-                  aR: [70, 0, 0],
+                  torso: [50, 0, 0],
+                  rightArm: [70, 0, 0],
                 }
               : isDrilling
                 ? {
                     ...namedPoses.squat,
-                    tor: [34, 0, 0],
+                    torso: [34, 0, 0],
                     head: [clock > 11 ? -26 : -6, 0, 0],
                   }
                 : clock > 21
                   ? {
                       ...relaxPose,
-                      iR: handPoses.grip(0, [-0.1, 1.22, 0.32], [0.2, 1, -0.1], [1, -0.2, 0.1]),
-                      iL: clock < 26 ? mirrorGrip(handPoses.SHRUG) : mirrorGrip(handPoses.HIP),
+                      rightGrip: handPoses.grip(0, [-0.1, 1.22, 0.32], [0.2, 1, -0.1], [1, -0.2, 0.1]),
+                      leftGrip: clock < 26 ? mirrorGrip(handPoses.shrugHand) : mirrorGrip(handPoses.handOnHip),
                       head: [clock < 26 ? 26 : -8, 0, 0],
                     }
                   : relaxPose,
@@ -446,7 +446,7 @@ export const screwdriverCarouselGag = {
               clock > 5 && clock < 32
                 ? {
                     ...relaxPose,
-                    iR: handPoses.grip(0, [-0.26, 1.08, 0.24], [0, 1, -0.1], [1, 0, 0.1]),
+                    rightGrip: handPoses.grip(0, [-0.26, 1.08, 0.24], [0, 1, -0.1], [1, 0, 0.1]),
                   }
                 : 0,
           },
@@ -454,9 +454,9 @@ export const screwdriverCarouselGag = {
         if (isDrilling) {
           const vibration = 0.004 * Math.sin(clock * 60);
           dad.pose({
-            ...dad.p,
-            iR: handPoses.hold(dad, 0, [-2.13 + vibration, 0.6, 0.17], [1, 0, 0], [1, 0, 0], [-1, 0.1, -0.4]),
-            iL: handPoses.to(dad, [-1.95, 0.76 + vibration, 0.15], [-0.3, -0.1, 1], [0, -1, 0], [1, 0.3, -0.3]),
+            ...dad.currentPose,
+            rightGrip: handPoses.hold(dad, 0, [-2.13 + vibration, 0.6, 0.17], [1, 0, 0], [1, 0, 0], [-1, 0.1, -0.4]),
+            leftGrip: handPoses.to(dad, [-1.95, 0.76 + vibration, 0.15], [-0.3, -0.1, 1], [0, -1, 0], [1, 0.3, -0.3]),
           });
         }
         placeBone(toolCase, -4.35, 0.03, 1.75, 20);
@@ -487,15 +487,15 @@ export const screwdriverCarouselGag = {
             y: Math.max(0.04, 1.35 + 2 * t - 4.9 * t * t),
             z: Math.sin(angle) * radius + vz * t,
             a: t * 700,
-            rx: t < landTime ? t * 500 : 0,
+            pitch: t < landTime ? t * 500 : 0,
           });
         });
         filmingMom.pose(
           clock > 9 && clock < 24
             ? {
                 ...relaxPose,
-                iR: handPoses.CAM,
-                iL: handPoses.CAML,
+                rightGrip: handPoses.cameraGripRight,
+                leftGrip: handPoses.cameraGripLeft,
                 head: [6 * Math.sin(clock * omega * 1), 0, 0],
               }
             : {

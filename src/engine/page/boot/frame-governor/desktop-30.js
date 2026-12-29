@@ -9,11 +9,11 @@ const enterCap30 = (governor) => {
   if (desktop.hasRestoredAt30) {
     desktop.trial = null;
   } else {
-    desktop.setupBefore30 = [quality.step, quality.eco];
+    desktop.setupBefore30 = [quality.step, quality.economyLevel];
     desktop.trial = null;
     quality.step = 0;
-    quality.eco = 0;
-    host.eco(0);
+    quality.economyLevel = 0;
+    host.economyLevel(0);
     applyResolution(governor);
   }
   quality.isCapped30 = 1;
@@ -58,8 +58,8 @@ const judgeTrial = (governor, frameMs, isSteady30) => {
     applyResolution(governor);
     desktop.revertedAt = performance.now();
   } else {
-    quality.eco = previousTrial.eco;
-    host.eco(quality.eco);
+    quality.economyLevel = previousTrial.economyLevel;
+    host.economyLevel(quality.economyLevel);
     if (isSteady30 && wasMostly30 && workMs(governor) < 26) {
       enterCap30(governor);
       return true;
@@ -86,8 +86,8 @@ const keepCap30 = (governor, frameMs, gpuMs, cpuMs) => {
     } else {
       desktop.hasRestoredAt30 = 1;
       quality.step = desktop.setupBefore30[0];
-      quality.eco = desktop.setupBefore30[1];
-      host.eco(quality.eco);
+      quality.economyLevel = desktop.setupBefore30[1];
+      host.economyLevel(quality.economyLevel);
       applyResolution(governor);
     }
     discardSamples(governor, 300);
@@ -99,13 +99,13 @@ const keepCap30 = (governor, frameMs, gpuMs, cpuMs) => {
       gpuMs &&
       gpuMs < 9 &&
       cpuMs < 12 &&
-      host.lq() < quality.levelLimit &&
+      host.qualityLevel() < quality.levelLimit &&
       !host.queue() &&
       !host.build()
     ) {
       if (++desktop.fastCount > 7) {
         desktop.fastCount = 0;
-        switchLevel(governor, host.lq() + 1, 0);
+        switchLevel(governor, host.qualityLevel() + 1, 0);
       }
     } else {
       desktop.fastCount = 0;
@@ -127,7 +127,7 @@ export const adaptDesktop30 = (governor, frameMs, gpuMs, cpuMs, isSteady30) => {
     if (cadence.who == 30) {
       enterCap30(governor);
     } else {
-      cadence.ask();
+      cadence.start();
     }
     return true;
   }

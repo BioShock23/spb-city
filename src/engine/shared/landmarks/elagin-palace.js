@@ -1,7 +1,7 @@
 import { addLion } from './statues.js';
 import { addWallSlab } from '../geometry/relief-primitives.js';
 
-export const { PI: PI, cos: cos, sin: sin, hypot: hypot, atan2: atan2, round: round, max: max, min: min } = Math;
+export const { PI, cos, sin, hypot, atan2, round, max, min } = Math;
 
 const DEGREES_PER_RADIAN = 180 / PI;
 
@@ -117,7 +117,7 @@ const buildBalustradeRun = (builder, startX, endX, baseY, z, sectionCount) => {
     builder.box(startX + (runLength * i) / sectionCount, baseY, z, 0.2, 0.95, 0.2, 15, whiteStone);
   }
   builder.box((startX + endX) / 2, baseY + 0.84, z, runLength, 0.09, 0.14, 15, whiteStone);
-  builder.G(builder, startX, endX, baseY + 0.05, z, 0.8, 1, whiteStone);
+  builder.buildLatticePanel(builder, startX, endX, baseY + 0.05, z, 0.8, 1, whiteStone);
 };
 
 /** ваза с ручками на постаменте */
@@ -150,7 +150,7 @@ const buildVaseOnPedestal = (builder, x, z, pedestalHeight) => {
       15,
       whiteStone,
       {
-        n: 18,
+        segments: 18,
       },
     );
   for (const side of [1, -1]) {
@@ -164,7 +164,7 @@ const buildVaseOnPedestal = (builder, x, z, pedestalHeight) => {
       15,
       whiteStone,
       {
-        n: 5,
+        segments: 5,
         sub: 2,
       },
     );
@@ -245,7 +245,7 @@ function* buildElaginPalace(builder) {
         15,
         whiteStone,
         {
-          n: 14,
+          segments: 14,
         },
       )
       .box(columnX, 10.16, columnZ, 1.06, 0.24, 1.06, 15, whiteStone);
@@ -339,7 +339,7 @@ function* buildElaginPalace(builder) {
         15,
         whiteStone,
         {
-          n: 8,
+          segments: 8,
         },
       );
     }
@@ -358,7 +358,7 @@ function* buildElaginPalace(builder) {
       15,
       whiteStone,
       {
-        n: 8,
+        segments: 8,
       },
     );
   }
@@ -369,7 +369,7 @@ function* buildElaginPalace(builder) {
   }
   yield;
   for (const railZ of [-3.9, -22.6]) {
-    builder.G(builder, -11.8, 11.8, 17.05, railZ, 0.8, 0, [196, 200, 202]);
+    builder.buildLatticePanel(builder, -11.8, 11.8, 17.05, railZ, 0.8, 0, [196, 200, 202]);
   }
   placeAtEastFacade(builder);
   for (const side of [1, -1]) {
@@ -401,9 +401,9 @@ function* buildElaginPalace(builder) {
       );
     }
     builder.lathe(rotundaX, 0, rotundaZ, [[8.6, 2.02], ...stepProfile], 15, [204, 196, 180], {
-      n: 26,
+      segments: 26,
       hard: 1,
-      a0: PI / 2 - 0.92,
+      startAngle: PI / 2 - 0.92,
       arc: 1.84,
     });
   }
@@ -619,13 +619,13 @@ const makeBirdFeeder = (x, y) =>
         const endAngle = startAngle + PI / 4;
         const holeZ = face * 0.202;
         const holeColor = [28, 22, 18];
-        const holeVertex = (localX, localY) => builder.v(localX, localY, holeZ, 0, 0, face, 15, holeColor, localX, localY);
+        const holeVertex = (localX, localY) => builder.addVertex(localX, localY, holeZ, 0, 0, face, 15, holeColor, localX, localY);
         const triangle = [
           holeVertex(0, 1.72),
           holeVertex(cos(startAngle) * 0.085, 1.72 + sin(startAngle) * 0.085),
           holeVertex(cos(endAngle) * 0.085, 1.72 + sin(endAngle) * 0.085),
         ];
-        builder.I.push(triangle[0], triangle[face > 0 ? 1 : 2], triangle[face > 0 ? 2 : 1]);
+        builder.indices.push(triangle[0], triangle[face > 0 ? 1 : 2], triangle[face > 0 ? 2 : 1]);
       }
     }
     yield;
@@ -637,21 +637,21 @@ export const elaginDetails = [
     y: 4487,
     r: 32,
     see: [110, 200, 280],
-    f: buildElaginPalace,
+    build: buildElaginPalace,
   },
   {
     x: -4422,
     y: 4569,
     r: 16,
     see: [110, 200, 280],
-    f: buildElaginSpit,
+    build: buildElaginSpit,
   },
   ...birdFeeders.map(([x, y]) => ({
     x,
     y,
     r: 1,
     see: [30, 45, 60],
-    f: makeBirdFeeder(x, y),
+    build: makeBirdFeeder(x, y),
   })),
 ];
 
@@ -675,7 +675,7 @@ export const elaginClearings = [
 
 export const spitPavedAreas = [
   {
-    p: [
+    outline: [
       ...spitParapetLine,
       [-4413.2, 4551.1],
       [-4403.4, 4557.8],
@@ -685,7 +685,7 @@ export const spitPavedAreas = [
       [-4414.7, 4581.1],
       [-4414.2, 4586],
     ].flat(),
-    k: 1,
-    h: 0,
+    layer: 1,
+    isHole: 0,
   },
 ];

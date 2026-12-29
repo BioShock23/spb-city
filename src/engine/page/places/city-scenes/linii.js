@@ -6,12 +6,12 @@ import { clampUnit } from '../../../shared/math/scalar.js';
 
 export const liniiScene = {
   id: 'linii',
-  t: 'Он на шестой, она на седьмой',
+  title: 'Он на шестой, она на седьмой',
   words: ['васильевский', 'линия', '6-я линия', '7-я линия', 'свидание', 'телефон'],
   x: -2016.5,
   y: 359,
   yaw: 330,
-  cam: [0, 8.2, 0, -1, 5],
+  cameraView: [0, 8.2, 0, -1, 5],
   clear: 7,
   near: 30,
   note: 'На Васильевском каждая сторона улицы — отдельная линия. Встретиться «на шестой» удаётся не всем.',
@@ -21,7 +21,7 @@ export const liniiScene = {
         z: -1.7,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -76,8 +76,8 @@ export const liniiScene = {
         0.62,
         side < 0 ? '6-я ЛИНИЯ' : '7-я ЛИНИЯ',
         {
-          bg: '#0f4f9f',
-          fg: '#ffffff',
+          background: '#0f4f9f',
+          textColor: '#ffffff',
         },
       );
     }
@@ -90,24 +90,24 @@ export const liniiScene = {
       x: -3.3,
       z: 0.4,
       phone: 1,
-      gL: 1,
+      leftHandPose: 1,
       top: '#c8302a',
       pants: '#22304a',
       hair: '#3a2414',
-      h: 1.84,
+      height: 1.84,
     });
     const girlfriend = scene.man({
       x: 3.3,
       z: 0.4,
       phone: 1,
-      f: 1,
+      isFemale: 1,
       long: 1,
       hair: '#d8a83a',
       top: '#f0b81e',
       coat: 1,
       pants: '#2a2a30',
       shoes: '#7a2a2a',
-      h: 1.7,
+      height: 1.7,
     });
     const oldMan = scene.man({
       x: 0,
@@ -133,15 +133,15 @@ export const liniiScene = {
         }
       },
     );
-    handPoses.inH(
+    handPoses.attachToHand(
       scene,
       boyfriend,
       1,
       {
-        rx: 90,
+        pitch: 90,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.05,
           0,
@@ -185,12 +185,12 @@ export const liniiScene = {
       createThoughtSign(scene, 'Третий год ходят', 2.7),
     ];
     const phoneToEar = {
-      iR: handPoses.EAR,
-      aL: [24, 6, 0],
-      eL: 60,
+      rightGrip: handPoses.phoneAtEar,
+      leftArm: [24, 6, 0],
+      leftElbow: 60,
     };
     const bouquetArm = {
-      iL: handPoses.grip(1, [0.25, 1.12, 0.27], [0.1, 1, 0.22], [-1, 0, 0.1]),
+      leftGrip: handPoses.grip(1, [0.25, 1.12, 0.27], [0.1, 1, 0.22], [-1, 0, 0.1]),
     };
     return {
       tick(sceneTime, dt) {
@@ -212,7 +212,7 @@ export const liniiScene = {
           ...namedPoses.relax,
           ...phoneToEar,
         };
-        const gestureGrip = (lift) => handPoses.mv(handPoses.L(handPoses.SHRUG), 0.02, 0.07 * lift, 0);
+        const gestureGrip = (lift) => handPoses.shiftGrip(handPoses.toLeftHand(handPoses.shrugHand), 0.02, 0.07 * lift, 0);
         walkRoute(
           boyfriend,
           cycle,
@@ -227,7 +227,7 @@ export const liniiScene = {
               ...phoneToEar,
               ...bouquetArm,
             },
-            amp: 1.15,
+            strideAmount: 1.15,
           },
         );
         walkRoute(
@@ -236,12 +236,12 @@ export const liniiScene = {
           routeFor(1),
           {
             ...talkPose,
-            iL: gestureGrip(Math.sin(time * 6)),
+            leftGrip: gestureGrip(Math.sin(time * 6)),
             head: [0, -24 * Math.sin(time * 1.3), 0],
           },
           {
             carry: phoneToEar,
-            amp: 1.1,
+            strideAmount: 1.1,
           },
         );
         const boyX = boyfriend.x;
@@ -249,8 +249,8 @@ export const liniiScene = {
         const watchedX = cycle > 5.4 && cycle < 9.6 ? boyX : Math.sin(time * 0.7) * 2;
         const oldManPose = {
           ...namedPoses.sit,
-          iR: newspaperGrip,
-          iL: handPoses.L(newspaperGrip),
+          rightGrip: newspaperGrip,
+          leftGrip: handPoses.toLeftHand(newspaperGrip),
           head: [cycle > 10.4 ? -4 : 6, clampUnit(watchedX / 2, -1, 1) * 42, 0],
         };
         oldMan.at(0, -1.05, 0).pose(oldManPose);

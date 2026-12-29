@@ -42,7 +42,7 @@ const findBody = (bodies, from, dir, limit) => {
     const along = offset[0] * dir[0] + offset[1] * dir[1] + offset[2] * dir[2];
     if (along < 0.3 || along > (best?.distance ?? limit)) continue;
     const missed = offset[0] ** 2 + offset[1] ** 2 + offset[2] ** 2 - along ** 2;
-    const radius = max(0.12, body.T.R * 0.7);
+    const radius = max(0.12, body.bodyType.boundingRadius * 0.7);
     if (missed < radius * radius) best = { body, distance: along };
   }
   return best;
@@ -51,16 +51,16 @@ const findBody = (bodies, from, dir, limit) => {
 /** Куда попадает луч. Точки и направления в осях отрисовки: y вверх, z = -y карты. */
 export const createBallistics = (map, people) => {
   const solidAt = (x, y, height) => {
-    const roof = map.RF.H(x, y, 1);
+    const roof = map.roofWalker.surfaceHeight(x, y, 1);
     if (roof > height) return 'stone';
-    if (roof <= 0 && height < 14 && (map.inB(x, y) || map.inSol(x, y))) return 'stone';
+    if (roof <= 0 && height < 14 && (map.isInsideBuilding(x, y) || map.inSol(x, y))) return 'stone';
     if (height >= 1.45) return null;
-    const pushed = map.cars_(x, y, x, y);
+    const pushed = map.collideWithParkedCars(x, y, x, y);
     return pushed[0] !== x || pushed[1] !== y ? 'metal' : null;
   };
 
   const surfaceAt = (x, y, height, cars) => {
-    if (height <= (map.ground(x, y, height + 1) ?? map.wl)) return map.water(x, y) && height < 0 ? 'water' : 'ground';
+    if (height <= (map.ground(x, y, height + 1) ?? map.waterLevel)) return map.water(x, y) && height < 0 ? 'water' : 'ground';
     return cars.some((car) => insideCar(car, x, y, height)) ? 'metal' : solidAt(x, y, height);
   };
 
@@ -88,8 +88,8 @@ export const createBallistics = (map, people) => {
     trace(from, dir, range = RANGE, { people: living = true } = {}) {
       const { surface, distance } = findSurface(from, dir, range);
       const person = living ? people.trace(from, dir, distance) : null;
-      const thing = living ? findBody(map.TH.ph.B, from, dir, person?.distance ?? distance) : null;
-      if (thing) return { surface: 'prop', ...thing, point: pointAlong(from, dir, max(0, thing.distance - thing.body.T.R * 0.5)) };
+      const thing = living ? findBody(map.looseProps.physics.bodies, from, dir, person?.distance ?? distance) : null;
+      if (thing) return { surface: 'prop', ...thing, point: pointAlong(from, dir, max(0, thing.distance - thing.body.bodyType.boundingRadius * 0.5)) };
       if (person) return { surface: 'person', ...person, point: pointAlong(from, dir, person.distance) };
       return { surface, distance, point: pointAlong(from, dir, distance) };
     },

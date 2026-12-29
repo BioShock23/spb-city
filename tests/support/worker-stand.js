@@ -66,7 +66,7 @@ export const createWorkerStand = async ({ city = false } = {}) => {
   const errors = [];
   const scope = {
     Blob, DecompressionStream, OffscreenCanvas: FakeCanvas, Response, TextDecoder, atob, btoa, clearTimeout, console, performance, queueMicrotask, setTimeout, structuredClone,
-    postMessage: (message) => (message.err ? errors.push(message.err) : answers.push(message)),
+    postMessage: (message) => (message.error ? errors.push(message.error) : answers.push(message)),
   };
   scope.self = scope;
   scope.globalThis = scope;

@@ -31,7 +31,7 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
       addSphereShape(body, 0, 0.17, 0, 0.12, plumage, 9, 0.85, 0.85, 1.45);
       body.box(0, 0.15, -0.23, 0.1, 0.025, 0.16, linearColor('#3f4654'));
       for (const legSide of [-1, 1]) {
-        body.cyl(
+        body.cylinder(
           legSide * 0.04,
           0,
           0.01,
@@ -90,31 +90,31 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
         }
         return;
       }
-      const { fl: flapTime = null, nod = 0, ph: phase = 0 } = motion;
+      const { flapTime = null, nod = 0, gaitPhase: phase = 0 } = motion;
       const headingRad = heading * DEGREE;
       const toBodyPoint = (localX, localY, localZ) => ({
         x: x + (localX * Math.cos(headingRad) + localZ * Math.sin(headingRad)) * scale,
         y: y + localY * scale,
         z: z + (localZ * Math.cos(headingRad) - localX * Math.sin(headingRad)) * scale,
-        s: scale,
+        scale,
       });
       bodyBone.set({
         x,
         y,
         z,
         a: -heading,
-        s: scale,
-        rx: flapTime === null ? 0 : -12,
+        scale,
+        pitch: flapTime === null ? 0 : -12,
       });
       headBone.set({
         ...toBodyPoint(0, 0.27, 0.13 + 0.04 * nod),
-        a: -heading + (motion.hd || 0),
+        a: -heading + (motion.headYaw || 0),
       });
       wingBones.forEach((wing, i) =>
         wing.set({
           ...toBodyPoint((i ? 1 : -1) * 0.08, 0.22, -0.02),
           a: -heading,
-          rz: (i ? 1 : -1) * (flapTime === null ? -82 : 55 * Math.sin(flapTime * 30)),
+          roll: (i ? 1 : -1) * (flapTime === null ? -82 : 55 * Math.sin(flapTime * 30)),
         }),
       );
     },
@@ -123,12 +123,12 @@ export const createPigeon = (stage, scale = 1, bodyColor = '#77808e') => {
 
 export const poetScene = {
   id: 'poet',
-  t: 'Поэт читает стихи голубям',
+  title: 'Поэт читает стихи голубям',
   words: ['поэт', 'голуби', 'стихи', 'пушкин', 'площадь искусств', 'вечер поэзии'],
   x: 877,
   y: -209,
   yaw: 194,
-  cam: [0.4, 6.7, 0.1, -1, 0],
+  cameraView: [0.4, 6.7, 0.1, -1, 0],
   clear: 8,
   note: 'Творческий вечер на площади Искусств. Критики собрались быстро и разлетелись ещё быстрее.',
   build(stage) {
@@ -158,7 +158,7 @@ export const poetScene = {
 \u0432\u0445\u043E\u0434 \u0441\u0432\u043E\u0431\u043E\u0434\u043D\u044B\u0439
 \u0432\u044B\u0445\u043E\u0434 \u0442\u043E\u0436\u0435`,
       {
-        bg: '#f6f1e2',
+        background: '#f6f1e2',
         edge: '#7a1f2a',
       },
     );
@@ -185,8 +185,8 @@ export const poetScene = {
       hair: '#5a3418',
       long: 1,
       beard: 1,
-      h: 1.84,
-      gL: 1,
+      height: 1.84,
+      leftHandPose: 1,
     });
     stage.mesh(
       {
@@ -194,7 +194,7 @@ export const poetScene = {
         hold: 'head',
       },
       (beret) => {
-        beret.cyl(
+        beret.cylinder(
           0.03,
           0.05,
           -0.01,
@@ -279,25 +279,25 @@ export const poetScene = {
           blendPoses(
             blendPoses(
               {
-                iL: sheetArmPose,
-                aR: [110 + 34 * gesture, 34 + 14 * Math.sin(time * 1.7), 0],
-                eR: 22,
-                tor: [-6 + 5 * gesture, 14 * Math.sin(time * 1.2), 0],
+                leftGrip: sheetArmPose,
+                rightArm: [110 + 34 * gesture, 34 + 14 * Math.sin(time * 1.7), 0],
+                rightElbow: 22,
+                torso: [-6 + 5 * gesture, 14 * Math.sin(time * 1.2), 0],
                 head: [-14 + 8 * gesture, 10 * Math.sin(time * 1.4), 0],
-                lL: [14, 6],
-                lR: [-10, 5],
-                kL: 12,
+                leftLeg: [14, 6],
+                rightLeg: [-10, 5],
+                leftKnee: 12,
               },
               {
                 ...namedPoses.relax,
                 head: [24, 0, 0],
-                tor: [10, 0, 0],
+                torso: [10, 0, 0],
               },
               dejection,
             ),
             {
               ...namedPoses.kneel,
-              iR: handPoses.GIVE,
+              rightGrip: handPoses.giveHand,
               head: [14, 0, 0],
             },
             kneeling,
@@ -328,7 +328,7 @@ export const poetScene = {
                   z - 5 * remaining * remaining,
                   180 + side * 40 * remaining,
                   {
-                    fl: time + i,
+                    flapTime: time + i,
                   },
                 );
           }
@@ -343,7 +343,7 @@ export const poetScene = {
             z - 2 * flight + 2.2 * flight * flight,
             180 + side * (70 + 8 * i) * Math.min(1, flight * 2),
             {
-              fl: time + i * 0.3,
+              flapTime: time + i * 0.3,
             },
           );
         });
@@ -354,7 +354,7 @@ export const poetScene = {
                 x: headPos.x + 0.02,
                 y: headPos.y + 0.16,
                 z: headPos.z + 0.02,
-                s: smoothStepPose(time, 22, 22.2),
+                scale: smoothStepPose(time, 22, 22.2),
               }
             : HIDDEN_PLACE,
         );

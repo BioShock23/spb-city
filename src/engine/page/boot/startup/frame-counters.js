@@ -11,7 +11,7 @@ import { quality } from '../quality.js';
 function frameFlags(loading, pacing, governorState) {
   return (
     (pacing.isIdle ? 1 : 0) +
-    (governorState.f30 ? 2 : 0) +
+    (governorState.isHalfRate ? 2 : 0) +
     (isWeakAndLow() ? 4 : 0) +
     (missingTileCount > 0 || loading.arrivedTiles.length || landmarkLodState.currentLandmarkWorker() ? 8 : 0) +
     (isMapOpen ? 16 : 0) +
@@ -20,34 +20,34 @@ function frameFlags(loading, pacing, governorState) {
     128 *
       Math.min(
         31,
-        pendingTickets.reduce((waitingCount, ticket) => waitingCount + (ticket.w > 0 || ticket.h > 0 ? 1 : 0), 0),
+        pendingTickets.reduce((waitingCount, ticket) => waitingCount + (ticket.w > 0 || ticket.hintPriority > 0 ? 1 : 0), 0),
       )
   );
 }
 
 /** раз в 450 мс пересчитывает счётчики кадров и замечает смену размера окна */
 export function countFrame(loading, pacing, elapsed) {
-  frameCounters.n++;
-  frameCounters.t += elapsed;
-  if (frameCounters.t > 450) {
+  frameCounters.frameCount++;
+  frameCounters.elapsedMs += elapsed;
+  if (frameCounters.elapsedMs > 450) {
     if (innerWidth != windowWidth || innerHeight != windowHeight) {
       resizeRender();
     }
     const governorState = qualityLevelState.frameGovernor.state;
-    frameCounters.fps = Math.round((frameCounters.n * 1000) / frameCounters.t);
-    frameCounters.ms = frameCounters.t / frameCounters.n;
+    frameCounters.fps = Math.round((frameCounters.frameCount * 1000) / frameCounters.elapsedMs);
+    frameCounters.frameMs = frameCounters.elapsedMs / frameCounters.frameCount;
     frameCounters.gpu = governorState.gpu;
     frameCounters.cpu = governorState.cpu;
     frameCounters.w = renderWidth;
     frameCounters.h = renderHeight;
     if (!qualityLevelState.isWatchingStats) {
       const renderInfo = renderer.info.render;
-      frameCounters.tri = Math.max(0, (renderInfo.triangles - (frameCounters.t0 || 0)) / frameCounters.n);
-      frameCounters.calls = Math.max(0, (renderInfo.calls - (frameCounters.c0 || 0)) / frameCounters.n);
-      frameCounters.t0 = renderInfo.triangles;
-      frameCounters.c0 = renderInfo.calls;
+      frameCounters.triangles = Math.max(0, (renderInfo.triangles - (frameCounters.previousTriangles || 0)) / frameCounters.frameCount);
+      frameCounters.calls = Math.max(0, (renderInfo.calls - (frameCounters.previousCalls || 0)) / frameCounters.frameCount);
+      frameCounters.previousTriangles = renderInfo.triangles;
+      frameCounters.previousCalls = renderInfo.calls;
     }
-    frameCounters.st = frameFlags(loading, pacing, governorState);
-    frameCounters.n = frameCounters.t = 0;
+    frameCounters.frameFlags = frameFlags(loading, pacing, governorState);
+    frameCounters.frameCount = frameCounters.elapsedMs = 0;
   }
 }

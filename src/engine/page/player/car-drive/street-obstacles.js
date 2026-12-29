@@ -2,7 +2,20 @@ import { hooks } from '../../../../game.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { MAX_SOLID_DOTS, addObstacle } from './contacts.js';
 
-const solidPropKinds = ['sig', 'xsg', 'stop', 'metro', 'stat', 'bust', 'bench', 'mst', 'play', 'swing', 'porch', 'mdoor'];
+const solidPropKinds = [
+  'trafficLight',
+  'crossingSign',
+  'stop',
+  'metro',
+  'stat',
+  'bust',
+  'bench',
+  'metroStairs',
+  'play',
+  'swing',
+  'porch',
+  'mdoor',
+];
 
 const lowerBound = (sortedCodes, code) => {
   let low = 0;
@@ -20,9 +33,9 @@ const lowerBound = (sortedCodes, code) => {
 
 /** клетки 20 на 20 см, занятые на высоте пешехода; нечётные зимой не мешают */
 export function gatherSolidDots(contacts, detail, isWinter, x, y, range) {
-  const solidCells = detail.sol;
-  const originX = detail.o[0] - 10;
-  const originY = detail.o[1] + 510;
+  const solidCells = detail.solidCells;
+  const originX = detail.origin[0] - 10;
+  const originY = detail.origin[1] + 510;
   const columnMin = Math.max(0, Math.floor((x - range - originX) / 0.2));
   const columnMax = Math.min(2599, Math.floor((x + range - originX) / 0.2));
   const rowMin = Math.max(0, Math.floor((originY - y - range) / 0.2));
@@ -54,8 +67,8 @@ export function gatherProps(contacts, detail, getPropFootprint, x, y, range) {
     const footprint = getPropFootprint(propKind);
     if (footprint) {
       for (let i = 0; i < instances.length; i += 8) {
-        const propX = detail.o[0] + instances[i];
-        const propY = detail.o[1] - instances[i + 2];
+        const propX = detail.origin[0] + instances[i];
+        const propY = detail.origin[1] - instances[i + 2];
         if (Math.abs(propX - x) > range + 5 || Math.abs(propY - y) > range + 5) {
           continue;
         }
@@ -79,7 +92,7 @@ export function gatherProps(contacts, detail, getPropFootprint, x, y, range) {
 
 /** гранитные спуски к воде */
 export function gatherDescents(contacts, tile, x, y, range) {
-  for (let staSpots = tile.sta, i = 0; i < staSpots.length; i += 4) {
+  for (let staSpots = tile.waterStairs, i = 0; i < staSpots.length; i += 4) {
     if (Math.abs(staSpots[i] - x) < range + 5 && Math.abs(staSpots[i + 1] - y) < range + 5) {
       addObstacle(
         contacts,
@@ -95,7 +108,7 @@ export function gatherDescents(contacts, tile, x, y, range) {
 }
 
 export function gatherParapets(contacts, tile, x, y, range) {
-  for (let parapets = tile.par, i = 0; i < parapets.length; i += 8) {
+  for (let parapets = tile.parapets, i = 0; i < parapets.length; i += 8) {
     if (
       parapets[i + 5] < 0.35 ||
       Math.min(parapets[i], parapets[i + 2]) > x + range ||
@@ -122,14 +135,14 @@ export function gatherParapets(contacts, tile, x, y, range) {
 
 export function gatherParkedCars(contacts, detail, x, y, range) {
   const parkedList = detail.park;
-  const localX = x - detail.o[0];
-  const localY = detail.o[1] - y;
+  const localX = x - detail.origin[0];
+  const localY = detail.origin[1] - y;
   for (let i = 0; i < parkedList.length; i += 4) {
     if (Math.abs(parkedList[i] - localX) < range + 2 && Math.abs(parkedList[i + 1] - localY) < range + 2) {
       addObstacle(
         contacts,
-        detail.o[0] + parkedList[i],
-        detail.o[1] - parkedList[i + 1],
+        detail.origin[0] + parkedList[i],
+        detail.origin[1] - parkedList[i + 1],
         Math.PI - parkedList[i + 2],
         2.15,
         0.9,
@@ -141,29 +154,37 @@ export function gatherParkedCars(contacts, detail, x, y, range) {
 }
 
 export function gatherLampPosts(contacts, tile, x, y, range) {
-  const localX = x - tile.ox;
-  const localY = tile.oy - y;
+  const localX = x - tile.originX;
+  const localY = tile.originY - y;
   for (let lamps = tile.lamps, i = 0; i < lamps.length; i += 5) {
     if (lamps[i + 4] < 3 && Math.abs(lamps[i] - localX) < range && Math.abs(lamps[i + 2] - localY) < range) {
-      addObstacle(contacts, tile.ox + lamps[i], tile.oy - lamps[i + 2], 0, 0.16, 0, 0);
+      addObstacle(contacts, tile.originX + lamps[i], tile.originY - lamps[i + 2], 0, 0.16, 0, 0);
     }
   }
 }
 
 export function gatherTrees(contacts, tile, x, y, range) {
-  const localX = x - tile.ox;
-  const localY = tile.oy - y;
-  for (let trees = tile.tr, i = 0; i < trees.length; i += 2) {
+  const localX = x - tile.originX;
+  const localY = tile.originY - y;
+  for (let trees = tile.trees, i = 0; i < trees.length; i += 2) {
     if (Math.abs(trees[i] - localX) < range && Math.abs(trees[i + 1] - localY) < range) {
-      addObstacle(contacts, tile.ox + trees[i], tile.oy - trees[i + 1], 0, tile.th[i / 2] < 3.1 ? tile.th[i / 2] * 0.3 : 0.42, 0, 0);
+      addObstacle(
+        contacts,
+        tile.originX + trees[i],
+        tile.originY - trees[i + 1],
+        0,
+        tile.treeHeights[i / 2] < 3.1 ? tile.treeHeights[i / 2] * 0.3 : 0.42,
+        0,
+        0,
+      );
     }
   }
 }
 
 export function gatherBridgeRailings(contacts, game, x, y, ground, range) {
   for (const road of game.roadsNear(x, y, 0)) {
-    if (road.br && !road.own && !road.wide && (road.c == 6 || road.wat)) {
-      for (let points = road.p, i = 0; i < points.length - 2; i += 2) {
+    if (road.isBridge && !road.own && !road.wide && (road.roadClass == 6 || road.isOverWater)) {
+      for (let points = road.points, i = 0; i < points.length - 2; i += 2) {
         if (
           Math.min(points[i], points[i + 2]) > x + range + 28 ||
           Math.max(points[i], points[i + 2]) < x - range - 28 ||
@@ -176,7 +197,7 @@ export function gatherBridgeRailings(contacts, game, x, y, ground, range) {
         const dy = points[i + 3] - points[i + 1];
         const segmentLength = vectorLength(dx, dy) || 1;
         const pieceCount = Math.ceil(segmentLength / 3);
-        const railOffset = road.w / 2 - 0.1 + (road.c == 6 ? 0 : road.in ? 3.1 : road.c == 5 ? 0.6 : 2.2);
+        const railOffset = road.w / 2 - 0.1 + (road.roadClass == 6 ? 0 : road.in ? 3.1 : road.roadClass == 5 ? 0.6 : 2.2);
         for (let k = 0; k < pieceCount; k++) {
           const t = (k + 0.5) / pieceCount;
           const midX = points[i] + dx * t;
@@ -194,7 +215,10 @@ export function gatherBridgeRailings(contacts, game, x, y, ground, range) {
               const railX = midX - (dy / segmentLength) * railOffset * side;
               const railY = midY + (dx / segmentLength) * railOffset * side;
               if (
-                !game.onR(midX - (dy / segmentLength) * (railOffset + 0.5) * side, midY + (dx / segmentLength) * (railOffset + 0.5) * side)
+                !game.roadDirectionAt(
+                  midX - (dy / segmentLength) * (railOffset + 0.5) * side,
+                  midY + (dx / segmentLength) * (railOffset + 0.5) * side,
+                )
               ) {
                 addObstacle(contacts, railX, railY, Math.atan2(dx, dy), segmentLength / pieceCount / 2, 0.06, 1);
               }

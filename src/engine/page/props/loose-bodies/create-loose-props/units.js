@@ -20,26 +20,26 @@ const MANNEQUIN_KIND = 8;
 
 /** заводит тела и слоты всех предметов: сначала набор для слабых устройств, затем остальные */
 export function createUnits({ context, physics, slotGeometry }) {
-  const { proto: prepareProto, P: protos } = context;
+  const { proto: prepareProto, propGeometries: protos } = context;
   const { appendSlot } = slotGeometry;
   const groupPools = looseGroups.map((group) => []);
   const bodies = [];
   const createUnit = (groupDef, variant, isLite) => {
     const types = groupDef.b.map((typeName) => looseBodyTypes[typeName]);
     const unit = {
-      d: groupDef,
-      q: variant,
+      group: groupDef,
+      variant,
       on: false,
-      e: null,
-      i: 0,
+      tile: null,
+      spotIndex: 0,
       b: types.map(([type, build], i) => {
         const body = physics.add(type);
         body.unit = null;
-        body.u = appendSlot(prepareProto((builder) => build(builder, variant)));
+        body.slot = appendSlot(prepareProto((builder) => build(builder, variant)));
         bodies.push(body);
         return body;
       }),
-      J: [],
+      joints: [],
       lite: isLite,
       open: 0,
     };
@@ -55,17 +55,17 @@ export function createUnits({ context, physics, slotGeometry }) {
       const joint = {
         a: unit.b[partA],
         b: unit.b[partB],
-        ax: x - originA[0],
-        ay: y - originA[1],
-        az: z - originA[2],
-        bx: x - originB[0],
-        by: y - originB[1],
-        bz: z - originB[2],
-        lim: limit,
+        anchorAx: x - originA[0],
+        anchorAy: y - originA[1],
+        anchorAz: z - originA[2],
+        anchorBx: x - originB[0],
+        anchorBy: y - originB[1],
+        anchorBz: z - originB[2],
+        minAlignment: limit,
         on: false,
       };
       physics.joints.push(joint);
-      unit.J.push(joint);
+      unit.joints.push(joint);
     }
   };
   const appendSplats = () => {
@@ -82,10 +82,10 @@ export function createUnits({ context, physics, slotGeometry }) {
   };
   for (const isLite of [1, 0]) {
     looseGroups.forEach((groupDef, groupIndex) => {
-      for (let i = isLite ? 0 : groupDef.n[0]; i < groupDef.n[isLite ? 0 : 1]; i++) {
+      for (let i = isLite ? 0 : groupDef.unitCounts[0]; i < groupDef.unitCounts[isLite ? 0 : 1]; i++) {
         const unit = createUnit(groupDef, i, isLite);
         groupPools[groupIndex].push(unit);
-        if (groupDef.k == MANNEQUIN_KIND) {
+        if (groupDef.kind == MANNEQUIN_KIND) {
           joinMannequin(unit);
         }
       }
@@ -98,7 +98,7 @@ export function createUnits({ context, physics, slotGeometry }) {
       context.birdAt2 = appendBirds(isLite);
     }
   }
-  const firstSnowSplatSlot = 1 + looseGroups.reduce((sum, groupDef) => sum + groupDef.n[0] * groupDef.b.length, 0);
+  const firstSnowSplatSlot = 1 + looseGroups.reduce((sum, groupDef) => sum + groupDef.unitCounts[0] * groupDef.b.length, 0);
   const firstMelonSplatSlot = firstSnowSplatSlot + SNOW_SPLAT_COUNT;
   return { groupPools, bodies, firstSnowSplatSlot, firstMelonSplatSlot };
 }

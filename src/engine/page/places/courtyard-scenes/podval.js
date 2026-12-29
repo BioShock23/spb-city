@@ -8,30 +8,30 @@ import { smoothStepPose } from '../../people/pose-math.js';
 import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 const crawlPose = (phase) => ({
-  iR: floorPalmGrip(-0.2, 1.4 + 0.17 * Math.sin(phase)),
-  iL: handPoses.L(floorPalmGrip(-0.2, 1.4 - 0.17 * Math.sin(phase))),
+  rightGrip: floorPalmGrip(-0.2, 1.4 + 0.17 * Math.sin(phase)),
+  leftGrip: handPoses.toLeftHand(floorPalmGrip(-0.2, 1.4 - 0.17 * Math.sin(phase))),
   tilt: 74,
   dy: 0.21,
   free: 1,
-  lL: [78 + 24 * Math.sin(phase), 4],
-  lR: [78 - 24 * Math.sin(phase), 4],
-  kL: 92,
-  kR: 92,
-  aL: [80 - 24 * Math.sin(phase), 4, 0],
-  aR: [80 + 24 * Math.sin(phase), 4, 0],
-  eL: 10,
-  eR: 10,
+  leftLeg: [78 + 24 * Math.sin(phase), 4],
+  rightLeg: [78 - 24 * Math.sin(phase), 4],
+  leftKnee: 92,
+  rightKnee: 92,
+  leftArm: [80 - 24 * Math.sin(phase), 4, 0],
+  rightArm: [80 + 24 * Math.sin(phase), 4, 0],
+  leftElbow: 10,
+  rightElbow: 10,
   head: [-58, 0, 0],
 });
 
 export const podvalScene = {
   id: 'podval',
-  t: 'Кошка водит экскурсию по подвалам',
+  title: 'Кошка водит экскурсию по подвалам',
   words: ['кошка', 'экскурсия', 'подвал', 'туристы', 'коты', 'толстовский дом'],
   x: 1609.5,
   y: -1278.6,
   yaw: 107.8,
-  cam: [0.1, 6.7, 0.1, -1, -2],
+  cameraView: [0.1, 6.7, 0.1, -1, -2],
   size: 18,
   clear: 7,
   note: 'Петербургские подвалы знают только коты. Группа до пяти человек, вход на четвереньках.',
@@ -56,7 +56,7 @@ export const podvalScene = {
         [3.4, 2.1, 1, 1.7],
       ],
       {
-        f: (painter) => {
+        paint: (painter) => {
           paintVent(painter, 2.5);
           paintVent(painter, -2.5);
         },
@@ -74,8 +74,8 @@ export const podvalScene = {
       `\u041F\u041E\u0414\u0412\u0410\u041B\u042B XVIII \u0412\u0415\u041A\u0410
 \u0412\u0425\u041E\u0414 \u0417\u0410 \u041A\u041E\u0428\u041A\u041E\u0419`,
       {
-        bg: '#1f3a2a',
-        fg: '#ffe9a0',
+        background: '#1f3a2a',
+        textColor: '#ffe9a0',
         edge: '#ffe9a0',
       },
     );
@@ -90,8 +90,8 @@ export const podvalScene = {
       0.5,
       'ВЫХОД',
       {
-        bg: '#1f3a2a',
-        fg: '#ffe9a0',
+        background: '#1f3a2a',
+        textColor: '#ffe9a0',
         edge: '#ffe9a0',
       },
     );
@@ -100,7 +100,7 @@ export const podvalScene = {
       {
         x: 1.2,
         z: -1.5,
-        s: 1.45,
+        scale: 1.45,
       },
       '#c8702a',
       {
@@ -113,7 +113,7 @@ export const podvalScene = {
         bone: flagBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -150,7 +150,7 @@ export const podvalScene = {
         x: 4.2,
         z: -3.5,
         a: -30,
-        s: 1.2,
+        scale: 1.2,
       },
       '#33363c',
     );
@@ -160,7 +160,7 @@ export const podvalScene = {
         x: -4.2,
         z: -3.2,
         a: 30,
-        s: 1.2,
+        scale: 1.2,
       },
       '#8a8f98',
     );
@@ -174,7 +174,7 @@ export const podvalScene = {
         x: 0,
         z: 0,
         a: 0,
-        f: isWoman,
+        isFemale: isWoman,
         fat,
         hat,
         hatc: hatColor,
@@ -285,10 +285,10 @@ export const podvalScene = {
               isStuck
                 ? {
                     ...crawlPose(0),
-                    lL: [78 + 34 * Math.sin(clock * 13), 6],
-                    lR: [78 - 34 * Math.sin(clock * 13), 6],
-                    kL: 92 + 30 * Math.sin(clock * 11),
-                    kR: 92 - 30 * Math.sin(clock * 11),
+                    leftLeg: [78 + 34 * Math.sin(clock * 13), 6],
+                    rightLeg: [78 - 34 * Math.sin(clock * 13), 6],
+                    leftKnee: 92 + 30 * Math.sin(clock * 11),
+                    rightKnee: 92 - 30 * Math.sin(clock * 11),
                     roll: 5 * Math.sin(clock * 7),
                   }
                 : crawlPose(time < 0 || clock < 1.2 ? 0 : pathDistance * 4.6),
@@ -358,7 +358,7 @@ export const podvalScene = {
           y: 0.62 + catHop,
           z: catZ - Math.cos(radians) * 0.1,
           a: -catHeading + 90,
-          rz: 5 * Math.sin(clock * 3),
+          roll: 5 * Math.sin(clock * 3),
         });
         greyCat.set({}, 25 * Math.sin(clock * 0.6), 30 * Math.sin(clock * 1.8));
         lightGreyCat.set({}, clock > 19 && clock < 30 ? 20 : -20 * Math.sin(clock * 0.5), 30 * Math.sin(clock * 1.5 + 1));

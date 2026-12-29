@@ -71,8 +71,8 @@ export function buildMetroTrain() {
                 randomPassengerColors(),
                 {
                   sit: 1,
-                  m: 20,
-                  s: 0.98,
+                  materialId: 20,
+                  scale: 0.98,
                 },
               );
             }
@@ -164,8 +164,8 @@ export function buildMetroTrain() {
           metroStationState.stationRandom() * 6.28,
           randomPassengerColors(),
           {
-            m: 20,
-            s: 0.97,
+            materialId: 20,
+            scale: 0.97,
           },
         );
       }

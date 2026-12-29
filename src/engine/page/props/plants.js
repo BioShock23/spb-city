@@ -214,9 +214,9 @@ const positionHash = (x, y) => {
 };
 
 /** расставляет в плитке кусты, изгороди, вазоны и плющ */
-export function scatterPlants({ C: city, t: tileIndex, ox: originX, oy: originY, TILE: tileSize, lawn: isLawn, trees, vases }) {
+export function scatterPlants({ city, tileIndex, originX, originY, tileSize, lawn: isLawn, trees, vases }) {
   const plants = [];
-  const buildings = city.B;
+  const buildings = city.buildings;
   const pushPlant = (kind, x, y, yaw, scale, seed) => plants.push(kind, x - originX, -(y - originY), yaw, scale, seed);
   const isInTile = (x2, y2) => x2 >= originX && x2 < originX + tileSize && y2 >= originY && y2 < originY + tileSize;
   if (vases) {
@@ -281,25 +281,25 @@ export function scatterPlants({ C: city, t: tileIndex, ox: originX, oy: originY,
         }
       }
     }
-    const firstBuilding = buildings.t0[tileIndex];
+    const firstBuilding = buildings.firstInTile[tileIndex];
     if (firstBuilding >= 0) {
-      for (let building = firstBuilding; building < firstBuilding + buildings.tn[tileIndex]; building++) {
+      for (let building = firstBuilding; building < firstBuilding + buildings.countInTile[tileIndex]; building++) {
         if (!(
-          (buildings.st[building] > 1 && buildings.st[building] != 6) ||
-          buildings.mh[building] > 2 ||
-          buildings.h[building] < 34 ||
-          buildings.fl[building] & 1
+          (buildings.style[building] > 1 && buildings.style[building] != 6) ||
+          buildings.baseHeightQuarters[building] > 2 ||
+          buildings.heightQuarters[building] < 34 ||
+          buildings.flags[building] & 1
         )) {
-          for (let ringIndex = buildings.r0[building] + 1; ringIndex < buildings.r0[building + 1]; ringIndex++) {
+          for (let ringIndex = buildings.firstRing[building] + 1; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
             const start = buildings.ring[ringIndex];
             const end = buildings.ring[ringIndex + 1];
-            if (positionHash(buildings.px[start], buildings.py[start]) > 0.42 || end - start < 3) {
+            if (positionHash(buildings.pointX[start], buildings.pointY[start]) > 0.42 || end - start < 3) {
               continue;
             }
             let doubleArea = 0;
             for (let point = start; point < end; point++) {
               const next = point + 1 < end ? point + 1 : start;
-              doubleArea += buildings.px[point] * buildings.py[next] - buildings.px[next] * buildings.py[point];
+              doubleArea += buildings.pointX[point] * buildings.pointY[next] - buildings.pointX[next] * buildings.pointY[point];
             }
             if (Math.abs(doubleArea) < 160) {
               continue;
@@ -307,22 +307,22 @@ export function scatterPlants({ C: city, t: tileIndex, ox: originX, oy: originY,
             const outward = doubleArea > 0 ? -1 : 1;
             for (let wallPoint = start; wallPoint < end; wallPoint++) {
               const wallNext = wallPoint + 1 < end ? wallPoint + 1 : start;
-              const wallX = buildings.px[wallNext] - buildings.px[wallPoint];
-              const wallY = buildings.py[wallNext] - buildings.py[wallPoint];
+              const wallX = buildings.pointX[wallNext] - buildings.pointX[wallPoint];
+              const wallY = buildings.pointY[wallNext] - buildings.pointY[wallPoint];
               const wallLength = vectorLength(wallX, wallY);
-              if (wallLength < 4.4 || positionHash(buildings.px[wallPoint], buildings.py[wallNext]) > 0.36) {
+              if (wallLength < 4.4 || positionHash(buildings.pointX[wallPoint], buildings.pointY[wallNext]) > 0.36) {
                 continue;
               }
-              const along = wallLength > 12 ? 0.2 + 0.6 * positionHash(buildings.py[wallPoint], buildings.px[wallPoint]) : 0.5;
+              const along = wallLength > 12 ? 0.2 + 0.6 * positionHash(buildings.pointY[wallPoint], buildings.pointX[wallPoint]) : 0.5;
               const normalX = (wallY / wallLength) * outward;
               const normalY = (-wallX / wallLength) * outward;
               pushPlant(
                 7,
-                buildings.px[wallPoint] + wallX * along + normalX * 0.02,
-                buildings.py[wallPoint] + wallY * along + normalY * 0.02,
+                buildings.pointX[wallPoint] + wallX * along + normalX * 0.02,
+                buildings.pointY[wallPoint] + wallY * along + normalY * 0.02,
                 Math.atan2(normalX, -normalY),
-                Math.min(1.25, buildings.h[building] / 4 / 9.5),
-                positionHash(buildings.px[wallNext], buildings.py[wallPoint]),
+                Math.min(1.25, buildings.heightQuarters[building] / 4 / 9.5),
+                positionHash(buildings.pointX[wallNext], buildings.pointY[wallPoint]),
               );
             }
           }

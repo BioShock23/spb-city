@@ -31,16 +31,16 @@ export function createSceneManager({
   list: sceneDefs,
   add: addMesh,
   proto: prepareProto,
-  P: protos,
-  pl: player,
+  propGeometries: protos,
+  player,
   ground: groundAt,
-  see_: unusedSee,
+  unusedSee,
   fov: getFov = () => 60,
   weak: isWeak = () => false,
   store: storageKey = 'spbm',
   sfx,
   time: getSeason,
-  wx: getWeather = () => 'clear',
+  getWeather = () => 'clear',
   push: unusedPush,
   go: motionSlot,
 }) {
@@ -52,10 +52,10 @@ export function createSceneManager({
     foundScenes = {};
   }
   const entries = sceneDefs.map((def) => ({
-    d: def,
+    description: def,
     on: false,
-    S: null,
-    t: -1,
+    stage: null,
+    elapsed: -1,
     away: 0,
     seen: 0,
   }));
@@ -67,7 +67,7 @@ export function createSceneManager({
   const clearCount = clearDefs.length;
   const clearCircles = Float64Array.from(clearDefs.flatMap((def) => [def.x, def.y, def.clear]));
   function createSceneBuilder(entry) {
-    const def = entry.d;
+    const def = entry.description;
     const yawRad = (def.yaw || 0) * DEG_TO_RAD;
     const cosYaw = Math.cos(Math.PI - yawRad);
     const sinYaw = Math.sin(Math.PI - yawRad);
@@ -127,55 +127,59 @@ export function createSceneManager({
       target.compose(
         pointScratch.set(spec.x || 0, spec.y || 0, spec.z || 0),
         quaternion.setFromEuler(
-          eulerScratch.set((spec.rx || 0) * DEG_TO_RAD, -(spec.a || 0) * DEG_TO_RAD, (spec.rz || 0) * DEG_TO_RAD, 'YXZ'),
+          eulerScratch.set((spec.pitch || 0) * DEG_TO_RAD, -(spec.a || 0) * DEG_TO_RAD, (spec.roll || 0) * DEG_TO_RAD, 'YXZ'),
         ),
-        Array.isArray(spec.s) ? scaleVector.set(...spec.s) : scaleVector.setScalar(spec.s || 1),
+        Array.isArray(spec.scale) ? scaleVector.set(...spec.scale) : scaleVector.setScalar(spec.scale || 1),
       );
     const stage = {
-      d: def,
-      t: -1,
+      description: def,
+      elapsed: -1,
       mats: bones,
       dirty: true,
-      men: [],
-      sgs: [],
-      bbs: [],
-      bub(bubble, x, y, z, scale, boardWidth, boardHeight) {
+      people: [],
+      signs: [],
+      bubbles: [],
+      placeBubble(bubble, x, y, z, scale, boardWidth, boardHeight) {
         if (!bubble.r) {
           bubble.r = [0, 0, 0, 0, 0];
-          stage.bbs.push(bubble);
+          stage.bubbles.push(bubble);
         }
         if (scale < 0.02) {
           bubble.on = 0;
           return null;
         }
         const [camX, camZ] = stage.at(player.x, player.y);
-        const camY = player.y3 - baseZ;
+        const camY = player.eyeHeight - baseZ;
         const dx = x - camX;
         const dz = z - camZ;
         const distance = vectorLength(dx, dz) || 1;
-        if (scale > (bubble.pk || 1)) {
-          bubble.pk = scale;
+        if (scale > (bubble.peakScale || 1)) {
+          bubble.peakScale = scale;
         } else {
-          bubble.pk ||= 1;
+          bubble.peakScale ||= 1;
         }
         const isPortrait = innerWidth < innerHeight * 0.8;
-        const distanceScale = lerp(1, 2.1, Math.max(0, Math.min(1, (distance / ((isPortrait ? 6.5 : 9.5) * bubble.pk) - 1) / 1.1)));
+        const distanceScale = lerp(1, 2.1, Math.max(0, Math.min(1, (distance / ((isPortrait ? 6.5 : 9.5) * bubble.peakScale) - 1) / 1.1)));
         if (distance < 2 || distance > 70) {
           return {
             x,
             y,
             z,
-            s: scale * distanceScale,
+            scale: scale * distanceScale,
           };
         }
         const awayX = dx / distance;
         const awayZ = dz / distance;
         const sideX = -awayZ;
         const sideZ = awayX;
-        if (!bubble.on || vectorLength(camX - bubble.u, camZ - bubble.q) > 1.5 || vectorLength(x - bubble.x, z - bubble.z) > 0.9) {
+        if (
+          !bubble.on ||
+          vectorLength(camX - bubble.layoutCamX, camZ - bubble.layoutCamZ) > 1.5 ||
+          vectorLength(x - bubble.x, z - bubble.z) > 0.9
+        ) {
           const blockers = [];
-          const halfAngle = (boardWidth * distanceScale * bubble.pk) / 2 / distance;
-          const tallAngle = (boardHeight * distanceScale * bubble.pk) / distance;
+          const halfAngle = (boardWidth * distanceScale * bubble.peakScale) / 2 / distance;
+          const tallAngle = (boardHeight * distanceScale * bubble.peakScale) / distance;
           const baseElevation = (y - camY) / distance;
           const addBlocker = (x, y, z, halfWidth, bottomOffset, topOffset, weight) => {
             const depth = (x - camX) * awayX + (z - camZ) * awayZ;
@@ -191,26 +195,26 @@ export function createSceneManager({
               weight,
             ]);
           };
-          for (const sign of stage.sgs) {
+          for (const sign of stage.signs) {
             let center;
             if (sign.b) {
               center = pointScratch
-                .set(0, sign.h / 2, 0)
-                .applyMatrix4(sign.M)
-                .applyMatrix4(bones[sign.b.i]);
-              if (bones[sign.b.i].elements[0] ** 2 + bones[sign.b.i].elements[2] ** 2 < 0.04) {
+                .set(0, sign.height / 2, 0)
+                .applyMatrix4(sign.matrix)
+                .applyMatrix4(bones[sign.b.boneIndex]);
+              if (bones[sign.b.boneIndex].elements[0] ** 2 + bones[sign.b.boneIndex].elements[2] ** 2 < 0.04) {
                 continue;
               }
             } else {
-              center = pointScratch.set(0, sign.h / 2, 0).applyMatrix4(sign.M);
+              center = pointScratch.set(0, sign.height / 2, 0).applyMatrix4(sign.matrix);
             }
-            addBlocker(center.x, center.y, center.z, (sign.w / 2) * sign.c, -sign.h / 2, sign.h / 2, 2);
+            addBlocker(center.x, center.y, center.z, (sign.w / 2) * sign.facingFactor, -sign.height / 2, sign.height / 2, 2);
           }
-          for (const man of stage.men) {
+          for (const man of stage.people) {
             const headPos = man.head();
             addBlocker(headPos.x, headPos.y, headPos.z, 0.17, -0.2, 0.12, 0.8);
           }
-          for (const otherBubble of stage.bbs) {
+          for (const otherBubble of stage.bubbles) {
             if (otherBubble != bubble && otherBubble.on) {
               addBlocker(otherBubble.r[0], otherBubble.r[1], otherBubble.r[2], otherBubble.r[3], 0, otherBubble.r[4], 3);
             }
@@ -235,7 +239,7 @@ export function createSceneManager({
               let cost =
                 0.16 * Math.abs(shiftSide) +
                 (j < 0 ? 0.5 : 0.13) * Math.abs(shiftUp) +
-                (bubble.on ? 0.1 * (Math.abs(shiftSide - bubble.ox) + Math.abs(shiftUp - bubble.oy)) : 0);
+                (bubble.on ? 0.1 * (Math.abs(shiftSide - bubble.targetShiftSide) + Math.abs(shiftUp - bubble.targetShiftUp)) : 0);
               for (const blocker of blockers) {
                 const overlapX = Math.min(u + halfAngle, blocker[1]) - Math.max(u - halfAngle, blocker[0]);
                 const overlapY = Math.min(v + tallAngle, blocker[3]) - Math.max(v, blocker[2]);
@@ -259,12 +263,12 @@ export function createSceneManager({
             }
           }
           if (!bubble.on) {
-            bubble.cx = bestShiftSide;
-            bubble.cy = bestShiftUp;
+            bubble.shiftSide = bestShiftSide;
+            bubble.shiftUp = bestShiftUp;
           }
           bubble.on = 1;
-          bubble.ox = bestShiftSide;
-          bubble.oy = bestShiftUp;
+          bubble.targetShiftSide = bestShiftSide;
+          bubble.targetShiftUp = bestShiftUp;
           {
             const rect = bubble.r;
             rect[0] = x + sideX * bestShiftSide;
@@ -273,18 +277,18 @@ export function createSceneManager({
             rect[3] = halfAngle * distance;
             rect[4] = tallAngle * distance;
           }
-          bubble.u = camX;
-          bubble.q = camZ;
+          bubble.layoutCamX = camX;
+          bubble.layoutCamZ = camZ;
           bubble.x = x;
           bubble.z = z;
         }
-        bubble.cx += (bubble.ox - bubble.cx) * 0.07;
-        bubble.cy += (bubble.oy - bubble.cy) * 0.07;
+        bubble.shiftSide += (bubble.targetShiftSide - bubble.shiftSide) * 0.07;
+        bubble.shiftUp += (bubble.targetShiftUp - bubble.shiftUp) * 0.07;
         return {
-          x: x + sideX * bubble.cx,
-          y: y + bubble.cy,
-          z: z + sideZ * bubble.cx,
-          s: scale * distanceScale,
+          x: x + sideX * bubble.shiftSide,
+          y: y + bubble.shiftUp,
+          z: z + sideZ * bubble.shiftSide,
+          scale: scale * distanceScale,
         };
       },
       at(worldX, worldY) {
@@ -305,7 +309,7 @@ export function createSceneManager({
         const matrix = composeTransform(spec);
         bones.push(matrix);
         return {
-          i: boneIndex,
+          boneIndex,
           set(pose) {
             bones[boneIndex] = pose.isMatrix4 ? pose : composeTransform(pose, matrix);
             stage.dirty = true;
@@ -314,11 +318,11 @@ export function createSceneManager({
         };
       },
       mesh(spec, proto) {
-        let boneIndex = spec.bone ? spec.bone.i : 0;
+        let boneIndex = spec.bone ? spec.bone.boneIndex : 0;
         let matrix = composeTransform(spec);
         if (spec.man) {
           const hold = spec.hold || 'R';
-          boneIndex = spec.man.k0 + (hold == 'L' ? 13 : hold == 'R' ? 14 : hold == 'head' ? 2 : hold == 'hip' ? 0 : 1);
+          boneIndex = spec.man.firstBone + (hold == 'L' ? 13 : hold == 'R' ? 14 : hold == 'head' ? 2 : hold == 'hip' ? 0 : 1);
           const gripPoint =
             hold == 'L'
               ? handGripPoints.L
@@ -345,7 +349,7 @@ export function createSceneManager({
         return stage;
       },
       put(protoName, spec) {
-        return stage.mesh(spec, Array.isArray(protos[protoName]) ? protos[protoName][spec.v || 0] : protos[protoName]);
+        return stage.mesh(spec, Array.isArray(protos[protoName]) ? protos[protoName][spec.variant || 0] : protos[protoName]);
       },
       man(spec = {}) {
         const firstBone = bones.length;
@@ -365,7 +369,7 @@ export function createSceneManager({
             y: feetY,
           },
         );
-        person.k0 = firstBone;
+        person.firstBone = firstBone;
         {
           const bodySpec = {
             ...spec,
@@ -374,18 +378,18 @@ export function createSceneManager({
           const buildBody = () => {
             const [body, palette, styleCode] = makePersonModel(bodySpec);
             const baseVertex = positions.length / 3;
-            const vertexCount = body.p.length / 3;
+            const vertexCount = body.positions.length / 3;
             for (let i = 0; i < vertexCount; i++) {
               const i3 = i * 3;
               const i4 = i * 4;
-              const rgb = palette[body.h[i4]] || [0, 0, 0];
-              positions.push(body.p[i3], body.p[i3 + 1], body.p[i3 + 2]);
-              normals.push(body.n[i3], body.n[i3 + 1], body.n[i3 + 2]);
+              const rgb = palette[body.paint[i4]] || [0, 0, 0];
+              positions.push(body.positions[i3], body.positions[i3 + 1], body.positions[i3 + 2]);
+              normals.push(body.normals[i3], body.normals[i3 + 1], body.normals[i3 + 2]);
               if (bodySpec.cast) {
-                const shade = 0.4 + 0.6 * body.h[i4 + 2];
+                const shade = 0.4 + 0.6 * body.paint[i4 + 2];
                 colors.push(rgb[0] * shade, rgb[1] * shade, rgb[2] * shade, 0.12);
               } else {
-                colors.push(rgb[0], rgb[1], rgb[2], body.h[i4 + 2]);
+                colors.push(rgb[0], rgb[1], rgb[2], body.paint[i4 + 2]);
               }
               boneAttr.push(
                 (body.b[i3] > 19 ? body.b[i3] - 7 : body.b[i3]) + firstBone,
@@ -395,22 +399,22 @@ export function createSceneManager({
               if (bodySpec.cast) {
                 uvs.push(-1, -1);
               } else {
-                uvs.push(-2 - body.h[i4 + 1], styleCode);
+                uvs.push(-2 - body.paint[i4 + 1], styleCode);
               }
             }
-            for (const index of body.ix) {
+            for (const index of body.indices) {
               indices.push(index + baseVertex);
             }
           };
           buildSteps.push(buildBody);
         }
-        stage.men.push(person);
+        stage.people.push(person);
         if (spec.solid !== false) {
           stage.solid(() => [person.x, person.z, 0.32]);
         }
         return person;
       },
-      tex(texWidth, texHeight, paint) {
+      paintTexture(texWidth, texHeight, paint) {
         if (!atlasCanvas) {
           atlasCanvas = new OffscreenCanvas(1024, 1024);
           atlasContext = atlasCanvas.getContext('2d', {
@@ -443,18 +447,18 @@ export function createSceneManager({
       },
       panel(spec, width, height, uvRect) {
         const matrix = composeTransform(spec);
-        const boneIndex = spec.bone ? spec.bone.i : 0;
+        const boneIndex = spec.bone ? spec.bone.boneIndex : 0;
         const glow = spec.glow || 0;
         if (uvRect && glow < 1.5 && width > 0.55) {
-          stage.sgs.push({
-            M: matrix,
+          stage.signs.push({
+            matrix,
             b: spec.bone,
             w: width,
-            h: height,
-            c: Math.max(0.25, Math.abs(Math.cos((spec.a || 0) * DEG_TO_RAD))),
+            height,
+            facingFactor: Math.max(0.25, Math.abs(Math.cos((spec.a || 0) * DEG_TO_RAD))),
           });
         }
-        const rgb = spec.c ? toLinearRgb(spec.c) : [1, 1, 1];
+        const rgb = spec.color ? toLinearRgb(spec.color) : [1, 1, 1];
         const addSide = (side) => {
           const baseVertex = positions.length / 3;
           const normal = new Vector3(0, 0, side).transformDirection(matrix);
@@ -484,11 +488,11 @@ export function createSceneManager({
         solids.push(typeof xOrGetter == 'function' ? xOrGetter : () => [xOrGetter, z, radius]);
         return stage;
       },
-      sol: solids,
+      solids,
       sfx,
       time: getSeason,
-      wx: getWeather,
-      pl: player,
+      getWeather,
+      player,
     };
     stage.act = def.build(stage) || {};
     stage.mats = bones;
@@ -587,12 +591,12 @@ export function createSceneManager({
       const mesh = addMesh(geometry, personVertex, personFragment, uniforms, '', {
         refl: !!def.refl,
       });
-      mesh.userData.sh = def.sh ?? 1;
+      mesh.userData.lastShadowCascade = def.lastShadowCascade ?? 1;
       mesh.material.userData.ok?.want(3);
-      stage.m2 = null;
+      stage.airMesh = null;
       if (airGeometry) {
         airGeometry.boundingSphere = geometry.boundingSphere;
-        stage.m2 = addMesh(
+        stage.airMesh = addMesh(
           airGeometry,
           personVertex,
           personFragment,
@@ -604,7 +608,7 @@ export function createSceneManager({
             noShadow: true,
             transparent: true,
             depthWrite: false,
-            ro: 3,
+            renderOrder: 3,
           },
         );
       }
@@ -612,7 +616,7 @@ export function createSceneManager({
         const worldPoint = stage.world(x, z);
         const slot = motionSlot(target, worldPoint[0], worldPoint[1], baseZ + y);
         if (slot) {
-          stage.nu = 1;
+          stage.hasMotionSlots = 1;
           for (let i = 0; i < boneSpan; i++) {
             boneData[(firstBone + i) * 16 + 7] = slot;
           }
@@ -620,8 +624,8 @@ export function createSceneManager({
       };
       stage.flush = () => {
         if (!stage.dirty) {
-          if (stage.nu) {
-            stage.nu = 0;
+          if (stage.hasMotionSlots) {
+            stage.hasMotionSlots = 0;
             for (let i = 0; i < boneCount; i++) {
               boneData[i * 16 + 7] = 0;
             }
@@ -633,27 +637,27 @@ export function createSceneManager({
         for (let i = 0; i < boneCount; i++) {
           boneData.set(bones[i].elements, i * 16);
         }
-        stage.nu = 0;
+        stage.hasMotionSlots = 0;
         if (motionSlot) {
           const [camX, camZ] = stage.at(player.x, player.y);
-          for (const bubble of stage.bbs) {
+          for (const bubble of stage.bubbles) {
             if (bubble.b) {
-              const elements = bones[bubble.b.i].elements;
+              const elements = bones[bubble.b.boneIndex].elements;
               if (Math.abs(elements[12] - camX) < 24 && Math.abs(elements[14] - camZ) < 24) {
-                assignMotion(bubble, bubble.b.i, 1, elements[12], elements[13], elements[14]);
+                assignMotion(bubble, bubble.b.boneIndex, 1, elements[12], elements[13], elements[14]);
               }
             }
           }
-          for (const man of stage.men) {
-            const elements = bones[man.k0].elements;
+          for (const man of stage.people) {
+            const elements = bones[man.firstBone].elements;
             if (Math.abs(elements[12] - camX) < 12 && Math.abs(elements[14] - camZ) < 12) {
-              assignMotion(man, man.k0, POSE_BONE_COUNT, elements[12], elements[13], elements[14]);
+              assignMotion(man, man.firstBone, POSE_BONE_COUNT, elements[12], elements[13], elements[14]);
             }
           }
         }
         boneTexture.needsUpdate = true;
       };
-      stage.me = mesh;
+      stage.sceneMesh = mesh;
       stage.tris = solidIndexCount / 3;
       stage.free = () => {
         boneTexture.dispose();
@@ -669,37 +673,37 @@ export function createSceneManager({
     return season == 'winter' || season == 'frost' ? 1 : 0;
   };
   const scenes = {
-    L: entries,
+    entries,
     warm() {
       const seasonNow = seasonIndex();
       for (const entry of entries) {
-        const def = entry.d;
+        const def = entry.description;
         if (!(
-          entry.S ||
+          entry.stage ||
           (def.win !== undefined && def.win != 2 && def.win != seasonNow) ||
           vectorLength(def.x - player.x, def.y - player.y) >= (isWeak() ? 60 : def.see || 220) * 0.9
         )) {
           try {
-            if (entry.B) {
-              const built = entry.B();
+            if (entry.buildNext) {
+              const built = entry.buildNext();
               if (built) {
-                entry.S = built;
-                entry.B = null;
-                built.me.userData.on = false;
-                if (built.m2) {
-                  built.m2.userData.on = false;
+                entry.stage = built;
+                entry.buildNext = null;
+                built.sceneMesh.userData.on = false;
+                if (built.airMesh) {
+                  built.airMesh.userData.on = false;
                 }
               }
             } else {
               if (def.win == 2) {
                 entry.w = seasonNow;
               }
-              entry.B = createSceneBuilder(entry);
+              entry.buildNext = createSceneBuilder(entry);
             }
           } catch (error) {
             console.error('сцена ' + def.id, error);
-            entry.S = {
-              bad: 1,
+            entry.stage = {
+              hasFailed: 1,
             };
           }
           return;
@@ -711,21 +715,21 @@ export function createSceneManager({
     get found() {
       return foundScenes;
     },
-    get cur() {
+    get current() {
       return current;
     },
-    n: sceneDefs.filter((def) => !def.hidden).length,
+    sceneCount: sceneDefs.filter((def) => !def.hidden).length,
     step(dt, removeMesh) {
-      const isHighUp = player.y3 > 14;
+      const isHighUp = player.eyeHeight > 14;
       const seasonNow = seasonIndex();
       let hasBuiltThisFrame = 0;
       for (const entry of entries) {
-        const def = entry.d;
+        const def = entry.description;
         if (scenes.mute) {
-          if (entry.S && !entry.S.bad) {
-            entry.S.me.userData.on = false;
-            if (entry.S.m2) {
-              entry.S.m2.userData.on = false;
+          if (entry.stage && !entry.stage.hasFailed) {
+            entry.stage.sceneMesh.userData.on = false;
+            if (entry.stage.airMesh) {
+              entry.stage.airMesh.userData.on = false;
             }
           }
           continue;
@@ -734,93 +738,99 @@ export function createSceneManager({
           const isSeasonal = def.win == 2;
           if (
             (isSeasonal ? entry.w !== undefined && entry.w != seasonNow : def.win != seasonNow) &&
-            ((entry.B = null),
+            ((entry.buildNext = null),
             current == entry && (current = null),
-            entry.S && (entry.S.bad || (removeMesh(entry.S.me), removeMesh(entry.S.m2), entry.S.free()), (entry.S = null)),
-            (entry.t = -1),
+            entry.stage &&
+              (entry.stage.hasFailed || (removeMesh(entry.stage.sceneMesh), removeMesh(entry.stage.airMesh), entry.stage.free()),
+              (entry.stage = null)),
+            (entry.elapsed = -1),
             (entry.away = 0),
             (entry.w = undefined),
             !isSeasonal)
           ) {
             continue;
           }
-          if (entry.S || entry.B) {
+          if (entry.stage || entry.buildNext) {
             entry.w = seasonNow;
           }
         }
         const dx = def.x - player.x;
         const dy = def.y - player.y;
-        const heightAbove = player.y3 - (def.z || 0) - 1.7;
+        const heightAbove = player.eyeHeight - (def.z || 0) - 1.7;
         const distance = vectorLength(dx, dy, heightAbove > 2 ? heightAbove : 0);
         const loadRadius = isWeak()
           ? 60
-          : ((player.y3 < 14 && def.seeg) || def.see || ((isLite() || deviceModeFlags.lite()) && player.y3 > 30 ? 130 : 220)) *
-            (scenes.lean ? 0.4 : quality.mid ? 0.65 : 1);
-        if (!entry.S) {
-          if (entry.B && distance > loadRadius * 1.4) {
-            entry.B = null;
+          : ((player.eyeHeight < 14 && def.seeg) ||
+              def.see ||
+              ((isLite() || deviceModeFlags.lite()) && player.eyeHeight > 30 ? 130 : 220)) * (scenes.lean ? 0.4 : quality.mid ? 0.65 : 1);
+        if (!entry.stage) {
+          if (entry.buildNext && distance > loadRadius * 1.4) {
+            entry.buildNext = null;
           }
-          if ((entry.B || distance < loadRadius) && !hasBuiltThisFrame) {
+          if ((entry.buildNext || distance < loadRadius) && !hasBuiltThisFrame) {
             hasBuiltThisFrame = 1;
-            if (!claimJob('scn')) {
+            if (!claimJob('scenes')) {
               continue;
             }
             try {
-              if (entry.B) {
-                const built = entry.B();
+              if (entry.buildNext) {
+                const built = entry.buildNext();
                 if (built) {
-                  entry.S = built;
-                  entry.B = null;
+                  entry.stage = built;
+                  entry.buildNext = null;
                 }
               } else {
-                entry.B = createSceneBuilder(entry);
+                entry.buildNext = createSceneBuilder(entry);
               }
             } catch (error) {
               console.error('сцена ' + def.id, error);
-              entry.S = {
-                bad: 1,
+              entry.stage = {
+                hasFailed: 1,
               };
             }
           }
           continue;
         }
-        if (entry.S.bad) {
+        if (entry.stage.hasFailed) {
           continue;
         }
         if (distance > loadRadius * 1.4) {
           if (current == entry) {
             current = null;
           }
-          removeMesh(entry.S.me);
-          removeMesh(entry.S.m2);
-          entry.S.free();
-          entry.S = null;
-          entry.t = -1;
+          removeMesh(entry.stage.sceneMesh);
+          removeMesh(entry.stage.airMesh);
+          entry.stage.free();
+          entry.stage = null;
+          entry.elapsed = -1;
           if (current == entry) {
             current = null;
           }
           continue;
         }
-        const scene = entry.S;
-        scene.me.userData.on = distance < loadRadius * 1.15;
-        if (scene.m2) {
-          scene.m2.userData.on = scene.me.userData.on;
+        const scene = entry.stage;
+        scene.sceneMesh.userData.on = distance < loadRadius * 1.15;
+        if (scene.airMesh) {
+          scene.airMesh.userData.on = scene.sceneMesh.userData.on;
         }
         const nearRadius = def.near || (isHighUp ? 90 : 45);
         const flatDistance = vectorLength(dx, dy) || 1;
         const isFacing = flatDistance < 6 || (dx * Math.sin(player.yaw) + dy * Math.cos(player.yaw)) / flatDistance > 0.45;
-        const isShaderReady = distance >= nearRadius || (scene.me.material.userData.ok?.v ?? 1);
+        const isShaderReady = distance >= nearRadius || (scene.sceneMesh.material.userData.ok?.isReady ?? 1);
         const canStart = distance < nearRadius && isFacing && isShaderReady;
-        if (entry.t < 0) {
+        if (entry.elapsed < 0) {
           if (canStart && (!def.when || def.when(getSeason()))) {
-            entry.t = 0;
+            entry.elapsed = 0;
             scene.dirty = true;
           }
         } else {
-          entry.t += dt;
-          if (distance > nearRadius * 1.9 || (entry.t > (def.len || 24) && ((!isFacing && flatDistance > 6) || distance > nearRadius))) {
+          entry.elapsed += dt;
+          if (
+            distance > nearRadius * 1.9 ||
+            (entry.elapsed > (def.len || 24) && ((!isFacing && flatDistance > 6) || distance > nearRadius))
+          ) {
             if ((entry.away += dt) > (distance > nearRadius * 1.9 ? 5 : 2.5)) {
-              entry.t = -1;
+              entry.elapsed = -1;
               entry.away = 0;
               scene.act.reset?.(scene);
               scene.act.tick?.(-1, 0, scene);
@@ -829,14 +839,14 @@ export function createSceneManager({
             entry.away = 0;
           }
         }
-        scene.t = entry.t;
-        if (entry.t >= 0 || def.loop) {
+        scene.elapsed = entry.elapsed;
+        if (entry.elapsed >= 0 || def.loop) {
           const edgeDistance = distance - (def.size || 0) * 0.4;
           const tickEvery = edgeDistance > 70 ? 4 : edgeDistance > 38 || (!isFacing && edgeDistance > 9) ? 2 : 1;
-          entry.lg = (entry.lg || 0) + dt;
-          if (tickEvery == 1 || (entry.fr = (entry.fr || 0) + 1) % tickEvery == 0) {
-            scene.act.tick?.(entry.t, Math.min(entry.lg, 0.12), scene);
-            entry.lg = 0;
+          entry.pendingTime = (entry.pendingTime || 0) + dt;
+          if (tickEvery == 1 || (entry.frameCount = (entry.frameCount || 0) + 1) % tickEvery == 0) {
+            scene.act.tick?.(entry.elapsed, Math.min(entry.pendingTime, 0.12), scene);
+            entry.pendingTime = 0;
           }
         }
         scene.flush();
@@ -847,13 +857,13 @@ export function createSceneManager({
           distance < noteRadius * (current == entry ? 1.5 : 1) &&
           (isFacing || current == entry)
         ) {
-          if (current != entry && (!current || distance < current.q)) {
+          if (current != entry && (!current || distance < current.playerDistance)) {
             current = entry;
           }
-          entry.q = distance;
+          entry.playerDistance = distance;
           if (!def.hidden && !foundScenes[def.id]) {
             foundScenes[def.id] = 1;
-            entry.neu = performance.now();
+            entry.foundAt = performance.now();
             try {
               localStorage.setItem(storageKey, JSON.stringify(foundScenes));
             } catch {}
@@ -864,18 +874,18 @@ export function createSceneManager({
       }
       if (pinned) {
         const pinnedEntry = pinned;
-        const distance = vectorLength(pinnedEntry.d.x - player.x, pinnedEntry.d.y - player.y);
-        if ((player.y3 > 30 && !pinnedEntry.d.z) || distance > pinned.pq) {
+        const distance = vectorLength(pinnedEntry.description.x - player.x, pinnedEntry.description.y - player.y);
+        if ((player.eyeHeight > 30 && !pinnedEntry.description.z) || distance > pinned.unpinDistance) {
           pinned = null;
         } else if (
-          pinnedEntry.S &&
-          !pinnedEntry.S.bad &&
-          (pinnedEntry.d.note || !pinnedEntry.d.hidden) &&
-          (current != pinnedEntry && ((current = pinnedEntry), (pinnedEntry.q = distance)),
-          !pinnedEntry.d.hidden && !foundScenes[pinnedEntry.d.id])
+          pinnedEntry.stage &&
+          !pinnedEntry.stage.hasFailed &&
+          (pinnedEntry.description.note || !pinnedEntry.description.hidden) &&
+          (current != pinnedEntry && ((current = pinnedEntry), (pinnedEntry.playerDistance = distance)),
+          !pinnedEntry.description.hidden && !foundScenes[pinnedEntry.description.id])
         ) {
-          foundScenes[pinnedEntry.d.id] = 1;
-          pinnedEntry.neu = performance.now();
+          foundScenes[pinnedEntry.description.id] = 1;
+          pinnedEntry.foundAt = performance.now();
           try {
             localStorage.setItem(storageKey, JSON.stringify(foundScenes));
           } catch {}
@@ -883,23 +893,23 @@ export function createSceneManager({
       }
     },
     pin(def) {
-      pinned = entries.find((entry) => entry.d == def) || null;
+      pinned = entries.find((entry) => entry.description == def) || null;
       if (pinned) {
         const approach = getSpotViewpoint(def);
-        pinned.pq = Math.max((def.r || 28) * 1.3, vectorLength(approach[0] - def.x, approach[1] - def.y) * 1.6 + 6);
+        pinned.unpinDistance = Math.max((def.r || 28) * 1.3, vectorLength(approach[0] - def.x, approach[1] - def.y) * 1.6 + 6);
       }
     },
     get pinned() {
       return pinned && current == pinned;
     },
     again(sceneId) {
-      const entry = entries.find((entry) => entry.d.id == sceneId);
-      if (!(!entry || entry.t < 0)) {
-        entry.t = -1;
+      const entry = entries.find((entry) => entry.description.id == sceneId);
+      if (!(!entry || entry.elapsed < 0)) {
+        entry.elapsed = -1;
         entry.away = 0;
-        if (entry.S && !entry.S.bad) {
-          entry.S.act.reset?.(entry.S);
-          entry.S.act.tick?.(-1, 0, entry.S);
+        if (entry.stage && !entry.stage.hasFailed) {
+          entry.stage.act.reset?.(entry.stage);
+          entry.stage.act.tick?.(-1, 0, entry.stage);
         }
       }
     },
@@ -907,22 +917,22 @@ export function createSceneManager({
       if (!current) {
         return null;
       }
-      const def = current.d;
-      const foundCount = entries.filter((entry) => !entry.d.hidden && foundScenes[entry.d.id]).length;
+      const def = current.description;
+      const foundCount = entries.filter((entry) => !entry.description.hidden && foundScenes[entry.description.id]).length;
       return [
         def.id,
         /[.!?…]$/.test(def.note) ? def.note : def.note + '.',
-        `${foundCount} \u0438\u0437 ${scenes.n}`,
-        current.neu && performance.now() - current.neu < 9000,
-        foundCount == scenes.n,
+        `${foundCount} \u0438\u0437 ${scenes.sceneCount}`,
+        current.foundAt && performance.now() - current.foundAt < 9000,
+        foundCount == scenes.sceneCount,
       ];
     },
     push(x, y) {
       for (const entry of entries) {
-        if (!(!entry.S || entry.S.bad || vectorLength(entry.d.x - x, entry.d.y - y) > 60)) {
-          for (const solid of entry.S.sol) {
+        if (!(!entry.stage || entry.stage.hasFailed || vectorLength(entry.description.x - x, entry.description.y - y) > 60)) {
+          for (const solid of entry.stage.solids) {
             const [localX, localZ, radius] = solid();
-            const worldPoint = entry.S.world(localX, localZ);
+            const worldPoint = entry.stage.world(localX, localZ);
             const dx = x - worldPoint[0];
             const dy = y - worldPoint[1];
             const distance = vectorLength(dx, dy);
@@ -938,20 +948,20 @@ export function createSceneManager({
     },
     sols(x, y, reach, visit) {
       for (const entry of entries) {
-        if (!(!entry.S || entry.S.bad || vectorLength(entry.d.x - x, entry.d.y - y) > 60)) {
-          for (const solid of entry.S.sol) {
+        if (!(!entry.stage || entry.stage.hasFailed || vectorLength(entry.description.x - x, entry.description.y - y) > 60)) {
+          for (const solid of entry.stage.solids) {
             const [localX, localZ, radius] = solid();
-            const worldPoint = entry.S.world(localX, localZ);
+            const worldPoint = entry.stage.world(localX, localZ);
             if (Math.abs(worldPoint[0] - x) < reach + radius && Math.abs(worldPoint[1] - y) < reach + radius) {
               visit(worldPoint[0], worldPoint[1], radius);
             }
           }
-          for (const man of entry.S.men) {
-            const elements = entry.S.mats[man.k0].elements;
+          for (const man of entry.stage.people) {
+            const elements = entry.stage.mats[man.firstBone].elements;
             if (elements[13] > 1.2) {
               continue;
             }
-            const worldPoint = entry.S.world(elements[12], elements[14]);
+            const worldPoint = entry.stage.world(elements[12], elements[14]);
             if (Math.abs(worldPoint[0] - x) < reach + 1 && Math.abs(worldPoint[1] - y) < reach + 1) {
               visit(worldPoint[0], worldPoint[1], 0.3);
             }
@@ -960,19 +970,19 @@ export function createSceneManager({
       }
     },
     into(x, y, dx, dy) {
-      if (current && current.t >= 0 && player.y3 < 14 && current.q < 26) {
+      if (current && current.elapsed >= 0 && player.eyeHeight < 14 && current.playerDistance < 26) {
         const segment = zeroQuad;
         segment[0] = player.x;
         segment[1] = player.y;
-        segment[2] = current.d.x;
-        segment[3] = current.d.y;
+        segment[2] = current.description.x;
+        segment[3] = current.description.y;
         const distanceBefore = distanceToSightline(x, y, segment);
         const distanceAfter = distanceToSightline(x + dx, y + dy, segment);
         if (
           distanceAfter < distanceBefore &&
           (distanceAfter < 1.3 || (distanceAfter < 3 && vectorLength(x + dx - player.x, y + dy - player.y) < 3))
         ) {
-          return current.d;
+          return current.description;
         }
       }
       for (let i = 0; i < clearCount; i++) {

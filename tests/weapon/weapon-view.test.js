@@ -24,8 +24,8 @@ const film = (rig, count, every, move = () => {}) => {
   return path;
 };
 const walk = (rig, speed) => () => {
-  rig.game.pl.y += speed / 60;
-  rig.game.pl.bob += speed / 30;
+  rig.game.player.y += speed / 60;
+  rig.game.player.bobPhase += speed / 30;
 };
 
 for (const name of NAMES) {
@@ -50,8 +50,8 @@ for (const name of NAMES) {
     // Act
     const path = film(rig, 60, 6, () => {
       step();
-      rig.game.pl.yaw += 0.03;
-      rig.game.pl.pitch += 0.01;
+      rig.game.player.yaw += 0.03;
+      rig.game.player.pitch += 0.01;
     });
 
     // Assert
@@ -344,7 +344,7 @@ for (const [name, gap] of [['pistol', 21.2], ['rifle', 28.1], ['shotgun', 43.6]]
     assert.equal(crosshair(rig).gap, gap);
   });
 
-for (const [name, change] of [['Walking', (rig) => walk(rig, 4)], ['InAir', ({ game }) => () => (game.pl.air = true)]])
+for (const [name, change] of [['Walking', (rig) => walk(rig, 4)], ['InAir', ({ game }) => () => (game.player.air = true)]])
   test(`Crosshair_${name}_GetsWider`, async () => {
     // Arrange
     const rig = await armed('pistol');
@@ -362,7 +362,7 @@ test('Crosshair_AirFlagInBoat_IsIgnored', async () => {
   const rig = await armed('pistol');
   const { gap } = crosshair(rig);
   Object.assign(rig.game, { mode: 'boat' });
-  rig.game.pl.air = true;
+  rig.game.player.air = true;
 
   // Act
   rig.seconds(0.5);
@@ -393,7 +393,7 @@ test('Reticle_WeaponTurnedAway_IsNotDrawn', async () => {
   const rig = await armed('pistol');
   rig.seconds(1, () => {
     rig.weapon.running(true, 1);
-    rig.game.pl.y += 0.15;
+    rig.game.player.y += 0.15;
     rig.key('ShiftLeft');
   });
 

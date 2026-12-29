@@ -9,11 +9,11 @@ import { lerp, wrapDegrees } from '../../shared/math/scalar.js';
 
 dumskayaScenes.push({
   id: 'finek',
-  t: 'Тем временем экономисты',
+  title: 'Тем временем экономисты',
   words: ['спбгэу', 'финэк', 'студенты', 'экономический университет', 'пары', 'думская'],
   ...dumskayaPoint(-20, 3.4),
   yaw: DUMSKAYA_YAW,
-  cam: [-3, 5.6, -1, 0, 2],
+  cameraView: [-3, 5.6, -1, 0, 2],
   clear: 3.4,
   see: 190,
   near: 60,
@@ -30,7 +30,7 @@ dumskayaScenes.push({
         glasses: 1,
       },
       {
-        f: 1,
+        isFemale: 1,
         long: 1,
         top: '#f0ece0',
         pants: '#23304a',
@@ -41,7 +41,7 @@ dumskayaScenes.push({
         pants: '#33415c',
       },
       {
-        f: 1,
+        isFemale: 1,
         top: '#7a8aa8',
         skirt: 2,
         hair: '#2a1a12',
@@ -52,7 +52,7 @@ dumskayaScenes.push({
         pants: '#2b2d33',
       },
       {
-        f: 1,
+        isFemale: 1,
         long: 1,
         top: '#8a2f3a',
         pants: '#22252c',
@@ -64,7 +64,7 @@ dumskayaScenes.push({
         glasses: 1,
       },
       {
-        f: 1,
+        isFemale: 1,
         top: '#e8dcc0',
         pants: '#4a4d55',
         hair: '#1a1614',
@@ -75,7 +75,7 @@ dumskayaScenes.push({
       const isEven = index % 2 == 0;
       const man = scene.man({
         skin: skinTones[(index + 1) % 4],
-        h: look.f ? 1.65 : 1.78,
+        height: look.isFemale ? 1.65 : 1.78,
         pack: isEven ? 1 : 0,
         bag: isEven ? 0 : 1,
         shoes: '#3a2a1e',
@@ -97,12 +97,12 @@ dumskayaScenes.push({
         );
       }
       return {
-        m: man,
+        man,
         g: group,
-        i: index,
+        index,
         back: isReversed,
-        ph: (index % 2) * 0.5,
-        al: isReversed ? 90 : -90,
+        gaitPhase: (index % 2) * 0.5,
+        heading: isReversed ? 90 : -90,
         x: null,
       };
     });
@@ -134,11 +134,11 @@ dumskayaScenes.push({
         2.1,
       ),
     ];
-    const bookGrip = gripLibrary.L_({
-      g: [0.02, 1.16, 0.215],
-      f: [0.8, 0.25, 0.55],
-      n: [-0.1, 0.1, -1],
-      e: [-0.7, -1, -0.1],
+    const bookGrip = gripLibrary.mirrorGrip({
+      handPoint: [0.02, 1.16, 0.215],
+      fingerDirection: [0.8, 0.25, 0.55],
+      palmNormal: [-0.1, 0.1, -1],
+      elbowDirection: [-0.7, -1, -0.1],
     });
     let walkTime = 0;
     return {
@@ -148,32 +148,32 @@ dumskayaScenes.push({
           return;
         }
         walkTime += dt;
-        const [playerX, playerZ] = scene.at(scene.pl.x, scene.pl.y);
+        const [playerX, playerZ] = scene.at(scene.player.x, scene.player.y);
         for (const student of students) {
           const groupOffset = [0, 14, 70, 120][student.g];
-          const [travel, direction] = pingPong(1.32 * walkTime + groupOffset + (student.i % 2) * 0.12, -76, 82);
+          const [travel, direction] = pingPong(1.32 * walkTime + groupOffset + (student.index % 2) * 0.12, -76, 82);
           const x = -travel;
-          const laneOffset = (student.i % 2 ? 0.62 : 0) + (direction > 0, -0.02);
-          student.al += wrapDegrees(-direction * 90 - student.al) * Math.min(1, dt * 3);
+          const laneOffset = (student.index % 2 ? 0.62 : 0) + (direction > 0, -0.02);
+          student.heading += wrapDegrees(-direction * 90 - student.heading) * Math.min(1, dt * 3);
           const moved = student.x === null ? 0 : Math.abs(x - student.x);
           student.x = x;
-          student.ph += moved / walkCycleLength;
-          const walkPose = makeWalkPose(student.ph, 0.92);
-          const glance = student.g != 1 ? rampUpDown((walkTime + student.i * 3) % 13, 3, 3.6, 7, 7.6) : 0;
+          student.gaitPhase += moved / walkCycleLength;
+          const walkPose = makeWalkPose(student.gaitPhase, 0.92);
+          const glance = student.g != 1 ? rampUpDown((walkTime + student.index * 3) % 13, 3, 3.6, 7, 7.6) : 0;
           const dodgeLane = playerZ + 3.4 > 2.3 ? 3.97 : 3.35;
-          student.m
-            .at(x, laneOffset - 0.05 + dodgePlayerZ(student, x, dodgeLane, playerX, playerZ + 3.4, dt) - dodgeLane, student.al)
+          student.man
+            .at(x, laneOffset - 0.05 + dodgePlayerZ(student, x, dodgeLane, playerX, playerZ + 3.4, dt) - dodgeLane, student.heading)
             .pose({
               ...walkPose,
-              head: [-1, (student.i % 2 ? 1 : -1) * 24 * glance, 0],
-              ...(student.i % 4 == 1 || student.i % 4 == 2
+              head: [-1, (student.index % 2 ? 1 : -1) * 24 * glance, 0],
+              ...(student.index % 4 == 1 || student.index % 4 == 2
                 ? {
-                    iL: bookGrip,
+                    leftGrip: bookGrip,
                   }
                 : {}),
-              ...(student.i % 4 == 0
+              ...(student.index % 4 == 0
                 ? {
-                    iR: gripLibrary.STP,
+                    rightGrip: gripLibrary.strapGrip,
                   }
                 : {}),
             });
@@ -184,7 +184,7 @@ dumskayaScenes.push({
           [5, 2, 1, 6],
           [6, 3, 3, 7],
         ].forEach(([studentIndex, speechIndex, from, to], slot) => {
-          const headPos = students[studentIndex].m.head();
+          const headPos = students[studentIndex].man.head();
           const distance = vectorLength(headPos.x - playerX, headPos.z - playerZ);
           speeches[speechIndex].show(
             headPos.x,
@@ -207,11 +207,11 @@ const universityPoint = (along, across) => ({
 
 dumskayaScenes.push({
   id: 'finek2',
-  t: 'Летучие активы',
+  title: 'Летучие активы',
   words: ['спбгэу', 'финэк', 'университет', 'студенты', 'курсовая', 'экономика', 'шарик'],
   ...universityPoint(-3.4, -157.2),
   yaw: 319.73,
-  cam: [0.4, 6.4, -0.4, -0.6, 2],
+  cameraView: [0.4, 6.4, -0.4, -0.6, 2],
   clear: 8,
   see: 190,
   near: 34,
@@ -227,7 +227,7 @@ dumskayaScenes.push({
       hair: '#b8b4ac',
       beard: 1,
       glasses: 1,
-      h: 1.76,
+      height: 1.76,
       x: -0.5,
       z: -0.7,
       a: 55,
@@ -237,7 +237,7 @@ dumskayaScenes.push({
       ...randomLook(3, 0),
       x: 9,
       z: 0.2,
-      gR: 1,
+      rightHandPose: 1,
       solid: false,
     });
     const students = [
@@ -250,7 +250,7 @@ dumskayaScenes.push({
         a: 75,
       },
       {
-        f: 1,
+        isFemale: 1,
         long: 1,
         top: '#f0ece0',
         pants: '#23304a',
@@ -260,7 +260,7 @@ dumskayaScenes.push({
         a: -95,
       },
       {
-        f: 1,
+        isFemale: 1,
         top: '#7a8aa8',
         skirt: 2,
         hair: '#2a1a12',
@@ -271,7 +271,7 @@ dumskayaScenes.push({
     ].map((look, index) =>
       scene.man({
         skin: skinTones[index],
-        h: look.f ? 1.66 : 1.79,
+        height: look.isFemale ? 1.66 : 1.79,
         pack: index == 0 ? 1 : 0,
         bag: index == 1 ? 1 : 0,
         shoes: '#3a2a1e',
@@ -362,11 +362,11 @@ dumskayaScenes.push({
         2.5,
       ],
     ].map((phrase) => createThoughtSign(scene, ...phrase));
-    const bookGrip = gripLibrary.L_({
-      g: [-0.02, 1.2, 0.27],
-      f: [0.8, 0.25, 0.5],
-      n: [-0.2, 0.35, -0.9],
-      e: [-0.7, -1, -0.2],
+    const bookGrip = gripLibrary.mirrorGrip({
+      handPoint: [-0.02, 1.2, 0.27],
+      fingerDirection: [0.8, 0.25, 0.5],
+      palmNormal: [-0.2, 0.35, -0.9],
+      elbowDirection: [-0.7, -1, -0.2],
     });
     let walkPhase = 0;
     let previousX = 9;
@@ -390,34 +390,34 @@ dumskayaScenes.push({
             {
               ...(isWalking ? walkPose : namedPoses.relax),
               roll: 7 * Math.sin(cycleTime * 1.8),
-              tor: [8 + 5 * Math.sin(cycleTime * 1.1), 0, 7 * Math.sin(cycleTime * 1.5)],
+              torso: [8 + 5 * Math.sin(cycleTime * 1.1), 0, 7 * Math.sin(cycleTime * 1.5)],
               head: [8, 10 * Math.sin(cycleTime * 0.9), 9 * Math.sin(cycleTime * 1.3)],
-              aL: [8, 24 + 10 * Math.sin(cycleTime * 1.8), 0],
-              eL: 22,
-              iR: {
-                g: [-0.2, 1.18, 0.34],
-                f: [0.2, 0.35, 1],
-                n: [1, 0, 0],
-                e: [-0.7, -1, -0.2],
+              leftArm: [8, 24 + 10 * Math.sin(cycleTime * 1.8), 0],
+              leftElbow: 22,
+              rightGrip: {
+                handPoint: [-0.2, 1.18, 0.34],
+                fingerDirection: [0.2, 0.35, 1],
+                palmNormal: [1, 0, 0],
+                elbowDirection: [-0.7, -1, -0.2],
               },
             },
             {
               ...namedPoses.relax,
-              lL: [88, 14],
-              lR: [96, 10],
-              kL: 8,
-              kR: 30,
+              leftLeg: [88, 14],
+              rightLeg: [96, 10],
+              leftKnee: 8,
+              rightKnee: 30,
               free: 1,
               dy: -0.8,
-              tor: [-6, 0, 5 * Math.sin(cycleTime)],
+              torso: [-6, 0, 5 * Math.sin(cycleTime)],
               head: [4, 10 * Math.sin(cycleTime * 0.7), 12],
-              aL: [-28, 14, 0],
-              eL: 6,
-              iR: {
-                g: [-0.24, 1.2, 0.3],
-                f: [0.2, 0.35, 1],
-                n: [1, 0, 0],
-                e: [-0.7, -1, -0.2],
+              leftArm: [-28, 14, 0],
+              leftElbow: 6,
+              rightGrip: {
+                handPoint: [-0.24, 1.2, 0.3],
+                fingerDirection: [0.2, 0.35, 1],
+                palmNormal: [1, 0, 0],
+                elbowDirection: [-0.7, -1, -0.2],
               },
             },
             sitting,
@@ -428,39 +428,39 @@ dumskayaScenes.push({
           x: hand.x,
           y: hand.y,
           z: hand.z,
-          rz: 5 * Math.sin(cycleTime * 1.7),
+          roll: 5 * Math.sin(cycleTime * 1.7),
         });
         balloon.set({
           x: hand.x - 0.06 * Math.sin(cycleTime * 1.7),
           y: hand.y + 0.72,
           z: hand.z,
-          rz: 5 * Math.sin(cycleTime * 1.7),
+          roll: 5 * Math.sin(cycleTime * 1.7),
         });
         const attention = rampUpDown(cycleTime, 8, 9, 28, 29);
         professor.pose({
           ...namedPoses.relax,
           head: [-2 + 10 * sitting * attention, lerp(-38, 28, attention) + 4 * Math.sin(cycleTime), 0],
-          tor: [3, lerp(-10, 10, attention), 0],
-          iL: gripLibrary.L_({
-            g: [0.02, 1.16, 0.23],
-            f: [0.75, 0.2, 0.55],
-            n: [-0.1, 0.1, -1],
-            e: [-0.7, -1, -0.1],
+          torso: [3, lerp(-10, 10, attention), 0],
+          leftGrip: gripLibrary.mirrorGrip({
+            handPoint: [0.02, 1.16, 0.23],
+            fingerDirection: [0.75, 0.2, 0.55],
+            palmNormal: [-0.1, 0.1, -1],
+            elbowDirection: [-0.7, -1, -0.1],
           }),
-          aR: [12 + 38 * rampUpDown(cycleTime, 11, 11.5, 13.4, 14), 10, 0],
-          eR: 20 + 60 * rampUpDown(cycleTime, 11, 11.5, 13.4, 14),
+          rightArm: [12 + 38 * rampUpDown(cycleTime, 11, 11.5, 13.4, 14), 10, 0],
+          rightElbow: 20 + 60 * rampUpDown(cycleTime, 11, 11.5, 13.4, 14),
         });
         students.forEach((student, studentIndex) => {
           const laughing = rampUpDown(cycleTime, 22.6, 23, 27.5, 28.2) * (studentIndex < 2 ? 1 : 0.5);
           student.at(student.x, student.z, lerp([75, -95, 35][studentIndex], 80, attention * 0.75)).pose({
             ...namedPoses.relax,
-            iL: bookGrip,
+            leftGrip: bookGrip,
             head: [
               lerp(24, 2, attention) + 5 * laughing * Math.sin(cycleTime * 14),
               6 * Math.sin(cycleTime * 0.6 + studentIndex),
               4 * laughing,
             ],
-            tor: [4 + 4 * laughing * Math.sin(cycleTime * 14), 0, 0],
+            torso: [4 + 4 * laughing * Math.sin(cycleTime * 14), 0, 0],
           });
         });
         const sayAbove = (speaker, phraseIndex, from, to) => {

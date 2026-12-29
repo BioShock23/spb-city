@@ -47,7 +47,7 @@ export const startLoot = (game, { round, net, weapon, health }) => {
 
   /** Место крыши известно, только когда дома вокруг загружены, поэтому сумка ложится на неё, когда игрок рядом. */
   const settle = (bag) => {
-    if (bag.settled || Math.hypot(bag.x - game.pl.x, bag.y - game.pl.y) > NEARBY) return;
+    if (bag.settled || Math.hypot(bag.x - game.player.x, bag.y - game.player.y) > NEARBY) return;
     Object.assign(bag, { settled: true, height: surfaceBelow(game, bag) });
   };
 

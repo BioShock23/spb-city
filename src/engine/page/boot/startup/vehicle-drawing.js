@@ -66,19 +66,19 @@ export function setUpVehicleDrawing() {
   carLightsMesh.renderOrder = 4;
   scene.add(carLightsMesh);
   streetTrafficState.vehicleRenderer = createVehicleRenderer({
-    P: propGeometries,
+    propGeometries,
     far: true,
     weak: () => isWeakAndLow(),
     rows: isMobile ? 0 : () => renderHeight,
-    dyn: (geometry, capacity) => addVehicleInstances(geometry, capacity, 1),
-    fx: carLightsMesh,
-    pl: player,
-    onT: isOnTramRails,
+    addInstances: (geometry, capacity) => addVehicleInstances(geometry, capacity, 1),
+    lightsMesh: carLightsMesh,
+    player,
+    isOnTramTrack: isOnTramRails,
     kind: randomCarModel,
     roll: packColorAndWheelRoll,
     winter: () => currentSky.win,
   });
-  streetTrafficState.vehicleMeshes = streetTrafficState.vehicleRenderer.M;
+  streetTrafficState.vehicleMeshes = streetTrafficState.vehicleRenderer.meshes;
 }
 
 /** двери и салон трамвая */

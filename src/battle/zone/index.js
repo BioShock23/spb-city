@@ -11,12 +11,12 @@ export const startZone = (game, { round, now }) => {
   const describe = () => {
     const time = now();
     const circle = isShown(round) ? round.circle(time) : null;
-    const outside = !round.result && round.isOutside(game.pl, time);
-    return circle && { player: game.pl, circle, next: nextCircle(round, time), outside, plane: round.plane(time), flight: round.data.flight };
+    const outside = !round.result && round.isOutside(game.player, time);
+    return circle && { player: game.player, circle, next: nextCircle(round, time), outside, plane: round.plane(time), flight: round.data.flight };
   };
 
   return {
-    step: () => chill.show(!round.result && round.isOutside(game.pl, now())),
+    step: () => chill.show(!round.result && round.isOutside(game.player, now())),
     draw: (kit) => drawWall(kit, isShown(round) ? round.circle(now()) : null),
     drawMap(canvas, scale, edge) {
       const view = describe();

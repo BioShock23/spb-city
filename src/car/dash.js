@@ -15,8 +15,8 @@ body:is(.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:coarse){#dash
       root.classList.add('on');
       root.classList.toggle('in', inside);
       root.classList.toggle('hot', car.rpm > 5400);
-      gear.textContent = car.ge < 0 ? 'R' : car.ge;
-      speed.textContent = Math.round(Math.hypot(car.v, car.vl) * 3.6);
+      gear.textContent = car.gear < 0 ? 'R' : car.gear;
+      speed.textContent = Math.round(Math.hypot(car.speed, car.sideSpeed) * 3.6);
       bar.style.transform = `scaleX(${clamp(car.rpm / 6800, 0, 1).toFixed(3)})`;
     },
     hide: () => root.classList.remove('on'),

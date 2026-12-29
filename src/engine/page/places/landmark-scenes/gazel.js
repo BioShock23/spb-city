@@ -20,7 +20,7 @@ import { clamp01, lerp } from '../../../shared/math/scalar.js';
 
 export const gazelScene = {
   id: 'gazel',
-  t: 'Мост глупости',
+  title: 'Мост глупости',
   words: 'газель софийская низкий мост 2,7 фургон застрял',
   x: 9885,
   y: -16191,
@@ -198,7 +198,7 @@ export const gazelScene = {
       7.6,
       0.95,
       signTexture(stage, 1000, 125, '#fff', [['ОПАСНО! НИЗКИЙ МОСТ. «Газель» не проедет!', 52, '#c4121a']], {
-        br: '#c4121a',
+        borderColor: '#c4121a',
       }),
     );
     stage.panel(
@@ -209,7 +209,7 @@ export const gazelScene = {
       },
       0.8,
       0.8,
-      stage.tex(128, 128, (ctx, canvasWidth) => {
+      stage.paintTexture(128, 128, (ctx, canvasWidth) => {
         ctx.fillStyle = '#c4121a';
         ctx.beginPath();
         ctx.arc(64, 64, 63, 0, 7);
@@ -436,10 +436,10 @@ export const gazelScene = {
         a: 62,
         top: shirtColor,
         pose: namedPoses.sit,
-        gR: 1,
+        rightHandPose: 1,
         hat: ['beanie', 'cap', 0][i],
         hatc: '#1c2030',
-        f: i == 2,
+        isFemale: i == 2,
       });
       stage.mesh(
         {
@@ -480,9 +480,9 @@ export const gazelScene = {
         signTexture(stage, 120, 96, '#fffdf5', [[score, 80, '#c4121a']]),
       );
       return {
-        m: judge,
+        man: judge,
         b: cardBone,
-        i,
+        index: i,
       };
     });
     for (const side of [-1, 1]) {
@@ -521,7 +521,7 @@ export const gazelScene = {
           y: 0.05 + (cycleTime < 4.6 && cycleTime > 0 ? 0.02 * Math.sin(cycleTime * 30) : 0),
           z: nextVanZ,
           a: 180,
-          rx: pitchKick,
+          pitch: pitchKick,
         });
         vanBone.set(vanMatrix);
         const roofLength = cargoFrontZ - cargoRearZ - 1.9 * crush;
@@ -535,8 +535,8 @@ export const gazelScene = {
               placementMatrix({
                 y: 3.08 + peel * (0.3 + 0.16 * Math.sin(i * 1.9)),
                 z: slatZ,
-                rx: bendDegrees,
-                rz: peel * 5 * Math.sin(i * 4.1),
+                pitch: bendDegrees,
+                roll: peel * 5 * Math.sin(i * 4.1),
               }),
             ),
           );
@@ -562,7 +562,7 @@ export const gazelScene = {
                   x: (i - 3) * 0.75,
                   y: 2.5 + puffT * 1.5 + 0.4 * Math.sin(i * 3),
                   z: 4.8 + puffT * 1.8 + 0.5 * Math.cos(i * 5),
-                  s: (0.25 + 0.9 * puffT) * (1 - puffT * puffT),
+                  scale: (0.25 + 0.9 * puffT) * (1 - puffT * puffT),
                 },
           );
         });
@@ -583,7 +583,7 @@ export const gazelScene = {
                 x: 4.7,
                 y: 5.16,
                 z: 3.82,
-                s: [1, smoothStepPose(cycleTime, 4.6 + 1, 4.6 + 1.25), 1],
+                scale: [1, smoothStepPose(cycleTime, 4.6 + 1, 4.6 + 1.25), 1],
               },
         );
         const driverExitAt = 4.6 + 2;
@@ -614,17 +614,17 @@ export const gazelScene = {
           } else if (!isWalking && cycleTime > driverExitAt + 5) {
             driver.pose({
               ...handsToHeadPose,
-              tor: [-6, 7 * Math.sin(cycleTime * 1.3), 0],
+              torso: [-6, 7 * Math.sin(cycleTime * 1.3), 0],
               head: [-16, 9 * Math.sin(cycleTime * 1.3), 0],
             });
           }
         }
-        for (const { m: judge, b: card, i } of judges) {
+        for (const { man: judge, b: card, index: i } of judges) {
           const raise = smoothStepPose(cycleTime, 6.199999999999999 + i * 0.5, 6.6 + i * 0.5);
           judge.pose({
             ...namedPoses.sit,
-            aR: [lerp(26, 162, raise), 6, 0],
-            eR: lerp(52, 14, raise) + (raise > 0.9 ? 5 * Math.sin(cycleTime * 5 + i) : 0),
+            rightArm: [lerp(26, 162, raise), 6, 0],
+            rightElbow: lerp(52, 14, raise) + (raise > 0.9 ? 5 * Math.sin(cycleTime * 5 + i) : 0),
             head: [-6, cycleTime > 1 && cycleTime < 4.6 ? 20 : 0, 0],
           });
           const hand = judge.hand('R');
@@ -641,7 +641,7 @@ export const gazelScene = {
                   y: hand.y - 0.2,
                   z: hand.z,
                   a: 62,
-                  rx: 80,
+                  pitch: 80,
                 },
           );
         }

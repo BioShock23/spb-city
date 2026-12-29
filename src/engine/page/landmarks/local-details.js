@@ -31,7 +31,7 @@ const localDetails = [
     y: 4945,
     r: 45,
     see: [150, 230, 300],
-    f: buildDatsanYard,
+    build: buildDatsanYard,
   },
   ...fortressDetails,
   ...elaginDetails,
@@ -96,38 +96,38 @@ export const detailColliders = () => {
 
 /** строит детали рядом с игроком порциями и убирает дальние */
 export function createLocalDetails({
-  T: three,
+  three,
   add: addMesh,
   drop: dropMesh,
-  S: shaderSources,
-  u: makeUniform,
-  pl: player,
+  shaderSources,
+  makeUniform,
+  player,
   ground: groundHeight,
   once: markStaticOnce,
 }) {
   const slots = localDetails.map((detail) => ({
-    d: detail,
-    m: null,
+    detail,
+    mesh: null,
     g: null,
-    K: null,
+    builder: null,
   }));
   const matrixUniform = makeUniform(new three.Matrix4());
   const scaleUniform = makeUniform(1);
   let stepIndex = 0;
-  const distanceTo = (detail) => max(0, hypot(detail.x - player.x, detail.y - player.y) - detail.r) + max(0, player.y3 - 25);
+  const distanceTo = (detail) => max(0, hypot(detail.x - player.x, detail.y - player.y) - detail.r) + max(0, player.eyeHeight - 25);
   return {
-    L: slots,
+    slots,
     step(qualityIndex, enabled = 1) {
       const isFullCheck = stepIndex++ % 12 == 0;
       for (const slot of slots) {
         if (!isFullCheck && !slot.g) {
           continue;
         }
-        const visibleDistance = enabled ? slot.d.see[qualityIndex] * (slot.m || slot.g ? 1.12 : 1) : -1;
-        const distance = enabled ? distanceTo(slot.d) : 0;
+        const visibleDistance = enabled ? slot.detail.see[qualityIndex] * (slot.mesh || slot.g ? 1.12 : 1) : -1;
+        const distance = enabled ? distanceTo(slot.detail) : 0;
         if (slot.g) {
           if (distance > visibleDistance) {
-            slot.g = slot.K = null;
+            slot.g = slot.builder = null;
             continue;
           }
           const startedAt = performance.now();
@@ -138,49 +138,49 @@ export function createLocalDetails({
           if (!generatorState.done) {
             return;
           }
-          const meshData = slot.K.geo();
+          const meshData = slot.builder.packGeometry();
           const geometry = new three.BufferGeometry();
           for (const [attributeName, dataKey, itemSize] of [
-            ['aP', 'p', 4],
-            ['aN', 'n', 4],
-            ['aK', 'k', 4],
-            ['aT', 't', 2],
+            ['aP', 'positions', 4],
+            ['aN', 'normals', 4],
+            ['aK', 'colors', 4],
+            ['aT', 'uvs', 2],
           ]) {
             geometry.setAttribute(attributeName, markStaticOnce(new three.BufferAttribute(meshData[dataKey], itemSize)));
           }
-          slot.n = meshData.i.length / 3;
-          geometry.setIndex(markStaticOnce(new three.BufferAttribute(meshData.i, 1)));
-          const groundZ = groundHeight(slot.d.x, slot.d.y, 0) || 0;
-          geometry.boundingSphere = new three.Sphere(new three.Vector3(slot.d.x, groundZ + 3, -slot.d.y), slot.d.r + 4);
-          slot.m = addMesh(
+          slot.triangleCount = meshData.indices.length / 3;
+          geometry.setIndex(markStaticOnce(new three.BufferAttribute(meshData.indices, 1)));
+          const groundZ = groundHeight(slot.detail.x, slot.detail.y, 0) || 0;
+          geometry.boundingSphere = new three.Sphere(new three.Vector3(slot.detail.x, groundZ + 3, -slot.detail.y), slot.detail.r + 4);
+          slot.mesh = addMesh(
             geometry,
-            shaderSources.GEN_V,
-            shaderSources.GEN_F,
+            shaderSources.genericVertex,
+            shaderSources.genericFragment,
             {
-              uO: makeUniform(new three.Vector3(0, slot.d.h ?? 0, 0)),
+              uO: makeUniform(new three.Vector3(0, slot.detail.baseY ?? 0, 0)),
               uMat: matrixUniform,
               uS: scaleUniform,
             },
             `#define LM
 `,
             {
-              refl: !!slot.d.refl,
+              refl: !!slot.detail.refl,
             },
           );
-          slot.m.userData.on = true;
-          slot.m.userData.sh = 1;
-          slot.g = slot.K = null;
+          slot.mesh.userData.on = true;
+          slot.mesh.userData.lastShadowCascade = 1;
+          slot.g = slot.builder = null;
           return;
         }
-        if (slot.m) {
+        if (slot.mesh) {
           if (distance > visibleDistance) {
-            dropMesh(slot.m);
-            slot.m = null;
+            dropMesh(slot.mesh);
+            slot.mesh = null;
           }
         } else if (distance < visibleDistance) {
-          slot.K = new MeshBuilder();
-          slot.K.G = buildLatticePanel;
-          slot.g = slot.d.f(slot.K);
+          slot.builder = new MeshBuilder();
+          slot.builder.buildLatticePanel = buildLatticePanel;
+          slot.g = slot.detail.build(slot.builder);
           return;
         }
       }

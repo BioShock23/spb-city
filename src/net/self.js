@@ -6,10 +6,17 @@ const REMIND = 500;
 const LONG_GAP = 300;
 const JUMP = 25;
 
-const placeOf = ({ mode, pl, drv }) =>
+const placeOf = ({ mode, player: pl, carState: drv }) =>
   mode === 'car'
     ? { mode, x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
-    : { mode: mode === 'roof' || mode === 'top' ? 'walk' : mode, x: pl.x, y: pl.y, height: pl.y3 - EYES, yaw: pl.yaw, pitch: pl.pitch };
+    : {
+        mode: mode === 'roof' || mode === 'top' ? 'walk' : mode,
+        x: pl.x,
+        y: pl.y,
+        height: pl.eyeHeight - EYES,
+        yaw: pl.yaw,
+        pitch: pl.pitch,
+      };
 
 export const speedBetween = (from, to, time) => {
   const [dx, dy] = [to.x - from.x, to.y - from.y];

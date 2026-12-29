@@ -149,7 +149,7 @@ function paintBodrovMural(painter, width, height) {
 /** сценка у граффити с Бодровым: прохожие фотографируются */
 export const bodrovGraffitiScene = {
   id: 'bodrov',
-  t: 'Граффити с Бодровым',
+  title: 'Граффити с Бодровым',
   words: 'бодров граффити площадь александра невского портрет',
   x: 4033.86,
   y: -1730.11,
@@ -160,7 +160,7 @@ export const bodrovGraffitiScene = {
   clear: 5,
   note: 'На этой площади с 2014 года есть граффити с Бодровым. Его закрашивали, завешивали и возвращали. Здесь своя версия.',
   build(stage) {
-    const muralTexture = stage.tex(1000, 446, paintBodrovMural);
+    const muralTexture = stage.paintTexture(1000, 446, paintBodrovMural);
     stage.panel(
       {
         x: 0,
@@ -190,7 +190,7 @@ export const bodrovGraffitiScene = {
       x: -0.6,
       z: 0.4,
       a: 170,
-      f: 1,
+      isFemale: 1,
       long: 1,
       phone: 1,
       hair: '#b5813f',
@@ -225,9 +225,9 @@ export const bodrovGraffitiScene = {
       namedPoses.crossed,
       {
         ...namedPoses.relax,
-        aR: [150, 34, 0],
-        eR: 36,
-        tor: [0, 0, -6],
+        rightArm: [150, 34, 0],
+        rightElbow: 36,
+        torso: [0, 0, -6],
       },
       {
         ...namedPoses.pockets,
@@ -235,7 +235,7 @@ export const bodrovGraffitiScene = {
       },
       {
         ...namedPoses.guard,
-        tor: [4, 0, 0],
+        torso: [4, 0, 0],
       },
     ];
     const unusedOne = 1;
@@ -250,10 +250,10 @@ export const bodrovGraffitiScene = {
         const shootPose = poseWithHands(
           {
             ...namedPoses.relax,
-            tor: [-2, 0, 0],
+            torso: [-2, 0, 0],
           },
-          handPoses.CAM,
-          handPoses.CAML,
+          handPoses.cameraGripRight,
+          handPoses.cameraGripLeft,
         );
         photographer.at(-2 + 0.5 * Math.sin(elapsed * 0.24), 0.2, 188).pose(
           blendPoses(
@@ -261,11 +261,11 @@ export const bodrovGraffitiScene = {
             poseWithHands(
               {
                 ...namedPoses.squat,
-                tor: [8, 0, 0],
+                torso: [8, 0, 0],
                 head: [-8, 0, 0],
               },
-              handPoses.CAM,
-              handPoses.CAML,
+              handPoses.cameraGripRight,
+              handPoses.cameraGripLeft,
             ),
             crouch,
           ),
@@ -277,7 +277,7 @@ export const bodrovGraffitiScene = {
                 x: rightHand.x + 0.1,
                 y: rightHand.y + 0.05,
                 z: rightHand.z - 0.08,
-                s: 1.6,
+                scale: 1.6,
               }
             : BELOW_GROUND,
         );

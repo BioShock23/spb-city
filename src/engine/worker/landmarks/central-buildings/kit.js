@@ -11,9 +11,9 @@ export const graniteRed = [142, 116, 104];
 export const wroughtIronColor = [34, 36, 36];
 
 export const addRailingPanel = (mesh, fromX, toX, baseY, z, railHeight, color = wroughtIronColor) => {
-  const vertex = (x, y, facing) => mesh.v(x, baseY + y, z, 0, 0, facing, 10, color, x - fromX, y, Math.round(railHeight * 20));
-  mesh.q(vertex(fromX, 0, 1), vertex(toX, 0, 1), vertex(toX, railHeight, 1), vertex(fromX, railHeight, 1));
-  mesh.q(vertex(toX, 0, -1), vertex(fromX, 0, -1), vertex(fromX, railHeight, -1), vertex(toX, railHeight, -1));
+  const vertex = (x, y, facing) => mesh.addVertex(x, baseY + y, z, 0, 0, facing, 10, color, x - fromX, y, Math.round(railHeight * 20));
+  mesh.addQuad(vertex(fromX, 0, 1), vertex(toX, 0, 1), vertex(toX, railHeight, 1), vertex(fromX, railHeight, 1));
+  mesh.addQuad(vertex(toX, 0, -1), vertex(fromX, 0, -1), vertex(fromX, railHeight, -1), vertex(toX, railHeight, -1));
 };
 
 /** фонарный торшер с ярусами изогнутых рожков */
@@ -31,7 +31,7 @@ export function addLampCandelabrum(mesh, x, z, postHeight, tiers, postColor, sca
         19,
         [240, 226, 190],
         {
-          n: 6,
+          segments: 6,
         },
       )
       .lathe(
@@ -48,7 +48,7 @@ export function addLampCandelabrum(mesh, x, z, postHeight, tiers, postColor, sca
         23,
         postColor,
         {
-          n: 6,
+          segments: 6,
         },
       );
   mesh.lathe(
@@ -71,7 +71,7 @@ export function addLampCandelabrum(mesh, x, z, postHeight, tiers, postColor, sca
     23,
     postColor,
     {
-      n: 8,
+      segments: 8,
     },
   );
   addLantern(x, postHeight, z);
@@ -122,7 +122,7 @@ export const addPilasters = (mesh, facade, pilasterWidth, baseY, pilasterHeight,
   }
   if (hasEnds) {
     addAt(pilasterWidth / 2 + 0.05);
-    addAt(facade.L - pilasterWidth / 2 - 0.05);
+    addAt(facade.totalLength - pilasterWidth / 2 - 0.05);
   }
 };
 

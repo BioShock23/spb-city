@@ -21,8 +21,8 @@ export function addPitchedRoof(
   firewallEdges,
   firewallColor,
 ) {
-  const firstIndex = mesh.I.length;
-  const firstVertex = mesh.n;
+  const firstIndex = mesh.indices.length;
+  const firstVertex = mesh.vertexCount;
   const roofArea = Math.abs(ClipperLib.Clipper.Area(roofPaths[0])) / clipperScale / clipperScale;
   const isTallMansard = style == 0 && !roofRise && eaveY > 12 && roofArea > 160 && hash01(buildingSeed(buildingIndex), 143) < 0.12;
   const pitch = roofRise
@@ -110,14 +110,14 @@ export function addPitchedRoof(
     lowerRise = rise;
   }
   for (const polygon of clipToPolygons(1, lowerPaths, [])) {
-    triangulatePolygon(mesh, polygon, (x, y) => mesh.v(x, eaveY + lowerRise, -y, 3, 0, 1, 0, ...roofColor, x % 1000, y % 1000));
+    triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, eaveY + lowerRise, -y, 3, 0, 1, 0, ...roofColor, x % 1000, y % 1000));
   }
-  const endIndex = mesh.I.length;
+  const endIndex = mesh.indices.length;
   const edgeUse = new Map();
-  const pointKey = (vertex) => mesh.P[vertex * 4] + ',' + mesh.P[vertex * 4 + 2];
+  const pointKey = (vertex) => mesh.positions[vertex * 4] + ',' + mesh.positions[vertex * 4 + 2];
   const wallColor = firewallColor || [196, 182, 158];
-  for (let i = firstVertex; i < mesh.n; i++) {
-    mesh.K[i * 4 + 3] = 240;
+  for (let i = firstVertex; i < mesh.vertexCount; i++) {
+    mesh.colors[i * 4 + 3] = 240;
   }
   for (let i = firstIndex; i < endIndex; i += 3) {
     for (const [first, second, third] of [
@@ -125,10 +125,10 @@ export function addPitchedRoof(
       [1, 2, 0],
       [2, 0, 1],
     ]) {
-      const ia = mesh.I.a[i + first];
-      const ib = mesh.I.a[i + second];
+      const ia = mesh.indices.a[i + first];
+      const ib = mesh.indices.a[i + second];
       const key = pointKey(ia) < pointKey(ib) ? pointKey(ia) + ' ' + pointKey(ib) : pointKey(ib) + ' ' + pointKey(ia);
-      edgeUse.set(key, edgeUse.has(key) ? 0 : [ia, ib, mesh.I.a[i + third]]);
+      edgeUse.set(key, edgeUse.has(key) ? 0 : [ia, ib, mesh.indices.a[i + third]]);
     }
   }
   const firewalls = edges.filter((edge) => edge[3]);
@@ -137,9 +137,9 @@ export function addPitchedRoof(
       continue;
     }
     const [pointA, pointB, pointC] = openEdge.map((vertex) => [
-      mesh.P[vertex * 4] / POSITION_SCALE,
-      mesh.P[vertex * 4 + 1] / POSITION_SCALE,
-      mesh.P[vertex * 4 + 2] / POSITION_SCALE,
+      mesh.positions[vertex * 4] / POSITION_SCALE,
+      mesh.positions[vertex * 4 + 1] / POSITION_SCALE,
+      mesh.positions[vertex * 4 + 2] / POSITION_SCALE,
     ]);
     if (
       Math.max(pointA[1], pointB[1]) < eaveY + 0.08 ||
@@ -172,7 +172,7 @@ export function addPitchedRoof(
         [pointB, eaveY - 0.1],
         [pointB, pointB[1]],
         [pointA, pointA[1]],
-      ].map(([point, y]) => mesh.v(point[0], y, point[2], 9, ...normal, ...wallColor)),
+      ].map(([point, y]) => mesh.addVertex(point[0], y, point[2], 9, ...normal, ...wallColor)),
     );
   }
   if (!dormerList || eaveY < 5) {
@@ -181,10 +181,10 @@ export function addPitchedRoof(
   const roofHeightAt = (x, y) => {
     const z = -y;
     for (let i = firstIndex; i < endIndex; i += 3) {
-      const ia = mesh.I.a[i] * 4;
-      const ib = mesh.I.a[i + 1] * 4;
-      const ic = mesh.I.a[i + 2] * 4;
-      const positions = mesh.P;
+      const ia = mesh.indices.a[i] * 4;
+      const ib = mesh.indices.a[i + 1] * 4;
+      const ic = mesh.indices.a[i + 2] * 4;
+      const positions = mesh.positions;
       const ax = positions[ia] / POSITION_SCALE;
       const az = positions[ia + 2] / POSITION_SCALE;
       const bx = positions[ib] / POSITION_SCALE - ax;

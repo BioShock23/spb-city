@@ -58,8 +58,8 @@ export function createCitySound() {
     source.start(0, Math.random() * 2);
     return {
       g: gain.gain,
-      f: filter.frequency,
-      p: panner && panner.pan,
+      frequency: filter.frequency,
+      pan: panner && panner.pan,
     };
   };
   const glide = (parameter, target, timeConstant = 0.15) => parameter.setTargetAtTime(target, now(), timeConstant);
@@ -174,7 +174,7 @@ export function createCitySound() {
     get on() {
       return isOn;
     },
-    get ac() {
+    get audioContext() {
       return context;
     },
     get out() {
@@ -253,10 +253,10 @@ export function createCitySound() {
       channels.leaf = makeLoopChannel(whiteNoise, 'bandpass', 3400, 0.45);
       channels.city = makeLoopChannel(brownNoise, 'lowpass', 210, 0.4);
       channels.water = makeLoopChannel(whiteNoise, 'bandpass', 620, 0.8);
-      channels.eng = makeLoopChannel(brownNoise, 'lowpass', 150, 2);
+      channels.engine = makeLoopChannel(brownNoise, 'lowpass', 150, 2);
       channels.tram = makeLoopChannel(brownNoise, 'lowpass', 260, 1.2, 1);
-      channels.trh = makeLoopChannel(whiteNoise, 'bandpass', 1900, 3, 1);
-      channels.trn = makeLoopChannel(brownNoise, 'lowpass', 420, 2);
+      channels.railHiss = makeLoopChannel(whiteNoise, 'bandpass', 1900, 3, 1);
+      channels.trainRumble = makeLoopChannel(brownNoise, 'lowpass', 420, 2);
       for (let i = 0; i < 4; i++) {
         carChannels.push(makeLoopChannel(whiteNoise, 'bandpass', 420, 0.7, 1));
       }
@@ -264,12 +264,12 @@ export function createCitySound() {
     siren(distance, pan) {
       if (context) {
         if (distance > 600 || !isOn) {
-          if (channels.sir) {
-            glide(channels.sir.g, 0, 0.4);
+          if (channels.siren) {
+            glide(channels.siren.g, 0, 0.4);
           }
           return;
         }
-        if (!channels.sir) {
+        if (!channels.siren) {
           const sawWave = context.createOscillator();
           const squareWave = context.createOscillator();
           const wobble = context.createOscillator();
@@ -299,26 +299,26 @@ export function createCitySound() {
           sawWave.start();
           squareWave.start();
           wobble.start();
-          channels.sir = {
+          channels.siren = {
             g: gain.gain,
-            f: filter.frequency,
-            p: panner.pan,
-            l: wobble.frequency,
+            frequency: filter.frequency,
+            pan: panner.pan,
+            wobbleFrequency: wobble.frequency,
           };
         }
-        channels.sir.g.cancelScheduledValues(now());
-        glide(channels.sir.g, (0.1 / (1 + (distance * distance) / 3600)) * Math.max(0, 1 - distance / 420), 0.2);
-        channels.sir.g.setTargetAtTime(0, now() + 1, 0.3);
-        channels.sir.f.setTargetAtTime(500 + 2600 / (1 + distance / 60), now(), 0.2);
-        channels.sir.p.setTargetAtTime(pan, now(), 0.15);
-        channels.sir.l.setTargetAtTime(Math.floor(now() / 6) % 3 == 2 ? 3.2 : 0.42, now(), 0.05);
+        channels.siren.g.cancelScheduledValues(now());
+        glide(channels.siren.g, (0.1 / (1 + (distance * distance) / 3600)) * Math.max(0, 1 - distance / 420), 0.2);
+        channels.siren.g.setTargetAtTime(0, now() + 1, 0.3);
+        channels.siren.frequency.setTargetAtTime(500 + 2600 / (1 + distance / 60), now(), 0.2);
+        channels.siren.pan.setTargetAtTime(pan, now(), 0.15);
+        channels.siren.wobbleFrequency.setTargetAtTime(Math.floor(now() / 6) % 3 == 2 ? 3.2 : 0.42, now(), 0.05);
       }
     },
     tramBell(tram, panAt) {
       if (!context || !isOn) {
         return;
       }
-      const volume = 0.22 / (1 + (tram.d * tram.d) / 500);
+      const volume = 0.22 / (1 + (tram.distance * tram.distance) / 500);
       const pan = panAt(tram.x, tram.y);
       playTone(1480, 0.5, volume, pan, 'triangle');
       setTimeout(() => context && playTone(1480, 0.6, volume, pan, 'triangle'), 190);
@@ -346,9 +346,9 @@ export function createCitySound() {
         return;
       }
       if (!metro) {
-        glide(channels.trn.g, 0);
-        glide(channels.eng.g, 0);
-        glide(channels.trh.g, 0);
+        glide(channels.trainRumble.g, 0);
+        glide(channels.engine.g, 0);
+        glide(channels.railHiss.g, 0);
         return;
       }
       if (!isOn) {
@@ -360,22 +360,22 @@ export function createCitySound() {
       for (const channel of carChannels) {
         glide(channel.g, 0);
       }
-      const trainNoise = Math.max(metro.me, metro.near * 0.8);
-      glide(channels.trn.g, 0.05 + trainNoise * 0.6);
-      channels.trn.f.setTargetAtTime(130 + trainNoise * 520, now(), 0.2);
-      glide(channels.trh.g, metro.near * 0.05 + metro.me * 0.03);
-      channels.trh.p.setTargetAtTime(0, now(), 0.1);
-      glide(channels.eng.g, metro.esc * 0.32);
-      channels.eng.f.setTargetAtTime(170, now(), 0.2);
-      if (metro.me > 0.1) {
-        nextSoundTimer -= dt * metro.me;
+      const trainNoise = Math.max(metro.rideShake, metro.near * 0.8);
+      glide(channels.trainRumble.g, 0.05 + trainNoise * 0.6);
+      channels.trainRumble.frequency.setTargetAtTime(130 + trainNoise * 520, now(), 0.2);
+      glide(channels.railHiss.g, metro.near * 0.05 + metro.rideShake * 0.03);
+      channels.railHiss.pan.setTargetAtTime(0, now(), 0.1);
+      glide(channels.engine.g, metro.isOnEscalator * 0.32);
+      channels.engine.frequency.setTargetAtTime(170, now(), 0.2);
+      if (metro.rideShake > 0.1) {
+        nextSoundTimer -= dt * metro.rideShake;
         if (nextSoundTimer < 0) {
           nextSoundTimer = 0.95;
-          playNoise(150, 1, 0.12, 0.3 * metro.me, 'lowpass');
-          setTimeout(() => isOn && playNoise(150, 1, 0.12, 0.26 * metro.me, 'lowpass'), 120);
+          playNoise(150, 1, 0.12, 0.3 * metro.rideShake, 'lowpass');
+          setTimeout(() => isOn && playNoise(150, 1, 0.12, 0.26 * metro.rideShake, 'lowpass'), 120);
         }
       }
-      const stepPhase = Math.floor(metro.bob / Math.PI);
+      const stepPhase = Math.floor(metro.bobPhase / Math.PI);
       if (metro.step && stepPhase != lastStepPhase) {
         lastStepPhase = stepPhase;
         playNoise(1700 + Math.random() * 400, 1.4, 0.05, 0.12);
@@ -387,10 +387,10 @@ export function createCitySound() {
         return;
       }
       const startTime = now();
-      channels.trn.g.setTargetAtTime(0.9, startTime, 0.15);
-      channels.trn.f.setValueAtTime(200, startTime);
-      channels.trn.f.linearRampToValueAtTime(700, startTime + 1);
-      channels.trn.g.setTargetAtTime(0, startTime + 1.15, 0.35);
+      channels.trainRumble.g.setTargetAtTime(0.9, startTime, 0.15);
+      channels.trainRumble.frequency.setValueAtTime(200, startTime);
+      channels.trainRumble.frequency.linearRampToValueAtTime(700, startTime + 1);
+      channels.trainRumble.g.setTargetAtTime(0, startTime + 1.15, 0.35);
     },
     boom(distance) {
       if (!context || !isOn) {
@@ -476,7 +476,7 @@ export function createCitySound() {
         return;
       }
       surroundings = {
-        h: 0,
+        listenerHeight: 0,
         water: 0,
         green: 0,
         road: 0,
@@ -487,9 +487,9 @@ export function createCitySound() {
         car: -1,
         ...surroundings,
       };
-      const altitude = clamp(surroundings.h / 250, 0, 1);
+      const altitude = clamp(surroundings.listenerHeight / 250, 0, 1);
       glide(channels.wind.g, 0.05 + altitude * 0.5 + surroundings.water * 0.09 + Math.min(0.45, surroundings.speed * 0.006));
-      channels.wind.f.setTargetAtTime(260 + 140 * Math.sin(now() * 0.23) + altitude * 200, now(), 0.6);
+      channels.wind.frequency.setTargetAtTime(260 + 140 * Math.sin(now() * 0.23) + altitude * 200, now(), 0.6);
       glide(channels.rain.g, surroundings.rain * 0.05 * (1 - altitude * 0.5), 0.6);
       glide(channels.rlow.g, surroundings.rain * (0.045 + 0.012 * Math.sin(now() * 0.6)), 0.6);
       glide(channels.city.g, (0.18 + 0.3 * surroundings.road) * (1 - altitude * 0.6) * (surroundings.winter ? 0.6 : 1));
@@ -503,15 +503,15 @@ export function createCitySound() {
       );
       const gearPhase = surroundings.car < 0 ? 0 : (surroundings.car % 9) / 9;
       glide(
-        channels.eng.g,
+        channels.engine.g,
         surroundings.boat ? 0.35 + 0.07 * surroundings.speed : surroundings.car >= 0 ? 0.4 + 0.02 * surroundings.car : 0,
       );
-      channels.eng.f.setTargetAtTime(
+      channels.engine.frequency.setTargetAtTime(
         surroundings.car >= 0 ? 85 + gearPhase * 95 + surroundings.car * 3 : 70 + surroundings.speed * 11,
         now(),
         0.12,
       );
-      if (!channels.mot) {
+      if (!channels.carMotor) {
         const oscillator = context.createOscillator();
         const filter = context.createBiquadFilter();
         const gain = context.createGain();
@@ -523,15 +523,15 @@ export function createCitySound() {
         filter.connect(gain);
         gain.connect(master);
         oscillator.start();
-        channels.mot = {
-          o: oscillator.frequency,
+        channels.carMotor = {
+          frequency: oscillator.frequency,
           g: gain.gain,
         };
       }
-      glide(channels.mot.g, surroundings.car >= 0 ? 0.05 + 0.0012 * surroundings.car : 0);
-      channels.mot.o.setTargetAtTime(38 + gearPhase * 48 + Math.max(0, surroundings.car) * 0.7, now(), 0.1);
+      glide(channels.carMotor.g, surroundings.car >= 0 ? 0.05 + 0.0012 * surroundings.car : 0);
+      channels.carMotor.frequency.setTargetAtTime(38 + gearPhase * 48 + Math.max(0, surroundings.car) * 0.7, now(), 0.1);
       if (surroundings.car > 4) {
-        glide(channels.trh.g, 0);
+        glide(channels.railHiss.g, 0);
       }
       const cars = surroundings.cars;
       for (let i = 0; i < 4; i++) {
@@ -540,21 +540,21 @@ export function createCitySound() {
           glide(carChannels[i].g, 0);
           continue;
         }
-        glide(carChannels[i].g, Math.min(0.24, (0.32 * (0.12 + car.v / 13)) / (1 + (car.d * car.d) / 70)), 0.12);
-        carChannels[i].f.setTargetAtTime(260 + car.v * 48, now(), 0.2);
-        carChannels[i].p.setTargetAtTime(car.p, now(), 0.1);
+        glide(carChannels[i].g, Math.min(0.24, (0.32 * (0.12 + car.speed / 13)) / (1 + (car.distance * car.distance) / 70)), 0.12);
+        carChannels[i].frequency.setTargetAtTime(260 + car.speed * 48, now(), 0.2);
+        carChannels[i].pan.setTargetAtTime(car.pan, now(), 0.1);
       }
       const tram = surroundings.tram;
       if (tram) {
-        const volume = (1 / (1 + (tram.d * tram.d) / 260)) * Math.min(1, tram.v / 8);
+        const volume = (1 / (1 + (tram.distance * tram.distance) / 260)) * Math.min(1, tram.speed / 8);
         glide(channels.tram.g, volume * 0.95);
-        glide(channels.trh.g, volume * 0.035 * (1 + Math.sin(now() * 5)));
-        channels.tram.p.setTargetAtTime(tram.p, now(), 0.1);
-        channels.trh.p.setTargetAtTime(tram.p, now(), 0.1);
-        channels.tram.f.setTargetAtTime(120 + tram.v * 22, now(), 0.2);
+        glide(channels.railHiss.g, volume * 0.035 * (1 + Math.sin(now() * 5)));
+        channels.tram.pan.setTargetAtTime(tram.pan, now(), 0.1);
+        channels.railHiss.pan.setTargetAtTime(tram.pan, now(), 0.1);
+        channels.tram.frequency.setTargetAtTime(120 + tram.speed * 22, now(), 0.2);
       } else {
         glide(channels.tram.g, 0);
-        glide(channels.trh.g, 0);
+        glide(channels.railHiss.g, 0);
       }
       nextSoundTimer -= dt;
       if (

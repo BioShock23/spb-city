@@ -6,16 +6,16 @@ export const UNDERGROUND = -60;
 
 /** Сцена движка с готовыми фигурами: строится рядом с игроком и перестраивается, когда он ушёл далеко. moving: место на улице она не занимает. */
 export const createStage = (game, place) => {
-  const entry = { d: place, on: false, S: null, t: -1, away: 0, seen: 0 };
+  const entry = { description: place, on: false, stage: null, elapsed: -1, away: 0, seen: 0 };
   let base = 0;
   place.moving = true;
 
-  const scene = () => (entry.S && !entry.S.bad ? entry.S : null);
-  const man = (slot) => scene()?.men[slot];
+  const scene = () => (entry.stage && !entry.stage.hasFailed ? entry.stage : null);
+  const man = (slot) => scene()?.people[slot];
 
   const settle = (x, y) => {
     Object.assign(place, { x, y, see: SEE });
-    entry.B = null;
+    entry.buildNext = null;
     base = Math.max(0, game.ground(x, y, 0) ?? 0);
   };
 
@@ -26,10 +26,10 @@ export const createStage = (game, place) => {
       return base;
     },
     call({ x, y }) {
-      const { SCN } = game;
+      const { sceneManager: SCN } = game;
       if (!SCN) return false;
       // Движок строит сцены по очереди: люди важнее уличных сценок.
-      if (!SCN.L.includes(entry)) SCN.L.unshift(entry);
+      if (!SCN.entries.includes(entry)) SCN.entries.unshift(entry);
       const far = Math.hypot(x - place.x, y - place.y) > FAR;
       if (scene() && far) place.see = NEVER;
       else if (!scene() && (far || place.see === NEVER)) settle(x, y);

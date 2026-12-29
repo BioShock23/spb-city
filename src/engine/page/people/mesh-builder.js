@@ -17,8 +17,8 @@ export const bodyColorSlot = {
   hair: 3,
   shoes: 4,
   hat: 5,
-  acc: 6,
-  inn: 7,
+  accessory: 6,
+  lining: 7,
   dark: 8,
   light: 9,
   vest: 10,
@@ -42,7 +42,7 @@ export const bodyMaterial = {
   rubber: 9,
   tee: 10,
   screen: 11,
-  umb: 12,
+  umbrella: 12,
   lens: 13,
   plaid: 14,
   fur: 15,
@@ -60,32 +60,32 @@ export const bodyMaterial = {
 /** построитель сеток людей: кольца, коробки, трубки, сферы, колёса */
 export class SkinMeshBuilder {
   constructor() {
-    this.p = [];
-    this.n = [];
-    this.h = [];
+    this.positions = [];
+    this.normals = [];
+    this.paint = [];
     this.b = [];
-    this.ix = [];
-    this.opt = 0;
+    this.indices = [];
+    this.optionId = 0;
   }
-  v(point, normal, colorSlot, material, occlusion, bone) {
-    this.p.push(point[0], point[1], point[2]);
-    this.n.push(normal[0], normal[1], normal[2]);
-    this.h.push(colorSlot, material, occlusion, this.opt);
+  addVertex(point, normal, colorSlot, material, occlusion, bone) {
+    this.positions.push(point[0], point[1], point[2]);
+    this.normals.push(normal[0], normal[1], normal[2]);
+    this.paint.push(colorSlot, material, occlusion, this.optionId);
     this.b.push(bone[0], bone[1], bone[2]);
-    return this.p.length / 3 - 1;
+    return this.positions.length / 3 - 1;
   }
-  skin(rings, colorSlot, material, bone, { c0: capStart, c1: capEnd, ao: occlusion = 1, open: isOpen } = {}) {
+  skin(rings, colorSlot, material, bone, { capStart, capEnd, ao: occlusion = 1, open: isOpen } = {}) {
     const sides = rings[0].length;
     const ringCount = rings.length;
     const hasBoneFn = typeof bone == 'function';
     const hasOcclusionFn = typeof occlusion == 'function';
-    const positions = this.p;
-    const normals = this.n;
-    const paint = this.h;
+    const positions = this.positions;
+    const normals = this.normals;
+    const paint = this.paint;
     const bones = this.b;
-    const option = this.opt;
+    const option = this.optionId;
     const baseVertex = positions.length / 3;
-    const indices = this.ix;
+    const indices = this.indices;
     const firstIndex = indices.length;
     const addPoint = (point) => {
       const pointBone = hasBoneFn ? bone(point) : bone;
@@ -226,9 +226,9 @@ export class SkinMeshBuilder {
     for (const face of faces) {
       const quad = face.slice(0, 4).map((corner) => {
         const point = [x + (corner[0] * width) / 2, y + corner[1] * height, z + (corner[2] * depth) / 2];
-        return this.v(point, face[4], colorSlot, material, occlusion, getBone(point));
+        return this.addVertex(point, face[4], colorSlot, material, occlusion, getBone(point));
       });
-      this.ix.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
+      this.indices.push(quad[0], quad[1], quad[2], quad[0], quad[2], quad[3]);
     }
     return this;
   }
@@ -269,8 +269,8 @@ export class SkinMeshBuilder {
       );
     });
     return this.skin(rings, colorSlot, material, bone, {
-      c0: 1,
-      c1: 1,
+      capStart: 1,
+      capEnd: 1,
       ao: occlusion,
     });
   }
@@ -282,8 +282,8 @@ export class SkinMeshBuilder {
       rings.push(makeSuperellipseRing(y - Math.cos(polar) * radiusY, x, z, radiusX * sinPolar, radiusZ * sinPolar, sides));
     }
     return this.skin(rings, colorSlot, material, bone, {
-      c0: 1,
-      c1: 1,
+      capStart: 1,
+      capEnd: 1,
       ao: occlusion,
     });
   }
@@ -305,8 +305,8 @@ export class SkinMeshBuilder {
       ),
     );
     return this.skin(rings, colorSlot, material, bone, {
-      c0: 1,
-      c1: 1,
+      capStart: 1,
+      capEnd: 1,
     });
   }
 }

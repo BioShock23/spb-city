@@ -29,9 +29,9 @@ const PHYSICS_STEP = 1 / 60;
 
 /** свободные предметы: расстановка, физика, броски, кегли, ворота */
 export function createLooseProps(context) {
-  const { pl: player, segs: getWallSegments, tileOf, cur: getConditions, mode: getMode } = context;
+  const { player, segs: getWallSegments, tileOf, getConditions, mode: getMode } = context;
   const isWinter = () => getConditions().win > 0.5;
-  const getRichness = () => (context.lq() ? 1 : 0);
+  const getRichness = () => (context.qualityLevel() ? 1 : 0);
   const impacts = [];
   const retaliations = [];
   const activity = { hasActiveBodies: 0 };
@@ -86,23 +86,23 @@ export function createLooseProps(context) {
     ...context,
     bone: setSlotTransform,
     hide: hideSlot,
-    ph: physics,
+    physics,
     bods: bodies,
     onRoad: isOnRoad,
     at: [context.birdAt, context.birdAt2],
-    snd: playImpact,
+    playImpact,
   });
   const cloth = createClothSim({
     ...context,
-    ph: physics,
+    physics,
     bods: bodies,
     units: groupPools[4],
-    W: context.W,
+    windSample: context.windSample,
     flap: (body, strength) => playImpact('flap', strength * 9, body.x, body.z),
   });
   const isMeshReady = () => {
     const userData = mesh.userData;
-    return !!((userData.s && userData.s.ok_.r) || userData.m.userData.ok.v);
+    return !!((userData.liteMaterial && userData.liteMaterial.ok_.r) || userData.mainMaterial.userData.ok.isReady);
   };
   let physicsAccumulator = 0;
   const simulate = (dt, isRich) => {
@@ -121,23 +121,23 @@ export function createLooseProps(context) {
   };
   const poseBodies = (alpha) => {
     for (const body of bodies) {
-      if (body.up || body.was) {
-        body.was = body.up;
+      if (body.up || body.wasAwake) {
+        body.wasAwake = body.up;
         poseBody(body, body.up ? alpha : 1);
-      } else if (!body.on && body.vis) {
-        hideSlot(body.u);
+      } else if (!body.on && body.isVisible) {
+        hideSlot(body.slot);
       }
     }
   };
   const looseProps = {
-    ph: physics,
+    physics,
     seen: isMeshReady,
     home: (tile, spotIndex) => {
-      if (!isMeshReady() || (tile.lu ? tile.lu[spotIndex] : -1) < 0) {
+      if (!isMeshReady() || (tile.spotUnits ? tile.spotUnits[spotIndex] : -1) < 0) {
         return false;
       }
       const unit = groupPools[groupIndexByKind[tile.loose[spotIndex * 5]]].find(
-        (unit) => unit.on && unit.e === tile && unit.i === spotIndex,
+        (unit) => unit.on && unit.tile === tile && unit.spotIndex === spotIndex,
       );
       const body = unit && unit.b[0];
       return !!body && Math.abs(body.x - tile.loose[spotIndex * 5 + 1]) + Math.abs(body.z + tile.loose[spotIndex * 5 + 2]) < 0.12;
@@ -154,18 +154,18 @@ export function createLooseProps(context) {
     bone: setSlotTransform,
     hide: hideSlot,
     birds,
-    me: mesh,
+    slotMesh: mesh,
     off: releaseUnit,
     place: placeUnit,
     spawn: spawnBody,
     boat: context.boatAt,
     get up() {
-      return physics.nup;
+      return physics.awakeCount;
     },
     walls: (x, y) => getWallSegments(tileOf(x, y)),
     push: createPushOut(bodies),
     step(dt, isIntroAllowed) {
-      if (!(getMode() != 'sub' && (isIntroAllowed || getMode() != 'intro') && player.y3 < 90)) {
+      if (!(getMode() != 'sub' && (isIntroAllowed || getMode() != 'intro') && player.eyeHeight < 90)) {
         mesh.userData.on = false;
         return;
       }
@@ -177,13 +177,13 @@ export function createLooseProps(context) {
       }
       geometry.boundingSphere.center.set(player.x, 4, -player.y);
       const isRich = getRichness();
-      mesh.userData.sh = isRich ? 1 : 0;
-      environment.fr = (isWinter() ? 0.55 : 1) * (1 - 0.3 * getConditions().wet);
+      mesh.userData.lastShadowCascade = isRich ? 1 : 0;
+      environment.frictionScale = (isWinter() ? 0.55 : 1) * (1 - 0.3 * getConditions().wet);
       pumpWallGrids();
       refreshUnits();
       collectObstacles();
       wakeTouched();
-      activity.hasActiveBodies = physics.nup;
+      activity.hasActiveBodies = physics.awakeCount;
       for (const body of bodies) {
         if (body.up) {
           activity.hasActiveBodies = 1;

@@ -33,33 +33,33 @@ const quadIndex = new BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1);
 
 /** собирает дальнюю плитку: фасады, крыши, земля, фонари, трубы */
 export function addTile(payload) {
-  if (payload.fen.length && !yardSegmentsByTile.has(payload.t)) {
-    yardSegmentsByTile.set(payload.t, payload.fen);
-    wallSegmentsByTile.delete(payload.t);
-    segmentBuilders.delete(payload.t);
+  if (payload.fences.length && !yardSegmentsByTile.has(payload.tileIndex)) {
+    yardSegmentsByTile.set(payload.tileIndex, payload.fences);
+    wallSegmentsByTile.delete(payload.tileIndex);
+    segmentBuilders.delete(payload.tileIndex);
   }
   const firstMeshIndex = meshes.length;
-  const { ox: originX, oy: originY, t: tileIndex } = payload;
+  const { originX, originY, tileIndex } = payload;
   const tileUniforms = {
     uO: makeUniform(new Vector3(originX, 0, -originY)),
     uMat: tileMatrixUniform,
     uS: tileScaleUniform,
   };
   const tile = {
-    t: tileIndex,
-    ox: originX,
-    oy: originY,
-    m: [],
+    tileIndex,
+    originX,
+    originY,
+    meshes: [],
     top: payload.top,
     ...unpackTrees(payload.trees),
     lampN: payload.lamps.length / 5,
     lamps: payload.lamps,
-    par: payload.par,
-    sta: payload.sta,
-    pl: undefined,
-    hd: false,
+    parapets: payload.parapets,
+    waterStairs: payload.waterStairs,
+    plants: undefined,
+    isOccluded: false,
   };
-  if (payload.nW) {
+  if (payload.wallCount) {
     const wallGeometry = (index, instanceArrays) => {
       const geometry = new InstancedBufferGeometry();
       ['aE', 'aY', 'aC', 'aF'].forEach((attributeName, i) =>
@@ -69,7 +69,7 @@ export function addTile(payload) {
       geometry.instanceCount = instanceArrays[0].length / 4;
       return withBoundingSphere(geometry, originX + 250, payload.top / 2, -originY - 250, 430 + payload.top / 2);
     };
-    tile.m.push(
+    tile.meshes.push(
       (tile.w = addMesh(
         wallGeometry(quadIndex, payload.walls),
         wallVertex,
@@ -84,23 +84,23 @@ export function addTile(payload) {
       )),
     );
     if (isWallShaderFull) {
-      tile.w.userData.m2 = acquireMaterial(
+      tile.w.userData.alternateMaterial = acquireMaterial(
         wallVertex,
         wallFragment,
         {},
         {
-          def: `#define LITE
+          defines: `#define LITE
 `,
         },
       );
     }
     if (inlineGrade || isIntegratedGpu) {
-      tile.w.userData.fr = acquireMaterial(
+      tile.w.userData.farMaterial = acquireMaterial(
         farFacadeVertex,
         farFacadeFragment,
         {},
         {
-          def: '',
+          defines: '',
         },
       );
     }
@@ -116,42 +116,42 @@ export function addTile(payload) {
 `,
         {},
       );
-      tile.corn.userData.sh = 1;
-      tile.m.push(tile.corn);
+      tile.corn.userData.lastShadowCascade = 1;
+      tile.meshes.push(tile.corn);
       if (isMobile || isIntegratedGpu) {
-        tile.cr = createNearCornices(tile.corn, payload.corn);
-        tile.corn.userData.sh = 0;
+        tile.nearCornices = createNearCornices(tile.corn, payload.corn);
+        tile.corn.userData.lastShadowCascade = 0;
       }
     }
   }
   tile.solid = [];
   if (payload.roof) {
-    tile.m.push(
+    tile.meshes.push(
       (tile.roof = addMesh(tileGeometry(payload.roof, originX, originY, payload.top), genericVertex, genericFragment, tileUniforms)),
     );
-    if (payload.nr) {
+    if (payload.roofIndexCount) {
       const roofGeometry = tile.roof.geometry;
-      const readback = (tile.rb = {
-        nr: payload.nr,
-        n0: payload.n0,
+      const readback = (tile.roofReadback = {
+        roofIndexCount: payload.roofIndexCount,
+        roofIndexStart: payload.roofIndexStart,
       });
-      rememberGlBuffer(roofGeometry.attributes.aP, readback, 'p', 34964);
-      rememberGlBuffer(roofGeometry.attributes.aN, readback, 'n', 34964);
-      rememberGlBuffer(roofGeometry.index, readback, 'i', 34965);
+      rememberGlBuffer(roofGeometry.attributes.aP, readback, 'positions', 34964);
+      rememberGlBuffer(roofGeometry.attributes.aN, readback, 'normals', 34964);
+      rememberGlBuffer(roofGeometry.index, readback, 'indices', 34965);
     }
-    tile.roof.userData.nl = payload.nl;
-    tile.roof.userData.ns = payload.ns;
-    tile.roof.userData.nt = payload.nt;
-    tile.roof.userData.nw = payload.nw;
-    tile.roof.userData.cp = payload.cp && [payload.ne, ...payload.cp];
+    tile.roof.userData.drawEnd = payload.fullRangeEnd;
+    tile.roof.userData.midRangeStart = payload.startWithoutTiny;
+    tile.roof.userData.farRangeStart = payload.startWithoutSmall;
+    tile.roof.userData.distantStart = payload.startWithoutMedium;
+    tile.roof.userData.compactRange = payload.roofCapRange && [payload.compactRangeStart, ...payload.roofCapRange];
   }
-  tile.tex = tileTexture(payload.img, 256);
+  tile.groundTexture = tileTexture(payload.groundImage, 256);
   if (payload.land) {
     const texturedUniforms = {
       ...tileUniforms,
-      uRas: makeUniform(tile.tex),
+      uRas: makeUniform(tile.groundTexture),
     };
-    tile.m.push(
+    tile.meshes.push(
       (tile.land = addMesh(
         tileGeometry(payload.land, originX, originY, 1),
         genericVertex,
@@ -165,37 +165,37 @@ export function addTile(payload) {
       )),
     );
     if (tile.roof && (Math.abs(originX + 250) > 430 || Math.abs(originY + 250) > 430)) {
-      tile.roof.userData.m2 = acquireMaterial(genericVertex, genericFragment, texturedUniforms, {
-        def: '',
+      tile.roof.userData.alternateMaterial = acquireMaterial(genericVertex, genericFragment, texturedUniforms, {
+        defines: '',
       });
       if (inlineGrade || isIntegratedGpu) {
-        tile.roof.userData.fr = acquireMaterial(farDetailVertex, farDetailFragment, texturedUniforms, {
-          def: '',
+        tile.roof.userData.farMaterial = acquireMaterial(farDetailVertex, farDetailFragment, texturedUniforms, {
+          defines: '',
         });
       }
     }
     if (inlineGrade || isIntegratedGpu) {
-      tile.land.userData.gr = 1;
-      tile.land.userData.fr = acquireMaterial(farDetailVertex, farDetailFragment, texturedUniforms, {
-        def: '',
+      tile.land.userData.isGround = 1;
+      tile.land.userData.farMaterial = acquireMaterial(farDetailVertex, farDetailFragment, texturedUniforms, {
+        defines: '',
       });
     }
   }
-  if ((inlineGrade || isIntegratedGpu) && tile.roof && !tile.roof.userData.fr) {
-    tile.roof.userData.fr = acquireMaterial(
+  if ((inlineGrade || isIntegratedGpu) && tile.roof && !tile.roof.userData.farMaterial) {
+    tile.roof.userData.farMaterial = acquireMaterial(
       farDetailVertex,
       farDetailFragment,
       {
         ...tileUniforms,
-        uRas: makeUniform(tile.tex),
+        uRas: makeUniform(tile.groundTexture),
       },
       {
-        def: '',
+        defines: '',
       },
     );
   }
   tileStreamingState.treeField.tile(tile, payload);
-  for (const mesh of [tile.roof, tile.ch]) {
+  for (const mesh of [tile.roof, tile.chimneys]) {
     if (mesh) {
       mesh.userData.cut = (passKind) => passKind != 'r' || mesh.userData.z < 900;
     }
@@ -240,7 +240,7 @@ export function addTile(payload) {
             refl: false,
           },
         );
-        tile.li[tile.li.length - 1].lp = 1;
+        tile.lodGroups[tile.lodGroups.length - 1].isLampGroup = 1;
         return;
       }
       const mesh = addMesh(
@@ -267,16 +267,16 @@ export function addTile(payload) {
           refl: false,
         },
       );
-      mesh.userData.sh = 0;
-      tile.m.push(mesh);
-      (tile.lm || (tile.lm = [])).push(mesh);
+      mesh.userData.lastShadowCascade = 0;
+      tile.meshes.push(mesh);
+      (tile.shortRangeMeshes || (tile.shortRangeMeshes = [])).push(mesh);
     };
     addLampKind(propGeometries.lampOld, 0, oldLampCount, propGeometries.lampLo);
     addLampKind(propGeometries.lampNew, oldLampCount, countsByKind[1], isMobile && propGeometries.lampNew);
     addLampKind(propGeometries.lampNev, oldLampCount + countsByKind[1], countsByKind[2], propGeometries.lampNvL);
   }
   {
-    const [postPlacements, postParameters] = placeParapetPosts(tile, payload.par);
+    const [postPlacements, postParameters] = placeParapetPosts(tile, payload.parapets);
     if (postPlacements.length) {
       addLodInstances(
         tile,
@@ -297,15 +297,15 @@ export function addTile(payload) {
   {
     const placementsByKind = [[], []];
     const parametersByKind = [[], []];
-    for (let i = 0; i < payload.top_.length; i += 5) {
-      const [x, y, z, angle, kind] = payload.top_.subarray(i, i + 5);
+    for (let i = 0; i < payload.dormersAndAntennas.length; i += 5) {
+      const [x, y, z, angle, kind] = payload.dormersAndAntennas.subarray(i, i + 5);
       placementsByKind[kind].push(x, y, z, angle);
       parametersByKind[kind].push(1, 1, 1, hash01(x * 7, z * 7));
       tile.solid.push(
         kind ? [x, z, angle, 0.12, 0.12, y + 3.4] : [x - Math.sin(angle) * 0.75, z - Math.cos(angle) * 0.75, angle, 0.8, 0.9, y + 1.2],
       );
     }
-    [propGeometries.dorm, propGeometries.ant].forEach((geometry, kind) => {
+    [propGeometries.dorm, propGeometries.antenna].forEach((geometry, kind) => {
       const count = placementsByKind[kind].length / 4;
       if (!count) {
         return;
@@ -341,21 +341,21 @@ export function addTile(payload) {
           refl: false,
         },
       );
-      mesh.userData.sh = 1;
-      tile.m.push(mesh);
-      (tile.lm || (tile.lm = [])).push(mesh);
+      mesh.userData.lastShadowCascade = 1;
+      tile.meshes.push(mesh);
+      (tile.shortRangeMeshes || (tile.shortRangeMeshes = [])).push(mesh);
     });
   }
-  const chimneyCount = payload.ch.length / 4;
+  const chimneyCount = payload.chimneys.length / 4;
   if (chimneyCount) {
     const placements = new Float32Array(chimneyCount * 4);
     const sizes = new Float32Array(chimneyCount * 4);
     for (let i = 0; i < chimneyCount; i++) {
       const offset = i * 4;
-      const x = payload.ch[offset];
-      const y = payload.ch[offset + 1];
-      const z = payload.ch[offset + 2];
-      const packedKind = payload.ch[offset + 3];
+      const x = payload.chimneys[offset];
+      const y = payload.chimneys[offset + 1];
+      const z = payload.chimneys[offset + 2];
+      const packedKind = payload.chimneys[offset + 3];
       const kind = Math.round(packedKind);
       const angle = (packedKind - kind) * 20;
       const jitter = hash01(x * 9, z * 9);
@@ -379,8 +379,8 @@ export function addTile(payload) {
         refl: false,
       });
     } else {
-      tile.m.push(
-        (tile.ch = addMesh(
+      tile.meshes.push(
+        (tile.chimneys = addMesh(
           withBoundingSphere(
             instancedGeometry(propGeometries.chim, placements, sizes, chimneyCount, 1),
             originX + 250,
@@ -395,15 +395,15 @@ export function addTile(payload) {
           },
         )),
       );
-      tile.ch.userData.sh = 1;
-      tile.ch.userData.rl = 800;
+      tile.chimneys.userData.lastShadowCascade = 1;
+      tile.chimneys.userData.reflectionDistance = 800;
     }
   }
-  for (const usedArray of [payload.trees, payload.ch, payload.top_]) {
+  for (const usedArray of [payload.trees, payload.chimneys, payload.dormersAndAntennas]) {
     releaseBuffer(usedArray.buffer);
   }
   for (let meshIndex = firstMeshIndex; meshIndex < meshes.length; meshIndex++) {
-    meshes[meshIndex].userData.rl ||= 5000;
+    meshes[meshIndex].userData.reflectionDistance ||= 5000;
   }
   finishTile(tile, firstMeshIndex);
   tiles.set(tileIndex, tile);

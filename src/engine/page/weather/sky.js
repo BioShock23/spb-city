@@ -48,25 +48,25 @@ export const cloudParamsByTimeOfDay = {
 /** пасмурный мокрый вариант пресета неба */
 const makeRainySky = (preset, brightness = 1) => {
   const night = preset.night;
-  const level = (night > 0.9 ? 0.035 : night > 0.2 ? 0.3 : preset.el < 20 ? 0.36 : 0.5) * brightness;
+  const level = (night > 0.9 ? 0.035 : night > 0.2 ? 0.3 : preset.elevationDegrees < 20 ? 0.36 : 0.5) * brightness;
   return {
     ...preset,
     wet: 1,
     sun: scaleColor(preset.sun, night > 0.9 ? 0.2 : 0.07),
-    zen: mixColor(preset.zen, [0.72 * level, 0.8 * level, 0.92 * level], 0.9),
-    hor: mixColor(preset.hor, [0.98 * level, 1.02 * level, 1.08 * level], night > 0.9 ? 0.5 : 0.9),
+    zenith: mixColor(preset.zenith, [0.72 * level, 0.8 * level, 0.92 * level], 0.9),
+    horizon: mixColor(preset.horizon, [0.98 * level, 1.02 * level, 1.08 * level], night > 0.9 ? 0.5 : 0.9),
     glow: scaleColor(preset.glow, 0.12),
     top: night > 0.9 ? preset.top : mixColor(preset.top, [0.98 * level, 1.06 * level, 1.2 * level], 0.8),
-    bot: night > 0.9 ? preset.bot : mixColor(preset.bot, [0.5 * level, 0.5 * level, 0.5 * level], 0.6),
+    bottom: night > 0.9 ? preset.bottom : mixColor(preset.bottom, [0.5 * level, 0.5 * level, 0.5 * level], 0.6),
     fog: night > 0.9 ? 0.0004 : 0.0005,
     exp: preset.exp * (night > 0.9 ? 1.05 : 1.12),
     lit: Math.max(preset.lit, 0.3),
-    night: Math.max(night, preset.el < 20 ? 0.45 : 0.22),
+    night: Math.max(night, preset.elevationDegrees < 20 ? 0.45 : 0.22),
     scat: 0,
     mist: preset.mist * 0.3 + 0.0004,
     key: preset.key * 0.85,
-    ghi: [1, 1, 1],
-    gsh: [0.95, 1, 1.07],
+    highlightTint: [1, 1, 1],
+    shadowTint: [0.95, 1, 1.07],
   };
 };
 
@@ -76,14 +76,14 @@ const luminance = (color) => color[0] * 0.3 + color[1] * 0.59 + color[2] * 0.11;
 export const weatherSkyModifiers = {
   clear: (preset) => preset,
   cloud: (preset) => {
-    const gray = luminance(preset.hor);
+    const gray = luminance(preset.horizon);
     return {
       ...preset,
       sun: scaleColor(preset.sun, 0.5),
       glow: scaleColor(preset.glow, 0.2),
       scat: preset.scat * 0.3,
-      hor: mixColor(preset.hor, [gray * 0.92, gray * 0.98, gray * 1.06], 0.45),
-      zen: mixColor(preset.zen, [gray * 0.42, gray * 0.5, gray * 0.64], 0.35),
+      horizon: mixColor(preset.horizon, [gray * 0.92, gray * 0.98, gray * 1.06], 0.45),
+      zenith: mixColor(preset.zenith, [gray * 0.42, gray * 0.5, gray * 0.64], 0.35),
       fog: preset.fog * 1.5,
     };
   },
@@ -92,7 +92,7 @@ export const weatherSkyModifiers = {
     const rainy = makeRainySky(preset, preset.night > 0.9 ? 0.8 : 0.46);
     return {
       ...rainy,
-      hor: rainy.hor.map((channel, i) => channel * [0.86, 1.02, 1.04][i]),
+      horizon: rainy.horizon.map((channel, i) => channel * [0.86, 1.02, 1.04][i]),
       night: Math.max(rainy.night, 0.55),
       lit: Math.max(rainy.lit, 0.42),
       fog: rainy.fog * 1.1,
@@ -101,19 +101,19 @@ export const weatherSkyModifiers = {
   },
   fog: (preset) => {
     const isNight = preset.night > 0.9;
-    const gray = luminance(preset.hor);
-    const fogColor = mixColor(scaleColor([1, 1.02, 1.05], gray), preset.hor, 0.6);
+    const gray = luminance(preset.horizon);
+    const fogColor = mixColor(scaleColor([1, 1.02, 1.05], gray), preset.horizon, 0.6);
     return {
       ...preset,
       sun: scaleColor(preset.sun, isNight ? 0.6 : 0.5),
       glow: scaleColor(preset.glow, 0.8),
-      zen: mixColor(preset.zen, scaleColor(fogColor, 0.6), 0.3),
-      hor: scaleColor(fogColor, isNight ? 1.25 : 0.95),
+      zenith: mixColor(preset.zenith, scaleColor(fogColor, 0.6), 0.3),
+      horizon: scaleColor(fogColor, isNight ? 1.25 : 0.95),
       top: mixColor(preset.top, scaleColor(fogColor, 1.05), 0.45),
-      bot: mixColor(preset.bot, scaleColor(fogColor, 0.6), 0.5),
+      bottom: mixColor(preset.bottom, scaleColor(fogColor, 0.6), 0.5),
       fog: isNight ? 0.0004 : 0.00042,
       mist: isNight ? 0.024 : 0.042,
-      mh: 14,
+      mistHeight: 14,
       scat: Math.max(preset.scat, isNight ? 0 : 0.05),
       wet: 0.1,
       lit: Math.max(preset.lit, 0.3),
@@ -122,21 +122,21 @@ export const weatherSkyModifiers = {
   },
   snow: (preset) => {
     const isNight = preset.night > 0.9;
-    const gray = isNight ? luminance(preset.hor) * 1.35 : luminance(preset.hor) * 1.08;
+    const gray = isNight ? luminance(preset.horizon) * 1.35 : luminance(preset.horizon) * 1.08;
     const snowColor = scaleColor([0.98, 1, 1.05], gray);
     return {
       ...preset,
       sun: scaleColor(preset.sun, isNight ? 0.3 : 0.1),
       glow: scaleColor(preset.glow, 0.2),
-      zen: mixColor(preset.zen, scaleColor(snowColor, 0.85), 0.85),
-      hor: snowColor,
+      zenith: mixColor(preset.zenith, scaleColor(snowColor, 0.85), 0.85),
+      horizon: snowColor,
       top: mixColor(preset.top, scaleColor(snowColor, 1.1), isNight ? 0.3 : 0.6),
-      bot: mixColor(preset.bot, scaleColor(snowColor, 0.7), 0.4),
+      bottom: mixColor(preset.bottom, scaleColor(snowColor, 0.7), 0.4),
       fog: isNight ? 0.002 : 0.0021,
       mist: 0.0009,
-      mh: 30,
+      mistHeight: 30,
       exp: preset.exp * (isNight ? 1 : 1.3),
-      ghi: isNight ? preset.ghi : [1, 1, 1.03],
+      highlightTint: isNight ? preset.highlightTint : [1, 1, 1.03],
       key: preset.key * (isNight ? 1 : 1.35),
       lit: Math.max(preset.lit, 0.35),
       night: Math.max(preset.night, 0.2),
@@ -145,8 +145,8 @@ export const weatherSkyModifiers = {
   aurora: (preset) => ({
     ...preset,
     sun: scaleColor(preset.sun, 0.4),
-    zen: mixColor(preset.zen, [0.004, 0.012, 0.022], 0.7),
-    hor: mixColor(preset.hor, [0.018, 0.05, 0.05], 0.6),
+    zenith: mixColor(preset.zenith, [0.004, 0.012, 0.022], 0.7),
+    horizon: mixColor(preset.horizon, [0.018, 0.05, 0.05], 0.6),
     top: preset.top.map((channel, i) => channel * 0.8 + [0, 0.03, 0.018][i]),
     fog: preset.fog * 0.6,
   }),

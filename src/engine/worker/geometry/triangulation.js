@@ -118,7 +118,7 @@ function earcutLinked(ear, triangles, minX, minY, invSize) {
     const nextNode = ear.next;
     const turn = cornerArea(prevNode, ear, nextNode);
     if (turn < 0 && (isConvex || (invSize ? isEarHashed(ear, minX, minY, invSize) : isEar(ear)))) {
-      triangles.push(prevNode.i, ear.i, nextNode.i);
+      triangles.push(prevNode.pointIndex, ear.pointIndex, nextNode.pointIndex);
       areaSum -= turn;
       removeNode(ear);
       ear = nextNode;
@@ -249,7 +249,7 @@ function cureLocalIntersections(start, triangles) {
     const a = node.prev;
     const b = node.next.next;
     if (segmentsIntersect(a, node, node.next, b, false) && locallyInside(a, b) && locallyInside(b, a)) {
-      triangles.push(a.i, node.i, b.i);
+      triangles.push(a.pointIndex, node.pointIndex, b.pointIndex);
       linkedPointCount += Math.abs(cornerArea(a, node, b));
       removeNode(node);
       removeNode(node.next);
@@ -266,7 +266,7 @@ function splitEarcut(start) {
   do {
     let b = a.next.next;
     for (; b !== a.prev;) {
-      if (a.i !== b.i && isValidDiagonal(a, b)) {
+      if (a.pointIndex !== b.pointIndex && isValidDiagonal(a, b)) {
         let c = splitRing(a, b);
         a = filterPoints(a, a.next);
         c = filterPoints(c, c.next);
@@ -596,7 +596,7 @@ function pointInTriangle(ax, ay, bx, by, cx, cy, x, y) {
 function isValidDiagonal(a, b) {
   const isZeroLength = samePoint(a, b) && cornerArea(a.prev, a, a.next) > 0 && cornerArea(b.prev, b, b.next) > 0;
   return (
-    a.next.i !== b.i &&
+    a.next.pointIndex !== b.pointIndex &&
     (isZeroLength ||
       (locallyInside(a, b) && locallyInside(b, a) && (cornerArea(a.prev, a, b.prev) !== 0 || cornerArea(a, b.prev, b) !== 0))) &&
     !intersectsRing(a, b) &&
@@ -650,7 +650,13 @@ function intersectsRing(a, b) {
       node = nextNode;
       continue;
     }
-    if (node.i !== a.i && nextNode.i !== a.i && node.i !== b.i && nextNode.i !== b.i && segmentsIntersect(node, nextNode, a, b)) {
+    if (
+      node.pointIndex !== a.pointIndex &&
+      nextNode.pointIndex !== a.pointIndex &&
+      node.pointIndex !== b.pointIndex &&
+      nextNode.pointIndex !== b.pointIndex &&
+      segmentsIntersect(node, nextNode, a, b)
+    ) {
       return true;
     }
     node = nextNode;
@@ -680,8 +686,8 @@ function isMiddleInside(a, b) {
 }
 
 function splitRing(a, b) {
-  const a2 = createNode(a.i, a.x, a.y);
-  const b2 = createNode(b.i, b.x, b.y);
+  const a2 = createNode(a.pointIndex, a.x, a.y);
+  const b2 = createNode(b.pointIndex, b.x, b.y);
   const aNext = a.next;
   const bPrev = b.prev;
   a.next = b;
@@ -725,7 +731,7 @@ function removeNode(node) {
 
 function createNode(index, x, y) {
   return {
-    i: index,
+    pointIndex: index,
     x,
     y,
     prev: null,

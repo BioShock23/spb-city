@@ -40,41 +40,46 @@ const busyStreetBoost = {
 const busynessAt = (city, x, y) => {
   const mix = usageAround(city, x, y);
   return (
-    Math.max(0.035, Math.min(1, mix.pop / 1.5)) * (0.62 + 0.38 * Math.min(1, mix.ctr * 1.25)) * (1 - 0.86 * Math.min(1, mix.ind * 1.5))
+    Math.max(0.035, Math.min(1, mix.pop / 1.5)) *
+    (0.62 + 0.38 * Math.min(1, mix.center * 1.25)) *
+    (1 - 0.86 * Math.min(1, mix.industrial * 1.5))
   );
 };
 
 const roadActivity = (city, road) => {
-  if (road.lf) {
-    return road.lf;
+  if (road.activity) {
+    return road.activity;
   }
   const [x, y] = roadMidPoint(road);
-  const streetName = road.nm ? city.names[road.nm - 1] : '';
-  return (road.lf = {
-    k: busynessAt(city, x, y),
+  const streetName = road.nameIndex ? city.names[road.nameIndex - 1] : '';
+  return (road.activity = {
+    busyness: busynessAt(city, x, y),
     b: busyStreetBoost[streetName] || 1,
-    q: /набережная/i.test(streetName) ? 0.42 : 1,
-    ind: usageAround(city, x, y).ind,
+    embankmentFactor: /набережная/i.test(streetName) ? 0.42 : 1,
+    industrial: usageAround(city, x, y).industrial,
   });
 };
 
 export const carWeight = (city, road) => {
   const activity = roadActivity(city, road);
   return (
-    ((lanesPerDirection(road) * (road.ow ? 1 : 2)) / METERS_PER_CAR[road.c]) *
-    (0.55 + 0.45 * Math.min(1, activity.k * 1.3)) *
-    (1 - 0.5 * Math.min(1, activity.ind * 1.4))
+    ((lanesPerDirection(road) * (road.isOneWay ? 1 : 2)) / METERS_PER_CAR[road.roadClass]) *
+    (0.55 + 0.45 * Math.min(1, activity.busyness * 1.3)) *
+    (1 - 0.5 * Math.min(1, activity.industrial * 1.4))
   );
 };
 
 export const walkerWeight = (city, road) => {
-  if (road.c < 1 || road.c > 4) {
+  if (road.roadClass < 1 || road.roadClass > 4) {
     return 0;
   }
   const activity = roadActivity(city, road);
-  return road.c == 4
-    ? (2 / METERS_PER_WALKER[4]) * Math.max(0.2, Math.min(0.34, activity.k))
-    : (2 / METERS_PER_WALKER[road.c]) * Math.max(activity.k, activity.ind < 0.35 ? 0.3 : 0) * activity.b * activity.q;
+  return road.roadClass == 4
+    ? (2 / METERS_PER_WALKER[4]) * Math.max(0.2, Math.min(0.34, activity.busyness))
+    : (2 / METERS_PER_WALKER[road.roadClass]) *
+        Math.max(activity.busyness, activity.industrial < 0.35 ? 0.3 : 0) *
+        activity.b *
+        activity.embankmentFactor;
 };
 
 /** порциями строит таблицу случайных мест появления */
@@ -90,7 +95,7 @@ function* buildSpawnSampler(roads, x, y, radius, weightOf, nearRadius, buffers) 
     if (!weight) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length - 2; i += 2) {
       const dx = points[i + 2] - points[i];
       const dy = points[i + 3] - points[i + 1];
@@ -100,7 +105,7 @@ function* buildSpawnSampler(roads, x, y, radius, weightOf, nearRadius, buffers) 
         const t = (k + 0.5) / pieces;
         const px = points[i] + dx * t;
         const py = points[i + 1] + dy * t;
-        if (!((px - x) ** 2 + (py - y) ** 2 > (road.c == 4 ? 18000 : radius * radius))) {
+        if (!((px - x) ** 2 + (py - y) ** 2 > (road.roadClass == 4 ? 18000 : radius * radius))) {
           total +=
             (segmentLength / pieces) * weight * (nearRadius ? ((px - x) ** 2 + (py - y) ** 2 < nearRadius * nearRadius ? 1.7 : 0.42) : 1);
           if (offset + 8 > table.length) {
@@ -124,8 +129,8 @@ function* buildSpawnSampler(roads, x, y, radius, weightOf, nearRadius, buffers) 
   }
   return {
     total,
-    n: segmentRoads.length,
-    B: buffers,
+    segmentCount: segmentRoads.length,
+    buffers,
     pick() {
       const target = Math.random() * total;
       let low = 0;
@@ -166,7 +171,15 @@ export function createSpawnSampler(radius, weightOf, nearRadius) {
   const updateSampler = (dt, roads, x, y, budgetMs = 2) => {
     if (!job && ((timer -= dt) < 0 || !current)) {
       timer = 1;
-      job = buildSpawnSampler(roads, x, y, radius, weightOf, nearRadius, current && current.B === buffers[0] ? buffers[1] : buffers[0]);
+      job = buildSpawnSampler(
+        roads,
+        x,
+        y,
+        radius,
+        weightOf,
+        nearRadius,
+        current && current.buffers === buffers[0] ? buffers[1] : buffers[0],
+      );
     }
     for (const startTime = performance.now(); job && performance.now() - startTime < budgetMs;) {
       const step = job.next();

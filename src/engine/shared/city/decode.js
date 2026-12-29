@@ -24,18 +24,18 @@ function cutPassagesThroughBuildings(buildings) {
   const partRings = [];
   const partSettings = [];
   for (const [buildingId, x, y, normalX, normalY, fromOffset, toOffset, clearance, facadeHeight] of buildingPassages) {
-    const tileIndex = buildings.t0.findIndex(
-      (start, index) => start >= 0 && buildingId >= start && buildingId < start + buildings.tn[index],
+    const tileIndex = buildings.firstInTile.findIndex(
+      (start, index) => start >= 0 && buildingId >= start && buildingId < start + buildings.countInTile[index],
     );
-    const tileStart = buildings.t0[tileIndex];
-    const tileCount = buildings.tn[tileIndex];
-    const newTileStart = buildings.n + sourceIds.length;
+    const tileStart = buildings.firstInTile[tileIndex];
+    const tileCount = buildings.countInTile[tileIndex];
+    const newTileStart = buildings.count + sourceIds.length;
     for (let building = tileStart; building < tileStart + tileCount; building++) {
       const rings = [];
-      for (let ringIndex = buildings.r0[building]; ringIndex < buildings.r0[building + 1]; ringIndex++) {
+      for (let ringIndex = buildings.firstRing[building]; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
         const ring = [];
         for (let i = buildings.ring[ringIndex]; i < buildings.ring[ringIndex + 1]; i++) {
-          ring.push(buildings.px[i], buildings.py[i]);
+          ring.push(buildings.pointX[i], buildings.pointY[i]);
         }
         rings.push(ring);
       }
@@ -56,10 +56,10 @@ function cutPassagesThroughBuildings(buildings) {
         addPart([clipPolygonByLine(rings[0], x, y, normalX, normalY, toOffset, 1)], [0, height]);
       }
     }
-    buildings.t0[tileIndex] = newTileStart;
-    buildings.tn[tileIndex] = tileCount + 2;
+    buildings.firstInTile[tileIndex] = newTileStart;
+    buildings.countInTile[tileIndex] = tileCount + 2;
   }
-  const oldCount = buildings.n;
+  const oldCount = buildings.count;
   const newCount = oldCount + sourceIds.length;
   const appendColumn = (field, extra) => {
     const column = buildings[field];
@@ -68,37 +68,51 @@ function cutPassagesThroughBuildings(buildings) {
     grown.set(extra, column.length);
     buildings[field] = grown;
   };
-  for (const field of ['h', 'mh', 'st', 'bc', 'rc', 'rs', 'rh', 'fl', 'ns', 'street', 'num']) {
+  for (const field of [
+    'heightQuarters',
+    'baseHeightQuarters',
+    'style',
+    'wallColorIndex',
+    'roofColorIndex',
+    'roofShape',
+    'roofHeightQuarters',
+    'flags',
+    'noShops',
+    'street',
+    'houseNumberIndex',
+  ]) {
     appendColumn(
       field,
       sourceIds.map((sourceId) => buildings[field][sourceId]),
     );
   }
-  const seeds = (buildings.sd = new Int32Array(newCount));
+  const seeds = (buildings.seed = new Int32Array(newCount));
   sourceIds.forEach((sourceId, partIndex) => {
     const settings = partSettings[partIndex];
     if (settings) {
-      buildings.mh[oldCount + partIndex] = settings[0];
+      buildings.baseHeightQuarters[oldCount + partIndex] = settings[0];
       if (settings[1]) {
-        buildings.h[oldCount + partIndex] = settings[1];
+        buildings.heightQuarters[oldCount + partIndex] = settings[1];
       }
       if (settings[2]) {
-        buildings.num[oldCount + partIndex] = -1;
+        buildings.houseNumberIndex[oldCount + partIndex] = -1;
       }
-      buildings.rs[oldCount + partIndex] = buildings.rh[oldCount + partIndex] = 0;
-      const firstPoint = buildings.ring[buildings.r0[sourceId]];
+      buildings.roofShape[oldCount + partIndex] = buildings.roofHeightQuarters[oldCount + partIndex] = 0;
+      const firstPoint = buildings.ring[buildings.firstRing[sourceId]];
       seeds[oldCount + partIndex] =
-        (Math.imul(Math.round(buildings.px[firstPoint] * 4), 73856093) ^ Math.imul(Math.round(buildings.py[firstPoint] * 4), 19349663)) | 1;
+        (Math.imul(Math.round(buildings.pointX[firstPoint] * 4), 73856093) ^
+          Math.imul(Math.round(buildings.pointY[firstPoint] * 4), 19349663)) |
+        1;
     }
     for (const sparseMap of [buildings.arch, buildings.name]) {
       if (sparseMap && sparseMap.has(sourceId)) {
         sparseMap.set(oldCount + partIndex, sparseMap.get(sourceId));
       }
     }
-    buildings.num[sourceId] = -1;
-    buildings.h[sourceId] = buildings.mh[sourceId] = 0;
+    buildings.houseNumberIndex[sourceId] = -1;
+    buildings.heightQuarters[sourceId] = buildings.baseHeightQuarters[sourceId] = 0;
   });
-  let pointTotal = buildings.px.length;
+  let pointTotal = buildings.pointX.length;
   const addedRingStarts = [];
   const addedRingEnds = [];
   const addedX = [];
@@ -114,11 +128,11 @@ function cutPassagesThroughBuildings(buildings) {
     }
     addedRingStarts.push(buildings.ring.length + addedRingEnds.length - 1);
   }
-  appendColumn('px', addedX);
-  appendColumn('py', addedY);
+  appendColumn('pointX', addedX);
+  appendColumn('pointY', addedY);
   appendColumn('ring', addedRingEnds);
-  appendColumn('r0', addedRingStarts);
-  buildings.n = newCount;
+  appendColumn('firstRing', addedRingStarts);
+  buildings.count = newCount;
 }
 
 const roofBaseMask = new Uint8Array(4096);
@@ -137,8 +151,8 @@ export function decodeCity(bytes, isPage) {
     const [offset, byteLength, count] = header.s[key];
     let cursor = bodyStart + offset;
     const reader = {
-      n: count,
-      u() {
+      valueCount: count,
+      readUnsigned() {
         let byte = bytes[cursor++];
         if (byte < 128) {
           return byte;
@@ -157,8 +171,8 @@ export function decodeCity(bytes, isPage) {
         } while (byte > 127);
         return result;
       },
-      i() {
-        const encoded = reader.u();
+      readSigned() {
+        const encoded = reader.readUnsigned();
         return encoded & 1 ? -(encoded + 1) / 2 : encoded / 2;
       },
     };
@@ -166,9 +180,9 @@ export function decodeCity(bytes, isPage) {
   };
   const readColumn = (key, ArrayType) => {
     const stream = openStream(key);
-    const column = new ArrayType(stream.n);
-    for (let i = 0; i < stream.n; i++) {
-      column[i] = stream.u();
+    const column = new ArrayType(stream.valueCount);
+    for (let i = 0; i < stream.valueCount; i++) {
+      column[i] = stream.readUnsigned();
     }
     return column;
   };
@@ -178,86 +192,91 @@ export function decodeCity(bytes, isPage) {
 `);
   };
   const city = {
-    H: header,
+    header,
   };
   const buildingCount = header.nb;
   const originStream = openStream('b_xy0');
   const ringSizeStream = openStream('b_n');
   const deltaStream = openStream('b_d');
-  const buildings = (city.B = {
-    n: buildingCount,
-    h: readColumn('b_h', Uint16Array),
-    mh: readColumn('b_mh', Uint16Array),
-    st: readColumn('b_st', Uint8Array),
-    bc: readColumn('b_bc', Uint16Array),
-    rc: readColumn('b_rc', Uint16Array),
-    rs: readColumn('b_rs', Uint8Array),
-    rh: readColumn('b_rh', Uint16Array),
-    fl: readColumn('b_fl', Uint8Array),
+  const buildings = (city.buildings = {
+    count: buildingCount,
+    heightQuarters: readColumn('b_h', Uint16Array),
+    baseHeightQuarters: readColumn('b_mh', Uint16Array),
+    style: readColumn('b_st', Uint8Array),
+    wallColorIndex: readColumn('b_bc', Uint16Array),
+    roofColorIndex: readColumn('b_rc', Uint16Array),
+    roofShape: readColumn('b_rs', Uint8Array),
+    roofHeightQuarters: readColumn('b_rh', Uint16Array),
+    flags: readColumn('b_fl', Uint8Array),
   });
-  const pointCount = originStream.n / 2 + deltaStream.n / 2;
-  buildings.px = new Float32Array(pointCount);
-  buildings.py = new Float32Array(pointCount);
-  buildings.r0 = new Uint32Array(buildingCount + 1);
+  const pointCount = originStream.valueCount / 2 + deltaStream.valueCount / 2;
+  buildings.pointX = new Float32Array(pointCount);
+  buildings.pointY = new Float32Array(pointCount);
+  buildings.firstRing = new Uint32Array(buildingCount + 1);
   const ringEnds = [];
   let pointCursor = 0;
   let curX = 0;
   let curY = 0;
   for (let building = 0; building < buildingCount; building++) {
-    buildings.r0[building] = ringEnds.length;
-    curX += originStream.i();
-    curY += originStream.i();
-    const holeCount = ringSizeStream.u();
+    buildings.firstRing[building] = ringEnds.length;
+    curX += originStream.readSigned();
+    curY += originStream.readSigned();
+    const holeCount = ringSizeStream.readUnsigned();
     for (let ringIndex = 0; ringIndex <= holeCount; ringIndex++) {
-      let remaining = ringSizeStream.u();
+      let remaining = ringSizeStream.readUnsigned();
       let x = curX;
       let y = curY;
       ringEnds.push(pointCursor);
       if (ringIndex == 0) {
-        buildings.px[pointCursor] = curX / 5;
-        buildings.py[pointCursor++] = curY / 5;
+        buildings.pointX[pointCursor] = curX / 5;
+        buildings.pointY[pointCursor++] = curY / 5;
         remaining--;
       }
       for (; remaining--;) {
-        x += deltaStream.i();
-        y += deltaStream.i();
-        buildings.px[pointCursor] = x / 5;
-        buildings.py[pointCursor++] = y / 5;
+        x += deltaStream.readSigned();
+        y += deltaStream.readSigned();
+        buildings.pointX[pointCursor] = x / 5;
+        buildings.pointY[pointCursor++] = y / 5;
       }
     }
   }
   for (let building = 0; building < buildingCount; building++) {
-    if (!buildings.st[building] && !(buildings.fl[building] & 1) && [52, 59, 67, 75, 83, 91, 98, 114].includes(buildings.h[building])) {
-      buildings.h[building] += (hash01(building, 9) * 6) | 0;
+    if (
+      !buildings.style[building] &&
+      !(buildings.flags[building] & 1) &&
+      [52, 59, 67, 75, 83, 91, 98, 114].includes(buildings.heightQuarters[building])
+    ) {
+      buildings.heightQuarters[building] += (hash01(building, 9) * 6) | 0;
     }
   }
-  buildings.r0[buildingCount] = ringEnds.length;
+  buildings.firstRing[buildingCount] = ringEnds.length;
   ringEnds.push(pointCursor);
   buildings.ring = Uint32Array.from(ringEnds);
   for (let building = 0; building < buildingCount; building++) {
-    const firstPoint = ringEnds[buildings.r0[building]];
-    const x = buildings.px[firstPoint];
-    const y = buildings.py[firstPoint];
+    const firstPoint = ringEnds[buildings.firstRing[building]];
+    const x = buildings.pointX[firstPoint];
+    const y = buildings.pointY[firstPoint];
     if (
       roofBaseMask[Math.floor(y) & 4095] &&
       roofBaseBuildings.some(
-        (spot) => Math.abs(spot[0] - x) < 0.3 && Math.abs(spot[1] - y) < 0.3 && (spot[2] && (buildings.mh[building] = spot[2]), 1),
+        (spot) =>
+          Math.abs(spot[0] - x) < 0.3 && Math.abs(spot[1] - y) < 0.3 && (spot[2] && (buildings.baseHeightQuarters[building] = spot[2]), 1),
       )
     ) {
-      buildings.h[building] = buildings.mh[building];
+      buildings.heightQuarters[building] = buildings.baseHeightQuarters[building];
     }
   }
-  buildings.ns = new Uint8Array(buildingCount);
+  buildings.noShops = new Uint8Array(buildingCount);
   const forBuildingAt = (x, y, apply) => {
     for (let building = 0; building < buildingCount; building++) {
-      const firstPoint = ringEnds[buildings.r0[building]];
-      if (Math.abs(buildings.px[firstPoint] - x) < 0.3 && Math.abs(buildings.py[firstPoint] - y) < 0.3) {
+      const firstPoint = ringEnds[buildings.firstRing[building]];
+      if (Math.abs(buildings.pointX[firstPoint] - x) < 0.3 && Math.abs(buildings.pointY[firstPoint] - y) < 0.3) {
         apply(building);
       }
     }
   };
   for (const [x, y] of [...paintedBuildings[0].slice(1), [1860.6, 1045.2], [-226.4, 1591.4]]) {
-    forBuildingAt(x, y, (building) => (buildings.ns[building] = 1));
+    forBuildingAt(x, y, (building) => (buildings.noShops[building] = 1));
   }
   for (const [x, y, style] of [
     [1860.6, 1045.2, 4],
@@ -270,16 +289,16 @@ export function decodeCity(bytes, isPage) {
     [-71.8, 1559.4, 11],
     [-2666.6, 4558.8, 6],
   ]) {
-    forBuildingAt(x, y, (building) => (buildings.st[building] = style));
+    forBuildingAt(x, y, (building) => (buildings.style[building] = style));
   }
-  city.pal = header.pal.slice();
+  city.palette = header.pal.slice();
   for (const [color, ...spots] of paintedBuildings) {
-    city.pal.push(color);
+    city.palette.push(color);
     for (const [x, y] of spots) {
       for (let building = 0; building < buildingCount; building++) {
-        const firstPoint = ringEnds[buildings.r0[building]];
-        if (Math.abs(buildings.px[firstPoint] - x) < 0.3 && Math.abs(buildings.py[firstPoint] - y) < 0.3) {
-          buildings.bc[building] = city.pal.length;
+        const firstPoint = ringEnds[buildings.firstRing[building]];
+        if (Math.abs(buildings.pointX[firstPoint] - x) < 0.3 && Math.abs(buildings.pointY[firstPoint] - y) < 0.3) {
+          buildings.wallColorIndex[building] = city.palette.length;
         }
       }
     }
@@ -293,60 +312,60 @@ export function decodeCity(bytes, isPage) {
       xMask[Math.round(override[0] * 5) & 4095] = 1;
     }
     for (let building = 0; building < buildingCount; building++) {
-      const firstPoint = ringEnds[buildings.r0[building]];
-      const x = buildings.px[firstPoint];
+      const firstPoint = ringEnds[buildings.firstRing[building]];
+      const x = buildings.pointX[firstPoint];
       if (!xMask[Math.round(x * 5) & 4095]) {
         continue;
       }
-      const override = overrides.get(spotKey(x, buildings.py[firstPoint]));
+      const override = overrides.get(spotKey(x, buildings.pointY[firstPoint]));
       if (!override) {
         continue;
       }
       const [, , wallColor, heightFix, style, roofColor, isFlatRoof, hasNoRoofDetails] = override;
       const paletteIndex = (color) => {
-        const found = city.pal.findIndex((entry) => entry[0] == color[0] && entry[1] == color[1] && entry[2] == color[2]);
-        return found < 0 ? city.pal.push(color) : found + 1;
+        const found = city.palette.findIndex((entry) => entry[0] == color[0] && entry[1] == color[1] && entry[2] == color[2]);
+        return found < 0 ? city.palette.push(color) : found + 1;
       };
       if (wallColor) {
-        buildings.bc[building] = paletteIndex(wallColor);
+        buildings.wallColorIndex[building] = paletteIndex(wallColor);
       }
       if (roofColor) {
-        buildings.rc[building] = paletteIndex(roofColor);
+        buildings.roofColorIndex[building] = paletteIndex(roofColor);
       }
       if (heightFix) {
-        buildings.h[building] = heightFix < 0 ? buildings.mh[building] : heightFix * 4;
+        buildings.heightQuarters[building] = heightFix < 0 ? buildings.baseHeightQuarters[building] : heightFix * 4;
       }
       if (style >= 0) {
-        buildings.st[building] = style;
+        buildings.style[building] = style;
       }
       if (style == 6) {
-        buildings.ns[building] = 1;
+        buildings.noShops[building] = 1;
       }
       if (hasNoRoofDetails) {
-        buildings.fl[building] |= buildings.ns[building] = 1;
+        buildings.flags[building] |= buildings.noShops[building] = 1;
       }
       if (isFlatRoof) {
-        buildings.rs[building] = buildings.rh[building] = 0;
+        buildings.roofShape[building] = buildings.roofHeightQuarters[building] = 0;
       }
     }
   }
   const tileStream = openStream('b_tile');
-  buildings.t0 = new Int32Array(TILE_COLUMNS * TILE_ROWS).fill(-1);
-  buildings.tn = new Uint32Array(TILE_COLUMNS * TILE_ROWS);
-  for (let i = 0, tileId = 0, tileStart = 0; i < tileStream.n; i += 2) {
-    tileId += tileStream.u();
-    const tileCount = tileStream.u();
-    buildings.t0[tileId] = tileStart;
-    buildings.tn[tileId] = tileCount;
+  buildings.firstInTile = new Int32Array(TILE_COLUMNS * TILE_ROWS).fill(-1);
+  buildings.countInTile = new Uint32Array(TILE_COLUMNS * TILE_ROWS);
+  for (let i = 0, tileId = 0, tileStart = 0; i < tileStream.valueCount; i += 2) {
+    tileId += tileStream.readUnsigned();
+    const tileCount = tileStream.readUnsigned();
+    buildings.firstInTile[tileId] = tileStart;
+    buildings.countInTile[tileId] = tileCount;
     tileStart += tileCount;
   }
   const archStream = openStream('b_arch');
   buildings.arch = new Map();
   for (let i = 0, buildingId = 0; i < header.narch; i++) {
-    buildingId += archStream.u();
-    const edgeIndex = archStream.u();
-    const offset = archStream.u();
-    const archKind = archStream.u();
+    buildingId += archStream.readUnsigned();
+    const edgeIndex = archStream.readUnsigned();
+    const offset = archStream.readUnsigned();
+    const archKind = archStream.readUnsigned();
     let arches = buildings.arch.get(buildingId);
     if (!arches) {
       buildings.arch.set(buildingId, (arches = []));
@@ -356,58 +375,58 @@ export function decodeCity(bytes, isPage) {
   mergeCornerArches(buildings);
   splitEdgesBetweenArches(buildings);
   const passageStream = openStream('b_pas');
-  city.pas = [];
+  city.passages = [];
   for (let i = 0, x = 0, y = 0; i < header.npas; i++) {
-    const isNarrow = passageStream.u();
-    const size = passageStream.u();
+    const isNarrow = passageStream.readUnsigned();
+    const size = passageStream.readUnsigned();
     const points = [];
     for (let k = 0; k < size; k++) {
-      x += passageStream.i();
-      y += passageStream.i();
+      x += passageStream.readSigned();
+      y += passageStream.readSigned();
       points.push(x / 5, y / 5);
     }
-    city.pas.push({
+    city.passages.push({
       w: isNarrow ? 2.4 : 3.6,
-      p: points,
+      path: points,
     });
   }
   indexArches(city);
   const roadStream = openStream('g_rd');
   const roadPointStream = openStream('g_rp');
   const roadHeightStream = openStream('g_rz');
-  city.R = [];
+  city.roads = [];
   curX = curY = 0;
   for (let roadId = 0; roadId < header.roads; roadId++) {
-    const flags = roadStream.u();
-    const width = roadStream.u() / 2;
-    const lanes = roadStream.u();
-    const nameId = roadStream.u();
-    const size = roadStream.u();
-    const hasHeights = roadStream.u();
+    const flags = roadStream.readUnsigned();
+    const width = roadStream.readUnsigned() / 2;
+    const lanes = roadStream.readUnsigned();
+    const nameId = roadStream.readUnsigned();
+    const size = roadStream.readUnsigned();
+    const hasHeights = roadStream.readUnsigned();
     const points = new Float32Array(size * 2);
     const heights = hasHeights ? new Float32Array(size) : null;
     for (let k = 0; k < size; k++) {
-      curX += roadPointStream.i();
-      curY += roadPointStream.i();
+      curX += roadPointStream.readSigned();
+      curY += roadPointStream.readSigned();
       points[k * 2] = curX / 4;
       points[k * 2 + 1] = curY / 4;
       if (hasHeights) {
-        heights[k] = roadHeightStream.u() / 5;
+        heights[k] = roadHeightStream.readUnsigned() / 5;
       }
     }
-    city.R.push({
-      c: flags & 7,
-      br: !!(flags & 8) || roadId == 16669 || roadId == 16677,
-      ow: !!(flags & 16),
-      wat: !!(flags & 32),
+    city.roads.push({
+      roadClass: flags & 7,
+      isBridge: !!(flags & 8) || roadId == 16669 || roadId == 16677,
+      isOneWay: !!(flags & 16),
+      isOverWater: !!(flags & 32),
       w: width,
-      L: lanes,
-      nm: nameId,
-      p: points,
+      laneCount: lanes,
+      nameIndex: nameId,
+      points,
       z: heights,
-      i: roadId,
-      ed: undefined,
-      rm: undefined,
+      index: roadId,
+      edges: undefined,
+      sidewalkOffsets: undefined,
     });
   }
   const readPolylines = (key, count, scale) => {
@@ -416,11 +435,11 @@ export function decodeCity(bytes, isPage) {
     let x = 0;
     let y = 0;
     for (let i = 0; i < count; i++) {
-      const size = stream.u();
+      const size = stream.readUnsigned();
       const points = new Float32Array(size * 2);
       for (let k = 0; k < size; k++) {
-        x += stream.i();
-        y += stream.i();
+        x += stream.readSigned();
+        y += stream.readSigned();
         points[k * 2] = x / scale;
         points[k * 2 + 1] = y / scale;
       }
@@ -432,117 +451,117 @@ export function decodeCity(bytes, isPage) {
   city.rail = readPolylines('g_rl', header.rail, 4);
   const waterStream = openStream('g_wt');
   const waterPointStream = openStream('g_wp');
-  city.W = new Map();
+  city.waterByTile = new Map();
   curX = curY = 0;
   for (let i = 0, tileId = 0; i < header.wt; i++) {
-    tileId += waterStream.u();
-    let ringCount = waterStream.u();
+    tileId += waterStream.readUnsigned();
+    let ringCount = waterStream.readUnsigned();
     const polygons = [];
     for (; ringCount--;) {
-      const packed = waterStream.u();
+      const packed = waterStream.readUnsigned();
       const size = packed >> 1;
       const points = new Float32Array(size * 2);
       const edges = new Uint8Array(size);
       for (let k = 0; k < size; k++) {
-        curX += waterPointStream.i();
-        curY += waterPointStream.i();
+        curX += waterPointStream.readSigned();
+        curY += waterPointStream.readSigned();
         points[k * 2] = curX / 4;
         points[k * 2 + 1] = curY / 4;
-        edges[k] = waterStream.u();
+        edges[k] = waterStream.readUnsigned();
       }
       if (!removedWaterRings.has(points[0] + ',' + points[1])) {
         polygons.push({
           hole: packed & 1,
-          p: points,
-          e: edges,
+          outline: points,
+          bankKinds: edges,
         });
       }
     }
-    city.W.set(tileId, polygons);
+    city.waterByTile.set(tileId, polygons);
   }
   fixRoadsAndWater(city);
   const waterLineStream = openStream('g_wl');
-  city.WL = [];
+  city.waterLines = [];
   curX = curY = 0;
   for (let i = 0; i < header.wl; i++) {
-    const nameId = waterLineStream.u();
-    const size = waterLineStream.u();
+    const nameId = waterLineStream.readUnsigned();
+    const size = waterLineStream.readUnsigned();
     const points = [];
     for (let k = 0; k < size; k++) {
-      curX += waterLineStream.i();
-      curY += waterLineStream.i();
+      curX += waterLineStream.readSigned();
+      curY += waterLineStream.readSigned();
       points.push(curX * 4, curY * 4);
     }
-    city.WL.push({
-      nm: nameId,
-      p: points,
+    city.waterLines.push({
+      nameIndex: nameId,
+      points,
     });
   }
   const nodeStream = openStream('g_nd');
-  city.N = [];
+  city.streetNodes = [];
   curX = curY = 0;
   for (let i = 0; i < header.nd; i++) {
-    const packed = nodeStream.u();
-    curX += nodeStream.i();
-    curY += nodeStream.i();
+    const packed = nodeStream.readUnsigned();
+    curX += nodeStream.readSigned();
+    curY += nodeStream.readSigned();
     if (!((packed & 7) > 4 && isClearedSpot(curX / 2, curY / 2))) {
-      city.N.push([packed & 7, curX / 2, curY / 2, packed >> 3]);
+      city.streetNodes.push([packed & 7, curX / 2, curY / 2, packed >> 3]);
     }
   }
   if (isPage) {
     const poiStream = openStream('poi');
     const poiNames = readLines('pnames');
-    city.S = [];
+    city.pointsOfInterest = [];
     for (let i = 0, x = 0, y = 0; i < header.npoi; i++) {
-      const nameId = poiStream.u();
-      x += poiStream.i();
-      y += poiStream.i();
-      city.S.push([x, y, poiNames[nameId]]);
+      const nameId = poiStream.readUnsigned();
+      x += poiStream.readSigned();
+      y += poiStream.readSigned();
+      city.pointsOfInterest.push([x, y, poiNames[nameId]]);
     }
     const areaStream = openStream('g_gt');
     const areaPointStream = openStream('g_gp');
-    const areaPoints = new Float32Array(areaPointStream.n);
+    const areaPoints = new Float32Array(areaPointStream.valueCount);
     const AreaPolygon = makeAreaPolygonClass(areaPoints);
-    city.G = new Map();
+    city.greensByTile = new Map();
     curX = curY = 0;
     let cursor = 0;
     for (let i = 0, tileId = 0; i < header.gt; i++) {
-      tileId += areaStream.u();
-      let ringCount = areaStream.u();
+      tileId += areaStream.readUnsigned();
+      let ringCount = areaStream.readUnsigned();
       const polygons = [];
       for (; ringCount--;) {
-        const packed = areaStream.u();
+        const packed = areaStream.readUnsigned();
         const size = packed >> 4;
         const from = cursor;
         for (let k = 0; k < size; k++) {
-          curX += areaPointStream.i();
-          curY += areaPointStream.i();
+          curX += areaPointStream.readSigned();
+          curY += areaPointStream.readSigned();
           areaPoints[cursor++] = curX / 2;
           areaPoints[cursor++] = curY / 2;
         }
         polygons.push(new AreaPolygon(packed & 7, packed & 8, from, cursor));
       }
-      city.G.set(tileId, polygons);
+      city.greensByTile.set(tileId, polygons);
     }
     const pathStream = openStream('g_pt');
     const pathPointStream = openStream('g_pp');
-    const pathPoints = new Float32Array(pathPointStream.n);
+    const pathPoints = new Float32Array(pathPointStream.valueCount);
     const pathTypes = new Uint8Array(header.paths);
     const pathStarts = new Uint32Array(header.paths + 1);
-    city.P = {
-      n: header.paths,
-      t: pathTypes,
+    city.paths = {
+      count: header.paths,
+      types: pathTypes,
       a: pathStarts,
-      f: pathPoints,
+      coordinates: pathPoints,
     };
     curX = curY = cursor = 0;
     for (let i = 0; i < header.paths; i++) {
-      const packed = pathStream.u();
+      const packed = pathStream.readUnsigned();
       const size = packed >> 2;
       const from = cursor;
       for (let k = 0; k < size; k++) {
-        curX += pathPointStream.i();
-        curY += pathPointStream.i();
+        curX += pathPointStream.readSigned();
+        curY += pathPointStream.readSigned();
         pathPoints[cursor++] = curX / 2;
         pathPoints[cursor++] = curY / 2;
       }
@@ -554,20 +573,20 @@ export function decodeCity(bytes, isPage) {
     const buildingNameStream = openStream('b_bname');
     buildings.name = new Map();
     for (let i = 0, buildingId = 0; i < header.nbn; i++) {
-      buildingId += buildingNameStream.u();
-      buildings.name.set(buildingId, buildingNameStream.u());
+      buildingId += buildingNameStream.readUnsigned();
+      buildings.name.set(buildingId, buildingNameStream.readUnsigned());
     }
   }
   city.names = readLines('names');
   city.nums = readLines('nums');
   const streetStream = openStream('b_street');
   buildings.street = new Uint16Array(buildingCount);
-  buildings.num = new Int32Array(buildingCount).fill(-1);
+  buildings.houseNumberIndex = new Int32Array(buildingCount).fill(-1);
   for (let building = 0, streetId = 0, addressIndex = 0; building < buildingCount; building++) {
-    streetId += streetStream.i();
+    streetId += streetStream.readSigned();
     buildings.street[building] = streetId;
     if (streetId) {
-      buildings.num[building] = addressIndex++;
+      buildings.houseNumberIndex[building] = addressIndex++;
     }
   }
   for (const [streetName, minX, minY, maxX, maxY, minHeight] of [
@@ -581,15 +600,15 @@ export function decodeCity(bytes, isPage) {
       if (
         streetId &&
         buildings.street[building] == streetId &&
-        buildings.st[building] == 2 &&
-        buildings.h[building] >= minHeight * 4 &&
-        buildings.h[building] < 120
+        buildings.style[building] == 2 &&
+        buildings.heightQuarters[building] >= minHeight * 4 &&
+        buildings.heightQuarters[building] < 120
       ) {
-        const firstPoint = buildings.ring[buildings.r0[building]];
-        const x = buildings.px[firstPoint];
-        const y = buildings.py[firstPoint];
+        const firstPoint = buildings.ring[buildings.firstRing[building]];
+        const x = buildings.pointX[firstPoint];
+        const y = buildings.pointY[firstPoint];
         if (x > minX && x < maxX && y > minY && y < maxY) {
-          buildings.st[building] = 1;
+          buildings.style[building] = 1;
         }
       }
     }
@@ -599,14 +618,14 @@ export function decodeCity(bytes, isPage) {
     [997, [-13333, -14216.4, -13334, -14216.6, , , , , , , , , , , , , -13378.5, -14222.4, -13379.5, -14222.6]],
     [1620, []],
   ]) {
-    const road = city.R[roadId];
-    patchedCoords.forEach((coord, index) => (road.p[index] = coord));
+    const road = city.roads[roadId];
+    patchedCoords.forEach((coord, index) => (road.points[index] = coord));
     road.z.fill(5.7);
   }
   addBridgeRoads(city);
   applyRoadProfiles(city);
-  if (cityEnabled && bytes.length > cityBytes) roadNet.attach(city.R, bytes.subarray(cityBytes));
-  flagShortWideRoads(city.R);
-  if (cityEnabled) smoothRoads(city.R);
+  if (cityEnabled && bytes.length > cityBytes) roadNet.attach(city.roads, bytes.subarray(cityBytes));
+  flagShortWideRoads(city.roads);
+  if (cityEnabled) smoothRoads(city.roads);
   return city;
 }

@@ -29,7 +29,7 @@ export function addTallMasts(mesh) {
         2,
         concreteColor,
         {
-          n: 40,
+          segments: 40,
           flat: 1,
         },
       )
@@ -53,7 +53,7 @@ export function addTallMasts(mesh) {
         17,
         whiteColor,
         {
-          n: 12,
+          segments: 12,
         },
       )
       .round(0, 0, 19.5);

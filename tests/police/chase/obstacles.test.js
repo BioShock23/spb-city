@@ -4,11 +4,11 @@ import { test } from 'node:test';
 import { obstaclesAround } from '../../../src/police/chase/obstacles.js';
 
 const body = { on: 1, x: 0, y: 0 };
-const street = (parts) => ({ cars: [], still: [], TR: [], ...parts });
+const street = (parts) => ({ cars: [], still: [], trams: [], ...parts });
 
 test('ObstaclesAround_TramCar_IsThreeWidePlacesAlongIt', () => {
   // Arrange
-  const game = street({ TR: [{ sec: [[10, 20, 0]] }] });
+  const game = street({ trams: [{ sections: [[10, 20, 0]] }] });
 
   // Act
   const list = obstaclesAround(game, body);

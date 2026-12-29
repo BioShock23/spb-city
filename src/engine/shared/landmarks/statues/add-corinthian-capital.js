@@ -18,8 +18,8 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
     material,
     color,
     {
-      n: isHalf ? 6 : 10,
-      a0: startAngle,
+      segments: isHalf ? 6 : 10,
+      startAngle,
       arc,
     },
   );
@@ -38,7 +38,7 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
       const ringY = baseY + leafHeight * rise;
       const normalY = i > 1 ? 0.7 : 0.12;
       const point = (across, pull) =>
-        builder.v(
+        builder.addVertex(
           x + cosAngle * (reach - pull) - sinAngle * across * widthScale * halfWidth,
           ringY,
           z + sinAngle * (reach - pull) + cosAngle * across * widthScale * halfWidth,
@@ -52,8 +52,8 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
         );
       const row = [point(-1, radius * 0.1), point(0, 0), point(1, radius * 0.1)];
       if (previous) {
-        builder.q(row[0], row[1], previous[1], previous[0]);
-        builder.q(row[1], row[2], previous[2], previous[1]);
+        builder.addQuad(row[0], row[1], previous[1], previous[0]);
+        builder.addQuad(row[1], row[2], previous[2], previous[1]);
       }
       previous = row;
     }
@@ -82,7 +82,7 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
       material,
       color,
       {
-        n: 4,
+        segments: 4,
         sub: 1,
       },
     );
@@ -110,12 +110,12 @@ export function addCorinthianCapital(builder, x, y, z, radius, height, material,
     const normalZ = from[0] - to[0];
     const edgeLength = vectorLength(normalX, normalZ) || 1;
     const vertex = (point, y) =>
-      builder.v(x + point[0], y, z + point[1], normalX / edgeLength, 0, normalZ / edgeLength, material, color, point[0], y);
-    builder.q(vertex(to, slabBottom), vertex(from, slabBottom), vertex(from, slabTop), vertex(to, slabTop));
-    builder.I.push(
-      builder.v(x, slabBottom, z, 0, -1, 0, material, color, 0, 0),
-      builder.v(x + from[0], slabBottom, z + from[1], 0, -1, 0, material, color, from[0], from[1]),
-      builder.v(x + to[0], slabBottom, z + to[1], 0, -1, 0, material, color, to[0], to[1]),
+      builder.addVertex(x + point[0], y, z + point[1], normalX / edgeLength, 0, normalZ / edgeLength, material, color, point[0], y);
+    builder.addQuad(vertex(to, slabBottom), vertex(from, slabBottom), vertex(from, slabTop), vertex(to, slabTop));
+    builder.indices.push(
+      builder.addVertex(x, slabBottom, z, 0, -1, 0, material, color, 0, 0),
+      builder.addVertex(x + from[0], slabBottom, z + from[1], 0, -1, 0, material, color, from[0], from[1]),
+      builder.addVertex(x + to[0], slabBottom, z + to[1], 0, -1, 0, material, color, to[0], to[1]),
     );
   }
   return builder;

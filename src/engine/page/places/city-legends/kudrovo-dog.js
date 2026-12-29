@@ -8,7 +8,7 @@ import { fract } from '../../../shared/math/scalar.js';
 export const kudrovoDogScene = stargazerScene(
   {
     id: 'stars3',
-    t: 'Кудрово: собака ждёт',
+    title: 'Кудрово: собака ждёт',
     x: 10752,
     y: -3318,
     yaw: 205,
@@ -145,8 +145,8 @@ export const kudrovoDogScene = stargazerScene(
             y: 0.62,
             z: 0.17,
             a: turnHead * 75,
-            rx: -turnHead * 18 + lookUp * -22,
-            rz: 8 * Math.sin(elapsed * 0.8),
+            pitch: -turnHead * 18 + lookUp * -22,
+            roll: 8 * Math.sin(elapsed * 0.8),
           }),
         ),
       );
@@ -167,8 +167,8 @@ export const kudrovoDogScene = stargazerScene(
         y: ownerHand.y,
         z: ownerHand.z,
         a: headingDegrees(leashVector.x, leashVector.z),
-        rx: Math.asin(-leashVector.y / leashLength) / RADIANS_PER_DEGREE,
-        s: [1, 1, leashLength],
+        pitch: Math.asin(-leashVector.y / leashLength) / RADIANS_PER_DEGREE,
+        scale: [1, 1, leashLength],
       });
       walkCartGranny(cartGranny, grannyRoute, time, -130, 6.8);
     };

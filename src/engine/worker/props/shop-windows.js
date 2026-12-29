@@ -19,11 +19,8 @@ export const noShopfrontZones = [[769, -484, 9]];
 const channelToLinear = (channel) => channel * channel * (channel * 0.3 + 0.7);
 
 /** расставляет наличники, сандрики и замки по окнам фасада */
-export const addWindowTrim = (
-  addTrim,
-  { L: facadeLength, st: style, y0: baseY, sd: houseSeed, g: grid, col: wallColor, shop: isShop, ok: isFree },
-) => {
-  const { nf: floorCount, fh: floorHeight, bs: firstFloorY, nb: bayCount, bw: bayWidth } = grid;
+export const addWindowTrim = (addTrim, { facadeLength, style, baseY, houseSeed, g: grid, col: wallColor, shop: isShop, ok: isFree }) => {
+  const { floorCount, floorHeight, firstFloorY, bayCount, bayWidth } = grid;
   if (houseSeed <= 0.12 || bayCount < 1) {
     return;
   }
@@ -59,7 +56,7 @@ export const addWindowTrim = (
         if (isShop || bayCount < 5.5 || (bay + Math.floor(houseSeed * 6)) % 6 == 3) {
           continue;
         }
-        addTrim('trS', x, floorY + 1, 2 * (fittedHalf + frameWidth) + 0.1, packedColor);
+        addTrim('windowSill', x, floorY + 1, 2 * (fittedHalf + frameWidth) + 0.1, packedColor);
         continue;
       }
       let windowHeight = floorHeight * heightShare;
@@ -71,16 +68,22 @@ export const addWindowTrim = (
       }
       const topY = floorY + 0.72 + windowHeight;
       const headWidth = 2 * (fittedHalf + frameWidth + 0.17);
-      addTrim('trS', x, floorY + 0.72, 2 * (fittedHalf + frameWidth) + 0.16, packedColor);
+      addTrim('windowSill', x, floorY + 0.72, 2 * (fittedHalf + frameWidth) + 0.16, packedColor);
       if (floor == 1 && floorCount > 2) {
-        addTrim(hasPediment ? 'trP' : styleSeed < 0.45 ? 'trC' : 'trA', x, topY, headWidth, packedColor);
+        addTrim(
+          hasPediment ? 'triangularPediment' : styleSeed < 0.45 ? 'curvedPediment' : 'straightPediment',
+          x,
+          topY,
+          headWidth,
+          packedColor,
+        );
       } else if (floor < floorCount - 1 || floorCount < 4) {
         if (pattern < 1) {
-          addTrim('trA', x, topY - 0.1, headWidth, packedColor);
+          addTrim('straightPediment', x, topY - 0.1, headWidth, packedColor);
         } else if (styleSeed < 0.65) {
-          addTrim('trM', x, topY, 0.95, packedColor);
+          addTrim('mascaron', x, topY, 0.95, packedColor);
         } else {
-          addTrim('trK', x, topY, 0.85, packedColor, 0.75);
+          addTrim('keystone', x, topY, 0.85, packedColor, 0.75);
         }
       }
     }

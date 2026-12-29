@@ -16,7 +16,7 @@ export function addSingerDome(options, mesh) {
       15,
       [150, 140, 134],
       {
-        n: 8,
+        segments: 8,
         flat: 1,
       },
     )
@@ -34,7 +34,7 @@ export function addSingerDome(options, mesh) {
       18,
       [90, 120, 130],
       {
-        n: 16,
+        segments: 16,
       },
     )
     .lathe(
@@ -51,7 +51,7 @@ export function addSingerDome(options, mesh) {
       23,
       [70, 96, 88],
       {
-        n: 12,
+        segments: 12,
       },
     )
     .ball(0, 43.2, 0, 1.4, 1.4, 1.4, 18, [120, 170, 180]);

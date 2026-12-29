@@ -12,7 +12,7 @@ export const createStretchRod = (stage, radius, color, sides = 6) => {
       bone,
     },
     (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -37,8 +37,8 @@ export const createStretchRod = (stage, radius, color, sides = 6) => {
       y: from[1],
       z: from[2],
       a: -Math.atan2(dx, dz) / DEGREE,
-      rx: Math.acos(clampUnit(dy / span, -1, 1)) / DEGREE,
-      s: [1, span, 1],
+      pitch: Math.acos(clampUnit(dy / span, -1, 1)) / DEGREE,
+      scale: [1, span, 1],
     });
   };
 };
@@ -73,7 +73,7 @@ export const addHardHat = (stage, man, color) =>
       hold: 'head',
     },
     (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0.005,
         -0.004,
@@ -101,7 +101,7 @@ export const addTrafficCone = (stage, x, z) =>
     },
     (painter) => {
       painter.box(0, 0, 0, 0.4, 0.04, 0.4, linearColor('#22252a'));
-      painter.cyl(
+      painter.cylinder(
         0,
         0.04,
         0,
@@ -112,7 +112,7 @@ export const addTrafficCone = (stage, x, z) =>
         linearColor('#ff5a13'),
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.29,
         0,
@@ -123,7 +123,7 @@ export const addTrafficCone = (stage, x, z) =>
         linearColor('#f4f4f0'),
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.45,
         0,
@@ -155,22 +155,22 @@ export const twoHandShaftGrip = (rightPoint, leftPoint, options = {}) => {
     options.up || [rightPoint[0] - leftPoint[0], rightPoint[1] - leftPoint[1], rightPoint[2] - leftPoint[2]],
   );
   return {
-    iR: handPoses.grip(
+    rightGrip: handPoses.grip(
       0,
       rightPoint,
       shaftDirection,
-      rejectFromAxis(options.nR || [1, 0, 0], shaftDirection),
-      options.eR || [-0.7, -0.8, -0.4],
+      rejectFromAxis(options.rightPalmNormal || [1, 0, 0], shaftDirection),
+      options.rightElbow || [-0.7, -0.8, -0.4],
       {
         root: 1,
       },
     ),
-    iL: handPoses.grip(
+    leftGrip: handPoses.grip(
       1,
       leftPoint,
       shaftDirection,
-      rejectFromAxis(options.nL || [-1, 0, 0], shaftDirection),
-      options.eL || [0.7, -0.8, -0.4],
+      rejectFromAxis(options.leftPalmNormal || [-1, 0, 0], shaftDirection),
+      options.leftElbow || [0.7, -0.8, -0.4],
       {
         root: 1,
       },

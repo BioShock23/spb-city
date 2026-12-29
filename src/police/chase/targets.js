@@ -23,7 +23,7 @@ export const createTargets = ({ game, state, units, rivals, sees }) => {
 
   const suspect = ({ body }) => {
     if (!state.level || state.unseen >= SEARCH_AFTER) return [];
-    return [{ id: null, away: hypot(game.pl.x - body.x, game.pl.y - body.y) + (game.mode === 'car' ? 0 : ON_FOOT) }];
+    return [{ id: null, away: hypot(game.player.x - body.x, game.player.y - body.y) + (game.mode === 'car' ? 0 : ON_FOOT) }];
   };
 
   const isNoticed = (unit, driver) => {

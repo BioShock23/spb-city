@@ -6,7 +6,7 @@ import {roadStrips} from '../../src/engine/shared/driving/road-strips.js';
 // runout. The profile way goes in the opposite direction to the model.
 function fixture() {
   const plan=roadStrips();
-  const source={i:1,p:[100,0,50,0,0,0],z:[1,6,0],rules:{lines:{}}};
+  const source={i:1,points:[100,0,50,0,0,0],z:[1,6,0],rules:{lines:{}}};
   const peer={i:2,rules:{lines:{}}};
   plan.prepareDeck({a:[0,0],b:[100,0],half:11,runout:7},source);
   return function paint({from,to,y=3,h=0,z=h,kind='solid',road=peer,nearby=true}) {

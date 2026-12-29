@@ -10,7 +10,7 @@ export function createLensDrops({ three, uniforms, pass, settings, qualityLevel,
         : 0;
     materials.dropsAmount.value = lensDrops;
     uniforms.uDrop.value = lerp(uniforms.uDrop.value, lensDrops > 0.02 ? 1 : 0, ease);
-    if (uniforms.uDrop.value > 0.004 && materials.drops.userData.ok.v) {
+    if (uniforms.uDrop.value > 0.004 && materials.drops.userData.ok.isReady) {
       if (!dropsTarget) {
         dropsTarget = new three.WebGLRenderTarget(640, 360, {
           type: three.UnsignedByteType,

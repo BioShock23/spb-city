@@ -29,7 +29,7 @@ let packDrawList;
 export function startDrawPass() {
   sceneChildren = scene.children;
   drawBatcher = createDrawBatcher(renderer, sharedUniforms);
-  batchState = drawBatcher.PK;
+  batchState = drawBatcher.batchStats;
   packDrawList = drawBatcher.pack;
 }
 
@@ -39,7 +39,7 @@ const packedList = [];
 
 /** отбирает и рисует меши прохода: тень d, отражение r, экран m */
 export function drawPass(pass, passCamera, cascadeIndex = 0) {
-  const shadowCasterFilter = pass == 'd' ? streamingShadowCascades.p || mobileShadowCascades.p : 0;
+  const shadowCasterFilter = pass == 'd' ? streamingShadowCascades.casterFilter || mobileShadowCascades.casterFilter : 0;
   if (pass != 'd') {
     const mainPosition = pass == 'r' ? camera.position : passCamera.position;
     const cameraPosition = passCamera.position;
@@ -83,7 +83,7 @@ export function drawPass(pass, passCamera, cascadeIndex = 0) {
         geometry.instanceCount !== 0 &&
         geometry.drawRange.count &&
         (!sceneChild.material.fxc || isCarShaderReady()) &&
-        sceneChild.material.userData.ok.v
+        sceneChild.material.userData.ok.isReady
       ) {
         orderedMeshes.push(sceneChild);
       }
@@ -114,17 +114,17 @@ export const drawMobilePanorama = (pass, passCamera) => {
 
 export const drawPanorama = (pass, passCamera) => {
   for (const landmark of landmarkEntries) {
-    if (!setLandmarkLevel(landmark, Math.max(landmark.l, 2))) {
-      setLandmarkLevel(landmark, landmark.l);
+    if (!setLandmarkLevel(landmark, Math.max(landmark.level, 2))) {
+      setLandmarkLevel(landmark, landmark.level);
     }
   }
   drawPass(pass, passCamera);
   for (const landmark of landmarkEntries) {
-    setLandmarkLevel(landmark, landmark.l);
+    setLandmarkLevel(landmark, landmark.level);
   }
 };
 
 export const farShaderDistances = {
-  v: 260,
+  buildings: 260,
   g: -1,
 };

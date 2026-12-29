@@ -14,7 +14,7 @@ const addWingedOrnament = (builder, x, y, z, scale, color, material = 15) => {
       [-0.12, -0.06, 0.5],
     ]) {
       const vertex = (dx, dy, dz) =>
-        builder.v(x + side * dx * scale, y + dy * scale, z + dz * scale, side * 0.2, 0.3, 1, material, color, dx, dy);
+        builder.addVertex(x + side * dx * scale, y + dy * scale, z + dz * scale, side * 0.2, 0.3, 1, material, color, dx, dy);
       const points = [
         vertex(0.12, y2 + 0.06, 0.1),
         vertex(span * 0.7, y2 + rise + 0.2, 0.14),
@@ -24,9 +24,9 @@ const addWingedOrnament = (builder, x, y, z, scale, color, material = 15) => {
       ];
       for (let i = 1; i < 4; i++) {
         if (side > 0) {
-          builder.I.push(points[0], points[i + 1], points[i]);
+          builder.indices.push(points[0], points[i + 1], points[i]);
         } else {
-          builder.I.push(points[0], points[i], points[i + 1]);
+          builder.indices.push(points[0], points[i], points[i + 1]);
         }
       }
     }
@@ -44,11 +44,11 @@ export function buildPeterAndPaulCathedral(builder) {
     .box(2, 0, 0, 58, 15, 29, 15, yellow)
     .box(2, 15, 0, 59.5, 1, 30.5, 15, white)
     .box(4, 16, 0, 50, 3, 17, 15, yellow)
-    .ped(4, 19, 0, 18, 3.4, 50, 15, yellow, Math.PI / 2)
+    .addPediment(4, 19, 0, 18, 3.4, 50, 15, yellow, Math.PI / 2)
     .box(31, 0, 0, 3, 17, 20, 15, yellow)
-    .ped(31, 17, 0, 20, 5, 3, 15, white, Math.PI / 2);
+    .addPediment(31, 17, 0, 20, 5, 3, 15, white, Math.PI / 2);
   {
-    const roofVertex = (vx, vy, vz, roofSide) => builder.v(vx, vy, vz, 0, 0.95, roofSide * 0.3, 3, roofColor, vz, vx);
+    const roofVertex = (vx, vy, vz, roofSide) => builder.addVertex(vx, vy, vz, 0, 0.95, roofSide * 0.3, 3, roofColor, vz, vx);
     for (const side of [1, -1]) {
       const lowerSlope = [
         roofVertex(-22, 16, side * 15.2, side),
@@ -64,9 +64,9 @@ export function buildPeterAndPaulCathedral(builder) {
       ];
       for (const quad of [lowerSlope, upperSlope]) {
         if (side > 0) {
-          builder.q(...quad);
+          builder.addQuad(...quad);
         } else {
-          builder.q(quad[1], quad[0], quad[3], quad[2]);
+          builder.addQuad(quad[1], quad[0], quad[3], quad[2]);
         }
       }
     }
@@ -80,10 +80,10 @@ export function buildPeterAndPaulCathedral(builder) {
       const x = (i - 3.5) * 6.8;
       addWindow(builder, x, 3.2, 2.5, 8.6, 14.5, {
         r: 1.25,
-        k: white,
+        frameColor: white,
         uv: [4, 9],
-        f: 0.35,
-        n: 10,
+        frameWidth: 0.35,
+        segments: 10,
         sill: 1,
       });
       addWingedOrnament(builder, x, 12.05, 14.75, 0.9, white);
@@ -124,14 +124,14 @@ export function buildPeterAndPaulCathedral(builder) {
     for (const x of [-10.4, 10.4, -6.6, 6.6]) {
       addWindow(builder, x, 3, 1.5, 5, 8, {
         r: 0.75,
-        k: white,
+        frameColor: white,
         uv: [2, 5],
-        n: 10,
+        segments: 10,
         sill: 1,
       });
       addWingedOrnament(builder, x, 8.95, 8 + 0.12, 1, white);
       addWindow(builder, x, 12.4, 1.5, 3.6, 8, {
-        k: white,
+        frameColor: white,
         uv: [2, 4],
         sill: 1,
       });
@@ -193,21 +193,21 @@ export function buildPeterAndPaulCathedral(builder) {
     addWallSlab(builder, 0, 8.3, 9, 0.14, 8, 8 + 2.3, white);
     addPediment(builder, 0, 8.42, 9, 1.75, 8, 8 + 2.05, white);
     for (const side of [1, -1]) {
-      const pedimentVertex = (vx, vy, vz) => builder.v(vx * side, vy, 8 + vz, 0.35 * side, 0.9, 0, 15, white, vx, vz);
+      const pedimentVertex = (vx, vy, vz) => builder.addVertex(vx * side, vy, 8 + vz, 0.35 * side, 0.9, 0, 15, white, vx, vz);
       const slopeQuad = [
         pedimentVertex(4.6, 8.42, 2.35),
         pedimentVertex(4.6, 8.42, 0),
         pedimentVertex(0, 10.35, 0),
         pedimentVertex(0, 10.35, 2.35),
       ];
-      const faceVertex = (fx, fy) => builder.v(fx * side, fy, 8 + 2.35, 0, 0, 1, 15, white, fx, fy);
+      const faceVertex = (fx, fy) => builder.addVertex(fx * side, fy, 8 + 2.35, 0, 0, 1, 15, white, fx, fy);
       const faceQuad = [faceVertex(4.6, 8.42), faceVertex(0, 10.35), faceVertex(0, 10.05), faceVertex(3.9, 8.42)];
       if (side > 0) {
-        builder.q(...slopeQuad);
-        builder.q(...faceQuad);
+        builder.addQuad(...slopeQuad);
+        builder.addQuad(...faceQuad);
       } else {
-        builder.q(slopeQuad[1], slopeQuad[0], slopeQuad[3], slopeQuad[2]);
-        builder.q(faceQuad[1], faceQuad[0], faceQuad[3], faceQuad[2]);
+        builder.addQuad(slopeQuad[1], slopeQuad[0], slopeQuad[3], slopeQuad[2]);
+        builder.addQuad(faceQuad[1], faceQuad[0], faceQuad[3], faceQuad[2]);
       }
     }
     addWingedOrnament(builder, 0, 9.1, 8 + 2.1, 1.1, white);
@@ -219,7 +219,7 @@ export function buildPeterAndPaulCathedral(builder) {
       }
       for (const wallZ of [7.4]) {
         const scrollVertex = (point, vz, normalX, normalY, normalZ) =>
-          builder.v(point[0], point[1], vz, normalX, normalY, normalZ, 15, white, point[0], point[1]);
+          builder.addVertex(point[0], point[1], vz, normalX, normalY, normalZ, 15, white, point[0], point[1]);
         for (let i = 0; i < 8; i++) {
           const start = profile[i];
           const end = profile[i + 1];
@@ -244,13 +244,13 @@ export function buildPeterAndPaulCathedral(builder) {
             scrollVertex(end, wallZ, side * 0.8, 0.6, 0),
           ];
           if (side > 0) {
-            builder.q(...front);
-            builder.q(back[1], back[0], back[3], back[2]);
-            builder.q(...edge);
+            builder.addQuad(...front);
+            builder.addQuad(back[1], back[0], back[3], back[2]);
+            builder.addQuad(...edge);
           } else {
-            builder.q(front[1], front[0], front[3], front[2]);
-            builder.q(...back);
-            builder.q(edge[1], edge[0], edge[3], edge[2]);
+            builder.addQuad(front[1], front[0], front[3], front[2]);
+            builder.addQuad(...back);
+            builder.addQuad(edge[1], edge[0], edge[3], edge[2]);
           }
         }
       }
@@ -271,10 +271,10 @@ export function buildPeterAndPaulCathedral(builder) {
       }
       addWindow(builder, 0, y + 2.4, windowRadius * 2, windowHeight, halfWidth, {
         r: windowRadius,
-        k: white,
+        frameColor: white,
         uv: [3, 6],
-        f: 0.45,
-        n: 10,
+        frameWidth: 0.45,
+        segments: 10,
       });
       addWingedOrnament(builder, 0, y + windowHeight + 3.35, halfWidth + 0.2, 1.1, white);
       addWallSlab(builder, 0, y + tierHeight - 0.05, halfWidth * 2 + 0.9, 0.3, halfWidth, halfWidth + 0.75, white);
@@ -299,15 +299,15 @@ export function buildPeterAndPaulCathedral(builder) {
       11,
       gildedColor,
       {
-        n: 12,
+        segments: 12,
       },
     );
   }
   builder.at(37.1, 1240.9, baseYaw);
   const octagonOptions = {
-    n: 8,
+    segments: 8,
     flat: 1,
-    a0: Math.PI / 8,
+    startAngle: Math.PI / 8,
   };
   builder
     .lathe(
@@ -394,8 +394,8 @@ export function buildPeterAndPaulCathedral(builder) {
       18,
       shopGlass,
       {
-        n: 1,
-        a0: angle - 0.17,
+        segments: 1,
+        startAngle: angle - 0.17,
         arc: 0.34,
       },
     );
@@ -410,8 +410,8 @@ export function buildPeterAndPaulCathedral(builder) {
       18,
       shopGlass,
       {
-        n: 1,
-        a0: angle - 0.15,
+        segments: 1,
+        startAngle: angle - 0.15,
         arc: 0.3,
       },
     );
@@ -435,7 +435,7 @@ export function buildPeterAndPaulCathedral(builder) {
     15,
     yellow,
     {
-      n: 16,
+      segments: 16,
     },
   );
   for (let i = 0; i < 8; i++) {
@@ -452,8 +452,8 @@ export function buildPeterAndPaulCathedral(builder) {
         18,
         shopGlass,
         {
-          n: 1,
-          a0: angle - 0.15,
+          segments: 1,
+          startAngle: angle - 0.15,
           arc: 0.3,
         },
       )
@@ -474,7 +474,7 @@ export function buildPeterAndPaulCathedral(builder) {
       3,
       roofColor,
       {
-        n: 16,
+        segments: 16,
       },
     )
     .lathe(
@@ -489,7 +489,7 @@ export function buildPeterAndPaulCathedral(builder) {
       15,
       yellow,
       {
-        n: 8,
+        segments: 8,
       },
     )
     .onion(18, 38.8, 0, 1.7, 4, 11, gildedColor);

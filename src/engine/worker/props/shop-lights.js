@@ -14,8 +14,8 @@ const BAR_STREETS = [
 
 /** свет витрины с цветом вывески бара или аптеки */
 export const addShopLight = (lights, wall, along, depth, height, signText, roll, width) => {
-  const x = wall.ax + wall.dx * along;
-  const y = wall.ay + wall.dy * along;
+  const x = wall.startX + wall.dx * along;
+  const y = wall.startY + wall.dy * along;
   const isBarStreet = BAR_STREETS.some(([ax, ay, bx, by]) => {
     const dx = bx - ax;
     const dy = by - ay;
@@ -36,8 +36,8 @@ export const addShopLight = (lights, wall, along, depth, height, signText, roll,
 
 /** редкие световые пятна на стенах домов плитки */
 export function addWindowLights(tile, lights, originX, originY) {
-  const buildings = workerCityState.workerCity.B;
-  const first = buildings.t0[tile];
+  const buildings = workerCityState.workerCity.buildings;
+  const first = buildings.firstInTile[tile];
   if (!(first >= 0)) {
     return;
   }
@@ -50,12 +50,12 @@ export function addWindowLights(tile, lights, originX, originY) {
     taken.push(lights[i], lights[i + 1], 11);
   }
   let added = 0;
-  for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile] && added < 70; buildingIndex++) {
-    const style = buildings.st[buildingIndex];
-    const height = (buildings.h[buildingIndex] - buildings.mh[buildingIndex]) / 4;
+  for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile] && added < 70; buildingIndex++) {
+    const style = buildings.style[buildingIndex];
+    const height = (buildings.heightQuarters[buildingIndex] - buildings.baseHeightQuarters[buildingIndex]) / 4;
     if (
       !(style < 2 || style == 3 || style == 4 || style == 5 || style == 6 || style == 7) ||
-      buildings.mh[buildingIndex] > 4 ||
+      buildings.baseHeightQuarters[buildingIndex] > 4 ||
       height < 5
     ) {
       continue;

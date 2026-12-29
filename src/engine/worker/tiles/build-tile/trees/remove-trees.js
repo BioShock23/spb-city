@@ -22,14 +22,14 @@ export function removeTreesAtLandmarks(originX, originY, trees) {
 
 /** убирает деревья, стоящие в воде */
 export function removeTreesInWater({ tile, trees, originX, originY }) {
-  const ponds = workerCityState.workerCity.W.get(tile);
+  const ponds = workerCityState.workerCity.waterByTile.get(tile);
   if (ponds && trees.length) {
     let kept = 0;
     for (let i = 0; i < trees.length; i += 4) {
       const x = trees[i] + originX;
       const y = originY - trees[i + 1];
       let inside = false;
-      for (const { p: points } of ponds) {
+      for (const { outline: points } of ponds) {
         for (let i = 0, j = points.length - 2; i < points.length; j = i, i += 2) {
           if (
             points[i + 1] > y != points[j + 1] > y &&
@@ -54,8 +54,8 @@ export function removeTreesInWater({ tile, trees, originX, originY }) {
 export function removeTreesUnderBridges({ tile, originX, originY, trees }) {
   const bridgeSpans = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
-    if (road.z && !road.tr) {
-      const path = road.p;
+    if (road.z && !road.trackLift) {
+      const path = road.points;
       const heights = road.z;
       for (let i = 0; i < heights.length - 1; i++) {
         if (heights[i] > 0.1 || heights[i + 1] > 0.1) {

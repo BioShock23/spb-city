@@ -8,7 +8,7 @@ const makeNoiseBuffer = (audioContext, seconds) => {
 };
 
 const createEngineAudio = (game) => {
-  const audioContext = game.ac();
+  const audioContext = game.getAudioContext();
   if (!audioContext) {
     return null;
   }
@@ -55,7 +55,7 @@ const createEngineAudio = (game) => {
     gain.connect(masterGain);
     source.start(0, Math.random() * 2);
     return {
-      f: filter.frequency,
+      frequency: filter.frequency,
       g: gain.gain,
     };
   };
@@ -75,16 +75,16 @@ const createEngineAudio = (game) => {
     hornOscillator.start();
   }
   return {
-    ac: audioContext,
-    m: masterGain.gain,
-    ef: engineOscillator.frequency,
-    lf: firingLfo.frequency,
-    lp: engineFilter.frequency,
+    audioContext,
+    masterVolume: masterGain.gain,
+    engineFrequency: engineOscillator.frequency,
+    firingFrequency: firingLfo.frequency,
+    engineCutoff: engineFilter.frequency,
     g: engineGain.gain,
-    h: hornGain.gain,
-    nb: noiseBuffer,
-    o: masterGain,
-    int: makeNoiseVoice('bandpass', 420, 0.9),
+    hornVolume: hornGain.gain,
+    noiseBuffer,
+    output: masterGain,
+    intake: makeNoiseVoice('bandpass', 420, 0.9),
     tyre: makeNoiseVoice('lowpass', 220, 0.6),
     wind: makeNoiseVoice('bandpass', 900, 0.5),
     wet: makeNoiseVoice('highpass', 2600, 0.4),
@@ -96,8 +96,8 @@ const createEngineAudio = (game) => {
  * Без него engineAudio пуст, поэтому щелчок поворотника и стук на рельсах молчат.
  */
 export function createBuiltinSound({ game, car }) {
-  const { G: uniforms } = game;
-  const carState = car.D;
+  const { sharedUniforms: uniforms } = game;
+  const carState = car.carState;
   let engineAudio = null;
   let soundTimer = 0;
   const updateEngine = (dt, isHonking) => {
@@ -106,7 +106,7 @@ export function createBuiltinSound({ game, car }) {
     }
     if (!dt) {
       if (engineAudio) {
-        engineAudio.m.setTargetAtTime(0, engineAudio.ac.currentTime, 0.08);
+        engineAudio.masterVolume.setTargetAtTime(0, engineAudio.audioContext.currentTime, 0.08);
       }
       return;
     }
@@ -114,44 +114,44 @@ export function createBuiltinSound({ game, car }) {
       return;
     }
     soundTimer = 0.03;
-    if (!game.snd()) {
+    if (!game.isSoundOn()) {
       if (engineAudio) {
-        engineAudio.m.setTargetAtTime(0, engineAudio.ac.currentTime, 0.05);
+        engineAudio.masterVolume.setTargetAtTime(0, engineAudio.audioContext.currentTime, 0.05);
       }
       return;
     }
     if (!(engineAudio ||= createEngineAudio(game))) {
       return;
     }
-    const now = engineAudio.ac.currentTime;
-    const speed = Math.abs(carState.v);
+    const now = engineAudio.audioContext.currentTime;
+    const speed = Math.abs(carState.speed);
     const rpm = carState.rpm;
-    const throttle = carState.thr;
+    const throttle = carState.throttle;
     const rampParam = (audioParam, target, smoothing = 0.05) => audioParam.setTargetAtTime(target, now, smoothing);
-    rampParam(engineAudio.m, 1, 0.1);
-    rampParam(engineAudio.ef, rpm / 60, 0.04);
-    rampParam(engineAudio.lf, rpm / 120, 0.05);
-    rampParam(engineAudio.lp, 170 + rpm * 0.09 + throttle * 520);
+    rampParam(engineAudio.masterVolume, 1, 0.1);
+    rampParam(engineAudio.engineFrequency, rpm / 60, 0.04);
+    rampParam(engineAudio.firingFrequency, rpm / 120, 0.05);
+    rampParam(engineAudio.engineCutoff, 170 + rpm * 0.09 + throttle * 520);
     rampParam(engineAudio.g, 0.085 + 0.05 * throttle + 0.03 * Math.min(1, rpm / 5000));
-    rampParam(engineAudio.int.f, 260 + rpm * 0.11);
-    rampParam(engineAudio.int.g, 0.012 + 0.05 * throttle * Math.min(1, rpm / 3500));
-    rampParam(engineAudio.tyre.f, 130 + speed * 13);
+    rampParam(engineAudio.intake.frequency, 260 + rpm * 0.11);
+    rampParam(engineAudio.intake.g, 0.012 + 0.05 * throttle * Math.min(1, rpm / 3500));
+    rampParam(engineAudio.tyre.frequency, 130 + speed * 13);
     rampParam(engineAudio.tyre.g, Math.min(0.22, speed * 0.011));
-    rampParam(engineAudio.wind.f, 500 + speed * 22);
+    rampParam(engineAudio.wind.frequency, 500 + speed * 22);
     rampParam(engineAudio.wind.g, Math.min(0.07, speed * speed * 0.00008));
     rampParam(engineAudio.wet.g, uniforms.uWet.value * Math.min(0.05, speed * 0.003) * (1 - uniforms.uWinter.value));
-    rampParam(engineAudio.h, isHonking ? 0.16 : 0, 0.012);
+    rampParam(engineAudio.hornVolume, isHonking ? 0.16 : 0, 0.012);
   };
   const playNoiseBurst = (frequency, quality, duration, volume, filterType = 'bandpass') => {
-    if (!engineAudio || !game.snd()) {
+    if (!engineAudio || !game.isSoundOn()) {
       return;
     }
-    const audioContext = engineAudio.ac;
+    const audioContext = engineAudio.audioContext;
     const source = audioContext.createBufferSource();
     const filter = audioContext.createBiquadFilter();
     const gain = audioContext.createGain();
     const now = audioContext.currentTime;
-    source.buffer = engineAudio.nb;
+    source.buffer = engineAudio.noiseBuffer;
     filter.type = filterType;
     filter.frequency.value = frequency;
     filter.Q.value = quality;
@@ -159,7 +159,7 @@ export function createBuiltinSound({ game, car }) {
     gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(engineAudio.o);
+    gain.connect(engineAudio.output);
     source.start(now, Math.random() * 2, duration + 0.05);
   };
   const playGearClunk = () => playNoiseBurst(210, 1.2, 0.07, 0.2);

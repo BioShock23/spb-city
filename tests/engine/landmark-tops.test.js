@@ -6,7 +6,7 @@ import { createLandmarkTops, createTopsCollector } from '../../src/engine/shared
 const collect = (...triangles) => {
   const collector = createTopsCollector();
   const p = triangles.flat().flatMap(([x, height, y]) => [x, height, -y, 0]);
-  collector.add({ p: Float32Array.from(p), i: Uint32Array.from(triangles.flat(), (_, index) => index) });
+  collector.add({ positions: Float32Array.from(p), indices: Uint32Array.from(triangles.flat(), (_, index) => index) });
   const tops = createLandmarkTops();
   tops.add(collector.pack());
   return tops;

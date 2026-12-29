@@ -21,7 +21,7 @@ export const dodgePlayerZ = (walker, x, z, playerX, playerZ, dt) => {
   const proximity = 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, Math.abs(x - playerX) / 4.5));
   const dodgedZ = playerZ > 2.3 ? Math.max(0.8, Math.min(z, playerZ - 1.9 * proximity)) : Math.max(z, playerZ + 1.9 * proximity);
   const offset = playerZ > -1 && playerZ < 6 && proximity > 0 ? dodgedZ - z : 0;
-  return z + (walker.dg = (walker.dg || 0) + (offset - (walker.dg || 0)) * Math.min(1, dt * 3.5));
+  return z + (walker.dodgeOffset = (walker.dodgeOffset || 0) + (offset - (walker.dodgeOffset || 0)) * Math.min(1, dt * 3.5));
 };
 
 const hashNoise = (seed) => {
@@ -31,7 +31,8 @@ const hashNoise = (seed) => {
 
 export const headingTo = (fromX, fromZ, toX, toZ) => Math.atan2(toX - fromX, toZ - fromZ) / DEGREE;
 
-export const isPlayerWithin = (scene, radius) => vectorLength(scene.d.x - scene.pl.x, scene.d.y - scene.pl.y) < radius;
+export const isPlayerWithin = (scene, radius) =>
+  vectorLength(scene.description.x - scene.player.x, scene.description.y - scene.player.y) < radius;
 
 const maleLooks = [
   {
@@ -69,21 +70,21 @@ const maleLooks = [
 
 const femaleLooks = [
   {
-    f: 1,
+    isFemale: 1,
     long: 1,
     top: '#d8347c',
     pants: '#17181c',
     hair: '#d9b46a',
   },
   {
-    f: 1,
+    isFemale: 1,
     top: '#101114',
     skirt: 1,
     hair: '#7a2f1a',
     pants: '#d8a07c',
   },
   {
-    f: 1,
+    isFemale: 1,
     long: 1,
     top: '#5fb7c4',
     pants: '#2b3346',
@@ -98,49 +99,49 @@ const hairColors = ['#2a1a12', '#5a3a1e', '#8a6a3a', '#1a1614'];
 export const randomLook = (seed, isWoman) => ({
   skin: skinTones[seed % 4],
   hair: hairColors[(seed * 3 + 1) % 4],
-  h: isWoman ? 1.62 + 0.08 * hashNoise(seed) : 1.72 + 0.14 * hashNoise(seed + 9),
+  height: isWoman ? 1.62 + 0.08 * hashNoise(seed) : 1.72 + 0.14 * hashNoise(seed + 9),
   ...(isWoman ? femaleLooks[seed % 3] : maleLooks[seed % 7]),
 });
 
 const flyerOfferGrip = (wiggle = 0) => ({
-  g: [-0.2 + 0.05 * wiggle, 1.17 + 0.03 * wiggle, 0.47],
-  f: [0.05, 0.12, 1],
-  n: [1, 0, 0],
-  e: [-0.6, -1, -0.3],
+  handPoint: [-0.2 + 0.05 * wiggle, 1.17 + 0.03 * wiggle, 0.47],
+  fingerDirection: [0.05, 0.12, 1],
+  palmNormal: [1, 0, 0],
+  elbowDirection: [-0.6, -1, -0.3],
 });
 
-const flyerStackGrip = gripLibrary.L_({
-  g: [-0.15, 1.07, 0.25],
-  f: [0.35, 0.02, 1],
-  n: [0, 1, 0.05],
-  e: [-0.5, -1, -0.4],
+const flyerStackGrip = gripLibrary.mirrorGrip({
+  handPoint: [-0.15, 1.07, 0.25],
+  fingerDirection: [0.35, 0.02, 1],
+  palmNormal: [0, 1, 0.05],
+  elbowDirection: [-0.5, -1, -0.4],
 });
 
 export const raisedPalmGrip = {
-  g: [-0.2, 1.3, 0.4],
-  f: [-0.05, 1, 0.12],
-  n: [0.05, 0.1, 1],
-  e: [-0.7, -1, -0.2],
+  handPoint: [-0.2, 1.3, 0.4],
+  fingerDirection: [-0.05, 1, 0.12],
+  palmNormal: [0.05, 0.1, 1],
+  elbowDirection: [-0.7, -1, -0.2],
 };
 
 export const drinkGrip = (handY = 1.52) => ({
-  g: [-0.05, handY, 0.215],
-  f: [0.55, 0.75, 0.35],
-  n: [0.55, 0.05, -0.8],
-  e: [-0.9, -0.7, 0.2],
+  handPoint: [-0.05, handY, 0.215],
+  fingerDirection: [0.55, 0.75, 0.35],
+  palmNormal: [0.55, 0.05, -0.8],
+  elbowDirection: [-0.9, -0.7, 0.2],
 });
 
 const beckonGrip = {
   g: [-0.36, 1.36, 0.16],
-  f: [-0.35, 0.9, 0.2],
-  n: [0.6, 0.1, -0.8],
-  e: [-0.8, -0.8, -0.2],
+  fingerDirection: [-0.35, 0.9, 0.2],
+  palmNormal: [0.6, 0.1, -0.8],
+  elbowDirection: [-0.8, -0.8, -0.2],
 };
 
 export const idleSwayPose = (time, seed) => ({
   ...namedPoses.relax,
   head: [0, 12 * Math.sin(time * 0.7 + seed), 3 * Math.sin(time * 0.5 + seed)],
-  tor: [2, 4 * Math.sin(time * 0.4 + seed * 2), 2 * Math.sin(time * 0.9 + seed)],
+  torso: [2, 4 * Math.sin(time * 0.4 + seed * 2), 2 * Math.sin(time * 0.9 + seed)],
 });
 
 const drawCrate = (painter, crateX = 0) => {
@@ -158,7 +159,7 @@ const barGiftPainters = {
     drawCrate(painter);
     painter.box(0, CRATE_HEIGHT, 0, 0.26, 0.34, 0.17, linearColor('#1f6fd8', 0.1));
     painter.box(0, CRATE_HEIGHT + 0.34, 0, 0.2, 0.05, 0.05, linearColor('#1f6fd8', 0.1));
-    painter.cyl(
+    painter.cylinder(
       0.08,
       CRATE_HEIGHT + 0.34,
       0.05,
@@ -174,7 +175,7 @@ const barGiftPainters = {
   },
   food(painter) {
     drawCrate(painter);
-    painter.cyl(
+    painter.cylinder(
       0,
       CRATE_HEIGHT,
       0,
@@ -215,7 +216,7 @@ const barGiftPainters = {
     );
   },
   coat(painter) {
-    painter.cyl(
+    painter.cylinder(
       0,
       0,
       0,
@@ -283,7 +284,7 @@ const barGiftPainters = {
       painter.box(-0.02, CRATE_HEIGHT + 0.033, -0.1 + textLine * 0.035, 0.17, 0.002, 0.009, linearColor('#55585f'));
     }
     painter.box(0, CRATE_HEIGHT + 0.03, -0.18, 0.09, 0.02, 0.03, linearColor('#b8bcc4', 0.1));
-    painter.cyl(
+    painter.cylinder(
       0.1,
       CRATE_HEIGHT + 0.03,
       0.12,
@@ -296,7 +297,7 @@ const barGiftPainters = {
     );
   },
   sock(painter) {
-    painter.cyl(
+    painter.cylinder(
       0,
       0,
       0,
@@ -324,7 +325,7 @@ const barGiftPainters = {
       9,
     );
     for (const stripeY of [1.08, 1, 0.92]) {
-      painter.cyl(
+      painter.cylinder(
         0.22,
         stripeY,
         0,
@@ -339,7 +340,7 @@ const barGiftPainters = {
   },
   pills(painter) {
     drawCrate(painter);
-    painter.cyl(
+    painter.cylinder(
       -0.08,
       CRATE_HEIGHT,
       0,
@@ -353,7 +354,7 @@ const barGiftPainters = {
       [0.75, 0.88, 0.95, 0.1],
       12,
     );
-    painter.cyl(
+    painter.cylinder(
       -0.08,
       CRATE_HEIGHT + 0.03,
       0,
@@ -370,7 +371,7 @@ const barGiftPainters = {
     painter.box(0.1, CRATE_HEIGHT + 0.015, 0.066, 0.12, 0.02, 0.003, linearColor('#d8202c'));
   },
   loo(painter) {
-    painter.cyl(
+    painter.cylinder(
       0,
       0,
       0.05,
@@ -390,7 +391,7 @@ const barGiftPainters = {
     );
     painter.box(0, 0.34, -0.24, 0.42, 0.4, 0.17, linearColor('#f6f8fa', 0.1));
     painter.box(0, 0.74, -0.24, 0.45, 0.035, 0.2, linearColor('#e8ecf0', 0.1));
-    painter.cyl(
+    painter.cylinder(
       0,
       0.775,
       -0.24,
@@ -445,7 +446,7 @@ const barGiftPainters = {
   pail(painter) {
     drawCrate(painter);
     const zinc = linearColor('#8f98a2', 0.1);
-    painter.cyl(
+    painter.cylinder(
       0,
       CRATE_HEIGHT + 0.02,
       0,
@@ -473,7 +474,7 @@ const barGiftPainters = {
       zinc,
       5,
     );
-    painter.cyl(
+    painter.cylinder(
       0.2,
       CRATE_HEIGHT,
       0.12,
@@ -493,9 +494,9 @@ const barGiftPainters = {
         const angle = (i / 12) * 2 * Math.PI;
         tyreProfile.push([0.25 + Math.cos(angle) * 0.1, 0.1 + Math.sin(angle) * 0.1]);
       }
-      painter.cyl(0, tyreY, 0, tyreProfile, linearColor('#1a1a1c'), 18);
+      painter.cylinder(0, tyreY, 0, tyreProfile, linearColor('#1a1a1c'), 18);
     }
-    painter.cyl(
+    painter.cylinder(
       0,
       0.03,
       0,
@@ -650,7 +651,7 @@ const dumskayaBars = [
 
 /** рисует витрину бара с полками и посетителями */
 const barWindowTexture = (scene, seed, tintColor) =>
-  scene.tex(250, 190, (ctx, width, height) => {
+  scene.paintTexture(250, 190, (ctx, width, height) => {
     const glow = ctx.createLinearGradient(0, 0, 0, height);
     glow.addColorStop(0, '#5a2c12');
     glow.addColorStop(0.55, '#d8862c');
@@ -700,11 +701,11 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
   const isNameless = !barName;
   dumskayaScenes.push({
     id: 'dbar' + barIndex,
-    t: barIndex ? 'Зазывала на Думской' : 'Заходи, канистра в подарок',
+    title: barIndex ? 'Зазывала на Думской' : 'Заходи, канистра в подарок',
     words: ['думская', 'бар', 'зазывала', 'флаер', 'бары', 'промоутер', 'подарок'],
     ...dumskayaPoint(along, yawAngle == DUMSKAYA_YAW ? 0 : 11.05),
     yaw: yawAngle,
-    cam: [1, 6.3, -0.5, -1, 3],
+    cameraView: [1, 6.3, -0.5, -1, 3],
     clear: isNameless ? 0 : 2.6,
     see: 170,
     near: 30,
@@ -776,9 +777,9 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
           0.64,
           barName,
           {
-            bg: '#0d0b0c',
-            fg: neonColor,
-            px: 110,
+            background: '#0d0b0c',
+            textColor: neonColor,
+            pixelsPerMeter: 110,
           },
         );
         scene.mesh(
@@ -876,8 +877,8 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
         top: neonColor,
         x: barkerX,
         z: 0.35,
-        gR: 1,
-        gL: 0,
+        rightHandPose: 1,
+        leftHandPose: 0,
         ...(isNameless || isOddBar
           ? {
               hat: 'cap',
@@ -926,7 +927,7 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
           if (time >= 0 || dt) {
             barkerTime += dt || 0;
           }
-          const [playerX, playerZ] = scene.at(scene.pl.x, scene.pl.y);
+          const [playerX, playerZ] = scene.at(scene.player.x, scene.player.y);
           const playerDistance = vectorLength(playerX - barker.x, playerZ - barker.z);
           const isPlayerClose = playerDistance < 9 && playerZ > -0.6;
           const targetHeading = isPlayerClose
@@ -938,34 +939,36 @@ dumskayaBars.forEach(([along, yawAngle, barName, neonColor, wallColor, giftKind,
           const beckoning = rampUpDown(cycleTime, 6.2, 6.7, 8.2, 8.7);
           barker.at(barkerX, 0.35, heading);
           const barkerPose = {
-            tor: [3 + 7 * offering, -10 * beckoning, 0],
+            torso: [3 + 7 * offering, -10 * beckoning, 0],
             head: [2, isPlayerClose ? 0 : 10 * Math.sin(barkerTime * 0.9), 4 * Math.sin(barkerTime * 1.3)],
-            lL: [5, 5],
-            lR: [-4, 5],
-            kL: 4,
-            kR: 6,
-            iL: flyerStackGrip,
-            iR:
+            leftLeg: [5, 5],
+            rightLeg: [-4, 5],
+            leftKnee: 4,
+            rightKnee: 6,
+            leftGrip: flyerStackGrip,
+            rightGrip:
               beckoning > 0.02
                 ? {
                     ...flyerOfferGrip(),
-                    g: [0, 1, 2].map((axis) =>
+                    handPoint: [0, 1, 2].map((axis) =>
                       lerp(
-                        flyerOfferGrip().g[axis] - (axis == 2 ? 0.14 : 0),
+                        flyerOfferGrip().handPoint[axis] - (axis == 2 ? 0.14 : 0),
                         beckonGrip.g[axis] + (axis == 1 ? 0.05 * Math.sin(barkerTime * 9) : 0),
                         beckoning,
                       ),
                     ),
-                    f: [0, 1, 2].map((axis) => lerp(flyerOfferGrip().f[axis], beckonGrip.f[axis], beckoning)),
-                    n: [0, 1, 2].map((axis) => lerp(flyerOfferGrip().n[axis], beckonGrip.n[axis], beckoning)),
-                    e: beckonGrip.e,
+                    fingerDirection: [0, 1, 2].map((axis) =>
+                      lerp(flyerOfferGrip().fingerDirection[axis], beckonGrip.fingerDirection[axis], beckoning),
+                    ),
+                    palmNormal: [0, 1, 2].map((axis) => lerp(flyerOfferGrip().palmNormal[axis], beckonGrip.palmNormal[axis], beckoning)),
+                    elbowDirection: beckonGrip.elbowDirection,
                   }
                 : {
                     ...flyerOfferGrip(Math.sin(barkerTime * 5)),
-                    g: [
-                      flyerOfferGrip().g[0],
-                      flyerOfferGrip().g[1] - 0.06 * (1 - offering) + 0.012 * Math.sin(barkerTime * 6) * offering,
-                      flyerOfferGrip().g[2] - 0.14 * (1 - offering),
+                    handPoint: [
+                      flyerOfferGrip().handPoint[0],
+                      flyerOfferGrip().handPoint[1] - 0.06 * (1 - offering) + 0.012 * Math.sin(barkerTime * 6) * offering,
+                      flyerOfferGrip().handPoint[2] - 0.14 * (1 - offering),
                     ],
                   },
           };
@@ -989,11 +992,11 @@ export const pingPong = (travel, from, to) => {
 
 dumskayaScenes.push({
   id: 'dumskaya',
-  t: 'Думская не ложится',
+  title: 'Думская не ложится',
   words: ['думская', 'бары', 'ночная жизнь', 'пьяные', 'вечеринка', 'пятница'],
   ...dumskayaPoint(0, 0),
   yaw: DUMSKAYA_YAW,
-  cam: [-26, 3.4, -14, 1.6, 2],
+  cameraView: [-26, 3.4, -14, 1.6, 2],
   see: 190,
   near: 60,
   r: 34,
@@ -1014,23 +1017,23 @@ dumskayaScenes.push({
       a: fromX,
       b: toX,
       z: laneZ,
-      v: speed,
-      A: weaveWidth,
-      d: drunkenness,
-      i: index,
-      ph: 0,
-      m: scene.man({
+      speed,
+      weaveWidth,
+      drunkenness,
+      index,
+      gaitPhase: 0,
+      man: scene.man({
         ...randomLook(index, index % 3 == 1),
         x: fromX,
         z: laneZ,
         solid: false,
       }),
       x: null,
-      al: 90,
-      dz: 0,
+      heading: 90,
+      laneShift: 0,
     }));
     for (const reveller of revellers) {
-      scene.solid(() => [reveller.m.x, reveller.m.z, 0.3]);
+      scene.solid(() => [reveller.man.x, reveller.man.z, 0.3]);
     }
     const couple = [0, 1].map((index) =>
       scene.man({
@@ -1048,13 +1051,13 @@ dumskayaScenes.push({
     ].map(([fromX, toX, speed, laneZ, startOffset], index) => ({
       a: fromX,
       b: toX,
-      v: speed,
+      speed,
       z: laneZ,
-      u0: startOffset,
-      ph: 0,
-      al: 90,
-      dz: 0,
-      m: scene.man(
+      startOffset,
+      gaitPhase: 0,
+      heading: 90,
+      laneShift: 0,
+      man: scene.man(
         index == 3
           ? {
               top: '#f4f2ea',
@@ -1071,12 +1074,12 @@ dumskayaScenes.push({
     }));
     scene.mesh(
       {
-        man: rushers[0].m,
+        man: rushers[0].man,
         hold: 'head',
       },
       (painter) => {
         painter.box(0, 0.1, 0, 0.34, 0.02, 0.34, linearColor('#ff6a1a'));
-        painter.cyl(
+        painter.cylinder(
           0,
           0.12,
           0,
@@ -1088,7 +1091,7 @@ dumskayaScenes.push({
           linearColor('#ff6a1a'),
           14,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.24,
           0,
@@ -1103,14 +1106,14 @@ dumskayaScenes.push({
     );
     scene.mesh(
       {
-        man: rushers[1].m,
+        man: rushers[1].man,
         hold: 'R',
       },
       (painter) => {
         for (const shoeZ of [-0.03, 0.04]) {
           painter.box(0, -0.09, shoeZ, 0.05, 0.03, 0.05, linearColor('#d8202c', 0.1));
           painter.box(-0.06, -0.12, shoeZ, 0.14, 0.025, 0.05, linearColor('#d8202c', 0.1));
-          painter.cyl(
+          painter.cylinder(
             0.02,
             -0.2,
             shoeZ,
@@ -1126,7 +1129,7 @@ dumskayaScenes.push({
     );
     scene.mesh(
       {
-        man: rushers[3].m,
+        man: rushers[3].man,
         hold: 'R',
       },
       (painter) => {
@@ -1192,11 +1195,11 @@ dumskayaScenes.push({
     const walkers = [...revellers, ...rushers];
     const moveWalker = (walker, x, z, targetHeading, dt, turnRate) => {
       const previousX = walker.x ?? x;
-      const previousZ = walker.pz ?? z;
+      const previousZ = walker.previousZ ?? z;
       const movedX = x - previousX;
       walker.x = x;
-      walker.pz = z;
-      walker.al += wrapDegrees(targetHeading - walker.al) * Math.min(1, dt * turnRate);
+      walker.previousZ = z;
+      walker.heading += wrapDegrees(targetHeading - walker.heading) * Math.min(1, dt * turnRate);
       return movedX;
     };
     return {
@@ -1206,45 +1209,49 @@ dumskayaScenes.push({
           return;
         }
         crowdTime += dt;
-        const [playerX, playerZ] = scene.at(scene.pl.x, scene.pl.y);
+        const [playerX, playerZ] = scene.at(scene.player.x, scene.player.y);
         for (const walker of walkers) {
           let push = 0;
           for (const other of walkers) {
             if (other != walker) {
-              const dx = walker.m.x - other.m.x;
-              const dz = walker.m.z - other.m.z;
+              const dx = walker.man.x - other.man.x;
+              const dz = walker.man.z - other.man.z;
               if (Math.abs(dx) < 2.2 && Math.abs(dz) < 0.75 && !(rushers.indexOf(walker) > 1 && rushers.indexOf(other) > 1)) {
-                push += (dz || (walker.v > other.v ? 0.1 : -0.1)) > 0 ? 0.8 : -0.8;
+                push += (dz || (walker.speed > other.speed ? 0.1 : -0.1)) > 0 ? 0.8 : -0.8;
               }
             }
           }
-          const isRusher = walker.v > 3;
-          walker.dz += ((isRusher || push ? push : 0) - walker.dz) * Math.min(1, dt * (isRusher ? 5 : 2));
-          walker.dz = clampUnit(walker.dz, -0.8, 0.8);
+          const isRusher = walker.speed > 3;
+          walker.laneShift += ((isRusher || push ? push : 0) - walker.laneShift) * Math.min(1, dt * (isRusher ? 5 : 2));
+          walker.laneShift = clampUnit(walker.laneShift, -0.8, 0.8);
         }
         for (const reveller of revellers) {
-          const phase = reveller.i * 1.9;
-          const travel = reveller.v * (crowdTime - (1.35 / 0.8) * Math.cos(0.8 * crowdTime + phase) * reveller.d) + reveller.i * 17;
+          const phase = reveller.index * 1.9;
+          const travel =
+            reveller.speed * (crowdTime - (1.35 / 0.8) * Math.cos(0.8 * crowdTime + phase) * reveller.drunkenness) + reveller.index * 17;
           const [x, direction] = pingPong(travel, reveller.a, reveller.b);
-          const paceFactor = 1 + 1.35 * reveller.d * Math.sin(0.8 * crowdTime + phase);
+          const paceFactor = 1 + 1.35 * reveller.drunkenness * Math.sin(0.8 * crowdTime + phase);
           const z = clampUnit(
-            reveller.z + reveller.A * Math.sin(0.55 * crowdTime + phase) + 0.32 * Math.sin(1.7 * crowdTime + phase) + reveller.dz,
+            reveller.z +
+              reveller.weaveWidth * Math.sin(0.55 * crowdTime + phase) +
+              0.32 * Math.sin(1.7 * crowdTime + phase) +
+              reveller.laneShift,
             0.95,
             3.3,
           );
-          const heading = direction * 90 + direction * -34 * Math.cos(0.55 * crowdTime + phase) * reveller.A;
+          const heading = direction * 90 + direction * -34 * Math.cos(0.55 * crowdTime + phase) * reveller.weaveWidth;
           const movedX = moveWalker(reveller, x, z, heading, dt, 2.4);
-          reveller.ph += (movedX * direction) / walkCycleLength / (reveller.m.h || 1);
-          const wobble = reveller.d;
-          const walkPose = makeWalkPose(reveller.ph, 0.75 + 0.12 * wobble);
+          reveller.gaitPhase += (movedX * direction) / walkCycleLength / (reveller.man.heightScale || 1);
+          const wobble = reveller.drunkenness;
+          const walkPose = makeWalkPose(reveller.gaitPhase, 0.75 + 0.12 * wobble);
           const stumble = Math.max(0, Math.sin(crowdTime * 0.43 + phase) - 0.86) * 7;
-          reveller.m.at(x, dodgePlayerZ(reveller, x, z, playerX, playerZ, dt), reveller.al).pose({
+          reveller.man.at(x, dodgePlayerZ(reveller, x, z, playerX, playerZ, dt), reveller.heading).pose({
             ...walkPose,
             roll: 12 * wobble * Math.sin(crowdTime * 1.9 + phase),
             tilt: 9 * wobble * Math.sin(crowdTime * 1.3 + phase * 2) - 4 * stumble,
-            tor: [
-              walkPose.tor[0] + 12 * wobble + 12 * wobble * Math.sin(crowdTime * 0.83 + phase) + 16 * stumble,
-              walkPose.tor[1] + 14 * wobble * Math.sin(crowdTime * 1.1 + phase),
+            torso: [
+              walkPose.torso[0] + 12 * wobble + 12 * wobble * Math.sin(crowdTime * 0.83 + phase) + 16 * stumble,
+              walkPose.torso[1] + 14 * wobble * Math.sin(crowdTime * 1.1 + phase),
               14 * wobble * Math.sin(crowdTime * 1.5 + phase + 1),
             ],
             head: [
@@ -1252,12 +1259,12 @@ dumskayaScenes.push({
               24 * Math.sin(crowdTime * 0.9 + phase),
               18 * wobble * Math.sin(crowdTime * 1.3 + phase),
             ],
-            aL: [walkPose.aL[0] * 0.5 - 8 * wobble, 20 + 34 * wobble * (0.5 + 0.5 * Math.sin(crowdTime * 1.9 + phase)), 0],
-            aR: [walkPose.aR[0] * 0.5 - 8 * wobble, 20 + 34 * wobble * (0.5 - 0.5 * Math.sin(crowdTime * 1.9 + phase)), 0],
-            eL: 18,
-            eR: 22,
-            kL: walkPose.kL + 12 * wobble,
-            kR: walkPose.kR + 12 * wobble,
+            leftArm: [walkPose.leftArm[0] * 0.5 - 8 * wobble, 20 + 34 * wobble * (0.5 + 0.5 * Math.sin(crowdTime * 1.9 + phase)), 0],
+            rightArm: [walkPose.rightArm[0] * 0.5 - 8 * wobble, 20 + 34 * wobble * (0.5 - 0.5 * Math.sin(crowdTime * 1.9 + phase)), 0],
+            leftElbow: 18,
+            rightElbow: 22,
+            leftKnee: walkPose.leftKnee + 12 * wobble,
+            rightKnee: walkPose.rightKnee + 12 * wobble,
           });
         }
         {
@@ -1266,60 +1273,61 @@ dumskayaScenes.push({
           const coupleZ = dodgePlayerZ(couple, coupleX, 2.35 + 0.35 * Math.sin(0.5 * crowdTime), playerX, playerZ, dt);
           const targetHeading = direction * 90 - direction * 16 * Math.cos(0.5 * crowdTime);
           const coupleState = couple;
-          coupleState.al =
-            (coupleState.al ?? targetHeading) + wrapDegrees(targetHeading - (coupleState.al ?? targetHeading)) * Math.min(1, dt * 2.2);
-          coupleState.ph = (coupleState.ph || 0) + ((coupleX - (coupleState.x ?? coupleX)) * direction) / walkCycleLength;
+          coupleState.heading =
+            (coupleState.heading ?? targetHeading) +
+            wrapDegrees(targetHeading - (coupleState.heading ?? targetHeading)) * Math.min(1, dt * 2.2);
+          coupleState.gaitPhase = (coupleState.gaitPhase || 0) + ((coupleX - (coupleState.x ?? coupleX)) * direction) / walkCycleLength;
           coupleState.x = coupleX;
-          const headingCos = Math.cos(coupleState.al * DEGREE);
-          const headingSin = Math.sin(coupleState.al * DEGREE);
+          const headingCos = Math.cos(coupleState.heading * DEGREE);
+          const headingSin = Math.sin(coupleState.heading * DEGREE);
           const sway = 7 * Math.sin(crowdTime * 1.6);
           couple.forEach((partner, partnerIndex) => {
             const side = partnerIndex ? -0.27 : 0.27;
-            const walkPose = makeWalkPose(coupleState.ph, 0.75);
-            partner.at(coupleX + headingCos * side, coupleZ - headingSin * side, coupleState.al).pose({
+            const walkPose = makeWalkPose(coupleState.gaitPhase, 0.75);
+            partner.at(coupleX + headingCos * side, coupleZ - headingSin * side, coupleState.heading).pose({
               ...walkPose,
               roll: sway,
-              tor: [6, 0, 5 * Math.sin(crowdTime * 1.6) + (partnerIndex ? -5 : 5)],
+              torso: [6, 0, 5 * Math.sin(crowdTime * 1.6) + (partnerIndex ? -5 : 5)],
               head: [-6, partnerIndex ? -18 : 18, 8 * Math.sin(crowdTime * 1.6)],
               ...(partnerIndex
                 ? {
-                    aL: [16, 74, 0],
-                    eL: 52,
-                    aR: [walkPose.aR[0] * 0.5, 24, 0],
+                    leftArm: [16, 74, 0],
+                    leftElbow: 52,
+                    rightArm: [walkPose.rightArm[0] * 0.5, 24, 0],
                   }
                 : {
-                    aR: [16, 74, 0],
-                    eR: 52,
-                    aL: [walkPose.aL[0] * 0.5, 24, 0],
+                    rightArm: [16, 74, 0],
+                    rightElbow: 52,
+                    leftArm: [walkPose.leftArm[0] * 0.5, 24, 0],
                   }),
             });
           });
         }
         rushers.forEach((rusher, rusherIndex) => {
-          const [x, direction] = pingPong(rusher.v * crowdTime + rusher.u0, rusher.a, rusher.b);
-          const z = clampUnit(rusher.z + 0.25 * Math.sin(crowdTime * 0.8 + rusherIndex * 2) + rusher.dz * 0.9, 1.5, 3.75);
+          const [x, direction] = pingPong(rusher.speed * crowdTime + rusher.startOffset, rusher.a, rusher.b);
+          const z = clampUnit(rusher.z + 0.25 * Math.sin(crowdTime * 0.8 + rusherIndex * 2) + rusher.laneShift * 0.9, 1.5, 3.75);
           const movedX = moveWalker(rusher, x, z, direction * 90, dt, 7);
-          rusher.ph += Math.abs(movedX) / 2.1;
+          rusher.gaitPhase += Math.abs(movedX) / 2.1;
           const runPose2 = {
-            ...runPose(rusher.ph),
+            ...runPose(rusher.gaitPhase),
           };
-          runPose2.lL = [runPose2.lL[0] * 0.78, runPose2.lL[1]];
-          runPose2.lR = [runPose2.lR[0] * 0.78, runPose2.lR[1]];
-          rusher.m.at(x, dodgePlayerZ(rusher, x, z, playerX, playerZ, dt), rusher.al).pose(
+          runPose2.leftLeg = [runPose2.leftLeg[0] * 0.78, runPose2.leftLeg[1]];
+          runPose2.rightLeg = [runPose2.rightLeg[0] * 0.78, runPose2.rightLeg[1]];
+          rusher.man.at(x, dodgePlayerZ(rusher, x, z, playerX, playerZ, dt), rusher.heading).pose(
             rusherIndex == 0
               ? {
                   ...runPose2,
-                  aL: [-30 * Math.sin(rusher.ph * 2 * Math.PI), 70, 0],
-                  aR: [30 * Math.sin(rusher.ph * 2 * Math.PI), 70, 0],
-                  eL: 20,
-                  eR: 20,
+                  leftArm: [-30 * Math.sin(rusher.gaitPhase * 2 * Math.PI), 70, 0],
+                  rightArm: [30 * Math.sin(rusher.gaitPhase * 2 * Math.PI), 70, 0],
+                  leftElbow: 20,
+                  rightElbow: 20,
                   head: [-6, 0, 0],
                 }
               : rusherIndex == 3
                 ? {
                     ...runPose2,
-                    aR: [128 + 10 * Math.sin(crowdTime * 8), 14, 0],
-                    eR: 24,
+                    rightArm: [128 + 10 * Math.sin(crowdTime * 8), 14, 0],
+                    rightElbow: 24,
                   }
                 : runPose2,
           );
@@ -1327,12 +1335,12 @@ dumskayaScenes.push({
         leaningMan.pose({
           ...namedPoses.relax,
           tilt: -7,
-          tor: [4, 0, 3 * Math.sin(crowdTime * 0.4)],
+          torso: [4, 0, 3 * Math.sin(crowdTime * 0.4)],
           head: [34 + 4 * Math.sin(crowdTime * 1.1), 14, 12],
-          lL: [13, 5],
-          lR: [9, 5],
-          iR: gripLibrary.CRR,
-          iL: gripLibrary.CRL,
+          leftLeg: [13, 5],
+          rightLeg: [9, 5],
+          rightGrip: gripLibrary.crossedArmRight,
+          leftGrip: gripLibrary.crossedArmLeft,
         });
         phoneWoman.pose({
           ...namedPoses.phone,
@@ -1346,16 +1354,16 @@ dumskayaScenes.push({
           const swayPhase = crowdTime * 7.4 + index * Math.PI;
           const sway = Math.sin(swayPhase / 2);
           pairMember.at(-39.4 + index * 1.3, 1 + 0.1 * sway, (index ? -70 : 70) + 22 * Math.sin(crowdTime * 0.9 + index)).pose({
-            tor: [5 + 4 * Math.sin(swayPhase), 12 * sway, 7 * sway],
+            torso: [5 + 4 * Math.sin(swayPhase), 12 * sway, 7 * sway],
             head: [7 * Math.sin(swayPhase), 0, -6 * sway],
-            lL: [13 + 6 * sway, 6],
-            lR: [13 - 6 * sway, 6],
-            kL: 20 + 12 * Math.max(0, sway),
-            kR: 20 + 12 * Math.max(0, -sway),
-            aL: [30 + 16 * sway, 26, 0],
-            aR: [30 - 16 * sway, 26, 0],
-            eL: 92,
-            eR: 92,
+            leftLeg: [13 + 6 * sway, 6],
+            rightLeg: [13 - 6 * sway, 6],
+            leftKnee: 20 + 12 * Math.max(0, sway),
+            rightKnee: 20 + 12 * Math.max(0, -sway),
+            leftArm: [30 + 16 * sway, 26, 0],
+            rightArm: [30 - 16 * sway, 26, 0],
+            leftElbow: 92,
+            rightElbow: 92,
             roll: 2 * sway,
           });
         });
@@ -1369,12 +1377,12 @@ dumskayaScenes.push({
             distance < 17 && distance > 3.4 ? rampUpDown((crowdTime + shift) % period, from, from + 0.25, to - 0.25, to) : 0,
           );
         };
-        sayPhrase(phraseSpeeches[0], revellers[0].m, 1, 4.2, 9);
+        sayPhrase(phraseSpeeches[0], revellers[0].man, 1, 4.2, 9);
         sayPhrase(phraseSpeeches[1], couple[0], 5, 8.4, 11);
-        sayPhrase(phraseSpeeches[2], rushers[1].m, 0, 5, 6);
-        sayPhrase(phraseSpeeches[3], rushers[3].m, 0, 4, 5);
+        sayPhrase(phraseSpeeches[2], rushers[1].man, 0, 5, 6);
+        sayPhrase(phraseSpeeches[3], rushers[3].man, 0, 4, 5);
         sayPhrase(phraseSpeeches[4], phoneWoman, 1, 5.6, 9);
-        sayPhrase(phraseSpeeches[5], revellers[1].m, 2, 5.4, 10);
+        sayPhrase(phraseSpeeches[5], revellers[1].man, 2, 5.4, 10);
         sayPhrase(phraseSpeeches[6], swayingPair[0], 3, 6, 11);
       },
     };

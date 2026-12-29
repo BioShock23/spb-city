@@ -3,12 +3,12 @@ import { quality } from '../../boot/quality.js';
 
 /** обновление трёх каскадов теней порциями по кадрам */
 export function createShadowCascades({
-  SM: cascades,
+  shadowMaps: cascades,
   mkSM: createShadowTarget,
-  G: sharedUniforms,
-  R: renderer,
+  sharedUniforms,
+  renderer,
   draw: drawScene,
-  lm: getLodLayers,
+  getLandmarks: getLodLayers,
   lmSet: setLodLevel,
   bias: biasMatrix,
 }) {
@@ -31,7 +31,7 @@ export function createShadowCascades({
     );
   };
   const placeCamera = (camera, cascade, center, halfSize, sunDirection) => {
-    const texelSize = (2 * halfSize) / cascades[cascade].n;
+    const texelSize = (2 * halfSize) / cascades[cascade].mapSize;
     camera.left = camera.bottom = -halfSize;
     camera.right = camera.top = halfSize;
     camera.near = halfSize < 40 ? 600 : 1;
@@ -56,22 +56,22 @@ export function createShadowCascades({
   };
   const startJob = (cascade, center, halfSize, sceneVersion, sunDirection, frame) => {
     const state = cascades[cascade];
-    spareTarget ||= createShadowTarget(state.n);
+    spareTarget ||= createShadowTarget(state.mapSize);
     job = {
-      i: cascade,
-      q: halfSize,
-      n: sceneVersion,
-      ce: center,
-      f: frame,
-      s: sunDirection.clone(),
-      c: placeCamera((state.c2 ||= new OrthographicCamera()), cascade, center, halfSize, sunDirection),
-      k: 0,
-      K: 1,
+      cascade,
+      halfSize,
+      sceneVersion,
+      center,
+      drawnFrame: frame,
+      sunDirection: sunDirection.clone(),
+      camera: placeCamera((state.spareCamera ||= new OrthographicCamera()), cascade, center, halfSize, sunDirection),
+      partsDone: 0,
+      partCount: 1,
       id: ++jobCounter,
     };
   };
   const applyJob = () => {
-    const { i: cascade, c: camera } = job;
+    const { cascade, camera } = job;
     const state = cascades[cascade];
     const renderedTarget = spareTarget.r;
     if (cascade) {
@@ -79,10 +79,10 @@ export function createShadowCascades({
       state.r = renderedTarget;
       sharedUniforms['uS' + cascade].value = renderedTarget.depthTexture;
       Object.assign(state, {
-        ce: job.ce,
-        f: job.f,
-        n_: job.n,
-        s: job.s,
+        center: job.center,
+        drawnFrame: job.drawnFrame,
+        sceneVersion: job.sceneVersion,
+        sunDirection: job.sunDirection,
       });
     } else {
       spareTarget = nearStatic
@@ -92,16 +92,16 @@ export function createShadowCascades({
         : null;
       nearStatic = {
         r: renderedTarget,
-        ce: job.ce,
-        f: job.f,
-        n: job.n,
-        s: job.s,
+        center: job.center,
+        drawnFrame: job.drawnFrame,
+        sceneVersion: job.sceneVersion,
+        sunDirection: job.sunDirection,
       };
     }
     state.ok = state.r;
-    state.q = job.q;
-    state.c2 = state.c;
-    state.c = camera;
+    state.halfSize = job.halfSize;
+    state.spareCamera = state.camera;
+    state.camera = camera;
     matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     sharedUniforms['uM' + cascade].value.multiplyMatrices(biasMatrix, matrix);
     job = null;
@@ -109,78 +109,78 @@ export function createShadowCascades({
     return cascade == 0;
   };
   const runJob = (finishAll) => {
-    const { i: cascade, c: camera } = job;
+    const { cascade, camera } = job;
     if (cascade) {
       for (const layer of getLodLayers()) {
-        layer.me.userData.hid = !setLodLevel(layer, Math.max(layer.l, cascade + 1));
+        layer.mesh.userData.isHidden = !setLodLevel(layer, Math.max(layer.level, cascade + 1));
       }
     }
-    shadows.p = cascade ? 0 : 1;
+    shadows.casterFilter = cascade ? 0 : 1;
     do {
       sharedUniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       renderer.setRenderTarget(spareTarget.r);
-      if (!job.k) {
+      if (!job.partsDone) {
         renderer.clear();
       }
       shadows.on = true;
       drawScene('d', camera, cascade);
       shadows.on = false;
-      job.k++;
-    } while (finishAll && job.k < job.K);
-    shadows.p = 0;
+      job.partsDone++;
+    } while (finishAll && job.partsDone < job.partCount);
+    shadows.casterFilter = 0;
     if (cascade) {
       for (const layer of getLodLayers()) {
-        layer.me.userData.hid = false;
-        setLodLevel(layer, layer.l);
+        layer.mesh.userData.isHidden = false;
+        setLodLevel(layer, layer.level);
       }
     }
-    return job.k >= job.K && applyJob();
+    return job.partsDone >= job.partCount && applyJob();
   };
   const composeNear = () => {
     const near = cascades[0];
-    const camera = near.c;
-    near.sk = 0;
+    const camera = near.camera;
+    near.skippedFrames = 0;
     sharedUniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     renderer.initRenderTarget(near.r);
     renderer.state.setScissorTest(false);
     renderer.copyTextureToTexture(nearStatic.r.depthTexture, near.r.depthTexture);
     if (!isFlying) {
-      shadows.p = 2;
+      shadows.casterFilter = 2;
       renderer.setRenderTarget(near.r);
       drawScene('d', camera, 0);
-      shadows.p = 0;
+      shadows.casterFilter = 0;
     }
   };
   const shadows = {
-    p: 0,
+    casterFilter: 0,
     on: false,
     get job() {
       return job;
     },
     cut(objects) {
-      if (!job.k) {
+      if (!job.partsDone) {
         let total = 0;
         for (const object of objects) {
           const info = object.userData;
-          info.sj = job.id;
-          info.ss = (total / triangleBudget) | 0;
+          info.shadowJobId = job.id;
+          info.shadowJobPart = (total / triangleBudget) | 0;
           total += countTriangles(object);
         }
-        job.K = Math.max(1, Math.ceil(total / triangleBudget));
+        job.partCount = Math.max(1, Math.ceil(total / triangleBudget));
       }
       let kept = 0;
       for (const object of objects) {
         const info = object.userData;
-        if ((info.sj == job.id ? Math.min(info.ss, job.K - 1) : job.K - 1) == job.k) {
+        if ((info.shadowJobId == job.id ? Math.min(info.shadowJobPart, job.partCount - 1) : job.partCount - 1) == job.partsDone) {
           objects[kept++] = object;
         }
       }
       objects.length = kept;
     },
-    frame({ S: sunDirection, q: halfSizes, ce: getCenter, n: sceneVersion, fr: frame, rest: restFrames, fly: isFlying2 }) {
+    frame({ sunDirection, halfSizes, getCenter, sceneVersion, frame, rest: restFrames, fly: isFlying2 }) {
       triangleBudget = isFlying2 ? 45000 : 90000;
       isFlying = isFlying2;
-      const isStale = frame < lastFrame || !nearStatic || cascades.some((cascade, i) => cascade.ok !== cascade.r || (i && !cascade.ce));
+      const isStale = frame < lastFrame || !nearStatic || cascades.some((cascade, i) => cascade.ok !== cascade.r || (i && !cascade.center));
       lastFrame = frame;
       if (isStale) {
         job = null;
@@ -190,27 +190,27 @@ export function createShadowCascades({
         }
         return composeNear();
       }
-      if (!job && !(isFlying2 && cascades[0].q == halfSizes[0] && frame - lastApplyFrame < 8)) {
+      if (!job && !(isFlying2 && cascades[0].halfSize == halfSizes[0] && frame - lastApplyFrame < 8)) {
         const center = getCenter(0, halfSizes[0]);
         if (
-          cascades[0].q != halfSizes[0] ||
-          nearStatic.ce.distanceTo(center) > (isFlying2 ? halfSizes[0] * 0.2 : 5) ||
-          frame - nearStatic.f > 150 ||
-          (nearStatic.n != sceneVersion && frame - nearStatic.f > (quality.mid && quality.go ? 90 : 40)) ||
-          nearStatic.s.dot(sunDirection) < 0.99999
+          cascades[0].halfSize != halfSizes[0] ||
+          nearStatic.center.distanceTo(center) > (isFlying2 ? halfSizes[0] * 0.2 : 5) ||
+          frame - nearStatic.drawnFrame > 150 ||
+          (nearStatic.sceneVersion != sceneVersion && frame - nearStatic.drawnFrame > (quality.mid && quality.go ? 90 : 40)) ||
+          nearStatic.sunDirection.dot(sunDirection) < 0.99999
         ) {
           startJob(0, center, halfSizes[0], sceneVersion, sunDirection, frame);
         } else {
           for (const index of [1, 2]) {
             const state = cascades[index];
             const center = getCenter(index, halfSizes[index]);
-            const age = frame - state.f;
+            const age = frame - state.drawnFrame;
             if (
-              state.q != halfSizes[index] ||
+              state.halfSize != halfSizes[index] ||
               age > (index > 1 ? 400 : 90) ||
-              state.ce.distanceTo(center) / halfSizes[index] > (isFlying2 ? 0.16 : 0.09) ||
-              (state.n_ != sceneVersion && age > (quality.mid && quality.go ? 45 : 12)) ||
-              (state.s.dot(sunDirection) < 0.99999 && age > 3)
+              state.center.distanceTo(center) / halfSizes[index] > (isFlying2 ? 0.16 : 0.09) ||
+              (state.sceneVersion != sceneVersion && age > (quality.mid && quality.go ? 45 : 12)) ||
+              (state.sunDirection.dot(sunDirection) < 0.99999 && age > 3)
             ) {
               startJob(index, center, halfSizes[index], sceneVersion, sunDirection, frame);
               break;
@@ -221,10 +221,10 @@ export function createShadowCascades({
       const shouldRun = !!job && !(quality.mid && quality.go && frame & 1);
       const isFinished = shouldRun && runJob(false);
       const near = cascades[0];
-      if (isFinished || (!isFlying2 && near.sk >= Math.max(restFrames, shouldRun ? 2 : 0))) {
+      if (isFinished || (!isFlying2 && near.skippedFrames >= Math.max(restFrames, shouldRun ? 2 : 0))) {
         composeNear();
       } else {
-        near.sk++;
+        near.skippedFrames++;
       }
     },
     reset() {

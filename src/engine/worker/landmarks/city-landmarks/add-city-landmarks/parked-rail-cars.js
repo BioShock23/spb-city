@@ -14,7 +14,7 @@ export function addParkedRailCars(mesh) {
       .box(0, 1.15, 0, carLength, 0.85, 3.06, 15, isShortCar ? stripeRed : [92, 98, 106])
       .lathe(0, 0, 0, [], 15, bodyColor);
     for (const side of [1, -1]) {
-      const roofVertex = (x, y, z, normalY) => mesh.v(x, y, z, 0, normalY, side * 0.6, 15, [128, 132, 136], x, z);
+      const roofVertex = (x, y, z, normalY) => mesh.addVertex(x, y, z, 0, normalY, side * 0.6, 15, [128, 132, 136], x, z);
       const slope = [
         roofVertex(-carLength / 2, 4.05, side * 1.53, 0.3),
         roofVertex(carLength / 2, 4.05, side * 1.53, 0.3),
@@ -23,11 +23,11 @@ export function addParkedRailCars(mesh) {
       ];
       const crest = [roofVertex(-carLength / 2, 4.72, 0, 1), roofVertex(carLength / 2, 4.72, 0, 1)];
       if (side > 0) {
-        mesh.q(...slope);
-        mesh.q(slope[3], slope[2], crest[1], crest[0]);
+        mesh.addQuad(...slope);
+        mesh.addQuad(slope[3], slope[2], crest[1], crest[0]);
       } else {
-        mesh.q(slope[1], slope[0], slope[3], slope[2]);
-        mesh.q(slope[2], slope[3], crest[0], crest[1]);
+        mesh.addQuad(slope[1], slope[0], slope[3], slope[2]);
+        mesh.addQuad(slope[2], slope[3], crest[0], crest[1]);
       }
       const windowCount = isShortCar ? 3 : 9;
       for (let i = 0; i < windowCount; i++) {

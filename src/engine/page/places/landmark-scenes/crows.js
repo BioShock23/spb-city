@@ -19,7 +19,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const crowsScene = {
   id: 'crows',
-  t: 'Вороны-рэкетиры',
+  title: 'Вороны-рэкетиры',
   words: 'ворона шаверма александровский парк',
   x: 112,
   y: 1803,
@@ -42,7 +42,7 @@ export const crowsScene = {
           beak: '#1c1c1e',
           neck: 0.09,
           up: 16,
-          bl: 0.16,
+          beakLength: 0.16,
           tail: 1,
           slim: 0.72,
         }),
@@ -51,7 +51,7 @@ export const crowsScene = {
     const bossCrow = crows[0];
     stage.mesh(
       {
-        bone: bossCrow.h,
+        bone: bossCrow.headBone,
       },
       (painter) => {
         painter.loft(
@@ -68,10 +68,10 @@ export const crowsScene = {
     );
     stage.mesh(
       {
-        bone: bossCrow.h,
+        bone: bossCrow.headBone,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -95,7 +95,7 @@ export const crowsScene = {
       solid: false,
     });
     const shawarma = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.17,
         0,
@@ -107,7 +107,7 @@ export const crowsScene = {
         glossColor('#f0ede4'),
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.02,
         0,
@@ -130,7 +130,7 @@ export const crowsScene = {
         z: -0.7,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -169,20 +169,20 @@ export const crowsScene = {
             ...namedPoses.relax,
             head: [4 + 4 * Math.sin(cycleTime * 5), 0, 0],
           },
-          handPoses.SIP,
+          handPoses.sipCup,
         );
         const lookAroundPose = poseWithHands(
           {
             ...namedPoses.relax,
-            tor: [-8, 0, 0],
+            torso: [-8, 0, 0],
             head: [22, 22 * Math.sin(cycleTime * 2.4), 0],
           },
           makeHandPose('R', [-0.055, 1.24, 0.22], [0.15, 1, 0]),
           mirrorHandPose({
-            g: [-0.04, 1.27, 0.275],
-            f: [0.85, 0.35, -0.25],
-            n: [0.1, 0.05, -1],
-            e: [-0.7, -1, 0],
+            handPoint: [-0.04, 1.27, 0.275],
+            fingerDirection: [0.85, 0.35, -0.25],
+            palmNormal: [0.1, 0.05, -1],
+            elbowDirection: [-0.7, -1, 0],
           }),
         );
         let unusedSlot;
@@ -197,9 +197,9 @@ export const crowsScene = {
               ],
               eatPose,
               {
-                amp: 0.8,
-                st: 0.7,
-                hp: (pose) => poseWithHands(pose, handPoses.CUP),
+                strideAmount: 0.8,
+                stepLength: 0.7,
+                adjustPose: (pose) => poseWithHands(pose, handPoses.holdCup),
               },
             );
           } else {
@@ -213,18 +213,18 @@ export const crowsScene = {
               ],
               {
                 ...namedPoses.hands,
-                aL: [150, 30, 0],
-                aR: [150, 30, 0],
+                leftArm: [150, 30, 0],
+                rightArm: [150, 30, 0],
               },
               {
                 back: 1,
                 carry: {
                   ...namedPoses.hands,
-                  aL: [158, 26, 0],
-                  aR: [158, 26, 0],
+                  leftArm: [158, 26, 0],
+                  rightArm: [158, 26, 0],
                 },
-                amp: 0.8,
-                st: 0.6,
+                strideAmount: 0.8,
+                stepLength: 0.6,
               },
             );
           }
@@ -236,8 +236,8 @@ export const crowsScene = {
                   blendPoses(eatPose, lookAroundPose, smoothStepPose(cycleTime, 1.4, 2)),
                   {
                     ...namedPoses.squat,
-                    aR: [78, 0, 0],
-                    eR: 6,
+                    rightArm: [78, 0, 0],
+                    rightElbow: 6,
                     head: [10, 0, 0],
                   },
                   surrender,
@@ -257,14 +257,14 @@ export const crowsScene = {
                     x: -0.23,
                     y: 0.07,
                     z: 0.55,
-                    rz: 90,
-                    s: [0.6, 0.35, 0.6],
+                    roll: 90,
+                    scale: [0.6, 0.35, 0.6],
                   }
                 : {
                     x: -0.23,
                     y: lerp(0.17, 0.08, dropT),
                     z: 0.55 + 0.02 * Math.sin(cycleTime * 20),
-                    rz: 90 * dropT,
+                    roll: 90 * dropT,
                     a: cycleTime > 9 ? 6 * Math.sin(cycleTime * 17) : 0,
                   },
             );
@@ -275,7 +275,7 @@ export const crowsScene = {
             x: hand.x,
             y: Math.max(0.17, hand.y + 0.1),
             z: hand.z + 0.03,
-            rz: surrender * 0,
+            roll: surrender * 0,
           });
         }
         crows.forEach((crow, i) => {
@@ -302,21 +302,21 @@ export const crowsScene = {
               bow: 4,
               nod: 8,
               turn: 14 * Math.sin(cycleTime * 1.3 + i * 2),
-              fl: disperse > 0 && disperse < 1 ? 0.4 + 0.4 * Math.sin(cycleTime * 14 + i) : 0,
+              flap: disperse > 0 && disperse < 1 ? 0.4 + 0.4 * Math.sin(cycleTime * 14 + i) : 0,
             };
           }
           if (swarm >= 1 && cycleTime < 14) {
             crowAnimation = {
               bow: 44 * Math.pow(Math.abs(Math.sin(cycleTime * 4.4 + i * 1.3)), 2),
               nod: 20,
-              fl: 0,
+              flap: 0,
             };
           }
           if (cycleTime > 14 && cycleTime < 20 && i != 4) {
             crowAnimation = {
               bow: 0,
               nod: -14,
-              fl: i && cycleTime < 17.5 ? 0.55 + 0.45 * Math.sin(cycleTime * 13 + i) : 0,
+              flap: i && cycleTime < 17.5 ? 0.55 + 0.45 * Math.sin(cycleTime * 13 + i) : 0,
               turn: 20 * Math.sin(cycleTime + i),
             };
           }
@@ -324,7 +324,7 @@ export const crowsScene = {
             crowAnimation = {
               bow: 12,
               nod: 30 * Math.abs(Math.sin(cycleTime * 6)),
-              fl: 0.25,
+              flap: 0.25,
             };
           }
           if (i == 4 && cycleTime > 13.6 && cycleTime < 20.5) {
@@ -338,7 +338,7 @@ export const crowsScene = {
             crowAnimation = {
               bow: smoothStepPose(cycleTime, 17, 17.5) * (1 - smoothStepPose(cycleTime, 17.9, 18.3)) * -14,
               nod: stealT < 1 ? 0 : -20,
-              fl: smoothStepPose(cycleTime, 16.8, 17.2) * (1 - smoothStepPose(cycleTime, 18, 18.4)) * 0.5,
+              flap: smoothStepPose(cycleTime, 16.8, 17.2) * (1 - smoothStepPose(cycleTime, 18, 18.4)) * 0.5,
             };
             napkin.set(
               cycleTime < 17.4
@@ -346,7 +346,7 @@ export const crowsScene = {
                     x: crowX - Math.sin(crowHeading * DEG_TO_RAD) * 0.36,
                     z: crowZ + Math.cos(crowHeading * DEG_TO_RAD) * 0.36,
                     y: crowY + 0.44 + 0.25 * smoothStepPose(cycleTime, 16.9, 17.3),
-                    rx: 70,
+                    pitch: 70,
                     a: crowHeading,
                   }
                 : cycleTime < 18
@@ -354,7 +354,7 @@ export const crowsScene = {
                       x: 3.3,
                       z: -0.7,
                       y: 0.95 - (cycleTime - 17.4) * 0.4,
-                      rx: 20,
+                      pitch: 20,
                     }
                   : HIDDEN_PLACEMENT,
             );
@@ -367,7 +367,7 @@ export const crowsScene = {
               y: crowY,
               z: crowZ,
               a: crowHeading,
-              s: i ? 0.72 : 0.98,
+              scale: i ? 0.72 : 0.98,
             },
             crowAnimation,
           );

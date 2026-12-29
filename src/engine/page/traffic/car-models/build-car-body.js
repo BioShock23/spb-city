@@ -46,25 +46,25 @@ const upperSectionProfile = [
 
 /** кузов легковой по параметрам: борта, арки, торцы, колёса */
 export function buildCarBody(mesh, spec, isLow, isMedium) {
-  const paint = spec.pt || defaultPaintTint;
-  const shoulderHeight = monotoneSpline(spec.sh);
+  const paint = spec.paint || defaultPaintTint;
+  const shoulderHeight = monotoneSpline(spec.shoulderProfile);
   const widthFactor = monotoneSpline(
-    spec.wd || [
-      [spec.z0, 0.94],
-      [spec.z0 + 0.9, 1],
-      [spec.z1 - 1.1, 1],
-      [spec.z1, 0.93],
+    spec.widthProfile || [
+      [spec.rearZ, 0.94],
+      [spec.rearZ + 0.9, 1],
+      [spec.frontZ - 1.1, 1],
+      [spec.frontZ, 0.93],
     ],
   );
-  const crown = spec.cr ?? 0.05;
-  const hoodBulge = spec.hb ?? 0.012;
-  const { ax: axles, r: wheelRadius } = spec;
-  const archRadius = wheelRadius + (spec.ag ?? 0.05);
-  const zRear = spec.z0 + spec.e0;
-  const zFront = spec.z1 - spec.e1;
-  const floorHeight = spec.lo ?? 0.22;
-  const archFlatten = spec.af ?? 1;
-  const flareWidth = spec.fl ?? 0.016;
+  const crown = spec.deckCrown ?? 0.05;
+  const hoodBulge = spec.hoodBulge ?? 0.012;
+  const { axles, r: wheelRadius } = spec;
+  const archRadius = wheelRadius + (spec.archGap ?? 0.05);
+  const zRear = spec.rearZ + spec.rearOverhang;
+  const zFront = spec.frontZ - spec.frontOverhang;
+  const floorHeight = spec.floorHeight ?? 0.22;
+  const archFlatten = spec.archFlatten ?? 1;
+  const flareWidth = spec.flareWidth ?? 0.016;
   const byDetail = (full, medium, low) => (isLow ? low : isMedium ? medium : full);
   const halfWidthAt = (z) => spec.w * widthFactor(z);
   const sillHeight = memoizeLastTwo((z) => {
@@ -77,8 +77,8 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
     }
     return height;
   });
-  const lowerProfile = spec.rl || lowerSectionProfile;
-  const upperProfile = spec.ru || upperSectionProfile;
+  const lowerProfile = spec.lowerProfile || lowerSectionProfile;
+  const upperProfile = spec.upperProfile || upperSectionProfile;
   const splitT = upperProfile[0][0];
   const lowerSpline = monotoneSpline(lowerProfile);
   const upperSpline = monotoneSpline(upperProfile);
@@ -165,10 +165,10 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
               const dy = wheelRadius - point[1];
               const dz = axle - point[2];
               const span = hypot(dy, dz) || 1;
-              return mesh.v(point, [0, dy / span, dz / span], material);
+              return mesh.addVertex(point, [0, dy / span, dz / span], material);
             });
             if (previousPair) {
-              mesh.i.push(previousPair[0], previousPair[1], pair[1], previousPair[0], pair[1], pair[0]);
+              mesh.indices.push(previousPair[0], previousPair[1], pair[1], previousPair[0], pair[1], pair[0]);
             }
             previousPair = pair;
           }
@@ -213,8 +213,8 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
     addDeck(spec.bed[0], zFront, byDetail(6, 4, 1), deckSamples);
   } else if (spec.cab) {
     const cab = spec.cab;
-    const rearDeckEnd = cab.D[0] + (cab.cd || defaultRearPillar)[0] + 0.03;
-    const hoodStart = cab.A[0] - (cab.cu || defaultFrontPillar)[0] - 0.05;
+    const rearDeckEnd = cab.trunkBase[0] + (cab.rearPillar || defaultRearPillar)[0] + 0.03;
+    const hoodStart = cab.hoodBase[0] - (cab.frontPillar || defaultFrontPillar)[0] - 0.05;
     if (rearDeckEnd > zRear) {
       addDeck(zRear, rearDeckEnd, byDetail(5, 3, 1), deckSamples);
     }
@@ -226,17 +226,17 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
   mesh.box(
     0,
     floorHeight - 0.05,
-    (spec.z0 + spec.z1) / 2,
+    (spec.rearZ + spec.frontZ) / 2,
     spec.w * 1.6,
     0.16,
-    spec.z1 - spec.z0 - spec.e0 - spec.e1 - 0.15,
+    spec.frontZ - spec.rearZ - spec.rearOverhang - spec.frontOverhang - 0.15,
     underbodyColor,
   );
-  const squareness = spec.sq || 3;
+  const squareness = spec.squareness || 3;
   const makeEnd = (direction) => {
-    const overhang = direction > 0 ? spec.e1 : spec.e0;
+    const overhang = direction > 0 ? spec.frontOverhang : spec.rearOverhang;
     const baseZ = direction > 0 ? zFront : zRear;
-    const bulgeSpline = monotoneSpline(direction > 0 ? spec.pf : spec.pr);
+    const bulgeSpline = monotoneSpline(direction > 0 ? spec.frontBulge : spec.rearBulge);
     const shoulder = shoulderHeight(baseZ);
     const endPoint = (x, y) => {
       const angle = ((1 - abs(x)) * PI) / 2;
@@ -247,8 +247,8 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
         baseZ + direction * max(0.02, overhang + bulgeSpline(y)) * Math.pow(sinCarModels(angle), 2 / squareness),
       ];
     };
-    endPoint.top = (x) => lerp(shoulder, direction > 0 ? spec.ft : spec.rt, Math.pow(1 - Math.pow(abs(x), 3), 0.8));
-    endPoint.s = direction;
+    endPoint.top = (x) => lerp(shoulder, direction > 0 ? spec.frontTopHeight : spec.rearTopHeight, Math.pow(1 - Math.pow(abs(x), 3), 0.8));
+    endPoint.direction = direction;
     return endPoint;
   };
   const frontEnd = makeEnd(1);
@@ -259,9 +259,9 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
     [-1, -0.86, -0.5, 0.5, 0.86, 1],
   );
   for (const end of [frontEnd, rearEnd]) {
-    const z = end.s > 0 ? zFront : zRear;
-    const bulgeKnots = end.s > 0 ? spec.pf : spec.pr;
-    const topHeight = end.s > 0 ? spec.ft : spec.rt;
+    const z = end.direction > 0 ? zFront : zRear;
+    const bulgeKnots = end.direction > 0 ? spec.frontBulge : spec.rearBulge;
+    const topHeight = end.direction > 0 ? spec.frontTopHeight : spec.rearTopHeight;
     const tSamples = isLow
       ? [0, 0.35, 1]
       : bulgeKnots
@@ -278,7 +278,7 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
         (x, t) => {
           const point = end(x, floorHeight);
           const chinFactor = 1 - Math.pow(abs(x), 6);
-          return [point[0] * (1 - 0.05 * t), floorHeight - 0.045 * t * chinFactor, point[2] - end.s * 0.03 * t];
+          return [point[0] * (1 - 0.05 * t), floorHeight - 0.045 * t * chinFactor, point[2] - end.direction * 0.03 * t];
         },
         claddingColor,
         [0, 0.5, 0],
@@ -314,32 +314,34 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
     );
   const toEndU = (x) => sign(x) * (1 - Math.acos(Math.pow(abs(x), squareness / 2)) / (PI / 2));
   const body = {
-    o: mesh,
-    tx: toEndU,
-    F: frontEnd,
-    B: rearEnd,
-    ov: addEndPanel,
+    mesh,
+    toEndU,
+    frontEnd,
+    rearEnd,
+    addEndPanel,
     disc: (end, x, y, radius, material, inflate = 0.012) => {
       const segments = byDetail(20, 12, 7);
       const rim = [];
       const center = end(toEndU(x), y);
       for (let i = 0; i < segments; i++) {
         const angle = (i / segments) * 2 * PI;
-        const point = [center[0] + cosCarModels(angle) * radius, y + sinCarModels(angle) * radius, center[2] + end.s * inflate];
+        const point = [center[0] + cosCarModels(angle) * radius, y + sinCarModels(angle) * radius, center[2] + end.direction * inflate];
         rim.push(
-          mesh.v(
+          mesh.addVertex(
             point,
-            [0, 0, end.s],
+            [0, 0, end.direction],
             typeof material == 'function' ? material(0.5 + 0.5 * cosCarModels(angle), 0.5 + 0.5 * sinCarModels(angle)) : material,
           ),
         );
       }
       for (let i = 2; i < segments; i++) {
-        mesh.i.push(rim[0], rim[i - 1], rim[i]);
+        mesh.indices.push(rim[0], rim[i - 1], rim[i]);
       }
     },
     plate: (end, y, halfWidth = 0.26, inflate = 0.014) => {
-      const z = max(end(0, y)[2] * end.s, end(0, y + 0.112)[2] * end.s, end(0.25, y + 0.05)[2] * end.s) * end.s + end.s * inflate;
+      const z =
+        max(end(0, y)[2] * end.direction, end(0, y + 0.112)[2] * end.direction, end(0.25, y + 0.05)[2] * end.direction) * end.direction +
+        end.direction * inflate;
       if (!isLow) {
         addQuad(
           mesh,
@@ -348,8 +350,8 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
             [1, 0],
             [1, 1],
             [-1, 1],
-          ].map(([sx, sy]) => [sx * (halfWidth + 0.012) * end.s, y - 0.012 + sy * 0.136, z - end.s * 0.004]),
-          [0, 0, end.s],
+          ].map(([sx, sy]) => [sx * (halfWidth + 0.012) * end.direction, y - 0.012 + sy * 0.136, z - end.direction * 0.004]),
+          [0, 0, end.direction],
           underbodyColor,
         );
       }
@@ -360,8 +362,8 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
           [1, 0],
           [1, 1],
           [-1, 1],
-        ].map(([sx, sy]) => [sx * halfWidth * end.s, y + sy * 0.112, z]),
-        [0, 0, end.s],
+        ].map(([sx, sy]) => [sx * halfWidth * end.direction, y + sy * 0.112, z]),
+        [0, 0, end.direction],
         (u, v) => [u, v, 0, 0.56],
       );
     },
@@ -410,23 +412,23 @@ export function buildCarBody(mesh, spec, isLow, isMedium) {
     side: sidePoint,
     flat: sidePointRaw,
     top: deckPoint,
-    sh: shoulderHeight,
-    W: halfWidthAt,
-    za: zRear,
-    zb: zFront,
-    lo: isLow,
-    md: isMedium,
-    PT: paint,
-    D: spec,
-    L: floorHeight,
-    ra: archRadius,
-    et: topWidthFactor,
-    n3: byDetail,
-    sd2: addSidePanel,
+    shoulderHeight,
+    halfWidthAt,
+    zRear,
+    zFront,
+    isLow,
+    isMedium,
+    paint,
+    spec,
+    floorHeight,
+    archRadius,
+    topWidthFactor,
+    byDetail,
+    addSidePanel,
     arch: sillHeight,
   };
   for (const axle of axles) {
-    addWheel(mesh, spec.tx ?? spec.w - 0.02, wheelRadius, axle, isLow, spec.tw || 0.2, isMedium, spec.steel);
+    addWheel(mesh, spec.wheelX ?? spec.w - 0.02, wheelRadius, axle, isLow, spec.tireWidth || 0.2, isMedium, spec.steel);
   }
   if (spec.cab) {
     buildCabin(mesh, spec, spec.cab, body);

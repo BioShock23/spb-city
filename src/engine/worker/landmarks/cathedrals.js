@@ -55,7 +55,7 @@ const addLanternDrum = (mesh, x, y, z, radius, color = marbleWhite, windowCount 
     15,
     color,
     {
-      n: 12,
+      segments: 12,
     },
   );
   for (let i = 0; i < windowCount; i++) {
@@ -70,8 +70,8 @@ const addLanternDrum = (mesh, x, y, z, radius, color = marbleWhite, windowCount 
       18,
       cathedralWindow,
       {
-        n: 1,
-        a0: (i * 6.2832) / windowCount - 0.18,
+        segments: 1,
+        startAngle: (i * 6.2832) / windowCount - 0.18,
         arc: 0.36,
       },
     );
@@ -118,16 +118,16 @@ export function addSmolnyCathedral(mesh) {
     mesh.solid(0, 0, blockWidth, blockDepth);
   }
   buildFacade(mesh, worldPlan, {
-    H: 33,
-    D: 0.4,
-    c: facadeBlue,
-    bay: 4.6,
-    m0: 5.6,
-    m1: 5.6,
+    wallHeight: 33,
+    depth: 0.4,
+    wallColor: facadeBlue,
+    bayWidth: 4.6,
+    startMargin: 5.6,
+    endMargin: 5.6,
     w: marbleWhite,
     uv: [3, 6],
-    soc: [1.6, [166, 150, 140]],
-    fl: [
+    plinth: [1.6, [166, 150, 140]],
+    floorRows: [
       [4.6, 2.2, 7.6, 1.1, 'b'],
       [21, 2, 6, 1, 'a'],
     ],
@@ -206,9 +206,9 @@ export function addSmolnyCathedral(mesh) {
       addWindow(mesh, 0, 4.4, 3.2, 8.8, faceZ, {
         r: 1.6,
         uv: [4, 7],
-        k: marbleWhite,
+        frameColor: marbleWhite,
         sill: 1,
-        n: 7,
+        segments: 7,
       });
     }
     addPediment(mesh, 0, 18.1, 12.6, 3.2, faceZ, faceZ + 2.5, marbleWhite, 1);
@@ -249,7 +249,7 @@ export function addSmolnyCathedral(mesh) {
     15,
     marbleWhite,
     {
-      n: 32,
+      segments: 32,
     },
   );
   mesh.lathe(
@@ -263,7 +263,7 @@ export function addSmolnyCathedral(mesh) {
     15,
     facadeBlue,
     {
-      n: 32,
+      segments: 32,
     },
   );
   for (let i = 0; i < 8; i++) {
@@ -271,10 +271,10 @@ export function addSmolnyCathedral(mesh) {
     addWindow(mesh, 0, 37, 2.6, 7.4, 11.6, {
       r: 1.3,
       uv: [3, 6],
-      k: marbleWhite,
-      f: 0.45,
-      d: 0.2,
-      n: 6,
+      frameColor: marbleWhite,
+      frameWidth: 0.45,
+      depth: 0.2,
+      segments: 6,
     });
     addPediment(mesh, 0, 45, 4.4, 1.3, 11.2, 12.6, marbleWhite, 1);
     for (const side of [1, -1]) {
@@ -283,10 +283,10 @@ export function addSmolnyCathedral(mesh) {
     addWindow(mesh, 0, 51.4, 2.2, 5, 11.4, {
       r: 1.1,
       uv: [3, 5],
-      k: marbleWhite,
-      f: 0.4,
-      d: 0.5,
-      n: 6,
+      frameColor: marbleWhite,
+      frameWidth: 0.4,
+      depth: 0.5,
+      segments: 6,
     });
     addPediment(mesh, 0, 56.8, 3.6, 1.4, 9.8, 12.3, marbleWhite, 1);
     const ribReach = (angle) => Math.cos(angle) * 12.05;
@@ -305,7 +305,7 @@ export function addSmolnyCathedral(mesh) {
       domeProfile.push([Math.cos(angle) * 12, Math.sin(angle) * 20]);
     }
     mesh.lathe(0, 50, 0, domeProfile, 15, domeSilver, {
-      n: 32,
+      segments: 32,
     });
   }
   addLanternDrum(mesh, 0, 68.6, 0, 3);
@@ -325,12 +325,12 @@ export function addSmolnyCathedral(mesh) {
       15,
       marbleWhite,
       {
-        n: 16,
+        segments: 16,
       },
     )
     .onion(0, 76.4, 0, 3.3, 9.6, 15, domeSilver, {
-      n: 20,
-      nc: 1,
+      segments: 20,
+      withoutCross: 1,
     })
     .lathe(
       0,
@@ -344,7 +344,7 @@ export function addSmolnyCathedral(mesh) {
       11,
       domeGold,
       {
-        n: 10,
+        segments: 10,
       },
     )
     .ball(0, 86, 0, 1.15, 1.15, 1.15, 11, domeGold, 12)
@@ -366,10 +366,10 @@ export function addSmolnyCathedral(mesh) {
           addWindow(mesh, 0, baseY + 1.4, 2.2, columnHeight - 3.6, faceDistance, {
             r: 1.1,
             uv: [3, 5],
-            k: marbleWhite,
-            f: 0.4,
-            d: 0.12,
-            n: 6,
+            frameColor: marbleWhite,
+            frameWidth: 0.4,
+            depth: 0.12,
+            segments: 6,
           });
           for (const side of [1, -1]) {
             addColumn(mesh, side * halfSpan, baseY, faceDistance + 0.5, 0.46, columnHeight, marbleWhite, marbleWhite);
@@ -407,12 +407,12 @@ export function addSmolnyCathedral(mesh) {
           15,
           domeSilver,
           {
-            n: 16,
+            segments: 16,
           },
         )
         .onion(0, 66.3, 0, 2.9, 8.6, 15, domeSilver, {
-          n: 18,
-          nc: 1,
+          segments: 18,
+          withoutCross: 1,
         })
         .ball(0, 75.6, 0, 0.95, 0.95, 0.95, 11, domeGold, 10)
         .cross(0, 76.4, 0, 2.2);
@@ -438,10 +438,10 @@ export function addTrinityCathedral(mesh) {
       profile.push([Math.cos(angle) * radius, Math.sin(angle) * radius * 1.02]);
     }
     target.lathe(x, y, z, profile, 20, domeBlue, {
-      n: 32,
+      segments: 32,
       uv: 'turn',
-      ku: Math.round(radius * 0.95),
-      kv: radius > 9 ? 3 : 2,
+      uRepeats: Math.round(radius * 0.95),
+      vRepeats: radius > 9 ? 3 : 2,
     });
   };
   mesh
@@ -470,11 +470,11 @@ export function addTrinityCathedral(mesh) {
       addWindow(mesh, wingSide * 20, 4.6, 2.7, 8.6, 11.5, {
         r: 1.35,
         uv: [3, 7],
-        k: stuccoWhite,
-        f: 0.5,
-        d: 0.2,
+        frameColor: stuccoWhite,
+        frameWidth: 0.5,
+        depth: 0.2,
         sill: 1,
-        n: 6,
+        segments: 6,
       });
       addFlatPolygon(mesh, archOutline(wingSide * 28.4, 5, 2, 6.6, 1, 6), 11.56, shadedStone);
       for (const columnX of [31.6, 33.4]) {
@@ -503,7 +503,7 @@ export function addTrinityCathedral(mesh) {
           15,
           stuccoWhite,
           {
-            n: 14,
+            segments: 14,
           },
         )
         .lathe(
@@ -518,7 +518,7 @@ export function addTrinityCathedral(mesh) {
           15,
           stuccoWhite,
           {
-            n: 10,
+            segments: 10,
           },
         );
       mesh.box(columnX, 17.2, 39.6, 2.5, 0.5, 2.5, 15, stuccoWhite);
@@ -530,7 +530,7 @@ export function addTrinityCathedral(mesh) {
     addWallSlab(mesh, 0, 21.1, 25, 1.1, 33, 42.2, stuccoWhite);
     addPediment(mesh, 0, 22.2, 25.4, 4.6, 12, 42.2, stuccoWhite);
     {
-      const roofVertex = (x, y, z, slope) => mesh.v(x, y, z, slope, 0.94, 0, 3, roofPale, z, x);
+      const roofVertex = (x, y, z, slope) => mesh.addVertex(x, y, z, slope, 0.94, 0, 3, roofPale, z, x);
       for (const side of [1, -1]) {
         const corners = [
           roofVertex(side * 13, 22.26, 42.4, side * 0.34),
@@ -539,9 +539,9 @@ export function addTrinityCathedral(mesh) {
           roofVertex(0, 26.95, 42.4, side * 0.34),
         ];
         if (side > 0) {
-          mesh.q(...corners);
+          mesh.addQuad(...corners);
         } else {
-          mesh.q(corners[1], corners[0], corners[3], corners[2]);
+          mesh.addQuad(corners[1], corners[0], corners[3], corners[2]);
         }
       }
     }
@@ -581,7 +581,7 @@ export function addTrinityCathedral(mesh) {
         15,
         stuccoWhite,
         {
-          n: 28,
+          segments: 28,
         },
       );
       for (let i = 0; i < 8; i++) {
@@ -597,8 +597,8 @@ export function addTrinityCathedral(mesh) {
             18,
             cathedralWindow,
             {
-              n: 2,
-              a0: (i * Math.PI) / 4 + 0.23,
+              segments: 2,
+              startAngle: (i * Math.PI) / 4 + 0.23,
               arc: 0.32,
             },
           )
@@ -613,8 +613,8 @@ export function addTrinityCathedral(mesh) {
             18,
             cathedralWindow,
             {
-              n: 2,
-              a0: (i * Math.PI) / 4 + 0.29,
+              segments: 2,
+              startAngle: (i * Math.PI) / 4 + 0.29,
               arc: 0.2,
             },
           );
@@ -631,8 +631,8 @@ export function addTrinityCathedral(mesh) {
           15,
           stuccoWhite,
           {
-            n: 1,
-            a0: (i * Math.PI) / 8 - 0.045,
+            segments: 1,
+            startAngle: (i * Math.PI) / 8 - 0.045,
             arc: 0.09,
           },
         );
@@ -641,7 +641,7 @@ export function addTrinityCathedral(mesh) {
       addLanternDrum(mesh, 0, 41.4, 25, 0.95, stuccoWhite, 6);
       mesh
         .dome(0, 43.6, 25, 1.15, 1.5, 11, domeGold, {
-          n: 14,
+          segments: 14,
         })
         .lathe(
           0,
@@ -654,7 +654,7 @@ export function addTrinityCathedral(mesh) {
           11,
           domeGold,
           {
-            n: 8,
+            segments: 8,
           },
         )
         .cross(0, 46, 25, 1.7);
@@ -684,7 +684,7 @@ export function addTrinityCathedral(mesh) {
     15,
     stuccoWhite,
     {
-      n: 40,
+      segments: 40,
     },
   );
   for (let i = 0; i < 24; i++) {
@@ -703,7 +703,7 @@ export function addTrinityCathedral(mesh) {
       15,
       stuccoWhite,
       {
-        n: 9,
+        segments: 9,
       },
     );
     if (i % 2) {
@@ -718,8 +718,8 @@ export function addTrinityCathedral(mesh) {
         18,
         cathedralWindow,
         {
-          n: 2,
-          a0: angle + 0.05,
+          segments: 2,
+          startAngle: angle + 0.05,
           arc: 0.16,
         },
       );
@@ -729,7 +729,7 @@ export function addTrinityCathedral(mesh) {
   addLanternDrum(mesh, 0, 62.5, 0, 2.1);
   mesh
     .dome(0, 67.2, 0, 2.5, 2.9, 11, domeGold, {
-      n: 18,
+      segments: 18,
     })
     .lathe(
       0,
@@ -742,7 +742,7 @@ export function addTrinityCathedral(mesh) {
       11,
       domeGold,
       {
-        n: 10,
+        segments: 10,
       },
     )
     .cross(0, 71.6, 0, 3.6);
@@ -803,9 +803,9 @@ export function addNavalCathedral(mesh) {
         addWindow(mesh, x, 2.4, 1.9, 3.3, frontZ, {
           r: 0.4,
           uv: [3, 5],
-          k: marbleWhite,
-          f: 0.4,
-          d: 0.16,
+          frameColor: marbleWhite,
+          frameWidth: 0.4,
+          depth: 0.16,
           sill: 1,
         });
       } else {
@@ -816,10 +816,10 @@ export function addNavalCathedral(mesh) {
       addWindow(mesh, x, 7.4, 1.9, 4.9, frontZ, {
         r: 0.9,
         uv: [4, 6],
-        k: marbleWhite,
-        f: 0.42,
-        d: 0.18,
-        n: 6,
+        frameColor: marbleWhite,
+        frameWidth: 0.42,
+        depth: 0.18,
+        segments: 6,
       });
       addMedallion(mesh, x, 12.9, frontZ + 0.2, 1.35, 0.6, marbleWhite, 0.35, 8);
       mesh.box(x, 6.9, frontZ + 0.75, 3.4, 0.2, 1.6, 17, ironBlack);
@@ -902,9 +902,9 @@ export function addNavalCathedral(mesh) {
     const drumSpot = toWorldPoints(-875.5, -1843.2, 113.6, [[drumX, -drumZ]])[0];
     const faceDistance = radius * facetShare;
     const octagon = {
-      n: 8,
+      segments: 8,
       flat: 1,
-      a0: Math.PI / 8,
+      startAngle: Math.PI / 8,
     };
     mesh.at(drumSpot[0], drumSpot[1], 113.6);
     if (drumX) {
@@ -947,10 +947,10 @@ export function addNavalCathedral(mesh) {
       addWindow(mesh, 0, baseY + 2.6, radius * 0.36, drumHeight - 5, faceDistance, {
         r: radius * 0.18,
         uv: [4, 7],
-        k: marbleWhite,
-        f: 0.34,
-        d: 0.2,
-        n: 6,
+        frameColor: marbleWhite,
+        frameWidth: 0.34,
+        depth: 0.2,
+        segments: 6,
       });
       addMedallion(mesh, 0, baseY + drumHeight - 1.6, faceDistance + 0.2, radius * 0.24, 0.5, marbleWhite, 0.3, 7);
       mesh.at(drumSpot[0], drumSpot[1], 113.6 + i * 45 + 22.5);
@@ -975,7 +975,7 @@ export function addNavalCathedral(mesh) {
         11,
         domeGold,
         {
-          n: 16,
+          segments: 16,
         },
       )
       .lathe(
@@ -992,7 +992,7 @@ export function addNavalCathedral(mesh) {
         15,
         facadeBlue,
         {
-          n: 8,
+          segments: 8,
           flat: 1,
         },
       );
@@ -1008,14 +1008,14 @@ export function addNavalCathedral(mesh) {
         18,
         cathedralWindow,
         {
-          n: 1,
-          a0: i * 0.7854 - 0.22,
+          segments: 1,
+          startAngle: i * 0.7854 - 0.22,
           arc: 0.44,
         },
       );
     }
     mesh.onion(0, domeY + radius * 1.66, 0, radius * 0.46, radius * 1.05, 11, domeGold, {
-      n: 18,
+      segments: 18,
     });
   }
   return mesh.at(-875.5, -1843.2, 113.6);

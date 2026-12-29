@@ -17,10 +17,10 @@ import { renderFrameState, camera, gpuProfiler } from '../render-frame.js';
 
 /** время и сила волн по погоде и наводнению */
 export const stepSea = () => {
-  sea.t = sharedUniforms.uTime.value = dayStateState.clockTime = (performance.now() / 1000) % 3600;
-  sea.fl = clamp((floodState.waterLevel + 1.5) / 2.5, 0, 1);
-  sea.st = lerp(lerp(1, 0.05, currentSky.win), 1.3, currentSky.wet) * (1 + sea.fl * 2.2);
-  sharedUniforms.uSt.value.set(sea.st, sea.fl, gs.water, 0);
+  sea.time = sharedUniforms.uTime.value = dayStateState.clockTime = (performance.now() / 1000) % 3600;
+  sea.floodAmount = clamp((floodState.waterLevel + 1.5) / 2.5, 0, 1);
+  sea.waveStrength = lerp(lerp(1, 0.05, currentSky.win), 1.3, currentSky.wet) * (1 + sea.floodAmount * 2.2);
+  sharedUniforms.uSt.value.set(sea.waveStrength, sea.floodAmount, gs.water, 0);
 };
 
 /** ставит катер игрока на волну */
@@ -35,7 +35,7 @@ export const placeBoatMesh = () => {
       Math.PI - (player.boatYaw ?? 0),
     );
     boatModeState.boatMesh.geometry.attributes.iA.needsUpdate = true;
-    boatModeState.boatMesh.userData.O.value.set(player.x, 0, -player.y);
+    boatModeState.boatMesh.userData.originUniform.value.set(player.x, 0, -player.y);
   }
 };
 
@@ -45,15 +45,23 @@ export const stepWaterEffects = (dt) => {
     renderFrameState.waterEffects.ship(player, player.x, player.y, player.boatYaw ?? 0, 1.25, 7, boatModeState.boatSpeed);
   }
   for (const ship of streetTrafficState.ships || []) {
-    const shipKind = shipSpecs[ship.k];
-    renderFrameState.waterEffects.ship(ship, ship.x, ship.y, ship.h, ship.k == 2 ? 1.6 : shipKind.w, shipKind.L, ship.v);
+    const shipKind = shipSpecs[ship.kind];
+    renderFrameState.waterEffects.ship(
+      ship,
+      ship.x,
+      ship.y,
+      ship.heading,
+      ship.kind == 2 ? 1.6 : shipKind.w,
+      shipKind.hullLength,
+      ship.speed,
+    );
   }
-  if (riverFestivalState.shipState && riverFestivalState.shipState.h !== undefined) {
+  if (riverFestivalState.shipState && riverFestivalState.shipState.heading !== undefined) {
     renderFrameState.waterEffects.ship(
       riverFestivalState.shipState,
       riverFestivalState.shipState.x,
       riverFestivalState.shipState.y,
-      riverFestivalState.shipState.h,
+      riverFestivalState.shipState.heading,
       4,
       34,
       5,
@@ -63,7 +71,9 @@ export const stepWaterEffects = (dt) => {
     dt,
     floodState.waterLevel,
     placementState.playerMode,
-    movementState.locomotion ? boatModeState.boatSpeed * Math.max(0.2, 1 - movementState.locomotion.B.air * 4) : boatModeState.boatSpeed,
+    movementState.locomotion
+      ? boatModeState.boatSpeed * Math.max(0.2, 1 - movementState.locomotion.boatState.air * 4)
+      : boatModeState.boatSpeed,
   );
   if (gpuProfiler) {
     gpuProfiler.a('f');

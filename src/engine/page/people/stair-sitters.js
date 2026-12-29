@@ -13,8 +13,8 @@ const makeSeatPlacer = (originX, originY, degrees) => {
       y: originY + u * sine - v * cosine,
       top: topZ,
       yaw: Math.atan2(faceU * cosine + faceV * sine, faceU * sine - faceV * cosine) + (random - 0.5) * 0.5,
-      h: random,
-      k: seatIndex,
+      variation: random,
+      seatIndex,
     });
   };
 };
@@ -47,15 +47,15 @@ const makeStairSitter = (x, y, topZ, yaw, random, phase) => ({
   y,
   z: topZ - SEAT_DROP,
   yaw,
-  h: 0.94,
-  v: 0,
-  c: sinHash(x, y),
+  heightScale: 0.94,
+  speed: 0,
+  seed: sinHash(x, y),
   sit: 1,
-  q: phase,
+  showThreshold: phase,
   stair: 1,
   act: {
-    c: stairPoses[Math.floor(random * 37) % 4],
-    e: 1000000000,
+    clip: stairPoses[Math.floor(random * 37) % 4],
+    endsAt: 1000000000,
   },
 });
 
@@ -63,8 +63,8 @@ const makeStairSitter = (x, y, topZ, yaw, random, phase) => ({
 export function stairSittersNear(x, y, descentLists) {
   const sitters = [];
   for (const seat of stairSeats) {
-    if (Math.abs(seat.x - x) < 130 && Math.abs(seat.y - y) < 130 && seat.h < 0.8) {
-      sitters.push(makeStairSitter(seat.x, seat.y, seat.top, seat.yaw, seat.h, seat.h * 1.2));
+    if (Math.abs(seat.x - x) < 130 && Math.abs(seat.y - y) < 130 && seat.variation < 0.8) {
+      sitters.push(makeStairSitter(seat.x, seat.y, seat.top, seat.yaw, seat.variation, seat.variation * 1.2));
     }
   }
   for (const descents of descentLists) {

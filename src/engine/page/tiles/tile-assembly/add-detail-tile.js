@@ -17,7 +17,7 @@ import { detailTiles } from '../tile-streaming.js';
 
 /** собирает ближнюю плитку: дворы, вывески, мелочь, инстансы */
 export function addDetailTile(payload) {
-  if (payload.gr) {
+  if (payload.grassMask) {
     for (const place of allPlaces) {
       if (place.pad) {
         const [padWidth, padDepth, padOffsetX, padOffsetY, isRound] = place.pad;
@@ -26,8 +26,8 @@ export function addDetailTile(payload) {
         const cosYaw = Math.cos(yaw);
         const sinYaw = Math.sin(yaw);
         const pixelsPerMeter = 1024 / TILE_SIZE;
-        const centerColumn = (place.x - payload.ox) * pixelsPerMeter;
-        const centerRow = (TILE_SIZE - (place.y - payload.oy)) * pixelsPerMeter;
+        const centerColumn = (place.x - payload.originX) * pixelsPerMeter;
+        const centerRow = (TILE_SIZE - (place.y - payload.originY)) * pixelsPerMeter;
         const radiusPixels = Math.ceil(padRadius * pixelsPerMeter);
         if (
           centerColumn < -radiusPixels ||
@@ -43,8 +43,8 @@ export function addDetailTile(payload) {
             column <= Math.min(1023, centerColumn + radiusPixels);
             column++
           ) {
-            const dx = (column + 0.5) / pixelsPerMeter + payload.ox - place.x;
-            const dy = TILE_SIZE - (row + 0.5) / pixelsPerMeter + payload.oy - place.y;
+            const dx = (column + 0.5) / pixelsPerMeter + payload.originX - place.x;
+            const dy = TILE_SIZE - (row + 0.5) / pixelsPerMeter + payload.originY - place.y;
             const acrossFraction = (-dx * cosYaw + dy * sinYaw - padOffsetX) / (padWidth / 2 + 0.2);
             const alongFraction = (dx * sinYaw + dy * cosYaw - padOffsetY) / (padDepth / 2 + 0.2);
             if (
@@ -53,7 +53,7 @@ export function addDetailTile(payload) {
                 : Math.abs(acrossFraction) < 1 && Math.abs(alongFraction) < 1
             ) {
               const bitIndex = row * 1024 + column;
-              payload.gr[bitIndex >> 3] &= ~(1 << (bitIndex & 7));
+              payload.grassMask[bitIndex >> 3] &= ~(1 << (bitIndex & 7));
             }
           }
         }
@@ -61,29 +61,29 @@ export function addDetailTile(payload) {
     }
   }
   const firstMeshIndex = meshes.length;
-  const { ox: originX, oy: originY, t: tileIndex } = payload;
+  const { originX, originY, tileIndex } = payload;
   const tileUniforms = {
     uO: makeUniform(new Vector3(originX, 0, -originY)),
     uMat: tileMatrixUniform,
     uS: tileScaleUniform,
   };
   const tile = {
-    t: tileIndex,
-    ox: originX,
-    oy: originY,
-    sol: payload.sol,
-    vas: payload.vas,
-    gr: payload.gr,
+    tileIndex,
+    originX,
+    originY,
+    solidCells: payload.solidCells,
+    vases: payload.vases,
+    grassMask: payload.grassMask,
     loose: payload.loose,
-    m: [],
-    lt: payload.lt,
-    mnt: undefined,
-    sit_: undefined,
+    meshes: [],
+    facadeLights: payload.facadeLights,
+    clothMounts: undefined,
+    sittersCache: undefined,
   };
-  if (payload.lt && payload.lt.length) {
+  if (payload.facadeLights && payload.facadeLights.length) {
     streetLightsState.isLampMapDirty = true;
   }
-  tile.tex = tileTexture(payload.img, 1024);
+  tile.groundTexture = tileTexture(payload.groundImage, 1024);
   if (payload.ground) {
     const groundMesh = addMesh(
       tileGeometry(payload.ground, originX, originY, 6),
@@ -91,15 +91,15 @@ export function addDetailTile(payload) {
       genericFragment,
       {
         ...tileUniforms,
-        uRas: makeUniform(tile.tex),
+        uRas: makeUniform(tile.groundTexture),
       },
       WET_GROUND_DEFINE,
       {
         refl: false,
       },
     );
-    groundMesh.userData.sh = 1;
-    tile.m.push(groundMesh);
+    groundMesh.userData.lastShadowCascade = 1;
+    tile.meshes.push(groundMesh);
   }
   for (const [meshData, visibleLimit, isSnow] of [
     [payload.prop, 240, 0],
@@ -124,20 +124,20 @@ export function addDetailTile(payload) {
         },
       );
       Object.assign(mesh.userData, {
-        lim: visibleLimit,
-        c: [originX + 250, originY + 250],
-        sh: 0,
+        visibleDistance: visibleLimit,
+        center: [originX + 250, originY + 250],
+        lastShadowCascade: 0,
         snow: isSnow,
-        pr: !isSnow,
-        nb: isSnow ? 0 : meshData.b,
-        na: meshData.i.length,
+        isProp: !isSnow,
+        mainIndexCount: isSnow ? 0 : meshData.b,
+        totalIndexCount: meshData.indices.length,
       });
-      if (meshData.bl) {
+      if (meshData.blockStarts) {
         Object.assign(mesh.userData, {
-          bl: meshData.bl,
+          blockStarts: meshData.blockStarts,
           top: meshData.top,
-          av: new Uint8Array(16),
-          gp: Array.from(
+          blockDetails: new Uint8Array(16),
+          groupPool: Array.from(
             {
               length: 32,
             },
@@ -149,13 +149,13 @@ export function addDetailTile(payload) {
           ),
         });
       }
-      tile.m.push(mesh);
+      tile.meshes.push(mesh);
     }
   }
-  if (payload.dec) {
-    tile.m.push(
+  if (payload.decals) {
+    tile.meshes.push(
       addMesh(
-        tileGeometry(payload.dec, originX, originY, 6),
+        tileGeometry(payload.decals, originX, originY, 6),
         genericVertex,
         genericFragment,
         tileUniforms,
@@ -166,13 +166,13 @@ export function addDetailTile(payload) {
           refl: false,
           transparent: true,
           depthWrite: false,
-          ro: 2,
+          renderOrder: 2,
         },
       ),
     );
   }
   if (payload.sign) {
-    const signTexture = new DataTexture(payload.simg, 2048, payload.sh, RGBAFormat, UnsignedShort4444Type);
+    const signTexture = new DataTexture(payload.simg, 2048, payload.signImageHeight, RGBAFormat, UnsignedShort4444Type);
     signTexture.magFilter = LinearFilter;
     signTexture.minFilter = LinearMipmapLinearFilter;
     signTexture.generateMipmaps = true;
@@ -183,7 +183,7 @@ export function addDetailTile(payload) {
       signTexture.image.data = null;
     };
     tile.tex2 = signTexture;
-    tile.m.push(
+    tile.meshes.push(
       addMesh(
         tileGeometry(payload.sign, originX, originY, 8),
         genericVertex,
@@ -191,7 +191,7 @@ export function addDetailTile(payload) {
         {
           ...tileUniforms,
           uRas: makeUniform(signTexture),
-          uRasS: makeUniform(new Vector2(2048, payload.sh)),
+          uRasS: makeUniform(new Vector2(2048, payload.signImageHeight)),
         },
         '',
         {
@@ -202,7 +202,7 @@ export function addDetailTile(payload) {
     );
   }
   if (payload.park.length / 4) {
-    tile.pk = payload.park.slice();
+    tile.drawnParkedCars = payload.park.slice();
   }
   for (const kind in payload.inst || {}) {
     const instances = payload.inst[kind];
@@ -213,12 +213,12 @@ export function addDetailTile(payload) {
       placements.set(instances.subarray(i * 8, i * 8 + 4), i * 4);
       parameters.set(instances.subarray(i * 8 + 4, i * 8 + 8), i * 4);
     }
-    if (kind == 'bal') {
+    if (kind == 'ironBalcony') {
       addLodInstances(
         tile,
         [
-          [propGeometries.bal, [28, 90, 330], 1],
-          [propGeometries.balLo, [165, 330, 331], 1],
+          [propGeometries.ironBalcony, [28, 90, 330], 1],
+          [propGeometries.ironBalconyLo, [165, 330, 331], 1],
         ],
         placements,
         parameters,
@@ -230,8 +230,8 @@ export function addDetailTile(payload) {
       );
       continue;
     }
-    if (payload.pr && payload.pr[kind]) {
-      const closeGeometry = propGeometries[kind + '2'] || (propGeometries[kind + '2'] = propGeometry(payload.pr[kind]));
+    if (payload.statueGeometries && payload.statueGeometries[kind]) {
+      const closeGeometry = propGeometries[kind + '2'] || (propGeometries[kind + '2'] = propGeometry(payload.statueGeometries[kind]));
       addLodInstances(
         tile,
         [
@@ -248,7 +248,7 @@ export function addDetailTile(payload) {
       );
       continue;
     }
-    if (kind == 'kb' || kind == 'kg') {
+    if (kind == 'panelBalcony' || kind == 'glazedBalcony') {
       addLodInstances(
         tile,
         [
@@ -276,7 +276,7 @@ export function addDetailTile(payload) {
       const limit =
         {
           bench: 130,
-          xsg: 130,
+          crossingSign: 130,
         }[kind] || 150;
       addLodInstances(tile, [[propGeometries[kind], [limit, limit * 2, limit * 3], 0]], placements, parameters, tileUniforms.uO, '', {
         refl: false,
@@ -290,7 +290,7 @@ export function addDetailTile(payload) {
       {
         uO: tileUniforms.uO,
       },
-      kind == 'kb' || kind == 'kg'
+      kind == 'panelBalcony' || kind == 'glazedBalcony'
         ? `#define HOME
 `
         : '',
@@ -298,45 +298,45 @@ export function addDetailTile(payload) {
         refl: false,
       },
     );
-    mesh.userData.lim =
+    mesh.userData.visibleDistance =
       {
         bal: 330,
         kb: 330,
         kg: 330,
         bench: 260,
-        xsg: 260,
+        crossingSign: 260,
         play: 300,
         swing: 300,
       }[kind] || 0;
-    mesh.userData.c = [originX + 250, originY + 250];
-    mesh.userData.sh = 1;
-    tile.m.push(mesh);
-    if (kind == 'bal' || kind == 'kb' || kind == 'kg') {
-      (tile.lim || (tile.lim = [])).push(mesh);
+    mesh.userData.center = [originX + 250, originY + 250];
+    mesh.userData.lastShadowCascade = 1;
+    tile.meshes.push(mesh);
+    if (kind == 'ironBalcony' || kind == 'panelBalcony' || kind == 'glazedBalcony') {
+      (tile.balconyMeshes || (tile.balconyMeshes = [])).push(mesh);
     }
   }
   tile.park = payload.park;
-  tile.yd = [];
-  for (let offset = 0, yardRoads = payload.yd || []; offset < yardRoads.length;) {
+  tile.yardPaths = [];
+  for (let offset = 0, yardRoads = payload.yardPaths || []; offset < yardRoads.length;) {
     const coordinateCount = yardRoads[offset];
     const roadWidth = yardRoads[offset + 1];
-    tile.yd.push({
-      c: 4,
+    tile.yardPaths.push({
+      roadClass: 4,
       w: roadWidth,
-      L: 0,
-      nm: 0,
+      laneCount: 0,
+      nameIndex: 0,
       z: null,
-      p: yardRoads.subarray(offset + 2, offset + 2 + coordinateCount),
+      points: yardRoads.subarray(offset + 2, offset + 2 + coordinateCount),
     });
     offset += 2 + coordinateCount;
   }
   tile.inst = payload.inst;
   tile.seat = payload.seat;
-  tile.o = [originX, originY];
+  tile.origin = [originX, originY];
   finishTile(tile, firstMeshIndex);
   detailTiles.set(tileIndex, tile);
   visibilityStateVisibility.sceneVersion++;
-  for (const texture of [tile.tex, tile.tex2]) {
+  for (const texture of [tile.groundTexture, tile.tex2]) {
     if (texture) {
       renderer.initTexture(texture);
     }

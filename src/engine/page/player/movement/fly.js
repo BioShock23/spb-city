@@ -8,7 +8,7 @@ import { flyVelocity, placementState, player } from '../placement.js';
 export function flyPlayer(dt, forward, sideways, isFast) {
   const yawCos = Math.cos(player.yaw);
   const yawSin = Math.sin(player.yaw);
-  const flySpeed = (isFast ? 4 : 1) * clamp(player.y3 * 0.55, 14, 260);
+  const flySpeed = (isFast ? 4 : 1) * clamp(player.eyeHeight * 0.55, 14, 260);
   const pitchCos = Math.cos(player.pitch);
   const climb =
     (placementState.pressedKeys.Space ? 1 : 0) -
@@ -21,8 +21,8 @@ export function flyPlayer(dt, forward, sideways, isFast) {
   flyVelocity.lerp(targetVelocity, Math.min(1, dt * 3.5));
   player.x += flyVelocity.x * dt;
   player.y += flyVelocity.z * dt;
-  player.y3 += flyVelocity.y * dt;
+  player.eyeHeight += flyVelocity.y * dt;
   const minHeight = Math.max(floodState.waterLevel + 1.2, isWaterAt(player.x, player.y) ? -1 : 1.7);
-  player.y3 = clamp(player.y3, minHeight, 3500);
-  player.ry = player.y3;
+  player.eyeHeight = clamp(player.eyeHeight, minHeight, 3500);
+  player.cameraHeight = player.eyeHeight;
 }

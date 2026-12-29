@@ -27,9 +27,9 @@ export const placeParapetPosts = (tile, walls) => {
     const angle = Math.atan2(dy, dx);
     for (let along = 0; along <= lengthM; along += 2.4) {
       positions.push(
-        startX + (dx * along) / lengthM - walls[i + 6] * halfWidth - tile.ox,
+        startX + (dx * along) / lengthM - walls[i + 6] * halfWidth - tile.originX,
         0,
-        -(startY + (dy * along) / lengthM - walls[i + 7] * halfWidth - tile.oy),
+        -(startY + (dy * along) / lengthM - walls[i + 7] * halfWidth - tile.originY),
         angle,
       );
       scales.push(1, 1, 1, 0);

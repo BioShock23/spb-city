@@ -1,4 +1,4 @@
-export const road = (points, { width = 10, kind = 1 } = {}) => ({ p: points.flat(), w: width, c: kind });
+export const road = (points, { width = 10, kind = 1 } = {}) => ({ points: points.flat(), w: width, roadClass: kind });
 
 /** Сетка улиц с перекрёстками через step метров: линии вдоль обеих осей от -size до size. */
 export const createGrid = ({ step = 80, size = 400, ...look } = {}) => {

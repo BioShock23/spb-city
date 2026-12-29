@@ -108,7 +108,7 @@ const buildChainSpan = (builder, start, end) => {
     23,
     ironColor,
     {
-      n: 7,
+      segments: 7,
     },
   );
   const chainHeight = (t) => 0.42 - 0.26 * 4 * t * (1 - t);
@@ -141,11 +141,11 @@ const groupByCell = () => {
         (cell = {
           x: round(centerX / 60) * 60,
           y: round(centerY / 60) * 60,
-          L: [],
+          pieces: [],
         }),
       );
     }
-    cell.L.push([buildPiece, piece]);
+    cell.pieces.push([buildPiece, piece]);
   };
   graniteBlocks.forEach((piece) => addPiece(buildGraniteBlock, piece));
   chainSpans.forEach((piece) => addPiece(buildChainSpan, piece));
@@ -188,7 +188,7 @@ function* buildStoneFigures(builder) {
       2,
       stoneColor,
       {
-        n: 14,
+        segments: 14,
       },
     );
     for (const side of [1, -1]) {
@@ -202,7 +202,7 @@ function* buildStoneFigures(builder) {
         2,
         stoneColor,
         {
-          n: 7,
+          segments: 7,
           sub: 2,
         },
       );
@@ -218,9 +218,9 @@ export const embankmentDetails = [
     y: cell.y,
     r: 42,
     see: [40, 90, 140],
-    f: function* (builder) {
+    build: function* (builder) {
       let builtCount = 0;
-      for (const [buildPiece, piece] of cell.L) {
+      for (const [buildPiece, piece] of cell.pieces) {
         buildPiece(builder, ...piece);
         if (++builtCount % 8 == 0) {
           yield;
@@ -233,7 +233,7 @@ export const embankmentDetails = [
     y: 4566,
     r: 5,
     see: [45, 90, 130],
-    f: buildStoneFigures,
+    build: buildStoneFigures,
   },
 ];
 

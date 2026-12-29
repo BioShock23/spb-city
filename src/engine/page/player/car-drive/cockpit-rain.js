@@ -3,7 +3,7 @@ import { WINDSHIELD_TILT, WIPER_PIVOTS, windshieldFragment, windshieldVertex } f
 
 /** дворники и капли на лобовом стекле; после дождя стекло сохнет 25 секунд */
 export function createCockpitRain({ game, cockpit, setPartMatrix }) {
-  const { T: THREE, G: uniforms } = game;
+  const { THREE, sharedUniforms: uniforms } = game;
   const { inputs } = cockpit;
   let rainAmount = 0;
   let wiperPeriod = 0;
@@ -38,7 +38,7 @@ export function createCockpitRain({ game, cockpit, setPartMatrix }) {
     }
   };
   const addRainGlass = () => {
-    const rainMaterial = game.sh(
+    const rainMaterial = game.createMaterial(
       windshieldVertex,
       windshieldFragment,
       {

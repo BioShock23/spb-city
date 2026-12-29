@@ -6,12 +6,12 @@ const MERGE_CELL = 4860;
 const MESH_UNIT_SCALE = 8;
 
 /** склеивает грубые памятники в общие сетки с отсечением */
-export function createLandmarkMerger({ T: three, add: addMesh, oc: getOcclusion, pl: player, sl: jobQueue, lean: isLean = () => 0 }) {
+export function createLandmarkMerger({ three, add: addMesh, getOcclusion, player, buildQueue: jobQueue, lean: isLean = () => 0 }) {
   const placeholder = new three.BufferGeometry();
   const emptyArrays = {
-    i: new Int16Array(),
+    int16: new Int16Array(),
     b: new Int8Array(),
-    u: new Uint8Array(),
+    uint8: new Uint8Array(),
     x: new Uint16Array(),
   };
   placeholder.setAttribute('aP', new three.BufferAttribute(new Int16Array(4), 4));
@@ -42,23 +42,23 @@ export function createLandmarkMerger({ T: three, add: addMesh, oc: getOcclusion,
     const radius = spheres[offset + 3];
     for (let p = 0; p < 24; p += 4) {
       if (planes[p] * x + planes[p + 1] * y + planes[p + 2] * z + planes[p + 3] < -radius) {
-        return entry.me.geometry === placeholder ? 1 : 0;
+        return entry.mesh.geometry === placeholder ? 1 : 0;
       }
     }
-    const userData = entry.me.userData;
-    if (userData.hid || entry.me.geometry !== placeholder) {
+    const userData = entry.mesh.userData;
+    if (userData.isHidden || entry.mesh.geometry !== placeholder) {
       return 0;
     }
     if (passKind == 'd') {
       return 2;
     }
     const dx = x - player.x;
-    const dy = y - player.y3;
+    const dy = y - player.eyeHeight;
     const dz = z + player.y;
     if (radius * radius < (isLean() ? 0.0006 : 8.1e-7) * (dx * dx + dy * dy + dz * dz)) {
       return 1;
     }
-    const box = userData.bx;
+    const box = userData.bounds;
     return isOccluded && isOccluded(box[0], -box[5], box[1], -box[4], box[3] + 1) ? 1 : 2;
   };
   const buildBatch = function* (cellX, cellZ, parts, vertexTotal, indexTotal) {
@@ -70,7 +70,7 @@ export function createLandmarkMerger({ T: three, add: addMesh, oc: getOcclusion,
     let baseVertex = 0;
     let indexCursor = 0;
     for (const part of parts) {
-      const [partPositions, partNormals, partColors, partUvs, partIndices] = part.V;
+      const [partPositions, partNormals, partColors, partUvs, partIndices] = part.arrays;
       const partVertices = partPositions.length / 4;
       for (let i = 0; i < partVertices * 4; i += 4) {
         const target = baseVertex * 4 + i;
@@ -91,55 +91,55 @@ export function createLandmarkMerger({ T: three, add: addMesh, oc: getOcclusion,
       }
       part.b = indexCursor;
       baseVertex += partVertices;
-      part.V = null;
+      part.arrays = null;
       releaseBuffer(partPositions.buffer);
       yield;
     }
     const geometry = new three.BufferGeometry();
-    geometry.setAttribute('aP', releaseAfterUpload(new three.BufferAttribute(positions, 4), emptyArrays.i));
+    geometry.setAttribute('aP', releaseAfterUpload(new three.BufferAttribute(positions, 4), emptyArrays.int16));
     geometry.setAttribute('aN', releaseAfterUpload(new three.BufferAttribute(normals, 4), emptyArrays.b));
-    geometry.setAttribute('aK', releaseAfterUpload(new three.BufferAttribute(colors, 4), emptyArrays.u));
-    geometry.setAttribute('aT', releaseAfterUpload(new three.BufferAttribute(uvs, 2), emptyArrays.i));
+    geometry.setAttribute('aK', releaseAfterUpload(new three.BufferAttribute(colors, 4), emptyArrays.uint8));
+    geometry.setAttribute('aT', releaseAfterUpload(new three.BufferAttribute(uvs, 2), emptyArrays.int16));
     const indexAttribute = new three.BufferAttribute(indices, 1);
     geometry.setIndex(indexAttribute);
     const spheres = new Float64Array(parts.length * 4);
     let batchRadius = 0;
     parts.forEach((part, i) => {
-      const { center, radius } = part.o.s;
+      const { center, radius } = part.entry.boundingSphere;
       spheres[i * 4] = center.x;
       spheres[i * 4 + 1] = center.y;
       spheres[i * 4 + 2] = center.z;
       spheres[i * 4 + 3] = radius;
-      batchRadius = Math.max(batchRadius, vectorLength(center.x - cellX, center.y - MERGED_MESH_PARAMS.Y0, center.z - cellZ) + radius);
+      batchRadius = Math.max(batchRadius, vectorLength(center.x - cellX, center.y - MERGED_MESH_PARAMS.originY, center.z - cellZ) + radius);
     });
     const mesh = addMesh(
       geometry,
-      new three.Vector3(cellX, MERGED_MESH_PARAMS.Y0, cellZ),
+      new three.Vector3(cellX, MERGED_MESH_PARAMS.originY, cellZ),
       new three.Matrix4().makeScale(MESH_UNIT_SCALE, MESH_UNIT_SCALE, MESH_UNIT_SCALE),
     );
     const userData = mesh.userData;
     const groupPool = [];
     const groups = geometry.groups;
     for (const part of parts) {
-      part.o.fr = 1;
+      part.entry.isMerged = 1;
     }
-    userData.mr = 1;
+    userData.isMergedBatch = 1;
     userData.z = 1500;
     userData.on = true;
     userData.cut = (passKind, camera, planes) => {
       const occlusion = getOcclusion();
-      const isOccluded = occlusion && passKind != 'd' ? occlusion.hid : null;
+      const isOccluded = occlusion && passKind != 'd' ? occlusion.isBoxHidden : null;
       let groupCount = 0;
       let run = null;
       let gap = 0;
       for (let p = 0; p < 24; p += 4) {
-        if (planes[p] * cellX + planes[p + 1] * MERGED_MESH_PARAMS.Y0 + planes[p + 2] * cellZ + planes[p + 3] < -batchRadius) {
+        if (planes[p] * cellX + planes[p + 1] * MERGED_MESH_PARAMS.originY + planes[p + 2] * cellZ + planes[p + 3] < -batchRadius) {
           return false;
         }
       }
       for (let i = 0; i < parts.length; i++) {
         const part = parts[i];
-        const visibility = partVisibility(part.o, passKind, planes, isOccluded, spheres, i * 4);
+        const visibility = partVisibility(part.entry, passKind, planes, isOccluded, spheres, i * 4);
         if (visibility < 2) {
           gap = visibility ? gap + part.b - part.a : 1000000000;
           continue;
@@ -166,18 +166,18 @@ export function createLandmarkMerger({ T: three, add: addMesh, oc: getOcclusion,
     return mesh;
   };
   return {
-    QC: placeholder,
+    placeholderGeometry: placeholder,
     pack(items, onRejected) {
       jobQueue.put(
         (function* () {
           const cells = new Map();
-          for (const { o: entry, F: packedMesh, x, z } of items) {
+          for (const { entry, packedMesh, x, z } of items) {
             yield;
             const cellX = (Math.floor(x / MERGE_CELL) + 0.5) * MERGE_CELL;
             const cellZ = (Math.floor(z / MERGE_CELL) + 0.5) * MERGE_CELL;
-            const views = viewMeshBuffer(packedMesh.m, packedMesh.b);
-            const offsetX = (x - cellX) / MERGED_MESH_PARAMS.S;
-            const offsetZ = (z - cellZ) / MERGED_MESH_PARAMS.S;
+            const views = viewMeshBuffer(packedMesh.meshCounts, packedMesh.b);
+            const offsetX = (x - cellX) / MERGED_MESH_PARAMS.unitSize;
+            const offsetZ = (z - cellZ) / MERGED_MESH_PARAMS.unitSize;
             const positions = views[0];
             let fits = views[0].length / 4 < 65536;
             for (let i = 0; fits && i < positions.length; i += 4) {
@@ -195,22 +195,22 @@ export function createLandmarkMerger({ T: three, add: addMesh, oc: getOcclusion,
               cells.set(key, (cell = [cellX, cellZ, []]));
             }
             cell[2].push({
-              o: entry,
-              V: views,
+              entry,
+              arrays: views,
               dx: offsetX,
               dz: offsetZ,
               a: 0,
               b: 0,
-              m: mortonCode(Math.floor((x - cellX + MERGE_CELL / 2) / 180), Math.floor((z - cellZ + MERGE_CELL / 2) / 180)),
+              mortonCode: mortonCode(Math.floor((x - cellX + MERGE_CELL / 2) / 180), Math.floor((z - cellZ + MERGE_CELL / 2) / 180)),
             });
           }
           for (const [cellX, cellZ, parts] of cells.values()) {
-            parts.sort((a, b) => a.m - b.m);
+            parts.sort((a, b) => a.mortonCode - b.mortonCode);
             let batch = [];
             let batchVertices = 0;
             let batchIndices = 0;
             for (const part of parts) {
-              const vertices = part.V[0].length / 4;
+              const vertices = part.arrays[0].length / 4;
               if (batchVertices + vertices > 65535) {
                 jobQueue.put(buildBatch(cellX, cellZ, batch, batchVertices, batchIndices));
                 batch = [];
@@ -218,7 +218,7 @@ export function createLandmarkMerger({ T: three, add: addMesh, oc: getOcclusion,
               }
               batch.push(part);
               batchVertices += vertices;
-              batchIndices += part.V[4].length;
+              batchIndices += part.arrays[4].length;
             }
             if (batch.length) {
               jobQueue.put(buildBatch(cellX, cellZ, batch, batchVertices, batchIndices));

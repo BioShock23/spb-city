@@ -1,7 +1,7 @@
 import { toCamera } from '../shared/clip.js';
 
 /** Свет сцены в осях камеры. */
-export const lightFor = (camera, { x, y, z }, { sun, top, bot }) => ({
+export const lightFor = (camera, { x, y, z }, { sun, top, bottom: bot }) => ({
   sun: toCamera(camera, [x, y, z]),
   sunColor: sun.map((value) => value * 0.2),
   sky: top.map((value) => value * 0.7 + 0.07),

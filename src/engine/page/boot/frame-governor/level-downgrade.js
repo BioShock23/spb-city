@@ -9,11 +9,11 @@ const lowerLevel = (governor, cpuMs, frameMs) => {
     desktop.previousSetup && frameMs > desktop.previousSetup.frameMs * 0.92
       ? desktop.previousSetup
       : {
-          level: host.lq(),
+          level: host.qualityLevel(),
           step: quality.step,
           frameMs,
         };
-  let level = host.lq() - 1;
+  let level = host.qualityLevel() - 1;
   for (; level && cpuMs > 11 && estimateCpu(governor, cpuMs, level) > 11;) {
     level--;
   }
@@ -35,7 +35,7 @@ export const downgrade = (governor, gpuMs, cpuMs, frameMs) => {
     return;
   }
   const isCpuBound = gpuMs ? gpuMs < frameMs * 0.5 : cpuMs > frameMs * 0.5;
-  const lastStep = resolutionSteps[host.lq()].length - 1;
+  const lastStep = resolutionSteps[host.qualityLevel()].length - 1;
   const wasMostly30 = isMostly30(samples.lastWindow);
   if (
     ((isMobile && !quality.isHalfRate) || (!isCpuBound && performance.now() - desktop.revertedAt > 60000)) &&
@@ -55,19 +55,19 @@ export const downgrade = (governor, gpuMs, cpuMs, frameMs) => {
     discardSamples(governor, 500);
     return;
   }
-  if (quality.isAuto && host.lq()) {
+  if (quality.isAuto && host.qualityLevel()) {
     lowerLevel(governor, cpuMs, frameMs);
-  } else if (host.lq() < 1 && quality.eco < 2) {
+  } else if (host.qualityLevel() < 1 && quality.economyLevel < 2) {
     if (!isMobile) {
       desktop.trial = {
         isResolution: false,
         frameMs,
-        eco: quality.eco,
+        economyLevel: quality.economyLevel,
         wasMostly30,
       };
     }
-    quality.eco = !isMobile && frameMs > 40 ? 2 : quality.eco + 1;
-    host.eco(quality.eco);
+    quality.economyLevel = !isMobile && frameMs > 40 ? 2 : quality.economyLevel + 1;
+    host.economyLevel(quality.economyLevel);
     discardSamples(governor, 700);
   } else {
     quality.isStuck = true;

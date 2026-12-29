@@ -11,38 +11,38 @@ import { createSuspension } from './suspension.js';
 const DRY_GRIP = 8.2;
 
 /** один кадр езды: физика колёс из hooks.car, затем столкновения, дорога, поворотник и взгляд */
-export function createCarStep({ game, car, driving, contacts, gatherCollision, fit, view, sound }) {
-  const { G: uniforms, pl: player } = game;
-  const carState = car.D;
+export function createCarStep({ game, car, driving, contacts, gatherCollision, bodyFit: fit, view, sound }) {
+  const { sharedUniforms: uniforms, player } = game;
+  const carState = car.carState;
   const motion = { sinHeading: 0, cosHeading: 0, velocityX: 0, velocityY: 0, contactKind: 0, impact: 0, startX: 0, startY: 0 };
   const { limitSpeed, watchPedestrians } = createSpeedLimit({ game, car, driving });
   const { moveThroughObstacles, feelImpact } = createBodyContact({ game, car, contacts, motion, gatherCollision });
-  const keepOffEdges = createEdgeGuard({ car, driving, motion, fit });
+  const keepOffEdges = createEdgeGuard({ car, driving, motion, bodyFit: fit });
   const { followGround, feelRoadBumps, swingBody } = createSuspension({ game, car, driving, motion, sound });
   const turnWheels = (dt, gasInput, steerInput, isHandbrake, keys) => {
     const wetness = uniforms.uWet.value;
     const winter = uniforms.uWinter.value;
     const grip = DRY_GRIP * (1 - 0.22 * wetness - 0.42 * winter);
-    const isReversing = carState.v < -0.3 || (gasInput < 0 && carState.v < 0.5);
+    const isReversing = carState.speed < -0.3 || (gasInput < 0 && carState.speed < 0.5);
     let throttle = gasInput > 0 ? gasInput : 0;
     let brake = 0;
-    if (gasInput < 0 && carState.v > 0.5) {
+    if (gasInput < 0 && carState.speed > 0.5) {
       brake = -gasInput;
     }
-    if (gasInput > 0 && carState.v < -0.4) {
+    if (gasInput > 0 && carState.speed < -0.4) {
       brake = gasInput;
       throttle = 0;
     }
-    const pedals = cityEnabled ? dynamics.pedals(carState, gasInput, keys, car.rdy) : {
+    const pedals = cityEnabled ? dynamics.pedals(carState, gasInput, keys, car.isReady) : {
       throttle: isReversing ? (gasInput < 0 ? -gasInput : 0) : throttle, brake, reverse: isReversing,
     };
     const yawDelta = hooks.car.drive(carState, dt, {
       ...pedals,
       steering: steerInput,
       handbrake: isHandbrake,
-      clutch: cityEnabled && !!keys.clutchKick && car.rdy,
+      clutch: cityEnabled && !!keys.clutchKick && car.isReady,
       grip: grip / DRY_GRIP,
-      slope: carState.sp,
+      slope: carState.slopePitch,
       cap: car.cap,
     });
     player.yaw += yawDelta * hooks.car.follow;
@@ -51,7 +51,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, f
     return pedals.brake;
   };
   const noticeStuck = (dt, gasInput, moved, speed) => {
-    if (Math.abs(gasInput) > 0.3 && moved < 0.4 * dt && car.rdy && driving.pedestrianAhead > 4) {
+    if (Math.abs(gasInput) > 0.3 && moved < 0.4 * dt && car.isReady && driving.pedestrianAhead > 4) {
       driving.stuckTime += dt;
     } else if (speed > 1.5) {
       driving.stuckTime = Math.max(0, driving.stuckTime - dt * 2);
@@ -59,16 +59,16 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, f
     const wasStuck = car.stuck;
     car.stuck = driving.stuckTime > 1.8 || (car.stuck && driving.stuckTime > 0.2);
     if (car.stuck != wasStuck) {
-      game.ui();
+      game.updateHud();
     }
   };
   const cancelTurnSignal = () => {
     const maxSteer = 0.6;
-    if (car.sig) {
-      if (Math.abs(carState.st) > (0.1 * maxSteer) / 0.6 + 0.02 && Math.sign(carState.st) == (car.sig == 2 ? 1 : -1) * 1) {
+    if (car.turnSignal) {
+      if (Math.abs(carState.steerAngle) > (0.1 * maxSteer) / 0.6 + 0.02 && Math.sign(carState.steerAngle) == (car.turnSignal == 2 ? 1 : -1) * 1) {
         driving.hasSteeredIntoTurn = 1;
-      } else if (driving.hasSteeredIntoTurn && Math.abs(carState.st) < 0.015) {
-        car.sig = 0;
+      } else if (driving.hasSteeredIntoTurn && Math.abs(carState.steerAngle) < 0.015) {
+        car.turnSignal = 0;
         driving.hasSteeredIntoTurn = 0;
       }
     }
@@ -94,21 +94,21 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, f
     driving.lastYaw = player.yaw;
   };
   return (dt, gasInput, steerInput, keys) => {
-    const isHandbrake = cityEnabled ? car.rdy && !!(keys.Space || keys.handTap) &&
+    const isHandbrake = cityEnabled ? car.isReady && !!(keys.Space || keys.handTap) &&
       !globalThis.document?.body?.classList.contains('menu') : !!keys.Space;
     if (cityEnabled) keys.handTap = false;
-    carState.hb = isHandbrake ? 1 : 0;
-    if (!car.rdy) {
+    carState.isHandbrakeOn = isHandbrake ? 1 : 0;
+    if (!car.isReady) {
       gasInput = steerInput = 0;
     }
     limitSpeed(dt);
     watchPedestrians(dt);
-    const previousSpeed = carState.v;
+    const previousSpeed = carState.speed;
     const braking = turnWheels(dt, gasInput, steerInput, isHandbrake, keys);
-    const speed = Math.abs(carState.v);
+    const speed = Math.abs(carState.speed);
     moveThroughObstacles(dt);
     keepOffEdges();
-    if (cityEnabled && braking && previousSpeed * carState.v < 0) carState.v = 0;
+    if (cityEnabled && braking && previousSpeed * carState.speed < 0) carState.speed = 0;
     feelImpact(previousSpeed);
     followGround(dt);
     feelRoadBumps(speed);

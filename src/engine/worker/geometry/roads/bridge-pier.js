@@ -4,10 +4,10 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 export function addBridgePier({ segment, deck, road, x, y, pierTop, originX, originY, mesh, underColor }) {
   const { isStoneBridge, isWaterBridge, outerHalf, undersideMaterial } = deck;
   const { dirX, dirY } = segment;
-  const pierHalfLength = isStoneBridge ? 1.1 : road.wat ? 1.7 : 0.7;
+  const pierHalfLength = isStoneBridge ? 1.1 : road.isOverWater ? 1.7 : 0.7;
   const pierHalfWidth = isWaterBridge ? outerHalf + 0.8 : Math.min(outerHalf * 0.6, isStoneBridge ? 4.6 : 4);
-  const pierBase = road.wat ? -4 : 0;
-  const isForkedPier = road.c && x > -5800 && x < -5535 && y > 4090 && y < 4606;
+  const pierBase = road.isOverWater ? -4 : 0;
+  const isForkedPier = road.roadClass && x > -5800 && x < -5535 && y > 4090 && y < 4606;
   for (const [bottom, topY, bottomShift, topShift, halfSize] of isForkedPier
     ? [
         [pierBase, 1.6, 0, 0, 2.4],
@@ -37,15 +37,15 @@ export function addBridgePier({ segment, deck, road, x, y, pierTop, originX, ori
       const faceWidth = vectorLength(dx, dy);
       const faceNormal = [dy / faceWidth, 0, dx / faceWidth];
       mesh.quad(
-        mesh.v(lowPoint[0], bottom, -lowPoint[1], undersideMaterial, ...faceNormal, ...underColor, 0, bottom),
-        mesh.v(nextLow[0], bottom, -nextLow[1], undersideMaterial, ...faceNormal, ...underColor, faceWidth, bottom),
-        mesh.v(nextHigh[0], topY, -nextHigh[1], undersideMaterial, ...faceNormal, ...underColor, faceWidth, topY),
-        mesh.v(highPoint[0], topY, -highPoint[1], undersideMaterial, ...faceNormal, ...underColor, 0, topY),
+        mesh.addVertex(lowPoint[0], bottom, -lowPoint[1], undersideMaterial, ...faceNormal, ...underColor, 0, bottom),
+        mesh.addVertex(nextLow[0], bottom, -nextLow[1], undersideMaterial, ...faceNormal, ...underColor, faceWidth, bottom),
+        mesh.addVertex(nextHigh[0], topY, -nextHigh[1], undersideMaterial, ...faceNormal, ...underColor, faceWidth, topY),
+        mesh.addVertex(highPoint[0], topY, -highPoint[1], undersideMaterial, ...faceNormal, ...underColor, 0, topY),
       );
     }
     if (isForkedPier && bottom == pierBase) {
       const capVertices = corners.map(([, topPoint]) =>
-        mesh.v(topPoint[0], topY, -topPoint[1], undersideMaterial, 0, 1, 0, ...underColor, topPoint[0], topPoint[1]),
+        mesh.addVertex(topPoint[0], topY, -topPoint[1], undersideMaterial, 0, 1, 0, ...underColor, topPoint[0], topPoint[1]),
       );
       mesh.quad(...capVertices);
     }

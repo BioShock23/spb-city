@@ -11,8 +11,8 @@ export const obstaclesAround = (game, body) => {
   const add = (x, y, size) => abs(x - body.x) < NEAR && abs(y - body.y) < NEAR && list.push({ x, y, size });
   for (const car of game.cars) add(car.x, car.y, car.bus ? BUS.size : CAR.size);
   for (const car of game.still) if (car !== body && car.on !== 0) add(car.x, car.y, CAR.size);
-  for (const tram of game.TR) {
-    const sections = tram.sec ?? [];
+  for (const tram of game.trams) {
+    const sections = tram.sections ?? [];
     for (const [x, y] of sections) for (const step of TRAM.steps) add(x + sin(sections[0][2]) * step, y + cos(sections[0][2]) * step, TRAM.size);
   }
   return list;

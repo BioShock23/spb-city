@@ -8,7 +8,7 @@ const hullSections = (hullLength, beam, deckHeight, shape = {}) => {
   const sections = [];
   for (let i = 0; i <= 14; i++) {
     const s = (i / 14) * 2 - 1;
-    const fullness = s > 0 ? 1 - Math.pow(s, shape.bow || 2.6) : 1 - (1 - (shape.st ?? 0.72)) * Math.pow(-s, 3);
+    const fullness = s > 0 ? 1 - Math.pow(s, shape.bow || 2.6) : 1 - (1 - (shape.sternFullness ?? 0.72)) * Math.pow(-s, 3);
     sections.push([
       (s * hullLength) / 2,
       Math.max(0.12, (beam / 2) * fullness * (s > 0 ? 0.93 - 0.12 * s : 0.93)),
@@ -80,7 +80,7 @@ export function buildShipsAndSovietHouse(builder) {
       sheer: 1.8,
     });
     builder.hull(cruiserHull, -2.1, hullBlack, {
-      wl: [112, 40, 32],
+      belowWaterlineColor: [112, 40, 32],
       deck: [132, 104, 78],
     });
     addPortholes(builder, -34, 26, 2.1, cruiserHull, 14);
@@ -101,7 +101,7 @@ export function buildShipsAndSovietHouse(builder) {
           15,
           funnelColor,
           {
-            n: 20,
+            segments: 20,
           },
         )
         .lathe(
@@ -117,7 +117,7 @@ export function buildShipsAndSovietHouse(builder) {
           15,
           hullBlack,
           {
-            n: 20,
+            segments: 20,
           },
         );
       for (const side of [1, -1]) {
@@ -134,7 +134,7 @@ export function buildShipsAndSovietHouse(builder) {
           15,
           funnelColor,
           {
-            n: 10,
+            segments: 10,
           },
         );
       }
@@ -175,7 +175,7 @@ export function buildShipsAndSovietHouse(builder) {
         15,
         submarineColor,
         {
-          n: 14,
+          segments: 14,
           sub: 4,
         },
       )
@@ -193,9 +193,9 @@ export function buildShipsAndSovietHouse(builder) {
         15,
         submarineColor,
         {
-          n: 16,
-          sx: 5.2,
-          sz: 1.15,
+          segments: 16,
+          scaleX: 5.2,
+          scaleZ: 1.15,
         },
       )
       .box(4, 5.6, 0, 8.4, 0.12, 1.6, 15, [50, 54, 58]);
@@ -217,10 +217,10 @@ export function buildShipsAndSovietHouse(builder) {
     const deckZ = 3;
     const sections = hullSections(hullLength, beam, deckZ, {
       sheer: 1.7,
-      st: 0.82,
+      sternFullness: 0.82,
     });
     builder.hull(sections, -2.1, hullColor, {
-      wl: [52, 44, 40],
+      belowWaterlineColor: [52, 44, 40],
       deck: [158, 124, 84],
     });
     addPortholes(builder, -hullLength * 0.36, hullLength * 0.24, 1.2, sections, 13, 0.5);
@@ -259,7 +259,7 @@ export function buildShipsAndSovietHouse(builder) {
             15,
             shipWhite,
             {
-              n: 6,
+              segments: 6,
               sub: 1,
             },
           );
@@ -304,7 +304,7 @@ export function buildShipsAndSovietHouse(builder) {
         23,
         figureColor,
         {
-          n: 20,
+          segments: 20,
         },
       )
       .box(emblemX - 0.6, 39.2, 0, 1.6, 4.4, 8.5, 15, stoneColor);

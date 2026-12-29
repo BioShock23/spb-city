@@ -29,8 +29,8 @@ export function createPrecipitation({
     uniforms.uWsh.value.set(windDrift[0], windDrift[1]);
   };
   const stepStorm = (kind, dt) => {
-    if (kind == 'storm' && !weather.fix && (weather.nb -= dt) < 0) {
-      weather.nb = 2.5 + Math.random() * 7;
+    if (kind == 'storm' && !weather.isFrozen && (weather.nextBoltDelay -= dt) < 0) {
+      weather.nextBoltDelay = 2.5 + Math.random() * 7;
       if (Math.random() < 0.14 && vectorLength(player.x - peterPaulSpire[0], player.y + peterPaulSpire[1]) > 250) {
         weather.bolt(0, 0, peterPaulSpire[0], peterPaulSpire[1]);
       } else {
@@ -38,14 +38,14 @@ export function createPrecipitation({
       }
     }
     let flash = 0;
-    if (weather.fl) {
-      const flashAge = (weather.ft += dt);
+    if (weather.isFlashing) {
+      const flashAge = (weather.flashAge += dt);
       flash =
         Math.exp(-flashAge * 13) +
         (flashAge > 0.11 ? 0.75 * Math.exp(-(flashAge - 0.11) * 16) : 0) +
         (flashAge > 0.27 ? 0.9 * Math.exp(-(flashAge - 0.27) * 7) : 0);
       if (flashAge > 1.6) {
-        weather.fl = 0;
+        weather.isFlashing = 0;
         flash = 0;
       }
     }
@@ -53,7 +53,7 @@ export function createPrecipitation({
   };
   const showMeshes = (eye) => {
     const height = eye.y;
-    const isCompiled = (mesh) => mesh.material.userData.ok.v;
+    const isCompiled = (mesh) => mesh.material.userData.ok.isReady;
     meshes.rain.on = weather.pour > 0.02 && height < 700 && isCompiled(meshes.rain);
     meshes.rain.geometry.setDrawRange(0, 6 * Math.round(5200 * (qualityLevel() ? 1 : 0.55) * weather.pour));
     meshes.splash.on = weather.pour > 0.1 && height - player.g < 14 && isCompiled(meshes.splash);
@@ -91,7 +91,7 @@ export function createPrecipitation({
       weather.pour * 0.8,
       weather.flash * (uniforms.uNight.value > 0.3 ? 1 : 0.8),
       weather.bow * (1 - Math.min(1, uniforms.uNight.value * 2.5 + uniforms.uWinter.value * 2)),
-      weather.au,
+      weather.aurora,
     );
     if (!meshes.rain) {
       return;

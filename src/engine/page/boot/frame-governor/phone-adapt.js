@@ -16,8 +16,8 @@ const adaptHalfRate = (governor, frameMs, gpuMs, cpuMs) => {
           phone.halfRateFloor = quality.step + 1;
           setStep(governor, quality.step + 1, 700);
         }
-      } else if (quality.eco < 2) {
-        setEco(governor, quality.eco + 1);
+      } else if (quality.economyLevel < 2) {
+        setEco(governor, quality.economyLevel + 1);
       }
     }
     return;
@@ -39,10 +39,10 @@ const adaptHalfRate = (governor, frameMs, gpuMs, cpuMs) => {
 /** проверяет, помогло ли последнее упрощение, и откатывает бесполезное; true, если откатил */
 const judgeTrial = (governor, trial, frameMs) => {
   const { quality, phone } = governor;
-  if (frameMs > 18.4 && frameMs > trial.frameMs * (trial.eco ? 0.97 : 0.9)) {
-    if (trial.eco) {
+  if (frameMs > 18.4 && frameMs > trial.frameMs * (trial.economyLevel ? 0.97 : 0.9)) {
+    if (trial.economyLevel) {
       phone.ecoTrials = 2;
-      setEco(governor, trial.eco - 1);
+      setEco(governor, trial.economyLevel - 1);
       return true;
     }
     phone.trialFailedAt = performance.now();
@@ -55,7 +55,7 @@ const judgeTrial = (governor, trial, frameMs) => {
     }
     return true;
   }
-  if (!trial.eco && ++phone.failedTrials > 2) {
+  if (!trial.economyLevel && ++phone.failedTrials > 2) {
     phone.stepFloor = quality.step;
   }
   return false;
@@ -113,10 +113,10 @@ const adaptToSlowFrames = (governor, frameMs, gpuMs, cpuMs) => {
     };
     return setStep(governor, Math.min(LAST_STEP, quality.step + 2), 700);
   }
-  if (!quality.eco && phone.ecoTrials < 2) {
+  if (!quality.economyLevel && phone.ecoTrials < 2) {
     phone.ecoTrials++;
     phone.trial = {
-      eco: 1,
+      economyLevel: 1,
       frameMs,
       totalMs: 0,
       windows: 0,
@@ -144,9 +144,9 @@ const sharpenWhenSmooth = (governor, frameMs, gpuMs) => {
   if (time - quality.changedAt > 30000 && (phone.slowStep === null || quality.step < phone.slowStep)) {
     phone.slowStep = quality.step;
   }
-  if (quality.eco) {
+  if (quality.economyLevel) {
     if (samples.goodWindows > 10) {
-      setEco(governor, quality.eco - 1);
+      setEco(governor, quality.economyLevel - 1);
     }
     return;
   }
@@ -212,7 +212,7 @@ export const adaptPhone = (governor, { mean, gpuMs, cpuMs, slowShare }) => {
 export const adaptPhoneWhileLoading = (governor, frameMs) => {
   const { host, samples, quality, phone } = governor;
   settleJump(governor);
-  if (phone.jump || phone.trial || quality.isHalfRate || quality.eco || !isResolutionAuto() || host.lq()) {
+  if (phone.jump || phone.trial || quality.isHalfRate || quality.economyLevel || !isResolutionAuto() || host.qualityLevel()) {
     return;
   }
   pushLimited(phone.busySamples, frameMs, 200);

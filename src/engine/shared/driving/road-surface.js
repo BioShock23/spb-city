@@ -1,10 +1,10 @@
 // Runs after the game's hand-built bridge profiles, before either bundle
 // indexes roads. Keep every XY and point index (routing, kerbs, markings).
 export function smoothRoads(roads) {
-  const profiles = roads.filter(r => r.z && r.c < 6 && !r.own && !r.in && !r.tr);
+  const profiles = roads.filter(r => r.z && r.roadClass < 6 && !r.own && !r.in && !r.trackLift);
   const nodes = new Map(), links = [];
   const key = (p, j) => p[2*j] * 262144 + p[2*j+1];
-  for (const {p,z} of profiles) {
+  for (const {points: p,z} of profiles) {
     for (let j = 0; j < z.length; j++) {
       const k = key(p,j);
       const node = nodes.get(k);
@@ -15,7 +15,7 @@ export function smoothRoads(roads) {
       } else nodes.set(k, {min:z[j], max:z[j], count:1});
     }
   }
-  for (const {p,z,c} of roads) {
+  for (const {points: p,z,roadClass: c} of roads) {
     if (z || c > 5) continue;
     for (let j = 0; j < p.length/2; j++) {
       const node = nodes.get(key(p,j));
@@ -26,7 +26,7 @@ export function smoothRoads(roads) {
     }
   }
   for (const road of profiles) {
-    const {p,z,br} = road;
+    const {points: p,z,isBridge: br} = road;
     const raw = z.slice();
     const last = z.length-1;
     for (let j = 0; j < z.length; j++) {
@@ -88,7 +88,7 @@ export function smoothRoads(roads) {
   }
   // Follow the through street's grade while the two strips overlap at
   // a fork, then blend back to the link over one carriageway width.
-  for (const {road:{p,z,w},distance} of links) {
+  for (const {road:{points: p,z,w},distance} of links) {
     const last = z.length-1;
     for (let j = 1; j < last; j++) {
       const chord = z[0] + (z[last]-z[0])*distance[j]/distance[last];
@@ -99,7 +99,7 @@ export function smoothRoads(roads) {
         const {road:r,j:k} = through;
         const dx = p[2*j]-p[2*end], dy = p[2*j+1]-p[2*end+1];
         for (const i of [k-1,k+1]) {
-          const u = r.p[2*i]-p[2*end], v = r.p[2*i+1]-p[2*end+1];
+          const u = r.points[2*i]-p[2*end], v = r.points[2*i+1]-p[2*end+1];
           const f = (dx*u+dy*v)/(u*u+v*v);
           if (!(f>0 && f<=1)) continue;
           const lateral = Math.hypot(dx-u*f,dy-v*f);
@@ -118,10 +118,10 @@ export function smoothRoads(roads) {
 export function roadSurface(city, edge) {
   const cells = new Map();
   const cell = v => Math.floor(v/32);
-  const reach = road => road.w/2 + (road.own ? .5 : road.wat ? 2.1 : .9);
+  const reach = road => road.w/2 + (road.own ? .5 : road.isOverWater ? 2.1 : .9);
   const palace = city.names.indexOf('Дворцовый мост') + 1;
-  for (const road of city.R) {
-    const {p,br,z} = road;
+  for (const road of city.roads) {
+    const {points: p,isBridge: br,z} = road;
     if (!br && !z) continue;
     const radius = reach(road);
     for (let j = 0; j < p.length-2; j+=2) {
@@ -143,7 +143,7 @@ export function roadSurface(city, edge) {
     for (let i = 0; list && i < list.length;) {
       // Pick the nearest projection per polyline first. A wider bridge
       // can overlap several of its own segments in a single wheel query.
-      const road = list[i], {p,z} = road;
+      const road = list[i], {points: p,z} = road;
       const half = road.w/2, radius = reach(road);
       let nearest = radius*radius, height = null, overrun = 0, end;
       do {
@@ -162,19 +162,19 @@ export function roadSurface(city, edge) {
         height = z ? z[j/2] + t*(z[j/2+1]-z[j/2]) : 0;
       } while (list[i] === road);
       if (height === null || overrun > .25 && height > 0 && !road.joins?.[end]) continue;
-      if (raised && palace && road.nm === palace) {
-        const {A,B,L,c0,c1} = raised;
+      if (raised && palace && road.nameIndex === palace) {
+        const {startBank: A,endBank: B,bridgeLength: L,leafStart: c0,leafEnd: c1} = raised;
         const at = ((x-A[0])*(B[0]-A[0])+(y-A[1])*(B[1]-A[1]))/L;
         if (at > c0 && at < c1) continue;
       }
-      if (edge && road.br && road.wat && road.c && !(road.hi > 2.7))
+      if (edge && road.isBridge && road.isOverWater && road.roadClass && !(road.peakHeight > 2.7))
         height = edge(x,y,height);
       const rise = Math.abs(height+.15-level);
       if (rise > .78) continue;
       // A neighbouring sidewalk or an overlapping ramp must not lift
       // the wheels off the current carriageway. Prefer a continuous level.
       const vertical = .25*rise + 3*Math.max(0,rise-.15);
-      const score = vertical + .4*overrun + Math.sqrt(nearest)/half + (road.c === 6 ? 2 : 0);
+      const score = vertical + .4*overrun + Math.sqrt(nearest)/half + (road.roadClass === 6 ? 2 : 0);
       if (score < best) {
         second = best;
         adjacent = surface;
@@ -215,6 +215,6 @@ export function followRoad(car, profile, ground) {
   const pitch = (front-rear)/profile.wheelbase;
   const bank = ((fr-fl)/profile.frontTrack + (rr-rl)/profile.rearTrack)/2;
   car.g = (center + rear - pitch*profile.rear)/2;
-  car.sp = Math.max(-.15, Math.min(.15, Math.atan(pitch)));
-  car.sr = Math.max(-.15, Math.min(.15, Math.atan(bank)));
+  car.slopePitch = Math.max(-.15, Math.min(.15, Math.atan(pitch)));
+  car.slopeRoll = Math.max(-.15, Math.min(.15, Math.atan(bank)));
 }

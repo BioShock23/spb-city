@@ -13,7 +13,7 @@ export function parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLand
     if (!parkingSides) {
       continue;
     }
-    const path = road.p;
+    const path = road.points;
     const density = parkingOccupancy(workerCityState.workerCity, road);
     for (let i = 0; i < path.length - 2; i += 2) {
       const dx = path[i + 2] - path[i];
@@ -22,8 +22,8 @@ export function parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLand
       if (!(segmentLength < 17)) {
         for (const side of parkingSides == 2 ? [1, -1] : [parkingSides]) {
           for (let along = 8.5; along < segmentLength - 8; along += 5.9) {
-            const roll = hash01(road.i * 7 + i, along * 3 + side);
-            if (roll > density || hash01(road.i * 5 + side, (along / 34) | 0) > 0.88) {
+            const roll = hash01(road.index * 7 + i, along * 3 + side);
+            if (roll > density || hash01(road.index * 5 + side, (along / 34) | 0) > 0.88) {
               continue;
             }
             const x = path[i] + (dx / segmentLength) * along - (dy / segmentLength) * side * (road.w / 2 - 1.05);

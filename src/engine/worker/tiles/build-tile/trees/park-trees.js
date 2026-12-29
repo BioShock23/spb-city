@@ -75,10 +75,10 @@ export function plantMarsFieldShrubs({ originX, originY, isPlantable, trees }) {
 /** парки и скверы: сетка деревьев и купы кустов */
 export function plantGreens({ greens, mappedTrees, originX, originY, isPlantable, trees }) {
   for (const green of greens) {
-    if (green.hole || (green.t != 2 && green.t != 3)) {
+    if (green.hole || (green.kind != 2 && green.kind != 3)) {
       continue;
     }
-    const points = green.p;
+    const points = green.outline;
     let minX = 1000000000;
     let minY = 1000000000;
     let maxX = -1000000000;
@@ -93,10 +93,10 @@ export function plantGreens({ greens, mappedTrees, originX, originY, isPlantable
       maxY = Math.max(maxY, points[i + 1]);
     }
     area = Math.abs(area / 2);
-    if (green.t == 2 && mappedTrees > 25) {
+    if (green.kind == 2 && mappedTrees > 25) {
       continue;
     }
-    const spacing = green.t == 3 ? 7.5 : 11;
+    const spacing = green.kind == 3 ? 7.5 : 11;
     const isInGreen = (x, y) => {
       let inside = false;
       for (let i = 0, j = points.length - 2; i < points.length; j = i, i += 2) {
@@ -113,9 +113,9 @@ export function plantGreens({ greens, mappedTrees, originX, originY, isPlantable
       for (let gx = Math.floor(minX / spacing) * spacing; gx < maxX; gx += spacing) {
         const roll = hash01(gx * 3, gy * 3);
         const shiftRoll = hash01(gx * 5 + 1, gy * 7);
-        if (roll < (green.t == 3 ? 0.12 : 0.4)) {
-          const clumpRoll = green.t == 3 ? roll / 0.12 : roll / 0.4;
-          if (clumpRoll < (green.t == 3 ? 0.7 : 0.16)) {
+        if (roll < (green.kind == 3 ? 0.12 : 0.4)) {
+          const clumpRoll = green.kind == 3 ? roll / 0.12 : roll / 0.4;
+          if (clumpRoll < (green.kind == 3 ? 0.7 : 0.16)) {
             for (let k = 0; k < 3; k++) {
               const x = gx + (shiftRoll - 0.5) * spacing * 0.7 + (hash01(gx + k, gy) - 0.5) * 3.4;
               const y = gy + (clumpRoll - 0.5) * spacing * 0.7 + (hash01(gx, gy + k) - 0.5) * 3.4;
@@ -147,7 +147,7 @@ export function plantGreens({ greens, mappedTrees, originX, originY, isPlantable
           y >= originY + TILE_SIZE ||
           !isInGreen(x, y) ||
           !isPlantable(x - originX, y - originY) ||
-          (isInSummerGarden(x, y) && (green.t == 2 || isNearHedgeOrFountain(x, y, 2.2)))
+          (isInSummerGarden(x, y) && (green.kind == 2 || isNearHedgeOrFountain(x, y, 2.2)))
         )) {
           trees.push(x - originX, -(y - originY), 8 + shiftRoll * 9, roll);
         }

@@ -110,15 +110,15 @@ export const dynamics = (() => {
   // stop holds the car at rest until S is released and pressed again.
   const pedals = (car, axis, keys, ready) => {
     // Loading a tile can briefly zero the axis while the brake is still down.
-    const overlap = (ready || car.brakeHold) && axis === 0 && !!(keys.KeyS || keys.ArrowDown || keys.Brk);
+    const overlap = (ready || car.brakeHold) && axis === 0 && !!(keys.KeyS || keys.ArrowDown || keys.Brake);
     // STOP_SPEED belongs to the solver's snap to rest. A pedal switch
     // before that tick must still brake, even a few cm/s after launch.
-    const moving = car.v !== 0 || car.vl !== 0;
+    const moving = car.speed !== 0 || car.sideSpeed !== 0;
     const reverse = axis < 0;
     // Include lateral speed so a sideways slide cannot select reverse.
-    const mustStop = moving && (car.ge > 0 || car.v > 0);
+    const mustStop = moving && (car.gear > 0 || car.speed > 0);
     car.brakeHold = overlap || (reverse && (car.brakeHold || mustStop));
-    if (car.brakeHold || (axis > 0 && moving && car.v < 0)) {
+    if (car.brakeHold || (axis > 0 && moving && car.speed < 0)) {
       return { throttle: 0, brake: overlap ? 1 : abs(axis), reverse: false };
     }
     const partial = !reverse && (keys.ShiftLeft || keys.ShiftRight);
@@ -138,27 +138,27 @@ export const dynamics = (() => {
     // Shift on road speed so spinning the rear tyres cannot trigger a shift mid-slide.
     const turnGearbox = (car, input) => {
       body.shift = max(0, body.shift - 1);
-      const rpm = abs(car.v) * RPM_PER_SPEED;
+      const rpm = abs(car.speed) * RPM_PER_SPEED;
       // In a fast slide the chassis rotates across the path. Don't cut
       // torque for a downshift just because the longitudinal component fell.
-      const roadRpm = mix(rpm, hypot(car.v, car.vl) * RPM_PER_SPEED, body.driftTurn);
-      const gear = GEARS.get(car.ge);
-      if (abs(car.v) < 0.6 && input.throttle && input.reverse !== (car.ge < 0)) {
-        car.ge = input.reverse ? -1 : 1;
+      const roadRpm = mix(rpm, hypot(car.speed, car.sideSpeed) * RPM_PER_SPEED, body.driftTurn);
+      const gear = GEARS.get(car.gear);
+      if (abs(car.speed) < 0.6 && input.throttle && input.reverse !== (car.gear < 0)) {
+        car.gear = input.reverse ? -1 : 1;
         body.shift = 0;
-      } else if (!body.shift && body.kickStep >= KICK.end && car.ge > 0) {
-        const next = rpm >= gear.high && car.ge < RATIOS.length ? car.ge + 1
-          : roadRpm <= gear.low && car.ge > 1 ? car.ge - 1 : car.ge;
-        if (next !== car.ge) {
-          state.events.push({ kind: next > car.ge ? 'up' : 'down', from: car.ge, to: next, rpm: car.rpm, throttle: car.thr });
-          car.ge = next;
+      } else if (!body.shift && body.kickStep >= KICK.end && car.gear > 0) {
+        const next = rpm >= gear.high && car.gear < RATIOS.length ? car.gear + 1
+          : roadRpm <= gear.low && car.gear > 1 ? car.gear - 1 : car.gear;
+        if (next !== car.gear) {
+          state.events.push({ kind: next > car.gear ? 'up' : 'down', from: car.gear, to: next, rpm: car.rpm, throttle: car.throttle });
+          car.gear = next;
           body.shift = SHIFT_STEPS;
         }
       }
-      const ratio = GEARS.get(car.ge).ratio;
-      body.freeSpeed = mix(IDLE, UPSHIFT, car.thr) / (RPM_PER_SPEED * abs(ratio));
-      const torque = torqueCurve(rpm * abs(ratio) * 0.001) * car.thr;
-      if (body.shift || input.brake || body.kickStep < KICK.open || (car.ge < 0 && !input.reverse)) return 0;
+      const ratio = GEARS.get(car.gear).ratio;
+      body.freeSpeed = mix(IDLE, UPSHIFT, car.throttle) / (RPM_PER_SPEED * abs(ratio));
+      const torque = torqueCurve(rpm * abs(ratio) * 0.001) * car.throttle;
+      if (body.shift || input.brake || body.kickStep < KICK.open || (car.gear < 0 && !input.reverse)) return 0;
       return torque * ratio / RATIOS[0];
     };
 
@@ -166,7 +166,7 @@ export const dynamics = (() => {
     // into the driven tyres. Adapted from DriftGang src/powertrain.js Clutch
     // (MIT): bounded tanh transfer during slip, no clutch wear or temperature.
     const updateClutch = (car, input) => {
-      const active = car.v > 2 && car.ge > 0 && !input.reverse && !input.brake && !input.handbrake && input.throttle > 0;
+      const active = car.speed > 2 && car.gear > 0 && !input.reverse && !input.brake && !input.handbrake && input.throttle > 0;
       body.kickStep = min(KICK.repeat, body.kickStep + 1);
       if (body.kickPending && active && body.kickStep === KICK.repeat) {
         body.kickStep = 0;
@@ -177,10 +177,10 @@ export const dynamics = (() => {
       if (!active) body.kickStep = max(body.kickStep, KICK.end);
       body.kick = 0;
       if (body.kickStep < KICK.open || body.kickStep >= KICK.end) return;
-      const shaft = car.v * RPM_PER_SPEED * GEARS.get(car.ge).ratio;
+      const shaft = car.speed * RPM_PER_SPEED * GEARS.get(car.gear).ratio;
       const slip = Math.tanh(max(0, car.rpm - shaft) / 850);
       const pulse = ramp(body.kickStep, KICK.open, KICK.peak) * (1 - ramp(body.kickStep, KICK.peak, KICK.end));
-      body.kick = slip * car.thr * pulse;
+      body.kick = slip * car.throttle * pulse;
     };
 
     const steer = (car, input, speed, angle, fwd) => {
@@ -189,22 +189,22 @@ export const dynamics = (() => {
       const crossing = body.slide > 0.25 && angle * input.steering > 0;
       const hand = input.handbrake;
       const high = ramp(speed, 13.5, 20); // fade in between 49 and 72 km/h
-      const powered = ramp(car.thr, 0.1, 0.55);
+      const powered = ramp(car.throttle, 0.1, 0.55);
       // Lifting the throttle must not disable steering on the road. Fade
       // this assist out as the separate slide controller takes over.
       const street = 1 - ramp(body.slide, 0.01, 0.16);
-      const authority = ramp(car.v, 6, 12) * max(powered, street);
+      const authority = ramp(car.speed, 6, 12) * max(powered, street);
       // Quicker rack travel and a little extra lock while manoeuvring.
       // Blend it out before normal road speed, brake turns and spin exits.
       const parking = hand || input.brake || body.spinExit ? 0
-        : street * ramp(car.v, 0.6, 1.4) * (1 - ramp(speed, 5.5, 7));
+        : street * ramp(car.speed, 0.6, 1.4) * (1 - ramp(speed, 5.5, 7));
       const streetRate = input.steering ? 5.8 + high * 0.9 + 4 * parking : 10 + 2 * high * street;
       // Blend in from 52 to 61 km/h only on a deliberate RWD slide.
       // Remember the entry speed as the tyres scrub speed past the apex.
       const sliding = !hand && !body.spinExit && (body.kick || body.slide > 0.25);
       const pace = ramp(speed, 14.5, 17);
       body.driftPace = fwd || !sliding ? 0 : max(pace, body.driftPace * exp(-STEP * 0.18));
-      body.driftTurn = body.driftPace * ramp(car.thr, 0.3, 0.65) * ramp(body.slide, 0.22, 0.72);
+      body.driftTurn = body.driftPace * ramp(car.throttle, 0.3, 0.65) * ramp(body.slide, 0.22, 0.72);
       // Brief neutral gaps between key presses open the line without
       // instantly cancelling slip. Countersteer and lift still act at once.
       body.centered = input.steering ? 0 : body.centered + STEP;
@@ -222,19 +222,19 @@ export const dynamics = (() => {
       // a fresh donut launch to the low-speed controller. Keep that history
       // through a steering change and the braking phase of a reversal.
       if (!fwd && hand && speed > 1.2 && abs(angle) > 0.75) body.spinExit = true;
-      if (!hand && car.v > 11) body.spinExit = false;
+      if (!hand && car.speed > 11) body.spinExit = false;
       const exiting = body.spinExit && !hand;
       const launch = exiting ? ramp(speed, 9, 11) : 1;
       const tight = ramp(lock, 0.8, 0.96) * (1 - ramp(speed, 3, 5));
-      const initiate = ramp(car.thr, 0.78, 0.98) * tight;
+      const initiate = ramp(car.throttle, 0.78, 0.98) * tight;
       // A short lift can interrupt power before the back tyres have hooked up.
       const resume = ramp(body.breakaway, 0.04, 0.1) * ramp(abs(angle), 0.1, 0.22);
-      const sustain = max(resume, ramp(body.slide, 0.25, 0.65)) * ramp(car.thr, 0.18, 0.55) * ramp(lock, 0.12, 0.45);
+      const sustain = max(resume, ramp(body.slide, 0.25, 0.65)) * ramp(car.throttle, 0.18, 0.55) * ramp(lock, 0.12, 0.45);
       const kick = min(1, body.kick * 2.5) * ramp(lock, 0.05, 0.3);
       // The rear tyres lock while held. Their cornering force comes back
       // over a longer interval as the wheels roll up to speed after release.
       const turning = ramp(lock, 0.02, 0.18);
-      const rolling = car.v > 0 && !input.reverse ? ramp(speed, 1.2, 2.8) : 0;
+      const rolling = car.speed > 0 && !input.reverse ? ramp(speed, 1.2, 2.8) : 0;
       // Allow the front axle to pull a FWD car through the entry before
       // the rear fully hooks up. A lift or steering release restores grip.
       // With the nose nearly across the path, catch the rear earlier
@@ -247,7 +247,7 @@ export const dynamics = (() => {
       const target = release * rolling;
       body.slide = mix(body.slide, target, approach(STEP, target > body.slide ? 8 : 3.5));
       const partialLock = 0.52 + 0.20 * body.driftTurn;
-      body.driftLock = body.steer * (hand ? 1 : mix(partialLock, 1, max(body.breakaway, ramp(car.thr, 0.5, 1))));
+      body.driftLock = body.steer * (hand ? 1 : mix(partialLock, 1, max(body.breakaway, ramp(car.throttle, 0.5, 1))));
 
       // Bicycle curvature a_lat/v² bounds ordinary steering at road speed.
       // Keep parking lock and the full countersteer range for a real slide.
@@ -255,19 +255,19 @@ export const dynamics = (() => {
       const wheelbase = front - body.wheels[2].z;
       // Keep the centre range for lane adjustments. A held key can ask for
       // more lateral acceleration once the steering clears that range.
-      const demand = ramp(car.v, 6, 14) * ramp(lock, 0.31, 0.8) * street;
+      const demand = ramp(car.speed, 6, 14) * ramp(lock, 0.31, 0.8) * street;
       body.cornerGrip = ramp(speed, 6, 16) * demand;
       // Limit tyre scrub while pulling away from a spin. Countersteer
       // during the slide still has the full rack travel below.
       const limit = min(mix(0.35, STEER_LIMIT, launch), Math.atan(wheelbase * (7.6 + 4.5 * demand) / max(1, speed * speed))) + 0.06 * parking;
       const steering = body.steer * (0.5 + 0.5 * lock) * limit;
-      const correction = ramp(-angle * body.steer, 0.055, 0.19) * ramp(car.v, 0, 3);
+      const correction = ramp(-angle * body.steer, 0.055, 0.19) * ramp(car.speed, 0, 3);
       let normal = steering + clamp(angle, -STEER_LIMIT, STEER_LIMIT) * correction;
-      const alignment = Math.atan2(car.vl + car.w * front, max(2, car.v));
+      const alignment = Math.atan2(car.sideSpeed + car.w * front, max(2, car.speed));
       // Build front slip promptly on turn-in. Release toward the contact
       // velocity to unload the front axle instead of continuing the turn.
       normal += sign(body.steer) * 0.065 * body.cornerGrip * (1 - ramp(abs(angle), 0.012, 0.06));
-      const centering = ramp(car.v, 8, 18) * street * (1 - ramp(lock, 0.1, 0.6));
+      const centering = ramp(car.speed, 8, 18) * street * (1 - ramp(lock, 0.1, 0.6));
       normal += alignment * centering * 0.7;
 
       // A held steering command follows the front contact's velocity,
@@ -275,14 +275,14 @@ export const dynamics = (() => {
       // threshold. Feedback trims front slip around DriftGang's lateral peak.
       // The reference (rad/s) only guides the rack. Tyre forces set the path.
       const direction = sign(body.steer);
-      const sustained = ramp(lock, 0.49, 0.56) * ramp(car.v, 6, 12);
+      const sustained = ramp(lock, 0.49, 0.56) * ramp(car.speed, 6, 12);
       const onRoad = hand || input.brake ? 0 : street;
       body.turnPower = sustained * onRoad * ramp(body.rack * direction, 0.3, 0.9);
       body.turnGrip = body.turnPower * (1 + 0.8 * high);
       // Extra cornering support fades as the rear wheels unlock. Preserve
       // some on faster entries where yaw alone leaves the car going straight.
-      const hold = ramp(lock, 0.4, 0.65) * ramp(car.v, 4.5, 12);
-      const pedal = ramp(car.thr / (body.profile?.power || 1), 0.12, 1);
+      const hold = ramp(lock, 0.4, 0.65) * ramp(car.speed, 4.5, 12);
+      const pedal = ramp(car.throttle / (body.profile?.power || 1), 0.12, 1);
       const entry = fwd ? 1.2 : 0.58 * body.breakaway * (1 - body.driftTurn) + 0.4 * ramp(speed, 21, 28);
       body.arcGrip = hold * body.slide * pedal * entry;
       const reference = min(1.18, (16 + 7 * high) / max(1, speed));
@@ -290,7 +290,7 @@ export const dynamics = (() => {
       normal = mix(normal, alignment + direction * (ALPHA_PEAK + response), body.turnPower);
 
       // Let the front tyres arrest the turn promptly when the key is released.
-      const unwind = ramp(abs(car.w), 0.21, 0.65) * onRoad * ramp(car.v, 5, 10)
+      const unwind = ramp(abs(car.w), 0.21, 0.65) * onRoad * ramp(car.speed, 5, 10)
         * (1 - ramp(abs(body.rack), 0.12, 0.83));
       normal = mix(normal, alignment - 0.095 * car.w, unwind);
 
@@ -302,7 +302,7 @@ export const dynamics = (() => {
       const counter = alignment + body.driftLock * (1 - 0.38 * grace) * (0.115 + 0.045 * body.driftGrip) + lead;
       const blend = max(body.slide, opposite * ramp(body.slide, 0.3, 0.65));
       const travel = STEER_LIMIT + 0.06 * parking + 0.26 * blend * opposite;
-      car.st = clamp(mix(normal, counter, blend), -travel, travel);
+      car.steerAngle = clamp(mix(normal, counter, blend), -travel, travel);
     };
 
     const rub = (wheel, along, across, up, drive, input, fwd) => {
@@ -365,8 +365,8 @@ export const dynamics = (() => {
     // RVP-style autoSteerDrift: damp the difference between the requested and
     // actual slip angle. Apply torque only, without turning or propelling the car directly.
     const driftAssist = (car, speed, angle, total, grounded, grip) => {
-      if (!body.slide || speed < 1 || car.v <= 0) return 0;
-      const turnRate = (car.v * total.side - car.vl * total.long) / (speed * speed);
+      if (!body.slide || speed < 1 || car.speed <= 0) return 0;
+      const turnRate = (car.speed * total.side - car.sideSpeed * total.long) / (speed * speed);
       const desired = body.driftLock * mix(1.0, 0.56 + 0.04 * body.driftTurn, ramp(speed, 9, 20));
       // Leave room for opposite lock on moving arcs while retaining tight donuts.
       const maxAngle = mix(1, 0.71, ramp(speed, 7, 12));
@@ -379,7 +379,7 @@ export const dynamics = (() => {
       // A brief gap between keys under power is not a request for zero
       // slip. Let the tyre moments carry the arc until the driver corrects.
       const recovery = (1 - body.breakaway) * body.catchGrip;
-      const neutral = (1 - body.catchGrip) * ramp(car.thr, 0.7, 0.95) * (1 - ramp(abs(body.rack), 0.05, 0.55));
+      const neutral = (1 - body.catchGrip) * ramp(car.throttle, 0.7, 0.95) * (1 - ramp(abs(body.rack), 0.05, 0.55));
       return clamp(7 * (yaw - car.w), -6, 6) * (1 + recovery) * body.slide * (1 - neutral * (1 - body.driftTurn)) * (grounded / 4);
     };
 
@@ -391,9 +391,9 @@ export const dynamics = (() => {
     };
 
     const advance = (car, input) => {
-      const speed = hypot(car.v, car.vl);
-      const angle = Math.atan2(car.vl, max(car.v, 0.1));
-      car.thr = mix(car.thr, input.throttle, approach(STEP, input.throttle > car.thr ? 5.5 : 9));
+      const speed = hypot(car.speed, car.sideSpeed);
+      const angle = Math.atan2(car.sideSpeed, max(car.speed, 0.1));
+      car.throttle = mix(car.throttle, input.throttle, approach(STEP, input.throttle > car.throttle ? 5.5 : 9));
       body.brake = mix(body.brake, input.brake, approach(STEP, 40));
       const fwd = car.vehicleProfile?.drivetrain === 'fwd';
       updateClutch(car, input);
@@ -408,9 +408,9 @@ export const dynamics = (() => {
         const up = spring(wheel, travel);
 
         const reach = wheel.distance + body.radius;
-        const forward = car.v - car.w * wheel.x + body.pitchRate * reach;
-        const across = car.vl + car.w * wheel.z - body.rollRate * reach;
-        const turn = wheel.rear ? 0 : car.st * (sign(car.st) === sign(wheel.x) ? 1 + ACKERMANN : 1 - ACKERMANN);
+        const forward = car.speed - car.w * wheel.x + body.pitchRate * reach;
+        const across = car.sideSpeed + car.w * wheel.z - body.rollRate * reach;
+        const turn = wheel.rear ? 0 : car.steerAngle * (sign(car.steerAngle) === sign(wheel.x) ? 1 + ACKERMANN : 1 - ACKERMANN);
         const [s, c] = [sin(turn), cos(turn)];
         const along = forward * c + across * s;
         const slipping = across * c - forward * s;
@@ -434,20 +434,20 @@ export const dynamics = (() => {
 
       const assist = driftAssist(car, speed, angle, total, grounded, input.grip);
       const hill = GRAVITY * 0.55 * sin(input.slope);
-      const before = car.v;
+      const before = car.speed;
       const calm = 1 - LINEAR_DAMPING * STEP;
       const still = 1 - ANGULAR_DAMPING * STEP;
-      const drag = clamp(car.v * 2, -1, 1) * (0.25 + 0.55 * (1 - car.thr));
-      const forward = (car.v + (total.long - hill - drag) * STEP) * calm;
-      const across = (car.vl + total.side * STEP) * calm;
+      const drag = clamp(car.speed * 2, -1, 1) * (0.25 + 0.55 * (1 - car.throttle));
+      const forward = (car.speed + (total.long - hill - drag) * STEP) * calm;
+      const across = (car.sideSpeed + total.side * STEP) * calm;
       car.w = (car.w + (total.yaw / INERTIA.yaw + assist) * STEP) * still;
       const turn = car.w * STEP;
       car.a += turn;
-      car.v = forward * cos(turn) + across * sin(turn);
-      car.vl = across * cos(turn) - forward * sin(turn);
+      car.speed = forward * cos(turn) + across * sin(turn);
+      car.sideSpeed = across * cos(turn) - forward * sin(turn);
       const hold = input.brake || input.handbrake || abs(input.slope) < 0.14;
-      if (!input.throttle && hold && hypot(car.v, car.vl) < STOP_SPEED) car.v = car.vl = car.w = 0;
-      body.lift = (body.lift + (total.up - GRAVITY - DOWNFORCE * downforceCurve(abs(car.v))) * STEP) * calm;
+      if (!input.throttle && hold && hypot(car.speed, car.sideSpeed) < STOP_SPEED) car.speed = car.sideSpeed = car.w = 0;
+      body.lift = (body.lift + (total.up - GRAVITY - DOWNFORCE * downforceCurve(abs(car.speed))) * STEP) * calm;
       body.pitchRate = (body.pitchRate + (total.pitch / INERTIA.pitch) * STEP) * still;
       body.rollRate = (body.rollRate + (total.roll / INERTIA.roll) * STEP) * still;
       body.height += body.lift * STEP;
@@ -457,11 +457,11 @@ export const dynamics = (() => {
         wheel.distance = body.height + body.pitch * wheel.z - body.roll * wheel.x - body.radius;
         wheel.grounded = wheel.distance < TRAVEL;
       }
-      car.lat += (total.side - car.lat) * approach(STEP, 9);
-      car.ax = mix(car.ax, (car.v - before) / STEP, approach(STEP, 8));
+      car.sideAcceleration += (total.side - car.sideAcceleration) * approach(STEP, 9);
+      car.forwardAcceleration = mix(car.forwardAcceleration, (car.speed - before) / STEP, approach(STEP, 8));
       const axle = fwd ? 0 : 2;
-      const rpm = (body.wheels[axle].current + body.wheels[axle + 1].current) * GEARS.get(car.ge).ratio / 2;
-      const idle = IDLE * (1 + (body.shift ? 0 : car.thr));
+      const rpm = (body.wheels[axle].current + body.wheels[axle + 1].current) * GEARS.get(car.gear).ratio / 2;
+      const idle = IDLE * (1 + (body.shift ? 0 : car.throttle));
       const free = body.kickStep < KICK.open;
       car.rpm = mix(car.rpm, free ? REDLINE : clamp(abs(rpm), idle, REDLINE), approach(STEP, free ? 24 : 10));
     };
@@ -469,14 +469,14 @@ export const dynamics = (() => {
     const step = (car, dt, input) => {
       if (!(dt > 0)) return;
       if (body.profile !== car.vehicleProfile) body = createBody(car.vehicleProfile);
-      car.lat ??= 0;
+      car.sideAcceleration ??= 0;
       if (input.clutch && !body.clutchHeld) body.kickPending = true;
       body.clutchHeld = !!input.clutch;
       // Keep sub-step key presses through the next physics tick. Only a
       // rising edge arms the minimum pulse; a long hold ends on key-up.
       if (input.handbrake && !body.handHeld) {
         body.handSteps = HAND_TAP;
-        if (hypot(car.v, car.vl) < STOP_SPEED) body.spinExit = false;
+        if (hypot(car.speed, car.sideSpeed) < STOP_SPEED) body.spinExit = false;
       }
       body.handHeld = !!input.handbrake;
       const pulse = body.handSteps && !input.handbrake ? { ...input, handbrake: true } : input;
@@ -484,15 +484,15 @@ export const dynamics = (() => {
         advance(car, body.handSteps ? pulse : input);
         if (body.handSteps) body.handSteps--;
       }
-      car.hb = input.handbrake || body.handSteps ? 1 : 0;
-      car.brk = input.brake > 0.08 || car.hb ? 1 : 0;
-      car.gt = body.shift * STEP;
+      car.isHandbrakeOn = input.handbrake || body.handSteps ? 1 : 0;
+      car.isBraking = input.brake > 0.08 || car.isHandbrakeOn ? 1 : 0;
+      car.shiftTime = body.shift * STEP;
       const [right, left, rearRight, rearLeft] = body.wheels;
       state.slipFront = max(right.slide, left.slide);
       state.slipRear = max(rearRight.slide, rearLeft.slide);
       state.spin = max(right.spin, left.spin, rearRight.spin, rearLeft.spin);
       state.kick = body.kick;
-      state.angle = car.v > 0 && hypot(car.v, car.vl) > 0.5 ? Math.atan2(car.vl, car.v) : 0;
+      state.angle = car.speed > 0 && hypot(car.speed, car.sideSpeed) > 0.5 ? Math.atan2(car.sideSpeed, car.speed) : 0;
       state.pitch = body.pitch;
       state.roll = -body.roll;
     };

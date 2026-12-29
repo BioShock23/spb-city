@@ -6,7 +6,11 @@ export function addSidewalk({ segment, deck, start, end, i, nodeCount, side, mes
     [start, -1],
     [end, 1],
   ]) {
-    if (facing < 0 ? node.s > segmentStart.s + 0.05 || i == 0 : node.s < segmentEnd.s - 0.05 || i == nodeCount - 2) {
+    if (
+      facing < 0
+        ? node.distanceAlong > segmentStart.distanceAlong + 0.05 || i == 0
+        : node.distanceAlong < segmentEnd.distanceAlong - 0.05 || i == nodeCount - 2
+    ) {
       const endNormal = [dirX * facing, 0, -dirY * facing];
       const cap = [
         [halfWidth, -0.2],
@@ -23,12 +27,12 @@ export function addSidewalk({ segment, deck, start, end, i, nodeCount, side, mes
   } else {
     addStrip(start, end, -outerHalf, -halfWidth, 0.2, 2, [150, 146, 140]);
   }
-  const curbNormal = [-start.nx * side, 0, start.ny * side];
+  const curbNormal = [-start.normalX * side, 0, start.normalY * side];
   const curb = [
-    vertexAt(start, halfWidth * side, start.z + 0.05, 2, curbNormal, sideColor, start.s, 0),
-    vertexAt(end, halfWidth * side, end.z + 0.05, 2, curbNormal, sideColor, end.s, 0),
-    vertexAt(end, halfWidth * side, end.z + 0.2, 2, curbNormal, sideColor, end.s, 0.15),
-    vertexAt(start, halfWidth * side, start.z + 0.2, 2, curbNormal, sideColor, start.s, 0.15),
+    vertexAt(start, halfWidth * side, start.z + 0.05, 2, curbNormal, sideColor, start.distanceAlong, 0),
+    vertexAt(end, halfWidth * side, end.z + 0.05, 2, curbNormal, sideColor, end.distanceAlong, 0),
+    vertexAt(end, halfWidth * side, end.z + 0.2, 2, curbNormal, sideColor, end.distanceAlong, 0.15),
+    vertexAt(start, halfWidth * side, start.z + 0.2, 2, curbNormal, sideColor, start.distanceAlong, 0.15),
   ];
   if (side > 0) {
     mesh.quad(...curb);

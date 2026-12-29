@@ -27,7 +27,12 @@ export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops
 
   const suits = ({ x, y, height }) => {
     const crowded = alive().some((cop) => Math.hypot(cop.x - x, cop.y - y) < APART);
-    return height !== null && !crowded && Math.hypot(x - game.pl.x, y - game.pl.y) >= NEAR.from * 0.8 && !sight.onScreen({ x, y }, height);
+    return (
+      height !== null &&
+      !crowded &&
+      Math.hypot(x - game.player.x, y - game.player.y) >= NEAR.from * 0.8 &&
+      !sight.onScreen({ x, y }, height)
+    );
   };
 
   const spawn = () => {
@@ -40,7 +45,7 @@ export const createArrival = ({ game, field, squad, sight, wanted, suspect, cops
       const place = { x, y, height: game.ground(x, y, (state.spot.height || 0) + 1) };
       if (!suits(place)) continue;
       squad.revive(slot);
-      enlist(createCop(slot, place, game.pl));
+      enlist(createCop(slot, place, game.player));
       return true;
     }
     return false;

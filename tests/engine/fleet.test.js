@@ -18,14 +18,14 @@ const numbers = () => still.map(({ number }) => number);
 
 /** Посадка и выход, как их делает car-placement.js движка. */
 const sit = () => {
-  still.splice(still.indexOf(car.pk), 1);
-  Object.assign(car, { pk: null, on: true });
+  still.splice(still.indexOf(car.parkedCar), 1);
+  Object.assign(car, { parkedCar: null, on: true });
   mode = 'car';
 };
 const leave = (x) => {
-  car.pk = { x, y: 0, z: 0, yaw: 1, k: 9, c: car.c };
+  car.parkedCar = { x, y: 0, z: 0, yaw: 1, k: 9, c: car.colorSeed };
   car.on = false;
-  still.push(car.pk);
+  still.push(car.parkedCar);
   mode = 'walk';
 };
 
@@ -35,7 +35,7 @@ beforeEach(() => {
   ready = true;
   mode = 'walk';
   cleared = [];
-  car = { pk: null, on: false, c: 0, prep: () => ready };
+  car = { parkedCar: null, on: false, colorSeed: 0, prep: () => ready };
   fleet = createFleet({ car, still, player, ground: () => 0.15, clearParked: (bodies) => cleared.push(bodies.length), canSit: () => mode === 'walk', sit });
 });
 
@@ -103,7 +103,7 @@ test('Board_FreeCar_SeatsInItWithItsColor', () => {
 
   // Assert
   assert.deepEqual([seated, car.on, fleet.driven, fleet.near], [true, true, 2, 0]);
-  assert.equal(car.c, colorOfNumber(2));
+  assert.equal(car.colorSeed, colorOfNumber(2));
   assert.deepEqual(numbers(), [1]);
 });
 

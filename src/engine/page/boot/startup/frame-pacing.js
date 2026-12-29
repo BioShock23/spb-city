@@ -69,7 +69,7 @@ function minFrameInterval(pacing, now, isCityReady) {
     pacing.isIdle = true;
     return 180;
   }
-  const poseX = player.x + player.y3 * 3 + player.yaw * 9;
+  const poseX = player.x + player.eyeHeight * 3 + player.yaw * 9;
   const poseY = player.y + player.pitch * 9;
   if (Math.abs(poseX - pacing.lastPoseX) + Math.abs(poseY - pacing.lastPoseY) > 0.02) {
     pacing.lastPoseX = poseX;

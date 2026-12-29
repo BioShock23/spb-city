@@ -11,15 +11,15 @@ export function buildBolshoyDom(builder) {
   const pilasterColor = [178, 158, 144];
   const addWing = (from, to, wing) => {
     const {
-      H: wallHeight,
-      k: wallColor,
+      wallHeight,
+      wallColor,
       out: outset = 0.5,
-      y0: windowBottom = 5.6,
-      soc: baseColor = plinthColor,
-      bay: bayWidth = 3.3,
+      windowBottom = 5.6,
+      plinthColor: baseColor = plinthColor,
+      bayWidth = 3.3,
       top: corniceHeight = 1.6,
-      dz: extraDepth = 0,
-      p: pierColor = wallColor,
+      extraDepth = 0,
+      pierColor = wallColor,
     } = wing;
     const wingLength = alignToEdge(builder, from, to, outset);
     const bayCount = Math.max(1, Math.round((wingLength - 0.6) / bayWidth));
@@ -65,23 +65,23 @@ export function buildBolshoyDom(builder) {
   };
   const addWingAlias = (from, to, wing) => addWing(from, to, wing);
   addWingAlias([1863.4, 1096], [1861.2, 1062.4], {
-    H: 30.4,
-    k: darkGranite,
-    p: pilasterColor,
+    wallHeight: 30.4,
+    wallColor: darkGranite,
+    pierColor: pilasterColor,
     out: 0.9,
   });
   addWingAlias([1863.7, 1045], [1863.2, 1011], {
-    H: 30.4,
-    k: darkGranite,
-    p: pilasterColor,
+    wallHeight: 30.4,
+    wallColor: darkGranite,
+    pierColor: pilasterColor,
     out: 0.9,
   });
   const centerLength = addWingAlias([1861, 1062.4], [1860.6, 1045.2], {
-    H: 30.4,
-    k: darkGranite,
-    p: pilasterColor,
+    wallHeight: 30.4,
+    wallColor: darkGranite,
+    pierColor: pilasterColor,
     out: 0.5,
-    dz: 3,
+    extraDepth: 3,
   });
   for (const x of [-5, 0, 5]) {
     addWallSlab(builder, x, 0, 3, 5, 0, 1, portalColor, 2);
@@ -112,9 +112,9 @@ export function buildBolshoyDom(builder) {
     const wingFrom = side > 0 ? [1897, 1110.6] : [1876, 996];
     const wingTo = side > 0 ? [1876.6, 1110.6] : [1893.4, 996];
     addWingAlias(wingFrom, wingTo, {
-      H: 33.6,
-      k: lightGranite,
-      dz: 9,
+      wallHeight: 33.6,
+      wallColor: lightGranite,
+      extraDepth: 9,
       top: 4.2,
     });
     for (let i = 0; i < 4; i++) {
@@ -122,25 +122,25 @@ export function buildBolshoyDom(builder) {
     }
     if (side > 0) {
       addWingAlias([1943.6, 1106], [1897, 1106.8], {
-        H: 30.6,
-        k: lightGranite,
+        wallHeight: 30.6,
+        wallColor: lightGranite,
         out: 0.7,
       });
     } else {
       addWingAlias([1893.4, 999.4], [1940.4, 998.6], {
-        H: 30.6,
-        k: lightGranite,
+        wallHeight: 30.6,
+        wallColor: lightGranite,
         out: 0.7,
       });
     }
   }
   addWingAlias([1971.4, 1108], [1943.6, 1108.4], {
-    H: 30.6,
-    k: lightGranite,
+    wallHeight: 30.6,
+    wallColor: lightGranite,
   });
   addWingAlias([1940.6, 995.2], [1968.6, 994.6], {
-    H: 30.6,
-    k: lightGranite,
+    wallHeight: 30.6,
+    wallColor: lightGranite,
   });
   builder.at(1870, 1103, 0).bar(0, 35.8, 0, 0, 50, 0, 0.12, 23, [80, 80, 82]);
   return builder;

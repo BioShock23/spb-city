@@ -52,7 +52,7 @@ const pressCityHotkey = (keyCode) => {
   if (keyCode == 'KeyT') {
     const timeKeys = Object.keys(timeOfDayPresets);
     setTimeOfDay(timeKeys[(timeKeys.indexOf(dayStateState.timeOfDayKey) + 1) % timeKeys.length]);
-    showToast(dayStateState.targetSky.n);
+    showToast(dayStateState.targetSky.title);
   }
   if (keyCode == 'KeyN') {
     togglePalaceBridge();
@@ -123,7 +123,7 @@ const pressActionHotkey = (keyEvent, searchInput) => {
     searchInput.focus();
   }
   if (keyCode == 'Space' && placementState.playerMode == 'walk') {
-    player.jq = 1;
+    player.isJumpQueued = 1;
   }
   if (keyCode == 'KeyQ' && placementState.hasEntered && !isCarried(placementState.playerMode)) {
     enterCity();

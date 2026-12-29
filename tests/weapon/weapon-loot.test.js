@@ -8,15 +8,15 @@ const { cellsAround, placeCrate, START } = await loadCrates();
 
 /** Ставит игрока у ближайшего ящика с этим оружием. */
 const standAt = (rig, weapon) => {
-  const crate = cellsAround(rig.game.pl.x, rig.game.pl.y, 2).map((cell) => placeCrate(rig.game, cell)).find((found) => found.weapon === weapon && rig.weapon);
-  Object.assign(rig.game.pl, { x: crate.x, y: crate.y - 1 });
+  const crate = cellsAround(rig.game.player.x, rig.game.player.y, 2).map((cell) => placeCrate(rig.game, cell)).find((found) => found.weapon === weapon && rig.weapon);
+  Object.assign(rig.game.player, { x: crate.x, y: crate.y - 1 });
   rig.frames(30);
   return { column: crate.column, row: crate.row };
 };
 
 const start = async (options) => {
   const rig = await startRig({ outfit: START, overrides: { freeAt: (x, y) => [x, y] }, ...options });
-  rig.game.pl.yaw = 0;
+  rig.game.player.yaw = 0;
   return rig;
 };
 const prompt = ({ find }) => (find('#loot').hidden ? null : find('#loot span').textContent);

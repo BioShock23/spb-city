@@ -28,7 +28,7 @@ export const initialResolutionScale = (isMobile, hasUserResolution, slowness) =>
 
 /** выше какого уровня подниматься нельзя */
 export const effectiveLimit = ({ host, isMobile, quality }) =>
-  Math.min(quality.levelLimit, isMobile || host.np ? 0 : quality.isOnBattery ? 1 : 3);
+  Math.min(quality.levelLimit, isMobile || host.compilesInSequence ? 0 : quality.isOnBattery ? 1 : 3);
 
 export const gpuBudget = ({ isMobile, quality }) => (isMobile ? 6 : quality.isOnBattery ? 8 : 12.5);
 
@@ -41,18 +41,18 @@ export const pixelLoad = ({ host, resolutionSteps }, level, stepIndex) =>
 const estimateGpu = (governor, ms, level, stepIndex) => {
   const { host, quality } = governor;
   return (
-    ((ms * gpuCostByLevel[level]) / gpuCostByLevel[host.lq()]) *
-    (0.2 + ((0.8 * pixelLoad(governor, level, stepIndex)) / pixelLoad(governor, host.lq(), quality.step)) * 1)
+    ((ms * gpuCostByLevel[level]) / gpuCostByLevel[host.qualityLevel()]) *
+    (0.2 + ((0.8 * pixelLoad(governor, level, stepIndex)) / pixelLoad(governor, host.qualityLevel(), quality.step)) * 1)
   );
 };
 
 /** сколько процессор будет считать кадр на другом уровне */
-export const estimateCpu = ({ host }, ms, level) => (ms * cpuCostByLevel[level]) / cpuCostByLevel[host.lq()];
+export const estimateCpu = ({ host }, ms, level) => (ms * cpuCostByLevel[level]) / cpuCostByLevel[host.qualityLevel()];
 
 /** самый высокий уровень и чёткость, которые потянут и видеокарта, и процессор */
 export const pickUpgrade = (governor, gpuMs, cpuMs) => {
   const { host } = governor;
-  for (let level = effectiveLimit(governor); level > host.lq(); level--) {
+  for (let level = effectiveLimit(governor); level > host.qualityLevel(); level--) {
     if (estimateCpu(governor, cpuMs, level) < cpuBudget(governor)) {
       for (let stepIndex = 0; stepIndex < (level > 1 ? 2 : 1); stepIndex++) {
         if (estimateGpu(governor, gpuMs, level, stepIndex) < gpuBudget(governor)) {

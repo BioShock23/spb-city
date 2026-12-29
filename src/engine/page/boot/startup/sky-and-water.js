@@ -31,7 +31,7 @@ export function setUpSky() {
   );
   renderFrameState.skyMesh = addMesh(fullscreenTriangle, skyVertex, skyFragmentExport, {}, '', {
     noShadow: true,
-    ro: 1,
+    renderOrder: 1,
     depthWrite: false,
     depthFunc: LessEqualDepth,
   });
@@ -42,35 +42,42 @@ export function setUpSky() {
 /** поверхность воды и волны от лодок */
 export function setUpWater() {
   renderFrameState.waterEffects = createWaterEffects({
-    mob: isMobile,
-    obl: isMobile || isAppleDesktop,
-    rate: () => (waterProbe.vis ? (isLightDesktop() ? 14 : 9) : 40),
+    isMobile,
+    useObliqueClip: isMobile || isAppleDesktop,
+    rate: () => (waterProbe.isVisible ? (isLightDesktop() ? 14 : 9) : 40),
     renderer,
-    G: sharedUniforms,
-    C: tileStreamingState.city,
-    u: makeUniform,
-    mk: createColorTarget,
-    fs: createScreenMaterial,
+    sharedUniforms,
+    city: tileStreamingState.city,
+    makeUniform,
+    createColorTarget,
+    createScreenMaterial,
     pass: runScreenPass,
-    pl: player,
-    np: mustCompileInSequence,
+    player,
+    mustCompileInSequence,
     wet: (groundHeightState.isInsidePier = createPierIndex(tileStreamingState.city)),
-    blk: floodState.isWaterBlocked,
+    isWaterBlocked: floodState.isWaterBlocked,
     water: isWaterAt,
   });
-  renderFrameState.waterMesh = addMesh(renderFrameState.waterEffects.geo, waterVertex, waterFragment, renderFrameState.waterEffects.U, '', {
-    noShadow: true,
-    ro: 0.5,
-  });
+  renderFrameState.waterMesh = addMesh(
+    renderFrameState.waterEffects.geometry,
+    waterVertex,
+    waterFragment,
+    renderFrameState.waterEffects.uniforms,
+    '',
+    {
+      noShadow: true,
+      renderOrder: 0.5,
+    },
+  );
   renderFrameState.waterMesh.userData.on = true;
-  renderFrameState.waterMesh.userData.oq = waterProbe;
+  renderFrameState.waterMesh.userData.occlusionProbe = waterProbe;
   renderFrameState.waterMesh.onBeforeRender = waterProbe.begin;
 }
 
 /** фонтаны и брызги */
 export function setUpWaterSpray() {
   renderFrameState.waterSpray = createWaterSpray({
-    FNT: [
+    fountains: [
       ...SUMMER_GARDEN_FOUNTAINS.map(([x, y, radius]) => ({
         x,
         y,
@@ -80,17 +87,17 @@ export function setUpWaterSpray() {
       ...getFountains(),
     ],
     jets: fountainJets,
-    EXTRA: extraJets,
-    sh: createMaterial,
+    extraJets,
+    createMaterial,
     scene,
-    dyn: addDynamicInstances,
+    addDynamicInstances,
     proto: buildPropGeometry,
-    pl: player,
-    G: sharedUniforms,
-    WT: renderFrameState.waterEffects,
+    player,
+    sharedUniforms,
+    waterEffects: renderFrameState.waterEffects,
     segs: wallSegmentsOf,
     tileOf: tileIndexAt,
-    inB: isInsideBuilding,
-    nav: canBoatBeAt,
+    isInsideBuilding,
+    isNavigable: canBoatBeAt,
   });
 }

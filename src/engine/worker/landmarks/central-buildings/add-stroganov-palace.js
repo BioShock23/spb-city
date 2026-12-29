@@ -9,12 +9,12 @@ export function addStroganovPalace(mesh) {
   const facadeHeight = 15;
   const gilt = [176, 140, 60];
   const facadeStyle = {
-    H: facadeHeight,
-    D: 0.35,
-    c: facadePink,
+    wallHeight: facadeHeight,
+    depth: 0.35,
+    wallColor: facadePink,
     w: stuccoWhite,
     uv: [2, 4],
-    soc: [0.7, graniteRed],
+    plinth: [0.7, graniteRed],
     belt: [
       [3.9, 0.35, 0.2],
       [4.25, 0.2, 0.1],
@@ -69,10 +69,10 @@ export function addStroganovPalace(mesh) {
   const moikaEnd = [237, -343.8];
   const moikaFacade = buildFacade(mesh, [mainCorner, moikaEnd], {
     ...facadeStyle,
-    fl: floors,
-    bay: 3,
-    m0: 0.7,
-    m1: 0.7,
+    floorRows: floors,
+    bayWidth: 3,
+    startMargin: 0.7,
+    endMargin: 0.7,
     skip: (distance) => Math.abs(distance - 36.7) < 8.6,
   });
   addWindowDecor(moikaFacade);
@@ -92,12 +92,12 @@ export function addStroganovPalace(mesh) {
       addWallSlab(mesh, side * columnOffset, 13, 1.1, 1.9, 0.3, columnDepth + 0.75, stuccoWhite, 15, 5);
     }
     addWindow(mesh, side * 6.1, 5.1, 1.4, 3.3, 0.35, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
     });
     addMedallion(mesh, side * 6.1, 11.6, 0.37, 1, 1.1, stuccoWhite, 0.08, 12);
     addFlatPolygon(mesh, archOutline(side * 6.1, 10.8, 1.3, 1.6, 0.65), 0.5, [44, 50, 56], 18, [2, 2]);
     addWindow(mesh, side * 6.1, 1, 1.3, 1.9, 0.35, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
     });
   }
   addWallSlab(mesh, 0, 13.7, 10.6, 0.4, 0.3, 1.9, stuccoWhite);
@@ -117,11 +117,11 @@ export function addStroganovPalace(mesh) {
     15,
     stuccoWhite,
     {
-      n: 8,
+      segments: 8,
     },
   );
   addWindow(mesh, 0, 5.1, 1.8, 3.6, 1.05, {
-    k: stuccoWhite,
+    frameColor: stuccoWhite,
     r: 0.9,
   });
   addPediment(mesh, 0, 9.1, 2.9, 1, 1.05, 1.5, stuccoWhite, 1);
@@ -134,10 +134,10 @@ export function addStroganovPalace(mesh) {
   addBalcony(moikaFacade, 36.7, 4);
   const sideFacade = buildFacade(mesh, [moikaEnd, [223.8, -393.2]], {
     ...facadeStyle,
-    fl: floors,
-    bay: 2.75,
-    m0: 0.5,
-    m1: 0.5,
+    floorRows: floors,
+    bayWidth: 2.75,
+    startMargin: 0.5,
+    endMargin: 0.5,
     skip: (distance) => Math.abs(distance - 24.6) < 6.9,
   });
   addWindowDecor(sideFacade);
@@ -147,17 +147,17 @@ export function addStroganovPalace(mesh) {
   for (let i = -2; i <= 2; i++) {
     const x = i * 2.62;
     addWindow(mesh, x, 1, 1.4, 1.9, 0.35, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
     });
     addWindow(mesh, x, 5, 1.65, 4.1, 0.35, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
       r: 0.82,
       uv: [2, 5],
     });
     addMedallion(mesh, x, 9.55, 0.6, 0.6, 0.35, stuccoWhite, 0.16, 8);
     addPediment(mesh, x, 10.1, 2.1, 0.6, 0.35, 0.8, stuccoWhite);
     addWindow(mesh, x, 11.2, 1.45, 1.35, 0.35, {
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
       r: 0.2,
     });
   }
@@ -187,7 +187,7 @@ export function addStroganovPalace(mesh) {
     15,
     stuccoWhite,
     {
-      n: 8,
+      segments: 8,
     },
   );
   addBalcony(sideFacade, 24.6, 9.6);

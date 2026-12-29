@@ -8,12 +8,14 @@ export const buildingsState = {
 };
 
 export const buildingSeed = (buildingIndex) => {
-  const buildings = workerCityState.workerCity.B;
-  const seeds = buildings.sd || (buildings.sd = new Int32Array(buildings.n));
+  const buildings = workerCityState.workerCity.buildings;
+  const seeds = buildings.seed || (buildings.seed = new Int32Array(buildings.count));
   if (!seeds[buildingIndex]) {
-    const firstPoint = buildings.ring[buildings.r0[buildingIndex]];
+    const firstPoint = buildings.ring[buildings.firstRing[buildingIndex]];
     seeds[buildingIndex] =
-      (Math.imul(Math.round(buildings.px[firstPoint] * 4), 73856093) ^ Math.imul(Math.round(buildings.py[firstPoint] * 4), 19349663)) | 1;
+      (Math.imul(Math.round(buildings.pointX[firstPoint] * 4), 73856093) ^
+        Math.imul(Math.round(buildings.pointY[firstPoint] * 4), 19349663)) |
+      1;
   }
   return seeds[buildingIndex];
 };
@@ -141,7 +143,7 @@ export function addRoofBand(mesh, outerPaths, innerPaths, lowY, highY, color, ma
         if (vertex === undefined) {
           vertexCache.set(
             key,
-            (vertex = mesh.v(
+            (vertex = mesh.addVertex(
               point[0],
               point[1],
               point[2],
@@ -157,7 +159,7 @@ export function addRoofBand(mesh, outerPaths, innerPaths, lowY, highY, color, ma
         }
         return vertex;
       });
-      mesh.I.push(...vertexIds);
+      mesh.indices.push(...vertexIds);
     }
   }
 }

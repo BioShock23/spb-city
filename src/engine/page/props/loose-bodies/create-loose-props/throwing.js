@@ -1,6 +1,6 @@
 /** бросок с руки: летом мячи и арбузы, зимой снежки */
 export function createThrowing({ context, isWinter, spawnBody }) {
-  const { pl: player, mode: getMode, SN: sound } = context;
+  const { player, mode: getMode, citySound: sound } = context;
   const throwing = {
     count: 0,
     cooldown: 0,
@@ -10,7 +10,7 @@ export function createThrowing({ context, isWinter, spawnBody }) {
     if (
       throwing.cooldown > 0 ||
       !(getMode() == 'walk' || getMode() == 'boat' || getMode() == 'roof' || getMode() == 'top') ||
-      (context.wl() > 0.9 && getMode() != 'boat')
+      (context.waterLevel() > 0.9 && getMode() != 'boat')
     ) {
       return false;
     }
@@ -27,16 +27,16 @@ export function createThrowing({ context, isWinter, spawnBody }) {
     const body = spawnBody(
       kind,
       player.x + sinYaw * 0.45 + cosYaw * 0.2,
-      player.ry - 0.16,
+      player.cameraHeight - 0.16,
       -player.y - cosYaw * 0.45 + sinYaw * 0.2,
-      throwDirection[0] * speed + (player.vx || 0) * 0.8,
+      throwDirection[0] * speed + (player.velocityX || 0) * 0.8,
       throwDirection[1] * speed,
-      throwDirection[2] * speed - (player.vy_ || 0) * 0.8,
+      throwDirection[2] * speed - (player.velocityY || 0) * 0.8,
       1,
     );
-    body.wx = (Math.random() - 0.5) * 14 + cosYaw * 9;
-    body.wz = (Math.random() - 0.5) * 14;
-    body.wy = (Math.random() - 0.5) * 6;
+    body.spinX = (Math.random() - 0.5) * 14 + cosYaw * 9;
+    body.spinZ = (Math.random() - 0.5) * 14;
+    body.spinY = (Math.random() - 0.5) * 6;
     if (sound.hit) {
       sound.hit('throw', 0.5, 0);
     }

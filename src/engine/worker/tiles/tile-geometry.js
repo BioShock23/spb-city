@@ -13,33 +13,33 @@ export const POSITION_SCALE = 20;
 export const TileMeshBuilder = class TileMeshBuilder {
   constructor() {
     Object.assign(this, TileMeshBuilder.free.pop() || TileMeshBuilder.make(16384));
-    this.I = new PooledArray(Uint32Array, 16384);
-    this.n = 0;
+    this.indices = new PooledArray(Uint32Array, 16384);
+    this.vertexCount = 0;
   }
   static free = [];
   static make(capacity) {
     return {
-      c: capacity,
-      P: new Int16Array(capacity * 4),
-      N: new Int8Array(capacity * 4),
-      K: new Uint8Array(capacity * 4),
-      T: new Int16Array(capacity * 2),
+      capacity,
+      positions: new Int16Array(capacity * 4),
+      normals: new Int8Array(capacity * 4),
+      colors: new Uint8Array(capacity * 4),
+      uvs: new Int16Array(capacity * 2),
     };
   }
   grow() {
-    const bigger = TileMeshBuilder.make(this.c * 2);
-    for (const field of 'PNKT') {
+    const bigger = TileMeshBuilder.make(this.capacity * 2);
+    for (const field of ['positions', 'normals', 'colors', 'uvs']) {
       bigger[field].set(this[field]);
       releaseBuffer(this[field].buffer);
     }
     Object.assign(this, bigger);
   }
-  v(x, y, z, material, nx, ny, nz, r, g, b, u = 0, v = 0, alpha = 255) {
-    if (this.n == this.c) {
+  addVertex(x, y, z, material, nx, ny, nz, r, g, b, u = 0, v = 0, alpha = 255) {
+    if (this.vertexCount == this.capacity) {
       this.grow();
     }
-    const offset = this.n * 4;
-    const { P: positions, N: normals, K: colors, T: uvs } = this;
+    const offset = this.vertexCount * 4;
+    const { positions, normals, colors, uvs } = this;
     positions[offset] = Math.round(x * POSITION_SCALE);
     positions[offset + 1] = Math.round(y * POSITION_SCALE);
     positions[offset + 2] = Math.round(z * POSITION_SCALE);
@@ -54,64 +54,64 @@ export const TileMeshBuilder = class TileMeshBuilder {
     colors[offset + 3] = alpha;
     uvs[offset / 2] = Math.max(-32767, Math.min(32767, u * POSITION_SCALE));
     uvs[offset / 2 + 1] = Math.max(-32767, Math.min(32767, v * POSITION_SCALE));
-    return this.n++;
+    return this.vertexCount++;
   }
   join(other) {
-    for (; this.c < this.n + other.n;) {
+    for (; this.capacity < this.vertexCount + other.vertexCount;) {
       this.grow();
     }
-    const base = this.n;
-    for (const field of 'PNKT') {
-      this[field].set(other[field].subarray(0, other.n * (field == 'T' ? 2 : 4)), base * (field == 'T' ? 2 : 4));
+    const base = this.vertexCount;
+    for (const field of ['positions', 'normals', 'colors', 'uvs']) {
+      this[field].set(other[field].subarray(0, other.vertexCount * (field == 'uvs' ? 2 : 4)), base * (field == 'uvs' ? 2 : 4));
     }
-    this.n += other.n;
-    this.put(other.I.a, other.I.n, base);
-    other.I.n = 0;
+    this.vertexCount += other.vertexCount;
+    this.put(other.indices.a, other.indices.count, base);
+    other.indices.count = 0;
     other.out();
     return this;
   }
   put(source, count, base) {
-    const indices = this.I;
-    for (; indices.n + count > indices.a.length;) {
+    const indices = this.indices;
+    for (; indices.count + count > indices.a.length;) {
       indices.need(count);
     }
     const target = indices.a;
-    let cursor = indices.n;
+    let cursor = indices.count;
     for (let i = 0; i < count; i++) {
       target[cursor++] = source[i] + base;
     }
-    indices.n = cursor;
+    indices.count = cursor;
   }
   add(part) {
-    const base = this.n;
-    const count = part.p.length / 4;
-    for (; this.c < base + count;) {
+    const base = this.vertexCount;
+    const count = part.positions.length / 4;
+    for (; this.capacity < base + count;) {
       this.grow();
     }
-    this.P.set(part.p, base * 4);
-    this.N.set(part.n, base * 4);
-    this.K.set(part.k, base * 4);
-    this.T.set(part.t, base * 2);
-    this.n += count;
-    this.put(part.i, part.i.length, base);
+    this.positions.set(part.positions, base * 4);
+    this.normals.set(part.normals, base * 4);
+    this.colors.set(part.colors, base * 4);
+    this.uvs.set(part.uvs, base * 2);
+    this.vertexCount += count;
+    this.put(part.indices, part.indices.length, base);
   }
   quad(cornerA, cornerB, cornerC, cornerD) {
-    this.I.t(cornerA, cornerB, cornerC);
-    this.I.t(cornerA, cornerC, cornerD);
+    this.indices.pushTriangle(cornerA, cornerB, cornerC);
+    this.indices.pushTriangle(cornerA, cornerC, cornerD);
   }
   out(transfers) {
-    const count = this.n;
-    const { c: capacity, P: positions, N: normals, K: colors, T: uvs } = this;
+    const count = this.vertexCount;
+    const { capacity, positions, normals, colors, uvs } = this;
     const isReusable = capacity < 1 << 17 && TileMeshBuilder.free.length < 10;
     const release = () => {
-      this.I.done();
+      this.indices.done();
       if (isReusable) {
         TileMeshBuilder.free.push({
-          c: capacity,
-          P: positions,
-          N: normals,
-          K: colors,
-          T: uvs,
+          capacity,
+          positions,
+          normals,
+          colors,
+          uvs,
         });
       } else {
         for (const array of [positions, normals, colors, uvs]) {
@@ -119,19 +119,22 @@ export const TileMeshBuilder = class TileMeshBuilder {
         }
       }
     };
-    if (!this.I.length) {
+    if (!this.indices.length) {
       release();
       return null;
     }
     const result = {
-      p: positions.slice(0, count * 4),
-      n: normals.slice(0, count * 4),
-      k: colors.slice(0, count * 4),
-      t: uvs.slice(0, count * 2),
-      i: this.n > 65535 ? this.I.a.slice(0, this.I.n) : new Uint16Array(this.I.a.subarray(0, this.I.n)),
+      positions: positions.slice(0, count * 4),
+      normals: normals.slice(0, count * 4),
+      colors: colors.slice(0, count * 4),
+      uvs: uvs.slice(0, count * 2),
+      indices:
+        this.vertexCount > 65535
+          ? this.indices.a.slice(0, this.indices.count)
+          : new Uint16Array(this.indices.a.subarray(0, this.indices.count)),
     };
     release();
-    transfers.push(result.p.buffer, result.n.buffer, result.k.buffer, result.t.buffer, result.i.buffer);
+    transfers.push(result.positions.buffer, result.normals.buffer, result.colors.buffer, result.uvs.buffer, result.indices.buffer);
     return result;
   }
 };
@@ -139,31 +142,31 @@ export const TileMeshBuilder = class TileMeshBuilder {
 /** построитель тайла с двумя слоями, поделённый на части */
 export class SubTileMeshBuilder extends TileMeshBuilder {
   fn(draw) {
-    this.J ??= new PooledArray(Uint32Array, 4096);
-    const main = this.I;
-    this.I = this.J;
+    this.detailIndices ??= new PooledArray(Uint32Array, 4096);
+    const main = this.indices;
+    this.indices = this.detailIndices;
     draw();
-    this.J = this.I;
-    this.I = main;
+    this.detailIndices = this.indices;
+    this.indices = main;
   }
   out(transfers) {
-    const mainCount = this.I.n;
-    if (this.J) {
-      this.put(this.J.a, this.J.n, 0);
-      this.J.done();
-      this.J = null;
+    const mainCount = this.indices.count;
+    if (this.detailIndices) {
+      this.put(this.detailIndices.a, this.detailIndices.count, 0);
+      this.detailIndices.done();
+      this.detailIndices = null;
     }
     const result = super.out(transfers);
     if (result) {
       result.b = mainCount;
       this.split(result, mainCount);
-      transfers.push(result.bl.buffer);
+      transfers.push(result.blockStarts.buffer);
     }
     return result;
   }
   split(result, mainCount) {
-    const indices = result.i;
-    const positions = result.p;
+    const indices = result.indices;
+    const positions = result.positions;
     const indexCount = indices.length;
     const triangleTile = new Uint8Array(indexCount / 3);
     const starts = new Uint32Array(34);
@@ -194,12 +197,12 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
     }
     indices.set(sorted);
     releaseBuffer(sorted.buffer);
-    result.bl = starts;
+    result.blockStarts = starts;
     result.top = highest / 100;
   }
-  v(x, y, z, material, nx, ny, nz, r, g, b, u = 0, v = 0, alpha = 255) {
-    const index = super.v(0, 0, 0, material, nx, ny, nz, r, g, b, 0, 0, alpha);
-    const { P: positions, T: uvs } = this;
+  addVertex(x, y, z, material, nx, ny, nz, r, g, b, u = 0, v = 0, alpha = 255) {
+    const index = super.addVertex(0, 0, 0, material, nx, ny, nz, r, g, b, 0, 0, alpha);
+    const { positions, uvs } = this;
     positions[index * 4] = Math.round((x - 250) * 100);
     positions[index * 4 + 1] = Math.round(y * 100);
     positions[index * 4 + 2] = Math.round((z + 250) * 100);
@@ -210,12 +213,12 @@ export class SubTileMeshBuilder extends TileMeshBuilder {
 }
 
 export const buildingRings = (building) => {
-  const buildings = workerCityState.workerCity.B;
+  const buildings = workerCityState.workerCity.buildings;
   const rings = [];
-  for (let ring = buildings.r0[building]; ring < buildings.r0[building + 1]; ring++) {
+  for (let ring = buildings.firstRing[building]; ring < buildings.firstRing[building + 1]; ring++) {
     const points = [];
     for (let i = buildings.ring[ring]; i < buildings.ring[ring + 1]; i++) {
-      points.push(buildings.px[i], buildings.py[i]);
+      points.push(buildings.pointX[i], buildings.pointY[i]);
     }
     rings.push(points);
   }
@@ -225,9 +228,9 @@ export const buildingRings = (building) => {
 export const roadSegmentsAt = (key, unusedX, unusedY) => {
   const segments = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(key) || []) {
-    if (!(road.c > 5)) {
-      for (let i = 0; i < road.p.length - 2; i += 2) {
-        segments.push(road.p[i], road.p[i + 1], road.p[i + 2], road.p[i + 3], road.w / 2, road.c);
+    if (!(road.roadClass > 5)) {
+      for (let i = 0; i < road.points.length - 2; i += 2) {
+        segments.push(road.points[i], road.points[i + 1], road.points[i + 2], road.points[i + 3], road.w / 2, road.roadClass);
       }
     }
   }

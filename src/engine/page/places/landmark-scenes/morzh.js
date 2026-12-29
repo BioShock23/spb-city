@@ -16,7 +16,7 @@ import { clamp01, lerp } from '../../../shared/math/scalar.js';
 
 export const morzhScene = {
   id: 'morzh',
-  t: 'Прорубь круглый год',
+  title: 'Прорубь круглый год',
   words: 'петропавловская крепость пляж морж купание зима лёд',
   x: 14,
   y: 1001,
@@ -84,7 +84,7 @@ export const morzhScene = {
             iceBlue,
           );
         }
-        painter.cyl(
+        painter.cylinder(
           0,
           0.1,
           0,
@@ -104,7 +104,7 @@ export const morzhScene = {
       },
       (painter) => {
         for (const side of [-1, 1]) {
-          painter.cyl(
+          painter.cylinder(
             0,
             0.1,
             side * 0.22,
@@ -154,7 +154,7 @@ export const morzhScene = {
           ['вода +1, отличная', 42, '#fff'],
         ],
         {
-          br: '#fff',
+          borderColor: '#fff',
           w: 900,
         },
       ),
@@ -163,7 +163,7 @@ export const morzhScene = {
     const swimmer = stage.man({
       x: holeX,
       z: holeZ,
-      h: 1.95,
+      height: 1.95,
       top: '#e0a585',
       skin: '#e0a585',
       pants: '#c4121a',
@@ -227,7 +227,7 @@ export const morzhScene = {
     const friendBuild = {
       x: 3.4,
       z: 0.9,
-      h: 1.9,
+      height: 1.9,
       fat: 1.1,
     };
     const friendDressed = stage.man({
@@ -276,7 +276,7 @@ export const morzhScene = {
           1,
         );
       }
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -318,19 +318,19 @@ export const morzhScene = {
           .pose({
             ...namedPoses.relax,
             free: 1,
-            aL: isShivering ? [24, 46, 0] : [70 + 16 * Math.sin(cycleTime * 2.4), 34, 0],
-            aR: isShivering ? [24, 46, 0] : [70 - 16 * Math.sin(cycleTime * 2.4), 34, 0],
-            eL: isShivering ? 86 : 20,
-            eR: isShivering ? 86 : 20,
+            leftArm: isShivering ? [24, 46, 0] : [70 + 16 * Math.sin(cycleTime * 2.4), 34, 0],
+            rightArm: isShivering ? [24, 46, 0] : [70 - 16 * Math.sin(cycleTime * 2.4), 34, 0],
+            leftElbow: isShivering ? 86 : 20,
+            rightElbow: isShivering ? 86 : 20,
             head: [-4, 0, isShivering ? 10 * Math.sin(cycleTime * 4) : 4 * Math.sin(cycleTime * 2)],
-            tor: [2, 0, 0],
+            torso: [2, 0, 0],
           });
         rubberDuck.set({
           x: holeX + 0.62 + 0.05 * Math.sin(cycleTime),
           y: 0.09 + 0.03 * Math.sin(cycleTime * 2.6),
           z: holeZ + 0.5,
           a: 25 + 18 * Math.sin(cycleTime * 0.7),
-          s: 0.95,
+          scale: 0.95,
         });
         const isWalking = (cycleTime > 0.6 && cycleTime < 2.6) || (cycleTime > 13.2 && cycleTime < 14.8);
         const bendDown = smoothStepPose(cycleTime, 2.9, 4.1);
@@ -338,16 +338,16 @@ export const morzhScene = {
           ? makeWalkPose(cycleTime * 1.1, 0.8)
           : {
               ...namedPoses.relax,
-              tor: [bendDown * 46, 0, 0],
-              aR: [6 + bendDown * 66, 8 - bendDown * 8, 0],
-              eR: 16 - bendDown * 12,
-              aL: [6 - bendDown * 46, 10 + bendDown * 14, 0],
-              eL: 16 + bendDown * 14,
+              torso: [bendDown * 46, 0, 0],
+              rightArm: [6 + bendDown * 66, 8 - bendDown * 8, 0],
+              rightElbow: 16 - bendDown * 12,
+              leftArm: [6 - bendDown * 46, 10 + bendDown * 14, 0],
+              leftElbow: 16 + bendDown * 14,
               head: [bendDown * -14, 0, 0],
-              lL: [bendDown * 20, 4],
-              lR: [bendDown * -6, 4],
-              kL: bendDown * 26,
-              kR: bendDown * 16,
+              leftLeg: [bendDown * 20, 4],
+              rightLeg: [bendDown * -6, 4],
+              leftKnee: bendDown * 26,
+              rightKnee: bendDown * 16,
             };
         const groundY = 0.3;
         const heading = cycleTime > 13.1 ? friendHeading + 180 * smoothStepPose(cycleTime, 13, 13.4) : friendHeading;
@@ -358,10 +358,10 @@ export const morzhScene = {
             cycleTime > 12.4 && !isWalking
               ? {
                   ...namedPoses.relax,
-                  aL: [60, -20, 0],
-                  aR: [60, -20, 0],
-                  eL: 110,
-                  eR: 110,
+                  leftArm: [60, -20, 0],
+                  rightArm: [60, -20, 0],
+                  leftElbow: 110,
+                  rightElbow: 110,
                 }
               : friendPose,
           );
@@ -373,7 +373,7 @@ export const morzhScene = {
                 y: 0.3,
                 z: friendZ,
                 a: friendHeading,
-                s: 1.05,
+                scale: 1.05,
               }
             : HIDDEN_PLACEMENT,
         );
@@ -394,7 +394,7 @@ export const morzhScene = {
                   x: friendX + Math.cos(angle) * (0.4 + sinceSplash * 1.9),
                   y: Math.max(0.02, 1.2 + (1.5 + (i % 3)) * sinceSplash - 5 * sinceSplash * sinceSplash),
                   z: friendZ + Math.sin(angle) * (0.4 + sinceSplash * 1.6),
-                  rx: sinceSplash * 400,
+                  pitch: sinceSplash * 400,
                   a: i * 50,
                 }
               : HIDDEN_PLACEMENT,

@@ -34,19 +34,19 @@ export function addEconomicsUniversity(mesh) {
   const useCampusFrame = (turn = 0) => mesh.at(BANK_ORIGIN[0], BANK_ORIGIN[1], SKEWED_AXIS_DEGREES + turn);
   const placeCampus = (x, z, turn = 0) => mesh.at(...bankToWorld(x, z), SKEWED_AXIS_DEGREES + turn);
   const toWorldPath = (path) => path.map((spot) => bankToWorld(...spot));
-  const countSolids = () => mesh.sol.length;
+  const countSolids = () => mesh.solids.length;
   const addRustication = (facade, depth, fromY, toY, step) => {
     for (let y = fromY; y < toY; y += step) {
       facade.strip(depth - 0.1, depth + 0.03, y, y + 0.05, bankOchre, 15, 4);
     }
   };
   const wingStyle = {
-    H: 11.6,
-    c: bankYellow,
-    bay: 5.4,
-    n: 6,
-    soc: [0.9, bankPlinth],
-    fl: [
+    wallHeight: 11.6,
+    wallColor: bankYellow,
+    bayWidth: 5.4,
+    windowSegments: 6,
+    plinth: [0.9, bankPlinth],
+    floorRows: [
       [1.6, 1.3, 1.9],
       [4.7, 3, 1.5, 1.5],
       [8.2, 1.25, 1.7],
@@ -59,8 +59,8 @@ export function addEconomicsUniversity(mesh) {
   };
   const sideWingStyle = {
     ...wingStyle,
-    bay: 5.8,
-    fl: [
+    bayWidth: 5.8,
+    floorRows: [
       [1.4, 1.5, 2.5],
       [4.9, 2.4, 1.2, 1.2],
       [8.2, 1.25, 1.7],
@@ -161,11 +161,11 @@ export function addEconomicsUniversity(mesh) {
   addWindow(mesh, 0, 1.4, 1.3, 2, 4.9, {});
   {
     const centerStyle = {
-      H: 15.4,
-      c: bankYellow,
+      wallHeight: 15.4,
+      wallColor: bankYellow,
       back: 13,
       roof: bankRoof,
-      soc: [0.9, bankPlinth],
+      plinth: [0.9, bankPlinth],
       belt: [
         [8.35, 0.3, 0.16],
         [8.65, 0.35, 0.55],
@@ -180,15 +180,15 @@ export function addEconomicsUniversity(mesh) {
     const addPortalWing = (wingStart, wingEnd, signText) => {
       const facade = buildFacade(mesh, toWorldPath([wingStart, wingEnd]), {
         ...centerStyle,
-        bay: 3.6,
-        fl: [[1.6, 1.25, 2.6], ...upperFloors],
-        par: 1,
+        bayWidth: 3.6,
+        floorRows: [[1.6, 1.25, 2.6], ...upperFloors],
+        hasBalustrade: 1,
       });
       addRustication(facade, 0.4, 1.5, 8.2, 0.62);
       addRustication(facade, 0.4, 9.4, 13.4, 0.42);
-      facade.go(facade.L / 2);
-      addDentils(mesh, -facade.L / 2, facade.L / 2, 8.42, 0.55);
-      addDentils(mesh, -facade.L / 2, facade.L / 2, 14.6, 0.5);
+      facade.go(facade.totalLength / 2);
+      addDentils(mesh, -facade.totalLength / 2, facade.totalLength / 2, 8.42, 0.55);
+      addDentils(mesh, -facade.totalLength / 2, facade.totalLength / 2, 14.6, 0.5);
       addInscription(mesh, signText, [0, 13.98, 0.46], [1, 0, 0], [0, 0, 1], 0.62, 15, letteringBronze);
     };
     addPortalWing([19.5, -149.9], [8.2, -151.5], 'ГОСУДАРСТВЕННЫЙ');
@@ -201,10 +201,10 @@ export function addEconomicsUniversity(mesh) {
       ]),
       {
         ...centerStyle,
-        bay: 4.7,
-        fl: upperFloors,
-        m0: 0.2,
-        m1: 0.2,
+        bayWidth: 4.7,
+        floorRows: upperFloors,
+        startMargin: 0.2,
+        endMargin: 0.2,
       },
     );
     addRustication(middleFacade, 0.4, 1.5, 8.2, 0.62);
@@ -288,7 +288,7 @@ export function addEconomicsUniversity(mesh) {
       addWindow(mesh, bayX, 1.3, 2.1, 4.9, 0, {
         r: 1.05,
         uv: [3, 7],
-        n: 6,
+        segments: 6,
       });
       addWallSlab(mesh, bayX, 8.45, 2.4, 1.1, 0, 0.1, bankWhite, 15, 0);
       addMedallion(mesh, bayX, 9, 0.1, 0.8, 0.38, bankWhite, 0.12, 8);
@@ -356,7 +356,7 @@ export function addEconomicsUniversity(mesh) {
       });
       addWindow(mesh, x, 4.6, 1.7, 0.85, wallZ, {
         r: 0.85,
-        n: 6,
+        segments: 6,
       });
       addWindow(mesh, x, 7.7, 1.4, 2.7, wallZ, {
         uv: [2, 5],
@@ -390,13 +390,13 @@ export function addEconomicsUniversity(mesh) {
       }
       const solidCount = countSolids();
       mesh.arch(x, 0, -40.35, 3.48, 6, 1, i && i % 2 == 0 ? 1.7 : 2.3, i % 2 == 0 && i ? 4.1 : 4.5, 15, bankYellow, {
-        tr: i % 2 == 0 && i ? bankWhite : bankOchre,
+        trimColor: i % 2 == 0 && i ? bankWhite : bankOchre,
       });
-      mesh.sol.length = solidCount;
+      mesh.solids.length = solidCount;
       if (i % 2 == 0 && i) {
         addWindow(mesh, x, 1.3, 1.5, 2.7, -40.6, {
           r: 0.75,
-          n: 8,
+          segments: 8,
         });
       }
       addMedallion(mesh, x, 5.25, -39.8, 0.24, 0.3, bankWhite, 0.24, 8);
@@ -529,7 +529,7 @@ export function addEconomicsUniversity(mesh) {
           15,
           bankWhite,
           {
-            n: 5,
+            segments: 5,
             sub: 1,
           },
         );
@@ -612,7 +612,7 @@ export function addEconomicsUniversity(mesh) {
             2,
             bankPlinth,
             {
-              n: 10,
+              segments: 10,
             },
           )
           .ball(x, 3.72, 0, 0.27, 0.27, 0.27, 2, bankPlinth, 10);
@@ -648,7 +648,7 @@ export function addEconomicsUniversity(mesh) {
             2,
             bankPlinth,
             {
-              n: 10,
+              segments: 10,
             },
           );
         }
@@ -673,9 +673,9 @@ export function addEconomicsUniversity(mesh) {
         23,
         bustColor,
         {
-          n: sides,
+          segments: sides,
           sub: 3,
-          ax: [0, 0, 1],
+          referenceAxis: [0, 0, 1],
         },
       );
     addBustPart(
@@ -772,7 +772,7 @@ export function addEconomicsUniversity(mesh) {
         23,
         wroughtIron,
         {
-          n: 7,
+          segments: 7,
         },
       )
       .lathe(
@@ -786,7 +786,7 @@ export function addEconomicsUniversity(mesh) {
         19,
         [255, 220, 160],
         {
-          n: 6,
+          segments: 6,
           flat: 1,
         },
       )
@@ -802,7 +802,7 @@ export function addEconomicsUniversity(mesh) {
         23,
         wroughtIron,
         {
-          n: 6,
+          segments: 6,
         },
       );
   }
@@ -847,7 +847,7 @@ export function addEconomicsUniversity(mesh) {
         16,
         bankGranite,
         {
-          n: 14,
+          segments: 14,
         },
       );
     }
@@ -938,10 +938,10 @@ export function addEconomicsUniversity(mesh) {
           const solidCount = countSolids();
           const isGate = i == 2;
           mesh.arch(0, 0, -0.35, spanLength + 0.04, 4.35, 0.5, 3.9, 2.9, 15, bankYellow, {
-            tr: bankWhite,
+            trimColor: bankWhite,
           });
           if (!isGate) {
-            mesh.sol.length = solidCount;
+            mesh.solids.length = solidCount;
             mesh.solid(0, -0.35, spanLength, 0.6);
             mesh.box(0, 0, -0.35, 3.9, 0.34, 0.62, 2, bankPlinth);
             addFanGate(mesh, 0, -0.35, 1.95);

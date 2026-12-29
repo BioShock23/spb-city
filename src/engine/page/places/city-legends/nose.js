@@ -6,7 +6,7 @@ import { lerpDegrees } from '../../../shared/math/scalar.js';
 /** сценка по Гоголю: Нос в мундире и майор Ковалёв */
 export const noseScene = {
   id: 'nose',
-  t: 'Нос у Казанского собора',
+  title: 'Нос у Казанского собора',
   words: 'гоголь нос майор ковалёв казанский собор',
   x: 509,
   y: -485.5,
@@ -26,14 +26,14 @@ export const noseScene = {
       belt: '#d9a441',
       hat: 'none',
       skin: '#e0a184',
-      h: 1.86,
+      height: 1.86,
     });
     const major = stage.man({
       top: '#3a4a6b',
       coat: 1,
       pants: '#2a2c33',
       hair: '#6b4a2c',
-      h: 1.72,
+      height: 1.72,
     });
     stage.mesh(
       {
@@ -67,7 +67,7 @@ export const noseScene = {
           1,
         );
         for (const side of [-1, 1]) {
-          noseMesh.cyl(
+          noseMesh.cylinder(
             side * 0.21,
             -0.31,
             0.1,
@@ -81,7 +81,7 @@ export const noseScene = {
             noseSkin,
             9,
           );
-          noseMesh.cyl(
+          noseMesh.cylinder(
             side * 0.12,
             -0.315,
             0.17,
@@ -108,7 +108,7 @@ export const noseScene = {
           1,
         );
         noseMesh.box(0, 0.44, 0.13, 0.05, 0.12, 0.02, gold);
-        noseMesh.cyl(
+        noseMesh.cylinder(
           0,
           0.6,
           0,
@@ -144,7 +144,7 @@ export const noseScene = {
         x: 0.2,
         y: -0.05,
         z: -0.1,
-        rx: 28,
+        pitch: 28,
       },
       (swordMesh) => {
         swordMesh.box(0, -0.7, 0, 0.03, 0.75, 0.04, [0.05, 0.05, 0.06, 0.1]);
@@ -152,10 +152,10 @@ export const noseScene = {
       },
     );
     const paperHandTarget = mirrorHandPose({
-      g: [-0.015, 1.6, 0.155],
-      f: [0.8, 0.5, -0.15],
-      n: [0.1, 0, -1],
-      e: [-0.7, -1, 0.2],
+      handPoint: [-0.015, 1.6, 0.155],
+      fingerDirection: [0.8, 0.5, -0.15],
+      palmNormal: [0.1, 0, -1],
+      elbowDirection: [-0.7, -1, 0.2],
     });
     const paper = stage.bone(BELOW_GROUND);
     stage.mesh(
@@ -204,28 +204,36 @@ export const noseScene = {
               : lerpDegrees(noseAt.a, 48 * mirror, stopped),
           )
           .pose({
-            ...(noseAt.mv ? makeWalkPose(noseAt.d / walkCycleLength, 0.85) : namedPoses.belt),
-            tor: [-8 + haughty * 22, 0, 0],
-            ...(noseAt.mv
+            ...(noseAt.isMoving ? makeWalkPose(noseAt.travelled / walkCycleLength, 0.85) : namedPoses.belt),
+            torso: [-8 + haughty * 22, 0, 0],
+            ...(noseAt.isMoving
               ? {
-                  aR: [-20, 10, 0],
-                  eR: 60,
+                  rightArm: [-20, 10, 0],
+                  rightElbow: 60,
                 }
               : {}),
           });
         const pleading = smoothStepPose(loopTime, 4.8, 5.3) * (1 - smoothStepPose(loopTime, 11.4, 12));
         const despair = loopTime < 9 ? 1 - smoothStepPose(loopTime, 2.2, 3.4) : smoothStepPose(loopTime, 15.4, 16.6);
         major
-          .at(majorAt.x, majorAt.z, majorAt.mv ? majorAt.a : lerpDegrees(-90 * mirror, 90 * mirror, smoothStepPose(loopTime, 12.4, 13.6)))
+          .at(
+            majorAt.x,
+            majorAt.z,
+            majorAt.isMoving ? majorAt.a : lerpDegrees(-90 * mirror, 90 * mirror, smoothStepPose(loopTime, 12.4, 13.6)),
+          )
           .pose(
             blendPoses(
-              poseWithHands(majorAt.mv ? makeWalkPose((majorAt.d / walkCycleLength) * 0.8, 1.25) : namedPoses.relax, null, paperHandTarget),
+              poseWithHands(
+                majorAt.isMoving ? makeWalkPose((majorAt.travelled / walkCycleLength) * 0.8, 1.25) : namedPoses.relax,
+                null,
+                paperHandTarget,
+              ),
               despair > 0
                 ? poseWithHands(
                     {
                       ...namedPoses.kneel,
-                      aR: [112 + 14 * Math.sin(loopTime * 3), 8, 0],
-                      eR: 10,
+                      rightArm: [112 + 14 * Math.sin(loopTime * 3), 8, 0],
+                      rightElbow: 10,
                     },
                     null,
                     paperHandTarget,
@@ -233,11 +241,11 @@ export const noseScene = {
                 : poseWithHands(
                     {
                       ...namedPoses.relax,
-                      tor: [22, 0, 0],
-                      lL: [14, 4],
-                      lR: [-8, 4],
-                      aR: [74 + 12 * Math.sin(loopTime * 5), 6, 0],
-                      eR: 22,
+                      torso: [22, 0, 0],
+                      leftLeg: [14, 4],
+                      rightLeg: [-8, 4],
+                      rightArm: [74 + 12 * Math.sin(loopTime * 5), 6, 0],
+                      rightElbow: 22,
                     },
                     null,
                     paperHandTarget,
@@ -251,7 +259,7 @@ export const noseScene = {
           y: hand.y - 0.02,
           z: hand.z,
           a: major.a,
-          s: 0.9,
+          scale: 0.9,
         });
         comeBackBubble(majorAt.x - 0.3 * mirror, 2, 0.35, fadeWindow(loopTime, 5.3, 7.7));
         mistakenBubble(noseAt.x + 0.2 * mirror, 2.75, 0.3, fadeWindow(loopTime, 7.8, 10.8));

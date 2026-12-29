@@ -10,7 +10,7 @@ export function addCornerTurret({ facade, building, ring, edgeStart, addWall, or
   const { eaveY, buildingIndex, color } = building;
   const { grid } = facade;
   const [turretX, turretY] = cornerTurretCenter(ring, edgeStart);
-  const turretFrom = grid.bs + grid.fh;
+  const turretFrom = grid.firstFloorY + grid.floorHeight;
   const turretTop = eaveY + 3.2;
   const octagon = [];
   for (let k = 0; k < 8; k++) {
@@ -50,7 +50,7 @@ export function addCornerTurret({ facade, building, ring, edgeStart, addWall, or
       const midDistance = vectorLength(midX, midY);
       const nx = midX / midDistance;
       const nz = -midY / midDistance;
-      const ringVertex = (ring, i, y, normal, color) => mesh.v(ring[i], y, -ring[i + 1], 9, ...normal, ...color);
+      const ringVertex = (ring, i, y, normal, color) => mesh.addVertex(ring[i], y, -ring[i + 1], 9, ...normal, ...color);
       const outNormal = [nx, 0, nz];
       const underNormal = [nx * 0.6, -0.8, nz * 0.6];
       const up = [0, 1, 0];

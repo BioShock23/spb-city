@@ -8,19 +8,19 @@ function createTileUsage(city) {
     if (usage) {
       return usage;
     }
-    const buildings = city.B;
-    const firstBuilding = buildings.t0[tileKey];
+    const buildings = city.buildings;
+    const firstBuilding = buildings.firstInTile[tileKey];
     const areas = [0, 0, 0, 0];
     if (firstBuilding >= 0) {
-      for (let b = firstBuilding; b < firstBuilding + buildings.tn[tileKey]; b++) {
-        const ringStart = buildings.ring[buildings.r0[b]];
-        const ringEnd = buildings.ring[buildings.r0[b] + 1];
+      for (let b = firstBuilding; b < firstBuilding + buildings.countInTile[tileKey]; b++) {
+        const ringStart = buildings.ring[buildings.firstRing[b]];
+        const ringEnd = buildings.ring[buildings.firstRing[b] + 1];
         let area = 0;
         for (let i = ringStart, j = ringEnd - 1; i < ringEnd; j = i++) {
-          area += buildings.px[j] * buildings.py[i] - buildings.px[i] * buildings.py[j];
+          area += buildings.pointX[j] * buildings.pointY[i] - buildings.pointX[i] * buildings.pointY[j];
         }
-        area = (Math.abs(area) / 2) * Math.max(1, (buildings.h[b] - buildings.mh[b]) / 13);
-        const style = buildings.st[b];
+        area = (Math.abs(area) / 2) * Math.max(1, (buildings.heightQuarters[b] - buildings.baseHeightQuarters[b]) / 13);
+        const style = buildings.style[b];
         areas[0] += area;
         if (style == 0 || style == 6 || style == 10) {
           areas[2] += area;
@@ -36,8 +36,8 @@ function createTileUsage(city) {
     usage = {
       pop: areas[0] / (TILE_SIZE * TILE_SIZE),
       home: areas[1] / total,
-      ctr: areas[2] / total,
-      ind: areas[3] / total,
+      center: areas[2] / total,
+      industrial: areas[3] / total,
     };
     cache.set(tileKey, usage);
     return usage;
@@ -49,8 +49,8 @@ export function usageAround(city, x, y) {
   const mix = {
     pop: 0,
     home: 0,
-    ctr: 0,
-    ind: 0,
+    center: 0,
+    industrial: 0,
   };
   for (const [dx, dy] of [
     [0, 0],
@@ -72,6 +72,6 @@ export function usageAround(city, x, y) {
 }
 
 export const roadMidPoint = (road) => {
-  const midIndex = road.p.length >> 2;
-  return [road.p[midIndex * 2], road.p[midIndex * 2 + 1]];
+  const midIndex = road.points.length >> 2;
+  return [road.points[midIndex * 2], road.points[midIndex * 2 + 1]];
 };

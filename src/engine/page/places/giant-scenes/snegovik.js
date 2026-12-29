@@ -28,7 +28,7 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 export const snegovikScene = {
   id: 'snegovik',
   win: 1,
-  t: 'Снеговик размером с дом',
+  title: 'Снеговик размером с дом',
   words: 'снеговик великан нева лёд дворник лопата зима чих',
   x: -60,
   y: 414,
@@ -39,7 +39,7 @@ export const snegovikScene = {
   near: 420,
   r: 190,
   size: 70,
-  sh: 1,
+  lastShadowCascade: 1,
   from: viewpointToward(-52, 341, -60, 414, 13),
   note: 'По нормативу снег убирают за сутки. Про снег с глазами в нормативе ничего нет',
   build(scene) {
@@ -141,7 +141,7 @@ export const snegovikScene = {
             7,
           );
         }
-        headBuilder.cyl(
+        headBuilder.cylinder(
           0,
           8.6,
           -0.2,
@@ -154,7 +154,7 @@ export const snegovikScene = {
           linearColor('#7f8a92', 0.15),
           20,
         );
-        headBuilder.cyl(
+        headBuilder.cylinder(
           0,
           10,
           -0.2,
@@ -227,12 +227,12 @@ export const snegovikScene = {
       hat: 'beanie',
       hatc: '#2f5bb7',
       fat: 0.8,
-      h: 3,
-      k: 1,
+      height: 3,
+      yawSign: 1,
       solid: false,
     });
     const shovelBone = addPaintedBone(scene, (shovelBuilder) => {
-      shovelBuilder.cyl(
+      shovelBuilder.cylinder(
         0,
         -0.7,
         0,
@@ -257,12 +257,12 @@ export const snegovikScene = {
           [-0.2, 0.8, 0.5],
         ),
         {
-          tor: [mix(34, 8), mix(0, 20), 0],
+          torso: [mix(34, 8), mix(0, 20), 0],
           dy: mix(-0.08, 0),
-          kL: mix(26, 10),
-          kR: mix(22, 4),
-          lL: [mix(22, 14), 5],
-          lR: [mix(-2, -10), 5],
+          leftKnee: mix(26, 10),
+          rightKnee: mix(22, 4),
+          leftLeg: [mix(22, 14), 5],
+          rightLeg: [mix(-2, -10), 5],
         },
       );
     };
@@ -334,17 +334,17 @@ export const snegovikScene = {
         const sinceSneeze = cycle - 11.8;
         const recoil = sinceSneeze > 0 ? Math.exp(-sinceSneeze * 2.2) : 0;
         const bodyMatrix = poseMatrix({
-          rx: -inhale * 7 + (sinceSneeze > 0 ? recoil * 16 * Math.cos(sinceSneeze * 5) : 0),
-          rz: 1.2 * Math.sin(clock * 0.7),
+          pitch: -inhale * 7 + (sinceSneeze > 0 ? recoil * 16 * Math.cos(sinceSneeze * 5) : 0),
+          roll: 1.2 * Math.sin(clock * 0.7),
         });
         bodyBone.set(bodyMatrix);
         const headReturn = smoothStepPose(cycle, 20, 22.6);
         const seatedHead = bodyMatrix.clone().multiply(
           poseMatrix({
             y: 25.6,
-            rx: lookDown * 20 - inhale * 20,
+            pitch: lookDown * 20 - inhale * 20,
             a: lookDown * -8 + 7 * Math.sin(clock * 0.5) * (1 - lookDown),
-            rz: 3 * Math.sin(clock * 0.9) * (1 - lookDown),
+            roll: 3 * Math.sin(clock * 0.9) * (1 - lookDown),
           }),
         );
         let headMatrix = seatedHead;
@@ -365,8 +365,8 @@ export const snegovikScene = {
             x: flightX,
             y: headBaseY + 4.6,
             z: flightZ,
-            rx: rollAngle,
-            rz: -14 * rollShare,
+            pitch: rollAngle,
+            roll: -14 * rollShare,
           }).multiply(
             poseMatrix({
               y: -4.6,
@@ -384,7 +384,7 @@ export const snegovikScene = {
               x: returnPoint[0],
               y: returnPoint[1],
               z: returnPoint[2],
-              rz: -14 * (1 - headReturn) + (cycle > 22.3 ? 10 * Math.sin((cycle - 22.3) * 8) : 0),
+              roll: -14 * (1 - headReturn) + (cycle > 22.3 ? 10 * Math.sin((cycle - 22.3) * 8) : 0),
             });
           } else {
             headMatrix = rolledMatrix;
@@ -437,7 +437,9 @@ export const snegovikScene = {
               : composePose(
                   'relax',
                   leanGrip,
-                  sinceSneeze > 0.35 ? handPoses.L(cycle > 21 ? handPoses.HIP : handPoses.HEAD) : handPoses.L(handPoses.VISOR),
+                  sinceSneeze > 0.35
+                    ? handPoses.toLeftHand(cycle > 21 ? handPoses.handOnHip : handPoses.handOnHead)
+                    : handPoses.toLeftHand(handPoses.shadeEyes),
                   {
                     head:
                       sinceSneeze > 0.35 ? [-30 * (cycle > 21 ? 1 : 0), 14 * Math.sin(cycle * 6) * (cycle < 21 ? 1 : 0), 0] : [-44, 0, 0],
@@ -463,7 +465,7 @@ export const snegovikScene = {
                 x: JANITOR_X,
                 y: -0.3,
                 z: JANITOR_Z,
-                s: [5.6, 1.55 * heapAmount, 4.6],
+                scale: [5.6, 1.55 * heapAmount, 4.6],
               }
             : HIDDEN_PLACE,
         );
@@ -481,7 +483,7 @@ export const snegovikScene = {
             x: clodX,
             y: Math.max(0.25, clodY),
             z: clodZ,
-            s: clodAge > 5 ? 1 - (clodAge - 5) / 2.1 : 1,
+            scale: clodAge > 5 ? 1 - (clodAge - 5) / 2.1 : 1,
           });
         });
         snowClouds.forEach((snowCloud, cloudIndex) => {
@@ -495,7 +497,7 @@ export const snegovikScene = {
             x: Math.sin(cloudAngle) * 30 * cloudSpread,
             y: 29 - 19 * cloudSpread + 3 * Math.sin(cloudIndex),
             z: 7 + Math.cos(cloudAngle) * 30 * cloudSpread,
-            s: 2 + 6 * cloudSpread,
+            scale: 2 + 6 * cloudSpread,
           });
           setBoneFade(scene, snowCloud, (1 - cloudAge / 4) * 1.1);
         });

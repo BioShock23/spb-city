@@ -1,7 +1,7 @@
 import { vectorLength } from '../../shared/math/vector-length.js';
 
 export const createLooseKit = (loose, originX, originY) => ({
-  urn(x, y, z, yaw, seed) {
+  litterBin(x, y, z, yaw, seed) {
     loose.push(0, x + originX, y + originY, seed * 6.3, seed);
   },
   kick(x, y, z, yaw, seed) {
@@ -17,27 +17,27 @@ export const createLooseKit = (loose, originX, originY) => ({
 
 /** расставляет свободные предметы по улицам и дворам */
 export function scatterLooseProps({
-  RR: roads,
+  roads,
   hash,
-  ox: originX,
-  oy: originY,
-  TILE: tileSize,
+  originX,
+  originY,
+  tileSize,
   ok: claimSpot,
-  LS: loose,
+  looseProps: loose,
   road: isOnRoad,
-  X_: yardPlacements,
+  instances: yardPlacements,
   ray: castRay,
 }) {
   const isInTile = (x, y) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
   const isCentral = vectorLength(originX + 250, originY + 250) < 5400;
   const canPlace = (x, y, radius) => !isOnRoad(x, y) && claimSpot(x, y, radius);
   for (const road of roads) {
-    if (road.c < 1 || road.c > 4 || road.br || road.z || road.w < 4 || !road.nm) {
+    if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 4 || !road.nameIndex) {
       continue;
     }
-    const path = road.p;
+    const path = road.points;
     for (const side of [1, -1]) {
-      let along = 11 + hash(road.i, side + 71) * 20;
+      let along = 11 + hash(road.index, side + 71) * 20;
       for (let i = 0; i < path.length - 2; i += 2) {
         const edgeX = path[i + 2] - path[i];
         const edgeY = path[i + 3] - path[i + 1];
@@ -52,8 +52,8 @@ export function scatterLooseProps({
         const alongYaw = Math.atan2(dirX, dirY);
         const outYaw = Math.atan2(normalX, normalY);
         for (; along < segmentLength; along += isCentral ? 13 : 26) {
-          const kindRoll = hash(road.i * 13 + i, along * 3 + side);
-          const seed = hash(road.i * 7 + i, along * 11 + side);
+          const kindRoll = hash(road.index * 13 + i, along * 3 + side);
+          const seed = hash(road.index * 7 + i, along * 11 + side);
           const x = path[i] + dirX * along;
           const y = path[i + 1] + dirY * along;
           if (!isInTile(x, y)) {
@@ -124,7 +124,7 @@ export function scatterLooseProps({
               loose.push(9, spot[0], spot[1], outYaw + Math.PI, seed);
             }
           }
-          if (isCentral && road.c < 4 && seed > 0.955 && side > 0) {
+          if (isCentral && road.roadClass < 4 && seed > 0.955 && side > 0) {
             loose.push(12, x, y, alongYaw, kindRoll);
           }
         }

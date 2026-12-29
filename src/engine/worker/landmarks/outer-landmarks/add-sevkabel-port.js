@@ -133,7 +133,7 @@ export function addSevkabelPort(mesh, yardMesh) {
         15,
         woodColor,
         {
-          n: 12,
+          segments: 12,
         },
       )
       .solid(tableX, tableZ, 0.9, 0.9);

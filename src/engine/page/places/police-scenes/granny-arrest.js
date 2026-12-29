@@ -26,8 +26,8 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 const knitSittingPose = (time) =>
   posedWith('sit', {
-    iR: knitHandTarget(1, Math.sin(time * 8)),
-    iL: mirrorHandPose(knitHandTarget(1, -Math.sin(time * 8))),
+    rightGrip: knitHandTarget(1, Math.sin(time * 8)),
+    leftGrip: mirrorHandPose(knitHandTarget(1, -Math.sin(time * 8))),
     head: [18, 0, 0],
   });
 
@@ -37,7 +37,7 @@ const knitHandTarget = (unusedSide, shake) =>
 /** сценка: бабушка во дворе задерживает закладчика */
 export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
   id: 'zader_' + slug,
-  t: options.t || 'Бабушка у подъезда',
+  title: options.title || 'Бабушка у подъезда',
   words: 'полиция менты задержание закладчик бабушка двор',
   x,
   y,
@@ -47,8 +47,8 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
   r: 22,
   size: 18,
   dist: 8.6,
-  px: -1.9,
-  hidden: options.t ? 0 : 1,
+  aimOffset: -1.9,
+  hidden: options.title ? 0 : 1,
   note,
   clear: 7,
   build(stage) {
@@ -63,7 +63,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       },
       (flowerbedMesh) => {
         addTorusRing(flowerbedMesh, 0, 0, 0, [0.7, 0.7, 0.66, 0], 0.5);
-        flowerbedMesh.cyl(
+        flowerbedMesh.cylinder(
           0,
           0.04,
           0,
@@ -80,7 +80,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
           const radius = 0.07 + i * 0.03;
           const x = Math.cos(angle) * radius;
           const z = Math.sin(angle) * radius;
-          flowerbedMesh.cyl(
+          flowerbedMesh.cylinder(
             x,
             0.14,
             z,
@@ -91,7 +91,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
             LEAF_LIGHT,
             4,
           );
-          flowerbedMesh.cyl(
+          flowerbedMesh.cylinder(
             x,
             0.4 + (i % 3) * 0.06,
             z,
@@ -120,7 +120,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       mesh.box(x, 0.1, 0, 0.84, 0.05, 0.7, binColor);
       for (const side of [1, -1]) {
         for (const z of [0.28, -0.28]) {
-          mesh.cyl(
+          mesh.cylinder(
             x + side * 0.34,
             0,
             z,
@@ -176,12 +176,12 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
         pants: '#4a3a32',
         shoes: '#2b2320',
         fat: 0.45,
-        h: 1.63,
+        height: 1.63,
         hair: '#b9b4ad',
-        f: 1,
+        isFemale: 1,
         beard: 0,
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
       },
       3,
     );
@@ -190,7 +190,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       {
         solid: false,
       },
-      options.v || 0,
+      options.variant || 0,
     );
     const headscarf = stage.bone();
     const handbag = stage.bone();
@@ -246,7 +246,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       (knittingMesh) => {
         knittingMesh.box(0, -0.2, 0.02, 0.26, 0.24, 0.02, [0.5, 0.45, 0.12, 0]);
         for (const side of [1, -1]) {
-          knittingMesh.cyl(
+          knittingMesh.cylinder(
             side * 0.09,
             -0.02,
             0.02,
@@ -262,33 +262,33 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
     );
     const kickPose = (time) =>
       posedWith('prone', {
-        kL: 20 + 20 * Math.sin(time * 9),
-        kR: 20 - 20 * Math.sin(time * 9),
+        leftKnee: 20 + 20 * Math.sin(time * 9),
+        rightKnee: 20 - 20 * Math.sin(time * 9),
       });
     const beatPose = (time) => {
       const swing = Math.abs(Math.sin(time * 4));
       return {
-        tor: [34 * swing, 0, 0],
-        aR: [165 - 110 * swing, 8, 0],
-        eR: 30,
-        aL: [30, 10, 0],
-        eL: 40,
-        lL: [14, 7],
-        lR: [-10, 7],
-        kL: 12,
+        torso: [34 * swing, 0, 0],
+        rightArm: [165 - 110 * swing, 8, 0],
+        rightElbow: 30,
+        leftArm: [30, 10, 0],
+        leftElbow: 40,
+        leftLeg: [14, 7],
+        rightLeg: [-10, 7],
+        leftKnee: 12,
       };
     };
     const shoutPose = {
-      iR: shiftHandPose(handPoses.MOUTH, 0.02, -0.01, 0.01),
-      aL: [60, 40, 0],
-      eL: 10,
-      tor: [-4, 0, 0],
+      rightGrip: shiftHandPose(handPoses.handAtMouth, 0.02, -0.01, 0.01),
+      leftArm: [60, 40, 0],
+      leftElbow: 10,
+      torso: [-4, 0, 0],
     };
     const atEasePose = {
-      aL: [0, 2, 0],
-      aR: [0, 2, 0],
-      eL: 4,
-      eR: 4,
+      leftArm: [0, 2, 0],
+      rightArm: [0, 2, 0],
+      leftElbow: 4,
+      rightElbow: 4,
     };
     const courierRoute = [
       [0, -6.6, 2.9, null, 0, 'pockets'],
@@ -370,7 +370,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
         } else if (courier.y < -1) {
           courier.at(courier.x, courier.z, courier.a, stage.ground(courier.x, courier.z));
         }
-        courierPhone(loopTime <= 20.2 && courier.tel);
+        courierPhone(loopTime <= 20.2 && courier.isOnPhone);
         playRouteActor(granny, grannyRoute, loopTime);
         playRouteActor(officer, officerRoute, loopTime);
         const emerge =
@@ -389,7 +389,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
                 x: 1,
                 y: 1.1 + peek,
                 z: -1.7,
-                rx: peek * 60,
+                pitch: peek * 60,
               }
             : loopTime < 23
               ? {
@@ -399,14 +399,14 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
                     1.1 + 1.6 * Math.sin(Math.min(1, (loopTime - 10.5) / 0.9) * 3.14) - 1.07 * Math.min(1, (loopTime - 10.5) / 0.9),
                   ),
                   z: -1.7 + 1.5 * smoothStepPose(loopTime, 10.5, 11.4),
-                  rx: -360 * smoothStepPose(loopTime, 10.5, 11.4),
+                  pitch: -360 * smoothStepPose(loopTime, 10.5, 11.4),
                   a: 30 * emerge,
                 }
               : {
                   x: 1,
                   y: lerp(1.4, 1.1, smoothStepPose(loopTime, 23.4, 24.2)),
                   z: -1.7,
-                  rx: 0,
+                  pitch: 0,
                 },
         );
         if ((loopTime > 8 && loopTime < 8.2) || loopTime < 8.2) {
@@ -421,14 +421,14 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
                 y: head.y,
                 z: head.z,
                 a: granny.a,
-                rx: granny.p.tor[0] + granny.p.head[0],
+                pitch: granny.currentPose.torso[0] + granny.currentPose.head[0],
               }
             : {
                 x: -4.6 - 1.3 * thrown,
                 y: lerp(1.6, 0.12, thrown * thrown) + Math.sin(thrown * 3.14) * 0.7,
                 z: -0.6 - 0.5 * thrown,
                 a: thrown * 200,
-                rx: thrown * 170,
+                pitch: thrown * 170,
               },
         );
         const rightHand = granny.hand('R');
@@ -446,7 +446,7 @@ export const grannyArrestScene = (slug, x, y, yaw, note, options = {}) => ({
                 y: rightHand.y + 0.02,
                 z: rightHand.z,
                 a: granny.a,
-                rx: loopTime > 12.2 && loopTime < 15.2 ? -50 * Math.abs(Math.sin((loopTime - 12.2) * 4)) : 0,
+                pitch: loopTime > 12.2 && loopTime < 15.2 ? -50 * Math.abs(Math.sin((loopTime - 12.2) * 4)) : 0,
               },
         );
         knitting.set(

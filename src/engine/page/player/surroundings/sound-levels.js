@@ -30,11 +30,11 @@ const treesAround = () => {
       const tile = tiles.get(tileIndexAt(player.x + columnOffset * 50, player.y + rowOffset * 50));
       if (!(
         !tile ||
-        !tile.tr ||
+        !tile.trees ||
         (columnOffset && tileIndexAt(player.x + columnOffset * 50, player.y) == tileIndexAt(player.x, player.y)) ||
         (rowOffset && tileIndexAt(player.x, player.y + rowOffset * 50) == tileIndexAt(player.x, player.y))
       )) {
-        treeCount += countPointsNear(tile.tr, tile.ox - player.x, tile.oy - player.y);
+        treeCount += countPointsNear(tile.trees, tile.originX - player.x, tile.originY - player.y);
       }
     }
   }
@@ -45,8 +45,8 @@ const treesAround = () => {
 const distanceToRoad = () => {
   let roadDistance = 60;
   for (const road of roadsNear(player.x, player.y, 0)) {
-    if (!(road.c < 1 || road.c > 2)) {
-      roadDistance = distanceToPolyline(road.p, player.x, player.y, roadDistance);
+    if (!(road.roadClass < 1 || road.roadClass > 2)) {
+      roadDistance = distanceToPolyline(road.points, player.x, player.y, roadDistance);
     }
   }
 

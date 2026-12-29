@@ -523,7 +523,7 @@ export function* buildCarCockpitGeometry(THREE) {
   setPaint([0.02, 0.02, 0.022], 0);
   addSurface((u, v) => [(u * 2 - 1) * 0.25, -0.085 + v * 0.175, -0.004], 2, 1);
   setPaint([1, 1, 1], 6);
-  ['sp', 'ta', 'fu', 'te'].forEach((gaugeKey, gaugeIndex) =>
+  ['speedometer', 'tachometer', 'fuelGauge', 'temperatureGauge'].forEach((gaugeKey, gaugeIndex) =>
     addTexturedDisc(
       [GAUGE_LAYOUT[gaugeIndex][0], GAUGE_LAYOUT[gaugeIndex][1], 0],
       GAUGE_LAYOUT[gaugeIndex][2],
@@ -616,25 +616,25 @@ export function* buildCarCockpitGeometry(THREE) {
   yield;
   partTransform = makeTransform([0.09, 0.862, -0.394], -0.1);
   setPaint([1, 1, 1], 6);
-  addDecal([-0.075, 0, 0.003], 0.066, 0.021, 'vn');
-  addDecal([0.075, 0, 0.003], 0.066, 0.021, 'vn');
+  addDecal([-0.075, 0, 0.003], 0.066, 0.021, 'airVent');
+  addDecal([0.075, 0, 0.003], 0.066, 0.021, 'airVent');
   setPaint(darkGray, 0);
   addBeveledBox([0, 0, -0.004], [0.152, 0.028, 0.006], 0.004);
   partTransform = makeTransform([0.62, 0.862, -0.394], -0.1);
   setPaint([1, 1, 1], 6);
-  addDecal([-0.03, 0, 0.003], 0.05, 0.021, 'vn');
+  addDecal([-0.03, 0, 0.003], 0.05, 0.021, 'airVent');
   partTransform = null;
   partTransform = makeTransform([0.09, 0.74, -0.415], -0.12);
   setPaint([0.034, 0.034, 0.037], 0);
   addBeveledBox([0, -0.02, -0.02], [0.178, 0.115, 0.03], 0.01);
   setPaint([1, 1, 1], 6);
-  addDecal([-0.02, 0.052, 0.0115], 0.128, 0.03, 'he');
-  addDecal([-0.02, -0.022, 0.0115], 0.128, 0.036, 'ra');
+  addDecal([-0.02, 0.052, 0.0115], 0.128, 0.03, 'heaterPanel');
+  addDecal([-0.02, -0.022, 0.0115], 0.128, 0.036, 'radio');
   setPaint([0.04, 0.04, 0.043], 0);
   addBeveledBox([0.142, 0.05, 0.012], [0.026, 0.026, 0.004], 0.003);
   setPaint([1, 1, 1], 6);
-  addTexturedDisc([0.142, 0.05, 0.0165], 0.022, 'ck');
-  addDecal([0, -0.083, 0.0115], 0.088, 0.02, 'sw');
+  addTexturedDisc([0.142, 0.05, 0.0165], 0.022, 'clock');
+  addDecal([0, -0.083, 0.0115], 0.088, 0.02, 'switches');
   setPaint(chrome, 3);
   for (const knobX of [-0.1255, 0.0855]) {
     addRevolved(
@@ -663,7 +663,7 @@ export function* buildCarCockpitGeometry(THREE) {
     [0, 0.042, 0],
   );
   setPaint([1, 1, 1], 6);
-  addDecal([0.09, -0.036, 0.0125], 0.05, 0.0125, 'bd');
+  addDecal([0.09, -0.036, 0.0125], 0.05, 0.0125, 'badge');
   partTransform = null;
   setPaint([0.03, 0.03, 0.033], 0);
   addSurface(
@@ -716,7 +716,7 @@ export function* buildCarCockpitGeometry(THREE) {
     18,
   );
   setPaint([1, 1, 1], 6);
-  addTexturedDisc([0, 0, 0.0205], 0.0205, 'kn');
+  addTexturedDisc([0, 0, 0.0205], 0.0205, 'gearKnob');
   partTransform = null;
   partId = 0;
   setPaint(blackPlastic, 0);
@@ -1230,7 +1230,7 @@ export function* buildCarCockpitGeometry(THREE) {
   partTransform = null;
   partTransform = makeTransform([0.33, 0.938, -0.47], -0.62, -0.42, 0.05);
   setPaint([1, 1, 1], 6);
-  addDecal([0, 0, 0], 0.052, 0.039, 'nt');
+  addDecal([0, 0, 0], 0.052, 0.039, 'stickyNote');
   partTransform = null;
   setPaint([0.62, 0.6, 0.56], 2);
   partTransform = makeTransform([0.03, 0.909, -0.5], -PI / 2 + 0.02, 0, 0.4);

@@ -7,10 +7,10 @@ export const createCarState = () => ({
   // курс
   a: 0,
   // скорость вдоль кузова и поперёк
-  v: -0,
-  vl: -0,
+  speed: -0,
+  sideSpeed: -0,
   // угол руля
-  st: -0,
+  steerAngle: -0,
   // высота земли под машиной
   g: 0.15,
   look: 0,
@@ -18,22 +18,22 @@ export const createCarState = () => ({
   w: -0,
   rpm: 900,
   // передача и время до конца переключения
-  ge: 1,
-  gt: -0,
-  thr: -0,
-  brk: 0,
-  hb: 0,
-  ax: -0,
+  gear: 1,
+  shiftTime: -0,
+  throttle: -0,
+  isBraking: 0,
+  isHandbrakeOn: 0,
+  forwardAcceleration: -0,
   // качание кузова: наклон вперёд, крен, высота, рядом скорость каждого
-  p: -0,
-  pv: -0,
+  pitch: -0,
+  pitchSpeed: -0,
   r: -0,
-  rv: -0,
-  h: -0,
-  hv: -0,
+  rollSpeed: -0,
+  heave: -0,
+  heaveSpeed: -0,
   // уклон дороги
-  sp: -0,
-  sr: -0,
+  slopePitch: -0,
+  slopeRoll: -0,
 });
 
 /** память езды между кадрами: взгляд, застревание, последнее свободное место, ограничение скорости */

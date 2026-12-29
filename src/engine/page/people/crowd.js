@@ -2,9 +2,9 @@ import { pedestrianTypes } from './crowd/pedestrian-types.js';
 import { pedestrianTypeByName } from './crowd/kit.js';
 
 pedestrianTypes.forEach((type) => {
-  const pickColors = type.c;
-  const saturation = type.n == 'courier' ? 0.95 : 0.66;
-  const brightness = type.n == 'courier' ? 1 : 0.88;
+  const pickColors = type.pickColors;
+  const saturation = type.typeName == 'courier' ? 0.95 : 0.66;
+  const brightness = type.typeName == 'courier' ? 1 : 0.88;
   const cache = new Map();
   const mute = (color) => {
     if (typeof color != 'string' || color[0] != '#') {
@@ -30,7 +30,7 @@ pedestrianTypes.forEach((type) => {
     }
     return muted;
   };
-  type.c = (random, isWinter) => pickColors(random, isWinter).map(mute);
+  type.pickColors = (random, isWinter) => pickColors(random, isWinter).map(mute);
 });
 
-pedestrianTypes.forEach((type, index) => (pedestrianTypeByName[type.n] = index));
+pedestrianTypes.forEach((type, index) => (pedestrianTypeByName[type.typeName] = index));

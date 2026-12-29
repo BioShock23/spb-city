@@ -2,8 +2,8 @@ import { tileGeometryState } from './tile-geometry.js';
 
 /** растр клеток, занятых препятствиями на уровне пешехода */
 export const collectObstacleCells = (mesh, transfers) => {
-  const positions = mesh.p;
-  const indices = mesh.i;
+  const positions = mesh.positions;
+  const indices = mesh.indices;
   const found = [];
   tileGeometryState.obstacleCells ||= new Uint8Array(1690000);
   for (let i = 0; i < indices.length; i += 3) {

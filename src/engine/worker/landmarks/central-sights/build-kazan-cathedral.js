@@ -36,7 +36,7 @@ export function buildKazanCathedral(builder) {
         15,
         midStone,
         {
-          n: 24,
+          segments: 24,
         },
       )
       .dome(side * 37, 19, 0, 9, 3, 3, roofGray);
@@ -46,7 +46,7 @@ export function buildKazanCathedral(builder) {
         builder.at(489.2, -538.2, -16.5 + (front > 0 ? 0 : 180));
         addWindow(builder, x, 4, 2, 7.4, 9.5, {
           r: 1,
-          k: lightStone,
+          frameColor: lightStone,
           uv: [3, 6],
         });
         addWallSlab(builder, x + 2.4, 1.2, 1, 15.6, 9.5, 9.8, lightStone);
@@ -60,7 +60,7 @@ export function buildKazanCathedral(builder) {
     for (const rowZ of [36.4, 32]) {
       for (let i = 0; i < 6; i++) {
         builder.shaft((i - 2.5) * 4.2, 1.2, rowZ, 0.76, 13, 15, lightStone, {
-          fl: 1,
+          isFluted: 1,
         });
       }
     }
@@ -78,7 +78,7 @@ export function buildKazanCathedral(builder) {
       .box(0, 14.2, 32, 24.4, 1.1, 11.4, 15, lightStone)
       .box(0, 15.3, 32, 24, 1.4, 11, 15, midStone)
       .box(0, 16.7, 32, 25.6, 0.7, 12.6, 15, lightStone);
-    builder.ped(0, 17.4, 32, 25.6, 4.8, 12.6, 15, lightStone);
+    builder.addPediment(0, 17.4, 32, 25.6, 4.8, 12.6, 15, lightStone);
     addFlatPolygon(
       builder,
       [
@@ -95,8 +95,19 @@ export function buildKazanCathedral(builder) {
       const unused = 0;
       builder.beam;
       const rayVertex = (rayRadius, rayAngle) =>
-        builder.v(Math.cos(rayAngle) * rayRadius, 19.3 + Math.sin(rayAngle) * rayRadius * 0.75, 38.42, 0, 0, 1, 11, gildedColor, 0, 0);
-      builder.I.push(rayVertex(0.8, angle - 0.09), rayVertex(0.8, angle + 0.09), rayVertex(2.1, angle));
+        builder.addVertex(
+          Math.cos(rayAngle) * rayRadius,
+          19.3 + Math.sin(rayAngle) * rayRadius * 0.75,
+          38.42,
+          0,
+          0,
+          1,
+          11,
+          gildedColor,
+          0,
+          0,
+        );
+      builder.indices.push(rayVertex(0.8, angle - 0.09), rayVertex(0.8, angle + 0.09), rayVertex(2.1, angle));
     }
   }
   builder.at(489.2, -538.2, -16.5);
@@ -117,7 +128,7 @@ export function buildKazanCathedral(builder) {
     15,
     lightStone,
     {
-      n: 40,
+      segments: 40,
     },
   );
   for (let i = 0; i < 16; i++) {
@@ -135,8 +146,8 @@ export function buildKazanCathedral(builder) {
       18,
       shopGlass,
       {
-        n: 2,
-        a0: between - 0.1,
+        segments: 2,
+        startAngle: between - 0.1,
         arc: 0.2,
       },
     );
@@ -148,7 +159,7 @@ export function buildKazanCathedral(builder) {
       domeProfile.push([Math.cos(angle) * 9.3, Math.sin(angle) * 10.4]);
     }
     builder.lathe(0, 38.8, 0, domeProfile, 17, domeGreen, {
-      n: 32,
+      segments: 32,
     });
     for (let i = 0; i < 16; i++) {
       const angle = (i / 16) * 6.2832;
@@ -183,7 +194,7 @@ export function buildKazanCathedral(builder) {
       15,
       lightStone,
       {
-        n: 12,
+        segments: 12,
       },
     )
     .onion(0, 54, 0, 1.5, 3, 11, gildedColor);
@@ -196,13 +207,13 @@ export function buildKazanCathedral(builder) {
       const angle = fromAngle + 0.04 + (i / 12) * (toAngle - fromAngle - 0.06);
       for (const radius of [innerRadius, innerRadius + 4, outerRadius - 4, outerRadius]) {
         builder.shaft(side * Math.cos(angle) * radius, 1.1, colonnadeZ + Math.sin(angle) * radius, 0.64, 12.5, 15, lightStone, {
-          fl: 1,
+          isFluted: 1,
         });
       }
     }
     const arcOptions = {
-      n: 22,
-      a0: side > 0 ? fromAngle : Math.PI - toAngle,
+      segments: 22,
+      startAngle: side > 0 ? fromAngle : Math.PI - toAngle,
       arc: toAngle - fromAngle,
     };
     builder

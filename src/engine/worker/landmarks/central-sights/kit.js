@@ -10,9 +10,11 @@ export const addMosaicIcon = (builder, x, y, iconWidth, iconHeight, z, color = [
     const angle = (i / 8) * Math.PI;
     outline.push([Math.cos(angle), 1.55 + 0.45 * Math.sin(angle)]);
   }
-  const vertices = outline.map(([px, py]) => builder.v(x + (px * iconWidth) / 2, y + (py * iconHeight) / 2, z, 0, 0, 1, 38, color, px, py));
+  const vertices = outline.map(([px, py]) =>
+    builder.addVertex(x + (px * iconWidth) / 2, y + (py * iconHeight) / 2, z, 0, 0, 1, 38, color, px, py),
+  );
   for (let i = 1; i < vertices.length - 1; i++) {
-    builder.I.push(vertices[0], vertices[i], vertices[i + 1]);
+    builder.indices.push(vertices[0], vertices[i], vertices[i + 1]);
   }
   if (frameColor) {
     for (let i = 1; i < outline.length; i++) {

@@ -15,7 +15,7 @@ import { hudState } from '../ui/hud.js';
 
 /** люди на скамейках, площадках и в кафе одной плитки */
 function collectSitters(tile, isWinter, sitters, obstacles) {
-  const [originX, originY] = tile.o;
+  const [originX, originY] = tile.origin;
   const benches = (tile.inst && tile.inst.bench) || [];
   const playgrounds = (tile.inst && tile.inst.play) || [];
   for (let i = 0; i < benches.length; i += 8) {
@@ -35,12 +35,12 @@ function collectSitters(tile, isWinter, sitters, obstacles) {
         y: y + Math.sin(benchAngle) * sideOffset - Math.cos(benchAngle) * 0.02,
         z: 0,
         yaw: Math.PI - benchAngle + (personCount > 1 ? (person ? -0.3 : 0.3) : 0),
-        h: 0.94,
-        v: 0,
-        c: lookSeed,
+        heightScale: 0.94,
+        speed: 0,
+        seed: lookSeed,
         sit: 1,
         two: personCount > 1,
-        q: roll / 0.36,
+        showThreshold: roll / 0.36,
       });
     }
   }
@@ -51,16 +51,16 @@ function collectSitters(tile, isWinter, sitters, obstacles) {
     if (!(roll > 0.88)) {
       for (let child = 0; child < 2 + ((roll * 9) % 1 > 0.5); child++) {
         sitters.push({
-          X: x,
-          Y: y,
+          centerX: x,
+          centerY: y,
           x,
           y,
           z: 0,
-          h: 0.6 + 0.09 * child,
-          v: 1.7,
-          c: (roll * 13 + child * 0.31) % 1,
-          k: child,
-          q: 0.4 + roll * 0.5,
+          heightScale: 0.6 + 0.09 * child,
+          speed: 1.7,
+          seed: (roll * 13 + child * 0.31) % 1,
+          childIndex: child,
+          showThreshold: 0.4 + roll * 0.5,
           day: 1,
         });
       }
@@ -77,15 +77,15 @@ function collectSitters(tile, isWinter, sitters, obstacles) {
         y,
         z: seats[i + 2] - 0.14,
         yaw: seats[i + 3],
-        h: 0.94,
-        v: 0,
-        c: hash01(Math.round(x * 9), Math.round(y * 7)),
+        heightScale: 0.94,
+        speed: 0,
+        seed: hash01(Math.round(x * 9), Math.round(y * 7)),
         sit: 1,
-        q: 0.2 + roll,
+        showThreshold: 0.2 + roll,
         cafe: 1,
         act: {
-          c: ['sitTalk', 'sitPh', 'sit', 'sitTalk'][((roll * 29) % 4) | 0],
-          e: 1000000000,
+          clip: ['sitTalk', 'sitPh', 'sit', 'sitTalk'][((roll * 29) % 4) | 0],
+          endsAt: 1000000000,
         },
       });
     }
@@ -104,17 +104,17 @@ function collectSitters(tile, isWinter, sitters, obstacles) {
         y,
         z: -0.14,
         yaw: looseFurniture[i + 3],
-        h: 0.94,
-        v: 0,
-        c: hash01(Math.round(x * 9), Math.round(y * 7)),
+        heightScale: 0.94,
+        speed: 0,
+        seed: hash01(Math.round(x * 9), Math.round(y * 7)),
         sit: 1,
-        q: 0.2 + roll,
+        showThreshold: 0.2 + roll,
         cafe: 1,
-        le: tile,
-        ln: i / 5,
+        looseTile: tile,
+        looseIndex: i / 5,
         act: {
-          c: ['sitTalk', 'sitPh', 'sit', 'sitTalk'][((roll * 29) % 4) | 0],
-          e: 1000000000,
+          clip: ['sitTalk', 'sitPh', 'sit', 'sitTalk'][((roll * 29) % 4) | 0],
+          endsAt: 1000000000,
         },
       });
     }
@@ -161,28 +161,28 @@ export function updateSitters() {
     allSitters = [];
     sitterObstacles = [];
     for (const tile of detailTiles.values()) {
-      let tileSitters = tile.sit_;
+      let tileSitters = tile.sittersCache;
       if (
         !tileSitters ||
-        tileSitters.wi !== isWinter ||
-        tileSitters.I !== tile.inst ||
-        tileSitters.S !== tile.seat ||
-        tileSitters.O !== tile.loose
+        tileSitters.isWinter !== isWinter ||
+        tileSitters.instances !== tile.inst ||
+        tileSitters.seats !== tile.seat ||
+        tileSitters.looseProps !== tile.loose
       ) {
-        tileSitters = tile.sit_ = {
-          wi: isWinter,
-          I: tile.inst,
-          S: tile.seat,
-          O: tile.loose,
-          A: [],
-          K: [],
+        tileSitters = tile.sittersCache = {
+          isWinter,
+          instances: tile.inst,
+          seats: tile.seat,
+          looseProps: tile.loose,
+          sitters: [],
+          obstacles: [],
         };
-        collectSitters(tile, isWinter, tileSitters.A, tileSitters.K);
+        collectSitters(tile, isWinter, tileSitters.sitters, tileSitters.obstacles);
       }
-      for (const sitter of tileSitters.A) {
+      for (const sitter of tileSitters.sitters) {
         allSitters.push(sitter);
       }
-      for (const obstacleNumber of tileSitters.K) {
+      for (const obstacleNumber of tileSitters.obstacles) {
         sitterObstacles.push(obstacleNumber);
       }
     }
@@ -204,8 +204,8 @@ export function updateSitters() {
       for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
         for (let columnOffset = -1; columnOffset < 2; columnOffset++) {
           const tile = tiles.get(tileIndexAt(player.x + columnOffset * TILE_SIZE, player.y + rowOffset * TILE_SIZE));
-          if (tile && tile.sta) {
-            stairLists.push(tile.sta);
+          if (tile && tile.waterStairs) {
+            stairLists.push(tile.waterStairs);
           }
         }
       }
@@ -223,8 +223,8 @@ export function updateSitters() {
       .concat(floodState.waterLevel > -0.2 || weatherShare < 1 ? [] : stairSitters, floodState.waterLevel > -0.2 ? [] : iceFishers)
       .filter(
         (sitter) =>
-          sitter.q < (sitter.ice ? 1 : weatherShare) * nightShare &&
-          !(sitter.le && movementState.throwing.home && !movementState.throwing.home(sitter.le, sitter.ln)) &&
+          sitter.showThreshold < (sitter.ice ? 1 : weatherShare) * nightShare &&
+          !(sitter.looseTile && movementState.throwing.home && !movementState.throwing.home(sitter.looseTile, sitter.looseIndex)) &&
           !(sitter.cafe && weatherShare < 1) &&
           (sitter.x - player.x) ** 2 + (sitter.y - player.y) ** 2 < (sitter.ice ? 30000 : 12000),
       )
@@ -257,17 +257,17 @@ export function updateSitters() {
       iceFisherGear.geometry.instanceCount = gearCount;
       if (gearCount) {
         iceFisherGear.geometry.attributes.iA.needsUpdate = iceFisherGear.geometry.attributes.iB.needsUpdate = true;
-        iceFisherGear.userData.O.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
+        iceFisherGear.userData.originUniform.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
       }
     }
   }
   for (const sitter of shownSitters) {
     if (sitter.day) {
-      const angularSpeed = (sitter.k & 1 ? -1 : 1) * 0.34;
-      const runAngle = seconds * angularSpeed + sitter.k * 2.1 + sitter.c * 6;
-      const runRadius = 5.4 + sitter.k * 0.7 + 0.5 * Math.sin(seconds * 0.7 + sitter.k * 3);
-      sitter.x = sitter.X + Math.sin(runAngle) * runRadius;
-      sitter.y = sitter.Y + Math.cos(runAngle) * runRadius;
+      const angularSpeed = (sitter.childIndex & 1 ? -1 : 1) * 0.34;
+      const runAngle = seconds * angularSpeed + sitter.childIndex * 2.1 + sitter.seed * 6;
+      const runRadius = 5.4 + sitter.childIndex * 0.7 + 0.5 * Math.sin(seconds * 0.7 + sitter.childIndex * 3);
+      sitter.x = sitter.centerX + Math.sin(runAngle) * runRadius;
+      sitter.y = sitter.centerY + Math.cos(runAngle) * runRadius;
       sitter.yaw = runAngle + ((angularSpeed > 0 ? 1 : -1) * Math.PI) / 2;
     }
   }

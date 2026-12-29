@@ -7,10 +7,10 @@ import { createMan, removeScatter, startRig, turnCamera } from '../support/weapo
 const EYE = [0, 1.72, 0];
 const AHEAD = [0, 0, -1];
 const DOWN = [0, -1, 0];
-const wallAt = (distance, height = 20) => ({ RF: { H: (x, y) => (y > distance ? height : -1) } });
-const RIVER = { RF: { H: () => -9 }, wl: -2.2, ground: () => null, water: () => true };
-const createBody = (extra) => ({ on: true, x: 0, y: 1.72, z: -5, T: { R: 0.4 }, im: 1, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, up: false, sl: 3, ...extra });
-const withBody = (body) => ({ TH: { ph: { B: [body] } } });
+const wallAt = (distance, height = 20) => ({ roofWalker: { surfaceHeight: (x, y) => (y > distance ? height : -1) } });
+const RIVER = { roofWalker: { surfaceHeight: () => -9 }, waterLevel: -2.2, ground: () => null, water: () => true };
+const createBody = (extra) => ({ on: true, x: 0, y: 1.72, z: -5, bodyType: { boundingRadius: 0.4 }, inverseMass: 1, vx: 0, vy: 0, vz: 0, spinX: 0, spinZ: 0, up: false, stillTime: 3, ...extra });
+const withBody = (body) => ({ looseProps: { physics: { bodies: [body] } } });
 const near = (actual, expected, gap = 0.01) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
 const shoot = async (name, overrides, view) => {
@@ -27,12 +27,12 @@ const trace = async (overrides, from, dir, ...rest) => (await startRig({ overrid
 const SURFACES = [
   ['House', wallAt(10), AHEAD, 'stone', 10],
   ['HouseFarAway', wallAt(300), AHEAD, 'stone', 300],
-  ['BuildingWithoutRoof', { inB: (x, y) => y > 10 }, AHEAD, 'stone', 10],
+  ['BuildingWithoutRoof', { isInsideBuilding: (x, y) => y > 10 }, AHEAD, 'stone', 10],
   ['SolidObject', { inSol: (x, y) => y > 10 }, AHEAD, 'stone', 10],
   ['Ground', {}, DOWN, 'ground', 1.72],
   ['River', RIVER, DOWN, 'water', 3.92],
   ['RiverWithBottom', { ...RIVER, ground: () => -1.5 }, DOWN, 'water', 3.22],
-  ['RiverWhereEngineSeesNoRoof', { ...RIVER, RF: { H: () => -1 } }, DOWN, 'stone', 2.72],
+  ['RiverWhereEngineSeesNoRoof', { ...RIVER, roofWalker: { surfaceHeight: () => -1 } }, DOWN, 'stone', 2.72],
   ['BridgeOverRiver', { ground: () => 0.5, water: () => true }, DOWN, 'ground', 1.22],
   ['LowWall', wallAt(10, 1), AHEAD, null, 350],
   ['Emptiness', {}, AHEAD, null, 350],
@@ -75,7 +75,7 @@ for (const [name, height, surface] of [['Low', 1.4, 'metal'], ['High', 1.5, null
   test(`Trace_${name}OverParkedCar_Finds${surface}`, async () => {
     // Arrange
     // Act
-    const hit = await trace({ cars_: (x, y) => (y > 10 ? [x + 1, y] : [x, y]) }, [0, height, 0], AHEAD);
+    const hit = await trace({ collideWithParkedCars: (x, y) => (y > 10 ? [x + 1, y] : [x, y]) }, [0, height, 0], AHEAD);
 
     // Assert
     assert.equal(hit.surface, surface);
@@ -95,7 +95,7 @@ test('Trace_PersonBeforeWall_FindsPerson', async () => {
   const man = createMan(5);
 
   // Act
-  const hit = await trace({ ...wallAt(10), men: [man] }, EYE, AHEAD);
+  const hit = await trace({ ...wallAt(10), people: [man] }, EYE, AHEAD);
 
   // Assert
   assert.deepEqual([hit.surface, hit.target.man], ['person', man]);
@@ -105,7 +105,7 @@ test('Trace_PersonBeforeWall_FindsPerson', async () => {
 test('Trace_PersonBehindWall_FindsWall', async () => {
   // Arrange
   // Act
-  const hit = await trace({ ...wallAt(10), men: [createMan(12)] }, EYE, AHEAD);
+  const hit = await trace({ ...wallAt(10), people: [createMan(12)] }, EYE, AHEAD);
 
   // Assert
   assert.equal(hit.surface, 'stone');
@@ -113,7 +113,7 @@ test('Trace_PersonBehindWall_FindsWall', async () => {
 
 test('Trace_PeopleIgnored_FindsWallBehindPersonAndThing', async () => {
   // Arrange
-  const overrides = { ...wallAt(10), ...withBody(createBody()), men: [createMan(3)] };
+  const overrides = { ...wallAt(10), ...withBody(createBody()), people: [createMan(3)] };
 
   // Act
   const hit = await trace(overrides, EYE, AHEAD, 90, { people: false });
@@ -127,12 +127,12 @@ for (const [name, body, manAt, surface] of [
   ['ThingBeforePerson', createBody(), 8, 'prop'], ['ThingBehindPerson', createBody(), 3, 'person'],
   ['ThingSwitchedOff', createBody({ on: false }), 8, 'person'], ['ThingAside', createBody({ x: 0.29 }), 8, 'person'],
   ['ThingGrazed', createBody({ x: 0.27 }), 8, 'prop'], ['ThingTooClose', createBody({ z: -0.2 }), 8, 'person'],
-  ['TinyThingGrazed', createBody({ x: 0.11, T: { R: 0.05 } }), 8, 'prop'], ['ThingBehindBack', createBody({ z: 5 }), 8, 'person'],
+  ['TinyThingGrazed', createBody({ x: 0.11, bodyType: { boundingRadius: 0.05 } }), 8, 'prop'], ['ThingBehindBack', createBody({ z: 5 }), 8, 'person'],
 ])
   test(`Trace_${name}_Finds${surface}`, async () => {
     // Arrange
     // Act
-    const hit = await trace({ ...withBody(body), men: [createMan(manAt)] }, EYE, AHEAD);
+    const hit = await trace({ ...withBody(body), people: [createMan(manAt)] }, EYE, AHEAD);
 
     // Assert
     assert.equal(hit.surface, surface);
@@ -143,7 +143,7 @@ test('Trace_TwoThingsInLine_FindsNearest', async () => {
   const [far, close] = [createBody({ z: -7 }), createBody({ z: -4 })];
 
   // Act
-  const hit = await trace({ TH: { ph: { B: [far, close] } } }, EYE, AHEAD);
+  const hit = await trace({ looseProps: { physics: { bodies: [far, close] } } }, EYE, AHEAD);
 
   // Assert
   assert.equal(hit.body, close);
@@ -156,7 +156,7 @@ const TARGETS = {
   Water: [RIVER, { pitch: -0.5 }, ['splash']],
   Ground: [{}, { pitch: -0.5 }, []],
   Thing: [withBody(createBody()), undefined, ['box']],
-  Person: [{ men: [createMan(5)] }, undefined, ['melon', 'box']],
+  Person: [{ people: [createMan(5)] }, undefined, ['melon', 'box']],
 };
 for (const [name, [overrides, view, sounds]] of Object.entries(TARGETS)) {
   test(`Shot_At${name}_MakesSounds${sounds.join('') || 'None'}`, async () => {
@@ -183,7 +183,7 @@ test('Shot_NoParticlesInEngine_StillKills', async () => {
   const man = createMan(5);
 
   // Act
-  const rig = await shoot('pistol', { DB: undefined, men: [man] });
+  const rig = await shoot('pistol', { particles: undefined, people: [man] });
 
   // Assert
   assert.deepEqual(fallen(rig), [man]);
@@ -242,7 +242,7 @@ test('Impact_FarSurface_EnlargesParticlesUpToFiveTimes', async () => {
 for (const [mass, push] of [[1, 5], [0.25, 5], [0.1, 2]])
   test(`Shot_ThingWithInverseMass${mass}_GetsPush${push}`, async () => {
     // Arrange
-    const body = createBody({ im: mass });
+    const body = createBody({ inverseMass: mass });
 
     // Act
     await shoot('pistol', withBody(body));
@@ -250,7 +250,7 @@ for (const [mass, push] of [[1, 5], [0.25, 5], [0.1, 2]])
     // Assert
     near(body.vz, -push);
     near(body.vy, push / 4);
-    assert.deepEqual([body.up, body.sl], [true, 0]);
+    assert.deepEqual([body.up, body.stillTime], [true, 0]);
   });
 
 test('Shot_Person_FallsAndScreams', async () => {
@@ -258,7 +258,7 @@ test('Shot_Person_FallsAndScreams', async () => {
   const man = createMan(5);
 
   // Act
-  const rig = await shoot('pistol', { men: [man] });
+  const rig = await shoot('pistol', { people: [man] });
   rig.seconds(1);
 
   // Assert
@@ -267,7 +267,7 @@ test('Shot_Person_FallsAndScreams', async () => {
 
 test('Shot_PersonAlreadyFallen_DoesNotScreamAgain', async () => {
   // Arrange
-  const rig = await shoot('pistol', { men: [createMan(5)] });
+  const rig = await shoot('pistol', { people: [createMan(5)] });
   rig.seconds(1);
   rig.game.log.length = 0;
   turnCamera(rig.game, { pitch: Math.atan2(0.3 - 1.72, 4.9) });
@@ -286,7 +286,7 @@ for (const [distance, killed] of DISTANCES)
     const man = createMan(distance);
 
     // Act
-    const rig = await shoot('shotgun', { men: [man] });
+    const rig = await shoot('shotgun', { people: [man] });
 
     // Assert
     assert.deepEqual(fallen(rig), killed ? [man] : []);
@@ -297,7 +297,7 @@ test('Shot_ShotgunAtLongDistance_ScaresPerson', async () => {
   const man = createMan(24, { r: 1, dir: 1 });
 
   // Act
-  const rig = await shoot('shotgun', { men: [man] });
+  const rig = await shoot('shotgun', { people: [man] });
 
   // Assert
   assert.equal(rig.weapon.people.running.has(man), true);
@@ -309,16 +309,16 @@ for (const [distance, scared] of [[5, false], [24, true]])
     const man = createMan(distance);
 
     // Act
-    const rig = await shoot('shotgun', { men: [man] });
+    const rig = await shoot('shotgun', { people: [man] });
 
     // Assert
-    assert.deepEqual(rig.witnessed.map(({ men, scared: alive }) => [men.length, men[0] === man, alive.includes(man)]), [[1, true, scared]]);
+    assert.deepEqual(rig.witnessed.map(({ people: men, scared: alive }) => [men.length, men[0] === man, alive.includes(man)]), [[1, true, scared]]);
   });
 
 test('Shot_NobodyHit_DoesNotTellWitness', async () => {
   // Arrange
   // Act
-  const rig = await shoot('shotgun', { ...wallAt(10), men: [createMan(12)] });
+  const rig = await shoot('shotgun', { ...wallAt(10), people: [createMan(12)] });
 
   // Assert
   assert.deepEqual(rig.witnessed, []);
@@ -327,7 +327,7 @@ test('Shot_NobodyHit_DoesNotTellWitness', async () => {
 test('Shot_AllPelletsIntoPerson_KillsOnce', async () => {
   // Arrange
   // Act
-  const rig = await shoot('shotgun', { men: [createMan(5)] });
+  const rig = await shoot('shotgun', { people: [createMan(5)] });
 
   // Assert
   assert.deepEqual([rig.calls('SN.ouch').length, rig.calls('SN.hit').filter(([sound]) => sound === 'box').length], [1, 1]);
@@ -338,7 +338,7 @@ test('Shot_PistolAtLongDistance_Kills', async () => {
   const man = createMan(100);
 
   // Act
-  const rig = await shoot('pistol', { men: [man] });
+  const rig = await shoot('pistol', { people: [man] });
 
   // Assert
   assert.deepEqual(fallen(rig), [man]);
@@ -356,7 +356,7 @@ test('Shot_ShotgunWallBeyondFiftyMeters_LeavesNoTraces', async () => {
 test('Shot_PersonNearWall_StainsWallFacingShooter', async () => {
   // Arrange
   // Act
-  const rig = await shoot('pistol', { ...wallAt(7), men: [createMan(5)] });
+  const rig = await shoot('pistol', { ...wallAt(7), people: [createMan(5)] });
 
   // Assert
   const { walls } = rig.scattered();
@@ -371,7 +371,7 @@ test('Shot_PersonNearWall_StainsWallFacingShooter', async () => {
 test('Shot_PersonFarFromWall_LeavesWallClean', async () => {
   // Arrange
   // Act
-  const rig = await shoot('pistol', { ...wallAt(12), men: [createMan(5)] });
+  const rig = await shoot('pistol', { ...wallAt(12), people: [createMan(5)] });
 
   // Assert
   assert.equal(rig.scattered().walls.length, 0);
@@ -380,7 +380,7 @@ test('Shot_PersonFarFromWall_LeavesWallClean', async () => {
 test('Shot_PersonNearCar_LeavesCarClean', async () => {
   // Arrange
   // Act
-  const rig = await shoot('pistol', { cars_: (x, y) => (y > 6 ? [x + 1, y] : [x, y]), men: [createMan(5)] });
+  const rig = await shoot('pistol', { collideWithParkedCars: (x, y) => (y > 6 ? [x + 1, y] : [x, y]), people: [createMan(5)] });
 
   // Assert
   assert.equal(rig.scattered().walls.length, 0);
@@ -388,7 +388,7 @@ test('Shot_PersonNearCar_LeavesCarClean', async () => {
 
 test('Shot_PersonNearCorner_StainsAsBefore', async () => {
   // Arrange
-  const rig = await startRig({ overrides: { RF: { H: (x, y) => (y > 7 || x > 1.5 ? 20 : -1) }, men: [createMan(5)] } });
+  const rig = await startRig({ overrides: { roofWalker: { surfaceHeight: (x, y) => (y > 7 || x > 1.5 ? 20 : -1) }, people: [createMan(5)] } });
   rig.arm('pistol');
 
   // Act
@@ -403,7 +403,7 @@ test('Shot_PersonNearCorner_StainsAsBefore', async () => {
 test('Shot_DownThroughPerson_LeavesFootOfWallClean', async () => {
   // Arrange
   // Act
-  const rig = await shoot('pistol', { ...wallAt(7), men: [createMan(5)] }, { pitch: Math.atan2(0.3 - 1.72, 7) });
+  const rig = await shoot('pistol', { ...wallAt(7), people: [createMan(5)] }, { pitch: Math.atan2(0.3 - 1.72, 7) });
 
   // Assert
   assert.deepEqual([rig.weapon.people.fallen.size, rig.scattered().walls.length], [1, 0]);
@@ -411,7 +411,7 @@ test('Shot_DownThroughPerson_LeavesFootOfWallClean', async () => {
 
 test('Shot_SamePersonAgain_AddsSingleStain', async () => {
   // Arrange
-  const rig = await shoot('pistol', { ...wallAt(6.5), men: [createMan(5)] });
+  const rig = await shoot('pistol', { ...wallAt(6.5), people: [createMan(5)] });
   const first = rig.scattered().walls.length;
   rig.press();
 
@@ -426,7 +426,7 @@ for (const [name, distance, damage] of [['rifle', 5, 16], ['pistol', 5, 26], ['s
   test(`Shot_${name}IntoToughManAt${distance}Meters_Takes${damage}`, async () => {
     // Arrange
     const man = createMan(distance);
-    const rig = await startRig({ overrides: { men: [man] } });
+    const rig = await startRig({ overrides: { people: [man] } });
     rig.arm(name);
     removeScatter();
     const taken = [];
@@ -437,13 +437,13 @@ for (const [name, distance, damage] of [['rifle', 5, 16], ['pistol', 5, 26], ['s
 
     // Assert
     assert.deepEqual([taken, fallen(rig)], [[damage], []]);
-    assert.deepEqual(rig.witnessed, [{ men: [man], scared: [man] }]);
+    assert.deepEqual(rig.witnessed, [{ people: [man], scared: [man] }]);
   });
 
 test('Shot_ToughManOutOfHealth_Falls', async () => {
   // Arrange
   const man = createMan(5);
-  const rig = await startRig({ overrides: { men: [man] } });
+  const rig = await startRig({ overrides: { people: [man] } });
   rig.arm('rifle');
   removeScatter();
   rig.weapon.people.tough.set(man, () => false);
@@ -452,7 +452,7 @@ test('Shot_ToughManOutOfHealth_Falls', async () => {
   rig.click();
 
   // Assert
-  assert.deepEqual([fallen(rig), rig.witnessed], [[man], [{ men: [man], scared: [] }]]);
+  assert.deepEqual([fallen(rig), rig.witnessed], [[man], [{ people: [man], scared: [] }]]);
 });
 
 test('Shoot_OtherPlayer_BleedsButStandsAndPoliceDoesNotCare', async () => {

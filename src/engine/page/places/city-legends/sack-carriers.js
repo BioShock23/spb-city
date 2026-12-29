@@ -19,7 +19,7 @@ import { lerp, lerpDegrees } from '../../../shared/math/scalar.js';
 /** сценка: двое топят в реке подозрительный длинный мешок */
 export const sackCarriersScene = {
   id: 'sack',
-  t: 'Двое и мешок',
+  title: 'Двое и мешок',
   words: 'мешок речка оккервиль кудрово ковёр',
   x: 10985,
   y: -2997.7,
@@ -90,7 +90,7 @@ export const sackCarriersScene = {
           bone: ripple,
         },
         (rippleMesh) =>
-          rippleMesh.cyl(
+          rippleMesh.cylinder(
             0,
             0,
             0,
@@ -116,7 +116,7 @@ export const sackCarriersScene = {
             bone: drop,
           },
           (dropMesh) =>
-            dropMesh.cyl(
+            dropMesh.cylinder(
               0,
               -0.06,
               0,
@@ -159,15 +159,15 @@ export const sackCarriersScene = {
       return cycle < 0 ? 0 : smoothStepPose(cycle, 0, 1.4) * (1 - smoothStepPose(cycle, 8, 11));
     };
     const carryPose = {
-      tor: [24, 0, 0],
-      aL: [34, 2, 0],
-      aR: [34, 2, 0],
-      eL: 14,
-      eR: 14,
-      kL: 16,
-      kR: 16,
-      lL: [10, 6],
-      lR: [4, 6],
+      torso: [24, 0, 0],
+      leftArm: [34, 2, 0],
+      rightArm: [34, 2, 0],
+      leftElbow: 14,
+      rightElbow: 14,
+      leftKnee: 16,
+      rightKnee: 16,
+      leftLeg: [10, 6],
+      rightLeg: [4, 6],
     };
     return {
       tick(time) {
@@ -194,8 +194,8 @@ export const sackCarriersScene = {
             y: sackHeight,
             z: sackZ,
             a: sackYaw,
-            rz: carrier.mv ? 3 * Math.sin(elapsed * 6) : 0,
-            rx: -sway * 30,
+            roll: carrier.isMoving ? 3 * Math.sin(elapsed * 6) : 0,
+            pitch: -sway * 30,
           });
           for (const [man, end] of [
             [thinMan, -1],
@@ -204,27 +204,27 @@ export const sackCarriersScene = {
             const manX = carrier.x + end * axisX * 1.34;
             const manZ = carrier.z + end * axisZ * 1.34;
             const sideYaw = lerp(carrier.a, end < 0 ? -90 : 90, settle);
-            man.at(manX, manZ, carrier.mv ? carrier.a : lerpDegrees(carrier.a, end < 0 ? -90 : 90, settle));
+            man.at(manX, manZ, carrier.isMoving ? carrier.a : lerpDegrees(carrier.a, end < 0 ? -90 : 90, settle));
             const swing = (end < 0 ? -1 : 1) * sway;
             const gripLocal = worldToActorSpace(man, [carrier.x + end * axisX * 1, sackHeight, sackZ + end * axisZ * 1]);
             const isBehind = gripLocal[2] < 0;
             const gripAt = (sideScale) => ({
               root: 1,
-              g: [gripLocal[0] * sideScale - 0.13, gripLocal[1], gripLocal[2]],
-              f: [0.15, -1, isBehind ? -0.4 : 0.5],
-              n: [1, 0.1, 0],
-              e: [-0.6, -0.3, isBehind ? -0.6 : -1],
+              handPoint: [gripLocal[0] * sideScale - 0.13, gripLocal[1], gripLocal[2]],
+              fingerDirection: [0.15, -1, isBehind ? -0.4 : 0.5],
+              palmNormal: [1, 0.1, 0],
+              elbowDirection: [-0.6, -0.3, isBehind ? -0.6 : -1],
             });
             man.pose(
               poseWithHands(
-                carrier.mv
+                carrier.isMoving
                   ? makeWalkPose(elapsed * 0.95 + (end > 0 ? 0.5 : 0), 0.7, {
                       ...carryPose,
-                      tor: [end < 0 ? 14 : 22, 0, 0],
+                      torso: [end < 0 ? 14 : 22, 0, 0],
                     })
                   : {
                       ...carryPose,
-                      tor: [24, -swing * 16, swing * 14],
+                      torso: [24, -swing * 16, swing * 14],
                     },
                 gripAt(1),
                 mirrorHandPose(gripAt(-1)),
@@ -244,8 +244,8 @@ export const sackCarriersScene = {
               x: 0,
               y: flightY,
               z: flightZ,
-              rx: -flight * 200,
-              rz: flight * 16,
+              pitch: -flight * 200,
+              roll: flight * 16,
               a: flight * 24,
             });
           } else {
@@ -258,9 +258,9 @@ export const sackCarriersScene = {
                 sinking * 0.62 * (1 - resurface) +
                 0.16 * resurface,
               z: -7.6 - 0.12 * Math.min(5, elapsed - throwEnd),
-              rx: -200,
+              pitch: -200,
               a: 24 + 6 * Math.min(4, elapsed - throwEnd),
-              rz: lerp(16 * (1 - sinking) + 34 * sinking, 6 + 5 * Math.sin(elapsed * 1.7), resurface),
+              roll: lerp(16 * (1 - sinking) + 34 * sinking, 6 + 5 * Math.sin(elapsed * 1.7), resurface),
             });
           }
           surfacedBubble(-1.7, 2, -0.1, fadeWindow(cycle, 1.6, 3.8));
@@ -275,7 +275,7 @@ export const sackCarriersScene = {
                   x: 0,
                   y: waterLevel + 0.02,
                   z: -7.6,
-                  s: [0.4 + age * 1.5, 0.9 * (1 - age / 5), 0.4 + age * 1.5],
+                  scale: [0.4 + age * 1.5, 0.9 * (1 - age / 5), 0.4 + age * 1.5],
                 });
               }
             });
@@ -289,7 +289,7 @@ export const sackCarriersScene = {
                   x: Math.cos(angle) * speed * splashTime,
                   y: height,
                   z: -7.6 + Math.sin(angle) * speed * splashTime,
-                  s: 0.6 + sceneHash(i, 4) * 1.3,
+                  scale: 0.6 + sceneHash(i, 4) * 1.3,
                 });
               }
             });
@@ -308,29 +308,29 @@ export const sackCarriersScene = {
             const clapPose = poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [8, 0, 0],
+                torso: [8, 0, 0],
                 head: [14, 0, 0],
               },
-              shiftHandPose(handPoses.CLAP, 0, -0.09 + 0.03 * Math.sin(elapsed * 13), 0),
-              mirrorHandPose(shiftHandPose(handPoses.CLAP, 0, -0.09 - 0.03 * Math.sin(elapsed * 13), 0)),
+              shiftHandPose(handPoses.clapHand, 0, -0.09 + 0.03 * Math.sin(elapsed * 13), 0),
+              mirrorHandPose(shiftHandPose(handPoses.clapHand, 0, -0.09 - 0.03 * Math.sin(elapsed * 13), 0)),
             );
             const throwPose = {
-              tor: [18, 0, 0],
-              aL: [96, 8, 0],
-              aR: [96, 8, 0],
-              eL: 6,
-              eR: 6,
-              lL: [22, 6],
-              lR: [-16, 6],
-              kL: 22,
-              kR: 8,
+              torso: [18, 0, 0],
+              leftArm: [96, 8, 0],
+              rightArm: [96, 8, 0],
+              leftElbow: 6,
+              rightElbow: 6,
+              leftLeg: [22, 6],
+              rightLeg: [-16, 6],
+              leftKnee: 22,
+              rightKnee: 8,
             };
-            if (at.mv) {
+            if (at.isMoving) {
               man.at(at.x, at.z, at.a).pose({
-                ...makeWalkPose(at.d / walkCycleLength, 1.05, {
+                ...makeWalkPose(at.travelled / walkCycleLength, 1.05, {
                   ...namedPoses.pockets,
                   head: [4, glance * 78 * (side < 0 ? -1 : 1), 0],
-                  tor: [6, glance * 24 * (side < 0 ? -1 : 1), 0],
+                  torso: [6, glance * 24 * (side < 0 ? -1 : 1), 0],
                 }),
               });
             } else if (hasArrived) {
@@ -348,11 +348,11 @@ export const sackCarriersScene = {
                     : poseWithHands(
                         {
                           ...namedPoses.relax,
-                          tor: [14, 0, 0],
+                          torso: [14, 0, 0],
                           head: [4, 0, 0],
                         },
-                        handPoses.SHRUG,
-                        mirrorHandPose(handPoses.SHRUG),
+                        handPoses.shrugHand,
+                        mirrorHandPose(handPoses.shrugHand),
                       ),
                   resurface,
                 ),

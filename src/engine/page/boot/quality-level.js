@@ -43,7 +43,10 @@ export function startQuality() {
   updateScheduler = createUpdateScheduler(
     () => !requestedQuality && enterCityState.isWorldReady,
     () =>
-      player.y3 > 30 && placementState.playerMode != 'roof' && placementState.playerMode != 'top' && placementState.playerMode != 'intro',
+      player.eyeHeight > 30 &&
+      placementState.playerMode != 'roof' &&
+      placementState.playerMode != 'top' &&
+      placementState.playerMode != 'intro',
     () => isWeakAndLow() || quality.mid,
   );
   frameStats = self.__bt
@@ -98,16 +101,16 @@ export function applyQuality(level, scale = initialResolutionScale(isMobile, lev
   qualityLevelState.frameGovernor?.reset();
   shadowMaps.forEach((shadowMap, cascadeIndex) => {
     const size = shadowMapSize(cascadeIndex);
-    if (size != shadowMap.n) {
+    if (size != shadowMap.mapSize) {
       shadowMap.r.depthTexture.dispose();
       shadowMap.r.dispose();
-      shadowMap.r = createShadowMap((shadowMap.n = size), cascadeIndex).r;
+      shadowMap.r = createShadowMap((shadowMap.mapSize = size), cascadeIndex).r;
       sharedUniforms['uS' + cascadeIndex].value = shadowMap.r.depthTexture;
     }
   });
   updateShadowTexel();
   for (const shadowMap of shadowMaps) {
-    shadowMap.ce = null;
+    shadowMap.center = null;
   }
   renderFrameState.framesSinceReset = 0;
   resizeRender();
@@ -163,15 +166,15 @@ export function detectGpu() {
   isMidPreset = deviceModeFlags.mid = () => qualityLevel == 1 && !isMobile && !isIntegratedGpu && !qualityLevelState.economyLevel;
   frameCounters = {
     fps: 0,
-    ms: 0,
+    frameMs: 0,
     gpu: 0,
     w: 0,
     h: 0,
-    tri: 0,
+    triangles: 0,
     calls: 0,
     name: gpuModel,
-    n: 0,
-    t: 0,
+    frameCount: 0,
+    elapsedMs: 0,
   };
 }
 
@@ -183,8 +186,8 @@ export function applySettingChange(settingKey) {
   if (settingKey == 'crowd' || !settingKey) {
     const carCount = movingCars.length;
     const walkerCount = walkers.length;
-    const crowdRatio = gs.crowd / (applySettingChange.c ?? 1);
-    applySettingChange.c = gs.crowd;
+    const crowdRatio = gs.crowd / (applySettingChange.lastCrowd ?? 1);
+    applySettingChange.lastCrowd = gs.crowd;
     if (crowdRatio < 1) {
       movingCars.length = (carCount * crowdRatio) | 0;
       walkers.length = (walkerCount * crowdRatio) | 0;

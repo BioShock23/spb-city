@@ -93,7 +93,7 @@ export function buildFarPersonMesh() {
   const plainMaterial = bodyMaterial.plain;
   const torsoBones = [1, 1, 0];
   const rootBones = [0, 0, 0];
-  builder.opt = 0;
+  builder.optionId = 0;
   builder.skin(
     [
       makeSuperellipseRing(0.8, 0, 0, 0.172, 0.125, 6),
@@ -105,7 +105,7 @@ export function buildFarPersonMesh() {
     plainMaterial,
     getTorsoBones,
     {
-      c1: 1,
+      capEnd: 1,
     },
   );
   builder.tube(
@@ -167,62 +167,62 @@ export function buildFarPersonMesh() {
     );
     builder.box(side * 0.098, 0, 0.04, 0.075, 0.075, 0.25, slots.shoes, plainMaterial, [side > 0 ? 11 : 12, side > 0 ? 11 : 12, 0]);
   }
-  builder.opt = accessoryOptionIds.coat;
+  builder.optionId = accessoryOptionIds.coat;
   builder.skin(
     [makeSuperellipseRing(0.6, 0, 0, 0.215, 0.18, 6), makeSuperellipseRing(0.98, 0, 0, 0.18, 0.135, 6)],
     slots.top,
     plainMaterial,
     getTorsoBones,
   );
-  builder.opt = accessoryOptionIds.longh;
+  builder.optionId = accessoryOptionIds.longh;
   builder.skin(
     [makeSuperellipseRing(1.4, 0, -0.065, 0.1, 0.045, 5), makeSuperellipseRing(1.72, 0, -0.03, 0.085, 0.075, 5)],
     slots.hair,
     bodyMaterial.hair,
     headBone,
     {
-      c0: 1,
+      capStart: 1,
     },
   );
-  builder.opt = accessoryOptionIds.hat;
+  builder.optionId = accessoryOptionIds.hat;
   builder.blob(0, 1.772, 0, 0.095, 0.082, 0.112, slots.hat, plainMaterial, headBone, 5, 2);
-  builder.opt = accessoryOptionIds.pack;
-  builder.box(0, 1.02, -0.2, 0.28, 0.4, 0.15, slots.acc, plainMaterial, torsoBones);
-  builder.opt = accessoryOptionIds.box;
-  builder.box(0, 1.02, -0.36, 0.42, 0.45, 0.38, slots.acc, plainMaterial, torsoBones);
-  builder.opt = accessoryOptionIds.scarf;
+  builder.optionId = accessoryOptionIds.pack;
+  builder.box(0, 1.02, -0.2, 0.28, 0.4, 0.15, slots.accessory, plainMaterial, torsoBones);
+  builder.optionId = accessoryOptionIds.box;
+  builder.box(0, 1.02, -0.36, 0.42, 0.45, 0.38, slots.accessory, plainMaterial, torsoBones);
+  builder.optionId = accessoryOptionIds.scarf;
   builder.tube(
     [
       [0, 1.475, 0.004, 0.108],
       [0, 1.56, 0.008, 0.082],
     ],
-    slots.acc,
+    slots.accessory,
     plainMaterial,
     torsoBones,
     5,
     0.9,
   );
-  builder.box(0.03, 1.08, 0.135, 0.1, 0.38, 0.03, slots.acc, plainMaterial, torsoBones);
-  builder.opt = accessoryOptionIds.bag;
-  builder.box(-0.26, 0.8, 0, 0.09, 0.24, 0.25, slots.acc, plainMaterial, [0, 1, 0]);
-  builder.opt = accessoryOptionIds.pram;
-  builder.box(0, 0.44, 0.93, 0.38, 0.32, 0.7, slots.acc, plainMaterial, [13, 13, 0]);
-  builder.box(0, 0.72, 0.78, 0.38, 0.26, 0.34, slots.acc, plainMaterial, [13, 13, 0]);
-  builder.opt = accessoryOptionIds.cart;
-  builder.box(0.22, 0.14, -0.44, 0.3, 0.46, 0.21, slots.acc, bodyMaterial.plaid, [13, 13, 0]);
-  builder.opt = accessoryOptionIds.dog;
+  builder.box(0.03, 1.08, 0.135, 0.1, 0.38, 0.03, slots.accessory, plainMaterial, torsoBones);
+  builder.optionId = accessoryOptionIds.bag;
+  builder.box(-0.26, 0.8, 0, 0.09, 0.24, 0.25, slots.accessory, plainMaterial, [0, 1, 0]);
+  builder.optionId = accessoryOptionIds.pram;
+  builder.box(0, 0.44, 0.93, 0.38, 0.32, 0.7, slots.accessory, plainMaterial, [13, 13, 0]);
+  builder.box(0, 0.72, 0.78, 0.38, 0.26, 0.34, slots.accessory, plainMaterial, [13, 13, 0]);
+  builder.optionId = accessoryOptionIds.cart;
+  builder.box(0.22, 0.14, -0.44, 0.3, 0.46, 0.21, slots.accessory, bodyMaterial.plaid, [13, 13, 0]);
+  builder.optionId = accessoryOptionIds.dog;
   builder.box(-0.62, 0.31, 0.42, 0.16, 0.17, 0.56, slots.hat, bodyMaterial.fur, [14, 14, 0]);
   builder.box(-0.62, 0.48, 0.76, 0.11, 0.12, 0.22, slots.hat, bodyMaterial.fur, [15, 15, 0]);
   for (const dogLegZ of [0.23, -0.23]) {
     builder.box(-0.62, 0, 0.42 + dogLegZ, 0.1, 0.32, 0.045, slots.hat, bodyMaterial.fur, [14, 14, 0]);
   }
-  builder.opt = 0;
-  builder.dry = builder.ix.length;
+  builder.optionId = 0;
+  builder.dry = builder.indices.length;
   addAccessories(
     builder,
     {
       opts: 1,
-      umb: 1,
+      umbrella: 1,
     },
     1,
   );

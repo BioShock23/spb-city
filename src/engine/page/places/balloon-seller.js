@@ -22,7 +22,7 @@ const balloonColors = ['#ff4f7a', '#ffd23a', '#4fc0ff', '#7ae06a', '#c58cff'];
 const drawHeliumTank = (scene, placement, unusedScale = 1) =>
   scene.mesh(placement, (painter) => {
     const tankBrown = linearColor('#7a4a2c', 0.1);
-    painter.cyl(
+    painter.cylinder(
       0,
       0,
       0,
@@ -37,7 +37,7 @@ const drawHeliumTank = (scene, placement, unusedScale = 1) =>
       tankBrown,
       18,
     );
-    painter.cyl(
+    painter.cylinder(
       0,
       0.72,
       0,
@@ -48,7 +48,7 @@ const drawHeliumTank = (scene, placement, unusedScale = 1) =>
       linearColor('#f0ece0'),
       18,
     );
-    painter.cyl(
+    painter.cylinder(
       0,
       1.22,
       0,
@@ -59,7 +59,7 @@ const drawHeliumTank = (scene, placement, unusedScale = 1) =>
       linearColor('#c8a040', 0.1),
       8,
     );
-    painter.cyl(
+    painter.cylinder(
       0,
       1.31,
       0,
@@ -84,7 +84,7 @@ const drawHeliumTank = (scene, placement, unusedScale = 1) =>
   });
 
 const heliumLabelTexture = (scene) =>
-  scene.tex(150, 46, (ctx, width, height) => {
+  scene.paintTexture(150, 46, (ctx, width, height) => {
     ctx.fillStyle = '#f0ece0';
     ctx.fillRect(0, 0, width, height);
     ctx.fillStyle = '#7a4a2c';
@@ -103,7 +103,7 @@ export const createBalloon = (scene, color) => {
     (painter) => {
       const rubber = linearColor(color, 0.1);
       addSphereShape(painter, 0, 0.2, 0, 0.17, rubber, 14, 1.18);
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.03,
         0,
@@ -123,11 +123,11 @@ export const createBalloon = (scene, color) => {
 const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText, phrases) =>
   dumskayaScenes.push({
     id: sceneId,
-    t: title,
+    title,
     words: ['думская', 'шарик', 'шары', 'гелий', 'баллон', 'воздушные шары'],
     ...dumskayaPoint(along, across),
     yaw: DUMSKAYA_YAW,
-    cam: [0.4, 6.4, 0, -0.6, 2],
+    cameraView: [0.4, 6.4, 0, -0.6, 2],
     clear: 4.4,
     see: 180,
     near: 34,
@@ -176,14 +176,14 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
           hatc: '#e8502a',
           x: -0.75,
           z: -0.4,
-          gR: 1,
+          rightHandPose: 1,
           skin: skinTones[1],
         }),
         scene.man({
           ...randomLook(3, 0),
           x: 1.05,
           z: -0.55,
-          gR: 1,
+          rightHandPose: 1,
         }),
       ];
       const buyers = [
@@ -194,12 +194,12 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
         x,
         z,
         a: heading,
-        m: scene.man({
+        man: scene.man({
           ...randomLook([1, 4, 5][buyerIndex], 0),
           x,
           z,
           a: heading,
-          gR: 1,
+          rightHandPose: 1,
         }),
         b: createBalloon(scene, balloonColors[buyerIndex + 1]),
       }));
@@ -325,15 +325,15 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
               if (fledDistance < 34) {
                 seller.at(x, homeZ + 0.9 * Math.min(1, fledDistance / 3) + sellerIndex * 0.5, -90).pose({
                   ...runPose(fledDistance / 2.4),
-                  aR: [70, 8, 0],
-                  eR: 70,
+                  rightArm: [70, 8, 0],
+                  rightElbow: 70,
                 });
                 tanks[sellerIndex].b.set({
                   x: x - 0.25,
                   y: 0.55,
                   z: homeZ + 0.95 * Math.min(1, fledDistance / 3) + sellerIndex * 0.5 + 0.3,
-                  rz: 78,
-                  s: 1,
+                  roll: 78,
+                  scale: 1,
                 });
               } else {
                 seller.at(homeX, -60, 0);
@@ -356,26 +356,26 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
                 ? {
                     ...namedPoses.relax,
                     head: [-4, 60 * Math.sin(cycleTime * 9), 0],
-                    tor: [-6, 0, 0],
+                    torso: [-6, 0, 0],
                   }
                 : {
-                    tor: [lerp(12, 5, bending), 0, 0],
+                    torso: [lerp(12, 5, bending), 0, 0],
                     head: [lerp(22, -3, bending), 6 * Math.sin(cycleTime * 1.4), 0],
-                    lL: [6, 6],
-                    lR: [-4, 6],
-                    kL: 6,
-                    kR: 6,
-                    aL: [14, 10, 0],
-                    eL: 36,
-                    iR: {
-                      g: [lerp(-0.12, -0.2, bending), lerp(1.2, 1.27, bending), lerp(0.4, 0.47, bending)],
-                      f: [0.1, 0.35, 1],
-                      n: [1, 0, 0],
-                      e: [-0.7, -1, -0.2],
+                    leftLeg: [6, 6],
+                    rightLeg: [-4, 6],
+                    leftKnee: 6,
+                    rightKnee: 6,
+                    leftArm: [14, 10, 0],
+                    leftElbow: 36,
+                    rightGrip: {
+                      handPoint: [lerp(-0.12, -0.2, bending), lerp(1.2, 1.27, bending), lerp(0.4, 0.47, bending)],
+                      fingerDirection: [0.1, 0.35, 1],
+                      palmNormal: [1, 0, 0],
+                      elbowDirection: [-0.7, -1, -0.2],
                     },
                   },
             );
-            const handElements = seller.m[14].elements;
+            const handElements = seller.boneMatrices[14].elements;
             const hand = seller.hand('R');
             sellerBalloons[sellerIndex].set(
               isAlarmed
@@ -384,8 +384,8 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
                     x: hand.x + 0.02,
                     y: hand.y + 0.04,
                     z: hand.z + 0.05,
-                    s: 0.15 + 0.85 * smoothStepPose(sellerCycle, 0.2, 2.2) * (1 - smoothStepPose(sellerCycle, 8.2, 8.9)),
-                    rz: 6 * Math.sin(cycleTime * 2 + sellerIndex),
+                    scale: 0.15 + 0.85 * smoothStepPose(sellerCycle, 0.2, 2.2) * (1 - smoothStepPose(sellerCycle, 8.2, 8.9)),
+                    roll: 6 * Math.sin(cycleTime * 2 + sellerIndex),
                   },
             );
           });
@@ -397,7 +397,7 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
                 }
               : {
                   y: 0.02 * Math.sin(cycleTime * 1.7),
-                  rz: 1.2 * Math.sin(cycleTime * 0.9),
+                  roll: 1.2 * Math.sin(cycleTime * 0.9),
                 },
           );
           buyers.forEach((buyer, buyerIndex) => {
@@ -406,25 +406,25 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
             const inhaling = rampUpDown(buyerCycle, 0.8, 1.5, 5.2, 5.6);
             const giggling = rampUpDown(buyerCycle, 6, 6.8, 13.6, 14.8);
             const laughStrength = giggling * (1 + 0.3 * buyerIndex);
-            const man = buyer.m;
+            const man = buyer.man;
             if (hasPoliceRaid && cycleTime >= 22.6 && cycleTime < 36.4) {
               const sitDown = smoothStepPose(cycleTime, 23, 24.4);
               man.at(buyer.x, buyer.z, buyer.a * 0.3).pose(
                 blendPoses(
                   idleSwayPose(cycleTime, buyerIndex),
                   {
-                    lL: [88, 15],
-                    lR: [99, 11],
-                    kL: 6,
-                    kR: 38,
+                    leftLeg: [88, 15],
+                    rightLeg: [99, 11],
+                    leftKnee: 6,
+                    rightKnee: 38,
                     free: 1,
                     dy: -0.8,
-                    tor: [-8, 0, 5 * Math.sin(cycleTime + buyerIndex)],
+                    torso: [-8, 0, 5 * Math.sin(cycleTime + buyerIndex)],
                     head: [6 + 8 * Math.sin(cycleTime * 0.8 + buyerIndex), 20 * Math.sin(cycleTime * 0.6 + buyerIndex * 2), 10],
-                    aL: [-28, 14, 0],
-                    aR: [-28, 14, 0],
-                    eL: 6,
-                    eR: 6,
+                    leftArm: [-28, 14, 0],
+                    rightArm: [-28, 14, 0],
+                    leftElbow: 6,
+                    rightElbow: 6,
                   },
                   sitDown,
                 ),
@@ -438,11 +438,11 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
               lerp(buyer.a, buyer.a * 0.35, giggling),
             );
             const laughPose = {
-              lL: [5, 6],
-              lR: [-4, 6],
-              kL: 6 + 14 * laughStrength,
-              kR: 6 + 20 * laughStrength,
-              tor: [
+              leftLeg: [5, 6],
+              rightLeg: [-4, 6],
+              leftKnee: 6 + 14 * laughStrength,
+              rightKnee: 6 + 20 * laughStrength,
+              torso: [
                 3 - 6 * inhaling + 10 * laughStrength * (0.5 + 0.5 * Math.sin(cycleTime * 9)),
                 6 * laughStrength * Math.sin(cycleTime * 1.7),
                 8 * laughStrength * Math.sin(cycleTime * 1.9 + buyerIndex),
@@ -453,16 +453,16 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
                 12 * laughStrength * Math.sin(cycleTime * 1.6 + buyerIndex),
               ],
               roll: 6 * laughStrength * Math.sin(cycleTime * 1.7 + buyerIndex),
-              aL: [10 + 20 * laughStrength, 8 + 24 * laughStrength, 0],
-              eL: 24 + 40 * laughStrength,
-              aR: [10, 10 + 26 * laughStrength, 0],
-              eR: 30,
+              leftArm: [10 + 20 * laughStrength, 8 + 24 * laughStrength, 0],
+              leftElbow: 24 + 40 * laughStrength,
+              rightArm: [10, 10 + 26 * laughStrength, 0],
+              rightElbow: 30,
             };
             man.pose(
               inhaling > 0.02
                 ? {
                     ...laughPose,
-                    iR: {
+                    rightGrip: {
                       ...drinkGrip(),
                       w: inhaling,
                     },
@@ -479,9 +479,9 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
                     x: headPos.x + Math.sin(headingRad) * mouthOffset,
                     y: headPos.y - 0.13,
                     z: headPos.z + Math.cos(headingRad) * mouthOffset,
-                    rx: 74,
+                    pitch: 74,
                     a: -man.a,
-                    s: Math.max(0.02, balloonSize),
+                    scale: Math.max(0.02, balloonSize),
                   }
                 : HIDDEN_PLACE,
             );
@@ -514,14 +514,14 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
               girl.at(girl.x, girl.z, isStopped ? (girlIndex ? 160 : 172) : 90).pose({
                 ...idleSwayPose(cycleTime, girlIndex),
                 head: [0, (girlIndex ? 20 : 26) * refusing * Math.sin(cycleTime * 7), 0],
-                tor: [-5 * refusing, 0, 0],
+                torso: [-5 * refusing, 0, 0],
                 ...(girlIndex
                   ? {
-                      iR: gripLibrary.CRR,
-                      iL: gripLibrary.CRL,
+                      rightGrip: gripLibrary.crossedArmRight,
+                      leftGrip: gripLibrary.crossedArmLeft,
                     }
                   : {
-                      iR: {
+                      rightGrip: {
                         ...raisedPalmGrip,
                         w: Math.max(0.01, refusing),
                       },
@@ -530,13 +530,13 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
             } else {
               girl.pose(makeWalkPose((distance + girlIndex * 0.4) / walkCycleLength, 0.95));
             }
-            passingGirls[girlIndex].t1 = stopTime;
+            passingGirls[girlIndex].stopTime = stopTime;
           });
           const sayAbove = (speaker, speech, opacity) => {
             const headPos = speaker.head();
             speech.show(headPos.x, headPos.y + 0.3, headPos.z + 0.1, opacity);
           };
-          const firstStopTime = passingGirls[0].t1;
+          const firstStopTime = passingGirls[0].stopTime;
           const isAudible = hasPoliceRaid || isPlayerWithin(scene, 15) ? 1 : 0;
           sayAbove(sellers[0], speeches[0], isAudible * rampUpDown(cycleTime, 1, 1.3, 4, 4.3));
           sayAbove(
@@ -549,12 +549,12 @@ const addBalloonScene = (sceneId, along, across, hasPoliceRaid, title, noteText,
             speeches[2],
             isAudible * rampUpDown(cycleTime, firstStopTime + 1.3, firstStopTime + 1.5, firstStopTime + 3.4, firstStopTime + 3.6),
           );
-          sayAbove(buyers[0].m, speeches[3], isAudible * rampUpDown(cycleTime, 6.2, 6.5, 8.9, 9.2));
-          sayAbove(buyers[1].m, speeches[4], isAudible * rampUpDown(cycleTime, 15.8, 16.1, 18.6, 18.9));
+          sayAbove(buyers[0].man, speeches[3], isAudible * rampUpDown(cycleTime, 6.2, 6.5, 8.9, 9.2));
+          sayAbove(buyers[1].man, speeches[4], isAudible * rampUpDown(cycleTime, 15.8, 16.1, 18.6, 18.9));
           if (hasPoliceRaid) {
             sayAbove(sellers[1], speeches[5], rampUpDown(cycleTime, 22.2, 22.4, 24, 24.3));
             sayAbove(police[0], speeches[6], rampUpDown(cycleTime, 25, 25.2, 27.8, 28));
-            sayAbove(buyers[2].m, speeches[7], rampUpDown(cycleTime, 28.6, 28.9, 33, 33.3));
+            sayAbove(buyers[2].man, speeches[7], rampUpDown(cycleTime, 28.6, 28.9, 33, 33.3));
             police.forEach((officer, officerIndex) => {
               const runDistance = (cycleTime - 22.8 - officerIndex * 0.35) * 4.1;
               if (cycleTime < 22.8 || cycleTime > 36.4) {

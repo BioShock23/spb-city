@@ -8,12 +8,12 @@ import { clampUnit } from '../../../shared/math/scalar.js';
 
 export const taxi5Scene = {
   id: 'taxi5',
-  t: 'Навигатор уверен: это Пулково',
+  title: 'Навигатор уверен: это Пулково',
   words: ['навигатор', 'такси', 'пулково', 'gps', 'глушат', 'конюшенная', 'аэропорт'],
   x: 627,
   y: 276,
   yaw: 205,
-  cam: [0, 14.2, 0, 0, 1],
+  cameraView: [0, 14.2, 0, 0, 1],
   size: 34,
   clear: 13,
   near: 60,
@@ -44,7 +44,7 @@ export const taxi5Scene = {
       const bone = stage.bone();
       stage.put('carsLo', {
         bone,
-        v: 0,
+        variant: 0,
         tint: '#e0a400',
       });
       return bone;
@@ -53,7 +53,7 @@ export const taxi5Scene = {
       const bone = stage.bone();
       stage.put('cars', {
         bone,
-        v: 0,
+        variant: 0,
         tint: '#e0a400',
       });
       return bone;
@@ -101,7 +101,7 @@ export const taxi5Scene = {
         );
       },
     );
-    const airplaneTexture = stage.tex(230, 230, (ctx, canvasSize) => {
+    const airplaneTexture = stage.paintTexture(230, 230, (ctx, canvasSize) => {
       ctx.fillStyle = '#fff';
       ctx.beginPath();
       ctx.arc(canvasSize / 2, canvasSize / 2, canvasSize * 0.48, 0, 7);
@@ -146,7 +146,7 @@ export const taxi5Scene = {
         bone: pinShadow,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0.03,
           0,
@@ -160,7 +160,7 @@ export const taxi5Scene = {
     );
     const islandHeight = 0.8;
     stage.mesh({}, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0.35,
@@ -208,7 +208,7 @@ export const taxi5Scene = {
       x: 0.75,
       z: 0.6,
       a: 10,
-      f: 1,
+      isFemale: 1,
       top: '#e0467a',
       pants: '#22252b',
       long: 1,
@@ -285,11 +285,11 @@ export const taxi5Scene = {
             y: 0,
             z: Math.sin(angle) * orbitRadius,
             a: -(Math.atan2(-Math.sin(angle), Math.cos(angle)) / DEGREE - 0) - uTurn * 180,
-            rz: driveDirection * -3.2 * (driveDirection < 0 ? -1 : 1) * (uTurn > 0.5 ? -1 : 1),
-            rx: -2.2 * (rampUpDown(clock, 10, 10.8, 11.2, 11.7) + rampUpDown(clock, 23, 23.8, 24.2, 24.7)),
+            roll: driveDirection * -3.2 * (driveDirection < 0 ? -1 : 1) * (uTurn > 0.5 ? -1 : 1),
+            pitch: -2.2 * (rampUpDown(clock, 10, 10.8, 11.2, 11.7) + rampUpDown(clock, 23, 23.8, 24.2, 24.7)),
           });
         });
-        const [playerX, playerZ] = stage.at(stage.pl.x, stage.pl.y);
+        const [playerX, playerZ] = stage.at(stage.player.x, stage.player.y);
         const nearestOrder = [0, 1, 2, 3, 4]
           .map((i) => {
             const angle = orbitAngle + (i / 5) * TAU;
@@ -299,26 +299,30 @@ export const taxi5Scene = {
           .map((pair) => pair[1]);
         distantTaxiBones.forEach((bone, i) =>
           bone.set(
-            nearestOrder.indexOf(i) < 1 ? HIDDEN_PLACE : taxiTrims[i].i === undefined ? HIDDEN_PLACE : stage.mats[taxiTrims[i].i].clone(),
+            nearestOrder.indexOf(i) < 1
+              ? HIDDEN_PLACE
+              : taxiTrims[i].boneIndex === undefined
+                ? HIDDEN_PLACE
+                : stage.mats[taxiTrims[i].boneIndex].clone(),
           ),
         );
-        detailedTaxiBones.forEach((bone, i) => bone.set(stage.mats[taxiTrims[nearestOrder[i]].i].clone()));
+        detailedTaxiBones.forEach((bone, i) => bone.set(stage.mats[taxiTrims[nearestOrder[i]].boneIndex].clone()));
         const bob = Math.abs(Math.sin(clock * 2.2)) * 0.35;
         const pinHop = rampUpDown(clock, 11.2, 11.8, 12, 12.8) * 1.2;
         mapPinBone.set({
           y: 3.15 + bob + pinHop,
           a: 32 * Math.sin(clock * 1.3) + 360 * smoothStepPose(clock, 11.2, 12.8),
-          s: 1.05,
+          scale: 1.05,
         });
         pinShadow.set({
           y: islandHeight,
-          s: 1.1 - bob * 0.6 - pinHop * 0.3,
+          scale: 1.1 - bob * 0.6 - pinHop * 0.3,
         });
         const orbitDegrees = (orbitAngle / DEGREE) % 360;
         passenger.pose({
           ...namedPoses.phone,
           head: [24 - 14 * Math.abs(Math.sin(clock * 0.9)), 46 * Math.sin(clock * 0.9), 0],
-          tor: [4, 16 * Math.sin(clock * 0.9), 0],
+          torso: [4, 16 * Math.sin(clock * 0.9), 0],
         });
         passengerWoman.pose(
           clock > 4 && clock < 8.5
@@ -327,15 +331,15 @@ export const taxi5Scene = {
                   ...namedPoses.relax,
                   head: [-24, 20 * Math.sin(clock * 3), 0],
                 },
-                handPoses.SHRUG,
-                handPoses.L(handPoses.SHRUG),
+                handPoses.shrugHand,
+                handPoses.toLeftHand(handPoses.shrugHand),
               )
             : composePose(
                 {
                   ...namedPoses.relax,
                   head: [-14, 34 * Math.sin(clock * 0.7 + 1), 0],
                 },
-                handPoses.VISOR,
+                handPoses.shadeEyes,
               ),
         );
         passenger.y = passengerWoman.y = islandHeight;

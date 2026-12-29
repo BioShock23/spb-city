@@ -91,14 +91,14 @@ export function redrawLampMap() {
   const lamps = (lampData ||= new Float32Array(15000));
   let lampTotal = 0;
   for (const tile of tiles.values()) {
-    if (Math.abs(tile.ox + 250 - player.x) > 800 || Math.abs(tile.oy + 250 - player.y) > 800) {
+    if (Math.abs(tile.originX + 250 - player.x) > 800 || Math.abs(tile.originY + 250 - player.y) > 800) {
       continue;
     }
     const tileLamps = tile.lamps;
     for (let i = 0; i < tileLamps.length; i += 5) {
       const isRoadLamp = tileLamps[i + 4] == 1 ? 1 : 0;
-      const lampX = tile.ox + tileLamps[i] + Math.sin(tileLamps[i + 3]) * isRoadLamp * 1.7;
-      const lampY = tile.oy - tileLamps[i + 2] - Math.cos(tileLamps[i + 3]) * isRoadLamp * 1.7;
+      const lampX = tile.originX + tileLamps[i] + Math.sin(tileLamps[i + 3]) * isRoadLamp * 1.7;
+      const lampY = tile.originY - tileLamps[i + 2] - Math.cos(tileLamps[i + 3]) * isRoadLamp * 1.7;
       const mapX = (lampX - player.x) / 512;
       const mapY = (-lampY + player.y) / 512;
       if (lampTotal < 3000 && mapX * mapX + mapY * mapY < 0.95) {
@@ -126,8 +126,8 @@ export function redrawLampMap() {
   {
     const signLights = [];
     for (const tile of detailTiles.values()) {
-      if (tile.lt) {
-        for (let i = 0, facadeLights = tile.lt; i < facadeLights.length; i += 7) {
+      if (tile.facadeLights) {
+        for (let i = 0, facadeLights = tile.facadeLights; i < facadeLights.length; i += 7) {
           const mapX = (facadeLights[i] + facadeLights[i + 2] * 1.6 - player.x) / 512;
           const mapY = (player.y - facadeLights[i + 1] - facadeLights[i + 3] * 1.6) / 512;
           if (!(Math.abs(mapX) > 1 || Math.abs(mapY) > 1)) {
@@ -188,9 +188,9 @@ export function redrawLampMap() {
     }
   }
   if (groundHeightState.palaceBridge) {
-    for (let along = 4; along < groundHeightState.palaceBridge.L; along += 24) {
+    for (let along = 4; along < groundHeightState.palaceBridge.bridgeLength; along += 24) {
       for (const side of [1, -1]) {
-        const [worldX, worldZ] = groundHeightState.palaceBridge.M.w(along, side * 13);
+        const [worldX, worldZ] = groundHeightState.palaceBridge.fixedSpan.w(along, side * 13);
         lightPoints.push((worldX - player.x) / 512, (worldZ + player.y) / 512, 0);
       }
     }
@@ -203,7 +203,7 @@ export function redrawLampMap() {
     }
   }
   if (hudState.placeScenes) {
-    for (const { d: place } of hudState.placeScenes.L) {
+    for (const { description: place } of hudState.placeScenes.entries) {
       const mapX = (place.x - player.x) / 512;
       const mapY = (player.y - place.y) / 512;
       const brightness = place.lit ?? 1;

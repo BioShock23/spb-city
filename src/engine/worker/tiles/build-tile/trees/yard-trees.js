@@ -7,8 +7,8 @@ import { tileYardPlots } from '../../ground-mask.js';
 
 /** деревья в замкнутых дворах старых домов */
 export function plantCourtyards({ tile, originX, originY, trees }) {
-  const buildings = workerCityState.workerCity.B;
-  const first = buildings.t0[tile];
+  const buildings = workerCityState.workerCity.buildings;
+  const first = buildings.firstInTile[tile];
   const signedDepth = (ring, x, y) => {
     let inside = false;
     let nearest = 1000000000;
@@ -27,8 +27,8 @@ export function plantCourtyards({ tile, originX, originY, trees }) {
     return inside ? nearest : -nearest;
   };
   if (first >= 0) {
-    for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
-      if (buildings.st[buildingIndex] > 1 || buildings.r0[buildingIndex + 1] - buildings.r0[buildingIndex] < 2) {
+    for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
+      if (buildings.style[buildingIndex] > 1 || buildings.firstRing[buildingIndex + 1] - buildings.firstRing[buildingIndex] < 2) {
         continue;
       }
       const rings = buildingRings(buildingIndex);
@@ -59,8 +59,8 @@ export function plantCourtyards({ tile, originX, originY, trees }) {
             continue;
           }
           let isBlocked = false;
-          for (let other = first; other < first + buildings.tn[tile] && !isBlocked; other++) {
-            if (other != buildingIndex && buildings.mh[other] < 16) {
+          for (let other = first; other < first + buildings.countInTile[tile] && !isBlocked; other++) {
+            if (other != buildingIndex && buildings.baseHeightQuarters[other] < 16) {
               const outline = buildingRings(other)[0];
               if (Math.abs(outline[0] - x) < 120 && Math.abs(outline[1] - y) < 120 && signedDepth(outline, x, y) > -3.6) {
                 isBlocked = true;

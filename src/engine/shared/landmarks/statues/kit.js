@@ -3,15 +3,15 @@ import { vectorLength } from '../../math/vector-length.js';
 const statueMaterialCode = (material) => (material == 23 || material == 35 ? 35 : 34);
 
 export const withPlacement = (builder, x, y, turn, build) => {
-  const saved = [builder.cx, builder.cy, builder.a, builder.c, builder.s];
+  const saved = [builder.originX, builder.originY, builder.a, builder.cosAngle, builder.sinAngle];
   const worldPoint = builder.w(x, y);
-  builder.cx = worldPoint[0];
-  builder.cy = -worldPoint[1];
+  builder.originX = worldPoint[0];
+  builder.originY = -worldPoint[1];
   builder.a -= turn;
-  builder.c = Math.cos(builder.a);
-  builder.s = Math.sin(builder.a);
+  builder.cosAngle = Math.cos(builder.a);
+  builder.sinAngle = Math.sin(builder.a);
   build();
-  [builder.cx, builder.cy, builder.a, builder.c, builder.s] = saved;
+  [builder.originX, builder.originY, builder.a, builder.cosAngle, builder.sinAngle] = saved;
   return builder;
 };
 
@@ -32,7 +32,7 @@ export const addFeather = (builder, base, tip, width, normal, color, material, s
     for (const facing of [1, -1]) {
       const faceNormal = [0, 1, 2].map((i) => facing * (normal[i] + side[i] * face * 0.55));
       const vertices = outline.map(([along, across, lift], i) =>
-        builder.v(along, across + 0, lift, ...faceNormal, color, material, i == 1 || i == 2 ? spread * 0.5 : 0, i),
+        builder.addVertex(along, across + 0, lift, ...faceNormal, color, material, i == 1 || i == 2 ? spread * 0.5 : 0, i),
       );
       for (const [a, b, c] of [
         [0, 1, 4],
@@ -40,9 +40,9 @@ export const addFeather = (builder, base, tip, width, normal, color, material, s
         [2, 3, 4],
       ]) {
         if (face * facing > 0) {
-          builder.I.push(vertices[a], vertices[c], vertices[b]);
+          builder.indices.push(vertices[a], vertices[c], vertices[b]);
         } else {
-          builder.I.push(vertices[a], vertices[b], vertices[c]);
+          builder.indices.push(vertices[a], vertices[b], vertices[c]);
         }
       }
     }
@@ -97,9 +97,9 @@ export const addWing = (builder, root, side, span, raise, color, material, isLow
     color,
     material,
     {
-      n: 6,
+      segments: 6,
       sub: 1,
-      uf: 2,
+      uRepeats: 2,
     },
   );
 };
@@ -109,15 +109,15 @@ export const createFigureKit = (builder, baseY, scale, color, material, isLow) =
   const armorMaterial = statueMaterialCode(color);
   const scaleRings = (rings) => rings.map(([x, y, z, rx, rz]) => [x * scale, baseY + y * scale, z * scale, rx * scale, (rz ?? rx) * scale]);
   return {
-    M: armorMaterial,
-    t: scaleRings,
-    T: (rings, segments = 8, subdivisions = 2, partColor = color, uvMode) =>
+    armorMaterial,
+    scaleRings,
+    addTube: (rings, segments = 8, subdivisions = 2, partColor = color, uvMode) =>
       builder.tube(scaleRings(rings), partColor, material, {
-        n: isLow ? Math.max(5, (segments * 0.62) | 0) : segments,
+        segments: isLow ? Math.max(5, (segments * 0.62) | 0) : segments,
         sub: isLow ? 1 : subdivisions,
-        uf: uvMode,
+        uRepeats: uvMode,
       }),
-    B: (x, y, z, radiusX, radiusY, radiusZ, segments = 8) => {
+    addBall: (x, y, z, radiusX, radiusY, radiusZ, segments = 8) => {
       const profile = [];
       const stacks = isLow ? 4 : 6;
       if (isLow) {
@@ -128,9 +128,9 @@ export const createFigureKit = (builder, baseY, scale, color, material, isLow) =
         profile.push([Math.cos(angle) + 0.0005, Math.sin(angle) * radiusY * scale]);
       }
       builder.lathe(x * scale, baseY + y * scale, z * scale, profile, color, material, {
-        n: segments,
-        sx: radiusX * scale,
-        sz: radiusZ * scale,
+        segments,
+        scaleX: radiusX * scale,
+        scaleZ: radiusZ * scale,
       });
     },
   };
@@ -138,7 +138,7 @@ export const createFigureKit = (builder, baseY, scale, color, material, isLow) =
 
 /** шея, голова, нос, волосы, борода и венок */
 export const addHead = (kit, color, options, offsetY = 0, offsetX = 0) => {
-  const { T: tube, B: ball, M: armorMaterial } = kit;
+  const { addTube: tube, addBall: ball, armorMaterial } = kit;
   tube(
     [
       [0 + offsetX, 1.47 + offsetY, 0, 0.052, 0.056],
@@ -167,7 +167,7 @@ export const addHead = (kit, color, options, offsetY = 0, offsetX = 0) => {
     1,
   );
   ball(0.108 + offsetX, 1.706 + offsetY, 0, 0.026, 0.012, 0.055, 6);
-  if (!options.lo) {
+  if (!options.isLowDetail) {
     tube(
       [
         [-0.075 + offsetX, 1.6 + offsetY, 0, 0.035, 0.055],
@@ -213,4 +213,4 @@ export const addHead = (kit, color, options, offsetY = 0, offsetX = 0) => {
   }
 };
 
-export const isLowDetail = (options, height) => options.lo ?? (height > 12 ? 1 : 0);
+export const isLowDetail = (options, height) => options.isLowDetail ?? (height > 12 ? 1 : 0);

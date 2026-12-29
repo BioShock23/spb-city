@@ -3,7 +3,7 @@ import { restHeights } from './placement.js';
 
 /** кегли: считает сбитые, объявляет страйк и через 8 секунд ставит всё обратно */
 export function createBowling({ context, groupPools, collectSurroundings, poseBody }) {
-  const { SN: sound, toast } = context;
+  const { citySound: sound, toast } = context;
   const bowling = {
     /** сколько лежало при прошлом объявлении; меньше нуля: секунды до расстановки */
     announced: 0,
@@ -19,7 +19,7 @@ export function createBowling({ context, groupPools, collectSurroundings, poseBo
     for (const unit of [...pinUnits, bowlUnit]) {
       if (unit.on) {
         const body = unit.b[0];
-        body.yaw(0, 0, 0).put(body.hx, 0.15 + restHeights[unit.d.k], body.hz);
+        body.yaw(0, 0, 0).put(body.homeX, 0.15 + restHeights[unit.group.kind], body.homeZ);
         body.up = false;
         collectSurroundings(body);
         poseBody(body, 1);
@@ -36,7 +36,7 @@ export function createBowling({ context, groupPools, collectSurroundings, poseBo
       const pin = unit.b[0];
       if (unit.on) {
         pinCount++;
-        if (pin.R[4] < 0.6 || Math.abs(pin.x - pin.hx) + Math.abs(pin.z - pin.hz) > 0.9) {
+        if (pin.rotation[4] < 0.6 || Math.abs(pin.x - pin.homeX) + Math.abs(pin.z - pin.homeZ) > 0.9) {
           fallenCount++;
         }
       }

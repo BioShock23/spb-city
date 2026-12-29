@@ -20,13 +20,13 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const furaScene = {
   id: 'fura',
-  t: 'Низкий мост: дней без фуры — ноль',
+  title: 'Низкий мост: дней без фуры — ноль',
   words: ['фура', 'низкий мост', 'мост глупости', 'счётчик', 'арбузы', 'обводный', 'габарит'],
   x: 862,
   y: -3371,
   yaw: 180,
-  cam: [-0.9, 13.4, -0.7, 0, 5],
-  px: 3,
+  cameraView: [-0.9, 13.4, -0.7, 0, 5],
+  aimOffset: 3,
   size: 34,
   clear: 15,
   near: 70,
@@ -87,8 +87,8 @@ export const furaScene = {
       0.72,
       'ВЫСОТА 2,7 м',
       {
-        bg: '#ffffff',
-        fg: '#c4121a',
+        background: '#ffffff',
+        textColor: '#c4121a',
         edge: '#c4121a',
       },
     );
@@ -111,9 +111,9 @@ export const furaScene = {
       0.52,
       'ДНЕЙ БЕЗ ФУРЫ',
       {
-        bg: '#101114',
-        fg: '#ffffff',
-        px: 110,
+        background: '#101114',
+        textColor: '#ffffff',
+        pixelsPerMeter: 110,
       },
     );
     const dayDigits = [...Array(13)].map((unused, days) => {
@@ -128,7 +128,7 @@ export const furaScene = {
         },
         2.1,
         1.32,
-        stage.tex(118, 74, (ctx, canvasWidth, canvasHeight) => {
+        stage.paintTexture(118, 74, (ctx, canvasWidth, canvasHeight) => {
           ctx.fillStyle = '#101114';
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
           ctx.fillStyle = days ? '#4be06a' : '#ff3a26';
@@ -171,9 +171,9 @@ export const furaScene = {
       1.05,
       'АРБУЗЫ',
       {
-        bg: '#eef0ec',
-        fg: '#1f8a3a',
-        px: 80,
+        background: '#eef0ec',
+        textColor: '#1f8a3a',
+        pixelsPerMeter: 80,
       },
     );
     stage.mesh(
@@ -303,18 +303,18 @@ export const furaScene = {
         0.6,
         ['10', '9,5', '10'][i],
         {
-          bg: '#ffffff',
-          fg: '#17181a',
+          background: '#ffffff',
+          textColor: '#17181a',
           edge: '#17181a',
         },
       );
       return {
-        c: scoreBone,
-        m: stage.man({
+        scoreCard: scoreBone,
+        man: stage.man({
           x,
           z: 3.35,
           a: 90,
-          f: i == 1 ? 1 : 0,
+          isFemale: i == 1 ? 1 : 0,
           top: ['#e8a81e', '#e0467a', '#4a7a5a'][i],
           pants: '#33415c',
           hat: i == 2 ? 'panama' : 'none',
@@ -335,7 +335,7 @@ export const furaScene = {
       hatc: '#c8302a',
       beard: 1,
       fat: 0.7,
-      gR: 1,
+      rightHandPose: 1,
       solid: false,
     });
     const cleaner = stage.man({
@@ -354,7 +354,7 @@ export const furaScene = {
         bone: wrenchBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.15,
           0,
@@ -392,10 +392,10 @@ export const furaScene = {
       .solid(4.5, -3.6, 2)
       .solid(2.85, 2.7, 0.4)
       .solid(6.15, 2.7, 0.4)
-      .solid(() => [stage.fx_ - 1, 0, 1.4])
-      .solid(() => [stage.fx_ - 3.5, 0, 1.4])
-      .solid(() => [stage.fx_ - 6, 0, 1.4])
-      .solid(() => [stage.fx_ + 1, 0, 1.4]);
+      .solid(() => [stage.truckX - 1, 0, 1.4])
+      .solid(() => [stage.truckX - 3.5, 0, 1.4])
+      .solid(() => [stage.truckX - 6, 0, 1.4])
+      .solid(() => [stage.truckX + 1, 0, 1.4]);
     return {
       tick(time) {
         time = loopTime(time, 37.4);
@@ -419,7 +419,7 @@ export const furaScene = {
           smoothStepPose(clock, 27.6, 28);
         const peeled = sinceImpact < 0 ? 0 : skid * (1 - deflation / 4);
         const sag = smoothStepPose(clock, 10.6, 13) * (1 - smoothStepPose(clock, 31, 33)) * 0.16;
-        stage.fx_ = truckX;
+        stage.truckX = truckX;
         const bounceAngle =
           sinceImpact > 0
             ? sinceImpact < 0.55
@@ -434,7 +434,7 @@ export const furaScene = {
         trailerBone.set({
           x: truckX,
           y: -sag,
-          rz: -bounceAngle,
+          roll: -bounceAngle,
         });
         cabBone.set({
           x: truckX,
@@ -445,7 +445,7 @@ export const furaScene = {
               : clock > startDelay && sinceImpact < 0
                 ? 0.015 * Math.sin(clock * 50)
                 : 0),
-          rz:
+          roll:
             clock > startDelay && sinceImpact < 0
               ? 0.6
               : sinceImpact > 0
@@ -461,12 +461,12 @@ export const furaScene = {
             roof.set({
               x: roofX,
               y: roofY,
-              rz: -bounceAngle,
+              roll: -bounceAngle,
             });
             sideWall.set({
               x: sideX,
               y: sideY,
-              rz: -bounceAngle,
+              roll: -bounceAngle,
             });
           } else {
             const curlAngle = peelLength / curlRadius;
@@ -475,7 +475,7 @@ export const furaScene = {
             roof.set({
               x: baseX + radius * Math.sin(curlAngle),
               y: baseY - radius * Math.cos(curlAngle),
-              rz: curlAngle / DEGREE - bounceAngle,
+              roll: curlAngle / DEGREE - bounceAngle,
             });
             sideWall.set(HIDDEN_PLACE);
           }
@@ -502,8 +502,8 @@ export const furaScene = {
                 x: bridgeEdgeX,
                 y: 3.3,
                 z: 1.6,
-                s: 0.5 + sinceImpact * 4,
-                rz: sinceImpact * 90,
+                scale: 0.5 + sinceImpact * 4,
+                roll: sinceImpact * 90,
               }
             : HIDDEN_PLACE,
         );
@@ -553,8 +553,8 @@ export const furaScene = {
             x,
             y,
             z,
-            rz: -(x - fallFromX) * 110,
-            rx: z * 90,
+            roll: -(x - fallFromX) * 110,
+            pitch: z * 90,
           });
         });
         debrisPuffs.forEach((puff, i) => {
@@ -566,36 +566,38 @@ export const furaScene = {
                   x: bridgeEdgeX + Math.cos(angle) * (0.5 + 2.6 * t),
                   y: 3 + Math.sin(angle) * 0.8 + 0.9 * t,
                   z: 1.2 + 1.1 * Math.sin(angle * 2) * t,
-                  s: (0.6 + 1.7 * t) * (1 - smoothStepPose(t, 0.35, 1)),
+                  scale: (0.6 + 1.7 * t) * (1 - smoothStepPose(t, 0.35, 1)),
                 }
               : HIDDEN_PLACE,
           );
         });
-        judges.forEach(({ c: scoreCard, m: judge }, i) => {
+        judges.forEach(({ scoreCard, man: judge }, i) => {
           const raise = rampUpDown(clock, impactTime + 1 + i * 0.35, impactTime + 1.4 + i * 0.35, impactTime + 4.4, impactTime + 4.9);
           const hop = sinceImpact > 0 && sinceImpact < 1 ? Math.abs(Math.sin(sinceImpact * 7)) * 0.12 * (1 - sinceImpact) : 0;
           const sitPose = {
             ...namedPoses.sit,
             dy: -0.42 + hop,
             head: [sinceImpact < 0 ? 0 : -8, i == 1 && clock > 7 ? 18 * Math.sin(clock * 2) : 0, 0],
-            tor: [sinceImpact > 0 && sinceImpact < 1.2 ? -16 : 4, 0, 0],
+            torso: [sinceImpact > 0 && sinceImpact < 1.2 ? -16 : 4, 0, 0],
           };
           const cardGrip = {
-            g: [-0.36, 1.8, 0.2],
-            f: [0.05, 1, 0.05],
-            n: [0.25, 0, 1],
-            e: [-1, -0.5, 0.1],
+            handPoint: [-0.36, 1.8, 0.2],
+            fingerDirection: [0.05, 1, 0.05],
+            palmNormal: [0.25, 0, 1],
+            elbowDirection: [-1, -0.5, 0.1],
           };
           judge.pose(
             blendPoses(
-              sinceImpact > 0 && sinceImpact < 1.2 ? composePose(sitPose, handPoses.CHEEK, handPoses.L(handPoses.CHEEK)) : sitPose,
+              sinceImpact > 0 && sinceImpact < 1.2
+                ? composePose(sitPose, handPoses.handOnCheek, handPoses.toLeftHand(handPoses.handOnCheek))
+                : sitPose,
               composePose(
                 {
                   ...sitPose,
-                  tor: [0, 48, 0],
+                  torso: [0, 48, 0],
                 },
                 cardGrip,
-                handPoses.L(cardGrip),
+                handPoses.toLeftHand(cardGrip),
               ),
               raise,
             ),
@@ -612,7 +614,7 @@ export const furaScene = {
                   y: (rightHand.y + leftHand.y) / 2 - 0.03,
                   z: (rightHand.z + leftHand.z) / 2 + (dx / span) * 0.04,
                   a: Math.atan2(dz, dx) / DEGREE,
-                  s: raise,
+                  scale: raise,
                 }
               : HIDDEN_PLACE,
           );
@@ -633,21 +635,21 @@ export const furaScene = {
                       head: [6, 10 * Math.sin(clock * 5), 6],
                     },
                     0,
-                    handPoses.L(handPoses.SHRUG),
+                    handPoses.toLeftHand(handPoses.shrugHand),
                   )
                 : composePose(
                     {
                       ...namedPoses.kneel,
-                      tor: [30, 0, 0],
+                      torso: [30, 0, 0],
                     },
                     {
                       root: 1,
-                      g: [-0.05, 0.55, 0.55],
-                      f: [0.2, 0.1, 1],
-                      n: [1, -0.1, -0.1],
-                      e: [-0.7, -1, -0.2],
+                      handPoint: [-0.05, 0.55, 0.55],
+                      fingerDirection: [0.2, 0.1, 1],
+                      palmNormal: [1, -0.1, -0.1],
+                      elbowDirection: [-0.7, -1, -0.2],
                     },
-                    handPoses.L(lowReachGrip),
+                    handPoses.toLeftHand(lowReachGrip),
                   ),
           );
         } else if (clock > 22.6 && clock < 30.4) {
@@ -665,7 +667,7 @@ export const furaScene = {
                   ...namedPoses.belt,
                   head: [-6, 0, 0],
                 },
-                handPoses.FIST,
+                handPoses.raisedFist,
               ),
             );
           } else {
@@ -674,19 +676,19 @@ export const furaScene = {
             driver.pose({
               ...namedPoses.relax,
               ...twoHandShaftGrip(rightGripPoint, leftGripPoint, {
-                eR: [-1, -0.6, 0],
-                eL: [1, -0.6, 0],
+                rightElbow: [-1, -0.6, 0],
+                leftElbow: [1, -0.6, 0],
               }),
-              tor: [-10 * wrenchStroke + 6, 0, 0],
+              torso: [-10 * wrenchStroke + 6, 0, 0],
               head: [-14, 0, 0],
             });
-            driver.hA = [manLocalToScene(driver, leftGripPoint), manLocalToScene(driver, rightGripPoint)];
+            driver.wrenchEnds = [manLocalToScene(driver, leftGripPoint), manLocalToScene(driver, rightGripPoint)];
           }
         } else {
           stowMan(driver);
         }
         if (clock > 22.6 && clock < 28.4) {
-          aimBone(wrenchBone, ...driver.hA);
+          aimBone(wrenchBone, ...driver.wrenchEnds);
         } else {
           wrenchBone.set(HIDDEN_PLACE);
         }
@@ -696,20 +698,20 @@ export const furaScene = {
           const swing = 0.5 + 0.5 * Math.sin(clock * 14);
           const liftGrip = {
             root: 1,
-            g: [-0.16, 0.78 + 0.75 * swing, 0.46],
-            f: [0.1, -0.2 + 0.9 * swing, 0.8],
-            n: [1, 0.25, 0],
-            e: [-1, -0.6, -0.2],
+            handPoint: [-0.16, 0.78 + 0.75 * swing, 0.46],
+            fingerDirection: [0.1, -0.2 + 0.9 * swing, 0.8],
+            palmNormal: [1, 0.25, 0],
+            elbowDirection: [-1, -0.6, -0.2],
           };
           cleaner.at(cleanerX, 2.9, 150).pose({
             ...namedPoses.relax,
-            tor: [34 - 30 * swing, 0, 0],
-            iR: liftGrip,
-            iL: handPoses.L(liftGrip),
-            lL: [14, 6],
-            lR: [-10, 6],
-            kL: 20,
-            kR: 16,
+            torso: [34 - 30 * swing, 0, 0],
+            rightGrip: liftGrip,
+            leftGrip: handPoses.toLeftHand(liftGrip),
+            leftLeg: [14, 6],
+            rightLeg: [-10, 6],
+            leftKnee: 20,
+            rightKnee: 16,
           });
         } else {
           stowMan(cleaner);

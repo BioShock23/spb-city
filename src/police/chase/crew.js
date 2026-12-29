@@ -16,7 +16,7 @@ const { abs, hypot, max } = Math;
 /** Экипаж машины: следит за игроком, выполняет приказ, выбирается из затора и уезжает, когда не нужен. */
 export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, decide, sees, onScreen }) => {
   const { state } = wanted;
-  const awayFromPlayer = ({ x, y }) => hypot(game.pl.x - x, game.pl.y - y);
+  const awayFromPlayer = ({ x, y }) => hypot(game.player.x - x, game.player.y - y);
 
   const look = (unit, dt) => {
     const { body } = unit;
@@ -24,7 +24,7 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
     if (unit.watch > 0) return;
     unit.watch = between(0.25, 0.35);
     unit.sight = state.level > 0 && game.mode !== 'sub' && (awayFromPlayer(body) < CLOSE || sees(body, body.z + EYES, LOOK));
-    if (unit.sight) wanted.seen({ x: game.pl.x, y: game.pl.y, height: game.pl.g || 0 });
+    if (unit.sight) wanted.seen({ x: game.player.x, y: game.player.y, height: game.player.g || 0 });
   };
 
   const noteIdle = (unit, dt) => {
@@ -56,8 +56,8 @@ export const createCrew = ({ game, wanted, fleet, reinforcements, navigator, dec
     const { push, lean, ...motion } = drive(body, order, dt);
     Object.assign(body, motion, { awake: true });
     Object.assign(body, keepOnRoad(body, (x, y) => navigator.roads.nearest(x, y), dt));
-    body.sw[1] -= clamp(push, -9, 6) * 0.011 * dt * 60 * 0.12;
-    body.sw[3] += clamp(lean, -9, 9) * 0.012 * dt * 60 * 0.12;
+    body.bodySway[1] -= clamp(push, -9, 6) * 0.011 * dt * 60 * 0.12;
+    body.bodySway[3] += clamp(lean, -9, 9) * 0.012 * dt * 60 * 0.12;
   };
 
   return {

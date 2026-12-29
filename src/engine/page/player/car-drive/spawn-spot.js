@@ -9,10 +9,10 @@ const CURB_GAP = 1.2;
 function rankRoadSegments(roads, x, y, groundHeight) {
   const candidates = [];
   for (const road of roads) {
-    if (road.c > 3 || road.w < 4) {
+    if (road.roadClass > 3 || road.w < 4) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length - 2; i += 2) {
       const dx = points[i + 2] - points[i];
       const dy = points[i + 3] - points[i + 1];
@@ -23,7 +23,7 @@ function rankRoadSegments(roads, x, y, groundHeight) {
       if (!(distance > MAX_ROAD_DISTANCE)) {
         candidates.push([
           distance +
-            (road.c == 3 ? 8 : 0) +
+            (road.roadClass == 3 ? 8 : 0) +
             (segmentLength < 9 ? 6 : 0) +
             Math.max(0, Math.abs(roadHeight + 0.15 - groundHeight) - 0.6) * (groundHeight < 30 ? 14 : 0),
           road,
@@ -40,7 +40,7 @@ function rankRoadSegments(roads, x, y, groundHeight) {
   return candidates.sort((a, b) => a[0] - b[0]);
 }
 
-const laneMiddle = (road) => (road.ow ? (road.w > 9 ? road.w / 4 : 0) : Math.min(road.w / 4, 3.2));
+const laneMiddle = (road) => (road.isOneWay ? (road.w > 9 ? road.w / 4 : 0) : Math.min(road.w / 4, 3.2));
 const curbside = (road) => road.w / 2 - CURB_GAP;
 
 /** ищет на своей стороне дороги место, куда машина встаёт целиком: [x, y, курс, земля] или null */
@@ -51,12 +51,12 @@ export function createSpawnSpotFinder({ game, canPlaceCar }) {
     const candidates = rankRoadSegments(game.roadsNear(x, y, 1), x, y, groundHeight);
     for (let candidateIndex = 0; candidateIndex < Math.min(candidates.length, 40); candidateIndex++) {
       const [, road, pointIndex, nearestT, segmentLength, ux, uy] = candidates[candidateIndex];
-      const travelDirection = road.rules?.direction || road.ow || (ux * sinHeading + uy * cosHeading >= 0 ? 1 : -1);
-      const arc = { r: road, d: travelDirection, n: travelDirection > 0 ? road.rules?.forward : road.rules?.backward };
+      const travelDirection = road.rules?.direction || road.isOneWay || (ux * sinHeading + uy * cosHeading >= 0 ? 1 : -1);
+      const arc = { r: road, direction: travelDirection, laneCount: travelDirection > 0 ? road.rules?.forward : road.rules?.backward };
       const laneOffset = isAtCurb ? curbside(road)
-        : arc.n ? -travelDirection * roadNet.offset(road, travelDirection, roadNet.lane(arc, 0, false))
+        : arc.laneCount ? -travelDirection * roadNet.offset(road, travelDirection, roadNet.lane(arc, 0, false))
         : laneMiddle(road);
-      const points = road.p;
+      const points = road.points;
       for (const shift of [0, 5, -5, 11, -11, 18, -18]) {
         const along = nearestT * segmentLength + shift * travelDirection;
         if (along < 1 || along > segmentLength - 1) {

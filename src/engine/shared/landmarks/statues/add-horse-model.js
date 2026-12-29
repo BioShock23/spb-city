@@ -4,7 +4,7 @@ import { createFigureKit, isLowDetail, withPlacement } from './kit.js';
 export function addHorseModel(builder, x, baseY, y, scale, rearAngle = 0, material = 23, color = [70, 84, 72], options = {}) {
   return withPlacement(builder, x, y, 0, () => {
     const isLow = isLowDetail(options, baseY);
-    const { T: tube, B: ball, M: armorMaterial } = createFigureKit(builder, baseY, scale, material, color, isLow);
+    const { addTube: tube, addBall: ball, armorMaterial } = createFigureKit(builder, baseY, scale, material, color, isLow);
     const cosRear = Math.cos(rearAngle);
     const sinRear = Math.sin(rearAngle);
     const rearSection = (px, py, pz, radiusA, radiusB) => [

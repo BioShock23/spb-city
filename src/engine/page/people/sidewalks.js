@@ -16,7 +16,7 @@ export const collectYardRoads = () => {
     yardRoadsVersion = visibilityStateVisibility.sceneVersion;
     yardRoads = [];
     for (const tile of detailTiles.values()) {
-      yardRoads.push(...(tile.yd || []));
+      yardRoads.push(...(tile.yardPaths || []));
     }
   }
   return yardRoads;
@@ -28,7 +28,7 @@ export const yardRoadsAt = (x, y, exceptRoad) => {
     if (road === exceptRoad) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length; i += 2) {
       if (Math.abs(points[i] - x) < 1.2 && Math.abs(points[i + 1] - y) < 1.2) {
         found.push([road, i / 2]);
@@ -42,17 +42,17 @@ export const yardRoadsAt = (x, y, exceptRoad) => {
 /** сколько места для пешехода сбоку дороги */
 export const sidewalkOffset = (road, segmentIndex, distance, side) => {
   if (road.in) {
-    return side > 0 ? 0 : road.br || road.z[segmentIndex] > 0.3 ? 2.6 : 9;
+    return side > 0 ? 0 : road.isBridge || road.z[segmentIndex] > 0.3 ? 2.6 : 9;
   }
-  if (road.br) {
+  if (road.isBridge) {
     return 9;
   }
-  const points = road.p;
+  const points = road.points;
   const startX = points[segmentIndex * 2];
   const startY = points[segmentIndex * 2 + 1];
   const segmentLength = vectorLength(points[segmentIndex * 2 + 2] - startX, points[segmentIndex * 2 + 3] - startY) || 0.01;
   const cacheKey = ((segmentIndex * 2 + (side > 0 ? 1 : 0)) << 10) + ((clamp(distance, 0, segmentLength) / 4) | 0);
-  let offset = (road.rm ??= new Map()).get(cacheKey);
+  let offset = (road.sidewalkOffsets ??= new Map()).get(cacheKey);
   if (offset !== undefined) {
     return offset;
   }
@@ -74,7 +74,7 @@ export const sidewalkOffset = (road, segmentIndex, distance, side) => {
       break;
     }
   }
-  road.rm.set(cacheKey, offset);
+  road.sidewalkOffsets.set(cacheKey, offset);
   return offset;
 };
 
@@ -84,21 +84,24 @@ export function startSidewalks() {
 
 /** точка тротуара: место, длина отрезка и направление */
 export const sidewalkPoint = (walker, road, segmentIndex, distance, side, target = []) => {
-  const points = road.p;
+  const points = road.points;
   const startX = points[segmentIndex * 2];
   const startY = points[segmentIndex * 2 + 1];
   const endX = points[segmentIndex * 2 + 2];
   const endY = points[segmentIndex * 2 + 3];
   const segmentLength = vectorLength(endX - startX, endY - startY) || 0.01;
-  const wallInset = walker.wl || 0;
+  const wallInset = walker.wallInset || 0;
   const offset =
-    (road.c == 4
-      ? Math.max(wallInset ? 0 : 0.35, road.w / 2 - 0.5 + walker.o * 0.2 - wallInset)
+    (road.roadClass == 4
+      ? Math.max(wallInset ? 0 : 0.35, road.w / 2 - 0.5 + walker.lateralOffset * 0.2 - wallInset)
       : road.w / 2 +
-        (road.br
+        (road.isBridge
           ? 0.9
-          : Math.max(0.3, Math.min(1.5 + walker.o, road.sm || 9, sidewalkOffset(road, segmentIndex, distance, side) || 0.3) - wallInset))) *
-    side;
+          : Math.max(
+              0.3,
+              Math.min(1.5 + walker.lateralOffset, road.maxSidewalkOffset || 9, sidewalkOffset(road, segmentIndex, distance, side) || 0.3) -
+                wallInset,
+            ))) * side;
   target[0] = lerp(startX, endX, distance / segmentLength) - ((endY - startY) / segmentLength) * offset;
   target[1] = lerp(startY, endY, distance / segmentLength) + ((endX - startX) / segmentLength) * offset;
   target[2] = segmentLength;
@@ -112,17 +115,17 @@ const wallCheckPoint = [0, 0, 0, 0, 0];
 /** прижимает пешехода к дороге, если впереди стена */
 export const keepOffWalls = (walker) => {
   const hitsWall = (inset) => {
-    walker.wl = inset;
-    sidewalkPoint(walker, walker.r, walker.i, walker.s, walker.sd, wallCheckPoint);
+    walker.wallInset = inset;
+    sidewalkPoint(walker, walker.r, walker.segmentIndex, walker.segmentDistance, walker.side, wallCheckPoint);
     const directionX = wallCheckPoint[3];
     const directionY = wallCheckPoint[4];
     const forward = walker.dir * 1.3;
-    const sideways = 0.4 * walker.sd;
+    const sideways = 0.4 * walker.side;
     const x = wallCheckPoint[0] + directionX * forward - directionY * sideways;
     const y = wallCheckPoint[1] + directionY * forward + directionX * sideways;
     return isInsideBuilding(x, y);
   };
-  let inset = walker.wl || 0;
+  let inset = walker.wallInset || 0;
   let attempts = 0;
   if (hitsWall(inset)) {
     for (; ++attempts < 9 && hitsWall((inset += 0.35));) {}
@@ -132,5 +135,5 @@ export const keepOffWalls = (walker) => {
   } else if (inset > 0 && !hitsWall(Math.max(0, inset - 0.35))) {
     inset = Math.max(0, inset - 0.35);
   }
-  walker.wl = inset;
+  walker.wallInset = inset;
 };

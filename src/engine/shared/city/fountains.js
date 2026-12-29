@@ -46,14 +46,14 @@ export const getFountains = () => {
     } else {
       let cornerXTicks = xTicks;
       let cornerYTicks = yTicks;
-      fountain.p = [];
+      fountain.outline = [];
       fountain.r = 0;
       for (let i = 0; i < cornerCount; i++) {
         cornerXTicks += readNumber();
         cornerYTicks += readNumber();
         const dx = (cornerXTicks - xTicks) / 5;
         const dy = (cornerYTicks - yTicks) / 5;
-        fountain.p.push([dx, dy]);
+        fountain.outline.push([dx, dy]);
         fountain.r = Math.max(fountain.r, vectorLength(dx, dy));
       }
     }
@@ -66,9 +66,9 @@ export const getFountains = () => {
       x,
       y,
       w: jetRows,
-      L: basinLength,
+      basinLength,
       r: basinLength / 2,
-      p: [
+      outline: [
         [-1, -1],
         [1, -1],
         [1, 1],
@@ -77,9 +77,9 @@ export const getFountains = () => {
         ((sideX * basinLength) / 2) * cosYaw - ((sideY * basinWidth) / 2) * sinYaw,
         ((sideX * basinLength) / 2) * sinYaw + ((sideY * basinWidth) / 2) * cosYaw,
       ]),
-      c: cosYaw,
-      s: sinYaw,
-      W: basinWidth,
+      cosYaw,
+      sinYaw,
+      basinWidth,
     });
   }
   return fountainCache;

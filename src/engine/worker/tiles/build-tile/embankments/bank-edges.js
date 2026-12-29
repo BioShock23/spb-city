@@ -5,11 +5,11 @@ import { workerCityState } from '../../worker-city.js';
 /** края берега без набережной короче семи метров: их не строят */
 export const findShortGaps = (pond, originX, originY) => {
   const isOnTileBorder = (x, y) => x - originX < 0.3 || y - originY < 0.3 || originX + TILE_SIZE - x < 0.3 || originY + TILE_SIZE - y < 0.3;
-  const points = pond.p;
+  const points = pond.outline;
   const pointCount = points.length / 2;
   const gapEdges = new Set();
   const isOpenEdge = (i) => {
-    const bankKind = pond.e[(i + pointCount) % pointCount];
+    const bankKind = pond.bankKinds[(i + pointCount) % pointCount];
     return !bankKind || bankKind == 4;
   };
   for (let i = 0; i < pointCount; i++) {
@@ -42,10 +42,10 @@ export const clipBankByBridges = (points, bankKinds, edge, edgeLength, tile) => 
   const dirY = (points[next * 2 + 1] - ay) / edgeLength;
   const cuts = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
-    if (road.c > 4) {
+    if (road.roadClass > 4) {
       continue;
     }
-    const path = road.p;
+    const path = road.points;
     for (let i = 0; i < path.length - 2; i += 2) {
       const dx = path[i + 2] - path[i];
       const dy = path[i + 3] - path[i + 1];

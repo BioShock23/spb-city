@@ -34,18 +34,18 @@ import {
 /** деревья и кусты: запекает атлас, отсекает, рисует уровни, листопад */
 export function createGreenery({
   add: addToScene,
-  sh: makeMaterial,
+  createMaterial: makeMaterial,
   sphere: setBoundingSphere,
   inst: makeInstanced,
   renderer,
-  G: globalUniforms,
-  pl: player,
+  sharedUniforms: globalUniforms,
+  player,
   tiles,
   small: isSmallScreen,
-  rt: isMultisampled,
-  det: detailTiles,
+  isMultisampled,
+  detailTiles,
   city: getCity,
-  TILE: tileSize,
+  tileSize,
   lawn: isLawn,
 }) {
   const uniform = (initial) => ({
@@ -80,7 +80,7 @@ export function createGreenery({
   for (let treeKind = 0; treeKind < 6; treeKind++) {
     const treeModel = buildTreeGeometry(treeKind);
     species.push(treeModel);
-    speciesSpheres.value.push(new Vector2(...treeModel.s));
+    speciesSpheres.value.push(new Vector2(...treeModel.boundingSphere));
   }
   for (let plantKind = 6; plantKind < 10; plantKind++) {
     const plantGeometry = buildPlantGeometry(plantKind);
@@ -97,7 +97,7 @@ export function createGreenery({
       uBk: bakeMatrix,
     },
     {
-      def: `#define BAKE
+      defines: `#define BAKE
 `,
     },
   );
@@ -113,7 +113,7 @@ export function createGreenery({
   };
   const bakeMeshes = species.slice(0, 6).map((model, index) => addBakeMesh(model.g[0], index));
   function bakeImpostors() {
-    if (!bakeMaterial.userData.ok.v || !treeUniforms.uTa.value) {
+    if (!bakeMaterial.userData.ok.isReady || !treeUniforms.uTa.value) {
       return;
     }
     const frameSize = isSmallScreen ? 128 : 256;
@@ -140,7 +140,7 @@ export function createGreenery({
     const previousLodRange = treeUniforms.uLr.value.x;
     treeUniforms.uLr.value.x = 1000000;
     for (let kind = 0; kind < 6; kind++) {
-      const [sphereCenter, sphereRadius] = species[kind].s;
+      const [sphereCenter, sphereRadius] = species[kind].boundingSphere;
       for (let viewIndex = 0; viewIndex < 5; viewIndex++) {
         const frame = kind * 5 + viewIndex;
         const elevation = ([8, 8, 40, 40, 80][viewIndex] * Math.PI) / 180;
@@ -207,8 +207,8 @@ export function createGreenery({
     if (!treeCount) {
       return;
     }
-    const treeA = (tile.tA = new Float32Array(treeCount * 4));
-    const treeB = (tile.tB = new Float32Array(treeCount * 4));
+    const treeA = (tile.treePlacements = new Float32Array(treeCount * 4));
+    const treeB = (tile.treeParameters = new Float32Array(treeCount * 4));
     for (let i = 0; i < treeCount; i++) {
       const offset = i * 4;
       const x = tileData.trees[offset];
@@ -220,15 +220,21 @@ export function createGreenery({
       treeA[offset + 2] = z;
       treeA[offset + 3] = ((seed * 61.7) % 1) * 6.283;
       treeB[offset] = greenType;
-      treeB[offset + 2] = pickTreeSpecies(greenType, seed, tile.ox + x, tile.oy - z);
+      treeB[offset + 2] = pickTreeSpecies(greenType, seed, tile.originX + x, tile.originY - z);
       treeB[offset + 3] = seed;
     }
     const impostorMesh = addToScene(
-      setBoundingSphere(makeInstanced(impostorQuad, treeA.slice(), treeB.slice(), treeCount, 1), tile.ox + 250, 8, -tile.oy - 250, 380),
+      setBoundingSphere(
+        makeInstanced(impostorQuad, treeA.slice(), treeB.slice(), treeCount, 1),
+        tile.originX + 250,
+        8,
+        -tile.originY - 250,
+        380,
+      ),
       treeImpostorVertex,
       treeImpostorFragment,
       {
-        uO: uniform(new Vector3(tile.ox, 0, -tile.oy)),
+        uO: uniform(new Vector3(tile.originX, 0, -tile.originY)),
         uTi: atlasUniform,
         uLr: treeUniforms.uLr,
         uShm: treeUniforms.uShm,
@@ -242,48 +248,48 @@ export function createGreenery({
         alphaToCoverage: true,
       },
     );
-    impostorMesh.userData.sh = 2;
+    impostorMesh.userData.lastShadowCascade = 2;
     impostorMesh.userData.lod = 1;
     impostorMesh.userData.on = false;
     impostorMesh.userData.cut = (passName) => passName != 'r' || impostorMesh.userData.z < 1800;
-    tile.m.push(impostorMesh);
-    tile.tm = impostorMesh;
+    tile.meshes.push(impostorMesh);
+    tile.impostorMesh = impostorMesh;
   }
   const buckets = [];
   for (let bucketKind = 0; bucketKind < 9; bucketKind++) {
     for (let level = 0; level < (bucketKind < 6 ? 2 : 1); level++) {
       buckets.push({
-        k: bucketKind,
-        f: level,
-        n: 0,
+        kind: bucketKind,
+        lodLevel: level,
+        plantCount: 0,
         cap: 0,
-        m: null,
-        A: null,
-        B: null,
-        v: [],
+        mainMesh: null,
+        placements: null,
+        parameters: null,
+        passMeshes: [],
       });
     }
   }
   const farHedgeBucket = {
-    k: 6,
-    f: 1,
-    n: 0,
+    kind: 6,
+    lodLevel: 1,
+    plantCount: 0,
     cap: 0,
-    m: null,
-    A: null,
-    B: null,
-    v: [],
+    mainMesh: null,
+    placements: null,
+    parameters: null,
+    passMeshes: [],
   };
   const hedges = [];
   const vaseBucket = {
-    k: 9,
-    f: 0,
-    n: 0,
+    kind: 9,
+    lodLevel: 0,
+    plantCount: 0,
     cap: 0,
-    m: null,
-    A: null,
-    B: null,
-    v: [],
+    mainMesh: null,
+    placements: null,
+    parameters: null,
+    passMeshes: [],
   };
   buckets.push(farHedgeBucket, vaseBucket);
   forEachTrellisSection((hedgeX, hedgeY, hedgeYaw, hedgeScale) => hedges.push(hedgeX, hedgeY, hedgeYaw, hedgeScale));
@@ -294,25 +300,25 @@ export function createGreenery({
     const capacity = Math.max(64, 1 << Math.ceil(Math.log2(needed + 8)));
     const nextA = new Float32Array(capacity * 4);
     const nextB = new Float32Array(capacity * 4);
-    if (bucket.A) {
-      nextA.set(bucket.A);
-      nextB.set(bucket.B);
+    if (bucket.placements) {
+      nextA.set(bucket.placements);
+      nextB.set(bucket.parameters);
     }
-    bucket.A = nextA;
-    bucket.B = nextB;
+    bucket.placements = nextA;
+    bucket.parameters = nextB;
     bucket.cap = capacity;
   };
   const cullPasses = [0, 1, 2].map((passIndex) => ({
-    i: passIndex,
-    Q: new Float64Array(16),
-    ver: -1,
-    L: [],
+    passIndex,
+    savedPlanes: new Float64Array(16),
+    layoutVersion: -1,
+    unusedList: [],
   }));
   let layoutVersion = 0;
   function createBucketMesh(bucket2, pass, count) {
     const capacity2 = Math.max(64, 1 << Math.ceil(Math.log2(count + 8)));
     const instancedGeometry = makeInstanced(
-      species[bucket2.k].g[bucket2.f],
+      species[bucket2.kind].g[bucket2.lodLevel],
       new Float32Array(capacity2 * 4),
       new Float32Array(capacity2 * 4),
       0,
@@ -320,10 +326,10 @@ export function createGreenery({
     instancedGeometry.attributes.iA.setUsage(DynamicDrawUsage);
     instancedGeometry.attributes.iB.setUsage(DynamicDrawUsage);
     setBoundingSphere(instancedGeometry, 0, 0, 0, 1000000);
-    if ((pass || bucket2.f) && bucket2.k == 6) {
+    if ((pass || bucket2.lodLevel) && bucket2.kind == 6) {
       instancedGeometry.setDrawRange(0, 30);
     }
-    let bucketMesh = bucket2.v[pass];
+    let bucketMesh = bucket2.passMeshes[pass];
     if (bucketMesh) {
       const oldGeometry = bucketMesh.geometry;
       bucketMesh.geometry = instancedGeometry;
@@ -338,7 +344,7 @@ export function createGreenery({
       return bucketMesh;
     }
     const cullPass = cullPasses[pass];
-    bucketMesh = bucket2.v[pass] = addToScene(
+    bucketMesh = bucket2.passMeshes[pass] = addToScene(
       instancedGeometry,
       treeVertex,
       treeFragment,
@@ -353,23 +359,23 @@ export function createGreenery({
       },
     );
     if (!pass) {
-      bucket2.m = bucketMesh;
+      bucket2.mainMesh = bucketMesh;
     }
     Object.assign(bucketMesh.userData, {
-      sh: 1,
+      lastShadowCascade: 1,
       cap: capacity2,
-      n: 0,
+      visibleCount: 0,
       cut: (renderKind, cascade, frustum) =>
         (pass ? renderKind == 'd' && cascade == pass - 1 : renderKind == 'm') &&
-        (cullForPass(cullPass, frustum), bucketMesh.userData.n > 0),
+        (cullForPass(cullPass, frustum), bucketMesh.userData.visibleCount > 0),
     });
     return bucketMesh;
   }
   function cullForPass(pass2, planes) {
-    const savedPlanes = pass2.Q;
-    let isChanged = pass2.ver != layoutVersion;
+    const savedPlanes = pass2.savedPlanes;
+    let isChanged = pass2.layoutVersion != layoutVersion;
     const eyeX = player.x;
-    const eyeY = player.ry || 0;
+    const eyeY = player.cameraHeight || 0;
     const eyeZ = -player.y;
     for (let planeOffset = 0; planeOffset < 16 && !isChanged; planeOffset += 4) {
       const deltaX = planes[planeOffset] - savedPlanes[planeOffset];
@@ -382,34 +388,34 @@ export function createGreenery({
     if (!isChanged) {
       return;
     }
-    pass2.ver = layoutVersion;
+    pass2.layoutVersion = layoutVersion;
     for (let i2 = 0; i2 < 16; i2++) {
       savedPlanes[i2] = planes[i2];
     }
     for (const bucket3 of buckets) {
-      if (bucket3.v[pass2.i]) {
-        bucket3.v[pass2.i].userData.n = 0;
+      if (bucket3.passMeshes[pass2.passIndex]) {
+        bucket3.passMeshes[pass2.passIndex].userData.visibleCount = 0;
       }
     }
     const originX = originUniform.value.x;
     const originZ = originUniform.value.z;
     for (const sourceBucket of buckets) {
-      if (!sourceBucket.n) {
+      if (!sourceBucket.plantCount) {
         continue;
       }
-      const targetBucket = pass2.i == 2 && sourceBucket.k < 6 ? buckets[sourceBucket.k * 2 + 1] : sourceBucket;
-      const sourceA = sourceBucket.A;
-      const sourceB = sourceBucket.B;
-      const plantType = sourceBucket.k;
-      const targetMesh = targetBucket.v[pass2.i];
+      const targetBucket = pass2.passIndex == 2 && sourceBucket.kind < 6 ? buckets[sourceBucket.kind * 2 + 1] : sourceBucket;
+      const sourceA = sourceBucket.placements;
+      const sourceB = sourceBucket.parameters;
+      const plantType = sourceBucket.kind;
+      const targetMesh = targetBucket.passMeshes[pass2.passIndex];
       if (!targetMesh) {
         continue;
       }
       const targetGeometry = targetMesh.geometry;
       const dataA = targetGeometry.attributes.iA.array;
       const dataB = targetGeometry.attributes.iB.array;
-      let written = targetMesh.userData.n;
-      for (let sourceOffset = 0; sourceOffset < sourceBucket.n * 4; sourceOffset += 4) {
+      let written = targetMesh.userData.visibleCount;
+      for (let sourceOffset = 0; sourceOffset < sourceBucket.plantCount * 4; sourceOffset += 4) {
         const treeScale = sourceB[sourceOffset];
         const radius = 6.5 + (plantType < 6 ? treeScale * 0.8 : plantType == 6 ? 2 : plantType == 7 ? 6 : 3);
         const worldX = sourceA[sourceOffset] + originX;
@@ -431,14 +437,14 @@ export function createGreenery({
           dataB[writeOffset + component] = sourceB[sourceOffset + component];
         }
       }
-      targetMesh.userData.n = written;
+      targetMesh.userData.visibleCount = written;
     }
     for (const bucket4 of buckets) {
-      const mesh2 = bucket4.v[pass2.i];
+      const mesh2 = bucket4.passMeshes[pass2.passIndex];
       if (!mesh2) {
         continue;
       }
-      const visibleCount = mesh2.userData.n;
+      const visibleCount = mesh2.userData.visibleCount;
       const geometry2 = mesh2.geometry;
       geometry2.instanceCount = visibleCount;
       if (visibleCount) {
@@ -489,27 +495,27 @@ export function createGreenery({
       bakeImpostors();
     }
     const lod = lodDistances[quality];
-    const altitude = Math.max(0, player.y3 || 0);
+    const altitude = Math.max(0, player.eyeHeight || 0);
     const plantRange = lod[1] * 0.6 + 4;
     const hedgeRange = lod[1] + 4;
     if (altitude < plantRange) {
       for (const plantTile of tiles.values()) {
         if (
-          plantTile.tA &&
-          !plantTile.pl &&
-          Math.abs(plantTile.ox + 250 - player.x) < 250 + hedgeRange &&
-          Math.abs(plantTile.oy + 250 - player.y) < 250 + hedgeRange &&
-          detailTiles.get(plantTile.t)?.gr
+          plantTile.treePlacements &&
+          !plantTile.plants &&
+          Math.abs(plantTile.originX + 250 - player.x) < 250 + hedgeRange &&
+          Math.abs(plantTile.originY + 250 - player.y) < 250 + hedgeRange &&
+          detailTiles.get(plantTile.tileIndex)?.grassMask
         ) {
-          plantTile.pl = scatterPlants({
-            C: getCity(),
-            t: plantTile.t,
-            ox: plantTile.ox,
-            oy: plantTile.oy,
-            TILE: tileSize,
+          plantTile.plants = scatterPlants({
+            city: getCity(),
+            tileIndex: plantTile.tileIndex,
+            originX: plantTile.originX,
+            originY: plantTile.originY,
+            tileSize,
             lawn: isLawn,
-            trees: plantTile.tA,
-            vases: detailTiles.get(plantTile.t).vas,
+            trees: plantTile.treePlacements,
+            vases: detailTiles.get(plantTile.tileIndex).vases,
           });
           lastStamp = -1;
           break;
@@ -546,28 +552,28 @@ export function createGreenery({
     lastStamp = tilesStamp;
     lastQuality = quality;
     for (const bucket5 of buckets) {
-      bucket5.n = 0;
+      bucket5.plantCount = 0;
     }
     const snappedX = Math.round(player.x / 200) * 200;
     const snappedY = Math.round(player.y / 200) * 200;
     originUniform.value.set(snappedX, 0, -snappedY);
     for (const treeTile of tiles.values()) {
-      if (!treeTile.tm) {
+      if (!treeTile.impostorMesh) {
         continue;
       }
-      const tileDx = Math.max(0, Math.abs(treeTile.ox + 250 - player.x) - 250);
-      const tileDy = Math.max(0, Math.abs(treeTile.oy + 250 - player.y) - 250);
+      const tileDx = Math.max(0, Math.abs(treeTile.originX + 250 - player.x) - 250);
+      const tileDy = Math.max(0, Math.abs(treeTile.originY + 250 - player.y) - 250);
       const tileDistance = vectorLength(tileDx, tileDy, altitude);
-      treeTile.tm.userData.on = !!atlasUniform.value && tileDistance < lod[2];
-      if (tileDistance > lod[1] + 44 || !treeTile.rdy) {
+      treeTile.impostorMesh.userData.on = !!atlasUniform.value && tileDistance < lod[2];
+      if (tileDistance > lod[1] + 44 || !treeTile.isReady) {
         continue;
       }
-      const tileA = treeTile.tA;
-      const tileB = treeTile.tB;
+      const tileA = treeTile.treePlacements;
+      const tileB = treeTile.treeParameters;
       const maxDistanceSq = (lod[1] + transitionShift + 0.5) ** 2;
       const nearDistanceSq = (lod[0] + 2.5) ** 2;
-      const localX = centerX - treeTile.ox;
-      const localZ = treeTile.oy - centerY;
+      const localX = centerX - treeTile.originX;
+      const localZ = treeTile.originY - centerY;
       for (let treeOffset = 0; treeOffset < tileA.length; treeOffset += 4) {
         const dx = tileA[treeOffset] - localX;
         const dz = tileA[treeOffset + 2] - localZ;
@@ -576,30 +582,30 @@ export function createGreenery({
           continue;
         }
         const lodBucket = buckets[tileB[treeOffset + 2] * 2 + (distanceSq < nearDistanceSq ? 0 : 1)];
-        ensureCapacity(lodBucket, lodBucket.n + 1);
-        const slotOffset = lodBucket.n++ * 4;
-        lodBucket.A[slotOffset] = tileA[treeOffset] + treeTile.ox - snappedX;
-        lodBucket.A[slotOffset + 1] = tileA[treeOffset + 1];
-        lodBucket.A[slotOffset + 2] = tileA[treeOffset + 2] - treeTile.oy + snappedY;
-        lodBucket.A[slotOffset + 3] = tileA[treeOffset + 3];
+        ensureCapacity(lodBucket, lodBucket.plantCount + 1);
+        const slotOffset = lodBucket.plantCount++ * 4;
+        lodBucket.placements[slotOffset] = tileA[treeOffset] + treeTile.originX - snappedX;
+        lodBucket.placements[slotOffset + 1] = tileA[treeOffset + 1];
+        lodBucket.placements[slotOffset + 2] = tileA[treeOffset + 2] - treeTile.originY + snappedY;
+        lodBucket.placements[slotOffset + 3] = tileA[treeOffset + 3];
         for (let component2 = 0; component2 < 4; component2++) {
-          lodBucket.B[slotOffset + component2] = tileB[treeOffset + component2];
+          lodBucket.parameters[slotOffset + component2] = tileB[treeOffset + component2];
         }
       }
     }
     if (altitude < plantRange) {
       for (const plantsTile of tiles.values()) {
-        const tilePlants = plantsTile.pl;
+        const tilePlants = plantsTile.plants;
         if (
           !tilePlants ||
           !tilePlants.length ||
-          Math.abs(plantsTile.ox + 250 - player.x) > 250 + hedgeRange ||
-          Math.abs(plantsTile.oy + 250 - player.y) > 250 + hedgeRange
+          Math.abs(plantsTile.originX + 250 - player.x) > 250 + hedgeRange ||
+          Math.abs(plantsTile.originY + 250 - player.y) > 250 + hedgeRange
         ) {
           continue;
         }
-        const localX2 = centerX - plantsTile.ox;
-        const localZ2 = plantsTile.oy - centerY;
+        const localX2 = centerX - plantsTile.originX;
+        const localZ2 = plantsTile.originY - centerY;
         for (let plantOffset = 0; plantOffset < tilePlants.length; plantOffset += 6) {
           const dx2 = tilePlants[plantOffset + 1] - localX2;
           const dz2 = tilePlants[plantOffset + 2] - localZ2;
@@ -608,16 +614,16 @@ export function createGreenery({
           }
           const isVase = tilePlants[plantOffset] == 9;
           const destinationBucket = isVase ? vaseBucket : buckets[12 + tilePlants[plantOffset] - 6];
-          ensureCapacity(destinationBucket, destinationBucket.n + 1);
-          const plantSlot = destinationBucket.n++ * 4;
-          destinationBucket.A[plantSlot] = tilePlants[plantOffset + 1] + plantsTile.ox - snappedX;
-          destinationBucket.A[plantSlot + 1] = isVase ? tilePlants[plantOffset + 4] : tilePlants[plantOffset] == 8 ? 0.12 : 0.03;
-          destinationBucket.A[plantSlot + 2] = tilePlants[plantOffset + 2] - plantsTile.oy + snappedY;
-          destinationBucket.A[plantSlot + 3] = tilePlants[plantOffset + 3];
-          destinationBucket.B[plantSlot] = 10;
-          destinationBucket.B[plantSlot + 1] = tilePlants[plantOffset + 4];
-          destinationBucket.B[plantSlot + 2] = isVase ? 8 : tilePlants[plantOffset];
-          destinationBucket.B[plantSlot + 3] = tilePlants[plantOffset + 5];
+          ensureCapacity(destinationBucket, destinationBucket.plantCount + 1);
+          const plantSlot = destinationBucket.plantCount++ * 4;
+          destinationBucket.placements[plantSlot] = tilePlants[plantOffset + 1] + plantsTile.originX - snappedX;
+          destinationBucket.placements[plantSlot + 1] = isVase ? tilePlants[plantOffset + 4] : tilePlants[plantOffset] == 8 ? 0.12 : 0.03;
+          destinationBucket.placements[plantSlot + 2] = tilePlants[plantOffset + 2] - plantsTile.originY + snappedY;
+          destinationBucket.placements[plantSlot + 3] = tilePlants[plantOffset + 3];
+          destinationBucket.parameters[plantSlot] = 10;
+          destinationBucket.parameters[plantSlot + 1] = tilePlants[plantOffset + 4];
+          destinationBucket.parameters[plantSlot + 2] = isVase ? 8 : tilePlants[plantOffset];
+          destinationBucket.parameters[plantSlot + 3] = tilePlants[plantOffset + 5];
         }
       }
     }
@@ -629,26 +635,27 @@ export function createGreenery({
         if (hedgeDistanceSq > 490000 || hedgeDistanceSq < (lod[1] - 7 - transitionShift) ** 2) {
           continue;
         }
-        ensureCapacity(farHedgeBucket, farHedgeBucket.n + 1);
-        const hedgeSlot = farHedgeBucket.n++ * 4;
-        farHedgeBucket.A[hedgeSlot] = hedges[hedgeIndex] - snappedX;
-        farHedgeBucket.A[hedgeSlot + 1] = 0.03;
-        farHedgeBucket.A[hedgeSlot + 2] = snappedY - hedges[hedgeIndex + 1];
-        farHedgeBucket.A[hedgeSlot + 3] = hedges[hedgeIndex + 2];
-        farHedgeBucket.B[hedgeSlot] = 10;
-        farHedgeBucket.B[hedgeSlot + 1] = hedges[hedgeIndex + 3];
-        farHedgeBucket.B[hedgeSlot + 2] = 6;
-        farHedgeBucket.B[hedgeSlot + 3] = -0.01 - (hedgeIndex % 97) / 99;
+        ensureCapacity(farHedgeBucket, farHedgeBucket.plantCount + 1);
+        const hedgeSlot = farHedgeBucket.plantCount++ * 4;
+        farHedgeBucket.placements[hedgeSlot] = hedges[hedgeIndex] - snappedX;
+        farHedgeBucket.placements[hedgeSlot + 1] = 0.03;
+        farHedgeBucket.placements[hedgeSlot + 2] = snappedY - hedges[hedgeIndex + 1];
+        farHedgeBucket.placements[hedgeSlot + 3] = hedges[hedgeIndex + 2];
+        farHedgeBucket.parameters[hedgeSlot] = 10;
+        farHedgeBucket.parameters[hedgeSlot + 1] = hedges[hedgeIndex + 3];
+        farHedgeBucket.parameters[hedgeSlot + 2] = 6;
+        farHedgeBucket.parameters[hedgeSlot + 3] = -0.01 - (hedgeIndex % 97) / 99;
       }
     }
     layoutVersion++;
     for (const bucket6 of buckets) {
       for (let passNumber = 0; passNumber < 3; passNumber++) {
-        if (passNumber == 2 && bucket6.k < 6 && !bucket6.f) {
+        if (passNumber == 2 && bucket6.kind < 6 && !bucket6.lodLevel) {
           continue;
         }
-        const requiredCount = passNumber == 2 && bucket6.k < 6 ? bucket6.n + buckets[bucket6.k * 2].n : bucket6.n;
-        let passMesh = bucket6.v[passNumber];
+        const requiredCount =
+          passNumber == 2 && bucket6.kind < 6 ? bucket6.plantCount + buckets[bucket6.kind * 2].plantCount : bucket6.plantCount;
+        let passMesh = bucket6.passMeshes[passNumber];
         if (!passMesh || passMesh.userData.cap < requiredCount) {
           if (!requiredCount) {
             continue;
@@ -665,19 +672,19 @@ export function createGreenery({
   return {
     tile: addTileTrees,
     update: updateGreenery,
-    SPS: species,
-    NM: buckets,
-    U: treeUniforms,
+    species,
+    buckets,
+    treeUniforms,
     warm() {
       if (bakedWinter < 0) {
         bakeImpostors();
       }
     },
-    tex: (atlasPixels) => {
+    setTreeTexture: (atlasPixels) => {
       treeUniforms.uTa.value?.dispose?.();
       treeUniforms.uTa.value = makePixelTexture(atlasPixels);
     },
-    get ri() {
+    get impostorAtlas() {
       return atlasTarget;
     },
   };

@@ -16,7 +16,7 @@ export const basistScene = {
   near: 90,
   r: 15,
   size: 9,
-  sh: 0,
+  lastShadowCascade: 0,
   clear: 4,
   note: 'Контрабас живёт на пятом без лифта. Кидайте, сколько не жалко спины',
   build(scene) {
@@ -25,15 +25,15 @@ export const basistScene = {
       ...dressForSeason(scene, {
         x: 0,
         z: 0,
-        h: 1.8,
+        height: 1.8,
         top: '#2a2d3a',
         pants: '#1b1c22',
         hat: 'cap',
         hatc: '#8a2430',
         beard: 1,
         hair: '#5a3a22',
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
       }),
     });
     const doubleBass = addWinterProp(scene, (painter) => {
@@ -73,19 +73,19 @@ export const basistScene = {
       `\u041D\u0410 \u041B\u0418\u0424\u0422
 5-\u0439 \u044D\u0442\u0430\u0436`,
       {
-        bg: '#f4f2ea',
-        fg: '#17181a',
+        background: '#f4f2ea',
+        textColor: '#17181a',
         edge: '#17181a',
       },
     );
     const dancingMan = addBystander(scene, {
       top: '#e9e7e0',
       pants: '#33415c',
-      h: 1.82,
+      height: 1.82,
     });
     const dancingWoman = addBystander(scene, {
       top: '#d8433a',
-      f: 1,
+      isFemale: 1,
       long: 1,
       hair: '#6a4020',
       skirt: 1,
@@ -95,31 +95,31 @@ export const basistScene = {
     const leaderPose = poseWithHands(
       'relax',
       {
-        g: [-0.175, 1.13, 0.4],
-        f: [0.12, -0.12, 1],
-        n: [1, 0, 0.1],
-        e: [-0.8, -1, -0.2],
+        handPoint: [-0.175, 1.13, 0.4],
+        fingerDirection: [0.12, -0.12, 1],
+        palmNormal: [1, 0, 0.1],
+        elbowDirection: [-0.8, -1, -0.2],
       },
       mirrorHandPose({
-        g: [-0.42, 1.36, 0.19],
-        f: [-0.1, 1, 0.15],
-        n: [0.2, -0.1, 1],
-        e: [-0.6, -1, -0.2],
+        handPoint: [-0.42, 1.36, 0.19],
+        fingerDirection: [-0.1, 1, 0.15],
+        palmNormal: [0.2, -0.1, 1],
+        elbowDirection: [-0.6, -1, -0.2],
       }),
     );
     const followerPose = poseWithHands(
       'relax',
       {
-        g: [-0.46, 1.49, 0.205],
-        f: [-0.1, 1, 0.1],
-        n: [0.2, -0.1, 1],
-        e: [-0.6, -1, -0.2],
+        handPoint: [-0.46, 1.49, 0.205],
+        fingerDirection: [-0.1, 1, 0.1],
+        palmNormal: [0.2, -0.1, 1],
+        elbowDirection: [-0.6, -1, -0.2],
       },
       mirrorHandPose({
-        g: [-0.17, 1.59, 0.43],
-        f: [0.12, 0.1, 1],
-        n: [0, -1, 0.1],
-        e: [-0.9, -0.7, 0],
+        handPoint: [-0.17, 1.59, 0.43],
+        fingerDirection: [0.12, 0.1, 1],
+        palmNormal: [0, -1, 0.1],
+        elbowDirection: [-0.9, -0.7, 0],
       }),
     );
     return {
@@ -130,7 +130,7 @@ export const basistScene = {
           poseWithHands(
             {
               ...namedPoses.relax,
-              tor: [6, 4 * bowSwing, 0],
+              torso: [6, 4 * bowSwing, 0],
               head: [14, 0, 8 * Math.sin(time * 1.6)],
             },
             makeHandPose('R', [-0.36 + 0.09 * bowSwing, 1.04, 0.43], [1, 0, 0.04], [0, -1, -0.3], [-1, -0.5, -0.2], {
@@ -145,12 +145,12 @@ export const basistScene = {
           x: 0.14,
           y: 0.63,
           z: 0.32,
-          rz: 90,
-          rx: -6,
-          s: 2.04,
+          roll: 90,
+          pitch: -6,
+          scale: 2.04,
         });
         setBoneToHand(bow, bassist, 'R', {
-          rx: -90,
+          pitch: -90,
         });
         const spinAngle = time * 0.7;
         const danceX = 3.6;
@@ -163,8 +163,8 @@ export const basistScene = {
           )
           .pose({
             ...leaderPose,
-            lL: [8 * Math.sin(time * 3.2), 4],
-            lR: [-8 * Math.sin(time * 3.2), 4],
+            leftLeg: [8 * Math.sin(time * 3.2), 4],
+            rightLeg: [-8 * Math.sin(time * 3.2), 4],
           });
         dancingWoman
           .at(
@@ -175,8 +175,8 @@ export const basistScene = {
           .pose({
             ...followerPose,
             head: [0, 24, 14],
-            lL: [-8 * Math.sin(time * 3.2), 4],
-            lR: [8 * Math.sin(time * 3.2), 4],
+            leftLeg: [-8 * Math.sin(time * 3.2), 4],
+            rightLeg: [8 * Math.sin(time * 3.2), 4],
           });
       },
     };

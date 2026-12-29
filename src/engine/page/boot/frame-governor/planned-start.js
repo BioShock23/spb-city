@@ -49,7 +49,7 @@ export const applyPlannedStart = (governor) => {
   }
   const [plannedLevel, plannedStep] = desktop.plannedStart;
   desktop.plannedStart = null;
-  if (!quality.isAuto || host.lq() || plannedLevel > effectiveLimit(governor)) {
+  if (!quality.isAuto || host.qualityLevel() || plannedLevel > effectiveLimit(governor)) {
     return false;
   }
   let level = plannedLevel;

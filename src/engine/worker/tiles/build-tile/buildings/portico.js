@@ -3,11 +3,11 @@ export function addPortico({ facade, edge, building, mesh }) {
   const { baseY } = building;
   const { width, normalX, normalY } = edge;
   const { grid, pointAt, vertexAt, dirX, dirY } = facade;
-  const columnBays = grid.nb % 2 ? 5 : grid.nb > 9 ? 6 : 4;
-  const sideBays = (grid.nb - columnBays) / 2;
-  const bayWidth = grid.bw;
-  const porticoBase = baseY + grid.bs + 2 * grid.fh + 0.06;
-  const porticoTop = baseY + grid.bs + (grid.nf - 1) * grid.fh - 0.12;
+  const columnBays = grid.bayCount % 2 ? 5 : grid.bayCount > 9 ? 6 : 4;
+  const sideBays = (grid.bayCount - columnBays) / 2;
+  const bayWidth = grid.bayWidth;
+  const porticoBase = baseY + grid.firstFloorY + 2 * grid.floorHeight + 0.06;
+  const porticoTop = baseY + grid.firstFloorY + (grid.floorCount - 1) * grid.floorHeight - 0.12;
   const columnRadius = 0.36;
   const stoneColor = [222, 214, 198];
   const porticoStart = Math.max(0, sideBays * bayWidth - 0.7);

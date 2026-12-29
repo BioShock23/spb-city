@@ -100,10 +100,10 @@ uniform vec2 uAoP;
       drawFresh(mixMaterial, targets.mix);
       colorTexture = targets.mix.texture;
     }
-    if (frame.useTaa && !isCompiled(programs.taa())) {
+    if (frame.useTaa && !isCompiled(programs.temporalAntialias())) {
       frame.historyResetFrames = 2;
     } else if (frame.useTaa) {
-      const taa = programs.taa();
+      const taa = programs.temporalAntialias();
       taa.uniforms.tC.value = targets.mix.texture;
       taa.uniforms.tH.value = targets.taaHistory.texture;
       taa.uniforms.uRe.value = frame.historyResetFrames ? 1 : 0;

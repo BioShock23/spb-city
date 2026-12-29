@@ -137,6 +137,6 @@ test('Struck_Softly_DoesNotShakeOrSound', async () => {
   player.advance(1 / 60);
 
   // Assert
-  assert.deepEqual([player.left(), player.game.pl.shake ?? 0, player.calls('SN.hit')], [95, 0, []]);
+  assert.deepEqual([player.left(), player.game.player.shake ?? 0, player.calls('SN.hit')], [95, 0, []]);
   assert.ok(Number(document.getElementById('wound').style.opacity) > 0.1);
 });

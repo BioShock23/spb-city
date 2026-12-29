@@ -6,10 +6,10 @@ export function createNearestRoadFinder(roads) {
     let best = maxDistance;
     let found = null;
     for (const road of roads) {
-      if (road.c > 4) {
+      if (road.roadClass > 4) {
         continue;
       }
-      const path = road.p;
+      const path = road.points;
       for (let i = 0; i < path.length - 2; i += 2) {
         const dx = path[i + 2] - path[i];
         const dy = path[i + 3] - path[i + 1];
@@ -27,7 +27,7 @@ export function createNearestRoadFinder(roads) {
             dy: dy / segmentLength,
             r: road,
             z: road.z ? road.z[i / 2] * (1 - t) + road.z[i / 2 + 1] * t : 0,
-            d: distance,
+            distance,
           };
         }
       }
@@ -40,10 +40,10 @@ export function createNearestRoadFinder(roads) {
 export function createRoadwayTest(roads) {
   return (x, y) => {
     for (const road of roads) {
-      if (road.c > 4) {
+      if (road.roadClass > 4) {
         continue;
       }
-      const path = road.p;
+      const path = road.points;
       const reach = road.w / 2 + 0.1;
       for (let i = 0; i < path.length - 2; i += 2) {
         const dx = path[i + 2] - path[i];

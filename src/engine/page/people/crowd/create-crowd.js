@@ -88,7 +88,7 @@ let cachedPoseTexture = null;
 export function createCrowd({
   job = () => true,
   add: addMesh,
-  pl: player,
+  player,
   time: getTime,
   winter: isWinter,
   rain: getRain,
@@ -102,7 +102,7 @@ export function createCrowd({
     value: (cachedPoseTexture ||= bakePoseTexture()),
   };
   const personRandom = (person) => (salt) => {
-    const hash = Math.sin(person.c * 977.1 + salt * 37.7) * 43758.5453;
+    const hash = Math.sin(person.seed * 977.1 + salt * 37.7) * 43758.5453;
     return hash - Math.floor(hash);
   };
   const typeMeshes = {};
@@ -113,29 +113,31 @@ export function createCrowd({
   const crowd = {};
   const makeGeometry = (model, capacity) => {
     const geometry = new InstancedBufferGeometry();
-    const vertexCount = model.p.length / 3;
+    const vertexCount = model.positions.length / 3;
     const partData = new Uint8Array(vertexCount * 4);
     const boneData = new Uint8Array(vertexCount * 4);
     const normals = new Int8Array(vertexCount * 4);
     for (let i = 0; i < vertexCount; i++) {
-      partData[i * 4] = model.h[i * 4];
-      partData[i * 4 + 1] = model.h[i * 4 + 1];
-      partData[i * 4 + 2] = model.h[i * 4 + 2] * 255;
-      partData[i * 4 + 3] = model.h[i * 4 + 3];
+      partData[i * 4] = model.paint[i * 4];
+      partData[i * 4 + 1] = model.paint[i * 4 + 1];
+      partData[i * 4 + 2] = model.paint[i * 4 + 2] * 255;
+      partData[i * 4 + 3] = model.paint[i * 4 + 3];
       boneData[i * 4] = model.b[i * 3];
       boneData[i * 4 + 1] = model.b[i * 3 + 1];
       boneData[i * 4 + 2] = model.b[i * 3 + 2] * 255;
       boneData[i * 4 + 3] =
-        model.kid && (model.b[i * 3] == 2 || (model.b[i * 3 + 1] == 2 && model.b[i * 3 + 2] > 0.5)) && model.p[i * 3 + 1] > 1.5 ? 1 : 0;
+        model.kid && (model.b[i * 3] == 2 || (model.b[i * 3 + 1] == 2 && model.b[i * 3 + 2] > 0.5)) && model.positions[i * 3 + 1] > 1.5
+          ? 1
+          : 0;
       for (let k = 0; k < 3; k++) {
-        normals[i * 4 + k] = model.n[i * 3 + k] * 127;
+        normals[i * 4 + k] = model.normals[i * 3 + k] * 127;
       }
     }
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array(model.p), 3));
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(model.positions), 3));
     geometry.setAttribute('normal', new BufferAttribute(normals, 4, true));
     geometry.setAttribute('aH', new BufferAttribute(partData, 4));
     geometry.setAttribute('aB', new BufferAttribute(boneData, 4));
-    geometry.setIndex(new BufferAttribute(new Uint16Array(model.ix), 1));
+    geometry.setIndex(new BufferAttribute(new Uint16Array(model.indices), 1));
     {
       const instanceBuffer = new InstancedInterleavedBuffer(new Float32Array(capacity * 20), 20, 1);
       instanceBuffer.setUsage(DynamicDrawUsage);
@@ -162,13 +164,13 @@ export function createCrowd({
       '',
       {},
     );
-    mesh.userData.O = origin;
+    mesh.userData.originUniform = origin;
     mesh.userData.on = false;
-    mesh.userData.sh = 1;
+    mesh.userData.lastShadowCascade = 1;
     mesh.cap = capacity;
     mesh.n = 0;
     mesh.D = geometry.attributes.iA.data;
-    mesh.tr = model.ix.length / 3;
+    mesh.tr = model.indices.length / 3;
     mesh.dry = model.dry || 0;
     return mesh;
   };
@@ -188,11 +190,11 @@ export function createCrowd({
       style: 'short',
       pack: 1,
       bag: 1,
-      umb: 1,
+      umbrella: 1,
       phone: 1,
       stick: 1,
       scarf: 1,
-      cam: 1,
+      camera: 1,
       phones: 1,
       ...(level
         ? {}
@@ -206,30 +208,30 @@ export function createCrowd({
     const combined = buildPersonMesh(partOptions, 0);
     const addOptionalPart = (options, part) => {
       const model = buildPersonMesh(options, 0);
-      const baseVertexCount = combined.p.length / 3;
+      const baseVertexCount = combined.positions.length / 3;
       const keptVertices = [];
-      for (let i = 0; i < model.p.length / 3; i++) {
-        keptVertices.push(part.f(model.h[i * 4], model.h[i * 4 + 1], model.p[i * 3 + 1]));
+      for (let i = 0; i < model.positions.length / 3; i++) {
+        keptVertices.push(part.keepsVertex(model.paint[i * 4], model.paint[i * 4 + 1], model.positions[i * 3 + 1]));
       }
       const remap = new Map();
-      for (let i = 0; i < model.ix.length; i += 3) {
-        if (keptVertices[model.ix[i]] && keptVertices[model.ix[i + 1]] && keptVertices[model.ix[i + 2]]) {
+      for (let i = 0; i < model.indices.length; i += 3) {
+        if (keptVertices[model.indices[i]] && keptVertices[model.indices[i + 1]] && keptVertices[model.indices[i + 2]]) {
           for (let k = 0; k < 3; k++) {
-            const oldIndex = model.ix[i + k];
+            const oldIndex = model.indices[i + k];
             let newIndex = remap.get(oldIndex);
             if (newIndex === undefined) {
-              combined.opt = part.b;
-              newIndex = combined.v(
-                model.p.slice(oldIndex * 3, oldIndex * 3 + 3),
-                model.n.slice(oldIndex * 3, oldIndex * 3 + 3),
-                model.h[oldIndex * 4],
-                model.h[oldIndex * 4 + 1],
-                model.h[oldIndex * 4 + 2],
+              combined.optionId = part.b;
+              newIndex = combined.addVertex(
+                model.positions.slice(oldIndex * 3, oldIndex * 3 + 3),
+                model.normals.slice(oldIndex * 3, oldIndex * 3 + 3),
+                model.paint[oldIndex * 4],
+                model.paint[oldIndex * 4 + 1],
+                model.paint[oldIndex * 4 + 2],
                 model.b.slice(oldIndex * 3, oldIndex * 3 + 3),
               );
               remap.set(oldIndex, newIndex);
             }
-            combined.ix.push(newIndex);
+            combined.indices.push(newIndex);
           }
         }
       }
@@ -241,18 +243,18 @@ export function createCrowd({
       },
       {
         b: accessoryOptionIds.hat,
-        f: (material) => material == bodyColorSlot.hat,
+        keepsVertex: (material) => material == bodyColorSlot.hat,
       },
     );
     addOptionalPart(
       {
-        f: 1,
+        isFemale: 1,
         long: 1,
         wear: 'tee',
       },
       {
         b: accessoryOptionIds.longh,
-        f: (material) => material == bodyColorSlot.hair,
+        keepsVertex: (material) => material == bodyColorSlot.hair,
       },
     );
     addOptionalPart(
@@ -262,16 +264,16 @@ export function createCrowd({
       },
       {
         b: accessoryOptionIds.coat,
-        f: (material, unusedBone, height) => material == bodyColorSlot.top && height < 1.06,
+        keepsVertex: (material, unusedBone, height) => material == bodyColorSlot.top && height < 1.06,
       },
     );
-    combined.opt = 0;
+    combined.optionId = 0;
     return (lodMeshes[level] = makeMesh(combined, level ? 160 : 60));
   };
   let breathMesh = null;
   let frameCounter = 0;
   let isBuildDeferred = false;
-  const canBuildNow = () => !(isBuildDeferred = !job('men'));
+  const canBuildNow = () => !(isBuildDeferred = !job('people'));
   const getBreathMesh = () => {
     if (breathMesh) {
       return breathMesh;
@@ -302,10 +304,10 @@ export function createCrowd({
         depthWrite: false,
         noShadow: true,
         refl: false,
-        ro: 40,
+        renderOrder: 40,
       },
     );
-    mesh.userData.O = origin;
+    mesh.userData.originUniform = origin;
     return (breathMesh = mesh);
   };
   const getTypeMesh = (typeIndex, winterFlag) => {
@@ -316,9 +318,9 @@ export function createCrowd({
       const options = {
         opts: 1,
         phone: 1,
-        umb: 1,
-        f: type.f,
-        ...(winterFlag ? type.x : type.s),
+        umbrella: 1,
+        isFemale: type.isFemale,
+        ...(winterFlag ? type.x : type.summerOutfit),
       };
       const model = buildPersonMesh(options, 1);
       model.kid = options.kid;
@@ -337,12 +339,12 @@ export function createCrowd({
   };
   function describePerson(person, winterFlag) {
     const random = personRandom(person);
-    let typeIndex = person.ty;
+    let typeIndex = person.typeIndex;
     if (typeIndex === undefined && person.ice) {
-      person.ty = typeIndex = pedestrianTypeByName.fisher;
+      person.typeIndex = typeIndex = pedestrianTypeByName.fisher;
     }
     if (typeIndex === undefined) {
-      if (person.kid || person.h < 0.8) {
+      if (person.kid || person.heightScale < 0.8) {
         typeIndex = pedestrianTypeByName.kid;
       } else {
         let roll = random(0) * totalTypeWeight;
@@ -352,16 +354,16 @@ export function createCrowd({
         }
         typeIndex = i;
         if (
-          (person.sit || person.ld || person.pal || getNight() > 0.5) &&
-          (pedestrianTypes[typeIndex].n == 'mom' ||
-            (pedestrianTypes[typeIndex].n == 'dog' && person.sit) ||
-            (pedestrianTypes[typeIndex].n == 'courier' && person.sit) ||
-            (pedestrianTypes[typeIndex].n == 'baba' && (person.ld || person.pal)))
+          (person.sit || person.leader || person.isStationary || getNight() > 0.5) &&
+          (pedestrianTypes[typeIndex].typeName == 'mom' ||
+            (pedestrianTypes[typeIndex].typeName == 'dog' && person.sit) ||
+            (pedestrianTypes[typeIndex].typeName == 'courier' && person.sit) ||
+            (pedestrianTypes[typeIndex].typeName == 'baba' && (person.leader || person.isStationary)))
         ) {
           typeIndex = pedestrianTypeByName[random(9) < 0.5 ? 'guy' : 'dress'];
         }
-        if (person.fem !== undefined && !!pedestrianTypes[typeIndex].f != !!person.fem) {
-          typeIndex = person.fem
+        if (person.isFemale !== undefined && !!pedestrianTypes[typeIndex].isFemale != !!person.isFemale) {
+          typeIndex = person.isFemale
             ? pickAt([pedestrianTypeByName.student, pedestrianTypeByName.lady, pedestrianTypeByName.dress], random(8))
             : pickAt(
                 [pedestrianTypeByName.guy, pedestrianTypeByName.hip, pedestrianTypeByName.office, pedestrianTypeByName.hoodie],
@@ -369,13 +371,13 @@ export function createCrowd({
               );
         }
       }
-      person.ty = typeIndex;
+      person.typeIndex = typeIndex;
     }
     const type = pedestrianTypes[typeIndex];
-    const outfit = winterFlag ? type.x : type.s;
-    const colors = type.c(random, winterFlag);
+    const outfit = winterFlag ? type.x : type.summerOutfit;
+    const colors = type.pickColors(random, winterFlag);
     const partBit = (partName) => 1 << accessoryOptionIds[partName];
-    const isFemale = type.f || ((type.n == 'tourist' || type.n == 'kid') && random(12) < 0.5);
+    const isFemale = type.isFemale || ((type.typeName == 'tourist' || type.typeName == 'kid') && random(12) < 0.5);
     let partMask = 0;
     for (const [partName, chance] of [
       ['glasses', 0.45],
@@ -383,7 +385,7 @@ export function createCrowd({
       ['phones', 0.4],
       ['pack', 1],
       ['bag', 0.8],
-      ['cam', 1],
+      ['camera', 1],
       ['box', 1],
       ['cart', 1],
       ['pram', 1],
@@ -411,31 +413,33 @@ export function createCrowd({
       partMask |= partBit('coat');
     }
     const heightScale =
-      type.n == 'kid' ? ((person.h * 1.84) / 1.84) * (person.h < 0.9 ? 1 : 0.7) : lerp(type.h[0], type.h[1], random(13)) / 1.84;
-    person.pk = {
+      type.typeName == 'kid'
+        ? ((person.heightScale * 1.84) / 1.84) * (person.heightScale < 0.9 ? 1 : 0.7)
+        : lerp(type.heightRange[0], type.heightRange[1], random(13)) / 1.84;
+    person.appearance = {
       w: winterFlag,
-      ty: typeIndex,
-      h: heightScale,
-      wd: 0.95 + random(14) * 0.12,
-      m: partMask,
-      wk: pickAt(type.ws, random(15)),
-      sk: pickAt(type.ss, random(16)),
-      v: type.v || 1,
-      sd: Math.floor(random(17) * 250) / 256 + (isFemale ? 2 : 0),
-      fw: (1 + 0.18 * (outfit.fat || 0)) * (isFemale ? 0.95 : 1),
+      typeIndex,
+      heightScale,
+      widthScale: 0.95 + random(14) * 0.12,
+      partMask,
+      walkClip: pickAt(type.walkClips, random(15)),
+      standClip: pickAt(type.standClips, random(16)),
+      speedFactor: type.speedFactor || 1,
+      lookSeed: Math.floor(random(17) * 250) / 256 + (isFemale ? 2 : 0),
+      buildScale: (1 + 0.18 * (outfit.fat || 0)) * (isFemale ? 0.95 : 1),
       cut:
         64 *
           (wearCodes[outfit.wear] +
-            16 * (outfit.kp == 10 ? 1 : outfit.kp == 18 ? 2 : 0) +
+            16 * (outfit.pantsMaterial == 10 ? 1 : outfit.pantsMaterial == 18 ? 2 : 0) +
             64 * (outfit.shoe == 'high' && !outfit.skirt ? 1 : 0) +
             128 * (outfit.vest ? 1 : 0) +
             256 * (outfit.skirt == 2 || outfit.coat == 2 ? 1 : 0) +
             512 * (outfit.bag == 3 ? 1 : 0)) +
         4 *
-          ((outfit.sl ? 1 : 0) +
+          ((outfit.sleeveLength ? 1 : 0) +
             2 * (outfit.shorts ? 1 : outfit.skirt && outfit.coat != 2 ? (outfit.legsc ? 3 : 2) : 0) +
             (outfit.skirtc && !outfit.coat ? 8 : 0)),
-      D:
+      outfitColors:
         colors.length > 6
           ? [parseHexColor(colors[0]), parseHexColor(colors[1]), parseHexColor(colors[2]), parseHexColor(colors[5])]
           : [parseHexColor(colors[0]), parseHexColor(colors[1]), parseHexColor(colors[2]), parseHexColor(colors[5])],
@@ -445,44 +449,48 @@ export function createCrowd({
         parseHexColor(colors[6] || pickAt(skinColors, random(18))),
         0,
       ],
-      busy: !!busyTypes[type.n],
-      jk: /zip|puff|coat/.test(outfit.wear),
-      bg: outfit.bag == 3 ? 1 << accessoryOptionIds.bag : 0,
+      busy: !!busyTypes[type.typeName],
+      hasJacket: /zip|puff|coat/.test(outfit.wear),
+      bagBit: outfit.bag == 3 ? 1 << accessoryOptionIds.bag : 0,
     };
-    return person.pk;
+    return person.appearance;
   }
   function updateGait(person, now) {
-    const dt = now - (person.gt ?? now);
-    if (dt === 0 && person.ph !== undefined) {
+    const dt = now - (person.gaitTime ?? now);
+    if (dt === 0 && person.gaitPhase !== undefined) {
       return;
     }
-    person.gt = now;
-    if (person.ph === undefined || dt < 0 || dt > 0.5) {
-      person.ph = person.ph ?? person.c * TAU;
-      person.am = person.am || 0;
-      person.gx = person.x;
-      person.gy = person.y;
+    person.gaitTime = now;
+    if (person.gaitPhase === undefined || dt < 0 || dt > 0.5) {
+      person.gaitPhase = person.gaitPhase ?? person.seed * TAU;
+      person.walkAmount = person.walkAmount || 0;
+      person.previousX = person.x;
+      person.previousY = person.y;
       return;
     }
-    const distance = vectorLength(person.x - person.gx, person.y - person.gy);
-    person.gx = person.x;
-    person.gy = person.y;
+    const distance = vectorLength(person.x - person.previousX, person.y - person.previousY);
+    person.previousX = person.x;
+    person.previousY = person.y;
     if (person.sit || distance > 2) {
-      person.am = 0;
+      person.walkAmount = 0;
       return;
     }
-    const speed = distance / dt / person.h;
-    person.gv = lerp(person.gv ?? speed, speed, Math.min(1, dt * 6));
-    const walkAmount = person.gv < 0.12 ? 0 : clamp(0.42 + person.gv * 0.55, 0, 1);
-    person.am = lerp(person.am, walkAmount, Math.min(1, dt * (person.act && person.act.c == 'fear' ? 16 : 5)));
-    if (person.am > 0.03) {
-      const clip = crowdClips[person.cw || 'w'];
-      person.ph = (person.ph + (distance / ((person.pk ? person.pk.h : 1) * clip.D * Math.max(person.am, 0.45))) * TAU) % TAU;
+    const speed = distance / dt / person.heightScale;
+    person.gaitSpeed = lerp(person.gaitSpeed ?? speed, speed, Math.min(1, dt * 6));
+    const walkAmount = person.gaitSpeed < 0.12 ? 0 : clamp(0.42 + person.gaitSpeed * 0.55, 0, 1);
+    person.walkAmount = lerp(person.walkAmount, walkAmount, Math.min(1, dt * (person.act && person.act.clip == 'fear' ? 16 : 5)));
+    if (person.walkAmount > 0.03) {
+      const clip = crowdClips[person.walkClip || 'w'];
+      person.gaitPhase =
+        (person.gaitPhase +
+          (distance / ((person.appearance ? person.appearance.heightScale : 1) * clip.strideLength * Math.max(person.walkAmount, 0.45))) *
+            TAU) %
+        TAU;
     }
   }
   const standFrameAt = (clipName, time, phase) => {
     const clip = crowdClips[clipName];
-    return clip.o + ((time / clip.P + phase) % 1) * clip[0];
+    return clip.firstFrame + ((time / clip.period + phase) % 1) * clip[0];
   };
   const propWalks = {
     pram: 1,
@@ -509,12 +517,12 @@ export function createCrowd({
     const midSq = (crowd.lean ? 9 : [20, 38, 60, 90][getQuality()]) ** 2;
     const sinYaw = Math.sin(player.yaw);
     const cosYaw = Math.cos(player.yaw);
-    const heightSq = Math.max(0, player.y3 - 6) ** 2;
-    let canBuild = (frameCounter = (frameCounter + 1) & 3) == 0 || isBuildDeferred || !!crowd.dbg;
+    const heightSq = Math.max(0, player.eyeHeight - 6) ** 2;
+    let canBuild = (frameCounter = (frameCounter + 1) & 3) == 0 || isBuildDeferred || !!crowd.debugLod;
     for (const level of [1, 0]) {
       if (!lodMeshes[level] && canBuild && canBuildNow()) {
         getLodMesh(level);
-        canBuild = !!crowd.dbg;
+        canBuild = !!crowd.debugLod;
       }
       meshByLod[level] = lodMeshes[level] || meshByLod[2];
     }
@@ -525,65 +533,66 @@ export function createCrowd({
       mesh.n = 0;
     }
     for (const person of people) {
-      if (person.hid) {
+      if (person.isHidden) {
         continue;
       }
       const dx = person.x - player.x;
       const dy = person.y - player.y;
       const distanceSq = dx * dx + dy * dy;
-      let look = person.pk;
+      let look = person.appearance;
       if (!look || look.w != winterFlag) {
         look = describePerson(person, winterFlag);
       }
       if (person.sit && !person.day) {
         if (!person.act) {
           person.act = {
-            c: person.two ? (person.c < 0.5 ? 'sitTalk' : 'sitPh') : ['sit', 'sitPh', 'feed'][Math.floor(person.c * 3) % 3],
-            e: 1000000000,
+            clip: person.two ? (person.seed < 0.5 ? 'sitTalk' : 'sitPh') : ['sit', 'sitPh', 'feed'][Math.floor(person.seed * 3) % 3],
+            endsAt: 1000000000,
           };
         }
         if (distanceSq < 200) {
-          updatePerson(person, clamp(now - (person.gt ?? now), 0, 0.1));
+          updatePerson(person, clamp(now - (person.gaitTime ?? now), 0, 0.1));
         }
       }
       updateGait(person, now);
       if (distanceSq > 64 && dx * sinYaw + dy * cosYaw < -0.1 * Math.sqrt(distanceSq) - 4) {
         continue;
       }
-      let walkClip = look.wk;
+      let walkClip = look.walkClip;
       let standClip = person.sit
         ? person.act
-          ? person.act.c
+          ? person.act.clip
           : 'sit'
-        : person.act && !(look.busy && person.act.c != 'fear')
-          ? person.act.c
-          : look.sk;
-      let partMask = look.m;
+        : person.act && !(look.busy && person.act.clip != 'fear')
+          ? person.act.clip
+          : look.standClip;
+      let partMask = look.partMask;
       const hasFreeHands = !propWalks[walkClip] && !person.sit && !person.hand;
-      const usesUmbrella = hasFreeHands && rainLevel > 0.1 + 0.4 * ((person.c * 5.3) % 1) && (person.c * 7.7) % 1 < 0.72;
-      const carriesClosedUmbrella = !usesUmbrella && hasFreeHands && !winterFlag && (person.c * 7.7) % 1 < 0.05 && !(partMask & look.bg);
+      const usesUmbrella = hasFreeHands && rainLevel > 0.1 + 0.4 * ((person.seed * 5.3) % 1) && (person.seed * 7.7) % 1 < 0.72;
+      const carriesClosedUmbrella =
+        !usesUmbrella && hasFreeHands && !winterFlag && (person.seed * 7.7) % 1 < 0.05 && !(partMask & look.bagBit);
       if (usesUmbrella) {
         walkClip = 'umb';
         standClip = 'sUmb';
-        partMask |= 1 << accessoryOptionIds.umb;
+        partMask |= 1 << accessoryOptionIds.umbrella;
       } else if (carriesClosedUmbrella && !person.act) {
         walkClip = 'case';
         standClip = 'sCase';
-        partMask |= 1 << accessoryOptionIds.umb;
-      } else if (winterFlag && (walkClip == 'w' || walkClip == 'wf') && (person.c * 13.3) % 1 < 0.7) {
+        partMask |= 1 << accessoryOptionIds.umbrella;
+      } else if (winterFlag && (walkClip == 'w' || walkClip == 'wf') && (person.seed * 13.3) % 1 < 0.7) {
         walkClip = 'hun';
         if (!person.act) {
           standClip = 'sHun';
         }
       }
       if (person.hand && !usesUmbrella) {
-        const handSuffix = (person.hand > 0 ? 'L' : 'R') + (look.ty == pedestrianTypeByName.kid ? 0 : person.kd ? 1 : 2);
+        const handSuffix = (person.hand > 0 ? 'L' : 'R') + (look.typeIndex == pedestrianTypeByName.kid ? 0 : person.isWithChild ? 1 : 2);
         walkClip = 'h' + handSuffix;
         if (!person.act) {
           standClip = 's' + handSuffix;
         }
       }
-      if (look.jk) {
+      if (look.hasJacket) {
         if (walkClip == 'poc') {
           walkClip = 'pocJ';
         }
@@ -595,7 +604,7 @@ export function createCrowd({
         partMask &= ~(1 << accessoryOptionIds.stick);
       }
       if (
-        (walkClip == 'phone' && person.am > 0.5) ||
+        (walkClip == 'phone' && person.walkAmount > 0.5) ||
         standClip == 'sPhone' ||
         standClip == 'sText' ||
         standClip == 'sitPh' ||
@@ -604,34 +613,35 @@ export function createCrowd({
       ) {
         partMask |= 1 << accessoryOptionIds.phone;
       }
-      person.cw = walkClip;
+      person.walkClip = walkClip;
       partMask +=
         carriesClosedUmbrella && walkClip == 'case'
           ? clipHandMasks.umb
-          : clipHandMasks[person.am > 0.5 ? walkClip : standClip] || clipHandMasks.s;
-      if (partMask & (1 << accessoryOptionIds.umb)) {
+          : clipHandMasks[person.walkAmount > 0.5 ? walkClip : standClip] || clipHandMasks.s;
+      if (partMask & (1 << accessoryOptionIds.umbrella)) {
         hasAnyUmbrella = 1;
       }
-      if (partMask & look.bg && !(partMask & (1 << accessoryOptionIds.phone))) {
+      if (partMask & look.bagBit && !(partMask & (1 << accessoryOptionIds.phone))) {
         partMask = partMask - (partMask & allRightHandBits) + 2 ** handOptionIds.R1;
       }
-      if (person.cs !== standClip) {
-        person.ps = person.cs;
-        person.cs = standClip;
-        person.bt = now;
+      if (person.standClip !== standClip) {
+        person.previousClip = person.standClip;
+        person.standClip = standClip;
+        person.blendStart = now;
       }
-      const blend = clamp((now - person.bt) / 0.4, 0, 1);
-      let walkFrame = crowdClips[walkClip].o + (person.ph / TAU) * crowdClips[walkClip][0];
-      let standFrame = standFrameAt(standClip, now, person.c);
-      let standWeight = 1 - clamp(person.am, 0, 1);
-      if (person.am < 0.1 && blend < 1 && person.ps) {
-        walkFrame = standFrameAt(person.ps, now, person.c);
+      const blend = clamp((now - person.blendStart) / 0.4, 0, 1);
+      let walkFrame = crowdClips[walkClip].firstFrame + (person.gaitPhase / TAU) * crowdClips[walkClip][0];
+      let standFrame = standFrameAt(standClip, now, person.seed);
+      let standWeight = 1 - clamp(person.walkAmount, 0, 1);
+      if (person.walkAmount < 0.1 && blend < 1 && person.previousClip) {
+        walkFrame = standFrameAt(person.previousClip, now, person.seed);
         standWeight = blend * blend * (3 - 2 * blend);
       }
       if (winterFlag && !isDry && distanceSq + heightSq < 330 && breathCount < 40) {
         const breath = getBreathMesh().geometry.attributes;
-        const headYaw = person.yaw - (person.hy || 0);
-        const mouthHeight = person.h < 0.8 ? ((1.12 * look.h) / 0.6) * 0.66 : look.h * (person.sit ? 1.12 : 1.6);
+        const headYaw = person.yaw - (person.headYaw || 0);
+        const mouthHeight =
+          person.heightScale < 0.8 ? ((1.12 * look.heightScale) / 0.6) * 0.66 : look.heightScale * (person.sit ? 1.12 : 1.6);
         breath.iA.setXYZW(
           breathCount,
           person.x - origin[0] + Math.sin(headYaw) * 0.12,
@@ -639,20 +649,20 @@ export function createCrowd({
           -(person.y - origin[1]) - Math.cos(headYaw) * 0.12,
           Math.PI - headYaw,
         );
-        breath.iB.setXYZW(breathCount++, (person.c * 7.3) % 1, 0, 0, 0);
+        breath.iB.setXYZW(breathCount++, (person.seed * 7.3) % 1, 0, 0, 0);
       }
-      let mesh = crowd.dbg
-        ? meshByLod[crowd.dbg == 1 ? 2 : 1]
+      let mesh = crowd.debugLod
+        ? meshByLod[crowd.debugLod == 1 ? 2 : 1]
         : distanceSq + heightSq < midSq
           ? meshByLod[partMask & bulkyPropMask ? 0 : 1]
           : meshByLod[2];
-      if (!crowd.dbg && distanceSq + heightSq < nearSq) {
-        const typeMesh = typeMeshes[look.ty * 2 + winterFlag];
+      if (!crowd.debugLod && distanceSq + heightSq < nearSq) {
+        const typeMesh = typeMeshes[look.typeIndex * 2 + winterFlag];
         if (typeMesh) {
           mesh = typeMesh;
         } else if (canBuild && lodMeshes[0] && lodMeshes[1] && canBuildNow()) {
           canBuild = false;
-          mesh = getTypeMesh(look.ty, winterFlag);
+          mesh = getTypeMesh(look.typeIndex, winterFlag);
           mesh.n = 0;
         }
       }
@@ -665,47 +675,48 @@ export function createCrowd({
         standWeight = standWeight < 0.5 ? 0 : 1;
       }
       const instances = mesh.D.array;
-      const colorsD = look.D;
+      const colorsD = look.outfitColors;
       const colorsE = look.E;
       let offset = mesh.n++ * 20;
-      if (distanceSq < 500 && person.am > 0.1 && person.gv > 0.1) {
+      if (distanceSq < 500 && person.walkAmount > 0.1 && person.gaitSpeed > 0.1) {
         const mover =
           movers[moverCount] ||
           (movers[moverCount] = {
             a: null,
-            e: null,
-            i: 0,
+            mesh: null,
+            instanceOffset: 0,
             x: 0,
             z: 0,
-            f: 0,
-            m: 0,
+            framesPerSecond: 0,
+            lastFrame: 0,
           });
-        const speed = person.gv * person.h;
+        const speed = person.gaitSpeed * person.heightScale;
         const clip = crowdClips[walkClip];
         moverCount++;
         mover.a = person;
-        mover.e = mesh;
-        mover.i = offset;
+        mover.mesh = mesh;
+        mover.instanceOffset = offset;
         mover.x = Math.sin(person.yaw) * speed;
         mover.z = -Math.cos(person.yaw) * speed;
-        mover.f = mesh === meshByLod[2] ? 0 : (speed / (look.h * clip.D * Math.max(person.am, 0.45))) * clip[0];
-        mover.m = clip.o + clip[0];
+        mover.framesPerSecond =
+          mesh === meshByLod[2] ? 0 : (speed / (look.heightScale * clip.strideLength * Math.max(person.walkAmount, 0.45))) * clip[0];
+        mover.lastFrame = clip.firstFrame + clip[0];
       }
       instances[offset] = person.x - origin[0];
-      instances[++offset] = (person.z || 0) + (person.hop || 0) + 0.17;
+      instances[++offset] = (person.z || 0) + (person.hopHeight || 0) + 0.17;
       instances[++offset] = -(person.y - origin[1]);
       instances[++offset] = Math.PI - person.yaw;
-      instances[++offset] = look.h;
+      instances[++offset] = look.heightScale;
       instances[++offset] =
-        look.wd * (mesh === meshByLod[0] || mesh === meshByLod[1] || mesh === meshByLod[2] ? look.fw : 1) +
-        (getPush && distanceSq < 900 ? getPush(person, person.x, person.y, (person.z || 0) + (person.hop || 0)) * 2 : 0);
-      instances[++offset] = person.hy || 0;
-      instances[++offset] = (person.hp || 0) + 2 * Math.round(person.fall || 0);
+        look.widthScale * (mesh === meshByLod[0] || mesh === meshByLod[1] || mesh === meshByLod[2] ? look.buildScale : 1) +
+        (getPush && distanceSq < 900 ? getPush(person, person.x, person.y, (person.z || 0) + (person.hopHeight || 0)) * 2 : 0);
+      instances[++offset] = person.headYaw || 0;
+      instances[++offset] = (person.headPitch || 0) + 2 * Math.round(person.fall || 0);
       instances[++offset] = walkFrame;
       instances[++offset] = standFrame;
       instances[++offset] = standWeight;
       instances[++offset] =
-        look.sd +
+        look.lookSeed +
         (carriesClosedUmbrella ? 1 : 0) +
         (mesh === meshByLod[0] || mesh === meshByLod[1] || mesh === meshByLod[2] ? look.cut : 0);
       instances[++offset] = colorsD[0];
@@ -718,7 +729,7 @@ export function createCrowd({
       instances[++offset] = partMask;
     }
     if (breathMesh && ((breathMesh.userData.on = breathCount > 0), (breathMesh.geometry.instanceCount = breathCount), breathCount)) {
-      breathMesh.userData.O.value.set(origin[0], 0, -origin[1]);
+      breathMesh.userData.originUniform.value.set(origin[0], 0, -origin[1]);
       for (const attributeName of ['iA', 'iB']) {
         breathMesh.geometry.attributes[attributeName].needsUpdate = true;
       }
@@ -737,21 +748,21 @@ export function createCrowd({
         buffer.clearUpdateRanges();
         buffer.addUpdateRange(0, mesh.n * 20);
         buffer.needsUpdate = true;
-        mesh.userData.O.value.set(origin[0], 0, -origin[1]);
+        mesh.userData.originUniform.value.set(origin[0], 0, -origin[1]);
       }
     }
   }
   function glide(dt) {
     for (let i = 0; i < moverCount; i++) {
       const mover = movers[i];
-      const buffer = mover.e.D;
+      const buffer = mover.mesh.D;
       const values = buffer.array;
-      const offset = mover.i;
+      const offset = mover.instanceOffset;
       values[offset] += mover.x * dt;
       values[offset + 2] += mover.z * dt;
-      values[offset + 8] = Math.min(mover.m, values[offset + 8] + mover.f * dt);
+      values[offset + 8] = Math.min(mover.lastFrame, values[offset + 8] + mover.framesPerSecond * dt);
       if (!buffer.updateRanges.length) {
-        buffer.addUpdateRange(0, mover.e.n * 20);
+        buffer.addUpdateRange(0, mover.mesh.n * 20);
         buffer.needsUpdate = true;
       }
     }
@@ -795,17 +806,17 @@ export function createCrowd({
     const dx = player.x - person.x;
     const dy = player.y - person.y;
     const distance = vectorLength(dx, dy) || 1;
-    const look = person.pk;
-    if (person.act && now > person.act.e) {
+    const look = person.appearance;
+    if (person.act && now > person.act.endsAt) {
       person.act = null;
       person.at = 4 + random() * 8;
     }
     if (distance > 60) {
       return;
     }
-    if (look && !person.pv) {
-      person.pv = 1;
-      person.v0 *= look.v;
+    if (look && !person.isSpeedScaled) {
+      person.isSpeedScaled = 1;
+      person.walkSpeed *= look.speedFactor;
     }
     const approach = -(dx * playerDirX + dy * playerDirY) / distance;
     if (
@@ -813,85 +824,90 @@ export function createCrowd({
       playerSpeed > 3.4 &&
       distance < 3.4 &&
       approach > 0.55 &&
-      (!person.act || person.act.c != 'fear') &&
-      !(person.fr > now)
+      (!person.act || person.act.clip != 'fear') &&
+      !(person.nextScareAt > now)
     ) {
       person.act = {
-        c: 'fear',
-        e: now + 0.75,
+        clip: 'fear',
+        endsAt: now + 0.75,
       };
-      person.fr = now + 4;
-      person.lv = now + 3.6;
+      person.nextScareAt = now + 4;
+      person.lookAtPlayerUntil = now + 3.6;
       const side = dx * playerDirY - dy * playerDirX > 0 ? -1 : 1;
-      person.jx = -playerDirY * -side * 2.6;
-      person.jy = playerDirX * -side * 2.6;
+      person.shoveX = -playerDirY * -side * 2.6;
+      person.shoveY = playerDirX * -side * 2.6;
     }
-    if (person.jx) {
+    if (person.shoveX) {
       const decay = Math.exp(-dt * 5);
-      person.kx = person.jx * dt;
-      person.ky = person.jy * dt;
-      person.jx *= decay;
-      person.jy *= decay;
-      if (Math.abs(person.jx) + Math.abs(person.jy) < 0.1) {
-        person.jx = person.jy = person.kx = person.ky = 0;
+      person.shoveStepX = person.shoveX * dt;
+      person.shoveStepY = person.shoveY * dt;
+      person.shoveX *= decay;
+      person.shoveY *= decay;
+      if (Math.abs(person.shoveX) + Math.abs(person.shoveY) < 0.1) {
+        person.shoveX = person.shoveY = person.shoveStepX = person.shoveStepY = 0;
       }
     }
     const bearing = wrapAngle(Math.atan2(dx, dy) - (person.yaw || 0));
-    if ((person.hn = (person.hn ?? random() * 3) - dt) < 0) {
-      person.hn = 1.2 + random() * 3.5;
-      person.hg = random() < 0.45 ? (random() - 0.5) * 1.3 : 0;
-      person.hl = distance < 9 && Math.abs(bearing) < 1.9 && random() < 0.5 ? 1 : 0;
+    if ((person.glanceTimer = (person.glanceTimer ?? random() * 3) - dt) < 0) {
+      person.glanceTimer = 1.2 + random() * 3.5;
+      person.glanceYaw = random() < 0.45 ? (random() - 0.5) * 1.3 : 0;
+      person.looksAtPlayer = distance < 9 && Math.abs(bearing) < 1.9 && random() < 0.5 ? 1 : 0;
     }
-    let headYaw = person.hg || 0;
+    let headYaw = person.glanceYaw || 0;
     let headPitch = 0;
-    const actName = person.act && person.act.c;
-    const isLookingAtDevice = actName == 'photo' || actName == 'sPhone' || actName == 'sText' || (person.cw == 'phone' && person.am > 0.5);
-    if (now < (person.lv || 0) || (person.hl && distance < 10 && !isLookingAtDevice)) {
+    const actName = person.act && person.act.clip;
+    const isLookingAtDevice =
+      actName == 'photo' || actName == 'sPhone' || actName == 'sText' || (person.walkClip == 'phone' && person.walkAmount > 0.5);
+    if (now < (person.lookAtPlayerUntil || 0) || (person.looksAtPlayer && distance < 10 && !isLookingAtDevice)) {
       headYaw = bearing;
-      headPitch = clamp(Math.atan2(1.62 * 0 + (player.y3 - 1.62 - (person.z || 0)), distance), -0.4, 0.4);
+      headPitch = clamp(Math.atan2(1.62 * 0 + (player.eyeHeight - 1.62 - (person.z || 0)), distance), -0.4, 0.4);
     } else if (isLookingAtDevice) {
       headYaw *= 0.15;
-    } else if ((person.ld && person.hl !== 1 && person.hg > 0.1) || (person.mate && person.hg < -0.1)) {
-      const companion = person.ld || person.mate;
+    } else if ((person.leader && person.looksAtPlayer !== 1 && person.glanceYaw > 0.1) || (person.mate && person.glanceYaw < -0.1)) {
+      const companion = person.leader || person.mate;
       headYaw = wrapAngle(Math.atan2(companion.x - person.x, companion.y - person.y) - (person.yaw || 0));
     }
     const ease = Math.min(1, dt * 6);
-    person.hy = lerp(person.hy || 0, -clamp(headYaw, -1.25, 1.25), ease);
-    person.hp = lerp(person.hp || 0, -headPitch, ease);
-    if (!(person.ld || person.sit || person.pal || !look) && (person.at = (person.at ?? 2 + random() * 9) - dt) < 0 && !person.act) {
+    person.headYaw = lerp(person.headYaw || 0, -clamp(headYaw, -1.25, 1.25), ease);
+    person.headPitch = lerp(person.headPitch || 0, -headPitch, ease);
+    if (
+      !(person.leader || person.sit || person.isStationary || !look) &&
+      (person.at = (person.at ?? 2 + random() * 9) - dt) < 0 &&
+      !person.act
+    ) {
       person.at = 5 + random() * 9;
-      if (person.or || person.er || person.wt > 0 || !person.v0) {
+      if (person.isOnRoad || person.isRoadAhead || person.waitTime > 0 || !person.walkSpeed) {
         return;
       }
-      const isTourist = look.ty == pedestrianTypeByName.tourist;
+      const isTourist = look.typeIndex == pedestrianTypeByName.tourist;
       const sight = photoSights.find((spot) => vectorLength(spot[0] - person.x, spot[1] - person.y) < spot[2]);
-      if (sight && !propWalks[look.wk] && random() < (isTourist ? 0.75 : 0.16)) {
+      if (sight && !propWalks[look.walkClip] && random() < (isTourist ? 0.75 : 0.16)) {
         person.act = {
-          c: random() < 0.7 ? 'photo' : 'up',
-          e: now + 4 + random() * 5,
+          clip: random() < 0.7 ? 'photo' : 'up',
+          endsAt: now + 4 + random() * 5,
           yaw: Math.atan2(sight[0] - person.x, sight[1] - person.y),
         };
         if (person.mate) {
           person.mate.act = {
-            c: random() < 0.5 ? 'point' : 'up',
-            e: person.act.e,
+            clip: random() < 0.5 ? 'point' : 'up',
+            endsAt: person.act.endsAt,
             yaw: person.act.yaw,
           };
         }
       } else if (!look.busy && random() < 0.05) {
         person.act = {
-          c: 'sPhone',
-          e: now + 5 + random() * 7,
+          clip: 'sPhone',
+          endsAt: now + 5 + random() * 7,
         };
       }
     }
   }
   function followLeader(follower, dt, isWalkable) {
-    const leader = follower.ld;
+    const leader = follower.leader;
     const sin = Math.sin(leader.yaw || 0);
     const cos = Math.cos(leader.yaw || 0);
-    let targetX = leader.x + cos * follower.off - sin * follower.bk;
-    let targetY = leader.y - sin * follower.off - cos * follower.bk;
+    let targetX = leader.x + cos * follower.off - sin * follower.backOffset;
+    let targetY = leader.y - sin * follower.off - cos * follower.backOffset;
     if (isWalkable(targetX, targetY)) {
       follower.tight = 0;
     } else {
@@ -928,15 +944,15 @@ export function createCrowd({
     follower.z = leader.z;
     const heading = follower.act && follower.act.yaw !== undefined ? follower.act.yaw : leader.yaw || 0;
     follower.yaw += wrapAngle(heading - follower.yaw) * Math.min(1, dt * 5);
-    follower.or = leader.or;
-    follower.v = leader.v;
-    const handHeld = follower.tight || follower.act || leader.act ? 0 : follower.hnd;
+    follower.isOnRoad = leader.isOnRoad;
+    follower.speed = leader.speed;
+    const handHeld = follower.tight || follower.act || leader.act ? 0 : follower.handSide;
     follower.hand = handHeld;
-    if (leader.hn_ === follower) {
+    if (leader.handCompanion === follower) {
       leader.hand = -handHeld;
     }
-    if (handHeld && leader.ph !== undefined && follower.am > 0.3) {
-      follower.ph = leader.ph;
+    if (handHeld && leader.gaitPhase !== undefined && follower.walkAmount > 0.3) {
+      follower.gaitPhase = leader.gaitPhase;
     }
   }
   function placeAtWaterEdge(person, dirX, dirY, isWater) {
@@ -956,13 +972,13 @@ export function createCrowd({
     person.x += dirX * advance;
     person.y += dirY * advance;
     person.yaw = heading + (random() - 0.5) * 0.5;
-    person.v = person.v0 = 0;
-    person.pv = 1;
-    person.pal = 1;
+    person.speed = person.walkSpeed = 0;
+    person.isSpeedScaled = 1;
+    person.isStationary = 1;
     if (isFisher) {
-      person.ty = pedestrianTypeByName.fisher;
+      person.typeIndex = pedestrianTypeByName.fisher;
     } else {
-      person.ty = pickAt(
+      person.typeIndex = pickAt(
         [
           pedestrianTypeByName.tourist,
           pedestrianTypeByName.student,
@@ -974,8 +990,8 @@ export function createCrowd({
       );
     }
     person.act = {
-      c: isFisher ? 'fish' : pickAt(['photo', 's', 'sPhone', 'up'], random()),
-      e: 1000000000,
+      clip: isFisher ? 'fish' : pickAt(['photo', 's', 'sPhone', 'up'], random()),
+      endsAt: 1000000000,
     };
     return 1;
   }
@@ -989,9 +1005,9 @@ export function createCrowd({
     for (const area of plazaAreas) {
       const cx = (area[0] + area[2]) / 2;
       const cy = (area[1] + area[3]) / 2;
-      const residents = area.L || (area.L = []);
+      const residents = area.residents || (area.residents = []);
       const areaRadius = vectorLength(area[2] - area[0], area[3] - area[1]) / 2;
-      if (vectorLength(player.x - cx, player.y - cy) > areaRadius + 110 || player.y3 > 90) {
+      if (vectorLength(player.x - cx, player.y - cy) > areaRadius + 110 || player.eyeHeight > 90) {
         residents.length = 0;
         continue;
       }
@@ -1035,15 +1051,15 @@ export function createCrowd({
           x: spot[0],
           y: spot[1],
           z: 0,
-          c: random(),
-          h: 0.92 + random() * 0.14,
-          v: 0,
+          seed: random(),
+          heightScale: 0.92 + random() * 0.14,
+          speed: 0,
           yaw: random() * 6.28,
           r: 0,
         };
-        walker.v0 = 0.8 + random() * 0.5;
+        walker.walkSpeed = 0.8 + random() * 0.5;
         if (random() < 0.3) {
-          walker.ty = pedestrianTypeByName.tourist;
+          walker.typeIndex = pedestrianTypeByName.tourist;
         }
         residents.push(walker, ...makeCompanions(walker));
       }
@@ -1051,13 +1067,13 @@ export function createCrowd({
         residents.warm = 1;
       }
       if (residents.length > wanted + 4) {
-        residents[0].dead_ = 1;
+        residents[0].isRemoved = 1;
         residents.shift();
       }
       for (let i = residents.length - 1; i >= 0; i--) {
         const walker = residents[i];
-        if (walker.ld) {
-          if (walker.ld.dead_) {
+        if (walker.leader) {
+          if (walker.leader.isRemoved) {
             residents.splice(i, 1);
           } else {
             followLeader(walker, dt, isWalkable);
@@ -1072,23 +1088,23 @@ export function createCrowd({
         if (dodge) {
           dodge(walker, 0, dt);
         }
-        if (!walker.tx || vectorLength(walker.tx - walker.x, walker.ty_ - walker.y) < 1.5 || walker.no > 1.2) {
+        if (!walker.targetX || vectorLength(walker.targetX - walker.x, walker.targetY - walker.y) < 1.5 || walker.no > 1.2) {
           const spot = pickSpot();
           if (spot) {
-            walker.tx = spot[0];
-            walker.ty_ = spot[1];
+            walker.targetX = spot[0];
+            walker.targetY = spot[1];
             walker.no = 0;
             if (random() < 0.35 && !walker.act) {
               walker.act = {
-                c: random() < 0.5 ? 'photo' : 'up',
-                e: getTime() + 3 + random() * 6,
+                clip: random() < 0.5 ? 'photo' : 'up',
+                endsAt: getTime() + 3 + random() * 6,
                 yaw: Math.atan2(cx - walker.x, cy - walker.y),
               };
             }
           }
           continue;
         }
-        let heading = Math.atan2(walker.tx - walker.x, walker.ty_ - walker.y);
+        let heading = Math.atan2(walker.targetX - walker.x, walker.targetY - walker.y);
         if (walker.act) {
           if (walker.act.yaw !== undefined) {
             walker.yaw += wrapAngle(walker.act.yaw - walker.yaw) * Math.min(1, dt * 4);
@@ -1097,12 +1113,12 @@ export function createCrowd({
           const dx = walker.x - player.x;
           const dy = walker.y - player.y;
           const distance = vectorLength(dx, dy);
-          if (distance < 2.2 && distance > 0.01 && player.y3 < 6) {
+          if (distance < 2.2 && distance > 0.01 && player.eyeHeight < 6) {
             heading += 0.9 * Math.sign(Math.sin(Math.atan2(dx, dy) - heading) || 1);
           }
           walker.yaw += wrapAngle(heading - walker.yaw) * Math.min(1, dt * 2.5);
-          const nextX = walker.x + Math.sin(walker.yaw) * walker.v0 * dt;
-          const nextY = walker.y + Math.cos(walker.yaw) * walker.v0 * dt;
+          const nextX = walker.x + Math.sin(walker.yaw) * walker.walkSpeed * dt;
+          const nextY = walker.y + Math.cos(walker.yaw) * walker.walkSpeed * dt;
           if (isWalkable(nextX, nextY)) {
             walker.x = nextX;
             walker.y = nextY;
@@ -1112,9 +1128,9 @@ export function createCrowd({
             walker.yaw += dt * 1.6;
           }
         }
-        if (walker.jx && isWalkable(walker.x + walker.kx, walker.y + walker.ky)) {
-          walker.x += walker.kx;
-          walker.y += walker.ky;
+        if (walker.shoveX && isWalkable(walker.x + walker.shoveStepX, walker.y + walker.shoveStepY)) {
+          walker.x += walker.shoveStepX;
+          walker.y += walker.shoveStepY;
         }
       }
       visible.push(...residents);
@@ -1132,9 +1148,9 @@ export function createCrowd({
     const isCouple = roll < 0.21;
     const count = isWithChild || isCouple || roll < 0.31 ? 1 : 2;
     if (isWithChild) {
-      leader.fem = leader.kd = 1;
+      leader.isFemale = leader.isWithChild = 1;
     } else if (isCouple) {
-      leader.fem = sex;
+      leader.isFemale = sex;
     } else {
       leader.pal2 = 1;
     }
@@ -1142,29 +1158,29 @@ export function createCrowd({
       const side = i ? -1 : random() < 0.5 ? 1 : -1;
       const companion = {
         r: leader.r,
-        i: leader.i,
-        s: leader.s,
-        sd: leader.sd,
-        o: leader.o,
+        segmentIndex: leader.segmentIndex,
+        segmentDistance: leader.segmentDistance,
+        side: leader.side,
+        lateralOffset: leader.lateralOffset,
         dir: leader.dir,
-        ld: leader,
+        leader,
         off: side * (isWithChild ? 0.44 : isCouple ? 0.58 : 0.74),
-        bk: isCouple || isWithChild ? 0 : 0.12 + random() * 0.35,
-        c: random(),
-        h: isWithChild ? 0.6 + random() * 0.14 : leader.h,
-        v: leader.v,
-        v0: leader.v0,
-        hnd: (isCouple && random() < 0.75) || isWithChild ? (side > 0 ? 1 : -1) : 0,
+        backOffset: isCouple || isWithChild ? 0 : 0.12 + random() * 0.35,
+        seed: random(),
+        heightScale: isWithChild ? 0.6 + random() * 0.14 : leader.heightScale,
+        speed: leader.speed,
+        walkSpeed: leader.walkSpeed,
+        handSide: (isCouple && random() < 0.75) || isWithChild ? (side > 0 ? 1 : -1) : 0,
         yaw: null,
       };
       if (isCouple) {
-        companion.fem = 1 - sex;
+        companion.isFemale = 1 - sex;
       }
       if (isWithChild) {
         companion.kid = 1;
       }
-      if (companion.hnd) {
-        leader.hn_ = companion;
+      if (companion.handSide) {
+        leader.handCompanion = companion;
       }
       if (!i) {
         leader.mate = companion;
@@ -1181,7 +1197,7 @@ export function createCrowd({
     }
   }
   return Object.assign(crowd, {
-    ex: [],
+    extraPeople: [],
     draw: drawCrowd,
     warm() {
       if (warmStep < 3) {
@@ -1196,24 +1212,24 @@ export function createCrowd({
       warmStep++;
     },
     glide,
-    gl_: () => ({
-      L: movers,
-      n: moverCount,
+    getMovers: () => ({
+      movers,
+      count: moverCount,
     }),
     off: hideAll,
-    pre: trackPlayer,
+    prepare: trackPlayer,
     live: updatePerson,
     follow: followLeader,
     mates: makeCompanions,
     plaza: populatePlazas,
     shore: placeAtWaterEdge,
     who: describePerson,
-    st: stats,
-    TN: pedestrianTypeByName,
-    TY: pedestrianTypes,
-    CL: crowdClips,
+    stats,
+    typeIndexByName: pedestrianTypeByName,
+    pedestrianTypes,
+    crowdClips,
     far: getLodMesh,
     near: getTypeMesh,
-    ms: typeMeshes,
+    typeMeshes,
   });
 }

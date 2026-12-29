@@ -11,10 +11,10 @@ export function addCrosswalks({ tile, originX, originY, roads, decals }) {
     let nearest = 3;
     let crossing = null;
     for (const road of roads) {
-      if (road.c > 4) {
+      if (road.roadClass > 4) {
         continue;
       }
-      const path = road.p;
+      const path = road.points;
       for (let i = 0; i < path.length - 2; i += 2) {
         const dx = path[i + 2] - path[i];
         const dy = path[i + 3] - path[i + 1];
@@ -32,7 +32,7 @@ export function addCrosswalks({ tile, originX, originY, roads, decals }) {
             dy / segmentLength,
             road.w / 2 - 0.2,
             road.z ? road.z[i / 2] * (1 - t) + road.z[i / 2 + 1] * t : 0,
-            road.br,
+            road.isBridge,
           ];
         }
       }
@@ -40,7 +40,7 @@ export function addCrosswalks({ tile, originX, originY, roads, decals }) {
     if (crossing) {
       const [x, y, dirX, dirY, halfWidth, z, isBridge] = crossing;
       const vertexAt = (along, across) =>
-        decals.v(
+        decals.addVertex(
           x + dirX * along - dirY * across - originX,
           z + (z > 0.2 ? 0.15 : isBridge ? 0.1 : 0.05),
           -(y + dirY * along + dirX * across - originY),

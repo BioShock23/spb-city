@@ -6,10 +6,14 @@ import { smoothStepPose } from '../../people/pose-math.js';
 import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const manLocalToScene = (man, point) => {
-  const headingRad = man.a * man.k * DEGREE;
+  const headingRad = man.a * man.yawSign * DEGREE;
   const c = Math.cos(headingRad);
   const s = Math.sin(headingRad);
-  return [man.x + man.h * (point[0] * c - point[2] * s), man.y + man.h * point[1], man.z + man.h * (point[0] * s + point[2] * c)];
+  return [
+    man.x + man.heightScale * (point[0] * c - point[2] * s),
+    man.y + man.heightScale * point[1],
+    man.z + man.heightScale * (point[0] * s + point[2] * c),
+  ];
 };
 
 export const lerpPoint = (from, to, t) => from.map((component, i) => lerp(component, to[i], t));
@@ -21,18 +25,18 @@ export const aimBone = (bone, from, to) => {
     y: from[1],
     z: from[2],
     a: -Math.atan2(direction[0], direction[2]) / DEGREE,
-    rx: Math.acos(clampUnit(direction[1], -1, 1)) / DEGREE,
+    pitch: Math.acos(clampUnit(direction[1], -1, 1)) / DEGREE,
   });
 };
 
 export const sixScene = {
   id: 'six',
-  t: 'Один копает, шестеро смотрят',
+  title: 'Один копает, шестеро смотрят',
   words: ['стройка', 'каски', 'копает', 'рабочие', 'яма', 'лиговка', 'ремонт'],
   x: 2407,
   y: -1887,
   yaw: 197,
-  cam: [0, 8.6, 0, -1, 1],
+  cameraView: [0, 8.6, 0, -1, 1],
   size: 20,
   clear: 8,
   note: 'Копает один, шестеро смотрят. Уйти нельзя: вдруг выкопает без них.',
@@ -40,7 +44,7 @@ export const sixScene = {
     const soilDark = linearColor('#5a4030');
     const soilLight = linearColor('#6e5240');
     stage.mesh({}, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0.012,
         0.7,
@@ -105,8 +109,8 @@ export const sixScene = {
         `\u041A\u041E\u041F\u0410\u0415\u0422: 1
 \u0421\u041C\u041E\u0422\u0420\u042F\u0422: ` + watcherCount,
         {
-          bg: '#0f5c9c',
-          fg: '#ffffff',
+          background: '#0f5c9c',
+          textColor: '#ffffff',
           edge: '#ffffff',
         },
       );
@@ -137,8 +141,8 @@ export const sixScene = {
       stripe: '#f4f4e8',
       pants: '#2b3038',
       glove: '#d8c9a0',
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       solid: false,
     });
     addHardHat(stage, digger, '#f2b705');
@@ -148,7 +152,7 @@ export const sixScene = {
         bone: shovelBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.7,
           0,
@@ -186,7 +190,7 @@ export const sixScene = {
         stripe: '#f4f4e8',
         pants: '#2b3038',
         fat: [0.6, 0.1, 0.4, 0.9, 0.2, 0.5][i],
-        h: 1.68 + 0.05 * ((i * 3) % 4),
+        height: 1.68 + 0.05 * ((i * 3) % 4),
         beard: i % 3 == 1,
       });
       addHardHat(stage, watcher, ['#f4f4f0', '#f2b705', '#f2b705', '#f4f4f0', '#e8502a', '#2f6fc0'][i]);
@@ -231,23 +235,23 @@ export const sixScene = {
           isDigging
             ? {
                 ...twoHandShaftGrip(rightPoint, leftPoint),
-                tor: [lerp(16, 46, stab) - 10 * toss, 0, 0],
+                torso: [lerp(16, 46, stab) - 10 * toss, 0, 0],
                 head: [6, 0, 0],
-                lL: [10, 6],
-                lR: [-8, 6],
-                kL: 10,
-                kR: 8,
+                leftLeg: [10, 6],
+                rightLeg: [-8, 6],
+                leftKnee: 10,
+                rightKnee: 8,
               }
             : {
                 ...composePose(
                   {
                     ...namedPoses.relax,
                     head: [-20, clock > 12 ? -10 : 0, 0],
-                    tor: [-6, 0, 0],
+                    torso: [-6, 0, 0],
                   },
-                  clock < 12 ? handPoses.SAL : handPoses.HIP,
+                  clock < 12 ? handPoses.saluteHand : handPoses.handOnHip,
                 ),
-                iL: handPoses.hold(digger, 1, [0.7, 0.62, 1], [0.14, 1, 0], [0.25, 0, 1], [0.6, -0.8, -0.6]),
+                leftGrip: handPoses.hold(digger, 1, [0.7, 0.62, 1], [0.14, 1, 0], [0.25, 0, 1], [0.6, -0.8, -0.6]),
               },
         );
         digger.y = -0.72;
@@ -265,8 +269,8 @@ export const sixScene = {
             x: 0.75,
             y: 1.02,
             z: 1,
-            rx: 0,
-            rz: -8,
+            pitch: 0,
+            roll: -8,
           });
         }
         const clodT = clampUnit((digPhase - 0.6) / 0.4);
@@ -279,7 +283,7 @@ export const sixScene = {
                 x: clodX,
                 y: clodY,
                 z: 0.9,
-                rz: clodT * 300,
+                roll: clodT * 300,
               }
             : HIDDEN_PLACE,
         );
@@ -300,24 +304,24 @@ export const sixScene = {
             blendPoses(
               {
                 ...stance,
-                tor: [10 + (isDigging ? 0 : 8), clampUnit(lookYaw, -24, 24), 0],
+                torso: [10 + (isDigging ? 0 : 8), clampUnit(lookYaw, -24, 24), 0],
                 head: [24 - (20 * lookY) / 2, clampUnit(lookYaw, -55, 55) * 0.8, 0],
               },
               isAdvising
                 ? composePose(
                     {
-                      tor: [10, 0, 0],
+                      torso: [10, 0, 0],
                     },
                     {
-                      ...handPoses.SHOW,
-                      g: [-0.26, 1.18, 0.52],
-                      f: [-0.2, -0.25, 1],
+                      ...handPoses.showHand,
+                      handPoint: [-0.26, 1.18, 0.52],
+                      fingerDirection: [-0.2, -0.25, 1],
                     },
                   )
                 : {
                     ...namedPoses.relax,
                     head: [-24, 0, 0],
-                    tor: [-3, 0, 0],
+                    torso: [-3, 0, 0],
                   },
               Math.max(isAdvising, turnToForeman),
             ),
@@ -332,7 +336,7 @@ export const sixScene = {
             : {
                 ...namedPoses.belt,
                 head: [18, clampUnit((lookX - foremanX) * 12 + 48, -40, 40), 0],
-                tor: [8, 0, 0],
+                torso: [8, 0, 0],
               },
         );
         const isForemanWatching = clock > 19.4 && clock < 25.4;
@@ -342,7 +346,7 @@ export const sixScene = {
           y: 0.95,
           z: 0.3,
           a: -16,
-          s: signPop,
+          scale: signPop,
         };
         signSix.set(isForemanWatching ? HIDDEN_PLACE : signPlacement);
         signSeven.set(isForemanWatching ? signPlacement : HIDDEN_PLACE);

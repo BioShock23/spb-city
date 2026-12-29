@@ -55,9 +55,9 @@ export function startRenderFrame() {
   gpuProfiler =
     !isMobile || inlineGrade
       ? createGpuProfiler({
-          R: renderer,
+          renderer,
           desk: !isMobile,
-          lv: () => requestedQuality,
+          getLevel: () => requestedQuality,
           send: (report) =>
             reportStage(
               'gpu',
@@ -81,13 +81,13 @@ export function renderFrame(dt) {
   if (placementState.playerMode == 'sub') {
     return renderMetro();
   }
-  if (gpuProfiler && gpuProfiler.k == 'x') {
+  if (gpuProfiler && gpuProfiler.activePhase == 'x') {
     gpuProfiler.a('x');
   }
   renderFrameState.framesSinceReset++;
   waterProbe.step();
   stepSea();
-  const cameraHeight = placementState.playerMode == 'plane' ? rideState.camera.y : player.ry;
+  const cameraHeight = placementState.playerMode == 'plane' ? rideState.camera.y : player.cameraHeight;
   camera.near = reflectionCamera.near = clamp((cameraHeight - 6) * 0.04, 0.12, nearestLimit());
   camera.far = reflectionCamera.far = cameraHeight > 60 ? 42000 : 14000;
   stepFov(dt);
@@ -115,11 +115,11 @@ export function renderFrame(dt) {
   }
   ambientMap.step(renderFrameState.framesSinceReset, player.x, player.y, tiles.size * 1000 + detailTiles.size);
   stepReflection(pose);
-  postPipeline.jit(camera);
+  postPipeline.jitterCamera(camera);
   sharedUniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   sharedUniforms.uIVP.value.copy(sharedUniforms.uVP.value).invert();
   if (placementState.playerMode == 'car') {
-    playerCar.vp();
+    playerCar.updateViewProjection();
   }
   weather.show(true);
   if (renderFrameState.waterSpray) {

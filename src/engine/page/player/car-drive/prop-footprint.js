@@ -41,7 +41,7 @@ export function createPropFootprints(game) {
     if (footprint !== undefined) {
       return footprint;
     }
-    const prop = game.P[propKind];
+    const prop = game.propGeometries[propKind];
     const positionAttribute = prop && (prop.attributes || prop.geometry.attributes).position;
     footprint = positionAttribute ? measureFootprint(positionAttribute.array, (prop.index || prop.geometry.index).array) : null;
     footprintCache.set(propKind, footprint);

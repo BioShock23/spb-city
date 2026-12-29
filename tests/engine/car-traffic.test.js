@@ -3,8 +3,8 @@ import { test } from 'node:test';
 
 import { createCarTraffic, nodeKey } from '../../src/engine/page/traffic/cars.js';
 
-const mainRoad = (index, ...points) => ({ i: index, p: points, w: 14, c: 1, ow: 0, L: 4, nm: 0 });
-const sideRoad = (index, ...points) => ({ i: index, p: points, w: 7, c: 3, ow: 0, L: 2, nm: 0 });
+const mainRoad = (index, ...points) => ({ index, points, w: 14, roadClass: 1, isOneWay: 0, laneCount: 4, nm: 0 });
+const sideRoad = (index, ...points) => ({ index, points, w: 7, roadClass: 3, isOneWay: 0, laneCount: 2, nm: 0 });
 
 /** Перекрёсток главной улицы с запада на восток и переулка с юга на север, новые машины сами не появляются. */
 const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = [] } = {}) => {
@@ -12,37 +12,37 @@ const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = 
   const side = sideRoad(1, 0, -300, 0, 0, 0, 300);
   const roadsByNode = new Map();
   for (const road of [main, side])
-    for (let point = 0; point < road.p.length / 2; point++) {
-      const key = nodeKey(road.p[point * 2], road.p[point * 2 + 1]);
+    for (let point = 0; point < road.points.length / 2; point++) {
+      const key = nodeKey(road.points[point * 2], road.points[point * 2 + 1]);
       roadsByNode.set(key, [...(roadsByNode.get(key) ?? []), [road, point]]);
     }
   if (signals.phase !== undefined) signals.at.set(main, [[1, 0, 1, 12, 12, signals.phase]]);
   const cars = [];
   let time = 0;
   const traffic = createCarTraffic({
-    C: { N: [], R: [main, side], names: [], tram: [] },
-    SG: signals,
+    city: { streetNodes: [], R: [main, side], names: [], tram: [] },
+    trafficSignals: signals,
     nodeIx: roadsByNode,
     cars,
-    men: [],
+    people: [],
     still: parkedCars,
-    pl: { x: 0, y: 0, y3: 100, yaw: 0, g: 0 },
-    TR: () => [],
-    TC: () => null,
-    cur: () => ({ night: 0 }),
+    player: { x: 0, y: 0, eyeHeight: 100, yaw: 0, g: 0 },
+    trams: () => [],
+    tramPassengers: () => null,
+    getConditions: () => ({ night: 0 }),
     time: () => time,
     walk: () => false,
     shut: () => false,
-    k: () => 1,
+    densityFactor: () => 1,
     roads: () => [],
     kind: () => 0,
   });
   const laneFrom = (road, laneIndex = 0) => traffic.lane(traffic.arcOf(traffic.edges(road)[0], 1), laneIndex);
   const addCar = (road, s, speed) => {
-    const car = traffic.add(laneFrom(road), s, { c: 0.5 });
+    const car = traffic.add(laneFrom(road), s, { colorSeed: 0.5 });
     // Прямо через перекрёсток, чтобы маршрут не зависел от случая.
     car.next = (lane) => (lane.a.to.x === 0 && lane.a.to.y === 0 ? [traffic.arcOf(traffic.edges(road)[1], 1), 0] : null);
-    car.v = speed;
+    car.speed = speed;
     cars.push(car);
     return car;
   };
@@ -66,7 +66,7 @@ test('BuildLane_BeforeCrossing_LeavesRoomForTurn', () => {
 
   // Assert
   assert.deepEqual(
-    [mainLane, sideLane].map((lane) => rounded(lane.len, ...lane.q.slice(-4))),
+    [mainLane, sideLane].map((lane) => rounded(lane.len, ...lane.packedPoints.slice(-4))),
     [
       [291.3, -7.7, -5.2, 0, 291.3],
       [287.8, 1.9, -11.2, 0, 287.8],
@@ -80,12 +80,12 @@ test('ConnectLanes_RightTurn_SlowsCarDown', () => {
   const rightTurn = traffic.lane(traffic.arcOf(traffic.edges(side)[0], -1), 0);
 
   // Act
-  const connector = traffic.con(laneFrom(main), rightTurn);
+  const connector = traffic.connectLanes(laneFrom(main), rightTurn);
 
   // Assert
-  assert.deepEqual(rounded(connector.len, connector.turn, connector.R), [10.628, -1.571, 5.298]);
+  assert.deepEqual(rounded(connector.len, connector.turn, connector.turnRadius), [10.628, -1.571, 5.298]);
   assert.deepEqual(
-    connector.lim.map((limit) => rounded(...limit)),
+    connector.speedLimits.map((limit) => rounded(...limit)),
     [
       [7.406, 3.491],
       [6.775, 3.509],
@@ -105,12 +105,12 @@ test('Step_RedLight_CrawlsToLineUntilGreen', () => {
 
   // Act
   run(16);
-  const waiting = rounded(car.x, car.v);
+  const waiting = rounded(car.x, car.speed);
   run(5);
 
   // Assert
   assert.deepEqual(waiting, [-17.135, 3.453]);
-  assert.deepEqual(rounded(car.x, car.v), [17.597, 11.164]);
+  assert.deepEqual(rounded(car.x, car.speed), [17.597, 11.164]);
 });
 
 test('Step_TwoCarsAtCrossing_SideRoadYieldsToMain', () => {
@@ -123,8 +123,8 @@ test('Step_TwoCarsAtCrossing_SideRoadYieldsToMain', () => {
   run(3);
 
   // Assert
-  assert.deepEqual([sideCar.why, sideCar.bq === mainCar], ['busy', true]);
-  assert.deepEqual(rounded(mainCar.x, mainCar.v, sideCar.y, sideCar.v), [-24.708, 12.457, -17.069, 4.016]);
+  assert.deepEqual([sideCar.waitReason, sideCar.yieldsTo === mainCar], ['busy', true]);
+  assert.deepEqual(rounded(mainCar.x, mainCar.speed, sideCar.y, sideCar.speed), [-24.708, 12.457, -17.069, 4.016]);
 });
 
 test('Step_ParkedCarInLane_GoesAroundAndReturns', () => {
@@ -136,10 +136,10 @@ test('Step_ParkedCarInLane_GoesAroundAndReturns', () => {
 
   // Act
   run(2.5);
-  const aside = rounded(car.x, car.sh);
+  const aside = rounded(car.x, car.sideShift);
   run(5);
 
   // Assert
   assert.deepEqual(aside, [-174.638, -1.7]);
-  assert.deepEqual(rounded(car.x, car.sh), [-112.007, 0]);
+  assert.deepEqual(rounded(car.x, car.sideShift), [-112.007, 0]);
 });

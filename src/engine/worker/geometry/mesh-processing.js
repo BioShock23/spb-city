@@ -4,10 +4,10 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
   const occlusion = new Uint8Array(vertexCount * 4);
   const voxelSize = 0.75;
   const tableSize = 1 << tableBits;
-  const keys = (cache.H ||= new Int32Array(tableSize)).fill(-1);
-  const highX = (cache.X ||= new Int16Array(tableSize));
-  const exactY = (cache.Y ||= new Int16Array(tableSize));
-  const highZ = (cache.Z ||= new Int16Array(tableSize));
+  const keys = (cache.voxelKeys ||= new Int32Array(tableSize)).fill(-1);
+  const highX = (cache.voxelHighX ||= new Int16Array(tableSize));
+  const exactY = (cache.voxelY ||= new Int16Array(tableSize));
+  const highZ = (cache.voxelHighZ ||= new Int16Array(tableSize));
   const hashVoxel = (x, y, z) => {
     const hash = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) >>> 0;
     return (hash ^ (hash >>> 13)) & (tableSize - 1);
@@ -123,8 +123,8 @@ export function bakeAmbientOcclusion(positions, normals, indices, tableBits = 22
   const distances = [1.1, 1.8, 2.7, 4, 6];
   const strengths = [1, 0.85, 0.65, 0.45, 0.25];
   const cacheSize = 1 << (tableBits - 1);
-  const cacheKeys = (cache.K ||= new Int32Array(cacheSize)).fill(-1);
-  const cacheValues = (cache.V ||= new Uint8Array(cacheSize));
+  const cacheKeys = (cache.occlusionKeys ||= new Int32Array(cacheSize)).fill(-1);
+  const cacheValues = (cache.occlusionValues ||= new Uint8Array(cacheSize));
   const cacheStep = 0.4;
   for (let vertex = 0; vertex < vertexCount; vertex++) {
     const offset = vertex * 4;
@@ -299,13 +299,13 @@ const readyPromise = new Promise((resolve) => (resolveSimplifierReady = resolve)
 
 /** раскладывает треугольники по клеткам с габаритами */
 export function splitByCells(mesh) {
-  const triangleCount = mesh.i.length / 3;
+  const triangleCount = mesh.indices.length / 3;
   const cellSlots = new Map();
   const counts = [];
-  const positions = mesh.p;
+  const positions = mesh.positions;
   const triangleCell = new Int32Array(triangleCount);
   for (let triangle = 0; triangle < triangleCount; triangle++) {
-    const vertex = mesh.i[triangle * 3] * 4;
+    const vertex = mesh.indices[triangle * 3] * 4;
     const cellX = Math.floor(positions[vertex] / 180);
     const cellZ = Math.floor(positions[vertex + 2] / 180);
     const key = cellX * 4096 + cellZ;
@@ -327,9 +327,9 @@ export function splitByCells(mesh) {
   const cursors = ranges.map((range) => range[0]);
   for (let triangle = 0; triangle < triangleCount; triangle++) {
     const slot = triangleCell[triangle];
-    indices[cursors[slot]++] = mesh.i[triangle * 3];
-    indices[cursors[slot]++] = mesh.i[triangle * 3 + 1];
-    indices[cursors[slot]++] = mesh.i[triangle * 3 + 2];
+    indices[cursors[slot]++] = mesh.indices[triangle * 3];
+    indices[cursors[slot]++] = mesh.indices[triangle * 3 + 1];
+    indices[cursors[slot]++] = mesh.indices[triangle * 3 + 2];
   }
   const bounds = ranges.map(([start, count]) => {
     let minX = 1000000000;
@@ -353,7 +353,7 @@ export function splitByCells(mesh) {
     return [minX, maxX, minY, maxY, minZ, maxZ];
   });
   return {
-    I: indices,
+    indices,
     cells: ranges,
     b: bounds,
   };

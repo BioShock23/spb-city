@@ -26,12 +26,12 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 
 export const kinoScene = {
   id: 'kino',
-  t: 'Кино ждёт солнца с сентября',
+  title: 'Кино ждёт солнца с сентября',
   words: ['ленфильм', 'кино', 'съёмки', 'режиссёр', 'солнце', 'киностудия', 'актриса'],
   x: 1.5,
   y: 2108,
   yaw: 182,
-  cam: [0, 9.2, 0, -1, 3],
+  cameraView: [0, 9.2, 0, -1, 3],
   clear: 8,
   note: 'Двор киностудии на Каменноостровском. По сценарию — жаркий полдень. Снимаем с сентября.',
   build(scene) {
@@ -61,13 +61,13 @@ export const kinoScene = {
       x: 1.7,
       z: -1.1,
       a: -20,
-      f: 1,
+      isFemale: 1,
       long: 1,
       hair: '#d8a83a',
       top: '#f4f4f2',
       skirt: 1,
       sleeve: 0,
-      h: 1.72,
+      height: 1.72,
     });
     const actor = scene.man({
       x: 2.9,
@@ -83,7 +83,7 @@ export const kinoScene = {
       z: 0.9,
       a: -70,
       top: '#e0307a',
-      f: 1,
+      isFemale: 1,
       pants: '#22242a',
       hair: '#1c1412',
     });
@@ -132,7 +132,7 @@ export const kinoScene = {
       },
     );
     const megaphone = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -224,7 +224,7 @@ export const kinoScene = {
       },
       6.2,
       3.1,
-      scene.tex(512, 256, (ctx, width, height) => {
+      scene.paintTexture(512, 256, (ctx, width, height) => {
         ctx.scale(width / 900, height / 450);
         width = 900;
         height = 450;
@@ -317,8 +317,8 @@ export const kinoScene = {
       0.5,
       'ЖДЁМ СОЛНЦЕ',
       {
-        bg: '#17181a',
-        fg: '#f2c21a',
+        background: '#17181a',
+        textColor: '#f2c21a',
       },
     );
     const dayBoards = ['ДЕНЬ 94', 'ДЕНЬ 95'].map((dayText) => {
@@ -332,8 +332,8 @@ export const kinoScene = {
         0.8,
         dayText,
         {
-          bg: '#f4f2ea',
-          fg: '#c8241c',
+          background: '#f4f2ea',
+          textColor: '#c8241c',
         },
       );
       return bone;
@@ -369,7 +369,7 @@ export const kinoScene = {
     const blackUmbrella = addSceneProp(scene, (painter) => addOpenUmbrella(painter, '#17181a'));
     const pinkUmbrella = addSceneProp(scene, (painter) => addOpenUmbrella(painter, '#e0307a', '#f4f4f2'));
     const rainDrops = addPropSet(scene, 60, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -424,8 +424,8 @@ export const kinoScene = {
                 x: 1.1,
                 y: 5.2,
                 z: -3.2,
-                s: 0.35 + 0.75 * sunniness,
-                rz: time * 22,
+                scale: 0.35 + 0.75 * sunniness,
+                roll: time * 22,
               }
             : HIDDEN_PLACE,
         );
@@ -446,7 +446,7 @@ export const kinoScene = {
                 y: 1.14,
                 z: -1.55,
                 a: -18,
-                s: 1 + 0.25 * rampUpDown(time, 19, 19.2, 19.3, 19.6),
+                scale: 1 + 0.25 * rampUpDown(time, 19, 19.2, 19.3, 19.6),
               }
             : HIDDEN_PLACE,
         );
@@ -458,20 +458,22 @@ export const kinoScene = {
               ...(time < 6.6
                 ? {
                     head: [20 + 8 * Math.sin(time * 1.2), 0, 10],
-                    tor: [14, 0, 0],
+                    torso: [14, 0, 0],
                   }
                 : {}),
-              iR: {
-                ...handPoses.CHIN,
-                g: [-0.01, 1.56, 0.15],
+              rightGrip: {
+                ...handPoses.handOnChin,
+                handPoint: [-0.01, 1.56, 0.15],
               },
             },
             {
               ...namedPoses.stand,
-              iR: isShooting ? rightGripAt(-0.03, 1.55, 0.24) : handPoses.HEAD,
-              iL: isShooting ? handPoses.mv(handPoses.L(handPoses.WAVE), 0.06 * Math.sin(time * 9), 0, 0) : handPoses.L(handPoses.HEAD),
-              lL: [14, 5],
-              lR: [-10, 5],
+              rightGrip: isShooting ? rightGripAt(-0.03, 1.55, 0.24) : handPoses.handOnHead,
+              leftGrip: isShooting
+                ? handPoses.shiftGrip(handPoses.toLeftHand(handPoses.waveHand), 0.06 * Math.sin(time * 9), 0, 0)
+                : handPoses.toLeftHand(handPoses.handOnHead),
+              leftLeg: [14, 5],
+              rightLeg: [-10, 5],
               head: [isShooting ? -10 : 20, 0, 0],
             },
             standUp,
@@ -482,7 +484,7 @@ export const kinoScene = {
             ? {
                 ...manLocalToWorld(director, 0, 1.585, 0.13),
                 a: -director.a,
-                rx: 84,
+                pitch: 84,
               }
             : {
                 x: -2.1,
@@ -494,21 +496,21 @@ export const kinoScene = {
           isShooting
             ? {
                 ...namedPoses.relax,
-                kL: 14,
-                kR: 14,
-                lL: [14, 5],
-                lR: [4, 5],
-                tor: [12, 0, 0],
+                leftKnee: 14,
+                rightKnee: 14,
+                leftLeg: [14, 5],
+                rightLeg: [4, 5],
+                torso: [12, 0, 0],
                 head: [6, 0, 0],
                 ...((cameraGrip) => ({
-                  iR: cameraGrip,
-                  iL: handPoses.L(cameraGrip),
+                  rightGrip: cameraGrip,
+                  leftGrip: handPoses.toLeftHand(cameraGrip),
                 }))({
                   root: 1,
-                  g: [-0.14, 1.36, 0.46],
-                  f: [0.05, 0.1, 1],
-                  n: [1, 0, 0],
-                  e: [-0.7, -1, -0.3],
+                  handPoint: [-0.14, 1.36, 0.46],
+                  fingerDirection: [0.05, 0.1, 1],
+                  palmNormal: [1, 0, 0],
+                  elbowDirection: [-0.7, -1, -0.3],
                 }),
               }
             : {
@@ -521,42 +523,42 @@ export const kinoScene = {
           y: 1.18,
           z: 1.2,
           a: -(150 + 8 * Math.sin(time * 0.9) * (isShooting ? 1 : 0)),
-          rx: 0,
+          pitch: 0,
         });
         const shiver = 0.8 * Math.sin(time * 38);
         actress.at(1.2 + (isShooting ? 0 : shiver * 0.01), -1, isShooting ? 60 : -10).pose(
           isShooting
             ? {
                 ...namedPoses.relax,
-                aL: [130 + 40 * Math.sin(time * 5), 20, 0],
-                aR: [130 + 40 * Math.sin(time * 5), 20, 0],
-                lL: [14 * Math.sin(time * 5), 6],
+                leftArm: [130 + 40 * Math.sin(time * 5), 20, 0],
+                rightArm: [130 + 40 * Math.sin(time * 5), 20, 0],
+                leftLeg: [14 * Math.sin(time * 5), 6],
                 head: [-10, 0, 0],
-                tor: [-6, 0, 0],
+                torso: [-6, 0, 0],
               }
             : {
-                ...composePose('crossed', handPoses.UMB),
-                tor: [12, shiver * 2, 0],
+                ...composePose('crossed', handPoses.umbrellaGrip),
+                torso: [12, shiver * 2, 0],
                 head: [10, 0, shiver * 2],
-                kL: 12,
-                kR: 12,
+                leftKnee: 12,
+                rightKnee: 12,
               },
         );
         actor.at(3.5, -1, isShooting ? -60 : -20).pose(
           isShooting
             ? {
                 ...namedPoses.relax,
-                aL: [130 - 40 * Math.sin(time * 5), 20, 0],
-                aR: [130 - 40 * Math.sin(time * 5), 20, 0],
-                lR: [14 * Math.sin(time * 5), 6],
+                leftArm: [130 - 40 * Math.sin(time * 5), 20, 0],
+                rightArm: [130 - 40 * Math.sin(time * 5), 20, 0],
+                rightLeg: [14 * Math.sin(time * 5), 6],
                 head: [-10, 0, 0],
               }
             : {
-                ...composePose('crossed', handPoses.UMB),
-                tor: [14, -shiver * 2, 0],
+                ...composePose('crossed', handPoses.umbrellaGrip),
+                torso: [14, -shiver * 2, 0],
                 head: [10, 0, -shiver * 2],
-                kL: 12,
-                kR: 12,
+                leftKnee: 12,
+                rightKnee: 12,
               },
         );
         {
@@ -569,7 +571,7 @@ export const kinoScene = {
                   x: lerp(1.6, 3.1, t),
                   y: 2 + 4 * 0.8 * juggle * (1 - juggle),
                   z: -0.8,
-                  rz: time * 200,
+                  roll: time * 200,
                 }
               : {
                   x: 2.35,
@@ -591,14 +593,14 @@ export const kinoScene = {
                     x: hand.x + (i ? 1 : -1) * age * 1.6,
                     y: hand.y + age * 3 - 4.9 * age * age * 0.5,
                     z: hand.z - age * 0.5,
-                    rz: age * 200,
+                    roll: age * 200,
                   }
                 : HIDDEN_PLACE
               : {
                   x: hand.x,
                   y: hand.y,
                   z: hand.z,
-                  rz: 3 * Math.sin(time * 2 + i),
+                  roll: 3 * Math.sin(time * 2 + i),
                 },
           );
         }
@@ -608,15 +610,15 @@ export const kinoScene = {
         const boardHeight = isClapping ? 1.42 : 1.12;
         const boardGrip = {
           root: 1,
-          g: [-0.285, boardHeight, 0.4],
-          f: [0.9, 0.35, 0.15],
-          n: [0, 0.1, -1],
-          e: [-0.6, -1, -0.1],
+          handPoint: [-0.285, boardHeight, 0.4],
+          fingerDirection: [0.9, 0.35, 0.15],
+          palmNormal: [0, 0.1, -1],
+          elbowDirection: [-0.6, -1, -0.1],
         };
         clapperGirl.pose({
           ...namedPoses.relax,
-          iR: boardGrip,
-          iL: handPoses.L(boardGrip),
+          rightGrip: boardGrip,
+          leftGrip: handPoses.toLeftHand(boardGrip),
         });
         clapBoard.set({
           ...manLocalToWorld(clapperGirl, 0, boardHeight - 0.2, 0.43),
@@ -625,7 +627,7 @@ export const kinoScene = {
         clapStick.set({
           ...manLocalToWorld(clapperGirl, -0.28, boardHeight + 0.225, 0.43),
           a: -clapperGirl.a,
-          rz: clapAngle,
+          roll: clapAngle,
         });
         lightAssistant.at(0.2, -2.2, 0).pose(
           isRaining

@@ -5,7 +5,7 @@ import { namedPoses } from '../../people/pose-library.js';
 
 export const elka24Scene = {
   id: 'elka24',
-  t: 'Ёлка на Дворцовой',
+  title: 'Ёлка на Дворцовой',
   words: ['ёлка', 'новый год', 'гирлянда', 'новогодняя ёлка'],
   win: 1,
   loop: 1,
@@ -36,7 +36,7 @@ export const elka24Scene = {
       return ring;
     };
     scene.mesh({}, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -97,7 +97,7 @@ export const elka24Scene = {
       }
       for (let i = 0; i < 20; i++) {
         const angle = (i / 20) * TWO_PI_WINTER;
-        painter.cyl(
+        painter.cylinder(
           Math.cos(angle) * 8,
           0,
           Math.sin(angle) * 8,
@@ -157,7 +157,7 @@ export const elka24Scene = {
       lite: 1,
       x: 2.6,
       z: 10.6,
-      h: 1.95,
+      height: 1.95,
       top: '#e8641c',
       pants: '#2b3a55',
       hat: 'cap',
@@ -197,7 +197,7 @@ export const elka24Scene = {
     const mother = addBystander(scene, {
       x: -3.4,
       z: 10.8,
-      f: 1,
+      isFemale: 1,
       top: '#8b3fb0',
       coat: 2,
       hatc: '#e9e7e0',
@@ -205,7 +205,7 @@ export const elka24Scene = {
     const child = addBystander(scene, {
       x: -2.5,
       z: 11,
-      h: 1.12,
+      height: 1.12,
       top: '#e23a3a',
       hatc: '#f2be2c',
     });
@@ -214,13 +214,13 @@ export const elka24Scene = {
       z: 11.6,
       top: '#33415c',
       hatc: '#c4121a',
-      h: 1.84,
+      height: 1.84,
       phone: 1,
     });
     const phoneRightGrip = aimHandAt([-0.02, 1.74, 0.38], [0, 1.66, 0], [-0.7, -1, 0.1]);
     const phoneLeftGrip = {
-      ...handPoses.CAML,
-      g: [0.055, 1.695, 0.365],
+      ...handPoses.cameraGripLeft,
+      handPoint: [0.055, 1.695, 0.365],
     };
     let time = 0;
     return {
@@ -230,35 +230,35 @@ export const elka24Scene = {
         lightGroups.forEach((lightGroup, i) => lightGroup.set(i == litGroup ? HIDDEN_PLACE : {}));
         const hop = Math.max(0, Math.sin(time * 6)) * 0.09;
         electrician.at(2.6 + 0.25 * Math.sin(time * 0.9), 10.6, 70 * Math.sin(time * 0.9), hop).pose({
-          aL: [18, -4, 0],
-          aR: [-12, -4, 0],
-          eL: 70,
-          eR: 84,
-          tor: [6 * Math.sin(time * 3), 20 * Math.sin(time * 2.1), 8 * Math.sin(time * 2.6)],
+          leftArm: [18, -4, 0],
+          rightArm: [-12, -4, 0],
+          leftElbow: 70,
+          rightElbow: 84,
+          torso: [6 * Math.sin(time * 3), 20 * Math.sin(time * 2.1), 8 * Math.sin(time * 2.6)],
           head: [10, -20 * Math.sin(time * 2.1), 0],
-          lL: [4, 1],
-          lR: [-2, 1],
-          kL: 10,
-          kR: 10,
+          leftLeg: [4, 1],
+          rightLeg: [-2, 1],
+          leftKnee: 10,
+          rightKnee: 10,
         });
         mother.at(-3.4, 10.8, headingFromOffset(3.4, -10.8)).pose({
           ...namedPoses.up,
-          iR: handPoses.HEART,
+          rightGrip: handPoses.handOnHeart,
         });
         child.at(-2.5, 11, headingFromOffset(2.5, -11), Math.max(0, Math.sin(time * 5)) * 0.16).pose({
           ...namedPoses.up,
-          aL: [158, 18, 0],
-          aR: [158, 18, 0],
-          eL: 8,
-          eR: 8,
-          kL: 12,
-          kR: 12,
+          leftArm: [158, 18, 0],
+          rightArm: [158, 18, 0],
+          leftElbow: 8,
+          rightElbow: 8,
+          leftKnee: 12,
+          rightKnee: 12,
         });
         photographingDad.at(-5.6, 11.6, headingFromOffset(5.6, -11.6)).pose(
           poseWithHands(
             {
               ...namedPoses.up,
-              tor: [-16, 0, 0],
+              torso: [-16, 0, 0],
               head: [-22, 0, 0],
             },
             phoneRightGrip,

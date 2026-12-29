@@ -4,7 +4,7 @@ const SAND = [0.32, 0.22, 0.1, 0.1];
 const WOOD = [0.16, 0.06, 0.02, 0.1];
 const OLIVE = [0.07, 0.09, 0.035, 0.1];
 const NAVY = [0.045, 0.06, 0.085, 0.1];
-const HIDDEN = { s: 0 };
+const HIDDEN = { scale: 0 };
 
 /** Ствол смотрит вдоль z, рукоять в начале координат. */
 const GUNS = {

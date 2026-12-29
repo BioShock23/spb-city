@@ -17,7 +17,7 @@ export function createScreenMaterials({ renderer, uniforms, compileSynchronously
     if (!material) {
       material = new RawShaderMaterial({
         glslVersion: GLSL3,
-        vertexShader: postPrecisionPrefix + (config.vs || screenVertex),
+        vertexShader: postPrecisionPrefix + (config.vertexShader || screenVertex),
         fragmentShader: typeof fragmentSource == 'function' ? fragmentSource() : fragmentSource,
         uniforms: {
           ...uniforms,
@@ -25,9 +25,9 @@ export function createScreenMaterials({ renderer, uniforms, compileSynchronously
         },
         depthTest: false,
         depthWrite: false,
-        ...config.m,
+        ...config.materialOptions,
       });
-      material.userData.k = key;
+      material.userData.cacheKey = key;
       materialCache.set(key, material);
     }
     return material;

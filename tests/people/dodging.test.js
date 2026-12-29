@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { matchesGolden } from '../support/golden.js';
 import { createMan, createStreet } from '../support/life-street.js';
 
-const createCar = (props = {}) => ({ x: 0, y: 0, a: 0, v: 10, vl: 0, ...props });
-const onRoad = (men, car = createCar(), overrides = {}) => createStreet({ men, car, mode: 'car', ...overrides });
+const createCar = (props = {}) => ({ x: 0, y: 0, a: 0, speed: 10, sideSpeed: 0, ...props });
+const onRoad = (men, car = createCar(), overrides = {}) => createStreet({ people: men, car, mode: 'car', ...overrides });
 const reach = (pace) => 3.45 + pace * 1.7;
 
 test('Drive_AtMan_HeLeavesCarPath', async () => {
@@ -40,7 +40,7 @@ for (const [name, x] of [['Right', 0.3], ['Left', -0.3]])
 test('Drive_NearestSideBlocked_ManRunsOther', async () => {
   // Arrange
   const man = createMan({ x: 0.3, y: 15 });
-  const street = await onRoad([man], createCar(), { inB: (x) => x > 1 });
+  const street = await onRoad([man], createCar(), { isInsideBuilding: (x) => x > 1 });
 
   // Act
   street.drive(2);
@@ -64,7 +64,7 @@ test('Drive_NearestSideIsWater_ManRunsOther', async () => {
 test('Drive_BothSidesBlocked_ManDoesNotEnterWalls', async () => {
   // Arrange
   const man = createMan({ x: 0.3, y: 15 });
-  const street = await onRoad([man], createCar(), { inB: (x) => Math.abs(x) > 0.5 });
+  const street = await onRoad([man], createCar(), { isInsideBuilding: (x) => Math.abs(x) > 0.5 });
 
   // Act
   street.drive(2);
@@ -80,7 +80,7 @@ test('Drive_AtMan_MovesHimAsBefore', async () => {
   const path = [];
 
   // Act
-  street.drive(5, () => path.push(men.map(({ x, y, yaw, pk }) => [x, y, yaw, pk.wk])));
+  street.drive(5, () => path.push(men.map(({ x, y, yaw, appearance: pk }) => [x, y, yaw, pk.walkClip])));
 
   // Assert
   matchesGolden('people/dodging', path.filter((_, i) => i % 5 === 0));
@@ -108,7 +108,7 @@ for (const [name, distance, notices] of [['Inside', -0.6, true], ['Outside', 0.1
     street.advance(1 / 30);
 
     // Assert
-    assert.equal(man.act?.c, notices ? 'fear' : undefined);
+    assert.equal(man.act?.clip, notices ? 'fear' : undefined);
   });
 
 for (const [x, reacts] of [[1.5, true], [1.7, false]])
@@ -127,14 +127,14 @@ for (const [x, reacts] of [[1.5, true], [1.7, false]])
 test('Drive_LeaderOfGroupAside_ReactsEarlier', async () => {
   // Arrange
   const leader = createMan({ x: 2.2, y: 10, kid: true });
-  const companion = createMan({ x: 0, y: 10, kid: true, ld: leader });
+  const companion = createMan({ x: 0, y: 10, kid: true, leader });
   const street = await onRoad([leader, companion]);
 
   // Act
   street.advance(1 / 30);
 
   // Assert
-  assert.equal(leader.act?.c, 'fear');
+  assert.equal(leader.act?.clip, 'fear');
   assert.equal(companion.act, undefined);
 });
 
@@ -142,7 +142,7 @@ for (const [y, notices] of [[59, true], [61, false]])
   test(`Drive_VeryFastAtManAt${y}Metres_${notices ? 'Reacts' : 'KeepsWalking'}`, async () => {
     // Arrange
     const child = createMan({ y, kid: true });
-    const street = await onRoad([child], createCar({ v: 50 }));
+    const street = await onRoad([child], createCar({ speed: 50 }));
 
     // Act
     street.advance(1 / 30);
@@ -163,10 +163,10 @@ test('Drive_Adult_ReactsWithDelay', async () => {
 
   // Assert
   assert.equal(early, undefined);
-  assert.equal(man.act.c, 'fear');
+  assert.equal(man.act.clip, 'fear');
 });
 
-for (const [name, car, y] of [['Reversing', { v: -10 }, -10], ['SlidingSideways', { a: -Math.PI / 2, v: 0, vl: 10 }, 10]])
+for (const [name, car, y] of [['Reversing', { speed: -10 }, -10], ['SlidingSideways', { a: -Math.PI / 2, speed: 0, sideSpeed: 10 }, 10]])
   test(`Drive_${name}CarAtMan_Reacts`, async () => {
     // Arrange
     const child = createMan({ y, kid: true });
@@ -176,7 +176,7 @@ for (const [name, car, y] of [['Reversing', { v: -10 }, -10], ['SlidingSideways'
     street.advance(1 / 30);
 
     // Assert
-    assert.equal(child.act?.c, 'fear');
+    assert.equal(child.act?.clip, 'fear');
   });
 
 test('Drive_AwayFromMan_HeKeepsWalking', async () => {
@@ -191,7 +191,7 @@ test('Drive_AwayFromMan_HeKeepsWalking', async () => {
   assert.equal(child.act, undefined);
 });
 
-for (const [name, props] of [['Sitting', { sit: true }], ['Hidden', { hid: true }]])
+for (const [name, props] of [['Sitting', { sit: true }], ['Hidden', { isHidden: true }]])
   test(`Drive_At${name}Man_LeavesHimInPlace`, async () => {
     // Arrange
     const man = createMan({ x: 0.3, y: 10, ...props });
@@ -224,11 +224,11 @@ test('Drive_CarPassed_ManReturnsToOwnGait', async () => {
   const gaits = new Set();
 
   // Act
-  street.drive(5, () => gaits.add(man.pk.wk));
+  street.drive(5, () => gaits.add(man.appearance.walkClip));
 
   // Assert
   assert.ok(gaits.has('run'));
-  assert.equal(man.pk.wk, 'walk');
+  assert.equal(man.appearance.walkClip, 'walk');
 });
 
 test('Drive_ManDodgedAside_StandsScaredWhileCarPasses', async () => {
@@ -243,7 +243,7 @@ test('Drive_ManDodgedAside_StandsScaredWhileCarPasses', async () => {
 
   // Assert
   assert.ok(Math.abs(man.x - x) < 0.01);
-  assert.ok(man.act.e > street.game.G.uTime.value);
+  assert.ok(man.act.endsAt > street.game.sharedUniforms.uTime.value);
 });
 
 test('Mode_PlayerLeavesCar_ManStopsDodging', async () => {
@@ -251,7 +251,7 @@ test('Mode_PlayerLeavesCar_ManStopsDodging', async () => {
   const man = createMan({ x: 0.3, y: 20, kid: true });
   const street = await onRoad([man]);
   street.drive(0.7);
-  const during = man.pk.wk;
+  const during = man.appearance.walkClip;
 
   // Act
   street.game.mode = 'walk';
@@ -260,7 +260,7 @@ test('Mode_PlayerLeavesCar_ManStopsDodging', async () => {
   street.advance(1);
 
   // Assert
-  assert.deepEqual([during, man.pk.wk], ['run', 'walk']);
+  assert.deepEqual([during, man.appearance.walkClip], ['run', 'walk']);
   assert.equal(man.x, x);
 });
 
@@ -274,11 +274,11 @@ test('Panic_DuringDodge_RestoresOriginalGaitLater', async () => {
   street.people.panic([0, 0, -10]);
   street.game.mode = 'walk';
   street.advance(1);
-  const during = man.pk.wk;
+  const during = man.appearance.walkClip;
   street.advance(16);
 
   // Assert
-  assert.deepEqual([during, man.pk.wk], ['run', 'walk']);
+  assert.deepEqual([during, man.appearance.walkClip], ['run', 'walk']);
 });
 
 test('Drive_DodgingManLeavesCrowd_GetsOwnGaitBack', async () => {
@@ -292,13 +292,13 @@ test('Drive_DodgingManLeavesCrowd_GetsOwnGaitBack', async () => {
   street.advance(1 / 30);
 
   // Assert
-  assert.equal(man.pk.wk, 'walk');
+  assert.equal(man.appearance.walkClip, 'walk');
 });
 
 test('Park_OnMan_PushesHimOutOfCar', async () => {
   // Arrange
   const man = createMan({ x: 0.5, y: 1 });
-  const street = await onRoad([man], createCar({ v: 0 }));
+  const street = await onRoad([man], createCar({ speed: 0 }));
 
   // Act
   street.advance(3);
@@ -312,7 +312,7 @@ for (const [name, props] of [['Beside', { x: 1.3, y: 0 }], ['InFront', { x: 0, y
   test(`Park_Man${name}_DoesNotMoveHim`, async () => {
     // Arrange
     const man = createMan(props);
-    const street = await onRoad([man], createCar({ v: 0.4 }));
+    const street = await onRoad([man], createCar({ speed: 0.4 }));
 
     // Act
     street.advance(1);
@@ -324,7 +324,7 @@ for (const [name, props] of [['Beside', { x: 1.3, y: 0 }], ['InFront', { x: 0, y
 test('Step_GamePaused_DoesNotMoveMan', async () => {
   // Arrange
   const man = createMan({ x: 0.5, y: 1 });
-  const street = await onRoad([man], createCar({ v: 0 }));
+  const street = await onRoad([man], createCar({ speed: 0 }));
   street.people.step();
   const { x, y } = man;
 
@@ -338,7 +338,7 @@ test('Step_GamePaused_DoesNotMoveMan', async () => {
 test('Step_LongFreeze_MovesManByShortStepOnly', async () => {
   // Arrange
   const man = createMan({ x: 0.5, y: 1 });
-  const street = await onRoad([man], createCar({ v: 0 }));
+  const street = await onRoad([man], createCar({ speed: 0 }));
 
   // Act
   street.advance(5, 5);
@@ -354,7 +354,7 @@ for (const [name, wall, axis] of [
   test(`Drive_WallAcrossEscapeTo${name}_ManSlidesAlongIt`, async () => {
     // Arrange
     const man = createMan({ x: 10.3, y: 9.7 });
-    const street = await onRoad([man], createCar({ a: Math.PI / 4 }), { inB: wall });
+    const street = await onRoad([man], createCar({ a: Math.PI / 4 }), { isInsideBuilding: wall });
     const before = man[axis];
 
     // Act
@@ -368,7 +368,7 @@ for (const [name, wall, axis] of [
 test('Drive_SlowCarAtMan_HeStepsAsideWithoutRush', async () => {
   // Arrange
   const man = createMan({ x: 0.3, y: 4, kid: true });
-  const street = await onRoad([man], createCar({ v: 1 }));
+  const street = await onRoad([man], createCar({ speed: 1 }));
   let fastest = 0;
   let { x } = man;
 
@@ -384,7 +384,7 @@ test('Drive_SlowCarAtMan_HeStepsAsideWithoutRush', async () => {
 
 test('Drive_AtManWithBusyHands_KeepsHisGait', async () => {
   // Arrange
-  const man = createMan({ x: 0.3, y: 20, kid: true, pk: { h: 1, wk: 'umbrella', busy: true } });
+  const man = createMan({ x: 0.3, y: 20, kid: true, appearance: { h: 1, walkClip: 'umbrella', busy: true } });
   const street = await onRoad([man]);
 
   // Act
@@ -392,7 +392,7 @@ test('Drive_AtManWithBusyHands_KeepsHisGait', async () => {
 
   // Assert
   assert.ok(man.x > 1);
-  assert.equal(man.pk.wk, 'umbrella');
+  assert.equal(man.appearance.walkClip, 'umbrella');
 });
 
 test('Drive_AtMan_KeepsHimActiveForEngine', async () => {
@@ -404,7 +404,7 @@ test('Drive_AtMan_KeepsHimActiveForEngine', async () => {
   street.drive(0.5);
 
   // Assert
-  assert.ok(man.lv > street.game.G.uTime.value + 1.4);
+  assert.ok(man.lookAtPlayerUntil > street.game.sharedUniforms.uTime.value + 1.4);
 });
 
 test('Hit_DodgingMan_GetsOwnGaitBack', async () => {
@@ -412,11 +412,11 @@ test('Hit_DodgingMan_GetsOwnGaitBack', async () => {
   const man = createMan({ x: 0.3, y: 20 });
   const street = await onRoad([man]);
   street.drive(1.2);
-  const during = man.pk.wk;
+  const during = man.appearance.walkClip;
 
   // Act
   street.shootDown(man);
 
   // Assert
-  assert.deepEqual([during, man.pk.wk], ['run', 'walk']);
+  assert.deepEqual([during, man.appearance.walkClip], ['run', 'walk']);
 });

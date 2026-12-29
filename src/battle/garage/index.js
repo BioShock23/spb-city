@@ -22,7 +22,7 @@ export const startGarage = (game, { net }) => {
   const paintDriven = () => {
     for (const body of game.still) {
       const number = body.remote && !body.remote.officer && garage.numberOf(body.remote.target);
-      if (number) body.c = colorOfNumber(number);
+      if (number) body.colorSeed = colorOfNumber(number);
     }
   };
 

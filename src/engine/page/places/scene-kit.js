@@ -16,7 +16,7 @@ export const linearColor = (color, material = 0) => [...toLinearRgb(color), mate
 export const DEGREE = Math.PI / 180;
 
 export const HIDDEN_PLACE = {
-  s: 0.0001,
+  scale: 0.0001,
 };
 
 export const loopTime = (time, period) => (time < 0 ? -1 : time % period);
@@ -45,7 +45,7 @@ export const addSphereShape = (builder, x, y, z, radius, color, segments = 10, h
     const angle = -Math.PI / 2 + (Math.PI * row) / rows;
     profile.push([Math.cos(angle) * radius, Math.sin(angle) * radius * heightScale]);
   }
-  builder.cyl(x, y, z, profile, color, segments, scaleX, scaleZ);
+  builder.cylinder(x, y, z, profile, color, segments, scaleX, scaleZ);
 };
 
 /** труба переменной толщины вдоль точек */
@@ -114,12 +114,12 @@ export const addSignPanel = (
   width,
   height,
   text,
-  { bg: background = '#f4f2ea', fg: textColor = '#17181a', edge: edgeColor, px: pixelsPerMeter = 150, font: fontWeight } = {},
+  { background = '#f4f2ea', textColor = '#17181a', edge: edgeColor, pixelsPerMeter = 150, font: fontWeight } = {},
 ) => {
   const lines = text.split(`
 `);
   const density = Math.min(pixelsPerMeter, 1000 / width);
-  const texture = kit.tex((width * density) | 0, (height * density) | 0, (ctx, canvasWidth, canvasHeight) => {
+  const texture = kit.paintTexture((width * density) | 0, (height * density) | 0, (ctx, canvasWidth, canvasHeight) => {
     if (background) {
       ctx.fillStyle = edgeColor || background;
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
@@ -138,7 +138,7 @@ export const addSignPanel = (
 };
 
 export const yawToPlayer = (kit, x, z) => {
-  const [playerX, playerZ] = kit.at(kit.pl.x, kit.pl.y);
+  const [playerX, playerZ] = kit.at(kit.player.x, kit.player.y);
   return Math.atan2(x - playerX, playerZ - z) / DEGREE;
 };
 
@@ -149,7 +149,7 @@ export const createThoughtSign = (kit, text, width = 2.3, height) => {
   height = height || 0.36 * lines.length + 0.42;
   const density = Math.min(170, 1000 / width);
   const bone = kit.bone(HIDDEN_PLACE);
-  const texture = kit.tex((width * density) | 0, (height * density) | 0, (ctx, canvasWidth, canvasHeight) => {
+  const texture = kit.paintTexture((width * density) | 0, (height * density) | 0, (ctx, canvasWidth, canvasHeight) => {
     const tailHeight = 0.2 * density;
     ctx.fillStyle = '#17181a';
     fillRoundRect(ctx, 0, 0, canvasWidth, canvasHeight - tailHeight, 0.2 * density);
@@ -191,7 +191,7 @@ export const createThoughtSign = (kit, text, width = 2.3, height) => {
   return {
     b: bone,
     show(speaker, time, from, until) {
-      const placement = kit.bub(bubbleState, speaker, time, from, until, width, height);
+      const placement = kit.placeBubble(bubbleState, speaker, time, from, until, width, height);
       if (!placement) {
         bone.set(HIDDEN_PLACE);
         return;
@@ -244,13 +244,14 @@ export const tossInArc = (bone, from, to, t, arcHeight = 1, extra = {}) => {
   });
 };
 
-export const attachToManBone = (bone, man, boneIndex, isShown = 1) => bone.set(isShown ? man.m[boneIndex].clone() : HIDDEN_PLACE);
+export const attachToManBone = (bone, man, boneIndex, isShown = 1) =>
+  bone.set(isShown ? man.boneMatrices[boneIndex].clone() : HIDDEN_PLACE);
 
 const HAND_DEGREE = Math.PI / 180;
 
-export const mirrorHandPose = gripLibrary.L_;
+export const mirrorHandPose = gripLibrary.mirrorGrip;
 
-export const shiftHandPose = gripLibrary.mv;
+export const shiftHandPose = gripLibrary.shiftGrip;
 
 export const poseWithHands = (basePose, rightHand, leftHand, extra) => {
   const base = typeof basePose == 'string' ? namedPoses[basePose] : basePose;
@@ -259,11 +260,11 @@ export const poseWithHands = (basePose, rightHand, leftHand, extra) => {
     ...extra,
   };
   for (const [side, hand] of [
-    ['R', rightHand],
-    ['L', leftHand],
+    ['right', rightHand],
+    ['left', leftHand],
   ]) {
     if (hand) {
-      pose['i' + side] = {
+      pose[side + 'Grip'] = {
         ...hand,
         a: undefined,
       };
@@ -273,31 +274,31 @@ export const poseWithHands = (basePose, rightHand, leftHand, extra) => {
 };
 
 export const worldToActorSpace = (actor, point, isDirection) => {
-  const yaw = actor.a * actor.k * HAND_DEGREE;
+  const yaw = actor.a * actor.yawSign * HAND_DEGREE;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
   const x = point[0] - (isDirection ? 0 : actor.x);
   const y = point[1] - (isDirection ? 0 : actor.y);
   const z = point[2] - (isDirection ? 0 : actor.z);
-  const scale = isDirection ? 1 : actor.h;
+  const scale = isDirection ? 1 : actor.heightScale;
   return [(x * cos + z * sin) / scale, y / scale, (z * cos - x * sin) / scale];
 };
 
 export const actorToWorldSpace = (actor, point) => {
-  const yaw = actor.a * actor.k * HAND_DEGREE;
+  const yaw = actor.a * actor.yawSign * HAND_DEGREE;
   const cos = Math.cos(yaw);
   const sin = Math.sin(yaw);
-  const x = point[0] * actor.h;
-  const z = point[2] * actor.h;
-  return [actor.x + x * cos - z * sin, actor.y + point[1] * actor.h, actor.z + x * sin + z * cos];
+  const x = point[0] * actor.heightScale;
+  const z = point[2] * actor.heightScale;
+  return [actor.x + x * cos - z * sin, actor.y + point[1] * actor.heightScale, actor.z + x * sin + z * cos];
 };
 
 export const handAtWorldPoint = (actor, point, fingers, palmNormal, elbow, extra) => ({
   root: 1,
-  g: worldToActorSpace(actor, point),
-  f: fingers,
-  n: palmNormal,
-  e: elbow,
+  handPoint: worldToActorSpace(actor, point),
+  fingerDirection: fingers,
+  palmNormal,
+  elbowDirection: elbow,
   ...extra,
 });
 
@@ -306,12 +307,12 @@ export const attachMeshToHand = (kit, man, side, buildShape, options = {}) =>
     {
       ...options,
       bone: {
-        i: man.k0 + (side == 'L' ? 13 : 14),
+        boneIndex: man.firstBone + (side == 'L' ? 13 : 14),
       },
       x: (side == 'L' ? 0.206 : -0.206) + (options.x || 0),
       y: 0.815 + (options.y || 0),
       z: 0.018 + (options.z || 0),
-      rx: 90 + (options.rx || 0),
+      pitch: 90 + (options.pitch || 0),
     },
     buildShape,
   );
@@ -334,17 +335,17 @@ const composePlacement = (matrix, placement) =>
   matrix.compose(
     composePosition.set(placement.x || 0, placement.y || 0, placement.z || 0),
     composeRotation.setFromEuler(
-      composeEuler.set((placement.rx || 0) * HAND_DEGREE, -(placement.a || 0) * HAND_DEGREE, (placement.rz || 0) * HAND_DEGREE, 'YXZ'),
+      composeEuler.set((placement.pitch || 0) * HAND_DEGREE, -(placement.a || 0) * HAND_DEGREE, (placement.roll || 0) * HAND_DEGREE, 'YXZ'),
     ),
-    Array.isArray(placement.s) ? composeScale.set(...placement.s) : composeScale.setScalar(placement.s || 1),
+    Array.isArray(placement.scale) ? composeScale.set(...placement.scale) : composeScale.setScalar(placement.scale || 1),
   );
 
-const boneMatrix = (bone) => bone.R || (bone.R = new Matrix4());
+const boneMatrix = (bone) => bone.matrix || (bone.matrix = new Matrix4());
 
 export const setBoneToHand = (bone, man, side, offset = {}) =>
   bone.set(
     boneMatrix(bone)
-      .copy(man.m[side == 'L' ? 13 : 14])
+      .copy(man.boneMatrices[side == 'L' ? 13 : 14])
       .multiply(handOffsetMatrix.makeTranslation(side == 'L' ? 0.206 : -0.206, 0.815, 0.018))
       .multiply(handTurnMatrix.makeRotationX(Math.PI / 2))
       .multiply(composePlacement(placementMatrix, offset)),
@@ -353,23 +354,23 @@ export const setBoneToHand = (bone, man, side, offset = {}) =>
 const makeActorMatrix = (matrix, actor) =>
   matrix
     .makeTranslation(actor.x, actor.y, actor.z)
-    .multiply(handOffsetMatrix.makeRotationY(-actor.a * actor.k * HAND_DEGREE))
-    .multiply(handOffsetMatrix.makeScale(actor.h, actor.h, actor.h));
+    .multiply(handOffsetMatrix.makeRotationY(-actor.a * actor.yawSign * HAND_DEGREE))
+    .multiply(handOffsetMatrix.makeScale(actor.heightScale, actor.heightScale, actor.heightScale));
 
 export const setBoneOnActor = (bone, actor, placement) =>
   bone.set(makeActorMatrix(boneMatrix(bone), actor).multiply(composePlacement(placementMatrix, placement)));
 
 export const setBoneOnTorso = (bone, man, placement) =>
-  bone.set(boneMatrix(bone).copy(man.m[1]).multiply(composePlacement(placementMatrix, placement)));
+  bone.set(boneMatrix(bone).copy(man.boneMatrices[1]).multiply(composePlacement(placementMatrix, placement)));
 
 export const runningPose = (phase, extra) => {
   const swing = Math.sin(phase * 2 * Math.PI);
   return {
-    aL: [8 - 46 * swing, 8, 0],
-    aR: [8 + 46 * swing, 8, 0],
-    eL: 84,
-    eR: 84,
-    tor: [12, 8 * swing, 0],
+    leftArm: [8 - 46 * swing, 8, 0],
+    rightArm: [8 + 46 * swing, 8, 0],
+    leftElbow: 84,
+    rightElbow: 84,
+    torso: [12, 8 * swing, 0],
     ...extra,
   };
 };
@@ -380,29 +381,29 @@ export const createShaft = (origin, direction, hint = [0, 0, 1]) => {
   const forwardAxis = rejectFromAxis(hint, direction);
   const sideAxis = cross(direction, forwardAxis);
   return {
-    P: origin,
-    u: direction,
+    origin,
+    direction,
     x: sideAxis,
     z: forwardAxis,
     at: (pointAt) => [origin[0] + direction[0] * pointAt, origin[1] + direction[1] * pointAt, origin[2] + direction[2] * pointAt],
-    R: (distance, options = {}) =>
+    gripRight: (distance, options = {}) =>
       makeHandPose(
         'R',
         [origin[0] + direction[0] * distance, origin[1] + direction[1] * distance, origin[2] + direction[2] * distance],
         options.up == -1 ? direction.map((c) => -c) : direction,
-        options.n,
-        options.e,
+        options.palmNormal,
+        options.elbowDirection,
         {
           root: 1,
         },
       ),
-    L: (distanceLeft, optionsLeft = {}) =>
+    gripLeft: (distanceLeft, optionsLeft = {}) =>
       makeHandPose(
         'L',
         [origin[0] + direction[0] * distanceLeft, origin[1] + direction[1] * distanceLeft, origin[2] + direction[2] * distanceLeft],
         optionsLeft.up == -1 ? direction.map((c2) => -c2) : direction,
-        optionsLeft.n,
-        optionsLeft.e,
+        optionsLeft.palmNormal,
+        optionsLeft.elbowDirection,
         {
           root: 1,
         },
@@ -438,7 +439,7 @@ export const slantedShaft = (mirror) => createShaft([0.24 * mirror, 0.39, 0.6], 
 
 export const slantedShaftHands = (mirror) => {
   const shaft = slantedShaft(mirror);
-  return [shaft.R(1.02), shaft.L(0.56)];
+  return [shaft.gripRight(1.02), shaft.gripLeft(0.56)];
 };
 
 export const tiltedShaft = (tilt, y = 1, z = 0.36) =>
@@ -453,18 +454,18 @@ export const placementToMatrix = (placement = {}) =>
     new Vector3(placement.x || 0, placement.y || 0, placement.z || 0),
     new Quaternion().setFromEuler(
       new Euler(
-        (placement.rx || 0) * RADIANS_PER_DEGREE,
+        (placement.pitch || 0) * RADIANS_PER_DEGREE,
         -(placement.a || 0) * RADIANS_PER_DEGREE,
-        (placement.rz || 0) * RADIANS_PER_DEGREE,
+        (placement.roll || 0) * RADIANS_PER_DEGREE,
         'YXZ',
       ),
     ),
-    new Vector3(...(Array.isArray(placement.s) ? placement.s : [placement.s || 1, placement.s || 1, placement.s || 1])),
+    new Vector3(...(Array.isArray(placement.scale) ? placement.scale : [placement.scale || 1, placement.scale || 1, placement.scale || 1])),
   );
 
 export const BELOW_GROUND = {
   y: -9,
-  s: 0.0001,
+  scale: 0.0001,
 };
 
 export const headingDegrees = (dx, dz) => Math.atan2(-dx, dz) / RADIANS_PER_DEGREE;
@@ -508,8 +509,8 @@ export const sampleTrack = (keys, time) => {
     x: lerp(current[1], next[1], share),
     z: lerp(current[2], next[2], share),
     a: heading,
-    d: travelled + segmentLength * share,
-    mv: segmentLength > 0.05 && share < 1 && share > 0,
+    travelled: travelled + segmentLength * share,
+    isMoving: segmentLength > 0.05 && share < 1 && share > 0,
   };
 };
 
@@ -537,7 +538,7 @@ export const createSpeechBubble = (kit, text, width = 2) => {
   const lines = text.split('|');
   const canvasWidth = Math.round(width * 170);
   const canvasHeight = lines.length * 50 + 52;
-  const texture = kit.tex(canvasWidth, canvasHeight, (ctx, w, h) => {
+  const texture = kit.paintTexture(canvasWidth, canvasHeight, (ctx, w, h) => {
     ctx.fillStyle = '#fffdf6';
     ctx.beginPath();
     ctx.roundRect(3, 3, w - 6, h - 32, 24);
@@ -564,7 +565,7 @@ export const createSpeechBubble = (kit, text, width = 2) => {
   );
   const bubbleState = {};
   return (speaker, time, from, until) => {
-    const placement = kit.bub(bubbleState, speaker, time, from, until, width, (width * canvasHeight) / canvasWidth);
+    const placement = kit.placeBubble(bubbleState, speaker, time, from, until, width, (width * canvasHeight) / canvasWidth);
     if (!placement) {
       bone.set(BELOW_GROUND);
       return;

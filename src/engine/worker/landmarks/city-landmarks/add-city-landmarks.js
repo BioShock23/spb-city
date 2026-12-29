@@ -87,7 +87,7 @@ export function addCityLandmarks(options) {
   addAdmiralty(mesh);
   buildSaviorOnBlood(mesh);
   buildRostralColumns(mesh);
-  buildBronzeHorseman(mesh, ...options.xy(30.30223, 59.93641));
+  buildBronzeHorseman(mesh, ...options.projectLonLat(30.30223, 59.93641));
   buildKazanCathedral(mesh);
   buildEliseyevEmporium(mesh);
   addSmolnyCathedral(mesh);

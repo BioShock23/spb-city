@@ -23,9 +23,9 @@ export function addDynamicInstances(geometry, capacity, defines) {
     defines,
     {},
   );
-  mesh.userData.O = originUniform;
+  mesh.userData.originUniform = originUniform;
   mesh.userData.on = true;
-  mesh.userData.sh = 1;
+  mesh.userData.lastShadowCascade = 1;
   return mesh;
 }
 
@@ -55,8 +55,8 @@ export function addVehicleInstances(geometry, capacity, isInterleaved) {
     },
     LITE_DEFINE,
   );
-  mesh.userData.O = originUniform;
+  mesh.userData.originUniform = originUniform;
   mesh.userData.on = true;
-  mesh.userData.sh = 1;
+  mesh.userData.lastShadowCascade = 1;
   return mesh;
 }

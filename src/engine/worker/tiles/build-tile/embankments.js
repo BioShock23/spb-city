@@ -36,18 +36,18 @@ export function addLand(ponds, pondPaths, landMesh) {
           holes: [],
         },
       ]) {
-    triangulatePolygon(landMesh, polygon, (x, y) => landMesh.v(x, 0, -y, 12, 0, 1, 0, 128, 128, 128, x, y));
+    triangulatePolygon(landMesh, polygon, (x, y) => landMesh.addVertex(x, 0, -y, 12, 0, 1, 0, 128, 128, 128, x, y));
   }
 }
 
 /** берега: откосы, гранитные стенки, парапеты, решётки и спуски к воде */
 export function addEmbankments({ ponds, originX, originY, groundMesh, tile, parapetSegments, stairSpots }) {
   for (const pond of ponds) {
-    const points = pond.p;
+    const points = pond.outline;
     const pointCount = points.length / 2;
     const gapEdges = findShortGaps(pond, originX, originY);
     for (let i = 0; i < pointCount; i++) {
-      let bankKind = pond.e[i];
+      let bankKind = pond.bankKinds[i];
       if (!bankKind) {
         continue;
       }
@@ -85,12 +85,12 @@ export function addEmbankments({ ponds, originX, originY, groundMesh, tile, para
       const waterNormal = [nx, 0, -ny];
       const graniteColor = [168, 140, 130];
       const bankVertex = (x, y, height, material, normal, color, texU, texV) =>
-        groundMesh.v(x, height, -y, material, ...normal, ...color, texU, texV);
+        groundMesh.addVertex(x, height, -y, material, ...normal, ...color, texU, texV);
       if (bankKind == 1) {
         addGrassSlope({ nx, ny, groundMesh, bankVertex, ax, ay, bx, by, edgeLength, pond, next, pointCount, points, originX, originY });
         continue;
       }
-      const pieces = bankKind == 4 || gapEdges.has(i) ? [] : clipBankByBridges(points, pond.e, i, edgeLength, tile);
+      const pieces = bankKind == 4 || gapEdges.has(i) ? [] : clipBankByBridges(points, pond.bankKinds, i, edgeLength, tile);
       const addBankWall = createBankWall({ ax, bx, edgeLength, ay, by, groundMesh, bankVertex, waterNormal, graniteColor, nx, ny });
       {
         let cursor = 0;

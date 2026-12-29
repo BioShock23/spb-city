@@ -85,8 +85,8 @@ const createLightList = () => {
   const positions = [];
   const attributes = [];
   return {
-    P: positions,
-    L: attributes,
+    positions,
+    attributes,
     b: (x, y, height, kind, phase = 0.5, size = 0.4) => {
       positions.push(x, height, -y);
       attributes.push(kind, phase * 255, (size * 255) / 2, 0);
@@ -123,9 +123,9 @@ void main(){vec2 p=vQ;if(vK.x<0.){float r=max(1.-length(p),0.);vec3 c=vK.y<.35?v
 
 /** все ночные огни города: фонари, отражения, вывески, лучи */
 export function createNightLights({
-  C: city,
-  G: sharedUniforms,
-  sh: createShader,
+  city,
+  sharedUniforms,
+  createMaterial: createShader,
   scene,
   renderer,
   wet: isNearWater,
@@ -188,11 +188,11 @@ export function createNightLights({
   sharedUniforms.uLampF.value = lampMapTarget.texture;
   const installData = (built) => {
     lightData = built;
-    lightCounts.lamps = built.P.length / 2;
-    lightCounts.cars = built.K.length / 4;
+    lightCounts.lamps = built.lampPositions.length / 2;
+    lightCounts.cars = built.carPaths.length / 4;
     const geometry = new BufferGeometry()
-      .setAttribute('aP', freeAfterUpload(new BufferAttribute(built.P, 2)))
-      .setAttribute('aL', freeAfterUpload(new BufferAttribute(built.A, 4, true)));
+      .setAttribute('aP', freeAfterUpload(new BufferAttribute(built.lampPositions, 2)))
+      .setAttribute('aL', freeAfterUpload(new BufferAttribute(built.lampAttributes, 4, true)));
     geometry.setDrawRange(0, lightCounts.lamps);
     lampPoints = addLightMesh(
       geometry,
@@ -209,12 +209,12 @@ export function createNightLights({
       ),
     );
     {
-      const waterCount = built.W.length;
+      const waterCount = built.waterLampIndices.length;
       const positions = new Float32Array(waterCount * 2);
       const attributes = new Uint8Array(waterCount * 4);
-      built.W.forEach((source, i) => {
-        positions.set(built.P.subarray(source * 2, source * 2 + 2), i * 2);
-        attributes.set(built.A.subarray(source * 4, source * 4 + 4), i * 4);
+      built.waterLampIndices.forEach((source, i) => {
+        positions.set(built.lampPositions.subarray(source * 2, source * 2 + 2), i * 2);
+        attributes.set(built.lampAttributes.subarray(source * 4, source * 4 + 4), i * 4);
       });
       const glintGeometry = new InstancedBufferGeometry()
         .setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1, -1, 0, 1, 0]), 2))
@@ -240,13 +240,13 @@ export function createNightLights({
         localGeometry.setIndex(glintGeometry.index);
         localGeometry.instanceCount = 0;
         localGlints = addLightMesh(localGeometry, new Mesh(localGeometry, glintMaterial));
-        localGlints.userData.W = [positions.slice(), attributes.slice(), waterCount];
+        localGlints.userData.glintSources = [positions.slice(), attributes.slice(), waterCount];
       }
       lightCounts.wet = waterCount;
     }
     const carGeometry = new BufferGeometry()
-      .setAttribute('aA', freeAfterUpload(new BufferAttribute(built.K, 4)))
-      .setAttribute('aB', freeAfterUpload(new BufferAttribute(built.B, 4)));
+      .setAttribute('aA', freeAfterUpload(new BufferAttribute(built.carPaths, 4)))
+      .setAttribute('aB', freeAfterUpload(new BufferAttribute(built.carParams, 4)));
     carGeometry.setDrawRange(0, lightCounts.cars);
     carPoints = addLightMesh(
       carGeometry,
@@ -319,10 +319,10 @@ export function createNightLights({
     );
     lampMapPoints.frustumCulled = false;
     lampMapScene.add(lampMapPoints);
-    built.P = built.A = built.K = built.B = null;
+    built.lampPositions = built.lampAttributes = built.carPaths = built.carParams = null;
   };
   const addTowerLights = (landmarks) => {
-    const { P: positions, L: attributes, b: addLight } = createLightList();
+    const { positions, attributes, b: addLight } = createLightList();
     const [towerX, towerY, towerAngle] = landmarks.tower;
     const cos = Math.cos((towerAngle * Math.PI) / 180);
     const sin = Math.sin((towerAngle * Math.PI) / 180);
@@ -499,8 +499,8 @@ export function createNightLights({
   beamMesh.visible = false;
   scene.add(beamMesh);
   const api = {
-    N: lightCounts,
-    hi: addTowerLights,
+    lightCounts,
+    addTowerLights,
     neon: setSigns,
     beams(isActive, dt, cameraPos, night) {
       beamStrength.value = Math.max(0, Math.min(1, beamStrength.value + (isActive ? dt * 0.5 : -dt * 0.4)));
@@ -571,7 +571,7 @@ export function createNightLights({
           localGlints.visible = isWeak;
           if (isWeak && vectorLength(x - localGlintsCenter[0], y - localGlintsCenter[1]) > 150) {
             localGlintsCenter = [x, y];
-            const [positions, attributes, waterCount] = localGlints.userData.W;
+            const [positions, attributes, waterCount] = localGlints.userData.glintSources;
             const geometry = localGlints.geometry;
             const positionAttr = geometry.attributes.aP;
             const paramAttr = geometry.attributes.aL;

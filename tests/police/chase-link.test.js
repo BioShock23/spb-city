@@ -235,10 +235,10 @@ test('RealChase_CrimeInCar_BringsCarsThenDeathRemovesThem', async () => {
   const crash = { bodies: [] };
   const roads = createGrid();
   const stand = await createPoliceStand({
-    mode: 'car', drv: { x: 0, y: 0, a: 0, v: 0, vl: 0, g: 0 }, TR: [], roads: () => roads, shut: () => false,
+    mode: 'car', carState: { x: 0, y: 0, a: 0, speed: 0, sideSpeed: 0, g: 0 }, trams: [], roads: () => roads, shut: () => false,
     createChase: (links) => createChase({ ...links, crash }),
   });
-  stand.game.SN.siren = () => {};
+  stand.game.citySound.siren = () => {};
   stand.attack('person');
   stand.run(6);
   const came = crash.bodies.length;

@@ -17,22 +17,22 @@ import { createAerialClouds } from './system/aerial-clouds.js';
 /** погода: облака, дождь, снег, гроза, капли, обновление света */
 export function createWeather({
   first: compileFirst,
-  T: three,
-  sh: makeMaterial,
-  G: uniforms,
-  HF: halfFloatType,
+  three,
+  createMaterial: makeMaterial,
+  sharedUniforms: uniforms,
+  colorBufferType: halfFloatType,
   renderer,
   pass,
-  FS_V: fullscreenVertex,
-  gs: settings,
-  lq: qualityLevel,
-  SN: sounds,
+  fullscreenVertex,
+  graphicsSettings: settings,
+  qualityLevel,
+  citySound: sounds,
   scene,
-  wl: waterLevel,
-  pl: player,
+  waterLevel,
+  player,
   say,
   lite: isLite = () => false,
-  mt: skyVariant = () => 0,
+  getBakesLeft: skyVariant = () => 0,
 }) {
   const noDepth = {
     depthTest: false,
@@ -43,14 +43,14 @@ export function createWeather({
   const weather = {
     car: false,
     now: 'clear',
-    H: 1670,
+    cloudHeight: 1670,
     flash: 0,
     bow: 0,
-    au: 0,
+    aurora: 0,
     pour: 0,
     snow: 0,
     dry: 0,
-    cur: cloudParams,
+    cloudParams,
     lite(dt, eye) {
       stepLiteClouds(dt, eye);
     },
@@ -67,9 +67,9 @@ export function createWeather({
       if (preset.win) {
         weather.dry = weather.bowT = 0;
       }
-      if (preset.n != weather.tod) {
-        weather.tod = preset.n;
-        clouds.offset = cloudParamsByTimeOfDay[preset.n]?.[1] || [0, 0];
+      if (preset.title != weather.timeOfDay) {
+        weather.timeOfDay = preset.title;
+        clouds.offset = cloudParamsByTimeOfDay[preset.title]?.[1] || [0, 0];
         clouds.urgentFrames = Math.max(clouds.urgentFrames, 4);
         outdateCloudShadow();
       }
@@ -83,7 +83,7 @@ export function createWeather({
       const wasRainy = previous == 'rain' || previous == 'storm';
       weather.now = kind;
       clouds.urgentFrames = 4;
-      weather.nb = 2.5;
+      weather.nextBoltDelay = 2.5;
       weather.dry = wasRainy && (kind == 'clear' || kind == 'cloud') ? 75 : 0;
       weather.bowT = weather.dry && kind == 'clear' ? 70 : 0;
     },
@@ -95,8 +95,8 @@ export function createWeather({
         strikeZ = -player.y - Math.cos(azimuth) * distance;
       }
       strikeLightning(strikeX, strikeZ);
-      weather.ft = 0;
-      weather.fl = 1;
+      weather.flashAge = 0;
+      weather.isFlashing = 1;
       uniforms.uBolt.value.x = (strikeX - player.x) / vectorLength(strikeX - player.x, strikeZ + player.y);
       uniforms.uBolt.value.z = (strikeZ + player.y) / vectorLength(strikeX - player.x, strikeZ + player.y);
       if (sounds.thunder) {
@@ -114,7 +114,7 @@ export function createWeather({
         weather.init();
       }
       stepPrecipitation(dt, eye);
-      if (!materials.noise.userData.ok.v || !materials.dome.userData.ok.v) {
+      if (!materials.noise.userData.ok.isReady || !materials.dome.userData.ok.isReady) {
         return;
       }
       stepVolumeClouds(dt, eye);

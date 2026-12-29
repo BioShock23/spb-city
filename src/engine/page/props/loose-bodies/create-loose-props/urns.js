@@ -3,11 +3,11 @@ export function createUrnSpill({ urnUnits, spawnBody, getRichness }) {
   const spillUrns = () => {
     for (const unit of urnUnits) {
       const urn = unit.b[0];
-      if (!unit.on || unit.open || !urn.up || urn.R[4] > 0.45) {
+      if (!unit.on || unit.open || !urn.up || urn.rotation[4] > 0.45) {
         continue;
       }
       unit.open = 1;
-      const rotation = urn.R;
+      const rotation = urn.rotation;
       for (let i = 0; i < (getRichness() ? 5 : 3); i++) {
         spawnBody(
           -1,

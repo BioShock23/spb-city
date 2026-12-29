@@ -10,8 +10,8 @@ import { soundPan } from './sound-pan.js';
 
 /** трамваи на улицах: светофоры, звонок, остановки, пассажиры, поездка игрока */
 export function stepTrams(dt, citySound) {
-  streetTrafficState.trams.sg ??= streetTrafficState.trafficSignals.list;
-  streetTrafficState.trams.gr ??= (signal) => trafficLightState(sharedUniforms.uTime.value, signal);
+  streetTrafficState.trams.signals ??= streetTrafficState.trafficSignals.list;
+  streetTrafficState.trams.lightStateOf ??= (signal) => trafficLightState(sharedUniforms.uTime.value, signal);
   streetTrafficState.trams.step(
     floodState.waterLevel > 0 ? 0 : dt,
     player,
@@ -21,7 +21,7 @@ export function stepTrams(dt, citySound) {
       citySound.tramBell(
         tram.in
           ? {
-              d: 9,
+              distance: 9,
               x: player.x,
               y: player.y,
             }

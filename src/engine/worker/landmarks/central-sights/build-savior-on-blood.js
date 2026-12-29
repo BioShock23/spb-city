@@ -46,14 +46,14 @@ const kokoshnikOutline = (x, y, archWidth, archHeight, segments = 12) => {
 const addKokoshnik = (builder, x, y, archWidth, archHeight, z, depth = 0.3, options = {}) => {
   const {
     rim: rimColor = ornamentWhite,
-    k: fillColor = mosaicBlue,
-    k2: innerColor = [214, 176, 92],
-    n: segments = 12,
+    fillColor = mosaicBlue,
+    innerColor = [214, 176, 92],
+    segments = 12,
     roof: sideColor = roofTeal,
   } = options;
   const outline = kokoshnikOutline(x, y, archWidth, archHeight, segments);
   addFlatPolygon(builder, outline, z + depth, rimColor);
-  const material = options.mz && archWidth > 2.4 ? 36 : 15;
+  const material = options.hasMosaic && archWidth > 2.4 ? 36 : 15;
   addFlatPolygon(
     builder,
     kokoshnikOutline(x, y + 0.02, archWidth * 0.8, archHeight * 0.78, segments),
@@ -61,8 +61,8 @@ const addKokoshnik = (builder, x, y, archWidth, archHeight, z, depth = 0.3, opti
     fillColor,
     material,
   );
-  if (options.ic) {
-    addMosaicIcon(builder, x, y + 0.05, archHeight * 0.36 * options.ic, archHeight * 0.72, z + depth + 0.1, options.ick);
+  if (options.iconScale) {
+    addMosaicIcon(builder, x, y + 0.05, archHeight * 0.36 * options.iconScale, archHeight * 0.72, z + depth + 0.1, options.iconColor);
   } else if (innerColor) {
     addFlatPolygon(
       builder,
@@ -78,8 +78,8 @@ const addKokoshnik = (builder, x, y, archWidth, archHeight, z, depth = 0.3, opti
     const edgeLength = vectorLength(x1 - x0, y1 - y0) || 1;
     const normalX = (y1 - y0) / edgeLength;
     const normalY = -(x1 - x0) / edgeLength;
-    const vertex = (px, py, pz) => builder.v(px, py, pz, normalX, normalY, 0, 15, sideColor, px, pz);
-    builder.q(vertex(x0, y0, z + depth), vertex(x0, y0, z - 0.1), vertex(x1, y1, z - 0.1), vertex(x1, y1, z + depth));
+    const vertex = (px, py, pz) => builder.addVertex(px, py, pz, normalX, normalY, 0, 15, sideColor, px, pz);
+    builder.addQuad(vertex(x0, y0, z + depth), vertex(x0, y0, z - 0.1), vertex(x1, y1, z - 0.1), vertex(x1, y1, z + depth));
   }
 };
 
@@ -92,16 +92,16 @@ export function buildSaviorOnBlood(builder) {
   };
   placeAt(0, 0);
   const octagonOptions = {
-    n: 8,
+    segments: 8,
     flat: 1,
-    a0: Math.PI / 8,
+    startAngle: Math.PI / 8,
   };
   const addKokoshnikRing = (x, z, backZ, y, archWidth, archHeight, count, options, phase = 0) => {
     for (let i = 0; i < count; i++) {
       placeAt(x, z, ((i + phase) * 360) / count);
       addKokoshnik(builder, 0, y, archWidth, archHeight, backZ, 0.25, {
-        mz: 1,
-        n: 8,
+        hasMosaic: 1,
+        segments: 8,
         ...options,
       });
     }
@@ -133,10 +133,10 @@ export function buildSaviorOnBlood(builder) {
       addWallSlab(builder, 0, y, 21 + outset * 2, bandHeight, frontZ - 0.1, frontZ + outset, ornamentWhite);
     }
     addKokoshnik(builder, 0, 24.2, 21.6, 11, frontZ - 1.2, 1.2, {
-      mz: 1,
-      k: redBrick,
-      k2: [206, 184, 132],
-      n: 20,
+      hasMosaic: 1,
+      fillColor: redBrick,
+      innerColor: [206, 184, 132],
+      segments: 20,
     });
     addFlatPolygon(builder, kokoshnikOutline(0, 24.3, 14.6, 7.4, 16), frontZ + 0.16, [214, 170, 70], 36);
     for (const x of [-4.1, -2.1, 0, 2.1, 4.1]) {
@@ -179,16 +179,16 @@ export function buildSaviorOnBlood(builder) {
           const x2 = x + side * 1.25;
           addWindow(builder, x2, floorY, windowWidth, windowHeight, frontZ2, {
             r: windowWidth / 2,
-            k: ornamentWhite,
+            frameColor: ornamentWhite,
             uv: [2, 5],
-            f: 0.35,
-            d: 0.12,
+            frameWidth: 0.35,
+            depth: 0.12,
           });
           addKokoshnik(builder, x2, floorY + windowHeight + 0.35, windowWidth + 1.1, 1.35, frontZ2, 0.3, {
-            mz: 1,
-            n: 8,
-            k: roofTeal,
-            k2: null,
+            hasMosaic: 1,
+            segments: 8,
+            fillColor: roofTeal,
+            innerColor: null,
           });
         }
       }
@@ -248,29 +248,29 @@ export function buildSaviorOnBlood(builder) {
           15,
           ornamentWhite,
           {
-            n: 8,
+            segments: 8,
           },
         );
       }
     }
     builder.box(porchX, 5.4, porchZ, 8, 1.4, 8.2, 27, redBrick).box(porchX, 6.8, porchZ, 8.6, 0.4, 8.8, 15, ornamentWhite);
     addKokoshnik(builder, porchX, 6.9, 8.4, 5, porchZ + 3.6, 0.8, {
-      mz: 1,
-      k: mosaicBlue,
-      ic: 1.1,
-      ick: [150, 50, 44],
-      n: 14,
+      hasMosaic: 1,
+      fillColor: mosaicBlue,
+      iconScale: 1.1,
+      iconColor: [150, 50, 44],
+      segments: 14,
     });
     for (const side of [1, -1]) {
       const porch = builder.w(porchX, porchZ);
       const baseYaw = -11.8 + turn;
       builder.at(porch[0], -porch[1], baseYaw + side * 90);
       addKokoshnik(builder, 0, 6.9, 8, 4.4, 3.4, 0.8, {
-        mz: 1,
-        k: mosaicBlue,
-        ic: 1.1,
-        ick: [48, 110, 96],
-        n: 12,
+        hasMosaic: 1,
+        fillColor: mosaicBlue,
+        iconScale: 1.1,
+        iconColor: [48, 110, 96],
+        segments: 12,
       });
       placeAt(3, 0, turn);
     }
@@ -300,8 +300,8 @@ export function buildSaviorOnBlood(builder) {
         {
           ...octagonOptions,
           uv: 'turn',
-          ku: 8,
-          kv: 4,
+          uRepeats: 8,
+          vRepeats: 4,
         },
       )
       .ball(porchX, 17.4, porchZ, 0.4, 0.5, 0.4, 11, domeGold, 8)
@@ -325,8 +325,8 @@ export function buildSaviorOnBlood(builder) {
         27,
         redBrick,
         {
-          n: 20,
-          a0: -Math.PI / 2,
+          segments: 20,
+          startAngle: -Math.PI / 2,
           arc: Math.PI,
         },
       )
@@ -342,7 +342,7 @@ export function buildSaviorOnBlood(builder) {
         3,
         roofTeal,
         {
-          n: 20,
+          segments: 20,
         },
       )
       .lathe(
@@ -357,7 +357,7 @@ export function buildSaviorOnBlood(builder) {
         15,
         ornamentWhite,
         {
-          n: 14,
+          segments: 14,
         },
       )
       .onion(24, apseHeight + 5.2, z, apseRadius * 0.6, apseRadius * 1.4, 11, domeGold);
@@ -375,8 +375,8 @@ export function buildSaviorOnBlood(builder) {
         15,
         ornamentWhite,
         {
-          n: 16,
-          a0: -Math.PI / 2,
+          segments: 16,
+          startAngle: -Math.PI / 2,
           arc: Math.PI,
         },
       );
@@ -385,13 +385,13 @@ export function buildSaviorOnBlood(builder) {
       placeAt(23, z, 90 + angle);
       addWindow(builder, 0, 10, 1.2, 3.6, apseRadius - 0.02, {
         r: 0.6,
-        k: ornamentWhite,
+        frameColor: ornamentWhite,
         uv: [2, 4],
       });
       addKokoshnik(builder, 0, apseHeight - 1.3, 2.6, 1.6, apseRadius, 0.25, {
-        mz: 1,
-        n: 8,
-        k2: null,
+        hasMosaic: 1,
+        segments: 8,
+        innerColor: null,
       });
     }
     placeAt(0, 0);
@@ -427,15 +427,15 @@ export function buildSaviorOnBlood(builder) {
     const drumZ = 6.84;
     addWindow(builder, 0, 33.4, 2.2, 7.4, drumZ, {
       r: 1.1,
-      k: ornamentWhite,
-      f: 0.5,
-      d: 0.2,
+      frameColor: ornamentWhite,
+      frameWidth: 0.5,
+      depth: 0.2,
       uv: [3, 8],
     });
     addKokoshnik(builder, 0, 41.4, 3.8, 2, drumZ, 0.3, {
-      mz: 1,
-      n: 8,
-      k: mosaicBlue,
+      hasMosaic: 1,
+      segments: 8,
+      fillColor: mosaicBlue,
     });
     for (const x of [-2.55, 2.55]) {
       builder.lathe(
@@ -451,7 +451,7 @@ export function buildSaviorOnBlood(builder) {
         15,
         ornamentWhite,
         {
-          n: 6,
+          segments: 6,
         },
       );
     }
@@ -460,8 +460,8 @@ export function buildSaviorOnBlood(builder) {
     }
     addWallSlab(builder, 0, 31.6, 5.6, 0.5, drumZ, drumZ + 0.5, ornamentWhite);
     addKokoshnik(builder, 0, 44.4, 5.6, 3.8, drumZ - 0.3, 0.8, {
-      mz: 1,
-      k: mosaicBlue,
+      hasMosaic: 1,
+      fillColor: mosaicBlue,
     });
   }
   placeAt(0, 0);
@@ -487,7 +487,7 @@ export function buildSaviorOnBlood(builder) {
     3,
     8,
     {
-      k: roofTeal,
+      fillColor: roofTeal,
     },
     0.5,
   );
@@ -504,9 +504,9 @@ export function buildSaviorOnBlood(builder) {
     {
       ...octagonOptions,
       uv: 'turn',
-      ku: 16,
-      kv: 7,
-      al: 30,
+      uRepeats: 16,
+      vRepeats: 7,
+      alpha: 30,
     },
   );
   for (let i = 0; i < 8; i++) {
@@ -527,12 +527,12 @@ export function buildSaviorOnBlood(builder) {
     builder.box(0, 52.6, 4.2, 1.3, 2.2, 1.4, 15, ornamentWhite);
     addWindow(builder, 0, 52.8, 0.7, 1.6, 4.9, {
       uv: [1, 2],
-      f: 0.1,
+      frameWidth: 0.1,
     });
     addKokoshnik(builder, 0, 54.7, 1.7, 1.1, 4.7, 0.3, {
-      mz: 1,
-      n: 6,
-      k2: null,
+      hasMosaic: 1,
+      segments: 6,
+      innerColor: null,
     });
   }
   placeAt(0, 0);
@@ -552,7 +552,7 @@ export function buildSaviorOnBlood(builder) {
       15,
       ornamentWhite,
       {
-        n: 16,
+        segments: 16,
       },
     )
     .lathe(
@@ -566,15 +566,15 @@ export function buildSaviorOnBlood(builder) {
       15,
       mosaicBlue,
       {
-        n: 16,
+        segments: 16,
       },
     )
     .onion(3, 67, 0, 3.1, 8.8, 21, [58, 150, 110], {
       uv: 'turn',
-      ku: 6,
-      kv: 3,
-      al: 255,
-      n: 32,
+      uRepeats: 6,
+      vRepeats: 3,
+      alpha: 255,
+      segments: 32,
     })
     .cross(3, 75.4, 0, 3);
   for (const [x, z, domeColor, isOpaque] of [
@@ -585,7 +585,7 @@ export function buildSaviorOnBlood(builder) {
   ]) {
     builder.box(x, 24, z, 8.4, 2.4, 8.4, 27, redBrick);
     addKokoshnikRing(x, z, 4, 25.8, 6.4, 3.6, 4, {
-      k: mosaicBlue,
+      fillColor: mosaicBlue,
     });
     builder
       .lathe(
@@ -601,7 +601,7 @@ export function buildSaviorOnBlood(builder) {
         15,
         ornamentWhite,
         {
-          n: 16,
+          segments: 16,
         },
       )
       .lathe(
@@ -615,7 +615,7 @@ export function buildSaviorOnBlood(builder) {
         15,
         mosaicBlue,
         {
-          n: 16,
+          segments: 16,
         },
       )
       .lathe(
@@ -629,7 +629,7 @@ export function buildSaviorOnBlood(builder) {
         27,
         redBrick,
         {
-          n: 16,
+          segments: 16,
         },
       );
     for (let i = 0; i < 8; i++) {
@@ -645,8 +645,8 @@ export function buildSaviorOnBlood(builder) {
         18,
         windowNavy,
         {
-          n: 1,
-          a0: angle - 0.13,
+          segments: 1,
+          startAngle: angle - 0.13,
           arc: 0.26,
         },
       );
@@ -663,21 +663,21 @@ export function buildSaviorOnBlood(builder) {
         15,
         ornamentWhite,
         {
-          n: 6,
+          segments: 6,
         },
       );
     }
     addKokoshnikRing(x, z, 3.7, 35, 2.5, 1.5, 8, {
-      n: 6,
-      k: [206, 168, 82],
-      k2: null,
+      segments: 6,
+      fillColor: [206, 168, 82],
+      innerColor: null,
     });
     builder.onion(x, 36.8, z, 5, 12.2, 21, domeColor, {
       uv: 'turn',
-      ku: 10,
-      kv: 4,
-      al: isOpaque ? 255 : 120,
-      n: 32,
+      uRepeats: 10,
+      vRepeats: 4,
+      alpha: isOpaque ? 255 : 120,
+      segments: 32,
     });
   }
   const towerRadius = 8;
@@ -693,7 +693,7 @@ export function buildSaviorOnBlood(builder) {
       27,
       redBrick,
       {
-        n: 20,
+        segments: 20,
       },
     )
     .box(-18, 0, 0, 6, 24, 11, 27, redBrick)
@@ -709,7 +709,7 @@ export function buildSaviorOnBlood(builder) {
       2,
       [172, 164, 152],
       {
-        n: 20,
+        segments: 20,
       },
     );
   for (const y of [9.4, 14, 18.6, 23.2, 27.8]) {
@@ -726,7 +726,7 @@ export function buildSaviorOnBlood(builder) {
       15,
       ornamentWhite,
       {
-        n: 20,
+        segments: 20,
       },
     );
   }
@@ -747,11 +747,11 @@ export function buildSaviorOnBlood(builder) {
     addMosaicIcon(builder, x, 1.9, 1, 2.9, towerRadius + 0.34, [130, 60, 50], domeGold);
   }
   addKokoshnik(builder, 0, 7.2, 7.6, 3.6, towerRadius - 0.2, 2.2, {
-    mz: 1,
+    hasMosaic: 1,
     rim: domeGold,
-    k: [206, 168, 82],
-    k2: mosaicBlue,
-    n: 14,
+    fillColor: [206, 168, 82],
+    innerColor: mosaicBlue,
+    segments: 14,
     roof: domeGold,
   });
   addWallSlab(builder, 0, -2.6, 7.8, 3.6, towerRadius - 0.6, towerRadius + 2.1, [150, 142, 134], 2);
@@ -759,7 +759,7 @@ export function buildSaviorOnBlood(builder) {
     builder.col(x, 1, towerRadius + 1.6, 0.3, 6.2, 15, ornamentWhite);
   }
   addKokoshnikRing(-24, 0, towerRadius - 0.3, 29.6, 5.2, 3.4, 10, {
-    k: mosaicBlue,
+    fillColor: mosaicBlue,
   });
   placeAt(0, 0);
   builder
@@ -775,7 +775,7 @@ export function buildSaviorOnBlood(builder) {
       15,
       ornamentWhite,
       {
-        n: 20,
+        segments: 20,
       },
     )
     .lathe(
@@ -789,7 +789,7 @@ export function buildSaviorOnBlood(builder) {
       15,
       [74, 58, 50],
       {
-        n: 12,
+        segments: 12,
       },
     );
   for (let i = 0; i < 8; i++) {
@@ -811,7 +811,7 @@ export function buildSaviorOnBlood(builder) {
       15,
       ornamentWhite,
       {
-        n: 8,
+        segments: 8,
       },
     );
     placeAt(-24, 0, i * 45);
@@ -828,7 +828,7 @@ export function buildSaviorOnBlood(builder) {
       23,
       [96, 84, 56],
       {
-        n: 8,
+        segments: 8,
       },
     );
   }
@@ -849,7 +849,7 @@ export function buildSaviorOnBlood(builder) {
       27,
       redBrick,
       {
-        n: 20,
+        segments: 20,
       },
     )
     .lathe(
@@ -865,11 +865,11 @@ export function buildSaviorOnBlood(builder) {
       15,
       ornamentWhite,
       {
-        n: 20,
+        segments: 20,
       },
     );
   addKokoshnikRing(-24, 0, 7.1, 39.4, 4.8, 3.2, 8, {
-    k: mosaicBlue,
+    fillColor: mosaicBlue,
   });
   builder
     .lathe(
@@ -885,7 +885,7 @@ export function buildSaviorOnBlood(builder) {
       15,
       ornamentWhite,
       {
-        n: 20,
+        segments: 20,
       },
     )
     .lathe(
@@ -899,7 +899,7 @@ export function buildSaviorOnBlood(builder) {
       15,
       mosaicBlue,
       {
-        n: 20,
+        segments: 20,
       },
     );
   for (let i = 0; i < 12; i++) {
@@ -914,15 +914,15 @@ export function buildSaviorOnBlood(builder) {
       18,
       windowNavy,
       {
-        n: 1,
-        a0: i * 0.5236 - 0.1,
+        segments: 1,
+        startAngle: i * 0.5236 - 0.1,
         arc: 0.2,
       },
     );
   }
   builder
     .onion(-24, 49.2, 0, 6.3, 14.5, 11, domeGold, {
-      n: 36,
+      segments: 36,
     })
     .cross(-24, 63.6, 0, 3.4);
   builder.solid(1, 0, 52, 33).round(-24, 0, 8);

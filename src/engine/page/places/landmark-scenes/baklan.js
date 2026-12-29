@@ -18,7 +18,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const baklanScene = {
   id: 'baklan',
-  t: 'Баклан против крыши',
+  title: 'Баклан против крыши',
   words: 'стадион газпром арена птица протечка крестовский',
   x: -5277,
   y: 3508,
@@ -36,7 +36,7 @@ export const baklanScene = {
     const cormorant = buildBird(stage, {
       neck: 0.26,
       up: 52,
-      bl: 0.2,
+      beakLength: 0.2,
       beak: '#c9b27a',
       patch: '#f08a1c',
       eye: '#39d6c4',
@@ -46,7 +46,7 @@ export const baklanScene = {
       y: 47.6,
       z: -128,
       a: 10,
-      s: 48,
+      scale: 48,
     };
     const workers = [
       ['#e8b80c', -1.6, 0.4, -150],
@@ -63,7 +63,7 @@ export const baklanScene = {
         hat: 'none',
         coat: i == 2 ? 1 : 0,
         fat: i == 2 ? 0.5 : 0,
-        gR: [0, 1, 3][i],
+        rightHandPose: [0, 1, 3][i],
       });
       stage.mesh(
         {
@@ -86,7 +86,7 @@ export const baklanScene = {
     });
     const paperSheet = addBoneMesh(stage, (painter) => painter.box(0, 0, 0, 0.26, 0.34, 0.02, glossColor(PAPER_WHITE)));
     const umbrella = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.1,
         0,
@@ -97,7 +97,7 @@ export const baklanScene = {
         glossColor(INK_BLACK),
         5,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.75,
         0,
@@ -112,7 +112,7 @@ export const baklanScene = {
       );
     });
     const bucket = addBoneMesh(stage, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -133,7 +133,7 @@ export const baklanScene = {
         addBoneMesh(
           stage,
           (painter) =>
-            painter.cyl(
+            painter.cylinder(
               0,
               -0.18,
               0,
@@ -173,7 +173,7 @@ export const baklanScene = {
           ['НЕ КОРМИТЬ', 50, '#15161a'],
         ],
         {
-          br: '#c4121a',
+          borderColor: '#c4121a',
         },
       ),
     );
@@ -192,7 +192,7 @@ export const baklanScene = {
         cormorant.set(roofPerch, {
           bow: peck * 52,
           nod: lerp(-6, 46, peck) + wingSpread * -10,
-          fl: wingSpread * (0.82 + 0.06 * Math.sin(sceneTime * 3)),
+          flap: wingSpread * (0.82 + 0.06 * Math.sin(sceneTime * 3)),
           turn: isPecking ? 0 : 28 * Math.sin(sceneTime * 0.7),
         });
         if (isPecking) {
@@ -207,7 +207,7 @@ export const baklanScene = {
                   x: roofPerch.x - 5 - flightTime * 2.2 * (i % 2 ? 1 : 0.4),
                   y: roofPerch.y + 4 + flightTime * 5 - 4.9 * flightTime * flightTime,
                   z: roofPerch.z + 8 + flightTime * 3,
-                  rx: flightTime * 200,
+                  pitch: flightTime * 200,
                   a: flightTime * 120,
                 }
               : HIDDEN_PLACEMENT,
@@ -222,7 +222,7 @@ export const baklanScene = {
                   x: lerp(roofPerch.x - 3, 0.6, t) + 0.12 * Math.sin(i * 9),
                   y: lerp(roofPerch.y + 3, 2.1, t) + 4 * t * (1 - t) * 7,
                   z: lerp(roofPerch.z + 9, -0.95, t),
-                  s: lerp(17, 1.5, Math.pow(t, 0.6)),
+                  scale: lerp(17, 1.5, Math.pow(t, 0.6)),
                 }
               : HIDDEN_PLACEMENT,
           );
@@ -230,25 +230,25 @@ export const baklanScene = {
         workers[0].pose({
           ...handsToHeadPose,
           head: [-24, 0, 0],
-          tor: [-10, 0, 0],
+          torso: [-10, 0, 0],
         });
         workers[2].pose(
           poseWithHands(
             {
               ...namedPoses.relax,
               head: [-30, 0, 0],
-              aR: blendPoses(namedPoses.relax, namedPoses.point, smoothStepPose(sceneTime, 2, 3)).aR.map((angle, axis) =>
+              rightArm: blendPoses(namedPoses.relax, namedPoses.point, smoothStepPose(sceneTime, 2, 3)).rightArm.map((angle, axis) =>
                 axis ? angle : angle * 1.5,
               ),
-              eR: 6,
+              rightElbow: 6,
             },
             null,
             mirrorHandPose({
               root: 1,
-              g: [-0.225, 1.1, 0.41],
-              f: [0.1, 0.3, 1],
-              n: [1, 0, 0],
-              e: [-0.6, -1, -0.5],
+              handPoint: [-0.225, 1.1, 0.41],
+              fingerDirection: [0.1, 0.3, 1],
+              palmNormal: [1, 0, 0],
+              elbowDirection: [-0.6, -1, -0.5],
             }),
           ),
         );
@@ -256,7 +256,7 @@ export const baklanScene = {
           x: 0.09,
           y: 1,
           z: 0.33,
-          rx: 40,
+          pitch: 40,
         });
         const stepOver = smoothStepPose(sceneTime, 3.2, 4.4);
         workers[1].at(lerp(1.7, 0.95, stepOver), lerp(-0.5, -0.75, stepOver), lerp(170, 120, stepOver)).pose(
@@ -269,7 +269,7 @@ export const baklanScene = {
           ),
         );
         setBoneToHand(umbrella, workers[1], 'R', {
-          rz: 3 * Math.sin(sceneTime),
+          roll: 3 * Math.sin(sceneTime),
         });
         bucket.set({
           x: 0.55,

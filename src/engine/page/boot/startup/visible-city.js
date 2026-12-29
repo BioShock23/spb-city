@@ -33,7 +33,7 @@ export function stepVisibleCity(dt) {
   if (placementState.playerMode != 'intro') {
     runGuarded('вода', () => stepFlood(dt));
   }
-  if (player.y3 < (requestedQuality ? 70 : 25) && renderFrameState.framesSinceReset % 3 == 0) {
+  if (player.eyeHeight < (requestedQuality ? 70 : 25) && renderFrameState.framesSinceReset % 3 == 0) {
     prepareWallSegments(
       tileIndexAt(
         player.x + (renderFrameState.framesSinceReset % 2 ? 110 : -110),
@@ -50,11 +50,11 @@ export function stepVisibleCity(dt) {
   if (placementState.playerMode != 'intro' && !placementState.pendingJump && !isWeakAndLow()) {
     runGuarded('предметы', () => {
       setWindStrength(currentSky.wet, floodState.waterLevel > NORMAL_WATER_LEVEL ? 1 : 0, weather.now == 'storm' ? 1 : 0);
-      const looseDt = updateScheduler.go('th', dt);
+      const looseDt = updateScheduler.go('looseProps', dt);
       if (looseDt) {
         movementState.throwing.step(looseDt);
       }
-      const effectsDt = updateScheduler.go('db', dt);
+      const effectsDt = updateScheduler.go('effects', dt);
       if (effectsDt) {
         movementState.effects.step(effectsDt, renderHeight, camera.fov);
       }
@@ -64,7 +64,7 @@ export function stepVisibleCity(dt) {
   runGuarded('небо', () => hooks.drawSky(renderTools));
   runGuarded('кошка', () => refreshRoofCatSpot());
   if (placementState.playerMode != 'intro' && !placementState.pendingJump) {
-    const animalsDt = updateScheduler.go('ct', dt);
+    const animalsDt = updateScheduler.go('animals', dt);
     const isWeak = isWeakAndLow();
     if (animalsDt) {
       if (!isWeak) {
@@ -74,7 +74,7 @@ export function stepVisibleCity(dt) {
     }
   }
   if (placementState.playerMode != 'sub' && placementState.playerMode != 'intro' && !placementState.pendingJump) {
-    const scenesDt = updateScheduler.go('scn', dt);
+    const scenesDt = updateScheduler.go('scenes', dt);
     if (scenesDt) {
       runGuarded('сцены', () => hudState.placeScenes.step(scenesDt, dropMesh));
     }
@@ -85,11 +85,11 @@ export function stepVisibleCity(dt) {
   if (!sequentialJob && !calmFrames && !qualityLevelState.frameGovernor.skip) {
     if (qualityLevelState.isWatchingStats) {
       const renderInfo = renderer.info;
-      frameCounters.tri = renderInfo.render.triangles;
+      frameCounters.triangles = renderInfo.render.triangles;
       frameCounters.calls = renderInfo.render.calls;
       renderInfo.reset();
     }
-    const isProfilingGpu = gpuProfiler && gpuProfiler.k;
+    const isProfilingGpu = gpuProfiler && gpuProfiler.activePhase;
     if (!isProfilingGpu) {
       qualityLevelState.frameGovernor.begin(qualityLevelState.isWatchingStats);
     }

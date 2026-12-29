@@ -8,12 +8,12 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 
 export const vlezlaScene = {
   id: 'vlezla',
-  t: 'Башня не влезает в кадр',
+  title: 'Башня не влезает в кадр',
   words: ['лахта', 'лахта центр', 'фото', 'турист', 'башня', 'яма', 'селфи'],
   x: -7483,
   y: 5278,
   yaw: 112,
-  cam: [0.5, 7.7, 0.5, -1, 10],
+  cameraView: [0.5, 7.7, 0.5, -1, 10],
   clear: 7,
   near: 30,
   note: 'Лахта Центр, 462 метра. Чтобы снять его целиком, одни уходят на мост, другие роют.',
@@ -24,12 +24,12 @@ export const vlezlaScene = {
       x: -1.9,
       z: -1.6,
       a: 0,
-      f: 1,
+      isFemale: 1,
       long: 1,
       hair: '#a8501a',
       top: '#f2c21a',
       skirt: 1,
-      h: 1.7,
+      height: 1.7,
       shoes: '#d8245a',
     });
     const photographer = scene.man({
@@ -40,7 +40,7 @@ export const vlezlaScene = {
       pants: '#3a4a3a',
       hat: 'cap',
       hatc: '#e0503a',
-      h: 1.84,
+      height: 1.84,
     });
     const phoneProp = addSceneProp(scene, (painter) => {
       painter.box(0, 0, 0, 0.36, 0.2, 0.025, linearColor('#101114', 0.1));
@@ -54,7 +54,7 @@ export const vlezlaScene = {
       (painter) => painter.box(0, -0.25, -0.07, 0.36, 0.5, 0.22, linearColor('#e0503a')),
     );
     const shovel = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -117,7 +117,7 @@ export const vlezlaScene = {
         x: 4,
         z: 0.2,
         a: -60,
-        s: 1.15,
+        scale: 1.15,
         stand: 1,
       },
       '#2a2a2e',
@@ -127,7 +127,7 @@ export const vlezlaScene = {
     );
     const photoCards = [0, 1, 2].map((cardIndex) => {
       const bone = scene.bone(HIDDEN_PLACE);
-      const cardTexture = scene.tex(230, 270, (ctx, texWidth, texHeight) => {
+      const cardTexture = scene.paintTexture(230, 270, (ctx, texWidth, texHeight) => {
         ctx.scale(texWidth / 230, texHeight / 270);
         ctx.fillStyle = '#17181a';
         ctx.fillRect(0, 0, 230, 270);
@@ -224,9 +224,9 @@ export const vlezlaScene = {
                 x,
                 y,
                 z,
-                s: cardScale,
+                scale: cardScale,
                 a: yawToPlayer(scene, x, z),
-                rz: -5 + 5 * cardScale,
+                roll: -5 + 5 * cardScale,
               },
         );
     });
@@ -248,16 +248,16 @@ export const vlezlaScene = {
         let sink = 0;
         let pose;
         const phoneGrip = {
-          g: [-0.185, 1.6, 0.4],
-          f: [0.45, 0.85, 0.1],
-          n: [0.45, 0, -1],
-          e: [-0.8, -1, 0.1],
+          handPoint: [-0.185, 1.6, 0.4],
+          fingerDirection: [0.45, 0.85, 0.1],
+          palmNormal: [0.45, 0, -1],
+          elbowDirection: [-0.8, -1, 0.1],
         };
         const aimPose = {
-          iR: phoneGrip,
-          iL: handPoses.L(phoneGrip),
+          rightGrip: phoneGrip,
+          leftGrip: handPoses.toLeftHand(phoneGrip),
           head: [-16, 0, 0],
-          tor: [-8, 0, 0],
+          torso: [-8, 0, 0],
         };
         const digPhase = 0.5 + 0.5 * Math.sin(time * 7);
         const standZ = (time > 25 ? lerp(1.5, 0.2, smoothStepPose(time, 25, 27)) : backZ) - zShift;
@@ -281,7 +281,7 @@ export const vlezlaScene = {
             {
               ...namedPoses.squat,
               ...aimPose,
-              tor: [-4, 0, 0],
+              torso: [-4, 0, 0],
             },
             smoothStepPose(time, 3.6, 4.3),
           );
@@ -290,16 +290,16 @@ export const vlezlaScene = {
             {
               ...namedPoses.squat,
               ...aimPose,
-              tor: [-4, 0, 0],
+              torso: [-4, 0, 0],
             },
             {
               tilt: -86,
               dy: 0.12,
               free: 1,
-              iR: phoneGrip,
-              iL: handPoses.L(phoneGrip),
-              kL: 40,
-              lL: [40, 6],
+              rightGrip: phoneGrip,
+              leftGrip: handPoses.toLeftHand(phoneGrip),
+              leftKnee: 40,
+              leftLeg: [40, 6],
             },
             smoothStepPose(time, 5.4, 6.2),
           );
@@ -308,11 +308,11 @@ export const vlezlaScene = {
           const stroke = digPhase;
           pose = {
             ...namedPoses.relax,
-            tor: [34 - 26 * stroke, 18 * stroke, 0],
-            kL: 20,
-            kR: 20,
-            lL: [16, 6],
-            lR: [-10, 6],
+            torso: [34 - 26 * stroke, 18 * stroke, 0],
+            leftKnee: 20,
+            rightKnee: 20,
+            leftLeg: [16, 6],
+            rightLeg: [-10, 6],
             free: 1,
           };
         } else {
@@ -325,13 +325,13 @@ export const vlezlaScene = {
                 }
               : {
                   ...namedPoses.stand,
-                  iR: {
+                  rightGrip: {
                     ...phoneGrip,
-                    g: [-0.185, 1.88, 0.2],
+                    handPoint: [-0.185, 1.88, 0.2],
                   },
-                  iL: handPoses.L({
+                  leftGrip: handPoses.toLeftHand({
                     ...phoneGrip,
-                    g: [-0.185, 1.88, 0.2],
+                    handPoint: [-0.185, 1.88, 0.2],
                   }),
                   head: [-30, 0, 0],
                 };
@@ -357,18 +357,18 @@ export const vlezlaScene = {
             const pointOnShaft = (along) => shovelBase.map((coord, axis) => coord + shaftDir[axis] * along);
             const palmNormal = shaftDir.map((coord) => -coord);
             photographer.at(-0.2, standZ, 180);
-            pose.iR = handPoses.hold(photographer, 0, pointOnShaft(0.2), palmNormal, [
+            pose.rightGrip = handPoses.hold(photographer, 0, pointOnShaft(0.2), palmNormal, [
               0.3 * (1 - digPhase),
               0.5 + 0.5 * digPhase,
               1 - 0.7 * digPhase,
             ]);
-            pose.iL = handPoses.hold(photographer, 1, pointOnShaft(0.85), palmNormal, [0, -1, 0.4]);
+            pose.leftGrip = handPoses.hold(photographer, 1, pointOnShaft(0.85), palmNormal, [0, -1, 0.4]);
             shovel.set({
               x: shovelBase[0],
               y: shovelBase[1],
               z: shovelBase[2],
-              rz: shovelAngle / DEGREE,
-              rx: 20,
+              roll: shovelAngle / DEGREE,
+              pitch: 20,
             });
           }
           photographer.pose(pose);
@@ -382,7 +382,7 @@ export const vlezlaScene = {
                 x: (leftHand.x + rightHand.x) / 2,
                 y: (leftHand.y + rightHand.y) / 2 - 0.1,
                 z: (leftHand.z + rightHand.z) / 2,
-                rx: time > 5.6 && time < 8 ? -70 : -14,
+                pitch: time > 5.6 && time < 8 ? -70 : -14,
                 a: 180,
               },
         );
@@ -393,7 +393,7 @@ export const vlezlaScene = {
                   x: 1.2,
                   y: 0.32,
                   z: 1.2 - zShift,
-                  rz: 8,
+                  roll: 8,
                 }
               : HIDDEN_PLACE,
           );
@@ -403,7 +403,7 @@ export const vlezlaScene = {
             ? {
                 x: -0.2,
                 z: 1.5 - zShift,
-                s: [0.5 + 0.35 * Math.min(1, pitDepth * 4), Math.min(1, pitDepth * 8), 0.5 + 0.35 * Math.min(1, pitDepth * 4)],
+                scale: [0.5 + 0.35 * Math.min(1, pitDepth * 4), Math.min(1, pitDepth * 8), 0.5 + 0.35 * Math.min(1, pitDepth * 4)],
               }
             : HIDDEN_PLACE,
         );
@@ -413,7 +413,7 @@ export const vlezlaScene = {
                 x: 1.75,
                 y: -0.1,
                 z: 1.9 - zShift,
-                s: 0.25 + 0.75 * pitDepth,
+                scale: 0.25 + 0.75 * pitDepth,
               }
             : HIDDEN_PLACE,
         );
@@ -437,19 +437,19 @@ export const vlezlaScene = {
           isPosing
             ? {
                 ...namedPoses.relax,
-                iR: {
-                  g: [-0.62, 1.46, 0.16],
-                  f: [-1, 0.05, 0.25],
-                  n: [0, 1, 0],
-                  e: [-0.2, -1, -0.2],
+                rightGrip: {
+                  handPoint: [-0.62, 1.46, 0.16],
+                  fingerDirection: [-1, 0.05, 0.25],
+                  palmNormal: [0, 1, 0],
+                  elbowDirection: [-0.2, -1, -0.2],
                 },
-                tor: [0, 0, -6],
+                torso: [0, 0, -6],
                 head: [-4, -24, -6],
               }
             : isWatchingDig
               ? {
-                  ...composePose('crossed', time % 4 < 2 ? handPoses.CHIN : 0),
-                  tor: [0, 0, 2 * Math.sin(time * 2)],
+                  ...composePose('crossed', time % 4 < 2 ? handPoses.handOnChin : 0),
+                  torso: [0, 0, 2 * Math.sin(time * 2)],
                   head: [time % 4 < 2 ? 18 : 0, 14 * Math.sin(time * 1.4), 0],
                 }
               : {
@@ -463,14 +463,14 @@ export const vlezlaScene = {
                 x: phoneProp ? leftHand.x * 0.5 + rightHand.x * 0.5 : 0,
                 y: (leftHand.y + rightHand.y) / 2 + 0.15,
                 z: (leftHand.z + rightHand.z) / 2 - 0.1,
-                s: 1 + 6 * (time - 17.5),
+                scale: 1 + 6 * (time - 17.5),
               }
             : HIDDEN_PLACE,
         );
         passerby.at(3.3, -0.4, isDigging || (time > 15 && time < 23) ? -60 : -20).pose({
           ...namedPoses.pockets,
           head: [isDigging || time > 14 ? 22 : -10, 0, 8 * Math.sin(time)],
-          tor: [8, 0, 0],
+          torso: [8, 0, 0],
         });
         cat.set({}, time > 8 && time < 24 ? 20 : -10, 24 * Math.sin(time * 3));
         photoCards[0](1.15 * rampUpDown(time, 0.7, 1, 3.5, 3.8), 1.5, 1.85, -0.6);

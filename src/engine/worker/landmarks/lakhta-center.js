@@ -20,30 +20,30 @@ const farPodiumOutline = [
 
 const lakhtaPodiums = [
   {
-    p: eastPodiumOutline,
-    c: [-7775, 5345],
-    o: 9,
-    h: (x, y, distance) => 24 + 20 * (distance / 115) ** 1.35,
+    outline: eastPodiumOutline,
+    center: [-7775, 5345],
+    flare: 9,
+    heightAt: (x, y, distance) => 24 + 20 * (distance / 115) ** 1.35,
   },
   {
-    p: westPodiumOutline,
-    c: [-8180, 5385],
-    o: 7,
-    h: (x, y, distance) => 21 + 25 * clamp01((5395 - y) / 125) ** 1.2 + 13 * clamp01((x + 8170) / 215),
+    outline: westPodiumOutline,
+    center: [-8180, 5385],
+    flare: 7,
+    heightAt: (x, y, distance) => 21 + 25 * clamp01((5395 - y) / 125) ** 1.2 + 13 * clamp01((x + 8170) / 215),
   },
   {
-    p: farPodiumOutline,
-    c: [-7612, 5368],
-    o: 0,
-    h: (x, y) => 17 - 11 * clamp01(lakhtaAbs(y - 5368) / 108) ** 1.3,
+    outline: farPodiumOutline,
+    center: [-7612, 5368],
+    flare: 0,
+    heightAt: (x, y) => 17 - 11 * clamp01(lakhtaAbs(y - 5368) / 108) ** 1.3,
   },
 ];
 
 export const lakhtaSiteAreas = [
   {
-    p: [-7935, 5231, -7476, 5233, -7492, 5400, -7566, 5482, -7715, 5482, -7935, 5466],
-    k: 0,
-    h: 0,
+    outline: [-7935, 5231, -7476, 5233, -7492, 5400, -7566, 5482, -7715, 5482, -7935, 5466],
+    layer: 0,
+    isHole: 0,
   },
 ];
 
@@ -53,7 +53,7 @@ export function addLakhtaPodiums(mesh) {
   const glassColor = [84, 100, 110];
   const whiteColor = [214, 218, 220];
   const roofColor = [168, 174, 178];
-  for (const { p: outline, c: center, o: flare, h: heightAt } of lakhtaPodiums) {
+  for (const { outline, center, flare, heightAt } of lakhtaPodiums) {
     const points = [];
     let signedArea = 0;
     for (let i = 0; i < outline.length; i += 2) {
@@ -92,8 +92,8 @@ export function addLakhtaPodiums(mesh) {
       const segmentLength = lakhtaHypot(nextFoot[0] - foot[0], nextFoot[1] - foot[1]);
       const normalX = (nextFoot[1] - foot[1]) / segmentLength;
       const normalY = -(nextFoot[0] - foot[0]) / segmentLength;
-      const wallVertex = (x, y, h, along) => mesh.v(x, h, -y, normalX, 0.04, -normalY, 18, glassColor, along, h, 191);
-      mesh.q(
+      const wallVertex = (x, y, h, along) => mesh.addVertex(x, h, -y, normalX, 0.04, -normalY, 18, glassColor, along, h, 191);
+      mesh.addQuad(
         wallVertex(foot[0], foot[1], 0, wallRun),
         wallVertex(nextFoot[0], nextFoot[1], 0, wallRun + segmentLength),
         wallVertex(nextTopFoot[0], nextTopFoot[1], nextTopFoot[2], wallRun + segmentLength),
@@ -101,12 +101,12 @@ export function addLakhtaPodiums(mesh) {
       );
       wallRun += segmentLength;
       mesh.bar(topFoot[0], topFoot[2], -topFoot[1], nextTopFoot[0], nextTopFoot[2], -nextTopFoot[1], 0.55, 15, whiteColor);
-      mesh.sol.push([foot[0], foot[1], nextFoot[0], nextFoot[1]]);
+      mesh.solids.push([foot[0], foot[1], nextFoot[0], nextFoot[1]]);
     }
-    const roofVertices = roofRim.map(([px, py, h]) => mesh.v(px, h, -py, 0, 1, 0, 17, roofColor, px, py));
+    const roofVertices = roofRim.map(([px, py, h]) => mesh.addVertex(px, h, -py, 0, 1, 0, 17, roofColor, px, py));
     const triangles = triangulate(roofRim.flatMap((point) => [point[0], point[1]]));
     for (let i = 0; i < triangles.length; i += 3) {
-      mesh.I.push(roofVertices[triangles[i]], roofVertices[triangles[i + 1]], roofVertices[triangles[i + 2]]);
+      mesh.indices.push(roofVertices[triangles[i]], roofVertices[triangles[i + 1]], roofVertices[triangles[i + 2]]);
     }
     if (flare) {
       const canopy = roofRim.map((point, i) => {

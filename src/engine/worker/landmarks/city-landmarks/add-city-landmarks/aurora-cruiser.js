@@ -35,7 +35,7 @@ export function addAuroraCruiser(mesh) {
       40,
       [60, 84, 76],
       {
-        n: 8,
+        segments: 8,
       },
     );
   for (const side of [1, -1]) {
@@ -106,7 +106,7 @@ export function addAuroraCruiser(mesh) {
         40,
         [226, 226, 218],
         {
-          n: 8,
+          segments: 8,
         },
       );
       for (const davitX of [-2.2, 2.2]) {
@@ -128,7 +128,7 @@ export function addAuroraCruiser(mesh) {
           40,
           shipGrey,
           {
-            n: 10,
+            segments: 10,
           },
         )
         .ball(ventX + 0.25, 9.8, side * 3.6, 0.6, 0.62, 0.6, 40, shipGrey, 10)
@@ -147,7 +147,7 @@ export function addAuroraCruiser(mesh) {
         23,
         fittingsDark,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .bar(57, 7.4, side * 2.55, 56.8, 4.9, side * 2.75, 0.15, 23, fittingsDark)
@@ -162,7 +162,7 @@ export function addAuroraCruiser(mesh) {
         23,
         fittingsDark,
         {
-          n: 7,
+          segments: 7,
           sub: 2,
         },
       )
@@ -180,7 +180,7 @@ export function addAuroraCruiser(mesh) {
       23,
       fittingsDark,
       {
-        n: 16,
+        segments: 16,
       },
     )
     .box(48.2, 9.8, 0, 2.2, 1.9, 2.6, 40, shipGrey)
@@ -199,7 +199,7 @@ export function addAuroraCruiser(mesh) {
           23,
           fittingsDark,
           {
-            n: 12,
+            segments: 12,
           },
         )
         .box(anchorX, 5.9, anchorZ, 1.8, 1.7, 1.8, 40, shipGrey)
@@ -284,7 +284,7 @@ export function addAuroraCruiser(mesh) {
         40,
         shipGrey,
         {
-          n: 22,
+          segments: 22,
         },
       )
       .lathe(
@@ -303,7 +303,7 @@ export function addAuroraCruiser(mesh) {
         40,
         portholeColor,
         {
-          n: 22,
+          segments: 22,
         },
       )
       .bar(funnelX + 1.85, 8, 0, funnelX + 1.85, 24.8, 0, 0.12, 23, shipGrey)
@@ -318,7 +318,7 @@ export function addAuroraCruiser(mesh) {
         23,
         fittingsDark,
         {
-          n: 22,
+          segments: 22,
         },
       );
   }
@@ -353,7 +353,7 @@ export function addAuroraCruiser(mesh) {
       23,
       shipGrey,
       {
-        n: 10,
+        segments: 10,
       },
     );
     for (const [platformY, platformRadius] of platforms) {
@@ -371,7 +371,7 @@ export function addAuroraCruiser(mesh) {
         40,
         shipGrey,
         {
-          n: 14,
+          segments: 14,
         },
       );
     }

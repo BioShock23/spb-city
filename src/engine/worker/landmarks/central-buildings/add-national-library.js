@@ -13,12 +13,12 @@ export function addNationalLibrary(mesh) {
   const trimWhite = [236, 236, 232];
   const statueStone = [196, 196, 190];
   const facadeStyle = {
-    H: 16.2,
-    D: 0.35,
-    c: facadeGrey,
+    wallHeight: 16.2,
+    depth: 0.35,
+    wallColor: facadeGrey,
     w: trimWhite,
-    soc: [0.8, graniteRed],
-    fl: [
+    plinth: [0.8, graniteRed],
+    floorRows: [
       [1.2, 1.7, 3.6, 0.85],
       [7.2, 1.5, 3, 0, 't'],
       [12, 1.3, 1.4],
@@ -34,8 +34,8 @@ export function addNationalLibrary(mesh) {
   const cornerPath = [];
   buildFacade(mesh, [cornerStart, [1124.6, -564.6]], {
     ...facadeStyle,
-    bay: 9,
-    H: 17.2,
+    bayWidth: 9,
+    wallHeight: 17.2,
   });
   buildFacade(
     mesh,
@@ -46,7 +46,7 @@ export function addNationalLibrary(mesh) {
     ],
     {
       ...facadeStyle,
-      bay: 4.3,
+      bayWidth: 4.3,
     },
   );
   buildFacade(
@@ -57,7 +57,7 @@ export function addNationalLibrary(mesh) {
     ],
     {
       ...facadeStyle,
-      bay: 4.4,
+      bayWidth: 4.4,
     },
   );
   buildFacade(
@@ -68,8 +68,8 @@ export function addNationalLibrary(mesh) {
     ],
     {
       ...facadeStyle,
-      H: 17.2,
-      bay: 7.6,
+      wallHeight: 17.2,
+      bayWidth: 7.6,
       skip: (bayIndex, bayCount) => bayCount == 1,
     },
   );
@@ -77,7 +77,7 @@ export function addNationalLibrary(mesh) {
   addFlatPolygon(mesh, archOutline(3.9, 0.1, 3, 4.8, 1.2), 0.4, [44, 42, 42]);
   addWindow(mesh, 3.9, 7.6, 3, 5, 0.35, {
     r: 1.5,
-    k: trimWhite,
+    frameColor: trimWhite,
     uv: [4, 5],
   });
   for (let i = 0; i <= 10; i++) {
@@ -97,11 +97,11 @@ export function addNationalLibrary(mesh) {
   const columnStep = (cornerLength - 1.6) / 5;
   const cornerFacade = buildFacade(mesh, cornerPath, {
     ...facadeStyle,
-    H: 18.2,
-    bay: columnStep,
-    m0: 0.8,
-    m1: 0.8,
-    fl: [
+    wallHeight: 18.2,
+    bayWidth: columnStep,
+    startMargin: 0.8,
+    endMargin: 0.8,
+    floorRows: [
       [1.2, 2, 3.7, 1],
       [7.3, 2.1, 4.2, 1.05],
       [12.2, 1.4, 1.4],
@@ -131,7 +131,7 @@ export function addNationalLibrary(mesh) {
   const bayWidth = (longLength - 0.8) / 27;
   const longFacade = buildFacade(mesh, longPath, {
     ...facadeStyle,
-    bay: bayWidth,
+    bayWidth,
     skip: (distance, bayIndex) => 0,
     cols: [0.4 + 5 * bayWidth, 0.4 + 22 * bayWidth, 6.3, 7.7, 0.5, bayWidth],
   });

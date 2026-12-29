@@ -18,12 +18,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const zayacScene = {
   id: 'zayac',
-  t: 'Настоящий заяц и контролёры',
+  title: 'Настоящий заяц и контролёры',
   words: ['заяц', 'контролёр', 'безбилетник', 'остановка', 'проездной', 'конюшенная'],
   x: 561,
   y: 297,
   yaw: 180,
-  cam: [0, 8.4, 0, 0, 1],
+  cameraView: [0, 8.4, 0, 0, 1],
   size: 20,
   clear: 8,
   note: 'Билет у него есть. Бегает он по другой причине.',
@@ -41,7 +41,7 @@ export const zayacScene = {
     const hare = stage.man({
       x: 0,
       z: 0,
-      h: 1.62,
+      height: 1.62,
       top: '#9a8f84',
       pants: '#9a8f84',
       shoes: '#efe8dc',
@@ -115,8 +115,8 @@ export const zayacScene = {
       0.5,
       'ПРОЕЗДНОЙ',
       {
-        bg: '#1f9a4a',
-        fg: '#ffffff',
+        background: '#1f9a4a',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -131,8 +131,8 @@ export const zayacScene = {
       0.5,
       'ПРОЕЗДНОЙ',
       {
-        bg: '#1f9a4a',
-        fg: '#ffffff',
+        background: '#1f9a4a',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -143,8 +143,8 @@ export const zayacScene = {
       const inspector = stage.man({
         x: 0,
         z: 0,
-        f: i,
-        h: height,
+        isFemale: i,
+        height,
         fat,
         top: '#23407a',
         vest: '#2f6fd0',
@@ -156,7 +156,7 @@ export const zayacScene = {
         hair: i ? '#8a3a1c' : '#3a2414',
         solid: false,
       });
-      const badge = stage.tex(200, 56, (ctx, canvasWidth, canvasHeight) => {
+      const badge = stage.paintTexture(200, 56, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#f4f4f0';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#23407a';
@@ -188,7 +188,7 @@ export const zayacScene = {
         badge,
       );
       return Object.assign(inspector, {
-        tg: badgeBone,
+        badgeBone,
       });
     });
     const scannerBone = stage.bone();
@@ -244,10 +244,10 @@ export const zayacScene = {
         const running = 1 - stopped;
         const harePoint = loopPoint(0);
         const pawGrip = {
-          g: [-0.085, 1.24, 0.255],
-          f: [0.15, -0.72, 0.55],
-          n: [0.1, -0.6, -0.75],
-          e: [-0.6, -1, -0.2],
+          handPoint: [-0.085, 1.24, 0.255],
+          fingerDirection: [0.15, -0.72, 0.55],
+          palmNormal: [0.1, -0.6, -0.75],
+          elbowDirection: [-0.6, -1, -0.2],
         };
         const hop = Math.abs(Math.sin(clock * 6.2));
         const hopHeight = running * hop * 0.42 * (clock < 0.05 ? 0 : 1);
@@ -257,13 +257,13 @@ export const zayacScene = {
         hare.pose(
           running > 0.4
             ? {
-                tor: [24, 0, 0],
-                lL: [62 - 70 * hop, 8],
-                lR: [62 - 70 * hop, 8],
-                kL: 96 - 80 * hop,
-                kR: 96 - 80 * hop,
-                iR: pawGrip,
-                iL: handPoses.L(pawGrip),
+                torso: [24, 0, 0],
+                leftLeg: [62 - 70 * hop, 8],
+                rightLeg: [62 - 70 * hop, 8],
+                leftKnee: 96 - 80 * hop,
+                rightKnee: 96 - 80 * hop,
+                rightGrip: pawGrip,
+                leftGrip: handPoses.toLeftHand(pawGrip),
                 head: [-18, 0, 0],
                 free: 0,
               }
@@ -271,24 +271,24 @@ export const zayacScene = {
                 ...namedPoses.relax,
                 ...(clock < 20.6
                   ? {
-                      iR: {
-                        g: [-0.25, 1.9, 0.16],
-                        f: [0.05, 1, 0.05],
-                        n: [0, -0.05, 1],
-                        e: [-1, -0.4, 0.1],
+                      rightGrip: {
+                        handPoint: [-0.25, 1.9, 0.16],
+                        fingerDirection: [0.05, 1, 0.05],
+                        palmNormal: [0, -0.05, 1],
+                        elbowDirection: [-1, -0.4, 0.1],
                       },
                     }
                   : {}),
                 ...(clock > 16.4 && clock < 19.6
                   ? {
-                      iL: handPoses.L(handPoses.SHRUG),
+                      leftGrip: handPoses.toLeftHand(handPoses.shrugHand),
                     }
                   : {}),
                 head: [-6, (clock > 13.6 && clock < 20, 0), 0],
               },
         );
         hare.y = hopHeight;
-        const unusedMatrix = hare.m[2];
+        const unusedMatrix = hare.boneMatrices[2];
         const headPosition = hare.head();
         ears.forEach((ear, i) => {
           const side = i ? -1 : 1;
@@ -300,8 +300,8 @@ export const zayacScene = {
             y: headPosition.y + 0.1,
             z: earZ,
             a: -hare.a,
-            rz: -side * (8 + 6 * Math.sin(clock * 2 + i)),
-            rx: running * (-46 - 26 * (hop - 0.5)) + (clock > 16.4 && clock < 19 ? -10 * Math.sin(clock * 5 + i * 2) : 0),
+            roll: -side * (8 + 6 * Math.sin(clock * 2 + i)),
+            pitch: running * (-46 - 26 * (hop - 0.5)) + (clock > 16.4 && clock < 19 ? -10 * Math.sin(clock * 5 + i * 2) : 0),
           });
         });
         const rightHand = hare.hand('R');
@@ -311,8 +311,8 @@ export const zayacScene = {
                 x: rightHand.x,
                 y: rightHand.y - 0.05,
                 z: rightHand.z + 0.035,
-                s: 1.25,
-                rz: 4 * Math.sin(clock * 3),
+                scale: 1.25,
+                roll: 4 * Math.sin(clock * 3),
               }
             : HIDDEN_PLACE,
         );
@@ -326,34 +326,34 @@ export const zayacScene = {
             isChasing
               ? {
                   ...makeWalkPose(clock * 2.3 + i * 0.4, 1.35),
-                  eL: 84,
-                  eR: 84,
-                  tor: [16, 0, 0],
+                  leftElbow: 84,
+                  rightElbow: 84,
+                  torso: [16, 0, 0],
                 }
               : clock < 13
                 ? {
-                    tor: [-14 * (13 - clock), 0, 0],
-                    lL: [20, 6],
-                    lR: [16, 6],
-                    aL: [30, 40, 0],
-                    aR: [30, 40, 0],
+                    torso: [-14 * (13 - clock), 0, 0],
+                    leftLeg: [20, 6],
+                    rightLeg: [16, 6],
+                    leftArm: [30, 40, 0],
+                    rightArm: [30, 40, 0],
                   }
                 : i == 0 && clock < 15.4
                   ? composePose(
                       {
                         ...namedPoses.relax,
-                        tor: [10, 0, 0],
+                        torso: [10, 0, 0],
                       },
-                      handPoses.GIVE,
+                      handPoses.giveHand,
                     )
                   : clock > 19 && clock < 22
                     ? composePose(
                         {
                           ...namedPoses.relax,
-                          lL: [0, 1],
-                          lR: [0, 1],
+                          leftLeg: [0, 1],
+                          rightLeg: [0, 1],
                         },
-                        handPoses.SAL,
+                        handPoses.saluteHand,
                       )
                     : i
                       ? {
@@ -361,12 +361,12 @@ export const zayacScene = {
                           head: [4, 10 * Math.sin(clock * 2), 0],
                         }
                       : clock < 18
-                        ? composePose('relax', handPoses.SHRUG, handPoses.L(handPoses.SHRUG))
+                        ? composePose('relax', handPoses.shrugHand, handPoses.toLeftHand(handPoses.shrugHand))
                         : namedPoses.belt,
           );
-          attachToManBone(inspector.tg, inspector, 1);
+          attachToManBone(inspector.badgeBone, inspector, 1);
           if (i == 0) {
-            scannerBone.set(clock > 12.8 && clock < 15.4 ? inspector.m[14].clone() : HIDDEN_PLACE);
+            scannerBone.set(clock > 12.8 && clock < 15.4 ? inspector.boneMatrices[14].clone() : HIDDEN_PLACE);
           }
         });
         dustPuffs.forEach((puff, i) => {
@@ -378,7 +378,7 @@ export const zayacScene = {
                   x: point[0],
                   y: 0.1 + 0.35 * t,
                   z: point[1],
-                  s: (0.4 + t) * (1 - smoothStepPose(t, 0.4, 1)),
+                  scale: (0.4 + t) * (1 - smoothStepPose(t, 0.4, 1)),
                 }
               : HIDDEN_PLACE,
           );

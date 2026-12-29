@@ -15,7 +15,7 @@ import { smoothStepPose } from '../../people/pose-math.js';
 export const supScene = {
   id: 'sup',
   win: 2,
-  t: 'Карнавал на сапах',
+  title: 'Карнавал на сапах',
   words: 'фонтанка sup сапборд костюмы',
   x: 1263.5,
   y: 292.5,
@@ -37,11 +37,11 @@ export const supScene = {
     const cue = makeCueTrigger();
     const paddlingPose = {
       ...namedPoses.stand,
-      lL: [6, 9],
-      lR: [-6, 9],
-      kL: 14,
-      kR: 14,
-      tor: [10, 0, 0],
+      leftLeg: [6, 9],
+      rightLeg: [-6, 9],
+      leftKnee: 14,
+      rightKnee: 14,
+      torso: [10, 0, 0],
     };
     const paddlers = [
       [
@@ -80,7 +80,7 @@ export const supScene = {
       [
         '#7bd13a',
         {
-          f: 1,
+          isFemale: 1,
           top: '#8b3fb0',
           skirt: 2,
           skirtc: '#8b3fb0',
@@ -139,19 +139,19 @@ export const supScene = {
       }
       if (i == 0 || i == 3) {
         return {
-          i,
+          index: i,
         };
       }
       const paddler = stage.man({
         ...look,
-        h: i == 4 ? 2.35 : 2.05,
+        height: i == 4 ? 2.35 : 2.05,
         y: 0,
         solid: false,
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
       });
       const paddle = addBoneMesh(stage, (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -1.1,
           0,
@@ -166,15 +166,15 @@ export const supScene = {
       });
       return {
         b: boardBone,
-        m: paddler,
-        pd: paddle,
-        i,
+        man: paddler,
+        paddle,
+        index: i,
       };
     });
     const dressPaddler = (paddlerIndex, bodyPart, build) =>
       stage.mesh(
         {
-          man: paddlers[paddlerIndex].m,
+          man: paddlers[paddlerIndex].man,
           hold: bodyPart,
         },
         build,
@@ -202,7 +202,7 @@ export const supScene = {
       painter.box(0.03, -0.005, 0.098, 0.05, 0.035, 0.015, glossColor('#111111'));
     });
     dressPaddler(2, 'head', (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.2,
         0.01,
@@ -224,7 +224,7 @@ export const supScene = {
       painter.box(0, -0.42, 0.13, 0.96, 0.6, 0.6, glossColor('#e8b62c'));
       for (let i = 0; i < 7; i++) {
         for (const z of [-0.19, 0.45]) {
-          painter.cyl(
+          painter.cylinder(
             -0.42 + i * 0.14,
             -0.42,
             z,
@@ -244,7 +244,7 @@ export const supScene = {
       painter.box(0, 0.14, 0, 0.32, 0.26, 0.32, glossColor('#e8b62c'));
       for (let i = 0; i < 4; i++) {
         for (const side of [-1, 1]) {
-          painter.cyl(
+          painter.cylinder(
             -0.15 + i * 0.1,
             0.14,
             side * 0.18,
@@ -255,7 +255,7 @@ export const supScene = {
             glossColor(PAPER_WHITE),
             6,
           );
-          painter.cyl(
+          painter.cylinder(
             side * 0.18,
             0.14,
             -0.15 + i * 0.1,
@@ -269,7 +269,7 @@ export const supScene = {
         }
       }
       painter.box(0, 0.4, 0, 0.4, 0.04, 0.4, glossColor(PAPER_WHITE));
-      painter.cyl(
+      painter.cylinder(
         0,
         0.44,
         0,
@@ -295,7 +295,7 @@ export const supScene = {
         addBoneMesh(
           stage,
           (painter) =>
-            painter.cyl(
+            painter.cylinder(
               0,
               0,
               0,
@@ -316,10 +316,10 @@ export const supScene = {
       tick(time) {
         const sceneTime = Math.max(0, time);
         for (const crew of paddlers) {
-          if (crew.i == 0 || crew.i == 3) {
+          if (crew.index == 0 || crew.index == 3) {
             continue;
           }
-          const { b: board, m: paddler, pd: paddle, i } = crew;
+          const { b: board, man: paddler, paddle, index: i } = crew;
           const driftSpeed = [0, 0.16, 0.12, 0, 0][i];
           const startX = [0, -4.2, 1.1, 0, -1.5][i];
           const laneZ = [0, 1.6, -0.9, 0, 3][i] - 0.3 * Math.sin(sceneTime * 0.3 + i);
@@ -339,8 +339,8 @@ export const supScene = {
               z: laneZ,
               y: boardY,
               a: boardHeading,
-              s: 1.25,
-              rz: boardRoll + wobble * 0.5,
+              scale: 1.25,
+              roll: boardRoll + wobble * 0.5,
             });
             const grip = paddleStroke(Math.sin(strokePhase));
             const inWater = smoothStepPose(sceneTime, 6.2, 6.8);
@@ -352,13 +352,13 @@ export const supScene = {
               };
               paddler.at(boardX - 0.1 + fall * 2.6, laneZ - fall * 1.5, boardHeading, 0.16 + boardY - fall * fall * 1.1).pose(
                 blendPoses(
-                  poseWithHands(wobblePose, grip.R(-0.12), grip.L(0.62)),
+                  poseWithHands(wobblePose, grip.gripRight(-0.12), grip.gripLeft(0.62)),
                   {
                     ...wobblePose,
-                    aL: [40, 70 + 20 * Math.sin(sceneTime * 9), 0],
-                    aR: [40, 70 - 20 * Math.sin(sceneTime * 9), 0],
-                    eL: 10,
-                    eR: 10,
+                    leftArm: [40, 70 + 20 * Math.sin(sceneTime * 9), 0],
+                    rightArm: [40, 70 - 20 * Math.sin(sceneTime * 9), 0],
+                    leftElbow: 10,
+                    rightElbow: 10,
                   },
                   inWater,
                 ),
@@ -366,8 +366,8 @@ export const supScene = {
             } else {
               paddler.at(boardX + 2.5, laneZ - 1.5, boardHeading + 50, -1.75 + 0.09 * Math.sin(sceneTime * 1.6)).pose({
                 ...namedPoses.reach,
-                aL: [165, 34 + 14 * Math.sin(sceneTime * 7), 0],
-                aR: [165, 34 - 14 * Math.sin(sceneTime * 7), 0],
+                leftArm: [165, 34 + 14 * Math.sin(sceneTime * 7), 0],
+                rightArm: [165, 34 - 14 * Math.sin(sceneTime * 7), 0],
                 free: 1,
               });
             }
@@ -378,7 +378,7 @@ export const supScene = {
                 x: boardX + 0.4,
                 z: laneZ + 1.3,
                 y: 0.02,
-                rx: 90,
+                pitch: 90,
                 a: -60,
               });
             }
@@ -388,8 +388,8 @@ export const supScene = {
               z: laneZ,
               y: boardY,
               a: boardHeading,
-              rz: boardRoll,
-              s: 1.15,
+              roll: boardRoll,
+              scale: 1.15,
             });
             const stroke = Math.sin(strokePhase);
             paddler.at(boardX - 0.1, laneZ, boardHeading, 0.17 + boardY).pose(
@@ -398,10 +398,10 @@ export const supScene = {
                   ...paddlingPose,
                   free: 1,
                   roll: boardRoll * 0.5,
-                  tor: [12 + 5 * stroke, 8 * stroke, 0],
+                  torso: [12 + 5 * stroke, 8 * stroke, 0],
                 },
-                paddleStroke(stroke).R(-0.12),
-                paddleStroke(stroke).L(0.62),
+                paddleStroke(stroke).gripRight(-0.12),
+                paddleStroke(stroke).gripLeft(0.62),
               ),
             );
             paddleStroke(stroke).set(paddle, paddler);
@@ -412,7 +412,7 @@ export const supScene = {
               z: laneZ,
               y: 0.2 + boardY,
               a: -90,
-              s: 1.6,
+              scale: 1.6,
             });
           }
         }
@@ -427,7 +427,7 @@ export const supScene = {
                   x: 2.55 + Math.cos(angle) * splashSpeed * splashT * 0.9,
                   z: 1.5 + Math.sin(angle) * splashSpeed * splashT * 0.9,
                   y: Math.max(-0.4, (3 + (i % 3)) * splashT - 4.9 * splashT * splashT),
-                  s: 1.7,
+                  scale: 1.7,
                 }
               : HIDDEN_PLACEMENT,
           );

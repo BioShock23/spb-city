@@ -114,7 +114,7 @@ const createTireSwan = (stage, color = '#f3f2ec') =>
 /** сценка «Лебедь из шины уплыл» по весенней луже */
 export const swanGag = {
   id: 'lebed',
-  t: 'Лебедь из шины уплыл',
+  title: 'Лебедь из шины уплыл',
   words: 'лебедь шина покрышка лужа весна двор дворник',
   x: -3951,
   y: -11110,
@@ -123,7 +123,7 @@ export const swanGag = {
   clear: 10,
   near: 28,
   r: 30,
-  cam: [0, 10.6, 0, 0, 4],
+  cameraView: [0, 10.6, 0, 0, 4],
   note: 'Стоял в клумбе с 1994 года. Дождался большой воды',
   build(stage) {
     const puddleWater = linearColor('#33474f', 0.14);
@@ -141,7 +141,7 @@ export const swanGag = {
       };
       addPuddleBlob(1.1, 0.03, mud);
       addPuddleBlob(1, 0.05, puddleWater);
-      ground.cyl(
+      ground.cylinder(
         -6.9,
         0,
         0,
@@ -155,7 +155,7 @@ export const swanGag = {
       );
       for (let i = 0; i < 11; i++) {
         const angle = (i / 11) * 2 * Math.PI;
-        ground.cyl(
+        ground.cylinder(
           -6.9 + Math.cos(angle) * 1.02,
           0,
           Math.sin(angle) * 1.02,
@@ -171,7 +171,7 @@ export const swanGag = {
       }
       for (let i = 0; i < 7; i++) {
         const angle = i * 0.9 + 2.4;
-        ground.cyl(
+        ground.cylinder(
           -6.9 + Math.cos(angle) * 0.75,
           0.16,
           Math.sin(angle) * 0.7,
@@ -204,15 +204,15 @@ export const swanGag = {
       hat: 'none',
       beard: 1,
       fat: 0.4,
-      gR: 1,
+      rightHandPose: 1,
       solid: false,
     });
     const granny = stage.man({
       x: 4.3,
       z: -3.5,
       a: -14,
-      f: 1,
-      h: 1.55,
+      isFemale: 1,
+      height: 1.55,
       top: '#6a4a7a',
       coat: 2,
       hat: 'hood',
@@ -226,7 +226,7 @@ export const swanGag = {
       ),
     );
     const broom = createPropBone(stage, (mesh) => {
-      mesh.cyl(
+      mesh.cylinder(
         0,
         0,
         0,
@@ -237,7 +237,7 @@ export const swanGag = {
         woodBrown,
         6,
       );
-      mesh.cyl(
+      mesh.cylinder(
         0,
         1.65,
         0,
@@ -347,11 +347,11 @@ export const swanGag = {
     const raisedBroomGrip = handPoses.grip(0, [-0.36, 1.46, 0.36], [-0.12, 0.9, 0.35], [0.95, 0.1, 0.1], [-1, -0.6, -0.1]);
     const carryPose = {
       ...relaxPose,
-      iR: {
+      rightGrip: {
         ...broomGrip,
-        g: [-0.23, 1.12, 0.24],
+        handPoint: [-0.23, 1.12, 0.24],
       },
-      iL: handPoses.CRL,
+      leftGrip: handPoses.crossedArmLeft,
     };
     return {
       tick(realTime) {
@@ -391,14 +391,14 @@ export const swanGag = {
             ],
             {
               ...relaxPose,
-              iR: broomGrip,
+              rightGrip: broomGrip,
               head: [0, 20, 0],
             },
             {
-              amp: 1.3,
+              strideAmount: 1.3,
               carry: {
                 ...relaxPose,
-                iR: broomGrip,
+                rightGrip: broomGrip,
               },
             },
           );
@@ -413,9 +413,9 @@ export const swanGag = {
             lerp(0, -1.1, lunge) * (1 - retreat) + 0.02 * Math.sin(time * 3),
           ).pose({
             ...relaxPose,
-            aL: [lerp(110, 70, retreat), 50, 0],
-            iR: raisedBroomGrip,
-            eL: 20 + 20 * Math.sin(time * 4),
+            leftArm: [lerp(110, 70, retreat), 50, 0],
+            rightGrip: raisedBroomGrip,
+            leftElbow: 20 + 20 * Math.sin(time * 4),
             head: [-10, 30 * Math.sin(time * 1.1), 0],
             free: 1,
           });
@@ -431,7 +431,7 @@ export const swanGag = {
             ],
             {
               ...carryPose,
-              kL: 4 + 5 * Math.abs(Math.sin(time * 22)),
+              leftKnee: 4 + 5 * Math.abs(Math.sin(time * 22)),
             },
             {
               carry: carryPose,
@@ -470,9 +470,9 @@ export const swanGag = {
         const waving = getShowWindow(time, 9.6, 24);
         granny.pose({
           ...relaxPose,
-          aR: [lerp(10, 158, waving), 18 + 16 * Math.sin(time * 6) * waving, 0],
-          eR: lerp(14, 20, waving),
-          iL: mirrorGrip(handPoses.HEART),
+          rightArm: [lerp(10, 158, waving), 18 + 16 * Math.sin(time * 6) * waving, 0],
+          rightElbow: lerp(14, 20, waving),
+          leftGrip: mirrorGrip(handPoses.handOnHeart),
         });
         const hand = granny.hand('R');
         if (waving > 0.05) {

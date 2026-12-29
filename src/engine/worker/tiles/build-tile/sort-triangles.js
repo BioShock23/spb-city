@@ -4,9 +4,9 @@ let triangleSortBuffer = new Uint32Array(65536);
 
 /** сортирует треугольники по размеру для уровней детализации */
 export const sortTrianglesBySize = (mesh, buildingEnd, totalEnd) => {
-  const indices = mesh.I.a;
-  const positions = mesh.P;
-  const normals = mesh.N;
+  const indices = mesh.indices.a;
+  const positions = mesh.positions;
+  const normals = mesh.normals;
   const areaUnit = 4 * POSITION_SCALE ** 4;
   if (triangleSortBuffer.length < totalEnd) {
     triangleSortBuffer = new Uint32Array((totalEnd * 1.3) | 0);

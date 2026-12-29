@@ -3,12 +3,12 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
   const pendingTime = {};
   const isStale = {};
   const phases = {
-    men: [0, 0, 0],
+    people: [0, 0, 0],
     cars: [1, 1, 1],
-    scn: [1, 2, 2],
-    th: [1, 2, 3],
-    ct: [0, 1, 3],
-    db: [0, 0, 0],
+    scenes: [1, 2, 2],
+    looseProps: [1, 2, 3],
+    animals: [0, 1, 3],
+    effects: [0, 0, 0],
   };
   const jobQueue = [];
   let frameTime = 1 / 60;
@@ -20,11 +20,11 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
   let isJobTaken = false;
   let isEnabled = false;
   return {
-    A: pendingTime,
+    pendingTime,
     get on() {
       return isEnabled;
     },
-    get n() {
+    get frameDivisor() {
       return divisor;
     },
     get cpu() {
@@ -99,10 +99,10 @@ export function createUpdateScheduler(isAdaptive, isHeavyScene = () => false, is
       for (const system in phases) {
         isStale[system] = 1;
       }
-      pendingTime.scn = 0;
+      pendingTime.scenes = 0;
       cpuTime = Math.max(cpuTime, 22);
     },
-    lag(system) {
+    getPendingTime(system) {
       return Math.min(pendingTime[system] || 0, 0.2);
     },
     job(job) {
@@ -147,7 +147,7 @@ export function createGeneratorQueue() {
     put(generator) {
       queue.push(generator);
     },
-    get n() {
+    get queuedCount() {
       return queue.length;
     },
     step(budgetMs) {

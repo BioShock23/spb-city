@@ -9,11 +9,11 @@ test('ordinary launch, gentle turning, braking and reverse', () => {
   const { run, car } = simulation();
   const straight = run(6, 1);
   assert.ok(straight.every(r => r.yaw === 0 && r.slipRear === 0));
-  assert.ok(car.v > 15 && car.ge > 1);
+  assert.ok(car.speed > 15 && car.gear > 1);
   assert.ok(run(3, partial, 0.45).every(r => abs(r.angle) < 10 && r.kick === 0));
   assert.equal(run(6, 0, 0, { brake: 1 }).at(-1).speed, 0);
   run(1, 1, 0, { reverse: true });
-  assert.ok(car.ge === -1 && car.v < -1);
+  assert.ok(car.gear === -1 && car.speed < -1);
 });
 
 test('classic pedal response, acceleration and braking distances on a flat road', (t) => {
@@ -109,7 +109,7 @@ test('a sub-step handbrake tap matches 100 ms of lock across frame schedules and
     const { run, car } = simulation({ frames, kph: 50 });
     run(duration, 0, sign, { handbrake: true });
     const end = run(0.6 - duration, 0, sign).at(-1);
-    assert.equal(car.hb, 0);
+    assert.equal(car.isHandbrakeOn, 0);
     return [sign * end.yaw, sign * end.angle, end.speed];
   };
   const reference = replay([0.01], 1, 0.1);
@@ -121,9 +121,9 @@ test('a sub-step handbrake tap matches 100 ms of lock across frame schedules and
   drive.reset();
   assert.ok(run(0.1).every(r => r.slipRear === 0 && r.yaw === 0));
   run(0.25, 0, 0, { handbrake: true });
-  assert.equal(car.hb, 1);
+  assert.equal(car.isHandbrakeOn, 1);
   assert.ok(run(0.5, 1).every(r => r.yaw === 0 && r.spin === 0 && r.slipRear === 0));
-  assert.equal(car.hb, 0);
+  assert.equal(car.isHandbrakeOn, 0);
 });
 
 test('both drivetrains can initiate with the rear brake, only RWD sustains on power', () => {

@@ -16,7 +16,7 @@ export function addAttic({ facade, edge, building, bayWindows, mesh }) {
     eaveY > 9 &&
     hash01(buildingSeed(buildingIndex), 35) < 0.32
   ) {
-    const atticBays = grid.nb % 2 ? 3 : grid.nb > 7 ? 4 : 2;
+    const atticBays = grid.bayCount % 2 ? 3 : grid.bayCount > 7 ? 4 : 2;
     const addAtticBlock = (start, span, front, back, y, height, color) => {
       const backStart = pointAt(start, back);
       const backEnd = pointAt(start + span, back);
@@ -41,7 +41,7 @@ export function addAttic({ facade, edge, building, bayWindows, mesh }) {
         vertexAt(frontStart, y + height, up, color),
       );
     };
-    const atticWidth = Math.min(atticBays * grid.bw + 0.5, width * 0.6);
+    const atticWidth = Math.min(atticBays * grid.bayWidth + 0.5, width * 0.6);
     const atticStart = (width - atticWidth) / 2;
     const atticHeight = 0.9 + hash01(buildingSeed(buildingIndex), 36) * 0.6;
     const trimColor = [212, 206, 192];

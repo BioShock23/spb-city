@@ -19,7 +19,7 @@ test('Shots_StandingPlayer_HitChestOrPassClearlyBy', async () => {
   stand.wantedLevel(1);
   stand.runUntil(() => stand.alive().length > 0);
   stand.standOff(stand.alive()[0], 10);
-  const { x, y, y3 } = stand.player;
+  const { x, y, eyeHeight: y3 } = stand.player;
 
   // Act
   stand.run(30);

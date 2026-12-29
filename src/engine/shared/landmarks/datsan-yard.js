@@ -1,8 +1,8 @@
-export const { PI: PI, round: round, max: max, abs: abs, cos: cos, sin: sin } = Math;
+export const { PI, round, max, abs, cos, sin } = Math;
 
 export const strelnaPavedAreas = [
   {
-    p: [
+    outline: [
       [-14440.2, -9522.8],
       [-14419.5, -9524.5],
       [-14416, -9538.1],
@@ -26,7 +26,7 @@ export const strelnaPavedAreas = [
       [-14435.3, -9475.9],
       [-14437, -9483.2],
     ].flat(),
-    k: 1,
-    h: 0,
+    layer: 1,
+    isHole: 0,
   },
 ];

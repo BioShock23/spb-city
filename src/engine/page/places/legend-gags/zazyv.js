@@ -19,12 +19,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const zazyvScene = {
   id: 'zazyv',
-  t: 'Экскурсии по рекам и каналам',
+  title: 'Экскурсии по рекам и каналам',
   words: ['зазывала', 'мегафон', 'экскурсии', 'реки и каналы', 'развод мостов', 'кораблики'],
   x: 587.1,
   y: -456,
   yaw: 194,
-  cam: [-0.4, 8.2, -0.4, -1, 2],
+  cameraView: [-0.4, 8.2, -0.4, -1, 2],
   clear: 9,
   note: 'На Невском этот голос слышно раньше, чем видно Казанский собор.',
   build(stage) {
@@ -51,8 +51,8 @@ export const zazyvScene = {
       hatc: '#1c2a4a',
       beard: 1,
       fat: 0.35,
-      gR: 1,
-      h: 1.8,
+      rightHandPose: 1,
+      height: 1.8,
     });
     stage.mesh(
       {
@@ -121,8 +121,8 @@ export const zazyvScene = {
 \u0440\u0430\u0437\u0432\u043E\u0434 \u043C\u043E\u0441\u0442\u043E\u0432
 01:00`,
       {
-        bg: '#0f3f86',
-        fg: '#ffffff',
+        background: '#0f3f86',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -166,14 +166,14 @@ export const zazyvScene = {
       stage.man({
         x: 3,
         z: 0,
-        f: isFemale,
+        isFemale,
         top: topColor,
         pants: '#23262e',
         coat: i % 2,
         hair: '#3a2a1e',
         long: isFemale,
         phone: i % 2,
-        h: 1.68 + 0.04 * i,
+        height: 1.68 + 0.04 * i,
       }),
     );
     const hats = touristLooks.map(([, , hat, hatColor]) => {
@@ -185,7 +185,7 @@ export const zazyvScene = {
         },
         (mesh) => {
           if (hat == 'top') {
-            mesh.cyl(
+            mesh.cylinder(
               0,
               0,
               0,
@@ -200,7 +200,7 @@ export const zazyvScene = {
               14,
             );
           } else {
-            mesh.cyl(
+            mesh.cylinder(
               0,
               0,
               0,
@@ -225,10 +225,10 @@ export const zazyvScene = {
     });
     const megaphoneRightPose = makeHandPose('R', [-0.01, 1.5, 0.31], [0, 1, 0.1], [1, 0, 0.1]);
     const megaphoneLeftPose = mirrorHandPose({
-      g: [-0.1, 1.5, 0.5],
-      f: [0.45, 0.35, 0.8],
-      n: [0.5, 0.85, -0.1],
-      e: [-0.5, -1, -0.1],
+      handPoint: [-0.1, 1.5, 0.5],
+      fingerDirection: [0.45, 0.35, 0.8],
+      palmNormal: [0.5, 0.85, -0.1],
+      elbowDirection: [-0.5, -1, -0.1],
     });
     const sleeperMan = stage.man({
       x: 6,
@@ -241,7 +241,7 @@ export const zazyvScene = {
       x: 6.5,
       z: 1.6,
       a: -90,
-      f: 1,
+      isFemale: 1,
       top: '#c02a4a',
       coat: 1,
       long: 1,
@@ -271,18 +271,18 @@ export const zazyvScene = {
         const shout = Math.max(...shouts);
         const call = rampUpDown(time, 17.4, 17.6, 18.4, 18.8);
         barker.at(-3.4, -0.3, 90, 0.55).pose({
-          iR: megaphoneRightPose,
-          iL: megaphoneLeftPose,
-          tor: [4 - 16 * shout + 2 * shout * Math.sin(time * 30), 0, 0],
+          rightGrip: megaphoneRightPose,
+          leftGrip: megaphoneLeftPose,
+          torso: [4 - 16 * shout + 2 * shout * Math.sin(time * 30), 0, 0],
           head: [2 - 10 * shout, 0, 0],
-          lL: [14 * shout, 6],
-          lR: [-12 * shout, 6],
+          leftLeg: [14 * shout, 6],
+          rightLeg: [-12 * shout, 6],
         });
         setBoneOnTorso(megaphoneBone, barker, {
           y: 1.63,
           z: 0.3,
-          rx: -4 + shout * 2 * Math.sin(time * 40),
-          s: 0.85 * (1 + 0.2 * Math.max(shout, call)),
+          pitch: -4 + shout * 2 * Math.sin(time * 40),
+          scale: 0.85 * (1 + 0.2 * Math.max(shout, call)),
         });
         soundRings.forEach((ring, i) => {
           const t = (time * 1.15 + i / 9) % 1;
@@ -294,7 +294,7 @@ export const zazyvScene = {
                   y: 1.95 - 0.35 * t,
                   z: -0.1,
                   a: 90,
-                  s: [0.3 + 1.25 * t, 0.3 + 1.25 * t, 1 + t],
+                  scale: [0.3 + 1.25 * t, 0.3 + 1.25 * t, 1 + t],
                 }
               : HIDDEN_PLACE,
           );
@@ -332,14 +332,14 @@ export const zazyvScene = {
                       },
                   {
                     tilt: -20,
-                    tor: [14, 0, 0],
+                    torso: [14, 0, 0],
                     head: [14, 0, 0],
-                    iR: handPoses.VISOR,
-                    iL: mirrorHandPose(handPoses.STOP),
-                    lL: [36, 5],
-                    lR: [2, 5],
-                    kL: 8,
-                    kR: 26 + 8 * Math.sin(time * 22 + i),
+                    rightGrip: handPoses.shadeEyes,
+                    leftGrip: mirrorHandPose(handPoses.stopHand),
+                    leftLeg: [36, 5],
+                    rightLeg: [2, 5],
+                    leftKnee: 8,
+                    rightKnee: 26 + 8 * Math.sin(time * 22 + i),
                   },
                   blasted,
                 ),
@@ -361,7 +361,7 @@ export const zazyvScene = {
                     y: 1.75 + 2.2 * hatFlight * (1 - hatFlight) * 2 - 1.62 * hatFlight,
                     z: homeZ - 0.4 * hatFlight * (i % 2 ? 1 : -1),
                     a: time * 300,
-                    rz: time * 420,
+                    roll: time * 420,
                   }
                 : {
                     x: homeX + 0.1 + i * 0.1 + (approach > 0 ? -(approach * (homeX + 0.1 + i * 0.1 - queueX)) : 0),

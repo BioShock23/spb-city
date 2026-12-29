@@ -24,8 +24,8 @@ export function createVeilWarmup(startSpot) {
   const runWarmup = createWarmupRunner([
     () => {
       if (tileStreamingState.city.tram.length) {
-        streetTrafficState.trams.sg ??= streetTrafficState.trafficSignals.list;
-        streetTrafficState.trams.gr ??= (signal) => trafficLightState(sharedUniforms.uTime.value, signal);
+        streetTrafficState.trams.signals ??= streetTrafficState.trafficSignals.list;
+        streetTrafficState.trams.lightStateOf ??= (signal) => trafficLightState(sharedUniforms.uTime.value, signal);
         streetTrafficState.trams.step(0.05, player, false, groundHeightAt, () => {});
       }
       stepStreet(0.05);
@@ -35,7 +35,7 @@ export function createVeilWarmup(startSpot) {
     () => {
       streetTrafficState.ships.step(0.05, player);
     },
-    () => renderFrameState.waterEffects.pre(),
+    () => renderFrameState.waterEffects.prepareShore(),
     () => {
       drawMinimap();
       return true;

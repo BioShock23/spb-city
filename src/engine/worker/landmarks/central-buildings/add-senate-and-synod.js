@@ -10,12 +10,12 @@ export function addSenateAndSynod(mesh) {
   const facadeYellow = [232, 196, 120];
   const facadeHeight = 17.6;
   const facadeStyle = {
-    H: facadeHeight,
-    D: 0.4,
-    c: facadeYellow,
+    wallHeight: facadeHeight,
+    depth: 0.4,
+    wallColor: facadeYellow,
     w: stuccoWhite,
-    bay: 4.2,
-    soc: [1.5, graniteRed],
+    bayWidth: 4.2,
+    plinth: [1.5, graniteRed],
     belt: [
       [5.9, 0.4, 0.3],
       [6.3, 0.25, 0.14],
@@ -23,7 +23,7 @@ export function addSenateAndSynod(mesh) {
       [16.2, 0.35, 0.5],
       [16.55, 1.05, 0.95],
     ],
-    fl: [
+    floorRows: [
       [2.2, 1.5, 2.1, 0, 'k'],
       [7.2, 1.55, 3.3, 0, 'b'],
       [12.1, 1.4, 1.5],
@@ -31,15 +31,15 @@ export function addSenateAndSynod(mesh) {
   };
   const blankStyle = {
     ...facadeStyle,
-    fl: [],
+    floorRows: [],
   };
   const addRusticatedBase = (facade) => facade.strip(0, 0.46, 1.5, 5.9, facadeYellow, 2, 4);
   const addPavilion = (start, end, hasStatues = 1) => {
     addRusticatedBase(
       buildFacade(mesh, [start, end], {
         ...blankStyle,
-        m0: 0.1,
-        m1: 0.1,
+        startMargin: 0.1,
+        endMargin: 0.1,
       }),
     );
     const pavilionWidth = alignToEdge(mesh, start, end);
@@ -71,21 +71,21 @@ export function addSenateAndSynod(mesh) {
     const archWidth = Math.min(3.6, loggiaWidth - 1.2);
     addWindow(mesh, 0, 2.4, archWidth * 0.8, 2, 0.4, {
       r: archWidth * 0.4,
-      k: stuccoWhite,
+      frameColor: stuccoWhite,
       uv: [4, 3],
     });
     for (const windowX of [-archWidth * 0.36, 0, archWidth * 0.36]) {
       addWindow(mesh, windowX, 7, windowX ? archWidth * 0.17 : archWidth * 0.34, 3.6, 0.4, {
-        k: stuccoWhite,
-        f: 0.16,
+        frameColor: stuccoWhite,
+        frameWidth: 0.16,
         uv: [windowX ? 1 : 2, 4],
       });
     }
     addWallSlab(mesh, 0, 10.9, archWidth + 0.9, 0.4, 0.4, 0.95, stuccoWhite);
     addWindow(mesh, 0, 11.6, archWidth * 0.72, archWidth * 0.36, 0.4, {
       r: archWidth * 0.36,
-      k: stuccoWhite,
-      f: 0.3,
+      frameColor: stuccoWhite,
+      frameWidth: 0.3,
       uv: [4, 2],
     });
     addBalustrade(mesh, -loggiaWidth / 2 + 0.2, loggiaWidth / 2 - 0.2, 6.3, 0.95, stuccoWhite, 0.95, 0.55);
@@ -109,24 +109,24 @@ export function addSenateAndSynod(mesh) {
         1.5,
         isDoor
           ? {
-              k: [112, 78, 48],
-              f: 0.14,
+              frameColor: [112, 78, 48],
+              frameWidth: 0.14,
               uv: [2, 4],
             }
           : {
-              k: stuccoWhite,
+              frameColor: stuccoWhite,
               uv: [2, 3],
             },
       );
       addMedallion(mesh, x, 5.35, 1.55, 0.24, 0.36, stuccoWhite, 0.14, 7);
       addWindow(mesh, x, 7.3, 1.6, 3.2, 0.4, {
-        k: stuccoWhite,
+        frameColor: stuccoWhite,
         uv: [2, 4],
-        f: 0.24,
+        frameWidth: 0.24,
       });
       addPediment(mesh, x, 11.1, 2.7, 0.75, 0.4, 0.85, stuccoWhite);
       addWindow(mesh, x, 12.7, 1.35, 1.4, 0.4, {
-        k: stuccoWhite,
+        frameColor: stuccoWhite,
         uv: [2, 2],
       });
     }
@@ -248,13 +248,13 @@ export function addSenateAndSynod(mesh) {
   ];
   const cornerFacade = buildFacade(mesh, cornerPath, {
     ...facadeStyle,
-    bay: 3.9,
-    m0: 0.6,
-    m1: 0.6,
+    bayWidth: 3.9,
+    startMargin: 0.6,
+    endMargin: 0.6,
   });
   addRusticatedBase(cornerFacade);
   for (let i = 0; i <= 8; i++) {
-    cornerFacade.go(0.7 + ((cornerFacade.L - 1.4) * i) / 8);
+    cornerFacade.go(0.7 + ((cornerFacade.totalLength - 1.4) * i) / 8);
     addColumn(mesh, 0, 6.4, 1.1, 0.45, 8.5, stuccoWhite, stuccoWhite, 7);
     addWallSlab(mesh, 0, 1.5, 1.3, 4.9, 0.4, 1.6, facadeYellow);
     addWallSlab(mesh, 0, 14.9, 1.3, 2.7, 0.4, 1.7, stuccoWhite, 15, 5);
@@ -283,7 +283,7 @@ export function addSenateAndSynod(mesh) {
     ],
     {
       ...facadeStyle,
-      m0: 0.8,
+      startMargin: 0.8,
     },
   );
   addRusticatedBase(
@@ -371,7 +371,7 @@ export function addSenateAndSynod(mesh) {
     23,
     bronzeDark,
     {
-      n: 9,
+      segments: 9,
     },
   );
   return mesh;

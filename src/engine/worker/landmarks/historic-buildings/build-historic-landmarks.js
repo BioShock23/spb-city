@@ -44,15 +44,15 @@ function addSummerPalace(mesh) {
     [1142, 922.6],
   ];
   const wallStyle = {
-    H: 8.3,
-    D: 0.25,
-    c: yellowColor,
+    wallHeight: 8.3,
+    depth: 0.25,
+    wallColor: yellowColor,
     w: creamColor,
     back: 6,
     uv: [3, 4],
-    f: 0.3,
-    soc: [0.6, [164, 150, 142]],
-    fl: [
+    windowFrameWidth: 0.3,
+    plinth: [0.6, [164, 150, 142]],
+    floorRows: [
       [1.3, 1.35, 2],
       [5.2, 1.35, 2.1],
     ],
@@ -60,17 +60,17 @@ function addSummerPalace(mesh) {
       [7.6, 0.25, 0.2],
       [7.9, 0.4, 0.55],
     ],
-    bay: 2.9,
+    bayWidth: 2.9,
   };
   for (let i = 0; i < 4; i++) {
     const wall = buildFacade(mesh, [corners[i], corners[(i + 1) % 4]], wallStyle);
-    const bays = Math.round((wall.L - 1) / 2.9);
+    const bays = Math.round((wall.totalLength - 1) / 2.9);
     for (let i = 0; i < bays; i++) {
-      wall.go(0.5 + ((i + 0.5) * (wall.L - 1)) / bays);
+      wall.go(0.5 + ((i + 0.5) * (wall.totalLength - 1)) / bays);
       addWallSlab(mesh, 0, 3.95, 1.8, 0.75, 0.25, 0.38, terracotta, 15, 3);
       addMedallion(mesh, 0, 4.3, 0.38, 0.5, 0.22, creamColor, 0.06, 8);
     }
-    for (const quoinX of [0.42, wall.L - 0.42]) {
+    for (const quoinX of [0.42, wall.totalLength - 0.42]) {
       wall.go(quoinX);
       for (let i = 0; i < 7; i++) {
         addWallSlab(mesh, 0, 0.6 + i, i % 2 ? 0.55 : 0.85, 0.9, 0.25, 0.36, i % 2 ? yellowColor : terracotta, 15, 3);
@@ -85,8 +85,8 @@ function addSummerPalace(mesh) {
   const eaveY = 8.3;
   const ridgeY = 13.6;
   const ridgeHalf = 6;
-  const roofVertex = (x, y, z, normal) => mesh.v(x, y, z, ...normal, 3, roofGrey, x + z, y);
-  const addRoofSlope = (corners, normal) => mesh.q(...corners.map((point) => roofVertex(...point, normal)));
+  const roofVertex = (x, y, z, normal) => mesh.addVertex(x, y, z, ...normal, 3, roofGrey, x + z, y);
+  const addRoofSlope = (corners, normal) => mesh.addQuad(...corners.map((point) => roofVertex(...point, normal)));
   addRoofSlope(
     [
       [-halfWidth, eaveY, halfDepth],
@@ -202,15 +202,15 @@ const HISTORIC_RADIANS_PER_DEGREE = Math.PI / 180;
 /** портик с колоннами, антаблементом и фронтоном */
 const addPortico = (mesh, x, y, heading, options) => {
   const {
-    n: columnCount,
+    columnCount,
     w: width,
-    h0: arcadeHeight = 0,
-    h: columnHeight,
-    d: depth = 3.6,
+    arcadeHeight = 0,
+    columnHeight,
+    depth = 3.6,
     r: columnRadius = 0.55,
-    c: wallColor = [232, 206, 130],
-    pc: columnColor = whiteStone,
-    ped: pedimentHeight = 3.4,
+    wallColor = [232, 206, 130],
+    columnColor = whiteStone,
+    pedimentHeight = 3.4,
   } = options;
   mesh.at(x, y, heading + 90);
   if (arcadeHeight) {
@@ -250,7 +250,7 @@ const addPortico = (mesh, x, y, heading, options) => {
     .box(0, baseY + columnHeight, depth / 2 - 0.1, width, 1.5, depth + 0.2, 15, columnColor)
     .box(0, baseY + columnHeight + 1.5, depth / 2, width + 0.9, 0.4, depth + 0.9, 15, columnColor);
   if (pedimentHeight) {
-    mesh.ped(0, baseY + columnHeight + 1.9, depth / 2 - 0.4, width + 0.9, pedimentHeight, depth + 1.6, 15, wallColor);
+    mesh.addPediment(0, baseY + columnHeight + 1.9, depth / 2 - 0.4, width + 0.9, pedimentHeight, depth + 1.6, 15, wallColor);
   }
   if (!arcadeHeight) {
     mesh.solid(0, depth / 2, width, depth);
@@ -261,12 +261,12 @@ const addPortico = (mesh, x, y, heading, options) => {
 /** продольный храм с одной или двумя башнями */
 function addSteepleChurch(mesh, x, y, heading, bodyLength, width, church) {
   mesh.at(x, y, heading);
-  const { c: wallColor, h: wallHeight, two: twinTowerWidth, th: towerHeight, top: towerTopKind } = church;
+  const { wallColor, wallHeight, two: twinTowerWidth, towerHeight, top: towerTopKind } = church;
   mesh
     .box(0, 0, 0, bodyLength, wallHeight, width, 15, wallColor)
     .box(0, 0, 0, bodyLength + 0.3, 1.2, width + 0.4, 2, plinthGranite)
     .box(0, wallHeight, 0, bodyLength + 0.6, 0.8, width + 0.8, 15, whiteStone)
-    .ped(
+    .addPediment(
       twinTowerWidth ? 5 : 0,
       wallHeight + 0.8,
       0,
@@ -318,9 +318,9 @@ function addSteepleChurch(mesh, x, y, heading, bodyLength, width, church) {
           17,
           [92, 118, 108],
           {
-            n: 4,
+            segments: 4,
             flat: 1,
-            a0: Math.PI / 4,
+            startAngle: Math.PI / 4,
           },
         )
         .cross(x, towerHeight + size * 2.4, z, 1.2);
@@ -341,9 +341,9 @@ function addSteepleChurch(mesh, x, y, heading, bodyLength, width, church) {
           17,
           [92, 118, 108],
           {
-            n: 4,
+            segments: 4,
             flat: 1,
-            a0: Math.PI / 4,
+            startAngle: Math.PI / 4,
           },
         )
         .cross(x, towerHeight + size * 1.4, z, 1.1);
@@ -357,13 +357,13 @@ function addSteepleChurch(mesh, x, y, heading, bodyLength, width, church) {
     mesh
       .box(-bodyLength / 2 - 0.2, 0, 0, 1.6, wallHeight + 1, gap, 15, wallColor)
       .box(-bodyLength / 2 - 1.05, 0.4, 0, 0.2, 5.4, 3, 18, [60, 46, 38])
-      .ped(-bodyLength / 2 + 1, wallHeight + 1, 0, gap + 1, 4, 4, 15, whiteStone, Math.PI / 2);
+      .addPediment(-bodyLength / 2 + 1, wallHeight + 1, 0, gap + 1, 4, 4, 15, whiteStone, Math.PI / 2);
     addChurchWindow(mesh, -bodyLength / 2 - 1.02, wallHeight * 0.55, 0, 3.4, wallHeight * 0.34, 1);
     for (const side of [1, -1]) {
       mesh.box(-bodyLength / 2 - 1.1, 1.2, side * (gap / 2 - 0.6), 0.6, wallHeight - 1.4, 0.9, 15, whiteStone);
     }
   } else if (towerHeight) {
-    addTower(0, church.ts || width * 0.42);
+    addTower(0, church.towerWidth || width * 0.42);
   }
   mesh.solid(0, 0, bodyLength, width);
   return mesh;
@@ -377,10 +377,10 @@ const steepleChurches = [
     57,
     30,
     {
-      c: [226, 214, 184],
-      h: 19,
+      wallColor: [226, 214, 184],
+      wallHeight: 19,
       two: 8.4,
-      th: 33,
+      towerHeight: 33,
     },
   ],
   [
@@ -390,9 +390,9 @@ const steepleChurches = [
     43,
     24,
     {
-      c: [222, 206, 172],
-      h: 16,
-      th: 0,
+      wallColor: [222, 206, 172],
+      wallHeight: 16,
+      towerHeight: 0,
     },
   ],
   [
@@ -402,10 +402,10 @@ const steepleChurches = [
     34,
     17,
     {
-      c: [206, 186, 158],
-      h: 13,
-      th: 26,
-      ts: 6.6,
+      wallColor: [206, 186, 158],
+      wallHeight: 13,
+      towerHeight: 26,
+      towerWidth: 6.6,
       top: 'sp',
     },
   ],
@@ -416,10 +416,10 @@ const steepleChurches = [
     35,
     16,
     {
-      c: [186, 176, 160],
-      h: 15,
-      th: 30,
-      ts: 6.4,
+      wallColor: [186, 176, 160],
+      wallHeight: 15,
+      towerHeight: 30,
+      towerWidth: 6.4,
       top: 'sp',
     },
   ],
@@ -430,9 +430,9 @@ const steepleChurches = [
     45,
     25,
     {
-      c: [232, 204, 140],
-      h: 14,
-      th: 0,
+      wallColor: [232, 204, 140],
+      wallHeight: 14,
+      towerHeight: 0,
     },
   ],
 ];
@@ -452,7 +452,7 @@ export function buildHistoricLandmarks() {
           [8, 10],
           [6.4, 9],
         ]) {
-          mesh.box(x, y, z, size, height, size, 15, church.c).box(x, y + height - 0.8, z, size + 1, 0.8, size + 1, 15, whiteStone);
+          mesh.box(x, y, z, size, height, size, 15, church.wallColor).box(x, y + height - 0.8, z, size + 1, 0.8, size + 1, 15, whiteStone);
           if (y) {
             for (const face of [1, -1]) {
               addChurchWindow(mesh, x, y + 2, z + face * (size / 2 + 0.02), 2, height - 4.4, 0);
@@ -463,7 +463,7 @@ export function buildHistoricLandmarks() {
         }
         mesh
           .dome(x, y, z, 3.2, 3.4, 3, [104, 112, 112], {
-            n: 18,
+            segments: 18,
           })
           .lathe(
             x,
@@ -477,7 +477,7 @@ export function buildHistoricLandmarks() {
             11,
             churchGold,
             {
-              n: 8,
+              segments: 8,
             },
           );
         if (side > 0) {
@@ -486,7 +486,7 @@ export function buildHistoricLandmarks() {
             .cols(-bodyLength / 2 - 1.6, -6, -bodyLength / 2 - 1.6, 6, 6, 0.5, 0.8, 15, 15, whiteStone);
           mesh
             .box(-bodyLength / 2 - 1, 15.5, 0, 3.4, 2, 15, 15, whiteStone)
-            .ped(-bodyLength / 2 - 1, 17.5, 0, 16, 3.6, 3.6, 15, whiteStone, Math.PI / 2);
+            .addPediment(-bodyLength / 2 - 1, 17.5, 0, 16, 3.6, 3.6, 15, whiteStone, Math.PI / 2);
         }
       }
     }
@@ -500,10 +500,10 @@ export function buildHistoricLandmarks() {
     302 + 20.5 * Math.sin(-59.7 * HISTORIC_RADIANS_PER_DEGREE),
     -59.7,
     {
-      n: 4,
+      columnCount: 4,
       w: 15,
-      h: 11.5,
-      c: [232, 204, 140],
+      columnHeight: 11.5,
+      wallColor: [232, 204, 140],
     },
   );
   {
@@ -536,7 +536,7 @@ export function buildHistoricLandmarks() {
     addWindowedDrum(mesh, 4, 19, 0, 7, 9, catherineYellow, 12);
     mesh
       .dome(4, 28, 0, 7.6, 7.4, 3, [92, 116, 108], {
-        n: 32,
+        segments: 32,
       })
       .lathe(
         4,
@@ -551,7 +551,7 @@ export function buildHistoricLandmarks() {
         15,
         whiteStone,
         {
-          n: 12,
+          segments: 12,
         },
       )
       .cross(4, 39.4, 0, 1.8);
@@ -577,12 +577,12 @@ export function buildHistoricLandmarks() {
       -408.8 + 8.05 * Math.sin(-104 * HISTORIC_RADIANS_PER_DEGREE),
       -104,
       {
-        n: 4,
+        columnCount: 4,
         w: 12,
-        h: 11,
-        c: armenianBlue,
-        d: 3.4,
-        ped: 3.2,
+        columnHeight: 11,
+        wallColor: armenianBlue,
+        depth: 3.4,
+        pedimentHeight: 3.2,
         r: 0.6,
       },
     );
@@ -590,7 +590,7 @@ export function buildHistoricLandmarks() {
     addWindowedDrum(mesh, 0, 14.3, 0, 3.6, 5, armenianBlue, 8);
     mesh
       .dome(0, 19.3, 0, 3.9, 3.6, 3, [96, 112, 112], {
-        n: 24,
+        segments: 24,
       })
       .lathe(
         0,
@@ -604,7 +604,7 @@ export function buildHistoricLandmarks() {
         11,
         churchGold,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .cross(0, 25.6, 0, 1.2)
@@ -643,14 +643,14 @@ export function buildHistoricLandmarks() {
         .box(-23, 0, side * 10, 6, 20, 6, 15, synagogueWall)
         .box(-23, 20, side * 10, 6.8, 0.8, 6.8, 15, synagogueTrim)
         .onion(-23, 20.8, side * 10, 2.6, 5.6, 17, [88, 112, 104], {
-          nc: 1,
+          withoutCross: 1,
         });
     }
     mesh.arch(-25.6, 0, 0, 2, 1, 1, 0.6, 0.8, 15, synagogueTrim).box(-25.1, 0.4, 0, 0.3, 8.4, 5, 18, [60, 46, 38]);
     addWindowedDrum(mesh, 3, 15.7, 0, 6.2, 11.3, synagogueWall, 12);
     mesh.onion(3, 27, 0, 7.4, 14, 17, [88, 112, 104], {
-      n: 32,
-      nc: 1,
+      segments: 32,
+      withoutCross: 1,
     });
     mesh.solid(0, 0, 50, 30).solid(4, 0, 22, 42);
   }
@@ -683,7 +683,7 @@ export function buildHistoricLandmarks() {
     for (const [x, z] of atlasSpots) {
       mesh.box(x, 0.85, z, 1.25, 1.5, 1.25, 2, [120, 112, 108]);
       mesh.hero(x, 2.35, z, 2.78, Math.PI / 2, 16, atlasGranite, {
-        atl: 1,
+        isAtlant: 1,
         cloth: 1,
       });
       mesh.box(x, 7.3, z, 1.2, 0.45, 1.2, 15, porticoStone);
@@ -717,7 +717,7 @@ export function buildHistoricLandmarks() {
         mesh
           .box(x, 0, 1.7, 1.1, 1.9, 1.1, 2, plinthGranite)
           .hero(x, 1.9, 1.75, 2.6, Math.PI / 2, 15, creamTrim, {
-            atl: 1,
+            isAtlant: 1,
             cloth: 1,
             nude: 1,
           })
@@ -728,7 +728,7 @@ export function buildHistoricLandmarks() {
       addChurchWindow(mesh, x, 8, 1.25, 1.9, 4.6, 0, creamTrim);
       mesh.box(x, 0.4, 1.25, x ? 1.8 : 2.6, 4.4, 0.2, 18, x ? windowGlass : [70, 48, 36]);
     }
-    mesh.ped(0, 16.1, 0.8, width * 0.55, 3, 2, 15, creamTrim);
+    mesh.addPediment(0, 16.1, 0.8, width * 0.55, 3, 2, 15, creamTrim);
     for (const side of [-1, 1]) {
       mesh.lathe(
         side * width * 0.42,
@@ -743,7 +743,7 @@ export function buildHistoricLandmarks() {
         15,
         creamTrim,
         {
-          n: 10,
+          segments: 10,
         },
       );
     }
@@ -777,7 +777,7 @@ export function buildHistoricLandmarks() {
         15,
         cathedralWhite,
         {
-          n: 28,
+          segments: 28,
         },
       );
     for (const side of [1, -1]) {
@@ -795,7 +795,7 @@ export function buildHistoricLandmarks() {
       for (const x of [-6, 24]) {
         mesh.box(x, 1, side * 10.1, 1, 15, 0.5, 15, whiteStone);
       }
-      mesh.ped(9, 17, side * 13.7, 14, 3.4, 1.2, 15, cathedralWhite);
+      mesh.addPediment(9, 17, side * 13.7, 14, 3.4, 1.2, 15, cathedralWhite);
       for (const x of [-17, -11]) {
         addChurchWindow(mesh, x, 3, side * 5.55, 1.5, 4.4, 0);
       }
@@ -816,11 +816,11 @@ export function buildHistoricLandmarks() {
           15,
           cathedralWhite,
           {
-            n: 24,
+            segments: 24,
           },
         )
         .dome(x, y + drumHeight + 0.9, z, radius * 1.02, radius * 0.92, 3, roofGreen, {
-          n: 24,
+          segments: 24,
         })
         .lathe(
           x,
@@ -836,7 +836,7 @@ export function buildHistoricLandmarks() {
           11,
           churchGold,
           {
-            n: 12,
+            segments: 12,
           },
         )
         .cross(x, y + drumHeight + 0.9 + radius * 1.9, z, crossSize);
@@ -854,8 +854,8 @@ export function buildHistoricLandmarks() {
             18,
             windowGlass,
             {
-              n: 2,
-              a0: angle - 0.17,
+              segments: 2,
+              startAngle: angle - 0.17,
               arc: 0.34,
             },
           )
@@ -934,14 +934,14 @@ export function buildHistoricLandmarks() {
   }
   const unusedYellow = [238, 206, 122];
   addPortico(mesh, 3354.4, 1016, 90, {
-    n: 6,
+    columnCount: 6,
     w: 22,
-    h0: 0,
-    h: 10.5,
-    d: 4.4,
-    c: [240, 208, 130],
+    arcadeHeight: 0,
+    columnHeight: 10.5,
+    depth: 4.4,
+    wallColor: [240, 208, 130],
     r: 0.8,
-    ped: 4,
+    pedimentHeight: 4,
   });
   mesh.at(3354.4, 1000, 0);
   mesh.box(0, 9, 0, 24, 4, 24, 15, [240, 208, 130]).box(0, 13, 0, 25, 0.8, 25, 15, whiteStone);
@@ -960,11 +960,11 @@ export function buildHistoricLandmarks() {
       15,
       [240, 208, 130],
       {
-        n: 40,
+        segments: 40,
       },
     )
     .dome(0, 20.8, 0, 10, 6.4, 3, [92, 128, 108], {
-      n: 40,
+      segments: 40,
     });
   for (let i = 0; i < 12; i++) {
     mesh.lathe(
@@ -978,21 +978,21 @@ export function buildHistoricLandmarks() {
       18,
       [52, 58, 68],
       {
-        n: 2,
-        a0: (i * Math.PI) / 6 + 0.18,
+        segments: 2,
+        startAngle: (i * Math.PI) / 6 + 0.18,
         arc: 0.16,
       },
     );
   }
   addPortico(mesh, -714.05, 192.3, -55.8, {
-    n: 8,
+    columnCount: 8,
     w: 30,
-    h0: 4.6,
-    h: 9.6,
-    d: 4.4,
-    c: [232, 204, 132],
+    arcadeHeight: 4.6,
+    columnHeight: 9.6,
+    depth: 4.4,
+    wallColor: [232, 204, 132],
     r: 0.7,
-    ped: 4.2,
+    pedimentHeight: 4.2,
     arc: 7,
   });
   {
@@ -1016,7 +1016,7 @@ export function buildHistoricLandmarks() {
         17,
         [170, 174, 176],
         {
-          n: 8,
+          segments: 8,
         },
       );
     for (const side of [1, -1]) {
@@ -1032,7 +1032,7 @@ export function buildHistoricLandmarks() {
           15,
           towerStone,
           {
-            n: 3,
+            segments: 3,
           },
         )
         .box(0, 34.7, side * 3.3, 2.8, 2.8, 0.1, 19, [236, 232, 214])
@@ -1068,11 +1068,11 @@ export function buildHistoricLandmarks() {
       mesh.box(-12.5 + i * 5, 0.05, 0.9, 2.6, 3.1, 0.4, 18, [50, 60, 66]);
     }
   }
-  for (let vertex = 0; vertex < mesh.n; vertex++) {
-    if (mesh.P[vertex * 4 + 3] == 15) {
-      const shade = mesh.K[vertex * 4] > mesh.K[vertex * 4 + 2] * 1.75 ? 0.78 : 0.88;
+  for (let vertex = 0; vertex < mesh.vertexCount; vertex++) {
+    if (mesh.positions[vertex * 4 + 3] == 15) {
+      const shade = mesh.colors[vertex * 4] > mesh.colors[vertex * 4 + 2] * 1.75 ? 0.78 : 0.88;
       for (let channel = 0; channel < 3; channel++) {
-        mesh.K[vertex * 4 + channel] *= shade;
+        mesh.colors[vertex * 4 + channel] *= shade;
       }
     }
   }

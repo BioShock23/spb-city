@@ -7,21 +7,21 @@ import { smoothStepPose } from '../../people/pose-math.js';
 import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 const armsForwardPose = {
-  aL: [74, -4, 0],
-  aR: [74, -4, 0],
-  eL: 22,
-  eR: 22,
-  tor: [-6, 0, 0],
+  leftArm: [74, -4, 0],
+  rightArm: [74, -4, 0],
+  leftElbow: 22,
+  rightElbow: 22,
+  torso: [-6, 0, 0],
 };
 
 export const bashkorScene = {
   id: 'bashkor',
-  t: 'Курьер: всё за один раз',
+  title: 'Курьер: всё за один раз',
   words: ['курьер', 'коробки', 'посылки', 'доставка', 'литейный', 'маркетплейс'],
   x: 1808.3,
   y: -470,
   yaw: 181,
-  cam: [0.55, 7.4, 0.05, -4, 8],
+  cameraView: [0.55, 7.4, 0.05, -4, 8],
   clear: 10,
   size: 40,
   near: 80,
@@ -120,7 +120,7 @@ export const bashkorScene = {
         (wheel) => buildSpokedWheel(wheel, 0.33, linearColor('#c8ccd0', 0.1), 10, 0.03),
       ),
     );
-    const labelTexture = stage.tex(150, 150, (ctx, width, height) => {
+    const labelTexture = stage.paintTexture(150, 150, (ctx, width, height) => {
       ctx.fillStyle = '#e8e0cc';
       ctx.fillRect(0, 0, width, height);
       ctx.fillStyle = '#17181a';
@@ -180,8 +180,8 @@ export const bashkorScene = {
       pants: '#23262e',
       hat: 'cap',
       hatc: '#f2c21a',
-      gL: 1,
-      h: 1.78,
+      leftHandPose: 1,
+      height: 1.78,
     });
     const customers = [];
     for (let i = 1; i < 9; i++) {
@@ -193,7 +193,7 @@ export const bashkorScene = {
             x: side * 1.05,
             z: 0,
             a: 180,
-            f: isFemale,
+            isFemale,
             top: ['#8a4fd0', '#e0402a', '#2f7fd0', '#2fae6e', '#33363b', '#ff7ab0', '#a8642a', '#5a6fd0'][i - 1],
             coat: i % 2,
             long: isFemale,
@@ -202,11 +202,11 @@ export const bashkorScene = {
             hatc: '#c8281e',
             hair: ['#3a2416', '#c8a050', '#17120e'][i % 3],
             beard: i == 5,
-            h: 1.62 + 0.05 * (i % 4),
+            height: 1.62 + 0.05 * (i % 4),
           }),
           {
-            s: side,
-            j: i,
+            side,
+            queueIndex: i,
           },
         ),
       );
@@ -227,10 +227,10 @@ export const bashkorScene = {
     const handlebarGrip = makeTwoHandGrip(0.25, 1.03, 0.42);
     const standingGrip = makeTwoHandGrip(0.25, 1.13, 0.42);
     const catchPose = {
-      g: [-0.48, 1.06, 0.36],
-      f: [0.05, -0.1, 1],
-      n: [1, 0.2, 0],
-      e: [-1, -0.8, -0.2],
+      handPoint: [-0.48, 1.06, 0.36],
+      fingerDirection: [0.05, -0.1, 1],
+      palmNormal: [1, 0.2, 0],
+      elbowDirection: [-1, -0.8, -0.2],
     };
     return {
       tick(clock) {
@@ -280,42 +280,42 @@ export const bashkorScene = {
             z,
             y: 0.36,
             a: -heading,
-            rx: travelled / 0.33 / DEGREE,
+            pitch: travelled / 0.33 / DEGREE,
           });
         });
         courier.at(...toWorld(-0.14), heading, isRiding ? 0.09 : 0).pose(
           isRiding
             ? {
-                lL: [52 + 24 * Math.sin(travelled * 3.2), 4],
-                lR: [52 - 24 * Math.sin(travelled * 3.2), 4],
-                kL: 66 + 26 * Math.cos(travelled * 3.2),
-                kR: 66 - 26 * Math.cos(travelled * 3.2),
-                tor: [16, 0, 3 * Math.sin(travelled * 3)],
-                iR: handlebarGrip(1),
-                iL: handlebarGrip(-1),
+                leftLeg: [52 + 24 * Math.sin(travelled * 3.2), 4],
+                rightLeg: [52 - 24 * Math.sin(travelled * 3.2), 4],
+                leftKnee: 66 + 26 * Math.cos(travelled * 3.2),
+                rightKnee: 66 - 26 * Math.cos(travelled * 3.2),
+                torso: [16, 0, 3 * Math.sin(travelled * 3)],
+                rightGrip: handlebarGrip(1),
+                leftGrip: handlebarGrip(-1),
                 free: 1,
               }
             : blendPoses(
                 {
                   ...namedPoses.relax,
-                  lL: [4, 14],
-                  lR: [4, 14],
-                  iR: standingGrip(1),
-                  iL: standingGrip(-1),
+                  leftLeg: [4, 14],
+                  rightLeg: [4, 14],
+                  rightGrip: standingGrip(1),
+                  leftGrip: standingGrip(-1),
                 },
                 time < 9
                   ? {
-                      aR: [150, 20, 0],
-                      eR: 10,
-                      lL: [4, 14],
-                      lR: [4, 14],
-                      iL: standingGrip(-1),
+                      rightArm: [150, 20, 0],
+                      rightElbow: 10,
+                      leftLeg: [4, 14],
+                      rightLeg: [4, 14],
+                      leftGrip: standingGrip(-1),
                     }
                   : {
-                      iR: handPoses.HEAD,
-                      iL: mirrorHandPose(handPoses.HEAD),
-                      lL: [4, 14],
-                      lR: [4, 14],
+                      rightGrip: handPoses.handOnHead,
+                      leftGrip: mirrorHandPose(handPoses.handOnHead),
+                      leftLeg: [4, 14],
+                      rightLeg: [4, 14],
                       head: [time < 15 ? -30 : 16, 0, 0],
                     },
                 Math.max(rampUpDown(time, 5.2, 5.6, 8.4, 9), rampUpDown(time, 11.6, 12, 15.5, 16), rampUpDown(time, 18, 18.4, 22.6, 23.2)),
@@ -347,7 +347,7 @@ export const bashkorScene = {
             y: 0.86 + stackHeight * Math.cos(tilt),
             z: baseZ + stackHeight * Math.sin(tilt) * Math.cos(headingRad) - sag * Math.sin(headingRad),
             a: -heading,
-            rx: tilt / DEGREE,
+            pitch: tilt / DEGREE,
           };
           if (!hasToppled || i == 0) {
             return box.set(
@@ -358,7 +358,7 @@ export const bashkorScene = {
                     x: baseX,
                     z: baseZ,
                     y: 0.86,
-                    rx: 0,
+                    pitch: 0,
                   },
             );
           }
@@ -369,10 +369,10 @@ export const bashkorScene = {
           const jolt = 0.2 * Math.exp(-(time - catchTime) * 4) * Math.cos((time - catchTime) * 14);
           const settle = smoothStepPose(time, catchTime + 0.3, catchTime + 0.9);
           const heldSpot = {
-            x: catcher.s * 0.32 * settle,
+            x: catcher.side * 0.32 * settle,
             y: 0.86 - jolt - 0.02 * i + 0.03 * Math.sin(time * 20 + i) * (1 - settle),
             z: getQueueZ(i) - 0.82 / 2 + 0,
-            rx: 90,
+            pitch: 90,
           };
           const returnT = returning;
           box.set(
@@ -382,13 +382,13 @@ export const bashkorScene = {
                   x: lerp(heldSpot.x, 0, returnT),
                   y: lerp(heldSpot.y, 0.86 + stackHeight, returnT) + 4 * 1.1 * returnT * (1 - returnT),
                   z: lerp(heldSpot.z, stopZ + 0, returnT),
-                  rx: lerp(90, 0, returnT),
-                  rz: 360 * returnT * catcher.s,
+                  pitch: lerp(90, 0, returnT),
+                  roll: 360 * returnT * catcher.side,
                 },
           );
         });
         customers.forEach((customer) => {
-          const queueIndex = customer.j;
+          const queueIndex = customer.queueIndex;
           const z = getQueueZ(queueIndex);
           const catchTime = toppleEnd + 0.05;
           const returnStart = 19.4 + queueIndex * 0.3;
@@ -400,11 +400,11 @@ export const bashkorScene = {
           const refusing = rampUpDown(time, 16.6, 16.9, 18.8, 19.2);
           customer
             .at(
-              customer.s * (1.3 - 0.28 * holding + 0.35 * stepAside),
+              customer.side * (1.3 - 0.28 * holding + 0.35 * stepAside),
               z,
               lerp(
-                180 - customer.s * 18,
-                -customer.s * 90,
+                180 - customer.side * 18,
+                -customer.side * 90,
                 Math.max(holding, smoothStepPose(time, toppleEnd - 1.6, toppleEnd - 1) * (1 - smoothStepPose(time, 23, 24.4))),
               ),
             )
@@ -417,30 +417,30 @@ export const bashkorScene = {
                       head: [time < 13 ? -16 - 6 * Math.sin(time + queueIndex) : 0, 0, 0],
                     },
                     {
-                      iR: handPoses.HEAD,
-                      iL: mirrorHandPose(handPoses.STOP),
-                      tor: [-10, 0, 0],
+                      rightGrip: handPoses.handOnHead,
+                      leftGrip: mirrorHandPose(handPoses.stopHand),
+                      torso: [-10, 0, 0],
                       head: [-24, 0, 0],
                     },
                     Math.max(stepAside, rampUpDown(time, 12, 12.8, toppleEnd - 0.6, toppleEnd - 0.3)),
                   ),
                   {
                     ...cheerPose,
-                    aL: [10, 8, 0],
+                    leftArm: [10, 8, 0],
                     dy: 0.12 * Math.abs(Math.sin(time * 8 + queueIndex)),
                   },
                   rejoicing,
                 ),
                 {
                   ...armsForwardPose,
-                  aL: undefined,
-                  aR: undefined,
-                  iR: catchPose,
-                  iL: mirrorHandPose(catchPose),
-                  lL: [20 * squat, 8],
-                  lR: [20 * squat, 8],
-                  kL: 44 * squat + 4,
-                  kR: 44 * squat + 4,
+                  leftArm: undefined,
+                  rightArm: undefined,
+                  rightGrip: catchPose,
+                  leftGrip: mirrorHandPose(catchPose),
+                  leftLeg: [20 * squat, 8],
+                  rightLeg: [20 * squat, 8],
+                  leftKnee: 44 * squat + 4,
+                  rightKnee: 44 * squat + 4,
                   head: [refusing > 0.1 ? 0 : 26, refusing * 30 * Math.sin(time * 12 + queueIndex), 0],
                 },
                 holding,
@@ -454,16 +454,16 @@ export const bashkorScene = {
           pigeon.set(null);
         } else if (pigeonIn < 1) {
           pigeon.set(lerp(-5, 0, pigeonIn), topY + 3 * (1 - pigeonIn) * (1 - pigeonIn), lerp(-12, stopZ, pigeonIn), 60, {
-            fl: time,
+            flapTime: time,
           });
         } else if (pigeonOut <= 0) {
           pigeon.set(0, topY - 0.02, stopZ + 0.82 * 9 * Math.sin(lean * DEGREE), 0, {
             nod: Math.sin(time * 9),
-            hd: 30 * Math.sin(time * 5),
+            headYaw: 30 * Math.sin(time * 5),
           });
         } else {
           pigeon.set(lerp(0, 5, pigeonOut), topY + 3 * pigeonOut, lerp(stopZ, -14, pigeonOut), 150, {
-            fl: time,
+            flapTime: time,
           });
         }
         whoseBubble.show(-1.2, 2.5, -5.3, rampUpDown(time, 5, 5.3, 7, 7.3) * 1.2);

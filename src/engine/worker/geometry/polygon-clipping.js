@@ -69,14 +69,14 @@ export const triangulatePolygon = (builder, polygon, addVertex) => {
 };
 
 export const addUpwardTriangle = (builder, cornerA, cornerB, cornerC) => {
-  const positions = builder.P;
+  const positions = builder.positions;
   const pointAt = (index) => [positions[index * 4], positions[index * 4 + 2]];
   const [ax, az] = pointAt(cornerA);
   const [bx, bz] = pointAt(cornerB);
   const [cx, cz] = pointAt(cornerC);
   if ((bx - ax) * (cz - az) - (bz - az) * (cx - ax) > 0) {
-    builder.I.t(cornerA, cornerC, cornerB);
+    builder.indices.pushTriangle(cornerA, cornerC, cornerB);
   } else {
-    builder.I.t(cornerA, cornerB, cornerC);
+    builder.indices.pushTriangle(cornerA, cornerB, cornerC);
   }
 };

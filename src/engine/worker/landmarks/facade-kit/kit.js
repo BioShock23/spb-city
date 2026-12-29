@@ -24,7 +24,7 @@ export const archOutline = (x, bottom, openingWidth, openingHeight, archRise = 0
 
 /** треугольный или лучковый фронтон */
 export const addPediment = (builder, x, y, pedimentWidth, rise, backZ, frontZ, color, isRounded) => {
-  if (builder.I.L && !builder.I.m && !builder.f && pedimentWidth < 4) {
+  if (builder.indices.farIndices && !builder.indices.isMuted && !builder.isOutOfRange && pedimentWidth < 4) {
     builder.mute(() => addPediment(builder, x, y, pedimentWidth, rise, backZ, frontZ, color, isRounded));
     return;
   }
@@ -43,15 +43,15 @@ export const addPediment = (builder, x, y, pedimentWidth, rise, backZ, frontZ, c
     const [x1, y1] = outline[i + 1];
     const normalX = y0 - y1 ? y1 - y0 : 0;
     const normalY = x0 - x1;
-    builder.q(
-      builder.v(x0, y0, frontZ, normalX, normalY, 0, 15, color, x0, frontZ),
-      builder.v(x0, y0, backZ, normalX, normalY, 0, 15, color, x0, backZ),
-      builder.v(x1, y1, backZ, normalX, normalY, 0, 15, color, x1, backZ),
-      builder.v(x1, y1, frontZ, normalX, normalY, 0, 15, color, x1, frontZ),
+    builder.addQuad(
+      builder.addVertex(x0, y0, frontZ, normalX, normalY, 0, 15, color, x0, frontZ),
+      builder.addVertex(x0, y0, backZ, normalX, normalY, 0, 15, color, x0, backZ),
+      builder.addVertex(x1, y1, backZ, normalX, normalY, 0, 15, color, x1, backZ),
+      builder.addVertex(x1, y1, frontZ, normalX, normalY, 0, 15, color, x1, frontZ),
     );
   }
-  const soffitVertex = (x, z) => builder.v(x, y, z, 0, -1, 0, 15, color, x, z);
-  builder.q(
+  const soffitVertex = (x, z) => builder.addVertex(x, y, z, 0, -1, 0, 15, color, x, z);
+  builder.addQuad(
     soffitVertex(x - pedimentWidth / 2, backZ),
     soffitVertex(x + pedimentWidth / 2, backZ),
     soffitVertex(x + pedimentWidth / 2, frontZ),
@@ -61,8 +61,8 @@ export const addPediment = (builder, x, y, pedimentWidth, rise, backZ, frontZ, c
 
 /** окно с наличником, стеклом и подоконником */
 export const addWindow = (builder, x, bottom, windowWidth, windowHeight, wallZ, options = {}) => {
-  const { r: archRise = 0, f: frameWidth = 0.3, k: frameColor = trimWhite, d: depth = 0.14, uv: uvTiles = [2, 4] } = options;
-  const segments = options.n || 4;
+  const { r: archRise = 0, frameWidth = 0.3, frameColor = trimWhite, depth = 0.14, uv: uvTiles = [2, 4] } = options;
+  const segments = options.segments || 4;
   if (archRise) {
     addFlatPolygon(
       builder,
@@ -107,8 +107,8 @@ export const addWindow = (builder, x, bottom, windowWidth, windowHeight, wallZ, 
 /** колонна с базой и капителью */
 export const addColumn = (builder, x, y, z, radius, columnHeight, color = trimWhite, capitalColor = GILT_COLOR, sides = 6) => {
   const latheOptions = {
-    n: sides,
-    a0: -0.35,
+    segments: sides,
+    startAngle: -0.35,
     arc: Math.PI + 0.7,
   };
   addWallSlab(builder, x, y, radius * 2.7, radius * 0.55, z - radius, z + radius * 1.35, color, 15, 3);
@@ -162,16 +162,16 @@ export const addBalustrade = (builder, fromX, toX, y, z, color = trimWhite, rail
     for (let i = 0; i < count; i++) {
       const x = fromX + ((i + 0.5) * span) / count;
       for (const face of [1, -1]) {
-        const vertex = (x, y) => builder.v(x, y, z + face * 0.09, 0, 0, face, 15, color, x, y);
+        const vertex = (x, y) => builder.addVertex(x, y, z + face * 0.09, 0, 0, face, 15, color, x, y);
         if (face > 0) {
-          builder.q(
+          builder.addQuad(
             vertex(x - 0.13, y + 0.2),
             vertex(x + 0.13, y + 0.2),
             vertex(x + 0.13, y + railHeight - 0.2),
             vertex(x - 0.13, y + railHeight - 0.2),
           );
         } else {
-          builder.q(
+          builder.addQuad(
             vertex(x + 0.13, y + 0.2),
             vertex(x - 0.13, y + 0.2),
             vertex(x - 0.13, y + railHeight - 0.2),

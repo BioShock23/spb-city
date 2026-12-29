@@ -78,7 +78,7 @@ function finishJump(dt) {
 function revealCity(loop) {
   if (
     placementState.playerMode != 'intro' &&
-    (!sequentialJob || sequentialJob.l) &&
+    (!sequentialJob || sequentialJob.isCheap) &&
     !(isVeilUp && compileScheduler && loop.isCityReady && compileScheduler.hold(pendingTickets, compilingCount > 0))
   ) {
     liftVeil();

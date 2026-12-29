@@ -17,12 +17,12 @@ import { createWallsOffRoads } from './car-drive/wall-gaps.js';
 export function createPlayerCar(game) {
   const carState = createCarState();
   const car = {
-    D: carState,
+    carState,
     on: false,
     // салон готов
-    rdy: false,
+    isReady: false,
     // поворотник: 0 выключен, 4 левый, 2 правый
-    sig: 0,
+    turnSignal: 0,
     stuck: false,
     // текущий предел скорости
     cap: CAR_TOP_SPEED,
@@ -30,9 +30,9 @@ export function createPlayerCar(game) {
     dist: 0,
     hits: 0,
     // наша машина, оставленная на стоянке
-    pk: null,
-    c: 0.65,
-    ph: 0,
+    parkedCar: null,
+    colorSeed: 0.65,
+    phase: 0,
   };
   const driving = createDrivingState();
   const contacts = createContacts();
@@ -46,7 +46,7 @@ export function createPlayerCar(game) {
       return [hit, contacts.pushX, contacts.pushY, contacts.hitOwner];
     },
     game,
-    parked: () => car.pk,
+    parked: () => car.parkedCar,
   });
   const view = createDriverView({ game, carState });
   const sound = createCarSound({ game, car });
@@ -61,16 +61,16 @@ export function createPlayerCar(game) {
   car.changeVehicle = () => {
     placement.resetCarAt([carState.x, carState.y, carState.a, carState.g]);
     hooks.car.changeVehicle();
-    game.ui();
+    game.updateHud();
   };
   car.back = placement.returnToRoad;
   car.leave = placement.leave;
   car.stand = placement.findExitSpot;
   car.drop = placement.drop;
   car.hit = (x, y, heading, ground = carState.g) => fit.hitAt(x, y, heading, ground);
-  car.step = createCarStep({ game, car, driving, contacts, gatherCollision, fit, view, sound });
+  car.step = createCarStep({ game, car, driving, contacts, gatherCollision, bodyFit: fit, view, sound });
 
-  car.cam = view.aimCamera;
+  car.aimCamera = view.aimCamera;
   car.own = view.reportOwnMotion;
   car.look = () => {
     driving.sinceLookTime = 0;
@@ -80,16 +80,16 @@ export function createPlayerCar(game) {
   car.build = cockpit.buildTime;
   car.hide = () => cockpit.setVisible(false);
   car.draw = drawing.draw;
-  car.vp = drawing.updateViewProjection;
+  car.updateViewProjection = drawing.updateViewProjection;
 
   car.horn = sound.honk;
-  car.snd = sound.step;
+  car.stepSound = sound.step;
   car.sigSet = (signalMode) => {
-    car.sig = car.sig == signalMode ? 0 : signalMode;
+    car.turnSignal = car.turnSignal == signalMode ? 0 : signalMode;
     driving.hasSteeredIntoTurn = 0;
   };
 
-  car.why = report.explainStuck;
+  car.explainStuck = report.explainStuck;
   car.stats = report.collectStats;
   return car;
 }

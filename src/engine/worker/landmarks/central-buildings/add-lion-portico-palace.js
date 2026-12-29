@@ -12,13 +12,13 @@ export function addLionPorticoPalace(mesh) {
   const facadeYellow = [236, 202, 120];
   const trimWhite = [244, 241, 230];
   const facadeStyle = {
-    H: 15.6,
-    D: 0.35,
-    c: facadeYellow,
+    wallHeight: 15.6,
+    depth: 0.35,
+    wallColor: facadeYellow,
     w: trimWhite,
-    bay: 4.1,
-    soc: [0.9, graniteRed],
-    fl: [
+    bayWidth: 4.1,
+    plinth: [0.9, graniteRed],
+    floorRows: [
       [1.4, 1.3, 2.5, 0.65],
       [5.9, 1.4, 3.1, 0, 't'],
       [11.2, 1.2, 1.5],
@@ -71,8 +71,8 @@ export function addLionPorticoPalace(mesh) {
     z: 0.35,
     out: 1.2,
     g: 0,
-    c: facadeYellow,
-    k: trimWhite,
+    tympanumColor: facadeYellow,
+    trimColor: trimWhite,
     step: 0,
     back: 3,
   });

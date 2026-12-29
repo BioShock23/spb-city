@@ -16,7 +16,7 @@ export function plantTrees({ originX, originY, groundMask, tile, roadSegments })
   const isPlantable = createPlantableTest(originX, originY, groundMask);
   const mappedTrees = plantMappedTrees({ tile, originX, originY, roadSegments, trees });
   plantMarsFieldShrubs({ originX, originY, isPlantable, trees });
-  const greens = workerCityState.workerCity.G.get(tile) || [];
+  const greens = workerCityState.workerCity.greensByTile.get(tile) || [];
   plantGreens({ greens, mappedTrees, originX, originY, isPlantable, trees });
   plantCourtyards({ tile, originX, originY, trees });
   plantYardPlots({ tile, originX, originY, trees });

@@ -11,15 +11,15 @@ export function buildVitebskyStation(builder) {
   const domeGreen = [164, 186, 182];
   const plinthColor = [120, 84, 76];
   const facadeSpec = {
-    H: 15,
-    D: 0.35,
-    c: wallColor,
+    wallHeight: 15,
+    depth: 0.35,
+    wallColor,
     w: [222, 214, 194],
-    bay: 3.2,
+    bayWidth: 3.2,
     uv: [3, 6],
-    f: 0.2,
-    soc: [1.2, plinthColor],
-    fl: [
+    windowFrameWidth: 0.2,
+    plinth: [1.2, plinthColor],
+    floorRows: [
       [1.6, 1.5, 3.1, 0, 'k'],
       [6.8, 1.5, 5.2, 0.6],
     ],
@@ -77,15 +77,15 @@ export function buildVitebskyStation(builder) {
   });
   buildFacade(builder, leftWingLine.slice(0, 2), {
     ...facadeSpec,
-    fl: [],
+    floorRows: [],
   });
   buildFacade(builder, frontLine, facadeSpec);
   {
     const sideWing = buildFacade(builder, rightWingLine.slice(6), {
-      H: 16.2,
-      D: 0.2,
-      c: wallColor,
-      fl: [],
+      wallHeight: 16.2,
+      depth: 0.2,
+      wallColor,
+      floorRows: [],
     });
     for (let i = 0; i < 12; i++) {
       sideWing.go(1.4 + i * 2.55);
@@ -143,9 +143,25 @@ export function buildVitebskyStation(builder) {
       const fromAngle = (i / 8) * Math.PI;
       const toAngle = ((i + 1) / 8) * Math.PI;
       const canopyVertex = (angle, z, up) =>
-        builder.v(doorX + Math.cos(angle) * 2, 4.1 + Math.sin(angle) * 0.9, z, Math.cos(angle) * up, up, 0, 17, ironBlack, z, angle);
-      builder.q(canopyVertex(fromAngle, 4, 1), canopyVertex(fromAngle, 0.5, 1), canopyVertex(toAngle, 0.5, 1), canopyVertex(toAngle, 4, 1));
-      builder.q(
+        builder.addVertex(
+          doorX + Math.cos(angle) * 2,
+          4.1 + Math.sin(angle) * 0.9,
+          z,
+          Math.cos(angle) * up,
+          up,
+          0,
+          17,
+          ironBlack,
+          z,
+          angle,
+        );
+      builder.addQuad(
+        canopyVertex(fromAngle, 4, 1),
+        canopyVertex(fromAngle, 0.5, 1),
+        canopyVertex(toAngle, 0.5, 1),
+        canopyVertex(toAngle, 4, 1),
+      );
+      builder.addQuad(
         canopyVertex(toAngle, 4, -1),
         canopyVertex(toAngle, 0.5, -1),
         canopyVertex(fromAngle, 0.5, -1),
@@ -190,11 +206,11 @@ export function buildVitebskyStation(builder) {
         15,
         domeGreen,
         {
-          n: 32,
+          segments: 32,
         },
       )
       .lathe(0, 23.4, 0, domeProfile, 3, roofGreen, {
-        n: 32,
+        segments: 32,
       });
     for (let i = 0; i < 16; i++) {
       const angle = (i / 16) * 6.2832;
@@ -225,7 +241,7 @@ export function buildVitebskyStation(builder) {
       15,
       domeGreen,
       {
-        n: 24,
+        segments: 24,
       },
     );
     for (let i = 0; i < 8; i++) {
@@ -246,7 +262,7 @@ export function buildVitebskyStation(builder) {
         17,
         ironBlack,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .ball(0, 28 + domeTop[1], 0, 0.45, 0.45, 0.45, 17, ironBlack, 8);
@@ -290,7 +306,7 @@ export function buildVitebskyStation(builder) {
     3,
     domeGreen,
     {
-      n: 16,
+      segments: 16,
     },
   );
   return builder;

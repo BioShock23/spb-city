@@ -4,7 +4,7 @@ import { DRIVER_EYE } from '../car-interior.js';
 
 /** глаза водителя, матрица кузова и камера в салоне */
 export function createDriverView({ game, carState }) {
-  const { T: THREE, pl: player } = game;
+  const { THREE, player } = game;
   const Matrix4 = THREE.Matrix4;
   const bodyMatrix = new Matrix4();
   const scratchMatrix = new Matrix4();
@@ -12,22 +12,22 @@ export function createDriverView({ game, carState }) {
   const updateBodyMatrix = () =>
     bodyMatrix
       .makeRotationY(-carState.a)
-      .multiply(scratchMatrix.makeRotationX(carState.sp + carState.p))
-      .multiply(scratchMatrix.makeRotationZ(carState.r + (carState.sr || 0)))
-      .setPosition(carState.x, carState.g + carState.h, -carState.y);
+      .multiply(scratchMatrix.makeRotationX(carState.slopePitch + carState.pitch))
+      .multiply(scratchMatrix.makeRotationZ(carState.r + (carState.slopeRoll || 0)))
+      .setPosition(carState.x, carState.g + carState.heave, -carState.y);
   const syncPlayerToCar = () => {
     updateBodyMatrix();
     const elements = bodyMatrix.elements;
-    const eyeX = DRIVER_EYE[0] + clamp(-carState.w * carState.v * 0.0035, -0.03, 0.03);
+    const eyeX = DRIVER_EYE[0] + clamp(-carState.w * carState.speed * 0.0035, -0.03, 0.03);
     const eyeY = DRIVER_EYE[1];
-    const eyeZ = DRIVER_EYE[2] + clamp(carState.ax * 0.006, -0.04, 0.025);
+    const eyeZ = DRIVER_EYE[2] + clamp(carState.forwardAcceleration * 0.006, -0.04, 0.025);
     eyePosition[0] = elements[0] * eyeX + elements[4] * eyeY + elements[8] * eyeZ + elements[12];
     eyePosition[1] = elements[1] * eyeX + elements[5] * eyeY + elements[9] * eyeZ + elements[13];
     eyePosition[2] = elements[2] * eyeX + elements[6] * eyeY + elements[10] * eyeZ + elements[14];
     player.x = carState.x;
     player.y = carState.y;
     player.g = carState.g;
-    player.ry = player.y3 = eyePosition[1];
+    player.cameraHeight = player.eyeHeight = eyePosition[1];
   };
   const cameraTilt = [-0, -0];
   const aimCamera = (cameraOut) => {
@@ -38,8 +38,8 @@ export function createDriverView({ game, carState }) {
     cameraOut.y = eyePosition[1];
     cameraOut.z = eyePosition[2];
     const yawOffset = wrapAngle(player.yaw - carState.a);
-    const bodyPitch = carState.sp + carState.p * 0.9;
-    const bodyRoll = (carState.sr || 0) + carState.r * 0.8;
+    const bodyPitch = carState.slopePitch + carState.pitch * 0.9;
+    const bodyRoll = (carState.slopeRoll || 0) + carState.r * 0.8;
     cameraTilt[0] = bodyPitch * Math.cos(yawOffset) + bodyRoll * Math.sin(yawOffset);
     cameraTilt[1] = bodyRoll * Math.cos(yawOffset) - bodyPitch * Math.sin(yawOffset);
     return cameraTilt;

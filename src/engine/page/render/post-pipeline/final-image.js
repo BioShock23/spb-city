@@ -100,7 +100,7 @@ export function createFinalPass({ frame, targets, effects, uniforms, sharedUnifo
           ),
         createFinalUniforms,
         {
-          vs:
+          vertexShader:
             (effects.useSunFlare
               ? `#define SUNF
 `
@@ -110,21 +110,21 @@ export function createFinalPass({ frame, targets, effects, uniforms, sharedUnifo
     );
   return (colorTexture, frameParams) => {
     placeSunFlare(frameParams);
-    const saturation = photoLook.k[0] * (gs.sat ?? 1);
-    const contrast = photoLook.k[1] * (gs.con ?? 1);
+    const saturation = photoLook.toneParams[0] * (gs.sat ?? 1);
+    const contrast = photoLook.toneParams[1] * (gs.con ?? 1);
     const warmth = gs.warm ?? 0;
     const useDrops = !!(sharedUniforms.uDrop && sharedUniforms.uDrop.value > 0.004 && sharedUniforms.tDrop && sharedUniforms.tDrop.value);
     const useFilm =
       saturation != 1 ||
       contrast != 1 ||
-      photoLook.k[2] ||
-      photoLook.k[3] ||
+      photoLook.toneParams[2] ||
+      photoLook.toneParams[3] ||
       photoLook.g[0] != 1 ||
       photoLook.g[1] != 1 ||
       photoLook.g[2] != 1 ||
-      photoLook.l[0] ||
-      photoLook.l[1] ||
-      photoLook.l[2];
+      photoLook.lift[0] ||
+      photoLook.lift[1] ||
+      photoLook.lift[2];
     const useChroma = frame.qualityTier && gs.lens > 0.05;
     const useSharpen = gs.sharp > 0;
     const compositeMaterial = chooseFinalMaterial(useFilm, useDrops, useChroma, useSharpen);
@@ -135,21 +135,21 @@ export function createFinalPass({ frame, targets, effects, uniforms, sharedUnifo
       finalUniforms.tB2.value = targets.bloom[2].texture;
       finalUniforms.uB2.value.set(targets.bloom[2].width, targets.bloom[2].height, 1 / targets.bloom[2].width, 1 / targets.bloom[2].height);
     }
-    finalUniforms.uBl.value = effects.useBloom ? frameParams.bl * gs.bloom : 0;
+    finalUniforms.uBl.value = effects.useBloom ? frameParams.bloomStrength * gs.bloom : 0;
     finalUniforms.tST.value = targets.star && targets.star.texture;
     finalUniforms.uExp.value = frameParams.exp * 2 ** gs.ev;
     finalUniforms.uTint.value.set(1 + 0.12 * warmth, 1, 1 - 0.14 * warmth);
     finalUniforms.tEv.value = frameParams.ev;
-    finalUniforms.uGhi.value.fromArray(frameParams.ghi);
-    finalUniforms.uGsh.value.fromArray(frameParams.gsh);
+    finalUniforms.uGhi.value.fromArray(frameParams.highlightTint);
+    finalUniforms.uGsh.value.fromArray(frameParams.shadowTint);
     finalUniforms.uSat.value = frameParams.sat;
     finalUniforms.uT2.value = frame.frameIndex % 64;
     finalUniforms.uSh.value = gs.sharp * (frame.useTaa ? 0.42 : 0.2);
     finalUniforms.uLn.value.set(gs.lens, 1, gs.lens * 0.035 * (frame.qualityTier ? 1 : 0.5));
     finalUniforms.uPx.value.set(1 / frame.outputWidth, 1 / frame.outputHeight);
     finalUniforms.uFg.value.fromArray(photoLook.g);
-    finalUniforms.uFl.value.fromArray(photoLook.l);
-    finalUniforms.uFk.value.set(saturation, contrast, photoLook.k[2], photoLook.k[3]);
+    finalUniforms.uFl.value.fromArray(photoLook.lift);
+    finalUniforms.uFk.value.set(saturation, contrast, photoLook.toneParams[2], photoLook.toneParams[3]);
     drawFresh(compositeMaterial, null);
   };
 }

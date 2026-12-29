@@ -12,8 +12,8 @@ export function roadControls() {
   // the actual deck height, so a street below a bridge does not block it.
   function onRoad(roads,x,y,h) {
     for (const road of roads) {
-      if (road.c>5) continue;
-      const {p,w,z}=road;
+      if (road.roadClass>5) continue;
+      const {points: p,w,z}=road;
       for (let j=2;j<p.length;j+=2) {
         const u=p[j]-p[j-2],v=p[j+1]-p[j-1];
         const a=x-p[j-2],b=y-p[j-1];
@@ -30,7 +30,7 @@ export function roadControls() {
     // Two distinct OSM nodes on paired carriageways may describe the
     // two halves of one crossing. Keep both anchors and cut the overlap
     // along their common transverse axis. Account for slight skew.
-    const ends=new Map(), byIndex=new Map(roads.map(r=>[r.i,r]));
+    const ends=new Map(), byIndex=new Map(roads.map(r=>[r.index,r]));
     for (const r of roads) {
       const seams=r.rules?.lines?.seams;
       if (!r.controls?.crossings || !seams) continue;
@@ -62,7 +62,7 @@ export function roadControls() {
       // far side of the junction or the opposite side of the street.
       for (let step=0;step<=space+.001;step+=.8) for (const side of [.82,1.32]) {
         const off=road.w/2+side;
-        if (key!=='xsg' && road.controls.crossings?.some(([,a,b,,,span])=>
+        if (key!=='crossingSign' && road.controls.crossings?.some(([,a,b,,,span])=>
           Math.hypot(x-dx*(back+step)-a,y-dy*(back+step)-b)<span/2+.4)) continue;
         const east=x+dy*off-dx*(back+step),north=y-dx*off-dy*(back+step);
         if (blocked(east,north,h)) continue;
@@ -77,7 +77,7 @@ export function roadControls() {
         const dx=Math.cos(a),dy=Math.sin(a);
         const vertex=(along,across)=>[x+dx*along-dy*across,y+dy*along+dx*across,h+slope*along];
         const half=road.w/2-.22,b=span/2;
-        const direction=road.rules?.direction ?? (road.ow ? 1 : 0);
+        const direction=road.rules?.direction ?? (road.isOneWay ? 1 : 0);
         let [lo,hi]=curb ? curb(x,y,h,dx,dy,b,half) : [-half,half];
         if (ends.has(crossing)) {
           if (direction>0) hi=Math.min(hi,ends.get(crossing));
@@ -88,7 +88,7 @@ export function roadControls() {
         if (hi-lo>.5) paint([vertex(-b,lo),vertex(b,lo),vertex(b,hi),vertex(-b,hi)],
           road,'crossing',[lo,lo,hi,hi],yellow,[x,y]);
         for (const d of direction ? [direction] : [1,-1])
-          mount('xsg',road,x,y,h,d*dx,d*dy,b+.5);
+          mount('crossingSign',road,x,y,h,d*dx,d*dy,b+.5);
       }
       for (const [,x,y,h,a,key,space] of controls.signs || [])
         mount('road_'+key,road,x,y,h,Math.cos(a),Math.sin(a),0,space);

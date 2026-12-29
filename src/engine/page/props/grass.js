@@ -43,23 +43,23 @@ export function buildGrassTuft(mesh, isLite) {
     ];
     const bladeColor = [0, 0, 0, 0];
     const vertices = [bladePoint(0, -1), bladePoint(0, 1), bladePoint(0.55, 0.8), bladePoint(0.55, -0.8), bladePoint(1, 0)].map((point) =>
-      mesh.v(point, normal, bladeColor),
+      mesh.addVertex(point, normal, bladeColor),
     );
-    mesh.i.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3], vertices[3], vertices[2], vertices[4]);
+    mesh.indices.push(vertices[0], vertices[1], vertices[2], vertices[0], vertices[2], vertices[3], vertices[3], vertices[2], vertices[4]);
   }
   const flowerColor = [1, 1, 1, 1];
-  const flowerCenter = mesh.v([0, 1.3, 0], [0, 1, 0], flowerColor);
+  const flowerCenter = mesh.addVertex([0, 1.3, 0], [0, 1, 0], flowerColor);
   const petals = [];
   for (let petal = 0; petal < 6; petal++) {
-    petals.push(mesh.v([Math.cos(petal * 1.047) * 0.024, 1.2, Math.sin(petal * 1.047) * 0.024], [0, 1, 0], flowerColor));
+    petals.push(mesh.addVertex([Math.cos(petal * 1.047) * 0.024, 1.2, Math.sin(petal * 1.047) * 0.024], [0, 1, 0], flowerColor));
   }
   for (let triangle = 0; triangle < 6; triangle++) {
-    mesh.i.push(flowerCenter, petals[triangle], petals[(triangle + 1) % 6]);
+    mesh.indices.push(flowerCenter, petals[triangle], petals[(triangle + 1) % 6]);
   }
 }
 
 /** окно ячеек травы вокруг игрока только на газонах */
-export function createGrassField({ det: detailTiles, tileOf: tileKeyAt, TILE: tileSize, roadsNear, pl: player }) {
+export function createGrassField({ detailTiles, tileOf: tileKeyAt, tileSize, roadsNear, player }) {
   let pendingCells = [];
   let gridSize = 0;
   let slotByCell = null;
@@ -84,16 +84,16 @@ export function createGrassField({ det: detailTiles, tileOf: tileKeyAt, TILE: ti
   function isLawn(x, y) {
     const tileKey = tileKeyAt(x, y);
     const tile = detailTiles.get(tileKey);
-    if (!tile || !tile.gr) {
+    if (!tile || !tile.grassMask) {
       return 0;
     }
-    const pixelX = Math.floor(((x - tile.ox) * 1024) / tileSize);
-    const pixelY = Math.floor(((tileSize - (y - tile.oy)) * 1024) / tileSize);
+    const pixelX = Math.floor(((x - tile.originX) * 1024) / tileSize);
+    const pixelY = Math.floor(((tileSize - (y - tile.originY)) * 1024) / tileSize);
     if (pixelX < 0 || pixelY < 0 || pixelX > 1023 || pixelY > 1023) {
       return 0;
     }
     const bit = pixelY * 1024 + pixelX;
-    return (tile.gr[bit >> 3] >> (bit & 7)) & 1;
+    return (tile.grassMask[bit >> 3] >> (bit & 7)) & 1;
   }
   function isOnRoad(x, y, segments) {
     for (const segment of segments) {
@@ -176,7 +176,7 @@ export function createGrassField({ det: detailTiles, tileOf: tileKeyAt, TILE: ti
         instanceA[i + 1] = -50;
         instanceB[i] = instanceB[i + 1] = 0;
       }
-      grassMesh.userData.m.uniforms.uR.value = (gridSize * 0.5 - 0.6) * cellSize;
+      grassMesh.userData.mainMaterial.uniforms.uR.value = (gridSize * 0.5 - 0.6) * cellSize;
       needsFullUpload = true;
     }
     let signature = '';
@@ -187,7 +187,7 @@ export function createGrassField({ det: detailTiles, tileOf: tileKeyAt, TILE: ti
       [25, 25],
     ]) {
       const probeTile = detailTiles.get(tileKeyAt(player.x + probeX, player.y + probeY));
-      signature += probeTile ? probeTile.t + ',' : '-';
+      signature += probeTile ? probeTile.tileIndex + ',' : '-';
     }
     if (signature != tilesSignature) {
       tilesSignature = signature;
@@ -205,7 +205,7 @@ export function createGrassField({ det: detailTiles, tileOf: tileKeyAt, TILE: ti
       }
       originX = nextOriginX;
       originY = nextOriginY;
-      grassMesh.userData.O.value.set(originX, 0, -originY);
+      grassMesh.userData.originUniform.value.set(originX, 0, -originY);
       needsFullUpload = true;
     }
     const startX = Math.round(player.x / cellSize) - (gridSize >> 1);
@@ -241,7 +241,7 @@ export function createGrassField({ det: detailTiles, tileOf: tileKeyAt, TILE: ti
           if (road.z && road.z.some((level) => level > 1)) {
             continue;
           }
-          const points = road.p;
+          const points = road.points;
           const halfRoad = road.w / 2 + 0.45;
           for (let point = 0; point < points.length - 2; point += 2) {
             const segmentX = points[point + 2] - points[point];

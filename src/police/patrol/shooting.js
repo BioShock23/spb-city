@@ -21,7 +21,7 @@ export const createShooting = ({ game, weapon, health, squad, wanted, onWound, o
       const aim = lucky ? chest : missPoint(chest, cop.yaw);
       const to = lucky ? aim : hitTown(from, directionTo(from, aim));
       onShot?.({ number: cop.number, from, to, lucky, rival: target.id });
-      showShot({ name: 'pistol', shooter: cop, distance: Math.hypot(cop.x - game.pl.x, cop.y - game.pl.y), from, ends: [to] });
+      showShot({ name: 'pistol', shooter: cop, distance: Math.hypot(cop.x - game.player.x, cop.y - game.player.y), from, ends: [to] });
       Object.assign(cop, { kick: 1, cooldown: shotPause(wanted.state.level) });
       if (lucky && !target.id && health.hurt(WOUND, CAUSE)) onWound({ x: cop.x, y: cop.y });
     },

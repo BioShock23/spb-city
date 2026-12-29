@@ -5,9 +5,9 @@ import { createCockpitRain } from './cockpit-rain.js';
 
 /** подвижное в салоне: руль, стрелки, рычаг, ароматизатор, лампы, зеркало, дворники */
 export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
-  const { T: THREE, G: uniforms } = game;
+  const { THREE, sharedUniforms: uniforms } = game;
   const { inputs } = cockpit;
-  const carState = car.D;
+  const carState = car.carState;
   const relativeMatrix = new THREE.Matrix4();
   const scratchMatrix = new THREE.Matrix4();
   const translationMatrix = new THREE.Matrix4();
@@ -42,7 +42,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
     inputs.parts.value[0].copy(relativeMatrix);
   };
   const turnWheelAndNeedles = (dt) => {
-    const kmh = Math.abs(carState.v) * 3.6;
+    const kmh = Math.abs(carState.speed) * 3.6;
     shownKmh += (kmh - shownKmh) * Math.min(1, dt * 8);
     shownRpm += (carState.rpm - shownRpm) * Math.min(1, dt * 12);
     setPartMatrix(
@@ -51,7 +51,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
       STEERING_WHEEL_MOUNT[1],
       STEERING_WHEEL_MOUNT[2],
       -STEERING_WHEEL_MOUNT[3],
-      -carState.st * 7.5,
+      -carState.steerAngle * 7.5,
     );
     const cosTilt = Math.cos(INSTRUMENT_PANEL_MOUNT[3]);
     const sinTilt = Math.sin(INSTRUMENT_PANEL_MOUNT[3]);
@@ -72,9 +72,9 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
     }
   };
   const moveGearLever = () => {
-    const gearColumn = carState.ge < 0 ? 1 : ((carState.ge - 1) / 2) | 0;
-    const gearRow = carState.ge < 0 || (carState.ge - 1) % 2 ? 1 : -1;
-    const shiftBlend = carState.gt > 0 ? 0.35 : 1;
+    const gearColumn = carState.gear < 0 ? 1 : ((carState.gear - 1) / 2) | 0;
+    const gearRow = carState.gear < 0 || (carState.gear - 1) % 2 ? 1 : -1;
+    const shiftBlend = carState.shiftTime > 0 ? 0.35 : 1;
     setPartMatrix(
       inputs.parts.value[4],
       0,
@@ -87,9 +87,10 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
   const swingFreshener = (dt) => {
     const step = dt / 3;
     for (let i = 0; i < 3; i++) {
-      freshenerSpeedZ += (-(freshenerSwingZ - clamp(carState.ax * 0.09, -0.6, 0.6) * 1) * 85 - freshenerSpeedZ * 2.2) * step;
+      freshenerSpeedZ +=
+        (-(freshenerSwingZ - clamp(carState.forwardAcceleration * 0.09, -0.6, 0.6) * 1) * 85 - freshenerSpeedZ * 2.2) * step;
       freshenerSwingZ += freshenerSpeedZ * step;
-      freshenerSpeedX += (-(freshenerSwingX + clamp(carState.w * carState.v * 0.09, -0.7, 0.7)) * 85 - freshenerSpeedX * 2.2) * step;
+      freshenerSpeedX += (-(freshenerSwingX + clamp(carState.w * carState.speed * 0.09, -0.7, 0.7)) * 85 - freshenerSpeedX * 2.2) * step;
       freshenerSwingX += freshenerSpeedX * step;
     }
     setPartMatrix(
@@ -104,13 +105,13 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
   const lightDashboard = () => {
     const night = uniforms.uNight.value;
     const isBlinkOn = (uniforms.uTime.value * 1.45) % 1 < 0.5;
-    if (car.sig && isBlinkOn != lastBlink) {
+    if (car.turnSignal && isBlinkOn != lastBlink) {
       lastBlink = isBlinkOn;
       sound.playBlinkerClick(isBlinkOn);
     }
     inputs.dashLights.value.set(
       clamp(night * 1.6, 0, 1),
-      (car.sig && isBlinkOn ? (car.sig == 4 ? 1 : 2) : 0) + (carState.hb ? 4 : 0),
+      (car.turnSignal && isBlinkOn ? (car.turnSignal == 4 ? 1 : 2) : 0) + (carState.isHandbrakeOn ? 4 : 0),
       0,
       carState.g,
     );
@@ -133,7 +134,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
         }
         const sideways = dx * cosHeading - dy * sinHeading;
         if (!(Math.abs(sideways) > 9)) {
-          inputs.mirrorCars.value[mirrorCarCount++].set(sideways, behind - 2, vehicle.c || 0, vehicle.bus ? 1.25 : 0.86);
+          inputs.mirrorCars.value[mirrorCarCount++].set(sideways, behind - 2, vehicle.colorSeed || 0, vehicle.bus ? 1.25 : 0.86);
         }
       }
     }
@@ -156,7 +157,7 @@ export function createCockpitDrawing({ game, car, view, cockpit, sound }) {
     lightDashboard();
     findCarsBehind(dt);
     inputs.time.value = (inputs.time.value + dt) % 600;
-    inputs.speed.value = Math.abs(carState.v);
+    inputs.speed.value = Math.abs(carState.speed);
     showRainOnGlass(dt);
   };
   return { draw, updateViewProjection };

@@ -31,7 +31,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
   const own = 1000;
   const clients = Array.from({ length: browsers }, (_, i) => {
     const round = createRound();
-    const seat = { ...game, mode: 'plane', pl: { ...game.pl, x: middle.x, y: middle.y } };
+    const seat = { ...game, mode: 'plane', player: { ...game.player, x: middle.x, y: middle.y } };
     const client = { id: own + i, round, game: seat, lead: null };
     const link = {
       ready: true,
@@ -113,7 +113,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
 
   const show = () => {
     for (const client of clients) {
-      const { x, y } = client.game.pl;
+      const { x, y } = client.game.player;
       const neighbors = alive().filter(({ motion }) => Math.hypot(motion.x - x, motion.y - y) < SIGHT).map(({ id, health, motion }) => ({ id, health: Math.ceil(health), stars: 0, motion }));
       client.receive({ type: 'snapshot', time: now, neighbors });
     }
@@ -182,7 +182,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
           const { mode, x, y, height } = fighter.motion;
           if (mode !== 'walk') continue;
           if (game.water(x, y) && game.ground(x, y, height + 1) === null) log.water++;
-          if (game.inB(x, y)) log.inside++;
+          if (game.isInsideBuilding(x, y)) log.inside++;
           if (phase === 'fight' && Math.hypot(x - circle.x, y - circle.y) > circle.radius) hurt(fighter, zone.harm, 0, 'empty');
         }
       }

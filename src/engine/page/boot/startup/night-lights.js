@@ -46,9 +46,9 @@ export function setUpLampMap() {
 /** ночные огни */
 export function setUpNightLights() {
   streetLightsState.nightLights = createNightLights({
-    C: tileStreamingState.city,
-    G: sharedUniforms,
-    sh: createMaterial,
+    city: tileStreamingState.city,
+    sharedUniforms,
+    createMaterial,
     scene,
     renderer,
     wet: streetLightsState.isWaterOnMask,
@@ -59,12 +59,12 @@ export function setUpNightLights() {
 /** мелкие детали у памятников */
 export function setUpLocalDetails() {
   hudState.localDetailsHud = createLocalDetails({
-    T: THREE,
+    three: THREE,
     add: addMesh,
     drop: dropMesh,
-    S: shaderSources,
-    u: makeUniform,
-    pl: player,
+    shaderSources,
+    makeUniform,
+    player,
     ground: groundHeightAt,
     once: releaseAfterUpload,
   });
@@ -73,16 +73,16 @@ export function setUpLocalDetails() {
 /** новогодние огни */
 export function setUpNewYearLights() {
   streetLightsState.newYearLights = createNewYearLights({
-    C: tileStreamingState.city,
-    G: sharedUniforms,
-    sh: createMaterial,
+    city: tileStreamingState.city,
+    sharedUniforms,
+    createMaterial,
     scene,
     add: addMesh,
-    inB: isInsideBuilding,
+    isInsideBuilding,
     inSol: isInsideLandmark,
     free: findClearSpot,
-    S: shaderSources,
-    u: makeUniform,
-    trs: () => tileStreamingState.treeField,
+    shaderSources,
+    makeUniform,
+    getTreeField: () => tileStreamingState.treeField,
   });
 }

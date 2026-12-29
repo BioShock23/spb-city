@@ -20,12 +20,12 @@ const translationMatrix = (x, y, z) => new Matrix4().makeTranslation(x, y, z);
 
 export const pritolokaScene = {
   id: 'pritoloka',
-  t: 'Пётр и притолока',
+  title: 'Пётр и притолока',
   words: ['домик петра', 'пётр первый', 'дверь', 'петровская набережная', 'лоб', 'топор'],
   x: 845.3,
   y: 1576.3,
   yaw: 160,
-  cam: [-1.5, 6.1, 0.45, 0.9, 4],
+  cameraView: [-1.5, 6.1, 0.45, 0.9, 4],
   clear: 6,
   near: 26,
   note: 'Домик Петра, 1703 год, построен за три дня. Рост хозяина 2 метра 4 сантиметра, двери — как успели.',
@@ -124,7 +124,7 @@ export const pritolokaScene = {
     const peter = scene.man({
       x: 0,
       z: -0.1,
-      h: 2.06,
+      height: 2.06,
       top: '#2f5a3a',
       coat: 1,
       pants: '#c8b48a',
@@ -140,7 +140,7 @@ export const pritolokaScene = {
       },
       (painter) => {
         painter.box(0, -0.075, 0.1, 0.07, 0.014, 0.012, [0.03, 0.02, 0.015, 0]);
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.12,
           -0.07,
@@ -177,7 +177,7 @@ export const pritolokaScene = {
       },
     );
     const tricorn = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -216,7 +216,7 @@ export const pritolokaScene = {
       }
     });
     const axe = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.2,
         0,
@@ -233,7 +233,7 @@ export const pritolokaScene = {
       x: 2.5,
       z: 1.6,
       a: -120,
-      h: 1.6,
+      height: 1.6,
       top: '#8a5a3a',
       pants: '#4a3a2a',
       hair: '#8a5a2a',
@@ -286,7 +286,7 @@ export const pritolokaScene = {
           x: 0,
           y: 0.42 + 0.03 * Math.abs(lintelShake),
           z: 0,
-          rz: 0.9 * lintelShake,
+          roll: 0.9 * lintelShake,
         });
         const peterX = 0;
         let peterZ = 0.1;
@@ -296,8 +296,8 @@ export const pritolokaScene = {
         let chopState = 0;
         const dazedPose = {
           ...namedPoses.relax,
-          iR: handPoses.HEAD,
-          tor: [-8, 0, 6 * Math.sin(time * 3)],
+          rightGrip: handPoses.handOnHead,
+          torso: [-8, 0, 6 * Math.sin(time * 3)],
           head: [-10, 0, 10 * Math.sin(time * 3)],
         };
         if (time < firstHitTime) {
@@ -308,7 +308,7 @@ export const pritolokaScene = {
               ? makeWalkPose(time * 1.1, 0.7, {
                   ...namedPoses.relax,
                   head: [-8, 0, 0],
-                  tor: [-4, 0, 0],
+                  torso: [-4, 0, 0],
                 })
               : {
                   ...namedPoses.relax,
@@ -325,7 +325,7 @@ export const pritolokaScene = {
           peterZ = lerp(0.86, 1.4, stepUp);
           pose = {
             ...makeWalkPose(time * 1.1, 0.6),
-            tor: [lerp(38, 8, smoothStepPose(time, 4.8, 5.35)), 0, 0],
+            torso: [lerp(38, 8, smoothStepPose(time, 4.8, 5.35)), 0, 0],
             head: [-14, 0, 0],
           };
         } else if (time < 7.6) {
@@ -340,7 +340,7 @@ export const pritolokaScene = {
           peterHeading = lerpDegrees(0, 180, smoothStepPose(time, 8.8, 9.4));
           pose = {
             ...makeWalkPose(time * 1.2, 0.8),
-            tor: [52, 0, 0],
+            torso: [52, 0, 0],
             head: [-30, 0, 0],
           };
         } else if (time < 14.4) {
@@ -352,22 +352,22 @@ export const pritolokaScene = {
           const axeDir = [0, Math.cos(axeAngle), Math.sin(axeAngle)];
           const gripPoint = [0, lerp(1.38, 1.68, swing), lerp(0.34, 0.16, swing)];
           chopState = {
-            g0: gripPoint,
-            u: axeDir,
-            th: axeAngle,
+            gripPoint,
+            axeDirection: axeDir,
+            axeAngle,
           };
           pose = {
             ...namedPoses.relax,
-            iL: handPoses.grip(1, gripPoint, axeDir, [-1, 0, 0], 0, {
+            leftGrip: handPoses.grip(1, gripPoint, axeDir, [-1, 0, 0], 0, {
               root: 1,
             }),
-            iR: handPoses.grip(0, [0, gripPoint[1] + 0.24 * axeDir[1], gripPoint[2] + 0.24 * axeDir[2]], axeDir, [1, 0, 0], 0, {
+            rightGrip: handPoses.grip(0, [0, gripPoint[1] + 0.24 * axeDir[1], gripPoint[2] + 0.24 * axeDir[2]], axeDir, [1, 0, 0], 0, {
               root: 1,
             }),
-            tor: [lerp(18, -12, swing), 0, 0],
-            lL: [14, 8],
-            lR: [-10, 8],
-            kL: 10,
+            torso: [lerp(18, -12, swing), 0, 0],
+            leftLeg: [14, 8],
+            rightLeg: [-10, 8],
+            leftKnee: 10,
             head: [-20, 0, 0],
           };
         } else if (time < 15.2) {
@@ -385,16 +385,16 @@ export const pritolokaScene = {
               ? {
                   ...namedPoses.belt,
                   head: [-10, 0, 0],
-                  tor: [-6, 0, 0],
+                  torso: [-6, 0, 0],
                 }
               : {
                   ...namedPoses.stand,
-                  kL: 60 * Math.exp(-sinceBeamFall * 2) + 6,
-                  kR: 60 * Math.exp(-sinceBeamFall * 2) + 6,
-                  lL: [34 * Math.exp(-sinceBeamFall * 2), 4],
-                  lR: [34 * Math.exp(-sinceBeamFall * 2), 4],
-                  aL: [10, 20, 0],
-                  aR: [10, 20, 0],
+                  leftKnee: 60 * Math.exp(-sinceBeamFall * 2) + 6,
+                  rightKnee: 60 * Math.exp(-sinceBeamFall * 2) + 6,
+                  leftLeg: [34 * Math.exp(-sinceBeamFall * 2), 4],
+                  rightLeg: [34 * Math.exp(-sinceBeamFall * 2), 4],
+                  leftArm: [10, 20, 0],
+                  rightArm: [10, 20, 0],
                   head: [14, 0, 8 * Math.sin(time * 4)],
                 };
         } else {
@@ -405,7 +405,7 @@ export const pritolokaScene = {
             time > 21.6 && time < 24.4
               ? {
                   ...makeWalkPose(time * 1.1, 0.8),
-                  tor: [50, 0, 0],
+                  torso: [50, 0, 0],
                   head: [-20, 0, 0],
                 }
               : time < 21.6
@@ -450,7 +450,7 @@ export const pritolokaScene = {
                     x: 0,
                     y: 2.58 - 0.9 * sinceCut * sinceCut * 0 + -0 + -4.9 * sinceCut * sinceCut * 0.12,
                     z: 1.95 + (0.47 * sinceCut) / 0.7,
-                    rz: 3 * sinceCut,
+                    roll: 3 * sinceCut,
                   }
                 : time < 21.4
                   ? (() => {
@@ -460,14 +460,14 @@ export const pritolokaScene = {
                         x: 0.75 * Math.min(fallAge, 0.95),
                         y: fallAge < 0 ? 2.5 : y,
                         z: 2.42 + 0.5 * Math.min(fallAge, 0.95),
-                        rz: -60 * Math.min(fallAge, 0.95) * 0 + 8 * (y > 0.14 ? 1 : 0),
+                        roll: -60 * Math.min(fallAge, 0.95) * 0 + 8 * (y > 0.14 ? 1 : 0),
                         a: 20 * Math.min(fallAge, 1),
                       };
                     })()
                   : HIDDEN_PLACE,
           );
         }
-        const headMatrix = peter.m[2];
+        const headMatrix = peter.boneMatrices[2];
         const sinceHit = time - firstHitTime;
         const unusedPick = (first, second) => first;
         if (time < firstHitTime || time > 23) {
@@ -477,8 +477,8 @@ export const pritolokaScene = {
             x: 0.7 * sinceHit,
             y: 2.05 + 3.2 * sinceHit - 4.9 * sinceHit * sinceHit,
             z: 1.47 + 1 * sinceHit,
-            rz: -300 * sinceHit,
-            rx: 200 * sinceHit,
+            roll: -300 * sinceHit,
+            pitch: 200 * sinceHit,
           });
         } else {
           tricorn.set({
@@ -494,22 +494,27 @@ export const pritolokaScene = {
         axe.set(
           chopState
             ? {
-                ...manLocalToWorld(peter, 0, chopState.g0[1] + 0.06 * chopState.u[1], chopState.g0[2] + 0.06 * chopState.u[2]),
+                ...manLocalToWorld(
+                  peter,
+                  0,
+                  chopState.gripPoint[1] + 0.06 * chopState.axeDirection[1],
+                  chopState.gripPoint[2] + 0.06 * chopState.axeDirection[2],
+                ),
                 a: 180,
-                rx: chopState.th / DEGREE,
+                pitch: chopState.axeAngle / DEGREE,
               }
             : time < 9.2 || time > 23
               ? {
                   x: 1.35,
                   y: 0.25,
                   z: 1,
-                  rz: 12,
+                  roll: 12,
                 }
               : {
                   x: 1.35,
                   y: 0.1,
                   z: 1.3,
-                  rz: 86,
+                  roll: 86,
                 },
         );
         woodChips.forEach((chip, i) => {
@@ -525,8 +530,8 @@ export const pritolokaScene = {
                   x: speedX * Math.min(age, 0.95),
                   y: Math.max(0.03, y),
                   z: 1.87 + (0.4 + hashNoise(i, 4)) * Math.min(age, 0.95),
-                  rz: y > 0.03 ? age * 600 : i * 40,
-                  s: 1.3,
+                  roll: y > 0.03 ? age * 600 : i * 40,
+                  scale: 1.3,
                 }
               : HIDDEN_PLACE,
           );
@@ -541,7 +546,7 @@ export const pritolokaScene = {
                   x: headPos.x + Math.cos(angle) * 0.42,
                   y: headPos.y + 0.32 + 0.05 * Math.sin(angle * 2),
                   z: headPos.z + Math.sin(angle) * 0.42,
-                  rz: time * 200,
+                  roll: time * 200,
                   a: time * 90,
                 }
               : HIDDEN_PLACE,
@@ -551,12 +556,12 @@ export const pritolokaScene = {
           (time > firstHitTime && time < 4.2) || (time > 5.4 && time < 6.8) || (time > beamFallTime && time < 18.6)
             ? {
                 ...headClutchPose,
-                tor: [8, 0, 0],
+                torso: [8, 0, 0],
               }
             : time > 7 && time < 9.4
               ? {
                   ...shrugPose,
-                  tor: [10, 0, 0],
+                  torso: [10, 0, 0],
                 }
               : time > 19 && time < 22
                 ? shrugPose

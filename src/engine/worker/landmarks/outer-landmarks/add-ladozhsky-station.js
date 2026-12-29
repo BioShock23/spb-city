@@ -20,7 +20,9 @@ const addGlazedQuad = (mesh, corners, outward, uvScale = 2, color = windowGlass,
     [a, b, c, d] = [b, a, d, c];
   }
   const acrossU = (point) => (Math.abs(normal[0]) > Math.abs(normal[2]) ? point[2] : point[0]) / uvScale;
-  mesh.q(...[a, b, c, d].map((corner) => mesh.v(...corner, ...normal, 18, color, acrossU(corner), corner[1] / uvScale, alpha)));
+  mesh.addQuad(
+    ...[a, b, c, d].map((corner) => mesh.addVertex(...corner, ...normal, 18, color, acrossU(corner), corner[1] / uvScale, alpha)),
+  );
   return mesh;
 };
 
@@ -65,7 +67,7 @@ export function addLadozhskyStation(mesh) {
           18,
           windowGlass,
           {
-            n: 14,
+            segments: 14,
           },
         )
         .lathe(
@@ -80,7 +82,7 @@ export function addLadozhskyStation(mesh) {
           17,
           ironGreen,
           {
-            n: 14,
+            segments: 14,
           },
         )
         .lathe(
@@ -99,7 +101,7 @@ export function addLadozhskyStation(mesh) {
           9,
           [128, 134, 138],
           {
-            n: 16,
+            segments: 16,
           },
         );
     }
@@ -221,7 +223,7 @@ export function addLadozhskyStation(mesh) {
       22,
       brickColor,
       {
-        n: 40,
+        segments: 40,
         hard: 1,
       },
     );
@@ -237,7 +239,7 @@ export function addLadozhskyStation(mesh) {
         15,
         stoneColor,
         {
-          n: 40,
+          segments: 40,
         },
       );
     }
@@ -265,7 +267,7 @@ export function addLadozhskyStation(mesh) {
         18,
         [44, 52, 58],
         {
-          n: 12,
+          segments: 12,
         },
       ),
     );
@@ -297,10 +299,10 @@ export function addLadozhskyStation(mesh) {
     const cornerCount = concourseOutline.length;
     const concourseCenter = [7050, -775];
     mesh.at(0, 0);
-    const centerVertex = mesh.v(concourseCenter[0], 10, -concourseCenter[1], 0, 1, 0, 42, [96, 96, 98], 0, 0);
-    const ringVertices = concourseOutline.map(([px, py]) => mesh.v(px, 10, -py, 0, 1, 0, 42, [96, 96, 98], px, py));
+    const centerVertex = mesh.addVertex(concourseCenter[0], 10, -concourseCenter[1], 0, 1, 0, 42, [96, 96, 98], 0, 0);
+    const ringVertices = concourseOutline.map(([px, py]) => mesh.addVertex(px, 10, -py, 0, 1, 0, 42, [96, 96, 98], px, py));
     for (let i = 0; i < cornerCount; i++) {
-      mesh.I.push(
+      mesh.indices.push(
         centerVertex,
         ringVertices[i],
         ringVertices[(i + 1) % cornerCount],

@@ -5,7 +5,7 @@ import { makeHandPose } from '../scene-kit/kit.js';
 
 export const lakhtaScene = {
   id: 'lakhta',
-  t: 'Облако зацепилось за шпиль',
+  title: 'Облако зацепилось за шпиль',
   words: 'лахта центр башня облако альпинист',
   x: -7300,
   y: 5230,
@@ -65,14 +65,14 @@ export const lakhtaScene = {
     const climber = stage.man({
       x: towerX,
       z: towerZ,
-      h: 112,
+      height: 112,
       y: 330,
       top: '#f26a1b',
       pants: '#1c2433',
       vest: '#d8e000',
       glove: '#111111',
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
       solid: false,
     });
     stage.mesh(
@@ -88,7 +88,7 @@ export const lakhtaScene = {
         ),
     );
     const safetyRope = addBoneMesh(stage, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -101,7 +101,7 @@ export const lakhtaScene = {
       ),
     );
     const cloudPoker = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -14,
         0,
@@ -132,8 +132,8 @@ export const lakhtaScene = {
           z: towerZ - cloudShift * Math.sin(faceHeading * DEG_TO_RAD),
           y: 528 + driftAway * 36 * (cycleTime < 25 ? 1 : 0) + 3 * Math.sin(sceneTime * 0.7),
           a: faceHeading,
-          s: [2.9 * (1 + squash + jiggle), 2.5 * (1 - squash * 0.4 - jiggle), 1.8],
-          rz: isPoking ? 5 * Math.sin((cycleTime - 2) * 2.24) : 0,
+          scale: [2.9 * (1 + squash + jiggle), 2.5 * (1 - squash * 0.4 - jiggle), 1.8],
+          roll: isPoking ? 5 * Math.sin((cycleTime - 2) * 2.24) : 0,
         });
         const isJabbing = cycleTime > 2 && cycleTime < 9;
         const climberY = 386 + (isJabbing ? 9 * Math.abs(Math.sin((cycleTime - 2) * 2.24)) : 0);
@@ -143,18 +143,18 @@ export const lakhtaScene = {
           ...namedPoses.reach,
           ...(cycleTime < 9
             ? {
-                iR: makeHandPose('R', [-0.02, 1.96, 0.16], [0, 1, 0.1]),
-                iL: makeHandPose('L', [-0.02, 1.78, 0.15], [0, 1, 0.1]),
+                rightGrip: makeHandPose('R', [-0.02, 1.96, 0.16], [0, 1, 0.1]),
+                leftGrip: makeHandPose('L', [-0.02, 1.78, 0.15], [0, 1, 0.1]),
               }
             : {
-                aL: [40 + 50 * Math.sin(sceneTime * 2), 60, 0],
-                aR: [160, 30 + 22 * Math.sin(sceneTime * 6), 0],
+                leftArm: [40 + 50 * Math.sin(sceneTime * 2), 60, 0],
+                rightArm: [160, 30 + 22 * Math.sin(sceneTime * 6), 0],
               }),
           free: 1,
-          lL: [30 + 6 * Math.sin(sceneTime * 2), 14],
-          lR: [20 - 6 * Math.sin(sceneTime * 2), 14],
-          kL: 60,
-          kR: 46,
+          leftLeg: [30 + 6 * Math.sin(sceneTime * 2), 14],
+          rightLeg: [20 - 6 * Math.sin(sceneTime * 2), 14],
+          leftKnee: 60,
+          rightKnee: 46,
         });
         const hand = climber.hand('R');
         cloudPoker.set(
@@ -164,24 +164,24 @@ export const lakhtaScene = {
                 y: hand.y,
                 z: hand.z,
                 a: faceHeading,
-                s: 3.2,
-                rz: -6 + 10 * Math.sin((cycleTime - 2) * 2.24) * isPoking,
+                scale: 3.2,
+                roll: -6 + 10 * Math.sin((cycleTime - 2) * 2.24) * isPoking,
               }
             : {
                 x: hand.x,
                 y: hand.y,
                 z: hand.z,
                 a: faceHeading,
-                s: 3.2,
-                rz: 150,
+                scale: 3.2,
+                roll: 150,
               },
         );
         safetyRope.set({
           x: towerX - Math.sin(faceHeading * DEG_TO_RAD) * 3,
           z: towerZ + Math.cos(faceHeading * DEG_TO_RAD) * 3,
           y: climberY - 20,
-          rx: 0,
-          s: [2, 80, 2],
+          pitch: 0,
+          scale: [2, 80, 2],
         });
       },
     };

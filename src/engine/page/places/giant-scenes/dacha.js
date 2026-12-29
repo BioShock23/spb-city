@@ -23,7 +23,7 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 
 export const dachaScene = {
   id: 'dacha',
-  t: 'Дача на воздушном шаре',
+  title: 'Дача на воздушном шаре',
   words: 'дача воздушный шар таврический сад огурцы теплица бабушка грядки',
   x: 3410,
   y: 905,
@@ -33,7 +33,7 @@ export const dachaScene = {
   near: 620,
   r: 210,
   size: 75,
-  sh: 1,
+  lastShadowCascade: 1,
   refl: 0,
   from: viewpointToward(3342, 806, 3410, 905, 20),
   note: 'До дачи два часа в пробке. Одни продают участок, другие отвязывают',
@@ -83,7 +83,7 @@ export const dachaScene = {
                 const runRadius = prevProfile[1] - nextProfile[1];
                 const normalLength = vectorLength(riseY, runRadius);
                 const angleTilt = (columnIndex - 1) * 0.3;
-                return balloonBuilder.v(
+                return balloonBuilder.addVertex(
                   point,
                   [
                     (Math.cos(vertexAngle + angleTilt) * riseY) / normalLength,
@@ -97,7 +97,7 @@ export const dachaScene = {
           });
           for (let quadRow = 0; quadRow < balloonProfile.length - 1; quadRow++) {
             for (let quadColumn = 0; quadColumn < 2; quadColumn++) {
-              balloonBuilder.i.push(
+              balloonBuilder.indices.push(
                 goreVertices[quadRow][quadColumn],
                 goreVertices[quadRow][quadColumn + 1],
                 goreVertices[quadRow + 1][quadColumn + 1],
@@ -215,7 +215,7 @@ export const dachaScene = {
             const plantX = 1.8 + plantIndex * 0.7;
             const plantZ = -0.6 + bedIndex * 1.75;
             if (bedIndex == 1) {
-              islandBuilder.cyl(
+              islandBuilder.cylinder(
                 plantX,
                 0.5,
                 plantZ,
@@ -229,7 +229,7 @@ export const dachaScene = {
                 7,
               );
             } else {
-              islandBuilder.cyl(
+              islandBuilder.cylinder(
                 plantX,
                 0.4,
                 plantZ,
@@ -263,7 +263,7 @@ export const dachaScene = {
             islandBuilder.box(picketX, 0.1, picketZ, 0.42, 1.5, 0.12, linearColor(picketIndex % 2 ? '#f4f2ea' : '#e2ded2'));
           }
         }
-        islandBuilder.cyl(
+        islandBuilder.cylinder(
           0.4,
           0.2,
           -2.6,
@@ -275,7 +275,7 @@ export const dachaScene = {
           linearColor('#2f5bb7'),
           12,
         );
-        islandBuilder.cyl(
+        islandBuilder.cylinder(
           0.4,
           2.02,
           -2.6,
@@ -286,7 +286,7 @@ export const dachaScene = {
           [0.08, 0.2, 0.26, 0.12],
           12,
         );
-        islandBuilder.cyl(
+        islandBuilder.cylinder(
           8.2,
           0.2,
           -3.4,
@@ -312,7 +312,7 @@ export const dachaScene = {
         for (const mountSide of [-1, 1]) {
           islandBuilder.box(mountSide * 1.6, 12.4, 0, 0.14, 4, 0.14, linearColor('#8a9096', 0.1));
         }
-        islandBuilder.cyl(
+        islandBuilder.cylinder(
           0,
           16.2,
           0,
@@ -342,13 +342,13 @@ export const dachaScene = {
     });
     const grandma = scene.man({
       top: '#c4487a',
-      f: 1,
+      isFemale: 1,
       skirt: 2,
       skirtc: '#5a6aa0',
       fat: 0.7,
       hat: 'beanie',
       hatc: '#f2e6c8',
-      h: 2.6,
+      height: 2.6,
       solid: false,
     });
     const grandpa = scene.man({
@@ -358,12 +358,12 @@ export const dachaScene = {
       hatc: '#5a6b3a',
       beard: 1,
       hair: '#dcd8d0',
-      h: 2.8,
+      height: 2.8,
       fat: 0.4,
       solid: false,
     });
     const hoseBone = addPaintedBone(scene, (hoseBuilder) =>
-      hoseBuilder.cyl(
+      hoseBuilder.cylinder(
         0,
         0,
         0,
@@ -390,7 +390,7 @@ export const dachaScene = {
         linearColor('#2f7a46', 0.1),
         5,
       );
-      canBuilder.cyl(
+      canBuilder.cylinder(
         0,
         -0.84,
         0,
@@ -411,7 +411,7 @@ export const dachaScene = {
         linearColor('#3f9a5a', 0.1),
         6,
       );
-      canBuilder.cyl(
+      canBuilder.cylinder(
         0,
         -0.24,
         0.95,
@@ -424,7 +424,7 @@ export const dachaScene = {
       );
     });
     const ropeBone = addPaintedBone(scene, (ropeBuilder) =>
-      ropeBuilder.cyl(
+      ropeBuilder.cylinder(
         0,
         -1,
         0,
@@ -437,7 +437,7 @@ export const dachaScene = {
       ),
     );
     const bucketBone = addPaintedBone(scene, (bucketBuilder) => {
-      bucketBuilder.cyl(
+      bucketBuilder.cylinder(
         0,
         0,
         0,
@@ -451,7 +451,7 @@ export const dachaScene = {
         linearColor('#aeb6bc', 0.15),
         12,
       );
-      bucketBuilder.cyl(
+      bucketBuilder.cylinder(
         0,
         1.2,
         0,
@@ -501,7 +501,7 @@ export const dachaScene = {
           [...Array(SEGMENTS + 1)].map((unusedPoint, pointIndex) => {
             const angle = (pointIndex / SEGMENTS) * Math.PI;
             const fade = Math.min(1, Math.sin(angle) * 2.2);
-            return rainbowBuilder.v(
+            return rainbowBuilder.addVertex(
               [Math.cos(angle) * bandRadius, Math.sin(angle) * bandRadius, 0],
               [0, 0, 1],
               [
@@ -514,7 +514,7 @@ export const dachaScene = {
       }
       for (let bandIndex = 0; bandIndex < 6; bandIndex++) {
         for (let i = 0; i < SEGMENTS; i++) {
-          rainbowBuilder.i.push(
+          rainbowBuilder.indices.push(
             bandVertices[bandIndex][i],
             bandVertices[bandIndex][i + 1],
             bandVertices[bandIndex + 1][i + 1],
@@ -550,8 +550,8 @@ export const dachaScene = {
           x: islandX,
           y: islandY,
           z: islandZ,
-          rz: 2.2 * Math.sin(clock * 0.6),
-          rx: 1.6 * Math.sin(clock * 0.47),
+          roll: 2.2 * Math.sin(clock * 0.6),
+          pitch: 1.6 * Math.sin(clock * 0.47),
           a: 14 * Math.sin(clock * 0.11),
         });
         islandBone.set(islandMatrix);
@@ -559,8 +559,8 @@ export const dachaScene = {
           islandMatrix.clone().multiply(
             poseMatrix({
               y: 0,
-              rz: -1.4 * Math.sin(clock * 0.6 - 0.5),
-              s: [1 + 0.008 * Math.sin(clock * 1.3), 1, 1 + 0.008 * Math.cos(clock * 1.3)],
+              roll: -1.4 * Math.sin(clock * 0.6 - 0.5),
+              scale: [1 + 0.008 * Math.sin(clock * 1.3), 1, 1 + 0.008 * Math.cos(clock * 1.3)],
             }),
           ),
         );
@@ -570,7 +570,7 @@ export const dachaScene = {
             ? islandMatrix.clone().multiply(
                 poseMatrix({
                   y: 17,
-                  s: [1, 1 + 0.25 * Math.sin(clock * 31), 1],
+                  scale: [1, 1 + 0.25 * Math.sin(clock * 31), 1],
                 }),
               )
             : HIDDEN_PLACE,
@@ -591,19 +591,19 @@ export const dachaScene = {
                   [-1, -0.6, -0.1],
                 ),
                 {
-                  g: [0.13, 0.98 + 0.06 * watering, 0.36 - 0.12 * watering],
-                  f: [-0.55, -0.45, 0.7],
-                  n: [-0.8, 0.5, 0.35],
-                  e: [0.9, -0.7, -0.3],
+                  handPoint: [0.13, 0.98 + 0.06 * watering, 0.36 - 0.12 * watering],
+                  fingerDirection: [-0.55, -0.45, 0.7],
+                  palmNormal: [-0.8, 0.5, 0.35],
+                  elbowDirection: [0.9, -0.7, -0.3],
                 },
                 {
-                  tor: [12, 0, 0],
+                  torso: [12, 0, 0],
                   head: [12, 0, 0],
                 },
               )
             : composePose('relax', gripOnShaft(0, [-0.42, 0.9, 0.06], [0, 0, 1], [1, 0, 0], [-1, 0.1, -0.4]), {
-                ...handPoses.L(handPoses.UPR),
-                g: [0.32 + 0.12 * Math.sin(clock * 4), 2, 0.06],
+                ...handPoses.toLeftHand(handPoses.raisedHand),
+                handPoint: [0.32 + 0.12 * Math.sin(clock * 4), 2, 0.06],
               }),
         );
         const canHand = grandma.hand('R');
@@ -612,7 +612,7 @@ export const dachaScene = {
           y: canHand.y,
           z: canHand.z,
           a: 175,
-          rx: watering * 42,
+          pitch: watering * 42,
         });
         const grandpaPoint = onIsland(0.9, 0.2, 7.2);
         const hauling = smoothStepPose(cycle, 4.6, 7.4) * (1 - smoothStepPose(cycle, 7.9, 10.6));
@@ -627,10 +627,10 @@ export const dachaScene = {
               gripOnShaft(0, [-0.02, 1.12 - 0.012 + pull * 0.1, 0.3 + pull], hoseAxis, [0.8, -0.5, 0]),
               gripOnShaft(1, [0.02, 1.14 - pull * 0.1, 0.47 - pull], hoseAxis, [-0.8, -0.5, 0]),
               {
-                tor: [14 * hauling + 2, 0, 0],
+                torso: [14 * hauling + 2, 0, 0],
                 head: [20 * hauling, 0, 0],
-                lL: [14, 5],
-                lR: [-12, 5],
+                leftLeg: [14, 5],
+                rightLeg: [-12, 5],
               },
             ),
           );
@@ -647,8 +647,8 @@ export const dachaScene = {
             y: hoseStart.y,
             z: hoseStart.z,
             a: -Math.atan2(dx, dz) / DEGREE,
-            rx: Math.acos(dy / hoseLength) / DEGREE,
-            s: [0.6, hoseLength, 0.6],
+            pitch: Math.acos(dy / hoseLength) / DEGREE,
+            scale: [0.6, hoseLength, 0.6],
           });
         }
         const unusedSway = grandpaPoint.x + 0.9 * Math.sin(clock * 1.3) * hauling * 0.6;
@@ -657,13 +657,13 @@ export const dachaScene = {
           x: grandpaPoint.x,
           y: grandpaPoint.y + 1.7,
           z: ropeZ,
-          s: [1, ropeLength, 1],
+          scale: [1, ropeLength, 1],
         });
         bucketBone.set({
           x: grandpaPoint.x,
           y: grandpaPoint.y + 1.7 - ropeLength - 2.5,
           z: ropeZ,
-          rz: 4 * Math.sin(clock * 1.6),
+          roll: 4 * Math.sin(clock * 1.6),
         });
         rainBones.forEach((rainBone, rainIndex) => {
           const fall = fract(clock * 0.8 + rainIndex / 3);
@@ -673,7 +673,7 @@ export const dachaScene = {
                   x: islandX + 2,
                   y: islandY - 3 - fall * Math.max(6, islandY - 16) * 0.55,
                   z: islandZ,
-                  s: [1, Math.max(0.05, (islandY - 3) / 20), 1],
+                  scale: [1, Math.max(0.05, (islandY - 3) / 20), 1],
                 }
               : HIDDEN_PLACE,
           );
@@ -684,13 +684,15 @@ export const dachaScene = {
                 x: islandX - 2,
                 y: islandY - 24,
                 z: islandZ - 11,
-                a: scene.pl ? lerp(0, yawToPlayer(scene, islandX, islandZ), 0.999) : 0,
+                a: scene.player ? lerp(0, yawToPlayer(scene, islandX, islandZ), 0.999) : 0,
               }
             : HIDDEN_PLACE,
         );
         setBoneFade(scene, rainbow, watering);
         const childPoints = smoothStepPose(cycle, 13, 13.6) * (1 - smoothStepPose(cycle, 21.6, 22.4));
-        child.pose(blendPoses(namedPoses.up, composePose('up', handPoses.GIVE, handPoses.L(handPoses.SHRUG)), childPoints));
+        child.pose(
+          blendPoses(namedPoses.up, composePose('up', handPoses.giveHand, handPoses.toLeftHand(handPoses.shrugHand)), childPoints),
+        );
         rainSign.show(0, 2.3, 15, rampUpDown(cycle, 13.4, 13.8, 17, 17.4));
         cucumberSign.show(grandmaPoint.x, grandmaPoint.y + 3.4, grandmaPoint.z, rampUpDown(cycle, 16.8, 17.2, 21.4, 21.8));
         dachaSign.show(grandmaPoint.x, grandmaPoint.y + 3.4, grandmaPoint.z, rampUpDown(cycle, 24, 24.5, 29, 29.5));

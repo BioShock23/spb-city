@@ -14,7 +14,7 @@ import { namedPoses } from '../../people/pose-library.js';
 
 export const raveScene = {
   id: 'rave',
-  t: 'Рейв в промзоне',
+  title: 'Рейв в промзоне',
   words: 'севкабель рейв танцы цех бабушка диджей',
   x: -4090,
   y: -1700,
@@ -95,8 +95,8 @@ export const raveScene = {
       5,
       1.03,
       signTexture(stage, 640, 132, '#15111c', [['ЦЕХ № 5 · СМЕНА ДО УТРА', 46, '#27b89c']], {
-        br: '#ff2d8a',
-        bw: 8,
+        borderColor: '#ff2d8a',
+        borderWidth: 8,
       }),
     );
     const tileColors = [
@@ -159,7 +159,7 @@ export const raveScene = {
             painter.box(0, i * 1, 0, 1.05, 0.97, 0.8, speakerBlack);
           }
           for (let i = 0; i < 3; i++) {
-            painter.cyl(-0, i + 0.48, 0.4, [[0.001, 0]], speakerBlack, 3);
+            painter.cylinder(-0, i + 0.48, 0.4, [[0.001, 0]], speakerBlack, 3);
           }
         },
       );
@@ -198,7 +198,7 @@ export const raveScene = {
         painter.box(0, 0, 0, 2.6, 1, 0.75, speakerBlack);
         painter.box(0, 1, 0, 2.7, 0.06, 0.8, glossColor('#33363c', 0.1));
         for (const side of [-1, 1]) {
-          painter.cyl(
+          painter.cylinder(
             side * 0.75,
             1.06,
             0,
@@ -210,7 +210,7 @@ export const raveScene = {
             glossColor('#0a0a0c', 0.12),
             20,
           );
-          painter.cyl(
+          painter.cylinder(
             side * 0.75,
             1.09,
             0,
@@ -245,7 +245,7 @@ export const raveScene = {
       z: -3.1,
       y: 0.6,
       a: 0,
-      f: 1,
+      isFemale: 1,
       top: '#c2478a',
       fat: 0.6,
       skirt: 2,
@@ -288,7 +288,7 @@ export const raveScene = {
         z: spotZ,
         top: shirtColor,
         pants: '#15161a',
-        f: i % 2,
+        isFemale: i % 2,
         hat: i == 2 ? 'hood' : 0,
         hatc: '#17181b',
         shoes: neonColor,
@@ -307,7 +307,7 @@ export const raveScene = {
             hold: hand,
           },
           (painter) =>
-            painter.cyl(
+            painter.cylinder(
               0,
               0.03,
               0,
@@ -321,20 +321,20 @@ export const raveScene = {
         );
       }
       return {
-        m: dancer,
+        man: dancer,
         x: spotX,
         z: spotZ,
-        i,
+        index: i,
       };
     });
     stage.mesh(
       {
-        man: dancers[4].m,
+        man: dancers[4].man,
         hold: 'head',
       },
       (painter) => {
         painter.box(0, 0.06, 0, 0.4, 0.03, 0.4, glossColor('#e0592a'));
-        painter.cyl(
+        painter.cylinder(
           0,
           0.08,
           0,
@@ -345,7 +345,7 @@ export const raveScene = {
           glossColor('#f0651f'),
           12,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.27,
           0,
@@ -365,8 +365,8 @@ export const raveScene = {
       if (beatIndex != lastBeatIndex) {
         lastBeatIndex = beatIndex;
         try {
-          const sound = globalThis.__spb?.SN;
-          const playerDistance = vectorLength(stage.pl.x - stage.d.x, stage.pl.y - stage.d.y);
+          const sound = globalThis.__spb?.citySound;
+          const playerDistance = vectorLength(stage.player.x - stage.description.x, stage.player.y - stage.description.y);
           if (!sound?.on || !sound.level() || playerDistance > 55) {
             return;
           }
@@ -413,9 +413,9 @@ export const raveScene = {
                   x: (i - 2.5) * 0.8,
                   y: 0.4,
                   z: -5.4,
-                  rx: 28 + 12 * Math.sin(beatPosition * 0.8 + i),
-                  rz: (i - 2.5) * -11 + 16 * Math.sin(beatPosition * 0.6 + i * 2),
-                  s: [1, 1, 1],
+                  pitch: 28 + 12 * Math.sin(beatPosition * 0.8 + i),
+                  roll: (i - 2.5) * -11 + 16 * Math.sin(beatPosition * 0.6 + i * 2),
+                  scale: [1, 1, 1],
                 }
               : HIDDEN_PLACEMENT,
           ),
@@ -426,26 +426,26 @@ export const raveScene = {
             y: coneRow + 0.48,
             z: -3.2 + 0.4 * Math.cos(14 * DEG_TO_RAD),
             a: side * 14,
-            s: 1 + (isPlaying ? 0.12 * kickPulse : 0),
+            scale: 1 + (isPlaying ? 0.12 * kickPulse : 0),
           }),
         );
         grandmaDj.pose(
           isPlaying
             ? {
                 ...namedPoses.relax,
-                aL: [62 + 10 * Math.sin(beatPosition * 3.14), 24, 0],
-                aR: [beatPosition % 16 < 8 ? 70 : 155 + 12 * Math.sin(beatPosition * 3.14), 20, 0],
-                eL: 40,
-                eR: beatPosition % 16 < 8 ? 42 : 14,
+                leftArm: [62 + 10 * Math.sin(beatPosition * 3.14), 24, 0],
+                rightArm: [beatPosition % 16 < 8 ? 70 : 155 + 12 * Math.sin(beatPosition * 3.14), 20, 0],
+                leftElbow: 40,
+                rightElbow: beatPosition % 16 < 8 ? 42 : 14,
                 head: [14 * kickPulse, 14 * Math.sin(beatPosition * 1.57), 0],
-                tor: [8 + 4 * kickPulse, 0, 0],
+                torso: [8 + 4 * kickPulse, 0, 0],
               }
             : {
                 ...namedPoses.relax,
                 head: [16, 0, 0],
               },
         );
-        for (const { m: dancer, x: spotX, z: spotZ, i } of dancers) {
+        for (const { man: dancer, x: spotX, z: spotZ, index: i } of dancers) {
           if (!isPlaying) {
             dancer.at(spotX, spotZ, 180).pose(namedPoses.relax);
             continue;
@@ -456,45 +456,45 @@ export const raveScene = {
           const armMoves =
             i == 0
               ? {
-                  aL: [150 + 20 * swing, 20, 0],
-                  aR: [150 - 20 * swing, 20, 0],
-                  eL: 30,
-                  eR: 30,
+                  leftArm: [150 + 20 * swing, 20, 0],
+                  rightArm: [150 - 20 * swing, 20, 0],
+                  leftElbow: 30,
+                  rightElbow: 30,
                 }
               : i == 1
                 ? {
-                    aL: [80, 50 * swingAbs, 0],
-                    aR: [80, 50 * (1 - swingAbs), 0],
-                    eL: 90 * swingAbs,
-                    eR: 90 * (1 - swingAbs),
+                    leftArm: [80, 50 * swingAbs, 0],
+                    rightArm: [80, 50 * (1 - swingAbs), 0],
+                    leftElbow: 90 * swingAbs,
+                    rightElbow: 90 * (1 - swingAbs),
                   }
                 : i == 2
                   ? {
-                      aL: [40 + 40 * swing, 20, 0],
-                      aR: [40 - 40 * swing, 20, 0],
-                      eL: 95,
-                      eR: 95,
+                      leftArm: [40 + 40 * swing, 20, 0],
+                      rightArm: [40 - 40 * swing, 20, 0],
+                      leftElbow: 95,
+                      rightElbow: 95,
                     }
                   : i == 3
                     ? {
-                        aL: [100, 60, 0],
-                        aR: [165, 10 + 20 * swing, 0],
-                        eL: 20,
-                        eR: 10,
+                        leftArm: [100, 60, 0],
+                        rightArm: [165, 10 + 20 * swing, 0],
+                        leftElbow: 20,
+                        rightElbow: 10,
                       }
                     : {
-                        aL: [20, 80 + 18 * swing, 0],
-                        aR: [20, 80 - 18 * swing, 0],
-                        eL: 30 + 30 * swing,
-                        eR: 30 - 30 * swing,
+                        leftArm: [20, 80 + 18 * swing, 0],
+                        rightArm: [20, 80 - 18 * swing, 0],
+                        leftElbow: 30 + 30 * swing,
+                        rightElbow: 30 - 30 * swing,
                       };
           dancer.at(spotX + 0.14 * swing, spotZ, 180 + 34 * Math.sin(beatPosition * 0.5 + phaseShift)).pose({
             ...armMoves,
-            lL: [12 + 16 * swingAbs, 8 + 6 * swing],
-            lR: [12 + 16 * (1 - swingAbs), 8 - 6 * swing],
-            kL: 24 + 34 * swingAbs,
-            kR: 24 + 34 * (1 - swingAbs),
-            tor: [8, 14 * swing, 8 * swing],
+            leftLeg: [12 + 16 * swingAbs, 8 + 6 * swing],
+            rightLeg: [12 + 16 * (1 - swingAbs), 8 - 6 * swing],
+            leftKnee: 24 + 34 * swingAbs,
+            rightKnee: 24 + 34 * (1 - swingAbs),
+            torso: [8, 14 * swing, 8 * swing],
             head: [16 * kickPulse, 0, -8 * swing],
           });
         }

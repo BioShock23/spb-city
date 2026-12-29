@@ -23,25 +23,25 @@ const findOpenHeading = () => {
   return bestHeading;
 };
 
-/** катер долго жмёт вперёд и стоит: запоминает курс к открытой воде в player.esc на 3,5 секунды */
+/** катер долго жмёт вперёд и стоит: запоминает курс к открытой воде в player.escape на 3,5 секунды */
 const noticeStuckBoat = (dt, forward) => {
-  if (!forward || vectorLength(player.x - (player.sx ?? 1000000000), player.y - player.sy) > 2.5) {
-    player.sx = player.x;
-    player.sy = player.y;
-    player.st = 0;
-  } else if ((player.st = (player.st || 0) + dt) > 1.2) {
-    player.esc = [findOpenHeading(), 3.5];
-    player.st = 0;
+  if (!forward || vectorLength(player.x - (player.stuckCheckX ?? 1000000000), player.y - player.stuckCheckY) > 2.5) {
+    player.stuckCheckX = player.x;
+    player.stuckCheckY = player.y;
+    player.boatStuckTime = 0;
+  } else if ((player.boatStuckTime = (player.boatStuckTime || 0) + dt) > 1.2) {
+    player.escapeapeCourse = [findOpenHeading(), 3.5];
+    player.boatStuckTime = 0;
   }
 };
 
 /** разворачивает застрявший катер к открытой воде; возвращает поворот за кадр */
 const turnToOpenWater = (dt, forward) => {
-  const turnLeft = Math.atan2(Math.sin(player.esc[0] - player.boatYaw), Math.cos(player.esc[0] - player.boatYaw));
+  const turnLeft = Math.atan2(Math.sin(player.escapeapeCourse[0] - player.boatYaw), Math.cos(player.escapeapeCourse[0] - player.boatYaw));
   const turn = clamp(turnLeft, -dt * 1.7, dt * 1.7);
-  player.esc[1] -= dt;
-  if (player.esc[1] < 0 || !forward) {
-    player.esc = null;
+  player.escapeapeCourse[1] -= dt;
+  if (player.escapeapeCourse[1] < 0 || !forward) {
+    player.escapeapeCourse = null;
   } else if (Math.abs(turnLeft) < 0.5) {
     const aheadX = player.x + Math.sin(player.boatYaw) * dt * 4;
     const aheadY = player.y + Math.cos(player.boatYaw) * dt * 4;
@@ -63,9 +63,14 @@ export function steerBoat(dt, forward, sideways, isFast, locomotion) {
   const previousSpeed = boatModeState.boatSpeed;
   player.boatYaw = player.boatYaw ?? player.yaw;
   let turn =
-    dt * (player.tr = lerp(player.tr || 0, sideways * 0.85 * clamp(Math.abs(boatModeState.boatSpeed) / 4, 0.6, 1), 1 - Math.exp(-dt * 8)));
+    dt *
+    (player.boatTurnRate = lerp(
+      player.boatTurnRate || 0,
+      sideways * 0.85 * clamp(Math.abs(boatModeState.boatSpeed) / 4, 0.6, 1),
+      1 - Math.exp(-dt * 8),
+    ));
   noticeStuckBoat(dt, forward);
-  if (player.esc) {
+  if (player.escapeapeCourse) {
     turn = turnToOpenWater(dt, forward);
   }
   player.boatYaw += turn;
@@ -89,8 +94,8 @@ export function steerBoat(dt, forward, sideways, isFast, locomotion) {
     boatModeState.boatSpeed *= floodState.waterLevel > 0.9 ? -0.35 : Math.exp(-dt * 3);
   }
   const isHit = pushBoatOffShips(dt) || hull.blockedPoints;
-  const impactSpeed = isHit && !player.hw ? Math.abs(previousSpeed) : 0;
-  player.hw = isHit ? 0.4 : Math.max(0, (player.hw || 0) - dt);
+  const impactSpeed = isHit && !player.hitCooldown ? Math.abs(previousSpeed) : 0;
+  player.hitCooldown = isHit ? 0.4 : Math.max(0, (player.hitCooldown || 0) - dt);
   if (impactSpeed > 3) {
     boatModeState.boatSpeed = -previousSpeed * 0.22;
   }

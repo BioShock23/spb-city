@@ -3,8 +3,8 @@ import { physicsTimeStep } from './constants.js';
 
 /** обходит точки, которыми тело касается других: углы и нижний край каждого торца цилиндра */
 export const forEachBodyPoint = (body, collide, other) => {
-  const points = body.T.pts;
-  const rotation = body.R;
+  const points = body.bodyType.contactPoints;
+  const rotation = body.rotation;
   for (let i = 0; i < points.length; i += 4) {
     const x = points[i];
     const y = points[i + 1];
@@ -18,7 +18,7 @@ export const forEachBodyPoint = (body, collide, other) => {
       other,
     );
   }
-  const cylinderPoints = body.T.cyl;
+  const cylinderPoints = body.bodyType.cylinderRings;
   if (cylinderPoints.length) {
     const axisX = rotation[1];
     const axisY = rotation[4];
@@ -48,8 +48,8 @@ export const forEachBodyPoint = (body, collide, other) => {
 /** касания тел между собой: точки одного против коробок другого, шар против шара */
 export function createBodyCollider({ contacts, addContact }) {
   const collidePointWithBody = (body, x, y, z, radius, other) => {
-    const rotation = other.R;
-    const boxes = other.T.box;
+    const rotation = other.rotation;
+    const boxes = other.bodyType.box;
     const dx = x - other.x;
     const dy = y - other.y;
     const dz = z - other.z;
@@ -114,8 +114,8 @@ export function createBodyCollider({ contacts, addContact }) {
         0,
         0,
         0,
-        Math.max(body.T.re, other.T.re),
-        Math.sqrt(body.T.fr * other.T.fr),
+        Math.max(body.bodyType.restitution, other.bodyType.restitution),
+        Math.sqrt(body.bodyType.friction * other.bodyType.friction),
       );
     }
   };
@@ -129,9 +129,9 @@ export function createBodyCollider({ contacts, addContact }) {
     contacts.count = firstContact;
     for (let i = firstContact; i < endContact; i++) {
       const contact = contacts.pool[i];
-      const nx = -contact.nx;
-      const ny = -contact.ny;
-      const nz = -contact.nz;
+      const nx = -contact.normalX;
+      const ny = -contact.normalY;
+      const nz = -contact.normalZ;
       const penetration = contact.bias > 0 ? -((contact.bias * physicsTimeStep) / 0.22 + 0.004) : -0.001;
       addContact(
         other,
@@ -146,8 +146,8 @@ export function createBodyCollider({ contacts, addContact }) {
         0,
         0,
         0,
-        Math.max(body.T.re, other.T.re),
-        Math.sqrt(body.T.fr * other.T.fr),
+        Math.max(body.bodyType.restitution, other.bodyType.restitution),
+        Math.sqrt(body.bodyType.friction * other.bodyType.friction),
       );
     }
   };
@@ -165,14 +165,14 @@ export function createBodyCollider({ contacts, addContact }) {
       nx,
       ny,
       nz,
-      moving.x - nx * moving.T.R,
-      moving.y - ny * moving.T.R,
-      moving.z - nz * moving.T.R,
+      moving.x - nx * moving.bodyType.boundingRadius,
+      moving.y - ny * moving.bodyType.boundingRadius,
+      moving.z - nz * moving.bodyType.boundingRadius,
       distance - reach,
       0,
       0,
       0,
-      Math.min(bodyA.T.re, bodyB.T.re),
+      Math.min(bodyA.bodyType.restitution, bodyB.bodyType.restitution),
       0.3,
     );
   };
@@ -194,18 +194,18 @@ export function createBodyCollider({ contacts, addContact }) {
       if (bodyA.on) {
         for (let j = i + 1; j < bodies.length; j++) {
           const bodyB = bodies[j];
-          if (!bodyB.on || (!bodyA.up && !bodyB.up) || (bodyA.grp && bodyA.grp == bodyB.grp)) {
+          if (!bodyB.on || (!bodyA.up && !bodyB.up) || (bodyA.collisionGroup && bodyA.collisionGroup == bodyB.collisionGroup)) {
             continue;
           }
           const dx = bodyA.x - bodyB.x;
-          const reach = bodyA.T.R + bodyB.T.R;
+          const reach = bodyA.bodyType.boundingRadius + bodyB.bodyType.boundingRadius;
           if (dx > reach || dx < -reach) {
             continue;
           }
           const dy = bodyA.y - bodyB.y;
           const dz = bodyA.z - bodyB.z;
           if (!(dx * dx + dy * dy + dz * dz > reach * reach)) {
-            if (bodyA.T.ball && bodyB.T.ball) {
+            if (bodyA.bodyType.ball && bodyB.bodyType.ball) {
               collideBalls(bodyA, bodyB, dx, dy, dz, reach);
             } else {
               collideBodies(bodyA, bodyB);

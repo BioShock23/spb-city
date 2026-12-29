@@ -4,8 +4,8 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 export function cutWallsAtRoads(walls, roads) {
   const roadSegments = [];
   for (const road of roads) {
-    if (road.c <= 3 && road.w >= 4) {
-      for (let points = road.p, i = 0; i < points.length - 2; i += 2) {
+    if (road.roadClass <= 3 && road.w >= 4) {
+      for (let points = road.points, i = 0; i < points.length - 2; i += 2) {
         roadSegments.push(points[i], points[i + 1], points[i + 2], points[i + 3], road.w / 2 + 0.4);
       }
     }

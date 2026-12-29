@@ -4,22 +4,22 @@ import { ESCALATOR_SLOPE } from './kit.js';
 /** построитель сетки интерьера: боксы, квады, вытяжки, тела вращения */
 export class StationMeshBuilder {
   constructor() {
-    this.p = [];
-    this.n = [];
-    this.k = [];
-    this.t = [];
-    this.i = [];
-    this.c = 0;
+    this.positions = [];
+    this.normals = [];
+    this.colors = [];
+    this.uvs = [];
+    this.indices = [];
+    this.vertexCount = 0;
   }
-  v(x, y, z, normalX, normalY, normalZ, materialId, color, u = 0, v = 0, extra = 0) {
-    this.p.push(x, y, z, materialId);
-    this.n.push(normalX, normalY, normalZ);
-    this.k.push(color[0], color[1], color[2], extra);
-    this.t.push(u, v);
-    return this.c++;
+  addVertex(x, y, z, normalX, normalY, normalZ, materialId, color, u = 0, v = 0, extra = 0) {
+    this.positions.push(x, y, z, materialId);
+    this.normals.push(normalX, normalY, normalZ);
+    this.colors.push(color[0], color[1], color[2], extra);
+    this.uvs.push(u, v);
+    return this.vertexCount++;
   }
-  q(a, b, c, d) {
-    this.i.push(a, b, c, a, c, d);
+  addQuad(a, b, c, d) {
+    this.indices.push(a, b, c, a, c, d);
   }
   box(x, y, z, width, height, depth, materialId, color, extra = 0) {
     const halfWidth = width / 2;
@@ -46,7 +46,7 @@ export class StationMeshBuilder {
         const offsetY = ((normalY + bitangent[1] * cv) * height) / 2;
         const offsetZ = (normalZ + tangent[2] * cu + bitangent[2] * cv) * halfDepth;
         corners.push(
-          this.v(
+          this.addVertex(
             x + offsetX,
             y + height / 2 + offsetY,
             z + offsetZ,
@@ -61,14 +61,14 @@ export class StationMeshBuilder {
           ),
         );
       }
-      this.q(...corners);
+      this.addQuad(...corners);
     }
     return this;
   }
   quad(points, normal, materialId, color, uvs, extra = 0) {
-    this.q(
+    this.addQuad(
       ...points.map((point, i) =>
-        this.v(
+        this.addVertex(
           point[0],
           point[1],
           point[2],
@@ -86,7 +86,7 @@ export class StationMeshBuilder {
     return this;
   }
   sweep(profile, z0, z1, materialId, color, insideX, insideY, slices = 1, options = {}) {
-    const transform = options.f || ((px, py, pz) => [px, py, pz]);
+    const transform = options.transform || ((px, py, pz) => [px, py, pz]);
     let run = 0;
     for (let i = 0; i < profile.length - 1; i++) {
       const [x0, y0] = profile[i];
@@ -120,9 +120,9 @@ export class StationMeshBuilder {
         const zb = z0 + ((z1 - z0) * (slice + 1)) / slices;
         const addPoint = (vx, vy, vz, normal2, u) => {
           const position = transform(vx, vy, vz);
-          const slopeZ = options.f ? -normal2[1] * ESCALATOR_SLOPE : 0;
+          const slopeZ = options.transform ? -normal2[1] * ESCALATOR_SLOPE : 0;
           const slopeLength = vectorLength(1, slopeZ);
-          return this.v(
+          return this.addVertex(
             position[0],
             position[1],
             position[2],
@@ -135,7 +135,7 @@ export class StationMeshBuilder {
             u,
           );
         };
-        this.q(
+        this.addQuad(
           addPoint(x0, y0, za, flatNormal || startNormal, run),
           addPoint(x0, y0, zb, flatNormal || startNormal, run),
           addPoint(x1, y1, zb, flatNormal || endNormal, run + edgeLength),
@@ -158,7 +158,7 @@ export class StationMeshBuilder {
       for (let segment = 0; segment <= segments; segment++) {
         const angle = (segment / segments) * 2 * Math.PI;
         ring.push(
-          this.v(
+          this.addVertex(
             cx + Math.cos(angle) * radius * scaleX,
             cy + height,
             cz + Math.sin(angle) * radius * scaleZ,
@@ -175,7 +175,7 @@ export class StationMeshBuilder {
       }
       if (previousRing) {
         for (let face = 0; face < segments; face++) {
-          this.q(previousRing[face], previousRing[face + 1], ring[face + 1], ring[face]);
+          this.addQuad(previousRing[face], previousRing[face + 1], ring[face + 1], ring[face]);
         }
       }
       previousRing = ring;
@@ -183,10 +183,10 @@ export class StationMeshBuilder {
     return this;
   }
   man(x, y, z, yaw, colors, options = {}) {
-    if (!options.m && !options.sit) {
-      (this.men ??= []).push([x, z]);
+    if (!options.materialId && !options.sit) {
+      (this.standingPeople ??= []).push([x, z]);
     }
-    (this.ppl ??= []).push({
+    (this.people ??= []).push({
       x,
       y,
       z,

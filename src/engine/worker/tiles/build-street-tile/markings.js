@@ -14,9 +14,9 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
   const tracks = !index.has(tile) ? [] : tramLines?.length === index.get(tile).length
     ? tramLines : liftLinesOntoBridges(tile, roads, index);
   const poles = [];
-  const onSidewalk=postPlan.sidewalk(ground.P,ground.I.a.subarray(0,ground.I.n),POSITION_SCALE);
+  const onSidewalk=postPlan.sidewalk(ground.positions,ground.indices.a.subarray(0,ground.indices.count),POSITION_SCALE);
   const layer={
-    roads:roads, junction:workerCityState.isInTunnel, crossings:crossings, tracks:tracks,
+    roads, junction:workerCityState.isInTunnel, crossings, tracks,
     // Generate the same site in every overlapping tile. No tile-local
     // obstacles or ordering decisions until after world-space arbitration.
     blocked:(east,north,height) => {
@@ -39,13 +39,13 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
       } else if (!isInTile(points[0][0],points[0][1])) return;
       const solid = divider === 'solid';
       const indices = points.map(([east,north,h],j) => {
-        const height = road.z && road.br && !(road.hi>2.7) && ceiling ? ceiling(east,north,h) : h;
-        if (across) return decals.v(east-originX,height+(road.z ? .15 : .1),originY-north,61,0,1,0,255,255,255,yellow,across[j]);
+        const height = road.z && road.isBridge && !(road.peakHeight>2.7) && ceiling ? ceiling(east,north,h) : h;
+        if (across) return decals.addVertex(east-originX,height+(road.z ? .15 : .1),originY-north,61,0,1,0,255,255,255,yellow,across[j]);
         // One extra step of the 5 cm vertex grid above the road decal.
         // Arrows and dashes still use the white band of material 6.
-        return decals.v(east-originX, height+(road.z ? .1 : .05)+(solid ? .05 : 0), originY-north, solid ? 60 : 6, 0,1,0, 255,255,255, divider ? 1 : 0,.5);
+        return decals.addVertex(east-originX, height+(road.z ? .1 : .05)+(solid ? .05 : 0), originY-north, solid ? 60 : 6, 0,1,0, 255,255,255, divider ? 1 : 0,.5);
       });
-      for (let j=2; j<indices.length; j++) decals.I.t(indices[0],indices[j-1],indices[j]);
+      for (let j=2; j<indices.length; j++) decals.indices.pushTriangle(indices[0],indices[j-1],indices[j]);
     },
   };
   // Keep the traffic controller's stop position, approach direction and
@@ -55,7 +55,7 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
     for (const extra of [.2,.7,1.2]) {
       const east=a+dy*(offset+extra),north=b-dx*(offset+extra);
       if (layer.blocked(east,north,h)) continue;
-      layer.emit('sig',east,north,h,Math.atan2(-dx,dy),phase,options);
+      layer.emit('trafficLight',east,north,h,Math.atan2(-dx,dy),phase,options);
     }
   }
   roadCtl.draw(layer);
@@ -64,8 +64,8 @@ export function addMarkings({tile, roads, tramLines, ground, decals, originX, or
     onSidewalk(x-originX,y-originY) &&
     ((key!=='road_noEntry' && key!=='road_oneWay') ||
       onSidewalk(x-originX+.8*Math.cos(yaw),y-originY+.8*Math.sin(yaw))) &&
-    !isOnBridgeApproach(x,y,.5) && !isNearPath(tile,x,y,1.75) && !buildingHits.sq(tile,x,y,.45) &&
-    (key!=='sig' || !YARD_CLEARINGS.some(p=>Math.hypot(x-p[0],y-p[1])<p[2])),
+    !isOnBridgeApproach(x,y,.5) && !isNearPath(tile,x,y,1.75) && !buildingHits.hitsSquare(tile,x,y,.45) &&
+    (key!=='trafficLight' || !YARD_CLEARINGS.some(p=>Math.hypot(x-p[0],y-p[1])<p[2])),
     ({key,x,y,yaw,phase})=>{
       instances[key] ??= [];
       addInstance(key,x,y,.15,yaw,1,1,1,phase);

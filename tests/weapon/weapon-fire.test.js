@@ -181,7 +181,7 @@ for (const name of NAMES) {
 
     // Act
     rig.click();
-    rig.frames(60, () => path.push([rig.game.pl.pitch, rig.game.pl.yaw]));
+    rig.frames(60, () => path.push([rig.game.player.pitch, rig.game.player.yaw]));
 
     // Assert
     matchesGolden(`weapon/weapon-kick-${name}`, path.filter((_, i) => i % 3 === 0));
@@ -204,7 +204,7 @@ for (const name of NAMES) {
 test('Shot_SoundSwitchedOff_IsSilent', async () => {
   // Arrange
   const rig = await armed('pistol');
-  rig.game.SN.on = false;
+  rig.game.citySound.on = false;
 
   // Act
   rig.click();
@@ -358,7 +358,7 @@ for (const name of NAMES)
     // Arrange
     const rig = await armed(name);
     turnCamera(rig.game, { yaw: 0.6, pitch: 0.2 });
-    rig.game.pl.yaw = 0.6;
+    rig.game.player.yaw = 0.6;
     rig.click();
     const path = [];
 
@@ -505,7 +505,7 @@ test('Press_WhileRunning_ShootsAfterWeaponIsLowered', async () => {
   const rig = await armed('rifle');
   const run = () => {
     rig.weapon.running(true, 1);
-    rig.game.pl.y += 0.12;
+    rig.game.player.y += 0.12;
   };
   rig.seconds(1, run);
   rig.press();
@@ -552,7 +552,7 @@ test('Shot_FromHip_WidensCrosshairAndThenCalms', async () => {
 test('Shot_AtPersonTwice_TellsWitnessesOnlyAboutFirst', async () => {
   // Arrange
   const man = createMan(3);
-  const rig = await armed('pistol', { overrides: { men: [man] } });
+  const rig = await armed('pistol', { overrides: { people: [man] } });
   rig.click();
   rig.seconds(1);
   turnCamera(rig.game, { pitch: -0.45 });
@@ -561,7 +561,7 @@ test('Shot_AtPersonTwice_TellsWitnessesOnlyAboutFirst', async () => {
   rig.click();
 
   // Assert
-  assert.deepEqual(rig.witnessed.map(({ men, scared }) => [men.length, men[0] === man, scared.length]), [[1, true, 0]]);
+  assert.deepEqual(rig.witnessed.map(({ people: men, scared }) => [men.length, men[0] === man, scared.length]), [[1, true, 0]]);
 });
 
 test('Shot_Aiming_MakesFlashAlmostTwiceSmaller', async () => {

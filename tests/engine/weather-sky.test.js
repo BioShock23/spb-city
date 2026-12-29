@@ -3,7 +3,14 @@ import { test } from 'node:test';
 
 import { skyUnderWeather } from '../../src/engine/page/weather/system/weather-sky.js';
 
-const createPreset = () => ({ n: 'День', wet: 0, el: 45, night: 0, hor: [0.1, 0.2, 0.3], hr2: [0.4, 0.5, 0.6] });
+const createPreset = () => ({
+  title: 'День',
+  wet: 0,
+  elevationDegrees: 45,
+  night: 0,
+  horizon: [0.1, 0.2, 0.3],
+  antiSunHorizon: [0.4, 0.5, 0.6],
+});
 
 test('SkyUnderWeather_WhenClearAndDry_KeepsPreset', () => {
   // Arrange
@@ -25,5 +32,5 @@ test('SkyUnderWeather_WhenDryingAfterRain_KeepsGroundWetAndLowersSun', () => {
 
   // Assert
   assert.equal(sky.wet, 0.75);
-  assert.equal(sky.el, 31);
+  assert.equal(sky.elevationDegrees, 31);
 });

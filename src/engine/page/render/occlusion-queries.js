@@ -13,10 +13,10 @@ export function createOcclusionProbe(gl, fences, isBusy) {
   let drawnPitch = 0;
   let drawnKey = 0;
   const probe = {
-    lag: 1,
+    maxSkippedFrames: 1,
     off: 0,
     drew: false,
-    get vis() {
+    get isVisible() {
       return probe.off || frame - lastVisibleFrame < 9;
     },
     begin() {
@@ -59,7 +59,7 @@ export function createOcclusionProbe(gl, fences, isBusy) {
       const isNeeded =
         probe.off ||
         isForced ||
-        frame - drawnFrame > probe.lag ||
+        frame - drawnFrame > probe.maxSkippedFrames ||
         Math.abs(Math.sin(yaw - drawnYaw)) + Math.abs(pitch - drawnPitch) > 0.024 ||
         sceneKey != drawnKey ||
         Math.abs(cameraPos.x - drawnX) + Math.abs(cameraPos.y - drawnY) * 2 + Math.abs(cameraPos.z - drawnZ) > 4;

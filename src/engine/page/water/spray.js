@@ -44,20 +44,20 @@ void main(){vec2 l=vL.xy;float R=vL.z,r=length(l),d=distance(uCam,vP),fd=1.-smoo
 
 /** фонтаны, пар, буруны катера, прибой, мусор при наводнении */
 export function createWaterSpray({
-  FNT: fountains,
+  fountains,
   jets: getFountainJets,
-  EXTRA: extraJets,
-  sh: makeShader,
+  extraJets,
+  createMaterial: makeShader,
   scene,
-  dyn: addInstanced,
+  addDynamicInstances: addInstanced,
   proto: prepareProto,
-  pl: player,
-  G: globalUniforms,
-  WT: waterEffects,
+  player,
+  sharedUniforms: globalUniforms,
+  waterEffects,
   segs: getWallSegments,
   tileOf,
-  inB: isInBuilding,
-  nav: isFloatable,
+  isInsideBuilding: isInBuilding,
+  isNavigable: isFloatable,
 }) {
   const dropPositions = new Float32Array(14400).fill(-9000);
   const dropVelocities = new Float32Array(3600 * 4);
@@ -148,7 +148,7 @@ export function createWaterSpray({
   const poolPositions = [];
   const poolRadii = [];
   const poolIndices = [];
-  for (const { x, y, r: radius, p: polygon, w: isWide } of fountains) {
+  for (const { x, y, r: radius, outline: polygon, w: isWide } of fountains) {
     const firstVertex = poolRadii.length;
     const sides = polygon ? polygon.length : 32;
     for (let i = 0; i <= sides; i++) {
@@ -226,14 +226,14 @@ export function createWaterSpray({
     dropPositions[offset] = x;
     dropPositions[offset + 1] = height;
     dropPositions[offset + 2] = -y;
-    dropPositions[offset + 3] = sea.t;
+    dropPositions[offset + 3] = sea.time;
     dropVelocities[offset] = vx;
     dropVelocities[offset + 1] = vy;
     dropVelocities[offset + 2] = -vz;
     dropVelocities[offset + 3] = size;
     nextDrop = (nextDrop + 1) % 3600;
     isDirty = true;
-    lastDropTime = sea.t;
+    lastDropTime = sea.time;
   };
   const burst = (x, y, height, power = 1, dirX = 0, dirY = 0) => {
     for (let i = 0; i < 20 + power * 14; i++) {
@@ -267,7 +267,7 @@ export function createWaterSpray({
       builder.box(0, 0.36, 0, 0.96, 0.05, 0.96, darkWood);
     }),
     prepareProto((builder) => {
-      builder.cyl(
+      builder.cylinder(
         0,
         -0.35,
         0,
@@ -282,7 +282,7 @@ export function createWaterSpray({
         10,
       );
       for (const hoop of [0.05, 0.3, 0.55]) {
-        builder.cyl(
+        builder.cylinder(
           0,
           hoop - 0.3,
           0,
@@ -324,15 +324,15 @@ export function createWaterSpray({
   let surfTimer = 0;
   const respawnDebris = (piece) => {
     for (let i = 0; i < 5; i++) {
-      const angle = player.yaw + (rand() - 0.5) * (piece.t ? 5 : 2.2);
-      const distance = 8 + rand() * (piece.t ? 95 : 60);
+      const angle = player.yaw + (rand() - 0.5) * (piece.hasSpawned ? 5 : 2.2);
+      const distance = 8 + rand() * (piece.hasSpawned ? 95 : 60);
       piece.x = player.x + Math.sin(angle) * distance;
       piece.y = player.y + Math.cos(angle) * distance;
       if (isFloatable(piece.x, piece.y)) {
         piece.ok = 1;
-        piece.t = 1;
-        piece.u = 1 + rand() * 0.5;
-        piece.v = 0.2;
+        piece.hasSpawned = 1;
+        piece.velocityX = 1 + rand() * 0.5;
+        piece.velocityY = 0.2;
         return;
       }
     }
@@ -354,19 +354,19 @@ export function createWaterSpray({
     step(dt, waterLevel, mode, boatSpeed) {
       drops.visible = seaMist.visible = fountainPoints.visible = pools.visible = bowWave.visible = false;
       fountainPoints.on = false;
-      if (globalUniforms.uWinter.value < 0.6 && sea.fl < 0.5 && player.y3 < 200) {
+      if (globalUniforms.uWinter.value < 0.6 && sea.floodAmount < 0.5 && player.eyeHeight < 200) {
         refreshFountains();
         fountainPoints.on = fountainPoints.any;
       }
-      const isFlood = sea.fl > 0.75 && player.y3 < 60;
-      seaMist.on = globalUniforms.uWinter.value > 0.4 && player.y3 < 70;
+      const isFlood = sea.floodAmount > 0.75 && player.eyeHeight < 60;
+      seaMist.on = globalUniforms.uWinter.value > 0.4 && player.eyeHeight < 70;
       mistGeometry.setDrawRange(0, gs.water > 0 ? 90 : 48);
-      drops.on = sea.t - lastDropTime < 3;
+      drops.on = sea.time - lastDropTime < 3;
       if (isFlood) {
         if (!debris.length) {
           for (let i = 0; i < 42; i++) {
             debris.push({
-              k: i % 5,
+              kind: i % 5,
               a: rand() * 6.3,
               w: (rand() - 0.5) * 0.5,
               x: 1000000000,
@@ -381,21 +381,21 @@ export function createWaterSpray({
             const distance = vectorLength(piece.x - player.x, piece.y - player.y);
             if (!piece.ok || distance > 120) {
               respawnDebris(piece);
-            } else if (isFloatable(piece.x + piece.u * 1.6, piece.y + piece.v * 1.6)) {
-              piece.u += (1.35 - piece.u) * 0.3;
-              piece.v += (0.25 - piece.v) * 0.3;
+            } else if (isFloatable(piece.x + piece.velocityX * 1.6, piece.y + piece.velocityY * 1.6)) {
+              piece.velocityX += (1.35 - piece.velocityX) * 0.3;
+              piece.velocityY += (0.25 - piece.velocityY) * 0.3;
             } else {
               const sideways = isFloatable(piece.x, piece.y + 2) ? 1 : isFloatable(piece.x, piece.y - 2) ? -1 : 0;
               if (!sideways && !isFloatable(piece.x, piece.y)) {
                 piece.ok = 0;
               }
-              piece.u = sideways ? 0.15 : -0.4;
-              piece.v = sideways * 1.1;
+              piece.velocityX = sideways ? 0.15 : -0.4;
+              piece.velocityY = sideways * 1.1;
               piece.w = (rand() - 0.5) * 1.6;
             }
           }
-          piece.x += piece.u * dt;
-          piece.y += piece.v * dt;
+          piece.x += piece.velocityX * dt;
+          piece.y += piece.velocityY * dt;
           piece.a += piece.w * dt;
         }
         for (let kind = 0; kind < 5; kind++) {
@@ -403,7 +403,7 @@ export function createWaterSpray({
           const attributes = mesh.geometry.attributes;
           let count = 0;
           for (const piece of debris) {
-            if (piece.k == kind && piece.ok) {
+            if (piece.kind == kind && piece.ok) {
               const wave = waveHeight(piece.x, piece.y);
               attributes.iA.setXYZW(count, piece.x - player.x, waterLevel + wave - 0.04, -(piece.y - player.y), piece.a + wave * 0.6);
               attributes.iB.setXYZW(count, 1, 1, 1, 0.3);
@@ -412,7 +412,7 @@ export function createWaterSpray({
           }
           attributes.iA.needsUpdate = attributes.iB.needsUpdate = true;
           mesh.geometry.instanceCount = count;
-          mesh.userData.O.value.set(player.x, 0, -player.y);
+          mesh.userData.originUniform.value.set(player.x, 0, -player.y);
           mesh.userData.on = count > 0;
         }
         if (frame % 40 == 1) {
@@ -500,7 +500,7 @@ export function createWaterSpray({
       } else if (debrisMeshes[0].userData.on) {
         hideDebris();
       }
-      const isSailing = mode == 'boat' && boatSpeed > 2.5 && sea.st > 0.3;
+      const isSailing = mode == 'boat' && boatSpeed > 2.5 && sea.waveStrength > 0.3;
       bowWave.on = isSailing;
       if (isSailing) {
         const heading = player.boatYaw;
@@ -553,12 +553,18 @@ export function createWaterSpray({
       } else {
         lastBoatYaw = player.boatYaw || 0;
       }
-      if (!isFlood && sea.st > 0.3 && globalUniforms.uWinter.value < 0.5 && (surfTimer -= dt) < 0 && waterEffects.BK.length) {
+      if (
+        !isFlood &&
+        sea.waveStrength > 0.3 &&
+        globalUniforms.uWinter.value < 0.5 &&
+        (surfTimer -= dt) < 0 &&
+        waterEffects.pierWakes.length
+      ) {
         surfTimer = 0.04;
         let pier = null;
         let bestDistance = 1000000000;
         for (let i = 0; i < 4; i++) {
-          const candidate = waterEffects.BK[(rand() * waterEffects.BK.length) | 0];
+          const candidate = waterEffects.pierWakes[(rand() * waterEffects.pierWakes.length) | 0];
           const distance = vectorLength(candidate[0] - player.x, candidate[1] - player.y);
           if (distance < bestDistance) {
             bestDistance = distance;
@@ -567,7 +573,7 @@ export function createWaterSpray({
         }
         const dx = pier[0] - player.x;
         const dy = pier[1] - player.y;
-        if (vectorLength(dx, dy) < 130 && player.y3 < 50) {
+        if (vectorLength(dx, dy) < 130 && player.eyeHeight < 50) {
           const offset = (rand() * 2 - 1) * pier[4];
           const share = Math.abs(offset) / pier[4];
           for (let i = 0; i < 9; i++) {

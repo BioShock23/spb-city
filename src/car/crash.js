@@ -30,7 +30,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     body.awake = true;
     body.damage = max(body.damage, hit);
     rock(body, body.vx - before[0], body.vy - before[1]);
-    throwWreckage(game.DB, px, py, body.z, striker.vx, striker.vy, hit);
+    throwWreckage(game.particles, px, py, body.z, striker.vx, striker.vy, hit);
     return hit;
   };
 
@@ -41,7 +41,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     const { vx, vy, w } = ref;
     const hit = collide(striker, ref, nx, ny, px, py);
     if (!hit) return 0;
-    throwWreckage(game.DB, px, py, ref.z, striker.vx, striker.vy, hit);
+    throwWreckage(game.particles, px, py, ref.z, striker.vx, striker.vy, hit);
     links?.struck(body, ref, { x: ref.vx - vx, y: ref.vy - vy, spin: ref.w - w });
     return hit;
   };
@@ -59,7 +59,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     const hit = collideWith(body, other, nx, ny, px, py);
     if (!(hit > 1.5)) return;
     rock(body, body.vx - before[0], body.vy - before[1]);
-    if (!other) throwWreckage(game.DB, px, py, body.z, body.vx, body.vy, hit);
+    if (!other) throwWreckage(game.particles, px, py, body.z, body.vx, body.vy, hit);
     noise.crunch(px, py, hit);
   };
 
@@ -102,7 +102,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
     }
     moving = null;
     runOver(people, { x: body.x, y: body.y, height: body.z + 0.85, vx: body.vx, vy: body.vy, speed: hypot(body.vx, body.vy) }, BUMPER, dt);
-    slideOnRoad(body, dt, { wet: game.G.uWet.value, winter: game.G.uWinter.value });
+    slideOnRoad(body, dt, { wet: game.sharedUniforms.uWet.value, winter: game.sharedUniforms.uWinter.value });
     fallAsleep(body, touched);
   };
 
@@ -129,7 +129,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
       const hit = other.remote ? strikeForeign(player, null, other, nx, ny, px, py) : strikeBody(player, other, nx, ny, px, py);
       car.w = clamp(player.w, -5, 5);
       const right = (player.vx - vx) * cos(car.a) - (player.vy - vy) * sin(car.a);
-      car.rv += clamp(right * 0.09, -0.6, 0.6);
+      car.rollSpeed += clamp(right * 0.09, -0.6, 0.6);
       return [player.vx, player.vy, hit];
     },
     clearParked: wrecks.clearParked,
@@ -161,7 +161,7 @@ export const startCrash = ({ game, people, createCrashSound, foreign = () => nul
         if (body.awake) move(body, dt);
         sway(body, dt);
         flashHazards(body, performance.now());
-        smokeFromHood(game.DB, body, dt);
+        smokeFromHood(game.particles, body, dt);
       }
     },
   };

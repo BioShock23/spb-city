@@ -28,14 +28,14 @@ import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar
 const twoHandHoldAt = (forward, height, man) => {
   const rightGrip = {
     root: 1,
-    g: [-0.2 / man.h, height / man.h, forward / man.h],
-    f: [0.08, -0.35, 1],
-    n: [0, -1, -0.35],
-    e: [-0.8, -1, -0.5],
+    handPoint: [-0.2 / man.heightScale, height / man.heightScale, forward / man.heightScale],
+    fingerDirection: [0.08, -0.35, 1],
+    palmNormal: [0, -1, -0.35],
+    elbowDirection: [-0.8, -1, -0.5],
   };
   return {
-    iR: rightGrip,
-    iL: handPoses.L(rightGrip),
+    rightGrip,
+    leftGrip: handPoses.toLeftHand(rightGrip),
   };
 };
 
@@ -66,7 +66,7 @@ const addShoppingCart = (painter, accentColor = '#d8241c') => {
     addBar(side * 0.24, 0.13, 0, 0.03, 0.03, 0.9, IRON_BLACK);
     addBar(side * 0.24, 0.13, -0.42, 0.03, 0.86, 0.03, accent);
     for (const wheelZ of [-0.38, 0.38]) {
-      painter.cyl(
+      painter.cylinder(
         side * 0.24,
         0,
         wheelZ,
@@ -89,19 +89,19 @@ const addShoppingCart = (painter, accentColor = '#d8241c') => {
 
 export const driftScene = {
   id: 'drift',
-  t: 'Дрифт на тележках',
+  title: 'Дрифт на тележках',
   words: ['дрифт', 'тележки', 'гипермаркет', 'юбилейный', 'гонки', 'бабушка'],
   x: -1455,
   y: 1312,
   yaw: 200,
-  cam: [0, 10, 0, -1, -3],
+  cameraView: [0, 10, 0, -1, -3],
   clear: 11,
   size: 30,
   note: 'Парковка у «Юбилейного» вечером. Чемпион города по дрифту на тележках уже на пенсии.',
   build(scene) {
     const buildCone = (painter) => {
       painter.box(0, 0, 0, 0.42, 0.04, 0.42, linearColor('#e8501a'));
-      painter.cyl(
+      painter.cylinder(
         0,
         0.04,
         0,
@@ -112,7 +112,7 @@ export const driftScene = {
         linearColor('#f0601a'),
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.28,
         0,
@@ -123,7 +123,7 @@ export const driftScene = {
         PAINT_WHITE,
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.44,
         0,
@@ -153,9 +153,9 @@ export const driftScene = {
       ['#d8241c', '#f2c21a', '#22304a', 0],
       ['#1f6fd0', '#3fae5a', '#2a2a30', 3.14],
     ].map(([accentColor, pusherTop, pusherPants, startPhase]) => ({
-      f: startPhase,
+      startPhase,
       b: addSceneProp(scene, (painter) => addShoppingCart(painter, accentColor)),
-      p: scene.man({
+      pusher: scene.man({
         x: 0,
         z: 0,
         top: pusherTop,
@@ -169,9 +169,9 @@ export const driftScene = {
         top: accentColor,
         pants: '#33415c',
         solid: false,
-        h: 1.7,
+        height: 1.7,
       }),
-      hm: null,
+      helmet: null,
     }));
     for (const racer of racers) {
       scene.mesh(
@@ -210,8 +210,8 @@ export const driftScene = {
     const granny = scene.man({
       x: 9,
       z: 0,
-      f: 1,
-      h: 1.54,
+      isFemale: 1,
+      height: 1.54,
       top: '#8a4a7a',
       skirt: 2,
       coat: 1,
@@ -224,7 +224,7 @@ export const driftScene = {
     const marshal = scene.man({
       x: 4.9,
       z: -3.4,
-      gR: 1,
+      rightHandPose: 1,
       a: -20,
       top: '#17181a',
       stripe: '#ffffff',
@@ -233,7 +233,7 @@ export const driftScene = {
       hatc: '#d8241c',
     });
     const scorePaddle = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.45,
         0,
@@ -268,8 +268,8 @@ export const driftScene = {
       0.44,
       '10',
       {
-        bg: '#ffffff',
-        fg: '#d8241c',
+        background: '#ffffff',
+        textColor: '#d8241c',
       },
     );
     const spectators = [
@@ -282,7 +282,7 @@ export const driftScene = {
         z,
         a: heading,
         top: color,
-        f: i == 1,
+        isFemale: i == 1,
         long: 1,
         lite: 1,
         phone: i == 1,
@@ -325,7 +325,7 @@ export const driftScene = {
         const time = Math.max(0, sceneTime);
         const cartStates = [];
         racers.forEach((racer, i) => {
-          const angle = orbitAngle(racer.f, Math.min(time, driftEnd));
+          const angle = orbitAngle(racer.startPhase, Math.min(time, driftEnd));
           const afterDrift = Math.max(0, time - driftEnd);
           const radius = orbitRadius + i * 0.35;
           let x = Math.cos(angle) * radius;
@@ -342,7 +342,7 @@ export const driftScene = {
             intensity = 1 - settle;
             if (time > 20.6) {
               const returnProgress = smoothStepPose(time, 20.6, 23.6);
-              const homePhase = racer.f;
+              const homePhase = racer.startPhase;
               x = lerp(parkX, Math.cos(homePhase) * radius, returnProgress);
               z = lerp(parkZ, -1.4 + Math.sin(homePhase) * radius * 0.72, returnProgress);
               heading = lerpDegrees(
@@ -357,7 +357,7 @@ export const driftScene = {
             x,
             z,
             a: -heading,
-            rz: afterDrift > 0 ? 0 : 5 * Math.sin(time * 9 + i),
+            roll: afterDrift > 0 ? 0 : 5 * Math.sin(time * 9 + i),
           });
           cartStates.push([x, z, heading, intensity]);
           const sin = Math.sin(heading * DEGREE);
@@ -368,44 +368,44 @@ export const driftScene = {
           racer.r.pose({
             ...namedPoses.sit,
             dy: -0.28,
-            lL: [118, 8],
-            lR: [118, 8],
-            kL: 70,
-            kR: 70,
-            tor: [-8 + (afterDrift > 0 ? 10 : 0), 0, 12 * Math.sin(time * 3)],
+            leftLeg: [118, 8],
+            rightLeg: [118, 8],
+            leftKnee: 70,
+            rightKnee: 70,
+            torso: [-8 + (afterDrift > 0 ? 10 : 0), 0, 12 * Math.sin(time * 3)],
             ...(isPusherSliding
               ? {}
               : {
-                  aL: [160, 30, 0],
-                  aR: [160 + 10 * Math.sin(time * 8), 30, 0],
-                  eL: 14,
-                  eR: 14,
+                  leftArm: [160, 30, 0],
+                  rightArm: [160 + 10 * Math.sin(time * 8), 30, 0],
+                  leftElbow: 14,
+                  rightElbow: 14,
                 }),
             head: isPusherSliding ? [20, 24 * Math.sin(time * 3), 0] : [0, 20, 0],
           });
           const pusherDistance = isPusherSliding ? 1.5 : 1;
-          racer.p.at(x - sin * pusherDistance, z - cos * pusherDistance, heading);
-          racer.p.y = 0;
-          racer.p.pose(
+          racer.pusher.at(x - sin * pusherDistance, z - cos * pusherDistance, heading);
+          racer.pusher.y = 0;
+          racer.pusher.pose(
             isPusherSliding
               ? {
                   tilt: 0,
                   ...namedPoses.sit,
                   dy: -0.8,
-                  lL: [82, 14],
-                  lR: [84, 14],
-                  kL: 8,
-                  kR: 8,
-                  aL: [-20, 30, 0],
-                  aR: [-20, 30, 0],
-                  eL: 10,
-                  eR: 10,
+                  leftLeg: [82, 14],
+                  rightLeg: [84, 14],
+                  leftKnee: 8,
+                  rightKnee: 8,
+                  leftArm: [-20, 30, 0],
+                  rightArm: [-20, 30, 0],
+                  leftElbow: 10,
+                  rightElbow: 10,
                   head: [6, 20 * Math.sin(time * 2 + i), 0],
                 }
               : {
                   ...makeWalkPose(time * (afterDrift > 0 ? 1 : 2.6), 1.15, {
-                    tor: [26, 0, 0],
-                    ...twoHandHoldAt(0.49, 1.06, racer.p),
+                    torso: [26, 0, 0],
+                    ...twoHandHoldAt(0.49, 1.06, racer.pusher),
                     head: [-20, 0, 0],
                   }),
                 },
@@ -454,7 +454,7 @@ export const driftScene = {
         const grannyBow = rampUpDown(time, 15.4, 15.8, 16.6, 17.1);
         granny.at(grannyX - sin * 0.92, grannyZ - cos * 0.92, grannyHeading);
         const grannyPushPose = {
-          tor: [14, 0, 0],
+          torso: [14, 0, 0],
           ...twoHandHoldAt(0.41, 1.06, granny),
           head: [-10, 0, 0],
         };
@@ -464,10 +464,10 @@ export const driftScene = {
                 {
                   ...namedPoses.stand,
                   ...grannyPushPose,
-                  tor: [8, 0, 0],
+                  torso: [8, 0, 0],
                 },
-                composePose('relax', handPoses.HEART, handPoses.L(handPoses.SHRUG), {
-                  tor: [46, 0, 0],
+                composePose('relax', handPoses.handOnHeart, handPoses.toLeftHand(handPoses.shrugHand), {
+                  torso: [46, 0, 0],
                   head: [10, 0, 0],
                 }),
                 grannyBow,
@@ -482,7 +482,7 @@ export const driftScene = {
           if (source < 2) {
             if (bornTime > 0.5 && bornTime < driftEnd + 0.6) {
               const racer = racers[source];
-              const angle = orbitAngle(racer.f, Math.min(bornTime, driftEnd));
+              const angle = orbitAngle(racer.startPhase, Math.min(bornTime, driftEnd));
               const radius = orbitRadius + source * 0.35;
               origin = [Math.cos(angle) * radius, -1.4 + Math.sin(angle) * radius * 0.72];
             }
@@ -501,7 +501,7 @@ export const driftScene = {
                   x: origin[0] + (hashNoise(i) - 0.5) * 0.5,
                   y: 0.15 + puffAge * 0.7,
                   z: origin[1] + (hashNoise(i, 2) - 0.5) * 0.5,
-                  s: (0.35 + puffAge * 1.5) * (puffAge < 0.7 ? 1 : (1 - puffAge) / 0.3) + 0.001,
+                  scale: (0.35 + puffAge * 1.5) * (puffAge < 0.7 ? 1 : (1 - puffAge) / 0.3) + 0.001,
                 }
               : HIDDEN_PLACE,
           );
@@ -509,9 +509,9 @@ export const driftScene = {
         skidMarks.forEach((mark, i) => {
           const racerIndex = i % 2;
           const racer = racers[racerIndex];
-          const markAngle = racer.f + ((i >> 1) / 20) * 2 * Math.PI;
+          const markAngle = racer.startPhase + ((i >> 1) / 20) * 2 * Math.PI;
           const radius = orbitRadius + racerIndex * 0.35;
-          const isVisible = time > 1.5 && orbitAngle(racer.f, Math.min(time, driftEnd)) > markAngle && time < 23;
+          const isVisible = time > 1.5 && orbitAngle(racer.startPhase, Math.min(time, driftEnd)) > markAngle && time < 23;
           mark.set(
             isVisible
               ? {
@@ -519,7 +519,7 @@ export const driftScene = {
                   y: 0.012,
                   z: -1.4 + Math.sin(markAngle) * radius * 0.72,
                   a: -headingFromDelta(-Math.sin(markAngle), Math.cos(markAngle) * 0.72),
-                  s: [1.6, 1, 1.5],
+                  scale: [1.6, 1, 1.5],
                 }
               : HIDDEN_PLACE,
           );
@@ -539,7 +539,7 @@ export const driftScene = {
               x: stackX + offsetX,
               y: boxHeight + 3 * (1 - restack),
               z: stackZ - 0.3,
-              s: restack + 0.001,
+              scale: restack + 0.001,
             });
           }
           const speedX = (isLeftStack ? -1 : 1) * (1 + hashNoise(i) * 2.4);
@@ -553,8 +553,8 @@ export const driftScene = {
             y: Math.max(0.25, boxHeight + speedY * flight - 4.9 * flight * flight),
             z: stackZ - 0.3 + speedZ * (flight + slide),
             a: (flight / fallTime) * (hashNoise(i, 5) * 200 - 60),
-            rx: (flight / fallTime) * 90 * (i % 3),
-            rz: (flight / fallTime) * 90 * (((i + 1) % 3) - 1),
+            pitch: (flight / fallTime) * 90 * (i % 3),
+            roll: (flight / fallTime) * 90 * (((i + 1) % 3) - 1),
           });
         });
         const isPaddleRaised = time > 15.2 && time < 19.5;
@@ -563,12 +563,12 @@ export const driftScene = {
             ? composePose(
                 'relax',
                 handPoses.grip(0, [-0.27, 1.86, 0.1], [0, 1, 0], [0.3, 0, 1], [-1, -0.2, 0.1]),
-                handPoses.L(handPoses.HIP),
+                handPoses.toLeftHand(handPoses.handOnHip),
               )
             : composePose(
                 'relax',
                 handPoses.grip(0, [-0.29, 0.86, 0.08], [0, -1, 0.1], [1, 0, 0.1], [-0.5, 0, -1]),
-                handPoses.L(handPoses.HIP),
+                handPoses.toLeftHand(handPoses.handOnHip),
                 {
                   head: [4, 30 * Math.sin(time * 1.25), 0],
                 },
@@ -581,14 +581,14 @@ export const driftScene = {
                 x: marshalHand.x,
                 y: marshalHand.y + 0.3,
                 z: marshalHand.z,
-                s: 1.35,
+                scale: 1.35,
               }
             : {
                 x: marshalHand.x,
                 y: marshalHand.y - 0.22,
                 z: marshalHand.z,
-                rz: 180,
-                s: 1,
+                roll: 180,
+                scale: 1,
               },
         );
         spectators.forEach((spectator, i) =>
@@ -596,8 +596,8 @@ export const driftScene = {
             time > 13 && time < 19
               ? {
                   ...namedPoses.hands,
-                  aL: [166 + 8 * Math.sin(time * 9 + i), 18, 0],
-                  aR: [166 - 8 * Math.sin(time * 9 + i), 18, 0],
+                  leftArm: [166 + 8 * Math.sin(time * 9 + i), 18, 0],
+                  rightArm: [166 - 8 * Math.sin(time * 9 + i), 18, 0],
                 }
               : i == 1
                 ? cameraPose(-0.05)

@@ -33,7 +33,7 @@ export function walkOnColonnade(dt, forward, sideways, isFast) {
   const previousY = player.y;
   moveOnColonnade((yawSin * forward + yawCos * sideways) * step, (yawCos * forward - yawSin * sideways) * step);
   const walkedDistance = vectorLength(player.x - previousX, player.y - previousY);
-  player.bob += walkedDistance * 1.75;
-  player.y3 = 46.72;
-  player.ry = 46.72 + Math.abs(Math.sin(player.bob)) * 0.04 * Math.min(1, walkedDistance / dt / 2);
+  player.bobPhase += walkedDistance * 1.75;
+  player.eyeHeight = 46.72;
+  player.cameraHeight = 46.72 + Math.abs(Math.sin(player.bobPhase)) * 0.04 * Math.min(1, walkedDistance / dt / 2);
 }

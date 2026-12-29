@@ -12,7 +12,7 @@ export const retryWhenStuck = (governor, { frameMedian, gpuMs, cpuMs }) => {
     if (
       !isMobile &&
       desktop.stuckRetries < 6 &&
-      quality.step < resolutionSteps[host.lq()].length - 1 &&
+      quality.step < resolutionSteps[host.qualityLevel()].length - 1 &&
       frameMedian > 28 &&
       (gpuMs ? gpuMs > 18 && gpuMs > frameMedian * 0.4 : cpuMs < frameMedian * 0.5) &&
       performance.now() - desktop.stuckSince > 3000 * 2 ** desktop.stuckRetries
@@ -76,37 +76,37 @@ const relaxLimits = (governor, gpuMs) => {
   const { host, isMobile, hasGpuTimer, samples, quality, desktop } = governor;
   if (quality.isAuto && samples.goodWindows == 25 && !hasGpuTimer && !isMobile) {
     try {
-      localStorage.setItem('spbau', host.lq());
+      localStorage.setItem('spbau', host.qualityLevel());
     } catch {}
   }
   if (samples.goodWindows == 70 && quality.levelLimit < 3 && !desktop.limitRaises) {
     desktop.limitRaises = 1;
     quality.levelLimit++;
-    desktop.blindUpgrades = Math.min(desktop.blindUpgrades, host.lq());
+    desktop.blindUpgrades = Math.min(desktop.blindUpgrades, host.qualityLevel());
   }
   if (
     !gpuMs &&
     !isMobile &&
     quality.isAuto &&
     !quality.step &&
-    !quality.eco &&
+    !quality.economyLevel &&
     desktop.limitRaises < 2 &&
     (quality.levelLimit < 3 || desktop.wasDowngraded) &&
     samples.goodWindows >= (desktop.limitRaises ? 50 : 22)
   ) {
     desktop.limitRaises++;
-    quality.levelLimit = Math.min(3, Math.max(quality.levelLimit, host.lq() + 1));
+    quality.levelLimit = Math.min(3, Math.max(quality.levelLimit, host.qualityLevel() + 1));
     desktop.wasDowngraded = quality.isStuck = false;
-    desktop.blindUpgrades = Math.min(desktop.blindUpgrades, host.lq());
+    desktop.blindUpgrades = Math.min(desktop.blindUpgrades, host.qualityLevel());
   }
 };
 
 /** возвращает эффекты или чёткость, если хватит запаса; true, если вернул */
 const restoreDetail = (governor, gpuMs) => {
   const { host, isMobile, samples, quality, desktop } = governor;
-  const level = host.lq();
+  const level = host.qualityLevel();
   if (
-    (quality.step || quality.eco) &&
+    (quality.step || quality.economyLevel) &&
     desktop.recoveries < (isMobile ? 6 : gpuMs ? 2 : 1) &&
     samples.goodWindows > (desktop.recoveries ? (isMobile ? 10 : 20) : gpuMs || isMobile ? 6 : 15) &&
     (!gpuMs ||
@@ -115,9 +115,9 @@ const restoreDetail = (governor, gpuMs) => {
   ) {
     samples.goodWindows = 0;
     desktop.recoveries++;
-    if (quality.eco) {
-      quality.eco--;
-      host.eco(quality.eco);
+    if (quality.economyLevel) {
+      quality.economyLevel--;
+      host.economyLevel(quality.economyLevel);
     } else {
       quality.step--;
       applyResolution(governor);
@@ -130,8 +130,8 @@ const restoreDetail = (governor, gpuMs) => {
 
 const raiseLevel = (governor, { frameMedian, gpuMs, cpuMs }) => {
   const { host, isMobile, samples, quality, desktop } = governor;
-  const level = host.lq();
-  if (!(!quality.isAuto || quality.eco || level >= effectiveLimit(governor) || host.busy())) {
+  const level = host.qualityLevel();
+  if (!(!quality.isAuto || quality.economyLevel || level >= effectiveLimit(governor) || host.busy())) {
     if (gpuMs) {
       const choice = pickUpgrade(governor, gpuMs, cpuMs);
       if (choice) {

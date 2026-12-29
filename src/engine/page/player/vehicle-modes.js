@@ -48,21 +48,21 @@ let deliverCar;
 
 export function startPlayerCar() {
   playerCar = createPlayerCar({
-    T: THREE,
-    G: sharedUniforms,
-    pl: player,
+    THREE,
+    sharedUniforms,
+    player,
     up: (texture) => renderer.initTexture(texture),
-    sh: (...shaderArgs) => createMaterial(...shaderArgs),
+    createMaterial: (...shaderArgs) => createMaterial(...shaderArgs),
     add: (...meshArgs) => addMesh(...meshArgs),
     get scene() {
       return scene;
     },
     roadsNear: (x, y, tileRadius) => roadsNear(x, y, tileRadius),
     ground: (x, y, maxHeight) => vehicleGroundAt(x, y, maxHeight),
-    inB: (x, y) => isInsideBuilding(x, y),
+    isInsideBuilding: (x, y) => isInsideBuilding(x, y),
     tileOf: tileIndexAt,
     segs: (tileIndex) => wallSegmentsOf(tileIndex),
-    det: detailTiles,
+    detailTiles,
     tiles,
     get cars() {
       return movingCars;
@@ -70,29 +70,30 @@ export function startPlayerCar() {
     get still() {
       return standingCars;
     },
-    get men() {
+    get people() {
       return walkers;
     },
-    TR: () => streetTrafficState.trams,
+    trams: () => streetTrafficState.trams,
     near: (x, y, farRadius, nearRadius) => areTilesReady(x, y, farRadius, nearRadius),
-    onR: (x, y) => roadDirectionAt(x, y),
-    onT: (x, y) => isOnTramRails(x, y),
+    roadDirectionAt: (x, y) => roadDirectionAt(x, y),
+    isOnTramRails: (x, y) => isOnTramRails(x, y),
     own: (...motionArgs) => postPipeline.own(...motionArgs),
-    P: propGeometries,
-    scn: (x, y, radius, height) => hudState.placeScenes && hudState.placeScenes.sols && hudState.placeScenes.sols(x, y, radius, height),
-    mob: isMobile,
+    propGeometries,
+    gatherSceneryPosts: (x, y, radius, height) =>
+      hudState.placeScenes && hudState.placeScenes.sols && hudState.placeScenes.sols(x, y, radius, height),
+    isMobile,
     toast: (...toastArgs) => showToast(...toastArgs),
-    ui: () => updateHud(),
+    updateHud: () => updateHud(),
     bump: (strength) => citySound && citySound.bump && citySound.bump(strength),
     honk: (pan) => citySound && citySound.hit && citySound.hit('horn', pan),
-    ac: () => citySound && citySound.ac,
+    getAudioContext: () => citySound && citySound.audioContext,
     out: () => citySound && citySound.out,
-    snd: () => citySound && citySound.on !== false,
+    isSoundOn: () => citySound && citySound.on !== false,
   });
-  carState = playerCar.D;
+  carState = playerCar.carState;
   isCarEnabled = urlParams.get('car') != '0';
   deliverCar = createCarDelivery({
-    getParkedCar: () => playerCar.pk,
+    getParkedCar: () => playerCar.parkedCar,
     isReady: ({ x, y }) => areTilesReady(x, y, 300, 150),
     parkNear: ({ x, y }) => playerCar.park(x, y, player.yaw, player.g),
     onDelivered: markCar,
@@ -109,7 +110,7 @@ export function startPlayerCar() {
   });
 }
 
-const isBesideOwnCar = () => !!playerCar.pk && isBesideCar(playerCar.pk, player);
+const isBesideOwnCar = () => !!playerCar.parkedCar && isBesideCar(playerCar.parkedCar, player);
 
 export const canBoardCar = () => placementState.playerMode == 'walk' && isBesideOwnCar();
 
@@ -120,11 +121,11 @@ const markCar = () => {
 };
 
 function pointAtCar() {
-  if (!playerCar.pk) {
+  if (!playerCar.parkedCar) {
     return showToast(hooks.battle ? 'Свободных машин нет' : 'Рядом нет дороги');
   }
   markCar();
-  showToast(`Машина в ${Math.round(vectorLength(playerCar.pk.x - player.x, playerCar.pk.y - player.y))} м, подойди к ней`);
+  showToast(`Машина в ${Math.round(vectorLength(playerCar.parkedCar.x - player.x, playerCar.parkedCar.y - player.y))} м, подойди к ней`);
 }
 
 function takeSeat() {
@@ -150,7 +151,7 @@ export function startDriving() {
     }
     return;
   }
-  if (!playerCar.rdy) {
+  if (!playerCar.isReady) {
     if (!vehicleModesState.isCarRequested) {
       vehicleModesState.isCarRequested = 1;
       setTimeout(() => vehicleModesState.isCarRequested && showToast('Завожу'), 350);
@@ -167,8 +168,8 @@ export function leaveCar() {
   player.x = standSpot[0];
   player.y = standSpot[1];
   player.g = standSpot[2];
-  player.y3 = player.ry = player.g + 1.72;
-  player.vy = 0;
+  player.eyeHeight = player.cameraHeight = player.g + 1.72;
+  player.verticalSpeed = 0;
   player.pitch = 0.04;
   updateHud();
 }
@@ -184,7 +185,7 @@ function stepRide(dt) {
     return;
   }
   playerCar.horn(!!(placementState.pressedKeys.KeyC || placementState.pressedKeys.Horn));
-  playerCar.snd(dt);
+  playerCar.stepSound(dt);
 }
 
 export function stepCar(dt) {

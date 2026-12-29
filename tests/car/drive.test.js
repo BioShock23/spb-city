@@ -40,7 +40,7 @@ for (const [name, parts] of Object.entries(SCENARIOS))
     const note = () => {
       if (frame++ % 12) return;
       const { events, ...state } = drive.state;
-      path.push([car.v, car.vl, car.w, car.a, car.st, car.ax, car.lat, car.thr, car.rpm, car.ge, car.gt, car.brk, ...Object.values(state)]);
+      path.push([car.speed, car.sideSpeed, car.w, car.a, car.steerAngle, car.forwardAcceleration, car.sideAcceleration, car.throttle, car.rpm, car.gear, car.shiftTime, car.isBraking, ...Object.values(state)]);
     };
 
     // Act
@@ -52,11 +52,11 @@ for (const [name, parts] of Object.entries(SCENARIOS))
 
 test('Step_SharpTurnAtTopSpeed_LeansBodyAsBefore', () => {
   // Arrange
-  car.v = 50;
+  car.speed = 50;
   const path = [];
 
   // Act
-  ride(drive, car, 2, { steering: 1 }, () => path.push([car.v, car.vl, car.w, drive.state.roll, drive.state.pitch]));
+  ride(drive, car, 2, { steering: 1 }, () => path.push([car.speed, car.sideSpeed, car.w, drive.state.roll, drive.state.pitch]));
 
   // Assert
   matchesGolden('car/drive-top-speed-turn', path.filter((_, i) => i % 6 === 0));
@@ -114,7 +114,7 @@ test('Step_DuringShift_CountsShiftTimeDown', () => {
   // Arrange
   const times = [];
   ride(drive, car, 10, { throttle: 1 }, () => {
-    if (drive.state.events.length === 1) times.push(car.gt);
+    if (drive.state.events.length === 1) times.push(car.shiftTime);
   });
 
   // Act
@@ -129,8 +129,8 @@ test('Step_IntoReverse_DrivesBackwardsWithoutReportingShift', () => {
   ride(drive, car, 2, { throttle: 1, reverse: true });
 
   // Assert
-  assert.ok(car.v < -2);
-  assert.deepEqual([car.ge, drive.state.events], [-1, []]);
+  assert.ok(car.speed < -2);
+  assert.deepEqual([car.gear, drive.state.events], [-1, []]);
 });
 
 test('Step_FromReverseToForward_ReturnsToFirstGearWithoutReportingShift', () => {
@@ -141,8 +141,8 @@ test('Step_FromReverseToForward_ReturnsToFirstGearWithoutReportingShift', () => 
   ride(drive, car, 2, { throttle: 1 });
 
   // Assert
-  assert.ok(car.v > 0);
-  assert.deepEqual([car.ge, drive.state.events], [1, []]);
+  assert.ok(car.speed > 0);
+  assert.deepEqual([car.gear, drive.state.events], [1, []]);
 });
 
 test('Step_RollingBackWithoutPedals_StaysInReverse', () => {
@@ -151,23 +151,23 @@ test('Step_RollingBackWithoutPedals_StaysInReverse', () => {
   const gears = new Set();
 
   // Act
-  ride(drive, car, 1, { reverse: true }, () => gears.add(car.ge));
+  ride(drive, car, 1, { reverse: true }, () => gears.add(car.gear));
 
   // Assert
-  assert.ok(car.v < -3);
+  assert.ok(car.speed < -3);
   assert.deepEqual([...gears], [-1]);
 });
 
 test('Step_BrakePedalWhileReversing_SlowsDown', () => {
   // Arrange
   ride(drive, car, 3, { throttle: 1, reverse: true });
-  const before = car.v;
+  const before = car.speed;
 
   // Act
   ride(drive, car, 0.5, { brake: 1, reverse: true });
 
   // Assert
-  assert.ok(before < -5 && car.v > before + 2);
+  assert.ok(before < -5 && car.speed > before + 2);
 });
 
 test('Step_StandingWithoutPedals_DoesNotTremble', () => {
@@ -175,7 +175,7 @@ test('Step_StandingWithoutPedals_DoesNotTremble', () => {
   const speeds = [];
 
   // Act
-  ride(drive, car, 10, {}, () => speeds.push(hypot(car.v, car.vl, car.w)));
+  ride(drive, car, 10, {}, () => speeds.push(hypot(car.speed, car.sideSpeed, car.w)));
 
   // Assert
   assert.equal(max(...speeds), 0);
@@ -195,7 +195,7 @@ test('Step_StandingOnGentleSlope_HoldsCar', () => {
   ride(drive, car, 5, { slope: 0.13 });
 
   // Assert
-  assert.equal(car.v, 0);
+  assert.equal(car.speed, 0);
 });
 
 test('Step_StandingOnSteepUphill_RollsBack', () => {
@@ -203,27 +203,27 @@ test('Step_StandingOnSteepUphill_RollsBack', () => {
   ride(drive, car, 5, { slope: 0.3 });
 
   // Assert
-  assert.ok(car.v < -0.5);
+  assert.ok(car.speed < -0.5);
 });
 
 test('Step_AlmostStoppedWithThrottle_DoesNotSnapToZero', () => {
   // Arrange
-  car.v = 0.1;
+  car.speed = 0.1;
 
   // Act
   drive.step(car, FRAME, pedals({ throttle: 0.5 }));
 
   // Assert
-  assert.notEqual(car.v, 0);
+  assert.notEqual(car.speed, 0);
 });
 
 test('Step_FullBrakeFrom100_StopsWithinReasonableDistance', () => {
   // Arrange
-  car.v = 27.8;
+  car.speed = 27.8;
   let distance = 0;
 
   // Act
-  ride(drive, car, 6, { brake: 1 }, () => (distance += max(0, car.v) * FRAME));
+  ride(drive, car, 6, { brake: 1 }, () => (distance += max(0, car.speed) * FRAME));
 
   // Assert
   assert.ok(distance > 25 && distance < 90, String(distance));
@@ -232,9 +232,9 @@ test('Step_FullBrakeFrom100_StopsWithinReasonableDistance', () => {
 test('Step_WetRoad_BrakesLongerThanDry', () => {
   // Arrange
   const distance = (grip) => {
-    const other = createCar({ v: 20 });
+    const other = createCar({ speed: 20 });
     let passed = 0;
-    ride(constants.createDrive(), other, 5, { brake: 1, grip }, () => (passed += max(0, other.v) * FRAME));
+    ride(constants.createDrive(), other, 5, { brake: 1, grip }, () => (passed += max(0, other.speed) * FRAME));
     return passed;
   };
 
@@ -247,37 +247,37 @@ test('Step_WetRoad_BrakesLongerThanDry', () => {
 
 test('Step_SteerRight_TurnsRight', () => {
   // Arrange
-  car.v = 10;
+  car.speed = 10;
 
   // Act
   ride(drive, car, 1, { steering: 1 });
 
   // Assert
-  assert.ok(car.st > 0 && car.w > 0 && car.a > 0);
+  assert.ok(car.steerAngle > 0 && car.w > 0 && car.a > 0);
 });
 
 test('Step_SteerLeft_MirrorsSteerRight', () => {
   // Arrange
-  const [right, left] = [createCar({ v: 12 }), createCar({ v: 12 })];
+  const [right, left] = [createCar({ speed: 12 }), createCar({ speed: 12 })];
 
   // Act
   ride(constants.createDrive(), right, 1, { steering: 0.7 });
   ride(constants.createDrive(), left, 1, { steering: -0.7 });
 
   // Assert
-  assert.ok(abs(right.a + left.a) < 1e-9 && abs(right.v - left.v) < 1e-9);
+  assert.ok(abs(right.a + left.a) < 1e-9 && abs(right.speed - left.speed) < 1e-9);
 });
 
 test('Step_HigherSpeed_SteersWheelsLess', () => {
   // Arrange
-  const [slow, fast] = [createCar({ v: 5 }), createCar({ v: 35 })];
+  const [slow, fast] = [createCar({ speed: 5 }), createCar({ speed: 35 })];
 
   // Act
   ride(constants.createDrive(), slow, 1, { steering: 1, throttle: 0.3 });
   ride(constants.createDrive(), fast, 1, { steering: 1, throttle: 0.3 });
 
   // Assert
-  assert.ok(fast.st < slow.st * 0.4);
+  assert.ok(fast.steerAngle < slow.steerAngle * 0.4);
 });
 
 test('Step_HandbrakeInTurn_SlidesMoreThanWithout', () => {
@@ -285,7 +285,7 @@ test('Step_HandbrakeInTurn_SlidesMoreThanWithout', () => {
   const slip = (handbrake) => {
     const other = constants.createDrive();
     let most = 0;
-    ride(other, createCar({ v: 18 }), 1, { steering: 1, handbrake }, () => (most = max(most, other.state.slipRear)));
+    ride(other, createCar({ speed: 18 }), 1, { steering: 1, handbrake }, () => (most = max(most, other.state.slipRear)));
     return most;
   };
 
@@ -298,7 +298,7 @@ test('Step_HandbrakeInTurn_SlidesMoreThanWithout', () => {
 
 test('Step_BelowThreeMetersPerSecond_ReportsNoSlipAngle', () => {
   // Arrange
-  Object.assign(car, { v: 2.5, vl: 2 });
+  Object.assign(car, { speed: 2.5, sideSpeed: 2 });
 
   // Act
   drive.step(car, FRAME, pedals());
@@ -309,13 +309,13 @@ test('Step_BelowThreeMetersPerSecond_ReportsNoSlipAngle', () => {
 
 test('Step_DriftingForward_ReportsSlipAngle', () => {
   // Arrange
-  Object.assign(car, { v: 10, vl: 5 });
+  Object.assign(car, { speed: 10, sideSpeed: 5 });
 
   // Act
   drive.step(car, FRAME, pedals());
 
   // Assert
-  assert.ok(abs(drive.state.angle - Math.atan2(car.vl, car.v)) < 1e-12 && drive.state.angle > 0.3);
+  assert.ok(abs(drive.state.angle - Math.atan2(car.sideSpeed, car.speed)) < 1e-12 && drive.state.angle > 0.3);
 });
 
 for (const [name, input, expected] of [['LightBrake', { brake: 0.05 }, 0], ['Brake', { brake: 0.2 }, 1], ['Handbrake', { handbrake: true }, 1]])
@@ -324,13 +324,13 @@ for (const [name, input, expected] of [['LightBrake', { brake: 0.05 }, 0], ['Bra
     drive.step(car, FRAME, pedals(input));
 
     // Assert
-    assert.equal(car.brk, expected);
+    assert.equal(car.isBraking, expected);
   });
 
 for (const dt of [0, -1, NaN])
   test(`Step_TimeStep${dt}_ChangesNothing`, () => {
     // Arrange
-    car.v = 10;
+    car.speed = 10;
     const before = { ...car };
 
     // Act
@@ -345,7 +345,7 @@ test('Step_DifferentFrameRates_GiveCloseSpeed', () => {
   const speedAt = (rate) => {
     const [other, own] = [constants.createDrive(), createCar()];
     for (let i = 0; i < rate * 5; i++) other.step(own, 1 / rate, pedals({ throttle: 1 }));
-    return own.v;
+    return own.speed;
   };
 
   // Act

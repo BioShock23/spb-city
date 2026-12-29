@@ -8,7 +8,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 /** сценка «Папы на детской площадке» катаются с горки */
 export const dadsSlideGag = {
   id: 'papy',
-  t: 'Папы на детской площадке',
+  title: 'Папы на детской площадке',
   words: 'горка отцы дети двор площадка',
   x: 2865,
   y: -11508,
@@ -16,7 +16,7 @@ export const dadsSlideGag = {
   clear: 11,
   near: 45,
   r: 30,
-  cam: [0.4, 8.3, 0.1, 0, 3],
+  cameraView: [0.4, 8.3, 0.1, 0, 3],
   note: 'Дети хотят домой уже второй час. Осталось уговорить отцов',
   build(stage) {
     const slideRed = linearColor('#d8452f', 0.1);
@@ -108,7 +108,7 @@ export const dadsSlideGag = {
         top: topColor,
         pants,
         fat,
-        h: 1.86 - 0.05 * i,
+        height: 1.86 - 0.05 * i,
         hat: i == 1 ? 'cap' : 0,
         hatc: '#8c1c1c',
         beard: i != 1,
@@ -119,8 +119,8 @@ export const dadsSlideGag = {
       x: 3.7,
       z: 2.1,
       a: -55,
-      h: 1.22,
-      f: 1,
+      height: 1.22,
+      isFemale: 1,
       top: '#e0508a',
       pants: '#4a3a6a',
       long: 1,
@@ -130,7 +130,7 @@ export const dadsSlideGag = {
       x: -2.35,
       z: 2.7,
       a: -60,
-      h: 1.12,
+      height: 1.12,
       top: '#3aa0c8',
       pants: '#2b3040',
       hat: 'beanie',
@@ -159,29 +159,29 @@ export const dadsSlideGag = {
     const slidingPose = {
       ...namedPoses.sit,
       tilt: -16,
-      lL: [92, 12],
-      lR: [92, 12],
-      kL: 14,
-      kR: 14,
-      aL: [150, 34, 0],
-      aR: [150, 34, 0],
-      eL: 22,
-      eR: 22,
+      leftLeg: [92, 12],
+      rightLeg: [92, 12],
+      leftKnee: 14,
+      rightKnee: 14,
+      leftArm: [150, 34, 0],
+      rightArm: [150, 34, 0],
+      leftElbow: 22,
+      rightElbow: 22,
       free: 1,
     };
     const cheerPose = {
       ...relaxPose,
-      aL: [165, 26, 0],
-      aR: [165, 26, 0],
-      eL: 16,
-      eR: 16,
+      leftArm: [165, 26, 0],
+      rightArm: [165, 26, 0],
+      leftElbow: 16,
+      rightElbow: 16,
     };
     const waistGrip = {
       root: 1,
-      g: [-0.53, 0.7, 0.03],
-      f: [-0.05, -0.4, 1],
-      n: [0.35, -1, -0.4],
-      e: [-1, 0.2, -0.6],
+      handPoint: [-0.53, 0.7, 0.03],
+      fingerDirection: [-0.05, -0.4, 1],
+      palmNormal: [0.35, -1, -0.4],
+      elbowDirection: [-1, 0.2, -0.6],
     };
     const trainPose = {
       ...slidingPose,
@@ -192,7 +192,7 @@ export const dadsSlideGag = {
       if (t < 0) {
         placeMan(dad, -3.75 - 0.75 * dadIndex * 0.6, 0.55 + 0.1 * dadIndex, 75).pose({
           ...relaxPose,
-          aR: [20 * Math.abs(Math.sin(t * 5 + dadIndex)), 20, 0],
+          rightArm: [20 * Math.abs(Math.sin(t * 5 + dadIndex)), 20, 0],
         });
         return;
       }
@@ -200,9 +200,9 @@ export const dadsSlideGag = {
         const climb = t / 1.3;
         placeMan(dad, lerp(-3.62, -2.75, climb), 0, 90, slideTopY * climb).pose({
           ...makeWalkPose(t * 2.2, 0.9),
-          aL: [120 + 30 * Math.sin(t * 14), 6, 0],
-          aR: [120 - 30 * Math.sin(t * 14), 6, 0],
-          tor: [18, 0, 0],
+          leftArm: [120 + 30 * Math.sin(t * 14), 6, 0],
+          rightArm: [120 - 30 * Math.sin(t * 14), 6, 0],
+          torso: [18, 0, 0],
         });
         return;
       }
@@ -221,7 +221,7 @@ export const dadsSlideGag = {
         const point = getSlidePoint(slideFrom);
         placeMan(dad, point[0] + 0.03 * Math.sin(t * 7), 0, 90, point[1] - 0.45).pose({
           ...trainPose,
-          tor: [4, 6 * Math.sin(t * 5), 4 * Math.sin(t * 5)],
+          torso: [4, 6 * Math.sin(t * 5), 4 * Math.sin(t * 5)],
         });
         return;
       }
@@ -267,7 +267,7 @@ export const dadsSlideGag = {
         ],
         relaxPose,
         {
-          amp: 1.35,
+          strideAmount: 1.35,
         },
       );
     };
@@ -299,15 +299,15 @@ export const dadsSlideGag = {
                 ...handsOnHips,
                 ...(waving > 0.4
                   ? {
-                      iR: makeWaveGrip(Math.sin(time * 7)),
+                      rightGrip: makeWaveGrip(Math.sin(time * 7)),
                     }
                   : {}),
                 head: [-14, 20 * Math.sin(time * 1.6), 0],
               }
             : {
                 ...relaxPose,
-                iR: {
-                  ...handPoses.FACE,
+                rightGrip: {
+                  ...handPoses.handOnFace,
                   w: smoothStepPose(time, 18.6, 19.1),
                 },
                 head: [lerp(0, 20, smoothStepPose(time, 18.7, 19.2)), 0, 0],
@@ -316,8 +316,8 @@ export const dadsSlideGag = {
         son.pose({
           ...namedPoses.pockets,
           head: [-6, 16 * Math.sin(time * 0.9), 0],
-          kL: 2 + 4 * Math.abs(Math.sin(time * 6)),
-          kR: 2,
+          leftKnee: 2 + 4 * Math.abs(Math.sin(time * 6)),
+          rightKnee: 2,
         });
         goHomeBubble.show(3.5, 1.5, 2.1, getShowWindow(time, 1.6, 5));
         onceMoreBubble.show(1.4, 2.9, 0.4, getShowWindow(time, 5.2, 8));

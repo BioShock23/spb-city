@@ -2,11 +2,11 @@ import { vectorLength } from '../math/vector-length.js';
 
 /** объединяет арки на соседних гранях угла дома */
 export function mergeCornerArches(buildings) {
-  const px = buildings.px;
-  const py = buildings.py;
+  const px = buildings.pointX;
+  const py = buildings.pointY;
   for (const [building, arches] of buildings.arch) {
     let edgeBase = 0;
-    for (let ringIndex = buildings.r0[building]; ringIndex < buildings.r0[building + 1]; ringIndex++) {
+    for (let ringIndex = buildings.firstRing[building]; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
       const ringStart = buildings.ring[ringIndex];
       const ringSize = buildings.ring[ringIndex + 1] - ringStart;
       for (let i = 0; i < arches.length; i++) {
@@ -71,16 +71,16 @@ export function splitEdgesBetweenArches(buildings) {
     let edgeBase = 0;
     let addedEdges = 0;
     const remapped = [];
-    for (let ringIndex = buildings.r0[building]; ringIndex < buildings.r0[building + 1]; ringIndex++) {
+    for (let ringIndex = buildings.firstRing[building]; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
       const ringStart = buildings.ring[ringIndex];
       const ringSize = buildings.ring[ringIndex + 1] - ringStart;
       for (let i = 0; i < ringSize; i++) {
         const onEdge = arches.filter((arch) => arch[0] == edgeBase + i).sort((a, b) => a[1] - b[1]);
         const j = (i + 1) % ringSize;
-        const x = buildings.px[ringStart + i];
-        const y = buildings.py[ringStart + i];
-        const dx = buildings.px[ringStart + j] - x;
-        const dy = buildings.py[ringStart + j] - y;
+        const x = buildings.pointX[ringStart + i];
+        const y = buildings.pointY[ringStart + i];
+        const dx = buildings.pointX[ringStart + j] - x;
+        const dy = buildings.pointY[ringStart + j] - y;
         const edgeLength = vectorLength(dx, dy) || 1;
         let cutDistance = 0;
         onEdge.forEach((arch, k) => {
@@ -99,23 +99,23 @@ export function splitEdgesBetweenArches(buildings) {
     arches.push(...remapped);
   }
   inserts.sort((a, b) => a[0] - b[0]);
-  const totalPoints = buildings.px.length + inserts.length;
+  const totalPoints = buildings.pointX.length + inserts.length;
   const newPx = new Float32Array(totalPoints);
   const newPy = new Float32Array(totalPoints);
   const addedPerRing = new Uint32Array(buildings.ring.length + 1);
   let copiedFrom = 0;
   inserts.forEach(([after, x, y, ringIndex], k) => {
-    newPx.set(buildings.px.subarray(copiedFrom, after + 1), copiedFrom + k);
-    newPy.set(buildings.py.subarray(copiedFrom, after + 1), copiedFrom + k);
+    newPx.set(buildings.pointX.subarray(copiedFrom, after + 1), copiedFrom + k);
+    newPy.set(buildings.pointY.subarray(copiedFrom, after + 1), copiedFrom + k);
     copiedFrom = after + 1;
     newPx[copiedFrom + k] = x;
     newPy[copiedFrom + k] = y;
     addedPerRing[ringIndex + 1]++;
   });
-  newPx.set(buildings.px.subarray(copiedFrom), copiedFrom + inserts.length);
-  newPy.set(buildings.py.subarray(copiedFrom), copiedFrom + inserts.length);
-  buildings.px = newPx;
-  buildings.py = newPy;
+  newPx.set(buildings.pointX.subarray(copiedFrom), copiedFrom + inserts.length);
+  newPy.set(buildings.pointY.subarray(copiedFrom), copiedFrom + inserts.length);
+  buildings.pointX = newPx;
+  buildings.pointY = newPy;
   for (let i = 0, shift = 0; i < buildings.ring.length; i++) {
     shift += addedPerRing[i];
     buildings.ring[i] += shift;
@@ -124,12 +124,12 @@ export function splitEdgesBetweenArches(buildings) {
 
 /** поиск арки по месту и направлению, привязка проходов */
 export function indexArches(city) {
-  const buildings = city.B;
+  const buildings = city.buildings;
   const grid = new Map();
   const gridKey = (x, y) => Math.floor(x / 4) * 100000 + Math.floor(y / 4);
   for (const [building, arches] of buildings.arch) {
     let edgeBase = 0;
-    for (let ringIndex = buildings.r0[building]; ringIndex < buildings.r0[building + 1]; ringIndex++) {
+    for (let ringIndex = buildings.firstRing[building]; ringIndex < buildings.firstRing[building + 1]; ringIndex++) {
       const ringStart = buildings.ring[ringIndex];
       const ringSize = buildings.ring[ringIndex + 1] - ringStart;
       for (const arch of arches) {
@@ -138,11 +138,11 @@ export function indexArches(city) {
         }
         const startIndex = ringStart + arch[0] - edgeBase;
         const endIndex = ringStart + ((arch[0] - edgeBase + 1) % ringSize);
-        const x = buildings.px[startIndex];
-        const y = buildings.py[startIndex];
-        const edgeLength = vectorLength(buildings.px[endIndex] - x, buildings.py[endIndex] - y) || 1;
-        const ux = (buildings.px[endIndex] - x) / edgeLength;
-        const uy = (buildings.py[endIndex] - y) / edgeLength;
+        const x = buildings.pointX[startIndex];
+        const y = buildings.pointY[startIndex];
+        const edgeLength = vectorLength(buildings.pointX[endIndex] - x, buildings.pointY[endIndex] - y) || 1;
+        const ux = (buildings.pointX[endIndex] - x) / edgeLength;
+        const uy = (buildings.pointY[endIndex] - y) / edgeLength;
         const archX = x + ux * arch[1];
         const archY = y + uy * arch[1];
         const key = gridKey(archX, archY);
@@ -174,8 +174,8 @@ export function indexArches(city) {
     }
     return best;
   });
-  for (const passage of city.pas) {
-    const points = passage.p;
+  for (const passage of city.passages) {
+    const points = passage.path;
     const size = points.length;
     passage.g = [
       [0, 2],

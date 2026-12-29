@@ -49,7 +49,7 @@ const crossesWall = ({ left, right, low, high }, path) => path.slice(1).some(([x
 });
 
 for (const [name, options] of Object.entries({
-  Building: { inB: () => true },
+  Building: { isInsideBuilding: () => true },
   SolidThing: { inSol: () => true },
   NoGround: { ground: () => null },
 }))

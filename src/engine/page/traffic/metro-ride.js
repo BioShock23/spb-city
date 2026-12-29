@@ -23,7 +23,7 @@ const ESCALATOR_SPEED = 1.9;
 
 /** режим метро: станции, поезда, пассажиры, ходьба и переходы */
 export function createMetro(context) {
-  const { renderer, pl: player, SN: sound, toast, u: uniform } = context;
+  const { renderer, player, citySound: sound, toast, makeUniform: uniform } = context;
   let isBuilt = null;
   let trainMeshes;
   let trainPeople;
@@ -38,18 +38,18 @@ export function createMetro(context) {
   const mirrorCamera = camera.clone();
   const metro = {
     on: false,
-    ln: 0,
-    i: 0,
-    sg: 1,
+    lineIndex: 0,
+    stationIndex: 0,
+    lineDirection: 1,
     in: 0,
     x: 0,
     y: 0,
     z: 0,
-    l: [0, 0],
-    t: 0,
-    tr: null,
+    carPosition: [0, 0],
+    elapsed: 0,
+    trains: null,
     name: '',
-    v: 0,
+    speed: 0,
   };
   const vectorUniform = (...components) => uniform(new threeClasses.Vector3(...components));
   const uniforms = {
@@ -76,14 +76,14 @@ export function createMetro(context) {
     uMd: uniform(null),
     uPn: uniform(null),
     uOut: uniform(0),
-    uSun: context.G.uSun,
-    uSunC: context.G.uSunC,
-    uAmbT: context.G.uAmbT,
-    uAmbB: context.G.uAmbB,
-    uZen: context.G.uZen,
-    uHor: context.G.uHor,
-    uNight: context.G.uNight,
-    uWinter: context.G.uWinter,
+    uSun: context.sharedUniforms.uSun,
+    uSunC: context.sharedUniforms.uSunC,
+    uAmbT: context.sharedUniforms.uAmbT,
+    uAmbB: context.sharedUniforms.uAmbB,
+    uZen: context.sharedUniforms.uZen,
+    uHor: context.sharedUniforms.uHor,
+    uNight: context.sharedUniforms.uNight,
+    uWinter: context.sharedUniforms.uWinter,
     uI: uniform(0),
     uRon: uniform(0),
     uClip: uniform(0),
@@ -133,14 +133,14 @@ ${
   const addMesh = (builder, extraUniforms) => {
     const geometry = new threeClasses.BufferGeometry();
     for (const [attributeName, numbers, itemSize] of [
-      ['aP', builder.p, 4],
-      ['aN', builder.n, 3],
-      ['aK', builder.k, 4],
-      ['aT', builder.t, 2],
+      ['aP', builder.positions, 4],
+      ['aN', builder.normals, 3],
+      ['aK', builder.colors, 4],
+      ['aT', builder.uvs, 2],
     ]) {
       geometry.setAttribute(attributeName, new threeClasses.BufferAttribute(new Float32Array(numbers), itemSize));
     }
-    geometry.setIndex(builder.i);
+    geometry.setIndex(builder.indices);
     extraUniforms = {
       ...uniforms,
       ...extraUniforms,
@@ -148,11 +148,11 @@ ${
     if (context.slow) {
       const firstIndices = [];
       const restIndices = [];
-      for (let i = 0; i < builder.i.length; i += 3) {
-        ([1, 2, 3, 14, 15].includes(builder.p[builder.i[i] * 4 + 3]) ? firstIndices : restIndices).push(
-          builder.i[i],
-          builder.i[i + 1],
-          builder.i[i + 2],
+      for (let i = 0; i < builder.indices.length; i += 3) {
+        ([1, 2, 3, 14, 15].includes(builder.positions[builder.indices[i] * 4 + 3]) ? firstIndices : restIndices).push(
+          builder.indices[i],
+          builder.indices[i + 1],
+          builder.indices[i + 2],
         );
       }
       geometry.setIndex(firstIndices.concat(restIndices));
@@ -197,13 +197,13 @@ ${
   const lineColors = ['#d6243b', '#0072bc', '#009a49', '#ea7125', '#702785', '#7d4b2a'];
   function paintLineMap() {
     const mapContext = lineMapCanvas.getContext('2d');
-    const stations = metroLines[metro.ln];
+    const stations = metroLines[metro.lineIndex];
     const mapWidth = lineMapCanvas.width;
     const stationCount = stations.length;
     const stationGap = (mapWidth - 170) / (stationCount - 1);
     mapContext.fillStyle = '#f4f2ec';
     mapContext.fillRect(0, 0, mapWidth, 248);
-    mapContext.strokeStyle = lineColors[metro.ln];
+    mapContext.strokeStyle = lineColors[metro.lineIndex];
     mapContext.lineWidth = 12;
     mapContext.beginPath();
     mapContext.moveTo(50, 206);
@@ -211,9 +211,9 @@ ${
     mapContext.stroke();
     stations.forEach((station, stationNumber) => {
       const dotX = 50 + stationGap * stationNumber;
-      const isCurrent = stationNumber == metro.i;
+      const isCurrent = stationNumber == metro.stationIndex;
       mapContext.fillStyle = isCurrent ? '#111' : '#fff';
-      mapContext.strokeStyle = isCurrent ? '#111' : lineColors[metro.ln];
+      mapContext.strokeStyle = isCurrent ? '#111' : lineColors[metro.lineIndex];
       mapContext.lineWidth = 6;
       mapContext.beginPath();
       mapContext.arc(dotX, 206, isCurrent ? 17 : 12, 0, 7);
@@ -254,7 +254,7 @@ ${
     uniforms.uSg.value = signTexture;
     uniforms.uEx.value = exitTexture;
     const trainModel = buildMetroTrain();
-    trainPeople = trainModel.ppl || [];
+    trainPeople = trainModel.people || [];
     isBuilt = 1;
     trainMeshes = [1, -1].map((trackSide) =>
       addMesh(trainModel, {
@@ -275,7 +275,7 @@ ${
       uDoor: uniform(0),
       uFl: uniform(1),
     });
-    stationMeshes[layout].ppl = stationModel.ppl || [];
+    stationMeshes[layout].ppl = stationModel.people || [];
   }
   const artTextures = {};
   let decorMesh = null;
@@ -285,13 +285,18 @@ ${
     const setColor = (uniformName, rgb) => uniforms[uniformName].value.set(...rgb);
     setColor('uCa', style.a || palette[0]);
     setColor('uCb', style.b || palette[1]);
-    setColor('uFc', style.fl || [0.3, 0.275, 0.255]);
-    setColor('uAc', style.ac || [0.07, 0.06, 0.06]);
-    setColor('uVa', style.v || [0.6, 0.57, 0.51]);
-    setColor('uWf', style.wf || [0, 0, 0]);
-    setColor('uRb', style.rb || style.b || [0, 0, 0]);
-    uniforms.uPt.value.set(style.wm || 0, style.cm || 0, style.fm || 0, style.nl ? 2 : style.fl ? 1 : 0);
-    uniforms.uGls.value = style.cm == 1 ? 1 : 0;
+    setColor('uFc', style.floorColor || [0.3, 0.275, 0.255]);
+    setColor('uAc', style.accentColor || [0.07, 0.06, 0.06]);
+    setColor('uVa', style.vaultColor || [0.6, 0.57, 0.51]);
+    setColor('uWf', style.wallFriezeColor || [0, 0, 0]);
+    setColor('uRb', style.columnBaseColor || style.b || [0, 0, 0]);
+    uniforms.uPt.value.set(
+      style.wallPattern || 0,
+      style.columnPattern || 0,
+      style.floorPattern || 0,
+      style.hasNoLamps ? 2 : style.floorColor ? 1 : 0,
+    );
+    uniforms.uGls.value = style.columnPattern == 1 ? 1 : 0;
     if (decorMesh) {
       scene.remove(decorMesh);
       decorMesh.geometry.dispose();
@@ -306,7 +311,7 @@ ${
     }
     for (const [artKind, styleKey, samplerName, artWidth, artHeight] of [
       ['end', 'end', 'uEn', 1024, 768],
-      ['md', 'md', 'uMd', 1024, 512],
+      ['md', 'medallion', 'uMd', 1024, 512],
       ['wall', 'wall', 'uPn', 4096, 256],
     ]) {
       if (style[styleKey]) {
@@ -321,7 +326,7 @@ ${
       }
     }
     const decorModel = addStationDecor(new StationMeshBuilder(), metro.name, styleLayout, stationLiftByLayout[styleLayout] || 0);
-    if (decorModel.c) {
+    if (decorModel.vertexCount) {
       decorMesh = addMesh(decorModel, {
         uO: vectorUniform(),
         uDoor: uniform(0),
@@ -331,24 +336,24 @@ ${
   }
   const transferTarget = (transfer) => (transfer[0] == metro.name ? 'линию ' + (transfer[1] + 1) : '«' + transfer[0] + '»');
   const transferPhrase = (transferInfo) => (transferInfo[0] == metro.name ? '' : 'станцию ') + transferTarget(transferInfo);
-  const validStep = (delta) => (metroLines[metro.ln][metro.i + delta] ? delta : -delta);
-  const stepForTrain = (trainSide) => validStep(trainSide * metro.sg);
-  const nextStationName = (side) => metroLines[metro.ln][metro.i + stepForTrain(side)];
+  const validStep = (delta) => (metroLines[metro.lineIndex][metro.stationIndex + delta] ? delta : -delta);
+  const stepForTrain = (trainSide) => validStep(trainSide * metro.lineDirection);
+  const nextStationName = (side) => metroLines[metro.lineIndex][metro.stationIndex + stepForTrain(side)];
   const terminusName = (side2) => {
-    const lineStations = metroLines[metro.ln];
+    const lineStations = metroLines[metro.lineIndex];
     return stepForTrain(side2) > 0 ? lineStations[lineStations.length - 1] : lineStations[0];
   };
   function setStation(lineIndex, stationIndex) {
-    metro.ln = lineIndex;
-    metro.i = stationIndex;
+    metro.lineIndex = lineIndex;
+    metro.stationIndex = stationIndex;
     metro.name = metroLines[lineIndex][stationIndex];
-    const stationLayout = (metro.ty = layoutByStation[metro.name] || layoutByStation[metro.name + '@' + lineIndex] || 'col');
+    const stationLayout = (metro.layout = layoutByStation[metro.name] || layoutByStation[metro.name + '@' + lineIndex] || 'col');
     ensureStationMesh(stationLayout);
     for (const layoutKey in stationMeshes) {
       stationMeshes[layoutKey].visible = layoutKey == stationLayout;
     }
-    metro.sh = stationLiftByLayout[stationLayout] || 0;
-    uniforms.uSh.value = metro.sh;
+    metro.trackShift = stationLiftByLayout[stationLayout] || 0;
+    uniforms.uSh.value = metro.trackShift;
     uniforms.uOne.value = stationLayout == 'one' ? 1 : 0;
     uniforms.uOut.value = stationLayout == 'gnd' ? 1 : 0;
     metro.out = stationLayout == 'gnd' ? 1 : 0;
@@ -356,40 +361,43 @@ ${
     applyStationStyle(stationLayout);
     paintStationSign(metro.name);
     paintLineMap();
-    metro.tx = [];
+    metro.transfers = [];
     for (const transferGroup of metroTransfers) {
       const entries = transferGroup.map((entry) => entry.split('@'));
       if (entries.some(([entryName, entryLine]) => entryName == metro.name && (entryLine === undefined || +entryLine == lineIndex))) {
         for (const [otherName, otherLine] of entries) {
           if (otherName != metro.name || (otherLine !== undefined && +otherLine != lineIndex)) {
-            metro.tx.push([otherName, otherLine === undefined ? metroLines.findIndex((list) => list.includes(otherName)) : +otherLine]);
+            metro.transfers.push([
+              otherName,
+              otherLine === undefined ? metroLines.findIndex((list) => list.includes(otherName)) : +otherLine,
+            ]);
           }
         }
       }
     }
-    const surfaceEntrance = context.st(metro.name);
+    const surfaceEntrance = context.findEntrance(metro.name);
     if (surfaceEntrance) {
       player.x = surfaceEntrance[1];
       player.y = surfaceEntrance[2];
     }
   }
   const resetTrains = (firstDelay, secondDelay) =>
-    (metro.tr = [
+    (metro.trains = [
       {
         g: 1,
-        o: 900,
-        v: 0,
-        d: 0,
-        ph: 'away',
-        t: firstDelay,
+        trackOffset: 900,
+        speed: 0,
+        doorOpenness: 0,
+        phase: 'away',
+        phaseTimer: firstDelay,
       },
       {
         g: -1,
-        o: 900,
-        v: 0,
-        d: 0,
-        ph: 'away',
-        t: secondDelay,
+        trackOffset: 900,
+        speed: 0,
+        doorOpenness: 0,
+        phase: 'away',
+        phaseTimer: secondDelay,
       },
     ]);
   let preparing = null;
@@ -404,7 +412,7 @@ ${
         .then(() => {
           metro.ready = true;
         })));
-  metro.rdy = () => metro.ready;
+  metro.isStationReady = () => metro.ready;
   if (context.slow) {
     const shaderSets = {};
     const variantForStation = (askedStation) =>
@@ -412,7 +420,7 @@ ${
         layoutByStation[askedStation + '@' + metroLines.findIndex((lineList) => lineList.includes(askedStation))]) == 'gnd'
         ? 'OG'
         : 'UG';
-    metro.rdy = (wantedStation) => !!shaderSets[variantForStation(wantedStation)]?.ok;
+    metro.isStationReady = (wantedStation) => !!shaderSets[variantForStation(wantedStation)]?.ok;
     metro.prep = (preparedStation, priority = 8) => {
       build();
       const preparedVariant = variantForStation(preparedStation);
@@ -429,17 +437,17 @@ ${
           return [compileJob, compiled];
         });
         const record = {
-          L: programs,
-          p: Promise.all(programs.map((programPair) => programPair[1])).then(() => {
+          programs,
+          completion: Promise.all(programs.map((programPair) => programPair[1])).then(() => {
             record.ok = 1;
           }),
         };
         return record;
       })());
-      for (const [job] of shaderSet.L) {
+      for (const [job] of shaderSet.programs) {
         job.want(priority);
       }
-      return shaderSet.p;
+      return shaderSet.completion;
     };
   }
   function enter(enterName, enterLine, enterZ) {
@@ -449,7 +457,7 @@ ${
       return false;
     }
     metro.on = true;
-    metro.sg = 1;
+    metro.lineDirection = 1;
     metro.in = 0;
     setStation(foundLine, metroLines[foundLine].indexOf(enterName));
     resetTrains(enterZ === undefined ? 5 : 2, enterZ === undefined ? 20 : 14);
@@ -463,88 +471,91 @@ ${
   }
   function updateTrain(train, trainDt) {
     const isRiding = metro.in == train.g;
-    if (train.ph == 'away') {
-      train.t -= trainDt;
-      if (train.t <= 0) {
-        train.ph = 'in';
-        train.o = 360;
-        train.v = TRAIN_SPEED;
+    if (train.phase == 'away') {
+      train.phaseTimer -= trainDt;
+      if (train.phaseTimer <= 0) {
+        train.phase = 'in';
+        train.trackOffset = 360;
+        train.speed = TRAIN_SPEED;
       }
-    } else if (train.ph == 'in') {
-      train.v = Math.min(
-        train.v + TRAIN_ACCELERATION * trainDt,
+    } else if (train.phase == 'in') {
+      train.speed = Math.min(
+        train.speed + TRAIN_ACCELERATION * trainDt,
         TRAIN_SPEED,
-        Math.sqrt(2 * TRAIN_ACCELERATION * Math.max(train.o, 0)) + 0.05,
+        Math.sqrt(2 * TRAIN_ACCELERATION * Math.max(train.trackOffset, 0)) + 0.05,
       );
-      train.o -= train.v * trainDt;
-      if (train.o < 0.02) {
-        train.o = 0;
-        train.v = 0;
-        train.ph = 'open';
-        train.t = 17;
+      train.trackOffset -= train.speed * trainDt;
+      if (train.trackOffset < 0.02) {
+        train.trackOffset = 0;
+        train.speed = 0;
+        train.phase = 'open';
+        train.phaseTimer = 17;
         sound.sub1('door');
         if (isRiding) {
           toast(
             'Станция «' +
               metro.name +
               '»' +
-              (metro.tx.length
+              (metro.transfers.length
                 ? '. Переход на ' +
-                  (metro.tx.length > 1 ? 'станции ' + metro.tx.map(transferTarget).join(' и ') : transferPhrase(metro.tx[0]))
+                  (metro.transfers.length > 1
+                    ? 'станции ' + metro.transfers.map(transferTarget).join(' и ')
+                    : transferPhrase(metro.transfers[0]))
                 : ''),
           );
         }
       }
-    } else if (train.ph == 'open') {
-      train.t -= trainDt;
-      train.d = train.t > 1.4 ? Math.min(1, train.d + trainDt / 1.1) : Math.max(0, train.d - trainDt / 1.1);
-      if (!train.w && train.t < 4) {
+    } else if (train.phase == 'open') {
+      train.phaseTimer -= trainDt;
+      train.doorOpenness =
+        train.phaseTimer > 1.4 ? Math.min(1, train.doorOpenness + trainDt / 1.1) : Math.max(0, train.doorOpenness - trainDt / 1.1);
+      if (!train.w && train.phaseTimer < 4) {
         train.w = 1;
-        if (isRiding || (Math.abs(metro.x) > 5 - metro.sh && metro.x * train.g > 0)) {
+        if (isRiding || (Math.abs(metro.x) > 5 - metro.trackShift && metro.x * train.g > 0)) {
           toast('Осторожно, двери закрываются. Следующая станция «' + nextStationName(train.g) + '»');
           sound.sub1('chime');
         }
       }
-      if (train.t <= 0) {
-        train.d = 0;
+      if (train.phaseTimer <= 0) {
+        train.doorOpenness = 0;
         train.w = 0;
-        train.ph = 'go';
+        train.phase = 'go';
         if (isRiding) {
           metro.dir = stepForTrain(train.g);
         }
       }
-    } else if (train.ph == 'go') {
-      train.v = Math.min(TRAIN_SPEED, train.v + TRAIN_ACCELERATION * trainDt);
-      train.o -= train.v * trainDt;
-      if (isRiding && train.o < -190) {
-        train.ph = 'tun';
-        train.t = 9;
+    } else if (train.phase == 'go') {
+      train.speed = Math.min(TRAIN_SPEED, train.speed + TRAIN_ACCELERATION * trainDt);
+      train.trackOffset -= train.speed * trainDt;
+      if (isRiding && train.trackOffset < -190) {
+        train.phase = 'tun';
+        train.phaseTimer = 9;
         if (context.slow) {
-          metro.prep(metroLines[metro.ln][metro.i + metro.dir]);
+          metro.prep(metroLines[metro.lineIndex][metro.stationIndex + metro.dir]);
         }
-      } else if (train.o < -420) {
-        train.ph = 'away';
-        train.t = 11 + Math.random() * 9;
-        train.o = 900;
+      } else if (train.trackOffset < -420) {
+        train.phase = 'away';
+        train.phaseTimer = 11 + Math.random() * 9;
+        train.trackOffset = 900;
       }
-    } else if (train.ph == 'tun') {
-      train.t -= trainDt;
-      train.v = TRAIN_SPEED;
-      train.o -= train.v * trainDt;
-      if (train.t > 0) {
-        if (train.o < -200) {
-          train.o += 10;
+    } else if (train.phase == 'tun') {
+      train.phaseTimer -= trainDt;
+      train.speed = TRAIN_SPEED;
+      train.trackOffset -= train.speed * trainDt;
+      if (train.phaseTimer > 0) {
+        if (train.trackOffset < -200) {
+          train.trackOffset += 10;
         }
-      } else if (train.o < -200) {
-        metro.sg = metro.dir * train.g;
-        setStation(metro.ln, metro.i + metro.dir);
-        const oppositeTrain = metro.tr[train.g > 0 ? 1 : 0];
-        oppositeTrain.ph = 'away';
-        oppositeTrain.o = 900;
-        oppositeTrain.t = 16;
-        oppositeTrain.d = 0;
-        train.o += 400;
-        train.ph = 'in';
+      } else if (train.trackOffset < -200) {
+        metro.lineDirection = metro.dir * train.g;
+        setStation(metro.lineIndex, metro.stationIndex + metro.dir);
+        const oppositeTrain = metro.trains[train.g > 0 ? 1 : 0];
+        oppositeTrain.phase = 'away';
+        oppositeTrain.trackOffset = 900;
+        oppositeTrain.phaseTimer = 16;
+        oppositeTrain.doorOpenness = 0;
+        train.trackOffset += 400;
+        train.phase = 'in';
         spawnCrowd(1);
       }
     }
@@ -563,7 +574,7 @@ ${
       return false;
     }
     const doorDistance = distanceToDoor(trainZ);
-    const isDoorOpen = boardTrain.ph == 'open' && boardTrain.d > 0.65;
+    const isDoorOpen = boardTrain.phase == 'open' && boardTrain.doorOpenness > 0.65;
     let aisleHalf = doorDistance < 0.72 ? 0.98 : 0.56;
     const carPhase = (((trainZ / 19.6) % 1) + 1) % 1;
     if (Math.min(carPhase, 1 - carPhase) * 19.6 < 0.55) {
@@ -580,7 +591,7 @@ ${
     if (z > 62.2) {
       return [-ESCALATOR_SPACING, 0, ESCALATOR_SPACING].some((lane) => Math.abs(x - lane) < 0.36) && z < 150;
     }
-    if ((z > 59.4 && absX > 4.1) || z < -59.5 || absX > 9.15 - metro.sh - (metro.sh ? 0.25 : 0)) {
+    if ((z > 59.4 && absX > 4.1) || z < -59.5 || absX > 9.15 - metro.trackShift - (metro.trackShift ? 0.25 : 0)) {
       return false;
     }
     const stationStyle = metroStationStyles[metro.name];
@@ -593,7 +604,7 @@ ${
     }
     const columnIndex = Math.round((z + 57) / 6);
     const columnDelta = Math.abs(z + 57 - columnIndex * 6);
-    const stationType = metro.ty;
+    const stationType = metro.layout;
     if (
       columnIndex >= 0 &&
       columnIndex < 20 &&
@@ -620,8 +631,8 @@ ${
   function stepPlayer(stepX, stepZ) {
     if (metro.in) {
       const ridingSide = metro.in;
-      const ridingTrain = metro.tr[ridingSide > 0 ? 0 : 1];
-      const carPosition = metro.l;
+      const ridingTrain = metro.trains[ridingSide > 0 ? 0 : 1];
+      const carPosition = metro.carPosition;
       const canStandInside = (lx, lz) => canStandInTrain(lx, lz, ridingTrain);
       const nextLx = carPosition[0] + ridingSide * stepX;
       const nextLz = carPosition[1] + ridingSide * stepZ;
@@ -633,30 +644,30 @@ ${
       } else if (canStandInside(nextLx, carPosition[1])) {
         carPosition[0] = nextLx;
       }
-      if (carPosition[0] < 9.75 - (metro.sh ? 0.2 : 0)) {
+      if (carPosition[0] < 9.75 - (metro.trackShift ? 0.2 : 0)) {
         metro.in = 0;
-        metro.x = ridingSide * (8.85 - metro.sh);
-        metro.z = ridingSide * (carPosition[1] + ridingTrain.o);
+        metro.x = ridingSide * (8.85 - metro.trackShift);
+        metro.z = ridingSide * (carPosition[1] + ridingTrain.trackOffset);
       }
       return;
     }
     const nextX = metro.x + stepX;
     const nextZ = metro.z + stepZ;
     const boardSide = nextX > 0 ? 1 : -1;
-    const sideTrain = metro.tr[boardSide > 0 ? 0 : 1];
+    const sideTrain = metro.trains[boardSide > 0 ? 0 : 1];
     if (
-      Math.abs(nextX) > 9.15 - metro.sh - (metro.sh ? 0.25 : 0) &&
-      sideTrain.ph == 'open' &&
-      sideTrain.d > 0.65 &&
+      Math.abs(nextX) > 9.15 - metro.trackShift - (metro.trackShift ? 0.25 : 0) &&
+      sideTrain.phase == 'open' &&
+      sideTrain.doorOpenness > 0.65 &&
       distanceToDoor(boardSide * nextZ) < 0.42 &&
       Math.abs(nextZ) < 56
     ) {
       metro.in = boardSide;
-      metro.l = [9.8, boardSide * nextZ];
+      metro.carPosition = [9.8, boardSide * nextZ];
       return;
     }
     const wasStandable = canStandOnStation(metro.x, metro.z);
-    if (canStandOnStation(nextX, nextZ) || (!wasStandable && Math.abs(nextX) < 8.9 - metro.sh && Math.abs(nextZ) < 59)) {
+    if (canStandOnStation(nextX, nextZ) || (!wasStandable && Math.abs(nextX) < 8.9 - metro.trackShift && Math.abs(nextZ) < 59)) {
       metro.x = nextX;
       metro.z = nextZ;
     } else if (canStandOnStation(metro.x, nextZ)) {
@@ -666,8 +677,8 @@ ${
     }
   }
   function move(dt, forward, strafe, isRunning) {
-    metro.t += dt;
-    for (const eachTrain of metro.tr) {
+    metro.elapsed += dt;
+    for (const eachTrain of metro.trains) {
       updateTrain(eachTrain, dt);
     }
     const cosYaw = Math.cos(player.yaw);
@@ -700,41 +711,41 @@ ${
     }
     if (metro.in) {
       const carriedSide = metro.in;
-      const carriedTrain = metro.tr[carriedSide > 0 ? 0 : 1];
-      const carriedPosition = metro.l;
-      if (carriedTrain.ph == 'open' && carriedTrain.d < 0.6 && carriedTrain.t < 1 && carriedPosition[0] < 10.35) {
+      const carriedTrain = metro.trains[carriedSide > 0 ? 0 : 1];
+      const carriedPosition = metro.carPosition;
+      if (carriedTrain.phase == 'open' && carriedTrain.doorOpenness < 0.6 && carriedTrain.phaseTimer < 1 && carriedPosition[0] < 10.35) {
         carriedPosition[0] = Math.min(10.4, carriedPosition[0] + dt * 2);
       }
-      metro.x = carriedSide * (carriedPosition[0] - metro.sh);
-      metro.z = carriedSide * (carriedPosition[1] + carriedTrain.o);
-      metro.v = carriedTrain.v;
+      metro.x = carriedSide * (carriedPosition[0] - metro.trackShift);
+      metro.z = carriedSide * (carriedPosition[1] + carriedTrain.trackOffset);
+      metro.speed = carriedTrain.speed;
     } else {
-      metro.v = 0;
+      metro.speed = 0;
     }
     updateCrowd(dt);
     const walkSpeed = vectorLength(forward, strafe) > 0.05 ? (isRunning ? 5.2 : 2.3) : 0;
-    player.bob += walkSpeed * dt * 2;
-    const rideShake = metro.v / TRAIN_SPEED;
+    player.bobPhase += walkSpeed * dt * 2;
+    const rideShake = metro.speed / TRAIN_SPEED;
     metro.y =
       (metro.in ? 0.03 : Math.max(0, metro.z - 64) * ESCALATOR_SLOPE) +
       1.66 +
-      Math.abs(Math.sin(player.bob)) * 0.035 * Math.min(1, walkSpeed) +
-      (Math.sin(metro.t * 8.1) * 0.004 + Math.sin(metro.t * 2.7) * 0.007) * rideShake;
-    metro.roll = (Math.sin(metro.t * 1.3) * 0.004 + Math.sin(metro.t * 5.1) * 0.0016) * rideShake;
-    const trainLoudness = metro.tr.reduce((loudest, passingTrain) => {
-      if (passingTrain.ph == 'away' || passingTrain.g == metro.in) {
+      Math.abs(Math.sin(player.bobPhase)) * 0.035 * Math.min(1, walkSpeed) +
+      (Math.sin(metro.elapsed * 8.1) * 0.004 + Math.sin(metro.elapsed * 2.7) * 0.007) * rideShake;
+    metro.roll = (Math.sin(metro.elapsed * 1.3) * 0.004 + Math.sin(metro.elapsed * 5.1) * 0.0016) * rideShake;
+    const trainLoudness = metro.trains.reduce((loudest, passingTrain) => {
+      if (passingTrain.phase == 'away' || passingTrain.g == metro.in) {
         return loudest;
       }
-      const gap = Math.max(0, Math.abs(passingTrain.g * passingTrain.o - metro.z) - 58);
-      return Math.max(loudest, passingTrain.v / TRAIN_SPEED / (1 + (gap * gap) / 2500));
+      const gap = Math.max(0, Math.abs(passingTrain.g * passingTrain.trackOffset - metro.z) - 58);
+      return Math.max(loudest, passingTrain.speed / TRAIN_SPEED / (1 + (gap * gap) / 2500));
     }, 0);
     sound.sub(
       {
-        me: rideShake,
+        rideShake,
         near: trainLoudness,
-        esc: metro.z > 55 && !metro.in && !metro.out ? 1 : 0,
+        isOnEscalator: metro.z > 55 && !metro.in && !metro.out ? 1 : 0,
         step: walkSpeed,
-        bob: player.bob,
+        bobPhase: player.bobPhase,
       },
       dt,
     );
@@ -763,7 +774,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
     x: 0,
     y: 0,
     yaw: 0,
-    y3: 1.62,
+    eyeHeight: 1.62,
   };
   const crowdMeshes = [];
   const actorByKey = new Map();
@@ -777,7 +788,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
         0,
         {
           ...uniforms,
-          uTime: context.G.uTime,
+          uTime: context.sharedUniforms.uTime,
           ...crowdUniforms,
         },
       ),
@@ -791,18 +802,18 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
     let actor = actorByKey.get(actorKey);
     if (!actor) {
       actor = {
-        c: random(),
-        h: 0.93 + random() * 0.13,
-        pal: 1,
-        v: 1,
+        seed: random(),
+        heightScale: 0.93 + random() * 0.13,
+        isStationary: 1,
+        speed: 1,
       };
       actorByKey.set(actorKey, actor);
     }
     if (actorOptions.sit) {
       actor.sit = 1;
       actor.act ||= {
-        c: ['sit', 'sitPh', 'sitPh', 'sitTalk'][(random() * 4) | 0],
-        e: 1000000000,
+        clip: ['sit', 'sitPh', 'sitPh', 'sitTalk'][(random() * 4) | 0],
+        endsAt: 1000000000,
       };
     }
     actor.x = actorX;
@@ -810,8 +821,8 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
     actor.z = actorHeight - (actorOptions.sit ? 0.14 : 0.17);
     actor.yaw = actorYaw;
     if (actorOptions.still) {
-      actor.gx = actor.x - actorOptions.still;
-      actor.gy = actor.y;
+      actor.previousX = actor.x - actorOptions.still;
+      actor.previousY = actor.y;
     }
     return actor;
   };
@@ -828,12 +839,12 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
       const passengerActor = actorFor(
         passenger,
         passenger.x,
-        Math.abs(passenger.x) > 9.45 - metro.sh ? 0.03 : 0,
+        Math.abs(passenger.x) > 9.45 - metro.trackShift ? 0.03 : 0,
         passenger.z,
         passenger.a,
-        passenger.st == 'ride'
+        passenger.state == 'ride'
           ? {
-              still: passenger.am > 0.1 ? 1.1 * frameDt : 0.000001,
+              still: passenger.walkAmount > 0.1 ? 1.1 * frameDt : 0.000001,
             }
           : {},
       );
@@ -842,8 +853,8 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
       }
       visibleActors.push(passengerActor);
     }
-    for (const stationPerson of stationMeshes[metro.ty].ppl) {
-      if (stationPerson.m == TRAIN_SPEED) {
+    for (const stationPerson of stationMeshes[metro.layout].ppl) {
+      if (stationPerson.materialId == TRAIN_SPEED) {
         const rideDirection = Math.sign(stationPerson.a);
         const travelled = (((Math.abs(stationPerson.a) - rideDirection * uniforms.uEt.value) % 68) + 68) % 68;
         if (travelled < 1) {
@@ -859,10 +870,10 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
             still: 0.000001,
           },
         );
-        if (stationPerson.ls !== undefined && Math.abs(travelled - stationPerson.ls) > 30) {
+        if (stationPerson.lastTravelled !== undefined && Math.abs(travelled - stationPerson.lastTravelled) > 30) {
           actorByKey.delete(stationPerson);
         }
-        stationPerson.ls = travelled;
+        stationPerson.lastTravelled = travelled;
         visibleActors.push(riderActor);
       } else if (Math.abs(stationPerson.z - metro.z) < 60) {
         visibleActors.push(
@@ -873,14 +884,14 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
         );
       }
     }
-    metro.tr.forEach((visibleTrain, trainIndex) => {
-      if (visibleTrain.ph == 'away') {
+    metro.trains.forEach((visibleTrain, trainIndex) => {
+      if (visibleTrain.phase == 'away') {
         return;
       }
       const trainSide2 = visibleTrain.g;
       trainPeople.forEach((carRider, carRiderIndex) => {
-        const riderZ = trainSide2 * (carRider.z + visibleTrain.o);
-        const riderX = trainSide2 * (carRider.x - metro.sh);
+        const riderZ = trainSide2 * (carRider.z + visibleTrain.trackOffset);
+        const riderX = trainSide2 * (carRider.x - metro.trackShift);
         if (Math.abs(riderZ - metro.z) < 60) {
           visibleActors.push(
             actorFor(trainIndex * 1000 + carRiderIndex, riderX, carRider.y, riderZ, carRider.r + (trainSide2 < 0 ? Math.PI : 0), {
@@ -902,8 +913,8 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
   function initCrowd() {
     peopleRenderer = createCrowd({
       add: addCrowdMesh,
-      pl: crowdViewer,
-      time: () => context.G.uTime.value,
+      player: crowdViewer,
+      time: () => context.sharedUniforms.uTime.value,
       winter: context.winter || (() => false),
       rain: () => 0,
       night: () => 1,
@@ -912,46 +923,46 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
     });
     for (let crowdIndex = 0; crowdIndex < CROWD_SIZE; crowdIndex++) {
       crowd.push({
-        c: pickStationRandom(coatColors).map((channel) => channel * (0.8 + random() * 0.5)),
-        l: random(),
-        h: random() * random(),
-        s: 0.93 + random() * 0.12,
-        ph: random() * 6,
-        am: 0,
+        coatColor: pickStationRandom(coatColors).map((channel) => channel * (0.8 + random() * 0.5)),
+        lookSeed: random(),
+        hairSeed: random() * random(),
+        paceFactor: 0.93 + random() * 0.12,
+        stepPhase: random() * 6,
+        walkAmount: 0,
         on: 0,
         x: 0,
         z: 0,
         a: 0,
         w: [],
-        t: 0,
+        timer: 0,
       });
     }
   }
   const chooseWaitingSpot = (waiter) => {
     waiter.g = random() < 0.5 ? 1 : -1;
-    waiter.d = trainDoorPositions[(2 + random() * 20) | 0] * waiter.g;
-    waiter.X = waiter.g * (metro.sh ? 4.3 + random() * 0.9 : 7.3 + random() * 1.2);
-    waiter.Z = waiter.d + (random() < 0.5 ? -1 : 1) * (0.95 + random() * 1.1);
+    waiter.doorZ = trainDoorPositions[(2 + random() * 20) | 0] * waiter.g;
+    waiter.waitX = waiter.g * (metro.trackShift ? 4.3 + random() * 0.9 : 7.3 + random() * 1.2);
+    waiter.waitZ = waiter.doorZ + (random() < 0.5 ? -1 : 1) * (0.95 + random() * 1.1);
   };
   const snapToGap = (aroundZ) =>
     -54 + 12 * Math.max(0, Math.min(9, Math.round((aroundZ + 54) / 12 + (random() - 0.5) * 0.6))) + (random() - 0.5) * 1.1;
   const routeToSpot = (arriving, startX, startZ) => {
-    const gapZ = snapToGap((arriving.Z + startZ) / 2);
+    const gapZ = snapToGap((arriving.waitZ + startZ) / 2);
     const crossX = (random() - 0.5) * 4;
-    arriving.w = metro.sh
+    arriving.w = metro.trackShift
       ? [
           [crossX + Math.sign(crossX) * 1.2, gapZ],
-          [arriving.X, arriving.Z],
+          [arriving.waitX, arriving.waitZ],
         ]
       : [
           [crossX, gapZ],
           [arriving.g * 7, gapZ + (random() - 0.5) * 0.6],
-          [arriving.X, arriving.Z],
+          [arriving.waitX, arriving.waitZ],
         ];
   };
   const routeToExit = (leaving) => {
     const exitGapZ = snapToGap(leaving.z);
-    const midX = (random() - 0.5) * 3 + (metro.sh ? 1.9 * Math.sign(random() - 0.5) : 0);
+    const midX = (random() - 0.5) * 3 + (metro.trackShift ? 1.9 * Math.sign(random() - 0.5) : 0);
     const exitLane = random() < 0.5 ? 0 : ESCALATOR_SPACING;
     leaving.w = metro.out
       ? [
@@ -960,7 +971,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
           [midX, Math.max(exitGapZ, 40)],
           [[-2.1, 0, 2.1][(random() * 3) | 0], 59.7],
         ]
-      : metro.sh
+      : metro.trackShift
         ? [
             [midX, leaving.z + 4 * random()],
             [midX, 54],
@@ -973,31 +984,31 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
             [midX * 0.4 + exitLane * 0.6, 58],
             [exitLane, 62.6],
           ];
-    leaving.st = 'up';
+    leaving.state = 'up';
   };
   function spawnCrowd(shouldKeepRiders) {
     for (const [spawnIndex, spawned] of crowd.entries()) {
-      if (!(shouldKeepRiders && spawned.on && spawned.st == 'ride' && spawned.g == metro.in)) {
+      if (!(shouldKeepRiders && spawned.on && spawned.state == 'ride' && spawned.g == metro.in)) {
         spawned.on = 1;
-        spawned.t = 0;
+        spawned.timer = 0;
         spawned.w = [];
         if (spawnIndex < 24) {
           chooseWaitingSpot(spawned);
-          spawned.x = spawned.X;
-          spawned.z = spawned.Z;
-          spawned.st = 'wait';
+          spawned.x = spawned.waitX;
+          spawned.z = spawned.waitZ;
+          spawned.state = 'wait';
           spawned.a = (spawned.g * Math.PI) / 2 + (random() - 0.5) * 0.7;
         } else if (spawnIndex < 34) {
           chooseWaitingSpot(spawned);
           spawned.x = -ESCALATOR_SPACING;
           spawned.z = 30 + random() * 32;
-          spawned.x = (random() - 0.5) * 3 + (metro.sh ? 2 : 0);
+          spawned.x = (random() - 0.5) * 3 + (metro.trackShift ? 2 : 0);
           routeToSpot(spawned, spawned.x, spawned.z);
-          spawned.st = 'in';
+          spawned.state = 'in';
         } else {
           spawned.on = 0;
-          spawned.st = '';
-          spawned.t = random() * 30;
+          spawned.state = '';
+          spawned.timer = random() * 30;
         }
       }
     }
@@ -1005,82 +1016,87 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
   function updateCrowd(crowdDt) {
     for (const [personIndex, person] of crowd.entries()) {
       if (!person.on) {
-        if (personIndex < 40 && (person.t -= crowdDt) < 0) {
+        if (personIndex < 40 && (person.timer -= crowdDt) < 0) {
           chooseWaitingSpot(person);
           person.on = 1;
           person.x = metro.out ? [-3.9, 3.9][(random() * 2) | 0] : -ESCALATOR_SPACING;
           person.z = metro.out ? 59.7 : 62.4;
           person.a = 0;
           routeToSpot(person, person.x, person.z);
-          person.st = 'in';
+          person.state = 'in';
         } else {
-          person.am = 0;
+          person.walkAmount = 0;
         }
         continue;
       }
-      const personTrain = metro.tr[person.g > 0 ? 0 : 1];
-      if (person.st == 'ride') {
-        if (personTrain.ph == 'away') {
+      const personTrain = metro.trains[person.g > 0 ? 0 : 1];
+      if (person.state == 'ride') {
+        if (personTrain.phase == 'away') {
           person.on = 0;
-          person.st = '';
-          person.t = 2 + random() * 20;
+          person.state = '';
+          person.timer = 2 + random() * 20;
           continue;
         }
-        const toSeatX = person.tx - person.lx;
-        const toSeatZ = person.tz - person.lz;
+        const toSeatX = person.targetCarX - person.carX;
+        const toSeatZ = person.targetCarZ - person.carZ;
         const seatDistance = vectorLength(toSeatX, toSeatZ);
         if (seatDistance > 0.06) {
           const seatStep = Math.min(seatDistance, 1.1 * crowdDt);
-          person.lx += (toSeatX / seatDistance) * seatStep;
-          person.lz += (toSeatZ / seatDistance) * seatStep;
-          person.ph += seatStep * 4.1;
-          person.am += (0.8 - person.am) * Math.min(1, crowdDt * 6);
+          person.carX += (toSeatX / seatDistance) * seatStep;
+          person.carZ += (toSeatZ / seatDistance) * seatStep;
+          person.stepPhase += seatStep * 4.1;
+          person.walkAmount += (0.8 - person.walkAmount) * Math.min(1, crowdDt * 6);
           const seatYaw = Math.atan2(person.g * toSeatX, -person.g * toSeatZ);
           person.a += Math.atan2(Math.sin(seatYaw - person.a), Math.cos(seatYaw - person.a)) * Math.min(1, crowdDt * 6);
         } else {
-          person.am = Math.max(0, person.am - crowdDt * 4);
+          person.walkAmount = Math.max(0, person.walkAmount - crowdDt * 4);
         }
-        person.x = person.g * (person.lx - metro.sh);
-        person.z = person.g * (person.lz + personTrain.o);
+        person.x = person.g * (person.carX - metro.trackShift);
+        person.z = person.g * (person.carZ + personTrain.trackOffset);
         continue;
       }
-      if (person.st == 'wait') {
-        person.am = Math.max(0, person.am - crowdDt * 4);
+      if (person.state == 'wait') {
+        person.walkAmount = Math.max(0, person.walkAmount - crowdDt * 4);
         const waitYaw = (person.g * Math.PI) / 2;
         person.a += Math.atan2(Math.sin(waitYaw - person.a), Math.cos(waitYaw - person.a)) * Math.min(1, crowdDt * 3);
-        if (personTrain.ph == 'open' && personTrain.d > 0.9 && personTrain.t > 3.5 && personTrain.t < 15.4 - person.s * 3 + random()) {
-          person.st = 'board';
+        if (
+          personTrain.phase == 'open' &&
+          personTrain.doorOpenness > 0.9 &&
+          personTrain.phaseTimer > 3.5 &&
+          personTrain.phaseTimer < 15.4 - person.paceFactor * 3 + random()
+        ) {
+          person.state = 'board';
           person.w = [
-            [person.g * (8.7 - metro.sh), person.d + (random() - 0.5) * 0.5],
-            [person.g * (10.6 - metro.sh), person.d + (random() - 0.5) * 0.3],
+            [person.g * (8.7 - metro.trackShift), person.doorZ + (random() - 0.5) * 0.5],
+            [person.g * (10.6 - metro.trackShift), person.doorZ + (random() - 0.5) * 0.3],
           ];
         }
         continue;
       }
-      if (person.st == 'board') {
-        if (Math.abs(person.x) > 9.9 - metro.sh || (personTrain.ph != 'open' && Math.abs(person.x) > 9.3 - metro.sh)) {
-          person.st = 'ride';
+      if (person.state == 'board') {
+        if (Math.abs(person.x) > 9.9 - metro.trackShift || (personTrain.phase != 'open' && Math.abs(person.x) > 9.3 - metro.trackShift)) {
+          person.state = 'ride';
           person.w = [];
-          person.lx = Math.abs(person.x) + metro.sh;
-          person.lz = person.g * person.z - personTrain.o;
-          person.tx = 11 + random() * 0.7;
-          person.tz = person.lz + (random() < 0.5 ? -1 : 1) * (0.3 + random() * 1.9);
+          person.carX = Math.abs(person.x) + metro.trackShift;
+          person.carZ = person.g * person.z - personTrain.trackOffset;
+          person.targetCarX = 11 + random() * 0.7;
+          person.targetCarZ = person.carZ + (random() < 0.5 ? -1 : 1) * (0.3 + random() * 1.9);
           continue;
         }
-        if (personTrain.ph != 'open') {
-          person.st = 'wait';
+        if (personTrain.phase != 'open') {
+          person.state = 'wait';
           person.w = [];
           continue;
         }
       }
       const waypoint = person.w[0];
       if (!waypoint) {
-        if (person.st == 'in') {
-          person.st = 'wait';
+        if (person.state == 'in') {
+          person.state = 'wait';
         } else {
           person.on = 0;
-          person.t = 4 + random() * 30;
-          person.st = '';
+          person.timer = 4 + random() * 30;
+          person.state = '';
         }
         continue;
       }
@@ -1097,11 +1113,11 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
       const toPlayerZ = metro.z - person.z;
       const playerDistance = vectorLength(toPlayerX, toPlayerZ);
       const isBlocked = !metro.in && playerDistance < 1.3 && toPlayerX * dirX + toPlayerZ * dirZ > 0;
-      const personSpeed = isBlocked ? 0 : 1.35 * person.s;
+      const personSpeed = isBlocked ? 0 : 1.35 * person.paceFactor;
       {
         let newX = person.x + dirX * personSpeed * crowdDt;
         let newZ = person.z + dirZ * personSpeed * crowdDt;
-        if (metro.ty == 'pyl' && isInsidePylon(newX, newZ) && !isInsidePylon(person.x, person.z)) {
+        if (metro.layout == 'pyl' && isInsidePylon(newX, newZ) && !isInsidePylon(person.x, person.z)) {
           const passageZ = Math.floor((person.z + 57) / 6) * 6 - 54;
           newX = person.x;
           newZ = person.z + Math.sign(passageZ - person.z) * Math.max(personSpeed, 0.5) * crowdDt;
@@ -1109,7 +1125,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
         person.x = newX;
         person.z = newZ;
       }
-      if (isBlocked && (Math.abs(person.x) > 9 - metro.sh || canStandOnStation(person.x + dirZ * 0.3, person.z - dirX * 0.3))) {
+      if (isBlocked && (Math.abs(person.x) > 9 - metro.trackShift || canStandOnStation(person.x + dirZ * 0.3, person.z - dirX * 0.3))) {
         person.x += dirZ * crowdDt * 0.7;
         person.z -= dirX * crowdDt * 0.7;
       }
@@ -1117,26 +1133,29 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
         person.x -= toPlayerX * crowdDt * 2.5;
         person.z -= toPlayerZ * crowdDt * 2.5;
       }
-      person.am += ((isBlocked ? 0.3 : 1) - person.am) * Math.min(1, crowdDt * 6);
-      person.ph += personSpeed * crowdDt * 4.1;
+      person.walkAmount += ((isBlocked ? 0.3 : 1) - person.walkAmount) * Math.min(1, crowdDt * 6);
+      person.stepPhase += personSpeed * crowdDt * 4.1;
       const walkYaw = Math.atan2(dirX, -dirZ);
       person.a += Math.atan2(Math.sin(walkYaw - person.a), Math.cos(walkYaw - person.a)) * Math.min(1, crowdDt * 7);
     }
-    for (const openTrain of metro.tr) {
-      if (openTrain.ph != 'open') {
-        openTrain.sp = 0;
-      } else if (!openTrain.sp && openTrain.d > 0.8) {
-        openTrain.sp = 1;
+    for (const openTrain of metro.trains) {
+      if (openTrain.phase != 'open') {
+        openTrain.hasSwappedRiders = 0;
+      } else if (!openTrain.hasSwappedRiders && openTrain.doorOpenness > 0.8) {
+        openTrain.hasSwappedRiders = 1;
         let leaveCount = (5 + random() * 6) | 0;
         for (const rider of crowd) {
-          if (rider.on && rider.st == 'ride' && rider.g == openTrain.g && random() < 0.45) {
+          if (rider.on && rider.state == 'ride' && rider.g == openTrain.g && random() < 0.45) {
             leaveCount--;
             const exitDoorZ =
               trainDoorPositions.reduce((closest, candidate) =>
-                Math.abs(candidate - rider.lz) < Math.abs(closest - rider.lz) ? candidate : closest,
+                Math.abs(candidate - rider.carZ) < Math.abs(closest - rider.carZ) ? candidate : closest,
               ) * rider.g;
             routeToExit(rider);
-            rider.w.unshift([rider.g * (10.8 - metro.sh), exitDoorZ], [rider.g * (8.3 - metro.sh), exitDoorZ + (random() - 0.5) * 0.4]);
+            rider.w.unshift(
+              [rider.g * (10.8 - metro.trackShift), exitDoorZ],
+              [rider.g * (8.3 - metro.trackShift), exitDoorZ + (random() - 0.5) * 0.4],
+            );
           }
         }
         for (const [freeIndex, newcomer] of crowd.entries()) {
@@ -1144,11 +1163,11 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
             newcomer.g = openTrain.g;
             const newDoorZ = trainDoorPositions[(2 + random() * 20) | 0] * openTrain.g;
             newcomer.on = 1;
-            newcomer.x = openTrain.g * (10.4 - metro.sh);
+            newcomer.x = openTrain.g * (10.4 - metro.trackShift);
             newcomer.z = newDoorZ;
             newcomer.a = (-openTrain.g * Math.PI) / 2;
             routeToExit(newcomer);
-            newcomer.w.unshift([openTrain.g * (8.3 - metro.sh), newDoorZ + (random() - 0.5) * 0.4]);
+            newcomer.w.unshift([openTrain.g * (8.3 - metro.trackShift), newDoorZ + (random() - 0.5) * 0.4]);
           }
         }
       }
@@ -1156,7 +1175,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
   }
   let lastPeopleTime = 0;
   function animatePeople() {
-    const now = context.G.uTime.value;
+    const now = context.sharedUniforms.uTime.value;
     const peopleDt = Math.min(0.1, Math.max(0, now - lastPeopleTime));
     lastPeopleTime = now;
     drawPeople(peopleDt);
@@ -1164,8 +1183,8 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
   const actionLabel = () =>
     metro.in
       ? ''
-      : metro.z < -46 && metro.tx.length
-        ? 'Перейти на ' + transferPhrase(metro.tx[metro.x > 0 && metro.tx[1] ? 1 : 0])
+      : metro.z < -46 && metro.transfers.length
+        ? 'Перейти на ' + transferPhrase(metro.transfers[metro.x > 0 && metro.transfers[1] ? 1 : 0])
         : metro.z > 66 && metro.x < -1
           ? ''
           : 'Выйти на улицу';
@@ -1173,7 +1192,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
     const label = actionLabel();
     if (label) {
       if (label[0] == 'П') {
-        const [targetName, targetLine] = metro.tx[metro.x > 0 && metro.tx[1] ? 1 : 0];
+        const [targetName, targetLine] = metro.transfers[metro.x > 0 && metro.transfers[1] ? 1 : 0];
         context.fade(() => {
           enter(targetName, targetLine, -40);
           player.yaw = Math.PI;
@@ -1185,36 +1204,40 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
     }
   }
   const hudText = () => {
-    const currentTrain = metro.in && metro.tr[metro.in > 0 ? 0 : 1];
+    const currentTrain = metro.in && metro.trains[metro.in > 0 ? 0 : 1];
     return [
-      currentTrain && currentTrain.ph != 'open' && currentTrain.ph != 'in'
+      currentTrain && currentTrain.phase != 'open' && currentTrain.phase != 'in'
         ? 'Следующая «' + nextStationName(metro.in) + '»'
         : 'Метро «' + metro.name + '»',
-      metro.in || Math.abs(metro.x) > 5.7 - metro.sh * 0.7
+      metro.in || Math.abs(metro.x) > 5.7 - metro.trackShift * 0.7
         ? 'Поезд до станции «' + terminusName(metro.in || Math.sign(metro.x)) + '»'
         : metro.z > 66
           ? metro.x < -1
             ? 'Спускаемся в метро'
             : 'Поднимаемся в город'
           : 'Линия ' +
-            (metro.ln + 1) +
-            (metro.tx.length
+            (metro.lineIndex + 1) +
+            (metro.transfers.length
               ? '. В дальнем конце зала переход на ' +
-                (metro.tx.length > 1 ? 'станции ' + metro.tx.map(transferTarget).join(' и ') : transferPhrase(metro.tx[0]))
+                (metro.transfers.length > 1
+                  ? 'станции ' + metro.transfers.map(transferTarget).join(' и ')
+                  : transferPhrase(metro.transfers[0]))
               : ''),
     ];
   };
   function render(target, mirrorTarget, viewWidth, viewHeight, reflectionQuality, antialias) {
-    uniforms.uEsc.value = ((metro.t * ESCALATOR_SPEED) / 0.4) % 1;
-    uniforms.uEt.value = metro.t * ESCALATOR_SPEED;
+    uniforms.uEsc.value = ((metro.elapsed * ESCALATOR_SPEED) / 0.4) % 1;
+    uniforms.uEt.value = metro.elapsed * ESCALATOR_SPEED;
     uniforms.uIn.value = metro.in ? 1 : 0;
     trainMeshes.forEach((trainMesh, meshIndex) => {
-      const meshTrain = metro.tr[meshIndex];
-      trainMesh.visible = meshTrain.ph != 'away';
-      trainMesh.un.uO.value.set(-meshTrain.g * metro.sh, 0, meshTrain.g * meshTrain.o);
-      trainMesh.un.uDoor.value = meshTrain.d * meshTrain.d * (3 - 2 * meshTrain.d);
+      const meshTrain = metro.trains[meshIndex];
+      trainMesh.visible = meshTrain.phase != 'away';
+      trainMesh.un.uO.value.set(-meshTrain.g * metro.trackShift, 0, meshTrain.g * meshTrain.trackOffset);
+      trainMesh.un.uDoor.value = meshTrain.doorOpenness * meshTrain.doorOpenness * (3 - 2 * meshTrain.doorOpenness);
     });
-    uniforms.uPd.value.set(...metro.tr.map((doorTrain) => doorTrain.d * doorTrain.d * (3 - 2 * doorTrain.d)));
+    uniforms.uPd.value.set(
+      ...metro.trains.map((doorTrain) => doorTrain.doorOpenness * doorTrain.doorOpenness * (3 - 2 * doorTrain.doorOpenness)),
+    );
     animatePeople();
     camera.aspect = mirrorCamera.aspect = viewWidth / viewHeight;
     camera.fov = viewWidth < viewHeight ? 78 : 70;
@@ -1245,13 +1268,13 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
       uniforms.uRf.value = mirrorTarget.texture;
       uniforms.uRon.value = 1;
     }
-    antialias.jit(camera);
+    antialias.jitterCamera(camera);
     renderView(camera, target, 0);
     antialias.unjit(camera);
     return camera;
   }
   return Object.assign(metro, {
-    PL: crowd,
+    crowd,
     enter,
     move,
     act: actionLabel,
@@ -1259,7 +1282,7 @@ vec3 lit(vec3 c,vec3 N,vec3 P,float ao,float s){return mlit(c,N,P)*(.35+.65*ao);
     label: hudText,
     draw: render,
     has: (query) => metroLines.some((lineNames) => lineNames.includes(query)),
-    LN: metroLines,
+    lines: metroLines,
     set: (setX, setZ) => {
       metro.x = setX;
       metro.z = setZ;

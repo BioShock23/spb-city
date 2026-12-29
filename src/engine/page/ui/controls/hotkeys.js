@@ -14,7 +14,7 @@ export function setupHotkeys(searchInput) {
     }
     const keyCode = keyEvent.code;
 
-    if (!(keyCode == 'Escape' && (placementState.isHudVisible ? qualityLevelState.graphicsPanel.esc() : (toggleHud(true), 1)))) {
+    if (!(keyCode == 'Escape' && (placementState.isHudVisible ? qualityLevelState.graphicsPanel.handleEscape() : (toggleHud(true), 1)))) {
       if (keyCode == 'Escape' && isMapOpen) {
         return toggleCityMap(false);
       }
@@ -25,11 +25,11 @@ export function setupHotkeys(searchInput) {
         if (cityEnabled && placementState.playerMode === 'car') {
           if (keyEvent.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space|Backquote)$/.test(keyCode)) return;
           const keys = placementState.pressedKeys;
-          if (!keyEvent.repeat && playerCar.rdy && !isMapOpen && !document.body.classList.contains('menu')) {
+          if (!keyEvent.repeat && playerCar.isReady && !isMapOpen && !document.body.classList.contains('menu')) {
             if (keyCode === 'Space') keys.handTap = true;
             if (keyCode === 'Backquote') keys.clutchKick = true;
-            if ((keyCode === 'KeyS' || keyCode === 'ArrowDown') && !(keys.KeyS || keys.ArrowDown || keys.Brk))
-              playerCar.D.brakeHold = false;
+            if ((keyCode === 'KeyS' || keyCode === 'ArrowDown') && !(keys.KeyS || keys.ArrowDown || keys.Brake))
+              playerCar.carState.brakeHold = false;
           }
         }
         if (!keyEvent.repeat && pressHotkey(keyEvent, searchInput)) {

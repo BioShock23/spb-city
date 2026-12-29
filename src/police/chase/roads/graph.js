@@ -5,7 +5,7 @@ const SHORTEST = 0.05;
 
 const nodeKey = (x, y) => Math.round(x * 4) * 200003 + Math.round(y * 4);
 
-const describePart = (from, to, length, { w: width, c: kind }) => {
+const describePart = (from, to, length, { w: width, roadClass: kind }) => {
   const half = Math.max(0.5, width / 2 - CAR_HALF);
   return {
     from, to, length, width, half,
@@ -27,7 +27,7 @@ export const buildGraph = (roads) => {
   };
 
   for (const road of roads) {
-    const { p: points } = road;
+    const { points } = road;
     for (let i = 0; i < points.length - 2; i += 2) {
       const [from, to] = [[points[i], points[i + 1]], [points[i + 2], points[i + 3]]];
       const length = Math.hypot(to[0] - from[0], to[1] - from[1]);

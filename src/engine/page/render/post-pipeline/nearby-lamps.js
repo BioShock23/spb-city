@@ -19,7 +19,7 @@ export function createNearbyLamps(uniforms) {
       }
       const candidate = lampCandidates[candidateCount] || (lampCandidates[candidateCount] = {});
       candidateCount++;
-      candidate.i = i;
+      candidate.lampIndex = i;
       candidate.r = distSq;
     }
     for (let j = candidateCount; j < lampCandidates.length; j++) {
@@ -33,9 +33,9 @@ export function createNearbyLamps(uniforms) {
       const lamp = lampCandidates[k];
       const distance = Math.sqrt(lamp.r);
       uniforms.uLm.value[k].set(
-        lampPositions[lamp.i * 3],
-        lampPositions[lamp.i * 3 + 1],
-        lampPositions[lamp.i * 3 + 2],
+        lampPositions[lamp.lampIndex * 3],
+        lampPositions[lamp.lampIndex * 3 + 1],
+        lampPositions[lamp.lampIndex * 3 + 2],
         Math.min(1, (cutoffDistance - distance) / (cutoffDistance * 0.3)) * Math.min(1, distance / 14),
       );
     }

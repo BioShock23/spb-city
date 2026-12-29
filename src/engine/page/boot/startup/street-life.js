@@ -33,7 +33,7 @@ export function setUpCrowd() {
   walkersState.crowd = createCrowd({
     job: updateScheduler.job,
     add: addMesh,
-    pl: player,
+    player,
     time: () => sharedUniforms.uTime.value,
     winter: () => currentSky.win > 0.4,
     rain: () => sharedUniforms.uPour.value,
@@ -75,7 +75,7 @@ export function setUpGrass() {
       refl: false,
     },
   );
-  propGeometriesState.grassMesh.userData.O = originUniform;
+  propGeometriesState.grassMesh.userData.originUniform = originUniform;
   propGeometriesState.grassMesh.userData.on = false;
 }
 
@@ -89,11 +89,11 @@ export function setUpPlaceScenes() {
     list: hooks.battle ? [] : allPlaces,
     add: addMesh,
     proto: buildPropGeometry,
-    P: propGeometries,
-    pl: player,
+    propGeometries,
+    player,
     ground: groundHeightAt,
     time: () => dayStateState.timeOfDayKey,
-    wx: () => weather.now,
+    getWeather: () => weather.now,
     go: (...programArgs) => postPipeline.go(...programArgs),
   });
 }
@@ -103,8 +103,8 @@ export function setUpParkAnimals() {
   hudState.parkAnimals = createParkAnimals({
     add: addMesh,
     proto: buildPropGeometry,
-    pl: player,
-    G: sharedUniforms,
+    player,
+    sharedUniforms,
     tiles,
     tileOf: tileIndexAt,
     ground: groundHeightAt,
@@ -112,34 +112,34 @@ export function setUpParkAnimals() {
       ready: (x, y) => detailTiles.has(tileIndexAt(x, y)),
     }),
     water: isWaterAt,
-    inB: isInsideBuilding,
+    isInsideBuilding,
     inSol: isInsideLandmark,
-    wl: () => floodState.waterLevel,
+    waterLevel: () => floodState.waterLevel,
     win: () => currentSky.win,
     qual: () => qualityLevel,
     mode: () => placementState.playerMode,
     toast: showToast,
-    num: (...programArgs) => postPipeline.go(...programArgs),
+    trackMotion: (...programArgs) => postPipeline.go(...programArgs),
   });
 }
 
 /** коты во дворах и на крышах */
 export function setUpStreetCats() {
   hudState.streetCats = createStreetCats({
-    num: (...programArgs) => postPipeline.go(...programArgs),
+    motionSlot: (...programArgs) => postPipeline.go(...programArgs),
     add: addMesh,
     proto: buildPropGeometry,
-    pl: player,
-    C: tileStreamingState.city,
+    player,
+    city: tileStreamingState.city,
     segs: wallSegmentsOf,
     segsUp: prepareWallSegments,
-    inB: isInsideBuilding,
+    isInsideBuilding,
     inSol: isInsideLandmark,
     ground: groundHeightAt,
     roadsNear,
-    det: detailTiles,
+    detailTiles,
     tiles,
-    SN: citySound,
+    citySound,
     toast: showToast,
     mode: () => placementState.playerMode,
     qual: () => qualityLevel,

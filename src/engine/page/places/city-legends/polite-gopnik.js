@@ -7,7 +7,7 @@ import { lerpDegrees } from '../../../shared/math/scalar.js';
 /** сценка: интеллигентные гопники читают стихи */
 export const politeGopnikScene = {
   id: 'gopnik',
-  t: 'Интеллигентные гопники',
+  title: 'Интеллигентные гопники',
   words: 'гопники культурная столица невский 88 двор шахматы бродский',
   x: 2006,
   y: -708,
@@ -83,7 +83,7 @@ export const politeGopnikScene = {
           [0.18, 0.17, 0, 0.1],
           [0.04, -0.17, 0, 0.08],
         ]) {
-          stoolMesh.cyl(
+          stoolMesh.cylinder(
             x,
             0.49,
             z,
@@ -104,7 +104,7 @@ export const politeGopnikScene = {
       {
         man: reader,
         hold: 'L',
-        rx: 135,
+        pitch: 135,
       },
       (bookMesh) => {
         bookMesh.box(-0.022, -0.1, 0, 0.035, 0.2, 0.15, bookColor);
@@ -167,7 +167,7 @@ export const politeGopnikScene = {
         head: [22, 0, 0],
       },
       null,
-      mirrorHandPose(handPoses.PHR),
+      mirrorHandPose(handPoses.phoneReadGrip),
     );
     return {
       tick(time) {
@@ -178,8 +178,8 @@ export const politeGopnikScene = {
         const sitting = smoothStepPose(loopTime, 13.2, 14.4) * (1 - smoothStepPose(loopTime, 20.4, 21.6));
         squatter.pose({
           ...namedPoses.squat,
-          aR: [70 + 10 * Math.sin(loopTime * 0.8), 2, 0],
-          eR: 36,
+          rightArm: [70 + 10 * Math.sin(loopTime * 0.8), 2, 0],
+          rightElbow: 36,
           head: [24 - 30 * attention, -34 * attention, 0],
         });
         reader.at(0.3, -0.3, lerpDegrees(75, -68, attention)).pose(
@@ -188,37 +188,37 @@ export const politeGopnikScene = {
             poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [36 * reading, 0, 0],
+                torso: [36 * reading, 0, 0],
                 head: [16 * reading, 0, 0],
               },
-              handPoses.HEART,
-              mirrorHandPose(shiftHandPose(handPoses.PHR, -0.05, -0.08, 0)),
+              handPoses.handOnHeart,
+              mirrorHandPose(shiftHandPose(handPoses.phoneReadGrip, -0.05, -0.08, 0)),
             ),
             attention,
           ),
         );
         intellectual
-          .at(at.x - 0.5 * sitting, at.z - 0.2 * sitting, lerpDegrees(at.a, at.mv ? at.a : 98, smoothStepPose(loopTime, 3.6, 4.2)))
+          .at(at.x - 0.5 * sitting, at.z - 0.2 * sitting, lerpDegrees(at.a, at.isMoving ? at.a : 98, smoothStepPose(loopTime, 3.6, 4.2)))
           .pose(
-            at.mv
-              ? makeWalkPose(at.d / walkCycleLength, 0.9)
+            at.isMoving
+              ? makeWalkPose(at.travelled / walkCycleLength, 0.9)
               : blendPoses(
                   blendPoses(
                     poseWithHands(
                       {
                         ...namedPoses.relax,
-                        tor: [-8 * reading, 0, 0],
+                        torso: [-8 * reading, 0, 0],
                       },
-                      handPoses.HEART,
-                      mirrorHandPose(handPoses.PKJ),
+                      handPoses.handOnHeart,
+                      mirrorHandPose(handPoses.jacketPocketGrip),
                     ),
                     poseWithHands(
                       {
                         ...namedPoses.relax,
                         head: [-10, 0, 8 * Math.sin(loopTime * 2)],
                       },
-                      handPoses.CHIN,
-                      mirrorHandPose(handPoses.PKJ),
+                      handPoses.handOnChin,
+                      mirrorHandPose(handPoses.jacketPocketGrip),
                     ),
                     fadeWindow(loopTime, 7.2, 10.4),
                   ),

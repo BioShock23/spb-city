@@ -9,7 +9,7 @@ const near = (actual, expected, gap = 1e-6) => assert.ok(Math.abs(actual - expec
 test('Trace_StandingMan_ReturnsHimAndDistanceToBody', async () => {
   // Arrange
   const man = createMan();
-  const { people } = await createStreet({ men: [man] });
+  const { people } = await createStreet({ people: [man] });
 
   // Act
   const found = people.trace([0, 1.5, 0], NORTH, 50);
@@ -30,7 +30,7 @@ for (const [name, from, hits] of [
 ])
   test(`Trace_${name}_${hits ? 'Hits' : 'Misses'}`, async () => {
     // Arrange
-    const { people } = await createStreet({ men: [createMan()] });
+    const { people } = await createStreet({ people: [createMan()] });
 
     // Act
     const found = people.trace(from, NORTH, 50);
@@ -41,7 +41,7 @@ for (const [name, from, hits] of [
 
 test('Trace_ManBeyondLimit_Misses', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan()] });
+  const { people } = await createStreet({ people: [createMan()] });
 
   // Act
   const found = people.trace([0, 1.5, 0], NORTH, 9.7);
@@ -52,7 +52,7 @@ test('Trace_ManBeyondLimit_Misses', async () => {
 
 test('Trace_ManBehindShooter_Misses', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan({ y: -10 })] });
+  const { people } = await createStreet({ people: [createMan({ y: -10 })] });
 
   // Act
   const found = people.trace([0, 1.5, 0], NORTH, 50);
@@ -63,7 +63,7 @@ test('Trace_ManBehindShooter_Misses', async () => {
 
 test('Trace_FromInsideMan_HitsAtZeroDistance', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan()] });
+  const { people } = await createStreet({ people: [createMan()] });
 
   // Act
   const found = people.trace([0, 1.5, -10], NORTH, 50);
@@ -74,7 +74,7 @@ test('Trace_FromInsideMan_HitsAtZeroDistance', async () => {
 
 test('Trace_StraightDownOnStandingMan_Misses', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan()] });
+  const { people } = await createStreet({ people: [createMan()] });
 
   // Act
   const found = people.trace([0, 5, -10], [0, -1, 0], 50);
@@ -85,7 +85,7 @@ test('Trace_StraightDownOnStandingMan_Misses', async () => {
 
 test('Trace_SlopingShotFallsShortOfMan_Misses', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan()] });
+  const { people } = await createStreet({ people: [createMan()] });
   const slope = Math.hypot(1, 0.2);
 
   // Act
@@ -98,7 +98,7 @@ test('Trace_SlopingShotFallsShortOfMan_Misses', async () => {
 test('Trace_TwoMenInLine_ReturnsNearest', async () => {
   // Arrange
   const [far, close] = [createMan({ y: 12 }), createMan({ y: 6 })];
-  const { people } = await createStreet({ men: [far, close] });
+  const { people } = await createStreet({ people: [far, close] });
 
   // Act
   const found = people.trace([0, 1.5, 0], NORTH, 50);
@@ -109,7 +109,7 @@ test('Trace_TwoMenInLine_ReturnsNearest', async () => {
 
 test('Trace_ManOnStep_RaisesHisBody', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan({ z: 2 })] });
+  const { people } = await createStreet({ people: [createMan({ z: 2 })] });
 
   // Act
   const [low, high] = [2.1, 3.9].map((height) => people.trace([0, height, 0], NORTH, 50));
@@ -121,7 +121,7 @@ test('Trace_ManOnStep_RaisesHisBody', async () => {
 
 test('Trace_SittingMan_IsLowerThanStanding', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan({ sit: true })] });
+  const { people } = await createStreet({ people: [createMan({ sit: true })] });
 
   // Act
   const [chest, overHead] = [1.4, 1.5].map((height) => people.trace([0, height, 0], NORTH, 50));
@@ -133,12 +133,12 @@ test('Trace_SittingMan_IsLowerThanStanding', async () => {
 
 for (const [name, props] of [
   ['MarkedAsKid', { kid: true }],
-  ['Short', { h: 0.79 }],
-  ['WithShortFigure', { pk: { h: 0.79, wk: 'walk' } }],
+  ['Short', { heightScale: 0.79 }],
+  ['WithShortFigure', { appearance: { heightScale: 0.79, wk: 'walk' } }],
 ])
   test(`Trace_Child${name}_PassesThrough`, async () => {
     // Arrange
-    const { people } = await createStreet({ men: [createMan(props)] });
+    const { people } = await createStreet({ people: [createMan(props)] });
 
     // Act
     const found = people.trace([0, 0.6, 0], NORTH, 50);
@@ -149,7 +149,7 @@ for (const [name, props] of [
 
 test('Trace_ShortAdult_HitsUpToHisHeight', async () => {
   // Arrange
-  const { people } = await createStreet({ men: [createMan({ h: 1, pk: { h: 0.8, wk: 'walk' } })] });
+  const { people } = await createStreet({ people: [createMan({ heightScale: 1, appearance: { heightScale: 0.8, wk: 'walk' } })] });
 
   // Act
   const [head, overHead] = [1.6, 1.62].map((height) => people.trace([0, height, 0], NORTH, 50));
@@ -159,10 +159,10 @@ test('Trace_ShortAdult_HitsUpToHisHeight', async () => {
   assert.equal(overHead, null);
 });
 
-for (const [name, props] of [['Hidden', { hid: true }], ['NotPlacedYet', { x: undefined }]])
+for (const [name, props] of [['Hidden', { isHidden: true }], ['NotPlacedYet', { x: undefined }]])
   test(`Trace_${name}Man_Misses`, async () => {
     // Arrange
-    const { people } = await createStreet({ men: [createMan(props)] });
+    const { people } = await createStreet({ people: [createMan(props)] });
 
     // Act
     const found = people.trace([0, 1.5, 0], NORTH, 50);
@@ -176,7 +176,7 @@ test('Trace_CrowdNotDrawnYet_UsesMenOfGame', async () => {
   const man = createMan();
   const street = await createStreet();
   street.crowd = undefined;
-  street.game.men = [man];
+  street.game.people = [man];
 
   // Act
   const found = street.people.trace([0, 1.5, 0], NORTH, 50);
@@ -187,21 +187,21 @@ test('Trace_CrowdNotDrawnYet_UsesMenOfGame', async () => {
 
 test('Trace_ManOfStreetScene_ReturnsHim', async () => {
   // Arrange
-  const scene = createScene({ x: 30, y: 20, men: [{ x: 1, z: 2 }] });
+  const scene = createScene({ x: 30, y: 20, people: [{ x: 1, z: 2 }] });
   const { people } = await createStreet({ scenes: [scene] });
 
   // Act
   const found = people.trace([31, 1.5, 0], NORTH, 50);
 
   // Assert
-  assert.equal(found.target.man, scene.S.men[0]);
+  assert.equal(found.target.man, scene.stage.people[0]);
   near(found.distance, 17.73);
 });
 
 for (const [name, options] of [
   ['BrokenScene', { bad: true }],
-  ['ChildOfScene', { men: [{ h: 0.79 }] }],
-  ['LyingManOfScene', { men: [{ p: { tilt: -45 } }] }],
+  ['ChildOfScene', { people: [{ heightScale: 0.79 }] }],
+  ['LyingManOfScene', { people: [{ currentPose: { tilt: -45 } }] }],
 ])
   test(`Trace_${name}_Misses`, async () => {
     // Arrange
@@ -228,7 +228,7 @@ for (const [y, hits] of [[199, true], [201, false]])
 
 test('Trace_CrouchedManOfScene_IsLower', async () => {
   // Arrange
-  const { people } = await createStreet({ scenes: [createScene({ men: [{ p: { dy: -0.5 } }] })] });
+  const { people } = await createStreet({ scenes: [createScene({ people: [{ currentPose: { dy: -0.5 } }] })] });
 
   // Act
   const [body, overHead] = [1.3, 1.4].map((height) => people.trace([0, height, 0], NORTH, 50));
@@ -240,7 +240,7 @@ test('Trace_CrouchedManOfScene_IsLower', async () => {
 
 test('Trace_SceneAboveItsLocalGround_LiftsMan', async () => {
   // Arrange
-  const { people } = await createStreet({ scenes: [createScene({ ground: 1, men: [{ y: 1 }] })], ground: () => 3 });
+  const { people } = await createStreet({ scenes: [createScene({ ground: 1, people: [{ y: 1 }] })], ground: () => 3 });
 
   // Act
   const [low, high] = [2.9, 4.7].map((height) => people.trace([0, height, 0], NORTH, 50));
@@ -253,7 +253,7 @@ test('Trace_SceneAboveItsLocalGround_LiftsMan', async () => {
 test('Hit_StandingMan_KnocksHimDown', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
 
   // Act
   street.shootDown(man);
@@ -268,13 +268,13 @@ test('Hit_StandingMan_KnocksHimDown', async () => {
 for (const [name, props, dir, fall] of [
   ['InBack', { yaw: 0 }, NORTH, 90],
   ['InFace', { yaw: Math.PI }, NORTH, -90],
-  ['InBackWithPram', { pk: { h: 1, wk: 'pram' } }, NORTH, -90],
-  ['InFaceWithCart', { yaw: Math.PI, pk: { h: 1, wk: 'cart' } }, NORTH, 90],
+  ['InBackWithPram', { appearance: { heightScale: 1, walkClip: 'pram' } }, NORTH, -90],
+  ['InFaceWithCart', { yaw: Math.PI, appearance: { heightScale: 1, walkClip: 'cart' } }, NORTH, 90],
 ])
   test(`Hit_${name}_Falls${fall > 0 ? 'Forward' : 'Backward'}`, async () => {
     // Arrange
     const man = createMan(props);
-    const street = await createStreet({ men: [man] });
+    const street = await createStreet({ people: [man] });
 
     // Act
     street.shootDown(man, dir);
@@ -286,8 +286,8 @@ for (const [name, props, dir, fall] of [
 
 test('Hit_PramOwnerRunningInPanic_StillFallsBackward', async () => {
   // Arrange
-  const man = createMan({ pk: { h: 1, wk: 'pram' } });
-  const street = await createStreet({ men: [man] });
+  const man = createMan({ appearance: { heightScale: 1, walkClip: 'pram' } });
+  const street = await createStreet({ people: [man] });
   street.people.panic([0, 0, 0]);
 
   // Act
@@ -301,12 +301,12 @@ test('Hit_PramOwnerRunningInPanic_StillFallsBackward', async () => {
 test('Step_WhileFalling_TiltsAsBefore', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man, NORTH, 5);
   const path = [];
 
   // Act
-  street.advance(0.6, 0.05, () => path.push([man.fall ?? 0, man.hop ?? 0, man.jx, man.jy]));
+  street.advance(0.6, 0.05, () => path.push([man.fall ?? 0, man.hopHeight ?? 0, man.shoveX, man.shoveY]));
 
   // Assert
   matchesGolden('people/falling', path);
@@ -315,7 +315,7 @@ test('Step_WhileFalling_TiltsAsBefore', async () => {
 test('Trace_LyingMan_HitsLyingBodyFromSide', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   street.advance(1);
 
@@ -332,7 +332,7 @@ for (const [name, from] of [['WhereHeStood', [-5, 1.5, -10]], ['BehindFeet', [-5
   test(`Trace_LyingMan${name}_Misses`, async () => {
     // Arrange
     const man = createMan();
-    const street = await createStreet({ men: [man] });
+    const street = await createStreet({ people: [man] });
     street.shootDown(man);
     street.advance(1);
 
@@ -346,7 +346,7 @@ for (const [name, from] of [['WhereHeStood', [-5, 1.5, -10]], ['BehindFeet', [-5
 test('Trace_StraightDownOnLyingMan_Hits', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   street.advance(1);
 
@@ -360,7 +360,7 @@ test('Trace_StraightDownOnLyingMan_Hits', async () => {
 test('Trace_LyingManBehindShooterOrBeyondLimit_Misses', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   street.advance(1);
 
@@ -375,7 +375,7 @@ test('Trace_LyingManBehindShooterOrBeyondLimit_Misses', async () => {
 test('Trace_WhileManIsFalling_FollowsHisBodyAsBefore', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   const seen = [];
 
@@ -389,7 +389,7 @@ test('Trace_WhileManIsFalling_FollowsHisBodyAsBefore', async () => {
 test('Hit_FirstShot_SplattersBloodAsBefore', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
 
   // Act
   street.shootDown(man);
@@ -402,7 +402,7 @@ test('Hit_FirstShot_SplattersBloodAsBefore', async () => {
 test('Step_AfterFall_SpreadsOnePoolUnderChest', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   const before = street.spots.length;
 
@@ -422,7 +422,7 @@ test('Step_AfterFall_SpreadsOnePoolUnderChest', async () => {
 test('Step_AfterHit_SpurtsBloodForShortTime', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
 
   // Act
@@ -436,8 +436,8 @@ test('Step_AfterHit_SpurtsBloodForShortTime', async () => {
 
 test('Step_FallenStatue_DoesNotBleed', async () => {
   // Arrange
-  const man = createMan({ st: true });
-  const street = await createStreet({ men: [man] });
+  const man = createMan({ tripState: true });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   const before = street.spots.length;
 
@@ -452,22 +452,22 @@ test('Step_FallenStatue_DoesNotBleed', async () => {
 test('Step_EngineMovesLyingMan_ReturnsHimToPlace', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   street.advance(1);
 
   // Act
-  Object.assign(man, { x: 3, y: 14, yaw: 1, act: null, jv: 5 });
+  Object.assign(man, { x: 3, y: 14, yaw: 1, act: null, hopSpeed: 5 });
   street.advance(0.1);
 
   // Assert
-  assert.deepEqual([man.x, man.y, man.yaw, man.jv, man.act], [0, 10, 0, 0, { c: 'fear', e: Infinity }]);
+  assert.deepEqual([man.x, man.y, man.yaw, man.hopSpeed, man.act], [0, 10, 0, 0, { clip: 'fear', endsAt: Infinity }]);
 });
 
 test('Hit_LyingMan_PushesHimAlongShot', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
   street.advance(1);
   const before = street.spots.length;
@@ -485,7 +485,7 @@ test('Hit_LyingMan_PushesHimAlongShot', async () => {
 test('Hit_LyingManAgainstWall_KeepsHimInPlace', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man], inB: (x) => x > 0.05 });
+  const street = await createStreet({ people: [man], isInsideBuilding: (x) => x > 0.05 });
   street.shootDown(man);
   street.advance(1);
 
@@ -500,7 +500,7 @@ test('Hit_LyingManAgainstWall_KeepsHimInPlace', async () => {
 test('Hit_SecondPelletOfSameShot_AddsForceWithoutBlood', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man, NORTH, 2);
   const before = street.spots.length;
 
@@ -509,7 +509,7 @@ test('Hit_SecondPelletOfSameShot_AddsForceWithoutBlood', async () => {
 
   // Assert
   assert.ok(second.target.body);
-  assert.deepEqual([man.jx, man.jy], [0, 4]);
+  assert.deepEqual([man.shoveX, man.shoveY], [0, 4]);
   assert.equal(street.spots.length, before);
   assert.equal(street.moans.length, 1);
 });
@@ -518,7 +518,7 @@ for (const [pause, blood] of [[0.04, 0], [0.06, 3]])
   test(`Hit_FallingMan${pause}SecondsLater_Adds${blood}BloodSpots`, async () => {
     // Arrange
     const man = createMan();
-    const street = await createStreet({ men: [man] });
+    const street = await createStreet({ people: [man] });
     street.shootDown(man);
     const before = street.spots.length;
     street.advance(pause, pause);
@@ -533,51 +533,51 @@ for (const [pause, blood] of [[0.04, 0], [0.06, 3]])
 test('Hit_WithoutForce_PushesWithDefaultForce', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
 
   // Act
   street.shootDown(man);
 
   // Assert
-  assert.equal(man.jy, 2);
+  assert.equal(man.shoveY, 2);
 });
 
 test('Hit_LeaderOfGroup_FreesCompanions', async () => {
   // Arrange
-  const leader = createMan({ i: 3, s: 7, sd: 1, dir: -1 });
-  const companion = createMan({ x: 2, r: undefined, v0: 0, ld: leader, mate: leader, hnd: 1, hand: 1 });
+  const leader = createMan({ segmentIndex: 3, segmentDistance: 7, side: 1, dir: -1 });
+  const companion = createMan({ x: 2, r: undefined, walkSpeed: 0, leader, mate: leader, handSide: 1, hand: 1 });
   const stranger = createMan({ x: 4, hand: 1 });
-  const street = await createStreet({ men: [leader, companion, stranger] });
+  const street = await createStreet({ people: [leader, companion, stranger] });
 
   // Act
   street.shootDown(leader);
 
   // Assert
-  const { r, i, s, sd, ld, mate, hnd, hand } = companion;
+  const { r, segmentIndex: i, segmentDistance: s, side: sd, leader: ld, mate, handSide: hnd, hand } = companion;
   assert.deepEqual({ r, i, s, sd, ld, mate, hnd, hand }, { r: 'road', i: 3, s: 7, sd: 1, ld: null, mate: null, hnd: 0, hand: 0 });
-  assert.ok(companion.v0 > 3);
+  assert.ok(companion.walkSpeed > 3);
   assert.equal(stranger.hand, 1);
 });
 
 test('Hit_CompanionOfStroller_LeavesLeaderWithoutPair', async () => {
   // Arrange
-  const leader = createMan({ x: 2, r: undefined, tx: 5, ty_: 6 });
-  const companion = createMan({ r: undefined, ld: leader });
+  const leader = createMan({ x: 2, r: undefined, targetX: 5, targetY: 6 });
+  const companion = createMan({ r: undefined, leader });
   leader.mate = companion;
-  const street = await createStreet({ men: [leader, companion] });
+  const street = await createStreet({ people: [leader, companion] });
 
   // Act
   street.shootDown(companion);
 
   // Assert
-  assert.deepEqual([companion.tx, companion.ty_], [5, 6]);
+  assert.deepEqual([companion.targetX, companion.targetY], [5, 6]);
   assert.equal(leader.mate, null);
 });
 
 test('Hit_ManOfScene_LaysHimDownInsteadOfScript', async () => {
   // Arrange
-  const scene = createScene({ men: [{ y: 0.4 }] });
-  const [man] = scene.S.men;
+  const scene = createScene({ people: [{ y: 0.4 }] });
+  const [man] = scene.stage.people;
   const street = await createStreet({ scenes: [scene] });
 
   // Act
@@ -586,21 +586,21 @@ test('Hit_ManOfScene_LaysHimDownInsteadOfScript', async () => {
   man.pose({ tilt: 0, dy: 0.3 });
 
   // Assert
-  near(man.p.tilt, -90);
-  near(man.p.dy, 0.13);
+  near(man.currentPose.tilt, -90);
+  near(man.currentPose.dy, 0.13);
   assert.deepEqual(man.drawnAt.map((value) => Number(value.toFixed(6))), [0, 0.4, -0.4]);
 });
 
 test('Step_ManOfSceneFalling_PosesAsBefore', async () => {
   // Arrange
-  const scene = createScene({ men: [{ p: { tilt: 10, dy: 0.2 } }] });
-  const [man] = scene.S.men;
+  const scene = createScene({ people: [{ currentPose: { tilt: 10, dy: 0.2 } }] });
+  const [man] = scene.stage.people;
   const street = await createStreet({ scenes: [scene] });
   street.shoot([0, 1.5, 0], NORTH, 4);
   const path = [];
 
   // Act
-  street.advance(0.6, 0.1, () => path.push([man.p.tilt, man.p.dy, man.drawnAt ?? []]));
+  street.advance(0.6, 0.1, () => path.push([man.currentPose.tilt, man.currentPose.dy, man.drawnAt ?? []]));
 
   // Assert
   matchesGolden('people/scene-falling', path);

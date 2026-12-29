@@ -20,12 +20,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const lampScene = {
   id: 'lamp',
-  t: 'Фонарщик без работы',
+  title: 'Фонарщик без работы',
   words: ['фонарщик', 'фонари', 'одесская', 'электричество'],
   x: 3992.5,
   y: 749,
   yaw: 270,
-  cam: [0.2, 7.4, 0.1, -2, 5],
+  cameraView: [0.2, 7.4, 0.1, -2, 5],
   clear: 8,
   note: 'Одесская улица: в 1873-м тут зажгли первые электрические фонари. Фонарщик до сих пор переживает.',
   build(stage) {
@@ -41,7 +41,7 @@ export const lampScene = {
           z: lampZ,
         },
         (postMesh) => {
-          postMesh.cyl(
+          postMesh.cylinder(
             0,
             0,
             0,
@@ -58,7 +58,7 @@ export const lampScene = {
             ironColor,
           );
           postMesh.box(0, 3.05, 0, 0.7, 0.05, 0.05, ironColor);
-          postMesh.cyl(
+          postMesh.cylinder(
             0,
             3.55,
             0,
@@ -70,7 +70,7 @@ export const lampScene = {
             glassColor,
             6,
           );
-          postMesh.cyl(
+          postMesh.cylinder(
             0,
             4.12,
             0,
@@ -91,7 +91,7 @@ export const lampScene = {
           bone: light,
         },
         (lightMesh) => {
-          lightMesh.cyl(
+          lightMesh.cylinder(
             0,
             3.54,
             0,
@@ -136,7 +136,7 @@ export const lampScene = {
       x: -6,
       z: 0.9,
       a: 90,
-      h: 1.78,
+      height: 1.78,
       top: '#5a4a3a',
       coat: 1,
       pants: '#3a342c',
@@ -144,8 +144,8 @@ export const lampScene = {
       hatc: '#1c1a18',
       hair: '#b8b2a6',
       beard: 1,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const pole = stage.bone();
     const flame = stage.bone();
@@ -161,7 +161,7 @@ export const lampScene = {
         bone: pole,
       },
       (poleMesh) => {
-        poleMesh.cyl(
+        poleMesh.cylinder(
           0,
           -0.6,
           0,
@@ -172,7 +172,7 @@ export const lampScene = {
           linearColor('#8a6a42'),
           6,
         );
-        poleMesh.cyl(
+        poleMesh.cylinder(
           0,
           2.12,
           0,
@@ -190,7 +190,7 @@ export const lampScene = {
         bone: flame,
       },
       (flameMesh) =>
-        flameMesh.cyl(
+        flameMesh.cylinder(
           0,
           2.2,
           0,
@@ -226,7 +226,7 @@ export const lampScene = {
       pants: '#1f5fb5',
       vest: '#f0d020',
       stripe: '#e8e8e0',
-      h: 1.76,
+      height: 1.76,
       hat: 'none',
     });
     stage.mesh(
@@ -235,7 +235,7 @@ export const lampScene = {
         hold: 'head',
       },
       (helmetMesh) => {
-        helmetMesh.cyl(
+        helmetMesh.cylinder(
           0,
           0.01,
           -0.004,
@@ -265,7 +265,7 @@ export const lampScene = {
         boxMesh.box(0.3, 0.75, 0.23, 0.06, 0.12, 0.04, linearColor('#c8281e'));
       },
     );
-    const warningTexture = stage.tex(100, 100, (painter) => {
+    const warningTexture = stage.paintTexture(100, 100, (painter) => {
       painter.fillStyle = '#f6c915';
       painter.beginPath();
       painter.moveTo(50, 4);
@@ -297,7 +297,7 @@ export const lampScene = {
       {
         x: 1.6,
         z: 1.3,
-        s: 1.1,
+        scale: 1.1,
       },
       '#33363c',
     );
@@ -361,7 +361,7 @@ export const lampScene = {
         {
           const basePose = {
             ...namedPoses.relax,
-            tor: [lerp(-4, 18, despair), 0, 0],
+            torso: [lerp(-4, 18, despair), 0, 0],
             head: [lerp(-26 * raise, 30, despair), 0, 0],
           };
           lamplighter.pose(
@@ -369,12 +369,16 @@ export const lampScene = {
               ? poseWithHands(
                   {
                     ...makeWalkPose(elapsed * 1.1, 0.8),
-                    tor: [isLeaving ? 18 : 4, 0, 0],
+                    torso: [isLeaving ? 18 : 4, 0, 0],
                     head: [isLeaving ? 22 : 0, 0, 0],
                   },
-                  poleAim.R(0.12),
+                  poleAim.gripRight(0.12),
                 )
-              : blendPoses(poseWithHands(basePose, poleAim.R(0.12)), poseWithHands(basePose, poleAim.R(0.12), poleAim.L(-0.22)), raise),
+              : blendPoses(
+                  poseWithHands(basePose, poleAim.gripRight(0.12)),
+                  poseWithHands(basePose, poleAim.gripRight(0.12), poleAim.gripLeft(-0.22)),
+                  raise,
+                ),
           );
         }
         poleAim.set(pole, lamplighter);
@@ -391,14 +395,14 @@ export const lampScene = {
             : kick > 0.02
               ? {
                   ...namedPoses.relax,
-                  lR: [70 * kick, 4],
-                  kR: 20 * kick,
-                  tor: [-14 * kick, 0, 0],
-                  aL: [20, 40, 0],
-                  aR: [20, 40, 0],
+                  rightLeg: [70 * kick, 4],
+                  rightKnee: 20 * kick,
+                  torso: [-14 * kick, 0, 0],
+                  leftArm: [20, 40, 0],
+                  rightArm: [20, 40, 0],
                 }
               : elapsed > 15.7 && elapsed < 17.6
-                ? poseWithHands('relax', handPoses.SHOW, mirrorHandPose(handPoses.HIP))
+                ? poseWithHands('relax', handPoses.showHand, mirrorHandPose(handPoses.handOnHip))
                 : {
                     ...namedPoses.crossed,
                     head: [0, -10 + 16 * Math.sin(elapsed * 0.6), 0],

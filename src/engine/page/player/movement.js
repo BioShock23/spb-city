@@ -62,7 +62,7 @@ export function movePlayer(dt) {
       dt,
       clamp(
         (placementState.pressedKeys.KeyW || placementState.pressedKeys.ArrowUp || placementState.pressedKeys.Gas ? 1 : 0) -
-          (placementState.pressedKeys.KeyS || placementState.pressedKeys.ArrowDown || placementState.pressedKeys.Brk ? 1 : 0),
+          (placementState.pressedKeys.KeyS || placementState.pressedKeys.ArrowDown || placementState.pressedKeys.Brake ? 1 : 0),
         -1,
         1,
       ),

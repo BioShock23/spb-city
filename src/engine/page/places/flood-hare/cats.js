@@ -16,12 +16,12 @@ import { blendPoses, namedPoses } from '../../people/pose-library.js';
 
 export const catsScene = {
   id: 'cats',
-  t: 'Коты Малой Садовой',
+  title: 'Коты Малой Садовой',
   words: ['кот елисей', 'кошка василиса', 'елисей', 'василиса', 'малая садовая', 'монетка'],
   x: 1220,
   y: -499.3,
   yaw: 283.8,
-  cam: [0.8, 6.8, 0, -3, 12],
+  cameraView: [0.8, 6.8, 0, -3, 12],
   clear: 8,
   note: 'Елисей и Василиса, живут на карнизах с 2000 года. Монетка не упала, значит, желание приняли в работу.',
   build(stage) {
@@ -47,7 +47,7 @@ export const catsScene = {
         x: 0,
         y: 3.9,
         z: -2.55 + 0.05,
-        s: 2.1,
+        scale: 2.1,
       },
       boostColor('#e08a2c', 2.3),
       {
@@ -62,7 +62,7 @@ export const catsScene = {
       },
       (painter) => {
         for (let i = 0; i < 30; i++) {
-          painter.cyl(
+          painter.cylinder(
             -1.5 + (((i * 47) % 100) / 100) * 3,
             0.003 + 0.014 * (i % 3),
             0.05 + (((i * 31) % 100) / 100) * 0.28,
@@ -95,7 +95,7 @@ export const catsScene = {
         y: 3.9,
         z: vasilisaZ - 2.7,
         a: 180,
-        s: 1.6,
+        scale: 1.6,
       },
       boostColor('#a4abb8', 1.7),
       {
@@ -113,7 +113,7 @@ export const catsScene = {
         x: spotX,
         z: spotZ,
         a: 180 + spotX * 8,
-        f: isWoman,
+        isFemale: isWoman,
         top: boostColor(shirtColor, 1.9),
         skin: boostColor('#d8a888', 1.5),
         pants: '#3a4258',
@@ -122,7 +122,7 @@ export const catsScene = {
         hatc: '#22252e',
         long: i == 0,
         hair: ['#5a3018', '#2a1a10', '#8a5a2a', '#d8b060'][i],
-        h: isWoman ? 1.64 : 1.76,
+        height: isWoman ? 1.64 : 1.76,
       }),
     );
     const janitor = stage.man({
@@ -136,8 +136,8 @@ export const catsScene = {
       hat: 'cap',
       hatc: '#2b3038',
       beard: 1,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const broomBone = stage.bone();
     stage.mesh(
@@ -153,7 +153,7 @@ export const catsScene = {
       },
       (painter) => {
         for (let i = 0; i < 14; i++) {
-          painter.cyl(
+          painter.cylinder(
             Math.cos(i * 2.4) * 0.05 * (i % 6),
             0.01 + 0.012 * (i % 4),
             Math.sin(i * 2.4) * 0.05 * (i % 6),
@@ -177,7 +177,7 @@ export const catsScene = {
           bone: coinBone,
         },
         (painter) =>
-          painter.cyl(
+          painter.cylinder(
             0,
             0,
             0,
@@ -211,22 +211,22 @@ export const catsScene = {
             blendPoses(
               {
                 ...namedPoses.up,
-                aL: [8, 8, 0],
-                aR: [8, 8, 0],
+                leftArm: [8, 8, 0],
+                rightArm: [8, 8, 0],
               },
               {
                 ...namedPoses.up,
-                aR: [-50, 16, 0],
-                eR: 80,
-                tor: [4, 18, 0],
+                rightArm: [-50, 16, 0],
+                rightElbow: 80,
+                torso: [4, 18, 0],
               },
               windUp,
             ),
             {
               ...namedPoses.up,
-              aR: [150, 8, 0],
-              eR: 6,
-              tor: [-6, -14, 0],
+              rightArm: [150, 8, 0],
+              rightElbow: 6,
+              torso: [-6, -14, 0],
             },
             followThrough,
           );
@@ -240,7 +240,7 @@ export const catsScene = {
           );
           thrower.pose(pose);
           if (celebration > 0.5 && i % 2) {
-            thrower.p.dy = 0;
+            thrower.currentPose.dy = 0;
           }
           const jumpHeight = celebration > 0.5 ? Math.abs(Math.sin(sceneTime * 6 + i)) * 0.16 : 0;
           thrower.y = jumpHeight + stage.ground(thrower.x, thrower.z);
@@ -260,11 +260,11 @@ export const catsScene = {
           }
           if (flightLeg == 0) {
             tossInArc(coin, [throwerX, 1.95, -0.3], [throwerX * 0.4, 3.9 + 0.35, -2.55 + 0.42], flightTime / 0.75, 0.35, {
-              rx: flightTime * 1100,
+              pitch: flightTime * 1100,
             });
           } else {
             tossInArc(coin, [throwerX * 0.4, 3.9 + 0.35, -2.55 + 0.42], [throwerX * 0.7, 0.05, -1.2], (flightTime - 0.75) / 0.7, 0.18, {
-              rx: flightTime * 900,
+              pitch: flightTime * 900,
             });
           }
         });
@@ -273,8 +273,8 @@ export const catsScene = {
             x: -0.75,
             y: 3.9 + 0.06 + Math.abs(Math.sin((sceneTime - 8.7) * 9)) * Math.max(0, 0.35 - (sceneTime - 8.7) * 0.35),
             z: -2.55 + 0.3,
-            rx: sceneTime < 9.7 ? sceneTime * 600 : 0,
-            s: 1.8,
+            pitch: sceneTime < 9.7 ? sceneTime * 600 : 0,
+            scale: 1.8,
           });
         }
         const catHeadLift = celebration * 46;
@@ -299,7 +299,7 @@ export const catsScene = {
             poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [12, -8 * sweepSwing, 0],
+                torso: [12, -8 * sweepSwing, 0],
                 head: [20, 0, 0],
               },
               ...slantedShaftHands(sweepSwing),

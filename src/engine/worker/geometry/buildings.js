@@ -11,7 +11,7 @@ const ROOF_PROBE_CELL = 40;
 
 /** функция высоты соседних домов в точке возле дома */
 export function makeNeighbourHeightProbe(buildingIndex) {
-  const buildings = workerCityState.workerCity.B;
+  const buildings = workerCityState.workerCity.buildings;
   const forEachCell = (box, visit) => {
     for (let gx = Math.floor(box[0] / ROOF_PROBE_CELL); gx <= Math.floor(box[2] / ROOF_PROBE_CELL); gx++) {
       for (let gy = Math.floor(box[1] / ROOF_PROBE_CELL); gy <= Math.floor(box[3] / ROOF_PROBE_CELL); gy++) {
@@ -24,20 +24,20 @@ export function makeNeighbourHeightProbe(buildingIndex) {
     let minY = 1000000000;
     let maxX = -1000000000;
     let maxY = -1000000000;
-    const ringIndex = buildings.r0[index];
+    const ringIndex = buildings.firstRing[index];
     for (let i = buildings.ring[ringIndex]; i < buildings.ring[ringIndex + 1]; i++) {
-      minX = Math.min(minX, buildings.px[i]);
-      maxX = Math.max(maxX, buildings.px[i]);
-      minY = Math.min(minY, buildings.py[i]);
-      maxY = Math.max(maxY, buildings.py[i]);
+      minX = Math.min(minX, buildings.pointX[i]);
+      maxX = Math.max(maxX, buildings.pointX[i]);
+      minY = Math.min(minY, buildings.pointY[i]);
+      maxY = Math.max(maxY, buildings.pointY[i]);
     }
     return [minX - pad, minY - pad, maxX + pad, maxY + pad];
   };
   if (!buildingBoundsIndex) {
     const slots = new Map();
     const forEachEntry = (visit) => {
-      for (let i = 0; i < buildings.n; i++) {
-        if (buildings.mh[i] < 9 && buildings.h[i] >= 24 && !(buildings.fl[i] & 2)) {
+      for (let i = 0; i < buildings.count; i++) {
+        if (buildings.baseHeightQuarters[i] < 9 && buildings.heightQuarters[i] >= 24 && !(buildings.flags[i] & 2)) {
           forEachCell(paddedBounds(i, 0), (key) => visit(key, i));
         }
       }
@@ -81,7 +81,7 @@ export function makeNeighbourHeightProbe(buildingIndex) {
     }
     const box = paddedBounds(other, 0);
     if (box[0] < ownBox[2] && box[2] > ownBox[0] && box[1] < ownBox[3] && box[3] > ownBox[1]) {
-      blockers.push([box, buildingRings(other), buildings.h[other] / 4]);
+      blockers.push([box, buildingRings(other), buildings.heightQuarters[other] / 4]);
     }
   }
   return (x, y) => {
@@ -198,13 +198,13 @@ const SHOPPING_STREETS =
 let shoppingStreetCache = null;
 
 export const shopfrontKind = (buildingIndex, buildingStyle, frontKind) => {
-  if (frontKind != 4 || buildingStyle > 1 || workerCityState.workerCity.B.ns[buildingIndex]) {
+  if (frontKind != 4 || buildingStyle > 1 || workerCityState.workerCity.buildings.noShops[buildingIndex]) {
     return frontKind;
   }
   if (!shoppingStreetCache) {
     shoppingStreetCache = new Uint8Array(workerCityState.workerCity.names.length + 1);
   }
-  const streetNameId = workerCityState.workerCity.B.street[buildingIndex];
+  const streetNameId = workerCityState.workerCity.buildings.street[buildingIndex];
   return (shoppingStreetCache[streetNameId] ||
     (shoppingStreetCache[streetNameId] = SHOPPING_STREETS.test(workerCityState.workerCity.names[streetNameId - 1] || '') ? 2 : 1)) > 1 ||
     hash01(buildingSeed(buildingIndex), 71) < 0.33
@@ -218,15 +218,15 @@ export const CORNER_TURRET_MARGIN = 3.3;
 
 /** ищет парадный угол двух уличных стен для башенки */
 export function findTurretCorner(buildingIndex, ring, height, roadSegments, isCovered) {
-  const buildings = workerCityState.workerCity.B;
+  const buildings = workerCityState.workerCity.buildings;
   const pointCount = ring.length;
   if (
-    buildings.st[buildingIndex] > 1 ||
-    buildings.bc[buildingIndex] ||
+    buildings.style[buildingIndex] > 1 ||
+    buildings.wallColorIndex[buildingIndex] ||
     height < 13 ||
     height > 27 ||
-    buildings.fl[buildingIndex] & 1 ||
-    (buildings.st[buildingIndex] && hash01(buildingSeed(buildingIndex), 41) > 0.5)
+    buildings.flags[buildingIndex] & 1 ||
+    (buildings.style[buildingIndex] && hash01(buildingSeed(buildingIndex), 41) > 0.5)
   ) {
     return -1;
   }
@@ -286,15 +286,15 @@ export const cornerTurretCenter = (ring, edgeStart) => {
 };
 
 export const appendRoofCaps = (mesh, originX, originY) => {
-  const firstIndex = mesh.I.length;
+  const firstIndex = mesh.indices.length;
   for (const [rings, roofY, color, material] of buildingsState.roofCapture) {
     for (const polygon of clipToPolygons(
       1,
       rings.map((ring) => toClipperPath(ring, originX, originY)),
       [],
     )) {
-      triangulatePolygon(mesh, polygon, (x, y) => mesh.v(x, roofY, -y, material + 64, 0, 1, 0, ...color, x % 1000, y % 1000, 240));
+      triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, roofY, -y, material + 64, 0, 1, 0, ...color, x % 1000, y % 1000, 240));
     }
   }
-  return [firstIndex, mesh.I.length];
+  return [firstIndex, mesh.indices.length];
 };

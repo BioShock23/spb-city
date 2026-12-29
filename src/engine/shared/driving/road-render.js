@@ -12,7 +12,7 @@ export function createRoadRenderer(arrow, lines, strips) {
     const lanes = forward + backward;
     if (!Number.isInteger(forward) || !Number.isInteger(backward) ||
         forward < 0 || backward < 0 || lanes < 1 || lanes > 15 ||
-        (road.L && road.L !== lanes) || road.w / lanes < 1.9) return null;
+        (road.laneCount && road.laneCount !== lanes) || road.w / lanes < 1.9) return null;
     // The existing decal goes from -w/2 (right) to +w/2 (left).
     // Reserve green bit 4 for variable widths, bits 0..3 for the divider.
     // A one-way road has no divider even when it has an even lane count.
@@ -21,7 +21,7 @@ export function createRoadRenderer(arrow, lines, strips) {
   }
 
   function path(road) {
-    const p = road.p, distances = [0];
+    const p = road.points, distances = [0];
     for (let i = 2; i < p.length; i += 2)
       distances.push(distances.at(-1) + Math.hypot(p[i] - p[i-2], p[i+1] - p[i-1]));
     const length = distances.at(-1);
@@ -43,7 +43,7 @@ export function createRoadRenderer(arrow, lines, strips) {
   }
 
   function signs(road, track, emit, blocked, junction) {
-    const p = road.p, nodes = road.rules.nodes || [];
+    const p = road.points, nodes = road.rules.nodes || [];
     for (const node of nodes) {
       if (!node.oneWay && !node.noEntry && !node.restrictions?.length) continue;
       let index = -1, nearest = 1.5;
@@ -92,7 +92,7 @@ export function createRoadRenderer(arrow, lines, strips) {
   function markings(road, track, paint, junction, crossings) {
     const lanes = layout(road);
     if (!lanes) return;
-    const r = road.rules, p = road.p;
+    const r = road.rules, p = road.points;
     for (const d of [1, -1]) {
       const turns = d === 1 ? r.turnForward : r.turnBackward;
       const reserved = d === 1 ? r.psvForward : r.psvBackward;
@@ -147,7 +147,7 @@ export function createRoadRenderer(arrow, lines, strips) {
     const divider=batch?.add || ((q,road,kind)=>paint(q,road,kind));
     let byIndex;
     function peerRuns(i) {
-      byIndex ??= new Map(roads.map(road=>[road.i,road]));
+      byIndex ??= new Map(roads.map(road=>[road.index,road]));
       const peer=byIndex.get(i);
       const peerLines=peer?.rules?.lines;
       if (!peerLines || (peerLines.inset==null && !peerLines.partialPair) || !layout(peer)) return [];
@@ -173,7 +173,7 @@ export function createRoadRenderer(arrow, lines, strips) {
     if (!r) return 0;
     if (r.unmarked) return 2;
     if (!lines || !layout(road)) return 0;
-    return r.f || r.b || r.approach ? 2 : 1;
+    return r.frameWidth || r.b || r.approach ? 2 : 1;
   }
   return {layout, tile, dividerMode,prepareTracks:strips?.prepareTracks,prepareDeck:strips?.prepareDeck};
 }

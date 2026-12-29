@@ -35,11 +35,11 @@ export function createPierIndex(city) {
       );
     }
   };
-  for (const road of city.R) {
-    if (!road.wat || !road.br || city.names[road.nm - 1] == 'Дворцовый мост' || isTroitskyBridge(city, road)) {
+  for (const road of city.roads) {
+    if (!road.isOverWater || !road.isBridge || city.names[road.nameIndex - 1] == 'Дворцовый мост' || isTroitskyBridge(city, road)) {
       continue;
     }
-    const path = road.p;
+    const path = road.points;
     const pointCount = path.length / 2;
     const distances = [0];
     for (let i = 1; i < pointCount; i++) {
@@ -47,7 +47,7 @@ export function createPierIndex(city) {
     }
     const total = distances[pointCount - 1];
     const spans = total > 90 ? Math.max(1, Math.round(total / 48)) : 1;
-    const halfWidth = road.w / 2 + (road.c == 6 ? 0 : road.c == 5 ? 0.6 : 2.2);
+    const halfWidth = road.w / 2 + (road.roadClass == 6 ? 0 : road.roadClass == 5 ? 0.6 : 2.2);
     for (let k = 1, segment = 0; k < spans; k++) {
       const distance = (total * k) / spans;
       for (; segment < pointCount - 2 && distances[segment + 1] <= distance;) {
@@ -60,7 +60,7 @@ export function createPierIndex(city) {
       const x = path[segment * 2] + dirX * segmentLength * t;
       const y = path[segment * 2 + 1] + dirY * segmentLength * t;
       if (!isPierExcluded(road, x, y)) {
-        addPier(x, y, dirX, dirY, road.c ? 1.7 : 1.1, road.c ? halfWidth + 0.8 : Math.min(halfWidth * 0.6, 4.6));
+        addPier(x, y, dirX, dirY, road.roadClass ? 1.7 : 1.1, road.roadClass ? halfWidth + 0.8 : Math.min(halfWidth * 0.6, 4.6));
       }
     }
   }

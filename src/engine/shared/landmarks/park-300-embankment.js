@@ -1,4 +1,4 @@
-export const { hypot: hypot, round: round, max: max, PI: PI, atan2: atan2 } = Math;
+export const { hypot, round, max, PI, atan2 } = Math;
 
 const promenadeWestLine = [
   [-6679, 4822],
@@ -47,14 +47,14 @@ const helipadAreas = [
 
 export const embankmentPavedAreas = helipadAreas
   .map((corners) => ({
-    p: corners,
-    k: 1,
-    h: 0,
+    outline: corners,
+    layer: 1,
+    isHole: 0,
   }))
   .concat(
     [promenadeWestLine, promenadeEastLine].map((line, lineIndex) => ({
-      p: [...offsetPolyline(line, 5.2), ...[...chainLines[lineIndex]].reverse()].flat(),
-      k: 1,
-      h: 0,
+      outline: [...offsetPolyline(line, 5.2), ...[...chainLines[lineIndex]].reverse()].flat(),
+      layer: 1,
+      isHole: 0,
     })),
   );

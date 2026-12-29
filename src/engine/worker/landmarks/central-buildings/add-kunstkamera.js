@@ -10,15 +10,15 @@ export function addKunstkamera(mesh) {
   const facadeTeal = [88, 152, 152];
   const glassTeal = [140, 158, 154];
   const facadeStyle = {
-    H: 11.5,
-    D: 0.3,
-    c: facadeTeal,
+    wallHeight: 11.5,
+    depth: 0.3,
+    wallColor: facadeTeal,
     w: ivoryWhite,
-    bay: 2.9,
+    bayWidth: 2.9,
     uv: [2, 4],
-    f: 0.26,
-    soc: [1, [164, 154, 146]],
-    fl: [
+    windowFrameWidth: 0.26,
+    plinth: [1, [164, 154, 146]],
+    floorRows: [
       [1.7, 1.15, 2.4],
       [6.4, 1.15, 2.8],
     ],
@@ -33,9 +33,9 @@ export function addKunstkamera(mesh) {
       ...facadeStyle,
       ...overrides,
     });
-    const bayCount = Math.round((facade.L - 0.8) / 2.9);
+    const bayCount = Math.round((facade.totalLength - 0.8) / 2.9);
     for (let i = 0; i <= bayCount; i++) {
-      facade.go(0.4 + ((facade.L - 0.8) * i) / bayCount);
+      facade.go(0.4 + ((facade.totalLength - 0.8) * i) / bayCount);
       addWallSlab(mesh, 0, 1, 0.55, 9.4, 0.3, 0.5, ivoryWhite, 15, 1);
     }
   };
@@ -69,8 +69,8 @@ export function addKunstkamera(mesh) {
       ]) {
         addWindow(mesh, (i - 2) * 2.9, y, 1.2, windowHeight, 3.5, {
           r: archRadius,
-          k: facadeTeal,
-          f: 0.28,
+          frameColor: facadeTeal,
+          frameWidth: 0.28,
           uv: [2, 4],
         });
       }
@@ -92,8 +92,8 @@ export function addKunstkamera(mesh) {
     }
     for (const x of [-4.6, 0, 4.6]) {
       addWindow(mesh, x, 13, 1.5, 2.5, 7, {
-        k: ivoryWhite,
-        f: 0.25,
+        frameColor: ivoryWhite,
+        frameWidth: 0.25,
         uv: [2, 3],
       });
     }
@@ -121,8 +121,8 @@ export function addKunstkamera(mesh) {
       const faceDistance = radius * Math.cos(Math.PI / 8);
       addWindow(mesh, 0, baseY + 1, radius * 0.32, tierHeight - 2.2, faceDistance, {
         r: radius * 0.16,
-        k: facadeTeal,
-        f: 0.32,
+        frameColor: facadeTeal,
+        frameWidth: 0.32,
         uv: [2, 5],
       });
       for (const side of [1, -1]) {
@@ -164,7 +164,7 @@ export function addKunstkamera(mesh) {
     3,
     [92, 78, 72],
     {
-      n: 16,
+      segments: 16,
     },
   );
   mesh.ball(0, 43.8, 0, 0.35, 0.35, 0.35, 11, spireGold, 8).bar(0, 42.7, 0, 0, 44.8, 0, 0.05, 11, spireGold);
@@ -177,7 +177,7 @@ export function addKunstkamera(mesh) {
       ring.push(i == 0 ? [cosA, 43.8 + sinA, 0, 0.07, 0.07] : i == 1 ? [0, 43.8 + sinA, cosA, 0.07, 0.07] : [cosA, 43.8, sinA, 0.07, 0.07]);
     }
     mesh.tube(ring, 11, spireGold, {
-      n: 5,
+      segments: 5,
       sub: 1,
     });
   }

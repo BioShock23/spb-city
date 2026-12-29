@@ -7,7 +7,7 @@ const STRIDE = 0.7;
 export const createFooting = (game) => {
   const known = new Map();
 
-  const standable = (x, y, height) => !game.inB(x, y) && !game.inSol(x, y) && game.ground(x, y, height + 1) !== null;
+  const standable = (x, y, height) => !game.isInsideBuilding(x, y) && !game.inSol(x, y) && game.ground(x, y, height + 1) !== null;
 
   const isOpen = (column, row, height) => {
     const key = `${column}/${row}/${height > 2 ? 1 : 0}`;

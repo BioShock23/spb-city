@@ -1,6 +1,6 @@
 /** разбирает накопленные удары: арбуз раскалывается, снежок рассыпается и оставляет пятно */
 export function createImpactResolver({ context, impacts, releaseUnit, spawnBody, playImpact, addMelonSplat, addSnowSplat }) {
-  const { SN: sound, fx: particles } = context;
+  const { citySound: sound, particles } = context;
   const splitMelon = (body, x, y, z, nx, ny, nz) => {
     releaseUnit(body.unit);
     for (const side of [1, -1]) {
@@ -14,8 +14,8 @@ export function createImpactResolver({ context, impacts, releaseUnit, spawnBody,
         body.vz * 0.45 + nz * 1.4 - side * 1.6 * nx,
       );
       half.yaw(Math.random() * 6, side * 1.3, 0.4);
-      half.wx = side * 6;
-      half.wz = -side * 5;
+      half.spinX = side * 6;
+      half.spinZ = -side * 5;
     }
     particles.emit(26, x, y + 0.05, z, nx * 2.4, 2.2, nz * 2.4, 2.6, 0.035, 0.8, 9.8, 0.75, 0.04, 0.03, 1);
     particles.emit(8, x, y + 0.05, z, nx * 2, 2, nz * 2, 2, 0.03, 0.8, 9.8, 0.1, 0.28, 0.05, 1);
@@ -26,11 +26,11 @@ export function createImpactResolver({ context, impacts, releaseUnit, spawnBody,
   };
   const burstSnow = (body, x, y, z, nx, ny, nz) => {
     const unit = body.unit;
-    const tile = unit.e;
-    const spotIndex = unit.i;
+    const tile = unit.tile;
+    const spotIndex = unit.spotIndex;
     releaseUnit(unit);
-    if (tile && tile.lu) {
-      tile.lu[spotIndex] = -2;
+    if (tile && tile.spotUnits) {
+      tile.spotUnits[spotIndex] = -2;
     }
     particles.emit(
       20,

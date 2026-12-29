@@ -24,9 +24,10 @@ export const createRunOver = (game, hurt) => {
 
   const slide = (dt) => {
     if (Math.hypot(...pushed) < SLOWEST) return;
-    const { x, y } = game.pl;
+    const { x, y } = game.player;
     const next = [x + pushed[0] * dt, y + pushed[1] * dt];
-    if (game.mode === 'walk' && !game.inB(...next) && game.ground(...next, 1) !== null) Object.assign(game.pl, { x: next[0], y: next[1] });
+    if (game.mode === 'walk' && !game.isInsideBuilding(...next) && game.ground(...next, 1) !== null)
+      Object.assign(game.player, { x: next[0], y: next[1] });
     else pushed = [0, 0];
     pushed = pushed.map((value) => value * Math.exp(-dt * BRAKING));
   };
@@ -34,7 +35,7 @@ export const createRunOver = (game, hurt) => {
   return {
     step(dt) {
       forget(dt);
-      if (game.mode === 'walk') for (const car of [...game.cars, ...game.still]) if (touches(car, game.pl)) meet(car);
+      if (game.mode === 'walk') for (const car of [...game.cars, ...game.still]) if (touches(car, game.player)) meet(car);
       slide(dt);
     },
   };

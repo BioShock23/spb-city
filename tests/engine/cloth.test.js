@@ -16,8 +16,8 @@ const hang = (mock, options) => {
   const bodies = [];
   const tables = [0, 1, 2].map((q) => ({
     on: true,
-    q: q * 4,
-    b: [{ x: 58 + q * 3, y: 0.37, z: 42, R: Float64Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1]) }],
+    variant: q * 4,
+    b: [{ x: 58 + q * 3, y: 0.37, z: 42, rotation: Float64Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1]) }],
   }));
   const cloth = createClothSim({
     ...street.context,
@@ -30,10 +30,14 @@ const hang = (mock, options) => {
     street.frames(count, () => cloth.step(1 / 60, street.context.time()), before);
     samples.push({
       triangles: cloth.tris,
-      mesh: cloth.me ? drawn(cloth.me) : null,
-      corners: cloth.G.map(({ e, m, s }) => [Boolean(e), m, s.map(({ on, X }) => [on, ...X.slice(-3)])]),
-      sheets: digest(...cloth.G.flatMap(({ s }) => s.map(({ X }) => X))),
-      umbrellas: cloth.U.map(({ on, f, vf, tx, tz }) => [on, f, vf, tx, tz]),
+      mesh: cloth.mesh ? drawn(cloth.mesh) : null,
+      corners: cloth.installations.map(({ tile: e, mount: m, sheets: s }) => [
+        Boolean(e),
+        m,
+        s.map(({ on, positions: X }) => [on, ...X.slice(-3)]),
+      ]),
+      sheets: digest(...cloth.installations.flatMap(({ sheets: s }) => s.map(({ positions: X }) => X))),
+      umbrellas: cloth.umbrellas.map(({ on, openness: f, opennessSpeed: vf, tiltX: tx, tiltZ: tz }) => [on, f, vf, tx, tz]),
       flaps: flaps.length,
     });
   };
@@ -43,7 +47,7 @@ const hang = (mock, options) => {
 test('Step_WindBlowsAndPlayerWalksThrough_MatchesGolden', ({ mock }) => {
   // Arrange
   const { street, cloth, bodies, samples, run } = hang(mock);
-  bodies.push({ on: true, up: true, x: 60, y: 1, z: 38, vx: 1.5, vz: 1, T: { m: 0.4, R: 0.11 } });
+  bodies.push({ on: true, up: true, x: 60, y: 1, z: 38, vx: 1.5, vz: 1, bodyType: { mass: 0.4, boundingRadius: 0.11 } });
 
   // Act
   for (let part = 0; part < 8; part++)
@@ -54,7 +58,7 @@ test('Step_WindBlowsAndPlayerWalksThrough_MatchesGolden', ({ mock }) => {
     });
 
   // Assert
-  assert.equal(cloth.G.filter(({ e }) => e).length, 2);
+  assert.equal(cloth.installations.filter(({ tile: e }) => e).length, 2);
   matchesGolden('engine/cloth-walk', samples);
 });
 
@@ -64,7 +68,7 @@ test('Step_StormWithRain_MatchesGolden', ({ mock }) => {
 
   // Act
   for (let part = 0; part < 6; part++) run(60);
-  tables[1].b[0].R = Float64Array.from([1, 0, 0, 0, 0, -1, 0, 1, 0]);
+  tables[1].b[0].rotation = Float64Array.from([1, 0, 0, 0, 0, -1, 0, 1, 0]);
   tables[2].on = false;
   street.wind = [1, 0, 0.1];
   for (let part = 0; part < 6; part++) run(60);

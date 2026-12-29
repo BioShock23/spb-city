@@ -5,16 +5,16 @@ import { collectNearbySegments } from './crossing-roads.js';
 export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCeiling, originY, outerHalf, road, tile }) {
   const segmentStart = startNode;
   const segmentEnd = endNode;
-  const segmentLength = endNode.s - startNode.s || 1;
+  const segmentLength = endNode.distanceAlong - startNode.distanceAlong || 1;
   const dirX = (endNode.x - startNode.x) / segmentLength;
   const dirY = (endNode.y - startNode.y) / segmentLength;
   const slope = (endNode.z - startNode.z) / segmentLength;
   const slopeLength = vectorLength(1, slope);
   const upNormal = [(-dirX * slope) / slopeLength, 1 / slopeLength, (dirY * slope) / slopeLength];
   const vertexAt = (node, offset, y, material, normal, color, u, v) => {
-    const x = node.x + node.nx * offset;
-    const worldY = node.y + node.ny * offset;
-    return mesh.v(
+    const x = node.x + node.normalX * offset;
+    const worldY = node.y + node.normalY * offset;
+    return mesh.addVertex(
       x - originX,
       bridgeCeiling ? y + bridgeCeiling(x, worldY, node.z) - node.z : y,
       -(worldY - originY),
@@ -29,9 +29,9 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
     x: startNode.x + (endNode.x - startNode.x) * t,
     y: startNode.y + (endNode.y - startNode.y) * t,
     z: startNode.z + (endNode.z - startNode.z) * t,
-    s: startNode.s + (endNode.s - startNode.s) * t,
-    nx: startNode.nx + (endNode.nx - startNode.nx) * t,
-    ny: startNode.ny + (endNode.ny - startNode.ny) * t,
+    distanceAlong: startNode.distanceAlong + (endNode.distanceAlong - startNode.distanceAlong) * t,
+    normalX: startNode.normalX + (endNode.normalX - startNode.normalX) * t,
+    normalY: startNode.normalY + (endNode.normalY - startNode.normalY) * t,
   });
   const addStrip = (start, end, fromOffset, toOffset, lift, material, color) => {
     if (
@@ -40,7 +40,7 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
       [0, 0.25, 0.5, 0.75, 1].some((f) =>
         [start, end].some((node) => {
           const offset = fromOffset + (toOffset - fromOffset) * f;
-          return node.z - bridgeCeiling(node.x + node.nx * offset, node.y + node.ny * offset, node.z) > 0.01;
+          return node.z - bridgeCeiling(node.x + node.normalX * offset, node.y + node.normalY * offset, node.z) > 0.01;
         }),
       )
     ) {
@@ -62,14 +62,14 @@ export function createRoadSegment({ startNode, endNode, mesh, originX, bridgeCei
   };
   const addStripQuad = (start, end, fromOffset, toOffset, lift, material, color) =>
     mesh.quad(
-      vertexAt(start, fromOffset, start.z + lift, material, upNormal, color, start.s, fromOffset),
-      vertexAt(end, fromOffset, end.z + lift, material, upNormal, color, end.s, fromOffset),
-      vertexAt(end, toOffset, end.z + lift, material, upNormal, color, end.s, toOffset),
-      vertexAt(start, toOffset, start.z + lift, material, upNormal, color, start.s, toOffset),
+      vertexAt(start, fromOffset, start.z + lift, material, upNormal, color, start.distanceAlong, fromOffset),
+      vertexAt(end, fromOffset, end.z + lift, material, upNormal, color, end.distanceAlong, fromOffset),
+      vertexAt(end, toOffset, end.z + lift, material, upNormal, color, end.distanceAlong, toOffset),
+      vertexAt(start, toOffset, start.z + lift, material, upNormal, color, start.distanceAlong, toOffset),
     );
   const reach = outerHalf + 24;
   const nearby =
-    road.br || !road.in
+    road.isBridge || !road.in
       ? collectNearbySegments(
           tile,
           road,

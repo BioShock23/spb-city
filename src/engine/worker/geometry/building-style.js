@@ -5,10 +5,10 @@ import { buildingSeed } from './buildings/kit.js';
 import { districtRandom } from './buildings/add-building-roof.js';
 
 export const pickBuildingStyle = (building) => {
-  const buildings = workerCityState.workerCity.B;
-  const firstPoint = buildings.ring[buildings.r0[building]];
-  const x = buildings.px[firstPoint];
-  const y = buildings.py[firstPoint];
+  const buildings = workerCityState.workerCity.buildings;
+  const firstPoint = buildings.ring[buildings.firstRing[building]];
+  const x = buildings.pointX[firstPoint];
+  const y = buildings.pointY[firstPoint];
   const blockRoll = districtRandom(building, 3);
   const ownRoll = hash01(buildingSeed(building), 12);
   const roll = ownRoll < 0.2 ? ownRoll * 5 : blockRoll;

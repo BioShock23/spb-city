@@ -32,11 +32,11 @@ export const chooseInlineGrade = (dt) => {
     setLeanMode(!leanMode.on);
   }
   farShaderDistances.g =
-    farShaderDistances.v > 100000000
+    farShaderDistances.buildings > 100000000
       ? 1000000000
-      : currentSky.wet < 0.01 && !(currentSky.aut > 0.01 && farShaderDistances.v > 0)
+      : currentSky.wet < 0.01 && !(currentSky.autumn > 0.01 && farShaderDistances.buildings > 0)
         ? -1
-        : farShaderDistances.v < 0
+        : farShaderDistances.buildings < 0
           ? 60
           : 1000000000;
 };
@@ -46,10 +46,10 @@ export const stepGpuProfiler = () => {
   if (gpuProfiler && (postProcessingState.usesInlineGrade || !isMobile)) {
     gpuProfiler.step(
       enterCityState.isWorldReady && placementState.playerMode != 'intro' && !isVeilUp && !placementState.pendingJump,
-      player.y3,
+      player.eyeHeight,
       postProcessingState.usesInlineGrade ? renderWidth : postPipeline.w,
       postProcessingState.usesInlineGrade ? renderHeight : postPipeline.h,
-      postProcessingState.usesInlineGrade ? 4 : postPipeline.RT.samples,
+      postProcessingState.usesInlineGrade ? 4 : postPipeline.sceneTarget.samples,
     );
   }
 };
@@ -61,26 +61,29 @@ export const updateVisibleWorld = () => {
   tileStreamingState.treeField.update(
     isLightDesktop() ? 0 : gs.trees,
     visibilityStateVisibility.sceneVersion,
-    placementState.playerMode != 'sub' && placementState.playerMode != 'intro' && player.y3 < 12,
+    placementState.playerMode != 'sub' && placementState.playerMode != 'intro' && player.eyeHeight < 12,
   );
   if (frameStats) {
-    frameStats.m('p', performance.now() - visibilityStart);
+    frameStats.addTime('p', performance.now() - visibilityStart);
   }
   redrawLampMap();
   updateNearestLamps();
-  streetLightsState.nightLights.step(player.x, player.y, player.y3, currentSky.night);
+  streetLightsState.nightLights.step(player.x, player.y, player.eyeHeight, currentSky.night);
   streetLightsState.newYearLights.step(
     player.x,
     player.y,
-    player.y3,
+    player.eyeHeight,
     currentSky.win,
     currentSky.night,
     tiles,
     visibilityStateVisibility.sceneVersion,
   );
   hudState.localDetailsHud.step(qualityLevel, placementState.playerMode != 'intro' && placementState.playerMode != 'sub');
-  if (streetLightsState.newYearLights.N && streetLightsState.newYearLights.N.lit !== streetLightsState.newYearLampPoints) {
-    streetLightsState.newYearLampPoints = streetLightsState.newYearLights.N.lit;
+  if (
+    streetLightsState.newYearLights.lightStats &&
+    streetLightsState.newYearLights.lightStats.lit !== streetLightsState.newYearLampPoints
+  ) {
+    streetLightsState.newYearLampPoints = streetLightsState.newYearLights.lightStats.lit;
     streetLightsState.isLampMapDirty = true;
   }
   if (renderFrameState.framesSinceReset % 20 == 1) {

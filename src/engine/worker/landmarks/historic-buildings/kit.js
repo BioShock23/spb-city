@@ -55,7 +55,7 @@ export const addChurchWindow = (mesh, x, y, z, width, height, isSideways, frameC
       18,
       windowGlass,
       {
-        n: 3,
+        segments: 3,
       },
     );
   }
@@ -75,7 +75,7 @@ export const addWindowedDrum = (mesh, x, y, z, radius, height, color, windowCoun
     15,
     color,
     {
-      n: windowCount == 8 ? 16 : 28,
+      segments: windowCount == 8 ? 16 : 28,
     },
   );
   for (let i = 0; i < windowCount; i++) {
@@ -91,8 +91,8 @@ export const addWindowedDrum = (mesh, x, y, z, radius, height, color, windowCoun
       18,
       windowGlass,
       {
-        n: 1,
-        a0: angle - (0.17 * 8) / windowCount,
+        segments: 1,
+        startAngle: angle - (0.17 * 8) / windowCount,
         arc: (0.34 * 8) / windowCount,
       },
     );

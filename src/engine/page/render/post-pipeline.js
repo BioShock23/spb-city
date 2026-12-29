@@ -13,7 +13,13 @@ import { createBloomPass } from './post-pipeline/bloom.js';
 import { createFinalPass } from './post-pipeline/final-image.js';
 
 /** цепочка постобработки: AO, лучи, отражения, TAA, свечение, сборка */
-export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSamples, HF: hdrType, NP: compileSynchronously }) {
+export function createPostPipeline({
+  renderer,
+  sharedUniforms,
+  maxSamples,
+  colorBufferType: hdrType,
+  mustCompileInSequence: compileSynchronously,
+}) {
   const uniforms = createPostUniforms(sharedUniforms);
   const materials = createScreenMaterials({ renderer, uniforms, compileSynchronously });
   const programs = createPrograms({ getMaterial: materials.getMaterial, sharedUniforms });
@@ -55,15 +61,15 @@ export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSample
   const drawBloom = createBloomPass(shared);
   const drawFinalImage = createFinalPass(shared);
   const pipeline = {
-    acc: 0,
-    sc: materials.quadScene,
-    me: materials.quadMesh,
-    fc: materials.quadCamera,
+    accumulation: 0,
+    scene: materials.quadScene,
+    mesh: materials.quadMesh,
+    camera: materials.quadCamera,
     pass: materials.drawPass,
-    get RT() {
+    get sceneTarget() {
       return targets.scene;
     },
-    get RR() {
+    get reflectionTarget() {
       return targets.reflection;
     },
     get w() {
@@ -72,17 +78,17 @@ export function createPostPipeline({ renderer, G: sharedUniforms, MSA: maxSample
     get h() {
       return frame.renderHeight;
     },
-    get taa() {
+    get useTaa() {
       return frame.useTaa;
     },
     cut() {
       frame.historyResetFrames = 1;
     },
     size: resize,
-    mv: motion.trackVehicle,
+    trackVehicle: motion.trackVehicle,
     go: motion.trackWalker,
     own: motion.trackOwn,
-    jit: view.jitterCamera,
+    jitterCamera: view.jitterCamera,
     unjit: view.restoreCamera,
     jitR: view.jitterMirror,
     unjR: view.restoreMirror,

@@ -12,7 +12,7 @@ export function createMotionTracker(player) {
   let speed = 0;
   let climbSpeed = 0;
   return {
-    get v() {
+    get speed() {
       return speed;
     },
     get fast() {
@@ -24,8 +24,8 @@ export function createMotionTracker(player) {
       if (elapsed < 0.25) {
         return;
       }
-      climbSpeed = elapsed > 2 ? 0 : climbSpeed * 0.5 + ((player.y3 - lastAltitude) / elapsed) * 0.5;
-      lastAltitude = player.y3;
+      climbSpeed = elapsed > 2 ? 0 : climbSpeed * 0.5 + ((player.eyeHeight - lastAltitude) / elapsed) * 0.5;
+      lastAltitude = player.eyeHeight;
       const dx = player.x - lastX;
       const dy = player.y - lastY;
       const moved = Math.sqrt(dx * dx + dy * dy);

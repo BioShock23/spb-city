@@ -4,7 +4,7 @@ import { isPierExcluded } from '../../shared/city/bridge-piers.js';
 import { hasEmbankmentStairs, railwayBridgeSpan } from '../../shared/city/water-obstacles.js';
 
 /** проверка, занята ли вода спуском или опорой моста */
-export function createWaterObstacleTest({ C: city, roads: roadsOfTile, skip: skippedBridgeNames, wet: isWater }) {
+export function createWaterObstacleTest({ city, roads: roadsOfTile, skip: skippedBridgeNames, wet: isWater }) {
   const obstaclesByTile = new Map();
   const nearbyByTile = new Map();
   let railwayBridge;
@@ -17,11 +17,11 @@ export function createWaterObstacleTest({ C: city, roads: roadsOfTile, skip: ski
     }
     obstaclesByTile.set(tileIndex, (obstacles = []));
     const roads = roadsOfTile(tileIndex) || [];
-    for (const waterArea of city.W.get(tileIndex) || []) {
-      const outline = waterArea.p;
+    for (const waterArea of city.waterByTile.get(tileIndex) || []) {
+      const outline = waterArea.outline;
       const cornerCount = outline.length / 2;
       for (let edgeIndex = 0; edgeIndex < cornerCount; edgeIndex++) {
-        if (waterArea.e[edgeIndex] != 2 || !hasEmbankmentStairs(outline, edgeIndex, roads)) {
+        if (waterArea.bankKinds[edgeIndex] != 2 || !hasEmbankmentStairs(outline, edgeIndex, roads)) {
           continue;
         }
         const nextIndex = (edgeIndex + 1) % cornerCount;
@@ -45,14 +45,14 @@ export function createWaterObstacleTest({ C: city, roads: roadsOfTile, skip: ski
     }
     for (const road of roads) {
       if (
-        !road.br ||
-        !road.wat ||
-        (road.nm && skippedBridgeNames.has(city.names[road.nm - 1])) ||
-        city.names[road.nm - 1] == 'Троицкий мост'
+        !road.isBridge ||
+        !road.isOverWater ||
+        (road.nameIndex && skippedBridgeNames.has(city.names[road.nameIndex - 1])) ||
+        city.names[road.nameIndex - 1] == 'Троицкий мост'
       ) {
         continue;
       }
-      const points = road.p;
+      const points = road.points;
       let roadLength = 0;
       const cumulative = [0];
       for (let i = 2; i < points.length; i += 2) {
@@ -62,7 +62,7 @@ export function createWaterObstacleTest({ C: city, roads: roadsOfTile, skip: ski
         continue;
       }
       const spanCount = Math.max(1, Math.round(roadLength / 48));
-      const halfDeck = road.w / 2 + (road.c == 6 ? 0 : road.c == 5 ? 0.6 : 2.2);
+      const halfDeck = road.w / 2 + (road.roadClass == 6 ? 0 : road.roadClass == 5 ? 0.6 : 2.2);
       for (let pierIndex = 1; pierIndex < spanCount; pierIndex++) {
         const pierOffset = (roadLength * pierIndex) / spanCount;
         let segmentIndex = 0;
@@ -86,8 +86,8 @@ export function createWaterObstacleTest({ C: city, roads: roadsOfTile, skip: ski
             pierY,
             directionX,
             directionY,
-            road.c == 0 ? 1.1 : 1.7,
-            road.c == 0 ? Math.min(halfDeck * 0.6, 4.6) : halfDeck + 0.8,
+            road.roadClass == 0 ? 1.1 : 1.7,
+            road.roadClass == 0 ? Math.min(halfDeck * 0.6, 4.6) : halfDeck + 0.8,
             1,
           );
         }
@@ -95,10 +95,10 @@ export function createWaterObstacleTest({ C: city, roads: roadsOfTile, skip: ski
     }
     railwayBridge ??= railwayBridgeSpan(isWater);
     for (const pierOffset of railwayBridge.piers) {
-      const pierX = railwayBridge.x0 + railwayBridge.tx * pierOffset;
-      const pierY = railwayBridge.y0 + railwayBridge.ty * pierOffset;
+      const pierX = railwayBridge.startX + railwayBridge.dirX * pierOffset;
+      const pierY = railwayBridge.startY + railwayBridge.dirY * pierOffset;
       if (Math.floor((pierX - CITY_MIN_X) / TILE_SIZE) + Math.floor((pierY - CITY_MIN_Y) / TILE_SIZE) * TILE_COLUMNS == tileIndex) {
-        addObstacle(obstacles, pierX, pierY, railwayBridge.tx, railwayBridge.ty, 3.4, railwayBridge.W + 2, 1);
+        addObstacle(obstacles, pierX, pierY, railwayBridge.dirX, railwayBridge.dirY, 3.4, railwayBridge.halfWidth + 2, 1);
       }
     }
     return obstacles;

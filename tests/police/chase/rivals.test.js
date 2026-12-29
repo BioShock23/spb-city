@@ -87,7 +87,7 @@ test('Chase_DriverLosesStars_CarReturnsToSuspect', async () => {
 test('Chase_TwoCarsAndTwoDrivers_CarsSplit', async () => {
   // Arrange
   const { stand, ride, targets } = await meet({ cars: 2 });
-  Object.assign(stand.car, { y: 60, v: 10 });
+  Object.assign(stand.car, { y: 60, speed: 10 });
 
   // Act
   ride(3);

@@ -21,7 +21,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 export const bridgeScene = {
   id: 'bridge',
   lit: 0.3,
-  t: 'Не успели до развода',
+  title: 'Не успели до развода',
   words: 'дворцовый мост развод белые ночи опоздал',
   x: -291.7,
   y: 173,
@@ -49,7 +49,7 @@ export const bridgeScene = {
           a: 185,
           top: '#ffffff',
           pants: '#7fa3d8',
-          f: 1,
+          isFemale: 1,
           long: 1,
           hair: '#7a4a22',
         },
@@ -85,7 +85,7 @@ export const bridgeScene = {
           z: 0.5,
           a: 205,
           top: '#f08a5a',
-          f: 1,
+          isFemale: 1,
           skirt: 1,
           skirtc: '#f08a5a',
           hair: '#f0d68a',
@@ -119,7 +119,7 @@ export const bridgeScene = {
       }
       painter.box(0, 0.7, -0.08, 0.26, 0.03, 0.03, glossColor(INK_BLACK));
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 0.2,
           0,
           0,
@@ -136,13 +136,13 @@ export const bridgeScene = {
       x: 0,
       z: 0,
       solid: false,
-      f: 1,
+      isFemale: 1,
       top: '#c98a9a',
       skirt: 1,
       skirtc: '#c98a9a',
     });
     const bouquet = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.12,
         0,
@@ -196,7 +196,7 @@ export const bridgeScene = {
           ['никуда не едем', 34, '#15161a'],
         ],
         {
-          br: '#15161a',
+          borderColor: '#15161a',
         },
       ),
     );
@@ -207,7 +207,7 @@ export const bridgeScene = {
       },
       (painter) => {
         const lampIron = glossColor('#22262a', 0.1);
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -220,7 +220,7 @@ export const bridgeScene = {
           lampIron,
           10,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           3.5,
           0,
@@ -233,7 +233,7 @@ export const bridgeScene = {
           [1, 0.78, 0.42, 0.95],
           8,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           4,
           0,
@@ -282,13 +282,13 @@ export const bridgeScene = {
                 x: farBankPoint[0],
                 z: farBankPoint[1],
                 y: 5 + 2.4 * Math.sin(sceneTime * 4),
-                s: Math.sin(sceneTime * 9) > -0.3 ? 1 : 0.01,
+                scale: Math.sin(sceneTime * 9) > -0.3 ? 1 : 0.01,
               },
         );
         friends[0].pose({
           ...namedPoses.wave,
-          aR: [152, 22 + 18 * Math.sin(sceneTime * 6), 0],
-          aL: [14, 10, 0],
+          rightArm: [152, 22 + 18 * Math.sin(sceneTime * 6), 0],
+          leftArm: [14, 10, 0],
         });
         friends[1].pose(
           poseWithHands(
@@ -296,14 +296,14 @@ export const bridgeScene = {
               ...namedPoses.relax,
               head: [-4, 0, 0],
             },
-            handPoses.CAM,
-            handPoses.CAML,
+            handPoses.cameraGripRight,
+            handPoses.cameraGripLeft,
           ),
         );
         friends[2].pose({
           ...namedPoses.relax,
           head: [-6, 10 * Math.sin(sceneTime * 0.6), 0],
-          aL: [4, 8, 0],
+          leftArm: [4, 8, 0],
         });
         friends[3].pose(namedPoses.crossed);
         const isRunning = walkRoute(
@@ -315,9 +315,9 @@ export const bridgeScene = {
           ],
           'relax',
           {
-            amp: 1.45,
-            st: 1.5,
-            hp: (runPose) =>
+            strideAmount: 1.45,
+            stepLength: 1.5,
+            adjustPose: (runPose) =>
               poseWithHands(
                 runPose,
                 null,
@@ -352,10 +352,10 @@ export const bridgeScene = {
                 ...namedPoses.sit,
                 dy: -0.2,
                 head: [24, 0, 0],
-                tor: [24, 0, 0],
+                torso: [24, 0, 0],
               },
-              handPoses.CHEEK,
-              mirrorHandPose(handPoses.CHEEK),
+              handPoses.handOnCheek,
+              mirrorHandPose(handPoses.handOnCheek),
             ),
             sitDown,
           );

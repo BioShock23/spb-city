@@ -13,16 +13,16 @@ export function addAdmiralty(mesh) {
   const spireGilt = [196, 150, 58];
   const wingHeight = 13.6;
   const wingStyle = {
-    H: wingHeight,
-    D: 0.4,
-    c: admiraltyYellow,
+    wallHeight: wingHeight,
+    depth: 0.4,
+    wallColor: admiraltyYellow,
     back: 8,
     roof: [126, 132, 132],
-    bay: 4.2,
-    m0: 1,
-    m1: 1,
-    soc: [1.2, [150, 142, 134]],
-    fl: [
+    bayWidth: 4.2,
+    startMargin: 1,
+    endMargin: 1,
+    plinth: [1.2, [150, 142, 134]],
+    floorRows: [
       [2.2, 1.6, 3, 0.5, 'k'],
       [7.6, 1.7, 3.5, 0, 'b'],
     ],
@@ -44,8 +44,8 @@ export function addAdmiralty(mesh) {
     addPortico(mesh, 0, segmentLength - 1.2, columnCount, 1.2, 10.7, 0.62, {
       z: 0.4,
       out: 1.5,
-      c: admiraltyYellow,
-      e: 1.9,
+      tympanumColor: admiraltyYellow,
+      entablatureHeight: 1.9,
       back: 5,
     });
     mesh.solid(0, 1.9, segmentLength, 3.6);
@@ -166,7 +166,7 @@ export function addAdmiralty(mesh) {
             15,
             paleStone,
             {
-              n: 6,
+              segments: 6,
               sub: 1,
             },
           );
@@ -195,7 +195,7 @@ export function addAdmiralty(mesh) {
           15,
           paleStone,
           {
-            n: 30,
+            segments: 30,
           },
         )
         .ball(side * 7.6, 9.42, 14.9, 0.14, 0.18, 0.14, 15, paleStone, 8);
@@ -212,7 +212,7 @@ export function addAdmiralty(mesh) {
           ringPoints.push([side * 7.6 + cosA * Math.cos(ringTilt), 8 + cosA * Math.sin(ringTilt), 14.9 + sinA, ringWidth, ringWidth]);
         }
         mesh.tube(ringPoints, 15, paleStone, {
-          n: 5,
+          segments: 5,
           sub: 1,
           open: 1,
         });
@@ -229,7 +229,7 @@ export function addAdmiralty(mesh) {
         15,
         paleStone,
         {
-          n: 14,
+          segments: 14,
         },
       );
     }
@@ -286,9 +286,9 @@ export function addAdmiralty(mesh) {
       15,
       admiraltyYellow,
       {
-        n: 8,
+        segments: 8,
         flat: 1,
-        a0: Math.PI / 8,
+        startAngle: Math.PI / 8,
       },
     )
     .lathe(
@@ -305,9 +305,9 @@ export function addAdmiralty(mesh) {
       11,
       spireGilt,
       {
-        n: 8,
+        segments: 8,
         flat: 1,
-        a0: Math.PI / 8,
+        startAngle: Math.PI / 8,
       },
     );
   for (let i = 0; i < 4; i++) {
@@ -338,7 +338,7 @@ export function addAdmiralty(mesh) {
       17,
       [40, 42, 46],
       {
-        n: 16,
+        segments: 16,
       },
     )
     .lathe(
@@ -355,7 +355,7 @@ export function addAdmiralty(mesh) {
       15,
       [204, 204, 198],
       {
-        n: 16,
+        segments: 16,
       },
     );
   for (let i = 0; i < 8; i++) {
@@ -377,7 +377,7 @@ export function addAdmiralty(mesh) {
       11,
       lampGold,
       {
-        n: 8,
+        segments: 8,
         flat: 1,
       },
     )

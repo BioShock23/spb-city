@@ -39,7 +39,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
     if (hit.surface) weapon.world.impact({ ...hit, distance: distanceTo(hit.point) }, dir, rules);
   };
 
-  const distanceTo = ([x, , z]) => Math.hypot(x - game.pl.x, z + game.pl.y);
+  const distanceTo = ([x, , z]) => Math.hypot(x - game.player.x, z + game.player.y);
 
   return {
     get kills() {
@@ -73,7 +73,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         const from = figures.muzzle(id) ?? [shooter.x, shooter.height + CHEST, -shooter.y];
         const ends = rays.map(({ x, y, height }) => [x, height, -y]);
         peers.recoil(id);
-        showShot({ name, shooter, distance: Math.hypot(shooter.x - game.pl.x, shooter.y - game.pl.y), from, ends });
+        showShot({ name, shooter, distance: Math.hypot(shooter.x - game.player.x, shooter.y - game.player.y), from, ends });
         ends.forEach((to, i) => land(from, to, rays[i], name));
       },
       /** Стреляет полиция другого игрока: в него самого или в кого-то ещё в розыске. */

@@ -23,8 +23,8 @@ export function setupActionButtons(openResult) {
   queryElement('#edge').onclick = (clickEvent) => {
     clickEvent.currentTarget.blur();
     openResult({
-      t: VIEWPOINTS[0][0],
-      p: VIEWPOINTS[0],
+      title: VIEWPOINTS[0][0],
+      viewpoint: VIEWPOINTS[0],
     });
   };
   queryElement('#road').onclick = (clickEvent) => {

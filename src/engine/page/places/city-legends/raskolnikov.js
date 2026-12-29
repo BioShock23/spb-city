@@ -8,21 +8,21 @@ import { lerpDegrees } from '../../../shared/math/scalar.js';
 /** сценка: Раскольников с топором идёт к старухе */
 export const raskolnikovScene = {
   id: 'raskolnikov',
-  t: 'Раскольников идёт к старухе',
+  title: 'Раскольников идёт к старухе',
   words: 'достоевский преступление и наказание топор столярный переулок гражданская процентщица',
   x: -238.85,
   y: -1285.4,
   yaw: 62.5,
   dist: 7,
-  px: -1.6,
+  aimOffset: -1.6,
   near: 36,
   r: 26,
   clear: 8,
   note: 'От каморки Раскольникова до старухи семьсот тридцать шагов: Достоевский посчитал. Обернулась бы она раньше, роман вышел бы короче.',
   build(stage) {
     const pawnbroker = stage.man({
-      f: 1,
-      h: 1.52,
+      isFemale: 1,
+      height: 1.52,
       top: '#8a7fa8',
       skirt: 2,
       skirtc: '#8a7fa8',
@@ -31,10 +31,10 @@ export const raskolnikovScene = {
       hair: '#8d8a86',
       skin: '#cfa58a',
       shoes: '#1b1512',
-      gL: 1,
+      leftHandPose: 1,
     });
     const raskolnikov = stage.man({
-      h: 1.8,
+      height: 1.8,
       top: '#b98a52',
       coat: 2,
       pants: '#3a322b',
@@ -43,7 +43,7 @@ export const raskolnikovScene = {
       hair: '#4a3120',
       skin: '#dcb79c',
       shoes: '#241a13',
-      gR: 1,
+      rightHandPose: 1,
     });
     stage.mesh(
       {
@@ -51,7 +51,7 @@ export const raskolnikovScene = {
         hold: 'L',
       },
       (keysMesh) => {
-        keysMesh.cyl(
+        keysMesh.cylinder(
           0,
           -0.36,
           0,
@@ -114,32 +114,32 @@ export const raskolnikovScene = {
     const sneakPose = (step) =>
       poseWithHands(
         {
-          ...makeWalkPose((step.d / walkCycleLength) * 1.5, 0.62),
-          tor: [24, 0, 0],
+          ...makeWalkPose((step.travelled / walkCycleLength) * 1.5, 0.62),
+          torso: [24, 0, 0],
           head: [-14, 0, 0],
-          aL: [34, 16, 0],
-          eL: 70,
+          leftArm: [34, 16, 0],
+          leftElbow: 70,
         },
         makeHandPose('R', [-0.25, 1.17, 0.27], [0.05, 0.75, 0.65]),
       );
     const listenPose = poseWithHands(
       {
-        tor: [-4, 0, 0],
+        torso: [-4, 0, 0],
         head: [-30, -24, 8],
-        lL: [2, 3],
-        lR: [-2, 3],
+        leftLeg: [2, 3],
+        rightLeg: [-2, 3],
       },
       makeHandPose('R', [-0.03, 1.02, -0.23], [-0.12, -0.9, -0.4], [0, 0, 1], [-1, -0.1, -0.5]),
-      mirrorHandPose(handPoses.HEAD),
+      mirrorHandPose(handPoses.handOnHead),
     );
     const cowerPose = poseWithHands(
       {
         ...namedPoses.squat,
-        tor: [34, 0, 0],
+        torso: [34, 0, 0],
         head: [22, 0, 0],
       },
-      handPoses.CHEEK,
-      mirrorHandPose(handPoses.CHEEK),
+      handPoses.handOnCheek,
+      mirrorHandPose(handPoses.handOnCheek),
     );
     return {
       tick(time) {
@@ -162,7 +162,7 @@ export const raskolnikovScene = {
             smoothStepPose(loopTime, from - 0.1, from + 0.25) * (1 - smoothStepPose(loopTime, to - 0.1, to + 0.5)),
           );
         }
-        const stride = studentAt.mv ? makeWalkPose((studentAt.d / walkCycleLength) * 1.35, 0.55) : namedPoses.relax;
+        const stride = studentAt.isMoving ? makeWalkPose((studentAt.travelled / walkCycleLength) * 1.35, 0.55) : namedPoses.relax;
         pawnbroker
           .at(
             studentAt.x,
@@ -173,14 +173,14 @@ export const raskolnikovScene = {
           )
           .pose({
             ...stride,
-            tor: [16 - 8 * talking, 0, 0],
+            torso: [16 - 8 * talking, 0, 0],
             head: [-6, 18 * talking * Math.sin(loopTime * 2.4), 0],
-            aL: [8, 8, 0],
-            eL: 16,
+            leftArm: [8, 8, 0],
+            leftElbow: 16,
             ...(talking > 0.6 && loopTime > 13
               ? {
-                  aR: [92, 10, 0],
-                  eR: 46 + 22 * Math.sin(loopTime * 11),
+                  rightArm: [92, 10, 0],
+                  rightElbow: 46 + 22 * Math.sin(loopTime * 11),
                 }
               : {}),
           });
@@ -188,14 +188,14 @@ export const raskolnikovScene = {
         raskolnikov.at(womanAt.x, womanAt.z, lerpDegrees(lerpDegrees(90 * mirror, 60 * mirror, alarmed), 0, fear)).pose(
           blendPoses(
             blendPoses(
-              womanAt.mv
+              womanAt.isMoving
                 ? sneakPose(womanAt)
                 : {
                     ...sneakPose({
-                      d: 0,
+                      travelled: 0,
                     }),
-                    lL: [16, 3],
-                    lR: [-12, 3],
+                    leftLeg: [16, 3],
+                    rightLeg: [-12, 3],
                   },
               {
                 ...listenPose,
@@ -216,13 +216,13 @@ export const raskolnikovScene = {
             y: 0.05,
             z: womanAt.z + 0.35,
             a: 40,
-            rz: 88,
-            s: 1.35,
+            roll: 88,
+            scale: 1.35,
           });
         } else {
           setBoneToHand(axe, raskolnikov, 'R', {
-            rx: -90,
-            s: 1.35,
+            pitch: -90,
+            scale: 1.35,
           });
         }
         mutterBubble(studentAt.x + 0.1, 1.75, studentAt.z + 0.1, fadeWindow(loopTime, 3.6, 6));

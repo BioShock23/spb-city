@@ -28,12 +28,12 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const kvasScene = {
   id: 'kvas',
-  t: 'Сбежала бочка кваса',
+  title: 'Сбежала бочка кваса',
   words: ['квас', 'бочка', 'погоня', 'лето', 'очередь', 'кот', 'бидон'],
   x: -5575,
   y: 4165,
   yaw: 225,
-  cam: [0, 10.4, 0, -1, 4],
+  cameraView: [0, 10.4, 0, -1, 4],
   clear: 10,
   near: 66,
   size: 40,
@@ -61,7 +61,7 @@ export const kvasScene = {
           tankRings.push(ring);
         }
         barrel.loft(tankRings, barrelYellow, 1);
-        barrel.cyl(
+        barrel.cylinder(
           0,
           2.2,
           0,
@@ -122,8 +122,8 @@ export const kvasScene = {
       0.66,
       'КВАС',
       {
-        bg: '#f2c21a',
-        fg: '#a8241c',
+        background: '#f2c21a',
+        textColor: '#a8241c',
       },
     );
     const wheels = [-0.86, 0.86].map((sideZ) => [
@@ -157,10 +157,10 @@ export const kvasScene = {
       stage.man({
         x: 0,
         z: 0,
-        f: isFemale,
+        isFemale,
         long: isFemale && i > 0,
         fat: fatness,
-        h: bodyHeight,
+        height: bodyHeight,
         top: topColor,
         coat: i == 0 ? 1 : 0,
         skirt: i == 0 ? 1 : 0,
@@ -177,7 +177,7 @@ export const kvasScene = {
         stage,
         i
           ? (milkCan) => {
-              milkCan.cyl(
+              milkCan.cylinder(
                 0,
                 -0.42,
                 0,
@@ -204,7 +204,7 @@ export const kvasScene = {
               );
             }
           : (mug) => {
-              mug.cyl(
+              mug.cylinder(
                 0,
                 -0.1,
                 0,
@@ -235,7 +235,7 @@ export const kvasScene = {
       {
         x: 0,
         z: 0,
-        s: 1.25,
+        scale: 1.25,
       },
       '#2a2a2e',
     );
@@ -247,15 +247,15 @@ export const kvasScene = {
     const getHoldPose = (hasCan) =>
       hasCan
         ? {
-            iR: {
-              g: [-0.27, 0.86, 0.05],
-              f: [0, -1, 0.1],
-              n: [1, 0, 0],
-              e: [-0.4, -0.3, -1],
+            rightGrip: {
+              handPoint: [-0.27, 0.86, 0.05],
+              fingerDirection: [0, -1, 0.1],
+              palmNormal: [1, 0, 0],
+              elbowDirection: [-0.4, -0.3, -1],
             },
           }
         : {
-            iR: rightGripAt(-0.17, 1.17, 0.32),
+            rightGrip: rightGripAt(-0.17, 1.17, 0.32),
           };
     const lastInLineBubble = createThoughtSign(stage, 'Кто последний?', 2.5);
     const holdItBubble = createThoughtSign(stage, 'Держи-и-и!', 2.2);
@@ -294,7 +294,7 @@ export const kvasScene = {
                 x: barrelX,
                 y: bounce,
                 z: 0,
-                rz:
+                roll:
                   isRolling * 2.4 * Math.sin(barrelX * 2.1) +
                   (time >= 19 && time < 20.2 ? 3 * Math.exp(-(time - 19) * 4) * Math.sin((time - 19) * 26) : 0),
               }
@@ -307,7 +307,7 @@ export const kvasScene = {
                   x: barrelX,
                   y: 0.45 + bounce,
                   z: sideZ,
-                  rz: -barrelX / 0.45 / DEGREE,
+                  roll: -barrelX / 0.45 / DEGREE,
                 }
               : HIDDEN_PLACE,
           ),
@@ -399,38 +399,38 @@ export const kvasScene = {
                   gait == 1
                     ? {
                         ...namedPoses.relax,
-                        tor: [16, 0, 0],
+                        torso: [16, 0, 0],
                         ...(isFleeing
                           ? {
-                              aL: [160 + 20 * Math.sin(time * 14 + i), 20, 0],
+                              leftArm: [160 + 20 * Math.sin(time * 14 + i), 20, 0],
                             }
                           : {
-                              aL: [34 * Math.sin((time * 2.5 + i * 0.37) * 6.28), 8, 0],
-                              eL: 70,
+                              leftArm: [34 * Math.sin((time * 2.5 + i * 0.37) * 6.28), 8, 0],
+                              leftElbow: 70,
                             }),
                         ...getHoldPose(i),
                         head: [-8, 0, 0],
                       }
                     : {
                         ...namedPoses.relax,
-                        aL: [-20 * Math.sin((time * 1.3 + i * 0.37) * 6.28), 6, 0],
+                        leftArm: [-20 * Math.sin((time * 1.3 + i * 0.37) * 6.28), 6, 0],
                         ...getHoldPose(i),
                       },
                 )
               : isCheering
                 ? {
                     ...namedPoses.relax,
-                    iR: i
+                    rightGrip: i
                       ? {
-                          g: [-0.2, 1.88, 0.1],
-                          f: [-0.4, 0.1, -0.9],
-                          n: [0.1, 1, 0],
-                          e: [-1, -0.3, 0.35],
+                          handPoint: [-0.2, 1.88, 0.1],
+                          fingerDirection: [-0.4, 0.1, -0.9],
+                          palmNormal: [0.1, 1, 0],
+                          elbowDirection: [-1, -0.3, 0.35],
                         }
                       : rightGripAt(-0.26, 1.86, 0.14, [-1, -0.3, 0.1]),
-                    aL: [150 + 20 * Math.sin(time * 8 + i), 24, 0],
-                    lL: [8 * Math.sin(time * 8 + i), 4],
-                    lR: [-8 * Math.sin(time * 8 + i), 4],
+                    leftArm: [150 + 20 * Math.sin(time * 8 + i), 24, 0],
+                    leftLeg: [8 * Math.sin(time * 8 + i), 4],
+                    rightLeg: [-8 * Math.sin(time * 8 + i), 4],
                     head: [-26, 0, 0],
                   }
                 : {
@@ -462,7 +462,7 @@ export const kvasScene = {
                   x: Math.cos(angle) * spread * age,
                   y: height,
                   z: 0.2 + Math.sin(angle) * spread * age,
-                  s: 1.3,
+                  scale: 1.3,
                 }
               : HIDDEN_PLACE,
           );
@@ -474,7 +474,7 @@ export const kvasScene = {
                 x: 0.3,
                 y: 0,
                 z: 1.5,
-                s: puddleAmount,
+                scale: puddleAmount,
               }
             : HIDDEN_PLACE,
         );
@@ -488,7 +488,7 @@ export const kvasScene = {
                   x: barrelX + trailSide * (1.8 + age * 2.4),
                   y: 0.2 + age * 0.6,
                   z: (i % 2 ? 0.8 : -0.8) + (hashNoise(i) - 0.5),
-                  s: (1 - age) * (0.6 + age),
+                  scale: (1 - age) * (0.6 + age),
                 }
               : HIDDEN_PLACE,
           );

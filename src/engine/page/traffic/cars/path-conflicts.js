@@ -12,41 +12,42 @@ const timeToTravel = (distance, speed, accel, maxSpeed) => {
 
 /** успеет ли машина проехать точку пересечения раньше другой или вслед за ней */
 const canPassConflict = (car, junction, ownPath, other, otherPath, conflict) => {
-  if (other.cv !== undefined || (other.why && other.v < 1)) {
+  if (other.convoyPlace !== undefined || (other.waitReason && other.speed < 1)) {
     return 0;
   }
-  let ownDistance = max(0, junction.d);
-  for (const path of junction.Z) {
+  let ownDistance = max(0, junction.distance);
+  for (const path of junction.crossingPaths) {
     if (path === ownPath) {
       break;
     }
     ownDistance += path.len;
   }
   let otherDistance = -other.at;
-  let i = other.rt.indexOf(other.cp);
-  for (; i < other.rt.length && other.rt[i] !== otherPath;) {
-    otherDistance += other.rt[i++].len;
+  let i = other.route.indexOf(other.currentPath);
+  for (; i < other.route.length && other.route[i] !== otherPath;) {
+    otherDistance += other.route[i++].len;
   }
-  if (i < 0 || i >= other.rt.length) {
+  if (i < 0 || i >= other.route.length) {
     return 0;
   }
-  otherDistance -= other.hl;
-  return ownPath.a === otherPath.a && ownPath.ln === otherPath.ln
-    ? other.v > 2 && other.v > car.v - 3 && ownDistance + ownPath.len - otherDistance - otherPath.len > other.hl * 2 + 7
-    : timeToTravel(ownDistance + conflict[ownPath.id] + car.hl * 2 + 3.5, car.v, 1.3, abs(junction.t) > 0.5 ? 5 : 7) + 2.2 <
-        timeToTravel(max(0, otherDistance + conflict.f[otherPath.id] - 2), other.v, 1.9, 14)
+  otherDistance -= other.halfLength;
+  return ownPath.a === otherPath.a && ownPath.laneIndex === otherPath.laneIndex
+    ? other.speed > 2 && other.speed > car.speed - 3 && ownDistance + ownPath.len - otherDistance - otherPath.len > other.halfLength * 2 + 7
+    : timeToTravel(ownDistance + conflict[ownPath.id] + car.halfLength * 2 + 3.5, car.speed, 1.3, abs(junction.turnAngle) > 0.5 ? 5 : 7) +
+          2.2 <
+        timeToTravel(max(0, otherDistance + conflict.firstContact[otherPath.id] - 2), other.speed, 1.9, 14)
       ? 1
-      : other.v > 3 &&
-        timeToTravel(max(0, otherDistance + conflict[otherPath.id] + other.hl * 2 + 3.5), other.v, 0.4, other.v + 1) + 1.2 <
-          timeToTravel(max(0, ownDistance + conflict.f[ownPath.id] - 2), car.v, 2.1, 14);
+      : other.speed > 3 &&
+        timeToTravel(max(0, otherDistance + conflict[otherPath.id] + other.halfLength * 2 + 3.5), other.speed, 0.4, other.speed + 1) + 1.2 <
+          timeToTravel(max(0, ownDistance + conflict.firstContact[ownPath.id] - 2), car.speed, 2.1, 14);
 };
 
 /** задевает ли стоящий кузов пути */
 export const isBodyOnPaths = (paths, car, radiusSq) => {
-  const bodyPoints = car.bd.L;
+  const bodyPoints = car.collisionBody.circleCenters;
   const coordCount = bodyPoints.length;
   for (let i = 0; i < paths.length; i++) {
-    const samples = paths[i].sm;
+    const samples = paths[i].samples;
     for (let j = 0; j < samples.length; j++) {
       const sample = samples[j];
       if (abs(sample[2] - car.z) < 2) {
@@ -63,29 +64,29 @@ export const isBodyOnPaths = (paths, car, radiusSq) => {
   return false;
 };
 
-/** где два пути сближаются: по id пути последняя отметка сближения, в f первая; false, если не сближаются */
+/** где два пути сближаются: по id пути последняя отметка сближения, в firstContact первая; false, если не сближаются */
 const findPathConflict = (first, second, hasBus) => {
   let conflict = false;
   const radiusSq = (hasBus ? 2.75 : 2.3) ** 2;
-  const firstCount = first.sm.length;
-  const secondCount = second.sm.length;
+  const firstCount = first.samples.length;
+  const secondCount = second.samples.length;
   for (let i = 0; i < firstCount; i++) {
     for (let j = 0; j < secondCount; j++) {
-      const firstPoint = first.sm[i];
-      const secondPoint = second.sm[j];
+      const firstPoint = first.samples[i];
+      const secondPoint = second.samples[j];
       const dx = firstPoint[0] - secondPoint[0];
       const dy = firstPoint[1] - secondPoint[1];
       if (dx * dx + dy * dy < radiusSq && abs(firstPoint[2] - secondPoint[2]) < 2) {
         conflict = conflict || {
           [first.id]: 0,
           [second.id]: 0,
-          f: {
+          firstContact: {
             [first.id]: 1000,
             [second.id]: 1000,
           },
         };
-        conflict.f[first.id] = min(conflict.f[first.id], (first.len * i) / (firstCount - 1));
-        conflict.f[second.id] = min(conflict.f[second.id], (second.len * j) / (secondCount - 1));
+        conflict.firstContact[first.id] = min(conflict.firstContact[first.id], (first.len * i) / (firstCount - 1));
+        conflict.firstContact[second.id] = min(conflict.firstContact[second.id], (second.len * j) / (secondCount - 1));
         conflict[first.id] = max(conflict[first.id], (first.len * i) / (firstCount - 1));
         conflict[second.id] = max(conflict[second.id], (second.len * j) / (secondCount - 1));
       }
@@ -117,18 +118,18 @@ export function createPathConflicts() {
       approach &&
       otherApproach &&
       otherApproach.a === approach.a &&
-      other.v > 1.5 &&
-      other.v > car.v - 2 &&
+      other.speed > 1.5 &&
+      other.speed > car.speed - 2 &&
       cos(other.yaw - car.yaw) > 0.6 &&
-      (other.x - car.x) * sin(car.yaw) + (other.y - car.y) * cos(car.yaw) > car.hl + other.hl + 4;
+      (other.x - car.x) * sin(car.yaw) + (other.y - car.y) * cos(car.yaw) > car.halfLength + other.halfLength + 4;
     if (isLeavingAhead) {
       return false;
     }
     const busFlag = car.bus || other.bus ? 1 : 0;
     return otherPaths.some((otherPath) => {
-      const passedS = otherPath === other.cp ? other.at - other.hl - 1.2 : -9;
-      return junction.Z.some((ownPath) => {
-        if (ownPath === otherPath || (otherApproach === approach && ownPath.pa === otherPath.pa && ownPath.pa)) {
+      const passedS = otherPath === other.currentPath ? other.at - other.halfLength - 1.2 : -9;
+      return junction.crossingPaths.some((ownPath) => {
+        if (ownPath === otherPath || (otherApproach === approach && ownPath.fromLane === otherPath.fromLane && ownPath.fromLane)) {
           return false;
         }
         const conflict = pathConflict(ownPath, otherPath, busFlag);

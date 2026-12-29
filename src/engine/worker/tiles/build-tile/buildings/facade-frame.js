@@ -9,6 +9,6 @@ export function createFacadeFrame({ edge, building, mesh, originX, originY }) {
   const dirY = (by - ay) / width;
   const pointAt = (along, out) => [ax + dirX * along + normalX * out, ay + dirY * along + normalY * out];
   const vertexAt = (point, y, normal, color, material = 9) =>
-    mesh.v(point[0] - originX, y, -(point[1] - originY), material, ...normal, ...color);
+    mesh.addVertex(point[0] - originX, y, -(point[1] - originY), material, ...normal, ...color);
   return { grid, dirX, dirY, pointAt, vertexAt };
 }

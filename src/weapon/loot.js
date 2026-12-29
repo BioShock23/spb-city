@@ -48,7 +48,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
   };
 
   const isReachable = (find) =>
-    crates.distance(find) < REACH && (isBag(find) ? Math.abs(find.height - game.pl.g) < STEP_UP : game.mode === 'walk');
+    crates.distance(find) < REACH && (isBag(find) ? Math.abs(find.height - game.player.g) < STEP_UP : game.mode === 'walk');
 
   const nearest = (finds) => finds.reduce((best, find) => (!best || crates.distance(find) < crates.distance(best) ? find : best), null);
 
@@ -129,7 +129,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
     const find = looking ? nearest([...crates.all(), ...bags.all()].filter((one) => one.weapon !== MEDKIT && offerOf(one))) : null;
     const distance = find ? crates.distance(find) : 0;
     if (!find || distance < REACH || distance > rules.mark) hud.hideCrate();
-    else hud.showCrate(find.weapon, markPlace(toClip(game.cam, [find.x, find.height + MARK_HEIGHT, -find.y])), distance);
+    else hud.showCrate(find.weapon, markPlace(toClip(game.camera, [find.x, find.height + MARK_HEIGHT, -find.y])), distance);
   };
 
   const drawDot = (canvas, [x, y], find) => {
@@ -165,7 +165,7 @@ export const createLoot = (game, { arsenal, crates, bags, kits, hud, voice, held
       bags.draw(kit);
     },
     drawMap(canvas, scale, edge) {
-      const place = createMapPlace(game.pl, scale, edge);
+      const place = createMapPlace(game.player, scale, edge);
       for (const find of [...(access.shown ? crates.all() : []), ...bags.all()]) {
         const distance = crates.distance(find);
         if (distance * scale <= edge && distance <= rules.map) drawDot(canvas, place(find), find);

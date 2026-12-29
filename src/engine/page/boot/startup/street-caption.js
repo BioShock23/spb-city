@@ -84,8 +84,8 @@ function showPlaceCaption() {
   const addressParts = describeDetails(metroLabel);
   const isOutside = () => distanceOutsideCity(player.x, player.y) > 0;
   queryElement('#street').textContent =
-    isAirborne(placementState.playerMode) && player.y3 > 90
-      ? Math.round(player.y3) + (isOutside() ? ' м над полями' : ' м над городом')
+    isAirborne(placementState.playerMode) && player.eyeHeight > 90
+      ? Math.round(player.eyeHeight) + (isOutside() ? ' м над полями' : ' м над городом')
       : placeName || (isOutside() && !isWaterAt(player.x, player.y) ? 'За городом' : '');
   queryElement('#house').textContent = formatAddress(placeName, addressParts);
 }

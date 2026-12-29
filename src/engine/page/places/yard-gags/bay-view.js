@@ -24,7 +24,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Вид на залив»: баннер падает, за ним труба */
 export const bayViewGag = {
   id: 'truba',
-  t: 'Вид на залив',
+  title: 'Вид на залив',
   words: 'жк новостройка труба риелтор шушары вид пентхаус маяк',
   x: 3268,
   y: -15134,
@@ -34,7 +34,7 @@ export const bayViewGag = {
   r: 34,
   see: 380,
   size: 36,
-  cam: [-1.5, 9.8, -0.8, 0, 14],
+  cameraView: [-1.5, 9.8, -0.8, 0, 14],
   note: 'Застройщик не обманул. Просто не уточнил, вид чего именно',
   build(stage) {
     const white = linearColor('#ece9e2');
@@ -50,7 +50,7 @@ export const bayViewGag = {
         for (let i = 0; i < 9; i++) {
           const lowerRadius = 1.25 - 0.055 * i;
           const upperRadius = 1.25 - 0.055 * (i + 1);
-          painter.cyl(
+          painter.cylinder(
             0,
             (i * 7) / 6,
             0,
@@ -62,7 +62,7 @@ export const bayViewGag = {
             20,
           );
         }
-        painter.cyl(
+        painter.cylinder(
           0,
           chimneyHeight,
           0,
@@ -75,7 +75,7 @@ export const bayViewGag = {
           dark,
           20,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -108,7 +108,7 @@ export const bayViewGag = {
     const smokePuffs = createPuffCloud(stage, 26, '#c9ccd0');
     const beaconBone = createPropBone(stage, (painter) => {
       addSphereShape(painter, 0, 0, 0, 0.42, [1, 0.9, 0.55, 0.95], 10);
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.45,
         0,
@@ -119,7 +119,7 @@ export const bayViewGag = {
         dark,
         12,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.4,
         0,
@@ -148,7 +148,7 @@ export const bayViewGag = {
         );
       }
     });
-    const viewTexture = stage.tex(620, 360, (ctx, canvasWidth, canvasHeight) => {
+    const viewTexture = stage.paintTexture(620, 360, (ctx, canvasWidth, canvasHeight) => {
       const skyGradient = ctx.createLinearGradient(0, 0, 0, canvasHeight);
       skyGradient.addColorStop(0, '#5fb8ef');
       skyGradient.addColorStop(0.5, '#d8f0f8');
@@ -244,8 +244,8 @@ export const bayViewGag = {
       `ZALIV VIEW
 RESIDENCE`,
       {
-        bg: '#12304a',
-        fg: '#ffe9b0',
+        background: '#12304a',
+        textColor: '#ffe9b0',
         edge: '#ffe9b0',
       },
     );
@@ -257,9 +257,9 @@ RESIDENCE`,
     });
     stage.solid(-5.3, -1.6, 1.2);
     const realtor = stage.man({
-      gR: 1,
-      f: 1,
-      h: 1.7,
+      rightHandPose: 1,
+      isFemale: 1,
+      height: 1.7,
       top: '#e8e6e0',
       skirt: 1,
       skirtc: '#12304a',
@@ -282,7 +282,7 @@ RESIDENCE`,
       x: -2.5,
       z: 2.35,
       a: 155,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#f2be2c',
       pants: '#2b3a55',
@@ -381,7 +381,7 @@ RESIDENCE`,
             y: chimneyHeight + 0.7,
             z: -5.6,
             a: clock * 95,
-            s: beaconGlow,
+            scale: beaconGlow,
           });
         } else {
           hideBone(beaconBone);
@@ -404,16 +404,16 @@ RESIDENCE`,
           presenting > 0.1 || (persuading > 0.1 && clicking < 0.1)
             ? {
                 ...relaxPose,
-                iL: mirrorGrip(
+                leftGrip: mirrorGrip(
                   presenting > 0.1
-                    ? handPoses.SHOW
+                    ? handPoses.showHand
                     : {
-                        ...handPoses.SHOW,
-                        g: [-0.34, 1.52, 0.42],
-                        f: [-0.4, 0.7, 0.8],
+                        ...handPoses.showHand,
+                        handPoint: [-0.34, 1.52, 0.42],
+                        fingerDirection: [-0.4, 0.7, 0.8],
                       },
                 ),
-                iR: presenting > 0.1 ? handPoses.HIP : clickerGrip,
+                rightGrip: presenting > 0.1 ? handPoses.handOnHip : clickerGrip,
                 head: [-6, 0, 0],
               }
             : clock > 9.4 && clock < 13
@@ -425,21 +425,21 @@ RESIDENCE`,
               : clicking > 0.1
                 ? {
                     ...relaxPose,
-                    iR: handPoses.grip(0, [-0.24, 1.48, 0.46], [-0.1, 0.45, 0.9], [1, 0.1, 0.05]),
-                    iL: mirrorGrip(handPoses.HIP),
+                    rightGrip: handPoses.grip(0, [-0.24, 1.48, 0.46], [-0.1, 0.45, 0.9], [1, 0.1, 0.05]),
+                    leftGrip: mirrorGrip(handPoses.handOnHip),
                     head: [-14, 50, 0],
                   }
                 : clock > 29.4 && clock < 33
                   ? {
                       ...relaxPose,
-                      ...bothHands(handPoses.STOP),
-                      tor: [14, 0, 0],
+                      ...bothHands(handPoses.stopHand),
+                      torso: [14, 0, 0],
                     }
                   : clock > 13 && clock < 28
                     ? {
                         ...relaxPose,
-                        iR: clickerGrip,
-                        iL: mirrorGrip(handPoses.HIP),
+                        rightGrip: clickerGrip,
+                        leftGrip: mirrorGrip(handPoses.handOnHip),
                       }
                     : {
                         ...relaxPose,
@@ -459,25 +459,25 @@ RESIDENCE`,
           admiring > 0.1
             ? {
                 ...relaxPose,
-                iR: {
-                  g: [-0.22, 1.66, 0.5],
-                  f: [-0.05, 0.55, 0.9],
-                  n: [0.8, -0.4, 0],
-                  e: [-0.6, -1, -0.2],
+                rightGrip: {
+                  handPoint: [-0.22, 1.66, 0.5],
+                  fingerDirection: [-0.05, 0.55, 0.9],
+                  palmNormal: [0.8, -0.4, 0],
+                  elbowDirection: [-0.6, -1, -0.2],
                 },
-                iL: mirrorGrip(handPoses.HIP),
+                leftGrip: mirrorGrip(handPoses.handOnHip),
                 head: [-26, 0, 0],
-                tor: [-8, 0, 0],
+                torso: [-8, 0, 0],
               }
             : cheering > 0.1
               ? {
                   ...relaxPose,
-                  aL: [164, 24, 0],
-                  aR: [164, 24, 0],
-                  eL: 20,
-                  eR: 20,
-                  kL: 20 * Math.abs(Math.sin(clock * 7)),
-                  kR: 20 * Math.abs(Math.sin(clock * 7)),
+                  leftArm: [164, 24, 0],
+                  rightArm: [164, 24, 0],
+                  leftElbow: 20,
+                  rightElbow: 20,
+                  leftKnee: 20 * Math.abs(Math.sin(clock * 7)),
+                  rightKnee: 20 * Math.abs(Math.sin(clock * 7)),
                 }
               : {
                   ...relaxPose,
@@ -489,23 +489,23 @@ RESIDENCE`,
           admiring > 0.1
             ? {
                 ...relaxPose,
-                ...bothHands(handPoses.CHEEK),
+                ...bothHands(handPoses.handOnCheek),
                 head: [-24, 0, 0],
               }
             : cheering > 0.1
               ? {
                   ...relaxPose,
-                  aL: [164, 24, 0],
-                  aR: [164, 24, 0],
-                  eL: 20,
-                  eR: 20,
-                  kL: 20 * Math.abs(Math.cos(clock * 7)),
-                  kR: 20 * Math.abs(Math.cos(clock * 7)),
+                  leftArm: [164, 24, 0],
+                  rightArm: [164, 24, 0],
+                  leftElbow: 20,
+                  rightElbow: 20,
+                  leftKnee: 20 * Math.abs(Math.cos(clock * 7)),
+                  rightKnee: 20 * Math.abs(Math.cos(clock * 7)),
                 }
               : {
                   ...relaxPose,
-                  iR: handPoses.CHIN,
-                  iL: handPoses.CRL,
+                  rightGrip: handPoses.handOnChin,
+                  leftGrip: handPoses.crossedArmLeft,
                   head: [clock > 18 ? -24 : -8, 0, -8 * Math.sin(clock * 0.9)],
                 },
         );

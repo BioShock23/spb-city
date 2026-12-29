@@ -3,7 +3,7 @@ import { clamp } from '../../../shared/math/scalar.js';
 
 /** отладка: что мешает машине и чем занята езда */
 export function createCarReport({ car, driving, contacts, gatherCollision, isWheelOverEdge, cockpit }) {
-  const carState = car.D;
+  const carState = car.carState;
   const explainStuck = () => {
     gatherCollision(carState.x, carState.y, carState.g, 4);
     const report = [];
@@ -34,26 +34,26 @@ export function createCarReport({ car, driving, contacts, gatherCollision, isWhe
     return (
       report.join('; ') +
       ' | v ' +
-      carState.v.toFixed(2) +
+      carState.speed.toFixed(2) +
       ' ge ' +
-      carState.ge +
+      carState.gear +
       ' thr ' +
-      carState.thr.toFixed(2) +
+      carState.throttle.toFixed(2) +
       ' pd ' +
       (driving.pedestrianAhead < 100000000 ? driving.pedestrianAhead.toFixed(1) : '-') +
       ' cap ' +
       car.cap.toFixed(0) +
       ' sp ' +
-      carState.sp.toFixed(3) +
+      carState.slopePitch.toFixed(3) +
       ' h ' +
       contacts.hitKind
     );
   };
   const collectStats = () => ({
-    stk: driving.stuckTime,
-    pd: driving.pedestrianAhead,
+    stuckTime: driving.stuckTime,
+    pedestrianAhead: driving.pedestrianAhead,
     cap: car.cap,
-    v: carState.v,
+    speed: carState.speed,
     hit: car.hits,
     dist: car.dist,
     tris: cockpit.geometry ? cockpit.geometry.index.count / 3 : 0,

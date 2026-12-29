@@ -55,7 +55,7 @@ const createDisc = (kit) => {
   geometry.setAttribute('position', new kit.Attribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
   prepareInstances(geometry, 1, kit);
-  return kit.add(geometry, DISC_VERTEX, DISC_FRAGMENT, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, ro: 5 });
+  return kit.add(geometry, DISC_VERTEX, DISC_FRAGMENT, {}, '', { transparent: true, depthWrite: false, noShadow: true, refl: false, renderOrder: 5 });
 };
 
 /** Рисует самолёт в месте { x, y, height, yaw, bank, pitch } или ничего, если места нет. */

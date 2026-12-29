@@ -80,10 +80,7 @@ const cafeSites = [
 ];
 
 /** наметает снежные валы вдоль бордюров */
-export function buildCurbSnow(
-  builder,
-  { RR: roads, hash, ox: originX, oy: originY, TILE: tileSize, road: isOnRoad, hit: isBlocked, cross: isNearCrossing },
-) {
+export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize, road: isOnRoad, hit: isBlocked, cross: isNearCrossing }) {
   const smoothNoise = (x, channel) => {
     const cell = Math.floor(x);
     const t = x - cell;
@@ -91,10 +88,10 @@ export function buildCurbSnow(
     return hash(cell, channel) * (1 - eased) + hash(cell + 1, channel) * eased;
   };
   for (const road of roads) {
-    if (road.c < 1 || road.c > 4 || road.br || road.z || road.w < 5) {
+    if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 5) {
       continue;
     }
-    const path = road.p;
+    const path = road.points;
     for (const side of [1, -1]) {
       let previousRing = null;
       let roadRun = 0;
@@ -109,7 +106,7 @@ export function buildCurbSnow(
           [0.22, 0.17],
           [0.36, 0.155],
         ].map(([across, z], i) =>
-          builder.v(
+          builder.addVertex(
             x + normalX * across + dirX * shift - originX,
             z,
             -(y + normalY * across + dirY * shift - originY),
@@ -174,14 +171,15 @@ export function buildCurbSnow(
             breakBank(1);
             continue;
           }
-          const noise = smoothNoise(run / 11, road.i * 2 + (side > 0 ? 1 : 0));
+          const noise = smoothNoise(run / 11, road.index * 2 + (side > 0 ? 1 : 0));
           const bulk = Math.max(0, noise - 0.22) * 1.5;
-          const height = 0.05 + bulk * (0.3 + 0.62 * smoothNoise(run / 2.3, road.i + 77) + 0.22 * hash(Math.round(run * 3), road.i));
+          const height =
+            0.05 + bulk * (0.3 + 0.62 * smoothNoise(run / 2.3, road.index + 77) + 0.22 * hash(Math.round(run * 3), road.index));
           const width = 0.3 + 0.75 * Math.min(1, bulk * 1.4);
-          const wobble = smoothNoise(run / 1.7, road.i + 31) * 0.5 - 0.1;
+          const wobble = smoothNoise(run / 1.7, road.index + 31) * 0.5 - 0.1;
           const snowColor = [214, 220, 230];
           const snowVertex = (across, z, tilt, normalUp) =>
-            builder.v(
+            builder.addVertex(
               curbX + normalX * across - originX,
               z,
               -(curbY + normalY * across - originY),
@@ -218,15 +216,15 @@ export function buildCurbSnow(
 
 /** ставит летние кафе по списку мест */
 export function placeCafes({
-  ox: originX,
-  oy: originY,
-  TILE: tileSize,
+  originX,
+  originY,
+  tileSize,
   hash,
   free: isSpotFree,
   door: isNearDoor,
-  K: kit,
-  LS: loose,
-  L: takenSpots,
+  propKit: kit,
+  looseProps: loose,
+  occupiedSpots: takenSpots,
 }) {
   for (let i = 0; i < cafeSites.length; i += 4) {
     const x = cafeSites[i] / 10;

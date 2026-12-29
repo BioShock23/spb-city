@@ -10,16 +10,16 @@ export const jointPositions = {
   hip: [0, 0.93, 0],
   waist: [0, 1, 0],
   neck: [0, 1.5, 0],
-  shL: [0.2, 1.44, 0],
-  elL: [0.225, 1.15, 0],
-  shR: [-0.2, 1.44, 0],
-  elR: [-0.225, 1.15, 0],
-  hpL: [0.092, 0.92, 0],
-  knL: [0.095, 0.5, 0.005],
-  hpR: [-0.092, 0.92, 0],
-  knR: [-0.095, 0.5, 0.005],
-  anL: [0.097, 0.09, -0.012],
-  anR: [-0.097, 0.09, -0.012],
+  leftShoulder: [0.2, 1.44, 0],
+  leftElbow: [0.225, 1.15, 0],
+  rightShoulder: [-0.2, 1.44, 0],
+  rightElbow: [-0.225, 1.15, 0],
+  leftHip: [0.092, 0.92, 0],
+  leftKnee: [0.095, 0.5, 0.005],
+  rightHip: [-0.092, 0.92, 0],
+  rightKnee: [-0.095, 0.5, 0.005],
+  leftAnkle: [0.097, 0.09, -0.012],
+  rightAnkle: [-0.097, 0.09, -0.012],
 };
 
 const wristPoint = [0.231, 0.915, 0.005];
@@ -82,8 +82,8 @@ const forearmTwistMatrix = new Matrix4();
 
 /** обратная кинематика: довести руку до точки хвата */
 export function solveArmReach(bones, upperArmIndex, grip, side, bodySpace, weight = 1) {
-  const shoulder = jointPositions[side > 0 ? 'shL' : 'shR'];
-  const restElbow = jointPositions[side > 0 ? 'elL' : 'elR'];
+  const shoulder = jointPositions[side > 0 ? 'leftShoulder' : 'rightShoulder'];
+  const restElbow = jointPositions[side > 0 ? 'leftElbow' : 'rightElbow'];
   const restWrist = [wristPoint[0] * side, wristPoint[1], wristPoint[2]];
   const restPalm = [palmPoint[0] * side, palmPoint[1], palmPoint[2]];
   const toBodySpace = (vector, isPoint) => {
@@ -95,9 +95,9 @@ export function solveArmReach(bones, upperArmIndex, grip, side, bodySpace, weigh
       (i) => inverse[i] * vector[0] + inverse[i + 4] * vector[1] + inverse[i + 8] * vector[2] + (isPoint ? inverse[i + 12] : 0),
     );
   };
-  const target = toBodySpace(grip.g, 1);
-  const fingerDirection = normalizeArm(toBodySpace(grip.f));
-  const palmNormal = rejectFromAxis(toBodySpace(grip.n), fingerDirection);
+  const target = toBodySpace(grip.handPoint, 1);
+  const fingerDirection = normalizeArm(toBodySpace(grip.fingerDirection));
+  const palmNormal = rejectFromAxis(toBodySpace(grip.palmNormal), fingerDirection);
   setFrameTransform(handMatrix, [0, -1, 0], [-side, 0, 0], fingerDirection, palmNormal, restPalm, target);
   const handElements = handMatrix.elements;
   const wristTarget = [0, 1, 2].map(
@@ -110,7 +110,7 @@ export function solveArmReach(bones, upperArmIndex, grip, side, bodySpace, weigh
   const missDistance = Math.abs(distance - reachDistance);
   const alongReach =
     (UPPER_ARM_LENGTH * UPPER_ARM_LENGTH - FOREARM_LENGTH * FOREARM_LENGTH + reachDistance * reachDistance) / (2 * reachDistance);
-  const elbowPole = rejectFromAxis(grip.e ? toBodySpace(grip.e) : [side * 0.35, -1, -0.35], reachDirection);
+  const elbowPole = rejectFromAxis(grip.elbowDirection ? toBodySpace(grip.elbowDirection) : [side * 0.35, -1, -0.35], reachDirection);
   const elbowOffset = Math.sqrt(Math.max(0, UPPER_ARM_LENGTH * UPPER_ARM_LENGTH - alongReach * alongReach));
   const elbow = [0, 1, 2].map((i) => shoulder[i] + reachDirection[i] * alongReach + elbowPole[i] * elbowOffset);
   const wrist = [0, 1, 2].map((i) => shoulder[i] + reachDirection[i] * reachDistance);

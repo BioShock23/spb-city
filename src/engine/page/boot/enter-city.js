@@ -144,7 +144,7 @@ export const saveResumeState = () => {
           x: player.x,
           y: player.y,
           a: (player.yaw * 180) / Math.PI,
-          h: placementState.playerMode == 'fly' ? player.y3 : 0,
+          h: placementState.playerMode == 'fly' ? player.eyeHeight : 0,
           m: isCarried(placementState.playerMode) ? 'walk' : placementState.playerMode,
           t: dayStateState.timeOfDayKey,
           at: Date.now(),
@@ -211,8 +211,8 @@ export const restoreAfterReload = () => {
   placePlayer(savedState.x, savedState.y, savedState.a, savedState.h || undefined);
   if (savedState.m == 'boat' && isWaterAt(savedState.x, savedState.y)) {
     enterBoat([savedState.x, savedState.y, (savedState.a * Math.PI) / 180]);
-  } else if (savedState.m == 'roof' && roofWalker.H(savedState.x, savedState.y) > 5) {
-    climbRoof(0, 0, [savedState.x, savedState.y, roofWalker.H(savedState.x, savedState.y, 1)]);
+  } else if (savedState.m == 'roof' && roofWalker.surfaceHeight(savedState.x, savedState.y) > 5) {
+    climbRoof(0, 0, [savedState.x, savedState.y, roofWalker.surfaceHeight(savedState.x, savedState.y, 1)]);
   }
   updateHud();
 };
@@ -239,7 +239,7 @@ export function enterCity(shouldGoToStart) {
         updateHud();
       });
       if (isMobile && placementState.pendingJump) {
-        placementState.pendingJump.q = 1;
+        placementState.pendingJump.isQuick = 1;
       }
     }
     updateHud();

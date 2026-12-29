@@ -9,46 +9,46 @@ export function createSnowSplats({ isWinter, firstSnowSplatSlot, setSlotTransfor
       length: SNOW_SPLAT_COUNT,
     },
     () => ({
-      t: -1,
+      age: -1,
       x: 0,
       y: 0,
       z: 0,
       nx: 0,
       nz: 0,
       ny: 0,
-      s: 1,
+      scale: 1,
     }),
   );
   const basis = new Float64Array(9);
   const addSnowSplat = (x, y, z, nx, ny, nz) => {
     const splat = snowSplats[(snowSplatCursor = (snowSplatCursor + 1) % SNOW_SPLAT_COUNT)];
-    splat.t = 0;
+    splat.age = 0;
     splat.x = x + nx * 0.012;
     splat.y = y;
     splat.z = z + nz * 0.012;
     splat.nx = nx;
     splat.ny = ny;
     splat.nz = nz;
-    splat.s = 0.9 + Math.random() * 0.6;
+    splat.scale = 0.9 + Math.random() * 0.6;
   };
   const updateSnowSplats = (dt) => {
     for (let i = 0; i < SNOW_SPLAT_COUNT; i++) {
       const splat = snowSplats[i];
       const slot = firstSnowSplatSlot + i;
-      if (splat.t < 0) {
+      if (splat.age < 0) {
         hideSlot(slot);
         continue;
       }
-      const previousAge = splat.t;
-      splat.t += dt;
-      if (splat.t > 50 || !isWinter()) {
-        splat.t = -1;
+      const previousAge = splat.age;
+      splat.age += dt;
+      if (splat.age > 50 || !isWinter()) {
+        splat.age = -1;
         continue;
       }
       if (previousAge > 0 && previousAge < 44) {
         continue;
       }
-      const size = splat.s * (splat.t < 0.05 ? 0.6 + splat.t * 8 : 1) * (splat.t > 45 ? Math.max(0.01, (50 - splat.t) / 5) : 1);
+      const size = splat.scale * (splat.age < 0.05 ? 0.6 + splat.age * 8 : 1) * (splat.age > 45 ? Math.max(0.01, (50 - splat.age) / 5) : 1);
       const isFlat = Math.abs(splat.ny) > 0.7 ? 1 : 0;
       const isWall = 1 - isFlat;
       const dot = isFlat * splat.nx + isWall * splat.ny;

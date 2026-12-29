@@ -37,7 +37,7 @@ export const createBehavior = ({ game, field, sight, wanted, movement, shooting 
 
   /** Уходит от игрока. Возвращает true, когда его можно убрать незаметно. */
   leave(cop, dt) {
-    const [dx, dy] = [cop.x - game.pl.x, cop.y - game.pl.y];
+    const [dx, dy] = [cop.x - game.player.x, cop.y - game.player.y];
     const length = Math.hypot(dx, dy) || 1;
     if (cop.stuck > 1) Object.assign(cop, { side: -cop.side, stuck: 0 });
     movement.stride(cop, [cop.x + (dx / length) * 5, cop.y + (dy / length) * 5], PATROL, dt);

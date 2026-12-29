@@ -37,12 +37,12 @@ export const fitSplatToCar = (splat, geometry) => {
   if (!positions || !indices) {
     return;
   }
-  const isSideHit = Math.abs(splat.nv) > 0.6;
-  const sideSign = isSideHit ? -Math.sign(splat.nv) : Math.sign(splat.nu);
+  const isSideHit = Math.abs(splat.sideNormal) > 0.6;
+  const sideSign = isSideHit ? -Math.sign(splat.sideNormal) : Math.sign(splat.forwardNormal);
   const outAxis = isSideHit ? 0 : 2;
   const body = { positions, indices, sideSign, outAxis };
-  const across = isSideHit ? splat.u : -splat.v;
-  const height = Math.max(0.45, splat.h);
+  const across = isSideHit ? splat.forwardOffset : -splat.sideOffset;
+  const height = Math.max(0.45, splat.heightOffset);
   const above = surfaceAt(body, across, height + 0.07);
   const below = surfaceAt(body, across, height - 0.09);
   if (below < 0.3 || above < 0.3) {
@@ -50,10 +50,10 @@ export const fitSplatToCar = (splat, geometry) => {
   }
   const surface = Math.max(surfaceAt(body, across, height), (below + above) / 2) + 0.03;
   if (isSideHit) {
-    splat.v = -sideSign * surface;
+    splat.sideOffset = -sideSign * surface;
   } else {
-    splat.u = sideSign * surface;
+    splat.forwardOffset = sideSign * surface;
   }
-  splat.h = height;
-  splat.nh = Math.max(-0.3, Math.min(1.5, (below - above) / 0.16));
+  splat.heightOffset = height;
+  splat.upNormal = Math.max(-0.3, Math.min(1.5, (below - above) / 0.16));
 };

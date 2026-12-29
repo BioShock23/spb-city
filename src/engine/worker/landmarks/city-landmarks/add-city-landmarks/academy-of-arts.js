@@ -11,7 +11,7 @@ export function addAcademyOfArts(mesh) {
   }
   for (let i = 0; i < 4; i++) {
     addColumnShaft(mesh, -8.7 + i * 5.8, 7.3, 5, 0.78, 11.6, 15, [238, 232, 216], {
-      fl: 1,
+      isFluted: 1,
     });
   }
   for (let i = 0; i < 26; i++) {
@@ -20,7 +20,7 @@ export function addAcademyOfArts(mesh) {
   mesh
     .box(0, 18.9, 2.6, 21, 2.2, 7.4, 15, academyOchre)
     .box(0, 21.1, 2.6, 22.4, 0.7, 8.6, 15, plasterWhite)
-    .ped(0, 21.8, 2.6, 22, 4.6, 8.4, 15, academyOchre);
+    .addPediment(0, 21.8, 2.6, 22, 4.6, 8.4, 15, academyOchre);
   mesh
     .box(0, 19, -9, 18, 4.4, 16, 15, academyOchre)
     .box(0, 23.4, -9, 19, 0.7, 17, 15, plasterWhite)
@@ -37,7 +37,7 @@ export function addAcademyOfArts(mesh) {
       15,
       academyOchre,
       {
-        n: 32,
+        segments: 32,
       },
     )
     .dome(0, 27.1, -9, 8.2, 5.2, 3, [104, 146, 126])
@@ -59,7 +59,7 @@ export function addAcademyOfArts(mesh) {
         2,
         [150, 142, 132],
         {
-          n: 14,
+          segments: 14,
         },
       )
       .man(side * 14.5, 1.5, 1.2, 2.6, 15, plasterWhite);

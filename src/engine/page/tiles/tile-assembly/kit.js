@@ -14,11 +14,11 @@ import {
 export const finishTile = (tile, firstMeshIndex) => {
   meshes.length = firstMeshIndex;
   tilesAwaitingUpload.push(tile);
-  if (!tile.m.length && !tile.li) {
+  if (!tile.meshes.length && !tile.lodGroups) {
     return;
   }
   const halfHeight = Math.max(tile.top || 0, 90) / 2 + 10;
-  tile.s = [tile.ox + 250, halfHeight - 15, -tile.oy - 250, halfHeight + 15];
+  tile.cullBox = [tile.originX + 250, halfHeight - 15, -tile.originY - 250, halfHeight + 15];
 };
 
 export const releaseAfterUpload = (attribute) => {
@@ -34,11 +34,11 @@ export const releaseAfterUpload = (attribute) => {
 export const tileGeometry = (meshData, originX, originY, height) => {
   const managed = releaseAfterUpload;
   const geometry = new BufferGeometry();
-  geometry.setAttribute('aP', managed(new BufferAttribute(meshData.p, 4)));
-  geometry.setAttribute('aN', managed(new BufferAttribute(meshData.n, 4)));
-  geometry.setAttribute('aK', managed(new BufferAttribute(meshData.k, 4)));
-  geometry.setAttribute('aT', managed(new BufferAttribute(meshData.t, 2)));
-  geometry.setIndex(managed(new BufferAttribute(meshData.i, 1)));
+  geometry.setAttribute('aP', managed(new BufferAttribute(meshData.positions, 4)));
+  geometry.setAttribute('aN', managed(new BufferAttribute(meshData.normals, 4)));
+  geometry.setAttribute('aK', managed(new BufferAttribute(meshData.colors, 4)));
+  geometry.setAttribute('aT', managed(new BufferAttribute(meshData.uvs, 2)));
+  geometry.setIndex(managed(new BufferAttribute(meshData.indices, 1)));
   return withBoundingSphere(geometry, originX + 250, height / 2, -originY - 250, 420 + height / 2);
 };
 

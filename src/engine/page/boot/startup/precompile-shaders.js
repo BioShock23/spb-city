@@ -16,7 +16,7 @@ import { BAKE_DEFINE, CORNICE_DEFINE, DEPTH_DEFINE, LANDMARK_DEFINE, requestSequ
 function addPrecompileMeshes(precompileScene, geometry, [vertexShader, fragmentShader, defineVariants, withDepth]) {
   for (const defines of defineVariants) {
     for (const passDefine of withDepth ? ['', DEPTH_DEFINE] : ['']) {
-      precompileScene.add(new Mesh(geometry, createMaterial(vertexShader, fragmentShader, {}, { def: defines + passDefine })));
+      precompileScene.add(new Mesh(geometry, createMaterial(vertexShader, fragmentShader, {}, { defines: defines + passDefine })));
     }
   }
 }

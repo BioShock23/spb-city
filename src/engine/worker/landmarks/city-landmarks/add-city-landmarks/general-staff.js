@@ -33,12 +33,12 @@ export function addGeneralStaff(mesh) {
     [22.35, 0.55, 0.95],
   ];
   const staffStyle = {
-    H: 24.3,
-    D: 0.8,
-    c: staffYellow,
-    soc: [3.6, staffGranite],
+    wallHeight: 24.3,
+    depth: 0.8,
+    wallColor: staffYellow,
+    plinth: [3.6, staffGranite],
     back: 9,
-    bay: 3.35,
+    bayWidth: 3.35,
     belt: staffBelts,
   };
   const westCurve = [
@@ -68,9 +68,9 @@ export function addGeneralStaff(mesh) {
     );
     const facade = buildFacade(mesh, curve, {
       ...staffStyle,
-      fl: facadeFloors,
-      m0: isEast ? 1 : 5,
-      m1: isEast ? 5 : 1,
+      floorRows: facadeFloors,
+      startMargin: isEast ? 1 : 5,
+      endMargin: isEast ? 5 : 1,
       slope: isEast
         ? {
             z: 19.95,
@@ -98,7 +98,7 @@ export function addGeneralStaff(mesh) {
     ],
     {
       ...staffStyle,
-      fl: plainFloors,
+      floorRows: plainFloors,
       slope: {
         z: 20.8,
         a: [16.7, -132.4],
@@ -114,8 +114,8 @@ export function addGeneralStaff(mesh) {
     ],
     {
       ...staffStyle,
-      fl: plainFloors,
-      par: 1,
+      floorRows: plainFloors,
+      hasBalustrade: 1,
       slope: {
         z: 19.95,
         a: [122.4, 20.1],
@@ -131,8 +131,8 @@ export function addGeneralStaff(mesh) {
     ],
     {
       ...staffStyle,
-      fl: plainFloors,
-      par: 1,
+      floorRows: plainFloors,
+      hasBalustrade: 1,
       slope: {
         z: 19.95,
         a: [173.5, 59.2],
@@ -249,7 +249,7 @@ export function addGeneralStaff(mesh) {
       23,
       chariotBronze,
       {
-        n: 14,
+        segments: 14,
       },
     )
     .hero(0, 31.6, -1.4, 2.5, Math.PI / 2, 23, chariotBronze, {
@@ -272,7 +272,7 @@ export function addGeneralStaff(mesh) {
       23,
       chariotBronze,
       {
-        n: 8,
+        segments: 8,
       },
     );
   addEagleStatue(mesh, 0.8, 37.7, -1, 1.9, 23, chariotBronze);

@@ -25,15 +25,15 @@ export const railwayBridgeSpan = (isWater) => {
     pierOffsets.push(startOffset + ((endOffset - startOffset) * i) / spanCount);
   }
   return {
-    x0: startX,
-    y0: startY,
-    tx: directionX,
-    ty: directionY,
-    A: startOffset,
-    B: endOffset,
-    sp: spanCount,
+    startX,
+    startY,
+    dirX: directionX,
+    dirY: directionY,
+    startAlong: startOffset,
+    endAlong: endOffset,
+    spanCount,
     piers: pierOffsets,
-    W: 17.5,
+    halfWidth: 17.5,
   };
 };
 
@@ -51,10 +51,10 @@ export const hasEmbankmentStairs = (outline, edgeIndex, roads) => {
   const middleX = (startX + endX) / 2;
   const middleY = (startY + endY) / 2;
   return !roads.some((road) => {
-    if (!road.br) {
+    if (!road.isBridge) {
       return false;
     }
-    const roadPoints = road.p;
+    const roadPoints = road.points;
     for (let i = 0; i < roadPoints.length - 2; i += 2) {
       const dx = roadPoints[i + 2] - roadPoints[i];
       const dy = roadPoints[i + 3] - roadPoints[i + 1];

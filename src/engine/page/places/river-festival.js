@@ -78,8 +78,8 @@ const shipRoutePoint = (routeProgress) => {
 export function launchShip(startProgress) {
   if (!riverFestivalState.shipState || startProgress !== undefined) {
     riverFestivalState.shipState = {
-      s: startProgress ?? 0.35,
-      v: 7,
+      routePosition: startProgress ?? 0.35,
+      speed: 7,
     };
   }
 }
@@ -225,22 +225,26 @@ export function stepFestival(dt) {
   }
   riverFestivalState.shipMesh.userData.on = !!riverFestivalState.shipState;
   if (riverFestivalState.shipState) {
-    const shipPoint = shipRoutePoint(riverFestivalState.shipState.s);
-    const pointAhead = shipRoutePoint(riverFestivalState.shipState.s + 0.01);
+    const shipPoint = shipRoutePoint(riverFestivalState.shipState.routePosition);
+    const pointAhead = shipRoutePoint(riverFestivalState.shipState.routePosition + 0.01);
     const metersPerStep = vectorLength(pointAhead[0] - shipPoint[0], pointAhead[1] - shipPoint[1]) / 0.01 || 1;
-    riverFestivalState.shipState.v +=
-      ((riverFestivalState.shipState.s < 2.1 ? 8 : 4) - riverFestivalState.shipState.v) * Math.min(1, dt * 0.3);
-    if (!(riverFestivalState.shipState.s > 1.3 && riverFestivalState.shipState.s < 1.62 && groundHeightState.bridgeRaise < 0.85)) {
-      riverFestivalState.shipState.s += (riverFestivalState.shipState.v * dt) / metersPerStep;
+    riverFestivalState.shipState.speed +=
+      ((riverFestivalState.shipState.routePosition < 2.1 ? 8 : 4) - riverFestivalState.shipState.speed) * Math.min(1, dt * 0.3);
+    if (!(
+      riverFestivalState.shipState.routePosition > 1.3 &&
+      riverFestivalState.shipState.routePosition < 1.62 &&
+      groundHeightState.bridgeRaise < 0.85
+    )) {
+      riverFestivalState.shipState.routePosition += (riverFestivalState.shipState.speed * dt) / metersPerStep;
     }
-    if (riverFestivalState.shipState.s > 200) {
-      riverFestivalState.shipState.s -= (shipRoute.length - shipLoopStart) * 20;
+    if (riverFestivalState.shipState.routePosition > 200) {
+      riverFestivalState.shipState.routePosition -= (shipRoute.length - shipLoopStart) * 20;
     }
     const seconds = performance.now() / 1000;
     const heading = Math.atan2(pointAhead[0] - shipPoint[0], pointAhead[1] - shipPoint[1]);
     riverFestivalState.shipState.x = shipPoint[0];
     riverFestivalState.shipState.y = shipPoint[1];
-    riverFestivalState.shipState.h = heading;
+    riverFestivalState.shipState.heading = heading;
     riverFestivalState.shipMatrix
       .makeRotationY(Math.PI / 2 - heading)
       .multiply(new Matrix4().makeRotationX(Math.sin(seconds * 0.6) * 0.018))

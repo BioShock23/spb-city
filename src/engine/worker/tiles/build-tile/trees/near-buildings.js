@@ -4,16 +4,16 @@ import { TILE_SIZE } from '../../../../shared/city/grid.js';
 
 /** дома плитки и её соседей с рамками и число крупных домов среди них */
 export function collectNearBuildings(tile, originX, originY) {
-  const buildings = workerCityState.workerCity.B;
+  const buildings = workerCityState.workerCity.buildings;
   const boxes = [];
   const tileColumns = 65;
   let bigCount = 0;
   for (const offset of [0, -1, 1, -tileColumns, tileColumns, -tileColumns - 1, -tileColumns + 1, tileColumns - 1, tileColumns + 1]) {
     const tileIndex = tile + offset;
-    const first = buildings.t0[tileIndex];
+    const first = buildings.firstInTile[tileIndex];
     if (first >= 0) {
-      for (let i = first; i < first + buildings.tn[tileIndex]; i++) {
-        if (buildings.mh[i] > 9) {
+      for (let i = first; i < first + buildings.countInTile[tileIndex]; i++) {
+        if (buildings.baseHeightQuarters[i] > 9) {
           continue;
         }
         const outline = buildingRings(i)[0];
@@ -31,7 +31,7 @@ export function collectNearBuildings(tile, originX, originY) {
           continue;
         }
         const isBig =
-          (buildings.st[i] == 2 || buildings.st[i] == 3 || buildings.st[i] == 8 || buildings.st[i] == 1) &&
+          (buildings.style[i] == 2 || buildings.style[i] == 3 || buildings.style[i] == 8 || buildings.style[i] == 1) &&
           (maxX - minX) * (maxY - minY) > 300;
         if (isBig) {
           bigCount++;

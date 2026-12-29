@@ -49,7 +49,7 @@ export const useSimpleShadows = () => (mustCompileInSequence || startedWeakOnMob
 export const upgradeSimpleShadows = () => {
   shadowMapsState.hasSimpleShadowMaterials = 0;
   for (const ticket of mustCompileInSequence ? sequentialTickets : pendingTickets) {
-    if (ticket.s1) {
+    if (ticket.usesSimpleShadows) {
       ticket.w = 0;
     }
   }
@@ -61,15 +61,15 @@ export const upgradeSimpleShadows = () => {
           material.s1 = null;
           material.fragmentShader = material.fragmentShader.replace(simpleShadowDefine, '');
           material.needsUpdate = true;
-          material.ok_ = material.userData.ok = ticket;
+          material.shaderTicket = material.userData.ok = ticket;
         }
       };
-      const previousCallback = ticket.f;
-      ticket.want(material.ok_.r ? 1.2 : material.ok_.w);
-      if (ticket.r || !material.ok_.r) {
+      const previousCallback = ticket.onReady;
+      ticket.want(material.shaderTicket.r ? 1.2 : material.shaderTicket.w);
+      if (ticket.r || !material.shaderTicket.r) {
         upgradeMaterial();
       } else {
-        ticket.f = () => {
+        ticket.onReady = () => {
           if (previousCallback) {
             previousCallback();
           }
@@ -99,12 +99,12 @@ export const createShadowMap = (size, cascadeIndex) => {
   target.depthTexture.magFilter = target.depthTexture.minFilter = LinearFilter;
   return {
     r: target,
-    n: size,
-    c: new OrthographicCamera(),
+    mapSize: size,
+    camera: new OrthographicCamera(),
   };
 };
 
-export const shadowMapSize = () => (qualityLevel || !isMobile ? 2048 : quality.sh);
+export const shadowMapSize = () => (qualityLevel || !isMobile ? 2048 : quality.shadowMapSize);
 
 export const updateShadowTexel = () => sharedUniforms.uTx.value.set(0.05, 0.18, 0.8).multiplyScalar(2048 / shadowMapSize());
 
@@ -127,23 +127,23 @@ const shadowRefreshFrames = [
 let areShadowsCleared = false;
 
 export const plainShadowMode = {
-  v: 0,
+  isEnabled: 0,
 };
 
 export const isMovingCaster = (mesh, meshInfo, isFromTile) => {
-  if (isFromTile || meshInfo.lod || meshInfo.sh == 2) {
+  if (isFromTile || meshInfo.lod || meshInfo.lastShadowCascade == 2) {
     return false;
   }
-  if (meshInfo.dy === undefined) {
-    const shaderId = +meshInfo.m.userData.q.split('|')[0];
-    meshInfo.dy =
+  if (meshInfo.casterKind === undefined) {
+    const shaderId = +meshInfo.mainMaterial.userData.shaderKey.split('|')[0];
+    meshInfo.casterKind =
       shaderId == shaderIdOf(genericVertex) || shaderId == shaderIdOf(wallVertex) ? 0 : shaderId == shaderIdOf(personVertex) ? 2 : 1;
   }
-  if (meshInfo.dy == 2) {
+  if (meshInfo.casterKind == 2) {
     const sphere = mesh.geometry.boundingSphere;
     return !!sphere && vectorLength(sphere.center.x - player.x, sphere.center.z + player.y) - sphere.radius < 16;
   }
-  return meshInfo.dy == 1;
+  return meshInfo.casterKind == 1;
 };
 
 export let mobileShadowCascades;
@@ -157,22 +157,22 @@ let shadowViewDirection;
 export function startShadowCascades() {
   shadowBiasMatrix = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
   mobileShadowCascades = createShadowCascades({
-    SM: shadowMaps,
+    shadowMaps,
     mkSM: createShadowMap,
-    G: sharedUniforms,
-    R: renderer,
+    sharedUniforms,
+    renderer,
     draw: drawPass,
-    lm: () => landmarkEntries,
+    getLandmarks: () => landmarkEntries,
     lmSet: (landmark, level) => setLandmarkLevel(landmark, level),
     bias: shadowBiasMatrix,
   });
   streamingShadowCascades = createStreamingShadowCascades({
-    SM: shadowMaps,
+    shadowMaps,
     mkSM: createShadowMap,
-    G: sharedUniforms,
-    R: renderer,
+    sharedUniforms,
+    renderer,
     draw: drawPass,
-    lm: () => landmarkEntries,
+    getLandmarks: () => landmarkEntries,
     lmSet: (landmark, level) => setLandmarkLevel(landmark, level),
     bias: shadowBiasMatrix,
   });
@@ -181,7 +181,7 @@ export function startShadowCascades() {
 }
 
 const shadowSkipState = {
-  sk: 0,
+  skippedFrames: 0,
 };
 
 /** обновляет карты теней по качеству и движению */
@@ -189,7 +189,8 @@ export function drawShadows() {
   const level = isLightDesktop() ? 0 : qualityLevel;
   const sunDirection = sharedUniforms.uSun.value;
   const isLowMobile = isMobile && !qualityLevel;
-  const cascadeSizes = player.y3 > (isLowMobile ? 45 : 150) ? [90, 420, isLowMobile ? 1800 : 2600] : [32, 150, isLowMobile ? 650 : 850];
+  const cascadeSizes =
+    player.eyeHeight > (isLowMobile ? 45 : 150) ? [90, 420, isLowMobile ? 1800 : 2600] : [32, 150, isLowMobile ? 650 : 850];
   const viewDirection = new Vector3(-Math.sin(player.yaw) * -1, 0, -Math.cos(player.yaw));
   const tileVersion = tiles.size * 1000 + detailTiles.size;
   if (qualityLevelState.economyLevel > 1) {
@@ -209,48 +210,48 @@ export function drawShadows() {
     }
     areShadowsCleared = false;
     return mobileShadowCascades.frame({
-      S: sunDirection,
-      q: cascadeSizes,
-      n: tileVersion,
-      fr: renderFrameState.framesSinceReset,
-      rest: updateScheduler.now ? 4 : Math.max(1, updateScheduler.n - 1),
-      fly: player.y3 > 45,
-      ce: (unusedCascade, halfSize) =>
-        new Vector3(player.x, Math.max(0, Math.min(player.y3, 40) * 0.3), -player.y).addScaledVector(viewDirection, halfSize * 0.62),
+      sunDirection,
+      halfSizes: cascadeSizes,
+      sceneVersion: tileVersion,
+      frame: renderFrameState.framesSinceReset,
+      rest: updateScheduler.now ? 4 : Math.max(1, updateScheduler.frameDivisor - 1),
+      fly: player.eyeHeight > 45,
+      getCenter: (unusedCascade, halfSize) =>
+        new Vector3(player.x, Math.max(0, Math.min(player.eyeHeight, 40) * 0.3), -player.y).addScaledVector(viewDirection, halfSize * 0.62),
     });
   }
   mobileShadowCascades.free();
-  if (!isMobile && !plainShadowMode.v) {
+  if (!isMobile && !plainShadowMode.isEnabled) {
     if (areShadowsCleared) {
       streamingShadowCascades.reset();
     }
     areShadowsCleared = false;
     shadowViewDirection.copy(viewDirection);
-    const isReflectionPending = waterProbe.vis && !waterProbe.drew;
+    const isReflectionPending = waterProbe.isVisible && !waterProbe.drew;
     const skipState = shadowSkipState;
     const shouldSkipNear =
       !level &&
       renderFrameState.framesSinceReset > 9 &&
-      (skipState.sk < Math.max(1, updateScheduler.n - 1) ||
-        (updateScheduler.now && skipState.sk < 4) ||
-        (streamingShadowCascades.job && skipState.sk < 2));
+      (skipState.skippedFrames < Math.max(1, updateScheduler.frameDivisor - 1) ||
+        (updateScheduler.now && skipState.skippedFrames < 4) ||
+        (streamingShadowCascades.job && skipState.skippedFrames < 2));
     if (shouldSkipNear) {
-      skipState.sk++;
+      skipState.skippedFrames++;
     } else {
-      skipState.sk = 0;
+      skipState.skippedFrames = 0;
     }
     return streamingShadowCascades.frame({
-      S: sunDirection,
-      q: cascadeSizes,
-      n: tileVersion,
-      fr: renderFrameState.framesSinceReset,
-      lq: level,
-      mv: [6, 4, 3][level],
+      sunDirection,
+      halfSizes: cascadeSizes,
+      sceneVersion: tileVersion,
+      frame: renderFrameState.framesSinceReset,
+      qualityLevel: level,
+      composeInterval: [6, 4, 3][level],
       near: !shouldSkipNear,
       wait: isReflectionPending || (!level && !shouldSkipNear),
-      ce: (cascadeIndex, halfSize) =>
+      getCenter: (cascadeIndex, halfSize) =>
         cascadeCenters[cascadeIndex]
-          .set(player.x, Math.max(0, Math.min(player.y3, 40) * 0.3), -player.y)
+          .set(player.x, Math.max(0, Math.min(player.eyeHeight, 40) * 0.3), -player.y)
           .addScaledVector(shadowViewDirection, halfSize * 0.62),
     });
   }
@@ -258,42 +259,42 @@ export function drawShadows() {
   areShadowsCleared = false;
   let isFarCascadeDrawn = false;
   for (const cascadeIndex of level ? [0, 1, 2] : [1, 2, 0]) {
-    const { r: target, c: sunCamera } = shadowMaps[cascadeIndex];
+    const { r: target, camera: sunCamera } = shadowMaps[cascadeIndex];
     const shadowMap = shadowMaps[cascadeIndex];
     const halfSize = cascadeSizes[cascadeIndex];
-    const texelSize = (2 * halfSize) / shadowMap.n;
+    const texelSize = (2 * halfSize) / shadowMap.mapSize;
     if (
       !cascadeIndex &&
       !level &&
-      shadowMap.q == halfSize &&
+      shadowMap.halfSize == halfSize &&
       renderFrameState.framesSinceReset > 9 &&
-      (shadowMap.sk < Math.max(1, updateScheduler.n - 1) ||
-        (updateScheduler.now && shadowMap.sk < 4) ||
-        (isFarCascadeDrawn && shadowMap.sk < 2))
+      (shadowMap.skippedFrames < Math.max(1, updateScheduler.frameDivisor - 1) ||
+        (updateScheduler.now && shadowMap.skippedFrames < 4) ||
+        (isFarCascadeDrawn && shadowMap.skippedFrames < 2))
     ) {
-      shadowMap.sk++;
+      shadowMap.skippedFrames++;
       continue;
     }
     if (!cascadeIndex) {
-      shadowMap.q = halfSize;
-      shadowMap.sk = 0;
+      shadowMap.halfSize = halfSize;
+      shadowMap.skippedFrames = 0;
     }
-    const center = new Vector3(player.x, Math.max(0, Math.min(player.y3, 40) * 0.3), -player.y).addScaledVector(
+    const center = new Vector3(player.x, Math.max(0, Math.min(player.eyeHeight, 40) * 0.3), -player.y).addScaledVector(
       viewDirection,
       halfSize * 0.62,
     );
-    if (cascadeIndex && renderFrameState.framesSinceReset > 9 && shadowMap.ce && shadowMap.q == halfSize) {
-      const age = renderFrameState.framesSinceReset - shadowMap.f;
-      const drift = shadowMap.ce.distanceTo(center) / halfSize;
+    if (cascadeIndex && renderFrameState.framesSinceReset > 9 && shadowMap.center && shadowMap.halfSize == halfSize) {
+      const age = renderFrameState.framesSinceReset - shadowMap.drawnFrame;
+      const drift = shadowMap.center.distanceTo(center) / halfSize;
       if (
         !(
           age > shadowRefreshFrames[level][cascadeIndex - 1] ||
           drift > 0.09 ||
-          (shadowMap.n_ != tileVersion && age > 12) ||
-          (shadowMap.s.dot(sunDirection) < 0.99999 && age > 3)
+          (shadowMap.sceneVersion != tileVersion && age > 12) ||
+          (shadowMap.sunDirection.dot(sunDirection) < 0.99999 && age > 3)
         ) ||
         ((isFarCascadeDrawn ||
-          (qualityLevel && waterProbe.vis && !waterProbe.drew && age < shadowRefreshFrames[level][cascadeIndex - 1] + 3)) &&
+          (qualityLevel && waterProbe.isVisible && !waterProbe.drew && age < shadowRefreshFrames[level][cascadeIndex - 1] + 3)) &&
           drift < 0.25 &&
           age < shadowRefreshFrames[level][cascadeIndex - 1] * 2)
       ) {
@@ -302,11 +303,11 @@ export function drawShadows() {
     }
     if (cascadeIndex) {
       isFarCascadeDrawn = true;
-      shadowMap.ce = center.clone();
-      shadowMap.f = renderFrameState.framesSinceReset;
-      shadowMap.q = halfSize;
-      shadowMap.n_ = tileVersion;
-      shadowMap.s = sunDirection.clone();
+      shadowMap.center = center.clone();
+      shadowMap.drawnFrame = renderFrameState.framesSinceReset;
+      shadowMap.halfSize = halfSize;
+      shadowMap.sceneVersion = tileVersion;
+      shadowMap.sunDirection = sunDirection.clone();
     }
     sunCamera.left = sunCamera.bottom = -halfSize;
     sunCamera.right = sunCamera.top = halfSize;
@@ -332,7 +333,7 @@ export function drawShadows() {
     sharedUniforms['uM' + cascadeIndex].value.multiplyMatrices(shadowBiasMatrix, sharedUniforms.uVP.value);
     if (cascadeIndex) {
       for (const landmark of landmarkEntries) {
-        landmark.me.userData.hid = !setLandmarkLevel(landmark, Math.max(landmark.l, cascadeIndex + 1));
+        landmark.mesh.userData.isHidden = !setLandmarkLevel(landmark, Math.max(landmark.level, cascadeIndex + 1));
       }
     }
     renderer.setRenderTarget(target);
@@ -340,10 +341,10 @@ export function drawShadows() {
     drawPass('d', sunCamera, cascadeIndex);
     gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
     for (const landmark of landmarkEntries) {
-      landmark.me.userData.hid = false;
+      landmark.mesh.userData.isHidden = false;
     }
   }
   for (const landmark of landmarkEntries) {
-    setLandmarkLevel(landmark, landmark.l);
+    setLandmarkLevel(landmark, landmark.level);
   }
 }

@@ -14,7 +14,7 @@ export function buildTrafficSignals(city) {
   const CELL = 16;
   const gridKey = (cellX, cellY) => cellX * 8191 + cellY;
   const floor = Math.floor;
-  for (const node of city.N) {
+  for (const node of city.streetNodes) {
     if (node[0] == 3) {
       const key = gridKey(floor(node[1] / 32), floor(node[2] / 32));
       const bucket = crossingGrid.get(key);
@@ -28,7 +28,7 @@ export function buildTrafficSignals(city) {
         x: node[1],
         y: node[2],
         w: [],
-        p: signals.length,
+        parent: signals.length,
       };
       signals.push(signal);
       const key = gridKey(floor(signal.x / CELL), floor(signal.y / CELL));
@@ -40,11 +40,11 @@ export function buildTrafficSignals(city) {
       }
     }
   }
-  for (const road of city.R) {
-    if (road.c > 4) {
+  for (const road of city.roads) {
+    if (road.roadClass > 4) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length / 2 - 1; i++) {
       const startX = points[i * 2];
       const startY = points[i * 2 + 1];
@@ -92,8 +92,8 @@ export function buildTrafficSignals(city) {
     }
   }
   const findRoot = (index) => {
-    for (; signals[index].p != index;) {
-      index = signals[index].p = signals[signals[index].p].p;
+    for (; signals[index].parent != index;) {
+      index = signals[index].parent = signals[signals[index].parent].parent;
     }
     return index;
   };
@@ -108,7 +108,7 @@ export function buildTrafficSignals(city) {
       for (let dy = -1; dy < 2; dy++) {
         for (const otherIndex of clusterGrid.get(gridKey(cellX + dx, cellY + dy)) || []) {
           if (vectorLength(signals[otherIndex].x - signal.x, signals[otherIndex].y - signal.y) < 32) {
-            signals[findRoot(index)].p = findRoot(otherIndex);
+            signals[findRoot(index)].parent = findRoot(otherIndex);
           }
         }
       }
@@ -142,8 +142,8 @@ export function buildTrafficSignals(city) {
       for (const approach of signal.w) {
         if (
           !mainApproach ||
-          approach[0].c < mainApproach[0].c ||
-          (approach[0].c == mainApproach[0].c && approach[0].w > mainApproach[0].w)
+          approach[0].roadClass < mainApproach[0].roadClass ||
+          (approach[0].roadClass == mainApproach[0].roadClass && approach[0].w > mainApproach[0].w)
         ) {
           mainApproach = approach;
         }
@@ -151,13 +151,13 @@ export function buildTrafficSignals(city) {
     }
     const basePhase = hash01(centerX, centerY);
     for (const signal of cluster) {
-      signal.X = signal.w.some((approach) => Math.abs(approach[3] * signal.w[0][4] - approach[4] * signal.w[0][3]) > 0.5);
+      signal.isCrossroad = signal.w.some((approach) => Math.abs(approach[3] * signal.w[0][4] - approach[4] * signal.w[0][3]) > 0.5);
     }
     for (const signal of cluster) {
-      const isCrossroad = signal.X;
+      const isCrossroad = signal.isCrossroad;
       for (const approach of signal.w) {
         const [road, segmentIndex, along, ux, uy, , segmentLength] = approach;
-        const lastSegment = road.p.length / 2 - 1;
+        const lastSegment = road.points.length / 2 - 1;
         const phase = (basePhase + (Math.abs(ux * mainApproach[3] + uy * mainApproach[4]) > 0.707 ? 0 : 0.5)) % 1;
         let directionMask = 0;
         let crossHalfWidth = 1;
@@ -170,7 +170,7 @@ export function buildTrafficSignals(city) {
             }
           }
         }
-        for (const direction of road.ow ? [road.rules?.direction === -1 ? -1 : 1] : [1, -1]) {
+        for (const direction of road.isOneWay ? [road.rules?.direction === -1 ? -1 : 1] : [1, -1]) {
           if (direction > 0 ? segmentIndex == 0 && along < 0.7 : segmentIndex == lastSegment - 1 && along > segmentLength - 0.7) {
             continue;
           }
@@ -187,7 +187,7 @@ export function buildTrafficSignals(city) {
                 ahead > 3 &&
                 ahead < 34 &&
                 Math.abs(dx * forwardY - dy * forwardX) < (ahead > 8 ? Math.max(7, Math.min(10, ahead * 0.7)) : 7) &&
-                (other.X || isCrossroad)
+                (other.isCrossroad || isCrossroad)
               );
             })
           ) {

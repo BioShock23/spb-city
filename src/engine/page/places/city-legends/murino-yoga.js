@@ -8,7 +8,7 @@ import { lerpDegrees } from '../../../shared/math/scalar.js';
 export const murinoYogaScene = stargazerScene(
   {
     id: 'stars2',
-    t: 'Мурино: вечная йога',
+    title: 'Мурино: вечная йога',
     x: 6361,
     y: 13084,
     yaw: 150,
@@ -44,7 +44,7 @@ export const murinoYogaScene = stargazerScene(
         -60,
         'b',
         {
-          f: 1,
+          isFemale: 1,
           long: 1,
           top: '#a8586f',
           pants: '#23262e',
@@ -77,7 +77,7 @@ export const murinoYogaScene = stargazerScene(
       top: '#19a08d',
       pants: '#5a2f8a',
       shoes: '#f0ece2',
-      h: 1.8,
+      height: 1.8,
       hair: '#c79a55',
     });
     const mat = stage.bone();
@@ -93,7 +93,7 @@ export const murinoYogaScene = stargazerScene(
         bone: rolledMat,
       },
       (rolledMesh) =>
-        rolledMesh.cyl(
+        rolledMesh.cylinder(
           0,
           -0.32,
           0,
@@ -133,7 +133,7 @@ export const murinoYogaScene = stargazerScene(
               x: -0.1,
               y: 0.05,
               z: 1.7,
-              s: [1, 1, unroll + 0.01],
+              scale: [1, 1, unroll + 0.01],
             }
           : BELOW_GROUND,
       );
@@ -148,8 +148,8 @@ export const murinoYogaScene = stargazerScene(
       instructor
         .at(at.x, at.z, lerpDegrees(at.a, 180, smoothStepPose(walkTime, 5.4, 6)), 0.14 * unroll)
         .pose(
-          at.mv
-            ? makeWalkPose(at.d / walkCycleLength, 1)
+          at.isMoving
+            ? makeWalkPose(at.travelled / walkCycleLength, 1)
             : unroll < 1 && walkTime > 6.6
               ? blendPoses(namedPoses.relax, namedPoses.bag, Math.sin(Math.min(1, unroll) * Math.PI))
               : swayPose(completePose(blendPoses(joinPose, stargazerPoses.b, deepenAmount)), elapsed * 1.2 * joinAmount, 5),
@@ -160,7 +160,7 @@ export const murinoYogaScene = stargazerScene(
           x: hand.x,
           y: hand.y,
           z: hand.z,
-          rx: 90,
+          pitch: 90,
           a: at.a,
         });
       } else {
@@ -172,8 +172,8 @@ export const murinoYogaScene = stargazerScene(
 
 const completePose = (pose) => ({
   ...pose,
-  tor: pose.tor || [0, 0, 0],
+  torso: pose.torso || [0, 0, 0],
   head: pose.head || [0, 0, 0],
-  kL: pose.kL ?? 2,
-  kR: pose.kR ?? 2,
+  leftKnee: pose.leftKnee ?? 2,
+  rightKnee: pose.rightKnee ?? 2,
 });

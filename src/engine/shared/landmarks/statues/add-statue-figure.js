@@ -5,14 +5,14 @@ export function addStatueFigure(builder, x, height, y, scale, turn = 0, material
   return withPlacement(builder, x, y, turn, () => {
     options = {
       ...options,
-      lo: isLowDetail(options, height),
+      isLowDetail: isLowDetail(options, height),
     };
-    const kit = createFigureKit(builder, height, scale, material, color, options.lo);
-    const { T: tube, B: ball, M: armorMaterial } = kit;
+    const kit = createFigureKit(builder, height, scale, material, color, options.isLowDetail);
+    const { addTube: tube, addBall: ball, armorMaterial } = kit;
     const seatShift = options.seat ? -0.86 : 0;
     const isNude = options.nude ?? material == 16;
     const shiftRings = (rings) => rings.map(([x, y, z, rx, rz]) => [x, y + seatShift, z, rx, rz]);
-    addHead(kit, color, options, seatShift, options.atl ? 0.05 : 0);
+    addHead(kit, color, options, seatShift, options.isAtlant ? 0.05 : 0);
     if (isNude) {
       tube(
         shiftRings([
@@ -33,7 +33,7 @@ export function addStatueFigure(builder, x, height, y, scale, turn = 0, material
         ball(-0, 1.415 + seatShift, side * 0.205, 0.072, 0.085, 0.068);
         ball(-0.075, 0.9 + seatShift, side * 0.078, 0.075, 0.095, 0.08);
         ball(-0.075, 1.3 + seatShift, side * 0.09, 0.055, 0.12, 0.075);
-        if (!options.lo) {
+        if (!options.isLowDetail) {
           for (const ringY of [1.06, 1.135, 1.205]) {
             ball(0.093, ringY + seatShift, side * 0.034, 0.022, 0.034, 0.032, 6);
           }
@@ -115,7 +115,7 @@ export function addStatueFigure(builder, x, height, y, scale, turn = 0, material
       const sleeveMaterial = isNude || options.robe ? material : armorMaterial;
       const sleeveUv = isNude || options.robe ? undefined : 3;
       let armRings;
-      if (options.atl) {
+      if (options.isAtlant) {
         armRings = [
           shoulder,
           [0.03, 1.55, side * 0.31, 0.058, 0.054],
@@ -150,7 +150,7 @@ export function addStatueFigure(builder, x, height, y, scale, turn = 0, material
         ];
       }
       tube(armRings, 8, 2, sleeveMaterial, sleeveUv);
-      if (!options.atl) {
+      if (!options.isAtlant) {
         const hand = armRings[armRings.length - 1];
         ball(hand[0] + 0.04, hand[1] + (armPose ? 0.02 : -0.02), hand[2], 0.048, 0.032, 0.03, 6);
       }
@@ -218,7 +218,7 @@ export function addStatueFigure(builder, x, height, y, scale, turn = 0, material
       );
     }
     if (options.cloth) {
-      const clothMaterial = options.atl ? material : kit.M;
+      const clothMaterial = options.isAtlant ? material : kit.armorMaterial;
       tube(
         shiftRings([
           [-0.01, 1.03, 0, 0.112, 0.158],
@@ -292,7 +292,7 @@ export function addStatueFigure(builder, x, height, y, scale, turn = 0, material
           0.55,
           armorMaterial,
           color,
-          options.lo,
+          options.isLowDetail,
         );
       }
     }

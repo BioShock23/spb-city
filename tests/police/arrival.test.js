@@ -74,7 +74,7 @@ test('Arrival_NoCrime_BringsNobody', async () => {
 
   // Assert
   assert.equal(stand.cops().length, 0);
-  assert.equal(stand.game.SCN.L.length, 0);
+  assert.equal(stand.game.sceneManager.entries.length, 0);
 });
 
 test('Arrival_OpenGround_IsBehindPlayerNotCloseAndApart', async () => {
@@ -272,7 +272,7 @@ test('Scene_UnloadedByEngine_ClearsPolice', async () => {
   const before = stand.cops();
 
   // Act
-  stand.game.SCN.L[0].S = null;
+  stand.game.sceneManager.entries[0].stage = null;
   stand.run(0.02);
 
   // Assert

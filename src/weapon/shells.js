@@ -74,7 +74,7 @@ export const createShells = (game, { onLand }) => {
       shell.age = Infinity;
       return;
     }
-    if (shell.bounces === 0) onLand(shell.name, (0.75 + Math.random() * 0.35) / (1 + Math.hypot(x - game.pl.x, -z - game.pl.y) / 6));
+    if (shell.bounces === 0) onLand(shell.name, (0.75 + Math.random() * 0.35) / (1 + Math.hypot(x - game.player.x, -z - game.player.y) / 6));
     shell.bounces++;
     if (impact < QUIET) settle(shell);
     else bounce(shell, impact);
@@ -85,7 +85,7 @@ export const createShells = (game, { onLand }) => {
     if (shell.still) return;
     fly(shell, dt);
     const [x, y, z] = shell.at;
-    const floor = (game.ground(x, -z, y + 1) ?? game.wl) + KINDS[shell.name].radius;
+    const floor = (game.ground(x, -z, y + 1) ?? game.waterLevel) + KINDS[shell.name].radius;
     if (y <= floor && shell.speed[1] < 0) land(shell, floor);
   };
 

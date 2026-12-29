@@ -8,7 +8,7 @@ import { floodState } from '../../water/flood.js';
 import { tilesAlongRoad } from './road-tiles.js';
 
 function indexRoadByTile(roadsByTile, road) {
-  for (const tileIndex of tilesAlongRoad(road.p)) {
+  for (const tileIndex of tilesAlongRoad(road.points)) {
     let tileRoads = roadsByTile.get(tileIndex);
     if (!tileRoads) {
       roadsByTile.set(tileIndex, (tileRoads = []));
@@ -21,7 +21,7 @@ function indexRoadByTile(roadsByTile, road) {
 export function setUpRoadRules() {
   streetTrafficState.trafficSignals = buildTrafficSignals(tileStreamingState.city);
   floodState.isWaterBlocked = createWaterObstacleTest({
-    C: tileStreamingState.city,
+    city: tileStreamingState.city,
     roads: (tileIndex) => roadsByTile.get(tileIndex),
     skip: new Set(['Дворцовый мост']),
     wet: isWaterAt,
@@ -32,20 +32,20 @@ export function setUpRoadRules() {
 export async function indexRoads(yieldToBrowser) {
   streetTrafficState.roadsByNode = new Map();
   let roadCounter = 0;
-  for (const road of tileStreamingState.city.R) {
+  for (const road of tileStreamingState.city.roads) {
     if (!(++roadCounter & 4095)) {
       await yieldToBrowser();
     }
     indexRoadByTile(roadsByTile, road);
-    if (road.br || road.z) {
+    if (road.isBridge || road.z) {
       indexRoadByTile(elevatedRoadsByTile, road);
     }
-    if (road.c > 4) {
+    if (road.roadClass > 4) {
       continue;
     }
-    const pointCount = road.p.length / 2;
+    const pointCount = road.points.length / 2;
     for (let pointIndex = 0; pointIndex < pointCount; pointIndex++) {
-      const roadNodeKey = nodeKey(road.p[pointIndex * 2], road.p[pointIndex * 2 + 1]);
+      const roadNodeKey = nodeKey(road.points[pointIndex * 2], road.points[pointIndex * 2 + 1]);
       let nodeRoads = streetTrafficState.roadsByNode.get(roadNodeKey);
       if (!nodeRoads) {
         streetTrafficState.roadsByNode.set(roadNodeKey, (nodeRoads = []));

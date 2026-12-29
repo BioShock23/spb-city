@@ -19,7 +19,7 @@ export const createBlood = (game, pools) => ({
     const { bottom, height, amount } = state;
     const [x, z] = pointAlong(state, 0.6 * height * amount);
     const power = 1 - age / SPURT_TIME;
-    game.DB?.emit(3, x, bottom + height * 0.7 * (1 - amount) + 0.2, z,
+    game.particles?.emit(3, x, bottom + height * 0.7 * (1 - amount) + 0.2, z,
       0, 1 + 2.6 * power * (0.6 + 0.4 * Math.sin(age * 22)), 0, 1.1, 0.03, 0.6, 9.8, 0.28, 0.006, 0.006, 1);
   },
   spread(state, age) {

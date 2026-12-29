@@ -100,14 +100,14 @@ export function addNakhimovSchool(mesh) {
   addMansardRoof(mesh, -19.8, -9.8, -15.4, 0.35, 23.7, 4, 1.4);
   addMansardRoof(mesh, -18.4, -11.2, -14, -1, 27.7, 1.4, 3);
   const addWindow = (x, y, halfWidth, height, z, alpha = 191) =>
-    mesh.q(
+    mesh.addQuad(
       ...[
         [-1, 0],
         [1, 0],
         [1, 1],
         [-1, 1],
       ].map(([across, up]) =>
-        mesh.v(
+        mesh.addVertex(
           x + (across * halfWidth) / 2,
           y + up * height,
           z,
@@ -155,11 +155,11 @@ export function addNakhimovSchool(mesh) {
       [1.18, 0.08, 15, schoolWhite, 255],
       [0.95, 0.12, 18, schoolGlass, 191],
     ]) {
-      const centerVertex = mesh.v(x, 20.9, z, 0, 0, 1, material, color, 0, 0, alpha);
+      const centerVertex = mesh.addVertex(x, 20.9, z, 0, 0, 1, material, color, 0, 0, alpha);
       let previous = null;
       for (let i = 0; i <= 10; i++) {
         const angle = (i * PI) / 5;
-        const point = mesh.v(
+        const point = mesh.addVertex(
           x + cos(angle) * radius * 0.62,
           20.9 + sin(angle) * radius,
           z,
@@ -173,7 +173,7 @@ export function addNakhimovSchool(mesh) {
           alpha,
         );
         if (previous !== null) {
-          mesh.I.push(centerVertex, previous, point);
+          mesh.indices.push(centerVertex, previous, point);
         }
         previous = point;
       }
@@ -200,11 +200,11 @@ export function addNakhimovSchool(mesh) {
   }
   const centerX = photoToX(1228);
   {
-    const gableCenter = mesh.v(centerX, 23.6, 0.62, 0, 0, 1, 15, schoolWhite, 0, 0);
+    const gableCenter = mesh.addVertex(centerX, 23.6, 0.62, 0, 0, 1, 15, schoolWhite, 0, 0);
     let previous = null;
     for (let i = 0; i <= 16; i++) {
       const angle = (i * PI) / 16;
-      const point = mesh.v(
+      const point = mesh.addVertex(
         centerX + cos(angle) * 6.7,
         23.6 + sin(angle) * 5,
         0.62,
@@ -217,7 +217,7 @@ export function addNakhimovSchool(mesh) {
         sin(angle) * 6,
       );
       if (previous !== null) {
-        mesh.I.push(gableCenter, previous, point);
+        mesh.indices.push(gableCenter, previous, point);
       }
       previous = point;
     }
@@ -253,20 +253,31 @@ export function addNakhimovSchool(mesh) {
         15,
         schoolWhite,
         {
-          n: 5,
+          segments: 5,
           sub: 2,
         },
       );
     }
   }
   const addDisc = (x, y, z, radius, color, material, stretch = 1) => {
-    const centerVertex = mesh.v(x, y, z, 0, 0, 1, material, color, 0, 0);
+    const centerVertex = mesh.addVertex(x, y, z, 0, 0, 1, material, color, 0, 0);
     let previous = null;
     for (let i = 0; i <= 20; i++) {
       const angle = (i * PI) / 10;
-      const point = mesh.v(x + cos(angle) * radius * stretch, y + sin(angle) * radius, z, 0, 0, 1, material, color, cos(angle), sin(angle));
+      const point = mesh.addVertex(
+        x + cos(angle) * radius * stretch,
+        y + sin(angle) * radius,
+        z,
+        0,
+        0,
+        1,
+        material,
+        color,
+        cos(angle),
+        sin(angle),
+      );
       if (previous !== null) {
-        mesh.I.push(centerVertex, previous, point);
+        mesh.indices.push(centerVertex, previous, point);
       }
       previous = point;
     }
@@ -299,7 +310,7 @@ export function addNakhimovSchool(mesh) {
     23,
     [60, 66, 62],
     {
-      n: 10,
+      segments: 10,
     },
   );
   for (const side of [1, -1]) {
@@ -313,7 +324,7 @@ export function addNakhimovSchool(mesh) {
       15,
       schoolWhite,
       {
-        n: 5,
+        segments: 5,
         sub: 2,
       },
     );
@@ -342,9 +353,9 @@ export function addNakhimovSchool(mesh) {
     18,
     [40, 46, 54],
     {
-      n: 8,
+      segments: 8,
       flat: 1,
-      a0: PI / 8,
+      startAngle: PI / 8,
     },
   );
   for (let i = 0; i < 8; i++) {
@@ -372,7 +383,7 @@ export function addNakhimovSchool(mesh) {
       3,
       schoolRoof,
       {
-        n: 12,
+        segments: 12,
       },
     )
     .ball(centerX, 58.3, -7.9, 0.3, 0.3, 0.3, 11, [255, 190, 70], 8);
@@ -405,7 +416,7 @@ export function addNakhimovSchool(mesh) {
         17,
         schoolDarkMetal,
         {
-          n: 8,
+          segments: 8,
         },
       );
   }
@@ -419,14 +430,14 @@ export function addNakhimovSchool(mesh) {
       const tangentX = normalZ;
       const tangentZ = -normalX;
       for (const [rowY, rowHeight] of fourRows) {
-        mesh.q(
+        mesh.addQuad(
           ...[
             [-1, 0],
             [1, 0],
             [1, 1],
             [-1, 1],
           ].map(([across, up]) =>
-            mesh.v(
+            mesh.addVertex(
               x + tangentX * across * 0.85,
               rowY + up * rowHeight,
               z + tangentZ * across * 0.85,

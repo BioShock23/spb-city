@@ -27,7 +27,7 @@ const setUp = () => {
     const [floor, walls] = kit.meshes.map((mesh) => instancesOf(mesh).map(spot));
     return { floor, walls };
   };
-  const wait = (seconds) => (game.G.uTime.value += seconds);
+  const wait = (seconds) => (game.sharedUniforms.uTime.value += seconds);
   return { game, pools, kit, visible, wait };
 };
 

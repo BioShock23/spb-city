@@ -79,21 +79,21 @@ export function createLiteClouds({
       target.scissorTest = true;
       target.scissor.set(0, liteSlice * sliceHeight, LITE_DOME_SIZE, sliceHeight);
       pass(liteDomeMaterial, target);
-    } while (++liteSlice < 16 && (weather.fast || weather.fix));
+    } while (++liteSlice < 16 && (weather.fast || weather.isFrozen));
     if (liteSlice > 15) {
       const isFirst = !hasLiteDome;
       liteSlice = -1;
       hasLiteDome = 1;
       liteTargets.reverse();
-      weather.H = liteCloudTop;
-      const previous = domeCaptures.A;
-      domeCaptures.A = domeCaptures.B;
-      domeCaptures.B = previous;
-      previous.p.copy(liteEye);
-      previous.t = liteTime;
+      weather.cloudHeight = liteCloudTop;
+      const previous = domeCaptures.older;
+      domeCaptures.older = domeCaptures.newer;
+      domeCaptures.newer = previous;
+      previous.eyePosition.copy(liteEye);
+      previous.capturedAt = liteTime;
       if (isFirst) {
-        domeCaptures.A.p.copy(liteEye);
-        domeCaptures.A.t = liteTime;
+        domeCaptures.older.eyePosition.copy(liteEye);
+        domeCaptures.older.capturedAt = liteTime;
       }
       uniforms.uClB.value = liteTargets[1].texture;
       uniforms.uClA.value = liteTargets[isFirst ? 1 : 0].texture;
@@ -110,15 +110,15 @@ export function createLiteClouds({
       buildPrecipitation();
     }
     stepPrecipitation(dt, eye);
-    if (!liteDomeMaterial.userData.ok.v) {
+    if (!liteDomeMaterial.userData.ok.isReady) {
       return;
     }
-    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.tod]?.[0]) || cloudParamsByWeather[weather.now];
+    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.timeOfDay]?.[0]) || cloudParamsByWeather[weather.now];
     const ease = 1 - Math.exp(-dt * (weather.fast ? 60 : 1.6));
     for (let i = 0; i < 8; i++) {
       cloudParams[i] = lerp(cloudParams[i], goalParams[i], ease);
     }
-    domeBlend = Math.min(1, domeBlend + dt / (weather.fast || weather.fix ? 0.1 : 1.2));
+    domeBlend = Math.min(1, domeBlend + dt / (weather.fast || weather.isFrozen ? 0.1 : 1.2));
     const lightChange =
       cloudUniforms.uSunC.value.distanceTo(uniforms.uSunC.value) + cloudUniforms.uHor.value.distanceTo(uniforms.uHor.value) * 2;
     const isStale =
@@ -138,7 +138,10 @@ export function createLiteClouds({
       drawSlices();
     }
     uniforms.uClP.value.w = 0;
-    uniforms.uCx.value.set(domeBlend, lerp(uniforms.uCx.value.y, hasLiteDome, weather.fast || weather.fix ? 0.3 : 1 - Math.exp(-dt * 2.5)));
-    shiftCaptures(now, eye, weather.H);
+    uniforms.uCx.value.set(
+      domeBlend,
+      lerp(uniforms.uCx.value.y, hasLiteDome, weather.fast || weather.isFrozen ? 0.3 : 1 - Math.exp(-dt * 2.5)),
+    );
+    shiftCaptures(now, eye, weather.cloudHeight);
   };
 }

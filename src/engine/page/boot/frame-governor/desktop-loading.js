@@ -4,14 +4,14 @@ import { applyResolution, isResolutionAuto, switchLevel } from './quality-contro
 /** на повышенном уровне загрузка тормозит кадр: убирает чёткость, а если мало, то и уровень */
 const lowerWhileLoading = (governor, busyMedian) => {
   const { host, hasGpuTimer, resolutionSteps, samples, quality, desktop } = governor;
-  const lastStep = resolutionSteps[host.lq()].length - 1;
+  const lastStep = resolutionSteps[host.qualityLevel()].length - 1;
   const gpuMs = gpuMedian(samples);
   const cpuMs = median(samples.cpu);
   if (busyMedian < 34 && quality.step < lastStep && isResolutionAuto() && (hasGpuTimer ? gpuMs > 14 : cpuMs < busyMedian * 0.5)) {
     quality.step = busyMedian > 27 ? lastStep : quality.step + 1;
     applyResolution(governor);
   } else if (busyMedian > Math.max(24, samples.baselineMs * 1.25)) {
-    quality.levelLimit = host.lq() - 1;
+    quality.levelLimit = host.qualityLevel() - 1;
     switchLevel(governor, quality.levelLimit, 0);
   } else {
     return;
@@ -31,14 +31,14 @@ const blurWhileLoading = (governor, busyMedian) => {
     samples.busy.length = samples.gpu.length = 0;
     return;
   }
-  if (quality.step >= resolutionSteps[host.lq()].length - 1) {
+  if (quality.step >= resolutionSteps[host.qualityLevel()].length - 1) {
     return;
   }
   desktop.busyDowngrade = {
     frameMs: busyMedian,
     step: quality.step,
   };
-  quality.step = Math.min(resolutionSteps[host.lq()].length - 1, quality.step + 2);
+  quality.step = Math.min(resolutionSteps[host.qualityLevel()].length - 1, quality.step + 2);
   applyResolution(governor);
   desktop.wasDowngraded = true;
   samples.busy.length = samples.gpu.length = 0;
@@ -53,7 +53,7 @@ export const adaptDesktopWhileLoading = (governor, frameMs) => {
   desktop.wasBusy = true;
   pushLimited(samples.busy, frameMs, 40);
   const busyMedian = median(samples.busy);
-  if (quality.isAuto && host.lq()) {
+  if (quality.isAuto && host.qualityLevel()) {
     if (
       samples.busy.length > 23 &&
       performance.now() - quality.runningSince > 1200 &&

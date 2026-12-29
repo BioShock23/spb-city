@@ -6,10 +6,10 @@ import { signedDistance } from './yard-obstacles.js';
 /** мусорные площадки у дворовых проездов */
 export function placeWasteBins({ tile, boxes, isInPark, reserveCarSpot, propKit, originX, originY }) {
   for (const way of workerCityState.pathsByTile.get(tile) || []) {
-    if (way.t != 3 || way.p.length < 4) {
+    if (way.kind != 3 || way.path.length < 4) {
       continue;
     }
-    const path = way.p;
+    const path = way.path;
     const i = ((hash01(Math.round(path[0]), Math.round(path[1]) + 4) * (path.length / 2 - 1)) | 0) * 2;
     const dx = path[i + 2] - path[i];
     const dy = path[i + 3] - path[i + 1];

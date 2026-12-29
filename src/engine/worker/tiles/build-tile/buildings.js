@@ -26,13 +26,13 @@ export function addBuildings({
 }) {
   let topY = 5;
   if (firstBuilding >= 0) {
-    for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.tn[tile]; buildingIndex++) {
-      if (buildings.h[buildingIndex] <= buildings.mh[buildingIndex]) {
+    for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.countInTile[tile]; buildingIndex++) {
+      if (buildings.heightQuarters[buildingIndex] <= buildings.baseHeightQuarters[buildingIndex]) {
         continue;
       }
       const building = describeBuilding({ buildingIndex, buildings, tile, roadSegments, context, originX, originY });
       const { rings, facadeKind, baseY, eaveY, isNewBuild, metrics, canopy, wallFrom, wallTo, arches, firewallColor, edgeCover } = building;
-      topY = Math.max(topY, eaveY + buildings.rh[buildingIndex] / 4);
+      topY = Math.max(topY, eaveY + buildings.roofHeightQuarters[buildingIndex] / 4);
       const facade = voLayer && voLayer.owner(buildings, buildingIndex, rings[0]);
       let edgeCounter = 0;
       const addWall = createWallWriter({ building, wallData, originX, originY });
@@ -80,15 +80,15 @@ export function addBuildings({
         addCanopySupports(mesh, rings, canopy, metrics, originX, originY);
         const canopyPaths = rings.map((ring) => toClipperPath(ring, originX, originY));
         const polygons = clipToPolygons(1, canopyPaths, []);
-        addSoffit(mesh, polygons, wallFrom, canopy.k ? [150, 152, 152] : [226, 228, 226]);
-        if (buildings.rs[buildingIndex] < 2) {
+        addSoffit(mesh, polygons, wallFrom, canopy.kind ? [150, 152, 152] : [226, 228, 226]);
+        if (buildings.roofShape[buildingIndex] < 2) {
           for (const polygon of polygons) {
-            triangulatePolygon(mesh, polygon, (x, y) => mesh.v(x, wallTo, -y, 9, 0, 1, 0, 150, 154, 156));
+            triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, wallTo, -y, 9, 0, 1, 0, 150, 154, 156));
           }
           continue;
         }
       }
-      if (buildingIndex >= workerCityState.workerCity.H.nb && baseY > 3) {
+      if (buildingIndex >= workerCityState.workerCity.header.nb && baseY > 3) {
         addSoffit(
           mesh,
           clipToPolygons(

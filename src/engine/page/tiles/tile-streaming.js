@@ -32,7 +32,15 @@ const tileCenterY = (tileIndex) => CITY_MIN_Y + (((tileIndex / TILE_COLUMNS) | 0
 const isFastFlight = () => isMobile && isAirborne(placementState.playerMode) && !!motionTracker && motionTracker.fast;
 
 const detailRadius = () =>
-  player.y3 > 350 || isFastFlight() ? 0 : isWeakAndLow() ? (player.y3 > 45 ? 0 : 250) : player.y3 > 120 || qualityLevel < 1 ? 500 : 720;
+  player.eyeHeight > 350 || isFastFlight()
+    ? 0
+    : isWeakAndLow()
+      ? player.eyeHeight > 45
+        ? 0
+        : 250
+      : player.eyeHeight > 120 || qualityLevel < 1
+        ? 500
+        : 720;
 
 export const isWeakAndLow = () => quality.weak && !qualityLevel;
 
@@ -45,10 +53,10 @@ let nextJobNotBefore = 0;
 /** убирает дальние плитки и просит у воркеров нужные */
 export function streamTiles() {
   (motionTracker ||= createMotionTracker(player)).step();
-  if (!missingTileCount && streamTiles.f === tileStreamingState.extraStreamCenters && ++streamTiles.n % 8) {
+  if (!missingTileCount && streamTiles.lastExtraCenters === tileStreamingState.extraStreamCenters && ++streamTiles.callCount % 8) {
     return;
   }
-  streamTiles.f = tileStreamingState.extraStreamCenters;
+  streamTiles.lastExtraCenters = tileStreamingState.extraStreamCenters;
   const centers = [
     [player.x, player.y, viewDistance(), detailRadius(), placementState.pendingJump && !isVeilUp ? 4000 : 0],
     ...tileStreamingState.extraStreamCenters,
@@ -78,9 +86,9 @@ export function streamTiles() {
     }
   }
   if (ranOutOfTime) {
-    streamTiles.f = null;
+    streamTiles.lastExtraCenters = null;
   }
-  if (!idleWorkers.length || (isMobile && tileStreamingState.queuedPayloadCount.n() > 1) || quality.hold) {
+  if (!idleWorkers.length || (isMobile && tileStreamingState.queuedPayloadCount.getCount() > 1) || quality.hold) {
     return;
   }
   const candidates = [];
@@ -123,9 +131,9 @@ export function streamTiles() {
     (isConstrained ||
       (!placementState.pendingJump &&
         !tileStreamingState.extraStreamCenters.length &&
-        candidates[0][0] > (motionTracker.v > 25 ? 700 : 1500)));
+        candidates[0][0] > (motionTracker.speed > 25 ? 700 : 1500)));
   const canPause =
-    isRelaxed && (isConstrained ? !placementState.pendingJump && candidates[0][0] > 300 : player.y3 > 30 && candidates[0][0] > 1800);
+    isRelaxed && (isConstrained ? !placementState.pendingJump && candidates[0][0] > 300 : player.eyeHeight > 30 && candidates[0][0] > 1800);
   if (isConstrained && canPause && landmarkLodState.currentLandmarkWorker() && candidates[0][0] > 700) {
     missingTileCount = candidates.length;
     return;
@@ -151,9 +159,9 @@ export function streamTiles() {
     const worker = idleWorkers.pop();
     if (worker) {
       pendingTileJobs.add(jobKey);
-      worker.n++;
+      worker.pendingTasks++;
       worker.postMessage({
-        t: tileIndex,
+        tileIndex,
         kind: isDetail,
       });
     }
@@ -204,12 +212,12 @@ export let missingTileCount = 99;
 tileStreamingState.queuedPayloadCount = () => 0;
 
 export function startTileStreaming() {
-  streamTiles.n = 0;
-  tileStreamingState.queuedPayloadCount.n = () => 0;
+  streamTiles.callCount = 0;
+  tileStreamingState.queuedPayloadCount.getCount = () => 0;
 }
 
 const viewDistance = () =>
-  (placementState.playerMode == 'intro' ? 0 : viewDistanceForAltitude(player.y3)) *
+  (placementState.playerMode == 'intro' ? 0 : viewDistanceForAltitude(player.eyeHeight)) *
   gs.dist *
   quality.r *
   (qualityLevelState.economyLevel || isLightDesktop()
@@ -218,7 +226,7 @@ const viewDistance = () =>
       : 0.75
     : isMobile && isAirborne(placementState.playerMode)
       ? 0.82
-      : isMobile && !(navigator.deviceMemory > 4) && player.y3 < 40
+      : isMobile && !(navigator.deviceMemory > 4) && player.eyeHeight < 40
         ? 0.75
         : 1);
 

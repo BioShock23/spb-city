@@ -11,14 +11,14 @@ let depthPrepassMaterial = null;
 /** ставит ближние стены первыми только в глубину */
 export const addDepthPrepass = (drawList) => {
   if (
-    !(horizonOcclusion.pre === 0 || postProcessingState.usesInlineGrade || isAppleDesktop) &&
+    !(horizonOcclusion.prepassDistance === 0 || postProcessingState.usesInlineGrade || isAppleDesktop) &&
     (depthPrepassMaterial ||
       (depthPrepassMaterial = createMaterial(
         wallVertex,
         wallFragment,
         {},
         {
-          def: `#define LITE
+          defines: `#define LITE
 #define DEPTH
 `,
           colorWrite: false,
@@ -27,21 +27,21 @@ export const addDepthPrepass = (drawList) => {
           polygonOffsetUnits: 1,
         },
       )),
-    depthPrepassMaterial.userData.ok.v)
+    depthPrepassMaterial.userData.ok.isReady)
   ) {
     for (const tile of tiles.values()) {
       const wallMesh = tile.w;
       if (
         !wallMesh ||
-        !tile.s ||
-        !tile.rdy ||
-        tile.hd ||
-        wallMesh.userData.z > (horizonOcclusion.pre ?? 500) ||
+        !tile.cullBox ||
+        !tile.isReady ||
+        tile.isOccluded ||
+        wallMesh.userData.z > (horizonOcclusion.prepassDistance ?? 500) ||
         !wallMesh.geometry.instanceCount
       ) {
         continue;
       }
-      const prepassMesh = (wallMesh.userData.pre ||= Object.assign(new Mesh(wallMesh.geometry, depthPrepassMaterial), {
+      const prepassMesh = (wallMesh.userData.prepassMesh ||= Object.assign(new Mesh(wallMesh.geometry, depthPrepassMaterial), {
         frustumCulled: false,
         matrixAutoUpdate: false,
       }));

@@ -30,7 +30,7 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 export const mamontScene = {
   id: 'mamont',
   win: 0,
-  t: 'Мамонт из Зоомузея моется в Неве',
+  title: 'Мамонт из Зоомузея моется в Неве',
   words: 'мамонт зоологический музей дима березовский университетская набережная хобот душ',
   x: -588,
   y: 180,
@@ -41,7 +41,7 @@ export const mamontScene = {
   near: 360,
   r: 180,
   size: 60,
-  sh: 1,
+  lastShadowCascade: 1,
   refl: 1,
   from: viewpointToward(-546, 122, -588, 180, 8),
   note: 'Берёзовский мамонт стоит в Зоомузее с 1903 года. Пыль протирают, но это не то же самое, что душ',
@@ -70,7 +70,7 @@ export const mamontScene = {
     scene.mesh(
       {
         bone: bodyBone,
-        s: MAMMOTH_SCALE,
+        scale: MAMMOTH_SCALE,
       },
       (bodyBuilder) => {
         loftRings(
@@ -169,7 +169,7 @@ export const mamontScene = {
     scene.mesh(
       {
         bone: headBone,
-        s: MAMMOTH_SCALE,
+        scale: MAMMOTH_SCALE,
       },
       (headBuilder) => {
         loftRings(
@@ -314,16 +314,16 @@ export const mamontScene = {
     );
     const attendant = scene.man({
       top: '#33507a',
-      f: 1,
+      isFemale: 1,
       skirt: 2,
       skirtc: '#2a2f3a',
       fat: 0.5,
       hair: '#d8d4cc',
-      h: 2.7,
+      height: 2.7,
       solid: false,
     });
     const basinBone = addPaintedBone(scene, (basinBuilder) =>
-      basinBuilder.cyl(
+      basinBuilder.cylinder(
         0,
         -0.05,
         0,
@@ -348,7 +348,7 @@ export const mamontScene = {
       0.2,
       'ЗООМУЗЕЙ',
       {
-        px: 200,
+        pixelsPerMeter: 200,
       },
     );
     const exhibitSign = createSpeechSign(
@@ -382,12 +382,12 @@ export const mamontScene = {
           x: mammothX,
           y: mammothY,
           z: 0,
-          rx: 0,
-          rz: 1.2 * Math.sin(clock * 1.1) + 0,
+          pitch: 0,
+          roll: 1.2 * Math.sin(clock * 1.1) + 0,
           a: turningBack ? 180 * smoothStepPose(cycle, 26.6, 28) : 0,
         }).multiply(
           poseMatrix({
-            rx: shakeOff * 9 * Math.sin(cycle * 23),
+            pitch: shakeOff * 9 * Math.sin(cycle * 23),
           }),
         );
         bodyBone.set(
@@ -404,8 +404,8 @@ export const mamontScene = {
           poseMatrix({
             x: 4.6 * MAMMOTH_SCALE,
             y: 7.4 * MAMMOTH_SCALE,
-            rz: lerp(-4, 16, shower) - dip * 14 + 3 * Math.sin(clock * 0.9),
-            rx: shakeOff * -14 * Math.sin(cycle * 23 + 1),
+            roll: lerp(-4, 16, shower) - dip * 14 + 3 * Math.sin(clock * 0.9),
+            pitch: shakeOff * -14 * Math.sin(cycle * 23 + 1),
           }),
         );
         headBone.set(headMatrix);
@@ -453,7 +453,7 @@ export const mamontScene = {
                   x: dropX,
                   y: dropY,
                   z: trunkTip[2] + Math.sin(spreadAngle) * spreadRadius,
-                  s: 0.45 + 1.5 * dropPhase,
+                  scale: 0.45 + 1.5 * dropPhase,
                 },
           );
           setBoneFade(scene, drop, (1 - dropPhase) * spraying * 1.2);
@@ -479,7 +479,7 @@ export const mamontScene = {
                 poseMatrix({
                   x: 0.6 * MAMMOTH_SCALE,
                   y: 9.7 * MAMMOTH_SCALE,
-                  s: 1.35 * foamAmount,
+                  scale: 1.35 * foamAmount,
                 }),
               )
             : HIDDEN_PLACE,
@@ -487,7 +487,7 @@ export const mamontScene = {
         toyDuckBone.set(
           floatOnWaves(scene, mammothX + 13 + 1.3 * Math.sin(clock * 0.6), 8, 30 * Math.sin(clock * 0.4), 1.2, 1.8).multiply(
             poseMatrix({
-              s: 1.4,
+              scale: 1.4,
             }),
           ),
         );
@@ -505,7 +505,7 @@ export const mamontScene = {
               [1, 0, 0.15],
               [-1, -0.7, 0],
             ),
-            cycle > 14 && cycle < 26 ? handPoses.L(handPoses.HIP) : 0,
+            cycle > 14 && cycle < 26 ? handPoses.toLeftHand(handPoses.handOnHip) : 0,
             {
               head: [-14, 0, 0],
             },
@@ -515,7 +515,7 @@ export const mamontScene = {
           attachToHand(basinBone, attendant).multiply(
             poseMatrix({
               y: 0.66,
-              rx: 90,
+              pitch: 90,
             }),
           ),
         );

@@ -4,13 +4,13 @@ import { darkTrimColor, reflectiveUv } from './car-models.js';
 import { TRAM_DOOR_WIDTH, TRAM_DOOR_Z, makeTramDoorLeaf } from '../people/tram-passengers.js';
 import { clamp, lerp } from '../../shared/math/scalar.js';
 
-const { PI: PI, sin: sin, cos: cos, min: min, max: max, abs: abs, sign: sign } = Math;
+const { PI, sin, cos, min, max, abs, sign } = Math;
 
 const HALF_PI = PI / 2;
 
 /** скруглённый кузов-коробка и накладки на него */
 function createBoxVehicleShell(mesh, dims, isLow) {
-  const { w: halfWidth, l: halfLength, rf: frontRadius, rr: rearRadius, y0: skirtY, y1: roofCurveY, y2: roofY } = dims;
+  const { w: halfWidth, halfLength, frontRadius, rearRadius, skirtY, roofCurveY, roofY } = dims;
   const frontFlatEnd = halfWidth - frontRadius;
   const frontCornerEnd = frontFlatEnd + frontRadius * HALF_PI;
   const sideEnd = frontCornerEnd + 2 * halfLength - frontRadius - rearRadius;
@@ -42,7 +42,7 @@ function createBoxVehicleShell(mesh, dims, isLow) {
       : y < skirtY + 0.25
         ? (skirtY + 0.25 - y) * 0.18
         : 0;
-  const rakeAt = (y) => dims.rk * max(0, y - dims.ry) ** 1.35;
+  const rakeAt = (y) => dims.frontRake * max(0, y - dims.rakeStartY) ** 1.35;
   const pointAt = (s, y) => {
     const side = sign(s) || 1;
     const outline = outlineAt(min(abs(s), outlineLength));
@@ -54,8 +54,8 @@ function createBoxVehicleShell(mesh, dims, isLow) {
       y,
       outline[1] -
         outline[3] * inset -
-        frontness * (rakeAt(y) + dims.bf * (outline[0] / halfWidth) ** 2) +
-        rearness * (dims.rr2 || 0) * max(0, y - dims.ry),
+        frontness * (rakeAt(y) + dims.frontBulge * (outline[0] / halfWidth) ** 2) +
+        rearness * (dims.rearRake || 0) * max(0, y - dims.rakeStartY),
     ];
   };
   const sideS = (z) => frontCornerEnd + halfLength - frontRadius - z;
@@ -64,13 +64,13 @@ function createBoxVehicleShell(mesh, dims, isLow) {
     : [
         ...linspace(0, frontFlatEnd, 3),
         ...linspace(frontFlatEnd, frontCornerEnd, 5).slice(1),
-        ...linspace(frontCornerEnd, sideEnd, dims.n || 10).slice(1),
+        ...linspace(frontCornerEnd, sideEnd, dims.sideSegments || 10).slice(1),
         ...linspace(sideEnd, rearCornerEnd, 4).slice(1),
         ...linspace(rearCornerEnd, outlineLength, 2).slice(1),
       ];
   return {
-    f: pointAt,
-    U: sideS,
+    pointAt,
+    sideDistanceAt: sideS,
     on: (sFrom, sTo, y0, y1, material, inflate = 0.006, onlySide = 0) => {
       for (const side of onlySide ? [onlySide] : [1, -1]) {
         const samples = [sFrom];
@@ -154,9 +154,9 @@ function createBoxVehicleShell(mesh, dims, isLow) {
     },
     a: frontFlatEnd,
     b: frontCornerEnd,
-    c: sideEnd,
-    d: rearCornerEnd,
-    e: outlineLength,
+    sideEnd,
+    rearCornerEnd,
+    outlineLength,
   };
 }
 
@@ -173,21 +173,21 @@ function buildBus(mesh, isLow, isTrolleybus) {
     mesh,
     {
       w: 1.265,
-      l: 5.8,
-      rf: 0.42,
-      rr: 0.2,
-      y0: 0.3,
-      y1: 2.72,
-      y2: 3.02,
-      rk: 0.16,
-      ry: 1.05,
-      bf: 0.1,
-      rr2: 0.03,
-      n: 12,
+      halfLength: 5.8,
+      frontRadius: 0.42,
+      rearRadius: 0.2,
+      skirtY: 0.3,
+      roofCurveY: 2.72,
+      roofY: 3.02,
+      frontRake: 0.16,
+      rakeStartY: 1.05,
+      frontBulge: 0.1,
+      rearRake: 0.03,
+      sideSegments: 12,
     },
     isLow,
   );
-  const { U: sideS } = shell;
+  const { sideDistanceAt: sideS } = shell;
   shell.body(0.3, isTrolleybus ? 1.02 : 2.72, lowerColor, isLow ? 1 : 3);
   if (isTrolleybus) {
     shell.body(1.02, 2.72, upperColor, isLow ? 1 : 2);
@@ -230,7 +230,7 @@ function buildBus(mesh, isLow, isTrolleybus) {
       mesh,
       side > 0 ? linspace(0.72, 1.3, 3) : linspace(-0.72, -1.3, 3),
       [0.62, 0.9],
-      (x, y) => shell.f(x, y + 0.1 * (abs(x) - 0.72)),
+      (x, y) => shell.pointAt(x, y + 0.1 * (abs(x) - 0.72)),
       (u, v) => [u, v, 0.3, 0.93],
       [0, 1, 0],
       0.012,
@@ -243,9 +243,9 @@ function buildBus(mesh, isLow, isTrolleybus) {
   for (const side of [1, -1]) {
     addLoftSurface(
       mesh,
-      side > 0 ? [shell.e - 1.22, shell.e - 1] : [-shell.e + 1.22, -shell.e + 1],
+      side > 0 ? [shell.outlineLength - 1.22, shell.outlineLength - 1] : [-shell.outlineLength + 1.22, -shell.outlineLength + 1],
       [0.75, 1.35],
-      (s, y) => shell.f(s, y),
+      (s, y) => shell.pointAt(s, y),
       (u, v) => [v, u, 0.6, 0.96],
       [0, 1, 0],
       0.014,
@@ -304,28 +304,28 @@ function buildTramCar(mesh, isLow, isLead) {
     mesh,
     {
       w: 1.25,
-      l: 6.5,
-      rf: 0.55,
-      rr: 0.55,
-      y0: 0.34,
-      y1: 2.78,
-      y2: 3.16,
-      rk: isLead ? 0.17 : 0.1,
-      ry: 1.25,
-      bf: 0.12,
-      rr2: 0.06,
-      n: 12,
+      halfLength: 6.5,
+      frontRadius: 0.55,
+      rearRadius: 0.55,
+      skirtY: 0.34,
+      roofCurveY: 2.78,
+      roofY: 3.16,
+      frontRake: isLead ? 0.17 : 0.1,
+      rakeStartY: 1.25,
+      frontBulge: 0.12,
+      rearRake: 0.06,
+      sideSegments: 12,
     },
     isLow,
   );
-  const { U: sideS } = shell;
+  const { sideDistanceAt: sideS } = shell;
   shell.body(0.34, 1.22, red, isLow ? 1 : 3);
   shell.body(1.22, 2.78, [0.6, 0.52, 0.39, 0.451], isLow ? 1 : 2);
   shell.body(2.78, 3.16, cream, isLow ? 2 : 4);
   shell.roof([0.3, 0.29, 0.27, 0.5]);
   mesh.box(0, 0.2, 0, 2.1, 0.16, 11.6, underbodyColor);
-  shell.on(0, shell.e, 1.2, 1.25, [0.5, 0.4, 0.12, 0.451], 0.008);
-  shell.on(0, shell.e, 0.5, 0.54, cream, 0.008);
+  shell.on(0, shell.outlineLength, 1.2, 1.25, [0.5, 0.4, 0.12, 0.451], 0.008);
+  shell.on(0, shell.outlineLength, 0.5, 0.54, cream, 0.008);
   const isAtDoor = (z) => TRAM_DOOR_Z.some((doorZ) => abs(z - doorZ) < TRAM_DOOR_WIDTH / 2 + 0.35);
   const windowStarts = [];
   for (let i = 0; i < 8; i++) {
@@ -388,7 +388,7 @@ function buildTramCar(mesh, isLow, isLead) {
   (isLead ? shell.rear : shell.front)(-0.95, 0.95, 1.42, 2.36, glass, 0.012);
   if (isLead) {
     for (const side of [1, -1]) {
-      const lamp = shell.f(side * 0.78, 0.88);
+      const lamp = shell.pointAt(side * 0.78, 0.88);
       const segments = isLow ? 6 : 16;
       for (const [radius, material, inflate] of [
         [0.17, chromeColor, 0.02],
@@ -398,7 +398,7 @@ function buildTramCar(mesh, isLow, isLead) {
         for (let i = 0; i < segments; i++) {
           const angle = (i / segments) * 2 * PI;
           rim.push(
-            mesh.v(
+            mesh.addVertex(
               [lamp[0] + cos(angle) * radius, 0.88 + sin(angle) * radius, lamp[2] + inflate + 0.02],
               [0, 0, 1],
               typeof material == 'function' ? material(0.5 + 0.5 * cos(angle), 0.5 + 0.5 * sin(angle)) : material,
@@ -406,7 +406,7 @@ function buildTramCar(mesh, isLow, isLead) {
           );
         }
         for (let i = 2; i < segments; i++) {
-          mesh.i.push(rim[0], rim[i - 1], rim[i]);
+          mesh.indices.push(rim[0], rim[i - 1], rim[i]);
         }
       }
       if (!isLow) {
@@ -454,9 +454,9 @@ function buildTramCar(mesh, isLow, isLead) {
     for (const side of [1, -1]) {
       addLoftSurface(
         mesh,
-        side > 0 ? [shell.e - 1.05, shell.e - 0.82] : [-shell.e + 1.05, -shell.e + 0.82],
+        side > 0 ? [shell.outlineLength - 1.05, shell.outlineLength - 0.82] : [-shell.outlineLength + 1.05, -shell.outlineLength + 0.82],
         [0.72, 1.1],
-        (z, y) => shell.f(z, y),
+        (z, y) => shell.pointAt(z, y),
         (u, v) => [v, u, 0.6, 0.96],
         [0, 1, 0],
         0.014,
@@ -473,11 +473,15 @@ function buildTramCar(mesh, isLow, isLead) {
           for (let i = 0; i < 14; i++) {
             const angle = (i / 14) * 2 * PI;
             rim.push(
-              mesh.v([side * 1.12, 0.34 + sin(angle) * 0.33, bogieZ + offsetZ + cos(angle) * 0.33], [side, 0, 0], [0.16, 0.155, 0.15, 0.5]),
+              mesh.addVertex(
+                [side * 1.12, 0.34 + sin(angle) * 0.33, bogieZ + offsetZ + cos(angle) * 0.33],
+                [side, 0, 0],
+                [0.16, 0.155, 0.15, 0.5],
+              ),
             );
           }
           for (let i = 2; i < 14; i++) {
-            mesh.i.push(rim[0], rim[i - 1], rim[i]);
+            mesh.indices.push(rim[0], rim[i - 1], rim[i]);
           }
         }
       }
@@ -527,14 +531,14 @@ export function registerTransit(fleet, makeMesh) {
   });
 }
 
-export const isWideRoad = (road) => road && road.c > 0 && road.c < 3 && road.w >= 10 && !road.nw;
+export const isWideRoad = (road) => road && road.roadClass > 0 && road.roadClass < 3 && road.w >= 10 && !road.isShortNetwork;
 
 /** точка на высоте 5,6 м над полосой, смысл не ясен */
 export function overheadWireAnchor(road, x, y, yaw, out) {
   if (!isWideRoad(road)) {
     return null;
   }
-  const pts = road.p;
+  const pts = road.points;
   let bestDistance = 1000000000;
   let nearest = null;
   for (let i = 0; i < pts.length - 2; i += 2) {
@@ -560,7 +564,7 @@ export function overheadWireAnchor(road, x, y, yaw, out) {
   const [cx, cy, hx, hy, z] = nearest;
   const side = -(x - cx) * hy + (y - cy) * hx;
   const laneOffset = road.w / 2 - 3.4;
-  const signedOffset = road.ow ? laneOffset : side < 0 ? -laneOffset : laneOffset;
+  const signedOffset = road.isOneWay ? laneOffset : side < 0 ? -laneOffset : laneOffset;
   if (abs(side - signedOffset) > 3.4) {
     return null;
   }
@@ -674,7 +678,7 @@ export function addTramModels(models, buildModel) {
         buttonIndex == 1 ? [0.7, 0.08, 0.05, 0.6] : buttonIndex == 3 ? [0.9, 0.5, 0.15, 0.7] : [0.3, 0.32, 0.34, 0.6],
       );
     }
-    shape.cyl(
+    shape.cylinder(
       0.2,
       floorY + 0.665,
       6.12,
@@ -686,7 +690,7 @@ export function addTramModels(models, buildModel) {
       [0.7, 0.7, 0.66, 0.6],
       12,
     );
-    shape.cyl(
+    shape.cylinder(
       0.55,
       floorY + 0.64,
       5.95,
@@ -709,7 +713,7 @@ export function addTramModels(models, buildModel) {
       [-1, 0.84, [0.05, 0.06, 0.08, 0.55]],
     ]) {
       const passengerX = passengerSide * 0.86;
-      shape.cyl(
+      shape.cylinder(
         passengerX,
         floorY + 0.48,
         passengerZ - 0.03,
@@ -726,7 +730,7 @@ export function addTramModels(models, buildModel) {
         1,
         0.72,
       );
-      shape.cyl(
+      shape.cylinder(
         passengerX,
         floorY + 1.12,
         passengerZ - 0.01,
@@ -740,7 +744,7 @@ export function addTramModels(models, buildModel) {
         passengerZ % 2 ? [0.16, 0.09, 0.04, 0.55] : [0.05, 0.04, 0.035, 0.55],
         9,
       );
-      shape.cyl(
+      shape.cylinder(
         passengerX,
         floorY + 1.13,
         passengerZ + 0.035,
@@ -761,7 +765,7 @@ export function addTramModels(models, buildModel) {
   models.gull = buildModel((shape) => {
     const bodyColor = [0.78, 0.78, 0.76, 0];
     const wingColor = [0.42, 0.44, 0.46, 0];
-    shape.cyl(
+    shape.cylinder(
       0,
       -0.06,
       0,
@@ -782,8 +786,8 @@ export function addTramModels(models, buildModel) {
         [side * 0.42, 0.14, -0.1],
         [side * 0.42, 0.14, 0.14],
         [side * 0.82, 0.02, -0.16],
-      ].map((position, i) => shape.v(position, [0, 1, 0], i < 4 ? wingColor : [0.05, 0.05, 0.06, 0]));
-      shape.i.push(
+      ].map((position, i) => shape.addVertex(position, [0, 1, 0], i < 4 ? wingColor : [0.05, 0.05, 0.06, 0]));
+      shape.indices.push(
         wingVertices[0],
         wingVertices[1],
         wingVertices[2],

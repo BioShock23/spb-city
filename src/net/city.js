@@ -15,7 +15,7 @@ export const createCity = ({ game, clock, peers, send, tell }) => {
   let saluteLeft = 0;
 
   const read = () => ({
-    scene: { daytime: game.daytime, weather: game.WX.now, flooded: game.flooded, raised: game.bridgeRaised },
+    scene: { daytime: game.daytime, weather: game.weather.now, flooded: game.flooded, raised: game.bridgeRaised },
     salute: game.saluteLeft > 0,
   });
 
@@ -26,10 +26,10 @@ export const createCity = ({ game, clock, peers, send, tell }) => {
   const apply = ({ scene, salute }, entering) => {
     if (game.flooded !== scene.flooded) {
       game.setFlood(scene.flooded);
-      if (entering) game.wl_(scene.flooded ? 1 : 0);
+      if (entering) game.setFloodInstantly(scene.flooded ? 1 : 0);
     }
     if (game.daytime !== scene.daytime) game.setTime(scene.daytime);
-    if (game.WX.now !== scene.weather) game.setWeather(scene.weather);
+    if (game.weather.now !== scene.weather) game.setWeather(scene.weather);
     if (entering || game.bridgeRaised !== scene.raised) game.raiseBridge(scene.raised);
     const left = secondsLeft(salute);
     if (left > LAST_MOMENT !== game.saluteLeft > 0) game.playSalute(left > LAST_MOMENT ? left : 0);
@@ -38,7 +38,7 @@ export const createCity = ({ game, clock, peers, send, tell }) => {
 
   const describe = (before, { scene, salute }) =>
     [
-      before.scene.daytime !== scene.daytime && game.PR[scene.daytime].n.toLowerCase(),
+      before.scene.daytime !== scene.daytime && game.timeOfDayPresets[scene.daytime].title.toLowerCase(),
       before.scene.weather !== scene.weather && WEATHER[scene.weather],
       before.scene.flooded !== scene.flooded && (scene.flooded ? 'наводнение' : 'вода уходит'),
       before.scene.raised !== scene.raised && (scene.raised ? 'мост разведён' : 'мост сведён'),

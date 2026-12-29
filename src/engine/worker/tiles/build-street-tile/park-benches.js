@@ -12,7 +12,7 @@ export function placeParkBenches({ originX, originY, addInstance, isInTile, tile
     placeGardenBenches(addInstance, isInTile);
   }
   for (const way of workerCityState.pathsByTile.get(tile) || []) {
-    const path = way.p;
+    const path = way.path;
     if (isInSummerGarden(path[0], path[1])) {
       continue;
     }
@@ -38,7 +38,7 @@ export function placeParkBenches({ originX, originY, addInstance, isInTile, tile
           isOnLawn(x - nx * 4.5, y - ny * 4.5) &&
           isInTile(x - nx * 5, y - ny * 5) &&
           !buildingHits.in(tile, x + nx * 2.6, y + ny * 2.6) &&
-          ((roll * 97) % 1 < 0.3 || (!nearestRoad(segments, x, y, 7) && !buildingHits.sq(tile, x, y, 9)))
+          ((roll * 97) % 1 < 0.3 || (!nearestRoad(segments, x, y, 7) && !buildingHits.hitsSquare(tile, x, y, 9)))
         ) {
           addInstance('bench', x + nx * 2.6, y + ny * 2.6, 0.15, Math.atan2(-nx, ny), 1, 1, 1, roll);
         }

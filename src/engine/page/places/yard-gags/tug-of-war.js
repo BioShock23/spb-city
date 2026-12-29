@@ -28,7 +28,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Парнас против Купчино»: бабушка растаскивает канат */
 export const tugOfWarGag = {
   id: 'kanat',
-  t: 'Парнас против Купчино',
+  title: 'Парнас против Купчино',
   words: 'канат перетягивание купчино парнас бабушка грязь',
   x: 4437,
   y: -12022,
@@ -39,7 +39,7 @@ export const tugOfWarGag = {
   r: 34,
   see: 300,
   size: 32,
-  cam: [0.6, 11, 0.6, 0, 2],
+  cameraView: [0.6, 11, 0.6, 0, 2],
   note: 'Два конца синей ветки метро наконец встретились. Победила та, кому просто надо было пройти',
   build(stage) {
     const wetMud = linearColor('#5a4028', 0.056);
@@ -88,8 +88,8 @@ export const tugOfWarGag = {
         0.62,
         label,
         {
-          bg: color,
-          fg: '#fff',
+          background: color,
+          textColor: '#fff',
         },
       );
       stage.mesh(
@@ -107,11 +107,11 @@ export const tugOfWarGag = {
     const makePuller = (topColor, manHeight, isFemale, fat, variant, extras = {}) =>
       stage.man({
         lite: 1,
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
         top: topColor,
-        h: manHeight,
-        f: isFemale,
+        height: manHeight,
+        isFemale,
         fat,
         long: isFemale,
         pants: ['#23262e', '#33415c', '#4a4038', '#2b3a55'][variant],
@@ -143,8 +143,8 @@ export const tugOfWarGag = {
       [1.86, 0, 1],
     ].map(([manHeight, isFemale, fat], i) => makePuller(i % 2 ? '#e0604a' : '#c4392a', manHeight, isFemale, fat, i));
     const granny = stage.man({
-      f: 1,
-      h: 1.5,
+      isFemale: 1,
+      height: 1.5,
       top: '#6a4a7a',
       coat: 2,
       hat: 'hood',
@@ -157,7 +157,7 @@ export const tugOfWarGag = {
     const shoppingTrolley = createPropBone(stage, (painter) => {
       painter.box(0, 0.12, 0, 0.36, 0.5, 0.26, linearColor('#2f6f4f'));
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 0.2,
           0,
           0,
@@ -188,7 +188,7 @@ export const tugOfWarGag = {
       pants: '#17181b',
       hat: 'cap',
       hatc: '#17181b',
-      h: 1.76,
+      height: 1.76,
     });
     const mudSplashes = Array.from(
       {
@@ -218,30 +218,30 @@ export const tugOfWarGag = {
     );
     const fireCue = createCueTrigger();
     const ropeGrips = (man, direction, firstOffset, secondOffset) => ({
-      iR: handPoses.hold(man, 0, [man.x + direction * firstOffset, 1.03, 0], [direction, 0, 0], [0.85, 0.5, 0]),
-      iL: handPoses.hold(man, 1, [man.x + direction * secondOffset, 1.03, 0], [direction, 0, 0], [-0.85, 0.5, 0]),
+      rightGrip: handPoses.hold(man, 0, [man.x + direction * firstOffset, 1.03, 0], [direction, 0, 0], [0.85, 0.5, 0]),
+      leftGrip: handPoses.hold(man, 1, [man.x + direction * secondOffset, 1.03, 0], [direction, 0, 0], [-0.85, 0.5, 0]),
     });
     const bellyGrip = {
-      ...handPoses.BELLY,
-      g: [-0.09, 1.1, 0.175],
+      ...handPoses.handOnBelly,
+      handPoint: [-0.09, 1.1, 0.175],
     };
     const pullPose = (man, direction, strain, order, time) => ({
       ...relaxPose,
       ...ropeGrips(man, direction, -0.42, -0.18),
       tilt: -24 - 6 * strain,
-      tor: [-6 - 6 * strain, 0, 0],
-      lL: [42 + 8 * strain, 8],
-      lR: [14, 8],
-      kL: 20 + 16 * strain,
-      kR: 30,
+      torso: [-6 - 6 * strain, 0, 0],
+      leftLeg: [42 + 8 * strain, 8],
+      rightLeg: [14, 8],
+      leftKnee: 20 + 16 * strain,
+      rightKnee: 30,
       head: [-8 + 6 * strain, 0, 8 * Math.sin(time * 3 + order)],
     });
     const cheerPose = {
       ...relaxPose,
-      aL: [165, 26, 0],
-      aR: [165, 26, 0],
-      eL: 16,
-      eR: 16,
+      leftArm: [165, 26, 0],
+      rightArm: [165, 26, 0],
+      leftElbow: 16,
+      rightElbow: 16,
     };
     const ropeShiftAt = (time) =>
       time < 11.6
@@ -287,26 +287,26 @@ export const tugOfWarGag = {
                     isGrannyDragging
                       ? {
                           ...makeWalkPose(clock * 2.2 + i * 0.3, 1),
-                          tor: [24, 0, 0],
+                          torso: [24, 0, 0],
                           ...ropeGrips(member, 1, 0.52, 0.74),
                         }
                       : pullPose(member, 1, strain, i, clock),
                     {
                       ...namedPoses.prone,
-                      aL: [172, 8, 0],
-                      aR: [172, 8, 0],
-                      eL: 6,
-                      eR: 6,
+                      leftArm: [172, 8, 0],
+                      rightArm: [172, 8, 0],
+                      leftElbow: 6,
+                      rightElbow: 6,
                       head: [-34, 0, 0],
-                      lL: [4 + 8 * Math.sin(clock * 13 + i), 10],
-                      lR: [4 - 8 * Math.sin(clock * 13 + i), 10],
+                      leftLeg: [4 + 8 * Math.sin(clock * 13 + i), 10],
+                      rightLeg: [4 - 8 * Math.sin(clock * 13 + i), 10],
                     },
                     fall,
                   )
                 : isGrannyDragging
                   ? {
                       ...makeWalkPose(clock * 2.2 + i * 0.3, 1),
-                      tor: [24, 0, 0],
+                      torso: [24, 0, 0],
                       ...ropeGrips(member, 1, 0.52, 0.74),
                     }
                   : pullPose(member, 1, strain, i, clock),
@@ -322,19 +322,19 @@ export const tugOfWarGag = {
                 ? blendPoses(
                     {
                       ...namedPoses.prone,
-                      aL: [172, 8, 0],
-                      aR: [172, 8, 0],
+                      leftArm: [172, 8, 0],
+                      rightArm: [172, 8, 0],
                       head: [-34, 0, 0],
                     },
                     {
                       ...relaxPose,
-                      iR: {
+                      rightGrip: {
                         ...bellyGrip,
-                        g: [-0.09, 1.12 + 0.12 * Math.sin(clock * 8 + i), 0.175],
+                        handPoint: [-0.09, 1.12 + 0.12 * Math.sin(clock * 8 + i), 0.175],
                       },
-                      iL: mirrorGrip({
+                      leftGrip: mirrorGrip({
                         ...bellyGrip,
-                        g: [-0.09, 1.12 - 0.12 * Math.sin(clock * 8 + i), 0.175],
+                        handPoint: [-0.09, 1.12 - 0.12 * Math.sin(clock * 8 + i), 0.175],
                       }),
                       head: [14, 14 * Math.sin(clock * 7), 0],
                     },
@@ -396,9 +396,9 @@ export const tugOfWarGag = {
           if (clock >= 11.8 && clock < 17.2) {
             granny.at(grannyX, 0.45, 90, 0).pose({
               ...makeWalkPose(clock > 12.4 ? clock * 1.5 : 0, clock > 12.4 ? 0.8 : 0),
-              iR: trolleyGrip,
-              iL: handPoses.hold(granny, 1, [granny.x - 0.12, 1.03, 0], [1, 0, 0], [-0.6, 0, -0.8]),
-              tor: [14, 0, 0],
+              rightGrip: trolleyGrip,
+              leftGrip: handPoses.hold(granny, 1, [granny.x - 0.12, 1.03, 0], [1, 0, 0], [-0.6, 0, -0.8]),
+              torso: [14, 0, 0],
             });
           } else {
             walkRoute(
@@ -419,18 +419,18 @@ export const tugOfWarGag = {
               clock > 10 && clock < 11
                 ? {
                     ...relaxPose,
-                    iL: mirrorGrip(handPoses.HIP),
-                    iR: trolleyGrip,
+                    leftGrip: mirrorGrip(handPoses.handOnHip),
+                    rightGrip: trolleyGrip,
                     head: [0, 20 * Math.sin(clock * 8), 0],
                   }
                 : {
                     ...relaxPose,
-                    iR: trolleyGrip,
+                    rightGrip: trolleyGrip,
                   },
               {
                 carry: {
                   ...relaxPose,
-                  iR: trolleyGrip,
+                  rightGrip: trolleyGrip,
                 },
               },
             );
@@ -463,14 +463,14 @@ export const tugOfWarGag = {
           clock < 1.6
             ? {
                 ...relaxPose,
-                aR: [165, 10, 0],
-                eR: 6,
+                rightArm: [165, 10, 0],
+                rightElbow: 6,
               }
             : clock < 12
               ? {
                   ...relaxPose,
                   ...handsOnHips,
-                  tor: [10, 0, 0],
+                  torso: [10, 0, 0],
                   head: [0, 16 * Math.sin(clock * 2.7), 0],
                 }
               : clock < 18

@@ -20,14 +20,14 @@ export function boatObstacles() {
   const isNear = (x, y) => Math.abs(x - player.x) < 60 && Math.abs(y - player.y) < 60;
   if (
     riverFestivalState.shipState &&
-    riverFestivalState.shipState.h !== undefined &&
+    riverFestivalState.shipState.heading !== undefined &&
     isNear(riverFestivalState.shipState.x, riverFestivalState.shipState.y)
   ) {
-    obstacles.push([riverFestivalState.shipState.x, riverFestivalState.shipState.y, riverFestivalState.shipState.h, 17, 4]);
+    obstacles.push([riverFestivalState.shipState.x, riverFestivalState.shipState.y, riverFestivalState.shipState.heading, 17, 4]);
   }
   for (const ship of streetTrafficState.ships ? [...streetTrafficState.ships, ...streetTrafficState.ships.moor] : []) {
     if (isNear(ship.x, ship.y)) {
-      obstacles.push([ship.x, ship.y, ship.h, shipSpecs[ship.k].L / 2, shipSpecs[ship.k].w]);
+      obstacles.push([ship.x, ship.y, ship.heading, shipSpecs[ship.kind].hullLength / 2, shipSpecs[ship.kind].w]);
     }
   }
   if (floodState.waterLevel > 0.9) {
@@ -37,7 +37,7 @@ export function boatObstacles() {
       }
     }
     for (const tram of streetTrafficState.trams) {
-      for (const section of tram.sec || []) {
+      for (const section of tram.sections || []) {
         if (isNear(section[0], section[1])) {
           obstacles.push([section[0], section[1], section[2], 6.6, 1.3]);
         }
@@ -176,8 +176,8 @@ export function findBoatSpot(x = player.x, y = player.y, preferredYaw = player.y
 }
 
 export function enterBoat(spot) {
-  player.esc = null;
-  player.sx = null;
+  player.escapeCourse = null;
+  player.stuckCheckX = null;
   player.x = spot[0];
   player.y = spot[1];
   player.yaw = player.boatYaw = spot[2];
@@ -199,7 +199,7 @@ export function waterPlaceName() {
   if (isOpenWater && player.x < -5300) {
     return 'Финский залив';
   }
-  for (const { nm: nameIndex, p: points } of tileStreamingState.city.WL) {
+  for (const { nameIndex, points } of tileStreamingState.city.waterLines) {
     if (!isOpenWater || /Нев/.test(tileStreamingState.city.names[nameIndex - 1])) {
       for (let i = 0; i < points.length - 2; i += 2) {
         const dx = points[i + 2] - points[i];

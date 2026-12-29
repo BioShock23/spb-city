@@ -15,8 +15,8 @@ export function addPreobrazhenskyCathedral(mesh) {
       const glassSize = stepZ ? [0.16, windowHeight, windowWidth] : [windowWidth, windowHeight, 0.16];
       const frameSize = stepZ ? [0.1, windowHeight + 0.5, windowWidth + 0.5] : [windowWidth + 0.5, windowHeight + 0.5, 0.1];
       mesh.box(x, y - 0.25, z, ...frameSize, 15, plasterWhite).box(x, y, z, ...glassSize, 18, [40, 46, 54]);
-      if (style.ped) {
-        mesh.ped(x, y + windowHeight + 0.45, z, windowWidth + 1.1, 0.6, 0.5, 15, plasterWhite, stepZ ? Math.PI / 2 : 0);
+      if (style.hasPediment) {
+        mesh.addPediment(x, y + windowHeight + 0.45, z, windowWidth + 1.1, 0.6, 0.5, 15, plasterWhite, stepZ ? Math.PI / 2 : 0);
       }
     }
   };
@@ -29,7 +29,7 @@ export function addPreobrazhenskyCathedral(mesh) {
     .box(-2, 17.1, 0, 24, 1.4, 20, 15, cathedralCream);
   for (let i = 0; i < 4; i++) {
     addColumnShaft(mesh, 20.4, 1, -6.6 + i * 4.4, 0.8, 12.4, 15, plasterWhite, {
-      fl: 1,
+      isFluted: 1,
     });
   }
   for (let i = 0; i < 22; i++) {
@@ -52,12 +52,12 @@ export function addPreobrazhenskyCathedral(mesh) {
       lampGold,
     );
   }
-  mesh.I.push(
+  mesh.indices.push(
     ...[
       [-0.62, 16.42],
       [0.62, 16.42],
       [0, 17.5],
-    ].map(([x, y]) => mesh.v(x, y, 21.7, 0, 0, 1, 11, lampGold, x, y)),
+    ].map(([x, y]) => mesh.addVertex(x, y, 21.7, 0, 0, 1, 11, lampGold, x, y)),
   );
   addMedallion(mesh, 0, 16.76, 21.72, 0.22, 0.13, plasterWhite, 0.08, 10);
   mesh.at(2046.4, 443.1, 178.3);
@@ -81,15 +81,15 @@ export function addPreobrazhenskyCathedral(mesh) {
   for (const z of [-15.2, -9.6, 9.6, 15.2]) {
     mesh.box(8, 1, z, 0.7, 15, 0.8, 15, plasterWhite);
   }
-  mesh.box(19.6, 13.4, 0, 4, 1.8, 18, 15, plasterWhite).ped(19.6, 15.2, 0, 18.4, 4.2, 4, 15, cathedralCream, Math.PI / 2);
+  mesh.box(19.6, 13.4, 0, 4, 1.8, 18, 15, plasterWhite).addPediment(19.6, 15.2, 0, 18.4, 4.2, 4, 15, cathedralCream, Math.PI / 2);
   addWindowRow(18.06, 4.4, -6.6, 0, 4.4, 4, 1.8, 4.6);
   for (const side of [1, -1]) {
     addWindowRow(-8.4, 3.4, side * 15.55, 4.2, 0, 4, 1.8, 4.4, {
-      ped: 1,
+      hasPediment: 1,
     });
     addWindowRow(-8.4, 10.6, side * 15.55, 4.2, 0, 4, 1.6, 2.6);
     addWindowRow(10.6, 3.4, side * 9.05, 3.6, 0, 2, 1.6, 4.4, {
-      ped: 1,
+      hasPediment: 1,
     });
   }
   const addDomedDrum = (x, z, radius, drumHeight, windowCount) => {
@@ -106,7 +106,7 @@ export function addPreobrazhenskyCathedral(mesh) {
       15,
       cathedralCream,
       {
-        n: 28,
+        segments: 28,
       },
     );
     for (let i = 0; i < windowCount; i++) {
@@ -149,7 +149,7 @@ export function addPreobrazhenskyCathedral(mesh) {
         15,
         cathedralCream,
         {
-          n: 12,
+          segments: 12,
         },
       )
       .onion(x, 17.5 + drumHeight + radius * 1.42, z, radius * 0.24, radius * 0.62, 11, lampGold);
@@ -185,7 +185,7 @@ export function addPreobrazhenskyCathedral(mesh) {
         23,
         cannonColor,
         {
-          n: 8,
+          segments: 8,
         },
       );
     }

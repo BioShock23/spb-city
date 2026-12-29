@@ -20,12 +20,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const svadbyScene = {
   id: 'svadby',
-  t: 'Пять свадеб на одном мосту',
+  title: 'Пять свадеб на одном мосту',
   words: ['свадьба', 'невеста', 'горько', 'мало-конюшенный мост', 'молодожёны', 'букет'],
   x: 732.4,
   y: 297.7,
   yaw: 9,
-  cam: [0.2, 7.2, 0, -1, 1],
+  cameraView: [0.2, 7.2, 0, -1, 1],
   clear: 8,
   note: 'Суббота, мост с видом на Спас. На фото попадут все, главное — уйти домой со своими.',
   build(stage) {
@@ -46,7 +46,7 @@ export const svadbyScene = {
           top: ['#17181c', '#20305a', '#17181c', '#5a5f66', '#3a1f2a'][i],
           pants: ['#17181c', '#20305a', '#17181c', '#5a5f66', '#3a1f2a'][i],
           hair: hairColors[4 - i],
-          h: 1.74 + 0.05 * (i % 3),
+          height: 1.74 + 0.05 * (i % 3),
           beard: i == 2,
           fat: i == 3 ? 0.6 : 0,
         }),
@@ -66,12 +66,12 @@ export const svadbyScene = {
         x: coupleXs[i] + 0.3,
         z: getCoupleZ(i),
         a: 0,
-        f: 1,
+        isFemale: 1,
         top: '#f7f4ee',
         hair: hairColors[i],
         skin: '#e0b498',
-        gR: 1,
-        h: 1.64 + 0.02 * i,
+        rightHandPose: 1,
+        height: 1.64 + 0.02 * i,
       });
       stage.mesh(
         {
@@ -126,7 +126,7 @@ export const svadbyScene = {
             1,
           ),
       );
-      bride.v = veilBone;
+      bride.veilBone = veilBone;
       const bouquetBone = stage.bone();
       stage.mesh(
         {
@@ -146,7 +146,7 @@ export const svadbyScene = {
               6,
             );
           }
-          bouquet.cyl(
+          bouquet.cylinder(
             0,
             -0.16,
             0,
@@ -215,10 +215,10 @@ export const svadbyScene = {
     );
     const brideRightPose = makeHandPose('R', [-0.01, 1.1, 0.25], [0, 1, 0.2], [0.3, 0, -1]);
     const brideLeftPose = mirrorHandPose({
-      g: [-0.03, 1.02, 0.22],
-      f: [0.9, 0.1, 0.3],
-      n: [-0.1, 0.6, -1],
-      e: [-0.6, -1, -0.1],
+      handPoint: [-0.03, 1.02, 0.22],
+      fingerDirection: [0.9, 0.1, 0.3],
+      palmNormal: [-0.1, 0.6, -1],
+      elbowDirection: [-0.6, -1, -0.1],
     });
     const kissBubble = createThoughtSign(stage, 'ГОРЬКО!', 2.2);
     const whoBubble = createThoughtSign(stage, 'А вы кто?', 2);
@@ -231,10 +231,10 @@ export const svadbyScene = {
         const firstMixup = getPhase(time, 8.2, 12.6);
         const secondMixup = getPhase(time, 20.4, 25);
         const groomArmPose = {
-          g: [-0.18, 1.1, 0.46],
-          f: [0.35, 0.1, 1],
-          n: [1, 0.05, -0.3],
-          e: [-0.8, -0.9, -0.1],
+          handPoint: [-0.18, 1.1, 0.46],
+          fingerDirection: [0.35, 0.1, 1],
+          palmNormal: [1, 0.05, -0.3],
+          elbowDirection: [-0.8, -0.9, -0.1],
         };
         brides.forEach((bride, i) => {
           const mixup = secondMixup > 0 ? secondMixup : firstMixup;
@@ -258,8 +258,8 @@ export const svadbyScene = {
             heading = Math.atan2(-Math.sin(angle) * 2.05, Math.cos(angle) * 1.7) / DEGREE;
             bride.at(x, z, heading).pose({
               ...makeWalkPose(time * 2.4 + i * 0.3, 1.1),
-              aL: [30, 46, 0],
-              aR: [30, 46, 0],
+              leftArm: [30, 46, 0],
+              rightArm: [30, 46, 0],
             });
           } else {
             const coupleSlot = secondMixup >= 1 ? i : restCouple;
@@ -269,18 +269,18 @@ export const svadbyScene = {
               blendPoses(
                 {
                   ...namedPoses.relax,
-                  iR: brideRightPose,
-                  iL: brideLeftPose,
+                  rightGrip: brideRightPose,
+                  leftGrip: brideLeftPose,
                   head: [0, 8 * Math.sin(time + i), 0],
                 },
                 {
                   tilt: 11,
-                  iR: makeHandPose('R', [-0.21, 1.42, 0.42], [0.1, 1, 0], [1, 0, 0]),
-                  iL: mirrorHandPose({
-                    g: [-0.17, 1.46, 0.42],
-                    f: [0.25, 0.35, 1],
-                    n: [0.5, -0.85, 0.1],
-                    e: [-1, -0.3, -0.1],
+                  rightGrip: makeHandPose('R', [-0.21, 1.42, 0.42], [0.1, 1, 0], [1, 0, 0]),
+                  leftGrip: mirrorHandPose({
+                    handPoint: [-0.17, 1.46, 0.42],
+                    fingerDirection: [0.25, 0.35, 1],
+                    palmNormal: [0.5, -0.85, 0.1],
+                    elbowDirection: [-1, -0.3, -0.1],
                   }),
                   head: [-8, 0, 0],
                 },
@@ -291,12 +291,12 @@ export const svadbyScene = {
           const headPos = bride.head();
           const headingRad = bride.a * DEGREE;
           const veilTilt = isWhirling ? 70 : 18 + 10 * Math.sin(time * 2.2 + i);
-          bride.v.set({
+          bride.veilBone.set({
             x: headPos.x - Math.sin(headingRad) * 0.1,
             y: headPos.y + 0.1,
             z: headPos.z - Math.cos(headingRad) * 0.1,
             a: -bride.a,
-            rx: veilTilt,
+            pitch: veilTilt,
           });
         });
         grooms.forEach((groom, i) => {
@@ -320,15 +320,15 @@ export const svadbyScene = {
                   },
                   {
                     tilt: 9,
-                    iR: groomArmPose,
-                    iL: mirrorHandPose(groomArmPose),
+                    rightGrip: groomArmPose,
+                    leftGrip: mirrorHandPose(groomArmPose),
                     head: [14, 0, 0],
                   },
                   posing,
                 ),
                 {
-                  iR: handPoses.SHRUG,
-                  iL: mirrorHandPose(handPoses.SHRUG),
+                  rightGrip: handPoses.shrugHand,
+                  leftGrip: mirrorHandPose(handPoses.shrugHand),
                   head: [-6, 24 * Math.sin(time * 4 + i), 0],
                 },
                 Math.max(confusion, (firstMixup > 0 && firstMixup < 1) || (secondMixup > 0 && secondMixup < 1) ? 0.8 : 0),
@@ -344,7 +344,7 @@ export const svadbyScene = {
               x: hand.x,
               y: hand.y + 0.08,
               z: hand.z + 0.06,
-              rx: 20,
+              pitch: 20,
             });
           }
           if (flight < 1) {
@@ -355,7 +355,7 @@ export const svadbyScene = {
               flight,
               1.5,
               {
-                rx: time * 600,
+                pitch: time * 600,
               },
             );
           }
@@ -365,7 +365,7 @@ export const svadbyScene = {
               x: coupleXs[catcherIndex] - 0.3 + 0.1 * drop,
               y: lerp(1.95, 0.12, drop * drop),
               z: getCoupleZ(catcherIndex) + 0.55 * drop,
-              rx: 80 * drop,
+              pitch: 80 * drop,
               a: i * 70,
             });
           } else {
@@ -373,25 +373,25 @@ export const svadbyScene = {
               x: hand.x,
               y: hand.y + 0.08,
               z: hand.z + 0.06,
-              rx: 20,
+              pitch: 20,
             });
           }
         });
         const isFlashing = [4.2, 15.8, 18.6].some((flashTime) => time > flashTime && time < flashTime + 0.16);
         photographer.pose({
-          iR: makeHandPose('R', [-0.088, 1.655, 0.245], [0, 1, 0.1], [1, 0, -0.25]),
-          iL: mirrorHandPose({
-            g: [0.005, 1.6, 0.33],
-            f: [0.75, 0.1, 0.6],
-            n: [0, 1, 0],
-            e: [-0.4, -1, -0.1],
+          rightGrip: makeHandPose('R', [-0.088, 1.655, 0.245], [0, 1, 0.1], [1, 0, -0.25]),
+          leftGrip: mirrorHandPose({
+            handPoint: [0.005, 1.6, 0.33],
+            fingerDirection: [0.75, 0.1, 0.6],
+            palmNormal: [0, 1, 0],
+            elbowDirection: [-0.4, -1, -0.1],
           }),
-          tor: [10, 0, 0],
+          torso: [10, 0, 0],
           head: [2, 0, 0],
-          lL: [16, 8],
-          lR: [-12, 8],
-          kL: 24,
-          kR: 16,
+          leftLeg: [16, 8],
+          rightLeg: [-12, 8],
+          leftKnee: 24,
+          rightKnee: 16,
         });
         setBoneOnTorso(cameraBone, photographer, {
           y: 1.665,

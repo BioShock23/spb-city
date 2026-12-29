@@ -3,29 +3,29 @@ import { looseBodyTypes } from '../loose-body-types.js';
 
 /** попадание в прохожего: он подпрыгивает, а зимой может ответить снежком */
 export function createPeopleHits({ context, bodies, retaliations, isWinter }) {
-  const { men: walkers, SN: sound } = context;
+  const { people: walkers, citySound: sound } = context;
   const knockPerson = (person, body, speed) => {
     if (!(person.jolt > 0)) {
       person.jolt = 1.5;
-      person.jv = 1.9 + Math.min(0.7, speed * 0.05);
-      person.hop = 0.001;
+      person.hopSpeed = 1.9 + Math.min(0.7, speed * 0.05);
+      person.hopHeight = 0.001;
       person.x += clamp(body.vx * 0.03, -0.25, 0.25);
       person.y -= clamp(body.vz * 0.03, -0.25, 0.25);
-      if (isWinter() && body.T === looseBodyTypes.snow[0] && retaliations.length < 2 && Math.random() < 0.6) {
+      if (isWinter() && body.bodyType === looseBodyTypes.snow[0] && retaliations.length < 2 && Math.random() < 0.6) {
         retaliations.push({
           a: person,
-          t: 1.1,
+          throwDelay: 1.1,
         });
         person.jolt = 2.4;
       }
       if (sound.ouch) {
-        sound.ouch(person.c);
+        sound.ouch(person.seed);
       }
     }
   };
   const hitPeople = () => {
     for (const body of bodies) {
-      if (body.on && body.wt == 1 && body.up) {
+      if (body.on && body.throwState == 1 && body.up) {
         for (const person of walkers) {
           if (person.yaw === null || person.jolt > 0) {
             continue;
@@ -41,11 +41,11 @@ export function createPeopleHits({ context, bodies, retaliations, isWinter }) {
   };
   const updateJolts = (dt) => {
     for (const walker of walkers) {
-      if (walker.hop > 0) {
-        walker.jv -= 9.8 * dt;
-        walker.hop += walker.jv * dt;
-        if (walker.hop <= 0) {
-          walker.hop = 0;
+      if (walker.hopHeight > 0) {
+        walker.hopSpeed -= 9.8 * dt;
+        walker.hopHeight += walker.hopSpeed * dt;
+        if (walker.hopHeight <= 0) {
+          walker.hopHeight = 0;
         }
       }
       if (walker.jolt > 0) {

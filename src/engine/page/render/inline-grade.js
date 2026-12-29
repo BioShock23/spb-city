@@ -48,7 +48,7 @@ const gradeInverseTable = new Float32Array(256);
 }
 
 /** цветокоррекция без постобработки с автоэкспозицией по замерам */
-export function createInlineGrade({ renderer, G: sharedUniforms, pass: drawPass }) {
+export function createInlineGrade({ renderer, sharedUniforms, pass: drawPass }) {
   const gl = renderer.getContext();
   const uniform = (initialValue) => ({
     value: initialValue,
@@ -88,7 +88,7 @@ export function createInlineGrade({ renderer, G: sharedUniforms, pass: drawPass 
   });
   const setScreenBlending = (useScreen) => {
     for (const material of additiveMaterials) {
-      const originalBlend = material.userData.b0;
+      const originalBlend = material.userData.originalBlend;
       if (useScreen) {
         material.blending = CustomBlending;
         material.blendSrc = OneFactor;
@@ -100,7 +100,7 @@ export function createInlineGrade({ renderer, G: sharedUniforms, pass: drawPass 
   };
   return {
     on: isEnabled,
-    reg(material, uniforms) {
+    registerMaterial(material, uniforms) {
       let blendKind = 0;
       if (material.transparent) {
         blendKind =
@@ -112,7 +112,7 @@ export function createInlineGrade({ renderer, G: sharedUniforms, pass: drawPass 
       }
       uniforms.uPhB = uniform(blendKind);
       if (blendKind == 3) {
-        material.userData.b0 = {
+        material.userData.originalBlend = {
           blending: material.blending,
           blendSrc: material.blendSrc,
           blendDst: material.blendDst,
@@ -161,7 +161,7 @@ export function createInlineGrade({ renderer, G: sharedUniforms, pass: drawPass 
         }
       }
     },
-    get ev() {
+    get adaptedExposure() {
       return adaptedEv;
     },
     begin(grade, width, height, timeOfView) {
@@ -169,14 +169,14 @@ export function createInlineGrade({ renderer, G: sharedUniforms, pass: drawPass 
         isActive = true;
         setScreenBlending(true);
       }
-      const gain = grade.exp * 2 ** grade.evs * adaptedEv;
+      const gain = grade.exp * 2 ** grade.exposureStops * adaptedEv;
       appliedGain[0] = gain * (1 + 0.12 * grade.warm);
       appliedGain[1] = gain;
       appliedGain[2] = gain * (1 - 0.14 * grade.warm);
       sharedUniforms.uPhX.value.set(appliedGain[0], appliedGain[1], appliedGain[2], 1);
       sharedUniforms.uPhV.value.set(1 / width, 1 / height, 0.3 + 0.55 * grade.lens, grade.sat);
-      sharedUniforms.uGhi.value.fromArray(grade.ghi);
-      sharedUniforms.uGsh.value.fromArray(grade.gsh);
+      sharedUniforms.uGhi.value.fromArray(grade.highlightTint);
+      sharedUniforms.uGsh.value.fromArray(grade.shadowTint);
     },
     end(grade, width, height, key, delta, isMoving) {
       sharedUniforms.uPhX.value.w = 0;

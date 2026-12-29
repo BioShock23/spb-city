@@ -154,8 +154,8 @@ function createCatGeometry(toGeometry, isLowDetail) {
           [side * 0.014, 0.37, 0.2],
           [side * 0.04, 0.418, 0.185],
           [side * 0.034, 0.352, 0.168],
-        ].map((corner) => painter.v(corner, [0, 0.25, 0.95], white));
-        painter.i.push(
+        ].map((corner) => painter.addVertex(corner, [0, 0.25, 0.95], white));
+        painter.indices.push(
           earVertices[0],
           earVertices[1],
           earVertices[2],
@@ -184,9 +184,13 @@ function createCatGeometry(toGeometry, isLowDetail) {
             [eyeX + halfWidth, eyeY + halfHeight * 0.8, eyeZ + depth - 0.004],
             [eyeX - halfWidth, eyeY + halfHeight, eyeZ + depth - 0.004],
           ].map((corner) =>
-            painter.v([corner[0], corner[1], corner[2] - Math.abs(corner[0] - side * 0.012) * 0.28], [side * 0.3, 0.1, 0.95], color),
+            painter.addVertex(
+              [corner[0], corner[1], corner[2] - Math.abs(corner[0] - side * 0.012) * 0.28],
+              [side * 0.3, 0.1, 0.95],
+              color,
+            ),
           );
-          painter.i.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
+          painter.indices.push(corners[0], corners[1], corners[2], corners[0], corners[2], corners[3]);
         };
         addEyeQuad(0.0115, 0.0095, [0.42, 0.5, 0.06, 0.9]);
         if (!isLowDetail) {
@@ -331,8 +335,8 @@ function createSparrowGeometry(toGeometry) {
           [side * 0.2, 0.14, -0.1],
           [side * 0.24, 0.145, 0],
           [side * 0.12, 0.147, 0.06],
-        ].map((corner, cornerIndex) => painter.v(corner, [0, 1, 0], cornerIndex == 1 || cornerIndex == 2 ? darkColor : bodyColor));
-        painter.i.push(
+        ].map((corner, cornerIndex) => painter.addVertex(corner, [0, 1, 0], cornerIndex == 1 || cornerIndex == 2 ? darkColor : bodyColor));
+        painter.indices.push(
           wingVertices[0],
           wingVertices[1],
           wingVertices[2],
@@ -459,22 +463,22 @@ function writeCatBones(pose, x, y, z, yaw, scale, boneData, row) {
 export function createStreetCats({
   add: addMesh,
   proto: toGeometry,
-  pl: player,
-  C: city,
+  player,
+  city,
   segs: wallsAt,
   segsUp: isLoaded,
-  inB: isInBuilding,
+  isInsideBuilding: isInBuilding,
   inSol: isInSolid,
   ground: groundHeight,
   roadsNear,
-  det: details,
+  detailTiles: details,
   tiles,
-  SN: sounds,
+  citySound: sounds,
   toast,
   mode: getMode,
   qual: getQuality,
   roof: getRoofCatSpot,
-  num: catNumber,
+  motionSlot: catNumber,
 }) {
   const boneData = new Float32Array(CAT_BONE_ROWS * 16);
   const boneTexture = new DataTexture(boneData, 4, CAT_BONE_ROWS, RGBAFormat, FloatType);
@@ -495,7 +499,7 @@ export function createStreetCats({
     const mesh = addMesh(geometry, catVertex, catFragment, uniforms, '', {
       refl: false,
     });
-    mesh.userData.sh = 1;
+    mesh.userData.lastShadowCascade = 1;
     mesh.userData.on = false;
     return mesh;
   };
@@ -565,10 +569,10 @@ export function createStreetCats({
   const roadClearance = (x, y) => {
     let best = 99;
     for (const road of roadsNear(x, y, 0)) {
-      if (road.c > 3) {
+      if (road.roadClass > 3) {
         continue;
       }
-      const points = road.p;
+      const points = road.points;
       for (let i = 0; i < points.length - 2; i += 2) {
         const dx = points[i + 2] - points[i];
         const dy = points[i + 3] - points[i + 1];
@@ -584,10 +588,10 @@ export function createStreetCats({
       return false;
     }
     const tile = tiles.get(tileIndexAt(x, y));
-    if (tile && tile.tr) {
-      for (let i = 0; i < tile.tr.length; i += 4) {
-        const dx = tile.ox + tile.tr[i] - x;
-        const dy = tile.oy - tile.tr[i + 1] - y;
+    if (tile && tile.trees) {
+      for (let i = 0; i < tile.trees.length; i += 4) {
+        const dx = tile.originX + tile.trees[i] - x;
+        const dy = tile.originY - tile.trees[i + 1] - y;
         if (dx * dx + dy * dy < (radius + 0.2) ** 2) {
           return false;
         }
@@ -621,7 +625,7 @@ export function createStreetCats({
       kind,
       coat: [0, 0, 1, 1, 2, 2, 2, 3, 4, 5, 5][(random(9) * 11) | 0],
       seed: random(8),
-      s: 1.05 + 0.25 * random(7),
+      scale: 1.05 + 0.25 * random(7),
     });
     const countWallsAround = (x, y) => {
       let hits = 0;
@@ -638,8 +642,8 @@ export function createStreetCats({
       const list = instances[type];
       if (list) {
         for (let i = 0; i < list.length; i += 8) {
-          const x = detail.ox + list[i];
-          const y = detail.oy - list[i + 2];
+          const x = detail.originX + list[i];
+          const y = detail.originY - list[i + 2];
           if (isInCell(x, y)) {
             visit(x, y, list[i + 1], list[i + 3], i);
           }
@@ -687,8 +691,8 @@ export function createStreetCats({
     });
     if (detail.park && random(3) < 0.5) {
       for (let i = 0; i < detail.park.length; i += 4) {
-        const x = detail.ox + detail.park[i];
-        const y = detail.oy - detail.park[i + 1];
+        const x = detail.originX + detail.park[i];
+        const y = detail.originY - detail.park[i + 1];
         if (!isInCell(x, y) || hash01(i, 7) > 0.18) {
           continue;
         }
@@ -805,9 +809,9 @@ export function createStreetCats({
           pendingCells.push([distance, cellX, cellY, key]);
         } else if (spot) {
           const live = liveCats.get(key);
-          spot.d = vectorLength((live ? live.x : spot.x) - player.x, (live ? live.y : spot.y) - player.y);
-          if (spot.d < CAT_RADIUS) {
-            nearby.push([spot.d, key, spot]);
+          spot.playerDistance = vectorLength((live ? live.x : spot.x) - player.x, (live ? live.y : spot.y) - player.y);
+          if (spot.playerDistance < CAT_RADIUS) {
+            nearby.push([spot.playerDistance, key, spot]);
           }
         }
       }
@@ -836,17 +840,17 @@ export function createStreetCats({
     }
   }
   const createLiveCat = (spot) => ({
-    c: spot,
+    spot,
     x: spot.x,
     y: spot.y,
     z: spot.z,
     yaw: spot.yaw,
-    p: [...catPoses[spot.kind == 'wash' ? 'sit' : spot.kind == 'walk' ? 'trot' : spot.kind == 'hunt' ? 'crouch' : spot.kind]],
-    st: 'home',
-    t: spot.seed * 9,
-    ph: 0,
-    hy: 0,
-    v: 0,
+    pose: [...catPoses[spot.kind == 'wash' ? 'sit' : spot.kind == 'walk' ? 'trot' : spot.kind == 'hunt' ? 'crouch' : spot.kind]],
+    state: 'home',
+    elapsed: spot.seed * 9,
+    gaitPhase: 0,
+    headYaw: 0,
+    speed: 0,
   });
   const turnToward = (cat, heading, rate) => {
     const delta = Math.atan2(Math.sin(heading - cat.yaw), Math.cos(heading - cat.yaw));
@@ -858,32 +862,32 @@ export function createStreetCats({
     const dy = y - cat.y;
     const distance = vectorLength(dx, dy);
     if (distance < 0.06) {
-      cat.v = 0;
+      cat.speed = 0;
       return true;
     }
     const misalignment = turnToward(cat, Math.atan2(dx, -dy), dt * (speed > 2 ? 9 : 4));
     const step = Math.min(distance, speed * dt * (misalignment > 1 ? 0.15 : 1));
     cat.x += (dx / distance) * step;
     cat.y += (dy / distance) * step;
-    cat.v = speed;
+    cat.speed = speed;
     return false;
   };
   function updateCat(cat, dt, sparrowList) {
-    const spot = cat.c;
+    const spot = cat.spot;
     const toPlayerX = player.x - cat.x;
     const toPlayerY = player.y - cat.y;
     const distance = vectorLength(toPlayerX, toPlayerY);
-    const heightDiff = player.y3 - 1.7 - cat.z;
+    const heightDiff = player.eyeHeight - 1.7 - cat.z;
     const isNoticing = distance < 9 && heightDiff < 4;
-    cat.t += dt;
+    cat.elapsed += dt;
     let targetPose = catPoses[spot.kind] || catPoses.sit;
     let poseRate = 5;
-    cat.v = 0;
+    cat.speed = 0;
     const isPerched = spot.z > 0.5;
     const kind = spot.kind;
-    if (cat.st == 'home') {
+    if (cat.state == 'home') {
       if (kind == 'walk') {
-        const walkCycle = cat.t % 26;
+        const walkCycle = cat.elapsed % 26;
         const isReturning = walkCycle > 13;
         const goalX = isReturning ? spot.x : spot.to[0];
         const goalY = isReturning ? spot.y : spot.to[1];
@@ -896,10 +900,10 @@ export function createStreetCats({
           targetPose = catPoses.sit;
         }
       } else if (kind == 'wash') {
-        const isWashing = cat.t % 9 < 5.5;
+        const isWashing = cat.elapsed % 9 < 5.5;
         targetPose = isWashing ? catWashPose : catPoses.sit;
         if (isWashing) {
-          cat.w = Math.sin(cat.t * 7);
+          cat.w = Math.sin(cat.elapsed * 7);
         }
       } else if (kind == 'hunt') {
         targetPose = catPoses.crouch;
@@ -917,17 +921,17 @@ export function createStreetCats({
             const creepStep = Math.floor(huntTime / 2.2);
             const stepPhase = Math.min(1, huntTime / 2.2 - creepStep);
             creepToward((creepStep + Math.min(1, stepPhase * 1.7)) * 0.13, 8);
-            cat.v = stepPhase < 0.55 ? 0.3 : 0;
+            cat.speed = stepPhase < 0.55 ? 0.3 : 0;
             cat.yaw = spot.yaw;
           } else if (huntTime < 10.4) {
-            cat.wig = Math.sin(huntTime * 26) * 5;
+            cat.wiggle = Math.sin(huntTime * 26) * 5;
           } else if (huntTime < 11) {
             const leap = (huntTime - 10.4) / 0.6;
             cat.z = spot.z + Math.sin(leap * 3.14) * 0.42;
             creepToward(0.55 + leap * 0.45, 30);
             targetPose = catPoses.trot;
             poseRate = 20;
-            cat.wig = 0;
+            cat.wiggle = 0;
           } else {
             cat.z = spot.z;
             targetPose = huntTime < 13 ? catPoses.stand : huntTime < 16 ? catPoses.sit : huntTime % 8 < 5 ? catWashPose : catPoses.sit;
@@ -947,9 +951,9 @@ export function createStreetCats({
           sparrowList.push([
             x,
             y,
-            angle + cat.t * 0.1 * (i - 1),
-            cat.go > 10.55 + i * 0.07 || cat.scare ? ((cat.fl = (cat.fl || 0) + dt / 3), cat.fl) : 0,
-            cat.t + i * 1.7,
+            angle + cat.elapsed * 0.1 * (i - 1),
+            cat.go > 10.55 + i * 0.07 || cat.scare ? ((cat.sparrowFlight = (cat.sparrowFlight || 0) + dt / 3), cat.sparrowFlight) : 0,
+            cat.elapsed + i * 1.7,
             spot,
           ]);
         }
@@ -957,8 +961,8 @@ export function createStreetCats({
           cat.scare = 1;
         }
       }
-      if (!isPerched && distance < 2.1 && heightDiff < 2 && !cat.met) {
-        cat.met = 1;
+      if (!isPerched && distance < 2.1 && heightDiff < 2 && !cat.hasMetPlayer) {
+        cat.hasMetPlayer = 1;
         if (spot.seed % 0.1 < 0.045 && kind != 'curl') {
           let escape = 0;
           for (let attempt = 0; attempt < 9 && !escape; attempt++) {
@@ -970,43 +974,43 @@ export function createStreetCats({
             }
           }
           if (escape) {
-            cat.st = 'run';
+            cat.state = 'run';
             cat.to = escape;
           } else {
-            cat.st = 'hi';
+            cat.state = 'hi';
           }
         } else {
-          cat.st = 'hi';
+          cat.state = 'hi';
         }
       }
       if (isPerched && distance < 2.6 && purrCooldown <= 0 && heightDiff < 2.5 && getMode() != 'fly') {
         purr();
       }
-    } else if (cat.st == 'run') {
+    } else if (cat.state == 'run') {
       cat.scare = 1;
       targetPose = catPoses.trot;
       cat.z = 0.15;
       if (walkTo(cat, ...cat.to, 5.2, dt)) {
-        cat.st = 'away';
-        cat.at = cat.t;
+        cat.state = 'away';
+        cat.at = cat.elapsed;
       }
-    } else if (cat.st == 'away') {
+    } else if (cat.state == 'away') {
       targetPose = catPoses.sit;
       turnToward(cat, Math.atan2(toPlayerX, -toPlayerY), dt * 2);
-      if (distance > 26 || (distance < 1.8 && cat.t - cat.at > 3)) {
-        cat.met = 0;
-        cat.st = distance > 26 ? 'back' : 'home';
+      if (distance > 26 || (distance < 1.8 && cat.elapsed - cat.at > 3)) {
+        cat.hasMetPlayer = 0;
+        cat.state = distance > 26 ? 'back' : 'home';
       }
-    } else if (cat.st == 'back') {
+    } else if (cat.state == 'back') {
       targetPose = catPoses.trot;
       if (walkTo(cat, spot.x, spot.y, 1, dt) || distance > 70) {
-        cat.st = 'home';
+        cat.state = 'home';
         cat.x = spot.x;
         cat.y = spot.y;
         cat.yaw = spot.yaw;
-        cat.scare = cat.go = cat.fl = 0;
+        cat.scare = cat.go = cat.sparrowFlight = 0;
       }
-    } else if (cat.st == 'hi') {
+    } else if (cat.state == 'hi') {
       targetPose = kind == 'curl' ? catPoses.curl : catPoses.hello;
       if (kind != 'curl') {
         turnToward(cat, Math.atan2(toPlayerX, -toPlayerY), dt * 2.2);
@@ -1015,35 +1019,35 @@ export function createStreetCats({
         purr();
       }
       if (distance > 5) {
-        cat.st = 'home';
+        cat.state = 'home';
         if (distance > 5) {
-          cat.met = 0;
+          cat.hasMetPlayer = 0;
         }
         cat.back = 1;
       }
     }
-    if (cat.st == 'home' && kind != 'walk' && kind != 'hunt') {
+    if (cat.state == 'home' && kind != 'walk' && kind != 'hunt') {
       turnToward(cat, spot.yaw, dt * 2);
     }
     let headTurn = 0;
-    if (isNoticing && cat.v < 0.5 && cat.st != 'run') {
+    if (isNoticing && cat.speed < 0.5 && cat.state != 'run') {
       headTurn = Math.atan2(toPlayerX, -toPlayerY) - cat.yaw;
       headTurn = clamp(Math.atan2(Math.sin(headTurn), Math.cos(headTurn)), -1.45, 1.45) / CAT_DEGREE;
-    } else if (cat.v < 0.1 && kind != 'curl') {
-      headTurn = Math.sin(cat.t * 0.37 + spot.seed * 20) * 26 * (Math.sin(cat.t * 0.21) > 0 ? 1 : 0.2);
+    } else if (cat.speed < 0.1 && kind != 'curl') {
+      headTurn = Math.sin(cat.elapsed * 0.37 + spot.seed * 20) * 26 * (Math.sin(cat.elapsed * 0.21) > 0 ? 1 : 0.2);
     }
-    cat.hy += (headTurn - cat.hy) * Math.min(1, dt * 4);
-    const pose = cat.p;
+    cat.headYaw += (headTurn - cat.headYaw) * Math.min(1, dt * 4);
+    const pose = cat.pose;
     for (let i = 0; i < 21; i++) {
       pose[i] += (targetPose[i] - pose[i]) * Math.min(1, dt * poseRate);
     }
     const frame = pose.slice();
-    const canTurnHead = kind == 'curl' && cat.st != 'run' ? 0 : 1;
+    const canTurnHead = kind == 'curl' && cat.state != 'run' ? 0 : 1;
     if (canTurnHead) {
-      frame[4] += cat.hy * 0.25;
-      frame[6] += cat.hy * 0.7;
+      frame[4] += cat.headYaw * 0.25;
+      frame[6] += cat.headYaw * 0.7;
     }
-    if (isNoticing && canTurnHead && cat.v < 0.5) {
+    if (isNoticing && canTurnHead && cat.speed < 0.5) {
       frame[5] += clamp(((heightDiff + 1.5) * 9) / Math.max(distance, 0.8), -10, 34);
     }
     if (targetPose == catWashPose) {
@@ -1051,11 +1055,11 @@ export function createStreetCats({
       frame[16] += cat.w * 16;
       frame[15] += cat.w * 8;
     }
-    if (cat.v > 0.05) {
-      const isTrotting = cat.v > 2;
-      cat.ph += dt * (isTrotting ? 3.4 : 1.1 + cat.v * 0.9);
+    if (cat.speed > 0.05) {
+      const isTrotting = cat.speed > 2;
+      cat.gaitPhase += dt * (isTrotting ? 3.4 : 1.1 + cat.speed * 0.9);
       const stride = isTrotting ? 44 : targetPose == catPoses.crouch ? 15 : 22;
-      const phase = cat.ph * 6.283;
+      const phase = cat.gaitPhase * 6.283;
       const swingLeg = (joint, offset) => {
         const wave = Math.sin(phase + offset);
         frame[joint] += wave * stride;
@@ -1075,15 +1079,16 @@ export function createStreetCats({
         swingLeg(19, 1.5);
       }
     }
-    if (cat.wig) {
-      frame[4] += cat.wig;
-      frame[2] += cat.wig;
+    if (cat.wiggle) {
+      frame[4] += cat.wiggle;
+      frame[2] += cat.wiggle;
     }
-    frame[0] += Math.sin(cat.t * (kind == 'curl' ? 1.5 : 2.2)) * 0.0018;
-    frame[12] += Math.sin(cat.t * 1.7 + spot.seed * 9) * (kind == 'curl' ? 6 : 22) * Math.max(0, Math.sin(cat.t * 0.43 + spot.seed * 30));
+    frame[0] += Math.sin(cat.elapsed * (kind == 'curl' ? 1.5 : 2.2)) * 0.0018;
+    frame[12] +=
+      Math.sin(cat.elapsed * 1.7 + spot.seed * 9) * (kind == 'curl' ? 6 : 22) * Math.max(0, Math.sin(cat.elapsed * 0.43 + spot.seed * 30));
     if (targetPose == catPoses.hello) {
-      frame[8] += Math.sin(cat.t * 2) * 9;
-      frame[12] += Math.sin(cat.t * 2.6) * 20;
+      frame[8] += Math.sin(cat.elapsed * 2) * 9;
+      frame[12] += Math.sin(cat.elapsed * 2.6) * 20;
     }
     return frame;
   }
@@ -1098,11 +1103,11 @@ export function createStreetCats({
   return {
     live: liveCats,
     cells: cellSpots,
-    PO: catPoses,
+    catPoses,
     place: spawnSpot,
     step(dt) {
       purrCooldown -= dt;
-      if (getMode() == 'sub' || player.y3 > 70) {
+      if (getMode() == 'sub' || player.eyeHeight > 70) {
         if (nearCatMesh.userData.on || farCatMesh.userData.on) {
           hideMeshes();
         }
@@ -1138,7 +1143,7 @@ export function createStreetCats({
                 kind: 'sit',
                 coat: [1, 0, 2, 4, 3, 5][Math.abs((roofSpot[0] + roofSpot[1]) | 0) % 6],
                 seed: 0.4,
-                s: 1.2,
+                scale: 1.2,
               }),
             );
           }
@@ -1159,9 +1164,9 @@ export function createStreetCats({
       const nearRange = [12, 18, 28][getQuality()];
       for (const cat of liveCats.values()) {
         const pose = updateCat(cat, dt, sparrowList);
-        const spot = cat.c;
-        const distance = vectorLength(cat.x - player.x, cat.y - player.y, Math.max(0, player.y3 - 3));
-        writeCatBones(pose, cat.x - originX, cat.z, -cat.y - originZ, cat.yaw, spot.s, boneData, catCount * CAT_BONE_COUNT);
+        const spot = cat.spot;
+        const distance = vectorLength(cat.x - player.x, cat.y - player.y, Math.max(0, player.eyeHeight - 3));
+        writeCatBones(pose, cat.x - originX, cat.z, -cat.y - originZ, cat.yaw, spot.scale, boneData, catCount * CAT_BONE_COUNT);
         if (distance < nearRange) {
           nearData.setXYZ(
             nearCount++,

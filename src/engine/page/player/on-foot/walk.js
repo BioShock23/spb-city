@@ -11,18 +11,18 @@ const GRAVITY = 18;
 /** кадр пешком: разгон, препятствия, лёд, прыжок и падение */
 export function createWalk({ context, body, ice, climbing, cameraBob, swimming }) {
   const {
-    pl: player,
+    player,
     push: pushFromWalls,
-    cars_: pushFromCars,
-    trams_: pushFromTrams,
-    scn: getScenes,
+    collideWithParkedCars: pushFromCars,
+    pushFromTrams,
+    getScenes,
     ground: groundAt,
     water: isWater,
     tiles,
     tileOf,
     toast,
-    fx: particles,
-    wl: getWaterLevel,
+    particles,
+    waterLevel: getWaterLevel,
     mode: getMode,
   } = context;
   const { isFrozen, isOnIceAt } = ice;
@@ -42,11 +42,11 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
   };
   const readJumpKey = (dt, keys) => {
     body.jumpBuffer -= dt;
-    if ((keys.Space && !player.sp0) || player.jq) {
+    if ((keys.Space && !player.wasSpaceDown) || player.isJumpQueued) {
       body.jumpBuffer = 0.16;
-      player.jq = 0;
+      player.isJumpQueued = 0;
     }
-    player.sp0 = keys.Space;
+    player.wasSpaceDown = keys.Space;
   };
   const accelerate = (dt, forwardInput, sideInput, inputLength, isRunning, isOnIce) => {
     const sinYaw = Math.sin(player.yaw);
@@ -69,7 +69,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     const moveX = body.velocityX * dt;
     const moveY = body.velocityY * dt;
     const substeps = Math.ceil(vectorLength(moveX, moveY) / 0.25) || 1;
-    const feetZ = player.y3 - EYE_HEIGHT;
+    const feetZ = player.eyeHeight - EYE_HEIGHT;
     step.edgeSpot = null;
     for (let i = 0; i < substeps; i++) {
       let [x, y] = pushFromWalls(
@@ -92,14 +92,14 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
         x = collideResult[1];
         y = collideResult[2];
       }
-      resolveParapets(tiles.get(tileOf(x, y))?.par, x, y, 0.32, feetZ, collideResult);
+      resolveParapets(tiles.get(tileOf(x, y))?.parapets, x, y, 0.32, feetZ, collideResult);
       x = collideResult[1];
       y = collideResult[2];
       let ground = groundAt(x, y, feetZ);
       if (ground === null) {
         if (collideResult[0] > 0) {
           ground = collideResult[0];
-        } else if (player.air || player.pr || player.g < 0 || player.wj) {
+        } else if (player.air || player.isOnParapet || player.g < 0 || player.isWallJumping) {
           ground = isOnIceAt(x, y) ? getWaterLevel() + 0.05 : -30;
         } else {
           const groundAlongX = groundAt(x, player.y, feetZ);
@@ -124,7 +124,7 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
       player.x = x;
       player.y = y;
       player.g = ground;
-      player.pr = collideResult[0] > 0 && ground == collideResult[0] ? 1 : 0;
+      player.isOnParapet = collideResult[0] > 0 && ground == collideResult[0] ? 1 : 0;
     }
     return true;
   };
@@ -171,40 +171,40 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
   const jumpIfAsked = () => {
     if (body.jumpBuffer > 0 && !player.air) {
       body.jumpBuffer = 0;
-      player.vy = 6.6;
+      player.verticalSpeed = 6.6;
       player.air = true;
-      player.y3 = Math.max(player.y3, player.g + EYE_HEIGHT);
+      player.eyeHeight = Math.max(player.eyeHeight, player.g + EYE_HEIGHT);
       body.bounceVelocity += 0.5;
     }
   };
   /** true, если игрок упал в воду */
   const fallOrStand = (dt) => {
     const standZ = player.g + EYE_HEIGHT;
-    if (player.air || player.y3 > standZ + 0.36) {
+    if (player.air || player.eyeHeight > standZ + 0.36) {
       player.air = true;
-      player.vy -= GRAVITY * dt;
-      player.y3 += player.vy * dt;
-      if (player.y3 <= standZ && player.vy <= 0) {
-        landingImpact(-player.vy);
-        hooks.player.land(-player.vy);
-        player.y3 = standZ;
-        player.vy = 0;
+      player.verticalSpeed -= GRAVITY * dt;
+      player.eyeHeight += player.verticalSpeed * dt;
+      if (player.eyeHeight <= standZ && player.verticalSpeed <= 0) {
+        landingImpact(-player.verticalSpeed);
+        hooks.player.land(-player.verticalSpeed);
+        player.eyeHeight = standZ;
+        player.verticalSpeed = 0;
         player.air = false;
       } else if (
         !isOnIceAt(player.x, player.y) &&
         isWater(player.x, player.y) &&
-        player.y3 - EYE_HEIGHT < getWaterLevel() + waveHeight(player.x, player.y) &&
+        player.eyeHeight - EYE_HEIGHT < getWaterLevel() + waveHeight(player.x, player.y) &&
         player.g < getWaterLevel()
       ) {
         swimming.fallIntoWater();
         return true;
       }
     } else {
-      player.y3 = lerp(player.y3, standZ, Math.min(1, dt * 16));
-      if (player.y3 < standZ - 0.6) {
-        player.y3 = standZ - 0.6;
+      player.eyeHeight = lerp(player.eyeHeight, standZ, Math.min(1, dt * 16));
+      if (player.eyeHeight < standZ - 0.6) {
+        player.eyeHeight = standZ - 0.6;
       }
-      player.vy = 0;
+      player.verticalSpeed = 0;
     }
     return false;
   };
@@ -246,13 +246,13 @@ export function createWalk({ context, body, ice, climbing, cameraBob, swimming }
     }
     const movedSpeed = vectorLength(player.x - prevX, player.y - prevY) / (dt || 1);
     if (!player.air) {
-      player.bob += hooks.player.cadence(Math.min(movedSpeed, isOnIce ? (hasInput ? 2.2 : 0) : 20)) * dt;
+      player.bobPhase += hooks.player.cadence(Math.min(movedSpeed, isOnIce ? (hasInput ? 2.2 : 0) : 20)) * dt;
     }
-    player.vx = body.velocityX;
-    player.vy_ = body.velocityY;
-    player.ry = player.y3 + stepCameraBob(dt, movedSpeed);
+    player.velocityX = body.velocityX;
+    player.velocityY = body.velocityY;
+    player.cameraHeight = player.eyeHeight + stepCameraBob(dt, movedSpeed);
     if (body.dripTimer > 0 && (body.dripTimer -= dt) && Math.random() < dt * 22) {
-      particles.emit(1, player.x, player.ry - 0.5 - Math.random(), -player.y, 0, 0, 0, 0.3, 0.018, 0.6, 9.8, 0.8, 0.85, 0.9, 0.6);
+      particles.emit(1, player.x, player.cameraHeight - 0.5 - Math.random(), -player.y, 0, 0, 0, 0.3, 0.018, 0.6, 9.8, 0.8, 0.85, 0.9, 0.6);
     }
     body.lastX = player.x;
     body.lastY = player.y;

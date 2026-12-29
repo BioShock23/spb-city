@@ -17,12 +17,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const hareScene = {
   id: 'hare',
-  t: 'Заяц, спасшийся от наводнения',
+  title: 'Заяц, спасшийся от наводнения',
   words: ['заяц', 'зайчик', 'иоанновский мост', 'монетка', 'наводнение'],
   x: 370,
   y: 1441,
   yaw: 197,
-  cam: [0.6, 5.2, 0.2, -4, -2],
+  cameraView: [0.6, 5.2, 0.2, -4, -2],
   clear: 6,
   note: 'Спасся от наводнения, теперь спасается от монеток. В 2023-м лечили ухо.',
   build(stage) {
@@ -33,7 +33,7 @@ export const hareScene = {
       x: 0.3,
       y: 0.35,
       z: -4.2,
-      s: 1.25,
+      scale: 1.25,
     });
     stage.mesh(
       {
@@ -41,7 +41,7 @@ export const hareScene = {
         z: -4.2,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -5,
           0,
@@ -55,7 +55,7 @@ export const hareScene = {
           14,
         );
         for (const bandY of [-0.3, -0.9]) {
-          painter.cyl(
+          painter.cylinder(
             0,
             bandY,
             0,
@@ -71,7 +71,7 @@ export const hareScene = {
           [0.8, -0.6],
           [-0.9, -0.9],
         ]) {
-          painter.cyl(
+          painter.cylinder(
             Math.cos(pileAngle) * 1.3,
             -5,
             Math.sin(pileAngle) * 1.3 - 0.6,
@@ -91,7 +91,7 @@ export const hareScene = {
         bone: hareBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           -0.03,
@@ -195,7 +195,7 @@ export const hareScene = {
         for (let i = 0; i < 26; i++) {
           const angle = i * 2.4;
           const radius = 0.33 + 0.07 * (i % 2);
-          painter.cyl(
+          painter.cylinder(
             Math.cos(angle) * radius,
             0.004 + 0.012 * (i % 3),
             Math.sin(angle) * radius,
@@ -215,7 +215,7 @@ export const hareScene = {
       x: -1.5,
       z: -0.4,
       a: 160,
-      h: 1.12,
+      height: 1.12,
       top: '#e0a81e',
       pants: '#1f5fb5',
       hat: 'beanie',
@@ -235,7 +235,7 @@ export const hareScene = {
       x: 2.2,
       z: -0.3,
       a: 200,
-      f: 1,
+      isFemale: 1,
       top: '#c0304a',
       skirt: 1,
       long: 1,
@@ -248,7 +248,7 @@ export const hareScene = {
           bone: coinBone,
         },
         (painter) =>
-          painter.cyl(
+          painter.cylinder(
             0,
             0,
             0,
@@ -281,7 +281,7 @@ export const hareScene = {
           x: 0.3,
           y: 0.35,
           z: -4.2,
-          s: [hareScale * (1 + duck * 0.1), hareScale * (1 - duck * 0.28), hareScale * (1 + duck * 0.1)],
+          scale: [hareScale * (1 + duck * 0.1), hareScale * (1 - duck * 0.28), hareScale * (1 + duck * 0.1)],
         });
         const neckY = 0.35 + (0.66 - duck * 0.26) * hareScale;
         const headTilt = -14 * flinch;
@@ -290,9 +290,9 @@ export const hareScene = {
           x: 0.3,
           y: neckY,
           z: -4.2 + 0.02,
-          s: hareScale,
+          scale: hareScale,
           a: headYaw,
-          rz: headTilt,
+          roll: headTilt,
         });
         const placeEar = (ear, side, earBend) => {
           const yawRad = headYaw * DEGREE;
@@ -303,10 +303,10 @@ export const hareScene = {
             x: 0.3 + (earOffsetX * Math.cos(tiltRad) - earOffsetY * Math.sin(tiltRad)) * hareScale * Math.cos(yawRad),
             y: neckY + (earOffsetX * Math.sin(tiltRad) + earOffsetY * Math.cos(tiltRad)) * hareScale,
             z: -4.2 + -earOffsetX * Math.sin(yawRad) * hareScale,
-            s: hareScale,
+            scale: hareScale,
             a: headYaw,
-            rz: headTilt - side * 8 - side * earBend,
-            rx: -6 - duck * 60,
+            roll: headTilt - side * 8 - side * earBend,
+            pitch: -6 - duck * 60,
           });
         };
         placeEar(rightEarBone, 1, flinch * (sceneTime > earHitAt && sceneTime < earHitAt + 4.4 ? 95 + 6 * Math.sin(sceneTime * 20) : 0));
@@ -315,16 +315,16 @@ export const hareScene = {
           x: 0.3 + 0.2 * hareScale,
           y: 0.35 + (0.46 - duck * 0.18) * hareScale,
           z: -4.2 + 0.12 * hareScale,
-          s: hareScale,
-          rx: lerp(-50, -158, flinch),
-          rz: lerp(0, -14 + 8 * Math.sin(sceneTime * 16), flinch),
+          scale: hareScale,
+          pitch: lerp(-50, -158, flinch),
+          roll: lerp(0, -14 + 8 * Math.sin(sceneTime * 16), flinch),
         });
         leftPawBone.set({
           x: 0.3 - 0.2 * hareScale,
           y: 0.35 + (0.46 - duck * 0.18) * hareScale,
           z: -4.2 + 0.12 * hareScale,
-          s: hareScale,
-          rx: -50,
+          scale: hareScale,
+          pitch: -50,
         });
         const poseThrow = (thrower, unusedSlot, throwAt, basePose) => {
           const windUp = rampUpDown(sceneTime, throwAt - 1, throwAt - 0.4, throwAt - 0.35, throwAt - 0.1);
@@ -335,17 +335,17 @@ export const hareScene = {
                 basePose,
                 {
                   ...basePose,
-                  aR: [-60, 20, 0],
-                  eR: 90,
-                  tor: [-6, 20, 0],
+                  rightArm: [-60, 20, 0],
+                  rightElbow: 90,
+                  torso: [-6, 20, 0],
                 },
                 windUp,
               ),
               {
                 ...basePose,
-                aR: [110, 6, 0],
-                eR: 6,
-                tor: [14, -14, 0],
+                rightArm: [110, 6, 0],
+                rightElbow: 6,
+                torso: [14, -14, 0],
               },
               followThrough,
             ),
@@ -361,26 +361,26 @@ export const hareScene = {
         });
         father.pose(
           blendPoses(
-            poseWithHands('relax', null, mirrorHandPose(handPoses.PKJ)),
+            poseWithHands('relax', null, mirrorHandPose(handPoses.jacketPocketGrip)),
             poseWithHands(
               {
                 ...namedPoses.relax,
                 head: [-10, -10, 0],
               },
-              handPoses.VISOR,
-              mirrorHandPose(handPoses.PKJ),
+              handPoses.shadeEyes,
+              mirrorHandPose(handPoses.jacketPocketGrip),
             ),
             rampUpDown(sceneTime, earHitAt + 0.1, earHitAt + 0.5, 6.6, 7.1),
           ),
         );
         tossInArc(flyingCoins[0], [-1.45, 1.35, -0.8], [0.3 + 0.16, 0.35 + 1.35, -4.2 + 0.1], (sceneTime - 2.35) / 0.65, 0.35, {
-          rx: sceneTime * 900,
+          pitch: sceneTime * 900,
         });
         tossInArc(flyingCoins[1], [0.3 + 0.16, 0.35 + 1.35, -4.2 + 0.1], [0.3 + 1.2, -1.4, -4.2 + 0.8], (sceneTime - 3) / 0.7, 0.5, {
-          rx: sceneTime * 700,
+          pitch: sceneTime * 700,
         });
         tossInArc(flyingCoins[2], [2.1, 1.5, -0.8], [0.3 - 0.1, 0.35 + 1.5, -4.2 - 1.5], (sceneTime - 9.65) / 0.8, 0.2, {
-          rx: sceneTime * 900,
+          pitch: sceneTime * 900,
         });
         clinkBubble.show(
           0.3 + 0.9,

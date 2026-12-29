@@ -116,7 +116,7 @@ const createVoice = (sounds, build) => {
   };
 
   return (mix, dt) => {
-    const { ac, out } = sounds();
+    const { audioContext: ac, out } = sounds();
     const audible = Boolean(mix) && mix.level > SILENT;
     if (!ac || (!voice && !audible)) return;
     if (!voice) {
@@ -131,6 +131,6 @@ const createVoice = (sounds, build) => {
 };
 
 export const createAirSound = (game) => {
-  const sounds = () => game.SN;
+  const sounds = () => game.citySound;
   return { motor: createVoice(sounds, buildMotor), wind: createVoice(sounds, buildWind) };
 };

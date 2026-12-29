@@ -62,17 +62,17 @@ export function createConnectors({ traffic, graph }) {
     const dotCos = start[3] * end[3] + start[4] * end[4];
     const [line, radius] = fitTurnLine(start, end, crossSine, dotCos);
     connector = buildPath(traffic.nextPathId++, line, {
-      con: 1,
-      cl: graph.junctionCluster(fromLane.a.to),
+      isConnector: 1,
+      cluster: graph.junctionCluster(fromLane.a.to),
       a: toLane.a,
-      ln: toLane.ln,
-      pa: fromLane,
+      laneIndex: toLane.laneIndex,
+      fromLane,
       turn: atan2(crossSine, dotCos),
-      sg: [],
-      st: [],
+      stopLines: [],
+      busStops: [],
     });
-    connector.lim = connectorSpeedLimits(connector);
-    connector.R = radius;
+    connector.speedLimits = connectorSpeedLimits(connector);
+    connector.turnRadius = radius;
     connectors.set(key, connector);
     return connector;
   };

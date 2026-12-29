@@ -25,7 +25,7 @@ const createLeash = (scene, radius, color, sides = 5) => {
       bone: leashBone,
     },
     (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -50,20 +50,20 @@ const createLeash = (scene, radius, color, sides = 5) => {
       y: start[1],
       z: start[2],
       a: -Math.atan2(dx, dz) / DEGREE,
-      rx: Math.acos(clampUnit(dy / span, -1, 1)) / DEGREE,
-      s: [1, span, 1],
+      pitch: Math.acos(clampUnit(dy / span, -1, 1)) / DEGREE,
+      scale: [1, span, 1],
     });
   };
 };
 
 export const korgi2Scene = {
   id: 'korgi2',
-  t: 'Корги не идёт домой',
+  title: 'Корги не идёт домой',
   words: ['корги', 'собака', 'мурино', 'ручьёвский проспект', 'парадная', 'прогулка', 'сырники'],
   x: 7106.6,
   y: 14066,
   yaw: 122.3,
-  cam: [0.1, 7.2, 0, -1, 1],
+  cameraView: [0.1, 7.2, 0, -1, 1],
   clear: 6,
   near: 40,
   r: 26,
@@ -110,9 +110,9 @@ export const korgi2Scene = {
       `\u041F\u0410\u0420\u0410\u0414\u041D\u0410\u042F 2
 \u043A\u0432. 290\u2013544`,
       {
-        bg: '#f4f2ea',
-        fg: '#17181a',
-        px: 300,
+        background: '#f4f2ea',
+        textColor: '#17181a',
+        pixelsPerMeter: 300,
       },
     );
     const doorBone = scene.bone();
@@ -123,7 +123,7 @@ export const korgi2Scene = {
       (painter) => {
         painter.box(0.57, 0.06, 0, 1.12, 2.2, 0.06, linearColor('#5e3527'));
         painter.box(0.57, 1.1, 0.035, 0.5, 0.9, 0.01, [0.55, 0.72, 0.8, 0.3]);
-        painter.cyl(
+        painter.cylinder(
           1.02,
           0.85,
           0.07,
@@ -142,7 +142,7 @@ export const korgi2Scene = {
         z: -1.35,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -161,11 +161,11 @@ export const korgi2Scene = {
     scene.solid(1.95, -1.35, 0.28);
     const isCold = isWinterScene(scene);
     const corgi = createCorgi(scene, {
-      ck: '#2f8fd8',
+      collarColor: '#2f8fd8',
     });
     const redCorgi = createCorgi(scene, {
-      c: '#b5642a',
-      ck: '#e0304a',
+      coatColor: '#b5642a',
+      collarColor: '#e0304a',
     });
     const owner = scene.man({
       x: -0.35,
@@ -179,8 +179,8 @@ export const korgi2Scene = {
       style: 'curly',
       hat: isCold ? 'beanie' : 'none',
       hatc: '#e0a81e',
-      gR: 1,
-      h: 1.76,
+      rightHandPose: 1,
+      height: 1.76,
     });
     const leash = createLeash(scene, 0.009, linearColor('#2f8fd8'));
     const cupBone = scene.bone();
@@ -189,7 +189,7 @@ export const korgi2Scene = {
         bone: cupBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.05,
           0,
@@ -266,7 +266,7 @@ export const korgi2Scene = {
               x: redCorgiStep[0],
               z: redCorgiStep[1],
               a: redCorgiStep[2],
-              ph: cycleTime * 15,
+              gaitPhase: cycleTime * 15,
             });
           } else if (cycleTime >= 12.8 && cycleTime <= 21.2) {
             redCorgi.off();
@@ -277,9 +277,9 @@ export const korgi2Scene = {
               z: redCorgiPath[0][1],
               a: lerpAngle(headingDegrees(-0.45, 0.5), cycleTime > 10.2 && cycleTime < 11.5 ? 150 : 38, settle),
               sit: settle * (1 - smoothStepPose(cycleTime, 10.8, 11.2)),
-              hd: cycleTime < 10 ? 26 * Math.sin(cycleTime * 0.7) : 0,
-              hx: -6,
-              rz: cycleTime > 4.6 && cycleTime < 8 ? 14 : 0,
+              headYaw: cycleTime < 10 ? 26 * Math.sin(cycleTime * 0.7) : 0,
+              headPitch: -6,
+              headRoll: cycleTime > 4.6 && cycleTime < 8 ? 14 : 0,
             });
           }
         }
@@ -295,7 +295,7 @@ export const korgi2Scene = {
               x: corgiStep[0],
               z: corgiStep[1],
               a: corgiStep[2],
-              ph: cycleTime * (cycleTime < 14 ? 17 : 12),
+              gaitPhase: cycleTime * (cycleTime < 14 ? 17 : 12),
             });
           } else if (cycleTime >= 13.3 && cycleTime <= 22.2) {
             corgi.off();
@@ -307,9 +307,9 @@ export const korgi2Scene = {
               z: 1,
               a: cycleTime >= 25.2 ? lerpAngle(headingDegrees(0.25, 0.9), -24, smoothStepPose(cycleTime, 25.2, 25.9)) : -24,
               lie: lieAmount,
-              hx: isProtesting ? -12 : cycleTime > 4.4 && cycleTime < 7.6 ? 2 : 14 * lieAmount,
-              hd: isProtesting ? -34 : cycleTime > 4.4 && cycleTime < 7.6 ? -24 : 8 * Math.sin(cycleTime * 0.5),
-              rz: isProtesting ? 10 * Math.sin(cycleTime * 9) : 0,
+              headPitch: isProtesting ? -12 : cycleTime > 4.4 && cycleTime < 7.6 ? 2 : 14 * lieAmount,
+              headYaw: isProtesting ? -34 : cycleTime > 4.4 && cycleTime < 7.6 ? -24 : 8 * Math.sin(cycleTime * 0.5),
+              headRoll: isProtesting ? 10 * Math.sin(cycleTime * 9) : 0,
             });
           }
         }
@@ -343,21 +343,21 @@ export const korgi2Scene = {
               cycleTime > 14 ? 10 * Math.sin(cycleTime * 1.3) : 0,
               cycleTime > 13.5 && cycleTime < 16.5 ? 6 : 0,
             ],
-            tor: [cycleTime < 8 ? 2 - 7 * pleading : 2, 0, 0],
+            torso: [cycleTime < 8 ? 2 - 7 * pleading : 2, 0, 0],
           };
         }
         const shrug = rampUpDown(cycleTime, 13.6, 14, 16, 16.5);
         ownerPose = poseWithHands(
           ownerPose,
           shrug > 0.5
-            ? handPoses.SHRUG
+            ? handPoses.shrugHand
             : {
-                g: [-0.12, 1.05 - 0.03 * pleading, 0.36 - 0.09 * pleading],
-                f: [0.1, -0.2, 1],
-                n: [0.9, -0.2, 0],
-                e: [-0.5, -1, -0.4],
+                handPoint: [-0.12, 1.05 - 0.03 * pleading, 0.36 - 0.09 * pleading],
+                fingerDirection: [0.1, -0.2, 1],
+                palmNormal: [0.9, -0.2, 0],
+                elbowDirection: [-0.5, -1, -0.4],
               },
-          mirrorHandPose(cycleTime % 9 > 5.4 && cycleTime % 9 < 7 && cycleTime < 17 ? handPoses.SIP : handPoses.CUP),
+          mirrorHandPose(cycleTime % 9 > 5.4 && cycleTime % 9 < 7 && cycleTime < 17 ? handPoses.sipCup : handPoses.holdCup),
         );
         owner.pose(ownerPose);
         if (holdsCup) {
@@ -370,7 +370,7 @@ export const korgi2Scene = {
         if (holdsCup && (cycleTime < 11.7 || cycleTime > 25)) {
           leash([hand.x, hand.y, hand.z], corgiNeck);
         } else if (cycleTime < 13.3 || (cycleTime > 22.4 && cycleTime <= 25)) {
-          const heading = corgi.A * DEGREE;
+          const heading = corgi.heading * DEGREE;
           leash(corgiNeck, [corgiNeck[0] - Math.sin(heading) * 0.95, 0.05, corgiNeck[2] - Math.cos(heading) * 0.95]);
         } else {
           leash(null);

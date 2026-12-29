@@ -66,9 +66,9 @@ export let lastPlayerMoveAt = 0;
 export class ShaderTicket {
   constructor(shaderArgs, isCheap) {
     this.a = shaderArgs;
-    this.l = isCheap;
-    this.r = this.w = this.h = 0;
-    this.n = -1000000000;
+    this.isCheap = isCheap;
+    this.r = this.w = this.hintPriority = 0;
+    this.lastSeenAt = -1000000000;
     this.g = null;
   }
   want(priority) {
@@ -78,12 +78,12 @@ export class ShaderTicket {
   }
   see(priority) {
     this.want(priority);
-    this.n = performance.now();
+    this.lastSeenAt = performance.now();
   }
-  get v() {
+  get isReady() {
     return this.r || (this.see(2), 0);
   }
-  set v(isReady) {
+  set isReady(isReady) {
     this.r = isReady;
   }
 }
@@ -174,11 +174,11 @@ export const requestShader = (vertex, fragment, defines) => {
         /DEPTH|DECAL|CORN/.test(defines) || (vertex != genericVertex && vertex != wallVertex && vertex != waterVertex),
       )),
     );
-    ticket.s1 = useSimpleShadows();
+    ticket.usesSimpleShadows = useSimpleShadows();
     if (mustCompileInSequence) {
       sequentialTickets.push(ticket);
     } else if (shaderQueueState.isBootCompile) {
-      ticket.v = 1;
+      ticket.isReady = 1;
     } else {
       pendingTickets.push(ticket);
     }
@@ -219,7 +219,7 @@ const startCompile = (ticketIndex, urgency) => {
   if (frameStats) {
     frameStats.note(classifyShader(ticket.a)[0]);
   }
-  ticket.t0 = performance.now();
+  ticket.compileStartedAt = performance.now();
   if (urgency == 1) {
     urgentCompilingCount++;
   }
@@ -229,12 +229,12 @@ const startCompile = (ticketIndex, urgency) => {
   compileScene.add(
     new Mesh(
       new BufferGeometry(),
-      (ticket.m = createMaterial(
+      (ticket.material = createMaterial(
         ticket.a[0],
         ticket.a[1],
         {},
         {
-          def: ticket.a[2],
+          defines: ticket.a[2],
         },
       )),
     ),
@@ -245,7 +245,7 @@ const startCompile = (ticketIndex, urgency) => {
     compileScheduler.link(performance.now() - startedAt);
   }
   if (frameStats) {
-    frameStats.m('s', performance.now() - startedAt);
+    frameStats.addTime('s', performance.now() - startedAt);
   }
   compilation.then(() => {
     if (frameStats) {
@@ -255,13 +255,13 @@ const startCompile = (ticketIndex, urgency) => {
       drawGate.next();
     }
     if (isMobile) {
-      primeProgram(renderer.properties.get(ticket.m).currentProgram);
+      primeProgram(renderer.properties.get(ticket.material).currentProgram);
     }
     if (ticket.g) {
-      shaderWarmupShaderQueue.own(ticket.m);
-      ticket.g.n--;
+      shaderWarmupShaderQueue.own(ticket.material);
+      ticket.g.pendingCount--;
     } else {
-      ticket.v = 1;
+      ticket.isReady = 1;
     }
     compilingCount--;
     if (urgency == 1) {
@@ -275,8 +275,8 @@ const startCompile = (ticketIndex, urgency) => {
     }
     compileQuietUntil = performance.now() + 1500;
     if (!ticket.g) {
-      if (ticket.f) {
-        ticket.f();
+      if (ticket.onReady) {
+        ticket.onReady();
       }
     }
   });
@@ -291,7 +291,7 @@ export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue) => {
     compileScheduler &&
     !enterCityState.isWorldReady &&
     isVeilUp &&
-    (ignoreTileQueue || !tileStreamingState.queuedPayloadCount.n()) &&
+    (ignoreTileQueue || !tileStreamingState.queuedPayloadCount.getCount()) &&
     !compilingCount
   ) {
     const ticketIndex = compileScheduler.pick(pendingTickets, true, 2);
@@ -305,14 +305,14 @@ export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue) => {
     }
     const ticketIndex = compileScheduler.pick(pendingTickets, isVeilUp || compileScheduler.veil());
     if (!(ticketIndex < 0)) {
-      startCompile(ticketIndex, pendingTickets[ticketIndex].w < pendingTickets[ticketIndex].h ? 2 : 1);
+      startCompile(ticketIndex, pendingTickets[ticketIndex].w < pendingTickets[ticketIndex].hintPriority ? 2 : 1);
     }
     return;
   }
   let bestIndex = -1;
   let bestPriority = -1;
   for (let i = 0; i < pendingTickets.length; i++) {
-    const priority = Math.max(pendingTickets[i].w, pendingTickets[i].h);
+    const priority = Math.max(pendingTickets[i].w, pendingTickets[i].hintPriority);
     if (priority > bestPriority) {
       bestPriority = priority;
       bestIndex = i;
@@ -320,7 +320,7 @@ export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue) => {
   }
   if (!(bestIndex < 0 || bestPriority < minPriority)) {
     if (bestPriority) {
-      if (pendingTickets[bestIndex].w < pendingTickets[bestIndex].h) {
+      if (pendingTickets[bestIndex].w < pendingTickets[bestIndex].hintPriority) {
         if (hintedCompilingCount < maxHintedCompiles && (urgentCompilingCount < 2 || cpuCoreCount > 7)) {
           startCompile(bestIndex, 2);
         }
@@ -338,7 +338,8 @@ export const pumpShaderQueue = (minPriority = 0, ignoreTileQueue) => {
   }
 };
 
-export const isWantedOrHinted = (ticket) => (ticket.w > 0 || ticket.h > 0) && (!compileScheduler || compileScheduler.has(ticket));
+export const isWantedOrHinted = (ticket) =>
+  (ticket.w > 0 || ticket.hintPriority > 0) && (!compileScheduler || compileScheduler.has(ticket));
 
 export const isWanted = (ticket) => ticket.w > 0 && (!compileScheduler || compileScheduler.has(ticket));
 
@@ -371,12 +372,12 @@ export function startShaderQueue() {
   compileScheduler =
     isMobile && !mustCompileInSequence
       ? createCompileScheduler({
-          wt: (shaderArgs) => classifyShader(shaderArgs)[1],
+          getCostWeight: (shaderArgs) => classifyShader(shaderArgs)[1],
           low: () => !qualityLevel,
           still: () =>
             Math.abs(player.x - schedulerPlayerX) + Math.abs(player.y - schedulerPlayerY) + Math.abs(player.yaw - schedulerPlayerYaw) * 9 <
               0.02 || ((schedulerPlayerX = player.x), (schedulerPlayerY = player.y), (schedulerPlayerYaw = player.yaw), false),
-          cls: shaderRank,
+          getPriorityClass: shaderRank,
           has: (shaderArgs) => !!liteFragmentFor(shaderArgs[1], shaderArgs[2]),
           skip: (shaderArgs) =>
             shaderArgs[1] === carFragment ||
@@ -409,7 +410,7 @@ const canStayLite = (ticket) =>
   ticket.a[1] !== waterFragment;
 
 export const sequentialPriority = (ticket, now) =>
-  ticket.mk && ticket.w < 2
+  ticket.createMaterial && ticket.w < 2
     ? now - lastPlayerMoveAt > 1500
       ? 6
       : 0
@@ -452,15 +453,15 @@ export const pumpSequentialQueue = () => {
     if (!gpuFences.done(sequentialJob.y)) {
       return;
     }
-    const ticket = sequentialJob.o;
-    const program = renderer.properties.get(ticket.m).currentProgram;
+    const ticket = sequentialJob.ticket;
+    const program = renderer.properties.get(ticket.material).currentProgram;
     program.getUniforms();
     program.getAttributes();
-    ticket.v = 1;
-    if (ticket.f) {
-      ticket.f();
+    ticket.isReady = 1;
+    if (ticket.onReady) {
+      ticket.onReady();
     }
-    const compileDuration = now - sequentialJob.t;
+    const compileDuration = now - sequentialJob.startedAt;
     sequentialJob = null;
     shaderQueueState.nextSequentialCompileAt =
       !enterCityState.isWorldReady || isVeilUp
@@ -489,7 +490,7 @@ export const pumpSequentialQueue = () => {
     calmFrames = 0;
     return;
   }
-  if (!shaderQueueState.isBootCompile && !ticket.l && ++calmFrames < 4) {
+  if (!shaderQueueState.isBootCompile && !ticket.isCheap && ++calmFrames < 4) {
     return;
   }
   calmFrames = 0;
@@ -498,23 +499,23 @@ export const pumpSequentialQueue = () => {
   compileScene.add(
     new Mesh(
       new BufferGeometry(),
-      (ticket.m = ticket.mk
-        ? ticket.mk()
+      (ticket.material = ticket.createMaterial
+        ? ticket.createMaterial()
         : createMaterial(
             ticket.a[0],
             ticket.a[1],
             {},
             {
-              def: ticket.a[2],
+              defines: ticket.a[2],
             },
           )),
     ),
   );
   renderer.compile(compileScene, new PerspectiveCamera());
   sequentialJob = {
-    o: ticket,
-    l: ticket.l,
-    t: now,
+    ticket,
+    isCheap: ticket.isCheap,
+    startedAt: now,
     y: gpuFences.mark(),
   };
 };
@@ -524,18 +525,19 @@ export const shaderRevealQueue = [];
 export const stepShaderReveal = () => {
   const shaderGroup = shaderRevealQueue[0];
   if (
-    !(!shaderGroup || shaderGroup.n) &&
-    ((shaderGroup.t ||= performance.now()), !(!shaderWarmupShaderQueue.step(allMeshLists()) && performance.now() - shaderGroup.t < 1500))
+    !(!shaderGroup || shaderGroup.pendingCount) &&
+    ((shaderGroup.revealStartedAt ||= performance.now()),
+    !(!shaderWarmupShaderQueue.step(allMeshLists()) && performance.now() - shaderGroup.revealStartedAt < 1500))
   ) {
     shaderRevealQueue.shift();
     if (enterCityState.isWorldReady && !isVeilUp) {
       coverBriefly();
     }
-    for (const ticket of shaderGroup.o) {
+    for (const ticket of shaderGroup.tickets) {
       ticket.g = null;
-      ticket.v = 1;
-      if (ticket.f) {
-        ticket.f();
+      ticket.isReady = 1;
+      if (ticket.onReady) {
+        ticket.onReady();
       }
     }
     visibilityStateVisibility.sceneVersion++;
@@ -551,7 +553,7 @@ export const shouldWaitForShaders = (now) => {
   shaderWaitStart ||= now;
   let waitingCount = 0;
   for (const shaderGroup of shaderRevealQueue) {
-    waitingCount += shaderGroup.n;
+    waitingCount += shaderGroup.pendingCount;
   }
   const elapsed = now - shaderQueueState.shaderRequestStart;
   return (
@@ -567,20 +569,20 @@ export function startShaderWarmup() {
     mustCompileInSequence || isMobile
       ? null
       : createShaderWarmup({
-          R: renderer,
+          renderer,
           scene,
-          cam: camera,
-          RT: () => postPipeline.RT,
-          SM: shadowMaps,
+          camera,
+          getSceneTarget: () => postPipeline.sceneTarget,
+          shadowMaps,
         });
 }
 
 export const allMeshLists = function* () {
   yield meshes;
   for (const tile of tiles.values()) {
-    yield tile.m;
+    yield tile.meshes;
   }
   for (const tile of detailTiles.values()) {
-    yield tile.m;
+    yield tile.meshes;
   }
 };

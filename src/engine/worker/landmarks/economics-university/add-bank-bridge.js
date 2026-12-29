@@ -36,7 +36,7 @@ export function addBankBridge(mesh) {
       11,
       gold,
       {
-        n: 7,
+        segments: 7,
         sub: 2,
       },
     );
@@ -57,7 +57,7 @@ export function addBankBridge(mesh) {
         11,
         gold,
         {
-          n: 14,
+          segments: 14,
         },
       )
       .ball(lampX + inward * 0.16, 3.38, griffinZ, 0.2, 0.19, 0.2, 19, [255, 240, 214], 14);

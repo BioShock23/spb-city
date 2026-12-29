@@ -8,16 +8,16 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 import { lerp } from '../../../shared/math/scalar.js';
 
 const stoopPose = {
-  tor: [48, 0, 0],
+  torso: [48, 0, 0],
   head: [-12, 0, 0],
-  aL: [52, 4, 0],
-  aR: [52, 4, 0],
-  eL: 14,
-  eR: 14,
-  lL: [14, 6],
-  lR: [8, 6],
-  kL: 24,
-  kR: 22,
+  leftArm: [52, 4, 0],
+  rightArm: [52, 4, 0],
+  leftElbow: 14,
+  rightElbow: 14,
+  leftLeg: [14, 6],
+  rightLeg: [8, 6],
+  leftKnee: 24,
+  rightKnee: 22,
 };
 
 export const ploshadScene = {
@@ -39,15 +39,15 @@ export const ploshadScene = {
       x: -9,
       z: 8,
       top: '#e8641c',
-      f: 1,
+      isFemale: 1,
       hair: '#3a2418',
       pants: '#23262e',
-      h: 1.72,
-      gR: 1,
-      gL: 3,
+      height: 1.72,
+      rightHandPose: 1,
+      leftHandPose: 3,
     });
     const guideFlag = addWinterProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.2,
         0,
@@ -84,7 +84,7 @@ export const ploshadScene = {
         {
           top: '#d8dfe8',
           pants: '#5b6a80',
-          h: 1.8,
+          height: 1.8,
         },
       ],
       [
@@ -92,11 +92,11 @@ export const ploshadScene = {
         12.1,
         {
           top: '#3f7fb5',
-          f: 1,
+          isFemale: 1,
           long: 1,
           hair: '#8a5a2c',
           pants: '#e6e0d2',
-          gR: 3,
+          rightHandPose: 3,
         },
       ],
       [
@@ -119,7 +119,7 @@ export const ploshadScene = {
         },
       ],
     ].map(([x, z, outfit]) => ({
-      m: addBystander(scene, {
+      man: addBystander(scene, {
         x,
         z,
         ...outfit,
@@ -132,7 +132,7 @@ export const ploshadScene = {
       x: 5.4,
       z: -7,
       top: '#f2b81e',
-      f: 1,
+      isFemale: 1,
       long: 1,
       hair: '#1c1512',
       skirt: 1,
@@ -177,8 +177,8 @@ export const ploshadScene = {
 \u041F\u0401\u0422\u0420 I
 \u0443 \u0430\u0440\u043A\u0438 \u2014 \u043A\u043E\u043F\u0438\u044F`,
       {
-        bg: '#f4ecd8',
-        fg: '#7a1420',
+        background: '#f4ecd8',
+        textColor: '#7a1420',
         edge: '#7a1420',
       },
     );
@@ -187,7 +187,7 @@ export const ploshadScene = {
       top: '#e23a3a',
       pants: '#4a5a78',
       shoes: '#f0f0f0',
-      h: 1.76,
+      height: 1.76,
     });
     scene.mesh(
       {
@@ -198,7 +198,7 @@ export const ploshadScene = {
     );
     const actorPeter = scene.man({
       lite: 1,
-      h: 2.06,
+      height: 2.06,
       top: '#24507e',
       coat: 1,
       pants: '#efe9da',
@@ -223,7 +223,7 @@ export const ploshadScene = {
           return ring;
         };
         painter.loft([tricornRing(0.05, 0.27), tricornRing(0.13, 0.3)], hatBlack);
-        painter.cyl(
+        painter.cylinder(
           0,
           0.1,
           0,
@@ -239,14 +239,14 @@ export const ploshadScene = {
     );
     const empress = scene.man({
       lite: 1,
-      f: 1,
-      h: 1.72,
+      isFemale: 1,
+      height: 1.72,
       top: '#b8437e',
       skirt: 1,
       hair: '#f2efe8',
       skin: '#efc9ae',
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     scene.mesh(
       {
@@ -278,16 +278,16 @@ export const ploshadScene = {
     const scooterGirl = scene.man({
       lite: 1,
       ...dressForSeason(scene, {
-        f: 1,
-        h: 1.24,
+        isFemale: 1,
+        height: 1.24,
         top: '#ff5a9a',
         pants: '#5a3f8f',
         long: 1,
         hair: '#c98a3a',
         hat: 'cap',
         hatc: '#7fd0e8',
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
         w: {
           hat: 'beanie',
           hatc: '#7fd0e8',
@@ -298,7 +298,7 @@ export const ploshadScene = {
       const scooterTeal = linearColor('#22b8c8');
       const scooterBlack = linearColor('#17181b');
       painter.box(0, 0.09, -0.06, 0.13, 0.035, 0.72, scooterTeal);
-      painter.cyl(
+      painter.cylinder(
         0,
         0.1,
         0.32,
@@ -322,7 +322,7 @@ export const ploshadScene = {
         x: -1.5 + Math.cos(angle) * spread * 1.4,
         z: 14.6 + Math.sin(angle) * spread,
         a: i * 83,
-        f: -1,
+        flightProgress: -1,
         b: addWinterProp(scene, (painter) => {
           const plumage = linearColor(i % 3 ? '#6f7785' : '#c9ccd2');
           const wingDark = linearColor('#3f4654');
@@ -362,16 +362,16 @@ export const ploshadScene = {
     }
     const flagGrip = makeHandPose('R', [-0.27, 1.8, 0.12], [0, 1, 0.08], [0.85, 0, -0.5], [-0.8, -1, 0.1]);
     const proneRightGrip = {
-      g: [-0.02, 2, -0.1],
-      f: [0.7, 0, -0.7],
-      n: [0, -1, 0],
-      e: [-1, -0.4, 0.5],
+      handPoint: [-0.02, 2, -0.1],
+      fingerDirection: [0.7, 0, -0.7],
+      palmNormal: [0, -1, 0],
+      elbowDirection: [-1, -0.4, 0.5],
     };
     const proneLeftGrip = {
-      g: [0.06, 1.965, -0.045],
-      f: [-0.8, 0.05, -0.55],
-      n: [-0.15, -1, 0.15],
-      e: [1, -0.4, 0.5],
+      handPoint: [0.06, 1.965, -0.045],
+      fingerDirection: [-0.8, 0.05, -0.55],
+      palmNormal: [-0.15, -1, 0.15],
+      elbowDirection: [1, -0.4, 0.5],
     };
     const handlebarRightGrip = makeHandPose('R', [-0.25, 1.075, 0.475], [1, 0, 0], [0, -1, -0.15], [-0.8, -1, -0.4], {
       root: 1,
@@ -388,8 +388,8 @@ export const ploshadScene = {
           poseWithHands(
             {
               ...namedPoses.relax,
-              aL: [lerp(10, 104, flagRaise), lerp(8, 52, flagRaise), 0],
-              eL: lerp(20, 6, flagRaise),
+              leftArm: [lerp(10, 104, flagRaise), lerp(8, 52, flagRaise), 0],
+              leftElbow: lerp(20, 6, flagRaise),
               head: [0, 8 * Math.sin(time), 0],
             },
             flagGrip,
@@ -397,18 +397,18 @@ export const ploshadScene = {
         );
         setBoneToHand(guideFlag, pretenderPeter, 'R', {
           a: 150 + 14 * Math.sin(time * 2.2),
-          rz: 5 * Math.sin(time * 1.7),
+          roll: 5 * Math.sin(time * 1.7),
         });
-        tourists.forEach(({ m: tourist, x, z, a: facing }, i) => {
+        tourists.forEach(({ man: tourist, x, z, a: facing }, i) => {
           if (i == 3) {
             tourist.at(x, z, -60).pose({
               ...namedPoses.squat,
-              aR: [62 + 5 * Math.sin(time * 2), 2, 0],
-              eR: 12,
-              aL: [42, -4, 0],
-              eL: 72,
+              rightArm: [62 + 5 * Math.sin(time * 2), 2, 0],
+              rightElbow: 12,
+              leftArm: [42, -4, 0],
+              leftElbow: 72,
               head: [6, 0, 0],
-              tor: [20 + 2 * Math.sin(time), 0, 0],
+              torso: [20 + 2 * Math.sin(time), 0, 0],
             });
           } else {
             tourist.at(x, z, facing + (1 - flagRaise) * (i - 1) * 24).pose(
@@ -421,13 +421,13 @@ export const ploshadScene = {
                   ...namedPoses.up,
                   ...(i == 1
                     ? {
-                        aR: [128, 8, 0],
-                        eR: 40,
+                        rightArm: [128, 8, 0],
+                        rightElbow: 40,
                       }
                     : i == 2
                       ? {
-                          iR: handPoses.HIP,
-                          iL: mirrorHandPose(handPoses.HIP),
+                          rightGrip: handPoses.handOnHip,
+                          leftGrip: mirrorHandPose(handPoses.handOnHip),
                         }
                       : {}),
                 },
@@ -438,23 +438,23 @@ export const ploshadScene = {
         });
         cheeringWoman.at(5.4, -7, headingFromOffset(3.9, 2.6)).pose({
           ...namedPoses.relax,
-          aL: [150, 38 + 4 * Math.sin(time * 1.3), 0],
-          aR: [150, 38 + 4 * Math.sin(time * 1.3), 0],
-          eL: 26,
-          eR: 26,
+          leftArm: [150, 38 + 4 * Math.sin(time * 1.3), 0],
+          rightArm: [150, 38 + 4 * Math.sin(time * 1.3), 0],
+          leftElbow: 26,
+          rightElbow: 26,
           head: [-8, 0, 0],
-          lL: [0, 8],
-          lR: [0, 8],
+          leftLeg: [0, 8],
+          rightLeg: [0, 8],
         });
         lyingPhotographer.at(9.3, -4.4, headingFromOffset(-3.9, -2.6), 0).pose(
           poseWithHands(
             {
               ...namedPoses.prone,
               head: [-38, 0, 0],
-              lL: [0, 8],
-              lR: [0, 8],
-              kL: 30 + 24 * Math.sin(time * 2),
-              kR: 30 - 24 * Math.sin(time * 2),
+              leftLeg: [0, 8],
+              rightLeg: [0, 8],
+              leftKnee: 30 + 24 * Math.sin(time * 2),
+              rightKnee: 30 - 24 * Math.sin(time * 2),
             },
             proneRightGrip,
             proneLeftGrip,
@@ -493,23 +493,23 @@ export const ploshadScene = {
                     ((armSwing) =>
                       i == 2
                         ? {
-                            aL: [6, 36, 0],
-                            aR: [6, 36, 0],
-                            eL: 26,
-                            eR: 26,
-                            tor: [14, 0, 0],
+                            leftArm: [6, 36, 0],
+                            rightArm: [6, 36, 0],
+                            leftElbow: 26,
+                            rightElbow: 26,
+                            torso: [14, 0, 0],
                           }
                         : {
-                            aL: [8 - 48 * armSwing, 8, 0],
-                            eL: 84,
-                            aR: i ? [92 + 8 * armSwing, -4, 0] : [8 + 48 * armSwing, 8, 0],
-                            eR: i ? 8 : 84,
-                            tor: [12, i ? 14 : 9 * armSwing, 0],
+                            leftArm: [8 - 48 * armSwing, 8, 0],
+                            leftElbow: 84,
+                            rightArm: i ? [92 + 8 * armSwing, -4, 0] : [8 + 48 * armSwing, 8, 0],
+                            rightElbow: i ? 8 : 84,
+                            torso: [12, i ? 14 : 9 * armSwing, 0],
                           })(Math.sin(((strollAngle * 2.9) / walkCycleLength) * TWO_PI_WINTER)),
                   )
                 : {
                     ...stoopPose,
-                    tor: [44 + 5 * Math.sin(time * 7 + i), 0, 0],
+                    torso: [44 + 5 * Math.sin(time * 7 + i), 0, 0],
                   },
             );
         });
@@ -527,34 +527,34 @@ export const ploshadScene = {
           poseWithHands(
             {
               free: 1,
-              tor: [14, 0, 0],
+              torso: [14, 0, 0],
               head: [-6, 0, 0],
-              lL: [4, 1],
-              kL: 8,
-              lR: [lerp(26, -44, kickPhase), 4],
-              kR: 12,
+              leftLeg: [4, 1],
+              leftKnee: 8,
+              rightLeg: [lerp(26, -44, kickPhase), 4],
+              rightKnee: 12,
             },
             handlebarRightGrip,
             handlebarLeftGrip,
           ),
         );
         for (const pigeon of pigeons) {
-          if (pigeon.f < 0 && vectorLength(pigeon.x - scooterX, pigeon.z - scooterZ) < 2.3) {
-            pigeon.f = 0;
+          if (pigeon.flightProgress < 0 && vectorLength(pigeon.x - scooterX, pigeon.z - scooterZ) < 2.3) {
+            pigeon.flightProgress = 0;
           }
-          if (pigeon.f >= 0 && (pigeon.f += dt / 2.6) >= 1) {
-            pigeon.f = -1;
+          if (pigeon.flightProgress >= 0 && (pigeon.flightProgress += dt / 2.6) >= 1) {
+            pigeon.flightProgress = -1;
           }
-          const flight = pigeon.f < 0 ? 0 : pigeon.f;
+          const flight = pigeon.flightProgress < 0 ? 0 : pigeon.flightProgress;
           const lift = Math.sin(flight * Math.PI);
-          const peck = pigeon.f < 0 ? Math.max(0, Math.sin(time * 3 + pigeon.a)) : 0;
+          const peck = pigeon.flightProgress < 0 ? Math.max(0, Math.sin(time * 3 + pigeon.a)) : 0;
           pigeon.b.set({
             x: pigeon.x + Math.cos(pigeon.a) * lift * 1.6,
             y: lift * 2.1,
             z: pigeon.z + Math.sin(pigeon.a) * lift * 1.2,
             a: pigeon.a + flight * 360,
-            rx: peck > 0.6 ? 34 : 0,
-            s: pigeon.f < 0 ? 1.15 : [1.4 + 0.9 * Math.sin(time * 34 + pigeon.a), 1.15, 1.15],
+            pitch: peck > 0.6 ? 34 : 0,
+            scale: pigeon.flightProgress < 0 ? 1.15 : [1.4 + 0.9 * Math.sin(time * 34 + pigeon.a), 1.15, 1.15],
           });
         }
       },

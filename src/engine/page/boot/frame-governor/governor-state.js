@@ -36,7 +36,7 @@ const createQuality = (host) => ({
   /** ступень чёткости, 0 самая резкая */
   step: 0,
   /** ступень экономии эффектов */
-  eco: 0,
+  economyLevel: 0,
   levelLimit: 3,
   isOnBattery: false,
   /** упрощать больше нечего */
@@ -133,13 +133,13 @@ const createProbeState = (host, isMobile) => ({
 
 /** всё, что помнит регулятор */
 export const createGovernorState = (host, hasGpuTimer) => {
-  const isMobile = host.MOB;
+  const isMobile = host.isMobile;
   const governor = {
     host,
     isMobile,
     hasGpuTimer,
     resolutionSteps: resolutionStepsFor(isMobile),
-    cadence: createCadenceProbe(host.cad),
+    cadence: createCadenceProbe(host.onCadence),
     samples: createSamples(),
     quality: createQuality(host),
     desktop: createDesktopState(),

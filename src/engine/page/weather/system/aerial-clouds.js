@@ -20,7 +20,7 @@ export function createAerialClouds({ three, makeMaterial, qualityLevel, scene, w
   };
   return (dt, eye) => {
     const cloudProximity = clamp((eye.y - 1430) / 350, 0, 1);
-    weather.un = cloudProximity;
+    weather.cloudProximity = cloudProximity;
     if (eye.y > 1150 && !meshes.aerial) {
       const geometry = new three.BufferGeometry().setAttribute(
         'position',
@@ -47,7 +47,8 @@ export function createAerialClouds({ three, makeMaterial, qualityLevel, scene, w
     }
     if (
       meshes.aerial &&
-      ((meshes.aerial.on = cloudProximity > 0.004 && meshes.aerial.material.userData.ok.v && !!cloudUniforms.uN3.value), meshes.aerial.on)
+      ((meshes.aerial.on = cloudProximity > 0.004 && meshes.aerial.material.userData.ok.isReady && !!cloudUniforms.uN3.value),
+      meshes.aerial.on)
     ) {
       const now = performance.now() / 1000;
       aerialUniforms.uN3.value = cloudUniforms.uN3.value;

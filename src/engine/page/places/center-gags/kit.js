@@ -52,7 +52,7 @@ export const createUmbrella = (stage, color, isBroken) => {
         umbrella.loft([getRim(0.74, 0.72, -0.05), getRim(0.6, 0.88, -0.02), getRim(0.32, 1, 0), getRim(0.02, 1.04, 0)], canopyColor, 1);
         umbrella.loft([getRim(0.735, 0.715, -0.05), getRim(0.3, 0.97, 0), getRim(0.02, 1, 0)], linearColor('#17181a'), 1);
       }
-      umbrella.cyl(
+      umbrella.cylinder(
         0,
         -0.05,
         0,

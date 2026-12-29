@@ -17,7 +17,7 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 /** сценка: пьяный дерётся с автоматом газировки Аркадием */
 export const sodaMachineBrawlScene = {
   id: 'arkady',
-  t: 'Разборка питерская',
+  title: 'Разборка питерская',
   words: 'автомат аркадий академическая академка драка пьяный газировка автомат робот',
   x: 4579.8,
   y: 8204.4,
@@ -28,7 +28,7 @@ export const sodaMachineBrawlScene = {
   clear: 6,
   note: '«Академка» знаменита разборкой 2010 года. В нашей версии мужик требует сдачу с трёх копеек, а автомат Аркадий — уважения.',
   build(stage) {
-    const signTexture = stage.tex(315, 420, (painter, width, height) => {
+    const signTexture = stage.paintTexture(315, 420, (painter, width, height) => {
       painter.scale(0.75, 0.75);
       width = 420;
       height = 560;
@@ -97,7 +97,7 @@ export const sodaMachineBrawlScene = {
           bodyMesh.box(side * 0.24, 0.7, 0.39, 0.035, 0.3, 0.05, steel);
         }
         bodyMesh.box(0, 0.68, 0.4, 0.5, 0.035, 0.09, steel);
-        bodyMesh.cyl(
+        bodyMesh.cylinder(
           0.34,
           2.32,
           -0.1,
@@ -186,7 +186,7 @@ export const sodaMachineBrawlScene = {
         bone: cup,
       },
       (cupMesh) => {
-        cupMesh.cyl(
+        cupMesh.cylinder(
           0,
           0.03,
           0,
@@ -197,7 +197,7 @@ export const sodaMachineBrawlScene = {
           [0.95, 0.5, 0.05, 0.7],
           10,
         );
-        cupMesh.cyl(
+        cupMesh.cylinder(
           0,
           0,
           0,
@@ -208,7 +208,7 @@ export const sodaMachineBrawlScene = {
           [0.8, 0.86, 0.88, 0.1],
           10,
         );
-        cupMesh.cyl(
+        cupMesh.cylinder(
           0,
           0.15,
           0,
@@ -232,11 +232,11 @@ export const sodaMachineBrawlScene = {
       skin: '#dd9478',
       beard: 1,
       fat: 0.35,
-      gL: 1,
-      gR: 1,
+      leftHandPose: 1,
+      rightHandPose: 1,
     });
     attachMeshToHand(stage, drunk, 'L', (bottleMesh) =>
-      bottleMesh.cyl(
+      bottleMesh.cylinder(
         0,
         -0.12,
         0,
@@ -264,7 +264,7 @@ export const sodaMachineBrawlScene = {
       shoes: '#e9e7e0',
       hat: 'cap',
       hatc: '#7a1f1f',
-      h: 1.74,
+      height: 1.74,
       phone: 1,
     });
     const brawlBubble = createSpeechBubble(stage, 'Это разборка|питерская!', 2.5);
@@ -288,12 +288,12 @@ export const sodaMachineBrawlScene = {
           ...blendPoses(
             {
               ...namedPoses.guard,
-              tor: [12 + 10 * Math.sin(elapsed * 1.3), 14 * Math.sin(elapsed * 1.1), 0],
+              torso: [12 + 10 * Math.sin(elapsed * 1.3), 14 * Math.sin(elapsed * 1.1), 0],
               head: [8 * Math.sin(elapsed * 2.1), 0, 14 * Math.sin(elapsed * 1.4)],
             },
             {
               ...namedPoses.punch,
-              tor: [34, -46, 0],
+              torso: [34, -46, 0],
             },
             hit,
           ),
@@ -302,10 +302,10 @@ export const sodaMachineBrawlScene = {
         if (approach < 1 && isRunning) {
           const stride = makeWalkPose(elapsed * 1.1, 0.8);
           Object.assign(drunkPose, {
-            lL: stride.lL,
-            lR: stride.lR,
-            kL: stride.kL,
-            kR: stride.kR,
+            leftLeg: stride.leftLeg,
+            rightLeg: stride.rightLeg,
+            leftKnee: stride.leftKnee,
+            rightKnee: stride.rightKnee,
           });
         }
         drunk.at(drunkX, drunkZ, lerp(-90, -90 + 40 * punches[2], 1) + 22 * Math.sin(elapsed * 0.9) * (1 - down)).pose(
@@ -314,11 +314,11 @@ export const sodaMachineBrawlScene = {
                 drunkPose,
                 {
                   ...namedPoses.lie,
-                  aL: [20, 70, 0],
-                  aR: [10, 80, 0],
-                  lL: [8, 14],
-                  lR: [24, 18],
-                  kR: 40,
+                  leftArm: [20, 70, 0],
+                  rightArm: [10, 80, 0],
+                  leftLeg: [8, 14],
+                  rightLeg: [24, 18],
+                  rightKnee: 40,
                   dy: 0.12 + 0.04 * Math.sin(elapsed * 2) * (loopTime > knockoutTime + 1 && loopTime < 21.6 ? 1 : 0),
                 },
                 down,
@@ -338,11 +338,11 @@ export const sodaMachineBrawlScene = {
             poseWithHands(
               {
                 ...(isRunning && orbitSpeed > 0.35 ? makeWalkPose(elapsed * 0.7, 0.35) : namedPoses.relax),
-                tor: [4 + 1.5 * Math.sin(elapsed * 2.3), 0, 0],
+                torso: [4 + 1.5 * Math.sin(elapsed * 2.3), 0, 0],
                 head: [2, 0, 4 * Math.sin(elapsed * 0.8)],
               },
-              handPoses.CAM,
-              handPoses.CAML,
+              handPoses.cameraGripRight,
+              handPoses.cameraGripLeft,
             ),
           );
           brawlBubble(
@@ -361,8 +361,8 @@ export const sodaMachineBrawlScene = {
           y: hop + 0.6,
           z: 0,
           a: machineYaw,
-          rz: tilt * 0.6 + hit * 8,
-          rx: -hit * 13 + victory * 13,
+          roll: tilt * 0.6 + hit * 8,
+          pitch: -hit * 13 + victory * 13,
         }).multiply(
           placementToMatrix({
             y: -0.6,
@@ -377,7 +377,7 @@ export const sodaMachineBrawlScene = {
               x: (i ? 1 : -1) * 0.215 + 0.05 * Math.sin(elapsed * 1.3),
               y: 1.85 + -0.04 * victory,
               z: 0.385,
-              s: [1, blink, 1],
+              scale: [1, blink, 1],
             }),
           ),
         );
@@ -386,7 +386,7 @@ export const sodaMachineBrawlScene = {
             x: 0.215,
             y: 2.02 + 0.03 * victory,
             z: 0.4,
-            rz: (1 - victory) * 16 - victory * 8,
+            roll: (1 - victory) * 16 - victory * 8,
           }),
         );
         rightBrow.set(
@@ -394,7 +394,7 @@ export const sodaMachineBrawlScene = {
             x: -0.215,
             y: 2.02 + 0.03 * victory,
             z: 0.4,
-            rz: -(1 - victory) * 16 + victory * 8,
+            roll: -(1 - victory) * 16 + victory * 8,
           }),
         );
         const armSwing = (phase) => Math.sin(elapsed * 5 + phase) * 9 * (1 - victory);
@@ -406,8 +406,8 @@ export const sodaMachineBrawlScene = {
             z: 0,
           }).multiply(
             placementToMatrix({
-              rx: -pitch,
-              rz: sign * spread,
+              pitch: -pitch,
+              roll: sign * spread,
             }),
           );
           arms[side][0].set(shoulder);
@@ -420,7 +420,7 @@ export const sodaMachineBrawlScene = {
             )
             .multiply(
               placementToMatrix({
-                rx: -elbow,
+                pitch: -elbow,
               }),
             );
           arms[side][1].set(elbowMatrix);
@@ -435,7 +435,7 @@ export const sodaMachineBrawlScene = {
             y: cupPoint.y + 0.02,
             z: cupPoint.z + 0,
             a: 0,
-            s: 1.9 * victory,
+            scale: 1.9 * victory,
           });
         } else {
           cup.set(BELOW_GROUND);
@@ -450,7 +450,7 @@ export const sodaMachineBrawlScene = {
               placementToMatrix({
                 x: (i ? -1 : 1) * 0.3,
                 y: 0.6,
-                rx: (i ? 1 : -1) * 8 * Math.sin(elapsed * 4) * (1 - down),
+                pitch: (i ? 1 : -1) * 8 * Math.sin(elapsed * 4) * (1 - down),
               }),
             ),
           ),

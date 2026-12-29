@@ -20,7 +20,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const ufoScene = {
   id: 'ufo',
-  t: 'НЛО «Горьковская»',
+  title: 'НЛО «Горьковская»',
   words: 'горьковская тарелка инопланетяне шаверма',
   x: 206,
   y: 1880,
@@ -42,7 +42,7 @@ export const ufoScene = {
         bone: saucerBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -59,7 +59,7 @@ export const ufoScene = {
           hullSilver,
           36,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           1.1,
           0,
@@ -73,7 +73,7 @@ export const ufoScene = {
           [0.02, 0.05, 0.06, 0.3],
           24,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.56,
           0,
@@ -84,7 +84,7 @@ export const ufoScene = {
           [0.75, 1, 0.8, 0.95],
           24,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.54,
           0,
@@ -225,13 +225,13 @@ export const ufoScene = {
     const grandma = stage.man({
       x: -6,
       z: 3,
-      f: 1,
+      isFemale: 1,
       top: '#6a4a63',
       coat: 2,
       hat: 'beanie',
       hatc: '#8a7a52',
       legs: '#3a2a1e',
-      gR: 1,
+      rightHandPose: 1,
     });
     stage.mesh(
       {
@@ -244,7 +244,7 @@ export const ufoScene = {
       },
     );
     const shawarmaBone = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.17,
         0,
@@ -256,7 +256,7 @@ export const ufoScene = {
         glossColor('#f0ede4'),
         10,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.02,
         0,
@@ -310,7 +310,7 @@ export const ufoScene = {
           x: shipX,
           y: shipY,
           z: shipZ,
-          rz: shipRoll,
+          roll: shipRoll,
         });
         if (sceneTime < 0 || leave >= 1) {
           for (const shipBone of [saucerBone, ...lightRings, alienBone]) {
@@ -323,7 +323,7 @@ export const ufoScene = {
               Math.floor(shownTime * 7) % 3 == ringIndex
                 ? shipMatrix.clone().multiply(
                     placementMatrix({
-                      s: [1.02, 1, 1.02],
+                      scale: [1.02, 1, 1.02],
                     }),
                   )
                 : shipMatrix,
@@ -338,7 +338,7 @@ export const ufoScene = {
             ),
           );
         }
-        const [playerX, playerZ] = stage.at(stage.pl.x, stage.pl.y);
+        const [playerX, playerZ] = stage.at(stage.player.x, stage.player.y);
         const playerHeading = headingDegrees(playerX - shipX, playerZ - shipZ);
         beamBone.set(
           beamPower > 0.02
@@ -347,7 +347,7 @@ export const ufoScene = {
                 y: shipY,
                 z: shipZ,
                 a: playerHeading,
-                s: [beamPower, 1, beamPower],
+                scale: [beamPower, 1, beamPower],
               }
             : HIDDEN_PLACEMENT,
         );
@@ -356,7 +356,7 @@ export const ufoScene = {
             ? {
                 x: 0,
                 z: 0,
-                s: [beamPower, 1, beamPower],
+                scale: [beamPower, 1, beamPower],
               }
             : HIDDEN_PLACEMENT,
         );
@@ -369,7 +369,7 @@ export const ufoScene = {
                   z: 0,
                   a: playerHeading,
                   y: riseT * (hoverHeight - 0.6),
-                  s: [2.29 - 1.05 * riseT, 1, 2.29 - 1.05 * riseT],
+                  scale: [2.29 - 1.05 * riseT, 1, 2.29 - 1.05 * riseT],
                 }
               : HIDDEN_PLACEMENT,
           );
@@ -385,17 +385,17 @@ export const ufoScene = {
             ...namedPoses.relax,
             head: [4 + 4 * Math.sin(shownTime * 5), 0, 0],
           },
-          handPoses.SIP,
+          handPoses.sipCup,
         );
         const lookUpPose = {
           ...namedPoses.relax,
           head: [-38, 0, 0],
-          aL: [30, 30, 0],
-          aR: [36, 30, 0],
+          leftArm: [30, 30, 0],
+          rightArm: [36, 30, 0],
         };
         const reachPose = {
           ...namedPoses.reach,
-          tor: [-6, 0, 0],
+          torso: [-6, 0, 0],
         };
         if (shownTime > 11.4 && sceneTime >= 0) {
           buyer.at(0, 0, 0, -60).pose(namedPoses.relax);
@@ -411,10 +411,10 @@ export const ufoScene = {
           buyer.at(0, 0, 20 + buyerRise * 200, buyerRise * (hoverHeight - 1.6)).pose({
             ...reachPose,
             free: 1,
-            lL: [24 * Math.sin(shownTime * 9), 6],
-            lR: [-24 * Math.sin(shownTime * 9), 6],
-            kL: 30 + 20 * Math.sin(shownTime * 8),
-            kR: 30 - 20 * Math.sin(shownTime * 8),
+            leftLeg: [24 * Math.sin(shownTime * 9), 6],
+            rightLeg: [-24 * Math.sin(shownTime * 9), 6],
+            leftKnee: 30 + 20 * Math.sin(shownTime * 8),
+            rightKnee: 30 - 20 * Math.sin(shownTime * 8),
           });
         }
         if (shownTime < 3.4) {
@@ -428,7 +428,7 @@ export const ufoScene = {
                   z: 0.15,
                   y: Math.min(hoverHeight - 0.7, 1.35 + shawarmaRise * 1.35 + buyerRise * (hoverHeight - 1.6)),
                   a: shownTime * 150,
-                  rz: 18 * Math.sin(shownTime * 2),
+                  roll: 18 * Math.sin(shownTime * 2),
                 },
           );
         }
@@ -443,8 +443,8 @@ export const ufoScene = {
                   z: i ? 0.12 : -0.05,
                   y: Math.max(0, shoeDropHeight - 4.9 * fallT * fallT),
                   a: i ? -24 : 15,
-                  rx: fallT < 1.2 ? fallT * 220 : 0,
-                  rz: (i && fallT > 1.2, 0),
+                  pitch: fallT < 1.2 ? fallT * 220 : 0,
+                  roll: (i && fallT > 1.2, 0),
                 },
           );
         });
@@ -459,8 +459,8 @@ export const ufoScene = {
           ],
           'relax',
           {
-            amp: 0.7,
-            st: 0.7,
+            strideAmount: 0.7,
+            stepLength: 0.7,
           },
         );
       },

@@ -236,7 +236,7 @@ test('Shot_AnyResult_FliesFromGunWithFlashAndSound', async () => {
 
 test('Shot_GameWithoutParticles_StillHappens', async () => {
   // Arrange
-  const stand = await duel({ DB: null });
+  const stand = await duel({ particles: null });
 
   // Act
   stand.run(5);
@@ -309,7 +309,7 @@ test('Cover_PlayerWaitsAtLastSeenPlace_IsFoundByTouch', async () => {
 
 test('Cover_HouseBetweenCopAndPlayer_IsWalkedAroundBeforeShooting', async () => {
   // Arrange
-  const stand = await createPoliceStand({ walls: [TALL_HOUSE], pl: { x: 0, y: 14, y3: 1.72, g: 0, yaw: 0, pitch: 0 } });
+  const stand = await createPoliceStand({ walls: [TALL_HOUSE], player: { x: 0, y: 14, eyeHeight: 1.72, g: 0, yaw: 0, pitch: 0 } });
   const crossed = [];
   stand.attack('person');
 
@@ -465,7 +465,7 @@ test('Walk_ParkedCarPushesAside_CopStandsWhereCarAllows', async () => {
   // Arrange
   const stand = await duel({ distance: 24 });
   const start = stand.cop.x;
-  stand.game.cars_ = (fromX, fromY, x, y) => [x + 0.02, y];
+  stand.game.collideWithParkedCars = (fromX, fromY, x, y) => [x + 0.02, y];
 
   // Act
   stand.run(1);
@@ -540,7 +540,7 @@ test('Quiet_PoliceAreGone_FiguresAreUnloaded', async () => {
 
   // Assert
   assert.equal(stand.cops().length, 0);
-  assert.equal(stand.game.SCN.L[0].S, null);
+  assert.equal(stand.game.sceneManager.entries[0].stage, null);
 });
 
 const snapshot = ({ slot, x, y, height, yaw, phase, pitch, kick, aiming, down }) => [slot, x, y, height, yaw, phase, pitch, kick, aiming, down];

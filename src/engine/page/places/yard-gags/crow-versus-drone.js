@@ -19,7 +19,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Ворона против квадрокоптера»: ворона забирает пульт */
 export const crowVersusDroneGag = {
   id: 'dron',
-  t: 'Ворона против квадрокоптера',
+  title: 'Ворона против квадрокоптера',
   words: 'дрон квадрокоптер ворона закат пульт',
   x: 730,
   y: 12314,
@@ -28,7 +28,7 @@ export const crowVersusDroneGag = {
   near: 28,
   r: 34,
   see: 260,
-  cam: [-0.2, 8, -0.1, 0, 12],
+  cameraView: [-0.2, 8, -0.1, 0, 12],
   note: 'Хотелось снять закат. Теперь закат снимает ворона',
   build(stage) {
     const crowBlack = linearColor('#16171c', 0.08);
@@ -41,7 +41,7 @@ export const crowVersusDroneGag = {
       hair: '#7a4a22',
       beard: 1,
       shoes: '#f0f0ee',
-      h: 1.8,
+      height: 1.8,
       solid: false,
     });
     const filmingGirl = stage.man({
@@ -49,7 +49,7 @@ export const crowVersusDroneGag = {
       x: 3.6,
       z: -1,
       a: -40,
-      f: 1,
+      isFemale: 1,
       long: 1,
       top: '#e0508a',
       pants: '#2b3a55',
@@ -61,7 +61,7 @@ export const crowVersusDroneGag = {
         z: -0.9,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -88,8 +88,8 @@ export const crowVersusDroneGag = {
       `\u0412\u041E\u0420\u041E\u041D\u042B
 \u041D\u0410\u0428\u0418`,
       {
-        bg: '#20427a',
-        fg: '#fff',
+        background: '#20427a',
+        textColor: '#fff',
       },
     );
     stage.solid(-3.3, -0.9, 0.2);
@@ -109,7 +109,7 @@ export const crowVersusDroneGag = {
             droneWhite,
             5,
           );
-          painter.cyl(
+          painter.cylinder(
             sideX * 0.36,
             0.02,
             sideZ * 0.36,
@@ -222,7 +222,7 @@ export const crowVersusDroneGag = {
     const remote = createPropBone(stage, (painter) => {
       painter.box(0, -0.05, 0, 0.32, 0.1, 0.19, linearColor('#2b2d33', 0.08));
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 0.09,
           0.05,
           0,
@@ -350,7 +350,7 @@ export const crowVersusDroneGag = {
             y: dronePos[1] + 0.18 - Math.sin((droneLean[0] * Math.PI) / 180) * armZ - Math.sin((-droneLean[1] * Math.PI) / 180) * armX,
             z: dronePos[2] + offsetZ,
             a: clock * 1700 * (i % 3 ? 1 : -1),
-            s: 1.6,
+            scale: 1.6,
           });
         });
         const holdRemotePose = {
@@ -363,9 +363,9 @@ export const crowVersusDroneGag = {
             head: [-22, 14 * Math.sin(clock * 0.7), 0],
             ...(clock > 7.6 && clock < 11
               ? {
-                  tor: [6 * Math.sin(clock * 9), 10 * Math.sin(clock * 7), 0],
-                  lL: [14, 6],
-                  kL: 20,
+                  torso: [6 * Math.sin(clock * 9), 10 * Math.sin(clock * 7), 0],
+                  leftLeg: [14, 6],
+                  leftKnee: 20,
                 }
               : {}),
           });
@@ -384,10 +384,10 @@ export const crowVersusDroneGag = {
                   },
                   {
                     ...relaxPose,
-                    aL: [150, 20, 0],
-                    aR: [150, 20, 0],
-                    eL: 30,
-                    eR: 30,
+                    leftArm: [150, 20, 0],
+                    rightArm: [150, 20, 0],
+                    leftElbow: 30,
+                    rightElbow: 30,
                     head: [-24, 0, 0],
                   },
                   smoothStepPose(clock, 12.9, 13.4),
@@ -399,11 +399,11 @@ export const crowVersusDroneGag = {
           const nextPoint = circlePoint(chaseAngle + 0.05);
           placeMan(pilot, point[0], point[1], (Math.atan2(nextPoint[0] - point[0], nextPoint[1] - point[1]) / Math.PI) * 180).pose({
             ...makeWalkPose(clock * 2.3, 1.45),
-            aL: [166, 26 + 10 * Math.sin(clock * 14), 0],
-            aR: [166, 26 - 10 * Math.sin(clock * 14), 0],
-            eL: 20,
-            eR: 20,
-            tor: [16, 0, 0],
+            leftArm: [166, 26 + 10 * Math.sin(clock * 14), 0],
+            rightArm: [166, 26 - 10 * Math.sin(clock * 14), 0],
+            leftElbow: 20,
+            rightElbow: 20,
+            torso: [16, 0, 0],
           });
         } else {
           const stopPoint = circlePoint(13.854400000000002);
@@ -417,7 +417,7 @@ export const crowVersusDroneGag = {
             walkBack < 1
               ? {
                   ...makeWalkPose(clock * 1.3, 0.6),
-                  tor: [26, 0, 0],
+                  torso: [26, 0, 0],
                 }
               : holdRemotePose,
           );
@@ -539,10 +539,10 @@ export const crowVersusDroneGag = {
           isChasing
             ? {
                 ...relaxPose,
-                iR: handPoses.CAM,
-                iL: handPoses.CAML,
+                rightGrip: handPoses.cameraGripRight,
+                leftGrip: handPoses.cameraGripLeft,
                 head: [-4 + 4 * Math.sin(clock * 8), 0, 0],
-                tor: [10 * Math.abs(Math.sin(clock * 3)), 0, 0],
+                torso: [10 * Math.abs(Math.sin(clock * 3)), 0, 0],
               }
             : {
                 ...namedPoses.phone,

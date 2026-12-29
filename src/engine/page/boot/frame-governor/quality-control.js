@@ -9,7 +9,7 @@ export const isWeakDevice = (host) => !!host.slow?.() || !!host.low?.();
 
 /** ступень чёткости, с которой начинает устройство */
 export const startStep = ({ host, isMobile }) =>
-  isMobile && !host.lq() && !isUserChanged('res')
+  isMobile && !host.qualityLevel() && !isUserChanged('res')
     ? host.low?.()
       ? mobileResolutionSteps.length - 1
       : host.slow?.()
@@ -17,7 +17,7 @@ export const startStep = ({ host, isMobile }) =>
         : MOBILE_START_STEP
     : 0;
 
-export const applyResolution = ({ host, resolutionSteps, quality }) => host.size(resolutionSteps[host.lq()][quality.step] ?? 1);
+export const applyResolution = ({ host, resolutionSteps, quality }) => host.size(resolutionSteps[host.qualityLevel()][quality.step] ?? 1);
 
 /** показывать каждый второй кадр */
 export const setHalfRate = ({ host, quality }, isOn) => {
@@ -29,12 +29,12 @@ export const setHalfRate = ({ host, quality }, isOn) => {
 /** меняет уровень качества и даёт картинке время устояться */
 export const switchLevel = (governor, level, stepIndex) => {
   const { host, resolutionSteps, samples, quality } = governor;
-  if (level > host.lq()) {
+  if (level > host.qualityLevel()) {
     samples.baselineMs = median(samples.recent) || 17;
   }
   host.level(level, undefined, resolutionSteps[level][stepIndex]);
   quality.step = stepIndex;
-  quality.eco = 0;
+  quality.economyLevel = 0;
   quality.isStuck = false;
   quality.runningSince = performance.now();
   discardSamples(governor, level > 1 ? 2600 : 1800);
@@ -54,8 +54,8 @@ export const setStep = (governor, stepIndex, pauseMs) => {
 
 export const setEco = (governor, level) => {
   const { host, quality } = governor;
-  quality.eco = level;
-  host.eco(level);
+  quality.economyLevel = level;
+  host.economyLevel(level);
   discardSamples(governor, 700);
 };
 

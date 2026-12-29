@@ -29,7 +29,7 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 export const krakenScene = {
   id: 'kraken',
   win: 0,
-  t: 'Кракен и шаверма',
+  title: 'Кракен и шаверма',
   words: 'щупальца осьминог кракен нева катер шаверма прогулочный',
   x: 150,
   y: 562,
@@ -40,7 +40,7 @@ export const krakenScene = {
   near: 420,
   r: 200,
   size: 75,
-  sh: 1,
+  lastShadowCascade: 1,
   refl: 1,
   from: viewpointToward(188, 496, 150, 562, 7),
   note: 'Экскурсия по Неве, полтора часа. Остановка на обед в программе не указана, но всегда случается',
@@ -130,7 +130,7 @@ export const krakenScene = {
     const eyelids = [-1, 1].map((lidSide) => ({
       g: lidSide,
       b: addPaintedBone(scene, (pupilBuilder) => addSphereShape(pupilBuilder, 0, 0, 0, 0.95, EYE_BLACK, 12, 0.55, 1.35, 0.5)),
-      l: addPaintedBone(scene, (lidBuilder) => {
+      lidBone: addPaintedBone(scene, (lidBuilder) => {
         const lidRings = [];
         for (let ringIndex = 0; ringIndex < 5; ringIndex++) {
           const lidAngle = (ringIndex / 4) * 1.5;
@@ -218,9 +218,9 @@ export const krakenScene = {
         0.8,
         'ПО НЕВЕ С ОБЕДОМ',
         {
-          bg: '#1f4fa3',
-          fg: '#fff',
-          px: 90,
+          background: '#1f4fa3',
+          textColor: '#fff',
+          pixelsPerMeter: 90,
         },
       );
     }
@@ -232,13 +232,13 @@ export const krakenScene = {
     ].map(([touristX, touristZ, shirtColor], touristIndex) => ({
       x: touristX,
       z: touristZ,
-      m: scene.man({
+      man: scene.man({
         x: 0,
         z: 0,
         top: shirtColor,
-        f: touristIndex % 2,
+        isFemale: touristIndex % 2,
         lite: 1,
-        h: 1.9,
+        height: 1.9,
         phone: 1,
         solid: false,
       }),
@@ -246,11 +246,13 @@ export const krakenScene = {
     const phonePoses = [0, 1, 2, 3].map((poseIndex) =>
       composePose(
         'hands',
-        poseIndex % 2 ? handPoses.HEAD : handPoses.UPR,
-        poseIndex == 3 ? handPoses.L(handPoses.FACE) : handPoses.L(poseIndex % 2 ? handPoses.HEAD : handPoses.UPR),
+        poseIndex % 2 ? handPoses.handOnHead : handPoses.raisedHand,
+        poseIndex == 3
+          ? handPoses.toLeftHand(handPoses.handOnFace)
+          : handPoses.toLeftHand(poseIndex % 2 ? handPoses.handOnHead : handPoses.raisedHand),
         {
           head: [-20, 0, 0],
-          tor: [-6, 0, 0],
+          torso: [-6, 0, 0],
         },
       ),
     );
@@ -260,7 +262,7 @@ export const krakenScene = {
       hat: 'beanie',
       hatc: '#f4f4f2',
       beard: 1,
-      h: 2.1,
+      height: 2.1,
       solid: false,
     });
     const shawarmaBone = addPaintedBone(scene, (shawarmaBuilder) => {
@@ -376,19 +378,19 @@ export const krakenScene = {
           x: 0,
           y: boatY,
           z: 0,
-          rz: boatRoll,
-          rx: boatPitch,
+          roll: boatRoll,
+          pitch: boatPitch,
         });
         boatBone.set(boatMatrix);
         const onBoat = (localX, localY, localZ) => new Vector3(localX, localY, localZ).applyMatrix4(boatMatrix);
-        tourists.forEach(({ m: tourist, x: touristX, z: touristZ }, touristIndex) => {
+        tourists.forEach(({ man: tourist, x: touristX, z: touristZ }, touristIndex) => {
           const standPoint = onBoat(touristX, 4.22, touristZ);
           tourist.at(standPoint.x, standPoint.z, touristIndex * 77, standPoint.y).pose(
             blendPoses(
               namedPoses.phone,
               {
                 ...phonePoses[touristIndex],
-                tor: [-6, 0, 5 * Math.sin(cycle * 9 + touristIndex)],
+                torso: [-6, 0, 5 * Math.sin(cycle * 9 + touristIndex)],
               },
               clampUnit(riseShare * 1.4 - (cycle > 20 ? 1 : 0)),
             ),
@@ -416,20 +418,20 @@ export const krakenScene = {
           x: headX,
           y: headY,
           z: headZ,
-          rx: -6,
+          pitch: -6,
           a: 6 * Math.sin(clock * 0.5),
         });
         headBone.set(headMatrix);
         const isBlinking = fract(clock * 0.23) > 0.965 ? 1 : 0;
         const squint = smoothStepPose(cycle, 15.6, 16.4) * (1 - smoothStepPose(cycle, 23.5, 24.4));
-        for (const { g: lidSide, b: pupilBone, l: lidBone } of eyelids) {
+        for (const { g: lidSide, b: pupilBone, lidBone } of eyelids) {
           pupilBone.set(
             headMatrix.clone().multiply(
               poseMatrix({
                 x: lidSide * 4.3 + (handover > 0.1 || isEating ? 0.5 : 0.7 * Math.sin(clock * 0.8)),
                 y: 4.8 + (isEating ? 0.5 : 0),
                 z: 7.25,
-                s: [1, 1 - 0.55 * squint, 1],
+                scale: [1, 1 - 0.55 * squint, 1],
               }),
             ),
           );
@@ -439,7 +441,7 @@ export const krakenScene = {
                 x: lidSide * 4.3,
                 y: 4.6 + lerp(1.75, 0, isBlinking) - squint * 0.5,
                 z: 5.1 + isBlinking * 0.35,
-                s: [1, 0.62 + isBlinking * 0.3, 1],
+                scale: [1, 0.62 + isBlinking * 0.3, 1],
               }),
             ),
           );
@@ -532,15 +534,15 @@ export const krakenScene = {
             x: (rightHand.x + leftHand.x) / 2,
             y: Math.max(rightHand.y, leftHand.y) + 2,
             z: (rightHand.z + leftHand.z) / 2,
-            s: Math.max(0.01, handover),
+            scale: Math.max(0.01, handover),
           });
         } else if (isEating && shawarmaHolder) {
           shawarmaBone.set({
             x: shawarmaHolder[0] - 0.6,
             y: shawarmaHolder[1] - 1.2,
             z: shawarmaHolder[2],
-            rz: 18 * Math.sin(clock * 1.4),
-            s: 1.25 * (1 - smoothStepPose(cycle, 23, 24)),
+            roll: 18 * Math.sin(clock * 1.4),
+            scale: 1.25 * (1 - smoothStepPose(cycle, 23, 24)),
           });
         } else {
           shawarmaBone.set(HIDDEN_PLACE);

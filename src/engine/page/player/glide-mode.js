@@ -35,7 +35,7 @@ const followFlight = ({ x, y, height }) => {
   player.x = x;
   player.y = y;
   player.g = height;
-  player.y3 = player.ry = height + EYES;
+  player.eyeHeight = player.cameraHeight = height + EYES;
 };
 
 /** параплан под куполом или null: { canopy, bank, speed, sink, above, course } */
@@ -50,7 +50,7 @@ export function startGlide({ x, y, height, yaw, ...start }) {
     lastCamera.copy(rideState.camera);
   } else {
     player.yaw = yaw;
-    lastCamera.set(x, player.ry, -y);
+    lastCamera.set(x, player.cameraHeight, -y);
   }
   chase.reset();
   isMoving = true;
@@ -62,7 +62,7 @@ const isFalling = () => (placementState.playerMode == 'roof' ? roofWalker.air : 
 
 /** падает ли игрок с такой высоты, что купол успеет раскрыться */
 export function canOpenGlider() {
-  const height = player.y3 - EYES;
+  const height = player.eyeHeight - EYES;
   return isFalling() && height - surfaceAt(player.x, player.y, height).height >= LOWEST_JUMP;
 }
 
@@ -71,7 +71,7 @@ export function openGlider() {
   if (!canOpenGlider()) {
     return false;
   }
-  startGlide({ x: player.x, y: player.y, height: player.y3 - EYES, yaw: player.yaw, sink: Math.max(0, -player.vy), ...ROOF_JUMP });
+  startGlide({ x: player.x, y: player.y, height: player.eyeHeight - EYES, yaw: player.yaw, sink: Math.max(0, -player.verticalSpeed), ...ROOF_JUMP });
   return true;
 }
 
@@ -85,8 +85,8 @@ const landOnStreet = ({ x, y, height }) => {
   placementState.playerMode = 'walk';
   player.g = height;
   [player.x, player.y] = pushOutOfWalls(x, y, 0.45);
-  player.y3 = player.ry = height + EYES;
-  player.vy = 0;
+  player.eyeHeight = player.cameraHeight = height + EYES;
+  player.verticalSpeed = 0;
   player.shake = 0.12;
   citySound.step('');
   updateHud();
@@ -97,7 +97,7 @@ const landOnWater = ({ sink }) => {
   placementState.playerMode = 'walk';
   player.g = floodState.waterLevel;
   player.air = true;
-  player.vy = -sink;
+  player.verticalSpeed = -sink;
   updateHud();
 };
 
@@ -112,7 +112,7 @@ export function stepGlide(dt, forward, sideways) {
   player.yaw += turned;
   followFlight(flight.state);
   if (landed) {
-    player.sp0 = placementState.pressedKeys.Space;
+    player.wasSpaceDown = placementState.pressedKeys.Space;
     LANDINGS[landed](flight.state);
     flight = null;
     isMoving = true;

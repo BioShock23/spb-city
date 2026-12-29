@@ -2,28 +2,28 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 
 /** расставляет киоски, клумбы, цепи, часы, ремонт */
 export function scatterSidewalkFurniture({
-  RR: roads,
+  roads,
   hash,
-  ox: originX,
-  oy: originY,
-  TILE: tileSize,
+  originX,
+  originY,
+  tileSize,
   ok: claimSpot,
-  K: kit,
+  propKit: kit,
   road: isOnRoad,
   lawn: isOnLawn,
-  sq: isSquareRoad,
+  isSquareRoad,
 }) {
   for (const road of roads) {
-    if (road.c < 1 || road.c > 4 || road.br || road.z || road.w < 5 || !road.nm) {
+    if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 5 || !road.nameIndex) {
       continue;
     }
-    const path = road.p;
+    const path = road.points;
     const centerDistance = vectorLength(originX + 250, originY + 250);
     const isCentral = centerDistance < 5400;
-    const isMainRoad = road.c < 3;
+    const isMainRoad = road.roadClass < 3;
     const isOnSquare = isSquareRoad(road);
     for (const side of [1, -1]) {
-      let along = 11 + hash(road.i, side + 70) * 12;
+      let along = 11 + hash(road.index, side + 70) * 12;
       for (let i = 0; i < path.length - 2; i += 2) {
         const edgeX = path[i + 2] - path[i];
         const edgeY = path[i + 3] - path[i + 1];
@@ -37,8 +37,8 @@ export function scatterSidewalkFurniture({
         const normalY = dirX * side;
         const yaw = Math.atan2(dirY * side, dirX * side);
         for (; along < segmentLength; along += isCentral ? 13 : 31) {
-          const kindRoll = hash(road.i * 13 + i, along * 3 + side * 5);
-          const seed = hash(road.i * 29 + i, along * 11 + side);
+          const kindRoll = hash(road.index * 13 + i, along * 3 + side * 5);
+          const seed = hash(road.index * 29 + i, along * 11 + side);
           const x = path[i] + dirX * along;
           const y = path[i + 1] + dirY * along;
           if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
@@ -73,7 +73,7 @@ export function scatterSidewalkFurniture({
             if (isCentral) {
               if (kindRoll < 0.2) {
                 if (kindRoll < 0.05 && (spot = claimDeepest(1))) {
-                  kit.tub(...spot, yaw, seed);
+                  kit.planter(...spot, yaw, seed);
                 }
               } else if (kindRoll < 0.25) {
                 if (kindRoll < 0.21 && isMainRoad && (spot = claimDeepest(1.5))) {
@@ -96,7 +96,7 @@ export function scatterSidewalkFurniture({
                   kit.vent(...spot, yaw, seed);
                 }
               } else if (kindRoll < 0.57 && (spot = claimDeepest(0.5))) {
-                kit.tub(...spot, yaw, seed);
+                kit.planter(...spot, yaw, seed);
               }
             } else if (kindRoll < 0.035) {
               if ((spot = claimDeepest(1.5))) {
@@ -107,7 +107,7 @@ export function scatterSidewalkFurniture({
             }
           }
           const secondShift = 6.2;
-          const secondRoll = hash(road.i * 41 + i, along * 5 + side * 3);
+          const secondRoll = hash(road.index * 41 + i, along * 5 + side * 3);
           if (along + secondShift < segmentLength) {
             const claimShifted = (offset, radius) => {
               const spotX = x + dirX * secondShift + normalX * (road.w / 2 + offset);
@@ -147,9 +147,9 @@ export function scatterSidewalkFurniture({
                 kit.post(...spot, yaw + Math.PI, seed);
               }
             } else if (secondRoll < 0.43 && (spot = claimShifted(1.35, 1.5))) {
-              kit.dig(...spot, yaw, seed);
+              kit.roadworks(...spot, yaw, seed);
             }
-            if (secondRoll > 0.86 && secondRoll < 0.93 && road.c < 4 && road.w >= 6) {
+            if (secondRoll > 0.86 && secondRoll < 0.93 && road.roadClass < 4 && road.w >= 6) {
               const laneOffset = road.w > 10 ? road.w / 2 - 1.75 - 3.4 : road.w / 4;
               kit.steam(x + normalX * laneOffset - originX, y + normalY * laneOffset - originY, 0.05, seed);
             }

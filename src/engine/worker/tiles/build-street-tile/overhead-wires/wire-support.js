@@ -42,7 +42,7 @@ export function createWireSupportFinder({ isInTile, originX, originY, blocks, ti
           continue;
         }
         const poleVertex = (dx, dy, height, nx, ny) =>
-          ground.v(x2 + dx - originX, height, -(y2 + dy - originY), 2, nx, 0, -ny, 74, 80, 78, 0, height);
+          ground.addVertex(x2 + dx - originX, height, -(y2 + dy - originY), 2, nx, 0, -ny, 74, 80, 78, 0, height);
         for (const [ux, uy] of [
           [1, 0],
           [0, 1],

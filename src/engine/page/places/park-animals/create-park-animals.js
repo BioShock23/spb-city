@@ -23,14 +23,14 @@ const smoothBlend = (from, to, value) => {
 const mixColor = (from, to, t) => from.map((channel, i) => channel + (to[i] - channel) * t);
 
 const raccoonSpawn = {
-  k: 'enot',
+  kind: 'enot',
   x: 1407.5,
   y: -9718.3,
   z: 0.33,
   a: ANIMAL_PI + 0.12,
   r: 0,
-  n: 1,
-  fix: 1,
+  animalCount: 1,
+  isFixed: 1,
 };
 
 const raccoonZeroPivot = [0, 0, 0];
@@ -314,7 +314,7 @@ function createRaccoonModel(toGeometry, { join, ring, flat: flatRing, eye: eyes 
   });
   return {
     g: geometry,
-    hd: [0, 0.235 * sizeScale, 0.32 * sizeScale],
+    headPivot: [0, 0.235 * sizeScale, 0.32 * sizeScale],
   };
 }
 
@@ -579,7 +579,7 @@ function createHareModel(toGeometry) {
   }
   return {
     g: mergeAnimalParts(toGeometry, parts),
-    hd: [0, 0.18, 0.24],
+    headPivot: [0, 0.18, 0.24],
   };
 }
 
@@ -716,7 +716,7 @@ function createSquirrelModel(toGeometry) {
   ]);
   return {
     g: mergeAnimalParts(toGeometry, parts),
-    hd: [0, 0.076, 0.125],
+    headPivot: [0, 0.076, 0.125],
   };
 }
 
@@ -791,74 +791,74 @@ function createDuckModel(toGeometry) {
   parts.push(animalEyes(0.029, 0.178, 0.318, 0.0058));
   return {
     g: mergeAnimalParts(toGeometry, parts),
-    hd: [0, 0.13, 0.302],
+    headPivot: [0, 0.13, 0.302],
   };
 }
 
 const animalKinds = {
   hare: {
-    mk: createHareModel,
-    n: [5, 7, 9],
+    createModel: createHareModel,
+    maxCounts: [5, 7, 9],
     top: 6,
   },
   squirrel: {
-    mk: createSquirrelModel,
-    n: [5, 7, 9],
+    createModel: createSquirrelModel,
+    maxCounts: [5, 7, 9],
     top: 6,
   },
   duck: {
-    mk: createDuckModel,
-    n: [8, 14, 20],
+    createModel: createDuckModel,
+    maxCounts: [8, 14, 20],
     top: 6,
   },
   enot: {
-    mk: (toGeometry) =>
+    createModel: (toGeometry) =>
       createRaccoonModel(toGeometry, {
         join: mergeAnimalParts,
         ring: animalRingXY,
         flat: animalRingXZ,
         eye: animalEyes,
       }),
-    n: [1, 1, 1],
+    maxCounts: [1, 1, 1],
     top: 1,
   },
 };
 
 const animalSpawns = [
   {
-    k: 'hare',
+    kind: 'hare',
     x: 350,
     y: 1412,
     r: 26,
-    n: 3,
+    animalCount: 3,
   },
   {
-    k: 'hare',
+    kind: 'hare',
     x: 262,
     y: 1392,
     r: 26,
-    n: 3,
+    animalCount: 3,
   },
   {
-    k: 'hare',
+    kind: 'hare',
     x: 96,
     y: 1400,
     r: 34,
-    n: 3,
+    animalCount: 3,
   },
   {
-    k: 'hare',
+    kind: 'hare',
     x: -150,
     y: 1330,
     r: 30,
-    n: 3,
+    animalCount: 3,
   },
   {
-    k: 'hare',
+    kind: 'hare',
     x: 310,
     y: 1262,
     r: 18,
-    n: 2,
+    animalCount: 2,
   },
   ...[
     [-2640, 4420, 45],
@@ -871,39 +871,39 @@ const animalSpawns = [
     [1744, 8094, 60],
     [2592, 8685, 60],
   ].map(([x, y, radius]) => ({
-    k: 'squirrel',
+    kind: 'squirrel',
     x,
     y,
     r: radius,
-    n: 3,
+    animalCount: 3,
   })),
   {
-    k: 'duck',
+    kind: 'duck',
     x: 398,
     y: 1500,
     r: 13,
-    n: 6,
+    animalCount: 6,
   },
   {
-    k: 'duck',
+    kind: 'duck',
     x: 10,
     y: 1503,
     r: 10,
-    n: 5,
+    animalCount: 5,
   },
   {
-    k: 'duck',
+    kind: 'duck',
     x: -2530,
     y: 4652,
     r: 13,
-    n: 6,
+    animalCount: 6,
   },
   {
-    k: 'duck',
+    kind: 'duck',
     x: -2412,
     y: 4490,
     r: 14,
-    n: 5,
+    animalCount: 5,
   },
   ...[
     [528, -7898, 13],
@@ -914,25 +914,25 @@ const animalSpawns = [
     [3290, 866, 13],
     [3380, 818, 13],
   ].map(([x, y, radius]) => ({
-    k: 'duck',
+    kind: 'duck',
     x,
     y,
     r: radius,
-    n: 5,
+    animalCount: 5,
   })),
   {
-    k: 'squirrel',
+    kind: 'squirrel',
     x: 600,
     y: -7770,
     r: 55,
-    n: 3,
+    animalCount: 3,
   },
   {
-    k: 'squirrel',
+    kind: 'squirrel',
     x: 760,
     y: -7880,
     r: 55,
-    n: 3,
+    animalCount: 3,
   },
   raccoonSpawn,
 ];
@@ -941,21 +941,21 @@ const animalSpawns = [
 export function createParkAnimals({
   add: addMesh,
   proto: protoGeometry,
-  pl: player,
-  G: uniforms,
+  player,
+  sharedUniforms: uniforms,
   tiles,
   tileOf: tileIndexOf,
   ground: groundHeight,
   lawn: isLawn,
   water: isWater,
-  inB: isInsideBuilding,
+  isInsideBuilding,
   inSol: isInsideSolid,
-  wl: getWaterLevel,
+  waterLevel: getWaterLevel,
   win: getWinter = () => 0,
   qual: getQuality,
   mode: getMode,
   toast: showToast,
-  num: getSpeechNumber,
+  trackMotion: getSpeechNumber,
   at: habitats = animalSpawns,
 }) {
   const originUniform = {
@@ -972,8 +972,8 @@ export function createParkAnimals({
     if (meshByKind[kind]) {
       return meshByKind[kind];
     }
-    const { g: kindGeometry, hd: headPivot } = animalKinds[kind].mk(protoGeometry);
-    const maxInstances = animalKinds[kind].n[2];
+    const { g: kindGeometry, headPivot } = animalKinds[kind].createModel(protoGeometry);
+    const maxInstances = animalKinds[kind].maxCounts[2];
     for (const attributeName of ['iA', 'iP', 'iQ']) {
       const instanceAttribute = new InstancedBufferAttribute(new Float32Array(maxInstances * 4), 4);
       instanceAttribute.setUsage(DynamicDrawUsage);
@@ -994,7 +994,7 @@ export function createParkAnimals({
         refl: false,
       },
     );
-    mesh.userData.sh = 1;
+    mesh.userData.lastShadowCascade = 1;
     mesh.userData.on = false;
     if (kind == 'enot') {
       mesh.material.userData.ok?.want(3.1);
@@ -1008,16 +1008,17 @@ export function createParkAnimals({
   const surroundings = {
     x: 0,
     y: 0,
-    v: 0,
-    h: 0,
+    playerSpeed: 0,
+    playerHeight: 0,
     water: isWater,
-    wl: getWaterLevel,
+    getWaterLevel,
     spot: (animal, x, y) => {
       for (let attempt = 0; attempt < 5; attempt++) {
         const tryX = x + (attempt ? parkRandom() - 0.5 : 0) * attempt * 1.2;
         const tryY = y + (attempt ? parkRandom() - 0.5 : 0) * attempt * 1.2;
         if (
-          (animal.k_ != 'hare' || (parkHypot(tryX - animal.h[0], tryY - animal.h[1]) < animal.h[2] && isLawn(tryX, tryY))) &&
+          (animal.kind != 'hare' ||
+            (parkHypot(tryX - animal.homeArea[0], tryY - animal.homeArea[1]) < animal.homeArea[2] && isLawn(tryX, tryY))) &&
           isFreeGround(tryX, tryY)
         ) {
           return [tryX, tryY];
@@ -1036,29 +1037,33 @@ export function createParkAnimals({
     let bestTree = null;
     let bestScore = -1;
     for (const tile of tiles.values()) {
-      if (!(!tile.tr || parkAbs(tile.ox + 250 - habitat.x) > 250 + habitat.r || parkAbs(tile.oy + 250 - habitat.y) > 250 + habitat.r)) {
-        for (let treeIndex = 0; treeIndex < tile.th.length; treeIndex++) {
-          const treeHeight = tile.th[treeIndex];
-          const treeX = tile.ox + tile.tr[treeIndex * 2];
-          const treeY = tile.oy - tile.tr[treeIndex * 2 + 1];
+      if (!(
+        !tile.trees ||
+        parkAbs(tile.originX + 250 - habitat.x) > 250 + habitat.r ||
+        parkAbs(tile.originY + 250 - habitat.y) > 250 + habitat.r
+      )) {
+        for (let treeIndex = 0; treeIndex < tile.treeHeights.length; treeIndex++) {
+          const treeHeight = tile.treeHeights[treeIndex];
+          const treeX = tile.originX + tile.trees[treeIndex * 2];
+          const treeY = tile.originY - tile.trees[treeIndex * 2 + 1];
           const distance = parkHypot(treeX - habitat.x, treeY - habitat.y);
-          if (treeHeight < 7.5 || distance > habitat.r || takenTreeIds.has(treeIndex + tile.t * 4096)) {
+          if (treeHeight < 7.5 || distance > habitat.r || takenTreeIds.has(treeIndex + tile.tileIndex * 4096)) {
             continue;
           }
           const jitter = (treeX * 7.13 + treeY * 3.77 + animalIndex * 0.37) % 1;
           const score = parkAbs(jitter) + 0.6 * (1 - distance / habitat.r);
           if (score > bestScore) {
-            const treeSeed = tile.ts[treeIndex];
+            const treeSeed = tile.treeSizes[treeIndex];
             const seedFraction = (factor) => treeSeed * factor - Math.floor(treeSeed * factor);
             bestScore = score;
             bestTree = {
               x: treeX,
               y: treeY,
               r: 0.17 * treeHeight * 0.1 * (0.86 + 0.3 * seedFraction(5.13)) * 1.12,
-              lx: (seedFraction(71.3) - 0.5) * 0.09,
-              ly: -(seedFraction(37.9) - 0.5) * 0.09,
+              leanX: (seedFraction(71.3) - 0.5) * 0.09,
+              leanY: -(seedFraction(37.9) - 0.5) * 0.09,
               z: groundHeight(treeX, treeY, 0.2) || 0,
-              id: treeIndex + tile.t * 4096,
+              id: treeIndex + tile.tileIndex * 4096,
             };
           }
         }
@@ -1071,15 +1076,15 @@ export function createParkAnimals({
   };
   const spawnAnimal = (habitat, animalIndex, takenTreeIds) => {
     const newborn = {
-      k_: habitat.k,
-      Z: habitat,
-      h: [habitat.x, habitat.y, habitat.r],
-      s: (animalIndex * 0.618 + 0.13) % 1,
-      k: animalIndex * 3.7,
-      t: parkRandom() * 4,
-      st: 'sit',
-      q: [0, 0, 0, 0, 0, 0],
-      f: 0,
+      kind: habitat.kind,
+      habitat,
+      homeArea: [habitat.x, habitat.y, habitat.r],
+      seed: (animalIndex * 0.618 + 0.13) % 1,
+      elapsed: animalIndex * 3.7,
+      stateTimer: parkRandom() * 4,
+      state: 'sit',
+      poseAngles: [0, 0, 0, 0, 0, 0],
+      gaitPhase: 0,
       up: 0,
       x: habitat.x,
       y: habitat.y,
@@ -1088,23 +1093,23 @@ export function createParkAnimals({
       cool: 0,
       coat: animalIndex % 3 == 1 ? 1 : 0,
     };
-    if (habitat.fix) {
+    if (habitat.isFixed) {
       return Object.assign(newborn, {
         z: habitat.z,
         yaw: habitat.a,
       });
     }
-    if (habitat.k == 'squirrel') {
+    if (habitat.kind == 'squirrel') {
       const homeTree = pickTree(habitat, animalIndex, takenTreeIds);
       if (!homeTree) {
         return null;
       }
       Object.assign(newborn, {
-        tr: homeTree,
-        st: 'tree',
+        tree: homeTree,
+        state: 'tree',
         b: parkRandom() * 6.28,
         z: homeTree.z + 1.2 + parkRandom() * 2,
-        up0: 1 + parkRandom() * 2,
+        perchHeight: 1 + parkRandom() * 2,
       });
     } else {
       for (let attempt = 0; attempt < 14; attempt++) {
@@ -1113,7 +1118,7 @@ export function createParkAnimals({
         const spawnX = habitat.x + parkSin(angle) * radius;
         const spawnY = habitat.y + parkCos(angle) * radius;
         if (
-          habitat.k == 'duck'
+          habitat.kind == 'duck'
             ? isWater(spawnX, spawnY)
             : isLawn(spawnX, spawnY) && isFreeGround(spawnX, spawnY) && parkHypot(spawnX - player.x, spawnY - player.y) > 9
         ) {
@@ -1128,39 +1133,39 @@ export function createParkAnimals({
   };
   return {
     at: habitats,
-    get L() {
+    get animals() {
       return activeAnimals;
     },
     w: surroundings,
     step(dt, onlyFixed) {
       if ((habitatTimer -= dt) < 0) {
         habitatTimer = 0.5;
-        const isHidden = getMode() == 'sub' || getMode() == 'intro' || player.y3 > 45;
+        const isHidden = getMode() == 'sub' || getMode() == 'intro' || player.eyeHeight > 45;
         for (const habitat of habitats) {
           const distance = parkMax(0, parkHypot(habitat.x - player.x, habitat.y - player.y) - habitat.r);
           const shouldLive =
             !isHidden &&
             distance < 62 &&
-            (!onlyFixed || habitat.fix) &&
-            (habitat.k == 'duck' ? getWinter() < 0.5 : getWaterLevel() < 0.8) &&
+            (!onlyFixed || habitat.isFixed) &&
+            (habitat.kind == 'duck' ? getWinter() < 0.5 : getWaterLevel() < 0.8) &&
             (!habitat.on || habitat.on());
-          if (shouldLive && !habitat.L) {
-            if (!tiles.get(tileIndexOf(habitat.x, habitat.y)) || (habitat.k == 'hare' && !isLawn.ready(habitat.x, habitat.y))) {
+          if (shouldLive && !habitat.animals) {
+            if (!tiles.get(tileIndexOf(habitat.x, habitat.y)) || (habitat.kind == 'hare' && !isLawn.ready(habitat.x, habitat.y))) {
               continue;
             }
             const takenTreeIds = new Set();
-            const animalCount = Math.round(parkMin(habitat.n, habitat.n * [0.67, 1, 1][getQuality()]));
-            habitat.L = [];
+            const animalCount = Math.round(parkMin(habitat.animalCount, habitat.animalCount * [0.67, 1, 1][getQuality()]));
+            habitat.animals = [];
             for (let animalIndex = 0; animalIndex < animalCount; animalIndex++) {
               const newborn = spawnAnimal(habitat, animalIndex, takenTreeIds);
               if (newborn) {
-                habitat.L.push(newborn);
+                habitat.animals.push(newborn);
               }
             }
-            activeAnimals = activeAnimals.concat(habitat.L);
-          } else if (habitat.L && (isHidden || distance > 85 || (!shouldLive && distance < 62))) {
-            activeAnimals = activeAnimals.filter((animal) => animal.Z != habitat);
-            habitat.L = null;
+            activeAnimals = activeAnimals.concat(habitat.animals);
+          } else if (habitat.animals && (isHidden || distance > 85 || (!shouldLive && distance < 62))) {
+            activeAnimals = activeAnimals.filter((animal) => animal.habitat != habitat);
+            habitat.animals = null;
           }
         }
       }
@@ -1177,23 +1182,23 @@ export function createParkAnimals({
       }
       surroundings.x = player.x;
       surroundings.y = player.y;
-      surroundings.v = playerSpeed > 30 ? 0 : playerSpeed;
-      surroundings.h = parkMax(0, player.y3 - 2 - (groundHeight(player.x, player.y, player.y3) || 0));
+      surroundings.playerSpeed = playerSpeed > 30 ? 0 : playerSpeed;
+      surroundings.playerHeight = parkMax(0, player.eyeHeight - 2 - (groundHeight(player.x, player.y, player.eyeHeight) || 0));
       originUniform.value.set(Math.round(player.x / 50) * 50, 0, -Math.round(player.y / 50) * 50);
       const originX = originUniform.value.x;
       const originZ = originUniform.value.z;
       const visibleByKind = {};
       for (const animal of activeAnimals) {
-        animal.k += dt;
+        animal.elapsed += dt;
         const distance = parkHypot(animal.x - player.x, animal.y - player.y);
-        if (!(distance > 85 && animal.k_ != 'duck')) {
+        if (!(distance > 85 && animal.kind != 'duck')) {
           if (!surroundings.hold) {
-            animalBehaviors[animal.k_](animal, surroundings, dt);
+            animalBehaviors[animal.kind](animal, surroundings, dt);
           }
-          if (animal.k_ == 'hare') {
+          if (animal.kind == 'hare') {
             animal.z = groundHeight(animal.x, animal.y, animal.z + 0.3) ?? animal.z;
           }
-          (visibleByKind[animal.k_] || (visibleByKind[animal.k_] = [])).push([distance, animal]);
+          (visibleByKind[animal.kind] || (visibleByKind[animal.kind] = [])).push([distance, animal]);
         }
       }
       const quality = getQuality();
@@ -1207,7 +1212,7 @@ export function createParkAnimals({
         }
         const mesh = ensureKindMesh(kind);
         const attributes = mesh.geometry.attributes;
-        const instanceLimit = animalKinds[kind].n[quality];
+        const instanceLimit = animalKinds[kind].maxCounts[quality];
         if (visible.length > instanceLimit) {
           visible.sort((a, b) => a[0] - b[0]);
           visible.length = instanceLimit;
@@ -1216,14 +1221,20 @@ export function createParkAnimals({
         for (const [distance, animal] of visible) {
           if (!(distance > 60)) {
             attributes.iA.setXYZW(instanceIndex, animal.x - originX, animal.z + (animal.up || 0), -animal.y - originZ, animal.yaw);
-            attributes.iP.setXYZW(instanceIndex, animal.q[0], animal.f % (2 * PARK_PI), animal.q[1], animal.q[2]);
+            attributes.iP.setXYZW(
+              instanceIndex,
+              animal.poseAngles[0],
+              animal.gaitPhase % (2 * PARK_PI),
+              animal.poseAngles[1],
+              animal.poseAngles[2],
+            );
             attributes.iQ.setXYZW(
               instanceIndex,
-              animal.q[3],
-              animal.q[4],
-              animal.q[5],
+              animal.poseAngles[3],
+              animal.poseAngles[4],
+              animal.poseAngles[5],
               animal.coat * 1 +
-                (animal.nut ? 0.75 : 0) +
+                (animal.hasNut ? 0.75 : 0) +
                 (getSpeechNumber && distance < 14 ? getSpeechNumber(animal, animal.x, animal.y, animal.z) * 16 : 0),
             );
             instanceIndex++;

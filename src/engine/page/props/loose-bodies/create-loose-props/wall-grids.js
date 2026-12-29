@@ -5,7 +5,7 @@ const WALL_CELL = 8;
 const MAX_BODY_WALLS = 14;
 
 /** стены плиток, разложенные по клеткам: сетка строится понемногу, не дольше 1,5 мс за кадр */
-export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments, tileOf, pl: player }) {
+export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments, tileOf, player }) {
   const wallGrids = new Map();
   const buildWallGrid = function* (tileKey) {
     const segments = getWallSegments(tileKey);
@@ -94,7 +94,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
   const addGridWalls = (body, grid, count) => {
     const x = body.x;
     const y = -body.z;
-    const reach = body.T.R + 0.7;
+    const reach = body.bodyType.boundingRadius + 0.7;
     const cellX = Math.floor(x / WALL_CELL);
     const cellY = Math.floor(y / WALL_CELL);
     for (let j = -1; j < 2; j++) {
@@ -128,8 +128,8 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
     const ownGrid = wallGrids.get(ownTile);
     if (!ownGrid) {
       requestWallGrid(ownTile);
-      body.nw = 0;
-      body.nx = 1000000000;
+      body.wallCount = 0;
+      body.surveyedX = 1000000000;
       return false;
     }
     let count = addGridWalls(body, ownGrid, 0);
@@ -140,7 +140,7 @@ export function createWallGrids({ segs: getWallSegments, segsUp: requestSegments
         count = addGridWalls(body, grid, count);
       }
     }
-    body.nw = count;
+    body.wallCount = count;
     return true;
   };
   return { collectWalls, pumpWallGrids };

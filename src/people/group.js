@@ -1,11 +1,12 @@
 /** Без одного из компании остальные идут дальше сами по пути ведущего. */
 export const breakGroup = (man, crowd) => {
-  const leader = man.ld || man;
-  const { r, i, s, sd, dir, tx, ty_ } = leader;
-  const members = crowd.filter((other) => other === leader || other.ld === leader);
+  const leader = man.leader || man;
+  const { r, segmentIndex: i, segmentDistance: s, side: sd, dir, targetX: tx, targetY: ty_ } = leader;
+  const members = crowd.filter((other) => other === leader || other.leader === leader);
   for (const member of members) {
-    if (member !== leader) Object.assign(member, { r, i, s, sd, dir, v0: leader.v0 || 1 });
-    if (tx !== undefined) Object.assign(member, { tx, ty_ });
-    Object.assign(member, { ld: null, mate: null, hn_: null, hnd: 0, hand: 0 });
+    if (member !== leader)
+      Object.assign(member, { r, segmentIndex: i, segmentDistance: s, side: sd, dir, walkSpeed: leader.walkSpeed || 1 });
+    if (tx !== undefined) Object.assign(member, { targetX: tx, targetY: ty_ });
+    Object.assign(member, { leader: null, mate: null, handCompanion: null, handSide: 0, hand: 0 });
   }
 };

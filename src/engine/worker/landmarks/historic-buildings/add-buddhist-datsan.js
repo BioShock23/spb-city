@@ -30,9 +30,9 @@ export function addBuddhistDatsan(mesh) {
       const normal = [(ax + bx) / 2, 0.05, (az + bz) / 2];
       const cornerVertex = (signX, signZ, y, shrink) => {
         const u = i % 2 ? signZ * (depth / 2 - shrink) : signX * (width / 2 - shrink);
-        return mesh.v(signX * (width / 2 - shrink), y, signZ * (depth / 2 - shrink), ...normal, 2, baseStone, u, y);
+        return mesh.addVertex(signX * (width / 2 - shrink), y, signZ * (depth / 2 - shrink), ...normal, 2, baseStone, u, y);
       };
-      mesh.q(
+      mesh.addQuad(
         cornerVertex(ax, az, y, 0),
         cornerVertex(bx, bz, y, 0),
         cornerVertex(bx, bz, y + height, inset),
@@ -131,7 +131,7 @@ export function addBuddhistDatsan(mesh) {
       11,
       gildingColor,
       {
-        n: 12,
+        segments: 12,
       },
     );
   for (let side = 0; side < 4; side++) {
@@ -191,7 +191,7 @@ export function addBuddhistDatsan(mesh) {
     11,
     gildingColor,
     {
-      n: 5,
+      segments: 5,
       sub: 1,
     },
   );
@@ -211,7 +211,7 @@ export function addBuddhistDatsan(mesh) {
     11,
     gildingColor,
     {
-      n: 8,
+      segments: 8,
     },
   );
   for (const side of [1, -1]) {
@@ -236,7 +236,7 @@ export function addBuddhistDatsan(mesh) {
         11,
         gildingColor,
         {
-          n: 10,
+          segments: 10,
         },
       );
     }

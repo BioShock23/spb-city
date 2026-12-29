@@ -9,15 +9,15 @@ export function addMariinskyPalace(mesh) {
   const facadeSand = [200, 176, 140];
   const trimStone = [222, 210, 188];
   const facadeStyle = {
-    H: 11.5,
-    D: 0.35,
-    c: facadeSand,
+    wallHeight: 11.5,
+    depth: 0.35,
+    wallColor: facadeSand,
     w: trimStone,
-    bay: 3.4,
+    bayWidth: 3.4,
     uv: [2, 4],
-    f: 0.24,
-    soc: [1, [140, 128, 120]],
-    fl: [
+    windowFrameWidth: 0.24,
+    plinth: [1, [140, 128, 120]],
+    floorRows: [
       [1.5, 1.5, 2.6, 0.75],
       [6, 1.4, 3.1, 0, 'x'],
     ],
@@ -27,7 +27,7 @@ export function addMariinskyPalace(mesh) {
       [10.6, 0.35, 0.3],
       [10.95, 0.55, 0.8],
     ],
-    par: 1,
+    hasBalustrade: 1,
   };
   for (const wingPath of [
     [
@@ -57,14 +57,14 @@ export function addMariinskyPalace(mesh) {
   ]) {
     const pavilion = buildFacade(mesh, [pavilionStart, pavilionEnd], {
       ...facadeStyle,
-      par: 0,
-      bay: 5,
+      hasBalustrade: 0,
+      bayWidth: 5,
     });
     const pavilionWidth = alignToEdge(mesh, pavilionStart, pavilionEnd);
     for (let i = 0; i < 8; i++) {
       addColumn(mesh, ((-3.5 + i) * (pavilionWidth - 1.6)) / 7 + (i & 1 ? -0.55 : 0.55), 5.2, 0.75, 0.36, 5.4, trimStone, trimStone, 7);
     }
-    mesh.ped(0, 11.5, -2.2, pavilionWidth + 1.6, 3, 6, 15, facadeSand);
+    mesh.addPediment(0, 11.5, -2.2, pavilionWidth + 1.6, 3, 6, 15, facadeSand);
     addPediment(mesh, 0, 11.5, pavilionWidth + 1.8, 3.2, 0.7, 1.1, trimStone);
     addFlatPolygon(
       mesh,
@@ -99,7 +99,7 @@ export function addMariinskyPalace(mesh) {
     addFlatPolygon(mesh, archOutline(x, 0.2, 2.4, 3.4, 1.2), 0.35, [90, 80, 72]);
     addWindow(mesh, x, 5.6, 1.6, 3.6, 0.3, {
       r: 0.8,
-      k: trimStone,
+      frameColor: trimStone,
       uv: [3, 5],
     });
     addWallSlab(mesh, x, 12, 2.9, 2.4, 0.3, 0.45, trimStone, 15, 1);

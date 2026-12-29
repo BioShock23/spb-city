@@ -18,9 +18,9 @@ export function addDumaTower(mesh) {
       15,
       stoneTrim,
       {
-        n: 5,
+        segments: 5,
         flat: 1,
-        a0: rotation,
+        startAngle: rotation,
       },
     );
   mesh.at(769.1, -484.1, 0);
@@ -43,9 +43,9 @@ export function addDumaTower(mesh) {
       15,
       brickRed,
       {
-        n: 5,
+        segments: 5,
         flat: 1,
-        a0: rotation,
+        startAngle: rotation,
       },
     );
     addBelt(tierRadius, tierY + tierHeight - 0.9, [
@@ -70,10 +70,10 @@ export function addDumaTower(mesh) {
         for (const height of [1.2, 6, 10.2]) {
           for (const x of [-1.35, 1.35]) {
             addWindow(mesh, x, levelY(height), 1.25, height > 9 ? 2.2 : 2.9, 0, {
-              k: stoneTrim,
+              frameColor: stoneTrim,
               uv: [2, 4],
               r: height > 9 ? 0.6 : 0,
-              f: 0.22,
+              frameWidth: 0.22,
             });
           }
         }
@@ -82,10 +82,10 @@ export function addDumaTower(mesh) {
       if (tier == 1) {
         for (const x of [-1.25, 1.25]) {
           addWindow(mesh, x, levelY(2), 1.2, 3.6, 0, {
-            k: stoneTrim,
+            frameColor: stoneTrim,
             uv: [2, 5],
             r: 0.6,
-            f: 0.24,
+            frameWidth: 0.24,
           });
         }
         addPediment(mesh, 0, levelY(6.5), 3.4, 0.9, 0, 0.3, stoneTrim);
@@ -94,18 +94,18 @@ export function addDumaTower(mesh) {
         addClockFace(mesh, 0, levelY(4.9), 0.06, 1.5);
         for (const x of [-1.1, 1.1]) {
           addWindow(mesh, x, levelY(0.9), 0.8, 1.7, 0, {
-            k: stoneTrim,
+            frameColor: stoneTrim,
             uv: [2, 3],
-            f: 0.16,
+            frameWidth: 0.16,
           });
         }
       }
       if (tier == 3) {
         addWindow(mesh, 0, levelY(1.2), 1.8, 3.4, 0, {
-          k: stoneTrim,
+          frameColor: stoneTrim,
           uv: [2, 4],
           r: 0.9,
-          f: 0.25,
+          frameWidth: 0.25,
         });
       }
       if (tier == 2) {
@@ -132,9 +132,9 @@ export function addDumaTower(mesh) {
     3,
     [92, 98, 100],
     {
-      n: 5,
+      segments: 5,
       flat: 1,
-      a0: rotation,
+      startAngle: rotation,
     },
   );
   for (let i = 0; i < 5; i++) {
@@ -177,7 +177,7 @@ export function addDumaTower(mesh) {
       23,
       ironColor,
       {
-        n: 10,
+        segments: 10,
       },
     )
     .bar(0, tierY + 9.4, 0, 0, tierY + 14, 0, 0.07, 23, ironColor)

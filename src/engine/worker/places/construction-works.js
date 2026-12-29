@@ -2,12 +2,12 @@ import { vectorLength } from '../../shared/math/vector-length.js';
 import { railwayBridgeLine, railwayBridgeSpan } from '../../shared/city/water-obstacles.js';
 
 /** пролёты железнодорожного моста через Неву и два крана */
-export function buildRailwayBridge(builder, addBox, { ox: originX, oy: originY, TILE: tileSize, wet: isWater }) {
+export function buildRailwayBridge(builder, addBox, { originX, originY, tileSize, wet: isWater }) {
   const [x0, y0, x1, y1] = railwayBridgeLine;
   if (x1 + 300 < originX || x0 - 300 > originX + tileSize || y1 + 300 < originY || y0 - 300 > originY + tileSize) {
     return;
   }
-  const { tx: dirX, ty: dirY, A: startAlong, B: endAlong, sp: spanCount, W: halfWidth } = railwayBridgeSpan(isWater);
+  const { dirX, dirY, startAlong, endAlong, spanCount, halfWidth } = railwayBridgeSpan(isWater);
   const yaw = Math.atan2(dirY, dirX);
   const segmentCount = Math.round((endAlong - startAlong) / 12);
   const segmentLength = (endAlong - startAlong) / segmentCount;
@@ -19,7 +19,7 @@ export function buildRailwayBridge(builder, addBox, { ox: originX, oy: originY, 
   const concreteColor = [158, 156, 150];
   const deckVertex = (along, across, z, normal, color, u, v) => {
     const point = toTileLocal(along, across);
-    return builder.v(point[0], z, -point[1], 9, ...normal, ...color, u, v);
+    return builder.addVertex(point[0], z, -point[1], 9, ...normal, ...color, u, v);
   };
   for (let i = 0; i < segmentCount; i++) {
     const fromAlong = startAlong + i * segmentLength;
@@ -136,11 +136,7 @@ const constructionSites = [
 ];
 
 /** ставит заборы и строительные леса вокруг контура дома */
-export function buildSiteFences(
-  builder,
-  addBox,
-  { ox: originX, oy: originY, TILE: tileSize, find: findBuilding, road: isOnRoad, busy: isBusy },
-) {
+export function buildSiteFences(builder, addBox, { originX, originY, tileSize, find: findBuilding, road: isOnRoad, busy: isBusy }) {
   for (const [x, y, fenceKind, offset] of constructionSites) {
     if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
       continue;
@@ -149,7 +145,7 @@ export function buildSiteFences(
     if (!building) {
       continue;
     }
-    const outline = building.p;
+    const outline = building.outline;
     const cornerCount = outline.length / 2;
     const expanded = [];
     for (let i = 0; i < cornerCount; i++) {
@@ -205,7 +201,7 @@ export function buildSiteFences(
               addBox(builder, postX + sinA * 0.35, postY - cosA * 0.35, 0.12, angle, 0.3, 0.3, 0.22, [158, 156, 150]);
             }
           } else {
-            const scaffoldHeight = building.h + 1.2;
+            const scaffoldHeight = building.height + 1.2;
             addBox(builder, postX, postY, 0.12, angle, 0.04, 0.04, scaffoldHeight, [150, 150, 146]);
             for (let level = 2.1; level < scaffoldHeight; level += 2) {
               addBox(builder, x - originX, y - originY, level, angle, halfPanel, 0.5, 0.05, [140, 112, 76]);

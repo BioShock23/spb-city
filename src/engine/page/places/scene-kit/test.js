@@ -3,7 +3,7 @@ import { smoothStepPose } from '../../people/pose-math.js';
 
 export const testScene = {
   id: 'test',
-  t: 'Проба',
+  title: 'Проба',
   x: 52,
   y: -60,
   yaw: 20,
@@ -18,7 +18,7 @@ export const testScene = {
         z: -4 + (poseIndex >> 3) * 2.6,
         pose: namedPoses[poseName],
         top: ['#33415c', '#7a2f2a', '#4b5a3a', '#c9b48a'][poseIndex % 4],
-        f: poseIndex % 3 == 1,
+        isFemale: poseIndex % 3 == 1,
         hat: [, 'beanie', 'police', 'cap', 'hood'][poseIndex % 5],
         hatc: '#1c2030',
         coat: poseIndex % 5 == 2 ? 1 : 0,
@@ -40,7 +40,7 @@ export const testScene = {
         hold: 'R',
       },
       (builder) =>
-        builder.cyl(
+        builder.cylinder(
           0,
           -0.3,
           0,
@@ -60,7 +60,7 @@ export const testScene = {
       },
       4,
       2,
-      kit.tex(512, 256, (ctx, width, height) => {
+      kit.paintTexture(512, 256, (ctx, width, height) => {
         ctx.fillStyle = '#d23';
         ctx.fillRect(0, 0, width, height);
         ctx.fillStyle = '#fff';

@@ -7,9 +7,9 @@ export function createCarSound({ game, car }) {
   let hornTime = 0;
   const update = (dt) =>
     hooks.car.sound(car, dt, hornTime > 0, {
-      ac: game.ac(),
+      audioContext: game.getAudioContext(),
       out: game.out(),
-      on: game.snd(),
+      on: game.isSoundOn(),
     });
   const honk = (isLongPress) => {
     hornTime = isLongPress ? 9 : Math.min(hornTime, 0.12);

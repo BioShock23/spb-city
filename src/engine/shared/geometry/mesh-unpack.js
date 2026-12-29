@@ -26,10 +26,10 @@ export const releaseBuffer = (buffer) => {
 };
 
 export const MERGED_MESH_PARAMS = {
-  CAP: 120000,
-  S: 0.01,
-  Y0: 150,
-  ST: [0.14, 0.5, 1.7],
+  vertexLimit: 120000,
+  unitSize: 0.01,
+  originY: 150,
+  simplifyTolerances: [0.14, 0.5, 1.7],
 };
 
 export function viewMeshBuffer(counts, buffer) {

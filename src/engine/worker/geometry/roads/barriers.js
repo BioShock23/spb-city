@@ -15,9 +15,10 @@ export function addBarriers({ deck, segment, road, i, mesh }) {
       const outer = (halfWidth + 0.2) * side;
       const inner = halfWidth * side;
       const height = 0.75;
-      const wallVertex = (node, offset, lift, normal) => vertexAt(node, offset, node.z + lift, 2, normal, deckColor, node.s, lift);
-      const outNormal = [start.nx * side, 0, -start.ny * side];
-      const inNormal = [-start.nx * side, 0, start.ny * side];
+      const wallVertex = (node, offset, lift, normal) =>
+        vertexAt(node, offset, node.z + lift, 2, normal, deckColor, node.distanceAlong, lift);
+      const outNormal = [start.normalX * side, 0, -start.normalY * side];
+      const inNormal = [-start.normalX * side, 0, start.normalY * side];
       const addFace = (a, b, c, d) => (side < 0 ? mesh.quad(a, b, c, d) : mesh.quad(b, a, d, c));
       addFace(
         wallVertex(start, outer, -0.1, outNormal),

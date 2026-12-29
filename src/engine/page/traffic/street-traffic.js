@@ -162,12 +162,12 @@ export const updateRoadsNear = () => {
   const roads = roadsNear(player.x, player.y, 1);
   if (roads !== lastRoadsNear) {
     lastRoadsNear = roads;
-    drivableRoads = [...roads].filter((road) => road.c <= 3 && road.p.length >= 4);
-    roadsWithYards = drivableRoads.concat([...roads].filter((road) => road.c == 4));
+    drivableRoads = [...roads].filter((road) => road.roadClass <= 3 && road.points.length >= 4);
+    roadsWithYards = drivableRoads.concat([...roads].filter((road) => road.roadClass == 4));
     for (const road of roadsWithYards) {
-      if (!road.bx) {
-        const bounds = (road.bx = [1000000000, 1000000000, -1000000000, -1000000000]);
-        const points = road.p;
+      if (!road.bounds) {
+        const bounds = (road.bounds = [1000000000, 1000000000, -1000000000, -1000000000]);
+        const points = road.points;
         const margin = road.w / 2 + 0.3;
         for (let i = 0; i < points.length; i += 2) {
           bounds[0] = Math.min(bounds[0], points[i] - margin);
@@ -184,7 +184,7 @@ export const updateRoadsNear = () => {
 /** шаг машин и пешеходов за кадр */
 export function stepStreet(dt) {
   {
-    const isLowEnough = !(player.y3 > 420 || (placementState.playerMode == 'intro' && !tileStreamingState.city));
+    const isLowEnough = !(player.eyeHeight > 420 || (placementState.playerMode == 'intro' && !tileStreamingState.city));
     for (const mesh of streetTrafficState.vehicleMeshes) {
       mesh.userData.on = isLowEnough;
     }
@@ -196,7 +196,7 @@ export function stepStreet(dt) {
   }
   if (floodState.waterLevel > -0.2 && ((walkers.length = 0), walkersState.crowd.off(), movingCars.length || floodState.waterLevel > 1)) {
     for (const car of movingCars) {
-      car.v = 0;
+      car.speed = 0;
     }
     drawVehicles(dt, 1);
     return;
@@ -205,7 +205,7 @@ export function stepStreet(dt) {
   if (!roads.length) {
     return drawVehicles(dt);
   }
-  const walkersDt = updateScheduler.go('men', dt);
+  const walkersDt = updateScheduler.go('people', dt);
   const carsDt = updateScheduler.go('cars', dt, placementState.playerMode == 'car' || placementState.playerMode == 'tram');
   if (walkersDt && !hooks.battle) {
     stepWalkers(walkersDt, roads);
@@ -252,11 +252,11 @@ export const roadDirectionAt = (x, y) => {
   const roads = roadsWithYards;
   for (let roadIndex = 0; roadIndex < roads.length; roadIndex++) {
     const road = roads[roadIndex];
-    const bounds = road.bx;
+    const bounds = road.bounds;
     if (x < bounds[0] || x > bounds[2] || y < bounds[1] || y > bounds[3]) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     const i = segmentNear(x, y, points, road.w / 2 + 0.25);
     if (i >= 0) {
       const dx = points[i + 2] - points[i];
@@ -298,19 +298,19 @@ export function startMotorcade() {
 }
 
 export const isRoadShut = (road) =>
-  !!road.nm && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nm - 1] == 'Дворцовый мост';
+  !!road.nameIndex && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nameIndex - 1] == 'Дворцовый мост';
 
 /** рисует машины, стоянки, трамваи, суда и машину игрока */
 function drawVehicles(dt, isTrafficHidden) {
   const isLandDry = floodState.waterLevel < 1.7;
-  const lag = isTrafficHidden ? 0 : updateScheduler.lag('cars');
+  const lag = isTrafficHidden ? 0 : updateScheduler.getPendingTime('cars');
   if (lag) {
     for (const car of movingCars) {
-      car.x_ = car.x;
-      car.y_ = car.y;
-      if (car.v > 0.1) {
-        car.x += Math.sin(car.yaw) * car.v * lag;
-        car.y += Math.cos(car.yaw) * car.v * lag;
+      car.savedX = car.x;
+      car.savedY = car.y;
+      if (car.speed > 0.1) {
+        car.x += Math.sin(car.yaw) * car.speed * lag;
+        car.y += Math.cos(car.yaw) * car.speed * lag;
       }
     }
   }
@@ -325,17 +325,17 @@ function drawVehicles(dt, isTrafficHidden) {
   let drawnCars = movingCars;
   if (playerCar.on) {
     const ownCar = playerCarDrawing;
-    ownCar.c = playerCar.c;
-    ownCar.st = carState.st;
-    ownCar.brk = carState.brk;
+    ownCar.colorSeed = playerCar.colorSeed;
+    ownCar.steerAngle = carState.steerAngle;
+    ownCar.brakeLight = carState.isBraking;
     ownCar.x = carState.x;
     ownCar.y = carState.y;
     ownCar.z = carState.g - 0.15;
     ownCar.yaw = carState.a;
-    ownCar.v = Math.abs(carState.v);
-    ownCar.nob = placementState.playerMode == 'car' && hooks.car.inside;
-    ownCar.tt = 9;
-    ownCar.sg = playerCar.sig;
+    ownCar.speed = Math.abs(carState.speed);
+    ownCar.isBodyHidden = placementState.playerMode == 'car' && hooks.car.inside;
+    ownCar.turnSignalTimer = 9;
+    ownCar.turnSignal = playerCar.turnSignal;
     if (cityEnabled) exterior(ownCar);
     carsWithPlayer.length = 0;
     for (const car of movingCars) {
@@ -344,7 +344,7 @@ function drawVehicles(dt, isTrafficHidden) {
     carsWithPlayer.push(ownCar);
     drawnCars = carsWithPlayer;
   }
-  streetTrafficState.vehicleRenderer.fx(gs.lights);
+  streetTrafficState.vehicleRenderer.setLightsStrength(gs.lights);
   streetTrafficState.vehicleRenderer.draw(
     Math.min(0.05, dt || 0),
     isTrafficHidden ? emptyList : drawnCars,
@@ -359,8 +359,8 @@ function drawVehicles(dt, isTrafficHidden) {
   );
   if (lag) {
     for (const car of movingCars) {
-      car.x = car.x_;
-      car.y = car.y_;
+      car.x = car.savedX;
+      car.y = car.savedY;
     }
   }
 }
@@ -375,28 +375,29 @@ let playerCarDrawing;
 
 export function startPlayerCarDrawing() {
   playerCarDrawing = {
-    k: 9,
-    c: playerCar.c,
-    nob: false,
-    tt: 9,
-    sg: 0,
+    kind: 9,
+    colorSeed: playerCar.colorSeed,
+    isBodyHidden: false,
+    turnSignalTimer: 9,
+    turnSignal: 0,
   };
 }
 
 const parkedCarsByTile = function* () {
   for (const tile of detailTiles.values()) {
-    if (tile.pk) {
-      yield [tile.ox, tile.oy, tile.pk];
+    if (tile.drawnParkedCars) {
+      yield [tile.originX, tile.originY, tile.drawnParkedCars];
     }
   }
 };
 
 export const packColorAndWheelRoll = (car) => {
-  const rolledDistance = car.wx === undefined ? 0 : (car.x - car.wx) * Math.sin(car.yaw) + (car.y - car.wy) * Math.cos(car.yaw);
-  car.wx = car.x;
-  car.wy = car.y;
+  const rolledDistance =
+    car.lastWheelX === undefined ? 0 : (car.x - car.lastWheelX) * Math.sin(car.yaw) + (car.y - car.lastWheelY) * Math.cos(car.yaw);
+  car.lastWheelX = car.x;
+  car.lastWheelY = car.y;
   if (Math.abs(rolledDistance) < 5) {
-    car.rl = ((car.rl || 0) + rolledDistance / 0.35 + 6.2832) % 6.2832;
+    car.wheelRoll = ((car.wheelRoll || 0) + rolledDistance / 0.35 + 6.2832) % 6.2832;
   }
-  return Math.floor(car.c * 4095) / 4096 + (Math.floor((car.rl || 0) * 10.186) & 63);
+  return Math.floor(car.colorSeed * 4095) / 4096 + (Math.floor((car.wheelRoll || 0) * 10.186) & 63);
 };

@@ -3,21 +3,21 @@ import { clamp } from '../../../../shared/math/scalar.js';
 /** касания тела с человеком: мяч игрок подбивает вверх, остальное отодвигает */
 export function createManCollider(addContact) {
   const collideBallWithMan = (body, man, dx, dz, manSpeed) => {
-    const bodyType = body.T;
-    const nearY = clamp(body.y, man.y + 0.12, man.y + man.h - man.r);
+    const bodyType = body.bodyType;
+    const nearY = clamp(body.y, man.y + 0.12, man.y + man.height - man.r);
     let nx = dx;
     let ny = body.y - nearY;
     let nz = dz;
     const distance = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-    const penetration = distance - man.r - bodyType.R;
+    const penetration = distance - man.r - bodyType.boundingRadius;
     if (penetration >= 0) {
       return;
     }
     nx /= distance;
     ny /= distance;
     nz /= distance;
-    if (man.me && !body.wt) {
-      const kickLift = bodyType.m > 3 ? 0.04 : Math.min(0.55, 0.1 + manSpeed * 0.05);
+    if (man.isPlayer && !body.throwState) {
+      const kickLift = bodyType.mass > 3 ? 0.04 : Math.min(0.55, 0.1 + manSpeed * 0.05);
       ny = Math.max(ny, kickLift);
       const scale = Math.sqrt((1 - ny * ny) / (nx * nx + nz * nz + 1e-9));
       nx *= scale;
@@ -29,14 +29,14 @@ export function createManCollider(addContact) {
       nx,
       ny,
       nz,
-      body.x - nx * bodyType.R,
-      body.y - ny * bodyType.R,
-      body.z - nz * bodyType.R,
+      body.x - nx * bodyType.boundingRadius,
+      body.y - ny * bodyType.boundingRadius,
+      body.z - nz * bodyType.boundingRadius,
       penetration,
       man.vx * 1.15,
       0,
       man.vz * 1.15,
-      bodyType.re,
+      bodyType.restitution,
       0.3,
     );
     if (manSpeed > 1 && man.touch) {
@@ -44,14 +44,14 @@ export function createManCollider(addContact) {
     }
   };
   const collideBoxesWithMan = (body, man, dx, dz, manSpeed) => {
-    const bodyType = body.T;
-    const rotation = body.R;
+    const bodyType = body.bodyType;
+    const rotation = body.rotation;
     let deepest = 0;
     let contactX = 0;
     let contactY = 0;
     let contactZ = 0;
     const boxes = bodyType.box;
-    for (let heightStep = man.r; heightStep <= man.h - 0.1; heightStep += 0.36) {
+    for (let heightStep = man.r; heightStep <= man.height - 0.1; heightStep += 0.36) {
       const dx = man.x - body.x;
       const dy = man.y + heightStep - body.y;
       const dz = man.z - body.z;
@@ -86,7 +86,7 @@ export function createManCollider(addContact) {
       }
       nx /= magnitude;
       nz /= magnitude;
-      const lift = bodyType.m < 3 ? 0.25 : 0.04;
+      const lift = bodyType.mass < 3 ? 0.25 : 0.04;
       const scale = 1 / Math.sqrt(1 + lift * lift);
       addContact(body, null, nx * scale, lift * scale, nz * scale, contactX, contactY, contactZ, deepest, man.vx, 0, man.vz, 0.05, 0.25);
       if (man.touch) {
@@ -97,12 +97,16 @@ export function createManCollider(addContact) {
   const collideBodyWithMan = (body, man) => {
     const dx = body.x - man.x;
     const dz = body.z - man.z;
-    const reach = body.T.R + man.r;
-    if (dx * dx + dz * dz > reach * reach || body.y - body.T.R > man.y + man.h || body.y + body.T.R < man.y) {
+    const reach = body.bodyType.boundingRadius + man.r;
+    if (
+      dx * dx + dz * dz > reach * reach ||
+      body.y - body.bodyType.boundingRadius > man.y + man.height ||
+      body.y + body.bodyType.boundingRadius < man.y
+    ) {
       return;
     }
     const manSpeed = Math.sqrt(man.vx * man.vx + man.vz * man.vz);
-    if (body.T.ball) {
+    if (body.bodyType.ball) {
       collideBallWithMan(body, man, dx, dz, manSpeed);
     } else {
       collideBoxesWithMan(body, man, dx, dz, manSpeed);

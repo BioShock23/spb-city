@@ -5,12 +5,12 @@ import { makeUniform } from '../shared-uniforms.js';
 /** затенение углов: на слабых настройках одним проходом, иначе с размытием */
 export function createOcclusionPass({ frame, targets, effects, uniforms, programs, getMaterial, isCompiled, drawFresh }) {
   return () => {
-    const aoBlur = targets.aoBlur && programs.bl();
+    const aoBlur = targets.aoBlur && programs.occlusionBlur();
     effects.useCheapAo = !!targets.ao && !targets.aoBlur;
     effects.useAo =
       !!targets.ao &&
       !!(effects.useCheapAo
-        ? isCompiled(programs.ao4())
+        ? isCompiled(programs.cheapOcclusion())
         : isCompiled(aoBlur) &
           isCompiled(
             getMaterial('ao', ambientOcclusionFragment, () => ({
@@ -18,14 +18,14 @@ export function createOcclusionPass({ frame, targets, effects, uniforms, program
             })),
           ));
     if (effects.useAo && effects.useCheapAo) {
-      const ao4 = programs.ao4();
+      const ao4 = programs.cheapOcclusion();
       ao4.uniforms.uPx.value.set(2 / frame.renderWidth, 2 / frame.renderHeight);
       drawFresh(ao4, targets.ao);
       uniforms.tAO.value = targets.ao.texture;
       uniforms.uAoP.value.set(1 / targets.ao.width, 1 / targets.ao.height);
     } else if (effects.useAo) {
-      let aoPass = programs.ao();
-      if (aoPass.userData.k == 'gtao' && !isCompiled(aoPass)) {
+      let aoPass = programs.occlusion();
+      if (aoPass.userData.cacheKey == 'gtao' && !isCompiled(aoPass)) {
         aoPass = getMaterial('ao', ambientOcclusionFragment, () => ({
           uPx: makeUniform(new Vector2()),
         }));

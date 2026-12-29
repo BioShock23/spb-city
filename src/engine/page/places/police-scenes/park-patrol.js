@@ -15,35 +15,35 @@ import { smoothStepPose } from '../../people/pose-math.js';
 import { lerp } from '../../../shared/math/scalar.js';
 
 const binocularHandTarget = {
-  g: [-0.082, 1.665, 0.215],
-  f: [0.3, 0.75, 0.1],
-  n: [0.9, -0.2, -0.35],
-  e: [-0.9, -1, 0.1],
+  handPoint: [-0.082, 1.665, 0.215],
+  fingerDirection: [0.3, 0.75, 0.1],
+  palmNormal: [0.9, -0.2, -0.35],
+  elbowDirection: [-0.9, -1, 0.1],
 };
 
 const leanPose = {
   ...namedPoses.crossed,
-  tor: [-8, 0, 0],
-  lL: [14, 4],
-  lR: [22, -5],
-  kL: 2,
-  kR: 6,
+  torso: [-8, 0, 0],
+  leftLeg: [14, 4],
+  rightLeg: [22, -5],
+  leftKnee: 2,
+  rightKnee: 6,
 };
 
 const binocularScanPose = (time) => ({
-  iR: binocularHandTarget,
-  iL: mirrorHandPose(binocularHandTarget),
-  tor: [10, 22 * Math.sin(time * 0.5), 0],
-  lL: [10, 6],
-  lR: [-8, 6],
-  kL: 12,
-  kR: 8,
+  rightGrip: binocularHandTarget,
+  leftGrip: mirrorHandPose(binocularHandTarget),
+  torso: [10, 22 * Math.sin(time * 0.5), 0],
+  leftLeg: [10, 6],
+  rightLeg: [-8, 6],
+  leftKnee: 12,
+  rightKnee: 8,
 });
 
 /** описание сценки патруля у парка */
 export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) => ({
   id: 'duty_' + slug,
-  t: options.t || 'Патруль у парка',
+  title: options.title || 'Патруль у парка',
   words: 'полиция менты патруль парк',
   x,
   y,
@@ -52,7 +52,7 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
   near: 40,
   r: 22,
   size: 14,
-  hidden: options.t ? 0 : 1,
+  hidden: options.title ? 0 : 1,
   note,
   clear: 6,
   build(stage) {
@@ -74,7 +74,7 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
         x: 0.75,
         z: -0.1,
         phone: !options.lean && (variant % 4 == 0 || variant % 4 == 3),
-        gR: variant % 4 == 1 ? 1 : undefined,
+        rightHandPose: variant % 4 == 1 ? 1 : undefined,
       },
       variant,
     );
@@ -89,7 +89,7 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
     const parkYaw = variant % 2 ? 20 : -14;
     if (variant % 4 == 1) {
       attachMeshToHand(stage, officer, 'R', (cupMesh) => {
-        cupMesh.cyl(
+        cupMesh.cylinder(
           0,
           -0.06,
           0,
@@ -101,7 +101,7 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
           [0.75, 0.72, 0.66, 0],
           8,
         );
-        cupMesh.cyl(
+        cupMesh.cylinder(
           0,
           0.062,
           0,
@@ -124,7 +124,7 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
         },
         (binocularMesh) => {
           for (const side of [1, -1]) {
-            binocularMesh.cyl(
+            binocularMesh.cylinder(
               side * 0.034,
               -0,
               0,
@@ -143,11 +143,11 @@ export const parkPatrolScene = (slug, x, y, yaw, variant, note, options = {}) =>
       ? variant % 4 == 1
         ? (time) => ({
             ...sipCoffeePose(time),
-            tor: leanPose.tor,
-            lL: leanPose.lL,
-            lR: leanPose.lR,
-            kL: 2,
-            kR: 6,
+            torso: leanPose.torso,
+            leftLeg: leanPose.leftLeg,
+            rightLeg: leanPose.rightLeg,
+            leftKnee: 2,
+            rightKnee: 6,
           })
         : leanPose
       : [phoneScrollPose, sipCoffeePose, binocularScanPose, phoneScrollPose][variant % 4];

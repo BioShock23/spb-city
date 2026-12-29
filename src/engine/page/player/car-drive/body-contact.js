@@ -5,7 +5,7 @@ import { pushCircleOut } from './contacts.js';
 
 /** движение кузова за кадр с ударами о стены и машины; скорость и удар кадра лежат в motion */
 export function createBodyContact({ game, car, contacts, motion, gatherCollision }) {
-  const carState = car.D;
+  const carState = car.carState;
   const pressProbe = (probe) => {
     const probeAlong = probe[0];
     const contact = pushCircleOut(
@@ -54,27 +54,27 @@ export function createBodyContact({ game, car, contacts, motion, gatherCollision
       const damping = 1 - Math.min(0.5, -normalSpeed * 0.03);
       motion.velocityX *= damping;
       motion.velocityY *= damping;
-      if (contact == 2 && contacts.hitOwner && contacts.hitOwner.v < 3) {
-        contacts.hitOwner.jl = 1;
+      if (contact == 2 && contacts.hitOwner && contacts.hitOwner.speed < 3) {
+        contacts.hitOwner.isJolted = 1;
       }
     }
     motion.sinHeading = Math.sin(carState.a);
     motion.cosHeading = Math.cos(carState.a);
-    carState.v = motion.velocityX * motion.sinHeading + motion.velocityY * motion.cosHeading;
-    carState.vl = motion.velocityX * motion.cosHeading - motion.velocityY * motion.sinHeading;
+    carState.speed = motion.velocityX * motion.sinHeading + motion.velocityY * motion.cosHeading;
+    carState.sideSpeed = motion.velocityX * motion.cosHeading - motion.velocityY * motion.sinHeading;
   };
   const loseSpeedAtWall = (dt) => {
     if (motion.contactKind == 1 && dt > 0) {
       const actualSpeed = ((carState.x - motion.startX) * motion.sinHeading + (carState.y - motion.startY) * motion.cosHeading) / dt;
-      if (Math.abs(carState.v) > Math.abs(actualSpeed) + 0.3) {
-        carState.v += (actualSpeed - carState.v) * Math.min(1, dt * 8);
+      if (Math.abs(carState.speed) > Math.abs(actualSpeed) + 0.3) {
+        carState.speed += (actualSpeed - carState.speed) * Math.min(1, dt * 8);
       }
     }
   };
   const moveThroughObstacles = (dt) => {
     motion.sinHeading = Math.sin(carState.a);
     motion.cosHeading = Math.cos(carState.a);
-    const travel = Math.abs(carState.v) * dt + Math.abs(carState.vl) * dt;
+    const travel = Math.abs(carState.speed) * dt + Math.abs(carState.sideSpeed) * dt;
     const substeps = Math.min(8, Math.ceil(travel / 0.35) || 1);
     gatherCollision(carState.x, carState.y, carState.g, 4.5 + travel);
     motion.contactKind = 0;
@@ -82,8 +82,8 @@ export function createBodyContact({ game, car, contacts, motion, gatherCollision
     motion.startX = carState.x;
     motion.startY = carState.y;
     for (let s = 0; s < substeps; s++) {
-      motion.velocityX = motion.sinHeading * carState.v + motion.cosHeading * carState.vl;
-      motion.velocityY = motion.cosHeading * carState.v - motion.sinHeading * carState.vl;
+      motion.velocityX = motion.sinHeading * carState.speed + motion.cosHeading * carState.sideSpeed;
+      motion.velocityY = motion.cosHeading * carState.speed - motion.sinHeading * carState.sideSpeed;
       carState.x += (motion.velocityX * dt) / substeps;
       carState.y += (motion.velocityY * dt) / substeps;
       for (let probeIndex = 0; probeIndex < 11; probeIndex++) {
@@ -97,8 +97,8 @@ export function createBodyContact({ game, car, contacts, motion, gatherCollision
       car.hits++;
       game.bump(Math.min(1, motion.impact / 13));
       hooks.crash.crunch(carState.x, carState.y, motion.impact);
-      carState.pv += motion.impact * 0.05 * Math.sign(previousSpeed);
-      carState.hv -= motion.impact * 0.03;
+      carState.pitchSpeed += motion.impact * 0.05 * Math.sign(previousSpeed);
+      carState.heaveSpeed -= motion.impact * 0.03;
       if (motion.contactKind == 2 && contacts.hitOwner && !contacts.hitOwner.cell && !contacts.hitOwner.body) {
         game.honk(0.8);
       }

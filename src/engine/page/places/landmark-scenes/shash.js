@@ -8,7 +8,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const shashScene = {
   id: 'shash',
-  t: 'Шашлыки на балконе',
+  title: 'Шашлыки на балконе',
   words: 'мурино спальник балкон мангал дым шашлык',
   x: 7337,
   y: 11400.8,
@@ -66,7 +66,7 @@ export const shashScene = {
     const griller = stage.man({
       x: -0.7,
       z: 0.8,
-      h: 1.95,
+      height: 1.95,
       y: lowerFloorY,
       top: '#ffffff',
       pants: '#2b3a55',
@@ -75,7 +75,7 @@ export const shashScene = {
       fat: 0.9,
       beard: 1,
       solid: false,
-      gR: 1,
+      rightHandPose: 1,
     });
     stage.mesh(
       {
@@ -88,20 +88,20 @@ export const shashScene = {
     const neighborAbove = stage.man({
       x: 0.9,
       z: 0.95,
-      h: 1.85,
+      height: 1.85,
       y: upperFloorY,
       top: '#8b3fb0',
-      f: 1,
+      isFemale: 1,
       fat: 0.6,
       skirt: 1,
       skirtc: '#8b3fb0',
       hair: '#f2f0ea',
       solid: false,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const rope = addBoneMesh(stage, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         -1,
         0,
@@ -118,7 +118,7 @@ export const shashScene = {
       painter.box(0, -0.02, 0, 0.05, 0.34, 0.05, hookYellow);
       painter.box(0.11, -0.02, 0, 0.26, 0.05, 0.05, hookYellow);
       painter.box(0.22, -0.02, 0, 0.05, 0.18, 0.05, hookYellow);
-      painter.cyl(
+      painter.cylinder(
         0,
         0.32,
         0,
@@ -144,7 +144,7 @@ export const shashScene = {
         w: 900,
       }),
     );
-    const smokeTexture = stage.tex(90, 150, (ctx, canvasWidth, canvasHeight) => {
+    const smokeTexture = stage.paintTexture(90, 150, (ctx, canvasWidth, canvasHeight) => {
       ctx.strokeStyle = '#f4f4f2';
       ctx.lineWidth = 13;
       ctx.lineCap = 'round';
@@ -191,7 +191,7 @@ export const shashScene = {
               {
                 ...namedPoses.relax,
                 head: [12, 0, 0],
-                tor: [4, 0, 0],
+                torso: [4, 0, 0],
               },
               fanningGrip(Math.sin(cycleTime * 11)),
             ),
@@ -199,17 +199,17 @@ export const shashScene = {
               {
                 ...namedPoses.relax,
                 head: [8, 0, 10],
-                tor: [4, 0, 0],
+                torso: [4, 0, 0],
               },
               fanningGrip(-1),
-              mirrorHandPose(handPoses.HEAD),
+              mirrorHandPose(handPoses.handOnHead),
             ),
             isPuzzled,
           ),
         );
         let unusedSlot;
         setBoneToHand(fanCardboard, griller, 'R', {
-          rx: -90,
+          pitch: -90,
         });
         const headPoint = griller.head();
         questionBone.set(
@@ -228,7 +228,7 @@ export const shashScene = {
               {
                 ...namedPoses.relax,
                 head: [34, 0, 0],
-                tor: [22, 0, 0],
+                torso: [22, 0, 0],
               },
               makeHandPose('R', [-0.012, 1.03 + (isReeling ? 0.07 * Math.sin(cycleTime * 9) : 0), 0.56], [0, 1, 0], [0.8, 0, -0.4], 0, {
                 root: 1,
@@ -243,14 +243,14 @@ export const shashScene = {
                 head: [4 + 5 * Math.sin(cycleTime * 8), 0, 0],
               },
               makeHandPose('R', [-0.36, 1.5, 0.24], [1, 0.04, 0], [0, -0.1, 1], [-0.8, -1, 0.1]),
-              mirrorHandPose(handPoses.HIP),
+              mirrorHandPose(handPoses.handOnHip),
             ),
             isTasting,
           ),
         );
         const ropeX = 0.95;
         const ropeTopY = upperFloorY + 1.28;
-        const ropeZ = 1.05 + 0.56 * neighborAbove.h;
+        const ropeZ = 1.05 + 0.56 * neighborAbove.heightScale;
         const ropeLength = lerp(0.35, ropeTopY - (lowerFloorY + 2.5), hookLower);
         const sway = 0.05 * Math.sin(cycleTime * 3) * (1 - hookLower);
         rope.set(
@@ -260,7 +260,7 @@ export const shashScene = {
                 x: ropeX,
                 y: ropeTopY,
                 z: ropeZ,
-                s: [1, ropeLength, 1],
+                scale: [1, ropeLength, 1],
               },
         );
         hook.set(
@@ -276,9 +276,9 @@ export const shashScene = {
           if (i == 1 && isSkewerTaken) {
             if (isTasting > 0.3) {
               setBoneToHand(skewer, neighborAbove, 'R', {
-                rx: -90,
+                pitch: -90,
                 y: 0.52,
-                s: 0.8,
+                scale: 0.8,
               });
             } else {
               const hookUp = smoothStepPose(cycleTime, 3.3, 4.2);
@@ -287,7 +287,7 @@ export const shashScene = {
                 y: lerp(lowerFloorY + 2.26, ropeTopY - ropeLength - 0.42, hookUp),
                 z: lerp(1.4, ropeZ, smoothStepPose(cycleTime, 3.2, 3.5)),
                 a: 90 * (1 - hookUp),
-                rx: 78 * hookUp,
+                pitch: 78 * hookUp,
               });
             }
             return;
@@ -308,7 +308,7 @@ export const shashScene = {
                   x: 2.2 + 0.08 * Math.sin(cycleTime * 2 + i),
                   y: lowerFloorY + 1.25 + riseT * 3,
                   z: 1.62,
-                  s: Math.max(0.01, Math.min(riseT * 4, 1, (1 - riseT) * 4)),
+                  scale: Math.max(0.01, Math.min(riseT * 4, 1, (1 - riseT) * 4)),
                 }
               : HIDDEN_PLACEMENT,
           );

@@ -6,13 +6,13 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 
 export const kolesaScene = {
   id: 'kolesa',
-  t: 'Самая быстрая на Автовской',
+  title: 'Самая быстрая на Автовской',
   words: ['собака', 'тележка', 'колёса', 'автово', 'автовская', 'бег', 'пробежка'],
   x: -2296,
   y: -7404.9,
   yaw: 292.6,
   pad: [11.6, 5.4, 0, 0.2, 1],
-  cam: [-0.3, 8.8, -0.2, 0, -2],
+  cameraView: [-0.3, 8.8, -0.2, 0, -2],
   clear: 8,
   near: 46,
   r: 28,
@@ -22,15 +22,15 @@ export const kolesaScene = {
   build(scene) {
     const isCold = isWinterScene(scene);
     const dog = createCorgi(scene, {
-      c: '#3a2a20',
+      coatColor: '#3a2a20',
       w: '#d9a566',
-      ck: '#c8202e',
+      collarColor: '#c8202e',
       g: 0.33,
       len: 0.3,
       r: 0.125,
       ear: 0,
       tail: 1,
-      s: 1.1,
+      scale: 1.1,
       cart: 1,
     });
     const runner = scene.man({
@@ -40,14 +40,14 @@ export const kolesaScene = {
       top: '#f2a81e',
       wear: 'zip',
       pants: '#23262e',
-      legs_: 'slim',
+      legFit: 'slim',
       shoes: '#e0304a',
       hair: '#5a3a22',
       beard: 1,
       band: '#ffffff',
       hat: isCold ? 'beanie' : 'none',
       hatc: '#e0304a',
-      h: 1.8,
+      height: 1.8,
     });
     const waitSpeech = createThoughtSign(scene, 'Подожди!', 1.7);
     const catchUpSpeech = createThoughtSign(scene, 'Догоняй!', 1.7);
@@ -100,7 +100,7 @@ export const kolesaScene = {
         const dogDistance = easedDistance(cycleTime - 0.8, 16.4, 2 * dogLap);
         const [dogX, dogZ, dogHeading] = pointOnStadium(dogStart + dogDistance, dogHalfStraight, dogTurnRadius, dogCenterZ);
         const isDogRunning = cycleTime > 0.8 && cycleTime < 17.1;
-        dog.roll_ = dogDistance / 0.155 / DEGREE / 1.1;
+        dog.wheelAngle = dogDistance / 0.155 / DEGREE / 1.1;
         const runnerDistance = easedDistance(cycleTime - 0.4, 13.4, runnerLap, 0.7, 1.4);
         const [runnerX, runnerZ, runnerHeading] = pointOnStadium(
           runnerStart + runnerDistance,
@@ -114,12 +114,12 @@ export const kolesaScene = {
           x: dogX,
           z: dogZ,
           a: dogHeading,
-          ph: isDogRunning ? dogDistance * 3.1 : null,
+          gaitPhase: isDogRunning ? dogDistance * 3.1 : null,
           roll: 0,
-          hd: isDogRunning ? 0 : 26,
-          hx: isDogRunning ? -4 : -16 + 3 * Math.sin(cycleTime * 9),
+          headYaw: isDogRunning ? 0 : 26,
+          headPitch: isDogRunning ? -4 : -16 + 3 * Math.sin(cycleTime * 9),
           wag: 26 * Math.sin(cycleTime * (isDogRunning ? 9 : 14)),
-          rz: !isDogRunning && cycleTime > 18.5 && cycleTime < 21.5 ? 12 : 0,
+          headRoll: !isDogRunning && cycleTime > 18.5 && cycleTime < 21.5 ? 12 : 0,
         });
         const bentOver = smoothStepPose(cycleTime, 13.7, 14.4) * (1 - smoothStepPose(cycleTime, 24.6, 25.6));
         const panting = Math.sin(cycleTime * 5.2);
@@ -135,26 +135,26 @@ export const kolesaScene = {
                 poseWithHands(
                   {
                     ...namedPoses.relax,
-                    tor: [44 + 3 * panting, 0, 0],
+                    torso: [44 + 3 * panting, 0, 0],
                     head: [-26, 0, 0],
-                    lL: [14, 7],
-                    lR: [14, 7],
-                    kL: 24,
-                    kR: 24,
+                    leftLeg: [14, 7],
+                    rightLeg: [14, 7],
+                    leftKnee: 24,
+                    rightKnee: 24,
                   },
                   {
                     root: 1,
-                    g: [-0.13, 0.6, 0.27],
-                    f: [0.1, -0.8, 0.55],
-                    n: [0, -0.4, -1],
-                    e: [-1, 0.1, 0],
+                    handPoint: [-0.13, 0.6, 0.27],
+                    fingerDirection: [0.1, -0.8, 0.55],
+                    palmNormal: [0, -0.4, -1],
+                    elbowDirection: [-1, 0.1, 0],
                   },
                   {
                     root: 1,
-                    g: [0.13, 0.6, 0.27],
-                    f: [-0.1, -0.8, 0.55],
-                    n: [0, -0.4, -1],
-                    e: [1, 0.1, 0],
+                    handPoint: [0.13, 0.6, 0.27],
+                    fingerDirection: [-0.1, -0.8, 0.55],
+                    palmNormal: [0, -0.4, -1],
+                    elbowDirection: [1, 0.1, 0],
                   },
                 ),
                 bentOver,

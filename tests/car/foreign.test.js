@@ -13,7 +13,7 @@ let told;
 let settled;
 
 const stranger = (overrides = {}) => ({ x: 0, y: 4.4, z: -0.15, yaw: 0, on: 1, vx: 0, vy: 0, w: 0, mass: 1, remote: { target: 7, officer: 0 }, ...overrides });
-const ram = (ref, speed) => crash.strike({ x: 0, y: 0, a: 0, w: 0, rv: 0 }, ref, 0, speed, 0, -1, 0, 2.2);
+const ram = (ref, speed) => crash.strike({ x: 0, y: 0, a: 0, w: 0, rollSpeed: 0 }, ref, 0, speed, 0, -1, 0, 2.2);
 
 beforeEach(async () => {
   ({ clock } = createWorld());
@@ -64,7 +64,7 @@ test('Strike_BlowAlreadyToldByOwner_IsNotCountedTwice', () => {
 test('Step_OwnBodyHitsCarOfOtherPlayer_BouncesAndTellsOwner', () => {
   // Arrange
   const car = stranger({ y: 6 });
-  const body = { on: 1, x: 0, y: 0, z: -0.15, yaw: 0, vx: 0, vy: 14, w: 0, mass: 1.15, sw: [0, 0, 0, 0, 0, 0], damage: 0, smoke: 0, awake: true, body: true, grip: 0 };
+  const body = { on: 1, x: 0, y: 0, z: -0.15, yaw: 0, vx: 0, vy: 14, w: 0, mass: 1.15, bodySway: [0, 0, 0, 0, 0, 0], damage: 0, smoke: 0, awake: true, body: true, grip: 0 };
   game.still.push(car, body);
   crash.bodies.push(body);
 
@@ -82,7 +82,7 @@ test('Step_OwnBodyHitsCarOfOtherPlayer_BouncesAndTellsOwner', () => {
 
 test('Shove_StandingBody_StartsMoving', () => {
   // Arrange
-  const body = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, w: 0, sw: [0, 0, 0, 0, 0, 0], damage: 0, awake: false };
+  const body = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, w: 0, bodySway: [0, 0, 0, 0, 0, 0], damage: 0, awake: false };
 
   // Act
   crash.shove(body, { x: 0, y: 6.5, spin: 1 });

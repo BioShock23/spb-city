@@ -6,7 +6,7 @@ import { jumpKeyName } from './jump-key.js';
 
 /** падение в воду и плавание: течение, волна, гребки, выход на лёд, спуск или стенку */
 export function createSwimming({ context, body, ice, climbing }) {
-  const { pl: player, water: isWater, toast, SN: sound, fx: particles, wl: getWaterLevel } = context;
+  const { player, water: isWater, toast, citySound: sound, particles, waterLevel: getWaterLevel } = context;
   const { isFrozen, isOnIceAt } = ice;
   const { findStairs, findClimbSpot, startClimb } = climbing;
   const flow = [0, 0];
@@ -14,7 +14,7 @@ export function createSwimming({ context, body, ice, climbing }) {
   const fallIntoWater = () => {
     player.swim = 1;
     player.air = false;
-    const fallSpeed = -player.vy;
+    const fallSpeed = -player.verticalSpeed;
     particles.splash(
       player.x + body.velocityX * 0.05,
       getWaterLevel() + waveHeight(player.x, player.y),
@@ -24,7 +24,7 @@ export function createSwimming({ context, body, ice, climbing }) {
     if (sound.hit) {
       sound.hit('splash', 1);
     }
-    player.vy = -Math.min(4.6, fallSpeed * 0.5);
+    player.verticalSpeed = -Math.min(4.6, fallSpeed * 0.5);
     body.velocityX *= 0.35;
     body.velocityY *= 0.35;
     body.dripTimer = 6;
@@ -47,12 +47,12 @@ export function createSwimming({ context, body, ice, climbing }) {
     body.velocityX += (dirX * speed + flow[0] * 0.45 - body.velocityX) * blend;
     body.velocityY += (dirY * speed + flow[1] * 0.45 - body.velocityY) * blend;
     const floatZ = surfaceZ + 0.3;
-    const floatError = floatZ - player.y3;
-    player.vy += (floatError * 13 - player.vy * 2.6) * dt;
-    player.y3 += player.vy * dt;
-    if (player.y3 < surfaceZ + 0.24) {
-      player.y3 = surfaceZ + 0.24;
-      player.vy = Math.max(0, player.vy);
+    const floatError = floatZ - player.eyeHeight;
+    player.verticalSpeed += (floatError * 13 - player.verticalSpeed * 2.6) * dt;
+    player.eyeHeight += player.verticalSpeed * dt;
+    if (player.eyeHeight < surfaceZ + 0.24) {
+      player.eyeHeight = surfaceZ + 0.24;
+      player.verticalSpeed = Math.max(0, player.verticalSpeed);
     }
   };
   /** true, если игрок лёг на край льда */
@@ -82,9 +82,9 @@ export function createSwimming({ context, body, ice, climbing }) {
     return false;
   };
   const splashStroke = (surfaceZ, inputLength) => {
-    const strokeIndex = Math.floor(player.bob / Math.PI);
-    if (inputLength > 0.1 && strokeIndex != player.sq) {
-      player.sq = strokeIndex;
+    const strokeIndex = Math.floor(player.bobPhase / Math.PI);
+    if (inputLength > 0.1 && strokeIndex != player.lastStroke) {
+      player.lastStroke = strokeIndex;
       const cosYaw = Math.cos(player.yaw);
       const sinYaw = Math.sin(player.yaw);
       const handSide = strokeIndex & 1 ? 0.42 : -0.42;
@@ -121,7 +121,7 @@ export function createSwimming({ context, body, ice, climbing }) {
       if (climbSpot) {
         startClimb(climbSpot, 1.25);
       } else {
-        player.vy += 1.1;
+        player.verticalSpeed += 1.1;
       }
     }
   };
@@ -138,14 +138,14 @@ export function createSwimming({ context, body, ice, climbing }) {
       return;
     }
     const inputLength = vectorLength(dirX, dirY);
-    player.bob += dt * (inputLength > 0.1 ? 3.1 : 1.2);
+    player.bobPhase += dt * (inputLength > 0.1 ? 3.1 : 1.2);
     player.g = getWaterLevel();
-    const bobSine = Math.sin(player.bob);
-    player.ry = Math.max(surfaceZ + 0.23, player.y3 + bobSine * 0.035);
+    const bobSine = Math.sin(player.bobPhase);
+    player.cameraHeight = Math.max(surfaceZ + 0.23, player.eyeHeight + bobSine * 0.035);
     player.roll = bobSine * (inputLength > 0.1 ? 0.028 : 0.012);
-    player.dpt = Math.cos(player.bob * 2) * 0.012;
-    player.vx = body.velocityX;
-    player.vy_ = body.velocityY;
+    player.pitchOffset = Math.cos(player.bobPhase * 2) * 0.012;
+    player.velocityX = body.velocityX;
+    player.velocityY = body.velocityY;
 
     splashStroke(surfaceZ, inputLength);
     body.lastX = player.x;

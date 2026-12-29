@@ -9,35 +9,35 @@ for (const [y, runs] of [[29.9, true], [30.1, false]])
   test(`Panic_ManAt${y}Metres_${runs ? 'Runs' : 'KeepsWalking'}`, async () => {
     // Arrange
     const man = createMan({ y });
-    const { people } = await createStreet({ men: [man] });
+    const { people } = await createStreet({ people: [man] });
 
     // Act
     people.panic(SHOT);
 
     // Assert
-    assert.equal(man.pk.wk, runs ? 'run' : 'walk');
-    assert.equal(man.v0 >= 3.36 && man.v0 <= 5.04, runs);
-    assert.equal(man.act?.c, runs ? 'fear' : undefined);
+    assert.equal(man.appearance.walkClip, runs ? 'run' : 'walk');
+    assert.equal(man.walkSpeed >= 3.36 && man.walkSpeed <= 5.04, runs);
+    assert.equal(man.act?.clip, runs ? 'fear' : undefined);
   });
 
 test('Hit_Man_ScaresNeighbours', async () => {
   // Arrange
   const [victim, witness] = [createMan(), createMan({ x: 5 })];
-  const street = await createStreet({ men: [victim, witness] });
+  const street = await createStreet({ people: [victim, witness] });
 
   // Act
   street.shootDown(victim);
 
   // Assert
-  assert.equal(witness.pk.wk, 'run');
-  assert.equal(victim.pk.wk, 'walk');
+  assert.equal(witness.appearance.walkClip, 'run');
+  assert.equal(victim.appearance.walkClip, 'walk');
 });
 
 for (const [name, props, dir] of [['TowardDanger', { yaw: Math.PI }, -1], ['AwayFromDanger', { yaw: 0 }, 1]])
   test(`Panic_ManWalking${name}_${dir < 0 ? 'TurnsBack' : 'KeepsDirection'}`, async () => {
     // Arrange
     const man = createMan(props);
-    const { people } = await createStreet({ men: [man] });
+    const { people } = await createStreet({ people: [man] });
 
     // Act
     people.panic(SHOT);
@@ -48,135 +48,135 @@ for (const [name, props, dir] of [['TowardDanger', { yaw: Math.PI }, -1], ['Away
 
 test('Panic_Stroller_GetsTargetAwayFromDanger', async () => {
   // Arrange
-  const man = createMan({ x: 6, y: 8, r: undefined, tx: 0, ty_: 0, no: 5 });
-  const { people } = await createStreet({ men: [man] });
+  const man = createMan({ x: 6, y: 8, r: undefined, targetX: 0, targetY: 0, no: 5 });
+  const { people } = await createStreet({ people: [man] });
 
   // Act
   people.panic(SHOT);
 
   // Assert
-  assert.deepEqual([man.tx, man.ty_, man.no], [21, 28, 0]);
+  assert.deepEqual([man.targetX, man.targetY, man.no], [21, 28, 0]);
 });
 
-for (const [name, props] of [['Sitting', { sit: true }], ['Standing', { r: undefined }], ['Companion', { ld: {} }]])
+for (const [name, props] of [['Sitting', { sit: true }], ['Standing', { r: undefined }], ['Companion', { leader: {} }]])
   test(`Panic_${name}Man_StaysCalm`, async () => {
     // Arrange
     const man = createMan(props);
-    const { people } = await createStreet({ men: [man] });
+    const { people } = await createStreet({ people: [man] });
 
     // Act
     people.panic(SHOT);
 
     // Assert
-    assert.deepEqual([man.v0, man.pk.wk], [1.2, 'walk']);
+    assert.deepEqual([man.walkSpeed, man.appearance.walkClip], [1.2, 'walk']);
   });
 
 test('Panic_Child_RunsToo', async () => {
   // Arrange
   const child = createMan({ kid: true });
-  const { people } = await createStreet({ men: [child] });
+  const { people } = await createStreet({ people: [child] });
 
   // Act
   people.panic(SHOT);
 
   // Assert
-  assert.equal(child.pk.wk, 'run');
+  assert.equal(child.appearance.walkClip, 'run');
 });
 
 test('Panic_ManWithBusyHands_RunsWithOwnGait', async () => {
   // Arrange
-  const man = createMan({ pk: { h: 1, wk: 'umbrella', busy: true } });
-  const { people } = await createStreet({ men: [man] });
+  const man = createMan({ appearance: { h: 1, walkClip: 'umbrella', busy: true } });
+  const { people } = await createStreet({ people: [man] });
 
   // Act
   people.panic(SHOT);
 
   // Assert
-  assert.equal(man.pk.wk, 'umbrella');
-  assert.ok(man.v0 > 3);
+  assert.equal(man.appearance.walkClip, 'umbrella');
+  assert.ok(man.walkSpeed > 3);
 });
 
 test('Panic_LyingMan_DoesNotRun', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.shootDown(man);
 
   // Act
   street.people.panic(SHOT);
 
   // Assert
-  assert.deepEqual([man.v0, man.act.e], [1.2, Infinity]);
+  assert.deepEqual([man.walkSpeed, man.act.endsAt], [1.2, Infinity]);
 });
 
 for (const [seconds, gait] of [[8.3, 'run'], [15.7, 'walk']])
   test(`Step_${seconds}SecondsAfterPanic_Man${gait === 'run' ? 'StillRuns' : 'WalksAsBefore'}`, async () => {
     // Arrange
     const man = createMan();
-    const street = await createStreet({ men: [man] });
+    const street = await createStreet({ people: [man] });
     street.people.panic(SHOT);
 
     // Act
     street.advance(seconds, 0.1);
 
     // Assert
-    assert.equal(man.pk.wk, gait);
-    assert.equal(man.v0 === 1.2, gait === 'walk');
+    assert.equal(man.appearance.walkClip, gait);
+    assert.equal(man.walkSpeed === 1.2, gait === 'walk');
   });
 
 test('Panic_Twice_RestoresOriginalPace', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.people.panic(SHOT);
   street.advance(5);
 
   // Act
   street.people.panic(SHOT);
   street.advance(8.3);
-  const during = man.pk.wk;
+  const during = man.appearance.walkClip;
   street.advance(7.5);
 
   // Assert
   assert.equal(during, 'run');
-  assert.deepEqual([man.v0, man.pk.wk], [1.2, 'walk']);
+  assert.deepEqual([man.walkSpeed, man.appearance.walkClip], [1.2, 'walk']);
 });
 
 test('Step_GameClockRewound_EndsPanic', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.people.panic(SHOT);
 
   // Act
-  street.game.G.uTime.value = 0;
+  street.game.sharedUniforms.uTime.value = 0;
   street.people.step();
 
   // Assert
-  assert.equal(man.pk.wk, 'walk');
+  assert.equal(man.appearance.walkClip, 'walk');
 });
 
 test('Panic_ManWaiting_StopsWaiting', async () => {
   // Arrange
-  const man = createMan({ wt: 7 });
-  const { people } = await createStreet({ men: [man] });
+  const man = createMan({ waitTime: 7 });
+  const { people } = await createStreet({ people: [man] });
 
   // Act
   people.panic(SHOT);
 
   // Assert
-  assert.equal(man.wt, 0);
+  assert.equal(man.waitTime, 0);
 });
 
 test('Hit_RunningMan_GetsOwnPaceBack', async () => {
   // Arrange
   const man = createMan();
-  const street = await createStreet({ men: [man] });
+  const street = await createStreet({ people: [man] });
   street.people.panic(SHOT);
 
   // Act
   street.shootDown(man);
 
   // Assert
-  assert.deepEqual([man.v0, man.pk.wk], [1.2, 'walk']);
+  assert.deepEqual([man.walkSpeed, man.appearance.walkClip], [1.2, 'walk']);
 });

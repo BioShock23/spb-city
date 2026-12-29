@@ -7,7 +7,12 @@ export const createTown = ({ walls = [], ...overrides } = {}) => {
   const town = { walls, blind: false, impacts: [], shots: [], wounds: [], protected: false };
 
   town.blocked = (x, y) => town.walls.some((wall) => within(wall, x, y));
-  town.game = createGame({ inB: town.blocked, SCN: { L: [] }, cars_: (fromX, fromY, x, y) => [x, y], ...overrides });
+  town.game = createGame({
+    isInsideBuilding: town.blocked,
+    sceneManager: { entries: [] },
+    collideWithParkedCars: (fromX, fromY, x, y) => [x, y],
+    ...overrides,
+  });
 
   const trace = (from, dir, range) => {
     if (town.blind) return { surface: 'wall', distance: 0, point: from };

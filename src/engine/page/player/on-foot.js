@@ -35,11 +35,11 @@ export function createPlayerMovement(context) {
   return {
     walk,
     boat: sail,
-    B: boatState,
-    RB: boatMatrix,
+    boatState,
+    boatMatrix,
     ice: playerIceAt,
     wetH: waveSurfaceAt,
-    get tw() {
+    get climbTween() {
       return body.climbTween;
     },
     stairs: climbing.findStairs,

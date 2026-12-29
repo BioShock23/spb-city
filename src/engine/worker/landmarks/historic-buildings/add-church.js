@@ -3,10 +3,10 @@ import { addChurchWindow, addWindowedDrum, churchGold, greenRoof, plinthGranite,
 /** купол по стилю: классический, византийский или луковичный */
 const addChurchDome = (mesh, x, y, z, radius, church) => {
   const [domeMaterial, domeColor] = church.dome;
-  if (church.t == 'cl') {
+  if (church.style == 'cl') {
     mesh
       .dome(x, y, z, radius * 1.08, radius * 1.02, domeMaterial, domeColor, {
-        n: 28,
+        segments: 28,
       })
       .lathe(
         x,
@@ -18,17 +18,17 @@ const addChurchDome = (mesh, x, y, z, radius, church) => {
           [radius * 0.3, radius * 0.46],
         ],
         15,
-        church.c,
+        church.wallColor,
         {
-          n: 10,
+          segments: 10,
         },
       )
       .onion(x, y + radius * 1.42, z, radius * 0.24, radius * 0.62, 11, churchGold)
       .cross(x, y + radius * 2, z, radius * 0.32);
-  } else if (church.t == 'by') {
+  } else if (church.style == 'by') {
     mesh
       .dome(x, y, z, radius * 1.1, radius * 0.95, domeMaterial, domeColor, {
-        n: 30,
+        segments: 30,
       })
       .lathe(
         x,
@@ -41,7 +41,7 @@ const addChurchDome = (mesh, x, y, z, radius, church) => {
         11,
         churchGold,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .cross(x, y + radius * 0.93 + 0.9, z, radius * 0.34);
@@ -53,22 +53,22 @@ const addChurchDome = (mesh, x, y, z, radius, church) => {
 /** типовой православный храм по параметрам: купола, колокольня */
 export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
   mesh.at(x, y, heading);
-  const wallColor = church.c;
-  const wallHeight = church.h;
-  const naveWidth = width * (church.nw || 0.62);
-  const centerX = church.cx ?? bodyLength * 0.1;
+  const wallColor = church.wallColor;
+  const wallHeight = church.wallHeight;
+  const naveWidth = width * (church.naveWidthRatio || 0.62);
+  const centerX = church.domeCenterX ?? bodyLength * 0.1;
   const transeptWidth = Math.min(bodyLength * 0.42, width * 0.8);
   mesh
     .box(0, 0, 0, bodyLength * 0.94, wallHeight, naveWidth, 15, wallColor)
     .box(0, 0, 0, bodyLength * 0.95, 1.2, naveWidth + 0.5, 2, plinthGranite)
     .box(0, wallHeight, 0, bodyLength * 0.96, 0.8, naveWidth + 1, 15, whiteStone)
-    .box(0, wallHeight + 0.8, 0, bodyLength * 0.93, 0.5, naveWidth, 3, church.rf || greenRoof);
+    .box(0, wallHeight + 0.8, 0, bodyLength * 0.93, 0.5, naveWidth, 3, church.roofColor || greenRoof);
   if (width - naveWidth > 3) {
     mesh
       .box(centerX, 0, 0, transeptWidth, wallHeight + 0.6, width, 15, wallColor)
       .box(centerX, 0, 0, transeptWidth + 0.5, 1.2, width + 0.5, 2, plinthGranite)
       .box(centerX, wallHeight + 0.6, 0, transeptWidth + 1, 0.8, width + 1, 15, whiteStone)
-      .box(centerX, wallHeight + 1.4, 0, transeptWidth - 1, 0.6, width - 1, 3, church.rf || greenRoof);
+      .box(centerX, wallHeight + 1.4, 0, transeptWidth - 1, 0.6, width - 1, 3, church.roofColor || greenRoof);
   }
   mesh.lathe(
     bodyLength * 0.46,
@@ -84,8 +84,8 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
     15,
     wallColor,
     {
-      n: 14,
-      a0: -Math.PI / 2,
+      segments: 14,
+      startAngle: -Math.PI / 2,
       arc: Math.PI,
     },
   );
@@ -108,7 +108,7 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
     }
     if (width - naveWidth > 3) {
       for (const side of [1, -1]) {
-        for (const fraction of church.por ? [-0.38, 0.38] : [-0.3, 0, 0.3]) {
+        for (const fraction of church.sidePorticos ? [-0.38, 0.38] : [-0.3, 0, 0.3]) {
           addChurchWindow(mesh, centerX + fraction * transeptWidth, rowY, side * (width / 2 + 0.02), 1.6, rowHeight, 0);
         }
       }
@@ -124,8 +124,8 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
       }
     }
   }
-  if (church.por) {
-    for (const side of church.por > 1 ? [-1] : [1, -1]) {
+  if (church.sidePorticos) {
+    for (const side of church.sidePorticos > 1 ? [-1] : [1, -1]) {
       const porticoWidth = transeptWidth * 0.6;
       mesh.cols(
         centerX - porticoWidth / 2 + 0.6,
@@ -142,7 +142,7 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
       mesh
         .box(centerX, 0, side * (width / 2 + 1.3), porticoWidth + 1, 0.4, 3.4, 2, plinthGranite)
         .box(centerX, wallHeight - 2, side * (width / 2 + 1.2), porticoWidth, 1.6, 2.8, 15, whiteStone)
-        .ped(centerX, wallHeight - 0.4, side * (width / 2 + 1.2), porticoWidth + 1, 2.8, 3, 15, whiteStone);
+        .addPediment(centerX, wallHeight - 0.4, side * (width / 2 + 1.2), porticoWidth + 1, 2.8, 3, 15, whiteStone);
     }
   }
   const drumBase = wallHeight + 1.6;
@@ -150,12 +150,12 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
   mesh
     .box(centerX, wallHeight, 0, domeRadius * 2.5, 2.4, domeRadius * 2.5, 15, wallColor)
     .box(centerX, wallHeight + 2.4, 0, domeRadius * 2.6, 0.4, domeRadius * 2.6, 15, whiteStone);
-  addWindowedDrum(mesh, centerX, drumBase + 1, 0, domeRadius, church.dh, wallColor, church.t == 'ru' ? 8 : 12);
-  addChurchDome(mesh, centerX, drumBase + 1 + church.dh, 0, domeRadius, church);
-  if (church.n5) {
-    const spread = church.sp || width * 0.27;
-    const smallRadius = domeRadius * (church.k5 || 0.5);
-    const smallHeight = church.dh * 0.72;
+  addWindowedDrum(mesh, centerX, drumBase + 1, 0, domeRadius, church.drumHeight, wallColor, church.style == 'ru' ? 8 : 12);
+  addChurchDome(mesh, centerX, drumBase + 1 + church.drumHeight, 0, domeRadius, church);
+  if (church.hasFiveDomes) {
+    const spread = church.domeSpread || width * 0.27;
+    const smallRadius = domeRadius * (church.smallDomeRatio || 0.5);
+    const smallHeight = church.drumHeight * 0.72;
     for (const sideX of [1, -1]) {
       for (const sideZ of [1, -1]) {
         const x = centerX + sideX * Math.min(spread, transeptWidth * 0.42 || spread);
@@ -166,8 +166,8 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
       }
     }
   }
-  if (church.tw) {
-    const [towerHeight, towerWidth, towerTop] = church.tw;
+  if (church.bellTower) {
+    const [towerHeight, towerWidth, towerTop] = church.bellTower;
     const towerX = -bodyLength * 0.47 + towerWidth / 2;
     let y = 0;
     let size = towerWidth;
@@ -206,7 +206,7 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
           church.dome[0],
           church.dome[1],
           {
-            n: 8,
+            segments: 8,
             flat: 1,
           },
         )
@@ -224,16 +224,16 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
           church.dome[0] == 11 ? 3 : church.dome[0],
           church.tent || greenRoof,
           {
-            n: 8,
+            segments: 8,
             flat: 1,
           },
         )
         .onion(towerX, y + size * 1.95, 0, size * 0.16, size * 0.5, 11, churchGold)
         .cross(towerX, y + size * 2.4, 0, 1.2);
-    } else if (church.t == 'cl') {
+    } else if (church.style == 'cl') {
       mesh
         .dome(towerX, y, 0, size * 0.5, size * 0.42, church.dome[0], church.dome[1], {
-          n: 16,
+          segments: 16,
         })
         .lathe(
           towerX,
@@ -247,7 +247,7 @@ export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
           11,
           churchGold,
           {
-            n: 8,
+            segments: 8,
           },
         )
         .cross(towerX, y + size * 0.4 + 4.4, 0, 1.1);

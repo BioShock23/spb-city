@@ -29,7 +29,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 export const neptunScene = {
   id: 'neptun',
   win: 0,
-  t: 'Нептун и закрытая дамба',
+  title: 'Нептун и закрытая дамба',
   words: 'нептун дамба наводнение залив шлагбаум стадион волна трезубец',
   x: -5735,
   y: 3365,
@@ -39,7 +39,7 @@ export const neptunScene = {
   near: 620,
   r: 260,
   size: 120,
-  sh: 1,
+  lastShadowCascade: 1,
   refl: 1,
   from: viewpointToward(-5731, 3490, -5735, 3365, 9),
   note: 'Дамба закрывается от наводнений с 2011 года. Кто-то ведь приходит, а ему закрыто',
@@ -218,7 +218,7 @@ export const neptunScene = {
       );
       for (let spikeIndex = 0; spikeIndex < 9; spikeIndex++) {
         const spikeAngle = (spikeIndex / 9) * 2 * Math.PI;
-        crownBuilder.cyl(
+        crownBuilder.cylinder(
           Math.cos(spikeAngle) * 3.35,
           0.9,
           Math.sin(spikeAngle) * 3.5,
@@ -293,7 +293,7 @@ export const neptunScene = {
       return armChain;
     });
     const tridentBone = addPaintedBone(scene, (tridentBuilder) => {
-      tridentBuilder.cyl(
+      tridentBuilder.cylinder(
         0,
         -17,
         0,
@@ -306,7 +306,7 @@ export const neptunScene = {
       );
       tridentBuilder.box(0, 14.8, 0, 6.6, 0.8, 0.8, goldColor);
       for (const prongX of [-3, 0, 3]) {
-        tridentBuilder.cyl(
+        tridentBuilder.cylinder(
           prongX,
           15,
           0,
@@ -317,7 +317,7 @@ export const neptunScene = {
           goldColor,
           7,
         );
-        tridentBuilder.cyl(
+        tridentBuilder.cylinder(
           prongX,
           prongX ? 19.2 : 20.8,
           0,
@@ -367,7 +367,7 @@ export const neptunScene = {
       for (let crestIndex = 0; crestIndex < 34; crestIndex++) {
         const across = ((crestIndex / 33) * 2 - 1) * 0.96;
         const swell = Math.pow(1 - across * across, 0.8);
-        crestBuilder.cyl(
+        crestBuilder.cylinder(
           across,
           0.86 * swell + 0.05 * hashBySeed(crestIndex),
           4.5 * (0.75 + 0.25 * swell),
@@ -426,9 +426,9 @@ export const neptunScene = {
         `\u0414\u0410\u041C\u0411\u0410
 \u0417\u0410\u041A\u0420\u042B\u0422\u0410`,
         {
-          bg: '#c4121a',
-          fg: '#fff',
-          px: 50,
+          background: '#c4121a',
+          textColor: '#fff',
+          pixelsPerMeter: 50,
         },
       );
     }
@@ -438,7 +438,7 @@ export const neptunScene = {
       hat: 'police',
       hatc: '#1a2338',
       fat: 0.8,
-      h: 4,
+      height: 4,
       coat: 1,
       phone: 1,
       solid: false,
@@ -466,7 +466,7 @@ export const neptunScene = {
           x: 0,
           y: bodyY,
           z: -11,
-          rx: 4 + shout * 7 + sulk * 3 + knock * 2,
+          pitch: 4 + shout * 7 + sulk * 3 + knock * 2,
           a: 3 * Math.sin(clock * 0.4),
         });
         bodyBone.set(bodyMatrix);
@@ -474,9 +474,9 @@ export const neptunScene = {
           poseMatrix({
             y: 22.6,
             z: 0.6,
-            rx: shout * 14 + sulk * 26 - emerge * 4,
+            pitch: shout * 14 + sulk * 26 - emerge * 4,
             a: cycle > 10 && cycle < 13 ? 14 * Math.sin((cycle - 10) * 2.1) : 0,
-            rz: sulk * 7,
+            roll: sulk * 7,
           }),
         );
         headBone.set(headMatrix);
@@ -488,7 +488,7 @@ export const neptunScene = {
                 x: 4 + 1.2 * (cycle - 30.2),
                 y: -0.5 + 0.4 * Math.sin(clock * 2),
                 z: -2,
-                rz: 16 + 5 * Math.sin(clock * 1.6),
+                roll: 16 + 5 * Math.sin(clock * 1.6),
                 a: cycle * 20,
               }
             : cycle < 0.6
@@ -496,7 +496,7 @@ export const neptunScene = {
               : headMatrix.clone().multiply(
                   poseMatrix({
                     y: 5.9,
-                    rz: sinceWave > 0 ? 11 : 0,
+                    roll: sinceWave > 0 ? 11 : 0,
                     x: sinceWave > 0 ? 0.6 : 0,
                   }),
                 ),
@@ -535,8 +535,8 @@ export const neptunScene = {
             x: tridentPos[0],
             y: tridentPos[1] + 3 - knock * 3,
             z: tridentPos[2] + 1.6,
-            rz: 4 - sulk * 12,
-            rx: shout * 4,
+            roll: 4 - sulk * 12,
+            pitch: shout * 4,
           });
           const scratch = rampUpDown(cycle, 10, 10.8, 13, 13.6);
           const restHand = onBody(10, 4, 6);
@@ -558,7 +558,7 @@ export const neptunScene = {
                 x: 0,
                 y: -0.4,
                 z: waveZ + smoothStepPose(cycle, 13.6, 14.7) * 12,
-                s: [62, 24 * waveRise, 1.45],
+                scale: [62, 24 * waveRise, 1.45],
               }
             : HIDDEN_PLACE,
         );
@@ -568,7 +568,7 @@ export const neptunScene = {
                 x: 0,
                 y: -0.4,
                 z: waveZ + smoothStepPose(cycle, 13.6, 14.7) * 12,
-                s: [62, 24 * waveRise, 1.45],
+                scale: [62, 24 * waveRise, 1.45],
               }
             : HIDDEN_PLACE,
         );
@@ -599,7 +599,7 @@ export const neptunScene = {
           y: gateBob,
           z: 15,
           a: -8,
-          rz: gateBob * 3,
+          roll: gateBob * 3,
         });
         gateBone.set(gateMatrix);
         const barrierShake = knock > 0.5 ? 0.6 * Math.sin(cycle * 30) : 0;
@@ -609,7 +609,7 @@ export const neptunScene = {
               x: 0.6,
               y: 3.7,
               z: 1.6,
-              rz: lerp(0, 3, 0) + barrierShake,
+              roll: lerp(0, 3, 0) + barrierShake,
             }),
           ),
         );
@@ -617,17 +617,17 @@ export const neptunScene = {
         const guardWaves = rampUpDown(cycle, 9, 9.6, 14, 14.6);
         guard.at(guardPoint.x, guardPoint.z, -172 + (cycle > 14.4 && cycle < 17 ? 172 : 0), guardPoint.y).pose(
           cycle > 14.4 && cycle < 17
-            ? composePose('squat', handPoses.HEAD, handPoses.L(handPoses.HEAD))
+            ? composePose('squat', handPoses.handOnHead, handPoses.toLeftHand(handPoses.handOnHead))
             : blendPoses(
                 blendPoses(
                   {
-                    ...composePose('relax', 0, handPoses.L(handPoses.PKJ)),
+                    ...composePose('relax', 0, handPoses.toLeftHand(handPoses.jacketPocketGrip)),
                     head: [-30 * emerge, 0, 0],
                   },
                   {
-                    ...composePose('relax', handPoses.HIP, {
-                      ...handPoses.L(handPoses.STOP),
-                      g: [0.16 + 0.05 * Math.sin(cycle * 7), 1.44, 0.5],
+                    ...composePose('relax', handPoses.handOnHip, {
+                      ...handPoses.toLeftHand(handPoses.stopHand),
+                      handPoint: [0.16 + 0.05 * Math.sin(cycle * 7), 1.44, 0.5],
                     }),
                     head: [-34, 8 * Math.sin(cycle * 7), 0],
                   },

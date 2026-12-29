@@ -10,9 +10,9 @@ export const createFighters = (game, { round, health }) => {
   const lastSelf = { x: 0, y: 0, at: 0, vx: 0, vy: 0 };
 
   const self = (now) => {
-    const { mode, pl, drv } = game;
+    const { mode, player: pl, carState: drv } = game;
     if (!round.own || round.isOut(round.own) || HIDDEN.has(mode) || mode === 'intro' || (health?.state.value ?? 100) <= 0) return null;
-    const place = mode === 'car' ? { mode, x: drv.x, y: drv.y, height: drv.g } : { mode: mode === 'glide' ? mode : 'walk', x: pl.x, y: pl.y, height: pl.y3 - EYES };
+    const place = mode === 'car' ? { mode, x: drv.x, y: drv.y, height: drv.g } : { mode: mode === 'glide' ? mode : 'walk', x: pl.x, y: pl.y, height: pl.eyeHeight - EYES };
     const seconds = (now - lastSelf.at) / 1000;
     if (seconds > 0.09) {
       const usable = seconds < 0.6;

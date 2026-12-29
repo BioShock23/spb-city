@@ -1,5 +1,5 @@
 const GOLDEN = 0.618;
-const playerLook = (id) => ({ k: 9, c: (id * GOLDEN) % 1 });
+const playerLook = (id) => ({ kind: 9, colorSeed: (id * GOLDEN) % 1 });
 const BODY = { length: 2.6, width: 1.3 };
 
 const playerDriver = (id) => ({ target: id, officer: 0 });
@@ -38,7 +38,7 @@ export const createCars = (game, { lookOf = playerLook, driverOf = playerDriver,
       const present = new Set(drivers.map(({ id }) => id));
       for (const id of cars.keys()) if (!present.has(id)) remove(id);
       for (const { id, x, y, yaw, height, vx, vy, spin } of drivers)
-        Object.assign(cars.get(id) ?? park(id), { x, y, yaw, z: height - 0.15, vx, vy, w: spin, v: Math.hypot(vx, vy) });
+        Object.assign(cars.get(id) ?? park(id), { x, y, yaw, z: height - 0.15, vx, vy, w: spin, speed: Math.hypot(vx, vy) });
     },
   };
 };

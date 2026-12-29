@@ -30,13 +30,13 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const vannaScene = {
   id: 'vanna',
-  t: 'Спустили на воду ледокол',
+  title: 'Спустили на воду ледокол',
   words: ['ледокол', 'ванна', 'корабелы', 'верфь', 'спуск на воду', 'красин'],
   x: -2621,
   y: -1201,
   yaw: 180,
-  cam: [-0.5, 11.2, 4.6, -1, -2],
-  px: 1,
+  cameraView: [-0.5, 11.2, 4.6, -1, -2],
+  aimOffset: 1,
   clear: 9,
   size: 36,
   note: 'Рядом стоит настоящий ледокол «Красин». Этот собрали по той же мерке, но из того, что было дома.',
@@ -92,7 +92,7 @@ export const vannaScene = {
         painter.loft([tubRing(0.5, 1, 0.46), tubRing(0.5, 0.01, 0.01)], enamelWhite);
         for (const footX of [-0.7, 0.7]) {
           for (const footZ of [-0.36, 0.36]) {
-            painter.cyl(
+            painter.cylinder(
               footX,
               0.02,
               footZ,
@@ -119,7 +119,7 @@ export const vannaScene = {
           STEEL_GREY,
           8,
         );
-        painter.cyl(
+        painter.cylinder(
           -0.72,
           2.86,
           0,
@@ -131,7 +131,7 @@ export const vannaScene = {
           STEEL_GREY,
           12,
         );
-        painter.cyl(
+        painter.cylinder(
           0.62,
           0.6,
           0,
@@ -142,7 +142,7 @@ export const vannaScene = {
           linearColor('#f2b51e', 0.1),
           12,
         );
-        painter.cyl(
+        painter.cylinder(
           0.62,
           1.72,
           0,
@@ -153,7 +153,7 @@ export const vannaScene = {
           hullBlack,
           12,
         );
-        painter.cyl(
+        painter.cylinder(
           0.62,
           1.95,
           0,
@@ -175,7 +175,7 @@ export const vannaScene = {
           STEEL_GREY,
           5,
         );
-        painter.cyl(
+        painter.cylinder(
           1.48,
           0.4,
           0.25,
@@ -231,8 +231,8 @@ export const vannaScene = {
       0.27,
       'НЕПОТОПЛЯЕМЫЙ',
       {
-        bg: '#17181c',
-        fg: '#ffffff',
+        background: '#17181c',
+        textColor: '#ffffff',
       },
     );
     const captain = scene.man({
@@ -250,7 +250,7 @@ export const vannaScene = {
       solid: false,
     });
     const floatingCap = addSceneProp(scene, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -269,7 +269,7 @@ export const vannaScene = {
       x: -2.2,
       z: 2,
       a: 160,
-      f: 1,
+      isFemale: 1,
       top: '#d8245a',
       skirt: 1,
       coat: 1,
@@ -306,7 +306,7 @@ export const vannaScene = {
       vest: '#c8d400',
     });
     const champagne = addSceneProp(scene, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -328,7 +328,7 @@ export const vannaScene = {
         z: -1.5,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -384,7 +384,7 @@ export const vannaScene = {
           x: bottleX,
           y: bottleY,
           z: bottleZ,
-          rz: swingAngle,
+          roll: swingAngle,
         });
         rope.set([pivotX, pivotY, pivotZ], [bottleX, bottleY + 0.1, bottleZ]);
         let shipX = -3.9;
@@ -434,7 +434,7 @@ export const vannaScene = {
         tubBone.set({
           x: shipX,
           y: shipY,
-          rz: shipPitch,
+          roll: shipPitch,
         });
         const pitchRad = shipPitch * DEGREE;
         const deckX = shipX - 0.25 * Math.cos(pitchRad) - 0.5 * Math.sin(pitchRad);
@@ -449,13 +449,13 @@ export const vannaScene = {
           dy: 0,
           ...(isAboard
             ? {
-                iR: handPoses.SAL,
+                rightGrip: handPoses.saluteHand,
                 head: [-4, 0, 0],
               }
             : {
-                iR: handPoses.HEART,
+                rightGrip: handPoses.handOnHeart,
               }),
-          aL: [4, 5, 0],
+          leftArm: [4, 5, 0],
         });
         const isCapAdrift = time > 19.6 && time < 23.6;
         floatingCap.set(
@@ -464,7 +464,7 @@ export const vannaScene = {
                 x: shipX - 0.2 + 0.2 * Math.sin(time),
                 y: waterLevel + 0.02 + 0.03 * Math.sin(time * 3),
                 z: 0.1,
-                rz: 6 * Math.sin(time * 2.2),
+                roll: 6 * Math.sin(time * 2.2),
               }
             : HIDDEN_PLACE,
         );
@@ -476,7 +476,7 @@ export const vannaScene = {
                   x: shipX + (hashNoise(i) - 0.5) * 1.8,
                   y: waterLevel + progress * 0.15,
                   z: (hashNoise(i, 2) - 0.5) * 1.1,
-                  s: (0.5 + hashNoise(i, 3)) * (progress < 0.8 ? progress + 0.3 : 0.01),
+                  scale: (0.5 + hashNoise(i, 3)) * (progress < 0.8 ? progress + 0.3 : 0.01),
                 }
               : HIDDEN_PLACE,
           );
@@ -493,7 +493,7 @@ export const vannaScene = {
                   x: 7.9 + Math.cos(angle) * age * (1.2 + hashNoise(i, 3) * 1.8),
                   y: waterLevel + height,
                   z: Math.sin(angle) * age * (1 + hashNoise(i, 4) * 1.4),
-                  s: 1.2,
+                  scale: 1.2,
                 }
               : HIDDEN_PLACE,
           );
@@ -506,7 +506,7 @@ export const vannaScene = {
                   x: 8,
                   y: waterLevel + 0.03,
                   z: 0,
-                  s: [1 + age * 1.1, 1, 0.7 + age * 0.8],
+                  scale: [1 + age * 1.1, 1, 0.7 + age * 0.8],
                 }
               : HIDDEN_PLACE,
           );
@@ -520,7 +520,7 @@ export const vannaScene = {
                   x: shipX + 0.62 - progress * 1.4,
                   y: shipY + 2.05 + progress * 1.7,
                   z: 0.2 * Math.sin(i * 3),
-                  s: 0.3 + progress * 1.6 * (progress < 0.85 ? 1 : (1 - progress) * 6),
+                  scale: 0.3 + progress * 1.6 * (progress < 0.85 ? 1 : (1 - progress) * 6),
                 }
               : HIDDEN_PLACE,
           );
@@ -533,10 +533,10 @@ export const vannaScene = {
                 {
                   tilt: -84,
                   dy: 0.12,
-                  aL: [20, 50, 0],
-                  aR: [20, 50, 0],
-                  lL: [14 + 8 * Math.sin(time * 6) * (time < 6 ? 1 : 0), 6],
-                  lR: [4, 6],
+                  leftArm: [20, 50, 0],
+                  rightArm: [20, 50, 0],
+                  leftLeg: [14 + 8 * Math.sin(time * 6) * (time < 6 ? 1 : 0), 6],
+                  rightLeg: [4, 6],
                   free: 1,
                 },
                 officialFaint,
@@ -547,7 +547,7 @@ export const vannaScene = {
         );
         patroness.at(-2.2, 2, time < 6 ? 150 : 100).pose(
           time < 3
-            ? composePose('relax', handPoses.mv(handPoses.WAVE, 0.04 * Math.sin(time * 7), 0, 0), 0, {
+            ? composePose('relax', handPoses.shiftGrip(handPoses.waveHand, 0.04 * Math.sin(time * 7), 0, 0), 0, {
                 head: [-8, 0, 0],
               })
             : time < 6
@@ -555,9 +555,9 @@ export const vannaScene = {
               : time > 19.6 && time < 23.4
                 ? {
                     ...headClutchPose,
-                    tor: [10, 0, 0],
+                    torso: [10, 0, 0],
                   }
-                : composePose('relax', handPoses.mv(handPoses.WAVE, 0.06 * Math.sin(time * 8), 0.06, 0)),
+                : composePose('relax', handPoses.shiftGrip(handPoses.waveHand, 0.06 * Math.sin(time * 8), 0.06, 0)),
         );
         foreman.at(-6.2, 1.9, 90).pose(
           time < 4.9
@@ -565,14 +565,18 @@ export const vannaScene = {
                 ...namedPoses.crossed,
               }
             : time < 6
-              ? composePose('relax', handPoses.STOP, handPoses.L(handPoses.STOP), {
-                  tor: [14, 0, 0],
-                  lL: [26, 4],
-                  lR: [-24, 4],
+              ? composePose('relax', handPoses.stopHand, handPoses.toLeftHand(handPoses.stopHand), {
+                  torso: [14, 0, 0],
+                  leftLeg: [26, 4],
+                  rightLeg: [-24, 4],
                 })
               : time > 23.2
-                ? composePose('relax', handPoses.mv(handPoses.WAVE, 0, 0.02, 0.07 * Math.sin(time * 7)), handPoses.L(handPoses.HIP))
-                : composePose('crossed', handPoses.CHIN, 0, {
+                ? composePose(
+                    'relax',
+                    handPoses.shiftGrip(handPoses.waveHand, 0, 0.02, 0.07 * Math.sin(time * 7)),
+                    handPoses.toLeftHand(handPoses.handOnHip),
+                  )
+                : composePose('crossed', handPoses.handOnChin, 0, {
                     head: [8, 0, 0],
                   }),
         );
@@ -580,7 +584,7 @@ export const vannaScene = {
           time > 7 && time < 13
             ? {
                 ...namedPoses.hands,
-                aL: [168 + 10 * Math.sin(time * 9), 20, 0],
+                leftArm: [168 + 10 * Math.sin(time * 9), 20, 0],
               }
             : time > 19.6 && time < 23.4
               ? shrugPose

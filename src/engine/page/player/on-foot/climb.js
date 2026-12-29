@@ -2,7 +2,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 /** подъём из воды и со льда: поиск спуска или стенки, плавный перенос игрока наверх */
 export function createClimbing({ context, body }) {
-  const { pl: player, tiles, tileOf, water: isWater, inB: isInBuilding, ground: groundAt } = context;
+  const { player, tiles, tileOf, water: isWater, isInsideBuilding: isInBuilding, ground: groundAt } = context;
   const findStairs = (x, y, maxDistance) => {
     let best = null;
     let bestDistanceSq = maxDistance * maxDistance;
@@ -14,7 +14,7 @@ export function createClimbing({ context, body }) {
       [0, -40],
     ]) {
       const tile = tiles.get(tileOf(x + offsetX, y + offsetY));
-      const stairs = tile && tile.sta;
+      const stairs = tile && tile.waterStairs;
       if (stairs) {
         for (let i = 0; i < stairs.length; i += 4) {
           const distanceSq = (stairs[i] - x) ** 2 + (stairs[i + 1] - y) ** 2;
@@ -49,11 +49,11 @@ export function createClimbing({ context, body }) {
   const startClimb = (target, duration, targetGround) => {
     const ground = targetGround ?? groundAt(target[0], target[1], 30) ?? 0.15;
     body.climbTween = {
-      t: 0,
-      s: duration,
-      x0: player.x,
-      y0: player.y,
-      z0: player.y3,
+      progress: 0,
+      duration,
+      startX: player.x,
+      startY: player.y,
+      startZ: player.eyeHeight,
       x: target[0],
       y: target[1],
       z: ground + 1.72,
@@ -62,26 +62,27 @@ export function createClimbing({ context, body }) {
     body.velocityX = body.velocityY = 0;
   };
   const stepClimb = (dt) => {
-    body.climbTween.t += dt / body.climbTween.s;
-    const t = Math.min(1, body.climbTween.t);
+    body.climbTween.progress += dt / body.climbTween.duration;
+    const t = Math.min(1, body.climbTween.progress);
     const eased = t * t * (3 - 2 * t);
     const riseShare = Math.min(1, t * 1.5);
-    player.x = lerp(body.climbTween.x0, body.climbTween.x, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
-    player.y = lerp(body.climbTween.y0, body.climbTween.y, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
-    player.y3 = lerp(body.climbTween.z0, body.climbTween.z, riseShare * riseShare * (3 - 2 * riseShare)) + Math.sin(t * Math.PI) * 0.14;
-    player.g = player.y3 - 1.72;
-    player.ry = player.y3;
+    player.x = lerp(body.climbTween.startX, body.climbTween.x, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
+    player.y = lerp(body.climbTween.startY, body.climbTween.y, Math.max(0, (t - 0.3) / 0.7) ** 1.4);
+    player.eyeHeight =
+      lerp(body.climbTween.startZ, body.climbTween.z, riseShare * riseShare * (3 - 2 * riseShare)) + Math.sin(t * Math.PI) * 0.14;
+    player.g = player.eyeHeight - 1.72;
+    player.cameraHeight = player.eyeHeight;
     player.roll = Math.sin(t * 9) * 0.018 * (1 - t);
-    player.dpt = -0.12 * Math.sin(eased * Math.PI);
+    player.pitchOffset = -0.12 * Math.sin(eased * Math.PI);
     if (t >= 1) {
       body.climbTween = null;
-      player.vy = 0;
+      player.verticalSpeed = 0;
       player.air = false;
       body.bounceVelocity = -1;
     }
     body.lastX = player.x;
     body.lastY = player.y;
-    player.vx = player.vy_ = 0;
+    player.velocityX = player.velocityY = 0;
   };
   return { findStairs, findClimbSpot, startClimb, stepClimb };
 }

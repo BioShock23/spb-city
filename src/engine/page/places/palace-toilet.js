@@ -30,7 +30,7 @@ const drawToiletCabin = (painter, cabinX, isDoorClosed) => {
   painter.box(cabinX, 2.05, cabinZ + 0.56, 1.1, 0.18, 0.05, cabinBlue);
   painter.box(cabinX, 2.22, cabinZ, 1.24, 0.08, 1.24, roofWhite);
   painter.box(cabinX, 2.3, cabinZ, 0.95, 0.1, 0.95, roofWhite);
-  painter.cyl(
+  painter.cylinder(
     cabinX + 0.42,
     2.3,
     cabinZ - 0.42,
@@ -51,7 +51,7 @@ const drawToiletCabin = (painter, cabinX, isDoorClosed) => {
 export const palaceToiletScenes = prepareScenes([
   {
     id: 'tualet',
-    t: 'Туалет на Дворцовой',
+    title: 'Туалет на Дворцовой',
     words: 'туалет кабинка биотуалет уборная очередь дворцовая площадь wc',
     x: -154,
     y: 17,
@@ -61,7 +61,7 @@ export const palaceToiletScenes = prepareScenes([
     r: 14,
     size: 9,
     clear: 6,
-    cam: [-2.4, 6.2, -1.6, 0, -2],
+    cameraView: [-2.4, 6.2, -1.6, 0, -2],
     note: 'Их две на всю площадь, и одна не работает. Кто вышел, сразу встаёт в конец очереди',
     build(scene) {
       scene.mesh({}, (painter) => {
@@ -95,8 +95,8 @@ export const palaceToiletScenes = prepareScenes([
         0.4,
         'ТУАЛЕТ 60 ₽',
         {
-          bg: '#ffffff',
-          fg: '#17408c',
+          background: '#ffffff',
+          textColor: '#17408c',
           edge: '#17408c',
         },
       );
@@ -112,8 +112,8 @@ export const palaceToiletScenes = prepareScenes([
         `\u041D\u0415
 \u0420\u0410\u0411\u041E\u0422\u0410\u0415\u0422`,
         {
-          bg: '#fff3c4',
-          fg: '#a3231a',
+          background: '#fff3c4',
+          textColor: '#a3231a',
         },
       );
       const isCold = isWinterScene(scene);
@@ -128,29 +128,29 @@ export const palaceToiletScenes = prepareScenes([
           : look;
       const queue = [
         {
-          f: 1,
-          h: 1.68,
+          isFemale: 1,
+          height: 1.68,
           top: '#c4483a',
           pants: '#2b3346',
           long: 1,
           hair: '#5a3a22',
         },
         {
-          h: 1.82,
+          height: 1.82,
           top: '#3d6b4f',
           pants: '#4a4238',
           beard: 1,
         },
         {
-          f: 1,
-          h: 1.63,
+          isFemale: 1,
+          height: 1.63,
           top: '#e0b33c',
           pants: '#26282e',
           hair: '#1d1a18',
           bag: 1,
         },
         {
-          h: 1.76,
+          height: 1.76,
           top: '#6d7fa8',
           pants: '#2c2f36',
           hat: 'cap',
@@ -166,7 +166,7 @@ export const palaceToiletScenes = prepareScenes([
         person.pose({
           ...namedPoses.relax,
           head: [queuePlace == 1 ? 26 : 4, queuePlace ? 0 : -14 + 14 * Math.sin(time * 0.9), 0],
-          lL: [4 + 4 * Math.sin(time * 3 + queuePlace), 4],
+          leftLeg: [4 + 4 * Math.sin(time * 3 + queuePlace), 4],
           dy: -0.008 * Math.abs(Math.sin(time * 3 + queuePlace)),
         });
       };
@@ -196,7 +196,7 @@ export const palaceToiletScenes = prepareScenes([
               if (turnTime > 3 && turnTime < 6.4) {
                 againSpeech.show(
                   person.x,
-                  person.h ? person.h + 0.45 : 2.2,
+                  person.heightScale ? person.heightScale + 0.45 : 2.2,
                   person.z,
                   smoothStepPose(turnTime, 3, 3.3) * (1 - smoothStepPose(turnTime, 6, 6.4)),
                 );

@@ -79,11 +79,11 @@ export function setupMapGestures() {
     if (mapDrag && mapDrag[2] < 6 && hooks.allows('jump')) {
       const pixelRatio = devicePixelRatio;
       const pressedPin = mapPins.find(
-        (pin) => vectorLength(pin.X / pixelRatio - pointerEvent.clientX, pin.Y / pixelRatio - pointerEvent.clientY) < 15,
+        (pin) => vectorLength(pin.screenX / pixelRatio - pointerEvent.clientX, pin.screenY / pixelRatio - pointerEvent.clientY) < 15,
       );
-      if (pressedPin && ((pressedPin.L.length > 1 && cityMapState.mapZoom < 13.9) || pressedPin.L.length == 1)) {
+      if (pressedPin && ((pressedPin.places.length > 1 && cityMapState.mapZoom < 13.9) || pressedPin.places.length == 1)) {
         mapDrag = null;
-        return pressedPin.L.length > 1 ? zoomMapAt(pointerEvent.clientX, pointerEvent.clientY, 3) : goToPlace(pressedPin.L[0]);
+        return pressedPin.places.length > 1 ? zoomMapAt(pointerEvent.clientX, pointerEvent.clientY, 3) : goToPlace(pressedPin.places[0]);
       }
       const pixelScale = (cityMapState.mapZoom * innerWidth) / 1400;
       const mapX = (pointerEvent.clientX - innerWidth / 2) / pixelScale + cityMapState.mapCenterX;

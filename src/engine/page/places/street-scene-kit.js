@@ -11,7 +11,7 @@ export const DEG_TO_RAD = Math.PI / 180;
 export const glossColor = (hexColor, gloss = 0) => [...toLinearRgb(hexColor), gloss];
 
 export const HIDDEN_PLACEMENT = {
-  s: 0.0001,
+  scale: 0.0001,
   y: -60,
 };
 
@@ -23,9 +23,9 @@ export const placementMatrix = (placement = {}) =>
   new Matrix4().compose(
     new Vector3(placement.x || 0, placement.y || 0, placement.z || 0),
     new Quaternion().setFromEuler(
-      new Euler((placement.rx || 0) * DEG_TO_RAD, -(placement.a || 0) * DEG_TO_RAD, (placement.rz || 0) * DEG_TO_RAD, 'YXZ'),
+      new Euler((placement.pitch || 0) * DEG_TO_RAD, -(placement.a || 0) * DEG_TO_RAD, (placement.roll || 0) * DEG_TO_RAD, 'YXZ'),
     ),
-    new Vector3(...(Array.isArray(placement.s) ? placement.s : [placement.s || 1, placement.s || 1, placement.s || 1])),
+    new Vector3(...(Array.isArray(placement.scale) ? placement.scale : [placement.scale || 1, placement.scale || 1, placement.scale || 1])),
   );
 
 export const addBoneMesh = (stage, build, placement = {}) => {
@@ -62,11 +62,11 @@ export const walkRoute = (actor, time, route, restPose = 'relax', gait = {}) => 
       actor.at(lerp(fromX, toX, t), lerp(fromZ, toZ, t), headingDegrees(toX - fromX, toZ - fromZ) + (gait.back ? 180 : 0));
       {
         const walkPose = makeWalkPose(
-          (walkedDistance + legLength * t) / walkCycleLength / (gait.st || 1),
-          gait.amp || 1,
+          (walkedDistance + legLength * t) / walkCycleLength / (gait.stepLength || 1),
+          gait.strideAmount || 1,
           gait.carry && (typeof gait.carry == 'string' ? namedPoses[gait.carry] : gait.carry),
         );
-        actor.pose(gait.hp ? gait.hp(walkPose) : walkPose);
+        actor.pose(gait.adjustPose ? gait.adjustPose(walkPose) : walkPose);
       }
       return true;
     }
@@ -88,24 +88,24 @@ export const walkRoute = (actor, time, route, restPose = 'relax', gait = {}) => 
 
 /** текстура таблички с центрированными строками текста */
 export const signTexture = (stage, texWidth, texHeight, background, lines, style = {}) =>
-  stage.tex(texWidth, texHeight, (ctx, canvasWidth, canvasHeight) => {
+  stage.paintTexture(texWidth, texHeight, (ctx, canvasWidth, canvasHeight) => {
     if (background) {
       ctx.fillStyle = background;
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
     }
-    if (style.br) {
-      ctx.strokeStyle = style.br;
-      ctx.lineWidth = style.bw || 10;
+    if (style.borderColor) {
+      ctx.strokeStyle = style.borderColor;
+      ctx.lineWidth = style.borderWidth || 10;
       ctx.strokeRect(5, 5, canvasWidth - 10, canvasHeight - 10);
     }
-    style.pre?.(ctx, canvasWidth, canvasHeight);
+    style.prepare?.(ctx, canvasWidth, canvasHeight);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const textHeight = lines.reduce((sum, line) => sum + line[1] * 1.12, 0);
     let lineTop = (canvasHeight - textHeight) / 2;
     for (const [text, fontSize, textColor] of lines) {
       ctx.fillStyle = textColor || '#fff';
-      ctx.font = `${style.w || 800} ${fontSize}px ${style.f || 'Arial,sans-serif'}`;
+      ctx.font = `${style.w || 800} ${fontSize}px ${style.font || 'Arial,sans-serif'}`;
       const textWidth = ctx.measureText(text).width;
       const squeeze = Math.min(1, (canvasWidth - 26) / textWidth);
       ctx.save();
@@ -127,22 +127,23 @@ export const addPolygon = (painter, corners, color) => {
   ];
   const normalLength = vectorLength(...normal);
   const indices = corners.map((corner) =>
-    painter.v(
+    painter.addVertex(
       corner,
       normal.map((component) => component / normalLength),
       color,
     ),
   );
   for (let i = 2; i < corners.length; i++) {
-    painter.i.push(indices[0], indices[i - 1], indices[i]);
+    painter.indices.push(indices[0], indices[i - 1], indices[i]);
   }
 };
 
-const isPlayerNear = (scene, radius = 70) => vectorLength(scene.pl.x - scene.d.x, scene.pl.y - scene.d.y) < radius;
+const isPlayerNear = (scene, radius = 70) =>
+  vectorLength(scene.player.x - scene.description.x, scene.player.y - scene.description.y) < radius;
 
 export const playSceneSound = (scene, play, radius) => {
   try {
-    const sound = globalThis.__spb?.SN;
+    const sound = globalThis.__spb?.citySound;
     if (sound?.on && isPlayerNear(scene, radius)) {
       play(sound);
     }
@@ -150,9 +151,9 @@ export const playSceneSound = (scene, play, radius) => {
 };
 
 export const addGradientPolygon = (painter, corners, cornerColors) => {
-  const indices = corners.map((corner, i) => painter.v(corner, [0, 0, 1], cornerColors[i]));
+  const indices = corners.map((corner, i) => painter.addVertex(corner, [0, 0, 1], cornerColors[i]));
   for (let i = 2; i < corners.length; i++) {
-    painter.i.push(indices[0], indices[i - 1], indices[i]);
+    painter.indices.push(indices[0], indices[i - 1], indices[i]);
   }
 };
 
@@ -187,7 +188,7 @@ export const addIceHole = (stage, x, z, radius) =>
       const outerRadius = (step) => radius * (1.22 + 0.16 * Math.sin((step % 16) * 2.3));
       const iceWhite = glossColor('#dcebf5', 0.1);
       const iceBlue = glossColor('#8fc4de', 0.1);
-      painter.cyl(
+      painter.cylinder(
         0,
         0.05,
         0,
@@ -262,18 +263,18 @@ export const verticalRing = (z, centerY, radiusX, radiusY, segments = 12, bottom
 export const handsToHeadPose = poseWithHands(
   {
     head: [-10, 0, 0],
-    tor: [-6, 0, 0],
+    torso: [-6, 0, 0],
   },
-  handPoses.HEAD,
-  mirrorHandPose(handPoses.HEAD),
+  handPoses.handOnHead,
+  mirrorHandPose(handPoses.handOnHead),
 );
 
 export const shrugPose = poseWithHands(
   {
     head: [0, 0, 10],
   },
-  handPoses.SHRUG,
-  mirrorHandPose(handPoses.SHRUG),
+  handPoses.shrugHand,
+  mirrorHandPose(handPoses.shrugHand),
 );
 
 /** птица из лофтов с костями тела, головы и крыльев */
@@ -297,7 +298,7 @@ export function buildBird(stage, look = {}) {
     },
     (painter) => {
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 0.07,
           0,
           0.02,
@@ -362,7 +363,7 @@ export function buildBird(stage, look = {}) {
         headColor,
         1,
       );
-      const beakLength = look.bl || 0.13;
+      const beakLength = look.beakLength || 0.13;
       painter.loft(
         [
           [
@@ -430,16 +431,16 @@ export function buildBird(stage, look = {}) {
   }
   return {
     b: bodyBone,
-    h: headBone,
-    n: neckLength,
-    set(placement, { bow = 0, nod = 0, fl: flap = 0, turn: headTurn = 0, fold: foldDegrees = uprightDegrees + 38 } = {}) {
+    headBone,
+    neckLength,
+    set(placement, { bow = 0, nod = 0, flap = 0, turn: headTurn = 0, fold: foldDegrees = uprightDegrees + 38 } = {}) {
       const bodyMatrix = placementMatrix({
         ...placement,
       })
         .multiply(
           placementMatrix({
             y: 0.24,
-            rx: bow,
+            pitch: bow,
           }),
         )
         .multiply(
@@ -449,12 +450,12 @@ export function buildBird(stage, look = {}) {
         );
       bodyBone.set(bodyMatrix);
       headBone.set(
-        (headBone.M = bodyMatrix.clone().multiply(
+        (headBone.poseMatrix = bodyMatrix.clone().multiply(
           placementMatrix({
             x: neckBase[0],
             y: neckBase[1],
             z: neckBase[2],
-            rx: nod,
+            pitch: nod,
             a: headTurn,
           }),
         )),
@@ -473,8 +474,8 @@ export function buildBird(stage, look = {}) {
             )
             .multiply(
               placementMatrix({
-                rz: side * flap * 92,
-                rx: lerp(foldDegrees, 8, flap),
+                roll: side * flap * 92,
+                pitch: lerp(foldDegrees, 8, flap),
               }),
             ),
         );

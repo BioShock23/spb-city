@@ -35,7 +35,7 @@ export function addCableStayedBridges(mesh) {
           19,
           beaconRed,
           {
-            n: 8,
+            segments: 8,
           },
         );
         for (let i = 0; i < 17; i++) {
@@ -71,7 +71,7 @@ export function addCableStayedBridges(mesh) {
         19,
         beaconRed,
         {
-          n: 8,
+          segments: 8,
         },
       );
       for (let i = 0; i < 10; i++) {
@@ -107,7 +107,7 @@ export function addCableStayedBridges(mesh) {
           19,
           beaconRed,
           {
-            n: 8,
+            segments: 8,
           },
         );
         for (let i = 0; i < 14; i++) {

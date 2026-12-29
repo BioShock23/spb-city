@@ -84,16 +84,16 @@ const bridgeApproachRoads = [
 
 /** подъезды, высоты и настилы дорог моста */
 export function addBridgeRoads(city) {
-  const roads = city.R;
-  const isVertexAt = (road, index, x, y) => vectorLength(road.p[index] - x, road.p[index + 1] - y) < 1.2;
+  const roads = city.roads;
+  const isVertexAt = (road, index, x, y) => vectorLength(road.points[index] - x, road.points[index + 1] - y) < 1.2;
   const unused = [];
   let nextIndex = roads.length;
   const snapToRoadVertex = (x, y) => {
     for (const road of roads) {
-      if (road.c < 5 && Math.abs(road.p[0] - x) < 700 && Math.abs(road.p[1] - y) < 700) {
-        for (let i = 0; i < road.p.length; i += 2) {
+      if (road.roadClass < 5 && Math.abs(road.points[0] - x) < 700 && Math.abs(road.points[1] - y) < 700) {
+        for (let i = 0; i < road.points.length; i += 2) {
           if (isVertexAt(road, i, x, y)) {
-            return [road.p[i], road.p[i + 1]];
+            return [road.points[i], road.points[i + 1]];
           }
         }
       }
@@ -108,25 +108,27 @@ export function addBridgeRoads(city) {
     if (
       !roads.some(
         (road) =>
-          road.ow && isVertexAt(road, 0, points[0], points[1]) && isVertexAt(road, road.p.length - 2, points[last], points[last + 1]),
+          road.isOneWay &&
+          isVertexAt(road, 0, points[0], points[1]) &&
+          isVertexAt(road, road.points.length - 2, points[last], points[last + 1]),
       )
     ) {
       roads.push({
-        c: roadClass,
-        br: false,
-        ow: true,
-        wat: false,
+        roadClass,
+        isBridge: false,
+        isOneWay: true,
+        isOverWater: false,
         w: lanes > 1 ? 7.5 : 5.5,
-        L: lanes,
-        nm: city.names.indexOf(streetName) + 1,
-        p: points,
+        laneCount: lanes,
+        nameIndex: city.names.indexOf(streetName) + 1,
+        points,
         z: null,
-        i: nextIndex++,
+        index: nextIndex++,
       });
     }
   }
   const densifyAndLift = (road, stepAt, heightAt) => {
-    const points = road.p;
+    const points = road.points;
     const densePoints = [];
     const heights = [];
     for (let i = 0; i < points.length; i += 2) {
@@ -147,25 +149,25 @@ export function addBridgeRoads(city) {
         heights.push(heightAt(toBridgeLocal(x2, y2)[0]));
       }
     }
-    road.p = new Float32Array(densePoints);
+    road.points = new Float32Array(densePoints);
     road.z = new Float32Array(heights);
   };
   const rampHeight = (u) => Math.min(bridgeDeckHeight(u), 9 * (1 - Math.exp(-Math.max(0, u - bridgeFarEndU) * 0.00764)));
   for (const road of roads) {
-    const points = road.p;
+    const points = road.points;
     const last = points.length - 2;
     if (points[0] < 4100 || points[0] > 5000 || points[1] < -1700 || points[1] > -1200) {
       continue;
     }
     const [startU, startV] = toBridgeLocal(points[0], points[1]);
     const [endU, endV] = toBridgeLocal(points[last], points[last + 1]);
-    if (road.c == 6 && road.br && startU > 10 && startU < 60 && startV > -15 && startV < 32) {
+    if (road.roadClass == 6 && road.isBridge && startU > 10 && startU < 60 && startV > -15 && startV < 32) {
       road.own = 1;
       continue;
     }
     if (!(Math.abs(endU - startU) < 20 || Math.abs(endV - startV) > 6)) {
-      if (road.br && road.wat && Math.max(startU, endU) < 8 && startV > -14 && startV < 30) {
-        if (road.c < 3) {
+      if (road.isBridge && road.isOverWater && Math.max(startU, endU) < 8 && startV > -14 && startV < 30) {
+        if (road.roadClass < 3) {
           road.in = startV > 8 ? 2 : 1;
           densifyAndLift(road, (u) => (u > -110 ? 2.6 : 15), rampHeight);
         } else {
@@ -175,8 +177,8 @@ export function addBridgeRoads(city) {
           }
         }
       } else if (
-        !road.br &&
-        road.c == 1 &&
+        !road.isBridge &&
+        road.roadClass == 1 &&
         Math.min(startU, endU) > -3 &&
         Math.max(startU, endU) < 185 &&
         Math.min(startU, endU) < 3 &&
@@ -190,16 +192,16 @@ export function addBridgeRoads(city) {
   }
   const addDeck = (width, stations) =>
     roads.push({
-      c: 6,
-      br: true,
-      ow: false,
-      wat: false,
+      roadClass: 6,
+      isBridge: true,
+      isOneWay: false,
+      isOverWater: false,
       w: width,
-      L: 0,
-      nm: 0,
-      p: new Float32Array(stations.flatMap((station) => fromBridgeLocal(station[0], station[1]))),
+      laneCount: 0,
+      nameIndex: 0,
+      points: new Float32Array(stations.flatMap((station) => fromBridgeLocal(station[0], station[1]))),
       z: new Float32Array(stations.map((station) => station[2])),
-      i: nextIndex++,
+      index: nextIndex++,
       own: 1,
     });
   const profileLine = (fromU, toU, sideAt) => {

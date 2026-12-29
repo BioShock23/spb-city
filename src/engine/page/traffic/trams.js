@@ -48,24 +48,24 @@ export function createTrams(city) {
     return null;
   };
   const appendTrack = (tram, track) => {
-    for (let i = tram.P.length ? 2 : 0; i < track.length; i += 2) {
-      const pointCount = tram.P.length;
+    for (let i = tram.path.length ? 2 : 0; i < track.length; i += 2) {
+      const pointCount = tram.path.length;
       if (pointCount) {
-        const lastPoint = tram.P[pointCount - 1];
+        const lastPoint = tram.path[pointCount - 1];
         const stepLength = vectorLength(track[i] - lastPoint[0], track[i + 1] - lastPoint[1]);
         if (stepLength < 0.05) {
           continue;
         }
-        tram.P.push([track[i], track[i + 1], lastPoint[2] + stepLength]);
+        tram.path.push([track[i], track[i + 1], lastPoint[2] + stepLength]);
       } else {
-        tram.P.push([track[i], track[i + 1], 0]);
+        tram.path.push([track[i], track[i + 1], 0]);
       }
     }
     tram.last = track;
     tram.used.add(track);
   };
   const pointAt = (tram, distance) => {
-    const path = tram.P;
+    const path = tram.path;
     let low = 0;
     let high = path.length - 1;
     for (; high - low > 1;) {
@@ -83,7 +83,7 @@ export function createTrams(city) {
   };
   const cellKey = (x, y) => Math.floor(x / 20) * 4099 + Math.floor(y / 20);
   const stopsByCell = new Map();
-  for (const stop of city.N) {
+  for (const stop of city.streetNodes) {
     if (stop[0] == 2) {
       const key = cellKey(stop[1], stop[2]);
       if (stopsByCell.has(key)) {
@@ -94,9 +94,9 @@ export function createTrams(city) {
     }
   }
   const findNextStop = (tram) => {
-    const pathLength = tram.P[tram.P.length - 1][2];
-    const searchEnd = Math.min(pathLength - 20, tram.s + 620);
-    for (let distance = tram.s + 140; distance < searchEnd; distance += 5) {
+    const pathLength = tram.path[tram.path.length - 1][2];
+    const searchEnd = Math.min(pathLength - 20, tram.pathDistance + 620);
+    for (let distance = tram.pathDistance + 140; distance < searchEnd; distance += 5) {
       const point = pointAt(tram, distance);
       const aheadPoint = pointAt(tram, distance + 2);
       const stepLength = vectorLength(aheadPoint[0] - point[0], aheadPoint[1] - point[1]) || 1;
@@ -111,7 +111,7 @@ export function createTrams(city) {
             const across = dx * directionY - dy * directionX;
             if (Math.abs(along) < 2.6 && across > -2 && across < 13) {
               tram.no = 0;
-              tram.sd = across;
+              tram.stopSideDistance = across;
               return distance + 3;
             }
           }
@@ -119,9 +119,9 @@ export function createTrams(city) {
       }
     }
     tram.no = 1;
-    return Math.max(searchEnd - 140, tram.s + 60);
+    return Math.max(searchEnd - 140, tram.pathDistance + 60);
   };
-  const pathLengthOf = (tram) => tram.P[tram.P.length - 1][2];
+  const pathLengthOf = (tram) => tram.path[tram.path.length - 1][2];
   trams.at = pointAt;
   trams.spawn = (playerX, playerY, keepAway) => {
     for (let attempt = 0; attempt < 6; attempt++) {
@@ -132,12 +132,12 @@ export function createTrams(city) {
         continue;
       }
       const tram = {
-        P: [],
+        path: [],
         used: new Set(),
-        v: 6,
+        speed: 6,
         wait: 0,
-        st: 300 + Math.random() * 300,
-        c: Math.random(),
+        stopDistance: 300 + Math.random() * 300,
+        colorSeed: Math.random(),
         z: null,
       };
       appendTrack(tram, track);
@@ -152,18 +152,18 @@ export function createTrams(city) {
         continue;
       }
       let startDistance = 0;
-      for (const point of tram.P) {
+      for (const point of tram.path) {
         if (vectorLength(point[0] - track[pointOffset], point[1] - track[pointOffset + 1]) < 0.3) {
           startDistance = point[2];
         }
       }
-      tram.s = clamp(startDistance, 30, pathLengthOf(tram) - 40);
+      tram.pathDistance = clamp(startDistance, 30, pathLengthOf(tram) - 40);
       if (!(
         trams.some((otherTram) => {
-          const position = pointAt(tram, tram.s);
+          const position = pointAt(tram, tram.pathDistance);
           return vectorLength(otherTram.x - position[0], otherTram.y - position[1]) < 60;
         }) ||
-        (trams.free && [12, 0, -12, -24].some((offset) => !trams.free(...pointAt(tram, Math.max(0, tram.s + offset)))))
+        (trams.free && [12, 0, -12, -24].some((offset) => !trams.free(...pointAt(tram, Math.max(0, tram.pathDistance + offset)))))
       )) {
         trams.push(tram);
         return;
@@ -187,14 +187,14 @@ export function createTrams(city) {
     }
     const [track, pointOffset] = best;
     const tram = {
-      P: [],
+      path: [],
       used: new Set(),
-      v: 0,
+      speed: 0,
       wait: 3,
-      st: 420,
-      c: Math.random(),
+      stopDistance: 420,
+      colorSeed: Math.random(),
       z: null,
-      str: 1,
+      prefersStraight: 1,
     };
     appendTrack(tram, track);
     for (let i = 0; i < 60 && pathLengthOf(tram) < 900; i++) {
@@ -204,13 +204,13 @@ export function createTrams(city) {
       }
       appendTrack(tram, next);
     }
-    tram.s = 30;
-    for (const point of tram.P) {
+    tram.pathDistance = 30;
+    for (const point of tram.path) {
       if (vectorLength(point[0] - track[pointOffset], point[1] - track[pointOffset + 1]) < 0.3) {
-        tram.s = Math.max(30, point[2]);
+        tram.pathDistance = Math.max(30, point[2]);
       }
     }
-    tram.st = findNextStop(tram);
+    tram.stopDistance = findNextStop(tram);
     for (let tramIndex = trams.length - 1; tramIndex >= 0; tramIndex--) {
       const otherTram = trams[tramIndex];
       if (otherTram.x === undefined || vectorLength(otherTram.x - x, otherTram.y - y) < 70) {
@@ -237,26 +237,26 @@ export function createTrams(city) {
       if (tram.wait > 0) {
         tram.wait -= dt;
         targetSpeed = 0;
-        if (tram.wait <= 0 && tram.d < 160) {
+        if (tram.wait <= 0 && tram.distance < 160) {
           ringBell(tram);
         }
-      } else if (tram.s > tram.st && tram.no) {
-        tram.st = findNextStop(tram);
-      } else if (tram.s > tram.st) {
-        tram.st = findNextStop(tram);
+      } else if (tram.pathDistance > tram.stopDistance && tram.no) {
+        tram.stopDistance = findNextStop(tram);
+      } else if (tram.pathDistance > tram.stopDistance) {
+        tram.stopDistance = findNextStop(tram);
         tram.wait = tram.in ? 6 : 9;
         if (tram.in) {
           ringBell(tram, 1);
         }
       }
-      if (!tram.no && tram.st - tram.s < 26) {
-        targetSpeed = Math.min(targetSpeed, 1.5 + (tram.st - tram.s) * 0.32);
+      if (!tram.no && tram.stopDistance - tram.pathDistance < 26) {
+        targetSpeed = Math.min(targetSpeed, 1.5 + (tram.stopDistance - tram.pathDistance) * 0.32);
       }
       if (isPlayerInTheWay && tram.x !== undefined) {
         const dx = player.x - tram.x;
         const dy = player.y - tram.y;
-        const ahead = dx * tram.hx + dy * tram.hy;
-        if (ahead > 0 && ahead < 16 && Math.abs(dx * tram.hy - dy * tram.hx) < 1.9) {
+        const ahead = dx * tram.headingX + dy * tram.headingY;
+        if (ahead > 0 && ahead < 16 && Math.abs(dx * tram.headingY - dy * tram.headingX) < 1.9) {
           targetSpeed = 0;
           if (!(tram.bell > 0)) {
             ringBell(tram);
@@ -271,88 +271,92 @@ export function createTrams(city) {
         }
         const dx = otherTram.x - tram.x;
         const dy = otherTram.y - tram.y;
-        const ahead = dx * tram.hx + dy * tram.hy;
-        if (ahead > 0 && ahead < 44 && Math.abs(dx * tram.hy - dy * tram.hx) < 1.6) {
+        const ahead = dx * tram.headingX + dy * tram.headingY;
+        if (ahead > 0 && ahead < 44 && Math.abs(dx * tram.headingY - dy * tram.headingX) < 1.6) {
           targetSpeed = 0;
         }
       }
-      if (trams.blk && tram.x !== undefined) {
-        if ((tram.bt = (tram.bt || 0) - dt) < 0) {
-          tram.bt = 0.15;
-          tram.bg = trams.blk(tram);
+      if (trams.findBlockDistance && tram.x !== undefined) {
+        if ((tram.blockCheckTimer = (tram.blockCheckTimer || 0) - dt) < 0) {
+          tram.blockCheckTimer = 0.15;
+          tram.blockDistance = trams.findBlockDistance(tram);
         } else {
-          tram.bg -= tram.v * dt;
+          tram.blockDistance -= tram.speed * dt;
         }
-        if (tram.bg < 60) {
-          targetSpeed = Math.min(targetSpeed, Math.sqrt(3.4 * Math.max(0, tram.bg - 3.5)));
+        if (tram.blockDistance < 60) {
+          targetSpeed = Math.min(targetSpeed, Math.sqrt(3.4 * Math.max(0, tram.blockDistance - 3.5)));
         }
       }
-      tram.rd = 0;
-      if (trams.sg && tram.x !== undefined) {
-        if ((tram.sk = (tram.sk || 0) - dt) < 0) {
-          tram.sk = 0.25;
+      tram.isWaitingLight = 0;
+      if (trams.signals && tram.x !== undefined) {
+        if ((tram.signalCheckTimer = (tram.signalCheckTimer || 0) - dt) < 0) {
+          tram.signalCheckTimer = 0.25;
           let bestSignalDistance = 52;
-          tram.sp = null;
-          for (const signal of trams.sg) {
+          tram.nextSignal = null;
+          for (const signal of trams.signals) {
             const dx = signal[0] - tram.x;
             const dy = signal[1] - tram.y;
-            if (dx > 52 || dx < -52 || dy > 52 || dy < -52 || signal[3] * tram.hx + signal[4] * tram.hy < 0.86) {
+            if (dx > 52 || dx < -52 || dy > 52 || dy < -52 || signal[3] * tram.headingX + signal[4] * tram.headingY < 0.86) {
               continue;
             }
             const distanceToLine = dx * signal[3] + dy * signal[4];
             if (distanceToLine > -0.8 && distanceToLine < bestSignalDistance && Math.abs(dx * signal[4] - dy * signal[3]) < signal[5] + 5) {
               bestSignalDistance = distanceToLine;
-              tram.sp = signal;
+              tram.nextSignal = signal;
             }
           }
         }
-        const signal = tram.sp;
+        const signal = tram.nextSignal;
         if (signal) {
           const distanceToLine = (signal[0] - tram.x) * signal[3] + (signal[1] - tram.y) * signal[4] - 1.2;
-          const lightState = trams.gr(signal[6]);
-          if (distanceToLine > -1.5 && lightState != 2 && tram.v * tram.v < 2 * (lightState ? 3 : 4.6) * Math.max(0.12, distanceToLine)) {
+          const lightState = trams.lightStateOf(signal[6]);
+          if (
+            distanceToLine > -1.5 &&
+            lightState != 2 &&
+            tram.speed * tram.speed < 2 * (lightState ? 3 : 4.6) * Math.max(0.12, distanceToLine)
+          ) {
             targetSpeed = Math.min(targetSpeed, distanceToLine < 0.5 ? 0 : Math.sqrt(4 * distanceToLine));
             if (distanceToLine < 20) {
-              tram.rd = 1;
+              tram.isWaitingLight = 1;
             }
           }
         }
       }
-      tram.v += clamp(targetSpeed - tram.v, (tram.rd || tram.bg < 9 ? -4.6 : -3.5) * dt, 1.1 * dt);
-      tram.v = Math.max(0, tram.v);
-      tram.s += tram.v * dt;
-      if (tram.s > pathLengthOf(tram) - 60) {
-        const next = pickNextTrack(tram.last, tram.used, tram.str);
+      tram.speed += clamp(targetSpeed - tram.speed, (tram.isWaitingLight || tram.blockDistance < 9 ? -4.6 : -3.5) * dt, 1.1 * dt);
+      tram.speed = Math.max(0, tram.speed);
+      tram.pathDistance += tram.speed * dt;
+      if (tram.pathDistance > pathLengthOf(tram) - 60) {
+        const next = pickNextTrack(tram.last, tram.used, tram.prefersStraight);
         if (next) {
           appendTrack(tram, next);
-        } else if (tram.s > pathLengthOf(tram) - 2) {
+        } else if (tram.pathDistance > pathLengthOf(tram) - 2) {
           trams.splice(tramIndex, 1);
           continue;
         }
       }
-      tram.sec ||= [
+      tram.sections ||= [
         [0, 0, 0],
         [0, 0, 0],
       ];
       for (let sectionIndex = 0; sectionIndex < 2; sectionIndex++) {
         const sectionOffset = sectionIndex * 14.1;
-        const frontPoint = pointAt(tram, Math.max(0, tram.s - sectionOffset - 2.4));
-        const rearPoint = pointAt(tram, Math.max(0, tram.s - sectionOffset - 10.6));
-        const section = tram.sec[sectionIndex];
+        const frontPoint = pointAt(tram, Math.max(0, tram.pathDistance - sectionOffset - 2.4));
+        const rearPoint = pointAt(tram, Math.max(0, tram.pathDistance - sectionOffset - 10.6));
+        const section = tram.sections[sectionIndex];
         section[0] = (frontPoint[0] + rearPoint[0]) / 2;
         section[1] = (frontPoint[1] + rearPoint[1]) / 2;
         section[2] = Math.atan2(frontPoint[0] - rearPoint[0], frontPoint[1] - rearPoint[1]);
       }
-      const frontSection = tram.sec[0];
+      const frontSection = tram.sections[0];
       tram.yaw = frontSection[2];
-      tram.hx = Math.sin(frontSection[2]);
-      tram.hy = Math.cos(frontSection[2]);
-      tram.x = frontSection[0] + tram.hx * 4;
-      tram.y = frontSection[1] + tram.hy * 4;
-      tram.d = vectorLength(tram.x - player.x, tram.y - player.y);
+      tram.headingX = Math.sin(frontSection[2]);
+      tram.headingY = Math.cos(frontSection[2]);
+      tram.x = frontSection[0] + tram.headingX * 4;
+      tram.y = frontSection[1] + tram.headingY * 4;
+      tram.distance = vectorLength(tram.x - player.x, tram.y - player.y);
       const groundZ = groundHeight(frontSection[0], frontSection[1], (tram.z ?? 10) + 1.5);
       tram.z = tram.z == null ? (groundZ ?? 0) : lerp(tram.z, groundZ ?? tram.z, Math.min(1, dt * 3));
-      if (tram.d > 760) {
+      if (tram.distance > 760) {
         trams.splice(tramIndex, 1);
       }
     }

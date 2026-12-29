@@ -19,12 +19,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const pianinoScene = {
   id: 'pianino',
-  t: 'Пианино на пятый этаж без лифта',
+  title: 'Пианино на пятый этаж без лифта',
   words: ['пианино', 'грузчики', 'пятый этаж', 'лифт', 'блок', 'противовес', 'рояль'],
   x: 86.8,
   y: -2457.7,
   yaw: -94.1,
-  cam: [0.4, 11.4, 0.3, -1, 14],
+  cameraView: [0.4, 11.4, 0.3, -1, 14],
   size: 24,
   clear: 7,
   note: 'Лифта нет, зато есть физика. Кто тяжелее, тот и внизу, а пианино ещё и расстроено.',
@@ -66,7 +66,7 @@ export const pianinoScene = {
           painter.box(side * 0.98, 5.7, 0.35, 0.05, 1.65, 0.6, frameWhite);
         }
         for (const potX of [-0.55, 0.6]) {
-          painter.cyl(
+          painter.cylinder(
             potX,
             5.6,
             0.28,
@@ -94,8 +94,8 @@ export const pianinoScene = {
 \u041D\u0415 \u0420\u0410\u0411\u041E\u0422\u0410\u0415\u0422
 \u0421 1911 \u0413\u041E\u0414\u0410`,
       {
-        bg: '#f4f0e4',
-        fg: '#8a1f1f',
+        background: '#f4f0e4',
+        textColor: '#8a1f1f',
         edge: '#8a1f1f',
       },
     );
@@ -156,8 +156,8 @@ export const pianinoScene = {
         bald: i == 2,
         beard: i != 1,
         glove: '#d8c9a0',
-        gR: 1,
-        gL: 1,
+        rightHandPose: 1,
+        leftHandPose: 1,
         solid: false,
       }),
     );
@@ -282,7 +282,7 @@ export const pianinoScene = {
           x: pianoPulleyX + Math.sin(pianoSway * DEGREE) * -(beamY - pianoY - 2),
           y: pianoY,
           z: pulleyZ,
-          rz: pianoSway,
+          roll: pianoSway,
         });
         const unusedPoint = [pianoPulleyX + Math.sin(pianoSway * DEGREE) * -(beamY - pianoY - 2) * 0 + pianoPulleyX * 0 - 0, 0];
         ropes[0](
@@ -308,44 +308,44 @@ export const pianinoScene = {
             let grip;
             if (!i) {
               grip = twoHandShaftGrip([0, 2, 0.1], [0, 1.87, 0.1], {
-                eR: [-1, -0.2, 0.3],
-                eL: [1, -0.2, 0.3],
+                rightElbow: [-1, -0.2, 0.3],
+                leftElbow: [1, -0.2, 0.3],
               });
             } else {
               const upperMover = movers[i - 1];
               const legPoints = [7, 9]
                 .map((boneIndex) => {
-                  const matrix = upperMover.m[boneIndex].elements;
+                  const matrix = upperMover.boneMatrices[boneIndex].elements;
                   const offsetX = boneIndex == 7 ? 0.095 : -0.095;
                   const point = [0, 1, 2].map((k) => matrix[k] * offsetX + matrix[k + 4] * 0.6 + matrix[k + 12]);
-                  return handPoses.loc(mover, point);
+                  return handPoses.toManLocal(mover, point);
                 })
                 .sort((first, second) => first[0] - second[0]);
               grip = {
-                iR: {
+                rightGrip: {
                   root: 1,
-                  g: [legPoints[0][0] - 0.075, legPoints[0][1], legPoints[0][2]],
-                  f: [0.25, 0.45, 0.85],
-                  n: [1, 0, -0.25],
-                  e: [-1, -0.5, 0.2],
+                  handPoint: [legPoints[0][0] - 0.075, legPoints[0][1], legPoints[0][2]],
+                  fingerDirection: [0.25, 0.45, 0.85],
+                  palmNormal: [1, 0, -0.25],
+                  elbowDirection: [-1, -0.5, 0.2],
                 },
-                iL: {
+                leftGrip: {
                   root: 1,
-                  g: [legPoints[1][0] + 0.075, legPoints[1][1], legPoints[1][2]],
-                  f: [-0.25, 0.45, 0.85],
-                  n: [-1, 0, -0.25],
-                  e: [1, -0.5, 0.2],
+                  handPoint: [legPoints[1][0] + 0.075, legPoints[1][1], legPoints[1][2]],
+                  fingerDirection: [-0.25, 0.45, 0.85],
+                  palmNormal: [-1, 0, -0.25],
+                  elbowDirection: [1, -0.5, 0.2],
                 },
               };
             }
             mover.pose({
               ...grip,
               head: [i == 0 ? -20 : -34, 0, 0],
-              tor: [4, 0, 0],
-              lL: [14 * Math.sin(clock * (sinceRelease < fallDuration ? 14 : 5) + i), 8],
-              lR: [-14 * Math.sin(clock * (sinceRelease < fallDuration ? 14 : 5) + i), 8],
-              kL: 20,
-              kR: 26,
+              torso: [4, 0, 0],
+              leftLeg: [14 * Math.sin(clock * (sinceRelease < fallDuration ? 14 : 5) + i), 8],
+              rightLeg: [-14 * Math.sin(clock * (sinceRelease < fallDuration ? 14 : 5) + i), 8],
+              leftKnee: 20,
+              rightKnee: 26,
               free: 1,
               roll: moversSway * 0.6,
             });
@@ -369,13 +369,13 @@ export const pianinoScene = {
             const ropePoint = (x) => [x, ropeHeight(x), 0.66];
             mover.pose({
               tilt: -13 * pull - 4,
-              tor: [0, -32, 0],
-              iR: handPoses.hold(mover, 0, ropePoint(handX), [-1, 0.12, 0], [1, 0, 0], [-1, -0.7, -0.4]),
-              iL: handPoses.hold(mover, 1, ropePoint(handX + 0.24), [-1, 0.12, 0], [-1, 0, 0], [0.6, -1, -0.6]),
-              lL: [22 + 10 * pull, 6],
-              lR: [-6, 6],
-              kL: 14,
-              kR: 16,
+              torso: [0, -32, 0],
+              rightGrip: handPoses.hold(mover, 0, ropePoint(handX), [-1, 0.12, 0], [1, 0, 0], [-1, -0.7, -0.4]),
+              leftGrip: handPoses.hold(mover, 1, ropePoint(handX + 0.24), [-1, 0.12, 0], [-1, 0, 0], [0.6, -1, -0.6]),
+              leftLeg: [22 + 10 * pull, 6],
+              rightLeg: [-6, 6],
+              leftKnee: 14,
+              rightKnee: 16,
               head: [-12, 0, 0],
             });
             if (i == 0) {
@@ -397,9 +397,9 @@ export const pianinoScene = {
                 x: 0.35,
                 y: 6.3,
                 z: lerp(-3.6, -2.72, grannyShown),
-                rx: 14,
+                pitch: 14,
                 a: -30,
-                rz: 4 * Math.sin(clock * 2),
+                roll: 4 * Math.sin(clock * 2),
               }
             : HIDDEN_PLACE,
         );
@@ -412,7 +412,7 @@ export const pianinoScene = {
               y: windowPerch[1],
               z: windowPerch[2],
               a: 0,
-              s: 0.95,
+              scale: 0.95,
             },
             30 * Math.sin(clock),
             20 * Math.sin(clock * 2),
@@ -425,7 +425,7 @@ export const pianinoScene = {
               y: lerp(windowPerch[1], landingPoint[1], catJump) + 0.7 * Math.sin(catJump * Math.PI),
               z: lerp(windowPerch[2], landingPoint[2], catJump),
               a: 0,
-              s: 0.95,
+              scale: 0.95,
             },
             20 * Math.sin(clock * 1.4),
             20 * Math.sin(clock * 3),
@@ -437,7 +437,7 @@ export const pianinoScene = {
               y: windowPerch[1],
               z: windowPerch[2],
               a: 0,
-              s: 0.95,
+              scale: 0.95,
             },
             20 * Math.sin(clock),
             20 * Math.sin(clock),
@@ -452,8 +452,8 @@ export const pianinoScene = {
                   x: pianoPulleyX + Math.cos(i * 0.8) * 2.6 * t,
                   y: 0.9 + 3.4 * t - 1.2 * t * t + (i % 3) * 0.5 * t,
                   z: 0.7 + 0.4 * Math.sin(i),
-                  rz: 20 * Math.sin(clock * 6 + i),
-                  s: 1.5 * (1 - smoothStepPose(t, 0.7, 1)),
+                  roll: 20 * Math.sin(clock * 6 + i),
+                  scale: 1.5 * (1 - smoothStepPose(t, 0.7, 1)),
                 }
               : HIDDEN_PLACE,
           );
@@ -467,7 +467,7 @@ export const pianinoScene = {
                   x: pianoPulleyX + Math.cos(angle) * (0.7 + 1.2 * t),
                   y: 0.12 + 0.3 * t,
                   z: pulleyZ + Math.sin(angle) * (0.4 + 0.8 * t),
-                  s: (0.5 + t) * (1 - smoothStepPose(t, 0.4, 1)),
+                  scale: (0.5 + t) * (1 - smoothStepPose(t, 0.4, 1)),
                 }
               : HIDDEN_PLACE,
           );

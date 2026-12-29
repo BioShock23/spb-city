@@ -27,7 +27,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Шлагбаум-философ»: впускает кота, бабушку, а жильца пытает */
 export const barrierPhilosopherGag = {
   id: 'shlag',
-  t: 'Шлагбаум-философ',
+  title: 'Шлагбаум-философ',
   words: 'шлагбаум двор кот хозяин машина въезд мяу',
   x: 3340,
   y: -14525,
@@ -36,7 +36,7 @@ export const barrierPhilosopherGag = {
   clear: 12,
   near: 45,
   r: 30,
-  cam: [-0.3, 8.6, 0.1, 0, 2],
+  cameraView: [-0.3, 8.6, 0.1, 0, 2],
   note: 'Своих узнаёт сразу: кота, бабушку и доставку. Жильцов пускает после собеседования',
   build(stage) {
     const red = linearColor('#d8301f', 0.1);
@@ -77,7 +77,7 @@ export const barrierPhilosopherGag = {
     });
     const eyes = [-1, 1].map((side) =>
       createPropBone(stage, (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -106,7 +106,7 @@ export const barrierPhilosopherGag = {
     const eyebrows = [-1, 1].map(() => createPropBone(stage, (painter) => painter.box(0, 0, 0, 0.17, 0.03, 0.012, [1, 0.35, 0.1, 0.95])));
     const carBone = stage.bone(HIDDEN_PLACE);
     stage.put('cars', {
-      v: 2,
+      variant: 2,
       bone: carBone,
       tint: '#2f7fae',
     });
@@ -120,12 +120,12 @@ export const barrierPhilosopherGag = {
       pants: '#2b3040',
       hair: '#5a3a22',
       beard: 1,
-      h: 1.8,
+      height: 1.8,
       solid: false,
     });
     const granny = stage.man({
-      f: 1,
-      h: 1.54,
+      isFemale: 1,
+      height: 1.54,
       top: '#6a4a7a',
       coat: 2,
       hat: 'hood',
@@ -161,7 +161,7 @@ export const barrierPhilosopherGag = {
     );
     const catEarsBand = createPropBone(stage, (painter) => {
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 0.065,
           0.1,
           0,
@@ -229,7 +229,7 @@ export const barrierPhilosopherGag = {
             x: 2 + (i ? 0.13 : -0.13),
             y: 1.28,
             z: 0.275,
-            s: [1, blink, 1],
+            scale: [1, blink, 1],
           }),
         );
         pupils.forEach((pupil, i) =>
@@ -237,7 +237,7 @@ export const barrierPhilosopherGag = {
             x: 2 + (i ? 0.13 : -0.13) + 0.035 * gaze,
             y: 1.26,
             z: 0.29,
-            s: [1, blink, 1],
+            scale: [1, blink, 1],
           }),
         );
         const browTilt = armLift > 0.3 ? -14 : 16;
@@ -272,7 +272,7 @@ export const barrierPhilosopherGag = {
             y: 0.03,
             z: carZ,
             a: clock > 25.4 ? -0 : 0,
-            s: clock > 27.5 ? 0.0001 : 1,
+            scale: clock > 27.5 ? 0.0001 : 1,
           });
         } else {
           hideBone(headlights);
@@ -280,16 +280,16 @@ export const barrierPhilosopherGag = {
         const crawlPose = {
           ...namedPoses.kneel,
           tilt: 0,
-          tor: [72, 0, 0],
+          torso: [72, 0, 0],
           head: [-58, 0, 0],
-          aL: [80, 4, 0],
-          aR: [80, 4, 0],
-          eL: 4,
-          eR: 4,
-          lL: [24, 6],
-          lR: [24, 6],
-          kL: 110,
-          kR: 110,
+          leftArm: [80, 4, 0],
+          rightArm: [80, 4, 0],
+          leftElbow: 4,
+          rightElbow: 4,
+          leftLeg: [24, 6],
+          rightLeg: [24, 6],
+          leftKnee: 110,
+          rightKnee: 110,
         };
         if (clock < 3.4 || clock > 25) {
           hideMan(resident);
@@ -304,11 +304,11 @@ export const barrierPhilosopherGag = {
             clock < 8.4
               ? {
                   ...relaxPose,
-                  iR: {
-                    ...handPoses.HEART,
-                    g: [0.01, 1.32, 0.155 + 0.05 * Math.abs(Math.sin(clock * 5))],
+                  rightGrip: {
+                    ...handPoses.handOnHeart,
+                    handPoint: [0.01, 1.32, 0.155 + 0.05 * Math.abs(Math.sin(clock * 5))],
                   },
-                  iL: mirrorGrip(handPoses.SHRUG),
+                  leftGrip: mirrorGrip(handPoses.shrugHand),
                 }
               : {
                   ...relaxPose,
@@ -319,9 +319,9 @@ export const barrierPhilosopherGag = {
         } else if (clock < 20) {
           placeMan(resident, 0.75, -0.95, lerp(65, -20, smoothStepPose(clock, 15.2, 18))).pose({
             ...relaxPose,
-            iR: {
-              ...handPoses.HEAD,
-              g: [-0.085, 1.775, -0.01 + 0.02 * Math.sin(clock * 6)],
+            rightGrip: {
+              ...handPoses.handOnHead,
+              handPoint: [-0.085, 1.775, -0.01 + 0.02 * Math.sin(clock * 6)],
             },
             head: [8, 12 * Math.sin(clock * 1.5), 0],
           });
@@ -333,8 +333,8 @@ export const barrierPhilosopherGag = {
               clock > 21.8 && clock < 23.8
                 ? {
                     ...crawlPose,
-                    aR: [118 + 14 * Math.sin(clock * 9), 4, 0],
-                    eR: 50,
+                    rightArm: [118 + 14 * Math.sin(clock * 9), 4, 0],
+                    rightElbow: 50,
                   }
                 : crawlPose,
               kneelDown,
@@ -350,13 +350,13 @@ export const barrierPhilosopherGag = {
             ],
             relaxPose,
             {
-              amp: 1.2,
+              strideAmount: 1.2,
             },
           );
         }
         const head = resident.head();
         if (clock > 20.9 && clock < 25) {
-          placeBone(catEarsBand, head.x, head.y + 0.02, head.z, resident.a, resident.p.tor[0] + resident.p.head[0]);
+          placeBone(catEarsBand, head.x, head.y + 0.02, head.z, resident.a, resident.currentPose.torso[0] + resident.currentPose.head[0]);
         } else {
           hideBone(catEarsBand);
         }
@@ -391,12 +391,12 @@ export const barrierPhilosopherGag = {
             ],
             {
               ...relaxPose,
-              iR: trolleyGrip,
+              rightGrip: trolleyGrip,
             },
             {
               carry: {
                 ...relaxPose,
-                iR: trolleyGrip,
+                rightGrip: trolleyGrip,
               },
             },
           );

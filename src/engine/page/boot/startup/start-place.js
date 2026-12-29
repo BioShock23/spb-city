@@ -17,7 +17,7 @@ export function chooseStartCenter() {
     const startPlace = resumeState
       ? ['', resumeState.x, resumeState.y]
       : targetScene
-        ? ['', targetScene.d.x, targetScene.d.y]
+        ? ['', targetScene.description.x, targetScene.description.y]
         : VIEWPOINTS[0];
     player.x = startPlace[1];
     player.y = startPlace[2];
@@ -50,7 +50,7 @@ export function enterStartPlace() {
     placementState.playerMode = 'intro';
     const targetScene = urlParams.get('n') && findScene(urlParams.get('n'));
     if (targetScene) {
-      setTimeout(() => goToPlace(targetScene.d), 50);
+      setTimeout(() => goToPlace(targetScene.description), 50);
     }
   }
   if (urlParams.get('fl')) {
@@ -75,7 +75,7 @@ export function showIntroPlace(startSpot) {
     player.y = startSpot[2];
     player.yaw = (startSpot[3] * Math.PI) / 180;
     player.pitch = 0;
-    player.ry = player.y3 = 1.8;
+    player.cameraHeight = player.eyeHeight = 1.8;
     tileStreamingState.extraStreamCenters = [
       [startSpot[1], startSpot[2], 1300, 720, 0],
       ...(enterCityState.savedPlace ? [[enterCityState.savedPlace.x, enterCityState.savedPlace.y, 1300, 720, 900]] : []),

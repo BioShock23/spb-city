@@ -79,7 +79,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
       arrival.replace();
       return;
     }
-    const distance = Math.hypot(game.pl.x - cop.x, game.pl.y - cop.y);
+    const distance = Math.hypot(game.player.x - cop.x, game.player.y - cop.y);
     cop.kick *= Math.exp(-dt * 12);
     const gone = chase(cop, distance, dt);
     movement.keepApart(cop, alive(), dt);
@@ -98,7 +98,7 @@ export const createPatrol = ({ game, weapon, health, wanted, suspect, sight, onW
   };
 
   const gather = () => {
-    const ready = squad.call(game.pl);
+    const ready = squad.call(game.player);
     if (figures !== squad.figures) {
       figures = squad.figures;
       cops.fill(null);

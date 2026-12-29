@@ -126,7 +126,7 @@ test('Step_CaseLandsNearPlayer_RingsLoud', () => {
 
 test('Step_CaseLandsSixMetersAway_RingsTwiceQuieter', () => {
   // Arrange
-  const { landed, wait, drop } = setUp({ pl: { x: 10, y: 6 } });
+  const { landed, wait, drop } = setUp({ player: { x: 10, y: 6 } });
   drop('pistol', { at: [10, 1, -12] });
 
   // Act
@@ -162,7 +162,7 @@ test('Step_CaseFallsOnBridgeOverWater_StaysOnBridge', () => {
 
 test('Step_NoGroundBelow_FallsToWaterLevel', () => {
   // Arrange
-  const { visible, wait, drop } = setUp({ ground: () => null, wl: -1.5 });
+  const { visible, wait, drop } = setUp({ ground: () => null, waterLevel: -1.5 });
   drop();
 
   // Act

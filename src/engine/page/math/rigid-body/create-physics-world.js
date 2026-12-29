@@ -29,11 +29,11 @@ export function createPhysicsWorld(environment) {
       if (body.on && body.up) {
         awakeCount++;
         rememberPose(body);
-        const dx = body.x - body.nx;
-        const dz = body.z - body.nz;
+        const dx = body.x - body.surveyedX;
+        const dz = body.z - body.surveyedZ;
         if (dx * dx + dz * dz > 0.09) {
-          body.nx = body.x;
-          body.nz = body.z;
+          body.surveyedX = body.x;
+          body.surveyedZ = body.z;
           environment.stat(body);
         }
         environment.ground(body);
@@ -45,15 +45,15 @@ export function createPhysicsWorld(environment) {
     for (const body of bodies) {
       if (body.on && body.up) {
         body.vy -= physicsGravity * physicsTimeStep;
-        const drag = body.T.ball ? 0.12 : 0.08;
+        const drag = body.bodyType.ball ? 0.12 : 0.08;
         const linearDamping = Math.exp(-physicsTimeStep * drag);
-        const angularDamping = Math.exp(-physicsTimeStep * body.T.ad);
+        const angularDamping = Math.exp(-physicsTimeStep * body.bodyType.angularDamping);
         body.vx *= linearDamping;
         body.vz *= linearDamping;
-        body.wx *= angularDamping;
-        body.wy *= angularDamping;
-        body.wz *= angularDamping;
-        if (body.wa) {
+        body.spinX *= angularDamping;
+        body.spinY *= angularDamping;
+        body.spinZ *= angularDamping;
+        if (body.isOverWater) {
           applyBuoyancy(body);
         }
       }
@@ -64,7 +64,7 @@ export function createPhysicsWorld(environment) {
     for (const body of bodies) {
       if (body.on && body.up) {
         forEachBodyPoint(body, collidePointWithWorld);
-        for (let i = 0; i < kinematicMen.n; i++) {
+        for (let i = 0; i < kinematicMen.count; i++) {
           collideBodyWithMan(body, kinematicMen[i]);
         }
       }
@@ -72,17 +72,17 @@ export function createPhysicsWorld(environment) {
     findBodyContacts(bodies);
   };
   const world = {
-    B: bodies,
+    bodies,
     joints,
-    kin: kinematicBoxes,
-    men: kinematicMen,
-    get nc() {
+    vehicles: kinematicBoxes,
+    people: kinematicMen,
+    get contactCount() {
       return contacts.count;
     },
-    get nup() {
+    get awakeCount() {
       return awakeCount;
     },
-    get t() {
+    get time() {
       return simulationTime;
     },
     add(bodyType) {
@@ -112,7 +112,7 @@ export function createPhysicsWorld(environment) {
       }
     },
   };
-  kinematicBoxes.n = 0;
-  kinematicMen.n = 0;
+  kinematicBoxes.count = 0;
+  kinematicMen.count = 0;
   return world;
 }

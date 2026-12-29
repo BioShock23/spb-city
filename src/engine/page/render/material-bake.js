@@ -272,7 +272,7 @@ const optimizeMaterialRecipe = (source) => {
 };
 
 /** по слою за шаг печёт массив текстур материалов */
-export function createMaterialBaker(gl, { np: fences, size, an: anisotropy = 8, done: onReady, few: isReducedSet }) {
+export function createMaterialBaker(gl, { gpuFences: fences, size, anisotropy = 8, done: onReady, isReducedSet }) {
   const parallelCompile = gl.getExtension('KHR_parallel_shader_compile');
   const anisotropyExt = gl.getExtension('EXT_texture_filter_anisotropic');
   const compileShader = (type, source) => {
@@ -460,7 +460,7 @@ export function createMaterialBaker(gl, { np: fences, size, an: anisotropy = 8, 
     get left() {
       return queue.length;
     },
-    get tex() {
+    get texture() {
       return readyTexture;
     },
   };

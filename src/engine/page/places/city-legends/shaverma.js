@@ -7,7 +7,7 @@ import { lerpDegrees } from '../../../shared/math/scalar.js';
 /** сценка у ларька: спор, шаверма или шаурма */
 export const shavermaScene = {
   id: 'shaverma',
-  t: 'Шаверма, а не шаурма',
+  title: 'Шаверма, а не шаурма',
   words: 'шаверма шаурма поребрик бордюр площадь восстания московский вокзал',
   x: 2524,
   y: -968,
@@ -18,7 +18,7 @@ export const shavermaScene = {
   clear: 7,
   note: 'Скажи «шаурма», и площадь замолчит. Тут шаверма, парадная, кура и поребрик, даже если очень хочется иначе.',
   build(stage) {
-    const signTexture = stage.tex(620, 120, (painter, width, height) => {
+    const signTexture = stage.paintTexture(620, 120, (painter, width, height) => {
       painter.fillStyle = '#c4291f';
       painter.fillRect(0, 0, width, height);
       painter.fillStyle = '#ffe9b0';
@@ -26,7 +26,7 @@ export const shavermaScene = {
       painter.textAlign = 'center';
       painter.fillText('ШАВЕРМА', width / 2, 92);
     });
-    const menuTexture = stage.tex(180, 220, (painter, width, height) => {
+    const menuTexture = stage.paintTexture(180, 220, (painter, width, height) => {
       painter.fillStyle = '#fbf3df';
       painter.fillRect(0, 0, width, height);
       painter.fillStyle = '#1b1d22';
@@ -85,7 +85,7 @@ export const shavermaScene = {
         bone: meatSpit,
       },
       (spitMesh) => {
-        spitMesh.cyl(
+        spitMesh.cylinder(
           0,
           0,
           0,
@@ -130,19 +130,19 @@ export const shavermaScene = {
       hair: '#15100c',
       beard: 1,
       skin: '#c98f6c',
-      gR: 1,
+      rightHandPose: 1,
     });
     const tourist = stage.man({
       top: '#3f7a9a',
       pants: '#6b6250',
       hair: '#8a5a2c',
-      h: 1.8,
+      height: 1.8,
     });
     const granny = stage.man({
       x: 2.4,
       z: -0.3,
-      f: 1,
-      h: 1.52,
+      isFemale: 1,
+      height: 1.52,
       top: '#7a3f5a',
       skirt: 2,
       skirtc: '#7a3f5a',
@@ -157,10 +157,10 @@ export const shavermaScene = {
       pants: '#22242c',
       hat: 'beanie',
       hatc: '#20242e',
-      gR: 1,
+      rightHandPose: 1,
     });
     attachMeshToHand(stage, cook, 'R', (knifeMesh) => {
-      knifeMesh.cyl(
+      knifeMesh.cylinder(
         0,
         -0.07,
         0,
@@ -174,7 +174,7 @@ export const shavermaScene = {
       knifeMesh.box(0, 0.06, 0.008, 0.004, 0.34, 0.04, [0.8, 0.82, 0.85, 0.1]);
     });
     attachMeshToHand(stage, teaDrinker, 'R', (cupMesh) => {
-      cupMesh.cyl(
+      cupMesh.cylinder(
         0,
         -0.12,
         0,
@@ -185,7 +185,7 @@ export const shavermaScene = {
         [0.8, 0.74, 0.6, 0],
         8,
       );
-      cupMesh.cyl(
+      cupMesh.cylinder(
         0,
         0.12,
         0,
@@ -222,7 +222,7 @@ export const shavermaScene = {
         curbMesh.box(0, 0.2, 0, 0.03, 0.5, 0.03, steel);
       },
     );
-    const labelTexture = stage.tex(210, 90, (painter, width, height) => {
+    const labelTexture = stage.paintTexture(210, 90, (painter, width, height) => {
       painter.fillStyle = '#20427a';
       painter.fillRect(0, 0, width, height);
       painter.fillStyle = '#fff';
@@ -273,7 +273,7 @@ export const shavermaScene = {
               color,
               1,
             );
-            pigeonMesh.cyl(
+            pigeonMesh.cylinder(
               0,
               0.13,
               0.09,
@@ -323,14 +323,14 @@ export const shavermaScene = {
           serving > 0.5
             ? {
                 ...namedPoses.relax,
-                aR: [88, 6, 0],
-                eR: 60,
+                rightArm: [88, 6, 0],
+                rightElbow: 60,
                 head: [6, 0, 0],
               }
             : {
                 ...namedPoses.relax,
-                aR: [80, 6 + 14 * Math.sin(cookTime * 6), 0],
-                eR: 50 + 18 * Math.sin(cookTime * 6),
+                rightArm: [80, 6 + 14 * Math.sin(cookTime * 6), 0],
+                rightElbow: 50 + 18 * Math.sin(cookTime * 6),
               },
         );
         const outrage = fadeWindow(loopTime, 3.4, 8.4);
@@ -338,21 +338,21 @@ export const shavermaScene = {
           ...namedPoses.relax,
           ...(loopTime > 1.2 && loopTime < 2.8
             ? {
-                aR: [80, 8, 0],
-                eR: 30,
+                rightArm: [80, 8, 0],
+                rightElbow: 30,
               }
             : {}),
           ...(outrage > 0.3
             ? {
-                iR: handPoses.SHRUG,
-                iL: mirrorHandPose(handPoses.SHRUG),
-                tor: [-6, 0, 0],
+                rightGrip: handPoses.shrugHand,
+                leftGrip: mirrorHandPose(handPoses.shrugHand),
+                torso: [-6, 0, 0],
               }
             : {}),
           ...(loopTime > 10.2 && loopTime < 13
             ? {
-                aR: [150, 18, 0],
-                eR: 30,
+                rightArm: [150, 18, 0],
+                rightElbow: 30,
               }
             : {}),
         });
@@ -362,22 +362,22 @@ export const shavermaScene = {
           .at(
             at.x,
             at.z,
-            at.mv ? at.a : loopTime < 6.6 ? lerpDegrees(20, 70, smoothStepPose(loopTime, 2.7, 2.9)) : loopTime < 11.4 ? 86 : 10,
+            at.isMoving ? at.a : loopTime < 6.6 ? lerpDegrees(20, 70, smoothStepPose(loopTime, 2.7, 2.9)) : loopTime < 11.4 ? 86 : 10,
           )
           .pose(
-            at.mv
-              ? makeWalkPose((at.d / walkCycleLength) * 1.35, 0.6)
+            at.isMoving
+              ? makeWalkPose((at.travelled / walkCycleLength) * 1.35, 0.6)
               : blendPoses(
                   {
                     ...namedPoses.relax,
-                    tor: [10, 0, 0],
+                    torso: [10, 0, 0],
                   },
                   poseWithHands(
                     {
                       ...namedPoses.relax,
-                      tor: [20, 0, 0],
+                      torso: [20, 0, 0],
                     },
-                    handPoses.MOUTH,
+                    handPoses.handAtMouth,
                   ),
                   scold,
                 ),
@@ -389,8 +389,8 @@ export const shavermaScene = {
           };
           teaDrinker.pose(
             blendPoses(
-              poseWithHands(basePose, handPoses.CUP),
-              poseWithHands(basePose, handPoses.SIP),
+              poseWithHands(basePose, handPoses.holdCup),
+              poseWithHands(basePose, handPoses.sipCup),
               serving > 0.5 ? 0 : smoothStepPose(Math.sin(cookTime * 2), -0.2, 0.6),
             ),
           );
@@ -402,8 +402,8 @@ export const shavermaScene = {
             y: 0,
             z: 1.1 + 0.6 * Math.cos(phase * 1.3 + i),
             a: 90 * Math.sin(phase * 2) + i * 60,
-            rx: Math.max(0, Math.sin(cookTime * 5 + i * 2)) * 26,
-            s: 1.15,
+            pitch: Math.max(0, Math.sin(cookTime * 5 + i * 2)) * 26,
+            scale: 1.15,
           });
         });
         wantBubble(0.2, 1.95, 0.1, fadeWindow(loopTime, 1.3, 6));

@@ -35,9 +35,9 @@ export function buildHeroCityObelisk(builder) {
     2,
     [150, 134, 126],
     {
-      n: 5,
+      segments: 5,
       flat: 1,
-      a0: 54 * DEG_PAGE_AND_WORKER,
+      startAngle: 54 * DEG_PAGE_AND_WORKER,
     },
   );
   for (let i = 0; i < 10; i++) {
@@ -67,7 +67,7 @@ export function buildHeroCityObelisk(builder) {
     11,
     spireGold,
     {
-      n: 10,
+      segments: 10,
     },
   );
   builder.lathe(
@@ -85,7 +85,7 @@ export function buildHeroCityObelisk(builder) {
     23,
     bronzeColor,
     {
-      n: 20,
+      segments: 20,
     },
   );
   for (let i = 0; i < 14; i++) {
@@ -101,24 +101,24 @@ export function buildHeroCityObelisk(builder) {
       ringPath.push([Math.cos(angle) * 2.35, 13.2, Math.sin(angle) * 2.35, 0.42, 0.42]);
     }
     builder.tube(ringPath, 23, bronzeColor, {
-      n: 6,
+      segments: 6,
       sub: 1,
     });
   }
   const goldStar = starOutline(0.8, 2);
   for (const side of [1, -1]) {
     builder.at(2569.1, -903.7, 14 + (side > 0 ? 0 : 180));
-    const centerVertex = builder.v(0, 35.4, 0.62, 0, 0, 1, 11, spireGold, 0, 0);
+    const centerVertex = builder.addVertex(0, 35.4, 0.62, 0, 0, 1, 11, spireGold, 0, 0);
     for (let i = 0; i < 10; i++) {
       const next = (i + 1) % 10;
       const a = goldStar[i];
       const b = goldStar[next];
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const normal = [mid[0] * 0.5, mid[1] * 0.5, 1];
-      builder.I.push(
-        builder.v(0, 35.4, 0.62, ...normal, 11, spireGold, 0, 0),
-        builder.v(a[0], 35.4 + a[1], 0, ...normal, 11, spireGold, 0, 0),
-        builder.v(b[0], 35.4 + b[1], 0, ...normal, 11, spireGold, 0, 0),
+      builder.indices.push(
+        builder.addVertex(0, 35.4, 0.62, ...normal, 11, spireGold, 0, 0),
+        builder.addVertex(a[0], 35.4 + a[1], 0, ...normal, 11, spireGold, 0, 0),
+        builder.addVertex(b[0], 35.4 + b[1], 0, ...normal, 11, spireGold, 0, 0),
       );
     }
   }

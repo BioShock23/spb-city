@@ -11,7 +11,7 @@ export const createYardGame = ({ houses = [], ponds = [], ...rest } = {}) => {
   const walls = houses.flatMap(([left, low, right, high]) => [[left, low, right, low], [right, low, right, high], [right, high, left, high], [left, high, left, low]]);
   return createGame({
     mode: 'plane',
-    inB: (x, y) => houses.some(within(x, y)),
+    isInsideBuilding: (x, y) => houses.some(within(x, y)),
     water: (x, y) => ponds.some(within(x, y)),
     ground: (x, y) => (ponds.some(within(x, y)) ? null : 0.15),
     tileOf: () => 0,

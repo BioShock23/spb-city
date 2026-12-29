@@ -32,27 +32,27 @@ export const bouncingFallHeight = (time, startHeight) => {
 
 export const mirroredRaisedGrips = (halfWidth, gripHeight, forward, overrides) => {
   const rightGrip = {
-    g: [-halfWidth, gripHeight, forward],
-    f: [0.35, 0.9, -0.05],
-    n: [0.35, 0, -1],
-    e: [-0.6, -1, -0.1],
+    handPoint: [-halfWidth, gripHeight, forward],
+    fingerDirection: [0.35, 0.9, -0.05],
+    palmNormal: [0.35, 0, -1],
+    elbowDirection: [-0.6, -1, -0.1],
     ...overrides,
   };
-  return [rightGrip, handPoses.L(rightGrip)];
+  return [rightGrip, handPoses.toLeftHand(rightGrip)];
 };
 
 export const lowReachGrip = {
   root: 1,
-  g: [-0.14, 0.44, 0.2],
-  f: [0.15, -0.75, 0.6],
-  n: [0, -0.55, -0.8],
-  e: [-1, -0.2, -0.5],
+  handPoint: [-0.14, 0.44, 0.2],
+  fingerDirection: [0.15, -0.75, 0.6],
+  palmNormal: [0, -0.55, -0.8],
+  elbowDirection: [-1, -0.2, -0.5],
 };
 
 export const palmDownGrip = (man, handIndex, x, y, z) =>
   handPoses.grip(
     handIndex,
-    [x / man.h, y / man.h, z / man.h],
+    [x / man.heightScale, y / man.heightScale, z / man.heightScale],
     [handIndex ? -1 : 1, 0, 0],
     [0, -1, 0.25],
     [handIndex ? 0.8 : -0.8, -0.6, -0.5],
@@ -83,8 +83,8 @@ streetGagList.push(samokScene);
 
 export const floorPalmGrip = (x, z) => ({
   root: 1,
-  g: [x, 0.055, z],
-  f: [0.05, -0.05, 1],
-  n: [0, -1, -0.05],
-  e: [-0.5, 0.1, -1],
+  handPoint: [x, 0.055, z],
+  fingerDirection: [0.05, -0.05, 1],
+  palmNormal: [0, -1, -0.05],
+  elbowDirection: [-0.5, 0.1, -1],
 });

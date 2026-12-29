@@ -1,9 +1,9 @@
 /** спящие предметы просыпаются, когда их задевает идущий человек или едущая машина */
 export const createWaking = ({ physics, bodies }) => {
   const isTouchedByPerson = (body) => {
-    const radius = body.T.R;
-    for (let i = 0; i < physics.men.n; i++) {
-      const person = physics.men[i];
+    const radius = body.bodyType.boundingRadius;
+    for (let i = 0; i < physics.people.count; i++) {
+      const person = physics.people[i];
       const dx = person.x - body.x;
       const dz = person.z - body.z;
       const reach = radius * 0.8 + person.r;
@@ -11,7 +11,7 @@ export const createWaking = ({ physics, bodies }) => {
         dx * dx + dz * dz < reach * reach &&
         person.vx * person.vx + person.vz * person.vz > 0.04 &&
         person.y < body.y + radius &&
-        (person.me || body.T.m < 7)
+        (person.isPlayer || body.bodyType.mass < 7)
       ) {
         return true;
       }
@@ -19,17 +19,17 @@ export const createWaking = ({ physics, bodies }) => {
     return false;
   };
   const isTouchedByVehicle = (body) => {
-    const radius = body.T.R;
-    for (let i = 0; i < physics.kin.n; i++) {
-      const vehicle = physics.kin[i];
+    const radius = body.bodyType.boundingRadius;
+    for (let i = 0; i < physics.vehicles.count; i++) {
+      const vehicle = physics.vehicles[i];
       if (vehicle.vx * vehicle.vx + vehicle.vz * vehicle.vz < 0.2) {
         continue;
       }
       const dx = body.x - vehicle.x;
       const dz = body.z - vehicle.z;
-      const lateral = dx * vehicle.s - dz * vehicle.c;
-      const along = dx * vehicle.c + dz * vehicle.s;
-      if (Math.abs(lateral) < vehicle.hu + radius + 0.1 && Math.abs(along) < vehicle.hv + radius * 0.7) {
+      const lateral = dx * vehicle.sinYaw - dz * vehicle.cosYaw;
+      const along = dx * vehicle.cosYaw + dz * vehicle.sinYaw;
+      if (Math.abs(lateral) < vehicle.halfLength + radius + 0.1 && Math.abs(along) < vehicle.halfWidth + radius * 0.7) {
         return true;
       }
     }
@@ -50,16 +50,21 @@ export const createPushOut = (bodies) => {
   const pushResult = [0, 0];
   const pushOut = (x, y, feetY) => {
     for (const body of bodies) {
-      if (!body.on || body.T.m < 8 || body.y - body.T.R > feetY + 1.2 || body.y + body.T.R < feetY) {
+      if (
+        !body.on ||
+        body.bodyType.mass < 8 ||
+        body.y - body.bodyType.boundingRadius > feetY + 1.2 ||
+        body.y + body.bodyType.boundingRadius < feetY
+      ) {
         continue;
       }
       const dx = x - body.x;
       const dy = y + body.z;
-      const reach = 0.3 + Math.min(0.36, body.T.R * 0.55);
+      const reach = 0.3 + Math.min(0.36, body.bodyType.boundingRadius * 0.55);
       const distanceSq = dx * dx + dy * dy;
       if (distanceSq < reach * reach && distanceSq > 0.000001) {
         const distance = Math.sqrt(distanceSq);
-        const pushScale = ((reach - distance) * (body.T.m > 15 ? 0.55 : 0.3)) / distance;
+        const pushScale = ((reach - distance) * (body.bodyType.mass > 15 ? 0.55 : 0.3)) / distance;
         x += dx * pushScale;
         y += dy * pushScale;
       }

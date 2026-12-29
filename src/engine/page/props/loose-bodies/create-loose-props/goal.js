@@ -3,7 +3,7 @@ import { looseBodyTypes } from '../loose-body-types.js';
 
 /** ворота: мяч или арбуз внутри считается голом, сетка его тормозит */
 export function createGoal({ context, groupPools, bodies }) {
-  const { SN: sound, toast } = context;
+  const { citySound: sound, toast } = context;
   let goalCount = 0;
   let wasInGoal = 0;
   const updateGoal = () => {
@@ -12,10 +12,10 @@ export function createGoal({ context, groupPools, bodies }) {
       return;
     }
     const goalBody = unit.b[0];
-    const rotation = goalBody.R;
+    const rotation = goalBody.rotation;
     let isInside = 0;
     for (const body of bodies) {
-      if (!body.on || !body.up || !(body.T === looseBodyTypes.ball[0] || body.T === looseBodyTypes.mel[0])) {
+      if (!body.on || !body.up || !(body.bodyType === looseBodyTypes.ball[0] || body.bodyType === looseBodyTypes.melon[0])) {
         continue;
       }
       const dx = body.x - goalBody.x;
@@ -28,8 +28,8 @@ export function createGoal({ context, groupPools, bodies }) {
         isInside = 1;
         body.vx *= 0.9;
         body.vz *= 0.9;
-        body.wx *= 0.94;
-        body.wz *= 0.94;
+        body.spinX *= 0.94;
+        body.spinZ *= 0.94;
       }
     }
     if (isInside && !wasInGoal) {

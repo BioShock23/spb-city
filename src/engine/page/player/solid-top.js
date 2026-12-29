@@ -9,7 +9,7 @@ import { roofWalker } from './roof-mode.js';
 const ROOFS_BELOW = 160;
 const LOWEST_ROOF = 2;
 
-const roofAt = (x, y) => roofWalker.H(x, y, 1);
+const roofAt = (x, y) => roofWalker.surfaceHeight(x, y, 1);
 
 /** верх города в точке для того, кто на высоте height: { height, kind }, виды описаны в glide/flight.js */
 export function surfaceAt(x, y, height) {

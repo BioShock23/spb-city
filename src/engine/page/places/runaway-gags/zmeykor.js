@@ -32,12 +32,12 @@ const stretchBetween = (bone, fromPoint, toPoint) => {
 
 export const zmeykorScene = {
   id: 'zmeykor',
-  t: 'Змей-корюшка унёс папу',
+  title: 'Змей-корюшка унёс папу',
   words: ['воздушный змей', 'марсово поле', 'корюшка', 'ветер', 'папа', 'улетел'],
   x: 914,
   y: 600,
   yaw: 196,
-  cam: [0, 14, 0, -1, 17],
+  cameraView: [0, 14, 0, -1, 17],
   clear: 12,
   size: 45,
   near: 90,
@@ -193,7 +193,7 @@ export const zmeykorScene = {
         bone: stringBone,
       },
       (string) =>
-        string.cyl(
+        string.cylinder(
           0,
           0,
           0,
@@ -212,9 +212,9 @@ export const zmeykorScene = {
       pants: '#31405e',
       shoes: '#ffffff',
       beard: 1,
-      gR: 1,
-      gL: 1,
-      h: 1.82,
+      rightHandPose: 1,
+      leftHandPose: 1,
+      height: 1.82,
     });
     const son = stage.man({
       x: -2,
@@ -223,19 +223,19 @@ export const zmeykorScene = {
       pants: '#2f7fd0',
       hat: 'cap',
       hatc: '#e0202a',
-      gL: 1,
-      h: 1.2,
+      leftHandPose: 1,
+      height: 1.2,
     });
     const mom = stage.man({
       x: -3.4,
       z: 0.4,
-      f: 1,
+      isFemale: 1,
       top: '#ff6fa8',
       coat: 1,
       long: 1,
       hair: '#5a2a14',
       pants: '#33363b',
-      h: 1.68,
+      height: 1.68,
     });
     stage.mesh(
       {
@@ -250,7 +250,7 @@ export const zmeykorScene = {
         }
         picnic.box(0.4, 0.03, 0.2, 0.55, 0.35, 0.4, linearColor('#a8743a'));
         addSphereShape(picnic, -0.4, 0.16, 0.1, 0.14, linearColor('#3f8f3a'), 8);
-        picnic.cyl(
+        picnic.cylinder(
           -0.7,
           0.03,
           0.4,
@@ -270,8 +270,8 @@ export const zmeykorScene = {
     const lunchBubble = createThoughtSign(stage, 'Обед остынет!', 2.3);
     const againBubble = createThoughtSign(stage, 'ЕЩЁ РАЗ!', 2);
     const hangPose = {
-      iR: makeHandPose('R', [-0.03, 2, 0.03], [0, 1, 0]),
-      iL: makeHandPose('L', [0.03, 1.92, 0.03], [0, 1, 0]),
+      rightGrip: makeHandPose('R', [-0.03, 2, 0.03], [0, 1, 0]),
+      leftGrip: makeHandPose('L', [0.03, 1.92, 0.03], [0, 1, 0]),
       free: 1,
     };
     const pullDirection = [0.52, 0.74, 0];
@@ -292,10 +292,10 @@ export const zmeykorScene = {
         const momSwing = -clampUnit(((getKiteSway(time - 0.5 + 0.1) - getKiteSway(time - 0.5 - 0.1)) / 0.2) * 11, -30, 30);
         const airborne = clampUnit(altitude * 4);
         const getKick = (phase) => ({
-          lL: [16 * Math.sin(time * 7 + phase), 6],
-          lR: [-16 * Math.sin(time * 7 + phase), 6],
-          kL: 22,
-          kR: 22,
+          leftLeg: [16 * Math.sin(time * 7 + phase), 6],
+          rightLeg: [-16 * Math.sin(time * 7 + phase), 6],
+          leftKnee: 22,
+          rightKnee: 22,
         });
         const dadBaseX = sway;
         const dadHandY = lerp(1.62, altitude + hangDrops[0], airborne);
@@ -306,13 +306,13 @@ export const zmeykorScene = {
           blendPoses(
             {
               tilt: -16 - 12 * tug,
-              iR: makeHandPose('R', [-0.02, 1.38, 0.44], pullDirection),
-              iL: makeHandPose('L', [0.09, 1.53, 0.44], pullDirection),
-              lL: [22, 6],
-              lR: [10, 6],
-              kL: 6,
-              kR: 18,
-              tor: [4, 0, 4 * Math.sin(time * 3)],
+              rightGrip: makeHandPose('R', [-0.02, 1.38, 0.44], pullDirection),
+              leftGrip: makeHandPose('L', [0.09, 1.53, 0.44], pullDirection),
+              leftLeg: [22, 6],
+              rightLeg: [10, 6],
+              leftKnee: 6,
+              rightKnee: 18,
+              torso: [4, 0, 4 * Math.sin(time * 3)],
               head: [-24, 0, 0],
             },
             {
@@ -329,11 +329,11 @@ export const zmeykorScene = {
             ...namedPoses.sit,
             free: 0,
             dy: 0,
-            tor: [10, 0, 0],
-            lL: [88, 10],
-            lR: [88, 10],
-            kL: 10,
-            kR: 10,
+            torso: [10, 0, 0],
+            leftLeg: [88, 10],
+            rightLeg: [88, 10],
+            leftKnee: 10,
+            rightKnee: 10,
             head: [10 * Math.sin(time * 6), 0, 0],
           });
         }
@@ -345,9 +345,9 @@ export const zmeykorScene = {
           x: kiteX,
           y: kiteY,
           z: kiteZ,
-          rz: kiteRoll,
+          roll: kiteRoll,
           a: 7 * Math.sin(time),
-          s: 1.4,
+          scale: 1.4,
         });
         const cosRoll = Math.cos(kiteRoll * DEGREE);
         const sinRoll = Math.sin(kiteRoll * DEGREE);
@@ -356,16 +356,16 @@ export const zmeykorScene = {
           y: kiteY - 3.7 * sinRoll,
           z: kiteZ,
           a: 28 * Math.sin(time * 5),
-          rz: kiteRoll,
-          s: 1.4,
+          roll: kiteRoll,
+          scale: 1.4,
         });
         finBone.set({
           x: kiteX + 1 * cosRoll,
           y: kiteY - 0.85 + 1 * sinRoll,
           z: kiteZ + 0.4,
-          s: 1.4,
-          rz: kiteRoll,
-          rx: -20 + 26 * Math.sin(time * 5),
+          scale: 1.4,
+          roll: kiteRoll,
+          pitch: -20 + 26 * Math.sin(time * 5),
         });
         {
           const hand = dad.hand('R');
@@ -395,18 +395,18 @@ export const zmeykorScene = {
             : time > 25.2
               ? {
                   ...cheerPose,
-                  kL: 20,
-                  kR: 20,
+                  leftKnee: 20,
+                  rightKnee: 20,
                   dy: 0.18 * Math.abs(Math.sin(time * 7)),
                 }
               : time > 6.2
                 ? makeRunPose(time * 2.6, {
-                    aR: [140 + 14 * Math.sin(time * 9), 14, 0],
+                    rightArm: [140 + 14 * Math.sin(time * 9), 14, 0],
                     head: [-30, 0, 0],
                   })
                 : {
                     ...namedPoses.relax,
-                    iR: handPoses.VISOR,
+                    rightGrip: handPoses.shadeEyes,
                     head: [-26, 0, 0],
                     dy: 0.08 * Math.abs(Math.sin(time * 6)),
                   },
@@ -430,7 +430,7 @@ export const zmeykorScene = {
                 }
               : time > 12 && time < 14.5
                 ? makeRunPose(time * 2, {
-                    aR: [130, 14, 0],
+                    rightArm: [130, 14, 0],
                   })
                 : time > 24.4
                   ? {
@@ -439,8 +439,8 @@ export const zmeykorScene = {
                   : blendPoses(
                       namedPoses.relax,
                       {
-                        aR: [120, 20, 0],
-                        eR: 30,
+                        rightArm: [120, 20, 0],
+                        rightElbow: 30,
                       },
                       rampUpDown(time, 11, 11.4, 13, 13.4),
                     ),

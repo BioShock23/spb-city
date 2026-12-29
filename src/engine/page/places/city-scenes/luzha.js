@@ -27,12 +27,12 @@ import { fract } from '../../../shared/math/scalar.js';
 
 export const luzhaScene = {
   id: 'luzha',
-  t: 'Физики измеряют лужу',
+  title: 'Физики измеряют лужу',
   words: ['университет', 'студенты', 'лужа', 'глубина', 'двенадцать коллегий', 'физики'],
   x: -885.5,
   y: 283,
   yaw: 62,
-  cam: [0.6, 7.6, 0, -1, 4],
+  cameraView: [0.6, 7.6, 0, -1, 4],
   clear: 7,
   note: 'Лужа у Двенадцати коллегий. Замеры начались ещё при Менделееве, дна пока нет.',
   build(scene) {
@@ -47,7 +47,7 @@ export const luzhaScene = {
     );
     const measuringPole = addSceneProp(scene, (painter) => {
       for (let i = 0; i < 14; i++) {
-        painter.cyl(
+        painter.cylinder(
           0,
           i * 0.25,
           0,
@@ -63,25 +63,25 @@ export const luzhaScene = {
     const wader = scene.man({
       x: 4.4,
       z: 0,
-      gR: 1,
+      rightHandPose: 1,
       top: '#f2b51e',
       pants: '#2f5a3a',
       shoes: '#2f5a3a',
       hat: 'hood',
       hatc: '#f2b51e',
-      h: 1.8,
+      height: 1.8,
     });
     const recorder = scene.man({
       x: -3.4,
       z: 0.7,
       a: 70,
-      f: 1,
+      isFemale: 1,
       top: '#f4f4f2',
       coat: 1,
       pants: '#33415c',
       long: 1,
       hair: '#5a2f1a',
-      h: 1.68,
+      height: 1.68,
     });
     const professor = scene.man({
       x: -2.9,
@@ -92,7 +92,7 @@ export const luzhaScene = {
       pants: '#2a2a30',
       hair: '#8a8680',
       beard: 1,
-      h: 1.76,
+      height: 1.76,
     });
     for (const person of [wader, recorder]) {
       scene.mesh(
@@ -102,7 +102,7 @@ export const luzhaScene = {
         },
         (painter) => {
           for (const side of [-1, 1]) {
-            painter.cyl(
+            painter.cylinder(
               side * 0.036,
               -0.012,
               0.1,
@@ -117,7 +117,7 @@ export const luzhaScene = {
         },
       );
     }
-    handPoses.inH(scene, recorder, 1, {}, (painter) => {
+    handPoses.attachToHand(scene, recorder, 1, {}, (painter) => {
       painter.box(-0.022, -0.3, 0.02, 0.02, 0.4, 0.3, linearColor('#7a5232'));
       painter.box(-0.034, -0.27, 0.02, 0.004, 0.33, 0.25, PAINT_WHITE);
     });
@@ -144,8 +144,8 @@ export const luzhaScene = {
       0.42,
       'ГЛУБИНА ЛУЖИ',
       {
-        bg: '#17181a',
-        fg: '#ffd84a',
+        background: '#17181a',
+        textColor: '#ffd84a',
       },
     );
     const depthSigns = ['0,3 м', '1,6 м', '14 м', '70 м'].map((label, i) => {
@@ -159,14 +159,14 @@ export const luzhaScene = {
         0.95,
         label,
         {
-          bg: i > 1 ? '#c8241c' : '#f4f2ea',
-          fg: i > 1 ? '#ffffff' : '#17181a',
+          background: i > 1 ? '#c8241c' : '#f4f2ea',
+          textColor: i > 1 ? '#ffffff' : '#17181a',
         },
       );
       return bone;
     });
     const floatingHat = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -183,7 +183,7 @@ export const luzhaScene = {
     const airBubbles = addPropSet(scene, 9, (painter) => addSphereShape(painter, 0, 0, 0, 0.1, linearColor('#e6f4fa', 0.1), 7));
     const splashDrops = addPropSet(scene, 20, (painter) => addSphereShape(painter, 0, 0, 0, 0.05, linearColor('#9cc6d8', 0.1), 5));
     const periscope = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -1.4,
         0,
@@ -206,7 +206,7 @@ export const luzhaScene = {
         bone: metroSign,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0.52,
           0,
@@ -229,8 +229,8 @@ export const luzhaScene = {
       0.95,
       'М',
       {
-        bg: '#ffffff',
-        fg: '#d8241c',
+        background: '#ffffff',
+        textColor: '#d8241c',
         font: '900',
       },
     );
@@ -269,26 +269,26 @@ export const luzhaScene = {
               : time < 19
                 ? -2.6
                 : -2.3 * (1 - smoothStepPose(time, 19, 20.4)) * 1 - 0.35 * (1 - smoothStepPose(time, 20.6, 22.2));
-        wader.fl = sinkDepth;
+        wader.groundY = sinkDepth;
         const isWalking = walkRoute(
           wader,
           time,
           time < 12 ? wadeInRoute : wadeOutRoute,
           {
             ...namedPoses.relax,
-            iR: rightGripAt(-0.3, 1.2, 0.36),
-            aL: time > 7 && time < 12 ? [165, 14, 0] : time > 19 ? [158 + 10 * Math.sin(time * 7), 18, 0] : [8, 8, 0],
-            eL: time > 7 ? 10 : 40,
+            rightGrip: rightGripAt(-0.3, 1.2, 0.36),
+            leftArm: time > 7 && time < 12 ? [165, 14, 0] : time > 19 ? [158 + 10 * Math.sin(time * 7), 18, 0] : [8, 8, 0],
+            leftElbow: time > 7 ? 10 : 40,
             head: [time < 3 ? 14 : time < 12 ? -24 : 0, 0, 0],
           },
           {
             carry: {
               ...namedPoses.relax,
-              iR: rightGripAt(-0.3, 1.2, 0.36),
-              aL: [30, 40, 0],
-              eL: 30,
+              rightGrip: rightGripAt(-0.3, 1.2, 0.36),
+              leftArm: [30, 40, 0],
+              leftElbow: 30,
             },
-            amp: time < 12 ? 0.7 : 0.9,
+            strideAmount: time < 12 ? 0.7 : 0.9,
           },
         );
         const poleHand = wader.hand('R');
@@ -296,7 +296,7 @@ export const luzhaScene = {
           x: poleHand.x,
           y: Math.min(poleHand.y - 1.15, poleHand.y - 1.15 + sinkDepth * 0.2),
           z: poleHand.z,
-          rz: time > 12 ? 4 * Math.sin(time * 3) : 0,
+          roll: time > 12 ? 4 * Math.sin(time * 3) : 0,
         });
         const isAtWader = (time > 2.7 && time < 9.4) || (time > 19 && time < 22.4);
         ripples.forEach((ripple, i) => {
@@ -308,7 +308,7 @@ export const luzhaScene = {
               ? {
                   x: rippleCenter[0],
                   z: rippleCenter[1],
-                  s: [0.2 + spread * 1.1, 1, 0.15 + spread * 0.7],
+                  scale: [0.2 + spread * 1.1, 1, 0.15 + spread * 0.7],
                 }
               : HIDDEN_PLACE,
           );
@@ -320,7 +320,7 @@ export const luzhaScene = {
                 y: 0.03 + 0.03 * Math.sin(time * 3),
                 z: 0.1 + 0.15 * Math.cos(time * 0.9),
                 a: time * 30,
-                rz: 8 * Math.sin(time * 2),
+                roll: 8 * Math.sin(time * 2),
               }
             : HIDDEN_PLACE,
         );
@@ -332,7 +332,7 @@ export const luzhaScene = {
                   x: 0.2 + (hashNoise(i) - 0.5) * 0.9,
                   y: 0.02 + progress * 0.18,
                   z: 0.1 + (hashNoise(i, 2) - 0.5) * 0.6,
-                  s: (0.4 + hashNoise(i, 3)) * (progress < 0.8 ? progress + 0.3 : 0.01),
+                  scale: (0.4 + hashNoise(i, 3)) * (progress < 0.8 ? progress + 0.3 : 0.01),
                 }
               : HIDDEN_PLACE,
           );
@@ -371,8 +371,8 @@ export const luzhaScene = {
                 x: wader.x - 0.75,
                 y: 1.75,
                 z: wader.z + 0.1,
-                s: metroRise * 0.8,
-                rz: 6 * Math.sin(time * 4),
+                scale: metroRise * 0.8,
+                roll: 6 * Math.sin(time * 4),
               }
             : HIDDEN_PLACE,
         );
@@ -393,38 +393,38 @@ export const luzhaScene = {
           isDiving
             ? {
                 ...cheekClutchPose,
-                iL: {
-                  g: [0.12, 1.02, 0.24],
-                  f: [-0.6, 0.1, 0.8],
-                  n: [-0.2, 0.9, -0.4],
-                  e: [0.6, -1, -0.3],
+                leftGrip: {
+                  handPoint: [0.12, 1.02, 0.24],
+                  fingerDirection: [-0.6, 0.1, 0.8],
+                  palmNormal: [-0.2, 0.9, -0.4],
+                  elbowDirection: [0.6, -1, -0.3],
                 },
-                tor: [14, 0, 0],
+                torso: [14, 0, 0],
               }
             : {
-                iL: {
-                  g: [0.13, 1.08, 0.28],
-                  f: [-0.55, 0.22, 0.8],
-                  n: [-0.1, 0.8, -0.6],
-                  e: [0.6, -1, -0.3],
+                leftGrip: {
+                  handPoint: [0.13, 1.08, 0.28],
+                  fingerDirection: [-0.55, 0.22, 0.8],
+                  palmNormal: [-0.1, 0.8, -0.6],
+                  elbowDirection: [0.6, -1, -0.3],
                 },
-                iR: {
-                  g: [-0.02 + 0.02 * Math.sin(time * 14), 1.17, 0.32],
-                  f: [0.55, -0.2, 0.75],
-                  n: [0.1, -0.8, 0.6],
-                  e: [-0.7, -1, -0.2],
+                rightGrip: {
+                  handPoint: [-0.02 + 0.02 * Math.sin(time * 14), 1.17, 0.32],
+                  fingerDirection: [0.55, -0.2, 0.75],
+                  palmNormal: [0.1, -0.8, 0.6],
+                  elbowDirection: [-0.7, -1, -0.2],
                 },
                 head: [time % 3 < 1.5 ? 22 : 0, -12, 0],
-                tor: [6, 0, 0],
+                torso: [6, 0, 0],
               },
         );
         professor.pose(
           isDiving
-            ? composePose('squat', handPoses.GIVE, 0, {
+            ? composePose('squat', handPoses.giveHand, 0, {
                 head: [-6, 0, 0],
               })
             : time > 13.6 && time < 19
-              ? composePose('crossed', handPoses.CHIN, 0, {
+              ? composePose('crossed', handPoses.handOnChin, 0, {
                   head: [8, 8 * Math.sin(time), 0],
                 })
               : {

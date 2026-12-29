@@ -12,21 +12,21 @@ export function furnishTileYards({ tile, originX, originY, claimSpot, propKit, r
   if (centerDistance > 1500 && centerDistance < 15000 && !isInSummerGarden(originX + 250, originY + 250)) {
     furnishYards({
       far: centerDistance > 4600,
-      L: yardPlots,
+      yardPlots,
       hash: hash01,
-      ox: originX,
-      oy: originY,
-      TILE: TILE_SIZE,
+      originX,
+      originY,
+      tileSize: TILE_SIZE,
       ok: claimSpot,
-      K: propKit,
+      propKit,
       road: (x, y, radius) => roadGrid(x, y, radius),
       lawn: isOnLawn,
       ray: (x, y, dirX, dirY, reach) => buildingHits.ray(tile, x, y, dirX, dirY, reach, 2),
-      sq: (x, y, radius) =>
-        buildingHits.sq(tile, x, y, radius) ||
+      isObstructed: (x, y, radius) =>
+        buildingHits.hitsSquare(tile, x, y, radius) ||
         cars.some((value, i) => i % 4 == 0 && Math.abs(value + originX - x) < 3 && Math.abs(originY - cars[i + 1] - y) < 3) ||
         (workerCityState.pathsByTile.get(tile) || []).some((way) =>
-          way.p.some((coord, coordIndex) => coordIndex % 2 == 0 && vectorLength(coord - x, way.p[coordIndex + 1] - y) < 2.5),
+          way.path.some((coord, coordIndex) => coordIndex % 2 == 0 && vectorLength(coord - x, way.path[coordIndex + 1] - y) < 2.5),
         ),
     });
   }

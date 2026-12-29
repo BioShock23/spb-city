@@ -8,19 +8,19 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const lukScene = {
   id: 'luk',
-  t: 'Люк: «Какой сейчас год?»',
+  title: 'Люк: «Какой сейчас год?»',
   words: ['люк', 'пар', 'год', 'метро', 'кольцевая', 'метростроевец', 'сенная'],
   x: 31,
   y: -1369,
   yaw: 140,
-  cam: [0.3, 7.6, 0.2, 0, 2],
+  cameraView: [0.3, 7.6, 0.2, 0, 2],
   size: 18,
   clear: 7,
   note: 'Большую кольцевую в Петербурге рисуют на схемах десятилетиями. Кто-то уже ушёл её копать.',
   build(stage) {
     const steel = linearColor('#5c6066', 0.1);
     stage.mesh({}, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0.005,
         0,
@@ -32,7 +32,7 @@ export const lukScene = {
         steel,
         20,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.048,
         0,
@@ -58,7 +58,7 @@ export const lukScene = {
         bone: lidBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.03,
           0,
@@ -109,7 +109,7 @@ export const lukScene = {
       beard: 1,
       hair: '#d8d2c6',
       glove: '#6a5a3a',
-      gR: 1,
+      rightHandPose: 1,
       solid: false,
     });
     addHardHat(stage, metroBuilder, '#c9a227');
@@ -119,7 +119,7 @@ export const lukScene = {
         hold: 'head',
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0.05,
           0.13,
@@ -133,7 +133,7 @@ export const lukScene = {
         addSphereShape(painter, 0, 0.08, 0.175, 0.042, [1, 0.95, 0.75, 0.95], 8);
       },
     );
-    handPoses.inH(stage, metroBuilder, 0, {}, (painter) => {
+    handPoses.attachToHand(stage, metroBuilder, 0, {}, (painter) => {
       addTubePath(
         painter,
         [
@@ -166,14 +166,14 @@ export const lukScene = {
       pants: '#2b2e36',
       hat: 'beanie',
       hatc: '#17181a',
-      h: 1.8,
+      height: 1.8,
       phone: 1,
     });
     const onlookerWoman = stage.man({
       x: 1.9,
       z: -0.3,
       a: -80,
-      f: 1,
+      isFemale: 1,
       top: '#c8302a',
       coat: 1,
       pants: '#22252b',
@@ -210,8 +210,8 @@ export const lukScene = {
             x: 1.05 * t,
             z: landZ * t * 0.3,
             y: 0.08 + 6.6 * sincePop - 4.9 * sincePop * sincePop,
-            rx: t * 720,
-            rz: 18 * Math.sin(t * 9),
+            pitch: t * 720,
+            roll: 18 * Math.sin(t * 9),
           };
         } else {
           const sinceLanding = sincePop - flightTime;
@@ -220,8 +220,8 @@ export const lukScene = {
             x: 1.05,
             z: 0.31,
             y: 0.04 + rattle * 0.006,
-            rx: rattle * Math.cos(sinceLanding * (9 + sinceLanding * 9)),
-            rz: rattle * Math.sin(sinceLanding * (9 + sinceLanding * 9)),
+            pitch: rattle * Math.cos(sinceLanding * (9 + sinceLanding * 9)),
+            roll: rattle * Math.sin(sinceLanding * (9 + sinceLanding * 9)),
           };
         }
         if (lidReturn > 0) {
@@ -229,7 +229,7 @@ export const lukScene = {
             x: lerp(1.05, 0, lidReturn),
             z: lerp(0.31, 0, lidReturn),
             y: 0.04 + 0.22 * Math.sin(lidReturn * Math.PI) + 0.035 * lidReturn,
-            rz: -14 * Math.sin(lidReturn * Math.PI),
+            roll: -14 * Math.sin(lidReturn * Math.PI),
           };
         }
         if (clock > 22.2) {
@@ -248,7 +248,7 @@ export const lukScene = {
                   x: Math.cos(angle) * (0.12 + 0.55 * t) + 0.5 * t * t,
                   y: 0.1 + t * (sincePop < 2.4 && sincePop > 0 ? 5.2 : 3) * (sincePop < 0 ? 0.25 : 1),
                   z: -0.25 + Math.sin(angle) * (0.1 + 0.3 * t) - 0.35 * t,
-                  s: steamAmount * (0.35 + 1.25 * t) * (1 - smoothStepPose(t, 0.6, 1)),
+                  scale: steamAmount * (0.35 + 1.25 * t) * (1 - smoothStepPose(t, 0.6, 1)),
                   a: i * 50 + clock * 30,
                 }
               : HIDDEN_PLACE,
@@ -260,9 +260,9 @@ export const lukScene = {
         const lookSide = clock < 8 ? -62 : clock < 13.6 ? 62 : 0;
         const turn = lerp(0, lookSide, smoothStepPose(clock, 5, 5.5)) * (1 - smoothStepPose(clock, 15.6, 16.4));
         const holdPose = {
-          tor: [4, turn * 0.3, 0],
+          torso: [4, turn * 0.3, 0],
           head: [-10, turn * 0.5, 0],
-          iR: handPoses.grip(0, [-0.17, 1.24, 0.19], [-0.12, 0.84, -0.52], [1, 0.14, 0], [-0.7, -1, -0.2]),
+          rightGrip: handPoses.grip(0, [-0.17, 1.24, 0.19], [-0.12, 0.84, -0.52], [1, 0.14, 0], [-0.7, -1, -0.2]),
         };
         metroBuilder
           .at(0, 0, turn * 0.5, builderY)
@@ -270,10 +270,10 @@ export const lukScene = {
             blendPoses(
               blendPoses(
                 holdPose,
-                composePose(holdPose, 0, handPoses.L(handPoses.SHRUG)),
+                composePose(holdPose, 0, handPoses.toLeftHand(handPoses.shrugHand)),
                 rampUpDown(clock, 5, 5.4, 7, 7.6) + rampUpDown(clock, 9.6, 10, 12, 12.6),
               ),
-              composePose(holdPose, 0, handPoses.L(handPoses.FIST)),
+              composePose(holdPose, 0, handPoses.toLeftHand(handPoses.raisedFist)),
               rampUpDown(clock, 15.9, 16.3, 17.8, 18.2),
             ),
           );
@@ -287,10 +287,10 @@ export const lukScene = {
             },
             {
               ...namedPoses.phone,
-              tor: [-16, 0, 0],
-              lL: [20, 4],
+              torso: [-16, 0, 0],
+              leftLeg: [20, 4],
               head: [-6, 0, 0],
-              iL: handPoses.L(handPoses.STOP),
+              leftGrip: handPoses.toLeftHand(handPoses.stopHand),
             },
             startle,
           ),
@@ -301,10 +301,10 @@ export const lukScene = {
                 namedPoses.crossed,
                 composePose(
                   {
-                    tor: [-16, 0, 0],
+                    torso: [-16, 0, 0],
                   },
-                  handPoses.CHEEK,
-                  handPoses.L(handPoses.CHEEK),
+                  handPoses.handOnCheek,
+                  handPoses.toLeftHand(handPoses.handOnCheek),
                 ),
                 startle,
               )

@@ -27,13 +27,13 @@ export function isWaterAt(x, y) {
     x = clamp(x, CITY_MIN_X + 1, CITY_MIN_X + TILE_COLUMNS * TILE_SIZE - 1);
     y = clamp(y, CITY_MIN_Y + 1, CITY_MIN_Y + TILE_ROWS * TILE_SIZE - 1);
   }
-  const waterAreas = tileStreamingState.city.W.get(tileIndexAt(x, y));
+  const waterAreas = tileStreamingState.city.waterByTile.get(tileIndexAt(x, y));
   if (!waterAreas) {
     return false;
   }
   let isInside = false;
   for (const area of waterAreas) {
-    const points = area.p;
+    const points = area.outline;
     for (let i = 0, previous = points.length - 2; i < points.length; previous = i, i += 2) {
       if (
         points[i + 1] > y != points[previous + 1] > y &&
@@ -56,31 +56,31 @@ groundHeightState.isInsidePier = () => false;
 export function roadDeckHeightAt(x, y, maxHeight) {
   let highest = -9;
   for (const road of elevatedRoadsByTile.get(tileIndexAt(x, y)) || []) {
-    if (road.nm && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nm - 1] == 'Дворцовый мост') {
+    if (road.nameIndex && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nameIndex - 1] == 'Дворцовый мост') {
       const alongBridge =
         groundHeightState.palaceBridge &&
-        ((x - groundHeightState.palaceBridge.A[0]) * (groundHeightState.palaceBridge.B[0] - groundHeightState.palaceBridge.A[0]) +
-          (y - groundHeightState.palaceBridge.A[1]) * (groundHeightState.palaceBridge.B[1] - groundHeightState.palaceBridge.A[1])) /
-          groundHeightState.palaceBridge.L;
+        ((x - groundHeightState.palaceBridge.startBank[0]) * (groundHeightState.palaceBridge.endBank[0] - groundHeightState.palaceBridge.startBank[0]) +
+          (y - groundHeightState.palaceBridge.startBank[1]) * (groundHeightState.palaceBridge.endBank[1] - groundHeightState.palaceBridge.startBank[1])) /
+          groundHeightState.palaceBridge.bridgeLength;
       if (
         groundHeightState.palaceBridge &&
-        alongBridge > groundHeightState.palaceBridge.c0 &&
-        alongBridge < groundHeightState.palaceBridge.c1
+        alongBridge > groundHeightState.palaceBridge.leafStart &&
+        alongBridge < groundHeightState.palaceBridge.leafEnd
       ) {
         continue;
       }
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length - 2; i += 2) {
       const startHeight = road.z ? road.z[i / 2] : 0;
       const endHeight = road.z ? road.z[i / 2 + 1] : 0;
-      if (!road.br && startHeight < 0.3 && endHeight < 0.3) {
+      if (!road.isBridge && startHeight < 0.3 && endHeight < 0.3) {
         continue;
       }
       const dx = points[i + 2] - points[i];
       const dy = points[i + 3] - points[i + 1];
       const t = clamp(((x - points[i]) * dx + (y - points[i + 1]) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1);
-      if (vectorLength(points[i] + dx * t - x, points[i + 1] + dy * t - y) < road.w / 2 + (road.own ? 0.5 : road.wat ? 2.1 : 0.9)) {
+      if (vectorLength(points[i] + dx * t - x, points[i + 1] + dy * t - y) < road.w / 2 + (road.own ? 0.5 : road.isOverWater ? 2.1 : 0.9)) {
         const deckHeight = startHeight + (endHeight - startHeight) * t + 0.15;
         if (deckHeight < maxHeight + 1.1 && deckHeight > highest) {
           highest = deckHeight;
@@ -97,7 +97,7 @@ export function vehicleGroundAt(x, y, maxHeight) {
   if (!cityEnabled || !city) return groundHeightAt(x, y, maxHeight);
   if (city !== surfaceCity) {
     surfaceCity = city;
-    vehicleSurface = roadSurface(city, buildBridgeCeiling(city.R));
+    vehicleSurface = roadSurface(city, buildBridgeCeiling(city.roads));
   }
   return vehicleSurface(x, y, maxHeight - .35, isWaterAt,
     groundHeightState.bridgeRaise > .02 ? groundHeightState.palaceBridge : null);
@@ -111,10 +111,10 @@ export function groundHeightAt(x, y, maxHeight) {
 /** попадает ли точка моста на соседнюю дорогу той же высоты */
 export function isOnAnotherRoad(ownRoad, x, y, height, directionX, directionY) {
   for (const road of elevatedRoadsByTile.get(tileIndexAt(x, y)) || []) {
-    if (road === ownRoad || road.c > 4) {
+    if (road === ownRoad || road.roadClass > 4) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length - 2; i += 2) {
       const dx = points[i + 2] - points[i];
       const dy = points[i + 3] - points[i + 1];
@@ -163,10 +163,10 @@ export function streetNameAt(x, y, maxDistance = 45) {
   let nearest = maxDistance;
   let nameIndex = 0;
   for (const road of roadsNear(x, y, 0)) {
-    if (!road.nm) {
+    if (!road.nameIndex) {
       continue;
     }
-    const points = road.p;
+    const points = road.points;
     for (let i = 0; i < points.length - 2; i += 2) {
       const dx = points[i + 2] - points[i];
       const dy = points[i + 3] - points[i + 1];
@@ -174,7 +174,7 @@ export function streetNameAt(x, y, maxDistance = 45) {
       const distance = vectorLength(points[i] + dx * t - x, points[i + 1] + dy * t - y) - road.w / 2;
       if (distance < nearest) {
         nearest = distance;
-        nameIndex = road.nm;
+        nameIndex = road.nameIndex;
       }
     }
   }
@@ -183,7 +183,7 @@ export function streetNameAt(x, y, maxDistance = 45) {
 
 /** адрес и название дома, на который смотрит игрок */
 export function addressInFront(x, y) {
-  const buildings = tileStreamingState.city.B;
+  const buildings = tileStreamingState.city.buildings;
   const lookX = Math.sin(player.yaw);
   const lookY = Math.cos(player.yaw);
   let bestScore = 28;
@@ -191,36 +191,36 @@ export function addressInFront(x, y) {
   for (let rowOffset = -1; rowOffset < 2; rowOffset++) {
     for (let columnOffset = -1; columnOffset < 2; columnOffset++) {
       const tileIndex = tileIndexAt(x + columnOffset * 250, y + rowOffset * 250);
-      const firstBuilding = buildings.t0[tileIndex];
+      const firstBuilding = buildings.firstInTile[tileIndex];
       if (!(firstBuilding === undefined || firstBuilding < 0)) {
-        for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.tn[tileIndex]; buildingIndex++) {
+        for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.countInTile[tileIndex]; buildingIndex++) {
           const nameIndex = buildings.name.get(buildingIndex);
-          if (buildings.num[buildingIndex] < 0 && !nameIndex) {
+          if (buildings.houseNumberIndex[buildingIndex] < 0 && !nameIndex) {
             continue;
           }
-          const ringStart = buildings.ring[buildings.r0[buildingIndex]];
-          const ringEnd = buildings.ring[buildings.r0[buildingIndex] + 1];
-          if (!(Math.abs(buildings.px[ringStart] - x) > 140 || Math.abs(buildings.py[ringStart] - y) > 140)) {
+          const ringStart = buildings.ring[buildings.firstRing[buildingIndex]];
+          const ringEnd = buildings.ring[buildings.firstRing[buildingIndex] + 1];
+          if (!(Math.abs(buildings.pointX[ringStart] - x) > 140 || Math.abs(buildings.pointY[ringStart] - y) > 140)) {
             for (let pointIndex = ringStart; pointIndex < ringEnd; pointIndex++) {
               const nextPoint = pointIndex + 1 < ringEnd ? pointIndex + 1 : ringStart;
-              const dx = buildings.px[nextPoint] - buildings.px[pointIndex];
-              const dy = buildings.py[nextPoint] - buildings.py[pointIndex];
+              const dx = buildings.pointX[nextPoint] - buildings.pointX[pointIndex];
+              const dy = buildings.pointY[nextPoint] - buildings.pointY[pointIndex];
               const t = clamp(
-                ((x - buildings.px[pointIndex]) * dx + (y - buildings.py[pointIndex]) * dy) / (dx * dx + dy * dy + 1e-9),
+                ((x - buildings.pointX[pointIndex]) * dx + (y - buildings.pointY[pointIndex]) * dy) / (dx * dx + dy * dy + 1e-9),
                 0,
                 1,
               );
-              const toWallX = buildings.px[pointIndex] + dx * t - x;
-              const toWallY = buildings.py[pointIndex] + dy * t - y;
+              const toWallX = buildings.pointX[pointIndex] + dx * t - x;
+              const toWallY = buildings.pointY[pointIndex] + dy * t - y;
               const distance = vectorLength(toWallX, toWallY);
               const score = distance + (distance > 1 ? 5 - (5 * (toWallX * lookX + toWallY * lookY)) / distance : 0);
               if (score < bestScore) {
                 bestScore = score;
                 address = [
-                  buildings.num[buildingIndex] >= 0
+                  buildings.houseNumberIndex[buildingIndex] >= 0
                     ? tileStreamingState.city.names[buildings.street[buildingIndex] - 1] +
                       ', ' +
-                      tileStreamingState.city.nums[buildings.num[buildingIndex]]
+                      tileStreamingState.city.nums[buildings.houseNumberIndex[buildingIndex]]
                     : '',
                   nameIndex ? tileStreamingState.city.names[nameIndex - 1] : '',
                 ];
@@ -293,10 +293,10 @@ export function stepPalaceBridge(dt) {
       .multiply(new Matrix4().makeTranslation(-hinge[0], -hinge[1], -hinge[2]));
   }
   if (streetLightsState.nightLights) {
-    if (!streetLightsState.nightLights.N.leaf && bridgeLeaves.length) {
+    if (!streetLightsState.nightLights.lightCounts.leaf && bridgeLeaves.length) {
       const [hingeA, hingeB] = bridgeLeaves.map((bridgeLeaf) => bridgeLeaf[1]);
       const halfSpan = [(hingeB[0] - hingeA[0]) / 2, 0, (hingeB[2] - hingeA[2]) / 2];
-      streetLightsState.nightLights.hi({
+      streetLightsState.nightLights.addTowerLights({
         tower: [...projectLonLat(30.1781, 59.98703), 10],
         tips: towerLightSpots,
         leaf: bridgeLeaves.map(([leafMatrix, hinge], leafIndex) => [
@@ -306,8 +306,8 @@ export function stepPalaceBridge(dt) {
           [axis.x * 14.6, 0, axis.z * 14.6],
         ]),
       });
-    } else if (streetLightsState.nightLights.N.leaf && Math.abs(gap) > 0.0001) {
-      streetLightsState.nightLights.N.leaf();
+    } else if (streetLightsState.nightLights.lightCounts.leaf && Math.abs(gap) > 0.0001) {
+      streetLightsState.nightLights.lightCounts.leaf();
     }
   }
 }

@@ -33,7 +33,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     if (document.pointerLockElement) document.exitPointerLock();
   };
 
-  const isBlocked = ({ x, y }) => game.inB(x, y) || game.water(x, y);
+  const isBlocked = ({ x, y }) => game.isInsideBuilding(x, y) || game.water(x, y);
 
   const gather = () => {
     weapon?.reset?.();
@@ -43,7 +43,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     game.jump(wanted.x, wanted.y, () => {
       if (round.phase !== 'gathering') return;
       if (game.mode !== 'walk') game.setMode('walk');
-      game.tp(wanted.x, wanted.y, lookAt(wanted, camp));
+      game.placePlayer(wanted.x, wanted.y, lookAt(wanted, camp));
     });
   };
 
@@ -56,7 +56,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     if (state.jumped || !state.plane) return;
     Object.assign(state, { jumped: true, jumpedAt: performance.now() });
     game.keys.Space = false;
-    game.glideFrom({ ...state.plane, yaw: game.pl.yaw });
+    game.glideFrom({ ...state.plane, yaw: game.player.yaw });
   };
 
   /** Кто проспал весь полёт в свёрнутой вкладке, прыгает в его конце. */
@@ -165,7 +165,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   const spectate = (time) => {
     const { target } = watch;
     if (target) watch.step(time);
-    else watch.begin(state.killer, game.pl);
+    else watch.begin(state.killer, game.player);
     if (watch.target !== target || !state.riding) rideAlong();
   };
 
@@ -209,7 +209,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
       canGlide: screen === 'fight' && game.canOpenGlider,
       onRoof: state.roofSince > 0 && time - state.roofSince < HINT_TIME,
       news: tellNews(time),
-      back: !result && round.isOutside(game.pl, now()) && wayBack(game.pl, round.circle(now())),
+      back: !result && round.isOutside(game.player, now()) && wayBack(game.player, round.circle(now())),
       watched: target ? { name: peers.name(target), health: lives.get(target) ?? 100, many: watch.count > 1 } : null,
     }));
   });

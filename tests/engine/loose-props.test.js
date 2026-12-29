@@ -34,7 +34,7 @@ const parked = [
   [66 + 250, -(-47 + 250), 0.3, 0],
   [48 + 250, -(-44 + 250), 1.8, 0],
 ];
-const walker = (x, y, extra) => ({ x, y, z: 0, yaw: 0.5, v: 1.2, c: 1.1, sit: 0, hop: 0, jolt: 0, ...extra });
+const walker = (x, y, extra) => ({ x, y, z: 0, yaw: 0.5, speed: 1.2, seed: 1.1, sit: 0, hopHeight: 0, jolt: 0, ...extra });
 
 /** У процессоров расходится последний бит дробных чисел, поэтому хеш считается по округлённым. */
 const sameOnAnyProcessor = (value) => Math.round(value * 1e6) / 1e6 + 0;
@@ -49,16 +49,18 @@ const stand = (mock, options) => {
       seen: props.seen(),
       awake: props.up,
       size: props.tris,
-      vehicles: props.ph.kin.n,
-      people: props.ph.men.n,
+      vehicles: props.physics.vehicles.count,
+      people: props.physics.people.count,
       ...drawn(props.mesh),
       bodies: digest(
-        ...props.ph.B.filter((body) => body.on).map(({ x, y, z, vx, vy, vz, wx, wy, wz }) =>
-          Float64Array.of(x, y, z, vx, vy, vz, wx, wy, wz).map(sameOnAnyProcessor),
-        ),
+        ...props.physics.bodies
+          .filter((body) => body.on)
+          .map(({ x, y, z, vx, vy, vz, spinX: wx, spinY: wy, spinZ: wz }) =>
+            Float64Array.of(x, y, z, vx, vy, vz, wx, wy, wz).map(sameOnAnyProcessor),
+          ),
       ),
       cloth: props.cloth.tris,
-      placed: [...(street.tile.lu ?? [])],
+      placed: [...(street.tile.spotUnits ?? [])],
       home: spots.map((_, index) => props.home(street.tile, index)),
       first: props.units.map(([{ on, b }]) => [on, b[0].x, b[0].y, b[0].z]),
       pushed: [...props.push(61.6, -43.1, 0.15)],
@@ -74,21 +76,21 @@ test('Step_SummerStreetGetsWrecked_MatchesGolden', ({ mock }) => {
   // Arrange
   const { street, props, samples, run } = stand(mock);
   street.walkers.push(walker(60.5, -34), walker(65, -44, { yaw: null }), walker(52, -40, { sit: 1 }));
-  const taxi = { x: 38, y: -42.5, z: 0, yaw: Math.PI / 2, v: 9, k: 1, rt: {} };
-  street.cars.push(taxi, { x: 80, y: -68, z: 0, yaw: 1.6, v: 0, k: 0, bus: 1 });
-  street.still.push({ x: 60, y: -57, z: 0, yaw: 1.6, k: 2, lit: 1 });
-  street.trams.push({ d: 30, v: 5, z: 0, sec: [[45, -66, 1.57]] });
-  const drive = () => (taxi.x += taxi.v / 60);
+  const taxi = { x: 38, y: -42.5, z: 0, yaw: Math.PI / 2, speed: 9, kind: 1, route: {} };
+  street.cars.push(taxi, { x: 80, y: -68, z: 0, yaw: 1.6, speed: 0, k: 0, bus: 1 });
+  street.still.push({ x: 60, y: -57, z: 0, yaw: 1.6, kind: 2, lit: 1 });
+  street.trams.push({ distance: 30, speed: 5, z: 0, sections: [[45, -66, 1.57]] });
+  const drive = () => (taxi.x += taxi.speed / 60);
   const throwBall = (kind, x, y, vx, vy, up = 1) => props.spawn(kind, x, 1.2, -y, vx, up, -vy, 1);
 
   // Act
   run(20);
   run(60, (frame) => {
     drive();
-    Object.assign(street.player, { vy_: 3, y: street.player.y + 0.05 });
+    Object.assign(street.player, { velocityY: 3, y: street.player.y + 0.05 });
     if (frame % 20 === 0) props.toss();
   });
-  Object.assign(street.player, { vy_: 0, yaw: Math.PI / 2, pitch: 0.05 });
+  Object.assign(street.player, { velocityY: 0, yaw: Math.PI / 2, pitch: 0.05 });
   run(120, (frame) => {
     drive();
     if (frame % 15 === 0) props.toss();
@@ -147,12 +149,12 @@ test('Step_FloodWindAndModeChanges_MatchesGolden', ({ mock }) => {
   run(300);
   street.waterLevel = 0.4;
   run(20);
-  for (const body of props.ph.B) if (body.on) body.wake();
+  for (const body of props.physics.bodies) if (body.on) body.wake();
   run(120);
   street.waterLevel = -1.6;
   street.rich = 0;
   run(60);
-  street.driven = { x: 52, y: -46, a: Math.PI / 2, v: 8, g: 0.15 };
+  street.driven = { x: 52, y: -46, a: Math.PI / 2, speed: 8, g: 0.15 };
   street.mode = 'car';
   run(60, () => (street.driven.x += 8 / 60));
   street.mode = 'boat';

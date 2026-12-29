@@ -73,12 +73,12 @@ export const openTown = async () => {
   const { tileStreamingState, collisionState, hudState } = engine;
   tileStreamingState.city = engine.decodeCity(new Uint8Array(Buffer.concat([read('data/city.bin'), read('data/roads/routes.json')])), false);
   collisionState.landmarkOutlines = [];
-  hudState.placeScenes = { L: [] };
+  hudState.placeScenes = { entries: [] };
   await engine.indexRoads(async () => {});
   return {
-    C: tileStreamingState.city,
-    pl: engine.player,
-    inB: engine.isInsideBuilding,
+    city: tileStreamingState.city,
+    player: engine.player,
+    isInsideBuilding: engine.isInsideBuilding,
     inSol: engine.isInsideLandmark,
     segs: engine.wallSegmentsOf,
     tileOf: engine.tileIndexAt,
@@ -86,6 +86,6 @@ export const openTown = async () => {
     ground: engine.groundHeightAt,
     streetAt: engine.streetNameAt,
     freeAt: engine.findClearSpot,
-    cars_: (fromX, fromY, x, y) => [x, y],
+    collideWithParkedCars: (fromX, fromY, x, y) => [x, y],
   };
 };

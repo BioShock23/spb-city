@@ -1,31 +1,31 @@
 /** отзывает разрешение на проезд перекрёстков вместе с выданными на тот же проезд */
 export const revokeGrant = (car, revoked) => {
-  car.gr = car.gr.filter((grant) => {
-    if (grant.Z !== revoked.Z) {
+  car.grants = car.grants.filter((grant) => {
+    if (grant.crossingPaths !== revoked.crossingPaths) {
       return true;
     }
-    grant.cl.in.delete(car);
+    grant.cluster.in.delete(car);
     return false;
   });
 };
 
 export const releaseAllGrants = (car) => {
-  for (const grant of car.gr) {
-    grant.cl.in.delete(car);
+  for (const grant of car.grants) {
+    grant.cluster.in.delete(car);
   }
-  car.gr = [];
+  car.grants = [];
 };
 
 /** забывает разрешения на уже пройденные перекрёстки */
 export const dropPassedGrants = (car) => {
-  car.gr = car.gr.filter((grant) => {
-    let toExit = -car.s + car.hl + 0.4;
-    const lastIndex = car.rt.indexOf(grant.last);
+  car.grants = car.grants.filter((grant) => {
+    let toExit = -car.routeDistance + car.halfLength + 0.4;
+    const lastIndex = car.route.indexOf(grant.last);
     if (lastIndex < 0) {
       return false;
     }
     for (let i = 0; i <= lastIndex; i++) {
-      toExit += car.rt[i].len;
+      toExit += car.route[i].len;
     }
     return toExit > 0;
   });

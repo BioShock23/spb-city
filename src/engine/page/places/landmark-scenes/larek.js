@@ -17,7 +17,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const larekScene = {
   id: 'larek',
-  t: 'Ларёк ушёл от проверки',
+  title: 'Ларёк ушёл от проверки',
   words: 'девяткино ларёк киоск продукты круглосуточно снос',
   x: 7006,
   y: 12341,
@@ -41,7 +41,7 @@ export const larekScene = {
       for (let i = 0; i < 4; i++) {
         painter.box(-3.8 + i * 0.7, 0.06, -0.3 - 0.3 * (i % 2), 0.12, 0.03, 0.12, glossColor('#c39a63'));
       }
-      painter.cyl(
+      painter.cylinder(
         -1.6,
         0.04,
         -1.5,
@@ -111,7 +111,7 @@ export const larekScene = {
           }
         }
         for (let i = 0; i < 4; i++) {
-          painter.cyl(
+          painter.cylinder(
             0.35 + i * 0.14,
             1.12,
             0.12,
@@ -155,7 +155,7 @@ export const larekScene = {
     );
     const kioskLegs = [0, 1].map(() => [
       addBoneMesh(stage, (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.62,
           0,
@@ -171,7 +171,7 @@ export const larekScene = {
         }
       }),
       addBoneMesh(stage, (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.6,
           0,
@@ -210,10 +210,10 @@ export const larekScene = {
     });
     const clipboardGrip = mirrorHandPose({
       root: 1,
-      g: [-0.165, 1.085, 0.36],
-      f: [0.45, 0.1, 1],
-      n: [0, 1, -0.1],
-      e: [-0.6, -1, -0.5],
+      handPoint: [-0.165, 1.085, 0.36],
+      fingerDirection: [0.45, 0.1, 1],
+      palmNormal: [0, 1, -0.1],
+      elbowDirection: [-0.6, -1, -0.5],
     });
     const questionBone = stage.bone();
     stage.panel(
@@ -243,7 +243,7 @@ export const larekScene = {
           x: kioskX,
           y: kioskLift + 0.02,
           z: 0,
-          rz: standUp * 3.5 * Math.sin(stepPhase),
+          roll: standUp * 3.5 * Math.sin(stepPhase),
         });
         kioskLegs.forEach(([thigh, shin], i) => {
           if (standUp < 0.03) {
@@ -263,8 +263,8 @@ export const larekScene = {
             y: hipY,
             z: -1,
             a: legHeading,
-            rx: -thighDegrees,
-            s: [1, standUp, 1],
+            pitch: -thighDegrees,
+            scale: [1, standUp, 1],
           });
           const kneeX = hipX + walkDirection * Math.sin(thighDegrees * DEG_TO_RAD) * 0.62 * standUp;
           const kneeY = hipY - Math.cos(thighDegrees * DEG_TO_RAD) * 0.62 * standUp;
@@ -273,8 +273,8 @@ export const larekScene = {
             y: kneeY,
             z: -1,
             a: legHeading,
-            rx: kneeDegrees - thighDegrees,
-            s: [1, standUp, 1],
+            pitch: kneeDegrees - thighDegrees,
+            scale: [1, standUp, 1],
           });
         });
         seller.at(kioskX - 0.35, -1.1, 0, kioskLift + 0.14).pose(
@@ -288,8 +288,8 @@ export const larekScene = {
                 ...namedPoses.relax,
                 head: [0, kioskX < 0.9 ? -40 : 40, 0],
               },
-              handPoses.CHEEK,
-              mirrorHandPose(handPoses.CHEEK),
+              handPoses.handOnCheek,
+              mirrorHandPose(handPoses.handOnCheek),
             ),
             smoothStepPose(standUp, 0.3, 0.7),
           ),
@@ -325,13 +325,13 @@ export const larekScene = {
               head: [!isPuzzled && Math.abs(inspectorHeading) < 60 ? 24 : isPuzzled ? -4 : 4, 0, isPuzzled ? 10 : 0],
             },
             isPuzzled
-              ? handPoses.HEAD
+              ? handPoses.handOnHead
               : {
                   root: 1,
-                  g: [-0.03 + 0.045 * Math.sin(cycleTime * 9), 1.185 + 0.01 * Math.sin(cycleTime * 13), 0.42],
-                  f: [0.55, -0.55, 0.6],
-                  n: [0.35, -0.8, -0.4],
-                  e: [-0.7, -1, -0.2],
+                  handPoint: [-0.03 + 0.045 * Math.sin(cycleTime * 9), 1.185 + 0.01 * Math.sin(cycleTime * 13), 0.42],
+                  fingerDirection: [0.55, -0.55, 0.6],
+                  palmNormal: [0.35, -0.8, -0.4],
+                  elbowDirection: [-0.7, -1, -0.2],
                 },
             clipboardGrip,
           ),
@@ -340,7 +340,7 @@ export const larekScene = {
           x: 0.06,
           y: 1.03,
           z: 0.3,
-          rx: -14,
+          pitch: -14,
         });
         const headPoint = inspector.head();
         questionBone.set(

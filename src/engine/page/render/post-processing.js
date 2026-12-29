@@ -41,14 +41,14 @@ export function startPostProcessing() {
   reportStage('gl');
   postPipeline = createPostPipeline({
     renderer,
-    G: sharedUniforms,
-    MSA: msaaSamples,
-    HF: colorBufferType,
-    NP: mustCompileInSequence,
+    sharedUniforms,
+    maxSamples: msaaSamples,
+    colorBufferType,
+    mustCompileInSequence,
   });
-  screenScene = postPipeline.sc;
-  screenMesh = postPipeline.me;
-  screenCamera = postPipeline.fc;
+  screenScene = postPipeline.scene;
+  screenMesh = postPipeline.mesh;
+  screenCamera = postPipeline.camera;
   runScreenPass = postPipeline.pass;
   exposureAdapter = new ExposureAdapter(runScreenPass);
   neutralExposure.needsUpdate = true;

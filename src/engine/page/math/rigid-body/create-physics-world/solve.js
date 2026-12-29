@@ -5,37 +5,73 @@ import { solveJoint } from './solve-joint.js';
 
 const solveNormal = (contact) => {
   const { a: bodyA, b: bodyB } = contact;
-  let lambda = (contact.tv - getRelativeSpeed(contact, contact.nx, contact.ny, contact.nz)) * contact.mn;
-  const previous = contact.jn;
-  contact.jn = Math.max(0, previous + lambda);
-  lambda = contact.jn - previous;
-  applyImpulse(bodyA, lambda, contact.nx, contact.ny, contact.nz, contact.ax, contact.ay, contact.az);
+  let lambda = (contact.tv - getRelativeSpeed(contact, contact.normalX, contact.normalY, contact.normalZ)) * contact.normalMass;
+  const previous = contact.normalImpulse;
+  contact.normalImpulse = Math.max(0, previous + lambda);
+  lambda = contact.normalImpulse - previous;
+  applyImpulse(bodyA, lambda, contact.normalX, contact.normalY, contact.normalZ, contact.offsetAx, contact.offsetAy, contact.offsetAz);
   if (bodyB) {
-    applyImpulse(bodyB, -lambda, contact.nx, contact.ny, contact.nz, contact.bx, contact.by, contact.bz);
+    applyImpulse(bodyB, -lambda, contact.normalX, contact.normalY, contact.normalZ, contact.offsetBx, contact.offsetBy, contact.offsetBz);
   }
 };
 
 const solveFriction = (contact) => {
   const { a: bodyA, b: bodyB } = contact;
-  const maxFriction = contact.fr * contact.jn;
+  const maxFriction = contact.friction * contact.normalImpulse;
   {
-    let lambda = -getRelativeSpeed(contact, contact.t1x, contact.t1y, contact.t1z) * contact.m1;
-    const previous = contact.j1;
-    contact.j1 = clamp(previous + lambda, -maxFriction, maxFriction);
-    lambda = contact.j1 - previous;
-    applyImpulse(bodyA, lambda, contact.t1x, contact.t1y, contact.t1z, contact.ax, contact.ay, contact.az);
+    let lambda = -getRelativeSpeed(contact, contact.tangent1X, contact.tangent1Y, contact.tangent1Z) * contact.tangent1Mass;
+    const previous = contact.tangent1Impulse;
+    contact.tangent1Impulse = clamp(previous + lambda, -maxFriction, maxFriction);
+    lambda = contact.tangent1Impulse - previous;
+    applyImpulse(
+      bodyA,
+      lambda,
+      contact.tangent1X,
+      contact.tangent1Y,
+      contact.tangent1Z,
+      contact.offsetAx,
+      contact.offsetAy,
+      contact.offsetAz,
+    );
     if (bodyB) {
-      applyImpulse(bodyB, -lambda, contact.t1x, contact.t1y, contact.t1z, contact.bx, contact.by, contact.bz);
+      applyImpulse(
+        bodyB,
+        -lambda,
+        contact.tangent1X,
+        contact.tangent1Y,
+        contact.tangent1Z,
+        contact.offsetBx,
+        contact.offsetBy,
+        contact.offsetBz,
+      );
     }
   }
   {
-    let lambda = -getRelativeSpeed(contact, contact.t2x, contact.t2y, contact.t2z) * contact.m2;
-    const previous = contact.j2;
-    contact.j2 = clamp(previous + lambda, -maxFriction, maxFriction);
-    lambda = contact.j2 - previous;
-    applyImpulse(bodyA, lambda, contact.t2x, contact.t2y, contact.t2z, contact.ax, contact.ay, contact.az);
+    let lambda = -getRelativeSpeed(contact, contact.tangent2X, contact.tangent2Y, contact.tangent2Z) * contact.tangent2Mass;
+    const previous = contact.tangent2Impulse;
+    contact.tangent2Impulse = clamp(previous + lambda, -maxFriction, maxFriction);
+    lambda = contact.tangent2Impulse - previous;
+    applyImpulse(
+      bodyA,
+      lambda,
+      contact.tangent2X,
+      contact.tangent2Y,
+      contact.tangent2Z,
+      contact.offsetAx,
+      contact.offsetAy,
+      contact.offsetAz,
+    );
     if (bodyB) {
-      applyImpulse(bodyB, -lambda, contact.t2x, contact.t2y, contact.t2z, contact.bx, contact.by, contact.bz);
+      applyImpulse(
+        bodyB,
+        -lambda,
+        contact.tangent2X,
+        contact.tangent2Y,
+        contact.tangent2Z,
+        contact.offsetBx,
+        contact.offsetBy,
+        contact.offsetBz,
+      );
     }
   }
 };
@@ -43,22 +79,31 @@ const solveFriction = (contact) => {
 const solvePush = (contact) => {
   const { a: bodyA, b: bodyB } = contact;
   let pushSpeed =
-    (bodyA.px + bodyA.oy * contact.az - bodyA.oz * contact.ay) * contact.nx +
-    (bodyA.py + bodyA.oz * contact.ax - bodyA.ox * contact.az) * contact.ny +
-    (bodyA.pz + bodyA.ox * contact.ay - bodyA.oy * contact.ax) * contact.nz;
+    (bodyA.pushVx + bodyA.pushSpinY * contact.offsetAz - bodyA.pushSpinZ * contact.offsetAy) * contact.normalX +
+    (bodyA.pushVy + bodyA.pushSpinZ * contact.offsetAx - bodyA.pushSpinX * contact.offsetAz) * contact.normalY +
+    (bodyA.pushVz + bodyA.pushSpinX * contact.offsetAy - bodyA.pushSpinY * contact.offsetAx) * contact.normalZ;
   if (bodyB) {
     pushSpeed -=
-      (bodyB.px + bodyB.oy * contact.bz - bodyB.oz * contact.by) * contact.nx +
-      (bodyB.py + bodyB.oz * contact.bx - bodyB.ox * contact.bz) * contact.ny +
-      (bodyB.pz + bodyB.ox * contact.by - bodyB.oy * contact.bx) * contact.nz;
+      (bodyB.pushVx + bodyB.pushSpinY * contact.offsetBz - bodyB.pushSpinZ * contact.offsetBy) * contact.normalX +
+      (bodyB.pushVy + bodyB.pushSpinZ * contact.offsetBx - bodyB.pushSpinX * contact.offsetBz) * contact.normalY +
+      (bodyB.pushVz + bodyB.pushSpinX * contact.offsetBy - bodyB.pushSpinY * contact.offsetBx) * contact.normalZ;
   }
-  let lambda = (contact.bias - pushSpeed) * contact.mn;
-  const previous = contact.jp;
-  contact.jp = Math.max(0, previous + lambda);
-  lambda = contact.jp - previous;
-  applyPushImpulse(bodyA, lambda, contact.nx, contact.ny, contact.nz, contact.ax, contact.ay, contact.az);
+  let lambda = (contact.bias - pushSpeed) * contact.normalMass;
+  const previous = contact.pushImpulse;
+  contact.pushImpulse = Math.max(0, previous + lambda);
+  lambda = contact.pushImpulse - previous;
+  applyPushImpulse(bodyA, lambda, contact.normalX, contact.normalY, contact.normalZ, contact.offsetAx, contact.offsetAy, contact.offsetAz);
   if (bodyB) {
-    applyPushImpulse(bodyB, -lambda, contact.nx, contact.ny, contact.nz, contact.bx, contact.by, contact.bz);
+    applyPushImpulse(
+      bodyB,
+      -lambda,
+      contact.normalX,
+      contact.normalY,
+      contact.normalZ,
+      contact.offsetBx,
+      contact.offsetBy,
+      contact.offsetBz,
+    );
   }
 };
 

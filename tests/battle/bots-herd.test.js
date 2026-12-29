@@ -191,7 +191,7 @@ test('Shoot_ExactRayMeetsWall_HoldsFire', () => {
 test('Shoot_OwnPlayerInView_IsATargetAndHisDeathStopsFire', () => {
   // Arrange
   const health = { state: { value: 100 } };
-  const yard = createYard({ town: { mode: 'walk', pl: { x: 0, y: 20, y3: 1.87, yaw: 0 } }, health });
+  const yard = createYard({ town: { mode: 'walk', player: { x: 0, y: 20, eyeHeight: 1.87, yaw: 0 } }, health });
   yard.run(2);
   yard.herd({ id: 1, weapon: 'rifle' });
 

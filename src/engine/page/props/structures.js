@@ -16,8 +16,8 @@ export const playgroundBuilders = {
     for (const z of [-0.72, 0.72]) {
       builder.box(0, 1.35, z, 1.4, 0.65, 0.05, z < 0 ? red : yellow);
     }
-    const roofVertex = (x, y, z) => builder.v([x, y, z], [x < 0 ? -0.6 : 0.6, 0.8, 0], red);
-    const addQuad = (a, b, c, d) => builder.i.push(a, b, c, a, c, d);
+    const roofVertex = (x, y, z) => builder.addVertex([x, y, z], [x < 0 ? -0.6 : 0.6, 0.8, 0], red);
+    const addQuad = (a, b, c, d) => builder.indices.push(a, b, c, a, c, d);
     addQuad(roofVertex(-0.95, 2.6, 0.95), roofVertex(0, 3.4, 0.95), roofVertex(0, 3.4, -0.95), roofVertex(-0.95, 2.6, -0.95));
     addQuad(roofVertex(0, 3.4, 0.95), roofVertex(0.95, 2.6, 0.95), roofVertex(0.95, 2.6, -0.95), roofVertex(0, 3.4, -0.95));
     for (let i = 0; i < 8; i++) {
@@ -84,12 +84,12 @@ const addStrut = (builder, from, to, radius, color) => {
     const angle = i * 2.0944;
     const normal = [0, 1, 2].map((i) => sideA[i] * Math.cos(angle) + sideB[i] * Math.sin(angle));
     edges.push([
-      builder.v(
+      builder.addVertex(
         from.map((c, i) => c + normal[i] * radius),
         normal,
         color,
       ),
-      builder.v(
+      builder.addVertex(
         to.map((c, i) => c + normal[i] * radius),
         normal,
         color,
@@ -99,7 +99,7 @@ const addStrut = (builder, from, to, radius, color) => {
   for (let i = 0; i < 3; i++) {
     const a = edges[i];
     const b = edges[(i + 1) % 3];
-    builder.i.push(a[0], b[0], b[1], a[0], b[1], a[1]);
+    builder.indices.push(a[0], b[0], b[1], a[0], b[1], a[1]);
   }
 };
 
@@ -149,7 +149,7 @@ export const powerPylonBuilder = (isLowDetail) => (builder) => {
       }
       addStrut(builder, [0, height + 2, 0], [side * armLength, height, 0], isLowDetail ? 0.16 : 0.07, steel);
       if (!isLowDetail) {
-        builder.cyl(
+        builder.cylinder(
           side * armLength,
           height - 1.7,
           0,
@@ -203,7 +203,7 @@ export function* createTowerLods(context, spots, makeBuilder, distancesByQuality
   const makeMesh = (isLowDetail) => {
     const mesh = context.mesh(context.proto(makeBuilder(isLowDetail)), capacity);
     mesh.userData.on = false;
-    mesh.userData.sh = isLowDetail ? 0 : 1;
+    mesh.userData.lastShadowCascade = isLowDetail ? 0 : 1;
     return mesh;
   };
   const meshes = [makeMesh(false)];
@@ -242,8 +242,8 @@ export function* createTowerLods(context, spots, makeBuilder, distancesByQuality
 }
 
 export const addQuad = (builder, corners, normal, color) => {
-  const indices = corners.map((corner) => builder.v(corner, normal, color));
-  builder.i.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
+  const indices = corners.map((corner) => builder.addVertex(corner, normal, color));
+  builder.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
 };
 
 /** заготовка сидящей кошки */
@@ -252,7 +252,7 @@ export function addCatProto(protos, prepareProto) {
     const black = [0.05, 0.045, 0.042, 0.45];
     const white = [0.62, 0.6, 0.56, 0.45];
     const eyeYellow = [0.7, 0.55, 0.08, 0.45];
-    builder.cyl(
+    builder.cylinder(
       0,
       0,
       -0.02,
@@ -269,7 +269,7 @@ export function addCatProto(protos, prepareProto) {
       0.85,
       1.15,
     );
-    builder.cyl(
+    builder.cylinder(
       0,
       0.29,
       0.055,
@@ -286,7 +286,7 @@ export function addCatProto(protos, prepareProto) {
       0.95,
     );
     for (const side of [1, -1]) {
-      builder.cyl(
+      builder.cylinder(
         side * 0.045,
         0.395,
         0.045,
@@ -298,7 +298,7 @@ export function addCatProto(protos, prepareProto) {
         4,
       );
       builder.box(side * 0.026, 0.355, 0.12, 0.016, 0.014, 0.01, eyeYellow);
-      builder.cyl(
+      builder.cylinder(
         side * 0.045,
         0,
         0.1,

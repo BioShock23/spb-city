@@ -30,7 +30,7 @@ export const createBeams = (limit) => {
     geometry.setAttribute('position', new kit.Attribute(new Float32Array([...POLE, ...SPOT].flat()), 3));
     geometry.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
     prepareInstances(geometry, limit, kit);
-    return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { side: 2, transparent: true, depthWrite: false, ro: 3, noShadow: true, refl: false });
+    return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { side: 2, transparent: true, depthWrite: false, renderOrder: 3, noShadow: true, refl: false });
   };
 
   return (kit, spots) => {

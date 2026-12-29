@@ -15,21 +15,21 @@ import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.
 import { lerp } from '../../../shared/math/scalar.js';
 
 const armsUpPose = {
-  aL: [165, 18, 0],
-  aR: [165, 18, 0],
-  eL: 12,
-  eR: 12,
+  leftArm: [165, 18, 0],
+  rightArm: [165, 18, 0],
+  leftElbow: 12,
+  rightElbow: 12,
   head: [-14, 0, 0],
 };
 
 export const gdeermScene = {
   id: 'gdeerm',
-  t: 'Подскажите, где Эрмитаж?',
+  title: 'Подскажите, где Эрмитаж?',
   words: ['эрмитаж', 'турист', 'зимний дворец', 'дворцовая', 'карта', 'как пройти'],
   x: -51,
   y: 76.8,
   yaw: 145,
-  cam: [0.3, 7.6, 0.1, -1, 4],
+  cameraView: [0.3, 7.6, 0.1, -1, 4],
   clear: 9,
   size: 40,
   note: 'Фасад Зимнего — двести с лишним метров. Не заметить его можно только с картой в руках.',
@@ -43,9 +43,9 @@ export const gdeermScene = {
       shoes: '#f0f0f0',
       hat: 'cap',
       hatc: '#ffffff',
-      gR: 1,
-      gL: 1,
-      h: 1.76,
+      rightHandPose: 1,
+      leftHandPose: 1,
+      height: 1.76,
     });
     stage.mesh(
       {
@@ -58,7 +58,7 @@ export const gdeermScene = {
       },
     );
     const mapBone = stage.bone();
-    const mapTexture = stage.tex(420, 280, (ctx, width, height) => {
+    const mapTexture = stage.paintTexture(420, 280, (ctx, width, height) => {
       ctx.fillStyle = '#e8e2cc';
       ctx.fillRect(0, 0, width, height);
       ctx.strokeStyle = '#9fc4e0';
@@ -92,7 +92,7 @@ export const gdeermScene = {
         bone: mapBone,
         z: 0.004,
         two: 1,
-        c: '#c4c0b4',
+        color: '#c4c0b4',
       },
       1.32,
       0.88,
@@ -109,7 +109,7 @@ export const gdeermScene = {
         x,
         z,
         a: Math.atan2(-x, -z) / DEGREE,
-        f: isFemale,
+        isFemale,
         top: topColor,
         coat: i % 2,
         pants: '#23262e',
@@ -117,10 +117,10 @@ export const gdeermScene = {
         hatc: '#23262e',
         long: isFemale,
         beard: i == 3,
-        gR: i == 4 ? 0 : 3,
-        h: 1.66 + 0.04 * i,
+        rightHandPose: i == 4 ? 0 : 3,
+        height: 1.66 + 0.04 * i,
       });
-      passerby.o = [x, z];
+      passerby.homePosition = [x, z];
       return passerby;
     });
     const mapHoldPose = makeHandPose('R', [-0.535, 1.17, 0.4], [0, 1, -0.1], [1, 0, 0.1], [-0.9, -0.8, -0.1]);
@@ -130,7 +130,7 @@ export const gdeermScene = {
         bone: redSignBone,
       },
       (sign) => {
-        sign.cyl(
+        sign.cylinder(
           0,
           0,
           -0.04,
@@ -206,22 +206,22 @@ export const gdeermScene = {
         tourist.at(0, 0, spinHeading, excitement * 0.25 * Math.abs(Math.sin(time * 7))).pose(
           blendPoses(
             {
-              iR: mapHoldPose,
-              iL: mirrorHandPose(mapHoldPose),
+              rightGrip: mapHoldPose,
+              leftGrip: mirrorHandPose(mapHoldPose),
               head: [20, 10 * Math.sin(time * 2), 0],
               ...(time > 3.4 && time < 10.6 && ![5.4, 8.4].some((pauseAt) => time > pauseAt && time < pauseAt + 1)
                 ? {
-                    lL: [14 * Math.sin(time * 9), 4],
-                    lR: [-14 * Math.sin(time * 9), 4],
-                    kL: 14,
-                    kR: 14,
+                    leftLeg: [14 * Math.sin(time * 9), 4],
+                    rightLeg: [-14 * Math.sin(time * 9), 4],
+                    leftKnee: 14,
+                    rightKnee: 14,
                   }
                 : {}),
             },
             {
               ...armsUpPose,
-              aL: [140, 40, 0],
-              aR: [140, 40, 0],
+              leftArm: [140, 40, 0],
+              rightArm: [140, 40, 0],
               head: [-28, 0, 0],
             },
             mapDropped,
@@ -235,20 +235,20 @@ export const gdeermScene = {
                 y,
                 z,
                 a: -tourist.a + 180,
-                rx: 14,
-                s: 0.78,
+                pitch: 14,
+                scale: 0.78,
               }
             : {
                 x: lerp(x, 0.9, mapDropped),
                 y: Math.max(0.03, lerp(y, 0.03, mapDropped * mapDropped)),
                 z: lerp(z, 0.9, mapDropped),
                 a: -spinHeading + 180 + mapDropped * 120,
-                rx: lerp(14, -88, mapDropped),
-                s: 0.78,
+                pitch: lerp(14, -88, mapDropped),
+                scale: 0.78,
               },
         );
         passersby.forEach((passerby, i) => {
-          const [homeX, homeZ] = passerby.o;
+          const [homeX, homeZ] = passerby.homePosition;
           const pointing = Math.max(
             rampUpDown(time, 2.4 + i * 0.12, 2.8 + i * 0.12, 5.6, 6),
             rampUpDown(time, 6.2 + i * 0.1, 6.5 + i * 0.1, 8.8, 9.2),
@@ -274,29 +274,29 @@ export const gdeermScene = {
                       head: [0, 8 * Math.sin(time + i), 0],
                     },
                     {
-                      aR: [112 + 18 * bounce, 10, 0],
-                      eR: 4,
-                      aL: [6, 10, 0],
-                      eL: 8,
-                      tor: [-6 + 6 * bounce, 0, 0],
+                      rightArm: [112 + 18 * bounce, 10, 0],
+                      rightElbow: 4,
+                      leftArm: [6, 10, 0],
+                      leftElbow: 8,
+                      torso: [-6 + 6 * bounce, 0, 0],
                       head: [-10, 0, 0],
-                      kL: 14 * bounce,
-                      kR: 14 * bounce,
+                      leftKnee: 14 * bounce,
+                      rightKnee: 14 * bounce,
                     },
                     pointing * (1 - stepClose),
                   ),
                   stepClose >= 1
                     ? {
-                        iR: handPoses.STOP,
-                        iL: mirrorHandPose(handPoses.STOP),
+                        rightGrip: handPoses.stopHand,
+                        leftGrip: mirrorHandPose(handPoses.stopHand),
                       }
                     : {
                         tilt: 0,
-                        tor: [34, 0, 0],
+                        torso: [34, 0, 0],
                         head: [34, 0, 0],
-                        aL: [150, -10, 0],
-                        aR: [10, 6, 0],
-                        eL: 120,
+                        leftArm: [150, -10, 0],
+                        rightArm: [10, 6, 0],
+                        leftElbow: 120,
                       },
                   Math.max(stepClose >= 1 ? 1 : 0, facepalm),
                 ),
@@ -310,7 +310,7 @@ export const gdeermScene = {
                   x: -4.4 + i * 2.2,
                   y: 4 - 0.35 * Math.abs(Math.sin(time * 4 + i * 0.6)),
                   z: -3.4,
-                  s: shown * 1.25,
+                  scale: shown * 1.25,
                 }
               : HIDDEN_PLACE,
           );

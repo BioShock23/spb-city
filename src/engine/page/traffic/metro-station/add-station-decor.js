@@ -26,7 +26,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
         [1, 1],
         [0, 1],
       ],
-      style.m,
+      style.muralFinish,
     );
     for (const side of [-1, 1]) {
       mesh.box(side * (halfWidth + 0.07), muralBottom - 0.1, -59.9, 0.14, muralHeight + 0.2, 0.12, 13, [0.55, 0.38, 0.12]);
@@ -35,7 +35,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
       mesh.box(0, frameY, -59.9, 2 * halfWidth + 0.28, 0.14, 0.12, 13, [0.55, 0.38, 0.12]);
     }
   }
-  if (style.md) {
+  if (style.medallion) {
     for (const wallSide of [1, -1]) {
       for (let i = 0; i < 20; i++) {
         const z2 = -57 + i * 6;
@@ -58,7 +58,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
           ],
           [-wallSide, 0, 0],
           37,
-          style.mc,
+          style.medallionColor,
           [
             [u + 0.25, v],
             [u, v],
@@ -229,7 +229,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
           const angle = (segment / 12) * TAU;
           const normal = [0, 1, 2].map((axis2) => sideAxis[axis2] * Math.cos(angle) + upAxis[axis2] * Math.sin(angle));
           ring.push(
-            mesh.v(
+            mesh.addVertex(
               ringCenter[0] + normal[0] * ringRadius * scale,
               ringCenter[1] + normal[1] * ringRadius * scale,
               ringCenter[2] + normal[2] * ringRadius * scale,
@@ -241,7 +241,7 @@ export function addStationDecor(mesh, stationName, layout, lift) {
         }
         if (previousRing) {
           for (let quadIndex = 0; quadIndex < 12; quadIndex++) {
-            mesh.q(previousRing[quadIndex], previousRing[quadIndex + 1], ring[quadIndex + 1], ring[quadIndex]);
+            mesh.addQuad(previousRing[quadIndex], previousRing[quadIndex + 1], ring[quadIndex + 1], ring[quadIndex]);
           }
         }
         previousRing = ring;

@@ -22,6 +22,6 @@ export const lookAngleTo = (animal, target, limit) =>
 export const easeAnimalPose = (animal, dt, rate, ...targets) => {
   const blend = parkMin(1, dt * rate);
   for (let i = 0; i < 6; i++) {
-    animal.q[i] += (targets[i] - animal.q[i]) * blend;
+    animal.poseAngles[i] += (targets[i] - animal.poseAngles[i]) * blend;
   }
 };

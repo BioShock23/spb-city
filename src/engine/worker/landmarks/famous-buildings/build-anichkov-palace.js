@@ -29,17 +29,17 @@ export function buildAnichkovPalace(builder) {
   ];
   const wallHeight = 15.6;
   buildFacade(builder, [...outline, outline[0]], {
-    H: wallHeight,
-    D: 0.3,
-    c: wallColor,
+    wallHeight,
+    depth: 0.3,
+    wallColor,
     w: white,
-    m0: 0.9,
-    m1: 0.9,
-    bay: 3.1,
+    startMargin: 0.9,
+    endMargin: 0.9,
+    bayWidth: 3.1,
     uv: [2, 3],
-    f: 0.26,
-    soc: [0.35, [150, 142, 134]],
-    fl: [
+    windowFrameWidth: 0.26,
+    plinth: [0.35, [150, 142, 134]],
+    floorRows: [
       [0.7, 1.3, 0.8, 0, 's'],
       [2.7, 1.35, 2.3],
       [7.2, 1.45, 2.9, 0, 'b'],
@@ -80,9 +80,9 @@ export function buildAnichkovPalace(builder) {
     addFlatPolygon(builder, archOutline(x, 0.4, 4, 6.3, 2, 8), 2.56, white);
     addFlatPolygon(builder, archOutline(x, 0.4, 3.3, 5.8, 1.65, 8), 2.6, darkGlass, 18, [4, 6]);
     addWindow(builder, x, 8.9, 3.4, 4.2, 2.2, {
-      k: white,
+      frameColor: white,
       uv: [3, 4],
-      f: 0.25,
+      frameWidth: 0.25,
     });
     for (const side of [1, -1]) {
       addWallSlab(builder, x + side * 2.35, 8.3, 0.5, 5.7, 2.15, 2.45, white);

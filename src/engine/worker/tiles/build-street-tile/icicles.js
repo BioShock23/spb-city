@@ -8,12 +8,12 @@ import { streetFrontKind } from '../../geometry/buildings.js';
 /** сосульки под карнизом старых домов, лежат в сетке снега */
 export function addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh }) {
   if (first >= 0 && vectorLength(originX + 250, originY + 250) < 5400) {
-    for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
-      const height = buildings.h[buildingIndex] / 4;
+    for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
+      const height = buildings.heightQuarters[buildingIndex] / 4;
       if (
-        buildings.st[buildingIndex] > 1 ||
-        buildings.mh[buildingIndex] > 9 ||
-        buildings.fl[buildingIndex] & 1 ||
+        buildings.style[buildingIndex] > 1 ||
+        buildings.baseHeightQuarters[buildingIndex] > 9 ||
+        buildings.flags[buildingIndex] & 1 ||
         height < 6 ||
         height > 30 ||
         hash01(buildingSeed(buildingIndex), 88) > 0.7
@@ -31,7 +31,7 @@ export function addIcicles({ first, originX, originY, buildings, tile, segments,
         const dirX = (outline[next] - outline[i]) / edgeLength;
         const dirY = (outline[next + 1] - outline[i + 1]) / edgeLength;
         const snowVertex = (along, y, texV) =>
-          snowMesh.v(
+          snowMesh.addVertex(
             outline[i] + dirX * along + dirY * 0.46 - originX,
             y,
             -(outline[i + 1] + dirY * along - dirX * 0.46 - originY),

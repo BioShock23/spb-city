@@ -14,9 +14,9 @@ export function placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance })
     return;
   }
   const offset = near.r.w / 2 + 0.6;
-  for (const side of near.r.ow ? [1] : [1, -1]) {
+  for (const side of near.r.isOneWay ? [1] : [1, -1]) {
     if (
-      !buildingHits.sq(
+      !buildingHits.hitsSquare(
         tile,
         near.x + near.dy * offset * side - near.dx * 2.6 * side,
         near.y - near.dx * offset * side - near.dy * 2.6 * side,
@@ -24,7 +24,7 @@ export function placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance })
       )
     ) {
       addInstance(
-        'xsg',
+        'crossingSign',
         near.x + near.dy * offset * side - near.dx * 2.6 * side,
         near.y - near.dx * offset * side - near.dy * 2.6 * side,
         near.z + 0.12,
@@ -55,7 +55,7 @@ export function placeBusStop({ findNearestRoad, x, y, tile, addInstance }) {
   dx /= awayLength;
   dy /= awayLength;
   const offset = near.r.w / 2 + 1.9;
-  if (!buildingHits.fe(tile, near.x + dx * offset, near.y + dy * offset, Math.atan2(-dx, dy), ROADSIDE_PROBE_OFFSETS)) {
+  if (!buildingHits.hitsAtOffsets(tile, near.x + dx * offset, near.y + dy * offset, Math.atan2(-dx, dy), ROADSIDE_PROBE_OFFSETS)) {
     addInstance('stop', near.x + dx * offset, near.y + dy * offset, 0.15, Math.atan2(-dx, dy), 1, 1, 1, hash01(x, y));
   }
 }

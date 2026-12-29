@@ -6,12 +6,12 @@ import { addBox } from '../../../geometry/facades.js';
 
 /** разметка спортплощадок и ворота на тех, что похожи на поле */
 export function addSportPitches({ tile, decals, originX, originY, solids }) {
-  const greens = workerCityState.workerCity.G.get(tile) || [];
+  const greens = workerCityState.workerCity.greensByTile.get(tile) || [];
   for (const pitch of greens) {
-    if (pitch.t != 5 || pitch.hole || hasNestedAreaAcrossTiles(tile, pitch)) {
+    if (pitch.kind != 5 || pitch.hole || hasNestedAreaAcrossTiles(tile, pitch)) {
       continue;
     }
-    const points = pitch.p;
+    const points = pitch.outline;
     const pointCount = points.length / 2;
     if (ringArea(points) < 200) {
       continue;
@@ -19,7 +19,7 @@ export function addSportPitches({ tile, decals, originX, originY, solids }) {
     let isClipped = false;
     let longest = 0;
     let angle = 0;
-    const vertexAt = (x, y) => decals.v(x - originX, 0.172, -(y - originY), 6, 0, 1, 0, 225, 228, 224, 0, 0.5);
+    const vertexAt = (x, y) => decals.addVertex(x - originX, 0.172, -(y - originY), 6, 0, 1, 0, 225, 228, 224, 0, 0.5);
     for (let i = 0; i < pointCount; i++) {
       const next = (i + 1) % pointCount;
       const ax = points[i * 2];

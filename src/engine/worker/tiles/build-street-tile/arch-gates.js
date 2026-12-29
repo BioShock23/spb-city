@@ -8,9 +8,9 @@ import { addBox } from '../../geometry/facades.js';
 /** распахнутые кованые ворота в арках домов */
 export function addArchGates({ first, buildings, tile, segments, originX, originY, isInTile, solids }) {
   if (first >= 0) {
-    for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
+    for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
       const arches = buildings.arch.get(buildingIndex);
-      if (!arches || (buildings.st[buildingIndex] > 1 && buildings.st[buildingIndex] != 6)) {
+      if (!arches || (buildings.style[buildingIndex] > 1 && buildings.style[buildingIndex] != 6)) {
         continue;
       }
       const outline = buildingRings(buildingIndex)[0];
@@ -35,7 +35,7 @@ export function addArchGates({ first, buildings, tile, segments, originX, origin
         const y = outline[i + 1] + dirY * arch[1];
         if (
           (workerCityState.passagesByTileWorkerCity.get(tile) || []).some((passage) => {
-            const path = passage.p;
+            const path = passage.path;
             const pointCount = path.length;
             const isFacingArch = (x2, y2, toX, toY) =>
               vectorLength(x2 - x, y2 - y) < 2.5 &&

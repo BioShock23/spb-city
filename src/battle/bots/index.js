@@ -64,7 +64,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     town = {
       ground, paths, crates, flow,
       brain: createBrain({ ground, paths, flow, chance, crates, take }),
-      walk: createWalk({ ground, slide: game.cars_, cars: () => parked }),
+      walk: createWalk({ ground, slide: game.collideWithParkedCars, cars: () => parked }),
     };
     for (const bot of bots.values()) Object.assign(bot, { goal: null, path: [], ticket: null, spot: null });
   };
@@ -186,7 +186,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
   };
 
   const hear = ({ id, rays }) => {
-    const shooter = bots.get(id) ?? fighters.place(id) ?? (id === round.own ? game.pl : null);
+    const shooter = bots.get(id) ?? fighters.place(id) ?? (id === round.own ? game.player : null);
     if (!shooter || !town) return;
     const now = clock();
     noises.push({ x: shooter.x, y: shooter.y, until: now + NEWS });

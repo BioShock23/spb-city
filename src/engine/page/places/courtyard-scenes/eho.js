@@ -19,12 +19,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const ehoScene = {
   id: 'eho',
-  t: 'Двор-колодец: «Лёха!»',
+  title: 'Двор-колодец: «Лёха!»',
   words: ['эхо', 'двор-колодец', 'лёха', 'колодец', 'окна', 'кузнечный переулок'],
   x: 1740.6,
   y: -1081.8,
   yaw: -86.4,
-  cam: [0, 9, 0, -2, 7],
+  cameraView: [0, 9, 0, -2, 7],
   size: 22,
   clear: 8,
   note: 'Позвать одного Лёху в питерском дворе невозможно. Проверено эхом.',
@@ -193,12 +193,12 @@ export const ehoScene = {
     ].map(([topColor, isWoman, height, extras], i) => ({
       x: [-3.4, -2, 2, 3.3, -1][i],
       z: [-0.2, -1, -0.9, 0, -1.9][i],
-      m: stage.man({
+      man: stage.man({
         x: 0,
         z: -5,
         a: 0,
-        f: isWoman,
-        h: height,
+        isFemale: isWoman,
+        height,
         top: topColor,
         pants: '#33415c',
         ...extras,
@@ -254,7 +254,7 @@ export const ehoScene = {
                 x: echoPath[ringIndex + 1][0],
                 y: echoPath[ringIndex + 1][1] + 0.3,
                 z: echoPath[ringIndex + 1][2] + 0.2,
-                s: (0.6 + 2 * ringShare) * (1 - smoothStepPose(ringShare, 0.6, 1)),
+                scale: (0.6 + 2 * ringShare) * (1 - smoothStepPose(ringShare, 0.6, 1)),
                 a: ringIndex == 0 ? -40 : ringIndex == 1 ? 40 : 0,
               }
             : HIDDEN_PLACE,
@@ -272,8 +272,8 @@ export const ehoScene = {
             x: lerp(from[0], to[0], t),
             y: lerp(from[1], to[1], t) + 0.1,
             z: lerp(from[2], to[2], t) - 0.1,
-            rz: Math.atan2(to[1] - from[1], to[0] - from[0]) / DEGREE + 180,
-            s: arcScale,
+            roll: Math.atan2(to[1] - from[1], to[0] - from[0]) / DEGREE + 180,
+            scale: arcScale,
           });
         });
         const isWindowLit = (windowIndex) => {
@@ -292,9 +292,9 @@ export const ehoScene = {
                   x: windowX + 0.05,
                   y: windowY + 0.42 + 0.05 * Math.sin(clock * 9 + i),
                   z: -4.42 + lerp(-0.2, 0.36, leanOut),
-                  rx: 16,
-                  rz: 8 * Math.sin(clock * 7 + i * 2),
-                  s: 1.2,
+                  pitch: 16,
+                  roll: 8 * Math.sin(clock * 7 + i * 2),
+                  scale: 1.2,
                 }
               : HIDDEN_PLACE,
           );
@@ -305,20 +305,20 @@ export const ehoScene = {
             ? composePose(
                 {
                   ...namedPoses.relax,
-                  tor: [-14, 0, 0],
+                  torso: [-14, 0, 0],
                   head: [-8, 0, 0],
                 },
-                handPoses.MOUTH,
-                handPoses.L(handPoses.MOUTH),
+                handPoses.handAtMouth,
+                handPoses.toLeftHand(handPoses.handAtMouth),
               )
             : clock > 6.6 && clock < 9
               ? {
                   ...namedPoses.relax,
-                  tor: [-10, 0, 0],
+                  torso: [-10, 0, 0],
                   head: [-40, 30 * Math.sin(clock * 2.4), 0],
-                  aL: [20, 30, 0],
-                  aR: [20, 30, 0],
-                  lL: [14, 8],
+                  leftArm: [20, 30, 0],
+                  rightArm: [20, 30, 0],
+                  leftLeg: [14, 8],
                 }
               : clock > 11 && clock < 17.6
                 ? composePose(
@@ -326,8 +326,8 @@ export const ehoScene = {
                       ...namedPoses.relax,
                       head: [-26, 34 * Math.sin(clock * 2.6), 0],
                     },
-                    handPoses.SHRUG,
-                    handPoses.L(handPoses.SHRUG),
+                    handPoses.shrugHand,
+                    handPoses.toLeftHand(handPoses.shrugHand),
                   )
                 : clock > 18 && clock < 25
                   ? {
@@ -339,7 +339,7 @@ export const ehoScene = {
                       head: [clock < 1 ? -10 : -20, 0, 0],
                     },
         );
-        lyokhas.forEach(({ x: spotX, z: spotZ, m: man }, i) => {
+        lyokhas.forEach(({ x: spotX, z: spotZ, man }, i) => {
           const comeTime = 16.4 + i * 0.55;
           const come = smoothStepPose(clock, comeTime, comeTime + 2);
           const leave = smoothStepPose(clock, 28.2 + i * 0.3, 30 + i * 0.3);
@@ -371,13 +371,13 @@ export const ehoScene = {
               ? makeWalkPose(clock * 2.4 + i * 0.3, 1.1)
               : {
                   ...namedPoses.relax,
-                  lR: [70 * kick - 4, 6],
-                  kR: 20 * kick,
-                  aL: [12 + 30 * kick, 13 + 16 * kick, 0],
-                  aR: [12, 13 + 12 * kick, 0],
-                  eL: 44,
-                  eR: 44,
-                  tor: [-8 * kick, 0, 0],
+                  rightLeg: [70 * kick - 4, 6],
+                  rightKnee: 20 * kick,
+                  leftArm: [12 + 30 * kick, 13 + 16 * kick, 0],
+                  rightArm: [12, 13 + 12 * kick, 0],
+                  leftElbow: 44,
+                  rightElbow: 44,
+                  torso: [-8 * kick, 0, 0],
                   dy: 0,
                 },
           );
@@ -397,14 +397,14 @@ export const ehoScene = {
             x: lerp(passer.x, catcher.x, passShare),
             y: 0.2 + 3 * passShare * (1 - passShare),
             z: lerp(passer.z, catcher.z, passShare) + 0.5,
-            rx: clock * 400,
+            pitch: clock * 400,
           });
         } else {
           ballBone.set({
             x: 0.8,
             y: 0.2,
             z: 1.7,
-            rx: 0,
+            pitch: 0,
           });
         }
         whichBubble.show(-0.3, 6.1, -4.42 + 1.6, 1.8 * rampUpDown(clock, 7, 7.3, 8.9, 9.2));

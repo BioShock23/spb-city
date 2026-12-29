@@ -37,18 +37,18 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
     }
   };
   const gatherStreet = (tileKey, isWinter, x, y, range) => {
-    const detail = game.det.get(tileKey);
+    const detail = game.detailTiles.get(tileKey);
     const tile = game.tiles.get(tileKey);
-    if (detail && detail.sol) {
+    if (detail && detail.solidCells) {
       gatherSolidDots(contacts, detail, isWinter, x, y, range);
     }
     if (detail && detail.inst) {
       gatherProps(contacts, detail, getPropFootprint, x, y, range);
     }
-    if (tile && tile.sta) {
+    if (tile && tile.waterStairs) {
       gatherDescents(contacts, tile, x, y, range);
     }
-    if (tile && tile.par) {
+    if (tile && tile.parapets) {
       gatherParapets(contacts, tile, x, y, range);
     }
     if (detail && detail.park) {
@@ -57,20 +57,29 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
     if (tile && tile.lamps) {
       gatherLampPosts(contacts, tile, x, y, range);
     }
-    if (tile && tile.tr) {
+    if (tile && tile.trees) {
       gatherTrees(contacts, tile, x, y, range);
     }
   };
   const gatherCars = (x, y, ground, range) => {
     for (const vehicle of game.cars) {
       if (Math.abs(vehicle.x - x) < range + 7 && Math.abs(vehicle.y - y) < range + 7 && Math.abs((vehicle.z || 0) + 0.15 - ground) < 2.2) {
-        addObstacle(contacts, vehicle.x, vehicle.y, vehicle.yaw || 0, (vehicle.hl || 2.2) - 0.05, (vehicle.wd || 0.95) - 0.05, 2, vehicle);
+        addObstacle(
+          contacts,
+          vehicle.x,
+          vehicle.y,
+          vehicle.yaw || 0,
+          (vehicle.halfLength || 2.2) - 0.05,
+          (vehicle.halfWidth || 0.95) - 0.05,
+          2,
+          vehicle,
+        );
       }
     }
     for (const stillCar of game.still) {
       if (
         stillCar.on !== 0 &&
-        (stillCar !== car.pk || hooks.crash.self) &&
+        (stillCar !== car.parkedCar || hooks.crash.self) &&
         stillCar !== hooks.crash.self &&
         Math.abs(stillCar.x - x) < range + 3 &&
         Math.abs(stillCar.y - y) < range + 3 &&
@@ -81,11 +90,11 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
     }
   };
   const gatherTrams = (ground) => {
-    const trams = game.TR();
+    const trams = game.trams();
     if (trams) {
       for (const tram of trams) {
-        if (tram.sec && tram.d < 60 && Math.abs((tram.z || 0) + 0.15 - ground) < 2.5) {
-          for (const section of tram.sec) {
+        if (tram.sections && tram.distance < 60 && Math.abs((tram.z || 0) + 0.15 - ground) < 2.5) {
+          for (const section of tram.sections) {
             addObstacle(contacts, section[0], section[1], section[2], 7, 1.3, 2);
           }
         }
@@ -94,7 +103,7 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
   };
   return (x, y, ground, range) => {
     contacts.wallCount = contacts.obstacleCount = contacts.dotCount = 0;
-    const isWinter = game.G.uWinter.value > 0.5;
+    const isWinter = game.sharedUniforms.uWinter.value > 0.5;
     const reach = Math.max(range, 40);
     let tileCount = 0;
     for (let signY = -1; signY < 2; signY += 2) {
@@ -120,7 +129,7 @@ export function createCollisionGatherer({ game, car, contacts, getWallsOffRoads 
     gatherCars(x, y, ground, range);
     gatherBridgeRailings(contacts, game, x, y, ground, range);
     if (ground < 1) {
-      game.scn(x, y, range, addSceneryPost);
+      game.gatherSceneryPosts(x, y, range, addSceneryPost);
     }
     gatherTrams(ground);
   };

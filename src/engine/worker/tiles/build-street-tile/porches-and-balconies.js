@@ -27,9 +27,9 @@ import { workerCityState } from '../worker-city.js';
 /** крыльца и балконы домов плитки */
 export function placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance }) {
   if (first >= 0) {
-    for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
-      const style = buildings.st[buildingIndex];
-      const height = (buildings.h[buildingIndex] - buildings.mh[buildingIndex]) / 4;
+    for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
+      const style = buildings.style[buildingIndex];
+      const height = (buildings.heightQuarters[buildingIndex] - buildings.baseHeightQuarters[buildingIndex]) / 4;
       if (style == 2 || style == 8) {
         placeModernPorchesAndBalconies({ buildingIndex, segments, tile, addInstance, buildings, height, style });
         continue;
@@ -37,10 +37,10 @@ export function placePorchesAndBalconies({ busy, first, buildings, tile, segment
       if (
         (style != 0 && style != 1) ||
         isRareFacade(style, height, hash01(buildingSeed(buildingIndex), 1)) ||
-        buildings.mh[buildingIndex] > 9 ||
-        buildings.fl[buildingIndex] & 1 ||
+        buildings.baseHeightQuarters[buildingIndex] > 9 ||
+        buildings.flags[buildingIndex] & 1 ||
         height < 9 ||
-        (buildings.bc[buildingIndex] && style == 0 && hash01(buildingSeed(buildingIndex), 42) < 0.5) ||
+        (buildings.wallColorIndex[buildingIndex] && style == 0 && hash01(buildingSeed(buildingIndex), 42) < 0.5) ||
         hash01(buildingSeed(buildingIndex), 41) > (style ? 0.75 : 0.62)
       ) {
         continue;
@@ -54,13 +54,13 @@ export function placePorchesAndBalconies({ busy, first, buildings, tile, segment
 export function removePorchesUnderRoads({ tile, instances, originX, originY }) {
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (road.z) {
-      for (let i = 0; i < road.p.length - 2; i += 2) {
+      for (let i = 0; i < road.points.length - 2; i += 2) {
         if (Math.max(road.z[i / 2], road.z[i / 2 + 1]) > 0.6) {
           for (let k = instances.porch.length - 8; k >= 0; k -= 8) {
-            const x = instances.porch[k] + originX - road.p[i];
-            const y = originY - instances.porch[k + 2] - road.p[i + 1];
-            const dx = road.p[i + 2] - road.p[i];
-            const dy = road.p[i + 3] - road.p[i + 1];
+            const x = instances.porch[k] + originX - road.points[i];
+            const y = originY - instances.porch[k + 2] - road.points[i + 1];
+            const dx = road.points[i + 2] - road.points[i];
+            const dy = road.points[i + 3] - road.points[i + 1];
             const t = Math.max(0, Math.min(1, (x * dx + y * dy) / (dx * dx + dy * dy + 0.000001)));
             if (vectorLength(x - dx * t, y - dy * t) < road.w / 2 + 1.2) {
               instances.porch.splice(k, 8);
@@ -75,12 +75,12 @@ export function removePorchesUnderRoads({ tile, instances, originX, originY }) {
 /** подъезды и балконы панельного или кирпичного дома */
 function placeModernPorchesAndBalconies({ buildingIndex, segments, tile, addInstance, buildings, height, style }) {
   for (const entrance of facadeEntranceSpots(buildingIndex, segments)) {
-    if (!buildingHits.fe(tile, entrance[0], entrance[1], Math.atan2(entrance[3], entrance[2]), ENTRANCE_PROBE_OFFSETS)) {
+    if (!buildingHits.hitsAtOffsets(tile, entrance[0], entrance[1], Math.atan2(entrance[3], entrance[2]), ENTRANCE_PROBE_OFFSETS)) {
       addInstance('porch', entrance[0], entrance[1], 0.15, Math.atan2(entrance[3], entrance[2]), 1, 1, 1, entrance[4]);
     }
   }
   const facadeKind = facadeKindOf(buildingIndex);
-  if ((facadeKind == 1 || facadeKind == 2) && buildings.mh[buildingIndex] < 4 && !(buildings.fl[buildingIndex] & 1)) {
+  if ((facadeKind == 1 || facadeKind == 2) && buildings.baseHeightQuarters[buildingIndex] < 4 && !(buildings.flags[buildingIndex] & 1)) {
     const outline = buildingRings(buildingIndex)[0];
     const pointCount = outline.length;
     const mainEdge = pickMainFacadeEdge(buildingIndex, outline, segments);
@@ -99,22 +99,22 @@ function placeModernPorchesAndBalconies({ buildingIndex, segments, tile, addInst
           continue;
         }
         const grid = facadeGrid(edgeLength, height, style, roll, facadeKind);
-        for (let bay = 1; bay < grid.nb - 1; bay++) {
-          if (!isBalconyBay(bay, i == mainEdge, grid.nb)) {
+        for (let bay = 1; bay < grid.bayCount - 1; bay++) {
+          if (!isBalconyBay(bay, i == mainEdge, grid.bayCount)) {
             continue;
           }
-          const x = outline[i] + dirX * (bay + 0.5) * grid.bw;
-          const y = outline[i + 1] + dirY * (bay + 0.5) * grid.bw;
-          if (!isInsideNeighbour(tile, buildingIndex, x + dirY * 1.5, y - dirX * 1.5, grid.bs + grid.fh, buildings.h[buildingIndex] / 4)) {
-            for (let floor = 1; floor < grid.nf; floor++) {
+          const x = outline[i] + dirX * (bay + 0.5) * grid.bayWidth;
+          const y = outline[i + 1] + dirY * (bay + 0.5) * grid.bayWidth;
+          if (!isInsideNeighbour(tile, buildingIndex, x + dirY * 1.5, y - dirX * 1.5, grid.firstFloorY + grid.floorHeight, buildings.heightQuarters[buildingIndex] / 4)) {
+            for (let floor = 1; floor < grid.floorCount; floor++) {
               const roll = hash01(buildingIndex * 7 + bay, i * 9 + floor);
               addInstance(
-                roll < 0.42 ? 'kg' : 'kb',
+                roll < 0.42 ? 'glazedBalcony' : 'panelBalcony',
                 x,
                 y,
-                grid.bs + floor * grid.fh,
+                grid.firstFloorY + floor * grid.floorHeight,
                 Math.atan2(dirY, dirX),
-                Math.min(2.9, grid.bw - 0.12),
+                Math.min(2.9, grid.bayWidth - 0.12),
                 1,
                 1,
                 roll < 0.42 ? roll / 0.42 : (roll - 0.42) / 0.58,
@@ -157,22 +157,22 @@ function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segmen
     const patternRoll = hash01(buildingSeed(buildingIndex), 43);
     const columns = [];
     if (bayWindows.length) {
-      if (bayWindows.length == 1 && grid.nb > 6) {
-        columns.push([1.5, 1], [grid.nb - 1.5, 1]);
+      if (bayWindows.length == 1 && grid.bayCount > 6) {
+        columns.push([1.5, 1], [grid.bayCount - 1.5, 1]);
       }
     } else if (patternRoll < 0.4) {
-      columns.push(grid.nb % 2 ? [grid.nb / 2, 1] : [grid.nb / 2, 2]);
-    } else if (patternRoll < 0.75 && grid.nb >= 5) {
-      columns.push([1.5, 1], [grid.nb - 1.5, 1]);
-    } else if (grid.nb >= 7) {
-      columns.push([grid.nb % 2 ? grid.nb / 2 : grid.nb / 2 - 0.5, 1], [1.5, 1], [grid.nb - 1.5, 1]);
+      columns.push(grid.bayCount % 2 ? [grid.bayCount / 2, 1] : [grid.bayCount / 2, 2]);
+    } else if (patternRoll < 0.75 && grid.bayCount >= 5) {
+      columns.push([1.5, 1], [grid.bayCount - 1.5, 1]);
+    } else if (grid.bayCount >= 7) {
+      columns.push([grid.bayCount % 2 ? grid.bayCount / 2 : grid.bayCount / 2 - 0.5, 1], [1.5, 1], [grid.bayCount - 1.5, 1]);
     } else {
-      columns.push([0.5 + ((hash01(buildingSeed(buildingIndex), 44) * grid.nb) | 0), 1]);
+      columns.push([0.5 + ((hash01(buildingSeed(buildingIndex), 44) * grid.bayCount) | 0), 1]);
     }
-    for (let floor = 1; floor < grid.nf - (grid.nf > 4 ? 1 : 0) && !(floor > 1 && hash01(buildingSeed(buildingIndex), 45) < 0.4); floor++) {
+    for (let floor = 1; floor < grid.floorCount - (grid.floorCount > 4 ? 1 : 0) && !(floor > 1 && hash01(buildingSeed(buildingIndex), 45) < 0.4); floor++) {
       for (const [column, bays] of columns) {
-        const center = column * grid.bw;
-        const balconyWidth = bays == 2 ? grid.bw + 1.7 : 1.9;
+        const center = column * grid.bayWidth;
+        const balconyWidth = bays == 2 ? grid.bayWidth + 1.7 : 1.9;
         if (!(
           (bays == 2 && floor > 1 && !bayWindows.length && hasPortico(buildingIndex, style, edgeLength, grid)) ||
           center - balconyWidth / 2 < from ||
@@ -184,13 +184,13 @@ function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segmen
             isWallBlocked(ax + dirX * (center + balconyWidth * side) + nx * 0.8, ay + dirY * (center + balconyWidth * side) + ny * 0.8),
           )
         )) {
-          if (owned) voFit(busy, owned, [ax, ay], center, floor, 'bal', balconyWidth,
-            (x, y, h, width) => addInstance('bal', x, y, h, Math.atan2(nx, -ny), width, 1, 1, roll));
+          if (owned) voFit(busy, owned, [ax, ay], center, floor, 'ironBalcony', balconyWidth,
+            (x, y, h, width) => addInstance('ironBalcony', x, y, h, Math.atan2(nx, -ny), width, 1, 1, roll));
           else addInstance(
-            'bal',
+            'ironBalcony',
             ax + dirX * center,
             ay + dirY * center,
-            grid.bs + floor * grid.fh + 0.62,
+            grid.firstFloorY + floor * grid.floorHeight + 0.62,
             Math.atan2(nx, -ny),
             balconyWidth,
             1,

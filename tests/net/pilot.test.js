@@ -4,14 +4,14 @@ import { test } from 'node:test';
 import { createPilot } from '../../src/net/pilot.js';
 
 const DT = 0.02;
-const flying = (changes = {}) => ({ mode: 'glide', pl: { x: 0, y: 0, y3: 101.72, yaw: 0, pitch: 0 }, glider: { canopy: 1, bank: 0.2 }, ...changes });
+const flying = (changes = {}) => ({ mode: 'glide', player: { x: 0, y: 0, eyeHeight: 101.72, yaw: 0, pitch: 0 }, glider: { canopy: 1, bank: 0.2 }, ...changes });
 
 test('Pilot_SteadyFlight_IsShownOneFrameAhead', () => {
   // Arrange
   const game = flying();
   const pilot = createPilot(game, () => 7);
   pilot(DT);
-  Object.assign(game.pl, { y: 0.4, y3: 101.52 });
+  Object.assign(game.player, { y: 0.4, eyeHeight: 101.52 });
 
   // Act
   const { id, y, height, vy, bank } = pilot(DT);
@@ -25,7 +25,7 @@ test('Pilot_MovedFarAtOnce_HasNoSpeed', () => {
   const game = flying();
   const pilot = createPilot(game, () => 7);
   pilot(DT);
-  game.pl.x = 300;
+  game.player.x = 300;
 
   // Act
   const { x, vx } = pilot(DT);

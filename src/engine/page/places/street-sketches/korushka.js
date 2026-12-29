@@ -23,12 +23,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const korushkaScene = {
   id: 'korushka',
-  t: 'Корюшка пахнет огурцом',
+  title: 'Корюшка пахнет огурцом',
   words: ['корюшка', 'огурец', 'рыбаки', 'весна', 'рыба'],
   x: -830.5,
   y: 82.9,
   yaw: 330,
-  cam: [-1.8, 5.6, 0.6, -2, 0],
+  cameraView: [-1.8, 5.6, 0.6, -2, 0],
   clear: 7,
   note: 'Пахнет огурцом, плавает как рыба. Корюшка пошла, значит, весна.',
   build(stage) {
@@ -92,8 +92,8 @@ export const korushkaScene = {
       0.62,
       'КОРЮШКА',
       {
-        bg: '#0f4f8f',
-        fg: '#ffffff',
+        background: '#0f4f8f',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -101,8 +101,8 @@ export const korushkaScene = {
       x: 2.7,
       z: -0.55,
       a: -12,
-      f: 1,
-      h: 1.6,
+      isFemale: 1,
+      height: 1.6,
       top: '#5a7a9a',
       coat: 1,
       skirt: 1,
@@ -133,9 +133,9 @@ export const korushkaScene = {
         hatc: i == 1 ? undefined : '#3a3f33',
         coat: i == 0 ? 1 : 0,
         fat: 0.4,
-        h: 1.7 + 0.07 * i,
-        gR: 1,
-        gL: 1,
+        height: 1.7 + 0.07 * i,
+        rightHandPose: 1,
+        leftHandPose: 1,
       }),
     );
     const rods = fishers.map(() => {
@@ -145,7 +145,7 @@ export const korushkaScene = {
           bone: rod,
         },
         (rodMesh) =>
-          rodMesh.cyl(
+          rodMesh.cylinder(
             0,
             0,
             0,
@@ -166,7 +166,7 @@ export const korushkaScene = {
           bone: line,
         },
         (lineMesh) =>
-          lineMesh.cyl(
+          lineMesh.cylinder(
             0,
             0,
             0,
@@ -187,7 +187,7 @@ export const korushkaScene = {
           bone: iceHole,
         },
         (holeMesh) => {
-          holeMesh.cyl(
+          holeMesh.cylinder(
             0,
             0,
             0,
@@ -201,7 +201,7 @@ export const korushkaScene = {
             linearColor('#e6f0f6'),
             14,
           );
-          holeMesh.cyl(
+          holeMesh.cylinder(
             0,
             0.03,
             0,
@@ -223,7 +223,7 @@ export const korushkaScene = {
           z: -1.1 + 0.5,
         },
         (bucketMesh) => {
-          bucketMesh.cyl(
+          bucketMesh.cylinder(
             0,
             0,
             0,
@@ -264,7 +264,7 @@ export const korushkaScene = {
           const y = -0.35 + i * 0.037;
           addSphereShape(cucumberMesh, 0.06 + Math.cos(angle) * 0.145, y, Math.sin(angle) * 0.145, 0.024, linearColor('#7ac04a'), 5);
         }
-        cucumberMesh.cyl(
+        cucumberMesh.cylinder(
           0,
           0.54,
           0,
@@ -284,9 +284,9 @@ export const korushkaScene = {
       top: '#c8302a',
       pants: '#33415c',
       hair: '#3a2414',
-      h: 1.8,
-      gR: 1,
-      gL: 1,
+      height: 1.8,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const handFish = stage.bone();
     const handCucumber = stage.bone();
@@ -343,7 +343,7 @@ export const korushkaScene = {
               {
                 ...namedPoses.relax,
                 head: [-14, 0, 0],
-                tor: [-6, 0, 0],
+                torso: [-6, 0, 0],
               },
               makeHandPose('R', [-0.36, 1.12, 0.27], [-0.1, 1, 0.3]),
               mirrorHandPose(makeHandPose('R', [-0.36, 1.12, 0.27], [-0.1, 1, 0.3])),
@@ -352,11 +352,11 @@ export const korushkaScene = {
           ),
         );
         setBoneToHand(handCucumber, taster, 'L', {
-          rz: 90,
+          roll: 90,
           y: 0.05,
         });
         setBoneToHand(handFish, taster, 'R', {
-          rz: 90,
+          roll: 90,
           y: 0.1,
         });
         const catchAmount = smoothStepPose(elapsed, 9.2, 10.6) * (1 - smoothStepPose(elapsed, 16.6, 17.8));
@@ -378,11 +378,11 @@ export const korushkaScene = {
             poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [4 - 12 * pull - 6 * (i == 1 ? bite : 0), 0, 0],
+                torso: [4 - 12 * pull - 6 * (i == 1 ? bite : 0), 0, 0],
                 head: [14 - 20 * pull, i != 1 && elapsed > 10.4 && elapsed < 16 ? (i ? -60 : 60) : 0, 0],
               },
-              rodAim.R(0.08),
-              rodAim.L(0.42),
+              rodAim.gripRight(0.08),
+              rodAim.gripLeft(0.42),
             ),
           );
           rodAim.set(rods[i], fisher);
@@ -390,7 +390,7 @@ export const korushkaScene = {
             x,
             y,
             z,
-          }))(actorToWorldSpace(fisher, rodAim.P));
+          }))(actorToWorldSpace(fisher, rodAim.origin));
           const reach = 3 * Math.sin(rodPitch * DEGREE);
           const lineY = tip.y + 3 * Math.cos(rodPitch * DEGREE);
           const lineZ = tip.z + reach * Math.cos(rodTurn * DEGREE);
@@ -400,7 +400,7 @@ export const korushkaScene = {
             x: lineX,
             y: lineY,
             z: lineZ,
-            s: [1, Math.max(0.05, lineY - hookY), 1],
+            scale: [1, Math.max(0.05, lineY - hookY), 1],
           });
           iceHoles[i].set(
             isWinter
@@ -418,9 +418,9 @@ export const korushkaScene = {
                     x: lineX + 0.06 * Math.sin(elapsed * 2.6) * catchAmount,
                     y: hookY - 0.62,
                     z: lineZ,
-                    s: 1.25,
+                    scale: 1.25,
                     a: elapsed * 50,
-                    rz: 8 * Math.sin(elapsed * 2.6),
+                    roll: 8 * Math.sin(elapsed * 2.6),
                   }
                 : HIDDEN_PLACE,
             );
@@ -433,8 +433,8 @@ export const korushkaScene = {
           };
           seller.pose(
             blendPoses(
-              poseWithHands(sellerPose, handPoses.HIP, mirrorHandPose(handPoses.HIP)),
-              poseWithHands(sellerPose, handPoses.SHOW, mirrorHandPose(handPoses.HIP)),
+              poseWithHands(sellerPose, handPoses.handOnHip, mirrorHandPose(handPoses.handOnHip)),
+              poseWithHands(sellerPose, handPoses.showHand, mirrorHandPose(handPoses.handOnHip)),
               smoothStepPose(Math.sin(elapsed * 1.1), 0.1, 0.7),
             ),
           );

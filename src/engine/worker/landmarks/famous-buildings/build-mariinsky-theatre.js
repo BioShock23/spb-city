@@ -23,23 +23,23 @@ export function buildMariinskyTheatre(builder) {
       addFlatPolygon(builder, archOutline(x, 1.5, 1.5, 1.6), 0.5, glassDark, 18, [2, 2]);
     } else {
       addWindow(builder, x, 1.4, 1.2, 2, 0.3, {
-        k: white,
+        frameColor: white,
         uv: [2, 2],
       });
     }
     addWindow(builder, x, 6.2, 2.3, 4.4, 0.2, {
       r: 1.15,
-      k: white,
-      f: 0.5,
-      d: 0.25,
+      frameColor: white,
+      frameWidth: 0.5,
+      depth: 0.25,
       uv: [3, 5],
-      n: 8,
+      segments: 8,
     });
     addMedallion(builder, x, 11, 0.5, 0.4, 0.45, white, 0.2, 7);
     for (const side of [1, -1]) {
       addWindow(builder, x + side * 0.68, 11.9, 0.95, 1.9, 0.2, {
-        k: white,
-        f: 0.16,
+        frameColor: white,
+        frameWidth: 0.16,
         uv: [1, 2],
       });
     }
@@ -80,8 +80,8 @@ export function buildMariinskyTheatre(builder) {
       }
     }
     addWindow(builder, pavilionX, 2.2, 1.1, 1.6, frontZ, {
-      k: white,
-      f: 0.4,
+      frameColor: white,
+      frameWidth: 0.4,
       uv: [2, 2],
     });
     addFlatPolygon(builder, archOutline(pavilionX, 6.4, 2.2, 4.2, 1.1), frontZ + 0.1, white);
@@ -105,9 +105,9 @@ export function buildMariinskyTheatre(builder) {
       3,
       roofColor,
       {
-        n: 4,
+        segments: 4,
         flat: 1,
-        a0: Math.PI / 4,
+        startAngle: Math.PI / 4,
       },
     );
     for (const k of [-1, 0, 1]) {
@@ -137,7 +137,7 @@ export function buildMariinskyTheatre(builder) {
       15,
       wallGreen,
       {
-        n: 40,
+        segments: 40,
       },
     )
     .lathe(
@@ -152,7 +152,7 @@ export function buildMariinskyTheatre(builder) {
       3,
       roofColor,
       {
-        n: 40,
+        segments: 40,
       },
     );
   for (let i = 0; i < 20; i++) {
@@ -171,8 +171,8 @@ export function buildMariinskyTheatre(builder) {
         15,
         white,
         {
-          n: 3,
-          a0: angle - 0.12,
+          segments: 3,
+          startAngle: angle - 0.12,
           arc: 0.24,
         },
       )
@@ -187,8 +187,8 @@ export function buildMariinskyTheatre(builder) {
         18,
         glassDark,
         {
-          n: 3,
-          a0: angle - 0.09,
+          segments: 3,
+          startAngle: angle - 0.09,
           arc: 0.18,
         },
       );
@@ -210,7 +210,7 @@ export function buildMariinskyTheatre(builder) {
     15,
     wallGreen,
     {
-      n: 16,
+      segments: 16,
     },
   );
   return builder;

@@ -1,23 +1,14 @@
 import { vectorLength } from '../../shared/math/vector-length.js';
 
 /** ходьба и прыжки по крышам: сетка поверхности, выбор места */
-export function createRoofWalker({
-  bad: isBlocked,
-  tiles,
-  tileOf: tileKeyAt,
-  TILE: tileSize,
-  pl: player,
-  keys: getKeys,
-  ground,
-  rdOf: roadMeshOf,
-}) {
+export function createRoofWalker({ isBlocked, tiles, tileOf: tileKeyAt, tileSize, player, keys: getKeys, ground, rdOf: roadMeshOf }) {
   const cellsPerRow = ((tileSize + 60) / 5) | 0;
   function buildSurfaceGrid(tile) {
     const surface = roadMeshOf(tile);
-    const triangleGrid = (tile.rg = new Map());
-    const positions = surface.p;
-    const normals = surface.n;
-    const indices = surface.i;
+    const triangleGrid = (tile.roofTriangleGrid = new Map());
+    const positions = surface.positions;
+    const normals = surface.normals;
+    const indices = surface.indices;
     for (let triangle = 0; triangle < indices.length; triangle += 3) {
       const ia = indices[triangle] * 4;
       const ib = indices[triangle + 1] * 4;
@@ -42,7 +33,7 @@ export function createRoofWalker({
         }
       }
     }
-    const solidGrid = (tile.rs = new Map());
+    const solidGrid = (tile.roofSolidGrid = new Map());
     for (const solid of tile.solid || []) {
       const solidCell = Math.floor((-solid[1] + 30) / 5) * cellsPerRow + Math.floor((solid[0] + 30) / 5);
       for (const neighbor of [0, 1, -1, cellsPerRow, -cellsPerRow, cellsPerRow + 1, cellsPerRow - 1, 1 - cellsPerRow, -1 - cellsPerRow]) {
@@ -53,7 +44,7 @@ export function createRoofWalker({
         solidBucket.push(solid);
       }
     }
-    surface.n = null;
+    surface.normals = null;
     return triangleGrid;
   }
   const forTilesAround = (x, y, visit) => {
@@ -78,12 +69,12 @@ export function createRoofWalker({
       if (!foundTile || !roadMeshOf(foundTile)) {
         return;
       }
-      const grid = foundTile.rg || buildSurfaceGrid(foundTile);
-      const localX = x - foundTile.ox;
-      const localY = foundTile.oy - y;
+      const grid = foundTile.roofTriangleGrid || buildSurfaceGrid(foundTile);
+      const localX = x - foundTile.originX;
+      const localY = foundTile.originY - y;
       const cellKey = Math.floor((-localY + 30) / 5) * cellsPerRow + Math.floor((localX + 30) / 5);
-      const meshPositions = foundTile.rd.p;
-      const meshIndices = foundTile.rd.i;
+      const meshPositions = foundTile.roofGeometry.positions;
+      const meshIndices = foundTile.roofGeometry.indices;
       for (const triangleStart of grid.get(cellKey) || []) {
         const a = meshIndices[triangleStart] * 4;
         const b = meshIndices[triangleStart + 1] * 4;
@@ -111,7 +102,7 @@ export function createRoofWalker({
         }
       }
       if (withSolids) {
-        for (const box of foundTile.rs.get(cellKey) || []) {
+        for (const box of foundTile.roofSolidGrid.get(cellKey) || []) {
           const dx = localX - box[0];
           const dy = localY - box[1];
           const cos = Math.cos(box[2]);
@@ -125,9 +116,9 @@ export function createRoofWalker({
     return best;
   }
   const walker = {
-    H: surfaceHeight,
+    surfaceHeight,
     air: false,
-    vy: 0,
+    verticalSpeed: 0,
   };
   function findRoofSpot(centerX, centerY, searchRadius = 60) {
     let bestSpot = null;
@@ -187,9 +178,9 @@ export function createRoofWalker({
     player.x = spot[0];
     player.y = spot[1];
     player.g = spot[2];
-    player.y3 = player.ry = spot[2] + 1.72;
-    player.vy = 0;
-    walker.air = walker.j = false;
+    player.eyeHeight = player.cameraHeight = spot[2] + 1.72;
+    player.verticalSpeed = 0;
+    walker.air = walker.isJumping = false;
     player.yaw = bestViewYaw(...spot);
     player.pitch = -0.05;
   }
@@ -201,12 +192,12 @@ export function createRoofWalker({
     const moveX = (sinYaw * forward + cosYaw * strafe) * stepLength;
     const moveY = (cosYaw * forward - sinYaw * strafe) * stepLength;
     const substeps = Math.ceil(vectorLength(moveX, moveY) / 0.12) || 1;
-    let feetHeight = player.y3 - 1.72;
+    let feetHeight = player.eyeHeight - 1.72;
     walker.edge = false;
     const canStand = (x, y) => {
       const surface = surfaceHeight(x, y, 1);
       if (surface < 0) {
-        if (walker.air && walker.j) {
+        if (walker.air && walker.isJumping) {
           return true;
         }
         walker.edge = true;
@@ -244,35 +235,35 @@ export function createRoofWalker({
       }
     }
     if (getKeys().Space && !walker.air) {
-      player.vy = 7.4;
-      walker.air = walker.j = true;
-      player.y3 += 0.02;
+      player.verticalSpeed = 7.4;
+      walker.air = walker.isJumping = true;
+      player.eyeHeight += 0.02;
     }
     const landing = surfaceHeight(player.x, player.y, 1);
-    if (walker.air || landing < player.y3 - 1.72 - 0.7) {
+    if (walker.air || landing < player.eyeHeight - 1.72 - 0.7) {
       walker.air = true;
-      player.vy -= 18 * dt;
-      player.y3 += player.vy * dt;
-      if (landing >= 0 && player.y3 - 1.72 <= landing && (player.vy <= 0 || player.y3 - 1.72 < landing - 0.4)) {
-        walker.hit = Math.max(0, -player.vy);
-        player.y3 = landing + 1.72;
-        player.vy = 0;
-        walker.air = walker.j = false;
+      player.verticalSpeed -= 18 * dt;
+      player.eyeHeight += player.verticalSpeed * dt;
+      if (landing >= 0 && player.eyeHeight - 1.72 <= landing && (player.verticalSpeed <= 0 || player.eyeHeight - 1.72 < landing - 0.4)) {
+        walker.hit = Math.max(0, -player.verticalSpeed);
+        player.eyeHeight = landing + 1.72;
+        player.verticalSpeed = 0;
+        walker.air = walker.isJumping = false;
       }
     } else {
-      player.y3 = feetHeight + 1.72;
-      player.vy = 0;
+      player.eyeHeight = feetHeight + 1.72;
+      player.verticalSpeed = 0;
     }
     player.g = landing >= 0 ? landing : player.g;
     const walkSpeed = walked / dt || 0;
-    player.bob += walker.air ? 0 : walkSpeed * dt * 1.75;
+    player.bobPhase += walker.air ? 0 : walkSpeed * dt * 1.75;
     const eyeHeight =
-      walker.sm === undefined || Math.abs(walker.sm - player.y3) > 2
-        ? player.y3
-        : walker.sm + (player.y3 - walker.sm) * Math.min(1, dt * (walker.air ? 60 : 14));
-    walker.sm = eyeHeight;
-    player.ry = eyeHeight + (walker.air ? 0 : Math.abs(Math.sin(player.bob)) * 0.04 * Math.min(1, walkSpeed / 3));
-    return landing < 0 && player.y3 - 1.72 < Math.max(3, player.g - 6);
+      walker.smoothedEyeHeight === undefined || Math.abs(walker.smoothedEyeHeight - player.eyeHeight) > 2
+        ? player.eyeHeight
+        : walker.smoothedEyeHeight + (player.eyeHeight - walker.smoothedEyeHeight) * Math.min(1, dt * (walker.air ? 60 : 14));
+    walker.smoothedEyeHeight = eyeHeight;
+    player.cameraHeight = eyeHeight + (walker.air ? 0 : Math.abs(Math.sin(player.bobPhase)) * 0.04 * Math.min(1, walkSpeed / 3));
+    return landing < 0 && player.eyeHeight - 1.72 < Math.max(3, player.g - 6);
   }
   return Object.assign(walker, {
     pick: findRoofSpot,

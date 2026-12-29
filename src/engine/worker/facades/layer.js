@@ -51,7 +51,7 @@ const facadeLayer = (function facadeLayer(rows, draw) {
   // Cache only the small neighbourhood, including failed matches.
   const maps=new WeakMap();
   function owner(table,id,ring,edge) {
-    if (!nearby(ring) || table.mh[id] || !table.h[id] || (table.fl[id]&2)) return null;
+    if (!nearby(ring) || table.baseHeightQuarters[id] || !table.heightQuarters[id] || (table.flags[id]&2)) return null;
     let runs=maps.get(table);
     if (!runs) maps.set(table,runs=new Map());
     if (!runs.has(id)) runs.set(id,match(ring,table.arch.get(id)));
@@ -70,14 +70,14 @@ const facadeLayer = (function facadeLayer(rows, draw) {
       const len=Math.hypot(p,q,r);
       if (len<1e-6) return;
       const normal=[(dx*p+dy*r)/len,q/len,(dx*r-dy*p)/len];
-      const first=mesh.n;
+      const first=mesh.vertexCount;
       for (const [u,h,z] of points)
-        mesh.v(x-ox+dx*u+dy*z,h,oy-y-dy*u+dx*z,9,...normal,...color);
+        mesh.addVertex(x-ox+dx*u+dy*z,h,oy-y-dy*u+dx*z,9,...normal,...color);
       for (let i=2;i<points.length;i++) {
         // Host distances cull bins 0 and 1 successively. Preserve the
         // silhouette and large panes even when an arch splits a wall.
-        lod.push(mesh.I.n/3,level);
-        mesh.I.t(first,first+i-1,first+i);
+        lod.push(mesh.indices.count/3,level);
+        mesh.indices.pushTriangle(first,first+i-1,first+i);
       }
     });
   }
@@ -94,7 +94,7 @@ export const voFit=(function place(busy,run,edge,along,floor,kind,width,emit) {
   if(!tier) return;
   const [sill,head,limit,index]=tier;
   const slots=run.house.fitSlots[index];
-  const rail=kind==='bal',low=kind==='trS';
+  const rail=kind==='ironBalcony',low=kind==='windowSill';
   let best=null,delta=.76;
   for(let i=0;i<slots.length;i+=3) {
     const x=slots[i],radius=slots[i+1],mask=slots[i+2];
@@ -117,10 +117,10 @@ export const voFit=(function place(busy,run,edge,along,floor,kind,width,emit) {
     width=2*radius+.25;y=sill-.025;
   } else {
     y=head+.12;
-    const full=kind==='trP'||kind==='trC'?1.06:.58;
+    const full=kind==='triangularPediment'||kind==='curvedPediment'?1.06:.58;
     scale=Math.min(1,(limit-y-.23)/full);
     if(scale<.47) return;
-    if(kind!=='trM'&&kind!=='trK') width=2*radius+.42;
+    if(kind!=='mascaron'&&kind!=='keystone') width=2*radius+.42;
   }
   if(x-width*.54<.10||x+width*.54>w-.10) return;
   busy.add(key);
@@ -168,7 +168,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     return result;
   }
   return {
-    compact(t,mesh) {if(detail.has(t)&&mesh.n>64500) weld(mesh);},
+    compact(t,mesh) {if(detail.has(t)&&mesh.vertexCount>64500) weld(mesh);},
     owner(table,id,ring,edge) {
       if(!groups.has(id)) return primary.owner(table,id,ring,edge);
       const group=resolve(table,id,ring);
@@ -180,8 +180,8 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
       // and the same material 9. Never touch its original prefix or any
       // map, collision, elevation, land-mask or road buffers.
       for(const id of detail.get(t)||[]) {
-        const k=table.r0[id],ring=[];
-        for(let j=table.ring[k];j<table.ring[k+1];j++) ring.push(table.px[j],table.py[j]);
+        const k=table.firstRing[id],ring=[];
+        for(let j=table.ring[k];j<table.ring[k+1];j++) ring.push(table.pointX[j],table.pointY[j]);
         const group=resolve(table,id,ring);
         if(!group) continue;
         const {row,extra}=groups.get(id);
@@ -204,8 +204,8 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     hosts.set(host,{...row,facade:layer([house],limited)});
   }
   function resolve(table,r,id,ring,edge) {
-    if(id<table.t0[r.tile] || id>=table.t0[r.tile]+table.tn[r.tile] ||
-       table.h[id]/4!==r.height) return null;
+    if(id<table.firstInTile[r.tile] || id>=table.firstInTile[r.tile]+table.countInTile[r.tile] ||
+       table.heightQuarters[id]/4!==r.height) return null;
     const match=r.facade.owner(table,id,ring,edge);
     if(!match || match.width!==r.width || match.passage!==r.passage) return null;
     if(r.narrow!=null) {
@@ -222,8 +222,8 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     if(r.partner!=null) {
       // Check the partner even when the lower wall is processed first.
       // If either geometry changed, both walls must fall back together.
-      const other=hosts.get(r.partner), outer=[], k=table.r0[r.partner];
-      for(let i=table.ring[k];i<table.ring[k+1];i++) outer.push(table.px[i],table.py[i]);
+      const other=hosts.get(r.partner), outer=[], k=table.firstRing[r.partner];
+      for(let i=table.ring[k];i<table.ring[k+1];i++) outer.push(table.pointX[i],table.pointY[i]);
       if(!resolve(table,other,r.partner,outer)) return null;
     }
     return {...match,facade:r.facade,covered:r.covered};
@@ -2007,7 +2007,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
   return H+.35;
 }),island,(function weldPacked(mesh) {
-  const {P,N,K,T,I,n}=mesh;
+  const {positions: P,normals: N,colors: K,uvs: T,indices: I,vertexCount: n}=mesh;
   const words=(a,stride)=>new Uint32Array(a.buffer,a.byteOffset,n*stride);
   const p=words(P,2),normal=words(N,1),tint=words(K,1),uv=words(T,1);
   const map=new Uint32Array(n),table=new Uint32Array(2**Math.ceil(Math.log2(n*2)));
@@ -2031,8 +2031,8 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
       }
     }
   }
-  for(let i=0;i<I.n;i++) I.a[i]=map[I.a[i]];
-  mesh.n=count;
+  for(let i=0;i<I.count;i++) I.a[i]=map[I.a[i]];
+  mesh.vertexCount=count;
 }));
 
 if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
@@ -2048,14 +2048,14 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
     }
   }
   const rings=(table,id)=>{
-    const k=table.r0[id],ring=[];
-    for(let i=table.ring[k];i<table.ring[k+1];i++)ring.push(table.px[i],table.py[i]);
+    const k=table.firstRing[id],ring=[];
+    for(let i=table.ring[k];i<table.ring[k+1];i++)ring.push(table.pointX[i],table.pointY[i]);
     return ring;
   };
   function resolve(table,ring,ref,facade) {
     const {id,tile,edge,width,height,passage}=ref;
-    if(id<table.t0[tile]||id>=table.t0[tile]+table.tn[tile]||
-      table.h[id]/4!==height||table.fl[id]!==ref.flags||table.st[id]!==ref.style)return;
+    if(id<table.firstInTile[tile]||id>=table.firstInTile[tile]+table.countInTile[tile]||
+      table.heightQuarters[id]/4!==height||table.flags[id]!==ref.flags||table.style[id]!==ref.style)return;
     const run=facade.owner(table,id,ring,edge);
     if(!run||run.edges.length!==1||Math.abs(run.width-width)>.001||
       (run.passage??null)!==passage)return;
@@ -2063,9 +2063,9 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
   }
   function capValid(table,ref) {
     const {id,tile,edge,height,flags,style,points,min}=ref,v=rings(table,id);
-    if(id<table.t0[tile]||id>=table.t0[tile]+table.tn[tile]||
-      table.h[id]/4!==height||table.mh[id]/4!==min||table.fl[id]!==flags||
-      table.st[id]!==style||table.arch.get(id)?.length)return false;
+    if(id<table.firstInTile[tile]||id>=table.firstInTile[tile]+table.countInTile[tile]||
+      table.heightQuarters[id]/4!==height||table.baseHeightQuarters[id]/4!==min||table.flags[id]!==flags||
+      table.style[id]!==style||table.arch.get(id)?.length)return false;
     return points.flat().every((value,i)=>v[(edge+i)%v.length]===value);
   }
   layer.owner=(table,id,ring,edge)=>{
@@ -2103,20 +2103,20 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
     let top=H;
     for(const part of run.runs) {
       if(part.covered)continue;
-      const first=mesh.n;
+      const first=mesh.vertexCount;
       if(part.refine) {
         // Only the measured low segment changes. Keep the final 667
         // renderer, original boundary, passage and balcony layout beyond.
         const update=(w,h,emit)=>{
           draw(line.house,w,h,null,(p,c,l)=>{if(l>=line.minLod)emit(p,c,l);});
-          if(seen)seen({...part,first,stop:mesh.n,height:h,house:line.house,host:line.host.id,
+          if(seen)seen({...part,first,stop:mesh.vertexCount,height:h,house:line.house,host:line.host.id,
             passage:null,width:w,end:part.start.map((v,i)=>v+(part.end[i]-v)*line.fraction)});
         };
         top=Math.max(top,add(mesh,x,y,H,{...part,house:{...part.house,update}}));
         continue;
       }
       const t=part.custom?part.facade.add(mesh,x,y,H,part):add(mesh,x,y,H,part);
-      if(part.custom&&seen)seen({...part,first,stop:mesh.n,height:H});
+      if(part.custom&&seen)seen({...part,first,stop:mesh.vertexCount,height:H});
       top=Math.max(top,t);
     }
     return top;

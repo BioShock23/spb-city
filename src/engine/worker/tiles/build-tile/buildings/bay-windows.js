@@ -7,7 +7,7 @@ export function addBayWindows({ facade, edge, building, bayWindows, addWall, mes
   const { normalX, normalY } = edge;
   const { grid, pointAt, dirX, dirY, vertexAt } = facade;
   for (const [start, span, bays] of bayWindows) {
-    const fromY = grid.bs + grid.fh;
+    const fromY = grid.firstFloorY + grid.floorHeight;
     const toY = eaveY;
     const chamfer = bays > 1 && hash01(buildingSeed(buildingIndex), 34) < 0.5 ? 0.75 : 0;
     const rootLeft = pointAt(start, 0);

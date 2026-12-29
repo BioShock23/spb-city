@@ -8,7 +8,7 @@ const BODY_FAR = 45;
 
 const facing = ({ kind, man, scene }) => {
   if (kind === 'crowd') return [Math.sin(man.yaw || 0), -Math.cos(man.yaw || 0)];
-  const matrix = man.m[0].elements;
+  const matrix = man.boneMatrices[0].elements;
   const [here, ahead] = [scene.world(man.x, man.z), scene.world(man.x + matrix[8], man.z + matrix[10])];
   return [ahead[0] - here[0], here[1] - ahead[1]];
 };
@@ -22,9 +22,9 @@ const fallSign = (gait, forward, dir) => {
 const holdStill = (state, age) => {
   const { man } = state;
   const part = Math.min(1, age / FALL_TIME);
-  man.hop = state.toss * 4 * part * (1 - part);
-  man.jv = 0;
-  if (man.act?.e !== Infinity) man.act = { c: 'fear', e: Infinity };
+  man.hopHeight = state.toss * 4 * part * (1 - part);
+  man.hopSpeed = 0;
+  if (man.act?.endsAt !== Infinity) man.act = { clip: 'fear', endsAt: Infinity };
   if (age < FALL_TIME) return;
   state.place ??= { x: man.x, y: man.y, yaw: man.yaw };
   Object.assign(man, state.place);
@@ -37,21 +37,21 @@ const vanish = (state) => {
     state.apply();
     return;
   }
-  man.hid = true;
-  if (man.r || man.tx !== undefined) man.ld = { dead_: true };
+  man.isHidden = true;
+  if (man.r || man.targetX !== undefined) man.leader = { isRemoved: true };
 };
 
 /** Упавшие: падают, лежат, сдвигаются от новых попаданий и со временем исчезают. */
 export const createBodies = ({ game, now, crowd, fallen, blood }) => {
   const inView = ({ x, z }) => {
-    const { x: eyeX, y: eyeY, yaw } = game.pl;
+    const { x: eyeX, y: eyeY, yaw } = game.player;
     const [dx, dy] = [x - eyeX, -z - eyeY];
     const distance = Math.hypot(dx, dy);
     return distance < BODY_FAR && dx * Math.sin(yaw) + dy * Math.cos(yaw) > distance * 0.4;
   };
 
   const isGone = ({ kind, man, scene }, present) =>
-    kind === 'crowd' ? !present.has(man) : !game.SCN.L.some(({ S }) => S === scene);
+    kind === 'crowd' ? !present.has(man) : !game.sceneManager.entries.some(({ stage: S }) => S === scene);
 
   const isExpired = (state, age) => state.expired || age > BODY_TIME_LIMIT || (age > BODY_TIME && !inView(state));
 
@@ -70,7 +70,7 @@ export const createBodies = ({ game, now, crowd, fallen, blood }) => {
   };
 
   const bleed = (state, age) => {
-    if (state.man.st) return;
+    if (state.man.tripState) return;
     blood.spurt(state, age);
     blood.spread(state, age);
   };
@@ -88,12 +88,12 @@ export const createBodies = ({ game, now, crowd, fallen, blood }) => {
       state.toss = Math.min(0.6, state.toss + Math.max(0, force - 2) * 0.1);
       if (kind === 'scene') return;
       if (!place) {
-        man.jx = state.push[0];
-        man.jy = -state.push[1];
+        man.shoveX = state.push[0];
+        man.shoveY = -state.push[1];
         return;
       }
       const [x, y] = [place.x + dir[0] * force * 0.02, place.y - dir[2] * force * 0.02];
-      if (!game.inB(x, y)) Object.assign(place, { x, y });
+      if (!game.isInsideBuilding(x, y)) Object.assign(place, { x, y });
     },
     step() {
       const time = now();

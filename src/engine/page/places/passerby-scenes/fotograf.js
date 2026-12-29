@@ -19,12 +19,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const fotografScene = {
   id: 'fotograf',
-  t: 'Петербургский фотограф',
+  title: 'Петербургский фотограф',
   words: ['памятник', 'фотограф', 'бульдог', 'фотоаппарат', 'малая садовая', 'зонт', 'скульптура'],
   x: 1203.75,
   y: -498.9,
   yaw: 102,
-  cam: [-0.15, 4.6, -0.12, 0, 2],
+  cameraView: [-0.15, 4.6, -0.12, 0, 2],
   clear: 3.6,
   near: 40,
   r: 20,
@@ -39,7 +39,7 @@ export const fotografScene = {
     const isCold = isWinterScene(scene);
     scene.mesh({}, (painter) => {
       painter.box(0.13, 0, -0.05, 1.46, 0.1, 1.3, linearColor('#5a5552'));
-      painter.cyl(
+      painter.cylinder(
         0.13,
         0.1,
         -0.05,
@@ -64,7 +64,7 @@ export const fotografScene = {
       y: plinthHeight,
       z: -0.12,
       a: -4,
-      h: 1.84,
+      height: 1.84,
       cast: 1,
       coat: 2,
       top: bronzeHex,
@@ -76,19 +76,19 @@ export const fotografScene = {
       must: 1,
       style: 'short',
       solid: false,
-      gL: 1,
+      leftHandPose: 1,
       pose: poseWithHands(
         {
           ...namedPoses.stand,
           head: [2, 8, 0],
-          lL: [2, 4],
-          lR: [4, 5],
+          leftLeg: [2, 4],
+          rightLeg: [4, 5],
         },
         {
-          g: [-0.27, 1.06, 0.27],
-          f: [0.25, -0.35, 1],
-          n: [0.35, 0.6, 0.1],
-          e: [-0.7, -1, -0.4],
+          handPoint: [-0.27, 1.06, 0.27],
+          fingerDirection: [0.25, -0.35, 1],
+          palmNormal: [0.35, 0.6, 0.1],
+          elbowDirection: [-0.7, -1, -0.4],
         },
         mirrorHandPose(makeHandPose('R', [-0.3, 1.33, 0.33], [0, 1, 0], [0.6, 0, -0.8], [-1, -0.5, 0])),
       ),
@@ -99,7 +99,7 @@ export const fotografScene = {
         hold: 'head',
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0.045,
           -0.004,
@@ -129,7 +129,7 @@ export const fotografScene = {
         z: handZ,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           1.35,
           0,
@@ -196,7 +196,7 @@ export const fotografScene = {
             4,
           );
         }
-        painter.cyl(
+        painter.cylinder(
           0,
           2.7,
           0,
@@ -361,8 +361,8 @@ export const fotografScene = {
       x: -0.78,
       z: 0.3,
       a: 70,
-      f: 1,
-      h: 1.64,
+      isFemale: 1,
+      height: 1.64,
       top: '#4a2f22',
       wear: 'zip',
       pants: '#3f5f8c',
@@ -371,7 +371,7 @@ export const fotografScene = {
       long: 1,
       style: 'long',
       hair: '#2c1a12',
-      gR: 1,
+      rightHandPose: 1,
       solid: false,
     });
     scene.mesh(
@@ -411,7 +411,7 @@ export const fotografScene = {
         bone: roseBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.13,
           0,
@@ -464,11 +464,11 @@ export const fotografScene = {
           poseWithHands(
             {
               ...namedPoses.relax,
-              tor: [5, 4, -5 - 1.2 * Math.sin(cycleTime * 1.1)],
+              torso: [5, 4, -5 - 1.2 * Math.sin(cycleTime * 1.1)],
               roll: -5,
               head: [0, -26, -17],
-              lL: [0, 2],
-              lR: [-5, 3],
+              leftLeg: [0, 2],
+              rightLeg: [-5, 3],
             },
             handAtWorldPoint(woman, [-0.27, 1.3, 0.21], [0.5, 0.5, 0.6], [0.55, -0.1, -0.8], [-0.7, -1, 0.1]),
             handAtWorldPoint(woman, [-0.3, 1.36, -0.34], [-0.5, 0.2, 0.8], [-0.8, 0, -0.5], [0.8, -0.6, 0.2]),
@@ -492,8 +492,8 @@ export const fotografScene = {
                   roseArm,
                   isWaving
                     ? mirrorHandPose({
-                        ...handPoses.WAVE,
-                        g: [-0.36 + 0.05 * Math.sin(cycleTime * 9), 1.68, 0.2],
+                        ...handPoses.waveHand,
+                        handPoint: [-0.36 + 0.05 * Math.sin(cycleTime * 9), 1.68, 0.2],
                       })
                     : null,
                 )

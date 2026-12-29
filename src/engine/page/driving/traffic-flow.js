@@ -9,7 +9,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
 
   function target(cap, demand, cars) {
     let queued = 0;
-    for (const car of cars) if (car.ws > 4 && car.v < .4 && !car.rd) queued++;
+    for (const car of cars) if (car.stoppedTime > 4 && car.speed < .4 && !car.isWaitingLight) queued++;
     // Keep weather / device / user scaling, including zero. Pause spawning
     // if a persistent queue covers a third of the fleet.
     if (queued >= 8 && queued * 3 >= cars.length) return floor(min(cap,demand,cars.length));
@@ -21,7 +21,7 @@ export function trafficFlow({lane, at, connect, roadNet}) {
     cells.clear();
     rearRange = 85;
     for (const body of bodies) {
-      if (body.o.player) rearRange = max(85, min(200, 8 + 3.75 * body.v));
+      if (body.owner.player) rearRange = max(85, min(200, 8 + 3.75 * body.speed));
       const k = key(cell(body.x), cell(body.y));
       let bucket = cells.get(k);
       if (!bucket) {
@@ -47,18 +47,18 @@ export function trafficFlow({lane, at, connect, roadNet}) {
   }
 
   function speed(body, dx, dy) {
-    const player = body.o.player;
+    const player = body.owner.player;
     const along = sin(body.yaw) * dx + cos(body.yaw) * dy;
-    if (!player) return max(0, (body.v || 0) * along);
+    if (!player) return max(0, (body.speed || 0) * along);
     const side = cos(body.yaw) * dx - sin(body.yaw) * dy;
-    return max(0, player.v * along + (player.vl || 0) * side);
+    return max(0, player.speed * along + (player.sideSpeed || 0) * side);
   }
 
   // IDM interaction term. The free acceleration already contains PN's
   // road speed, driver style and weather. Keep signal braking independent.
   function follow(car, free, accel, gap, leader, merging) {
-    const v = car.v;
-    const headway = (car.bus ? 1.65 : 1.35) / car.vk;
+    const v = car.speed;
+    const headway = (car.bus ? 1.65 : 1.35) / car.speedFactor;
     const desired = 2.3 + max(0, v * headway + v * (v - leader) / (2 * sqrt(accel * 2.25)));
     // PN inflates the side clearance while lanes converge. If the leader
     // is pulling clear, account for the opening gap over the next 0.8 s.
@@ -71,20 +71,20 @@ export function trafficFlow({lane, at, connect, roadNet}) {
   // Anticipate PN's merge order (distance to the common exit, then stable
   // vehicle id within 2 m) before the side-by-side capsules overlap.
   function merge(car, link, bodies, free) {
-    if (!link || link.cl || car.cp.con || !link.con) return free;
-    const remaining = car.cp.len - car.at + link.len;
-    if (remaining > 18 + car.v * 3) return free;
+    if (!link || link.cluster || car.currentPath.isConnector || !link.isConnector) return free;
+    const remaining = car.currentPath.len - car.at + link.len;
+    if (remaining > 18 + car.speed * 3) return free;
     for (const body of bodies) {
-      const other = body.o;
-      if (!other.cp || other.cp === car.cp) continue;
-      const next = other.cp.con ? other.cp : other.rt[other.rt.indexOf(other.cp)+1];
-      if (!next || next === link || next.a !== link.a || next.ln !== link.ln) continue;
-      const ahead = remaining - (other.cp.len - other.at + (other.cp.con ? 0 : next.len));
+      const other = body.owner;
+      if (!other.currentPath || other.currentPath === car.currentPath) continue;
+      const next = other.currentPath.isConnector ? other.currentPath : other.route[other.route.indexOf(other.currentPath)+1];
+      if (!next || next === link || next.a !== link.a || next.laneIndex !== link.laneIndex) continue;
+      const ahead = remaining - (other.currentPath.len - other.at + (other.currentPath.isConnector ? 0 : next.len));
       if (ahead < (other.id < car.id ? -2 : 2)) continue;
-      const deficit = car.hl + body.h + 2.3 + car.v * 1.3 - ahead;
+      const deficit = car.halfLength + body.halfLength + 2.3 + car.speed * 1.3 - ahead;
       if (deficit <= 0) continue;
-      const time = max(1.5, remaining / max(1, car.v));
-      free = min(free, max(-3, (max(0, body.v - deficit / time) - car.v) * .8));
+      const time = max(1.5, remaining / max(1, car.speed));
+      free = min(free, max(-3, (max(0, body.speed - deficit / time) - car.speed) * .8));
     }
     return free;
   }
@@ -99,13 +99,13 @@ export function trafficFlow({lane, at, connect, roadNet}) {
 
   function moving(car, dt) {
     if (!car.change) return false;
-    if (car.yl) { // hand over the existing shift to convoy avoidance
+    if (car.sirenYield) { // hand over the existing shift to convoy avoidance
       car.change = null;
       return false;
     }
-    const offset = shift(car.change, car.s);
-    car.shv = (offset - car.sh) / dt;
-    car.sh = offset;
+    const offset = shift(car.change, car.routeDistance);
+    car.shiftSpeed = (offset - car.sideShift) / dt;
+    car.sideShift = offset;
     if (!offset) car.change = null;
     return true;
   }
@@ -115,22 +115,22 @@ export function trafficFlow({lane, at, connect, roadNet}) {
   function clear(car, point, length) {
     const dx = point[3], dy = point[4];
     for (const body of near(car, rearRange)) {
-      if (body.o === car || abs(body.z - car.z) > 2.4) continue;
+      if (body.owner === car || abs(body.z - car.z) > 2.4) continue;
       const x = body.x - point[0], y = body.y - point[1];
       const side = x * dy - y * dx;
-      const other = body.o;
+      const other = body.owner;
       const cross = sin(body.yaw) * dy - cos(body.yaw) * dx;
       const along = cos(body.yaw) * dy + sin(body.yaw) * dx;
       const player = other.player;
-      const target = side + (player ? (cross*player.v + along*(player.vl || 0))*2 : other.change ? -other.sh : 0);
+      const target = side + (player ? (cross*player.speed + along*(player.sideSpeed || 0))*2 : other.change ? -other.sideShift : 0);
       const source = other.change ? target + other.change.offset : side;
-      const margin = car.wd + body.w + .45 + abs(cross)*(body.h-body.w);
+      const margin = car.halfWidth + body.w + .45 + abs(cross)*(body.halfLength-body.w);
       if (min(source,target) > margin || max(source,target) < -margin) continue;
-      const ahead = x * dx + y * dy, gap = abs(ahead) - car.hl - body.h;
+      const ahead = x * dx + y * dy, gap = abs(ahead) - car.halfLength - body.halfLength;
       const v = speed(body, dx, dy);
       if (ahead < 0) {
-        if (gap < 3 + v*1.25 + max(0,v-car.v)*2.5) return false;
-      } else if (gap < max(length, 3 + car.v*1.45 + max(0,car.v-v)*2.5)) return false;
+        if (gap < 3 + v*1.25 + max(0,v-car.speed)*2.5) return false;
+      } else if (gap < max(length, 3 + car.speed*1.45 + max(0,car.speed-v)*2.5)) return false;
     }
     return true;
   }
@@ -141,51 +141,51 @@ export function trafficFlow({lane, at, connect, roadNet}) {
   }
 
   function consider(car, time) {
-    const path = car.cp, arc = path.a;
-    if (car.cv !== undefined || car.bus || car.bs || car.yl || car.ob || car.change || car.cooldown > time ||
-        car.gr.length || car.sh || car.shT || car.v < 5 || path.con || path.cl || car.rt[0] !== path ||
-        path.ln < 0 || arc.n < 2 || arc.r.rules?.forward == null || car.at < 8) return;
-    const length = max(20, car.v*2.7);
+    const path = car.currentPath, arc = path.a;
+    if (car.convoyPlace !== undefined || car.bus || car.busStop || car.sirenYield || car.detourObstacle || car.change || car.cooldown > time ||
+        car.grants.length || car.sideShift || car.targetShift || car.speed < 5 || path.isConnector || path.cluster || car.route[0] !== path ||
+        path.laneIndex < 0 || arc.laneCount < 2 || arc.r.rules?.forward == null || car.at < 8) return;
+    const length = max(20, car.speed*2.7);
     const room = length + 18;
-    if (path.len-car.at < room || path.sg.some(([s]) => s > car.at && s-car.at < room)) return;
-    const link = car.rt[1], out = car.rt[2];
+    if (path.len-car.at < room || path.stopLines.some(([s]) => s > car.at && s-car.at < room)) return;
+    const link = car.route[1], out = car.route[2];
     // Never rewire an internal shortcut, a signal-carrying connector or
     // a reserved crossing. Preserve the planned legal turn.
-    if (link && (link.sg.length || !out || out.a.from !== arc.to || !roadNet.turn(arc,out.a))) return;
+    if (link && (link.stopLines.length || !out || out.a.from !== arc.to || !roadNet.turn(arc,out.a))) return;
     const turn = link?.turn || 0;
     const wrongLane = link && roadNet.preference(path,turn) < 1;
-    const drop = link && abs(turn) < .45 && path.ln >= out.a.n;
-    const leader = car.bb;
-    const pass = !link && leader && leader.o === car.bk && !leader.o.rd && !leader.o.q?.red &&
-      leader.v < car.v - 2 && cos(leader.yaw-car.yaw) > .85 &&
-      Math.hypot(leader.x-car.x,leader.y-car.y) > length + car.hl + leader.h;
+    const drop = link && abs(turn) < .45 && path.laneIndex >= out.a.laneCount;
+    const leader = car.blockerBody;
+    const pass = !link && leader && leader.owner === car.blocker && !leader.owner.isWaitingLight && !leader.owner.nextJunction?.red &&
+      leader.speed < car.speed - 2 && cos(leader.yaw-car.yaw) > .85 &&
+      Math.hypot(leader.x-car.x,leader.y-car.y) > length + car.halfLength + leader.halfLength;
     if (!wrongLane && !drop && !pass) return;
     const here = at(path,car.at);
     if (!straight(path,car.at,here,length)) return;
     for (const delta of drop ? [-1] : [1,-1]) {
-      const n = path.ln + delta;
-      if (n < 0 || n >= arc.n || roadNet.lane(arc,n,false) !== n) continue;
+      const n = path.laneIndex + delta;
+      if (n < 0 || n >= arc.laneCount || roadNet.lane(arc,n,false) !== n) continue;
       const lines = arc.r.rules.lines;
-      const boundaries = arc.d > 0 ? lines?.f : lines?.b;
-      if (boundaries?.[min(n,path.ln)] & (delta > 0 ? 1 : 2)) continue;
-      if (roadNet.preference({a:arc,ln:n},turn) < 1) continue;
+      const boundaries = arc.direction > 0 ? lines?.frameWidth : lines?.b;
+      if (boundaries?.[min(n,path.laneIndex)] & (delta > 0 ? 1 : 2)) continue;
+      if (roadNet.preference({a:arc,laneIndex:n},turn) < 1) continue;
       const next = lane(arc,n);
       const sample = at(next,car.at);
       const s = car.at + (here[0]-sample[0])*sample[3] + (here[1]-sample[1])*sample[4];
-      if (s < 8 || next.len-s < room || next.sg.some(([pos]) => pos > s && pos-s < room)) continue;
+      if (s < 8 || next.len-s < room || next.stopLines.some(([pos]) => pos > s && pos-s < room)) continue;
       const p = at(next,s);
       const offset = (here[0]-p[0])*p[4] - (here[1]-p[1])*p[3];
       if (offset*delta < 2.75 || abs(offset) > 4.8 || abs(here[3]-p[3])+abs(here[4]-p[4]) > .01 ||
           abs((here[0]-p[0])*p[3]+(here[1]-p[1])*p[4]) > .05 ||
           !straight(next,s,p,length) || !clear(car,p,length)) continue;
-      car.rt[0] = car.cp = next;
-      if (link) car.rt[1] = connect(next,out);
-      car.s = car.at = s;
-      car.ln = n;
-      car.sh = offset;
+      car.route[0] = car.currentPath = next;
+      if (link) car.route[1] = connect(next,out);
+      car.routeDistance = car.at = s;
+      car.laneIndex = n;
+      car.sideShift = offset;
       car.change = {start:s,length,offset};
       car.cooldown = time + 8;
-      car.a0 = NaN;
+      car.decidedAcceleration = NaN;
       return;
     }
   }
@@ -201,25 +201,25 @@ export function trafficFlow({lane, at, connect, roadNet}) {
   // outgoing lane queue. Check the actual swept path and the space needed
   // for this car beyond it, before granting the intersection.
   function blocked(car, request) {
-    const exit = request.out, width = car.wd + .15;
-    const clearance = 2 * car.hl + 2.3;
-    for (const path of request.Z) if (occupied(path, path.len)) return true;
+    const exit = request.out, width = car.halfWidth + .15;
+    const clearance = 2 * car.halfLength + 2.3;
+    for (const path of request.crossingPaths) if (occupied(path, path.len)) return true;
     return exit && occupied(exit, clearance);
 
     function occupied(path, distance) {
-      const samples = path.sm;
+      const samples = path.samples;
       const end = min(samples.length - 1, Math.ceil(distance / path.len * (samples.length - 1)));
       const start = samples[0];
       for (const body of near({x:start[0], y:start[1]}, min(distance,path.len) + 10)) {
-        if (body.o === car || body.v > 1 || body.gh || body.o.tram) continue;
+        if (body.owner === car || body.speed > 1 || body.isGhost || body.owner.tram) continue;
         // PN already arbitrates other drivers on the crossing itself.
-        if (body.o.cp && path !== exit) continue;
+        if (body.owner.currentPath && path !== exit) continue;
         const limit = (width + body.w) ** 2;
         for (let i=0; i<=end; i++) {
           const point = samples[i];
           if (abs(body.z - point[2]) > 2.4) continue;
-          for (let j=0; j<body.L.length; j+=2) {
-            if ((body.L[j]-point[0])**2 + (body.L[j+1]-point[1])**2 < limit) return true;
+          for (let j=0; j<body.circleCenters.length; j+=2) {
+            if ((body.circleCenters[j]-point[0])**2 + (body.circleCenters[j+1]-point[1])**2 < limit) return true;
           }
         }
       }

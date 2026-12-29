@@ -19,9 +19,9 @@ export function addTolstoySquareHouse(mesh) {
       15,
       color,
       {
-        n: 6,
+        segments: 6,
         flat: 1,
-        a0: 0.3,
+        startAngle: 0.3,
       },
     );
   const frontWidth = alignToEdge(mesh, leftEnd, rightEnd, 1.6);
@@ -35,7 +35,7 @@ export function addTolstoySquareHouse(mesh) {
     if (column != 2) {
       addWindow(mesh, x, 0.9, 2.6, 3.6, 0.3, {
         r: 1.3,
-        k: stoneGrey,
+        frameColor: stoneGrey,
         uv: [3, 3],
       });
     }
@@ -47,8 +47,8 @@ export function addTolstoySquareHouse(mesh) {
     ]) {
       if (!(!floor && column == 2)) {
         addWindow(mesh, x, floorY, 1.7, floor == 3 ? 2.6 : 2.5, 0, {
-          k: stoneGrey,
-          f: 0.42,
+          frameColor: stoneGrey,
+          frameWidth: 0.42,
           r: floor == 3 ? 0.85 : 0,
           uv: [2, 3],
         });
@@ -78,9 +78,9 @@ export function addTolstoySquareHouse(mesh) {
       15,
       wallColor,
       {
-        n: 6,
+        segments: 6,
         flat: 1,
-        a0: 0.3,
+        startAngle: 0.3,
       },
     );
     addTowerBelt(5.2, 0, [
@@ -126,21 +126,21 @@ export function addTolstoySquareHouse(mesh) {
         }
       }
       addWindow(mesh, 0, 1.2, 1.7, 3.2, 0.35, {
-        k: stoneGrey,
+        frameColor: stoneGrey,
         r: 0.85,
         uv: [2, 3],
       });
       for (const windowY of [8.8, 12.7, 16.6]) {
         addWindow(mesh, 0, windowY, 1.6, 2.4, 0, {
-          k: stoneGrey,
-          f: 0.4,
+          frameColor: stoneGrey,
+          frameWidth: 0.4,
           uv: [2, 3],
         });
       }
       addWindow(mesh, 0, 21, 1.8, 3, 0, {
-        k: stoneGrey,
+        frameColor: stoneGrey,
         r: 0.9,
-        f: 0.45,
+        frameWidth: 0.45,
         uv: [2, 4],
       });
       addPediment(mesh, 0, 24.4, 2.8, 1, 0, 0.3, stoneGrey);
@@ -162,7 +162,7 @@ export function addTolstoySquareHouse(mesh) {
           15,
           [150, 122, 108],
           {
-            n: 5,
+            segments: 5,
           },
         );
       }

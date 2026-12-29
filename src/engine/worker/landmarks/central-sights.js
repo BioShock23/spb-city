@@ -183,7 +183,7 @@ export const isNearHedgeOrFountain = (x, y, clearance) => {
 };
 
 /** строит стриженые изгороди в пределах тайла */
-export function buildGardenHedges(builder, addBox, { ox: originX, oy: originY, TILE: tileSize }) {
+export function buildGardenHedges(builder, addBox, { originX, originY, tileSize }) {
   for (const hedge of summerGardenHedgePaths) {
     for (let i = 0; i < hedge.length - 2; i += 2) {
       const midX = (hedge[i] + hedge[i + 2]) / 2;
@@ -284,7 +284,7 @@ export function buildGardenFountains(builder) {
         16,
         stoneColor,
         {
-          n: 24,
+          segments: 24,
         },
       )
       .lathe(
@@ -298,7 +298,7 @@ export function buildGardenFountains(builder) {
         18,
         [96, 122, 134],
         {
-          n: 24,
+          segments: 24,
         },
       );
     if (index == 4) {
@@ -322,7 +322,7 @@ export function buildGardenFountains(builder) {
             16,
             stoneColor,
             {
-              n: 18,
+              segments: 18,
             },
           )
           .lathe(
@@ -336,7 +336,7 @@ export function buildGardenFountains(builder) {
             16,
             stoneColor,
             {
-              n: 10,
+              segments: 10,
             },
           );
       }
@@ -356,7 +356,7 @@ export function buildGardenFountains(builder) {
         16,
         stoneColor,
         {
-          n: 18,
+          segments: 18,
         },
       );
     }
@@ -429,9 +429,9 @@ export function buildGardenSculptures(builder) {
           34,
           marbleColor,
           {
-            n: 7,
+            segments: 7,
             sub: 1,
-            uf: 3,
+            uRepeats: 3,
           },
         );
       } else if (figureIndex == 3) {
@@ -451,7 +451,7 @@ export function buildGardenSculptures(builder) {
           15,
           marbleColor,
           {
-            n: 9,
+            segments: 9,
           },
         );
       }
@@ -529,7 +529,7 @@ export function addCarvedDoor(builder, x, y, doorWidth, doorHeight, z, panelRows
       const rowY = y + i * rowHeight + leafWidth * 0.12;
       if (rowHeight > leafWidth * 1.05) {
         addRoofFigure(builder, leafX, rowY + 0.05, z + 0.1, (rowHeight - leafWidth * 0.2) / 1.95, 23, woodColor, i + (side > 0 ? 1 : 0), {
-          lo: 1,
+          isLowDetail: 1,
         });
       } else {
         addWallSlab(builder, leafX, rowY + rowHeight * 0.14, leafWidth * 0.5, rowHeight * 0.5, z, z + 0.13, woodColor, 23);
@@ -553,26 +553,26 @@ export function getStatuePrototypes(BuilderClass) {
   const bakeGeometry = (build) => {
     const builder = new BuilderClass();
     build(builder);
-    const geometry = builder.geo('subarray');
-    const vertexCount = geometry.p.length / 4;
+    const geometry = builder.packGeometry('subarray');
+    const vertexCount = geometry.positions.length / 4;
     const positions = new Float32Array(vertexCount * 3);
     const normals = new Float32Array(vertexCount * 3);
     const colors = new Float32Array(vertexCount * 4);
     for (let i = 0; i < vertexCount; i++) {
-      const material = geometry.p[i * 4 + 3];
+      const material = geometry.positions[i * 4 + 3];
       const isDull = material == 35 || material == 23;
       for (let k = 0; k < 3; k++) {
-        positions[i * 3 + k] = geometry.p[i * 4 + k];
-        normals[i * 3 + k] = geometry.n[i * 4 + k] / 127;
-        colors[i * 4 + k] = (geometry.k[i * 4 + k] / 255) ** 2.2;
+        positions[i * 3 + k] = geometry.positions[i * 4 + k];
+        normals[i * 3 + k] = geometry.normals[i * 4 + k] / 127;
+        colors[i * 4 + k] = (geometry.colors[i * 4 + k] / 255) ** 2.2;
       }
       colors[i * 4 + 3] = isDull ? 0.48 : 0.51;
     }
     return {
-      p: positions,
-      n: normals,
-      c: colors,
-      i: Uint32Array.from(geometry.i),
+      positions,
+      normals,
+      colors,
+      indices: Uint32Array.from(geometry.indices),
     };
   };
   return (statuePrototypes = {
@@ -669,7 +669,7 @@ export function buildBronzeHorseman(builder, x, y) {
       23,
       bronzeColor,
       {
-        n: 8,
+        segments: 8,
       },
     )
     .solid(-1, 0, 13, 5);

@@ -3,7 +3,7 @@ import { addFeather, createFigureKit, withPlacement } from './kit.js';
 /** лев сидящий, лежащий или стоящий, с крыльями по желанию */
 export function addLionModel(builder, x, baseY, y, scale, turn = 0, material = 23, color = [46, 46, 44], options = {}) {
   return withPlacement(builder, x, y, turn, () => {
-    const { T: tube, B: ball, M: armorMaterial } = createFigureKit(builder, baseY, scale, material, color);
+    const { addTube: tube, addBall: ball, armorMaterial } = createFigureKit(builder, baseY, scale, material, color);
     const pose = options.pose || 'sit';
     const chestForward = pose == 'sit' ? 0 : 0.42;
     const chestLift = pose == 'sit' ? 0 : pose == 'lie' ? -0.28 : -0.1;

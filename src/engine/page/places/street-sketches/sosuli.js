@@ -23,12 +23,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const sosuliScene = {
   id: 'sosuli',
-  t: 'Сосули и лазер',
+  title: 'Сосули и лазер',
   words: ['сосулька', 'сосульки', 'сосули', 'лазер', 'дворник'],
   x: 401,
   y: -101,
   yaw: 104,
-  cam: [2.8, 9.6, 0.8, -2, 5],
+  cameraView: [2.8, 9.6, 0.8, -2, 5],
   clear: 9,
   note: 'В 2010-м сосули собирались резать лазером. Лазер так и не приехал, лом работает до сих пор.',
   build(stage) {
@@ -66,7 +66,7 @@ export const sosuliScene = {
           bone: icicle,
         },
         (icicleMesh) => {
-          icicleMesh.cyl(
+          icicleMesh.cylinder(
             0,
             -iceLength,
             0,
@@ -80,7 +80,7 @@ export const sosuliScene = {
             iceColor,
             8,
           );
-          icicleMesh.cyl(
+          icicleMesh.cylinder(
             0.16,
             -iceLength * 0.5,
             0,
@@ -109,7 +109,7 @@ export const sosuliScene = {
     }
     stage.mesh({}, (postsMesh) => {
       for (const x of [-5, -1.7, 1.7, 5]) {
-        postsMesh.cyl(
+        postsMesh.cylinder(
           x,
           0,
           -0.35,
@@ -124,7 +124,7 @@ export const sosuliScene = {
         );
       }
     });
-    const tapeTexture = stage.tex(512, 24, (painter, width, height) => {
+    const tapeTexture = stage.paintTexture(512, 24, (painter, width, height) => {
       for (let i = 0; i < 32; i++) {
         painter.fillStyle = i % 2 ? '#d5261c' : '#ffffff';
         painter.beginPath();
@@ -163,7 +163,7 @@ export const sosuliScene = {
       `\u041E\u0421\u0422\u041E\u0420\u041E\u0416\u041D\u041E
 \u0421\u041E\u0421\u0423\u041B\u0418`,
       {
-        bg: '#f6c915',
+        background: '#f6c915',
         edge: '#17181a',
       },
     );
@@ -180,7 +180,7 @@ export const sosuliScene = {
       `\u041B\u0410\u0417\u0415\u0420
 \u0416\u0414\u0401\u0422 \u0417\u0418\u041C\u0423`,
       {
-        bg: '#f6c915',
+        background: '#f6c915',
         edge: '#17181a',
       },
     );
@@ -212,7 +212,7 @@ export const sosuliScene = {
             );
           }
         }
-        cartMesh.cyl(
+        cartMesh.cylinder(
           0,
           0.75,
           0,
@@ -228,10 +228,10 @@ export const sosuliScene = {
     stage.mesh(
       {
         bone: laserGun,
-        rx: 90,
+        pitch: 90,
       },
       (gunMesh) => {
-        gunMesh.cyl(
+        gunMesh.cylinder(
           0,
           -0.6,
           0,
@@ -249,7 +249,7 @@ export const sosuliScene = {
           12,
         );
         for (let i = 0; i < 6; i++) {
-          gunMesh.cyl(
+          gunMesh.cylinder(
             0,
             0.2 + i * 0.11,
             0,
@@ -263,7 +263,7 @@ export const sosuliScene = {
             10,
           );
         }
-        gunMesh.cyl(
+        gunMesh.cylinder(
           0,
           1,
           0,
@@ -293,7 +293,7 @@ export const sosuliScene = {
         bone: beam,
       },
       (beamMesh) =>
-        beamMesh.cyl(
+        beamMesh.cylinder(
           0,
           0,
           0,
@@ -320,9 +320,9 @@ export const sosuliScene = {
       pants: '#50555e',
       hair: '#dcd8d0',
       skin: '#e2b795',
-      h: 1.72,
-      gR: 1,
-      gL: 1,
+      height: 1.72,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     stage.mesh(
       {
@@ -344,7 +344,7 @@ export const sosuliScene = {
           );
         }
         for (const side of [-1, 1]) {
-          hairMesh.cyl(
+          hairMesh.cylinder(
             side * 0.045,
             -0.005,
             0.1,
@@ -373,8 +373,8 @@ export const sosuliScene = {
       hatc: '#2b3038',
       glove: '#6b5a3a',
       beard: 1,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const crowbar = stage.bone();
     stage.mesh(
@@ -382,7 +382,7 @@ export const sosuliScene = {
         bone: crowbar,
       },
       (crowbarMesh) =>
-        crowbarMesh.cyl(
+        crowbarMesh.cylinder(
           0,
           -0.55,
           0,
@@ -409,7 +409,7 @@ export const sosuliScene = {
         z: -2.7,
       },
       (pipeMesh) => {
-        pipeMesh.cyl(
+        pipeMesh.cylinder(
           0,
           0.35,
           0,
@@ -459,11 +459,11 @@ export const sosuliScene = {
         y: 1.42,
         z: 2.1,
         a: -yaw,
-        rx: -pitch,
+        pitch: -pitch,
       });
       professor.at(2.7 - Math.sin(yaw * DEGREE) * 0.8, 2.1 - Math.cos(yaw * DEGREE) * 0.8, yaw);
-      const handY = (1.42 - (0.42 * dy) / distance) / professor.h;
-      const handZ = (0.8 - 0.42 * Math.cos(pitch * DEGREE)) / professor.h;
+      const handY = (1.42 - (0.42 * dy) / distance) / professor.heightScale;
+      const handZ = (0.8 - 0.42 * Math.cos(pitch * DEGREE)) / professor.heightScale;
       const rootTarget = {
         root: 1,
       };
@@ -483,8 +483,8 @@ export const sosuliScene = {
               y: 1.42 + dirY,
               z: 2.1 + dirZ,
               a: -yaw,
-              rx: 90 - pitch,
-              s: [1, distance - 1, 1],
+              pitch: 90 - pitch,
+              scale: [1, distance - 1, 1],
             }
           : HIDDEN_PLACE,
       );
@@ -494,7 +494,7 @@ export const sosuliScene = {
               x,
               y,
               z,
-              s: 1 + 0.3 * Math.sin(distance * 40),
+              scale: 1 + 0.3 * Math.sin(distance * 40),
             }
           : HIDDEN_PLACE,
       );
@@ -513,7 +513,7 @@ export const sosuliScene = {
           const target = clampUnit(Math.round((aimX + 4.2) / 0.7), 0, icicleCount - 1);
           fireBeam(icicles[target][1], 4.4 - icicles[target][2] * 0.4, -2.3, isCutting);
           cat.set({
-            s: 0.0001,
+            scale: 0.0001,
           });
           icicles.forEach(([icicle, x, iceLength], i) => {
             const fallTime = elapsed - 9.6 - 0.05 - Math.abs(x + 4.4) * 0.09;
@@ -525,7 +525,7 @@ export const sosuliScene = {
                     x,
                     y: 4.75,
                     z: icicleZ,
-                    s: Math.max(0.0001, regrow),
+                    scale: Math.max(0.0001, regrow),
                   }
                 : y - iceLength < 0
                   ? HIDDEN_PLACE
@@ -533,7 +533,7 @@ export const sosuliScene = {
                       x,
                       y,
                       z: icicleZ,
-                      rz: isCutting && i == target ? Math.sin(elapsed * 40) * 1.5 : 0,
+                      roll: isCutting && i == target ? Math.sin(elapsed * 40) * 1.5 : 0,
                     },
             );
           });
@@ -546,8 +546,8 @@ export const sosuliScene = {
                     y: Math.max(0.05, 0.05 + fallTime * 2.6 - 5 * fallTime * fallTime),
                     z,
                     a: i * 50,
-                    rx: i * 31,
-                    s: 1.3 * (1 - smoothStepPose(elapsed, 16.5, 17.5)),
+                    pitch: i * 31,
+                    scale: 1.3 * (1 - smoothStepPose(elapsed, 16.5, 17.5)),
                   }
                 : HIDDEN_PLACE,
             );
@@ -557,14 +557,14 @@ export const sosuliScene = {
               ? {
                   ...namedPoses.relax,
                   head: [30, 0, 0],
-                  tor: [14, 0, 0],
+                  torso: [14, 0, 0],
                 }
               : poseWithHands(
                   {
                     head: [-20, 0, 0],
-                    tor: [8, 0, 0],
-                    lL: [14, 5],
-                    lR: [-10, 5],
+                    torso: [8, 0, 0],
+                    leftLeg: [14, 5],
+                    rightLeg: [-10, 5],
                   },
                   ...gripHands,
                 ),
@@ -581,23 +581,23 @@ export const sosuliScene = {
             step > 0.9 && !isStriding
               ? poseWithHands(
                   {
-                    tor: [lerp(2, 16, jab), lerp(16, -10, jab), 0],
-                    lL: [18, 6],
-                    lR: [-16, 6],
-                    kL: 16,
-                    kR: 14,
+                    torso: [lerp(2, 16, jab), lerp(16, -10, jab), 0],
+                    leftLeg: [18, 6],
+                    rightLeg: [-16, 6],
+                    leftKnee: 16,
+                    rightKnee: 14,
                   },
-                  crowbarAim.R(0.42),
-                  crowbarAim.L(0.04),
+                  crowbarAim.gripRight(0.42),
+                  crowbarAim.gripLeft(0.04),
                 )
               : isStriding
-                ? makeWalkPose(step * 2, 1, poseWithHands('relax', crowbarAim.R(0.5)))
+                ? makeWalkPose(step * 2, 1, poseWithHands('relax', crowbarAim.gripRight(0.5)))
                 : poseWithHands(
                     {
                       ...namedPoses.relax,
                       head: [elapsed < 7 ? -24 : 0, elapsed < 7 ? 30 : 0, 0],
                     },
-                    crowbarAim.R(0.55),
+                    crowbarAim.gripRight(0.55),
                   ),
           );
           crowbarAim.set(crowbar, janitor);
@@ -619,7 +619,7 @@ export const sosuliScene = {
               z: catZ,
               y: 0.12 * Math.max(0, Math.sin(elapsed * 7)),
               a: Math.atan2(aheadX - catX, aheadZ - catZ) / DEGREE,
-              s: 1.15,
+              scale: 1.15,
             },
             0,
             Math.sin(elapsed * 6) * 30,
@@ -628,9 +628,9 @@ export const sosuliScene = {
             poseWithHands(
               {
                 head: [14, 0, 0],
-                tor: [8, 0, 0],
-                lL: [14, 5],
-                lR: [-10, 5],
+                torso: [8, 0, 0],
+                leftLeg: [14, 5],
+                rightLeg: [-10, 5],
               },
               ...gripHands,
             ),
@@ -640,7 +640,7 @@ export const sosuliScene = {
             poseWithHands(
               {
                 ...namedPoses.relax,
-                tor: [12, -8 * sweep, 0],
+                torso: [12, -8 * sweep, 0],
                 head: [16, 0, 0],
               },
               ...slantedShaftHands(sweep),

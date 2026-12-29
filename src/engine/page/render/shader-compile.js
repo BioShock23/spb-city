@@ -4,10 +4,10 @@ import { quality } from '../boot/quality.js';
 export function createCompileScheduler({
   low: isWeakAllowed,
   still: isStill,
-  cls: priorityClass,
+  getPriorityClass: priorityClass,
   has: isOptional,
   skip: isSkippable,
-  wt: costWeight,
+  getCostWeight: costWeight,
 }) {
   const isAndroid = /Android/.test(navigator.userAgent);
   const frameTimes = [];
@@ -42,7 +42,7 @@ export function createCompileScheduler({
     return sorted[sorted.length >> 1] || 16;
   };
   const isGentle = () => isWeakAllowed() && (quality.weak || isSlowCompiler);
-  const isRecentlyNeeded = (job, now) => now - job.n < 700;
+  const isRecentlyNeeded = (job, now) => now - job.lastSeenAt < 700;
   const urgency = (job, now, isVeiled) =>
     isOptional(job.a)
       ? isRecentlyNeeded(job, now)
@@ -153,7 +153,7 @@ export function createCompileScheduler({
       let bestScore = 1000000000;
       for (let i = 0; i < jobs.length; i++) {
         const job = jobs[i];
-        const waiting = Math.max(job.w, job.h);
+        const waiting = Math.max(job.w, job.hintPriority);
         if (
           !(waiting > 0) ||
           isSkipped(job) ||
@@ -189,7 +189,7 @@ export function createCompileScheduler({
     },
     has: (job) => !isTooCostly(job) && (!isGentle() || isEssential(job)),
     left: (jobs) => jobs.reduce((sum, job) => sum + (job.w > 0 && isEssential(job) ? 1 : 0), 0),
-    mat(jobs) {
+    canBakeMaterial(jobs) {
       const now2 = now();
       return (
         !settleFrames &&
@@ -249,12 +249,12 @@ export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isRestin
   const now = () => performance.now();
   const tryUse = (material, isSky) => {
     const state = material.userData.ok;
-    if (state.pn) {
-      return state.pn > 0;
+    if (state.panoramaVerdict) {
+      return state.panoramaVerdict > 0;
     }
     if (state.r) {
       if (!isSky && programInfo(state.a)[1] > 300) {
-        state.pn = -1;
+        state.panoramaVerdict = -1;
         return false;
       }
       if (!allowance || (!isSky && !hasCompiledSky)) {
@@ -262,7 +262,7 @@ export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isRestin
         return false;
       }
       allowance = 0;
-      state.pn = 1;
+      state.panoramaVerdict = 1;
       mayStart = false;
       if (isSky) {
         hasCompiledSky = true;
@@ -275,7 +275,7 @@ export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isRestin
     return false;
   };
   return {
-    get q() {
+    get isInFrame() {
       return isInFrame;
     },
     begin() {
@@ -292,8 +292,13 @@ export function createDrawGate({ prog: programInfo, busy: isBusy, rest: isRestin
     },
     pick(object) {
       const material = object.sky
-        ? object.m
-        : object.fr || (object.lr ? (object.lr.isMaterial ? object.lr : (object.lr = object.lr())) : object.s || object.m);
+        ? object.mainMaterial
+        : object.farMaterial ||
+          (object.reflectionMaterial
+            ? object.reflectionMaterial.isMaterial
+              ? object.reflectionMaterial
+              : (object.reflectionMaterial = object.reflectionMaterial())
+            : object.liteMaterial || object.mainMaterial);
       return tryUse(material, object.sky) ? material : null;
     },
     hold: () => mayStart && now() - missedAt < 900 && !allowance,

@@ -13,9 +13,9 @@ const officer = (number, at, extra = {}, health = 100) => ({
 
 const createStand = () => {
   createWorld();
-  const game = createGame({ SCN: { L: [] }, still: [] });
+  const game = createGame({ sceneManager: { entries: [] }, still: [] });
   const stand = { game, now: 1000, killed: 0, sirens: 0 };
-  game.SN.siren = () => stand.sirens++;
+  game.citySound.siren = () => stand.sirens++;
   stand.officers = createOfficers(game, { onKill: () => stand.killed++, local: () => stand.now });
   stand.send = (list) => stand.officers.receive({ id: OWNER, officers: list });
   stand.run = (seconds) => {
@@ -67,7 +67,7 @@ test('Receive_PoliceCar_StandsAmongCarsWithSiren', () => {
 
   // Assert
   assert.equal(stand.game.still.length, 1);
-  assert.ok([5, 7].includes(stand.game.still[0].k) && stand.game.still[0].remote);
+  assert.ok([5, 7].includes(stand.game.still[0].kind) && stand.game.still[0].remote);
   assert.ok(stand.sirens > 0);
   assert.deepEqual(stand.officers.targets(), []);
 });

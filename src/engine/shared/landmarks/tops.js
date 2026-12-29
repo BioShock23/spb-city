@@ -17,7 +17,7 @@ export function createTopsCollector() {
   };
   return {
     /** p: вершины по четыре числа, вторая ось вверх, i: тройки вершин */
-    add({ p: points, i: indices }) {
+    add({ positions: points, indices }) {
       for (let at = 0; at < indices.length; at += 3) {
         const [a, b, c] = [indices[at] * 4, indices[at + 1] * 4, indices[at + 2] * 4];
         const [ax, ay, az] = [points[a], points[a + 1], points[a + 2]];

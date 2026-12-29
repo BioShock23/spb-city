@@ -13,15 +13,15 @@ const poseMatrixB = new Matrix4();
 export const createCorgi = (
   scene,
   {
-    c: coatColor = '#d8843a',
+    coatColor = '#d8843a',
     w: whiteColor = '#f6f0e4',
-    ck: collarColor = '#e0304a',
+    collarColor = '#e0304a',
     g: legHeight = 0.17,
     len: halfLength = 0.3,
     r: bodyRadius = 0.135,
     ear: hasEars = 1,
     tail: hasTail = 0,
-    s: scale = 1.15,
+    scale = 1.15,
     cart: hasCart = 0,
   } = {},
 ) => {
@@ -29,7 +29,7 @@ export const createCorgi = (
   const white = linearColor(whiteColor);
   const createPart = () => ({
     b: scene.bone(HIDDEN_PLACE),
-    M: new Matrix4(),
+    matrix: new Matrix4(),
   });
   const bodyPart = createPart();
   const headPart = createPart();
@@ -337,15 +337,16 @@ export const createCorgi = (
   }
   const rootMatrix = new Matrix4();
   const placePart = (part, offsetX, offsetY, offsetZ, pitch = 0, yaw = 0, roll = 0) => {
-    part.M.copy(rootMatrix)
+    part.matrix
+      .copy(rootMatrix)
       .multiply(poseMatrixA.makeTranslation(offsetX, offsetY, offsetZ))
       .multiply(poseMatrixB.makeRotationFromEuler(poseEuler.set(pitch * DEGREE, yaw * DEGREE, roll * DEGREE, 'YXZ')));
-    part.b.set(part.M);
+    part.b.set(part.matrix);
   };
   return {
-    X: 0,
-    Z: 0,
-    A: 0,
+    positionX: 0,
+    positionZ: 0,
+    heading: 0,
     off() {
       for (const part of [bodyPart, headPart, tailPart, ...frontLegs, ...hindLegs, ...wheels]) {
         part.b.set(HIDDEN_PLACE);
@@ -353,9 +354,9 @@ export const createCorgi = (
     },
     neck() {
       return [
-        this.X + Math.sin(this.A * DEGREE) * halfLength * scale,
-        (bodyY + bodyRadius + 0.06) * scale + (this.Yy || 0),
-        this.Z + Math.cos(this.A * DEGREE) * halfLength * scale,
+        this.positionX + Math.sin(this.heading * DEGREE) * halfLength * scale,
+        (bodyY + bodyRadius + 0.06) * scale + (this.positionY || 0),
+        this.positionZ + Math.cos(this.heading * DEGREE) * halfLength * scale,
       ];
     },
     set({
@@ -363,19 +364,19 @@ export const createCorgi = (
       y = 0,
       z = 0,
       a: heading = 0,
-      ph: gaitPhase = null,
+      gaitPhase = null,
       sit: sitAmount = 0,
       lie: lieAmount = 0,
-      hd: headYaw = 0,
-      hx: headPitch = 0,
-      rz: headRoll = 0,
+      headYaw = 0,
+      headPitch = 0,
+      headRoll = 0,
       wag: wagAngle = 0,
       roll: bodyRoll = 0,
     }) {
-      this.X = x;
-      this.Z = z;
-      this.A = heading;
-      this.Yy = y;
+      this.positionX = x;
+      this.positionZ = z;
+      this.heading = heading;
+      this.positionY = y;
       const isWalking = gaitPhase !== null;
       const bounce = isWalking ? Math.abs(Math.sin(gaitPhase)) * (hasCart ? 0.03 : 0.06) : 0;
       const bodyPitch = (isWalking ? (hasCart ? -3.5 * Math.abs(Math.sin(gaitPhase)) : 6 * Math.cos(gaitPhase)) : 0) - 34 * sitAmount;
@@ -410,7 +411,9 @@ export const createCorgi = (
         ),
       );
       if (hasCart) {
-        wheels.forEach((wheel, wheelIndex) => placePart(wheel, (wheelIndex ? 1 : -1) * 0.25, 0.17, -halfLength - 0.02, this.roll_ || 0));
+        wheels.forEach((wheel, wheelIndex) =>
+          placePart(wheel, (wheelIndex ? 1 : -1) * 0.25, 0.17, -halfLength - 0.02, this.wheelAngle || 0),
+        );
       } else {
         hindLegs.forEach((leg, legIndex) =>
           placePart(

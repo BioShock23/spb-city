@@ -20,12 +20,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const shortyScene = {
   id: 'shorty',
-  t: 'Приехал из Москвы в шортах',
+  title: 'Приехал из Москвы в шортах',
   words: ['москвич', 'шорты', 'туча', 'дождь', 'московский вокзал', 'сапсан', 'лето', 'зонт'],
   x: 2493,
   y: -1110,
   yaw: -101,
-  cam: [0.3, 9.4, 0.2, 0, 2],
+  cameraView: [0.3, 9.4, 0.2, 0, 2],
   size: 20,
   clear: 8,
   near: 50,
@@ -58,8 +58,8 @@ export const shortyScene = {
       `\u0412\u042B\u0425\u041E\u0414 \u0412 \u0413\u041E\u0420\u041E\u0414
 \u0422\u0430\u043C +11`,
       {
-        bg: '#0f4f8f',
-        fg: '#ffffff',
+        background: '#0f4f8f',
+        textColor: '#ffffff',
       },
     );
     const muscovite = stage.man({
@@ -72,9 +72,9 @@ export const shortyScene = {
       pants: '#d8a888',
       shoes: '#f2ece0',
       hair: '#3a2414',
-      h: 1.82,
+      height: 1.82,
       fat: 0.2,
-      gR: 1,
+      rightHandPose: 1,
     });
     const unusedBone = stage.bone();
     const unusedSpare = stage.bone();
@@ -104,7 +104,7 @@ export const shortyScene = {
       },
       (painter) => {
         painter.box(0, -0.02, 0.1, 0.19, 0.06, 0.03, [0.02, 0.02, 0.03, 0.1]);
-        painter.cyl(
+        painter.cylinder(
           0,
           0.05,
           0,
@@ -218,7 +218,7 @@ export const shortyScene = {
           bone,
         },
         (painter) =>
-          painter.cyl(
+          painter.cylinder(
             0,
             0,
             0,
@@ -238,7 +238,7 @@ export const shortyScene = {
         bone: puddleBone,
       },
       (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           0.012,
           0,
@@ -303,7 +303,7 @@ export const shortyScene = {
         bone: umbrellaBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.1,
           0,
@@ -350,7 +350,7 @@ export const shortyScene = {
       pants: '#22252b',
       hat: 'none',
       beard: 1,
-      h: 1.78,
+      height: 1.78,
     });
     const newspaperBone = stage.bone();
     stage.mesh(
@@ -457,16 +457,16 @@ export const shortyScene = {
           x: cloudX,
           y: cloudY,
           z: 0.35,
-          s: cloudScale * (1 + 0.05 * Math.sin(clock * 3)),
-          rz: 3 * Math.sin(clock * 1.7),
+          scale: cloudScale * (1 + 0.05 * Math.sin(clock * 3)),
+          roll: 3 * Math.sin(clock * 1.7),
         });
         const sunScale = 1 - smoothStepPose(clock, 6.3, 7) + smoothStepPose(clock, 26.6, 27.6);
         sunBone.set({
           x: lerp(touristX - 0.1, -3.6, smoothStepPose(clock, 6.2, 7) * (1 - smoothStepPose(clock, 26.4, 26.6))),
           y: 4.15 + 0.1 * Math.sin(clock * 2) + 1.2 * smoothStepPose(clock, 6.3, 7) * (1 - smoothStepPose(clock, 26.4, 26.6)),
           z: 0.2,
-          s: Math.max(0.001, sunScale),
-          rz: clock * 25,
+          scale: Math.max(0.001, sunScale),
+          roll: clock * 25,
         });
         const isRaining = clock > 7 && clock < 25.2;
         raindrops.forEach((drop, i) => {
@@ -481,7 +481,7 @@ export const shortyScene = {
                   x: cloudX + offsetX + 0,
                   y: lerp(startY, endY, fall * fall * 0.6 + fall * 0.4),
                   z: 0.4 + offsetZ,
-                  s: lerp(1, 0.62, cloudDrop),
+                  scale: lerp(1, 0.62, cloudDrop),
                 }
               : HIDDEN_PLACE,
           );
@@ -491,7 +491,7 @@ export const shortyScene = {
             ? {
                 x: 0.6,
                 z: 0.5,
-                s: Math.max(0.001, 1.35 * smoothStepPose(clock, 7.6, 14) * (1 - smoothStepPose(clock, 28, 33))),
+                scale: Math.max(0.001, 1.35 * smoothStepPose(clock, 7.6, 14) * (1 - smoothStepPose(clock, 28, 33))),
               }
             : HIDDEN_PLACE,
         );
@@ -502,21 +502,21 @@ export const shortyScene = {
                 x: cloudX,
                 y: cloudY - 0.05,
                 z: 0.55,
-                s: 0.9,
+                scale: 0.9,
               }
             : HIDDEN_PLACE,
         );
         const swimRingGrip = {
-          g: [-0.37, 1.205, 0.13],
-          f: [0.05, -0.12, 1],
-          n: [0.1, -1, -0.1],
-          e: [-1, -0.3, -0.6],
+          handPoint: [-0.37, 1.205, 0.13],
+          fingerDirection: [0.05, -0.12, 1],
+          palmNormal: [0.1, -1, -0.1],
+          elbowDirection: [-1, -0.3, -0.6],
         };
         const headCoverGrip = {
-          g: [-0.05, 1.885, 0],
-          f: [0.75, 0.15, 0.55],
-          n: [0.1, -1, 0.1],
-          e: [-1, 0.1, 0.4],
+          handPoint: [-0.05, 1.885, 0],
+          fingerDirection: [0.75, 0.15, 0.55],
+          palmNormal: [0.1, -1, 0.1],
+          elbowDirection: [-1, 0.1, 0.4],
         };
         const umbrellaOpen = smoothStepPose(clock, 13.2, 14) * (1 - smoothStepPose(clock, 21.8, 22.6));
         const jolt = clock > 18.6 && clock < 20 ? Math.sin(clock * 60) * 8 * (20 - clock) : 0;
@@ -526,12 +526,12 @@ export const shortyScene = {
                 ...makeWalkPose(touristX * (clock > 9 && clock < 13 ? 1 : 0.7), clock > 9 && clock < 13 ? 1.35 : 1),
                 ...(clock > 9 && clock < 13
                   ? {
-                      iL: handPoses.L(headCoverGrip),
-                      eR: 80,
+                      leftGrip: handPoses.toLeftHand(headCoverGrip),
+                      rightElbow: 80,
                     }
                   : {
-                      iL: handPoses.L(swimRingGrip),
-                      iR: handPoses.grip(
+                      leftGrip: handPoses.toLeftHand(swimRingGrip),
+                      rightGrip: handPoses.grip(
                         0,
                         [-0.25, 0.93, -0.33],
                         [0.1, 0.5, 0.86],
@@ -542,15 +542,15 @@ export const shortyScene = {
                         },
                       ),
                     }),
-                tor: [clock > 27 ? 10 : 2, 0, 0],
+                torso: [clock > 27 ? 10 : 2, 0, 0],
               }
             : clock < 6.6
               ? {
-                  aL: [96 * smoothStepPose(clock, 4, 4.6), 78 * smoothStepPose(clock, 4, 4.6), 0],
-                  aR: [96 * smoothStepPose(clock, 4, 4.6), 78 * smoothStepPose(clock, 4, 4.6), 0],
-                  eL: 10,
-                  eR: 10,
-                  tor: [-10, 0, 0],
+                  leftArm: [96 * smoothStepPose(clock, 4, 4.6), 78 * smoothStepPose(clock, 4, 4.6), 0],
+                  rightArm: [96 * smoothStepPose(clock, 4, 4.6), 78 * smoothStepPose(clock, 4, 4.6), 0],
+                  leftElbow: 10,
+                  rightElbow: 10,
+                  torso: [-10, 0, 0],
                   head: [-22, 0, 0],
                 }
               : umbrellaOpen > 0.05
@@ -561,10 +561,10 @@ export const shortyScene = {
                       roll: jolt * 0.4,
                     },
                     handPoses.grip(0, [-0.13, 1.29, 0.27], [0, 1, 0.03], [0.85, 0, -0.5], [-0.8, -1, -0.2]),
-                    handPoses.L(swimRingGrip),
+                    handPoses.toLeftHand(swimRingGrip),
                   )
                 : {
-                    ...composePose('relax', swimRingGrip, handPoses.L(swimRingGrip)),
+                    ...composePose('relax', swimRingGrip, handPoses.toLeftHand(swimRingGrip)),
                     head: [clock < 9 ? -34 : 4, 0, 0],
                   },
         );
@@ -575,8 +575,8 @@ export const shortyScene = {
                 x: rightHand.x,
                 y: rightHand.y,
                 z: rightHand.z,
-                s: [Math.max(0.1, umbrellaOpen), 1, Math.max(0.1, umbrellaOpen)],
-                rz: jolt,
+                scale: [Math.max(0.1, umbrellaOpen), 1, Math.max(0.1, umbrellaOpen)],
+                roll: jolt,
               }
             : HIDDEN_PLACE,
         );
@@ -586,7 +586,7 @@ export const shortyScene = {
                 x: touristX - walking * 0.86,
                 y: 0.02 * Math.abs(Math.sin(clock * 20)),
                 z: 0.4 + walking * 0.25,
-                rz: -walking * 30,
+                roll: -walking * 30,
               }
             : {
                 x: lerp(-0.82, 0.1, smoothStepPose(clock, 11, 12.8)),
@@ -601,7 +601,7 @@ export const shortyScene = {
         const paperGrips = mirroredRaisedGrips(0.31, 1.2, 0.37);
         local.at(lerp(3.1, 1.95, handover), 0.2 + 0.3 * handover, -70).pose(
           handover > 0.05
-            ? blendPoses(namedPoses.relax, composePose('relax', handPoses.GIVE), handover)
+            ? blendPoses(namedPoses.relax, composePose('relax', handPoses.giveHand), handover)
             : {
                 ...composePose('relax', paperGrips[0], paperGrips[1]),
                 head: [clock > 8.6 && clock < 13 ? 0 : 18, 0, 0],
@@ -616,14 +616,14 @@ export const shortyScene = {
                 y: leftHand.y - 0.16,
                 z: leftHand.z,
                 a: 160,
-                s: [0.45, 1, 1],
+                scale: [0.45, 1, 1],
               }
             : {
                 x: paperSpot[0],
                 y: paperSpot[1],
                 z: paperSpot[2],
                 a: 70,
-                rx: -8,
+                pitch: -8,
               },
         );
         heatBubble.show(touristX, 2.35, 0.8, 1.15 * rampUpDown(clock, 1.4, 1.7, 5.4, 5.8));

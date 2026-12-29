@@ -2,23 +2,23 @@ import { propGeometriesState } from '../../props/prop-geometries.js';
 import { currentSky } from '../../weather/day-state.js';
 import { player } from '../placement.js';
 
-/** двенадцать чаек: r радиус круга, a угол, h высота, v скорость, c сдвиг взмаха, set уже в небе */
+/** двенадцать чаек: r радиус круга, a угол, set уже в небе */
 export const createGulls = () =>
   [...Array(12)].map((unusedValue, gullIndex) => ({
     r: 14 + ((gullIndex * 4) % 30),
     a: gullIndex * 2.4,
-    h: 11 + ((gullIndex * 5) % 17),
-    v: (0.25 + (gullIndex % 4) * 0.06) * (gullIndex & 1 ? 1 : -1),
+    height: 11 + ((gullIndex * 5) % 17),
+    angularSpeed: (0.25 + (gullIndex % 4) * 0.06) * (gullIndex & 1 ? 1 : -1),
     x: 0,
     y: 0,
-    c: gullIndex / 12,
+    flapPhase: gullIndex / 12,
     set: 0,
   }));
 
 /** кружит чаек; новых выпускает рядом с игроком, если вокруг хватает воды и не зима */
 export function moveGulls(gulls, dt, waterAmount) {
   for (const gull of gulls) {
-    gull.a += gull.v * dt;
+    gull.a += gull.angularSpeed * dt;
     const dx = gull.x - player.x;
     const dy = gull.y - player.y;
     if (!gull.set || dx * dx + dy * dy > 40000) {
@@ -46,16 +46,16 @@ export function drawGulls(gulls, gullMesh) {
       attributes.iA.setXYZW(
         shownGullCount,
         gull.x + Math.cos(gull.a) * gull.r - propGeometriesState.instanceOrigin[0],
-        gull.h + Math.sin(gull.a * 1.7) * 3,
+        gull.height + Math.sin(gull.a * 1.7) * 3,
         -(gull.y + Math.sin(gull.a) * gull.r - propGeometriesState.instanceOrigin[1]),
-        Math.PI + gull.a - (gull.v > 0 ? 0 : Math.PI),
+        Math.PI + gull.a - (gull.angularSpeed > 0 ? 0 : Math.PI),
       );
       attributes.iB.setXYZW(
         shownGullCount++,
         1,
-        1 + 1.6 * Math.sin(now / 110 + gull.c * 30) * Math.max(0, Math.sin(now / 1700 + gull.c * 9)),
+        1 + 1.6 * Math.sin(now / 110 + gull.flapPhase * 30) * Math.max(0, Math.sin(now / 1700 + gull.flapPhase * 9)),
         1,
-        gull.c,
+        gull.flapPhase,
       );
     }
   }
@@ -63,5 +63,5 @@ export function drawGulls(gulls, gullMesh) {
     attributes.iA.needsUpdate = attributes.iB.needsUpdate = true;
   }
   gullGeometry.instanceCount = shownGullCount;
-  gullMesh.userData.O.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
+  gullMesh.userData.originUniform.value.set(propGeometriesState.instanceOrigin[0], 0, -propGeometriesState.instanceOrigin[1]);
 }

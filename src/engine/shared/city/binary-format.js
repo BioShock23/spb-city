@@ -13,12 +13,12 @@ export const removedWaterRings = new Set([
 export const makeAreaPolygonClass = (sharedPoints) =>
   class {
     constructor(type, hole, from, to) {
-      this.t = type;
+      this.kind = type;
       this.hole = hole;
       this.a = from;
       this.b = to;
     }
-    get p() {
+    get outline() {
       return sharedPoints.subarray(this.a, this.b);
     }
   };
@@ -391,7 +391,7 @@ export const buildingOverrides = [
   [-1488.2, -699.2, [230, 162, 90], 0, -1],
 ];
 
-/** помечает nw короткие сети широких дорог, смысл не ясен */
+/** помечает короткие сети широких дорог */
 export const flagShortWideRoads = (roads) => {
   const parents = new Map();
   const netLengths = new Map();
@@ -402,19 +402,19 @@ export const flagShortWideRoads = (roads) => {
     }
     return node;
   };
-  const wideRoads = roads.filter((road) => road.c > 0 && road.c < 3 && road.w >= 10);
+  const wideRoads = roads.filter((road) => road.roadClass > 0 && road.roadClass < 3 && road.w >= 10);
   const endKey = (points, i) => Math.round(points[i] * 2) * 1048576 + Math.round(points[i + 1] * 2);
-  const rootOf = (road) => findRoot(endKey(road.p, 0));
+  const rootOf = (road) => findRoot(endKey(road.points, 0));
   for (const road of wideRoads) {
     const startRoot = rootOf(road);
-    const endRoot = findRoot(endKey(road.p, road.p.length - 2));
+    const endRoot = findRoot(endKey(road.points, road.points.length - 2));
     parents.set(startRoot, endRoot);
     if (!parents.has(endRoot)) {
       parents.set(endRoot, endRoot);
     }
   }
   for (const road of wideRoads) {
-    const points = road.p;
+    const points = road.points;
     let roadLength = 0;
     for (let i = 2; i < points.length; i += 2) {
       roadLength += vectorLength(points[i] - points[i - 2], points[i + 1] - points[i - 1]);
@@ -424,7 +424,7 @@ export const flagShortWideRoads = (roads) => {
   }
   for (const road of wideRoads) {
     if (netLengths.get(rootOf(road)) < 260) {
-      road.nw = 1;
+      road.isShortNetwork = 1;
     }
   }
 };

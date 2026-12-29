@@ -8,7 +8,7 @@ export function createCadenceProbe(onDetected) {
     get on() {
       return framesLeft > 0;
     },
-    ask(frameCount = 3) {
+    start(frameCount = 3) {
       frameTimes.length = 0;
       framesLeft = frameCount;
     },

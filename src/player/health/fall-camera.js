@@ -12,7 +12,7 @@ export const createFallCamera = (game, onFoot) => {
     },
     apply(view) {
       if (!fallen || !onFoot()) return;
-      view.position.y += (game.pl.g + LYING - view.position.y) * fallen;
+      view.position.y += (game.player.g + LYING - view.position.y) * fallen;
       view.rotation.z += fallen * TILT;
     },
   };

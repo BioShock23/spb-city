@@ -55,24 +55,29 @@ export function createVolumeClouds({
       weather.day(cloudUniforms);
     }
     const lift = Math.max(0, eye.y + 550 - cloudParams[0]);
-    cloudUniforms.uK0.value.set(cloudParams[0] + lift, cloudParams[1] + lift, cloudParams[2] - 0.3 * (weather.un || 0), cloudParams[3]);
+    cloudUniforms.uK0.value.set(
+      cloudParams[0] + lift,
+      cloudParams[1] + lift,
+      cloudParams[2] - 0.3 * (weather.cloudProximity || 0),
+      cloudParams[3],
+    );
     cloudUniforms.uK1.value.set(cloudParams[4], cloudParams[5], cloudParams[6], cloudParams[7]);
-    domeCaptures.C.p.copy(eye);
-    domeCaptures.C.t = now;
+    domeCaptures.working.eyePosition.copy(eye);
+    domeCaptures.working.capturedAt = now;
     cloudUniforms.uO.value.set(eye.x - CLOUD_WIND[0] * now + clouds.offset[0], eye.y, eye.z - CLOUD_WIND[1] * now + clouds.offset[1]);
-    cloudUniforms.uK2.value.set(weather.au, now, -CLOUD_WIND[0] * now + clouds.offset[0], -CLOUD_WIND[1] * now + clouds.offset[1]);
+    cloudUniforms.uK2.value.set(weather.aurora, now, -CLOUD_WIND[0] * now + clouds.offset[0], -CLOUD_WIND[1] * now + clouds.offset[1]);
     cloudUniforms.uJ.value = ++jitterFrame % 16;
-    const inverseHeight = 1 / Math.max(300, weather.H - eye.y);
-    const age = now - domeCaptures.B.t;
+    const inverseHeight = 1 / Math.max(300, weather.cloudHeight - eye.y);
+    const age = now - domeCaptures.newer.capturedAt;
     cloudUniforms.uPv.value = newerDome.texture;
     cloudUniforms.uAc.value.set(
-      (eye.x - domeCaptures.B.p.x - CLOUD_WIND[0] * age) * inverseHeight,
+      (eye.x - domeCaptures.newer.eyePosition.x - CLOUD_WIND[0] * age) * inverseHeight,
       0,
-      (eye.z - domeCaptures.B.p.z - CLOUD_WIND[1] * age) * inverseHeight,
+      (eye.z - domeCaptures.newer.eyePosition.z - CLOUD_WIND[1] * age) * inverseHeight,
       clouds.urgentFrames > 0 || clouds.domeFrames < 2 ? 0 : 0.72,
     );
     cloudUniforms.uNs.value = hasFineClouds ? (qualityLevel() > 2 ? 84 : 60) : 34;
-    weather.H = cloudParams[0] + lift + 420;
+    weather.cloudHeight = cloudParams[0] + lift + 420;
   };
   const finishDome = () => {
     domeRow = 0;
@@ -80,10 +85,10 @@ export function createVolumeClouds({
     olderDome = newerDome;
     newerDome = workingDome;
     workingDome = recycled;
-    const previous = domeCaptures.A;
-    domeCaptures.A = domeCaptures.B;
-    domeCaptures.B = domeCaptures.C;
-    domeCaptures.C = previous;
+    const previous = domeCaptures.older;
+    domeCaptures.older = domeCaptures.newer;
+    domeCaptures.newer = domeCaptures.working;
+    domeCaptures.working = previous;
     clouds.domeFrames++;
     if (clouds.urgentFrames > 0) {
       clouds.urgentFrames--;
@@ -93,12 +98,12 @@ export function createVolumeClouds({
   };
   return (dt, eye) => {
     const now = performance.now() / 1000;
-    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.tod]?.[0]) || cloudParamsByWeather[weather.now];
+    const goalParams = (weather.now == 'clear' && cloudParamsByTimeOfDay[weather.timeOfDay]?.[0]) || cloudParamsByWeather[weather.now];
     const ease = 1 - Math.exp(-dt * (weather.fast ? 60 : 0.9));
     for (let i = 0; i < 8; i++) {
       cloudParams[i] = lerp(cloudParams[i], goalParams[i], ease);
     }
-    weather.au = lerp(weather.au, weather.now == 'aurora' ? 1 : 0, ease);
+    weather.aurora = lerp(weather.aurora, weather.now == 'aurora' ? 1 : 0, ease);
     const hasFineClouds = settings.clouds;
     if (isBakingNoise(hasFineClouds)) {
       return;
@@ -112,7 +117,7 @@ export function createVolumeClouds({
       cloudUniforms.uSunC.value.distanceTo(uniforms.uSunC.value) > 0.04 + 0.05 * cloudUniforms.uSunC.value.length() ||
       cloudUniforms.uHor.value.distanceTo(uniforms.uHor.value) > 0.01 + 0.05 * cloudUniforms.uHor.value.length() ||
       Math.abs(cloudParams[2] - goalParams[2]) > 0.02 ||
-      Math.abs(weather.au - (weather.now == 'aurora' ? 1 : 0)) > 0.05
+      Math.abs(weather.aurora - (weather.now == 'aurora' ? 1 : 0)) > 0.05
     ) {
       clouds.urgentFrames = Math.max(clouds.urgentFrames, 2);
     }
@@ -121,7 +126,10 @@ export function createVolumeClouds({
         ? hasFineClouds
           ? 6
           : 8
-        : Math.max(8, Math.min(hasFineClouds ? 48 : 72, (player.y3 > 60 || weather.now == 'storm' ? 0.9 : 1.6) / Math.max(dt, 0.004))) | 0
+        : Math.max(
+            8,
+            Math.min(hasFineClouds ? 48 : 72, (player.eyeHeight > 60 || weather.now == 'storm' ? 0.9 : 1.6) / Math.max(dt, 0.004)),
+          ) | 0
       : 2;
     if (!domeRow) {
       startDome(now, eye, hasFineClouds);
@@ -139,10 +147,10 @@ export function createVolumeClouds({
       lerp(
         uniforms.uCx.value.y,
         clouds.domeFrames ? 1 : 0,
-        weather.fast || weather.fix ? 0.12 : 1 - Math.exp(-Math.min(1, now - (weather.ct || now)) * 2.5),
+        weather.fast || weather.isFrozen ? 0.12 : 1 - Math.exp(-Math.min(1, now - (weather.lastStepTime || now)) * 2.5),
       ),
     );
-    weather.ct = now;
-    shiftCaptures(now, eye, weather.H);
+    weather.lastStepTime = now;
+    shiftCaptures(now, eye, weather.cloudHeight);
   };
 }

@@ -24,17 +24,17 @@ afterEach(() => {
 /** Страница с видеокартой, у которой время кадра зависит от уровня и чёткости; журнал пишет решения регулятора. */
 const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs = frameMs, cpuMs = () => 3, level = 0, ...hostParts }) => {
   const { createFrameGovernor } = await import('../../src/engine/page/boot/frame-governor.js');
-  const page = { level, scale: 1, eco: 0, isHalfRate: false, decisions: [] };
+  const page = { level, scale: 1, economyLevel: 0, isHalfRate: false, decisions: [] };
   let frames = 0;
   const decide = (...decision) => page.decisions.push([frames, ...decision]);
   const governor = createFrameGovernor({
-    R: { getContext: () => createGpuClock(hasGpuTimer, () => gpuMs(page)) },
-    MOB: isMobile,
-    np: 0,
+    renderer: { getContext: () => createGpuClock(hasGpuTimer, () => gpuMs(page)) },
+    isMobile,
+    compilesInSequence: 0,
     on: true,
     apple: false,
-    cad() {},
-    lq: () => page.level,
+    onCadence() {},
+    qualityLevel: () => page.level,
     dpr: () => 1,
     resOf: () => 1,
     ready: () => true,
@@ -44,7 +44,7 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
     jump: () => 0,
     prep: (nextLevel) => decide('prepare', nextLevel),
     size: (scale) => decide('scale', (page.scale = scale)),
-    eco: (eco) => decide('eco', (page.eco = eco)),
+    economyLevel: (eco) => decide('eco', (page.economyLevel = eco)),
     half: (isHalfRate) => decide('half', (page.isHalfRate = isHalfRate)),
     level(nextLevel, reason, scale) {
       Object.assign(page, { level: nextLevel, scale });
@@ -131,7 +131,7 @@ test('Step_SmoothDesktopWithoutGpuTimer_ClimbsLevelByLevel', async () => {
 
 test('Step_DesktopGpuOverloaded_LowersResolutionThenLevel', async () => {
   // Arrange
-  const gpuMs = ({ level, scale, eco }) => 26 * [1, 2.1][level] * (0.2 + 0.8 * scale ** 2) * (1 - 0.15 * eco);
+  const gpuMs = ({ level, scale, economyLevel: eco }) => 26 * [1, 2.1][level] * (0.2 + 0.8 * scale ** 2) * (1 - 0.15 * eco);
   const { page, run } = await createPage({ level: 1, gpuMs, frameMs: (state) => Math.max(FRAME, gpuMs(state)) });
 
   // Act
@@ -157,7 +157,7 @@ test('Step_DesktopScreenHolds30_KeepsSharpnessAndWaits', async () => {
     [29, 'eco', 0],
     [29, 'scale', 1],
   ]);
-  assert.deepEqual([governor.state.c30, governor.state.kd], [1, 30]);
+  assert.deepEqual([governor.state.isCapped30, governor.state.cadenceFps], [1, 30]);
 });
 
 test('Step_SmoothPhone_SharpensStepByStep', async () => {
@@ -168,7 +168,7 @@ test('Step_SmoothPhone_SharpensStepByStep', async () => {
   run(3000);
 
   // Assert
-  assert.equal(governor.lv, 1);
+  assert.equal(governor.resolutionStep, 1);
   assert.deepEqual(page.decisions, [
     [159, 'scale', 0.79],
     [355, 'scale', 0.86],
@@ -179,7 +179,12 @@ test('Step_SmoothPhone_SharpensStepByStep', async () => {
 
 test('Step_PhoneTooSlow_BlursSavesAndHalvesFrameRate', async () => {
   // Arrange
-  const { page, run } = await createPage({ isMobile: true, cpuMs: () => 20, gpuMs: () => 10, frameMs: ({ eco }) => 27 - eco });
+  const { page, run } = await createPage({
+    isMobile: true,
+    cpuMs: () => 20,
+    gpuMs: () => 10,
+    frameMs: ({ economyLevel: eco }) => 27 - eco,
+  });
 
   // Act
   run(3000);
@@ -214,7 +219,7 @@ test('Step_PhoneScreenHolds30_KeepsSharpnessAt30', async () => {
   run(1500);
 
   // Assert
-  assert.deepEqual([governor.state.c30, governor.state.kd, governor.state.f30], [1, 30, 0]);
+  assert.deepEqual([governor.state.isCapped30, governor.state.cadenceFps, governor.state.isHalfRate], [1, 30, 0]);
   assert.deepEqual(page.decisions, [
     [152, 'scale', 0.93],
     [332, 'scale', 1],
@@ -229,6 +234,6 @@ test('Reset_WeakPhone_HalvesFrameRateAtLowestSharpness', async () => {
   governor.reset();
 
   // Assert
-  assert.equal(governor.lv, 9);
+  assert.equal(governor.resolutionStep, 9);
   assert.deepEqual(page.decisions, [[0, 'half', true]]);
 });

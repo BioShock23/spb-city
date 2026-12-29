@@ -23,7 +23,7 @@ export const GARLAND_COLORS = [
 ];
 
 export const addBulb = (painter, x, y, z, radius, color, sides = 4) =>
-  painter.cyl(
+  painter.cylinder(
     x,
     y - radius,
     z,

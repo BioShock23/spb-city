@@ -25,12 +25,12 @@ const getFootbridgeHeight = (x) => {
 
 export const arbuzScene = {
   id: 'arbuz',
-  t: 'Арбуз сбежал с прилавка',
+  title: 'Арбуз сбежал с прилавка',
   words: ['арбуз', 'владимирская', 'кузнечный рынок', 'насос', 'бахча', 'сладкий'],
   x: 1784.2,
   y: -1180,
   yaw: 91,
-  cam: [0.3, 11.5, 0.1, -1, 2],
+  cameraView: [0.3, 11.5, 0.1, -1, 2],
   clear: 10,
   size: 40,
   near: 80,
@@ -46,7 +46,7 @@ export const arbuzScene = {
     stage.mesh(
       {
         bone: melonBone,
-        rz: 90,
+        roll: 90,
       },
       (melon) => {
         addSphereShape(melon, 0, 0, 0, 1.5, rindGreen, 22);
@@ -94,13 +94,13 @@ export const arbuzScene = {
             const latitude = -Math.PI / 2 + ((Math.PI / 2) * i) / 8;
             profile.push([Math.cos(latitude) * 1.5, Math.sin(latitude) * 1.5]);
           }
-          half.cyl(0, 0, 0, profile, rindGreen, 20);
+          half.cylinder(0, 0, 0, profile, rindGreen, 20);
           const rimProfile = [];
           for (let i = 0; i <= 7; i++) {
             const latitude = ((-Math.PI / 2) * i) / 7;
             rimProfile.push([Math.cos(latitude) * 1.5 * 0.92, Math.sin(latitude) * 1.5 * 0.92]);
           }
-          half.cyl(0, 0, 0, [[1.5, 0], ...rimProfile], linearColor('#d8ecb8'), 20);
+          half.cylinder(0, 0, 0, [[1.5, 0], ...rimProfile], linearColor('#d8ecb8'), 20);
           for (let stripeIndex = 0; stripeIndex < 9; stripeIndex++) {
             const stripe = [];
             for (let i = 1; i <= 6; i++) {
@@ -128,7 +128,7 @@ export const arbuzScene = {
             const latitude = -Math.PI / 2 + ((Math.PI / 2) * i) / 7;
             profile.push([Math.cos(latitude) * 1.5 * 0.9, Math.sin(latitude) * 1.5 * 0.9]);
           }
-          flesh.cyl(0, 0, 0, [...profile, [0, 0.03]], linearColor('#e8303a'), 20);
+          flesh.cylinder(0, 0, 0, [...profile, [0, 0.03]], linearColor('#e8303a'), 20);
           for (let seedIndex = 0; seedIndex < 20; seedIndex++) {
             const angle = seedIndex * 2.4;
             const radius = 1.5 * 0.78 * Math.sqrt((seedIndex + 1) / 21);
@@ -193,8 +193,8 @@ export const arbuzScene = {
       0.72,
       'АРБУЗЫ • САМИ РАСТУТ',
       {
-        bg: '#c8281e',
-        fg: '#ffffff',
+        background: '#c8281e',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -210,9 +210,9 @@ export const arbuzScene = {
       hat: 'cap',
       hatc: '#5a5a52',
       hair: '#17120e',
-      gR: 1,
-      gL: 1,
-      h: 1.74,
+      rightHandPose: 1,
+      leftHandPose: 1,
+      height: 1.74,
     });
     const pumpBone = stage.bone();
     const handleBone = stage.bone();
@@ -223,7 +223,7 @@ export const arbuzScene = {
       },
       (pump) => {
         pump.box(0, 0, 0, 0.4, 0.04, 0.16, linearColor('#17181a'));
-        pump.cyl(
+        pump.cylinder(
           0,
           0.04,
           0,
@@ -241,7 +241,7 @@ export const arbuzScene = {
         bone: handleBone,
       },
       (handle) => {
-        handle.cyl(
+        handle.cylinder(
           0,
           -0.4,
           0,
@@ -283,8 +283,8 @@ export const arbuzScene = {
       const chaser = stage.man({
         x: -1.5,
         z: 0,
-        f: isFemale,
-        gR: 1,
+        isFemale,
+        rightHandPose: 1,
         top: topColor,
         coat: i % 2,
         long: isFemale,
@@ -292,7 +292,7 @@ export const arbuzScene = {
         hat,
         hatc: '#c8281e',
         hair: ['#3a2416', '#c8a050', '#17120e'][i % 3],
-        h: 1.66 + 0.04 * (i % 4),
+        height: 1.66 + 0.04 * (i % 4),
       });
       const spoonBone = stage.bone(HIDDEN_PLACE);
       stage.mesh(
@@ -304,7 +304,7 @@ export const arbuzScene = {
           addSphereShape(spoon, 0, 0.24, 0, 0.05, linearColor('#d8dce0', 0.1), 8, 1.4, 0.4, 1);
         },
       );
-      chaser.sp = spoonBone;
+      chaser.spoonBone = spoonBone;
       return chaser;
     });
     const scoopPose = makeHandPose('R', [-0.12, 1.08, 0.44], [0.25, -0.45, 0.85], [0.4, -0.7, -0.5]);
@@ -364,10 +364,10 @@ export const arbuzScene = {
                 x: melonX,
                 y: getFootbridgeHeight(melonX) + 1.5 * inflation,
                 z: 0,
-                rz:
+                roll:
                   -(melonX - rollKeys[0][1]) / 1.5 / DEGREE +
                   (time > 20 ? 2 * Math.sin(time * 60) * rampUpDown(time, 20, 20.2, 20.4, 20.6) : 0),
-                s: inflation * (1 + 0.05 * rampUpDown(strokeCount % 1, 0.35, 0.5, 0.6, 0.9) * (strokeCount < 6 ? 1 : 0)),
+                scale: inflation * (1 + 0.05 * rampUpDown(strokeCount % 1, 0.35, 0.5, 0.6, 0.9) * (strokeCount < 6 ? 1 : 0)),
               },
         );
         const split = smoothStepPose(time, 20.6, 21.7);
@@ -381,15 +381,15 @@ export const arbuzScene = {
             x: halfX,
             y: 1.5,
             z: 0.1 * split,
-            rz: side * 90 * (1 - split) + rock,
-            rx: 52 * split,
+            roll: side * 90 * (1 - split) + rock,
+            pitch: 52 * split,
           };
-          const tiltRad = halfSpot.rx * DEGREE;
+          const tiltRad = halfSpot.pitch * DEGREE;
           bone.set(
             isSplit && rollApart < 0.995
               ? {
                   ...halfSpot,
-                  s: 1 - 0 * rollApart,
+                  scale: 1 - 0 * rollApart,
                 }
               : HIDDEN_PLACE,
           );
@@ -401,7 +401,7 @@ export const arbuzScene = {
                   ...halfSpot,
                   y: 1.5 + fleshDrop * Math.cos(tiltRad) * split,
                   z: halfSpot.z + fleshDrop * Math.sin(tiltRad) * split,
-                  s: [fleshScale, 1 - 0.7 * scooped, fleshScale],
+                  scale: [fleshScale, 1 - 0.7 * scooped, fleshScale],
                 }
               : HIDDEN_PLACE,
           );
@@ -423,18 +423,18 @@ export const arbuzScene = {
               ? makeRunPose(time * 2)
               : time < 5
                 ? {
-                    tor: [14 + 22 * pumpPush, 0, 0],
-                    iR: getPumpGrip(1, pumpPush),
-                    iL: getPumpGrip(-1, pumpPush),
-                    kL: 6 + 14 * pumpPush,
-                    kR: 6 + 14 * pumpPush,
+                    torso: [14 + 22 * pumpPush, 0, 0],
+                    rightGrip: getPumpGrip(1, pumpPush),
+                    leftGrip: getPumpGrip(-1, pumpPush),
+                    leftKnee: 6 + 14 * pumpPush,
+                    rightKnee: 6 + 14 * pumpPush,
                     head: [-10, 0, 0],
                   }
                 : time < 20
                   ? {
-                      iR: handPoses.HEAD,
-                      iL: mirrorHandPose(handPoses.HEAD),
-                      tor: [8 * Math.sin(time * 7), 0, 0],
+                      rightGrip: handPoses.handOnHead,
+                      leftGrip: mirrorHandPose(handPoses.handOnHead),
+                      torso: [8 * Math.sin(time * 7), 0, 0],
                       head: [0, melonX * 8, 0],
                     }
                   : blendPoses(namedPoses.relax, cheerPose, rampUpDown(time, 20.8, 21.2, 23.6, 24)),
@@ -492,23 +492,23 @@ export const arbuzScene = {
                   rollSpeed > 0
                     ? i % 2
                       ? {
-                          aL: [150, 30, 0],
-                          aR: [150, 30, 0],
-                          eL: 30,
-                          eR: 30,
+                          leftArm: [150, 30, 0],
+                          rightArm: [150, 30, 0],
+                          leftElbow: 30,
+                          rightElbow: 30,
                           head: [0, 0, 0],
                         }
                       : {
-                          iR: handPoses.HEAD,
+                          rightGrip: handPoses.handOnHead,
                         }
                     : i % 2
                       ? {
-                          aR: [96, 6, 0],
-                          eR: 8,
+                          rightArm: [96, 6, 0],
+                          rightElbow: 8,
                         }
                       : {
-                          aL: [96, 6, 0],
-                          eL: 8,
+                          leftArm: [96, 6, 0],
+                          leftElbow: 8,
                         },
                 )
               : leave > 0 && leave < 1
@@ -517,14 +517,14 @@ export const arbuzScene = {
                   ? blendPoses(
                       {
                         ...namedPoses.relax,
-                        iR: scoopPose,
-                        tor: [18, 0, 0],
+                        rightGrip: scoopPose,
+                        torso: [18, 0, 0],
                         head: [10, 0, 0],
                       },
                       {
                         ...namedPoses.relax,
-                        iR: eatPose,
-                        tor: [8, 0, 0],
+                        rightGrip: eatPose,
+                        torso: [8, 0, 0],
                         head: [4, 0, 0],
                       },
                       smoothStepPose(Math.sin(time * 4 + i), -0.5, 0.6),
@@ -535,17 +535,17 @@ export const arbuzScene = {
                         head: [4, 8 * Math.sin(time * 2 + i), 0],
                       },
                       {
-                        iR: handPoses.SHRUG,
-                        iL: mirrorHandPose(handPoses.STOP),
-                        tor: [-10, 0, 0],
+                        rightGrip: handPoses.shrugHand,
+                        leftGrip: mirrorHandPose(handPoses.stopHand),
+                        torso: [-10, 0, 0],
                       },
                       Math.max(rampUpDown(time, 3.6, 4.2, 4.8, 5.2), rampUpDown(time, 20.3, 20.6, 21.2, 21.7)),
                     ),
           );
           if (isEating) {
-            setBoneToHand(chaser.sp, chaser, 'R');
+            setBoneToHand(chaser.spoonBone, chaser, 'R');
           } else {
-            chaser.sp.set(HIDDEN_PLACE);
+            chaser.spoonBone.set(HIDDEN_PLACE);
           }
         });
         ecoBubble.show(-5, 2.5, 2.2, rampUpDown(time, 0.6, 0.9, 3.9, 4.2) * 1.1);

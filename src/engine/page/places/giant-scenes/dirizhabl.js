@@ -23,7 +23,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const dirizhablScene = {
   id: 'dirizhabl',
-  t: 'Дирижабль доставляет одну шаверму',
+  title: 'Дирижабль доставляет одну шаверму',
   words: 'дирижабль доставка шаверма курьер площадь восстания соус небо',
   x: 2478,
   y: -868,
@@ -32,7 +32,7 @@ export const dirizhablScene = {
   near: 520,
   r: 120,
   size: 110,
-  sh: 1,
+  lastShadowCascade: 1,
   from: viewpointToward(2546, -897, 2478, -868, 18),
   note: 'Бесплатная доставка от одной шавермы. Соус весит отдельно и летит вторым рейсом',
   build(scene) {
@@ -120,7 +120,7 @@ export const dirizhablScene = {
           );
         }
         for (const strutX of [-5, 3]) {
-          shipBuilder.cyl(
+          shipBuilder.cylinder(
             strutX,
             -9.4,
             0,
@@ -148,9 +148,9 @@ export const dirizhablScene = {
         5.6,
         'ШАВЕРМОЛЁТ',
         {
-          bg: '#c4121a',
-          fg: '#ffffff',
-          px: 20,
+          background: '#c4121a',
+          textColor: '#ffffff',
+          pixelsPerMeter: 20,
         },
       );
     }
@@ -173,7 +173,7 @@ export const dirizhablScene = {
       }),
     );
     const ropeBone = addPaintedBone(scene, (ropeBuilder) =>
-      ropeBuilder.cyl(
+      ropeBuilder.cylinder(
         0,
         -1,
         0,
@@ -243,7 +243,7 @@ export const dirizhablScene = {
     };
     const parcelBone = addPaintedBone(scene, (parcelBuilder) => buildShawarma(parcelBuilder, 0.62));
     const sauceTank = addPaintedBone(scene, (tankBuilder) => {
-      tankBuilder.cyl(
+      tankBuilder.cylinder(
         0,
         -3.6,
         0,
@@ -258,7 +258,7 @@ export const dirizhablScene = {
         linearColor('#f4f2ea', 0.1),
         16,
       );
-      tankBuilder.cyl(
+      tankBuilder.cylinder(
         0,
         -3,
         0,
@@ -285,9 +285,9 @@ export const dirizhablScene = {
         `\u0421\u041E\u0423\u0421
 200 \u041A\u0413`,
         {
-          bg: '#f4f2ea',
-          fg: '#17181a',
-          px: 80,
+          background: '#f4f2ea',
+          textColor: '#17181a',
+          pixelsPerMeter: 80,
         },
       );
     }
@@ -299,7 +299,7 @@ export const dirizhablScene = {
       pants: '#33507a',
       fat: 0.6,
       hair: '#3a2a1c',
-      k: 1,
+      yawSign: 1,
     });
     const bystanders = [...Array(5)].map((unusedBystander, bystanderIndex) =>
       scene.man({
@@ -307,21 +307,21 @@ export const dirizhablScene = {
         z: [-1.5, -2.8, -1.2, -2.6, -3.4][bystanderIndex],
         a: [-30, -20, 35, 30, 20][bystanderIndex],
         top: ['#33507a', '#8b3fb0', '#3f6a4a', '#54506a', '#a33b2c'][bystanderIndex],
-        f: bystanderIndex % 2,
+        isFemale: bystanderIndex % 2,
         lite: 1,
         phone: bystanderIndex % 2,
         hat: bystanderIndex == 2 ? 'cap' : 0,
       }),
     );
     const bystanderPoses = [
-      composePose('relax', handPoses.PKJ, handPoses.L(handPoses.PKJ)),
+      composePose('relax', handPoses.jacketPocketGrip, handPoses.toLeftHand(handPoses.jacketPocketGrip)),
       composePose(
         'relax',
-        handPoses.tel([-0.09, 1.6, 0.32], [-0.02, 1.46, 0], [-0.35, -1, -0.1]),
-        handPoses.mv(handPoses.CAML, -0.07, 0, -0.065),
+        handPoses.phoneGripAt([-0.09, 1.6, 0.32], [-0.02, 1.46, 0], [-0.35, -1, -0.1]),
+        handPoses.shiftGrip(handPoses.cameraGripLeft, -0.07, 0, -0.065),
       ),
-      composePose('relax', 0, handPoses.L(handPoses.VISOR)),
-      composePose('relax', handPoses.tel([-0.18, 1.66, 0.3], [-0.03, 1.5, 0], [-0.35, -1, -0.1])),
+      composePose('relax', 0, handPoses.toLeftHand(handPoses.shadeEyes)),
+      composePose('relax', handPoses.phoneGripAt([-0.18, 1.66, 0.3], [-0.03, 1.5, 0], [-0.35, -1, -0.1])),
       namedPoses.crossed,
     ].map((pose) => ({
       ...pose,
@@ -345,9 +345,9 @@ export const dirizhablScene = {
           x: 1.5 * Math.sin(clock * 0.23),
           y: shipHeight + shipJolt,
           z: -1 + 1.6 * Math.sin(clock * 0.31),
-          rz: 1.6 * Math.sin(clock * 0.4),
+          roll: 1.6 * Math.sin(clock * 0.4),
           a: 3 * Math.sin(clock * 0.17),
-          rx: 1.2 * Math.sin(clock * 0.6),
+          pitch: 1.2 * Math.sin(clock * 0.6),
         });
         shipBone.set(shipMatrix);
         propellers.forEach((propeller, propellerIndex) =>
@@ -397,9 +397,9 @@ export const dirizhablScene = {
           x: anchorX,
           y: shipHeight - 12.2,
           z: shipMatrix.elements[14],
-          rx: -Math.atan2(ropeDz, ropeLength) / DEGREE,
-          rz: Math.atan2(ropeDx, ropeLength) / DEGREE,
-          s: [1, ropeStretch, 1],
+          pitch: -Math.atan2(ropeDz, ropeLength) / DEGREE,
+          roll: Math.atan2(ropeDx, ropeLength) / DEGREE,
+          scale: [1, ropeStretch, 1],
         });
         hookBone.set({
           x: hookX,
@@ -447,7 +447,7 @@ export const dirizhablScene = {
             x: 2.9 + Math.cos(splashAngle) * (1.2 + 2.4 * splashSpread),
             y: 0.3 + 0.6 * splashSpread,
             z: 2.4 + Math.sin(splashAngle) * (1.2 + 2.4 * splashSpread),
-            s: 0.4 + 0.8 * splashSpread,
+            scale: 0.4 + 0.8 * splashSpread,
           });
           setBoneFade(scene, splash, 1 - splashAge / 2);
         });
@@ -455,10 +455,10 @@ export const dirizhablScene = {
           cycle >= 0 && cycle < 9.4
             ? {
                 ...namedPoses.relax,
-                aR: [lerp(120, 150, smoothStepPose(cycle, 6, 9)), 2, 0],
-                eR: 6,
-                aL: [lerp(120, 140, smoothStepPose(cycle, 6, 9)), 6, 0],
-                eL: 10,
+                rightArm: [lerp(120, 150, smoothStepPose(cycle, 6, 9)), 2, 0],
+                rightElbow: 6,
+                leftArm: [lerp(120, 140, smoothStepPose(cycle, 6, 9)), 6, 0],
+                leftElbow: 10,
                 head: [-34 * (1 - smoothStepPose(cycle, 7.4, 9)), 0, 0],
               }
             : cycle < 11
@@ -466,13 +466,13 @@ export const dirizhablScene = {
                   head: [14, 0, 0],
                 })
               : cycle < 21.4
-                ? composePose('relax', receiveGrip, handPoses.L(handPoses.SHRUG), {
+                ? composePose('relax', receiveGrip, handPoses.toLeftHand(handPoses.shrugHand), {
                     head: [-36, 0, 0],
                   })
                 : cycle < 30
                   ? {
-                      ...composePose('relax', handPoses.STOP, handPoses.L(handPoses.STOP)),
-                      tor: [-6, -20 * smoothStepPose(cycle, 21.5, 22), 0],
+                      ...composePose('relax', handPoses.stopHand, handPoses.toLeftHand(handPoses.stopHand)),
+                      torso: [-6, -20 * smoothStepPose(cycle, 21.5, 22), 0],
                       head: [0, -20, 0],
                       dy: sinceSplash < 0.5 ? 0.18 * Math.sin(Math.PI * sinceSplash * 2) : 0,
                       free: sinceSplash < 0.5 ? 1 : 0,
@@ -482,7 +482,7 @@ export const dirizhablScene = {
         bystanders.forEach((bystander, bystanderNumber) =>
           bystander.pose(
             isSplashing && sinceSplash < 2.5
-              ? composePose('relax', handPoses.HEAD, handPoses.L(handPoses.HEAD), {
+              ? composePose('relax', handPoses.handOnHead, handPoses.toLeftHand(handPoses.handOnHead), {
                   dy: 0.12 * Math.abs(Math.sin(sinceSplash * 6 + bystanderNumber)) * (sinceSplash < 1.2 ? 1 : 0),
                   free: 1,
                 })

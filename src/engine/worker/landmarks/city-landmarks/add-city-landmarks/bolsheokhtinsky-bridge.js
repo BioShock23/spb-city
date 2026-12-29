@@ -57,7 +57,7 @@ export function addBolsheokhtinskyBridge(mesh) {
           17,
           trussSteel,
           {
-            n: 10,
+            segments: 10,
           },
         )
         .solid(spanX(1), flank * 11.3, 2.4, 2.2);
@@ -129,7 +129,7 @@ export function addBolsheokhtinskyBridge(mesh) {
           18,
           [70, 80, 84],
           {
-            n: 8,
+            segments: 8,
           },
         )
         .lathe(
@@ -146,7 +146,7 @@ export function addBolsheokhtinskyBridge(mesh) {
           17,
           [176, 180, 178],
           {
-            n: 8,
+            segments: 8,
             hard: 1,
           },
         );
@@ -169,7 +169,7 @@ export function addBolsheokhtinskyBridge(mesh) {
           2,
           towerBrick,
           {
-            n: 12,
+            segments: 12,
           },
         )
         .solid(towerX, towerZ, 7, 6.4);

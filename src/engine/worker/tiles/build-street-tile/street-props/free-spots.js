@@ -9,12 +9,12 @@ import { buildingHits } from '../../ground-mask.js';
 /** круги, занятые знаками, остановками, скамейками, деревьями и фонарями */
 export function collectOccupiedSpots({ instances, originX, originY, tile }) {
   const occupied = [];
-  for (const kind of ['sig', 'xsg', 'stop', 'metro', 'stat', 'bust', 'bench', 'mdoor', 'mst']) {
+  for (const kind of ['trafficLight', 'crossingSign', 'stop', 'metro', 'stat', 'bust', 'bench', 'mdoor', 'metroStairs']) {
     for (let i = 0; i < (instances[kind] || []).length; i += 8) {
       occupied.push([
         instances[kind][i] + originX,
         originY - instances[kind][i + 2],
-        kind == 'stop' || kind == 'mst' ? 4 : kind == 'metro' || kind == 'mdoor' ? 3 : 1.3,
+        kind == 'stop' || kind == 'metroStairs' ? 4 : kind == 'metro' || kind == 'mdoor' ? 3 : 1.3,
       ]);
     }
   }
@@ -44,10 +44,10 @@ export function createFreeSpotTest(roadGrid, occupied, tile) {
     }) &&
     !YARD_CLEARINGS.some((circle) => vectorLength(x - circle[0], y - circle[1]) < circle[2]) &&
     !isNearPath(tile, x, y, 1.9 + radius) &&
-    !buildingHits.sq(tile, x, y, radius + 0.25) &&
+    !buildingHits.hitsSquare(tile, x, y, radius + 0.25) &&
     !(workerCityState.passagesByTileWorkerCity.get(tile) || []).some(
       (passage) =>
-        vectorLength(passage.p[0] - x, passage.p[1] - y) < 5 ||
-        vectorLength(passage.p[passage.p.length - 2] - x, passage.p[passage.p.length - 1] - y) < 5,
+        vectorLength(passage.path[0] - x, passage.path[1] - y) < 5 ||
+        vectorLength(passage.path[passage.path.length - 2] - x, passage.path[passage.path.length - 1] - y) < 5,
     );
 }

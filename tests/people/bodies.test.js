@@ -6,7 +6,7 @@ import { createMan, createScene, createStreet, NORTH } from '../support/life-str
 const LONG_STEP = 0.5;
 
 const knockDown = async (man, overrides) => {
-  const street = await createStreet({ men: [man], ...overrides });
+  const street = await createStreet({ people: [man], ...overrides });
   street.shootDown(man);
   return street;
 };
@@ -31,7 +31,7 @@ for (const [name, props, seconds, stays] of [
 
     // Assert
     assert.equal(street.people.fallen.has(man), stays);
-    assert.equal(Boolean(man.hid), !stays);
+    assert.equal(Boolean(man.isHidden), !stays);
   });
 
 test('Step_PlayerTurnsAwayFromOldBody_BodyDisappears', async () => {
@@ -41,11 +41,11 @@ test('Step_PlayerTurnsAwayFromOldBody_BodyDisappears', async () => {
   street.advance(41, LONG_STEP);
 
   // Act
-  street.game.pl.yaw = Math.PI;
+  street.game.player.yaw = Math.PI;
   street.advance(1);
 
   // Assert
-  assert.equal(man.hid, true);
+  assert.equal(man.isHidden, true);
 });
 
 test('Step_WalkerDisappears_NeverReturnsToRoute', async () => {
@@ -57,7 +57,7 @@ test('Step_WalkerDisappears_NeverReturnsToRoute', async () => {
   street.advance(41, LONG_STEP);
 
   // Assert
-  assert.equal(walker.ld.dead_, true);
+  assert.equal(walker.leader.isRemoved, true);
 });
 
 test('Step_BodyDisappeared_IsNoLongerHit', async () => {
@@ -76,7 +76,7 @@ test('Step_BodyDisappeared_IsNoLongerHit', async () => {
 test('Step_TwentyBodies_KeepsAll', async () => {
   // Arrange
   const men = Array.from({ length: 20 }, (_, i) => createMan({ x: i * 2, y: 40 }));
-  const street = await createStreet({ men });
+  const street = await createStreet({ people: men });
 
   // Act
   for (const man of men) street.shootDown(man);
@@ -89,14 +89,14 @@ test('Step_TwentyBodies_KeepsAll', async () => {
 test('Step_TwentyFirstBody_RemovesOldest', async () => {
   // Arrange
   const men = Array.from({ length: 21 }, (_, i) => createMan({ x: i * 2, y: 40 }));
-  const street = await createStreet({ men });
+  const street = await createStreet({ people: men });
 
   // Act
   for (const man of men) street.shootDown(man);
   street.advance(1);
 
   // Assert
-  assert.deepEqual(men.map((man) => Boolean(man.hid)), men.map((_, i) => i === 0));
+  assert.deepEqual(men.map((man) => Boolean(man.isHidden)), men.map((_, i) => i === 0));
 });
 
 test('Step_BodyLeftCrowd_IsForgottenButNotHidden', async () => {
@@ -111,13 +111,13 @@ test('Step_BodyLeftCrowd_IsForgottenButNotHidden', async () => {
 
   // Assert
   assert.equal(street.people.fallen.size, 0);
-  assert.equal(man.hid, undefined);
+  assert.equal(man.isHidden, undefined);
 });
 
 test('Step_OldBodyOfScene_IsBuriedAndNotHit', async () => {
   // Arrange
   const scene = createScene();
-  const [man] = scene.S.men;
+  const [man] = scene.stage.people;
   const street = await createStreet({ scenes: [scene] });
   street.shoot([0, 1.5, 0], NORTH);
 
@@ -125,7 +125,7 @@ test('Step_OldBodyOfScene_IsBuriedAndNotHit', async () => {
   street.advance(91, LONG_STEP);
 
   // Assert
-  assert.equal(man.p.dy, -5);
+  assert.equal(man.currentPose.dy, -5);
   assert.equal(street.people.trace([0, 0.2, 0], NORTH, 50), null);
   assert.equal(street.people.trace([0, 1.5, 0], NORTH, 50), null);
 });
@@ -137,7 +137,7 @@ test('Step_SceneUnloaded_ForgetsItsBody', async () => {
   street.advance(1);
 
   // Act
-  street.game.SCN.L = [];
+  street.game.sceneManager.entries = [];
   street.advance(0.1);
 
   // Assert

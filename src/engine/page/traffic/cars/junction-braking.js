@@ -8,25 +8,25 @@ const NO_LIMIT = 99;
 
 /** торможение перед перекрёстком, на проезд которого ещё нет разрешения */
 const junctionAccel = (car, pace, time) => {
-  const junction = car.q;
+  const junction = car.nextJunction;
   let accel = NO_LIMIT;
   if (!junction) {
     return accel;
   }
-  const stopDistance = junction.sig && junction.line < junction.d ? junction.line : junction.d - 0.4;
-  if (junction.red && stopDistance > 7 && car.v > 3) {
-    const secondsToGreen = (((junction.ph0 ?? 0) - ((time / 30) % 1) + 2.56) % 1) * 30;
+  const stopDistance = junction.hasTrafficLight && junction.line < junction.distance ? junction.line : junction.distance - 0.4;
+  if (junction.red && stopDistance > 7 && car.speed > 3) {
+    const secondsToGreen = (((junction.greenPhase ?? 0) - ((time / 30) % 1) + 2.56) % 1) * 30;
     const glideSpeed = max(3, stopDistance / max(1, secondsToGreen));
-    if (car.v > glideSpeed) {
-      accel = min(accel, max(-1.7, (glideSpeed - car.v) * 0.6 - 0.3));
+    if (car.speed > glideSpeed) {
+      accel = min(accel, max(-1.7, (glideSpeed - car.speed) * 0.6 - 0.3));
     }
   }
-  if (car.v * car.v < 2 * 7.5 * max(0.3, stopDistance) || car.v < 2) {
+  if (car.speed * car.speed < 2 * 7.5 * max(0.3, stopDistance) || car.speed < 2) {
     accel = min(accel, stopAccel(car, pace, stopDistance, 0.5));
     if (stopDistance < 14) {
-      car.rd = junction.red;
+      car.isWaitingLight = junction.red;
     }
-  } else if (junction.red || junction.d > 0) {
+  } else if (junction.red || junction.distance > 0) {
     accel = min(accel, -6.5);
   }
   return accel;
@@ -34,25 +34,25 @@ const junctionAccel = (car, pace, time) => {
 
 /** торможение перед стоп-линиями маршрута на красный и жёлтый */
 const stopLineAccel = (car, pace, time) => {
-  const junction = car.q;
+  const junction = car.nextJunction;
   let accel = NO_LIMIT;
-  let base = -car.s - car.hl;
-  for (const path of car.rt) {
-    for (let i = 0; i < path.sg.length; i++) {
-      const stopS = path.sg[i][0];
-      const phase = path.sg[i][1];
+  let base = -car.routeDistance - car.halfLength;
+  for (const path of car.route) {
+    for (let i = 0; i < path.stopLines.length; i++) {
+      const stopS = path.stopLines[i][0];
+      const phase = path.stopLines[i][1];
       const gap = base + stopS;
-      if (car.jam || gap < -0.6 || gap > 45 || (junction && gap >= junction.line - 0.1)) {
+      if (car.isJammed || gap < -0.6 || gap > 45 || (junction && gap >= junction.line - 0.1)) {
         continue;
       }
       const lightState = trafficLightState(time, phase);
-      const grant = lightState != 2 && car.gr.find((grant) => grant.Z.includes(path) || grant.st === path);
+      const grant = lightState != 2 && car.grants.find((grant) => grant.crossingPaths.includes(path) || grant.approach === path);
       if (grant) {
         if (
-          gap < (car.v < 1 ? -0.3 : 0.5) ||
-          car.v * car.v > max(1, 2 * 4.1 * gap) ||
-          grant.Z.includes(car.cp) ||
-          (car.gr.some((grant) => grant.Z.includes(car.cp)) && stopS < car.hl * 2 + 3)
+          gap < (car.speed < 1 ? -0.3 : 0.5) ||
+          car.speed * car.speed > max(1, 2 * 4.1 * gap) ||
+          grant.crossingPaths.includes(car.currentPath) ||
+          (car.grants.some((grant) => grant.crossingPaths.includes(car.currentPath)) && stopS < car.halfLength * 2 + 3)
         ) {
           continue;
         }
@@ -60,10 +60,10 @@ const stopLineAccel = (car, pace, time) => {
         accel = min(accel, stopAccel(car, pace, gap, 0.5));
         continue;
       }
-      if (lightState != 2 && car.v * car.v < 2 * (lightState ? 4.2 : 7) * max(0.1, gap)) {
+      if (lightState != 2 && car.speed * car.speed < 2 * (lightState ? 4.2 : 7) * max(0.1, gap)) {
         accel = min(accel, stopAccel(car, pace, gap, 0.5));
         if (gap < 14) {
-          car.rd = 1;
+          car.isWaitingLight = 1;
         }
       }
     }
@@ -78,9 +78,9 @@ const stopLineAccel = (car, pace, time) => {
 /** как тормозить перед перекрёстком и светофором */
 export const brakeForJunctions = (car, pace, time) => {
   if (pace.isMotorcade) {
-    const junction = car.q;
-    return junction && car.why == 'busy' && car.v * car.v < 14 * max(0.3, junction.d)
-      ? stopAccel(car, pace, junction.d - 0.4, 0.5)
+    const junction = car.nextJunction;
+    return junction && car.waitReason == 'busy' && car.speed * car.speed < 14 * max(0.3, junction.distance)
+      ? stopAccel(car, pace, junction.distance - 0.4, 0.5)
       : NO_LIMIT;
   }
   return min(junctionAccel(car, pace, time), stopLineAccel(car, pace, time));

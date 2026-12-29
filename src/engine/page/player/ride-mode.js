@@ -71,7 +71,7 @@ export function stepRide(dt) {
   player.x = spot.x;
   player.y = spot.y;
   player.g = spot.height;
-  player.y3 = player.ry = spot.height + EYES;
+  player.eyeHeight = player.cameraHeight = spot.height + EYES;
   aim(dt, spot);
   offerJump(spot.canJump ?? spot.height > HIGH);
 }
@@ -83,14 +83,14 @@ export const leaveOwnMode = () => {
   if (!['walk', 'fly', 'plane', 'glide'].includes(placementState.playerMode)) {
     setPlayerMode('walk');
   }
-  Object.assign(player, { vy: 0, air: false, swim: 0, roll: 0 });
+  Object.assign(player, { verticalSpeed: 0, air: false, swim: 0, roll: 0 });
 };
 
 /** place() каждый кадр: { x, y, height, yaw, distance, up, canJump } или null; последние три необязательны */
 export function startRide(place) {
   leaveOwnMode();
   const spot = place();
-  if (spot && vectorLength(spot.x - player.x, spot.y - player.y, spot.height + EYES - player.y3) > LEAP) {
+  if (spot && vectorLength(spot.x - player.x, spot.y - player.y, spot.height + EYES - player.eyeHeight) > LEAP) {
     coverWithSnapshot(600);
   }
   readPlace = place;

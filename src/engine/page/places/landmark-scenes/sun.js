@@ -16,7 +16,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const sunScene = {
   id: 'sun',
-  t: 'Солнечный день, один из шестидесяти',
+  title: 'Солнечный день, один из шестидесяти',
   words: 'марсово поле солнце загорают',
   x: 875,
   y: 421,
@@ -39,7 +39,7 @@ export const sunScene = {
         bone: sunPatchBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0.03,
           0,
@@ -80,7 +80,7 @@ export const sunScene = {
             1,
           );
         }
-        painter.cyl(
+        painter.cylinder(
           0,
           9,
           -1,
@@ -148,10 +148,10 @@ export const sunScene = {
       coat: 2,
       pants: '#33363c',
       solid: false,
-      gR: 1,
+      rightHandPose: 1,
     });
     const umbrella = addBoneMesh(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.15,
         0,
@@ -162,7 +162,7 @@ export const sunScene = {
         glossColor(INK_BLACK),
         5,
       );
-      painter.cyl(
+      painter.cylinder(
         0,
         0.68,
         0,
@@ -187,20 +187,20 @@ export const sunScene = {
         solid: false,
       });
       sunbathers.push({
-        m: bather,
+        man: bather,
         x,
         z,
         a: heading,
-        p: pose,
+        restPose: pose,
         crawl: isCrawler,
       });
     };
     const sunLyingPose = {
       ...namedPoses.lie,
-      aL: [172, 20, 0],
-      aR: [172, 20, 0],
-      eL: 100,
-      eR: 100,
+      leftArm: [172, 20, 0],
+      rightArm: [172, 20, 0],
+      leftElbow: 100,
+      rightElbow: 100,
     };
     addSunbather(
       -1.4,
@@ -223,7 +223,7 @@ export const sunScene = {
       95,
       sunLyingPose,
       {
-        f: 1,
+        isFemale: 1,
         top: '#2f5bb7',
         sleeve: 0,
         skirt: 1,
@@ -262,11 +262,11 @@ export const sunScene = {
       190,
       {
         ...namedPoses.up,
-        aL: [6, 40, 0],
-        aR: [6, 40, 0],
+        leftArm: [6, 40, 0],
+        rightArm: [6, 40, 0],
       },
       {
-        f: 1,
+        isFemale: 1,
         top: '#f2be2c',
         skirt: 1,
         skirtc: '#f2be2c',
@@ -280,8 +280,8 @@ export const sunScene = {
       150,
       {
         ...namedPoses.up,
-        aL: [20, 50, 0],
-        aR: [20, 50, 0],
+        leftArm: [20, 50, 0],
+        rightArm: [20, 50, 0],
       },
       {
         top: '#8a8f98',
@@ -315,7 +315,7 @@ export const sunScene = {
           x: sunX,
         });
         {
-          const [playerX, playerZ] = stage.at(stage.pl.x, stage.pl.y);
+          const [playerX, playerZ] = stage.at(stage.player.x, stage.player.y);
           sunbeamBone.set({
             x: sunX,
             a: headingDegrees(playerX - sunX, playerZ),
@@ -326,7 +326,7 @@ export const sunScene = {
           rain.set({
             x: sunX,
             y: -8.4 * t * 0 - ((sceneTime * 7 + i * 2.8) % 8.4) * 0,
-            s: [1, 1, 1],
+            scale: [1, 1, 1],
             a: i * 40 + Math.floor(sceneTime * 9 + i) * 31,
           });
         });
@@ -336,7 +336,7 @@ export const sunScene = {
               ...namedPoses.relax,
               head: [6, -28, 0],
             },
-            handPoses.UMB,
+            handPoses.umbrellaGrip,
           ),
         );
         setBoneToHand(umbrella, umbrellaMan, 'R');
@@ -344,23 +344,25 @@ export const sunScene = {
           const lagTime = sceneTime - 0.5 - 0.12 * i;
           const shiftX = sunXAt(Math.max(0, lagTime));
           const shiftSpeed = (sunXAt(Math.max(0, lagTime) + 0.05) - sunXAt(Math.max(0, lagTime) - 0.05)) / 0.1;
-          sunbather.m.at(
+          sunbather.man.at(
             sunbather.x + shiftX,
             sunbather.z,
             sunbather.crawl ? sunbather.a : Math.abs(shiftSpeed) > 0.15 ? headingDegrees(shiftSpeed, 0) : sunbather.a,
           );
           if (sunbather.crawl) {
-            sunbather.m.pose({
-              ...sunbather.p,
+            sunbather.man.pose({
+              ...sunbather.restPose,
               roll: Math.abs(shiftSpeed) > 0.15 ? 9 * Math.sin(sceneTime * 7 + i) : 0,
-              tor: [Math.abs(shiftSpeed) > 0.15 ? -8 : 0, 0, Math.abs(shiftSpeed) > 0.15 ? 14 * Math.sin(sceneTime * 7) : 0],
-              kL: Math.abs(shiftSpeed) > 0.15 ? 40 + 30 * Math.sin(sceneTime * 7) : 4,
-              kR: Math.abs(shiftSpeed) > 0.15 ? 40 - 30 * Math.sin(sceneTime * 7) : 4,
-              lL: [Math.abs(shiftSpeed) > 0.15 ? 30 : 0, 8],
-              lR: [Math.abs(shiftSpeed) > 0.15 ? 30 : 0, 8],
+              torso: [Math.abs(shiftSpeed) > 0.15 ? -8 : 0, 0, Math.abs(shiftSpeed) > 0.15 ? 14 * Math.sin(sceneTime * 7) : 0],
+              leftKnee: Math.abs(shiftSpeed) > 0.15 ? 40 + 30 * Math.sin(sceneTime * 7) : 4,
+              rightKnee: Math.abs(shiftSpeed) > 0.15 ? 40 - 30 * Math.sin(sceneTime * 7) : 4,
+              leftLeg: [Math.abs(shiftSpeed) > 0.15 ? 30 : 0, 8],
+              rightLeg: [Math.abs(shiftSpeed) > 0.15 ? 30 : 0, 8],
             });
           } else {
-            sunbather.m.pose(Math.abs(shiftSpeed) > 0.15 ? makeWalkPose((shiftX / walkCycleLength) * 1.6, 0.5, sunbather.p) : sunbather.p);
+            sunbather.man.pose(
+              Math.abs(shiftSpeed) > 0.15 ? makeWalkPose((shiftX / walkCycleLength) * 1.6, 0.5, sunbather.restPose) : sunbather.restPose,
+            );
           }
         });
         const isWalking = walkRoute(
@@ -374,8 +376,8 @@ export const sunScene = {
           ],
           'relax',
           {
-            amp: 1.4,
-            st: 1.4,
+            strideAmount: 1.4,
+            stepLength: 1.4,
             carry: 0,
           },
         );
@@ -389,7 +391,7 @@ export const sunScene = {
             x: 3.4 + (sunXAt(sceneTime) - 3.5),
             z: 2.35,
             y: 0.02,
-            s: [1.6, 1, 1],
+            scale: [1.6, 1, 1],
           });
         } else {
           towel.set({
@@ -397,8 +399,8 @@ export const sunScene = {
             y: hand.y - 0.1,
             z: hand.z,
             a: latecomer.a,
-            rx: 80,
-            s: 0.7,
+            pitch: 80,
+            scale: 0.7,
           });
         }
       },

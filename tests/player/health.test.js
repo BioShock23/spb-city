@@ -59,7 +59,7 @@ test('Crash_AfterHarmlessTouch_StillHurts', async () => {
 for (const [name, car, left] of [
   ['CreepingCar', { vx: 2, vy: 0 }, 100],
   ['CarWithVelocity', { vx: 0, vy: 9 }, 50],
-  ['CarWithSpeedAndYaw', { v: 9, yaw: 1 }, 50],
+  ['CarWithSpeedAndYaw', { speed: 9, yaw: 1 }, 50],
   ['ParkedCar', {}, 100],
   ['FastCar', { vx: 16, vy: 0 }, 0],
 ])
@@ -101,7 +101,7 @@ for (const [name, car, hits] of [
 
 test('Step_CarFromParkedListRollsOverPlayer_Hurts', async () => {
   // Arrange
-  const player = await createPlayer({ still: [{ x: 0, y: 0, v: 9 }] });
+  const player = await createPlayer({ still: [{ x: 0, y: 0, speed: 9 }] });
 
   // Act
   player.advance(1 / 60);
@@ -124,7 +124,7 @@ for (const mode of ['roof', 'car', 'fly'])
 
 test('Step_CarStaysOnPlayer_HurtsOnce', async () => {
   // Arrange
-  const player = await createPlayer({ cars: [{ x: 0, y: 0, vx: 0, vy: 4.8 }], inB: () => true });
+  const player = await createPlayer({ cars: [{ x: 0, y: 0, vx: 0, vy: 4.8 }], isInsideBuilding: () => true });
 
   // Act
   player.advance(3);
@@ -137,7 +137,7 @@ for (const [seconds, left] of [[0.8, 80], [1.2, 60]])
   test(`Step_SameCarReturnsAfter${seconds}Seconds_Leaves${left}Health`, async () => {
     // Arrange
     const car = { x: 0, y: 0, vx: 0, vy: 4.8 };
-    const player = await createPlayer({ cars: [car], inB: () => true });
+    const player = await createPlayer({ cars: [car], isInsideBuilding: () => true });
     player.advance(1 / 60);
     car.x = 50;
     player.advance(seconds);
@@ -158,15 +158,15 @@ test('Step_CarHitsPlayer_ThrowsHimAlongAsBefore', async () => {
   // Act
   for (let i = 0; i < 20; i++) {
     player.advance(0.1);
-    path.push([player.game.pl.x, player.game.pl.y]);
+    path.push([player.game.player.x, player.game.player.y]);
   }
 
   // Assert
-  assert.ok(player.game.pl.y > 1);
+  assert.ok(player.game.player.y > 1);
   matchesGolden('player/thrown', path);
 });
 
-for (const [name, overrides] of [['Wall', { inB: (x, y) => y > 0.5 }], ['Water', { ground: (x, y) => (y > 0.5 ? null : 0) }]])
+for (const [name, overrides] of [['Wall', { isInsideBuilding: (x, y) => y > 0.5 }], ['Water', { ground: (x, y) => (y > 0.5 ? null : 0) }]])
   test(`Step_CarThrowsPlayerInto${name}_HeStopsBeforeIt`, async () => {
     // Arrange
     const player = await createPlayer({ cars: [{ x: 0, y: -2, vx: 0, vy: 9 }], ...overrides });
@@ -175,7 +175,7 @@ for (const [name, overrides] of [['Wall', { inB: (x, y) => y > 0.5 }], ['Water',
     player.advance(2);
 
     // Assert
-    assert.ok(player.game.pl.y > 0.2 && player.game.pl.y <= 0.5, `${player.game.pl.y}`);
+    assert.ok(player.game.player.y > 0.2 && player.game.player.y <= 0.5, `${player.game.player.y}`);
   });
 
 for (const [mode, hurts] of [['walk', true], ['roof', true], ['car', true], ['fly', false], ['boat', false], ['top', false]])
@@ -224,20 +224,20 @@ test('Hurt_Strongly_ShakesViewAndSounds', async () => {
   player.health.hurt(45, 'Тест');
 
   // Assert
-  assert.equal(player.game.pl.shake, 0.5);
+  assert.equal(player.game.player.shake, 0.5);
   assert.deepEqual(player.calls('SN.hit'), [['SN.hit', 'box', 0.75]]);
 });
 
 test('Hurt_Weakly_KeepsStrongerShakeAndMinimalSound', async () => {
   // Arrange
   const player = await createPlayer();
-  player.game.pl.shake = 0.4;
+  player.game.player.shake = 0.4;
 
   // Act
   player.health.hurt(9, 'Тест');
 
   // Assert
-  assert.equal(player.game.pl.shake, 0.4);
+  assert.equal(player.game.player.shake, 0.4);
   assert.deepEqual(player.calls('SN.hit'), [['SN.hit', 'box', 0.3]]);
 });
 
@@ -249,7 +249,7 @@ test('Hurt_ToDeath_LimitsShakeAndSound', async () => {
   player.health.hurt(500, 'Тест');
 
   // Assert
-  assert.equal(player.game.pl.shake, 0.6);
+  assert.equal(player.game.player.shake, 0.6);
   assert.deepEqual(player.calls('SN.hit'), [['SN.hit', 'box', 1]]);
 });
 
@@ -348,7 +348,7 @@ test('Step_UnderThreeSecondsAfterDeath_StaysDead', async () => {
 test('Step_ThreeSecondsAfterDeath_RevivesNearby', async () => {
   // Arrange
   const player = await createPlayer({ freeAt: (x, y) => [x + 3, y + 4] });
-  Object.assign(player.game.pl, { x: 10, y: 20, yaw: Math.PI / 2 });
+  Object.assign(player.game.player, { x: 10, y: 20, yaw: Math.PI / 2 });
   player.die();
 
   // Act
@@ -364,7 +364,7 @@ test('Step_ThreeSecondsAfterDeath_RevivesNearby', async () => {
 test('Step_NoFreePlaceNearby_RevivesWhereDied', async () => {
   // Arrange
   const player = await createPlayer({ freeAt: () => null });
-  Object.assign(player.game.pl, { x: 10, y: 20 });
+  Object.assign(player.game.player, { x: 10, y: 20 });
   player.die();
 
   // Act
@@ -523,7 +523,7 @@ test('Camera_AlivePlayer_KeepsView', async () => {
 test('Camera_DeadPlayer_LiesOnGround', async () => {
   // Arrange
   const player = await createPlayer();
-  player.game.pl.g = 5;
+  player.game.player.g = 5;
   player.die();
   player.advance(2.5);
   const view = createView();

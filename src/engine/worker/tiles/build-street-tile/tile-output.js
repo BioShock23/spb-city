@@ -9,14 +9,14 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 export function buildSignsWithLights({ tile, originX, originY, transfers, instances }) {
   const furniture = buildShopSigns(tile, originX, originY, transfers);
   const porches = instances.porch;
-  const lights = [...(furniture.lt || [])];
+  const lights = [...(furniture.facadeLights || [])];
   for (let i = 0; i < porches.length; i += 8) {
     const cos = Math.cos(porches[i + 3]);
     const sin = Math.sin(porches[i + 3]);
     lights.push(porches[i] + originX, originY - porches[i + 2], sin, -cos, 2.45, 0, -1);
   }
   addWindowLights(tile, lights, originX, originY);
-  furniture.lt = new Float32Array(lights);
+  furniture.facadeLights = new Float32Array(lights);
   return furniture;
 }
 
@@ -55,7 +55,7 @@ export function packGroundMask(groundMask) {
 export function collectYardPaths(tile, isInTile) {
   const yardData = [];
   for (const passage of workerCityState.pathsByTile.get(tile) || []) {
-    const path = passage.p;
+    const path = passage.path;
     if (!isInTile(path[0], path[1]) || isInSummerGarden(path[0], path[1])) {
       continue;
     }
@@ -64,7 +64,7 @@ export function collectYardPaths(tile, isInTile) {
       pathLength += vectorLength(path[i] - path[i - 2], path[i + 1] - path[i - 1]);
     }
     if (pathLength > 9) {
-      yardData.push(path.length, passage.t == 3 ? 3.6 : 1.7, ...path);
+      yardData.push(path.length, passage.kind == 3 ? 3.6 : 1.7, ...path);
     }
   }
   return yardData;

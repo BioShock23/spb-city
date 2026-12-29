@@ -118,7 +118,7 @@ export function startRenderer() {
   renderer.getContext().pho &&
     (inlineGrade = createInlineGrade({
       renderer,
-      G: sharedUniforms,
+      sharedUniforms,
       pass: (material, target) => runScreenPass(material, target),
     }));
   gl = renderer.getContext();
@@ -150,7 +150,7 @@ export function resizeRender() {
     Math.min(
       1,
       Math.sqrt(
-        (isMobile ? (postProcessingState.usesInlineGrade ? 1400000 : 2600000) * quality.px : 13000000) /
+        (isMobile ? (postProcessingState.usesInlineGrade ? 1400000 : 2600000) * quality.pixelBudgetScale : 13000000) /
           (innerWidth * innerHeight * pixelRatio * pixelRatio),
       ),
     ) * (gs.aa > 1 && colorBufferType == HalfFloatType ? 1 : qualityLevelState.resolutionScale);
@@ -167,7 +167,7 @@ export function resizeRender() {
     postProcessingState.usesInlineGrade,
   );
   camera.aspect = reflectionCamera.aspect = renderWidth / renderHeight;
-  sharedUniforms.uRefl.value = postPipeline.RR.texture;
+  sharedUniforms.uRefl.value = postPipeline.reflectionTarget.texture;
 }
 
 export const canUseInlineGrade = () =>

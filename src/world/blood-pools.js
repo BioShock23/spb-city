@@ -37,9 +37,9 @@ const createMesh = (kit, options) => {
 };
 
 const createLayers = (kit) => {
-  const floor = createMesh(kit, { transparent: true, ro: 3 });
+  const floor = createMesh(kit, { transparent: true, renderOrder: 3 });
   const wall = createMesh(kit, CUSTOM_BLENDING);
-  wall.userData.rk = AFTER_WALLS;
+  wall.userData.sortRank = AFTER_WALLS;
   return { floor, wall };
 };
 
@@ -58,7 +58,7 @@ const toInstance = ({ x, y, z, size, seed, since, grow, normal }, i, time) => {
 /** Пятна на земле и на стенах. У пятна на стене есть normal. */
 export const createPools = (game) => {
   const pools = [];
-  const now = () => game.G.uTime.value;
+  const now = () => game.sharedUniforms.uTime.value;
   let layers = null;
 
   const removeOld = (time) => {

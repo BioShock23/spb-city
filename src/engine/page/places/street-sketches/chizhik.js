@@ -22,12 +22,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const chizhikScene = {
   id: 'chizhik',
-  t: 'Чижик-Пыжик и рюмка на верёвочке',
+  title: 'Чижик-Пыжик и рюмка на верёвочке',
   words: ['чижик', 'пыжик', 'монетка', 'свадьба', 'фонтанка'],
   x: 1226.5,
   y: 283,
   yaw: 125,
-  cam: [1.2, 2.7, -0.8, -2.2, 1],
+  cameraView: [1.2, 2.7, -0.8, -2.2, 1],
   clear: 7,
   note: 'Чижик, 11 сантиметров бронзы. Его крали столько раз, что пора вешать не табличку, а сигнализацию.',
   build(stage) {
@@ -39,19 +39,19 @@ export const chizhikScene = {
       coat: 0,
       pants: '#101114',
       hair: '#2a1a10',
-      h: 1.84,
-      gR: 1,
+      height: 1.84,
+      rightHandPose: 1,
     });
     const bride = stage.man({
       x: 0.75,
       z: -2.6 + 0.3,
       a: 235,
-      f: 1,
+      isFemale: 1,
       top: '#f6f4ee',
       skirt: 1,
       hair: '#8a5a2a',
       long: 1,
-      h: 1.68,
+      height: 1.68,
     });
     stage.mesh(
       {
@@ -97,8 +97,8 @@ export const chizhikScene = {
       hatc: '#c23a2a',
       coat: 1,
       fat: 0.5,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const thrower = stage.man({
       x: 2.5,
@@ -108,18 +108,18 @@ export const chizhikScene = {
       pants: '#cdbb90',
       hat: 'cap',
       hatc: '#f0f0f0',
-      h: 1.72,
+      height: 1.72,
     });
     const photoGirl = stage.man({
       x: 3.5,
       z: -2.6 + 0.2,
       a: 190,
-      f: 1,
+      isFemale: 1,
       top: '#e0467a',
       pants: '#33415c',
       long: 1,
       hair: '#d8b060',
-      h: 1.6,
+      height: 1.6,
       phone: 1,
     });
     const rod = stage.bone();
@@ -133,7 +133,7 @@ export const chizhikScene = {
         bone: rod,
       },
       (rodMesh) =>
-        rodMesh.cyl(
+        rodMesh.cylinder(
           0,
           0,
           0,
@@ -150,7 +150,7 @@ export const chizhikScene = {
         bone: groomString,
       },
       (stringMesh) =>
-        stringMesh.cyl(
+        stringMesh.cylinder(
           0,
           0,
           0,
@@ -167,7 +167,7 @@ export const chizhikScene = {
         bone: catcherString,
       },
       (lineMesh) =>
-        lineMesh.cyl(
+        lineMesh.cylinder(
           0,
           0,
           0,
@@ -184,7 +184,7 @@ export const chizhikScene = {
         bone: shotGlass,
       },
       (glassMesh) => {
-        glassMesh.cyl(
+        glassMesh.cylinder(
           0,
           -0.3,
           0,
@@ -199,7 +199,7 @@ export const chizhikScene = {
           [0.75, 0.85, 0.95, 0.1],
           10,
         );
-        glassMesh.cyl(
+        glassMesh.cylinder(
           0,
           -0.12,
           0,
@@ -219,7 +219,7 @@ export const chizhikScene = {
         bone: coinCup,
       },
       (cupMesh) => {
-        cupMesh.cyl(
+        cupMesh.cylinder(
           0,
           -0.16,
           0,
@@ -232,7 +232,7 @@ export const chizhikScene = {
           10,
         );
         for (let i = 0; i < 9; i++) {
-          cupMesh.cyl(
+          cupMesh.cylinder(
             Math.cos(i * 2.4) * 0.08,
             -0.2 - (i % 3) * 0.03,
             Math.sin(i * 2.4) * 0.08,
@@ -253,7 +253,7 @@ export const chizhikScene = {
           bone: coin,
         },
         (coinMesh) =>
-          coinMesh.cyl(
+          coinMesh.cylinder(
             0,
             -0.01,
             0,
@@ -275,7 +275,7 @@ export const chizhikScene = {
         z: -2.6 + 0.45,
       },
       (bucketMesh) => {
-        bucketMesh.cyl(
+        bucketMesh.cylinder(
           0,
           0,
           0,
@@ -300,7 +300,7 @@ export const chizhikScene = {
         z: nicheZ,
       },
       (standMesh) => {
-        standMesh.cyl(
+        standMesh.cylinder(
           0,
           0,
           0,
@@ -334,10 +334,10 @@ export const chizhikScene = {
         x: nicheX,
         y: nicheY,
         z: nicheZ,
-        rx: 90,
+        pitch: 90,
       },
       (waterDisc) =>
-        waterDisc.cyl(
+        waterDisc.cylinder(
           0,
           0,
           0,
@@ -359,7 +359,7 @@ export const chizhikScene = {
         chizhikMesh.box(0, -0.62, 0.12, 1, 0.2, 0.2, linearColor('#8d8a86'));
         addSphereShape(chizhikMesh, -0.12, -0.12, 0.14, 0.24, bronze, 14, 0.95, 1.2, 0.6);
         addSphereShape(chizhikMesh, 0.13, 0.17, 0.14, 0.15, bronze, 12, 1, 1, 0.75);
-        chizhikMesh.cyl(
+        chizhikMesh.cylinder(
           0.27,
           0.16,
           0.14,
@@ -384,7 +384,7 @@ export const chizhikScene = {
         );
         addSphereShape(chizhikMesh, -0.16, -0.1, 0.27, 0.13, linearColor('#8a5a20', 0.1), 8, 0.7, 1.4, 0.4);
         for (const x of [-0.12, 0.02]) {
-          chizhikMesh.cyl(
+          chizhikMesh.cylinder(
             x,
             -0.44,
             0.16,
@@ -409,8 +409,8 @@ export const chizhikScene = {
       0.24,
       'ЧИЖИК ×20',
       {
-        bg: '#0f5c9c',
-        fg: '#ffffff',
+        background: '#0f5c9c',
+        textColor: '#ffffff',
       },
     );
     stage.solid(nicheX, nicheZ, 0.4);
@@ -420,7 +420,7 @@ export const chizhikScene = {
         bone: ledgeGlass,
       },
       (ledgeGlassMesh) => {
-        ledgeGlassMesh.cyl(
+        ledgeGlassMesh.cylinder(
           0,
           -0.22,
           0,
@@ -437,7 +437,7 @@ export const chizhikScene = {
           1,
           0.4,
         );
-        ledgeGlassMesh.cyl(
+        ledgeGlassMesh.cylinder(
           0,
           -0.03,
           0,
@@ -452,7 +452,7 @@ export const chizhikScene = {
           1,
           0.45,
         );
-        ledgeGlassMesh.cyl(
+        ledgeGlassMesh.cylinder(
           0,
           0.14,
           0,
@@ -476,11 +476,11 @@ export const chizhikScene = {
         const clink = elapsed > 4 && elapsed < 5.4 ? Math.sin((elapsed - 4) * 9) * 0.1 : 0;
         const kiss = rampUpDown(elapsed, 5.2, 5.6, 8, 8.6);
         groom.pose({
-          tor: [lerp(8, 38, lean), 0, 0],
-          aR: [lerp(60, 96, lean), 2, 0],
-          eR: 12,
-          aL: [40, 8, 0],
-          eL: 20,
+          torso: [lerp(8, 38, lean), 0, 0],
+          rightArm: [lerp(60, 96, lean), 2, 0],
+          rightElbow: 12,
+          leftArm: [40, 8, 0],
+          leftElbow: 20,
           head: [lerp(6, 24, lean), 0, 0],
         });
         const hand = groom.hand('R');
@@ -489,30 +489,30 @@ export const chizhikScene = {
           x: hand.x + clink * 0.5,
           y: glassY,
           z: hand.z - 0.05,
-          s: 1.5,
+          scale: 1.5,
         });
         groomString.set({
           x: hand.x,
           y: hand.y,
           z: hand.z - 0.05,
-          s: [1, Math.max(0.05, hand.y - glassY), 1],
+          scale: [1, Math.max(0.05, hand.y - glassY), 1],
         });
         bride.pose(
           blendPoses(
             poseWithHands(
               {
-                tor: [14, 0, 0],
+                torso: [14, 0, 0],
                 head: [16, 0, 0],
               },
-              handPoses.HEART,
+              handPoses.handOnHeart,
               mirrorHandPose({
-                ...handPoses.HEART,
-                g: [-0.02, 1.25, 0.17],
+                ...handPoses.handOnHeart,
+                handPoint: [-0.02, 1.25, 0.17],
               }),
             ),
             {
               ...namedPoses.hands,
-              tor: [-4, 0, 0],
+              torso: [-4, 0, 0],
             },
             kiss,
           ),
@@ -520,10 +520,10 @@ export const chizhikScene = {
         thrower.pose(
           blendPoses(
             {
-              aL: [4, 8, 0],
-              aR: [lerp(-30, 140, smoothStepPose(elapsed % 3, 0.9, 1.2)), 10, 0],
-              eR: lerp(80, 10, smoothStepPose(elapsed % 3, 0.9, 1.2)),
-              tor: [8, 0, 0],
+              leftArm: [4, 8, 0],
+              rightArm: [lerp(-30, 140, smoothStepPose(elapsed % 3, 0.9, 1.2)), 10, 0],
+              rightElbow: lerp(80, 10, smoothStepPose(elapsed % 3, 0.9, 1.2)),
+              torso: [8, 0, 0],
               head: [18, 0, 0],
             },
             namedPoses.hands,
@@ -535,8 +535,8 @@ export const chizhikScene = {
             namedPoses.phone,
             {
               ...namedPoses.hands,
-              aL: [150 + 20 * Math.sin(elapsed * 9), 14, 0],
-              aR: [150 - 20 * Math.sin(elapsed * 9), 14, 0],
+              leftArm: [150 + 20 * Math.sin(elapsed * 9), 14, 0],
+              rightArm: [150 - 20 * Math.sin(elapsed * 9), 14, 0],
             },
             kiss,
           ),
@@ -544,8 +544,8 @@ export const chizhikScene = {
         coins.forEach((coin, i) => {
           const t = (elapsed - 1.1 - i * 0.05 - (i % 2) * 3 - (i > 4 ? 6 : 0)) / 0.9;
           tossInArc(coin, [2.35, 1.9, -2.6 - 0.1], [1.2 - i * 0.35, -1.1, -2.6 - 1.7], t, 0.9, {
-            rx: t * 900,
-            s: 1.3,
+            pitch: t * 900,
+            scale: 1.3,
           });
         });
         const lowering = smoothStepPose(elapsed, 9, 11) * (1 - smoothStepPose(elapsed, 16.5, 17.8));
@@ -555,11 +555,11 @@ export const chizhikScene = {
           poseWithHands(
             {
               ...namedPoses.relax,
-              tor: [lerp(14, 2, lowering), 0, 0],
+              torso: [lerp(14, 2, lowering), 0, 0],
               head: [lerp(20, -6, lowering), 0, 0],
             },
-            rodAim.R(0.08),
-            rodAim.L(0.4),
+            rodAim.gripRight(0.08),
+            rodAim.gripLeft(0.4),
           ),
         );
         rodAim.set(rod, coinCatcher);
@@ -569,13 +569,13 @@ export const chizhikScene = {
           x: tipX + 0.03 * Math.sin(elapsed * 3) * lowering,
           y: cupY,
           z: tipZ,
-          s: 1.5,
+          scale: 1.5,
         });
         catcherString.set({
           x: tipX,
           y: tipY,
           z: tipZ,
-          s: [1, Math.max(0.05, tipY - cupY), 1],
+          scale: [1, Math.max(0.05, tipY - cupY), 1],
         });
         {
           const height = lean < 0.98 ? lerp(1, 0.12, smoothStepPose(lean, 0.55, 1)) : 0.12;
@@ -586,7 +586,7 @@ export const chizhikScene = {
                   x: nicheX + 0.46 + clink * 1,
                   y: nicheY + height - 0.02,
                   z: nicheZ + 0.2,
-                  rz: clink * 60,
+                  roll: clink * 60,
                 },
           );
         }

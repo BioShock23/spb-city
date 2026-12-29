@@ -7,12 +7,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const flagiScene = {
   id: 'flagi',
-  t: 'Пробка из экскурсий у Спаса',
+  title: 'Пробка из экскурсий у Спаса',
   words: ['экскурсия', 'туристы', 'флажок', 'спас на крови', 'экскурсовод', 'толпа'],
   x: 700,
   y: 45,
   yaw: 200,
-  cam: [0.3, 9.2, 0, -1, 0],
+  cameraView: [0.3, 9.2, 0, -1, 0],
   clear: 11,
   size: 40,
   note: 'Правило одно: смотри на свой флажок. Флажки у всех на палочке, туристы у всех в кепках.',
@@ -27,11 +27,11 @@ export const flagiScene = {
       const guide = stage.man({
         x: 0,
         z: 0,
-        f: groupIndex % 2 == 0,
+        isFemale: groupIndex % 2 == 0,
         top: color,
         pants: '#22252e',
-        h: 1.72,
-        gR: 1,
+        height: 1.72,
+        rightHandPose: 1,
         long: groupIndex % 2 == 0,
         hair: ['#3a2416', '#17120e', '#c8a050', '#17120e'][groupIndex],
       });
@@ -41,7 +41,7 @@ export const flagiScene = {
           bone: flagBone,
         },
         (flag) => {
-          flag.cyl(
+          flag.cylinder(
             0,
             -0.1,
             0,
@@ -76,12 +76,12 @@ export const flagiScene = {
           phone: i % 3 == 0,
           x: 0,
           z: 0,
-          f: (i + groupIndex) % 2,
+          isFemale: (i + groupIndex) % 2,
           top: ['#d8d2c4', '#7a8a9a', '#c89a6a', '#5a6a4a', '#a87a8a', '#8a8f99'][i],
           pants: i % 2 ? '#c8b48a' : '#33415c',
           hat: 'cap',
           hatc: color,
-          h: 1.6 + 0.05 * (i % 4),
+          height: 1.6 + 0.05 * (i % 4),
         });
         stage.mesh(
           {
@@ -140,15 +140,15 @@ export const flagiScene = {
           const shout = rampUpDown(time, 6.4, 6.8, 8.4, 8.8);
           guide.at(x, z, isSearching ? heading + 50 * Math.sin(time * 1.3 + i) : heading).pose({
             ...(isWalking ? makeWalkPose(time * (exitTime > 0 ? 1 : 1.1) + i, 0.8) : namedPoses.relax),
-            iR: makeHandPose('R', [-0.27 + 0.04 * Math.sin(time * (3 + shout * 6) + i), 1.84, 0.14], [0, 1, 0.05]),
+            rightGrip: makeHandPose('R', [-0.27 + 0.04 * Math.sin(time * (3 + shout * 6) + i), 1.84, 0.14], [0, 1, 0.05]),
             ...(shout > 0.1
               ? {
-                  iL: mirrorHandPose(shiftHandPose(handPoses.SHOW, 0, 0.05 * Math.sin(time * 9 + i), 0)),
+                  leftGrip: mirrorHandPose(shiftHandPose(handPoses.showHand, 0, 0.05 * Math.sin(time * 9 + i), 0)),
                 }
               : {}),
             ...(isSearching
               ? {
-                  iL: mirrorHandPose(handPoses.VISOR),
+                  leftGrip: mirrorHandPose(handPoses.shadeEyes),
                   head: [-6, 30 * Math.sin(time * 1.6 + i), 0],
                 }
               : {}),
@@ -158,7 +158,7 @@ export const flagiScene = {
             x: hand.x,
             y: hand.y,
             z: hand.z,
-            rz: 8 * Math.sin(time * 3 + i),
+            roll: 8 * Math.sin(time * 3 + i),
             a: 20 * Math.sin(time * 2 + i),
           });
         });

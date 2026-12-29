@@ -36,7 +36,7 @@ export const createCruise = ({ game, state, units, navigator }) => {
   };
 
   /** Сколько метров ехать до остановки: у пешего игрока или гуськом у съезда, если он ушёл с дороги. */
-  const roomToStop = (unit, from, { me, route, away, chasing }) => {
+  const roomToStop = (unit, from, { target: me, route, away, chasing }) => {
     if (!chasing) return Infinity;
     const { roads } = navigator;
     const left = roads.distance(route, from);
@@ -46,7 +46,7 @@ export const createCruise = ({ game, state, units, navigator }) => {
 
   return (unit, pursuit, dt) => {
     const { body } = unit;
-    const { me, route, chasing } = pursuit;
+    const { target: me, route, chasing } = pursuit;
     const { roads } = navigator;
     const from = roads.nearest(body.x, body.y, 2);
     if (!from) return null;

@@ -10,7 +10,7 @@ import { quality } from '../quality.js';
 export function createLoading(packedCity, workerUrl, isUsualStart) {
   const arrivedTiles = [];
   tileStreamingState.queuedPayloadCount = () => arrivedTiles.length + pendingTileJobs.size;
-  tileStreamingState.queuedPayloadCount.n = () => arrivedTiles.length;
+  tileStreamingState.queuedPayloadCount.getCount = () => arrivedTiles.length;
   const startWorkerCount = isMobile
     ? navigator.deviceMemory > 4 && cpuCoreCount() > 5 && !quality.weak
       ? 2

@@ -19,12 +19,12 @@ function drawWaterMask() {
   });
   maskContext.setTransform(0.04, 0, 0, -0.04, -CITY_MIN_X * 0.04, (CITY_MIN_Y + TILE_ROWS * TILE_SIZE) * 0.04);
   maskContext.fillStyle = '#f00';
-  for (const waterShape of tileStreamingState.city.W.values()) {
+  for (const waterShape of tileStreamingState.city.waterByTile.values()) {
     maskContext.beginPath();
     for (const waterRing of waterShape) {
-      maskContext.moveTo(waterRing.p[0], waterRing.p[1]);
-      for (let i = 2; i < waterRing.p.length; i += 2) {
-        maskContext.lineTo(waterRing.p[i], waterRing.p[i + 1]);
+      maskContext.moveTo(waterRing.outline[0], waterRing.outline[1]);
+      for (let i = 2; i < waterRing.outline.length; i += 2) {
+        maskContext.lineTo(waterRing.outline[i], waterRing.outline[i + 1]);
       }
       maskContext.closePath();
     }
@@ -70,7 +70,7 @@ function createWaterMaskTest(waterMask) {
 
 function createSeaTexture(waterMask) {
   const seaTexture = new DataTexture(
-    buildSeaMap(waterMask, MASK_WIDTH, MASK_HEIGHT, tileStreamingState.city.WL),
+    buildSeaMap(waterMask, MASK_WIDTH, MASK_HEIGHT, tileStreamingState.city.waterLines),
     MASK_WIDTH / 2,
     MASK_HEIGHT / 2,
   );

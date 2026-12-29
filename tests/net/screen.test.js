@@ -11,7 +11,7 @@ import { stepScenes } from '../support/police-scenes.js';
 const peer = (id, rest = {}) => ({ id, name: `${id}`, mode: 'walk', x: id, y: 5, height: 0, yaw: 0, pitch: 0, weapon: 'empty', health: 100, dead: 0, kick: 0, phase: 0, pace: 0, vx: 0, vy: 0, ...rest });
 
 test('Project_PointAheadBesideBehind_FallsWhereCameraSees', () => {
-  const { cam } = createGame();
+  const { camera: cam } = createGame();
   const [x, y] = project(cam, [0, 1.72, -10]);
   assert.ok(Math.abs(x - 0.5) < 1e-9 && Math.abs(y - 0.5) < 1e-9);
   assert.ok(project(cam, [3, 1.72, -10])[0] > 0.5);
@@ -25,13 +25,13 @@ test('Cars_DriverComesMovesAndLeaves_OneCarInCity', () => {
   cars.show([peer(3, { height: 1, vx: 3, vy: 4 })]);
   cars.show([peer(3, { x: 50, height: 1, vx: 3, vy: 4 })]);
   const [, car] = game.still;
-  assert.deepEqual([game.still.length, car.x, car.z, car.v, car.remote], [2, 50, 0.85, 5, { target: 3, officer: 0 }]);
+  assert.deepEqual([game.still.length, car.x, car.z, car.speed, car.remote], [2, 50, 0.85, 5, { target: 3, officer: 0 }]);
   cars.show([]);
   assert.deepEqual(game.still, [{ own: true }]);
 });
 
 test('Figures_PeersComeAndGo_KeepTheirPlaces', () => {
-  const game = createGame({ SCN: { L: [] } });
+  const game = createGame({ sceneManager: { entries: [] } });
   const figures = createFigures(game);
   const show = (...peers) => {
     for (let i = 0; i < 3; i++) {
@@ -39,7 +39,7 @@ test('Figures_PeersComeAndGo_KeepTheirPlaces', () => {
       stepScenes(game);
     }
     figures.show(peers);
-    return game.SCN.L[0].S.men.flatMap(({ height, x }, slot) => (height > -10 ? [[slot, x]] : []));
+    return game.sceneManager.entries[0].stage.people.flatMap(({ height, x }, slot) => (height > -10 ? [[slot, x]] : []));
   };
   assert.deepEqual(show(peer(2), peer(18, { x: 7 })), [[0, 7], [2, 2]]);
   assert.deepEqual(show(peer(18, { x: 8 })), [[0, 8]]);
@@ -47,7 +47,7 @@ test('Figures_PeersComeAndGo_KeepTheirPlaces', () => {
 });
 
 test('Figures_MorePeersThanPlaces_ExtraAreNotDrawn', () => {
-  const game = createGame({ SCN: { L: [] } });
+  const game = createGame({ sceneManager: { entries: [] } });
   const figures = createFigures(game);
   const crowd = Array.from({ length: 30 }, (_, i) => peer(i + 1));
   for (let i = 0; i < 3; i++) {
@@ -73,9 +73,9 @@ const showOne = (game, figures, state) => {
 };
 
 test('Figures_WeaponInHands_OnlyThisGunIsVisible', () => {
-  const game = createGame({ SCN: { L: [] } });
+  const game = createGame({ sceneManager: { entries: [] } });
   const figures = createFigures(game);
-  const visibleGuns = () => game.SCN.L[0].S.bones.filter(({ place }) => place.s !== 0).length;
+  const visibleGuns = () => game.sceneManager.entries[0].stage.bones.filter(({ place }) => place.scale !== 0).length;
   showOne(game, figures, peer(2, { weapon: 'pistol', yaw: Math.PI / 2 }));
   assert.equal(visibleGuns(), 1);
   const [x, height] = figures.muzzle(2);
@@ -85,14 +85,14 @@ test('Figures_WeaponInHands_OnlyThisGunIsVisible', () => {
 });
 
 test('Figures_PlayerDies_LiesBleedsOnceAndIsNoTarget', () => {
-  const game = createGame({ SCN: { L: [] } });
+  const game = createGame({ sceneManager: { entries: [] } });
   const falls = [];
   const figures = createFigures(game, { onFall: ({ id }) => falls.push(id) });
   showOne(game, figures, peer(2));
   assert.deepEqual(figures.targets().map(({ id, bottom }) => [id, bottom]), [[2, 0]]);
   showOne(game, figures, peer(2, { health: 0, dead: 0.6 }));
   assert.deepEqual([falls, figures.targets()], [[2], []]);
-  assert.equal(game.SCN.L[0].S.men[2].posed.tilt, -90);
+  assert.equal(game.sceneManager.entries[0].stage.people[2].posed.tilt, -90);
   showOne(game, figures, peer(2));
   showOne(game, figures, peer(2, { health: 0, dead: 60 }));
   assert.deepEqual(falls, [2]);
@@ -106,10 +106,10 @@ test('Cars_PointOnBody_BelongsToDriver', () => {
 });
 
 test('Figures_PlayerTeleportsBeforeTheyAreBuilt_AppearInNewPlace', () => {
-  const game = createGame({ SCN: { L: [] } });
+  const game = createGame({ sceneManager: { entries: [] } });
   const figures = createFigures(game);
   figures.show([peer(2)]);
-  Object.assign(game.pl, { x: 4000 });
+  Object.assign(game.player, { x: 4000 });
   showOne(game, figures, peer(2, { x: 4005 }));
   assert.equal(figures.targets().length, 1);
 });

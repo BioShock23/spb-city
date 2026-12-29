@@ -33,24 +33,24 @@ export const turnEngine = (train, { accel, back }) => {
 };
 
 const chooseGear = (train, car, { accel, back }, wheelRpm, events) => {
-  if (train.shift > 0 || !(abs(car.v) > 1 || accel > 0 || back > 0)) return;
-  const gear = GEARS.get(car.ge);
-  const [above, below] = [car.ge < 0 ? 1 : car.ge + 1, car.ge === 1 ? -1 : car.ge - 1];
+  if (train.shift > 0 || !(abs(car.speed) > 1 || accel > 0 || back > 0)) return;
+  const gear = GEARS.get(car.gear);
+  const [above, below] = [car.gear < 0 ? 1 : car.gear + 1, car.gear === 1 ? -1 : car.gear - 1];
   const [upper, lower] = [GEARS.get(above), GEARS.get(below)];
-  const leaveReverse = gear.ratio < 0 && (!train.reversing || (accel > 0 && car.v > gear.ratio * 10));
-  const goUp = upper && (wheelRpm >= gear.high || leaveReverse) && back <= 0 && !(car.v < 0 && accel === 0);
-  const goReverse = gear.ratio > 0 && lower?.ratio < 0 && (train.reversing || (back > 0 && car.v < gear.ratio * 10));
-  const goDown = lower && (wheelRpm <= gear.low || goReverse) && !(accel > 0 && lower.ratio <= 0) && (lower.ratio > 0 || car.v < 1);
+  const leaveReverse = gear.ratio < 0 && (!train.reversing || (accel > 0 && car.speed > gear.ratio * 10));
+  const goUp = upper && (wheelRpm >= gear.high || leaveReverse) && back <= 0 && !(car.speed < 0 && accel === 0);
+  const goReverse = gear.ratio > 0 && lower?.ratio < 0 && (train.reversing || (back > 0 && car.speed < gear.ratio * 10));
+  const goDown = lower && (wheelRpm <= gear.low || goReverse) && !(accel > 0 && lower.ratio <= 0) && (lower.ratio > 0 || car.speed < 1);
   if (!goUp && !goDown) return;
   const next = goUp ? above : below;
-  if (next > 0 && car.ge > 0) events.push({ kind: goUp ? 'up' : 'down', from: car.ge, to: next, rpm: car.rpm, throttle: car.thr });
-  car.ge = next;
+  if (next > 0 && car.gear > 0) events.push({ kind: goUp ? 'up' : 'down', from: car.gear, to: next, rpm: car.rpm, throttle: car.throttle });
+  car.gear = next;
   train.shift = SHIFT_STEPS;
 };
 
 export const turnGearbox = (train, car, controls, axleRpm, events) => {
   train.shift = max(0, train.shift - 1);
-  const { ratio } = GEARS.get(car.ge);
+  const { ratio } = GEARS.get(car.gear);
   const output = train.shift === 0 ? { rpm: train.engineRpm / ratio, torque: abs(ratio) * train.torque * TORQUE_PER_WHEEL } : { rpm: 0, torque: 0 };
   chooseGear(train, car, controls, train.feedback / abs(ratio), events);
   train.feedback = axleRpm * ratio;

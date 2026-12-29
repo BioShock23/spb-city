@@ -53,7 +53,7 @@ const GPU_PHASES_DESKTOP = [
 ];
 
 /** однократный замер времени проходов кадра и отправка отчёта */
-export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, desk: isDesktop, lv: getLevel }) {
+export function createGpuProfiler({ renderer, send, parts: getSceneParts, desk: isDesktop, getLevel }) {
   const gl = renderer.getContext();
   const samples = {};
   const cpuSamples = {};
@@ -117,7 +117,7 @@ export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, des
     );
   };
   const profiler = {
-    k: '',
+    activePhase: '',
     only: '',
     step(isActive, startValue, width, height, samples = 4) {
       if (isReported) {
@@ -128,7 +128,7 @@ export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, des
         if (phaseIndex >= 0 && !isCollecting) {
           releaseIsolation();
           isReported = true;
-          profiler.k = '';
+          profiler.activePhase = '';
         }
         readySince = 0;
         return;
@@ -146,7 +146,7 @@ export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, des
         phaseIndex = 0;
         firstValue = startValue;
         framesLeft = phases[0][1];
-        profiler.k = '-';
+        profiler.activePhase = '-';
         setCounting(true);
       }
       if (isCollecting) {
@@ -165,17 +165,17 @@ export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, des
       }
       if (framesLeft-- <= 0) {
         if (++phaseIndex >= phases.length) {
-          profiler.k = '';
+          profiler.activePhase = '';
           releaseIsolation();
           isCollecting = 1;
           return;
         }
         framesLeft = phases[phaseIndex][1] - 1;
-        profiler.k = phases[phaseIndex][0];
+        profiler.activePhase = phases[phaseIndex][0];
         if (phaseIndex == 1) {
           setCounting(false);
         }
-        if (profiler.k == 'z') {
+        if (profiler.activePhase == 'z') {
           isolationTarget = new WebGLRenderTarget(width, height, {
             samples,
           });
@@ -186,7 +186,7 @@ export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, des
       }
     },
     a(phase) {
-      if (!(profiler.k != phase || activeQuery)) {
+      if (!(profiler.activePhase != phase || activeQuery)) {
         if (timerExtension) {
           activeQuery = gl.createQuery();
           gl.beginQuery(timerExtension.TIME_ELAPSED_EXT, activeQuery);
@@ -196,7 +196,7 @@ export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, des
       }
     },
     z(phase) {
-      if (!(profiler.k != phase || !activeQuery)) {
+      if (!(profiler.activePhase != phase || !activeQuery)) {
         if (timerExtension) {
           gl.endQuery(timerExtension.TIME_ELAPSED_EXT);
           pendingQueries.push([phase, activeQuery]);
@@ -208,11 +208,11 @@ export function createGpuProfiler({ R: renderer, send, parts: getSceneParts, des
         activeQuery = null;
       }
     },
-    iso(drawScene) {
+    isolate(drawScene) {
       if (!isolationTarget) {
         return;
       }
-      const phase = profiler.k;
+      const phase = profiler.activePhase;
       profiler.a(phase);
       renderer.setRenderTarget(isolationTarget);
       renderer.clear();

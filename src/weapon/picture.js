@@ -19,10 +19,10 @@ const createMeshes = (renderer, models) => {
 /** Рисует один кадр оружия снизу вверх: следы пуль, дым, оружие, рука, метка прицела, падающие магазины, вспышка. */
 export const createPicture = (game, renderer, models) => {
   const meshes = createMeshes(renderer, models);
-  const project = (point) => toClip(game.cam, point);
+  const project = (point) => toClip(game.camera, point);
 
   const drawSmoke = ({ puffs, wisps }, light, aspect) => {
-    const view = { toClip: project, zoom: game.cam.projectionMatrix.elements[5], aspect };
+    const view = { toClip: project, zoom: game.camera.projectionMatrix.elements[5], aspect };
     const color = smokeColor(light);
     renderer.drawSmoke(puffQuads(puffs, view, color), true);
     renderer.drawSmoke(wispQuads(wisps, view, color), false);
@@ -51,7 +51,7 @@ export const createPicture = (game, renderer, models) => {
     const weapon = WEAPONS[state.name];
     const lens = lensFor({ width: innerWidth, height: innerHeight });
     const aspect = innerWidth / innerHeight;
-    const scene = { lens, light: lightFor(game.cam, game.G.uSun.value, game.cur), flash: stance.flash * 3 };
+    const scene = { lens, light: lightFor(game.camera, game.sharedUniforms.uSun.value, game.getConditions), flash: stance.flash * 3 };
     const drawParts = (name, placed) => renderer.drawParts(meshes(name), { ...placed, ...scene });
 
     renderer.clear();

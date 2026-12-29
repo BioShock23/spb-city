@@ -77,7 +77,7 @@ const defineOverrides = new Map();
 
 /** материал из пары шейдеров с общими униформами */
 export const createMaterial = (vertex, fragment, uniforms = {}, options = {}) => {
-  const { def: requestedDefines = '', noShadow, ro: renderOrder, refl: inReflection, ...materialOptions } = options;
+  const { defines: requestedDefines = '', noShadow, renderOrder, refl: inReflection, ...materialOptions } = options;
   const defines = defineOverrides.get(shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + requestedDefines) || requestedDefines;
   const sources = composeShaderText(vertex, fragment, defines);
   const material = new RawShaderMaterial({
@@ -93,10 +93,10 @@ export const createMaterial = (vertex, fragment, uniforms = {}, options = {}) =>
     ...materialOptions,
   });
   if (inlineGrade) {
-    inlineGrade.reg(material, material.uniforms);
+    inlineGrade.registerMaterial(material, material.uniforms);
   }
   material.ok_ = material.userData.ok = requestShader(vertex, fragment, defines);
-  material.userData.q = shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + requestedDefines;
+  material.userData.shaderKey = shaderIdOf(vertex) + '|' + shaderIdOf(fragment) + '|' + requestedDefines;
   material.s1 = useSimpleShadows() ? ((shadowMapsState.hasSimpleShadowMaterials = 1), [vertex, fragment, defines]) : null;
   return material;
 };
@@ -112,11 +112,11 @@ export const swapShaderDefines = (vertex, fragment, fromDefines, toDefines, hint
       fragment,
       {},
       {
-        def: toDefines,
+        defines: toDefines,
       },
     );
     for (const material of sharedMaterials.values()) {
-      if (material.userData.q === materialKey) {
+      if (material.userData.shaderKey === materialKey) {
         material.vertexShader = preparedMaterial.vertexShader;
         material.fragmentShader = preparedMaterial.fragmentShader;
         material.s1 = preparedMaterial.s1;
@@ -124,11 +124,11 @@ export const swapShaderDefines = (vertex, fragment, fromDefines, toDefines, hint
       }
     }
   };
-  ticket.h = hintPriority;
+  ticket.hintPriority = hintPriority;
   if (ticket.r) {
     applySwap();
   } else {
-    ticket.f = applySwap;
+    ticket.onReady = applySwap;
   }
 };
 
@@ -205,7 +205,7 @@ export const acquireMaterial = (vertex, fragment, uniforms, options) => {
     '|' +
     shaderIdOf(fragment) +
     '|' +
-    options.def +
+    options.defines +
     '|' +
     (options.transparent ? 1 : 0) +
     (options.depthWrite === false ? 1 : 0) +
@@ -219,16 +219,16 @@ export const acquireMaterial = (vertex, fragment, uniforms, options) => {
   let material = sharedMaterials.get(key);
   if (!material) {
     sharedMaterials.set(key, (material = createMaterial(vertex, fragment, ownUniforms, options)));
-    material.userData.k = key;
-    material.userData.n = 0;
+    material.userData.cacheKey = key;
+    material.userData.referenceCount = 0;
   }
-  material.userData.n++;
+  material.userData.referenceCount++;
   return material;
 };
 
 export const releaseMaterial = (material) => {
-  if (material && --material.userData.n < 1) {
-    sharedMaterials.delete(material.userData.k);
+  if (material && --material.userData.referenceCount < 1) {
+    sharedMaterials.delete(material.userData.cacheKey);
     material.dispose();
   }
 };
@@ -259,8 +259,8 @@ export function startMaterials() {
     sharedUniforms.uMt.value = placeholder;
   }
   materialBaker = createMaterialBaker(gl, {
-    np: gpuFences,
-    few: () => isMobile && !qualityLevel,
+    gpuFences,
+    isReducedSet: () => isMobile && !qualityLevel,
     done: (bakedTexture) => {
       const textureArray = new DataArrayTexture(null, 1, 1, 17);
       renderer.properties.get(textureArray).__webglTexture = bakedTexture;
@@ -323,11 +323,11 @@ export const isCarShaderReady = () =>
   ));
 
 export const activeMaterialOf = (drawState) => {
-  if (!drawState.wk || !isWeakAndLow()) {
-    return drawState.m;
+  if (!drawState.weakMaterial || !isWeakAndLow()) {
+    return drawState.mainMaterial;
   }
-  if (!drawState.wk.isMaterial) {
-    drawState.wk = drawState.wk();
+  if (!drawState.weakMaterial.isMaterial) {
+    drawState.weakMaterial = drawState.weakMaterial();
   }
-  return drawState.wk;
+  return drawState.weakMaterial;
 };

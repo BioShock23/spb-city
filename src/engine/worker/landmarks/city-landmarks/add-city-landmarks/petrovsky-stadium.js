@@ -4,8 +4,8 @@ export function addPetrovskyStadium(mesh) {
   addFootballPitch(mesh, { x: -1647.7, y: 1435.8, turn: 54.4, pitchLength: 110, pitchWidth: 72 });
   const stadiumConcrete = [186, 182, 174];
   const ovalStyle = {
-    n: 72,
-    sz: 0.64,
+    segments: 72,
+    scaleZ: 0.64,
     hard: 1,
   };
   const standSteps = [];
@@ -77,9 +77,9 @@ export function addPetrovskyStadium(mesh) {
       15,
       [58, 66, 74],
       {
-        n: 2,
-        sz: 0.64,
-        a0: angle + 0.02,
+        segments: 2,
+        scaleZ: 0.64,
+        startAngle: angle + 0.02,
         arc: 0.115,
       },
     );
@@ -154,7 +154,7 @@ export function addPetrovskyStadium(mesh) {
     const angle = (i / 40) * Math.PI * 2;
     const spot = mesh.w(Math.cos(angle) * 111, Math.sin(angle) * 71);
     if (previous) {
-      mesh.sol.push([previous[0], -previous[1], spot[0], -spot[1]]);
+      mesh.solids.push([previous[0], -previous[1], spot[0], -spot[1]]);
     }
     previous = spot;
   }

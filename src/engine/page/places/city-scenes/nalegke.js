@@ -30,12 +30,12 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const nalegkeScene = {
   id: 'nalegke',
-  t: 'Налегке на дачу',
+  title: 'Налегке на дачу',
   words: ['финляндский вокзал', 'дача', 'бабушка', 'тележка', 'рассада', 'электричка', 'выборгская сторона'],
   x: 2202,
   y: 1793,
   yaw: 194,
-  cam: [0.3, 9, 0.3, -1, 8],
+  cameraView: [0.3, 9, 0.3, -1, 8],
   clear: 8,
   near: 40,
   size: 30,
@@ -208,8 +208,8 @@ export const nalegkeScene = {
       0.56,
       'НАЛЕГКЕ',
       {
-        bg: '#fff6df',
-        fg: '#c8281e',
+        background: '#fff6df',
+        textColor: '#c8281e',
         edge: '#c8281e',
       },
     );
@@ -224,7 +224,7 @@ export const nalegkeScene = {
       hat: 'cap',
       hatc: '#f4f4f2',
       solid: false,
-      h: 1.74,
+      height: 1.74,
     });
     const newspaper = addSceneProp(scene, (painter) => {
       for (const side of [-1, 1]) {
@@ -241,13 +241,13 @@ export const nalegkeScene = {
       {
         x: 0,
         z: 0,
-        s: 0.95,
+        scale: 0.95,
         a: 20,
       },
       '#3a3a3e',
     );
     const lampshade = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -263,7 +263,7 @@ export const nalegkeScene = {
       );
     });
     const samovar = addSceneProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         -0.25,
         0,
@@ -284,8 +284,8 @@ export const nalegkeScene = {
       x: -3,
       z: 0.3,
       a: -90,
-      f: 1,
-      h: 1.52,
+      isFemale: 1,
+      height: 1.52,
       top: '#7a5aa8',
       coat: 1,
       skirt: 2,
@@ -299,9 +299,9 @@ export const nalegkeScene = {
       x: -4,
       z: 1,
       a: 90,
-      gR: 1,
-      gL: 1,
-      h: 1.92,
+      rightHandPose: 1,
+      leftHandPose: 1,
+      height: 1.92,
       top: '#17181c',
       sleeve: 0,
       pants: '#2f5a8a',
@@ -341,14 +341,14 @@ export const nalegkeScene = {
           x: cartX + tremble,
           y: isRolling ? 0.012 * Math.sin(storyTime * 17) : 0,
           z: 0,
-          rz: sway * 0.25,
+          roll: sway * 0.25,
         });
         for (const [wheelOffset, wheel] of wheels) {
           wheel.set({
             x: cartX + wheelOffset,
             y: 0.28,
             z: 0,
-            rz: wheelAngle,
+            roll: wheelAngle,
           });
         }
         const sofaY = 1.98;
@@ -356,7 +356,7 @@ export const nalegkeScene = {
           x: cartX + tremble,
           y: sofaY,
           z: 0,
-          rz: sway,
+          roll: sway,
         };
         sofaBone.set(sofaPlacement);
         const tilt = sway * DEGREE;
@@ -372,8 +372,8 @@ export const nalegkeScene = {
           ...namedPoses.sit,
           dy: -0.38,
           roll: -sway * 0.6,
-          iR: newspaperGrip,
-          iL: handPoses.L(newspaperGrip),
+          rightGrip: newspaperGrip,
+          leftGrip: handPoses.toLeftHand(newspaperGrip),
           head: [isRolling || tremble ? 6 : isGrandpaLooking ? -6 : 14, departTime ? 0 : 8 * Math.sin(storyTime * 0.6), 0],
         });
         holdBetweenHands(grandpa, newspaper, sway * 0.6);
@@ -393,14 +393,14 @@ export const nalegkeScene = {
           x: point[0],
           y: point[1] - 0.05,
           z: -0.28,
-          rz: sway * 2,
+          roll: sway * 2,
         });
         point = pointOnSofa(0.95, 0.86);
         samovar.set({
           x: point[0] - 0,
           y: point[1],
           z: -0.3,
-          rz: sway * 1.6,
+          roll: sway * 1.6,
         });
         const grannyX = isRolling
           ? cartX - 2.5
@@ -417,11 +417,11 @@ export const nalegkeScene = {
             isRolling
               ? {
                   ...makeWalkPose(cartX / 1.05, 0.9, {
-                    tor: [20, 0, 0],
-                    aR: [-46, 8, 0],
-                    eR: 6,
-                    aL: [20, 10, 0],
-                    eL: 50,
+                    torso: [20, 0, 0],
+                    rightArm: [-46, 8, 0],
+                    rightElbow: 6,
+                    leftArm: [20, 10, 0],
+                    leftElbow: 50,
                     head: [-6, 0, 0],
                   }),
                 }
@@ -434,7 +434,7 @@ export const nalegkeScene = {
                     }
                   : {
                       ...namedPoses.relax,
-                      aR: [-46, 8, 0],
+                      rightArm: [-46, 8, 0],
                     },
           );
         const unusedTime = storyTime - 3;
@@ -447,16 +447,16 @@ export const nalegkeScene = {
           const heave = smoothStepPose(storyTime, 6.6, 7.2);
           strongGuy.at(-1.1 - 0.25 * heave, 0.2, lerp(90, -90, 0) + 0).pose(
             blendPoses(
-              composePose('relax', rightGripAt(-0.04, 1.12, 0.42), handPoses.L(rightGripAt(-0.04, 1.12, 0.32))),
+              composePose('relax', rightGripAt(-0.04, 1.12, 0.42), handPoses.toLeftHand(rightGripAt(-0.04, 1.12, 0.32))),
               {
                 tilt: -34 + 1.4 * Math.sin(storyTime * 31),
-                iR: rightGripAt(-0.03, 1.26, 0.53),
-                iL: handPoses.L(rightGripAt(-0.03, 1.26, 0.41)),
-                tor: [8, 0, 0],
-                lL: [42 + ((storyTime * 3) % 1 > 0.5 ? 6 : 0), 6],
-                lR: [24, 6],
-                kL: 24,
-                kR: 16,
+                rightGrip: rightGripAt(-0.03, 1.26, 0.53),
+                leftGrip: handPoses.toLeftHand(rightGripAt(-0.03, 1.26, 0.41)),
+                torso: [8, 0, 0],
+                leftLeg: [42 + ((storyTime * 3) % 1 > 0.5 ? 6 : 0), 6],
+                rightLeg: [24, 6],
+                leftKnee: 24,
+                rightKnee: 16,
                 head: [-24, 0, 3 * Math.sin(storyTime * 31)],
                 free: 0,
               },
@@ -475,14 +475,14 @@ export const nalegkeScene = {
               {
                 ...namedPoses.sit,
                 dy: -0.8,
-                lL: [84, 12],
-                lR: [84, 12],
-                kL: 14,
-                kR: 14,
-                aL: [-24, 26, 0],
-                aR: [-24, 26, 0],
-                eL: 8,
-                eR: 8,
+                leftLeg: [84, 12],
+                rightLeg: [84, 12],
+                leftKnee: 14,
+                rightKnee: 14,
+                leftArm: [-24, 26, 0],
+                rightArm: [-24, 26, 0],
+                leftElbow: 8,
+                rightElbow: 8,
                 head: [-14 + 6 * Math.sin(storyTime * 5), 0, 0],
               },
               collapse,
@@ -502,16 +502,16 @@ export const nalegkeScene = {
                 {
                   ...namedPoses.sit,
                   dy: -0.8,
-                  lL: [84, 12],
-                  lR: [84, 12],
-                  kL: 14,
-                  kR: 14,
+                  leftLeg: [84, 12],
+                  rightLeg: [84, 12],
+                  leftKnee: 14,
+                  rightKnee: 14,
                 },
                 storyTime < 19.5
                   ? makeWalkPose(storyTime * 1.45, 0.95)
                   : {
                       ...headClutchPose,
-                      tor: [0, 0, 0],
+                      torso: [0, 0, 0],
                     },
                 riseFromSit,
               ),
@@ -522,7 +522,7 @@ export const nalegkeScene = {
               makeWalkPose(storyTime * 1.35, 0.9, {
                 ...namedPoses.relax,
                 head: [24, 0, 0],
-                tor: [14, 0, 0],
+                torso: [14, 0, 0],
               }),
             );
           }
@@ -546,7 +546,7 @@ export const nalegkeScene = {
                   x: headPos.x + Math.cos(angle) * (0.15 + progress * 0.5),
                   y: headPos.y + 0.1 + progress * 0.5 - progress * progress * 0.9,
                   z: headPos.z + Math.sin(angle) * (0.15 + progress * 0.4),
-                  s: 1 - progress * 0.6,
+                  scale: 1 - progress * 0.6,
                 }
               : HIDDEN_PLACE,
           );

@@ -19,22 +19,22 @@ export function createSearchBox() {
       closeSearch();
 
       searchInput.value = '';
-      if (option.f) {
-        option.f();
+      if (option.run) {
+        option.run();
         return;
       }
-      if (option.m) {
+      if (option.station) {
         enterCity();
-        return rideToStation(option.m);
+        return rideToStation(option.station);
       }
-      if (option.p) {
+      if (option.viewpoint) {
         cancelJump();
         placementState.playerMode = 'walk';
-        placePlayer(option.p[1], option.p[2], option.p[3]);
+        placePlayer(option.viewpoint[1], option.viewpoint[2], option.viewpoint[3]);
       } else {
         goToBuilding(option.b);
       }
-      showToast(option.t);
+      showToast(option.title);
       enterCity();
     }
   };
@@ -46,7 +46,7 @@ export function createSearchBox() {
     }
     searchResults.forEach((option, unusedIndex) => {
       const resultButton = document.createElement('button');
-      resultButton.textContent = option.t;
+      resultButton.textContent = option.title;
       resultButton.onmousedown = (pressEvent) => {
         pressEvent.preventDefault();
         openResult(option);

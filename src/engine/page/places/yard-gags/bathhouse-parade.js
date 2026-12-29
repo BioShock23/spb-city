@@ -19,7 +19,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 /** сценка «Парад в баню»: горячую воду отключили, двор марширует */
 export const bathhouseParadeGag = {
   id: 'banya',
-  t: 'Парад в баню',
+  title: 'Парад в баню',
   words: 'горячая вода отключили тазы баня веник парад лето',
   x: 5540,
   y: 10539,
@@ -28,7 +28,7 @@ export const bathhouseParadeGag = {
   near: 50,
   r: 32,
   size: 34,
-  cam: [0, 9.2, 0, 0, 3],
+  cameraView: [0, 9.2, 0, 0, 3],
   note: 'Каждое лето горячую воду отключают, и двор вспоминает, что он коллектив',
   build(stage) {
     const batherLooks = [
@@ -43,7 +43,7 @@ export const bathhouseParadeGag = {
     ];
     const steamedSkin = '#e2a48c';
     const paradeLeader = stage.man({
-      gR: 1,
+      rightHandPose: 1,
       top: '#f0eee6',
       pants: '#2b4a7a',
       shoes: '#d8a23a',
@@ -53,22 +53,22 @@ export const bathhouseParadeGag = {
       beard: 1,
       hair: '#e6e4de',
       skin: steamedSkin,
-      h: 1.8,
+      height: 1.8,
       solid: false,
     });
     const marchers = batherLooks.map(([topColor, beltColor, isFemale, fat], i) =>
       stage.man({
         lite: 1,
-        gR: 1,
+        rightHandPose: 1,
         top: topColor,
         coat: isFemale ? 2 : 1,
         belt: beltColor,
         pants: steamedSkin,
         shoes: i % 2 ? '#2f8fc4' : '#f2be2c',
         skin: steamedSkin,
-        f: isFemale,
+        isFemale,
         fat,
-        h: (isFemale ? 1.64 : 1.78) - (i == 5 ? 0.35 : 0),
+        height: (isFemale ? 1.64 : 1.78) - (i == 5 ? 0.35 : 0),
         hair: ['#3a2a1e', '#c4562a', '#23262e', '#d9b45a', '#b9b6b0', '#7a4a22', '#3a2a1e', '#e6e4de'][i],
         solid: false,
       }),
@@ -76,7 +76,7 @@ export const bathhouseParadeGag = {
     const basinColors = ['#e8e6e0', '#4a90c0', '#c9d2d4', '#e0508a', '#f2be2c', '#6fb04a', '#d8452f', '#4a90c0'];
     const basins = basinColors.map((color) =>
       createPropBone(stage, (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.1,
           0,
@@ -97,7 +97,7 @@ export const bathhouseParadeGag = {
     const bathBrooms = batherLooks.map((look, i) =>
       createPropBone(stage, (painter) => {
         if (i % 3 == 2) {
-          painter.cyl(
+          painter.cylinder(
             0,
             -0.05,
             0,
@@ -110,7 +110,7 @@ export const bathhouseParadeGag = {
           );
           addSphereShape(painter, 0, 0.42, 0, 0.1, linearColor('#f2be2c'), 8, 1.4);
         } else {
-          painter.cyl(
+          painter.cylinder(
             0,
             -0.12,
             0,
@@ -121,7 +121,7 @@ export const bathhouseParadeGag = {
             woodBrown,
             5,
           );
-          painter.cyl(
+          painter.cylinder(
             0,
             0.1,
             0,
@@ -159,7 +159,7 @@ export const bathhouseParadeGag = {
           bone,
         },
         (painter) => {
-          painter.cyl(
+          painter.cylinder(
             0,
             -1,
             0,
@@ -173,7 +173,7 @@ export const bathhouseParadeGag = {
           painter.box(0, 1.25, 0, 2.5, 0.74, 0.02, linearColor(side ? '#e8f4f6' : '#2a7f9a'));
         },
       );
-      const bannerTexture = stage.tex(500, 148, (ctx, canvasWidth, canvasHeight) => {
+      const bannerTexture = stage.paintTexture(500, 148, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = side ? '#e8f4f6' : '#2a7f9a';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = side ? '#20427a' : '#fff';
@@ -209,7 +209,7 @@ export const bathhouseParadeGag = {
       },
     );
     const catBasin = createPropBone(stage, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -244,20 +244,20 @@ export const bathhouseParadeGag = {
       const rightLift = Math.max(0, -swing);
       return {
         ...relaxPose,
-        lL: [lerp(26 * swing, 66 * leftLift - 16 * rightLift, vigor), 2],
-        lR: [lerp(-26 * swing, 66 * rightLift - 16 * leftLift, vigor), 2],
-        kL: lerp(12, 3, vigor),
-        kR: lerp(12, 3, vigor),
-        tor: [-3 * vigor, 0, 0],
+        leftLeg: [lerp(26 * swing, 66 * leftLift - 16 * rightLift, vigor), 2],
+        rightLeg: [lerp(-26 * swing, 66 * rightLift - 16 * leftLift, vigor), 2],
+        leftKnee: lerp(12, 3, vigor),
+        rightKnee: lerp(12, 3, vigor),
+        torso: [-3 * vigor, 0, 0],
         head: [-6 * vigor, 0, 0],
         ...extraPose,
       };
     };
     const basinGrip = mirrorGrip({
-      g: [-0.25, 1.1, 0.44],
-      f: [0.25, 0.05, 1],
-      n: [0, 1, 0],
-      e: [-0.8, -1, -0.3],
+      handPoint: [-0.25, 1.1, 0.44],
+      fingerDirection: [0.25, 0.05, 1],
+      palmNormal: [0, 1, 0],
+      elbowDirection: [-0.8, -1, -0.3],
     });
     const makePoleGrip = (handY) => handPoses.grip(0, [-0.3, handY, 0.3], [0, 1, 0], [1, 0, 0.1]);
     const broomShoulderGrip = handPoses.grip(0, [-0.31, 1.26, 0.22], [-0.05, 0.9, -0.3], [1, 0, 0.15]);
@@ -294,12 +294,12 @@ export const bathhouseParadeGag = {
         const leaderPose = isSinging
           ? {
               ...relaxPose,
-              iL: mirrorGrip(handPoses.HIP),
-              iR: makePoleGrip(1.42 + 0.06 * Math.sin(legClock * 13)),
+              leftGrip: mirrorGrip(handPoses.handOnHip),
+              rightGrip: makePoleGrip(1.42 + 0.06 * Math.sin(legClock * 13)),
             }
           : makeMarchPose(stepPhase, isReturning ? 0.2 : 1, {
-              iR: makePoleGrip(1.2),
-              aL: [isReturning ? 20 : 30 * Math.sin(stepPhase * 2 * Math.PI), 6, 0],
+              rightGrip: makePoleGrip(1.2),
+              leftArm: [isReturning ? 20 : 30 * Math.sin(stepPhase * 2 * Math.PI), 6, 0],
             });
         paradeLeader.pose(leaderPose);
         const rightHand = paradeLeader.hand('R');
@@ -327,8 +327,8 @@ export const bathhouseParadeGag = {
               isSinging
                 ? {
                     ...relaxPose,
-                    iL: basinGrip,
-                    iR: handPoses.grip(
+                    leftGrip: basinGrip,
+                    rightGrip: handPoses.grip(
                       0,
                       [-0.15, 1.36 + 0.15 * beat, 0.38],
                       [0.75, -0.1 + 0.6 * beat, 0.5],
@@ -336,22 +336,22 @@ export const bathhouseParadeGag = {
                       [-1, -0.3, -0.2],
                     ),
                     head: [8 * beat, 0, 0],
-                    kL: 12 * beat,
-                    kR: 12 * beat,
+                    leftKnee: 12 * beat,
+                    rightKnee: 12 * beat,
                   }
                 : makeMarchPose(stepPhase, isReturning ? 0.15 : 1, {
-                    iL: basinGrip,
-                    iR: isReturning
+                    leftGrip: basinGrip,
+                    rightGrip: isReturning
                       ? handPoses.grip(0, [-0.27, 0.86, 0.06 + 0.12 * Math.sin(stepPhase * 6.28)], [0, -0.45, 0.9], [1, 0, 0])
                       : {
                           ...broomShoulderGrip,
-                          g: [-0.31, 1.26 + 0.04 * Math.sin(stepPhase * 6.28), 0.22],
+                          handPoint: [-0.31, 1.26 + 0.04 * Math.sin(stepPhase * 6.28), 0.22],
                         },
                   }),
             );
           const leftHand = marcher.hand('L');
           const rightHand = marcher.hand('R');
-          placeBone(basins[i], leftHand.x, leftHand.y + 0.125 * marcher.h, leftHand.z, marcher.a, 0);
+          placeBone(basins[i], leftHand.x, leftHand.y + 0.125 * marcher.heightScale, leftHand.z, marcher.a, 0);
           attachToHand(bathBrooms[i], marcher, 0, isReturning ? 120 : isSinging ? 105 : 90);
           const head = marcher.head();
           if (isReturning) {

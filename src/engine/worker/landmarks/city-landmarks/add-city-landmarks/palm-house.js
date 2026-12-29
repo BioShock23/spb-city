@@ -18,7 +18,7 @@ export function addPalmHouse(mesh) {
       2,
       pedestalGranite,
       {
-        n: sides,
+        segments: sides,
       },
     )
     .lathe(
@@ -32,8 +32,8 @@ export function addPalmHouse(mesh) {
       18,
       glassTeal,
       {
-        n: sides,
-        al: 240,
+        segments: sides,
+        alpha: 240,
       },
     )
     .lathe(
@@ -47,8 +47,8 @@ export function addPalmHouse(mesh) {
       18,
       glassTeal,
       {
-        n: sides,
-        al: 240,
+        segments: sides,
+        alpha: 240,
       },
     )
     .lathe(
@@ -62,8 +62,8 @@ export function addPalmHouse(mesh) {
       18,
       glassTeal,
       {
-        n: sides,
-        al: 240,
+        segments: sides,
+        alpha: 240,
       },
     )
     .lathe(
@@ -77,8 +77,8 @@ export function addPalmHouse(mesh) {
       18,
       glassTeal,
       {
-        n: sides,
-        al: 240,
+        segments: sides,
+        alpha: 240,
       },
     )
     .lathe(
@@ -93,7 +93,7 @@ export function addPalmHouse(mesh) {
       17,
       frameWhite,
       {
-        n: sides,
+        segments: sides,
       },
     )
     .lathe(
@@ -107,7 +107,7 @@ export function addPalmHouse(mesh) {
       17,
       frameWhite,
       {
-        n: sides,
+        segments: sides,
       },
     );
   for (let i = 0; i < sides * 4; i++) {

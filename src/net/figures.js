@@ -10,21 +10,21 @@ import { createTroupe } from './troupe.js';
 const SLOTS = 16;
 const RUNNING = 3.5;
 const DEGREES = 180 / Math.PI;
-const CARRY = { aR: [38, -22, 0], eR: 62, aL: [48, -34, 0], eL: 58 };
+const CARRY = { rightArm: [38, -22, 0], rightElbow: 62, leftArm: [48, -34, 0], leftElbow: 58 };
 const CARRIED = { turn: -50, lift: 25 };
 const LOOKS = [
-  { h: 1.8, top: '#c8452f', pants: '#23262d', hair: '#3a2a1e' },
-  { h: 1.7, f: 1, top: '#2f7d6b', pants: '#1d2433', hair: '#7a5530' },
-  { h: 1.84, top: '#e0b43c', pants: '#39414f', hair: '#1c1a19' },
-  { h: 1.74, top: '#3f5fb0', pants: '#5a4a3a', hair: '#6a4a2a', skin: '#e0b592' },
-  { h: 1.68, f: 1, top: '#8b4a9c', pants: '#22252b', hair: '#c79a5b' },
-  { h: 1.78, top: '#e8e4da', pants: '#2f4a63', hair: '#4a3626' },
-  { h: 1.86, top: '#26292f', pants: '#6b6f78', hair: '#a8703c' },
-  { h: 1.72, f: 1, top: '#d97a3a', pants: '#2b2f3a', hair: '#2a1d16' },
+  { height: 1.8, top: '#c8452f', pants: '#23262d', hair: '#3a2a1e' },
+  { height: 1.7, isFemale: 1, top: '#2f7d6b', pants: '#1d2433', hair: '#7a5530' },
+  { height: 1.84, top: '#e0b43c', pants: '#39414f', hair: '#1c1a19' },
+  { height: 1.74, top: '#3f5fb0', pants: '#5a4a3a', hair: '#6a4a2a', skin: '#e0b592' },
+  { height: 1.68, isFemale: 1, top: '#8b4a9c', pants: '#22252b', hair: '#c79a5b' },
+  { height: 1.78, top: '#e8e4da', pants: '#2f4a63', hair: '#4a3626' },
+  { height: 1.86, top: '#26292f', pants: '#6b6f78', hair: '#a8703c' },
+  { height: 1.72, isFemale: 1, top: '#d97a3a', pants: '#2b2f3a', hair: '#2a1d16' },
 ];
 
 /** Сидит в подвеске параплана: ноги вперёд, руки наверху держат клеванты. */
-const GLIDE = { free: true, dy: 0.02, tilt: -14, tor: [10, 0, 0], lL: [82, 6], lR: [76, 6], kL: 52, kR: 44, aL: [152, 14, 0], aR: [152, 14, 0], eL: 46, eR: 46 };
+const GLIDE = { free: true, dy: 0.02, tilt: -14, torso: [10, 0, 0], leftLeg: [82, 6], rightLeg: [76, 6], leftKnee: 52, rightKnee: 44, leftArm: [152, 14, 0], rightArm: [152, 14, 0], leftElbow: 46, rightElbow: 46 };
 
 const isGliding = ({ mode, dead }) => mode === 'glide' && !dead;
 const isArmed = ({ weapon, dead, mode }) => !dead && mode !== 'glide' && weapon !== 'empty';
@@ -53,14 +53,14 @@ export const createFigures = (game, { onFall, slots = SLOTS } = {}) => {
   };
 
   const troupe = createTroupe(game, {
-    place: { id: 'players', t: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 300, untouchable: true, build },
+    place: { id: 'players', title: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 300, untouchable: true, build },
     slots,
     poseOf,
     dress(slot, peer) {
       if (!peer || !isArmed(peer)) return guns[slot]('empty');
       const { x, y, z } = troupe.man(slot).hand('R');
       const [turn, lift] = isRunning(peer) ? [CARRIED.turn, CARRIED.lift] : [0, peer.pitch * DEGREES + peer.kick * 9];
-      return guns[slot](peer.weapon, { x, y, z, a: peer.yaw * DEGREES + turn, rx: -lift });
+      return guns[slot](peer.weapon, { x, y, z, a: peer.yaw * DEGREES + turn, pitch: -lift });
     },
     onFall,
   });

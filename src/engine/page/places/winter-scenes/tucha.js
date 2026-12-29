@@ -6,7 +6,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const tuchaScene = {
   id: 'tucha',
-  t: 'Дворник против снегопада',
+  title: 'Дворник против снегопада',
   words: ['дворник', 'снегопад', 'туча', 'лопата', 'снег'],
   win: 1,
   x: 1541,
@@ -69,7 +69,7 @@ export const tuchaScene = {
       flakes.push(addWinterProp(scene, (painter) => addBulb(painter, 0, 0, 0, 0.075, snow, 4)));
     }
     const janitor = scene.man({
-      h: 2.05,
+      height: 2.05,
       top: '#e8641c',
       vest: '#d9e021',
       stripe: '#f4f4f2',
@@ -79,11 +79,11 @@ export const tuchaScene = {
       beard: 1,
       glove: '#17181b',
       solid: false,
-      gR: 1,
-      gL: 1,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const shovel = addWinterProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -97,7 +97,7 @@ export const tuchaScene = {
       painter.box(0, -0.42, 0.03, 0.85, 0.5, 0.05, linearColor('#2f6fd0'));
     });
     const snowHeap = addWinterProp(scene, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -131,7 +131,7 @@ export const tuchaScene = {
           x: cloudX,
           y: cloudY,
           z: stripZ,
-          s: 1.15 + 0.25 * rampUpDown(cycle, 9.3, 9.9, 10, 10.3),
+          scale: 1.15 + 0.25 * rampUpDown(cycle, 9.3, 9.9, 10, 10.3),
         });
         snowStrips.forEach((strip, i) => {
           const passedDistance = janitorX - stripSegmentX(i);
@@ -143,7 +143,7 @@ export const tuchaScene = {
                   x: stripSegmentX(i),
                   y: 0,
                   z: stripZ,
-                  s: [1, snowHeight, 1],
+                  scale: [1, snowHeight, 1],
                 },
           );
         });
@@ -166,27 +166,27 @@ export const tuchaScene = {
                   0.8,
                   poseWithHands(
                     {
-                      tor: [26, 0, 0],
+                      torso: [26, 0, 0],
                       head: [-14, 0, 0],
                     },
-                    pushShovel.R(1.1),
-                    pushShovel.L(0.75),
+                    pushShovel.gripRight(1.1),
+                    pushShovel.gripLeft(0.75),
                   ),
                 )
               : isBuried && cycle < 13.2
                 ? namedPoses.relax
                 : blendPoses(
-                    poseWithHands('relax', null, restShovel.L(0.86)),
+                    poseWithHands('relax', null, restShovel.gripLeft(0.86)),
                     poseWithHands(
                       {
                         ...namedPoses.relax,
-                        aR: [150 + 14 * Math.sin(cycle * 14), 16, 0],
-                        eR: 46,
+                        rightArm: [150 + 14 * Math.sin(cycle * 14), 16, 0],
+                        rightElbow: 46,
                         head: [-30, 0, 0],
-                        tor: [-8, 0, 0],
+                        torso: [-8, 0, 0],
                       },
                       null,
-                      restShovel.L(0.86),
+                      restShovel.gripLeft(0.86),
                     ),
                     fistShake,
                   ),
@@ -196,7 +196,7 @@ export const tuchaScene = {
             x: janitorX + 1.15,
             y: 0.75,
             z: stripZ + 0.3,
-            rz: -14,
+            roll: -14,
           });
         } else {
           (isShoveling ? pushShovel : restShovel).set(shovel, janitor);
@@ -207,7 +207,7 @@ export const tuchaScene = {
                 x: janitorX,
                 y: dumpProgress < 1 ? lerp(cloudY - 1.6, 0, dumpProgress * dumpProgress) : 0,
                 z: stripZ,
-                s: [1, cycle < 13.2 ? 1.12 + 0.02 * Math.sin(cycle * 9) : 1.12 * (1 - smoothStepPose(cycle, 13.2, 15.3)), 1],
+                scale: [1, cycle < 13.2 ? 1.12 + 0.02 * Math.sin(cycle * 9) : 1.12 * (1 - smoothStepPose(cycle, 13.2, 15.3)), 1],
               }
             : HIDDEN_PLACE,
         );

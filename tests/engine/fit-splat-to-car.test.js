@@ -13,33 +13,33 @@ const round = (splat) => Object.fromEntries(Object.entries(splat).map(([key, val
 
 test('FitSplatToCar_HitOnSlopedSide_LiesOnSurfaceAndTakesItsSlope', () => {
   // Arrange
-  const splat = { u: 0.5, v: -1.3, h: 0.9, nu: 0, nv: -1, nh: 0 };
+  const splat = { forwardOffset: 0.5, sideOffset: -1.3, heightOffset: 0.9, forwardNormal: 0, sideNormal: -1, upNormal: 0 };
 
   // Act
   fitSplatToCar(splat, createSide());
 
   // Assert
-  assert.deepEqual(round(splat), { u: 0.5, v: -0.8317, h: 0.9, nu: 0, nv: -1, nh: 0.1667 });
+  assert.deepEqual(round(splat), { forwardOffset: 0.5, sideOffset: -0.8317, heightOffset: 0.9, forwardNormal: 0, sideNormal: -1, upNormal: 0.1667 });
 });
 
 test('FitSplatToCar_HitBelowBody_RisesToBodyBottom', () => {
   // Arrange
-  const splat = { u: 0.5, v: -1.3, h: 0.1, nu: 0, nv: -1, nh: 0 };
+  const splat = { forwardOffset: 0.5, sideOffset: -1.3, heightOffset: 0.1, forwardNormal: 0, sideNormal: -1, upNormal: 0 };
 
   // Act
   fitSplatToCar(splat, createSide());
 
   // Assert
-  assert.equal(splat.h, 0.45);
+  assert.equal(splat.heightOffset, 0.45);
 });
 
 test('FitSplatToCar_HitPastBody_StaysWhereItWas', () => {
   // Arrange
-  const splat = { u: 3, v: -1.3, h: 0.9, nu: 0, nv: -1, nh: 0 };
+  const splat = { forwardOffset: 3, sideOffset: -1.3, heightOffset: 0.9, forwardNormal: 0, sideNormal: -1, upNormal: 0 };
 
   // Act
   fitSplatToCar(splat, createSide());
 
   // Assert
-  assert.deepEqual(splat, { u: 3, v: -1.3, h: 0.9, nu: 0, nv: -1, nh: 0 });
+  assert.deepEqual(splat, { forwardOffset: 3, sideOffset: -1.3, heightOffset: 0.9, forwardNormal: 0, sideNormal: -1, upNormal: 0 });
 });

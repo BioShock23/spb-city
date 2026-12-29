@@ -42,9 +42,9 @@ const LETTER_STROKES = {
 };
 
 export function addInscription(builder, ...args) {
-  const indices = builder.I;
+  const indices = builder.indices;
   const previousAll = indices.all;
-  if (!indices.L || indices.m) {
+  if (!indices.farIndices || indices.isMuted) {
     return addLetterStrokes(builder, ...args);
   }
   if (args[4] < 1) {

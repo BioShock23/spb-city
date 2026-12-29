@@ -8,7 +8,7 @@ const { min, max, abs } = Math;
 
 /** направление участка у его конца: в сторону конца при direction 1, начала при -1 */
 export const headingAtEnd = (edge, direction) => {
-  const pts = edge.r.p;
+  const pts = edge.r.points;
   const endIndex = direction > 0 ? edge.b : edge.a;
   const prevIndex = direction > 0 ? edge.b - 1 : edge.a + 1;
   const dx = (pts[endIndex * 2] - pts[prevIndex * 2]) * direction;
@@ -25,18 +25,18 @@ export function createRoadGraph({ traffic, nodeIndex }) {
   const arcOf = (edge, direction) =>
     (edge.arc[direction] ??= (() => {
       const road = edge.r;
-      const pts = road.p;
+      const pts = road.points;
       const fromIndex = direction > 0 ? edge.a : edge.b;
       const toIndex = direction > 0 ? edge.b : edge.a;
       return {
-        e: edge,
+        edge,
         r: road,
-        d: direction,
+        direction,
         len: edge.len,
-        n: (direction > 0 ? road.rules?.forward : road.rules?.backward) ?? lanesPerDirection(road),
+        laneCount: (direction > 0 ? road.rules?.forward : road.rules?.backward) ?? lanesPerDirection(road),
         from: nodeAt(pts[fromIndex * 2], pts[fromIndex * 2 + 1]),
         to: nodeAt(pts[toIndex * 2], pts[toIndex * 2 + 1]),
-        L: [],
+        lanes: [],
         id: traffic.nextId++,
       };
     })());
@@ -47,8 +47,8 @@ export function createRoadGraph({ traffic, nodeIndex }) {
       .filter(([edge, direction]) => roadNet.permits(edge.r, direction))
       .map(([edge, direction]) => arcOf(edge, direction)));
   const inArcs = (node) =>
-    node.ins ||
-    (node.ins = nodeStubs(node)
+    node.inArcs ||
+    (node.inArcs = nodeStubs(node)
       .filter(([edge, direction]) => roadNet.permits(edge.r, -direction))
       .map(([edge, direction]) => arcOf(edge, -direction)));
 
@@ -58,7 +58,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
     if (edge[cacheKey] !== undefined) {
       return edge[cacheKey];
     }
-    const pts = edge.r.p;
+    const pts = edge.r.points;
     const endIndex = direction > 0 ? edge.b : edge.a;
     const node = nodeAt(pts[endIndex * 2], pts[endIndex * 2 + 1]);
     const stubs = nodeStubs(node);
@@ -85,19 +85,19 @@ export function createRoadGraph({ traffic, nodeIndex }) {
 
   /** перекрёсток: узлы с развилкой ближе 26 м друг к другу считаются одним */
   const junctionCluster = (node) => {
-    if (node.cl !== undefined) {
-      return node.cl;
+    if (node.cluster !== undefined) {
+      return node.cluster;
     }
     nodeStubs(node);
-    if (node.deg < 3) {
-      return (node.cl = null);
+    if (node.degree < 3) {
+      return (node.cluster = null);
     }
-    const cluster = (node.cl = {
+    const cluster = (node.cluster = {
       id: traffic.nextId++,
       x: node.x,
       y: node.y,
       in: new Set(),
-      n: 1,
+      nodeCount: 1,
     });
     const stack = [[node, 0]];
     const visited = new Set([node]);
@@ -107,21 +107,21 @@ export function createRoadGraph({ traffic, nodeIndex }) {
         if (travelled + edge.len > 26) {
           continue;
         }
-        const pts = edge.r.p;
+        const pts = edge.r.points;
         for (const endIndex of [edge.a, edge.b]) {
           const neighbor = nodeAt(pts[endIndex * 2], pts[endIndex * 2 + 1]);
-          if (!(visited.has(neighbor) || neighbor.cl !== undefined || vectorLength(neighbor.x - node.x, neighbor.y - node.y) > 46)) {
+          if (!(visited.has(neighbor) || neighbor.cluster !== undefined || vectorLength(neighbor.x - node.x, neighbor.y - node.y) > 46)) {
             visited.add(neighbor);
             nodeStubs(neighbor);
-            if (neighbor.deg < 3) {
-              if (neighbor.deg < 2) {
+            if (neighbor.degree < 3) {
+              if (neighbor.degree < 2) {
                 continue;
               }
               stack.push([neighbor, travelled + edge.len]);
               continue;
             }
-            neighbor.cl = cluster;
-            cluster.n++;
+            neighbor.cluster = cluster;
+            cluster.nodeCount++;
             stack.push([neighbor, 0]);
           }
         }
@@ -132,32 +132,32 @@ export function createRoadGraph({ traffic, nodeIndex }) {
 
   /** перекрёсток, внутри которого целиком лежит короткий участок, иначе 0 */
   const innerCluster = (arc) =>
-    (arc.inn ??=
+    (arc.innerCluster ??=
       (arc.len < 27 && junctionCluster(arc.from) && junctionCluster(arc.from) === junctionCluster(arc.to)
         ? junctionCluster(arc.from)
         : null) || 0);
 
   /** ведёт ли направление в тупик, где придётся разворачиваться */
   const isDeadEndArc = (arc, depth = 7) => {
-    if (arc.dd !== undefined) {
-      return arc.dd;
+    if (arc.isDeadEnd !== undefined) {
+      return arc.isDeadEnd;
     }
     if (depth < 1) {
       return false;
     }
-    const heading = headingAtEnd(arc.e, arc.d);
+    const heading = headingAtEnd(arc.edge, arc.direction);
     const isDeadEnd = outArcs(arc.to).every((following) => {
-      if (following.e === arc.e || (cityEnabled && !roadNet.turn(arc, following))) {
+      if (following.edge === arc.edge || (cityEnabled && !roadNet.turn(arc, following))) {
         return 1;
       }
-      const followingHeading = headingAtEnd(following.e, following.d > 0 ? -1 : 1);
+      const followingHeading = headingAtEnd(following.edge, following.direction > 0 ? -1 : 1);
       return (
-        (heading[0] * followingHeading[0] + heading[1] * followingHeading[1]) * arc.d * following.d < -0.86 ||
+        (heading[0] * followingHeading[0] + heading[1] * followingHeading[1]) * arc.direction * following.direction < -0.86 ||
         isDeadEndArc(following, depth - 1)
       );
     });
     if (isDeadEnd || depth > 6) {
-      arc.dd = isDeadEnd;
+      arc.isDeadEnd = isDeadEnd;
     }
     return isDeadEnd;
   };

@@ -25,7 +25,7 @@ import { clampUnit, fract, lerp } from '../../../shared/math/scalar.js';
 
 export const dutchScene = {
   id: 'dutch',
-  t: 'Летучий голландец у Троицкого моста',
+  title: 'Летучий голландец у Троицкого моста',
   words: 'летучий голландец корабль призрак троицкий мост развод ночь мачты',
   x: 643,
   y: 1102,
@@ -35,11 +35,11 @@ export const dutchScene = {
   near: 480,
   r: 220,
   size: 120,
-  sh: 0,
+  lastShadowCascade: 0,
   refl: 1,
   win: 0,
   lit: 0,
-  tm: 'night',
+  timeOfDay: 'night',
   when: (timeOfDay) => timeOfDay == 'night' || timeOfDay == 'white' || timeOfDay == 'dusk',
   from: viewpointToward(663.3, 1016.7, 643, 1099, 6),
   note: 'Капитан проклят вечно плавать по морям. График разводки мостов его тоже не спасает',
@@ -125,7 +125,7 @@ export const dutchScene = {
           hullBuilder.box(-2.5 + windowIndex * 1.66, 2.2, -18.6, 1, 1.1, 0.3, [...ghostGlow, 0.95]);
         }
         for (const lanternX of [-3, 0, 3]) {
-          hullBuilder.cyl(
+          hullBuilder.cylinder(
             lanternX,
             7.4,
             -18.8,
@@ -162,7 +162,7 @@ export const dutchScene = {
           bone: mastBone,
         },
         (mastBuilder) => {
-          mastBuilder.cyl(
+          mastBuilder.cylinder(
             0,
             0,
             0,
@@ -214,7 +214,7 @@ export const dutchScene = {
                 const sailHalfWidth = lerp(yardWidth * (1.08 - sailBottom * 0.5), yardWidth * (1.08 - sailTop * 0.5), upShare);
                 const raggedEdge = upShare < 0.01 ? mastHeight * 0.05 * (hashBySeed(column, mastIndex + sailBottom) - 0.3) * 2 : 0;
                 sailVertices.push(
-                  sailBuilder.v(
+                  sailBuilder.addVertex(
                     [
                       across * sailHalfWidth,
                       mastHeight * lerp(sailBottom, sailTop, upShare) + raggedEdge,
@@ -234,7 +234,7 @@ export const dutchScene = {
             for (let quadRow = 0; quadRow < 6; quadRow++) {
               for (let quadColumn = 0; quadColumn < 12; quadColumn++) {
                 const vertexIndex = quadRow * 13 + quadColumn;
-                sailBuilder.i.push(
+                sailBuilder.indices.push(
                   sailVertices[vertexIndex],
                   sailVertices[vertexIndex + 1],
                   sailVertices[vertexIndex + 12 + 2],
@@ -250,7 +250,7 @@ export const dutchScene = {
       return {
         b: mastBone,
         z: mastZ,
-        h: mastHeight,
+        height: mastHeight,
       };
     });
     const mistPuffs = [...Array(9)].map((unusedPuff, puffIndex) =>
@@ -280,7 +280,7 @@ export const dutchScene = {
       beard: 1,
       hat: 'top',
       hatc: '#0e1513',
-      h: 2.7,
+      height: 2.7,
       solid: false,
     });
     const sailors = [
@@ -291,13 +291,13 @@ export const dutchScene = {
     ].map(([sailorX, sailorZ], sailorIndex) => ({
       x: sailorX,
       z: sailorZ,
-      m: scene.man({
+      man: scene.man({
         top: ['#3a5a50', '#51443a', '#2f4a56', '#4a5a3a'][sailorIndex],
         pants: '#1c2422',
         skin: '#c8ecd8',
         hair: '#9fc8b4',
         lite: 1,
-        h: 2.4,
+        height: 2.4,
         solid: false,
       }),
     }));
@@ -336,7 +336,7 @@ export const dutchScene = {
           foamRing.at(0, 0, 0);
           captain.at(0, 0, 0, -60);
           for (const sailor of sailors) {
-            sailor.m.at(0, 0, 0, -60).pose(namedPoses.relax);
+            sailor.man.at(0, 0, 0, -60).pose(namedPoses.relax);
           }
           captain.pose(namedPoses.relax);
           for (const sign of [notRaisedSign, duckSign, wasAllowedSign]) {
@@ -346,13 +346,13 @@ export const dutchScene = {
         }
         const cycle = time % 35;
         const sailorPoses = [
-          composePose('relax', handPoses.VISOR, handPoses.L(handPoses.HIP)),
+          composePose('relax', handPoses.shadeEyes, handPoses.toLeftHand(handPoses.handOnHip)),
           namedPoses.crossed,
           composePose('relax', {
-            ...handPoses.WAVE,
-            g: [-0.36 + 0.07 * Math.sin(time * 5), 1.7, 0.2],
+            ...handPoses.waveHand,
+            handPoint: [-0.36 + 0.07 * Math.sin(time * 5), 1.7, 0.2],
           }),
-          composePose('relax', handPoses.HIP, handPoses.L(handPoses.VISOR)),
+          composePose('relax', handPoses.handOnHip, handPoses.toLeftHand(handPoses.shadeEyes)),
         ];
         let keyIndex = 0;
         for (; keyIndex < courseKeys.length - 2 && cycle > courseKeys[keyIndex + 1][0];) {
@@ -379,8 +379,8 @@ export const dutchScene = {
           x: 0,
           y: shipY,
           z: shipZ,
-          rz: shipRoll,
-          rx:
+          roll: shipRoll,
+          pitch:
             0.8 * Math.sin(time * 0.55) -
             smoothStepPose(cycle, 22.6, 24) * (1 - smoothStepPose(cycle, 24.6, 26)) * 9 +
             smoothStepPose(cycle, 29, 30.4) * 16,
@@ -394,7 +394,7 @@ export const dutchScene = {
             sounds.boom(60);
           });
         });
-        masts.forEach(({ b: mastBone, z: mastZ, h: mastHeight }, mastIndex) => {
+        masts.forEach(({ b: mastBone, z: mastZ, height: mastHeight }, mastIndex) => {
           const foldTime = cycle - 10.6 - mastIndex * 0.28;
           const riseTime = cycle - 22 - mastIndex * 0.3;
           let foldShare = foldTime < 0 ? 0 : Math.min(1, foldTime * foldTime * 1.5);
@@ -410,8 +410,8 @@ export const dutchScene = {
               poseMatrix({
                 y: 4.2 + (1 - foldShare) * 0 + foldShare * 0.9,
                 z: mastZ,
-                rx: -(foldShare * (mastIndex == 0 ? 84 : 86.5)),
-                s: [1, 1, lerp(1, 0.32, clampUnit(foldShare))],
+                pitch: -(foldShare * (mastIndex == 0 ? 84 : 86.5)),
+                scale: [1, 1, lerp(1, 0.32, clampUnit(foldShare))],
               }),
             ),
           );
@@ -430,7 +430,7 @@ export const dutchScene = {
             x: Math.cos(mistAngle) * (5 + 4 * mistPhase),
             y: Math.max(0, leapHeight) + 1 + 1.6 * mistPhase,
             z: shipZ + Math.sin(mistAngle) * (15 + 7 * mistPhase) - 6 * mistPhase,
-            s: 3.4 + 4 * mistPhase,
+            scale: 3.4 + 4 * mistPhase,
           });
           setBoneFade(scene, mistPuff, Math.sin(Math.PI * mistPhase) * surfaced);
         });
@@ -441,24 +441,26 @@ export const dutchScene = {
         const captainDuck = rampUpDown(cycle, 11.8, 12.6, 20.6, 21.6);
         captain.at(captainPoint.x, captainPoint.z, 0, captainPoint.y - 0).pose(
           captainDuck > 0.5
-            ? composePose('squat', handPoses.HEAD, handPoses.L(handPoses.HEAD), {
+            ? composePose('squat', handPoses.handOnHead, handPoses.toLeftHand(handPoses.handOnHead), {
                 head: [10, 0, 0],
               })
             : blendPoses(
-                composePose('up', handPoses.MOUTH, handPoses.L(handPoses.MOUTH)),
+                composePose('up', handPoses.handAtMouth, handPoses.toLeftHand(handPoses.handAtMouth)),
                 composePose('relax', {
-                  ...handPoses.WAVE,
-                  g: [-0.36 + 0.07 * Math.sin(time * 5), 1.7, 0.2],
+                  ...handPoses.waveHand,
+                  handPoint: [-0.36 + 0.07 * Math.sin(time * 5), 1.7, 0.2],
                 }),
                 cycle < 7.2 || cycle > 22 ? 1 : 0,
               ),
         );
-        sailors.forEach(({ m: sailor, x: sailorX, z: sailorZ }, sailorIndex) => {
+        sailors.forEach(({ man: sailor, x: sailorX, z: sailorZ }, sailorIndex) => {
           const sailorPoint = onShip(sailorX, 3.7, sailorZ);
           sailor
             .at(sailorPoint.x, sailorPoint.z, sailorIndex * 60, sailorPoint.y)
             .pose(
-              cycle > 11 && cycle < 21.4 ? composePose('squat', handPoses.HEAD, handPoses.L(handPoses.HEAD)) : sailorPoses[sailorIndex],
+              cycle > 11 && cycle < 21.4
+                ? composePose('squat', handPoses.handOnHead, handPoses.toLeftHand(handPoses.handOnHead))
+                : sailorPoses[sailorIndex],
             );
         });
         const signAnchor = onShip(0, 9.4, -13);

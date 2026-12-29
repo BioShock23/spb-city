@@ -18,7 +18,7 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const floeScene = {
   id: 'floe',
-  t: 'Рыбаки на льдине',
+  title: 'Рыбаки на льдине',
   words: 'залив лёд рыбалка корюшка мчс зима',
   x: -7678.6,
   y: 5206.8,
@@ -75,7 +75,7 @@ export const floeScene = {
           [-1.7, 1.15],
           [1.2, 1.15],
         ]) {
-          painter.cyl(
+          painter.cylinder(
             holeX,
             0.355,
             holeZ,
@@ -86,7 +86,7 @@ export const floeScene = {
             glossColor('#12303e'),
             12,
           );
-          painter.cyl(
+          painter.cylinder(
             holeX,
             0.35,
             holeZ,
@@ -164,16 +164,16 @@ export const floeScene = {
         },
       ],
     ].map(([seatX, seatZ, look]) => ({
-      m: stage.man({
+      man: stage.man({
         ...look,
-        h: 2.55,
+        height: 2.55,
         x: seatX,
         z: seatZ,
         y: 0.36,
         glove: '#22201c',
         solid: false,
-        gR: 1,
-        gL: look.beard ? 3 : 0,
+        rightHandPose: 1,
+        leftHandPose: look.beard ? 3 : 0,
       }),
       x: seatX,
       z: seatZ,
@@ -214,7 +214,7 @@ export const floeScene = {
           ['КЛЮЁТ', 84, '#15161a'],
         ],
         {
-          br: '#15161a',
+          borderColor: '#15161a',
           w: 900,
         },
       ),
@@ -263,7 +263,7 @@ export const floeScene = {
     const rescuer = stage.man({
       x: 9,
       z: 0,
-      h: 2.4,
+      height: 2.4,
       top: '#ff7a1c',
       pants: '#23262e',
       vest: '#ffd21c',
@@ -271,7 +271,7 @@ export const floeScene = {
       hat: 'cap',
       hatc: '#c4121a',
       solid: false,
-      gR: 1,
+      rightHandPose: 1,
     });
     const megaphone = addBoneMesh(stage, (painter) =>
       painter.loft(
@@ -291,7 +291,7 @@ export const floeScene = {
         const floatMotion = {
           x: driftX,
           y: bobY,
-          rz: roll,
+          roll,
         };
         iceHoleBone.set(
           isWinter
@@ -304,7 +304,7 @@ export const floeScene = {
         floeBone.set(floatMotion);
         const shush = smoothStepPose(cycleTime, 5.2, 5.7) * (1 - smoothStepPose(cycleTime, 14, 14.8));
         const unusedSlot = smoothStepPose(cycleTime, 8, 9);
-        fishermen.forEach(({ m: fisherman, x: seatX, z: seatZ }, i) => {
+        fishermen.forEach(({ man: fisherman, x: seatX, z: seatZ }, i) => {
           const isRaisingSign = !i && shush;
           fisherman.at(seatX + driftX, seatZ, isRaisingSign ? -22 * shush : 0, 0.36 + bobY).pose(
             blendPoses(
@@ -312,34 +312,34 @@ export const floeScene = {
                 {
                   ...namedPoses.sit,
                   head: [20, 0, 0],
-                  tor: [14, 0, 0],
+                  torso: [14, 0, 0],
                 },
                 makeHandPose('R', [-0.1, 1.17 + 0.035 * Math.sin(cycleTime * 5 + i * 2), 0.38], [0, 0.5, 0.85]),
-                mirrorHandPose(handPoses.LAP),
+                mirrorHandPose(handPoses.lapGrip),
               ),
               i
                 ? poseWithHands(
                     {
                       ...namedPoses.sit,
                       head: [4, 42, 0],
-                      tor: [4, 10, 0],
+                      torso: [4, 10, 0],
                     },
                     makeHandPose('R', [-0.1, 1.17, 0.38], [0, 0.5, 0.85]),
                     mirrorHandPose({
-                      g: [-0.03, 1.545, 0.17],
-                      f: [0.22, 1, -0.12],
-                      n: [0.95, -0.2, -0.2],
-                      e: [-0.5, -1, 0.2],
+                      handPoint: [-0.03, 1.545, 0.17],
+                      fingerDirection: [0.22, 1, -0.12],
+                      palmNormal: [0.95, -0.2, -0.2],
+                      elbowDirection: [-0.5, -1, 0.2],
                     }),
                   )
                 : poseWithHands(
                     {
                       ...namedPoses.sit,
                       head: [-6, -30, 0],
-                      tor: [0, 0, 0],
+                      torso: [0, 0, 0],
                     },
                     makeHandPose('R', [-0.16, 1.84, 0.22], [0, 1, 0.05], [0.85, 0, 0.5], [-0.8, -1, 0.3]),
-                    mirrorHandPose(handPoses.LAP),
+                    mirrorHandPose(handPoses.lapGrip),
                   ),
               shush,
             ),
@@ -351,7 +351,7 @@ export const floeScene = {
               y: hand.y + 0.35 * shush,
               z: hand.z,
               a: -10,
-              s: lerp(0.5, 1, shush),
+              scale: lerp(0.5, 1, shush),
             });
             fishingRods[0].set({
               x: seatX + driftX - 0.2,
@@ -385,8 +385,8 @@ export const floeScene = {
           blendPoses(
             poseWithHands(
               {
-                aL: [130 + 30 * Math.sin(cycleTime * 8) * isShouting, 34, 0],
-                eL: 20,
+                leftArm: [130 + 30 * Math.sin(cycleTime * 8) * isShouting, 34, 0],
+                leftElbow: 20,
               },
               makeHandPose('R', [-0.04, 1.475, 0.36], [0, 1, 0.1]),
             ),
@@ -396,10 +396,10 @@ export const floeScene = {
                 head: [16, 0, 0],
               },
               {
-                g: [-0.02, 1.6, 0.15],
-                f: [0.8, 0.5, -0.15],
-                n: [0.1, 0, -1],
-                e: [-0.7, -1, 0.2],
+                handPoint: [-0.02, 1.6, 0.15],
+                fingerDirection: [0.8, 0.5, -0.15],
+                palmNormal: [0.1, 0, -1],
+                elbowDirection: [-0.7, -1, 0.2],
               },
             ),
             smoothStepPose(cycleTime, 6.2, 7) * (1 - smoothStepPose(cycleTime, 17.6, 18.4)),
@@ -410,7 +410,7 @@ export const floeScene = {
             x: -0.02,
             y: 1.575,
             z: 0.2,
-            s: 0.8 + 0.1 * Math.abs(Math.sin(cycleTime * 8)) * isShouting,
+            scale: 0.8 + 0.1 * Math.abs(Math.sin(cycleTime * 8)) * isShouting,
           });
         } else {
           megaphone.set({

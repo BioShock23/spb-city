@@ -32,8 +32,8 @@ export function boardTram(tram) {
   salonPosition[0] = 0;
   salonPosition[1] = 4.7;
   placementState.pressedKeys = {};
-  player.vy = 0;
-  player.rx = tram.yaw;
+  player.verticalSpeed = 0;
+  player.lastTramYaw = tram.yaw;
   if (tram.yaw !== undefined) {
     player.yaw = tram.yaw;
   }
@@ -49,7 +49,7 @@ export function leaveTram(isLastStop) {
   if (tram) {
     tram.in = 0;
   }
-  const section = tram?.sec ? tram.sec[0] : [player.x, player.y, player.yaw];
+  const section = tram?.sections ? tram.sections[0] : [player.x, player.y, player.yaw];
   const yawSin = Math.sin(section[2]);
   const yawCos = Math.cos(section[2]);
   placementState.playerMode = 'walk';
@@ -66,8 +66,8 @@ export function leaveTram(isLastStop) {
   }
   [player.x, player.y] = pushOutOfWalls(exitPoint[0], exitPoint[1], 0.4);
   player.g = groundHeightAt(player.x, player.y, (tram?.z || 0) + 2) ?? 0.15;
-  player.y3 = player.g + 1.72;
-  player.vy = 0;
+  player.eyeHeight = player.g + 1.72;
+  player.verticalSpeed = 0;
   if (isLastStop) {
     showToast('Конечная');
   }
@@ -107,7 +107,7 @@ export function rideNearestTram() {
   placePlayer(1116, 150, 0);
   boardTram(tram);
   riddenTram.z = null;
-  player.rx = undefined;
+  player.lastTramYaw = undefined;
 }
 
 /** везёт игрока вместе с трамваем и двигает салон */
@@ -125,25 +125,26 @@ export function stepTramRide() {
   if (!streetTrafficState.trams.includes(tram)) {
     return leaveTram(1);
   }
-  const [sectionX, sectionY, sectionYaw] = tram.sec[0];
+  const [sectionX, sectionY, sectionYaw] = tram.sections[0];
   const yawSin = Math.sin(sectionYaw);
   const yawCos = Math.cos(sectionYaw);
-  if (player.rx === undefined) {
+  if (player.lastTramYaw === undefined) {
     player.yaw = sectionYaw;
   } else {
-    player.yaw += Math.atan2(Math.sin(sectionYaw - player.rx), Math.cos(sectionYaw - player.rx));
+    player.yaw += Math.atan2(Math.sin(sectionYaw - player.lastTramYaw), Math.cos(sectionYaw - player.lastTramYaw));
   }
-  player.rx = sectionYaw;
+  player.lastTramYaw = sectionYaw;
   const seconds = performance.now() / 1000;
-  const shakeStrength = Math.min(1, tram.v / 8);
+  const shakeStrength = Math.min(1, tram.speed / 8);
   player.x = sectionX + yawSin * salonPosition[1] + yawCos * salonPosition[0];
   player.y = sectionY + yawCos * salonPosition[1] - yawSin * salonPosition[0];
   player.g = tram.z;
-  player.ry = player.y3 = tram.z + 2.12 + (Math.sin(seconds * 7.3) * 0.006 + Math.sin(seconds * 2.1) * 0.008) * shakeStrength;
+  player.cameraHeight = player.eyeHeight =
+    tram.z + 2.12 + (Math.sin(seconds * 7.3) * 0.006 + Math.sin(seconds * 2.1) * 0.008) * shakeStrength;
   const attributes = tramModeState.tramSalonMesh.geometry.attributes;
   attributes.iA.setXYZW(0, 0, tram.z + 0.06, 0, Math.PI - sectionYaw);
   attributes.iB.setXYZW(0, 1, 1, 1, 0.5);
   attributes.iA.needsUpdate = attributes.iB.needsUpdate = true;
-  tramModeState.tramSalonMesh.userData.O.value.set(sectionX, 0, -sectionY);
+  tramModeState.tramSalonMesh.userData.originUniform.value.set(sectionX, 0, -sectionY);
   sharedUniforms.uCab.value.set(sectionX, -sectionY, yawSin, -yawCos);
 }

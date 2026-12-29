@@ -7,7 +7,7 @@ import { firstOfGroups, wallColorOf } from '../../geometry/facades.js';
 /** арки проездов сквозь дома: свод, пол и торцы */
 export function addPassages({ tile, originX, originY, ground }) {
   for (const passage of workerCityState.passagesByTileWorkerCity.get(tile) || []) {
-    const path = passage.p;
+    const path = passage.path;
     const halfWidth = passage.w / 2;
     const pointCount = path.length / 2;
     let height = passage.w > 3 ? 3.9 : 3;
@@ -19,7 +19,13 @@ export function addPassages({ tile, originX, originY, ground }) {
     if (buildingIndex >= 0) {
       height = Math.max(
         2.2,
-        Math.min(height, (workerCityState.workerCity.B.h[buildingIndex] - workerCityState.workerCity.B.mh[buildingIndex]) / 4 - 0.35),
+        Math.min(
+          height,
+          (workerCityState.workerCity.buildings.heightQuarters[buildingIndex] -
+            workerCityState.workerCity.buildings.baseHeightQuarters[buildingIndex]) /
+            4 -
+            0.35,
+        ),
       );
     }
     const { xs, ys, normalsX, normalsY, extendedEnds } = tracePassageAxis({ pointCount, path, passage, originX, originY, halfWidth, tile });
@@ -32,12 +38,13 @@ export function addPassages({ tile, originX, originY, ground }) {
 /** цвет стен арки: приглушённый цвет дома */
 function passageWallColor(buildingIndex) {
   return buildingIndex < 0 ||
-    ([4, 5, 7, 9].includes(workerCityState.workerCity.B.st[buildingIndex]) && !workerCityState.workerCity.B.bc[buildingIndex])
+    ([4, 5, 7, 9].includes(workerCityState.workerCity.buildings.style[buildingIndex]) &&
+      !workerCityState.workerCity.buildings.wallColorIndex[buildingIndex])
     ? [196, 176, 140]
     : wallColorOf(
         buildingIndex,
-        workerCityState.workerCity.B.st[buildingIndex] == 10 ? 6 : workerCityState.workerCity.B.st[buildingIndex],
+        workerCityState.workerCity.buildings.style[buildingIndex] == 10 ? 6 : workerCityState.workerCity.buildings.style[buildingIndex],
         hash01(buildingIndex, 1),
-        workerCityState.workerCity.B.fl[buildingIndex] & 1,
+        workerCityState.workerCity.buildings.flags[buildingIndex] & 1,
       ).map((channel, channelIndex) => channel * 0.62 + [72, 65, 52][channelIndex]);
 }

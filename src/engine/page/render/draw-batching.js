@@ -2,50 +2,50 @@ export class BatchState {
   constructor(fields) {
     this.on = true;
     this.up =
-      this.m =
-      this.d =
-      this.s =
+      this.mainMaterial =
+      this.depthMaterial =
+      this.liteMaterial =
       this.uO =
-      this.rk =
+      this.sortRank =
       this.refl =
       this.near =
       this.z =
-      this.sh =
+      this.lastShadowCascade =
       this.sky =
-      this.hid =
+      this.isHidden =
       this.cut =
-      this.rl =
-      this.bx =
-      this.nl =
-      this.mg =
-      this.m2 =
-      this.bl =
-      this.c =
-      this.av =
-      this.gp =
+      this.reflectionDistance =
+      this.bounds =
+      this.drawEnd =
+      this.isMaterialSwapped =
+      this.alternateMaterial =
+      this.blockStarts =
+      this.center =
+      this.blockDetails =
+      this.groupPool =
       this.top =
-      this.ia =
-      this.ig =
+      this.hasInstanceData =
+      this.isInstanced =
       this.dead =
       this.lod =
-      this.lim =
+      this.visibleDistance =
       this.snow =
-      this.O =
+      this.originUniform =
       this.live =
-      this.pre =
-      this.oq =
-      this.nw =
-      this.cp =
-      this.mr =
-      this.fr =
-      this.gr =
-      this.wk =
-      this.rr =
-      this.lr =
+      this.prepassMesh =
+      this.occlusionProbe =
+      this.distantStart =
+      this.compactRange =
+      this.isMergedBatch =
+      this.farMaterial =
+      this.isGround =
+      this.weakMaterial =
+      this.needsFullShader =
+      this.reflectionMaterial =
         undefined;
-    this.r0 = this.r1 = null;
-    this.p0 = this.p1 = -1;
-    this.i0 = this.i1 = 0;
+    this.lastVertexArray = this.previousVertexArray = null;
+    this.lastProgramId = this.previousProgramId = -1;
+    this.batchStart = this.batchEnd = 0;
     Object.assign(this, fields);
   }
 }
@@ -112,12 +112,13 @@ export function createDrawBatcher(renderer, sharedUniforms) {
       trackedByUniform.set(
         uniform,
         (tracked = {
-          h: uniform,
-          t: frameVersion,
-          v: undefined,
+          uniform,
+          changedVersion: frameVersion,
+          lastValue: undefined,
           w: undefined,
-          k: typeof initial == 'number' ? 0 : initial && initial.elements ? 2 : (initial && initial.isTexture) || initial === null ? 3 : 1,
-          c: new Float64Array(16).fill(NaN),
+          kind:
+            typeof initial == 'number' ? 0 : initial && initial.elements ? 2 : (initial && initial.isTexture) || initial === null ? 3 : 1,
+          components: new Float64Array(16).fill(NaN),
         }),
       );
       trackedList.push(tracked);
@@ -130,50 +131,50 @@ export function createDrawBatcher(renderer, sharedUniforms) {
     if (batchStats.off) {
       frameVersion = nextVersion;
       for (const tracked of trackedList) {
-        tracked.t = nextVersion;
+        tracked.changedVersion = nextVersion;
       }
       return;
     }
     for (let i = 0; i < trackedList.length; i++) {
       const tracked = trackedList[i];
-      const current = tracked.h.value;
-      const cache = tracked.c;
-      if (tracked.k == 3) {
+      const current = tracked.uniform.value;
+      const cache = tracked.components;
+      if (tracked.kind == 3) {
         if (current == null) {
-          if (current !== tracked.v) {
-            tracked.v = current;
-            tracked.t = nextVersion;
+          if (current !== tracked.lastValue) {
+            tracked.lastValue = current;
+            tracked.changedVersion = nextVersion;
             hasChanged = 1;
           }
         } else {
           const textureProps = glProperties.get(current);
           const glTexture = textureProps.__webglTexture;
           if (
-            current !== tracked.v ||
+            current !== tracked.lastValue ||
             !glTexture ||
             glTexture !== tracked.w ||
             (current.version > 0 && textureProps.__version !== current.version)
           ) {
-            tracked.v = current;
+            tracked.lastValue = current;
             tracked.w = glTexture;
-            tracked.t = nextVersion;
+            tracked.changedVersion = nextVersion;
             hasChanged = 1;
           }
         }
-      } else if (tracked.k == 0) {
+      } else if (tracked.kind == 0) {
         if (cache[0] !== current) {
           cache[0] = current;
-          tracked.t = nextVersion;
+          tracked.changedVersion = nextVersion;
           hasChanged = 1;
         }
-      } else if (tracked.k == 2) {
+      } else if (tracked.kind == 2) {
         const elements = current.elements;
         for (let i = 0; i < 16; i++) {
           if (cache[i] !== elements[i]) {
             for (let j = 0; j < 16; j++) {
               cache[j] = elements[j];
             }
-            tracked.t = nextVersion;
+            tracked.changedVersion = nextVersion;
             hasChanged = 1;
             break;
           }
@@ -188,7 +189,7 @@ export function createDrawBatcher(renderer, sharedUniforms) {
           cache[1] = y;
           cache[2] = z;
           cache[3] = w;
-          tracked.t = nextVersion;
+          tracked.changedVersion = nextVersion;
           hasChanged = 1;
         }
       }
@@ -199,14 +200,14 @@ export function createDrawBatcher(renderer, sharedUniforms) {
   };
   const splitUniformList = (uniformList, values) => {
     const split = {
-      val: values,
-      u: [],
-      h: [],
-      s: [],
-      gu: [],
-      ge: [],
-      gs: [],
-      bad: 0,
+      uniformValues: values,
+      ownSetters: [],
+      ownUniforms: [],
+      ownUnits: [],
+      sharedSetters: [],
+      sharedTracked: [],
+      sharedUnits: [],
+      needsFallback: 0,
     };
     let localUnit = 0;
     for (const uniformSetter of uniformList) {
@@ -215,7 +216,7 @@ export function createDrawBatcher(renderer, sharedUniforms) {
       let isShared = 0;
       if (samplerTypes.has(uniformSetter.type)) {
         if (uniformSetter.size > 1 || uniformSetter.seq) {
-          split.bad = 1;
+          split.needsFallback = 1;
         } else {
           unit = sharedSet.has(uniform) ? batchStats.unit(uniform) : -1;
           if (unit < 0) {
@@ -231,22 +232,22 @@ export function createDrawBatcher(renderer, sharedUniforms) {
         isShared = sharedSet.has(uniform) && uniform.value != null && !Array.isArray(uniform.value) && !ArrayBuffer.isView(uniform.value);
       }
       if (isShared) {
-        split.gu.push(uniformSetter);
-        split.ge.push(trackUniform(uniform));
-        split.gs.push(unit);
+        split.sharedSetters.push(uniformSetter);
+        split.sharedTracked.push(trackUniform(uniform));
+        split.sharedUnits.push(unit);
       } else {
-        split.u.push(uniformSetter);
-        split.h.push(uniform);
-        split.s.push(unit);
+        split.ownSetters.push(uniformSetter);
+        split.ownUniforms.push(uniform);
+        split.ownUnits.push(unit);
       }
     }
     if (localUnit > 15) {
-      split.bad = 1;
+      split.needsFallback = 1;
     }
-    if (split.bad) {
-      split.n = 1;
+    if (split.needsFallback) {
+      split.fallbackMark = 1;
     }
-    return (uniformList.fl = split);
+    return (uniformList.uniformSplit = split);
   };
   let isInBatch = 0;
   const uploadUniforms = (context, uniformList, values, textures) => {
@@ -254,53 +255,53 @@ export function createDrawBatcher(renderer, sharedUniforms) {
       textureManager = textures;
       fixedTextureManager = {
         ...textures,
-        allocateTextureUnit: () => fixedTextureManager.n,
-        n: 0,
+        allocateTextureUnit: () => fixedTextureManager.nextUnit,
+        nextUnit: 0,
       };
     }
-    let split = uniformList.fl;
-    if (!split || split.val !== values) {
+    let split = uniformList.uniformSplit;
+    if (!split || split.uniformValues !== values) {
       split = splitUniformList(uniformList, values);
       if (isInBatch) {
         refreshVersions();
       }
     }
-    if (split.bad) {
+    if (split.needsFallback) {
       textures.resetTextureUnits();
       originalUpload(context, uniformList, values, textures);
       for (const tracked of trackedList) {
-        if (tracked.k == 3) {
-          tracked.v = undefined;
+        if (tracked.kind == 3) {
+          tracked.lastValue = undefined;
         }
       }
       return;
     }
-    const sharedSetters = split.gu;
+    const sharedSetters = split.sharedSetters;
     if (sharedSetters.length) {
       if (!isInBatch) {
         refreshVersions();
       }
-      const sharedTracked = split.ge;
-      const sharedUnits = split.gs;
+      const sharedTracked = split.sharedTracked;
+      const sharedUnits = split.sharedUnits;
       for (let i = 0; i < sharedSetters.length; i++) {
         const setter = sharedSetters[i];
         const tracked = sharedTracked[i];
-        if (setter.gt >= tracked.t) {
+        if (setter.gt >= tracked.changedVersion) {
           continue;
         }
         setter.gt = frameVersion;
         const unit = sharedUnits[i];
         if (unit >= 0) {
-          fixedTextureManager.n = unit;
-          setter.setValue(gl, tracked.h.value, fixedTextureManager);
+          fixedTextureManager.nextUnit = unit;
+          setter.setValue(gl, tracked.uniform.value, fixedTextureManager);
         } else {
-          setter.setValue(gl, tracked.h.value, textures);
+          setter.setValue(gl, tracked.uniform.value, textures);
         }
       }
     }
-    const ownSetters = split.u;
-    const ownUniforms = split.h;
-    const ownUnits = split.s;
+    const ownSetters = split.ownSetters;
+    const ownUniforms = split.ownUniforms;
+    const ownUnits = split.ownUnits;
     for (let i = 0; i < ownSetters.length; i++) {
       const uniform = ownUniforms[i];
       if (uniform.needsUpdate === false) {
@@ -311,7 +312,7 @@ export function createDrawBatcher(renderer, sharedUniforms) {
         ownSetters[i].gt = 0;
       }
       if (unit >= 0) {
-        fixedTextureManager.n = unit;
+        fixedTextureManager.nextUnit = unit;
         ownSetters[i].setValue(gl, uniform.value, fixedTextureManager);
       } else {
         ownSetters[i].setValue(gl, uniform.value, textures);
@@ -334,70 +335,70 @@ export function createDrawBatcher(renderer, sharedUniforms) {
         continue;
       }
       const source = attribute.isInterleavedBufferAttribute ? attribute.data : attribute;
-      let entry = buffers.find((entry) => entry.o === source);
+      let entry = buffers.find((entry) => entry.source === source);
       if (!entry) {
         buffers.push(
           (entry = {
-            o: source,
+            source,
             b: gl.getVertexAttrib(attribLocation, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING),
-            st: attribute.isInterleavedBufferAttribute ? source.stride : attribute.itemSize,
-            i: source.isInstancedBufferAttribute || source.isInstancedInterleavedBuffer ? 1 : 0,
-            q: attribute,
-            k: attributeName,
+            stride: attribute.isInterleavedBufferAttribute ? source.stride : attribute.itemSize,
+            isInstanced: source.isInstancedBufferAttribute || source.isInstancedInterleavedBuffer ? 1 : 0,
+            attribute,
+            attributeName,
           }),
         );
       }
       source.upV = source.tv = source.version;
       source.upN = source.array.length;
     }
-    meshState.va ??= {};
+    meshState.vertexArrays ??= {};
     meshState.forgetVertexArrays ??= () => {
-      meshState.va = {};
-      meshState.p0 = meshState.p1 = -1;
-      meshState.r0 = meshState.r1 = null;
+      meshState.vertexArrays = {};
+      meshState.lastProgramId = meshState.previousProgramId = -1;
+      meshState.lastVertexArray = meshState.previousVertexArray = null;
     };
     geometry.addEventListener('dispose', meshState.forgetVertexArrays);
     const indexBytes = index ? index.array.BYTES_PER_ELEMENT : 0;
-    const vertexArray = (meshState.va[program.id] = {
-      v: gl.getParameter(gl.VERTEX_ARRAY_BINDING),
+    const vertexArray = (meshState.vertexArrays[program.id] = {
+      glHandle: gl.getParameter(gl.VERTEX_ARRAY_BINDING),
       x: index,
-      xv: index ? index.version : 0,
+      indexVersion: index ? index.version : 0,
       a: buffers,
-      t: indexBytes > 2 ? gl.UNSIGNED_INT : indexBytes > 1 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_BYTE,
+      indexType: indexBytes > 2 ? gl.UNSIGNED_INT : indexBytes > 1 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_BYTE,
       b: indexBytes,
-      w: buffers.filter((entry) => !entry.o.own),
+      w: buffers.filter((entry) => !entry.source.own),
     });
-    meshState.p0 = meshState.p1 = -1;
+    meshState.lastProgramId = meshState.previousProgramId = -1;
     return vertexArray;
   };
   const findVertexArray = (meshState, programId) => {
-    if (meshState.p0 === programId) {
-      return meshState.r0;
+    if (meshState.lastProgramId === programId) {
+      return meshState.lastVertexArray;
     }
-    if (meshState.p1 === programId) {
-      return meshState.r1;
+    if (meshState.previousProgramId === programId) {
+      return meshState.previousVertexArray;
     }
-    const vertexArray = (meshState.va && meshState.va[programId]) || null;
+    const vertexArray = (meshState.vertexArrays && meshState.vertexArrays[programId]) || null;
     if (vertexArray) {
-      meshState.p1 = meshState.p0;
-      meshState.r1 = meshState.r0;
-      meshState.p0 = programId;
-      meshState.r0 = vertexArray;
+      meshState.previousProgramId = meshState.lastProgramId;
+      meshState.previousVertexArray = meshState.lastVertexArray;
+      meshState.lastProgramId = programId;
+      meshState.lastVertexArray = vertexArray;
     }
     return vertexArray;
   };
   const syncBuffers = (mesh, geometry, programId) => {
     const vertexArray = findVertexArray(mesh.userData, programId);
-    if (!vertexArray || vertexArray.x !== geometry.index || (vertexArray.x && vertexArray.xv !== vertexArray.x.version)) {
+    if (!vertexArray || vertexArray.x !== geometry.index || (vertexArray.x && vertexArray.indexVersion !== vertexArray.x.version)) {
       return null;
     }
     const ownedBuffers = vertexArray.w;
     for (let i = 0; i < ownedBuffers.length; i++) {
       const entry = ownedBuffers[i];
-      const source = entry.o;
+      const source = entry.source;
       const version = source.version;
       if (source.upV === version) {
-        if (!entry.i || source.upN === source.array.length || geometry.instanceCount * entry.st <= source.upN) {
+        if (!entry.isInstanced || source.upN === source.array.length || geometry.instanceCount * entry.stride <= source.upN) {
           continue;
         }
       } else if (hasUploadCallback(source) || !entry.b) {
@@ -407,8 +408,8 @@ export function createDrawBatcher(renderer, sharedUniforms) {
       const arrayLength = array.length;
       const updateRanges = source.updateRanges;
       let uploadLength = arrayLength;
-      if (entry.i && geometry.instanceCount * entry.st < arrayLength) {
-        uploadLength = geometry.instanceCount * entry.st;
+      if (entry.isInstanced && geometry.instanceCount * entry.stride < arrayLength) {
+        uploadLength = geometry.instanceCount * entry.stride;
       }
       gl.bindBuffer(ARRAY_BUFFER, entry.b);
       if (updateRanges.length) {
@@ -461,34 +462,34 @@ export function createDrawBatcher(renderer, sharedUniforms) {
     const meshState = this.userData;
     const materialProps = glProperties.get(material);
     const program = materialProps.currentProgram;
-    if (meshState.oq) {
-      meshState.oq.end();
+    if (meshState.occlusionProbe) {
+      meshState.occlusionProbe.end();
     }
     if (!UniformList) {
       UniformList = program.getUniforms().constructor;
       originalUpload = UniformList.upload;
       UniformList.upload = uploadUniforms;
     }
-    let vertexArray = meshState.va && meshState.va[program.id];
+    let vertexArray = meshState.vertexArrays && meshState.vertexArrays[program.id];
     if (
       !vertexArray ||
       vertexArray.x !== geometry.index ||
-      (vertexArray.x && vertexArray.xv !== vertexArray.x.version) ||
-      vertexArray.a.some((entry) => geometry.attributes[entry.k] !== entry.q)
+      (vertexArray.x && vertexArray.indexVersion !== vertexArray.x.version) ||
+      vertexArray.a.some((entry) => geometry.attributes[entry.attributeName] !== entry.attribute)
     ) {
       vertexArray = captureVertexArray(meshState, geometry, program);
     } else {
       for (const entry of vertexArray.a) {
-        entry.o.upV = entry.o.tv = entry.o.version;
-        entry.o.upN = entry.o.array.length;
+        entry.source.upV = entry.source.tv = entry.source.version;
+        entry.source.upN = entry.source.array.length;
       }
     }
-    const batchEnd = meshState.i1;
+    const batchEnd = meshState.batchEnd;
     if (!batchEnd) {
       return;
     }
-    meshState.i1 = 0;
-    batchStats.runs += batchEnd - meshState.i0;
+    meshState.batchEnd = 0;
+    batchStats.runs += batchEnd - meshState.batchStart;
     if (textureManager) {
       refreshVersions();
       isInBatch = 1;
@@ -497,8 +498,8 @@ export function createDrawBatcher(renderer, sharedUniforms) {
     currentProps = materialProps;
     modelMatrixUniform = program.getUniforms().map.modelMatrix;
     let lastMatrix = null;
-    let boundVertexArray = vertexArray.v;
-    for (let i = meshState.i0; i < batchEnd; i++) {
+    let boundVertexArray = vertexArray.glHandle;
+    for (let i = meshState.batchStart; i < batchEnd; i++) {
       const mesh = drawList[i];
       const geometry = mesh.geometry;
       const material = drawMaterials[i];
@@ -531,12 +532,12 @@ export function createDrawBatcher(renderer, sharedUniforms) {
         }
         lastMatrix = matrix;
       }
-      const occlusionQuery = mesh.userData.oq;
+      const occlusionQuery = mesh.userData.occlusionProbe;
       if (occlusionQuery) {
         occlusionQuery.begin();
       }
-      if (vertexArray.v !== boundVertexArray) {
-        gl.bindVertexArray((boundVertexArray = vertexArray.v));
+      if (vertexArray.glHandle !== boundVertexArray) {
+        gl.bindVertexArray((boundVertexArray = vertexArray.glHandle));
       }
       const drawRange = geometry.drawRange;
       const start = drawRange.start;
@@ -555,9 +556,9 @@ export function createDrawBatcher(renderer, sharedUniforms) {
           renderStats.triangles += ((to - from) / 3) * (instances || 1);
           if (vertexArray.x) {
             if (instances) {
-              gl.drawElementsInstanced(TRIANGLES, to - from, vertexArray.t, from * vertexArray.b, instances);
+              gl.drawElementsInstanced(TRIANGLES, to - from, vertexArray.indexType, from * vertexArray.b, instances);
             } else {
-              gl.drawElements(TRIANGLES, to - from, vertexArray.t, from * vertexArray.b);
+              gl.drawElements(TRIANGLES, to - from, vertexArray.indexType, from * vertexArray.b);
             }
           } else if (instances) {
             gl.drawArraysInstanced(TRIANGLES, from, to - from, instances);
@@ -579,15 +580,15 @@ export function createDrawBatcher(renderer, sharedUniforms) {
       }
       currentMaterial = material;
     }
-    if (boundVertexArray !== vertexArray.v) {
-      gl.bindVertexArray(vertexArray.v);
+    if (boundVertexArray !== vertexArray.glHandle) {
+      gl.bindVertexArray(vertexArray.glHandle);
     }
     isInBatch = 0;
     glState.activeTexture(gl.TEXTURE0);
   };
   const transparentMeshes = [];
   return {
-    PK: batchStats,
+    batchStats,
     pack: (headList, meshes) => {
       let meshCount = 0;
       transparentMeshes.length = 0;
@@ -627,12 +628,12 @@ export function createDrawBatcher(renderer, sharedUniforms) {
         }
         if (vertexArray && UniformList) {
           drawVertexArrays[i] = vertexArray;
-          headState2.i1 = i + 1;
+          headState2.batchEnd = i + 1;
           continue;
         }
         headList.push(mesh);
-        meshState.i1 = 0;
-        meshState.i0 = i + 1;
+        meshState.batchEnd = 0;
+        meshState.batchStart = i + 1;
         if (mesh.onAfterRender !== drawBatch) {
           mesh.onAfterRender = drawBatch;
         }

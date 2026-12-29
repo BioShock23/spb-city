@@ -18,7 +18,7 @@ export function buildScarletSailsShip() {
     hullSections.push([x, beam * 0.93, beam, deckHeightAt(x) + 0.9]);
   }
   ship.hull(hullSections, -2.1, hullColor, {
-    wl: [70, 34, 26],
+    belowWaterlineColor: [70, 34, 26],
     deck: woodColor,
   });
   for (const side of [1, -1]) {
@@ -66,7 +66,7 @@ export function buildScarletSailsShip() {
           const bulge = (1 - u * u) * Math.sin(Math.PI * (0.12 + 0.8 * v));
           const sag = (1 - v) * (1 - u * u) * -0.5 + (1 - v) * 0.5;
           verts.push(
-            ship.v(
+            ship.addVertex(
               mastX + billow * bulge + layer * 0.03,
               lowY + (highY - lowY) * v + sag * 0.7,
               u * halfWidth,
@@ -84,7 +84,7 @@ export function buildScarletSailsShip() {
       for (let row = 0; row < 5; row++) {
         for (let col = 0; col < 7; col++) {
           const base = row * 8 + col;
-          ship.q(verts[base], verts[base + 1], verts[base + 7 + 2], verts[base + 7 + 1]);
+          ship.addQuad(verts[base], verts[base + 1], verts[base + 7 + 2], verts[base + 7 + 1]);
         }
       }
     }
@@ -97,13 +97,13 @@ export function buildScarletSailsShip() {
       const leftPoint = [head[0] + (tack[0] - head[0]) * t, head[1] + (tack[1] - head[1]) * t];
       const rightPoint = [clew[0] + (tack[0] - clew[0]) * t, clew[1] + (tack[1] - clew[1]) * t];
       const strip = [
-        ship.v(leftPoint[0], leftPoint[1], 0, 0.2, 0, 1, 26, sailScarlet, 0, t),
-        ship.v((leftPoint[0] + rightPoint[0]) / 2, (leftPoint[1] + rightPoint[1]) / 2, belly, 0.2, 0, 1, 26, sailScarlet, 2, t),
-        ship.v(rightPoint[0], rightPoint[1], 0, 0.2, 0, 1, 26, sailScarlet, 4, t),
+        ship.addVertex(leftPoint[0], leftPoint[1], 0, 0.2, 0, 1, 26, sailScarlet, 0, t),
+        ship.addVertex((leftPoint[0] + rightPoint[0]) / 2, (leftPoint[1] + rightPoint[1]) / 2, belly, 0.2, 0, 1, 26, sailScarlet, 2, t),
+        ship.addVertex(rightPoint[0], rightPoint[1], 0, 0.2, 0, 1, 26, sailScarlet, 4, t),
       ];
       if (previous) {
-        ship.q(previous[0], previous[1], strip[1], strip[0]);
-        ship.q(previous[1], previous[2], strip[2], strip[1]);
+        ship.addQuad(previous[0], previous[1], strip[1], strip[0]);
+        ship.addQuad(previous[1], previous[2], strip[2], strip[1]);
       }
       previous = strip;
     }

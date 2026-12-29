@@ -28,7 +28,7 @@ export let lookStick = null;
 export function setupControls() {
   qualityLevelState.graphicsPanel = createGraphicsPanel({
     touch: isMobile,
-    lq: () => requestedQuality,
+    getQualityLevel: () => requestedQuality,
     auto: () => qualityLevelState.frameGovernor.on,
     level: (level) => {
       chooseQuality(level);
@@ -45,10 +45,10 @@ export function setupControls() {
     },
     apply: applySettingChange,
     dpr: () => devicePixelRatio || 1,
-    val: (settingKey) => (settingKey == 'res' ? renderPixelRatio() : gs[settingKey]),
+    getSettingValue: (settingKey) => (settingKey == 'res' ? renderPixelRatio() : gs[settingKey]),
     hide: () => {
       toggleHud(false);
-      showToast.t2 = 1;
+      showToast.wasHudHidden = 1;
     },
     watch: (isWatching) => {
       qualityLevelState.isWatchingStats = isWatching;

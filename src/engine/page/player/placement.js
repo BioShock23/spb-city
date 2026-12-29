@@ -59,9 +59,9 @@ export function jumpWhenReady(x, y, onReady) {
   placementState.pendingJump = {
     x,
     y,
-    f: onReady,
-    t: 0,
-    n: 0,
+    onReady,
+    waitTime: 0,
+    nextToastTime: 0,
   };
   tileStreamingState.extraStreamCenters = [[x, y, Math.max(1200, 2200 * quality.r), 720, 0]];
 }
@@ -72,8 +72,8 @@ export function stepJump(dt) {
     return;
   }
   const jump = placementState.pendingJump;
-  jump.t += dt;
-  const elapsed = performance.now() - (jump.t0 ||= performance.now());
+  jump.waitTime += dt;
+  const elapsed = performance.now() - (jump.startedAt ||= performance.now());
   const areLandmarksReady =
     !landmarkStreamer ||
     landmarkStreamer.aim(jump.x, jump.y, isMobile ? [130, 0] : [170, 420]) ||
@@ -89,14 +89,14 @@ export function stepJump(dt) {
           ? isMobile
             ? [260, 130]
             : [450, 220]
-          : jump.q
+          : jump.isQuick
             ? quickReadyRadii
             : [1100, qualityLevel < 1 || isVeilUp ? 400 : 600]),
       )
     ) &&
-      jump.t < 7) ||
+      jump.waitTime < 7) ||
     (updateScheduler.on &&
-      jump.t < 8 &&
+      jump.waitTime < 8 &&
       ![
         [0, 0],
         [40, 40],
@@ -106,25 +106,25 @@ export function stepJump(dt) {
       ].every((offset) => prepareWallSegments(tileIndexAt(jump.x + offset[0], jump.y + offset[1]), 1.5))) ||
     !areLandmarksReady
   ) {
-    if (jump.t > 0.35 && !(jump.t < jump.n)) {
-      jump.n = jump.t + 1.5;
+    if (jump.waitTime > 0.35 && !(jump.waitTime < jump.nextToastTime)) {
+      jump.nextToastTime = jump.waitTime + 1.5;
       showToast('Строю это место');
     }
     return;
   }
   placementState.pendingJump = null;
   tileStreamingState.extraStreamCenters = [];
-  if (jump.n) {
+  if (jump.nextToastTime) {
     queryElement('#toast').classList.remove('on');
   }
   coverWithSnapshot();
   updateScheduler.fresh();
-  jump.f();
+  jump.onReady();
   if (landmarkStreamer) {
     landmarkStreamer.drop();
   }
-  if (jump.m && jump.m != placementState.playerMode) {
-    setPlayerMode(jump.m);
+  if (jump.modeAfter && jump.modeAfter != placementState.playerMode) {
+    setPlayerMode(jump.modeAfter);
   }
   renderFrameState.shouldSnapFov = 1;
 }
@@ -132,12 +132,12 @@ export function stepJump(dt) {
 export const player = {
   x: 0,
   y: 0,
-  y3: 1.8,
-  vy: 0,
+  eyeHeight: 1.8,
+  verticalSpeed: 0,
   yaw: 0,
   pitch: 0,
-  ry: 1.8,
-  bob: 0,
+  cameraHeight: 1.8,
+  bobPhase: 0,
   g: 0.15,
 };
 
@@ -236,7 +236,7 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
   player.y = y;
   player.yaw = ((yawDegrees || 0) * Math.PI) / 180;
   player.pitch = 0.04;
-  player.vy = 0;
+  player.verticalSpeed = 0;
   if (
     placementState.playerMode == 'boat' ||
     placementState.playerMode == 'intro' ||
@@ -250,7 +250,7 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
   }
   if (flyHeight) {
     placementState.playerMode = 'fly';
-    player.y3 = flyHeight;
+    player.eyeHeight = flyHeight;
   } else {
     let groundHeight = groundHeightAt(x, y, 30);
     if (groundHeight === null) {
@@ -286,7 +286,7 @@ export function placePlayer(x, y, yawDegrees, flyHeight) {
         player.pitch = viewpoint[4];
       }
     }
-    player.y3 = placementState.playerMode == 'fly' ? Math.max(player.y3, 40) : player.g + 1.72;
+    player.eyeHeight = placementState.playerMode == 'fly' ? Math.max(player.eyeHeight, 40) : player.g + 1.72;
   }
   flyVelocity.set(0, 0, 0);
   movingCars.length = 0;
@@ -304,7 +304,7 @@ export const requestMode = (mode) => {
   }
   placementState.jumpNumber++;
   if (placementState.pendingJump) {
-    placementState.pendingJump.m = mode;
+    placementState.pendingJump.modeAfter = mode;
   }
   setPlayerMode(mode);
 };
@@ -318,9 +318,9 @@ export function setPlayerMode(mode) {
     return climbRoof();
   }
   if (placementState.playerMode == 'fly' && mode == 'walk') {
-    const roofHeight = roofWalker.H(player.x, player.y);
-    if (roofHeight > 5 && roofHeight < 70 && player.y3 > roofHeight - 2) {
-      return climbRoof(0, 0, [player.x, player.y, roofWalker.H(player.x, player.y, 1)]);
+    const roofHeight = roofWalker.surfaceHeight(player.x, player.y);
+    if (roofHeight > 5 && roofHeight < 70 && player.eyeHeight > roofHeight - 2) {
+      return climbRoof(0, 0, [player.x, player.y, roofWalker.surfaceHeight(player.x, player.y, 1)]);
     }
   }
   if (
@@ -364,8 +364,8 @@ export function setPlayerMode(mode) {
       }
     }
     if (mode == 'fly') {
-      player.y3 = Math.max(player.y3, player.g + 6);
-      player.vy = 0;
+      player.eyeHeight = Math.max(player.eyeHeight, player.g + 6);
+      player.verticalSpeed = 0;
       flyVelocity.set(0, 3, 0);
     }
     placementState.playerMode = mode;
@@ -381,8 +381,8 @@ export function goToPlace(place) {
   } else if (place.win === 0 && timeOfDayPresets[dayStateState.timeOfDayKey].win) {
     setTimeOfDay('day');
   }
-  if (place.tm && !place.when(dayStateState.timeOfDayKey)) {
-    setTimeOfDay(place.tm);
+  if (place.timeOfDay && !place.when(dayStateState.timeOfDayKey)) {
+    setTimeOfDay(place.timeOfDay);
   }
 
   if (isMapOpen) {
@@ -411,13 +411,13 @@ export function goToPlace(place) {
         const directionY = (placeY - viewpoint[1]) / distance;
         return [...tiles.values()].some(
           (tile) =>
-            tile.tr &&
-            Math.abs(tile.ox + 250 - x) < 300 &&
-            Math.abs(tile.oy + 250 - y) < 300 &&
+            tile.trees &&
+            Math.abs(tile.originX + 250 - x) < 300 &&
+            Math.abs(tile.originY + 250 - y) < 300 &&
             (() => {
-              for (let i = 0; i < tile.tr.length; i += 2) {
-                const dx = tile.ox + tile.tr[i] - x;
-                const dy = tile.oy - tile.tr[i + 1] - y;
+              for (let i = 0; i < tile.trees.length; i += 2) {
+                const dx = tile.originX + tile.trees[i] - x;
+                const dy = tile.originY - tile.trees[i + 1] - y;
                 const along = dx * directionX + dy * directionY;
                 const across = Math.abs(dx * directionY - dy * directionX);
                 if (along > -0.6 && along < distance * (stepBack - 1) + 3 && across < Math.max(0.8, Math.min(along * 0.45, 1.6))) {
@@ -444,11 +444,11 @@ export function goToPlace(place) {
           }
         }
       }
-      if (place.px) {
+      if (place.aimOffset) {
         viewpoint = [
           viewpoint[0],
           viewpoint[1],
-          viewpoint[2] + Math.atan2(place.px, vectorLength(viewpoint[0] - placeX, viewpoint[1] - placeY)) * 57.3,
+          viewpoint[2] + Math.atan2(place.aimOffset, vectorLength(viewpoint[0] - placeX, viewpoint[1] - placeY)) * 57.3,
           viewpoint[3],
         ];
       }
@@ -494,10 +494,10 @@ export const findClearSpot = (centerX, centerY, clearRadius) => {
       }
       if (isClear) {
         for (const road of roadsNear(x, y, 1)) {
-          if (road.c > 4 || (road.c == 0 && false)) {
+          if (road.roadClass > 4 || (road.roadClass == 0 && false)) {
             continue;
           }
-          const points = road.p;
+          const points = road.points;
           for (let i = 0; i < points.length - 2; i += 2) {
             if (
               squaredDistanceToSegment([points[i], points[i + 1], points[i + 2], points[i + 3]], x, y) <
@@ -513,8 +513,11 @@ export const findClearSpot = (centerX, centerY, clearRadius) => {
         }
       }
       if (isClear) {
-        for (const scene of hudState.placeScenes.L) {
-          if (!scene.d.moving && vectorLength(scene.d.x - x, scene.d.y - y) < clearRadius + (scene.d.clear || 4)) {
+        for (const scene of hudState.placeScenes.entries) {
+          if (
+            !scene.description.moving &&
+            vectorLength(scene.description.x - x, scene.description.y - y) < clearRadius + (scene.description.clear || 4)
+          ) {
             isClear = false;
             break;
           }
@@ -536,7 +539,8 @@ const squaredDistanceToSegment = (segment, x, y) => {
 };
 
 export function goToNearestFind() {
-  const unfoundPlaces = hudState.placeScenes.L.map((scene) => scene.d)
+  const unfoundPlaces = hudState.placeScenes.entries
+    .map((scene) => scene.description)
     .filter((place) => !place.hidden && hudState.placeScenes.on(place) && !hudState.placeScenes.found[place.id])
     .sort(
       (placeA, placeB) => vectorLength(placeA.x - player.x, placeA.y - player.y) - vectorLength(placeB.x - player.x, placeB.y - player.y),
@@ -555,29 +559,35 @@ export function goToBuilding(buildingIndex) {
     return jumpWhenReady(addressSpot.x, addressSpot.y, () => {
       placementState.playerMode = 'walk';
       placePlayer(addressSpot.x, addressSpot.y, 0);
-      player.yaw = Math.atan2(addressSpot.X - player.x, addressSpot.Y - player.y);
-      player.pitch = addressSpot.p ?? clamp(0.3 - vectorLength(addressSpot.X - player.x, addressSpot.Y - player.y) * 0.008, 0.06, 0.2);
+      player.yaw = Math.atan2(addressSpot.facadeX - player.x, addressSpot.facadeY - player.y);
+      player.pitch =
+        addressSpot.pitch ?? clamp(0.3 - vectorLength(addressSpot.facadeX - player.x, addressSpot.facadeY - player.y) * 0.008, 0.06, 0.2);
       updateHud();
     });
   }
-  const buildings = tileStreamingState.city.B;
-  const ringStart = buildings.ring[buildings.r0[buildingIndex]];
-  const ringEnd = buildings.ring[buildings.r0[buildingIndex] + 1];
+  const buildings = tileStreamingState.city.buildings;
+  const ringStart = buildings.ring[buildings.firstRing[buildingIndex]];
+  const ringEnd = buildings.ring[buildings.firstRing[buildingIndex] + 1];
   let centerX = 0;
   let centerY = 0;
   for (let pointIndex = ringStart; pointIndex < ringEnd; pointIndex++) {
-    centerX += buildings.px[pointIndex] / (ringEnd - ringStart);
-    centerY += buildings.py[pointIndex] / (ringEnd - ringStart);
+    centerX += buildings.pointX[pointIndex] / (ringEnd - ringStart);
+    centerY += buildings.pointY[pointIndex] / (ringEnd - ringStart);
   }
   let nearestDistance = 1000000000;
   let standPoint = [centerX + 20, centerY];
   const streetName = tileStreamingState.city.names[buildings.street[buildingIndex] - 1];
   for (const isOwnStreetOnly of [1, 0]) {
     for (const road of roadsNear(centerX, centerY, 1)) {
-      if (road.c == 6 || road.c == 5 || road.c == 0 || (isOwnStreetOnly && tileStreamingState.city.names[road.nm - 1] != streetName)) {
+      if (
+        road.roadClass == 6 ||
+        road.roadClass == 5 ||
+        road.roadClass == 0 ||
+        (isOwnStreetOnly && tileStreamingState.city.names[road.nameIndex - 1] != streetName)
+      ) {
         continue;
       }
-      const points = road.p;
+      const points = road.points;
       for (let i = 0; i < points.length - 2; i += 2) {
         const dx = points[i + 2] - points[i];
         const dy = points[i + 3] - points[i + 1];
@@ -612,14 +622,14 @@ export function goToBuilding(buildingIndex) {
   let isFacadeFound = false;
   for (let pointIndex = ringStart; pointIndex < ringEnd; pointIndex++) {
     const nextPoint = pointIndex + 1 < ringEnd ? pointIndex + 1 : ringStart;
-    const dx = buildings.px[nextPoint] - buildings.px[pointIndex];
-    const dy = buildings.py[nextPoint] - buildings.py[pointIndex];
+    const dx = buildings.pointX[nextPoint] - buildings.pointX[pointIndex];
+    const dy = buildings.pointY[nextPoint] - buildings.pointY[pointIndex];
     const wallLength = vectorLength(dx, dy);
     if (wallLength > 5) {
       facades.push([
         wallLength,
-        (buildings.px[pointIndex] + buildings.px[nextPoint]) / 2,
-        (buildings.py[pointIndex] + buildings.py[nextPoint]) / 2,
+        (buildings.pointX[pointIndex] + buildings.pointX[nextPoint]) / 2,
+        (buildings.pointY[pointIndex] + buildings.pointY[nextPoint]) / 2,
         dy / wallLength,
         -dx / wallLength,
       ]);

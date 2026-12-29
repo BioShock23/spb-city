@@ -30,13 +30,13 @@ export function addRostrum(builder, y, scale, color) {
               ? [0, 1, 0]
               : [-side, 0.2, 0];
         const pair = [segment, segment + 1].map((segmentEnd) =>
-          builder.v(...hullPoint(level, side, segmentEnd), ...normal, 23, color, levels[level], segmentEnd * 0.3),
+          builder.addVertex(...hullPoint(level, side, segmentEnd), ...normal, 23, color, levels[level], segmentEnd * 0.3),
         );
         if (previous) {
           if (side > 0) {
-            builder.q(previous[0], pair[0], pair[1], previous[1]);
+            builder.addQuad(previous[0], pair[0], pair[1], previous[1]);
           } else {
-            builder.q(pair[0], previous[0], previous[1], pair[1]);
+            builder.addQuad(pair[0], previous[0], previous[1], pair[1]);
           }
         }
         previous = pair;
@@ -46,9 +46,9 @@ export function addRostrum(builder, y, scale, color) {
   {
     let previous = null;
     for (let level = 0; level < 6; level++) {
-      const pair = [1, -1].map((end) => builder.v(...hullPoint(level, end, 5), 0, 1, 0, 23, color, end, levels[level]));
+      const pair = [1, -1].map((end) => builder.addVertex(...hullPoint(level, end, 5), 0, 1, 0, 23, color, end, levels[level]));
       if (previous) {
-        builder.q(previous[1], pair[1], pair[0], previous[0]);
+        builder.addQuad(previous[1], pair[1], pair[0], previous[0]);
       }
       previous = pair;
     }
@@ -66,7 +66,7 @@ export function addRostrum(builder, y, scale, color) {
         23,
         color,
         {
-          n: 5,
+          segments: 5,
           sub: 1,
         },
       );
@@ -104,7 +104,7 @@ export function addRostrum(builder, y, scale, color) {
     23,
     color,
     {
-      n: 7,
+      segments: 7,
       sub: 2,
     },
   );

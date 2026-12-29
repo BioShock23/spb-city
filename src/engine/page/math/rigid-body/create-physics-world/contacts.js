@@ -6,18 +6,27 @@ const MAX_CONTACTS = 1400;
 export class Contact {
   constructor() {
     this.a = this.b = null;
-    this.nx = this.ny = this.nz = this.ax = this.ay = this.az = this.bx = this.by = this.bz = -0;
-    this.t1x = this.t1y = this.t1z = this.t2x = this.t2y = this.t2z = -0;
-    this.kx = this.ky = this.kz = -0;
-    this.mn = this.m1 = this.m2 = -0;
-    this.jn = this.j1 = this.j2 = this.jp = -0;
-    this.tv = this.bias = this.fr = -0;
+    this.normalX =
+      this.normalY =
+      this.normalZ =
+      this.offsetAx =
+      this.offsetAy =
+      this.offsetAz =
+      this.offsetBx =
+      this.offsetBy =
+      this.offsetBz =
+        -0;
+    this.tangent1X = this.tangent1Y = this.tangent1Z = this.tangent2X = this.tangent2Y = this.tangent2Z = -0;
+    this.surfaceVx = this.surfaceVy = this.surfaceVz = -0;
+    this.normalMass = this.tangent1Mass = this.tangent2Mass = -0;
+    this.normalImpulse = this.tangent1Impulse = this.tangent2Impulse = this.pushImpulse = -0;
+    this.tv = this.bias = this.friction = -0;
   }
 }
 
 /** две оси трения: первая вдоль скольжения (tx, ty, tz), вторая поперёк */
 const setTangents = (contact, tx, ty, tz) => {
-  const { nx, ny, nz } = contact;
+  const { normalX: nx, normalY: ny, normalZ: nz } = contact;
   const tangentSpeed = Math.sqrt(tx * tx + ty * ty + tz * tz);
   if (tangentSpeed > 0.001) {
     tx /= tangentSpeed;
@@ -34,12 +43,12 @@ const setTangents = (contact, tx, ty, tz) => {
     ty = nx * inverseLength;
     tz = 0;
   }
-  contact.t1x = tx;
-  contact.t1y = ty;
-  contact.t1z = tz;
-  contact.t2x = ny * tz - nz * ty;
-  contact.t2y = nz * tx - nx * tz;
-  contact.t2z = nx * ty - ny * tx;
+  contact.tangent1X = tx;
+  contact.tangent1Y = ty;
+  contact.tangent1Z = tz;
+  contact.tangent2X = ny * tz - nz * ty;
+  contact.tangent2Y = nz * tx - nx * tz;
+  contact.tangent2Z = nx * ty - ny * tx;
 };
 
 /** список касаний текущего подшага: место под них выделено заранее, count говорит, сколько занято */
@@ -58,32 +67,32 @@ export function createContacts(environment) {
     const raz = z - bodyA.z;
     contact.a = bodyA;
     contact.b = bodyB;
-    contact.nx = nx;
-    contact.ny = ny;
-    contact.nz = nz;
-    contact.ax = rax;
-    contact.ay = ray;
-    contact.az = raz;
-    contact.kx = surfaceVx;
-    contact.ky = surfaceVy;
-    contact.kz = surfaceVz;
-    let relativeVx = bodyA.vx + bodyA.wy * raz - bodyA.wz * ray - surfaceVx;
-    let relativeVy = bodyA.vy + bodyA.wz * rax - bodyA.wx * raz - surfaceVy;
-    let relativeVz = bodyA.vz + bodyA.wx * ray - bodyA.wy * rax - surfaceVz;
+    contact.normalX = nx;
+    contact.normalY = ny;
+    contact.normalZ = nz;
+    contact.offsetAx = rax;
+    contact.offsetAy = ray;
+    contact.offsetAz = raz;
+    contact.surfaceVx = surfaceVx;
+    contact.surfaceVy = surfaceVy;
+    contact.surfaceVz = surfaceVz;
+    let relativeVx = bodyA.vx + bodyA.spinY * raz - bodyA.spinZ * ray - surfaceVx;
+    let relativeVy = bodyA.vy + bodyA.spinZ * rax - bodyA.spinX * raz - surfaceVy;
+    let relativeVz = bodyA.vz + bodyA.spinX * ray - bodyA.spinY * rax - surfaceVz;
     if (bodyB) {
       const rbx = x - bodyB.x;
       const rby = y - bodyB.y;
       const rbz = z - bodyB.z;
-      contact.bx = rbx;
-      contact.by = rby;
-      contact.bz = rbz;
-      relativeVx -= bodyB.vx + bodyB.wy * rbz - bodyB.wz * rby;
-      relativeVy -= bodyB.vy + bodyB.wz * rbx - bodyB.wx * rbz;
-      relativeVz -= bodyB.vz + bodyB.wx * rby - bodyB.wy * rbx;
+      contact.offsetBx = rbx;
+      contact.offsetBy = rby;
+      contact.offsetBz = rbz;
+      relativeVx -= bodyB.vx + bodyB.spinY * rbz - bodyB.spinZ * rby;
+      relativeVy -= bodyB.vy + bodyB.spinZ * rbx - bodyB.spinX * rbz;
+      relativeVz -= bodyB.vz + bodyB.spinX * rby - bodyB.spinY * rbx;
     }
     const normalSpeed = relativeVx * nx + relativeVy * ny + relativeVz * nz;
     if (bodyB && !bodyB.up) {
-      if (normalSpeed < -0.14 || bodyA.T.m * Math.abs(normalSpeed) > 0.5 * bodyB.T.m) {
+      if (normalSpeed < -0.14 || bodyA.bodyType.mass * Math.abs(normalSpeed) > 0.5 * bodyB.bodyType.mass) {
         bodyB.wake();
       } else {
         contact.b = null;
@@ -91,13 +100,13 @@ export function createContacts(environment) {
       }
     }
     setTangents(contact, relativeVx - nx * normalSpeed, relativeVy - ny * normalSpeed, relativeVz - nz * normalSpeed);
-    contact.mn = getEffectiveMass(contact, nx, ny, nz);
-    contact.m1 = getEffectiveMass(contact, contact.t1x, contact.t1y, contact.t1z);
-    contact.m2 = getEffectiveMass(contact, contact.t2x, contact.t2y, contact.t2z);
-    contact.jn = contact.j1 = contact.j2 = contact.jp = 0;
+    contact.normalMass = getEffectiveMass(contact, nx, ny, nz);
+    contact.tangent1Mass = getEffectiveMass(contact, contact.tangent1X, contact.tangent1Y, contact.tangent1Z);
+    contact.tangent2Mass = getEffectiveMass(contact, contact.tangent2X, contact.tangent2Y, contact.tangent2Z);
+    contact.normalImpulse = contact.tangent1Impulse = contact.tangent2Impulse = contact.pushImpulse = 0;
     contact.tv = normalSpeed < -0.5 ? -restitution * normalSpeed : 0;
     contact.bias = penetration < -0.004 ? Math.min(2.2, ((-penetration - 0.004) * 0.22) / physicsTimeStep) : 0;
-    contact.fr = friction;
+    contact.friction = friction;
     contacts.count++;
     if (normalSpeed < -0.7 && environment.hit) {
       environment.hit(bodyA, contact.b, x, y, z, nx, ny, nz, -normalSpeed);

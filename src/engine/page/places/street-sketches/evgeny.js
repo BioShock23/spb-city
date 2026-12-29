@@ -16,12 +16,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const evgenyScene = {
   id: 'evgeny',
-  t: 'Евгений убегает от Медного всадника',
+  title: 'Евгений убегает от Медного всадника',
   words: ['евгений', 'пушкин', 'ужо тебе', 'сенатская'],
   x: -761.1,
   y: -286.1,
   yaw: 298,
-  cam: [-3.6, 8.4, -2.6, -2, 2],
+  cameraView: [-3.6, 8.4, -2.6, -2, 2],
   clear: 9,
   note: '«Ужо тебе!» Двести лет назад тут уже спорили с начальством. Начальство на месте, а тень поскакала следом.',
   build(stage) {
@@ -35,8 +35,8 @@ export const evgenyScene = {
       shoes: '#1b1714',
       hair: '#2a1a12',
       skin: '#dcb49a',
-      h: 1.8,
-      gR: 1,
+      height: 1.8,
+      rightHandPose: 1,
     });
     stage.mesh(
       {
@@ -56,7 +56,7 @@ export const evgenyScene = {
         bone: hat,
       },
       (hatMesh) =>
-        hatMesh.cyl(
+        hatMesh.cylinder(
           0,
           0,
           0,
@@ -147,8 +147,8 @@ export const evgenyScene = {
       `\u041F\u0410\u041C\u042F\u0422\u041D\u0418\u041A \u041D\u0410 \u041C\u0415\u0421\u0422\u0415
 \u0422\u0415\u041D\u042C \u0421\u041A\u041E\u0420\u041E \u0412\u0415\u0420\u041D\u0401\u0422\u0421\u042F`,
       {
-        bg: '#0f5c9c',
-        fg: '#ffffff',
+        background: '#0f5c9c',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -159,7 +159,7 @@ export const evgenyScene = {
       },
       3.3,
       3.7,
-      stage.tex(560, 640, (painter) => {
+      stage.paintTexture(560, 640, (painter) => {
         painter.fillStyle = painter.strokeStyle = '#0b1509';
         painter.lineCap = painter.lineJoin = 'round';
         const fillOval = (x, y, radiusX, radiusY, tilt = 0) => {
@@ -209,11 +209,11 @@ export const evgenyScene = {
     const fleeSpeed = 3.6;
     const routeLength = pathLength(fleeRoute);
     const unusedPose = {
-      aL: [-60, 20, 0],
-      aR: [64, 20, 0],
-      eL: 60,
-      eR: 80,
-      tor: [22, 0, 0],
+      leftArm: [-60, 20, 0],
+      rightArm: [64, 20, 0],
+      leftElbow: 60,
+      rightElbow: 80,
+      torso: [22, 0, 0],
     };
     return {
       tick(time) {
@@ -225,14 +225,14 @@ export const evgenyScene = {
             blendPoses(
               namedPoses.relax,
               {
-                aR: [128 + 16 * Math.sin(elapsed * 11), 14, 0],
-                eR: 52,
-                aL: [10, 16, 0],
-                eL: 40,
-                tor: [10, 0, 0],
+                rightArm: [128 + 16 * Math.sin(elapsed * 11), 14, 0],
+                rightElbow: 52,
+                leftArm: [10, 16, 0],
+                leftElbow: 40,
+                torso: [10, 0, 0],
                 head: [-22, 0, 0],
-                lL: [14, 4],
-                lR: [-12, 4],
+                leftLeg: [14, 4],
+                rightLeg: [-12, 4],
               },
               smoothStepPose(elapsed, 0.5, 1),
             ),
@@ -240,52 +240,52 @@ export const evgenyScene = {
         } else if (elapsed < startleEnd) {
           evgeny.at(2, -1, lerp(150, -90, smoothStepPose(elapsed, 4.1, 4.6))).pose({
             ...namedPoses.hands,
-            aL: [60, 60, 0],
-            aR: [60, 60, 0],
-            eL: 60,
-            eR: 60,
-            tor: [-10, 0, 0],
+            leftArm: [60, 60, 0],
+            rightArm: [60, 60, 0],
+            leftElbow: 60,
+            rightElbow: 60,
+            torso: [-10, 0, 0],
             head: [10, 0, 0],
-            kL: 20,
-            kR: 20,
-            lL: [14, 8],
-            lR: [10, 8],
+            leftKnee: 20,
+            rightKnee: 20,
+            leftLeg: [14, 8],
+            rightLeg: [10, 8],
           });
         } else if (walked < routeLength) {
           walkAlongPath(evgeny, fleeRoute, walked);
           evgeny.pose({
             ...makeWalkPose(walked / 2.1, 1.5),
-            aL: [60 * Math.sin(walked * 3), 14, 0],
-            aR: [-60 * Math.sin(walked * 3), 14, 0],
-            eL: 70,
-            eR: 70,
-            tor: [20, Math.sin(walked * 3) * 10, 0],
+            leftArm: [60 * Math.sin(walked * 3), 14, 0],
+            rightArm: [-60 * Math.sin(walked * 3), 14, 0],
+            leftElbow: 70,
+            rightElbow: 70,
+            torso: [20, Math.sin(walked * 3) * 10, 0],
             head: [0, walked % 3.2 > 1.6 ? 88 : 0, 0],
           });
         } else if (elapsed < 13.4) {
           const settle = smoothStepPose(elapsed, 8, 8.6);
           evgeny.at(-7.6, 0.75, lerp(-90, 60, settle)).pose({
-            aL: [34, 10, 0],
-            aR: [34, 10, 0],
-            eL: 20,
-            eR: 20,
-            tor: [34 + 4 * Math.sin(elapsed * 7), 0, 0],
+            leftArm: [34, 10, 0],
+            rightArm: [34, 10, 0],
+            leftElbow: 20,
+            rightElbow: 20,
+            torso: [34 + 4 * Math.sin(elapsed * 7), 0, 0],
             head: [-26, lerp(0, 20 * Math.sin(elapsed * 2), settle), 0],
-            kL: 16,
-            kR: 16,
-            lL: [10, 6],
-            lR: [8, 6],
+            leftKnee: 16,
+            rightKnee: 16,
+            leftLeg: [10, 6],
+            rightLeg: [8, 6],
           });
         } else {
           const ran = (elapsed - 13.4) * 4.6;
           if (ran < 7) {
             evgeny.at(-7.6 - ran, 0.75 + ran * 0.25, -75).pose({
               ...makeWalkPose(ran / 2.1, 1.6),
-              aL: [150, 20, 0],
-              aR: [150, 20, 0],
-              eL: 20,
-              eR: 20,
-              tor: [20, 0, 0],
+              leftArm: [150, 20, 0],
+              rightArm: [150, 20, 0],
+              leftElbow: 20,
+              rightElbow: 20,
+              torso: [20, 0, 0],
             });
           } else if (elapsed < 18.5) {
             evgeny.at(0, -99);
@@ -312,8 +312,8 @@ export const evgenyScene = {
             x: 1.2 + 0.7 * t,
             y: 1.75 + 1.3 * t - 3 * t * t,
             z: -0.9 + 0.6 * t,
-            rx: t * 360,
-            rz: 12,
+            pitch: t * 360,
+            roll: 12,
           });
         }
         let lastPrint = -9;
@@ -332,7 +332,7 @@ export const evgenyScene = {
                   z,
                   a: -90,
                   y: 0.01,
-                  s: 1.15 * (1 - smoothStepPose(elapsed, 17.8, 18.8)) || 0.0001,
+                  scale: 1.15 * (1 - smoothStepPose(elapsed, 17.8, 18.8)) || 0.0001,
                 }
               : HIDDEN_PLACE,
           );
@@ -342,7 +342,7 @@ export const evgenyScene = {
                   x,
                   z,
                   y: age * 0.5,
-                  s: 0.25 + 0.6 * smoothStepPose(age, 0, 0.5) * (1 - smoothStepPose(age, 0.5, 1.1)),
+                  scale: 0.25 + 0.6 * smoothStepPose(age, 0, 0.5) * (1 - smoothStepPose(age, 0.5, 1.1)),
                 }
               : HIDDEN_PLACE,
           );
@@ -359,8 +359,8 @@ export const evgenyScene = {
                 x: -0.4 + shadowX - 0.5 * rear,
                 y: 0.12 + gallop * 0.16 * Math.abs(Math.sin(elapsed * 9)),
                 z: -2.42,
-                rz: gallop * 7 * Math.sin(elapsed * 9) + 13 * rear,
-                s: [shadowSize, shadowSize * (0.94 + 0.05 * gallop * Math.sin(elapsed * 9)), 1],
+                roll: gallop * 7 * Math.sin(elapsed * 9) + 13 * rear,
+                scale: [shadowSize, shadowSize * (0.94 + 0.05 * gallop * Math.sin(elapsed * 9)), 1],
               },
         );
         defyBubble.show(2, 2.05, -0.8, rampUpDown(elapsed, 0.8, 1.1, 3.2, 3.5));

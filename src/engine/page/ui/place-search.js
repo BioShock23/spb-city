@@ -27,9 +27,9 @@ let addressLocator;
 
 export const getAddressLocator = () =>
   (addressLocator ||= createAddressLocator({
-    C: tileStreamingState.city,
+    city: tileStreamingState.city,
     roadsNear,
-    inB: isInsideBuilding,
+    isInBuilding: isInsideBuilding,
     inSol: isInsideLandmark,
     ground: groundHeightAt,
     water: isWaterAt,
@@ -44,9 +44,9 @@ export function searchPlaces(queryText) {
   );
   if (!buildingsByStreet) {
     buildingsByStreet = new Map();
-    const buildings = tileStreamingState.city.B;
-    for (let buildingIndex = 0; buildingIndex < buildings.n; buildingIndex++) {
-      if (buildings.num[buildingIndex] >= 0) {
+    const buildings = tileStreamingState.city.buildings;
+    for (let buildingIndex = 0; buildingIndex < buildings.count; buildingIndex++) {
+      if (buildings.houseNumberIndex[buildingIndex] >= 0) {
         let streetBuildings = buildingsByStreet.get(buildings.street[buildingIndex]);
         if (!streetBuildings) {
           buildingsByStreet.set(buildings.street[buildingIndex], (streetBuildings = []));
@@ -59,40 +59,40 @@ export function searchPlaces(queryText) {
   let insertAt = 0;
   const results = [];
   const sailsOption = {
-    t: 'Алые паруса',
-    f: startScarletSails,
+    title: 'Алые паруса',
+    run: startScarletSails,
   };
   const tramOption = {
-    t: 'Прокатиться на трамвае',
-    f: rideNearestTram,
+    title: 'Прокатиться на трамвае',
+    run: rideNearestTram,
   };
   if ('прокатиться на трамвае'.startsWith(query) || /^трамва/.test(query)) {
     results.push(tramOption);
   }
   const colonnadeOption = {
-    t: 'Подняться на колоннаду Исаакия',
-    f: () => climbColonnade(),
+    title: 'Подняться на колоннаду Исаакия',
+    run: () => climbColonnade(),
   };
   if (/^(колонна|исаак|подня|смотров)/.test(query)) {
     results.push(colonnadeOption);
   }
   const motorcadeOption = {
-    t: 'Кортеж',
-    f: startMotorcade,
+    title: 'Кортеж',
+    run: startMotorcade,
   };
   if (/^(корт|сирен|мигал|полиц|депут)/.test(query)) {
     results.push(motorcadeOption);
   }
   const roofOption = {
-    t: 'Подняться на крышу',
-    f: () => climbRoof(),
+    title: 'Подняться на крышу',
+    run: () => climbRoof(),
   };
   if (/^(крыш|на крыш|подня)/.test(query)) {
     results.push(roofOption);
   }
   const metroOption = {
-    t: 'Спуститься в метро',
-    f: () =>
+    title: 'Спуститься в метро',
+    run: () =>
       enterMetro(
         metroModeState.metroStations
           .slice()
@@ -105,12 +105,12 @@ export function searchPlaces(queryText) {
   if (/^(метро?$|спуст|эскал)/.test(query)) {
     results.push(metroOption);
   }
-  for (const scene of hudState.placeScenes.L) {
+  for (const scene of hudState.placeScenes.entries) {
     if (
-      !scene.d.hidden &&
+      !scene.description.hidden &&
       query.length > 1 &&
-      [scene.d.t]
-        .concat(scene.d.words || [])
+      [scene.description.title]
+        .concat(scene.description.words || [])
         .some(
           (sceneWord) =>
             (' ' + normalizeAddress(sceneWord)).includes(' ' + query) ||
@@ -119,21 +119,21 @@ export function searchPlaces(queryText) {
       results.length < 6
     ) {
       results.push({
-        t: scene.d.t,
-        f: () => goToPlace(scene.d),
+        title: scene.description.title,
+        run: () => goToPlace(scene.description),
       });
     }
   }
   const fireworksOption = {
-    t: 'Салют',
-    f: toggleFireworks,
+    title: 'Салют',
+    run: toggleFireworks,
   };
   if (/^(салют|фейерв|новый год|праздн)/.test(query)) {
     results.push(fireworksOption);
   }
   const nearestFindOption = {
-    t: 'Находка рядом',
-    f: goToNearestFind,
+    title: 'Находка рядом',
+    run: goToNearestFind,
   };
   if (/^наход/.test(query)) {
     results.push(nearestFindOption);
@@ -149,8 +149,8 @@ export function searchPlaces(queryText) {
       metroOption,
       roofOption,
       ...VIEWPOINTS.map((viewpoint, unusedIndex) => ({
-        t: viewpoint[0],
-        p: viewpoint,
+        title: viewpoint[0],
+        viewpoint,
       })),
     ];
   }
@@ -162,13 +162,13 @@ export function searchPlaces(queryText) {
     if (matchesQuery(viewpoint[0]) || (viewpoint[5] && matchesQuery(viewpoint[5]))) {
       if (normalizeAddress(viewpoint[0]).startsWith(query)) {
         results.splice(insertAt++, 0, {
-          t: viewpoint[0],
-          p: viewpoint,
+          title: viewpoint[0],
+          viewpoint,
         });
       } else {
         results.push({
-          t: viewpoint[0],
-          p: viewpoint,
+          title: viewpoint[0],
+          viewpoint,
         });
       }
     }
@@ -177,8 +177,8 @@ export function searchPlaces(queryText) {
     return [
       metroOption,
       ...metroModeState.metroStations.map((station) => ({
-        t: 'Метро «' + station[0] + '»',
-        m: station,
+        title: 'Метро «' + station[0] + '»',
+        station,
       })),
     ];
   }
@@ -187,8 +187,8 @@ export function searchPlaces(queryText) {
     for (const station of metroModeState.metroStations) {
       if (normalizeAddress(station[0]).startsWith(stationQuery) && results.length < 4) {
         results.push({
-          t: 'Метро «' + station[0] + '»',
-          m: station,
+          title: 'Метро «' + station[0] + '»',
+          station,
         });
       }
     }
@@ -202,12 +202,13 @@ export function searchPlaces(queryText) {
     const normalizedName = normalizeAddress(tileStreamingState.city.names[nameIndex - 1]);
     const matchPosition = normalizedName.indexOf(streetQuery);
     if (matchPosition >= 0) {
-      const firstPoint = tileStreamingState.city.B.ring[tileStreamingState.city.B.r0[streetBuildings[0]]];
+      const firstPoint = tileStreamingState.city.buildings.ring[tileStreamingState.city.buildings.firstRing[streetBuildings[0]]];
       streetMatches.push([
         (normalizedName == streetQuery ? -9 : matchPosition + normalizedName.length * 0.01) -
           Math.min(5, streetBuildings.length / 60) +
           (normalizedName == streetQuery
-            ? vectorLength(tileStreamingState.city.B.px[firstPoint], tileStreamingState.city.B.py[firstPoint]) / 4000
+            ? vectorLength(tileStreamingState.city.buildings.pointX[firstPoint], tileStreamingState.city.buildings.pointY[firstPoint]) /
+              4000
             : 0) -
           (streetKind && tileStreamingState.city.names[nameIndex - 1].toLowerCase().includes(streetKind[0]) ? 4 : 0),
         nameIndex,
@@ -219,12 +220,15 @@ export function searchPlaces(queryText) {
   for (const [, nameIndex, streetBuildings] of streetMatches.slice(0, houseQuery ? 4 : 7)) {
     if (houseQuery) {
       const matchingHouses = streetBuildings
-        .map((buildingIndex) => [buildingIndex, tileStreamingState.city.nums[tileStreamingState.city.B.num[buildingIndex]]])
+        .map((buildingIndex) => [
+          buildingIndex,
+          tileStreamingState.city.nums[tileStreamingState.city.buildings.houseNumberIndex[buildingIndex]],
+        ])
         .map(([buildingIndex, houseNumber]) => [buildingIndex, houseNumber, houseNumber.toLowerCase().replace(/[\s,]/g, '')])
         .filter((house) => house[2].startsWith(houseQuery));
-      for (const { b: buildingIndex, n: houseNumber } of getAddressLocator().pick(matchingHouses, houseQuery)) {
+      for (const { b: buildingIndex, houseNumber } of getAddressLocator().pick(matchingHouses, houseQuery)) {
         results.splice(insertAt++, 0, {
-          t: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber,
+          title: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber,
           b: buildingIndex,
         });
       }
@@ -232,29 +236,32 @@ export function searchPlaces(queryText) {
         const wantedNumber = parseInt(houseQuery);
         closestHouses = closestHouses.concat(
           streetBuildings
-            .map((buildingIndex) => [tileStreamingState.city.nums[tileStreamingState.city.B.num[buildingIndex]], buildingIndex])
+            .map((buildingIndex) => [
+              tileStreamingState.city.nums[tileStreamingState.city.buildings.houseNumberIndex[buildingIndex]],
+              buildingIndex,
+            ])
             .sort((houseA, houseB) => Math.abs(parseInt(houseA[0]) - wantedNumber) - Math.abs(parseInt(houseB[0]) - wantedNumber))
             .slice(0, 3)
             .map(([houseNumber, buildingIndex]) => ({
-              t: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber + ' (рядом)',
+              title: tileStreamingState.city.names[nameIndex - 1] + ', ' + houseNumber + ' (рядом)',
               b: buildingIndex,
             })),
         );
       }
     } else {
       results.push({
-        t: tileStreamingState.city.names[nameIndex - 1],
+        title: tileStreamingState.city.names[nameIndex - 1],
         b: streetBuildings[streetBuildings.length >> 1],
       });
     }
   }
   if (results.length < 4) {
-    for (const [buildingIndex, nameIndex] of tileStreamingState.city.B.name) {
+    for (const [buildingIndex, nameIndex] of tileStreamingState.city.buildings.name) {
       const buildingName = tileStreamingState.city.names[nameIndex - 1];
       if (
         normalizeAddress(buildingName).includes(query) &&
         (results.push({
-          t: buildingName,
+          title: buildingName,
           b: buildingIndex,
         }),
         results.length > 7)

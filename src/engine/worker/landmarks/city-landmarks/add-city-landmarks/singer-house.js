@@ -91,7 +91,7 @@ export function addSingerHouse(mesh, addSignText) {
       15,
       singerTrim,
       {
-        n: 28,
+        segments: 28,
       },
     )
     .lathe(
@@ -105,7 +105,7 @@ export function addSingerHouse(mesh, addSignText) {
       15,
       singerStone,
       {
-        n: 28,
+        segments: 28,
       },
     )
     .lathe(
@@ -123,7 +123,7 @@ export function addSingerHouse(mesh, addSignText) {
       15,
       singerTrim,
       {
-        n: 28,
+        segments: 28,
       },
     );
   for (let i = 0; i < 9; i++) {
@@ -140,8 +140,8 @@ export function addSingerHouse(mesh, addSignText) {
         18,
         singerGlass,
         {
-          n: 2,
-          a0: angle - 0.13,
+          segments: 2,
+          startAngle: angle - 0.13,
           arc: 0.26,
         },
       );
@@ -158,8 +158,8 @@ export function addSingerHouse(mesh, addSignText) {
         18,
         singerGlass,
         {
-          n: 2,
-          a0: angle - 0.14,
+          segments: 2,
+          startAngle: angle - 0.14,
           arc: 0.28,
         },
       );

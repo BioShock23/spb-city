@@ -72,9 +72,9 @@ export function roadPosts() {
     return Math.cos(a.yaw-b.yaw)>.8 ? 8 : 1.25;
   }
   function rank(key) {
-    if (key==='sig') return 0;
+    if (key==='trafficLight') return 0;
     if (key==='road_stop' || key==='road_yield' || key.startsWith('road_speed')) return 1;
-    if (key==='xsg') return 2;
+    if (key==='crossingSign') return 2;
     return key==='road_oneWay' ? 4 : 3;
   }
   function select(sites,owns,allowed,place) {

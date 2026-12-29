@@ -19,12 +19,12 @@ import { lerp } from '../../../shared/math/scalar.js';
 
 export const kuraScene = {
   id: 'kura',
-  t: 'Курица с гречкой',
+  title: 'Курица с гречкой',
   words: ['кура', 'греча', 'курица', 'гречка', 'апраксин двор', 'садовая', 'ларёк'],
   x: 497.1,
   y: -1032.2,
   yaw: 139.6,
-  cam: [-0.2, 5.9, 0.1, -1, 3],
+  cameraView: [-0.2, 5.9, 0.1, -1, 3],
   clear: 8,
   note: 'Словарь для приезжих: курица — кура, гречка — греча, батон — булка, терпение — в наличии.',
   build(stage) {
@@ -63,8 +63,8 @@ export const kuraScene = {
       0.95,
       'КУРА • ГРЕЧА • БУЛКА',
       {
-        bg: '#c8281e',
-        fg: '#fff6dc',
+        background: '#c8281e',
+        textColor: '#fff6dc',
         edge: '#fff6dc',
       },
     );
@@ -112,8 +112,8 @@ export const kuraScene = {
       x: 0.75,
       z: -1.7,
       a: 0,
-      f: 1,
-      h: 1.66,
+      isFemale: 1,
+      height: 1.66,
       top: '#ffffff',
       fat: 0.9,
       hair: '#8a3a1a',
@@ -127,7 +127,7 @@ export const kuraScene = {
         hold: 'head',
       },
       (cap) => {
-        cap.cyl(
+        cap.cylinder(
           0,
           0.06,
           -0.01,
@@ -174,7 +174,7 @@ export const kuraScene = {
       a: 180,
       top: '#3f8fd8',
       pants: '#2b3350',
-      h: 1.8,
+      height: 1.8,
       hair: '#5a3a1e',
     });
     stage.mesh(
@@ -189,8 +189,8 @@ export const kuraScene = {
         x: -1.7,
         z: 0.9,
         a: 140,
-        f: 1,
-        h: 1.56,
+        isFemale: 1,
+        height: 1.56,
         top: '#6a4a7a',
         coat: 2,
         skirt: 2,
@@ -211,7 +211,7 @@ export const kuraScene = {
         x: -3.5,
         z: 1.1,
         a: 120,
-        f: 1,
+        isFemale: 1,
         top: '#a8442a',
         coat: 1,
         long: 1,
@@ -231,8 +231,8 @@ export const kuraScene = {
         0.75,
         '?',
         {
-          bg: null,
-          fg: ['#ff3b2a', '#ffb020', '#2a8aff'][i % 3],
+          background: null,
+          textColor: ['#ff3b2a', '#ffb020', '#2a8aff'][i % 3],
           font: '900',
         },
       );
@@ -255,7 +255,7 @@ export const kuraScene = {
         bone: plateBone,
       },
       (plate) => {
-        plate.cyl(
+        plate.cylinder(
           0,
           0,
           0,
@@ -329,7 +329,7 @@ export const kuraScene = {
             x: 2.35,
             y: 1.36 + i * 0.4,
             z: -1.62,
-            rx: time * 70 + i * 40,
+            pitch: time * 70 + i * 40,
           }),
         );
         seller.at(0.75 + 0.05 * boiling * Math.sin(time * 40), -1.7, 0, 0.34);
@@ -340,16 +340,16 @@ export const kuraScene = {
                 ...namedPoses.belt,
               },
               {
-                iR: handPoses.CHIN,
-                iL: mirrorHandPose(handPoses.HIP),
+                rightGrip: handPoses.handOnChin,
+                leftGrip: mirrorHandPose(handPoses.handOnHip),
                 head: [6, 0, 16 * Math.sin(time * 1.6)],
-                tor: [2, 0, 0],
+                torso: [2, 0, 0],
               },
               confusion,
             ),
             {
-              iR: handPoses.SHRUG,
-              iL: mirrorHandPose(handPoses.SHRUG),
+              rightGrip: handPoses.shrugHand,
+              leftGrip: mirrorHandPose(handPoses.shrugHand),
               head: [-6, 0, 0],
             },
             rampUpDown(time, 14.6, 15, 20, 20.6),
@@ -360,10 +360,10 @@ export const kuraScene = {
         const receiving = rampUpDown(time, 17.2, 17.6, 21.4, 22);
         const getPlateGrip = (side) => ({
           root: 1,
-          g: [-0.25 * side, 1.32, 0.56],
-          f: [0.35 * side, 0.1, 1],
-          n: [0.25 * side, 1, -0.1],
-          e: [-0.5 * side, -1, -0.2],
+          handPoint: [-0.25 * side, 1.32, 0.56],
+          fingerDirection: [0.35 * side, 0.1, 1],
+          palmNormal: [0.25 * side, 1, -0.1],
+          elbowDirection: [-0.5 * side, -1, -0.2],
         });
         customer.at(-0.5, 0.6, 180 - 75 * receiving, 0.12 * spelling * Math.abs(Math.sin(time * 9))).pose(
           blendPoses(
@@ -371,21 +371,21 @@ export const kuraScene = {
               blendPoses(
                 namedPoses.relax,
                 {
-                  iR: handPoses.SHOW,
+                  rightGrip: handPoses.showHand,
                 },
                 ordering,
               ),
               {
-                iR: shiftHandPose(handPoses.SHRUG, 0, 0.12 + 0.12 * Math.sin(time * 12), 0.05),
-                iL: mirrorHandPose(shiftHandPose(handPoses.SHRUG, 0, 0.12 - 0.12 * Math.sin(time * 12), 0.05)),
-                tor: [16, 0, 0],
+                rightGrip: shiftHandPose(handPoses.shrugHand, 0, 0.12 + 0.12 * Math.sin(time * 12), 0.05),
+                leftGrip: mirrorHandPose(shiftHandPose(handPoses.shrugHand, 0, 0.12 - 0.12 * Math.sin(time * 12), 0.05)),
+                torso: [16, 0, 0],
                 head: [-10, 0, 0],
               },
               spelling,
             ),
             {
-              iR: getPlateGrip(1),
-              iL: getPlateGrip(-1),
+              rightGrip: getPlateGrip(1),
+              leftGrip: getPlateGrip(-1),
               head: [10, 0, 0],
             },
             receiving,
@@ -400,7 +400,7 @@ export const kuraScene = {
                   y: 1.95 + 0.15 * Math.sin(angle * 2 + i),
                   z: -0.4 + Math.sin(angle) * 0.2,
                   a: 0,
-                  s: confusion * (0.7 + 0.4 * boiling) * (1 + 0.1 * Math.sin(time * 8 + i)),
+                  scale: confusion * (0.7 + 0.4 * boiling) * (1 + 0.1 * Math.sin(time * 8 + i)),
                 }
               : HIDDEN_PLACE,
           );
@@ -414,7 +414,7 @@ export const kuraScene = {
                   x: 0.75 + side * (0.12 + t * 0.9),
                   y: 1.85 + t * 0.35,
                   z: -1.55,
-                  s: boiling * (0.4 + t) * (1 - t * t),
+                  scale: boiling * (0.4 + t) * (1 - t * t),
                 }
               : HIDDEN_PLACE,
           );
@@ -425,8 +425,8 @@ export const kuraScene = {
               ? {
                   ...namedPoses.crossed,
                   head: [0, 20 * Math.sin(time * 1.2 + i), 0],
-                  lL: [4, 4],
-                  kL: 8 + 14 * Math.max(0, Math.sin(time * 7 + i)),
+                  leftLeg: [4, 4],
+                  leftKnee: 8 + 14 * Math.max(0, Math.sin(time * 7 + i)),
                 }
               : blendPoses(
                   {
@@ -434,9 +434,9 @@ export const kuraScene = {
                     head: [-10, 0, 14 * Math.sin(time * 2) * confusion],
                   },
                   {
-                    iR: handPoses.MOUTH,
-                    iL: mirrorHandPose(handPoses.HIP),
-                    tor: [8, 0, 0],
+                    rightGrip: handPoses.handAtMouth,
+                    leftGrip: mirrorHandPose(handPoses.handOnHip),
+                    torso: [8, 0, 0],
                     head: [-10, 0, 0],
                   },
                   rampUpDown(time, 12.6, 12.9, 15, 15.4),
@@ -451,7 +451,7 @@ export const kuraScene = {
                 y: lerp(1.12, 1.31, handover) + 0.7 * handover * (1 - handover) * 2,
                 z: lerp(-1.05, 0.72, handover),
                 a: handover * 360,
-                s: 1.25 + 0.12 * Math.sin(time * 6) * (1 - handover),
+                scale: 1.25 + 0.12 * Math.sin(time * 6) * (1 - handover),
               }
             : HIDDEN_PLACE,
         );

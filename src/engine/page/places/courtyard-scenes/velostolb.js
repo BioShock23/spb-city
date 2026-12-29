@@ -12,12 +12,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const velostolbScene = {
   id: 'velostolb',
-  t: 'Велодорожка ведёт в столб',
+  title: 'Велодорожка ведёт в столб',
   words: ['велодорожка', 'самокат', 'столб', 'проект', 'разметка', 'финляндский вокзал'],
   x: 2238,
   y: 1767,
   yaw: 168,
-  cam: [-0.3, 9.8, -0.2, 0, 3],
+  cameraView: [-0.3, 9.8, -0.2, 0, 3],
   size: 26,
   clear: 11,
   near: 50,
@@ -64,11 +64,11 @@ export const velostolbScene = {
         x: -1.2,
         y: 0.036,
         z: 0.5,
-        rx: -90,
+        pitch: -90,
       },
       1.5,
       1,
-      stage.tex(260, 170, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(260, 170, (ctx, canvasWidth, canvasHeight) => {
         ctx.strokeStyle = '#f4f4f0';
         ctx.lineWidth = 13;
         for (const wheelX of [62, 198]) {
@@ -103,7 +103,7 @@ export const velostolbScene = {
         bone: poleBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -130,7 +130,7 @@ export const velostolbScene = {
         );
         painter.box(1.1, 6.36, 0, 0.7, 0.1, 0.26, poleGrey);
         for (let i = 0; i < 4; i++) {
-          painter.cyl(
+          painter.cylinder(
             0,
             0.75 + i * 0.25,
             0,
@@ -155,7 +155,7 @@ export const velostolbScene = {
         bone: detourSignBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -181,8 +181,8 @@ export const velostolbScene = {
       `\u041E\u0411\u042A\u0415\u0417\u0414
 \u2192`,
       {
-        bg: '#f2a81e',
-        fg: '#17181a',
+        background: '#f2a81e',
+        textColor: '#17181a',
         edge: '#17181a',
       },
     );
@@ -236,22 +236,22 @@ export const velostolbScene = {
       addScooter(stage, scooterBone, scooterColor);
       return {
         b: scooterBone,
-        m: stage.man({
+        man: stage.man({
           x: -6 - i,
           z: 0,
           a: 90,
-          f: isWoman,
+          isFemale: isWoman,
           top: topColor,
           pants: '#2b2e36',
           hat,
           hatc: '#e8502a',
           long: isWoman,
           hair: ['#3a2414', '#c8a050', '#22252b'][i],
-          gR: 1,
-          gL: 1,
+          rightHandPose: 1,
+          leftHandPose: 1,
           solid: false,
         }),
-        X: -5.6 - i * 1.15,
+        startX: -5.6 - i * 1.15,
       };
     });
     const roadWorker = stage.man({
@@ -266,7 +266,7 @@ export const velostolbScene = {
       hatc: '#f4f4f0',
       fat: 0.6,
       beard: 1,
-      gR: 1,
+      rightHandPose: 1,
     });
     const rollerBone = stage.bone();
     const unusedBucket = stage.mesh(
@@ -275,7 +275,7 @@ export const velostolbScene = {
         z: -1.9,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -286,7 +286,7 @@ export const velostolbScene = {
           linearColor('#c9ced3', 0.1),
           12,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.3,
           0,
@@ -304,7 +304,7 @@ export const velostolbScene = {
         bone: rollerBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -357,7 +357,7 @@ export const velostolbScene = {
         time = loopTime(time, 34);
         const clock = clampNonNegative(time);
         const crashTimes = [];
-        riders.forEach(({ b: scooterBone, m: rider, X: startX }, i) => {
+        riders.forEach(({ b: scooterBone, man: rider, startX }, i) => {
           const startTime = [1, 8.2, 20.4][i];
           const speed = 4.6;
           const stopX = (i == 2 ? 4.3 : poleX) - 0.62;
@@ -381,13 +381,13 @@ export const velostolbScene = {
           const sinceCrash = sinceStart - crashDelay;
           const point = pointOnPolyline(route, Math.min(distance, routeLength));
           const ridingPose = {
-            iR: palmDownGrip(rider, 0, -0.2, 0.925, 0.46),
-            iL: palmDownGrip(rider, 1, 0.2, 0.925, 0.46),
-            tor: [8, 0, 0],
-            lL: [8, 2],
-            lR: [-10, 2],
-            kL: 10,
-            kR: 14,
+            rightGrip: palmDownGrip(rider, 0, -0.2, 0.925, 0.46),
+            leftGrip: palmDownGrip(rider, 1, 0.2, 0.925, 0.46),
+            torso: [8, 0, 0],
+            leftLeg: [8, 2],
+            rightLeg: [-10, 2],
+            leftKnee: 10,
+            rightKnee: 14,
           };
           if (sinceCrash < 0) {
             const brake = sinceStart < 0 ? 0 : -10 * smoothStepPose(sinceStart, 0, 0.5) * (1 - smoothStepPose(sinceStart, 0.8, 1.6));
@@ -417,29 +417,29 @@ export const velostolbScene = {
               y: 0,
               z: point[1] - 0.1,
               a: -90,
-              rx: sinceCrash < 0.9 ? wobble * 0.5 : 0,
-              rz: 86 * smoothStepPose(sinceCrash, 0.5, 1) * (1 - getUp),
+              pitch: sinceCrash < 0.9 ? wobble * 0.5 : 0,
+              roll: 86 * smoothStepPose(sinceCrash, 0.5, 1) * (1 - getUp),
             });
             rider.at(lerp(point[0], fallX, knockShare), point[1], 90, 0);
             rider.y = 0;
             const makePoleGrip = (y, z) => ({
-              g: [-0.03, y, z],
-              f: [1, 0.12, 0.15],
-              n: [0.1, 0, -1],
-              e: [-1, -0.35, 0.3],
+              handPoint: [-0.03, y, z],
+              fingerDirection: [1, 0.12, 0.15],
+              palmNormal: [0.1, 0, -1],
+              elbowDirection: [-1, -0.35, 0.3],
             });
             const reach = i == 2 ? 0.36 : 0.42;
             rider.pose(
               blendPoses(
                 {
-                  iR: makePoleGrip(1.4, reach),
-                  iL: handPoses.L(makePoleGrip(1.24, reach)),
-                  tor: [-6, 0, 0],
+                  rightGrip: makePoleGrip(1.4, reach),
+                  leftGrip: handPoses.toLeftHand(makePoleGrip(1.24, reach)),
+                  torso: [-6, 0, 0],
                   head: [-16, 40, 0],
-                  lL: [14, 10],
-                  lR: [14, 10],
-                  kL: 12,
-                  kR: 12,
+                  leftLeg: [14, 10],
+                  rightLeg: [14, 10],
+                  leftKnee: 12,
+                  rightKnee: 12,
                   free: 1,
                   dy: lerp(0.3, 0.05, rubHead) * (sinceCrash < 0.7 ? 1 : 1 - 0 * rubHead),
                 },
@@ -447,13 +447,13 @@ export const velostolbScene = {
                   {
                     ...namedPoses.sit,
                     dy: -0.8,
-                    lL: [82, 24],
-                    lR: [82, 24],
-                    kL: 14,
-                    kR: 14,
+                    leftLeg: [82, 24],
+                    rightLeg: [82, 24],
+                    leftKnee: 14,
+                    rightKnee: 14,
                     head: [10, 14 * Math.sin(sinceCrash * 5), 0],
                   },
-                  handPoses.HEAD,
+                  handPoses.handOnHead,
                 ),
                 rubHead * (1 - getUp),
               ),
@@ -464,10 +464,10 @@ export const velostolbScene = {
                   {
                     ...namedPoses.sit,
                     dy: -0.8,
-                    lL: [82, 24],
-                    lR: [82, 24],
-                    kL: 14,
-                    kR: 14,
+                    leftLeg: [82, 24],
+                    rightLeg: [82, 24],
+                    leftKnee: 14,
+                    rightKnee: 14,
                   },
                   namedPoses.relax,
                   getUp,
@@ -497,7 +497,7 @@ export const velostolbScene = {
               });
               rider.at(walkX, detourZ + 0.32, -90, 0).pose({
                 ...makeWalkPose(walkX / 1.3, 0.9),
-                iR: palmDownGrip(rider, 0, -0.24, 1.085, 0.38),
+                rightGrip: palmDownGrip(rider, 0, -0.24, 1.085, 0.38),
                 head: [8, 0, 0],
               });
             }
@@ -508,7 +508,7 @@ export const velostolbScene = {
         const poleShake = shudder(crashTimes[0], 2.4) + shudder(crashTimes[1], 2.4);
         poleBone.set({
           x: poleX,
-          rz: poleShake,
+          roll: poleShake,
         });
         lampBone.set(
           (clock > crashTimes[0] && clock < crashTimes[0] + 1.4 && Math.sin(clock * 60) > 0) ||
@@ -516,12 +516,12 @@ export const velostolbScene = {
             ? HIDDEN_PLACE
             : {
                 x: poleX,
-                rz: poleShake,
+                roll: poleShake,
               },
         );
         detourSignBone.set({
           x: 4.3,
-          rz: shudder(crashTimes[2], 9),
+          roll: shudder(crashTimes[2], 9),
         });
         const hitIndex = crashTimes.findIndex((time) => clock > time && clock < time + 3.2);
         const hitX = hitIndex == 2 ? 4.3 : poleX;
@@ -534,7 +534,7 @@ export const velostolbScene = {
                   y: lerp(1.95, 1.35, smoothStepPose(clock - crashTimes[hitIndex], 0.8, 2)),
                   z: Math.sin(angle) * 0.5,
                   a: clock * 200,
-                  s: 1.2 * rampUpDown(clock - crashTimes[hitIndex], 0, 0.1, 2.6, 3.2),
+                  scale: 1.2 * rampUpDown(clock - crashTimes[hitIndex], 0, 0.1, 2.6, 3.2),
                 }
               : HIDDEN_PLACE,
           );
@@ -564,20 +564,20 @@ export const velostolbScene = {
           isPainting
             ? {
                 ...makeWalkPose(clock * 0.9, 0.4),
-                iR: handPoses.hold(roadWorker, 0, pointOnHandle(1.22), handleDirection, [1, 0, 0.2], [-1, -0.5, -0.6]),
-                iL: handPoses.hold(roadWorker, 1, pointOnHandle(0.86), handleDirection, [-1, 0, 0.2], [1, -0.6, -0.2]),
-                tor: [16, 0, 0],
+                rightGrip: handPoses.hold(roadWorker, 0, pointOnHandle(1.22), handleDirection, [1, 0, 0.2], [-1, -0.5, -0.6]),
+                leftGrip: handPoses.hold(roadWorker, 1, pointOnHandle(0.86), handleDirection, [-1, 0, 0.2], [1, -0.6, -0.2]),
+                torso: [16, 0, 0],
                 head: [14, 0, 0],
               }
             : clock > 12.2 && clock < 20.2
               ? {
                   ...makeWalkPose(clock * 1.3, 0.6),
-                  iR: restGrip,
+                  rightGrip: restGrip,
                 }
               : composePose(
                   'relax',
                   restGrip,
-                  (clock > 6.6 && clock < 9) || (clock > 24.6 && clock < 28) ? handPoses.L(handPoses.SHRUG) : 0,
+                  (clock > 6.6 && clock < 9) || (clock > 24.6 && clock < 28) ? handPoses.toLeftHand(handPoses.shrugHand) : 0,
                 ),
         );
         const rightHand = roadWorker.hand('R');

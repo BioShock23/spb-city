@@ -39,7 +39,7 @@ export function addNationalLibrary(mesh) {
         2,
         stoneColor,
         {
-          n: 24,
+          segments: 24,
         },
       );
       const bastionSpot = mesh.w(side * 37, z);
@@ -88,7 +88,7 @@ export function addNationalLibrary(mesh) {
       2,
       stoneColor,
       {
-        n: 72,
+        segments: 72,
         hard: 1,
       },
     )
@@ -103,7 +103,7 @@ export function addNationalLibrary(mesh) {
       15,
       [70, 64, 58],
       {
-        n: 72,
+        segments: 72,
       },
     )
     .lathe(
@@ -117,7 +117,7 @@ export function addNationalLibrary(mesh) {
       18,
       glassColor,
       {
-        n: 72,
+        segments: 72,
       },
     )
     .lathe(
@@ -136,7 +136,7 @@ export function addNationalLibrary(mesh) {
       16,
       [150, 138, 126],
       {
-        n: 72,
+        segments: 72,
         hard: 1,
       },
     )

@@ -21,7 +21,7 @@ const setUp = (overrides) => {
 
 test('PlaceCrate_SameCell_IsSameForEveryPlayer', () => {
   // Arrange
-  const [first, second] = [createGame(), createGame({ pl: { x: 500, y: 40 } })];
+  const [first, second] = [createGame(), createGame({ player: { x: 500, y: 40 } })];
 
   // Act
   const crates = [first, second].map((game) => placeCrate(game, CELL));

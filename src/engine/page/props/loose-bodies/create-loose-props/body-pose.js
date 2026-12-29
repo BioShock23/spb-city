@@ -18,25 +18,25 @@ const quaternionToMatrix = (qx, qy, qz, qw) => {
 export const createBodyPoser = ({ setSlotTransform, hideSlot }) => {
   const poseBody = (body, alpha) => {
     if (!body.on) {
-      return hideSlot(body.u);
+      return hideSlot(body.slot);
     }
     if (alpha >= 1 || !body.up) {
-      setSlotTransform(body.u, body.R, body.x, body.y, body.z, body.s);
+      setSlotTransform(body.slot, body.rotation, body.x, body.y, body.z, body.scale);
       return;
     }
-    const sign = body.qx * body.lqx + body.qy * body.lqy + body.qz * body.lqz + body.qw * body.lqw < 0 ? -1 : 1;
-    const qx = body.lqx * sign + (body.qx - body.lqx * sign) * alpha;
-    const qy = body.lqy * sign + (body.qy - body.lqy * sign) * alpha;
-    const qz = body.lqz * sign + (body.qz - body.lqz * sign) * alpha;
-    const qw = body.lqw * sign + (body.qw - body.lqw * sign) * alpha;
+    const sign = body.qx * body.previousQx + body.qy * body.previousQy + body.qz * body.previousQz + body.qw * body.previousQw < 0 ? -1 : 1;
+    const qx = body.previousQx * sign + (body.qx - body.previousQx * sign) * alpha;
+    const qy = body.previousQy * sign + (body.qy - body.previousQy * sign) * alpha;
+    const qz = body.previousQz * sign + (body.qz - body.previousQz * sign) * alpha;
+    const qw = body.previousQw * sign + (body.qw - body.previousQw * sign) * alpha;
     const inverseNorm = 1 / Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
     setSlotTransform(
-      body.u,
+      body.slot,
       quaternionToMatrix(qx * inverseNorm, qy * inverseNorm, qz * inverseNorm, qw * inverseNorm),
-      body.lx + (body.x - body.lx) * alpha,
-      body.ly + (body.y - body.ly) * alpha,
-      body.lz + (body.z - body.lz) * alpha,
-      body.s,
+      body.previousX + (body.x - body.previousX) * alpha,
+      body.previousY + (body.y - body.previousY) * alpha,
+      body.previousZ + (body.z - body.previousZ) * alpha,
+      body.scale,
     );
   };
   return poseBody;

@@ -143,8 +143,8 @@ export function buildOutskirtsSites(city) {
       mesh.box(x, 8.3, -16, 0.16, 0.16, 7, 15, mastGrey).box(x, 8.3, 49.5, 0.16, 0.16, 11.4, 15, mastGrey);
     }
   }
-  city.T.forEach(([trainX, trainY, trainAngle], trainIndex) => addMetroCar(mesh, trainX, trainY, (trainAngle * 180) / Math.PI, 1));
-  city.F.forEach(([siteX, siteY, siteAngle, houseLength, floors], siteIndex) => {
+  city.metroCars.forEach(([trainX, trainY, trainAngle], trainIndex) => addMetroCar(mesh, trainX, trainY, (trainAngle * 180) / Math.PI, 1));
+  city.constructionSites.forEach(([siteX, siteY, siteAngle, houseLength, floors], siteIndex) => {
     if (!floors) {
       return;
     }
@@ -231,11 +231,14 @@ export function buildOutskirtsSites(city) {
       .box(houseLength / 2 + 1, 2.6, -houseDepth / 2 - 6, 6, 2.6, 2.4, 9, [210, 210, 204]);
     mesh.box(-houseLength / 2 + 6, 0, -houseDepth / 2 - 6, 5, 1.1, 1.2, 9, [188, 176, 150]).solid(0, 0, houseLength, houseDepth);
   });
-  city.A.forEach((area, areaIndex) => {
-    if (area.t != 2 || !city.F.some((site) => site[4] && vectorLength(site[0] - area.x, site[1] - area.y) < Math.max(area.l, area.w))) {
+  city.footprints.forEach((area, areaIndex) => {
+    if (
+      area.kind != 2 ||
+      !city.constructionSites.some((site) => site[4] && vectorLength(site[0] - area.x, site[1] - area.y) < Math.max(area.lotLength, area.w))
+    ) {
       return;
     }
-    const ring = area.p;
+    const ring = area.outline;
     const fenceColor = [
       [44, 92, 150],
       [96, 120, 104],
@@ -290,7 +293,7 @@ export function buildOutskirtsSites(city) {
       .box(0, 0, 0, 0.95, 0.2, 0.95, 15, [120, 16, 20])
       .box(0, 2.25, 0, 0.98, 0.35, 0.98, 15, [170, 20, 26])
       .dome(0, 2.6, 0, 0.5, 0.18, 15, [170, 20, 26], {
-        n: 12,
+        segments: 12,
       });
     for (const cornerX of [-1, 1]) {
       for (const cornerZ of [-1, 1]) {

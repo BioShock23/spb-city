@@ -19,7 +19,7 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 /** сценка: самолётики из пятитысячных из башни Дома Зингера */
 export const zingerMoneyScene = {
   id: 'money',
-  t: 'Деньги из башни Зингера',
+  title: 'Деньги из башни Зингера',
   words: 'дом зингера дом книги пятитысячные купюры самолётики невский',
   x: 567.5,
   y: -388.5,
@@ -32,7 +32,7 @@ export const zingerMoneyScene = {
   from: [584.5, -399.5, 314, 13],
   note: 'Май 2012-го, День города. Из башни Дома Зингера на набережную летели самолётики с пятитысячными, внизу за них дрались. Всё так и было.',
   build(stage) {
-    const noteTexture = stage.tex(300, 140, (painter, canvasWidth, canvasHeight) => {
+    const noteTexture = stage.paintTexture(300, 140, (painter, canvasWidth, canvasHeight) => {
       painter.fillStyle = '#c8431f';
       painter.fillRect(0, 0, canvasWidth, canvasHeight);
       painter.fillStyle = '#ee7a45';
@@ -66,7 +66,7 @@ export const zingerMoneyScene = {
         ...atWindow(0.3),
         y: windowHeight,
         a: facingYaw,
-        s: 1.25,
+        scale: 1.25,
       },
       (frameMesh) => {
         const frameColor = [0.05, 0.09, 0.08, 0.1];
@@ -91,7 +91,7 @@ export const zingerMoneyScene = {
           ...atWindow(0.4, sashSide * 1.35),
           y: windowHeight + 0.05,
           a: facingYaw + sashSide * 68,
-          s: 1.25,
+          scale: 1.25,
         },
         (sashMesh) => {
           const sashColor = [0.05, 0.09, 0.08, 0.1];
@@ -111,7 +111,7 @@ export const zingerMoneyScene = {
       top: '#08080a',
       pants: '#08080a',
       hair: '#15100c',
-      h: 2.75,
+      height: 2.75,
       solid: false,
     });
     const noteCount = 76;
@@ -152,8 +152,8 @@ export const zingerMoneyScene = {
         (planeMesh) => {
           const addTriangle = (tipA, tipB, tipC, color) => {
             const normal = [0, 1, 0];
-            const vertexIds = [tipA, tipB, tipC].map((point) => planeMesh.v(point, normal, [...color, 0]));
-            planeMesh.i.push(vertexIds[0], vertexIds[1], vertexIds[2]);
+            const vertexIds = [tipA, tipB, tipC].map((point) => planeMesh.addVertex(point, normal, [...color, 0]));
+            planeMesh.indices.push(vertexIds[0], vertexIds[1], vertexIds[2]);
           };
           addTriangle([0, 0, 0.42], [-0.3, 0.1, -0.34], [-0.03, 0.05, -0.34], planeColor);
           addTriangle([0, 0, 0.42], [0.03, 0.05, -0.34], [0.3, 0.1, -0.34], planeColor);
@@ -170,8 +170,8 @@ export const zingerMoneyScene = {
         pose: 'up',
         ...look,
       });
-      catcher.X = x;
-      catcher.Z = z;
+      catcher.homeX = x;
+      catcher.homeZ = z;
       return catcher;
     };
     const jumpers = [
@@ -181,7 +181,7 @@ export const zingerMoneyScene = {
         a: 200,
       }),
       addCatcher(-1.7, 1.9, {
-        f: 1,
+        isFemale: 1,
         top: '#d8a13a',
         long: 1,
         a: 170,
@@ -218,21 +218,21 @@ export const zingerMoneyScene = {
       a: 90,
     });
     const collector = addCatcher(-3.1, 2.6, {
-      f: 1,
+      isFemale: 1,
       top: '#b8486a',
       pants: '#22242c',
       a: 150,
     });
     const oldWoman = addCatcher(-6.6, 2.4, {
-      f: 1,
+      isFemale: 1,
       top: '#6a5a8a',
       skirt: 2,
       skirtc: '#3b3550',
       hat: 'hood',
       hatc: '#d9d2c4',
-      h: 1.55,
+      height: 1.55,
       a: 180,
-      gR: 1,
+      rightHandPose: 1,
     });
     const filmer = addCatcher(7.8, 0.2, {
       phone: 1,
@@ -247,7 +247,7 @@ export const zingerMoneyScene = {
         bone: umbrella,
       },
       (umbrellaMesh) => {
-        umbrellaMesh.cyl(
+        umbrellaMesh.cylinder(
           0,
           -0.12,
           0,
@@ -258,7 +258,7 @@ export const zingerMoneyScene = {
           [0.05, 0.05, 0.06, 0.1],
           6,
         );
-        umbrellaMesh.cyl(
+        umbrellaMesh.cylinder(
           0,
           0.35,
           0,
@@ -295,26 +295,26 @@ export const zingerMoneyScene = {
       noteTexture,
     );
     const windupPose = {
-      tor: [20, -26, 0],
-      aR: [128, 28, 0],
-      eR: 84,
-      aL: [52, 18, 0],
-      eL: 26,
+      torso: [20, -26, 0],
+      rightArm: [128, 28, 0],
+      rightElbow: 84,
+      leftArm: [52, 18, 0],
+      leftElbow: 26,
       head: [16, 0, 0],
       free: 1,
-      lL: [-34, 0],
-      lR: [-34, 0],
+      leftLeg: [-34, 0],
+      rightLeg: [-34, 0],
     };
     const releasePose = {
-      tor: [42, 22, 0],
-      aR: [78, 14, 0],
-      eR: 4,
-      aL: [40, 30, 0],
-      eL: 30,
+      torso: [42, 22, 0],
+      rightArm: [78, 14, 0],
+      rightElbow: 4,
+      leftArm: [40, 30, 0],
+      leftElbow: 30,
       head: [20, 0, 0],
       free: 1,
-      lL: [-34, 0],
-      lR: [-34, 0],
+      leftLeg: [-34, 0],
+      rightLeg: [-34, 0],
     };
     return {
       tick(time) {
@@ -356,19 +356,19 @@ export const zingerMoneyScene = {
               x: noteX,
               y: height,
               z: noteZ,
-              rx: age * (90 + noise(6) * 160),
-              rz: 40 * Math.sin(age * 2.1 + noise(7) * 6),
+              pitch: age * (90 + noise(6) * 160),
+              roll: 40 * Math.sin(age * 2.1 + noise(7) * 6),
               a: noise(8) * 360 + age * 70,
-              s: fade * 1.35,
+              scale: fade * 1.35,
             });
           } else {
             noteBone.set({
               x: noteX,
               y: 0.03 + i * 0.0008,
               z: noteZ,
-              rx: -90,
+              pitch: -90,
               a: noise(8) * 360,
-              s: Math.max(0.0001, fade),
+              scale: Math.max(0.0001, fade),
             });
           }
         });
@@ -400,34 +400,34 @@ export const zingerMoneyScene = {
             y: height,
             z: point[2],
             a: headingDegrees(nextPoint[0] - point[0], nextPoint[2] - point[2]),
-            rx:
+            pitch:
               height > 0.11
                 ? Math.atan2(point[1] - nextPoint[1], vectorLength(nextPoint[0] - point[0], nextPoint[2] - point[2])) / RADIANS_PER_DEGREE
                 : 0,
-            rz: height > 0.11 ? 22 * Math.sin(age * 1.3 + i) : 80,
-            s: age > 12.5 - 0.4 ? (12.5 - age) * 4.5 + 0.0001 : 1.9,
+            roll: height > 0.11 ? 22 * Math.sin(age * 1.3 + i) : 80,
+            scale: age > 12.5 - 0.4 ? (12.5 - age) * 4.5 + 0.0001 : 1.9,
           });
         });
         jumpers.forEach((jumper, i) => {
           if (!isRunning) {
-            return jumper.at(jumper.X, jumper.Z, 180).pose('up');
+            return jumper.at(jumper.homeX, jumper.homeZ, 180).pose('up');
           }
           const cycle = fract(elapsed / (1.05 + i * 0.13) + i * 0.3);
           const hop = cycle > 0.3 && cycle < 0.8 ? (cycle - 0.3) * (0.8 - cycle) * 8 : 0;
           const lookUpPose = {
-            tor: [16, 0, 0],
-            kL: 48,
-            kR: 48,
-            lL: [30, 4],
-            lR: [30, 4],
-            aL: [-20, 14, 0],
-            aR: [-20, 14, 0],
+            torso: [16, 0, 0],
+            leftKnee: 48,
+            rightKnee: 48,
+            leftLeg: [30, 4],
+            rightLeg: [30, 4],
+            leftArm: [-20, 14, 0],
+            rightArm: [-20, 14, 0],
             head: [-40, 0, 0],
           };
           jumper
             .at(
-              jumper.X + 0.5 * Math.sin(elapsed * 0.5 + i * 2),
-              jumper.Z + 0.4 * Math.cos(elapsed * 0.6 + i),
+              jumper.homeX + 0.5 * Math.sin(elapsed * 0.5 + i * 2),
+              jumper.homeZ + 0.4 * Math.cos(elapsed * 0.6 + i),
               180 + 50 * Math.sin(elapsed * 0.7 + i * 2),
             )
             .pose({
@@ -437,9 +437,9 @@ export const zingerMoneyScene = {
                   ? namedPoses.reach
                   : {
                       ...namedPoses.reach,
-                      aL: [60, 30, 0],
-                      kL: 30,
-                      lL: [24, 6],
+                      leftArm: [60, 30, 0],
+                      leftKnee: 30,
+                      leftLeg: [24, 6],
                     },
                 smoothStepPose(cycle, 0.12, 0.36) * (1 - smoothStepPose(cycle, 0.78, 0.98)),
               ),
@@ -450,27 +450,27 @@ export const zingerMoneyScene = {
           const tug = Math.sin(elapsed * 4.2) * (isRunning ? 1 : 0);
           const gripHand = {
             root: 1,
-            g: [-0.05, 1.2, 0.4],
-            f: [0.1, 0.05, 1],
-            n: [1, 0, -0.1],
-            e: [-0.6, -1, -0.2],
+            handPoint: [-0.05, 1.2, 0.4],
+            fingerDirection: [0.1, 0.05, 1],
+            palmNormal: [1, 0, -0.1],
+            elbowDirection: [-0.6, -1, -0.2],
           };
           const pullPose = {
-            iR: gripHand,
-            iL: mirrorHandPose(gripHand),
-            lL: [26, 8],
-            lR: [-22, 8],
-            kL: 22,
-            kR: 16,
+            rightGrip: gripHand,
+            leftGrip: mirrorHandPose(gripHand),
+            leftLeg: [26, 8],
+            rightLeg: [-22, 8],
+            leftKnee: 22,
+            rightKnee: 16,
           };
           tugLeft.at(-0.78 + tug * 0.22, 2.3, -90).pose({
             ...pullPose,
-            tor: [-10 - 14 * tug, 0, 0],
+            torso: [-10 - 14 * tug, 0, 0],
             head: [-6, 0, 10 * tug],
           });
           tugRight.at(0.66 + tug * 0.22, 2.3, 90).pose({
             ...pullPose,
-            tor: [-10 + 14 * tug, 0, 0],
+            torso: [-10 + 14 * tug, 0, 0],
             head: [-6, 0, 10 * tug],
           });
           const leftGrip = actorToWorldSpace(tugLeft, [0, 1.2, 0.4]);
@@ -479,7 +479,7 @@ export const zingerMoneyScene = {
             x: (leftGrip[0] + rightGrip[0]) / 2,
             y: (leftGrip[1] + rightGrip[1]) / 2,
             z: (leftGrip[2] + rightGrip[2]) / 2,
-            s: 1.35,
+            scale: 1.35,
           });
         }
         {
@@ -494,7 +494,7 @@ export const zingerMoneyScene = {
               blendPoses(namedPoses.guard, namedPoses.punch, leftPunch),
               {
                 ...namedPoses.guard,
-                tor: [-22, 20, 8],
+                torso: [-22, 20, 8],
                 head: [-26, 20, 0],
               },
               leftRecoil,
@@ -505,7 +505,7 @@ export const zingerMoneyScene = {
               blendPoses(namedPoses.guard, namedPoses.punch, rightPunch),
               {
                 ...namedPoses.guard,
-                tor: [-22, -20, -8],
+                torso: [-22, -20, -8],
                 head: [-26, -20, 0],
               },
               rightRecoil,
@@ -516,11 +516,11 @@ export const zingerMoneyScene = {
           isRunning
             ? {
                 ...namedPoses.kneel,
-                tor: [52, 14 * Math.sin(elapsed * 3), 0],
-                aL: [70 + 24 * Math.sin(elapsed * 6), 14, 0],
-                aR: [70 - 24 * Math.sin(elapsed * 6), 14, 0],
-                eL: 16,
-                eR: 16,
+                torso: [52, 14 * Math.sin(elapsed * 3), 0],
+                leftArm: [70 + 24 * Math.sin(elapsed * 6), 14, 0],
+                rightArm: [70 - 24 * Math.sin(elapsed * 6), 14, 0],
+                leftElbow: 16,
+                rightElbow: 16,
               }
             : 'up',
         );
@@ -533,10 +533,10 @@ export const zingerMoneyScene = {
               {
                 ...(isRunning ? makeWalkPose(elapsed * 0.9, 0.5) : namedPoses.relax),
                 head: [-34, 0, 0],
-                tor: [-6, 0, 0],
+                torso: [-6, 0, 0],
               },
               makeHandPose('R', [-0.17, 1.5, 0.36], [0.16 * Math.sin(elapsed * 2.3), 1, 0.12 + 0.1 * Math.cos(elapsed * 2)]),
-              mirrorHandPose(handPoses.HIP),
+              mirrorHandPose(handPoses.handOnHip),
             ),
           );
           setBoneToHand(umbrella, oldWoman, 'R', {
@@ -548,10 +548,10 @@ export const zingerMoneyScene = {
             {
               ...namedPoses.relax,
               head: [-24 + 3 * Math.sin(elapsed), 6 * Math.sin(elapsed * 0.7), 0],
-              tor: [-14, 0, 0],
+              torso: [-14, 0, 0],
             },
-            shiftHandPose(handPoses.CAM, 0, 0.06, 0),
-            shiftHandPose(handPoses.CAML, 0, 0.06, 0),
+            shiftHandPose(handPoses.cameraGripRight, 0, 0.06, 0),
+            shiftHandPose(handPoses.cameraGripLeft, 0, 0.06, 0),
           ),
         );
         spareNote.set(BELOW_GROUND);

@@ -15,12 +15,13 @@ export const createSight = (game, world) => {
     return !world.trace([from.x, height, -from.y], [dx / length, dy / length, dz / length], length - 0.6, { people: false }).surface;
   };
 
-  const seesPlayer = (from, height, reach) => sees(from, height, { x: game.pl.x, y: game.pl.y, eyes: game.pl.y3 }, reach);
+  const seesPlayer = (from, height, reach) =>
+    sees(from, height, { x: game.player.x, y: game.player.y, eyes: game.player.eyeHeight }, reach);
 
   /** Видит ли игрок человека или машину в этой точке. */
   const onScreen = ({ x, y }, height) => {
-    const { yaw } = game.pl;
-    const [dx, dy] = [x - game.pl.x, y - game.pl.y];
+    const { yaw } = game.player;
+    const [dx, dy] = [x - game.player.x, y - game.player.y];
     const length = Math.hypot(dx, dy);
     return length < AROUND || ((dx * Math.sin(yaw) + dy * Math.cos(yaw)) / length > 0.45 && seesPlayer({ x, y }, height + EYES, HORIZON));
   };

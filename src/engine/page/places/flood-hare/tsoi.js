@@ -21,12 +21,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const tsoiScene = {
   id: 'tsoi',
-  t: 'Котельная на Блохина',
+  title: 'Котельная на Блохина',
   words: ['котельная', 'камчатка', 'цой', 'кочегар', 'блохина', 'рок'],
   x: -835.5,
   y: 1432.3,
   yaw: 207,
-  cam: [0.2, 5.8, 0, -2, 3],
+  cameraView: [0.2, 5.8, 0, -2, 3],
   clear: 7,
   note: 'Котельная на Блохина. Кочегар тут работал с 1986 года, автографы на угле просят до сих пор.',
   build(stage) {
@@ -54,7 +54,7 @@ export const tsoiScene = {
         for (let i = 0; i < 4; i++) {
           painter.box(-0.98 + i * 0.32, 0.72, 0.905, 0.12, 0.28, 0.02, fireOrange);
         }
-        painter.cyl(
+        painter.cylinder(
           1.2,
           2.55,
           0.35,
@@ -68,7 +68,7 @@ export const tsoiScene = {
           linearColor('#6a6e72', 0.1),
           12,
         );
-        painter.cyl(
+        painter.cylinder(
           1.05,
           1.6,
           0.9,
@@ -93,7 +93,7 @@ export const tsoiScene = {
       (painter) => {
         painter.box(0, 0, 0, 0.92, 0.72, 0.03, fireOrange);
         for (let i = 0; i < 5; i++) {
-          painter.cyl(
+          painter.cylinder(
             -0.32 + i * 0.16,
             0.02,
             0.04,
@@ -135,8 +135,8 @@ export const tsoiScene = {
       0.42,
       'КОТЕЛЬНАЯ',
       {
-        bg: null,
-        fg: '#f4f0e6',
+        background: null,
+        textColor: '#f4f0e6',
       },
     );
     stage.mesh(
@@ -172,9 +172,9 @@ export const tsoiScene = {
       pants: '#2b2d31',
       hair: '#15110f',
       glove: '#7a6a4a',
-      h: 1.83,
-      gR: 1,
-      gL: 1,
+      height: 1.83,
+      rightHandPose: 1,
+      leftHandPose: 1,
     });
     const shovelBone = stage.bone();
     const shovelCoalBone = stage.bone(HIDDEN_PLACE);
@@ -183,7 +183,7 @@ export const tsoiScene = {
         bone: shovelBone,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -213,8 +213,8 @@ export const tsoiScene = {
         x: 1.55,
         y: 0.55,
         z: -1.95 + 0.42,
-        rz: 78,
-        rx: -12,
+        roll: 78,
+        pitch: -12,
       },
       (painter) => addGuitar(painter, '#c07a30'),
     );
@@ -263,8 +263,8 @@ export const tsoiScene = {
       `\u0410\u0412\u0422\u041E\u0413\u0420\u0410\u0424\u042B \u041D\u0410 \u0423\u0413\u041B\u0415
 \u0421\u041E \u0421\u0412\u041E\u0418\u041C \u041A\u0423\u0421\u041A\u041E\u041C`,
       {
-        bg: '#f2c12e',
-        fg: '#17181a',
+        background: '#f2c12e',
+        textColor: '#17181a',
         edge: '#17181a',
       },
     );
@@ -275,7 +275,7 @@ export const tsoiScene = {
       },
       (painter) => {
         for (const postX of [-1.1, 1.1]) {
-          painter.cyl(
+          painter.cylinder(
             postX,
             0,
             0,
@@ -299,7 +299,7 @@ export const tsoiScene = {
         z: 0.35 + i * 0.1,
         a: -88,
         top: shirtColor,
-        f: isWoman,
+        isFemale: isWoman,
         hat: hatKind,
         hatc: '#e0a81e',
         long: hasLongHair,
@@ -311,7 +311,7 @@ export const tsoiScene = {
       painter.box(0, -0.2, 0, 0.56, 0.42, 0.36, linearColor('#1b1d23', 0.1), 0.78, 0.8);
       painter.box(0.08, -0.12, 0.02, 0.5, 0.26, 0.4, linearColor('#2a2e36', 0.1), 0.7, 0.7);
     };
-    const autographTexture = stage.tex(150, 90, (ctx, canvasWidth, canvasHeight) => {
+    const autographTexture = stage.paintTexture(150, 90, (ctx, canvasWidth, canvasHeight) => {
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 8;
       ctx.lineCap = ctx.lineJoin = 'round';
@@ -356,10 +356,10 @@ export const tsoiScene = {
     );
     const holdCoalGesture = {
       root: 1,
-      g: [-0.215, 1.02, 0.42],
-      f: [0.2, -0.15, 1],
-      n: [0.85, 0.55, 0],
-      e: [-1, -1, -0.5],
+      handPoint: [-0.215, 1.02, 0.42],
+      fingerDirection: [0.2, -0.15, 1],
+      palmNormal: [0.85, 0.55, 0],
+      elbowDirection: [-1, -1, -0.5],
     };
     const smokePuffs = [];
     for (let i = 0; i < 7; i++) {
@@ -403,25 +403,25 @@ export const tsoiScene = {
               ? makeWalkPose(signTime * 1.35, 0.95)
               : {
                   ...namedPoses.relax,
-                  aR: [lerp(10, 72 + 9 * Math.sin(sceneTime * 13) * signing, signing), -12, 0],
-                  eR: lerp(20, 46, signing),
-                  aL: [lerp(8, 40, signing), 0, 0],
-                  eL: 50,
+                  rightArm: [lerp(10, 72 + 9 * Math.sin(sceneTime * 13) * signing, signing), -12, 0],
+                  rightElbow: lerp(20, 46, signing),
+                  leftArm: [lerp(8, 40, signing), 0, 0],
+                  leftElbow: 50,
                   head: [14 * signing, 0, 0],
-                  tor: [10 * signing, 0, 0],
+                  torso: [10 * signing, 0, 0],
                 },
           );
           shovelBone.set({
             x: -3,
             y: 1.35,
             z: 0.25,
-            rz: -14,
+            roll: -14,
           });
           shovelCoalBone.set(HIDDEN_PLACE);
           if (signing > 0.3) {
             setBoneToHand(markerBone, stoker, 'R', {
               y: 0.12,
-              s: 1.3,
+              scale: 1.3,
             });
           } else {
             markerBone.set(HIDDEN_PLACE);
@@ -433,20 +433,20 @@ export const tsoiScene = {
           stoker.pose(
             poseWithHands(
               {
-                tor: [lerp(14, 40, scoop) - 8 * toss, 0, 0],
-                lL: [18, 5],
-                lR: [-14, 5],
-                kL: lerp(12, 40, scoop),
-                kR: lerp(8, 30, scoop),
+                torso: [lerp(14, 40, scoop) - 8 * toss, 0, 0],
+                leftLeg: [18, 5],
+                rightLeg: [-14, 5],
+                leftKnee: lerp(12, 40, scoop),
+                rightKnee: lerp(8, 30, scoop),
                 head: [8, 0, 0],
               },
-              shovelGrip.R(0.36),
-              shovelGrip.L(-0.2),
+              shovelGrip.gripRight(0.36),
+              shovelGrip.gripLeft(-0.2),
             ),
           );
           shovelGrip.set(shovelBone, stoker);
           const yawRad = stoker.a * DEGREE;
-          const [gripX, gripY, gripZ] = actorToWorldSpace(stoker, shovelGrip.P);
+          const [gripX, gripY, gripZ] = actorToWorldSpace(stoker, shovelGrip.origin);
           const bladeX = gripX + Math.sin(yawRad) * Math.sin(bendHeading * DEGREE) * 1.2;
           const bladeY = gripY - Math.cos(bendHeading * DEGREE) * 1.2;
           const bladeZ = gripZ + Math.cos(yawRad) * Math.sin(bendHeading * DEGREE) * 1.2;
@@ -462,7 +462,7 @@ export const tsoiScene = {
               x: lerp(bladeX, furnaceX, flightT),
               y: lerp(bladeY, furnaceY, flightT) + 0.35 * flightT * (1 - flightT) * 2,
               z: lerp(bladeZ, furnaceZ, flightT),
-              rx: flightT * 300,
+              pitch: flightT * 300,
             });
           } else {
             shovelCoalBone.set(HIDDEN_PLACE);
@@ -473,7 +473,7 @@ export const tsoiScene = {
           x: furnaceX,
           y: 0.82,
           z: -1.95 + 0.93,
-          s: [1, flameFlare * (1 + 0.06 * Math.sin(sceneTime * 17)), 1],
+          scale: [1, flameFlare * (1 + 0.06 * Math.sin(sceneTime * 17)), 1],
         });
         furnaceDoorBone.set({
           x: furnaceX - 0.5,
@@ -490,7 +490,7 @@ export const tsoiScene = {
                   x: 0 + riseT * riseT * 1.6 + 0.1 * Math.sin(riseT * 9 + i),
                   y: 5.4 + riseT * 2.6,
                   z: -1.95 + 0.35,
-                  s: 0.5 + riseT * 1.9 * (1 - smoothStepPose(riseT, 0.75, 1)),
+                  scale: 0.5 + riseT * 1.9 * (1 - smoothStepPose(riseT, 0.75, 1)),
                 },
           );
         });
@@ -505,7 +505,7 @@ export const tsoiScene = {
               poseWithHands(
                 {
                   ...namedPoses.relax,
-                  tor: [-4, 0, 0],
+                  torso: [-4, 0, 0],
                   head: [i ? 0 : 4, i * 6 * Math.sin(sceneTime * 1.3 + i), 0],
                 },
                 holdCoalGesture,
@@ -513,10 +513,10 @@ export const tsoiScene = {
               ),
               {
                 ...namedPoses.hands,
-                aL: [166, 10, 0],
-                aR: [166, 10, 0],
-                eL: 14,
-                eR: 14,
+                leftArm: [166, 10, 0],
+                rightArm: [166, 10, 0],
+                leftElbow: 14,
+                rightElbow: 14,
                 head: [-12, 0, 0],
               },
               fanCheer,
@@ -529,7 +529,7 @@ export const tsoiScene = {
             x: lerp(chestPoint[0], (leftHand.x + rightHand.x) / 2, fanCheer),
             y: lerp(chestPoint[1], (leftHand.y + rightHand.y) / 2 + 0.2, fanCheer),
             z: lerp(chestPoint[2], (leftHand.z + rightHand.z) / 2, fanCheer),
-            s: 1.15,
+            scale: 1.15,
           };
           heldCoals[i].set(coalPlacement);
           if (!i) {

@@ -15,7 +15,7 @@ export function addKrestovskyStadium(mesh) {
       9,
       [66, 80, 42],
       {
-        n: 96,
+        segments: 96,
       },
     )
     .lathe(
@@ -30,7 +30,7 @@ export function addKrestovskyStadium(mesh) {
       2,
       [176, 174, 168],
       {
-        n: 96,
+        segments: 96,
       },
     )
     .lathe(
@@ -44,11 +44,11 @@ export function addKrestovskyStadium(mesh) {
       18,
       [70, 92, 110],
       {
-        al: 240,
-        n: 96,
+        alpha: 240,
+        segments: 96,
         uv: 'turn',
-        ku: 144,
-        kv: 3,
+        uRepeats: 144,
+        vRepeats: 3,
       },
     )
     .lathe(
@@ -65,10 +65,10 @@ export function addKrestovskyStadium(mesh) {
       43,
       [166, 172, 178],
       {
-        n: 96,
+        segments: 96,
         uv: 'turn',
-        ku: 144,
-        kv: 9,
+        uRepeats: 144,
+        vRepeats: 9,
       },
     )
     .lathe(
@@ -84,10 +84,10 @@ export function addKrestovskyStadium(mesh) {
       43,
       [84, 90, 98],
       {
-        n: 96,
+        segments: 96,
         uv: 'turn',
-        ku: 96,
-        kv: 1,
+        uRepeats: 96,
+        vRepeats: 1,
       },
     )
     .lathe(
@@ -104,10 +104,10 @@ export function addKrestovskyStadium(mesh) {
       43,
       roofSilver,
       {
-        n: 96,
+        segments: 96,
         uv: 'turn',
-        ku: 144,
-        kv: 8,
+        uRepeats: 144,
+        vRepeats: 8,
       },
     )
     .lathe(
@@ -123,10 +123,10 @@ export function addKrestovskyStadium(mesh) {
       43,
       [214, 220, 226],
       {
-        n: 72,
+        segments: 72,
         uv: 'turn',
-        ku: 72,
-        kv: 9,
+        uRepeats: 72,
+        vRepeats: 9,
       },
     );
   for (let i = 0; i < 48; i++) {

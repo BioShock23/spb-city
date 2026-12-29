@@ -25,7 +25,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const pyshkaScene = {
   id: 'pyshka',
-  t: 'Пышка на Ростральной колонне',
+  title: 'Пышка на Ростральной колонне',
   words: 'петропавловская крепость пушка выстрел полдень пышка стрелка колонна чайки',
   x: -496.3,
   y: 451.6,
@@ -35,7 +35,7 @@ export const pyshkaScene = {
   near: 900,
   r: 240,
   size: 760,
-  sh: 1,
+  lastShadowCascade: 1,
   refl: 1,
   from: viewpointToward(-448, 398, -496, 452, 14),
   note: 'Пушка на Нарышкином бастионе бьёт каждый полдень. Раньше холостыми, теперь с сахарной пудрой',
@@ -96,7 +96,7 @@ export const pyshkaScene = {
               const crumbOffset = bulge * (0.7 + 0.6 * hashBySeed(pointIndex, ringIndex + sliceIndex)) * cutSign;
               const ringRadius = TUBE_RADIUS * ringScale;
               const noise = hashBySeed(pointIndex * 3 + ringIndex, sliceIndex + cutEnd * 5);
-              return sliceBuilder.v(
+              return sliceBuilder.addVertex(
                 [
                   cutCos * (DONUT_RADIUS + ringRadius * Math.cos(tubeAngle)) - cutSin * crumbOffset,
                   ringRadius * Math.sin(tubeAngle) * 0.94,
@@ -112,7 +112,7 @@ export const pyshkaScene = {
           for (let bandIndex = 0; bandIndex < 3; bandIndex++) {
             for (let i = 0; i < 14; i++) {
               const nextPoint = (i + 1) % 14;
-              sliceBuilder.i.push(
+              sliceBuilder.indices.push(
                 cutRings[bandIndex][i],
                 cutRings[bandIndex][nextPoint],
                 cutRings[bandIndex + 1][nextPoint],
@@ -224,7 +224,7 @@ export const pyshkaScene = {
         z: gunnerZ,
         y: scene.ground(gunnerX, gunnerZ),
         a: cannonYaw,
-        h: 2.3,
+        height: 2.3,
         top: coatColor,
         pants: '#f0ede4',
         hat: 'top',
@@ -283,13 +283,13 @@ export const pyshkaScene = {
               [2.4 * wingSide, 0.2, -0.5],
               [0, 0, -0.7],
             ].map(([wingX, wingY, wingZ], vertexIndex) =>
-              wingBuilder.v(
+              wingBuilder.addVertex(
                 [wingX, wingY, wingZ],
                 [0, 1, 0],
                 vertexIndex == 2 ? [0.05, 0.05, 0.06, 0] : vertexIndex < 2 ? wingEdgeColor : wingColor,
               ),
             );
-            wingBuilder.i.push(
+            wingBuilder.indices.push(
               wingVertices[0],
               wingVertices[1],
               wingVertices[4],
@@ -323,7 +323,7 @@ export const pyshkaScene = {
             () => [0.9, 0.91, 0.92, 0],
             9,
           );
-          gullBuilder.cyl(
+          gullBuilder.cylinder(
             0,
             0.2,
             2,
@@ -385,7 +385,7 @@ export const pyshkaScene = {
           y: groundY + 4.6,
           z: cannonZ + (cannonZ / vectorLength(cannonX, cannonZ)) * recoil * 3,
           a: cannonYaw,
-          rx: -34 - recoil * 6,
+          pitch: -34 - recoil * 6,
         });
         once(cycle, 'b', FIRE_TIME, () =>
           playSceneSound(scene, 1100, (sounds) => {
@@ -399,26 +399,26 @@ export const pyshkaScene = {
             sinceShot < 0
               ? {
                   ...namedPoses.relax,
-                  aR: gunnerIndex ? [40, 8, 0] : [lerp(10, 172, smoothStepPose(cycle, 1.2, 2)), 8, 0],
-                  eR: 8,
+                  rightArm: gunnerIndex ? [40, 8, 0] : [lerp(10, 172, smoothStepPose(cycle, 1.2, 2)), 8, 0],
+                  rightElbow: 8,
                   ...(gunnerIndex
                     ? {
-                        iR: handPoses.HIP,
-                        iL: handPoses.L(handPoses.HIP),
+                        rightGrip: handPoses.handOnHip,
+                        leftGrip: handPoses.toLeftHand(handPoses.handOnHip),
                       }
                     : {
-                        iL: handPoses.L(handPoses.HIP),
+                        leftGrip: handPoses.toLeftHand(handPoses.handOnHip),
                       }),
                 }
               : sinceShot < 1
-                ? composePose('relax', handPoses.HEAD, handPoses.L(handPoses.HEAD))
+                ? composePose('relax', handPoses.handOnHead, handPoses.toLeftHand(handPoses.handOnHead))
                 : sinceShot > FLIGHT_TIME && sinceShot < FLIGHT_TIME + 5
                   ? {
                       ...namedPoses.hands,
                       dy: 0.35 * Math.abs(Math.sin(sinceShot * 6)),
                       free: 1,
                     }
-                  : composePose('up', handPoses.VISOR, handPoses.L(handPoses.HIP)),
+                  : composePose('up', handPoses.shadeEyes, handPoses.toLeftHand(handPoses.handOnHip)),
           ),
         );
         const muzzle = [muzzlePoint[0], muzzlePoint[1] + 1, muzzlePoint[2]];
@@ -429,8 +429,8 @@ export const pyshkaScene = {
                 y: muzzle[1],
                 z: muzzle[2],
                 a: cannonYaw,
-                rx: -34,
-                s: 1 + sinceShot * 7,
+                pitch: -34,
+                scale: 1 + sinceShot * 7,
               }
             : HIDDEN_PLACE,
         );
@@ -446,12 +446,12 @@ export const pyshkaScene = {
             x: muzzle[0] + ((-cannonX / 560) * 0.9 + 0.35 * Math.cos(puffAngle)) * 17 * puffSpread + puffAge * 1.1,
             y: muzzle[1] + (7 + 4 * Math.sin(puffAngle * 2)) * puffSpread + puffAge * 0.6,
             z: muzzle[2] + ((-cannonZ / 560) * 0.9 + 0.35 * Math.sin(puffAngle)) * 17 * puffSpread,
-            s: 2.4 + 6 * puffSpread + puffAge * 0.9,
+            scale: 2.4 + 6 * puffSpread + puffAge * 0.9,
           });
           setBoneFade(scene, puff, flashStrength * Math.min(1, (1 - puffShare) * 1.5));
         });
         if (sinceShot < FLIGHT_TIME) {
-          const [playerX, playerZ] = scene.at(scene.pl.x, scene.pl.y);
+          const [playerX, playerZ] = scene.at(scene.player.x, scene.player.y);
           aimAngle = Math.atan2(playerZ, playerX);
         }
         const faceYaw = aimAngle / DEGREE + 105;
@@ -465,10 +465,10 @@ export const pyshkaScene = {
             x: shotPos[0],
             y: shotPos[1],
             z: shotPos[2],
-            rx: lerp(-560, 0, 1 - Math.pow(1 - flightShare, 1.4)),
-            rz: 12 * Math.sin(sinceShot * 2) * (1 - flightShare),
+            pitch: lerp(-560, 0, 1 - Math.pow(1 - flightShare, 1.4)),
+            roll: 12 * Math.sin(sinceShot * 2) * (1 - flightShare),
             a: cannonYaw,
-            s: smoothStepPose(sinceShot, -0.1, 0.35),
+            scale: smoothStepPose(sinceShot, -0.1, 0.35),
           }).multiply(
             poseMatrix({
               a: faceYaw - cannonYaw,
@@ -485,9 +485,9 @@ export const pyshkaScene = {
             x: 0,
             y: Math.max(COLUMN_TOP, donutY),
             z: 0,
-            rx: wobble * 13 * Math.sin(sinceHit * 9),
-            rz: wobble * 11 * Math.cos(sinceHit * 8.2),
-            s: [
+            pitch: wobble * 13 * Math.sin(sinceHit * 9),
+            roll: wobble * 11 * Math.cos(sinceHit * 8.2),
+            scale: [
               1 + 0.05 * wobble * Math.sin(sinceHit * 14),
               1 - 0.12 * wobble * Math.cos(sinceHit * 11),
               1 + 0.05 * wobble * Math.sin(sinceHit * 14),
@@ -511,7 +511,7 @@ export const pyshkaScene = {
             x: trailPos[0] + hashBySeed(trailIndex) * 3,
             y: trailPos[1] - 1 - trailAge * 3,
             z: trailPos[2],
-            s: 3.6 + trailAge * 3.6,
+            scale: 3.6 + trailAge * 3.6,
           });
           setBoneFade(scene, trailPuff, 1 - trailAge / 2.6);
         });
@@ -526,7 +526,7 @@ export const pyshkaScene = {
             x: Math.cos(cloudAngle) * (9 + 16 * cloudSpread),
             y: COLUMN_TOP + 1 + 3 * cloudSpread - cloudAge * 1.2 + 2 * Math.sin(cloudIndex * 3),
             z: Math.sin(cloudAngle) * (9 + 16 * cloudSpread),
-            s: 3 + 5 * cloudSpread,
+            scale: 3 + 5 * cloudSpread,
           });
           setBoneFade(scene, impactCloud, flashStrength * (1 - cloudAge / 3));
         });
@@ -594,7 +594,7 @@ export const pyshkaScene = {
                 x: gullPos[0],
                 y: gullPos[1],
                 z: gullPos[2],
-                rx: isLateSlice ? 0 : 10 * Math.sin(sinceGrab * 7),
+                pitch: isLateSlice ? 0 : 10 * Math.sin(sinceGrab * 7),
               })
                 .multiply(
                   poseMatrix({
@@ -611,7 +611,7 @@ export const pyshkaScene = {
             y: gullPos[1],
             z: gullPos[2],
             a: gullYaw,
-            s: 1.9,
+            scale: 1.9,
           });
           gull.b.set(gullMatrix);
           gull.w.forEach((wing, wingIndex) =>
@@ -619,7 +619,7 @@ export const pyshkaScene = {
               gullMatrix.clone().multiply(
                 poseMatrix({
                   y: 0.35,
-                  rz: (wingIndex ? 1 : -1) * (8 + 34 * Math.sin(cycle * flapSpeed + sliceIndex * 2)),
+                  roll: (wingIndex ? 1 : -1) * (8 + 34 * Math.sin(cycle * flapSpeed + sliceIndex * 2)),
                 }),
               ),
             ),

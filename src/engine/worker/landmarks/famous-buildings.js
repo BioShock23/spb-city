@@ -198,7 +198,7 @@ export function buildLighthouseColumn(builder) {
       2,
       [150, 140, 134],
       {
-        n: 12,
+        segments: 12,
         flat: 1,
       },
     )
@@ -215,7 +215,7 @@ export function buildLighthouseColumn(builder) {
       2,
       shaftColor,
       {
-        n: 20,
+        segments: 20,
       },
     );
   for (const [y, radius] of [
@@ -235,7 +235,7 @@ export function buildLighthouseColumn(builder) {
       2,
       collarColor,
       {
-        n: 20,
+        segments: 20,
       },
     );
     for (let i = 0; i < 8; i++) {
@@ -265,7 +265,7 @@ export function buildLighthouseColumn(builder) {
       19,
       [255, 214, 140],
       {
-        n: 10,
+        segments: 10,
       },
     )
     .lathe(
@@ -281,7 +281,7 @@ export function buildLighthouseColumn(builder) {
       17,
       ironColor,
       {
-        n: 12,
+        segments: 12,
       },
     );
   for (let i = 0; i < 5; i++) {

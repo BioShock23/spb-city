@@ -21,21 +21,21 @@ export function createJoystick() {
     }
     const center = getJoystickCenter();
     if (vectorLength(pointerEvent.clientX - center[0], pointerEvent.clientY - center[1]) < 76) {
-      joystick.ox = center[0];
-      joystick.oy = center[1];
+      joystick.centerX = center[0];
+      joystick.centerY = center[1];
       return true;
     }
     if (pointerEvent.clientX > innerWidth * 0.45 || pointerEvent.clientY < innerHeight * 0.5) {
       return false;
     }
-    joystick.ox = pointerEvent.clientX;
-    joystick.oy = pointerEvent.clientY;
+    joystick.centerX = pointerEvent.clientX;
+    joystick.centerY = pointerEvent.clientY;
     joystickElement.style.transform = `translate(${pointerEvent.clientX - center[0]}px,${pointerEvent.clientY - center[1]}px)`;
     return true;
   };
   const moveJoystick = (pointerEvent) => {
-    const dx = pointerEvent.clientX - joystick.ox;
-    const dy = pointerEvent.clientY - joystick.oy;
+    const dx = pointerEvent.clientX - joystick.centerX;
+    const dy = pointerEvent.clientY - joystick.centerY;
     const pullLength = vectorLength(dx, dy);
     const knobRadius = 46;
     const pullScale = pullLength < 7 ? 0 : Math.min(1, pullLength / knobRadius) / pullLength;
@@ -46,14 +46,14 @@ export function createJoystick() {
     knobElement.style.transform = `translate(${dx * knobScale}px,${dy * knobScale}px)`;
     joystickElement.classList.toggle('run', joystick.run);
     if (pullScale) {
-      joystick.t = joystick.t || performance.now();
+      joystick.pulledSince = joystick.pulledSince || performance.now();
     }
   };
   const releaseJoystick = () => {
     joystick.id = null;
     joystick.x = joystick.y = 0;
     joystick.run = false;
-    joystick.t = 0;
+    joystick.pulledSince = 0;
     joystickElement.style.transform = knobElement.style.transform = '';
     joystickElement.classList.remove('run');
   };

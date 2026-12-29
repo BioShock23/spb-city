@@ -16,11 +16,11 @@ export const createPoliceStand = async ({ seed = 1, touch = false, html = '', cr
 
   const stand = {
     town, game, police, document,
-    player: game.pl,
-    figure: (cop) => game.SCN.L[0].S.men[cop.slot],
+    player: game.player,
+    figure: (cop) => game.sceneManager.entries[0].stage.people[cop.slot],
     cops: () => police.cops.filter(Boolean),
     alive: () => police.cops.filter((cop) => cop && !cop.down),
-    distance: (cop) => Math.hypot(cop.x - game.pl.x, cop.y - game.pl.y),
+    distance: (cop) => Math.hypot(cop.x - game.player.x, cop.y - game.player.y),
     /** Игрок попал по людям: kind = 'person' ранил, 'scared' только напугал. */
     attack(kind, count = 1) {
       const men = new Set(Array.from({ length: count }, () => ({})));
@@ -50,7 +50,7 @@ export const createPoliceStand = async ({ seed = 1, touch = false, html = '', cr
     },
     /** Ставит игрока на заданном расстоянии к северу от полицейского, лицом к нему. */
     standOff(cop, distance) {
-      Object.assign(game.pl, { x: cop.x, y: cop.y + distance, yaw: Math.PI });
+      Object.assign(game.player, { x: cop.x, y: cop.y + distance, yaw: Math.PI });
     },
   };
   return stand;

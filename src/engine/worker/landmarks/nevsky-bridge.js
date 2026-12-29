@@ -74,7 +74,7 @@ export function buildBridgeApproach(builder, addBox, originX, originY, tileSize)
   const bridgeAngle = Math.atan2(nevskyBridgeAxis[1], nevskyBridgeAxis[0]);
   const bridgeVertex = (along, across, z, material, normal, color, u, v) => {
     const worldPoint = fromBridgeLocal(along, across);
-    return builder.v(worldPoint[0] - originX, z, -(worldPoint[1] - originY), material, ...normal, ...color, u, v);
+    return builder.addVertex(worldPoint[0] - originX, z, -(worldPoint[1] - originY), material, ...normal, ...color, u, v);
   };
   const leftNormal = [-nevskyBridgeAxis[1], 0, -nevskyBridgeAxis[0]];
   const rightNormal = [nevskyBridgeAxis[1], 0, nevskyBridgeAxis[0]];
@@ -341,7 +341,7 @@ export function buildBridgeApproach(builder, addBox, originX, originY, tileSize)
               ),
             );
           addRailFace(-0.03, -0.03, rightNormal);
-          builder.I.push(...builder.I.end(6).reverse());
+          builder.indices.push(...builder.indices.end(6).reverse());
           addRailFace(-0.03, -0.03, rightNormal);
           addRailFace(-0.03, 0.03, [0, 1, 0]);
         }

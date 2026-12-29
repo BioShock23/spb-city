@@ -23,8 +23,8 @@ export const createRams = ({ game, crash, health, numberOf, bodyOf, nudge, send,
   const shovePlayer = (push) => {
     if (game.mode !== 'car') return;
     const strength = strengthOf(push);
-    shoveCar(game.drv, push);
-    crash.crunch(game.drv.x, game.drv.y, strength);
+    shoveCar(game.carState, push);
+    crash.crunch(game.carState.x, game.carState.y, strength);
     health.crash(strength);
   };
 

@@ -25,7 +25,7 @@ export function addSummerGardenFence(mesh) {
       16,
       columnGranite,
       {
-        n: 14,
+        segments: 14,
       },
     );
     mesh.lathe(
@@ -51,7 +51,7 @@ export function addSummerGardenFence(mesh) {
       16,
       columnGranite,
       {
-        n: 14,
+        segments: 14,
       },
     );
     mesh.solid(x, grilleZ, 1.2, 1.2);
@@ -82,7 +82,7 @@ export function addSummerGardenFence(mesh) {
             23,
             [38, 40, 42],
             {
-              n: 3,
+              segments: 3,
             },
           )
           .box(x - 0.13, 1, grilleZ, 0.035, 2.5, 0.05, 23, [38, 40, 42])

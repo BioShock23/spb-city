@@ -26,7 +26,7 @@ export const createCrates = (game, meshes, { battle = false } = {}) => {
   let time = 0;
 
   const isFull = (cell) => (emptyUntil.get(keyOf(cell)) ?? 0) <= time;
-  const distance = ({ x, y }) => Math.hypot(x - game.pl.x, y - game.pl.y);
+  const distance = ({ x, y }) => Math.hypot(x - game.player.x, y - game.player.y);
 
   const at = (cell) => {
     const key = keyOf(cell);
@@ -37,10 +37,10 @@ export const createCrates = (game, meshes, { battle = false } = {}) => {
   const sizeOf = (crate) => clamp((time - (emptyUntil.get(keyOf(crate)) ?? -GROWTH)) / GROWTH, 0.05, 1);
 
   const lookAround = () => {
-    const here = keyOf(grid.cellAt(game.pl.x, game.pl.y));
+    const here = keyOf(grid.cellAt(game.player.x, game.player.y));
     if (here === center) return;
     center = here;
-    cells = grid.cellsAround(game.pl.x, game.pl.y, around);
+    cells = grid.cellsAround(game.player.x, game.player.y, around);
     if (known.size <= REMEMBERED) return;
     const needed = new Set(cells.map(keyOf));
     for (const key of known.keys()) if (!needed.has(key)) known.delete(key);

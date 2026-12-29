@@ -11,15 +11,15 @@ import { addWindowTrim, noShopfrontZones } from '../../props/shop-windows.js';
 /** наличники, карнизы и прочая лепнина уличных фасадов */
 export function placeWindowTrim({ busy, first, buildings, tile, segments, addInstance }) {
   if (first >= 0) {
-    for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
-      const style = buildings.st[buildingIndex];
-      const baseY = buildings.mh[buildingIndex] / 4;
-      const height = buildings.h[buildingIndex] / 4 - baseY;
+    for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
+      const style = buildings.style[buildingIndex];
+      const baseY = buildings.baseHeightQuarters[buildingIndex] / 4;
+      const height = buildings.heightQuarters[buildingIndex] / 4 - baseY;
       if (
         style > 1 ||
         baseY >= 1 ||
-        buildings.fl[buildingIndex] & 1 ||
-        buildings.fl[buildingIndex] & 2 ||
+        buildings.flags[buildingIndex] & 1 ||
+        buildings.flags[buildingIndex] & 2 ||
         height < 6 ||
         facadeKindOf(buildingIndex)
       ) {
@@ -64,7 +64,7 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
         const edgeArches = arches.filter((arch) => arch[0] == i / 2);
         addWindowTrim(
           (kind, along, y, scaleX, extra, scaleY = 1, scaleZ = 1) =>
-            owned ? voFit(busy, owned, [ax, ay], along, Math.floor((y - grid.bs - .25) / grid.fh), kind, scaleX,
+            owned ? voFit(busy, owned, [ax, ay], along, Math.floor((y - grid.firstFloorY - .25) / grid.floorHeight), kind, scaleX,
               (x, y, h, width, scale) => addInstance(kind, x, y, h, angle, width, scaleY * scale, scaleZ, extra)) :
             addInstance(
               kind,
@@ -78,13 +78,13 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
               extra,
             ),
           {
-            L: edgeLength,
-            st: style,
-            y0: baseY,
-            sd: grid.sd,
+            facadeLength: edgeLength,
+            style,
+            baseY,
+            houseSeed: grid.seed,
             g: grid,
             col: wallColor,
-            shop: frontKind & 8 && !buildings.ns[buildingIndex],
+            shop: frontKind & 8 && !buildings.noShops[buildingIndex],
             ok: (along, isOnWall, halfWidth) =>
               !noShopfrontZones.some((circle) => vectorLength(ax + dirX * along - circle[0], ay + dirY * along - circle[1]) < circle[2]) &&
               (isOnWall

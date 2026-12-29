@@ -41,14 +41,14 @@ export function describeEdge({ building, doorwayCode, edgeStart, pointCount, rin
     (baseStyle == 0 || baseStyle == 1 || baseStyle == 6 || baseStyle == 4 || baseStyle == 3)
   ) {
     flags |=
-      shopfrontKind(buildingIndex, baseStyle, streetFrontKind(ring, edgeStart, roadSegments)) & (buildings.ns[buildingIndex] ? 4 : 12);
+      shopfrontKind(buildingIndex, baseStyle, streetFrontKind(ring, edgeStart, roadSegments)) & (buildings.noShops[buildingIndex] ? 4 : 12);
   }
   if (
     !ringIndex &&
     !isCovered &&
     baseStyle < 2 &&
-    buildings.ns[buildingIndex] &&
-    buildings.bc[buildingIndex] > workerCityState.workerCity.H.pal.length
+    buildings.noShops[buildingIndex] &&
+    buildings.wallColorIndex[buildingIndex] > workerCityState.workerCity.header.pal.length
   ) {
     flags |= 4;
   }

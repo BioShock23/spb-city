@@ -20,12 +20,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const paradScene = {
   id: 'parad',
-  t: 'Это не подъезд',
+  title: 'Это не подъезд',
   words: ['парадная', 'подъезд', 'бабушка', 'жуковского', 'двор'],
   x: 2226,
   y: -317,
   yaw: 100,
-  cam: [0.3, 4.2, 0.5, -4, 4],
+  cameraView: [0.3, 4.2, 0.5, -4, 4],
   near: 30,
   clear: 7,
   note: 'Подъезд в Петербурге есть, но бабушка с кисточкой уже вышла.',
@@ -89,8 +89,8 @@ export const paradScene = {
       0.52,
       'ПОДЪЕЗД',
       {
-        bg: '#1f5fa8',
-        fg: '#ffffff',
+        background: '#1f5fa8',
+        textColor: '#ffffff',
         edge: '#ffffff',
       },
     );
@@ -103,8 +103,8 @@ export const paradScene = {
       0.6,
       'ПАРАДНАЯ',
       {
-        bg: '#7a1c24',
-        fg: '#ffd97a',
+        background: '#7a1c24',
+        textColor: '#ffd97a',
         edge: '#ffd97a',
       },
     );
@@ -125,14 +125,14 @@ export const paradScene = {
       shoes: '#f0f0f0',
       hat: 'cap',
       hatc: '#f0f0f0',
-      h: 1.78,
+      height: 1.78,
       phone: 1,
     });
     const granny = stage.man({
       x: 0,
       z: -99,
-      f: 1,
-      h: 1.6,
+      isFemale: 1,
+      height: 1.6,
       top: '#8a4a8a',
       skirt: 2,
       coat: 1,
@@ -140,7 +140,7 @@ export const paradScene = {
       hat: 'beret',
       hatc: '#7a1c24',
       fat: 0.6,
-      gR: 1,
+      rightHandPose: 1,
     });
     const brush = stage.bone(HIDDEN_PLACE);
     stage.mesh(
@@ -148,7 +148,7 @@ export const paradScene = {
         bone: brush,
       },
       (brushMesh) => {
-        brushMesh.cyl(
+        brushMesh.cylinder(
           0,
           -0.3,
           0,
@@ -159,7 +159,7 @@ export const paradScene = {
           linearColor('#b08a55'),
           6,
         );
-        brushMesh.cyl(
+        brushMesh.cylinder(
           0,
           1.2,
           0,
@@ -206,7 +206,7 @@ export const paradScene = {
         x: 3.4,
         y: 0.48,
         z: -5.35,
-        s: 1.15,
+        scale: 1.15,
       },
       '#c8702a',
     );
@@ -248,7 +248,7 @@ export const paradScene = {
                       {
                         ...namedPoses.relax,
                         head: [-34, 0, 0],
-                        tor: [-6, 0, 0],
+                        torso: [-6, 0, 0],
                       },
                       makeHandPose(
                         'R',
@@ -257,7 +257,7 @@ export const paradScene = {
                         [0.6, 0, 0.8],
                         [-0.8, -1, 0.2],
                       ),
-                      mirrorHandPose(handPoses.HIP),
+                      mirrorHandPose(handPoses.handOnHip),
                     )
                   : blendPoses(
                       poseWithHands(
@@ -266,7 +266,7 @@ export const paradScene = {
                           head: [-6, 0, 0],
                         },
                         brushHandTarget,
-                        mirrorHandPose(handPoses.HIP),
+                        mirrorHandPose(handPoses.handOnHip),
                       ),
                       poseWithHands(
                         {
@@ -274,7 +274,7 @@ export const paradScene = {
                           head: [6 * Math.sin(elapsed * 5), 0, 0],
                         },
                         paintHandTarget,
-                        mirrorHandPose(handPoses.HIP),
+                        mirrorHandPose(handPoses.handOnHip),
                       ),
                       painting,
                     ),
@@ -299,8 +299,8 @@ export const paradScene = {
             ? {
                 ...atPorch(-1.1, 2.98, 0.46),
                 a: 7.9,
-                s: [stroke, 1.4, 1],
-                rz: 0,
+                scale: [stroke, 1.4, 1],
+                roll: 0,
               }
             : HIDDEN_PLACE,
         );
@@ -309,8 +309,8 @@ export const paradScene = {
             ? {
                 ...atPorch(0, 2.68 + (1 - signShown) * 0.7, 0.52),
                 a: 7.9,
-                s: signShown,
-                rz: (1 - signShown) * 14 + (elapsed < 10 ? 6 * Math.sin(elapsed * 16) * (1 - smoothStepPose(elapsed, 9, 10)) : 0),
+                scale: signShown,
+                roll: (1 - signShown) * 14 + (elapsed < 10 ? 6 * Math.sin(elapsed * 16) * (1 - smoothStepPose(elapsed, 9, 10)) : 0),
               }
             : HIDDEN_PLACE,
         );
@@ -321,20 +321,20 @@ export const paradScene = {
               {
                 ...namedPoses.relax,
                 head: [0, 0, 8],
-                aL: [lerp(8, 40, 0.5 + 0.5 * Math.sin(elapsed * 2)), 24, 0],
-                eL: lerp(20, 70, 0.5 + 0.5 * Math.sin(elapsed * 2)),
+                leftArm: [lerp(8, 40, 0.5 + 0.5 * Math.sin(elapsed * 2)), 24, 0],
+                leftElbow: lerp(20, 70, 0.5 + 0.5 * Math.sin(elapsed * 2)),
               },
-              handPoses.EAR,
+              handPoses.phoneAtEar,
             ),
             poseWithHands(
               {
-                tor: [-14, 0, 0],
+                torso: [-14, 0, 0],
                 head: [-6, 0, 0],
-                lL: [-12, 6],
-                lR: [12, 6],
+                leftLeg: [-12, 6],
+                rightLeg: [12, 6],
               },
-              handPoses.PHR,
-              mirrorHandPose(handPoses.STOP),
+              handPoses.phoneReadGrip,
+              mirrorHandPose(handPoses.stopHand),
             ),
             shock,
           ),

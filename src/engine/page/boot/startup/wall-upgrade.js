@@ -15,7 +15,8 @@ function upgradeWallsWhenStill(requestedDefines, attempt = 0, previousYaw = play
   if (requestedDefines != wallDefinesForQuality() || (isWallShaderFull && wallDefines == requestedDefines)) {
     return;
   }
-  const isMoving = joystick.t || Object.values(placementState.pressedKeys).some(Boolean) || Math.abs(previousYaw - player.yaw) > 0.003;
+  const isMoving =
+    joystick.pulledSince || Object.values(placementState.pressedKeys).some(Boolean) || Math.abs(previousYaw - player.yaw) > 0.003;
   if (isMoving && attempt < 3) {
     setTimeout(() => upgradeWallsWhenStill(requestedDefines, attempt + 1, player.yaw), 300);
     return;
@@ -29,11 +30,11 @@ function upgradeWallsWhenStill(requestedDefines, attempt = 0, previousYaw = play
 function requestWallUpgrade() {
   const wallDefines = wallDefinesForQuality();
   const ticket = requestShader(wallVertex, wallFragment, wallDefines);
-  ticket.h = 1.5;
+  ticket.hintPriority = 1.5;
   if (ticket.r) {
     upgradeWallsWhenStill(wallDefines);
   } else {
-    ticket.f = () => upgradeWallsWhenStill(wallDefines);
+    ticket.onReady = () => upgradeWallsWhenStill(wallDefines);
   }
 }
 

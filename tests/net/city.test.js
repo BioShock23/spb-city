@@ -11,15 +11,15 @@ const cityOf = (by, scene = {}, salute = 0) => ({ by, scene: { ...SCENE, ...scen
 const createStand = () => {
   const stand = { sent: [], news: [], water: [], now: 0, time: 100_000 };
   const game = {
-    daytime: 'day', WX: { now: 'clear' }, flooded: false, bridgeRaised: false, saluteLeft: 0,
-    PR: { day: { n: 'День' }, night: { n: 'Ночь' } },
+    daytime: 'day', weather: { now: 'clear' }, flooded: false, bridgeRaised: false, saluteLeft: 0,
+    timeOfDayPresets: { day: { n: 'День' }, night: { title: 'Ночь' } },
     setTime: (key) => (game.daytime = key),
-    setWeather: (kind) => (game.WX.now = kind),
+    setWeather: (kind) => (game.weather.now = kind),
     setFlood(on) {
       game.flooded = on;
-      game.WX.now = on ? 'rain' : 'clear';
+      game.weather.now = on ? 'rain' : 'clear';
     },
-    wl_: (level) => stand.water.push(level),
+    setFloodInstantly: (level) => stand.water.push(level),
     raiseBridge: (raised) => (game.bridgeRaised = raised),
     playSalute: (seconds) => (game.saluteLeft = seconds),
   };
@@ -45,13 +45,13 @@ const entered = (city = cityOf(OWN)) => {
 
 test('Enter_CityHasWeather_TakesItSilentlyAndWaterIsAlreadyHigh', () => {
   const { game, sent, news, water } = entered(cityOf(ANYA, { weather: 'storm', flooded: true, raised: true }, 130_000));
-  assert.deepEqual([game.WX.now, game.flooded, game.bridgeRaised, game.saluteLeft, water], ['storm', true, true, 30, [1]]);
+  assert.deepEqual([game.weather.now, game.flooded, game.bridgeRaised, game.saluteLeft, water], ['storm', true, true, 30, [1]]);
   assert.deepEqual([sent, news], [[], []]);
 });
 
 test('Enter_EmptyCity_BringsOwnWeather', () => {
   const stand = createStand();
-  stand.game.WX.now = 'fog';
+  stand.game.weather.now = 'fog';
   stand.city.enter([]);
   stand.wait();
   assert.deepEqual(stand.sent, [{ scene: { ...SCENE, weather: 'fog' }, salute: false }]);
@@ -72,24 +72,24 @@ test('Receive_SomeoneChangesWeather_AppliesTellsAndDoesNotEcho', () => {
   const { game, city, sent, news, wait } = entered();
   city.receive(cityOf(ANYA, { daytime: 'night', weather: 'storm' }));
   wait();
-  assert.deepEqual([game.daytime, game.WX.now, sent, news], ['night', 'storm', [], ['Аня: ночь, гроза']]);
+  assert.deepEqual([game.daytime, game.weather.now, sent, news], ['night', 'storm', [], ['Аня: ночь, гроза']]);
 });
 
 test('Receive_ChangeRefused_ReturnsSharedWeatherAndExplains', () => {
   const { game, city, sent, news, wait } = entered(cityOf(ANYA, { weather: 'fog' }));
-  game.WX.now = 'rain';
+  game.weather.now = 'rain';
   wait();
   city.receive(cityOf(ANYA, { weather: 'fog' }));
   wait();
-  assert.deepEqual([game.WX.now, sent.length, news], ['fog', 1, ['Погоду сейчас меняет Аня, подожди немного']]);
+  assert.deepEqual([game.weather.now, sent.length, news], ['fog', 1, ['Погоду сейчас меняет Аня, подожди немного']]);
 });
 
 test('Receive_OwnChangeAccepted_SaysNothing', () => {
   const { game, city, news, wait } = entered();
-  game.WX.now = 'rain';
+  game.weather.now = 'rain';
   wait();
   city.receive(cityOf(OWN, { weather: 'rain' }));
-  assert.deepEqual([game.WX.now, news], ['rain', []]);
+  assert.deepEqual([game.weather.now, news], ['rain', []]);
 });
 
 test('Step_SaluteEndsByItself_IsNotSentButStoppedByHandIs', () => {
@@ -108,7 +108,7 @@ test('Step_SaluteEndsByItself_IsNotSentButStoppedByHandIs', () => {
 test('Step_WeatherChangesAfterSharedSaluteIsOver_DoesNotStartItAgain', () => {
   const stand = entered(cityOf(ANYA, {}, 130_000));
   stand.time = 140_000;
-  stand.game.WX.now = 'fog';
+  stand.game.weather.now = 'fog';
   stand.wait();
   assert.deepEqual([stand.game.saluteLeft, stand.sent[0].salute], [30, false]);
 });

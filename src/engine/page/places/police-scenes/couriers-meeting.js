@@ -18,7 +18,7 @@ import { smoothStepPose } from '../../people/pose-math.js';
 /** сценка: два закладчика встретились под одним деревом */
 export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
   id: 'klad_' + slug,
-  t: options.t || 'Встреча коллег',
+  title: options.title || 'Встреча коллег',
   words: 'закладчик кладмен',
   x,
   y,
@@ -27,14 +27,14 @@ export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
   near: 36,
   r: 20,
   size: 14,
-  hidden: options.t ? 0 : 1,
+  hidden: options.title ? 0 : 1,
   note,
   clear: 4,
   build(stage) {
     hideoutProps.tree(stage);
     const firstCourier = buildCourier(stage);
     const secondCourier = buildCourier(stage, {
-      h: 1.86,
+      height: 1.86,
       top: '#394050',
       hatc: '#2f3645',
       pants: '#26282d',
@@ -52,20 +52,20 @@ export const couriersMeetingScene = (slug, x, y, yaw, note, options = {}) => ({
         head: [18 * Math.max(0, Math.sin(time * 5)), 0, 0],
       });
     const heartPose = {
-      tor: [22, 0, 0],
-      iR: handPoses.HEART,
-      aL: [-10, 8, 0],
+      torso: [22, 0, 0],
+      rightGrip: handPoses.handOnHeart,
+      leftArm: [-10, 8, 0],
       head: [4, 0, 0],
     };
     const offerPose = (height) => (time) => ({
-      iR: {
+      rightGrip: {
         root: 1,
-        g: [-0.02, height + 0.03 * Math.sin(time * 14), 0.55],
-        f: [0.15, 0, 1],
-        n: [1, 0.1, -0.1],
-        e: [-0.5, -1, -0.3],
+        handPoint: [-0.02, height + 0.03 * Math.sin(time * 14), 0.55],
+        fingerDirection: [0.15, 0, 1],
+        palmNormal: [1, 0.1, -0.1],
+        elbowDirection: [-0.5, -1, -0.3],
       },
-      tor: [8, 0, 0],
+      torso: [8, 0, 0],
     });
     const lookAroundPose = (time) =>
       posedWith('pockets', {

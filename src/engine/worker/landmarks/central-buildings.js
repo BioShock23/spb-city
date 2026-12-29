@@ -44,7 +44,7 @@ function addGreyDome(mesh) {
     15,
     stuccoWhite,
     {
-      n: 32,
+      segments: 32,
     },
   );
   const domeProfile = [];
@@ -53,7 +53,7 @@ function addGreyDome(mesh) {
     domeProfile.push([Math.cos(angle) * 12.6, Math.sin(angle) * 9.2]);
   }
   mesh.lathe(0, 23.9, 0, domeProfile, 17, domeGrey, {
-    n: 32,
+    segments: 32,
   });
   for (let i = 0; i < 16; i++) {
     const angle = (i * Math.PI) / 8;
@@ -89,7 +89,7 @@ function addGreyDome(mesh) {
       17,
       ribDark,
       {
-        n: 12,
+        segments: 12,
       },
     )
     .lathe(
@@ -103,7 +103,7 @@ function addGreyDome(mesh) {
       23,
       ribDark,
       {
-        n: 16,
+        segments: 16,
         hard: 1,
       },
     );
@@ -134,7 +134,7 @@ function addNicholasMonument(mesh) {
       2,
       [126, 110, 104],
       {
-        n: 20,
+        segments: 20,
       },
     )
     .lathe(
@@ -154,7 +154,7 @@ function addNicholasMonument(mesh) {
       16,
       porphyry,
       {
-        n: 20,
+        segments: 20,
       },
     )
     .lathe(
@@ -174,7 +174,7 @@ function addNicholasMonument(mesh) {
       15,
       [190, 184, 178],
       {
-        n: 20,
+        segments: 20,
       },
     );
   for (let i = 0; i < 4; i++) {
@@ -192,8 +192,8 @@ function addNicholasMonument(mesh) {
         23,
         bronze,
         {
-          n: 4,
-          a0: angle - 0.42,
+          segments: 4,
+          startAngle: angle - 0.42,
           arc: 0.84,
         },
       )
@@ -210,8 +210,8 @@ function addNicholasMonument(mesh) {
         23,
         bronze,
         {
-          n: 3,
-          a0: angle - 0.3,
+          segments: 3,
+          startAngle: angle - 0.3,
           arc: 0.6,
         },
       );
@@ -267,8 +267,8 @@ function addAstoriaHotel(mesh) {
           15,
           [176, 24, 32],
           {
-            n: 7,
-            a0: 0,
+            segments: 7,
+            startAngle: 0,
             arc: Math.PI,
           },
         );
@@ -297,13 +297,13 @@ function addTriplePorticoBuilding(mesh) {
   const porticoStart = [738.2, 467];
   const porticoEnd = [685, 607];
   const facadeStyle = {
-    H: 14.2,
-    D: 0.35,
-    c: facadeYellow,
+    wallHeight: 14.2,
+    depth: 0.35,
+    wallColor: facadeYellow,
     w: trimWhite,
-    bay: 4.1,
-    soc: [0.8, graniteRed],
-    fl: [
+    bayWidth: 4.1,
+    plinth: [0.8, graniteRed],
+    floorRows: [
       [1.3, 1.3, 2.2],
       [5.5, 1.3, 2.8, 0, 'b'],
       [10.1, 1.2, 1.5],
@@ -318,8 +318,8 @@ function addTriplePorticoBuilding(mesh) {
   const porticoStyle = {
     z: 0.35,
     out: 1.5,
-    c: facadeYellow,
-    k: trimWhite,
+    tympanumColor: facadeYellow,
+    trimColor: trimWhite,
     step: 0,
     back: 4,
   };
@@ -384,20 +384,20 @@ function addRedBrickRow(mesh) {
       continue;
     }
     const facade = buildFacade(mesh, [start, end], {
-      H: 14,
-      D: 0.3,
-      c: brickRed,
+      wallHeight: 14,
+      depth: 0.3,
+      wallColor: brickRed,
       w: trimWhite,
-      bay: 3.7,
-      soc: [0.7, graniteRed],
-      m0: 0.7,
-      m1: 0.7,
-      fl: [
+      bayWidth: 3.7,
+      plinth: [0.7, graniteRed],
+      startMargin: 0.7,
+      endMargin: 0.7,
+      floorRows: [
         [1.2, 1.3, 2.5, 0.65],
         [5.6, 1.4, 2.7],
         [9.8, 1.4, 2.3],
       ],
-      f: 0.36,
+      windowFrameWidth: 0.36,
       uv: [4, 6],
       belt: [
         [4.6, 0.4, 0.25],
@@ -475,21 +475,21 @@ function addYellowMansardBuilding(mesh) {
       continue;
     }
     const facade = buildFacade(mesh, [outline[i], outline[i + 1]], {
-      H: 14.6,
-      D: 0.3,
-      c: facadeOchre,
+      wallHeight: 14.6,
+      depth: 0.3,
+      wallColor: facadeOchre,
       w: trimWhite,
-      bay: 3,
-      soc: [0.6, graniteRed],
-      m0: 0.7,
-      m1: 0.7,
-      fl: [
+      bayWidth: 3,
+      plinth: [0.6, graniteRed],
+      startMargin: 0.7,
+      endMargin: 0.7,
+      floorRows: [
         [1.1, 1.3, 2.2],
         [5, 1.3, 2.3],
         [8.8, 1.3, 2.3],
         [12.1, 1.2, 1.4],
       ],
-      f: 0.2,
+      windowFrameWidth: 0.2,
       uv: [4, 5],
       belt: [
         [4.1, 0.3, 0.25],
@@ -522,7 +522,7 @@ function addYellowMansardBuilding(mesh) {
         23,
         [60, 56, 48],
         {
-          n: 8,
+          segments: 8,
         },
       );
     }
@@ -537,9 +537,9 @@ function addYellowMansardBuilding(mesh) {
     z: 0.3,
     out: 2.4,
     g: 0,
-    e: 0.7,
-    c: facadeOchre,
-    k: trimWhite,
+    entablatureHeight: 0.7,
+    tympanumColor: facadeOchre,
+    trimColor: trimWhite,
     step: 0,
   });
   mesh.box(0, 4.6, 1.6, 15.6, 0.25, 3, 15, trimWhite);
@@ -552,14 +552,14 @@ function addGraniteBuilding(mesh) {
   const graniteGrey = [116, 116, 117];
   const graniteLight = [134, 134, 134];
   const facadeStyle = {
-    H: 27,
-    D: 0.4,
-    c: graniteGrey,
+    wallHeight: 27,
+    depth: 0.4,
+    wallColor: graniteGrey,
     w: graniteLight,
-    bay: 4.05,
-    soc: [1, [92, 92, 94]],
-    n: 5,
-    fl: [
+    bayWidth: 4.05,
+    plinth: [1, [92, 92, 94]],
+    windowSegments: 5,
+    floorRows: [
       [1.1, 2.8, 5.6, 1.4],
       [8.4, 2.3, 3.6, 1.15],
       [13.6, 1.8, 2.9, 0.9],
@@ -593,13 +593,13 @@ function addGraniteBuilding(mesh) {
       16,
       graniteLight,
       {
-        n: 8,
+        segments: 8,
       },
     );
   }
   buildFacade(mesh, [portalStart, portalEnd], {
     ...facadeStyle,
-    bay: 5.6,
+    bayWidth: 5.6,
   });
   alignToEdge(mesh, portalStart, portalEnd);
   for (let i = 0; i < 3; i++) {
@@ -615,13 +615,13 @@ function addOchreRowAndArcade(mesh) {
   const facadeYellow = [236, 200, 124];
   const trimWhite = [242, 238, 226];
   const facadeStyle = {
-    H: 17.6,
-    D: 0.35,
-    c: facadeYellow,
+    wallHeight: 17.6,
+    depth: 0.35,
+    wallColor: facadeYellow,
     w: trimWhite,
-    bay: 3.9,
-    soc: [0.8, graniteRed],
-    fl: [
+    bayWidth: 3.9,
+    plinth: [0.8, graniteRed],
+    floorRows: [
       [1.3, 1.6, 3, 0.8],
       [6.3, 1.4, 3.2, 0, 'b'],
       [11, 1.2, 1.7],
@@ -660,8 +660,8 @@ function addOchreRowAndArcade(mesh) {
     z: 0.1,
     out: 2,
     g: 4.4,
-    c: facadeOrange,
-    k: trimWhite,
+    tympanumColor: facadeOrange,
+    trimColor: trimWhite,
     step: 0,
     back: 5,
   });
@@ -673,13 +673,13 @@ function addEquestrianPorticoHall(mesh) {
   const facadeCream = [226, 218, 194];
   const trimWhite = [242, 240, 230];
   const facadeStyle = {
-    H: 10.6,
-    D: 0.35,
-    c: facadeCream,
+    wallHeight: 10.6,
+    depth: 0.35,
+    wallColor: facadeCream,
     w: trimWhite,
-    bay: 5.6,
-    soc: [1, graniteRed],
-    fl: [[2.3, 2.2, 4.6, 1.1]],
+    bayWidth: 5.6,
+    plinth: [1, graniteRed],
+    floorRows: [[2.3, 2.2, 4.6, 1.1]],
     belt: [
       [8.4, 0.3, 0.2],
       [9.4, 0.4, 0.5],
@@ -701,7 +701,7 @@ function addEquestrianPorticoHall(mesh) {
   buildFacade(mesh, [porticoEnd, [-812.2, -586.4]], facadeStyle);
   buildFacade(mesh, [porticoStart, porticoEnd], {
     ...facadeStyle,
-    fl: [],
+    floorRows: [],
   });
   alignToEdge(mesh, porticoStart, porticoEnd);
   mesh.box(0, 0, 2.4, 33, 1, 5.2, 2, graniteRed);
@@ -709,11 +709,11 @@ function addEquestrianPorticoHall(mesh) {
     z: 0.35,
     out: 4,
     g: 4.4,
-    c: facadeCream,
-    k: trimWhite,
+    tympanumColor: facadeCream,
+    trimColor: trimWhite,
     step: 0,
     back: 18,
-    gem: 0,
+    hasRelief: 0,
   });
   addFlatPolygon(mesh, archOutline(0, 1, 2.6, 4.6), 0.42, [90, 66, 48]);
   for (const [statueX, statueY] of [
@@ -764,7 +764,7 @@ function addOctagonTower(mesh) {
       15,
       towerStone,
       {
-        n: 16,
+        segments: 16,
       },
     )
     .lathe(
@@ -784,21 +784,21 @@ function addOctagonTower(mesh) {
       3,
       roofDark,
       {
-        n: 16,
+        segments: 16,
       },
     );
   for (let i = 0; i < 8; i++) {
     mesh.at(1494.9, -1407.3, -32 + i * 45);
     addWindow(mesh, 0, 24, 1.5, 3.8, 4.4, {
       r: 0.75,
-      k: trimStone,
-      f: 0.2,
+      frameColor: trimStone,
+      frameWidth: 0.2,
       uv: [2, 4],
     });
     addWindow(mesh, 0, 31.6, 1.2, 3.4, 3.62, {
       r: 0.6,
-      k: trimStone,
-      f: 0.18,
+      frameColor: trimStone,
+      frameWidth: 0.18,
       uv: [2, 4],
     });
   }
@@ -819,7 +819,7 @@ function addOctagonTower(mesh) {
         15,
         trimStone,
         {
-          n: 7,
+          segments: 7,
         },
       )
       .lathe(
@@ -835,7 +835,7 @@ function addOctagonTower(mesh) {
         15,
         trimStone,
         {
-          n: 7,
+          segments: 7,
         },
       );
   }
@@ -870,16 +870,16 @@ function addWinterStadium(mesh) {
   );
   const bayWidth = galleryLength / 29;
   const gallery = buildFacade(mesh, galleryPath, {
-    H: 7.2,
-    D: 0.4,
-    c: galleryYellow,
+    wallHeight: 7.2,
+    depth: 0.4,
+    wallColor: galleryYellow,
     w: trimWhite,
-    bay: bayWidth,
-    m0: 0,
-    m1: 0,
-    soc: [0.7, graniteRed],
-    fl: [[1.2, 3.1, 4, 1.5]],
-    n: 6,
+    bayWidth,
+    startMargin: 0,
+    endMargin: 0,
+    plinth: [0.7, graniteRed],
+    floorRows: [[1.2, 3.1, 4, 1.5]],
+    windowSegments: 6,
     belt: [
       [5.9, 0.25, 0.2],
       [6.4, 0.35, 0.6],
@@ -896,13 +896,13 @@ function addWinterStadium(mesh) {
     [1355, -310],
   ];
   const stadiumStyle = {
-    H: 9.6,
-    D: 0.35,
-    c: stadiumYellow,
+    wallHeight: 9.6,
+    depth: 0.35,
+    wallColor: stadiumYellow,
     w: trimWhite,
-    bay: 6,
-    soc: [0.9, graniteRed],
-    fl: [[1.6, 2.6, 4.4, 1.3]],
+    bayWidth: 6,
+    plinth: [0.9, graniteRed],
+    floorRows: [[1.6, 2.6, 4.4, 1.3]],
     belt: [
       [7.6, 0.3, 0.25],
       [8.7, 0.4, 0.6],
@@ -912,7 +912,7 @@ function addWinterStadium(mesh) {
   buildFacade(mesh, [[1290, -251], stadiumFront[0]], stadiumStyle);
   buildFacade(mesh, stadiumFront, {
     ...stadiumStyle,
-    fl: [],
+    floorRows: [],
   });
   buildFacade(mesh, [stadiumFront[1], [1329.8, -237]], stadiumStyle);
   alignToEdge(mesh, ...stadiumFront);
@@ -922,10 +922,10 @@ function addWinterStadium(mesh) {
     const x = (i - 2) * 5.8;
     addWindow(mesh, x, 0.4, 3.2, 6.4, 0.36, {
       r: 1.6,
-      k: trimWhite,
-      f: 0.3,
+      frameColor: trimWhite,
+      frameWidth: 0.3,
       uv: [3, 5],
-      n: 6,
+      segments: 6,
     });
     addFlatPolygon(mesh, archOutline(x, 0.4, 3, 4.2), 0.6, [126, 110, 92]);
     addMedallion(mesh, x, 10.9, 0.9, 0.85, 0.62, [224, 222, 214], 0.25, 8);
@@ -941,13 +941,13 @@ function addColumnedCornerHouse(mesh) {
   const porticoStart = [-924.2, -1027];
   const porticoEnd = [-965.2, -1066];
   const facadeStyle = {
-    H: 15.7,
-    D: 0.35,
-    c: facadeYellow,
+    wallHeight: 15.7,
+    depth: 0.35,
+    wallColor: facadeYellow,
     w: trimWhite,
-    bay: 4.05,
-    soc: [0.8, graniteRed],
-    fl: [
+    bayWidth: 4.05,
+    plinth: [0.8, graniteRed],
+    floorRows: [
       [1.3, 1.5, 2.5],
       [5.6, 1.5, 3.4],
       [13, 1.2, 1.5],
@@ -960,7 +960,7 @@ function addColumnedCornerHouse(mesh) {
   };
   const addRoundWindow = (x, z) => addFlatPolygon(mesh, archOutline(x, 10.6, 0.95, 0.95), z, facadeYellow);
   const facade = buildFacade(mesh, [porticoStart, porticoEnd, [-988.4, -1089.6]], facadeStyle);
-  for (let offset = 1.2; offset < facade.L - 1; offset += 1.9) {
+  for (let offset = 1.2; offset < facade.totalLength - 1; offset += 1.9) {
     if (Math.abs(offset - 34.78) > 11.6) {
       facade.go(offset);
       addRoundWindow(0, 0.5);
@@ -987,7 +987,7 @@ function addColumnedCornerHouse(mesh) {
         15,
         trimWhite,
         {
-          n: 12,
+          segments: 12,
         },
       )
       .box(x, 9.9, 1.7, 1.8, 0.3, 1.8, 15, trimWhite);
@@ -1012,8 +1012,8 @@ function addColumnedCornerHouse(mesh) {
   }
   for (let i = 0; i < 5; i++) {
     addWindow(mesh, (i - 2) * 4.045, 13, 1.3, 1.8, 0.93, {
-      k: trimWhite,
-      f: 0.2,
+      frameColor: trimWhite,
+      frameWidth: 0.2,
       uv: [2, 3],
     });
   }
@@ -1027,13 +1027,13 @@ function addArchPortalBuilding(mesh) {
   const start = [232.8, 500.2];
   const end = [194.6, 476.4];
   const facadeStyle = {
-    H: 20.4,
-    D: 0.4,
-    c: sandstone,
+    wallHeight: 20.4,
+    depth: 0.4,
+    wallColor: sandstone,
     w: sandstoneDark,
-    bay: 3.75,
-    soc: [1.1, [120, 96, 80]],
-    fl: [
+    bayWidth: 3.75,
+    plinth: [1.1, [120, 96, 80]],
+    floorRows: [
       [1.9, 1.6, 3, 0.8],
       [7.6, 1.7, 3.5, 0.85],
       [13.6, 1.6, 3.1, 0.8],
@@ -1079,7 +1079,7 @@ function addArchPortalBuilding(mesh) {
         16,
         [120, 84, 74],
         {
-          n: 8,
+          segments: 8,
         },
       );
     }

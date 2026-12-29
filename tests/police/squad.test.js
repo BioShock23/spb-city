@@ -18,24 +18,24 @@ beforeEach(async () => {
 
 const squadIn = (options) => {
   const town = createTown(options);
-  Object.assign(town.game.pl, { x: 100, y: 200 });
+  Object.assign(town.game.player, { x: 100, y: 200 });
   return { ...town, squad: createSquad(town.game, town.people) };
 };
 
 const loadedSquad = (options) => {
   const stand = squadIn(options);
-  stand.squad.call(stand.game.pl);
+  stand.squad.call(stand.game.player);
   stepScenes(stand.game);
-  stand.squad.call(stand.game.pl);
+  stand.squad.call(stand.game.player);
   return stand;
 };
 
 test('Call_GameWithoutScenes_ReturnsFalse', () => {
   // Arrange
-  const { squad, game } = squadIn({ SCN: null });
+  const { squad, game } = squadIn({ sceneManager: null });
 
   // Act
-  const ready = squad.call(game.pl);
+  const ready = squad.call(game.player);
 
   // Assert
   assert.equal(ready, false);
@@ -46,7 +46,7 @@ test('Call_SceneNotBuiltYet_ReturnsFalse', () => {
   const { squad, game } = squadIn();
 
   // Act
-  const ready = squad.call(game.pl);
+  const ready = squad.call(game.player);
 
   // Assert
   assert.equal(ready, false);
@@ -57,15 +57,15 @@ test('Call_SceneNotBuiltYet_ReturnsFalse', () => {
 test('Call_SceneBuilt_ReturnsTrue', () => {
   // Arrange
   const { squad, game } = squadIn();
-  squad.call(game.pl);
+  squad.call(game.player);
   stepScenes(game);
 
   // Act
-  const ready = squad.call(game.pl);
+  const ready = squad.call(game.player);
 
   // Assert
   assert.equal(ready, true);
-  assert.equal(squad.figures.men.length, squad.SLOTS);
+  assert.equal(squad.figures.people.length, squad.SLOTS);
 });
 
 test('Call_ManyTimes_RegistersOneHiddenScene', () => {
@@ -73,21 +73,21 @@ test('Call_ManyTimes_RegistersOneHiddenScene', () => {
   const { squad, game } = loadedSquad();
 
   // Act
-  squad.call(game.pl);
+  squad.call(game.player);
 
   // Assert
-  assert.equal(game.SCN.L.length, 1);
-  assert.ok(game.SCN.L[0].d.hidden);
+  assert.equal(game.sceneManager.entries.length, 1);
+  assert.ok(game.sceneManager.entries[0].description.hidden);
 });
 
 test('Call_BrokenScene_ReturnsFalse', () => {
   // Arrange
   const { squad, game } = squadIn();
-  squad.call(game.pl);
-  game.SCN.L[0].S = { bad: 1 };
+  squad.call(game.player);
+  game.sceneManager.entries[0].stage = { hasFailed: 1 };
 
   // Act
-  const ready = squad.call(game.pl);
+  const ready = squad.call(game.player);
 
   // Assert
   assert.equal(ready, false);
@@ -108,11 +108,11 @@ test('Call_PlayerWithin250Metres_KeepsScene', () => {
 test('Call_PlayerFurtherThan250Metres_MovesSceneToPlayer', () => {
   // Arrange
   const { squad, game } = loadedSquad();
-  Object.assign(game.pl, { x: 351, y: 200 });
+  Object.assign(game.player, { x: 351, y: 200 });
 
   // Act
   const answers = Array.from({ length: 3 }, () => {
-    const ready = squad.call(game.pl);
+    const ready = squad.call(game.player);
     stepScenes(game);
     return ready;
   });
@@ -129,7 +129,7 @@ test('Dismiss_LoadedSquad_UnloadsFigures', () => {
 
   // Act
   squad.dismiss();
-  game.pl.x++;
+  game.player.x++;
   stepScenes(game);
 
   // Assert
@@ -141,7 +141,7 @@ test('Build_EveryFigure_IsHiddenUndergroundWithGunInRightHand', () => {
   const { squad, game } = loadedSquad();
 
   // Act
-  const { men, guns } = game.SCN.L[0].S;
+  const { people: men, guns } = game.sceneManager.entries[0].stage;
 
   // Assert
   assert.equal(men.length, squad.SLOTS);
@@ -209,7 +209,7 @@ test('Show_AimingCop_RaisesRightArm', () => {
   // Act
   const [calm, aiming] = [false, true].map((value) => {
     squad.show(0, { ...COP, aiming: value });
-    return squad.man(0).posed.aR[0];
+    return squad.man(0).posed.rightArm[0];
   });
 
   // Assert
@@ -264,7 +264,7 @@ test('Revive_FallenFigure_StandsUpAndCanPoseAgain', () => {
 
   // Assert
   assert.equal(squad.isDown(3), false);
-  assert.equal(figure.posed.aR[0], 88);
+  assert.equal(figure.posed.rightArm[0], 88);
 });
 
 test('Hide_FallenFigure_RevivesIt', () => {

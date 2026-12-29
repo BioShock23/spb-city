@@ -25,7 +25,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Место занято хризантемой»: таз держит парковку */
 export const parkingBasinGag = {
   id: 'taz',
-  t: 'Место занято хризантемой',
+  title: 'Место занято хризантемой',
   words: 'парковка таз хризантема тапки сосед двор место',
   x: 9015,
   y: -1767,
@@ -34,7 +34,7 @@ export const parkingBasinGag = {
   clear: 11,
   near: 45,
   r: 30,
-  cam: [-0.4, 9.6, 0.4, -1, 3],
+  cameraView: [-0.4, 9.6, 0.4, -1, 3],
   note: 'Парковочное право двора: кто поставил таз, того и место. Наличие машины не требуется',
   build(stage) {
     const markingWhite = linearColor('#dcdcd4');
@@ -47,7 +47,7 @@ export const parkingBasinGag = {
       painter.box(0, 0, 1, 22, 0.18, 0.24, linearColor('#8d8b86'));
     });
     stage.put('cars', {
-      v: 1,
+      variant: 1,
       x: -6.3,
       z: -0.6,
       y: 0.03,
@@ -55,7 +55,7 @@ export const parkingBasinGag = {
       tint: '#3f6f8f',
     });
     stage.put('cars', {
-      v: 0,
+      variant: 0,
       x: 6.4,
       z: -0.6,
       y: 0.03,
@@ -80,7 +80,7 @@ export const parkingBasinGag = {
             painter.box(legSideX * 0.25, 0, legSideZ * 0.25, 0.05, 0.4, 0.05, woodBrown);
           }
         }
-        painter.cyl(
+        painter.cylinder(
           0,
           0.45,
           0,
@@ -95,7 +95,7 @@ export const parkingBasinGag = {
           enamelWhite,
           20,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.6,
           0,
@@ -119,8 +119,8 @@ export const parkingBasinGag = {
       0.16,
       'НЕ ТРОГАТЬ',
       {
-        bg: '#fff',
-        fg: '#c4121a',
+        background: '#fff',
+        textColor: '#c4121a',
       },
     );
     const chrysanthemums = createPropBone(stage, (painter) => {
@@ -147,7 +147,7 @@ export const parkingBasinGag = {
     });
     const carBone = stage.bone();
     stage.put('cars', {
-      v: 0,
+      variant: 0,
       bone: carBone,
       tint: '#b02a22',
     });
@@ -157,7 +157,7 @@ export const parkingBasinGag = {
       }
     });
     const neighbor = stage.man({
-      gR: 1,
+      rightHandPose: 1,
       top: '#7a2f3a',
       coat: 2,
       pants: '#b9c4cc',
@@ -175,7 +175,7 @@ export const parkingBasinGag = {
     });
     const wateringCan = createPropBone(stage, (painter) => {
       const canGreen = linearColor('#2f8f6a', 0.1);
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -233,10 +233,10 @@ export const parkingBasinGag = {
     stage.solid(() => [carX, carZ, 1.5]);
     const makeCanGrip = (shiftX) =>
       bothHands({
-        g: [-0.6 + shiftX, 1.36, 0.3],
-        f: [-0.75, 0.75, 0.1],
-        n: [0.1, 0.05, 1],
-        e: [-0.5, -1, -0.2],
+        handPoint: [-0.6 + shiftX, 1.36, 0.3],
+        fingerDirection: [-0.75, 0.75, 0.1],
+        palmNormal: [0.1, 0.05, 1],
+        elbowDirection: [-0.5, -1, -0.2],
       });
     const showCanGrip = handPoses.grip(0, [-0.13, 1.12, 0.5], [0, -0.42, 0.9], [1, 0.05, 0], [-0.7, -0.8, -0.2]);
     return {
@@ -281,8 +281,8 @@ export const parkingBasinGag = {
                   ...relaxPose,
                   ...makeCanGrip(0.05 * Math.sin(clock * 9)),
                   head: [-8, 10 * Math.sin(clock * 4), 0],
-                  lL: [0, 14],
-                  lR: [0, 14],
+                  leftLeg: [0, 14],
+                  rightLeg: [0, 14],
                 }
               : {
                   ...relaxPose,
@@ -290,7 +290,7 @@ export const parkingBasinGag = {
                   head: [0, 0, 8],
                 },
             {
-              amp: 1.45,
+              strideAmount: 1.45,
             },
           );
         }
@@ -304,10 +304,10 @@ export const parkingBasinGag = {
         if (clock >= 21.5 && clock < 27) {
           placeMan(neighbor, 0.95, 0, -118).pose({
             ...relaxPose,
-            iR: showCanGrip,
-            iL: mirrorGrip(handPoses.HIP),
+            rightGrip: showCanGrip,
+            leftGrip: mirrorGrip(handPoses.handOnHip),
             head: [16, 0, 0],
-            tor: [10, 0, 0],
+            torso: [10, 0, 0],
           });
         } else if (clock >= 27) {
           walkRoute(
@@ -320,7 +320,7 @@ export const parkingBasinGag = {
             ],
             relaxPose,
             {
-              amp: 1.4,
+              strideAmount: 1.4,
             },
           );
         }
@@ -335,7 +335,7 @@ export const parkingBasinGag = {
                     ? shrugHands
                     : clock > 10.4
                       ? {
-                          iR: handPoses.SHOW,
+                          rightGrip: handPoses.showHand,
                         }
                       : {}),
                 },
@@ -354,7 +354,7 @@ export const parkingBasinGag = {
           ? neighbor
               .hand()
               .set(-0.206, 0.815 - 0.055, 0.018 + 0.42)
-              .applyMatrix4(neighbor.m[14])
+              .applyMatrix4(neighbor.boneMatrices[14])
           : rightHand;
         drops.forEach((drop, i) => {
           const fall = ((clock * 1.9 + i / 10) % 1) * 0.36;
@@ -369,8 +369,8 @@ export const parkingBasinGag = {
           x: 0,
           y: 0.63,
           z: -0.5,
-          s: bloomScale * 1.15,
-          rz: 4 * Math.sin(clock * 1.3),
+          scale: bloomScale * 1.15,
+          roll: 4 * Math.sin(clock * 1.3),
         });
         occupiedBubble.show(1, 1.98, 0.2, getShowWindow(clock, 7.5, 10.4));
         whereCarBubble.show(3.6, 1.98, 0, getShowWindow(clock, 10.6, 13.4));

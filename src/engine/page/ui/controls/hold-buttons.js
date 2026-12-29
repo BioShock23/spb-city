@@ -13,7 +13,7 @@ export function setupHoldButtons() {
     ['#jump', 'Space'],
     ['#down', 'Down'],
     ['#gas', 'Gas'],
-    ['#brk', 'Brk'],
+    ['#brk', 'Brake'],
     ['#hrn', 'Horn'],
     ['#hbr', 'Space'],
   ]) {
@@ -35,8 +35,8 @@ export function setupHoldButtons() {
       pointerEvent.preventDefault();
       enterCity();
       const keys = placementState.pressedKeys;
-      if (cityEnabled && keyCode === 'Brk' && playerCar?.rdy && !isPressed && !keys.KeyS && !keys.ArrowDown)
-        playerCar.D.brakeHold = false;
+      if (cityEnabled && keyCode === 'Brake' && playerCar?.isReady && !isPressed && !keys.KeyS && !keys.ArrowDown)
+        playerCar.carState.brakeHold = false;
       keys[keyCode] = 1;
       buttonPointers[keyCode] = pointerEvent.pointerId;
       isPressed = 1;

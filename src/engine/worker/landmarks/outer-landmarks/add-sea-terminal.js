@@ -30,7 +30,7 @@ export function addSeaTerminal(mesh) {
     [90, towerDepth - 6, towerWidth / 2],
     [270, towerDepth - 6, towerWidth / 2],
   ]) {
-    const savedX = mesh.cx;
+    const savedX = mesh.originX;
     const savedOrigin = mesh.w(0, 0);
     const angle = sideAngle * DEG_TO_RAD;
     const heading = -30.9;

@@ -88,7 +88,7 @@ export function addBlockGround({ blocks, pondPaths, tileUnits, ground }) {
         continue;
       }
     }
-    triangulatePolygon(ground, island, (x, y) => ground.v(x, 0.15, -y, 1, 0, 1, 0, 128, 128, 128, x, y));
+    triangulatePolygon(ground, island, (x, y) => ground.addVertex(x, 0.15, -y, 1, 0, 1, 0, 128, 128, 128, x, y));
     for (const contour of [island.outer, ...island.holes]) {
       for (let i = 0; i < contour.length; i++) {
         const a = contour[i];
@@ -106,16 +106,27 @@ export function addBlockGround({ blocks, pondPaths, tileUnits, ground }) {
         const curbColor = [158, 146, 140];
         const inward = [normal[0] * 0.3, -normal[2] * 0.3];
         ground.quad(
-          ground.v(a.X / clipperScale, 0, -a.Y / clipperScale, 2, ...normal, ...curbColor, 0, 0),
-          ground.v(b.X / clipperScale, 0, -b.Y / clipperScale, 2, ...normal, ...curbColor, edgeLength, 0),
-          ground.v(b.X / clipperScale, 0.15, -b.Y / clipperScale, 2, ...normal, ...curbColor, edgeLength, 0.15),
-          ground.v(a.X / clipperScale, 0.15, -a.Y / clipperScale, 2, ...normal, ...curbColor, 0, 0.15),
+          ground.addVertex(a.X / clipperScale, 0, -a.Y / clipperScale, 2, ...normal, ...curbColor, 0, 0),
+          ground.addVertex(b.X / clipperScale, 0, -b.Y / clipperScale, 2, ...normal, ...curbColor, edgeLength, 0),
+          ground.addVertex(b.X / clipperScale, 0.15, -b.Y / clipperScale, 2, ...normal, ...curbColor, edgeLength, 0.15),
+          ground.addVertex(a.X / clipperScale, 0.15, -a.Y / clipperScale, 2, ...normal, ...curbColor, 0, 0.15),
         );
         ground.quad(
-          ground.v(a.X / clipperScale, 0.16, -a.Y / clipperScale, 2, 0, 1, 0, ...curbColor, 0, 0),
-          ground.v(b.X / clipperScale, 0.16, -b.Y / clipperScale, 2, 0, 1, 0, ...curbColor, edgeLength, 0),
-          ground.v(b.X / clipperScale - inward[0], 0.16, -(b.Y / clipperScale - inward[1]), 2, 0, 1, 0, ...curbColor, edgeLength, 0.2),
-          ground.v(a.X / clipperScale - inward[0], 0.16, -(a.Y / clipperScale - inward[1]), 2, 0, 1, 0, ...curbColor, 0, 0.2),
+          ground.addVertex(a.X / clipperScale, 0.16, -a.Y / clipperScale, 2, 0, 1, 0, ...curbColor, 0, 0),
+          ground.addVertex(b.X / clipperScale, 0.16, -b.Y / clipperScale, 2, 0, 1, 0, ...curbColor, edgeLength, 0),
+          ground.addVertex(
+            b.X / clipperScale - inward[0],
+            0.16,
+            -(b.Y / clipperScale - inward[1]),
+            2,
+            0,
+            1,
+            0,
+            ...curbColor,
+            edgeLength,
+            0.2,
+          ),
+          ground.addVertex(a.X / clipperScale - inward[0], 0.16, -(a.Y / clipperScale - inward[1]), 2, 0, 1, 0, ...curbColor, 0, 0.2),
         );
       }
     }
@@ -132,6 +143,6 @@ export function addRoadwayGround({ ponds, tileSquare, pondPaths, ground }) {
           holes: [],
         },
       ]) {
-    triangulatePolygon(ground, polygon, (x, y) => ground.v(x, 0, -y, 0, 0, 1, 0, 70, 71, 74, x, y));
+    triangulatePolygon(ground, polygon, (x, y) => ground.addVertex(x, 0, -y, 0, 0, 1, 0, 70, 71, 74, x, y));
   }
 }

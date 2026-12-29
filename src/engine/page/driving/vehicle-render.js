@@ -113,26 +113,26 @@ void main(){
     };
     return (vehicle, profile, inside, spin, time) => {
       if (active) active.userData.on = false;
-      const parked = !vehicle.on && vehicle.pk?.on ? vehicle.pk : null;
+      const parked = !vehicle.on && vehicle.parkedCar?.on ? vehicle.parkedCar : null;
       if (profile.stock || (!parked && (!vehicle.on || inside))) return;
-      const car = vehicle.D;
+      const car = vehicle.carState;
       active = layers.get(profile) ?? load(profile);
       active.userData.on = true;
       if (parked) {
         uVehicle.value.set([parked.x, parked.z + .05, -parked.y, parked.yaw]);
-        uChassis.value.set([car.sp, 0, 0, 0]);
+        uChassis.value.set([car.slopePitch, 0, 0, 0]);
         uWheels.value.fill(0);
-        uWheels.value[3] = car.sr;
+        uWheels.value[3] = car.slopeRoll;
         uLights.value.fill(0);
       } else {
         // BF stores g at pavement height. The city places tyre contact
         // at (g - .15) + .05, the same elevation as the road markings.
         uVehicle.value.set([car.x, car.g - .1, -car.y, car.a]);
-        uChassis.value.set([car.sp, car.r, car.p, car.h]);
-        uWheels.value.set([spin.front, spin.rear, car.st, car.sr]);
+        uChassis.value.set([car.slopePitch, car.r, car.pan, car.heave]);
+        uWheels.value.set([spin.front, spin.rear, car.steerAngle, car.slopeRoll]);
         const blink = (time % .8) < .4;
-        const signal = vehicle.sig === 4 ? -1 : vehicle.sig === 2 ? 1 : 0;
-        uLights.value.set([1, car.brk, blink ? signal : 0, car.ge < 0 ? 1 : 0]);
+        const signal = vehicle.turnSignal === 4 ? -1 : vehicle.turnSignal === 2 ? 1 : 0;
+        uLights.value.set([1, car.isBraking, blink ? signal : 0, car.gear < 0 ? 1 : 0]);
       }
     };
   }

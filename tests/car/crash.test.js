@@ -52,9 +52,9 @@ const start = async (options = {}) => {
   street = createStreet(game, { crash, ...options });
 };
 
-const createPlayer = (overrides = {}) => ({ x: 0, y: 0, a: 0, w: 0, rv: 0, ...overrides });
-const standing = (overrides = {}) => ({ x: 0, y: 4.4, z: -0.15, yaw: 0, k: 1, c: RED, on: 1, ...overrides });
-const driving = (overrides = {}) => ({ ...standing(), v: 8, ...overrides });
+const createPlayer = (overrides = {}) => ({ x: 0, y: 0, a: 0, w: 0, rollSpeed: 0, ...overrides });
+const standing = (overrides = {}) => ({ x: 0, y: 4.4, z: -0.15, yaw: 0, kind: 1, colorSeed: RED, on: 1, ...overrides });
+const driving = (overrides = {}) => ({ ...standing(), speed: 8, ...overrides });
 /** Удар носом игрока в машину впереди: нормаль смотрит от неё к игроку. */
 const ram = (ref, speed, { car = createPlayer(), side = 0, across = 0 } = {}) => crash.strike(car, ref, across, speed, 0, -1, side, 2.2);
 const run = (seconds) => {
@@ -194,7 +194,7 @@ test('Strike_FromSide_RocksPlayersBody', () => {
   crash.strike(player, car, 30, 0, -1, 0, 1, 0);
 
   // Assert
-  assert.equal(player.rv, -0.6);
+  assert.equal(player.rollSpeed, -0.6);
 });
 
 test('Strike_MovingAway_ChangesNothing', () => {
@@ -234,7 +234,7 @@ test('Strike_StandingCar_RocksAndDamagesIt', () => {
 
   // Assert
   assert.equal(car.damage, 10);
-  assert.ok(car.sw[1] < 0 && car.sw[5] > 0 && car.awake);
+  assert.ok(car.bodySway[1] < 0 && car.bodySway[5] > 0 && car.awake);
 });
 
 for (const [name, speed, bursts] of [['Weak', 1.9, 0], ['Medium', 3, 2], ['Strong', 14, 3]])
@@ -275,7 +275,7 @@ test('Strike_DrivingCar_TakesItFromTrafficWithItsSpeed', () => {
   assert.deepEqual(game.log[0], ['TF.kill', 1]);
   const [body] = crash.bodies;
   assert.ok(body.driver && body.vy > 8 && vy < 18 && game.still.includes(body));
-  assert.deepEqual([body.c, body.k, body.x, body.y], [car.c, car.k, car.x, car.y]);
+  assert.deepEqual([body.colorSeed, body.kind, body.x, body.y], [car.colorSeed, car.kind, car.x, car.y]);
 });
 
 test('Strike_DrivingCarAgain_HitsSameBody', () => {
@@ -292,7 +292,7 @@ test('Strike_DrivingCarAgain_HitsSameBody', () => {
   assert.deepEqual([crash.bodies.length, game.log.filter(([name]) => name === 'TF.kill').length], [1, 1]);
 });
 
-for (const [name, car, speed] of [['Bus', { bus: 1 }, 20], ['Convoy', { cv: 0 }, 20], ['WeakTouch', {}, 9.1]])
+for (const [name, car, speed] of [['Bus', { bus: 1 }, 20], ['Convoy', { convoyPlace: 0 }, 20], ['WeakTouch', {}, 9.1]])
   test(`Strike_Driving${name}_LeavesItInTraffic`, () => {
     // Arrange
     const ref = driving(car);
@@ -338,9 +338,9 @@ test('Strike_ParkedCar_MovesItFromParkingToStreet', () => {
   // Assert
   const [body] = crash.bodies;
   assert.equal(result[2], 10);
-  assert.deepEqual([body.x, body.y, body.yaw, body.c, body.lit], [0, 4.4, 0, RED, 0]);
+  assert.deepEqual([body.x, body.y, body.yaw, body.colorSeed, body.lit], [0, 4.4, 0, RED, 0]);
   assert.ok(game.still.includes(body) && body.vy > 0 && !body.driver);
-  assert.deepEqual([cell.park[0], cell.park[4], cell.pk[4], crash.version], [50, 1e9, 1e9, 1]);
+  assert.deepEqual([cell.park[0], cell.park[4], cell.drawnParkedCars[4], crash.version], [50, 1e9, 1e9, 1]);
 });
 
 test('Strike_ParkedOnSidewalk_StandsHigher', () => {
@@ -353,7 +353,7 @@ test('Strike_ParkedOnSidewalk_StandsHigher', () => {
 
   // Assert
   const [road, sidewalk] = crash.bodies;
-  assert.ok(abs(sidewalk.z - road.z - 0.14) < 1e-9 && sidewalk.c === 0.5);
+  assert.ok(abs(sidewalk.z - road.z - 0.14) < 1e-9 && sidewalk.colorSeed === 0.5);
 });
 
 test('Strike_SameParkedRefTwice_KeepsOneBody', () => {
@@ -382,13 +382,13 @@ test('Step_ParkingLoadedAgain_HidesMovedCarAgain', () => {
   assert.deepEqual([fresh.park[0], crash.version, crash.bodies.length], [1e9, 2, 1]);
 });
 
-for (const [name, change] of [['CellUnloaded', () => game.det.clear()], ['CellWithoutParking', () => game.det.set('0:0', { o: [0, 0] })], ['ParkingShorter', () => game.det.set('0:0', { o: [0, 0], park: [] })]])
+for (const [name, change] of [['CellUnloaded', () => game.detailTiles.clear()], ['CellWithoutParking', () => game.detailTiles.set('0:0', { o: [0, 0] })], ['ParkingShorter', () => game.detailTiles.set('0:0', { o: [0, 0], park: [] })]])
   test(`Step_${name}_KeepsVersion`, () => {
     // Arrange
     const cell = street.park([0, -4.4, Math.PI, RED]);
     ram(crash.parked(cell, 0), 5);
     change();
-    game.det.forEach((other) => delete other.pk);
+    game.detailTiles.forEach((other) => delete other.pk);
 
     // Act
     run(0.1);
@@ -400,13 +400,13 @@ for (const [name, change] of [['CellUnloaded', () => game.det.clear()], ['CellWi
 test('Step_CellWithoutDrawnCopy_HidesCar', () => {
   // Arrange
   const cell = street.park([0, -4.4, Math.PI, RED]);
-  delete cell.pk;
+  delete cell.drawnParkedCars;
 
   // Act
   ram(crash.parked(cell, 0), 5);
 
   // Assert
-  assert.deepEqual([cell.park[0], cell.pk], [1e9, undefined]);
+  assert.deepEqual([cell.park[0], cell.drawnParkedCars], [1e9, undefined]);
 });
 
 test('Step_AfterHit_CarSlidesAndStops', () => {
@@ -434,7 +434,7 @@ test('Step_AfterOffCenterHit_MovesAsBefore', () => {
   // Act
   for (let i = 0; i < 40; i++) {
     run(0.1);
-    path.push([body.x, body.y, body.z, body.yaw, body.vx, body.vy, body.w, body.lit, body.awake ? 1 : 0, ...body.sw]);
+    path.push([body.x, body.y, body.z, body.yaw, body.vx, body.vy, body.w, body.lit, body.awake ? 1 : 0, ...body.bodySway]);
   }
 
   // Assert
@@ -453,7 +453,7 @@ for (const [name, weather] of [['Wet', 'uWet'], ['Winter', 'uWinter']])
     };
     const dry = slideFrom();
     game = createGame();
-    game.G[weather].value = 1;
+    game.sharedUniforms[weather].value = 1;
     await start();
 
     // Act
@@ -559,7 +559,7 @@ test('Step_IntoDrivingCar_TakesItFromTraffic', () => {
   // Arrange
   const first = standing();
   game.still.push(first);
-  game.cars.push(driving({ y: 10, v: 0 }));
+  game.cars.push(driving({ y: 10, speed: 0 }));
   shove(first, { vy: 14 });
 
   // Act
@@ -573,7 +573,7 @@ test('Step_IntoBus_StopsLikeAtWall', () => {
   // Arrange
   const first = standing();
   game.still.push(first);
-  game.cars.push(driving({ y: 10, v: 0, bus: 1 }));
+  game.cars.push(driving({ y: 10, speed: 0, bus: 1 }));
   shove(first, { vy: 14 });
 
   // Act
@@ -792,7 +792,7 @@ test('Step_AfterHit_SwayFadesWithinLimits', () => {
   // Act
   for (let i = 0; i < 300; i++) {
     run(1 / 60);
-    sways.push(...[0, 2, 4].map((at) => abs(car.sw[at])));
+    sways.push(...[0, 2, 4].map((at) => abs(car.bodySway[at])));
   }
 
   // Assert
@@ -1023,7 +1023,7 @@ test('Crunch_FartherHit_IsQuieterAndSideways', async () => {
 test('Crunch_PlayerTurnedRound_HearsFromOtherSide', async () => {
   // Arrange
   await start({ audio: AUDIO });
-  game.pl.yaw = Math.PI;
+  game.player.yaw = Math.PI;
   clock.frame(1000);
 
   // Act
@@ -1103,7 +1103,7 @@ test('Step_BodySlidesSideways_SquealsAndFallsSilent', async () => {
 test('Step_BodySlidesInWinter_SquealsQuieter', async () => {
   // Arrange
   await start({ audio: AUDIO });
-  game.G.uWinter.value = 1;
+  game.sharedUniforms.uWinter.value = 1;
   const car = standing({ y: 3 });
   game.still.push(car);
   shove(car, { vx: 8 });
@@ -1141,14 +1141,14 @@ test('Strike_AnchoredCar_StaysOnPlace', () => {
 
 test('ClearParked_CarStandsInsideParked_HidesOnlyThatOne', () => {
   // Arrange
-  const cell = { o: [0, 0], park: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED], pk: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED] };
-  game.det.set(game.tileOf(250, 250), cell);
+  const cell = { origin: [0, 0], park: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED], drawnParkedCars: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED] };
+  game.detailTiles.set(game.tileOf(250, 250), cell);
   const { version } = crash;
 
   // Act
   crash.clearParked([standing({ x: 10.4, y: 11, anchored: true })]);
 
   // Assert
-  assert.deepEqual([cell.park[0] > 1e6, cell.pk[0] > 1e6, cell.park[4]], [true, true, 13]);
+  assert.deepEqual([cell.park[0] > 1e6, cell.drawnParkedCars[0] > 1e6, cell.park[4]], [true, true, 13]);
   assert.ok(crash.version > version);
 });

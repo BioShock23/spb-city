@@ -65,7 +65,7 @@ function* buildAustrianSquareTowers(builder) {
       15,
       plasterColor,
       {
-        n: 8,
+        segments: 8,
       },
     )
     .lathe(
@@ -84,7 +84,7 @@ function* buildAustrianSquareTowers(builder) {
       3,
       copperGreen,
       {
-        n: 16,
+        segments: 16,
       },
     );
   yield;
@@ -105,7 +105,7 @@ function* buildAustrianSquareTowers(builder) {
       15,
       plasterColor,
       {
-        n: 12,
+        segments: 12,
       },
     )
     .lathe(
@@ -122,7 +122,7 @@ function* buildAustrianSquareTowers(builder) {
       3,
       copperGreen,
       {
-        n: 12,
+        segments: 12,
       },
     );
   for (const windowY of [8, 12.2, 16.6]) {
@@ -144,7 +144,7 @@ function* buildAustrianSquareTowers(builder) {
     15,
     redColor,
     {
-      n: 12,
+      segments: 12,
     },
   );
   builder.at(108.5, 2289.9, -66);
@@ -217,7 +217,7 @@ function* buildAustrianSquareTowers(builder) {
       15,
       greyColor,
       {
-        n: 8,
+        segments: 8,
       },
     )
     .lathe(
@@ -238,7 +238,7 @@ function* buildAustrianSquareTowers(builder) {
       3,
       darkGreenRoof,
       {
-        n: 8,
+        segments: 8,
       },
     );
   for (let faceIndex = 0; faceIndex < 8; faceIndex++) {
@@ -266,7 +266,7 @@ function* buildAustrianSquareTowers(builder) {
       15,
       yellowPlaster,
       {
-        n: 16,
+        segments: 16,
       },
     )
     .lathe(
@@ -289,7 +289,7 @@ function* buildAustrianSquareTowers(builder) {
       3,
       greyRoof,
       {
-        n: 16,
+        segments: 16,
       },
     );
   for (const windowY of [2, 6.6, 11, 15.4, 20.6]) {
@@ -317,7 +317,7 @@ export const austrianSquareDetail = {
   y: 2318,
   r: 44,
   see: [180, 330, 480],
-  f: buildAustrianSquareTowers,
+  build: buildAustrianSquareTowers,
 };
 
 export const austrianSquareColliders = () => {

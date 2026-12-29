@@ -8,7 +8,7 @@ import { createInstallationWriter } from './cloth/write-installation.js';
 
 /** физика белья, растяжек и зонтов на ветру */
 export function createClothSim(context) {
-  const { add: addMesh, pl: player, cur: getConditions, mode: getMode, W: wind } = context;
+  const { add: addMesh, player, getConditions, mode: getMode, windSample: wind } = context;
   const parts = createClothParts();
   const { installations, umbrellas } = parts;
   const { view, geometry, setSheetArt, moveOriginTo, isMeshNeeded, buildMesh, uploadChanges } = createClothMesh(parts, addMesh);
@@ -41,28 +41,28 @@ export function createClothSim(context) {
     }
   };
   const turnBannerToPlayer = (installation) => {
-    const mount = installation.m;
+    const mount = installation.mount;
     const side = (player.x - mount[0]) * (mount[3] - mount[1]) - (player.y - mount[1]) * (mount[2] - mount[0]) < 0 ? 1 : 0;
-    if (side != installation.sd) {
-      installation.sd = side;
-      setSheetArt(installation.s[0], installation.art, side);
+    if (side != installation.facingSide) {
+      installation.facingSide = side;
+      setSheetArt(installation.sheets[0], installation.bannerArt, side);
     }
   };
   const simulateInstallations = (steps, time) => {
     let isAnyVisible = false;
     for (const installation of installations) {
-      if (!installation.e) {
+      if (!installation.tile) {
         continue;
       }
       isAnyVisible = true;
       const distanceSq = (installation.x - player.x) ** 2 + (installation.y - player.y) ** 2;
       const isFar = distanceSq > 1600;
-      if (!(isFar && (installation.o = !installation.o) && installation.dn)) {
-        installation.dn = 1;
-        if (installation.k == 12) {
+      if (!(isFar && (installation.skipsFrame = !installation.skipsFrame) && installation.wasSimulated)) {
+        installation.wasSimulated = 1;
+        if (installation.kind == 12) {
           turnBannerToPlayer(installation);
         }
-        for (const sheet of installation.s) {
+        for (const sheet of installation.sheets) {
           for (let s = 0; s < Math.max(1, isFar ? Math.min(1, steps) : steps) && steps; s++) {
             simulateSheet(sheet, installation, time - (steps - 1 - s) / 60);
           }
@@ -74,14 +74,14 @@ export function createClothSim(context) {
     return isAnyVisible;
   };
   const cloth = {
-    G: installations,
-    U: umbrellas,
+    installations,
+    umbrellas,
     get tris() {
       return view.triangleCount;
     },
     step(dt, time) {
-      const isRich = context.lq() > 0;
-      if (!(getMode() != 'sub' && getMode() != 'intro' && player.y3 < 70)) {
+      const isRich = context.qualityLevel() > 0;
+      if (!(getMode() != 'sub' && getMode() != 'intro' && player.eyeHeight < 70)) {
         if (view.mesh) {
           view.mesh.userData.on = false;
         }
@@ -102,13 +102,13 @@ export function createClothSim(context) {
         if (!buildMesh()) {
           return;
         }
-        cloth.me = view.mesh;
+        cloth.mesh = view.mesh;
       }
       const { mesh } = view;
       if (mesh) {
         uploadChanges();
         mesh.userData.on = view.triangleCount > 0;
-        mesh.userData.sh = isRich ? 1 : 0;
+        mesh.userData.lastShadowCascade = isRich ? 1 : 0;
         geometry.boundingSphere.center.set(player.x, 4, -player.y);
       }
     },

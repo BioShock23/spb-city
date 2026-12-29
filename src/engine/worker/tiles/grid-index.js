@@ -42,47 +42,47 @@ export const bucketByGrid = (items, getPoints, pad) => {
 /** растущий типизированный массив с повторным использованием */
 export const PooledArray = class PooledArray {
   constructor(ArrayType, capacity) {
-    this.T = ArrayType;
-    this.L = PooledArray.free.get(ArrayType) || [];
-    PooledArray.free.set(ArrayType, this.L);
-    this.a = this.L.pop() || new ArrayType(capacity);
-    this.n = 0;
+    this.arrayType = ArrayType;
+    this.freeArrays = PooledArray.free.get(ArrayType) || [];
+    PooledArray.free.set(ArrayType, this.freeArrays);
+    this.a = this.freeArrays.pop() || new ArrayType(capacity);
+    this.count = 0;
   }
   static free = new Map();
   get length() {
-    return this.n;
+    return this.count;
   }
   need(extra) {
-    if (this.n + extra > this.a.length) {
-      const grown = new this.T(this.a.length * 2);
+    if (this.count + extra > this.a.length) {
+      const grown = new this.arrayType(this.a.length * 2);
       grown.set(this.a);
       releaseBuffer(this.a.buffer);
       this.a = grown;
     }
   }
-  t(first, second, third) {
+  pushTriangle(first, second, third) {
     this.need(3);
     const array = this.a;
-    array[this.n++] = first;
-    array[this.n++] = second;
-    array[this.n++] = third;
+    array[this.count++] = first;
+    array[this.count++] = second;
+    array[this.count++] = third;
   }
   push(...values) {
     this.need(values.length);
     for (let i = 0; i < values.length; i++) {
-      this.a[this.n++] = values[i];
+      this.a[this.count++] = values[i];
     }
   }
   end(count) {
-    return Array.from(this.a.subarray(this.n - count, this.n));
+    return Array.from(this.a.subarray(this.count - count, this.count));
   }
   done() {
     const array = this.a;
     if (array) {
       this.a = null;
-      this.n = 0;
-      if (array.byteLength <= 1 << 21 && this.L.length < 8) {
-        this.L.push(array);
+      this.count = 0;
+      if (array.byteLength <= 1 << 21 && this.freeArrays.length < 8) {
+        this.freeArrays.push(array);
       } else {
         releaseBuffer(array.buffer);
       }

@@ -48,12 +48,12 @@ export function stepShaders(loop, now, elapsed) {
   }
   if (
     mustCompileInSequence
-      ? !sequentialJob && now > bakeQuietUntil && (!materialBaker.tex || isVeilUp || !hasSequentialWork())
+      ? !sequentialJob && now > bakeQuietUntil && (!materialBaker.texture || isVeilUp || !hasSequentialWork())
       : loop.isCityReady &&
         (compileScheduler
           ? !compilingCount &&
-            (isVeilUp ? !materialBaker.tex || !compileScheduler.need(pendingTickets) : compileScheduler.mat(pendingTickets))
-          : materialBaker.left > (isMobile ? 4 : 11) || !materialBaker.tex || (!urgentShadersLeft() && !(isMobile && compilingCount)))
+            (isVeilUp ? !materialBaker.texture || !compileScheduler.need(pendingTickets) : compileScheduler.canBakeMaterial(pendingTickets))
+          : materialBaker.left > (isMobile ? 4 : 11) || !materialBaker.texture || (!urgentShadersLeft() && !(isMobile && compilingCount)))
   ) {
     stepMaterialBake();
   }

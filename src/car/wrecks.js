@@ -22,40 +22,40 @@ export const createWrecks = (game, getWorld) => {
 
   const loosen = (source, extra) => {
     const { still } = getWorld().game;
-    const body = Object.assign(source, { on: 1, vx: 0, vy: 0, w: 0, mass: 0.8, sw: [0, 0, 0, 0, 0, 0], damage: 0, smoke: 0, awake: true, body: true }, extra);
+    const body = Object.assign(source, { on: 1, vx: 0, vy: 0, w: 0, mass: 0.8, bodySway: [0, 0, 0, 0, 0, 0], damage: 0, smoke: 0, awake: true, body: true }, extra);
     bodies.push(body);
     if (!still.includes(body)) still.push(body);
     return body;
   };
 
   const hideParked = ({ tile, index }) => {
-    const cell = getWorld().game.det.get(tile);
+    const cell = getWorld().game.detailTiles.get(tile);
     if (!cell?.park || cell.park[index] === HIDDEN || !(index < cell.park.length)) return;
     cell.park[index] = HIDDEN;
-    if (cell.pk) cell.pk[index] = HIDDEN;
+    if (cell.drawnParkedCars) cell.drawnParkedCars[index] = HIDDEN;
     version++;
   };
 
   const loosenParked = ({ cell, index }) => {
     const [x, y, turn, color] = cell.park.slice(index, index + 4);
-    const home = { tile: getWorld().game.tileOf(cell.o[0] + 250, cell.o[1] + 250), index };
-    const body = loosen({ x: cell.o[0] + x, y: cell.o[1] - y, yaw: Math.PI - turn, c: color % 1, z: (color >= 1 ? 0.17 : 0.03) - 0.05, lit: 0 }, { home, grip: 1 });
+    const home = { tile: getWorld().game.tileOf(cell.origin[0] + 250, cell.origin[1] + 250), index };
+    const body = loosen({ x: cell.origin[0] + x, y: cell.origin[1] - y, yaw: Math.PI - turn, colorSeed: color % 1, z: (color >= 1 ? 0.17 : 0.03) - 0.05, lit: 0 }, { home, grip: 1 });
     hideParked(home);
     return body;
   };
 
   const loosenTraffic = (car) => {
-    const { x, y, z = 0, yaw, v = 0, c, k, big, wide, long } = car;
+    const { x, y, z = 0, yaw, speed: v = 0, colorSeed: c, kind: k, big, wide, long } = car;
     const index = getWorld().game.cars.indexOf(car);
     if (index < 0) return null;
-    game.TF.kill(index);
-    return loosen({ x, y, z, yaw, c, k, big, wide, long, lit: 1 }, { vx: sin(yaw) * v, vy: cos(yaw) * v, grip: 0.75, driver: true });
+    game.carTraffic.kill(index);
+    return loosen({ x, y, z, yaw, colorSeed: c, kind: k, big, wide, long, lit: 1 }, { vx: sin(yaw) * v, vy: cos(yaw) * v, grip: 0.75, driver: true });
   };
 
-  const parkedAt = ({ o, park }, index) => ({ x: o[0] + park[index], y: o[1] - park[index + 1], yaw: Math.PI - park[index + 2] });
+  const parkedAt = ({ origin: o, park }, index) => ({ x: o[0] + park[index], y: o[1] - park[index + 1], yaw: Math.PI - park[index + 2] });
 
   const clearAround = (body) => {
-    const { det, tileOf } = getWorld().game;
+    const { detailTiles: det, tileOf } = getWorld().game;
     const corners = [-TILE_MARGIN, TILE_MARGIN].flatMap((dx) => [-TILE_MARGIN, TILE_MARGIN].map((dy) => tileOf(body.x + dx, body.y + dy)));
     for (const tile of new Set(corners)) {
       const cell = det.get(tile);
@@ -76,7 +76,7 @@ export const createWrecks = (game, getWorld) => {
       if (ref.loose) return ref.loose;
       if (ref.cell) return (ref.loose = loosenParked(ref));
       if (getWorld().game.still.includes(ref)) return loosen(ref, { grip: 1 });
-      if (ref.bus || ref.cv !== undefined || closing < DRIVER_NOTICES) return null;
+      if (ref.bus || ref.convoyPlace !== undefined || closing < DRIVER_NOTICES) return null;
       return (ref.loose = loosenTraffic(ref));
     },
     /** Убирает припаркованные машины движка, внутри которых стоят эти. */
@@ -90,7 +90,7 @@ export const createWrecks = (game, getWorld) => {
     forgetFar() {
       const world = getWorld();
       const { still } = world.game;
-      const distance = (body) => hypot(body.x - game.pl.x, body.y - game.pl.y);
+      const distance = (body) => hypot(body.x - game.player.x, body.y - game.player.y);
       const farthest = bodies.length > LIMIT ? max(...bodies.map(distance)) : Infinity;
       for (let i = bodies.length - 1; i >= 0; i--) {
         const body = bodies[i];

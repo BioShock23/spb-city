@@ -17,9 +17,9 @@ export function addRedCathedral(mesh) {
     .box(0, 0, -13.6, 44, 1, 22, 2, [120, 108, 100])
     .box(0, 12.6, -13.6, 44, 0.7, 22, 15, redShade);
   for (const z of [2.3, -26.3]) {
-    mesh.ped(0, 17, z, 18.6, 5.2, 0.8, 15, redShade);
+    mesh.addPediment(0, 17, z, 18.6, 5.2, 0.8, 15, redShade);
   }
-  mesh.ped(0, 17, -12, 17, 4.8, 28, 15, redWall).ped(0, 17, -13.6, 17, 4.8, 34, 15, redWall, Math.PI / 2);
+  mesh.addPediment(0, 17, -12, 17, 4.8, 28, 15, redWall).addPediment(0, 17, -13.6, 17, 4.8, 34, 15, redWall, Math.PI / 2);
   const origin = mesh.w(0, 0);
   const heading = Math.atan2(frontEnd[1] - frontStart[1], frontEnd[0] - frontStart[0]) / DEG_TO_RAD;
   const placeAt = (x, z) => {
@@ -31,12 +31,12 @@ export function addRedCathedral(mesh) {
   for (const x of [-5.6, 0, 5.6]) {
     addWindow(mesh, x, 3, 2.2, 5, 0, {
       r: 1.1,
-      k: redShade,
+      frameColor: redShade,
       uv: [2, 4],
     });
     addWindow(mesh, x, 10, x ? 1.6 : 2.4, x ? 4 : 6, 0, {
       r: x ? 0.8 : 1.2,
-      k: redShade,
+      frameColor: redShade,
       uv: [2, 4],
     });
   }
@@ -49,7 +49,7 @@ export function addRedCathedral(mesh) {
       for (const y of [2, 7.4]) {
         addWindow(mesh, x, y, 1.7, 3.4, 0, {
           r: 0.85,
-          k: redShade,
+          frameColor: redShade,
           uv: [2, 3],
         });
       }
@@ -71,11 +71,11 @@ export function addRedCathedral(mesh) {
         15,
         redWall,
         {
-          n: radius > 3 ? 24 : 12,
+          segments: radius > 3 ? 24 : 12,
         },
       )
       .dome(0, y + height, 0, radius * 1.06, radius * 1.05, 15, domeWhite, {
-        n: radius > 3 ? 28 : 14,
+        segments: radius > 3 ? 28 : 14,
       })
       .lathe(
         0,
@@ -89,7 +89,7 @@ export function addRedCathedral(mesh) {
         11,
         gildingColor,
         {
-          n: 8,
+          segments: 8,
         },
       )
       .cross(0, y + height + radius * 1.32, 0, radius * 0.3);
@@ -107,8 +107,8 @@ export function addRedCathedral(mesh) {
         18,
         darkGlass,
         {
-          n: 1,
-          a0: angle - 1.1 / windows,
+          segments: 1,
+          startAngle: angle - 1.1 / windows,
           arc: 2.2 / windows,
         },
       );

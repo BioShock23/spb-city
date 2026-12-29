@@ -10,7 +10,7 @@ const { cos, sin } = Math;
 
 const createBody = (x, y, yaw, height) => ({
   on: 1, x, y, yaw, z: height - 0.15, ...MODELS[Math.floor(Math.random() * MODELS.length)], big: 1.03, lit: 1,
-  vx: sin(yaw) * SPEED, vy: cos(yaw) * SPEED, w: 0, mass: MASS, sw: [0, 0, 0, 0, 0, 0], damage: 0, smoke: 0, awake: true, body: true, grip: 0,
+  vx: sin(yaw) * SPEED, vy: cos(yaw) * SPEED, w: 0, mass: MASS, bodySway: [0, 0, 0, 0, 0, 0], damage: 0, smoke: 0, awake: true, body: true, grip: 0,
 });
 
 const createUnit = (body, role, number) => ({
@@ -38,8 +38,8 @@ export const createFleet = (game, crash) => {
     forget,
     remove,
     enlist(x, y, yaw, role) {
-      const height = game.ground(x, y, (game.mode === 'car' ? game.drv.g : 0) + 1.5);
-      if (height === null || game.inB(x, y)) return false;
+      const height = game.ground(x, y, (game.mode === 'car' ? game.carState.g : 0) + 1.5);
+      if (height === null || game.isInsideBuilding(x, y)) return false;
       const body = createBody(x, y, yaw, height);
       crash.bodies.push(body);
       game.still.push(body);

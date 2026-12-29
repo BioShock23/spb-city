@@ -5,7 +5,7 @@ import { railingStyleAt } from '../../props/street-lamps.js';
 export function addRailing({ segment, deck, road, cover, start, end, side, faceNormal, mesh }) {
   const { isFootway, isWaterBridge, isCentral, outerHalf } = deck;
   const { vertexAt, upNormal } = segment;
-  if (road.br && cover == 0 && !(isFootway && vectorLength(road.p[0] - 501, road.p[1] + 757) < 4)) {
+  if (road.isBridge && cover == 0 && !(isFootway && vectorLength(road.points[0] - 501, road.points[1] + 757) < 4)) {
     const railHeight = isFootway || isWaterBridge ? 1.1 : 0.9;
     const railStyle = railingStyleAt((start.x + end.x) / 2, (start.y + end.y) / 2);
     const isParapet = railStyle[1] < 0;
@@ -14,8 +14,8 @@ export function addRailing({ segment, deck, road, cover, start, end, side, faceN
     const railColor = isParapet ? railStyle[0] : railMaterial == 10 ? (road.in ? [98, 106, 108] : railStyle[0]) : [170, 168, 162];
     const railV = railMaterial == 10 ? railStyle[1] * 2 : 0;
     const rail = [
-      vertexAt(start, (outerHalf - 0.1) * side, start.z + railLift, railMaterial, faceNormal, railColor, start.s, railV),
-      vertexAt(end, (outerHalf - 0.1) * side, end.z + railLift, railMaterial, faceNormal, railColor, end.s, railV),
+      vertexAt(start, (outerHalf - 0.1) * side, start.z + railLift, railMaterial, faceNormal, railColor, start.distanceAlong, railV),
+      vertexAt(end, (outerHalf - 0.1) * side, end.z + railLift, railMaterial, faceNormal, railColor, end.distanceAlong, railV),
       vertexAt(
         end,
         (outerHalf - 0.1) * side,
@@ -23,7 +23,7 @@ export function addRailing({ segment, deck, road, cover, start, end, side, faceN
         railMaterial,
         faceNormal,
         railColor,
-        end.s,
+        end.distanceAlong,
         railV + railHeight,
       ),
       vertexAt(
@@ -33,13 +33,13 @@ export function addRailing({ segment, deck, road, cover, start, end, side, faceN
         railMaterial,
         faceNormal,
         railColor,
-        start.s,
+        start.distanceAlong,
         railV + railHeight,
       ),
     ];
     if (isParapet) {
       const parapetVertex = (node, offset, height, v) =>
-        vertexAt(node, offset * side, node.z + railLift + height, 2, upNormal, railColor, node.s, v);
+        vertexAt(node, offset * side, node.z + railLift + height, 2, upNormal, railColor, node.distanceAlong, v);
       const parapetTop = [
         parapetVertex(start, outerHalf - 0.1, railHeight, 0),
         parapetVertex(end, outerHalf - 0.1, railHeight, 0),
@@ -48,10 +48,19 @@ export function addRailing({ segment, deck, road, cover, start, end, side, faceN
       ];
       const backNormal = [-faceNormal[0], 0, -faceNormal[2]];
       const parapetBack = [
-        vertexAt(start, (outerHalf - 0.5) * side, start.z + railLift, 2, backNormal, railColor, start.s, 0),
-        vertexAt(end, (outerHalf - 0.5) * side, end.z + railLift, 2, backNormal, railColor, end.s, 0),
-        vertexAt(end, (outerHalf - 0.5) * side, end.z + railLift + railHeight, 2, backNormal, railColor, end.s, railHeight),
-        vertexAt(start, (outerHalf - 0.5) * side, start.z + railLift + railHeight, 2, backNormal, railColor, start.s, railHeight),
+        vertexAt(start, (outerHalf - 0.5) * side, start.z + railLift, 2, backNormal, railColor, start.distanceAlong, 0),
+        vertexAt(end, (outerHalf - 0.5) * side, end.z + railLift, 2, backNormal, railColor, end.distanceAlong, 0),
+        vertexAt(end, (outerHalf - 0.5) * side, end.z + railLift + railHeight, 2, backNormal, railColor, end.distanceAlong, railHeight),
+        vertexAt(
+          start,
+          (outerHalf - 0.5) * side,
+          start.z + railLift + railHeight,
+          2,
+          backNormal,
+          railColor,
+          start.distanceAlong,
+          railHeight,
+        ),
       ];
       mesh.quad(...parapetTop);
       mesh.quad(parapetTop[1], parapetTop[0], parapetTop[3], parapetTop[2]);

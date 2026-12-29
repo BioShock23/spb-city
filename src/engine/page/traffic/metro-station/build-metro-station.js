@@ -654,7 +654,7 @@ export function buildMetroStation(layout) {
     escalatorVault.push([Math.cos(vaultAngle2) * 4.75, 1.6 + Math.sin(vaultAngle2) * 3.5]);
   }
   mesh.sweep(escalatorVault, 64, 150, 18, white, 0, 1, 43, {
-    f: tiltUp,
+    transform: tiltUp,
   });
   mesh.sweep(
     [
@@ -669,7 +669,7 @@ export function buildMetroStation(layout) {
     2,
     43,
     {
-      f: tiltUp,
+      transform: tiltUp,
     },
   );
   {
@@ -716,7 +716,7 @@ export function buildMetroStation(layout) {
         -3,
         43,
         {
-          f: tiltUp,
+          transform: tiltUp,
           flat: 1,
         },
       )
@@ -735,7 +735,7 @@ export function buildMetroStation(layout) {
         -3,
         43,
         {
-          f: tiltUp,
+          transform: tiltUp,
           flat: 1,
         },
       )
@@ -754,7 +754,7 @@ export function buildMetroStation(layout) {
         -3,
         43,
         {
-          f: tiltUp,
+          transform: tiltUp,
           flat: 1,
         },
       );
@@ -853,9 +853,9 @@ export function buildMetroStation(layout) {
           direction > 0 ? 0 : Math.PI,
           randomPassengerColors(),
           {
-            m: 19,
+            materialId: 19,
             a: (direction > 0 ? 1 : -1) * (riderOffset + 1),
-            s: 0.94 + metroStationState.stationRandom() * 0.1,
+            scale: 0.94 + metroStationState.stationRandom() * 0.1,
           },
         );
       }

@@ -5,10 +5,10 @@ import { leaveTram, riddenTram, salonPosition } from '../tram-mode.js';
 
 /** кадр в салоне трамвая; шаг в открытую дверь выводит на улицу */
 export function walkInTram(dt, forward, sideways, isFast) {
-  const lookAngle = player.yaw - (player.rx ?? player.yaw);
+  const lookAngle = player.yaw - (player.lastTramYaw ?? player.yaw);
   const step = (isFast ? 3 : 1.5) * dt;
   salonPosition[1] = clamp(salonPosition[1] + (Math.cos(lookAngle) * forward - Math.sin(lookAngle) * sideways) * step, -5.6, 5.15);
-  const isAtOpenDoor = riddenTram?.dr > 0.7 && TRAM_DOOR_Z.some((doorZ) => Math.abs(salonPosition[1] - doorZ) < 0.5);
+  const isAtOpenDoor = riddenTram?.doorOpenness > 0.7 && TRAM_DOOR_Z.some((doorZ) => Math.abs(salonPosition[1] - doorZ) < 0.5);
   salonPosition[0] = clamp(
     salonPosition[0] + (Math.sin(lookAngle) * forward + Math.cos(lookAngle) * sideways) * step,
     -0.38,

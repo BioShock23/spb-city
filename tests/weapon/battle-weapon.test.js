@@ -8,15 +8,15 @@ const { BATTLE, MEDKIT } = await loadCrates();
 
 const start = async (options) => {
   const rig = await startRig({ battle: true, overrides: { freeAt: (x, y) => [x, y] }, ...options });
-  rig.game.pl.yaw = 0;
+  rig.game.player.yaw = 0;
   return rig;
 };
 
 const crateWith = (rig, suits, rank = 0) =>
-  BATTLE.cellsAround(rig.game.pl.x, rig.game.pl.y, 4).map((cell) => BATTLE.placeCrate(rig.game, cell)).filter(({ weapon }) => suits(weapon))[rank];
+  BATTLE.cellsAround(rig.game.player.x, rig.game.player.y, 4).map((cell) => BATTLE.placeCrate(rig.game, cell)).filter(({ weapon }) => suits(weapon))[rank];
 
 const standAt = (rig, { x, y }) => {
-  Object.assign(rig.game.pl, { x, y: y - 1 });
+  Object.assign(rig.game.player, { x, y: y - 1 });
   rig.frames(130);
 };
 
@@ -89,7 +89,7 @@ test('KeyE_MedkitCrates_StockHoldsThree', async () => {
 
   // Act
   for (let i = 0; i < 4; i++) {
-    standAt(rig, crateWith({ game: { ...rig.game, pl: { x: 0, y: 0 } } }, (name) => name === MEDKIT, i));
+    standAt(rig, crateWith({ game: { ...rig.game, player: { x: 0, y: 0 } } }, (name) => name === MEDKIT, i));
     rig.key('KeyE');
     counts.push(rig.weapon.kits.count);
   }
@@ -192,7 +192,7 @@ for (const [name, mode, g, height, offered] of [['OnSameRoof', 'roof', 20, 20, t
     // Arrange
     const rig = await startWithBag({ ...BAG, height });
     rig.game.mode = mode;
-    rig.game.pl.g = g;
+    rig.game.player.g = g;
 
     // Act
     rig.frames(1);

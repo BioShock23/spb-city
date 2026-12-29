@@ -5,7 +5,7 @@ import { attachMeshToHand, placementToMatrix } from '../scene-kit.js';
 export const devyatkinoStargazersScene = stargazerScene(
   {
     id: 'stars1',
-    t: 'Любуются на звёзды',
+    title: 'Любуются на звёзды',
     x: 7021.5,
     y: 12400.5,
     yaw: 250,
@@ -47,7 +47,7 @@ export const devyatkinoStargazersScene = stargazerScene(
           pants: '#22242c',
           hat: 'beanie',
           hatc: '#4b5a3a',
-          gR: 1,
+          rightHandPose: 1,
         },
       ],
     ].map(([x, z, yaw, poseKey, look]) => [
@@ -61,7 +61,7 @@ export const devyatkinoStargazersScene = stargazerScene(
       stargazerPoses[poseKey],
     ]);
     attachMeshToHand(stage, gazers[2][0], 'R', (mugMesh) => {
-      mugMesh.cyl(
+      mugMesh.cylinder(
         0,
         -0.08,
         0,
@@ -72,7 +72,7 @@ export const devyatkinoStargazersScene = stargazerScene(
         [0.75, 0.68, 0.55, 0],
         8,
       );
-      mugMesh.cyl(
+      mugMesh.cylinder(
         0,
         0.1,
         0,
@@ -110,7 +110,7 @@ export const devyatkinoStargazersScene = stargazerScene(
           grey,
           1,
         );
-        pigeonMesh.cyl(
+        pigeonMesh.cylinder(
           0,
           0.14,
           0.11,
@@ -139,13 +139,13 @@ export const devyatkinoStargazersScene = stargazerScene(
     return (time, elapsed) => {
       gazers.forEach(([gazer, pose], i) => gazer.pose(swayPose(pose, elapsed, i)));
       pigeon.set(
-        gazers[1][0].m[1].clone().multiply(
+        gazers[1][0].boneMatrices[1].clone().multiply(
           placementToMatrix({
             x: 0,
             y: 1.36,
             z: -0.13,
-            rx: -62,
-            s: 1.15,
+            pitch: -62,
+            scale: 1.15,
           }),
         ),
       );

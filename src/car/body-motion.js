@@ -1,7 +1,7 @@
 import { clamp } from '../shared/math.js';
 
 const GRAVITY = 9.81;
-/** Место в sw, жёсткость и затухание: клевок, крен, прыжок. */
+/** Место в sway, жёсткость и затухание: клевок, крен, прыжок. */
 const SPRINGS = [[0, 85, 5], [2, 85, 5], [4, 150, 8]];
 
 const { abs, cos, hypot, max, min, sign, sin } = Math;
@@ -11,16 +11,16 @@ const toward = (value, amount) => value - sign(value) * min(abs(value), amount);
 export const rock = (body, jx, jy) => {
   const [s, c] = [sin(body.yaw), cos(body.yaw)];
   const [forward, right] = [jx * s + jy * c, jx * c - jy * s];
-  body.sw[1] = clamp(body.sw[1] - forward * 0.09, -0.7, 0.7);
-  body.sw[3] = clamp(body.sw[3] + right * 0.13, -0.9, 0.9);
-  body.sw[5] += min(0.5, hypot(forward, right) * 0.05);
+  body.bodySway[1] = clamp(body.bodySway[1] - forward * 0.09, -0.7, 0.7);
+  body.bodySway[3] = clamp(body.bodySway[3] + right * 0.13, -0.9, 0.9);
+  body.bodySway[5] += min(0.5, hypot(forward, right) * 0.05);
 };
 
 export const sway = (body, dt) => {
   const steps = Math.ceil(dt / 0.02);
   for (let i = 0; i < steps; i++) for (const [at, stiffness, damping] of SPRINGS) {
-    body.sw[at + 1] -= (body.sw[at] * stiffness + body.sw[at + 1] * damping) * (dt / steps);
-    body.sw[at] = clamp(body.sw[at] + body.sw[at + 1] * (dt / steps), -0.11, 0.11);
+    body.bodySway[at + 1] -= (body.bodySway[at] * stiffness + body.bodySway[at + 1] * damping) * (dt / steps);
+    body.bodySway[at] = clamp(body.bodySway[at] + body.bodySway[at + 1] * (dt / steps), -0.11, 0.11);
   }
 };
 

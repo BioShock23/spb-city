@@ -17,20 +17,20 @@ import { steadyWorkerCount } from './loading.js';
 
 const hasTileArrived = (loading, [tileIndex, tileKind]) =>
   (tileKind ? detailTiles : tiles).has(tileIndex) ||
-  loading.arrivedTiles.some((arrivedTile) => arrivedTile.t == tileIndex && !arrivedTile.kind == !tileKind);
+  loading.arrivedTiles.some((arrivedTile) => arrivedTile.tileIndex == tileIndex && !arrivedTile.kind == !tileKind);
 
 /** город и места, где плитка должна оставить свободное место и вид на сценку */
 function describeCityForWorker(workerCityBytes) {
   return {
     raw: workerCityBytes.buffer,
     sub: packedMetroData,
-    za: !isMobile,
+    skipDiameterLamps: !isMobile,
     cap: (isMobile && /Android/.test(navigator.userAgent)) || urlParams.get('weak') == '1',
-    sc: allPlaces
+    clearSpots: allPlaces
       .filter((place) => place.clear && !place.z)
       .map((place) => [place.x, place.y, place.clear])
       .concat(detailClearings),
-    vw: allPlaces
+    viewCorridors: allPlaces
       .filter((place) => !place.z && !place.roof)
       .map((place) => {
         const yaw = ((place.yaw || 0) * Math.PI) / 180;
@@ -44,22 +44,22 @@ function receiveTile(loading, worker, payload) {
   if (payload.ready) {
     loading.onWorkerReady?.();
   } else {
-    if (payload.err) {
-      pendingTileJobs.delete(payload.kind ? -payload.t - 1 : payload.t);
-      console.error('tile', payload.t, payload.kind, payload.err);
-      (payload.kind ? detailTiles : tiles).set(payload.t, {
-        t: payload.t,
-        ox: 0,
-        oy: 0,
-        m: [],
+    if (payload.error) {
+      pendingTileJobs.delete(payload.kind ? -payload.tileIndex - 1 : payload.tileIndex);
+      console.error('tile', payload.tileIndex, payload.kind, payload.error);
+      (payload.kind ? detailTiles : tiles).set(payload.tileIndex, {
+        tileIndex: payload.tileIndex,
+        originX: 0,
+        originY: 0,
+        meshes: [],
         lamps: [],
       });
     } else {
       loading.arrivedTiles.push(payload);
     }
-    worker.n--;
+    worker.pendingTasks--;
   }
-  if (!worker.n && !loading.landmarkStage && loading.firstTiles.every((tile) => hasTileArrived(loading, tile))) {
+  if (!worker.pendingTasks && !loading.landmarkStage && loading.firstTiles.every((tile) => hasTileArrived(loading, tile))) {
     loading.landmarkStage = 1;
     loading.liveWorkerCount = 0;
     loading.tileWorkers.delete(worker);
@@ -68,7 +68,7 @@ function receiveTile(loading, worker, payload) {
     landmarkLodState.requestLandmarks({}, loading.textureRequest);
     return;
   }
-  if (!worker.n) {
+  if (!worker.pendingTasks) {
     idleWorkers.push(worker);
   }
   if (loading.isUsualStart) {
@@ -85,7 +85,7 @@ function startTileWorker(loading, workerCityBytes) {
     }
   };
   worker.onmessage = (messageEvent) => receiveTile(loading, worker, messageEvent.data);
-  worker.n = 0;
+  worker.pendingTasks = 0;
   loading.tileWorkers.add(worker);
   worker.postMessage(describeCityForWorker(workerCityBytes), [workerCityBytes.buffer]);
   return worker;
@@ -116,10 +116,10 @@ export function startFirstTileWorkers(loading, cityBytes) {
           ? loading.startWorkerCount - 1 - (detailTileCounter++ % loading.startWorkerCount)
           : farTileCounter++ % (isMobile ? 1 : loading.startWorkerCount)
       ];
-    worker.n++;
+    worker.pendingTasks++;
     pendingTileJobs.add(tileKind ? -tileIndex - 1 : tileIndex);
     worker.postMessage({
-      t: tileIndex,
+      tileIndex,
       kind: tileKind,
     });
   });
@@ -152,7 +152,7 @@ export function pauseWorkersWhenHidden(loading) {
       idleWorkers.length = 0;
       pendingTileJobs.clear();
       for (const arrivedTile of loading.arrivedTiles) {
-        pendingTileJobs.add(arrivedTile.kind ? -arrivedTile.t - 1 : arrivedTile.t);
+        pendingTileJobs.add(arrivedTile.kind ? -arrivedTile.tileIndex - 1 : arrivedTile.tileIndex);
       }
       loading.liveWorkerCount = 0;
       wasLandmarkWorkerStopped = !landmarkStreamer && landmarkLodState.stopLandmarkWorker();

@@ -26,7 +26,7 @@ import { clampUnit } from '../../../shared/math/scalar.js';
 /** сценка «Автобус-гармошка»: растянутый автобус и баянист */
 export const accordionBusGag = {
   id: 'garmoshka',
-  t: 'Автобус-гармошка',
+  title: 'Автобус-гармошка',
   words: 'автобус гармошка баян сочленённый остановка парнас',
   x: 739,
   y: 13455,
@@ -37,7 +37,7 @@ export const accordionBusGag = {
   r: 36,
   size: 36,
   see: 300,
-  cam: [0, 12.6, 0, 0, 4],
+  cameraView: [0, 12.6, 0, 0, 4],
   note: 'Кабина уже на Парнасе, хвост ещё в Озерках. Зато какой звук',
   build(stage) {
     const white = linearColor('#f0efe9', 0.12);
@@ -99,7 +99,7 @@ export const accordionBusGag = {
       );
     buildBusSection(cabBone, 7.2, 1);
     buildBusSection(tailBone, 5.6, 0);
-    const routeSignTexture = stage.tex(400, 60, (ctx, canvasWidth, canvasHeight) => {
+    const routeSignTexture = stage.paintTexture(400, 60, (ctx, canvasWidth, canvasHeight) => {
       ctx.fillStyle = '#101216';
       ctx.fillRect(0, 0, canvasWidth, canvasHeight);
       ctx.fillStyle = '#ffcf3a';
@@ -173,8 +173,8 @@ export const accordionBusGag = {
       solid: false,
     });
     const grannyPassenger = stage.man({
-      f: 1,
-      h: 1.6,
+      isFemale: 1,
+      height: 1.6,
       top: '#6a4a7a',
       hat: 'hood',
       hatc: '#e6d8c0',
@@ -196,8 +196,8 @@ export const accordionBusGag = {
       x: 7,
       z: 2.4,
       a: -40,
-      f: 1,
-      h: 1.58,
+      isFemale: 1,
+      height: 1.58,
       top: '#2f8f6a',
       coat: 1,
       hat: 'hood',
@@ -231,7 +231,7 @@ export const accordionBusGag = {
       `\u0410
 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430`,
       {
-        bg: '#f2be2c',
+        background: '#f2be2c',
       },
     );
     const bayanEnds = [1, -1].map((side) =>
@@ -260,7 +260,7 @@ export const accordionBusGag = {
         ),
     );
     const noteTextures = ['♪', '♫'].map((glyph) =>
-      stage.tex(90, 90, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(90, 90, (ctx, canvasWidth, canvasHeight) => {
         ctx.font = '900 84px Arial,sans-serif';
         ctx.textAlign = 'center';
         ctx.lineWidth = 10;
@@ -338,7 +338,7 @@ export const accordionBusGag = {
             x: tailX + foldWidth * (i + 0.5),
             y: 0.03 + sag + ripple * Math.sin(i * 1.4 + clock * 8),
             z: busZ,
-            s: [foldWidth, 1 - Math.max(0, bellowsSpan - 2) * 0.012 * 4 * share * (1 - share), 1],
+            scale: [foldWidth, 1 - Math.max(0, bellowsSpan - 2) * 0.012 * 4 * share * (1 - share), 1],
           });
         });
         [
@@ -352,17 +352,17 @@ export const accordionBusGag = {
         );
         busDriver.at(cabX + 6.4, busZ - 0.5, 90, 0.45).pose({
           ...namedPoses.sit,
-          aL: [70, 10, 0],
-          aR: [70, 10, 0],
-          eL: 20,
-          eR: 20,
+          leftArm: [70, 10, 0],
+          rightArm: [70, 10, 0],
+          leftElbow: 20,
+          rightElbow: 20,
         });
         grannyPassenger.at(tailX - 2.6, busZ + 0.75, clock > 4 && clock < 9 ? 70 : 0, 0.55).pose(
           (clock > 4.6 && clock < 9) || (clock > 18 && clock < 23)
             ? {
                 ...relaxPose,
-                iR: makeWaveGrip(Math.sin(clock * 10)),
-                iL: mirrorGrip(handPoses.STOP),
+                rightGrip: makeWaveGrip(Math.sin(clock * 10)),
+                leftGrip: mirrorGrip(handPoses.stopHand),
               }
             : relaxPose,
         );
@@ -372,18 +372,18 @@ export const accordionBusGag = {
         accordionist.pose({
           ...namedPoses.sit,
           free: 1,
-          tor: [4, 6 * Math.sin(clock * 1.5), 6 * stretch * Math.sin(clock * 2)],
+          torso: [4, 6 * Math.sin(clock * 1.5), 6 * stretch * Math.sin(clock * 2)],
           head: [-10 * stretch, 0, 10 * Math.sin(clock * 2.2)],
           ...bothHands({
-            g: [-handHalfSpan, 1.13 + 0.03 * stretch * Math.cos(clock * 3), 0.33],
-            f: [0.25, 0.25, 1],
-            n: [1, 0, -0.1],
-            e: [-0.8, -1, -0.2],
+            handPoint: [-handHalfSpan, 1.13 + 0.03 * stretch * Math.cos(clock * 3), 0.33],
+            fingerDirection: [0.25, 0.25, 1],
+            palmNormal: [1, 0, -0.1],
+            elbowDirection: [-0.8, -1, -0.2],
           }),
-          lL: [84, 14],
-          lR: [84, 14],
-          kL: 86 - Math.abs(Math.sin(clock * 6)) * 8,
-          kR: 86,
+          leftLeg: [84, 14],
+          rightLeg: [84, 14],
+          leftKnee: 86 - Math.abs(Math.sin(clock * 6)) * 8,
+          rightKnee: 86,
         });
         const leftHand = accordionist.hand('L');
         const rightHand = accordionist.hand('R');
@@ -413,7 +413,7 @@ export const accordionBusGag = {
             y: midY - 0.12 * stretch * (1 - 4 * along * along),
             z: midZ + dirZ * along * pleatsLength,
             a: handAngle,
-            s: [pleatsLength / 9, 1, 1],
+            scale: [pleatsLength / 9, 1, 1],
           });
         });
         const isStretched = bellowsSpan > 3;
@@ -421,13 +421,13 @@ export const accordionBusGag = {
           isStretched
             ? {
                 ...relaxPose,
-                aR: [165, 14, 0],
-                eR: 24,
-                iL: mirrorGrip(handPoses.HIP),
-                lL: [18 * Math.sin(clock * 8), 6],
-                lR: [-18 * Math.sin(clock * 8), 6],
-                kL: 20,
-                kR: 20,
+                rightArm: [165, 14, 0],
+                rightElbow: 24,
+                leftGrip: mirrorGrip(handPoses.handOnHip),
+                leftLeg: [18 * Math.sin(clock * 8), 6],
+                rightLeg: [-18 * Math.sin(clock * 8), 6],
+                leftKnee: 20,
+                rightKnee: 20,
               }
             : relaxPose,
         );
@@ -440,8 +440,8 @@ export const accordionBusGag = {
             x: tailX + (bellowsSpan * ((i % 6) + 0.5)) / 6 + 0.3 * Math.sin(i * 5 + clock * 2),
             y: 3.2 + 2.6 * t,
             z: busZ + 0.6 + 1.4 * t,
-            rz: 18 * Math.sin(clock * 4 + i),
-            s: (0.7 + 0.7 * t) * (1 - Math.pow(t, 5)),
+            roll: 18 * Math.sin(clock * 4 + i),
+            scale: (0.7 + 0.7 * t) * (1 - Math.pow(t, 5)),
           });
         });
         exhaustPuffs.forEach((puff, i) => {

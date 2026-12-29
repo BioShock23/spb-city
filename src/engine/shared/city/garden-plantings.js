@@ -1,21 +1,21 @@
-export const { PI: PI, cos: cos, sin: sin } = Math;
+export const { PI, cos, sin } = Math;
 
 export const roundPlazaCenter = [-522, 3103.1];
 
 export const gardenPavedAreas = [
   {
-    p: Array.from(
+    outline: Array.from(
       {
         length: 28,
       },
       (unused, i) => [roundPlazaCenter[0] + cos((i * PI) / 14) * 14.4, roundPlazaCenter[1] + sin((i * PI) / 14) * 14.4],
     ).flat(),
-    k: 1,
-    h: 0,
-    c: 'rgb(0,0,255)',
+    layer: 1,
+    isHole: 0,
+    maskColor: 'rgb(0,0,255)',
   },
   {
-    p: [
+    outline: [
       [-509.4, 3107.6],
       [-490.6, 3119.9],
       [-464.6, 3137.9],
@@ -27,9 +27,9 @@ export const gardenPavedAreas = [
       [-493.4, 3124.1],
       [-511.6, 3112.2],
     ].flat(),
-    k: 1,
-    h: 0,
-    c: 'rgb(0,0,255)',
+    layer: 1,
+    isHole: 0,
+    maskColor: 'rgb(0,0,255)',
   },
 ];
 

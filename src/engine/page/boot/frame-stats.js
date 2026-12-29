@@ -66,7 +66,7 @@ export function createFrameStats({ send, gl, busy: isStreaming }) {
     get say() {
       return [slowFrames, verySlowFrames, freezes, Math.round(worstFrame), worstCause + worstNotes].join('-');
     },
-    m(part, milliseconds) {
+    addTime(part, milliseconds) {
       spent[part] += milliseconds;
     },
     note(label) {

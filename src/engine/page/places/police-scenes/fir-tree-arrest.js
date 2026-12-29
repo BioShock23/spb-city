@@ -32,7 +32,7 @@ const addWalkingFirCostume = (mesh) => {
     const angle = i * 2.4;
     const y = 0.55 + i * 0.115;
     const radius = 0.68 - i * 0.036;
-    mesh.cyl(
+    mesh.cylinder(
       Math.cos(angle) * radius,
       y,
       Math.sin(angle) * radius,
@@ -51,7 +51,7 @@ const addWalkingFirCostume = (mesh) => {
     );
   }
   const addTier = (y, radius, tierHeight, topRadius, color) =>
-    mesh.cyl(
+    mesh.cylinder(
       0,
       y,
       0,
@@ -70,7 +70,7 @@ const addWalkingFirCostume = (mesh) => {
   addTier(1.7, 0.3, 0.34, 0.12, green);
   addTier(1.9, 0.22, 0.4, 0.02, darkGreen);
   mesh.box(0, 1.36, -0.19, 0.42, 0.5, 0.14, darkGreen, 0.8);
-  mesh.cyl(
+  mesh.cylinder(
     0,
     2.28,
     0,
@@ -94,7 +94,7 @@ const addBush = (mesh, scale = 1) => {
     [0.8, 0.2, -0.1, 0.3],
     [-0.85, 0.2, -0.06, 0.3],
   ]) {
-    mesh.cyl(
+    mesh.cylinder(
       x * scale,
       (y - radius * 0.6) * scale,
       z * scale,
@@ -113,7 +113,7 @@ const addBush = (mesh, scale = 1) => {
 /** сценка: закладчик прячется от полиции в костюме ёлки */
 export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
   id: 'zader_' + slug,
-  t: options.t || 'Подозрительная ёлка',
+  title: options.title || 'Подозрительная ёлка',
   words: 'полиция менты задержание закладчик ёлка',
   x,
   y,
@@ -123,8 +123,8 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
   r: 24,
   size: 18,
   dist: 9.5,
-  px: options.flip ? 2 : -2,
-  hidden: options.t ? 0 : 1,
+  aimOffset: options.flip ? 2 : -2,
+  hidden: options.title ? 0 : 1,
   note,
   clear: 8,
   build(stage) {
@@ -166,8 +166,8 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
       a: -90 * mirror,
     });
     const courier = buildCourier(stage, options.man);
-    const officer = buildOfficer(stage, {}, options.v || 0);
-    const partner = buildOfficer(stage, {}, (options.v || 0) + 1);
+    const officer = buildOfficer(stage, {}, options.variant || 0);
+    const partner = buildOfficer(stage, {}, (options.variant || 0) + 1);
     const costume = stage.bone();
     const packet = stage.bone(hiddenPlacement);
     const courierPhone = buildHandPhone(stage, courier);
@@ -184,9 +184,9 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
     const pronePose = posedWith('prone', {});
     const kickPose = (time) =>
       posedWith('prone', {
-        lL: [0, 2],
-        kL: 20 + 20 * Math.sin(time * 9),
-        kR: 20 - 20 * Math.sin(time * 9),
+        leftLeg: [0, 2],
+        leftKnee: 20 + 20 * Math.sin(time * 9),
+        rightKnee: 20 - 20 * Math.sin(time * 9),
       });
     const courierRoute = mirrorRoute([
       [0, -2, -0.55, 165, squatDigPose],
@@ -282,7 +282,7 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
         } else if (courier.y < -1) {
           courier.at(courier.x, courier.z, courier.a, stage.ground(courier.x, courier.z));
         }
-        courierPhone(!isArrested && courier.tel);
+        courierPhone(!isArrested && courier.isOnPhone);
         playRouteActor(officer, officerRoute, loopTime);
         playRouteActor(partner, partnerRoute, loopTime);
         partnerPhone();
@@ -300,8 +300,8 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
                 y: lerp(0.45, 0, wear),
                 z: lerp(-1.15, officer.z, wear),
                 a: lerp(officerYaw + 50, officerYaw, wear),
-                rx: 92 * (1 - wear),
-                rz: loopTime > 32.6 ? 5 * Math.sin(loopTime * 13) : 0,
+                pitch: 92 * (1 - wear),
+                roll: loopTime > 32.6 ? 5 * Math.sin(loopTime * 13) : 0,
               }
             : loopTime < 9
               ? {
@@ -309,15 +309,15 @@ export const firTreeArrestScene = (slug, x, y, yaw, note, options = {}) => ({
                   y: officer.y + (wobble ? Math.abs(wobble) * 0.008 : 0),
                   z: officer.z,
                   a: officerYaw,
-                  rz: wobble,
+                  roll: wobble,
                 }
               : {
                   x: flipX(-3.35 - 1.5 * thrown),
                   y: Math.sin(thrown * 3.14) * 1.3 + thrown * 0.45,
                   z: -0.45 - 0.7 * thrown,
                   a: officerYaw + thrown * 50,
-                  rx: thrown * 92,
-                  rz: 0,
+                  pitch: thrown * 92,
+                  roll: 0,
                 },
         );
         packet.set(

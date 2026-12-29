@@ -16,12 +16,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const grifonScene = {
   id: 'grifon',
-  t: 'Студент просит грифонов о зачёте',
+  title: 'Студент просит грифонов о зачёте',
   words: ['банковский мост', 'грифоны', 'зачётка', 'сессия', 'студент', 'экзамен'],
   x: 515.87,
   y: -773.2,
   yaw: 319.7,
-  cam: [0.15, 5.8, 0, -1, 1],
+  cameraView: [0.15, 5.8, 0, -1, 1],
   clear: 7,
   note: 'Примета студентов соседнего экономического вуза: монетка грифону под лапу. Ставка растёт вместе с программой.',
   build(stage) {
@@ -32,7 +32,7 @@ export const grifonScene = {
       top: '#2f7fd0',
       pants: '#23262e',
       hat: 'hood',
-      h: 1.76,
+      height: 1.76,
     });
     stage.mesh(
       {
@@ -65,7 +65,7 @@ export const grifonScene = {
         },
         1.32,
         0.92,
-        stage.tex(328, 230, (ctx, width, height) => {
+        stage.paintTexture(328, 230, (ctx, width, height) => {
           ctx.fillStyle = '#f6f2e4';
           ctx.fillRect(0, 0, width, height);
           ctx.fillStyle = '#17181a';
@@ -112,7 +112,7 @@ export const grifonScene = {
           bone,
         },
         (coin) =>
-          coin.cyl(
+          coin.cylinder(
             0,
             0,
             0,
@@ -129,10 +129,10 @@ export const grifonScene = {
       coins.push(bone);
     }
     const sheetHoldPose = {
-      g: [-0.36, 1.74, 0.16],
-      f: [0, 0.15, -1],
-      n: [0, 1, 0.15],
-      e: [-1, -0.6, 0.3],
+      handPoint: [-0.36, 1.74, 0.16],
+      fingerDirection: [0, 0.15, -1],
+      palmNormal: [0, 1, 0.15],
+      elbowDirection: [-1, -0.6, 0.3],
     };
     const payments = [
       [2.4, 2],
@@ -166,18 +166,18 @@ export const grifonScene = {
             {
               ...namedPoses.kneel,
               head: [-22, 0, 0],
-              tor: [4 + 8 * Math.sin(time * 2), 0, 0],
+              torso: [4 + 8 * Math.sin(time * 2), 0, 0],
             },
             sheetHoldPose,
             mirrorHandPose(sheetHoldPose),
           ),
           {
-            iR: sheetHoldPose,
-            iL: mirrorHandPose(sheetHoldPose),
+            rightGrip: sheetHoldPose,
+            leftGrip: mirrorHandPose(sheetHoldPose),
             head: [-14, 0, 0],
-            lL: [20 * hopping, 8],
-            lR: [-10, 8],
-            kL: 50 * hopping,
+            leftLeg: [20 * hopping, 8],
+            rightLeg: [-10, 8],
+            leftKnee: 50 * hopping,
           },
           joy,
         );
@@ -186,10 +186,10 @@ export const grifonScene = {
             pose,
             {
               ...namedPoses.kneel,
-              aR: [60, -40, 0],
-              iL: mirrorHandPose(sheetHoldPose),
-              eR: 10,
-              tor: [24, -14, 0],
+              rightArm: [60, -40, 0],
+              leftGrip: mirrorHandPose(sheetHoldPose),
+              rightElbow: 10,
+              torso: [24, -14, 0],
             },
             rampUpDown(time, payTime - 0.4, payTime, payTime + 0.3, payTime + 0.8),
           );
@@ -237,9 +237,9 @@ export const grifonScene = {
                   y: lerp(Math.max(leftHand.y, 1.1) + 0.02, 0.35, collapse),
                   z: 0 + 0.4 * collapse,
                   a: 0,
-                  rx: lerp(-8, -60, collapse),
-                  rz: 4 * Math.sin(time * 3),
-                  s: [Math.max(0.03, 1 - flipping), 1, 1],
+                  pitch: lerp(-8, -60, collapse),
+                  roll: 4 * Math.sin(time * 3),
+                  scale: [Math.max(0.03, 1 - flipping), 1, 1],
                 }
               : HIDDEN_PLACE,
           ),
@@ -260,7 +260,7 @@ export const grifonScene = {
               });
             } else {
               tossInArc(coins[coinIndex], [0, 1.5, -0.2], [x, 0.95, z - 0.4], flight, 0.7, {
-                rx: time * 700,
+                pitch: time * 700,
               });
             }
             coinIndex++;

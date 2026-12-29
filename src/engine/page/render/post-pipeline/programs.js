@@ -30,9 +30,9 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
     uT: makeUniform(1),
   });
   return {
-    wd: () => getMaterial('wd', average16Fragment, blurUniforms),
-    wb: () => getMaterial('wb', wideBloomFragment, blurUniforms),
-    ao4: () =>
+    bloomAverage: () => getMaterial('wd', average16Fragment, blurUniforms),
+    wideBloom: () => getMaterial('wb', wideBloomFragment, blurUniforms),
+    cheapOcclusion: () =>
       deviceModeFlags.mid()
         ? getMaterial(
             'ao5',
@@ -50,7 +50,7 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
               uPx: makeUniform(new Vector2()),
             }),
           ),
-    ao: () =>
+    occlusion: () =>
       gs.ao > 1
         ? getMaterial('gtao', halfResOcclusionFragment, () => ({
             uPx: makeUniform(new Vector2()),
@@ -58,8 +58,8 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
         : getMaterial('ao', ambientOcclusionFragment, () => ({
             uPx: makeUniform(new Vector2()),
           })),
-    bl: () => getMaterial('bl', occlusionBlurFragment, blurUniforms),
-    sh: () => {
+    occlusionBlur: () => getMaterial('bl', occlusionBlurFragment, blurUniforms),
+    lightShafts: () => {
       const highShafts = gs.shafts > 1 ? 1 : 0;
       return getMaterial(
         'sh' + highShafts,
@@ -73,8 +73,8 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
         sharedOnly,
       );
     },
-    shb: () => getMaterial('shb', shaftsBlurFragment, blurUniforms),
-    g0: () =>
+    lightShaftsBlur: () => getMaterial('shb', shaftsBlurFragment, blurUniforms),
+    indirectDownsample: () =>
       getMaterial(
         'gi0',
         () =>
@@ -85,13 +85,13 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
           uPx: makeUniform(new Vector2()),
         }),
       ),
-    g1: () =>
+    indirectLight: () =>
       getMaterial('gi1', indirectLightFragment, () => ({
         tA: makeUniform(null),
         uPx: makeUniform(new Vector2()),
       })),
-    gb: () => getMaterial('gib', indirectBlurFragment, blurUniforms),
-    rf: () => {
+    indirectBlur: () => getMaterial('gib', indirectBlurFragment, blurUniforms),
+    screenReflection: () => {
       const highReflections = gs.refl > 2 ? 1 : 0;
       return getMaterial(
         'rf' + highReflections,
@@ -107,13 +107,13 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
         }),
       );
     },
-    taa: () =>
+    temporalAntialias: () =>
       getMaterial('taa', temporalAntialiasFragment, () => ({
         tC: makeUniform(null),
         tH: makeUniform(null),
         uRe: makeUniform(0),
       })),
-    dn: (isFirst, isCheap) =>
+    bloomDownsample: (isFirst, isCheap) =>
       getMaterial(
         'dn' + isFirst + isCheap,
         () =>
@@ -130,13 +130,13 @@ export const createPrograms = ({ getMaterial, sharedUniforms }) => {
       ),
     up: () =>
       getMaterial('up', bloomUpsampleFragment, blurUniforms, {
-        m: {
+        materialOptions: {
           blending: CustomBlending,
           blendSrc: OneFactor,
           blendDst: OneFactor,
           transparent: true,
         },
       }),
-    st: () => getMaterial('st', starburstFragment, blurUniforms),
+    starburst: () => getMaterial('st', starburstFragment, blurUniforms),
   };
 };

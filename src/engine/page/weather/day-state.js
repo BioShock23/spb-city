@@ -40,21 +40,21 @@ export function startDayState() {
   currentSky = structuredClone(timeOfDayPresets[dayStateState.timeOfDayKey]);
   dayStateState.targetSky = timeOfDayPresets[dayStateState.timeOfDayKey];
   for (const presetKey in timeOfDayPresets) {
-    timeOfDayPresets[presetKey].aut ??= 0;
+    timeOfDayPresets[presetKey].autumn ??= 0;
   }
-  currentSky.aut ??= 0;
+  currentSky.autumn ??= 0;
 }
 
 /** отдаёт текущее небо и туман шейдерам */
 const applySky = () => {
   const sky = currentSky;
-  const azimuth = (sky.az * Math.PI) / 180;
-  const elevation = (sky.el * Math.PI) / 180;
+  const azimuth = (sky.azimuthDegrees * Math.PI) / 180;
+  const elevation = (sky.elevationDegrees * Math.PI) / 180;
   sharedUniforms.uSun.value.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), -Math.cos(azimuth) * Math.cos(elevation));
   skyUniformNames.forEach((uniformName, colorIndex) => sharedUniforms[uniformName].value.fromArray(sky[skyPresetColorKeys[colorIndex]]));
   const clearCity = cityGraphics && !gs.clouds && (!weather || weather.now === 'clear');
   const haze = clearCity ? 0 : gs.haze;
-  sharedUniforms.uHz.value.set(sky.mist * haze, 1 / sky.mh, sky.scat * haze, gs.gi);
+  sharedUniforms.uHz.value.set(sky.mist * haze, 1 / sky.mistHeight, sky.scat * haze, gs.gi);
   sharedUniforms.uShm.value = gs.shadow;
   if (shadowMapsState.hasSimpleShadowMaterials && !useSimpleShadows()) {
     upgradeSimpleShadows();
@@ -64,7 +64,7 @@ const applySky = () => {
   sharedUniforms.uFog.value = sky.fog * gs.haze;
   sharedUniforms.uCloud.value = clearCity ? 0 : sky.cloud;
   sharedUniforms.uWinter.value = sky.win;
-  sharedUniforms.uAut.value = sky.aut || 0;
+  sharedUniforms.uAut.value = sky.autumn || 0;
   sharedUniforms.uWet.value = sky.wet;
   if (fireworkFlash > 0) {
     sharedUniforms.uAmbT.value.addScalar(fireworkFlash * 0.5);
@@ -77,7 +77,7 @@ export function stepSky(dt) {
   const goal = dayStateState.targetSky;
   const mixPart = 1 - Math.exp(-dt * 2.2);
   for (const field in currentSky) {
-    if (field == 'n') {
+    if (field == 'title') {
       continue;
     }
     const currentValue = currentSky[field];
@@ -86,8 +86,8 @@ export function stepSky(dt) {
       for (let i = 0; i < currentValue.length; i++) {
         currentValue[i] += (goalValue[i] - currentValue[i]) * mixPart;
       }
-    } else if (field == 'az') {
-      currentSky.az = lerp(currentSky.az, goal.az, mixPart);
+    } else if (field == 'azimuthDegrees') {
+      currentSky.azimuthDegrees = lerp(currentSky.azimuthDegrees, goal.azimuthDegrees, mixPart);
     } else {
       currentSky[field] = lerp(currentSky[field], goal[field], mixPart);
     }
@@ -129,20 +129,20 @@ export function startWeather() {
         ticket.want(4);
       }
     },
-    T: THREE,
-    sh: createMaterial,
-    G: sharedUniforms,
-    HF: colorBufferType,
+    three: THREE,
+    createMaterial,
+    sharedUniforms,
+    colorBufferType,
     renderer,
-    FS_V: screenVertex,
-    gs,
-    lq: () => requestedQuality,
-    SN: citySound,
+    fullscreenVertex: screenVertex,
+    graphicsSettings: gs,
+    qualityLevel: () => requestedQuality,
+    citySound,
     scene,
-    wl: () => floodState.waterLevel,
-    pl: player,
+    waterLevel: () => floodState.waterLevel,
+    player,
     lite: () => isWeakAndLow(),
-    mt: () => materialBaker.left,
+    getBakesLeft: () => materialBaker.left,
     pass: (material, target, layer = 0) => {
       renderer.setRenderTarget(target, layer);
       if (material) {

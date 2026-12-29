@@ -14,40 +14,40 @@ const CURB_X = 2;
 const stateOf = (body) => [
   body.on,
   body.up,
-  ...[body.x, body.y, body.z, body.qx, body.qy, body.qz, body.qw, body.vx, body.vy, body.vz, body.wx, body.wy, body.wz],
-  ...[body.sl, body.age, body.lx, body.ly, body.lz],
+  ...[body.x, body.y, body.z, body.qx, body.qy, body.qz, body.qw, body.vx, body.vy, body.vz, body.spinX, body.spinY, body.spinZ],
+  ...[body.stillTime, body.age, body.previousX, body.previousY, body.previousZ],
 ];
 
 /** Двор для проверки мира физики: пол с поребриком, две стены, парапет и, если нужно, вода. */
 export const createPhysicsYard = ({ water = null } = {}) => {
   const events = [];
   const environment = {
-    fr: 1,
-    fx: 0,
-    fz: 0,
+    frictionScale: 1,
+    flowX: 0,
+    flowZ: 0,
     ground() {},
     stat(body) {
       WALLS.flat().forEach((value, index) => (body.w[index] = value));
-      body.nw = WALLS.length;
-      PARAPET.forEach((value, index) => (body.p[index] = value));
-      body.np = 1;
-      body.wa = water !== null;
-      body.gh = water === null ? 0 : -9;
-      body.gd = water === null ? 1 : 9;
-      body.gx = 1;
-      body.gz = 0;
-      body.gd2 = CURB_X;
-      body.g2 = 0.15;
+      body.wallCount = WALLS.length;
+      PARAPET.forEach((value, index) => (body.parapets[index] = value));
+      body.parapetCount = 1;
+      body.isOverWater = water !== null;
+      body.groundHeight = water === null ? 0 : -9;
+      body.curbDistance = water === null ? 1 : 9;
+      body.curbNormalX = 1;
+      body.curbNormalZ = 0;
+      body.curbOffset = CURB_X;
+      body.sidewalkHeight = 0.15;
     },
     water: (x, z) => water + Math.sin(x * 0.7 + z * 0.4) * 0.1,
     flow(x, z) {
-      environment.fx = 0.5 + z * 0.02;
-      environment.fz = -0.3 + x * 0.02;
+      environment.flowX = 0.5 + z * 0.02;
+      environment.flowZ = -0.3 + x * 0.02;
     },
-    isW: (x) => x < 3,
-    splash: (body, level, speed) => events.push(['splash', world.B.indexOf(body), level, speed]),
+    isWater: (x) => x < 3,
+    splash: (body, level, speed) => events.push(['splash', world.bodies.indexOf(body), level, speed]),
     hit: (body, other, x, y, z, nx, ny, nz, speed) =>
-      events.push(['hit', world.B.indexOf(body), other ? world.B.indexOf(other) : -1, x, y, z, nx, ny, nz, speed]),
+      events.push(['hit', world.bodies.indexOf(body), other ? world.bodies.indexOf(other) : -1, x, y, z, nx, ny, nz, speed]),
   };
   const world = createPhysicsWorld(environment);
   return {
@@ -61,7 +61,7 @@ export const createPhysicsYard = ({ water = null } = {}) => {
       return body;
     },
     join(a, b, options) {
-      const joint = { a, b, ax: 0, ay: 0, az: 0, bx: 0, by: 0, bz: 0, on: true, ...options };
+      const joint = { a, b, anchorAx: 0, anchorAy: 0, anchorAz: 0, anchorBx: 0, anchorBy: 0, anchorBz: 0, on: true, ...options };
       world.joints.push(joint);
       return joint;
     },
@@ -70,9 +70,10 @@ export const createPhysicsYard = ({ water = null } = {}) => {
       for (let step = 1; step <= steps; step++) {
         before(step);
         world.step(maxAwake);
-        if (step % every === 0) samples.push({ step, contacts: world.nc, awake: world.nup, bodies: world.B.map(stateOf) });
+        if (step % every === 0)
+          samples.push({ step, contacts: world.contactCount, awake: world.awakeCount, bodies: world.bodies.map(stateOf) });
       }
-      return { time: world.t, samples, joints: world.joints.map((joint) => joint.on), events };
+      return { time: world.time, samples, joints: world.joints.map((joint) => joint.on), events };
     },
   };
 };

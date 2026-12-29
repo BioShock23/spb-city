@@ -79,16 +79,16 @@ export function iceFishersNear(x, y, iceZ, { water: isWater, deck: deckHeight, b
             y: y2,
             z: iceZ + 0.05 - 0.31,
             yaw: angle * 1.7,
-            h: 0.94,
-            v: 0,
-            c: sinHash(x2, y2),
-            ty_: 1,
+            heightScale: 0.94,
+            speed: 0,
+            seed: sinHash(x2, y2),
+            targetY: 1,
             sit: 1,
             ice: 1,
-            q: sinHash(k + 1, random) * 0.32,
+            showThreshold: sinHash(k + 1, random) * 0.32,
             act: {
-              c: 'iceFish',
-              e: 1000000000,
+              clip: 'iceFish',
+              endsAt: 1000000000,
             },
           });
         }
@@ -109,7 +109,7 @@ export const buildIceFisherGear = (mesh) => {
   mesh.box(0, 0, -0.06, 0.44, 0.36, 0.34, boxColor);
   mesh.box(0, 0.36, -0.06, 0.46, 0.03, 0.36, [0.09, 0.1, 0.12, 0.55]);
   mesh.box(0, 0.16, 0.112, 0.3, 0.04, 0.01, orangeColor);
-  mesh.cyl(
+  mesh.cylinder(
     0,
     0,
     0.98,
@@ -122,7 +122,7 @@ export const buildIceFisherGear = (mesh) => {
     steelColor,
     14,
   );
-  mesh.cyl(
+  mesh.cylinder(
     0,
     0.008,
     0.98,
@@ -138,7 +138,7 @@ export const buildIceFisherGear = (mesh) => {
     mesh.box(-0.17 + i * 0.034, 0.52 - i * 0.012, 0.77 + i * 0.045, 0.006, 0.006, 0.05, [0.9, 0.35, 0.05, 0.6]);
   }
   mesh.box(-0.02, 0.02, 0.99, 0.003, 0.45, 0.003, steelColor);
-  mesh.cyl(
+  mesh.cylinder(
     0.75,
     0,
     0.5,
@@ -158,7 +158,7 @@ export const buildIceFisherGear = (mesh) => {
   for (let i = 0; i < 4; i++) {
     mesh.box(-0.5 + i * 0.09, 0.005, 0.72 + (i % 2) * 0.12, 0.045, 0.03, 0.2 + (i % 3) * 0.03, fishColor, 0.35);
   }
-  mesh.cyl(
+  mesh.cylinder(
     -0.42,
     0,
     0.05,

@@ -17,15 +17,15 @@ import { namedPoses } from '../../people/pose-library.js';
 import { smoothStepPose } from '../../people/pose-math.js';
 
 const relaxedSitPose = posedWith('sit', {
-  lL: [80, 9],
-  lR: [80, 9],
-  tor: [-10, 0, 0],
+  leftLeg: [80, 9],
+  rightLeg: [80, 9],
+  torso: [-10, 0, 0],
 });
 
 /** сценка: полиция обжилась в автобусе у Гостиного двора */
 export const gostinkaPoliceScene = {
   id: 'gostinka',
-  t: 'Прописались у Гостиного двора',
+  title: 'Прописались у Гостиного двора',
   words: 'полиция менты бобик гостиный двор невский садовая',
   x: 1041,
   y: -553,
@@ -117,7 +117,7 @@ export const gostinkaPoliceScene = {
         busMesh.box(0, 0.42, 4.15, 2.1, 0.2, 0.1, [0.1, 0.1, 0.11, 0]);
       },
     );
-    const signTexture = stage.tex(512, 96, (painter, width, height) => {
+    const signTexture = stage.paintTexture(512, 96, (painter, width, height) => {
       painter.fillStyle = '#1b3f94';
       painter.font = '800 84px Arial';
       painter.textAlign = 'center';
@@ -150,7 +150,7 @@ export const gostinkaPoliceScene = {
         }
       }
       campMesh.box(1.1, 0, 1.1, 1.1, 0.025, 0.65, [0.12, 0.05, 0.035, 0]);
-      campMesh.cyl(
+      campMesh.cylinder(
         -3.1,
         0,
         0.9,
@@ -162,7 +162,7 @@ export const gostinkaPoliceScene = {
         [0.32, 0.11, 0.05, 0],
         10,
       );
-      campMesh.cyl(
+      campMesh.cylinder(
         -3.1,
         0.4,
         0.9,
@@ -177,7 +177,7 @@ export const gostinkaPoliceScene = {
         const angle = i * 2.4;
         const y = 0.75 + i * 0.075;
         const radius = 0.14 + 0.16 * Math.sin((i / 12) * 3.14);
-        campMesh.cyl(
+        campMesh.cylinder(
           -3.1 + Math.cos(angle) * radius,
           y,
           0.9 + Math.sin(angle) * radius,
@@ -200,7 +200,7 @@ export const gostinkaPoliceScene = {
       campMesh.box(2.7, 0.43, 0.75, 0.5, 0.035, 0.46, [0.05, 0.1, 0.25, 0]);
       campMesh.box(2.7, 0.47, 0.52, 0.5, 0.5, 0.03, [0.05, 0.1, 0.25, 0]);
       campMesh.box(3.6, 0, 1, 0.42, 0.4, 0.42, [0.25, 0.16, 0.08, 0]);
-      campMesh.cyl(
+      campMesh.cylinder(
         1.95,
         0,
         -0.5,
@@ -213,7 +213,7 @@ export const gostinkaPoliceScene = {
         [0.12, 0.1, 0.08, 0.1],
         8,
       );
-      campMesh.cyl(
+      campMesh.cylinder(
         1.95,
         1.45,
         -0.5,
@@ -224,7 +224,7 @@ export const gostinkaPoliceScene = {
         [0.95, 0.5, 0.16, 0.7],
         12,
       );
-      campMesh.cyl(
+      campMesh.cylinder(
         3.6,
         0.4,
         1,
@@ -237,7 +237,7 @@ export const gostinkaPoliceScene = {
         [0.6, 0.62, 0.65, 0.1],
         9,
       );
-      campMesh.cyl(
+      campMesh.cylinder(
         3.74,
         0.47,
         1,
@@ -249,7 +249,7 @@ export const gostinkaPoliceScene = {
         5,
       );
     });
-    const matTexture = stage.tex(256, 140, (painter, width, height) => {
+    const matTexture = stage.paintTexture(256, 140, (painter, width, height) => {
       painter.fillStyle = '#6b2f22';
       painter.fillRect(0, 0, width, height);
       painter.strokeStyle = '#d8b27a';
@@ -266,7 +266,7 @@ export const gostinkaPoliceScene = {
         x: 1.1,
         y: 0.035,
         z: 1.42,
-        rx: -90,
+        pitch: -90,
       },
       1.1,
       0.65,
@@ -285,7 +285,7 @@ export const gostinkaPoliceScene = {
           x,
           z,
           phone: i == 4,
-          gR: i ? undefined : 1,
+          rightHandPose: i ? undefined : 1,
         },
         i,
       ),
@@ -295,7 +295,7 @@ export const gostinkaPoliceScene = {
       posture,
     ]);
     attachMeshToHand(stage, officers[0][0], 'R', (mugMesh) =>
-      mugMesh.cyl(
+      mugMesh.cylinder(
         0,
         -0.05,
         0,

@@ -19,20 +19,20 @@ const exposureKey = () =>
 export const fillGrade = () => {
   const grade = gradeSettings;
   grade.exp = currentSky.exp;
-  grade.ghi = currentSky.ghi;
-  grade.gsh = currentSky.gsh;
-  grade.sat = currentSky.sat;
+  grade.highlightTint = currentSky.highlightTint;
+  grade.shadowTint = currentSky.shadowTint;
+  grade.sat = currentSky.saturation;
 };
 
 /** сцена сразу на экран: цвет считают сами материалы */
 export function drawInlineGraded(dt) {
   const grade = gradeSettings;
-  grade.evs = gs.ev;
+  grade.exposureStops = gs.ev;
   grade.warm = gs.warm;
   grade.lens = gs.lens;
   inlineGrade.begin(grade, renderWidth, renderHeight);
-  if (gpuProfiler && gpuProfiler.k) {
-    gpuProfiler.iso(() => drawPass('m', camera));
+  if (gpuProfiler && gpuProfiler.activePhase) {
+    gpuProfiler.isolate(() => drawPass('m', camera));
   }
   if (gpuProfiler) {
     gpuProfiler.a('m');
@@ -47,7 +47,7 @@ export function drawInlineGraded(dt) {
     gpuProfiler.z('x');
   }
   postProcessingState.exposureSnapFrames =
-    Math.abs(currentSky.az - dayStateState.targetSky.az) > 1 || renderFrameState.framesSinceReset < 40
+    Math.abs(currentSky.azimuthDegrees - dayStateState.targetSky.azimuthDegrees) > 1 || renderFrameState.framesSinceReset < 40
       ? 1
       : postProcessingState.exposureSnapFrames - 1;
 }
@@ -60,7 +60,7 @@ const adaptExposure = (grade, dt) => {
     (requestedQuality || postProcessingState.exposureSnapFrames > 0 || renderFrameState.framesSinceReset % 3 == 0)
   ) {
     exposureAdapter.step(
-      postPipeline.RT.texture,
+      postPipeline.sceneTarget.texture,
       currentSky.exp,
       exposureKey(),
       postProcessingState.exposureDt,
@@ -69,30 +69,30 @@ const adaptExposure = (grade, dt) => {
     postProcessingState.exposureDt = 0;
   }
   postProcessingState.exposureSnapFrames =
-    Math.abs(currentSky.az - dayStateState.targetSky.az) > 1 || renderFrameState.framesSinceReset < 40
+    Math.abs(currentSky.azimuthDegrees - dayStateState.targetSky.azimuthDegrees) > 1 || renderFrameState.framesSinceReset < 40
       ? 1
       : postProcessingState.exposureSnapFrames - 1;
-  grade.ev = colorBufferType == HalfFloatType ? exposureAdapter.tex : neutralExposure;
+  grade.ev = colorBufferType == HalfFloatType ? exposureAdapter.texture : neutralExposure;
   grade.night = currentSky.night;
   grade.shOn = qualityLevelState.economyLevel < 2;
   grade.sunOn = currentSky.night < 0.6 && currentSky.wet < 0.5;
-  grade.shK =
+  grade.shaftStrength =
     (0.0005 + Math.max(0, 1 - sharedUniforms.uSun.value.y * 2.2) * 0.0014) * (1 - currentSky.wet * 0.8) * (1 - currentSky.win * 0.45);
   grade.lampK = 1 + currentSky.wet * 0.2 + currentSky.win * 0.4;
-  grade.thr = 1.7 / currentSky.exp;
-  grade.bl = lerp(0.1, 0.16, currentSky.night);
+  grade.bloomThreshold = 1.7 / currentSky.exp;
+  grade.bloomStrength = lerp(0.1, 0.16, currentSky.night);
   grade.sub = false;
 };
 
 /** сцена в буфер, затем постобработка */
 export function drawPostProcessed(dt, pose) {
-  if (gpuProfiler && gpuProfiler.k) {
-    gpuProfiler.iso(() => drawPass('m', camera));
+  if (gpuProfiler && gpuProfiler.activePhase) {
+    gpuProfiler.isolate(() => drawPass('m', camera));
   }
   if (gpuProfiler) {
     gpuProfiler.a('m');
   }
-  renderer.setRenderTarget(postPipeline.RT);
+  renderer.setRenderTarget(postPipeline.sceneTarget);
   renderer.clear();
   drawPass('m', camera);
   postPipeline.unjit(camera);
@@ -106,7 +106,7 @@ export function drawPostProcessed(dt, pose) {
     postPipeline.cut();
   }
   trackOwnVehicle();
-  if (postPipeline.taa && pose.height < 40) {
+  if (postPipeline.useTaa && pose.height < 40) {
     trackTraffic(pose.position);
   }
   postPipeline.run(camera, grade);

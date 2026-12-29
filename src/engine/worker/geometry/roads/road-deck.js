@@ -5,16 +5,30 @@ import { bridgeDeckDepth } from '../../landmarks/nevsky-bridge.js';
 
 /** ширина, материалы, цвет и толщина полотна дороги или моста */
 export function describeRoadDeck(road, roadLength) {
-  const isFootway = road.c == 6;
-  const sidewalk = isFootway ? 0 : road.in && road.br ? 3.1 : road.br ? (road.c == 5 ? 0.6 : road.wat ? 2.2 : 1) : 0;
+  const isFootway = road.roadClass == 6;
+  const sidewalk = isFootway
+    ? 0
+    : road.in && road.isBridge
+      ? 3.1
+      : road.isBridge
+        ? road.roadClass == 5
+          ? 0.6
+          : road.isOverWater
+            ? 2.2
+            : 1
+        : 0;
   const halfWidth = road.w / 2;
   const outerHalf = halfWidth + sidewalk;
   const archCount =
-    road.wat && roadLength > 90 ? Math.max(1, Math.round(roadLength / 48)) : road.wat ? 1 : Math.max(1, Math.round(roadLength / 32));
-  const isStoneBridge = road.c == 0 || (!isFootway && !road.wat && road.br);
-  const isCentral = vectorLength(road.p[0], road.p[1]) < 6500;
+    road.isOverWater && roadLength > 90
+      ? Math.max(1, Math.round(roadLength / 48))
+      : road.isOverWater
+        ? 1
+        : Math.max(1, Math.round(roadLength / 32));
+  const isStoneBridge = road.roadClass == 0 || (!isFootway && !road.isOverWater && road.isBridge);
+  const isCentral = vectorLength(road.points[0], road.points[1]) < 6500;
   const undersideMaterial = isStoneBridge || !isCentral ? 15 : 2;
-  const isWaterBridge = road.wat && !isStoneBridge;
+  const isWaterBridge = road.isOverWater && !isStoneBridge;
   const isTroitsky = isTroitskyBridge(workerCityState.workerCity, road);
   const deckColor = isTroitsky
     ? [84, 112, 98]
@@ -22,12 +36,12 @@ export function describeRoadDeck(road, roadLength) {
       ? [172, 172, 168]
       : isFootway
         ? [120, 122, 120]
-        : road.wat
+        : road.isOverWater
           ? [150, 142, 136]
           : [158, 156, 150];
   const sideColor = deckColor;
   const girderBottom = (node) => {
-    if (!road.br) {
+    if (!road.isBridge) {
       return Math.min(-0.2, 0);
     }
     if (road.in) {
@@ -36,13 +50,13 @@ export function describeRoadDeck(road, roadLength) {
     if (isTroitsky) {
       return node.z - (isFootway ? 0.9 : 1.25);
     }
-    const spanPos = (node.s / roadLength) * archCount;
+    const spanPos = (node.distanceAlong / roadLength) * archCount;
     const fromPier = Math.abs((spanPos % 1) * 2 - 1);
     const thickness = isStoneBridge
       ? isPierExcluded(road, node.x, node.y)
         ? 2.9
         : 2.1
-      : road.wat
+      : road.isOverWater
         ? archCount > 1
           ? 1.1 + 2.4 * fromPier * fromPier
           : Math.min(0.5 + 2.2 * fromPier * fromPier * fromPier, node.z + 2.6)

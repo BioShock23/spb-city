@@ -25,7 +25,7 @@ export function addMosqueMinarets(mesh) {
         15,
         graniteGrey,
         {
-          n: 20,
+          segments: 20,
         },
       )
       .lathe(
@@ -44,7 +44,7 @@ export function addMosqueMinarets(mesh) {
         15,
         graniteGrey,
         {
-          n: 16,
+          segments: 16,
         },
       )
       .lathe(
@@ -63,14 +63,14 @@ export function addMosqueMinarets(mesh) {
         15,
         graniteGrey,
         {
-          n: 10,
+          segments: 10,
           flat: 1,
         },
       );
     const shaftRadius = (y) => 2.75 - (0.25 * (y - 2)) / 30 + 0.05;
     const stripEdge = (angle, y, halfAngle) => {
       const addVertex = (angle, y) =>
-        mesh.v(
+        mesh.addVertex(
           Math.cos(angle) * shaftRadius(y),
           y,
           Math.sin(angle) * shaftRadius(y),
@@ -90,7 +90,7 @@ export function addMosqueMinarets(mesh) {
         for (let k = 1; k <= 12; k++) {
           const y = 2.6 + k * 2.4;
           const next = stripEdge((i / 8) * 6.2832 + direction * k * 0.3927, y, 0.045);
-          mesh.q(previous[1], previous[0], next[0], next[1]);
+          mesh.addQuad(previous[1], previous[0], next[0], next[1]);
           previous = next;
         }
       }
@@ -115,8 +115,8 @@ export function addMosqueMinarets(mesh) {
         18,
         [38, 44, 50],
         {
-          n: 1,
-          a0: angle - 0.15,
+          segments: 1,
+          startAngle: angle - 0.15,
           arc: 0.3,
         },
       );
@@ -134,7 +134,7 @@ export function addMosqueMinarets(mesh) {
       15,
       turquoise,
       {
-        n: 14,
+        segments: 14,
       },
     );
     for (let row = 0; row < 4; row++) {
@@ -167,7 +167,7 @@ export function addMosqueMinarets(mesh) {
       15,
       turquoise,
       {
-        n: 14,
+        segments: 14,
       },
     );
     for (let i = 0; i < 14; i++) {
@@ -183,7 +183,7 @@ export function addMosqueMinarets(mesh) {
         15,
         lightTurquoise,
         {
-          n: 4,
+          segments: 4,
           sub: 1,
           open: 1,
         },
@@ -201,7 +201,7 @@ export function addMosqueMinarets(mesh) {
         11,
         gildingColor,
         {
-          n: 6,
+          segments: 6,
         },
       )
       .solid(0, 0, 5, 5);

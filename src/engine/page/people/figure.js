@@ -24,13 +24,13 @@ const hashString = (text) => {
 
 /** по описанию человека собрать сетку, палитру и зерно */
 export function makePersonModel(person) {
-  const isFemale = person.f ? 1 : 0;
+  const isFemale = person.isFemale ? 1 : 0;
   const skinColor = person.skin || defaultSkinColor;
   const topColor = person.top || '#33415c';
   const pantsColor = person.pants || '#23262e';
   const seed =
     person.seed ??
-    hashString(topColor + pantsColor + (person.hair || '') + skinColor + (person.hatc || '') + (person.x || 0) + (person.h || 0));
+    hashString(topColor + pantsColor + (person.hair || '') + skinColor + (person.hatc || '') + (person.x || 0) + (person.height || 0));
   const rollSeed = (factor) => (seed * factor) % 1;
   const isShirtless = isSameColor(topColor, skinColor);
   const wear =
@@ -58,18 +58,18 @@ export function makePersonModel(person) {
                     : 'tee');
   const mesh = buildPersonMesh(
     {
-      f: isFemale,
+      isFemale,
       wear,
       fat: person.fat || 0,
       coat: person.coat || 0,
       bare: person.sleeve === 0,
-      sl: wear == 'tee' && person.sleeve !== 0 && !person.vest ? 2 : undefined,
+      sleeveLength: wear == 'tee' && person.sleeve !== 0 && !person.vest ? 2 : undefined,
       hood: wear == 'zip' && !person.vest && rollSeed(7) > 0.5,
       skirt: person.skirt || 0,
       skirtc: (person.skirtc && !isSameColor(person.skirtc, topColor)) || (person.skirt && isShirtless),
       pskin: isSameColor(pantsColor, skinColor),
       legsc: person.legs,
-      legs_: person.legs_ || (isFemale && rollSeed(17) < 0.5 ? 'slim' : 'reg'),
+      legFit: person.legFit || (isFemale && rollSeed(17) < 0.5 ? 'slim' : 'reg'),
       shorts: person.shorts,
       beard: person.beard ? 1 : 0,
       must: person.must,
@@ -99,13 +99,13 @@ export function makePersonModel(person) {
       pack: person.pack,
       phones: person.phones,
       bag: person.bag,
-      cam: person.cam,
+      camera: person.camera,
       box: person.box,
       stick: person.stick,
-      umb: person.umb,
+      umbrella: person.umbrella,
       phone: person.phone,
-      gR: person.gR,
-      gL: person.gL,
+      rightHandPose: person.rightHandPose,
+      leftHandPose: person.leftHandPose,
       shoe: person.shoe || (person.coat ? 'shoe' : 'sneak'),
       opts: 0,
     },
@@ -118,7 +118,7 @@ export function makePersonModel(person) {
   palette[bodyColorSlot.hair] = person.hair || defaultHairColor;
   palette[bodyColorSlot.shoes] = person.shoes || '#17181a';
   palette[bodyColorSlot.hat] = person.hatc || person.hair || defaultHairColor;
-  palette[bodyColorSlot.acc] = person.acc || '#7a2230';
+  palette[bodyColorSlot.accessory] = person.accessoryColor || '#7a2230';
   palette[bodyColorSlot.dark] = '#141416';
   palette[bodyColorSlot.light] = '#dcdcd6';
   palette[bodyColorSlot.vest] = person.vest || topColor;
@@ -168,8 +168,8 @@ export class PosedPerson {
     this.z = options.z || 0;
     this.y = options.y || 0;
     this.a = options.a || 0;
-    this.k = options.k || 1;
-    this.h = (options.h || (options.f ? 1.66 : 1.77)) / 1.84;
+    this.yawSign = options.yawSign || 1;
+    this.heightScale = (options.height || (options.isFemale ? 1.66 : 1.77)) / 1.84;
     this.pose(options.pose || namedPoses.relax);
   }
   at(x, z, heading, y) {
@@ -185,54 +185,54 @@ export class PosedPerson {
   }
   pose(pose) {
     pose = completePose(typeof pose == 'string' ? namedPoses[pose] : pose);
-    this.p = pose;
-    const bones = this.m || (this.m = [...Array(POSE_BONE_COUNT)].map(() => new Matrix4()));
+    this.currentPose = pose;
+    const bones = this.boneMatrices || (this.boneMatrices = [...Array(POSE_BONE_COUNT)].map(() => new Matrix4()));
     const rootMatrix = bones[0]
-      .makeTranslation(this.x, this.y + pose.dy * this.h, this.z)
-      .multiply(rotationScratch.makeRotationY(-this.a * this.k * DEG_TO_RAD))
-      .multiply(translationScratch.makeScale(this.h, this.h, this.h));
+      .makeTranslation(this.x, this.y + pose.dy * this.heightScale, this.z)
+      .multiply(rotationScratch.makeRotationY(-this.a * this.yawSign * DEG_TO_RAD))
+      .multiply(translationScratch.makeScale(this.heightScale, this.heightScale, this.heightScale));
     rotateAroundPivot(rootMatrix, [0, 0, 0], pose.tilt, 0, pose.roll);
-    const hipTwist = pose.py || 0;
-    const hipRoll = pose.pr || 0;
-    if (pose.px) {
-      rootMatrix.multiply(translationScratch.makeTranslation(pose.px, 0, 0));
+    const hipTwist = pose.pelvisYaw || 0;
+    const hipRoll = pose.pelvisRoll || 0;
+    if (pose.pelvisShift) {
+      rootMatrix.multiply(translationScratch.makeTranslation(pose.pelvisShift, 0, 0));
     }
     if (hipTwist || hipRoll) {
       rotateAroundPivot(rootMatrix, jointPositions.hip, 0, hipTwist, hipRoll);
     }
-    rotateAroundPivot(bones[1].copy(rootMatrix), jointPositions.waist, pose.tor[0], -pose.tor[1] - hipTwist, pose.tor[2] - hipRoll);
+    rotateAroundPivot(bones[1].copy(rootMatrix), jointPositions.waist, pose.torso[0], -pose.torso[1] - hipTwist, pose.torso[2] - hipRoll);
     rotateAroundPivot(bones[2].copy(bones[1]), jointPositions.neck, pose.head[0], -pose.head[1], pose.head[2]);
-    for (const [boneIndex, sideLetter, armAngles, elbowBend] of [
-      [3, 'L', pose.aL, pose.eL],
-      [5, 'R', pose.aR, pose.eR],
+    for (const [boneIndex, sideName, armAngles, elbowBend] of [
+      [3, 'left', pose.leftArm, pose.leftElbow],
+      [5, 'right', pose.rightArm, pose.rightElbow],
     ]) {
-      const sideSign = sideLetter == 'L' ? 1 : -1;
+      const sideSign = sideName == 'left' ? 1 : -1;
       rotateAroundPivot(
         bones[boneIndex].copy(bones[1]),
-        jointPositions['sh' + sideLetter],
+        jointPositions[sideName + 'Shoulder'],
         -armAngles[0],
         armAngles[2] * sideSign,
         armAngles[1] * sideSign,
       );
-      rotateAroundPivot(bones[boneIndex + 1].copy(bones[boneIndex]), jointPositions['el' + sideLetter], -elbowBend, 0, 0);
+      rotateAroundPivot(bones[boneIndex + 1].copy(bones[boneIndex]), jointPositions[sideName + 'Elbow'], -elbowBend, 0, 0);
     }
-    for (const [boneIndex, sideLetter, legAngles, kneeBend] of [
-      [7, 'L', pose.lL, pose.kL],
-      [9, 'R', pose.lR, pose.kR],
+    for (const [boneIndex, sideName, legAngles, kneeBend] of [
+      [7, 'left', pose.leftLeg, pose.leftKnee],
+      [9, 'right', pose.rightLeg, pose.rightKnee],
     ]) {
-      const sideSign = sideLetter == 'L' ? 1 : -1;
+      const sideSign = sideName == 'left' ? 1 : -1;
       rotateAroundPivot(
         bones[boneIndex].copy(rootMatrix),
-        jointPositions['hp' + sideLetter],
+        jointPositions[sideName + 'Hip'],
         -legAngles[0],
         -hipTwist,
         legAngles[1] * sideSign - hipRoll,
       );
-      rotateAroundPivot(bones[boneIndex + 1].copy(bones[boneIndex]), jointPositions['kn' + sideLetter], kneeBend, 0, 0);
-      const footPitch = pose['f' + sideLetter] ?? 0;
+      rotateAroundPivot(bones[boneIndex + 1].copy(bones[boneIndex]), jointPositions[sideName + 'Knee'], kneeBend, 0, 0);
+      const footPitch = pose[sideName + 'Foot'] ?? 0;
       rotateAroundPivot(
         bones[sideSign > 0 ? 11 : 12].copy(bones[boneIndex + 1]),
-        jointPositions['an' + sideLetter],
+        jointPositions[sideName + 'Ankle'],
         clamp(legAngles[0] - kneeBend - (pose.free ? 0 : pose.tilt) - footPitch, -38, 42),
         0,
         0,
@@ -250,26 +250,29 @@ export class PosedPerson {
         }
         lowestY = Math.min(lowestY, point.set(0.095 * sideSign, 0.5, 0.06).applyMatrix4(bones[sideSign > 0 ? 8 : 10]).y - 0.02);
       }
-      const groundShift = this.y + pose.dy * this.h - lowestY;
+      const groundShift = this.y + pose.dy * this.heightScale - lowestY;
       for (const bone of bones) {
         bone.elements[13] += groundShift;
       }
     }
     bones[13].copy(bones[4]);
     bones[14].copy(bones[6]);
-    if (pose.iL || pose.iR) {
+    if (pose.leftGrip || pose.rightGrip) {
       const bodyWorld = bodyWorldMatrix
         .makeTranslation(this.x, this.y, this.z)
-        .multiply(rotationScratch.makeRotationY(-this.a * this.k * DEG_TO_RAD))
-        .multiply(translationScratch.makeScale(this.h, this.h, this.h));
+        .multiply(rotationScratch.makeRotationY(-this.a * this.yawSign * DEG_TO_RAD))
+        .multiply(translationScratch.makeScale(this.heightScale, this.heightScale, this.heightScale));
       const chestSpace = bodyWorld.invert().multiply(bones[1]);
       const hipSpace = hipToChestMatrix.copy(bones[0]).invert().multiply(bones[1]);
       this.miss = 0;
-      if (pose.iL) {
-        this.miss = solveArmReach(bones, 3, pose.iL, 1, pose.iL.hip ? hipSpace : chestSpace, pose.iL.w ?? 1);
+      if (pose.leftGrip) {
+        this.miss = solveArmReach(bones, 3, pose.leftGrip, 1, pose.leftGrip.hip ? hipSpace : chestSpace, pose.leftGrip.w ?? 1);
       }
-      if (pose.iR) {
-        this.miss = Math.max(this.miss, solveArmReach(bones, 5, pose.iR, -1, pose.iR.hip ? hipSpace : chestSpace, pose.iR.w ?? 1));
+      if (pose.rightGrip) {
+        this.miss = Math.max(
+          this.miss,
+          solveArmReach(bones, 5, pose.rightGrip, -1, pose.rightGrip.hip ? hipSpace : chestSpace, pose.rightGrip.w ?? 1),
+        );
       }
     }
     for (let i = 0; i < POSE_BONE_COUNT; i++) {
@@ -278,9 +281,9 @@ export class PosedPerson {
     return this;
   }
   hand(side = 'R') {
-    return new Vector3(...handGripPoints[side]).applyMatrix4(this.m[side == 'L' ? 13 : 14]);
+    return new Vector3(...handGripPoints[side]).applyMatrix4(this.boneMatrices[side == 'L' ? 13 : 14]);
   }
   head() {
-    return new Vector3(0, 1.7, 0).applyMatrix4(this.m[2]);
+    return new Vector3(0, 1.7, 0).applyMatrix4(this.boneMatrices[2]);
   }
 }

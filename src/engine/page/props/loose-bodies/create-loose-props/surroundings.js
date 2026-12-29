@@ -11,10 +11,10 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
   const collectParapets = (body) => {
     const x = body.x;
     const y = -body.z;
-    const reach = body.T.R + 0.7;
+    const reach = body.bodyType.boundingRadius + 0.7;
     let count = 0;
     const tile = tiles.get(tileOf(x, y));
-    const parapets = tile && tile.par;
+    const parapets = tile && tile.parapets;
     if (parapets) {
       for (let i = 0; i < parapets.length && count < MAX_BODY_PARAPETS; i += 8) {
         if (
@@ -28,24 +28,24 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
         const segmentLength = parapets[i + 4];
         const offset = count * 6;
         const halfLength = segmentLength / 2;
-        body.p[offset] = parapets[i] - parapets[i + 6] * halfLength;
-        body.p[offset + 1] = -(parapets[i + 1] - parapets[i + 7] * halfLength);
-        body.p[offset + 2] = parapets[i + 2] - parapets[i + 6] * halfLength;
-        body.p[offset + 3] = -(parapets[i + 3] - parapets[i + 7] * halfLength);
-        body.p[offset + 4] = segmentLength;
-        body.p[offset + 5] = parapets[i + 5];
+        body.parapets[offset] = parapets[i] - parapets[i + 6] * halfLength;
+        body.parapets[offset + 1] = -(parapets[i + 1] - parapets[i + 7] * halfLength);
+        body.parapets[offset + 2] = parapets[i + 2] - parapets[i + 6] * halfLength;
+        body.parapets[offset + 3] = -(parapets[i + 3] - parapets[i + 7] * halfLength);
+        body.parapets[offset + 4] = segmentLength;
+        body.parapets[offset + 5] = parapets[i + 5];
         count++;
       }
     }
-    body.np = count;
+    body.parapetCount = count;
   };
   const findRoadEdge = (body, x, y) => {
     let nearestEdge = 1000000000;
     for (const road of roadsNear(x, y, 0)) {
-      if (road.c > 3 || (road.z && road.br)) {
+      if (road.roadClass > 3 || (road.z && road.isBridge)) {
         continue;
       }
-      const points = road.p;
+      const points = road.points;
       const halfWidth = road.w / 2;
       for (let i = 0; i < points.length - 2; i += 2) {
         const ax = points[i];
@@ -68,9 +68,9 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
         if (edgeDistance < nearestEdge) {
           nearestEdge = edgeDistance;
           if (distance > 0.05) {
-            body.gx = offX / distance;
-            body.gz = -offY / distance;
-            body.gd2 = (ax + dx * t) * body.gx - (ay + dy * t) * body.gz + halfWidth;
+            body.curbNormalX = offX / distance;
+            body.curbNormalZ = -offY / distance;
+            body.curbOffset = (ax + dx * t) * body.curbNormalX - (ay + dy * t) * body.curbNormalZ + halfWidth;
           }
         }
       }
@@ -80,43 +80,43 @@ export function createSurroundings({ context, collectWalls, isWinter }) {
   const findSupport = (body) => {
     const x = body.x;
     const y = -body.z;
-    const waterLevel = context.wl();
-    body.gd = 9;
+    const waterLevel = context.waterLevel();
+    body.curbDistance = 9;
     const deckHeight = deckHeightAt(x, y, body.y + 0.4);
     if (deckHeight > -9 && deckHeight < body.y + 1.2) {
-      body.gh = deckHeight;
-      body.wa = false;
+      body.groundHeight = deckHeight;
+      body.isOverWater = false;
       return;
     }
     if (isWater(x, y)) {
       if (isWinter() && waterLevel < -1 && iceAmountAt(x, y) > 0.45) {
-        body.wa = false;
-        body.gh = waterLevel + 0.05;
+        body.isOverWater = false;
+        body.groundHeight = waterLevel + 0.05;
         body.ice = 1;
       } else {
-        body.wa = true;
-        body.gh = -9;
+        body.isOverWater = true;
+        body.groundHeight = -9;
       }
       return;
     }
-    body.wa = waterLevel > -0.1 && !isWinter();
+    body.isOverWater = waterLevel > -0.1 && !isWinter();
     const nearestEdge = findRoadEdge(body, x, y);
     if (nearestEdge > 1.5) {
-      body.gh = 0.15;
+      body.groundHeight = 0.15;
     } else if (nearestEdge < -1.5) {
-      body.gh = 0.03;
+      body.groundHeight = 0.03;
     } else {
-      body.gd = 1;
-      body.gh = 0.03;
-      body.g2 = 0.15;
+      body.curbDistance = 1;
+      body.groundHeight = 0.03;
+      body.sidewalkHeight = 0.15;
     }
   };
   const isOnRoad = (x, y) => {
     for (const road of roadsNear(x, y, 0)) {
-      if (road.c > 3) {
+      if (road.roadClass > 3) {
         continue;
       }
-      const points = road.p;
+      const points = road.points;
       for (let i = 0; i < points.length - 2; i += 2) {
         const dx = points[i + 2] - points[i];
         const dy = points[i + 3] - points[i + 1];

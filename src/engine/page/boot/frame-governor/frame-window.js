@@ -6,7 +6,7 @@ const forgetInactiveFrames = (governor) => {
   const { samples, quality, phone } = governor;
   phone.jumpRecord = null;
   if (phone.trial) {
-    if (!phone.trial.eco) {
+    if (!phone.trial.economyLevel) {
       quality.step = phone.trial.step;
       applyResolution(governor);
     }

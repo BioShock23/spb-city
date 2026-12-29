@@ -18,22 +18,22 @@ import { blendPoses, namedPoses } from '../../people/pose-library.js';
 import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 const gesturingPose = {
-  aR: [92, 14, 0],
-  eR: 30,
-  aL: [20, 20, 0],
-  eL: 60,
-  tor: [14, 0, 0],
+  rightArm: [92, 14, 0],
+  rightElbow: 30,
+  leftArm: [20, 20, 0],
+  leftElbow: 60,
+  torso: [14, 0, 0],
   head: [-6, 0, 0],
 };
 
 export const porebrikScene = {
   id: 'porebrik',
-  t: 'Поребрик против бордюра',
+  title: 'Поребрик против бордюра',
   words: ['поребрик', 'бордюр', 'москва и питер', 'спор', 'невский'],
   x: 1179.2,
   y: -575.6,
   yaw: 284,
-  cam: [0.4, 7.4, 0, -1, 2],
+  cameraView: [0.4, 7.4, 0, -1, 2],
   clear: 7,
   note: 'Спору больше лет, чем этому камню. Как его ни назови, запинаются об него одинаково.',
   build(stage) {
@@ -48,8 +48,8 @@ export const porebrikScene = {
         x: side * (1.15 + (spot % 2) * 0.95),
         z: -3.9 + (spot >> 1) * 1.9 + (spot % 2) * 0.7,
         a: -side * 90,
-        f: spot % 3 == 1,
-        h: 1.66 + 0.05 * ((spot * 3) % 5),
+        isFemale: spot % 3 == 1,
+        height: 1.66 + 0.05 * ((spot * 3) % 5),
         top: topColor,
         coat: side < 0 ? 1 : 0,
         pants: side < 0 ? '#17181c' : '#31405e',
@@ -57,7 +57,7 @@ export const porebrikScene = {
         hatc: side < 0 ? '#23262e' : '#f2c21a',
         long: 1,
         beard: spot == 4,
-        gR: spot == 5 ? 1 : 0,
+        rightHandPose: spot == 5 ? 1 : 0,
         hair: ['#3a2a1e', '#8a5a2a', '#17120e'][spot % 3],
       });
     const petersburgers = ['#1c2433', '#3a3f46', '#20262e', '#2b2f4a', '#33363b', '#14161b'].map((color, i) => makeArguer(-1, i, color));
@@ -69,7 +69,7 @@ export const porebrikScene = {
           bone,
         },
         (stick) =>
-          stick.cyl(
+          stick.cylinder(
             0,
             -0.5,
             -0.03,
@@ -91,8 +91,8 @@ export const porebrikScene = {
         0.68,
         placardSide ? 'БОРДЮР' : 'ПОРЕБРИК',
         {
-          bg: placardSide ? '#e08a1e' : '#12305e',
-          fg: '#ffffff',
+          background: placardSide ? '#e08a1e' : '#12305e',
+          textColor: '#ffffff',
           edge: '#ffffff',
         },
       );
@@ -100,15 +100,15 @@ export const porebrikScene = {
     const granny = stage.man({
       x: 0,
       z: -7,
-      f: 1,
-      h: 1.55,
+      isFemale: 1,
+      height: 1.55,
       top: '#7a3a5a',
       coat: 2,
       skirt: 2,
       hat: 'beanie',
       hatc: '#d8c8b0',
       hair: '#d8d8d8',
-      gL: 1,
+      leftHandPose: 1,
     });
     const cartHandPose = makeHandPose('L', [0.27, 0.9, -0.17], [-1, 0, 0], [0, 0, -1], [0.5, -0.4, -1], {
       root: 1,
@@ -122,7 +122,7 @@ export const porebrikScene = {
         cart.box(0, 0.16, 0, 0.36, 0.6, 0.26, linearColor('#2f6f4e'));
         cart.box(0, 0.5, 0.135, 0.3, 0.1, 0.01, linearColor('#e8c040'));
         for (const side of [-1, 1]) {
-          cart.cyl(
+          cart.cylinder(
             side * 0.2,
             0.09,
             0,
@@ -185,17 +185,17 @@ export const porebrikScene = {
               i % 2
                 ? {
                     ...handsUpPose,
-                    aR: [150 + 20 * Math.sin(time * 11 + i), 14, 0],
-                    aL: [130 - 20 * Math.sin(time * 10 + i), 20, 0],
+                    rightArm: [150 + 20 * Math.sin(time * 11 + i), 14, 0],
+                    leftArm: [130 - 20 * Math.sin(time * 10 + i), 20, 0],
                   }
                 : {
                     ...gesturingPose,
-                    aR: [80 + 25 * Math.sin(time * 8 + i), 10, 0],
+                    rightArm: [80 + 25 * Math.sin(time * 8 + i), 10, 0],
                   };
             let pose = blendPoses(
               {
                 ...namedPoses.relax,
-                tor: [3 + 4 * heat, 0, 2 * Math.sin(time * 2 + i)],
+                torso: [3 + 4 * heat, 0, 2 * Math.sin(time * 2 + i)],
               },
               shoutPose,
               chant,
@@ -231,13 +231,13 @@ export const porebrikScene = {
                       x: hand.x,
                       y: Math.max(0.15, hand.y),
                       z: hand.z,
-                      rx: -70 * fallen,
+                      pitch: -70 * fallen,
                     }
                   : {
                       x: hand.x,
                       y: hand.y,
                       z: hand.z,
-                      rz: 6 * Math.sin(time * 9) * chant,
+                      roll: 6 * Math.sin(time * 9) * chant,
                     },
               );
             }
@@ -256,7 +256,7 @@ export const porebrikScene = {
           grannyPath,
           walkIn + walkOn,
           {
-            iL: cartHandPose,
+            leftGrip: cartHandPose,
           },
           0.7,
         );
@@ -266,11 +266,11 @@ export const porebrikScene = {
               blendPoses(
                 poseWithHands(namedPoses.relax, null, cartHandPose),
                 {
-                  tor: [50, 0, 0],
+                  torso: [50, 0, 0],
                   head: [-20, 0, 0],
-                  iL: cartHandPose,
-                  aR: [70, 20, 0],
-                  kL: 40,
+                  leftGrip: cartHandPose,
+                  rightArm: [70, 20, 0],
+                  leftKnee: 40,
                 },
                 trip,
               ),
@@ -278,8 +278,8 @@ export const porebrikScene = {
                 {
                   ...namedPoses.relax,
                   head: [-10, 30 * Math.sin(time * 3), 0],
-                  aR: [95 + 20 * Math.sin(time * 9), 20, 0],
-                  eR: 30,
+                  rightArm: [95 + 20 * Math.sin(time * 9), 20, 0],
+                  rightElbow: 30,
                 },
                 null,
                 cartHandPose,
@@ -291,7 +291,7 @@ export const porebrikScene = {
         if (time > 24.8 || time < 11.4) {
           granny.at(0, -30, 0);
         }
-        const cartPoint = actorToWorldSpace(granny, cartHandPose.g);
+        const cartPoint = actorToWorldSpace(granny, cartHandPose.handPoint);
         cartBone.set(
           time > 24.8 || time < 11.4
             ? HIDDEN_PLACE
@@ -300,7 +300,7 @@ export const porebrikScene = {
                 y: cartPoint[1] - 0.9,
                 z: cartPoint[2] - 0.53,
                 a: 180,
-                rx: -14,
+                pitch: -14,
               },
         );
         porebrikBubble.show(-1.9, 3.3 + 0.1 * Math.sin(time * 20), -0.2, chants[0] * (0.8 + 0.5 * heat));

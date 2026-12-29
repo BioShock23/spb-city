@@ -8,7 +8,7 @@ const BLOCK = 80;
 
 const { cos, hypot, sin } = Math;
 
-const edge = ({ p, w }, { x, y }) => {
+const edge = ({ points: p, w }, { x, y }) => {
   let best = Infinity;
   for (let i = 0; i < p.length - 2; i += 2) {
     const [dx, dy] = [p[i + 2] - p[i], p[i + 3] - p[i + 1]];
@@ -30,13 +30,13 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
   const spots = [];
   const game = createGame({
     mode: 'car',
-    drv: { x: 0, y: 10, a: 0, v: speed, vl: 0, g: 0 },
-    TR: [],
+    carState: { x: 0, y: 10, a: 0, speed, sideSpeed: 0, g: 0 },
+    trams: [],
     roads: () => roads,
     shut: () => false,
     ...overrides,
   });
-  game.SN.siren = (distance, side) => void sirens.push({ distance, side });
+  game.citySound.siren = (distance, side) => void sirens.push({ distance, side });
   const crash = { bodies: [] };
   const state = { points: 0, level, unseen: 0, spot: { x: 0, y: 10, height: 0 } };
   const wanted = {
@@ -53,14 +53,14 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
   const chase = createChase({ game, crash, sees, seesRival, onScreen, wanted, rivals });
 
   const syncPlayer = () => {
-    if (game.mode === 'car') Object.assign(game.pl, { x: game.drv.x, y: game.drv.y, yaw: game.drv.a });
+    if (game.mode === 'car') Object.assign(game.player, { x: game.carState.x, y: game.carState.y, yaw: game.carState.a });
   };
   let travelled = 10;
   const movePlayer = (dt) => {
-    const { drv } = game;
+    const { carState: drv } = game;
     if (game.mode === 'car') {
-      Object.assign(drv, { x: drv.x + sin(drv.a) * drv.v * dt, y: drv.y + cos(drv.a) * drv.v * dt });
-      travelled += drv.v * dt;
+      Object.assign(drv, { x: drv.x + sin(drv.a) * drv.speed * dt, y: drv.y + cos(drv.a) * drv.speed * dt });
+      travelled += drv.speed * dt;
     }
     syncPlayer();
   };
@@ -71,10 +71,10 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
 
   const stand = {
     game, crash, chase, state, sirens, looks, spots,
-    player: game.pl,
-    car: game.drv,
+    player: game.player,
+    car: game.carState,
     bodies: () => chase.units.map(({ body }) => body),
-    away: (body) => hypot(body.x - game.pl.x, body.y - game.pl.y),
+    away: (body) => hypot(body.x - game.player.x, body.y - game.player.y),
     speed: (body) => hypot(body.vx, body.vy),
     forward: (body) => body.vx * sin(body.yaw) + body.vy * cos(body.yaw),
     run(seconds, each = () => {}) {
@@ -96,15 +96,15 @@ export const createChaseStand = async ({ seed = 1, level = 1, speed = 15, roads 
     /** Игрок ездит вокруг квартала и не уезжает от погони. */
     circle: (seconds, each = () => {}) => stand.run(seconds, (time) => {
       if (travelled >= BLOCK) {
-        Object.assign(game.drv, { a: game.drv.a + Math.PI / 2, x: Math.round(game.drv.x / BLOCK) * BLOCK, y: Math.round(game.drv.y / BLOCK) * BLOCK });
+        Object.assign(game.carState, { a: game.carState.a + Math.PI / 2, x: Math.round(game.carState.x / BLOCK) * BLOCK, y: Math.round(game.carState.y / BLOCK) * BLOCK });
         travelled = 0;
       }
       each(time);
     }),
-    stop: () => Object.assign(game.drv, { v: 0 }),
-    getOut(x = game.pl.x, y = game.pl.y) {
+    stop: () => Object.assign(game.carState, { speed: 0 }),
+    getOut(x = game.player.x, y = game.player.y) {
       game.mode = 'walk';
-      Object.assign(game.pl, { x, y });
+      Object.assign(game.player, { x, y });
     },
     /** Насколько машина выехала за край дороги; на дороге меньше нуля. */
     offRoad: (body) => Math.min(...roads.map((street) => edge(street, body))),

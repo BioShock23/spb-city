@@ -18,7 +18,7 @@ import { smoothStepPose } from '../../people/pose-math.js';
 /** сценка: закладчик прячет свёрток, покупатель забирает */
 export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) => ({
   id: 'klad_' + slug,
-  t: options.t || 'Закладчик',
+  title: options.t || 'Закладчик',
   words: 'закладчик кладмен закладка',
   x,
   y,
@@ -82,7 +82,7 @@ export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) 
       [46, -3.6, 2.2, -150, 'pockets'],
     ];
     const buyer = stage.man({
-      h: 1.7,
+      height: 1.7,
       top: '#8a4b2a',
       pants: '#2a3350',
       shoes: '#d8d6cf',
@@ -93,14 +93,14 @@ export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) 
       ...options.buyer,
     });
     const cheerPose = {
-      tor: [-8, 0, 0],
+      torso: [-8, 0, 0],
       head: [-14, 0, 0],
-      aL: [20, 12, 0],
-      aR: [150, 14, 0],
-      eL: 70,
-      eR: 40,
-      lL: [8, 6],
-      lR: [-6, 6],
+      leftArm: [20, 12, 0],
+      rightArm: [150, 14, 0],
+      leftElbow: 70,
+      rightElbow: 40,
+      leftLeg: [8, 6],
+      rightLeg: [-6, 6],
     };
     const buyerRoute = [
       [0, -6.5, 2.6, 0, namedPoses.relax],
@@ -194,8 +194,8 @@ export const stashCourierScene = (slug, x, y, yaw, hideout, note, options = {}) 
               }
             : hiddenPlacement,
         );
-        courierPhone(loopTime >= 0 && courier.y > -2 && courier.tel);
-        buyerPhone(loopTime >= 22 && loopTime <= 40.6 && buyer.tel);
+        courierPhone(loopTime >= 0 && courier.y > -2 && courier.isOnPhone);
+        buyerPhone(loopTime >= 22 && loopTime <= 40.6 && buyer.isOnPhone);
       },
     };
   },

@@ -55,12 +55,12 @@ const createSpeaker = () => {
 /** Поворачивает камеру поддельной игры: yaw вправо, pitch вверх, радианы. */
 export const turnCamera = (game, { yaw = 0, pitch = 0 }) => {
   const [s, c, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
-  const place = game.cam.matrixWorld.elements.slice(12);
-  game.cam.matrixWorld.elements = [c, 0, s, 0, s * sp, cp, -c * sp, 0, -s * cp, -sp, c * cp, 0, ...place];
+  const place = game.camera.matrixWorld.elements.slice(12);
+  game.camera.matrixWorld.elements = [c, 0, s, 0, s * sp, cp, -c * sp, 0, -s * cp, -sp, c * cp, 0, ...place];
 };
 
 /** Человек толпы в y метрах прямо перед стрелком. */
-export const createMan = (y, extra = {}) => ({ x: 0, y, h: 1, yaw: 0, ...extra });
+export const createMan = (y, extra = {}) => ({ x: 0, y, heightScale: 1, yaw: 0, ...extra });
 
 /** Пули и дробь летят точно в центр прицела. */
 export const removeScatter = () => {
@@ -73,20 +73,20 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const gl = createGl({ brokenShaders });
   dom.HTMLCanvasElement.prototype.getContext = (kind) => (webgl && kind === 'webgl2' ? gl.context : null);
   const speaker = createSpeaker();
-  const game = createGame({ freeAt: () => null, SCN: { L: [] }, RF: { H: () => NO_ROOF }, ...overrides });
-  Object.assign(game.SN, { ac: speaker.context, out: {}, ouch: (...args) => game.log.push(['SN.ouch', ...args]) });
+  const game = createGame({ freeAt: () => null, sceneManager: { entries: [] }, roofWalker: { surfaceHeight: () => NO_ROOF }, ...overrides });
+  Object.assign(game.citySound, { audioContext: speaker.context, out: {}, ouch: (...args) => game.log.push(['SN.ouch', ...args]) });
   const lockPointer = (element) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
   lockPointer(document.body);
   const witnessed = [];
   const shots = [];
 
   const { startWeapon } = await loadWeapon();
-  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests, askCrate, outfit, battle });
+  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests, askCrate, outfit, battle });
 
   const frames = (count, each = () => {}) => {
     for (let i = 0; i < count; i++) {
       each(i);
-      game.G.uTime.value += 1 / 60;
+      game.sharedUniforms.uTime.value += 1 / 60;
       clock.frame();
     }
   };

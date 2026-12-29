@@ -44,7 +44,7 @@ export function addTrinityBridge(mesh) {
           17,
           bridgeGreen,
           {
-            n: 7,
+            segments: 7,
           },
         )
         .ball(pierX, deckY + 6.9, lampZ, 0.36, 0.42, 0.36, 19, [240, 232, 206], 5);

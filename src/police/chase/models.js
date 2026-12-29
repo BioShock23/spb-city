@@ -1,2 +1,2 @@
 /** Полицейские машины среди моделей движка. */
-export const MODELS = [{ k: 5, c: 0.9 }, { k: 7, c: 0.8 }];
+export const MODELS = [{ kind: 5, colorSeed: 0.9 }, { kind: 7, colorSeed: 0.8 }];

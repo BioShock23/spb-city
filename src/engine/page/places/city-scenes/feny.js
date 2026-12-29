@@ -19,13 +19,13 @@ import { fract, lerp } from '../../../shared/math/scalar.js';
 
 export const fenyScene = {
   id: 'feny',
-  t: 'Сушат поле фенами',
+  title: 'Сушат поле фенами',
   words: ['стадион', 'крестовский', 'газпром арена', 'поле', 'фен', 'футбол', 'выкатное поле'],
   x: -5334,
   y: 3487,
   z: 0.38,
   yaw: 150,
-  cam: [0, 9.4, 0, -1, 3],
+  cameraView: [0, 9.4, 0, -1, 3],
   clear: 10,
   note: 'Поле выезжает на улицу, чтобы траве досталось солнце. Осталось договориться с солнцем.',
   build(scene) {
@@ -77,7 +77,7 @@ export const fenyScene = {
           IRON_BLACK,
           12,
         );
-        painter.cyl(0, 0, 0, [[0, 0]], bodyColor, 3);
+        painter.cylinder(0, 0, 0, [[0, 0]], bodyColor, 3);
         addTubePath(
           painter,
           [
@@ -108,19 +108,19 @@ export const fenyScene = {
     ].map(([x, z, shirtColor, dryerColor], i) => ({
       x,
       z,
-      m: scene.man({
+      man: scene.man({
         x,
         z,
-        gR: 1,
+        rightHandPose: 1,
         a: headingFromDelta(-x, -z),
         top: shirtColor,
         pants: '#22304a',
-        f: i == 2,
+        isFemale: i == 2,
         long: 1,
         hat: 'cap',
         hatc: '#f4f4f2',
       }),
-      d: addHairDryer(dryerColor),
+      dryer: addHairDryer(dryerColor),
       a: headingFromDelta(-x, -z),
     }));
     const coach = scene.man({
@@ -131,7 +131,7 @@ export const fenyScene = {
       coat: 1,
       fat: 0.7,
       hair: '#8a8680',
-      h: 1.8,
+      height: 1.8,
     });
     const ball = addSceneProp(scene, (painter) => {
       addSphereShape(painter, 0, 0, 0, 0.19, PAINT_WHITE, 10);
@@ -157,7 +157,7 @@ export const fenyScene = {
       }
     });
     const rainDrops = addPropSet(scene, 54, (painter) =>
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -185,7 +185,7 @@ export const fenyScene = {
         puddle.set(
           puddleSize > 0.02
             ? {
-                s: [puddleSize, 1, puddleSize],
+                scale: [puddleSize, 1, puddleSize],
               }
             : HIDDEN_PLACE,
         );
@@ -193,7 +193,7 @@ export const fenyScene = {
         const isSkyWatching = time > 14.4 && time < 23;
         dryerWorkers.forEach((worker, i) => {
           const sway = isDrying ? 16 * Math.sin(time * 2.2 + i * 1.7) : 0;
-          worker.m.at(worker.x, worker.z, worker.a + sway).pose(
+          worker.man.at(worker.x, worker.z, worker.a + sway).pose(
             isCelebrating
               ? {
                   ...composePose(
@@ -202,68 +202,68 @@ export const fenyScene = {
                       ...handPoses.grip(0, [-0.27, 1.8, 0.12], [0, 0.5, -0.87], [1, 0, 0], [-1, -0.4, 0.2]),
                       root: 1,
                     },
-                    handPoses.L(handPoses.UPR),
+                    handPoses.toLeftHand(handPoses.raisedHand),
                   ),
-                  lL: [10 * Math.sin(time * 10 + i), 4],
-                  lR: [-10 * Math.sin(time * 10 + i), 4],
+                  leftLeg: [10 * Math.sin(time * 10 + i), 4],
+                  rightLeg: [-10 * Math.sin(time * 10 + i), 4],
                 }
               : isSkyWatching
                 ? {
                     ...namedPoses.relax,
                     head: [-34, 0, 0],
-                    tor: [-8, 0, 0],
-                    iR: {
+                    torso: [-8, 0, 0],
+                    rightGrip: {
                       ...handPoses.grip(0, [-0.29, 0.88, 0.08], [0, 0.574, 0.82], [1, 0, 0], [-0.4, -0.3, -1]),
                       root: 1,
                     },
                   }
                 : {
                     ...namedPoses.relax,
-                    iR: {
+                    rightGrip: {
                       ...handPoses.grip(0, [-0.045, 1.17, 0.44], [0, 0.9, 0.44], [1, 0, 0]),
                       root: 1,
                     },
-                    iL: {
+                    leftGrip: {
                       ...handPoses.grip(1, [0.045, 1.01, 0.36], [0, 0.9, 0.44], [-1, 0, 0]),
                       root: 1,
                     },
-                    tor: [-4 + 1.2 * Math.sin(time * 24 + i), 0, 0],
-                    lL: [18, 5],
-                    lR: [-16, 5],
-                    kL: 12,
+                    torso: [-4 + 1.2 * Math.sin(time * 24 + i), 0, 0],
+                    leftLeg: [18, 5],
+                    rightLeg: [-16, 5],
+                    leftKnee: 12,
                   },
           );
           if (isCelebrating) {
-            worker.m.y = 0.22 * Math.max(0, Math.sin(time * 8 + i * 1.3));
+            worker.man.y = 0.22 * Math.max(0, Math.sin(time * 8 + i * 1.3));
           } else {
-            worker.m.y = 0;
+            worker.man.y = 0;
           }
           if (isCelebrating) {
-            worker.m.pose(worker.m.p);
+            worker.man.pose(worker.man.currentPose);
           }
-          const hand = worker.m.hand('R');
+          const hand = worker.man.hand('R');
           const heading = worker.a + sway;
-          worker.d.set(
+          worker.dryer.set(
             isCelebrating
               ? {
-                  ...manLocalToWorld(worker.m, -0.24, 2.07, -0.19),
+                  ...manLocalToWorld(worker.man, -0.24, 2.07, -0.19),
                   a: -heading,
-                  rx: -60,
+                  pitch: -60,
                 }
               : isSkyWatching
                 ? {
-                    ...manLocalToWorld(worker.m, -0.26, 1.04, 0.45),
+                    ...manLocalToWorld(worker.man, -0.26, 1.04, 0.45),
                     a: -heading,
-                    rx: 55,
+                    pitch: 55,
                   }
                 : {
-                    ...manLocalToWorld(worker.m, 0, 1.46, 0.6),
+                    ...manLocalToWorld(worker.man, 0, 1.46, 0.6),
                     a: -heading,
-                    rx: 16,
+                    pitch: 16,
                   },
           );
-          worker.H = heading;
-          worker.h = hand;
+          worker.swayedHeading = heading;
+          worker.handPoint = hand;
         });
         hotAir.forEach((puff, i) => {
           const source = dryerWorkers[i % 4];
@@ -271,10 +271,10 @@ export const fenyScene = {
           puff.set(
             isDrying && time > 0.3
               ? {
-                  x: source.h.x + Math.sin(source.H * DEGREE) * (0.9 + puffAge * 2.2),
-                  y: source.h.y + 0.3 - puffAge * 0.95,
-                  z: source.h.z + Math.cos(source.H * DEGREE) * (0.9 + puffAge * 2.2),
-                  s: 0.4 + puffAge * 1.3 * (1 - puffAge) * 2,
+                  x: source.handPoint.x + Math.sin(source.swayedHeading * DEGREE) * (0.9 + puffAge * 2.2),
+                  y: source.handPoint.y + 0.3 - puffAge * 0.95,
+                  z: source.handPoint.z + Math.cos(source.swayedHeading * DEGREE) * (0.9 + puffAge * 2.2),
+                  scale: 0.4 + puffAge * 1.3 * (1 - puffAge) * 2,
                 }
               : HIDDEN_PLACE,
           );
@@ -290,9 +290,9 @@ export const fenyScene = {
             y: isSwimming ? -0.02 + 0.015 * Math.sin(time * 4 + i) : 0.02,
             z,
             a: -headingFromDelta(-Math.sin(angle) * 2, Math.cos(angle) * 1),
-            rz: 0,
-            rx: !isSwimming && i == 0 ? -10 : 0,
-            s: 1.5,
+            roll: 0,
+            pitch: !isSwimming && i == 0 ? -10 : 0,
+            scale: 1.5,
           });
         });
         const cloudX =
@@ -304,7 +304,7 @@ export const fenyScene = {
                 x: cloudX,
                 y: 4.1 + 0.08 * Math.sin(time * 2),
                 z: -0.2,
-                s: 1 + 0.04 * Math.sin(time * 3),
+                scale: 1 + 0.04 * Math.sin(time * 3),
               }
             : HIDDEN_PLACE,
         );
@@ -317,7 +317,7 @@ export const fenyScene = {
                   x: cloudX + (hashNoise(i, 2) - 0.5) * 2 * 2.1,
                   y: 3.6 * (1 - fall),
                   z: -0.2 + (hashNoise(i, 3) - 0.5) * 2.4,
-                  s: [1, 1, 1],
+                  scale: [1, 1, 1],
                 }
               : HIDDEN_PLACE,
           );
@@ -326,7 +326,7 @@ export const fenyScene = {
           isCelebrating
             ? {
                 ...namedPoses.hands,
-                aL: [166 + 10 * Math.sin(time * 9), 24, 0],
+                leftArm: [166 + 10 * Math.sin(time * 9), 24, 0],
               }
             : isSkyWatching
               ? time > 19
@@ -336,15 +336,19 @@ export const fenyScene = {
                 : {
                     ...namedPoses.relax,
                     head: [-36, 0, 0],
-                    tor: [-10, 0, 0],
+                    torso: [-10, 0, 0],
                   }
-              : composePose('relax', handPoses.mv(handPoses.SHOW, 0, 0.08 * Math.sin(time * 5), 0), handPoses.L(handPoses.HIP)),
+              : composePose(
+                  'relax',
+                  handPoses.shiftGrip(handPoses.showHand, 0, 0.08 * Math.sin(time * 5), 0),
+                  handPoses.toLeftHand(handPoses.handOnHip),
+                ),
         );
         ball.set({
           x: 1.4,
           y: 0.19 + (isCelebrating ? Math.abs(Math.sin(time * 5)) * 0.8 : 0),
           z: -2.9,
-          rx: time * (isCelebrating ? 200 : 0),
+          pitch: time * (isCelebrating ? 200 : 0),
         });
         dryingBubble.show(0, 2.15, -2.9, rampUpDown(time, 1, 1.3, 4.6, 4.9));
         dryBubble.show(0, 2.15, -2.9, rampUpDown(time, 9.8, 10, 12.6, 12.9));

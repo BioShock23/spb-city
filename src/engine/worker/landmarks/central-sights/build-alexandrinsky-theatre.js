@@ -26,14 +26,14 @@ export function buildAlexandrinskyTheatre(builder) {
     [1166.2, -776.2],
   ];
   buildFacade(builder, outline, {
-    H: 21,
-    D: 0.25,
-    c: yellow,
+    wallHeight: 21,
+    depth: 0.25,
+    wallColor: yellow,
     w: colonnadeStone,
-    bay: 4.1,
+    bayWidth: 4.1,
     uv: [3, 5],
-    soc: [0.9, [170, 164, 154]],
-    fl: [
+    plinth: [0.9, [170, 164, 154]],
+    floorRows: [
       [1.3, 1.5, 2.9, 0, 'k'],
       [7.2, 1.6, 3.8, 0.8],
       [13.4, 1.3, 1.7],
@@ -62,11 +62,11 @@ export function buildAlexandrinskyTheatre(builder) {
   for (let i = -3; i <= 3; i++) {
     addWindow(builder, i * 4, 6.3, 1.5, 3.6, 0.1, {
       r: 0.75,
-      k: colonnadeStone,
+      frameColor: colonnadeStone,
       uv: [2, 4],
     });
     addWindow(builder, i * 4, 12.6, 1.2, 1.5, 0.1, {
-      k: colonnadeStone,
+      frameColor: colonnadeStone,
       uv: [2, 2],
     });
     if (i < 3) {
@@ -89,7 +89,7 @@ export function buildAlexandrinskyTheatre(builder) {
   }
   for (let i = 0; i < 6; i++) {
     addColumnShaft(builder, (i - 2.5) * 4.06, 5.95, 3.3, 0.66, 11.6, 15, colonnadeStone, {
-      fl: 1,
+      isFluted: 1,
     });
   }
   for (const side of [1, -1]) {
@@ -114,12 +114,12 @@ export function buildAlexandrinskyTheatre(builder) {
   addMedallion(builder, 0, 22.8, 3.7, 0.7, 0.75, [204, 166, 96], 0.16, 10);
   for (const side of [1, -1]) {
     addRoofStatue(builder, side * 3.4, 21.5, 3.8, 1.5, colonnadeStone, side > 0);
-    const vertex = (vx, vy) => builder.v(vx, vy, 3.72, 0, 0, 1, 15, colonnadeStone, vx, vy);
+    const vertex = (vx, vy) => builder.addVertex(vx, vy, 3.72, 0, 0, 1, 15, colonnadeStone, vx, vy);
     const quad = [vertex(side * 3.6, 22.6), vertex(side * 6.6, 22.2), vertex(side * 6.2, 23.7), vertex(side * 3.7, 23.4)];
     if (side > 0) {
-      builder.q(...quad);
+      builder.addQuad(...quad);
     } else {
-      builder.q(quad[1], quad[0], quad[3], quad[2]);
+      builder.addQuad(quad[1], quad[0], quad[3], quad[2]);
     }
   }
   builder

@@ -23,7 +23,7 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 /** сценка «Надувной замок улетел»: бабушка тянет верёвку */
 export const flyingCastleGag = {
   id: 'zamok',
-  t: 'Надувной замок улетел',
+  title: 'Надувной замок улетел',
   words: 'батут замок надувной бабушка верёвка полёт',
   x: 2724,
   y: -11690,
@@ -33,7 +33,7 @@ export const flyingCastleGag = {
   r: 36,
   see: 340,
   size: 34,
-  cam: [0.3, 12.5, 0.2, 0, 13],
+  cameraView: [0.3, 12.5, 0.2, 0, 13],
   note: 'Три режима: детский, взрослый и «бабушка, лови»',
   build(stage) {
     const inflatableColors = ['#d8452f', '#f2be2c', '#2f6fb5', '#3aa04a'].map((color) => linearColor(color, 0.08));
@@ -64,7 +64,7 @@ export const flyingCastleGag = {
           for (let i = 0; i < 4; i++) {
             addSphereShape(painter, side * 2.35, 0.9 + (i * (towerHeight - 0.9)) / 3.2, z, 0.5, inflatableColors[i % 2 ? 1 : 3], 10, 0.75);
           }
-          painter.cyl(
+          painter.cylinder(
             side * 2.35,
             towerHeight - 0.05,
             z,
@@ -95,7 +95,7 @@ export const flyingCastleGag = {
       },
       1.9,
       0.52,
-      stage.tex(300, 82, (ctx, canvasWidth, canvasHeight) => {
+      stage.paintTexture(300, 82, (ctx, canvasWidth, canvasHeight) => {
         ctx.fillStyle = '#2f6fb5';
         ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         ctx.fillStyle = '#fff';
@@ -105,7 +105,7 @@ export const flyingCastleGag = {
       }),
     );
     const compressor = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -142,7 +142,7 @@ export const flyingCastleGag = {
       x,
       z,
       createPropBone(stage, (painter) =>
-        painter.cyl(
+        painter.cylinder(
           0,
           -0.12,
           0,
@@ -168,8 +168,8 @@ export const flyingCastleGag = {
       stage.man({
         lite: 1,
         top: topColor,
-        h: manHeight,
-        f: isFemale,
+        height: manHeight,
+        isFemale,
         long: isFemale,
         fat: i == 2 ? 0.6 : 0,
         beard: i == 2,
@@ -183,12 +183,12 @@ export const flyingCastleGag = {
       pants: '#33415c',
       hat: 'cap',
       hatc: '#2f6fb5',
-      h: 1.78,
+      height: 1.78,
       solid: false,
     });
     const granny = stage.man({
-      f: 1,
-      h: 1.52,
+      isFemale: 1,
+      height: 1.52,
       top: '#6a4a7a',
       coat: 2,
       hat: 'hood',
@@ -201,7 +201,7 @@ export const flyingCastleGag = {
     const shoppingTrolley = createPropBone(stage, (painter) => {
       painter.box(0, 0.12, 0, 0.36, 0.5, 0.26, linearColor('#7a2f3a'));
       for (const side of [-1, 1]) {
-        painter.cyl(
+        painter.cylinder(
           side * 0.2,
           0,
           0,
@@ -226,7 +226,7 @@ export const flyingCastleGag = {
       addSphereShape(painter, 0, 0.68, 0.02, 0.12, linearColor('#5fa544'), 7);
     });
     const awl = createPropBone(stage, (painter) => {
-      painter.cyl(
+      painter.cylinder(
         0,
         0,
         0,
@@ -266,8 +266,8 @@ export const flyingCastleGag = {
         y: (from[1] + to[1]) / 2,
         z: (from[2] + to[2]) / 2,
         a: (-Math.atan2(dx, dz) / Math.PI) * 180,
-        rx: (Math.atan2(flatLength, dy) / Math.PI) * 180,
-        s: [1, ropeLength, 1],
+        pitch: (Math.atan2(flatLength, dy) / Math.PI) * 180,
+        scale: [1, ropeLength, 1],
       });
     };
     return {
@@ -289,9 +289,9 @@ export const flyingCastleGag = {
           x: driftX,
           y: altitude,
           z: 0,
-          rx: pitch,
-          rz: roll,
-          s: [widthScale, heightScale, widthScale],
+          pitch,
+          roll,
+          scale: [widthScale, heightScale, widthScale],
         });
         const castlePoint = (x, y, z) => {
           const c = Math.cos((roll * Math.PI) / 180);
@@ -312,7 +312,7 @@ export const flyingCastleGag = {
               x: x + Math.sign(x) * 1.5 * flightTime,
               y: Math.max(0.05, 0.1 + 5 * flightTime - 4.9 * flightTime * flightTime),
               z: z + 0.5 * flightTime * Math.sign(z),
-              rx: sinceBreak < 1.05 ? sinceBreak * 600 : 90,
+              pitch: sinceBreak < 1.05 ? sinceBreak * 600 : 90,
               a: 40 * i,
             });
             const corner = castlePoint(Math.sign(x) * 2.4, 0.7, Math.sign(z) * 1.8);
@@ -352,14 +352,14 @@ export const flyingCastleGag = {
               .pose({
                 ...relaxPose,
                 free: 1,
-                aL: [150 * Math.sin(jumpPhase * Math.PI) + 10, 34, 0],
-                aR: [150 * Math.sin(jumpPhase * Math.PI) + 10, 34, 0],
-                eL: 20,
-                eR: 20,
-                lL: [26 * Math.sin(jumpPhase * Math.PI), 10],
-                lR: [10 * Math.sin(jumpPhase * Math.PI), 10],
-                kL: 34 * (1 - Math.sin(jumpPhase * Math.PI)) + 8,
-                kR: 34 * (1 - Math.sin(jumpPhase * Math.PI)) + 16,
+                leftArm: [150 * Math.sin(jumpPhase * Math.PI) + 10, 34, 0],
+                rightArm: [150 * Math.sin(jumpPhase * Math.PI) + 10, 34, 0],
+                leftElbow: 20,
+                rightElbow: 20,
+                leftLeg: [26 * Math.sin(jumpPhase * Math.PI), 10],
+                rightLeg: [10 * Math.sin(jumpPhase * Math.PI), 10],
+                leftKnee: 34 * (1 - Math.sin(jumpPhase * Math.PI)) + 8,
+                rightKnee: 34 * (1 - Math.sin(jumpPhase * Math.PI)) + 16,
                 head: [airborne > 0.5 ? 22 : -10, 0, 0],
               });
           }
@@ -381,15 +381,15 @@ export const flyingCastleGag = {
             clock > 5 && clock < 7
               ? {
                   ...relaxPose,
-                  tor: [24, 0, 0],
-                  aR: [70, 0, 30 * Math.sin(clock * 9)],
-                  eR: 30,
+                  torso: [24, 0, 0],
+                  rightArm: [70, 0, 30 * Math.sin(clock * 9)],
+                  rightElbow: 30,
                 }
               : clock > 25.2 && clock < 26
                 ? {
                     ...relaxPose,
-                    kL: 20,
-                    kR: 20,
+                    leftKnee: 20,
+                    rightKnee: 20,
                   }
                 : relaxPose,
           );
@@ -400,20 +400,20 @@ export const flyingCastleGag = {
           attendant.at(hangX, ropeEnd[2] + 0.35, 190 + 20 * Math.sin(clock * 0.8), hangHeight).pose({
             ...relaxPose,
             free: 1,
-            aL: [172, 6, 0],
-            aR: [172, 6, 0],
-            eL: 6,
-            eR: 6,
+            leftArm: [172, 6, 0],
+            rightArm: [172, 6, 0],
+            leftElbow: 6,
+            rightElbow: 6,
             ...(hangHeight > 0.1
               ? {
-                  lL: [34 * Math.sin(clock * 7), 8],
-                  lR: [-34 * Math.sin(clock * 7), 8],
-                  kL: 30,
-                  kR: 30,
+                  leftLeg: [34 * Math.sin(clock * 7), 8],
+                  rightLeg: [-34 * Math.sin(clock * 7), 8],
+                  leftKnee: 30,
+                  rightKnee: 30,
                 }
               : {
-                  lL: [14, 6],
-                  lR: [-10, 6],
+                  leftLeg: [14, 6],
+                  rightLeg: [-10, 6],
                 }),
             head: [hangHeight > 0.1 ? 20 : -20, 0, 0],
             roll: 7 * Math.sin(clock * 2.4),
@@ -442,20 +442,20 @@ export const flyingCastleGag = {
             clock > 18.4 && clock < 25.2
               ? {
                   ...relaxPose,
-                  aL: [lerp(160, 96, descend) * pulling + 10, -6, 0],
-                  aR: [lerp(160, 96, descend) * pulling + 10, -6, 0],
-                  eL: 14,
-                  eR: 14 + 10 * Math.sin(clock * 6) * pulling,
+                  leftArm: [lerp(160, 96, descend) * pulling + 10, -6, 0],
+                  rightArm: [lerp(160, 96, descend) * pulling + 10, -6, 0],
+                  leftElbow: 14,
+                  rightElbow: 14 + 10 * Math.sin(clock * 6) * pulling,
                   head: [lerp(-34, 0, descend), 0, 0],
-                  tor: [-8 * pulling, 0, 0],
-                  lL: [16, 6],
-                  lR: [-12, 6],
+                  torso: [-8 * pulling, 0, 0],
+                  leftLeg: [16, 6],
+                  rightLeg: [-12, 6],
                 }
               : clock > 26 && clock < 28.6
                 ? {
                     ...relaxPose,
-                    aR: [86, 0, 0],
-                    eR: 10 + 20 * (1 - smoothStepPose(clock, 26, 26.4)),
+                    rightArm: [86, 0, 0],
+                    rightElbow: 10 + 20 * (1 - smoothStepPose(clock, 26, 26.4)),
                   }
                 : relaxPose,
           );

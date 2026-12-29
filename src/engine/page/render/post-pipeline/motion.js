@@ -14,7 +14,7 @@ export function createMotion({ frame, uniforms }) {
     if (!frame.useTaa) {
       return;
     }
-    const track = vehicle.mq_ || (vehicle.mq_ = [0, 0, 0, 0, -9, 0, 0, 0, 0]);
+    const track = vehicle.motionTrack || (vehicle.motionTrack = [0, 0, 0, 0, -9, 0, 0, 0, 0]);
     if (track[4] != frame.frameIndex) {
       track[5] = track[0];
       track[6] = track[1];
@@ -36,17 +36,17 @@ export function createMotion({ frame, uniforms }) {
     }
     const mover = movers[moverCount] || (movers[moverCount] = {});
     moverCount++;
-    mover.q = track;
+    mover.motionTrack = track;
     mover.w = halfWidth;
-    mover.l = halfLength;
-    mover.h = boxHeight;
-    mover.d = distance;
+    mover.halfLength = halfLength;
+    mover.boxHeight = boxHeight;
+    mover.distance = distance;
   };
   const trackWalker = (walker, posX, posY, posZ) => {
     if (!frame.useTaa) {
       return 0;
     }
-    const track = walker.go_ || (walker.go_ = [0, 0, 0, -9]);
+    const track = walker.motionTrack || (walker.motionTrack = [0, 0, 0, -9]);
     const dx = posX - track[0];
     const dy = posY - track[1];
     const dz = posZ - track[2];
@@ -84,18 +84,18 @@ export function createMotion({ frame, uniforms }) {
   };
   const loadMovers = (isUnderground) => {
     for (let i = moverCount; i < movers.length; i++) {
-      movers[i].d = 1000000000;
+      movers[i].distance = 1000000000;
     }
     if (moverCount > 1) {
-      movers.sort((a, b) => a.d - b.d);
+      movers.sort((a, b) => a.distance - b.distance);
     }
     const moving = (uniforms.uMn.value = frame.historyResetFrames || isUnderground ? 0 : Math.min(moverCount, 10));
     moverCount = 0;
     for (let j = 0; j < moving; j++) {
       const mover = movers[j];
-      const track = mover.q;
-      uniforms.uMa.value[j].set(track[0], -track[1], track[2], mover.h);
-      uniforms.uMb.value[j].set(Math.sin(track[3]), Math.cos(track[3]), mover.w, mover.l);
+      const track = mover.motionTrack;
+      uniforms.uMa.value[j].set(track[0], -track[1], track[2], mover.boxHeight);
+      uniforms.uMb.value[j].set(Math.sin(track[3]), Math.cos(track[3]), mover.w, mover.halfLength);
       uniforms.uMc.value[j].set(track[5], -track[6], track[7] - track[2], track[8]);
     }
     uniforms.uBx.value.copy(ownBox);

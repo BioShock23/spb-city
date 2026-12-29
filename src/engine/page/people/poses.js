@@ -1,25 +1,25 @@
 import { gripLibrary, makeWalkPose, namedPoses } from './pose-library.js';
 
 export const {
-  L_: mirrorGrip,
-  mv: offsetGrip,
-  tel: aimedGrip,
-  EYE: eyePoint,
-  PHR: phoneGripRight,
-  PHT: phoneGripRaised,
-  THL: phoneGripLeft,
-  CAM: cameraGripRight,
-  CAML: cameraGripLeft,
-  POK: pocketGrip,
-  PKJ: jacketPocketGrip,
-  STP: strapGrip,
-  PRB: pramBarGrip,
-  UMB: umbrellaGrip,
-  LAP: lapGrip,
-  KNE: kneeGrip,
-  CRR: crossedArmRight,
-  CRL: crossedArmLeft,
-  HLD: heldItemGrip,
+  mirrorGrip,
+  shiftGrip: offsetGrip,
+  phoneGripAt: aimedGrip,
+  eyePoint,
+  phoneReadGrip: phoneGripRight,
+  phoneTwoHandGrip: phoneGripRaised,
+  phoneThumbGrip: phoneGripLeft,
+  cameraGripRight,
+  cameraGripLeft,
+  pocketGrip,
+  jacketPocketGrip,
+  strapGrip,
+  pramBarGrip,
+  umbrellaGrip,
+  lapGrip,
+  kneeGrip,
+  crossedArmRight,
+  crossedArmLeft,
+  makeHandleGrip: heldItemGrip,
 } = gripLibrary;
 
 export const TAU = Math.PI * 2;
@@ -29,12 +29,12 @@ export const sinTurns = (t) => Math.sin(t * TAU);
 export const setArmSwing = (pose, left, right, swing, leftSwing = 1, rightSwing = 1) => {
   const swingDegrees = 20 * swing;
   if (left) {
-    pose.aL = [left[0] - swingDegrees * leftSwing, left[1], left[2] || 0];
-    pose.eL = left[3];
+    pose.leftArm = [left[0] - swingDegrees * leftSwing, left[1], left[2] || 0];
+    pose.leftElbow = left[3];
   }
   if (right) {
-    pose.aR = [right[0] + swingDegrees * rightSwing, right[1], right[2] || 0];
-    pose.eR = right[3];
+    pose.rightArm = [right[0] + swingDegrees * rightSwing, right[1], right[2] || 0];
+    pose.rightElbow = right[3];
   }
   return pose;
 };
@@ -44,29 +44,29 @@ export const walkPose =
   (t) => {
     const swing = sinTurns(t);
     const pose = makeWalkPose(t, style.a ?? 1);
-    pose.tor = [style.lean ?? 3, pose.tor[1] * (style.tw ?? 1), pose.tor[2]];
+    pose.torso = [style.lean ?? 3, pose.torso[1] * (style.torsoTwist ?? 1), pose.torso[2]];
     pose.head = [style.head ?? -1, pose.head[1], 0];
     if (style.hip) {
-      pose.pr *= style.hip;
-      pose.py *= 1.25;
+      pose.pelvisRoll *= style.hip;
+      pose.pelvisYaw *= 1.25;
     }
-    if (style.kn) {
-      pose.kL += style.kn;
-      pose.kR += style.kn;
+    if (style.kneeBend) {
+      pose.leftKnee += style.kneeBend;
+      pose.rightKnee += style.kneeBend;
     }
     setArmSwing(
       pose,
-      style.L || [0, 5, 0, 16],
-      style.R || [0, 5, 0, 16],
+      style.leftArm || [0, 5, 0, 16],
+      style.rightArm || [0, 5, 0, 16],
       swing,
-      style.kL ?? (style.L ? 0.1 : 1),
-      style.kR ?? (style.R ? 0.1 : 1),
+      style.leftKnee ?? (style.leftArm ? 0.1 : 1),
+      style.rightKnee ?? (style.rightArm ? 0.1 : 1),
     );
-    if (!style.L) {
-      pose.eL += 10 * Math.max(0, -swing);
+    if (!style.leftArm) {
+      pose.leftElbow += 10 * Math.max(0, -swing);
     }
-    if (!style.R) {
-      pose.eR += 10 * Math.max(0, swing);
+    if (!style.rightArm) {
+      pose.rightElbow += 10 * Math.max(0, swing);
     }
     return pose;
   };
@@ -97,17 +97,17 @@ export const idleStandPose =
       ...namedPoses.stand,
       ...overrides,
     };
-    const torso = base.tor || [0, 0, 0];
+    const torso = base.torso || [0, 0, 0];
     const head = base.head || [0, 0, 0];
     return {
-      lL: [2 + 2 * sway, 4],
-      lR: [-1 - 2 * sway, 4],
-      kL: 4 + 3 * Math.max(0, sway),
-      kR: 4 + 3 * Math.max(0, -sway),
-      pr: 2.2 * sway,
-      px: 0.012 * sway,
+      leftLeg: [2 + 2 * sway, 4],
+      rightLeg: [-1 - 2 * sway, 4],
+      leftKnee: 4 + 3 * Math.max(0, sway),
+      rightKnee: 4 + 3 * Math.max(0, -sway),
+      pelvisRoll: 2.2 * sway,
+      pelvisShift: 0.012 * sway,
       ...base,
-      tor: [torso[0] + 0.7 * sinTurns(t * 2 + 0.1), torso[1] + 2 * sway, torso[2] - 1.5 * sway],
+      torso: [torso[0] + 0.7 * sinTurns(t * 2 + 0.1), torso[1] + 2 * sway, torso[2] - 1.5 * sway],
       head: [head[0] + 1.5 * sinTurns(t * 2), head[1] + 5 * sinTurns(t + 0.3), head[2]],
     };
   };
@@ -115,19 +115,19 @@ export const idleStandPose =
 export const sitUprightPose = {
   ...namedPoses.sit,
   dy: -0.4,
-  lL: [84, 6],
-  lR: [84, 6],
-  kL: 86,
-  kR: 84,
+  leftLeg: [84, 6],
+  rightLeg: [84, 6],
+  leftKnee: 86,
+  rightKnee: 84,
 };
 
 export const sitRelaxedPose = {
   ...namedPoses.sit,
   dy: -0.4,
-  lL: [92, 8],
-  lR: [90, 8],
-  kL: 66,
-  kR: 70,
+  leftLeg: [92, 8],
+  rightLeg: [90, 8],
+  leftKnee: 66,
+  rightKnee: 70,
 };
 
 export const withHandGrips =
@@ -136,10 +136,10 @@ export const withHandGrips =
     const pose = animation(t);
     const offset = [jitter * 0.6 * sinTurns(t), jitter * sinTurns(t * 2 + 0.15), jitter * 0.6 * sinTurns(t * 2 + 0.4)];
     if (rightGrip) {
-      pose.iR = offsetGrip(typeof rightGrip == 'function' ? rightGrip(t) : rightGrip, ...offset);
+      pose.rightGrip = offsetGrip(typeof rightGrip == 'function' ? rightGrip(t) : rightGrip, ...offset);
     }
     if (leftGrip) {
-      pose.iL = offsetGrip(typeof leftGrip == 'function' ? leftGrip(t) : leftGrip, ...offset);
+      pose.leftGrip = offsetGrip(typeof leftGrip == 'function' ? leftGrip(t) : leftGrip, ...offset);
     }
     return pose;
   };
@@ -147,7 +147,7 @@ export const withHandGrips =
 export const chestHoldGrip = {
   ...umbrellaGrip,
   root: 1,
-  g: [-0.14, 1.175, 0.185],
-  f: [0.42, 0.058, 0.9],
-  n: [0.89, -0.16, -0.41],
+  handPoint: [-0.14, 1.175, 0.185],
+  fingerDirection: [0.42, 0.058, 0.9],
+  palmNormal: [0.89, -0.16, -0.41],
 };

@@ -13,7 +13,7 @@ const BAG = { number: 3, weapon: 'rifle', x: 0, y: 5, height: 0, by: 0 };
 const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides } = {}) => {
   const { document } = createWorld();
   const sent = [];
-  const game = createGame({ RF: { H: () => -1 }, ...overrides });
+  const game = createGame({ roofWalker: { surfaceHeight: () => -1 }, ...overrides });
   const lying = new Map();
   const weapon = {
     shots: 0,
@@ -189,7 +189,7 @@ test('Step_BagDroppedFromSky_LiesOnGround', () => {
 for (const [name, height, roof, expected] of [['AboveRoof', 60, 20, 20], ['OnRoof', 20.2, 20.4, 20.4], ['UnderRoof', 0.2, 20, 0]])
   test(`SurfaceBelow_${name}_Is${expected}`, () => {
     // Arrange
-    const game = createGame({ RF: { H: () => roof } });
+    const game = createGame({ roofWalker: { surfaceHeight: () => roof } });
 
     // Act
     const surface = surfaceBelow(game, { x: 0, y: 0, height });

@@ -15,7 +15,7 @@ export const createMovement = (game, field) => {
       const way = heading + turn * cop.side;
       const [s, c] = [Math.sin(way), Math.cos(way)];
       if (!field.standable(cop.x + s * reach, cop.y + c * reach, cop.height)) continue;
-      const [x, y] = game.cars_(cop.x, cop.y, cop.x + s * step, cop.y + c * step);
+      const [x, y] = game.collideWithParkedCars(cop.x, cop.y, cop.x + s * step, cop.y + c * step);
       const height = game.ground(x, y, cop.height + 1);
       if (height === null || !field.standable(x, y, cop.height)) continue;
       const moved = Math.hypot(x - cop.x, y - cop.y);

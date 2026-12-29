@@ -18,9 +18,9 @@ const samplePathAtTime = (time, waypoints) => {
         return {
           x: startX,
           z: startZ,
-          d: travelled,
+          travelled,
           on: false,
-          i,
+          legIndex: i,
         };
       }
       const t = (time - startTime) / (endTime - startTime);
@@ -28,9 +28,9 @@ const samplePathAtTime = (time, waypoints) => {
         x: lerp(startX, endX, t),
         z: lerp(startZ, endZ, t),
         a: headingFromOffset(endX - startX, endZ - startZ),
-        d: travelled + segmentLength * t,
+        travelled: travelled + segmentLength * t,
         on: true,
-        i,
+        legIndex: i,
       };
     }
     travelled += segmentLength;
@@ -39,15 +39,15 @@ const samplePathAtTime = (time, waypoints) => {
   return {
     x: lastPoint[1],
     z: lastPoint[2],
-    d: travelled,
+    travelled,
     on: false,
-    i: waypoints.length - 1,
+    legIndex: waypoints.length - 1,
   };
 };
 
 export const postovoyScene = {
   id: 'postovoy',
-  t: 'Снеговик-постовой',
+  title: 'Снеговик-постовой',
   words: ['снеговик', 'регулировщик', 'морковка', 'перекрёсток'],
   win: 1,
   x: 1488.6,
@@ -120,7 +120,7 @@ export const postovoyScene = {
           const mouthX = (i - 2.5) * 0.09;
           addSphereShape(painter, mouthX, 0.24 + mouthX * mouthX * 0.9, 0.47, 0.033, black, 5);
         }
-        painter.cyl(
+        painter.cylinder(
           0,
           0.76,
           0,
@@ -131,7 +131,7 @@ export const postovoyScene = {
           linearColor('#c4121a'),
           14,
         );
-        painter.cyl(
+        painter.cylinder(
           0,
           0.88,
           0.02,
@@ -185,7 +185,7 @@ export const postovoyScene = {
         5,
       );
       for (let i = 0; i < 7; i++) {
-        painter.cyl(
+        painter.cylinder(
           0,
           0.62 + i * 0.17,
           0,
@@ -202,21 +202,21 @@ export const postovoyScene = {
       x: 3.1,
       z: -3.4,
       a: 75,
-      v: 1,
+      variant: 1,
       tint: '#c4a01c',
     });
     scene.solid(3.1, -3.4, 1.4);
     const driver = scene.man({
       x: 2.2,
       z: -1,
-      h: 1.86,
+      height: 1.86,
       top: '#33415c',
       pants: '#23262e',
       hat: 'beanie',
       hatc: '#c4121a',
       coat: 1,
       solid: false,
-      gR: 1,
+      rightHandPose: 1,
     });
     const offerPose = poseWithHands('relax', makeHandPose('R', [-0.19, 1.1, 0.33], [0.25, 0.35, 1], [0.9, 0, -0.15]));
     return {
@@ -241,7 +241,7 @@ export const postovoyScene = {
           y: 2.42,
           z: snowmanZ,
           a: lerp(0, -44, headTurn),
-          rz: 6 * Math.sin(cycle * 2) * (1 - headTurn),
+          roll: 6 * Math.sin(cycle * 2) * (1 - headTurn),
         });
         const headAngle = lerp(0, -44, headTurn) * DEGREE;
         carrotNose.set({
@@ -249,28 +249,28 @@ export const postovoyScene = {
           y: 2.86,
           z: snowmanZ + Math.cos(headAngle) * 0.48,
           a: headAngle / DEGREE,
-          s: hasNose ? [1.7, 1.7, 1.45] : [0.6, 0.6, 0.22],
+          scale: hasNose ? [1.7, 1.7, 1.45] : [0.6, 0.6, 0.22],
         });
         baton.set({
           x: snowmanX + 0.62,
           y: 2.05,
           z: snowmanZ,
-          rz: batonWaving > 0.02 ? lerp(-28, -100 + 26 * Math.sin(cycle * 6), batonWaving) : -28 + 12 * Math.sin(cycle * 3),
-          rx: 0,
+          roll: batonWaving > 0.02 ? lerp(-28, -100 + 26 * Math.sin(cycle * 6), batonWaving) : -28 + 12 * Math.sin(cycle * 3),
+          pitch: 0,
         });
         driver
           .at(walk.x, walk.z, walk.on ? walk.a : cycle < 1 || cycle > 10 ? 60 : headingFromOffset(snowmanX - 0.45, snowmanZ - 0.25))
           .pose(
             walk.on
-              ? makeWalkPose(walk.d / walkCycleLength, 1, cycle < 4 ? offerPose : null)
+              ? makeWalkPose(walk.travelled / walkCycleLength, 1, cycle < 4 ? offerPose : null)
               : cycle < 8.3 && cycle > 2.7
                 ? blendPoses(
                     offerPose,
                     {
                       ...namedPoses.relax,
-                      aR: [lerp(128, 20, smoothStepPose(cycle, 4.1, 4.8)), 6, 0],
-                      eR: 8,
-                      tor: [bow * 42, 0, 0],
+                      rightArm: [lerp(128, 20, smoothStepPose(cycle, 4.1, 4.8)), 6, 0],
+                      rightElbow: 8,
+                      torso: [bow * 42, 0, 0],
                       head: [-10 + bow * 20, 0, 0],
                     },
                     giveBlend,
@@ -281,9 +281,9 @@ export const postovoyScene = {
           handCarrot.set(HIDDEN_PLACE);
         } else {
           setBoneToHand(handCarrot, driver, 'R', {
-            rx: -90,
+            pitch: -90,
             y: -0.12,
-            s: 1.35,
+            scale: 1.35,
           });
         }
       },

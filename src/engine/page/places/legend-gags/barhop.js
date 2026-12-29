@@ -6,12 +6,12 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.js';
 
 export const barhopScene = {
   id: 'barhop',
-  t: 'Один бокал на Думской',
+  title: 'Один бокал на Думской',
   words: ['думская', 'бары', 'барная улица', 'один бокал', 'ночная жизнь'],
   x: 684.55,
   y: -645.9,
   yaw: 121.6,
-  cam: [0.6, 7.6, 0.1, -1, 3],
+  cameraView: [0.6, 7.6, 0.1, -1, 3],
   clear: 9,
   size: 40,
   len: 30,
@@ -68,10 +68,10 @@ export const barhopScene = {
         0.88,
         signText,
         {
-          bg: '#120e10',
-          fg: neonColors[i],
+          background: '#120e10',
+          textColor: neonColors[i],
           edge: neonColors[i],
-          px: 95,
+          pixelsPerMeter: 95,
         },
       ),
     );
@@ -101,7 +101,7 @@ export const barhopScene = {
       shoes: '#5a3018',
       hair: '#4a2f1a',
       beard: 0,
-      h: 1.8,
+      height: 1.8,
     });
     const souvenirs = [];
     const addSouvenir = (buildMesh, bodyPartIndex = 'head') => {
@@ -139,7 +139,7 @@ export const barhopScene = {
       }
     }, 1);
     addSouvenir((trafficCone) => {
-      trafficCone.cyl(
+      trafficCone.cylinder(
         0,
         1.78,
         0,
@@ -153,7 +153,7 @@ export const barhopScene = {
         linearColor('#ff6a1a'),
         14,
       );
-      trafficCone.cyl(
+      trafficCone.cylinder(
         0,
         1.9,
         0,
@@ -278,23 +278,23 @@ export const barhopScene = {
         pose = {
           ...pose,
           roll: rollAngle * Math.sin(time * 3.7),
-          tor: [4 + 18 * drunkenness, 10 * drunkenness * Math.sin(time * 2.3), 8 * drunkenness * Math.sin(time * 2.9)],
+          torso: [4 + 18 * drunkenness, 10 * drunkenness * Math.sin(time * 2.3), 8 * drunkenness * Math.sin(time * 2.9)],
           head: [-6 * drunkenness, 20 * drunkenness * Math.sin(time * 1.7), 12 * drunkenness * Math.sin(time * 2.2)],
-          aL: [pose.aL[0], 6 + 50 * drunkenness, 0],
-          aR: [pose.aR[0], 6 + 50 * drunkenness, 0],
+          leftArm: [pose.leftArm[0], 6 + 50 * drunkenness, 0],
+          rightArm: [pose.rightArm[0], 6 + 50 * drunkenness, 0],
         };
         if (isCrawling) {
           pose = {
-            tor: [72, 0, 4 * Math.sin(time * 5)],
+            torso: [72, 0, 4 * Math.sin(time * 5)],
             head: [-50, 0, 0],
-            aL: [84 + 22 * Math.sin(time * 6), 8, 0],
-            aR: [84 - 22 * Math.sin(time * 6), 8, 0],
-            eL: 6,
-            eR: 6,
-            lL: [16 + 16 * Math.sin(time * 6), 6],
-            lR: [16 - 16 * Math.sin(time * 6), 6],
-            kL: 96,
-            kR: 96,
+            leftArm: [84 + 22 * Math.sin(time * 6), 8, 0],
+            rightArm: [84 - 22 * Math.sin(time * 6), 8, 0],
+            leftElbow: 6,
+            rightElbow: 6,
+            leftLeg: [16 + 16 * Math.sin(time * 6), 6],
+            rightLeg: [16 - 16 * Math.sin(time * 6), 6],
+            leftKnee: 96,
+            rightKnee: 96,
           };
         }
         reveller.at(x, z, heading).pose(
@@ -303,8 +303,8 @@ export const barhopScene = {
             {
               ...lyingPose,
               tilt: 86,
-              aL: [150, 30, 0],
-              aR: [20, 30, 0],
+              leftArm: [150, 30, 0],
+              rightArm: [20, 30, 0],
               head: [0, 60, 0],
             },
             passedOut,
@@ -315,7 +315,7 @@ export const barhopScene = {
         }
         const souvenirCount = barIndex + (sinceBar > 2.4 ? 1 : 0);
         souvenirs.forEach(([bone, bodyPart], i) =>
-          bone.set(souvenirCount > i && time < 29.2 ? reveller.m[bodyPart].clone() : HIDDEN_PLACE),
+          bone.set(souvenirCount > i && time < 29.2 ? reveller.boneMatrices[bodyPart].clone() : HIDDEN_PLACE),
         );
         doors.forEach((door, i) => {
           const doorOpen =
@@ -339,7 +339,7 @@ export const barhopScene = {
                   x: reveller.head().x + 0.3 * Math.sin(i * 5 + time),
                   y: reveller.head().y + 0.2 + rise * 0.9,
                   z: reveller.head().z,
-                  s: Math.sin(rise * Math.PI) + 0.001,
+                  scale: Math.sin(rise * Math.PI) + 0.001,
                 }
               : HIDDEN_PLACE,
           );

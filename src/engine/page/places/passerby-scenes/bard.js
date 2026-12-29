@@ -16,12 +16,12 @@ import { namedPoses } from '../../people/pose-library.js';
 
 export const bardScene = {
   id: 'bard',
-  t: 'Бард у Карповки',
+  title: 'Бард у Карповки',
   words: ['бард', 'гитара', 'песня', 'карповка', 'концерт', 'врач', 'медицинский'],
   x: 326,
   y: 3221.4,
   yaw: 173,
-  cam: [0.2, 6.6, 0, -1, 2],
+  cameraView: [0.2, 6.6, 0, -1, 2],
   clear: 5.5,
   near: 42,
   r: 26,
@@ -43,7 +43,7 @@ export const bardScene = {
       hair: '#6a6660',
       skin: '#d9a684',
       fat: 0.35,
-      h: 1.8,
+      height: 1.8,
     });
     const guitarBone = scene.bone();
     scene.mesh(
@@ -75,7 +75,7 @@ export const bardScene = {
         painter.box(0, 0.09, 0, 1.05, 0.01, 0.34, linearColor('#7a2230'));
         painter.box(0, 0.03, -0.4, 1.15, 0.08, 0.36, linearColor('#22252b'));
         for (let coin = 0; coin < 14; coin++) {
-          painter.cyl(
+          painter.cylinder(
             -0.4 + ((coin * 37) % 80) / 100,
             0.1 + 0.004 * (coin % 3),
             -0.12 + ((coin * 53) % 100) / 400,
@@ -97,7 +97,7 @@ export const bardScene = {
         z: -0.2,
       },
       (painter) => {
-        painter.cyl(
+        painter.cylinder(
           0,
           0,
           0,
@@ -118,14 +118,14 @@ export const bardScene = {
       x: 1.75,
       z: -0.5,
       a: -62,
-      f: 1,
+      isFemale: 1,
       top: '#f0f0ec',
       coat: 1,
       pants: '#4a7a9a',
       shoes: '#ffffff',
       long: 1,
       hair: '#7a3a1e',
-      h: 1.67,
+      height: 1.67,
     });
     const student = scene.man({
       x: -2.15,
@@ -137,14 +137,14 @@ export const bardScene = {
       beard: 1,
       hair: '#2a1c14',
       bag: 1,
-      h: 1.82,
+      height: 1.82,
     });
     const granny = scene.man({
       x: 2.5,
       z: 0.45,
       a: -74,
-      f: 1,
-      h: 1.56,
+      isFemale: 1,
+      height: 1.56,
       top: '#8a5a7a',
       coat: 1,
       hat: 'platok',
@@ -158,7 +158,7 @@ export const bardScene = {
         x: -1.35,
         z: 0.75,
         a: 35,
-        s: 0.72,
+        scale: 0.72,
       },
       '#8d8a86',
     );
@@ -200,14 +200,14 @@ export const bardScene = {
           ...poseWithHands(
             {
               ...namedPoses.sit,
-              tor: [6 + 1.5 * strumWave, 0, 1.5 * strumWave],
+              torso: [6 + 1.5 * strumWave, 0, 1.5 * strumWave],
               head: [isPlaying > 0.5 ? -6 + 5 * Math.sin(strumPhase / 2) : 2, isPlaying > 0.5 ? 12 * Math.sin(strumPhase / 4) : -42, 0],
             },
             {
-              g: [-0.1, 1.17 + 0.05 * Math.sin(strumPhase * 2) * isPlaying, 0.325],
-              f: [0.85, -0.42, -0.12],
-              n: [-0.1, 0.05, -1],
-              e: [-1, 0.1, -0.2],
+              handPoint: [-0.1, 1.17 + 0.05 * Math.sin(strumPhase * 2) * isPlaying, 0.325],
+              fingerDirection: [0.85, -0.42, -0.12],
+              palmNormal: [-0.1, 0.05, -1],
+              elbowDirection: [-1, 0.1, -0.2],
             },
             makeHandPose(
               'L',
@@ -217,39 +217,39 @@ export const bardScene = {
               [0.6, -1, 0.1],
             ),
           ),
-          lR: [84, 9],
-          lL: [84, 7],
+          rightLeg: [84, 9],
+          leftLeg: [84, 7],
         });
         setBoneOnTorso(guitarBone, bard, {
           x: -0.09,
           y: 1.14,
           z: 0.23,
-          rz: 21,
+          roll: 21,
         });
         doctor.pose(
           timeWindow(9.4, 14.6) > 0.5
             ? poseWithHands(
                 {
                   ...namedPoses.relax,
-                  tor: [6, 0, 0],
+                  torso: [6, 0, 0],
                 },
-                handPoses.HEART,
+                handPoses.handOnHeart,
               )
             : {
                 ...poseWithHands(
                   {
                     ...namedPoses.relax,
-                    tor: [2, 0, 3 * strumWave],
+                    torso: [2, 0, 3 * strumWave],
                     head: [0, 0, 7 * strumWave],
                   },
-                  handPoses.BELLY,
-                  mirrorHandPose(handPoses.BELLY),
+                  handPoses.handOnBelly,
+                  mirrorHandPose(handPoses.handOnBelly),
                 ),
               },
         );
         student.pose({
           ...namedPoses.pockets,
-          tor: [4, 0, 2 * Math.sin(strumPhase / 2)],
+          torso: [4, 0, 2 * Math.sin(strumPhase / 2)],
           head: [6 * Math.abs(strumWave), 0, 0],
         });
         {
@@ -261,15 +261,15 @@ export const bardScene = {
                     ...namedPoses.relax,
                     head: [4, 0, 6 * strumWave],
                   },
-                  handPoses.CHEEK,
+                  handPoses.handOnCheek,
                 )
               : poseWithHands(
                   {
                     ...namedPoses.relax,
                     head: [0, 0, 5 * strumWave],
                   },
-                  handPoses.BELLY,
-                  mirrorHandPose(handPoses.BELLY),
+                  handPoses.handOnBelly,
+                  mirrorHandPose(handPoses.handOnBelly),
                 ),
           );
         }
@@ -282,8 +282,8 @@ export const bardScene = {
                   x: -0.35 + 0.55 * Math.sin(noteIndex * 2.4 + rise * 3),
                   y: 1.55 + rise * 1.25,
                   z: -0.1,
-                  s: 0.9 * rampUpDown(rise, 0, 0.15, 0.75, 1) + 0.001,
-                  rz: 10 * Math.sin(cycleTime * 3 + noteIndex),
+                  scale: 0.9 * rampUpDown(rise, 0, 0.15, 0.75, 1) + 0.001,
+                  roll: 10 * Math.sin(cycleTime * 3 + noteIndex),
                 }
               : HIDDEN_PLACE,
           );
