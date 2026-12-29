@@ -1,0 +1,56 @@
+import { Mesh } from 'three';
+import { wallFragment, wallVertex } from '../../shaders/wall.js';
+import { isAppleDesktop } from '../webgl-renderer.js';
+import { createMaterial } from '../materials.js';
+import { tiles } from '../../tiles/tile-streaming.js';
+import { postProcessingState } from '../post-processing.js';
+import { horizonOcclusion } from '../draw-pass.js';
+
+let depthPrepassMaterial = null;
+
+/** ставит ближние стены первыми только в глубину */
+export const addDepthPrepass = (drawList) => {
+  if (
+    !(horizonOcclusion.pre === 0 || postProcessingState.usesInlineGrade || isAppleDesktop) &&
+    (depthPrepassMaterial ||
+      (depthPrepassMaterial = createMaterial(
+        wallVertex,
+        wallFragment,
+        {},
+        {
+          def: `#define LITE
+#define DEPTH
+`,
+          colorWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: 1,
+          polygonOffsetUnits: 1,
+        },
+      )),
+    depthPrepassMaterial.userData.ok.v)
+  ) {
+    for (const tile of tiles.values()) {
+      const wallMesh = tile.w;
+      if (
+        !wallMesh ||
+        !tile.s ||
+        !tile.rdy ||
+        tile.hd ||
+        wallMesh.userData.z > (horizonOcclusion.pre ?? 500) ||
+        !wallMesh.geometry.instanceCount
+      ) {
+        continue;
+      }
+      const prepassMesh = (wallMesh.userData.pre ||= Object.assign(new Mesh(wallMesh.geometry, depthPrepassMaterial), {
+        frustumCulled: false,
+        matrixAutoUpdate: false,
+      }));
+      const matrixElements = prepassMesh.matrixWorld.elements;
+      const origin = wallMesh.userData.uO;
+      matrixElements[12] = origin.x;
+      matrixElements[13] = origin.y;
+      matrixElements[14] = origin.z;
+      drawList.push(prepassMesh);
+    }
+  }
+};
