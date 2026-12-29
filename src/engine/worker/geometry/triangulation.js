@@ -1,5 +1,8 @@
-import { MAX_CATS } from '../../shared/places/street-cats.js';
-import { pendingTileJobs } from '../../shared/tiles/tile-streaming.js';
+/** сколько рёбер кольца накрывает один блок поиска */
+const EDGES_PER_BLOCK = 16;
+
+/** дыры из одной точки: такие точки нельзя выбрасывать при чистке кольца */
+const steinerPoints = new Set();
 
 const earcutSplitQueue = [];
 
@@ -13,8 +16,8 @@ let linkedPointCount = 0;
 export function triangulate(coords, holeIndices, dim = 2) {
   const hasHoles = holeIndices && holeIndices.length;
   const outerLength = hasHoles ? holeIndices[0] * dim : coords.length;
-  if (pendingTileJobs.size) {
-    pendingTileJobs.clear();
+  if (steinerPoints.size) {
+    steinerPoints.clear();
   }
   linkedRingCount = linkedPointCount = 0;
   let outerNode = linkRing(coords, 0, outerLength, dim, true);
@@ -86,7 +89,7 @@ function filterPoints(start, end = start) {
     again = false;
     if (
       node !== node.next &&
-      (pendingTileJobs.size === 0 || !pendingTileJobs.has(node)) &&
+      (steinerPoints.size === 0 || !steinerPoints.has(node)) &&
       (samePoint(node, node.next) || cornerArea(node.prev, node, node.next) === 0)
     ) {
       if (isFullPass || node === end) {
@@ -289,7 +292,7 @@ function eliminateHoles(coords, holeIndices, outerNode, dim) {
     const end = i < holeCount - 1 ? holeIndices[i + 1] * dim : coords.length;
     const list = linkRing(coords, start, end, dim, false);
     if (list === list.next) {
-      pendingTileJobs.add(list);
+      steinerPoints.add(list);
     }
     queue.push(leftmostNode(list));
   }
@@ -333,7 +336,7 @@ const blockStarts = [];
 const blockStops = [];
 
 function resetBlockIndex(vertexCount, holeCount) {
-  const blockCapacity = Math.ceil((vertexCount + 2 * holeCount) / MAX_CATS) + holeCount + 2;
+  const blockCapacity = Math.ceil((vertexCount + 2 * holeCount) / EDGES_PER_BLOCK) + holeCount + 2;
   if (blockBoxes.length < blockCapacity * 4) {
     blockBoxes = new Float64Array(blockCapacity * 4);
   }
@@ -367,7 +370,7 @@ function indexRingBlocks(start, stop) {
         maxY = nextNode.y;
       }
       node = nextNode;
-    } while (++edgeCount < MAX_CATS && node !== stop);
+    } while (++edgeCount < EDGES_PER_BLOCK && node !== stop);
     blockStops[block] = node;
     const offset = block * 4;
     blockBoxes[offset] = minX;
