@@ -157,3 +157,31 @@ test('Died_OwnAndOthers_CountsOwnAndTellsEveryone', () => {
   assert.deepEqual([...kills.children].map((line) => line.textContent), ['ТыАня', 'АняБоря']);
   assert.ok(mark.classList.contains('kill'));
 });
+
+test('Struck_ByCircle_NamesNoPlayerAndNoDirection', () => {
+  // Arrange
+  const { fight, log } = createStand();
+
+  // Act
+  fight.receive.struck({ by: 0, left: 0 });
+
+  // Assert
+  assert.equal(log.struck[0][0], 0);
+  assert.ok(!log.struck[0][1].includes('undefined'));
+  assert.deepEqual(log.arrows, []);
+});
+
+for (const [name, by] of [['ByCircle', 0], ['ByThemselves', OWN]]) {
+  test(`Died_Own${name}_IsNotCountedAsKill`, () => {
+    // Arrange
+    const { fight, kills } = createStand();
+
+    // Act
+    fight.receive.died({ id: OWN, by, weapon: 'pistol' });
+
+    // Assert
+    assert.equal(fight.kills, 0);
+    assert.equal(kills.children.length, 1);
+    assert.equal(kills.querySelector('svg'), null);
+  });
+}
