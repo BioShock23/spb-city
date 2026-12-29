@@ -19,6 +19,7 @@ import { projectLonLat } from '../../../shared/city/grid.js';
 import { buildHistoricLandmarks } from '../../landmarks/historic-buildings/build-historic-landmarks.js';
 import { decodeDistrictSync } from '../district-helpers.js';
 import { buildLandmarkGround, buildLandmarkShells, buildWesternDiameterMesh } from '../../landmarks/outer-landmarks.js';
+import { createTopsCollector } from '../../../shared/landmarks/tops.js';
 import { createCellCollector } from './create-cell-collector.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 
@@ -237,20 +238,29 @@ const geometrySources = [
   (request, sink) => buildWithSink(MERGED_MESH_PARAMS.CAP, sink, (emit) => [emit(buildWesternDiameterMesh(request.zs))]),
 ];
 
+/** у этих источников есть стены: пригород и дома-памятники; земля и ЗСД полёту не мешают */
+const STANDING_SOURCES = new Set([2, 3]);
+
 /** строит основные достопримечательности, разводной мост и корабль */
 function buildCoreScene(request, isNear) {
   const trackTags = trackTagHeights(request.tags);
   const nearCollector = createCellCollector(0);
   const farCollector = createCellCollector(1);
+  const tops = createTopsCollector();
   nearCollector.near = farCollector.near = isNear;
   MeshBuilder.lo = 1;
   const solids = [
     ...geometrySources[0](request, (mesh) => {
       const views = meshViews(mesh);
       trackTags(views.p);
+      tops.add(views);
       nearCollector.eat(views);
     }),
-    ...geometrySources[1](request, (mesh) => farCollector.eat(meshViews(mesh))),
+    ...geometrySources[1](request, (mesh) => {
+      const views = meshViews(mesh);
+      tops.add(views);
+      farCollector.eat(views);
+    }),
   ];
   MeshBuilder.lo = false;
   const geometryWithSolids = (mesh) => ({
@@ -263,6 +273,7 @@ function buildCoreScene(request, isNear) {
     A: nearCollector,
     B: farCollector,
     sol: solids,
+    tops: tops.pack(),
     BR: bridge,
     M: geometryWithSolids(bridgeSpan),
     l1: geometryWithSolids(firstLeaf),
@@ -275,18 +286,26 @@ function buildCoreScene(request, isNear) {
 function buildDistantSource(subset, isNear, sourceIndex = 2, zones) {
   const collector = createCellCollector(sourceIndex > 3 ? sourceIndex - 2 : 1);
   collector.near = isNear;
+  const tops = createTopsCollector();
   MeshBuilder.lo = sourceIndex == 2 ? 3 : 1;
   const solids = geometrySources[sourceIndex](
     {
       sub: subset,
       zs: zones,
     },
-    (mesh) => collector.eat(meshViews(mesh)),
+    (mesh) => {
+      const views = meshViews(mesh);
+      if (STANDING_SOURCES.has(sourceIndex)) {
+        tops.add(views);
+      }
+      collector.eat(views);
+    },
   )[0];
   MeshBuilder.lo = false;
   return {
     B: collector,
     sol: solids,
+    tops: tops.pack(),
   };
 }
 
@@ -439,6 +458,7 @@ export async function handleBuildRequest(request, post) {
       {
         cells: describeCells(distant.B, request.far),
         sol: distant.sol,
+        tops: distant.tops,
       },
       transfers,
     );

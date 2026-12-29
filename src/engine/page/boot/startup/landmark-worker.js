@@ -84,6 +84,7 @@ function receiveLandmarks(loading, worker, preview, messageEvent, firstRequest) 
     addLandmarks(payload);
   } else if (payload.cells) {
     collisionState.landmarkSegments = collisionState.landmarkSegments.concat(payload.sol);
+    collisionState.landmarkTops.add(payload.tops);
     wallSegmentsByTile.clear();
     segmentBuilders.clear();
     landmarkStreamer.cells(payload.cells);

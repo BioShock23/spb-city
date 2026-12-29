@@ -1,4 +1,5 @@
 import { hooks } from '../../../../game.js';
+import { isCarried } from '../../player/air-modes.js';
 import { movePlayer } from '../../player/movement.js';
 import { placementState, player, stepJump } from '../../player/placement.js';
 import { propGeometriesState } from '../../props/prop-geometries.js';
@@ -60,7 +61,8 @@ function stepFrameGovernor(pacing, elapsed, isCityReady) {
 }
 
 function stepPlayer(dt) {
-  if (placementState.playerMode != 'intro' && (!isMapOpen || hooks.battle) && !placementState.pendingJump) {
+  const isWaiting = isMapOpen && !hooks.battle && !isCarried(placementState.playerMode);
+  if (placementState.playerMode != 'intro' && !isWaiting && !placementState.pendingJump) {
     movePlayer(dt);
   }
 }

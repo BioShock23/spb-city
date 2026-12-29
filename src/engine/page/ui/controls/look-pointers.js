@@ -1,5 +1,6 @@
 import { hooks } from '../../../../game.js';
 import { gs } from '../graphics-settings.js';
+import { isCarried } from '../../player/air-modes.js';
 import { placementState, player } from '../../player/placement.js';
 import { carState } from '../../player/vehicle-modes.js';
 import { movementState } from '../../player/movement.js';
@@ -24,7 +25,7 @@ export function setupLookPointers({ gameCanvas, joystickControl, lookStick, look
       }
 
       if (pointerEvent.pointerType == 'mouse') {
-        if (document.pointerLockElement && pointerEvent.button == 0 && movementState.throwing) {
+        if (document.pointerLockElement && pointerEvent.button == 0 && movementState.throwing && !isCarried(placementState.playerMode)) {
           movementState.throwing.toss();
         }
         if (!document.pointerLockElement && gameCanvas.requestPointerLock) {

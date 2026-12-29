@@ -1,6 +1,7 @@
 import { hooks } from '../../../game.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { TILE_COLUMNS, tileIndexAt } from '../../shared/city/grid.js';
+import { createLandmarkTops } from '../../shared/landmarks/tops.js';
 import { createBuildingHitTest } from '../city/queries.js';
 import { TRAM_DOOR_Z } from '../people/tram-passengers.js';
 import { detailTiles, tileStreamingState } from '../tiles/tile-streaming.js';
@@ -13,6 +14,7 @@ import { clamp } from '../../shared/math/scalar.js';
 export const collisionState = {
   landmarkSegments: [],
   landmarkOutlines: null,
+  landmarkTops: createLandmarkTops(),
 };
 
 export const wallSegmentsByTile = new Map();

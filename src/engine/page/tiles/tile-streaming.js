@@ -8,6 +8,7 @@ import { enterCityState, isVeilUp } from '../boot/enter-city.js';
 import { isLightDesktop, qualityLevel, qualityLevelState } from '../boot/quality-level.js';
 import { dropTile } from './tile-assembly.js';
 import { pendingTileJobs } from '../../shared/tiles/tile-streaming.js';
+import { isAirborne } from '../player/air-modes.js';
 import { placementState, player } from '../player/placement.js';
 import { landmarkLodState } from '../landmarks/landmark-lod.js';
 
@@ -28,7 +29,7 @@ const tileCenterX = (tileIndex) => CITY_MIN_X + ((tileIndex % TILE_COLUMNS) + 0.
 
 const tileCenterY = (tileIndex) => CITY_MIN_Y + (((tileIndex / TILE_COLUMNS) | 0) + 0.5) * TILE_SIZE;
 
-const isFastFlight = () => isMobile && placementState.playerMode == 'fly' && !!motionTracker && motionTracker.fast;
+const isFastFlight = () => isMobile && isAirborne(placementState.playerMode) && !!motionTracker && motionTracker.fast;
 
 const detailRadius = () =>
   player.y3 > 350 || isFastFlight() ? 0 : isWeakAndLow() ? (player.y3 > 45 ? 0 : 250) : player.y3 > 120 || qualityLevel < 1 ? 500 : 720;
@@ -58,7 +59,7 @@ export function streamTiles() {
   for (const tileIndex of [...tiles.keys()]) {
     const x = tileCenterX(tileIndex);
     const y = tileCenterY(tileIndex);
-    const margin = motionTracker.keep(x, y, qualityLevel ? 1800 : isMobile && placementState.playerMode == 'fly' ? 450 : 900);
+    const margin = motionTracker.keep(x, y, qualityLevel ? 1800 : isMobile && isAirborne(placementState.playerMode) ? 450 : 900);
     if (centers.every((center) => vectorLength(x - center[0], y - center[1]) > center[2] + margin)) {
       if (!hasTime()) {
         break;
@@ -215,7 +216,7 @@ const viewDistance = () =>
     ? qualityLevel && !qualityLevelState.economyLevel
       ? 0.5
       : 0.75
-    : isMobile && placementState.playerMode == 'fly'
+    : isMobile && isAirborne(placementState.playerMode)
       ? 0.82
       : isMobile && !(navigator.deviceMemory > 4) && player.y3 < 40
         ? 0.75
