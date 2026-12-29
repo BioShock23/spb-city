@@ -1,0 +1,26 @@
+import { hooks } from '../../../../game.js';
+import { createBuiltinSound } from './builtin-sound.js';
+
+/** звук машины и сигнал */
+export function createCarSound({ game, car }) {
+  const { playBumpThud, playBlinkerClick } = createBuiltinSound({ game, car });
+  let hornTime = 0;
+  const update = (dt) =>
+    hooks.car.sound(car, dt, hornTime > 0, {
+      ac: game.ac(),
+      out: game.out(),
+      on: game.snd(),
+    });
+  const honk = (isLongPress) => {
+    hornTime = isLongPress ? 9 : Math.min(hornTime, 0.12);
+  };
+  const step = (dt) => {
+    if (hornTime > 0) {
+      hornTime -= dt;
+    }
+    if (car.on) {
+      update(dt);
+    }
+  };
+  return { update, honk, step, playBumpThud, playBlinkerClick };
+}
