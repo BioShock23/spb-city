@@ -155,7 +155,7 @@ export function drawCityMap() {
   context.drawImage(cityMapCanvas, 0, 0);
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.textBaseline = 'middle';
-  if (cityMapState.mapZoom > 1.2) {
+  if (cityMapState.mapZoom > 1.2 && hooks.allows('metro')) {
     const pixelRatio = devicePixelRatio;
     const shownLabels = [];
     context.font = `800 ${11 * pixelRatio}px system-ui`;
@@ -278,6 +278,18 @@ export function drawCityMap() {
       }
     }
   }
+  hooks.drawCityMap({
+    canvas: context,
+    toMap: (x, y) => {
+      const mapPoint = toMapPoint(x, y);
+      return [
+        canvasWidth / 2 + (mapPoint[0] - cityMapState.mapCenterX) * pixelScale,
+        canvasHeight / 2 + (mapPoint[1] - cityMapState.mapCenterY) * pixelScale,
+      ];
+    },
+    scale: pixelScale * mapPixelsPerMeter,
+  });
+  context.setTransform(1, 0, 0, 1, 0, 0);
   const playerPoint = toMapPoint(player.x, player.y);
   const playerX = canvasWidth / 2 + (playerPoint[0] - cityMapState.mapCenterX) * pixelScale;
   const playerY = canvasHeight / 2 + (playerPoint[1] - cityMapState.mapCenterY) * pixelScale;

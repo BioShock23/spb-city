@@ -1,0 +1,157 @@
+import { isBesideCar } from './delivery.js';
+
+const GOLDEN = 0.618;
+const AXLES = 0.15;
+const HIDE_PAUSE = 0.25;
+
+const { hypot } = Math;
+
+/** у каждой машины свой цвет, одинаковый в играх у всех */
+export const colorOfNumber = (number) => (number * GOLDEN) % 1;
+
+/**
+ * Общие машины города. Свободные стоят среди стоящих машин движка, занятых тут нет: их рисует водитель.
+ * Ближайшая свободная становится машиной игрока (car.pk), поэтому посадка, салон и подсказка работают как с одной своей.
+ */
+export function createFleet({ car, still, player, ground, clearParked, dress = () => {}, canSit = () => true, sit }) {
+  const free = new Map();
+  let driven = 0;
+  let boarding = 0;
+  let ask = null;
+  let hidePause = 0;
+
+  const distanceTo = (body) => hypot(body.x - player.x, body.y - player.y);
+
+  const remove = (number) => {
+    const at = still.indexOf(free.get(number));
+    if (at >= 0) {
+      still.splice(at, 1);
+    }
+    if (car.pk === free.get(number)) {
+      car.pk = null;
+    }
+    free.delete(number);
+  };
+
+  const put = ({ number, x, y, height, yaw }) => {
+    let body = free.get(number);
+    if (!body) {
+      body = { k: 9, c: colorOfNumber(number), lit: 0, on: 1, anchored: true, number };
+      dress(body);
+      free.set(number, body);
+      still.push(body);
+    }
+    const surface = ground(x, y, height + 1.5) ?? ground(x, y, height + 6) ?? height;
+    Object.assign(body, { x, y, yaw, z: surface - AXLES });
+  };
+
+  /** машину, из которой только что вышли, движок поставил сам: она становится общей под своим номером */
+  const adoptLeftCar = () => {
+    if (!driven || car.on) {
+      return;
+    }
+    if (car.pk && !free.has(driven)) {
+      free.set(driven, Object.assign(car.pk, { anchored: true, number: driven }));
+    }
+    driven = 0;
+  };
+
+  const pickNearest = () => {
+    let nearest = null;
+    for (const body of free.values()) {
+      if (!nearest || distanceTo(body) < distanceTo(nearest)) {
+        nearest = body;
+      }
+    }
+    car.pk = nearest;
+  };
+
+  const takeSeat = () => {
+    const body = free.get(boarding);
+    if (!body || !canSit()) {
+      boarding = 0;
+      return;
+    }
+    if (!car.prep()) {
+      return;
+    }
+    car.pk = body;
+    car.c = body.c;
+    free.delete(boarding);
+    driven = boarding;
+    boarding = 0;
+    sit();
+  };
+
+  return {
+    /** все машины, где они и кто за рулём: { number, x, y, height, yaw, driver } */
+    set(cars) {
+      adoptLeftCar();
+      const standing = new Set(cars.filter(({ driver, number }) => !driver && number !== driven).map(({ number }) => number));
+      for (const number of [...free.keys()]) {
+        if (!standing.has(number) && number !== boarding) {
+          remove(number);
+        }
+      }
+      for (const place of cars) {
+        if (standing.has(place.number)) {
+          put(place);
+        }
+      }
+      hidePause = 0;
+      if (!car.on) {
+        pickNearest();
+      }
+    },
+    /** сажает игрока в свободную машину, как только готов салон */
+    board(number) {
+      adoptLeftCar();
+      if (car.on || !free.has(number)) {
+        return false;
+      }
+      boarding = number;
+      takeSeat();
+      return true;
+    },
+    /** answer(number) решает, можно ли сесть сейчас; true сажает сразу, иначе потом позовут board */
+    onAsk(answer) {
+      ask = answer;
+    },
+    /** можно ли садиться в машину под рукой прямо сейчас */
+    mayBoard: () => !ask || ask(car.pk.number) === true,
+    /** номер машины под рукой или 0 */
+    get near() {
+      return !car.on && car.pk && isBesideCar(car.pk, player) ? car.pk.number ?? 0 : 0;
+    },
+    /** номер машины, в которой игрок едет или в которую садится, или 0 */
+    get driven() {
+      return car.on ? driven : boarding;
+    },
+    /** достаёт ли игрок до свободной машины */
+    isBeside: (number) => free.has(number) && isBesideCar(free.get(number), player),
+    /** где стоит свободная машина или null */
+    placeOf(number) {
+      adoptLeftCar();
+      const body = free.get(number);
+      return body ? { x: body.x, y: body.y, height: body.z + AXLES, yaw: body.yaw } : null;
+    },
+    /** свободные машины для карты */
+    get free() {
+      return [...free.values()];
+    },
+    step(dt) {
+      adoptLeftCar();
+      if (boarding) {
+        takeSeat();
+      }
+      if (!car.on) {
+        pickNearest();
+      }
+      hidePause -= dt;
+      if (hidePause <= 0) {
+        hidePause = HIDE_PAUSE;
+        clearParked([...free.values()]);
+      }
+    },
+  };
+}

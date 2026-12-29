@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use anyhow::{Context, Result, ensure};
 
+use crate::battle::Settings;
 use crate::world::Limits;
 
 #[derive(Debug, Clone)]
@@ -13,6 +14,7 @@ pub struct Config {
     pub origins: Vec<String>,
     pub limits: Limits,
     pub tick: Duration,
+    pub battle: Settings,
 }
 
 impl Config {
@@ -20,6 +22,8 @@ impl Config {
         let tick = read("TICK_MS", "50")?;
         ensure!((10..=1000).contains(&tick), "TICK_MS должен быть от 10 до 1000");
         let origins: String = read("ORIGINS", "https://nikitakaralius.github.io,http://localhost:5188")?;
+        let pace = read("BATTLE_PACE", "1")?;
+        ensure!((0.1..=100.0).contains(&pace), "BATTLE_PACE должен быть от 0.1 до 100");
         Ok(Self {
             address: read("ADDRESS", "127.0.0.1:5190")?,
             origins: origins.split(',').map(|origin| origin.trim().to_owned()).collect(),
@@ -29,6 +33,10 @@ impl Config {
                 sight: read("SIGHT", "600")?,
             },
             tick: Duration::from_millis(tick),
+            battle: Settings {
+                pace,
+                ..Settings::default()
+            },
         })
     }
 }

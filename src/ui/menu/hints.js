@@ -15,10 +15,10 @@ const WEAPON_KEYS = [
   { names: ['E'], label: 'открыть ящик' },
 ];
 const COMMON_KEYS = [
-  { names: ['T'], label: 'сменить время' },
+  { names: ['T'], label: 'сменить время', action: 'time' },
   { names: ['V'], label: 'звук' },
   { names: ['O'], label: 'графика' },
-  { names: ['/'], label: 'поиск' },
+  { names: ['/'], label: 'поиск', action: 'search' },
 ];
 
 export const parseHint = (text) => text.split(/,\s+(?=[^,]*—)/).flatMap((part) => {
@@ -29,12 +29,12 @@ export const parseHint = (text) => text.split(/,\s+(?=[^,]*—)/).flatMap((part)
 });
 
 /** Подсказка движка одной строкой превращается в полный список клавиш для меню и короткий для экрана. */
-export const listKeys = (hint, mode) => {
+export const listKeys = (hint, mode, allows = () => true) => {
   const walking = mode === 'walk';
   const own = parseHint(hint).filter(({ names }) => names.length > 1 || !MODE_KEYS.has(names[0]));
   const main = own.filter(({ names }) => !MENU_ONLY_KEYS.has(names[0])).slice(0, TIP_KEYS);
   return {
-    legend: [...own, ...(walking ? [DASH_KEY] : []), ...(ARMED_MODES.has(mode) ? WEAPON_KEYS : []), ...COMMON_KEYS],
+    legend: [...own, ...(walking ? [DASH_KEY] : []), ...(ARMED_MODES.has(mode) ? WEAPON_KEYS : []), ...COMMON_KEYS.filter(({ action }) => !action || allows(action))],
     tips: walking ? [...main, AIM_KEY, CAR_KEY] : main,
   };
 };

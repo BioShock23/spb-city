@@ -1,3 +1,4 @@
+import { isAllowed } from './battle/allowed.js';
 import { cadence } from './player/stride.js';
 
 const nothing = () => {};
@@ -21,6 +22,8 @@ export const createHooks = ({ prepare, start, battle = false }) => {
 
     /** Идёт батл-рояль: без полёта, катера, переносов по карте, прохожих и потока машин. */
     battle,
+    /** Работает ли действие города в этом режиме игрока. В бою решает список src/battle/allowed.js. */
+    allows: (action, mode) => !battle || isAllowed(action, mode),
 
     /** Каждый кадр, на любой высоте. drawWorld реже и только у земли. */
     drawSky: (kit) => parts?.drawSky?.(kit),
@@ -52,6 +55,8 @@ export const createHooks = ({ prepare, start, battle = false }) => {
       },
       parked: (cell, index) => ({ cell, index }),
       strike: (...hit) => parts?.crash.strike(...hit) ?? null,
+      /** Убирает обычные припаркованные машины, которые мешают этим. */
+      clearParked: (bodies) => parts?.crash.clearParked(bodies),
       block: (x, y) => parts?.crash.block(x, y) ?? null,
       crunch(x, y, power) {
         parts?.crash.crunch(x, y, power);
