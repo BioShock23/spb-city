@@ -16,6 +16,8 @@
 - `crash-big-2.m4a`, `crash-big-4.m4a`, `crash-mid-*.m4a`, `crash-glass-2.m4a`, `crash-glass-3.m4a`: фонотека USC, https://freesound.org/s/675911/, https://freesound.org/s/675901/, https://freesound.org/s/675475/, https://freesound.org/s/675854/ (craigsmith)
 - `crash-glass-1.m4a`: https://freesound.org/s/877216/
 
+- `slide-*.m4a` (подкат): шарканье подошв https://freesound.org/s/329514/ (LPA134) и падение на землю https://freesound.org/s/395324/ (ihitokage)
+
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.
 
 Из длинных записей вырезаны отдельные звуки, громкость, спад и тембр сведены под игру.

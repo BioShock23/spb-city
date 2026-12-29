@@ -1,5 +1,5 @@
 import { between } from '../shared/random.js';
-import { createSoundFiles } from './sound-files.js';
+import { createSoundFiles } from '../shared/sound-files.js';
 
 const FILES = {
   big: ['crash-big-1', 'crash-big-2', 'crash-big-3', 'crash-big-4'],

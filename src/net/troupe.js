@@ -1,5 +1,6 @@
 import { FALL_TIME } from '../people/body.js';
 import { createStage } from '../shared/stage.js';
+import { bodyHeight } from '../shared/stance.js';
 
 /**
  * Фигуры тех, кем управляет другая игра. Место в сцене закреплено за каждым, пока он виден.
@@ -42,7 +43,7 @@ export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onF
     targets: () =>
       owners.flatMap((id) => {
         const actor = shown.get(id);
-        return actor && !actor.dead ? [{ kind: 'player', id, x: actor.x, z: -actor.y, bottom: actor.height, height: 1.84, radius: 0.3 }] : [];
+        return actor && !actor.dead ? [{ kind: 'player', id, x: actor.x, z: -actor.y, bottom: actor.height, height: bodyHeight(actor.lowered), radius: 0.3 }] : [];
       }),
     /** Конец ствола длиной reach или null, если фигуры сейчас нет. */
     muzzle(id, reachOf) {

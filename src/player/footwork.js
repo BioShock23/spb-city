@@ -1,0 +1,135 @@
+import { createFollower } from '../shared/follower.js';
+import { everyFrame } from '../shared/frame.js';
+import { clamp } from '../shared/math.js';
+import { LOWERED } from '../shared/stance.js';
+import { createDust } from './footwork/dust.js';
+import { createSlide, FAST_ENOUGH } from './footwork/slide.js';
+import { createSlideSound } from './footwork/sound.js';
+
+const KEY = 'KeyC';
+const CROUCH_PACE = 0.55;
+/** Нажатие в прыжке ждёт приземления столько секунд. */
+const PATIENCE = 0.7;
+const VIEW = { roll: 0.055, pitch: 0.02, zoom: 0.09 };
+const LONGEST_FRAME = 0.05;
+const MODES = new Set(['walk', 'roof']);
+
+const isTyped = (event) => event.metaKey || event.altKey || event.ctrlKey || event.target.matches?.('input');
+
+/** Присед и подкат. Движок каждый кадр спрашивает step, куда и как быстро двигать игрока. */
+export const createFootwork = (game) => {
+  const [low, sliding] = [createFollower(), createFollower()];
+  const slide = createSlide();
+  const raiseDust = createDust(game);
+  const sound = createSlideSound(game);
+  let hush = () => {};
+  let stance = 'stand';
+  let [asked, wantsRun, speed, side] = [0, false, 0, 1];
+
+  const stand = () => {
+    if (stance === 'slide') hush();
+    stance = 'stand';
+  };
+  const able = () => MODES.has(game.mode) && !game.player.swim && !document.body.matches('.menu, .dead');
+
+  const press = () => {
+    if (!able()) return;
+    if (stance !== 'stand') stand();
+    else if (game.mode === 'walk' && speed > FAST_ENOUGH) asked = PATIENCE;
+    else stance = 'crouch';
+  };
+
+  addEventListener('keydown', (event) => {
+    if (event.code === KEY && !event.repeat && !isTyped(event)) press();
+  });
+
+  const begin = (body) => {
+    stance = 'slide';
+    asked = 0;
+    side = body.sideInput > 0 ? -1 : 1;
+    hush = sound.play();
+    return slide.start(body);
+  };
+
+  const settle = () => {
+    hush();
+    stance = wantsRun ? 'stand' : 'crouch';
+    return null;
+  };
+
+  const frame = (dt) => {
+    if (!able()) {
+      stand();
+      [asked, speed] = [0, 0];
+    }
+    sound.prepare();
+    low.step(LOWERED[stance], dt);
+    sliding.step(Number(stance === 'slide'), dt);
+    Object.assign(game.player, { stance, lowered: low.value });
+  };
+
+  let previous = performance.now();
+  everyFrame((now) => {
+    frame(Math.min(LONGEST_FRAME, Math.max(0, now - previous) / 1000));
+    previous = now;
+  });
+
+  return {
+    press,
+    /** Звук чужого подката. */
+    scrape: sound.play,
+    /** Есть ли сейчас чем приседать: пешком на ногах, жив, меню закрыто. */
+    get able() {
+      return able();
+    },
+    get stance() {
+      return stance;
+    },
+    /** Насколько присел и насколько скользит, от 0 до 1. */
+    get crouched() {
+      return clamp(low.value / LOWERED.crouch, 0, 1);
+    },
+    get sliding() {
+      return sliding.value;
+    },
+    get lowered() {
+      return low.value;
+    },
+    /** Можно ли бежать. Нажатый бег поднимает из приседа. */
+    run(wanted) {
+      const pressed = wanted && !wantsRun;
+      wantsRun = Boolean(wanted);
+      if (pressed && stance === 'crouch') stand();
+      return wantsRun && stance === 'stand';
+    },
+    /** Прыжок: из приседа игрок сначала встаёт, из подката прыгает, не теряя скорости. */
+    jump() {
+      const free = stance !== 'crouch';
+      stand();
+      return free;
+    },
+    /** Новая скорость [x, y] во время подката, иначе null. */
+    step(dt, body) {
+      speed = Math.hypot(body.velocityX, body.velocityY);
+      asked = Math.max(0, asked - dt);
+      if (stance === 'slide') {
+        const velocity = slide.glide(body, dt);
+        if (velocity && !body.air) raiseDust(dt, velocity);
+        return velocity ?? settle();
+      }
+      slide.rest(dt);
+      if (!asked || body.air) return null;
+      if (speed > FAST_ENOUGH) return begin(body);
+      asked = 0;
+      stance = 'crouch';
+      return null;
+    },
+    get pace() {
+      return stance === 'crouch' ? CROUCH_PACE : 1;
+    },
+    view([pitch, yaw, roll], camera) {
+      camera.fov *= 1 + VIEW.zoom * sliding.value;
+      return [pitch + VIEW.pitch * sliding.value, yaw, roll + VIEW.roll * side * sliding.value];
+    },
+  };
+};

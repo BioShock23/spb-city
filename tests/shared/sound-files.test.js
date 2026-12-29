@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createSoundFiles } from '../../src/car/sound-files.js';
+import { createSoundFiles } from '../../src/shared/sound-files.js';
 import { createAudio } from '../support/car-audio.js';
 
 test('Clip_FileMissing_NamesFileAndStatus', async () => {

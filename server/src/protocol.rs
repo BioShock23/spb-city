@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 11;
+pub const VERSION: u16 = 12;
 
 pub type PlayerId = u16;
 
@@ -23,6 +23,7 @@ impl Mode {
     }
 }
 
+choice!(Stance { Stand, Crouch, Slide });
 choice!(Game { City, Battle });
 choice!(Phase {
     Gathering,
@@ -67,6 +68,7 @@ choice!(Weather {
 record!(Motion {
     at: f64,
     mode: Mode,
+    stance: Stance,
     weapon: Weapon,
     x: f32,
     y: f32,

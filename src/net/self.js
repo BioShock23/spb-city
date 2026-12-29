@@ -9,9 +9,10 @@ const JUMP = 25;
 
 const placeOf = ({ mode, glider, player: pl, carState: drv }) =>
   mode === 'car'
-    ? { mode, x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
+    ? { mode, stance: 'stand', x: drv.x, y: drv.y, height: drv.g, yaw: drv.a, pitch: 0 }
     : {
         mode: mode === 'roof' || mode === 'top' ? 'walk' : airMode({ mode, glider }),
+        stance: pl.stance ?? 'stand',
         x: pl.x,
         y: pl.y,
         height: pl.eyeHeight - EYES,
@@ -26,7 +27,7 @@ export const speedBetween = (from, to, time) => {
   return { vx: dx / seconds, vy: dy / seconds, spin: wrapAngle(to.yaw - from.yaw) / seconds };
 };
 
-const isSame = (a, b) => ['mode', 'weapon', 'x', 'y', 'height', 'yaw', 'pitch'].every((key) => a[key] === b[key]);
+const isSame = (a, b) => ['mode', 'stance', 'weapon', 'x', 'y', 'height', 'yaw', 'pitch'].every((key) => a[key] === b[key]);
 
 /** Решает, когда и что рассказать серверу о своём движении. Стоящий на месте напоминает о себе реже. */
 export const createSelf = (game, weaponInHands = () => 'empty') => {

@@ -16,7 +16,7 @@ export const createSight = (game, world) => {
   };
 
   const seesPlayer = (from, height, reach) =>
-    sees(from, height, { x: game.player.x, y: game.player.y, eyes: game.player.eyeHeight }, reach);
+    sees(from, height, { x: game.player.x, y: game.player.y, eyes: game.player.eyeHeight - (game.player.lowered ?? 0) }, reach);
 
   /** Видит ли игрок человека или машину в этой точке. */
   const onScreen = ({ x, y }, height) => {

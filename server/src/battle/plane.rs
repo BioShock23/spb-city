@@ -1,7 +1,7 @@
 use std::f32::consts::TAU;
 
 use crate::battle::ring::RADIUS;
-use crate::protocol::{Flight, Mode, Motion, Weapon};
+use crate::protocol::{Flight, Mode, Motion, Stance, Weapon};
 use crate::random::Dice;
 use crate::wire::Angle;
 
@@ -58,6 +58,7 @@ pub fn passenger(flight: &Flight, now: f64, at: f64) -> Motion {
     Motion {
         at,
         mode: Mode::Plane,
+        stance: Stance::Stand,
         weapon: Weapon::Empty,
         x: flight.x + flight.vx * seconds,
         y: flight.y + flight.vy * seconds,

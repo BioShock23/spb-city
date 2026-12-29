@@ -86,3 +86,17 @@ test('Report_ParachuteFolded_IsFalling', () => {
   // Assert
   assert.deepEqual([folded, opened], ['fall', 'glide']);
 });
+
+test('Report_StandingStillThenCrouching_TellsAtOnce', () => {
+  // Arrange
+  const game = createGame();
+  const self = createSelf(game);
+  for (let i = 0; i < 5; i++) self.report(i * 50, i * 50);
+
+  // Act
+  game.player.stance = 'crouch';
+  const { stance, height } = self.report(250, 250);
+
+  // Assert
+  assert.deepEqual([stance, Math.round(height * 100) / 100], ['crouch', 1]);
+});

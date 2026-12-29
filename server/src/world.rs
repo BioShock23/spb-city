@@ -455,7 +455,7 @@ fn tidy(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::{Mode, Ray, Weapon};
+    use crate::protocol::{Mode, Ray, Stance, Weapon};
     use crate::wire::Angle;
 
     const LIMITS: Limits = Limits {
@@ -469,6 +469,7 @@ mod tests {
         Motion {
             at,
             mode: Mode::Walk,
+            stance: Stance::Stand,
             weapon: Weapon::Empty,
             x,
             y,
@@ -492,6 +493,17 @@ mod tests {
 
     fn ids(neighbors: &[Neighbor]) -> Vec<PlayerId> {
         neighbors.iter().map(|neighbor| neighbor.id).collect()
+    }
+
+    #[test]
+    fn neighbor_is_seen_in_the_stance_it_told() {
+        let mut world = world_at(&[0.0, 5.0]);
+        let sliding = Motion {
+            stance: Stance::Slide,
+            ..motion(5.0, 0.0, 1.0)
+        };
+        assert!(world.travel(2, sliding, 1.0));
+        assert_eq!(world.neighbors(1, 1.0)[0].motion.stance, Stance::Slide);
     }
 
     #[test]

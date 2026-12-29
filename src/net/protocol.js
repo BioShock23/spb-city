@@ -1,13 +1,14 @@
 // Создано из server/src/protocol.rs командой cargo run --bin protocol, руками не править.
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.js';
 
-export const VERSION = 11;
+export const VERSION = 12;
 
 const Game = choice(['city', 'battle']);
 const Hello = record({ version: u16, name: text, game: Game });
 const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub', 'plane', 'glide', 'fall']);
+const Stance = choice(['stand', 'crouch', 'slide']);
 const Weapon = choice(['empty', 'rifle', 'pistol', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett']);
-const Motion = record({ at: f64, mode: Mode, weapon: Weapon, x: f32, y: f32, height: f32, yaw: angle, pitch: angle, vx: f32, vy: f32, spin: f32 });
+const Motion = record({ at: f64, mode: Mode, stance: Stance, weapon: Weapon, x: f32, y: f32, height: f32, yaw: angle, pitch: angle, vx: f32, vy: f32, spin: f32 });
 const Ping = record({ stamp: f64 });
 const Ray = record({ x: f32, y: f32, height: f32, target: u16, officer: u8 });
 const Shot = record({ weapon: Weapon, rays: list(Ray) });

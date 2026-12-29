@@ -5,8 +5,8 @@ use crate::protocol::{
     Bag, Bags, Board, Bot, BotShot, BotStep, BotTake, Cars, Change, Circle, City, ClientMessage, Daytime, Died, Dot,
     Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift, Mode, Motion, Neighbor, Officer,
     Overview, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused,
-    Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather,
-    Welcome, Wounded, Zone,
+    Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot, Stance, Struck, Take, Taken, VERSION, Wanted, Weapon,
+    Weather, Welcome, Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -89,6 +89,7 @@ pub fn examples() -> String {
     let motion = Motion {
         at: 1234.5,
         mode: Mode::Car,
+        stance: Stance::Slide,
         weapon: Weapon::Pistol,
         x: -1520.25,
         y: 880.5,

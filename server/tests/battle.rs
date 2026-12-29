@@ -7,7 +7,7 @@ use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
     Board, BotStep, ClientMessage, Game, Hello, Lead, Mode, Motion, Parked, Phase, PlayerId, Ray, Ready, Reason, Round,
-    ServerMessage, Shot, VERSION, Weapon, Welcome,
+    ServerMessage, Shot, Stance, VERSION, Weapon, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -175,6 +175,7 @@ fn motion(mode: Mode, x: f32, y: f32) -> Motion {
     Motion {
         at: 0.0,
         mode,
+        stance: Stance::Stand,
         weapon: Weapon::Empty,
         x,
         y,

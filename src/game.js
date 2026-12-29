@@ -14,6 +14,7 @@ import { chooseServer } from './net/address.js';
 import { startNet } from './net/index.js';
 import { createPeople } from './people/index.js';
 import { holdControlsOfDead } from './player/health/controls.js';
+import { createFootwork } from './player/footwork.js';
 import { startHealth } from './player/health.js';
 import { createChase } from './police/chase/index.js';
 import { startPolice } from './police/index.js';
@@ -60,8 +61,9 @@ const start = (game, { crowd, look }) => {
   attempt('меню', () => startMenu(game, { allows: hooks.allows }));
   const carFinder = attempt('машина рядом', () => startCarFinder(game, { shared: battling }));
   everyFrame(people.step);
+  const footwork = attempt('присед', () => createFootwork(game));
   const weapon = attempt('оружие', () => startWeapon(game, {
-    people, gunModels, battle: battling,
+    people, gunModels, battle: battling, footwork: footwork ?? undefined,
     witness: (men, scared) => police?.witness(men, scared),
     onShot: (name, hits) => net?.shot(name, hits),
     askCrate: (cell) => net?.takeCrate(cell),
@@ -74,11 +76,11 @@ const start = (game, { crowd, look }) => {
       onKill: () => net?.felled(),
       rivals: () => net?.peers.wanted() ?? [],
     }));
-    attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
+    attempt('кнопки на экране', () => startTouch({ buttons, weapon, footwork, look, car }));
   }
   const server = chooseServer(location);
   const hit = battling ? startShotArrow(game) : police;
-  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, weapon, health, car, people }));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {
@@ -105,7 +107,7 @@ const start = (game, { crowd, look }) => {
     net?.catchUp();
     battle?.draw(kit);
   };
-  return { car, crash, drawWorld, drawSky, drawCityMap: (kit) => battle?.drawCityMap(kit), health, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
+  return { car, crash, drawWorld, drawSky, drawCityMap: (kit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };
 
 export const hooks = createHooks({ prepare, start, battle: battling });

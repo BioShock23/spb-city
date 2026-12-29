@@ -1,4 +1,4 @@
-import { createFixedStep } from '../../shared/fixed-step.js';
+import { createFixedStep } from './fixed-step.js';
 
 const RISE = { frequency: 15, damping: 0.72 };
 const FALL = { frequency: 24, damping: 0.9 };

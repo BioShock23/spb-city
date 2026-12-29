@@ -14,7 +14,7 @@ export const createFighters = (game, { round, health }) => {
   const self = (now) => {
     const { mode, player: pl, carState: drv } = game;
     if (!round.own || round.isOut(round.own) || HIDDEN.has(mode) || mode === 'intro' || (health?.state.value ?? 100) <= 0) return null;
-    const place = mode === 'car' ? { mode, x: drv.x, y: drv.y, height: drv.g } : { mode: isInAir(mode) ? mode : 'walk', x: pl.x, y: pl.y, height: pl.eyeHeight - EYES };
+    const place = mode === 'car' ? { mode, x: drv.x, y: drv.y, height: drv.g } : { mode: isInAir(mode) ? mode : 'walk', stance: pl.stance, x: pl.x, y: pl.y, height: pl.eyeHeight - EYES };
     const seconds = (now - lastSelf.at) / 1000;
     if (seconds > 0.09) {
       const usable = seconds < 0.6;
@@ -25,7 +25,7 @@ export const createFighters = (game, { round, health }) => {
 
   const other = (id, { motion }, now) => {
     const seconds = Math.min(GUESS, Math.max(0, now - motion.at) / 1000);
-    return { id, human: people.has(id), mode: motion.mode, x: motion.x + motion.vx * seconds, y: motion.y + motion.vy * seconds, height: motion.height, vx: motion.vx, vy: motion.vy };
+    return { id, human: people.has(id), mode: motion.mode, stance: motion.stance, x: motion.x + motion.vx * seconds, y: motion.y + motion.vy * seconds, height: motion.height, vx: motion.vx, vy: motion.vy };
   };
 
   return {

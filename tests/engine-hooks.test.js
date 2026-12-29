@@ -40,11 +40,12 @@ test('Call_BeforeGameIsReady_AnswersCalmly', () => {
     view: hooks.player.view(0.1, 0.2, 0.3),
     speeds: [hooks.player.lookSpeed(), hooks.player.walkSpeed(), hooks.player.boost()],
     running: hooks.player.running(true, 1),
+    legs: [hooks.player.carry(0.016, {}), hooks.player.pace, hooks.player.lowered, hooks.player.jump()],
     wanted: hooks.police.wanted,
   };
 
   // Assert
-  assert.deepEqual(answers, { turn: 0, heading: 0, strike: null, block: null, version: 0, self: null, view: [0.1, 0.2, 0.3], speeds: [1, 1, 1], running: true, wanted: false });
+  assert.deepEqual(answers, { turn: 0, heading: 0, strike: null, block: null, version: 0, self: null, view: [0.1, 0.2, 0.3], speeds: [1, 1, 1], running: true, legs: [null, 1, 0, true], wanted: false });
 });
 
 test('Create_Always_PreparesPageBeforeEngine', () => {
@@ -121,4 +122,18 @@ test('Call_GameIsReady_ReachesParts', () => {
 
   // Assert
   assert.deepEqual(answers, [0.2, false, 0.5, -0.13, 0.01, 0.02, [1, 2, 3], [4, 5], 'своя', 7, [1, 2, 3], 0.7, 0.6, false, 1.2, true]);
+});
+
+test('Running_WhileSliding_KeepsWeaponFromRunPose', () => {
+  // Arrange
+  const asked = [];
+  const parts = { ...createParts([]), footwork: { run: () => false }, weapon: { running: (wanted) => asked.push(wanted) && wanted } };
+  const hooks = createHooks({ prepare() {}, start: () => parts });
+  hooks.start({});
+
+  // Act
+  const running = hooks.player.running(true, 1);
+
+  // Assert
+  assert.deepEqual([running, asked], [false, [false]]);
 });

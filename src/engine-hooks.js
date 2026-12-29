@@ -69,12 +69,26 @@ export const createHooks = ({ prepare, start, battle = false }) => {
     player: {
       land: (speed) => parts?.health.land(speed),
       camera: (camera) => parts?.health.camera(camera),
-      view: (pitch, yaw, roll, camera) => parts?.weapon?.view(pitch, yaw, roll, camera) ?? [pitch, yaw, roll],
+      view(pitch, yaw, roll, camera) {
+        const angles = parts?.footwork?.view([pitch, yaw, roll], camera) ?? [pitch, yaw, roll];
+        return parts?.weapon?.view(...angles, camera) ?? angles;
+      },
       lookSpeed: () => parts?.weapon?.lookSpeed() ?? 1,
       walkSpeed: () => parts?.weapon?.walkSpeed() ?? 1,
-      running: (wanted, forward) => (parts?.weapon ? parts.weapon.running(wanted, forward) : wanted),
+      running(wanted, forward) {
+        const free = parts?.footwork ? parts.footwork.run(wanted) : wanted;
+        return parts?.weapon ? parts.weapon.running(free, forward) : free;
+      },
       boost: () => parts?.weapon?.boost() ?? 1,
-      cadence,
+      cadence: (speed) => (parts?.footwork?.stance === 'slide' ? 0 : cadence(speed)),
+      /** Скорость [x, y], если ноги несут игрока сами, как в подкате, иначе null. */
+      carry: (dt, body) => parts?.footwork?.step(dt, body) ?? null,
+      /** Доля обычной скорости шага. */
+      get pace() { return parts?.footwork?.pace ?? 1; },
+      /** На сколько метров глаза ниже, чем у стоящего. */
+      get lowered() { return parts?.footwork?.lowered ?? 0; },
+      /** Можно ли прыгнуть прямо сейчас. */
+      jump: () => parts?.footwork?.jump() ?? true,
     },
 
     police: {
