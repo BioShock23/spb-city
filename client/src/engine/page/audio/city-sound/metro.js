@@ -26,7 +26,7 @@ export function createMetroSound(audio, { now, glide, playTone, playNoise }) {
       if (!audio.isOn) {
         return;
       }
-      for (const channelName of ['wind', 'rain', 'rlow', 'city', 'leaf', 'water', 'tram']) {
+      for (const channelName of ['wind', 'rain', 'rlow', 'tram']) {
         glide(audio.channels[channelName].g, 0);
       }
       for (const channel of audio.carChannels) {

@@ -6,11 +6,13 @@ import { makeNoise } from './city-sound/noise.js';
 import { createSignals } from './city-sound/signals.js';
 import { createVoices } from './city-sound/voices.js';
 import { createMixer } from './mixer.js';
+import { createScape } from './scape.js';
 
 /** весь звук города синтезом: ветер, дождь, машины, трамвай, птицы, куранты */
 export function createCitySound() {
   let preparedContext;
   let mixer;
+  let scape;
   const audio = {
     context: undefined,
     /** дорожки пульта: разовые звуки и постоянный фон */
@@ -35,9 +37,6 @@ export function createCitySound() {
     audio.channels.wind = makeLoopChannel(audio.brownNoise, 'bandpass', 320, 0.5);
     audio.channels.rain = makeLoopChannel(audio.whiteNoise, 'highpass', 2600, 0.3);
     audio.channels.rlow = makeLoopChannel(audio.whiteNoise, 'bandpass', 780, 0.5);
-    audio.channels.leaf = makeLoopChannel(audio.whiteNoise, 'bandpass', 3400, 0.45);
-    audio.channels.city = makeLoopChannel(audio.brownNoise, 'lowpass', 210, 0.4);
-    audio.channels.water = makeLoopChannel(audio.whiteNoise, 'bandpass', 620, 0.8);
     audio.channels.engine = makeLoopChannel(audio.brownNoise, 'lowpass', 150, 2);
     audio.channels.tram = makeLoopChannel(audio.brownNoise, 'lowpass', 260, 1.2, 1);
     audio.channels.railHiss = makeLoopChannel(audio.whiteNoise, 'bandpass', 1900, 3, 1);
@@ -111,6 +110,7 @@ export function createCitySound() {
       mixer = createMixer(audio.context, audio.isOn);
       audio.world = mixer.world;
       audio.city = mixer.city;
+      scape = createScape(audio.context, mixer);
       startChannels();
     },
     siren: signals.siren,
@@ -124,5 +124,9 @@ export function createCitySound() {
     cannon: explosions.cannon,
     step: impacts.step,
     update: createAmbience(audio, voices),
+    /** фон места: что слышно вокруг, см. scape/mood.js */
+    surround(place, dt) {
+      if (scape && audio.isOn) scape(place, dt);
+    },
   };
 }

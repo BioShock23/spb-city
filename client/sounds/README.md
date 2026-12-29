@@ -18,6 +18,18 @@
 
 - `slide-*.m4a` (подкат): шарканье подошв https://freesound.org/s/329514/ (LPA134) и падение на землю https://freesound.org/s/395324/ (ihitokage)
 
+Город, папка `city/`:
+
+- `avenue.m4a`: Славянская площадь, Москва, https://freesound.org/s/347032/ (gladkiy)
+- `people.m4a`: арка у Дворцовой площади, Петербург, https://freesound.org/s/735399/ (gladkiy)
+- `yard.m4a`: детская площадка, https://freesound.org/s/860290/ (artemditkovsky)
+- `park.m4a`: парк в городе, Россия, https://freesound.org/s/856884/ (artemditkovsky)
+- `quay.m4a`: волна о бетонный пирс, https://freesound.org/s/838025/ (bruno.auzet)
+- `night.m4a`: ночной город у реки, https://freesound.org/s/385104/ (softwalls)
+- `gull-*.m4a`: https://freesound.org/s/317676/ (nikitralala)
+- `crow-*.m4a`: серая ворона, https://freesound.org/s/741366/ (Mish7913)
+- `sparrow-*.m4a`: https://freesound.org/s/628951/ (Kimskell)
+
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.
 
 Из длинных записей вырезаны отдельные звуки, громкость, спад и тембр сведены под игру.

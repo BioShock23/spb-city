@@ -1,8 +1,8 @@
 import { createCityEdge } from './city-edge.js';
 import { createCitySound } from '../audio/city-sound.js';
-import { HALL, describeSpace } from '../audio/space.js';
+import { HALL, OPEN, describeSpace } from '../audio/space.js';
 import { queryElement } from '../boot/page-context.js';
-import { currentSky } from '../weather/day-state.js';
+import { currentSky, weather } from '../weather/day-state.js';
 import { isVeilUp } from '../boot/enter-city.js';
 import { tileStreamingState } from '../tiles/tile-streaming.js';
 import { streetTrafficState } from '../traffic/street-traffic.js';
@@ -77,6 +77,7 @@ export function stepSurroundings(dt) {
   }
   if (placementState.playerMode == 'sub') {
     citySound.place(HALL);
+    citySound.surround({ height: Infinity, space: HALL }, dt);
     showMetroAction();
     return;
   }
@@ -97,6 +98,8 @@ export function stepSurroundings(dt) {
       },
       dt,
     );
+    citySound.place(OPEN);
+    citySound.surround({ height: player.eyeHeight, space: OPEN }, dt);
     return;
   }
   if (tileStreamingState.city.tram.length) {
@@ -126,6 +129,18 @@ export function stepSurroundings(dt) {
   }
   dt = soundDt;
   soundDt = 0;
-  citySound.place(describeSpace(probeSpace(player.x, player.y), player.eyeHeight));
+  const space = describeSpace(probeSpace(player.x, player.y), player.eyeHeight);
+  citySound.place(space);
+  citySound.surround(
+    {
+      ...soundLevels,
+      space,
+      height: player.eyeHeight,
+      rain: weather.pour,
+      winter: currentSky.win > 0.5,
+      night: currentSky.night > 0.5,
+    },
+    dt,
+  );
   updateStreetSound(citySound, soundLevels, dt);
 }

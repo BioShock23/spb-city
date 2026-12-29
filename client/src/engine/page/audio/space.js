@@ -22,5 +22,8 @@ export const describeSpace = (distances, height = 0) => {
   return { yard, street, open: 1 - yard - street, hall: 0 };
 };
 
+/** чистое поле или небо */
+export const OPEN = { yard: 0, street: 0, open: 1, hall: 0 };
+
 /** станция метро */
 export const HALL = { yard: 0, street: 0, open: 0, hall: 1 };

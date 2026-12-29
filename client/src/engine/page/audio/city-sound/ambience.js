@@ -1,26 +1,13 @@
 import { clamp } from '../../../shared/math/scalar.js';
 
-/** постоянный фон города: погода, свой мотор, поток, трамвай, птицы, куранты */
-export function createAmbience(audio, { now, glide, playTone, ringBell }) {
-  let gullTimer = 5;
+/** постоянный фон синтезом: погода, свой мотор, поток, трамвай, куранты; живые записи места лежат в scape.js */
+export function createAmbience(audio, { now, glide, ringBell }) {
   let lastQuarter = -1;
   const playWeather = (surroundings, altitude) => {
-    glide(audio.channels.wind.g, 0.05 + altitude * 0.5 + surroundings.water * 0.09 + Math.min(0.45, surroundings.speed * 0.006));
+    glide(audio.channels.wind.g, altitude * 0.55 + Math.min(0.45, surroundings.speed * 0.006));
     audio.channels.wind.frequency.setTargetAtTime(260 + 140 * Math.sin(now() * 0.23) + altitude * 200, now(), 0.6);
     glide(audio.channels.rain.g, surroundings.rain * 0.05 * (1 - altitude * 0.5), 0.6);
     glide(audio.channels.rlow.g, surroundings.rain * (0.045 + 0.012 * Math.sin(now() * 0.6)), 0.6);
-    glide(audio.channels.city.g, (0.18 + 0.3 * surroundings.road) * (1 - altitude * 0.6) * (surroundings.winter ? 0.6 : 1));
-    glide(
-      audio.channels.water.g,
-      surroundings.water * (1 - altitude) * (0.1 + 0.05 * Math.sin(now() * 1.7) + 0.035 * Math.sin(now() * 2.9)),
-    );
-    glide(
-      audio.channels.leaf.g,
-      surroundings.winter
-        ? 0
-        : surroundings.green * (1 - altitude) * (0.05 + 0.022 * Math.sin(now() * 0.37) + 0.012 * Math.sin(now() * 0.9)),
-      0.5,
-    );
   };
   const createCarMotor = () => {
     const oscillator = audio.context.createOscillator();
@@ -84,35 +71,6 @@ export function createAmbience(audio, { now, glide, playTone, ringBell }) {
       glide(audio.channels.railHiss.g, 0);
     }
   };
-  const chirp = (green) => {
-    const pitch = 2600 + Math.random() * 2200;
-    const pan = Math.random() * 1.6 - 0.8;
-    const volume = 0.035 + 0.06 * green * Math.random();
-    const chirpCount = (2 + Math.random() * 5) | 0;
-    const variation = Math.random();
-    for (let i = 0; i < chirpCount; i++) {
-      setTimeout(
-        () =>
-          audio.isOn &&
-          playTone(
-            pitch * (1 + 0.12 * Math.sin(i * variation * 7)),
-            0.07 + 0.05 * variation,
-            volume,
-            pan,
-            'sine',
-            pitch * (variation < 0.5 ? 1.35 : 0.78),
-          ),
-        i * (90 + 60 * variation),
-      );
-    }
-  };
-  const cryGulls = () => {
-    const pan = Math.random() * 1.6 - 0.8;
-    const cryCount = (2 + Math.random() * 3) | 0;
-    for (let i = 0; i < cryCount; i++) {
-      setTimeout(() => audio.isOn && playTone(1500 + Math.random() * 120, 0.24, 0.028, pan, 'sawtooth', 900), i * 290);
-    }
-  };
   /** куранты бьют каждые четверть часа, в полдень стреляет пушка */
   const strikeClock = (surroundings) => {
     const date = new Date();
@@ -133,7 +91,7 @@ export function createAmbience(audio, { now, glide, playTone, ringBell }) {
       }
     }
   };
-  return function update(surroundings, dt) {
+  return function update(surroundings) {
     if (!audio.context || !audio.isOn) {
       return;
     }
@@ -154,18 +112,6 @@ export function createAmbience(audio, { now, glide, playTone, ringBell }) {
     playOwnEngine(surroundings);
     playTraffic(surroundings.cars);
     playTram(surroundings.tram);
-    audio.nextSoundTimer -= dt;
-    if (
-      audio.nextSoundTimer < 0 &&
-      ((audio.nextSoundTimer = 0.5 + (Math.random() * 3.2) / (surroundings.green + 0.12)),
-      surroundings.green > 0.12 && !surroundings.winter && !surroundings.night && !(surroundings.rain > 0.3) && altitude < 0.3)
-    ) {
-      chirp(surroundings.green);
-    }
-    gullTimer -= dt;
-    if (gullTimer < 0 && ((gullTimer = 5 + Math.random() * 13), surroundings.water > 0.45 && !surroundings.winter)) {
-      cryGulls();
-    }
     strikeClock(surroundings);
   };
 }
