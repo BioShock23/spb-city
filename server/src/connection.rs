@@ -7,39 +7,52 @@ use futures_util::{SinkExt, StreamExt};
 use tokio::time::{Instant, interval, timeout};
 use tracing::info;
 
-use crate::hub::{Hub, Inbox};
-use crate::protocol::{ClientMessage, PlayerId, Reason, Refused, ServerMessage, VERSION};
+use crate::hub::{Door, Entrance, Hub, Inbox};
+use crate::protocol::{ClientMessage, Game, Hello, PlayerId, Reason, Refused, ServerMessage, VERSION};
 
 const GREETING: Duration = Duration::from_secs(5);
 const HEARTBEAT: Duration = Duration::from_secs(10);
 const SILENCE: Duration = Duration::from_secs(30);
 const STUCK: Duration = Duration::from_secs(10);
 const FAREWELL: Duration = Duration::from_secs(2);
-const RATE: f64 = 90.0;
-const BURST: f64 = 200.0;
+/// Сколько сообщений в секунду и сколько разом можно прислать. В бою больше: браузер говорит и за своих ботов.
+const CITY_PACE: Pace = Pace {
+    rate: 90.0,
+    burst: 200.0,
+};
+const BATTLE_PACE: Pace = Pace {
+    rate: 300.0,
+    burst: 600.0,
+};
 
 pub async fn serve(mut socket: WebSocket, hub: Hub) {
-    let Some(name) = greet(&mut socket).await else { return };
-    let Some((id, inbox)) = hub.join(name).await else {
+    let Some(Hello { name, game, .. }) = greet(&mut socket).await else {
+        return;
+    };
+    let Some(Entrance { door, id, inbox }) = hub.join(name, game).await else {
         return refuse(&mut socket, Reason::Full).await;
     };
-    info!(id, online = hub.online(), "вошёл");
+    let pace = match game {
+        Game::City => CITY_PACE,
+        Game::Battle => BATTLE_PACE,
+    };
+    info!(id, ?game, online = hub.online(), "вошёл");
     let (mut sink, mut stream) = socket.split();
     let ending = tokio::select! {
-        ending = listen(&mut stream, &hub, id) => ending,
+        ending = listen(&mut stream, &door, id, pace) => ending,
         ending = speak(&mut sink, inbox) => ending,
     };
-    hub.leave(id).await;
+    door.leave(id).await;
     let _ = timeout(FAREWELL, say_goodbye(sink, stream)).await;
     info!(id, ending, "вышел");
 }
 
-async fn greet(socket: &mut WebSocket) -> Option<String> {
+async fn greet(socket: &mut WebSocket) -> Option<Hello> {
     let Ok(Some(Ok(Message::Binary(bytes)))) = timeout(GREETING, socket.recv()).await else {
         return None;
     };
     match ClientMessage::decode(&bytes) {
-        Ok(ClientMessage::Hello(hello)) if hello.version == VERSION => return Some(hello.name),
+        Ok(ClientMessage::Hello(hello)) if hello.version == VERSION => return Some(hello),
         Ok(ClientMessage::Hello(_)) => refuse(socket, Reason::Version).await,
         _ => {}
     }
@@ -60,8 +73,8 @@ async fn say_goodbye(mut sink: SplitSink<WebSocket, Message>, mut stream: SplitS
     while let Some(Ok(_)) = stream.next().await {}
 }
 
-async fn listen(stream: &mut SplitStream<WebSocket>, hub: &Hub, id: PlayerId) -> &'static str {
-    let mut allowance = Allowance::new(Instant::now());
+async fn listen(stream: &mut SplitStream<WebSocket>, door: &Door, id: PlayerId, pace: Pace) -> &'static str {
+    let mut allowance = Allowance::new(pace, Instant::now());
     loop {
         let message = match timeout(SILENCE, stream.next()).await {
             Err(_) => return "молчит",
@@ -73,7 +86,7 @@ async fn listen(stream: &mut SplitStream<WebSocket>, hub: &Hub, id: PlayerId) ->
         }
         match message {
             Message::Binary(bytes) => match ClientMessage::decode(&bytes) {
-                Ok(message) => hub.receive(id, message).await,
+                Ok(message) => door.receive(id, message).await,
                 Err(_) => return "непонятное сообщение",
             },
             Message::Text(_) => return "непонятное сообщение",
@@ -101,21 +114,29 @@ async fn speak(sink: &mut SplitSink<WebSocket, Message>, mut inbox: Inbox) -> &'
     }
 }
 
+#[derive(Clone, Copy)]
+struct Pace {
+    rate: f64,
+    burst: f64,
+}
+
 struct Allowance {
+    pace: Pace,
     left: f64,
     since: Instant,
 }
 
 impl Allowance {
-    fn new(now: Instant) -> Self {
+    fn new(pace: Pace, now: Instant) -> Self {
         Self {
-            left: BURST,
+            pace,
+            left: pace.burst,
             since: now,
         }
     }
 
     fn spend(&mut self, now: Instant) -> bool {
-        self.left = (self.left + (now - self.since).as_secs_f64() * RATE).min(BURST) - 1.0;
+        self.left = (self.left + (now - self.since).as_secs_f64() * self.pace.rate).min(self.pace.burst) - 1.0;
         self.since = now;
         self.left >= 0.0
     }
@@ -128,7 +149,7 @@ mod tests {
     #[test]
     fn allowance_runs_out_on_flood_and_returns_with_time() {
         let start = Instant::now();
-        let mut allowance = Allowance::new(start);
+        let mut allowance = Allowance::new(CITY_PACE, start);
         assert!((0..200).all(|_| allowance.spend(start)));
         assert!(!allowance.spend(start));
         assert!(allowance.spend(start + Duration::from_secs(1)));
@@ -137,7 +158,7 @@ mod tests {
     #[test]
     fn allowance_never_ends_at_normal_pace() {
         let start = Instant::now();
-        let mut allowance = Allowance::new(start);
+        let mut allowance = Allowance::new(CITY_PACE, start);
         assert!((0..10_000).all(|step| allowance.spend(start + Duration::from_millis(step * 20))));
     }
 }
