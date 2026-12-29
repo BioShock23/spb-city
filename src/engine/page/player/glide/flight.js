@@ -30,10 +30,11 @@ const smooth = (share) => share * share * (3 - 2 * share);
  * Полёт на параплане: чистый расчёт, без клавиш, камеры и города.
  * world.surfaceAt(x, y, height): верх того, что в этой точке, { height, kind }.
  * kind: ground, water, roof, sight (памятник, сесть нельзя) или loading (плитка ещё строится).
+ * speed и sink: с какой скоростью начал, opening: за сколько секунд раскроется купол.
  * Углы по часовой стрелке от севера, крен вправо положительный, height это ноги.
  */
-export function createFlight({ x, y, height, yaw }, world) {
-  const flight = { x, y, height, course: yaw, speed: PLANE_PUSH, sink: 0, bank: 0, canopy: 0, above: Infinity };
+export function createFlight({ x, y, height, yaw, speed = PLANE_PUSH, sink = 0, opening = OPENING }, world) {
+  const flight = { x, y, height, course: yaw, speed, sink, bank: 0, canopy: 0, above: Infinity };
   let age = 0;
   let turnBank = 0;
   let lookBank = 0;
@@ -60,7 +61,7 @@ export function createFlight({ x, y, height, yaw }, world) {
     const canLand = surface.kind != 'sight' && surface.kind != 'loading';
     const closeness = canLand ? 1 - clamp01(flight.above / CUSHION) : 0;
     flight.speed += (lerp(trim.speed, TOUCH_SPEED, closeness) - flight.speed) * ease(dt, SPEED_EASE + closeness * 2);
-    if (age < OPENING) {
+    if (age < opening) {
       flight.sink += GRAVITY * (1 - flight.canopy) * dt;
     }
     flight.sink += (sinkFor(trim, flight.speed, flight.bank) - flight.sink) * ease(dt, SINK_EASE * flight.canopy);
@@ -140,7 +141,7 @@ export function createFlight({ x, y, height, yaw }, world) {
      */
     step(dt, controls) {
       age += dt;
-      flight.canopy = smooth(clamp01((age - 0.25) / (OPENING - 0.25)));
+      flight.canopy = smooth(clamp01((age - opening / 4) / (opening * 0.75)));
       const surface = world.surfaceAt(flight.x, flight.y, flight.height);
       flight.above = Math.max(0, flight.height - surface.height);
       const steered = steer(dt, controls);

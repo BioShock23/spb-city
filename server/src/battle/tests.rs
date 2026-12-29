@@ -297,13 +297,41 @@ fn glider_can_be_shot_and_nobody_returns_to_the_plane() {
 
     // Act
     stand.go(1, Mode::Plane, 0.0);
-    stand.go(1, Mode::Glide, 0.0);
     let mode = stand.battle.mode(1);
     stand.shoot(1, 2);
 
     // Assert
     assert_eq!(mode, Mode::Walk);
     assert_eq!(stand.placed(), [(2, 3, 0)]);
+}
+
+#[test]
+fn glider_opens_again_on_the_way_from_a_roof_but_not_in_a_car() {
+    // Arrange
+    let mut stand = Stand::fighting(2, 2);
+
+    // Act
+    stand.go(1, Mode::Glide, 0.0);
+    stand.go(2, Mode::Car, 5.0);
+    stand.go(2, Mode::Glide, 5.0);
+
+    // Assert
+    assert_eq!((stand.battle.mode(1), stand.battle.mode(2)), (Mode::Glide, Mode::Car));
+}
+
+#[test]
+fn zone_spares_only_the_first_glide() {
+    // Arrange
+    let mut stand = Stand::flying(2, 2);
+    stand.land(1, 0.0);
+    stand.go(2, Mode::Glide, 0.0);
+
+    // Act
+    stand.go(1, Mode::Glide, 0.0);
+
+    // Assert
+    let spared = |id| stand.battle.is_spared(id, stand.battle.opened);
+    assert_eq!((spared(1), spared(2)), (false, true));
 }
 
 #[test]

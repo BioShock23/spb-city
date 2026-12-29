@@ -22,7 +22,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   const { peers } = net;
   const watch = createWatch({ peers, isOut: round.isOut, ground: (x, y) => game.ground(x, y, 0) });
   const lives = new Map();
-  const fresh = () => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0 });
+  const fresh = () => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0, roofSince: 0 });
   const state = { ...fresh(), seeking: true, refused: null, silentSince: 0, invited: '', screen: '' };
 
   const lock = () => touch() || document.getElementById('c').requestPointerLock?.()?.catch?.(() => {});
@@ -137,6 +137,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   const keys = {
     gathering: { Enter: actions.vote, KeyI: actions.invite },
     plane: { Space: leap },
+    fight: { Space: () => game.openGlider() },
     victory: { Enter: actions.again },
     over: { Enter: actions.again },
     defeat: { Enter: actions.again, Space: actions.watch },
@@ -147,10 +148,13 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   listenKeys((code, repeat) => {
     if (!isEntered() || document.body.matches('.menu,.gpon')) return false;
     const action = keys[state.screen]?.[code];
-    if (action && !repeat) action();
-    return Boolean(action) || SILENT.has(code);
+    const passed = action && !repeat && action() === false;
+    return (Boolean(action) && !passed) || SILENT.has(code);
   });
-  document.getElementById('jump').addEventListener('pointerdown', () => state.screen === 'plane' && leap());
+  document.getElementById('jump').addEventListener('pointerdown', () => {
+    if (state.screen === 'plane') leap();
+    else if (state.screen === 'fight') game.openGlider();
+  });
 
   const tellNews = (time) => {
     const news = round.data && describeNews(round.data, now());
@@ -188,6 +192,8 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     const screen = chooseScreen({ ...state, ready, phase, result, falling, waited: time - state.silentSince, mode: game.mode });
     if (screen !== state.screen) change(screen);
     if (ready && result && result.place > 1 && screen !== 'fall') spectate(time);
+    if (game.mode !== 'roof') state.roofSince = 0;
+    else state.roofSince ||= time;
     const { target } = watch;
     page.show(describe(screen, {
       data, result, now: now(),
@@ -200,6 +206,8 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
       touch: touch(),
       above: game.glider?.above,
       fresh: time - state.jumpedAt < HINT_TIME,
+      canGlide: screen === 'fight' && game.canOpenGlider,
+      onRoof: state.roofSince > 0 && time - state.roofSince < HINT_TIME,
       news: tellNews(time),
       back: !result && round.isOutside(game.pl, now()) && wayBack(game.pl, round.circle(now())),
       watched: target ? { name: peers.name(target), health: lives.get(target) ?? 100, many: watch.count > 1 } : null,

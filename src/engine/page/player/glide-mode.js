@@ -7,7 +7,7 @@ import { createFlight } from './glide/flight.js';
 import { placementState, player } from './placement.js';
 import { leaveOwnMode, rideState } from './ride-mode.js';
 import { createChase } from './ride/chase.js';
-import { climbRoof } from './roof-mode.js';
+import { climbRoof, roofWalker } from './roof-mode.js';
 import { isSolidAt, surfaceAt } from './solid-top.js';
 import { citySound } from './surroundings.js';
 
@@ -17,6 +17,10 @@ const LEAN = 0.15;
 const FLY_IN = 3.5;
 const SETTLED = 0.01;
 const FARTHEST_START = 150;
+
+/** прыжок с крыши: ниже этой высоты купол не раскрыть */
+const LOWEST_JUMP = 5;
+const ROOF_JUMP = { speed: 7, opening: 0.6 };
 
 let flight = null;
 
@@ -37,10 +41,10 @@ const followFlight = ({ x, y, height }) => {
 /** параплан под куполом или null: { canopy, bank, speed, sink, above, course } */
 export const currentGlider = () => (flight && placementState.playerMode == 'glide' ? flight.state : null);
 
-export function startGlide({ x, y, height, yaw }) {
+export function startGlide({ x, y, height, yaw, ...start }) {
   const wasRiding = placementState.playerMode == 'plane';
   leaveOwnMode();
-  flight = createFlight({ x, y, height, yaw }, { surfaceAt });
+  flight = createFlight({ x, y, height, yaw, ...start }, { surfaceAt });
   followFlight(flight.state);
   if (wasRiding) {
     lastCamera.copy(rideState.camera);
@@ -52,6 +56,23 @@ export function startGlide({ x, y, height, yaw }) {
   isMoving = true;
   placementState.playerMode = 'glide';
   updateHud();
+}
+
+const isFalling = () => (placementState.playerMode == 'roof' ? roofWalker.air : placementState.playerMode == 'walk' && player.air && !player.swim);
+
+/** падает ли игрок с такой высоты, что купол успеет раскрыться */
+export function canOpenGlider() {
+  const height = player.y3 - EYES;
+  return isFalling() && height - surfaceAt(player.x, player.y, height).height >= LOWEST_JUMP;
+}
+
+/** раскрывает параплан в падении; возвращает, получилось ли */
+export function openGlider() {
+  if (!canOpenGlider()) {
+    return false;
+  }
+  startGlide({ x: player.x, y: player.y, height: player.y3 - EYES, yaw: player.yaw, sink: Math.max(0, -player.vy), ...ROOF_JUMP });
+  return true;
 }
 
 const landOnRoof = ({ x, y, height }) => {

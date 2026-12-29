@@ -34,7 +34,7 @@ const LONGEST_GATHERING: f64 = 90_000.0;
 const HURRY: f64 = 3000.0;
 const FAREWELL: f64 = 30_000.0;
 const CAMP: f32 = 25.0;
-/// Сколько после прилёта круг щадит тех, кто ещё в самолёте или под парапланом.
+/// Сколько после прилёта круг щадит тех, кто ещё в самолёте или впервые под парапланом.
 const PLANE_MERCY: f64 = 15_000.0;
 const GLIDE_MERCY: f64 = 120_000.0;
 const BITE: f64 = 1000.0;
@@ -86,6 +86,8 @@ struct Fighter {
     bot: bool,
     ready: bool,
     out: bool,
+    /// Уже стоял на земле после прыжка с самолёта.
+    landed: bool,
     kills: u8,
     weapon: Weapon,
     opened: u16,
@@ -101,6 +103,7 @@ impl Fighter {
             bot,
             ready: false,
             out: false,
+            landed: false,
             kills: 0,
             weapon: Weapon::Empty,
             opened: 0,
@@ -311,6 +314,12 @@ impl Battle {
         if !self.world.travel(id, motion, now) {
             return;
         }
+        if self.is_on()
+            && matches!(mode, Mode::Walk | Mode::Car)
+            && let Some(fighter) = self.fighters.get_mut(&id)
+        {
+            fighter.landed = true;
+        }
         if mode == Mode::Car
             && let Some(motion) = self.world.motion(id)
         {
@@ -325,12 +334,13 @@ impl Battle {
     }
 
     /// Из самолёта выходят только под парапланом и назад не возвращаются.
+    /// Раскрыть параплан можно и пешком: так спускаются с крыш.
     /// Поэтому запоздалая весть со сбора не ставит бойца обратно на улицу.
     fn can_turn(&self, id: PlayerId, mode: Mode) -> bool {
         let known = self.mode(id);
         match mode {
             Mode::Plane => known == Mode::Plane,
-            Mode::Glide => matches!(known, Mode::Plane | Mode::Glide),
+            Mode::Glide => known != Mode::Car,
             Mode::Walk | Mode::Car => known != Mode::Plane || self.phase == Phase::Fight,
             _ => false,
         }
@@ -398,7 +408,7 @@ impl Battle {
     fn is_spared(&self, id: PlayerId, now: f64) -> bool {
         let mercy = match self.mode(id) {
             Mode::Plane => PLANE_MERCY,
-            Mode::Glide => GLIDE_MERCY,
+            Mode::Glide if !self.fighters.get(&id).is_some_and(|fighter| fighter.landed) => GLIDE_MERCY,
             _ => 0.0,
         };
         now - self.opened < mercy / self.settings.pace

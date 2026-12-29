@@ -77,6 +77,18 @@ test('Step_TurnRight_BanksGraduallyAndCarriesView', () => {
   assert.ok(flight.state.course > course + 0.5 && flight.state.x > x);
 });
 
+test('Fly_OpenedInFallFromRoof_LandsSoftlyEvenFromLowHeight', () => {
+  for (const height of [5, 12, 25]) {
+    // Act
+    const path = fly(start(field, { height, speed: 7, sink: 12, opening: 0.6 }));
+
+    // Assert
+    const { landed, sink, time } = path.at(-1);
+    assert.equal(landed, 'ground');
+    assert.ok(sink < 3 && time > 0.8, `${height}: ${sink} ${time}`);
+  }
+});
+
 test('Step_KeysReleased_LevelsOut', () => {
   // Arrange
   const flight = start(field);

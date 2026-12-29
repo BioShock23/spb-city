@@ -23,6 +23,8 @@ const createStand = () => {
       log.glides.push(place);
       game.mode = 'glide';
     },
+    canOpenGlider: false,
+    openGlider: () => game.canOpenGlider && Boolean(log.opened = (log.opened ?? 0) + 1),
     playSalute: () => log.salutes++,
     toggleMap() {},
   });
@@ -144,6 +146,21 @@ test('Fight_StartsWhilePlayerInPlane_PlayerJumps', () => {
 
   // Assert
   assert.equal(log.glides.length, 1);
+});
+
+test('Space_InFight_OpensParachuteOnlyWhenFallingAndLetsJumpThrough', () => {
+  // Arrange
+  const { enter, press, game, log } = createStand();
+  enter('fight');
+  game.mode = 'roof';
+
+  // Act
+  const jumped = press('Space');
+  game.canOpenGlider = true;
+  const opened = press('Space');
+
+  // Assert
+  assert.deepEqual([jumped, opened, log.opened], [false, true, 1]);
 });
 
 test('Placed_OwnDefeat_FallsThenShowsCardThenWatchesKiller', () => {

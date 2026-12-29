@@ -33,10 +33,19 @@ const describeGathering = ({ data, voted, invited }) => ({
   ],
 });
 
-const describeHint = (screen, { touch, above, fresh }) => {
+const describeRoof = ({ touch, canGlide, onRoof }) => {
+  if (canGlide) return touch ? { title: 'Прыжок: раскрыть парашют' } : { keys: [{ names: ['Пробел'], label: 'раскрыть парашют' }] };
+  if (!onRoof) return null;
+  const key = touch ? 'прыжок' : 'пробел';
+  return { title: `Спуститься: ${key}, в воздухе ещё раз ${key}` };
+};
+
+const describeHint = (screen, facts) => {
+  const { touch, above, fresh } = facts;
   if (screen === 'seek') return { title: 'Ищу бой' };
   if (screen === 'lost') return { title: 'Связь пропала, возвращаю в бой' };
   if (screen === 'plane') return touch ? { big: 'Прыгнуть' } : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
+  if (screen === 'fight') return describeRoof(facts);
   if (screen !== 'air') return null;
   const height = `${Math.max(0, Math.round(above ?? 0))} м`;
   if (!fresh) return { big: height };
