@@ -47,6 +47,65 @@ const chooseCarOptions = (road, isBus) => {
   return options;
 };
 
+/** свободно ли место: машина не появится в другой машине, трамвае, стоящей машине или перед носом у едущей */
+const isSpotClear = (world, spot, isBus) => {
+  const { cars } = world;
+  for (const other of cars) {
+    if (
+      vectorLength(other.x - spot[0], other.y - spot[1]) < (isBus && other.bus ? 19 : isBus || other.bus ? 15 : 9) &&
+      abs(other.z - spot[2]) < 3
+    ) {
+      return false;
+    }
+  }
+  for (const tram of world.trams()) {
+    if (
+      tram.sec &&
+      tram.sec.some((section) => {
+        const dx = section[0] - spot[0];
+        const dy = section[1] - spot[1];
+        const ahead = dx * spot[3] + dy * spot[4];
+        return vectorLength(dx, dy) < 13 || (ahead > 0 && ahead < 45 && abs(dx * spot[4] - dy * spot[3]) < 3);
+      })
+    ) {
+      return false;
+    }
+  }
+  const aheadInLane = (x, y) => {
+    const dx = x - spot[0];
+    const dy = y - spot[1];
+    return abs(dx * spot[4] - dy * spot[3]) < 3 ? dx * spot[3] + dy * spot[4] : 1000;
+  };
+  for (const parked of world.parkedCars) {
+    if (parked.on !== 0 && abs(aheadInLane(parked.x, parked.y) - 14) < 22) {
+      return false;
+    }
+  }
+  for (const other of cars) {
+    const gap = aheadInLane(other.x, other.y);
+    if (gap < 0 && gap > -(10 + other.hl + other.v * 2.6) && sin(other.yaw) * spot[3] + cos(other.yaw) * spot[4] > 0.6) {
+      return false;
+    }
+  }
+  return true;
+};
+
+/** скорость, с которой новая машина успеет остановиться перед концом полосы, стоп-линией и соседом */
+const safeStartSpeed = (cars, car, lane, s, road) => {
+  let speed = min(carSpeedByClass[road.c] * 0.75, sqrt(4 * max(0, lane.len - s - 4)));
+  for (const [stopS] of lane.sg) {
+    if (stopS > s) {
+      speed = min(speed, sqrt(4 * max(0, stopS - s - car.hl - 1)));
+    }
+  }
+  for (const other of cars) {
+    if (other.cp === lane && other.at > s) {
+      speed = min(speed, sqrt(other.v * other.v + 4 * max(0, other.at - s - other.hl - car.hl - 2)));
+    }
+  }
+  return speed;
+};
+
 /** появление и удаление машин вокруг игрока */
 export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
   const { city, cars, player } = world;
@@ -58,64 +117,6 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
     const dx = x - player.x;
     const dy = y - player.y;
     return dx * sin(player.yaw) + dy * cos(player.yaw) > distance * 0.4 || (player.y3 > 60 && distance < 260);
-  };
-
-  /** не появится ли машина в другой машине, трамвае, стоящей машине или перед носом у едущей */
-  const isSpotClear = (spot, isBus) => {
-    for (const other of cars) {
-      if (
-        vectorLength(other.x - spot[0], other.y - spot[1]) < (isBus && other.bus ? 19 : isBus || other.bus ? 15 : 9) &&
-        abs(other.z - spot[2]) < 3
-      ) {
-        return false;
-      }
-    }
-    for (const tram of world.trams()) {
-      if (
-        tram.sec &&
-        tram.sec.some((section) => {
-          const dx = section[0] - spot[0];
-          const dy = section[1] - spot[1];
-          const ahead = dx * spot[3] + dy * spot[4];
-          return vectorLength(dx, dy) < 13 || (ahead > 0 && ahead < 45 && abs(dx * spot[4] - dy * spot[3]) < 3);
-        })
-      ) {
-        return false;
-      }
-    }
-    const aheadInLane = (x, y) => {
-      const dx = x - spot[0];
-      const dy = y - spot[1];
-      return abs(dx * spot[4] - dy * spot[3]) < 3 ? dx * spot[3] + dy * spot[4] : 1000;
-    };
-    for (const parked of world.parkedCars) {
-      if (parked.on !== 0 && abs(aheadInLane(parked.x, parked.y) - 14) < 22) {
-        return false;
-      }
-    }
-    for (const other of cars) {
-      const gap = aheadInLane(other.x, other.y);
-      if (gap < 0 && gap > -(10 + other.hl + other.v * 2.6) && sin(other.yaw) * spot[3] + cos(other.yaw) * spot[4] > 0.6) {
-        return false;
-      }
-    }
-    return true;
-  };
-
-  /** скорость, с которой новая машина успеет остановиться перед концом полосы, стоп-линией и соседом */
-  const safeStartSpeed = (car, lane, s, road) => {
-    let speed = min(carSpeedByClass[road.c] * 0.75, sqrt(4 * max(0, lane.len - s - 4)));
-    for (const [stopS] of lane.sg) {
-      if (stopS > s) {
-        speed = min(speed, sqrt(4 * max(0, stopS - s - car.hl - 1)));
-      }
-    }
-    for (const other of cars) {
-      if (other.cp === lane && other.at > s) {
-        speed = min(speed, sqrt(other.v * other.v + 4 * max(0, other.at - s - other.hl - car.hl - 2)));
-      }
-    }
-    return speed;
   };
 
   /** возвращает число появившихся машин: 1 или 0 */
@@ -150,11 +151,11 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
       return 0;
     }
     const s = nearestLanePosition(lane, x, y);
-    if (!isSpotClear(samplePath(lane, s), isBus)) {
+    if (!isSpotClear(world, samplePath(lane, s), isBus)) {
       return 0;
     }
     const car = addCar(lane, s, chooseCarOptions(road, isBus));
-    car.v = safeStartSpeed(car, lane, s, road);
+    car.v = safeStartSpeed(cars, car, lane, s, road);
     cars.push(car);
     return 1;
   };

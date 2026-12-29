@@ -35,60 +35,59 @@ const isMergingAhead = (car, body, connector) => {
   );
 };
 
-/** обзор водителя: что мешает на маршруте и как из-за этого тормозить */
-export function createObstacleScan(traffic) {
-  const probeSample = [0, 0, 0, 0, 0];
-  const nearBodies = [];
-  const nearWalkers = [];
-
-  const collectNearby = (car, connector, range) => {
-    const { bodies, walkers, bystanders } = traffic;
-    const foundBodies = nearBodies;
-    const foundWalkers = nearWalkers;
-    foundBodies.length = 0;
-    foundWalkers.length = 0;
-    const rangeSq = (range + 9) ** 2;
-    const hx = sin(car.yaw);
-    const hy = cos(car.yaw);
-    const minAhead = (car.cp.con && abs(car.cp.turn) > 1) || (connector && connector.con && abs(connector.turn) > 1) ? -99 : -car.hl - 1.5;
-    for (const body of bodies) {
-      if (body.o === car || abs(body.z - car.z) > 2.4) {
-        continue;
-      }
-      const dx = body.x - car.x;
-      const dy = body.y - car.y;
-      if (
-        dx * dx + dy * dy < rangeSq + (body.h > 3 ? 60 : 0) &&
-        dx * hx + dy * hy > minAhead - body.h &&
-        !(
-          car.ws > 2 &&
-          body.o.bk === car &&
-          body.o.ws > 2 &&
-          (cos(body.yaw - car.yaw) < -0.5
-            ? car.ws > 5 && car.id < body.o.id && abs(dx * hy - dy * hx) > 1.5
-            : car.why != 'red' && dx * hx + dy * hy < 0)
-        )
-      ) {
-        foundBodies.push(body);
-      }
+/** кузова и пешеходы рядом с машиной, которые могут помешать */
+const collectNearby = (traffic, car, connector, range, foundBodies, foundWalkers) => {
+  const { bodies, walkers, bystanders } = traffic;
+  foundBodies.length = 0;
+  foundWalkers.length = 0;
+  const rangeSq = (range + 9) ** 2;
+  const hx = sin(car.yaw);
+  const hy = cos(car.yaw);
+  const minAhead = (car.cp.con && abs(car.cp.turn) > 1) || (connector && connector.con && abs(connector.turn) > 1) ? -99 : -car.hl - 1.5;
+  for (const body of bodies) {
+    if (body.o === car || abs(body.z - car.z) > 2.4) {
+      continue;
     }
-    for (const walker of walkers) {
+    const dx = body.x - car.x;
+    const dy = body.y - car.y;
+    if (
+      dx * dx + dy * dy < rangeSq + (body.h > 3 ? 60 : 0) &&
+      dx * hx + dy * hy > minAhead - body.h &&
+      !(
+        car.ws > 2 &&
+        body.o.bk === car &&
+        body.o.ws > 2 &&
+        (cos(body.yaw - car.yaw) < -0.5
+          ? car.ws > 5 && car.id < body.o.id && abs(dx * hy - dy * hx) > 1.5
+          : car.why != 'red' && dx * hx + dy * hy < 0)
+      )
+    ) {
+      foundBodies.push(body);
+    }
+  }
+  for (const walker of walkers) {
+    const dx = walker[0] - car.x;
+    const dy = walker[1] - car.y;
+    if (dx * dx + dy * dy < rangeSq && abs(walker[4] - car.z) < 2) {
+      foundWalkers.push(walker);
+    }
+  }
+  if (car.cp.con || car.cp.len - car.at < range) {
+    for (const walker of bystanders) {
       const dx = walker[0] - car.x;
       const dy = walker[1] - car.y;
-      if (dx * dx + dy * dy < rangeSq && abs(walker[4] - car.z) < 2) {
+      if (dx * dx + dy * dy < 190 && abs(walker[6] - car.z) < 2) {
         foundWalkers.push(walker);
       }
     }
-    if (car.cp.con || car.cp.len - car.at < range) {
-      for (const walker of bystanders) {
-        const dx = walker[0] - car.x;
-        const dy = walker[1] - car.y;
-        if (dx * dx + dy * dy < 190 && abs(walker[6] - car.z) < 2) {
-          foundWalkers.push(walker);
-        }
-      }
-    }
-  };
+  }
+};
+
+/** обзор водителя: что мешает на маршруте и как из-за этого тормозить */
+export function createObstacleScan(traffic) {
+  const probeSample = [0, 0, 0, 0, 0];
+  const bodies = [];
+  const walkers = [];
 
   /** расстояние до пешехода, если он сейчас или вот-вот окажется на пути, иначе бесконечность */
   const walkerGapAt = (car, walker, reach, px, py, isMotorcade) => {
@@ -115,9 +114,7 @@ export function createObstacleScan(traffic) {
   return function accelForObstacles(car, accel, pace) {
     const { isMotorcade, range } = pace;
     const connector = car.cp.con ? car.cp : car.rt[car.rt.indexOf(car.cp) + 1];
-    collectNearby(car, connector, range);
-    const bodies = nearBodies;
-    const walkers = nearWalkers;
+    collectNearby(traffic, car, connector, range, bodies, walkers);
     car.ph = 0;
     if (!bodies.length && !walkers.length) {
       return accel;

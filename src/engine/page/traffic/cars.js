@@ -14,7 +14,7 @@ import { createSpawner } from './cars/spawner.js';
 import { openTramDoorZones, tramBlockDistance } from './cars/tram-surroundings.js';
 import { createWalkerCollector } from './cars/walkers-ahead.js';
 
-export { nodeKey } from './cars/road-graph.js';
+export { nodeKey } from './cars/road-nodes.js';
 
 const { min } = Math;
 
