@@ -1,0 +1,90 @@
+import { tileIndexAt } from '../../../shared/city/grid.js';
+import { groundHeightAt } from '../../city/ground-height.js';
+import { walkersState } from '../../people/walkers/kit.js';
+import { isInsideLandmark, prepareWallSegments } from '../../player/collision.js';
+import { movementState } from '../../player/movement.js';
+import { player } from '../../player/placement.js';
+import { renderFrame, renderFrameState } from '../../render/render-frame.js';
+import { compileScheduler } from '../../render/shader-queue.js';
+import { sharedUniforms } from '../../render/shared-uniforms.js';
+import { gl } from '../../render/webgl-renderer.js';
+import { tileStreamingState } from '../../tiles/tile-streaming.js';
+import { trafficLightState } from '../../traffic/signals.js';
+import { stepStreet, streetTrafficState } from '../../traffic/street-traffic.js';
+import { drawMinimap } from '../../ui/city-map.js';
+import { isUserChanged } from '../../ui/graphics-settings.js';
+import { hudState } from '../../ui/hud.js';
+import { hiddenFrameSamples, sampleHiddenFrame } from '../enter-city.js';
+import { createWarmupRunner } from '../frame-scheduler.js';
+import { qualityLevel } from '../quality-level.js';
+import { quality } from '../quality.js';
+
+/** Пока город закрыт заставкой, прогоняет по одному разу всё, что иначе дёрнуло бы первые кадры. */
+export function createVeilWarmup(startSpot) {
+  const runWarmup = createWarmupRunner([
+    () => {
+      if (tileStreamingState.city.tram.length) {
+        streetTrafficState.trams.sg ??= streetTrafficState.trafficSignals.list;
+        streetTrafficState.trams.gr ??= (signal) => trafficLightState(sharedUniforms.uTime.value, signal);
+        streetTrafficState.trams.step(0.05, player, false, groundHeightAt, () => {});
+      }
+      stepStreet(0.05);
+    },
+    () => hudState.placeScenes.warm(),
+    () => quality.weak || void movementState.throwing.step(0.05, 1),
+    () => {
+      streetTrafficState.ships.step(0.05, player);
+    },
+    () => renderFrameState.waterEffects.pre(),
+    () => {
+      drawMinimap();
+      return true;
+    },
+    () => quality.weak || (hudState.streetCats.step(0.05), void hudState.parkAnimals.step(0.05)),
+  ]);
+  let wallWarmupStep = 0;
+  let isTextWarm = false;
+  let veilFrameCount = 0;
+  let androidVeilFrames = 0;
+  const isAndroid = /Android/.test(navigator.userAgent);
+
+  const warmText = () => {
+    const textContext = document.createElement('canvas').getContext('2d');
+    for (const fontWeight of [800, 700]) {
+      textContext.font = fontWeight + ' 40px "Arial Narrow",Arial,sans-serif';
+      textContext.fillText('Жщ «8»', 0, 40);
+    }
+  };
+
+  return () => {
+    veilFrameCount++;
+    if (
+      gl.hidG &&
+      hiddenFrameSamples.length < 6 &&
+      veilFrameCount > 4 &&
+      veilFrameCount % 3 == 2 &&
+      !qualityLevel &&
+      !isUserChanged('res')
+    ) {
+      sampleHiddenFrame();
+    }
+    if (compileScheduler && isAndroid && androidVeilFrames < 70 && veilFrameCount % 2 && !compileScheduler.tapped) {
+      androidVeilFrames++;
+      renderFrame(0);
+    } else if (veilFrameCount % 6 == 5 && walkersState.crowd) {
+      walkersState.crowd.warm();
+    } else if (
+      veilFrameCount & 1 &&
+      prepareWallSegments(tileIndexAt(startSpot[1] + (wallWarmupStep & 1 ? 40 : -40), startSpot[2] + (wallWarmupStep & 2 ? 40 : -40)), 1.5)
+    ) {
+      wallWarmupStep++;
+    }
+    tileStreamingState.treeField.warm();
+    runWarmup();
+    if (!isTextWarm) {
+      isTextWarm = true;
+      isInsideLandmark(startSpot[1], startSpot[2]);
+      warmText();
+    }
+  };
+}
