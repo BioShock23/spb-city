@@ -1,3 +1,6 @@
+import { createMaterialProps } from './draw-batching/material-props.js';
+import { createRangeDrawer } from './draw-batching/range-drawer.js';
+import { createTextureUnits } from './draw-batching/texture-units.js';
 import { createUniformTracker } from './draw-batching/uniform-tracker.js';
 import { createUniformUpload } from './draw-batching/uniform-upload.js';
 import { createVertexArrays } from './draw-batching/vertex-arrays.js';
@@ -11,87 +14,26 @@ export function createDrawBatcher(renderer, sharedUniforms) {
   const gl = renderer.getContext();
   const glProperties = renderer.properties;
   const glState = renderer.state;
-  const renderStats = renderer.info.render;
-  const TRIANGLES = gl.TRIANGLES;
   const batchStats = {
     off: 0,
     heads: 0,
     runs: 0,
+    unit: createTextureUnits(gl),
   };
-  const textureUnits = new Map();
   let UniformList = null;
-  {
-    let nextUnit = 16;
-    const maxUnits = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
-    batchStats.unit = (uniform) => {
-      let unit = textureUnits.get(uniform);
-      if (unit === undefined) {
-        textureUnits.set(uniform, (unit = nextUnit < maxUnits ? nextUnit++ : -1));
-      }
-      return unit;
-    };
-  }
   /** общее с передачей значений шейдеру: идёт ли сейчас цепочка и чем three грузит текстуры */
   const batch = { isInBatch: 0, textureManager: null, originalUpload: null };
   const tracker = createUniformTracker(glProperties, batchStats);
   const uploadUniforms = createUniformUpload({ gl, glState, sharedUniforms, batchStats, tracker, batch });
   const { readVertexArray, syncBuffers } = createVertexArrays(gl);
-  const onMaterialDispose = function (disposeEvent) {
-    disposeEvent.target.removeEventListener('dispose', onMaterialDispose);
-    disposeEvent.target.fp_ = null;
-  };
-  const getMaterialProps = (material) => {
-    let materialProps = material.fp_;
-    if (!materialProps) {
-      if (!glProperties.has(material)) {
-        return null;
-      }
-      materialProps = material.fp_ = glProperties.get(material);
-      material.addEventListener('dispose', onMaterialDispose);
-    }
-    return materialProps.currentProgram &&
-      materialProps.uniformsList &&
-      materialProps.__version === material.version &&
-      !materialProps.needsLights
-      ? materialProps
-      : null;
-  };
+  const getMaterialProps = createMaterialProps(glProperties);
+  const drawRanges = createRangeDrawer(gl, renderer.info.render);
   let drawList = [];
   const drawVertexArrays = [];
   const drawMaterials = [];
   let currentMaterial = null;
   let currentProps = null;
   let modelMatrixUniform = null;
-  const drawRanges = (mesh, geometry, vertexArray) => {
-    const drawRange = geometry.drawRange;
-    const start = drawRange.start;
-    const end = Math.min(start + drawRange.count, vertexArray.x ? vertexArray.x.count : geometry.attributes.position.count);
-    const instances = geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? 1 / 0) : 0;
-    const groups = Array.isArray(mesh.material) ? geometry.groups : null;
-    for (let groupIndex = 0, groupCount = groups ? groups.length : 1; groupIndex < groupCount; groupIndex++) {
-      let from = start;
-      let to = end;
-      if (groups) {
-        from = Math.max(from, groups[groupIndex].start);
-        to = Math.min(to, groups[groupIndex].start + groups[groupIndex].count);
-      }
-      if (!(to <= from)) {
-        renderStats.calls++;
-        renderStats.triangles += ((to - from) / 3) * (instances || 1);
-        if (vertexArray.x) {
-          if (instances) {
-            gl.drawElementsInstanced(TRIANGLES, to - from, vertexArray.indexType, from * vertexArray.b, instances);
-          } else {
-            gl.drawElements(TRIANGLES, to - from, vertexArray.indexType, from * vertexArray.b);
-          }
-        } else if (instances) {
-          gl.drawArraysInstanced(TRIANGLES, from, to - from, instances);
-        } else {
-          gl.drawArrays(TRIANGLES, from, to - from);
-        }
-      }
-    }
-  };
   const switchMaterial = (material) => {
     if (modelMatrixUniform) {
       modelMatrixUniform.cache[0] = NaN;

@@ -4,6 +4,7 @@ import { createBirdPose } from './birds/bird-pose.js';
 import { createBirds, createFlocks } from './birds/create-birds.js';
 import { createFlockAlarm, startleBird } from './birds/flock-alarm.js';
 import { createLandingSpots } from './birds/landing-spots.js';
+import { createSeating } from './birds/seating.js';
 
 export { buildBirdProtos } from './birds/bird-protos.js';
 
@@ -40,31 +41,7 @@ export function createBirdFlocks({
   const { findLedge, placeFlock } = createLandingSpots({ player, city, tileOf, tiles, isInBuilding, groundAt, isWater, isOnRoad });
   const updateBird = createBirdFlight({ poseBird: createBirdPose({ setBone }), isInBuilding });
   const scareFlock = createFlockAlarm({ birds, player, bodies, cars, sound, panAt });
-  const settleBird = (bird, flock, index, count) => {
-    bird.on = true;
-    bird.isFlying = 0;
-    bird.vx = bird.vy = bird.vz = 0;
-    bird.roll = 0;
-    bird.pitch = 0;
-    bird.wingOpen = 0;
-    if (flock.g || flock.perch) {
-      const ledge = flock.ledge;
-      const along =
-        ((index + 0.5 + (bird.seed - 0.5) * 0.6) / count) * Math.min(ledge[4], flock.g ? 8 : count * 0.75) +
-        (flock.g ? flock.ledgeOffset : Math.max(0, ledge[4] - count * 0.75) * 0.4);
-      bird.x = ledge[0] + ledge[2] * along;
-      bird.z = ledge[1] + ledge[3] * along;
-      bird.y = ledge[5];
-      bird.a = Math.atan2(ledge[6], ledge[7]) + (bird.seed - 0.5);
-    } else {
-      const angle = (bird.seed * 37) % 6.283;
-      const radius = 0.4 + Math.sqrt(bird.seed) * 2.6;
-      bird.x = flock.x + Math.sin(angle) * radius;
-      bird.z = flock.y + Math.cos(angle) * radius;
-      bird.y = groundAt(bird.x, bird.z, 1) ?? 0.15;
-      bird.a = (bird.seed * 91) % 6.283;
-    }
-  };
+  const { settleBird, aimAtSeat } = createSeating({ groundAt });
   const hideFlock = (flock) => {
     flock.on = false;
     for (const bird of birds) {
@@ -110,31 +87,6 @@ export function createBirdFlocks({
         }
       }
     }
-  };
-  /** ставит птице место посадки, сама она остаётся в полёте */
-  const aimAtSeat = (bird, flock, index, count) => {
-    const x = bird.x;
-    const z = bird.z;
-    const y = bird.y;
-    const vx = bird.vx;
-    const vy = bird.vy;
-    const vz = bird.vz;
-    const state = bird.isFlying;
-    settleBird(bird, flock, index, count);
-    bird.targetX = bird.x;
-    bird.targetZ = bird.z;
-    bird.targetY = bird.y;
-    bird.targetHeading = bird.a;
-    bird.x = x;
-    bird.z = z;
-    bird.y = y;
-    bird.vx = vx;
-    bird.vy = vy;
-    bird.vz = vz;
-    bird.isFlying = state || 1;
-    bird.go = 1;
-    bird.takeoffDelay = 0;
-    bird.flightTime = Math.max(bird.flightTime, 1);
   };
   const sendToLand = (flock, isRich) => {
     flock.hasDestination = 1;
