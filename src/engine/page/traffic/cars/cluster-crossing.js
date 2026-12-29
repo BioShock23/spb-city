@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { roadNet } from '../../../shared/driving/roads.js';
 import { samplePath } from './path-geometry.js';
 import { headingAtEnd } from './road-graph.js';
 
@@ -49,7 +51,7 @@ export function createClusterCrossing({ traffic, world, graph, laneOf }) {
     }
     let skippedLength = 0;
     for (; innerCluster(nextArc) === cluster && skippedLength < 40;) {
-      const options = outArcs(nextArc.to).filter((option) => option.e !== nextArc.e && !world.isRoadShut(option.r));
+      const options = outArcs(nextArc.to).filter((option) => option.e !== nextArc.e && !world.isRoadShut(option.r) && (!cityEnabled || roadNet.turn(nextArc, option)));
       if (!options.length) {
         break;
       }

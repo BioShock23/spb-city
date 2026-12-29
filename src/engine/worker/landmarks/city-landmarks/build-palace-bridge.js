@@ -3,13 +3,15 @@ import { MeshBuilder } from '../../../shared/geometry/mesh-builder.js';
 import { pedestalGranite } from './kit.js';
 
 /** Дворцовый мост: неподвижные пролёты, опоры и разводные крылья */
-export function buildPalaceBridge(deckProfile) {
+export function buildPalaceBridge(deckProfile, footprint = false) {
   const startBank = [-507, 342.5];
   const endBank = [-353, 134.5];
   const bridgeLength = vectorLength(endBank[0] - startBank[0], endBank[1] - startBank[1]);
   const heading = (Math.atan2(endBank[1] - startBank[1], endBank[0] - startBank[0]) * 180) / Math.PI;
   const halfWidth = 13.9;
   const roadHalfWidth = 11;
+  const runout = 7;
+  if (footprint) return { a: startBank, b: endBank, half: roadHalfWidth, runout };
   const createBridgeMesh = () => new MeshBuilder().at(startBank[0], startBank[1], heading);
   const fixedMesh = createBridgeMesh();
   const leafStart = bridgeLength / 2 - 28;
@@ -109,8 +111,8 @@ export function buildPalaceBridge(deckProfile) {
     }
     return 1.3 + 2.4 * Math.pow(Math.max(0, 1 - nearest / 21), 2);
   };
-  addDeck(fixedMesh, -7, leafStart, deckHeightAtX, girderDepth);
-  addDeck(fixedMesh, leafEnd, bridgeLength + 7, deckHeightAtX, girderDepth);
+  addDeck(fixedMesh, -runout, leafStart, deckHeightAtX, girderDepth);
+  addDeck(fixedMesh, leafEnd, bridgeLength + runout, deckHeightAtX, girderDepth);
   for (const pierX of pierPositions) {
     const isLeafPier = pierX == leafStart || pierX == leafEnd;
     const pierWidth = isLeafPier ? 9 : 4.6;

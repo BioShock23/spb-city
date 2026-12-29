@@ -13,7 +13,7 @@ export function createDriverView({ game, carState }) {
     bodyMatrix
       .makeRotationY(-carState.a)
       .multiply(scratchMatrix.makeRotationX(carState.sp + carState.p))
-      .multiply(scratchMatrix.makeRotationZ(carState.r))
+      .multiply(scratchMatrix.makeRotationZ(carState.r + (carState.sr || 0)))
       .setPosition(carState.x, carState.g + carState.h, -carState.y);
   const syncPlayerToCar = () => {
     updateBodyMatrix();
@@ -39,7 +39,7 @@ export function createDriverView({ game, carState }) {
     cameraOut.z = eyePosition[2];
     const yawOffset = wrapAngle(player.yaw - carState.a);
     const bodyPitch = carState.sp + carState.p * 0.9;
-    const bodyRoll = carState.r * 0.8;
+    const bodyRoll = (carState.sr || 0) + carState.r * 0.8;
     cameraTilt[0] = bodyPitch * Math.cos(yawOffset) + bodyRoll * Math.sin(yawOffset);
     cameraTilt[1] = bodyRoll * Math.cos(yawOffset) - bodyPitch * Math.sin(yawOffset);
     return cameraTilt;

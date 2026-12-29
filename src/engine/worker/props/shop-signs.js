@@ -1,3 +1,4 @@
+import { voLayer } from '../facades/layer.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { TILE_SIZE, hash01 } from '../../shared/city/grid.js';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.js';
@@ -15,6 +16,7 @@ import { addShopLight } from './shop-lights.js';
 /** вывески заведений и таблички с адресами на домах */
 export function buildShopSigns(tile, originX, originY, transfers) {
   const lights = [];
+  const replaced = new Set();
   const places = workerCityState.lampsByTile.get(tile) || [];
   const buildings = workerCityState.workerCity.B;
   const first = buildings.t0[tile];
@@ -48,6 +50,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
           b: buildingIndex,
           i,
           p: outline,
+          custom: voLayer && voLayer.owner(buildings, buildingIndex, outline, i),
         });
       }
     }
@@ -212,7 +215,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
     ];
     const normal = [nx, 0, -ny];
     const corner = (point, y, texU, texV) => signMesh.v(point[0], y, -point[1], 24, ...normal, 200, 200, 200, texU / 2, texV / 2, 255);
-    signMesh.quad(
+    if (!bestWall.custom) signMesh.quad(
       corner(start, baseY, atlasLeft, atlasY + ROW_HEIGHT - 1),
       corner(end, baseY, atlasLeft + boardPixels, atlasY + ROW_HEIGHT - 1),
       corner(end, baseY + boardHeight, atlasLeft + boardPixels, atlasY + 1),
@@ -226,6 +229,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
         !bestWall.u.some(([from, to]) => doorAlong > from - 0.25 && doorAlong < to + 0.25 && to != center + boardWidth / 2 + 0.15) &&
         !isBlocked(bestWall, doorAlong, 0.3) &&
         !buildingHits.in(tile, bestWall.ax + bestWall.dx * doorAlong + nx * 0.95, bestWall.ay + bestWall.dy * doorAlong + ny * 0.95, 20);
+      if (bestWall.custom) replaced.add(lights.length);
       addShopLight(lights, bestWall, center, boardWidth, baseY, title, colorRoll, hasDoorLight ? doorAlong : 0);
       if (lights[lights.length - 1]) {
         bestWall.u.push([doorAlong - 0.3, doorAlong + 0.3]);
@@ -274,7 +278,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
         const leftOut = side > 0 ? 0.88 : 0.16;
         const rightOut = side > 0 ? 0.16 : 0.88;
         const lowY = baseY - 0.12;
-        signMesh.quad(
+        if (!bestWall.custom) signMesh.quad(
           bladeVertex(rightOut, lowY, ROW_HEIGHT - 1, ROW_HEIGHT - 1),
           bladeVertex(leftOut, lowY, 0, ROW_HEIGHT - 1),
           bladeVertex(leftOut, lowY + 0.72, 0, 1),
@@ -507,7 +511,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
   if (!signMesh.n) {
     shrinkCanvas(context);
     return {
-      lt: new Float32Array(lights),
+      lt: new Float32Array(replaced.size ? lights.filter((_, k) => !replaced.has(k - k % 7)) : lights),
     };
   }
   const usedHeight = Math.min(ATLAS_SIZE, (atlasRow + 1) * ROW_HEIGHT);
@@ -521,7 +525,7 @@ export function buildShopSigns(tile, originX, originY, transfers) {
   shrinkCanvas(context);
   transfers.push(packed.buffer);
   return {
-    lt: new Float32Array(lights),
+    lt: new Float32Array(replaced.size ? lights.filter((_, k) => !replaced.has(k - k % 7)) : lights),
     sign: signMesh.out(transfers),
     simg: packed,
     sh: usedHeight,

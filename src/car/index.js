@@ -1,3 +1,6 @@
+import { cityEnabled } from '../engine/shared/driving/enabled.js';
+import { dynamics } from '../engine/shared/driving/drive.js';
+import { createGarage, profile } from '../engine/page/driving/garage.js';
 import { clamp } from '../shared/math.js';
 import { createCarCamera } from './camera.js';
 import { createDash } from './dash.js';
@@ -11,11 +14,13 @@ const BUMPER = { edge: 0.7, slowest: 4, softest: 1.5 };
 const { abs, cos, hypot, max, sin } = Math;
 
 export const startCar = ({ game, people, crash, createCarSound }) => {
-  const drive = createDrive();
+  const drive = cityEnabled ? dynamics.createDrive() : createDrive();
   const camera = createCarCamera(game);
+  const garage = cityEnabled ? createGarage(drive, camera) : null;
   const traces = createTireTraces(game);
   const voice = createCarVoice({ game, state: drive.state, createCarSound });
   let current = null;
+  let placement;
   let dash = null;
 
   const hitPeople = (car, dt) => {
@@ -39,6 +44,7 @@ export const startCar = ({ game, people, crash, createCarSound }) => {
 
   return {
     state: drive.state,
+    changeVehicle: () => garage?.reset(),
     get car() {
       return current;
     },
@@ -58,9 +64,18 @@ export const startCar = ({ game, people, crash, createCarSound }) => {
     drive(car, dt, { cap, ...input }) {
       current = car;
       voice.holdHandbrake(Boolean(input.handbrake));
-      if (!car.v && !car.vl && !car.w && !car.thr) drive.reset();
+      // A sub-step pedal tap must survive even when the car has not moved yet.
+      if (garage ? car.placement !== placement : !car.v && !car.vl && !car.w && !car.thr) drive.reset();
+      placement = car.placement;
       const before = car.a;
+      if (garage) {
+        car.vehicleProfile = profile;
+        cap = Math.min(cap, profile.speedLimit ?? cap);
+        input.steering *= profile.steeringScale ?? 1;
+        input.throttle *= profile.power ?? 1;
+      }
       drive.step(car, dt, limitSpeed(car, cap, input));
+      garage?.step(car, dt);
       hitPeople(car, dt);
       traces.leave(car, drive.state, dt);
       return car.a - before;
@@ -68,6 +83,7 @@ export const startCar = ({ game, people, crash, createCarSound }) => {
     heading: (car) => camera.heading(car, drive.state.angle),
     frame(kit, vehicle) {
       traces.attach(kit);
+      garage?.frame(kit, vehicle, camera.inside && game.mode === 'car');
       crash.step();
       if (!vehicle.on) dash?.hide();
     },

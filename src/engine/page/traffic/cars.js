@@ -1,3 +1,6 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { roadNet } from '../../shared/driving/roads.js';
+import { trafficFlow } from '../driving/traffic-flow.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { createBodyCollector } from './cars/bodies.js';
 import { advanceCar, currentPath, routePoint } from './cars/car-position.js';
@@ -59,6 +62,7 @@ export function createCarTraffic(env) {
   const graph = createRoadGraph({ traffic, nodeIndex: env.nodeIx });
   const laneOf = createLanePaths({ traffic, graph, signals: env.SG, city });
   const connectors = createConnectors({ traffic, graph });
+  if (cityEnabled) traffic.flow = trafficFlow({lane: laneOf, at: samplePath, connect: connectors.connectLanes, roadNet});
   const extendRoute = createRoutePlanner({ traffic, world, graph, laneOf, connectors });
   const addCar = (lane, s, options) => createCar(traffic, world, lane, s, options);
   const spawner = createSpawner({ traffic, world, graph, laneOf, addCar });
@@ -96,6 +100,7 @@ export function createCarTraffic(env) {
     }
     const trams = world.trams();
     traffic.bodies = collectBodies(trams);
+    traffic.flow?.index(traffic.bodies);
     traffic.walkers = [];
     traffic.bystanders = [];
     collectWalkers(traffic.walkers, traffic.bystanders);
@@ -103,13 +108,14 @@ export function createCarTraffic(env) {
     if (traffic.frameCount & 1) {
       coastToJunctions(cars, dt);
     } else {
+      traffic.flow?.plan(cars, traffic.simTime);
       issuePermits(approachJunctions(cars, extendRoute, traffic.time));
     }
     for (const car of cars) {
       driveCar(car, dt);
     }
     for (const car of cars) {
-      advanceCar(car, dt);
+      advanceCar(car, dt, traffic.flow);
     }
     spawner.removeFarCars(dt);
   }

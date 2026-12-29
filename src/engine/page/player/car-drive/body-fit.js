@@ -1,10 +1,12 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { profile, hull } from '../../driving/garage.js';
 import { pushCircleOut } from './contacts.js';
 
 const sideProbeOffsets = [1.24, 0.84, 0.42, 0, -0.42, -0.84, -1.24];
 const halfBodyWidth = 0.81;
 
 /** круги, которыми покрыт кузов: вдоль, поперёк, радиус */
-export const bodyProbes = [
+export const bodyProbes = cityEnabled ? hull : [
   ...sideProbeOffsets.map((along) => [along, 0, halfBodyWidth]),
   ...[
     [1, 1],
@@ -23,6 +25,8 @@ export function createBodyFit({ game, contacts, gatherCollision }) {
   const isWheelOverEdge = (x, y, heading, ground) => {
     const sinHeading = Math.sin(heading);
     const cosHeading = Math.cos(heading);
+    if (cityEnabled) return profile.wheels.some(([across, along]) =>
+      isDropOrStep(x + sinHeading * along + cosHeading * across, y + cosHeading * along - sinHeading * across, ground));
     for (const along of [1.7, -1.7]) {
       for (const across of [0.62, -0.62]) {
         if (isDropOrStep(x + sinHeading * along + cosHeading * across, y + cosHeading * along - sinHeading * across, ground)) {

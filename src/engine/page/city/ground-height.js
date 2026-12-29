@@ -1,3 +1,6 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { roadSurface } from '../../shared/driving/road-surface.js';
+import { buildBridgeCeiling } from '../../shared/city/road-fixes.js';
 import { Matrix4, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, projectLonLat, tileIndexAt } from '../../shared/city/grid.js';
@@ -86,6 +89,18 @@ export function roadDeckHeightAt(x, y, maxHeight) {
     }
   }
   return highest;
+}
+
+let surfaceCity, vehicleSurface;
+export function vehicleGroundAt(x, y, maxHeight) {
+  const city = tileStreamingState.city;
+  if (!cityEnabled || !city) return groundHeightAt(x, y, maxHeight);
+  if (city !== surfaceCity) {
+    surfaceCity = city;
+    vehicleSurface = roadSurface(city, buildBridgeCeiling(city.R));
+  }
+  return vehicleSurface(x, y, maxHeight - .35, isWaterAt,
+    groundHeightState.bridgeRaise > .02 ? groundHeightState.palaceBridge : null);
 }
 
 export function groundHeightAt(x, y, maxHeight) {

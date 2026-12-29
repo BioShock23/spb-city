@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { roadNet } from '../../shared/driving/roads.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { parkingSide } from '../../shared/traffic/lanes.js';
 import { laneOffset } from './lanes.js';
@@ -70,6 +72,7 @@ export function createMotorcade(env) {
     for (const other of isIncoming ? traffic.ins(node) : traffic.outs(node)) {
       if (
         other.e === arc.e ||
+        (cityEnabled && !(isIncoming ? roadNet.turn(other, arc) : roadNet.turn(arc, other))) ||
         (isRelaxed ? env.shut(other.r) || other.r.c > 3 || other.r.w < 5 : !isMajorRoad(other.r, 1) || isAlongTramTrack(other))
       ) {
         continue;
@@ -141,10 +144,10 @@ export function createMotorcade(env) {
     let bestScore = isFacingPlayer ? 170 : 110;
     let bestEdge = null;
     for (const road of env.roads()) {
-      if (isMajorRoad(road)) {
+      if (isMajorRoad(road) && roadNet.directions(road).length) {
         for (const edge of traffic.edges(road)) {
           for (let s = 0; s <= edge.len; s += 20) {
-            const arc = traffic.arcOf(edge, 1);
+            const arc = traffic.arcOf(edge, roadNet.permits(edge.r, 1) ? 1 : -1);
             const lane = traffic.lane(arc, -1);
             const point = traffic.pos(
               {
@@ -168,7 +171,7 @@ export function createMotorcade(env) {
     const heading = traffic.headAt(bestEdge, 1);
     const againstView = heading[0] * sin(player.yaw) + heading[1] * cos(player.yaw) > 0 ? -1 : 1;
     const preferred = isFacingPlayer ? againstView : -againstView;
-    for (const direction of bestEdge.r.ow ? [1] : [preferred, -preferred]) {
+    for (const direction of roadNet.directions(bestEdge.r, preferred)) {
       const arc = traffic.arcOf(bestEdge, direction);
       let approachLength = arc.len / 2;
       const arcs = [arc];

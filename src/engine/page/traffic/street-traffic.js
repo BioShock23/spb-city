@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { exterior } from '../driving/garage.js';
 import { hooks } from '../../../game.js';
 import { BufferAttribute, InstancedBufferGeometry } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.js';
@@ -333,6 +335,7 @@ function drawVehicles(dt, isTrafficHidden) {
     ownCar.nob = placementState.playerMode == 'car' && hooks.car.inside;
     ownCar.tt = 9;
     ownCar.sg = playerCar.sig;
+    if (cityEnabled) exterior(ownCar);
     carsWithPlayer.length = 0;
     for (const car of movingCars) {
       carsWithPlayer.push(car);

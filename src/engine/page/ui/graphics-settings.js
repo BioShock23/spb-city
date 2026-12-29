@@ -1,3 +1,5 @@
+import { cityGraphics } from '../driving/graphics.js';
+
 const graphicsSettingGroups = ['Картинка', 'Свет', 'Вода и погода', 'Город', 'Камера'];
 
 export const graphicsSettingDefs = [
@@ -33,6 +35,11 @@ export const graphicsSettingDefs = [
   ['sens', 'Скорость взгляда', [0.3, 3, 0.1], [1, 1, 1, 1], 'Камера'],
   ['inv', 'Осмотр на телефоне', ['за пальцем', 'наоборот'], [0, 0, 0, 0], 'Камера'],
 ];
+
+if (cityGraphics) {
+  const off = new Set(['clouds', 'bloom', 'flare', 'shafts', 'refl', 'lens']);
+  for (const [key, , , values] of graphicsSettingDefs) if (off.has(key)) values.fill(0);
+}
 
 graphicsSettingDefs.sort((a, b) => graphicsSettingGroups.indexOf(a[4]) - graphicsSettingGroups.indexOf(b[4]));
 

@@ -1,3 +1,5 @@
+import { cityEnabled } from '../engine/shared/driving/enabled.js';
+import { addVehicleMenu } from '../engine/page/driving/garage.js';
 import { listKeys } from './menu/hints.js';
 import { listenKeyboard } from './menu/keyboard.js';
 import { buildLayout, find, renderKeys } from './menu/layout.js';
@@ -5,6 +7,7 @@ import { createPanel } from './menu/panel.js';
 import { listenPointer } from './menu/pointer.js';
 
 export const startMenu = (game) => {
+  if (cityEnabled) addVehicleMenu(game);
   if (!matchMedia('(pointer:fine)').matches) return;
   const [canvas, search, hint] = [find('#c'), find('#q'), find('#hint')];
   const { legend, tips, more } = buildLayout();

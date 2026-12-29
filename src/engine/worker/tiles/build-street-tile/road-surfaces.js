@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { roadArt } from '../street.js';
 import { SKIPPED_BRIDGES } from '../exclusions.js';
 import { workerCityState } from '../worker-city.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
@@ -5,10 +7,11 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 /** разметка дорог, рельсы трамвая и железная дорога */
 export function addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile }) {
   for (const road of roads) {
-    if (road.c > 4 || road.w < 4.5 || SKIPPED_BRIDGES.has(workerCityState.workerCity.nameSkip[road.nm])) {
+    if ((road.c > 4 && !(road.rules?.forward != null && road.L > 1)) || road.w < 4.5 || SKIPPED_BRIDGES.has(workerCityState.workerCity.nameSkip[road.nm])) {
       continue;
     }
-    const laneCount = road.c > 3 || road.w < 6.5 ? 1 : road.L || Math.max(road.ow ? 1 : 2, Math.round(road.w / 3.5));
+    const layout = cityEnabled && roadArt.layout(road);
+    const laneCount = layout?.lanes ?? (road.c > 3 || road.w < 6.5 ? 1 : road.L || Math.max(road.ow ? 1 : 2, Math.round(road.w / 3.5)));
     let leftShared = 0;
     let rightShared = 0;
     let totalLength = 0;
@@ -56,8 +59,8 @@ export function addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile }) {
       road.w,
       5,
       [
-        laneCount * 10,
-        (road.ow ? 128 : 0) + (leftShared > totalLength * 0.5 ? 64 : 0) + (rightShared > totalLength * 0.5 ? 32 : 0),
+        laneCount * 10 + (cityEnabled ? roadArt.dividerMode(road) : 0),
+        (layout?.bits || 0) + (road.ow && !(layout?.bits & 15) ? 128 : 0) + (leftShared > totalLength * 0.5 ? 64 : 0) + (rightShared > totalLength * 0.5 ? 32 : 0),
         Math.min(255, Math.round(road.w * 8)),
       ],
       road.z ? 0.1 : 0.05,

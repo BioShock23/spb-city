@@ -1,3 +1,4 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { pushCircleOut } from './contacts.js';
 import { CAR_TOP_SPEED } from './state.js';
@@ -9,6 +10,11 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
   const { pl: player } = game;
   const carState = car.D;
   const resetCarAt = (spot) => {
+    if (cityEnabled) {
+      carState.placement = (carState.placement ?? 0) + 1;
+      carState.brakeHold = false;
+      carState.hb = carState.brk = carState.thr = carState.gt = 0;
+    }
     carState.x = spot[0];
     carState.y = spot[1];
     carState.a = spot[2];
@@ -118,7 +124,7 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
       for (const forward of [0.3, -1.4, 2, -2.6, 3.2]) {
         const x = carState.x + cosHeading * sideways + sinHeading * forward;
         const y = carState.y - sinHeading * sideways + cosHeading * forward;
-        const ground = game.ground(x, y, carState.g + 0.6);
+        const ground = game.ground(x, y, carState.g + (cityEnabled ? 0.35 : 0.6));
         if (
           ground === null ||
           Math.abs(ground - carState.g) > 0.5 ||
@@ -141,5 +147,5 @@ export function createCarPlacement({ game, car, driving, contacts, gatherCollisi
     cockpit.setVisible(false);
     sound.update(0);
   };
-  return { parkNear, board, returnToRoad, leave, findExitSpot, drop };
+  return { resetCarAt, parkNear, board, returnToRoad, leave, findExitSpot, drop };
 }

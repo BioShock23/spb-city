@@ -1,10 +1,12 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { roadCtl } from '../street.js';
 import { workerCityState } from '../worker-city.js';
 import { tileBridgeCeiling } from '../../geometry/roads.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 
 /** рисует ленту вдоль линии: рвёт её на переходах и въездах в туннель, кладёт на мост */
-export function createRoadRibbon({ tile, originX, originY, decals }) {
-  const crossingPoints = (workerCityState.pointsByTile.get(tile) || []).filter((node) => node[0] == 3).map((node) => [node[1], node[2]]);
+export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
+  const crossingPoints = cityEnabled ? roadCtl.gaps(roads) : (workerCityState.pointsByTile.get(tile) || []).filter((node) => node[0] == 3).map((node) => [node[1], node[2]]);
   const centerX = originX + 250;
   const centerY = originY + 250;
   const bridgeCeiling = tileBridgeCeiling(tile);
@@ -82,20 +84,20 @@ export function createRoadRibbon({ tile, originX, originY, decals }) {
         ];
         const crossings = [];
         if (material == 5) {
-          for (const [x2, y2] of crossingPoints) {
+          for (const [x2, y2, pad = 2.4] of crossingPoints) {
             const along = ((x2 - prevX) * (x - prevX) + (y2 - prevY) * (y - prevY)) / (segmentLength || 1);
             if (
-              along > -2.4 &&
-              along < segmentLength + 2.4 &&
+              along > -pad &&
+              along < segmentLength + pad &&
               Math.abs((x2 - prevX) * (y - prevY) - (y2 - prevY) * (x - prevX)) / (segmentLength || 1) < 1.2
             ) {
-              crossings.push(along);
+              crossings.push([along, pad]);
             }
           }
         }
-        crossings.sort((a, b) => a - b);
-        for (const crossing of [...crossings, null]) {
-          const end = crossing === null ? to : Math.min(to, crossing - 2.4);
+        crossings.sort((a, b) => a[0] - b[0]);
+        for (const [crossing, pad] of [...crossings, [null, 0]]) {
+          const end = crossing === null ? to : Math.min(to, crossing - pad);
           if (end > from) {
             if (!strip.length) {
               strip.push(pointAt(from));
@@ -108,7 +110,7 @@ export function createRoadRibbon({ tile, originX, originY, decals }) {
           if (crossing !== null) {
             flushStrip();
             strip = [];
-            from = Math.max(from, crossing + 2.4);
+            from = Math.max(from, crossing + pad);
           }
         }
         if (isAtJunction) {

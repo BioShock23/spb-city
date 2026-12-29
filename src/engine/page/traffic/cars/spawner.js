@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { roadNet } from '../../../shared/driving/roads.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { clamp } from '../../../shared/math/scalar.js';
 import { MAX_CARS, carWeight, createSpawnSampler, crowdFactor } from '../density.js';
@@ -50,6 +52,9 @@ const chooseCarOptions = (road, isBus) => {
 /** свободно ли место: машина не появится в другой машине, трамвае, стоящей машине или перед носом у едущей */
 const isSpotClear = (world, spot, isBus) => {
   const { cars } = world;
+  const driver = cityEnabled && world.playerCar?.();
+  if (driver && Math.abs((driver.g || 0) - spot[2]) < 3 &&
+      vectorLength(driver.x - spot[0], driver.y - spot[1]) < 18 + vectorLength(driver.v, driver.vl || 0) * 1.5) return false;
   for (const other of cars) {
     if (
       vectorLength(other.x - spot[0], other.y - spot[1]) < (isBus && other.bus ? 19 : isBus || other.bus ? 15 : 9) &&
@@ -137,16 +142,15 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
     if (!edge || edge.len < 16) {
       return 0;
     }
-    let arc = arcOf(edge, road.ow || random() < 0.5 ? 1 : -1);
-    if (isDeadEndArc(arc) && (road.ow || ((arc = arcOf(edge, -arc.d)), isDeadEndArc(arc)))) {
-      return 0;
-    }
+    const preferred = (!cityEnabled && road.ow) || random() < 0.5 ? 1 : -1;
+    const arc = roadNet.directions(road, preferred).map(d => arcOf(edge, d)).find(a => !isDeadEndArc(a));
+    if (!arc) return 0;
     let laneIndex = (random() * arc.n) | 0;
     const isBus = road.c && road.c < 3 && road.w > 8 && random() < 0.11;
     if (isBus) {
       laneIndex = 0;
     }
-    const lane = laneOf(arc, laneIndex);
+    const lane = laneOf(arc, cityEnabled ? roadNet.lane(arc, laneIndex, isBus) : laneIndex);
     if (lane.cl || lane.len < 8 || cars.some((other) => other.cv !== undefined && vectorLength(other.x - x, other.y - y) < 40)) {
       return 0;
     }
@@ -165,7 +169,9 @@ export function createSpawner({ traffic, world, graph, laneOf, addCar }) {
     const roads = world.roadsNearPlayer();
     traffic.spawnField = sampleSpawnField(dt, roads, player.x, player.y);
     traffic.wantedCars = traffic.spawnField
-      ? min(MAX_CARS, traffic.spawnField.total * crowdFactor('car', traffic.weather) * world.densityFactor()) | 0
+      ? traffic.flow
+        ? traffic.flow.target(MAX_CARS, traffic.spawnField.total * crowdFactor('car', traffic.weather) * world.densityFactor(), cars)
+        : min(MAX_CARS, traffic.spawnField.total * crowdFactor('car', traffic.weather) * world.densityFactor()) | 0
       : 0;
   };
 

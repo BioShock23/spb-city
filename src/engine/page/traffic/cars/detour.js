@@ -1,3 +1,4 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
 import { laneOffset } from '../lanes.js';
 import { routePoint } from './car-position.js';
 
@@ -102,14 +103,14 @@ export const planDetour = (world, car) => {
   const sample = routePoint(car, car.s + ahead);
   const side = (blockerBody.x - sample[0]) * sample[4] - (blockerBody.y - sample[1]) * sample[3];
   const shift = side - blockerBody.w - car.wd - 0.35;
-  if (shift > -0.25 || shift < -3.4) {
+  if (shift > -0.25 || (cityEnabled ? -shift + car.wd + .15 > Math.min(2, road.w / (road.L || 1) / 2) : shift < -3.4)) {
     return;
   }
   const laneOffset2 = -laneOffset(road, car.dir, lane.ln) * car.dir;
   const leftEdge = road.ow ? -road.w / 2 + 0.4 : 0;
   const crossesCenter = laneOffset2 + shift - car.wd < leftEdge;
   if (
-    !(road.ow && crossesCenter) &&
+    !((cityEnabled || road.ow) && crossesCenter) &&
     !(crossesCenter && laneOffset2 + shift - car.wd < -road.w / 2 + 1.2) &&
     isDetourClear(world, car, blockerBody, sample, ahead, shift, crossesCenter)
   ) {

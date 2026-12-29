@@ -1,0 +1,41 @@
+SPB Drift — модели автомобилей
+
+Hyundai Accent (TaGAZ) 2004
+Автор — panderlaike_design (https://sketchfab.com/panderlaike_design)
+https://sketchfab.com/3d-models/hyundai-accent-tagaz-2004-b00b5faebc314e54aef423e46230e963
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Изменения для игры — упрощены кузов и колёса, добавлены световые группы,
+кузов перекрашен в синий, убраны исходные номера и детали салона.
+
+Hyundai Accent 5 doors 2005
+Автор — hedgedog (https://sketchfab.com/hedgedog)
+https://sketchfab.com/3d-models/hyundai-accent-5-doors-2005-ecc53b9371604782b23d3056556f9080
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Источник GLB — Objaverse 1.0, Allen Institute for AI, Deitke et al.
+https://huggingface.co/datasets/allenai/objaverse/blob/main/glbs/000-101/ecc53b9371604782b23d3056556f9080.glb
+Изменения для игры — оставлен внешний кузов, закрыты проёмы остекления,
+упрощены колёса, добавлены материалы, окраска и световые группы.
+
+BMW 3 Series G20 (2019)
+Автор — canaquino (https://sketchfab.com/canaquino)
+https://sketchfab.com/3d-models/bmw-3-series-g20-2019-d696275f625b4e41a4f73d16ceacc8fc
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Изменения для игры — удалены детали салона, упрощена
+сетка, выровнены колёса, заменены материалы, добавлены графитовая окраска
+и световые группы.
+
+Ford Fiesta Mk5
+Автор — 🇷🇴シRuletăシ🇷🇴 (https://sketchfab.com/romanian_guy_0069)
+https://sketchfab.com/3d-models/ford-fiesta-mk5-f3a9d5d1fc9142d297f8d3c4d9b91431
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Изменения для игры — кузов перекрашен в красный, упрощены геометрия
+и материалы, удалены детали салона и номера, добавлены световые группы.
+
+Все модели масштабированы, разбиты на кузов и вращающиеся колёса,
+переупакованы в GLB с квантованными координатами и цветами вершин.
+Миниатюры в меню сделаны по этим моделям и исходной машине города.
+Авторы исходных моделей не связаны с проектом.

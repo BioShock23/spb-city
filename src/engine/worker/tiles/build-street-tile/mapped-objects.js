@@ -1,3 +1,4 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
 import { placeCrossingSigns, placeBusStop } from './mapped-objects/roadside-objects.js';
 import { placeMetroEntrance } from './mapped-objects/metro-entrances.js';
 import { workerCityState } from '../worker-city.js';
@@ -20,7 +21,7 @@ export function placeMappedObjects({ tile, isInTile, findNearestRoad, addInstanc
       ) &&
       nodeType != 1
     ) {
-      if (nodeType == 3) {
+      if (nodeType == 3 && !cityEnabled) {
         placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance });
       } else if (nodeType == 2) {
         placeBusStop({ findNearestRoad, x, y, tile, addInstance });

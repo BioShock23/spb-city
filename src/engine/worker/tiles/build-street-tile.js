@@ -1,3 +1,7 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { roadClear } from './street.js';
+import { addMarkings } from './build-street-tile/markings.js';
+import { voLayer } from '../facades/layer.js';
 import { outlineRoads } from './build-street-tile/road-outline.js';
 import { cutCityBlocks, addBlockGround, addRoadwayGround } from './build-street-tile/city-blocks.js';
 import { createRoadRibbon } from './build-street-tile/road-ribbon.js';
@@ -56,15 +60,17 @@ export function buildStreetTile(tile) {
   const { blocks, tileSquare } = cutCityBlocks({ tileUnits, roadPolygons, tile, originX, originY });
   addBlockGround({ blocks, pondPaths, tileUnits, ground });
   addRoadwayGround({ ponds, tileSquare, pondPaths, ground });
-  const addRoadRibbon = createRoadRibbon({ tile, originX, originY, decals });
+  const addRoadRibbon = createRoadRibbon({ tile, originX, originY, decals, roads });
   addRoadSurfaces({ roads, addRoadRibbon, tramLines, tile });
-  addCrosswalks({ tile, originX, originY, roads, decals });
+  if (!cityEnabled) addCrosswalks({ tile, originX, originY, roads, decals });
   addPassages({ tile, originX, originY, ground });
   const solids = new SubTileMeshBuilder();
   const snowMesh = new TileMeshBuilder();
   const propKit = extendStreetKit(solids, addBox, snowMesh, decals, createStreetKit(solids, addBox, snowMesh));
   const looseProps = [];
   Object.assign(propKit, createLooseKit(looseProps, originX, originY), createYardKit(solids, addBox, propKit));
+  const onLane = cityEnabled && roadClear.corridor(roads).overlaps;
+  if (onLane) roadClear.props(propKit, solids, collectObstacleCells, onLane, originX, originY);
   const isAtEntrance = createEntranceTest(originX, originY, tile);
   const isInPark = createParkTest(tile);
   const isNearLandmark = createLandmarkTest(originX, originY);
@@ -94,11 +100,12 @@ export function buildStreetTile(tile) {
   const isInTile = (x, y) => x >= originX && x < originX + TILE_SIZE && y >= originY && y < originY + TILE_SIZE;
   const addInstance = (kind, x, y, height, angle, ...extra) =>
     (height < 0.6 && isOnBridgeApproach(x, y, 0.5)) || instances[kind].push(x - originX, height, -(y - originY), angle, ...extra);
-  placePorchesAndBalconies({ first, buildings, tile, segments, addInstance });
+  const busy = new Set();
+  placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance });
   for (const kind in facadeTrimBuilders) {
     instances[kind] = [];
   }
-  placeWindowTrim({ first, buildings, tile, segments, addInstance });
+  placeWindowTrim({ busy, first, buildings, tile, segments, addInstance });
   addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh });
   const findNearestRoad = createNearestRoadFinder(roads);
   removePorchesUnderRoads({ tile, instances, originX, originY });
@@ -108,7 +115,8 @@ export function buildStreetTile(tile) {
   };
   placeMappedObjects({ tile, isInTile, findNearestRoad, addInstance, buildings, instances, isOnRoad, originX, originY });
   const isOnRoadway = createRoadwayTest(roads);
-  placeTrafficSignals({ tile, isInTile, isOnRoadway, findNearestRoad, addInstance, instances, originX, originY });
+  if (cityEnabled) addMarkings({tile, roads, tramLines, ground, decals, originX, originY, isInTile, addInstance, instances});
+  else placeTrafficSignals({ tile, isInTile, isOnRoadway, findNearestRoad, addInstance, instances, originX, originY });
   const isOnLawn = (x, y) => {
     const pixel =
       (Math.min(1023, Math.max(0, Math.floor(((TILE_SIZE - (y - originY)) * 1024) / TILE_SIZE))) * 1024 +
@@ -129,6 +137,7 @@ export function buildStreetTile(tile) {
     looseProps.yard();
   }
   addContactNetwork({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground, addWire, tramLines, roads });
+  if (onLane) roadClear.detail(instances, looseProps, onLane, originX, originY);
   const looseArray = new Float32Array(looseProps);
   transfers.push(looseArray.buffer);
   const furniture = buildSignsWithLights({ tile, originX, originY, transfers, instances });
@@ -138,6 +147,7 @@ export function buildStreetTile(tile) {
   const { grassBits, maskImage } = packGroundMask(groundMask);
   transfers.push(maskImage.buffer, carArray.buffer, grassBits.buffer);
   const yardData = collectYardPaths(tile, isInTile);
+  if (voLayer) voLayer.append(tile, buildings, ground, originX, originY);
   const solidData = solids.out(transfers);
   return [
     {

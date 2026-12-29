@@ -1,0 +1,15 @@
+Дорожная сеть, разметка и привязки зданий
+© OpenStreetMap contributors — https://www.openstreetmap.org/copyright
+Производные базы данных распространяются по Open Database License (ODbL) 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Использована выгрузка SanktPetersburg от 27 декабря 2026 года
+https://download.bbbike.org/osm/bbbike/SanktPetersburg/
+Сопоставление дорожных сегментов с игровой картой, сборка правил поворота,
+полос, переходов и знаков выполнены для симуляции. Часть разметки рассчитана
+по геометрии. Для реальной навигации эти данные непригодны.
+
+Производные таблицы лежат в data/roads/routes.json, src/engine/worker/facades/
+и data/facades/credits.json. Авторы, ссылки и условия использования
+фотографических источников указаны для отдельных фасадов в facades.json.
+В игру входят реконструкции по обмерам и шаблоны, исходных снимков нет.

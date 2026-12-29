@@ -1,3 +1,4 @@
+import { cityGraphics } from '../driving/graphics.js';
 import * as THREE from 'three';
 import { skyPresetColorKeys, skyUniformNames, timeOfDayPresets } from '../render/time-of-day.js';
 import { weatherSkyModifiers } from './sky.js';
@@ -35,7 +36,7 @@ export function startDayState() {
     ? urlParams.get('t')
     : resumeState && Object.hasOwn(timeOfDayPresets, resumeState.t)
       ? resumeState.t
-      : 'dusk';
+      : cityGraphics ? 'day' : 'dusk';
   currentSky = structuredClone(timeOfDayPresets[dayStateState.timeOfDayKey]);
   dayStateState.targetSky = timeOfDayPresets[dayStateState.timeOfDayKey];
   for (const presetKey in timeOfDayPresets) {
@@ -51,7 +52,9 @@ const applySky = () => {
   const elevation = (sky.el * Math.PI) / 180;
   sharedUniforms.uSun.value.set(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), -Math.cos(azimuth) * Math.cos(elevation));
   skyUniformNames.forEach((uniformName, colorIndex) => sharedUniforms[uniformName].value.fromArray(sky[skyPresetColorKeys[colorIndex]]));
-  sharedUniforms.uHz.value.set(sky.mist * gs.haze, 1 / sky.mh, sky.scat * gs.haze, gs.gi);
+  const clearCity = cityGraphics && !gs.clouds && (!weather || weather.now === 'clear');
+  const haze = clearCity ? 0 : gs.haze;
+  sharedUniforms.uHz.value.set(sky.mist * haze, 1 / sky.mh, sky.scat * haze, gs.gi);
   sharedUniforms.uShm.value = gs.shadow;
   if (shadowMapsState.hasSimpleShadowMaterials && !useSimpleShadows()) {
     upgradeSimpleShadows();
@@ -59,7 +62,7 @@ const applySky = () => {
   sharedUniforms.uNight.value = sky.night;
   sharedUniforms.uLit.value = sky.lit;
   sharedUniforms.uFog.value = sky.fog * gs.haze;
-  sharedUniforms.uCloud.value = sky.cloud;
+  sharedUniforms.uCloud.value = clearCity ? 0 : sky.cloud;
   sharedUniforms.uWinter.value = sky.win;
   sharedUniforms.uAut.value = sky.aut || 0;
   sharedUniforms.uWet.value = sky.wet;

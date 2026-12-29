@@ -23,11 +23,12 @@ export const createCarCamera = (game) => {
     get inside() {
       return VIEWS[view].inside;
     },
+    chase: () => { view = 1; },
     nextView: () => (view = (view + 1) % VIEWS.length),
     heading: (car, drift) => clamp(drift * (VIEWS[view].inside ? 0.45 : 0.72), -0.6, 0.6) * (abs(car.v) > 3 ? 1 : 0),
     put(car, place, player, dt) {
       const target = VIEWS[view];
-      distance += (target.distance * (1 + min(0.16, hypot(car.v, car.vl) * 0.004)) - distance) * approach(dt, 6);
+      distance += ((target.distance + (car.vehicleProfile?.tail ?? 2.09) - 2.09) * (1 + min(0.16, hypot(car.v, car.vl) * 0.004)) - distance) * approach(dt, 6);
       height += (target.height - height) * approach(dt, 6);
       const [s, c] = [sin(player.yaw), cos(player.yaw)];
       const level = cos(player.pitch);

@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { playerCar } from '../../player/vehicle-modes.js';
 import { queryElement } from '../../boot/page-context.js';
 import { enterCity } from '../../boot/enter-city.js';
 import { placementState } from '../../player/placement.js';
@@ -32,7 +34,10 @@ export function setupHoldButtons() {
     holdButton.addEventListener('pointerdown', (pointerEvent) => {
       pointerEvent.preventDefault();
       enterCity();
-      placementState.pressedKeys[keyCode] = 1;
+      const keys = placementState.pressedKeys;
+      if (cityEnabled && keyCode === 'Brk' && playerCar?.rdy && !isPressed && !keys.KeyS && !keys.ArrowDown)
+        playerCar.D.brakeHold = false;
+      keys[keyCode] = 1;
       buttonPointers[keyCode] = pointerEvent.pointerId;
       isPressed = 1;
       pressedAt = performance.now();

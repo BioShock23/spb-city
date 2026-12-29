@@ -1,3 +1,4 @@
+import { roadNet } from '../../../shared/driving/roads.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { clamp } from '../../../shared/math/scalar.js';
 
@@ -50,8 +51,11 @@ export function createSpawnSpotFinder({ game, canPlaceCar }) {
     const candidates = rankRoadSegments(game.roadsNear(x, y, 1), x, y, groundHeight);
     for (let candidateIndex = 0; candidateIndex < Math.min(candidates.length, 40); candidateIndex++) {
       const [, road, pointIndex, nearestT, segmentLength, ux, uy] = candidates[candidateIndex];
-      const travelDirection = road.ow || (ux * sinHeading + uy * cosHeading >= 0 ? 1 : -1);
-      const laneOffset = isAtCurb ? curbside(road) : laneMiddle(road);
+      const travelDirection = road.rules?.direction || road.ow || (ux * sinHeading + uy * cosHeading >= 0 ? 1 : -1);
+      const arc = { r: road, d: travelDirection, n: travelDirection > 0 ? road.rules?.forward : road.rules?.backward };
+      const laneOffset = isAtCurb ? curbside(road)
+        : arc.n ? -travelDirection * roadNet.offset(road, travelDirection, roadNet.lane(arc, 0, false))
+        : laneMiddle(road);
       const points = road.p;
       for (const shift of [0, 5, -5, 11, -11, 18, -18]) {
         const along = nearestT * segmentLength + shift * travelDirection;

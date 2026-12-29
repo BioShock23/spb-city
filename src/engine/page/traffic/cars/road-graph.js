@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { roadNet } from '../../../shared/driving/roads.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { lanesPerDirection } from '../lanes.js';
 import { createRoadNodes } from './road-nodes.js';
@@ -31,7 +33,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
         r: road,
         d: direction,
         len: edge.len,
-        n: lanesPerDirection(road),
+        n: (direction > 0 ? road.rules?.forward : road.rules?.backward) ?? lanesPerDirection(road),
         from: nodeAt(pts[fromIndex * 2], pts[fromIndex * 2 + 1]),
         to: nodeAt(pts[toIndex * 2], pts[toIndex * 2 + 1]),
         L: [],
@@ -42,12 +44,12 @@ export function createRoadGraph({ traffic, nodeIndex }) {
   const outArcs = (node) =>
     node.out ||
     (node.out = nodeStubs(node)
-      .filter(([edge, direction]) => direction > 0 || !edge.r.ow)
+      .filter(([edge, direction]) => roadNet.permits(edge.r, direction))
       .map(([edge, direction]) => arcOf(edge, direction)));
   const inArcs = (node) =>
     node.ins ||
     (node.ins = nodeStubs(node)
-      .filter(([edge, direction]) => direction < 0 || !edge.r.ow)
+      .filter(([edge, direction]) => roadNet.permits(edge.r, -direction))
       .map(([edge, direction]) => arcOf(edge, -direction)));
 
   /** отступ полосы от узла, чтобы поворот поместился на перекрёстке */
@@ -145,7 +147,7 @@ export function createRoadGraph({ traffic, nodeIndex }) {
     }
     const heading = headingAtEnd(arc.e, arc.d);
     const isDeadEnd = outArcs(arc.to).every((following) => {
-      if (following.e === arc.e) {
+      if (following.e === arc.e || (cityEnabled && !roadNet.turn(arc, following))) {
         return 1;
       }
       const followingHeading = headingAtEnd(following.e, following.d > 0 ? -1 : 1);

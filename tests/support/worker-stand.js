@@ -60,8 +60,8 @@ const digest = (value) => {
 };
 
 /** Настоящий воркер движка в отдельной области видимости: сообщения туда, отпечатки ответов обратно. */
-export const createWorkerStand = async () => {
-  const code = (await bundleWorker(root)).toString('utf8');
+export const createWorkerStand = async ({ city = false } = {}) => {
+  const code = (await bundleWorker(root, city)).toString('utf8');
   const answers = [];
   const errors = [];
   const scope = {

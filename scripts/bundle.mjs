@@ -1,3 +1,4 @@
+import { packVehicles } from './car-models.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +19,7 @@ const gunModels = (folder) => ({
 const fastHypot = {
   name: 'fast-hypot',
   setup(context) {
-    context.onLoad({ filter: /node_modules\/three\/build\/.*\.js$/ }, ({ path }) => ({
+    context.onLoad({ filter: /node_modules[\\/]three[\\/]build[\\/].*\.js$/ }, ({ path }) => ({
       contents: `${readFileSync(path, 'utf8').replaceAll('Math.hypot(', '__hypot(')}
 function __hypot(x, y, z) { return Math.sqrt(z === undefined ? x * x + y * y : x * x + y * y + z * z); }`,
       loader: 'js',
@@ -31,11 +32,11 @@ const onlyUsed = {
   name: 'only-used',
   setup(context) {
     context.onResolve({ filter: /^\.\.?\// }, ({ importer, path, resolveDir }) =>
-      importer.endsWith('/worker/index.js') ? null : { path: resolve(resolveDir, path), sideEffects: false });
+      importer.replaceAll('\\', '/').endsWith('/worker/index.js') ? null : { path: resolve(resolveDir, path), sideEffects: false });
   },
 };
 
-const bundle = async (root, entry, plugins) => {
+const bundle = async (root, entry, plugins, city) => {
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(root),
     entryPoints: [entry],
@@ -45,13 +46,17 @@ const bundle = async (root, entry, plugins) => {
     minify: true,
     legalComments: 'none',
     write: false,
+    define: {
+      'globalThis.__SPB_CITY__': String(city),
+      __SPB_MODELS__: city && entry === 'src/index.js' ? JSON.stringify(packVehicles(root)) : '{}',
+    },
     plugins,
   });
   return Buffer.from(outputFiles[0].contents);
 };
 
 /** Страница: движок и вся игра одним скриптом. */
-export const bundlePage = (root) => bundle(root, 'src/index.js', [gunModels(new URL('models/', root)), fastHypot]);
+export const bundlePage = (root, city = false) => bundle(root, 'src/index.js', [gunModels(new URL('models/', root)), fastHypot], city);
 
 /** Воркер: строит дома, дороги и памятники. */
-export const bundleWorker = (root) => bundle(root, 'src/engine/worker/index.js', [onlyUsed]);
+export const bundleWorker = (root, city = false) => bundle(root, 'src/engine/worker/index.js', [onlyUsed], city);

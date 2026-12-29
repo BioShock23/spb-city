@@ -15,7 +15,7 @@ import { isOnTramRails, movingCars, roadDirectionAt, standingCars, streetTraffic
 import { placementState, player, setPlayerMode } from './placement.js';
 import { propGeometries } from '../props/prop-geometries.js';
 import { isInsideBuilding, wallSegmentsOf } from './collision.js';
-import { groundHeightAt, roadsNear } from '../city/ground-height.js';
+import { vehicleGroundAt, roadsNear } from '../city/ground-height.js';
 import { floodState } from '../water/flood.js';
 import { walkers } from '../people/walkers/kit.js';
 import { hudState, showToast, updateHud } from '../ui/hud.js';
@@ -51,7 +51,7 @@ export function startPlayerCar() {
       return scene;
     },
     roadsNear: (x, y, tileRadius) => roadsNear(x, y, tileRadius),
-    ground: (x, y, maxHeight) => groundHeightAt(x, y, maxHeight),
+    ground: (x, y, maxHeight) => vehicleGroundAt(x, y, maxHeight),
     inB: (x, y) => isInsideBuilding(x, y),
     tileOf: tileIndexAt,
     segs: (tileIndex) => wallSegmentsOf(tileIndex),

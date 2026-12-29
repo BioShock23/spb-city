@@ -1,3 +1,4 @@
+import { voLayer, voFit } from '../../facades/layer.js';
 import {
   facadeEntranceSpots,
   pickMainFacadeEdge,
@@ -24,7 +25,7 @@ import {
 import { workerCityState } from '../worker-city.js';
 
 /** крыльца и балконы домов плитки */
-export function placePorchesAndBalconies({ first, buildings, tile, segments, addInstance }) {
+export function placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance }) {
   if (first >= 0) {
     for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
       const style = buildings.st[buildingIndex];
@@ -44,7 +45,7 @@ export function placePorchesAndBalconies({ first, buildings, tile, segments, add
       ) {
         continue;
       }
-      placeOldHouseBalconies({ buildingIndex, height, segments, style, addInstance });
+      placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segments, style, addInstance });
     }
   }
 }
@@ -127,7 +128,7 @@ function placeModernPorchesAndBalconies({ buildingIndex, segments, tile, addInst
 }
 
 /** балконы дореволюционного или сталинского дома: по оси, по краям или на одном случайном окне */
-function placeOldHouseBalconies({ buildingIndex, height, segments, style, addInstance }) {
+function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segments, style, addInstance }) {
   const outline = buildingRings(buildingIndex)[0];
   const pointCount = outline.length;
   const roll = hash01(buildingSeed(buildingIndex), 1);
@@ -145,7 +146,8 @@ function placeOldHouseBalconies({ buildingIndex, height, segments, style, addIns
     const dirY = (outline[next + 1] - ay) / edgeLength;
     const nx = dirY;
     const ny = -dirX;
-    if (!streetFrontKind(outline, i, segments) || isEdgeBlocked(isWallBlocked, outline, i)) {
+    const owned = voLayer && voLayer.owner(buildings, buildingIndex, outline, i);
+    if ((owned && !owned.house.fit) || !streetFrontKind(outline, i, segments) || isEdgeBlocked(isWallBlocked, outline, i)) {
       continue;
     }
     const grid = facadeGrid(edgeLength, height, style, roll);
@@ -182,7 +184,9 @@ function placeOldHouseBalconies({ buildingIndex, height, segments, style, addIns
             isWallBlocked(ax + dirX * (center + balconyWidth * side) + nx * 0.8, ay + dirY * (center + balconyWidth * side) + ny * 0.8),
           )
         )) {
-          addInstance(
+          if (owned) voFit(busy, owned, [ax, ay], center, floor, 'bal', balconyWidth,
+            (x, y, h, width) => addInstance('bal', x, y, h, Math.atan2(nx, -ny), width, 1, 1, roll));
+          else addInstance(
             'bal',
             ax + dirX * center,
             ay + dirY * center,

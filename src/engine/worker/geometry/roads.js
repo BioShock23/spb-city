@@ -1,3 +1,4 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
 import { addCarriageway } from './roads/carriageway.js';
 import { addRoadsides } from './roads/roadsides.js';
 import { addBarriers } from './roads/barriers.js';
@@ -41,7 +42,7 @@ export const isNearPath = (tile, x, y, radius) => {
 };
 
 /** поднимает линии плитки на высоту мостовых дорог */
-export const liftLinesOntoBridges = (tile, roads) => {
+export const liftLinesOntoBridges = (tile, roads, source = workerCityState.tramTracksByTile) => {
   const decks = [];
   for (const road of roads) {
     if (road.z && (road.c <= 4 || road.tr) && road.c > 0) {
@@ -60,7 +61,7 @@ export const liftLinesOntoBridges = (tile, roads) => {
       }
     }
   }
-  return (workerCityState.tramTracksByTile.get(tile) || []).map((line) => {
+  return (source.get(tile) || []).map((line) => {
     if (!decks.length) {
       return [line, null];
     }
@@ -124,6 +125,11 @@ export const liftLinesOntoBridges = (tile, roads) => {
 const bridgeCeilingByTile = new Map();
 
 export const tileBridgeCeiling = (tile) => {
+  if (cityEnabled) {
+    const city = workerCityState.workerCity;
+    if (!('ceiling' in city)) city.ceiling = buildBridgeCeiling(city.R);
+    return city.ceiling;
+  }
   if (!bridgeCeilingByTile.has(tile)) {
     if (bridgeCeilingByTile.size > 20) {
       bridgeCeilingByTile.clear();
@@ -152,12 +158,16 @@ export function addRoad(mesh, road, originX, originY, tile) {
     if (
       Math.abs(midX - tileCenterX) > TILE_SIZE / 2 ||
       Math.abs(midY - tileCenterY) > TILE_SIZE / 2 ||
-      (!road.br && startNode.z < 0.31 && endNode.z < 0.31)
+      (!road.br && ((!startNode.z && !endNode.z) || ((!cityEnabled || deck.isFootway) && startNode.z < 0.31 && endNode.z < 0.31)))
     ) {
       continue;
     }
     const segment = createRoadSegment({ startNode, endNode, mesh, originX, bridgeCeiling, originY, outerHalf, road, tile });
 
+    if (cityEnabled && !road.br && startNode.z < .31 && endNode.z < .31) {
+      segment.addStrip(startNode, endNode, -deck.halfWidth, deck.halfWidth, .05, 0, [70, 71, 74]);
+      continue;
+    }
     addCarriageway({ deck, segment, road, i, nodeCount, midX, midY });
     addRoadsides({ deck, segment, road, i, nodeCount, mesh });
     addBarriers({ deck, segment, road, i, mesh });

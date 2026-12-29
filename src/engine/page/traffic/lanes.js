@@ -1,3 +1,4 @@
+import { roadNet } from '../../shared/driving/roads.js';
 import { parkingSide } from '../../shared/traffic/lanes.js';
 
 export const lanesPerDirection = (road) => {
@@ -18,6 +19,7 @@ export const lanesPerDirection = (road) => {
 export const laneOffset = (road, direction, laneIndex) => {
   const parking = parkingSide(road);
   const halfWidth = road.w / 2;
+  if (road.rules?.forward != null && !parking) return roadNet.offset(road, direction, laneIndex);
   if (!parking) {
     return road.ow
       ? -(halfWidth - 1.7 - laneIndex * Math.min(3.4, road.w / lanesPerDirection(road)))

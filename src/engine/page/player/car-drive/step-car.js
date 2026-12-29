@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { dynamics } from '../../../shared/driving/drive.js';
 import { hooks } from '../../../../game.js';
 import { vectorLength } from '../../../shared/math/vector-length.js';
 import { clamp, wrapAngle } from '../../../shared/math/scalar.js';
@@ -17,7 +19,7 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, f
   const { moveThroughObstacles, feelImpact } = createBodyContact({ game, car, contacts, motion, gatherCollision });
   const keepOffEdges = createEdgeGuard({ car, driving, motion, fit });
   const { followGround, feelRoadBumps, swingBody } = createSuspension({ game, car, driving, motion, sound });
-  const turnWheels = (dt, gasInput, steerInput, isHandbrake) => {
+  const turnWheels = (dt, gasInput, steerInput, isHandbrake, keys) => {
     const wetness = uniforms.uWet.value;
     const winter = uniforms.uWinter.value;
     const grip = DRY_GRIP * (1 - 0.22 * wetness - 0.42 * winter);
@@ -31,18 +33,22 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, f
       brake = gasInput;
       throttle = 0;
     }
+    const pedals = cityEnabled ? dynamics.pedals(carState, gasInput, keys, car.rdy) : {
+      throttle: isReversing ? (gasInput < 0 ? -gasInput : 0) : throttle, brake, reverse: isReversing,
+    };
     const yawDelta = hooks.car.drive(carState, dt, {
-      throttle: isReversing ? (gasInput < 0 ? -gasInput : 0) : throttle,
-      brake,
+      ...pedals,
       steering: steerInput,
       handbrake: isHandbrake,
-      reverse: isReversing,
+      clutch: cityEnabled && !!keys.clutchKick && car.rdy,
       grip: grip / DRY_GRIP,
       slope: carState.sp,
       cap: car.cap,
     });
     player.yaw += yawDelta * hooks.car.follow;
     driving.lastYaw += yawDelta * hooks.car.follow;
+    if (cityEnabled) keys.clutchKick = false;
+    return pedals.brake;
   };
   const noticeStuck = (dt, gasInput, moved, speed) => {
     if (Math.abs(gasInput) > 0.3 && moved < 0.4 * dt && car.rdy && driving.pedestrianAhead > 4) {
@@ -88,7 +94,9 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, f
     driving.lastYaw = player.yaw;
   };
   return (dt, gasInput, steerInput, keys) => {
-    const isHandbrake = !!keys.Space;
+    const isHandbrake = cityEnabled ? car.rdy && !!(keys.Space || keys.handTap) &&
+      !globalThis.document?.body?.classList.contains('menu') : !!keys.Space;
+    if (cityEnabled) keys.handTap = false;
     carState.hb = isHandbrake ? 1 : 0;
     if (!car.rdy) {
       gasInput = steerInput = 0;
@@ -96,17 +104,18 @@ export function createCarStep({ game, car, driving, contacts, gatherCollision, f
     limitSpeed(dt);
     watchPedestrians(dt);
     const previousSpeed = carState.v;
-    turnWheels(dt, gasInput, steerInput, isHandbrake);
+    const braking = turnWheels(dt, gasInput, steerInput, isHandbrake, keys);
     const speed = Math.abs(carState.v);
     moveThroughObstacles(dt);
     keepOffEdges();
+    if (cityEnabled && braking && previousSpeed * carState.v < 0) carState.v = 0;
     feelImpact(previousSpeed);
     followGround(dt);
     feelRoadBumps(speed);
     swingBody(dt);
     const moved = vectorLength(carState.x - motion.startX, carState.y - motion.startY);
     car.dist += moved;
-    noticeStuck(dt, gasInput, moved, speed);
+    noticeStuck(dt, cityEnabled && braking ? 0 : gasInput, moved, speed);
     cancelTurnSignal();
     returnLookAhead(dt, speed);
     view.syncPlayerToCar();

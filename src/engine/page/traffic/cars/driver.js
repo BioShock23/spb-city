@@ -140,7 +140,7 @@ export function createDriver({ traffic, world }) {
     pace.isMotorcade = isMotorcade;
     pace.maxAccel = maxAccel;
     pace.freeAccel = max(-2, maxAccel * (1 - (car.v / max(0.1, desiredSpeed)) ** 4));
-    pace.range = min(48, 8 + car.v * 1.4 + (car.v * car.v) / 4.4);
+    pace.range = traffic.flow ? min(66, 8 + car.v * 1.6 + (car.v * car.v) / 4.4) : min(48, 8 + car.v * 1.4 + (car.v * car.v) / 4.4);
   };
 
   const decideAccel = (car, dt) => {
@@ -149,7 +149,7 @@ export function createDriver({ traffic, world }) {
     let accel = min(pace.freeAccel, bendAccel(car, pace.range));
     accel = accelForObstacles(car, accel, pace);
     if (!isMotorcade) {
-      if (car.ob || (car.bk && car.v < 9)) {
+      if (!car.change && (car.ob || (car.bk && car.v < 9))) {
         planDetour(world, car);
       }
       accel = min(accel, tramDoorAccel(car, pace, traffic.tramDoorZones));

@@ -1,3 +1,7 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { roadClear } from '../tiles/street.js';
+import { tileIndexAt } from '../../shared/city/grid.js';
+import { workerCityState } from '../tiles/worker-city.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { encodedFencesPacked } from './fences.data.js';
 
@@ -39,6 +43,7 @@ const decodeFences = () => {
     }
     decodedFences.push(fence);
   }
+  if (cityEnabled) decodedFences = roadClear.fences(decodedFences, tileIndexAt, workerCityState.roadsByTileWorkerCity);
   return decodedFences;
 };
 

@@ -1,3 +1,4 @@
+import { cityGraphics } from '../driving/graphics.js';
 import {
   graphicsSettingDefs,
   gs,
@@ -275,6 +276,7 @@ export function createGraphicsPanel(host) {
       ? `, ${changedCount} ${pluralRussian(changedCount, 'пункт изменён', 'пункта изменено', 'пунктов изменено')}`
       : '';
     panel.st.firstChild.textContent =
+      (cityGraphics ? 'Город · ' : '') +
       (isAuto ? 'Город сам подбирает. Сейчас ' + qualityLevelNames[level] : 'Набор: ' + qualityLevelNames[level]) + changedText;
     panel.st.lastChild.style.display = changedCount ? '' : 'none';
   };

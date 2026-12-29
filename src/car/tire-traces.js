@@ -9,7 +9,7 @@ const { cos, hypot, sin } = Math;
 
 const wheelPoints = (car) => {
   const [s, c] = [sin(car.a), cos(car.a)];
-  return WHEELS.map(([x, f]) => [car.x + s * f + c * x, car.g + 0.015, -(car.y + c * f - s * x)]);
+  return (car.vehicleProfile?.wheels ?? WHEELS).map(([x, f]) => [car.x + s * f + c * x, car.g + 0.015, -(car.y + c * f - s * x)]);
 };
 
 /** Следы шин и дым из-под задних колёс. До первого attach машина следов не оставляет. */

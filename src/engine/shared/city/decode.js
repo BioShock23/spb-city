@@ -1,3 +1,6 @@
+import { cityEnabled } from '../driving/enabled.js';
+import { roadNet, cityBytes } from '../driving/roads.js';
+import { smoothRoads } from '../driving/road-surface.js';
 import { fixRoadsAndWater } from './road-fixes.js';
 import { addBridgeRoads } from '../landmarks/nevsky-bridge.js';
 import { applyRoadProfiles } from './road-profiles.js';
@@ -602,6 +605,8 @@ export function decodeCity(bytes, isPage) {
   }
   addBridgeRoads(city);
   applyRoadProfiles(city);
+  if (cityEnabled && bytes.length > cityBytes) roadNet.attach(city.R, bytes.subarray(cityBytes));
   flagShortWideRoads(city.R);
+  if (cityEnabled) smoothRoads(city.R);
   return city;
 }

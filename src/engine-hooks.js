@@ -24,6 +24,7 @@ export const createHooks = ({ prepare, start }) => {
     offerLook: (drag) => (look = drag),
 
     car: {
+      changeVehicle: () => parts?.car.changeVehicle?.(),
       drive: (car, dt, input) => parts?.car.drive(car, dt, input) ?? 0,
       heading: (car) => parts?.car.heading(car) ?? 0,
       camera: (car, place, player) => parts?.car.camera(car, place, player),

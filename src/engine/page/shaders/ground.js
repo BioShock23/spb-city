@@ -85,7 +85,7 @@ vec3 snowW(vec2 p,float px,float g,vec3 c,inout vec2 nn,inout float gl,vec3 V){v
 
 export const roadDecalGlsl = `
 void ov(inout vec4 q,vec3 c,float a){a=clamp(a,0.,1.);q=vec4(mix(q.rgb,c,a),1.-(1.-q.a)*(1.-a));}
-vec4 road5(float s,float o,float hw,float rw,float px,bool in_,out float lit_){vec4 q=vec4(0);lit_=0.;float eb=in_?9.:hw-abs(o),ps=o/3.4+rw*.5,ln=floor(ps),lx=ps>0.&&ps<rw?(fract(ps)-.5)*3.4:9.;vec2 dx=vec2(dFdx(s),dFdx(o)),dy=vec2(dFdy(s),dFdy(o));vec4 t1=textureGrad(uMt,vec3(s*.0069,o*.0687,13.),dx*vec2(.0069,.0687),dy*vec2(.0069,.0687)),t2=textureGrad(uMt,vec3(s*.106,o*.144,13.),dx*vec2(.106,.144),dy*vec2(.106,.144));float n=t1.b,n1=mix(t2.b,t2.r,.5),W=uWinter,tr=smoothstep(mix(.42,.66,W),.1,abs(abs(lx)-.8+W*(n1-.5)*.35));
+vec4 road5(float s,float o,float hw,float rw,float lw,float px,bool in_,out float lit_){vec4 q=vec4(0);lit_=0.;float eb=in_?9.:hw-abs(o),ps=o/lw+rw*.5,ln=floor(ps),lx=ps>0.&&ps<rw?(fract(ps)-.5)*lw:9.;vec2 dx=vec2(dFdx(s),dFdx(o)),dy=vec2(dFdy(s),dFdy(o));vec4 t1=textureGrad(uMt,vec3(s*.0069,o*.0687,13.),dx*vec2(.0069,.0687),dy*vec2(.0069,.0687)),t2=textureGrad(uMt,vec3(s*.106,o*.144,13.),dx*vec2(.106,.144),dy*vec2(.106,.144));float n=t1.b,n1=mix(t2.b,t2.r,.5),W=uWinter,tr=smoothstep(mix(.42,.66,W),.1,abs(abs(lx)-.8+W*(n1-.5)*.35));
  float sg=ln*7.3;
  if(W<.5){float a=tr*(.12+.3*n)+smoothstep(.5,.05,abs(lx))*(.1+.36*smoothstep(.35,.7,n2(vec2(s*.05+sg,3.))))*(.5+.8*n1);
   if(px<.12){vec2 c=vec2(s/1.9,ln),i=floor(c);float h=h2(i+3.);vec2 d=vec2((fract(c.x)-.5)*1.9-(h-.5),lx-(h2(i+8.)-.5)*.9);float r=.05+.26*fract(h*17.)*fract(h*17.);a=max(a,.72*step(h,.5)*smoothstep(r+px,r*.55,length(d)+.05*(n1-.5)));

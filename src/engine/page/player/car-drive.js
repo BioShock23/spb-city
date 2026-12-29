@@ -58,11 +58,16 @@ export function createPlayerCar(game) {
 
   car.park = placement.parkNear;
   car.board = placement.board;
+  car.changeVehicle = () => {
+    placement.resetCarAt([carState.x, carState.y, carState.a, carState.g]);
+    hooks.car.changeVehicle();
+    game.ui();
+  };
   car.back = placement.returnToRoad;
   car.leave = placement.leave;
   car.stand = placement.findExitSpot;
   car.drop = placement.drop;
-  car.hit = (x, y, heading) => fit.hitAt(x, y, heading, carState.g);
+  car.hit = (x, y, heading, ground = carState.g) => fit.hitAt(x, y, heading, ground);
   car.step = createCarStep({ game, car, driving, contacts, gatherCollision, fit, view, sound });
 
   car.cam = view.aimCamera;

@@ -1,3 +1,4 @@
+import { cityGraphics } from '../driving/graphics.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { cloudParamsByTimeOfDay } from './sky.js';
 import { createCloudState } from './system/cloud-state.js';
@@ -103,6 +104,9 @@ export function createWeather({
       }
     },
     step(dt, eye) {
+      // No cloud or rain resources on a clear launch. Once weather is selected
+      // let the normal system finish transitions and dry the roads.
+      if (cityGraphics && !settings.clouds && weather.now === 'clear' && !materials.noise && !meshes.rain) return;
       if (isLite() && weather.now != 'aurora') {
         return weather.lite(dt, eye);
       }

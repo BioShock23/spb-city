@@ -35,6 +35,8 @@ export const sortTrianglesBySize = (mesh, buildingEnd, totalEnd) => {
             ? 2
             : 3;
   }
+  if (mesh.voLod) for (let k = 0; k < mesh.voLod.length; k += 2)
+    sizeClass[mesh.voLod[k]] = mesh.voLod[k + 1];
   let written = 0;
   const appendClass = (from, to, wanted) => {
     for (let i = from; i < to; i += 3) {

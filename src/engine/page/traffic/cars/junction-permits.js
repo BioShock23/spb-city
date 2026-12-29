@@ -173,7 +173,7 @@ export function createJunctionPermits({ traffic, world }) {
       return true;
     }
     if (!car.jam) {
-      if (junction.out && !hasRoomAfter(car, junction, cars)) {
+      if (traffic.flow?.blocked(car, junction) || (junction.out && !hasRoomAfter(car, junction, cars))) {
         car.why = 'full';
         junction.full = 1;
         return false;

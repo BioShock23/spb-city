@@ -48,8 +48,7 @@ export function createRoadNodes(road) {
     const prev = nodes[Math.max(0, i - 1)];
     const next = nodes[Math.min(nodeCount - 1, i + 1)];
     const span = vectorLength(next.x - prev.x, next.y - prev.y) || 1;
-    nodes[i].nx = -(next.y - prev.y) / span;
-    nodes[i].ny = (next.x - prev.x) / span;
+    [nodes[i].nx, nodes[i].ny] = road.joins?.[i] ?? [-(next.y - prev.y) / span, (next.x - prev.x) / span];
   }
   return { nodeCount, nodes, roadLength };
 }

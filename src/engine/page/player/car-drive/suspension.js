@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { followRoad } from '../../../shared/driving/road-surface.js';
 import { hooks } from '../../../../game.js';
 import { clamp } from '../../../shared/math/scalar.js';
 
@@ -5,6 +7,7 @@ import { clamp } from '../../../shared/math/scalar.js';
 export function createSuspension({ game, car, driving, motion, sound }) {
   const carState = car.D;
   const followGround = (dt) => {
+    if (cityEnabled && carState.vehicleProfile) return followRoad(carState, carState.vehicleProfile, game.ground);
     const ground = game.ground(carState.x, carState.y, carState.g + 0.6);
     const groundFront = game.ground(carState.x + motion.sinHeading * 1.21, carState.y + motion.cosHeading * 1.21, carState.g + 0.6);
     const groundRear = game.ground(carState.x - motion.sinHeading * 1.21, carState.y - motion.cosHeading * 1.21, carState.g + 0.6);
@@ -22,7 +25,7 @@ export function createSuspension({ game, car, driving, motion, sound }) {
       const noise = Math.abs(Math.sin(bumpCell * 12.9898) * 43758.5453) % 1;
       const bumpStrength = Math.min(1, speed / 12);
       const isOnTracks = game.onT(carState.x, carState.y);
-      if (driving.lastBumpCell && speed > 1 && (isOnTracks || noise < 0.3)) {
+      if (driving.lastBumpCell && speed > 1 && (isOnTracks || (!cityEnabled && noise < 0.3))) {
         carState.hv -= (isOnTracks ? 0.3 : 0.16) * bumpStrength;
         carState.rv += (((noise * 37) % 1) - 0.5) * (isOnTracks ? 0.3 : 0.16) * bumpStrength;
         carState.pv += (((noise * 91) % 1) - 0.5) * 0.14 * bumpStrength;

@@ -1,3 +1,4 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
 const { sin, cos, atan2, max, abs } = Math;
 
 /** кузов для проверки сближения: круги вдоль оси, L их центры, w радиус, h половина длины, o владелец, gh будущее положение */
@@ -76,7 +77,8 @@ export function createBodyCollector(world) {
     }
     const playerCar = world.playerCar && world.playerCar();
     if (playerCar) {
-      const owner = { v: abs(playerCar.v), z: playerCar.g || 0, still: 1 };
+      const owner = cityEnabled ? { v: Math.hypot(playerCar.v, playerCar.vl || 0), z: playerCar.g || 0, player: playerCar }
+        : { v: abs(playerCar.v), z: playerCar.g || 0, still: 1 };
       bodies.push(makeBody(owner, playerCar.x, playerCar.y, playerCar.a, 2.3, 0.98));
     }
     for (const tram of trams) {

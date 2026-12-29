@@ -1,3 +1,6 @@
+import { cityEnabled } from '../driving/enabled.js';
+import { roadControls } from '../driving/road-controls.js';
+const controls = roadControls();
 import { vectorLength } from '../math/vector-length.js';
 import { hash01 } from '../city/grid.js';
 
@@ -167,7 +170,7 @@ export function buildTrafficSignals(city) {
             }
           }
         }
-        for (const direction of road.ow ? [1] : [1, -1]) {
+        for (const direction of road.ow ? [road.rules?.direction === -1 ? -1 : 1] : [1, -1]) {
           if (direction > 0 ? segmentIndex == 0 && along < 0.7 : segmentIndex == lastSegment - 1 && along > segmentLength - 0.7) {
             continue;
           }
@@ -211,7 +214,7 @@ export function buildTrafficSignals(city) {
             stopBackward = stopDistance;
           }
           directionMask |= direction > 0 ? 1 : 2;
-          if (road.w >= 5) {
+          if (road.w >= 5 && (!cityEnabled || controls.faces(road, signal.x, signal.y, direction))) {
             posts.push([
               signal.x - forwardX * stopDistance,
               signal.y - forwardY * stopDistance,

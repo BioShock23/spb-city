@@ -6,7 +6,7 @@ import { addAttic } from './attic.js';
 import { addCornerTurret } from './corner-turret.js';
 
 /** объёмные части старого фасада: эркеры, портик, аттик, угловая башня, возвращает верхнюю точку плитки */
-export function addOldFacadeRelief({ edge, building, mesh, originX, originY, ring, edgeStart, roadSegments, addWall, topY }) {
+export function addOldFacadeRelief({ edge, building, mesh, originX, originY, ring, edgeStart, roadSegments, addWall, topY, nextCustom }) {
   const { baseStyle, buildingIndex, eaveY, baseY, neighbourHeight, turretEdge } = building;
   const { width, archCode } = edge;
   const facade = createFacadeFrame({ edge, building, mesh, originX, originY });
@@ -24,7 +24,7 @@ export function addOldFacadeRelief({ edge, building, mesh, originX, originY, rin
     addPortico({ facade, edge, building, mesh });
   }
   addAttic({ facade, edge, building, bayWindows, mesh });
-  if (edgeStart == turretEdge) {
+  if (edgeStart == turretEdge && !nextCustom) {
     topY = addCornerTurret({ facade, building, ring, edgeStart, addWall, originY, originX, mesh, topY });
   }
   return topY;

@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../../shared/driving/enabled.js';
+import { playerCar } from '../../player/vehicle-modes.js';
 import { qualityLevelState } from '../../boot/quality-level.js';
 import { placementState } from '../../player/placement.js';
 import { toggleHud } from '../hud.js';
@@ -7,7 +9,7 @@ import { pressHotkey } from './hotkey-actions.js';
 /** клавиатура: кому достаётся нажатие и какие клавиши зажаты */
 export function setupHotkeys(searchInput) {
   addEventListener('keydown', (keyEvent) => {
-    if (keyEvent.target == searchInput || qualityLevelState.graphicsPanel.own(keyEvent)) {
+    if ((cityEnabled && keyEvent.target?.tagName === 'SELECT') || keyEvent.target == searchInput || qualityLevelState.graphicsPanel.own(keyEvent)) {
       return;
     }
     const keyCode = keyEvent.code;
@@ -19,6 +21,16 @@ export function setupHotkeys(searchInput) {
       if (!(keyEvent.ctrlKey || keyEvent.metaKey || keyEvent.altKey)) {
         if (['Space', 'ArrowUp', 'ArrowDown'].includes(keyCode)) {
           keyEvent.preventDefault();
+        }
+        if (cityEnabled && placementState.playerMode === 'car') {
+          if (keyEvent.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right)|Space|Backquote)$/.test(keyCode)) return;
+          const keys = placementState.pressedKeys;
+          if (!keyEvent.repeat && playerCar.rdy && !isMapOpen && !document.body.classList.contains('menu')) {
+            if (keyCode === 'Space') keys.handTap = true;
+            if (keyCode === 'Backquote') keys.clutchKick = true;
+            if ((keyCode === 'KeyS' || keyCode === 'ArrowDown') && !(keys.KeyS || keys.ArrowDown || keys.Brk))
+              playerCar.D.brakeHold = false;
+          }
         }
         if (!keyEvent.repeat && pressHotkey(keyEvent, searchInput)) {
           return;

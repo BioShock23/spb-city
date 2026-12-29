@@ -1,3 +1,4 @@
+import { cityGraphics } from '../../driving/graphics.js';
 import {
   DepthTexture,
   HalfFloatType,
@@ -137,7 +138,7 @@ export function createTargets({ hdrType, maxSamples, uniforms, sharedUniforms })
     targets.scene = createSceneTarget(frame.renderWidth, frame.renderHeight, samples);
     frame.useSimpleBloom = tier < 2 && !gs.flare;
     targets.reflection =
-      tier || gs.refl
+      (!cityGraphics && tier) || gs.refl
         ? createTarget(frame.renderWidth >> 1, frame.renderHeight >> 1, {
             depthBuffer: true,
           })

@@ -1,3 +1,5 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { installRoadSigns, roadArrow } from '../../shared/driving/road-render-signs.js';
 import { TILE_SIZE } from '../../shared/city/grid.js';
 import { buildParapetPost, buildParapetPostFar } from './parapet-posts.js';
 import { playgroundBuilders } from './structures.js';
@@ -373,6 +375,7 @@ export function buildPropCatalog() {
         shape.box(0, 2.36, 0.48, 1.03, 0.07, 1.02, frameColor);
       });
     }
+    if (cityEnabled) installRoadSigns(propGeometries, buildPropGeometry, roadArrow);
     propGeometries.sig = buildPropGeometry((shape) => {
       const housingColor = [0.03, 0.035, 0.035, 0];
       shape.cyl(
@@ -428,7 +431,8 @@ export function buildPropCatalog() {
         6,
       );
       shape.box(0, 2.3, 0, 0.68, 0.68, 0.025, signBlue);
-      for (const side of [1, -1]) {
+      if (cityEnabled) shape.box(0, 2.3, -0.016, 0.68, 0.68, 0.004, [0.31, 0.33, 0.34, 0]);
+      for (const side of cityEnabled ? [1] : [1, -1]) {
         const addSignPolygon = (outline, color, offsetZ) => {
           const vertices = outline.map(([x, y]) => shape.v([x * side, y, side * offsetZ], [0, 0, side], color));
           for (let i = 1; i < vertices.length - 1; i++) {

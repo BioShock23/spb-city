@@ -44,7 +44,7 @@ const collectNearby = (traffic, car, connector, range, foundBodies, foundWalkers
   const hx = sin(car.yaw);
   const hy = cos(car.yaw);
   const minAhead = (car.cp.con && abs(car.cp.turn) > 1) || (connector && connector.con && abs(connector.turn) > 1) ? -99 : -car.hl - 1.5;
-  for (const body of bodies) {
+  for (const body of traffic.flow ? traffic.flow.near(car, range + 12) : bodies) {
     if (body.o === car || abs(body.z - car.z) > 2.4) {
       continue;
     }
@@ -115,6 +115,7 @@ export function createObstacleScan(traffic) {
     const { isMotorcade, range } = pace;
     const connector = car.cp.con ? car.cp : car.rt[car.rt.indexOf(car.cp) + 1];
     collectNearby(traffic, car, connector, range, bodies, walkers);
+    if (!isMotorcade && traffic.flow && bodies.length) accel = traffic.flow.merge(car, connector, bodies, accel);
     car.ph = 0;
     if (!bodies.length && !walkers.length) {
       return accel;
@@ -122,7 +123,7 @@ export function createObstacleScan(traffic) {
     let walkerGap = Infinity;
     for (let reach = car.hl * 0.75; reach < range + car.hl; reach += 1.2) {
       const sample = routePoint(car, car.s + reach, probeSample);
-      let shift = car.sh;
+      let shift = car.change ? traffic.flow.shift(car.change, car.s + reach) : car.sh;
       if (car.ob && car.v > 0.3) {
         shift += clamp(car.shT - car.sh, -0.17 * (reach - car.hl * 0.75), 0.17 * (reach - car.hl * 0.75));
       }
@@ -158,9 +159,10 @@ export function createObstacleScan(traffic) {
             }
             const gap = reach + max(0, alongOffset) - body.w - car.hl;
             const headingCos = cos(body.yaw - atan2(sample[3], sample[4]));
-            const leaderSpeed = max(0, (body.v || 0) * headingCos);
-            if (!(body.o.cv === undefined && headingCos < -0.3 && body.v > 0.5 && gap > 12 && !isMotorcade)) {
-              const limit = followAccel(
+            const leaderSpeed = traffic.flow ? traffic.flow.speed(body, sample[3], sample[4]) : max(0, (body.v || 0) * headingCos);
+            if (!(!body.o.player && body.o.cv === undefined && headingCos < -0.3 && body.v > 0.5 && gap > 12 && !isMotorcade)) {
+              const limit = traffic.flow && !isMotorcade ?
+                traffic.flow.follow(car, pace.freeAccel, pace.maxAccel, gap, leaderSpeed, isMerging) : followAccel(
                 car,
                 pace,
                 gap,

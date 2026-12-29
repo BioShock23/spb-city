@@ -1,3 +1,7 @@
+import { cityEnabled } from '../../shared/driving/enabled.js';
+import { roadArt } from '../tiles/street.js';
+import { SKIPPED_BRIDGES } from '../tiles/exclusions.js';
+import { buildPalaceBridge } from '../landmarks/city-landmarks/build-palace-bridge.js';
 import { tileIndexAt } from '../../shared/city/grid.js';
 import { decodeCity } from '../../shared/city/decode.js';
 import { buildTrafficSignals } from '../../shared/traffic/signals.js';
@@ -98,11 +102,18 @@ onmessage = (incoming) => {
         }),
       );
     }
+    if (cityEnabled) {
+      const city = workerCityState.workerCity;
+      workerCityState.paintTracks = bucketByGrid(city.tram, line => line, 30);
+      roadArt.prepareTracks(workerCityState.roadsByTileWorkerCity, workerCityState.paintTracks);
+      roadArt.prepareDeck(buildPalaceBridge(null, true), city.R.find(road =>
+        road.br && road.z && road.p.length > 10 && SKIPPED_BRIDGES.has(city.nameSkip[road.nm])));
+    }
     workerCityState.tramTracksByTile = bucketByGrid(workerCityState.workerCity.tram, (line) => line, 4);
     workerCityState.railwaysByTile = bucketByGrid(workerCityState.workerCity.rail, (line) => line, 4);
     workerCityState.passagesByTileWorkerCity = bucketByGrid(workerCityState.workerCity.pas, (item) => item.p, 1);
     workerCityState.isInTunnel = makeJunctionTest();
-    workerCityState.stairsByTile = bucketByGrid(buildTrafficSignals(workerCityState.workerCity).list, (item) => [item[0], item[1]], 12);
+    workerCityState.stairsByTile = bucketByGrid(buildTrafficSignals(workerCityState.workerCity).list, (item) => [item[0], item[1]], cityEnabled ? 32 : 12);
     {
       const nodes = workerCityState.workerCity.N;
       const nodeCount = nodes.length;

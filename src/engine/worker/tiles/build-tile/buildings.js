@@ -1,3 +1,4 @@
+import { voLayer } from '../../facades/layer.js';
 import { addSplitWall, createWallWriter, addMainWall } from './buildings/walls.js';
 import { addOldFacadeRelief } from './buildings/facade-relief.js';
 import { describeBuilding } from './buildings/describe-building.js';
@@ -32,6 +33,7 @@ export function addBuildings({
       const building = describeBuilding({ buildingIndex, buildings, tile, roadSegments, context, originX, originY });
       const { rings, facadeKind, baseY, eaveY, isNewBuild, metrics, canopy, wallFrom, wallTo, arches, firewallColor, edgeCover } = building;
       topY = Math.max(topY, eaveY + buildings.rh[buildingIndex] / 4);
+      const facade = voLayer && voLayer.owner(buildings, buildingIndex, rings[0]);
       let edgeCounter = 0;
       const addWall = createWallWriter({ building, wallData, originX, originY });
       rings.forEach((ring, ringIndex) => {
@@ -50,20 +52,28 @@ export function addBuildings({
           if (!edge) {
             continue;
           }
+          const owned = !ringIndex && facade && facade.edges.includes(edgeStart);
+          if (owned) {
+            const face = facade.starts ? facade.starts.get(edgeStart) : edgeStart === facade.edges[0] ? facade : null;
+            if (face) topY = Math.max(topY, voLayer.add(mesh, originX, originY, eaveY, face));
+            if (!facade.house.stockRise) continue;
+          }
           const { archCode, width, flags, isEndWall } = edge;
           const spans = edgeCover && edgeCover[ringIndex][edgeStart / 2];
           if (spans && spans.length > 1 && !(flags & 4) && !archCode) {
             addSplitWall({ edge, building, spans, addWall });
             continue;
           }
-          addMainWall({ edge, building, ringIndex, wallData, originX, originY });
+          if (!owned) addMainWall({ edge, building, ringIndex, wallData, originX, originY });
           if (facadeKind > 2 && !ringIndex && !isEndWall && baseY < 1 && width > 5.4) {
             addLoggias({ edge, building, tile, addWall, mesh, originX, originY });
           }
           if (ringIndex || !(flags & 4) || isNewBuild || facadeKind || canopy) {
             continue;
           }
-          topY = addOldFacadeRelief({ edge, building, mesh, originX, originY, ring, edgeStart, roadSegments, addWall, topY });
+          // A stock turret spans the next edge and would overlap a replacement on that side.
+          const nextCustom = facade && facade.edges.includes((edgeStart + 2) % pointCount);
+          topY = addOldFacadeRelief({ edge, building, mesh, originX, originY, ring, edgeStart, roadSegments, addWall, topY, nextCustom });
         }
       });
       if (canopy) {

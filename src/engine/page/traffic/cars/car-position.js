@@ -93,9 +93,9 @@ const locateOnRoute = (car) => {
 };
 
 /** продвигает машину по маршруту за шаг */
-export const advanceCar = (car, dt) => {
+export const advanceCar = (car, dt, flow) => {
   car.s += car.v * dt;
-  if (car.sh !== car.shT || car.shv) {
+  if (!flow?.moving(car, dt) && (car.sh !== car.shT || car.shv)) {
     shiftSideways(car, dt);
   }
   dropPassedPaths(car);

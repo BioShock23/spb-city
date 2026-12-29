@@ -1,3 +1,4 @@
+import { voLayer, voFit } from '../../facades/layer.js';
 import { facadeKindOf } from '../../geometry/buildings/add-building-roof.js';
 import { buildingRings } from '../tile-geometry.js';
 import { hash01 } from '../../../shared/city/grid.js';
@@ -8,7 +9,7 @@ import { vectorLength } from '../../../shared/math/vector-length.js';
 import { addWindowTrim, noShopfrontZones } from '../../props/shop-windows.js';
 
 /** наличники, карнизы и прочая лепнина уличных фасадов */
-export function placeWindowTrim({ first, buildings, tile, segments, addInstance }) {
+export function placeWindowTrim({ busy, first, buildings, tile, segments, addInstance }) {
   if (first >= 0) {
     for (let buildingIndex = first; buildingIndex < first + buildings.tn[tile]; buildingIndex++) {
       const style = buildings.st[buildingIndex];
@@ -40,7 +41,8 @@ export function placeWindowTrim({ first, buildings, tile, segments, addInstance 
         const ax = outline[i];
         const ay = outline[i + 1];
         const edgeLength = vectorLength(outline[next] - ax, outline[next + 1] - ay);
-        if (edgeLength < 4 || isEdgeBlocked(isWallBlocked, outline, i)) {
+        const owned = voLayer && voLayer.owner(buildings, buildingIndex, outline, i);
+        if (edgeLength < 4 || (owned && !owned.house.fit) || isEdgeBlocked(isWallBlocked, outline, i)) {
           continue;
         }
         const frontKind = shopfrontKind(buildingIndex, style, streetFrontKind(outline, i, segments));
@@ -62,6 +64,8 @@ export function placeWindowTrim({ first, buildings, tile, segments, addInstance 
         const edgeArches = arches.filter((arch) => arch[0] == i / 2);
         addWindowTrim(
           (kind, along, y, scaleX, extra, scaleY = 1, scaleZ = 1) =>
+            owned ? voFit(busy, owned, [ax, ay], along, Math.floor((y - grid.bs - .25) / grid.fh), kind, scaleX,
+              (x, y, h, width, scale) => addInstance(kind, x, y, h, angle, width, scaleY * scale, scaleZ, extra)) :
             addInstance(
               kind,
               ax + dirX * along + nx * outShift,
