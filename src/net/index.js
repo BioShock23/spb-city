@@ -12,6 +12,7 @@ import { askNickname } from './nickname.js';
 import { createOfficers } from './officers.js';
 import { createPeers } from './peers.js';
 import { createRams } from './rams.js';
+import { createSecrecy } from './secrecy.js';
 import { createSelf } from './self.js';
 import { createStatus } from './status.js';
 import { STYLE } from './style.js';
@@ -20,6 +21,7 @@ const WHOLE = 100;
 const PING_EVERY = 2000;
 const QUICK_PINGS = 5;
 const QUICK_PAUSE = 250;
+const BATTLE_FIGURES = 24;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
 export const startNet = (game, { url, weapon, health, people, police, crash, onStruck, mode = 'city', onMessage = () => {} }) => {
@@ -28,9 +30,12 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
   const nickname = askNickname();
   const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus()];
-  const [figures, cars, labels] = [createFigures(game, { onFall: bleed }), createCars(game), createLabels(game)];
+  const battle = mode === 'battle';
+  const secrecy = createSecrecy({ battle, peers });
+  const [figures, cars, labels] = [createFigures(game, { onFall: bleed, slots: battle ? BATTLE_FIGURES : undefined }), createCars(game), createLabels(game)];
   const state = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
   let link = null;
+  let around = [];
   const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)), reply: (shot) => link?.reply(shot) };
   const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
   const felled = () => {
@@ -54,6 +59,8 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
 
   const receive = (message) => {
     onMessage(message);
+    secrecy.receive(message);
+    if (message.type === 'fired') secrecy.heard(message.id, clock.now());
     if (message.type === 'taken') openCrate(message);
     if (message.type === 'pong') clock.learn(message);
     else if (message.type === 'refused') state.refused = message.reason;
@@ -99,10 +106,11 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
   };
 
   const draw = (dt) => {
-    const shown = peers.step(clock.now(), dt);
+    around = peers.step(clock.now(), dt);
+    const shown = around.filter(({ mode }) => mode !== 'plane');
     figures.show(shown.filter(({ mode }) => mode !== 'car'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
-    labels.show(shown);
+    labels.show(secrecy.open ? shown : []);
     officers.step(clock.now(), dt);
   };
 
@@ -148,7 +156,11 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     replied: (shot) => peers.online && fight.replied(shot),
     officers: officers.all,
     lights: officers.lights,
+    /** Все, кто рядом, в этом кадре, даже те, кто ещё в самолёте. */
+    around: () => around,
+    /** Игрок id только что стрелял, а сообщения об этом не будет: его ведёт эта игра. */
+    heard: (id) => secrecy.heard(id, clock.now()),
     hurt: send.harm,
-    drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, peers.marks(), scale, edge),
+    drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, secrecy.marks(game.pl, clock.now()), scale, edge, battle ? Infinity : undefined),
   };
 };
