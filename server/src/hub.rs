@@ -6,6 +6,7 @@ use std::time::Duration;
 use axum::body::Bytes;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior, interval};
+use tracing::info;
 
 use crate::protocol::{
     ClientMessage, Died, Fired, Left, Motion, Overview, PlayerId, Pong, ServerMessage, Shot, Snapshot, Struck, Welcome,
@@ -15,6 +16,7 @@ use crate::world::{Limits, World};
 const COMMANDS: usize = 1024;
 const EVENTS: usize = 256;
 const OVERVIEW_EVERY: Duration = Duration::from_secs(1);
+const REPORT_EVERY: Duration = Duration::from_secs(60);
 
 enum Command {
     Join {
@@ -89,6 +91,7 @@ impl Hub {
             outboxes: BTreeMap::new(),
             started: Instant::now(),
             tick,
+            slowest: Duration::ZERO,
         };
         tokio::spawn(room.run(inbox, online.clone()));
         Self { commands, online }
@@ -129,6 +132,7 @@ struct Room {
     outboxes: BTreeMap<PlayerId, Outbox>,
     started: Instant,
     tick: Duration,
+    slowest: Duration,
 }
 
 impl Room {
@@ -137,14 +141,19 @@ impl Room {
         let mut overview = interval(OVERVIEW_EVERY);
         tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
         overview.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        let mut report = interval(REPORT_EVERY);
         loop {
             tokio::select! {
                 command = inbox.recv() => match command {
                     Some(command) => self.obey(command),
                     None => return,
                 },
-                _ = tick.tick() => self.show_neighbors(),
+                due = tick.tick() => {
+                    self.show_neighbors();
+                    self.slowest = self.slowest.max(due.elapsed());
+                },
                 _ = overview.tick() => self.show_overview(),
+                _ = report.tick() => self.report(),
             }
             online.store(self.world.count(), Ordering::Relaxed);
         }
@@ -263,6 +272,14 @@ impl Room {
                 outbox.snapshot.send_replace(snapshot.encode().into());
             }
             outbox.alone = alone;
+        }
+    }
+
+    /// Рассылка медленнее TICK_MS значит, что сервер не успевает.
+    fn report(&mut self) {
+        let slowest_ms = std::mem::take(&mut self.slowest).as_millis() as u64;
+        if self.world.count() > 0 {
+            info!(online = self.world.count(), slowest_ms, "за минуту");
         }
     }
 

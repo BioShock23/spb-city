@@ -27,3 +27,45 @@ jobs:
       - run: |
           docker run -d -p 5190:5190 spb-server
           curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:5190/health
+      - run: docker create --name built spb-server && docker cp built:/usr/local/bin/spb-server spb-server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spb-server
+          path: spb-server
+          retention-days: 7
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [check, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: server-live
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: spb-server
+          path: live
+      - name: Готовый образ запускается
+        run: |
+          chmod +x live/spb-server
+          cp server/Dockerfile.live live/Dockerfile
+          git rev-parse HEAD:server > live/SOURCE
+          docker build -t live live
+          docker run -d -p 5190:5190 live
+          curl --fail --silent --retry 10 --retry-delay 1 --retry-all-errors http://localhost:5190/health
+      - name: Ветка server-live, из неё сервер забирает Timeweb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git fetch --depth 1 origin server-live && [ "$(git show FETCH_HEAD:SOURCE)" = "$(cat live/SOURCE)" ]; then
+            echo "Сервер не менялся"
+            exit 0
+          fi
+          cd live
+          git init --quiet --initial-branch server-live
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add Dockerfile SOURCE spb-server
+          git commit --quiet --message "Сервер из ${GITHUB_SHA::7}"
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" server-live
