@@ -27,13 +27,20 @@ function freeDistance(world, { x, y, height, speed, sink }, course, reach) {
 export function turnFromWalls(world, flight, previous) {
   const reach = Math.max(10, flight.speed * LOOK_AHEAD);
   const ahead = freeDistance(world, flight, flight.course, reach);
-  if (ahead >= reach) {
+  if (ahead >= reach || isGroundAhead(world, flight, flight.course, ahead)) {
     return 0;
   }
   const openness = (side) =>
     SIDES.reduce((sum, turn) => sum + freeDistance(world, flight, flight.course + side * turn, reach), previous * side > 0 ? PROBE * 2 : 0);
   const side = openness(1) >= openness(-1) ? 1 : -1;
   return side * clamp(1.15 - ahead / reach, 0.3, 1);
+}
+
+/** впереди просто земля, на которую снижаемся: отворачивать не от чего */
+function isGroundAhead(world, { x, y, height, speed, sink }, course, distance) {
+  const there = distance + PROBE;
+  const { kind } = world.surfaceAt(x + Math.sin(course) * there, y + Math.cos(course) * there, height - (sink * there) / Math.max(speed, 1));
+  return kind == 'ground' || kind == 'water';
 }
 
 /** направление от стен вокруг точки или null, если они её не касаются */

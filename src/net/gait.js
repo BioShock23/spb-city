@@ -15,6 +15,8 @@ export const walk = (peer, place, dt) => {
   peer.pace = Math.min(TOP_PACE, (peer.pace ?? 0) + (pace - (peer.pace ?? 0)) * Math.min(1, dt * 10));
   peer.phase += (peer.pace * dt * Math.PI * 2) / (peer.pace > RUNNING ? STEP_LENGTH.run : STEP_LENGTH.walk);
   peer.prone = (peer.prone ?? 0) + (Number(place.mode === 'fall') - (peer.prone ?? 0)) * Math.min(1, dt * TURN_OVER);
+  const sink = shown && dt > 0 ? (shown.height - place.height) / dt : 0;
+  peer.sink = lerp(peer.sink ?? 0, sink, approach(dt, SINK));
   peer.crouched = lerp(peer.crouched ?? 0, Number(place.stance === 'crouch' || place.stance === 'slide'), approach(dt, SINK));
   peer.sliding = lerp(peer.sliding ?? 0, Number(place.stance === 'slide'), approach(dt, SINK));
   peer.lowered = peer.crouched * lerp(LOWERED.crouch, LOWERED.slide, peer.sliding);

@@ -135,6 +135,7 @@ export function stepGlide(dt, forward, sideways) {
     turn: clamp(sideways, -1, 1),
     pitch: clamp(forward, -1, 1),
     look: player.yaw,
+    gaze: player.pitch,
   });
   player.yaw += turned;
   followFlight(flight.state);
