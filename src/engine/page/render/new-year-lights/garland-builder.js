@@ -1,0 +1,109 @@
+import { MeshBuilder } from '../../../shared/geometry/mesh-builder.js';
+
+export const TAU = Math.PI * 2;
+
+/** провисающая между двумя точками линия */
+export const sagLine = (from, to, sag, segments = 10) =>
+  [...Array(segments + 1)].map((unused, i) => {
+    const t = i / segments;
+    return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - sag * 4 * t * (1 - t), from[2] + (to[2] - from[2]) * t];
+  });
+
+/** собирает лампочки, провода и опоры в местных координатах вокруг заданной точки */
+export function createGarlandBuilder() {
+  const positions = [];
+  const attributes = [];
+  const builder = new MeshBuilder();
+  let originX = 0;
+  let originY = 0;
+  let originCos = 1;
+  let originSin = 0;
+  const setOrigin = (x, y, angle) => {
+    originX = x;
+    originY = y;
+    originCos = Math.cos(angle);
+    originSin = Math.sin(angle);
+    builder.at(x, y, (angle * 180) / Math.PI);
+  };
+  const turnOrigin = (angle) => setOrigin(originX, originY, angle);
+  const addBulb = (localX, height, localZ, color = 0, phase = 0, mode = 0, size = 0.5) => {
+    positions.push(originX + localX * originCos + localZ * originSin, height, -originY - localX * originSin + localZ * originCos);
+    attributes.push(color, (phase - Math.floor(phase)) * 255, mode, size * 255);
+  };
+  const addBulbLine = (path, color = 0, options = {}) => {
+    const spacing = options.bulbSpacing || 0.34;
+    let walked = 0;
+    let nextBulb = 0;
+    for (let i = 0; i < path.length - 1; i++) {
+      const from = path[i];
+      const to = path[i + 1];
+      const segmentLength = Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+      for (; nextBulb < walked + segmentLength;) {
+        const t = (nextBulb - walked) / segmentLength;
+        addBulb(
+          from[0] + (to[0] - from[0]) * t,
+          from[1] + (to[1] - from[1]) * t,
+          from[2] + (to[2] - from[2]) * t,
+          typeof color == 'function' ? color(nextBulb) : color,
+          (options.phase || 0) + nextBulb * (options.phasePerMeter ?? 0.05),
+          options.mode || 0,
+          options.w ?? 0.4,
+        );
+        nextBulb += spacing;
+      }
+      walked += segmentLength;
+    }
+  };
+  const addWire = (path, radius = 0.018) => {
+    for (let i = 0; i < path.length - 1; i++) {
+      const from = path[i];
+      const to = path[i + 1];
+      const dx = to[0] - from[0];
+      const dz = to[2] - from[2];
+      const flatLength = Math.hypot(dx, dz) || 1;
+      const edges = [
+        [0, 1, 0],
+        [(-dz / flatLength) * 0.87, -0.5, (dx / flatLength) * 0.87],
+        [(dz / flatLength) * 0.87, -0.5, (-dx / flatLength) * 0.87],
+      ].map((offset) =>
+        [from, to].map((point) =>
+          builder.addVertex(
+            point[0] + offset[0] * radius,
+            point[1] + offset[1] * radius,
+            point[2] + offset[2] * radius,
+            ...offset,
+            23,
+            [40, 42, 46],
+            0,
+            0,
+          ),
+        ),
+      );
+      for (let k = 0; k < 3; k++) {
+        const edge = edges[k];
+        const nextEdge = edges[(k + 1) % 3];
+        builder.addQuad(edge[0], nextEdge[0], nextEdge[1], edge[1]);
+      }
+    }
+  };
+  const addStar = (x, y, z, radius, rays, color, options = {}) => {
+    for (let i = 0; i < rays; i++) {
+      const angle = (i / rays) * TAU + Math.PI / 2;
+      const rayLength = i % 2 ? radius * 0.45 : radius;
+      addBulbLine(
+        [
+          [x, y, z],
+          [x, y + Math.sin(angle) * rayLength, z + Math.cos(angle) * rayLength],
+        ],
+        color,
+        {
+          bulbSpacing: radius * 0.11,
+          phasePerMeter: 0.6 / radius,
+          mode: 3,
+          ...options,
+        },
+      );
+    }
+  };
+  return { builder, positions, attributes, setOrigin, turnOrigin, addBulb, addBulbLine, addWire, addStar };
+}
