@@ -1,0 +1,140 @@
+import { ESCALATOR_SPACING } from '../metro-station/build-metro-station.js';
+import { coatColors, pickStationRandom, trainDoorPositions } from '../metro-station/kit.js';
+import { chooseWaitingSpot, randomDoorZ, routeToExit, routeToSpot } from './passenger-routes.js';
+import { stepPassenger } from './passenger-step.js';
+
+const { random } = Math;
+
+const CROWD_SIZE = 60;
+
+const createPassenger = () => ({
+  coatColor: pickStationRandom(coatColors).map((channel) => channel * (0.8 + random() * 0.5)),
+  lookSeed: random(),
+  hairSeed: random() * random(),
+  paceFactor: 0.93 + random() * 0.12,
+  stepPhase: random() * 6,
+  walkAmount: 0,
+  on: 0,
+  x: 0,
+  z: 0,
+  a: 0,
+  w: [],
+  timer: 0,
+});
+
+const placeWaiting = (metro, person) => {
+  chooseWaitingSpot(metro, person);
+  person.x = person.waitX;
+  person.z = person.waitZ;
+  person.state = 'wait';
+  person.a = (person.g * Math.PI) / 2 + (random() - 0.5) * 0.7;
+};
+
+const placeWalkingIn = (metro, person) => {
+  chooseWaitingSpot(metro, person);
+  person.z = 30 + random() * 32;
+  person.x = (random() - 0.5) * 3 + (metro.trackShift ? 2 : 0);
+  routeToSpot(metro, person, person.z);
+  person.state = 'in';
+};
+
+const enterStation = (metro, person) => {
+  chooseWaitingSpot(metro, person);
+  person.on = 1;
+  person.x = metro.out ? [-3.9, 3.9][(random() * 2) | 0] : -ESCALATOR_SPACING;
+  person.z = metro.out ? 59.7 : 62.4;
+  person.a = 0;
+  routeToSpot(metro, person, person.z);
+  person.state = 'in';
+};
+
+/** пассажиры станции: первая расстановка, появление у входа, посадка и высадка */
+export const createPassengers = (metro) => {
+  const crowd = [];
+
+  const createAll = () => {
+    for (let crowdIndex = 0; crowdIndex < CROWD_SIZE; crowdIndex++) {
+      crowd.push(createPassenger());
+    }
+  };
+
+  const spawnCrowd = (shouldKeepRiders) => {
+    for (const [spawnIndex, spawned] of crowd.entries()) {
+      if (shouldKeepRiders && spawned.on && spawned.state == 'ride' && spawned.g == metro.in) {
+        continue;
+      }
+      spawned.on = 1;
+      spawned.timer = 0;
+      spawned.w = [];
+      if (spawnIndex < 24) {
+        placeWaiting(metro, spawned);
+      } else if (spawnIndex < 34) {
+        placeWalkingIn(metro, spawned);
+      } else {
+        spawned.on = 0;
+        spawned.state = '';
+        spawned.timer = random() * 30;
+      }
+    }
+  };
+
+  const letRidersOut = (train, leaveCount) => {
+    for (const rider of crowd) {
+      if (rider.on && rider.state == 'ride' && rider.g == train.g && random() < 0.45) {
+        leaveCount--;
+        const exitDoorZ =
+          trainDoorPositions.reduce((closest, candidate) =>
+            Math.abs(candidate - rider.carZ) < Math.abs(closest - rider.carZ) ? candidate : closest,
+          ) * rider.g;
+        routeToExit(metro, rider);
+        rider.w.unshift(
+          [rider.g * (10.8 - metro.trackShift), exitDoorZ],
+          [rider.g * (8.3 - metro.trackShift), exitDoorZ + (random() - 0.5) * 0.4],
+        );
+      }
+    }
+    return leaveCount;
+  };
+
+  const addNewcomers = (train, count) => {
+    for (const [freeIndex, newcomer] of crowd.entries()) {
+      if (!newcomer.on && freeIndex > 39 && count-- > 0) {
+        newcomer.g = train.g;
+        const doorZ = randomDoorZ(train.g);
+        newcomer.on = 1;
+        newcomer.x = train.g * (10.4 - metro.trackShift);
+        newcomer.z = doorZ;
+        newcomer.a = (-train.g * Math.PI) / 2;
+        routeToExit(metro, newcomer);
+        newcomer.w.unshift([train.g * (8.3 - metro.trackShift), doorZ + (random() - 0.5) * 0.4]);
+      }
+    }
+  };
+
+  /** один раз за стоянку выпускает часть пассажиров; кого не хватило, создаёт в дверях */
+  const swapRiders = (train) => {
+    if (train.phase != 'open') {
+      train.hasSwappedRiders = 0;
+    } else if (!train.hasSwappedRiders && train.doorOpenness > 0.8) {
+      train.hasSwappedRiders = 1;
+      addNewcomers(train, letRidersOut(train, (5 + random() * 6) | 0));
+    }
+  };
+
+  const updateCrowd = (dt) => {
+    for (const [personIndex, person] of crowd.entries()) {
+      if (person.on) {
+        stepPassenger(metro, person, dt);
+      } else if (personIndex < 40 && (person.timer -= dt) < 0) {
+        enterStation(metro, person);
+      } else {
+        person.walkAmount = 0;
+      }
+    }
+    for (const train of metro.trains) {
+      swapRiders(train);
+    }
+  };
+
+  return { crowd, createAll, spawnCrowd, updateCrowd };
+};
