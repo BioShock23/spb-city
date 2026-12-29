@@ -5,7 +5,7 @@ const LYING = {
   lL: [4, 9], lR: [-2, 7], kL: 8, kR: 14, tor: [0, 0, 0], head: [0, 12, 0],
 };
 
-const lyingPose = (pose, { sign, amount, buried }) => ({
+export const lyingPose = (pose, { sign, amount, buried }) => ({
   ...pose,
   ...LYING,
   tilt: sign * 90 * amount + (pose.tilt || 0) * (1 - amount),

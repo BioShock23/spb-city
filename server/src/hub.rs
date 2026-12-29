@@ -7,7 +7,9 @@ use axum::body::Bytes;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior, interval};
 
-use crate::protocol::{ClientMessage, Left, Motion, Overview, PlayerId, Pong, ServerMessage, Snapshot, Welcome};
+use crate::protocol::{
+    ClientMessage, Died, Fired, Left, Motion, Overview, PlayerId, Pong, ServerMessage, Shot, Snapshot, Struck, Welcome,
+};
 use crate::world::{Limits, World};
 
 const COMMANDS: usize = 1024;
@@ -26,6 +28,14 @@ enum Command {
     Ping {
         id: PlayerId,
         stamp: f64,
+    },
+    Shoot {
+        id: PlayerId,
+        shot: Shot,
+    },
+    Harm {
+        id: PlayerId,
+        left: u8,
     },
     Leave {
         id: PlayerId,
@@ -102,6 +112,8 @@ impl Hub {
         let command = match message {
             ClientMessage::Move(motion) => Command::Travel { id, motion },
             ClientMessage::Ping(ping) => Command::Ping { id, stamp: ping.stamp },
+            ClientMessage::Shoot(shot) => Command::Shoot { id, shot },
+            ClientMessage::Harm(harm) => Command::Harm { id, left: harm.left },
             ClientMessage::Hello(_) => return,
         };
         let _ = self.commands.send(command).await;
@@ -158,7 +170,37 @@ impl Room {
                 });
                 self.tell(id, pong.encode().into());
             }
+            Command::Shoot { id, shot } => self.shoot(id, shot),
+            Command::Harm { id, left } => {
+                let now = self.now();
+                self.world.harm(id, left, now);
+            }
             Command::Leave { id } => self.leave(id),
+        }
+    }
+
+    fn shoot(&mut self, id: PlayerId, shot: Shot) {
+        let Some(wounds) = self.world.shoot(id, &shot, self.now()) else {
+            return;
+        };
+        let Shot { weapon, rays } = shot;
+        let fired = Bytes::from(ServerMessage::Fired(Fired { id, weapon, rays }).encode());
+        for witness in self.world.witnesses(id) {
+            self.hint(witness, fired.clone());
+        }
+        for wound in wounds {
+            let struck = Struck {
+                by: id,
+                left: wound.left,
+            };
+            self.tell(wound.victim, ServerMessage::Struck(struck).encode().into());
+            if wound.left == 0 {
+                self.announce(&ServerMessage::Died(Died {
+                    id: wound.victim,
+                    by: id,
+                    weapon,
+                }));
+            }
         }
     }
 
@@ -200,10 +242,21 @@ impl Room {
         }
     }
 
+    /// Чужой выстрел можно и пропустить: из-за него отстающего не отключаем.
+    fn hint(&self, id: PlayerId, bytes: Bytes) {
+        if let Some(outbox) = self
+            .outboxes
+            .get(&id)
+            .filter(|outbox| outbox.events.capacity() > EVENTS / 2)
+        {
+            let _ = outbox.events.try_send(bytes);
+        }
+    }
+
     fn show_neighbors(&mut self) {
         let time = self.now();
         for (&id, outbox) in &mut self.outboxes {
-            let neighbors = self.world.neighbors(id);
+            let neighbors = self.world.neighbors(id, time);
             let alone = neighbors.is_empty();
             if !(alone && outbox.alone) {
                 let snapshot = ServerMessage::Snapshot(Snapshot { time, neighbors });

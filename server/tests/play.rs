@@ -5,7 +5,8 @@ use futures_util::{SinkExt, StreamExt};
 use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
-    ClientMessage, Hello, Mode, Motion, Ping, Reason, ServerMessage, Snapshot, VERSION, Welcome,
+    ClientMessage, Harm, Hello, Mode, Motion, Ping, Ray, Reason, ServerMessage, Shot, Snapshot, VERSION, Weapon,
+    Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -96,6 +97,7 @@ fn motion(x: f32) -> Motion {
     Motion {
         at: 0.0,
         mode: Mode::Car,
+        weapon: Weapon::Pistol,
         x,
         y: 0.0,
         height: 1.0,
@@ -148,6 +150,52 @@ async fn players_meet_move_and_part() {
         }
     });
     assert_eq!(left.await, met.id);
+}
+
+#[tokio::test]
+async fn shots_are_seen_wound_and_kill() {
+    let address = start(10).await;
+    let (mut shooter, own) = Client::enter(address, "Аня").await;
+    let (mut victim, met) = Client::enter(address, "Боря").await;
+    shooter.go(0.0).await;
+    victim.go(20.0).await;
+    victim.send(ClientMessage::Harm(Harm { left: 20 })).await;
+    shooter
+        .sees(|snapshot| snapshot.neighbors.first().is_some_and(|neighbor| neighbor.health == 20))
+        .await;
+
+    for left in [7, 0] {
+        let ray = Ray {
+            x: 20.0,
+            y: 0.0,
+            height: 1.0,
+            target: met.id,
+        };
+        let shot = Shot {
+            weapon: Weapon::Pistol,
+            rays: vec![ray],
+        };
+        shooter.send(ClientMessage::Shoot(shot)).await;
+        let fired = victim.find(|message| match message {
+            ServerMessage::Fired(fired) => Some(fired),
+            _ => None,
+        });
+        assert_eq!(fired.await.id, own.id);
+        let struck = victim.find(|message| match message {
+            ServerMessage::Struck(struck) => Some(struck),
+            _ => None,
+        });
+        let struck = struck.await;
+        assert_eq!((struck.by, struck.left), (own.id, left));
+    }
+    for client in [&mut shooter, &mut victim] {
+        let died = client.find(|message| match message {
+            ServerMessage::Died(died) => Some(died),
+            _ => None,
+        });
+        let died = died.await;
+        assert_eq!((died.id, died.by, died.weapon), (met.id, own.id, Weapon::Pistol));
+    }
 }
 
 #[tokio::test]

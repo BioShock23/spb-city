@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    ClientMessage, Dot, Hello, Left, Mode, Motion, Neighbor, Overview, Person, Ping, Pong, Reason, Refused,
-    ServerMessage, Snapshot, VERSION, Welcome,
+    ClientMessage, Died, Dot, Fired, Harm, Hello, Left, Mode, Motion, Neighbor, Overview, Person, Ping, Pong, Ray,
+    Reason, Refused, ServerMessage, Shot, Snapshot, Struck, VERSION, Weapon, Welcome,
 };
 use crate::wire::{Angle, Shape};
 
@@ -86,6 +86,7 @@ pub fn examples() -> String {
     let motion = Motion {
         at: 1234.5,
         mode: Mode::Car,
+        weapon: Weapon::Pistol,
         x: -1520.25,
         y: 880.5,
         height: 1.75,
@@ -99,6 +100,12 @@ pub fn examples() -> String {
         id: 300,
         name: "Ёжик 🦔".into(),
     };
+    let rays = vec![Ray {
+        x: 1.5,
+        y: -2.5,
+        height: 1.25,
+        target: 9,
+    }];
     let lines = [
         (
             "hello",
@@ -110,6 +117,34 @@ pub fn examples() -> String {
         ),
         ("move", ClientMessage::Move(motion.clone()).encode()),
         ("ping", ClientMessage::Ping(Ping { stamp: 1e12 }).encode()),
+        (
+            "shoot",
+            ClientMessage::Shoot(Shot {
+                weapon: Weapon::Shotgun,
+                rays: rays.clone(),
+            })
+            .encode(),
+        ),
+        ("harm", ClientMessage::Harm(Harm { left: 70 }).encode()),
+        (
+            "fired",
+            ServerMessage::Fired(Fired {
+                id: 3,
+                weapon: Weapon::Rifle,
+                rays,
+            })
+            .encode(),
+        ),
+        ("struck", ServerMessage::Struck(Struck { by: 3, left: 84 }).encode()),
+        (
+            "died",
+            ServerMessage::Died(Died {
+                id: 9,
+                by: 3,
+                weapon: Weapon::Rifle,
+            })
+            .encode(),
+        ),
         (
             "welcome",
             ServerMessage::Welcome(Welcome {
@@ -126,7 +161,11 @@ pub fn examples() -> String {
             "snapshot",
             ServerMessage::Snapshot(Snapshot {
                 time: 2000.0,
-                neighbors: vec![Neighbor { id: 9, motion }],
+                neighbors: vec![Neighbor {
+                    id: 9,
+                    health: 40,
+                    motion,
+                }],
             })
             .encode(),
         ),

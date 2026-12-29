@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 1;
+pub const VERSION: u16 = 2;
 
 pub type PlayerId = u16;
 
@@ -14,11 +14,18 @@ choice!(Mode {
     Wing,
     Sub
 });
+choice!(Weapon {
+    Empty,
+    Rifle,
+    Pistol,
+    Shotgun
+});
 choice!(Reason { Version, Full });
 
 record!(Motion {
     at: f64,
     mode: Mode,
+    weapon: Weapon,
     x: f32,
     y: f32,
     height: f32,
@@ -34,6 +41,14 @@ record!(Hello {
     name: String
 });
 record!(Ping { stamp: f64 });
+record!(Ray {
+    x: f32,
+    y: f32,
+    height: f32,
+    target: PlayerId
+});
+record!(Shot { weapon: Weapon, rays: Vec<Ray> });
+record!(Harm { left: u8 });
 
 record!(Person {
     id: PlayerId,
@@ -43,6 +58,7 @@ record!(Welcome { id: PlayerId, time: f64, tick: u16, people: Vec<Person> });
 record!(Left { id: PlayerId });
 record!(Neighbor {
     id: PlayerId,
+    health: u8,
     motion: Motion
 });
 record!(Snapshot { time: f64, neighbors: Vec<Neighbor> });
@@ -54,12 +70,21 @@ record!(Dot {
 });
 record!(Overview { dots: Vec<Dot> });
 record!(Pong { stamp: f64, time: f64 });
+record!(Fired { id: PlayerId, weapon: Weapon, rays: Vec<Ray> });
+record!(Struck { by: PlayerId, left: u8 });
+record!(Died {
+    id: PlayerId,
+    by: PlayerId,
+    weapon: Weapon
+});
 record!(Refused { reason: Reason });
 
 messages!(ClientMessage {
     1 => Hello(Hello),
     2 => Move(Motion),
     3 => Ping(Ping),
+    4 => Shoot(Shot),
+    5 => Harm(Harm),
 });
 
 messages!(ServerMessage {
@@ -70,6 +95,9 @@ messages!(ServerMessage {
     5 => Overview(Overview),
     6 => Pong(Pong),
     7 => Refused(Refused),
+    8 => Fired(Fired),
+    9 => Struck(Struck),
+    10 => Died(Died),
 });
 
 #[cfg(test)]

@@ -2,20 +2,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { decode, encode, VERSION } from '../../src/net/protocol.js';
+import { decode, encode } from '../../src/net/protocol.js';
 
 const examples = JSON.parse(readFileSync(new URL('../golden/net-protocol.json', import.meta.url), 'utf8'));
 const hex = (bytes) => Buffer.from(bytes).toString('hex');
 const buffer = (name) => Uint8Array.from(Buffer.from(examples[name], 'hex')).buffer;
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-3, `${actual} вместо ${expected}`);
 
-const MOTION = { at: 1234.5, mode: 'car', x: -1520.25, y: 880.5, height: 1.75, yaw: 1.5, pitch: -0.25, vx: 12.5, vy: -3, spin: 0.125 };
+const MOTION = { at: 1234.5, mode: 'car', weapon: 'pistol', x: -1520.25, y: 880.5, height: 1.75, yaw: 1.5, pitch: -0.25, vx: 12.5, vy: -3, spin: 0.125 };
+const RAY = { x: 1.5, y: -2.5, height: 1.25, target: 9 };
 const PERSON = { id: 300, name: 'Ёжик 🦔' };
 
 test('браузер пишет те же байты, что и сервер', () => {
-  assert.equal(hex(encode.hello({ version: VERSION, name: 'Никита' })), examples.hello);
+  assert.equal(hex(encode.hello({ version: 1, name: 'Никита' })), examples.hello);
   assert.equal(hex(encode.move(MOTION)), examples.move);
   assert.equal(hex(encode.ping({ stamp: 1e12 })), examples.ping);
+  assert.equal(hex(encode.shoot({ weapon: 'shotgun', rays: [RAY] })), examples.shoot);
+  assert.equal(hex(encode.harm({ left: 70 })), examples.harm);
 });
 
 test('браузер читает сообщения сервера', () => {
@@ -24,13 +27,16 @@ test('браузер читает сообщения сервера', () => {
   assert.deepEqual(decode(buffer('left')), { type: 'left', id: 300 });
   assert.deepEqual(decode(buffer('overview')), { type: 'overview', dots: [{ id: 1, mode: 'walk', x: 1, y: -2 }] });
   assert.deepEqual(decode(buffer('pong')), { type: 'pong', stamp: 1, time: 2 });
+  assert.deepEqual(decode(buffer('fired')), { type: 'fired', id: 3, weapon: 'rifle', rays: [RAY] });
+  assert.deepEqual(decode(buffer('struck')), { type: 'struck', by: 3, left: 84 });
+  assert.deepEqual(decode(buffer('died')), { type: 'died', id: 9, by: 3, weapon: 'rifle' });
   assert.deepEqual(decode(buffer('refused')), { type: 'refused', reason: 'full' });
 });
 
 test('снимок сохраняет движение соседа, углы с точностью упаковки', () => {
-  const { type, time, neighbors: [{ id, motion }] } = decode(buffer('snapshot'));
-  assert.deepEqual([type, time, id, motion.mode], ['snapshot', 2000, 9, 'car']);
-  for (const [name, value] of Object.entries(MOTION)) if (name !== 'mode') near(motion[name], value);
+  const { type, time, neighbors: [{ id, health, motion }] } = decode(buffer('snapshot'));
+  assert.deepEqual([type, time, id, health, motion.mode, motion.weapon], ['snapshot', 2000, 9, 40, 'car', 'pistol']);
+  for (const [name, value] of Object.entries(MOTION)) if (typeof value === 'number') near(motion[name], value);
 });
 
 test('обрезанное и незнакомое сообщение не разбирается', () => {

@@ -2,6 +2,8 @@ import { createTrack } from './track.js';
 
 const TOP_PACE = 9;
 const RUNNING = 3;
+const LONG_AGO = 60;
+const KICK_FADE = 12;
 const STEP_LENGTH = { run: 2.7, walk: 1.45 };
 
 /** Другие игроки: кто в игре, кто рядом и где его рисовать. */
@@ -14,9 +16,11 @@ export const createPeers = () => {
   const see = (neighbors) => {
     const present = new Set(neighbors.map(({ id }) => id));
     for (const id of near.keys()) if (!present.has(id)) near.delete(id);
-    for (const { id, motion } of neighbors) {
-      if (!near.has(id)) near.set(id, { track: createTrack(), phase: 0, shown: null });
-      near.get(id).track.push(motion);
+    for (const { id, health, motion } of neighbors) {
+      if (!near.has(id)) near.set(id, { track: createTrack(), phase: 0, shown: null, health, dead: health ? 0 : LONG_AGO });
+      const peer = near.get(id);
+      peer.track.push(motion);
+      peer.health = health;
     }
   };
 
@@ -32,6 +36,8 @@ export const createPeers = () => {
     peer.pace = Math.min(TOP_PACE, (peer.pace ?? 0) + (pace - (peer.pace ?? 0)) * Math.min(1, dt * 10));
     peer.phase += (peer.pace * dt * Math.PI * 2) / (peer.pace > RUNNING ? STEP_LENGTH.run : STEP_LENGTH.walk);
     peer.shown = place;
+    peer.dead = peer.health ? 0 : peer.dead + dt;
+    peer.kick = (peer.kick ?? 0) * Math.exp(-dt * KICK_FADE);
   };
 
   return {
@@ -40,6 +46,14 @@ export const createPeers = () => {
     },
     clear,
     name: (id) => names.get(id) ?? '',
+    get own() {
+      return own;
+    },
+    /** Где игрока видно сейчас или undefined, если он далеко. */
+    place: (id) => near.get(id)?.shown,
+    recoil(id) {
+      if (near.has(id)) near.get(id).kick = 1;
+    },
     /** Возвращает короткую новость для игрока, если она есть. */
     receive(message) {
       if (message.type === 'welcome') {
@@ -64,7 +78,7 @@ export const createPeers = () => {
       [...near].map(([id, peer]) => {
         const place = peer.track.show(now, dt);
         walk(peer, place, dt);
-        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace };
+        return { ...place, id, name: names.get(id) ?? '', phase: peer.phase, pace: peer.pace, health: peer.health, dead: peer.dead, kick: peer.kick };
       }),
     /** Для карты: рядом точно, вдали по редкой сводке. */
     marks: () => dots.map((dot) => ({ ...dot, ...near.get(dot.id)?.shown, id: dot.id })),

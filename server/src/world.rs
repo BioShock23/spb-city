@@ -1,11 +1,16 @@
 use std::collections::BTreeMap;
 
-use crate::protocol::{Dot, Motion, Neighbor, Person, PlayerId};
+use crate::health::Health;
+use crate::protocol::{Dot, Mode, Motion, Neighbor, Person, PlayerId, Shot};
+use crate::weapons::rules;
 
 const NAME_LENGTH: usize = 20;
 const CITY_RADIUS: f32 = 100_000.0;
 const TOP_SPEED: f32 = 1000.0;
 const OLDEST: f64 = 1000.0;
+const AWAY: f64 = 1500.0;
+const HASTE: f64 = 300.0;
+const REACH: f32 = 10.0;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
@@ -17,6 +22,29 @@ pub struct Limits {
 struct Player {
     name: String,
     motion: Option<Motion>,
+    heard: f64,
+    health: Health,
+    ready: f64,
+}
+
+#[derive(Debug, PartialEq)]
+pub struct Wound {
+    pub victim: PlayerId,
+    pub left: u8,
+}
+
+impl Player {
+    fn level(&self, now: f64) -> u8 {
+        self.health.level(now).ceil() as u8
+    }
+
+    fn vulnerable(&self, now: f64) -> bool {
+        let there = |motion: &Motion| matches!(motion.mode, Mode::Walk | Mode::Car);
+        self.motion.as_ref().is_some_and(there)
+            && now - self.heard < AWAY
+            && self.health.alive(now)
+            && !self.health.shielded(now)
+    }
 }
 
 pub struct World {
@@ -50,6 +78,9 @@ impl World {
             Player {
                 name: name.clone(),
                 motion: None,
+                heard: 0.0,
+                health: Health::default(),
+                ready: 0.0,
             },
         );
         Some(Person { id, name })
@@ -71,7 +102,62 @@ impl World {
             return false;
         }
         player.motion = Some(Motion { at, ..motion });
+        player.heard = now;
         true
+    }
+
+    pub fn harm(&mut self, id: PlayerId, left: u8, now: f64) {
+        if let Some(player) = self.players.get_mut(&id) {
+            player.health.lower(left.into(), now);
+        }
+    }
+
+    /// Раны от выстрела или None, если такого выстрела быть не могло.
+    pub fn shoot(&mut self, id: PlayerId, shot: &Shot, now: f64) -> Option<Vec<Wound>> {
+        let rules = rules(shot.weapon)?;
+        let honest = (1..=rules.rays).contains(&shot.rays.len())
+            && shot.rays.iter().all(|ray| {
+                [ray.x, ray.y, ray.height]
+                    .iter()
+                    .all(|place| place.abs() <= CITY_RADIUS)
+            });
+        let shooter = self.players.get_mut(&id)?;
+        if !honest || !shooter.health.alive(now) || shooter.ready > now + HASTE {
+            return None;
+        }
+        let from = shooter.motion.clone()?;
+        shooter.ready = shooter.ready.max(now) + rules.interval;
+        shooter.health.fight();
+
+        let mut hits = BTreeMap::new();
+        for ray in shot.rays.iter().filter(|ray| ray.target != id) {
+            *hits.entry(ray.target).or_insert(0_u8) += 1;
+        }
+        let wounds = hits.into_iter().filter_map(|(victim, count)| {
+            let player = self.players.get_mut(&victim).filter(|player| player.vulnerable(now))?;
+            let motion = player.motion.as_ref()?;
+            let distance = (motion.x - from.x).hypot(motion.y - from.y);
+            if distance > rules.range + REACH {
+                return None;
+            }
+            let damage = rules.damage(distance, motion.mode == Mode::Car) * f32::from(count);
+            player.health.lower(player.health.level(now) - damage, now);
+            (damage > 0.0).then(|| Wound {
+                victim,
+                left: player.level(now),
+            })
+        });
+        Some(wounds.collect())
+    }
+
+    pub fn witnesses(&self, id: PlayerId) -> Vec<PlayerId> {
+        let Some(own) = self.players.get(&id).and_then(|player| player.motion.as_ref()) else {
+            return Vec::new();
+        };
+        self.moving()
+            .filter(|&(other, motion)| other != id && (motion.x - own.x).hypot(motion.y - own.y) <= self.limits.sight)
+            .map(|(other, _)| other)
+            .collect()
     }
 
     pub fn people(&self) -> Vec<Person> {
@@ -84,7 +170,7 @@ impl World {
             .collect()
     }
 
-    pub fn neighbors(&self, id: PlayerId) -> Vec<Neighbor> {
+    pub fn neighbors(&self, id: PlayerId, now: f64) -> Vec<Neighbor> {
         let Some(own) = self.players.get(&id).and_then(|player| player.motion.as_ref()) else {
             return Vec::new();
         };
@@ -99,6 +185,7 @@ impl World {
         near.into_iter()
             .map(|(_, id, motion)| Neighbor {
                 id,
+                health: self.players[&id].level(now),
                 motion: motion.clone(),
             })
             .collect()
@@ -161,7 +248,7 @@ fn tidy(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::protocol::Mode;
+    use crate::protocol::{Mode, Ray, Weapon};
     use crate::wire::Angle;
 
     const LIMITS: Limits = Limits {
@@ -175,6 +262,7 @@ mod tests {
         Motion {
             at,
             mode: Mode::Walk,
+            weapon: Weapon::Empty,
             x,
             y,
             height: 0.0,
@@ -202,21 +290,21 @@ mod tests {
     #[test]
     fn neighbors_are_nearest_first_without_self_and_far() {
         let world = world_at(&[0.0, 90.0, 10.0, 101.0]);
-        assert_eq!(ids(&world.neighbors(1)), [3, 2]);
-        assert_eq!(ids(&world.neighbors(4)), [2, 3]);
+        assert_eq!(ids(&world.neighbors(1, 0.0)), [3, 2]);
+        assert_eq!(ids(&world.neighbors(4, 0.0)), [2, 3]);
     }
 
     #[test]
     fn neighbors_are_cut_to_the_limit() {
         let world = world_at(&[0.0, 30.0, 20.0, 10.0]);
-        assert_eq!(ids(&world.neighbors(1)), [4, 3]);
+        assert_eq!(ids(&world.neighbors(1, 0.0)), [4, 3]);
     }
 
     #[test]
     fn player_without_place_is_invisible_and_sees_nobody() {
         let mut world = world_at(&[0.0]);
         let id = world.join("Новый").unwrap().id;
-        assert!(world.neighbors(id).is_empty() && world.neighbors(1).is_empty());
+        assert!(world.neighbors(id, 0.0).is_empty() && world.neighbors(1, 0.0).is_empty());
         assert_eq!(world.dots().len(), 1);
         assert_eq!(world.people().len(), 2);
     }
@@ -269,5 +357,76 @@ mod tests {
         assert_eq!(world.join("  Вася \n  Пупкин\u{202e}\0 ").unwrap().name, "Вася Пупкин");
         assert_eq!(world.join(&"щ".repeat(90)).unwrap().name, "щ".repeat(20));
         assert_eq!(world.join(" \u{202e} ").unwrap().name, "Игрок 3");
+    }
+
+    fn shot(weapon: Weapon, targets: &[PlayerId]) -> Shot {
+        let ray = |&target| Ray {
+            x: 0.0,
+            y: 0.0,
+            height: 1.0,
+            target,
+        };
+        Shot {
+            weapon,
+            rays: targets.iter().map(ray).collect(),
+        }
+    }
+
+    fn left(world: &mut World, shot: &Shot, now: f64) -> Option<Vec<u8>> {
+        Some(world.shoot(1, shot, now)?.iter().map(|wound| wound.left).collect())
+    }
+
+    #[test]
+    fn pellets_add_up_and_kill_nearby() {
+        let mut world = world_at(&[0.0, 5.0, 15.0]);
+        let wounds = world
+            .shoot(1, &shot(Weapon::Shotgun, &[2, 2, 2, 3, 3, 0, 1]), 0.0)
+            .unwrap();
+        assert_eq!(wounds, [Wound { victim: 2, left: 58 }, Wound { victim: 3, left: 86 }]);
+        assert_eq!(left(&mut world, &shot(Weapon::Shotgun, &[2; 9]), 900.0), Some(vec![0]));
+        assert_eq!(world.neighbors(1, 900.0)[0].health, 0);
+    }
+
+    #[test]
+    fn dead_neither_shoots_nor_suffers() {
+        let mut world = world_at(&[0.0, 5.0]);
+        world.harm(2, 0, 0.0);
+        assert_eq!(left(&mut world, &shot(Weapon::Pistol, &[2]), 0.0), Some(vec![]));
+        assert_eq!(world.shoot(2, &shot(Weapon::Pistol, &[1]), 0.0), None);
+    }
+
+    #[test]
+    fn silent_far_and_sailing_are_not_wounded() {
+        let mut world = world_at(&[0.0, 5.0, 70.0]);
+        assert_eq!(left(&mut world, &shot(Weapon::Shotgun, &[3]), 0.0), Some(vec![]));
+        assert_eq!(left(&mut world, &shot(Weapon::Pistol, &[2]), 2000.0), Some(vec![]));
+        let boat = Motion {
+            mode: Mode::Boat,
+            ..motion(5.0, 0.0, 3000.0)
+        };
+        assert!(world.travel(2, boat, 3000.0));
+        assert_eq!(left(&mut world, &shot(Weapon::Pistol, &[2]), 3000.0), Some(vec![]));
+    }
+
+    #[test]
+    fn impossible_shots_are_ignored() {
+        let mut world = world_at(&[0.0, 5.0]);
+        for wrong in [
+            shot(Weapon::Empty, &[2]),
+            shot(Weapon::Rifle, &[]),
+            shot(Weapon::Rifle, &[2, 2]),
+            shot(Weapon::Shotgun, &[2; 10]),
+        ] {
+            assert_eq!(left(&mut world, &wrong, 0.0), None);
+        }
+    }
+
+    #[test]
+    fn nobody_shoots_faster_than_the_weapon() {
+        let mut world = world_at(&[0.0, 5.0]);
+        let accepted = (0..1000)
+            .filter(|&at| world.shoot(1, &shot(Weapon::Rifle, &[0]), f64::from(at)).is_some())
+            .count();
+        assert!((12..=17).contains(&accepted), "{accepted}");
     }
 }

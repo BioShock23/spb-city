@@ -4,11 +4,11 @@ import { createWorld } from './world.js';
 
 const PAGE = '<canvas id="snap"></canvas><div id="pl"></div>';
 
-export const createPlayer = async (overrides = {}) => {
+export const createPlayer = async (overrides = {}, listeners) => {
   const { clock, document } = createWorld({ html: PAGE });
   const { start } = await loadHealth();
   const game = createGame(overrides);
-  const health = start(game, clock);
+  const health = start(game, listeners);
   const bar = document.querySelector('[role=meter]');
   const calls = (name) => game.log.filter(([called]) => called === name);
   return {

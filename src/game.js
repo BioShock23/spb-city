@@ -42,20 +42,25 @@ const attempt = (title, begin) => {
 const start = (game, { crowd, look }) => {
   let car;
   let police;
+  let net;
   const pools = createPools(game);
-  const people = createPeople(game, { pools, crowd, car: () => car?.car });
+  const people = createPeople(game, { pools, crowd, car: () => car?.car, guests: () => net?.targets() ?? [] });
   const crash = startCrash({ game, people, createCrashSound });
   car = startCar({ game, people, crash, createCarSound });
-  const health = startHealth(game);
+  const health = startHealth(game, { onHurt: (left) => net?.hurt(left) });
   attempt('меню', () => startMenu(game));
   everyFrame(people.step);
-  const weapon = attempt('оружие', () => startWeapon(game, { people, gunModels, witness: (men, scared) => police?.witness(men, scared) }));
+  const weapon = attempt('оружие', () => startWeapon(game, {
+    people, gunModels,
+    witness: (men, scared) => police?.witness(men, scared),
+    onShot: (name, hits) => net?.shot(name, hits),
+  }));
   if (weapon) {
     police = attempt('полиция', () => startPolice(game, { weapon, health, createChase: (parts) => createChase({ ...parts, crash }) }));
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, look, car }));
   }
   const server = chooseServer(location);
-  const net = server ? attempt('мультиплеер', () => startNet(game, server)) : null;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, health, people, onStruck: (from) => police?.struck(from) })) : null;
   const lawless = { state: { level: 0 }, lights: () => {} };
   const drawMap = (...canvas) => {
     net?.drawMap(...canvas);

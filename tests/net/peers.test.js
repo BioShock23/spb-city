@@ -20,7 +20,7 @@ test('Receive_JoinAndLeave_KeepsRosterAndTellsNews', () => {
 
 test('Step_NeighborMovesAndDisappears_FollowsSnapshots', () => {
   const peers = enter();
-  for (const at of [1000, 1050, 1100]) peers.receive({ type: 'snapshot', neighbors: [{ id: 2, motion: motion(at, (at - 1000) / 250) }] });
+  for (const at of [1000, 1050, 1100]) peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health: 100, motion: motion(at, (at - 1000) / 250) }] });
   peers.step(1120, 0.016);
   const [peer] = peers.step(1170, 0.05);
   assert.deepEqual([peer.id, peer.name], [2, 'Аня']);
@@ -32,15 +32,27 @@ test('Step_NeighborMovesAndDisappears_FollowsSnapshots', () => {
 test('Marks_OwnDotIsSkipped_NearOnesAreExact', () => {
   const peers = enter();
   peers.receive({ type: 'overview', dots: [{ id: 1, mode: 'walk', x: 0, y: 0 }, { id: 2, mode: 'walk', x: 1, y: 0 }, { id: 3, mode: 'car', x: 900, y: 0 }] });
-  peers.receive({ type: 'snapshot', neighbors: [{ id: 2, motion: motion(1000, 8) }] });
+  peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health: 100, motion: motion(1000, 8) }] });
   peers.step(1200, 0.016);
   assert.deepEqual(peers.marks().map(({ id, x }) => [id, x]), [[2, 8], [3, 900]]);
 });
 
 test('Receive_WelcomeAfterReconnect_ForgetsOldWorld', () => {
   const peers = enter();
-  peers.receive({ type: 'snapshot', neighbors: [{ id: 2, motion: motion(1000, 8) }] });
+  peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health: 100, motion: motion(1000, 8) }] });
   peers.receive({ type: 'welcome', id: 5, people: [] });
   assert.equal(peers.online, 0);
   assert.deepEqual(peers.step(1200, 0.016), []);
+});
+
+test('Step_NeighborDies_CountsTimeSinceDeath', () => {
+  const peers = enter();
+  const tell = (health, at) => peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health, motion: motion(at, 0) }] });
+  tell(30, 1000);
+  assert.equal(peers.step(1100, 0.1)[0].dead, 0);
+  tell(0, 1100);
+  peers.step(1200, 0.1);
+  assert.equal(peers.step(1300, 0.1)[0].dead, 0.2);
+  tell(100, 1200);
+  assert.equal(peers.step(1400, 0.1)[0].dead, 0);
 });

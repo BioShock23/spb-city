@@ -12,7 +12,9 @@ const insideCar = (car, x, y, height) => {
   const [dx, dy] = [x - car.x, y - car.y];
   const [s, c] = [sin(car.yaw), cos(car.yaw)];
   const size = car.bus ? BUS : CAR;
-  return height < size.height && abs(dx * s + dy * c) < size.length && abs(dx * c - dy * s) < size.width;
+  const above = height - (car.remote ? car.z : 0);
+  if (car.remote && above < 0) return false;
+  return above < size.height && abs(dx * s + dy * c) < size.length && abs(dx * c - dy * s) < size.width;
 };
 
 /** Идёт вдоль луча шагами, а найдя поверхность, уточняет место делением пополам. */
@@ -63,7 +65,7 @@ export const createBallistics = (map, people) => {
   };
 
   const findSurface = (from, dir, range) => {
-    const cars = map.cars.filter((car) => car.x !== undefined && hypot(car.x - from[0], car.y + from[2]) < RANGE);
+    const cars = [...map.cars, ...map.still.filter(({ remote }) => remote)].filter((car) => car.x !== undefined && hypot(car.x - from[0], car.y + from[2]) < RANGE);
     return march((distance) => {
       const [x, height, z] = pointAlong(from, dir, distance);
       return surfaceAt(x, -z, height, cars);

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { directionTo, hitChance, loudnessAt } from '../../src/police/patrol/marksmanship.js';
+import { hitChance } from '../../src/police/patrol/marksmanship.js';
+import { directionTo, loudnessAt } from '../../src/weapon/far-shot.js';
 
 for (const [name, level, distance, speed, expected] of [
   ['StandingPlayerNearby', 1, 10, 0, 0.49],

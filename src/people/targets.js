@@ -6,7 +6,7 @@ const BODY_RADIUS = 0.27;
 const SCENE_FAR = 200;
 
 /** В кого попадает луч: прохожие, люди уличных сцен и уже упавшие. */
-export const createTargets = (game, { crowd, fallen }) => {
+export const createTargets = (game, { crowd, fallen, guests }) => {
   const crowdTargets = () =>
     crowd()
       .filter((man) => man.x !== undefined && !man.hid && !isChild(man) && !fallen.has(man))
@@ -36,7 +36,7 @@ export const createTargets = (game, { crowd, fallen }) => {
       const consider = (distance, target) => {
         if (distance !== null && distance < (best?.distance ?? limit)) best = { target, distance };
       };
-      for (const target of [...crowdTargets(), ...sceneTargets(from)]) consider(hitCylinder(from, dir, target), target);
+      for (const target of [...crowdTargets(), ...sceneTargets(from), ...guests()]) consider(hitCylinder(from, dir, target), target);
       for (const state of lying()) {
         const { foot, head } = bodyLine(state);
         consider(hitCapsule(from, dir, foot, head, BODY_RADIUS), { ...state, body: state });

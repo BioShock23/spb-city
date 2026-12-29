@@ -31,7 +31,7 @@ const MODES = new Set(['walk', 'roof', 'top', 'boat']);
 const LONGEST_FRAME = 0.05;
 
 /** Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null. */
-export const startWeapon = (game, { people, gunModels, witness }) => {
+export const startWeapon = (game, { people, gunModels, witness, onShot }) => {
   const hud = createHud();
   const renderer = createRenderer(hud.canvas);
   if (!renderer) return null;
@@ -79,7 +79,9 @@ export const startWeapon = (game, { people, gunModels, witness }) => {
     const muzzle = optics.point(placeNow(), weapon.muzzle);
     const cone = coneNow();
     const directions = Array.from({ length: weapon.pellets ?? 1 }, () => optics.through(scatter(cone)));
-    for (const to of volley(weapon, optics.eye(), directions)) state.tracers.push({ from: muzzle, to, age: 0 });
+    const hits = volley(weapon, optics.eye(), directions);
+    for (const { point } of hits) state.tracers.push({ from: muzzle, to: point, age: 0 });
+    onShot?.(state.name, hits);
     if (!weapon.pump) eject();
     Object.assign(stance, { slide: 1, flash: 1, flashTurn: Math.random() * 3 });
     recoil.shot();

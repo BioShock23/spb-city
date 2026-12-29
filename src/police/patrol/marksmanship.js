@@ -9,11 +9,3 @@ export const missPoint = ([x, y, z], yaw) => {
   const [side, up] = [between(0.45, 1.5) * randomSide(), between(-0.4, 0.7)];
   return [x + Math.cos(yaw) * side, y + up, z + Math.sin(yaw) * side];
 };
-
-export const loudnessAt = (distance) => Math.max(0.08, 1 / (1 + (distance / 14) ** 2));
-
-export const directionTo = (from, to) => {
-  const way = to.map((value, i) => value - from[i]);
-  const length = Math.hypot(...way);
-  return way.map((value) => value / length);
-};

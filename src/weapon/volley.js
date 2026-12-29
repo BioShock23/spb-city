@@ -1,6 +1,6 @@
 import { struckMen, survivorsOf } from './pellets.js';
 
-/** Выпускает пули одного выстрела и отдаёт точки, куда они попали. */
+/** Выпускает пули одного выстрела и отдаёт, куда они попали. */
 export const createVolley = ({ people, world, witness }) => {
   const strike = ({ dir, ...hit }, weapon) => {
     const { target } = hit;
@@ -20,6 +20,6 @@ export const createVolley = ({ people, world, witness }) => {
       if (survivors.has(target?.man)) people.panic([target.x, 0, target.z]);
       else strike(hit, weapon);
     }
-    return hits.map(({ point }) => point);
+    return hits;
   };
 };

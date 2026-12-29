@@ -7,11 +7,11 @@ import { createTargets } from './targets.js';
 
 const VOLLEY = 0.05;
 
-export const createPeople = (game, { pools, crowd: drawnCrowd, car }) => {
+export const createPeople = (game, { pools, crowd: drawnCrowd, car, guests = () => [] }) => {
   const [fallen, running, dodging] = [new Map(), new Map(), new Map()];
   const now = () => game.G.uTime.value;
   const crowd = () => drawnCrowd() ?? game.men;
-  const shared = { game, now, crowd, fallen, running, dodging };
+  const shared = { game, now, crowd, fallen, running, dodging, guests };
   const blood = createBlood(game, pools);
   const bodies = createBodies({ ...shared, blood });
   const dodge = createDodge({ ...shared, car });
@@ -41,7 +41,8 @@ export const createPeople = (game, { pools, crowd: drawnCrowd, car }) => {
   return {
     trace: createTargets(game, shared).trace,
     hit(target, dir, force = 2) {
-      if (target.body) hitBody(target, dir, force);
+      if (target.kind === 'player') blood.splatter(target, dir, 3);
+      else if (target.body) hitBody(target, dir, force);
       else knockDown(target, dir, force);
     },
     step() {

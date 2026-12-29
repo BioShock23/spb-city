@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { createFight } from '../../src/net/fight.js';
+import { createGame } from '../support/game.js';
+import { createWorld } from '../support/world.js';
+
+const OWN = 1;
+const WALKER = 2;
+const DRIVER = 3;
+const PLACES = {
+  [WALKER]: { mode: 'walk', x: 0, y: 20, height: 0 },
+  [DRIVER]: { mode: 'car', x: 5, y: 20, height: 0 },
+};
+
+const createStand = () => {
+  const { document } = createWorld();
+  const log = { sent: [], struck: [], impacts: [], sounds: [], arrows: [] };
+  const weapon = {
+    state: { tracers: [] },
+    sound: { play: (...args) => log.sounds.push(args) },
+    world: {
+      trace: () => ({ surface: 'stone', point: [0, 1, 0], distance: 9 }),
+      impact: ({ surface }) => log.impacts.push(surface),
+    },
+  };
+  const fight = createFight({
+    game: createGame(),
+    weapon,
+    health: { struck: (...args) => log.struck.push(args) },
+    peers: { own: OWN, name: (id) => ({ [WALKER]: 'Аня', [DRIVER]: 'Боря' })[id], place: (id) => PLACES[id], recoil() {} },
+    figures: { muzzle: () => null },
+    cars: { ownerAt: ([x]) => (x === 5 ? DRIVER : undefined) },
+    send: { shoot: (shot) => log.sent.push(shot) },
+    onStruck: (from) => log.arrows.push(from),
+  });
+  return { fight, log, weapon, mark: document.querySelector('#hit'), kills: document.querySelector('#kills') };
+};
+
+test('Shot_PlayerCarPasserbyAndWall_NamesOnlyPlayers', () => {
+  const { fight, log } = createStand();
+  const point = (x) => [x, 1, -20];
+  fight.shot('shotgun', [
+    { surface: 'person', target: { kind: 'player', id: WALKER }, point: point(0) },
+    { surface: 'metal', point: point(5) },
+    { surface: 'metal', point: point(9) },
+    { surface: 'person', target: { kind: 'crowd' }, point: point(1) },
+    { surface: null, point: point(2) },
+  ]);
+  const [{ weapon, rays }] = log.sent;
+  assert.equal(weapon, 'shotgun');
+  assert.deepEqual(rays.map(({ target }) => target), [WALKER, DRIVER, 0, 0, 0]);
+  assert.deepEqual(rays[0], { x: 0, y: 20, height: 1, target: WALKER });
+});
+
+test('Fired_StrangerShoots_IsSeenHeardAndLeavesMarks', () => {
+  const { fight, log, weapon } = createStand();
+  const ray = (target) => ({ x: 0, y: 1, height: 1, target });
+  fight.receive.fired({ id: WALKER, weapon: 'shotgun', rays: [ray(0), ray(OWN), ray(WALKER)] });
+  assert.equal(weapon.state.tracers.length, 3);
+  assert.deepEqual(log.sounds[0].slice(0, 2), ['shot', 'shotgun']);
+  assert.deepEqual(log.impacts, ['stone', 'person']);
+});
+
+test('Fired_ShooterOutOfSight_IsIgnored', () => {
+  const { fight, weapon } = createStand();
+  fight.receive.fired({ id: 77, weapon: 'rifle', rays: [{ x: 0, y: 1, height: 1, target: 0 }] });
+  assert.equal(weapon.state.tracers.length, 0);
+});
+
+test('Struck_ByPlayer_HurtsAndShowsWhereFrom', () => {
+  const { fight, log } = createStand();
+  fight.receive.struck({ by: WALKER, left: 40 });
+  assert.deepEqual(log.struck, [[40, 'Убил игрок Аня']]);
+  assert.deepEqual(log.arrows, [PLACES[WALKER]]);
+});
+
+test('Died_OwnAndOthers_CountsOwnAndTellsEveryone', () => {
+  const { fight, kills, mark } = createStand();
+  fight.receive.died({ id: WALKER, by: OWN, weapon: 'rifle' });
+  fight.receive.died({ id: DRIVER, by: WALKER, weapon: 'pistol' });
+  assert.equal(fight.kills, 1);
+  assert.deepEqual([...kills.children].map((line) => line.textContent), ['ТыАня', 'АняБоря']);
+  assert.ok(mark.classList.contains('kill'));
+});

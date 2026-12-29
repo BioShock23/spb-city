@@ -8,7 +8,7 @@ import { drawPeers } from '../../src/net/map.js';
 import { createGame } from '../support/game.js';
 import { stepScenes } from '../support/police-scenes.js';
 
-const peer = (id, rest = {}) => ({ id, name: `${id}`, mode: 'walk', x: id, y: 5, height: 0, yaw: 0, pitch: 0, phase: 0, pace: 0, vx: 0, vy: 0, ...rest });
+const peer = (id, rest = {}) => ({ id, name: `${id}`, mode: 'walk', x: id, y: 5, height: 0, yaw: 0, pitch: 0, weapon: 'empty', health: 100, dead: 0, kick: 0, phase: 0, pace: 0, vx: 0, vy: 0, ...rest });
 
 test('Project_PointAheadBesideBehind_FallsWhereCameraSees', () => {
   const { cam } = createGame();
@@ -62,4 +62,54 @@ test('DrawPeers_FarPlayer_IsPressedToTheEdge', () => {
   const canvas = { beginPath() {}, fill() {}, stroke() {}, arc: (x, y) => dots.push([x, y]) };
   drawPeers(canvas, { x: 0, y: 0, yaw: 0 }, [peer(1, { x: 0, y: 900 }), peer(2, { x: 20, y: 0 })], 2, 90);
   assert.deepEqual(dots.map((dot) => dot.map(Math.round)), [[0, -90], [40, 0]]);
+});
+
+const showOne = (game, figures, state) => {
+  for (let i = 0; i < 3; i++) {
+    figures.show([state]);
+    stepScenes(game);
+  }
+  figures.show([state]);
+};
+
+test('Figures_WeaponInHands_OnlyThisGunIsVisible', () => {
+  const game = createGame({ SCN: { L: [] } });
+  const figures = createFigures(game);
+  const visibleGuns = () => game.SCN.L[0].S.bones.filter(({ place }) => place.s !== 0).length;
+  showOne(game, figures, peer(2, { weapon: 'pistol', yaw: Math.PI / 2 }));
+  assert.equal(visibleGuns(), 1);
+  const [x, height] = figures.muzzle(2);
+  assert.ok(x > 2.2 && height > 1);
+  showOne(game, figures, peer(2, { weapon: 'pistol', health: 0, dead: 1 }));
+  assert.equal(visibleGuns(), 0);
+});
+
+test('Figures_PlayerDies_LiesBleedsOnceAndIsNoTarget', () => {
+  const game = createGame({ SCN: { L: [] } });
+  const falls = [];
+  const figures = createFigures(game, { onFall: ({ id }) => falls.push(id) });
+  showOne(game, figures, peer(2));
+  assert.deepEqual(figures.targets().map(({ id, bottom }) => [id, bottom]), [[2, 0]]);
+  showOne(game, figures, peer(2, { health: 0, dead: 0.6 }));
+  assert.deepEqual([falls, figures.targets()], [[2], []]);
+  assert.equal(game.SCN.L[0].S.men[2].posed.tilt, -90);
+  showOne(game, figures, peer(2));
+  showOne(game, figures, peer(2, { health: 0, dead: 60 }));
+  assert.deepEqual(falls, [2]);
+});
+
+test('Cars_PointOnBody_BelongsToDriver', () => {
+  const cars = createCars(createGame());
+  cars.show([peer(3, { x: 10, y: 20, yaw: Math.PI / 2 })]);
+  assert.equal(cars.ownerAt([12.3, 1, -20]), 3);
+  assert.equal(cars.ownerAt([10, 1, -22.3]), undefined);
+});
+
+test('Figures_PlayerTeleportsBeforeTheyAreBuilt_AppearInNewPlace', () => {
+  const game = createGame({ SCN: { L: [] } });
+  const figures = createFigures(game);
+  figures.show([peer(2)]);
+  Object.assign(game.pl, { x: 4000 });
+  showOne(game, figures, peer(2, { x: 4005 }));
+  assert.equal(figures.targets().length, 1);
 });

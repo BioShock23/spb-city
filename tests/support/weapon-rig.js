@@ -61,7 +61,7 @@ export const removeScatter = () => {
 };
 
 /** Запускает оружие в поддельной игре и даёт руки игрока (мышь, клавиши), кадры и всё, что видно и слышно. */
-export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false } = {}) => {
+export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests } = {}) => {
   const { dom, clock, document } = createWorld({ html: PAGE, ...world });
   const gl = createGl({ brokenShaders });
   dom.HTMLCanvasElement.prototype.getContext = (kind) => (webgl && kind === 'webgl2' ? gl.context : null);
@@ -71,9 +71,10 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const lockPointer = (element) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
   lockPointer(document.body);
   const witnessed = [];
+  const shots = [];
 
   const { startWeapon } = await loadWeapon();
-  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }) });
+  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests });
 
   const frames = (count, each = () => {}) => {
     for (let i = 0; i < count; i++) {
@@ -100,7 +101,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   }
 
   return {
-    game, weapon, gl, clock, document, witnessed, lockPointer, frames, seconds, send, press, lift, sounds,
+    game, weapon, gl, clock, document, witnessed, shots, lockPointer, frames, seconds, send, press, lift, sounds,
     speaker: speaker.context,
     find: (selector) => document.querySelector(selector),
     key: (code, options, target) => send(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...options }), target),

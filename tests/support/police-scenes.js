@@ -23,12 +23,18 @@ const build = (place) => {
   const scene = {
     men: [],
     guns: [],
+    bones: [],
     man(look) {
       scene.men.push(new Figure(look));
       return Object.assign(scene.men.at(-1), { k0: scene.men.length * 10 });
     },
     tex: (width, height, draw) => draw({ fillText() {} }, width, height),
     panel() {},
+    bone(place) {
+      const bone = { place, set: (next) => (bone.place = next) };
+      scene.bones.push(bone);
+      return bone;
+    },
     mesh({ man, hold }, draw) {
       const boxes = [];
       draw({ box: (...sizes) => boxes.push(sizes) });

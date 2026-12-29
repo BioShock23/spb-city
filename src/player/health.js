@@ -10,7 +10,7 @@ import { createScreen } from './health/screen.js';
 const CRASH_PAUSE = 0.5;
 const LONGEST_STEP = 0.05;
 
-export const startHealth = (game) => {
+export const startHealth = (game, { onHurt } = {}) => {
   const life = createLife();
   const screen = createScreen();
   const { state } = life;
@@ -21,10 +21,15 @@ export const startHealth = (game) => {
 
   const hurt = (amount, cause) => {
     if (!vulnerable() || !life.hurt(amount, cause)) return false;
+    feel(amount);
+    onHurt?.(state.value);
+    return true;
+  };
+
+  const feel = (amount) => {
     screen.jolt(amount);
     game.pl.shake = Math.max(game.pl.shake || 0, Math.min(0.6, amount / 90));
     game.SN.hit('box', clamp(amount / 60, 0.3, 1));
-    return true;
   };
 
   const revive = () => {
@@ -53,6 +58,10 @@ export const startHealth = (game) => {
   return {
     state,
     hurt,
+    struck(left, cause) {
+      const lost = life.drop(left, cause);
+      if (lost) feel(lost);
+    },
     land: (speed) => hurt(damage(speed, FALL), 'Падение с высоты'),
     crash(speed) {
       if (crashed <= 0 && hurt(damage(speed, CRASH), 'Авария')) crashed = CRASH_PAUSE;

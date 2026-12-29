@@ -18,10 +18,10 @@ const speedBetween = (from, to, time) => {
   return { vx: dx / seconds, vy: dy / seconds, spin: wrapAngle(to.yaw - from.yaw) / seconds };
 };
 
-const isSame = (a, b) => ['mode', 'x', 'y', 'height', 'yaw', 'pitch'].every((key) => a[key] === b[key]);
+const isSame = (a, b) => ['mode', 'weapon', 'x', 'y', 'height', 'yaw', 'pitch'].every((key) => a[key] === b[key]);
 
 /** Решает, когда и что рассказать серверу о своём движении. Стоящий на месте напоминает о себе реже. */
-export const createSelf = (game) => {
+export const createSelf = (game, weaponInHands = () => 'empty') => {
   let last = null;
   let resting = false;
   return {
@@ -29,7 +29,7 @@ export const createSelf = (game) => {
     report(now, at) {
       const time = last ? now - last.now : Infinity;
       if (time < EVERY - 5) return null;
-      const place = placeOf(game);
+      const place = { ...placeOf(game), weapon: weaponInHands() };
       const same = Boolean(last) && isSame(last.place, place);
       if (same && resting && time < REMIND) return null;
       const speed = last ? speedBetween(last.place, place, time) : { vx: 0, vy: 0, spin: 0 };

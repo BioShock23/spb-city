@@ -2,6 +2,7 @@ import { everyFrame } from '../shared/frame.js';
 import { SCREENS } from '../ui/screens.js';
 import { createCars } from './cars.js';
 import { createClock } from './clock.js';
+import { createFight } from './fight.js';
 import { createFigures } from './figures.js';
 import { createLabels } from './labels.js';
 import { createLink } from './link.js';
@@ -12,18 +13,23 @@ import { createSelf } from './self.js';
 import { createStatus } from './status.js';
 import { STYLE } from './style.js';
 
+const WHOLE = 100;
 const PING_EVERY = 2000;
 const QUICK_PINGS = 5;
 const QUICK_PAUSE = 250;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
-export const startNet = (game, url) => {
+export const startNet = (game, { url, weapon, health, people, onStruck }) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
+  const bleed = ({ x, y, height, yaw }) =>
+    people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
   const nickname = askNickname();
-  const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game), createStatus()];
-  const [figures, cars, labels] = [createFigures(game), createCars(game), createLabels(game)];
+  const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus()];
+  const [figures, cars, labels] = [createFigures(game, { onFall: bleed }), createCars(game), createLabels(game)];
   const state = { once: false, refused: null, pings: 0, pinged: 0 };
   let link = null;
+  const send = { shoot: (shot) => link?.shoot(shot), harm: (left) => link?.harm(Math.ceil(left)) };
+  const fight = createFight({ game, weapon, health, peers, figures, cars, send, onStruck });
 
   const receive = (message) => {
     if (message.type === 'pong') clock.learn(message);
@@ -32,7 +38,10 @@ export const startNet = (game, url) => {
       clock.start(message.time);
       Object.assign(state, { once: true, refused: null, pings: 0, pinged: 0 });
       self.forget();
+      fight.begin();
+      if (health.state.value < WHOLE) send.harm(health.state.value);
     }
+    fight.receive[message.type]?.(message);
     status.tell(peers.receive(message));
   };
 
@@ -42,7 +51,7 @@ export const startNet = (game, url) => {
     link.ping();
   };
 
-  const send = (now) => {
+  const report = (now) => {
     if (document.body.matches(SCREENS)) return;
     const motion = self.report(now, clock.now());
     if (motion) link.move(motion);
@@ -50,7 +59,7 @@ export const startNet = (game, url) => {
 
   const draw = (dt) => {
     const shown = peers.step(clock.now(), dt);
-    figures.show(shown.filter(({ mode }) => mode !== 'car'));
+    figures.show(shown.filter(({ mode }) => mode !== 'car'), peers.online > 0);
     cars.show(shown.filter(({ mode }) => mode === 'car'));
     labels.show(shown);
   };
@@ -65,15 +74,19 @@ export const startNet = (game, url) => {
     }
     if (link.ready) {
       checkClock(now);
-      send(now);
+      report(now);
     }
     draw(dt);
-    status.show({ ...state, online: peers.online, ready: link.ready });
+    fight.step(dt);
+    status.show({ ...state, kills: fight.kills, online: peers.online, ready: link.ready });
   });
 
   return {
     peers,
     clock,
+    targets: figures.targets,
+    shot: fight.shot,
+    hurt: send.harm,
     drawMap: (canvas, scale, edge) => drawPeers(canvas, game.pl, peers.marks(), scale, edge),
   };
 };

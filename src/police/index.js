@@ -48,6 +48,7 @@ export const startPolice = (game, { weapon, health, createChase }) => {
     squad: patrol.squad,
     chase,
     lights: chase.lights,
+    struck: hud.struck,
     witness(men, scared) {
       if (!suspect.present()) return;
       if (!state.level) patrol.summon();

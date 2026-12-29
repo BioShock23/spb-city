@@ -27,9 +27,11 @@ export const createStage = (game, place) => {
     call({ x, y }) {
       const { SCN } = game;
       if (!SCN) return false;
-      if (!SCN.L.includes(entry)) SCN.L.push(entry);
-      if (scene() && Math.hypot(x - place.x, y - place.y) > FAR) place.see = NEVER;
-      else if (!scene() && place.see === NEVER) settle(x, y);
+      // Движок строит сцены по очереди: люди важнее уличных сценок.
+      if (!SCN.L.includes(entry)) SCN.L.unshift(entry);
+      const far = Math.hypot(x - place.x, y - place.y) > FAR;
+      if (scene() && far) place.see = NEVER;
+      else if (!scene() && (far || place.see === NEVER)) settle(x, y);
       return Boolean(scene()) && place.see === SEE;
     },
     dismiss: () => (place.see = NEVER),

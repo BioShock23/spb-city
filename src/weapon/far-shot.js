@@ -1,0 +1,29 @@
+import { clamp } from '../shared/math.js';
+
+export const loudnessAt = (distance) => Math.max(0.08, 1 / (1 + (distance / 14) ** 2));
+
+export const directionTo = (from, to) => {
+  const way = to.map((value, i) => value - from[i]);
+  const length = Math.hypot(...way);
+  return way.map((value) => value / length);
+};
+
+/** Чужой выстрел: след пули, вспышка у ствола и звук с той стороны, откуда стреляли. */
+export const createFarShot = ({ game, weapon }) => {
+  const flash = (from, dir) => {
+    game.DB?.emit(3, ...from, 0, 0, 0, 0.3, 0.13, 0.06, 0, 6, 4, 1.8, 0.9);
+    game.DB?.emit(5, ...from, ...dir.map((value) => value * 3), 1.2, 0.03, 0.12, 0, 6, 3.4, 1, 1);
+  };
+
+  const bang = (name, shooter, distance) => {
+    const { x, y, yaw } = game.pl;
+    const side = clamp(Math.sin(Math.atan2(shooter.x - x, shooter.y - y) - yaw), -0.8, 0.8);
+    weapon.sound.play('shot', name, loudnessAt(distance), side);
+  };
+
+  return ({ name, shooter, distance, from, ends }) => {
+    for (const to of ends) weapon.state.tracers.push({ from, to, age: 0 });
+    flash(from, directionTo(from, ends[0]));
+    bang(name, shooter, distance);
+  };
+};

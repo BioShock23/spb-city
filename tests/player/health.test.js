@@ -629,3 +629,22 @@ test('Death_Screen_NamesCause', async () => {
   // Assert
   assert.ok(document.getElementById('death').textContent.includes('Особая причина'));
 });
+
+test('Struck_ServerDecides_LowersHealthDespiteShieldAndKills', async () => {
+  const player = await createPlayer();
+  player.health.struck(60, 'Тест');
+  assert.equal(player.left(), 60);
+  player.health.struck(0, 'Убил игрок Аня');
+  player.advance(0.1);
+  assert.ok(player.body.classList.contains('dead'));
+  player.health.struck(50, 'Тест');
+  assert.equal(player.left(), 0);
+});
+
+test('Hurt_OwnFall_IsReportedOutside', async () => {
+  const told = [];
+  const player = await createPlayer({}, { onHurt: (left) => told.push(left) });
+  player.health.hurt(30, 'Тест');
+  player.health.struck(10, 'Тест');
+  assert.deepEqual(told, [70]);
+});

@@ -421,3 +421,30 @@ test('Shot_SamePersonAgain_AddsSingleStain', async () => {
   // Assert
   assert.deepEqual([first, rig.weapon.ammo.pistol.loaded, rig.scattered().walls.length], [7, 13, 8]);
 });
+
+test('Shoot_OtherPlayer_BleedsButStandsAndPoliceDoesNotCare', async () => {
+  // Arrange
+  const guest = { kind: 'player', id: 7, x: 0, z: -6, bottom: 0, height: 1.84, radius: 0.3 };
+  const rig = await startRig({ guests: () => [guest] });
+  rig.arm('shotgun');
+  removeScatter();
+
+  // Act
+  rig.click();
+
+  // Assert
+  assert.deepEqual([fallen(rig), rig.witnessed], [[], []]);
+  assert.equal(rig.shots[0].name, 'shotgun');
+  assert.ok(rig.shots[0].hits.every(({ target }) => target.id === 7));
+  assert.ok(rig.calls('DB.emit').length > 0);
+});
+
+for (const [name, car, surface] of [['OnBridge', { z: 5 }, null], ['OnRoad', { z: 0 }, 'metal'], ['OwnParked', { z: 0, remote: false }, null]])
+  test(`Trace_CarOfOtherPlayer${name}_Finds${surface}`, async () => {
+    // Arrange
+    // Act
+    const hit = await trace({ still: [{ x: 0, y: 10, yaw: 0, remote: true, ...car }] }, [0, 1, 0], AHEAD);
+
+    // Assert
+    assert.equal(hit.surface, surface);
+  });

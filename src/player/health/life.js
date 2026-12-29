@@ -28,6 +28,14 @@ export const createLife = () => {
       if (!state.value) state.dead = DEATH_TIME;
       return true;
     },
+    /** Сколько осталось, решил сервер: своя защита уже ни при чём. */
+    drop(left, cause) {
+      if (state.dead) return 0;
+      const lost = Math.max(0, state.value - left);
+      Object.assign(state, { value: left, calm: 0, shield: 0, cause });
+      if (!left) state.dead = DEATH_TIME;
+      return lost;
+    },
     /** Возвращает true в тот шаг, когда игрок ожил. */
     step(dt) {
       state.calm += dt;
