@@ -68,16 +68,16 @@ for (const name of ['pistol', 'rifle', 'shotgun']) {
   });
 }
 
-test('Build_Crate_MeshAsBefore', () => {
+for (const name of ['rifle', 'shotgun']) test(`Build_CrateWith${name}_MeshAsBefore`, () => {
   // Arrange
-  const build = models.crate;
+  const build = () => models.crates()[name];
 
   // Act
   const data = build();
 
   // Assert
   assert.ok(data.length % 27 === 0 && unitOrZeroNormals(data));
-  matchesGolden('weapon/models-crate', summary(data));
+  matchesGolden(`weapon/models-crate-${name}`, summary(data));
 });
 
 test('Build_PackedTriangle_UnpacksPointsNormalAndColor', async () => {

@@ -1,4 +1,5 @@
 import { createMesh } from './mesh.js';
+import { unpack } from './unpack.js';
 
 const OLIVE = [0.1, 0.13, 0.045];
 const LID = [0.13, 0.165, 0.06];
@@ -6,6 +7,9 @@ const YELLOW = [0.85, 0.52, 0.04];
 const POLYMER = [0.035, 0.036, 0.04];
 const ANODIZED = [0.8, 0.13, 0.02];
 const BRASS = [0.72, 0.42, 0.1];
+const LID_TOP = 0.36;
+const LENGTH = 0.85;
+const VERTEX = 9;
 
 export const buildCrate = () => {
   const { bar, data } = createMesh();
@@ -18,4 +22,26 @@ export const buildCrate = () => {
     bar({ at: [side * 0.184, 0.21, (i - 1) * 0.075], size: [0.006, 0.035, 0.02], color: ANODIZED });
   }
   return data;
+};
+
+/** Кладёт оружие без рук боком на крышку, все виды примерно одной длины, чтобы их было видно издалека. */
+export const layOnCrate = (model) => {
+  const mesh = Object.values(unpack(model)).flat();
+  const along = (axis) => mesh.filter((_, i) => i % VERTEX === axis);
+  const [low, high] = [0, 1, 2].map(along).reduce(([lows, highs], values) => [
+    [...lows, values.reduce((a, b) => Math.min(a, b), Infinity)],
+    [...highs, values.reduce((a, b) => Math.max(a, b), -Infinity)],
+  ], [[], []]);
+  const scale = Math.min(2, LENGTH / (high[2] - low[2]));
+  const lay = (x, y, z) => [
+    ((low[1] + high[1]) / 2 - y) * scale,
+    LID_TOP + (x - low[0]) * scale,
+    (z - (low[2] + high[2]) / 2) * scale,
+  ];
+  const laid = [];
+  for (let i = 0; i < mesh.length; i += VERTEX) {
+    const [x, y, z, nx, ny, nz, ...color] = mesh.slice(i, i + VERTEX);
+    laid.push(...lay(x, y, z), -ny, nx, nz, ...color);
+  }
+  return laid;
 };

@@ -77,6 +77,7 @@ export const createPhone = async ({ touch = true, state = {}, ammo = {} } = {}) 
     ammo: { pistol: { loaded: 12, reserve: 24 }, rifle: { loaded: 20, reserve: 60 }, ...ammo },
     weapons: { pistol: { capacity: 12 }, rifle: { capacity: 30 } },
     icons: { pistol: '<svg data-gun="pistol"></svg>', rifle: '<svg data-gun="rifle"></svg>' },
+    owned: () => ['pistol', 'rifle'],
     usable: () => true,
     pull: record('pull'),
     release: record('release'),

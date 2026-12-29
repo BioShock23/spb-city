@@ -6,7 +6,7 @@ use spb_server::config::Config;
 use spb_server::http::router;
 use spb_server::protocol::{
     Change, City, ClientMessage, Daytime, Force, Harm, Hello, Mode, Motion, Officer, Ping, Ram, Ray, Reason, Reply,
-    Scene, ServerMessage, Shot, Snapshot, VERSION, Wanted, Weapon, Weather, Welcome,
+    Scene, ServerMessage, Shot, Snapshot, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
 };
 use spb_server::wire::Angle;
 use spb_server::world::Limits;
@@ -349,6 +349,50 @@ async fn weather_is_one_for_all_and_newcomers_get_it() {
     }
     first.send(weather(Weather::Fog)).await;
     assert_eq!(city(&mut first).await, (met.id, Weather::Storm));
+}
+
+async fn walk(client: &mut Client, x: f32) {
+    let walking = Motion {
+        mode: Mode::Walk,
+        ..motion(x)
+    };
+    client.send(ClientMessage::Move(walking)).await;
+}
+
+async fn taken(client: &mut Client) -> Taken {
+    client
+        .find(|message| match message {
+            ServerMessage::Taken(taken) => Some(taken),
+            _ => None,
+        })
+        .await
+}
+
+#[tokio::test]
+async fn crate_goes_to_the_first_and_is_empty_for_the_rest() {
+    // Arrange
+    let address = start(10).await;
+    let (mut first, own) = Client::enter(address, "Аня").await;
+    let (mut second, met) = Client::enter(address, "Боря").await;
+    walk(&mut first, 10.0).await;
+    walk(&mut second, 20.0).await;
+    second.sees(|snapshot| !snapshot.neighbors.is_empty()).await;
+    let take = |column| ClientMessage::Take(Take { column, row: 2000 });
+
+    // Act
+    first.send(take(2005)).await;
+    first.send(take(2000)).await;
+    let seen = [taken(&mut first).await, taken(&mut second).await];
+    second.send(take(2000)).await;
+    let refused = taken(&mut second).await;
+    let (_newcomer, welcome) = Client::enter(address, "Вера").await;
+
+    // Assert
+    assert!(own.crates.is_empty() && met.crates.is_empty());
+    for opened in [&seen[0], &seen[1], &refused, &welcome.crates[0]] {
+        assert_eq!((opened.column, opened.row, opened.by), (2000, 2000, own.id));
+    }
+    assert_eq!(refused.until, seen[0].until);
 }
 
 #[tokio::test]

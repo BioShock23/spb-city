@@ -32,6 +32,7 @@ export const createGame = (overrides = {}) => {
     inSol: () => false,
     cars_: (fromX, fromY, x, y) => [x, y],
     freeAt: (x, y) => [x, y],
+    streetAt: () => 'Невский проспект',
     tp: record('tp'),
     setMode(mode) {
       log.push(['setMode', mode]);

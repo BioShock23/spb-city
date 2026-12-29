@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 7;
+pub const VERSION: u16 = 8;
 
 pub type PlayerId = u16;
 
@@ -71,6 +71,10 @@ record!(
 record!(Shot { weapon: Weapon, rays: Vec<Ray> });
 record!(Harm { left: u8 });
 record!(Wanted { stars: u8 });
+record!(
+    /// Клетка города, в которой стоит ящик: в каждой не больше одного, место в ней браузеры находят одинаково.
+    Take { column: u16, row: u16 }
+);
 record!(Officer {
     number: u8,
     health: u8,
@@ -109,12 +113,22 @@ record!(City {
     scene: Scene,
     salute: f64
 });
+record!(
+    /// Ящик открыл игрок by, новый появится во время until.
+    Taken {
+        column: u16,
+        row: u16,
+        by: PlayerId,
+        until: f64
+    }
+);
 record!(Welcome {
     id: PlayerId,
     time: f64,
     tick: u16,
     people: Vec<Person>,
-    city: Vec<City>
+    city: Vec<City>,
+    crates: Vec<Taken>
 });
 record!(Left { id: PlayerId });
 record!(Neighbor {
@@ -174,6 +188,7 @@ messages!(ClientMessage {
     8 => Reply(Reply),
     9 => Wanted(Wanted),
     10 => Ram(Ram),
+    11 => Take(Take),
 });
 
 messages!(ServerMessage {
@@ -192,6 +207,7 @@ messages!(ServerMessage {
     13 => Replied(Replied),
     14 => Wounded(Wounded),
     15 => Rammed(Rammed),
+    16 => Taken(Taken),
 });
 
 #[cfg(test)]

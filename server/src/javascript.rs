@@ -4,7 +4,7 @@ use std::fmt::Write;
 use crate::protocol::{
     Change, City, ClientMessage, Daytime, Died, Dot, Fired, Force, Harm, Hello, Left, Mode, Motion, Neighbor, Officer,
     Overview, Patrol, Person, Ping, Pong, Ram, Rammed, Ray, Reason, Refused, Replied, Reply, Scene, ServerMessage,
-    Shot, Snapshot, Struck, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
+    Shot, Snapshot, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
 };
 use crate::wire::{Angle, Shape};
 
@@ -124,6 +124,12 @@ pub fn examples() -> String {
         scene: scene.clone(),
         salute: 1500.5,
     };
+    let taken = Taken {
+        column: 1994,
+        row: 1996,
+        by: 3,
+        until: 180_000.5,
+    };
     let lines = [
         (
             "hello",
@@ -204,6 +210,15 @@ pub fn examples() -> String {
             .encode(),
         ),
         ("wanted", ClientMessage::Wanted(Wanted { stars: 3 }).encode()),
+        (
+            "take",
+            ClientMessage::Take(Take {
+                column: 1994,
+                row: 1996,
+            })
+            .encode(),
+        ),
+        ("taken", ServerMessage::Taken(taken.clone()).encode()),
         ("city", ServerMessage::City(city.clone()).encode()),
         (
             "fired",
@@ -232,6 +247,7 @@ pub fn examples() -> String {
                 tick: 50,
                 people: vec![person.clone()],
                 city: vec![city],
+                crates: vec![taken],
             })
             .encode(),
         ),

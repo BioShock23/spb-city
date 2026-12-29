@@ -11,7 +11,8 @@ const WEAPON_KEYS = [
   { names: ['ЛКМ'], label: 'стрелять' },
   AIM_KEY,
   { names: ['R'], label: 'перезарядить' },
-  { names: ['1', '2', '3'], label: 'оружие' },
+  { names: ['1', '2'], label: 'оружие' },
+  { names: ['E'], label: 'открыть ящик' },
 ];
 const COMMON_KEYS = [
   { names: ['T'], label: 'сменить время' },

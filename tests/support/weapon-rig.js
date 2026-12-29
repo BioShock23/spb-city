@@ -8,6 +8,11 @@ const PAGE = '<div id="snap"></div><div id="map"></div><input id="field">';
 const DRY_RATE = 1.3;
 /** Столько движок отвечает на вопрос о высоте крыши там, где крыши нет. */
 const NO_ROOF = -1;
+/** Всё оружие сразу: большинству тестов неважно, откуда оно взялось. */
+const EVERYTHING = {
+  slots: ['rifle', 'pistol', 'shotgun'],
+  ammo: { rifle: { loaded: 30, reserve: 120 }, pistol: { loaded: 15, reserve: 60 }, shotgun: { loaded: 7, reserve: 28 } },
+};
 
 const createSpeaker = () => {
   const played = [];
@@ -61,7 +66,7 @@ export const removeScatter = () => {
 };
 
 /** Запускает оружие в поддельной игре и даёт руки игрока (мышь, клавиши), кадры и всё, что видно и слышно. */
-export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests } = {}) => {
+export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests, askCrate, outfit = EVERYTHING } = {}) => {
   const { dom, clock, document } = createWorld({ html: PAGE, ...world });
   const gl = createGl({ brokenShaders });
   dom.HTMLCanvasElement.prototype.getContext = (kind) => (webgl && kind === 'webgl2' ? gl.context : null);
@@ -74,7 +79,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   const shots = [];
 
   const { startWeapon } = await loadWeapon();
-  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests });
+  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ men: [...men], scared: [...scared] }), onShot: (name, hits) => shots.push({ name, hits }), guests, askCrate, outfit });
 
   const frames = (count, each = () => {}) => {
     for (let i = 0; i < count; i++) {
@@ -126,8 +131,8 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
     /** Экземпляры в мире: пятна на земле и на стенах, ящики, гильзы. */
     scattered() {
       weapon.draw(kit);
-      const [floor, walls, crates, shells] = kit.meshes.map(instancesOf);
-      return { floor, walls, crates, shells };
+      const [floor, walls, rifles, shotguns, shells] = kit.meshes.map(instancesOf);
+      return { floor, walls, crates: [...rifles, ...shotguns], shells };
     },
     /** Берёт оружие заново, ждёт, пока оно поднимется, и начинает журналы с чистого листа. */
     arm(name) {

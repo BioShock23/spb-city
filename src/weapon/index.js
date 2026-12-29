@@ -5,11 +5,14 @@ import { SCREENS } from '../ui/screens.js';
 import { createBallistics } from '../world/ballistics.js';
 import { createImpact } from '../world/impacts.js';
 import { createAim, VIEWS, WALK } from './aim.js';
+import { createArsenal } from './arsenal.js';
 import { WEAPONS } from './catalog.js';
+import { createCrates } from './crates.js';
 import { createHipfire, scatter } from './hipfire.js';
 import { createHud } from './hud.js';
 import { ICONS } from './icons.js';
 import { listenInput } from './input.js';
+import { createLoot } from './loot.js';
 import { createWeaponModels } from './models.js';
 import { createOptics } from './optics.js';
 import { FALL_TIME } from './parts.js';
@@ -22,7 +25,6 @@ import { createRenderer } from './renderer.js';
 import { createShells } from './shells.js';
 import { createSmoke } from './smoke.js';
 import { createSprint } from './sprint.js';
-import { createSupplies } from './supplies.js';
 import * as mechanics from './trigger.js';
 import { createGunVoice } from './voice.js';
 import { createVolley } from './volley.js';
@@ -30,8 +32,11 @@ import { createVolley } from './volley.js';
 const MODES = new Set(['walk', 'roof', 'top', 'boat']);
 const LONGEST_FRAME = 0.05;
 
-/** Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null. */
-export const startWeapon = (game, { people, gunModels, witness, onShot }) => {
+/**
+ * Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null.
+ * outfit: с чем начать. askCrate(cell) просит сервер отдать ящик и возвращает true, если тот ответит.
+ */
+export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate, outfit }) => {
   const hud = createHud();
   const renderer = createRenderer(hud.canvas);
   if (!renderer) return null;
@@ -47,11 +52,11 @@ export const startWeapon = (game, { people, gunModels, witness, onShot }) => {
   const models = createWeaponModels(gunModels);
   const draw = createPicture(game, renderer, models);
   const shells = createShells(game, { onLand: (name, loudness) => voice.play('casing', name, loudness) });
-  const ammo = Object.fromEntries(Object.entries(WEAPONS).map(([name, { capacity, reserve }]) => [name, { loaded: capacity, reserve }]));
-  const supplies = createSupplies(game, { ammo, mesh: models.crate(), hud, voice });
-  const state = { ...mechanics.createTrigger(), name: 'rifle', aiming: false, tracers: [] };
+  const arsenal = createArsenal(outfit);
+  const { ammo } = arsenal;
+  const state = { ...mechanics.createTrigger(), name: arsenal.slots[0], aiming: false, tracers: [] };
   const stance = createStance();
-  let recoil = createRecoil('rifle');
+  let recoil = createRecoil(state.name);
   let held = null;
   let fallen = [];
 
@@ -113,17 +118,22 @@ export const startWeapon = (game, { people, gunModels, witness, onShot }) => {
   const pull = () => react(mechanics.pull(state, weaponNow(), ammo[state.name]));
   const release = () => mechanics.release(state, weaponNow(), sprint.ready);
 
-  const select = (chosen) => {
-    const name = state.name === chosen ? null : chosen;
+  const hold = (name) => {
     mechanics.take(state, name, WEAPONS[name], ammo[name]);
     takeInHands(stance, WEAPONS[name]);
-    recoil = createRecoil(chosen);
+    if (name) recoil = createRecoil(name);
     fallen = [];
     aim.reset();
     hipfire.reset();
     smoke.cool();
     if (name) voice.play('raise', name);
   };
+
+  const select = (chosen) => {
+    if (arsenal.has(chosen)) hold(state.name === chosen ? null : chosen);
+  };
+
+  const loot = createLoot(game, { arsenal, crates: createCrates(game, models.crates()), hud, voice, held: () => state.name, hold, usable, ask: askCrate });
 
   const putAway = () => {
     Object.assign(state, { trigger: false, aiming: false, tracers: [], reload: null });
@@ -172,11 +182,10 @@ export const startWeapon = (game, { people, gunModels, witness, onShot }) => {
     shells.step(dt);
     const active = armed();
     hud.showWeapon(active);
-    hud.showList(usable() && !matchMedia('(pointer:coarse)').matches, state.name, now);
-    supplies.step(usable);
+    hud.showList(usable() && !matchMedia('(pointer:coarse)').matches, arsenal.slots, state.name, now);
+    loot.step(now);
     if (active) hud.showCounter(state.name, ammo[state.name], Boolean(state.reload));
     else hud.hideCounter();
-    supplies.showMark(active ? state.name : null);
     if (active) play(dt);
     else putAway();
   });
@@ -186,10 +195,15 @@ export const startWeapon = (game, { people, gunModels, witness, onShot }) => {
     current: () => state.name,
     aim: (on) => (state.aiming = on),
     letGo: () => Object.assign(state, { trigger: false, aiming: false }),
-  }, hud.list);
+    slots: () => arsenal.slots,
+    open: loot.take,
+  }, hud);
 
   return {
     weapons: WEAPONS, icons: ICONS, state, ammo, people, world, sound: voice,
+    owned: arsenal.owned,
+    openCrate: loot.open,
+    drawMap: loot.drawMap,
     usable, select, pull, release, reload,
     boost: sprint.boost,
     lookSpeed: () => (armed() ? 1 - VIEWS[state.name].zoom * aim.value : 1),
@@ -202,7 +216,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot }) => {
       return shakeView([pitch, yaw, roll], stance, turn, sprint.look(game.pl.bob || 0), aim.value);
     },
     draw(kit) {
-      supplies.draw(kit);
+      loot.draw(kit);
       shells.draw(kit);
     },
   };

@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
+use crate::crates::is_near;
 use crate::health::Health;
-use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Shot};
+use crate::protocol::{Dot, Mode, Motion, Neighbor, Officer, Person, PlayerId, Ram, Ray, Shot, Take};
 use crate::weapons::rules;
 
 const NAME_LENGTH: usize = 20;
@@ -192,6 +193,14 @@ impl World {
         }
         let motion = player.motion.as_ref()?;
         (now - player.heard < AWAY && motion.mode == Mode::Car).then_some(motion)
+    }
+
+    /// Может ли игрок открыть ящик в этой клетке: жив, идёт пешком и стоит рядом.
+    pub fn reaches(&self, id: PlayerId, cell: &Take, now: f64) -> bool {
+        self.players.get(&id).is_some_and(|player| {
+            let near = |motion: &Motion| motion.mode == Mode::Walk && is_near(cell, motion.x, motion.y);
+            player.health.alive(now) && player.motion.as_ref().is_some_and(near)
+        })
     }
 
     pub fn harm(&mut self, id: PlayerId, left: u8, now: f64) {

@@ -9,9 +9,10 @@ use tokio::time::{Instant, MissedTickBehavior, interval};
 use tracing::info;
 
 use crate::city::{Outcome, SharedCity};
+use crate::crates::Crates;
 use crate::protocol::{
     Change, ClientMessage, Died, Fired, Left, Motion, Officer, Overview, Patrol, PlayerId, Pong, Ram, Rammed, Replied,
-    Reply, ServerMessage, Shot, Snapshot, Struck, Welcome, Wounded,
+    Reply, ServerMessage, Shot, Snapshot, Struck, Take, Welcome, Wounded,
 };
 use crate::world::{Limits, World};
 
@@ -60,6 +61,10 @@ enum Command {
     Ram {
         id: PlayerId,
         ram: Ram,
+    },
+    Take {
+        id: PlayerId,
+        cell: Take,
     },
     Leave {
         id: PlayerId,
@@ -111,6 +116,7 @@ impl Hub {
         let room = Room {
             world: World::new(limits),
             city: SharedCity::default(),
+            crates: Crates::default(),
             outboxes: BTreeMap::new(),
             started: Instant::now(),
             tick,
@@ -151,6 +157,7 @@ impl Hub {
             },
             ClientMessage::Reply(reply) => Command::Reply { id, reply },
             ClientMessage::Ram(ram) => Command::Ram { id, ram },
+            ClientMessage::Take(cell) => Command::Take { id, cell },
             ClientMessage::Hello(_) => return,
         };
         let _ = self.commands.send(command).await;
@@ -164,6 +171,7 @@ impl Hub {
 struct Room {
     world: World,
     city: SharedCity,
+    crates: Crates,
     outboxes: BTreeMap<PlayerId, Outbox>,
     started: Instant,
     tick: Duration,
@@ -254,6 +262,7 @@ impl Room {
                     self.tell(target, ServerMessage::Rammed(rammed).encode().into());
                 }
             }
+            Command::Take { id, cell } => self.take(id, &cell),
             Command::Leave { id } => self.leave(id),
         }
     }
@@ -299,6 +308,18 @@ impl Room {
         }
     }
 
+    /// Ящик достаётся первому. Опоздавший узнаёт, кто его опередил.
+    fn take(&mut self, id: PlayerId, cell: &Take) {
+        let now = self.now();
+        if !self.world.reaches(id, cell, now) {
+            return;
+        }
+        match self.crates.take(id, cell, now) {
+            Ok(taken) => self.announce(&ServerMessage::Taken(taken)),
+            Err(taken) => self.tell(id, ServerMessage::Taken(taken).encode().into()),
+        }
+    }
+
     fn join(&mut self, name: &str) -> Option<(PlayerId, Inbox)> {
         let people = self.world.people();
         let person = self.world.join(name)?;
@@ -312,6 +333,7 @@ impl Room {
             tick: self.tick.as_millis() as u16,
             people,
             city: self.city.show().into_iter().collect(),
+            crates: self.crates.taken(self.now()),
         };
         self.tell(id, ServerMessage::Welcome(welcome).encode().into());
         Some((id, inbox))

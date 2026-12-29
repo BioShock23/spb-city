@@ -3,8 +3,8 @@ import { createDisplay } from './touch/display.js';
 import { press } from './touch/press.js';
 import { createTrigger } from './touch/trigger.js';
 
-const nextWeapon = ({ state, weapons }) => {
-  const names = Object.keys(weapons);
+const nextWeapon = ({ state, owned }) => {
+  const names = owned();
   return names[names.indexOf(state.name) + 1] ?? state.name;
 };
 

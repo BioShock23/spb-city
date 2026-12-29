@@ -1,6 +1,7 @@
 pub mod city;
 pub mod config;
 pub mod connection;
+pub mod crates;
 pub mod health;
 pub mod http;
 pub mod hub;

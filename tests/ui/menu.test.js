@@ -413,13 +413,13 @@ test('Menu_OnFoot_ListsAllKeysExceptModeButtons', async () => {
   const desktop = await createDesktop({ hint });
 
   // Assert
-  assert.deepEqual(desktop.keysIn('#menu'), ['WASD', 'Shift', 'Пробел', 'Q', 'H', 'E', 'C', 'L', 'Shift', 'Shift', 'ЛКМ', 'ПКМ', 'R', '1', '2', '3', 'T', 'V', 'O', '/']);
+  assert.deepEqual(desktop.keysIn('#menu'), ['WASD', 'Shift', 'Пробел', 'Q', 'H', 'E', 'C', 'L', 'Shift', 'Shift', 'ЛКМ', 'ПКМ', 'R', '1', '2', 'E', 'T', 'V', 'O', '/']);
 });
 
 for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['boat', true], ['car', false], ['fly', false], ['tram', false], ['sub', false]])
   test(`Menu_In${mode}Mode_${armed ? 'Lists' : 'Omits'}WeaponKeys`, async () => {
     // Arrange
-    const weaponKeys = ['ЛКМ', 'ПКМ', 'R', '1', '2', '3'];
+    const weaponKeys = ['ЛКМ', 'ПКМ', 'R', '1', '2', 'E'];
 
     // Act
     const desktop = await createDesktop({ mode, hint: 'WASD — двигаться' });

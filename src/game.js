@@ -56,6 +56,7 @@ const start = (game, { crowd, look }) => {
     people, gunModels,
     witness: (men, scared) => police?.witness(men, scared),
     onShot: (name, hits) => net?.shot(name, hits),
+    askCrate: (cell) => net?.takeCrate(cell),
   }));
   if (weapon) {
     police = attempt('полиция', () => startPolice(game, {
@@ -79,6 +80,7 @@ const start = (game, { crowd, look }) => {
     police?.lights(uniform);
   };
   const drawMap = (...canvas) => {
+    weapon?.drawMap(...canvas);
     net?.drawMap(...canvas);
     police?.drawMap(...canvas);
   };

@@ -49,7 +49,11 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     send: (blow) => link.ram(blow),
   });
 
+  const openCrate = ({ column, row, by, until }, fresh = true) =>
+    weapon?.openCrate({ column, row }, until - clock.now(), fresh && by === peers.own);
+
   const receive = (message) => {
+    if (message.type === 'taken') openCrate(message);
     if (message.type === 'pong') clock.learn(message);
     else if (message.type === 'refused') state.refused = message.reason;
     else if (message.type === 'welcome') {
@@ -64,8 +68,10 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     else if (message.type === 'left') officers.forget(message.id);
     fight.receive[message.type]?.(message);
     status.tell(peers.receive(message));
-    if (message.type === 'welcome') city.enter(message.city);
-    else if (message.type === 'city') city.receive(message);
+    if (message.type === 'welcome') {
+      city.enter(message.city);
+      message.crates.forEach((crate) => openCrate(crate, false));
+    } else if (message.type === 'city') city.receive(message);
   };
 
   const drop = () => {
@@ -126,6 +132,12 @@ export const startNet = (game, { url, weapon, health, people, police, crash, onS
     targets: () => [...figures.targets(), ...officers.targets()],
     rams,
     shot: fight.shot,
+    /** Просит сервер отдать ящик. Без связи отвечает false. */
+    takeCrate(cell) {
+      if (!link?.ready) return false;
+      link.take(cell);
+      return true;
+    },
     felled: fight.felled,
     replied: (shot) => peers.online && fight.replied(shot),
     officers: officers.all,

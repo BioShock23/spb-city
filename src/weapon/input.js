@@ -1,14 +1,12 @@
-import { WEAPONS } from './catalog.js';
-
 const [FIRE, AIM] = [0, 2];
 const WHEEL_PAUSE = 160;
 const WHEEL_STEP = 4;
-const NAMES = Object.keys(WEAPONS);
+const SLOT_KEY = /^Digit([1-9])$/;
 
 const isTyped = (event) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
 
 /** Превращает мышь и клавиши в команды оружия. */
-export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select }, list) => {
+export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, slots, open }, { list, loot }) => {
   const inHands = () => document.pointerLockElement && armed();
 
   addEventListener('pointerdown', (event) => {
@@ -29,7 +27,7 @@ export const listenInput = ({ usable, armed, current, pull, release, aim, letGo,
 
   addEventListener('keydown', (event) => {
     if (event.repeat || isTyped(event) || !usable()) return;
-    const name = NAMES.find((candidate) => WEAPONS[candidate].key === event.code);
+    const name = slots()[event.code.match(SLOT_KEY)?.[1] - 1];
     if (name) select(name);
   });
   addEventListener('keydown', (event) => {
@@ -38,12 +36,24 @@ export const listenInput = ({ usable, armed, current, pull, release, aim, letGo,
     if (!event.repeat) reload();
   }, true);
 
+  addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyE' || event.repeat || isTyped(event) || document.body.matches('.menu') || !open()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  loot.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    open();
+  });
+
   let scrolled = 0;
   addEventListener('wheel', (event) => {
     if (!document.pointerLockElement || !usable() || Math.abs(event.deltaY) < WHEEL_STEP || event.timeStamp - scrolled < WHEEL_PAUSE) return;
     scrolled = event.timeStamp;
-    const next = NAMES.indexOf(current()) + Math.sign(event.deltaY);
-    select(NAMES[(next + NAMES.length) % NAMES.length]);
+    const names = slots().filter(Boolean);
+    const next = names.at((names.indexOf(current()) + Math.sign(event.deltaY)) % names.length);
+    if (next !== current()) select(next);
   }, { passive: true });
 
   list.addEventListener('click', (event) => {

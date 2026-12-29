@@ -14,6 +14,7 @@ const RAY = { x: 1.5, y: -2.5, height: 1.25, target: 9, officer: 2 };
 const OFFICER = { number: 5, health: 60, motion: { ...MOTION } };
 const SCENE = { daytime: 'white', weather: 'storm', flooded: true, raised: false };
 const CITY = { by: 3, scene: SCENE, salute: 1500.5 };
+const TAKEN = { column: 1994, row: 1996, by: 3, until: 180000.5 };
 const PERSON = { id: 300, name: 'Ёжик 🦔' };
 
 test('браузер пишет те же байты, что и сервер', () => {
@@ -25,12 +26,14 @@ test('браузер пишет те же байты, что и сервер', (
   assert.equal(hex(encode.police({ officers: [OFFICER] })), examples.police);
   assert.equal(hex(encode.reply({ number: 5, ray: RAY })), examples.reply);
   assert.equal(hex(encode.ram({ car: 21, target: 300, officer: 22, x: 4.5, y: -8, spin: 0.25 })), examples.ram);
+  assert.equal(hex(encode.take({ column: 1994, row: 1996 })), examples.take);
   assert.equal(hex(encode.wanted({ stars: 3 })), examples.wanted);
   assert.equal(hex(encode.change({ scene: SCENE, salute: true })), examples.change);
 });
 
 test('браузер читает сообщения сервера', () => {
-  assert.deepEqual(decode(buffer('welcome')), { type: 'welcome', id: 2, time: 99.5, tick: 50, people: [PERSON], city: [CITY] });
+  assert.deepEqual(decode(buffer('welcome')), { type: 'welcome', id: 2, time: 99.5, tick: 50, people: [PERSON], city: [CITY], crates: [TAKEN] });
+  assert.deepEqual(decode(buffer('taken')), { type: 'taken', ...TAKEN });
   assert.deepEqual(decode(buffer('joined')), { type: 'joined', ...PERSON });
   assert.deepEqual(decode(buffer('left')), { type: 'left', id: 300 });
   assert.deepEqual(decode(buffer('overview')), { type: 'overview', dots: [{ id: 1, mode: 'walk', x: 1, y: -2 }] });
