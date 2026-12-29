@@ -1,10 +1,13 @@
 import { createFollower } from '../shared/follower.js';
 import { everyFrame } from '../shared/frame.js';
 import { clamp } from '../shared/math.js';
+import { ENGINE_RUN, RUN } from '../shared/run.js';
 import { LOWERED } from '../shared/stance.js';
 import { createDust } from './footwork/dust.js';
 import { createSlide, FAST_ENOUGH } from './footwork/slide.js';
 import { createSlideSound } from './footwork/sound.js';
+import { createStamina } from './footwork/stamina.js';
+import { createStaminaBar } from './footwork/stamina-bar.js';
 
 const KEY = 'KeyC';
 const CROUCH_PACE = 0.55;
@@ -14,6 +17,9 @@ const VIEW = { roll: 0.055, pitch: 0.02, zoom: 0.09 };
 /** Как бег виден в бою: обзор шире, взгляд качается в такт шагам. */
 const RUSH = { from: 4.5, to: 8.5, zoom: 0.1, roll: 0.007, pitch: 0.004 };
 const LONGEST_FRAME = 0.05;
+/** Медленнее этой доли бега сил не тратит: упёрся в стену или стоит. */
+const LEAST_EFFORT = 0.6;
+const FASTEST_EFFORT = 1.3;
 const MODES = new Set(['walk', 'roof']);
 
 const isTyped = (event) => event.metaKey || event.altKey || event.ctrlKey || event.target.matches?.('input');
@@ -24,6 +30,11 @@ export const createFootwork = (game, { battle = false } = {}) => {
   const slide = createSlide({ battle });
   const raiseDust = createDust(game);
   const sound = createSlideSound(game);
+  const stamina = createStamina();
+  const bar = createStaminaBar();
+  const runSpeed = RUN[battle ? 'battle' : 'city'].run * ENGINE_RUN;
+  let runs = false;
+  let from = null;
   let hush = () => {};
   let stance = 'stand';
   let [asked, wantsRun, speed, side] = [0, false, 0, 1];
@@ -48,6 +59,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
   const begin = (body) => {
     stance = 'slide';
     asked = 0;
+    stamina.spend('slide');
     side = body.sideInput > 0 ? -1 : 1;
     hush = sound.play();
     return slide.start(body);
@@ -59,7 +71,24 @@ export const createFootwork = (game, { battle = false } = {}) => {
     return null;
   };
 
+  /** Как быстро игрок бежит, в долях обычного бега. Считается по пути, поэтому годится и для крыш. */
+  const effortOf = (dt) => {
+    const { x, y } = game.player;
+    const pace = from && dt ? Math.hypot(x - from.x, y - from.y) / dt / runSpeed : 0;
+    from = { x, y };
+    return runs && pace > LEAST_EFFORT ? Math.min(pace, FASTEST_EFFORT) : 0;
+  };
+
+  const tire = (dt) => {
+    const effort = effortOf(dt);
+    if (document.body.matches('.dead, .out') || game.mode === 'car') stamina.reset();
+    else stamina.step(effort, dt);
+    runs = false;
+    bar.show(stamina, able());
+  };
+
   const frame = (dt) => {
+    tire(dt);
     if (!able()) {
       stand();
       [asked, speed] = [0, 0];
@@ -103,12 +132,14 @@ export const createFootwork = (game, { battle = false } = {}) => {
       const pressed = wanted && !wantsRun;
       wantsRun = Boolean(wanted);
       if (pressed && stance === 'crouch') stand();
-      return wantsRun && stance === 'stand';
+      runs = wantsRun && stance === 'stand' && !stamina.tired;
+      return runs;
     },
     /** Прыжок: из приседа игрок сначала встаёт, из подката прыгает, не теряя скорости. */
     jump() {
       const free = stance !== 'crouch';
       stand();
+      if (free) stamina.spend('jump');
       return free;
     },
     /** Новая скорость [x, y] во время подката, иначе null. */
