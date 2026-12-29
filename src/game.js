@@ -89,11 +89,11 @@ const start = (game, { crowd, look }) => {
     police?.lights(uniform);
   };
   const drawMap = (...canvas) => {
+    battle?.drawMap(...canvas);
     carFinder?.drawMap(...canvas);
     weapon?.drawMap(...canvas);
     net?.drawMap(...canvas);
     police?.drawMap(...canvas);
-    battle?.drawMap(...canvas);
   };
   const drawWorld = (kit) => {
     pools.draw(kit);

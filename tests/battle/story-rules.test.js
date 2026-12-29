@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import { inviteLink, otherSide } from '../../src/battle/story/passage.js';
 import { campPlace, chooseScreen, describeNews, describeTable, formatClock, lookAt, plural, wayBack } from '../../src/battle/story/rules.js';
 
-const PLAYING = { ready: true, phase: 'fight', result: null, jumped: true, mode: 'walk', fallen: 0, waited: 0, seeking: false, refused: null, watching: false };
-const OUT = { result: { place: 7, kills: 1 }, fallen: 9000 };
+const PLAYING = { ready: true, phase: 'fight', result: null, jumped: true, mode: 'walk', falling: false, waited: 0, seeking: false, refused: null, watching: false };
+const OUT = { result: { place: 7, kills: 1 } };
 
 for (const [name, facts, screen] of [
   ['NoServerYet', { ready: false, seeking: true, waited: 100 }, 'seek'],
@@ -19,11 +19,11 @@ for (const [name, facts, screen] of [
   ['JumpedDuringFlight', { phase: 'flight', mode: 'glide' }, 'air'],
   ['StillInAirWhenFightStarts', { mode: 'glide' }, 'air'],
   ['OnGround', {}, 'fight'],
-  ['JustOut', { ...OUT, fallen: 100 }, 'fall'],
+  ['JustOut', { ...OUT, falling: true }, 'fall'],
   ['OutForAWhile', OUT, 'defeat'],
   ['OutAndWatching', { ...OUT, watching: true }, 'watch'],
   ['WatchingWhenBattleEnds', { ...OUT, watching: true, phase: 'over' }, 'over'],
-  ['Won', { result: { place: 1, kills: 3 }, phase: 'over', fallen: 0 }, 'victory'],
+  ['Won', { result: { place: 1, kills: 3 }, phase: 'over', falling: true }, 'victory'],
 ]) {
   test(`ChooseScreen_${name}_Is${screen[0].toUpperCase()}${screen.slice(1)}`, () => {
     // Act

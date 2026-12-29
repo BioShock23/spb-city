@@ -158,17 +158,16 @@ test('Died_OwnAndOthers_CountsOwnAndTellsEveryone', () => {
   assert.ok(mark.classList.contains('kill'));
 });
 
-test('Struck_ByCircle_NamesNoPlayerAndNoDirection', () => {
+test('Struck_ByCircle_HurtsSoftlyWithoutArrow', () => {
   // Arrange
   const { fight, log } = createStand();
 
   // Act
-  fight.receive.struck({ by: 0, left: 0 });
+  fight.receive.struck({ by: 0, left: 90 });
 
   // Assert
-  assert.equal(log.struck[0][0], 0);
-  assert.ok(!log.struck[0][1].includes('undefined'));
-  assert.deepEqual(log.arrows, []);
+  const [[left, , options]] = log.struck;
+  assert.deepEqual([left, options, log.arrows], [90, { soft: true }, []]);
 });
 
 for (const [name, by] of [['ByCircle', 0], ['ByThemselves', OWN]]) {

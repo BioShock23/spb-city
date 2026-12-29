@@ -2,7 +2,7 @@ import { everyFrame } from '../../shared/frame.js';
 import { listenKeys } from './keys.js';
 import { describe } from './model.js';
 import { crossOver, inviteLink } from './passage.js';
-import { campPlace, chooseScreen, describeNews, isCard, lookAt, wayBack } from './rules.js';
+import { campPlace, chooseScreen, describeNews, FALL, isCard, lookAt, wayBack } from './rules.js';
 import { createScreen } from './screen.js';
 import { createWatch } from './watch.js';
 
@@ -169,8 +169,8 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     else state.silentSince ||= time;
     if (ready) flyAlong();
     const { phase, result, data } = round;
-    const fallen = state.placedAt ? performance.now() - state.placedAt : 0;
-    const screen = chooseScreen({ ...state, ready, phase, result, fallen, waited: time - state.silentSince, mode: game.mode });
+    const falling = health.state.dead > 0 || (!health.state.out && performance.now() - state.placedAt < FALL);
+    const screen = chooseScreen({ ...state, ready, phase, result, falling, waited: time - state.silentSince, mode: game.mode });
     if (screen !== state.screen) change(screen);
     if (ready && result && result.place > 1 && screen !== 'fall') spectate(time);
     const { target } = watch;

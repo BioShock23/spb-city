@@ -17,9 +17,9 @@ const chooseWithoutServer = ({ refused, waited, seeking }) => {
   return seeking ? 'seek' : 'lost';
 };
 
-const chooseForOut = ({ phase, result, fallen, watching }) => {
+const chooseForOut = ({ phase, result, falling, watching }) => {
   if (result.place === 1) return 'victory';
-  if (fallen < FALL) return 'fall';
+  if (falling) return 'fall';
   if (phase === 'over') return 'over';
   return watching ? 'watch' : 'defeat';
 };
@@ -27,7 +27,7 @@ const chooseForOut = ({ phase, result, fallen, watching }) => {
 /**
  * Какой экран видит игрок.
  * ready: есть ли связь, waited: сколько её нет, seeking: ждём первого ответа или нового боя,
- * fallen: сколько прошло после выбывания, jumped: прыгнул ли из самолёта, mode: как игрок движется.
+ * falling: ещё падает после смерти, jumped: прыгнул ли из самолёта, mode: как игрок движется.
  */
 export const chooseScreen = (facts) => {
   const { ready, phase, result, jumped, mode } = facts;
