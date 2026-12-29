@@ -1,20 +1,19 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
+use std::hash::{BuildHasher, RandomState};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use axum::body::Bytes;
-use tokio::sync::{mpsc, oneshot, watch};
+use tokio::sync::{Mutex, OwnedSemaphorePermit, Semaphore, mpsc, oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior, interval};
 use tracing::info;
 
-use crate::city::{Outcome, SharedCity};
-use crate::crates::Crates;
-use crate::protocol::{
-    Change, ClientMessage, Died, Fired, Left, Motion, Officer, Overview, Patrol, PlayerId, Pong, Ram, Rammed, Replied,
-    Reply, ServerMessage, Shot, Snapshot, Struck, Take, Welcome, Wounded,
-};
-use crate::world::{Limits, World};
+use crate::battle::{Battle, Settings};
+use crate::protocol::{ClientMessage, Game, Overview, PlayerId, Pong, ServerMessage, Snapshot};
+use crate::scenario::{Letter, Scenario, To};
+use crate::town::Town;
+use crate::world::Limits;
 
 const COMMANDS: usize = 1024;
 const EVENTS: usize = 256;
@@ -24,47 +23,12 @@ const REPORT_EVERY: Duration = Duration::from_secs(60);
 enum Command {
     Join {
         name: String,
+        seat: OwnedSemaphorePermit,
         reply: oneshot::Sender<Option<(PlayerId, Inbox)>>,
     },
-    Travel {
+    Say {
         id: PlayerId,
-        motion: Motion,
-    },
-    Ping {
-        id: PlayerId,
-        stamp: f64,
-    },
-    Shoot {
-        id: PlayerId,
-        shot: Shot,
-    },
-    Harm {
-        id: PlayerId,
-        left: u8,
-    },
-    Change {
-        id: PlayerId,
-        change: Change,
-    },
-    Police {
-        id: PlayerId,
-        officers: Vec<Officer>,
-    },
-    Wanted {
-        id: PlayerId,
-        stars: u8,
-    },
-    Reply {
-        id: PlayerId,
-        reply: Reply,
-    },
-    Ram {
-        id: PlayerId,
-        ram: Ram,
-    },
-    Take {
-        id: PlayerId,
-        cell: Take,
+        message: ClientMessage,
     },
     Leave {
         id: PlayerId,
@@ -82,9 +46,11 @@ struct Outbox {
     snapshot: watch::Sender<Bytes>,
     overview: watch::Sender<Bytes>,
     alone: bool,
+    /// Место на сервере освобождается вместе с ящиком.
+    _seat: OwnedSemaphorePermit,
 }
 
-fn mailbox() -> (Outbox, Inbox) {
+fn mailbox(seat: OwnedSemaphorePermit) -> (Outbox, Inbox) {
     let (events, events_in) = mpsc::channel(EVENTS);
     let (snapshot, snapshot_in) = watch::channel(Bytes::new());
     let (overview, overview_in) = watch::channel(Bytes::new());
@@ -94,6 +60,7 @@ fn mailbox() -> (Outbox, Inbox) {
             snapshot,
             overview,
             alone: true,
+            _seat: seat,
         },
         Inbox {
             events: events_in,
@@ -103,83 +70,143 @@ fn mailbox() -> (Outbox, Inbox) {
     )
 }
 
+/// Дверь в комнату: всё, что нужно соединению.
 #[derive(Clone)]
-pub struct Hub {
-    commands: mpsc::Sender<Command>,
-    online: Arc<AtomicUsize>,
-}
+pub struct Door(mpsc::Sender<Command>);
 
-impl Hub {
-    pub fn start(limits: Limits, tick: Duration) -> Self {
-        let (commands, inbox) = mpsc::channel(COMMANDS);
-        let online = Arc::new(AtomicUsize::new(0));
-        let room = Room {
-            world: World::new(limits),
-            city: SharedCity::default(),
-            crates: Crates::default(),
-            outboxes: BTreeMap::new(),
-            started: Instant::now(),
-            tick,
-            slowest: Duration::ZERO,
-        };
-        tokio::spawn(room.run(inbox, online.clone()));
-        Self { commands, online }
-    }
-
-    pub fn online(&self) -> usize {
-        self.online.load(Ordering::Relaxed)
-    }
-
-    pub fn alive(&self) -> bool {
-        !self.commands.is_closed()
-    }
-
-    pub async fn join(&self, name: String) -> Option<(PlayerId, Inbox)> {
+impl Door {
+    async fn join(&self, name: String, seat: OwnedSemaphorePermit) -> Option<Entrance> {
         let (reply, answer) = oneshot::channel();
-        self.commands.send(Command::Join { name, reply }).await.ok()?;
-        answer.await.ok()?
+        self.0.send(Command::Join { name, seat, reply }).await.ok()?;
+        let (id, inbox) = answer.await.ok()??;
+        let door = self.clone();
+        Some(Entrance { door, id, inbox })
     }
 
     pub async fn receive(&self, id: PlayerId, message: ClientMessage) {
-        let command = match message {
-            ClientMessage::Move(motion) => Command::Travel { id, motion },
-            ClientMessage::Ping(ping) => Command::Ping { id, stamp: ping.stamp },
-            ClientMessage::Shoot(shot) => Command::Shoot { id, shot },
-            ClientMessage::Harm(harm) => Command::Harm { id, left: harm.left },
-            ClientMessage::Change(change) => Command::Change { id, change },
-            ClientMessage::Police(force) => Command::Police {
-                id,
-                officers: force.officers,
-            },
-            ClientMessage::Wanted(wanted) => Command::Wanted {
-                id,
-                stars: wanted.stars,
-            },
-            ClientMessage::Reply(reply) => Command::Reply { id, reply },
-            ClientMessage::Ram(ram) => Command::Ram { id, ram },
-            ClientMessage::Take(cell) => Command::Take { id, cell },
-            _ => return,
-        };
-        let _ = self.commands.send(command).await;
+        let _ = self.0.send(Command::Say { id, message }).await;
     }
 
     pub async fn leave(&self, id: PlayerId) {
-        let _ = self.commands.send(Command::Leave { id }).await;
+        let _ = self.0.send(Command::Leave { id }).await;
     }
 }
 
+pub struct Entrance {
+    pub door: Door,
+    pub id: PlayerId,
+    pub inbox: Inbox,
+}
+
+/// Разводит людей по комнатам: одна на весь город и по одной на каждый бой.
+#[derive(Clone)]
+pub struct Hub {
+    town: Door,
+    gathering: Arc<Mutex<Option<Door>>>,
+    battles: Arc<AtomicUsize>,
+    seats: Arc<Semaphore>,
+    limits: Limits,
+    tick: Duration,
+    settings: Settings,
+}
+
+impl Hub {
+    pub fn start(limits: Limits, tick: Duration, settings: Settings) -> Self {
+        let town = Town::new(limits, tick.as_millis() as u16);
+        Self {
+            town: open_room(Box::new(town), tick, None),
+            gathering: Arc::default(),
+            battles: Arc::default(),
+            seats: Arc::new(Semaphore::new(limits.players)),
+            limits,
+            tick,
+            settings,
+        }
+    }
+
+    pub fn online(&self) -> usize {
+        self.limits.players - self.seats.available_permits()
+    }
+
+    pub fn battles(&self) -> usize {
+        self.battles.load(Ordering::Relaxed)
+    }
+
+    pub fn alive(&self) -> bool {
+        !self.town.0.is_closed()
+    }
+
+    pub async fn join(&self, name: String, game: Game) -> Option<Entrance> {
+        match game {
+            Game::City => self.town.join(name, self.seat()?).await,
+            Game::Battle => self.join_battle(name).await,
+        }
+    }
+
+    /// Пока один ищет себе бой, остальные ждут: иначе одновременно вошедшие друзья попадут в разные комнаты.
+    async fn join_battle(&self, name: String) -> Option<Entrance> {
+        let mut gathering = self.gathering.lock().await;
+        if let Some(door) = &*gathering
+            && let Some(entrance) = door.join(name.clone(), self.seat()?).await
+        {
+            return Some(entrance);
+        }
+        let seat = self.seat()?;
+        let seed = RandomState::new().hash_one(self.battles());
+        let battle = Battle::new(seed, 0.0, self.settings, self.limits, self.tick.as_millis() as u16);
+        let door = open_room(Box::new(battle), self.tick, Some(Counted::new(&self.battles)));
+        *gathering = Some(door.clone());
+        door.join(name, seat).await
+    }
+
+    fn seat(&self) -> Option<OwnedSemaphorePermit> {
+        self.seats.clone().try_acquire_owned().ok()
+    }
+}
+
+/// Пока жив, комната считается открытой.
+struct Counted(Arc<AtomicUsize>);
+
+impl Counted {
+    fn new(count: &Arc<AtomicUsize>) -> Self {
+        count.fetch_add(1, Ordering::Relaxed);
+        Self(count.clone())
+    }
+}
+
+impl Drop for Counted {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+fn open_room(scenario: Box<dyn Scenario>, tick: Duration, closes: Option<Counted>) -> Door {
+    let (commands, inbox) = mpsc::channel(COMMANDS);
+    let room = Room {
+        scenario,
+        outboxes: BTreeMap::new(),
+        started: Instant::now(),
+        tick,
+        slowest: Duration::ZERO,
+        closes,
+    };
+    tokio::spawn(room.run(inbox));
+    Door(commands)
+}
+
+/// Единственный владелец своего мира: принимает команды, рассылает письма и снимки.
 struct Room {
-    world: World,
-    city: SharedCity,
-    crates: Crates,
+    scenario: Box<dyn Scenario>,
     outboxes: BTreeMap<PlayerId, Outbox>,
     started: Instant,
     tick: Duration,
     slowest: Duration,
+    /// Есть только у комнаты, которая исчезает вместе с последним человеком.
+    closes: Option<Counted>,
 }
 
 impl Room {
-    async fn run(mut self, mut inbox: mpsc::Receiver<Command>, online: Arc<AtomicUsize>) {
+    async fn run(mut self, mut inbox: mpsc::Receiver<Command>) {
         let mut tick = interval(self.tick);
         let mut overview = interval(OVERVIEW_EVERY);
         tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -188,17 +215,23 @@ impl Room {
         loop {
             tokio::select! {
                 command = inbox.recv() => match command {
-                    Some(command) => self.obey(command),
+                    Some(command) => {
+                        self.obey(command);
+                        if self.closes.is_some() && self.outboxes.is_empty() {
+                            return;
+                        }
+                    }
                     None => return,
                 },
                 due = tick.tick() => {
+                    self.scenario.step(self.now());
+                    self.deliver();
                     self.show_neighbors();
                     self.slowest = self.slowest.max(due.elapsed());
                 },
                 _ = overview.tick() => self.show_overview(),
                 _ = report.tick() => self.report(),
             }
-            online.store(self.world.count(), Ordering::Relaxed);
         }
     }
 
@@ -207,152 +240,69 @@ impl Room {
     }
 
     fn obey(&mut self, command: Command) {
+        let now = self.now();
         match command {
-            Command::Join { name, reply } => {
-                let _ = reply.send(self.join(&name));
+            Command::Join { name, seat, reply } => {
+                if let Err(Some((id, _))) = reply.send(self.join(&name, seat)) {
+                    self.leave(id);
+                }
             }
-            Command::Travel { id, motion } => {
-                let now = self.now();
-                self.world.travel(id, motion, now);
-            }
-            Command::Ping { id, stamp } => {
+            Command::Say { id, .. } if !self.outboxes.contains_key(&id) => {}
+            Command::Say {
+                id,
+                message: ClientMessage::Ping(ping),
+            } => {
                 let pong = ServerMessage::Pong(Pong {
-                    stamp,
-                    time: self.now(),
+                    stamp: ping.stamp,
+                    time: now,
                 });
                 self.tell(id, pong.encode().into());
             }
-            Command::Shoot { id, shot } => self.shoot(id, shot),
-            Command::Harm { id, left } => {
-                let now = self.now();
-                self.world.harm(id, left, now);
-            }
-            Command::Change { id, change } => self.change(id, change),
-            Command::Police { id, officers } => {
-                let now = self.now();
-                if let Some(officers) = self.world.police(id, officers, now) {
-                    self.show(id, &ServerMessage::Police(Patrol { id, officers }));
-                }
-            }
-            Command::Wanted { id, stars } => self.world.wanted(id, stars),
-            Command::Reply { id, reply } => {
-                let Reply { number, ray } = reply;
-                if self.world.fires(id, number, &ray) {
-                    self.show(id, &ServerMessage::Replied(Replied { id, number, ray }));
-                }
-            }
-            Command::Ram { id, ram } => {
-                if self.world.rams(id, &ram, self.now()) {
-                    let Ram {
-                        car,
-                        target,
-                        officer,
-                        x,
-                        y,
-                        spin,
-                    } = ram;
-                    let rammed = Rammed {
-                        by: id,
-                        car,
-                        officer,
-                        x,
-                        y,
-                        spin,
-                    };
-                    self.tell(target, ServerMessage::Rammed(rammed).encode().into());
-                }
-            }
-            Command::Take { id, cell } => self.take(id, &cell),
+            Command::Say { id, message } => self.scenario.receive(id, message, now),
             Command::Leave { id } => self.leave(id),
         }
+        self.deliver();
     }
 
-    fn shoot(&mut self, id: PlayerId, shot: Shot) {
-        let Some(harmed) = self.world.shoot(id, &shot, self.now()) else {
-            return;
-        };
-        let Shot { weapon, rays } = shot;
-        self.show(id, &ServerMessage::Fired(Fired { id, weapon, rays }));
-        for hurt in harmed.police {
-            let wounded = Wounded {
-                by: id,
-                number: hurt.number,
-                damage: hurt.damage,
-            };
-            self.tell(hurt.owner, ServerMessage::Wounded(wounded).encode().into());
-        }
-        for wound in harmed.players {
-            let struck = Struck {
-                by: id,
-                left: wound.left,
-            };
-            self.tell(wound.victim, ServerMessage::Struck(struck).encode().into());
-            if wound.left == 0 {
-                self.announce(&ServerMessage::Died(Died {
-                    id: wound.victim,
-                    by: id,
-                    weapon,
-                }));
-            }
-        }
-    }
-
-    /// Не вышло сменить: игрок всё равно узнаёт, как в городе на самом деле.
-    fn change(&mut self, id: PlayerId, change: Change) {
-        let outcome = self.city.change(id, change, self.now());
-        let Some(city) = self.city.show() else { return };
-        let message = ServerMessage::City(city);
-        match outcome {
-            Outcome::Changed => self.announce(&message),
-            Outcome::Kept => self.tell(id, message.encode().into()),
-        }
-    }
-
-    /// Ящик достаётся первому. Опоздавший узнаёт, кто его опередил.
-    fn take(&mut self, id: PlayerId, cell: &Take) {
-        let now = self.now();
-        if !self.world.reaches(id, cell, now) {
-            return;
-        }
-        match self.crates.take(id, cell, now) {
-            Ok(taken) => self.announce(&ServerMessage::Taken(taken)),
-            Err(taken) => self.tell(id, ServerMessage::Taken(taken).encode().into()),
-        }
-    }
-
-    fn join(&mut self, name: &str) -> Option<(PlayerId, Inbox)> {
-        let people = self.world.people();
-        let person = self.world.join(name)?;
-        let id = person.id;
-        self.announce(&ServerMessage::Joined(person));
-        let (outbox, inbox) = mailbox();
+    fn join(&mut self, name: &str, seat: OwnedSemaphorePermit) -> Option<(PlayerId, Inbox)> {
+        let welcome = self.scenario.join(name, self.now())?;
+        let id = welcome.id;
+        let (outbox, inbox) = mailbox(seat);
         self.outboxes.insert(id, outbox);
-        let welcome = Welcome {
-            id,
-            time: self.now(),
-            tick: self.tick.as_millis() as u16,
-            people,
-            city: self.city.show().into_iter().collect(),
-            crates: self.crates.taken(self.now()),
-        };
         self.tell(id, ServerMessage::Welcome(welcome).encode().into());
         Some((id, inbox))
     }
 
     fn leave(&mut self, id: PlayerId) {
-        self.outboxes.remove(&id);
-        if self.world.leave(id) {
-            self.announce(&ServerMessage::Left(Left { id }));
-        }
-        if self.world.count() == 0 {
-            self.city.forget();
+        if self.outboxes.remove(&id).is_some() {
+            self.scenario.leave(id, self.now());
         }
     }
 
-    fn announce(&mut self, message: &ServerMessage) {
-        let bytes = Bytes::from(message.encode());
+    /// Пока письма разносятся, кто-то может отстать и выйти, тогда появляются новые.
+    fn deliver(&mut self) {
+        let mut letters = VecDeque::from(self.scenario.mail());
+        while let Some(Letter { to, message }) = letters.pop_front() {
+            let bytes = Bytes::from(message.encode());
+            match to {
+                To::One(id) => self.tell(id, bytes),
+                To::All => self.announce(&bytes, None),
+                To::Others(id) => self.announce(&bytes, Some(id)),
+                To::Near(id) => {
+                    for witness in self.scenario.world().witnesses(id) {
+                        self.hint(witness, bytes.clone());
+                    }
+                }
+            }
+            letters.extend(self.scenario.mail());
+        }
+    }
+
+    fn announce(&mut self, bytes: &Bytes, except: Option<PlayerId>) {
         for id in Vec::from_iter(self.outboxes.keys().copied()) {
-            self.tell(id, bytes.clone());
+            if Some(id) != except {
+                self.tell(id, bytes.clone());
+            }
         }
     }
 
@@ -360,14 +310,6 @@ impl Room {
         let Some(outbox) = self.outboxes.get(&id) else { return };
         if outbox.events.try_send(bytes).is_err() {
             self.leave(id);
-        }
-    }
-
-    /// Всем, кто рядом с игроком.
-    fn show(&self, id: PlayerId, message: &ServerMessage) {
-        let bytes = Bytes::from(message.encode());
-        for witness in self.world.witnesses(id) {
-            self.hint(witness, bytes.clone());
         }
     }
 
@@ -385,7 +327,7 @@ impl Room {
     fn show_neighbors(&mut self) {
         let time = self.now();
         for (&id, outbox) in &mut self.outboxes {
-            let neighbors = self.world.neighbors(id, time);
+            let neighbors = self.scenario.world().neighbors(id, time);
             let alone = neighbors.is_empty();
             if !(alone && outbox.alone) {
                 let snapshot = ServerMessage::Snapshot(Snapshot { time, neighbors });
@@ -398,8 +340,9 @@ impl Room {
     /// Рассылка медленнее TICK_MS значит, что сервер не успевает.
     fn report(&mut self) {
         let slowest_ms = std::mem::take(&mut self.slowest).as_millis() as u64;
-        if self.world.count() > 0 {
-            info!(online = self.world.count(), slowest_ms, "за минуту");
+        if !self.outboxes.is_empty() {
+            let game = if self.closes.is_some() { "бой" } else { "город" };
+            info!(game, online = self.outboxes.len(), slowest_ms, "за минуту");
         }
     }
 
@@ -407,12 +350,8 @@ impl Room {
         if self.outboxes.is_empty() {
             return;
         }
-        let overview = Bytes::from(
-            ServerMessage::Overview(Overview {
-                dots: self.world.dots(),
-            })
-            .encode(),
-        );
+        let dots = self.scenario.world().dots();
+        let overview = Bytes::from(ServerMessage::Overview(Overview { dots }).encode());
         for outbox in self.outboxes.values() {
             outbox.overview.send_replace(overview.clone());
         }

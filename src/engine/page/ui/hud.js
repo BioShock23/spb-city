@@ -1,3 +1,4 @@
+import { hooks } from '../../../game.js';
 import { vectorLength } from '../../shared/math/vector-length.js';
 import { timeOfDayPresets } from '../render/time-of-day.js';
 import { weatherKinds } from '../shaders/clouds.js';
@@ -11,6 +12,7 @@ import { floodState } from '../water/flood.js';
 import { isCarEnabled, playerCar } from '../player/vehicle-modes.js';
 import { metroModeState } from '../player/metro-mode.js';
 import { joystick } from './controls.js';
+import { keepAllowedHints } from './controls/actions.js';
 
 export const hudState = {
   placeNoteHoldUntil: 0,
@@ -75,7 +77,7 @@ export function updateHud() {
   }
   queryElement('#road').classList.toggle('on', placementState.playerMode == 'car' && playerCar.stuck && placementState.isHudVisible);
   queryElement('#road').textContent = isTouch ? 'Вернуть на дорогу' : 'Вернуть на дорогу · Backspace';
-  queryElement('#hint').textContent = isTouch
+  const hint = isTouch
     ? joystick.ok[placementState.playerMode] > 1.5
       ? ''
       : placementState.playerMode == 'boat'
@@ -102,6 +104,7 @@ export function updateHud() {
                 : placementState.playerMode == 'fly'
                   ? 'WASD — лететь, Space и C — выше и ниже, Shift — быстрее, L — подписи, G — на землю'
                   : 'WASD — идти, Shift — бежать, Space — прыгнуть, Q — бросить, F — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
+  queryElement('#hint').textContent = keepAllowedHints(hint, placementState.playerMode, hooks.allows);
 }
 
 export function toggleHud(shouldShow) {

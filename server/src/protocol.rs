@@ -312,6 +312,27 @@ record!(
 record!(Healed { left: u8 });
 record!(Refused { reason: Reason });
 
+impl Rammed {
+    pub fn from(by: PlayerId, ram: Ram) -> Self {
+        let Ram {
+            car,
+            officer,
+            x,
+            y,
+            spin,
+            ..
+        } = ram;
+        Self {
+            by,
+            car,
+            officer,
+            x,
+            y,
+            spin,
+        }
+    }
+}
+
 messages!(ClientMessage {
     1 => Hello(Hello),
     2 => Move(Motion),

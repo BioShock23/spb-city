@@ -207,7 +207,7 @@ export function stepStreet(dt) {
   }
   const walkersDt = updateScheduler.go('men', dt);
   const carsDt = updateScheduler.go('cars', dt, placementState.playerMode == 'car' || placementState.playerMode == 'tram');
-  if (walkersDt) {
+  if (walkersDt && !hooks.battle) {
     stepWalkers(walkersDt, roads);
   }
   if (carsDt) {
@@ -325,6 +325,7 @@ function drawVehicles(dt, isTrafficHidden) {
   let drawnCars = movingCars;
   if (playerCar.on) {
     const ownCar = playerCarDrawing;
+    ownCar.c = playerCar.c;
     ownCar.st = carState.st;
     ownCar.brk = carState.brk;
     ownCar.x = carState.x;
