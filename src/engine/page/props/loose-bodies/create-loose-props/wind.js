@@ -21,7 +21,6 @@ export function createWind({ context, groupPools, bodies, physics, isWinter, get
         bag.yaw(sideOffset).put(x, 0.5, -y);
         bag.on = true;
         bag.scale = 1;
-        bag.throwState = 0;
         bag.wake();
         return;
       }

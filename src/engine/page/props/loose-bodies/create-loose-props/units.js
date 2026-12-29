@@ -1,7 +1,6 @@
 import { buildBirdProtos } from '../../../places/birds.js';
 import { looseGroups, mannequinParts } from '../kit.js';
 import { looseBodyTypes } from '../loose-body-types.js';
-import { MELON_SPLAT_COUNT, SNOW_SPLAT_COUNT, buildSplatShape } from './splat-shapes.js';
 
 const mannequinJoints = [
   [1, 0, 0, 1.05, 0, 0.45],
@@ -68,11 +67,6 @@ export function createUnits({ context, physics, slotGeometry }) {
       unit.joints.push(joint);
     }
   };
-  const appendSplats = () => {
-    for (let i = 0; i < SNOW_SPLAT_COUNT + MELON_SPLAT_COUNT; i++) {
-      appendSlot(prepareProto((builder) => buildSplatShape(builder, i)));
-    }
-  };
   const appendBirds = (isLite) => {
     const firstSlot = slotGeometry.slotCount;
     for (const proto of buildBirdProtos(prepareProto, isLite)) {
@@ -91,14 +85,11 @@ export function createUnits({ context, physics, slotGeometry }) {
       }
     });
     if (isLite) {
-      appendSplats();
       context.birdAt = appendBirds(isLite);
       context.boatAt = appendSlot(protos.boat);
     } else {
       context.birdAt2 = appendBirds(isLite);
     }
   }
-  const firstSnowSplatSlot = 1 + looseGroups.reduce((sum, groupDef) => sum + groupDef.unitCounts[0] * groupDef.b.length, 0);
-  const firstMelonSplatSlot = firstSnowSplatSlot + SNOW_SPLAT_COUNT;
-  return { groupPools, bodies, firstSnowSplatSlot, firstMelonSplatSlot };
+  return { groupPools, bodies };
 }

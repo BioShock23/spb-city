@@ -137,7 +137,6 @@ export function stepWalkers(dt, roads) {
         detourCar: undefined,
         carDetourSide: 0,
         act: undefined,
-        jolt: undefined,
         shoveX: undefined,
         shoveY: undefined,
         shoveStepX: undefined,

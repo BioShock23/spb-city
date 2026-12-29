@@ -70,10 +70,6 @@ export function updateHud() {
   );
   queryElement('#jump').setAttribute('aria-label', placementState.playerMode == 'fly' ? 'Выше' : 'Прыгнуть');
   queryElement('#down').classList.toggle('on', areTouchControlsShown && placementState.playerMode == 'fly');
-  queryElement('#thr').classList.toggle(
-    'on',
-    areTouchControlsShown && (placementState.playerMode == 'walk' || placementState.playerMode == 'boat'),
-  );
   queryElement('#joy').classList.toggle('on', areTouchControlsShown && placementState.playerMode != 'plane');
   queryElement('#eye').classList.toggle('on', areTouchControlsShown && placementState.playerMode != 'car');
   for (const buttonSelector of ['#gas', '#brk', '#hrn', '#hbr', '#view']) {
@@ -115,7 +111,7 @@ export function updateHud() {
                     ? (rideState.canJump ? 'Space — прыгнуть, ' : '') + 'мышь — смотреть'
                     : placementState.playerMode == 'glide'
                       ? 'A и D — поворачивать, W — быстрее и круче вниз, S — медленнее и дальше, мышь — смотреть и вести'
-                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, Q — бросить, F — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
+                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, F — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
   queryElement('#hint').textContent = keepAllowedHints(hint, placementState.playerMode, hooks.allows);
 }
 

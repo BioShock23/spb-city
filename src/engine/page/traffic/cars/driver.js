@@ -189,11 +189,6 @@ export function createDriver({ traffic, world }) {
     if (!((traffic.frameCount + car.id) & 1) || isMotorcade || !hasDecision) {
       car.decidedAcceleration = decideAccel(car, dt);
     }
-    let accel = car.decidedAcceleration;
-    if (car.forcedBrakeTime > 0) {
-      car.forcedBrakeTime -= dt;
-      accel = min(accel, car.speed > (isMotorcade ? 6 : 2) ? -4.2 : -0.1);
-    }
-    applyAccel(car, accel, dt);
+    applyAccel(car, car.decidedAcceleration, dt);
   };
 }

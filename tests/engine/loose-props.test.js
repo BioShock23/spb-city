@@ -8,9 +8,10 @@ import { createLooseStreet, digest, drawn } from '../support/loose-street.js';
 const { createLooseProps } = await load('src/engine/page/props/loose-bodies/create-loose-props.js');
 
 const [URN, SCOOTER, CONE, CHAIR, TABLE, BALL, BOX, BOTTLE, MANNEQUIN, SNOWMAN] = Array(10).keys();
-const [CLOD, GOAL, BOWL, PIN, FLOWN_BALL, MELON] = [13, 15, 16, 17, -2, -3];
+const [CLOD, GOAL, BOWL, PIN] = [13, 15, 16, 17];
 
 const pins = Array.from({ length: 10 }, (_, index) => [PIN, 64 + (index % 4) * 0.35, -36 + Math.floor(index / 4) * 0.35, 0, 0.1]);
+const clods = Array.from({ length: 4 }, (_, index) => [CLOD, 61.5 + index * 0.4, -38, 0.3, 0.5]);
 const spots = [
   [URN, 59.4, -41, 0.2, 0.1],
   [URN, 62, -39, 1.2, 0.9],
@@ -34,7 +35,7 @@ const parked = [
   [66 + 250, -(-47 + 250), 0.3, 0],
   [48 + 250, -(-44 + 250), 1.8, 0],
 ];
-const walker = (x, y, extra) => ({ x, y, z: 0, yaw: 0.5, speed: 1.2, seed: 1.1, sit: 0, hopHeight: 0, jolt: 0, ...extra });
+const walker = (x, y, extra) => ({ x, y, z: 0, yaw: 0.5, speed: 1.2, seed: 1.1, sit: 0, ...extra });
 
 /** У процессоров расходится последний бит дробных чисел, поэтому хеш считается по округлённым. */
 const sameOnAnyProcessor = (value) => Math.round(value * 1e6) / 1e6 + 0;
@@ -68,81 +69,75 @@ const stand = (mock, options) => {
       walkers: street.walkers.map((person) => ({ ...person })),
     });
   };
-  return { street, props, samples, run };
+  const launch = (kind, x, y, height, vx, vy, up) => {
+    const { b } = props.units[kind].find(({ on }) => on);
+    b[0].put(x, height, -y);
+    b[0].wake();
+    Object.assign(b[0], { vx, vy: up, vz: -vy });
+  };
+  const kickBall = (x, y, vx, vy, up = 1) => launch(BALL, x, y, 1.2, vx, vy, up);
+  return { street, props, samples, run, launch, kickBall };
 };
 const toasts = ({ events }) => events.filter(([, kind]) => kind === 'toast').map(([, , text]) => text);
 
 test('Step_SummerStreetGetsWrecked_MatchesGolden', ({ mock }) => {
   // Arrange
-  const { street, props, samples, run } = stand(mock);
+  const { street, samples, run, kickBall } = stand(mock);
   street.walkers.push(walker(60.5, -34), walker(65, -44, { yaw: null }), walker(52, -40, { sit: 1 }));
   const taxi = { x: 38, y: -42.5, z: 0, yaw: Math.PI / 2, speed: 9, kind: 1, route: {} };
   street.cars.push(taxi, { x: 80, y: -68, z: 0, yaw: 1.6, speed: 0, k: 0, bus: 1 });
   street.still.push({ x: 60, y: -57, z: 0, yaw: 1.6, kind: 2, lit: 1 });
   street.trams.push({ distance: 30, speed: 5, z: 0, sections: [[45, -66, 1.57]] });
   const drive = () => (taxi.x += taxi.speed / 60);
-  const throwBall = (kind, x, y, vx, vy, up = 1) => props.spawn(kind, x, 1.2, -y, vx, up, -vy, 1);
 
   // Act
   run(20);
-  run(60, (frame) => {
+  run(60, () => {
     drive();
     Object.assign(street.player, { velocityY: 3, y: street.player.y + 0.05 });
-    if (frame % 20 === 0) props.toss();
   });
-  Object.assign(street.player, { velocityY: 0, yaw: Math.PI / 2, pitch: 0.05 });
+  street.player.velocityY = 0;
   run(120, (frame) => {
     drive();
-    if (frame % 15 === 0) props.toss();
+    if (frame % 40 === 0) kickBall(61, -47, 14, 0, 0);
   });
-  throwBall(FLOWN_BALL, 74, -37, 0, -12, -1);
-  throwBall(MELON, 48, -48, 0, 14, 0);
-  throwBall(FLOWN_BALL, 60, -53, 0, -14, 0);
-  run(90, (frame) => frame === 60 && throwBall(MELON, 60, -53, 0, -15, 0));
-  throwBall(FLOWN_BALL, 64.3, -39, 0, 16, -3);
-  run(60, (frame) => frame === 30 && throwBall(FLOWN_BALL, 64.9, -39, 0, 16, -3));
+  kickBall(74, -37, 0, -12, -1);
+  run(90);
+  kickBall(64.3, -39, 0, 16, -3);
+  run(60, (frame) => frame === 30 && kickBall(64.9, -39, 0, 16, -3));
   run(200);
-  run(400, (frame) => frame % 20 === 0 && frame < 200 && throwBall(FLOWN_BALL, pins[frame / 20][1], -39, 0, 17, -3));
+  run(400, (frame) => frame % 20 === 0 && frame < 200 && kickBall(pins[frame / 20][1], -39, 0, 17, -3));
   run(560);
 
   // Assert
-  if (!process.env.LOOK) assert.ok(toasts(street).includes('Сработала сигнализация'));
+  assert.ok(toasts(street).includes('Сработала сигнализация'));
   matchesGolden('engine/loose-summer', { samples, events: street.events });
 });
 
-test('Step_WinterSnowballFight_MatchesGolden', ({ mock }) => {
+test('Step_WinterClodsFall_MatchesGolden', ({ mock }) => {
   // Arrange
-  const { street, props, samples, run } = stand(mock, { conditions: { win: 1 } });
+  const { street, samples, run, launch } = stand(mock, { conditions: { win: 1 }, spots: [...spots, ...clods] });
   street.walkers.push(walker(60, -37), walker(61.5, -36), walker(58.5, -36.5));
 
   // Act
   run(20);
-  run(150, (frame) => {
-    street.player.yaw = Math.atan2([0, 1.5, -1.5][Math.floor(frame / 15) % 3], 7.5);
-    if (frame % 15 === 0) props.toss();
-  });
-  street.player.yaw = 0;
+  run(150, (frame) => frame % 50 === 0 && launch(CLOD, 60 + frame / 50, -40, 3, 0, 4, -2));
   run(150);
-  Object.assign(street.player, { yaw: Math.PI, pitch: 0.1 });
-  run(60, (frame) => frame % 15 === 0 && props.toss());
-  street.player.pitch = -1.2;
-  run(60, (frame) => frame % 15 === 0 && props.toss());
   street.conditions.win = 0;
   run(60);
 
   // Assert
-  assert.ok(toasts(street).includes('Прилетело в ответ'));
   matchesGolden('engine/loose-winter', { samples, events: street.events });
 });
 
 test('Step_FloodWindAndModeChanges_MatchesGolden', ({ mock }) => {
   // Arrange
-  const { street, props, samples, run } = stand(mock, { conditions: { wet: 1 }, wind: [8, 5, 0.9], player: { y: 2 } });
+  const { street, props, samples, run, kickBall } = stand(mock, { conditions: { wet: 1 }, wind: [8, 5, 0.9], player: { y: 2 } });
 
   // Act
   run(30);
   for (let index = 0; index < 3; index++) {
-    props.spawn(FLOWN_BALL, 58 + index, 1.6, -4, 0, 2, -9, 1);
+    kickBall(58 + index, 4, 0, 9, 2);
     run(60);
   }
   street.player.y = -44;
@@ -158,13 +153,13 @@ test('Step_FloodWindAndModeChanges_MatchesGolden', ({ mock }) => {
   street.mode = 'car';
   run(60, () => (street.driven.x += 8 / 60));
   street.mode = 'boat';
-  run(10, () => props.toss());
+  run(10);
   street.mode = 'sub';
   run(5);
   street.mode = 'walk';
   street.rich = 1;
   street.player.x = 380;
-  run(30, (frame) => frame % 16 === 0 && props.toss());
+  run(30);
   street.player.x = 60;
   run(40);
 

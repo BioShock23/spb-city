@@ -143,8 +143,6 @@ export function createCitySound() {
       } else if (kind == 'quack') {
         playTone(210, 0.22, 0.22 * strength, pan, 'sawtooth', 150);
         playTone(318, 0.22, 0.1 * strength, pan, 'square', 225);
-      } else if (kind == 'throw') {
-        playNoise(900, 0.8, 0.12, 0.1 * strength);
       } else if (kind == 'wing') {
         for (let flapIndex = 0; flapIndex < 9; flapIndex++) {
           setTimeout(

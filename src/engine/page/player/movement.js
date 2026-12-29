@@ -15,7 +15,7 @@ import { walkOnColonnade, walkOnRoof } from './movement/roof-walk.js';
 import { walkInTram } from './movement/tram-walk.js';
 
 export const movementState = {
-  throwing: null,
+  looseProps: null,
   effects: null,
   locomotion: null,
 };

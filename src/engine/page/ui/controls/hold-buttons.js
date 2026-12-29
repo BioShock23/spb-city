@@ -3,11 +3,10 @@ import { playerCar } from '../../player/vehicle-modes.js';
 import { queryElement } from '../../boot/page-context.js';
 import { enterCity } from '../../boot/enter-city.js';
 import { placementState } from '../../player/placement.js';
-import { movementState } from '../../player/movement.js';
 
 export const buttonPointers = {};
 
-/** экранные кнопки, которые держат нажатой клавишу, и кнопка броска */
+/** экранные кнопки, которые держат нажатой клавишу */
 export function setupHoldButtons() {
   for (const [buttonSelector, keyCode] of [
     ['#jump', 'Space'],
@@ -48,16 +47,5 @@ export function setupHoldButtons() {
     holdButton.addEventListener('pointerup', releaseButton);
     holdButton.addEventListener('pointercancel', releaseButton);
     holdButton.oncontextmenu = (menuEvent) => menuEvent.preventDefault();
-  }
-  {
-    const throwButton = queryElement('#thr');
-    throwButton.addEventListener('pointerdown', (pointerEvent) => {
-      pointerEvent.preventDefault();
-      enterCity();
-      if (movementState.throwing) {
-        movementState.throwing.toss();
-      }
-    });
-    throwButton.oncontextmenu = (menuEvent) => menuEvent.preventDefault();
   }
 }

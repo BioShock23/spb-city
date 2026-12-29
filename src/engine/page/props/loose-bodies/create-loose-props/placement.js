@@ -16,7 +16,7 @@ export const restHeights = {
   17: 0.302,
 };
 
-/** ставит предметы на места, убирает их и выдаёт свободные для бросков */
+/** ставит предметы на места, убирает их и выдаёт свободные */
 export function createPlacement({ context, groupPools, hideSlot, poseBody, collectSurroundings, isOnRoad, getRichness }) {
   const { ground: groundAt } = context;
   const releaseUnit = (unit) => {
@@ -64,7 +64,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
       body.on = true;
       body.up = false;
       body.scale = 1;
-      body.throwState = 0;
+      body.isShattered = false;
       body.homeX = body.x;
       body.homeZ = body.z;
       collectSurroundings(body);
@@ -95,7 +95,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
     return oldest;
   };
   const groupIndexOf = (kind) => looseGroups.findIndex((groupDef) => groupDef.kind == kind);
-  const spawnBody = (kind, x, y, z, vx, vy, vz, throwState = 0) => {
+  const spawnBody = (kind, x, y, z, vx, vy, vz) => {
     const unit = borrowUnit(groupIndexOf(kind));
     const body = unit.b[0];
     unit.on = true;
@@ -103,7 +103,7 @@ export function createPlacement({ context, groupPools, hideSlot, poseBody, colle
     body.yaw(Math.random() * 6).put(x, y, z);
     body.on = true;
     body.scale = 1;
-    body.throwState = throwState;
+    body.isShattered = false;
     body.wake();
     body.vx = vx;
     body.vy = vy;

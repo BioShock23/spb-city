@@ -372,7 +372,7 @@ const describePlayer = () => ({
   cross: coverWithSnapshot,
   iceAt: (x, y) => (movementState.locomotion.ice ? movementState.locomotion.ice(x, y) : 0),
   get looseProps() {
-    return movementState.throwing;
+    return movementState.looseProps;
   },
   get particles() {
     return movementState.effects;

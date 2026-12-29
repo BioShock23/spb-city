@@ -45,20 +45,9 @@ export const createImpactSound = ({ context, physics }) => {
   return playImpact;
 };
 
-/** что происходит при ударе и всплеске: осколки уходят в очередь impacts и разбираются после шага */
+/** что происходит при ударе и всплеске: рассыпавшееся уходит в очередь impacts и разбирается после шага */
 export const createImpactHandlers = ({ context, physics, impacts, disturbVehicle, playImpact }) => {
   const { particles } = context;
-  const isPersonAt = (x, z) => {
-    for (let i = 0; i < physics.people.count; i++) {
-      const person = physics.people[i];
-      const dx = person.x - x;
-      const dz = person.z - z;
-      if (dx * dx + dz * dz < 0.2) {
-        return true;
-      }
-    }
-    return false;
-  };
   return {
     splash(body, surfaceY, speed) {
       particles.splash(body.x, surfaceY, body.z, Math.min(1, 0.15 + speed * 0.12) * Math.min(1, 0.3 + body.bodyType.boundingRadius));
@@ -69,24 +58,11 @@ export const createImpactHandlers = ({ context, physics, impacts, disturbVehicle
     hit(body, other, x, y, z, nx, ny, nz, impactSpeed) {
       const type = body.bodyType;
       if (!other && impactSpeed > 3 && type.mass > 0.3 && y < 1.6) {
-        disturbVehicle(x, z, body.throwState == 1);
+        disturbVehicle(x, z);
       }
-      if (type === looseBodyTypes.snow[0] || (other && other.bodyType === looseBodyTypes.snow[0])) {
-        const snowball = type === looseBodyTypes.snow[0] ? body : other;
-        if (snowball.throwState && impactSpeed > 1.4) {
-          impacts.push(snowball, x, y, z, nx, ny, nz, other || isPersonAt(x, z) ? 0 : 1);
-          snowball.throwState = 0;
-        }
-        return;
-      }
-      if (type === looseBodyTypes.melon[0] && impactSpeed > 5.5 && body.throwState != 3 && (!other || other.bodyType.mass > 9)) {
-        impacts.push(body, x, y, z, nx, ny, nz, 2);
-        body.throwState = 3;
-        return;
-      }
-      if (type === looseBodyTypes.clod[0] && impactSpeed > 3.4 && body.throwState != 3) {
-        body.throwState = 3;
-        impacts.push(body, x, y, z, nx, ny, nz, 0);
+      if (type === looseBodyTypes.clod[0] && impactSpeed > 3.4 && !body.isShattered) {
+        body.isShattered = true;
+        impacts.push(body, x, y, z, nx, ny, nz);
       }
       if (type.impactSound == 'snow' && type.mass > 1 && impactSpeed > 1.2) {
         particles.emit(Math.min(14, (3 + impactSpeed * 3) | 0), x, y, z, nx, 1, nz, 1.3, 0.05, 0.6, 7, 0.86, 0.89, 0.95, 1);

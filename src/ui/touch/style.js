@@ -10,7 +10,7 @@ export const STYLE = `*,button{touch-action:pan-x pan-y}
 #swap{right:22px;bottom:calc(var(--low) + 198px);height:48px;padding:0 14px;gap:10px;border-radius:24px;color:#fff;box-shadow:none;font-variant-numeric:tabular-nums}
 #swap svg{height:24px;max-width:76px;fill:currentColor}#swap b{font-size:18px}#swap span{opacity:.7}#swap.low b{color:#ff6a4d}
 #view{right:16px;bottom:308px;width:72px;height:44px}#view svg{width:26px;height:26px}
-.armed :is(#eye,#thr){display:none!important}
+.armed #eye{display:none!important}
 body:has(#top.m) :is(#gun,#aim,#crate){visibility:hidden}
 @media(pointer:coarse){#gas{height:92px!important}#hbr{right:16px;bottom:254px;width:72px;height:44px}
 .play #dash{top:auto;bottom:366px;right:18px}}

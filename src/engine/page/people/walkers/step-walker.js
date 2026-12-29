@@ -220,7 +220,7 @@ export function stepWalker(walkers, index, frameDt) {
     return;
   }
   walkersState.crowd.live(walker, dt);
-  const walkSpeed = walker.act || walker.jolt > 0 || (walker.waitTime > 0 && !walker.isOnRoad) ? 0 : walker.walkSpeed;
+  const walkSpeed = walker.act || (walker.waitTime > 0 && !walker.isOnRoad) ? 0 : walker.walkSpeed;
   const isNearPlayer =
     frameDt <= dt &&
     walker.x !== undefined &&

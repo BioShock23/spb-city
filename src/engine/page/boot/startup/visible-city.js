@@ -52,7 +52,7 @@ export function stepVisibleCity(dt) {
       setWindStrength(currentSky.wet, floodState.waterLevel > NORMAL_WATER_LEVEL ? 1 : 0, weather.now == 'storm' ? 1 : 0);
       const looseDt = updateScheduler.go('looseProps', dt);
       if (looseDt) {
-        movementState.throwing.step(looseDt);
+        movementState.looseProps.step(looseDt);
       }
       const effectsDt = updateScheduler.go('effects', dt);
       if (effectsDt) {

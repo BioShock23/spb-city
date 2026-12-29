@@ -224,7 +224,7 @@ export function updateSitters() {
       .filter(
         (sitter) =>
           sitter.showThreshold < (sitter.ice ? 1 : weatherShare) * nightShare &&
-          !(sitter.looseTile && movementState.throwing.home && !movementState.throwing.home(sitter.looseTile, sitter.looseIndex)) &&
+          !(sitter.looseTile && movementState.looseProps.home && !movementState.looseProps.home(sitter.looseTile, sitter.looseIndex)) &&
           !(sitter.cafe && weatherShare < 1) &&
           (sitter.x - player.x) ** 2 + (sitter.y - player.y) ** 2 < (sitter.ice ? 30000 : 12000),
       )

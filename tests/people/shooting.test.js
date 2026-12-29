@@ -457,11 +457,11 @@ test('Step_EngineMovesLyingMan_ReturnsHimToPlace', async () => {
   street.advance(1);
 
   // Act
-  Object.assign(man, { x: 3, y: 14, yaw: 1, act: null, hopSpeed: 5 });
+  Object.assign(man, { x: 3, y: 14, yaw: 1, act: null });
   street.advance(0.1);
 
   // Assert
-  assert.deepEqual([man.x, man.y, man.yaw, man.hopSpeed, man.act], [0, 10, 0, 0, { clip: 'fear', endsAt: Infinity }]);
+  assert.deepEqual([man.x, man.y, man.yaw, man.act], [0, 10, 0, { clip: 'fear', endsAt: Infinity }]);
 });
 
 test('Hit_LyingMan_PushesHimAlongShot', async () => {

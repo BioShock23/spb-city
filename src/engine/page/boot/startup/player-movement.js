@@ -35,7 +35,7 @@ import { currentSky } from '../../weather/day-state.js';
 import { sampleWind, windSample } from '../../weather/wind.js';
 import { updateScheduler } from '../quality-level.js';
 
-/** ходьба, броски предметов и частицы вокруг игрока */
+/** ходьба, свободные предметы и частицы вокруг игрока */
 export function setUpPlayerMovement() {
   movementState.effects = createParticles({
     scene,
@@ -87,11 +87,11 @@ export function setUpPlayerMovement() {
     pushFromTrams: collideWithTrams,
     getScenes: () => hudState.placeScenes,
     wet: (x, y) => groundHeightState.isInsidePier(x, y),
-    things: () => movementState.throwing,
+    things: () => movementState.looseProps,
     hulls: boatObstacles,
   };
   movementState.locomotion = createPlayerMovement(worldContext);
-  movementState.throwing = createLooseProps(worldContext);
+  movementState.looseProps = createLooseProps(worldContext);
   movementState.effects.ring = (x, y, strength) =>
     renderFrameState.waterEffects && renderFrameState.waterEffects.splash && renderFrameState.waterEffects.splash(x, y, strength);
 }

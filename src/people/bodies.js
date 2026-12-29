@@ -23,7 +23,6 @@ const holdStill = (state, age) => {
   const { man } = state;
   const part = Math.min(1, age / FALL_TIME);
   man.hopHeight = state.toss * 4 * part * (1 - part);
-  man.hopSpeed = 0;
   if (man.act?.endsAt !== Infinity) man.act = { clip: 'fear', endsAt: Infinity };
   if (age < FALL_TIME) return;
   state.place ??= { x: man.x, y: man.y, yaw: man.yaw };

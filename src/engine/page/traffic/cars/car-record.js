@@ -67,8 +67,6 @@ export const createCar = (traffic, world, lane, s, options = {}) => {
     departDelays: 0,
     last: undefined,
     yieldedWalkerAt: -0,
-    forcedBrakeTime: -0,
-    hornReadyAt: -0,
     convoyPlace: undefined,
     convoySpeed: -0,
     savedSpeedFactor: -0,

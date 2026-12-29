@@ -1,29 +1,6 @@
-/** разбирает накопленные удары: арбуз раскалывается, снежок рассыпается и оставляет пятно */
-export function createImpactResolver({ context, impacts, releaseUnit, spawnBody, playImpact, addMelonSplat, addSnowSplat }) {
-  const { citySound: sound, particles } = context;
-  const splitMelon = (body, x, y, z, nx, ny, nz) => {
-    releaseUnit(body.unit);
-    for (const side of [1, -1]) {
-      const half = spawnBody(
-        -4,
-        body.x + side * 0.07,
-        body.y + 0.02,
-        body.z,
-        body.vx * 0.45 + nx * 1.4 + side * 1.6 * nz,
-        1.7 + Math.random(),
-        body.vz * 0.45 + nz * 1.4 - side * 1.6 * nx,
-      );
-      half.yaw(Math.random() * 6, side * 1.3, 0.4);
-      half.spinX = side * 6;
-      half.spinZ = -side * 5;
-    }
-    particles.emit(26, x, y + 0.05, z, nx * 2.4, 2.2, nz * 2.4, 2.6, 0.035, 0.8, 9.8, 0.75, 0.04, 0.03, 1);
-    particles.emit(8, x, y + 0.05, z, nx * 2, 2, nz * 2, 2, 0.03, 0.8, 9.8, 0.1, 0.28, 0.05, 1);
-    if (sound.hit) {
-      sound.hit('melon', 0.8, context.pan(x, -z));
-    }
-    addMelonSplat(x, y, z, nx, ny, nz);
-  };
+/** разбирает накопленные удары: ком снега рассыпается */
+export function createImpactResolver({ context, impacts, releaseUnit, playImpact }) {
+  const { particles } = context;
   const burstSnow = (body, x, y, z, nx, ny, nz) => {
     const unit = body.unit;
     const tile = unit.tile;
@@ -53,7 +30,7 @@ export function createImpactResolver({ context, impacts, releaseUnit, spawnBody,
     playImpact('snow', 7, x, z);
   };
   const resolveImpacts = () => {
-    for (let i = 0; i < impacts.length; i += 8) {
+    for (let i = 0; i < impacts.length; i += 7) {
       const body = impacts[i];
       const x = impacts[i + 1];
       const y = impacts[i + 2];
@@ -61,16 +38,8 @@ export function createImpactResolver({ context, impacts, releaseUnit, spawnBody,
       const nx = impacts[i + 4];
       const ny = impacts[i + 5];
       const nz = impacts[i + 6];
-      const effect = impacts[i + 7];
       if (body.on) {
-        if (effect == 2) {
-          splitMelon(body, x, y, z, nx, ny, nz);
-          continue;
-        }
         burstSnow(body, x, y, z, nx, ny, nz);
-        if (effect == 1) {
-          addSnowSplat(x, y, z, nx, ny, nz);
-        }
       }
     }
     impacts.length = 0;

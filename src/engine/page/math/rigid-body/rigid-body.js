@@ -17,7 +17,7 @@ export class RigidBody {
     this.up = false;
     this.stillTime = -0;
     this.scale = 1;
-    this.throwState = 0;
+    this.isShattered = false;
     this.wet = -0;
     this.age = -0;
     this.slot = 0;

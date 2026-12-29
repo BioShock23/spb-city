@@ -4,13 +4,11 @@ import { queryElement } from '../../boot/page-context.js';
 import { dayStateState, setRain, setTimeOfDay } from '../../weather/day-state.js';
 import { enterCity } from '../../boot/enter-city.js';
 import { qualityLevelState } from '../../boot/quality-level.js';
-import { isCarried } from '../../player/air-modes.js';
 import { placementState, player, requestMode } from '../../player/placement.js';
 import { togglePalaceBridge } from '../../city/ground-height.js';
 import { toggleFlood } from '../../water/flood.js';
 import { roofModeState } from '../../player/roof-mode.js';
 import { isCarEnabled, playerCar, returnCarToRoad } from '../../player/vehicle-modes.js';
-import { movementState } from '../../player/movement.js';
 import { showToast, toggleHud } from '../hud.js';
 import { citySound } from '../../player/surroundings.js';
 import { landmarkLabelsState } from '../landmark-labels.js';
@@ -124,12 +122,6 @@ const pressActionHotkey = (keyEvent, searchInput) => {
   }
   if (keyCode == 'Space' && placementState.playerMode == 'walk') {
     player.isJumpQueued = 1;
-  }
-  if (keyCode == 'KeyQ' && placementState.hasEntered && !isCarried(placementState.playerMode)) {
-    enterCity();
-    if (movementState.throwing) {
-      movementState.throwing.toss();
-    }
   }
   return false;
 };

@@ -31,7 +31,7 @@ export function createVeilWarmup(startSpot) {
       stepStreet(0.05);
     },
     () => hudState.placeScenes.warm(),
-    () => quality.weak || void movementState.throwing.step(0.05, 1),
+    () => quality.weak || void movementState.looseProps.step(0.05, 1),
     () => {
       streetTrafficState.ships.step(0.05, player);
     },

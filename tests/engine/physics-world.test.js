@@ -21,7 +21,7 @@ const mannequinOrigins = {
 };
 
 const scatter = (yard) => {
-  ['urn', 'kick', 'cone', 'chair', 'table', 'bottle', 'pin', 'half', 'clod', 'bag'].forEach((kind, index) => {
+  ['urn', 'kick', 'cone', 'chair', 'table', 'bottle', 'pin', 'lit', 'clod', 'bag'].forEach((kind, index) => {
     const body = yard.put(kind, -4 + index * 0.9, 1.2 + (index % 3) * 0.7, -4.2 + (index % 4) * 2.4, [
       index * 0.7,
       index * 0.4,
@@ -32,7 +32,7 @@ const scatter = (yard) => {
     body.spinY = index;
   });
   for (let index = 0; index < 4; index++) yard.put('box', 0.02 * index, 0.25 + index * 0.45, 0.01 * index, [index * 0.1, 0, 0]);
-  const balls = [yard.put('ball', -3, 0.6, 1), yard.put('ball', 3, 0.6, 1.05), yard.put('bowl', -5, 0.4, 0), yard.put('melon', 1, 3, 3.9)];
+  const balls = [yard.put('ball', -3, 0.6, 1), yard.put('ball', 3, 0.6, 1.05), yard.put('bowl', -5, 0.4, 0), yard.put('snowmanHead', 1, 3, 3.9)];
   balls[0].vx = 9;
   balls[1].vx = -9;
   balls[2].vx = 11;

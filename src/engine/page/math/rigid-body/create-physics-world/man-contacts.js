@@ -16,7 +16,7 @@ export function createManCollider(addContact) {
     nx /= distance;
     ny /= distance;
     nz /= distance;
-    if (man.isPlayer && !body.throwState) {
+    if (man.isPlayer && !body.isShattered) {
       const kickLift = bodyType.mass > 3 ? 0.04 : Math.min(0.55, 0.1 + manSpeed * 0.05);
       ny = Math.max(ny, kickLift);
       const scale = Math.sqrt((1 - ny * ny) / (nx * nx + nz * nz + 1e-9));

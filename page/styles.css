@@ -421,8 +421,7 @@ input:focus-visible {
   display: block;
 }
 #jump,
-#down,
-#thr {
+#down {
   position: fixed;
   right: 18px;
   bottom: 212px;
@@ -435,12 +434,10 @@ input:focus-visible {
   touch-action: none;
 }
 #jump.on,
-#down.on,
-#thr.on {
+#down.on {
   display: flex;
 }
-#down,
-#thr {
+#down {
   bottom: 138px;
 }
 #joy {
@@ -477,13 +474,11 @@ input:focus-visible {
 #edge,
 #joy,
 #jump,
-#down,
-#thr {
+#down {
   z-index: 1;
 }
 #map.on ~ #jump,
 #map.on ~ #down,
-#map.on ~ #thr,
 #map.on ~ #joy,
 .bare #joy {
   display: none;
@@ -566,7 +561,6 @@ body.sub #mini {
 .mapon #joy,
 .mapon #jump,
 .mapon #down,
-.mapon #thr,
 .mapon #metro,
 .mapon #tram,
 .mapon #edge {
@@ -763,7 +757,6 @@ body:not(.play) #me .tg {
   body:has(#res.on) #joy,
   body:has(#res.on) #jump,
   body:has(#res.on) #down,
-  body:has(#res.on) #thr,
   body:has(#res.on) #metro,
   body:has(#res.on) #tram,
   body:has(#res.on) #edge {
@@ -878,8 +871,7 @@ body:not(.play) #me .tg {
   #jump {
     bottom: 196px;
   }
-  #down,
-  #thr {
+  #down {
     bottom: 122px;
   }
   #street {
@@ -997,7 +989,6 @@ button {
 }
 #jump,
 #down,
-#thr,
 #mclose {
   margin: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
 }
@@ -1042,8 +1033,7 @@ body:has(#top.m) #eye {
     visibility: hidden;
   }
   #jump,
-  #down,
-  #thr {
+  #down {
     right: auto;
     left: 50%;
     margin-left: -32px !important;
@@ -1051,8 +1041,7 @@ body:has(#top.m) #eye {
   #jump {
     bottom: 226px;
   }
-  #down,
-  #thr {
+  #down {
     bottom: 152px;
   }
 }
@@ -1064,8 +1053,7 @@ body:has(#top.m) #eye {
     height: 112px;
   }
   #jump,
-  #down,
-  #thr {
+  #down {
     left: auto;
     right: 154px;
     margin-left: 0 !important;
@@ -1073,8 +1061,7 @@ body:has(#top.m) #eye {
   #jump {
     bottom: 98px;
   }
-  #down,
-  #thr {
+  #down {
     bottom: 24px;
   }
   .play #mini {
@@ -1353,7 +1340,7 @@ body:has(#top.m) #eye {
   #top.m ~ #osm {
     visibility: hidden;
   }
-  body:has(#top.m) :is(#joy, #jump, #down, #thr, #metro, #tram, #edge) {
+  body:has(#top.m) :is(#joy, #jump, #down, #metro, #tram, #edge) {
     visibility: hidden;
   }
 }
@@ -1362,7 +1349,7 @@ body:has(#top.m) #eye {
 :is(#bmenu, #bset, #metro, #tram, #edge, #mclose):active {
   filter: brightness(1.7);
 }
-:is(#jump, #down, #thr):active {
+:is(#jump, #down):active {
   background: rgba(255, 255, 255, 0.42);
 }
 /* телефон: справка на подложке; после первых шагов (.fam) логотип, подписка и режимы в одном ряду, целиком ряд виден в меню */
@@ -1444,7 +1431,7 @@ body:has(#top.m) #eye {
     display: none;
   }
 }
-.bare :is(#jump, #down, #thr) {
+.bare :is(#jump, #down) {
   display: none !important;
 }
 /* телефон: одна кнопка прячет и возвращает всё, кроме управления */
@@ -1482,7 +1469,7 @@ body:has(#top.m) #eye {
   .hid :is(#pl, #mini, #me, #tags, #toast, #metro, #tram) {
     visibility: hidden !important;
   }
-  .hid :is(#joy, #eye, #jump, #down, #thr, .ped) {
+  .hid :is(#joy, #eye, #jump, #down, .ped) {
     opacity: 0.38;
   }
 }
@@ -1800,7 +1787,7 @@ body:has(#res.on) .ped {
   .play :is(#joy, #eye) i {
     opacity: 0.68;
   }
-  .play :is(#jump, #down, #thr) {
+  .play :is(#jump, #down) {
     background: rgba(18, 21, 25, 0.36);
   }
   .play #joy.run {

@@ -26,7 +26,7 @@ export const stepSea = () => {
 /** ставит катер игрока на волну */
 export const placeBoatMesh = () => {
   if (boatModeState.boatMesh) {
-    boatModeState.boatMesh.userData.on = placementState.playerMode == 'boat' && !(movementState.throwing && movementState.throwing.seen());
+    boatModeState.boatMesh.userData.on = placementState.playerMode == 'boat' && !(movementState.looseProps && movementState.looseProps.seen());
     boatModeState.boatMesh.geometry.attributes.iA.setXYZW(
       0,
       0,

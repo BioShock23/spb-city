@@ -6,18 +6,13 @@ import { createBodyPoser } from './create-loose-props/body-pose.js';
 import { createBowling } from './create-loose-props/bowling.js';
 import { createGoal } from './create-loose-props/goal.js';
 import { createImpactResolver } from './create-loose-props/resolve-impacts.js';
-import { createMelonSplats } from './create-loose-props/melon-splats.js';
 import { createObstacles } from './create-loose-props/obstacles.js';
-import { createPeopleHits } from './create-loose-props/people-hits.js';
 import { createEnvironment, createImpactHandlers, createImpactSound } from './create-loose-props/physics-environment.js';
 import { createPlacement } from './create-loose-props/placement.js';
 import { createUnitRefresh } from './create-loose-props/refresh-units.js';
 import { createSlotGeometry } from './create-loose-props/slot-geometry.js';
 import { createSlotMesh } from './create-loose-props/slot-mesh.js';
-import { createSnowFight } from './create-loose-props/snow-fight.js';
-import { createSnowSplats } from './create-loose-props/snow-splats.js';
 import { createSurroundings } from './create-loose-props/surroundings.js';
-import { createThrowing } from './create-loose-props/throwing.js';
 import { createPushOut, createWaking } from './create-loose-props/touches.js';
 import { createUnits } from './create-loose-props/units.js';
 import { createUrnSpill } from './create-loose-props/urns.js';
@@ -27,13 +22,12 @@ import { createWind } from './create-loose-props/wind.js';
 
 const PHYSICS_STEP = 1 / 60;
 
-/** свободные предметы: расстановка, физика, броски, кегли, ворота */
+/** свободные предметы: расстановка, физика, кегли, ворота */
 export function createLooseProps(context) {
   const { player, segs: getWallSegments, tileOf, getConditions, mode: getMode } = context;
   const isWinter = () => getConditions().win > 0.5;
   const getRichness = () => (context.qualityLevel() ? 1 : 0);
   const impacts = [];
-  const retaliations = [];
   const activity = { hasActiveBodies: 0 };
 
   const { collectWalls, pumpWallGrids } = createWallGrids(context);
@@ -41,11 +35,11 @@ export function createLooseProps(context) {
   const environment = createEnvironment({ context, collectSurroundings });
   const physics = createPhysicsWorld(environment);
   const playImpact = createImpactSound({ context, physics });
-  const { findVehicleAt, disturbVehicle, updateAlarms } = createVehicleAlarms({ context, physics });
+  const { disturbVehicle, updateAlarms } = createVehicleAlarms({ context, physics });
   Object.assign(environment, createImpactHandlers({ context, physics, impacts, disturbVehicle, playImpact }));
 
   const slotGeometry = createSlotGeometry();
-  const { groupPools, bodies, firstSnowSplatSlot, firstMelonSplatSlot } = createUnits({ context, physics, slotGeometry });
+  const { groupPools, bodies } = createUnits({ context, physics, slotGeometry });
   const { mesh, geometry, view, setSlotTransform, hideSlot, moveOriginTo, uploadChanges, getSizes } = createSlotMesh(
     slotGeometry,
     context.add,
@@ -62,24 +56,13 @@ export function createLooseProps(context) {
   });
   const refreshUnits = createUnitRefresh({ context, groupPools, releaseUnit, placeUnit, isWinter, getRichness });
 
-  const { throwing, throwItem } = createThrowing({ context, isWinter, spawnBody });
-  const { addSnowSplat, updateSnowSplats } = createSnowSplats({ isWinter, firstSnowSplatSlot, setSlotTransform, hideSlot });
-  const { addMelonSplat, updateMelonSplats } = createMelonSplats({
-    context,
-    findVehicleAt,
-    firstMelonSplatSlot,
-    setSlotTransform,
-    hideSlot,
-  });
-  const resolveImpacts = createImpactResolver({ context, impacts, releaseUnit, spawnBody, playImpact, addMelonSplat, addSnowSplat });
+  const resolveImpacts = createImpactResolver({ context, impacts, releaseUnit, playImpact });
 
   const collectObstacles = createObstacles({ context, physics, playImpact, activity });
   const wakeTouched = createWaking({ physics, bodies });
   const spillUrns = createUrnSpill({ urnUnits: groupPools[0], spawnBody, getRichness });
-  const { hitPeople, updateJolts } = createPeopleHits({ context, bodies, retaliations, isWinter });
   const { bowling, updateBowling } = createBowling({ context, groupPools, collectSurroundings, poseBody });
   const updateGoal = createGoal({ context, groupPools, bodies });
-  const updateSnowFight = createSnowFight({ context, groupPools, retaliations, releaseUnit, spawnBody });
   const applyWindForces = createWind({ context, groupPools, bodies, physics, isWinter, getRichness });
 
   const birds = createBirdFlocks({
@@ -144,13 +127,6 @@ export function createLooseProps(context) {
     },
     cloth,
     units: groupPools,
-    toss() {
-      const isThrown = throwItem();
-      if (isThrown) {
-        looseProps.told = 1;
-      }
-      return isThrown;
-    },
     bone: setSlotTransform,
     hide: hideSlot,
     birds,
@@ -170,7 +146,6 @@ export function createLooseProps(context) {
         return;
       }
       mesh.userData.on = view.triangleCount > 0;
-      throwing.cooldown -= dt;
       moveOriginTo(player);
       if (getMode() != 'boat') {
         hideSlot(context.boatAt);
@@ -192,19 +167,14 @@ export function createLooseProps(context) {
       }
       simulate(dt, isRich);
       spillUrns();
-      hitPeople();
       updateGoal();
-      updateSnowFight(dt);
       updateAlarms(dt);
       if ((activity.hasActiveBodies || bowling.announced < 0) && Math.abs(player.x - 64) < 40 && Math.abs(player.y + 41) < 40) {
         updateBowling(dt);
       }
       poseBodies(physicsAccumulator * 60);
-      updateSnowSplats(dt);
-      updateMelonSplats(dt);
       birds.step(dt);
       cloth.step(dt, context.time());
-      updateJolts(dt);
       uploadChanges();
     },
     mesh,

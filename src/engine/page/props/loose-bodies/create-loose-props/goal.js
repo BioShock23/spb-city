@@ -1,7 +1,7 @@
 import { groupIndexByKind } from '../kit.js';
 import { looseBodyTypes } from '../loose-body-types.js';
 
-/** ворота: мяч или арбуз внутри считается голом, сетка его тормозит */
+/** ворота: мяч внутри считается голом, сетка его тормозит */
 export function createGoal({ context, groupPools, bodies }) {
   const { citySound: sound, toast } = context;
   let goalCount = 0;
@@ -15,7 +15,7 @@ export function createGoal({ context, groupPools, bodies }) {
     const rotation = goalBody.rotation;
     let isInside = 0;
     for (const body of bodies) {
-      if (!body.on || !body.up || !(body.bodyType === looseBodyTypes.ball[0] || body.bodyType === looseBodyTypes.melon[0])) {
+      if (!body.on || !body.up || body.bodyType !== looseBodyTypes.ball[0]) {
         continue;
       }
       const dx = body.x - goalBody.x;

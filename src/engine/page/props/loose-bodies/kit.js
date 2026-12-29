@@ -311,26 +311,6 @@ export const looseGroups = [
     b: ['lit'],
     unitCounts: [8, 24],
   },
-  {
-    kind: -2,
-    b: ['ball'],
-    unitCounts: [3, 5],
-  },
-  {
-    kind: -3,
-    b: ['melon'],
-    unitCounts: [2, 3],
-  },
-  {
-    kind: -4,
-    b: ['half'],
-    unitCounts: [4, 8],
-  },
-  {
-    kind: -5,
-    b: ['snow'],
-    unitCounts: [5, 10],
-  },
 ];
 
 export const groupIndexByKind = [];
