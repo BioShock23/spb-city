@@ -1,0 +1,74 @@
+import { crowdVertex } from '../../people/crowd/create-crowd.js';
+import { slowPeopleFragment } from '../../shaders/lite.js';
+import { metroLines } from '../metro-data.js';
+import { metroFragment, metroVertexHighp } from '../metro-shaders.js';
+import { createMaterial } from './materials.js';
+import { layoutOf } from './station.js';
+
+const variantForStation = (stationName) =>
+  layoutOf(
+    stationName,
+    metroLines.findIndex((lineList) => lineList.includes(stationName)),
+  ) == 'gnd'
+    ? 'OG'
+    : 'UG';
+
+/** готовит шейдеры всей сцены разом, пока игрок ещё на улице */
+const createSceneWarmup = ({ metro, stage, renderer, build, addShaderSample }) => {
+  let preparing = null;
+  const prepare = () => {
+    build();
+    addShaderSample();
+    return Promise.race([renderer.compileAsync(stage.scene, stage.camera), new Promise((resolve) => setTimeout(resolve, 25000))])
+      .catch(() => {})
+      .then(() => {
+        metro.ready = true;
+      });
+  };
+  return {
+    prep: () => (preparing ||= prepare()),
+    isStationReady: () => metro.ready,
+  };
+};
+
+/** слабые машины собирают шейдеры по одному в общей очереди, отдельно для станций под землёй и снаружи */
+const createQueuedWarmup = ({ queueCompile, crowdShaders, build }) => {
+  const shaderSets = {};
+  const createShaderSet = (variant) => {
+    const programs = [
+      [metroVertexHighp, metroFragment, 1],
+      [metroVertexHighp, metroFragment, 2],
+      [crowdShaders.vertex(crowdVertex), crowdShaders.fragment(slowPeopleFragment), 0],
+    ].map((spec) => {
+      let compileJob;
+      const compiled = new Promise((done) => {
+        compileJob = queueCompile(() => createMaterial(variant, ...spec, {}), done);
+      });
+      return [compileJob, compiled];
+    });
+    const shaderSet = {
+      programs,
+      completion: Promise.all(programs.map((programPair) => programPair[1])).then(() => {
+        shaderSet.ok = 1;
+      }),
+    };
+    return shaderSet;
+  };
+  return {
+    prep: (stationName, priority = 8) => {
+      build();
+      const variant = variantForStation(stationName);
+      const shaderSet = (shaderSets[variant] ||= createShaderSet(variant));
+      for (const [job] of shaderSet.programs) {
+        job.want(priority);
+      }
+      return shaderSet.completion;
+    },
+    isStationReady: (stationName) => !!shaderSets[variantForStation(stationName)]?.ok,
+  };
+};
+
+export const createShaderWarmup = ({ context, metro, stage, build, addShaderSample, crowdShaders }) =>
+  context.slow
+    ? createQueuedWarmup({ queueCompile: context.slow, crowdShaders, build })
+    : createSceneWarmup({ metro, stage, renderer: context.renderer, build, addShaderSample });
