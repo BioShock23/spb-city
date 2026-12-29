@@ -62,7 +62,7 @@ export const createWatch = ({ peers, isOut, ground = () => 0 }) => {
     place() {
       if (!target || !seen) return null;
       const { x, y, yaw = 0, mode } = seen;
-      return { x, y, height: seen.height ?? ground(x, y) ?? 0, yaw, ...(VIEWS[mode] ?? VIEWS.walk) };
+      return { x, y, height: seen.height ?? ground(x, y) ?? 0, yaw, canJump: false, ...(VIEWS[mode] ?? VIEWS.walk) };
     },
   };
 };

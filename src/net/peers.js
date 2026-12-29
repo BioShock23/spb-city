@@ -58,7 +58,7 @@ export const createPeers = () => {
         for (const { id, name } of message.people) names.set(id, name);
       } else if (message.type === 'joined') {
         names.set(message.id, message.name);
-        return `${message.name} в игре`;
+        return message.bot ? null : `${message.name} в игре`;
       } else if (message.type === 'left') {
         const name = names.get(message.id);
         names.delete(message.id);

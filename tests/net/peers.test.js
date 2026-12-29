@@ -18,6 +18,18 @@ test('Receive_JoinAndLeave_KeepsRosterAndTellsNews', () => {
   assert.equal(peers.online, 1);
 });
 
+test('Receive_BotJoins_IsNoNews', () => {
+  // Arrange
+  const peers = enter();
+
+  // Act
+  const news = peers.receive({ type: 'joined', id: 3, name: 'Боря', bot: true });
+
+  // Assert
+  assert.equal(news, null);
+  assert.equal(peers.name(3), 'Боря');
+});
+
 test('Step_NeighborMovesAndDisappears_FollowsSnapshots', () => {
   const peers = enter();
   for (const at of [1000, 1050, 1100]) peers.receive({ type: 'snapshot', neighbors: [{ id: 2, health: 100, motion: motion(at, (at - 1000) / 250) }] });

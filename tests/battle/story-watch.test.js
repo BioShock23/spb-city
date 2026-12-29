@@ -109,6 +109,17 @@ test('Place_FarTargetNeverSeenNear_StandsOnGround', () => {
   assert.deepEqual({ height, yaw }, { height: 3, yaw: 0 });
 });
 
+test('Place_AnyTarget_OffersNoJump', () => {
+  // Arrange
+  const { watch } = createStand();
+
+  // Act
+  watch.begin(2, HERE);
+
+  // Assert
+  assert.equal(watch.place().canJump, false);
+});
+
 test('Place_NobodyAlive_IsNull', () => {
   // Arrange
   const { watch, out } = createStand();
