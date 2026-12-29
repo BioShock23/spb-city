@@ -1,7 +1,5 @@
+import { createLimiter } from './limiter.js';
 import { clamp } from '../../shared/math/scalar.js';
-
-/** запас звука в секундах: с самым маленьким тяжёлый кадр рвёт звук, и динамики трещат */
-const SOUND_RESERVE = 0.04;
 
 /** весь звук города синтезом: ветер, дождь, машины, трамвай, птицы, куранты */
 export function createCitySound() {
@@ -220,7 +218,7 @@ export function createCitySound() {
       }
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (AudioContextClass) {
-        preparedContext = new AudioContextClass({ latencyHint: SOUND_RESERVE });
+        preparedContext = new AudioContextClass();
         whiteNoise = makeNoise(4);
         brownNoise = makeNoise(5, 1);
       }
@@ -243,7 +241,7 @@ export function createCitySound() {
       compressor.threshold.value = -16;
       compressor.ratio.value = 5;
       master.connect(compressor);
-      compressor.connect(context.destination);
+      compressor.connect(createLimiter(context));
       analyser = context.createAnalyser();
       analyser.fftSize = 16384;
       compressor.connect(analyser);
