@@ -1,0 +1,53 @@
+import { workerCityState } from '../../worker-city.js';
+import { placeStreetLamps } from '../../../props/street-lamps.js';
+import { isOnBridgeApproach } from '../../../landmarks/nevsky-bridge.js';
+import { vectorLength } from '../../../../shared/math/vector-length.js';
+import { YARD_CLEARINGS } from '../../exclusions.js';
+import { isNearPath } from '../../../geometry/roads.js';
+import { buildingHits } from '../../ground-mask.js';
+
+/** круги, занятые знаками, остановками, скамейками, деревьями и фонарями */
+export function collectOccupiedSpots({ instances, originX, originY, tile }) {
+  const occupied = [];
+  for (const kind of ['sig', 'xsg', 'stop', 'metro', 'stat', 'bust', 'bench', 'mdoor', 'mst']) {
+    for (let i = 0; i < (instances[kind] || []).length; i += 8) {
+      occupied.push([
+        instances[kind][i] + originX,
+        originY - instances[kind][i + 2],
+        kind == 'stop' || kind == 'mst' ? 4 : kind == 'metro' || kind == 'mdoor' ? 3 : 1.3,
+      ]);
+    }
+  }
+  for (const node of workerCityState.pointsByTile.get(tile) || []) {
+    if (node[0] == 0) {
+      occupied.push([node[1], node[2], 0.8]);
+    }
+  }
+  const lamps = placeStreetLamps(tile);
+  for (let i = 0; i < lamps.length; i += 5) {
+    occupied.push([lamps[i] + originX, originY - lamps[i + 2], 0.7]);
+  }
+  return occupied;
+}
+
+/** проверка: круг не задевает дорогу, занятые места, дорожки, дома и арки */
+export function createFreeSpotTest(roadGrid, occupied, tile) {
+  return (x, y, radius, margin = 0) =>
+    !roadGrid(x, y, 0.25 + radius * 0.4) &&
+    !isOnBridgeApproach(x, y, radius) &&
+    !workerCityState.extraClearSpots.some((circle) => vectorLength(x - circle[0], y - circle[1]) < circle[2] + radius + margin) &&
+    !occupied.some((item) => {
+      const reach = item[2] + radius;
+      const dx = item[0] - x;
+      const dy = item[1] - y;
+      return dx < reach && dx > -reach && dy < reach && dy > -reach && dx * dx + dy * dy < reach * reach;
+    }) &&
+    !YARD_CLEARINGS.some((circle) => vectorLength(x - circle[0], y - circle[1]) < circle[2]) &&
+    !isNearPath(tile, x, y, 1.9 + radius) &&
+    !buildingHits.sq(tile, x, y, radius + 0.25) &&
+    !(workerCityState.passagesByTileWorkerCity.get(tile) || []).some(
+      (passage) =>
+        vectorLength(passage.p[0] - x, passage.p[1] - y) < 5 ||
+        vectorLength(passage.p[passage.p.length - 2] - x, passage.p[passage.p.length - 1] - y) < 5,
+    );
+}
