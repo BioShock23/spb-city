@@ -48,10 +48,10 @@ export const createPicture = (game, renderer, models) => {
   };
 
   /** Деталь магазина зависит от модуля, а сдвигают её одинаково. */
-  const fitModules = ({ magazine: placed, ...gun }, { magazine, places }, inPlace) =>
-    ({ ...gun, ...places, [magazine.part]: inPlace ? { shift: magazine.shift } : placed });
+  const fitModules = ({ magazine: placed, ...gun }, { magazine, parts: fitted }) =>
+    ({ ...gun, ...Object.fromEntries(fitted.map((part) => [part, {}])), [magazine]: placed });
 
-  /** modules: что навешано на оружие: magazine { part, shift } и places, сдвиги остальных деталей. */
+  /** modules: что навешано на оружие: magazine, деталь в шахте, и parts, остальные детали. */
   return ({ state, weapon, modules, stance, held, view, magazine, freeHand, aim, smoke, fallen }) => {
     const lens = lensFor({ width: innerWidth, height: innerHeight });
     const aspect = innerWidth / innerHeight;
@@ -62,7 +62,7 @@ export const createPicture = (game, renderer, models) => {
     renderer.drawGlow(state.tracers.flatMap((tracer) => tracerQuads(tracer, project, aspect)));
     drawSmoke(smoke, scene.light, aspect);
     const { gun, hand } = placeParts(weapon, state, stance, magazine);
-    drawParts(state.name, { ...held, parts: fitModules(gun, modules, magazine === 'fitted') });
+    drawParts(state.name, { ...held, parts: fitModules(gun, modules) });
     if (freeHand.share > 0.01) drawParts(state.name, placeFreeHand(weapon, held, stance, freeHand.place, freeHand.share));
     else if (hand) drawParts(state.name, { ...held, parts: { hand } });
     (view.lens ? drawLens : drawReticle)(view, held, aim, lens);

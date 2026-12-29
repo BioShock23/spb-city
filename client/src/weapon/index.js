@@ -9,7 +9,7 @@ import { createAim, WALK } from './aim.js';
 import { BARE, createArsenal, START } from './arsenal.js';
 import { createBags } from './bags.js';
 import { createBench } from './bench.js';
-import { REST, WEAPONS } from './catalog.js';
+import { WEAPONS } from './catalog.js';
 import { BATTLE, CITY } from './crates/grid.js';
 import { createKits } from './crates/kits.js';
 import { createCrates } from './crates.js';
@@ -40,7 +40,8 @@ import { createVolley } from './volley.js';
 const MODES = new Set(['walk', 'roof', 'top', 'boat']);
 const LONGEST_FRAME = 0.05;
 /** Толчок, с которым модуль встаёт на место. */
-const SEATED = { lift: 0.008, pitch: 0.03, roll: 0.04 };
+/** Модуль защёлкнулся: оружие подпрыгивает и чуть перекатывается в руках. */
+const SEATED = { lift: 0.012, back: 0.012, pitch: 0.05, roll: 0.11 };
 
 /**
  * Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null.
@@ -131,7 +132,7 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     sound: ({ step }) => voice.play(step, state.name),
     nudge: ({ nudge }) => recoil.nudge(nudge),
     pump: ({ stage }) => recoil.pump(stage),
-    drop: ({ drop }) => held && fallen.push({ ...drop, ...held, name: state.name, part: modules.magazine(state.name).part, age: 0 }),
+    drop: ({ drop }) => held && fallen.push({ ...drop, ...held, name: state.name, part: modules.magazine(state.name), age: 0 }),
     eject,
     shot: shoot,
     reload,
@@ -146,7 +147,8 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     onFit(name, slot, option) {
       if (!modules.fit(name, slot, option)) return voice.play('dry', name);
       Object.assign(ammo[name], refit(ammo[name], weaponNow().capacity));
-      voice.play('magazineOut', name);
+      voice.play('magazineIn', name);
+      recoil.nudge(SEATED);
     },
   });
 
@@ -200,10 +202,6 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     followPose(stance, pose, dt);
     game.player.pitch = climbView(stance, game.player.pitch, dt);
     bench.step(dt);
-    if (modules.step(dt)) {
-      voice.play('magazineIn', state.name);
-      recoil.nudge(SEATED);
-    }
     const speed = shakySpeed(followPlayer(stance, game.player, dt), footwork);
     sprint.step(dt, { speed, reloading: Boolean(state.reload) });
     const motion = { speed, air: game.mode === 'walk' && game.player.air };
@@ -228,14 +226,14 @@ export const startWeapon = (game, { people, gunModels, witness, onShot, askCrate
     react(mechanics.step(state, weapon, ammo[state.name], dt, sprint.ready && !bench.open));
     if (state.reload) bench.close();
     const pose = poseOf(weapon, state.reload);
-    if (bench.open) pose.hand = { shift: bench.hand(weapon), turn: REST };
+    if (bench.open) pose.hand = bench.hand;
     move(weapon, view, pose, dt);
     showCrosshair();
     fallen = age(fallen, FALL_TIME, dt);
     state.tracers = age(state.tracers, TRACER_LIFE, dt);
     const freeHand = { place: sprint.hand(game.player.bobPhase || 0), share: sprint.raise };
     bench.show(held);
-    const fitted = { magazine: modules.magazine(state.name), places: modules.place(state.name) };
+    const fitted = { magazine: modules.magazine(state.name), parts: modules.parts(state.name) };
     draw({ state, weapon, modules: fitted, stance, held, view, magazine: pose.magazine, freeHand, aim: aim.value, smoke: smoke.state, fallen });
   };
 
