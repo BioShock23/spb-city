@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { startBots } from '../../src/battle/bots/index.ts';
 import { createRound } from '../../src/battle/round.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
-import { NOTHING } from '../../src/weapon/pack.ts';
+import { isEmpty, NOTHING, without } from '../../src/weapon/pack.ts';
+import { createStocks } from './stocks.ts';
 import { createRandom } from './world.ts';
 import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
 import type { Bots } from '../../src/battle/bots/index.ts';
 import type { BattleRound } from '../../src/battle/round.ts';
-import type { Circle, Flight, Motion, Pack, Park, Parked, Phase, Round, ServerMessage, Shot, Take, Taken, Weapon, Zone } from '../../src/net/protocol.ts';
+import type { Circle, Flight, Lift, Motion, Pack, Park, Parked, Phase, Round, ServerMessage, Shot, Weapon, Zone } from '../../src/net/protocol.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
 
 /** боец, каким его знает сервер */
@@ -47,6 +48,8 @@ interface ArenaLog {
   landings: number[];
   kinds: Record<string, number>;
   guns: number;
+  /** сколько раз из ящика что-то взяли */
+  lifts: number;
   /** поездки: сколько метров проехал и сколько секунд */
   rides: { id: number; at: number; metres: number; seconds: number }[];
 }
@@ -63,6 +66,8 @@ export interface ArenaOptions {
   onStep?: (state: { now: number; fighters: Map<number, ArenaFighter>; frame: number }) => void;
 }
 
+/** Как на сервере, server/src/crates.rs. */
+const CRATE_REACH = 10;
 const HASTE = 300;
 const AWAY = 1500;
 const SIGHT = 600;
@@ -96,8 +101,8 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
   const long = (radius + 75) * 2;
   const flight: Flight = { x: middle.x - (Math.sin(angle) * long) / 2, y: middle.y - (Math.cos(angle) * long) / 2, height, vx: Math.sin(angle) * SPEED, vy: Math.cos(angle) * SPEED, since: now + 1000, until: now + 1000 + (long / SPEED) * 1000 };
   const fighters = new Map<number, ArenaFighter>();
-  const opened = new Map<string, ServerMessage>();
-  const log: ArenaLog = { deaths: [], shots: 0, refused: 0, hits: 0, water: 0, inside: 0, jumps: [], landings: [], kinds: {}, guns: 0, rides: [] };
+  const stocks = createStocks(middle, radius, random);
+  const log: ArenaLog = { deaths: [], shots: 0, refused: 0, hits: 0, water: 0, inside: 0, jumps: [], landings: [], kinds: {}, guns: 0, lifts: 0, rides: [] };
   const garage: Parked[] = cars.map(([x, y, top, yaw], i) => ({ number: i + 1, x, y, height: top, yaw, driver: 0 }));
   let zone: Zone = { stage: 0, from: start, to: start, since: flight.until, until: flight.until, harm: 1 };
   let stage = -1;
@@ -112,7 +117,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
       ready: true,
       lead: (list: readonly { id: number; motion: Motion }[]) => list.forEach(({ id, motion }) => move(client, id, motion)),
       botShoot: (id: number, shot: Shot) => shoot(id, shot),
-      botTake: (id: number, cell: Take) => take(id, cell),
+      botLift: (id: number, wanted: Lift) => lift(id, wanted),
       botBoard: (id: number, number: number) => board(id, number),
       botPark: (id: number, place: Park) => leave(id, place),
       botPack: (id: number, pack: Pack) => void Object.assign(fighters.get(id)!, { pack }),
@@ -197,18 +202,20 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
     }
   };
 
-  const take = (id: number, cell: Take) => {
-    const key = `${cell.column}:${cell.row}`;
-    if (opened.has(key)) return;
-    const crate = clients.map(({ bots }) => bots.crateAt?.(cell)).find(Boolean);
-    const taken: { type: 'taken' } & Taken = { type: 'taken', ...cell, by: id, until: Infinity };
-    opened.set(key, taken);
+  /** Каждая вещь достаётся первому, кто дошёл до клетки ящика. */
+  const lift = (id: number, { number, pack: want }: Lift) => {
+    const stock = stocks.find((one) => one.number === number)!;
     const fighter = fighters.get(id)!;
-    if (crate && crate.weapon in WEAPONS) {
-      fighter.weapon = crate.weapon as Weapon;
+    const isNear = [[stock.cell.column, fighter.motion.x], [stock.cell.row, fighter.motion.y]].every(([index, place]) => Math.abs(place - (index - 1999.5) * 50) <= 25 + CRATE_REACH);
+    if (!isNear) log.refused++;
+    const got = isNear ? without(stock.pack, without(stock.pack, want)) : NOTHING;
+    stock.pack = without(stock.pack, got);
+    if (got.weapons.length) {
+      [fighter.weapon] = got.weapons;
       log.guns++;
     }
-    tell(taken);
+    if (!isEmpty(got)) log.lifts++;
+    tell({ type: 'lifted', number, by: id, pack: got });
   };
 
   const share = () => {
@@ -251,6 +258,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
 
   tell({ type: 'welcome', id: own, people: [], crates: [] } as unknown as ServerMessage);
   tell({ type: 'cars', cars: garage.map((car) => ({ ...car })) });
+  tell({ type: 'crates', crates: stocks.map((stock) => ({ ...stock })) });
   tell(describe());
   const plane = () => clients[0].round.plane(now)!;
   for (let id = 1; id <= count; id++) {
@@ -261,7 +269,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
   let [frame, burnt, shown] = [0, now, 0];
   const stats = { spent: 0, frames: 0, worst: 0, times: [] as number[] };
   return {
-    log, clients, fighters, alive, share, stats, tell, show, opened,
+    log, clients, fighters, alive, share, stats, tell, show, stocks,
     get now() { return now; },
     get zone() { return clients[0].round.circle(now); },
     /** Подготовка карты, пока все ждут начала. */

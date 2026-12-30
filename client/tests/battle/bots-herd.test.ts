@@ -10,7 +10,7 @@ import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { createYard, createYardGame, describeRound, motion } from '../support/bots-yard.ts';
 import type { Bot } from '../../src/battle/bots/bot.ts';
 import type { Point } from '../../src/battle/bots/ground.ts';
-import type { ServerMessage } from '../../src/net/protocol.ts';
+import type { Pack, ServerMessage } from '../../src/net/protocol.ts';
 import type { YardTown } from '../support/bots-yard.ts';
 
 const WALL = [-60, 10, 60, 20];
@@ -171,22 +171,22 @@ test('Herd_BotWithFullPackFromAnotherBrowser_KeepsWhatItCollected', () => {
   assert.deepEqual([kits, [...modules]], [2, ['dot']]);
 });
 
-test('Crate_UnarmedBot_ReachesItAndTakesWeaponOnlyAfterAnswer', () => {
+test('Crate_UnarmedBot_AsksForUsefulThingsAndTakesOnlyWhatServerGave', () => {
   // Arrange
-  const crate = { column: 2000, row: 2000, x: 30, y: 30, weapon: 'scar' };
+  const crate = { column: 2000, row: 2000, x: 30, y: 30, pack: { weapons: ['pistol', 'scar'], kits: 1, modules: ['dot'] } satisfies Pack };
   const yard = createYard({ crates: [crate], town: { houses: [[-10, 12, 45, 20]] } });
   yard.run(2);
   yard.herd({ id: 1 });
 
   // Act
-  yard.run(40, () => yard.sent.botTake.length || null);
+  yard.run(40, () => yard.sent.botLift.length || null);
   const { weapon: before } = yard.bots.bots.get(1)!;
-  yard.receive({ type: 'taken', column: 2000, row: 2000, by: 1, until: Infinity });
+  yard.receive({ type: 'lifted', number: 1, by: 1, pack: { weapons: ['scar'], kits: 0, modules: ['dot'] } });
 
   // Assert
-  assert.deepEqual(yard.sent.botTake[0].values, [1, { column: 2000, row: 2000 }]);
+  assert.deepEqual(yard.sent.botLift[0].values, [1, { number: 1, pack: { weapons: ['scar'], kits: 1, modules: ['dot'] } }]);
   assert.deepEqual([before, yard.bots.bots.get(1)!.weapon], ['empty', 'scar']);
-  assert.deepEqual(yard.sent.botPack.map(({ values }) => values), [[1, { weapons: ['scar'], kits: 0, modules: [] }]]);
+  assert.deepEqual(yard.sent.botPack.map(({ values }) => values), [[1, { weapons: ['scar'], kits: 0, modules: ['dot'] }]]);
 });
 
 const duel = (town?: YardTown, extra: Parameters<typeof createYard>[0] = {}) => {

@@ -4,13 +4,14 @@ import { test } from 'node:test';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { startRig } from '../support/weapon-rig.ts';
 import type { Rig } from '../support/weapon-rig.ts';
-import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
+import type { Cell } from '../../src/weapon/crates/grid.ts';
 
-const { cellsAround, placeCrate, START } = await loadCrates();
+const { armsIn, CITY, START } = await loadCrates();
 
 /** Ставит игрока у ближайшего ящика с этим оружием. */
 const standAt = (rig: Rig, weapon: string) => {
-  const crate = cellsAround(rig.game.player.x, rig.game.player.y, 2).map((cell: Cell) => placeCrate(rig.game, cell)).find((found: Crate) => found.weapon === weapon && rig.weapon);
+  const cell = CITY.cellsAround(rig.game.player.x, rig.game.player.y, 2).find((one: Cell) => armsIn(one) === weapon);
+  const crate = CITY.placeCrate(rig.game, cell);
   Object.assign(rig.game.player, { x: crate.x, y: crate.y - 1 });
   rig.frames(30);
   return { column: crate.column, row: crate.row };

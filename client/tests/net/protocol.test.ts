@@ -46,7 +46,7 @@ test('Encode_BattleMessages_MatchServerBytes', () => {
     botpack: { id: 9, pack: PACK },
     lead: { bots: [{ id: 9, motion: MOTION }] },
     botshoot: { id: 9, shot: { weapon: 'mp9', rays: [RAY] } },
-    bottake: { id: 9, cell },
+    botlift: { id: 9, lift: { number: 513, pack: PACK } },
     botboard: { id: 9, number: 3 },
     botpark: { id: 9, place: { x: 12.5, y: -8, height: 0.15, yaw: 1.5 } },
   };

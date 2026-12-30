@@ -1,6 +1,7 @@
 use super::*;
 use crate::arenas::{ARENAS, Kind};
-use crate::protocol::{Bag, Harm, Module, Ram, Ray, Ready, Stance};
+use crate::crates::{BATTLE_CELL, cell_at};
+use crate::protocol::{Bag, Harm, Module, Ram, Ray, Ready, Stance, Stock};
 use crate::wire::Angle;
 
 const LIMITS: Limits = Limits {
@@ -126,14 +127,18 @@ impl Stand {
         self.say(id, ClientMessage::Harm(Harm { left }));
     }
 
-    fn open_crate(&mut self, id: PlayerId, shift: u16) {
+    /// Во всём бою остаётся один ящик, рядом с этим бойцом.
+    fn put_crate(&mut self, id: PlayerId, pack: Pack) {
         let motion = self.battle.world.motion(id).unwrap();
-        let cell = |place: f32| (place / 50.0).floor() as i32 + 2000;
-        let take = Take {
-            column: cell(motion.x) as u16 + shift,
-            row: cell(motion.y) as u16,
-        };
-        self.say(id, ClientMessage::Take(take));
+        self.battle.bags = Bags::new(vec![Stock {
+            number: 1,
+            cell: cell_at(motion.x, motion.y, BATTLE_CELL),
+            pack,
+        }]);
+    }
+
+    fn lift(&mut self, id: PlayerId, number: u16, pack: Pack) {
+        self.say(id, ClientMessage::Lift(Lift { number, pack }));
     }
 
     fn told<T>(&mut self, pick: impl Fn(To, ServerMessage) -> Option<T>) -> Vec<T> {
@@ -249,7 +254,7 @@ fn gathering_waits_for_newcomers_and_hurries_when_all_are_ready() {
 }
 
 #[test]
-fn newcomer_gets_the_round_then_all_cars_and_scooters() {
+fn newcomer_gets_the_round_then_all_cars_scooters_and_crates() {
     // Arrange
     let mut stand = Stand::new(20);
 
@@ -259,12 +264,13 @@ fn newcomer_gets_the_round_then_all_cars_and_scooters() {
 
     // Assert
     assert_eq!((welcome.city[0].by, welcome.crates.len()), (0, 0));
-    let [_, round, cars, scooters] = &letters[..] else {
+    let [_, round, cars, scooters, crates] = &letters[..] else {
         panic!("{letters:?}")
     };
     assert!(matches!(&round.message, ServerMessage::Round(round) if round.waiting == 1 && round.until == GATHERING));
     assert!(matches!(&cars.message, ServerMessage::Cars(cars) if cars.cars.len() == 32));
     assert!(matches!(&scooters.message, ServerMessage::Scooters(list) if list.scooters.len() == 64));
+    assert!(matches!(&crates.message, ServerMessage::Crates(list) if list.crates.len() > 30));
 }
 
 #[test]
@@ -515,13 +521,12 @@ fn bot_shoots_opens_crates_and_wins_places_like_people() {
     };
     stand.say(3 - leader, shoot(leader));
     let ignored = stand.battle.alive().len();
-    let motion = stand.battle.world.motion(3).unwrap().clone();
-    let cell = |place: f32| ((place / 50.0).floor() + 2000.0) as u16;
-    let take = Take {
-        column: cell(motion.x),
-        row: cell(motion.y),
+    stand.put_crate(3, pack(&[Weapon::Rifle], 1, &[]));
+    let lift = Lift {
+        number: 1,
+        pack: pack(&[], 1, &[]),
     };
-    stand.say(leader, ClientMessage::BotTake(BotTake { id: 3, cell: take }));
+    stand.say(leader, ClientMessage::BotLift(BotLift { id: 3, lift }));
     stand.say(leader, shoot(3 - leader));
 
     // Assert
@@ -597,9 +602,10 @@ fn wounds_do_not_heal_and_medkits_are_counted() {
     // Act
     stand.pass(30_000.0);
     stand.say(1, heal());
-    stand.open_crate(1, 0);
+    stand.put_crate(1, pack(&[], 1, &[]));
+    stand.lift(1, 1, pack(&[], 3, &[]));
     stand.say(1, heal());
-    stand.open_crate(1, 0);
+    stand.lift(1, 1, pack(&[], 1, &[]));
     stand.say(1, heal());
     stand.now += HEALING_REST;
     stand.say(1, heal());
@@ -615,7 +621,6 @@ fn medkits_need_a_pause() {
     // Arrange
     let mut stand = Stand::fighting(2, 2);
     stand.harm(1, 10);
-    stand.open_crate(1, 0);
     stand.battle.fighters.get_mut(&1).unwrap().supplies = 3;
     let heal = || ClientMessage::Heal(Heal { amount: 30 });
 
@@ -648,7 +653,8 @@ fn things_of_the_dead_lie_in_one_bag_and_each_goes_to_the_first_nearby() {
     let bags = stand.bags();
     stand.go(3, Mode::Walk, 24.0);
     stand.go(4, Mode::Walk, 24.0);
-    let mut lift = |id, pack| stand.say(id, ClientMessage::Lift(Lift { number: 1, pack }));
+    let number = bags[0].number;
+    let mut lift = |id, pack| stand.lift(id, number, pack);
 
     // Act
     lift(1, carried.clone());
@@ -668,6 +674,53 @@ fn things_of_the_dead_lie_in_one_bag_and_each_goes_to_the_first_nearby() {
             (To::One(3), 3, nothing),
         ]
     );
+}
+
+#[test]
+fn crate_things_go_one_by_one_and_only_to_those_in_its_cell() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 3);
+    let inside = pack(&[Weapon::Scar, Weapon::Pistol], 1, &[Module::Dot]);
+    stand.go(2, Mode::Walk, 200.0);
+    stand.put_crate(1, inside.clone());
+
+    // Act
+    stand.lift(2, 1, inside.clone());
+    stand.lift(1, 1, pack(&[Weapon::Scar], 0, &[]));
+    stand.lift(3, 1, inside.clone());
+    stand.lift(1, 1, inside.clone());
+
+    // Assert
+    let nothing = Pack::default();
+    assert_eq!(
+        stand.lifted(),
+        [
+            (To::One(2), 2, nothing.clone()),
+            (To::All, 1, pack(&[Weapon::Scar], 0, &[])),
+            (To::All, 3, pack(&[Weapon::Pistol], 1, &[Module::Dot])),
+            (To::One(1), 1, nothing),
+        ]
+    );
+}
+
+#[test]
+fn newcomer_learns_all_crates_and_bags_get_other_numbers() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 3);
+    let crates = stand.told(|_, message| match message {
+        ServerMessage::Crates(CrateList { crates }) => Some(crates),
+        _ => None,
+    });
+    let known = stand.battle.bags.crates();
+    stand.say(2, ClientMessage::Pack(pack(&[Weapon::Mp9], 0, &[])));
+
+    // Act
+    stand.harm(2, 0);
+
+    // Assert
+    assert!(crates.iter().all(|list| *list == known));
+    let bag = stand.bags()[0].number;
+    assert!(known.iter().all(|stock| stock.number != bag));
 }
 
 #[test]
@@ -704,7 +757,7 @@ fn pack_is_trimmed_to_what_a_fighter_can_carry() {
 }
 
 #[test]
-fn medkit_from_a_bag_heals_without_opened_crates() {
+fn medkit_from_a_bag_heals() {
     // Arrange
     let mut stand = Stand::fighting(3, 3);
     stand.say(2, ClientMessage::Pack(pack(&[], 1, &[])));
@@ -712,14 +765,11 @@ fn medkit_from_a_bag_heals_without_opened_crates() {
     stand.harm(1, 10);
     stand.go(1, Mode::Walk, 20.0);
     let heal = || ClientMessage::Heal(Heal { amount: 50 });
+    let number = stand.bags()[0].number;
 
     // Act
     stand.say(1, heal());
-    let lift = Lift {
-        number: 1,
-        pack: pack(&[], 1, &[]),
-    };
-    stand.say(1, ClientMessage::Lift(lift));
+    stand.lift(1, number, pack(&[], 1, &[]));
     stand.say(1, heal());
 
     // Assert

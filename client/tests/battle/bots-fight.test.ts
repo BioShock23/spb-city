@@ -5,6 +5,7 @@ import { createChance } from '../../src/battle/bots/chance.ts';
 import { createCovers } from '../../src/battle/bots/cover.ts';
 import { createGround } from '../../src/battle/bots/ground.ts';
 import { hitChance } from '../../src/battle/bots/marksmanship.ts';
+import { NOTHING } from '../../src/weapon/pack.ts';
 import { touches } from '../../src/player/health/car-contact.ts';
 import { createYard, createYardGame, describeRound } from '../support/bots-yard.ts';
 import { road } from '../support/police-roads-map.ts';
@@ -148,7 +149,7 @@ test('Charge_PersonBehindHouse_BotDoesNotLeaveTheRoad', () => {
   assert.ok(aside < 8, `${aside}`);
 });
 
-const crateAt = (x: number, y: number) => ({ column: 2000 + Math.floor(x / 50), row: 2000 + Math.floor(y / 50), x, y, weapon: 'rifle' });
+const crateAt = (x: number, y: number) => ({ column: 2000 + Math.floor(x / 50), row: 2000 + Math.floor(y / 50), x, y, pack: { ...NOTHING, weapons: ['rifle' as const] } });
 const CLOSING = describeRound({ camp: FIELD, zone: { stage: 1, from: FIELD, to: { x: 0, y: 200, radius: 60 }, since: 0, until: 30_000, harm: 1 } });
 
 test('Goal_UnarmedAndCircleCloses_GoesForGunInsideNewCircle', () => {
@@ -176,7 +177,7 @@ test('Goal_CrateHasNoRoad_UnarmedGoesToNext', () => {
   yard.run(25);
 
   // Assert
-  assert.deepEqual(yard.sent.botTake[0].values[1], { column: near.column, row: near.row });
+  assert.deepEqual(yard.sent.botLift[0].values[1], { number: 2, pack: near.pack });
 });
 
 test('Goal_ArmedNextToUnarmed_LeavesCrateToHim', () => {

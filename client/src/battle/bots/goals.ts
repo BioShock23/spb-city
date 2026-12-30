@@ -1,7 +1,7 @@
 import type { Circle, Zone } from '../../net/protocol.ts';
 import type { Bot } from './bot.ts';
 import type { Chance } from './chance.ts';
-import type { Crate } from '../../weapon/crates/grid.ts';
+import type { PackedCrate } from '../../weapon/crates/grid.ts';
 import type { Ground, Point } from './ground.ts';
 
 /** чего бот хочет от шага в бою */
@@ -75,8 +75,8 @@ export const chooseSpot = (bot: Bot, circle: Circle, { ground, chance, others, n
 };
 
 /** Ближайший ящик, который никто из своих не выбрал и который не останется за кругом. */
-export const chooseCrate = (bot: Bot, crates: Crate[], { zone, claimed, danger = [], farthest = 260 }: CrateSearch) => {
-  let [best, least]: [Crate | null, number] = [null, farthest];
+export const chooseCrate = (bot: Bot, crates: PackedCrate[], { zone, claimed, danger = [], farthest = 260 }: CrateSearch) => {
+  let [best, least]: [PackedCrate | null, number] = [null, farthest];
   for (const crate of crates) {
     const key = `${crate.column}:${crate.row}`;
     if (claimed.has(key) || bot.avoided.has(key)) continue;

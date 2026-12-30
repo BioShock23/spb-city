@@ -1,5 +1,5 @@
 import { WEAPONS } from './catalog.ts';
-import { MEDKIT, MODULE } from './crates/grid.ts';
+import { MEDKIT } from './crates/grid.ts';
 import { FINDS } from './modules/stash.ts';
 import { NOTHING, together } from './pack.ts';
 import type { Pack } from '../net/protocol.ts';
@@ -16,7 +16,7 @@ export interface Offer extends Partial<Omit<Deal, 'kind'>> {
   count?: number;
 }
 
-/** вещь в рюкзаке, которая игроку пригодится. pack: что попросить у сервера, чтобы её взять */
+/** вещь в ящике или рюкзаке, которая игроку пригодится. pack: что попросить у сервера, чтобы её взять */
 export interface Thing {
   id: string;
   offer: Offer;
@@ -54,16 +54,13 @@ export type Offers = ReturnType<typeof createOffers>;
 /** Что из находок игроку пригодится. Лишнее не предлагается вовсе. */
 export const createOffers = ({ arsenal, kits, stash, held }: Belongings) => ({
   ofCrate(crate: Crate): Offer | null {
-    if (crate.weapon === MEDKIT) return kits.room ? { kind: 'kit' } : null;
-    if (crate.weapon !== MODULE) return arsenal.offer(crate.weapon, held());
-    const find = stash.inside(crate);
-    return find && { kind: 'module', find };
+    return arsenal.offer(crate.weapon as WeaponName, held());
   },
 
-  /** Сначала оружие, потом аптечки, потом модули. */
-  ofPack({ weapons, kits: count, modules }: Pack): Thing[] {
+  /** Сначала оружие, потом аптечки, потом модули. bag: вещи лежат в рюкзаке, а не в ящике. */
+  ofPack({ weapons, kits: count, modules }: Pack, { bag = false } = {}): Thing[] {
     const guns = (weapons as WeaponName[]).flatMap((name) => {
-      const offer = arsenal.offer(name, held(), { bag: true });
+      const offer = arsenal.offer(name, held(), { bag });
       return offer ? [{ id: name, offer, pack: { ...NOTHING, weapons: [name] } }] : [];
     });
     const wanted = Math.min(count, kits.room);

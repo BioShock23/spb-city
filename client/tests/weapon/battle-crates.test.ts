@@ -5,14 +5,23 @@ import { createGame } from '../support/game.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
 import { SEALED } from '../../src/weapon/crates/sealed.ts';
-import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
+import { WEAPONS } from '../../src/weapon/catalog.ts';
+import { NOTHING } from '../../src/weapon/pack.ts';
+import type { Pack, Stock } from '../../src/net/protocol.ts';
+import type { Cell, PackedCrate } from '../../src/weapon/crates/grid.ts';
 
 const { BARE, BATTLE, CITY, createArsenal, createCrates, MEDKIT, MODULE } = await loadCrates();
-const MESHES = Object.fromEntries(BATTLE.found.map((name: string) => [name, () => Array(9 * 3).fill(0)]));
+const MESHES = Object.fromEntries([...Object.keys(WEAPONS), MEDKIT, MODULE].map((name) => [name, () => Array(9 * 3).fill(0)]));
 
-const setUp = (overrides?: object) => {
-  const game = createGame(overrides);
+const RIFLE: Pack = { ...NOTHING, weapons: ['rifle'] };
+
+/** Во всех клетках вокруг начала одинаковые ящики. */
+const fillAll = (pack: Pack): Stock[] => BATTLE.cellsAround(0, 0, 50).map((cell: Cell, i: number) => ({ number: i + 1, cell, pack }));
+
+const setUp = (pack = RIFLE) => {
+  const game = createGame();
   const crates = createCrates(game, MESHES, { battle: true });
+  crates.fill(fillAll(pack));
   const wait = (from: number, frames = 130) => {
     for (let i = 0; i < frames; i++) crates.step(from + i);
   };
@@ -29,22 +38,6 @@ test('PlaceCrate_BattleCell_IsSameForEveryPlayerInsideFiftyMetres', () => {
   // Assert
   assert.deepEqual(first, second);
   assert.ok(first.x >= 50 && first.x < 100 && first.y >= -50 && first.y < 0);
-});
-
-test('PlaceCrate_ManyBattleCells_HeavyBeatsPistolsAndSnipersStayRare', () => {
-  // Arrange
-  const game = createGame();
-
-  // Act
-  const found = BATTLE.cellsAround(0, 0, 20).map((cell: Cell) => BATTLE.placeCrate(game, cell).weapon);
-
-  // Assert
-  const share = (...names: string[]) => found.filter((name: string) => names.includes(name)).length / found.length;
-  assert.ok(Math.abs(share(MEDKIT) - 0.2) < 0.05, `${share(MEDKIT)}`);
-  assert.ok(Math.abs(share(MODULE) - 0.33) < 0.05, `${share(MODULE)}`);
-  assert.ok(share('mrad', 'barrett') > 0 && share('mrad', 'barrett') < 0.05);
-  assert.ok(share('pistol', 'beretta') < share('rifle', 'scar', 'aa12') * 0.7);
-  assert.ok(share('mp9', 'apc9', 'shotgun') > share('rifle', 'scar', 'aa12'));
 });
 
 test('Step_PlayerWalksFar_KeepsCratesNearby', () => {
@@ -88,25 +81,66 @@ test('Draw_CratesHidden_ShowsNothing', () => {
   crates.draw(kit);
 
   // Act
-  crates.draw(kit, false);
+  crates.draw(kit, { shown: false });
 
   // Assert
   assert.equal(kit.meshes.flatMap(instancesOf).length, 0);
 });
 
-test('Reset_OpenedCrate_IsFullAgain', () => {
+test('Draw_OnlySomeCratesUseful_BeamsShineOverThem', () => {
   // Arrange
   const { crates, wait } = setUp();
   wait(0);
-  const { column, row } = crates.nearest();
-  crates.open({ column, row }, Infinity);
+  const kit = createKit();
+  const useful = crates.nearest();
+
+  // Act
+  crates.draw(kit, { usefulIn: (crate: PackedCrate) => (crate === useful ? MEDKIT : null) });
+
+  // Assert
+  assert.equal(kit.meshes.filter(({ geometry }) => geometry.index).flatMap(instancesOf).length, 1);
+});
+
+test('Lift_ThingsOneByOne_CrateShowsWhatIsLeftThenDisappears', () => {
+  // Arrange
+  const { crates, wait } = setUp({ weapons: ['scar'], kits: 1, modules: ['dot'] });
+  wait(0);
+  const { number } = crates.nearest();
+  const looks = [crates.get(number).weapon];
+
+  // Act
+  for (const got of [{ ...NOTHING, weapons: ['scar'] }, { ...NOTHING, kits: 1 }, { ...NOTHING, modules: ['dot'] }]) {
+    crates.lift(number, got);
+    looks.push(crates.get(number)?.weapon);
+  }
+
+  // Assert
+  assert.deepEqual(looks, ['scar', MEDKIT, MODULE, undefined]);
+  assert.equal(crates.all().some((crate: PackedCrate) => crate.number === number), false);
+});
+
+test('Lift_BagNumber_IsNotACrate', () => {
+  // Arrange
+  const { crates } = setUp();
+
+  // Act
+  const known = crates.lift(60_000, RIFLE);
+
+  // Assert
+  assert.equal(known, false);
+});
+
+test('Reset_BeforeNextBattle_ThereAreNoCrates', () => {
+  // Arrange
+  const { crates, wait } = setUp();
+  wait(0);
 
   // Act
   crates.reset();
   wait(1000);
 
   // Assert
-  assert.ok(crates.all().some((crate: Crate) => crate.column === column && crate.row === row));
+  assert.equal(crates.all().length, 0);
 });
 
 test('Take_BareHandsRifleCrate_GivesNoPistolRounds', () => {

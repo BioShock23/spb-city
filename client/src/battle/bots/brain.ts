@@ -7,7 +7,7 @@ import type { Bot, Goal } from './bot.ts';
 import type { Chance } from './chance.ts';
 import type { Cover, Covers } from './cover.ts';
 import type { BotCrates } from './crates.ts';
-import type { Crate } from '../../weapon/crates/grid.ts';
+import type { PackedCrate } from '../../weapon/crates/grid.ts';
 import type { Fighter } from './fighters.ts';
 import type { Flow } from './flow.ts';
 import type { Wants } from './goals.ts';
@@ -45,8 +45,8 @@ interface BrainParts {
   crates: BotCrates;
   rides: Rides;
   covers: Covers;
-  /** просит сервер открыть ящик */
-  take: (bot: Bot, crate: Crate) => void;
+  /** просит у сервера то, что боту нужно из ящика */
+  take: (bot: Bot, crate: PackedCrate) => void;
 }
 
 type NewGoal = Omit<Goal, 'since'>;
@@ -154,10 +154,10 @@ export const createBrain = ({ ground, paths, flow, chance, crates, rides, covers
     return seen;
   };
 
-  /** Дошёл до ящика: просит сервер открыть и ждёт ответа. */
+  /** Дошёл до ящика: просит у сервера нужное и ждёт ответа. */
   const reachCrate = (bot: Bot, now: number) => {
     const { crate } = bot.goal as Required<Goal>;
-    if (!crates.isFull(crate)) return forget(bot, now);
+    if (!isUseful(bot, crate.pack)) return forget(bot, now);
     if (!bot.asked) {
       bot.asked = now;
       take(bot, crate);
@@ -223,7 +223,7 @@ export const createBrain = ({ ground, paths, flow, chance, crates, rides, covers
     }
     if (bot.gun && wantsCrate(bot, zone)) {
       const needy = others.some((other) => !other.gun && distance(other, bot) < NEEDY);
-      const useful = crates.full().filter((crate) => isUseful(bot, crate) && !(needy && isGun(crate.weapon)));
+      const useful = crates.full().filter((crate) => isUseful(bot, crate.pack) && !(needy && isGun(crate.weapon)));
       const crate = chooseCrate(bot, useful, { zone, claimed: scene.claimed, farthest: 220 });
       if (crate) return go(bot, { kind: 'crate', x: crate.x, y: crate.y, crate }, now, scene);
     }
@@ -243,7 +243,7 @@ export const createBrain = ({ ground, paths, flow, chance, crates, rides, covers
   const isStale = (bot: Bot, scene: Scene, now: number) => {
     const { goal } = bot as { goal: Goal };
     if (bot.stuck > STUCK) return true;
-    if (goal.kind === 'crate' && !bot.asked && !crates.isFull(goal.crate!)) return true;
+    if (goal.kind === 'crate' && !bot.asked && !isUseful(bot, goal.crate!.pack)) return true;
     if (goal.kind === 'crate' && !bot.gun && isFetching(bot, scene, now)) return false;
     if (goal.kind === 'zone') return !scene.zone || distance(goal, scene.zone.to) > scene.zone.to.radius;
     return now - goal.since > RETHINK && mustLeave(bot, scene, now);

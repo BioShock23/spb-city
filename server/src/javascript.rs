@@ -2,12 +2,12 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    Bag, Bags, Board, Bot, BotBoard, BotPack, BotPark, BotShot, BotStep, BotTake, Cars, Change, Circle, City,
-    ClientMessage, Daytime, Died, Dot, Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift,
-    Lifted, Mode, Module, Motion, Mount, Neighbor, Officer, Overview, Pack, Park, Parked, Patrol, Person, Phase, Ping,
-    Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused, Replied, Reply, Round, Scene, Scooter, Scooters,
-    ServerMessage, Shot, Snapshot, Stance, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
-    Zone,
+    Bag, Bags, Board, Bot, BotBoard, BotLift, BotPack, BotPark, BotShot, BotStep, Cars, Change, Circle, City,
+    ClientMessage, Crates, Daytime, Died, Dot, Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left,
+    Lift, Lifted, Mode, Module, Motion, Mount, Neighbor, Officer, Overview, Pack, Park, Parked, Patrol, Person, Phase,
+    Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused, Replied, Reply, Round, Scene, Scooter, Scooters,
+    ServerMessage, Shot, Snapshot, Stance, Stock, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome,
+    Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -257,12 +257,12 @@ pub fn examples() -> String {
         ),
         ("botshoot", ClientMessage::BotShoot(BotShot { id: 9, shot }).encode()),
         (
-            "bottake",
-            ClientMessage::BotTake(BotTake {
+            "botlift",
+            ClientMessage::BotLift(BotLift {
                 id: 9,
-                cell: Take {
-                    column: 1994,
-                    row: 1996,
+                lift: Lift {
+                    number: 513,
+                    pack: pack.clone(),
                 },
             })
             .encode(),
@@ -312,6 +312,20 @@ pub fn examples() -> String {
             .encode(),
         ),
         ("bags", ServerMessage::Bags(Bags { bags: vec![bag] }).encode()),
+        (
+            "crates",
+            ServerMessage::Crates(Crates {
+                crates: vec![Stock {
+                    number: 7,
+                    cell: Take {
+                        column: 1994,
+                        row: 1996,
+                    },
+                    pack: pack.clone(),
+                }],
+            })
+            .encode(),
+        ),
         (
             "herd",
             ServerMessage::Herd(Herd {

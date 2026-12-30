@@ -11,8 +11,8 @@ import type { GameDouble } from './game.ts';
 /** города из домов и прудов, каждый [left, low, right, high]; остальное попадает в игру как есть */
 export type YardTown = { houses?: number[][]; ponds?: number[][] } & Record<string, unknown>;
 
-/** ящик в своей клетке */
-type YardCrate = Take & { x: number; y: number; weapon: string };
+/** ящик в своей клетке, номера у ящиков по порядку с единицы */
+type YardCrate = Take & { x: number; y: number; pack: Pack };
 
 /** что бот отправил и когда */
 interface Sent<Values> {
@@ -66,16 +66,17 @@ export const describeRound = (changes: Partial<Round> = {}): { type: 'round' } &
 
 /** Браузер с ботами без сервера: что они отправили, видно в sent. crates: ящики, каждый в своей клетке. */
 export const createYard = ({ town = {}, round: changes, crates = [], seed = 1, weapon, health }: YardOptions = {}) => {
-  const sent: SentLists = { lead: [], botShoot: [], botTake: [], botBoard: [], botPark: [], botPack: [] };
+  const sent: SentLists = { lead: [], botShoot: [], botLift: [], botBoard: [], botPark: [], botPack: [] };
   const state = { now: 1000 };
   const game = createYardGame(town);
   const round = createRound();
   const link = { ready: true } as unknown as Record<string, unknown>;
   for (const name of Object.keys(sent) as (keyof SentLists)[]) link[name] = (...values: unknown[]) => (sent[name] as Sent<unknown>[]).push({ at: state.now, values });
   const grid = {
-    size: 50,
-    cellsAround: () => crates.map(({ column, row }) => ({ column, row })),
-    placeCrate: (_: unknown, cell: Take) => crates.find(({ column, row }) => column === cell.column && row === cell.row),
+    placeCrate: (_: unknown, cell: Take) => {
+      const { x, y } = crates.find(({ column, row }) => column === cell.column && row === cell.row)!;
+      return { ...cell, x, y, height: 0.15, yaw: 0 };
+    },
   };
   const bots = startBots(game, { round, net: { link: link as unknown as BotLink }, now: () => state.now, random: createRandom(seed), grid: grid as unknown as BotGrid, weapon: weapon as BotParts['weapon'], health });
   const receive = (message: ServerMessage) => {
@@ -84,6 +85,7 @@ export const createYard = ({ town = {}, round: changes, crates = [], seed = 1, w
   };
   const enter = () => {
     receive({ type: 'welcome', id: OWN, people: [], crates: [] } as unknown as ServerMessage);
+    receive({ type: 'crates', crates: crates.map(({ column, row, pack }, i) => ({ number: i + 1, cell: { column, row }, pack })) });
     receive(describeRound(changes));
   };
   enter();

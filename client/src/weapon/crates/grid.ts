@@ -1,7 +1,7 @@
 import { SEALED } from './sealed.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Vec2 } from '../../engine/shared/math/vec3.ts';
-import type { Take } from '../../net/protocol.ts';
+import type { Stock, Take } from '../../net/protocol.ts';
 import type { WeaponName } from '../catalog.ts';
 
 const ORIGIN = 2000;
@@ -17,13 +17,21 @@ export type CrateKind = WeaponName | typeof MEDKIT | typeof MODULE;
 /** клетка сетки ящиков */
 export type Cell = Take;
 
-export interface Crate extends Cell {
+/** где в клетке стоит ящик */
+export interface Place extends Cell {
   x: number;
   y: number;
-  weapon: CrateKind;
   height: number;
   yaw: number;
 }
+
+/** weapon: что в нём, а если вещей несколько, то главная */
+export interface Crate extends Place {
+  weapon: CrateKind;
+}
+
+/** ящик боя: вещи в нём перечислены в pack */
+export type PackedCrate = Crate & Omit<Stock, 'cell'>;
 
 export type CrateGrid = ReturnType<typeof createGrid>;
 
@@ -39,14 +47,12 @@ export const chance = ({ column, row }: Cell, salt: number) => {
 
 /**
  * Сетка ящиков: size, сторона клетки в метрах, та же, что на сервере (server/src/crates.rs).
- * shares: что бывает в ящиках. Чем больше доля, тем чаще попадается. yards: ящики стоят и во дворах, куда можно войти.
+ * yards: ящики стоят и во дворах, куда можно войти.
  */
-export const createGrid = ({ size, shares, yards = false }: { size: number; shares: Partial<Record<CrateKind, number>>; yards?: boolean }) => {
-  const kinds = Object.entries(shares).flatMap(([name, share]) => Array<CrateKind>(share).fill(name as CrateKind));
+export const createGrid = ({ size, yards = false }: { size: number; yards?: boolean }) => {
   const cellAt = (x: number, y: number) => ({ column: Math.floor(x / size) + ORIGIN, row: Math.floor(y / size) + ORIGIN });
 
   return {
-    found: Object.keys(shares) as CrateKind[],
     cellAt,
 
     /** Клетки вокруг места, ближние впереди. */
@@ -60,27 +66,29 @@ export const createGrid = ({ size, shares, yards = false }: { size: number; shar
     },
 
     /** Ящик клетки. Место зависит только от города, поэтому у всех игроков оно одно. null: ставить негде. */
-    placeCrate(game: Pick<Game, 'freeAt' | 'streetAt' | 'ground'>, cell: Cell): Crate | null {
+    placeCrate(game: Pick<Game, 'freeAt' | 'streetAt' | 'ground'>, cell: Cell): Place | null {
       const anywhere = yards && !SEALED.has(keyOf(cell));
       for (let i = 0; i < TRIES; i++) {
         const at = [cell.column, cell.row].map((index, axis) => (index - ORIGIN + chance(cell, i * 2 + axis)) * size);
         const spot = game.freeAt(...(at as Vec2), ROOM);
         if (!spot || keyOf(cellAt(...(spot as Vec2))) !== keyOf(cell) || !(anywhere || game.streetAt(...(spot as Vec2), ROADSIDE))) continue;
         const [x, y] = spot;
-        return { ...cell, x, y, weapon: kinds[Math.floor(chance(cell, 100) * kinds.length)], height: game.ground(x, y, 3) ?? 0, yaw: chance(cell, 101) * Math.PI };
+        return { ...cell, x, y, height: game.ground(x, y, 3) ?? 0, yaw: chance(cell, 101) * Math.PI };
       }
       return null;
     },
   };
 };
 
-export const CITY = createGrid({ size: 90, shares: { rifle: 3, shotgun: 3, mp9: 3, apc9: 3, scar: 2, beretta: 2, aa12: 2, mrad: 1, barrett: 1 } });
+export const CITY = createGrid({ size: 90 });
 
-/** В бою почти половина ящиков с оружием, снайперское редкое, в остальных модули и аптечки: их боты и люди собирают всю игру. */
-export const BATTLE = createGrid({
-  size: 50,
-  yards: true,
-  shares: { rifle: 11, mp9: 8, apc9: 8, shotgun: 8, scar: 6, pistol: 5, beretta: 4, aa12: 4, mrad: 1, barrett: 1, [MEDKIT]: 24, [MODULE]: 40 },
-});
+export const BATTLE = createGrid({ size: 50, yards: true });
 
-export const { cellsAround, placeCrate, found: FOUND } = CITY;
+/** Что бывает в ящиках города. Чем больше доля, тем чаще попадается. */
+const SHARES: [name: WeaponName, share: number][] = [['rifle', 3], ['shotgun', 3], ['mp9', 3], ['apc9', 3], ['scar', 2], ['beretta', 2], ['aa12', 2], ['mrad', 1], ['barrett', 1]];
+const ARMS = SHARES.flatMap(([name, share]) => Array<WeaponName>(share).fill(name));
+
+export const FOUND = SHARES.map(([name]) => name);
+
+/** Что лежит в этой клетке города. */
+export const armsIn = (cell: Cell) => ARMS[Math.floor(chance(cell, 100) * ARMS.length)];

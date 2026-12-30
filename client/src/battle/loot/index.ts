@@ -14,7 +14,7 @@ import type { BattleRound } from '../round.ts';
 interface LootParts {
   round: Pick<BattleRound, 'phase'>;
   net: { link?: Pick<Link, 'ready' | 'lift' | 'heal' | 'pack'> | null; peers: Pick<Peers, 'own'> };
-  weapon?: Pick<Gun, 'kits' | 'bags' | 'owned' | 'stash' | 'shots' | 'allowLoot' | 'keepCalm' | 'reset'> | null;
+  weapon?: Pick<Gun, 'kits' | 'bags' | 'owned' | 'stash' | 'shots' | 'allowLoot' | 'keepCalm' | 'reset' | 'fillCrates'> | null;
   health: Pick<Health, 'heal' | 'reset' | 'protect'> & { state: Pick<Health['state'], 'value'> };
 }
 
@@ -32,7 +32,7 @@ const OPEN = new Set<string | null>(['flight', 'fight']);
 
 const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || (event.target as Element).matches?.('input');
 
-/** Аптечки, рюкзаки погибших и здоровье игрока в бою. */
+/** Ящики, аптечки, рюкзаки погибших и здоровье игрока в бою. */
 export const startLoot = (game: Game, { round, net, weapon, health }: LootParts) => {
   if (!weapon) return {};
   const { kits, bags } = weapon;
@@ -92,6 +92,7 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
       applyPhase();
     },
     round: applyPhase,
+    crates: (message) => weapon.fillCrates(message.crates),
     bags: (message) => message.bags.forEach(learn),
     lifted: ({ number, by, pack }) => bags.lifted(number, pack, by === net.peers.own),
     healed: ({ left }) => health.heal(left),

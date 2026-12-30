@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 17;
+export const VERSION = 18;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -64,8 +64,8 @@ const Lead = record({ bots: list(BotStep) });
 export type Lead = ValueOf<typeof Lead>;
 const BotShot = record({ id: u16, shot: Shot });
 export type BotShot = ValueOf<typeof BotShot>;
-const BotTake = record({ id: u16, cell: Take });
-export type BotTake = ValueOf<typeof BotTake>;
+const BotLift = record({ id: u16, lift: Lift });
+export type BotLift = ValueOf<typeof BotLift>;
 const BotBoard = record({ id: u16, number: u8 });
 export type BotBoard = ValueOf<typeof BotBoard>;
 const BotPark = record({ id: u16, place: Park });
@@ -144,6 +144,10 @@ const Scooter = record({ place: Parked, charge: f32 });
 export type Scooter = ValueOf<typeof Scooter>;
 const Scooters = record({ scooters: list(Scooter) });
 export type Scooters = ValueOf<typeof Scooters>;
+const Stock = record({ number: u16, cell: Take, pack: Pack });
+export type Stock = ValueOf<typeof Stock>;
+const Crates = record({ crates: list(Stock) });
+export type Crates = ValueOf<typeof Crates>;
 
 const CLIENT = {
   hello: [1, Hello],
@@ -164,7 +168,7 @@ const CLIENT = {
   lift: [16, Lift],
   lead: [17, Lead],
   botshoot: [18, BotShot],
-  bottake: [19, BotTake],
+  botlift: [19, BotLift],
   botboard: [20, BotBoard],
   botpark: [21, BotPark],
   pack: [22, Pack],
@@ -197,6 +201,7 @@ const SERVER = {
   healed: [22, Healed],
   lifted: [23, Lifted],
   scooters: [24, Scooters],
+  crates: [25, Crates],
 } as const;
 
 export type ClientMessage = MessageOf<typeof CLIENT>;

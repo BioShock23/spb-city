@@ -1,6 +1,7 @@
 import { markPlace, toClip } from '../shared/clip.ts';
 import { createMapPlace, fillMark } from '../shared/map-place.ts';
 import { WEAPONS } from './catalog.ts';
+import { isPacked } from './crates.ts';
 import { keyOf, MEDKIT, MODULE } from './crates/grid.ts';
 import { describe } from './offers.ts';
 import { isEmpty } from './pack.ts';
@@ -10,7 +11,7 @@ import type { DrawKit } from '../world/instances.ts';
 import type { Arsenal } from './arsenal.ts';
 import type { Bags, LyingBag } from './bags.ts';
 import type { WeaponName } from './catalog.ts';
-import type { Cell, Crate, CrateKind } from './crates/grid.ts';
+import type { Cell, Crate, CrateKind, PackedCrate } from './crates/grid.ts';
 import type { Kits } from './crates/kits.ts';
 import type { Crates } from './crates.ts';
 import type { Hud } from './hud.ts';
@@ -19,8 +20,11 @@ import type { Offers, Thing } from './offers.ts';
 import type { Search } from './search.ts';
 import type { GunVoice } from './voice.ts';
 
-/** что под рукой: ящик или рюкзак */
-type Near = { crate: Crate; bag?: undefined } | { bag: LyingBag; crate?: undefined };
+/** в чём роются через меню: рюкзак погибшего или ящик боя */
+type Store = LyingBag | PackedCrate;
+
+/** что под рукой: ящик города, который открывают сразу, или то, в чём роются */
+type Near = { crate: Crate; store?: undefined } | { store: Store; crate?: undefined };
 
 /** видны ли ящики и можно ли их открывать */
 export interface LootAccess {
@@ -68,11 +72,13 @@ const RULES = {
   battle: { mark: 60, map: 70, refill: Infinity },
 };
 
-const bagId = (number: number) => `bag:${number}`;
+const storeId = (number: number) => `store:${number}`;
+
+const isBag = (store: Store) => !('weapon' in store);
 
 /**
  * Ящики и рюкзаки под рукой: что в них предложить, как это взять и куда ведёт метка.
- * ask(cell) спрашивает сервер про ящик, lift(number, pack) про вещи из рюкзака, оба возвращают true, если тот ответит. Без сервера находка достаётся сразу.
+ * ask(cell) спрашивает сервер про ящик города, lift(number, pack) про вещи из рюкзака или ящика боя, оба возвращают true, если тот ответит. Без сервера находка достаётся сразу.
  */
 export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, offers, search, onModule, hud, voice, held, hold, usable, ask, lift, battle = false }: LootParts) => {
   const rules = RULES[battle ? 'battle' : 'city'];
@@ -80,12 +86,16 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
   let asked: { id: string; until: number } | null = null;
   let news: { text: string; until: number } | null = null;
   let access: LootAccess = { shown: true, open: true };
-  /** когда нажали клавишу у рюкзака: если держать, заберётся всё */
+  /** когда нажали клавишу у рюкзака или ящика: если держать, заберётся всё */
   let pressed: { at: number; number: number; opens: boolean } | null = null;
 
-  const things = (bag: LyingBag) => offers.ofPack(bag.pack);
+  const things = (store: Store) => offers.ofPack(store.pack, { bag: isBag(store) });
 
-  const isAtHand = (bag: LyingBag) => crates.distance(bag) < REACH && Math.abs(bag.height - game.player.g) < STEP_UP && things(bag).length > 0;
+  const stores = (): Store[] => [...bags.all(), ...crates.all().filter(isPacked)];
+
+  const storeOf = (number: number): Store | undefined => bags.get(number) ?? crates.get(number);
+
+  const isAtHand = (store: Store) => crates.distance(store) < REACH && Math.abs(store.height - game.player.g) < STEP_UP && things(store).length > 0;
 
   const nearest = <Found extends { x: number; y: number }>(finds: Found[]) => finds.reduce<Found | null>((best, find) => (!best || crates.distance(find) < crates.distance(best) ? find : best), null);
 
@@ -93,9 +103,11 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
 
   const within = (): Near | null => {
     if (!canLoot()) return null;
+    if (battle) {
+      const store = nearest(stores().filter(isAtHand));
+      return store && { store };
+    }
     const crate = nearest(crates.all().filter((one) => crates.distance(one) < REACH && game.mode === 'walk' && offers.ofCrate(one)));
-    const bag = nearest(bags.all().filter(isAtHand));
-    if (bag && (!crate || crates.distance(bag) < crates.distance(crate))) return { bag };
     return crate && { crate };
   };
 
@@ -117,17 +129,10 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     if (deal.kind !== 'ammo') hold(name);
   };
 
-  const collectCrate = (cell: Cell, kind?: CrateKind) => {
-    const find = kind === MODULE && stash.inside(cell);
-    if (find) collectModules([find]);
-    else if (kind === MEDKIT) collectKits(1);
-    else if (kind && kind in WEAPONS) collectWeapon(kind as WeaponName);
-  };
-
-  const collectPack = ({ weapons, kits: count, modules }: Pack) => {
+  const collectPack = ({ weapons, kits: count, modules }: Pack, from: { bag: boolean }) => {
     if (modules.length) collectModules(modules);
     if (count) collectKits(count);
-    for (const name of weapons) collectWeapon(name as WeaponName, { bag: true });
+    for (const name of weapons) collectWeapon(name as WeaponName, from);
   };
 
   const answer = (id: string) => {
@@ -138,29 +143,31 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
 
   const showMissed = () => (news = { text: 'Тебя опередили', until: time + NEWS_TIME });
 
-  /** Ящик открыт на wait миллисекунд. own: открыл его сам игрок. */
+  /** Ящик города открыт на wait миллисекунд. own: открыл его сам игрок. */
   const open = (cell: Cell, wait: number, own: boolean) => {
     const mine = answer(keyOf(cell));
     if (!crates.isFull(cell)) return;
     crates.open(cell, wait);
-    if (own) collectCrate(cell, crates.at(cell)?.weapon);
+    const name = own && crates.at(cell)?.weapon;
+    if (name) collectWeapon(name as WeaponName);
     else if (mine) showMissed();
   };
 
-  /** Из рюкзака забрали got. own: забрал сам игрок, пустой got значит, что его опередили. */
+  /** Из рюкзака или ящика боя забрали got. own: забрал сам игрок, пустой got значит, что его опередили. */
   const lifted = (number: number, got: Pack, own: boolean) => {
-    if (own) answer(bagId(number));
+    if (own) answer(storeId(number));
     if (own && isEmpty(got)) return showMissed();
-    bags.lift(number, got);
-    if (own) collectPack(got);
+    const bag = !crates.lift(number, got);
+    if (bag) bags.lift(number, got);
+    if (own) collectPack(got, { bag });
   };
 
   const isAsking = () => asked !== null && time < asked.until;
 
-  const requestThings = (bag: LyingBag, pack: Pack) => {
+  const requestThings = ({ number }: Store, pack: Pack) => {
     if (isEmpty(pack)) return;
-    if (lift?.(bag.number, pack)) asked = { id: bagId(bag.number), until: time + ANSWER_TIME };
-    else lifted(bag.number, pack, true);
+    if (lift?.(number, pack)) asked = { id: storeId(number), until: time + ANSWER_TIME };
+    else lifted(number, pack, true);
   };
 
   const requestCrate = ({ column, row }: Crate) => {
@@ -168,35 +175,35 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     else open({ column, row }, rules.refill, true);
   };
 
-  const askAll = (bag: LyingBag) => requestThings(bag, offers.allOf(things(bag)));
+  const askAll = (store: Store) => requestThings(store, offers.allOf(things(store)));
 
   /** Берёт то, что в меню под курсором. */
   const choose = () => {
-    const { bag, choice } = search;
-    if (!bag || !choice || isAsking()) return;
+    const { bag: store, choice } = search;
+    if (!store || !choice || isAsking()) return;
     if (choice === 'close') search.close();
-    else if (choice === 'all') askAll(bag);
-    else requestThings(bag, choice.pack);
+    else if (choice === 'all') askAll(store);
+    else requestThings(store, choice.pack);
   };
 
-  /** Одну вещь берут сразу, ради нескольких рюкзак открывают. */
-  const reachInto = (bag: LyingBag) => {
-    pressed = { at: time, number: bag.number, opens: search.bag !== bag };
+  /** Одну вещь берут сразу, ради нескольких открывают меню. */
+  const reachInto = (store: Store) => {
+    pressed = { at: time, number: store.number, opens: search.bag !== store };
     if (!pressed.opens) return;
-    const inside = things(bag);
-    if (inside.length === 1) requestThings(bag, inside[0].pack);
-    else search.open(bag, inside);
+    const inside = things(store);
+    if (inside.length === 1) requestThings(store, inside[0].pack);
+    else search.open(store, inside);
   };
 
   /** Второе быстрое нажатие относится к той же находке, а не к спуску с крыши. */
   let deaf = 0;
 
   const take = () => {
-    const find: Near | null = search.bag ? { bag: search.bag } : within();
+    const find: Near | null = search.bag ? { store: search.bag } : within();
     if (!find) return time < deaf;
     deaf = time + DOUBLE_PRESS;
     if (isAsking()) return true;
-    if (find.bag) reachInto(find.bag);
+    if (find.store) reachInto(find.store);
     else requestCrate(find.crate);
     return true;
   };
@@ -210,18 +217,19 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     else search.close();
   };
 
-  /** Клавишу держат: из рюкзака забирается всё полезное, кроме обмена оружия. */
+  /** Клавишу держат: забирается всё полезное, кроме обмена оружия. */
   const takeAll = () => {
     if (!pressed || time - pressed.at < HOLD || isAsking()) return;
-    const bag = bags.get(pressed.number);
+    const store = storeOf(pressed.number);
     pressed = null;
-    if (bag && canLoot() && isAtHand(bag)) askAll(bag);
+    if (store && canLoot() && isAtHand(store)) askAll(store);
   };
 
-  const promptOf = ({ crate, bag }: Near) => {
+  const promptOf = ({ crate, store }: Near) => {
     if (crate) return describe(offers.ofCrate(crate)!);
-    const inside: Thing[] = things(bag);
-    return inside.length === 1 ? describe(inside[0].offer) : 'Обыскать рюкзак';
+    const inside: Thing[] = things(store);
+    if (inside.length === 1) return describe(inside[0].offer);
+    return isBag(store) ? 'Обыскать рюкзак' : 'Открыть ящик';
   };
 
   const showPrompt = () => {
@@ -237,10 +245,10 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
 
   /** Оружие вокруг, которое игроку пригодится. */
   const armsAround = () => [
-    ...crates.all().filter((crate) => crate.weapon in WEAPONS && offers.ofCrate(crate)).map(({ x, y, height, weapon }) => ({ x, y, height, name: weapon as WeaponName })),
-    ...bags.all().flatMap((bag) => {
-      const gun = things(bag).find(({ id }) => id in WEAPONS);
-      return gun ? [{ x: bag.x, y: bag.y, height: bag.height, name: gun.id as WeaponName }] : [];
+    ...crates.all().filter((crate) => !isPacked(crate) && offers.ofCrate(crate)).map(({ x, y, height, weapon }) => ({ x, y, height, name: weapon as WeaponName })),
+    ...stores().flatMap((store) => {
+      const gun = things(store).find(({ id }) => id in WEAPONS);
+      return gun ? [{ x: store.x, y: store.y, height: store.height, name: gun.id as WeaponName }] : [];
     }),
   ];
 
@@ -252,6 +260,17 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     if (!find || distance < REACH || distance > rules.mark) hud.hideCrate();
     else hud.showCrate(find.name, markPlace(toClip(game.camera, [find.x, find.height + MARK_HEIGHT, -find.y])), distance);
   };
+
+  /** Главное, что игроку нужно из ящика. */
+  const usefulIn = (crate: Crate): CrateKind | null => {
+    if (!isPacked(crate)) return crate.weapon;
+    const [first] = things(crate);
+    if (!first) return null;
+    if (first.offer.kind === 'kit') return MEDKIT;
+    return first.offer.kind === 'module' ? MODULE : (first.id as WeaponName);
+  };
+
+  const isUseful = (bag: LyingBag) => things(bag).length > 0;
 
   /** У ящика точка квадратная, у рюкзака круглая. */
   const drawDot = (canvas: CanvasRenderingContext2D, [x, y]: number[], kind?: CrateKind) => {
@@ -266,7 +285,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     release,
     open,
     lifted,
-    /** Игрок занят рюкзаком. */
+    /** Игрок роется в рюкзаке или ящике. */
     get searching() {
       return search.bag !== null;
     },
@@ -289,14 +308,14 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
       time = now;
       crates.step(now);
       takeAll();
-      if (search.bag && (!canLoot() || !bags.has(search.bag.number))) search.close();
+      if (search.bag && (!canLoot() || !storeOf(search.bag.number))) search.close();
       search.step(search.bag ? things(search.bag) : [], dt, pressed ? Math.min(1, Math.max(0, time - pressed.at - TAP) / (HOLD - TAP)) : 0);
       showPrompt();
       showMark();
     },
     draw(kit: DrawKit) {
-      crates.draw(kit, access.shown);
-      bags.draw(kit, { opened: search.bag, isUseful: (bag) => things(bag).length > 0 });
+      crates.draw(kit, { shown: access.shown, usefulIn });
+      bags.draw(kit, { opened: search.bag, isUseful });
       search.show();
     },
     drawMap(canvas: CanvasRenderingContext2D, scale: number, edge: number) {
@@ -305,8 +324,11 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
         const distance = crates.distance(find);
         if (distance * scale <= edge && distance <= rules.map) drawDot(canvas, place(find), kind);
       };
-      if (access.shown) for (const crate of crates.all()) draw(crate, crate.weapon);
-      for (const bag of bags.all()) if (things(bag).length) draw(bag);
+      for (const crate of access.shown ? crates.all() : []) {
+        const kind = usefulIn(crate);
+        if (kind) draw(crate, kind);
+      }
+      for (const bag of bags.all().filter(isUseful)) draw(bag);
     },
   };
 };

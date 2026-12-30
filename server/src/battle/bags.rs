@@ -1,4 +1,5 @@
-use crate::protocol::{Bag, Motion, Pack, Weapon};
+use crate::crates::{BATTLE_CELL, is_near};
+use crate::protocol::{Bag, Motion, Pack, Stock, Weapon};
 
 const REACH: f32 = 6.0;
 const WEAPONS: usize = 2;
@@ -49,31 +50,47 @@ impl Pack {
     }
 }
 
-/// Рюкзаки погибших. Каждая вещь достаётся первому, кто её взял.
-#[derive(Default)]
-pub struct Bags(Vec<Bag>);
+/// Ящики и рюкзаки погибших. Каждая вещь достаётся первому, кто её взял.
+pub struct Bags {
+    crates: Vec<Stock>,
+    dropped: Vec<Bag>,
+}
 
 impl Bags {
+    pub fn new(crates: Vec<Stock>) -> Self {
+        Self {
+            crates,
+            dropped: Vec::new(),
+        }
+    }
+
+    pub fn crates(&self) -> Vec<Stock> {
+        self.crates.clone()
+    }
+
     /// Пустой рюкзак не остаётся.
     pub fn drop(&mut self, pack: Pack, motion: &Motion) -> Option<Bag> {
         if pack.is_empty() {
             return None;
         }
         let bag = Bag {
-            number: self.0.len() as u16 + 1,
+            number: (self.crates.len() + self.dropped.len()) as u16 + 1,
             pack,
             x: motion.x,
             y: motion.y,
             height: motion.height,
         };
-        self.0.push(bag.clone());
+        self.dropped.push(bag.clone());
         Some(bag)
     }
 
     /// Что из желаемого досталось. Издалека не достаётся ничего.
-    pub fn lift(&mut self, number: u16, want: &Pack, (x, y): (f32, f32)) -> Pack {
-        let near = |bag: &&mut Bag| bag.number == number && (bag.x - x).hypot(bag.y - y) <= REACH;
-        let bag = self.0.iter_mut().find(near);
-        bag.map_or_else(Pack::default, |bag| bag.pack.give(want))
+    pub fn lift(&mut self, number: u16, want: &Pack, place: (f32, f32)) -> Pack {
+        let crates = self.crates.iter_mut();
+        let crates = crates.filter(|stock| stock.number == number && is_near(&stock.cell, BATTLE_CELL, place));
+        let bags = self.dropped.iter_mut();
+        let bags = bags.filter(|bag| bag.number == number && (bag.x - place.0).hypot(bag.y - place.1) <= REACH);
+        let mut packs = crates.map(|stock| &mut stock.pack).chain(bags.map(|bag| &mut bag.pack));
+        packs.next().map_or_else(Pack::default, |pack| pack.give(want))
     }
 }

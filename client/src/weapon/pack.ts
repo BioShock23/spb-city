@@ -1,8 +1,13 @@
+import { MEDKIT, MODULE } from './crates/grid.ts';
 import type { Pack } from '../net/protocol.ts';
+import type { CrateKind } from './crates/grid.ts';
 
 export const NOTHING: Pack = { weapons: [], kits: 0, modules: [] };
 
 export const isEmpty = ({ weapons, kits, modules }: Pack) => !weapons.length && !kits && !modules.length;
+
+/** Что видно снаружи: оружие главнее аптечек, аптечки главнее модулей. */
+export const mainOf = ({ weapons: [gun], kits }: Pack): CrateKind => (gun && gun !== 'empty' ? gun : kits ? MEDKIT : MODULE);
 
 /** Что останется, если забрать got. */
 export const without = ({ weapons, kits, modules }: Pack, got: Pack): Pack => ({

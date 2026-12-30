@@ -11,7 +11,7 @@ import { BARE, createArsenal, START } from './arsenal.ts';
 import { createBags } from './bags.ts';
 import { createBench } from './bench.ts';
 import { WEAPONS } from './catalog.ts';
-import { BATTLE, CITY } from './crates/grid.ts';
+import { FOUND, MEDKIT, MODULE } from './crates/grid.ts';
 import { createKits } from './crates/kits.ts';
 import { createCrates } from './crates.ts';
 import { createHipfire, scatter } from './hipfire.ts';
@@ -242,6 +242,8 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     room: (eye, direction) => ballistics.trace(eye, direction, 3, { people: false }).distance,
   });
 
+  const crates = createCrates(game, models.crates(battle ? [...Object.keys(WEAPONS) as WeaponName[], MEDKIT, MODULE] : FOUND), { battle });
+
   const loot = createLoot(game, {
     offers: createOffers({ arsenal, kits, stash, held: () => state.name }), search, arsenal, bags, kits, stash, onModule: () => state.name && dress(state.name), hud, voice, usable, battle,
     hold(name: WeaponName) {
@@ -249,7 +251,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
       dress(name);
       hold(name);
     },
-    crates: createCrates(game, models.crates((battle ? BATTLE : CITY).found), { battle }),
+    crates,
     held: () => state.name,
     ask: askCrate,
     lift: (number, pack) => askBag(number, pack),
@@ -347,10 +349,12 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     weapons: WEAPONS, icons: ICONS, state, ammo, people, world, sound: voice,
     owned: arsenal.owned,
     openCrate: loot.open,
+    /** Раскладывает вещи по ящикам боя. */
+    fillCrates: crates.fill,
     /** Аптечки в запасе. */
     kits,
     /**
-     * Рюкзаки погибших: add кладёт на землю, lifted(number, pack, own) забирает из него вещи, own отдаёт их игроку.
+     * Рюкзаки погибших: add кладёт на землю, lifted(number, pack, own) забирает вещи из него или из ящика боя, own отдаёт их игроку.
      * askWith задаёт, как просить вещи у сервера: ask(number, pack) возвращает true, если тот ответит.
      */
     bags: { all: bags.all, has: bags.has, add: bags.add, lifted: loot.lifted, askWith: (ask: (number: number, pack: Pack) => unknown) => (askBag = ask) },

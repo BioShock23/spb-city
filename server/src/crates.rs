@@ -4,36 +4,38 @@ use crate::protocol::{PlayerId, Take, Taken};
 
 /// Клетки те же, что в браузере: src/weapon/crates/grid.ts.
 const TOWN_CELL: f32 = 90.0;
-const BATTLE_CELL: f32 = 50.0;
+pub const BATTLE_CELL: f32 = 50.0;
 const ORIGIN: f32 = 2000.0;
 const REACH: f32 = 10.0;
 const EMPTY: f64 = 180_000.0;
 
-/// Кто какой ящик открыл. Где ящики стоят и что в них, браузеры знают сами.
+pub fn cell_at(x: f32, y: f32, size: f32) -> Take {
+    let index = |place: f32| ((place / size).floor() + ORIGIN) as u16;
+    Take {
+        column: index(x),
+        row: index(y),
+    }
+}
+
+pub fn middle_of(cell: &Take, size: f32) -> (f32, f32) {
+    let middle = |index: u16| (f32::from(index) - ORIGIN + 0.5) * size;
+    (middle(cell.column), middle(cell.row))
+}
+
+/// Стоит ли игрок в клетке или у её края.
+pub fn is_near(cell: &Take, size: f32, (x, y): (f32, f32)) -> bool {
+    let (middle_x, middle_y) = middle_of(cell, size);
+    let reach = size / 2.0 + REACH;
+    (x - middle_x).abs() <= reach && (y - middle_y).abs() <= reach
+}
+
+/// Кто какой ящик города открыл. Где ящики стоят и что в них, браузеры знают сами.
+#[derive(Default)]
 pub struct Crates {
-    cell: f32,
-    empty: f64,
     taken: BTreeMap<(u16, u16), Taken>,
 }
 
 impl Crates {
-    pub fn town() -> Self {
-        Self::new(TOWN_CELL, EMPTY)
-    }
-
-    /// В бою ящики стоят чаще, а открытый больше не наполняется.
-    pub fn battle() -> Self {
-        Self::new(BATTLE_CELL, f64::INFINITY)
-    }
-
-    fn new(cell: f32, empty: f64) -> Self {
-        Self {
-            cell,
-            empty,
-            taken: BTreeMap::new(),
-        }
-    }
-
     /// Ошибка значит, что ящик уже открыт, и говорит кем.
     pub fn take(&mut self, id: PlayerId, cell: &Take, now: f64) -> Result<Taken, Taken> {
         self.taken.retain(|_, taken| taken.until > now);
@@ -45,7 +47,7 @@ impl Crates {
             column: cell.column,
             row: cell.row,
             by: id,
-            until: now + self.empty,
+            until: now + EMPTY,
         };
         self.taken.insert(place, taken.clone());
         Ok(taken)
@@ -55,12 +57,8 @@ impl Crates {
         self.taken.values().filter(|taken| taken.until > now).cloned().collect()
     }
 
-    pub fn is_near(&self, cell: &Take, x: f32, y: f32) -> bool {
-        let near = |place: f32, index: u16| {
-            let start = (f32::from(index) - ORIGIN) * self.cell;
-            (start - REACH..=start + self.cell + REACH).contains(&place)
-        };
-        near(x, cell.column) && near(y, cell.row)
+    pub fn is_near(cell: &Take, place: (f32, f32)) -> bool {
+        is_near(cell, TOWN_CELL, place)
     }
 }
 
@@ -76,7 +74,7 @@ mod tests {
     #[test]
     fn crate_goes_to_the_first_until_a_new_one_appears() {
         // Arrange
-        let mut crates = Crates::town();
+        let mut crates = Crates::default();
 
         // Act
         let mut owner = |id, now| {
@@ -94,7 +92,7 @@ mod tests {
     #[test]
     fn newcomer_learns_only_about_empty_crates() {
         // Arrange
-        let mut crates = Crates::town();
+        let mut crates = Crates::default();
 
         // Act
         crates.take(1, &CRATE, 0.0).unwrap();
@@ -112,22 +110,21 @@ mod tests {
             (70.0, -50.0, false),
             (100.0, 20.0, false),
         ] {
-            assert_eq!(Crates::town().is_near(&CRATE, x, y), near, "{x} {y}");
+            assert_eq!(Crates::is_near(&CRATE, (x, y)), near, "{x} {y}");
         }
     }
 
     #[test]
-    fn battle_crate_is_never_filled_again_and_cells_are_smaller() {
-        // Arrange
-        let mut crates = Crates::battle();
+    fn battle_cells_are_smaller() {
+        assert!(is_near(&CRATE, BATTLE_CELL, (75.0, -25.0)));
+        assert!(!is_near(&CRATE, BATTLE_CELL, (115.0, -25.0)));
+    }
 
-        // Act
-        let first = crates.take(1, &CRATE, 0.0);
-        let later = crates.take(2, &CRATE, 1e12);
-
-        // Assert
-        assert_eq!(first.unwrap().until, f64::INFINITY);
-        assert_eq!(later.unwrap_err().by, 1);
-        assert!(crates.is_near(&CRATE, 60.0, -20.0) && !crates.is_near(&CRATE, 130.0, -20.0));
+    #[test]
+    fn middle_of_a_cell_is_in_that_cell() {
+        for size in [TOWN_CELL, BATTLE_CELL] {
+            let (x, y) = middle_of(&CRATE, size);
+            assert_eq!(cell_at(x, y, size), CRATE);
+        }
     }
 }

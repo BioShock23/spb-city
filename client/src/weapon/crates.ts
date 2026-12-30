@@ -1,10 +1,12 @@
 import { clamp } from '../shared/math.ts';
-import { BATTLE, CITY, keyOf, MEDKIT, MODULE } from './crates/grid.ts';
+import { armsIn, BATTLE, CITY, keyOf, MEDKIT, MODULE } from './crates/grid.ts';
 import { BLUE, createBeams, GREEN, YELLOW } from './crates/beams.ts';
 import { createLayer } from './crates/layer.ts';
+import { isEmpty, mainOf, NOTHING, without } from './pack.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { DrawKit } from '../world/instances.ts';
-import type { Cell, Crate } from './crates/grid.ts';
+import type { Pack, Stock } from '../net/protocol.ts';
+import type { Cell, Crate, CrateKind, PackedCrate } from './crates/grid.ts';
 
 export type Crates = ReturnType<typeof createCrates>;
 
@@ -18,7 +20,13 @@ const RULES = {
   battle: { grid: BATTLE, around: 5, visible: 100, beams: true },
 };
 
-/** Ящики с оружием на улицах: у каждого своя клетка города. Открытый пустует, пока не выйдет срок. */
+/** Есть ли у ящика список вещей: такие только в бою. */
+export const isPacked = (crate: Crate): crate is PackedCrate => 'pack' in crate;
+
+/**
+ * Ящики с оружием: у каждого своя клетка города. В городе открытый пустует, пока не выйдет срок.
+ * В бою что лежит в ящиках, говорит сервер, вещи забирают по одной, и пустой ящик пропадает.
+ */
 export const createCrates = (game: Game, meshes: Record<string, () => number[]>, { battle = false } = {}) => {
   const { grid, around, visible, beams } = RULES[battle ? 'battle' : 'city'];
   const limit = (around * 2 + 1) ** 2;
@@ -26,19 +34,31 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
   const showBeams = beams && createBeams(limit);
   const known = new Map<string, Crate | null>();
   const emptyUntil = new Map<string, number>();
+  const stocks = new Map<string, Stock>();
   let cells: Cell[] = [];
   let center = '';
   let near: Crate[] = [];
   let time = 0;
 
-  const isFull = (cell: Cell) => (emptyUntil.get(keyOf(cell)) ?? 0) <= time;
+  const isFull = (cell: Cell) => (battle ? !isEmpty(stocks.get(keyOf(cell))?.pack ?? NOTHING) : (emptyUntil.get(keyOf(cell)) ?? 0) <= time);
   const distance = ({ x, y }: { x: number; y: number }) => Math.hypot(x - game.player.x, y - game.player.y);
+
+  const create = (cell: Cell): Crate | null => {
+    const stock = stocks.get(keyOf(cell));
+    if (battle && !stock) return null;
+    const place = grid.placeCrate(game, cell);
+    if (!stock) return place && { ...place, weapon: armsIn(cell) };
+    const { number, pack } = stock;
+    return place && { ...place, number, pack, weapon: mainOf(pack) } as PackedCrate;
+  };
 
   const at = (cell: Cell) => {
     const key = keyOf(cell);
-    if (!known.has(key)) known.set(key, grid.placeCrate(game, cell));
+    if (!known.has(key)) known.set(key, create(cell));
     return known.get(key);
   };
+
+  const stockOf = (number: number) => [...stocks.values()].find((stock) => stock.number === number);
 
   const sizeOf = (crate: Crate) => clamp((time - (emptyUntil.get(keyOf(crate)) ?? -GROWTH)) / GROWTH, 0.05, 1);
 
@@ -75,19 +95,42 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
       emptyUntil.set(keyOf(cell), time + wait);
       near = near.filter(isFull);
     },
-    /** Искать места заново: дома дальних кварталов грузятся не сразу, а стоять ящики должны у всех одинаково. */
-    settle,
-    /** Все ящики снова полны. */
-    reset() {
-      emptyUntil.clear();
+    /** Что где лежит в этом бою. */
+    fill(list: readonly Stock[]) {
+      stocks.clear();
+      for (const stock of list) stocks.set(keyOf(stock.cell), { ...stock });
       settle();
     },
-    /** shown false: ящиков пока нет, например идёт сбор. */
-    draw(kit: DrawKit, shown = true) {
+    /** Ящик боя с этим номером, если в нём ещё что-то есть и он рядом. */
+    get: (number: number) => near.filter(isPacked).find((crate) => crate.number === number),
+    /** Из ящика боя забрали got. false: такого ящика нет. */
+    lift(number: number, got: Pack) {
+      const stock = stockOf(number);
+      if (!stock) return false;
+      stock.pack = without(stock.pack, got);
+      const crate = known.get(keyOf(stock.cell));
+      if (crate) Object.assign(crate, { pack: stock.pack, weapon: mainOf(stock.pack) });
+      near = near.filter(isFull);
+      return true;
+    },
+    /** Искать места заново: дома дальних кварталов грузятся не сразу, а стоять ящики должны у всех одинаково. */
+    settle,
+    /** Все ящики города снова полны, ящиков боя ещё нет. */
+    reset() {
+      emptyUntil.clear();
+      stocks.clear();
+      settle();
+    },
+    /** shown false: ящиков пока нет, например идёт сбор. usefulIn: что в ящике нужно игроку, таким цветом он и светится. */
+    draw(kit: DrawKit, { shown = true, usefulIn = ({ weapon }) => weapon }: { shown?: boolean; usefulIn?: (crate: Crate) => CrateKind | null } = {}) {
       const seen = shown ? near : [];
       const sized = seen.filter((crate) => distance(crate) < visible).map((crate) => ({ ...crate, size: sizeOf(crate) }));
       for (const { weapon, show } of layers) show(kit, sized.filter((crate) => crate.weapon === weapon));
-      if (showBeams) showBeams(kit, seen.map((crate) => ({ ...crate, color: COLORS[crate.weapon] ?? YELLOW })));
+      if (!showBeams) return;
+      showBeams(kit, seen.flatMap((crate) => {
+        const kind = usefulIn(crate);
+        return kind ? [{ ...crate, color: COLORS[kind] ?? YELLOW }] : [];
+      }));
     },
   };
 };

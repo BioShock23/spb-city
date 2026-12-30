@@ -6,7 +6,8 @@ import { loadCrates } from '../support/subjects/crates.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
 import type { Cell } from '../../src/weapon/crates/grid.ts';
 
-const { cellsAround, createCrates, placeCrate } = await loadCrates();
+const { armsIn, CITY, createCrates } = await loadCrates();
+const { cellsAround, placeCrate } = CITY;
 const KINDS = ['aa12', 'apc9', 'barrett', 'beretta', 'mp9', 'mrad', 'rifle', 'scar', 'shotgun'];
 const MESHES = Object.fromEntries(KINDS.map((name) => [name, () => Array(9 * 3).fill(0)]));
 const CELL = { column: 2001, row: 1999 };
@@ -44,12 +45,12 @@ for (const [name, overrides] of [['NoStreetNearby', { streetAt: () => '' }], ['N
     assert.equal(crate, null);
   });
 
-test('PlaceCrate_ManyCells_HoldEveryWeaponAndSnipersRarely', () => {
+test('ArmsIn_ManyCells_HoldEveryWeaponAndSnipersRarely', () => {
   // Arrange
-  const game = createGame();
+  const cells = cellsAround(0, 0, 10);
 
   // Act
-  const weapons = cellsAround(0, 0, 10).map((cell: Cell) => placeCrate(game, cell).weapon);
+  const weapons = cells.map(armsIn);
 
   // Assert
   const share = (name: string) => weapons.filter((found: string) => found === name).length / weapons.length;

@@ -21,7 +21,7 @@ impl Town {
         Self {
             world: World::new(limits),
             city: SharedCity::default(),
-            crates: Crates::town(),
+            crates: Crates::default(),
             mail: Mail::default(),
             tick,
         }
@@ -79,7 +79,7 @@ impl Town {
 
     /// Ящик достаётся первому. Опоздавший узнаёт, кто его опередил.
     fn take(&mut self, id: PlayerId, cell: &Take, now: f64) {
-        let near = |(x, y)| self.crates.is_near(cell, x, y);
+        let near = |place| Crates::is_near(cell, place);
         if !self.world.on_foot(id, now).is_some_and(near) {
             return;
         }

@@ -7,7 +7,7 @@ import type { Bot as SentBot } from '../../net/protocol.ts';
 import type { Chance } from './chance.ts';
 import type { Character } from './characters.ts';
 import type { Cover } from './cover.ts';
-import type { Crate } from '../../weapon/crates/grid.ts';
+import type { PackedCrate } from '../../weapon/crates/grid.ts';
 import type { Point } from './ground.ts';
 import type { BotGun } from './gun.ts';
 import type { Ticket } from './paths.ts';
@@ -17,7 +17,7 @@ import type { Ride } from './wheel.ts';
 export interface Goal extends Point {
   kind: 'zone' | 'crate' | 'roam' | 'hunt';
   since: number;
-  crate?: Crate;
+  crate?: PackedCrate;
 }
 
 /** бот, которого ведёт этот браузер; моменты времени в миллисекундах часов боя */

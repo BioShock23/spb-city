@@ -1,21 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { NOTHING } from '../../src/weapon/pack.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { startRig } from '../support/weapon-rig.ts';
 import type { Rig } from '../support/weapon-rig.ts';
 import type { PerspectiveCamera } from 'three';
-import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
 import type { LyingBag } from '../../src/weapon/bags.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
 import type { Pack } from '../../src/net/protocol.ts';
-import type { GameDouble } from '../support/game.ts';
 
-const { BATTLE, MEDKIT } = await loadCrates();
-
-const isGun = (kind: string) => kind in WEAPONS;
+const { BATTLE } = await loadCrates();
+const CELLS = BATTLE.cellsAround(0, 0, 2);
 
 const start = async (options?: object) => {
   const rig = await startRig({ battle: true, overrides: { freeAt: (x: number, y: number) => [x, y] }, ...options });
@@ -23,8 +19,11 @@ const start = async (options?: object) => {
   return rig;
 };
 
-const crateWith = (rig: Pick<Rig, 'game'>, suits: (weapon: string) => boolean, rank = 0) =>
-  BATTLE.cellsAround(rig.game.player.x, rig.game.player.y, 4).map((cell: Cell) => BATTLE.placeCrate(rig.game, cell)).filter(({ weapon }: Crate) => suits(weapon))[rank];
+/** Раскладывает вещи по ящикам с номерами от единицы и говорит, где те стоят. */
+const fill = (rig: Pick<Rig, 'weapon' | 'game'>, ...packs: Partial<Pack>[]) => {
+  rig.weapon.fillCrates(packs.map((pack, i) => ({ number: i + 1, cell: CELLS[i], pack: { ...NOTHING, ...pack } })));
+  return packs.map((_, i) => BATTLE.placeCrate(rig.game, CELLS[i]));
+};
 
 const standAt = (rig: Rig, { x, y }: { x: number; y: number }) => {
   Object.assign(rig.game.player, { x, y: y - 1 });
@@ -60,10 +59,10 @@ test('Start_Battle_HandsAreEmptyAndEverythingWorks', async () => {
   assert.deepEqual([rig.weapon.walkSpeed(), rig.weapon.lookSpeed(), rig.weapon.view(0.1, 0.2, 0, {} as PerspectiveCamera)], [1, 1, [0.1, 0.2, 0]]);
 });
 
-test('KeyE_WeaponCrateWithBareHands_ArmsPlayer', async () => {
+test('KeyE_OnlyWeaponInCrate_ArmsPlayerAtOnce', async () => {
   // Arrange
   const rig = await start();
-  const crate = crateWith(rig, isGun);
+  const [crate] = fill(rig, packOf('scar'));
   standAt(rig, crate);
 
   // Act
@@ -72,13 +71,13 @@ test('KeyE_WeaponCrateWithBareHands_ArmsPlayer', async () => {
   rig.click();
 
   // Assert
-  assert.deepEqual([rig.weapon.state.name, rig.weapon.owned(), rig.shots.length], [crate.weapon, [crate.weapon], 1]);
+  assert.deepEqual([rig.weapon.state.name, rig.weapon.owned(), rig.shots.length], ['scar', ['scar'], 1]);
 });
 
 test('KeyE_PressedTwiceAtTheCrate_DoesNotReachTheGame', async () => {
   // Arrange
   const rig = await start();
-  standAt(rig, crateWith(rig, isGun));
+  standAt(rig, fill(rig, packOf('rifle'))[0]);
   const heard = [];
   addEventListener('keydown', ({ code }) => heard.push(code));
 
@@ -98,10 +97,11 @@ test('KeyE_MedkitCrates_StockHoldsThree', async () => {
   // Arrange
   const rig = await start();
   const counts = [];
+  const places = fill(rig, { kits: 1 }, { kits: 1 }, { kits: 1 }, { kits: 1 });
 
   // Act
-  for (let i = 0; i < 4; i++) {
-    standAt(rig, crateWith({ game: { ...rig.game, player: { x: 0, y: 0 } } as unknown as GameDouble }, (name) => name === MEDKIT, i));
+  for (const place of places) {
+    standAt(rig, place);
     rig.key('KeyE');
     counts.push(rig.weapon.kits.count);
   }
@@ -116,7 +116,7 @@ test('KeyE_CratesClosed_TakesNothingAndOffersNothing', async () => {
   // Arrange
   const rig = await start();
   rig.weapon.allowLoot({ shown: false, open: false });
-  standAt(rig, crateWith(rig, isGun));
+  standAt(rig, fill(rig, packOf('rifle'))[0]);
 
   // Act
   rig.key('KeyE');
@@ -216,7 +216,7 @@ for (const [name, mode, g, height, offered] of [['OnSameRoof', 'roof', 20, 20, t
 test('Prompt_CrateAndBagNearby_OffersNearest', async () => {
   // Arrange
   const rig = await start();
-  const crate = crateWith(rig, isGun);
+  const [crate] = fill(rig, packOf('rifle'));
   standAt(rig, crate);
 
   // Act
@@ -260,17 +260,75 @@ test('AllowLoot_CityLoadedDuringGathering_CratesArePlacedAnew', async () => {
   let loaded = false;
   const rig = await start({ overrides: { freeAt: (x: number, y: number) => (loaded ? [x, y] : null) } });
   rig.weapon.allowLoot({ shown: false, open: false });
+  fill(rig, packOf('rifle'));
   rig.frames(130);
   loaded = true;
-  const crate = crateWith(rig, isGun);
 
   // Act
   rig.weapon.allowLoot({ shown: true, open: true });
-  standAt(rig, crate);
+  standAt(rig, BATTLE.placeCrate(rig.game, CELLS[0]));
   rig.key('KeyE');
 
   // Assert
-  assert.equal(rig.weapon.state.name, crate.weapon);
+  assert.equal(rig.weapon.state.name, 'rifle');
+});
+
+test('KeyE_CrateWithManyThings_OpensMenuAndHeldKeyTakesAll', async () => {
+  // Arrange
+  const rig = await start();
+  const asked: unknown[] = [];
+  rig.weapon.bags.askWith((number, pack) => Boolean(asked.push([number, pack])));
+  const inside: Pack = { weapons: ['scar'], kits: 1, modules: ['dot'] };
+  standAt(rig, fill(rig, inside)[0]);
+  const offered = prompt(rig);
+
+  // Act
+  rig.send(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true, cancelable: true }));
+  rig.frames(1);
+  const opened = rig.weapon.search.bag !== null;
+  rig.seconds(1);
+  rig.weapon.bags.lifted(1, inside, true);
+  rig.frames(1);
+
+  // Assert
+  assert.deepEqual([offered, opened, asked], ['Открыть ящик', true, [[1, inside]]]);
+  assert.deepEqual([rig.weapon.owned(), rig.weapon.kits.count, rig.weapon.stash.found()], [['scar'], 1, ['dot']]);
+  assert.deepEqual([rig.weapon.ammo.scar.reserve > rig.weapon.ammo.scar.loaded, rig.weapon.search.bag, prompt(rig)], [true, null, null]);
+});
+
+test('Crate_OtherTakesTheGun_OnlyTheRestIsOffered', async () => {
+  // Arrange
+  const rig = await start();
+  standAt(rig, fill(rig, { weapons: ['scar'], kits: 1 })[0]);
+
+  // Act
+  rig.weapon.bags.lifted(1, packOf('scar'), false);
+  rig.frames(1);
+  rig.key('KeyE');
+
+  // Assert
+  assert.deepEqual([rig.weapon.owned(), rig.weapon.kits.count], [[], 1]);
+});
+
+test('DrawMap_CrateWithNothingNew_IsNotShown', async () => {
+  // Arrange
+  const rig = await start();
+  const places = fill(rig, { modules: ['dot'] }, { modules: ['dot'] });
+  standAt(rig, places[0]);
+  const countMarks = () => {
+    let marks = 0;
+    const canvas = { beginPath() {}, rect: () => marks++, arc: () => marks++, fill() {}, stroke() {} };
+    rig.weapon.drawMap(canvas as unknown as CanvasRenderingContext2D, 1, 200);
+    return marks;
+  };
+  const before = countMarks();
+
+  // Act
+  rig.key('KeyE');
+  rig.frames(1);
+
+  // Assert
+  assert.deepEqual([before, countMarks()], [2, 0]);
 });
 
 test('Kits_OfferedToWounded_RowIsHighlightedNextToKey', async () => {

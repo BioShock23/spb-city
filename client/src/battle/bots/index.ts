@@ -1,5 +1,6 @@
 import { isInAir } from '../../shared/air-mode.ts';
-import { collect, packOf } from './belongings.ts';
+import { isEmpty, without } from '../../weapon/pack.ts';
+import { collect, packOf, wantedFrom } from './belongings.ts';
 import { createBot, motionOf } from './bot.ts';
 import { createBrain } from './brain.ts';
 import { createChance } from './chance.ts';
@@ -17,9 +18,9 @@ import { createAim, isInSight } from './senses.ts';
 import { createWalk, headingTo, turnTo } from './walk.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Link } from '../../net/link.ts';
-import type { Bot as SentBot, Circle, Fired, Flight, Parked, ServerMessage, Taken } from '../../net/protocol.ts';
+import type { Bot as SentBot, Circle, Fired, Flight, Lifted, Parked, ServerMessage, Stock } from '../../net/protocol.ts';
 import type { Health } from '../../player/health.ts';
-import type { Cell, Crate } from '../../weapon/crates/grid.ts';
+import type { PackedCrate } from '../../weapon/crates/grid.ts';
 import type { Ballistics } from '../../world/ballistics.ts';
 import type { BattleRound } from '../round.ts';
 import type { Bot } from './bot.ts';
@@ -36,7 +37,7 @@ import type { WeaponName } from '../../weapon/catalog.ts';
 export type Bots = ReturnType<typeof startBots>;
 
 /** что боты отправляют серверу */
-export type BotLink = Pick<Link, 'lead' | 'botShoot' | 'botTake' | 'botBoard' | 'botPark' | 'botPack'>;
+export type BotLink = Pick<Link, 'lead' | 'botShoot' | 'botLift' | 'botBoard' | 'botPark' | 'botPack'>;
 
 interface BotParts {
   round: BattleRound;
@@ -87,7 +88,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
   const fighters = createFighters(game, { round, health });
   const aim = createAim(weapon?.world);
   const bots = new Map<number, Bot>();
-  const opened: Cell[] = [];
+  const stocks = new Map<number, Stock>();
   let town: Town | null = null;
   let scene = emptyScene;
   let noises: Noise[] = [];
@@ -97,11 +98,6 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
 
   const send = <Name extends keyof BotLink>(name: Name, ...values: Parameters<BotLink[Name]>) => (net.link as Record<Name, (...values: unknown[]) => void> | undefined)?.[name](...values);
 
-  const remember = (cell: Cell) => {
-    opened.push(cell);
-    town?.crates.open(cell);
-  };
-
   /** Карта и ящики строятся один раз на бой, вокруг первого круга. */
   const settle = () => {
     const { zone, camp } = round.data!;
@@ -109,10 +105,9 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     if (town && Math.hypot(town.ground.middle.x - middle.x, town.ground.middle.y - middle.y) < MOVED && middle.radius <= town.ground.middle.radius) return;
     const ground = createGround(game, middle);
     const paths = createPaths(ground);
-    const crates = createBotCrates(game, ground, { grid });
+    const crates = createBotCrates(game, ground, [...stocks.values()], grid);
     const flow = createFlow(ground);
-    opened.forEach(crates.open);
-    const take = (bot: Bot, { column, row }: Crate) => send('botTake', bot.id, { column, row });
+    const take = (bot: Bot, { number, pack }: PackedCrate) => send('botLift', bot.id, { number, pack: wantedFrom(bot, pack) });
     const rides = createRides({ game, ground, cars, board: ({ id }, number) => send('botBoard', id, number), park: ({ id }, { x, y, height, yaw }) => send('botPark', id, { x, y, height, yaw }) });
     town = {
       ground, paths, crates, flow, rides,
@@ -262,31 +257,38 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     }
   };
 
-  const learnTaken = ({ by, ...cell }: Taken) => {
+  /** Пустой got значит, что бота опередили. */
+  const learnLifted = ({ number, by, pack: got }: Lifted) => {
+    const stock = stocks.get(number);
+    if (stock) {
+      stock.pack = without(stock.pack, got);
+      town?.crates.change(number, stock.pack);
+    }
     const bot = bots.get(by);
-    const crate = town?.crates.at(cell);
-    if (bot && crate) {
-      collect(bot, crate, clock());
+    if (!bot) return;
+    if (!isEmpty(got)) {
+      collect(bot, got, clock());
       send('botPack', bot.id, packOf(bot));
     }
-    if (bot) Object.assign(bot, { asked: 0 });
-    remember(cell);
-    if (bot?.goal?.crate) town!.brain.forget(bot, clock(), chance.between(200, 900));
+    bot.asked = 0;
+    if (bot.goal?.crate) town!.brain.forget(bot, clock(), chance.between(200, 900));
   };
 
   /** Часы у каждого боя свои и идут с нуля, поэтому время из прошлого боя забывается целиком. */
   const reset = () => {
     bots.clear();
-    opened.length = 0;
+    stocks.clear();
     [town, scene, noises, parked] = [null, emptyScene, [], []];
     [turn, told, refreshed] = [0, 0, 0];
     cars.clear();
   };
 
   const RECEIVE: Receivers = {
-    welcome(message) {
-      reset();
-      message.crates.forEach(remember);
+    welcome: reset,
+    /** Ящики приходят до боя, карта строится по ним. */
+    crates({ crates: list }) {
+      for (const stock of list) stocks.set(stock.number, { ...stock });
+      town = null;
     },
     herd: ({ bots: list }) => adopt(list),
     snapshot: ({ neighbors }) => bots.size && neighbors.forEach(({ id, health: left }) => learnHealth(id, left)),
@@ -294,7 +296,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     placed: ({ id, place }) => place > 1 && learnHealth(id, 0),
     left: ({ id }) => learnHealth(id, 0),
     fired: hear,
-    taken: learnTaken,
+    lifted: learnLifted,
     /** Сервер присылает только те машины, у которых что-то поменялось. */
     cars({ cars: list }) {
       for (const car of list) cars.set(car.number, car);
@@ -312,9 +314,8 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
   };
 
   return {
-    /** Свои боты и ящики, для проверок. */
+    /** Свои боты, для проверок. */
     bots,
-    crateAt: (cell: Cell) => town?.crates.at(cell),
     receive(message: ServerMessage) {
       fighters.receive(message);
       (RECEIVE as Record<string, ((message: ServerMessage) => unknown) | undefined>)[message.type]?.(message);

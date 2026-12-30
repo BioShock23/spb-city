@@ -1,52 +1,61 @@
 import { BATTLE, keyOf } from '../../weapon/crates/grid.ts';
-import type { Cell, Crate, CrateGrid } from '../../weapon/crates/grid.ts';
+import { isEmpty, mainOf } from '../../weapon/pack.ts';
+import type { Pack, Stock } from '../../net/protocol.ts';
+import type { Cell, CrateGrid, PackedCrate } from '../../weapon/crates/grid.ts';
 import type { Ground, Point } from './ground.ts';
 
 export type BotCrates = ReturnType<typeof createBotCrates>;
 
-/** сетка ящиков; size: сторона клетки в метрах */
-export type BotGrid = Pick<CrateGrid, 'cellsAround' | 'placeCrate'> & { size: number };
+/** сетка ящиков */
+export type BotGrid = Pick<CrateGrid, 'placeCrate'>;
 
 type CrateGame = Parameters<CrateGrid['placeCrate']>[0];
 
 const SPARE = 30;
 const CELLS_STEP = 4;
 
-/** Боевая сетка ящиков, та же, что у игрока. size и ORIGIN как в ней. */
-const GRID = { ...BATTLE, size: 50 };
+/** Боевая сетка ящиков, та же, что у игрока. SIZE и ORIGIN как в ней. */
+const SIZE = 50;
 const ORIGIN = 2000;
 
-/** Ящики на всём поле боя. Место ищется долго, поэтому за кадр добавляется несколько клеток, начиная с середины. */
-export const createBotCrates = (game: CrateGame, ground: Ground, { grid = GRID }: { grid?: BotGrid } = {}) => {
+/** Ящики на всём поле боя, что в них, говорит сервер. Место ищется долго, поэтому за кадр добавляется несколько клеток, начиная с середины. */
+export const createBotCrates = (game: CrateGame, ground: Ground, stocks: readonly Stock[], grid: BotGrid = BATTLE) => {
   const { x, y, radius } = ground.middle;
-  const cells = grid.cellsAround(x, y, Math.ceil(radius / grid.size) + 1);
-  const known = new Map<string, Crate>();
-  const opened = new Set<string>();
+  const cornerOf = ({ column, row }: Cell) => ({ x: (column - ORIGIN) * SIZE, y: (row - ORIGIN) * SIZE });
+  const away = (spot: Point) => Math.hypot(spot.x - x, spot.y - y);
+  const waiting = [...stocks].sort((a, b) => away(cornerOf(a.cell)) - away(cornerOf(b.cell)));
+  const known = new Map<number, PackedCrate>();
 
-  const isInside = (crate: Point) => Math.hypot(crate.x - x, crate.y - y) < radius + SPARE;
+  const isInside = (crate: Point) => away(crate) < radius + SPARE;
 
   /** В клетке посреди воды или за краем поля искать нечего, а поиск там самый долгий. */
-  const hasRoom = ({ column, row }: Cell) => ground.hasRoom((column - ORIGIN) * grid.size, (row - ORIGIN) * grid.size, grid.size);
+  const hasRoom = (cell: Cell) => {
+    const corner = cornerOf(cell);
+    return ground.hasRoom(corner.x, corner.y, SIZE);
+  };
 
-  const learn = (cell: Cell) => {
+  const learn = ({ number, cell, pack }: Stock) => {
     if (!hasRoom(cell)) return;
-    const crate = grid.placeCrate(game, cell);
-    if (crate && isInside(crate) && ground.isReachable(crate.x, crate.y)) known.set(keyOf(crate), crate);
+    const place = grid.placeCrate(game, cell);
+    if (!place || !isInside(place) || !ground.isReachable(place.x, place.y)) return;
+    known.set(number, { ...place, number, pack, weapon: mainOf(pack) });
   };
 
   return {
     step() {
-      if (ground.ready) cells.splice(0, CELLS_STEP).forEach(learn);
+      if (ground.ready) waiting.splice(0, CELLS_STEP).forEach(learn);
     },
     /** Все ли ящики уже найдены. */
     get ready() {
-      return ground.ready && !cells.length;
+      return ground.ready && !waiting.length;
     },
-    open: (cell: Cell) => opened.add(keyOf(cell)),
-    at: (cell: Cell) => known.get(keyOf(cell)),
-    isFull: (cell: Cell) => !opened.has(keyOf(cell)),
+    /** Теперь в ящике осталось pack. */
+    change(number: number, pack: Pack) {
+      const crate = known.get(number);
+      if (crate) Object.assign(crate, { pack, weapon: mainOf(pack) });
+    },
     keyOf,
-    /** Ещё не открытые. */
-    full: () => [...known.values()].filter((crate) => !opened.has(keyOf(crate))),
+    /** В которых ещё что-то есть. */
+    full: () => [...known.values()].filter(({ pack }) => !isEmpty(pack)),
   };
 };

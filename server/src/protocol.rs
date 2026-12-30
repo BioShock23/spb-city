@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 17;
+pub const VERSION: u16 = 18;
 
 pub type PlayerId = u16;
 
@@ -187,7 +187,7 @@ record!(
     }
 );
 record!(
-    /// Взять из рюкзака с этим номером то, что перечислено в pack.
+    /// Взять из ящика или рюкзака с этим номером то, что перечислено в pack.
     Lift {
         number: u16,
         pack: Pack
@@ -202,9 +202,9 @@ record!(BotShot {
     id: PlayerId,
     shot: Shot
 });
-record!(BotTake {
+record!(BotLift {
     id: PlayerId,
-    cell: Take
+    lift: Lift
 });
 record!(BotPack {
     id: PlayerId,
@@ -378,7 +378,7 @@ record!(
     }
 );
 record!(
-    /// Боец by забрал из рюкзака pack. Пустой pack видит только тот, кого опередили.
+    /// Боец by забрал из ящика или рюкзака pack. Пустой pack видит только тот, кого опередили.
     Lifted {
         number: u16,
         by: PlayerId,
@@ -386,6 +386,15 @@ record!(
     }
 );
 record!(Bags { bags: Vec<Bag> });
+record!(
+    /// Ящик боя в этой клетке и всё, что в нём. Номера у ящиков и рюкзаков общие.
+    Stock {
+        number: u16,
+        cell: Take,
+        pack: Pack
+    }
+);
+record!(Crates { crates: Vec<Stock> });
 record!(Bot {
     id: PlayerId,
     health: u8,
@@ -440,7 +449,7 @@ messages!(ClientMessage {
     16 => Lift(Lift),
     17 => Lead(Lead),
     18 => BotShoot(BotShot),
-    19 => BotTake(BotTake),
+    19 => BotLift(BotLift),
     20 => BotBoard(BotBoard),
     21 => BotPark(BotPark),
     22 => Pack(Pack),
@@ -474,6 +483,7 @@ messages!(ServerMessage {
     22 => Healed(Healed),
     23 => Lifted(Lifted),
     24 => Scooters(Scooters),
+    25 => Crates(Crates),
 });
 
 #[cfg(test)]

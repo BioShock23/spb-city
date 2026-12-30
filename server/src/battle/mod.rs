@@ -5,6 +5,7 @@ mod names;
 mod plane;
 mod ring;
 mod scooters;
+mod stock;
 #[cfg(test)]
 mod tests;
 mod tour;
@@ -20,12 +21,11 @@ use crate::battle::names::NAMES;
 use crate::battle::plane::{Route, passenger};
 use crate::battle::ring::{Ring, circle_at};
 use crate::battle::scooters::Scooters;
-use crate::crates::Crates;
 use crate::protocol::{
-    Bags as BagList, Board, Bot, BotBoard, BotPack, BotPark, BotShot, BotTake, Cars, Circle, City, ClientMessage,
-    Daytime, Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Lifted, Mode, Motion, Mount, Pack, Park, Parked, Phase,
-    Placed, PlayerId, Rammed, Round, Scene, Scooter, Scooters as ScooterList, ServerMessage, Shot, Struck, Take,
-    Weapon, Weather, Welcome,
+    Bags as BagList, Board, Bot, BotBoard, BotLift, BotPack, BotPark, BotShot, Cars, Circle, City, ClientMessage,
+    Crates as CrateList, Daytime, Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Lifted, Mode, Motion, Mount, Pack,
+    Park, Parked, Phase, Placed, PlayerId, Rammed, Round, Scene, Scooter, Scooters as ScooterList, ServerMessage, Shot,
+    Struck, Weapon, Weather, Welcome,
 };
 use crate::random::Dice;
 use crate::scenario::{Letter, Mail, Scenario, To};
@@ -133,7 +133,6 @@ pub struct Battle {
     route: Route,
     ring: Ring,
     world: World,
-    crates: Crates,
     garage: Garage,
     scooters: Scooters,
     bags: Bags,
@@ -181,10 +180,9 @@ impl Battle {
                 sight: ACROSS,
                 ..limits
             }),
-            crates: Crates::battle(),
             garage: Garage::new(arena.cars),
             scooters: Scooters::new(arena.scooters, &mut dice),
-            bags: Bags::default(),
+            bags: Bags::new(stock::fill(arena, &mut dice)),
             fighters: BTreeMap::new(),
             phase: Phase::Gathering,
             latest: now + LONGEST_GATHERING / settings.pace,
@@ -492,23 +490,7 @@ impl Battle {
         self.mail.send(to, ServerMessage::Scooters(ScooterList { scooters }));
     }
 
-    fn take(&mut self, id: PlayerId, cell: &Take, now: f64) {
-        let near = |(x, y)| self.crates.is_near(cell, x, y);
-        if !self.is_on() || !self.world.on_foot(id, now).is_some_and(near) {
-            return;
-        }
-        match self.crates.take(id, cell, now) {
-            Ok(taken) => {
-                if let Some(fighter) = self.fighters.get_mut(&id) {
-                    fighter.supplies += 1;
-                }
-                self.mail.send(To::All, ServerMessage::Taken(taken));
-            }
-            Err(taken) => self.mail.send(To::One(id), ServerMessage::Taken(taken)),
-        }
-    }
-
-    /// Аптечек не больше, чем открытых ящиков и аптечек из рюкзаков. На отказ отвечает прежним здоровьем.
+    /// Аптечек не больше, чем взято из ящиков и рюкзаков. На отказ отвечает прежним здоровьем.
     fn heal(&mut self, id: PlayerId, amount: u8, now: f64) {
         let Some(fighter) = self.fighters.get_mut(&id).filter(|fighter| !fighter.out) else {
             return;
@@ -538,7 +520,11 @@ impl Battle {
         if let Some(fighter) = self.fighters.get_mut(&id) {
             fighter.supplies += u16::from(got.kits);
         }
-        let to = if got.is_empty() { To::One(id) } else { To::All };
+        let to = if got.is_empty() {
+            To::One(self.owner(id))
+        } else {
+            To::All
+        };
         self.mail.send(
             to,
             ServerMessage::Lifted(Lifted {
@@ -679,6 +665,12 @@ impl Scenario for Battle {
                 scooters: self.scooters.all(),
             }),
         );
+        self.mail.send(
+            To::One(id),
+            ServerMessage::Crates(CrateList {
+                crates: self.bags.crates(),
+            }),
+        );
         Some(Welcome {
             id,
             time: now,
@@ -722,7 +714,6 @@ impl Scenario for Battle {
                         .send(To::One(owner), ServerMessage::Rammed(Rammed::from(id, ram)));
                 }
             }
-            ClientMessage::Take(cell) => self.take(id, &cell, now),
             ClientMessage::Ready(ready) if self.phase == Phase::Gathering => {
                 if let Some(fighter) = self.fighters.get_mut(&id) {
                     fighter.ready = ready.ready;
@@ -744,7 +735,7 @@ impl Scenario for Battle {
                 }
             }
             ClientMessage::BotShoot(BotShot { id: bot, shot }) if self.leads(id, bot) => self.shoot(bot, shot, now),
-            ClientMessage::BotTake(BotTake { id: bot, cell }) if self.leads(id, bot) => self.take(bot, &cell, now),
+            ClientMessage::BotLift(BotLift { id: bot, lift }) if self.leads(id, bot) => self.lift(bot, &lift, now),
             ClientMessage::BotPack(BotPack { id: bot, pack }) if self.leads(id, bot) => self.carry(bot, pack),
             ClientMessage::BotBoard(BotBoard { id: bot, number }) if self.leads(id, bot) => {
                 self.board(bot, number, now);

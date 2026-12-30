@@ -3,34 +3,39 @@ import { test } from 'node:test';
 
 import { layOut } from '../../src/weapon/bench/layout.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
-import { BATTLE, MODULE } from '../../src/weapon/crates/grid.ts';
+import { BATTLE } from '../../src/weapon/crates/grid.ts';
 import { RACKS } from '../../src/weapon/modules/catalog.ts';
 import { createStash, FINDS } from '../../src/weapon/modules/stash.ts';
 import { NOTHING } from '../../src/weapon/pack.ts';
 import { startRig } from '../support/weapon-rig.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
-import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
+import type { FindName } from '../../src/weapon/modules/stash.ts';
 import type { Rig } from '../support/weapon-rig.ts';
 
 const NAMES = Object.keys(WEAPONS) as WeaponName[];
-const COUNT = Object.keys(FINDS).length;
-const CELL = { column: 2001, row: 1999 };
+const ALL = Object.keys(FINDS) as FindName[];
 const packOf = (...weapons: WeaponName[]) => ({ ...NOTHING, weapons });
 const BAG = { number: 7, pack: packOf('rifle'), x: 0, y: 1, height: 0 };
 
 const optionsOf = (name: WeaponName) => Object.entries(RACKS[name]).flatMap(([slot, { options }]) => options.map((option) => ({ slot, option: option.name })));
 
-const start = () => startRig({ battle: true, overrides: { freeAt: (x: number, y: number) => [x, y] } });
+/** В каждом ящике по одному модулю. */
+const start = async () => {
+  const rig = await startRig({ battle: true, overrides: { freeAt: (x: number, y: number) => [x, y] } });
+  const cells = BATTLE.cellsAround(0, 0, 2);
+  rig.weapon.fillCrates(ALL.map((find, i) => ({ number: 100 + i, cell: cells[i], pack: { ...NOTHING, modules: [find] } })));
+  return { ...rig, places: cells.map((cell) => BATTLE.placeCrate(rig.game, cell)!) };
+};
 
-const moduleCrates = (rig: Rig) => BATTLE.cellsAround(0, 0, 12).map((cell: Cell) => BATTLE.placeCrate(rig.game, cell) as Crate).filter(({ weapon }) => weapon === MODULE);
+type Stand = Awaited<ReturnType<typeof start>>;
 
 const standAt = (rig: Rig, { x, y }: { x: number; y: number }) => {
   Object.assign(rig.game.player, { x, y: y - 1 });
   rig.frames(130);
 };
 
-const openModules = (rig: Rig, count: number) => {
-  for (const crate of moduleCrates(rig).slice(0, count)) {
+const openModules = (rig: Stand, count = ALL.length) => {
+  for (const crate of rig.places.slice(0, count)) {
     standAt(rig, crate);
     rig.key('KeyE');
   }
@@ -55,18 +60,6 @@ const choose = (rig: Rig, slot: string, option: string) => {
   rig.click();
 };
 
-test('Take_SameCrateAgainAndAgain_GivesEveryModuleOnce', () => {
-  // Arrange
-  const stash = createStash();
-
-  // Act
-  const finds = Array.from({ length: COUNT + 1 }, () => stash.take(CELL));
-
-  // Assert
-  assert.equal(new Set(finds.slice(0, COUNT)).size, COUNT);
-  assert.equal(finds[COUNT], null);
-});
-
 test('Has_NothingFound_OnlyStandardModules', () => {
   // Arrange
   const stash = createStash();
@@ -83,7 +76,7 @@ test('Has_EverythingFound_OpensEveryModuleOfEveryWeapon', () => {
   const stash = createStash();
 
   // Act
-  for (let i = 0; i < COUNT; i++) stash.take(CELL);
+  ALL.forEach(stash.add);
 
   // Assert
   assert.deepEqual(NAMES.flatMap((name) => optionsOf(name).filter(({ slot, option }) => !stash.has(name, slot, option))), []);
@@ -92,9 +85,7 @@ test('Has_EverythingFound_OpensEveryModuleOfEveryWeapon', () => {
 test('KeyE_ModuleCrateWithBareHands_KeepsModuleForLater', async () => {
   // Arrange
   const rig = await start();
-  const crate = moduleCrates(rig)[0];
-  const find = rig.weapon.stash.inside(crate)!;
-  standAt(rig, crate);
+  standAt(rig, rig.places[0]);
   const offered = rig.find('#loot span').textContent;
 
   // Act
@@ -102,8 +93,8 @@ test('KeyE_ModuleCrateWithBareHands_KeepsModuleForLater', async () => {
   rig.frames(1);
 
   // Assert
-  assert.equal(offered, `Взять ${FINDS[find].take}`);
-  assert.notEqual(rig.weapon.stash.inside(crate), find);
+  assert.equal(offered, `Взять ${FINDS[ALL[0]].take}`);
+  assert.deepEqual(rig.weapon.stash.found(), [ALL[0]]);
   assert.equal(rig.find('#loot').hidden, true);
   assert.deepEqual([rig.weapon.state.name, rig.weapon.owned()], [null, []]);
 });
@@ -126,7 +117,7 @@ test('Bench_ModuleNotFound_IsShownButCannotBeFitted', async () => {
 test('Bench_ModulesFoundBeforeWeapon_CanBeFitted', async () => {
   // Arrange
   const rig = await start();
-  openModules(rig, COUNT);
+  openModules(rig);
   giveRifle(rig);
   const noticed = rig.find('#fit').classList.contains('fresh');
 
@@ -143,7 +134,7 @@ test('Bench_ModulesFoundBeforeWeapon_CanBeFitted', async () => {
 test('Take_WeaponDroppedAndFoundAgain_KeepsItsModules', async () => {
   // Arrange
   const rig = await start();
-  openModules(rig, COUNT);
+  openModules(rig);
   giveRifle(rig);
   rig.weapon.modules.fit('rifle', 'magazine', 'long');
 
@@ -167,15 +158,13 @@ test('Take_WeaponDroppedAndFoundAgain_KeepsItsModules', async () => {
 test('Reset_NewRound_LosesModules', async () => {
   // Arrange
   const rig = await start();
-  const crate = moduleCrates(rig)[0];
-  const find = rig.weapon.stash.inside(crate);
   openModules(rig, 3);
 
   // Act
   rig.weapon.reset();
 
   // Assert
-  assert.equal(rig.weapon.stash.inside(crate), find);
+  assert.deepEqual(rig.weapon.stash.found(), []);
   assert.equal(rig.weapon.stash.has('rifle', 'muzzle', 'suppressor'), false);
 });
 
@@ -186,7 +175,7 @@ test('Find_OnPhone_StandsOnWeaponByItself', async () => {
   globalThis.matchMedia = ((query: string) => ({ ...matchMedia(query), matches: query.includes('coarse') })) as typeof matchMedia;
 
   // Act
-  openModules(rig, COUNT);
+  openModules(rig);
   giveRifle(rig);
   globalThis.matchMedia = matchMedia;
 

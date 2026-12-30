@@ -1,8 +1,6 @@
-import { chance } from '../crates/grid.ts';
 import { RACKS } from './catalog.ts';
 import type { WeaponName } from '../catalog.ts';
 import type { Module } from '../../net/protocol.ts';
-import type { Cell } from '../crates/grid.ts';
 
 /** options: какие модули крестовины открывает находка, на разном оружии они называются по-разному. title: подпись плитки, take: что написать у ящика */
 interface FindKind {
@@ -30,17 +28,10 @@ export type FindName = Module;
 export type Stash = ReturnType<typeof createStash>;
 
 const NAMES = Object.keys(FINDS) as FindName[];
-const SALT = 102;
 
 const findOf = (option: string) => NAMES.find((find) => (FINDS[find].options as string[]).includes(option));
 
 const suits = (name: WeaponName, find: FindName) => Object.values(RACKS[name]).some(({ options: [, ...others] }) => others.some((option) => findOf(option.name) === find));
-
-/** Что лежит в ящике этой клетки: из того, чего у нашедшего ещё нет. null: собрано всё. */
-export const findIn = (cell: Cell, found: ReadonlySet<FindName>): FindName | null => {
-  const first = Math.floor(chance(cell, SALT) * NAMES.length);
-  return [...NAMES.slice(first), ...NAMES.slice(0, first)].find((find) => !found.has(find)) ?? null;
-};
 
 /**
  * Найденные модули. Находка остаётся до конца боя и годится на любое оружие, даже если его пока нет.
@@ -49,8 +40,6 @@ export const findIn = (cell: Cell, found: ReadonlySet<FindName>): FindName | nul
 export const createStash = ({ all = false } = {}) => {
   const found = new Set<FindName>();
   const fresh = new Set<FindName>();
-
-  const inside = (cell: Cell) => findIn(cell, found);
 
   const add = (find: FindName) => [found, fresh].forEach((finds) => finds.add(find));
 
@@ -61,16 +50,10 @@ export const createStash = ({ all = false } = {}) => {
   };
 
   return {
-    inside,
     has,
     add,
     /** Всё найденное. */
     found: () => [...found],
-    take(cell: Cell) {
-      const find = inside(cell);
-      if (find) add(find);
-      return find;
-    },
     /** Есть ли для оружия находка, которую игрок ещё не видел в крестовине. */
     hasNews: (name: WeaponName) => [...fresh].some((find) => suits(name, find)),
     look(name: WeaponName) {
