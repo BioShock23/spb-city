@@ -95,7 +95,7 @@ test('Modules_EveryPart_ExistsInModel', () => {
   assert.deepEqual(missing.map(({ weapon, option }) => `${weapon} ${option.name}`), []);
 });
 
-test('StandardParts_FoundWeapon_OnlySnipersHaveScope', () => {
+test('StandardParts_FoundWeapon_HasNoOptics', () => {
   // Arrange
   const names = NAMES;
 
@@ -103,7 +103,7 @@ test('StandardParts_FoundWeapon_OnlySnipersHaveScope', () => {
   const withOptics = names.filter((name) => standardParts(name).some((part) => part in SIGHTS));
 
   // Assert
-  assert.deepEqual(withOptics, ['mrad', 'barrett']);
+  assert.deepEqual(withOptics, []);
 });
 
 test('Views_NativeSight_EyeWhereModuleStands', () => {

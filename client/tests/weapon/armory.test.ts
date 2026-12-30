@@ -147,6 +147,7 @@ test('Aim_SniperRifle_OpensSeeThroughEyepiece', async () => {
   // Arrange
   const rig = await scoped('mrad');
   rig.arm('mrad');
+  rig.weapon.modules.fit('mrad', 'sight', 'scope');
   const lensOf = (draws: MeshCall[]) => draws.find(({ layer }) => layer === 'lens');
 
   // Act

@@ -13,6 +13,7 @@ export const FINDS = {
   dot: { take: 'коллиматор', options: ['collimator', 'reflex'] },
   holographic: { take: 'голографический прицел', options: ['holographic'] },
   magnifier: { take: 'оптику ×3', options: ['magnifier'] },
+  scope: { take: 'снайперский прицел', options: ['scope', 'heavyScope'] },
   suppressor: { take: 'глушитель', options: ['suppressor'] },
   compensator: { take: 'компенсатор', options: ['compensator', 'choke'] },
   vertical: { take: 'вертикальную рукоять', options: ['vertical', 'bipod'] },
@@ -28,7 +29,6 @@ export type Stash = ReturnType<typeof createStash>;
 
 const NAMES = Object.keys(FINDS) as FindName[];
 const SALT = 102;
-const ALWAYS = 'irons';
 
 const findOf = (option: string) => NAMES.find((find) => (FINDS[find].options as string[]).includes(option));
 
@@ -49,7 +49,7 @@ export const createStash = ({ all = false } = {}) => {
   };
 
   const has = (name: WeaponName, slot: string, option: string) => {
-    if (all || option === ALWAYS || RACKS[name][slot].options[0].name === option) return true;
+    if (all || RACKS[name][slot].options[0].name === option) return true;
     const find = findOf(option);
     return find !== undefined && found.has(find);
   };
@@ -71,7 +71,7 @@ export const createStash = ({ all = false } = {}) => {
     /** Чем занять пустые места оружия: место и модуль. */
     spare: (name: WeaponName, fitted: Record<string, string>) =>
       Object.entries(RACKS[name]).flatMap(([slot, { options: [standard, ...others] }]) => {
-        const option = fitted[slot] === standard.name && others.find((other) => other.name !== ALWAYS && has(name, slot, other.name));
+        const option = fitted[slot] === standard.name && others.find((other) => has(name, slot, other.name));
         return option ? [[slot, option.name]] : [];
       }),
     reset() {

@@ -35,7 +35,7 @@ export interface ModuleRow {
 export type Rack = Record<string, ModuleRow>;
 
 /**
- * Сменные модули. Первый в каждом ряду стоит с самого начала: оружие находят голым, только снайперские с прицелом.
+ * Сменные модули. Первый в каждом ряду стоит с самого начала: оружие находят голым.
  * Сами модули и что они меняют в options.ts и sights.ts, места на оружии в mounts.ts.
  * part: деталь модели из src/weapon/models/modules.ts, null: модуля нет, не указана: он часть самого оружия.
  * hand: какой деталью нарисована левая рука. at у модуля: стоит не там, где остальные.
@@ -93,13 +93,13 @@ export const RACKS: Record<WeaponName, Rack> = {
     magazine: magazines([0, -0.12, 0.02], { standard: 20, long: 32, short: 8 }),
   },
   mrad: {
-    sight: sights('mrad', { native: 'scope', irons: { sight: [0, 0.0985, 0.12], distance: 0.08, zoom: 0.25, about: { part: 'irons' } }, others: ['scope', 'magnifier', 'holographic'], first: 'scope' }),
+    sight: sights('mrad', { native: 'scope', irons: { sight: [0, 0.0985, 0.12], distance: 0.08, zoom: 0.25, about: { part: 'irons' } }, others: ['scope', 'magnifier', 'holographic'] }),
     muzzle: muzzles('mrad', { standard: 'Дульный тормоз', tip: -0.42, brake: true }),
     grip: bipods('mrad'),
     magazine: magazines([0, -0.08, 0.01], { standard: 10, long: 15 }),
   },
   barrett: {
-    sight: sights('barrett', { native: 'heavyScope', irons: { sight: [0, 0.1038, 0.25], distance: 0.08, zoom: 0.25, about: { part: 'irons' } }, others: ['heavyScope', 'magnifier', 'holographic'], first: 'heavyScope' }),
+    sight: sights('barrett', { native: 'heavyScope', irons: { sight: [0, 0.1038, 0.25], distance: 0.08, zoom: 0.25, about: { part: 'irons' } }, others: ['heavyScope', 'magnifier', 'holographic'] }),
     muzzle: muzzles('barrett', { standard: 'Дульный тормоз', tip: -0.42, brake: true }),
     grip: bipods('barrett'),
     magazine: magazines([0, -0.12, 0.1], { standard: 5, long: 10 }),

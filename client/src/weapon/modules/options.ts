@@ -19,8 +19,6 @@ interface SightRow {
   native: SightName;
   irons: Irons;
   others: SightName[];
-  /** стоит при находке вместо мушки и целика */
-  first?: SightName;
   /** прицел сидит на затворе и ездит с ним */
   rides?: 'slide';
 }
@@ -34,7 +32,7 @@ const muzzleAt = (name: WeaponName, reach: number) => {
   return { muzzle: add(bore, [0, 0, reach * girth]) };
 };
 
-export const sights = (name: WeaponName, { native, irons: { sight, distance, zoom, about }, others, first, rides }: SightRow): ModuleRow => {
+export const sights = (name: WeaponName, { native, irons: { sight, distance, zoom, about }, others, rides }: SightRow): ModuleRow => {
   const { rail } = MOUNTS[name];
   const against = (pace: number) => (pace === SIGHTS[native].pace ? {} : { factors: { aimTime: pace / SIGHTS[native].pace } });
   const quick = IRONS_PACE < SIGHTS[native].pace;
@@ -47,8 +45,7 @@ export const sights = (name: WeaponName, { native, irons: { sight, distance, zoo
     const seen: Partial<AimView> = { lens: undefined, ...view, sight: add(rail, add(eye, [0, 0, back])) };
     return { name: kind, title, part: kind, rides, good, bad, ...(kind !== native && { view: seen }), ...against(pace) };
   });
-  const row = [irons, ...options];
-  return { title: 'Прицел', side: 'up', at: add(rail, [0, 0.029, 0]), options: first ? row.sort((a, b) => Number(b.name === first) - Number(a.name === first)) : row };
+  return { title: 'Прицел', side: 'up', at: add(rail, [0, 0.029, 0]), options: [irons, ...options] };
 };
 
 /** tip: где кончается цевьё, на значке виден только ствол впереди него. choke: сужение дроби вместо компенсатора. brake: тормоз уже стоит. */

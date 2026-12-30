@@ -65,7 +65,7 @@ test('Take_SameCrateAgainAndAgain_GivesEveryModuleOnce', () => {
   assert.equal(finds[COUNT], null);
 });
 
-test('Has_NothingFound_OnlyStandardModulesAndIrons', () => {
+test('Has_NothingFound_OnlyStandardModules', () => {
   // Arrange
   const stash = createStash();
 
@@ -73,7 +73,7 @@ test('Has_NothingFound_OnlyStandardModulesAndIrons', () => {
   const open = NAMES.flatMap((name) => optionsOf(name).filter(({ slot, option }) => stash.has(name, slot, option)).map(({ slot, option }) => [name, slot, option]));
 
   // Assert
-  assert.ok(open.every(([name, slot, option]) => option === 'irons' || RACKS[name as WeaponName][slot].options[0].name === option));
+  assert.ok(open.every(([name, slot, option]) => RACKS[name as WeaponName][slot].options[0].name === option));
 });
 
 test('Has_EverythingFound_OpensEveryModuleOfEveryWeapon', () => {
