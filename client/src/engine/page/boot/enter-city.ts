@@ -1,4 +1,5 @@
 import { hooks } from '../../../game.ts';
+import { leaveQuietly } from './leaving.ts';
 import { reportStage } from './telemetry.ts';
 import { quality } from './quality.ts';
 import { initialResolutionScale } from './frame-governor.ts';
@@ -176,7 +177,7 @@ export function watchPageLifecycle() {
       citySound.sleep();
     }
     const lostPanel = queryElement('#lost');
-    const reloadPage = () => location.reload();
+    const reloadPage = () => leaveQuietly(() => location.reload());
     lostPanel.querySelector('button')!.onclick = () => {
       try {
         const savedState = JSON.parse(sessionStorage.getItem('spbre')!);

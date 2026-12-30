@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const port = Number(process.env.PORT ?? 5188);
-const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.bin': 'application/octet-stream', '.webp': 'image/webp', '.m4a': 'audio/mp4' };
+const types: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.bin': 'application/octet-stream', '.webp': 'image/webp', '.m4a': 'audio/mp4', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
 createServer((request, response) => {
   const { pathname } = new URL(request.url!, 'http://localhost');

@@ -61,6 +61,12 @@ export const STYLE = `
 #menu #mi button:hover{background:rgba(255,255,255,.18)}
 #menu #vol{padding-right:4px;border-radius:12px;background:rgba(255,255,255,.08)}
 #menu #vol button{flex:none;background:none}
+#menu #mi #bfull[hidden]{display:none}
+#menu #mi #bfull.on{background:rgba(255,255,255,.26)}
+#menu #fresh:not([hidden]){display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(255,206,84,.16)}
+#menu #fresh b{color:#ffce54}
+.battle #menu #vol:has(~ #bfull:not([hidden])){grid-column:1/-2}
+.battle #menu #bfull{order:1;justify-self:end;width:44px;height:44px}
 #menu #credits{display:flex;gap:14px;margin-top:12px;font-size:11px;opacity:.45}
 #menu #credits a{color:inherit;text-decoration:none}
 #menu #credits a:hover{text-decoration:underline}

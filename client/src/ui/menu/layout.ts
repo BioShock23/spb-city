@@ -23,7 +23,7 @@ export const buildLayout = ([title, details]: string[]) => {
     create('small', { textContent: details }));
   const tipsPanel = create('div', { id: 'tips' }, more, tips);
   groups.append(create('div', { className: 'last' }, find('#mv'), find('#ma')));
-  const menu = create('div', { id: 'menu' }, create('div', { className: 'bar' }, find('#s'), find('#mi')), groups, legend, ...[find('#credits')].filter(Boolean));
+  const menu = create('div', { id: 'menu' }, create('div', { className: 'bar' }, find('#s'), find('#mi')), ...[find('#fresh')].filter(Boolean), groups, legend, ...[find('#credits')].filter(Boolean));
   document.body.append(create('style', { textContent: STYLE }), menu, tipsPanel);
   return { legend, tips, more };
 };

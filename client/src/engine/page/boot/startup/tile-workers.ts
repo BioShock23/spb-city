@@ -1,3 +1,4 @@
+import { leaveQuietly } from '../leaving.ts';
 import { pendingTileJobs } from '../../../shared/tiles/tile-streaming.ts';
 import { inflateRaw } from '../../city/binary-format.ts';
 import { landmarkLodState, landmarkStreamer } from '../../landmarks/landmark-lod.ts';
@@ -141,7 +142,7 @@ export function releaseMemoryOnExit(loading: Loading) {
       }
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     });
-    addEventListener('pageshow', (pageShowEvent) => pageShowEvent.persisted && location.reload());
+    addEventListener('pageshow', (pageShowEvent) => pageShowEvent.persisted && leaveQuietly(() => location.reload()));
   }
 }
 

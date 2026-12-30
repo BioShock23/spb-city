@@ -1,3 +1,4 @@
+import { leaveQuietly } from '../../engine/page/boot/leaving.ts';
 import { everyFrame } from '../../shared/frame.ts';
 import { createLesson } from '../../shared/lesson.ts';
 import { createFinish } from './finish.ts';
@@ -172,7 +173,7 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
     previous: () => turnWatch(-1),
     next: () => turnWatch(1),
     leave: crossOver,
-    reload: () => location.reload(),
+    reload: () => leaveQuietly(() => location.reload()),
   };
   const page = createScreen(actions);
   const finish = createFinish(() => net.link?.finish());

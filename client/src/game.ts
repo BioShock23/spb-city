@@ -1,9 +1,11 @@
 import gunModels from 'gun-models';
 
+import { startApp } from './app/index.ts';
 import { startBattle } from './battle/index.ts';
 import { startShotArrow } from './battle/hit/index.ts';
 import { isBattle } from './battle/mode.ts';
 import { startEntry } from './battle/story/entry.ts';
+import { enterAtOnce } from './battle/story/passage.ts';
 import { createCrashSound } from './car/crash-sound.ts';
 import { startCrash } from './car/crash.ts';
 import { startCarFinder } from './car/finder.ts';
@@ -75,6 +77,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   car = startCar({ game, people, crash, createCarSound });
   const health = startHealth(game, { onHurt: (left) => net?.hurt(left), crowded, mortal: battling });
   attempt('меню', () => startMenu(game, { allows: hooks.allows }));
+  attempt('своё окно', () => startApp({ battling, say: game.say, enterAtOnce }));
   const carFinder = attempt('машина рядом', () => startCarFinder(game, { shared: battling }));
   everyFrame(people.step);
   const footwork = attempt('присед', () => createFootwork(game, { battle: battling }));

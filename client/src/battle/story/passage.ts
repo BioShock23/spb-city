@@ -1,3 +1,5 @@
+import { leaveQuietly } from '../../engine/page/boot/leaving.ts';
+
 /** Отметка для загрузчика страницы (page/loader.ts): войти сразу, не показывая стартовый экран. */
 export const HURRY = 'start-now';
 
@@ -20,11 +22,16 @@ export const inviteLink = (href: string) => {
   return url.href;
 };
 
-const go = (href: string) => {
+/** Следующая страница войдёт сразу, без стартового экрана. */
+export const enterAtOnce = () => {
   try {
     sessionStorage.setItem(HURRY, '1');
   } catch {}
-  location.assign(href);
+};
+
+const go = (href: string) => {
+  enterAtOnce();
+  leaveQuietly(() => location.assign(href));
 };
 
 export const crossOver = () => go(otherSide(location.href));

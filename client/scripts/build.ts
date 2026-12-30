@@ -49,7 +49,10 @@ const archives = {
   izhevsk: describe('izhevsk', pack(read('data/izhevsk.bin'))),
 };
 const list = Object.fromEntries(Object.entries(archives).map(([key, { bytes: _, ...about }]) => [key, about]));
-const html = fill(read('page/index.html').toString('utf8'), {
+const template = read('page/index.html').toString('utf8');
+const build = createHash('sha256').update(JSON.stringify([template, styles, loader, list])).digest('hex').slice(0, 10);
+const html = fill(template, {
+  build,
   styles,
   loader: fill(loader, { archives: JSON.stringify(list).replaceAll('"', '\\"') }),
 });
@@ -58,8 +61,10 @@ const dist = new URL('dist/', root);
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 writeFileSync(new URL('index.html', dist), html);
+writeFileSync(new URL('version.json', dist), JSON.stringify({ build }));
 for (const { name, bytes } of Object.values(archives)) writeFileSync(new URL(name, dist), bytes);
-for (const image of ['hero-22073f62.webp', 'hero-p-43266833.webp']) copyFileSync(new URL(`page/${image}`, root), new URL(image, dist));
+for (const file of ['hero-22073f62.webp', 'hero-p-43266833.webp', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-full-512.png'])
+  copyFileSync(new URL(`page/${file}`, root), new URL(file, dist));
 cpSync(new URL('sounds/', root), new URL('sounds/', dist), { recursive: true });
 copyFileSync(new URL('../licenses/randomation-vehicle-physics.txt', root), new URL('randomation-vehicle-physics.LICENSE.txt', dist));
 

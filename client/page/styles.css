@@ -301,6 +301,30 @@ input:focus-visible {
   font-size: 18px;
   font-weight: 650;
 }
+#install {
+  display: none;
+  margin-top: 14px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  align-items: center;
+  gap: 7px;
+}
+#install:hover {
+  background: rgba(18, 21, 25, 0.72);
+}
+.ready #install:not([hidden]) {
+  display: flex;
+}
+:is(.hurry, .alone) #start #install,
+#start.re #install,
+#fresh {
+  display: none;
+}
+#bfull[hidden] {
+  display: none !important;
+}
 #go:hover {
   background: #ffd973;
 }
@@ -1367,6 +1391,15 @@ body:has(#top.m) #eye {
   }
   #top.m #mv {
     order: -2;
+  }
+  #top.m #fresh:not([hidden]) {
+    display: flex;
+    justify-content: space-between;
+    order: -4;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 206, 84, 0.16);
   }
   #top.m #bq {
     display: none;

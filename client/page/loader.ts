@@ -12,6 +12,22 @@
     sessionStorage.removeItem('start-now');
   } catch {}
 
+  addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    self.__installOffer = event as typeof self.__installOffer;
+  });
+
+  /** Браузер до десяти минут отдаёт старую страницу из памяти. Каждую версию перезагружаемся ради неё только один раз. */
+  const refresh = async () => {
+    const { build } = await (await fetch('version.json', { cache: 'no-store' })).json();
+    if (build === document.documentElement.dataset.build || sessionStorage.getItem('build') === build) return;
+    if (document.body.classList.contains('play')) return;
+    sessionStorage.setItem('build', build);
+    if (classList.contains('hurry')) sessionStorage.setItem('start-now', '1');
+    location.reload();
+  };
+  refresh().catch(() => {});
+
   interface Archive {
     name: string;
     size: number;

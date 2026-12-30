@@ -1,3 +1,4 @@
+import { leaveQuietly } from './leaving.ts';
 import { reportStage } from './telemetry.ts';
 
 let hasFailed = false;
@@ -29,7 +30,7 @@ export function showFailureScreen(message: string, errorDetail: string, buttonLa
   retryButton.textContent = buttonLabel || 'Обновить страницу';
   retryButton.style.cssText =
     'display:block;margin:16px auto 0;height:48px;padding:0 24px;border-radius:14px;background:#fff;color:#14161a;font-size:17px;font-weight:650';
-  retryButton.onclick = () => location.reload();
+  retryButton.onclick = () => leaveQuietly(() => location.reload());
   box.append(retryButton);
 }
 
