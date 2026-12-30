@@ -41,7 +41,7 @@ test('Show_TwoKillsInRow_PutsSkullsTogetherAndSumsPoints', async () => {
 
   // Assert
   assert.deepEqual([skulls(), points(), root.querySelector('p')!.textContent], [2, '+225', 'Боря']);
-  assert.deepEqual(played, ['kill', 'killHead']);
+  assert.deepEqual(played, ['kill', 'kill']);
 });
 
 test('Show_AfterPause_StartsCountingAnew', async () => {

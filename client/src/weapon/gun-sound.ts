@@ -12,6 +12,8 @@ interface Playing {
   pan: number;
   tone: number;
   delay: number;
+  /** насколько гуляет высота; знак всегда звучит одинаково */
+  spread: number;
 }
 
 /** куда идут выстрелы и куда перезарядка, гильзы и щелчки */
@@ -22,7 +24,7 @@ export interface GunOuts {
   signs?: AudioNode;
 }
 
-const SIGNS = new Set(['kill', 'killHead']);
+const SIGN = 'kill';
 
 export type GunSound = ReturnType<typeof createGunSound>;
 
@@ -48,11 +50,11 @@ const pickFile = (files: string[], previous?: string) => {
   return fresh[Math.floor(Math.random() * fresh.length)];
 };
 
-const startClip = (context: BaseAudioContext, output: AudioNode, clip: Clip, { level, rate, pan, tone, delay }: Playing) => {
+const startClip = (context: BaseAudioContext, output: AudioNode, clip: Clip, { level, rate, pan, tone, delay, spread }: Playing) => {
   const source = Object.assign(context.createBufferSource(), { buffer: clip.buffer });
   const gain = context.createGain();
   gain.gain.value = level;
-  source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * PITCH_SPREAD);
+  source.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * spread);
   if (tone) source.connect(new BiquadFilterNode(context, { type: 'lowpass', frequency: tone, Q: 0 })).connect(gain);
   else source.connect(gain);
   if (pan) gain.connect(new StereoPannerNode(context, { pan })).connect(output);
@@ -69,7 +71,7 @@ export const createGunSound = (context: BaseAudioContext, outputs: GunOuts, fold
 
   const outputOf = (step: string) => {
     if (step === 'shot') return outputs.shots;
-    return (SIGNS.has(step) && outputs.signs) || outputs.hands;
+    return (step === SIGN && outputs.signs) || outputs.hands;
   };
 
   const play = (step: string, weapon?: string | null, loudness = 1, pan = 0, tone = 0, delay = 0) => {
@@ -78,7 +80,7 @@ export const createGunSound = (context: BaseAudioContext, outputs: GunOuts, fold
     const file = pickFile(files, last.get(name));
     last.set(name, file);
     const clip = clips.get(file);
-    if (clip) startClip(context, outputOf(step), clip, { level: level * loudness, rate, pan, tone, delay });
+    if (clip) startClip(context, outputOf(step), clip, { level: level * loudness, rate, pan, tone, delay, spread: step === SIGN ? 0 : PITCH_SPREAD });
   };
   return { play, ready };
 };

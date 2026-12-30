@@ -43,7 +43,7 @@ export const startKillMark = (play: (step: string) => void) => {
       root.classList.add('on');
       clearTimeout(timer);
       timer = setTimeout(() => root.classList.remove('on'), SHOWN);
-      play(kill.head ? 'killHead' : 'kill');
+      play('kill');
     },
   };
 };

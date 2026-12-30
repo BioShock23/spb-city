@@ -19,7 +19,7 @@
 
 - `slide-*.m4a` (подкат): шарканье подошв https://freesound.org/s/329514/ (LPA134) и падение на землю https://freesound.org/s/395324/ (ihitokage)
 
-- `kill-*.m4a`, `kill-head-*.m4a` (убийство, в голову каска звенит): слои. Пробой и раскат: `barrett-shot-*` ниже тоном, каска: https://freesound.org/s/334679/ (Yoyodaman234), https://freesound.org/s/718750/ (Sadiquecat), https://freesound.org/s/329962/ (soundjoao), https://freesound.org/s/329963/ (soundjoao), https://freesound.org/s/842171/ (AardsReal), https://freesound.org/s/125404/ (jasonLON), удар: https://freesound.org/s/423301/ (u1769092), https://freesound.org/s/517744/ (danlucaz), хруст: https://freesound.org/s/403646/ (LamaMakesMusic), https://freesound.org/s/819900/ (DarkDelight), https://freesound.org/s/217760/ (Reitanna), низкий толчок: синтез
+- `kill.m4a` (убийство, один на всё оружие): три звонких удара. Наковальня https://freesound.org/s/270589/ (michorvath) и https://freesound.org/s/386129/ (ldezem), лязг https://freesound.org/s/536781/ (egomassive), щелчок https://freesound.org/s/784156/ (loganzsound), обертоны: синтез
 
 Город, папка `city/`:
 
