@@ -39,6 +39,21 @@ test('Arena_TwentyBotsInRealCity_FightLastsAndThinsOutGradually', () => {
   assert.ok(landed.reduce((sum, time) => sum + time, 0) / landed.length < 22_000);
 });
 
+test('Arena_FirstMinuteAfterFlight_AlmostEveryoneHasGun', () => {
+  // Arrange
+  const arena = createArena(town as unknown as Parameters<typeof createArena>[0], { middle: SENNAYA, cars: CARS, seed: 6 });
+  arena.prepare(900);
+  arena.share();
+  const begun = arena.now;
+
+  // Act
+  while (arena.now - begun < MINUTE) arena.step();
+
+  // Assert
+  const unarmed = [...arena.clients[0].bots.bots.values()].filter(({ gun }) => !gun);
+  assert.ok(unarmed.length <= 1, `${unarmed.length}`);
+});
+
 test('Arena_NineteenBotsInOneBrowser_CostLittleTimePerFrame', () => {
   // Act
   const { arena } = play({ seed: 3, count: 19 });

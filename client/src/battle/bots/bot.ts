@@ -46,6 +46,8 @@ export interface Bot extends Point {
   pace: number;
   /** ключи ящиков, к которым больше не идёт */
   avoided: Set<string>;
+  /** ключи ящиков, до которых не нашлось дороги */
+  unreachable: Set<string>;
   /** когда попросил открыть ящик */
   asked: number;
   /** в кого целится, 0: ни в кого */
@@ -110,7 +112,7 @@ export const createBot = ({ id, health, motion }: SentBot, chance: Chance): Bot 
     id, health, mode, weapon, x, y, height, yaw, pitch,
     character: { ...character, skill: character.skill * chance.between(0.88, 1.12) },
     side: chance.side(), gun: arm(weapon), told: null,
-    goal: null, path: [], ticket: null, stuck: 0, waits: 0, pace: 0, avoided: new Set(), asked: 0,
+    goal: null, path: [], ticket: null, stuck: 0, waits: 0, pace: 0, avoided: new Set(), unreachable: new Set(), asked: 0,
     target: 0, seen: 0, ready: 0, clear: false, last: null, decided: false, footing: null, shifts: 0, stance: 'stand', cover: null, hiding: false, searches: 0,
     alert: null, angry: 0, deaf: 0, look: yaw, thinks: 0, off: Infinity, moving: 0, owed: 0, spot: null, jumps: 0, car: 0, boards: 0, walks: 0, raids: 0, ride: null,
   };

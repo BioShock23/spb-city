@@ -15,6 +15,8 @@ interface LandingSearch {
   share?: number;
   /** путь самолёта: место рядом с ним лучше */
   flight?: Flight;
+  /** ящики с оружием: садиться лучше к ним */
+  crates?: Point[];
 }
 
 type Faller = Pick<Bot, 'x' | 'y' | 'height' | 'yaw' | 'drop'>;
@@ -22,6 +24,10 @@ type Faller = Pick<Bot, 'x' | 'y' | 'height' | 'yaw' | 'drop'>;
 const CANDIDATES = 7;
 const TRIES = 40;
 const ROOM = 4;
+/** Как близко к ящику садиться и сколько места оставить другим. */
+const BESIDE: [from: number, to: number] = [4, 14];
+const ELBOW = 35;
+const CRATES = 25;
 const SPEED = 14;
 const TURN = 1.3;
 const SINK = { least: 2.5, most: 10, final: 7.6 };
@@ -43,6 +49,20 @@ const FALL_REACH = 260;
 const closest = (spot: Point, others: Point[]) => others.reduce((least: number, other) => Math.min(least, Math.hypot(spot.x - other.x, spot.y - other.y)), Infinity);
 
 const isNearRoute = (spot: Point, { x, y, vx, vy }: Flight) => Math.abs((spot.x - x) * vy - (spot.y - y) * vx) / (Math.hypot(vx, vy) || 1) < FALL_REACH;
+
+/** Место у ящика, к которому больше никто не летит, или null. */
+export const chooseSpotByCrate = ({ circle, taken, ground, chance, share = 0.85, flight, crates = [] }: LandingSearch): Point | null => {
+  const free = crates.filter((crate) => Math.hypot(crate.x - circle.x, crate.y - circle.y) < circle.radius * share && (!flight || isNearRoute(crate, flight)) && closest(crate, taken) > ELBOW);
+  for (let i = 0; i < CRATES && free.length; i++) {
+    const [crate] = free.splice(Math.floor(chance.between(0, free.length - 0.001)), 1);
+    for (let turn = 0; turn < 8; turn++) {
+      const away = chance.between(...BESIDE);
+      const spot = { x: crate.x + Math.sin((turn * Math.PI) / 4) * away, y: crate.y + Math.cos((turn * Math.PI) / 4) * away };
+      if (ground.isWide(spot.x, spot.y, ROOM) && ground.isConnected(spot.x, spot.y)) return spot;
+    }
+  }
+  return null;
+};
 
 /** Куда приземлиться: из нескольких свободных мест самое далёкое от чужих. */
 export const chooseSpot = ({ circle, taken, ground, chance, share = 0.85, flight }: LandingSearch): Point | null => {

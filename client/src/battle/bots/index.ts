@@ -7,7 +7,7 @@ import { createFighters } from './fighters.ts';
 import { isReloading, pull, startsBurst } from './gun.ts';
 import { createFlow } from './flow.ts';
 import { createGround } from './ground.ts';
-import { chooseSpot, fall, glide, jumpMoment } from './landing.ts';
+import { chooseSpot, chooseSpotByCrate, fall, glide, jumpMoment } from './landing.ts';
 import { aimRays, chestOf, hitChance } from './marksmanship.ts';
 import { createPaths } from './paths.ts';
 import { createCovers } from './cover.ts';
@@ -142,14 +142,15 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
 
   const landing = (circle: Circle, { share, flight }: { share?: number; flight?: Flight } = {}) => {
     const taken = [...bots.values()].filter(({ spot }) => spot).map(({ spot }) => spot!);
-    return chooseSpot({ circle, taken, ground: town!.ground, chance, share, flight });
+    const search = { circle, taken, ground: town!.ground, chance, share, flight, crates: town!.crates.full() };
+    return chooseSpotByCrate(search) ?? chooseSpot(search);
   };
 
   const ride = (bot: Bot, now: number) => {
     const plane = round.plane(now);
     if (plane) Object.assign(bot, { x: plane.x, y: plane.y, height: plane.height, yaw: plane.yaw, pitch: 0 });
     const late = plane && now > round.data!.flight.until - LATE;
-    if (!bot.jumps && plane && (town!.ground.ready || late)) {
+    if (!bot.jumps && plane && (town!.crates.ready || late)) {
       bot.spot ??= landing(round.data!.zone.from, { flight: round.data!.flight }) ?? landing(round.data!.zone.from);
       if (bot.spot) bot.jumps = Math.max(jumpMoment(round.data!.flight, bot.spot, chance), late ? 0 : now + chance.between(0, 2500));
     }

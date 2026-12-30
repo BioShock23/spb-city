@@ -123,7 +123,7 @@ export const createRides = ({ game, ground, cars, board, park }: RidesParts) => 
     /** Едет давить. False: не решился, далеко или мешает забор, дом, вода. */
     charge(bot: Bot, fighters: Fighter[], now: number) {
       const { ride, character } = bot;
-      if (!ride || ride.halts || now < ride.rests || character.boldness < RAMS.boldness) return false;
+      if (!ride || !bot.gun || ride.halts || now < ride.rests || character.boldness < RAMS.boldness) return false;
       const suits = (fighter: Fighter) => {
         const away = distance(bot, fighter);
         return fighter.human && fighter.mode === 'walk' && away > RAMS.nearest && away < RAMS.farthest && abs(fighter.height - bot.height) < 1.5 && isInView(bot, fighter) && ground.isClear(bot, fighter);

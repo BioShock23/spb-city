@@ -31,7 +31,7 @@ const createRoadside = ({ houses = [], bot = 3 }: { houses?: number[][]; bot?: n
   Object.assign(yard.game.player, { x: 9, y: 40, eyeHeight: 1.87 });
   yard.receive({ type: 'cars', cars: [{ ...CAR, x: 0, y: 0, yaw: 0, driver: bot }] });
   yard.run(4);
-  yard.herd({ id: bot, mode: 'car', weapon: 'empty', x: 0, y: 0, vy: 8 });
+  yard.herd({ id: bot, mode: 'car', weapon: 'rifle', x: 0, y: 0, vy: 8 });
   const own = () => yard.bots.bots.get(bot)!;
   const isHit = () => own().mode === 'car' && touches({ x: own().x, y: own().y, yaw: own().yaw }, { ...yard.game.player, eyeHeight: 1.72 });
   return { ...yard, own, isHit };
@@ -146,4 +146,49 @@ test('Charge_PersonBehindHouse_BotDoesNotLeaveTheRoad', () => {
 
   // Assert
   assert.ok(aside < 8, `${aside}`);
+});
+
+const crateAt = (x: number, y: number) => ({ column: 2000 + Math.floor(x / 50), row: 2000 + Math.floor(y / 50), x, y, weapon: 'rifle' });
+const CLOSING = describeRound({ camp: FIELD, zone: { stage: 1, from: FIELD, to: { x: 0, y: 200, radius: 60 }, since: 0, until: 30_000, harm: 1 } });
+
+test('Goal_UnarmedAndCircleCloses_GoesForGunInsideNewCircle', () => {
+  // Arrange
+  const yard = createYard({ round: CLOSING, crates: [crateAt(0, -40), crateAt(0, 190)] });
+  yard.run(15);
+
+  // Act
+  yard.herd({ id: 1 });
+  yard.run(1);
+
+  // Assert
+  const { goal } = yard.bots.bots.get(1)!;
+  assert.deepEqual([goal!.kind, goal!.y], ['crate', 190]);
+});
+
+test('Goal_CrateHasNoRoad_UnarmedGoesToNext', () => {
+  // Arrange
+  const [island, near] = [crateAt(0, 38), crateAt(0, -70)];
+  const yard = createYard({ town: { ponds: [[-200, 10, 200, 26]] }, crates: [island, near] });
+  yard.run(4);
+
+  // Act
+  yard.herd({ id: 1 });
+  yard.run(25);
+
+  // Assert
+  assert.deepEqual(yard.sent.botTake[0].values[1], { column: near.column, row: near.row });
+});
+
+test('Goal_ArmedNextToUnarmed_LeavesCrateToHim', () => {
+  // Arrange
+  const yard = createYard({ round: describeRound({ phase: 'fight' }), crates: [crateAt(0, 30)] });
+  yard.run(4);
+
+  // Act
+  yard.herd({ id: 1, weapon: 'pistol', y: 20 }, { id: 2, y: -20, x: 40, yaw: Math.PI });
+  yard.run(0.5);
+
+  // Assert
+  assert.notEqual(yard.bots.bots.get(1)!.goal?.kind, 'crate');
+  assert.equal(yard.bots.bots.get(2)!.goal?.kind, 'crate');
 });
