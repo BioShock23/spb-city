@@ -1,5 +1,6 @@
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
+import { currentLevel } from '../geometry/house-levels.ts';
 import { workerCityState } from './worker-city.ts';
 import { PooledArray } from './grid-index.ts';
 
@@ -84,7 +85,7 @@ export const TileMeshBuilder = class TileMeshBuilder {
     normals[offset] = nx * 127;
     normals[offset + 1] = ny * 127;
     normals[offset + 2] = nz * 127;
-    normals[offset + 3] = 0;
+    normals[offset + 3] = currentLevel();
     colors[offset] = r;
     colors[offset + 1] = g;
     colors[offset + 2] = b;
@@ -131,6 +132,51 @@ export const TileMeshBuilder = class TileMeshBuilder {
     this.uvs.set(part.uvs, base * 2);
     this.vertexCount += count;
     this.put(part.indices, part.indices.length, base);
+  }
+  /** Делит большие треугольники, которые лежат на земле, чтобы они повторяли склон. Общее ребро соседи делят в одной точке. */
+  drape(maxLength: number) {
+    const { a: source, count } = this.indices;
+    const waiting = source.slice(0, count);
+    const longest = (maxLength * POSITION_SCALE) ** 2;
+    const middles = new Map<number, number>();
+    this.indices.count = 0;
+    const lengthOf = (a: number, b: number) =>
+      (this.positions[a * 4]! - this.positions[b * 4]!) ** 2 + (this.positions[a * 4 + 2]! - this.positions[b * 4 + 2]!) ** 2;
+    const middleOf = (a: number, b: number) => {
+      const key = Math.min(a, b) * 0x4000000 + Math.max(a, b);
+      let middle = middles.get(key);
+      if (middle === undefined) {
+        if (this.vertexCount == this.capacity) this.grow();
+        middle = this.vertexCount++;
+        for (const [field, size] of [['positions', 4], ['normals', 4], ['colors', 4], ['uvs', 2]] as const) {
+          const values = this[field];
+          for (let k = 0; k < size; k++) values[middle * size + k] = Math.round((values[a * size + k]! + values[b * size + k]!) / 2);
+        }
+        this.positions[middle * 4 + 3] = this.positions[a * 4 + 3]!;
+        middles.set(key, middle);
+      }
+      return middle;
+    };
+    const split = (a: number, b: number, c: number) => {
+      const [ab, bc, ca] = [lengthOf(a, b), lengthOf(b, c), lengthOf(c, a)];
+      const most = Math.max(ab, bc, ca);
+      if (most <= longest || this.normals[a * 4 + 3]) {
+        this.indices.pushTriangle(a, b, c);
+      } else if (most == ab) {
+        const middle = middleOf(a, b);
+        split(a, middle, c);
+        split(middle, b, c);
+      } else if (most == bc) {
+        const middle = middleOf(b, c);
+        split(a, b, middle);
+        split(a, middle, c);
+      } else {
+        const middle = middleOf(c, a);
+        split(a, b, middle);
+        split(middle, b, c);
+      }
+    };
+    for (let i = 0; i < count; i += 3) split(waiting[i]!, waiting[i + 1]!, waiting[i + 2]!);
   }
   quad(cornerA: number, cornerB: number, cornerC: number, cornerD: number) {
     this.indices.pushTriangle(cornerA, cornerB, cornerC);

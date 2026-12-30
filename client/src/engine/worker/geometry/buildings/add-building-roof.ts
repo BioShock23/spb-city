@@ -1,3 +1,4 @@
+import { currentLevel, liftOnHouse, wallNumber } from '../house-levels.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { triangulate } from '../triangulation.ts';
 import { addUpwardTriangle, clipToPolygons, clipperScale, offsetPaths, toClipperPath, triangulatePolygon } from '../polygon-clipping.ts';
@@ -475,7 +476,7 @@ export function addBuildingRoof(
   const facadeKind = facadeKindOf(buildingIndex);
   const material = isGilded ? 11 : isFlatStyle && (!roofShape || (roofShape == 1 && facadeKind)) ? 4 : 3;
   if (buildingsState.roofCapture) {
-    buildingsState.roofCapture.push([roofRings, eaveY, color, material]);
+    buildingsState.roofCapture.push([roofRings, eaveY, color, material, currentLevel()]);
   }
   const localRings = footprintRings.map((ring: number[]) => {
     const shifted = ring.slice();
@@ -641,10 +642,10 @@ export function addBuildingRoof(
           const roofSpots =
             facadeKind < 3 ? [] : scatterRoofSpots(buildingIndex, footprintRings, roofArea, Math.min(8, (1 + roofArea / 420) | 0));
           for (const [x, y, angle] of roofSpots) {
-            roofItems.push(x - originX, eaveY - parapetDepth, -(y - originY), (facadeKind == 6 ? 4 : 5) + angle / 20);
+            roofItems.push(x - originX, eaveY - parapetDepth + liftOnHouse(x, y), -(y - originY), (facadeKind == 6 ? 4 : 5) + angle / 20);
           }
           for (const [x, y, angle] of scatterEdgeRoofSpots(footprintRings, roofSpots)) {
-            roofItems.push(x - originX, eaveY - parapetDepth, -(y - originY), (facadeKind == 2 || facadeKind == 6 ? 7 : 6) + angle / 20);
+            roofItems.push(x - originX, eaveY - parapetDepth + liftOnHouse(x, y), -(y - originY), (facadeKind == 2 || facadeKind == 6 ? 7 : 6) + angle / 20);
           }
         }
       } else if (roofItems && style != 4 && style != 11) {
@@ -652,7 +653,7 @@ export function addBuildingRoof(
         const unusedPath = parapetPaths[0];
         const spots = scatterRoofSpots(buildingIndex, footprintRings, roofArea, wanted);
         for (const [x, y, angle] of spots) {
-          roofItems.push(x - originX, eaveY - parapetDepth, -(y - originY), 4 + angle / 20);
+          roofItems.push(x - originX, eaveY - parapetDepth + liftOnHouse(x, y), -(y - originY), 4 + angle / 20);
         }
       }
       return;
@@ -744,7 +745,7 @@ function addFlatRoofDetails(mesh: TileMeshBuilder, rings: number[][], buildingIn
         roofY,
         roofY + height,
         0,
-        buildingIndex & 65535,
+        wallNumber(buildingIndex),
         128,
         132,
         136,

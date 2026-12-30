@@ -1,3 +1,4 @@
+import { wallNumber } from '../../../geometry/house-levels.ts';
 import type { BuildingParts } from '../buildings.ts';
 /** стена от точки до точки: низ, верх, флаги, вид и часть фасада */
 export type AddWall = ReturnType<typeof createWallWriter>;
@@ -14,7 +15,7 @@ export function createWallWriter({ building, wallData, originX, originY }: Pick<
       lowY,
       highY,
       0,
-      buildingIndex & 65535,
+      wallNumber(buildingIndex),
       color[0] & 255,
       color[1] & 255,
       color[2] & 255,
@@ -47,7 +48,7 @@ export function addMainWall({ edge, building, ringIndex, wallData, originX, orig
     wallFrom,
     wallTo,
     archCode,
-    buildingIndex & 65535,
+    wallNumber(buildingIndex),
     wallColor[0] & 255,
     wallColor[1] & 255,
     wallColor[2] & 255,

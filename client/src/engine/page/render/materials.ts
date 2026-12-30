@@ -29,6 +29,7 @@ import crowdFragment from '../people/crowd/create-crowd/shaders/crowd.frag.glsl'
 import crowdVertex from '../people/crowd/create-crowd/shaders/crowd.vert.glsl';
 import { carFragment } from '../traffic/car-rendering.ts';
 import treeFragment from '../props/shaders/tree.frag.glsl';
+import { addHillLift, raisePlinth } from './hills.ts';
 import { sharedUniforms } from './shared-uniforms.ts';
 import { gl, inlineGrade, isAppleDesktop, isMobile, isSoftwareRendering, mustCompileInSequence, renderer } from './webgl-renderer.ts';
 import { compileScheduler, gpuFences, lastPlayerMoveAt, requestShader, shaderTickets } from './shader-queue.ts';
@@ -93,7 +94,7 @@ const composeShaderText = (vertex: string, fragment: string, defines: string) =>
           : '') +
           defines +
           commonUniformsGlsl +
-          (integerInputVertexShaders.has(vertex) ? rewriteShaderIntegerInputs(vertex) : vertex),
+          (integerInputVertexShaders.has(vertex) ? rewriteShaderIntegerInputs(addHillLift(vertex)) : addHillLift(vertex)),
         (inlineGrade
           ? `#define PHL
 `
@@ -103,10 +104,10 @@ const composeShaderText = (vertex: string, fragment: string, defines: string) =>
           commonUniformsGlsl +
           commonLibGlsl +
           (inlineGrade && !defines.includes('DEPTH')
-            ? renameMainChunk + removeClipDiscard(fragment) + inlineGradeChunk
+            ? renameMainChunk + removeClipDiscard(raisePlinth(vertex, fragment)) + inlineGradeChunk
             : inlineGrade || isAppleDesktop
-              ? removeClipDiscard(fragment)
-              : fragment),
+              ? removeClipDiscard(raisePlinth(vertex, fragment))
+              : raisePlinth(vertex, fragment)),
       ]),
     );
   }

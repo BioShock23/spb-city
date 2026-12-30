@@ -6,6 +6,7 @@ import { packWalls } from './build-tile/walls.ts';
 import { addLand, addEmbankments } from './build-tile/embankments.ts';
 import { plantTrees } from './build-tile/trees.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE } from '../../shared/city/grid.ts';
+import { getHills } from '../../shared/city/hills.ts';
 import { releaseBuffer } from '../../shared/geometry/mesh-unpack.ts';
 import { buildFences } from '../props/fences.ts';
 import { buildBridgeApproach } from '../landmarks/nevsky-bridge.ts';
@@ -132,6 +133,10 @@ export function buildTile(tile: number) {
   const stairArray = new Float32Array(stairSpots);
   const fenceArray = new Float32Array(fenceSegments);
   transfers.push(fenceArray.buffer, lampArray.buffer, parapetArray.buffer, stairArray.buffer);
+  if (getHills()) {
+    groundMesh.drape(12);
+    landMesh.drape(25);
+  }
   const buildingEnd = mesh.indices.length;
   mesh.join(groundMesh);
   const totalEnd = mesh.indices.length;

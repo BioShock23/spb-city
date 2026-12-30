@@ -14,6 +14,7 @@ import { facadeKindOf, ringOrientedBox } from '../../geometry/buildings/add-buil
 import { buildingRings } from '../tile-geometry.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
 import { buildingSeed } from '../../geometry/buildings/kit.ts';
+import { standOn } from '../../geometry/house-levels.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import {
   makeNeighbourHeightProbe,
@@ -36,6 +37,7 @@ interface FacadeHouseParts extends StreetTileParts {
 export function placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance }: Pick<StreetTileParts, 'busy' | 'first' | 'buildings' | 'tile' | 'segments' | 'addInstance'>) {
   if (first >= 0) {
     for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
+      standOn(buildingIndex);
       const style = buildings.style[buildingIndex];
       const height = (buildings.heightQuarters[buildingIndex] - buildings.baseHeightQuarters[buildingIndex]) / 4;
       if (style == 2 || style == 8) {
@@ -55,6 +57,7 @@ export function placePorchesAndBalconies({ busy, first, buildings, tile, segment
       }
       placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segments, style, addInstance });
     }
+    standOn(null);
   }
 }
 

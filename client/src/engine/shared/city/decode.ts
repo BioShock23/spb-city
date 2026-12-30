@@ -1,4 +1,5 @@
 import { cityEnabled } from '../driving/enabled.ts';
+import { readHills } from './hills.ts';
 import { isPetersburg } from './place.ts';
 import { roadNet, cityBytes } from '../driving/roads.ts';
 import { smoothRoads } from '../driving/road-surface.ts';
@@ -75,6 +76,9 @@ const patchBrokenRoads = (city: City) => {
 export function decodeCity(bytes: Uint8Array, isPage: true): WorkerCity;
 export function decodeCity(bytes: Uint8Array, isPage: false): City;
 export function decodeCity(bytes: Uint8Array, isPage: boolean) {
+  if (!isPetersburg) {
+    readHills(bytes);
+  }
   const pack = openPack(bytes);
   const { header, readLines } = pack;
   const city = {
