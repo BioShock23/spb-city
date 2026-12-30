@@ -90,13 +90,16 @@ impl Client {
         (client, welcome)
     }
 
-    /// Игрок закрыл игру сам.
+    /// Игрок закрыл игру сам. Дочитывает до конца, как браузер: иначе прощание может потеряться.
     async fn quit(mut self) {
         let farewell = CloseFrame {
             code: CloseCode::Away,
             reason: "".into(),
         };
         self.socket.close(Some(farewell)).await.unwrap();
+        timeout(PATIENCE, async { while let Some(Ok(_)) = self.socket.next().await {} })
+            .await
+            .unwrap();
     }
 
     async fn battle(address: SocketAddr) -> Self {
