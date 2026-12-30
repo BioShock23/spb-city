@@ -1129,6 +1129,53 @@ body:has(#top.m) #eye {
 #bsnd.on:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+#vol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#vol output {
+  min-width: 40px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#loud {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1 1 110px;
+  width: 110px;
+  min-width: 80px;
+  height: 36px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+}
+#loud::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff var(--v, 100%), rgba(255, 255, 255, 0.24) var(--v, 100%));
+}
+#loud::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #fff var(--v, 100%), rgba(255, 255, 255, 0.24) var(--v, 100%));
+}
+#loud::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #fff;
+}
+#loud::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
 .mn {
   position: relative;
 }
@@ -1310,6 +1357,15 @@ body:has(#top.m) #eye {
   }
   #top.m #bq {
     display: none;
+  }
+  #top.m #vol {
+    flex: 1;
+    gap: 12px;
+  }
+  #top.m #loud::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    margin-top: -10px;
   }
   #top.m .g button {
     flex: none;

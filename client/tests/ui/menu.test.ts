@@ -413,7 +413,7 @@ test('Menu_OnFoot_ListsAllKeysExceptModeButtons', async () => {
   const desktop = await createDesktop({ hint });
 
   // Assert
-  assert.deepEqual(desktop.keysIn('#menu'), ['WASD', 'Shift', 'Пробел', 'Q', 'H', 'E', 'C', 'L', 'Shift', 'Shift', 'C', 'ЛКМ', 'ПКМ', 'ПКМ', 'Shift', 'R', 'X', '1', '2', 'E', 'T', 'P', 'V', 'O', '/']);
+  assert.deepEqual(desktop.keysIn('#menu'), ['WASD', 'Shift', 'Пробел', 'Q', 'H', 'E', 'C', 'L', 'Shift', 'Shift', 'C', 'ЛКМ', 'ПКМ', 'ПКМ', 'Shift', 'R', 'X', '1', '2', 'E', 'T', 'P', 'V', '−', '+', 'O', '/']);
 });
 
 for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['boat', true], ['car', false], ['fly', false], ['tram', false], ['sub', false]] as const)
@@ -425,7 +425,7 @@ for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['bo
     const desktop = await createDesktop({ mode, hint: 'WASD — двигаться' });
 
     // Assert
-    assert.deepEqual(desktop.keysIn('#menu'), ['WASD', ...(mode === 'walk' ? ['Shift', 'Shift', 'C'] : []), ...(armed ? weaponKeys : []), 'T', 'P', 'V', 'O', '/']);
+    assert.deepEqual(desktop.keysIn('#menu'), ['WASD', ...(mode === 'walk' ? ['Shift', 'Shift', 'C'] : []), ...(armed ? weaponKeys : []), 'T', 'P', 'V', '−', '+', 'O', '/']);
     assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['Shift', 'Пробел', 'C', 'ПКМ', 'F'] : []);
   });
 
@@ -472,5 +472,5 @@ test('Tips_EngineChangesHint_FollowNewMode', async () => {
 
   // Assert
   assert.deepEqual(desktop.keysIn('#tips'), ['W', 'S']);
-  assert.deepEqual(desktop.keysIn('#menu'), ['W', 'S', 'T', 'P', 'V', 'O', '/']);
+  assert.deepEqual(desktop.keysIn('#menu'), ['W', 'S', 'T', 'P', 'V', '−', '+', 'O', '/']);
 });

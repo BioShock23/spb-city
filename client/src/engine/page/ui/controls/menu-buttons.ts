@@ -11,7 +11,7 @@ import { goToNearestFind, placementState, requestMode } from '../../player/place
 import { togglePalaceBridge } from '../../city/ground-height.ts';
 import { floodState, toggleFlood } from '../../water/flood.ts';
 import { returnCarToRoad } from '../../player/vehicle-modes.ts';
-import { citySound } from '../../player/surroundings.ts';
+import { setupSoundControl, toggleSound } from './sound-control.ts';
 import { doNearbyAction } from '../../player/tram-mode.ts';
 import { enterMetro, metroModeState } from '../../player/metro-mode.ts';
 import { toggleCityMap } from '../city-map.ts';
@@ -59,9 +59,10 @@ export function setupActionButtons(openResult: (option: SearchOption) => void) {
   queryElement('#bsail').onclick = startScarletSails;
   queryElement('#bconv').onclick = startMotorcade;
   queryElement('#bfind').onclick = goToNearestFind;
+  setupSoundControl();
   queryElement('#bsnd').onclick = (clickEvent) => {
     enterCity();
-    (clickEvent.currentTarget as HTMLElement).classList.toggle('on', citySound.toggle());
+    toggleSound();
     (clickEvent.currentTarget as HTMLElement).blur();
   };
 }

@@ -376,7 +376,7 @@ export const raveScene: Scene = {
           const oscillator = audioContext.createOscillator();
           const gainNode = audioContext.createGain();
           const audioNow = audioContext.currentTime;
-          const volume = 0.16 / (1 + (playerDistance * playerDistance) / 260);
+          const volume = (0.16 * sound.volume.gain) / (1 + (playerDistance * playerDistance) / 260);
           oscillator.frequency.setValueAtTime(105, audioNow);
           oscillator.frequency.exponentialRampToValueAtTime(44, audioNow + 0.12);
           gainNode.gain.setValueAtTime(0.0001, audioNow);

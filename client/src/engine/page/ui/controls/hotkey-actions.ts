@@ -16,6 +16,7 @@ import { doNearbyAction, riddenTram, tramModeState } from '../../player/tram-mod
 import { enterMetro, metroModeState } from '../../player/metro-mode.ts';
 import { toggleCityMap } from '../city-map.ts';
 import { actionOfKey } from './actions.ts';
+import { shiftVolume, toggleSound } from './sound-control.ts';
 import { toggleFireworks } from '../../places/river-festival.ts';
 import type { TimeOfDay } from '../../render/time-of-day.ts';
 
@@ -74,7 +75,13 @@ const pressCityHotkey = (keyCode: string) => {
   }
   if (keyCode == 'KeyV') {
     citySound.start();
-    queryElement('#bsnd').classList.toggle('on', citySound.toggle());
+    toggleSound();
+  }
+  if (keyCode == 'Minus' || keyCode == 'NumpadSubtract') {
+    shiftVolume(-1);
+  }
+  if (keyCode == 'Equal' || keyCode == 'NumpadAdd') {
+    shiftVolume(1);
   }
   if (keyCode == 'KeyH') {
     toggleHud();

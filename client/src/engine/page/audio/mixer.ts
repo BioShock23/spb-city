@@ -19,9 +19,9 @@ const createPress = (context: AudioContext, output: AudioNode) => {
  * Пульт: shots для выстрелов, hands для перезарядки и гильз, world для машин, шагов и ударов, city для фона, signs для знаков игроку и music для музыки: эти две ничто не глушит.
  * У стрельбы свой компрессор, поэтому выстрел не давит остальное; фон под неё уступает сам, через duck.
  */
-export function createMixer(context: AudioContext, isOn: boolean) {
+export function createMixer(context: AudioContext, gain: number) {
   const master = context.createGain();
-  master.gain.value = isOn ? 1 : 0;
+  master.gain.value = gain;
   master.connect(createLimiter(context));
   const analyser = context.createAnalyser();
   analyser.fftSize = 16384;
@@ -53,8 +53,8 @@ export function createMixer(context: AudioContext, isOn: boolean) {
       echo.place(space);
       quiet.gain.setTargetAtTime(space.yard * QUIET_ECHO.yard + space.hall * QUIET_ECHO.hall, context.currentTime, 0.35);
     },
-    turn(on: boolean) {
-      master.gain.setTargetAtTime(on ? 1 : 0, context.currentTime, 0.08);
+    turn(gain: number) {
+      master.gain.setTargetAtTime(gain, context.currentTime, 0.08);
     },
     /** фон ненадолго уступает выстрелу; loudness: 1 у своего, меньше у далёкого */
     duck(loudness: number) {

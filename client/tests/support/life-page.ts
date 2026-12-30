@@ -17,7 +17,7 @@ const MENU_PAGE = `<canvas id="c"></canvas>
     <div id="mm"><button data-m="walk"></button><button data-m="boat"></button></div>
     <div id="mv"><button class="mb"></button><div class="mp"><button id="bfw"></button></div></div>
     <div id="ma"><button id="bmap"></button></div>
-    <div id="mi"><button id="bsnd"></button><button id="bq"></button></div>
+    <div id="mi"><div id="vol"><button id="bsnd"></button><input id="loud" type="range"></div><button id="bq"></button></div>
   </div>
 </div>
 <div id="hint"></div>

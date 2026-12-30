@@ -12,6 +12,7 @@ import { playClip } from './play-clip.ts';
 import { createScape } from './scape.ts';
 import { createSteps } from './steps.ts';
 import { createTrafficVoices } from './traffic-voices.ts';
+import { createVolume } from './volume.ts';
 import type { AudioState } from './city-sound/voices.ts';
 import type { HeardTraffic } from './traffic-voices.ts';
 import type { SoundPlace } from './scape/mood.ts';
@@ -51,6 +52,11 @@ export function createCitySound() {
     pick: undefined,
     whiteNoise: undefined!,
   };
+  const volume = createVolume({ getItem: (key) => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
+  const applyVolume = () => {
+    audio.isOn = volume.on;
+    mixer?.turn(volume.gain);
+  };
   const step = (surface?: string) => {
     if (audio.isOn) recordedStep?.(surface || 'stone');
   };
@@ -83,9 +89,14 @@ export function createCitySound() {
     /** пульту: на что похоже место вокруг, см. space.ts */
     place: (space: Space) => mixer?.place(space),
     duck: (loudness: number) => mixer?.duck(loudness),
+    volume,
+    setVolume(level: number) {
+      volume.set(level);
+      applyVolume();
+    },
     toggle() {
-      audio.isOn = !audio.isOn;
-      mixer?.turn(audio.isOn);
+      volume.toggle();
+      applyVolume();
       return audio.isOn;
     },
     wake() {
@@ -123,7 +134,7 @@ export function createCitySound() {
       if (audio.context.state != 'running') {
         audio.context.resume().catch(() => {});
       }
-      mixer = createMixer(audio.context, audio.isOn);
+      mixer = createMixer(audio.context, volume.gain);
       audio.world = mixer.world;
       audio.city = mixer.city;
       const loadClip = (audio.loadClip = createClips(audio.context));

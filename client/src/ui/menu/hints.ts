@@ -36,6 +36,7 @@ const COMMON_KEYS: MenuKey[] = [
   { names: ['T'], label: 'сменить время', action: 'time' },
   { names: ['P'], label: 'кто в игре' },
   { names: ['V'], label: 'звук' },
+  { names: ['−', '+'], label: 'громкость' },
   { names: ['O'], label: 'графика' },
   { names: ['/'], label: 'поиск', action: 'search' },
 ];
