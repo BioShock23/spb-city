@@ -27,7 +27,7 @@ interface Hold {
 const LONG: Hold = { shoulder: [-0.125, 1.425, 0.02], reach: 0.25, blade: 24, fore: 0.27, carried: { at: [-0.17, 1.17, 0.2], turn: -60, lift: 30 } };
 const SHORT: Hold = { ...LONG, reach: 0.27, blade: 16, fore: 0.2 };
 const SMALL: Hold = { shoulder: [-0.02, 1.45, 0.02], reach: 0.47, blade: 0, fore: 0, carried: { at: [-0.05, 1.2, 0.26], turn: -28, lift: -38 } };
-const HOLDS: Record<string, Hold> = { pistol: SMALL, beretta: SMALL, mp9: SHORT, apc9: SHORT };
+const HOLDS: Record<string, Hold> = { pistol: SMALL, beretta: SMALL, mp9: SHORT, apc9: SHORT, vityaz: SHORT, pp2000: SHORT };
 export const holdOf = (weapon: string) => HOLDS[weapon] ?? LONG;
 
 const rotate = ([x, y]: number[], angle: number) => [x * cos(angle) - y * sin(angle), x * sin(angle) + y * cos(angle)];

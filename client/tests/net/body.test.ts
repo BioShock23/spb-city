@@ -133,7 +133,7 @@ test('Weapon_SprintingAndShooting_IsCarriedThenRaised', () => {
   assert.ok(carried < 0.05 && body.ready > 0.9, `${carried} ${body.ready}`);
 });
 
-for (const weapon of ['rifle', 'mp9', 'pistol', 'barrett'])
+for (const weapon of ['rifle', 'mp9', 'pistol', 'barrett', 'akm', 'pp2000', 'svch'])
   test(`Hold_${weapon}_BothHandsAreWithinArmsReach`, () => {
     // Arrange
     const body = createBody();
