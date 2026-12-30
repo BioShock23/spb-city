@@ -12,6 +12,8 @@ const PUSH: f32 = 1.4;
 const CAR: f32 = 2.4;
 const CLIMB: f32 = 12.0;
 const WEDGED: f32 = 0.6;
+/// Кто приближается медленнее этой доли шага, тот упёрся: вдоль машины у тротуара можно сползать по миллиметру.
+const CREEP: f32 = 0.2;
 
 /// Ходьба бота.
 pub struct Walk<'a> {
@@ -43,15 +45,6 @@ impl Walk<'_> {
         true
     }
 
-    /// Между машиной и стеной бот иногда упирается. Застрявший идёт по карте, не глядя на машины у тротуара.
-    fn slide(&self, bot: &Bot, to: Point) -> Point {
-        if bot.stuck > WEDGED && self.ground.is_clear(bot.place, to) {
-            to
-        } else {
-            self.ground.slide(bot.place, to)
-        }
-    }
-
     /// Шаг к точке. Возвращает направление шага или None, если идти некуда.
     pub fn step_to(&self, bot: &mut Bot, point: Point, pace: f32, dt: f32) -> Option<f32> {
         let length = (pace * dt).min(bot.place.away(point));
@@ -60,9 +53,20 @@ impl Walk<'_> {
         }
         let heading = bot.place.heading_to(point);
         TURNS.map(|turn| heading + turn * bot.side).into_iter().find(|&way| {
-            let to = self.slide(bot, bot.place.moved(way, length));
-            !self.is_blocked(bot.place, to) && self.put(bot, to, dt)
+            self.try_step(bot, bot.place.moved(way, length))
+                .is_some_and(|to| self.put(bot, to, dt))
         })
+    }
+
+    /// Куда приведёт шаг в to. Между машиной и стеной бот иногда упирается: застрявший идёт по карте, не глядя на машины.
+    /// Если машина у тротуара почти не пускает, стоит попробовать другую сторону.
+    fn try_step(&self, bot: &Bot, to: Point) -> Option<Point> {
+        let from = bot.place;
+        if bot.stuck > WEDGED && self.ground.is_clear(from, to) {
+            return Some(to);
+        }
+        let slid = self.ground.slide(from, to);
+        (!self.is_blocked(from, slid) && from.away(slid) > from.away(to) * CREEP).then_some(slid)
     }
 
     /// Угол можно срезать, только если дальше прямая дорога, иначе надо дойти до самой точки.
@@ -88,7 +92,7 @@ impl Walk<'_> {
             .map_or(f32::INFINITY, |(_, best)| best);
         let way = self.step_to(bot, point, pace, dt);
         let away = bot.place.away(point);
-        bot.stuck = if away < best {
+        bot.stuck = if best - away > pace * dt * CREEP {
             (bot.stuck - dt * 2.0).max(0.0)
         } else {
             bot.stuck + dt

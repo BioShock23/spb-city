@@ -245,6 +245,11 @@ impl<'a> Brain<'a> {
                 bot.unreachable.push(number);
                 self.forget(bot, 0.0);
             }
+            (Some(None), _) if bot.car.is_some() || bot.goal.is_some_and(|goal| goal.kind == Kind::Zone) => {
+                // Теперь к кругу поведёт общая карта дорог: она знает и самые длинные.
+                self.rides().refuse(bot);
+                self.forget(bot, 0.0);
+            }
             (Some(None), _) => self.forget(bot, RETRY),
         }
     }

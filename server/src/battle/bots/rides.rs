@@ -180,7 +180,8 @@ impl Rides<'_> {
         true
     }
 
-    fn refuse(&self, bot: &mut Bot) {
+    /// К машине не попасть: какое-то время ходит пешком.
+    pub fn refuse(&self, bot: &mut Bot) {
         (bot.car, bot.boards, bot.walks) = (None, None, self.scene.now + REST);
     }
 

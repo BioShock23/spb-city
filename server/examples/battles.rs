@@ -5,11 +5,13 @@ use std::time::{Duration, Instant};
 
 use spb_server::arenas::ARENAS;
 use spb_server::battle::{Battle, Settings};
-use spb_server::protocol::{Mode, Phase, PlayerId, ServerMessage};
+use spb_server::protocol::{Mode, Phase, PlayerId, ServerMessage, Zone};
 use spb_server::scenario::Scenario;
 use spb_server::world::Limits;
 
 const STEP: f64 = 1000.0 / 60.0;
+/// Дольше этого вне круга на месте не стоят, в миллисекундах.
+const STANDS: f64 = 12_000.0;
 const LIMITS: Limits = Limits {
     players: 200,
     neighbors: 64,
@@ -29,6 +31,8 @@ struct Log {
     rides: usize,
     metres: f32,
     landed: BTreeMap<PlayerId, (f64, f64)>,
+    /// Сколько раз пеший подолгу стоял снаружи круга, который уже сжимается. Перестрелка из укрытия тоже считается.
+    stood: usize,
     slowest: Duration,
     total: Duration,
     steps: u32,
@@ -40,6 +44,8 @@ fn play(seed: u64, place: usize) -> Log {
     let mut log = Log::default();
     let mut now = 300_000.0;
     let mut last = BTreeMap::new();
+    let mut stands = BTreeMap::<PlayerId, (f32, f32, f64)>::new();
+    let mut zone = None;
     battle.step(now);
     battle.leave(person, now);
     while log.finished == 0.0 && now < 1_200_000.0 {
@@ -56,6 +62,14 @@ fn play(seed: u64, place: usize) -> Log {
             } else if let Some((_, landed)) = log.landed.get_mut(&dot.id).filter(|(_, landed)| *landed == 0.0) {
                 *landed = now;
             }
+            let (left_x, left_y, since) = stands.entry(dot.id).or_insert((dot.x, dot.y, now));
+            let is_late = zone.as_ref().is_some_and(|zone: &Zone| {
+                now > zone.since && (dot.x - zone.to.x).hypot(dot.y - zone.to.y) > zone.to.radius
+            });
+            if dot.mode != Mode::Walk || !is_late || (dot.x - *left_x).hypot(dot.y - *left_y) > 1.0 {
+                (*left_x, *left_y, *since) = (dot.x, dot.y, now);
+            }
+            log.stood += usize::from((STANDS..STANDS + STEP).contains(&(now - *since)));
             let (mode, x, y) = last
                 .insert(dot.id, (dot.mode, dot.x, dot.y))
                 .unwrap_or((dot.mode, dot.x, dot.y));
@@ -78,8 +92,14 @@ fn play(seed: u64, place: usize) -> Log {
                     log.lifts += 1;
                     log.guns += lifted.pack.weapons.len();
                 }
-                ServerMessage::Round(round) if round.phase == Phase::Flight => log.opened = round.flight.since,
-                ServerMessage::Round(round) if round.phase == Phase::Over => log.finished = now,
+                ServerMessage::Round(round) => {
+                    match round.phase {
+                        Phase::Flight => log.opened = round.flight.since,
+                        Phase::Over => log.finished = now,
+                        _ => {}
+                    }
+                    zone = Some(round.zone);
+                }
                 _ => {}
             }
         }
@@ -93,7 +113,7 @@ fn main() {
         .map(|arg| arg.parse::<usize>().expect("нужно число"));
     let (count, first) = (args.next().unwrap_or(ARENAS.len()), args.next().unwrap_or(0));
     println!(
-        "место: длился, первая и десятая смерть, от пуль, выстрелов, попаданий, взято, оружия, поездок, метров, спуск, шаг мкс, худший мс"
+        "место: длился, первая и десятая смерть, от пуль, выстрелов, попаданий, взято, оружия, поездок, метров, спуск, стояли, шаг мкс, худший мс"
     );
     let threads = Vec::from_iter((0..count).map(|index| {
         let place = (first + index) % ARENAS.len();
@@ -105,7 +125,7 @@ fn main() {
         let falls = log.landed.values().filter(|(_, landed)| *landed > 0.0);
         let falls = Vec::from_iter(falls.map(|(jumped, landed)| (landed - jumped) / 1000.0));
         println!(
-            "{}\t{:.0}\t{:.0}\t{:.0}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.0}\t{:.1}\t{:.0}\t{:.1}",
+            "{}\t{:.0}\t{:.0}\t{:.0}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.0}\t{:.1}\t{}\t{:.0}\t{:.1}",
             ARENAS[place].name,
             after(Some(&log.finished)),
             after(log.deaths.get(1)),
@@ -118,6 +138,7 @@ fn main() {
             log.rides,
             log.metres,
             falls.iter().sum::<f64>() / falls.len().max(1) as f64,
+            log.stood,
             (log.total / log.steps).as_micros(),
             log.slowest.as_secs_f64() * 1000.0,
         );

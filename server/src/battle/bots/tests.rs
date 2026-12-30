@@ -685,3 +685,79 @@ fn dead_bot_does_nothing() {
     // Assert
     assert!(yard.acts.iter().all(|act| matches!(act, Act::Travel(2, _))));
 }
+
+#[test]
+fn walker_facing_the_side_of_a_parked_car_gets_past_it() {
+    // Arrange
+    let field = Field::vacant(WIDTH).with_still(at(150.0, 150.0), FRAC_PI_2);
+    let mut yard = Yard::armed(field, &[at(148.2, 145.0)]);
+    let mut bot = yard.bots.herd.remove(0);
+    bot.path = vec![at(151.5, 200.0)];
+
+    // Act
+    for _ in 0..200 {
+        let scene = &yard.scene();
+        let ground = &yard.bots.place.ground;
+        Walk { ground, scene }.follow(&mut bot, 5.0, 0.05);
+    }
+
+    // Assert
+    assert!(bot.place.y > 160.0, "{:?}", bot.place);
+}
+
+#[test]
+fn walker_wedged_between_a_house_and_a_car_gets_out() {
+    // Arrange
+    let field = Field::vacant(WIDTH).with_house(at(140.0, 146.0), at(148.5, 160.0));
+    let mut yard = Yard::armed(field, &[at(149.3, 145.0)]).with_car(at(151.0, 147.0), 0.0);
+    let mut bot = yard.bots.herd.remove(0);
+    bot.path = vec![at(149.3, 200.0)];
+
+    // Act
+    for _ in 0..200 {
+        let scene = &yard.scene();
+        let ground = &yard.bots.place.ground;
+        Walk { ground, scene }.follow(&mut bot, 5.0, 0.05);
+    }
+
+    // Assert
+    assert!(bot.place.y > 160.0, "{:?}", bot.place);
+}
+
+#[test]
+fn bot_who_cannot_reach_the_car_goes_to_the_circle_on_foot() {
+    // Arrange
+    let field = Field::vacant(400)
+        .with_street(&[at(300.0, 30.0), at(300.0, 300.0), at(300.0, 570.0)])
+        .with_house(at(270.0, 34.0), at(330.0, 36.0))
+        .with_house(at(270.0, 94.0), at(330.0, 96.0))
+        .with_house(at(270.0, 34.0), at(272.0, 96.0))
+        .with_house(at(328.0, 34.0), at(330.0, 96.0));
+    let mut yard = Yard::armed(field, &[at(335.0, 60.0)]).with_car(at(302.0, 66.0), 0.0);
+    yard.zone = street().zone;
+
+    // Act
+    let wanted = yard.run(20.0, |yard| yard.bot(1).car.is_some());
+    let walked = yard.run(20.0, |yard| yard.bot(1).place.y > 120.0);
+
+    // Assert
+    assert!(wanted && walked, "{:?}", yard.bot(1).place);
+}
+
+#[test]
+fn bot_who_lost_the_car_far_from_the_circle_still_gets_there_on_foot() {
+    // Arrange
+    let mut yard = street();
+    yard.bots.herd[0].walks = f64::INFINITY;
+    yard.run(1.0, |_| false);
+    let place = yard.bot(1).place;
+    let bot = &mut yard.bots.herd[0];
+    (bot.path, bot.walks) = (Vec::new(), 0.0);
+    yard.bots.paths.ask(1, place, at(-500.0, -500.0));
+
+    // Act
+    let walked = yard.run(10.0, |yard| yard.bot(1).place.y > 90.0);
+
+    // Assert
+    assert!(walked && yard.bot(1).mode == Mode::Walk, "{:?}", yard.bot(1).place);
+}
