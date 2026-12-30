@@ -15,6 +15,8 @@ import { addNewMetroSites } from '../../landmarks/city-landmarks/add-new-metro-s
 import { buildOutskirtsSites } from '../../landmarks/city-landmarks/build-outskirts-sites.ts';
 import { buildPalaceBridge } from '../../landmarks/city-landmarks/build-palace-bridge.ts';
 import { buildScarletSailsShip } from '../../landmarks/city-landmarks/build-scarlet-sails-ship.ts';
+import { buildIzhevskLandmarks } from '../../landmarks/izhevsk.ts';
+import { isPetersburg } from '../../../shared/city/place.ts';
 import { projectLonLat } from '../../../shared/city/grid.ts';
 import { buildHistoricLandmarks } from '../../landmarks/historic-buildings/build-historic-landmarks.ts';
 import { decodeDistrictSync } from '../district-helpers.ts';
@@ -33,7 +35,7 @@ type MeshSink = (mesh: MeshBuilder) => void;
 /** отдаёт сетку и возвращает её стены */
 type EmitMesh = (mesh: MeshBuilder) => number[][];
 
-type GeometryRequest = Partial<Pick<PreparedLandmarkRequest, 'win' | 'sub' | 'diameterSections'>>;
+type GeometryRequest = Partial<Pick<PreparedLandmarkRequest, 'win' | 'sub' | 'diameterSections' | 'levels'>>;
 
 type GeometrySource = (request: GeometryRequest, sink: MeshSink) => number[][][];
 
@@ -234,7 +236,7 @@ const meshViews = (mesh: MeshBuilder): MeshViewSet => ({
 });
 
 /** шесть источников геометрии для воркера */
-const geometrySources: GeometrySource[] = [
+const petersburgSources: GeometrySource[] = [
   (request, sink) =>
     buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [
       emit(
@@ -258,6 +260,13 @@ const geometrySources: GeometrySource[] = [
   (request, sink) =>
     buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildWesternDiameterMesh(request.diameterSections!))]),
 ];
+
+/** в Ижевске всё своё в первом источнике, остальные пустые */
+const izhevskSources: GeometrySource[] = petersburgSources.map((_, i) => (request, sink) =>
+  buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => (i ? [emit(new MeshBuilder())] : [emit(buildIzhevskLandmarks(request.levels ?? [])), []])),
+);
+
+const geometrySources = isPetersburg ? petersburgSources : izhevskSources;
 
 /** у этих источников есть стены: пригород и дома-памятники; земля и ЗСД полёту не мешают */
 const STANDING_SOURCES = new Set([2, 3]);

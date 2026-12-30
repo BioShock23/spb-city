@@ -64,6 +64,9 @@ const FACTORIES = new Set(['industrial', 'warehouse', 'manufacture', 'hangar', '
 const OFFICES = new Set(['retail', 'commercial', 'office', 'supermarket', 'mall', 'kiosk', 'train_station', 'sports_centre', 'stadium', 'sports_hall', 'parking', 'cinema', 'transportation']);
 const TEMPLES = new Set(['church', 'cathedral', 'chapel', 'temple', 'mosque', 'monastery', 'synagogue']);
 
+/** Удобства, по которым дом ещё не становится магазином или кафе. */
+const NOT_A_SHOP = new Set(['parking', 'place_of_worship', 'school', 'kindergarten', 'waste_disposal', 'toilets', 'shelter']);
+
 /** Длина и ширина прямоугольника той же площади и того же обхвата. */
 const sidesOf = (area: number, around: number) => {
   const half = around / 4;
@@ -86,6 +89,8 @@ export const describeBuilding = (tags: Tags, area: number, id: number, { around 
   const kind = tags.building === 'yes' ? guessKind(area, around, isFactoryLand) : tags.building!;
   const known = numberIn(tags['building:levels']);
   const year = numberIn(tags.start_date);
+  const isPublic = Boolean(tags.shop || (tags.amenity && !NOT_A_SHOP.has(tags.amenity)));
+  if (isPublic && kind === 'yes' && area < 700) return { style: STYLE.office, levels: known ?? 1, floor: 3.8, roof: ROOF.flat };
   const homely = kind === 'yes' && area < 190 && (known ?? 1) <= 2;
   if (SHEDS.has(kind)) return { style: STYLE.garage, levels: known ?? 1, floor: 2.7, roof: ROOF.any };
   if (COTTAGES.has(kind) || homely) return { style: STYLE.cottage, levels: known ?? (chance(id, 1) < 0.25 ? 2 : 1), floor: 2.9, roof: ROOF.any };

@@ -1,3 +1,4 @@
+import { isPavedPath } from '../../shared/city/izhevsk-square.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { bridgeRampFootprint } from '../../shared/landmarks/nevsky-bridge.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE, hash01, tileIndexAt } from '../../shared/city/grid.ts';
@@ -352,8 +353,9 @@ export function paintGroundMask(tile: number, size: number, isDetailed: boolean,
   }
   for (const line of workerCityState.pathsByTile.get(tile) || []) {
     if (!line.kind) {
-      context.strokeStyle = 'rgb(0,0,255)';
-      context.lineWidth = Math.max(2, 1.2 / scale);
+      const isPaved = isPavedPath(line.path);
+      context.strokeStyle = isPaved ? 'rgb(0,0,0)' : 'rgb(0,0,255)';
+      context.lineWidth = Math.max(isPaved ? 2.8 : 2, 1.2 / scale);
       context.beginPath();
       tracePath(line.path);
       context.stroke();

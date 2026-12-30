@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Matrix4, Mesh, Points, Vector3, Vector4 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import { squareLevels } from '../../shared/city/izhevsk-square.ts';
 import { collectCurbSegments } from '../city/road-fixes.ts';
 import { bridgeWallSegments } from './nevsky-bridge.ts';
 import { tileIndexAt } from '../../shared/city/grid.ts';
@@ -225,6 +226,7 @@ export function collectLandmarkContext() {
   bridgeProfile.sort((pointA, pointB) => pointA[0] - pointB[0]);
   return {
     win: palaceWalls,
+    levels: squareLevels(),
     bridgeProfile,
     sub: packedMetroData,
     near: isMobile ? [mobileDistances[qualityLevel][1] + 160, mobileDistances[qualityLevel][2] + 150] : [500, 1100],
