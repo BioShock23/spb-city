@@ -57,7 +57,6 @@ export const createStash = ({ all = false } = {}) => {
   return {
     inside,
     has,
-    suits,
     take(cell: Cell) {
       const find = inside(cell);
       if (find) [found, fresh].forEach((finds) => finds.add(find));

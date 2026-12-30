@@ -47,7 +47,6 @@ import type { AimView } from './aim.ts';
 import type { Outfit } from './arsenal.ts';
 import type { Weapon, WeaponName } from './catalog.ts';
 import type { Cell } from './crates/grid.ts';
-import type { FindName } from './modules/stash.ts';
 import type { Footing } from './lean.ts';
 import type { GunModels } from './models.ts';
 import type { FallenMagazine } from './parts.ts';
@@ -226,16 +225,8 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     Object.assign(ammo[name], refit(ammo[name], modules.weapon(name).capacity));
   };
 
-  const praise = (find: FindName) => {
-    const name = state.name;
-    if (!name) return 'Модуль твой, встанет на оружие, когда найдёшь';
-    if (!stash.suits(name, find)) return 'Сюда не встанет, но пригодится на другом оружии';
-    dress(name);
-    return isTouch() ? `Модуль стоит на ${WEAPONS[name].title}` : 'Модуль твой, нажми X, чтобы поставить';
-  };
-
   const loot = createLoot(game, {
-    arsenal, bags, kits, stash, onModule: praise, hud, voice, usable, battle,
+    arsenal, bags, kits, stash, onModule: () => state.name && dress(state.name), hud, voice, usable, battle,
     hold(name: WeaponName) {
       if (!battle) modules.reset(name);
       dress(name);

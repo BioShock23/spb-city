@@ -46,8 +46,8 @@ interface LootParts {
   voice: GunVoice;
   held: () => WeaponName | null;
   hold: (name: WeaponName) => void;
-  /** игрок нашёл модуль, ответ: что ему об этом сказать */
-  onModule: (find: FindName) => string;
+  /** игрок нашёл модуль */
+  onModule: () => void;
   usable: () => boolean;
   ask?: (cell: Cell) => unknown;
   lift?: (number: number) => unknown;
@@ -61,7 +61,6 @@ const REFILL = 180_000;
 const DOUBLE_PRESS = 600;
 const ANSWER_TIME = 1500;
 const NEWS_TIME = 1800;
-const MODULE_NEWS_TIME = 3500;
 const DOT = 7;
 const [YELLOW, ORANGE] = ['#ffce54', '#ff8a3c'];
 const DOTS: Record<string, string> = { [MEDKIT]: '#2fc774', [MODULE]: '#4aa8ff' };
@@ -115,13 +114,10 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, onM
     return nearest(([...crates.all(), ...bags.all()] as Find[]).filter((find) => isReachable(find) && offerOf(find)));
   };
 
-  const tell = (text: string, period = NEWS_TIME) => (news = { text, until: time + period });
-
   const collectModule = (cell: Cell) => {
-    const find = stash.take(cell);
-    if (!find) return;
+    if (!stash.take(cell)) return;
     voice.play('pickup');
-    tell(onModule(find), MODULE_NEWS_TIME);
+    onModule();
   };
 
   const collect = (name: Exclude<CrateKind, typeof MODULE>, from?: { bag: boolean }) => {
@@ -142,7 +138,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, onM
     return mine;
   };
 
-  const showMissed = () => tell('Тебя опередили');
+  const showMissed = () => (news = { text: 'Тебя опередили', until: time + NEWS_TIME });
 
   /** Ящик открыт на wait миллисекунд. own: открыл его сам игрок. */
   const open = (cell: Cell, wait: number, own: boolean) => {

@@ -102,6 +102,7 @@ test('KeyE_ModuleCrateWithBareHands_KeepsModuleForLater', async () => {
   // Assert
   assert.equal(offered, `Взять ${FINDS[find].take}`);
   assert.notEqual(rig.weapon.stash.inside(crate), find);
+  assert.equal(rig.find('#loot').hidden, true);
   assert.deepEqual([rig.weapon.state.name, rig.weapon.owned()], [null, []]);
 });
 
