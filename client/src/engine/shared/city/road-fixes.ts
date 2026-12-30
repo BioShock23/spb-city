@@ -1,4 +1,5 @@
 import { vectorLength } from '../math/vector-length.ts';
+import { isPetersburg } from './place.ts';
 import type { City } from './decode.ts';
 import type { Road } from './decode/roads-and-water.ts';
 import type { Flag } from '../math/scalar.ts';
@@ -324,8 +325,8 @@ function applyManualRoadFixes(city: City) {
   }
 }
 
-/** все правки дорог, высот мостов и кромок воды */
-export function fixRoadsAndWater(city: City) {
+/** правки отдельных дорог и мостов Петербурга */
+function applyPetersburgFixes(city: City) {
   applyRoadBulges(city);
   applyManualRoadFixes(city);
   for (const road of city.roads) {
@@ -359,6 +360,13 @@ export function fixRoadsAndWater(city: City) {
       wide: 1,
     }),
   );
+}
+
+/** все правки дорог, высот мостов и кромок воды */
+export function fixRoadsAndWater(city: City) {
+  if (isPetersburg) {
+    applyPetersburgFixes(city);
+  }
   const jointHeights = new Map<number, number>();
   const raisedEndKeys = (road: Road) =>
     [0, road.z!.length - 1]

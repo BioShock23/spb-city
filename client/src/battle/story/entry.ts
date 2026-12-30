@@ -1,5 +1,5 @@
 import { rememberNickname } from '../../net/nickname.ts';
-import { crossOver } from './passage.ts';
+import { changeCity, crossOver } from './passage.ts';
 
 const TITLE = 'Батл-рояль в Петербурге';
 
@@ -24,6 +24,11 @@ export const startEntry = ({ battling, online }: { battling: boolean; online: bo
     crossOver();
   });
   menuButton.addEventListener('click', crossOver);
+  document.getElementById('gcity')!.addEventListener('click', () => {
+    rememberNickname();
+    changeCity();
+  });
+  document.getElementById('bcity')!.addEventListener('click', changeCity);
 
   const alone = battling && !online;
   root.classList.toggle('alone', alone);

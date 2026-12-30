@@ -1,4 +1,5 @@
 import { cityEnabled } from '../driving/enabled.ts';
+import { isPetersburg } from './place.ts';
 import { roadNet, cityBytes } from '../driving/roads.ts';
 import { smoothRoads } from '../driving/road-surface.ts';
 import { fixRoadsAndWater } from './road-fixes.ts';
@@ -80,11 +81,15 @@ export function decodeCity(bytes: Uint8Array, isPage: boolean) {
     header,
   } as WorkerCity;
   const buildings = (city.buildings = readBuildings(pack));
-  flattenRoofBases(buildings);
+  if (isPetersburg) {
+    flattenRoofBases(buildings);
+  }
   fixShopsAndStyles(buildings);
   city.palette = header.pal.slice();
-  paintBuildings(city);
-  applyBuildingOverrides(city);
+  if (isPetersburg) {
+    paintBuildings(city);
+    applyBuildingOverrides(city);
+  }
   readBuildingTiles(pack, buildings);
   readArches(pack, buildings);
   mergeCornerArches(buildings);
@@ -108,11 +113,15 @@ export function decodeCity(bytes: Uint8Array, isPage: boolean) {
   city.names = readLines('names');
   city.nums = readLines('nums');
   readAddresses(pack, buildings);
-  restyleAvenueHouses(city);
+  if (isPetersburg) {
+    restyleAvenueHouses(city);
+  }
   cutPassagesThroughBuildings(buildings);
-  patchBrokenRoads(city);
-  addBridgeRoads(city);
-  applyRoadProfiles(city);
+  if (isPetersburg) {
+    patchBrokenRoads(city);
+    addBridgeRoads(city);
+    applyRoadProfiles(city);
+  }
   if (cityEnabled && bytes.length > cityBytes) roadNet.attach(city.roads, bytes.subarray(cityBytes));
   flagShortWideRoads(city.roads);
   if (cityEnabled) smoothRoads(city.roads);
