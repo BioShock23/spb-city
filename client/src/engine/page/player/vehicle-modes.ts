@@ -5,7 +5,6 @@ import { tileIndexAt } from '../../shared/city/grid.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { createPlayerCar } from './car-drive.ts';
 import { createCarDelivery, isBesideCar } from './car-drive/delivery.ts';
-import { createGiftCar } from './car-drive/gift-car.ts';
 import { createFleet } from './car-drive/fleet.ts';
 import { exterior } from '../driving/garage.ts';
 import { urlParams } from '../boot/page-context.ts';
@@ -27,7 +26,6 @@ import { hudState, showToast, updateHud } from '../ui/hud.ts';
 import { citySound } from './surroundings.ts';
 import { postPipeline } from '../render/post-processing.ts';
 import type { PlayerCar } from './car-drive.ts';
-import type { GiftCar } from './car-drive/gift-car.ts';
 import type { Fleet } from './car-drive/fleet.ts';
 import type { CarState } from './car-drive/state.ts';
 
@@ -48,7 +46,6 @@ export let isCarEnabled: boolean;
 
 /** общие машины боя, в городе пусто: там у игрока одна своя */
 export let fleet: Fleet;
-let giftCar: GiftCar;
 
 let deliverCar: ReturnType<typeof createCarDelivery>;
 
@@ -104,7 +101,6 @@ export function startPlayerCar() {
     parkNear: ({ x, y }) => playerCar.park(x, y, player.yaw, player.g),
     onDelivered: markCar,
   });
-  giftCar = createGiftCar({ car: playerCar, still: standingCars, player, clearParked: (bodies) => hooks.crash.clearParked(bodies) });
   fleet = createFleet({
     car: playerCar,
     still: standingCars,
@@ -119,7 +115,7 @@ export function startPlayerCar() {
 
 const isBesideOwnCar = () => !!playerCar.parkedCar && isBesideCar(playerCar.parkedCar, player);
 
-export const canBoardCar = () => placementState.playerMode == 'walk' && (isBesideOwnCar() || giftCar.isBeside());
+export const canBoardCar = () => placementState.playerMode == 'walk' && isBesideOwnCar();
 
 export const isCarMarked = () => performance.now() < vehicleModesState.carMarkedUntil;
 
@@ -149,7 +145,7 @@ export function startDriving(): void {
     markCar();
     return setPlayerMode('walk') as void;
   }
-  if (!canBoardCar()) {
+  if (!isBesideOwnCar()) {
     return pointAtCar();
   }
   if (hooks.battle) {
@@ -164,9 +160,6 @@ export function startDriving(): void {
       setTimeout(() => vehicleModesState.isCarRequested && showToast('Завожу'), 350);
     }
     return;
-  }
-  if (!isBesideOwnCar()) {
-    giftCar.take();
   }
   takeSeat();
 }
@@ -212,6 +205,5 @@ export function stepCar(dt: number) {
     fleet.step(dt);
   } else if (isCarEnabled && !placementState.pendingJump) {
     deliverCar(dt, { mode: placementState.playerMode, x: player.x, y: player.y });
-    giftCar.step(dt);
   }
 }
