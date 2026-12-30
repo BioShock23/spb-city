@@ -37,7 +37,7 @@ export const STYLE = `#btop{position:fixed;z-index:2;left:50%;top:calc(18px + en
 #bwatch .who>div{display:flex;flex-direction:column;align-items:center;gap:4px;width:180px}
 #bwatch small{font-size:13px;line-height:1.1;opacity:.75}
 #bwatch b{max-width:180px;overflow:hidden;text-overflow:ellipsis;font-size:20px;font-weight:700;line-height:1.2;white-space:nowrap}
-#bwatch i{width:148px;height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--left),rgba(255,255,255,.22) var(--left))}
+#bwatch i{width:148px;height:12px;background:linear-gradient(90deg,#ff5a45 var(--left),rgba(255,255,255,.22) var(--left))}
 #bwatch .who button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:62px;height:48px;border-radius:11px;background:rgba(255,255,255,.12);color:#fff;font:600 24px/1 system-ui,sans-serif}
 #bwatch .who button:last-child{flex-direction:row-reverse}
 #bwatch .who button:hover{background:rgba(255,255,255,.22)}
@@ -60,7 +60,7 @@ export const STYLE = `#btop{position:fixed;z-index:2;left:50%;top:calc(18px + en
 @media(prefers-reduced-motion:reduce){#bback,#bcard{animation:none}}
 .battle :is(#death,#metro,#tram,#edge,#note){display:none!important}
 .battle .play #toast{top:auto;bottom:190px}.br-card #toast{display:none}
-${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#hp,#joy,#eye,#jump,#down,.ped){display:none!important}
+${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#hp,#breath,#joy,#eye,#jump,#down,.ped){display:none!important}
 .br-air :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#down){display:none!important}
 .br-gathering #carmark{display:none!important}
 body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop,#bhint,#bwatch),body:not(.play) :is(#btop,#bhint,#bwatch,#bcard){display:none}
