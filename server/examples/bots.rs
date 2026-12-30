@@ -81,6 +81,7 @@ async fn play(
         version: VERSION,
         name: format!("Бот {}", index + 1),
         game,
+        ticket: String::new(),
     };
     socket
         .send(Message::Binary(ClientMessage::Hello(hello).encode().into()))

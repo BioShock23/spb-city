@@ -160,7 +160,12 @@ impl World {
                 stars: 0,
             },
         );
-        Some(Person { id, name, bot })
+        Some(Person {
+            id,
+            name,
+            bot,
+            kills: 0,
+        })
     }
 
     pub fn leave(&mut self, id: PlayerId) -> bool {
@@ -355,6 +360,7 @@ impl World {
                 id,
                 name: player.name.clone(),
                 bot: player.bot,
+                kills: 0,
             })
             .collect()
     }

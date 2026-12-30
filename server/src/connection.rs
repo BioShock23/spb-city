@@ -1,14 +1,14 @@
 use std::time::Duration;
 
 use axum::body::Bytes;
-use axum::extract::ws::{Message, WebSocket};
+use axum::extract::ws::{CloseFrame, Message, WebSocket, close_code};
 use futures_util::stream::{SplitSink, SplitStream};
 use futures_util::{SinkExt, StreamExt};
 use tokio::time::{Instant, interval, timeout};
 use tracing::info;
 
-use crate::hub::{Door, Entrance, Hub, Inbox};
-use crate::protocol::{ClientMessage, Hello, PlayerId, Reason, Refused, ServerMessage, VERSION};
+use crate::hub::{Door, Entrance, Hub, Inbox, Visit};
+use crate::protocol::{ClientMessage, Hello, Reason, Refused, ServerMessage, VERSION};
 
 const HELLO: u8 = 1;
 const GREETING: Duration = Duration::from_secs(5);
@@ -21,21 +21,51 @@ const RATE: f64 = 90.0;
 const BURST: f64 = 200.0;
 
 pub async fn serve(mut socket: WebSocket, hub: Hub) {
-    let Some(Hello { name, game, .. }) = greet(&mut socket).await else {
+    let Some(Hello { name, game, ticket, .. }) = greet(&mut socket).await else {
         return;
     };
-    let Some(Entrance { door, id, inbox }) = hub.join(name, game).await else {
+    let Some(Entrance {
+        door,
+        visit,
+        back,
+        inbox,
+    }) = hub.join(name, game, ticket).await
+    else {
         return refuse(&mut socket, Reason::Full).await;
     };
-    info!(id, ?game, online = hub.online(), "вошёл");
+    let id = visit.id;
+    info!(id, ?game, back, online = hub.online(), "вошёл");
     let (mut sink, mut stream) = socket.split();
     let ending = tokio::select! {
-        ending = listen(&mut stream, &door, id) => ending,
-        ending = speak(&mut sink, inbox) => ending,
+        ending = listen(&mut stream, &door, visit) => ending,
+        ending = speak(&mut sink, inbox) => lost(ending),
     };
-    door.leave(id).await;
+    if ending.lost {
+        door.lose(visit).await;
+    } else {
+        door.leave(visit).await;
+    }
     let _ = timeout(FAREWELL, say_goodbye(sink, stream)).await;
-    info!(id, ending, "вышел");
+    info!(id, ending = ending.why, lost = ending.lost, "вышел");
+}
+
+/// lost: пропала связь, и игрок может вернуться. Иначе он ушёл сам или его выгнали.
+struct Ending {
+    why: &'static str,
+    lost: bool,
+}
+
+const fn left(why: &'static str) -> Ending {
+    Ending { why, lost: false }
+}
+
+const fn lost(why: &'static str) -> Ending {
+    Ending { why, lost: true }
+}
+
+/// Игра закрывает соединение этим кодом, только когда игрок уходит, а браузер, когда закрывают страницу.
+fn is_farewell(frame: Option<&CloseFrame>) -> bool {
+    frame.is_some_and(|frame| [close_code::NORMAL, close_code::AWAY].contains(&frame.code))
 }
 
 async fn greet(socket: &mut WebSocket) -> Option<Hello> {
@@ -74,23 +104,24 @@ async fn say_goodbye(mut sink: SplitSink<WebSocket, Message>, mut stream: SplitS
     while let Some(Ok(_)) = stream.next().await {}
 }
 
-async fn listen(stream: &mut SplitStream<WebSocket>, door: &Door, id: PlayerId) -> &'static str {
+async fn listen(stream: &mut SplitStream<WebSocket>, door: &Door, visit: Visit) -> Ending {
     let mut allowance = Allowance::new(Instant::now());
     loop {
         let message = match timeout(SILENCE, stream.next()).await {
-            Err(_) => return "молчит",
-            Ok(None | Some(Err(_)) | Some(Ok(Message::Close(_)))) => return "соединение закрыто",
+            Err(_) => return lost("молчит"),
+            Ok(Some(Ok(Message::Close(frame)))) if is_farewell(frame.as_ref()) => return left("ушёл"),
+            Ok(None | Some(Err(_)) | Some(Ok(Message::Close(_)))) => return lost("соединение закрыто"),
             Ok(Some(Ok(message))) => message,
         };
         if !allowance.spend(Instant::now()) {
-            return "слишком много сообщений";
+            return left("слишком много сообщений");
         }
         match message {
             Message::Binary(bytes) => match ClientMessage::decode(&bytes) {
-                Ok(message) => door.receive(id, message).await,
-                Err(_) => return "непонятное сообщение",
+                Ok(message) => door.receive(visit, message).await,
+                Err(_) => return left("непонятное сообщение"),
             },
-            Message::Text(_) => return "непонятное сообщение",
+            Message::Text(_) => return left("непонятное сообщение"),
             _ => {}
         }
     }

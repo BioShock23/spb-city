@@ -30,7 +30,7 @@ export const createRoster = ({ battle, nickname }: { battle: boolean; nickname: 
   const members = new Map<number, Member>();
   let phase: Phase | null = null;
 
-  const enter = (id: number, name: string, { bot = false, own = false } = {}) => members.set(id, { name, bot, own, kills: 0, out: false });
+  const enter = (id: number, name: string, { bot = false, own = false, kills = 0 } = {}) => members.set(id, { name, bot, own, kills, out: false });
   const list = (bot: boolean) => [...members.values()].filter((member) => member.bot === bot).sort(compare);
 
   return {
@@ -41,8 +41,8 @@ export const createRoster = ({ battle, nickname }: { battle: boolean; nickname: 
     receive(message: ServerMessage) {
       if (message.type === 'welcome') {
         this.clear();
-        for (const { id, name, bot } of message.people) enter(id, name, { bot });
-        enter(message.id, nickname() || `Игрок ${message.id}`, { own: true });
+        for (const { id, name, bot, kills } of message.people) enter(id, name, { bot, kills, own: id === message.id });
+        if (!members.has(message.id)) enter(message.id, nickname() || `Игрок ${message.id}`, { own: true });
       } else if (message.type === 'joined') enter(message.id, message.name, { bot: message.bot });
       else if (message.type === 'left') members.delete(message.id);
       else if (message.type === 'round') phase = message.phase;

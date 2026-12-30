@@ -998,3 +998,54 @@ fn bots_play_the_battle_to_the_end_by_themselves() {
     assert!(count(|message| matches!(message, ServerMessage::Lifted(_))) > 20);
     assert!((200_000.0..450_000.0).contains(&(now - GATHERING)), "{now}");
 }
+
+#[test]
+fn returned_fighter_learns_what_he_missed() {
+    // Arrange
+    let mut stand = Stand::fighting(4, 4);
+    let pack = Pack {
+        kits: 1,
+        ..Pack::default()
+    };
+    stand.say(3, ClientMessage::Pack(pack));
+    stand.harm(1, 60);
+    stand.shoot(2, 3);
+    stand.letters.clear();
+
+    // Act
+    let welcome = stand.battle.resume(1, stand.now).unwrap();
+    stand.collect();
+    let letters = stand.letters.clone();
+    let everything_is_for_him = letters.iter().all(|letter| letter.to == To::One(1));
+    let health = stand.healed();
+    stand.letters = letters.clone();
+    let placed = stand.placed();
+    stand.letters = letters;
+    let bags = stand.bags();
+
+    // Assert
+    let kills = Vec::from_iter(welcome.people.iter().map(|person| (person.id, person.kills)));
+    assert_eq!((welcome.id, welcome.back), (1, true));
+    assert_eq!(kills, [(1, 0), (2, 1), (3, 0), (4, 0)]);
+    assert!(everything_is_for_him);
+    assert_eq!((health, placed, bags.len()), (vec![60], vec![(3, 4, 0)], 1));
+}
+
+#[test]
+fn killed_while_away_learns_who_did_it() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 3);
+    stand.shoot(2, 1);
+    stand.letters.clear();
+
+    // Act
+    stand.battle.resume(1, stand.now).unwrap();
+    stand.collect();
+    let struck = stand.told(|_, message| match message {
+        ServerMessage::Struck(Struck { by, left }) => Some((by, left)),
+        _ => None,
+    });
+
+    // Assert
+    assert_eq!(struck, [(2, 0)]);
+}

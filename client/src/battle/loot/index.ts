@@ -72,7 +72,7 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
     Object.assign(bag, { settled: true, height: surfaceBelow(game, bag) });
   };
 
-  const learn = (bag: Bag) => bags.has(bag.number) || bags.add({ ...bag });
+  const learn = (bag: Bag) => bags.add({ ...bag });
 
   /** Что игрок несёт: сервер положит это в его рюкзак, если игрок погибнет. */
   const tellPack = () => {
@@ -84,9 +84,10 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
   };
 
   const receive: Receivers = {
-    welcome() {
+    welcome({ back }) {
       healing.stop();
       told = JSON.stringify(NOTHING);
+      if (back) return;
       weapon.reset();
       health.reset();
       applyPhase();

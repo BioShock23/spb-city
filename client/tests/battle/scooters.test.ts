@@ -130,3 +130,19 @@ test('Step_ServerIsSilent_HopsOffInThreeSeconds', () => {
   // Assert
   assert.deepEqual([riding, said, sent.at(-1)], [false, ['Самокат не завёлся'], ['dismount', LEFT]]);
 });
+
+test('Receive_WelcomeBackToSameBattle_KeepsRidingOrLeavesAgain', () => {
+  // Arrange
+  const back = () => scooters.receive({ type: 'welcome', id: OWN, back: true } as ServerMessage);
+  scooters.mount(1);
+  tell(scooter(1, OWN));
+
+  // Act
+  back();
+  const kept = scooters.own?.number;
+  scooters.leave();
+  back();
+
+  // Assert
+  assert.deepEqual([kept, sent.slice(1)], [1, [['dismount', LEFT], ['dismount', LEFT]]]);
+});

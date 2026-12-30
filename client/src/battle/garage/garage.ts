@@ -76,7 +76,8 @@ export const createGarage = ({ fleet, driving, getOut, send, say, now }: GarageP
     receive(message: ServerMessage) {
       if (message.type === 'welcome') {
         own = message.id;
-        forget();
+        if (!message.back) forget();
+        else if (left) send.park(left.place);
       } else if (message.type === 'cars') {
         for (const car of message.cars) cars.set(car.number, car);
         settle();

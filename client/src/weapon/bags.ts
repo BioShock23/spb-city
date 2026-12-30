@@ -27,8 +27,13 @@ export const createBags = () => {
   const showBeams = createBeams(LIMIT);
   return {
     all: () => [...lying.values()],
-    has: (number: number) => lying.has(number),
-    add: (bag: LyingBag) => lying.set(bag.number, bag),
+    /** Знакомый рюкзак остаётся на месте, меняется только то, что в нём. */
+    add(bag: LyingBag) {
+      const known = lying.get(bag.number);
+      if (isEmpty(bag.pack)) lying.delete(bag.number);
+      else if (known) known.pack = bag.pack;
+      else lying.set(bag.number, bag);
+    },
     get: (number: number) => lying.get(number),
     /** Из рюкзака забрали got и оставили в нём оружие left. Пустой исчезает. */
     lift(number: number, got: Pack, left: Weapon = 'empty') {

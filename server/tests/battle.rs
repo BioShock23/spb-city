@@ -15,6 +15,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::protocol::CloseFrame;
+use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::{MaybeTlsStream, WebSocketStream, connect_async};
 
 const PATIENCE: Duration = Duration::from_secs(5);
@@ -54,12 +56,17 @@ struct Client {
 
 impl Client {
     async fn greet(address: SocketAddr, game: Game) -> (Self, ServerMessage) {
+        Self::show_ticket(address, game, "").await
+    }
+
+    async fn show_ticket(address: SocketAddr, game: Game, ticket: &str) -> (Self, ServerMessage) {
         let (socket, _) = connect_async(format!("ws://{address}/play")).await.unwrap();
         let mut client = Self { socket, id: 0 };
         let hello = Hello {
             version: VERSION,
             name: String::new(),
             game,
+            ticket: ticket.into(),
         };
         client.send(ClientMessage::Hello(hello)).await;
         let answer = client.next().await;
@@ -72,6 +79,24 @@ impl Client {
         };
         client.id = welcome.id;
         (client, welcome)
+    }
+
+    async fn enter_with(address: SocketAddr, ticket: &str) -> (Self, Welcome) {
+        let (mut client, ServerMessage::Welcome(welcome)) = Self::show_ticket(address, Game::Battle, ticket).await
+        else {
+            panic!("нет приветствия")
+        };
+        client.id = welcome.id;
+        (client, welcome)
+    }
+
+    /// Игрок закрыл игру сам.
+    async fn quit(mut self) {
+        let farewell = CloseFrame {
+            code: CloseCode::Away,
+            reason: "".into(),
+        };
+        self.socket.close(Some(farewell)).await.unwrap();
     }
 
     async fn battle(address: SocketAddr) -> Self {
@@ -235,7 +260,9 @@ async fn full_or_started_battle_sends_newcomers_to_the_next_one() {
     third.phase(Phase::Flight).await;
     let (fourth, late) = Client::enter(address, Game::Battle).await;
     let busy = health(address).await;
-    drop((second, third, fourth));
+    for client in [second, third, fourth] {
+        client.quit().await;
+    }
     first
         .find(|message| matches!(message, ServerMessage::Left(_)).then_some(()))
         .await;
@@ -271,7 +298,7 @@ async fn bots_jump_by_themselves_and_battle_closes_after_the_last_person() {
     let bot = person.id + 19;
     person.sees(bot, Mode::Fall).await;
     let busy = health(address).await;
-    drop(person);
+    person.quit().await;
     tokio::time::sleep(Duration::from_millis(100)).await;
 
     // Assert
@@ -312,11 +339,71 @@ async fn car_goes_to_the_first_who_boards_it() {
     second.send(board()).await;
     let refused = second.cars().await;
     let driver = first.id;
-    drop(first);
+    first.quit().await;
     let left = second.cars().await;
 
     // Assert
     assert_eq!((taken[0].number, taken[0].driver), (car.number, driver));
     assert_eq!(refused, taken);
     assert_eq!((left[0].driver, left[0].x), (0, car.x));
+}
+
+#[tokio::test]
+async fn lost_fighter_returns_to_the_same_place_even_when_nobody_else_is_left() {
+    // Arrange
+    let address = start(10, 2).await;
+    let (mut lost, before) = Client::enter_with(address, "пропуск").await;
+    lost.ready().await;
+    lost.phase(Phase::Flight).await;
+    drop(lost);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let waiting = health(address).await;
+
+    // Act
+    let (mut back, welcome) = Client::enter_with(address, "пропуск").await;
+    let round = back.round(|_| true).await;
+
+    // Assert
+    assert_eq!(waiting, r#"{"online":0,"battles":1}"#);
+    assert_eq!((before.back, welcome.back, welcome.id), (false, true, before.id));
+    assert_eq!((round.fighters, round.left), (2, 2));
+}
+
+#[tokio::test]
+async fn new_connection_replaces_the_one_that_only_seems_alive() {
+    // Arrange
+    let address = start(10, 2).await;
+    let (mut stuck, before) = Client::enter_with(address, "пропуск").await;
+    stuck.ready().await;
+    stuck.phase(Phase::Flight).await;
+
+    // Act
+    let (mut back, welcome) = Client::enter_with(address, "пропуск").await;
+    let closed = timeout(PATIENCE, async { while let Some(Ok(_)) = stuck.socket.next().await {} }).await;
+    let round = back.phase(Phase::Fight).await;
+
+    // Assert
+    assert!(closed.is_ok());
+    assert_eq!((welcome.back, welcome.id, round.left), (true, before.id, 2));
+}
+
+#[tokio::test]
+async fn place_is_given_up_when_the_lost_one_stays_away_too_long() {
+    // Arrange
+    let address = start(10, 2).await;
+    let (mut lost, _) = Client::enter_with(address, "пропуск").await;
+    let mut other = Client::battle(address).await;
+    lost.ready().await;
+    other.ready().await;
+    other.phase(Phase::Flight).await;
+    let gone = lost.id;
+
+    // Act
+    drop(lost);
+    let place = other.place(gone).await;
+    let (_, welcome) = Client::enter_with(address, "пропуск").await;
+
+    // Assert
+    assert_eq!(place, (2, 0));
+    assert!(!welcome.back);
 }

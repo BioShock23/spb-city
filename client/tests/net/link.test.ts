@@ -11,6 +11,8 @@ interface Socket {
   bufferedAmount: number;
   /** первые байты отправленного: номера сообщений */
   sent: number[];
+  greeting?: string;
+  code?: number | undefined;
   closed?: boolean;
   send: (bytes: Uint8Array) => void;
   close: () => void;
@@ -27,7 +29,10 @@ const createStand = (context: TestContext) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
   const [sockets, heard]: [Socket[], string[]] = [[], []];
   const open = () => {
-    const socket: Socket = { bufferedAmount: 0, sent: [], send: (bytes: Uint8Array) => socket.sent.push(bytes[0]), close: () => (socket.closed = true) } as unknown as Socket;
+    const socket: Socket = { bufferedAmount: 0, sent: [], send(bytes: Uint8Array) {
+      if (bytes[0] === 1) socket.greeting = Buffer.from(bytes).toString('latin1');
+      socket.sent.push(bytes[0]);
+    }, close: (code?: number) => Object.assign(socket, { closed: true, code }) } as unknown as Socket;
     sockets.push(socket);
     return socket;
   };
@@ -91,10 +96,10 @@ test('Ping_ServerSilentTooLong_ConnectsAgainOnce', (context) => {
   context.mock.method(performance, 'now', () => now);
   const { link, sockets, heard, enter, wait } = createStand(context);
   enter();
-  now = 7000;
+  now = 4000;
   link.ping();
   assert.deepEqual([link.ready, sockets[0].sent], [true, [1, 3]]);
-  now = 9000;
+  now = 6000;
   link.ping();
   sockets[0].onclose();
   wait(1000);
@@ -126,4 +131,36 @@ test('ChooseServer_ByPage_LocalPublicOrAsked', () => {
   assert.equal(chooseServer({ hostname: 'localhost', search: '?server=' }), '');
   assert.equal(chooseServer({ hostname: 'x.io', search: '?server=wss://play.x.io/play' }), 'wss://play.x.io/play');
   assert.equal(chooseServer({ hostname: 'x.io', search: '?server=javascript:1' }), '');
+});
+
+test('Hello_AfterLostLinkAndAfterAgain_ShowsSameTicketThenNewOne', (context) => {
+  // Arrange
+  const { link, sockets, enter, wait } = createStand(context);
+  enter();
+
+  // Act
+  sockets[0].onclose();
+  wait(1000);
+  enter();
+  link.again();
+  wait(0);
+  enter();
+
+  // Assert
+  const [first, second, third] = sockets.map(({ greeting }) => greeting);
+  assert.equal(first, second);
+  assert.notEqual(second, third);
+  assert.equal(sockets[1].code, 1000);
+});
+
+test('Connect_ServerDoesNotGreet_TriesAgainWithoutFarewell', (context) => {
+  // Arrange
+  const { sockets, wait } = createStand(context);
+
+  // Act
+  wait(4000);
+  wait(1000);
+
+  // Assert
+  assert.deepEqual([sockets.length, sockets[0].closed, sockets[0].code], [2, true, undefined]);
 });

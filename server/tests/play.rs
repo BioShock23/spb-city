@@ -52,6 +52,7 @@ impl Client {
                 version: VERSION,
                 name: name.into(),
                 game: Game::City,
+                ticket: String::new(),
             }))
             .await;
         let Some(ServerMessage::Welcome(welcome)) = client.next().await else {
@@ -428,6 +429,7 @@ async fn crowded_server_and_old_browser_are_refused() {
                 version,
                 name: String::new(),
                 game: Game::City,
+                ticket: String::new(),
             }))
             .await;
         assert!(matches!(client.next().await, Some(ServerMessage::Refused(refused)) if refused.reason == expected));

@@ -212,3 +212,29 @@ test('Receive_StrangerLeftCar_ShowsItWhereServerSaid', () => {
   // Assert
   assert.deepEqual(shown.find(({ number }) => number === 3), car(3, 0, LEFT));
 });
+
+test('Receive_WelcomeBackToSameBattle_KeepsDriving', () => {
+  // Arrange
+  sitIn(1);
+
+  // Act
+  garage.receive({ type: 'welcome', id: OWN, back: true } as ServerMessage);
+  tell(car(1, OWN), car(2));
+
+  // Assert
+  assert.deepEqual([fleet.driven, sent], [1, [['board', 1]]]);
+});
+
+test('Receive_WelcomeBackAfterCarWasLeft_TellsPlaceAgain', () => {
+  // Arrange
+  sitIn(1);
+  getOut();
+  garage.step();
+
+  // Act
+  garage.receive({ type: 'welcome', id: OWN, back: true } as ServerMessage);
+  tell(car(1, OWN));
+
+  // Assert
+  assert.deepEqual([sent.slice(1), freeNumbers().includes(1)], [[['park', LEFT], ['park', LEFT]], true]);
+});

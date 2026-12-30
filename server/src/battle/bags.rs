@@ -68,6 +68,11 @@ impl Bags {
         self.crates.clone()
     }
 
+    /// Все рюкзаки погибших, и опустевшие тоже: так вернувшийся узнаёт, что вещи уже забрали.
+    pub fn dropped(&self) -> Vec<Bag> {
+        self.dropped.clone()
+    }
+
     /// Пустой рюкзак не остаётся.
     pub fn drop(&mut self, pack: Pack, motion: &Motion) -> Option<Bag> {
         if pack.is_empty() {

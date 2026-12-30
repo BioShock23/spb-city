@@ -13,9 +13,16 @@ interface LinkOptions {
 export type Link = ReturnType<typeof createLink>;
 
 const FIRST_PAUSE = 1000;
-const LONGEST_PAUSE = 15000;
+const LONGEST_PAUSE = 4000;
+const FULL_PAUSE = 15000;
+const LONGEST_GREETING = 4000;
+/** С этим кодом игрок уходит насовсем. После любого другого обрыва сервер держит его место в бою. */
+const FAREWELL = 1000;
 const CLOGGED = 4096;
-const LONGEST_SILENCE = 8000;
+const LONGEST_SILENCE = 5000;
+
+/** Пропуск, по которому сервер узнаёт вернувшегося. */
+const createTicket = () => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 
 /** Соединение с сервером: здоровается, переподключается после обрыва, не копит устаревшие положения. */
 export const createLink = ({ url, name, game = 'city', open = (address: string) => new WebSocket(address), onMessage, onClose }: LinkOptions) => {
@@ -23,20 +30,29 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
   let pause = FIRST_PAUSE;
   let ready = false;
   let heard = 0;
+  let ticket = createTicket();
 
   const receive = ({ data }: MessageEvent<ArrayBuffer>) => {
     heard = performance.now();
     const message = decode(data);
-    if (message.type === 'refused') pause = message.reason === 'version' ? Infinity : LONGEST_PAUSE;
+    if (message.type === 'refused') pause = message.reason === 'version' ? Infinity : FULL_PAUSE;
     if (message.type === 'welcome') [ready, pause] = [true, FIRST_PAUSE];
     onMessage(message);
+  };
+
+  /** Не ждёт, пока браузер сам признает соединение мёртвым. */
+  const cut = (code?: number) => {
+    const current = socket!;
+    (current.onclose as () => void)();
+    current.close(code);
   };
 
   const connect = () => {
     const current = open(url);
     socket = current;
+    setTimeout(() => socket === current && !ready && cut(), LONGEST_GREETING);
     socket.binaryType = 'arraybuffer';
-    socket.onopen = () => socket!.send(encode.hello({ version: VERSION, name, game }));
+    socket.onopen = () => socket!.send(encode.hello({ version: VERSION, name, game, ticket }));
     socket.onmessage = receive;
     socket.onclose = () => {
       if (socket !== current) return;
@@ -45,7 +61,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
       onClose();
       if (pause === Infinity) return;
       setTimeout(connect, pause);
-      pause = Math.min(Math.max(pause * 2, FIRST_PAUSE), LONGEST_PAUSE);
+      pause = Math.max(FIRST_PAUSE, Math.min(pause * 2, Math.max(pause, LONGEST_PAUSE)));
     };
   };
   connect();
@@ -73,11 +89,10 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     pack: (pack: Pack) => ready && socket!.send(encode.pack(pack)),
     /** Отключается и сразу здоровается заново: так игрок попадает в следующий бой. */
     again() {
-      const current = socket;
-      if (!current) return;
+      if (!socket) return;
+      ticket = createTicket();
       pause = 0;
-      (current.onclose as () => void)();
-      current.close();
+      cut(FAREWELL);
     },
     /** Заодно замечает, что сервер давно молчит, и подключается заново. */
     ping() {
@@ -86,9 +101,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
         socket!.send(encode.ping({ stamp: performance.now() }));
         return;
       }
-      const silent = socket!;
-      (silent.onclose as () => void)();
-      silent.close();
+      cut();
     },
   };
 };

@@ -2,11 +2,11 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 20;
+export const VERSION = 21;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
-const Hello = record({ version: u16, name: text, game: Game });
+const Hello = record({ version: u16, name: text, game: Game, ticket: text });
 export type Hello = ValueOf<typeof Hello>;
 const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub', 'plane', 'glide', 'fall']);
 export type Mode = ValueOf<typeof Mode>;
@@ -60,13 +60,13 @@ const Lift = record({ number: u16, pack: Pack, left: Weapon });
 export type Lift = ValueOf<typeof Lift>;
 const Mount = record({ number: u8 });
 export type Mount = ValueOf<typeof Mount>;
-const Person = record({ id: u16, name: text, bot: bool });
+const Person = record({ id: u16, name: text, bot: bool, kills: u8 });
 export type Person = ValueOf<typeof Person>;
 const City = record({ by: u16, scene: Scene, salute: f64 });
 export type City = ValueOf<typeof City>;
 const Taken = record({ column: u16, row: u16, by: u16, until: f64 });
 export type Taken = ValueOf<typeof Taken>;
-const Welcome = record({ id: u16, time: f64, tick: u16, people: list(Person), city: list(City), crates: list(Taken) });
+const Welcome = record({ id: u16, time: f64, tick: u16, back: bool, people: list(Person), city: list(City), crates: list(Taken) });
 export type Welcome = ValueOf<typeof Welcome>;
 const Left = record({ id: u16 });
 export type Left = ValueOf<typeof Left>;

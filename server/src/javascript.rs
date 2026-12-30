@@ -110,6 +110,7 @@ pub fn examples() -> String {
         id: 300,
         name: "Ёжик 🦔".into(),
         bot: true,
+        kills: 4,
     };
     let rays = vec![Ray {
         x: 1.5,
@@ -281,6 +282,7 @@ pub fn examples() -> String {
                 version: 1,
                 name: "Никита".into(),
                 game: Game::Battle,
+                ticket: "7f".into(),
             })
             .encode(),
         ),
@@ -393,6 +395,7 @@ pub fn examples() -> String {
                 id: 2,
                 time: 99.5,
                 tick: 50,
+                back: true,
                 people: vec![person.clone()],
                 city: vec![city],
                 crates: vec![taken],

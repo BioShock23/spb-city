@@ -357,7 +357,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
      * Рюкзаки погибших: add кладёт на землю, lifted(number, pack, own, left) забирает вещи из него или из ящика боя, own отдаёт их игроку, left кладёт на их место его оружие.
      * askWith задаёт, как просить вещи у сервера: ask(number, pack, left) возвращает true, если тот ответит.
      */
-    bags: { all: bags.all, has: bags.has, add: bags.add, lifted: loot.lifted, askWith: (ask: (number: number, pack: Pack, left: Carried) => unknown) => (askBag = ask) },
+    bags: { all: bags.all, add: bags.add, lifted: loot.lifted, askWith: (ask: (number: number, pack: Pack, left: Carried) => unknown) => (askBag = ask) },
     /** { shown, open }: видны ли ящики и можно ли их открывать. */
     allowLoot: loot.allow,
     /** Сменные модули и крестовина, на которой их меняют. */

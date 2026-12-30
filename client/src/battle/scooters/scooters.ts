@@ -60,6 +60,10 @@ export const createScooters = ({ rider, place, send, say, now }: ScootersParts) 
     receive(message: ServerMessage) {
       if (message.type === 'welcome') {
         own = message.id;
+        if (message.back) {
+          if (left) send.dismount(left.place);
+          return;
+        }
         scooters.clear();
         left = null;
         if (ridden) undo(null);

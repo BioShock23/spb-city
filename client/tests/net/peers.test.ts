@@ -24,7 +24,7 @@ test('Receive_BotJoins_IsNoNews', () => {
   const peers = enter();
 
   // Act
-  const news = peers.receive({ type: 'joined', id: 3, name: 'Боря', bot: true });
+  const news = peers.receive({ type: 'joined', id: 3, name: 'Боря', bot: true, kills: 0 });
 
   // Assert
   assert.equal(news, null);
@@ -101,4 +101,15 @@ test('Step_NeighborSlides_SinksSmoothlyAndEyesGoDown', () => {
   assert.ok(early.lowered! > 0 && early.lowered! < 0.2);
   assert.ok(Math.abs(late.lowered! - 0.86) < 0.01 && late.sliding! > 0.99);
   assert.ok(Math.abs(peers.wanted()[0].eyes - 0.86) < 0.01);
+});
+
+test('Receive_WelcomeBackWithItselfAmongPeople_CountsOnlyOthers', () => {
+  // Arrange
+  const peers = createPeers();
+
+  // Act
+  peers.receive({ type: 'welcome', id: 1, back: true, people: [{ id: 1, name: 'Я' }, { id: 2, name: 'Аня' }] } as unknown as ServerMessage);
+
+  // Assert
+  assert.equal(peers.online, 1);
 });

@@ -115,6 +115,7 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
 
   const receive = (message: ServerMessage) => {
     if (message.type === 'refused') state.refused = message.reason;
+    else if (message.type === 'welcome' && message.back) Object.assign(state, { seeking: false, refused: null });
     else if (message.type === 'welcome') {
       Object.assign(state, fresh(), { seeking: false, refused: null });
       lives.clear();

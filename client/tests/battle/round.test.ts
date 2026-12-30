@@ -67,3 +67,15 @@ test('Welcome_AfterFinishedRound_ForgetsResults', () => {
   assert.deepEqual([result, winner], [{ place: 3, kills: 2 }, 8]);
   assert.deepEqual([round.result, round.winner, round.phase], [null, 0, null]);
 });
+
+test('Welcome_BackToSameBattle_KeepsRoundAndResults', () => {
+  // Arrange
+  const round = createStand();
+  round.receive({ type: 'placed', id: 8, place: 7, kills: 1 });
+
+  // Act
+  round.receive({ type: 'welcome', id: 5, back: true } as ServerMessage);
+
+  // Assert
+  assert.deepEqual([round.phase, round.isOut(8), round.own], ['fight', true, 5]);
+});

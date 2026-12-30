@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 20;
+pub const VERSION: u16 = 21;
 
 pub type PlayerId = u16;
 
@@ -99,11 +99,15 @@ record!(Motion {
     spin: f32,
 });
 
-record!(Hello {
-    version: u16,
-    name: String,
-    game: Game
-});
+record!(
+    /// ticket: выдуманный браузером пропуск. С тем же пропуском после обрыва пускают на прежнее место в бою.
+    Hello {
+        version: u16,
+        name: String,
+        game: Game,
+        ticket: String
+    }
+);
 record!(Ping { stamp: f64 });
 record!(
     /// officer: 0, если попали в самого игрока, иначе номер полицейского из погони за ним.
@@ -195,11 +199,15 @@ record!(
         left: Weapon
     }
 );
-record!(Person {
-    id: PlayerId,
-    name: String,
-    bot: bool
-});
+record!(
+    /// kills: сколько убил в этом бою.
+    Person {
+        id: PlayerId,
+        name: String,
+        bot: bool,
+        kills: u8
+    }
+);
 record!(City {
     by: PlayerId,
     scene: Scene,
@@ -214,14 +222,18 @@ record!(
         until: f64
     }
 );
-record!(Welcome {
-    id: PlayerId,
-    time: f64,
-    tick: u16,
-    people: Vec<Person>,
-    city: Vec<City>,
-    crates: Vec<Taken>
-});
+record!(
+    /// back: игрок вернулся на своё место, тогда среди people есть и он сам.
+    Welcome {
+        id: PlayerId,
+        time: f64,
+        tick: u16,
+        back: bool,
+        people: Vec<Person>,
+        city: Vec<City>,
+        crates: Vec<Taken>
+    }
+);
 record!(Left { id: PlayerId });
 record!(Neighbor {
     id: PlayerId,

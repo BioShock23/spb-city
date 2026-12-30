@@ -114,8 +114,9 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
       clock.start(message.time);
       Object.assign(state, { once: true, refused: null, pings: 0, pinged: 0, stars: 0 });
       self.forget();
-      fight.begin();
-      if (health.state.value < WHOLE) send.harm(health.state.value);
+      if (!message.back) fight.begin();
+      const { value } = health.state;
+      if (message.back ? !value : value < WHOLE) send.harm(value);
     }
     if (message.type === 'police') officers.receive(message);
     else if (message.type === 'rammed' && message.target === peers.own) rams.receive(message);

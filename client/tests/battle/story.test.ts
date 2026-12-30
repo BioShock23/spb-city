@@ -284,7 +284,7 @@ test('Connection_LostForLong_ShowsCardUntilItReturns', () => {
   link.ready = false;
   clock.frames(2);
   const first = isOn('lost');
-  clock.frame(9000);
+  clock.frame(26000);
   const second = isOn('offline');
   link.ready = true;
   clock.frame();
@@ -329,4 +329,22 @@ test('Phone_PlaneAirAndFight_ShowsHeightAndButtonWithoutWords', () => {
 
   // Assert
   assert.deepEqual([inPlane, inAir, falling, isJumpLit()], ['', 'м', [true, true], false]);
+});
+
+test('Welcome_BackToSameBattle_ContinuesFightWithoutReset', () => {
+  // Arrange
+  const stand = createStand();
+  stand.enter('flight');
+  stand.press('Space');
+  stand.game.mode = 'walk';
+  stand.enter('fight');
+  const { resets } = stand.log;
+
+  // Act
+  stand.receive({ type: 'welcome', id: OWN, back: true } as ServerMessage);
+  stand.enter('fight');
+
+  // Assert
+  assert.ok(stand.isOn('fight'));
+  assert.deepEqual([stand.log.resets, stand.log.glides.length], [resets, 1]);
 });

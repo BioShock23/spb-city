@@ -100,3 +100,14 @@ test('Press_TypingOrMenuOrNoServer_ListIsClosed', () => {
   // Assert
   assert.deepEqual([typing, offline, covered, later], [false, false, false, false]);
 });
+
+test('Welcome_BackToSameBattle_CountsKillsAndKnowsItself', () => {
+  // Arrange
+  const stand = enter();
+
+  // Act
+  stand.tell({ type: 'welcome', id: 1, back: true, people: [{ id: 1, name: 'Боря', bot: false, kills: 2 }, { id: 2, name: 'Аня', bot: false, kills: 1 }] });
+
+  // Assert
+  assert.deepEqual(stand.roster.table().groups[0]!.members.map(({ name, own, kills }) => [name, own, kills]), [['Боря', true, 2], ['Аня', false, 1]]);
+});

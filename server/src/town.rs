@@ -100,6 +100,7 @@ impl Scenario for Town {
             id,
             time: now,
             tick: self.tick,
+            back: false,
             people,
             city: self.city.show().into_iter().collect(),
             crates: self.crates.taken(now),

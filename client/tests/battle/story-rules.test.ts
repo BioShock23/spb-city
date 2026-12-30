@@ -13,6 +13,8 @@ const OUT = { result: { place: 7, kills: 1 } };
 for (const [name, facts, screen] of [
   ['NoServerYet', { ready: false, seeking: true, waited: 100 }, 'seek'],
   ['ConnectionJustLost', { ready: false, waited: 100 }, 'lost'],
+  ['PlaceInBattleIsStillHeld', { ready: false, waited: 20000 }, 'lost'],
+  ['FirstAnswerIsLate', { ready: false, seeking: true, waited: 9000 }, 'offline'],
   ['ServerSilentForLong', { ready: false, waited: 60000 }, 'offline'],
   ['ServerIsFull', { ready: false, refused: 'full' }, 'full'],
   ['OldPage', { ready: false, refused: 'version' }, 'outdated'],

@@ -17,10 +17,10 @@ const SCENE = { daytime: 'white', weather: 'storm', flooded: true, raised: false
 const CITY = { by: 3, scene: SCENE, salute: 1500.5 };
 const TAKEN = { column: 1994, row: 1996, by: 3, until: 180000.5 };
 const PACK = { weapons: ['scar', 'pistol'], kits: 2, modules: ['suppressor', 'long'] };
-const PERSON = { id: 300, name: 'Ёжик 🦔', bot: true };
+const PERSON = { id: 300, name: 'Ёжик 🦔', bot: true, kills: 4 };
 
 test('браузер пишет те же байты, что и сервер', () => {
-  assert.equal(hex(encode.hello({ version: 1, name: 'Никита', game: 'battle' })), examples.hello);
+  assert.equal(hex(encode.hello({ version: 1, name: 'Никита', game: 'battle', ticket: '7f' })), examples.hello);
   assert.equal(hex(encode.move(MOTION)), examples.move);
   assert.equal(hex(encode.ping({ stamp: 1e12 })), examples.ping);
   assert.equal(hex(encode.shoot({ weapon: 'shotgun', quiet: false, rays: [RAY] })), examples.shoot);
@@ -69,7 +69,7 @@ test('Decode_BattleMessages_ReturnsWhatServerWrote', () => {
 });
 
 test('браузер читает сообщения сервера', () => {
-  assert.deepEqual(decode(buffer('welcome')), { type: 'welcome', id: 2, time: 99.5, tick: 50, people: [PERSON], city: [CITY], crates: [TAKEN] });
+  assert.deepEqual(decode(buffer('welcome')), { type: 'welcome', id: 2, time: 99.5, tick: 50, back: true, people: [PERSON], city: [CITY], crates: [TAKEN] });
   assert.deepEqual(decode(buffer('taken')), { type: 'taken', ...TAKEN });
   assert.deepEqual(decode(buffer('joined')), { type: 'joined', ...PERSON });
   assert.deepEqual(decode(buffer('left')), { type: 'left', id: 300 });
@@ -102,5 +102,5 @@ test('обрезанное и незнакомое сообщение не ра�
 });
 
 test('длинное имя режется по целой букве', () => {
-  assert.equal(encode.hello({ version: 1, name: 'ы'.repeat(200), game: 'city' }).length, 1 + 2 + 1 + 254 + 1);
+  assert.equal(encode.hello({ version: 1, name: 'ы'.repeat(200), game: 'city', ticket: '' }).length, 1 + 2 + 1 + 254 + 1 + 1);
 });

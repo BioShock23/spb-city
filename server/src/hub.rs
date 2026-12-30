@@ -10,7 +10,7 @@ use tokio::time::{Instant, MissedTickBehavior, interval};
 use tracing::info;
 
 use crate::battle::{Battle, Settings, Tour};
-use crate::protocol::{ClientMessage, Game, Overview, PlayerId, Pong, ServerMessage, Snapshot};
+use crate::protocol::{ClientMessage, Game, Overview, PlayerId, Pong, ServerMessage, Snapshot, Welcome};
 use crate::scenario::{Letter, Scenario, To};
 use crate::town::Town;
 use crate::world::Limits;
@@ -23,16 +23,30 @@ const REPORT_EVERY: Duration = Duration::from_secs(60);
 enum Command {
     Join {
         name: String,
+        ticket: String,
         seat: OwnedSemaphorePermit,
-        reply: oneshot::Sender<Option<(PlayerId, Inbox)>>,
+        reply: Reply,
+    },
+    Resume {
+        ticket: String,
+        seat: OwnedSemaphorePermit,
+        reply: Reply,
     },
     Say {
-        id: PlayerId,
+        visit: Visit,
         message: ClientMessage,
     },
-    Leave {
-        id: PlayerId,
-    },
+    Leave(Visit),
+    Lose(Visit),
+}
+
+type Reply = oneshot::Sender<Option<(Visit, Inbox)>>;
+
+/// Игрок и номер его соединения: вернувшийся не отвечает за своё старое соединение.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Visit {
+    pub id: PlayerId,
+    number: u32,
 }
 
 pub struct Inbox {
@@ -46,11 +60,12 @@ struct Outbox {
     snapshot: watch::Sender<Bytes>,
     overview: watch::Sender<Bytes>,
     alone: bool,
+    visit: Visit,
     /// Место на сервере освобождается вместе с ящиком.
     _seat: OwnedSemaphorePermit,
 }
 
-fn mailbox(seat: OwnedSemaphorePermit) -> (Outbox, Inbox) {
+fn mailbox(visit: Visit, seat: OwnedSemaphorePermit) -> (Outbox, Inbox) {
     let (events, events_in) = mpsc::channel(EVENTS);
     let (snapshot, snapshot_in) = watch::channel(Bytes::new());
     let (overview, overview_in) = watch::channel(Bytes::new());
@@ -60,6 +75,7 @@ fn mailbox(seat: OwnedSemaphorePermit) -> (Outbox, Inbox) {
             snapshot,
             overview,
             alone: true,
+            visit,
             _seat: seat,
         },
         Inbox {
@@ -75,26 +91,52 @@ fn mailbox(seat: OwnedSemaphorePermit) -> (Outbox, Inbox) {
 pub struct Door(mpsc::Sender<Command>);
 
 impl Door {
-    async fn join(&self, name: String, seat: OwnedSemaphorePermit) -> Option<Entrance> {
+    async fn join(&self, name: String, ticket: String, seat: OwnedSemaphorePermit) -> Option<Entrance> {
         let (reply, answer) = oneshot::channel();
-        self.0.send(Command::Join { name, seat, reply }).await.ok()?;
-        let (id, inbox) = answer.await.ok()??;
+        let command = Command::Join {
+            name,
+            ticket,
+            seat,
+            reply,
+        };
+        self.0.send(command).await.ok()?;
+        self.entrance(answer.await.ok()??, false)
+    }
+
+    async fn resume(&self, ticket: String, seat: OwnedSemaphorePermit) -> Option<Entrance> {
+        let (reply, answer) = oneshot::channel();
+        self.0.send(Command::Resume { ticket, seat, reply }).await.ok()?;
+        self.entrance(answer.await.ok()??, true)
+    }
+
+    fn entrance(&self, (visit, inbox): (Visit, Inbox), back: bool) -> Option<Entrance> {
         let door = self.clone();
-        Some(Entrance { door, id, inbox })
+        Some(Entrance {
+            door,
+            visit,
+            back,
+            inbox,
+        })
     }
 
-    pub async fn receive(&self, id: PlayerId, message: ClientMessage) {
-        let _ = self.0.send(Command::Say { id, message }).await;
+    pub async fn receive(&self, visit: Visit, message: ClientMessage) {
+        let _ = self.0.send(Command::Say { visit, message }).await;
     }
 
-    pub async fn leave(&self, id: PlayerId) {
-        let _ = self.0.send(Command::Leave { id }).await;
+    pub async fn leave(&self, visit: Visit) {
+        let _ = self.0.send(Command::Leave(visit)).await;
+    }
+
+    /// Оборвалась связь: комната может подержать место.
+    pub async fn lose(&self, visit: Visit) {
+        let _ = self.0.send(Command::Lose(visit)).await;
     }
 }
 
 pub struct Entrance {
     pub door: Door,
-    pub id: PlayerId,
+    pub visit: Visit,
+    pub back: bool,
     pub inbox: Inbox,
 }
 
@@ -103,6 +145,8 @@ pub struct Entrance {
 pub struct Hub {
     town: Door,
     gathering: Arc<Mutex<Option<Door>>>,
+    /// Все открытые бои: среди них ищут место вернувшегося.
+    fields: Arc<Mutex<Vec<Door>>>,
     tour: Arc<Mutex<Tour>>,
     battles: Arc<AtomicUsize>,
     seats: Arc<Semaphore>,
@@ -117,6 +161,7 @@ impl Hub {
         Self {
             town: open_room(Box::new(town), tick, None),
             gathering: Arc::default(),
+            fields: Arc::default(),
             tour: Arc::new(Mutex::new(Tour::new(RandomState::new().hash_one("tour")))),
             battles: Arc::default(),
             seats: Arc::new(Semaphore::new(limits.players)),
@@ -138,18 +183,38 @@ impl Hub {
         !self.town.0.is_closed()
     }
 
-    pub async fn join(&self, name: String, game: Game) -> Option<Entrance> {
+    pub async fn join(&self, name: String, game: Game, ticket: String) -> Option<Entrance> {
         match game {
-            Game::City => self.town.join(name, self.seat()?).await,
-            Game::Battle => self.join_battle(name).await,
+            Game::City => self.town.join(name, ticket, self.seat()?).await,
+            Game::Battle => match self.resume(&ticket).await {
+                None => self.join_battle(name, ticket).await,
+                entrance => entrance,
+            },
         }
     }
 
+    async fn resume(&self, ticket: &str) -> Option<Entrance> {
+        if ticket.is_empty() {
+            return None;
+        }
+        let fields = {
+            let mut fields = self.fields.lock().await;
+            fields.retain(|door| !door.0.is_closed());
+            fields.clone()
+        };
+        for door in fields {
+            if let Some(entrance) = door.resume(ticket.into(), self.seat()?).await {
+                return Some(entrance);
+            }
+        }
+        None
+    }
+
     /// Пока один ищет себе бой, остальные ждут: иначе одновременно вошедшие друзья попадут в разные комнаты.
-    async fn join_battle(&self, name: String) -> Option<Entrance> {
+    async fn join_battle(&self, name: String, ticket: String) -> Option<Entrance> {
         let mut gathering = self.gathering.lock().await;
         if let Some(door) = &*gathering
-            && let Some(entrance) = door.join(name.clone(), self.seat()?).await
+            && let Some(entrance) = door.join(name.clone(), ticket.clone(), self.seat()?).await
         {
             return Some(entrance);
         }
@@ -165,7 +230,8 @@ impl Hub {
         );
         let door = open_room(Box::new(battle), self.tick, Some(Counted::new(&self.battles)));
         *gathering = Some(door.clone());
-        door.join(name, seat).await
+        self.fields.lock().await.push(door.clone());
+        door.join(name, ticket, seat).await
     }
 
     fn seat(&self) -> Option<OwnedSemaphorePermit> {
@@ -194,6 +260,9 @@ fn open_room(scenario: Box<dyn Scenario>, tick: Duration, closes: Option<Counted
     let room = Room {
         scenario,
         outboxes: BTreeMap::new(),
+        tickets: BTreeMap::new(),
+        away: BTreeMap::new(),
+        visits: 0,
         started: Instant::now(),
         tick,
         slowest: Duration::ZERO,
@@ -207,6 +276,10 @@ fn open_room(scenario: Box<dyn Scenario>, tick: Duration, closes: Option<Counted
 struct Room {
     scenario: Box<dyn Scenario>,
     outboxes: BTreeMap<PlayerId, Outbox>,
+    tickets: BTreeMap<PlayerId, String>,
+    /// У кого оборвалась связь и до какого времени за ним держат место.
+    away: BTreeMap<PlayerId, f64>,
+    visits: u32,
     started: Instant,
     tick: Duration,
     slowest: Duration,
@@ -228,13 +301,16 @@ impl Room {
                 command = inbox.recv() => match command {
                     Some(command) => {
                         self.obey(command);
-                        if self.closes.is_some() && self.outboxes.is_empty() {
+                        if self.is_deserted() {
                             return;
                         }
                     }
                     None => return,
                 },
                 due = tick.tick() => {
+                    if self.give_up() && self.is_deserted() {
+                        return;
+                    }
                     self.scenario.step(self.now());
                     self.deliver();
                     beat = (beat + 1) % beats;
@@ -256,14 +332,24 @@ impl Room {
     fn obey(&mut self, command: Command) {
         let now = self.now();
         match command {
-            Command::Join { name, seat, reply } => {
-                if let Err(Some((id, _))) = reply.send(self.join(&name, seat)) {
-                    self.leave(id);
+            Command::Join {
+                name,
+                ticket,
+                seat,
+                reply,
+            } => {
+                if let Err(Some((visit, _))) = reply.send(self.join(&name, ticket, seat)) {
+                    self.leave(visit.id);
                 }
             }
-            Command::Say { id, .. } if !self.outboxes.contains_key(&id) => {}
+            Command::Resume { ticket, seat, reply } => {
+                if let Err(Some((visit, _))) = reply.send(self.resume(&ticket, seat)) {
+                    self.lose(visit.id);
+                }
+            }
+            Command::Say { visit, .. } | Command::Leave(visit) | Command::Lose(visit) if !self.is_here(visit) => {}
             Command::Say {
-                id,
+                visit: Visit { id, .. },
                 message: ClientMessage::Ping(ping),
             } => {
                 let pong = ServerMessage::Pong(Pong {
@@ -272,25 +358,73 @@ impl Room {
                 });
                 self.tell(id, pong.encode().into());
             }
-            Command::Say { id, message } => self.scenario.receive(id, message, now),
-            Command::Leave { id } => self.leave(id),
+            Command::Say { visit, message } => self.scenario.receive(visit.id, message, now),
+            Command::Leave(visit) => self.leave(visit.id),
+            Command::Lose(visit) => self.lose(visit.id),
         }
         self.deliver();
     }
 
-    fn join(&mut self, name: &str, seat: OwnedSemaphorePermit) -> Option<(PlayerId, Inbox)> {
+    fn is_here(&self, visit: Visit) -> bool {
+        self.outboxes.get(&visit.id).is_some_and(|outbox| outbox.visit == visit)
+    }
+
+    fn is_deserted(&self) -> bool {
+        self.closes.is_some() && self.outboxes.is_empty() && self.away.is_empty()
+    }
+
+    fn join(&mut self, name: &str, ticket: String, seat: OwnedSemaphorePermit) -> Option<(Visit, Inbox)> {
         let welcome = self.scenario.join(name, self.now())?;
-        let id = welcome.id;
-        let (outbox, inbox) = mailbox(seat);
-        self.outboxes.insert(id, outbox);
-        self.tell(id, ServerMessage::Welcome(welcome).encode().into());
-        Some((id, inbox))
+        self.tickets.insert(welcome.id, ticket);
+        Some(self.admit(welcome, seat))
+    }
+
+    /// Прежнее соединение сервер мог ещё не считать пропавшим: новое его сменяет.
+    fn resume(&mut self, ticket: &str, seat: OwnedSemaphorePermit) -> Option<(Visit, Inbox)> {
+        let (&id, _) = self.tickets.iter().find(|(_, known)| *known == ticket)?;
+        let welcome = self.scenario.resume(id, self.now())?;
+        self.away.remove(&id);
+        Some(self.admit(welcome, seat))
+    }
+
+    fn admit(&mut self, welcome: Welcome, seat: OwnedSemaphorePermit) -> (Visit, Inbox) {
+        self.visits += 1;
+        let visit = Visit {
+            id: welcome.id,
+            number: self.visits,
+        };
+        let (outbox, inbox) = mailbox(visit, seat);
+        self.outboxes.insert(visit.id, outbox);
+        self.tell(visit.id, ServerMessage::Welcome(welcome).encode().into());
+        (visit, inbox)
     }
 
     fn leave(&mut self, id: PlayerId) {
-        if self.outboxes.remove(&id).is_some() {
+        self.outboxes.remove(&id);
+        self.away.remove(&id);
+        if self.tickets.remove(&id).is_some() {
             self.scenario.leave(id, self.now());
         }
+    }
+
+    fn lose(&mut self, id: PlayerId) {
+        let patience = self.scenario.patience();
+        if patience <= 0.0 {
+            return self.leave(id);
+        }
+        if self.outboxes.remove(&id).is_some() {
+            self.away.insert(id, self.now() + patience);
+        }
+    }
+
+    /// Не дождались: место освобождается. Отвечает, ушёл ли кто-нибудь.
+    fn give_up(&mut self) -> bool {
+        let now = self.now();
+        let late = Vec::from_iter(self.away.iter().filter(|&(_, &until)| until <= now).map(|(&id, _)| id));
+        for &id in &late {
+            self.leave(id);
+        }
+        !late.is_empty()
     }
 
     /// Пока письма разносятся, кто-то может отстать и выйти, тогда появляются новые.
@@ -323,7 +457,7 @@ impl Room {
     fn tell(&mut self, id: PlayerId, bytes: Bytes) {
         let Some(outbox) = self.outboxes.get(&id) else { return };
         if outbox.events.try_send(bytes).is_err() {
-            self.leave(id);
+            self.lose(id);
         }
     }
 

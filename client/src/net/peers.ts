@@ -90,7 +90,7 @@ export const createPeers = () => {
       if (message.type === 'welcome') {
         clear();
         own = message.id;
-        for (const { id, name } of message.people) names.set(id, name);
+        for (const { id, name } of message.people) if (id !== own) names.set(id, name);
       } else if (message.type === 'joined') {
         names.set(message.id, message.name);
         return message.bot ? null : `${message.name} в игре`;

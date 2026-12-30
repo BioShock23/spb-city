@@ -33,7 +33,6 @@ interface WeaponDouble {
   reset: () => void;
   bags: {
     all: () => LyingBag[];
-    has: (number: number) => boolean;
     add: (bag: LyingBag) => void;
     lifted: (number: number, pack: Pack, own: boolean, left: Weapon) => unknown;
     askWith: (ask: WeaponDouble['lift']) => void;
@@ -75,7 +74,6 @@ const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides }: Stand
     stash: { found: () => weapon.found },
     bags: {
       all: () => [...lying.values()],
-      has: (number: number) => lying.has(number),
       add: (bag: LyingBag) => lying.set(bag.number, bag),
       lifted: (number: number, pack: Pack, own: boolean, left: Weapon) => sent.push(['lifted', number, pack, own, left]),
       askWith: (ask: WeaponDouble['lift']) => (weapon.lift = ask),
@@ -284,4 +282,19 @@ test('Welcome_NewBattle_ForgetsPreviousOne', () => {
 
   // Assert
   assert.deepEqual([stand.sent, stand.health.state.value, stand.health.safe], [[['reset']], 100, true]);
+});
+
+test('Welcome_SameBattleAfterLostLink_KeepsThingsAndTellsPackAgain', () => {
+  // Arrange
+  const stand = createStand();
+  stand.weapon.carried = ['rifle'];
+  stand.advance(0.1);
+  const before = stand.told.length;
+
+  // Act
+  stand.loot.receive({ type: 'welcome', id: OWN, back: true } as ServerMessage);
+  stand.advance(0.1);
+
+  // Assert
+  assert.deepEqual([stand.sent, stand.health.state.value, before, stand.told.length], [[], 40, 1, 2]);
 });

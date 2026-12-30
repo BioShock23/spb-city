@@ -37,6 +37,8 @@ const NEWCOMER: f64 = 30_000.0;
 const LONGEST_GATHERING: f64 = 420_000.0;
 const HURRY: f64 = 3000.0;
 const FAREWELL: f64 = 30_000.0;
+/// Сколько ждать того, у кого оборвалась связь.
+const RETURN: f64 = 30_000.0;
 const CAMP: f32 = 25.0;
 /// Сколько после прилёта круг щадит тех, кто ещё в самолёте или впервые в воздухе.
 const PLANE_MERCY: f64 = 15_000.0;
@@ -93,6 +95,9 @@ struct Fighter {
     out: bool,
     /// Уже стоял на земле после прыжка с самолёта.
     landed: bool,
+    /// Какое место занял и кто убил: известно, когда бой для него кончился.
+    place: u8,
+    killer: PlayerId,
     kills: u8,
     weapon: Weapon,
     pack: Pack,
@@ -109,6 +114,8 @@ impl Fighter {
             ready: false,
             out: false,
             landed: false,
+            place: 0,
+            killer: 0,
             kills: 0,
             weapon: Weapon::Empty,
             pack: Pack::default(),
@@ -493,6 +500,7 @@ impl Battle {
             return;
         };
         fighter.out = true;
+        (fighter.place, fighter.killer) = (place, by);
         if let Some(bots) = &mut self.bots {
             bots.drop(id);
         }
@@ -526,12 +534,13 @@ impl Battle {
     }
 
     fn crown(&mut self, winner: PlayerId, now: f64) {
-        let placed = Placed {
-            id: winner,
-            place: 1,
-            kills: self.fighters[&winner].kills,
-        };
-        self.mail.send(To::All, ServerMessage::Placed(placed));
+        if let Some(fighter) = self.fighters.get_mut(&winner) {
+            fighter.place = 1;
+            let kills = fighter.kills;
+            let id = winner;
+            self.mail
+                .send(To::All, ServerMessage::Placed(Placed { id, place: 1, kills }));
+        }
         self.phase = Phase::Over;
         self.finished = now + FAREWELL;
     }
@@ -651,6 +660,7 @@ impl Battle {
             id,
             time: now,
             tick: self.tick,
+            back: false,
             people,
             city: vec![City {
                 by: 0,
@@ -698,6 +708,43 @@ impl Scenario for Battle {
             self.hurry_up(now);
         }
         self.tell_round(now);
+    }
+
+    fn patience(&self) -> f64 {
+        RETURN / self.settings.pace
+    }
+
+    /// Рассказывает всё, что игрок мог пропустить. Вещи, машину и место он помнит сам.
+    fn resume(&mut self, id: PlayerId, now: f64) -> Option<Welcome> {
+        let fighter = self.fighters.get(&id)?;
+        let (out, by) = (fighter.out, fighter.killer);
+        let mut people = self.world.people();
+        for person in &mut people {
+            person.kills = self.fighters.get(&person.id).map_or(0, |fighter| fighter.kills);
+        }
+        self.mail.send(To::One(id), ServerMessage::Round(self.round(now)));
+        self.show_field(id);
+        let bags = self.bags.dropped();
+        self.mail.send(To::One(id), ServerMessage::Bags(BagList { bags }));
+        let left = self.world.level(id, now);
+        let health = if out {
+            ServerMessage::Struck(Struck { by, left: 0 })
+        } else {
+            ServerMessage::Healed(Healed { left })
+        };
+        self.mail.send(To::One(id), health);
+        for (&other, fighter) in self.fighters.iter().filter(|(_, fighter)| fighter.place > 0) {
+            let placed = Placed {
+                id: other,
+                place: fighter.place,
+                kills: fighter.kills,
+            };
+            self.mail.send(To::One(id), ServerMessage::Placed(placed));
+        }
+        Some(Welcome {
+            back: true,
+            ..self.welcome(id, people, now)
+        })
     }
 
     fn receive(&mut self, id: PlayerId, message: ClientMessage, now: f64) {

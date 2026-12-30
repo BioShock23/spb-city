@@ -69,6 +69,7 @@ export const createRound = () => {
     receive(message: ServerMessage) {
       if (message.type === 'welcome') {
         own = message.id;
+        if (message.back) return;
         data = null;
         places.clear();
       } else if (message.type === 'round') {

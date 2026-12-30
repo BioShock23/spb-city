@@ -41,6 +41,8 @@ export type WayBack = ReturnType<typeof wayBack>;
 /** Сколько миллисекунд падает убитый, прежде чем появится экран с местом. */
 export const FALL = 3000;
 const PATIENCE = 8000;
+/** Место в бою сервер держит дольше: заставка поверх боя раньше времени только мешает. */
+const RETURN = 25_000;
 const GOLDEN_ANGLE = 2.39996;
 const CLOSEST = 0.35;
 
@@ -51,7 +53,7 @@ export const isCard = (screen: string) => CARDS.has(screen);
 const chooseWithoutServer = ({ refused, waited, seeking }: ScreenFacts): ScreenName => {
   if (refused === 'version') return 'outdated';
   if (refused === 'full') return 'full';
-  if (waited > PATIENCE) return 'offline';
+  if (waited > (seeking ? PATIENCE : RETURN)) return 'offline';
   return seeking ? 'seek' : 'lost';
 };
 

@@ -36,6 +36,14 @@ pub trait Scenario: Send {
     /// None: новых не берём.
     fn join(&mut self, name: &str, now: f64) -> Option<Welcome>;
     fn leave(&mut self, id: PlayerId, now: f64);
+    /// Сколько миллисекунд держать место за тем, у кого оборвалась связь.
+    fn patience(&self) -> f64 {
+        0.0
+    }
+    /// Вернулся тот, за кем держали место.
+    fn resume(&mut self, _id: PlayerId, _now: f64) -> Option<Welcome> {
+        None
+    }
     fn receive(&mut self, id: PlayerId, message: ClientMessage, now: f64);
     fn step(&mut self, now: f64);
     /// Сколько шагов приходится на один снимок для игроков.

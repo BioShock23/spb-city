@@ -345,3 +345,17 @@ test('Kits_OfferedToWounded_RowIsHighlightedNextToKey', async () => {
   // Assert
   assert.deepEqual([calm, rig.find('#kits').classList.contains('hurt'), rig.find('#kits kbd').textContent], [false, true, '4']);
 });
+
+test('Bags_KnownBagToldAgain_ChangesContentAndEmptyOneDisappears', async () => {
+  // Arrange
+  const rig = await start({ overrides: { freeAt: () => null } });
+  rig.weapon.bags.add({ ...BAG, number: 8, pack: packOf('rifle'), height: 3 });
+  rig.weapon.bags.add({ ...BAG, number: 9, pack: packOf('rifle') });
+
+  // Act
+  rig.weapon.bags.add({ ...BAG, number: 8, pack: packOf('mp9'), height: 50 });
+  rig.weapon.bags.add({ ...BAG, number: 9, pack: packOf() });
+
+  // Assert
+  assert.deepEqual(rig.weapon.bags.all().map(({ number, pack, height }) => [number, pack.weapons, height]), [[8, ['mp9'], 3]]);
+});
