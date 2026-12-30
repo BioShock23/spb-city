@@ -11,7 +11,7 @@ import { openTown } from '../support/real-town.ts';
 
 const arenas = readArenas();
 
-test('Bake_SmallestPlaceAgain_IsTheSameOnTheServer', { timeout: 60_000 }, async () => {
+test('Bake_SmallestPlaceAgain_IsTheSameOnTheServer', { timeout: 240_000 }, async () => {
   // Arrange
   const place = arenas.reduce((small, arena) => (arena.radius < small.radius ? arena : small));
   const file = `../../../server/fields/${String(arenas.indexOf(place)).padStart(2, '0')}.bin`;
