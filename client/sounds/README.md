@@ -19,7 +19,7 @@
 
 - `slide-*.m4a` (подкат): шарканье подошв https://freesound.org/s/329514/ (LPA134) и падение на землю https://freesound.org/s/395324/ (ihitokage)
 
-- `kill.m4a` (убийство, один на всё оружие): три звонких удара. Наковальня https://freesound.org/s/270589/ (michorvath) и https://freesound.org/s/386129/ (ldezem), лязг https://freesound.org/s/536781/ (egomassive), щелчок https://freesound.org/s/784156/ (loganzsound), обертоны: синтез
+- `kill-ring.m4a` (убийство, один на всё оружие): короткий пробой (`barrett-shot-1`, синтез) и три звонких удара. Наковальня https://freesound.org/s/270589/ (michorvath) и https://freesound.org/s/386129/ (ldezem), лязг https://freesound.org/s/536781/ (egomassive), щелчок https://freesound.org/s/784156/ (loganzsound), обертоны: синтез
 
 Город, папка `city/`:
 
