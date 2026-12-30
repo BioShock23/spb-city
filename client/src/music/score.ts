@@ -32,20 +32,22 @@ export interface Choice {
 const BAR = (60 / 88) * 4;
 const BARS_IN_PIECE = 4;
 
-const WAIT: Tune = { name: 'wait', pieces: ['wait'], step: 41.048, level: 0.5, fade: 1.2 };
-const FLIGHT: Tune = { name: 'flight', pieces: ['flight'], step: 75, level: 0.4, fade: 1.5, once: true };
+const WAIT: Tune = { name: 'wait', pieces: ['wait'], step: 41.048, level: 0.5, fade: 5 };
+const FLIGHT: Tune = { name: 'flight', pieces: ['drop'], step: (60 / 151) * 4 * 40, level: 0.3, fade: 8 };
 
 /** чем дальше, тем злее */
 const STORMS = [['storm-1', 'storm-2'], ['storm-3', 'storm-4'], ['storm-5', 'storm-6'], ['storm-7', 'storm-8', 'storm-9']];
 /** злость первой и второй половины каждого сжатия */
 const STAGES = [[0, 1], [1, 2], [1, 2], [2, 3], [3, 3]];
 const ENDING = { piece: 'storm-end', bar: BAR };
+/** с какой злости сжатие кончается ударом; тихое затихает само */
+const LOUD = 2;
 
 const SILENCE: Choice = { play: null, room: 0 };
 
 const angerOf = (stage: number) => STAGES[Math.min(Math.max(stage, 1), STAGES.length) - 1]!;
 
-const createStorm = (anger: number): Tune => ({ name: 'storm', pieces: STORMS[anger]!, step: BAR * BARS_IN_PIECE, level: 0.4, fade: 1, ending: ENDING });
+const createStorm = (anger: number): Tune => ({ name: 'storm', pieces: STORMS[anger]!, step: BAR * BARS_IN_PIECE, level: 0.4, fade: 7, ...(anger >= LOUD && { ending: ENDING }) });
 
 const chooseForFight = ({ stage, since, until }: NonNullable<BattleFacts['zone']>, now: number): Choice => {
   if (now < since) return { play: null, room: since - now };

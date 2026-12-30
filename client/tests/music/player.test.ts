@@ -78,6 +78,19 @@ test('Player_PlayerDied_FadesWithoutStrike', async () => {
   assert.deepEqual(audio.nodes.find(({ kind }) => kind === 'gain')!.gain.goal, 0);
 });
 
+test('Player_FadeOutlastsThePiece_NextPieceFillsIt', async () => {
+  // Arrange
+  const { play, heard } = createStand();
+  await play(0, 7, createTune());
+
+  // Act
+  await play(7.25, 14, null);
+
+  // Assert
+  const [first, second, ...rest] = heard();
+  assert.deepEqual([second, rest], [['b', (first![1] as number) + STEP], []]);
+});
+
 test('Player_OnceTune_DoesNotRepeat', async () => {
   // Arrange
   const { play, heard } = createStand();

@@ -40,6 +40,14 @@ test('Choose_CircleAfterCircle_NeverGetsCalmerAndEndsWithTheAngriest', () => {
   }
 });
 
+test('Choose_QuietCircle_FadesAndLoudOneEndsWithStrike', () => {
+  // Act
+  const endings = [1, 5].map((stage) => chooseForBattle(createFacts({ zone: { stage, since: 1000, until: 3000 } })).play!.ending?.piece);
+
+  // Assert
+  assert.deepEqual(endings, [undefined, 'storm-end']);
+});
+
 test('Choose_LastCircleClosed_KeepsPlaying', () => {
   // Act
   const name = nameOf({ zone: { stage: 5, since: 1000, until: 3000 }, now: 9000 });
@@ -66,7 +74,7 @@ test('PiecesAhead_BeforeShrinking_HoldEverythingItWillNeed', () => {
   // Assert
   for (const now of [1000, 2900]) {
     const { pieces, ending } = chooseForBattle(createFacts({ zone, now })).play!;
-    for (const piece of [...pieces, ending!.piece]) assert.ok(ahead.includes(piece), piece);
+    for (const piece of [...pieces, ...(ending ? [ending.piece] : [])]) assert.ok(ahead.includes(piece), piece);
   }
 });
 

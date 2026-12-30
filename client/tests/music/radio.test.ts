@@ -21,10 +21,10 @@ const createStand = (random = () => 0) => {
 
 test('Radio_CalmCity_PlaysShortTunesWithLongPauses', () => {
   // Act
-  const changes = createStand().listen(0, 105);
+  const changes = createStand().listen(0, 115);
 
   // Assert
-  assert.deepEqual(changes, [[10, 'calm-1'], [39, null], [99, 'calm-2']]);
+  assert.deepEqual(changes, [[10, 'lull-1'], [52, null], [112, 'lull-2']]);
 });
 
 test('Radio_ManyTunes_NeverRepeatsTheLastOne', () => {
@@ -45,7 +45,7 @@ test('Radio_TroubleBegins_StopsAndWaitsForFullPause', () => {
   const changes = createStand().listen(0, 90, (second) => (second >= 15 && second < 20 ? 0 : Infinity));
 
   // Assert
-  assert.deepEqual(changes, [[10, 'calm-1'], [15, null], [75, 'calm-2']]);
+  assert.deepEqual(changes, [[10, 'lull-1'], [15, null], [75, 'lull-2']]);
 });
 
 test('Radio_NotEnoughRoom_StaysSilent', () => {

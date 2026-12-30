@@ -9,13 +9,15 @@ interface RadioOptions {
   pause: Range;
 }
 
-const SECONDS = [28.8, 30.2, 34, 19.8, 26.2];
-export const LONGEST = 35_000;
+const SECONDS = [33.8, 35.2, 39.1, 24.8, 31.2];
+export const LONGEST = 40_000;
+/** запас на загрузку: мелодия кончается сама, её не обрывают по часам */
+const SLACK = 8;
 
 export const CITY_PAUSES = { first: [40_000, 90_000], pause: [150_000, 330_000] } as const;
 export const BATTLE_PAUSES = { first: [6000, 30_000], pause: [90_000, 180_000] } as const;
 
-const createTune = (index: number): Tune => ({ name: `calm-${index + 1}`, pieces: [`calm-${index + 1}`], step: SECONDS[index]!, level: 0.32, fade: 2.5, once: true });
+const createTune = (index: number): Tune => ({ name: `lull-${index + 1}`, pieces: [`lull-${index + 1}`], step: SECONDS[index]!, level: 0.36, fade: 9, once: true });
 
 /**
  * Короткая музыка, которая время от времени звучит сама, а потом надолго замолкает.
@@ -42,7 +44,7 @@ export const createRadio = ({ random = Math.random, first, pause }: RadioOptions
       next ??= now + within(first);
       if (now < next || room < LONGEST) return null;
       const index = choose();
-      playing = { tune: createTune(index), until: now + SECONDS[index]! * 1000 };
+      playing = { tune: createTune(index), until: now + (SECONDS[index]! + SLACK) * 1000 };
       return playing.tune;
     },
   };

@@ -12,14 +12,20 @@ interface MusicParts {
   wanted: () => boolean;
 }
 
+/** связь моргнула: сколько миллисекунд музыка этого не замечает */
+const PATIENCE = 6000;
+
 /** Музыка: в бою по кругу и этапу, в спокойное время короткие случайные мелодии. */
 export const startMusic = (game: Pick<Game, 'citySound'>, { battling, battle, wanted }: MusicParts) => {
   const player = createPlayer(() => game.citySound);
   const radio = createRadio(battling ? BATTLE_PAUSES : CITY_PAUSES);
 
+  let heardAt = 0;
+
   const stepBattle = (time: number) => {
     const fight = battle();
-    if (!fight) return player.step(null);
+    if (!fight) return time - heardAt > PATIENCE ? player.step(null) : undefined;
+    heardAt = time;
     const { phase, data, result } = fight.round;
     const facts = { phase, zone: data?.zone ?? null, now: fight.now, out: Boolean(result) };
     const { play, room } = chooseForBattle(facts);

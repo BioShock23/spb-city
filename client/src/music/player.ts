@@ -19,7 +19,7 @@ interface Playing {
 /** за сколько секунд ставить следующий кусок */
 const AHEAD = 0.4;
 const LEAST = 0.03;
-const CUT = 0.008;
+const CUT = 0.12;
 
 const following = (pieces: string[], piece: string | null) => pieces[(pieces.indexOf(piece ?? '') + 1) % pieces.length]!;
 
@@ -62,15 +62,17 @@ export const createPlayer = (sound: () => MusicSound) => {
     return gain;
   };
 
-  const leave = ({ tune, gain, sources, startedAt }: Playing, context: BaseAudioContext, output: AudioNode, isDone: boolean) => {
+  const leave = ({ tune, gain, sources, startedAt, piece, nextAt }: Playing, context: BaseAudioContext, output: AudioNode, isDone: boolean) => {
     const now = context.currentTime;
     const { ending } = tune;
     const last = ending && shelf!.get(ending.piece);
     const strikes = Boolean(isDone && last && startedAt !== null);
     const at = strikes ? startedAt! + Math.max(0, Math.ceil((now + LEAST - startedAt!) / ending!.bar)) * ending!.bar : now;
     const time = strikes ? CUT : tune.fade / 3;
+    const next = !tune.once && piece && nextAt > now && nextAt < at + tune.fade && !strikes && shelf!.get(following(tune.pieces, piece));
+    const fading = next ? [...sources, start(context, gain, next, nextAt)] : sources;
     gain.gain.setTargetAtTime(0, at, time);
-    for (const source of sources) source.stop(at + time * 6);
+    for (const source of fading) source.stop(at + time * 6);
     if (strikes) start(context, createGain(context, output, tune.level), last!, at);
   };
 
