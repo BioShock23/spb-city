@@ -1,6 +1,6 @@
 import { lerp } from '../../shared/smoothing.ts';
 import { holdOf, holdWeapon, swingArms } from './arms.ts';
-import { bendLeg, lowerToReach, planLegs } from './legs.ts';
+import { bendLeg, planLegs, settle } from './legs.ts';
 import { courseOf } from './motion.ts';
 import type { Pose } from '../../engine/page/people/pose-library.ts';
 import type { Held } from './arms.ts';
@@ -25,8 +25,8 @@ export const bodyPose = (body: Body, { weapon, pitch, kick, crouched, sliding, r
   const { phase, going, running, ready, turn, air, hurt, time } = body;
   const course = body.pace > 0.05 ? courseOf(body, body.yaw) - turn : 0;
   const plan = planLegs(body, course, { crouched, sliding, riding });
-  const hips = lowerToReach(plan.feet, plan.hips);
-  const [left, right] = plan.feet.map((foot, leg) => bendLeg(foot, leg ? -1 : 1, hips));
+  const { feet, hips } = settle(plan.feet, plan.hips);
+  const [left, right] = feet.map((foot, leg) => bendLeg(foot, leg ? -1 : 1, hips));
 
   const forward = body.backing ? -0.35 : cos(courseOf(body, body.yaw));
   const breath = sin(time * 1.7) * (1 - going);
@@ -48,7 +48,7 @@ export const bodyPose = (body: Body, { weapon, pitch, kick, crouched, sliding, r
       torso: [lean, twist - turn * DEGREES, roll],
       head: [-pitch - lean + 3, -twist, armed ? 6 * ready - roll * 0.6 : -roll * 0.6],
       leftLeg: left.leg, rightLeg: right.leg, leftKnee: left.knee, rightKnee: right.knee,
-      leftFoot: plan.feet[0].toe, rightFoot: plan.feet[1].toe,
+      leftFoot: feet[0].toe, rightFoot: feet[1].toe,
       ...(arms ? arms.grips : swingArms(body, lean)),
     },
   };

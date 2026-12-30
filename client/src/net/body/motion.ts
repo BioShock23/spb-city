@@ -83,10 +83,10 @@ export const createBody = (yaw = 0): Body => ({
 });
 
 /** Сколько кругов шага в секунду на этой скорости: быстрее бежит в основном за счёт длины шага. */
-export const cadenceOf = (pace: number) => 1.75 - 0.9 * exp(-pace / 3);
+export const cadenceOf = (pace: number) => 1.92 - 0.95 * exp(-pace / 3);
 
 /** Какую долю круга ступня стоит на земле. */
-export const dutyOf = (running: number) => lerp(0.58, 0.27, running);
+export const dutyOf = (running: number) => lerp(0.56, 0.24, running);
 
 const share = (value: number, { from, to }: { from: number; to: number }) => smooth(clamp((value - from) / (to - from), 0, 1));
 

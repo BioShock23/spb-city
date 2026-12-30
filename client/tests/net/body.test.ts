@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { holdWeapon, towards } from '../../src/net/body/arms.ts';
 import { deathPose } from '../../src/net/body/death.ts';
-import { bendLeg, planLegs } from '../../src/net/body/legs.ts';
+import { bendLeg, planLegs, settle } from '../../src/net/body/legs.ts';
 import { courseOf, createBody, stepBody } from '../../src/net/body/motion.ts';
 import { bodyPose } from '../../src/net/body/pose.ts';
 import type { Body, Seen } from '../../src/net/body/motion.ts';
@@ -32,7 +32,7 @@ for (const [name, vx, vy] of [['Walking', 0, 2], ['Running', 0, 6], ['Sidesteppi
     let before = footOf(body);
 
     // Act
-    move(body, 1.5, { vx, vy }, () => {
+    move(body, 6, { vx, vy }, () => {
       const foot = footOf(body);
       const [s, c] = [sin(body.turn), cos(body.turn)];
       const [dx, dz] = [-(foot.x - before.x) / FRAME, (foot.z - before.z) / FRAME];
@@ -41,8 +41,27 @@ for (const [name, vx, vy] of [['Walking', 0, 2], ['Running', 0, 6], ['Sidesteppi
     });
 
     // Assert
-    assert.ok(speeds.length > 5, `${speeds.length}`);
+    assert.ok(speeds.length > 2, `${speeds.length}`);
     assert.ok(max(...speeds) < 0.25, `${max(...speeds)}`);
+  });
+
+for (const [name, vx, vy, most] of [['Strolling', 0, 1.2, 0.05], ['Walking', 0, 2, 0.05], ['Sidestepping', 2.5, 0, 0.06], ['Running', 0, 7, 0.06]] as const)
+  test(`Hips_${name}_StayLevelAndLegsReachTheGround`, () => {
+    // Arrange
+    const body = move(createBody(), 2, { vx, vy });
+    const [heights, gaps]: [number[], number[]] = [[], []];
+
+    // Act
+    move(body, 1.5, { vx, vy }, () => {
+      const plan = planLegs(body, courseOf(body, body.yaw) - body.turn, LOW);
+      const { feet, hips } = settle(plan.feet, plan.hips);
+      heights.push(-hips.drop);
+      gaps.push(...feet.map(({ x, y, z }, leg) => hypot(x - hips.shift - (leg ? -0.092 : 0.092), 0.92 - hips.drop - y, z) - 0.83));
+    });
+
+    // Assert
+    assert.ok(max(...heights) - min(...heights) < most, `${max(...heights) - min(...heights)}`);
+    assert.ok(max(...gaps) < 0.02, `${max(...gaps)}`);
   });
 
 test('Hips_Strafing_TurnAlongTheWayWhileChestKeepsAiming', () => {

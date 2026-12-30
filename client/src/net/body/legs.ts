@@ -25,7 +25,7 @@ export interface Lowness {
   riding?: boolean;
 }
 
-const { acos, asin, atan2, cos, hypot, max, min, PI, sin, sqrt } = Math;
+const { acos, asin, atan2, cos, hypot, max, min, PI, sin } = Math;
 const DEGREES = 180 / PI;
 const TAU = PI * 2;
 
@@ -48,7 +48,7 @@ const DECK = [{ x: 0.05, y: ANKLE, z: 0.2, toe: 0 }, { x: -0.06, y: ANKLE, z: -0
 /** В прыжке: одно колено подтянуто, вторая нога сзади. */
 const JUMP = [{ x: 0.11, y: 0.4, z: 0.16, toe: -14 }, { x: -0.12, y: 0.24, z: -0.24, toe: -34 }];
 
-const DROP = { stand: 0.022, kneel: 0.43, creep: 0.36, slide: 0.66, run: 0.075, jump: 0.04 };
+const DROP = { stand: 0.022, walk: 0.008, kneel: 0.43, creep: 0.36, slide: 0.66, run: 0.045, jump: 0.04 };
 
 /** Гладко ведёт от одного значения к другому, выходя и приходя с заданным наклоном. */
 const hermite = (from: number, to: number, slope: number, t: number) => {
@@ -66,19 +66,20 @@ const roll = (toe: number) => {
 const footAt = (at: number, { pace, cadence, running, backing }: Body, low: number): Omit<Foot, 'x'> => {
   const duty = dutyOf(running);
   const travel = min(lerp(LONGEST_STEP.stand, LONGEST_STEP.crouch, low), (pace / cadence) * duty);
-  const behind = -0.07 * running * (backing ? 0 : 1);
-  const [strikes, pushes] = backing ? [-12, -8] : [lerp(18, 5, running), -lerp(32, 46, running)];
+  const brisk = lerp(0.55, 1, clamp(pace / 2, 0, 1));
+  const behind = backing ? 0.02 : -0.11 * brisk;
+  const [strikes, pushes] = backing ? [-12, -8] : [lerp(18, 5, running) * brisk, -lerp(38, 48, running) * brisk];
   const heel = roll(pushes);
   if (at < duty) {
     const part = at / duty;
     const strike = strikes * (1 - smooth(clamp(part / 0.22, 0, 1)));
-    const toe = strike + pushes * smooth(clamp((part - 0.5) / 0.5, 0, 1));
+    const toe = strike + pushes * smooth(clamp((part - 0.35) / 0.65, 0, 1));
     const ankle = roll(min(0, toe));
     return { z: travel * (0.5 - part) + behind + ankle.z, y: ankle.y + max(0, strike) * 0.0012, toe };
   }
   const part = (at - duty) / (1 - duty);
   const slope = -travel * ((1 - duty) / duty) * lerp(0.7, 0.3, running);
-  const lift = lerp(0.085, 0.4, running) * (1 - 0.35 * low) * (backing ? 0.6 : 1);
+  const lift = lerp(0.07, 0.27, running) * (1 - 0.35 * low) * (backing ? 0.6 : 1);
   const end = roll(min(0, strikes));
   return {
     z: hermite(-travel / 2 + heel.z, travel / 2 + end.z, slope, part) + behind,
@@ -107,9 +108,9 @@ export const planLegs = (body: Body, course: number, { crouched, sliding, riding
   });
 
   const middle = (phase - duty / 2) * TAU;
-  const bob = cos(middle * 2) * lerp(0.017, -0.036, running) * going;
+  const bob = cos(middle * 2) * lerp(0.02, -0.024, running) * going;
   const low = lerp(DROP.kneel, DROP.creep, going);
-  const upright = DROP.stand + DROP.run * running * going;
+  const upright = DROP.stand + lerp(DROP.walk, DROP.run, running) * going;
   const drop = lerp(lerp(upright, low, crouched), DROP.slide, sliding) - bob * (1 - sliding) + DROP.jump * air + body.dip;
   const sway = cos(middle) * going * (1 - sliding);
   return {
@@ -138,12 +139,29 @@ export const bendLeg = (foot: Foot, side: number, { drop, shift, yaw }: Hips) =>
   return { leg: [forward * DEGREES, aside * DEGREES], knee: knee * DEGREES };
 };
 
-/** Доля подъёма, на которой нога ещё достаёт до земли: таз опускается, если шаг слишком широкий. */
-export const lowerToReach = (feet: Foot[], hips: Hips): Hips => {
-  const extra = feet.map((foot, leg) => {
-    const x = foot.x - hips.shift - (leg ? -HIP.side : HIP.side);
-    const highest = foot.y + sqrt(max(0, STRAIGHT ** 2 - x * x - foot.z * foot.z));
-    return HIP.height - hips.drop - highest;
-  });
-  return { ...hips, drop: hips.drop + clamp(max(...extra), 0, 0.12) };
+/** Дальше таз за ногами не опускается: приседать на каждом шаге люди не умеют. */
+const GIVES = 0.018;
+const HIGHEST_HEEL = -64;
+
+/** Сколько ноге не хватает до ступни. */
+const missing = (foot: Foot, side: number, { drop, shift }: Hips) => hypot(foot.x - shift - side * HIP.side, HIP.height - drop - foot.y, foot.z) - STRAIGHT;
+
+/** Нога сзади не достаёт: пятка поднимается выше, а носок остаётся на месте. */
+const raiseHeel = (foot: Foot, side: number, hips: Hips): Foot => {
+  if (foot.z > 0 || foot.toe > 0) return foot;
+  const start = roll(foot.toe);
+  let raised = foot;
+  while (missing(raised, side, hips) > 0 && raised.toe > HIGHEST_HEEL) {
+    const toe = raised.toe - 3;
+    const now = roll(toe);
+    raised = { ...foot, toe, y: foot.y + now.y - start.y, z: foot.z + now.z - start.z };
+  }
+  return raised;
+};
+
+/** Чтобы ноги доставали до земли: сначала поднимается пятка, потом чуть опускается таз. */
+export const settle = (feet: Foot[], hips: Hips): { feet: Foot[]; hips: Hips } => {
+  const raised = feet.map((foot, leg) => raiseHeel(foot, leg ? -1 : 1, hips));
+  const lacking = max(0, ...raised.map((foot, leg) => missing(foot, leg ? -1 : 1, hips)));
+  return { feet: raised, hips: { ...hips, drop: hips.drop + min(GIVES, lacking * 1.2) } };
 };
