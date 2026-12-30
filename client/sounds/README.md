@@ -19,6 +19,8 @@
 
 - `slide-*.m4a` (подкат): шарканье подошв https://freesound.org/s/329514/ (LPA134) и падение на землю https://freesound.org/s/395324/ (ihitokage)
 
+- `kill.m4a`, `kill-head.m4a` (убийство): синтез и удары `city/hit-body-1`, `city/hit-metal-1`, `city/hit-wood-1`
+
 Город, папка `city/`:
 
 - `avenue.m4a`: Славянская площадь, Москва, https://freesound.org/s/347032/ (gladkiy)

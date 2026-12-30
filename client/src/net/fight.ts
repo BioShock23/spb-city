@@ -1,8 +1,10 @@
 import { createFarShot, directionTo } from '../weapon/far-shot.ts';
 import { WEAPONS } from '../weapon/catalog.ts';
 import { CAUSE, WOUND } from '../police/patrol/marksmanship.ts';
+import { isHead } from '../kill/reward.ts';
 import { createFightScreen } from './fight-screen.ts';
 import type { CarOwner } from '../car/crash.ts';
+import type { Aimed, Kill } from '../kill/reward.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { GuestTarget } from '../people/targets.ts';
 import type { Health } from '../player/health.ts';
@@ -40,16 +42,27 @@ interface FightParts {
   send: { shoot: (shot: Shot) => void; reply: (shot: Reply) => void };
   /** в игрока попали оттуда */
   onStruck: (from: { x: number; y: number }) => void;
+  /** этот игрок кого-то убил */
+  onKill?: (kill: Kill) => void;
 }
 
 const CHEST = 1.35;
 const BEYOND = 0.6;
 
 /** Перестрелка: свои выстрелы уходят на сервер, чужие видно и слышно, раны и смерти решает сервер. */
-export const createFight = ({ game, weapon, health, peers, figures, cars, officers, police = () => null, send, onStruck }: FightParts) => {
+export const createFight = ({ game, weapon, health, peers, figures, cars, officers, police = () => null, send, onStruck, onKill = () => {} }: FightParts) => {
   const screen = createFightScreen();
   const showShot = weapon && createFarShot({ game, weapon });
+  const aimed = new Map<number, Aimed>();
   let kills = 0;
+
+  const remember = (hits: Hit[]) => {
+    const struck = hits.filter(({ target }) => target?.kind === 'player' && !target.officer);
+    for (const { target, distance } of struck) {
+      const { id } = target as GuestTarget;
+      aimed.set(id!, { head: struck.some((hit) => (hit.target as GuestTarget).id === id && isHead(hit)), distance });
+    }
+  };
 
   const targetOf = ({ target, surface, point }: Hit): CarOwner => {
     if (target?.kind === 'player') return { target: target.id!, officer: target.officer ?? 0 };
@@ -84,10 +97,16 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
     get kills() {
       return kills;
     },
-    begin: () => (kills = 0),
+    begin() {
+      kills = 0;
+      aimed.clear();
+    },
     step: screen.step,
     /** Полицейский упал от пули этого игрока. */
-    felled: () => screen.hit(true),
+    felled() {
+      screen.hit(true);
+      onKill({ name: 'Полицейский', officer: true });
+    },
     /** Свой полицейский выстрелил: в этого игрока или в другого, rival. */
     replied({ number, from, to, lucky, rival }: PoliceShot) {
       const [x, height, z] = to;
@@ -102,6 +121,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         officers.hit(target, officer);
         police()?.accuse('wounded');
       }
+      remember(hits);
       send.shoot({ weapon: name, quiet, rays });
       if (rays.some(({ target, officer }) => target || officer)) screen.hit(false);
     },
@@ -143,6 +163,7 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
         if (own) {
           kills++;
           screen.hit(true);
+          onKill({ name: peers.name(id), ...(name === 'empty' ? {} : aimed.get(id)) });
         }
         const nameOf = (player: number) => (player === peers.own ? 'Ты' : peers.name(player));
         const mine = own || id === peers.own;

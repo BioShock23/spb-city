@@ -21,6 +21,7 @@ import { createStatus } from './status.ts';
 import { STYLE } from './style.ts';
 import type { Crash } from '../car/crash.ts';
 import type { Wreck } from '../car/wrecks.ts';
+import type { Kill } from '../kill/reward.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { People } from '../people/index.ts';
 import type { Footwork } from '../player/footwork.ts';
@@ -51,6 +52,7 @@ interface NetParts {
   police: () => Police | null | undefined;
   crash: Crash;
   onStruck: (from: { x: number; y: number }) => void;
+  onKill?: (kill: Kill) => void;
   mode?: GameKind;
   onMessage?: (message: ServerMessage) => void;
 }
@@ -62,7 +64,7 @@ const QUICK_PAUSE = 250;
 const BATTLE_FIGURES = 24;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
-export const startNet = (game: Game, { url, weapon, footwork, health, people, police, crash, onStruck, mode = 'city', onMessage = () => {} }: NetParts) => {
+export const startNet = (game: Game, { url, weapon, footwork, health, people, police, crash, onStruck, onKill, mode = 'city', onMessage = () => {} }: NetParts) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const bleed = ({ x, y, height, yaw }: StandingFigure) =>
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
@@ -84,7 +86,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   };
   const officers = createOfficers(game, { onFall: bleed, onKill: felled });
   const force = createForce({ police, send: (list) => link!.police(list) });
-  const fight = createFight({ game, weapon, health, peers, figures, cars, officers, police, send, onStruck });
+  const fight = createFight({ game, weapon, health, peers, figures, cars, officers, police, send, onStruck, onKill });
 
   const rams = createRams({
     game, crash, health,

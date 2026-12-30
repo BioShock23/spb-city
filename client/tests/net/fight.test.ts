@@ -27,7 +27,7 @@ const COP = { mode: 'walk', x: 0, y: 30, height: 0 };
 
 const createStand = ({ police }: { police?: object } = {}) => {
   const { document } = createWorld();
-  const log = { sent: [] as Sent[], struck: [] as unknown[][], impacts: [] as unknown[], sounds: [] as unknown[][], arrows: [] as unknown[], hits: [] as unknown[] };
+  const log = { sent: [] as Sent[], struck: [] as unknown[][], impacts: [] as unknown[], sounds: [] as unknown[][], arrows: [] as unknown[], hits: [] as unknown[], killed: [] as unknown[] };
   const weapon = {
     state: { tracers: [] as unknown[] },
     sound: { play: (...args: unknown[]) => log.sounds.push(args) },
@@ -47,6 +47,7 @@ const createStand = ({ police }: { police?: object } = {}) => {
     police: () => police,
     send: { shoot: (shot: object) => log.sent.push(shot as Sent), reply: (shot: object) => log.sent.push(shot as Sent) },
     onStruck: (from: object) => log.arrows.push(from),
+    onKill: (kill: object) => log.killed.push(kill),
   } as unknown as Parameters<typeof createFight>[0]);
   return { fight, log, weapon, mark: document.querySelector('#hit'), kills: document.querySelector('#kills') };
 };
@@ -194,3 +195,17 @@ for (const [name, by] of [['ByCircle', 0], ['ByThemselves', OWN]] as const) {
     assert.equal(kills!.querySelector('svg'), null);
   });
 }
+
+test('Died_AfterOwnShotToHead_TellsWhoAndHow', () => {
+  // Arrange
+  const { fight, log } = createStand();
+  const target = { kind: 'player', id: WALKER, bottom: 0, height: 1.8 };
+  fight.shot('rifle', [{ surface: 'person', target, point: [0, 1.7, -20], distance: 20 }] as unknown as Hit[]);
+
+  // Act
+  fight.receive.died({ id: WALKER, by: OWN, weapon: 'rifle' });
+  fight.receive.died({ id: DRIVER, by: WALKER, weapon: 'rifle' });
+
+  // Assert
+  assert.deepEqual(log.killed, [{ name: 'Аня', head: true, distance: 20 }]);
+});
