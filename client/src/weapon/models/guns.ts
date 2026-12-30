@@ -90,6 +90,12 @@ const HELD: Record<WeaponName, (model: GunModel) => MeshParts> = {
   aa12: (model) => assemble(model, shifted(rifleRightHand, [0, -0.02, 0.07]), shifted(rifleLeftHand, [0, -0.02, 0])),
   mrad: (model) => assembleBoltAction(model, shifted(rifleRightHand, [0, -0.01, 0.06]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
   barrett: (model) => assemble(model, shifted(rifleRightHand, [0, -0.015, 0.165]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
+  ak12: (model) => assemble(model, shifted(rifleRightHand, [0, 0.01, 0.022]), shifted(rifleLeftHand, [0, -0.0144, 0.013])),
+  akm: (model) => assemble(model, shifted(rifleRightHand, [0, 0.003, 0.056]), shifted(rifleLeftHand, [0, -0.01, 0.013])),
+  vityaz: (model) => assemble(model, shifted(rifleRightHand, [0, 0.01, 0.005]), shifted(rifleLeftHand, [0, -0.006, 0.052])),
+  pp2000: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.087]), shifted(rifleLeftHand, [0, -0.0042, 0.05])),
+  saiga: (model) => assemble(model, shifted(rifleRightHand, [0, 0.018, 0.038]), shifted(rifleLeftHand, [0, 0.0095, -0.01])),
+  svch: (model) => assemble(model, shifted(rifleRightHand, [0, 0.008, 0.067]), shifted(shotgunLeftHand, [0, 0.011, 0.005])),
 };
 
 /** Оружие в руках со всеми сменными модулями. shared: модели модулей, общие для всего оружия. */

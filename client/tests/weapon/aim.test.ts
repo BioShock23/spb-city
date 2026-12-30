@@ -25,7 +25,7 @@ test('Views_AllWeapons_KeepTuning', () => {
   const names = Object.keys(tuning.VIEWS);
 
   // Assert
-  assert.deepEqual(names, ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett']);
+  assert.deepEqual(names, ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett', 'ak12', 'akm', 'vityaz', 'pp2000', 'saiga', 'svch']);
   matchesGolden('weapon/aim-views', tuning);
 });
 

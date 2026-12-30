@@ -85,7 +85,7 @@ export const CITY = createGrid({ size: 90 });
 export const BATTLE = createGrid({ size: 50, yards: true });
 
 /** Что бывает в ящиках города. Чем больше доля, тем чаще попадается. */
-const SHARES: [name: WeaponName, share: number][] = [['rifle', 3], ['shotgun', 3], ['mp9', 3], ['apc9', 3], ['scar', 2], ['beretta', 2], ['aa12', 2], ['mrad', 1], ['barrett', 1]];
+const SHARES: [name: WeaponName, share: number][] = [['rifle', 3], ['shotgun', 3], ['mp9', 3], ['apc9', 3], ['scar', 2], ['beretta', 2], ['aa12', 2], ['mrad', 1], ['barrett', 1], ['ak12', 3], ['akm', 2], ['vityaz', 3], ['pp2000', 3], ['saiga', 2], ['svch', 1]];
 const ARMS = SHARES.flatMap(([name, share]) => Array<WeaponName>(share).fill(name));
 
 export const FOUND = SHARES.map(([name]) => name);

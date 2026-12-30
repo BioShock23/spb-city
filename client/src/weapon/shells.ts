@@ -39,6 +39,12 @@ const KINDS: Record<WeaponName, { radius: number; length: number; plastic: numbe
   aa12: { radius: 0.0105, length: 0.066, plastic: 1 },
   mrad: { radius: 0.0074, length: 0.07, plastic: 0 },
   barrett: { radius: 0.0102, length: 0.099, plastic: 0 },
+  ak12: { radius: 0.005, length: 0.039, plastic: 0 },
+  akm: { radius: 0.0057, length: 0.0387, plastic: 0 },
+  vityaz: { radius: 0.005, length: 0.019, plastic: 0 },
+  pp2000: { radius: 0.005, length: 0.019, plastic: 0 },
+  saiga: { radius: 0.0105, length: 0.066, plastic: 1 },
+  svch: { radius: 0.0062, length: 0.054, plastic: 0 },
 };
 
 const createLayer = (kit: DrawKit) => {

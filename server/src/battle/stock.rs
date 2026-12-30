@@ -4,19 +4,32 @@ use crate::protocol::{Module, Pack, Stock, Take, Weapon};
 use crate::random::Dice;
 
 /// Чем больше доля, тем чаще попадается.
-const GUNS: [(Weapon, usize); 10] = [
-    (Weapon::Rifle, 11),
-    (Weapon::Mp9, 8),
-    (Weapon::Apc9, 8),
-    (Weapon::Shotgun, 8),
-    (Weapon::Scar, 6),
+const GUNS: [(Weapon, usize); 16] = [
+    (Weapon::Rifle, 8),
+    (Weapon::Ak12, 7),
+    (Weapon::Mp9, 6),
+    (Weapon::Apc9, 6),
+    (Weapon::Shotgun, 6),
+    (Weapon::Akm, 5),
+    (Weapon::Vityaz, 5),
+    (Weapon::Pp2000, 5),
     (Weapon::Pistol, 5),
+    (Weapon::Scar, 4),
+    (Weapon::Saiga, 4),
     (Weapon::Beretta, 4),
-    (Weapon::Aa12, 4),
+    (Weapon::Aa12, 3),
+    (Weapon::Svch, 2),
     (Weapon::Mrad, 1),
     (Weapon::Barrett, 1),
 ];
-const HEAVY: [Weapon; 3] = [Weapon::Rifle, Weapon::Scar, Weapon::Aa12];
+const HEAVY: [Weapon; 6] = [
+    Weapon::Rifle,
+    Weapon::Ak12,
+    Weapon::Akm,
+    Weapon::Scar,
+    Weapon::Aa12,
+    Weapon::Saiga,
+];
 const MODULES: [Module; 11] = [
     Module::Dot,
     Module::Holographic,

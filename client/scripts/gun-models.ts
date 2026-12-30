@@ -63,6 +63,7 @@ const PALETTE: Colors = {
   M_PCL_Flat_Grey_Lighter: [0.45, 0.45, 0.45],
   'M_PCL_Flat_Red.Brick': [0.65, 0.03, 0.02],
   M_PCL_Flat_Grey_Light: STEEL,
+  'M_PCL_Flat_Brown.Bole': [0.2, 0.12, 0.06],
 };
 
 const keep: Move = (point) => point;
@@ -77,11 +78,20 @@ const isDrumPlate = (points: number[][], part: string) => part === 'frame' && po
 
 const isPaintedDot = (points: number[][]) => points.every(([x, y]) => Math.abs(x) < 0.0055 && y > 0.017 && y < 0.037);
 
+/** Мушка и целик в моделях East приварены к корпусу: их треугольники лежат в этих отрезках ствола выше планки. */
+const irons = (floor: number, ...spans: number[][]) => (points: number[][]) =>
+  spans.some(([from, to]) => points.every(([, y, z]) => y > floor && z > from && z < to));
+
 const ORANGE = [0.62, 0.17, 0.035];
 const OLIVE = [0.1, 0.13, 0.055];
 const SAND = [0.44, 0.31, 0.16];
 const NAVY = [0.075, 0.1, 0.135];
 const SILVER = [0.3, 0.31, 0.33];
+const GUNMETAL = [0.1, 0.105, 0.12];
+const PLUM = [0.13, 0.04, 0.045];
+const WOOD = [0.4, 0.135, 0.035];
+const KHAKI = [0.27, 0.24, 0.13];
+const SHELL = [0.65, 0.03, 0.02];
 
 /** Два цвета, которые у каждого оружия свои: src/weapon/modules/mounts.ts. */
 const ACCENT = [1, 0, 1];
@@ -90,6 +100,13 @@ const LENS = { M_PCL_Flat_Glass: [0.012, 0.03, 0.05] };
 const RAISED = ['Rear Sights', 'Front Sights'];
 const FOLDED = { 'Rear Sights': null, 'Front Sights': null };
 const raised = (file: string): Record<string, Piece> => ({ irons: { file, move: keep, colors: {}, only: RAISED } });
+
+/** Оружие из набора East: приварены мушка и целик, на бегу их не складывают. */
+const eastern = (file: string, colors: Colors, isIron: (points: number[][]) => boolean): GunSource => ({
+  parts: { Bolt: 'slide', Magazine: 'magazine' },
+  pieces: [{ file, move: keep, colors, without: isIron }],
+  modules: { irons: { file, move: keep, colors: {}, without: (points) => !isIron(points) } },
+});
 
 /** Модули, общие для всего оружия. Каждый стоит в нуле, на место его ставит src/weapon/models/modules.ts. */
 const SHARED: Record<string, Piece> = {
@@ -153,6 +170,12 @@ const GUNS: Record<string, GunSource> = {
     pieces: [{ file: 'Sniper_Material_West', move: keep, colors: { M_PCL_Flat_Grey_Darker: SAND } }],
     modules: raised('Sniper_Material_West'),
   },
+  ak12: eastern('Rifle_Assault_East', { M_PCL_Flat_Grey_Darker: GUNMETAL, 'magazine/M_PCL_Flat_Grey_Dark': PLUM, 'magazine/M_PCL_Flat_Grey_Darker': PLUM }, irons(0.049, [0.104, 0.134])),
+  akm: eastern('Rifle_Battle_East', { M_PCL_Flat_Grey_Darker: GUNMETAL, 'frame/M_PCL_Flat_Black_Lighter': WOOD, 'magazine/M_PCL_Flat_Grey_Darker': GRAPHITE }, irons(0.048, [0.131, 0.162], [-0.2335, -0.2])),
+  vityaz: eastern('SMG_Full_East', { M_PCL_Flat_Grey_Darker: [0.17, 0.175, 0.19] }, irons(0.049, [0.096, 0.121], [-0.186, -0.158])),
+  pp2000: eastern('SMG_Compact_East', { M_PCL_Flat_Grey_Darker: [0.13, 0.15, 0.13] }, irons(0.0402, [0.116, 0.1412], [-0.1695, -0.15])),
+  saiga: eastern('Shotgun_Auto_East', { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_Grey_Dark: [0.13, 0.135, 0.15], 'frame/M_PCL_Flat_Black_Lighter': ORANGE, 'M_PCL_Flat_Blue.Cerulean': SHELL }, irons(0.083, [0.11, 0.1402], [-0.2528, -0.2305])),
+  svch: eastern('Sniper_Rifle_East', { M_PCL_Flat_Grey_Darker: KHAKI }, irons(0.0438, [0.182, 0.2092], [-0.3115, -0.2955])),
 };
 
 const readGlb = (url: URL) => {

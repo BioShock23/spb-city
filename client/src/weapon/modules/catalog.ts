@@ -104,4 +104,40 @@ export const RACKS: Record<WeaponName, Rack> = {
     grip: bipods('barrett'),
     magazine: magazines([0, -0.12, 0.1], { standard: 5, long: 10 }),
   },
+  ak12: {
+    sight: sights('ak12', { native: 'holographic', irons: { sight: [0, 0.0668, 0.12], distance: 0.08, zoom: 0.2, about: { part: 'irons' } }, others: ['holographic', 'collimator', 'magnifier'] }),
+    muzzle: muzzles('ak12', { standard: 'Дульный тормоз', tip: -0.275 }),
+    grip: grips('ak12'),
+    magazine: magazines([0, -0.12, -0.03], { standard: 30, long: 45, short: 20 }),
+  },
+  akm: {
+    sight: sights('akm', { native: 'collimator', irons: { sight: [0, 0.0702, 0.149], distance: 0.08, zoom: 0.18, about: { part: 'irons' } }, others: ['holographic', 'collimator', 'magnifier'] }),
+    muzzle: muzzles('akm', { standard: 'Пламегаситель', tip: -0.24 }),
+    grip: grips('akm'),
+    magazine: magazines([0, -0.115, -0.04], { standard: 30, long: 40, short: 20 }),
+  },
+  vityaz: {
+    sight: sights('vityaz', { native: 'collimator', irons: { sight: [0, 0.0656, 0.109], distance: 0.08, zoom: 0.18, about: { part: 'irons' } }, others: ['holographic', 'collimator', 'magnifier'] }),
+    muzzle: muzzles('vityaz', { standard: 'Пламегаситель', tip: -0.187 }),
+    grip: grips('vityaz'),
+    magazine: magazines([0, -0.125, -0.025], { standard: 30, long: 45, short: 20 }),
+  },
+  pp2000: {
+    sight: sights('pp2000', { native: 'collimator', irons: { sight: [0, 0.0578, 0.128], distance: 0.1, zoom: 0.16, about: { part: 'irons' } }, others: ['collimator', 'holographic'] }),
+    muzzle: muzzles('pp2000', { standard: 'Голый ствол', tip: -0.17 }),
+    grip: grips('pp2000'),
+    magazine: magazines([0, -0.15, 0.008], { standard: 20, long: 44 }),
+  },
+  saiga: {
+    sight: sights('saiga', { native: 'collimator', irons: { sight: [0, 0.0982, 0.125], distance: 0.12, zoom: 0.14, about: { part: 'irons' } }, others: ['collimator', 'holographic'] }),
+    muzzle: muzzles('saiga', { standard: 'Голый ствол', tip: -0.264, choke: true }),
+    grip: grips('saiga'),
+    magazine: magazines([0, -0.12, -0.03], { standard: 8, long: 12, short: 5 }),
+  },
+  svch: {
+    sight: sights('svch', { native: 'scope', irons: { sight: [0, 0.0648, 0.195], distance: 0.08, zoom: 0.25, about: { part: 'irons' } }, others: ['scope', 'magnifier', 'holographic'] }),
+    muzzle: muzzles('svch', { standard: 'Дульный тормоз', tip: -0.315, brake: true }),
+    grip: bipods('svch'),
+    magazine: magazines([0, -0.09, 0.03], { standard: 10, long: 20 }),
+  },
 };

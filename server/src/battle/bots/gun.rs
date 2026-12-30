@@ -133,6 +133,72 @@ const BARRETT: Handling = Handling {
     capacity: 5,
     spread: 0.0015,
 };
+const AK12: Handling = Handling {
+    reach: 78.0,
+    burst: (3.0, 6.0),
+    tempo: 1.2,
+    rest: (0.5, 1.1),
+    reload: 2.4,
+    most: 0.5,
+    rank: 5,
+    capacity: 30,
+    spread: 0.006,
+};
+const AKM: Handling = Handling {
+    reach: 70.0,
+    burst: (2.0, 5.0),
+    tempo: 1.2,
+    rest: (0.55, 1.2),
+    reload: 2.5,
+    most: 0.48,
+    rank: 5,
+    capacity: 30,
+    spread: 0.007,
+};
+const VITYAZ: Handling = Handling {
+    reach: 50.0,
+    burst: (4.0, 9.0),
+    tempo: 1.2,
+    rest: (0.5, 1.0),
+    reload: 2.2,
+    most: 0.5,
+    rank: 4,
+    capacity: 30,
+    spread: 0.007,
+};
+const PP2000: Handling = Handling {
+    reach: 40.0,
+    burst: (3.0, 7.0),
+    tempo: 1.2,
+    rest: (0.45, 0.9),
+    reload: 2.0,
+    most: 0.5,
+    rank: 3,
+    capacity: 20,
+    spread: 0.009,
+};
+const SAIGA: Handling = Handling {
+    reach: 18.0,
+    burst: (1.0, 3.0),
+    tempo: 1.3,
+    rest: (0.45, 1.0),
+    reload: 2.7,
+    most: 0.4,
+    rank: 4,
+    capacity: 8,
+    spread: 0.043,
+};
+const SVCH: Handling = Handling {
+    reach: 110.0,
+    burst: (1.0, 2.0),
+    tempo: 1.9,
+    rest: (0.8, 1.6),
+    reload: 2.8,
+    most: 0.28,
+    rank: 6,
+    capacity: 10,
+    spread: 0.0025,
+};
 
 fn handling(weapon: Weapon) -> Option<&'static Handling> {
     match weapon {
@@ -147,6 +213,12 @@ fn handling(weapon: Weapon) -> Option<&'static Handling> {
         Weapon::Aa12 => Some(&AA12),
         Weapon::Mrad => Some(&MRAD),
         Weapon::Barrett => Some(&BARRETT),
+        Weapon::Ak12 => Some(&AK12),
+        Weapon::Akm => Some(&AKM),
+        Weapon::Vityaz => Some(&VITYAZ),
+        Weapon::Pp2000 => Some(&PP2000),
+        Weapon::Saiga => Some(&SAIGA),
+        Weapon::Svch => Some(&SVCH),
     }
 }
 

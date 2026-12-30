@@ -5,8 +5,8 @@ import { timeToKill } from '../support/duel.ts';
 
 const HOPELESS = 5;
 const SIDEARMS = ['pistol', 'beretta'];
-const SUBMACHINE = ['mp9', 'apc9'];
-const RIFLES = ['rifle', 'scar'];
+const SUBMACHINE = ['mp9', 'apc9', 'vityaz', 'pp2000'];
+const RIFLES = ['rifle', 'scar', 'ak12', 'akm'];
 const SNIPERS = ['mrad', 'barrett'];
 const best = (names: string[], distance: number) => Math.min(...names.map((name: string) => timeToKill(name, distance)));
 const worst = (names: string[], distance: number) => Math.max(...names.map((name: string) => timeToKill(name, distance)));
@@ -75,4 +75,26 @@ test('Duel_Across15Meters_AutomaticShotgunIsWorseThanSubmachineGuns', () => {
 
   // Assert
   assert.ok(automatic > submachine * 2, `${[automatic, submachine]}`);
+});
+
+test('Duel_SemiAutomaticSniper_LosesCloseToSubmachineGunsAndBeatsRiflesFarAway', () => {
+  // Arrange
+  const [near, far] = [10, 100];
+
+  // Act
+  const [close, submachine, away, rifles, bolts] = [timeToKill('svch', near), best(SUBMACHINE, near), timeToKill('svch', far), best(RIFLES, far), best(SNIPERS, far)];
+
+  // Assert
+  assert.ok(submachine < close && bolts < away && away < rifles, `${[submachine, close, bolts, away, rifles]}`);
+});
+
+test('Duel_MagazineShotgun_StandsBetweenPumpAndAutomatic', () => {
+  // Arrange
+  const distance = 10;
+
+  // Act
+  const [pump, magazine, automatic] = ['shotgun', 'saiga', 'aa12'].map((name) => timeToKill(name, distance));
+
+  // Assert
+  assert.ok(magazine < pump && Math.abs(magazine - automatic) < 0.1, `${[pump, magazine, automatic]}`);
 });

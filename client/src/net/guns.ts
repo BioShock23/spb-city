@@ -7,6 +7,7 @@ const STEEL = [0.05, 0.05, 0.055, 0.3];
 const SAND = [0.32, 0.22, 0.1, 0.1];
 const WOOD = [0.16, 0.06, 0.02, 0.1];
 const OLIVE = [0.07, 0.09, 0.035, 0.1];
+const PLUM = [0.07, 0.022, 0.025, 0.1];
 const NAVY = [0.045, 0.06, 0.085, 0.1];
 const HIDDEN = { scale: 0 };
 
@@ -110,6 +111,70 @@ const GUNS: Record<string, { barrel: number; draw: DrawProp }> = {
       part.box(0, -0.1, 0.17, 0.042, 0.13, 0.14, STEEL);
       part.box(0, -0.08, -0.01, 0.032, 0.12, 0.045, BLACK);
       part.box(0, 0.12, 0.13, 0.06, 0.055, 0.28, BLACK);
+    },
+  },
+  ak12: {
+    barrel: 0.62,
+    draw(part) {
+      part.box(0, 0.03, 0.15, 0.046, 0.085, 0.4, BLACK);
+      part.box(0, 0.02, 0.46, 0.022, 0.022, 0.24, STEEL);
+      part.box(0, 0.08, 0.42, 0.014, 0.07, 0.02, BLACK);
+      part.box(0, 0.01, -0.17, 0.034, 0.06, 0.22, BLACK);
+      part.box(0, -0.1, 0.17, 0.028, 0.19, 0.07, PLUM);
+      part.box(0, -0.07, -0.01, 0.03, 0.1, 0.045, BLACK);
+    },
+  },
+  akm: {
+    barrel: 0.7,
+    draw(part) {
+      part.box(0, 0.03, 0.08, 0.046, 0.085, 0.28, STEEL);
+      part.box(0, 0.02, 0.32, 0.052, 0.06, 0.2, WOOD);
+      part.box(0, 0.03, 0.54, 0.022, 0.022, 0.3, BLACK);
+      part.box(0, 0.01, -0.17, 0.036, 0.08, 0.24, WOOD);
+      part.box(0, -0.1, 0.18, 0.03, 0.19, 0.075, BLACK);
+      part.box(0, -0.07, -0.01, 0.03, 0.1, 0.045, WOOD);
+    },
+  },
+  vityaz: {
+    barrel: 0.44,
+    draw(part) {
+      part.box(0, 0.03, 0.12, 0.042, 0.08, 0.36, BLACK);
+      part.box(0, 0.03, 0.37, 0.02, 0.02, 0.14, STEEL);
+      part.box(0, 0.02, -0.15, 0.02, 0.03, 0.2, STEEL);
+      part.box(0, -0.02, -0.25, 0.022, 0.11, 0.03, STEEL);
+      part.box(0, -0.11, 0.15, 0.024, 0.21, 0.04, BLACK);
+      part.box(0, -0.07, -0.01, 0.03, 0.1, 0.04, BLACK);
+    },
+  },
+  pp2000: {
+    barrel: 0.36,
+    draw(part) {
+      part.box(0, 0.03, 0.08, 0.042, 0.07, 0.34, OLIVE);
+      part.box(0, 0.03, 0.3, 0.02, 0.02, 0.12, BLACK);
+      part.box(0, -0.1, 0, 0.026, 0.2, 0.045, BLACK);
+      part.box(0, 0.03, -0.18, 0.014, 0.014, 0.2, STEEL);
+      part.box(0, -0.02, -0.28, 0.014, 0.11, 0.014, STEEL);
+    },
+  },
+  saiga: {
+    barrel: 0.64,
+    draw(part) {
+      part.box(0, 0.04, 0.13, 0.05, 0.1, 0.44, BLACK);
+      part.box(0, 0.03, 0.48, 0.03, 0.03, 0.28, STEEL);
+      part.box(0, 0, -0.19, 0.038, 0.12, 0.24, BLACK);
+      part.box(0, -0.11, 0.17, 0.042, 0.2, 0.08, BLACK);
+      part.box(0, -0.07, -0.01, 0.03, 0.1, 0.045, WOOD);
+    },
+  },
+  svch: {
+    barrel: 0.86,
+    draw(part) {
+      part.box(0, 0.03, 0.2, 0.046, 0.07, 0.56, SAND);
+      part.box(0, 0.03, 0.64, 0.024, 0.024, 0.36, BLACK);
+      part.box(0, 0.01, -0.18, 0.034, 0.08, 0.26, BLACK);
+      part.box(0, -0.07, 0.16, 0.034, 0.1, 0.09, SAND);
+      part.box(0, -0.07, -0.01, 0.03, 0.11, 0.045, BLACK);
+      part.box(0, 0.11, 0.12, 0.05, 0.05, 0.3, BLACK);
     },
   },
 };

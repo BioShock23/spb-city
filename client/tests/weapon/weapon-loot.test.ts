@@ -10,7 +10,7 @@ const { armsIn, CITY, START } = await loadCrates();
 
 /** Ставит игрока у ближайшего ящика с этим оружием. */
 const standAt = (rig: Rig, weapon: string) => {
-  const cell = CITY.cellsAround(rig.game.player.x, rig.game.player.y, 2).find((one: Cell) => armsIn(one) === weapon);
+  const cell = CITY.cellsAround(rig.game.player.x, rig.game.player.y, 4).find((one: Cell) => armsIn(one) === weapon);
   const crate = CITY.placeCrate(rig.game, cell);
   Object.assign(rig.game.player, { x: crate.x, y: crate.y - 1 });
   rig.frames(30);

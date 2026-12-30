@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 23;
+export const VERSION = 24;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -12,7 +12,7 @@ const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub', 'plane', 'glid
 export type Mode = ValueOf<typeof Mode>;
 const Stance = choice(['stand', 'crouch', 'slide', 'ride']);
 export type Stance = ValueOf<typeof Stance>;
-const Weapon = choice(['empty', 'rifle', 'pistol', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett']);
+const Weapon = choice(['empty', 'rifle', 'pistol', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett', 'ak12', 'akm', 'vityaz', 'pp2000', 'saiga', 'svch']);
 export type Weapon = ValueOf<typeof Weapon>;
 const Motion = record({ at: f64, mode: Mode, stance: Stance, weapon: Weapon, x: f32, y: f32, height: f32, yaw: angle, pitch: angle, vx: f32, vy: f32, spin: f32 });
 export type Motion = ValueOf<typeof Motion>;

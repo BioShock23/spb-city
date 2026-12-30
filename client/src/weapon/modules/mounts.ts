@@ -76,4 +76,28 @@ export const MOUNTS: Record<WeaponName, Mount> = {
     rail: [0, 0.053, 0.13], bore: [0, 0.0176, -0.505], girth: 1.8, away: 0.24, grip: [0, -0.02, -0.33], paint: [ORANGE, SAND_DARK],
     long: { from: -0.05, by: [0, -0.075, -0.003] },
   },
+  ak12: {
+    rail: [0, 0.0545, 0.02], bore: [0, 0.0055, -0.289], girth: 1.05, away: 0.03, grip: [0, -0.0184, -0.157], laser: [0, -0.0184, -0.2], paint: [ORANGE, GRAPHITE],
+    long: { from: -0.07, by: [0, -0.045, -0.024] }, short: { from: -0.07, by: [0, 0.045, 0.022] },
+  },
+  akm: {
+    rail: [0, 0.0625, 0.03], bore: [0, 0.0175, -0.324], girth: 1.05, away: 0.05, grip: [0, -0.014, -0.157], laser: [0, -0.014, -0.2], paint: [ORANGE, GRAPHITE],
+    long: { from: -0.07, by: [0, -0.034, -0.034] }, short: { from: -0.07, by: [0, 0.04, 0.034] },
+  },
+  vityaz: {
+    rail: [0, 0.0558, 0.02], bore: [0, 0.0138, -0.19], girth: 0.95, grip: [0, -0.01, -0.118], laser: [0, -0.01, -0.15], paint: [ORANGE, GRAPHITE],
+    long: { from: -0.08, by: [0, -0.05, -0.016] }, short: { from: -0.08, by: [0, 0.05, 0.018] },
+  },
+  pp2000: {
+    rail: [0, 0.047, 0], bore: [0, 0.0225, -0.177], girth: 0.95, grip: [0, -0.0082, -0.12], laser: [0, -0.0082, -0.12], angled: [0, -0.0082, -0.1], paint: [ORANGE, GRAPHITE],
+    long: { from: -0.115, by: [0, -0.075, 0] },
+  },
+  saiga: {
+    rail: [0, 0.0848, 0.045], bore: [0, 0.0314, -0.29], girth: 1.25, away: 0.08, grip: [0, 0.0055, -0.18], laser: [0, 0.0055, -0.225], paint: [ORANGE, GRAPHITE],
+    long: { from: -0.06, by: [0, -0.045, -0.022] }, short: { from: -0.06, by: [0, 0.055, 0.026] },
+  },
+  svch: {
+    rail: [0, 0.0485, 0.06], bore: [0, 0.0172, -0.374], girth: 1.15, away: 0.11, grip: [0, -0.0152, -0.27], paint: [ORANGE, OLIVE_DARK],
+    long: { from: -0.055, by: [0, -0.055, -0.004] },
+  },
 };

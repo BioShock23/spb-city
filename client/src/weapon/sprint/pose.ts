@@ -39,6 +39,12 @@ const POSES: Record<WeaponName, RunPose> = {
   aa12: deeper(BASIC.rifle, 0.07),
   mrad: deeper(BASIC.rifle, 0.07),
   barrett: deeper(BASIC.rifle, 0.18),
+  ak12: BASIC.rifle,
+  akm: deeper(BASIC.rifle, 0.02),
+  vityaz: BASIC.rifle,
+  pp2000: deeper(BASIC.rifle, -0.07),
+  saiga: deeper(BASIC.rifle, 0.04),
+  svch: deeper(BASIC.rifle, 0.08),
 };
 const GAIT = {
   run: { shift: [0.02, 0.011, 0.012], turn: [0.035, 0.06, 0.05] },

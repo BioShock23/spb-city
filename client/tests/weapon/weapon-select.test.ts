@@ -27,6 +27,7 @@ test('Start_FreshGame_ListsWeaponsForTouchButtons', async () => {
   // Assert
   assert.deepEqual(Object.entries(weapons).map(([name, { capacity }]) => [name, capacity]), [
     ['rifle', 30], ['pistol', 15], ['shotgun', 7], ['beretta', 12], ['mp9', 30], ['apc9', 30], ['scar', 20], ['aa12', 20], ['mrad', 10], ['barrett', 5],
+    ['ak12', 30], ['akm', 30], ['vityaz', 30], ['pp2000', 20], ['saiga', 8], ['svch', 10],
   ]);
   assert.deepEqual(Object.keys(icons).sort(), Object.keys(weapons).sort());
 });

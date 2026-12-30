@@ -78,7 +78,7 @@ for (const name of Object.keys(WEAPONS))
     assert.ok(length > 0);
   });
 
-for (const name of ['mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'] as const)
+for (const name of ['mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett', 'ak12', 'akm', 'vityaz', 'pp2000', 'saiga', 'svch'] as const)
   test(`Reload_${name}_HandBringsMagazineToItsPlaceAndReturns`, () => {
     // Arrange
     const { reload, grab } = WEAPONS[name];

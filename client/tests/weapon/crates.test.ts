@@ -8,7 +8,7 @@ import type { Cell } from '../../src/weapon/crates/grid.ts';
 
 const { armsIn, CITY, createCrates } = await loadCrates();
 const { cellsAround, placeCrate } = CITY;
-const KINDS = ['aa12', 'apc9', 'barrett', 'beretta', 'mp9', 'mrad', 'rifle', 'scar', 'shotgun'];
+const KINDS = ['aa12', 'ak12', 'akm', 'apc9', 'barrett', 'beretta', 'mp9', 'mrad', 'pp2000', 'rifle', 'saiga', 'scar', 'shotgun', 'svch', 'vityaz'];
 const MESHES = Object.fromEntries(KINDS.map((name) => [name, () => Array(9 * 3).fill(0)]));
 const CELL = { column: 2001, row: 1999 };
 

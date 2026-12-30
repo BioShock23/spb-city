@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 23;
+pub const VERSION: u16 = 24;
 
 pub type PlayerId = u16;
 
@@ -48,7 +48,13 @@ choice!(Weapon {
     Scar,
     Aa12,
     Mrad,
-    Barrett
+    Barrett,
+    Ak12,
+    Akm,
+    Vityaz,
+    Pp2000,
+    Saiga,
+    Svch
 });
 choice!(Module {
     Dot,

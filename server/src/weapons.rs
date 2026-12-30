@@ -82,6 +82,48 @@ const BARRETT: Rules = Rules {
     damage: 160.0,
     falloff: (300.0, 600.0, 0.8),
 };
+const AK12: Rules = Rules {
+    interval: 100.0,
+    rays: 1,
+    range: 380.0,
+    damage: 20.0,
+    falloff: (45.0, 140.0, 0.5),
+};
+const AKM: Rules = Rules {
+    interval: 125.0,
+    rays: 1,
+    range: 350.0,
+    damage: 26.0,
+    falloff: (35.0, 110.0, 0.5),
+};
+const VITYAZ: Rules = Rules {
+    interval: 80.0,
+    rays: 1,
+    range: 220.0,
+    damage: 17.0,
+    falloff: (20.0, 65.0, 0.45),
+};
+const PP2000: Rules = Rules {
+    interval: 90.0,
+    rays: 1,
+    range: 170.0,
+    damage: 19.0,
+    falloff: (12.0, 40.0, 0.35),
+};
+const SAIGA: Rules = Rules {
+    interval: 340.0,
+    rays: 8,
+    range: 50.0,
+    damage: 11.0,
+    falloff: (9.0, 24.0, 0.0),
+};
+const SVCH: Rules = Rules {
+    interval: 450.0,
+    rays: 1,
+    range: 600.0,
+    damage: 55.0,
+    falloff: (180.0, 450.0, 0.7),
+};
 
 pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
     match weapon {
@@ -96,6 +138,12 @@ pub fn rules(weapon: Weapon) -> Option<&'static Rules> {
         Weapon::Aa12 => Some(&AA12),
         Weapon::Mrad => Some(&MRAD),
         Weapon::Barrett => Some(&BARRETT),
+        Weapon::Ak12 => Some(&AK12),
+        Weapon::Akm => Some(&AKM),
+        Weapon::Vityaz => Some(&VITYAZ),
+        Weapon::Pp2000 => Some(&PP2000),
+        Weapon::Saiga => Some(&SAIGA),
+        Weapon::Svch => Some(&SVCH),
     }
 }
 

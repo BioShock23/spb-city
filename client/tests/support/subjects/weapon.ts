@@ -20,7 +20,7 @@ const model = (frame: number, slide: number, magazine: number) => ({
 /** Модели подставляет сборка. Здесь они крошечные, и у каждой детали своё число вершин: по нему видно, что нарисовано. */
 const MODELS = {
   pistol: model(7, 1, 4), rifle: model(8, 2, 5), shotgun: model(9, 3, 6),
-  ...Object.fromEntries(['beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'].map((name) => [name, model(20, 21, 22)])),
+  ...Object.fromEntries(['beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett', 'ak12', 'akm', 'vityaz', 'pp2000', 'saiga', 'svch'].map((name) => [name, model(20, 21, 22)])),
 };
 export const MESHES: Record<number, string> = {
   3: 'pistol slide', 6: 'rifle slide', 9: 'shotgun slide', 12: 'pistol magazine', 15: 'rifle magazine', 18: 'shotgun magazine',

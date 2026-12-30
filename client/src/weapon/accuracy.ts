@@ -32,6 +32,12 @@ export const AIMED: Record<WeaponName, Aimed> = {
   aa12: { cone: 0.05, shot: 0, limit: 0, calm: 1, move: 0.006, sway: 0.0026 },
   mrad: { cone: 0.0002, shot: 0.004, limit: 0.004, calm: 3, move: 0.022, sway: 0.0032 },
   barrett: { cone: 0.0003, shot: 0.012, limit: 0.016, calm: 2.2, move: 0.03, sway: 0.0042 },
+  ak12: { cone: 0.0017, shot: 0.0014, limit: 0.011, calm: 4.8, move: 0.0065, sway: 0.0022 },
+  akm: { cone: 0.0026, shot: 0.0022, limit: 0.016, calm: 4.2, move: 0.0075, sway: 0.0025 },
+  vityaz: { cone: 0.004, shot: 0.0011, limit: 0.01, calm: 5.5, move: 0.004, sway: 0.0024 },
+  pp2000: { cone: 0.007, shot: 0.0022, limit: 0.018, calm: 5, move: 0.0035, sway: 0.0032 },
+  saiga: { cone: 0.043, shot: 0, limit: 0, calm: 1, move: 0.006, sway: 0.0025 },
+  svch: { cone: 0.0005, shot: 0.0045, limit: 0.011, calm: 3.6, move: 0.014, sway: 0.0028 },
 };
 const WALK_SPEED = 4.2;
 const IN_AIR = 0.03;

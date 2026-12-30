@@ -12,7 +12,7 @@ import type { WeaponModels } from '../../src/weapon/models.ts';
 
 const guns = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
 const PARTS = ['frame', 'slide', 'magazine', 'hand'];
-const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'] as const;
+const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett', 'ak12', 'akm', 'vityaz', 'pp2000', 'saiga', 'svch'] as const;
 /** Сменные модули и, если затвор передёргивают, отдельная правая рука. */
 const EXTRA = Object.fromEntries(GUNS.map((name) => {
   const options = Object.values(RACKS[name]).flatMap((row) => row.options);

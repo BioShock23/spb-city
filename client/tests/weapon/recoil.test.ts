@@ -18,7 +18,7 @@ const track = (recoil: Recoil, steps: number) => Array.from({ length: steps }, (
   return [recoil.shift(), recoil.turn(), recoil.view()];
 });
 
-for (const name of ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'] as const)
+for (const name of ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett', 'ak12', 'akm', 'vityaz', 'pp2000', 'saiga', 'svch'] as const)
   test(`Shot_${name}_MovesGunAsBefore`, () => {
     // Arrange
     const recoil = createRecoil(name);

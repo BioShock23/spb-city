@@ -40,6 +40,12 @@ export const VIEWS: Record<WeaponName, AimView> = {
   aa12: { sight: [0, 0.1039, 0.069], window: [0.0068, 0.0068], distance: 0.15, time: 0.27, zoom: 0.18, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
   mrad: { sight: [0, 0.0921, 0.2115], window: [0.011, 0.011], distance: 0.055, time: 0.34, zoom: 0.82, kick: 0.3, lens: { radius: 0.0185, etched: true } },
   barrett: { sight: [0, 0.0969, 0.2745], window: [0.012, 0.012], distance: 0.065, time: 0.42, zoom: 0.8, kick: 0.3, lens: { radius: 0.0225, etched: true } },
+  ak12: { sight: [0, 0.0925, 0.029], window: [0.0105, 0.0095], distance: 0.15, time: 0.21, zoom: 0.32, kick: 0.4, reticle: { size: 0.0044, dot: 0.12, ring: 1 } },
+  akm: { sight: [0, 0.0904, 0.039], window: [0.0068, 0.0068], distance: 0.13, time: 0.22, zoom: 0.24, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
+  vityaz: { sight: [0, 0.0837, 0.029], window: [0.0068, 0.0068], distance: 0.13, time: 0.17, zoom: 0.24, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
+  pp2000: { sight: [0, 0.0749, 0.009], window: [0.0068, 0.0068], distance: 0.13, time: 0.14, zoom: 0.24, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
+  saiga: { sight: [0, 0.1127, 0.054], window: [0.0068, 0.0068], distance: 0.15, time: 0.24, zoom: 0.18, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
+  svch: { sight: [0, 0.0936, 0.2215], window: [0.011, 0.011], distance: 0.055, time: 0.31, zoom: 0.8, kick: 0.3, lens: { radius: 0.0185, etched: true } },
 };
 export const WALK = 0.6;
 

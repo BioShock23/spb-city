@@ -1,11 +1,11 @@
 Записи с OpenGameArt и Freesound, лицензия CC0:
 
-- `*-shot-*.m4a`: The Free Firearm Sound Library (пистолет: Bersa, `rifle`: AR-15, `shotgun`: Mossberg, `beretta`: Walther PPQ, `mp9`: ППШ, `apc9`: Carl Gustav M45, `scar`: АК-47, `aa12`: Benelli Nova, `mrad`: Tikka T3, `barrett`: винтовка Мосина), https://opengameart.org/content/the-free-firearm-sound-library
+- `*-shot-*.m4a`: The Free Firearm Sound Library (пистолет: Bersa, `rifle`: AR-15, `shotgun`: Mossberg, `beretta`: Walther PPQ, `mp9`: ППШ, `apc9`: Carl Gustav M45, `scar`: АК-47, `aa12`: Benelli Nova, `mrad`: Tikka T3, `barrett`: винтовка Мосина, `ak12`: СКС, `akm`: АК-47, `vityaz`: Colt M1911, `pp2000`: Smith & Wesson 642, `saiga`: Winchester Model 12, `svch`: M1917), https://opengameart.org/content/the-free-firearm-sound-library
 - `pistol-magazine*.m4a`, `pistol-bolt.m4a`: https://opengameart.org/content/handgun-reload-sound-effect
 - `rifle-magazine*.m4a`, `rifle-bolt.m4a`: https://opengameart.org/content/gun-reload-sounds
 - `shotgun-shell-*.m4a`, `shotgun-pump.m4a`: https://opengameart.org/content/shotgun-reload-sound-effects
 - `mrad-bolt.m4a`: собран из трёх записей перезарядки выше
-- `*-quiet-*.m4a` (выстрел с глушителем): из `*-shot-*` того же оружия, выдох газа https://freesound.org/s/828790/ (areniporgen) и https://freesound.org/s/248204/, лязг затвора https://freesound.org/s/693855/ (areniporgen), низкий толчок: синтез
+- `*-quiet-*.m4a` (выстрел с глушителем): из `*-shot-*` того же оружия, выдох газа https://freesound.org/s/828790/ (areniporgen) и https://freesound.org/s/248204/, лязг затвора https://freesound.org/s/693855/ (areniporgen), низкий толчок: синтез. У `ak12`, `akm`, `vityaz`, `pp2000`, `saiga`, `svch` газ и лязг взяты из готовых `*-quiet-*` похожего оружия
 - `casing-*.m4a`: https://freesound.org/people/GrayJoy/sounds/210102/
 - `shotgun-casing-1.m4a`: https://freesound.org/s/620929/ (Metrolynn), `shotgun-casing-2.m4a`: https://freesound.org/s/436070/ (rammbostein)
 - `car-engine.m4a` (мотор), `car-loops.m4a` (клаксон), `car-start.m4a`, `car-handbrake.m4a`: The Dyno Sessions: 190E (Chippy569), Mercedes-Benz 190E 16V на испытательном стенде, https://freesound.org/people/Chippy569/packs/9658/
