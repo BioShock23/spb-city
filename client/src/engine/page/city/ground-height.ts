@@ -5,6 +5,7 @@ import { Matrix4, Vector3 } from 'three';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_ROWS, TILE_SIZE, projectLonLat, tileIndexAt } from '../../shared/city/grid.ts';
 import { distanceOutsideCity } from './bounds.ts';
+import { distanceToSegment, rememberByCell } from './cells.ts';
 import { queryElement } from '../boot/page-context.ts';
 import { tileStreamingState } from '../tiles/tile-streaming.ts';
 import { placePlayer, placementState, player, setPlayerMode } from '../player/placement.ts';
@@ -15,7 +16,7 @@ import { clamp } from '../../shared/math/scalar.ts';
 import type { City } from '../../shared/city/decode.ts';
 import type { LeafEdges } from '../render/night-lights/create-night-lights/tower-lights.ts';
 import type { PierIndex } from './bridge-piers.ts';
-import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { Road, WaterPolygon } from '../../shared/city/decode/roads-and-water.ts';
 import type { Vec2, Vec3 } from '../../shared/math/vec3.ts';
 import type { BridgeCeiling } from '../../shared/city/road-fixes.ts';
 
@@ -43,18 +44,9 @@ export const groundHeightState = {
   palaceBridge: undefined as PalaceBridge | undefined,
 };
 
-/** точка внутри контура воды, за городом берётся край */
-export function isWaterAt(x: number, y: number) {
-  if (distanceOutsideCity(x, y) >= 0) {
-    x = clamp(x, CITY_MIN_X + 1, CITY_MIN_X + TILE_COLUMNS * TILE_SIZE - 1);
-    y = clamp(y, CITY_MIN_Y + 1, CITY_MIN_Y + TILE_ROWS * TILE_SIZE - 1);
-  }
-  const waterAreas = tileStreamingState.city.waterByTile.get(tileIndexAt(x, y));
-  if (!waterAreas) {
-    return false;
-  }
+const isInsideWaterAreas = (areas: WaterPolygon[], x: number, y: number) => {
   let isInside = false;
-  for (const area of waterAreas) {
+  for (const area of areas) {
     const points = area.outline;
     for (let i = 0, previous = points.length - 2; i < points.length; previous = i, i += 2) {
       if (
@@ -66,6 +58,42 @@ export function isWaterAt(x: number, y: number) {
     }
   }
   return isInside;
+};
+
+/** Клетка без берега целиком вода или целиком суша. По клетке с берегом ответ зависит от точки, для неё остаются контуры плитки. */
+const createWaterLookup = (city: City) =>
+  rememberByCell<boolean | WaterPolygon[]>(({ x, y, reach }) => {
+    const areas = city.waterByTile.get(tileIndexAt(x, y));
+    if (!areas) {
+      return false;
+    }
+    for (const { outline } of areas) {
+      for (let i = 0, previous = outline.length - 2; i < outline.length; previous = i, i += 2) {
+        const dx = outline[i] - outline[previous];
+        const dy = outline[i + 1] - outline[previous + 1];
+        if (distanceToSegment(x, y, outline[previous], outline[previous + 1], dx, dy) < reach) {
+          return areas;
+        }
+      }
+    }
+    return isInsideWaterAreas(areas, x, y);
+  });
+
+let waterCity: City | undefined, waterAt: ReturnType<typeof createWaterLookup>;
+
+/** точка внутри контура воды, за городом берётся край */
+export function isWaterAt(x: number, y: number) {
+  if (distanceOutsideCity(x, y) >= 0) {
+    x = clamp(x, CITY_MIN_X + 1, CITY_MIN_X + TILE_COLUMNS * TILE_SIZE - 1);
+    y = clamp(y, CITY_MIN_Y + 1, CITY_MIN_Y + TILE_ROWS * TILE_SIZE - 1);
+  }
+  const { city } = tileStreamingState;
+  if (city !== waterCity) {
+    waterCity = city;
+    waterAt = createWaterLookup(city);
+  }
+  const water = waterAt(x, y);
+  return typeof water == 'object' ? water !== null && isInsideWaterAreas(water, x, y) : water;
 }
 
 export const elevatedRoadsByTile = new Map<number, Road[]>();
@@ -74,40 +102,81 @@ export const roadsByTile = new Map<number, Road[]>();
 
 groundHeightState.isInsidePier = () => false;
 
+/** отрезок приподнятой дороги: начало, вектор, высоты и до какого расстояния от оси тянется полотно */
+interface DeckPiece {
+  road: Road;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  startHeight: number;
+  rise: number;
+  reach: number;
+}
+
+const deckPiecesOf = (road: Road): DeckPiece[] => {
+  const pieces: DeckPiece[] = [];
+  const points = road.points;
+  for (let i = 0; i < points.length - 2; i += 2) {
+    const startHeight = road.z ? road.z[i / 2] : 0;
+    const endHeight = road.z ? road.z[i / 2 + 1] : 0;
+    if (!road.isBridge && startHeight < 0.3 && endHeight < 0.3) {
+      continue;
+    }
+    pieces.push({
+      road,
+      x: points[i],
+      y: points[i + 1],
+      dx: points[i + 2] - points[i],
+      dy: points[i + 3] - points[i + 1],
+      startHeight,
+      rise: endHeight - startHeight,
+      reach: road.w / 2 + (road.own ? 0.5 : road.isOverWater ? 2.1 : 0.9),
+    });
+  }
+  return pieces;
+};
+
+const createDeckLookup = () =>
+  rememberByCell(({ x, y, reach }) =>
+    (elevatedRoadsByTile.get(tileIndexAt(x, y)) || [])
+      .flatMap(deckPiecesOf)
+      .filter((piece) => distanceToSegment(x, y, piece.x, piece.y, piece.dx, piece.dy) < reach + piece.reach),
+  );
+
+let deckCity: City | undefined, deckAt: ReturnType<typeof createDeckLookup>;
+
+/** точка над крыльями Дворцового моста: разведённые, они дорогой не считаются */
+const isOverRaisedLeaves = (road: Road, x: number, y: number) => {
+  const { palaceBridge, bridgeRaise } = groundHeightState;
+  if (!palaceBridge || !(bridgeRaise > 0.02) || !road.nameIndex || tileStreamingState.city.names[road.nameIndex - 1] != 'Дворцовый мост') {
+    return false;
+  }
+  const { startBank, endBank, bridgeLength, leafStart, leafEnd } = palaceBridge;
+  const alongBridge = ((x - startBank[0]) * (endBank[0] - startBank[0]) + (y - startBank[1]) * (endBank[1] - startBank[1])) / bridgeLength;
+  return alongBridge > leafStart && alongBridge < leafEnd;
+};
+
 /** высота полотна моста под точкой, минус 9 если нет */
 export function roadDeckHeightAt(x: number, y: number, maxHeight: number) {
+  const { city } = tileStreamingState;
+  if (city !== deckCity) {
+    deckCity = city;
+    deckAt = createDeckLookup();
+  }
   let highest = -9;
-  for (const road of elevatedRoadsByTile.get(tileIndexAt(x, y)) || []) {
-    if (road.nameIndex && groundHeightState.bridgeRaise > 0.02 && tileStreamingState.city.names[road.nameIndex - 1] == 'Дворцовый мост') {
-      const alongBridge =
-        groundHeightState.palaceBridge &&
-        ((x - groundHeightState.palaceBridge.startBank[0]) * (groundHeightState.palaceBridge.endBank[0] - groundHeightState.palaceBridge.startBank[0]) +
-          (y - groundHeightState.palaceBridge.startBank[1]) * (groundHeightState.palaceBridge.endBank[1] - groundHeightState.palaceBridge.startBank[1])) /
-          groundHeightState.palaceBridge.bridgeLength;
-      if (
-        groundHeightState.palaceBridge &&
-        alongBridge! > groundHeightState.palaceBridge.leafStart &&
-        alongBridge! < groundHeightState.palaceBridge.leafEnd
-      ) {
-        continue;
-      }
+  const pieces = deckAt(x, y);
+  if (!pieces) {
+    return highest;
+  }
+  for (const piece of pieces) {
+    const t = clamp(((x - piece.x) * piece.dx + (y - piece.y) * piece.dy) / (piece.dx * piece.dx + piece.dy * piece.dy + 1e-9), 0, 1);
+    if (vectorLength(piece.x + piece.dx * t - x, piece.y + piece.dy * t - y) >= piece.reach) {
+      continue;
     }
-    const points = road.points;
-    for (let i = 0; i < points.length - 2; i += 2) {
-      const startHeight = road.z ? road.z[i / 2] : 0;
-      const endHeight = road.z ? road.z[i / 2 + 1] : 0;
-      if (!road.isBridge && startHeight < 0.3 && endHeight < 0.3) {
-        continue;
-      }
-      const dx = points[i + 2] - points[i];
-      const dy = points[i + 3] - points[i + 1];
-      const t = clamp(((x - points[i]) * dx + (y - points[i + 1]) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1);
-      if (vectorLength(points[i] + dx * t - x, points[i + 1] + dy * t - y) < road.w / 2 + (road.own ? 0.5 : road.isOverWater ? 2.1 : 0.9)) {
-        const deckHeight = startHeight + (endHeight - startHeight) * t + 0.15;
-        if (deckHeight < maxHeight + 1.1 && deckHeight > highest) {
-          highest = deckHeight;
-        }
-      }
+    const deckHeight = piece.startHeight + piece.rise * t + 0.15;
+    if (deckHeight < maxHeight + 1.1 && deckHeight > highest && !isOverRaisedLeaves(piece.road, x, y)) {
+      highest = deckHeight;
     }
   }
   return highest;

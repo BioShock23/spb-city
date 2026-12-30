@@ -51,7 +51,7 @@ const LIMIT = 40;
 const FORGET_DISTANCE = 220;
 const HIDDEN = 1e9;
 
-const { cos, hypot, max, min, sin } = Math;
+const { abs, cos, hypot, max, min, sin } = Math;
 
 const ROOM = CIRCLES.radius * 2;
 const TILE_MARGIN = 5;
@@ -105,8 +105,12 @@ export const createWrecks = (game: Pick<Game, 'carTraffic' | 'player'>, getWorld
     const corners = [-TILE_MARGIN, TILE_MARGIN].flatMap((dx) => [-TILE_MARGIN, TILE_MARGIN].map((dy) => tileOf(body.x + dx, body.y + dy)));
     for (const tile of new Set(corners)) {
       const cell = det.get(tile);
-      for (let index = 0; index < (cell?.park?.length ?? 0); index += 4)
-        if (overlaps(body, parkedAt(cell!, index))) hideParked({ tile, index });
+      if (!cell?.park) continue;
+      const [right, down] = [body.x - cell.origin[0], cell.origin[1] - body.y];
+      for (let index = 0; index < cell.park.length; index += 4) {
+        const near = abs(cell.park[index] - right) < TILE_MARGIN && abs(cell.park[index + 1] - down) < TILE_MARGIN;
+        if (near && overlaps(body, parkedAt(cell, index))) hideParked({ tile, index });
+      }
     }
   };
 

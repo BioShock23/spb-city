@@ -1,5 +1,6 @@
 import { createMeter } from '../../ui/meter.ts';
 import { createMapPlace } from '../../shared/map-place.ts';
+import { switchClass } from '../../shared/write.ts';
 import type { Viewer } from '../../shared/map-place.ts';
 import type { Point } from '../../shared/point.ts';
 
@@ -41,7 +42,7 @@ export const createScooterScreen = (press: () => void) => {
     /** left: доля заряда под игроком или null, если он не едет. */
     showCharge(left: number | null) {
       meter.show(left ?? 0, left !== null);
-      meter.element.classList.toggle('low', left !== null && left < LOW);
+      switchClass(meter.element, 'low', left !== null && left < LOW);
     },
     showOffer(offer: Offer) {
       const key = offer ? `${offer.kind}${offer.kind === 'mount' ? Math.round(offer.charge * 100) : ''}` : '';

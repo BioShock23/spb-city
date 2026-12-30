@@ -2,6 +2,7 @@ import { clamp } from '../shared/math.ts';
 import { project } from '../shared/project.ts';
 import { SCREENS } from './screens.ts';
 import { EYES } from './sight.ts';
+import { write } from '../shared/write.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { Sight } from './sight.ts';
 
@@ -50,7 +51,7 @@ export const createLifeBars = (game: Game, seesPlayer: Sight['seesPlayer']) => {
       visible.sort((one, two) => one.distance - two.distance);
       bars.forEach((bar, i) => {
         const cop = visible[i];
-        bar.hidden = !cop;
+        write(bar, 'hidden', !cop);
         if (!cop) return;
         const [x, y] = cop.at;
         bar.style.setProperty('--left', `${cop.health}%`);

@@ -1,4 +1,5 @@
 import { SCREENS } from '../../ui/screens.ts';
+import { switchClass } from '../../shared/write.ts';
 
 const STYLE = `#chill{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .9s;background:radial-gradient(ellipse at center,transparent 46%,rgba(60,150,235,.26) 78%,rgba(120,200,255,.5))}
 #chill.on{opacity:1;animation:chill 3.6s ease-in-out infinite}
@@ -11,5 +12,5 @@ export const createChill = () => {
   const veil = Object.assign(document.createElement('div'), { id: 'chill' });
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   document.getElementById('snap')!.after(veil);
-  return { show: (cold: boolean) => veil.classList.toggle('on', cold) };
+  return { show: (cold: boolean) => switchClass(veil, 'on', cold) };
 };

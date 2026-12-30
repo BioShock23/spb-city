@@ -1,4 +1,5 @@
 import { SCREENS } from '../../ui/screens.ts';
+import { switchClass, write } from '../../shared/write.ts';
 import type { Healing } from './healing.ts';
 
 const CROSS = '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
@@ -27,20 +28,16 @@ export const createScreen = (onPress: () => void) => {
     onPress();
   });
 
-  const write = (element: Node, text: string) => {
-    if (element.textContent !== text) element.textContent = text;
-  };
-
   return {
     show({ active, progress, left }: Pick<Healing, 'active' | 'progress' | 'left'>, { useful, count }: { useful: boolean; count: number }) {
-      bar.hidden = !active;
+      write(bar, 'hidden', !active);
       if (active) {
         level.style.transform = `scaleX(${progress.toFixed(3)})`;
-        write(time, `${left.toFixed(1).replace('.', ',')} с`);
+        write(time, 'textContent', `${left.toFixed(1).replace('.', ',')} с`);
       }
-      button.classList.toggle('on', useful || active);
-      button.classList.toggle('held', active);
-      write(button.lastChild!, `${count}`);
+      switchClass(button, 'on', useful || active);
+      switchClass(button, 'held', active);
+      write(button.lastChild!, 'textContent', `${count}`);
     },
   };
 };

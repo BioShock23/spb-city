@@ -1,3 +1,5 @@
+import { switchClass } from '../shared/write.ts';
+
 interface MeterOptions {
   id: string;
   label: string;
@@ -29,13 +31,17 @@ export const createMeter = ({ id, label, icon, color }: MeterOptions) => {
   element.setAttribute('role', 'meter');
   element.setAttribute('aria-label', label);
   element.style.setProperty('--color', color);
+  let shown = '';
 
   return {
     element,
     show(left: number, visible: boolean) {
-      element.classList.toggle('on', visible);
+      switchClass(element, 'on', visible);
+      const part = left.toFixed(3);
+      if (part === shown) return;
+      shown = part;
       element.setAttribute('aria-valuenow', String(Math.round(left * 100)));
-      element.style.setProperty('--left', left.toFixed(3));
+      element.style.setProperty('--left', part);
     },
   };
 };

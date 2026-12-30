@@ -6,6 +6,10 @@ const HORIZON_BINS = 2880;
 
 const BINS_PER_RADIAN = HORIZON_BINS / (Math.PI * 2);
 
+const binCos = Float64Array.from({ length: HORIZON_BINS }, (_, bin) => Math.cos((bin + 0.5) / BINS_PER_RADIAN));
+
+const binSin = Float64Array.from({ length: HORIZON_BINS }, (_, bin) => Math.sin((bin + 0.5) / BINS_PER_RADIAN));
+
 const HORIZON_RINGS = [45, 110, 220, 420];
 
 const HORIZON_FAR_RADIUS = 420;
@@ -138,13 +142,12 @@ export function createHorizonOcclusion(city: City): HorizonOcclusion {
     const dy = startX - endX;
     const lineOffset = startX * dx + startY * dy;
     for (let bin = firstBin; bin <= lastBin; bin++) {
-      const angle = (bin + 0.5) / BINS_PER_RADIAN;
-      const distance = lineOffset / (Math.cos(angle) * dx + Math.sin(angle) * dy);
+      const slot = ((bin % HORIZON_BINS) + HORIZON_BINS) % HORIZON_BINS;
+      const distance = lineOffset / (binCos[slot] * dx + binSin[slot] * dy);
       if (!(distance > 0.05)) {
         continue;
       }
       const slope = height / distance;
-      const slot = ((bin % HORIZON_BINS) + HORIZON_BINS) % HORIZON_BINS;
       for (let ring = 3; ring >= 0 && distance < HORIZON_RINGS[ring]; ring--) {
         if (slope > horizon[ring][slot]) {
           horizon[ring][slot] = slope;

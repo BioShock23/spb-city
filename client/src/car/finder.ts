@@ -1,6 +1,7 @@
 import { markPlace, toClip } from '../shared/clip.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { createMapPlace, fillMark } from '../shared/map-place.ts';
+import { switchClass, write } from '../shared/write.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { StandingCar } from '../engine/page/traffic/cars/car-record.ts';
 
@@ -17,7 +18,7 @@ const WHEEL = 3;
 const ICON = '<svg viewBox="0 0 24 24"><path d="M3 16.500v-4.700L5.500 11 8 6h8l2.500 5 2.500.8v4.700h-2a2.500 2.500 0 0 1-5 0h-4a2.500 2.500 0 0 1-5 0zM7.900 10.500h8.200L14.800 8H9.200z"/></svg>';
 const STYLE = `#board{position:fixed;z-index:2;left:50%;top:70%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:12px;background:rgba(14,16,19,.72);color:#fff;font:600 16px/1.2 system-ui,sans-serif;white-space:nowrap}
 #board kbd{padding:4px 9px;border-radius:7px;background:#fff;color:#14171a;font:700 14px/1.2 system-ui,sans-serif}
-#carmark{position:fixed;z-index:1;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+#carmark{position:fixed;z-index:1;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none;will-change:transform}
 #carmark.hurry{color:#ffce54}#carmark svg{display:block;height:30px;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 @media(pointer:coarse){#board{top:50%;background:#fff;color:#14171a}#board kbd{display:none}}
 :is(#board,#carmark)[hidden],:is(.bare,.mapon,.menu,.dead) :is(#board,#carmark){display:none}`;
@@ -56,8 +57,8 @@ export const startCarFinder = (game: Game, { shared = false } = {}) => {
   const showMark = (car: StandingCar) => {
     const [across, up] = markPlace(toClip(game.camera, [car.x, car.z + ROOF, -car.y]));
     mark.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
-    mark.classList.toggle('hurry', advice.hurry);
-    mark.lastChild!.textContent = `${Math.round(distanceTo(car))} м`;
+    switchClass(mark, 'hurry', advice.hurry);
+    write(mark.lastChild!, 'textContent', `${Math.round(distanceTo(car))} м`);
   };
 
   const isMarked = (car: StandingCar) => (shared ? distanceTo(car) < advice.reach : game.carMarked);
@@ -65,8 +66,8 @@ export const startCarFinder = (game: Game, { shared = false } = {}) => {
   everyFrame(() => {
     const car = parked();
     const near = Boolean(car) && game.canBoard();
-    board.hidden = !near;
-    mark.hidden = !car || near || !onFoot() || !isMarked(car!);
+    write(board, 'hidden', !near);
+    write(mark, 'hidden', !car || near || !onFoot() || !isMarked(car!));
     if (!mark.hidden) showMark(car!);
   });
 

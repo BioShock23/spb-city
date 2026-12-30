@@ -2,6 +2,7 @@ import { WEAPONS } from './catalog.ts';
 import { MARKS } from './crosshair.ts';
 import { BATTLE_STYLE, STYLE } from './hud-style.ts';
 import { ICONS } from './icons.ts';
+import { switchClass, write } from '../shared/write.ts';
 import type { WeaponName } from './catalog.ts';
 import type { Kits } from './crates/kits.ts';
 import type { Rounds } from './magazine.ts';
@@ -67,34 +68,34 @@ export const createHud = () => {
     list,
     loot,
     showWeapon(active: boolean) {
-      canvas.hidden = crosshair.hidden = !active;
+      write(canvas, 'hidden', !active);
+      write(crosshair, 'hidden', !active);
     },
     showList(visible: boolean, slots: (WeaponName | null)[], name: WeaponName | null, now: number) {
-      list.hidden = !visible;
+      write(list, 'hidden', !visible);
       showSlots(slots);
       if (selected !== name) {
         [selected, changedAt] = [name, now];
         for (const button of list.querySelectorAll('button')) button.classList.toggle('on', button.dataset.weapon === name);
       }
-      list.classList.toggle('idle', now - changedAt > IDLE_AFTER);
+      switchClass(list, 'idle', now - changedAt > IDLE_AFTER);
     },
     /** Напоминает, что на это оружие вешаются модули. fresh: для него есть новая находка. */
     showFit(visible: boolean, fresh = false) {
-      fit.hidden = !visible;
-      fit.classList.toggle('fresh', fresh);
+      write(fit, 'hidden', !visible);
+      switchClass(fit, 'fresh', fresh);
     },
     showKits({ count, offered }: Pick<Kits, 'count' | 'offered'>) {
       if (!kits) list.append((kits = createKitsRow()));
-      kits.hidden = !count;
-      kits.classList.toggle('hurt', offered);
-      const number = kits.querySelector('b')!;
-      if (number.textContent !== `${count}`) number.textContent = count as unknown as string;
+      write(kits, 'hidden', !count);
+      switchClass(kits, 'hurt', offered);
+      write(kits.querySelector('b')!, 'textContent', `${count}`);
     },
     hideCounter() {
-      counter.hidden = true;
+      write(counter, 'hidden', true);
     },
     showCounter(name: WeaponName, { loaded, reserve }: Rounds, reloading: boolean, capacity = WEAPONS[name].capacity) {
-      counter.hidden = false;
+      write(counter, 'hidden', false);
       const text = `${loaded}/${reserve}/${reloading}/${name}/${capacity}`;
       if (counted === text) return;
       counted = text;
@@ -105,22 +106,22 @@ export const createHud = () => {
       counter.classList.toggle('fill', reloading);
     },
     hideCrate() {
-      crate.hidden = true;
+      write(crate, 'hidden', true);
     },
     showCrate(name: WeaponName, [across, up]: number[], distance: number) {
-      crate.hidden = false;
+      write(crate, 'hidden', false);
       if (marked !== name) crate.children[0].innerHTML = ICONS[(marked = name)];
       crate.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
-      crate.children[1].textContent = `${Math.round(distance)} м`;
+      write(crate.children[1], 'textContent', `${Math.round(distance)} м`);
     },
     hideLoot() {
-      loot.hidden = true;
+      write(loot, 'hidden', true);
     },
     /** ready: находку можно взять, иначе это просто новость. */
     showLoot(text: string, { ready = true }: { ready?: boolean } = {}) {
-      loot.hidden = false;
-      loot.classList.toggle('news', !ready);
-      if (loot.children[1].textContent !== text) loot.children[1].textContent = text;
+      write(loot, 'hidden', false);
+      switchClass(loot, 'news', !ready);
+      write(loot.children[1], 'textContent', text);
     },
     showCrosshair(opacity: number, gap: number) {
       crosshair.style.opacity = opacity as unknown as string;

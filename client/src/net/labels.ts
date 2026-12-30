@@ -1,4 +1,5 @@
 import { project } from '../shared/project.ts';
+import { switchClass, write } from '../shared/write.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { Peer } from './peers.ts';
 
@@ -34,12 +35,12 @@ export const createLabels = (game: Pick<Game, 'player' | 'camera'>) => {
       const visible = (peers.map(place).filter(Boolean) as Label[]).sort((a, b) => a.distance - b.distance);
       tags.forEach((tag, i) => {
         const label = visible[i];
-        tag.hidden = !label;
+        write(tag, 'hidden', !label);
         if (!label) return;
         const [name, life] = tag.children as unknown as HTMLElement[];
-        if (name.textContent !== label.name) name.textContent = label.name;
-        tag.classList.toggle('hurt', label.health > 0 && label.health < 100);
-        tag.classList.toggle('dead', !label.health);
+        write(name, 'textContent', label.name);
+        switchClass(tag, 'hurt', label.health > 0 && label.health < 100);
+        switchClass(tag, 'dead', !label.health);
         life.style.setProperty('--left', `${label.health}%`);
         const [x, y] = label.at;
         tag.style.transform = `translate(${(x * innerWidth).toFixed(1)}px,${(y * innerHeight).toFixed(1)}px) translate(-50%,-100%) scale(${max(0.75, 1 - label.distance / 300).toFixed(2)})`;

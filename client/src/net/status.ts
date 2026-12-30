@@ -1,3 +1,4 @@
+import { switchClass, write } from '../shared/write.ts';
 import type { Reason } from './protocol.ts';
 
 interface Shown {
@@ -30,9 +31,9 @@ export const createStatus = ({ battle = false } = {}) => {
       if (news && performance.now() > news.until) news = null;
       const trouble = refused === 'version' ? 'Обнови страницу, чтобы играть с другими' : refused === 'full' ? 'На сервере нет мест' : once && 'Нет связи с сервером';
       const text = ready ? news?.text ?? count({ people, kills }) : trouble || '';
-      if (words.textContent !== text) words.textContent = text;
-      line.hidden = !text;
-      line.classList.toggle('off', !ready);
+      write(words, 'textContent', text);
+      write(line, 'hidden', !text);
+      switchClass(line, 'off', !ready);
     },
   };
 };

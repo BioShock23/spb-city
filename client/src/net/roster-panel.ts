@@ -1,3 +1,4 @@
+import { write } from '../shared/write.ts';
 import type { RosterGroup, RosterTable } from './roster.ts';
 
 const KEY = 'KeyP';
@@ -39,7 +40,7 @@ export const createRosterPanel = (opener: HTMLElement) => {
   return {
     show(table: () => RosterTable, ready: boolean) {
       isOpen &&= ready && canOpen();
-      root.hidden = !isOpen;
+      write(root, 'hidden', !isOpen);
       if (!isOpen) return;
       const { groups, scored } = table();
       const next = JSON.stringify([groups, scored]);

@@ -46,8 +46,8 @@ const insideCar = (car: SolidCar, x: number, y: number, height: number) => {
 };
 
 /** Идёт вдоль луча шагами, а найдя поверхность, уточняет место делением пополам. */
-const march = (surfaceAlong: (distance: number) => Surface | null, range: number): { surface: Surface | null; distance: number } => {
-  for (let t = FIRST_STEP, last = 0; t < range; last = t, t += t < 40 ? 0.2 : 0.5) {
+const march = (surfaceAlong: (distance: number) => Surface | null, range: number, start: number): { surface: Surface | null; distance: number } => {
+  for (let t = start + FIRST_STEP, last = start; t < range; last = t, t += t < 40 ? 0.2 : 0.5) {
     let surface = surfaceAlong(t);
     if (!surface) continue;
     let [near, far] = [last, t];
@@ -92,12 +92,12 @@ export const createBallistics = (map: Game, people: Pick<People, 'trace'>) => {
     return cars.some((car) => insideCar(car, x, y, height)) ? 'metal' : solidAt(x, y, height);
   };
 
-  const findSurface = (from: number[], dir: number[], range: number) => {
+  const findSurface = (from: number[], dir: number[], range: number, start: number) => {
     const cars = ([...map.cars, ...(map.still as SolidCar[]).filter(({ remote }) => remote)] as SolidCar[]).filter((car) => car.x !== undefined && hypot(car.x - from[0], car.y + from[2]) < RANGE);
     return march((distance: number) => {
       const [x, height, z] = pointAlong(from, dir, distance);
       return surfaceAt(x, -z, height, cars);
-    }, range);
+    }, range, start);
   };
 
   return {
@@ -113,8 +113,9 @@ export const createBallistics = (map: Game, people: Pick<People, 'trace'>) => {
       const length = hypot(...sum);
       return length > 1 ? sum.map((value) => value / length) : null;
     },
-    trace(from: number[], dir: number[], range = RANGE, { people: living = true } = {}): Hit {
-      const { surface, distance } = findSurface(from, dir, range);
+    /** start: сколько метров от начала луча заведомо пусто. */
+    trace(from: number[], dir: number[], range = RANGE, { people: living = true, start = 0 } = {}): Hit {
+      const { surface, distance } = findSurface(from, dir, range, start);
       const person = living ? people.trace(from, dir, distance) : null;
       const thing = living ? findBody(map.looseProps!.physics.bodies, from, dir, person?.distance ?? distance) : null;
       if (thing) return { surface: 'prop', ...thing, point: pointAlong(from, dir, max(0, thing.distance - thing.body.bodyType.boundingRadius * 0.5)) };

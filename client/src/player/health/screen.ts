@@ -2,6 +2,7 @@ import { clamp } from '../../shared/math.ts';
 import { createMeter } from '../../ui/meter.ts';
 import { describeLife } from './life.ts';
 import { STYLE } from './style.ts';
+import { switchClass, write } from '../../shared/write.ts';
 import type { LifeState } from './life.ts';
 
 const HEART = 'M12 21S3 15 3 8.700A4.900 4.900 0 0 1 12 6a4.900 4.900 0 0 1 9 2.700C21 15 12 21 12 21z';
@@ -32,11 +33,11 @@ export const createScreen = () => {
       shock *= Math.exp(-dt * 3.5);
       const { part, low, visible } = describeLife(state);
       showLeft(part, visible);
-      bar.classList.toggle('low', low);
+      switchClass(bar, 'low', low);
       wound.style.opacity = (state.out ? 0 : clamp((1 - part) * 0.9 + shock * 0.6, 0, 1)).toFixed(3);
-      document.body.classList.toggle('dead', state.dead > 0);
-      document.body.classList.toggle('out', state.out);
-      if (state.dead) death.lastChild!.textContent = state.cause;
+      switchClass(document.body, 'dead', state.dead > 0);
+      switchClass(document.body, 'out', state.out);
+      if (state.dead) write(death.lastChild!, 'textContent', state.cause);
     },
   };
 };

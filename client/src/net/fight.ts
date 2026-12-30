@@ -48,6 +48,8 @@ interface FightParts {
 
 const CHEST = 1.35;
 const BEYOND = 0.6;
+/** Конец чужой пули известен, поэтому поверхность ищем только возле него. */
+const SHORT_OF = 1.5;
 
 /** Перестрелка: свои выстрелы уходят на сервер, чужие видно и слышно, раны и смерти решает сервер. */
 export const createFight = ({ game, weapon, health, peers, figures, cars, officers, police = () => null, send, onStruck, onKill = () => {} }: FightParts) => {
@@ -86,8 +88,8 @@ export const createFight = ({ game, weapon, health, peers, figures, cars, office
       weapon!.world.impact({ surface: 'person', target: { kind: 'player', x, z: -y, bottom: height, height: 1.84 } as GuestTarget, point: to, distance: distanceTo(to) }, dir, rules);
       return;
     }
-    const range = Math.hypot(...to.map((value: number, i: number) => value - from[i])) + BEYOND;
-    const hit = weapon!.world.trace(from, dir, range, { people: false });
+    const length = Math.hypot(...to.map((value: number, i: number) => value - from[i]));
+    const hit = weapon!.world.trace(from, dir, length + BEYOND, { people: false, start: Math.max(0, length - SHORT_OF) });
     if (hit.surface) weapon!.world.impact({ ...hit, distance: distanceTo(hit.point) }, dir, rules);
   };
 

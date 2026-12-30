@@ -2,6 +2,7 @@ import { ICONS } from '../../weapon/icons.ts';
 import { button, createSlot, drawing, h } from './element.ts';
 import { isCard } from './rules.ts';
 import { STYLE } from './style.ts';
+import { switchClass } from '../../shared/write.ts';
 import type { WeaponName } from '../../weapon/catalog.ts';
 import type { ActionName, ButtonModel, Card, Gathering, Hint, Killer, PageModel, Stat, WatchPanel } from './model.ts';
 import type { Table } from './rules.ts';
@@ -73,9 +74,9 @@ export const createScreen = (actions: Record<ActionName, () => unknown>) => {
       back.show(model.back && { meters: model.back.meters });
       if (model.back) back.root.style.setProperty('--turn', `${model.back.turn}rad`);
       hint.show(model.hint);
-      hint.root.classList.toggle('hot', Boolean(model.hint?.hot));
-      document.body.classList.toggle('br-falling', Boolean(model.hint?.falling));
-      document.body.classList.toggle('br-glide', model.canGlide);
+      switchClass(hint.root, 'hot', Boolean(model.hint?.hot));
+      switchClass(document.body, 'br-falling', Boolean(model.hint?.falling));
+      switchClass(document.body, 'br-glide', model.canGlide);
       watch.show(model.watch);
       card.show(model.card);
     },

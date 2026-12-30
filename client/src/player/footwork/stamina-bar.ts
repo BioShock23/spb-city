@@ -1,5 +1,6 @@
 import { createMeter } from '../../ui/meter.ts';
 import { SCREENS } from '../../ui/screens.ts';
+import { switchClass } from '../../shared/write.ts';
 import type { Stamina } from './stamina.ts';
 
 const FULL = 0.995;
@@ -18,7 +19,7 @@ export const createStaminaBar = ({ battle = false } = {}) => {
   return {
     show({ left, tired }: Pick<Stamina, 'left' | 'tired'>, visible: boolean) {
       show(left, visible && (battle || left < FULL));
-      element.classList.toggle('tired', tired);
+      switchClass(element, 'tired', tired);
     },
   };
 };
