@@ -159,7 +159,7 @@ for (const name of ['pistol', 'rifle'] as const)
 
 test('Reload_WhileFiring_ReleasesTrigger', async () => {
   // Arrange
-  const rig = await armed('rifle');
+  const rig = await armed('rifle', { loaded: 10 });
   rig.press();
   rig.frames(2);
 
