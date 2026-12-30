@@ -125,7 +125,7 @@ for (const [winner, own, name, text] of [['Player', true, 'rifle', null], ['Othe
     // Assert
     assert.deepEqual([asked, before], [[cell], 'pistol']);
     assert.deepEqual([rig.weapon.state.name, prompt(rig)], [name, text]);
-    if (own) assert.deepEqual(rig.weapon.ammo.rifle, { loaded: 30, reserve: 60 });
+    if (own) assert.deepEqual(rig.weapon.ammo.rifle, { loaded: 20, reserve: 70 });
   });
 
 test('KeyE_ServerSilent_AsksAgainLater', async () => {

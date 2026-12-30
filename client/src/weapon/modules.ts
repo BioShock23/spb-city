@@ -34,6 +34,9 @@ const standardOf = (name: WeaponName): Fitted => Object.fromEntries(Object.entri
 /** Детали модулей, с которыми оружие находят. */
 export const standardParts = (name: WeaponName) => Object.values(RACKS[name]).map(({ options: [first] }) => first).filter(({ part, replaces }) => part && !replaces).map(({ part }) => part!);
 
+/** Магазин, с которым оружие находят. */
+export const standardMagazine = (name: WeaponName) => RACKS[name].magazine.options[0].replaces ? RACKS[name].magazine.options[0].part! : 'magazine';
+
 const assemble = (name: WeaponName, fitted: Fitted): Assembled => {
   const options = Object.entries(fitted).map(([slot, chosen]) => optionOf(RACKS[name], slot, chosen));
   const factors = { ...PLAIN };

@@ -500,7 +500,7 @@ test('Press_RifleHeldUntilEmpty_ReloadsButDoesNotContinue', async () => {
   rig.seconds(4);
 
   // Assert
-  assert.deepEqual(rig.weapon.ammo.rifle, { loaded: 30, reserve: 90 });
+  assert.deepEqual(rig.weapon.ammo.rifle, { loaded: 20, reserve: 100 });
 });
 
 test('Press_WhileRunning_ShootsAfterWeaponIsLowered', async () => {

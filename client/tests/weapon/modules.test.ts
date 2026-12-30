@@ -26,9 +26,9 @@ const fitAll = (...names: string[]) => {
   return modules;
 };
 
-test('Modules_SightAndGripFitted_WeaponAsInCatalog', () => {
+test('Modules_SightGripAndMagazineFitted_WeaponAsInCatalog', () => {
   // Arrange
-  const modules = fitAll('holographic', 'vertical');
+  const modules = fitAll('holographic', 'vertical', 'standard');
 
   // Act
   const [weapon, view, factors] = [modules.weapon('rifle'), modules.view('rifle'), modules.factors('rifle')];
@@ -93,6 +93,20 @@ test('Modules_EveryPart_ExistsInModel', () => {
 
   // Assert
   assert.deepEqual(missing.map(({ weapon, option }) => `${weapon} ${option.name}`), []);
+});
+
+test('Rack_AnyWeapon_IsFoundWithSmallestMagazine', () => {
+  // Arrange
+  const capacityOf = (name: WeaponName, weapon: { capacity?: number } = {}) => weapon.capacity ?? WEAPONS[name].capacity;
+
+  // Act
+  const wrong = NAMES.filter((name) => {
+    const [first, ...others] = RACKS[name].magazine.options.map(({ weapon }) => capacityOf(name, weapon));
+    return others.some((capacity) => capacity < first);
+  });
+
+  // Assert
+  assert.deepEqual(wrong, []);
 });
 
 test('StandardParts_FoundWeapon_HasNoOptics', () => {
@@ -161,7 +175,7 @@ test('Fit_LongMagazine_HoldsMoreAndReloadsSlower', () => {
 
 test('Fit_SeveralModules_EffectsMultiply', () => {
   // Arrange
-  const names = ['suppressor', 'angled', 'collimator'];
+  const names = ['suppressor', 'angled', 'collimator', 'standard'];
 
   // Act
   const modules = fitAll(...names);

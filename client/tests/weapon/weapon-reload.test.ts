@@ -6,7 +6,7 @@ import type { Rig } from '../support/weapon-rig.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
 import type { Rounds } from '../../src/weapon/magazine.ts';
 
-const CAPACITY = { pistol: 15, rifle: 30, shotgun: 7 };
+const CAPACITY = { pistol: 15, rifle: 20, shotgun: 7 };
 const armed = async (name: WeaponName, store?: Partial<Rounds>, options?: Parameters<typeof startRig>[0]) => {
   const rig = await startRig(options);
   rig.arm(name);
@@ -18,8 +18,8 @@ const reloading = (rig: Rig) => Boolean(rig.weapon.state.reload);
 const COURSES = [
   { name: 'pistol', loaded: 5, duration: 1.35, sounds: ['magazineOut', 'magazineIn'] },
   { name: 'pistol', loaded: 0, duration: 1.7, sounds: ['magazineOut', 'magazineIn', 'bolt'] },
-  { name: 'rifle', loaded: 5, duration: 1.95, sounds: ['magazineOut', 'magazineIn'] },
-  { name: 'rifle', loaded: 0, duration: 2.4, sounds: ['magazineOut', 'magazineIn', 'bolt'] },
+  { name: 'rifle', loaded: 5, duration: 1.46, sounds: ['magazineOut', 'magazineIn'] },
+  { name: 'rifle', loaded: 0, duration: 1.8, sounds: ['magazineOut', 'magazineIn', 'bolt'] },
   { name: 'shotgun', loaded: 5, duration: 1.63, sounds: ['shell', 'shell'] },
   { name: 'shotgun', loaded: 0, duration: 4.63, sounds: [...Array(7).fill('shell'), 'pump'] },
 ] as const;
@@ -168,7 +168,7 @@ test('Reload_WhileFiring_ReleasesTrigger', async () => {
   rig.seconds(3);
 
   // Assert
-  assert.equal(rig.weapon.ammo.rifle.loaded, 30);
+  assert.equal(rig.weapon.ammo.rifle.loaded, 20);
 });
 
 test('Press_DuringShotgunReload_InterruptsAndShoots', async () => {

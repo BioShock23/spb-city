@@ -88,13 +88,13 @@ export const bipods = (name: WeaponName): ModuleRow => ({
 
 const roundsOf = (count: number) => `${count} ${count % 10 > 1 && count % 10 < 5 && Math.floor(count / 10) !== 1 ? 'патрона' : 'патронов'}`;
 
-/** Сколько патронов входит в обычный магазин, в большой и, если он есть, в маленький. */
+/** Сколько патронов входит в обычный магазин, в большой и, если он есть, в маленький. Оружие находят с самым маленьким. */
 export const magazines = (at: number[], { standard, long, short }: { standard: number; long: number; short?: number }): ModuleRow => ({
   title: 'Магазин', side: 'right', at,
   options: [
-    { name: 'standard', title: roundsOf(standard), replaces: 'magazine', part: 'magazine', good: ['без минусов'], bad: [] },
-    { name: 'long', title: roundsOf(long), replaces: 'magazine', part: 'longMagazine', good: ['больше патронов'], bad: ['дольше перезаряжать', 'дольше целиться'], weapon: { capacity: long }, factors: { reload: 1.25, aimTime: 1.1 } },
     ...(short ? [{ name: 'short', title: roundsOf(short), replaces: 'magazine', part: 'shortMagazine', good: ['быстрая перезарядка', 'быстрее вскидывается'], bad: ['мало патронов'], weapon: { capacity: short }, factors: { reload: 0.75, aimTime: 0.92 } }] : []),
+    { name: 'standard', title: roundsOf(standard), replaces: 'magazine', part: 'magazine', good: short ? ['больше патронов'] : ['без минусов'], bad: short ? ['дольше перезаряжать'] : [] },
+    { name: 'long', title: roundsOf(long), replaces: 'magazine', part: 'longMagazine', good: [short ? 'больше всего патронов' : 'больше патронов'], bad: ['дольше перезаряжать', 'дольше целиться'], weapon: { capacity: long }, factors: { reload: 1.25, aimTime: 1.1 } },
   ],
 });
 

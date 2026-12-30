@@ -6,7 +6,7 @@ import { buildMedkit } from './models/medkit.ts';
 import { buildModuleCrate } from './models/module-crate.ts';
 import { buildModules, someModules } from './models/modules.ts';
 import { unpack } from './models/unpack.ts';
-import { standardParts } from './modules.ts';
+import { standardMagazine, standardParts } from './modules.ts';
 import type { WeaponName } from './catalog.ts';
 import type { CrateKind } from './crates/grid.ts';
 import type { GunModel, MeshParts } from './models/unpack.ts';
@@ -28,9 +28,9 @@ const once = (build: (name: WeaponName) => MeshParts) => {
 /** Оружие без рук с модулями, с которыми его находят. */
 const found = ({ modules: shared, ...guns }: GunModels, name: WeaponName) => {
   const bare = unpack(guns[name]);
-  const parts = standardParts(name);
-  const modules = buildModules(name, guns[name], shared, bare.magazine, parts.filter((part) => part !== 'irons'));
-  return [...Object.values(bare), ...parts.map((part) => modules[part] ?? [])].flat();
+  const [parts, magazine] = [standardParts(name), standardMagazine(name)];
+  const modules = buildModules(name, guns[name], shared, bare.magazine, [...parts, magazine].filter((part) => part !== 'irons' && part !== 'magazine'));
+  return [...Object.values({ ...bare, magazine: modules[magazine] ?? bare.magazine }), ...parts.map((part) => modules[part] ?? [])].flat();
 };
 
 const crateOf = (gunModels: GunModels, kind: CrateKind) => {

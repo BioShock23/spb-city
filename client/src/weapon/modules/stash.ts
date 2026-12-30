@@ -19,8 +19,8 @@ export const FINDS = {
   vertical: { take: 'вертикальную рукоять', options: ['vertical', 'bipod'] },
   angled: { take: 'угловую рукоять', options: ['angled'] },
   pointer: { take: 'лазер', options: ['pointer'] },
+  standard: { take: 'средний магазин', options: ['standard', 'carrier'] },
   long: { take: 'большой магазин', options: ['long'] },
-  short: { take: 'быстрый магазин', options: ['short', 'carrier'] },
 } satisfies Record<string, FindKind>;
 
 export type FindName = keyof typeof FINDS;
@@ -32,7 +32,7 @@ const SALT = 102;
 
 const findOf = (option: string) => NAMES.find((find) => (FINDS[find].options as string[]).includes(option));
 
-const suits = (name: WeaponName, find: FindName) => Object.values(RACKS[name]).some(({ options }) => options.some((option) => findOf(option.name) === find));
+const suits = (name: WeaponName, find: FindName) => Object.values(RACKS[name]).some(({ options: [, ...others] }) => others.some((option) => findOf(option.name) === find));
 
 /**
  * Найденные модули. Находка остаётся до конца боя и годится на любое оружие, даже если его пока нет.
@@ -67,10 +67,11 @@ export const createStash = ({ all = false } = {}) => {
     look(name: WeaponName) {
       for (const find of fresh) if (suits(name, find)) fresh.delete(find);
     },
-    /** Чем занять пустые места оружия: место и модуль. */
+    /** Чем занять пустые места оружия: место и модуль. Большой магазин встаёт и вместо среднего. */
     spare: (name: WeaponName, fitted: Record<string, string>) =>
       Object.entries(RACKS[name]).flatMap(([slot, { options: [standard, ...others] }]) => {
-        const option = fitted[slot] === standard.name && others.find((other) => has(name, slot, other.name));
+        const owned = others.filter((other) => has(name, slot, other.name));
+        const option = owned.find((other) => other.name === 'long') ?? (fitted[slot] === standard.name ? owned[0] : null);
         return option ? [[slot, option.name]] : [];
       }),
     reset() {

@@ -142,9 +142,10 @@ test('Inspect_AimPressed_ClosesAndAims', async () => {
   assert.ok(rig.weapon.lookSpeed() < 0.9 && rig.weapon.lookSpeed() > 0);
 });
 
-test('Choose_ShortMagazine_FitsItAndKeepsAllRounds', async () => {
+test('Choose_ShortMagazineInsteadOfLong_KeepsAllRounds', async () => {
   // Arrange
   const rig = await start();
+  rig.weapon.modules.fit('rifle', 'magazine', 'long');
   rig.key('KeyX');
 
   // Act

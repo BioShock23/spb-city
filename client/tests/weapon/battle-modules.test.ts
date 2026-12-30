@@ -143,7 +143,7 @@ test('Take_WeaponDroppedAndFoundAgain_KeepsItsModules', async () => {
   const rig = await start();
   openModules(rig, COUNT);
   giveRifle(rig);
-  rig.weapon.modules.fit('rifle', 'magazine', 'short');
+  rig.weapon.modules.fit('rifle', 'magazine', 'long');
 
   // Act
   const { x, y } = rig.game.player;
@@ -159,8 +159,7 @@ test('Take_WeaponDroppedAndFoundAgain_KeepsItsModules', async () => {
 
   // Assert
   assert.ok(dropped);
-  assert.equal(rig.weapon.modules.fitted('rifle').magazine, 'short');
-  assert.equal(rig.weapon.ammo.rifle.loaded, 20);
+  assert.equal(rig.weapon.modules.fitted('rifle').magazine, 'long');
 });
 
 test('Reset_NewRound_LosesModules', async () => {
