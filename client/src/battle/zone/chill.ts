@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { SCREENS } from '../../ui/screens.ts';
 
 const STYLE = `#chill{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .9s;background:radial-gradient(ellipse at center,transparent 46%,rgba(60,150,235,.26) 78%,rgba(120,200,255,.5))}
@@ -11,6 +10,6 @@ body:not(.play) #chill,body:is(${SCREENS},.bare) #chill{display:none}
 export const createChill = () => {
   const veil = Object.assign(document.createElement('div'), { id: 'chill' });
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
-  document.getElementById('snap').after(veil);
-  return { show: (cold) => veil.classList.toggle('on', cold) };
+  document.getElementById('snap')!.after(veil);
+  return { show: (cold: boolean) => veil.classList.toggle('on', cold) };
 };

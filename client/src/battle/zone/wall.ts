@@ -1,5 +1,7 @@
-// @ts-nocheck
 import { prepareInstances, showInstances } from '../../world/instances.ts';
+import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';
+import type { Circle } from '../../net/protocol.ts';
+import type { DrawKit } from '../../world/instances.ts';
 
 const SIDES = 240;
 const BOTTOM = -12;
@@ -23,7 +25,7 @@ void main(){vec3 v=vP-uCam;float d=length(v);vec2 out_=normalize(vP.xz-vO.xy);
  float day=1.-uNight;vec3 c=mix(vec3(.05,.36,.95),vec3(.4,.7,1.),clamp(thread*.9+foot*.4+veil*.25,0.,1.))*(mix(.95,.5,near)+day*mix(.62,1.05,near));
  O=vec4(mix(fog(c,vP),c,.65),min(a,.62));}`;
 
-const createMesh = (kit) => {
+const createMesh = (kit: DrawKit) => {
   const geometry = new kit.Geometry();
   const ring = Array.from({ length: SIDES }, (_, i) => [Math.cos((i / SIDES) * 2 * Math.PI), Math.sin((i / SIDES) * 2 * Math.PI)]);
   geometry.setAttribute('position', new kit.Attribute(new Float32Array(ring.flatMap(([x, z]) => [x, BOTTOM, z, x, TOP, z])), 3));
@@ -37,8 +39,8 @@ const createMesh = (kit) => {
 
 /** Стена вокруг круга { x, y, radius } или ничего. */
 export const createWall = () => {
-  let mesh = null;
-  return (kit, circle) => {
+  let mesh: EngineMesh | null = null;
+  return (kit: DrawKit, circle: Circle | null) => {
     if (!mesh && !circle) return;
     mesh ??= createMesh(kit);
     showInstances(mesh, circle ? [[[circle.x, -circle.y, circle.radius, 0], [0, 0, 0, 0]]] : []);

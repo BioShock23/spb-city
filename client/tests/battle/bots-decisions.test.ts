@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -11,12 +10,14 @@ import { hitChance } from '../../src/battle/bots/marksmanship.ts';
 import { isInView, spotTarget } from '../../src/battle/bots/senses.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { createRandom } from '../support/world.ts';
+import type { Character } from '../../src/battle/bots/characters.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
 
 const chance = () => createChance(createRandom(3));
 const flight = { x: -600, y: 0, vx: 45, vy: 0, since: 0, until: 27_000, height: 320 };
 const openGround = { sees: () => true };
 
-for (const weapon of Object.keys(WEAPONS))
+for (const weapon of Object.keys(WEAPONS) as WeaponName[])
   test(`Pull_Holding${weapon}_NeverFasterThanWeaponAllows`, () => {
     // Arrange
     const gun = createGun(weapon);
@@ -34,7 +35,7 @@ for (const weapon of Object.keys(WEAPONS))
 
 test('HitChance_FartherFasterOrFreshHumanTarget_IsLower', () => {
   // Arrange
-  const calm = { weapon: 'rifle', skill: 1, distance: 15, speed: 0, pace: 0, aimed: 5000, human: true };
+  const calm = { weapon: 'rifle' as WeaponName, skill: 1, distance: 15, speed: 0, pace: 0, aimed: 5000, human: true };
 
   // Act
   const [near, far, running, fresh] = [{}, { distance: 60 }, { speed: 5.6 }, { aimed: 0 }].map((changes) => hitChance({ ...calm, ...changes }));
@@ -101,7 +102,7 @@ test('SpotTarget_PassengerOrHighGlider_IsIgnored', () => {
 test('MustMove_CircleIsClosing_CarefulLeavesBeforeBold', () => {
   // Arrange
   const zone = { to: { x: 0, y: 0, radius: 100 }, until: 100_000 };
-  const leavesAt = (character) => {
+  const leavesAt = (character: Character): number => {
     for (let now = 0; ; now += 500) if (mustMove({ x: 300, y: 0, character }, zone, null, now)) return now;
   };
 

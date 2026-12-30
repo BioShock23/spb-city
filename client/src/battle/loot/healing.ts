@@ -1,9 +1,11 @@
-// @ts-nocheck
+export type Healing = ReturnType<typeof createHealing>;
+
+
 const DURATION = 3;
 
 /** Лечение аптечкой: идёт три секунды, выстрел или able false обрывают его. */
 export const createHealing = () => {
-  let spent = null;
+  let spent: number | null = null;
   let shotsBefore = 0;
   return {
     get active() {
@@ -23,7 +25,7 @@ export const createHealing = () => {
       spent = null;
     },
     /** Возвращает true в тот шаг, когда аптечка подействовала. */
-    step(dt: number, { able, shots }) {
+    step(dt: number, { able, shots }: { able: boolean; shots: number }) {
       if (spent === null) return false;
       if (!able || shots !== shotsBefore) {
         spent = null;

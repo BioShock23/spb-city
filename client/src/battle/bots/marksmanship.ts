@@ -1,8 +1,39 @@
-// @ts-nocheck
 import { clamp } from '../../shared/math.ts';
 import { LOWERED } from '../../shared/stance.ts';
 import { WEAPONS } from '../../weapon/catalog.ts';
 import { handlingOf, intervalOf } from './gun.ts';
+import type { Ray, Stance } from '../../net/protocol.ts';
+import type { WeaponName } from '../../weapon/catalog.ts';
+import type { Chance } from './chance.ts';
+import type { Point } from './ground.ts';
+
+/** боец, каким его видно: где стоит и насколько пригнулся */
+export interface Standing extends Point {
+  height: number;
+  mode: string;
+  stance?: Stance;
+}
+
+interface Attempt {
+  weapon: WeaponName;
+  skill: number;
+  distance: number;
+  /** скорость цели */
+  speed: number;
+  /** скорость самого бота */
+  pace: number;
+  aimed: number;
+  human: boolean;
+}
+
+interface Volley {
+  from: Standing;
+  target: Standing & { id: number };
+  weapon: WeaponName;
+  chance: Chance;
+  /** шанс попасть */
+  hit: number;
+}
 
 /** Сколько здоровья в секунду снимает средняя очередь вблизи по неподвижному. Разное оружие опасно примерно одинаково. */
 const POWER = 34;
@@ -14,12 +45,12 @@ const BEYOND = 14;
 const CHEST = 1.3;
 const SEAT = 0.9;
 
-export const chestOf = ({ height, mode, stance = 'stand' }) => height + (mode === 'car' ? SEAT : CHEST - LOWERED[stance] * 0.9);
+export const chestOf = ({ height, mode, stance = 'stand' }: Omit<Standing, 'x' | 'y'>) => height + (mode === 'car' ? SEAT : CHEST - LOWERED[stance] * 0.9);
 
 /** Шанс попасть одной пулей или дробиной. aimed: сколько миллисекунд бот уже держит цель. */
-export const hitChance = ({ weapon, skill, distance, speed, pace, aimed, human }) => {
+export const hitChance = ({ weapon, skill, distance, speed, pace, aimed, human }: Attempt) => {
   const { damage, pellets = 1 } = WEAPONS[weapon];
-  const { reach, most } = handlingOf(weapon);
+  const { reach, most } = handlingOf(weapon)!;
   const close = clamp(1.2 - (distance / reach) * 1.05, 0.12, 1);
   const moving = 1 / (1 + speed * 0.16);
   const steady = 1 / (1 + pace * 0.07);
@@ -28,7 +59,7 @@ export const hitChance = ({ weapon, skill, distance, speed, pace, aimed, human }
 };
 
 /** Куда ушли пули одного выстрела. Мимо летят рядом с целью и дальше неё, чтобы было видно, во что попали. */
-export const aimRays = ({ from, target, weapon, chance, hit }) => {
+export const aimRays = ({ from, target, weapon, chance, hit }: Volley): Ray[] => {
   const { pellets = 1, spread } = WEAPONS[weapon];
   const chest = chestOf(target);
   const [dx, dy] = [target.x - from.x, target.y - from.y];

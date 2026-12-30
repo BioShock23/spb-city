@@ -1,12 +1,20 @@
-// @ts-nocheck
 import { clamp } from '../shared/math.ts';
+import type { Circle, Flight, Phase, Placed, Round, ServerMessage } from '../net/protocol.ts';
+
+export type BattleRound = ReturnType<typeof createRound>;
+
+/** самолёт, каким его видно сейчас */
+export type PlanePlace = ReturnType<typeof planeAt>;
+
+/** место в бою и сколько победил */
+export type Result = Pick<Placed, 'place' | 'kills'>;
 
 const TIGHT = 400;
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
 
 /** Где самолёт на своей прямой. До вылета и после прилёта стоит на её концах. */
-export const planeAt = ({ x, y, height, vx, vy, since, until }, now: number) => {
+export const planeAt = ({ x, y, height, vx, vy, since, until }: Flight, now: number) => {
   const seconds = (clamp(now, since, until) - since) / 1000;
   return { x: x + vx * seconds, y: y + vy * seconds, height, yaw: Math.atan2(vx, vy) };
 };
@@ -17,11 +25,11 @@ export const planeAt = ({ x, y, height, vx, vy, since, until }, now: number) => 
  */
 export const createRound = () => {
   let own = 0;
-  let data = null;
-  let field = null;
-  const places = new Map();
+  let data: Round | null = null;
+  let field: Circle | null = null;
+  const places = new Map<number, Result>();
 
-  const circle = (now: number) => {
+  const circle = (now: number): Circle | null => {
     if (!data) return null;
     const { from, to, since, until } = data.zone;
     const share = until > since ? clamp((now - since) / (until - since), 0, 1) : Number(now >= since);
@@ -30,11 +38,11 @@ export const createRound = () => {
 
   return {
     /** gathering, flight, fight, over или null, пока сервер ничего не рассказал. */
-    get phase() {
+    get phase(): Phase | null {
       return data?.phase ?? null;
     },
     /** Последнее сообщение round целиком. */
-    get data() {
+    get data(): Round | null {
       return data;
     },
     get own() {
@@ -50,21 +58,21 @@ export const createRound = () => {
     },
     /** Маленькое место внутри стен, где улиц почти нет. */
     get tight() {
-      return Boolean(field) && field.radius < TIGHT;
+      return Boolean(field) && field!.radius < TIGHT;
     },
-    isOut: (id) => places.has(id),
+    isOut: (id: number) => places.has(id),
     /** Круг, каким он виден сейчас: { x, y, radius } или null. */
     circle,
-    isOutside({ x, y }, now: number) {
+    isOutside({ x, y }: Pick<Circle, 'x' | 'y'>, now: number) {
       const zone = data?.phase === 'fight' && circle(now);
-      return Boolean(zone) && Math.hypot(x - zone.x, y - zone.y) > zone.radius;
+      return Boolean(zone) && Math.hypot(x - (zone as Circle).x, y - (zone as Circle).y) > (zone as Circle).radius;
     },
     /** Где сейчас самолёт: { x, y, height, yaw } или null, если он не летит. */
-    plane(now: number) {
+    plane(now: number): PlanePlace | null {
       if (data?.phase !== 'flight') return null;
       return planeAt(data.flight, now);
     },
-    receive(message) {
+    receive(message: ServerMessage) {
       if (message.type === 'welcome') {
         own = message.id;
         data = null;

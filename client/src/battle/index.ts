@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { everyFrame } from '../shared/frame.ts';
 import { createGuard } from '../shared/guard.ts';
 import { startAir } from './air/index.ts';
@@ -8,6 +7,38 @@ import { startLoot } from './loot/index.ts';
 import { createRound } from './round.ts';
 import { startStory } from './story/index.ts';
 import { startZone } from './zone/index.ts';
+import type { People } from '../people/index.ts';
+import type { Car } from '../car/index.ts';
+import type { CarFinder } from '../car/finder.ts';
+import type { CityMapKit } from '../engine-hooks.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { Net } from '../net/index.ts';
+import type { ServerMessage } from '../net/protocol.ts';
+import type { Health } from '../player/health.ts';
+import type { Gun } from '../weapon/index.ts';
+import type { DrawKit } from '../world/instances.ts';
+
+interface BattleParts {
+  net: Net;
+  weapon: Gun | null;
+  health: Health;
+  car: Car;
+  people: People;
+  carFinder: CarFinder | null;
+}
+
+/** что части передаёт каждое событие */
+interface PartEvents {
+  receive: [message: ServerMessage];
+  step: [now: number, dt: number];
+  /** связь оборвалась */
+  pause: [];
+  draw: [kit: DrawKit];
+  drawMap: [canvas: CanvasRenderingContext2D, scale: number, edge: number];
+  drawCityMap: [kit: CityMapKit];
+}
+
+type BattlePart = { title: string } & { [Name in keyof PartEvents]?: (...args: unknown[]) => void };
 
 const LONGEST_STEP = 0.1;
 
@@ -15,13 +46,13 @@ const LONGEST_STEP = 0.1;
  * Батл-рояль: общее состояние боя и части, которые на него смотрят.
  * Части не знают друг о друге, у каждой необязательные receive(message), step(now, dt), pause() при обрыве связи, draw(kit), drawMap(canvas, scale, edge), drawCityMap(kit).
  */
-export const startBattle = (game, { net, ...rest }) => {
+export const startBattle = (game: Game, { net, ...rest }: BattleParts) => {
   const guard = createGuard();
   const round = createRound();
   const kit = { round, net, now: net.clock.now, ...rest };
-  const parts = Object.entries({ startAir, startZone, startGarage, startLoot, startBots, startStory }).map(([title, start]) => ({ title, ...guard(title, () => start(game, kit)) }));
-  const each = (name: string) => (...args) => {
-    for (const part of parts) if (part[name]) guard(`${part.title}.${name}`, () => part[name](...args));
+  const parts = Object.entries({ startAir, startZone, startGarage, startLoot, startBots, startStory }).map(([title, start]) => ({ title, ...guard(title, () => start(game, kit)) })) as BattlePart[];
+  const each = <Name extends keyof PartEvents>(name: Name) => (...args: PartEvents[Name]) => {
+    for (const part of parts) if (part[name]) guard(`${part.title}.${name}`, () => part[name]!(...args));
   };
 
   const [step, pause] = [each('step'), each('pause')];
@@ -38,7 +69,7 @@ export const startBattle = (game, { net, ...rest }) => {
   const tell = each('receive');
   return {
     round,
-    receive(message) {
+    receive(message: ServerMessage) {
       round.receive(message);
       tell(message);
     },

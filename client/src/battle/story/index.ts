@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { everyFrame } from '../../shared/frame.ts';
 import { listenKeys } from './keys.ts';
 import { describe } from './model.ts';
@@ -7,6 +6,52 @@ import { planeAt } from '../round.ts';
 import { campPlace, chooseScreen, describeNews, FALL, isCard, lookAt, wayBack } from './rules.ts';
 import { createScreen } from './screen.ts';
 import { createWatch } from './watch.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Link } from '../../net/link.ts';
+import type { Peers } from '../../net/peers.ts';
+import type { Phase, Reason, ServerMessage } from '../../net/protocol.ts';
+import type { Health } from '../../player/health.ts';
+import type { Point } from '../bots/ground.ts';
+import type { BattleRound, PlanePlace } from '../round.ts';
+import type { ActionName, Killer } from './model.ts';
+import type { ScreenName } from './rules.ts';
+
+interface StoryParts {
+  round: BattleRound;
+  net: { link?: Pick<Link, 'ready' | 'vote' | 'again'> | null; peers: Pick<Peers, 'marks' | 'name'> };
+  now: () => number;
+  weapon?: { reset?: () => void } | null;
+  health: { state: Pick<Health['state'], 'dead' | 'out' | 'cause'>; reset?: () => void };
+}
+
+/** что было с игроком в этом бою; моменты времени по часам страницы */
+interface OwnBattle {
+  phase: Phase | null;
+  voted: boolean;
+  jumped: boolean;
+  jumpedAt: number;
+  plane: PlanePlace | null;
+  kills: number;
+  rival: Killer | null;
+  cause: string;
+  killer: number;
+  placedAt: number;
+  watching: boolean;
+  /** камера уже у того, за кем смотрит */
+  riding: boolean;
+  news: string;
+  newsKey: string;
+  newsUntil: number;
+  roofSince: number;
+}
+
+interface StoryState extends OwnBattle {
+  seeking: boolean;
+  refused: Reason | null;
+  silentSince: number;
+  invited: string;
+  screen: ScreenName | '';
+}
 
 const BEHIND_PLANE = { distance: 26, up: 7 };
 const NEWS_TIME = 3500;
@@ -19,27 +64,27 @@ const touch = () => matchMedia('(pointer:coarse)').matches;
 const isEntered = () => document.body.classList.contains('play');
 
 /** Ход боя для игрока: сбор, прыжок, выбывание, наблюдение и победа. */
-export const startStory = (game, { round, net, now, weapon, health }) => {
+export const startStory = (game: Game, { round, net, now, weapon, health }: StoryParts) => {
   const { peers } = net;
   const watch = createWatch({ peers, isOut: round.isOut, ground: (x, y) => game.ground(x, y, 0) });
-  const lives = new Map();
-  const fresh = () => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0, roofSince: 0 });
-  const state = { ...fresh(), seeking: true, refused: null, silentSince: 0, invited: '', screen: '' };
+  const lives = new Map<number, number>();
+  const fresh = (): OwnBattle => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0, roofSince: 0 });
+  const state: StoryState = { ...fresh(), seeking: true, refused: null, silentSince: 0, invited: '', screen: '' };
 
-  const lock = () => touch() || document.getElementById('c').requestPointerLock?.()?.catch?.(() => {});
+  const lock = () => touch() || document.getElementById('c')!.requestPointerLock?.()?.catch?.(() => {});
   const freeCursor = () => {
     document.body.classList.remove('menu');
-    document.getElementById('top').classList.remove('m');
+    document.getElementById('top')!.classList.remove('m');
     if (document.querySelector('#map.on')) game.toggleMap(false);
     if (document.pointerLockElement) document.exitPointerLock();
   };
 
-  const isBlocked = ({ x, y }) => game.isInsideBuilding(x, y) || game.water(x, y);
+  const isBlocked = ({ x, y }: Point) => game.isInsideBuilding(x, y) || game.water(x, y);
 
   const gather = () => {
     weapon?.reset?.();
     health.reset?.();
-    const { camp } = round.data;
+    const { camp } = round.data!;
     const wanted = campPlace(camp, round.own, isBlocked);
     game.jump(wanted.x, wanted.y, () => {
       if (round.phase !== 'gathering') return;
@@ -63,18 +108,18 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   /** Кто проспал весь полёт в свёрнутой вкладке, прыгает в его конце. */
   const leapLate = () => {
     if (round.phase !== 'fight' || round.result || game.mode !== 'plane') return;
-    state.plane = planeAt(round.data.flight, now());
+    state.plane = planeAt(round.data!.flight, now());
     leap();
   };
 
-  const begin = {
+  const begin: Record<Phase, () => void> = {
     gathering: gather,
     flight: boardPlane,
     fight: () => leapLate(),
     over: () => game.playSalute(SALUTE),
   };
 
-  const receive = (message) => {
+  const receive = (message: ServerMessage) => {
     if (message.type === 'refused') state.refused = message.reason;
     else if (message.type === 'welcome') {
       Object.assign(state, fresh(), { seeking: false, refused: null });
@@ -102,10 +147,10 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     if (watch.target !== target) rideAlong();
   };
 
-  const actions = {
+  const actions: Record<ActionName, () => unknown> = {
     vote() {
       state.voted = !state.voted;
-      net.link.vote(state.voted);
+      net.link!.vote(state.voted);
     },
     async invite() {
       const url = inviteLink(location.href);
@@ -114,14 +159,14 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
         await navigator.clipboard.writeText(url);
         state.invited = 'Ссылка скопирована';
       } catch (error) {
-        if (error.name === 'AbortError') return;
+        if ((error as Error).name === 'AbortError') return;
         state.invited = 'Скопируй адрес страницы';
       }
       setTimeout(() => (state.invited = ''), INVITED_TIME);
     },
     again() {
       Object.assign(state, { seeking: true, silentSince: 0 });
-      net.link.again();
+      net.link!.again();
       lock();
     },
     watch() {
@@ -135,7 +180,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   };
   const page = createScreen(actions);
 
-  const keys = {
+  const keys: Record<string, Record<string, () => unknown>> = {
     gathering: { Enter: actions.vote, KeyI: actions.invite },
     plane: { Space: leap },
     air: { Space: () => game.toggleGlider() },
@@ -147,13 +192,13 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
     outdated: { Enter: actions.reload },
   };
   const SILENT = new Set(['Enter', 'Slash']);
-  listenKeys((code: string, repeat) => {
+  listenKeys((code: string, repeat: boolean) => {
     if (!isEntered() || document.body.matches('.menu,.gpon')) return false;
     const action = keys[state.screen]?.[code];
     const passed = action && !repeat && action() === false;
     return (Boolean(action) && !passed) || SILENT.has(code);
   });
-  document.getElementById('jump').addEventListener('pointerdown', () => {
+  document.getElementById('jump')!.addEventListener('pointerdown', () => {
     if (state.screen === 'plane') leap();
     else if (state.screen === 'air') game.toggleGlider();
     else if (state.screen === 'fight') game.openGlider();
@@ -175,10 +220,10 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
   const flyAlong = () => {
     if (round.phase !== 'flight') return leapLate();
     state.plane = round.plane(now());
-    if (now() >= round.data.flight.until) leap();
+    if (now() >= round.data!.flight.until) leap();
   };
 
-  const change = (screen: string) => {
+  const change = (screen: ScreenName) => {
     if (isCard(screen) && !isCard(state.screen)) freeCursor();
     state.screen = screen;
     page.enter(screen);
@@ -213,7 +258,7 @@ export const startStory = (game, { round, net, now, weapon, health }) => {
       canGlide: screen === 'fight' && game.canOpenGlider,
       onRoof: state.roofSince > 0 && time - state.roofSince < HINT_TIME,
       news: tellNews(time),
-      back: !result && round.isOutside(game.player, now()) && wayBack(game.player, round.circle(now())),
+      back: !result && round.isOutside(game.player, now()) && wayBack(game.player, round.circle(now())!),
       watched: target ? { name: peers.name(target), health: lives.get(target) ?? 100, many: watch.count > 1 } : null,
     }));
   });

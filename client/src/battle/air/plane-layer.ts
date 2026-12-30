@@ -1,6 +1,11 @@
-// @ts-nocheck
 import { prepareInstances, showInstances } from '../../world/instances.ts';
 import { createPlaneShape, KIND, PROPELLER_DISC, SIZE } from './plane-model.ts';
+import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';
+import type { DrawKit } from '../../world/instances.ts';
+import type { PlanePlace } from '../round.ts';
+
+/** место самолёта с креном и тангажом */
+type DrawnPlane = PlanePlace & { bank: number; pitch: number };
 
 /** Место, поворот по курсу, крен вправо и нос вверх: iA = место и курс, iB = размер, крен, тангаж. */
 const STAND = `
@@ -40,7 +45,7 @@ in vec3 vP;in vec2 vQ;out vec4 O;
 void main(){float r=length(vQ),a=atan(vQ.y,vQ.x),d=smoothstep(1.,.97,r)*(.13+.1*pow(.5+.5*cos(a*4.+uTime*9.),3.));if(d<.01)discard;
  vec3 c=mix(vec3(.03),vec3(.6,.38,.05),smoothstep(.85,.9,r));O=vec4(fog(c*(uSunC+uAmbT*2.)*.35,vP),d);}`;
 
-const createBody = (kit) => {
+const createBody = (kit: DrawKit) => {
   const { position, normal, look, index } = createPlaneShape();
   const geometry = new kit.Geometry();
   geometry.setAttribute('position', new kit.Attribute(new Float32Array(position), 3));
@@ -51,7 +56,7 @@ const createBody = (kit) => {
   return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { noShadow: true, refl: false });
 };
 
-const createDisc = (kit) => {
+const createDisc = (kit: DrawKit) => {
   const geometry = new kit.Geometry();
   geometry.setAttribute('position', new kit.Attribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -61,8 +66,8 @@ const createDisc = (kit) => {
 
 /** Рисует самолёт в месте { x, y, height, yaw, bank, pitch } или ничего, если места нет. */
 export const createPlaneLayer = () => {
-  let meshes = null;
-  return (kit, place) => {
+  let meshes: EngineMesh[] | null = null;
+  return (kit: DrawKit, place: DrawnPlane | null) => {
     if (!meshes && !place) return;
     meshes ??= [createBody(kit), createDisc(kit)];
     const instances = place ? [[[place.x, place.height, -place.y, place.yaw], [SIZE, place.bank, place.pitch, 0]]] : [];

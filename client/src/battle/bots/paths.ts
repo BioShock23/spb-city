@@ -1,12 +1,32 @@
-// @ts-nocheck
+import type { Ground, Point } from './ground.ts';
+
+export type Paths = ReturnType<typeof createPaths>;
+
+/** просьба найти дорогу; dropped: больше не нужна */
+export interface Ticket {
+  from: Point;
+  to: Point;
+  ready: boolean;
+  path: Point[] | null;
+  dropped: boolean;
+}
+
+/** поиск, который идёт сейчас: клетки начала и цели */
+interface Search {
+  ticket: Ticket;
+  start: number;
+  goal: number;
+  visited: number;
+}
+
 const DIAGONAL = Math.SQRT2;
 const HURRY = 1.35;
 const LIMIT = 25_000;
 
 /** Двоичная куча на обычных массивах чисел: за бой через неё проходят миллионы клеток. */
 const createQueue = () => {
-  const costs = [];
-  const cells = [];
+  const costs: number[] = [];
+  const cells: number[] = [];
   return {
     get size() {
       return cells.length;
@@ -29,8 +49,8 @@ const createQueue = () => {
     },
     pop() {
       const top = cells[0];
-      const cost = costs.pop();
-      const cell = cells.pop();
+      const cost = costs.pop()!;
+      const cell = cells.pop()!;
       const size = cells.length;
       if (!size) return top;
       let at = 0;
@@ -54,7 +74,7 @@ const createQueue = () => {
  * Поиск дороги по сетке. Просьбы стоят в очереди, за кадр просматривается не больше nodes клеток.
  * ask(from, to) возвращает билет: ready, затем path со списком точек или null, если дойти нельзя.
  */
-export const createPaths = (ground) => {
+export const createPaths = (ground: Ground) => {
   const { width } = ground;
   const offsets = Int32Array.of(1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width);
   /** Шаг вбок у каждого из восьми направлений: по диагонали нельзя срезать угол дома. */
@@ -63,9 +83,9 @@ export const createPaths = (ground) => {
   const back = new Int32Array(ground.size);
   const seen = new Uint32Array(ground.size);
   const queue = createQueue();
-  const waiting = [];
+  const waiting: Ticket[] = [];
   let round = 0;
-  let current = null;
+  let current: Search | null = null;
 
   const guess = (cell: number, goal: number) => {
     const dx = Math.abs((cell % width) - (goal % width));
@@ -73,12 +93,12 @@ export const createPaths = (ground) => {
     return (Math.max(dx, dy) + (DIAGONAL - 1) * Math.min(dx, dy)) * HURRY;
   };
 
-  const finish = (path) => {
-    Object.assign(current.ticket, { ready: true, path });
+  const finish = (path: Point[] | null) => {
+    Object.assign(current!.ticket, { ready: true, path });
     current = null;
   };
 
-  const collect = (goal, start) => {
+  const collect = (goal: number, start: number) => {
     const points = [ground.placeOf(goal)];
     for (let cell = goal; cell !== start; ) {
       cell = back[cell];
@@ -88,7 +108,7 @@ export const createPaths = (ground) => {
   };
 
   const begin = () => {
-    const ticket = waiting.shift();
+    const ticket = waiting.shift()!;
     if (ticket.dropped) return;
     const [start, goal] = [ticket.from, ticket.to].map(({ x, y }) => ground.openCellNear(x, y));
     current = { ticket, start, goal, visited: 0 };
@@ -101,7 +121,7 @@ export const createPaths = (ground) => {
   };
 
   const visit = (cell: number) => {
-    const { goal } = current;
+    const { goal } = current!;
     const so = far[cell];
     for (let i = 0; i < 8; i++) {
       const next = cell + offsets[i];
@@ -118,8 +138,8 @@ export const createPaths = (ground) => {
   };
 
   return {
-    ask(from, to) {
-      const ticket = { from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, ready: false, path: null, dropped: false };
+    ask(from: Point, to: Point) {
+      const ticket: Ticket = { from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, ready: false, path: null, dropped: false };
       waiting.push(ticket);
       return ticket;
     },

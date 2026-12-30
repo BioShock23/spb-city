@@ -1,10 +1,25 @@
-// @ts-nocheck
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { AirMix } from './loudness.ts';
+
+/** звук из узлов: источники и настройка под то, что слышно */
+interface Sounding {
+  sources: AudioScheduledSourceNode[];
+  tune: (mix: AirMix) => void;
+}
+
+type Build = (context: BaseAudioContext, output: AudioNode) => Sounding;
+
+/** куда подключать: узел или параметр, который звук качает */
+type Target = AudioNode | AudioParam;
+
+type Sounds = () => Pick<Game['citySound'], 'audioContext' | 'out'>;
+
 const NOISE_SECONDS = 3;
 const FADE = 0.12;
 const SILENT = 0.001;
 const FORGET = 1.5;
 
-const createNoise = (context) => {
+const createNoise = (context: BaseAudioContext) => {
   const buffer = context.createBuffer(1, NOISE_SECONDS * context.sampleRate, context.sampleRate);
   const samples = buffer.getChannelData(0);
   let brown = 0;
@@ -17,36 +32,36 @@ const createNoise = (context) => {
   return { buffer, loopStart: seam / context.sampleRate };
 };
 
-const createTools = (context) => {
-  const sources = [];
+const createTools = (context: BaseAudioContext) => {
+  const sources: AudioScheduledSourceNode[] = [];
   const noise = createNoise(context);
   const tools = {
     sources,
-    set: (param, value, time = FADE) => param.setTargetAtTime(value, context.currentTime, time),
-    gain: (value, target) => {
+    set: (param: AudioParam, value: number, time = FADE) => param.setTargetAtTime(value, context.currentTime, time),
+    gain: (value: number, target: Target) => {
       const node = context.createGain();
       node.gain.value = value;
-      node.connect(target);
+      node.connect(target as AudioNode);
       return node;
     },
-    filter: (type, frequency, q, target) => {
+    filter: (type: BiquadFilterType, frequency: number, q: number, target: Target) => {
       const node = Object.assign(context.createBiquadFilter(), { type });
       node.frequency.value = frequency;
       node.Q.value = q;
-      node.connect(target);
+      node.connect(target as AudioNode);
       return node;
     },
-    tone: (type, frequency, target) => {
+    tone: (type: OscillatorType, frequency: number, target: Target) => {
       const node = Object.assign(context.createOscillator(), { type });
       node.frequency.value = frequency;
-      node.connect(target);
+      node.connect(target as AudioNode);
       node.start();
       sources.push(node);
       return node;
     },
-    noise: (target) => {
+    noise: (target: Target) => {
       const node = Object.assign(context.createBufferSource(), { ...noise, loop: true, loopEnd: NOISE_SECONDS });
-      node.connect(target);
+      node.connect(target as AudioNode);
       node.start(0, Math.random() * 2);
       sources.push(node);
       return node;
@@ -56,7 +71,7 @@ const createTools = (context) => {
 };
 
 /** Звёздный мотор: низкий рокот винта, дробь цилиндров и шелест воздуха. */
-const buildMotor = (context, output) => {
+const buildMotor: Build = (context, output) => {
   const { gain, filter, tone, noise, set, sources } = createTools(context);
   const pan = context.createStereoPanner();
   pan.connect(output);
@@ -74,13 +89,13 @@ const buildMotor = (context, output) => {
     tune({ level, tone: frequency, pan: side }) {
       set(master.gain, level);
       set(muffler.frequency, frequency, 0.2);
-      set(pan.pan, side);
+      set(pan.pan, side!);
     },
   };
 };
 
 /** Ровный поток с порывами и хлопки ткани, пока купол раскрывается. */
-const buildWind = (context, output) => {
+const buildWind: Build = (context, output) => {
   const { gain, filter, tone, noise, set, sources } = createTools(context);
   const master = gain(0, output);
   const gusts = gain(0.8, master);
@@ -105,33 +120,33 @@ const buildWind = (context, output) => {
 };
 
 /** Источник, который заводится, когда его слышно, и убирается, когда замолчал. */
-const createVoice = (sounds, build) => {
-  let voice = null;
+const createVoice = (sounds: Sounds, build: Build) => {
+  let voice: (Sounding & { output: GainNode }) | null = null;
   let quiet = 0;
   const silence = { level: 0, tone: 300, pan: 0 };
 
   const stop = () => {
-    voice.output.disconnect();
-    for (const source of voice.sources) source.stop();
+    voice!.output.disconnect();
+    for (const source of voice!.sources) source.stop();
     voice = null;
   };
 
-  return (mix, dt: number) => {
+  return (mix: AirMix | null, dt: number) => {
     const { audioContext: ac, out } = sounds();
-    const audible = Boolean(mix) && mix.level > SILENT;
+    const audible = Boolean(mix) && mix!.level > SILENT;
     if (!ac || (!voice && !audible)) return;
     if (!voice) {
       const output = ac.createGain();
-      output.connect(out);
+      output.connect(out!);
       voice = { output, ...build(ac, output) };
     }
     quiet = audible ? 0 : quiet + dt;
     if (quiet > FORGET) return stop();
-    voice.tune(audible ? mix : silence);
+    voice.tune(audible ? mix! : silence);
   };
 };
 
-export const createAirSound = (game) => {
-  const sounds = () => game.citySound;
+export const createAirSound = (game: Pick<Game, 'citySound'>) => {
+  const sounds: Sounds = () => game.citySound;
   return { motor: createVoice(sounds, buildMotor), wind: createVoice(sounds, buildWind) };
 };

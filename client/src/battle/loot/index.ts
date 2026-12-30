@@ -1,20 +1,40 @@
-// @ts-nocheck
 import { WEAPONS } from '../../weapon/catalog.ts';
 import { createHealing } from './healing.ts';
 import { createScreen } from './screen.ts';
 import { surfaceBelow } from './surface.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Link } from '../../net/link.ts';
+import type { Peers } from '../../net/peers.ts';
+import type { Bag, ServerMessage } from '../../net/protocol.ts';
+import type { Health } from '../../player/health.ts';
+import type { LyingBag } from '../../weapon/bags.ts';
+import type { WeaponName } from '../../weapon/catalog.ts';
+import type { Gun } from '../../weapon/index.ts';
+import type { BattleRound } from '../round.ts';
+
+interface LootParts {
+  round: Pick<BattleRound, 'phase' | 'tight'>;
+  net: { link?: Pick<Link, 'ready' | 'lift' | 'heal'> | null; peers: Pick<Peers, 'own'> };
+  weapon?: Pick<Gun, 'kits' | 'bags' | 'shots' | 'allowLoot' | 'keepCalm' | 'reset'> | null;
+  health: Pick<Health, 'heal' | 'reset' | 'protect'> & { state: Pick<Health['state'], 'value'> };
+}
+
+/** settled: уже лежит на крыше или земле под собой */
+type FallenBag = LyingBag & { settled?: boolean };
+
+type Receivers = { [Kind in ServerMessage['type']]?: (message: Extract<ServerMessage, { type: Kind }>) => unknown };
 
 const KEY = 'Digit4';
 const HEAL = 50;
 const FULL = 100;
 const NEARBY = 150;
-const FEET = new Set(['walk', 'roof']);
-const OPEN = new Set(['flight', 'fight']);
+const FEET = new Set<string>(['walk', 'roof']);
+const OPEN = new Set<string | null>(['flight', 'fight']);
 
-const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
+const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || (event.target as Element).matches?.('input');
 
 /** Аптечки, сумки погибших и здоровье игрока в бою. */
-export const startLoot = (game, { round, net, weapon, health }) => {
+export const startLoot = (game: Game, { round, net, weapon, health }: LootParts) => {
   if (!weapon) return {};
   const { kits, bags } = weapon;
   const healing = createHealing();
@@ -47,17 +67,17 @@ export const startLoot = (game, { round, net, weapon, health }) => {
   applyPhase();
 
   /** Место крыши известно, только когда дома вокруг загружены, поэтому сумка ложится на неё, когда игрок рядом. */
-  const settle = (bag) => {
+  const settle = (bag: FallenBag) => {
     if (bag.settled || Math.hypot(bag.x - game.player.x, bag.y - game.player.y) > NEARBY) return;
     Object.assign(bag, { settled: true, height: surfaceBelow(game, bag) });
   };
 
-  const learn = ({ by, number, weapon: name, x, y, height }) => {
+  const learn = ({ by, number, weapon: name, x, y, height }: Bag) => {
     if (by) bags.has(number) && bags.empty(number, by === net.peers.own);
-    else if (!bags.has(number) && WEAPONS[name]) bags.add({ number, weapon: name, x, y, height });
+    else if (!bags.has(number) && WEAPONS[name as WeaponName]) bags.add({ number, weapon: name as WeaponName, x, y, height });
   };
 
-  const receive = {
+  const receive: Receivers = {
     welcome() {
       healing.stop();
       weapon.reset();
@@ -70,7 +90,7 @@ export const startLoot = (game, { round, net, weapon, health }) => {
   };
 
   return {
-    receive: (message) => receive[message.type]?.(message),
+    receive: (message: ServerMessage) => (receive as Record<string, ((message: ServerMessage) => unknown) | undefined>)[message.type]?.(message),
     pause() {
       healing.stop();
       weapon.keepCalm(false);
@@ -79,7 +99,7 @@ export const startLoot = (game, { round, net, weapon, health }) => {
       bags.all().forEach(settle);
       if (healing.step(dt, { able: isAble(), shots: weapon.shots })) {
         kits.spend();
-        net.link.heal(HEAL);
+        net.link!.heal(HEAL);
       }
       weapon.keepCalm(healing.active);
       if (healing.active && game.mode === 'roof') game.keys.ShiftLeft = game.keys.ShiftRight = false;

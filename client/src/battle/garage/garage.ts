@@ -1,22 +1,33 @@
-// @ts-nocheck
+import type { Fleet } from '../../engine/page/player/car-drive/fleet.ts';
+import type { Park, Parked, ServerMessage } from '../../net/protocol.ts';
+
+interface GarageParts {
+  fleet: Pick<Fleet, 'set' | 'isBeside' | 'board' | 'placeOf' | 'driven'>;
+  driving: () => boolean;
+  getOut: () => void;
+  send: { board: (number: number) => void; park: (place: Park) => void };
+  say: (text: string) => void;
+  now: () => number;
+}
+
 const ANSWER_TIME = 3000;
 
 /**
  * Кто за рулём общих машин. Садит и высаживает только по слову сервера.
  * driving() говорит, ведёт ли игрок машину, getOut() высаживает, send: { board(number), park(place) }.
  */
-export const createGarage = ({ fleet, driving, getOut, send, say, now }) => {
-  const cars = new Map();
+export const createGarage = ({ fleet, driving, getOut, send, say, now }: GarageParts) => {
+  const cars = new Map<number, Parked>();
   let own = 0;
-  let asked = null;
+  let asked: { number: number; at: number } | null = null;
   let seat = 0;
-  let left = null;
+  let left: { number: number; place: Park } | null = null;
 
   const driverOf = (number: number) => cars.get(number)?.driver ?? 0;
 
   const show = () => fleet.set([...cars.values()].map((car) => (car.number === left?.number ? { ...car, ...left.place, driver: 0 } : car)));
 
-  const release = (number: number, place) => {
+  const release = (number: number, place: Park) => {
     left = { number, place };
     send.park(place);
   };
@@ -30,7 +41,7 @@ export const createGarage = ({ fleet, driving, getOut, send, say, now }) => {
   };
 
   const answer = () => {
-    const { number } = asked;
+    const { number } = asked!;
     const driver = driverOf(number);
     if (!driver || left?.number === number) return;
     asked = null;
@@ -54,15 +65,15 @@ export const createGarage = ({ fleet, driving, getOut, send, say, now }) => {
 
   return {
     /** Просит у сервера машину. Сразу не садит, поэтому всегда false. */
-    ask(number) {
+    ask(number: number) {
       if (asked) return false;
       asked = { number, at: now() };
       send.board(number);
       return false;
     },
     /** Номер машины, которую ведёт этот игрок, или 0. */
-    numberOf: (driver) => [...cars.values()].find((car) => car.driver === driver)?.number ?? 0,
-    receive(message) {
+    numberOf: (driver: number) => [...cars.values()].find((car) => car.driver === driver)?.number ?? 0,
+    receive(message: ServerMessage) {
       if (message.type === 'welcome') {
         own = message.id;
         forget();
@@ -76,7 +87,7 @@ export const createGarage = ({ fleet, driving, getOut, send, say, now }) => {
       if (seat && fleet.driven !== seat) {
         const number = seat;
         seat = 0;
-        release(number, fleet.placeOf(number) ?? cars.get(number));
+        release(number, fleet.placeOf(number) ?? cars.get(number)!);
         show();
       }
       if (asked && now() - asked.at > ANSWER_TIME) {

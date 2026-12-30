@@ -1,4 +1,3 @@
-// @ts-nocheck
 import type { DrawKit } from '../../src/world/instances.ts';
 
 export interface MeshDouble {
@@ -14,7 +13,10 @@ export interface MeshDouble {
 export type KitDouble = DrawKit & { meshes: MeshDouble[] };
 
 class Attribute {
-  constructor(array, itemSize) {
+  declare array: Float32Array;
+  declare itemSize: number;
+
+  constructor(array: Float32Array, itemSize: number) {
     Object.assign(this, { array, itemSize });
   }
 }
@@ -22,29 +24,30 @@ class Attribute {
 class InstancedAttribute extends Attribute {}
 
 class Geometry {
-  attributes = {};
-  setAttribute(name: string, attribute) {
+  attributes: Record<string, Attribute> = {};
+  declare index: unknown;
+  setAttribute(name: string, attribute: Attribute) {
     this.attributes[name] = attribute;
   }
-  setIndex(index) {
+  setIndex(index: unknown) {
     this.index = index;
   }
 }
 
 /** Поддельный набор движка для отрисовки: add запоминает добавленные в сцену сетки. */
 export const createKit = (): KitDouble => {
-  const meshes = [];
-  const add = (geometry, vertex, fragment, uniforms, defines, options) => {
+  const meshes: MeshDouble[] = [];
+  const add = (geometry: MeshDouble['geometry'], vertex: string, fragment: string, uniforms: object, defines: object, options: object) => {
     const mesh = { geometry, vertex, fragment, uniforms, defines, options, userData: {} };
     meshes.push(mesh);
     return mesh;
   };
-  return { meshes, add, Geometry, Attribute, InstancedAttribute };
+  return { meshes, add, Geometry, Attribute, InstancedAttribute } as unknown as KitDouble;
 };
 
 /** Экземпляры сетки: первая и вторая четвёрки чисел каждого экземпляра. */
 export const instancesOf = ({ geometry }: MeshDouble): number[][][] => {
   const { iA, iB } = geometry.attributes;
-  const four = ({ array }, i: number) => Array.from(array.subarray(i * 4, i * 4 + 4));
+  const four = ({ array }: { array: Float32Array }, i: number) => Array.from(array.subarray(i * 4, i * 4 + 4));
   return Array.from({ length: geometry.instanceCount }, (_, i) => [four(iA, i), four(iB, i)]);
 };

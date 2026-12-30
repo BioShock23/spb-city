@@ -1,24 +1,35 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { createGarage } from '../../src/battle/garage/garage.ts';
+import type { FleetCar } from '../../src/engine/page/player/car-drive/fleet.ts';
+import type { Park, Parked, ServerMessage } from '../../src/net/protocol.ts';
+
+type Order = [name: 'board', number: number] | [name: 'park', place: Park];
+
+interface FleetDouble {
+  driven: number;
+  set: (list: FleetCar[]) => void;
+  isBeside: (number: number) => boolean;
+  board: (number: number) => boolean;
+  placeOf: (number: number) => Park;
+}
 
 const OWN = 7;
 const OTHER = 9;
 const PLACE = { x: 1, y: 2, height: 0.15, yaw: 0 };
 const LEFT = { x: 50, y: 60, height: 0.2, yaw: 1 };
 
-let sent;
-let said;
-let shown;
+let sent: Order[];
+let said: string[];
+let shown: FleetCar[];
 let time: number;
-let fleet;
+let fleet: FleetDouble;
 let beside: boolean;
-let garage;
+let garage: ReturnType<typeof createGarage>;
 
-const car = (number: number, driver = 0, place = PLACE) => ({ number, driver, ...place });
-const tell = (...cars) => garage.receive({ type: 'cars', cars });
+const car = (number: number, driver = 0, place = PLACE): Parked => ({ number, driver, ...place });
+const tell = (...cars: Parked[]) => garage.receive({ type: 'cars', cars });
 const freeNumbers = () => shown.filter(({ driver }) => !driver).map(({ number }) => number);
 const sitIn = (number: number) => {
   garage.ask(number);
@@ -48,7 +59,7 @@ beforeEach(() => {
     say: (text) => said.push(text),
     now: () => time,
   });
-  garage.receive({ type: 'welcome', id: OWN });
+  garage.receive({ type: 'welcome', id: OWN } as ServerMessage);
   tell(car(1), car(2), car(3, OTHER));
 });
 
@@ -135,7 +146,7 @@ test('Step_PlayerLeftCar_ParksOnceAndShowsItThereWithoutWaiting', () => {
 
   // Assert
   assert.deepEqual(sent.slice(1), [['park', LEFT]]);
-  assert.equal(shown.find(({ number }) => number === 1).x, LEFT.x);
+  assert.equal(shown.find(({ number }) => number === 1)!.x, LEFT.x);
   assert.deepEqual(freeNumbers(), [1, 2]);
 });
 
@@ -187,7 +198,7 @@ test('Receive_WelcomeWhileDriving_StartsFromEmptyCity', () => {
   sitIn(1);
 
   // Act
-  garage.receive({ type: 'welcome', id: OTHER });
+  garage.receive({ type: 'welcome', id: OTHER } as ServerMessage);
   garage.step();
 
   // Assert

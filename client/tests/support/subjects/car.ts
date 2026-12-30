@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { load } from '../load.ts';
 import type { Car } from '../../../src/car/index.ts';
 

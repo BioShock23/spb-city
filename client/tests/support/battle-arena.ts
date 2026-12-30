@@ -1,8 +1,59 @@
-// @ts-nocheck
 import { startBots } from '../../src/battle/bots/index.ts';
 import { createRound } from '../../src/battle/round.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { createRandom } from './world.ts';
+import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
+import type { Bots } from '../../src/battle/bots/index.ts';
+import type { BattleRound } from '../../src/battle/round.ts';
+import type { Circle, Flight, Motion, Phase, Round, ServerMessage, Shot, Take, Taken, Weapon, Zone } from '../../src/net/protocol.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+
+/** боец, каким его знает сервер */
+interface ArenaFighter {
+  id: number;
+  health: number;
+  motion: Motion;
+  /** когда о нём рассказывали в последний раз */
+  heard: number;
+  /** когда сможет выстрелить */
+  ready: number;
+  weapon: Weapon;
+  /** номер браузера, который его ведёт */
+  leader: number;
+}
+
+interface ArenaClient {
+  id: number;
+  round: BattleRound;
+  game: Game;
+  lead: null;
+  bots: Bots;
+  receive: (message: ServerMessage) => void;
+}
+
+interface ArenaLog {
+  deaths: { id: number; by: number; weapon: Weapon; at: number; x: number; y: number }[];
+  shots: number;
+  /** выстрелы не по правилам оружия */
+  refused: number;
+  hits: number;
+  water: number;
+  inside: number;
+  jumps: number[];
+  landings: number[];
+  kinds: Record<string, number>;
+  guns: number;
+}
+
+export interface ArenaOptions {
+  middle?: { x: number; y: number };
+  radius?: number;
+  count?: number;
+  seed?: number;
+  browsers?: number;
+  height?: number;
+  onStep?: (state: { now: number; fighters: Map<number, ArenaFighter>; frame: number }) => void;
+}
 
 const HASTE = 300;
 const AWAY = 1500;
@@ -12,47 +63,47 @@ const HEART = 0.6;
 const START = 1000;
 /** Как на сервере, server/src/battle/ring.rs: сколько секунд круг ждёт, сжимается, до какого радиуса и сколько отнимает снаружи. */
 const STAGES = [[75, 50, 350, 1], [45, 40, 190, 3], [35, 30, 90, 5], [25, 25, 35, 8], [15, 30, 0, 12]];
-const powerAt = (distance: number, [full, none] = [Infinity, Infinity]) => (distance <= full ? 1 : Math.max(0, (none - distance) / (none - full)));
+const powerAt = (distance: number, [full, none]: number[] = [Infinity, Infinity]) => (distance <= full ? 1 : Math.max(0, (none - distance) / (none - full)));
 
 /** Сервер боя в миниатюре: круг, урон, ящики, места. Боты и правила их выстрелов настоящие. */
-export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count = 20, seed = 1, browsers = 1, height = 320, onStep = () => {} } = {}) => {
+export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600, count = 20, seed = 1, browsers = 1, height = 320, onStep = () => {} }: ArenaOptions = {}) => {
   const random = createRandom(seed);
   let now = START;
   const start = { ...middle, radius };
   const angle = random() * Math.PI * 2;
   const long = (radius + 75) * 2;
-  const flight = { x: middle.x - (Math.sin(angle) * long) / 2, y: middle.y - (Math.cos(angle) * long) / 2, height, vx: Math.sin(angle) * SPEED, vy: Math.cos(angle) * SPEED, since: now + 1000, until: now + 1000 + (long / SPEED) * 1000 };
-  const fighters = new Map();
-  const opened = new Map();
-  const log = { deaths: [], shots: 0, refused: 0, hits: 0, water: 0, inside: 0, jumps: [], landings: [], kinds: {}, guns: 0 };
-  let zone = { stage: 0, from: start, to: start, since: flight.until, until: flight.until, harm: 1 };
+  const flight: Flight = { x: middle.x - (Math.sin(angle) * long) / 2, y: middle.y - (Math.cos(angle) * long) / 2, height, vx: Math.sin(angle) * SPEED, vy: Math.cos(angle) * SPEED, since: now + 1000, until: now + 1000 + (long / SPEED) * 1000 };
+  const fighters = new Map<number, ArenaFighter>();
+  const opened = new Map<string, ServerMessage>();
+  const log: ArenaLog = { deaths: [], shots: 0, refused: 0, hits: 0, water: 0, inside: 0, jumps: [], landings: [], kinds: {}, guns: 0 };
+  let zone: Zone = { stage: 0, from: start, to: start, since: flight.until, until: flight.until, harm: 1 };
   let stage = -1;
-  let phase = 'flight';
+  let phase = 'flight' as Phase;
 
   const own = 1000;
   const clients = Array.from({ length: browsers }, (_, i) => {
     const round = createRound();
-    const seat = { ...game, mode: 'plane', player: { ...game.player, x: middle.x, y: middle.y } };
-    const client = { id: own + i, round, game: seat, lead: null };
+    const seat = { ...game, mode: 'plane', player: { ...game.player, x: middle.x, y: middle.y } } as Game;
+    const client = { id: own + i, round, game: seat, lead: null } as ArenaClient;
     const link = {
       ready: true,
-      lead: (list) => list.forEach(({ id, motion }) => move(client, id, motion)),
-      botShoot: (id: number, shot) => shoot(id, shot),
-      botTake: (id, cell) => take(id, cell),
+      lead: (list: readonly { id: number; motion: Motion }[]) => list.forEach(({ id, motion }) => move(client, id, motion)),
+      botShoot: (id: number, shot: Shot) => shoot(id, shot),
+      botTake: (id: number, cell: Take) => take(id, cell),
     };
     client.bots = startBots(seat, { round, net: { link }, now: () => now, random: createRandom(seed * 31 + i) });
-    client.receive = (message) => {
+    client.receive = (message: ServerMessage) => {
       round.receive(message);
       client.bots.receive(message);
     };
     return client;
   });
-  const tell = (message) => clients.forEach((client) => client.receive(message));
+  const tell = (message: ServerMessage) => clients.forEach((client) => client.receive(message));
 
-  const describe = () => ({ type: 'round', phase, until: 0, place: '', camp: start, flight, zone, fighters: count, left: alive().length, waiting: 0 });
+  const describe = (): { type: 'round' } & Round => ({ type: 'round', phase, until: 0, place: '', camp: start, flight, zone, fighters: count, left: alive().length, waiting: 0 });
   const alive = () => [...fighters.values()].filter(({ health }) => health > 0);
 
-  const move = (client, id, motion) => {
+  const move = (client: ArenaClient, id: number, motion: Motion) => {
     const fighter = fighters.get(id);
     if (!fighter || fighter.health <= 0 || fighter.leader !== client.id) return;
     const before = fighter.motion;
@@ -62,27 +113,27 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
     fighter.heard = now;
   };
 
-  const kill = (fighter, by: number, weapon: string) => {
+  const kill = (fighter: ArenaFighter, by: number, weapon: Weapon) => {
     fighter.health = 0;
     log.deaths.push({ id: fighter.id, by, weapon, at: now, x: fighter.motion.x, y: fighter.motion.y });
     tell({ type: 'died', id: fighter.id, by, weapon });
     tell({ type: 'placed', id: fighter.id, place: alive().length + 1, kills: 0 });
   };
 
-  const hurt = (fighter, damage: number, by: number, weapon: string) => {
+  const hurt = (fighter: ArenaFighter, damage: number, by: number, weapon: Weapon) => {
     if (fighter.health <= 0) return;
     fighter.health = Math.max(0, fighter.health - damage);
     if (fighter.health <= 0) kill(fighter, by, weapon);
   };
 
-  const shoot = (id: number, { weapon, rays }) => {
+  const shoot = (id: number, { weapon, rays }: Shot) => {
     const shooter = fighters.get(id);
-    const rules = WEAPONS[weapon];
+    const rules = WEAPONS[weapon as WeaponName];
     if (!shooter || shooter.health <= 0) return;
     if (!rules || rays.length > (rules.pellets ?? 1) || shooter.ready > now + HASTE || shooter.weapon !== weapon) return void log.refused++;
     shooter.ready = Math.max(shooter.ready, now) + rules.interval * 1000;
     log.shots++;
-    tell({ type: 'fired', id, weapon, rays });
+    tell({ type: 'fired', id, weapon, rays } as ServerMessage);
     for (const { target } of rays) {
       const victim = fighters.get(target);
       if (!victim || !['walk', 'glide', 'car'].includes(victim.motion.mode) || now - victim.heard > AWAY) continue;
@@ -92,13 +143,13 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
     }
   };
 
-  const take = (id, cell) => {
+  const take = (id: number, cell: Take) => {
     const key = `${cell.column}:${cell.row}`;
     if (opened.has(key)) return;
     const crate = clients.map(({ bots }) => bots.crateAt?.(cell)).find(Boolean);
-    const taken = { type: 'taken', ...cell, by: id, until: Infinity };
+    const taken: { type: 'taken' } & Taken = { type: 'taken', ...cell, by: id, until: Infinity };
     opened.set(key, taken);
-    const fighter = fighters.get(id);
+    const fighter = fighters.get(id)!;
     fighter.weapon = crate?.weapon ?? fighter.weapon;
     log.guns++;
     tell(taken);
@@ -123,7 +174,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
   const last = game.freeAt(middle.x + (random() - 0.5) * radius * HEART, middle.y + (random() - 0.5) * radius * HEART, 1) ?? [middle.x, middle.y];
 
   /** Круг внутри прежнего, в который попадает конечная точка. */
-  const nextCircle = (outer, size: number) => {
+  const nextCircle = (outer: Circle, size: number): Circle => {
     if (!size) return { x: last[0], y: last[1], radius: 0 };
     for (let i = 0; i < 300; i++) {
       const [turn, away] = [random() * Math.PI * 2, Math.sqrt(random()) * Math.min(size, outer.radius - size)];
@@ -142,16 +193,16 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
     tell(describe());
   };
 
-  tell({ type: 'welcome', id: own, people: [], crates: [] });
+  tell({ type: 'welcome', id: own, people: [], crates: [] } as unknown as ServerMessage);
   tell(describe());
-  const plane = () => clients[0].round.plane(now);
+  const plane = () => clients[0].round.plane(now)!;
   for (let id = 1; id <= count; id++) {
-    const motion = { at: now, mode: 'plane', weapon: 'empty', ...plane(), pitch: 0, vx: 0, vy: 0, spin: 0 };
+    const motion: Motion = { at: now, mode: 'plane', weapon: 'empty', ...plane(), pitch: 0, vx: 0, vy: 0, spin: 0 } as Motion;
     fighters.set(id, { id, health: 100, motion, heard: now, ready: 0, weapon: 'empty', leader: 0 });
   }
 
   let [frame, burnt, shown] = [0, now, 0];
-  const stats = { spent: 0, frames: 0, worst: 0, times: [] };
+  const stats = { spent: 0, frames: 0, worst: 0, times: [] as number[] };
   return {
     log, clients, fighters, alive, share, stats, tell, show, opened,
     get now() { return now; },
@@ -178,7 +229,7 @@ export const createArena = (game, { middle = { x: 0, y: 0 }, radius = 600, count
       }
       if (now - burnt >= 1000) {
         burnt = now;
-        const circle = clients[0].round.circle(now);
+        const circle = clients[0].round.circle(now)!;
         for (const fighter of alive()) {
           const { mode, x, y, height } = fighter.motion;
           if (mode !== 'walk') continue;

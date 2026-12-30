@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { equip, createBot, motionOf } from './bot.ts';
 import { createBrain } from './brain.ts';
 import { createChance } from './chance.ts';
@@ -12,9 +11,54 @@ import { aimRays, chestOf, hitChance } from './marksmanship.ts';
 import { createPaths } from './paths.ts';
 import { createAim, isInSight } from './senses.ts';
 import { createWalk, headingTo, turnTo } from './walk.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Link } from '../../net/link.ts';
+import type { Bot as SentBot, Circle, Fired, Parked, ServerMessage, Taken } from '../../net/protocol.ts';
+import type { Health } from '../../player/health.ts';
+import type { Cell } from '../../weapon/crates/grid.ts';
+import type { Ballistics } from '../../world/ballistics.ts';
+import type { BattleRound } from '../round.ts';
+import type { Bot } from './bot.ts';
+import type { Brain, Noise, Scene } from './brain.ts';
+import type { BotCrates, BotGrid, GunCrate } from './crates.ts';
+import type { Fighter } from './fighters.ts';
+import type { Flow } from './flow.ts';
+import type { Ground } from './ground.ts';
+import type { Paths } from './paths.ts';
+import type { Walk } from './walk.ts';
+import type { WeaponName } from '../../weapon/catalog.ts';
+
+export type Bots = ReturnType<typeof startBots>;
+
+/** что боты отправляют серверу */
+export type BotLink = Pick<Link, 'lead' | 'botShoot' | 'botTake'>;
+
+interface BotParts {
+  round: BattleRound;
+  net: { link?: BotLink | null };
+  now: () => number;
+  weapon?: { world: Pick<Ballistics, 'trace'> } | null;
+  health?: { state: Pick<Health['state'], 'value'> } | null;
+  random?: () => number;
+  grid?: BotGrid;
+}
+
+/** карта вокруг боя и всё, что по ней работает */
+interface Town {
+  ground: Ground;
+  paths: Paths;
+  crates: BotCrates;
+  flow: Flow;
+  brain: Brain;
+  walk: Walk;
+}
+
+type Places = Map<number, Fighter>;
+
+type Receivers = { [Kind in ServerMessage['type']]?: (message: Extract<ServerMessage, { type: Kind }>) => unknown };
 
 const TELL_EVERY = 100;
-const THINK_EVERY = [170, 290];
+const THINK_EVERY: [from: number, to: number] = [170, 290];
 const MOVE_TURNS = 3;
 const NODES = 700;
 const WAVE = 1200;
@@ -26,35 +70,35 @@ const MOVED = 150;
 const LATE = 5000;
 const GATHERING_PACE = 1.6;
 
-const emptyScene = { fighters: [], others: [], claimed: new Set(), noises: [], hunters: () => 0, zone: null, circle: null, peaceful: true };
+const emptyScene: Scene = { fighters: [], others: [], claimed: new Set(), noises: [], hunters: () => 0, zone: null, circle: null, peaceful: true };
 
 /**
  * Боты, которых ведёт этот браузер. Список присылает сервер (herd), остальные игроки видят ботов как обычных людей.
  * random и grid подменяют тесты и сборка: генератор случайных чисел и сетку ящиков.
  */
-export const startBots = (game, { round, net, now: clock, weapon, health, random = Math.random, grid }) => {
+export const startBots = (game: Game, { round, net, now: clock, weapon, health, random = Math.random, grid }: BotParts) => {
   const chance = createChance(random);
   const fighters = createFighters(game, { round, health });
   const aim = createAim(weapon?.world);
-  const bots = new Map();
-  const opened = [];
-  let town = null;
+  const bots = new Map<number, Bot>();
+  const opened: Cell[] = [];
+  let town: Town | null = null;
   let scene = emptyScene;
-  let noises = [];
-  const cars = new Map();
-  let parked = [];
+  let noises: Noise[] = [];
+  const cars = new Map<number, Parked>();
+  let parked: Parked[] = [];
   let [turn, told, refreshed] = [0, 0, 0];
 
-  const send = (name: string, ...values) => net.link?.[name](...values);
+  const send = <Name extends keyof BotLink>(name: Name, ...values: Parameters<BotLink[Name]>) => (net.link as Record<Name, (...values: unknown[]) => void> | undefined)?.[name](...values);
 
-  const remember = (cell) => {
+  const remember = (cell: Cell) => {
     opened.push(cell);
     town?.crates.open(cell);
   };
 
   /** Карта и ящики строятся один раз на бой, вокруг первого круга. */
   const settle = () => {
-    const { zone, camp } = round.data;
+    const { zone, camp } = round.data!;
     const middle = zone.from.radius > 0 ? zone.from : camp;
     if (town && Math.hypot(town.ground.middle.x - middle.x, town.ground.middle.y - middle.y) < MOVED && middle.radius <= town.ground.middle.radius) return;
     const ground = createGround(game, middle);
@@ -62,7 +106,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     const crates = createBotCrates(game, ground, { grid, yards: round.tight });
     const flow = createFlow(ground);
     opened.forEach(crates.open);
-    const take = (bot, { column, row }) => send('botTake', bot.id, { column, row });
+    const take = (bot: Bot, { column, row }: GunCrate) => send('botTake', bot.id, { column, row });
     town = {
       ground, paths, crates, flow,
       brain: createBrain({ ground, paths, flow, chance, crates, take }),
@@ -73,15 +117,15 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
 
   const look = (now: number) => {
     noises = noises.filter(({ until }) => until > now);
-    const { phase, data } = round;
+    const { phase, data } = round as BattleRound & { data: NonNullable<BattleRound['data']> };
     const others = [...bots.values()];
     const all = fighters.all(bots, now);
-    const hunted = new Map();
+    const hunted = new Map<number, number>();
     for (const { target } of others) hunted.set(target, (hunted.get(target) ?? 0) + 1);
     const gathering = phase === 'gathering';
     scene = {
       others, noises, fighters: all,
-      claimed: new Set(others.filter(({ goal }) => goal?.crate).map(({ goal }) => town.crates.keyOf(goal.crate))),
+      claimed: new Set(others.filter(({ goal }) => goal?.crate).map(({ goal }) => town!.crates.keyOf(goal!.crate!))),
       hunters: (id) => hunted.get(id) ?? 0,
       zone: phase === 'fight' ? data.zone : phase === 'flight' ? { ...data.zone, to: data.zone.from } : null,
       circle: gathering ? data.camp : phase === 'fight' ? round.circle(now) : data.zone.from,
@@ -90,24 +134,24 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     return new Map(all.map((fighter) => [fighter.id, fighter]));
   };
 
-  const landing = (bot, circle, share?) => {
-    const taken = [...bots.values()].filter(({ spot }) => spot).map(({ spot }) => spot);
-    return chooseSpot({ circle, taken, ground: town.ground, chance, share });
+  const landing = (bot: Bot, circle: Circle, share?: number) => {
+    const taken = [...bots.values()].filter(({ spot }) => spot).map(({ spot }) => spot!);
+    return chooseSpot({ circle, taken, ground: town!.ground, chance, share });
   };
 
-  const ride = (bot, now: number) => {
+  const ride = (bot: Bot, now: number) => {
     const plane = round.plane(now);
     if (plane) Object.assign(bot, { x: plane.x, y: plane.y, height: plane.height, yaw: plane.yaw, pitch: 0 });
-    const late = plane && now > round.data.flight.until - LATE;
-    if (!bot.jumps && plane && (town.ground.ready || late)) {
-      bot.spot ??= landing(bot, round.data.zone.from);
-      if (bot.spot) bot.jumps = Math.max(jumpMoment(round.data.flight, bot.spot, chance), late ? 0 : now + chance.between(0, 2500));
+    const late = plane && now > round.data!.flight.until - LATE;
+    if (!bot.jumps && plane && (town!.ground.ready || late)) {
+      bot.spot ??= landing(bot, round.data!.zone.from);
+      if (bot.spot) bot.jumps = Math.max(jumpMoment(round.data!.flight, bot.spot, chance), late ? 0 : now + chance.between(0, 2500));
     }
-    const thrown = round.phase === 'fight' || (plane && now > round.data.flight.until - 400);
+    const thrown = round.phase === 'fight' || (plane && now > round.data!.flight.until - 400);
     if (thrown || (bot.jumps && now >= bot.jumps)) bot.mode = 'glide';
   };
 
-  const fly = (bot, dt: number) => {
+  const fly = (bot: Bot, dt: number) => {
     const floor = game.ground(bot.x, bot.y, 0) ?? 0;
     const above = bot.height - floor;
     bot.spot ??= landing(bot, { x: bot.x, y: bot.y, radius: Math.max(40, above * 1.5) }, 1) ?? { x: bot.x, y: bot.y };
@@ -116,7 +160,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
   };
 
   /** Куда смотреть: на цель, на шум, по ходу или по сторонам. */
-  const face = (bot, target, way, now: number, dt: number) => {
+  const face = (bot: Bot, target: Fighter | undefined, way: number | null, now: number, dt: number) => {
     if (target && bot.gun && now - bot.seen < 900) {
       const off = turnTo(bot, headingTo(bot, target), dt);
       bot.pitch = Math.atan2(chestOf(target) - chestOf(bot), Math.hypot(target.x - bot.x, target.y - bot.y));
@@ -129,26 +173,26 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     return Infinity;
   };
 
-  const stride = (bot, dt: number, now: number, places) => {
+  const stride = (bot: Bot, dt: number, now: number, places: Places) => {
     if (bot.mode === 'plane') return ride(bot, now);
     if (bot.mode === 'glide') return fly(bot, dt);
     if (bot.mode !== 'walk') return;
     const pace = round.phase === 'gathering' ? GATHERING_PACE : bot.pace;
-    let way = null;
+    let way: number | null = null;
     if (bot.footing) {
-      way = town.walk.stepTo(bot, bot.footing, pace, dt);
+      way = town!.walk.stepTo(bot, bot.footing, pace, dt);
       if (way === null) bot.footing = null;
-    } else if (now >= bot.waits || bot.path.length) way = town.walk.follow(bot, pace, dt);
-    town.walk.keepApart(bot, scene.others, dt);
+    } else if (now >= bot.waits || bot.path.length) way = town!.walk.follow(bot, pace, dt);
+    town!.walk.keepApart(bot, scene.others, dt);
     bot.off = face(bot, places.get(bot.target), way, now, dt);
     bot.moving = way === null ? 0 : pace;
   };
 
   /** Точный луч дорогой, поэтому за кадр бывает не больше одного: free заканчивается на первом. */
-  const shoot = (bot, places, now: number, free: boolean) => {
+  const shoot = (bot: Bot, places: Places, now: number, free: boolean) => {
     const target = places.get(bot.target);
     if (!bot.gun || bot.mode !== 'walk' || !target || now < bot.ready || now - bot.seen > 700 || bot.off > AIMED || isReloading(bot.gun, now) || now < bot.gun.next) return false;
-    if (!isInSight(town.ground, bot, target)) return false;
+    if (!isInSight(town!.ground, bot, target)) return false;
     let traced = false;
     if (startsBurst(bot.gun, now)) {
       if (!free) return false;
@@ -160,12 +204,12 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     }
     if (!pull(bot.gun, now, chance)) return traced;
     const distance = Math.hypot(target.x - bot.x, target.y - bot.y);
-    const hit = hitChance({ weapon: bot.weapon, skill: bot.character.skill, distance, speed: Math.hypot(target.vx, target.vy), pace: bot.moving, aimed: now - bot.ready, human: target.human });
-    send('botShoot', bot.id, { weapon: bot.weapon, quiet: false, rays: aimRays({ from: bot, target, weapon: bot.weapon, chance, hit }) });
+    const hit = hitChance({ weapon: bot.weapon as WeaponName, skill: bot.character.skill, distance, speed: Math.hypot(target.vx, target.vy), pace: bot.moving, aimed: now - bot.ready, human: target.human });
+    send('botShoot', bot.id, { weapon: bot.weapon, quiet: false, rays: aimRays({ from: bot, target, weapon: bot.weapon as WeaponName, chance, hit }) });
     return traced;
   };
 
-  const adopt = (list) => {
+  const adopt = (list: readonly SentBot[]) => {
     const present = new Set(list.map(({ id }) => id));
     for (const [id, bot] of bots) if (!present.has(id)) drop(bot);
     for (const fresh of list) {
@@ -175,12 +219,12 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     }
   };
 
-  const drop = (bot) => {
+  const drop = (bot: Bot) => {
     if (bot.ticket) bot.ticket.dropped = true;
     bots.delete(bot.id);
   };
 
-  const learnHealth = (id, left: number) => {
+  const learnHealth = (id: number, left: number) => {
     const bot = bots.get(id);
     if (!bot) return;
     bot.health = left;
@@ -188,26 +232,26 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
   };
 
   /** Выстрел с глушителем слышат только те, кто рядом, и тот, в кого попали. */
-  const hear = ({ id, quiet, rays }) => {
+  const hear = ({ id, quiet, rays }: Fired) => {
     const shooter = bots.get(id) ?? fighters.place(id) ?? (id === round.own ? game.player : null);
     if (!shooter || !town) return;
     const now = clock();
     if (!quiet) noises.push({ x: shooter.x, y: shooter.y, until: now + NEWS });
     if (noises.length > 30) noises.shift();
-    const reaches = (bot, struck) => struck || !quiet || Math.hypot(bot.x - shooter.x, bot.y - shooter.y) < QUIET_REACH;
+    const reaches = (bot: Bot, struck: boolean) => struck || !quiet || Math.hypot(bot.x - shooter.x, bot.y - shooter.y) < QUIET_REACH;
     for (const bot of bots.values()) {
       const struck = rays.some(({ target }) => target === bot.id);
       if (bot.id !== id && bot.mode === 'walk' && reaches(bot, struck)) town.brain.hear(bot, shooter, now, struck);
     }
   };
 
-  const collect = ({ by, ...cell }) => {
+  const collect = ({ by, ...cell }: Taken) => {
     const bot = bots.get(by);
     const crate = town?.crates.at(cell);
     if (bot && crate) equip(bot, crate.weapon, clock());
     if (bot) Object.assign(bot, { asked: 0 });
     remember(cell);
-    if (bot?.goal?.crate) town.brain.forget(bot, clock(), chance.between(200, 900));
+    if (bot?.goal?.crate) town!.brain.forget(bot, clock(), chance.between(200, 900));
   };
 
   /** Часы у каждого боя свои и идут с нуля, поэтому время из прошлого боя забывается целиком. */
@@ -219,7 +263,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
     cars.clear();
   };
 
-  const RECEIVE = {
+  const RECEIVE: Receivers = {
     welcome(message) {
       reset();
       message.crates.forEach(remember);
@@ -247,22 +291,22 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
   return {
     /** Свои боты и ящики, для проверок. */
     bots,
-    crateAt: (cell) => town?.crates.at(cell),
-    receive(message) {
+    crateAt: (cell: Cell) => town?.crates.at(cell),
+    receive(message: ServerMessage) {
       fighters.receive(message);
-      RECEIVE[message.type]?.(message);
+      (RECEIVE as Record<string, ((message: ServerMessage) => unknown) | undefined>)[message.type]?.(message);
     },
     step(frame: number, dt: number) {
       if (!round.data || round.phase === 'over' && !bots.size) return;
       const now = clock();
       settle();
       turn++;
-      town.ground.prepare();
-      town.crates.step();
+      town!.ground.prepare();
+      town!.crates.step();
       if (!bots.size) return;
       if (now - refreshed > REFRESH_EVERY) {
         refreshed = now;
-        town.ground.refresh(turn);
+        town!.ground.refresh(turn);
       }
       const places = look(now);
       const still = round.phase === 'over';
@@ -274,7 +318,7 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
         if (bot.mode === 'walk' && now >= bot.thinks && thoughts < 3 && !still) {
           thoughts++;
           bot.thinks = now + chance.between(...THINK_EVERY);
-          town.brain.think(bot, scene, now);
+          town!.brain.think(bot, scene, now);
         }
         if ((turn + index++) % MOVE_TURNS === 0) {
           if (!still) stride(bot, bot.owed, now, places);
@@ -283,10 +327,10 @@ export const startBots = (game, { round, net, now: clock, weapon, health, random
         if (!still && !scene.peaceful && shoot(bot, places, now, free)) free = false;
       }
       if (scene.zone) {
-        town.flow.aim(scene.zone.to);
-        town.flow.step(WAVE);
+        town!.flow.aim(scene.zone.to);
+        town!.flow.step(WAVE);
       }
-      town.paths.step(NODES);
+      town!.paths.step(NODES);
       tell(now);
     },
   };

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createGame } from './game.ts';
 import { loadHealth } from './subjects/health.ts';
 import { createWorld } from './world.ts';

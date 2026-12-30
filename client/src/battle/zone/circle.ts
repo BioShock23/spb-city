@@ -1,8 +1,17 @@
-// @ts-nocheck
+import type { Circle } from '../../net/protocol.ts';
+import type { BattleRound } from '../round.ts';
+import type { Point } from '../bots/ground.ts';
+
+/** что нужно от боя, чтобы узнать следующий круг */
+interface CircleRound {
+  circle: (now: number) => Circle | null;
+  data: { zone: { to: Circle } } | null;
+}
+
 const { hypot } = Math;
 
 /** Ближайшее к игроку место внутри круга. Для того, кто уже внутри, это он сам. */
-export const nearestInside = ({ x, y }, circle) => {
+export const nearestInside = ({ x, y }: Point, circle: Circle) => {
   const [dx, dy] = [x - circle.x, y - circle.y];
   const away = hypot(dx, dy);
   if (away <= circle.radius) return { x, y };
@@ -10,13 +19,13 @@ export const nearestInside = ({ x, y }, circle) => {
   return { x: circle.x + dx * share, y: circle.y + dy * share };
 };
 
-const isSame = (one, two) => hypot(one.x - two.x, one.y - two.y) < 1 && Math.abs(one.radius - two.radius) < 1;
+const isSame = (one: Circle, two: Circle) => hypot(one.x - two.x, one.y - two.y) < 1 && Math.abs(one.radius - two.radius) < 1;
 
 /** Следующий круг или null, когда нынешний уже дошёл до него. */
-export const nextCircle = (round, now: number) => {
+export const nextCircle = (round: CircleRound, now: number) => {
   const circle = round.circle(now);
   const next = round.data?.zone.to;
   return circle && next && !isSame(circle, next) ? next : null;
 };
 
-export const isShown = ({ phase }) => phase === 'flight' || phase === 'fight';
+export const isShown = ({ phase }: Pick<BattleRound, 'phase'>) => phase === 'flight' || phase === 'fight';

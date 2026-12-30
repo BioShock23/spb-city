@@ -1,4 +1,3 @@
-// @ts-nocheck
 import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
 
 /** вызов звука, частиц и смены режима: имя и что передали */
@@ -9,12 +8,12 @@ export type GameDouble = { -readonly [Field in keyof Game]: Game[Field] } & { lo
 
 /** Поддельная игра: ровная земля без домов и машин. Лишнее переопределяется через overrides, вызовы звука и частиц пишутся в журнал. */
 export const createGame = (overrides: object = {}): GameDouble => {
-  const log = [];
-  const record = (name: string) => (...args) => void log.push([name, ...args]);
-  const uniform = (value: number) => ({ value });
+  const log: LogEntry[] = [];
+  const record = (name: string) => (...args: unknown[]) => void log.push([name, ...args]);
+  const uniform = (value: unknown) => ({ value });
   const [near, far, fov, aspect] = [0.1, 1000, (60 * Math.PI) / 180, 16 / 9];
   const zoom = 1 / Math.tan(fov / 2);
-  const game = {
+  const game: GameDouble = {
     log,
     mode: 'walk',
     player: { x: 0, y: 0, eyeHeight: 1.72, g: 0, yaw: 0, pitch: 0, bobPhase: 0, air: false },
@@ -39,15 +38,15 @@ export const createGame = (overrides: object = {}): GameDouble => {
     water: () => false,
     isInsideBuilding: () => false,
     inSol: () => false,
-    collideWithParkedCars: (fromX, fromY, x, y) => [x, y],
-    freeAt: (x, y) => [x, y],
+    collideWithParkedCars: (fromX: number, fromY: number, x: number, y: number) => [x, y],
+    freeAt: (x: number, y: number) => [x, y],
     streetAt: () => 'Невский проспект',
     placePlayer: record('tp'),
-    setMode(mode: string) {
+    setMode(mode: GameDouble['mode']) {
       log.push(['setMode', mode]);
       game.mode = mode;
     },
     ...overrides,
-  };
+  } as unknown as GameDouble;
   return game;
 };

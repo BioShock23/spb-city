@@ -1,7 +1,12 @@
-// @ts-nocheck
 import { prepareInstances, showInstances } from '../../world/instances.ts';
 import { CELLS, createCanopyShape, KIND } from './canopy-model.ts';
 import { paint } from './shape.ts';
+import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';
+import type { DrawKit } from '../../world/instances.ts';
+import type { Wing } from './gliders.ts';
+
+/** plain: движок не рисует человека, под куполом нужна простая фигурка */
+type DrawnWing = Wing & { plain: boolean };
 
 const LIMIT = 32;
 /** Главный цвет, второй и цвет полосы. */
@@ -55,7 +60,7 @@ void main(){float k=vK.x;vec3 N=normalize(vN),V=normalize(uCam-vP);if(dot(N,V)<0
  else if(${is(KIND.pilot)})c=vK.y<.5?vA*.7:vK.y<1.5?vec3(.55,.33,.22):vec3(.03,.035,.05);
  O=vec4(fog(lit(c,N,vP,1.,1.)+glow,vP),1.);}`;
 
-const createMesh = (kit) => {
+const createMesh = (kit: DrawKit) => {
   const { position, normal, look, index } = createCanopyShape();
   const geometry = new kit.Geometry();
   geometry.setAttribute('position', new kit.Attribute(new Float32Array(position), 3));
@@ -68,8 +73,8 @@ const createMesh = (kit) => {
 
 /** Рисует все парапланы одной сеткой. */
 export const createCanopyLayer = () => {
-  let mesh = null;
-  return (kit, gliders) => {
+  let mesh: EngineMesh | null = null;
+  return (kit: DrawKit, gliders: DrawnWing[]) => {
     if (!mesh && !gliders.length) return;
     mesh ??= createMesh(kit);
     showInstances(mesh, gliders.slice(0, LIMIT).map(({ id, x, y, shoulders, heading, open, bank, plain, flying }) => [[x, shoulders, -y, heading], [open, bank, id, !flying ? 2 : Number(plain)]]));

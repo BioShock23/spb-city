@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -6,6 +5,25 @@ import { createRound } from '../../src/battle/round.ts';
 import { startStory } from '../../src/battle/story/index.ts';
 import { createGame } from '../support/game.ts';
 import { createWorld } from '../support/world.ts';
+import type { RideSpot } from '../../src/engine/page/player/ride-mode.ts';
+import type { FlightStart } from '../../src/engine/page/player/glide/flight.ts';
+import type { Mark } from '../../src/net/map.ts';
+import type { Phase, Round, ServerMessage } from '../../src/net/protocol.ts';
+import type { ScreenName } from '../../src/battle/story/rules.ts';
+
+type StoryParts = Parameters<typeof startStory>[1];
+
+/** что бой просил у игры и сервера */
+interface StoryLog {
+  votes: boolean[];
+  rides: (() => RideSpot | null)[];
+  glides: FlightStart[];
+  salutes: number;
+  again: number;
+  resets: number;
+  opened?: number;
+  toggled?: number;
+}
 
 const OWN = 5;
 const RIVAL = 7;
@@ -13,14 +31,14 @@ const RIVAL = 7;
 const createStand = () => {
   const { document, clock } = createWorld({ html: '<canvas id="c"></canvas><div id="top"></div><button id="jump"></button>' });
   document.body.classList.add('play');
-  const log = { votes: [], rides: [], glides: [], salutes: 0, again: 0, resets: 0 };
+  const log: StoryLog = { votes: [], rides: [], glides: [], salutes: 0, again: 0, resets: 0 };
   const game = createGame({
-    jump: (x, y, done) => done(),
-    ride(place) {
+    jump: (x: number, y: number, done: () => void) => done(),
+    ride(place: () => RideSpot | null) {
       log.rides.push(place);
       game.mode = 'plane';
     },
-    glideFrom(place) {
+    glideFrom(place: FlightStart) {
       log.glides.push(place);
       game.mode = 'glide';
     },
@@ -30,43 +48,43 @@ const createStand = () => {
     playSalute: () => log.salutes++,
     toggleMap() {},
   });
-  const link = { ready: true, vote: (ready) => log.votes.push(ready), again: () => log.again++ };
-  const marks = [{ id: RIVAL, x: 30, y: 0, mode: 'walk' }];
+  const link = { ready: true, vote: (ready: boolean) => log.votes.push(ready), again: () => log.again++ };
+  const marks: Mark[] = [{ id: RIVAL, x: 30, y: 0, mode: 'walk' }];
   const peers = { marks: () => marks, name: (id: number) => (id === RIVAL ? 'Боря' : 'Ты') };
   const round = createRound();
   const health = { state: { cause: '' }, reset: () => log.resets++ };
-  const story = startStory(game, { round, net: { link, peers }, now: clock.now, weapon: { reset: () => log.resets++ }, health });
-  const hear = (message) => {
+  const story = startStory(game, { round, net: { link: link as unknown as StoryParts['net']['link'], peers }, now: clock.now, weapon: { reset: () => log.resets++ }, health: health as unknown as StoryParts['health'] });
+  const hear = (message: ServerMessage) => {
     round.receive(message);
     story.receive(message);
   };
-  const receive = (message) => {
+  const receive = (message: ServerMessage) => {
     hear(message);
     clock.frame();
   };
-  const describe = (phase, changes = {}) => ({
+  const describe = (phase: Phase, changes: Partial<Round> = {}): ServerMessage => ({
     type: 'round', phase, until: clock.now() + 40000, place: 'Сенная', camp: { x: 100, y: 200, radius: 20 },
     flight: { x: 0, y: 0, height: 300, vx: 50, vy: 0, since: clock.now(), until: clock.now() + 10000 },
     zone: { stage: 1, from: { x: 0, y: 0, radius: 600 }, to: { x: 0, y: 0, radius: 300 }, since: clock.now() + 9e4, until: clock.now() + 2e5, harm: 1 },
     fighters: 20, left: 20, waiting: 2, ...changes,
   });
-  const enter = (phase, changes) => receive(describe(phase, changes));
-  receive({ type: 'welcome', id: OWN });
+  const enter = (phase: Phase, changes?: Partial<Round>) => receive(describe(phase, changes));
+  receive({ type: 'welcome', id: OWN } as ServerMessage);
   return {
     document, clock, game, link, log, marks, receive, enter,
     /** Вкладка свёрнута: сообщения идут, кадров нет. */
-    hearHidden: (phase, changes) => hear(describe(phase, changes)),
-    press(code) {
+    hearHidden: (phase: Phase, changes?: Partial<Round>) => hear(describe(phase, changes)),
+    press(code: string) {
       const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true });
       document.body.dispatchEvent(event);
       clock.frame();
       return event.defaultPrevented;
     },
-    fall(by) {
+    fall(by: number) {
       receive({ type: 'died', id: OWN, by, weapon: 'rifle' });
       receive({ type: 'placed', id: OWN, place: 7, kills: 2 });
     },
-    isOn: (screen) => document.body.classList.contains(`br-${screen}`),
+    isOn: (screen: ScreenName | 'card') => document.body.classList.contains(`br-${screen}`),
   };
 };
 
@@ -91,7 +109,7 @@ test('Gathering_Begins_BringsPlayerToCampWithFreshWeaponAndHealth', () => {
   enter('gathering');
 
   // Assert
-  const [, x, y] = game.log.find(([name]) => name === 'tp');
+  const [, x, y] = game.log.find(([name]) => name === 'tp') as [string, number, number];
   assert.ok(Math.hypot(x - 100, y - 200) <= 20);
   assert.equal(log.resets, 2);
   assert.ok(isOn('gathering'));
@@ -192,7 +210,7 @@ test('Placed_OwnDefeat_FallsThenShowsCardThenWatchesKiller', () => {
 
   // Assert
   assert.deepEqual([first, second, isOn('watch')], [true, true, true]);
-  assert.equal(log.rides.at(-1)().x, 30);
+  assert.equal(log.rides.at(-1)!()!.x, 30);
 });
 
 test('Card_KilledByPlayer_NamesKillerAndWeapon', () => {
@@ -205,7 +223,7 @@ test('Card_KilledByPlayer_NamesKillerAndWeapon', () => {
   clock.frame(3100);
 
   // Assert
-  assert.ok(document.querySelector('#bcard').textContent.includes('Боря'));
+  assert.ok(document.querySelector('#bcard')!.textContent.includes('Боря'));
   assert.ok(document.querySelector('#bcard .rival svg'));
 });
 
@@ -221,7 +239,7 @@ test('Watch_NobodyIsSeen_StillOffersToPlayAgain', () => {
   press('Space');
 
   // Assert
-  assert.equal(document.querySelector('#bwatch').hidden, false);
+  assert.equal(document.querySelector<HTMLElement>('#bwatch')!.hidden, false);
   assert.ok(document.querySelector('#bwatch button.main'));
 });
 
@@ -248,7 +266,7 @@ test('Again_AfterDefeat_AsksForNewBattleAndForgetsOldOne', () => {
 
   // Act
   press('Enter');
-  receive({ type: 'welcome', id: OWN });
+  receive({ type: 'welcome', id: OWN } as ServerMessage);
   enter('gathering');
 
   // Assert

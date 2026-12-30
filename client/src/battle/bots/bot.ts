@@ -1,14 +1,88 @@
-// @ts-nocheck
 import { wrapAngle } from '../../shared/angles.ts';
 import { characterOf } from './characters.ts';
 import { createGun, isGun } from './gun.ts';
+import type { Mode, Motion, Weapon } from '../../net/protocol.ts';
+import type { Bot as SentBot } from '../../net/protocol.ts';
+import type { Chance } from './chance.ts';
+import type { Character } from './characters.ts';
+import type { GunCrate } from './crates.ts';
+import type { Point } from './ground.ts';
+import type { BotGun } from './gun.ts';
+import type { Ticket } from './paths.ts';
+
+/** куда и зачем идёт; crate: за каким ящиком */
+export interface Goal extends Point {
+  kind: 'zone' | 'crate' | 'roam' | 'hunt';
+  since: number;
+  crate?: GunCrate;
+}
+
+/** бот, которого ведёт этот браузер; моменты времени в миллисекундах часов боя */
+export interface Bot extends Point {
+  id: number;
+  health: number;
+  mode: Mode;
+  weapon: Weapon;
+  height: number;
+  yaw: number;
+  pitch: number;
+  character: Character;
+  /** в какую сторону обходит препятствия: 1 или -1 */
+  side: number;
+  gun: BotGun | null;
+  /** что о нём последним узнал сервер */
+  told: Motion | null;
+  goal: Goal | null;
+  path: Point[];
+  /** просьба найти дорогу */
+  ticket: Ticket | null;
+  /** сколько секунд не приближается к точке пути */
+  stuck: number;
+  /** до какого времени стоит без цели */
+  waits: number;
+  pace: number;
+  /** ключи ящиков, к которым больше не идёт */
+  avoided: Set<string>;
+  /** когда попросил открыть ящик */
+  asked: number;
+  /** в кого целится, 0: ни в кого */
+  target: number;
+  seen: number;
+  /** когда сможет выстрелить в замеченного */
+  ready: number;
+  clear: boolean;
+  /** где видел цель в последний раз */
+  last: Point | null;
+  decided: boolean;
+  /** куда шагает в бою */
+  footing: Point | null;
+  shifts: number;
+  /** место, откуда услышал выстрел */
+  alert: (Point & { until: number }) | null;
+  angry: number;
+  deaf: number;
+  look: number;
+  thinks: number;
+  /** на сколько радиан смотрит мимо цели */
+  off: number;
+  moving: number;
+  /** сколько секунд ещё не прошагал */
+  owed: number;
+  /** место приземления */
+  spot: Point | null;
+  jumps: number;
+  /** точка пути и ближе всего к ней */
+  leg?: { point: Point; best: number };
+  /** угол спирали при посадке */
+  orbit?: number;
+}
 
 const FASTEST = 1000;
 
 const arm = (weapon: string) => (isGun(weapon) ? createGun(weapon) : null);
 
 /** Бот, каким его прислал сервер. Продолжает с того места и с тем оружием, на котором его оставил прежний хозяин. */
-export const createBot = ({ id, health, motion }, chance) => {
+export const createBot = ({ id, health, motion }: SentBot, chance: Chance): Bot => {
   const { mode, weapon, x, y, height, yaw, pitch } = motion;
   const character = characterOf(id);
   return {
@@ -24,18 +98,18 @@ export const createBot = ({ id, health, motion }, chance) => {
 const SWAP = 700;
 
 /** Меняет оружие. Сервер помнит время прошлого выстрела, поэтому новое стреляет не раньше, чем смогло бы старое. */
-export const equip = (bot, weapon: string, now: number) => {
+export const equip = (bot: Bot, weapon: Weapon, now: number) => {
   const next = Math.max(bot.gun?.next ?? 0, now + SWAP);
   Object.assign(bot, { weapon, gun: arm(weapon) });
   if (bot.gun) bot.gun.next = next;
 };
 
 /** Что рассказать серверу: место и скорость с прошлого раза. */
-export const motionOf = (bot, at: number) => {
+export const motionOf = (bot: Bot, at: number) => {
   const { mode, weapon, x, y, height, yaw, pitch, told } = bot;
   const seconds = told && told.mode === mode ? (at - told.at) / 1000 : 0;
   const speed = (now: number, before: number) => (seconds > 0 && seconds < 1 ? Math.max(-FASTEST, Math.min(FASTEST, (now - before) / seconds)) : 0);
-  const motion = { at, mode, stance: 'stand', weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x), vy: speed(y, told?.y), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
+  const motion: Motion = { at, mode, stance: 'stand', weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x as number), vy: speed(y, told?.y as number), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
   bot.told = motion;
   return motion;
 };

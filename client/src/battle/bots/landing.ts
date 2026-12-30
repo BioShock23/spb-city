@@ -1,6 +1,19 @@
-// @ts-nocheck
 import { wrapAngle } from '../../shared/angles.ts';
 import { clamp } from '../../shared/math.ts';
+import type { Circle, Flight } from '../../net/protocol.ts';
+import type { Bot } from './bot.ts';
+import type { Chance } from './chance.ts';
+import type { Ground, Point } from './ground.ts';
+
+interface LandingSearch {
+  circle: Circle;
+  /** места, которые уже выбрали другие */
+  taken: Point[];
+  ground: Ground;
+  chance: Chance;
+  /** какую долю радиуса круга занять */
+  share?: number;
+}
 
 const CANDIDATES = 7;
 const TRIES = 40;
@@ -15,27 +28,27 @@ const ORBIT_SPEED = 1.4;
 const FIRST = 1200;
 const LAST = 700;
 
-const closest = (spot, others) => others.reduce((least: number, other) => Math.min(least, Math.hypot(spot.x - other.x, spot.y - other.y)), Infinity);
+const closest = (spot: Point, others: Point[]) => others.reduce((least: number, other) => Math.min(least, Math.hypot(spot.x - other.x, spot.y - other.y)), Infinity);
 
 /** Куда приземлиться: из нескольких свободных мест самое далёкое от чужих. */
-export const chooseSpot = ({ circle, taken, ground, chance, share = 0.85 }) => {
-  const found = [];
+export const chooseSpot = ({ circle, taken, ground, chance, share = 0.85 }: LandingSearch) => {
+  const found: Point[] = [];
   for (let i = 0; i < TRIES && found.length < CANDIDATES; i++) {
     const spot = chance.inside(circle, share);
     if (ground.isWide(spot.x, spot.y, ROOM) && ground.isConnected(spot.x, spot.y)) found.push(spot);
   }
-  return found.reduce((best, spot) => (!best || closest(spot, taken) > closest(best, taken) ? spot : best), null);
+  return found.reduce<Point | null>((best, spot) => (!best || closest(spot, taken) > closest(best, taken) ? spot : best), null);
 };
 
 /** Когда прыгать, чтобы долететь: около ближайшей к месту точки пути, у каждого по-своему. */
-export const jumpMoment = ({ x, y, vx, vy, since, until }, spot, chance) => {
+export const jumpMoment = ({ x, y, vx, vy, since, until }: Flight, spot: Point, chance: Chance) => {
   const speed = vx * vx + vy * vy || 1;
   const abeam = since + (((spot.x - x) * vx + (spot.y - y) * vy) / speed) * 1000;
   return clamp(abeam + chance.between(-7000, 2500), since + FIRST + chance.between(0, 1500), until - LAST - chance.between(0, 800));
 };
 
 /** Один шаг под парапланом: сначала к месту, над ним по спирали вниз. Возвращает true, когда бот сел. */
-export const glide = (bot, spot, ground: number, dt: number) => {
+export const glide = (bot: Pick<Bot, 'x' | 'y' | 'height' | 'yaw' | 'orbit'>, spot: Point, ground: number, dt: number) => {
   const [dx, dy] = [spot.x - bot.x, spot.y - bot.y];
   const away = Math.hypot(dx, dy);
   const above = bot.height - ground;

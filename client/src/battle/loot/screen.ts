@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { SCREENS } from '../../ui/screens.ts';
+import type { Healing } from './healing.ts';
 
 const CROSS = '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
 const STYLE = `#cure{position:fixed;z-index:2;left:50%;top:78%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px;width:230px;min-height:44px;padding:0 14px 5px;border-radius:12px;overflow:hidden;background:rgba(14,16,19,.72);color:#fff;font:600 16px/1.2 system-ui,sans-serif;white-space:nowrap;pointer-events:none}
@@ -12,14 +12,14 @@ const STYLE = `#cure{position:fixed;z-index:2;left:50%;top:78%;transform:transla
 #cure[hidden],body:is(${SCREENS},.menu,.bare,.dead,.out) :is(#cure,#cureb),body:has(#top.m) :is(#cure,#cureb){display:none}`;
 
 /** Ход лечения и кнопка аптечки на телефоне. */
-export const createScreen = (onPress) => {
+export const createScreen = (onPress: () => void) => {
   const bar = Object.assign(document.createElement('div'), { id: 'cure', hidden: true, innerHTML: `${CROSS}<b>Лечение</b><span></span><i></i>` });
   bar.setAttribute('role', 'progressbar');
   const button = Object.assign(document.createElement('button'), { id: 'cureb', innerHTML: `${CROSS}<b></b>` });
   button.setAttribute('aria-label', 'Полечиться');
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   document.body.append(bar, button);
-  const [, , time, level] = bar.children;
+  const [, , time, level] = bar.children as unknown as HTMLElement[];
   button.addEventListener('contextmenu', (event) => event.preventDefault());
   button.addEventListener('pointerdown', (event) => {
     event.preventDefault();
@@ -27,12 +27,12 @@ export const createScreen = (onPress) => {
     onPress();
   });
 
-  const write = (element, text: string) => {
+  const write = (element: Node, text: string) => {
     if (element.textContent !== text) element.textContent = text;
   };
 
   return {
-    show({ active, progress, left }, { useful, count }) {
+    show({ active, progress, left }: Pick<Healing, 'active' | 'progress' | 'left'>, { useful, count }: { useful: boolean; count: number }) {
       bar.hidden = !active;
       if (active) {
         level.style.transform = `scaleX(${progress.toFixed(3)})`;
@@ -40,7 +40,7 @@ export const createScreen = (onPress) => {
       }
       button.classList.toggle('on', useful || active);
       button.classList.toggle('held', active);
-      write(button.lastChild, `${count}`);
+      write(button.lastChild!, `${count}`);
     },
   };
 };

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -9,12 +8,16 @@ import { createPaths } from '../../src/battle/bots/paths.ts';
 import { createWalk } from '../../src/battle/bots/walk.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { createYard, createYardGame, describeRound, motion } from '../support/bots-yard.ts';
+import type { Bot } from '../../src/battle/bots/bot.ts';
+import type { Point } from '../../src/battle/bots/ground.ts';
+import type { ServerMessage } from '../../src/net/protocol.ts';
+import type { YardTown } from '../support/bots-yard.ts';
 
 const WALL = [-60, 10, 60, 20];
 const YARD = { x: 0, y: 0, radius: 90 };
-const lengthOf = (points) => points.slice(1).reduce((sum: number, { x, y }, i: number) => sum + Math.hypot(x - points[i].x, y - points[i].y), 0);
+const lengthOf = (points: Point[]) => points.slice(1).reduce((sum: number, { x, y }, i: number) => sum + Math.hypot(x - points[i].x, y - points[i].y), 0);
 
-const prepared = (town) => {
+const prepared = (town: YardTown) => {
   const ground = createGround(createYardGame(town), YARD);
   while (!ground.ready) ground.prepare();
   return ground;
@@ -31,7 +34,7 @@ test('Paths_HouseInTheWay_GoesAroundIt', () => {
   while (!ticket.ready) paths.step(200);
 
   // Assert
-  const way = [from, ...ticket.path];
+  const way = [from, ...ticket.path!];
   assert.ok(way.slice(1).every((point, i) => ground.isClear(way[i], point)));
   assert.ok(lengthOf(way) > 100 && lengthOf(way) < 170);
 });
@@ -58,9 +61,9 @@ test('Flow_HouseInTheWay_KnowsRealDistanceToCircle', () => {
   for (let i = 0; i < 200; i++) flow.step(500);
 
   // Assert
-  const distance = flow.distance(0, 0);
+  const distance = flow.distance(0, 0)!;
   assert.ok(distance > 100 && distance < 170, `${distance}`);
-  assert.ok(flow.path({ x: 0, y: 0 }, () => false).length > 1);
+  assert.ok(flow.path({ x: 0, y: 0 }, () => false)!.length > 1);
 });
 
 test('Herd_BotFromAnotherBrowser_ContinuesFromItsPlaceWithoutJump', () => {
@@ -84,13 +87,13 @@ test('Herd_NewList_KeepsKnownWhereTheyAreAndForgetsMissing', () => {
   const yard = createYard();
   yard.herd({ id: 1, x: 0 }, { id: 2, x: 40 });
   yard.run(4);
-  const before = yard.bots.bots.get(1).x;
+  const before = yard.bots.bots.get(1)!.x;
 
   // Act
   yard.herd({ id: 1, x: -70 }, { id: 3, x: 20 });
 
   // Assert
-  assert.equal(yard.bots.bots.get(1).x, before);
+  assert.equal(yard.bots.bots.get(1)!.x, before);
   assert.deepEqual([...yard.bots.bots.keys()], [1, 3]);
 });
 
@@ -139,13 +142,13 @@ test('Flight_SecondBattleAfterLongFirst_BotJumpsAgain', () => {
 test('Fighters_PlayerRunsInSecondBattle_BotsKnowSpeed', () => {
   // Arrange
   const game = { mode: 'walk', player: { x: 0, y: 0, eyeHeight: 1.72 } };
-  const fighters = createFighters(game, { round: { own: 9, isOut: () => false } });
+  const fighters = createFighters(game as Parameters<typeof createFighters>[0], { round: { own: 9, isOut: () => false } });
   const run = (now: number) => {
     game.player.x += 1;
     return fighters.all(new Map(), now)[0].vx;
   };
   run(400_000);
-  fighters.receive({ type: 'welcome', people: [] });
+  fighters.receive({ type: 'welcome', people: [] } as unknown as ServerMessage);
   run(1000);
 
   // Act
@@ -164,15 +167,15 @@ test('Crate_UnarmedBot_ReachesItAndTakesWeaponOnlyAfterAnswer', () => {
 
   // Act
   yard.run(40, () => yard.sent.botTake.length || null);
-  const { weapon: before } = yard.bots.bots.get(1);
+  const { weapon: before } = yard.bots.bots.get(1)!;
   yard.receive({ type: 'taken', column: 2000, row: 2000, by: 1, until: Infinity });
 
   // Assert
   assert.deepEqual(yard.sent.botTake[0].values, [1, { column: 2000, row: 2000 }]);
-  assert.deepEqual([before, yard.bots.bots.get(1).weapon], ['empty', 'scar']);
+  assert.deepEqual([before, yard.bots.bots.get(1)!.weapon], ['empty', 'scar']);
 });
 
-const duel = (town?, extra = {}) => {
+const duel = (town?: YardTown, extra: Parameters<typeof createYard>[0] = {}) => {
   const yard = createYard({ town, ...extra });
   yard.run(2);
   yard.herd({ id: 1, weapon: 'rifle', x: 0, y: 0, yaw: 0 }, { id: 2, weapon: 'apc9', x: 0, y: 30, yaw: Math.PI });
@@ -201,11 +204,11 @@ test('Shoot_HouseBetweenEnemies_NobodyFiresThroughIt', () => {
   const houses = [[-60, 12, 60, 18]];
   const yard = duel({ houses });
   const ground = prepared({ houses });
-  const blind = [];
+  const blind: unknown[] = [];
 
   // Act
   yard.run(15, () => {
-    const [one, two] = [1, 2].map((id) => yard.bots.bots.get(id));
+    const [one, two] = [1, 2].map((id) => yard.bots.bots.get(id)!);
     for (const shot of yard.sent.botShoot.splice(0)) if (!ground.sees(one, two)) blind.push(shot);
   });
 
@@ -277,16 +280,16 @@ test('Zone_BotOutsideCircle_RunsInsideAroundHouse', () => {
   yard.run(45);
 
   // Assert
-  const { x, y } = yard.bots.bots.get(1);
+  const { x, y } = yard.bots.bots.get(1)!;
   assert.ok(Math.hypot(x - circle.x, y - circle.y) < circle.radius);
 });
 
 test('Follow_CornerInsideTurn_ReachesEndWithoutGettingStuck', () => {
   // Arrange
   const ground = prepared({ houses: [[-40, 3, 0, 40]] });
-  const walk = createWalk({ ground, slide: (x, y, toX, toY) => (ground.isClear({ x, y }, { x: toX, y: toY }) ? [toX, toY] : [x, y]), cars: () => [] });
+  const walk = createWalk({ ground, slide: (x: number, y: number, toX: number, toY: number) => (ground.isClear({ x, y }, { x: toX, y: toY }) ? [toX, toY] : [x, y]), cars: () => [] });
   const end = { x: -30, y: 45 };
-  const bot = { x: 6, y: -20, height: 0.15, yaw: 0, side: 1, stuck: 0, path: [{ x: 2.25, y: 42.75 }, end] };
+  const bot = { x: 6, y: -20, height: 0.15, yaw: 0, side: 1, stuck: 0, path: [{ x: 2.25, y: 42.75 }, end] } as unknown as Bot;
   let worst = 0;
 
   // Act
@@ -307,7 +310,7 @@ test('Paths_ArchThroughHouse_GoesThroughUnlessItIsFenced', () => {
   const roads = [[], [fence]].map((fences) => {
     const game = createYardGame({ houses: [WALL] });
     const { segs } = game;
-    const ground = createGround({ ...game, city: { passages: [arch] }, segs: (tile) => [...segs(tile), ...fences] }, YARD);
+    const ground = createGround({ ...game, city: { passages: [arch] }, segs: (tile: number) => [...segs(tile), ...fences] } as unknown as Parameters<typeof createGround>[0], YARD);
     while (!ground.ready) ground.prepare();
     return createPaths(ground);
   });
@@ -316,7 +319,7 @@ test('Paths_ArchThroughHouse_GoesThroughUnlessItIsFenced', () => {
   const lengths = roads.map((paths) => {
     const ticket = paths.ask({ x: 5, y: 0 }, { x: 5, y: 40 });
     while (!ticket.ready) paths.step(200);
-    return lengthOf([{ x: 5, y: 0 }, ...ticket.path]);
+    return lengthOf([{ x: 5, y: 0 }, ...ticket.path!]);
   });
 
   // Assert

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -7,41 +6,84 @@ import { surfaceBelow } from '../../src/battle/loot/surface.ts';
 import { createKits } from '../../src/weapon/crates/kits.ts';
 import { createGame } from '../support/game.ts';
 import { createWorld } from '../support/world.ts';
+import type { Bag, Phase, ServerMessage } from '../../src/net/protocol.ts';
+import type { LyingBag } from '../../src/weapon/bags.ts';
+import type { LootAccess } from '../../src/weapon/loot.ts';
+
+interface StandOptions {
+  /** здоровье */
+  value?: number;
+  /** сколько аптечек с собой */
+  kits?: number;
+  phase?: Phase | null;
+  overrides?: object;
+}
+
+type LootParts = Parameters<typeof startLoot>[1];
+type Loot = Required<ReturnType<typeof startLoot>>;
+
+/** оружие и что с ним сделала добыча */
+interface WeaponDouble {
+  shots: number;
+  kits: ReturnType<typeof createKits>;
+  calm: boolean;
+  access: LootAccess | null;
+  keepCalm: (on: boolean) => void;
+  allowLoot: (access: LootAccess) => void;
+  reset: () => void;
+  bags: {
+    all: () => LyingBag[];
+    has: (number: number) => boolean;
+    add: (bag: LyingBag) => void;
+    empty: (number: number, own: boolean) => unknown;
+    askWith: (ask: (number: number) => unknown) => void;
+  };
+  lift: (number: number) => unknown;
+}
+
+interface HealthDouble {
+  state: { value: number };
+  heal: (left: number) => void;
+  reset: () => void;
+  protect: (on: boolean) => void;
+  /** игрока нельзя ранить */
+  safe?: boolean;
+}
 
 const OWN = 1;
-const BAG = { number: 3, weapon: 'rifle', x: 0, y: 5, height: 0, by: 0 };
+const BAG: Bag = { number: 3, weapon: 'rifle', x: 0, y: 5, height: 0, by: 0 };
 
-const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides } = {}) => {
+const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides }: StandOptions = {}) => {
   const { document } = createWorld();
-  const sent = [];
+  const sent: unknown[][] = [];
   const game = createGame({ roofWalker: { surfaceHeight: () => -1 }, ...overrides });
-  const lying = new Map();
+  const lying = new Map<number, LyingBag>();
   const weapon = {
     shots: 0,
     kits: createKits(),
     calm: false,
     access: null,
     keepCalm: (on: boolean) => (weapon.calm = on),
-    allowLoot: (access) => (weapon.access = access),
+    allowLoot: (access: LootAccess) => (weapon.access = access),
     reset: () => sent.push(['reset']),
     bags: {
       all: () => [...lying.values()],
-      has: (number) => lying.has(number),
-      add: (bag) => lying.set(bag.number, bag),
-      empty: (number, own) => lying.delete(number) && sent.push(['empty', number, own]),
-      askWith: (ask) => (weapon.lift = ask),
+      has: (number: number) => lying.has(number),
+      add: (bag: LyingBag) => lying.set(bag.number, bag),
+      empty: (number: number, own: boolean) => lying.delete(number) && sent.push(['empty', number, own]),
+      askWith: (ask: WeaponDouble['lift']) => (weapon.lift = ask),
     },
-  };
+  } as unknown as WeaponDouble;
   for (let i = 0; i < kits; i++) weapon.kits.add();
-  const health = { state: { value }, heal: (left: number) => (health.state.value = left), reset: () => (health.state.value = 100), protect: (on) => (health.safe = on) };
-  const link = { ready: true, heal: (amount) => sent.push(['heal', amount]), lift: (number) => sent.push(['lift', number]) };
+  const health: HealthDouble = { state: { value }, heal: (left: number) => (health.state.value = left), reset: () => (health.state.value = 100), protect: (on: boolean) => (health.safe = on) };
+  const link = { ready: true, heal: (amount: number) => sent.push(['heal', amount]), lift: (number: number) => sent.push(['lift', number]) };
   const round = { phase, tight: false };
-  const loot = startLoot(game, { round, net: { link, peers: { own: OWN } }, weapon, health });
+  const loot = startLoot(game, { round, net: { link: link as unknown as LootParts['net']['link'], peers: { own: OWN } }, weapon: weapon as unknown as LootParts['weapon'], health: health as LootParts['health'] }) as Loot;
   const advance = (seconds: number) => {
     for (let i = 0; i < Math.round(seconds * 10); i++) loot.step(i, 0.1);
   };
   const press = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4', bubbles: true }));
-  const isHealing = () => !document.querySelector('#cure').hidden;
+  const isHealing = () => !document.querySelector<HTMLElement>('#cure')!.hidden;
   return { document, game, weapon, health, link, round, loot, sent, advance, press, isHealing };
 };
 
@@ -55,7 +97,7 @@ test('Key_WoundedWithMedkit_HealsInThreeSeconds', () => {
   const early = [...stand.sent];
   const calm = stand.weapon.calm;
   stand.advance(0.4);
-  stand.loot.receive({ type: 'healed', left: 90 });
+  stand.loot.receive({ type: 'healed', left: 90 } as ServerMessage);
 
   // Assert
   assert.deepEqual([early, calm], [[], true]);
@@ -63,7 +105,7 @@ test('Key_WoundedWithMedkit_HealsInThreeSeconds', () => {
   assert.deepEqual([stand.weapon.calm, stand.isHealing()], [false, false]);
 });
 
-for (const [name, options] of [['FullHealth', { value: 100 }], ['NoMedkits', { kits: 0 }], ['Dead', { value: 0 }], ['Gathering', { phase: 'gathering' }], ['InCar', { overrides: { mode: 'car' } }]])
+for (const [name, options] of [['FullHealth', { value: 100 }], ['NoMedkits', { kits: 0 }], ['Dead', { value: 0 }], ['Gathering', { phase: 'gathering' }], ['InCar', { overrides: { mode: 'car' } }]] as [name: string, options: StandOptions][])
   test(`Key_${name}_DoesNotStart`, () => {
     // Arrange
     const stand = createStand(options);
@@ -81,7 +123,7 @@ for (const [name, interrupt] of [
   ['GotInCar', ({ game }) => (game.mode = 'car')],
   ['SecondPress', ({ press }) => press()],
   ['Death', ({ health }) => (health.state.value = 0)],
-])
+] as [name: string, interrupt: (stand: ReturnType<typeof createStand>) => void][])
   test(`Step_${name}WhileHealing_StopsAndKeepsMedkit`, () => {
     // Arrange
     const stand = createStand();
@@ -110,7 +152,7 @@ test('Step_WoundedWhileHealing_GoesOn', () => {
   assert.deepEqual(stand.sent, [['heal', 50]]);
 });
 
-for (const [name, options, healing, offered] of [['Wounded', {}, false, true], ['Healthy', { value: 100 }, false, false], ['WithoutMedkit', { kits: 0 }, false, false], ['AlreadyHealing', {}, true, false]])
+for (const [name, options, healing, offered] of [['Wounded', {}, false, true], ['Healthy', { value: 100 }, false, false], ['WithoutMedkit', { kits: 0 }, false, false], ['AlreadyHealing', {}, true, false]] as [string, StandOptions, boolean, boolean][])
   test(`Offer_${name}_${offered ? 'Shown' : 'Hidden'}`, () => {
     // Arrange
     const stand = createStand(options);
@@ -123,7 +165,7 @@ for (const [name, options, healing, offered] of [['Wounded', {}, false, true], [
     assert.equal(stand.weapon.kits.offered, offered);
   });
 
-for (const [name, options, shown] of [['Wounded', {}, true], ['Healthy', { value: 100 }, false], ['WithoutMedkit', { kits: 0 }, false]])
+for (const [name, options, shown] of [['Wounded', {}, true], ['Healthy', { value: 100 }, false], ['WithoutMedkit', { kits: 0 }, false]] as [string, StandOptions, boolean][])
   test(`Button_${name}_ShownIs${shown}`, () => {
     // Arrange
     const stand = createStand(options);
@@ -132,17 +174,17 @@ for (const [name, options, shown] of [['Wounded', {}, true], ['Healthy', { value
     stand.advance(0.1);
 
     // Assert
-    assert.equal(stand.document.querySelector('#cureb').classList.contains('on'), shown);
+    assert.equal(stand.document.querySelector('#cureb')!.classList.contains('on'), shown);
   });
 
-for (const [phase, open, shown] of [['gathering', false, false], ['flight', true, true], ['fight', true, true], ['over', false, true]])
+for (const [phase, open, shown] of [['gathering', false, false], ['flight', true, true], ['fight', true, true], ['over', false, true]] as [Phase, boolean, boolean][])
   test(`Round_${phase}_OpenIs${open}AndPlayerSafeIs${!open}`, () => {
     // Arrange
     const stand = createStand();
 
     // Act
     stand.round.phase = phase;
-    stand.loot.receive({ type: 'round' });
+    stand.loot.receive({ type: 'round' } as ServerMessage);
 
     // Assert
     assert.deepEqual([stand.weapon.access, stand.health.safe], [{ shown, open, yards: false }, !open]);
@@ -162,7 +204,7 @@ test('Start_ServerHasNotAnswered_CratesAreClosed', () => {
 test('Bags_LieThenTaken_AppearAndGoToWinner', () => {
   // Arrange
   const stand = createStand();
-  const tell = (...bags) => stand.loot.receive({ type: 'bags', bags });
+  const tell = (...bags: Bag[]) => stand.loot.receive({ type: 'bags', bags });
   tell(BAG, { ...BAG, number: 4 }, { ...BAG, number: 5, weapon: 'empty' });
   const lying = stand.weapon.bags.all().map(({ number }) => number);
 
@@ -200,7 +242,7 @@ test('Step_BagDroppedFromSky_LiesOnGround', () => {
   assert.equal(stand.weapon.bags.all()[0].height, 0);
 });
 
-for (const [name, height, roof, expected] of [['AboveRoof', 60, 20, 20], ['OnRoof', 20.2, 20.4, 20.4], ['UnderRoof', 0.2, 20, 0]])
+for (const [name, height, roof, expected] of [['AboveRoof', 60, 20, 20], ['OnRoof', 20.2, 20.4, 20.4], ['UnderRoof', 0.2, 20, 0]] as [string, number, number, number][])
   test(`SurfaceBelow_${name}_Is${expected}`, () => {
     // Arrange
     const game = createGame({ roofWalker: { surfaceHeight: () => roof } });
@@ -218,7 +260,7 @@ test('Welcome_NewBattle_ForgetsPreviousOne', () => {
   stand.press();
 
   // Act
-  stand.loot.receive({ type: 'welcome', id: OWN });
+  stand.loot.receive({ type: 'welcome', id: OWN } as ServerMessage);
 
   // Assert
   assert.deepEqual([stand.sent, stand.health.state.value, stand.health.safe], [[['reset']], 100, true]);

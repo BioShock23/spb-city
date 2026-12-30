@@ -1,12 +1,34 @@
-// @ts-nocheck
 import { nearestInside } from './circle.ts';
+import type { CityMapKit } from '../../engine-hooks.ts';
+import type { Vec2 } from '../../engine/shared/math/vec3.ts';
+import type { Circle, Flight } from '../../net/protocol.ts';
+import type { Point } from '../bots/ground.ts';
+import type { PlanePlace } from '../round.ts';
+
+interface Stroke {
+  color: string;
+  width: number;
+  dash?: number[];
+}
+
+/** что показать на картах */
+export interface ZoneView {
+  player: Point & { yaw: number };
+  circle: Circle;
+  next: Circle | null;
+  outside: boolean;
+  plane: PlanePlace | null;
+  flight: Flight;
+}
+
+type Canvas = CanvasRenderingContext2D;
 
 const EDGE = '#4db8ff';
 const NEXT = '#fff';
 const OUTSIDE = 'rgba(38,120,220,.27)';
 const WHOLE = Math.PI * 2;
 
-const ring = (canvas, [x, y]: number[], radius: number, { color, width, dash = [] }) => {
+const ring = (canvas: Canvas, [x, y]: number[], radius: number, { color, width, dash = [] }: Stroke) => {
   canvas.beginPath();
   canvas.arc(x, y, radius, 0, WHOLE);
   canvas.setLineDash(dash);
@@ -15,17 +37,17 @@ const ring = (canvas, [x, y]: number[], radius: number, { color, width, dash = [
   canvas.setLineDash([]);
 };
 
-const line = (canvas, from: number[], to: number[], { color, width, dash = [] }) => {
+const line = (canvas: Canvas, from: number[], to: number[], { color, width, dash = [] }: Stroke) => {
   canvas.beginPath();
-  canvas.moveTo(...from);
-  canvas.lineTo(...to);
+  canvas.moveTo(...(from as Vec2));
+  canvas.lineTo(...(to as Vec2));
   canvas.setLineDash(dash);
   Object.assign(canvas, { strokeStyle: color, lineWidth: width });
   canvas.stroke();
   canvas.setLineDash([]);
 };
 
-const shadeOutside = (canvas, [x, y]: number[], radius: number, [left, top, width, height]) => {
+const shadeOutside = (canvas: Canvas, [x, y]: number[], radius: number, [left, top, width, height]: number[]) => {
   canvas.beginPath();
   canvas.rect(left, top, width, height);
   canvas.arc(x, y, radius, 0, WHOLE, true);
@@ -34,15 +56,15 @@ const shadeOutside = (canvas, [x, y]: number[], radius: number, [left, top, widt
 };
 
 /** Переводит место в городе в точку миникарты без прижимания к краю: круг больше самой миникарты. */
-export const createMiniPlace = (player, scale: number) => {
+export const createMiniPlace = (player: ZoneView['player'], scale: number) => {
   const [s, c] = [Math.sin(player.yaw), Math.cos(player.yaw)];
-  return ({ x, y }) => {
+  return ({ x, y }: Point) => {
     const [dx, dy] = [(x - player.x) * scale, (player.y - y) * scale];
     return [dx * c + dy * s, dy * c - dx * s];
   };
 };
 
-export const drawMini = (canvas, { player, circle, next, outside }, scale: number, edge: number) => {
+export const drawMini = (canvas: Canvas, { player, circle, next, outside }: Pick<ZoneView, 'player' | 'circle' | 'next' | 'outside'>, scale: number, edge: number) => {
   const place = createMiniPlace(player, scale);
   const reach = edge * 1.6;
   canvas.save();
@@ -53,7 +75,7 @@ export const drawMini = (canvas, { player, circle, next, outside }, scale: numbe
   canvas.restore();
 };
 
-const drawPlaneMark = (canvas, [x, y], yaw, size: number) => {
+const drawPlaneMark = (canvas: Canvas, [x, y]: number[], yaw: number, size: number) => {
   canvas.save();
   canvas.translate(x, y);
   canvas.rotate(yaw);
@@ -67,15 +89,15 @@ const drawPlaneMark = (canvas, [x, y], yaw, size: number) => {
 };
 
 /** Начало и конец пути самолёта. */
-export const flightEnds = ({ x, y, vx, vy, since, until }) => {
+export const flightEnds = ({ x, y, vx, vy, since, until }: Omit<Flight, 'height'>) => {
   const seconds = (until - since) / 1000;
   return [{ x, y }, { x: x + vx * seconds, y: y + vy * seconds }];
 };
 
-export const drawBig = ({ canvas, toMap, scale }, { player, circle, next, outside, flight, plane }) => {
+export const drawBig = ({ canvas, toMap, scale }: CityMapKit, { player, circle, next, outside, flight, plane }: ZoneView) => {
   const { width, height } = canvas.canvas;
   const dot = Math.max(1, globalThis.devicePixelRatio ?? 1);
-  const place = ({ x, y }) => toMap(x, y);
+  const place = ({ x, y }: Point) => toMap(x, y);
   canvas.save();
   canvas.setTransform(1, 0, 0, 1, 0, 0);
   shadeOutside(canvas, place(circle), circle.radius * scale, [0, 0, width, height]);

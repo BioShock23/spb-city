@@ -1,12 +1,12 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { nearestInside, nextCircle } from '../../src/battle/zone/circle.ts';
 import { createMiniPlace, flightEnds } from '../../src/battle/zone/maps.ts';
+import type { Circle } from '../../src/net/protocol.ts';
 
 const circle = { x: 100, y: 0, radius: 50 };
-const roundOf = (now, to) => ({ circle: () => now, data: { zone: { to } } });
+const roundOf = (now: Circle, to: Circle) => ({ circle: () => now, data: { zone: { to } } });
 
 test('NearestInside_OutsideAndInside_GoesToTheEdgeOrStays', () => {
   // Act

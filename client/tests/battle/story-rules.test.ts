@@ -1,11 +1,13 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { inviteLink, otherSide } from '../../src/battle/story/passage.ts';
 import { campPlace, chooseScreen, describeNews, describeTable, formatClock, lookAt, plural, wayBack } from '../../src/battle/story/rules.ts';
+import type { Point } from '../../src/battle/bots/ground.ts';
+import type { ScreenFacts, ScreenName } from '../../src/battle/story/rules.ts';
+import type { Phase, Round } from '../../src/net/protocol.ts';
 
-const PLAYING = { ready: true, phase: 'fight', result: null, jumped: true, mode: 'walk', falling: false, waited: 0, seeking: false, refused: null, watching: false };
+const PLAYING: ScreenFacts = { ready: true, phase: 'fight', result: null, jumped: true, mode: 'walk', falling: false, waited: 0, seeking: false, refused: null, watching: false };
 const OUT = { result: { place: 7, kills: 1 } };
 
 for (const [name, facts, screen] of [
@@ -25,7 +27,7 @@ for (const [name, facts, screen] of [
   ['OutAndWatching', { ...OUT, watching: true }, 'watch'],
   ['WatchingWhenBattleEnds', { ...OUT, watching: true, phase: 'over' }, 'over'],
   ['Won', { result: { place: 1, kills: 3 }, phase: 'over', falling: true }, 'victory'],
-]) {
+] as [name: string, facts: Partial<ScreenFacts>, screen: ScreenName][]) {
   test(`ChooseScreen_${name}_Is${screen[0].toUpperCase()}${screen.slice(1)}`, () => {
     // Act
     const chosen = chooseScreen({ ...PLAYING, ...facts });
@@ -71,7 +73,7 @@ test('CampPlace_TwentyFighters_StandApartInsideTheCamp', () => {
   const places = Array.from({ length: 20 }, (_, index) => campPlace(camp, index + 1, () => false));
 
   // Assert
-  const distance = (one, other) => Math.hypot(one.x - other.x, one.y - other.y);
+  const distance = (one: Point, other: Point) => Math.hypot(one.x - other.x, one.y - other.y);
   assert.ok(places.every((place) => distance(place, camp) <= camp.radius));
   assert.ok(places.every((place, index) => places.slice(index + 1).every((other) => distance(place, other) > 1)));
 });
@@ -86,7 +88,7 @@ test('LookAt_PlaceToTheEast_IsNinetyDegrees', () => {
 
 test('DescribeNews_StageWaitsShrinksAndEnds_ChangesKeyOncePerStep', () => {
   // Arrange
-  const data = { phase: 'fight', zone: { stage: 2, since: 1000, until: 2000 } };
+  const data = { phase: 'fight' as Phase, zone: { stage: 2, since: 1000, until: 2000 } };
 
   // Act
   const keys = [0, 999, 1000, 1999, 2000].map((now) => describeNews(data, now)?.key);
@@ -100,10 +102,10 @@ test('DescribeNews_StageWaitsShrinksAndEnds_ChangesKeyOncePerStep', () => {
 
 test('DescribeTable_FightBeforeAndDuringShrinking_CountsToNextChange', () => {
   // Arrange
-  const data = { phase: 'fight', left: 9, fighters: 20, zone: { since: 5000, until: 20000 } };
+  const data = { phase: 'fight', left: 9, fighters: 20, zone: { since: 5000, until: 20000 } } as Round;
 
   // Act
-  const [before, during] = [0, 10000].map((now) => describeTable('fight', { data, now, kills: 2 }).cells.map(({ value }) => value));
+  const [before, during] = [0, 10000].map((now) => describeTable('fight', { data, now, kills: 2 })!.cells.map(({ value }) => value));
 
   // Assert
   assert.deepEqual(before, [9, '0:05', 2]);
@@ -134,7 +136,7 @@ test('InviteLink_PageWithOwnPlace_DropsOnlyPlace', () => {
 test('CampPlace_HousesAlongTheStreet_KeepEveryoneOnTheStreet', () => {
   // Arrange
   const camp = { x: 100, y: 50, radius: 25 };
-  const isBlocked = ({ y }) => Math.abs(y - 50) > 8;
+  const isBlocked = ({ y }: Point) => Math.abs(y - 50) > 8;
 
   // Act
   const places = Array.from({ length: 20 }, (_, index) => campPlace(camp, index + 1, isBlocked));

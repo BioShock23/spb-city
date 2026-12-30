@@ -1,4 +1,20 @@
-// @ts-nocheck
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { WallSegment } from '../../engine/page/player/collision.ts';
+import type { Passage } from '../../engine/shared/city/decode/buildings.ts';
+import type { Circle } from '../../net/protocol.ts';
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export type Ground = ReturnType<typeof createGround>;
+
+type GroundGame = Pick<Game, 'city' | 'tileOf' | 'segs' | 'isInsideBuilding' | 'inSol' | 'water' | 'ground'>;
+
+/** подходит ли клетка */
+type Suits = (cell: number) => boolean;
+
 export const CELL = 1.5;
 const BLOCK = 16;
 const SPARE = 90;
@@ -21,31 +37,31 @@ const ARCH_ENDS = 1.5;
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /** Забор, который ниже шага или висит над головой, пройти не мешает. */
-const isBarrier = ([, , , , top, bottom]) => !(top < 0.5) && !(bottom > 2);
+const isBarrier = ([, , , , top, bottom]: WallSegment) => !(top < 0.5) && !(bottom > 2);
 
 /**
  * Где бот может пройти и что закрывает обзор: сетка вокруг места боя.
  * Строится из данных всего города, поэтому работает и там, куда игрок не дошёл. Кусок считается, когда понадобился, остальные понемногу заранее.
  */
-export const createGround = (game, { x, y, radius }) => {
+export const createGround = (game: GroundGame, { x, y, radius }: Circle) => {
   const blocks = Math.ceil(((radius + SPARE) * 2) / CELL / BLOCK);
   const width = blocks * BLOCK;
   const left = Math.floor(x / CELL) - width / 2;
   const low = Math.floor(y / CELL) - width / 2;
   const cells = new Uint8Array(width * width);
   const built = new Uint8Array(blocks * blocks);
-  const walls = new Map();
+  const walls = new Map<number, WallSegment[]>();
   const labels = new Uint16Array(width * width);
   let ahead = 0;
   let main = 0;
 
   const placeOf = (cell: number) => ({ x: (left + (cell % width) + 0.5) * CELL, y: (low + Math.floor(cell / width) + 0.5) * CELL });
 
-  const archCells = new Map();
+  const archCells = new Map<number, number[]>();
 
   /** Клетки вдоль середины арки. Соседние всегда граничат стороной, иначе по ним не пройти. */
-  const openArch = ({ path }) => {
-    let last = null;
+  const openArch = ({ path }: Passage) => {
+    let last: number[] | null = null;
     const add = (px: number, py: number) => {
       const [column, row] = [Math.floor(px / CELL) - left, Math.floor(py / CELL) - low];
       const joint = last && last[0] !== column && last[1] !== row ? [[column, last[1]]] : [];
@@ -66,7 +82,7 @@ export const createGround = (game, { x, y, radius }) => {
 
   for (const passage of game.city?.passages ?? []) if (Math.hypot(passage.path[0] - x, passage.path[1] - y) < radius + SPARE) openArch(passage);
 
-  const closeWall = ({ 0: ax, 1: ay, 2: bx, 3: by, isFence }, from: number, to: number, bottom: number, top: number) => {
+  const closeWall = ({ 0: ax, 1: ay, 2: bx, 3: by, isFence }: WallSegment, from: number, to: number, bottom: number, top: number) => {
     const count = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / (CELL / 3)));
     for (let i = 0; i <= count; i++) {
       const column = Math.floor((ax + ((bx - ax) * i) / count) / CELL) - left;
@@ -157,7 +173,7 @@ export const createGround = (game, { x, y, radius }) => {
   let labelled = false;
 
   /** Идёт вдоль отрезка, пока suits отвечает да. */
-  const along = (from, to, suits) => {
+  const along = (from: Point, to: Point, suits: Suits) => {
     const count = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / STRIDE);
     for (let i = 1; i < count; i++) if (!suits(cellAt(from.x + ((to.x - from.x) * i) / count, from.y + ((to.y - from.y) * i) / count))) return false;
     return true;
@@ -167,10 +183,10 @@ export const createGround = (game, { x, y, radius }) => {
   const isOpen = (px: number, py: number) => isOpenCell(cellAt(px, py));
 
   const isMain = (cell: number) => isOpenCell(cell) && (!labelled || labels[cell] === main);
-  const isClear = (from, to) => along(from, to, isOpenCell) && isOpen(to.x, to.y);
+  const isClear = (from: Point, to: Point) => along(from, to, isOpenCell) && isOpen(to.x, to.y);
 
   /** Ближайшая подходящая клетка или -1, смотрит кругами до steps клеток. */
-  const nearest = (px: number, py: number, steps: number, suits) => {
+  const nearest = (px: number, py: number, steps: number, suits: Suits) => {
     const cell = cellAt(px, py);
     if (suits(cell)) return cell;
     for (let away = 1; away <= steps; away++)
@@ -209,8 +225,8 @@ export const createGround = (game, { x, y, radius }) => {
     /** Пройти по прямой не мешают ни дома, ни вода, ни заборы. */
     isClear,
     /** Убирает лишние повороты: ведёт сразу к самой дальней точке, до которой дорога прямая. */
-    straighten(points) {
-      const kept = [];
+    straighten(points: Point[]) {
+      const kept: Point[] = [];
       let from = points[0];
       for (let at = 0; at < points.length - 1; ) {
         let next = at + 1;
@@ -225,7 +241,7 @@ export const createGround = (game, { x, y, radius }) => {
       return kept;
     },
     /** Дома не закрывают обзор. Заборы и вода видеть не мешают. */
-    sees: (from, to) => along(from, to, (cell: number) => cell < 0 || !(read(cell) & TALL)),
+    sees: (from: Point, to: Point) => along(from, to, (cell: number) => cell < 0 || !(read(cell) & TALL)),
     /** Ближайшая свободная клетка или -1, лучше такая, откуда есть выход в город. */
     openCellNear,
     mainCellNear: (px: number, py: number) => nearest(px, py, FAR, isMain),
@@ -243,7 +259,7 @@ export const createGround = (game, { x, y, radius }) => {
         }
         return;
       }
-      labelled = labelling.next().done;
+      labelled = labelling.next().done!;
     },
     /** Заборы дворов приходят вместе с плиткой города, когда рядом игрок. Проверяет одну плитку за вызов. */
     refresh(turn: number) {
@@ -255,6 +271,6 @@ export const createGround = (game, { x, y, radius }) => {
       walls.set(tile, fresh);
       for (const wall of fresh) if (isBarrier(wall)) closeWall(wall, 0, width, 0, width);
     },
-    heightAt: (px, py, height = STREET) => game.ground(px, py, height + 1),
+    heightAt: (px: number, py: number, height = STREET) => game.ground(px, py, height + 1),
   };
 };

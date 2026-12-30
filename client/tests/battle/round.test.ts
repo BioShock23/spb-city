@@ -1,19 +1,19 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createRound } from '../../src/battle/round.ts';
+import type { Round, ServerMessage } from '../../src/net/protocol.ts';
 
-const createMessage = (changes = {}) => ({
+const createMessage = (changes: Partial<Round> = {}): ServerMessage => ({
   type: 'round', phase: 'fight', until: 9000, place: 'Сенная', camp: { x: 0, y: 0, radius: 20 },
   flight: { x: -900, y: 0, height: 300, vx: 50, vy: 0, since: 1000, until: 11000 },
   zone: { stage: 1, from: { x: 0, y: 0, radius: 600 }, to: { x: 100, y: 0, radius: 200 }, since: 2000, until: 4000, harm: 2 },
   fighters: 20, left: 20, waiting: 0, ...changes,
 });
 
-const createStand = (changes?) => {
+const createStand = (changes?: Partial<Round>) => {
   const round = createRound();
-  round.receive({ type: 'welcome', id: 5 });
+  round.receive({ type: 'welcome', id: 5 } as ServerMessage);
   round.receive(createMessage(changes));
   return round;
 };
@@ -46,7 +46,7 @@ test('Plane_DuringFlight_MovesAlongItsLineAndWaitsAtTheEnds', () => {
   const round = createStand({ phase: 'flight' });
 
   // Act
-  const line = [0, 3000, 99000].map((now) => round.plane(now).x);
+  const line = [0, 3000, 99000].map((now) => round.plane(now)!.x);
 
   // Assert
   assert.deepEqual(line, [-900, -800, -400]);
@@ -61,7 +61,7 @@ test('Welcome_AfterFinishedRound_ForgetsResults', () => {
   const [result, winner] = [round.result, round.winner];
 
   // Act
-  round.receive({ type: 'welcome', id: 6 });
+  round.receive({ type: 'welcome', id: 6 } as ServerMessage);
 
   // Assert
   assert.deepEqual([result, winner], [{ place: 3, kills: 2 }, 8]);

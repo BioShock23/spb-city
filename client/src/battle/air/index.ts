@@ -1,12 +1,22 @@
-// @ts-nocheck
 import { createCanopyLayer } from './canopy-layer.ts';
 import { createGliders, shouldersOf } from './gliders.ts';
 import { hearPlane, hearWind } from './loudness.ts';
 import { createPlaneLayer } from './plane-layer.ts';
 import { createAirSound } from './sound.ts';
+import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Net } from '../../net/index.ts';
+import type { DrawKit } from '../../world/instances.ts';
+import type { BattleRound, PlanePlace } from '../round.ts';
+import type { Wing } from './gliders.ts';
+
+interface AirParts {
+  round: BattleRound;
+  net: Pick<Net, 'pilot' | 'around' | 'figures'>;
+  now: () => number;
+}
 
 /** Лёгкая болтанка: самолёт не едет по рельсам. */
-export const sway = (plane, now: number) => {
+export const sway = (plane: PlanePlace, now: number) => {
   const time = now / 1000;
   return {
     ...plane,
@@ -17,25 +27,25 @@ export const sway = (plane, now: number) => {
 };
 
 /** Самолёт, парапланы и ветер: то, что видно и слышно в небе. */
-export const startAir = (game, { round, net, now }) => {
+export const startAir = (game: Game, { round, net, now }: AirParts) => {
   const gliders = createGliders();
   const sound = createAirSound(game);
   const [drawPlane, drawCanopies] = [createPlaneLayer(), createCanopyLayer()];
-  let wings = [];
+  let wings: Wing[] = [];
 
   return {
     pause() {
       sound.motor(null, 1);
       sound.wind(null, 1);
     },
-    step(_, dt: number) {
+    step(_: number, dt: number) {
       const plane = round.plane(now());
       const { x, y, eyeHeight: height, yaw } = game.player;
       wings = gliders.step([net.pilot(), ...net.around()], dt);
       sound.motor(plane && hearPlane(plane, { x, y, height, yaw }), dt);
       sound.wind(game.mode === 'glide' ? hearWind(game.glider ?? {}) : null, dt);
     },
-    draw(kit) {
+    draw(kit: DrawKit) {
       const time = now();
       const plane = round.plane(time);
       drawPlane(kit, plane && sway(plane, time));

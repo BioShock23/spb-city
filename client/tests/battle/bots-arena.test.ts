@@ -1,20 +1,20 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 
 import { createArena } from '../support/battle-arena.ts';
 import { openTown } from '../support/real-town.ts';
+import type { ArenaOptions } from '../support/battle-arena.ts';
 
 const MINUTE = 60_000;
 const SENNAYA = { x: 151, y: -1287 };
-let town;
+let town: Awaited<ReturnType<typeof openTown>>;
 
 before(async () => {
   town = await openTown();
 });
 
-const play = (options) => {
-  const arena = createArena(town, { middle: SENNAYA, ...options });
+const play = (options: ArenaOptions) => {
+  const arena = createArena(town as unknown as Parameters<typeof createArena>[0], { middle: SENNAYA, ...options });
   arena.prepare(900);
   arena.share();
   const begun = arena.now;

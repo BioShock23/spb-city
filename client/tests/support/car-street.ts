@@ -1,8 +1,20 @@
-// @ts-nocheck
 import type { Crash } from '../../src/car/crash.ts';
 import type { DetailTile } from '../../src/engine/page/tiles/tile-assembly/kit.ts';
 import type { StandingCar } from '../../src/engine/page/traffic/cars/car-record.ts';
 import type { GameDouble } from './game.ts';
+import type { ObstacleOwner } from '../../src/engine/page/player/car-drive/contacts.ts';
+import type { CrashLinks } from '../../src/car/crash.ts';
+
+/** коробка препятствия: kind как у движка, ref: чья она */
+interface Box {
+  x: number;
+  y: number;
+  yaw: number;
+  length: number;
+  width: number;
+  kind: number;
+  ref?: ObstacleOwner;
+}
 
 export interface StreetOptions {
   crash: Crash;
@@ -21,12 +33,12 @@ const TILE = 500;
 /** Улица для столкновений: стены, едущие, стоящие и припаркованные машины. Выталкивание круга из коробки повторяет движок. */
 export const createStreet = (game: GameDouble, { crash, walls = [], ground = () => 0, own = null, audio = null }: StreetOptions = {} as StreetOptions) => {
   Object.assign(game, { detailTiles: new Map(), ground });
-  game.carTraffic.kill = (index) => {
+  game.carTraffic.kill = (index: number) => {
     game.log.push(['TF.kill', index]);
     game.cars.splice(index, 1);
   };
-  let boxes = [];
-  let touched = null;
+  let boxes: Box[] = [];
+  let touched: ObstacleOwner | null = null;
 
   const parkedBoxes = () => [...game.detailTiles.values()].filter((cell) => cell.park).flatMap((cell) => Array.from({ length: cell.park.length / 4 }, (_, i) => {
     const [x, y, turn] = cell.park.slice(i * 4);
@@ -44,7 +56,7 @@ export const createStreet = (game: GameDouble, { crash, walls = [], ground = () 
   };
 
   /** Как и движок, при ударе о стену отдаёт последнюю задетую раньше машину: различать их надо по kind. */
-  const press = (x: number, y: number, radius: number) => {
+  const press: CrashLinks['press'] = (x, y, radius) => {
     let [px, py, kind] = [x, y, 0];
     for (const box of boxes) {
       const [s, c] = [sin(box.yaw), cos(box.yaw)];
@@ -72,13 +84,13 @@ export const createStreet = (game: GameDouble, { crash, walls = [], ground = () 
       isSoundOn: () => Boolean(audio),
       getAudioContext: () => audio,
       out: () => null,
-    }),
+    }) as unknown as CrashLinks['game'],
   });
 
   return {
     park(...spots: number[][]): DetailTile {
-      const cell = { origin: [0, 0], park: spots.flat(), drawnParkedCars: spots.flat() };
-      game.detailTiles.set('0:0', cell);
+      const cell = { origin: [0, 0], park: spots.flat(), drawnParkedCars: spots.flat() } as unknown as DetailTile;
+      (game.detailTiles as unknown as Map<string, DetailTile>).set('0:0', cell);
       return cell;
     },
   };

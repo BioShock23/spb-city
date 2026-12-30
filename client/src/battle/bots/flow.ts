@@ -1,5 +1,8 @@
-// @ts-nocheck
 import { CELL } from './ground.ts';
+import type { Circle } from '../../net/protocol.ts';
+import type { Ground, Point } from './ground.ts';
+
+export type Flow = ReturnType<typeof createFlow>;
 
 const STRAIGHT = 5;
 const DIAGONAL = 7;
@@ -10,14 +13,14 @@ const NEVER = 0x7fffffff;
  * Дороги от любого места к середине нового круга, одни на всех ботов: волна расходится от цели по кусочку за кадр.
  * distance(x, y) отвечает, сколько метров идти, или null, пока волна туда не дошла.
  */
-export const createFlow = (ground) => {
+export const createFlow = (ground: Ground) => {
   const { width } = ground;
   const offsets = Int32Array.of(1, -1, width, -width, width + 1, width - 1, 1 - width, -1 - width);
   const across = Int32Array.of(1, -1, 0, 0, 1, -1, 1, -1);
   const far = new Int32Array(ground.size);
-  let rings = [];
+  let rings: number[][] = [];
   let cost = 0;
-  let target = null;
+  let target: Circle | null = null;
 
   const isEdge = (cell: number) => {
     const column = cell % width;
@@ -41,7 +44,7 @@ export const createFlow = (ground) => {
   };
 
   return {
-    aim(circle) {
+    aim(circle: Circle) {
       if (target && Math.hypot(target.x - circle.x, target.y - circle.y) < 1 && target.radius === circle.radius) return;
       target = { x: circle.x, y: circle.y, radius: circle.radius };
       far.fill(NEVER);
@@ -61,7 +64,7 @@ export const createFlow = (ground) => {
           continue;
         }
         empty = 0;
-        const cell = ring.pop();
+        const cell = ring.pop()!;
         if (far[cell] !== cost) continue;
         spread(cell);
         left--;
@@ -72,7 +75,7 @@ export const createFlow = (ground) => {
       return cell < 0 ? null : (far[cell] / STRAIGHT) * CELL;
     },
     /** Дорога к середине круга, stop(point) обрывает её раньше. null, пока волна не дошла. */
-    path(from, stop) {
+    path(from: Point, stop: (point: Point) => boolean) {
       let cell = reached(from.x, from.y);
       if (cell < 0) return null;
       const points = [ground.placeOf(cell)];

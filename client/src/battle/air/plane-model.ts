@@ -1,5 +1,15 @@
-// @ts-nocheck
 import { createShape, outline, paint, wingSection } from './shape.ts';
+import type { Section } from './shape.ts';
+
+/** крыло: размах в одну сторону, хорда, где передний край, высота, насколько поднят кончик */
+interface WingSpec {
+  span: number;
+  chord: number;
+  front: number;
+  y: number;
+  rise: number;
+  thickness: number;
+}
 
 /** Что шейдер делает с поверхностью. */
 export const KIND = { paint: 0, body: 1, glass: 2, blade: 3, light: 4, cloth: 5 };
@@ -43,12 +53,12 @@ export const SIZE = 1.25;
 /** Форма самолёта. look вершины: цвет и вид поверхности. */
 export const createPlaneShape = () => {
   const shape = createShape();
-  const look = (color: number, kind = KIND.paint) => [...color, kind];
+  const look = (color: number[], kind = KIND.paint) => [...color, kind];
 
-  const hull = (sections, extra) => shape.surface(sections.map((section) => outline(section, SIDES)), () => extra, { closed: true });
+  const hull = (sections: Section[], extra: number[]) => shape.surface(sections.map((section) => outline(section, SIDES)), () => extra, { closed: true });
 
   /** Крыло от кончика до кончика: у края хорда скругляется, концы красные. */
-  const wing = ({ span, chord, front, y, rise, thickness }) => {
+  const wing = ({ span, chord, front, y, rise, thickness }: WingSpec) => {
     const section = wingSection(thickness, 9);
     const steps = [-1, -0.985, -0.95, -0.9, -0.8, -0.6, -0.3, 0, 0.3, 0.6, 0.8, 0.9, 0.95, 0.985, 1];
     const rows = steps.map((share) => {
@@ -74,7 +84,7 @@ export const createPlaneShape = () => {
       shape.surface(plate.map(([y, half]) => [-1, 0, 1].map((k) => [side * 5.5 + face * (k ? 0 : 0.05), y, -0.75 + k * half * face])), () => look(CREAM));
   };
 
-  const wheel = ([x, y, z], radius: number, width: number) => {
+  const wheel = ([x, y, z]: number[], radius: number, width: number) => {
     shape.tube([x - width / 2, y, z], [x + width / 2, y, z], radius, look(TYRE), 14);
     shape.tube([x - width / 2 - 0.02, y, z], [x + width / 2 + 0.02, y, z], radius * 0.5, look(STEEL), 10);
   };
@@ -118,7 +128,7 @@ export const createPlaneShape = () => {
     shape.surface(steps.map(([along, half]) => [at(along, -half, 0.06), at(along, 0, -0.03), at(along, half, -0.06)]), (row: number) => look(row > 3 ? paint('#e8b52a') : DARK, KIND.blade));
   }
 
-  for (const [side, color] of [[-1, [1, 0.05, 0.03]], [1, [0.05, 1, 0.25]]]) shape.box([side * 9.08, 1.82, -0.95], [0.16, 0.12, 0.3], look(color, KIND.light));
+  for (const [side, color] of [[-1, [1, 0.05, 0.03]], [1, [0.05, 1, 0.25]]] as [number, number[]][]) shape.box([side * 9.08, 1.82, -0.95], [0.16, 0.12, 0.3], look(color, KIND.light));
   shape.box([0, 2.68, 5.85], [0.1, 0.12, 0.24], look([1, 0.95, 0.85], KIND.light));
   return shape.data;
 };

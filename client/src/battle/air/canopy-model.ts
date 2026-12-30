@@ -1,5 +1,8 @@
-// @ts-nocheck
 import { createShape, wingSection } from './shape.ts';
+import type { Quad } from './shape.ts';
+
+/** стропа: откуда, куда и какая доля пути от подвески к куполу у её концов */
+type Line = [from: number[], to: number[], low: number, high: number];
 
 export const CELLS = 19;
 export const KIND = { cloth: 0, line: 1, strap: 2, seat: 3, pilot: 4 };
@@ -28,16 +31,16 @@ export const wingPoint = (span: number, along: number, up = 0) => {
 };
 
 /** Стропы: куда цепляются к крылу по размаху и хорде и где собираются в подвеске. Тормозные идут к рукам. */
-export const createLines = () =>
+export const createLines = (): Line[] =>
   [1, -1].flatMap((side) => {
     const rows = [0.12, 0.42, 0.72].map((along) => ({ along, low: RISER, forks: [0.16, 0.48, 0.8], fan: [-0.11, 0, 0.11] }));
     const brake = { along: 0.99, low: HAND, forks: [0.4, 0.76], fan: [-0.14, 0, 0.14] };
     return [...rows, brake].flatMap(({ along, low, forks, fan }) =>
-      forks.flatMap((span) => {
+      forks.flatMap((span): Line[] => {
         const start = [side * low[0], low[1], low[2]];
         const top = wingPoint(side * span, along);
         const knot = start.map((value, i) => value + (top[i] - value) * FORK);
-        return [[start, knot, 0, FORK], ...fan.map((step) => [knot, wingPoint(side * min(0.97, span + step), along), FORK, 1])];
+        return [[start, knot, 0, FORK], ...fan.map((step): Line => [knot, wingPoint(side * min(0.97, span + step), along), FORK, 1])];
       }));
   });
 
@@ -55,12 +58,12 @@ export const createCanopyShape = () => {
   });
   for (let cell = 0; cell < CELLS; cell++)
     shape.surface(rows.slice(cell * SLICES, (cell + 1) * SLICES + 1), (step: number, i: number) => [KIND.cloth, cell + 0.001 + (0.998 * step) / SLICES, SECTION[i][1] < 0 ? -SECTION[i][0] : SECTION[i][0], 1], { closed: true });
-  for (const end of [rows[0], rows.at(-1)]) shape.face(end, [KIND.cloth, 0.5, 0.5, 1]);
+  for (const end of [rows[0], rows.at(-1)!]) shape.face(end, [KIND.cloth, 0.5, 0.5, 1]);
 
-  const ribbon = (from: number, to: number, low: number, high: number, kind: number) => {
+  const ribbon = (from: number[], to: number[], low: number, high: number, kind: number) => {
     const along = to.map((value: number, i: number) => value - from[i]);
-    const ids = [[from, -1, low], [from, 1, low], [to, 1, high], [to, -1, high]].map(([point, side, share]) => shape.vertex(point, along, [kind, side, 0, share]));
-    shape.quad(...ids);
+    const ids = ([[from, -1, low], [from, 1, low], [to, 1, high], [to, -1, high]] as [number[], number, number][]).map(([point, side, share]) => shape.vertex(point, along, [kind, side, 0, share]));
+    shape.quad(...(ids as Quad));
   };
   for (const [from, to, low, high] of createLines()) ribbon(from, to, low, high, KIND.line);
   for (const side of [1, -1]) ribbon([side * 0.19, -0.42, 0.02], [side * RISER[0], RISER[1], RISER[2]], 0, 0, KIND.strap);

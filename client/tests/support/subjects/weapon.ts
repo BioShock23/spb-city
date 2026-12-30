@@ -1,5 +1,10 @@
-// @ts-nocheck
 import { load } from '../load.ts';
+import type { DrawKit } from '../../../src/world/instances.ts';
+import type { startWeapon as Start, Gun } from '../../../src/weapon/index.ts';
+import type { GuestTarget } from '../../../src/people/targets.ts';
+
+/** что оружие берёт снаружи, guests: другие игроки под прицелом */
+type GunLinks = Partial<Omit<Parameters<typeof Start>[1], 'people' | 'gunModels'>> & { guests?: () => GuestTarget[] };
 
 const packTriangles = (count: number) => {
   const values = Int16Array.from({ length: count * 10 }, (_, i) => (i % 10 === 0 ? 0 : (i * 37) % 200));
@@ -28,14 +33,14 @@ export const loadWeapon = async () => {
   const { startWeapon } = await load('src/weapon/index.ts');
   const { everyFrame } = await load('src/shared/frame.ts');
   return {
-    startWeapon(game: object, { witness, onShot, guests, askCrate, outfit, battle }: Record<string, unknown>) {
+    startWeapon(game: object, { witness, onShot, guests, askCrate, outfit, battle }: GunLinks): Gun {
       const pools = createPools(game);
       const people = createPeople(game, { pools, crowd: () => undefined, car: () => null, guests });
       everyFrame(people.step);
       const weapon = startWeapon(game, { people, gunModels: MODELS, witness, onShot, askCrate, outfit, battle });
       return weapon && {
         ...weapon,
-        draw(kit) {
+        draw(kit: DrawKit) {
           pools.draw(kit);
           weapon.draw(kit);
         },

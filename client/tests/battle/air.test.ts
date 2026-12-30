@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -6,14 +5,15 @@ import { createCanopyShape, createLines, wingPoint } from '../../src/battle/air/
 import { bankOf, createGliders } from '../../src/battle/air/gliders.ts';
 import { hearPlane, hearWind } from '../../src/battle/air/loudness.ts';
 import { createPlaneShape } from '../../src/battle/air/plane-model.ts';
+import type { Flyer, Wing } from '../../src/battle/air/gliders.ts';
 
-const flyer = (changes = {}) => ({ id: 2, mode: 'glide', x: 0, y: 0, height: 100, yaw: 0, vx: 0, vy: 10, spin: 0, ...changes });
-const settle = (gliders, flyers, seconds: number) => {
-  let wings = [];
+const flyer = (changes: Partial<Flyer> = {}): Flyer => ({ id: 2, mode: 'glide', x: 0, y: 0, height: 100, yaw: 0, vx: 0, vy: 10, spin: 0, ...changes });
+const settle = (gliders: ReturnType<typeof createGliders>, flyers: Flyer[], seconds: number) => {
+  let wings: Wing[] = [];
   for (let time = 0; time < seconds; time += 0.05) wings = gliders.step(flyers, 0.05);
   return wings;
 };
-const isSound = ({ position, normal, look, index }) =>
+const isSound = ({ position, normal, look, index }: ReturnType<typeof createPlaneShape>) =>
   [position, normal, look].every((values) => values.every(Number.isFinite)) && Math.max(...index) < position.length / 3 && position.length / 3 < 65536;
 
 test('Shapes_PlaneAndCanopy_HaveFiniteVerticesAndIndexesInRange', () => {

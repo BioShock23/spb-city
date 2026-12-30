@@ -1,11 +1,10 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { isAllowed } from '../../src/battle/allowed.ts';
 import { actionOfKey, keepAllowedHints } from '../../src/engine/page/ui/controls/actions.ts';
 
-const isKeyAllowed = (code: string, mode) => {
+const isKeyAllowed = (code: string, mode: string) => {
   const action = actionOfKey(code, mode);
   return !action || isAllowed(action, mode);
 };
@@ -15,7 +14,7 @@ for (const [mode, codes] of [
   ['car', ['KeyF', 'KeyB', 'KeyK', 'Backspace', 'KeyT']],
   ['plane', ['KeyZ', 'KeyG', 'KeyF', 'KeyK']],
   ['glide', ['KeyZ', 'KeyG', 'KeyF', 'KeyK']],
-])
+] as [mode: string, codes: string[]][])
   test(`Press_CityKeysIn_${mode}_DoNothing`, () => {
     // Act
     const working = codes.filter((code: string) => isKeyAllowed(code, mode));
@@ -29,7 +28,7 @@ for (const [mode, codes] of [
   ['car', ['KeyZ', 'KeyG', 'KeyM', 'KeyL', 'KeyC', 'KeyQ']],
   ['roof', ['KeyG', 'KeyE', 'KeyM']],
   ['glide', ['KeyM', 'KeyE', 'Space']],
-])
+] as [mode: string, codes: string[]][])
   test(`Press_BattleKeysIn_${mode}_Work`, () => {
     // Act
     const broken = codes.filter((code: string) => !isKeyAllowed(code, mode));

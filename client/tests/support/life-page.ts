@@ -1,9 +1,12 @@
-// @ts-nocheck
 import { createGame } from './game.ts';
 import { loadMenu } from './subjects/ui.ts';
 import { loadTouch } from './subjects/touch.ts';
 import { createWorld } from './world.ts';
 import type { LogEntry } from './game.ts';
+import type { Gun } from '../../src/weapon/index.ts';
+
+/** захват курсора в браузере только для чтения, а тест ставит его сам */
+type PointerPage = { pointerLockElement: Element | null };
 
 export type Phone = Awaited<ReturnType<typeof createPhone>>;
 
@@ -31,10 +34,10 @@ const pressOn = (target: Element, code: string, props: KeyboardEventInit = {}) =
 /** Рабочий стол с мышью: matchMedia из общего мира не знает pointer:fine, поэтому переопределяется здесь. */
 export const createDesktop = async ({ mode = 'walk', hint = '', playing = true, mouse = true } = {}) => {
   const { clock, document, dom } = createWorld({ html: MENU_PAGE });
-  window.matchMedia = (query) => ({ matches: query.includes('pointer:fine') && mouse });
+  window.matchMedia = (query) => ({ matches: query.includes('pointer:fine') && mouse }) as MediaQueryList;
   const find = (query: string) => document.querySelector(query) as HTMLElement;
   const cursor = { requests: 0, releases: 0 };
-  document.pointerLockElement = null;
+  (document as PointerPage).pointerLockElement = null;
   document.exitPointerLock = () => cursor.releases++;
   find('#c').requestPointerLock = () => {
     cursor.requests++;
@@ -59,7 +62,7 @@ export const createDesktop = async ({ mode = 'walk', hint = '', playing = true, 
     click: (query: string) => find(query).dispatchEvent(new MouseEvent('click', { bubbles: true })),
     pointAt: (query: string) => find(query).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })),
     captureCursor(element: Element | null) {
-      document.pointerLockElement = element;
+      (document as PointerPage).pointerLockElement = element;
       document.dispatchEvent(new Event('pointerlockchange'));
     },
     async changeHint(text: string) {
@@ -75,7 +78,7 @@ export const createPhone = async ({ touch = true, state = {}, ammo = {}, owned =
   const captured: number[] = [];
   HTMLElement.prototype.setPointerCapture = (id) => captured.push(id);
   const calls: LogEntry[] = [];
-  const record = (name: string) => (...args) => void calls.push([name, ...args]);
+  const record = (name: string) => (...args: unknown[]) => void calls.push([name, ...args]);
   const weapon = {
     state: { name: 'rifle', aiming: false, trigger: false, reload: null, cooldown: -1, ...state },
     ammo: { pistol: { loaded: 12, reserve: 24 }, rifle: { loaded: 20, reserve: 60 }, ...ammo },
@@ -89,7 +92,7 @@ export const createPhone = async ({ touch = true, state = {}, ammo = {}, owned =
     select: record('select'),
   };
   const { start } = await loadTouch();
-  start({ weapon, look: record('look'), car: { nextView: () => record('nextView')() } }, clock);
+  start({ weapon: weapon as unknown as Gun, look: record('look'), car: { nextView: () => record('nextView')() as unknown as number } }, clock);
   const button = (id: string) => document.getElementById(id) as HTMLElement;
   const send = (id: string, type: string, pointerId: number, clientX: number, clientY: number) => {
     const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId, clientX, clientY });

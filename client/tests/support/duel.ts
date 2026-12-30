@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { AIMED } from '../../src/weapon/accuracy.ts';
 import { VIEWS } from '../../src/weapon/aim.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { powerAt } from '../../src/weapon/pellets.ts';
 import { createRandom } from './world.ts';
+import type { Weapon, WeaponName } from '../../src/weapon/catalog.ts';
 
 const HEALTH = 100;
 const BODY = { side: 0.3, up: 0.75, down: 1.05 };
@@ -19,9 +19,9 @@ const PATIENCE = 12;
 
 const { cos, exp, max, min, PI, sqrt } = Math;
 
-const reloadTime = (weapon) => weapon.reload({ dry: true, count: weapon.capacity }).time ?? 2.5;
+const reloadTime = (weapon: Weapon) => (weapon.reload({ dry: true, count: weapon.capacity }) as { time?: number }).time ?? 2.5;
 
-const fight = (name: string, distance: number, tempo: number, random) => {
+const fight = (name: WeaponName, distance: number, tempo: number, random: () => number) => {
   const [weapon, aimed] = [WEAPONS[name], AIMED[name]];
   const pause = max(weapon.interval, weapon.interval * tempo);
   const steady = HAND * (1 - VIEWS[name].zoom);
@@ -50,5 +50,5 @@ const fight = (name: string, distance: number, tempo: number, random) => {
 export const timeToKill = (name: string, distance: number) =>
   min(...TEMPOS.map((tempo) => {
     const random = createRandom(11);
-    return Array.from({ length: DUELS }, () => fight(name, distance, tempo, random)).reduce((sum, time) => sum + time, 0) / DUELS;
+    return Array.from({ length: DUELS }, () => fight(name as WeaponName, distance, tempo, random)).reduce((sum, time) => sum + time, 0) / DUELS;
   }));

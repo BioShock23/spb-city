@@ -1,4 +1,3 @@
-// @ts-nocheck
 const ANYWHERE = null;
 
 /**
@@ -6,7 +5,7 @@ const ANYWHERE = null;
  * Чего здесь нет, то не работает ни с клавиатуры, ни с экрана, а кнопок и подсказок у него нет.
  * Имена действий: src/engine/page/ui/controls/actions.ts.
  */
-const ALLOWED = {
+const ALLOWED: Record<string, string[] | null> = {
   car: ['walk', 'car'],
   walk: ['car', 'roof'],
   map: ANYWHERE,
@@ -16,5 +15,5 @@ const ALLOWED = {
 };
 
 /** Можно ли действие в этом режиме игрока. Без режима отвечает, бывает ли оно в бою вообще. */
-export const isAllowed = (action, mode?) =>
-  Object.hasOwn(ALLOWED, action) && (ALLOWED[action] === ANYWHERE || mode === undefined || ALLOWED[action].includes(mode));
+export const isAllowed = (action: string, mode?: string) =>
+  Object.hasOwn(ALLOWED, action) && (ALLOWED[action] === ANYWHERE || mode === undefined || ALLOWED[action]!.includes(mode));

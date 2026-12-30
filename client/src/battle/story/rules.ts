@@ -1,5 +1,42 @@
-// @ts-nocheck
 import { wrapAngle } from '../../shared/angles.ts';
+import type { Circle, Phase, Reason, Round, Zone } from '../../net/protocol.ts';
+import type { Point } from '../bots/ground.ts';
+import type { Result } from '../round.ts';
+
+export type ScreenName = 'seek' | 'lost' | 'offline' | 'full' | 'outdated' | 'gathering' | 'plane' | 'air' | 'fight' | 'fall' | 'victory' | 'defeat' | 'over' | 'watch';
+
+/** по чему выбирают экран */
+export interface ScreenFacts {
+  /** есть ли связь */
+  ready: boolean;
+  phase: Phase | null;
+  result: Result | null;
+  /** прыгнул ли из самолёта */
+  jumped: boolean;
+  mode: string;
+  /** ещё падает после смерти */
+  falling: boolean;
+  /** сколько миллисекунд нет связи */
+  waited: number;
+  /** ждёт первого ответа или нового боя */
+  seeking: boolean;
+  refused: Reason | null;
+  watching: boolean;
+}
+
+export interface TableCell {
+  value: string | number;
+  label: string;
+  main?: boolean;
+  hot?: boolean;
+}
+
+export interface Table {
+  title: string;
+  cells: TableCell[];
+}
+
+export type WayBack = ReturnType<typeof wayBack>;
 
 /** Сколько миллисекунд падает убитый, прежде чем появится экран с местом. */
 export const FALL = 3000;
@@ -8,18 +45,18 @@ const GOLDEN_ANGLE = 2.39996;
 const CLOSEST = 0.35;
 
 /** Экраны во всю страницу: на них курсор свободен. */
-const CARDS = new Set(['victory', 'defeat', 'over', 'offline', 'full', 'outdated']);
+const CARDS = new Set<string>(['victory', 'defeat', 'over', 'offline', 'full', 'outdated']);
 export const isCard = (screen: string) => CARDS.has(screen);
 
-const chooseWithoutServer = ({ refused, waited, seeking }) => {
+const chooseWithoutServer = ({ refused, waited, seeking }: ScreenFacts): ScreenName => {
   if (refused === 'version') return 'outdated';
   if (refused === 'full') return 'full';
   if (waited > PATIENCE) return 'offline';
   return seeking ? 'seek' : 'lost';
 };
 
-const chooseForOut = ({ phase, result, falling, watching }) => {
-  if (result.place === 1) return 'victory';
+const chooseForOut = ({ phase, result, falling, watching }: ScreenFacts): ScreenName => {
+  if (result!.place === 1) return 'victory';
   if (falling) return 'fall';
   if (phase === 'over') return 'over';
   return watching ? 'watch' : 'defeat';
@@ -30,7 +67,7 @@ const chooseForOut = ({ phase, result, falling, watching }) => {
  * ready: есть ли связь, waited: сколько её нет, seeking: ждём первого ответа или нового боя,
  * falling: ещё падает после смерти, jumped: прыгнул ли из самолёта, mode: как игрок движется.
  */
-export const chooseScreen = (facts) => {
+export const chooseScreen = (facts: ScreenFacts): ScreenName => {
   const { ready, phase, result, jumped, mode } = facts;
   if (!ready) return chooseWithoutServer(facts);
   if (!phase) return 'seek';
@@ -51,14 +88,14 @@ export const plural = (count: number, one: string, few: string, many: string) =>
   return units === 1 ? one : units > 1 && units < 5 ? few : many;
 };
 
-const describeZone = ({ since, until }, now: number) => {
+const describeZone = ({ since, until }: Zone, now: number) => {
   if (now < since) return { value: formatClock(since - now), label: 'до сжатия' };
   if (now < until) return { value: formatClock(until - now), label: 'круг сжимается', hot: true };
   return { value: 'Финал', label: 'круг больше не сжимается', hot: true };
 };
 
 /** Таблица сверху: где идёт бой и числа под ним, главное посередине. */
-export const describeTable = (screen: string, { data, now, kills }) => {
+export const describeTable = (screen: string, { data, now, kills }: { data: Round | null; now: number; kills: number }): Table | null => {
   if (!data) return null;
   const people = { value: data.fighters, label: plural(data.fighters, 'человек', 'человека', 'человек') };
   const alive = { value: data.left, label: plural(data.left, 'живой', 'живых', 'живых') };
@@ -69,14 +106,14 @@ export const describeTable = (screen: string, { data, now, kills }) => {
 };
 
 /** Объявление о круге. Новый ключ означает, что его пора показать. */
-export const describeNews = ({ phase, zone }, now: number) => {
+export const describeNews = ({ phase, zone }: { phase: Phase; zone: Pick<Zone, 'stage' | 'since' | 'until'> }, now: number) => {
   if (phase !== 'fight') return null;
   if (now >= zone.since) return now < zone.until ? { key: `${zone.stage} сжимается`, text: 'Круг сжимается' } : null;
   return { key: `${zone.stage} ждёт`, text: 'Следующий круг уже на карте' };
 };
 
 /** Куда и сколько идти до края круга: метры и поворот стрелки от взгляда игрока. */
-export const wayBack = ({ x, y, yaw }, circle) => {
+export const wayBack = ({ x, y, yaw }: Point & { yaw: number }, circle: Circle) => {
   const [dx, dy] = [circle.x - x, circle.y - y];
   return { meters: Math.max(1, Math.ceil(Math.hypot(dx, dy) - circle.radius)), turn: wrapAngle(Math.atan2(dx, dy) - yaw) };
 };
@@ -85,7 +122,7 @@ const NEARER = [1, 0.8, 0.6, 0.4, 0.2];
 const SHOULDER = 1;
 
 /** Своё место на сборе: номера расходятся по кругу, но дом не отделяет от середины никого. */
-export const campPlace = ({ x, y, radius }, id: number, isBlocked) => {
+export const campPlace = ({ x, y, radius }: Circle, id: number, isBlocked: (place: Point) => boolean) => {
   const angle = id * GOLDEN_ANGLE;
   const [east, north] = [Math.sin(angle), Math.cos(angle)];
   const distance = radius * (CLOSEST + (1 - CLOSEST) * ((id * 0.618) % 1));
@@ -97,4 +134,4 @@ export const campPlace = ({ x, y, radius }, id: number, isBlocked) => {
   return at(distance * (NEARER.find((share) => isOpen(distance * share)) ?? 0));
 };
 
-export const lookAt = (from, to) => (Math.atan2(to.x - from.x, to.y - from.y) * 180) / Math.PI;
+export const lookAt = (from: Point, to: Point) => (Math.atan2(to.x - from.x, to.y - from.y) * 180) / Math.PI;

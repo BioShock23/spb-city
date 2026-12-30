@@ -1,50 +1,52 @@
-// @ts-nocheck
 import { ICONS } from '../../weapon/icons.ts';
 import { button, createSlot, drawing, h } from './element.ts';
 import { isCard } from './rules.ts';
 import { STYLE } from './style.ts';
+import type { WeaponName } from '../../weapon/catalog.ts';
+import type { ActionName, ButtonModel, Card, Gathering, Hint, Killer, PageModel, Stat, WatchPanel } from './model.ts';
+import type { Table } from './rules.ts';
 
 const ARROW = '<svg viewBox="0 0 24 24"><path d="M12 2l8 18-8-4.500L4 20z"/></svg>';
 
-const drawTable = ({ title, cells }) => [
+const drawTable = ({ title, cells }: Table) => [
   title && h('h3', {}, title),
   h('div', { className: 'cells' }, ...cells.map(({ value, label, main, hot }) =>
     h('div', { className: `${main ? 'main' : ''} ${hot ? 'hot' : ''}` }, h('b', {}, `${value}`), h('span', {}, label)))),
 ];
 
-const drawRival = ({ name, weapon }) => h('p', { className: 'rival' }, h('span', {}, name), ICONS[weapon] && drawing('gun', ICONS[weapon]));
+const drawRival = ({ name, weapon }: Killer) => h('p', { className: 'rival' }, h('span', {}, name), ICONS[weapon as WeaponName] && drawing('gun', ICONS[weapon as WeaponName]));
 
-const drawStat = ({ label, value, rival }) => h('div', { className: 'stat' }, h('span', {}, label), rival ? drawRival(rival) : h('b', {}, `${value}`));
+const drawStat = ({ label, value, rival }: Stat) => h('div', { className: 'stat' }, h('span', {}, label), rival ? drawRival(rival) : h('b', {}, `${value}`));
 
 /** Всё, что видно на странице во время боя. actions: что делают кнопки. */
-export const createScreen = (actions) => {
+export const createScreen = (actions: Record<ActionName, () => unknown>) => {
   document.head.append(h('style', { textContent: STYLE }));
-  const buttons = (list = []) => list.map(({ action, ...rest }) => button({ ...rest, press: actions[action] }));
+  const buttons = (list: ButtonModel[] = []) => list.map(({ action, ...rest }) => button({ ...rest, press: actions[action] }));
 
   const top = h('div', { id: 'btop' });
   document.body.append(top);
   const [table, gather, news, back] = [
     createSlot('btable', drawTable),
-    createSlot('bgather', ({ note, list }) => [h('div', { className: 'row' }, ...buttons(list)), h('p', {}, note)]),
-    createSlot('bnews', ({ text }) => [text]),
-    createSlot('bback', ({ meters }) => [drawing('arrow', ARROW), h('b', {}, 'Вернись в круг'), h('span', {}, `${meters} м`)]),
+    createSlot('bgather', ({ note, list }: Gathering) => [h('div', { className: 'row' }, ...buttons(list)), h('p', {}, note)]),
+    createSlot('bnews', ({ text }: { text: string }) => [text]),
+    createSlot('bback', ({ meters }: { meters: number }) => [drawing('arrow', ARROW), h('b', {}, 'Вернись в круг'), h('span', {}, `${meters} м`)]),
   ];
   top.append(table.root, gather.root, back.root, news.root);
   back.root.setAttribute('role', 'alert');
 
-  const hint = createSlot('bhint', ({ keys = [], title, big }) => [
+  const hint = createSlot('bhint', ({ keys = [], title, big }: Hint) => [
     big && h('b', {}, big),
     title && h('span', { className: 'title' }, title),
     keys.length > 0 && h('div', { className: 'pairs' }, ...keys.map(({ names, label }) => h('span', {}, ...names.map((name) => h('kbd', {}, name)), label))),
   ]);
-  const watch = createSlot('bwatch', ({ title, name, health, many, list }) => [
+  const watch = createSlot('bwatch', ({ title, name, health, many, list }: WatchPanel) => [
     h('div', { className: 'who' },
       many && button({ label: '‹', key: 'A', press: actions.previous }),
       h('div', {}, h('small', {}, title), h('b', {}, name), health !== undefined && h('i', { style: `--left:${health}%` })),
       many && button({ label: '›', key: 'D', press: actions.next })),
     h('div', { className: 'row' }, ...buttons(list)),
   ]);
-  const card = createSlot('bcard', ({ title, big, text, stats = [], list }) => [
+  const card = createSlot('bcard', ({ title, big, text, stats = [], list }: Card) => [
     h('div', { className: 'sheet' },
       title && h('h3', {}, title),
       big && h('h2', {}, big),
@@ -65,7 +67,7 @@ export const createScreen = (actions) => {
       classList.toggle('br-card', isCard(screen));
       shown = screen;
     },
-    show(model) {
+    show(model: PageModel) {
       table.show(model.table);
       gather.show(model.gather);
       news.show(model.news);

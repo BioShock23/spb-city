@@ -110,7 +110,9 @@
 
 Весь код на TypeScript, `.js` не добавляем. Node запускает `.ts` сам, поэтому в коде только то, что стирается без следа: никаких `enum`, `namespace` и полей в скобках конструктора. Импорт пишется с расширением `.ts`, импорт типа через `import type`.
 
-Файлы с пометкой `// @ts-nocheck` ещё не проверяются. В новых файлах её не ставим, а правишь старый, лучше снять.
+Проверяется каждый файл, `@ts-nocheck` и `@ts-ignore` запрещены, `any` не пишем: форма неизвестна, значит `unknown`. Это сторожит `tests/typescript.test.ts`.
+
+Тип лежит рядом с тем, что его создаёт: дороги и дома в `src/engine/shared/city/decode`, объект игры `Game` в `src/engine/page/boot/startup/game-object.ts` (выводится из кода, руками поля не перечислять), сценка `Scene` в `src/engine/page/places/scene-engine.ts`, игрок `Player` в `src/engine/page/player/placement.ts`, оружие `Weapon` в `src/weapon/catalog.ts`. Сетевые сообщения создаёт сервер в `src/net/protocol.ts`. Искать: `grep -rnE 'export (type|interface) Имя' src`.
 
 ## Тесты
 
