@@ -80,7 +80,7 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
       root.replaceChildren(svg);
       described = null;
       const icons = new Map(Object.values(rack).flatMap(({ options }) => {
-        const drawn = drawParts(options.map(({ part = 'frame', tip, behind }) => ({ mesh: parts[part!], tip, behind })), ICON);
+        const drawn = drawParts(options.map(({ part = 'frame', icon, tip, behind }) => ({ mesh: parts[icon?.part ?? part!], above: icon?.above, tip, behind })), ICON);
         return options.map((option, i: number) => [option, drawn[i] ?? create('i', { textContent: '×' })] as const);
       }));
       tiles = layOut(rack, size).map((tile) => {

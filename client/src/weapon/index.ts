@@ -22,6 +22,7 @@ import { createLoot } from './loot.ts';
 import { refit } from './magazine.ts';
 import { createWeaponModels } from './models.ts';
 import { createModules } from './modules.ts';
+import { MOUNTS } from './modules/mounts.ts';
 import { createOptics } from './optics.ts';
 import { FALL_TIME } from './parts.ts';
 import { createPicture } from './picture.ts';
@@ -246,7 +247,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     accuracy.step(state.name!, dt, motion);
     sway.step(dt, breathless && aim.value > 0.5);
     const phase = game.player.bobPhase || 0;
-    const carried = bench.place(lean(sprint.place(state.name!, weapon, phase), footwork));
+    const carried = bench.place(lean(sprint.place(state.name!, weapon, phase), footwork), MOUNTS[state.name!].away);
     held = holdWeapon(stance, { view, carried, recoil, aim: aim.value, carry: sprint.carry, breadth: breadthOf({ width: innerWidth, height: innerHeight }), phase, speed, dt });
     smoke.step(dt, optics.point(held, weapon.muzzle), optics.barrel(held));
   };
@@ -270,7 +271,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     state.tracers = age(state.tracers, TRACER_LIFE, dt);
     const freeHand = { place: sprint.hand(game.player.bobPhase || 0), share: sprint.raise };
     bench.show(held!);
-    const fitted = { magazine: modules.magazine(state.name!), parts: modules.parts(state.name!), hand: modules.hand(state.name!) };
+    const fitted = { magazine: modules.magazine(state.name!), parts: modules.parts(state.name!), riders: modules.riders(state.name!), hand: modules.hand(state.name!) };
     draw({ state, weapon, modules: fitted, stance, held: held!, view, magazine: pose.magazine, freeHand, aim: aim.value, smoke: smoke.state, fallen });
   };
 
@@ -283,7 +284,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     const active = armed();
     hud.showWeapon(active);
     hud.showList(usable() && !matchMedia('(pointer:coarse)').matches, arsenal.slots, state.name, now);
-    hud.showFit(active && modules.has(state.name));
+    hud.showFit(active);
     if (battle) hud.showKits(kits);
     loot.step(now);
     if (active) hud.showCounter(state.name!, ammo[state.name!], Boolean(state.reload), weaponNow().capacity);

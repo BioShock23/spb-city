@@ -1,6 +1,8 @@
 import { add } from '../../shared/vectors.ts';
 import { arm, SKIN, supportHand } from './hands.ts';
 import { createMesh } from './mesh.ts';
+import { RACKS } from '../modules/catalog.ts';
+import { MOUNTS } from '../modules/mounts.ts';
 import { buildModules } from './modules.ts';
 import { unpack } from './unpack.ts';
 import type { WeaponName } from '../catalog.ts';
@@ -30,13 +32,16 @@ const rifleOpenHand = (bar: AddBar) => {
   arm(bar, { hand: [-0.012, -0.022, -0.14], elbow: [-0.19, -0.29, 0.2] });
 };
 
-const withModules = (model: GunModel, built: MeshParts) => {
+const shifted = (addHand: AddHand, shift: number[]): AddHand => (bar) => addHand(({ at, ...shape }) => bar({ at: add(at, shift), ...shape }));
+
+/** Рука держит цевьё там, где висела бы рукоять. */
+const openHandOf = (name: WeaponName) => {
   const { data, bar } = createMesh();
-  rifleOpenHand(bar);
-  return { ...built, ...buildModules(model, built.magazine), openHand: data };
+  shifted(rifleOpenHand, MOUNTS[name].grip!.map((value, i) => value - MOUNTS.rifle.grip![i]))(bar);
+  return data;
 };
 
-const shifted = (addHand: AddHand, shift: number[]): AddHand => (bar) => addHand(({ at, ...shape }) => bar({ at: add(at, shift), ...shape }));
+const usesOpenHand = (name: WeaponName) => Object.values(RACKS[name]).some(({ options }) => options.some(({ hand }) => hand === 'openHand'));
 
 const pistolRightHand = (bar: AddBar) => {
   bar({ at: [0.004, -0.045, 0.045], size: [0.044, 0.066, 0.056], bevel: 0.3, pitch: -0.3, color: SKIN });
@@ -74,9 +79,9 @@ const shotgunLeftHand = (bar: AddBar) => {
   arm(bar, { hand: [-0.016, -0.04, -0.145], elbow: [-0.2, -0.29, 0.2] });
 };
 
-export const BUILDERS: Record<WeaponName, (model: GunModel) => MeshParts> = {
+const HELD: Record<WeaponName, (model: GunModel) => MeshParts> = {
   pistol: (model) => assemble(model, pistolRightHand, pistolLeftHand),
-  rifle: (model) => withModules(model, assemble(model, rifleRightHand, rifleLeftHand)),
+  rifle: (model) => assemble(model, rifleRightHand, rifleLeftHand),
   shotgun: (model) => assemble(model, shotgunRightHand, shotgunLeftHand),
   beretta: (model) => assemble(model, shifted(pistolRightHand, [0, -0.008, 0]), shifted(pistolLeftHand, [0, -0.012, 0])),
   mp9: (model) => assemble(model, shifted(rifleRightHand, [0, 0.022, -0.08]), shifted(rifleLeftHand, [0, -0.012, 0.05])),
@@ -85,4 +90,10 @@ export const BUILDERS: Record<WeaponName, (model: GunModel) => MeshParts> = {
   aa12: (model) => assemble(model, shifted(rifleRightHand, [0, -0.02, 0.07]), shifted(rifleLeftHand, [0, -0.02, 0])),
   mrad: (model) => assembleBoltAction(model, shifted(rifleRightHand, [0, -0.01, 0.06]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
   barrett: (model) => assemble(model, shifted(rifleRightHand, [0, -0.015, 0.165]), shifted(shotgunLeftHand, [0, 0.011, 0.07])),
+};
+
+/** Оружие в руках со всеми сменными модулями. shared: модели модулей, общие для всего оружия. */
+export const buildGun = (name: WeaponName, model: GunModel, shared?: GunModel): MeshParts => {
+  const built = HELD[name](model);
+  return { ...built, ...buildModules(name, model, shared, built.magazine), ...(usesOpenHand(name) && { openHand: openHandOf(name) }) };
 };

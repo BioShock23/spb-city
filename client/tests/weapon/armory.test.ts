@@ -165,6 +165,7 @@ test('Aim_RedDot_HasNoEyepiece', async () => {
   // Arrange
   const rig = await scoped('mp9');
   rig.arm('mp9');
+  rig.weapon.modules.fit('mp9', 'sight', 'collimator');
 
   // Act
   rig.press(2);

@@ -1,10 +1,11 @@
 import type { Vec2 } from '../../engine/shared/math/vec3.ts';
 import type { Size } from '../projection.ts';
 
-/** деталь для значка: tip, взять только то, что впереди этой точки, behind: вид сзади */
+/** деталь для значка: tip, взять только то, что впереди этой точки, above: что выше, behind: вид сзади */
 export interface Pictured {
   mesh?: number[];
   tip?: number;
+  above?: number;
   behind?: boolean;
 }
 
@@ -28,13 +29,13 @@ const SIDE = { across: 2, near: 0, sign: -1 };
 const BEHIND = { across: 0, near: 2, sign: 1 };
 
 /** Треугольники детали: точки, глубина и насколько грань повёрнута к зрителю. */
-const see = ({ mesh = [], tip = Infinity, behind = false }: Pictured) => {
+const see = ({ mesh = [], tip = Infinity, above = -Infinity, behind = false }: Pictured) => {
   const { across, near, sign } = behind ? BEHIND : SIDE;
   const seen: Triangle[] = [];
   for (let i = 0; i < mesh.length; i += TRIANGLE) {
     const corners = [i, i + VERTEX, i + VERTEX * 2];
     const points = corners.map((at) => [mesh[at + across], -mesh[at + 1]]);
-    if (corners.some((at) => mesh[at + 2] >= tip)) continue;
+    if (corners.some((at) => mesh[at + 2] >= tip || mesh[at + 1] < above)) continue;
     const [facing, up] = [mesh[i + 3 + near] * sign, mesh[i + 4]];
     seen.push({ points, depth: Math.max(...corners.map((at) => -sign * mesh[at + near])), light: Math.min(1, Math.max(0, facing) * 0.75 + Math.max(0, up) * 0.6) });
   }

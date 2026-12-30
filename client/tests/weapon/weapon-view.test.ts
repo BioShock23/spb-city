@@ -221,7 +221,7 @@ test('Frame_WeaponUploaded_KeepsPositionNormalColorPerVertex', async () => {
   matchesGolden('weapon/weapon-vertices', vertices);
 });
 
-for (const [name, look, speed] of [['pistol', 0.82, 0.6], ['rifle', 0.8, 0.6], ['shotgun', 0.82, 0.6]] as const)
+for (const [name, look, speed] of [['pistol', 0.88, 0.6], ['rifle', 0.8, 0.6], ['shotgun', 0.88, 0.6]] as const)
   test(`Aim_${name}_SlowsLookAndWalk`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -304,7 +304,7 @@ test('Aim_DuringReload_WaitsForItsEnd', async () => {
 
   // Assert
   assert.equal(during, 1);
-  near(rig.weapon.lookSpeed(), 0.82);
+  near(rig.weapon.lookSpeed(), 0.88);
 });
 
 test('Aim_WeaponStillRising_Waits', async () => {
@@ -379,7 +379,7 @@ for (const name of NAMES)
   test(`Reticle_${name}Aiming_GlowsAtScreenCenter`, async () => {
     // Arrange
     const rig = await armed(name);
-    if (name === 'rifle') rig.weapon.modules.fit('rifle', 'sight', 'holographic');
+    rig.weapon.modules.fit(name, 'sight', name === 'rifle' ? 'holographic' : 'reflex');
     rig.press(2);
     rig.seconds(1);
 

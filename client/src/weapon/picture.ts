@@ -27,6 +27,8 @@ interface FittedParts {
   magazine: string;
   hand: string;
   parts: string[];
+  /** из них те, что ездят с затвором */
+  riders: string[];
 }
 
 interface Frame {
@@ -84,8 +86,8 @@ export const createPicture = (game: Pick<Game, 'camera' | 'sharedUniforms' | 'ge
   };
 
   /** Деталь магазина зависит от модуля, а сдвигают её одинаково. */
-  const fitModules = ({ magazine: placed, ...gun }: Record<string, PartPlace | null>, { magazine, parts: fitted }: FittedParts): Record<string, PartPlace | null> =>
-    ({ ...gun, ...Object.fromEntries(fitted.map((part) => [part, {}])), [magazine]: placed });
+  const fitModules = ({ magazine: placed, ...gun }: Record<string, PartPlace | null>, { magazine, parts: fitted, riders }: FittedParts): Record<string, PartPlace | null> =>
+    ({ ...gun, ...Object.fromEntries(fitted.map((part) => [part, riders.includes(part) ? gun.slide : {}])), [magazine]: placed });
 
   /** modules: что навешано на оружие: magazine, деталь в шахте, hand, левая рука, и parts, остальные детали. */
   return ({ state, weapon, modules, stance, held, view, magazine, freeHand, aim, smoke, fallen }: Frame) => {

@@ -9,7 +9,7 @@ import type { Modules } from './modules.ts';
 import type { Held } from './projection.ts';
 
 interface BenchParts {
-  modules: Pick<Modules, 'rack' | 'has' | 'points' | 'fitted'>;
+  modules: Pick<Modules, 'rack' | 'points' | 'fitted'>;
   meshes: (name: WeaponName) => MeshParts;
   onFit: (name: WeaponName, slot: string, option: string) => void;
 }
@@ -62,7 +62,7 @@ export const createBench = ({ modules, meshes, onFit }: BenchParts) => {
     press(weapon: WeaponName, now: number) {
       pressedAt = now;
       if (name) close();
-      else if (modules.has(weapon)) open(weapon);
+      else open(weapon);
     },
     /** Клавишу держали: отпустили и осмотр закончен. */
     lift: (now: number) => now - pressedAt > HOLD && close(),

@@ -1,3 +1,4 @@
+import { bipods, grips, lasers, magazines, muzzles, shells, sights } from './options.ts';
 import type { AimView } from '../aim.ts';
 import type { Weapon, WeaponName } from '../catalog.ts';
 import type { Factors } from '../modules.ts';
@@ -10,8 +11,12 @@ export interface ModuleOption {
   tip?: number;
   behind?: boolean;
   at?: number[];
+  /** деталь самого оружия для значка, above: только то, что выше */
+  icon?: { part: string; above: number };
   /** какую деталь оружия заменяет */
   replaces?: string;
+  /** ездит вместе с затвором */
+  rides?: 'slide';
   good: string[];
   bad: string[];
   view?: Partial<AimView>;
@@ -30,7 +35,8 @@ export interface ModuleRow {
 export type Rack = Record<string, ModuleRow>;
 
 /**
- * Сменные модули. Первый в каждом ряду стоит с самого начала: оружие находят голым.
+ * Сменные модули. Первый в каждом ряду стоит с самого начала: оружие находят голым, только снайперские с прицелом.
+ * Сами модули и что они меняют в options.ts и sights.ts, места на оружии в mounts.ts.
  * part: деталь модели из src/weapon/models/modules.ts, null: модуля нет, не указана: он часть самого оружия.
  * hand: какой деталью нарисована левая рука. at у модуля: стоит не там, где остальные.
  * Значок: tip, только то, что впереди этой точки; behind, вид сзади, а не сбоку.
@@ -38,57 +44,64 @@ export type Rack = Record<string, ModuleRow>;
  * factors: во сколько раз больше или меньше, список в modules.ts. good и bad: что об этом написать игроку.
  * at: место модуля на оружии, side: рука крестовины.
  */
-const AR15: Rack = {
-  sight: {
-    title: 'Прицел', side: 'up', at: [0, 0.07, 0.01],
-    options: [
-      {
-        name: 'irons', title: 'Мушка и целик', part: 'irons', behind: true, at: [0, 0.065, 0.1], good: [], bad: ['слабо приближает', 'дольше целиться'],
-        view: { sight: [0, 0.0714, 0.1], distance: 0.055, zoom: 0.2, reticle: null }, factors: { aimTime: 1.1 },
-      },
-      { name: 'holographic', title: 'Голографический', part: 'holographic', good: ['приближает', 'широкий обзор'], bad: [] },
-      {
-        name: 'collimator', title: 'Коллиматор', part: 'collimator', good: ['быстрее вскидывается'], bad: ['слабее приближает'],
-        view: { sight: [0, 0.0689, 0.02], window: [0.0068, 0.0068], distance: 0.13, zoom: 0.24, reticle: { size: 0.0022, dot: 0.3, ring: 0 } }, factors: { aimTime: 0.8 },
-      },
-      {
-        name: 'magnifier', title: 'Оптика ×3', part: 'magnifier', good: ['приближает втрое'], bad: ['дольше целиться'],
-        view: { sight: [0, 0.0856, 0.0887], window: [0.0095, 0.0095], distance: 0.055, zoom: 0.6, kick: 0.3, reticle: null, lens: { radius: 0.0147, etched: false } }, factors: { aimTime: 1.35 },
-      },
-    ],
+export const RACKS: Record<WeaponName, Rack> = {
+  rifle: {
+    sight: sights('rifle', { native: 'holographic', irons: { sight: [0, 0.0714, 0.1], distance: 0.055, zoom: 0.2, about: { part: 'irons' } }, others: ['holographic', 'collimator', 'magnifier'] }),
+    muzzle: muzzles('rifle', { standard: 'Пламегаситель', tip: -0.285 }),
+    grip: grips('rifle'),
+    magazine: magazines([0, -0.1, -0.01], { standard: 30, long: 45, short: 20 }),
   },
-  muzzle: {
-    title: 'Ствол', side: 'left', at: [0, 0.016, -0.34],
-    options: [
-      { name: 'hider', title: 'Пламегаситель', tip: -0.285, good: ['без минусов'], bad: [] },
-      {
-        name: 'suppressor', title: 'Глушитель', part: 'suppressor', good: ['тебя не слышно издалека', 'нет вспышки'], bad: ['дольше целиться', 'сильнее качает'],
-        weapon: { muzzle: [0, 0.0157, -0.45], quiet: true }, factors: { flash: 0.12, aimTime: 1.15, sway: 1.25 },
-      },
-      {
-        name: 'compensator', title: 'Компенсатор', part: 'compensator', good: ['меньше подбрасывает'], bad: ['больше разброс', 'ярче вспышка'],
-        weapon: { muzzle: [0, 0.0157, -0.375] }, factors: { climb: 0.6, kick: 0.75, cone: 1.35, flash: 1.45 },
-      },
-    ],
+  pistol: {
+    sight: sights('pistol', { native: 'reflex', irons: { sight: [0, 0.0425, 0.05], distance: 0.19, zoom: 0.12, about: { icon: { part: 'slide', above: 0.034 } } }, others: ['reflex'], rides: 'slide' }),
+    muzzle: muzzles('pistol', { standard: 'Голый ствол', tip: -0.1 }),
+    grip: lasers('pistol'),
+    magazine: magazines([0, -0.088, 0.04], { standard: 15, long: 24 }),
   },
-  grip: {
-    title: 'Рукоять', side: 'down', at: [0, -0.03, -0.17],
-    options: [
-      { name: 'none', title: 'Без рукояти', part: null, hand: 'openHand', good: [], bad: ['сильнее подбрасывает', 'сильнее качает'], factors: { climb: 1.25, kick: 1.15, sway: 1.2 } },
-      { name: 'vertical', title: 'Вертикальная', part: 'vertical', good: ['меньше подбрасывает', 'меньше качает'], bad: [] },
-      { name: 'angled', title: 'Угловая', part: 'angled', good: ['быстрее вскидывается'], bad: ['сильнее подбрасывает'], factors: { aimTime: 0.78, climb: 1.2 } },
-      { name: 'pointer', title: 'Лазер', part: 'pointer', hand: 'openHand', good: ['точнее от бедра'], bad: ['сильнее подбрасывает'], factors: { hip: 0.6, climb: 1.25 } },
-    ],
+  shotgun: {
+    sight: sights('shotgun', { native: 'reflex', irons: { sight: [0, 0.056, 0.08], distance: 0.16, zoom: 0.12, about: { icon: { part: 'frame', above: 0.0435 } } }, others: ['reflex', 'holographic'] }),
+    muzzle: muzzles('shotgun', { standard: 'Голый ствол', tip: -0.24, choke: true }),
+    magazine: shells,
   },
-  magazine: {
-    title: 'Магазин', side: 'right', at: [0, -0.1, -0.01],
-    options: [
-      { name: 'standard', title: '30 патронов', replaces: 'magazine', part: 'magazine', good: ['без минусов'], bad: [] },
-      { name: 'long', title: '45 патронов', replaces: 'magazine', part: 'longMagazine', good: ['длиннее очередь'], bad: ['дольше перезаряжать', 'дольше целиться'], weapon: { capacity: 45 }, factors: { reload: 1.25, aimTime: 1.1 } },
-      { name: 'short', title: '20 патронов', replaces: 'magazine', part: 'shortMagazine', good: ['быстрая перезарядка', 'быстрее вскидывается'], bad: ['мало патронов'], weapon: { capacity: 20 }, factors: { reload: 0.75, aimTime: 0.92 } },
-    ],
+  beretta: {
+    sight: sights('beretta', { native: 'reflex', irons: { sight: [0, 0.0396, 0.04], distance: 0.2, zoom: 0.14, about: { icon: { part: 'slide', above: 0.034 } } }, others: ['reflex'], rides: 'slide' }),
+    muzzle: muzzles('beretta', { standard: 'Голый ствол', tip: -0.12 }),
+    grip: lasers('beretta'),
+    magazine: magazines([0, -0.105, 0.04], { standard: 12, long: 18 }),
+  },
+  mp9: {
+    sight: sights('mp9', { native: 'collimator', irons: { sight: [0, 0.0424, 0.075], distance: 0.12, zoom: 0.16, about: { icon: { part: 'frame', above: 0.032 } } }, others: ['collimator', 'holographic'] }),
+    muzzle: muzzles('mp9', { standard: 'Голый ствол', tip: -0.145 }),
+    grip: grips('mp9'),
+    magazine: magazines([0, -0.13, 0.02], { standard: 30, long: 45, short: 20 }),
+  },
+  apc9: {
+    sight: sights('apc9', { native: 'holographic', irons: { sight: [0, 0.0635, 0.12], distance: 0.07, zoom: 0.18, about: { part: 'irons' } }, others: ['holographic', 'collimator', 'magnifier'] }),
+    muzzle: muzzles('apc9', { standard: 'Голый ствол', tip: -0.186 }),
+    grip: grips('apc9'),
+    magazine: magazines([0, -0.13, -0.035], { standard: 30, long: 45, short: 20 }),
+  },
+  scar: {
+    sight: sights('scar', { native: 'magnifier', irons: { sight: [0, 0.0945, 0.12], distance: 0.07, zoom: 0.22, about: { part: 'irons' } }, others: ['holographic', 'collimator', 'magnifier'] }),
+    muzzle: muzzles('scar', { standard: 'Пламегаситель', tip: -0.395 }),
+    grip: grips('scar'),
+    magazine: magazines([0, -0.12, -0.01], { standard: 20, long: 30, short: 10 }),
+  },
+  aa12: {
+    sight: sights('aa12', { native: 'collimator', irons: { sight: [0, 0.1115, 0.16], distance: 0.08, zoom: 0.14, about: { part: 'irons' } }, others: ['collimator', 'holographic'] }),
+    muzzle: muzzles('aa12', { standard: 'Голый ствол', tip: -0.28, choke: true }),
+    grip: grips('aa12'),
+    magazine: magazines([0, -0.12, 0.02], { standard: 20, long: 32, short: 8 }),
+  },
+  mrad: {
+    sight: sights('mrad', { native: 'scope', irons: { sight: [0, 0.0985, 0.12], distance: 0.08, zoom: 0.25, about: { part: 'irons' } }, others: ['scope', 'magnifier', 'holographic'], first: 'scope' }),
+    muzzle: muzzles('mrad', { standard: 'Дульный тормоз', tip: -0.42, brake: true }),
+    grip: bipods('mrad'),
+    magazine: magazines([0, -0.08, 0.01], { standard: 10, long: 15 }),
+  },
+  barrett: {
+    sight: sights('barrett', { native: 'heavyScope', irons: { sight: [0, 0.1038, 0.25], distance: 0.08, zoom: 0.25, about: { part: 'irons' } }, others: ['heavyScope', 'magnifier', 'holographic'], first: 'heavyScope' }),
+    muzzle: muzzles('barrett', { standard: 'Дульный тормоз', tip: -0.42, brake: true }),
+    grip: bipods('barrett'),
+    magazine: magazines([0, -0.12, 0.1], { standard: 5, long: 10 }),
   },
 };
-
-/** Оружие, на которое можно вешать модули. */
-export const RACKS: Partial<Record<WeaponName, Rack>> = { rifle: AR15 };

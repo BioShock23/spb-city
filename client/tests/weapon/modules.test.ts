@@ -4,15 +4,22 @@ import { test } from 'node:test';
 import { packGuns } from '../../scripts/gun-models.ts';
 import { VIEWS } from '../../src/weapon/aim.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
+import { SOUNDS } from '../../src/weapon/gun-sound/table.ts';
 import { refit } from '../../src/weapon/magazine.ts';
 import { buildModules } from '../../src/weapon/models/modules.ts';
 import { createModules, standardParts } from '../../src/weapon/modules.ts';
 import { RACKS } from '../../src/weapon/modules/catalog.ts';
+import { MOUNTS } from '../../src/weapon/modules/mounts.ts';
+import { SIGHTS } from '../../src/weapon/modules/sights.ts';
+import type { SightName } from '../../src/weapon/modules/sights.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
 import type { Reload } from '../../src/weapon/reload/plan.ts';
 
+const NAMES = Object.keys(WEAPONS) as WeaponName[];
+const everyOption = () => NAMES.flatMap((weapon) => Object.values(RACKS[weapon]).flatMap(({ options }) => options.map((option, i) => ({ weapon, i, option }))));
 const fitAll = (...names: string[]) => {
   const modules = createModules();
-  for (const [slot, { options }] of Object.entries(RACKS.rifle!)) {
+  for (const [slot, { options }] of Object.entries(RACKS.rifle)) {
     const wanted = options.find(({ name }) => names.includes(name));
     if (wanted) modules.fit('rifle', slot, wanted.name);
   }
@@ -34,10 +41,10 @@ test('Modules_SightAndGripFitted_WeaponAsInCatalog', () => {
 test('Modules_AnyOption_KeepsWhatServerChecks', () => {
   // Arrange
   const fields = ['damage', 'interval', 'range', 'falloff', 'pellets'];
-  const options = Object.values(RACKS.rifle!).flatMap((slot) => slot.options);
+  const options = everyOption();
 
   // Act
-  const changed = options.filter(({ weapon = {} }) => fields.some((field) => field in weapon));
+  const changed = options.filter(({ option: { weapon = {} } }) => fields.some((field) => field in weapon));
 
   // Assert
   assert.deepEqual(changed, []);
@@ -56,10 +63,10 @@ test('Modules_FoundWeapon_KicksMoreAndAimsSlower', () => {
 
 test('Modules_EveryOptionButStandard_HasGoodSide', () => {
   // Arrange
-  const options = Object.values(RACKS.rifle!).flatMap((slot) => slot.options.slice(1));
+  const options = everyOption().filter(({ i, option }) => i > 0 && option.name !== 'irons');
 
   // Act
-  const useless = options.filter(({ good }) => !good.length);
+  const useless = options.filter(({ option: { good } }) => !good.length);
 
   // Assert
   assert.deepEqual(useless, []);
@@ -78,15 +85,66 @@ test('Hand_WithoutGrip_HoldsHandguard', () => {
 
 test('Modules_EveryPart_ExistsInModel', () => {
   // Arrange
-  const { rifle } = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
-  const built = { magazine: [1], ...buildModules(rifle, [0, -0.1, 0, 0, 0, 1, 1, 1, 1]) };
+  const { modules: shared, ...guns } = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
+  const built = Object.fromEntries(NAMES.map((name) => [name, { magazine: [1], ...buildModules(name, guns[name], shared, [0, -0.1, 0, 0, 0, 1, 1, 1, 1]) } as Record<string, number[]>]));
 
   // Act
-  const missing = Object.values(RACKS.rifle!).flatMap(({ options }) => options).filter(({ part }) => part && !(built as Record<string, number[]>)[part]?.length);
+  const missing = everyOption().filter(({ weapon, option: { part } }) => part && !built[weapon][part]?.length);
 
   // Assert
-  assert.deepEqual(missing, []);
-  assert.deepEqual(standardParts('rifle'), ['irons']);
+  assert.deepEqual(missing.map(({ weapon, option }) => `${weapon} ${option.name}`), []);
+});
+
+test('StandardParts_FoundWeapon_OnlySnipersHaveScope', () => {
+  // Arrange
+  const names = NAMES;
+
+  // Act
+  const withOptics = names.filter((name) => standardParts(name).some((part) => part in SIGHTS));
+
+  // Assert
+  assert.deepEqual(withOptics, ['mrad', 'barrett']);
+});
+
+test('Views_NativeSight_EyeWhereModuleStands', () => {
+  // Arrange
+  const native = NAMES.flatMap((name) => RACKS[name].sight.options.filter(({ part, view }) => part && !view).map(({ part }) => ({ name, kind: part as SightName })));
+
+  // Act
+  const away = native.map(({ name, kind }) => Math.hypot(...VIEWS[name].sight.map((value, i) => value - MOUNTS[name].rail[i] - SIGHTS[kind].eye[i] - (i === 2 ? SIGHTS[kind].back : 0))));
+
+  // Assert
+  assert.equal(native.length, NAMES.length);
+  assert.ok(away.every((distance) => distance < 0.002), `${away}`);
+});
+
+test('Fit_Suppressor_AnyWeapon_IsQuietAndLonger', () => {
+  // Arrange
+  const modules = createModules();
+
+  // Act
+  const fitted = NAMES.map((name) => {
+    modules.fit(name, 'muzzle', 'suppressor');
+    return modules.weapon(name);
+  });
+
+  // Assert
+  assert.ok(fitted.every(({ quiet, muzzle }, i) => quiet && muzzle[2] < WEAPONS[NAMES[i]].muzzle[2]));
+  assert.ok(NAMES.every((name) => `${name}-quiet` in SOUNDS));
+});
+
+test('Fit_PistolSight_RidesOnSlide', () => {
+  // Arrange
+  const modules = createModules();
+
+  // Act
+  const riders = (['pistol', 'mp9'] as const).map((name) => {
+    modules.fit(name, 'sight', RACKS[name].sight.options[1].name);
+    return modules.riders(name);
+  });
+
+  // Assert
+  assert.deepEqual(riders, [['reflex'], []]);
 });
 
 test('Fit_LongMagazine_HoldsMoreAndReloadsSlower', () => {

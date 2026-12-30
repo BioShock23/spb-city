@@ -98,7 +98,7 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
   },
   mp9: {
     title: 'MP9', automatic: true, interval: 0.06, damage: 15, range: 180, falloff: [14, 45, 0.4], capacity: 30, reserve: 120, boltLocks: true,
-    at: [0.084, -0.097, -0.25], turn: [0.01, 0.045, 0], muzzle: [0, 0.012, -0.3], slideTravel: 0.035, climb: 0.0058, spread: 0.009, flash: 0.02, port: [0.014, 0.016, 0.02], toss: 1, smoke: { heat: 0.1, puffs: 3 }, punch: 5, force: 2,
+    at: [0.084, -0.097, -0.25], turn: [0.01, 0.045, 0], muzzle: [0, 0.0127, -0.195], slideTravel: 0.035, climb: 0.0058, spread: 0.009, flash: 0.08, port: [0.014, 0.016, 0.02], toss: 1, smoke: { heat: 0.1, puffs: 3 }, punch: 5, force: 2,
     hand: REST, ...fedFrom([0, -0.053, -0.12], { place: [-0.004, -0.13, 0.02], bolt: [-0.04, 0.02, 0.07], tempo: 0.92 }),
   },
   apc9: {

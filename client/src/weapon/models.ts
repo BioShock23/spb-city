@@ -1,13 +1,17 @@
 import { FOUND, MEDKIT } from './crates/grid.ts';
 import { buildCrate, layOnCrate } from './models/crate.ts';
-import { BUILDERS } from './models/guns.ts';
+import { WEAPONS } from './catalog.ts';
+import { buildGun } from './models/guns.ts';
 import { buildMedkit } from './models/medkit.ts';
+import { buildModules } from './models/modules.ts';
+import { unpack } from './models/unpack.ts';
 import { standardParts } from './modules.ts';
 import type { WeaponName } from './catalog.ts';
 import type { CrateKind } from './crates/grid.ts';
 import type { GunModel, MeshParts } from './models/unpack.ts';
 
-export type GunModels = Record<WeaponName, GunModel>;
+/** modules: модели модулей, общие для всего оружия */
+export type GunModels = Record<WeaponName, GunModel> & { modules?: GunModel };
 
 export type WeaponModels = Record<WeaponName, () => MeshParts> & {
   parts: (name: WeaponName) => MeshParts;
@@ -20,10 +24,18 @@ const once = (build: (name: WeaponName) => MeshParts) => {
   return (name: WeaponName) => (built[name] ??= build(name));
 };
 
+/** Оружие без рук с модулями, с которыми его находят. */
+const found = ({ modules: shared, ...guns }: GunModels, name: WeaponName) => {
+  const bare = unpack(guns[name]);
+  const parts = standardParts(name);
+  const modules = buildModules(name, guns[name], shared, bare.magazine, parts.filter((part) => part !== 'irons'));
+  return [...Object.values(bare), ...parts.map((part) => modules[part] ?? [])].flat();
+};
+
 export const createWeaponModels = (gunModels: GunModels) => ({
-  parts: once((name: WeaponName) => BUILDERS[name](gunModels[name])),
-  ...Object.fromEntries(Object.entries(BUILDERS).map(([name, build]) => [name, () => build(gunModels[name as WeaponName])])),
+  parts: once((name: WeaponName) => buildGun(name, gunModels[name], gunModels.modules)),
+  ...Object.fromEntries((Object.keys(WEAPONS) as WeaponName[]).map((name) => [name, () => buildGun(name, gunModels[name], gunModels.modules)])),
   /** Ящики по виду оружия, которое лежит сверху. */
-  crates: (found: CrateKind[] = FOUND) =>
-    Object.fromEntries(found.map((name) => [name, name === MEDKIT ? buildMedkit : () => [...buildCrate(), ...layOnCrate(gunModels[name], standardParts(name))]])),
+  crates: (kinds: CrateKind[] = FOUND) =>
+    Object.fromEntries(kinds.map((name) => [name, name === MEDKIT ? buildMedkit : () => [...buildCrate(), ...layOnCrate(found(gunModels, name))]])),
 }) as unknown as WeaponModels;

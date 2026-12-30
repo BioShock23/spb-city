@@ -17,6 +17,7 @@ interface Assembled {
   weapon: Weapon;
   view: AimView;
   parts: string[];
+  riders: string[];
   hand: string;
   magazine: string;
 }
@@ -28,13 +29,13 @@ const PLAIN = { climb: 1, kick: 1, cone: 1, hip: 1, sway: 1, flash: 1, aimTime: 
 
 const optionOf = (rack: Rack, slot: string, name: string) => rack[slot].options.find((option) => option.name === name)!;
 
-const standardOf = (name: WeaponName): Fitted => Object.fromEntries(Object.entries(RACKS[name] ?? {}).map(([slot, { options }]) => [slot, options[0].name]));
+const standardOf = (name: WeaponName): Fitted => Object.fromEntries(Object.entries(RACKS[name]).map(([slot, { options }]) => [slot, options[0].name]));
 
 /** Детали модулей, с которыми оружие находят. */
-export const standardParts = (name: WeaponName) => Object.values(RACKS[name] ?? {}).map(({ options: [first] }) => first).filter(({ part, replaces }) => part && !replaces).map(({ part }) => part!);
+export const standardParts = (name: WeaponName) => Object.values(RACKS[name]).map(({ options: [first] }) => first).filter(({ part, replaces }) => part && !replaces).map(({ part }) => part!);
 
 const assemble = (name: WeaponName, fitted: Fitted): Assembled => {
-  const options = Object.entries(fitted).map(([slot, chosen]) => optionOf(RACKS[name]!, slot, chosen));
+  const options = Object.entries(fitted).map(([slot, chosen]) => optionOf(RACKS[name], slot, chosen));
   const factors = { ...PLAIN };
   for (const option of options) for (const [factor, value] of Object.entries(option.factors ?? {})) factors[factor as keyof Factors] *= value;
   const base = WEAPONS[name];
@@ -50,6 +51,7 @@ const assemble = (name: WeaponName, fitted: Fitted): Assembled => {
     },
     view: { ...view, time: view.time * factors.aimTime },
     parts: options.filter(({ part, replaces }) => part && !replaces).map(({ part }) => part!),
+    riders: options.filter(({ rides }) => rides).map(({ part }) => part!),
     hand: options.find(({ hand }) => hand)?.hand ?? 'hand',
     magazine: options.find(({ replaces }) => replaces === 'magazine')?.part ?? 'magazine',
   };
@@ -60,14 +62,13 @@ export const createModules = () => {
   const fitted = Object.fromEntries(Object.keys(RACKS).map((name) => [name, standardOf(name as WeaponName)])) as Record<WeaponName, Fitted>;
   const built: Partial<Record<WeaponName, Assembled>> = {};
 
-  const now = (name: WeaponName): Assembled => (built[name] ??= name in RACKS ? assemble(name, fitted[name]) : { factors: PLAIN, weapon: WEAPONS[name], view: VIEWS[name], parts: [], hand: 'hand', magazine: 'magazine' });
+  const now = (name: WeaponName): Assembled => (built[name] ??= assemble(name, fitted[name]));
 
   return {
-    has: (name: WeaponName | null) => name! in RACKS,
-    rack: (name: WeaponName) => RACKS[name]!,
-    fitted: (name: WeaponName) => fitted[name] ?? {},
+    rack: (name: WeaponName) => RACKS[name],
+    fitted: (name: WeaponName) => fitted[name],
     /** Где на оружии стоит модуль каждого ряда. */
-    points: (name: WeaponName) => Object.fromEntries(Object.entries(RACKS[name]!).map(([slot, { at }]) => [slot, optionOf(RACKS[name]!, slot, fitted[name][slot]).at ?? at])),
+    points: (name: WeaponName) => Object.fromEntries(Object.entries(RACKS[name]).map(([slot, { at }]) => [slot, optionOf(RACKS[name], slot, fitted[name][slot]).at ?? at])),
     weapon: (name: WeaponName) => now(name).weapon,
     view: (name: WeaponName) => now(name).view,
     factors: (name: WeaponName) => now(name).factors,
@@ -80,7 +81,6 @@ export const createModules = () => {
     },
     /** Найденное оружие всегда со штатными модулями. */
     reset(name: WeaponName) {
-      if (!(name in RACKS)) return;
       fitted[name] = standardOf(name);
       delete built[name];
     },
@@ -90,5 +90,7 @@ export const createModules = () => {
     hand: (name: WeaponName) => now(name).hand,
     /** Детали остальных модулей. */
     parts: (name: WeaponName) => now(name).parts,
+    /** Из них те, что ездят с затвором. */
+    riders: (name: WeaponName) => now(name).riders,
   };
 };

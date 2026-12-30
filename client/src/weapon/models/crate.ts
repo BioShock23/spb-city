@@ -1,6 +1,4 @@
 import { createMesh } from './mesh.ts';
-import { unpack, unpackModules } from './unpack.ts';
-import type { GunModel } from './unpack.ts';
 
 const OLIVE = [0.1, 0.13, 0.045];
 const LID = [0.13, 0.165, 0.06];
@@ -25,10 +23,8 @@ export const buildCrate = () => {
   return data;
 };
 
-/** Кладёт оружие без рук боком на крышку, все виды примерно одной длины, чтобы их было видно издалека. fitted: модули, с которыми оно лежит. */
-export const layOnCrate = (model: GunModel, fitted: string[] = []) => {
-  const modules = unpackModules(model);
-  const mesh = [...Object.values(unpack(model)), ...fitted.map((part) => modules[part] ?? [])].flat();
+/** Кладёт оружие боком на крышку, все виды примерно одной длины, чтобы их было видно издалека. */
+export const layOnCrate = (mesh: number[]) => {
   const along = (axis: number) => mesh.filter((_, i) => i % VERTEX === axis);
   const [low, high] = [0, 1, 2].map(along).reduce(([lows, highs], values) => [
     [...lows, values.reduce((a, b) => Math.min(a, b), Infinity)],

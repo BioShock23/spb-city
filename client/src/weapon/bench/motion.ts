@@ -54,13 +54,13 @@ export const createBenchMotion = () => {
       for (const part of Object.values(parts)) part.settle();
       [active, time] = [false, 0];
     },
-    /** Место оружия: carried, пока его не осматривают. */
-    place(carried: Carried) {
+    /** Место оружия: carried, пока его не осматривают, away: насколько дальше от глаз его держать. */
+    place(carried: Carried, away = 0) {
       if (!active) return carried;
       const [at, pitch, yaw, roll] = [parts.at.value, parts.pitch.value, parts.yaw.value, parts.roll.value];
       const breath = Math.sin(time * 1.7);
       const between = (from: number, to: number, share: number) => from + (to - from) * share;
-      const [x, y, z] = carried.at.map((value: number, i: number) => between(value, LOOK.at[i], at));
+      const [x, y, z] = carried.at.map((value: number, i: number) => between(value, LOOK.at[i] - (i === 2 ? away : 0), at));
       return {
         at: [x, y - DIP * 4 * at * (1 - at) + BREATH.lift * breath * at, z],
         turn: [

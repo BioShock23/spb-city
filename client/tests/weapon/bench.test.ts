@@ -21,20 +21,20 @@ const start = async () => {
   return rig;
 };
 const choose = (rig: Rig, slot: string, option: string) => {
-  const { x, y } = layOut(RACKS.rifle!, { width: innerWidth, height: innerHeight }).find((tile) => tile.slot === slot && tile.option === option)!;
+  const { x, y } = layOut(RACKS.rifle, { width: innerWidth, height: innerHeight }).find((tile) => tile.slot === slot && tile.option === option)!;
   move(rig, -5000, -5000);
   move(rig, innerWidth / 2 + x, innerHeight / 2 + y);
   rig.click();
 };
 
-test('LayOut_AnyScreen_TilesFitAndDoNotOverlap', () => {
-  for (const screen of SCREENS) {
+test('LayOut_AnyWeaponAndScreen_TilesFitAndDoNotOverlap', () => {
+  for (const screen of SCREENS) for (const rack of Object.values(RACKS)) {
     // Arrange
     const scale = scaleFor(screen);
     const [width, height] = [TILE.width * scale, TILE.height * scale];
 
     // Act
-    const tiles = layOut(RACKS.rifle!, screen);
+    const tiles = layOut(rack, screen);
 
     // Assert
     assert.ok(tiles.every(({ x, y }) => Math.abs(x) + width / 2 <= screen.width / 2 && Math.abs(y) + height / 2 <= screen.height / 2), JSON.stringify(screen));
@@ -45,7 +45,7 @@ test('LayOut_AnyScreen_TilesFitAndDoNotOverlap', () => {
 
 test('NearestTile_CursorAtCenter_ChoosesNothing', () => {
   // Arrange
-  const tiles = layOut(RACKS.rifle!, SCREENS[0]);
+  const tiles = layOut(RACKS.rifle, SCREENS[0]);
 
   // Act
   const [center, left] = [[5, 5], [-300, 0]].map((cursor) => nearestTile(tiles, cursor));
@@ -115,7 +115,7 @@ test('Inspect_KeyTapped_StaysOpenUntilNextTap', async () => {
   assert.deepEqual(states, [true, false]);
 });
 
-test('Inspect_WeaponWithoutModules_DoesNothing', async () => {
+test('Inspect_Pistol_OpensItsOwnModules', async () => {
   // Arrange
   const rig = await start();
   rig.arm('pistol');
@@ -124,8 +124,8 @@ test('Inspect_WeaponWithoutModules_DoesNothing', async () => {
   rig.key('KeyX');
 
   // Assert
-  assert.equal(rig.weapon.bench.open, false);
-  assert.equal(rig.find('#fit').hidden, true);
+  assert.equal(rig.weapon.bench.open, true);
+  assert.equal(rig.document.querySelectorAll('#bench .tile').length, Object.values(RACKS.pistol).flatMap(({ options }) => options).length);
 });
 
 test('Inspect_AimPressed_ClosesAndAims', async () => {

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { beforeEach, test } from 'node:test';
 
 import { packGuns } from '../../scripts/gun-models.ts';
+import { RACKS } from '../../src/weapon/modules/catalog.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { loadWeaponModels } from '../support/subjects/weapon-models.ts';
 import { createWorld } from '../support/world.ts';
@@ -12,11 +13,12 @@ import type { WeaponModels } from '../../src/weapon/models.ts';
 const guns = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
 const PARTS = ['frame', 'slide', 'magazine', 'hand'];
 const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'] as const;
-/** Правая рука, которая передёргивает затвор, и сменные модули. */
-const EXTRA: Record<string, string[]> = {
-  mrad: ['right'],
-  rifle: ['irons', 'holographic', 'collimator', 'magnifier', 'suppressor', 'vertical', 'angled', 'pointer', 'compensator', 'longMagazine', 'shortMagazine', 'openHand'],
-};
+/** Сменные модули и, если затвор передёргивают, отдельная правая рука. */
+const EXTRA = Object.fromEntries(GUNS.map((name) => {
+  const options = Object.values(RACKS[name]).flatMap((row) => row.options);
+  const wanted = options.flatMap(({ part, hand }) => [part, hand]).filter((part) => part && !PARTS.includes(part)) as string[];
+  return [name, [...new Set([...wanted, ...(name === 'mrad' ? ['right'] : [])])]];
+}));
 
 const pack = (...triangles: number[][]) => Buffer.from(Int16Array.from(triangles.flat()).buffer).toString('base64');
 const RED = [1, 0, 0];
@@ -60,7 +62,7 @@ for (const name of GUNS) {
     const built = build();
 
     // Assert
-    assert.deepEqual(Object.keys(built), [...PARTS, ...(EXTRA[name] ?? [])]);
+    assert.deepEqual(Object.keys(built).sort(), [...PARTS, ...EXTRA[name]].sort());
     for (const data of Object.values(built)) assert.ok(data.length > 0 && data.length % 27 === 0 && unitOrZeroNormals(data));
   });
 
