@@ -11,6 +11,9 @@ import type { Held } from './projection.ts';
 interface BenchParts {
   modules: Pick<Modules, 'rack' | 'points' | 'fitted'>;
   meshes: (name: WeaponName) => MeshParts;
+  /** найден ли модуль */
+  has: (name: WeaponName, slot: string, option: string) => boolean;
+  onOpen: (name: WeaponName) => void;
   onFit: (name: WeaponName, slot: string, option: string) => void;
 }
 
@@ -23,7 +26,7 @@ const HOLD = 260;
  * Мышь водит курсор, нажатие ставит модуль. Короткое нажатие клавиши оставляет крестовину открытой.
  * onFit(name, slot, option) ставит модуль и отвечает, поставлен ли он.
  */
-export const createBench = ({ modules, meshes, onFit }: BenchParts) => {
+export const createBench = ({ modules, meshes, has, onOpen, onFit }: BenchParts) => {
   const screen = createBenchScreen(meshes);
   const motion = createBenchMotion();
   let [name, pointer, pressedAt]: [WeaponName | null, number[], number] = [null, [0, 0], 0];
@@ -38,7 +41,8 @@ export const createBench = ({ modules, meshes, onFit }: BenchParts) => {
 
   const open = (weapon: WeaponName) => {
     [name, pointer] = [weapon, [0, 0]];
-    screen.open(weapon, modules.rack(weapon));
+    screen.open(weapon, modules.rack(weapon), (slot, option) => has(weapon, slot, option));
+    onOpen(weapon);
   };
 
   addEventListener('pointermove', ({ movementX, movementY }) => {

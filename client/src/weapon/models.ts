@@ -1,9 +1,10 @@
-import { FOUND, MEDKIT } from './crates/grid.ts';
+import { FOUND, MEDKIT, MODULE } from './crates/grid.ts';
 import { buildCrate, layOnCrate } from './models/crate.ts';
 import { WEAPONS } from './catalog.ts';
 import { buildGun } from './models/guns.ts';
 import { buildMedkit } from './models/medkit.ts';
-import { buildModules } from './models/modules.ts';
+import { buildModuleCrate } from './models/module-crate.ts';
+import { buildModules, someModules } from './models/modules.ts';
 import { unpack } from './models/unpack.ts';
 import { standardParts } from './modules.ts';
 import type { WeaponName } from './catalog.ts';
@@ -32,10 +33,16 @@ const found = ({ modules: shared, ...guns }: GunModels, name: WeaponName) => {
   return [...Object.values(bare), ...parts.map((part) => modules[part] ?? [])].flat();
 };
 
+const crateOf = (gunModels: GunModels, kind: CrateKind) => {
+  if (kind === MEDKIT) return buildMedkit();
+  if (kind === MODULE) return [...buildModuleCrate(), ...layOnCrate(someModules(gunModels.modules))];
+  return [...buildCrate(), ...layOnCrate(found(gunModels, kind))];
+};
+
 export const createWeaponModels = (gunModels: GunModels) => ({
   parts: once((name: WeaponName) => buildGun(name, gunModels[name], gunModels.modules)),
   ...Object.fromEntries((Object.keys(WEAPONS) as WeaponName[]).map((name) => [name, () => buildGun(name, gunModels[name], gunModels.modules)])),
   /** Ящики по виду оружия, которое лежит сверху. */
   crates: (kinds: CrateKind[] = FOUND) =>
-    Object.fromEntries(kinds.map((name) => [name, name === MEDKIT ? buildMedkit : () => [...buildCrate(), ...layOnCrate(found(gunModels, name))]])),
+    Object.fromEntries(kinds.map((kind) => [kind, () => crateOf(gunModels, kind)])),
 }) as unknown as WeaponModels;

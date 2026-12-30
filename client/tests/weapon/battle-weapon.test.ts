@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { startRig } from '../support/weapon-rig.ts';
 import type { Rig } from '../support/weapon-rig.ts';
@@ -10,6 +11,8 @@ import type { LyingBag } from '../../src/weapon/bags.ts';
 import type { GameDouble } from '../support/game.ts';
 
 const { BATTLE, MEDKIT } = await loadCrates();
+
+const isGun = (kind: string) => kind in WEAPONS;
 
 const start = async (options?: object) => {
   const rig = await startRig({ battle: true, overrides: { freeAt: (x: number, y: number) => [x, y] }, ...options });
@@ -56,7 +59,7 @@ test('Start_Battle_HandsAreEmptyAndEverythingWorks', async () => {
 test('KeyE_WeaponCrateWithBareHands_ArmsPlayer', async () => {
   // Arrange
   const rig = await start();
-  const crate = crateWith(rig, (name) => name !== MEDKIT);
+  const crate = crateWith(rig, isGun);
   standAt(rig, crate);
 
   // Act
@@ -71,7 +74,7 @@ test('KeyE_WeaponCrateWithBareHands_ArmsPlayer', async () => {
 test('KeyE_PressedTwiceAtTheCrate_DoesNotReachTheGame', async () => {
   // Arrange
   const rig = await start();
-  standAt(rig, crateWith(rig, (name) => name !== MEDKIT));
+  standAt(rig, crateWith(rig, isGun));
   const heard = [];
   addEventListener('keydown', ({ code }) => heard.push(code));
 
@@ -109,7 +112,7 @@ test('KeyE_CratesClosed_TakesNothingAndOffersNothing', async () => {
   // Arrange
   const rig = await start();
   rig.weapon.allowLoot({ shown: false, open: false });
-  standAt(rig, crateWith(rig, (name) => name !== MEDKIT));
+  standAt(rig, crateWith(rig, isGun));
 
   // Act
   rig.key('KeyE');
@@ -209,7 +212,7 @@ for (const [name, mode, g, height, offered] of [['OnSameRoof', 'roof', 20, 20, t
 test('Prompt_CrateAndBagNearby_OffersNearest', async () => {
   // Arrange
   const rig = await start();
-  const crate = crateWith(rig, (name) => name !== MEDKIT);
+  const crate = crateWith(rig, isGun);
   standAt(rig, crate);
 
   // Act
@@ -255,7 +258,7 @@ test('AllowLoot_CityLoadedDuringGathering_CratesArePlacedAnew', async () => {
   rig.weapon.allowLoot({ shown: false, open: false });
   rig.frames(130);
   loaded = true;
-  const crate = crateWith(rig, (name) => name !== MEDKIT);
+  const crate = crateWith(rig, isGun);
 
   // Act
   rig.weapon.allowLoot({ shown: true, open: true });

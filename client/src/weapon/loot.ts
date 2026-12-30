@@ -1,7 +1,8 @@
 import { markPlace, toClip } from '../shared/clip.ts';
 import { createMapPlace, fillMark } from '../shared/map-place.ts';
 import { WEAPONS } from './catalog.ts';
-import { keyOf, MEDKIT } from './crates/grid.ts';
+import { keyOf, MEDKIT, MODULE } from './crates/grid.ts';
+import { FINDS } from './modules/stash.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { DrawKit } from '../world/instances.ts';
 import type { Arsenal, Deal } from './arsenal.ts';
@@ -11,6 +12,7 @@ import type { Cell, Crate, CrateKind } from './crates/grid.ts';
 import type { Kits } from './crates/kits.ts';
 import type { Crates } from './crates.ts';
 import type { Hud } from './hud.ts';
+import type { FindName, Stash } from './modules/stash.ts';
 import type { GunVoice } from './voice.ts';
 
 /** находка: ящик, у него клетка, или сумка, у неё номер */
@@ -23,7 +25,8 @@ export interface Find extends Partial<Cell> {
 }
 
 interface Offer extends Partial<Omit<Deal, 'kind'>> {
-  kind: Deal['kind'] | 'kit';
+  kind: Deal['kind'] | 'kit' | 'module';
+  find?: FindName;
 }
 
 /** видны ли ящики, можно ли их открывать и стоят ли они во дворах */
@@ -38,10 +41,13 @@ interface LootParts {
   crates: Crates;
   bags: Bags;
   kits: Kits;
+  stash: Stash;
   hud: Hud;
   voice: GunVoice;
   held: () => WeaponName | null;
   hold: (name: WeaponName) => void;
+  /** игрок нашёл модуль, ответ: что ему об этом сказать */
+  onModule: (find: FindName) => string;
   usable: () => boolean;
   ask?: (cell: Cell) => unknown;
   lift?: (number: number) => unknown;
@@ -55,8 +61,10 @@ const REFILL = 180_000;
 const DOUBLE_PRESS = 600;
 const ANSWER_TIME = 1500;
 const NEWS_TIME = 1800;
+const MODULE_NEWS_TIME = 3500;
 const DOT = 7;
-const [YELLOW, GREEN, ORANGE] = ['#ffce54', '#2fc774', '#ff8a3c'];
+const [YELLOW, ORANGE] = ['#ffce54', '#ff8a3c'];
+const DOTS: Record<string, string> = { [MEDKIT]: '#2fc774', [MODULE]: '#4aa8ff' };
 
 /** mark и map: как далеко видна метка ящика и точка на миникарте. */
 const RULES = {
@@ -71,6 +79,7 @@ const DEALS: Record<Offer['kind'], (offer: Offer) => string> = {
   new: ({ name }) => `Взять ${titleOf(name!)}`,
   swap: ({ name, drop }) => `Сменить ${titleOf(drop!)} на ${titleOf(name!)}`,
   kit: () => 'Взять аптечку',
+  module: ({ find }) => `Взять ${FINDS[find!].take}`,
 };
 
 const isBag = ({ number }: Pick<Find, 'number'>) => number !== undefined;
@@ -80,7 +89,7 @@ const idOf = (find: Pick<Find, 'number' | 'column' | 'row'>) => (isBag(find) ? `
  * Ящики и сумки под рукой: что в них предложить, как их взять и куда ведёт метка.
  * ask(cell) спрашивает сервер про ящик, lift(number) про сумку, оба возвращают true, если тот ответит. Без сервера находка достаётся сразу.
  */
-export const createLoot = (game: Game, { arsenal, crates, bags, kits, hud, voice, held, hold, usable, ask, lift, battle = false }: LootParts) => {
+export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, onModule, hud, voice, held, hold, usable, ask, lift, battle = false }: LootParts) => {
   const rules = RULES[battle ? 'battle' : 'city'];
   let time = 0;
   let asked: { id: string; until: number } | null = null;
@@ -89,6 +98,10 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, hud, voice
 
   const offerOf = (find: Find): Offer | null => {
     if (find.weapon === MEDKIT) return kits.hasRoom ? { kind: 'kit' } : null;
+    if (find.weapon === MODULE) {
+      const inside = stash.inside(find as Cell);
+      return inside && { kind: 'module', find: inside };
+    }
     return arsenal.offer(find.weapon, held(), { bag: isBag(find) });
   };
 
@@ -102,7 +115,16 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, hud, voice
     return nearest(([...crates.all(), ...bags.all()] as Find[]).filter((find) => isReachable(find) && offerOf(find)));
   };
 
-  const collect = (name: CrateKind, from?: { bag: boolean }) => {
+  const tell = (text: string, period = NEWS_TIME) => (news = { text, until: time + period });
+
+  const collectModule = (cell: Cell) => {
+    const find = stash.take(cell);
+    if (!find) return;
+    voice.play('pickup');
+    tell(onModule(find), MODULE_NEWS_TIME);
+  };
+
+  const collect = (name: Exclude<CrateKind, typeof MODULE>, from?: { bag: boolean }) => {
     if (name === MEDKIT) {
       kits.add();
       voice.play('pickup');
@@ -120,14 +142,16 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, hud, voice
     return mine;
   };
 
-  const showMissed = () => (news = { text: 'Тебя опередили', until: time + NEWS_TIME });
+  const showMissed = () => tell('Тебя опередили');
 
   /** Ящик открыт на wait миллисекунд. own: открыл его сам игрок. */
   const open = (cell: Cell, wait: number, own: boolean) => {
     const mine = answer(cell);
     if (!crates.isFull(cell)) return;
     crates.open(cell, wait);
-    if (own) collect(crates.at(cell)?.weapon as CrateKind);
+    const kind = crates.at(cell)?.weapon;
+    if (own && kind === MODULE) collectModule(cell);
+    else if (own) collect(kind as Exclude<CrateKind, typeof MODULE>);
     else if (mine) showMissed();
   };
 
@@ -171,7 +195,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, hud, voice
   /** Метка ведёт к ближайшему полезному оружию, пока его не хватает или кончаются патроны. */
   const showMark = () => {
     const looking = access.open && game.mode === 'walk' && usable() && isWanting();
-    const find = looking ? nearest(([...crates.all(), ...bags.all()] as Find[]).filter((one) => one.weapon !== MEDKIT && offerOf(one))) : null;
+    const find = looking ? nearest(([...crates.all(), ...bags.all()] as Find[]).filter((one) => one.weapon in WEAPONS && offerOf(one))) : null;
     const distance = find ? crates.distance(find) : 0;
     if (!find || distance < REACH || distance > rules.mark) hud.hideCrate();
     else hud.showCrate(find.weapon as WeaponName, markPlace(toClip(game.camera, [find.x, find.height + MARK_HEIGHT, -find.y])), distance);
@@ -181,7 +205,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, hud, voice
     canvas.beginPath();
     if (isBag(find)) canvas.arc(x, y, DOT, 0, Math.PI * 2);
     else canvas.rect(x - DOT, y - DOT, DOT * 2, DOT * 2);
-    fillMark(canvas, isBag(find) ? ORANGE : find.weapon === MEDKIT ? GREEN : YELLOW);
+    fillMark(canvas, isBag(find) ? ORANGE : DOTS[find.weapon] ?? YELLOW);
   };
 
   return {
@@ -199,6 +223,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, hud, voice
       crates.reset();
       bags.reset();
       kits.reset();
+      stash.reset();
     },
     step(now: number) {
       time = now;

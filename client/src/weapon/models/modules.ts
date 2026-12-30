@@ -116,3 +116,10 @@ export const buildModules = (name: WeaponName, model: GunModel, shared: GunModel
   const parts = shared ? unpack(painted(shared, mount)) : {};
   return { ...unpackModules(model), ...Object.fromEntries(wanted.map((part) => [part, BUILDS[part](mount, parts, magazine)])) };
 };
+
+/** Глушитель, прицел и рукоять в ряд: их кладут на ящик с модулем. */
+export const someModules = (shared: GunModel | undefined) => {
+  if (!shared) return [];
+  const { suppressor, holographic, vertical } = unpack(painted(shared, MOUNTS.rifle));
+  return [...moved(suppressor, [0, 0, -0.02]), ...moved(holographic, [0, -0.02, 0.05]), ...moved(vertical, [0, 0.03, 0.14])];
+};

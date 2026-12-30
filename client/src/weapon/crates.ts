@@ -1,6 +1,6 @@
 import { clamp } from '../shared/math.ts';
-import { BATTLE, CITY, keyOf, MEDKIT } from './crates/grid.ts';
-import { createBeams, GREEN, YELLOW } from './crates/beams.ts';
+import { BATTLE, CITY, keyOf, MEDKIT, MODULE } from './crates/grid.ts';
+import { BLUE, createBeams, GREEN, YELLOW } from './crates/beams.ts';
 import { createLayer } from './crates/layer.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { DrawKit } from '../world/instances.ts';
@@ -8,6 +8,7 @@ import type { Cell, Crate } from './crates/grid.ts';
 
 export type Crates = ReturnType<typeof createCrates>;
 
+const COLORS: Record<string, number[]> = { [MEDKIT]: GREEN, [MODULE]: BLUE };
 const REMEMBERED = 400;
 const GROWTH = 330;
 
@@ -93,7 +94,7 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
       const seen = shown ? near : [];
       const sized = seen.filter((crate) => distance(crate) < visible).map((crate) => ({ ...crate, size: sizeOf(crate) }));
       for (const { weapon, show } of layers) show(kit, sized.filter((crate) => crate.weapon === weapon));
-      if (showBeams) showBeams(kit, seen.map((crate) => ({ ...crate, color: crate.weapon === MEDKIT ? GREEN : YELLOW })));
+      if (showBeams) showBeams(kit, seen.map((crate) => ({ ...crate, color: COLORS[crate.weapon] ?? YELLOW })));
     },
   };
 };

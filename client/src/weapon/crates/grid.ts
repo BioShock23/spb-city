@@ -8,9 +8,10 @@ const TRIES = 8;
 const ROOM = 0.8;
 const ROADSIDE = 10;
 export const MEDKIT = 'medkit';
+export const MODULE = 'module';
 
 /** что лежит в ящике */
-export type CrateKind = WeaponName | typeof MEDKIT;
+export type CrateKind = WeaponName | typeof MEDKIT | typeof MODULE;
 
 /** клетка сетки ящиков */
 export type Cell = Take;
@@ -28,7 +29,7 @@ export type CrateGrid = ReturnType<typeof createGrid>;
 export const keyOf = ({ column, row }: Cell) => `${column}:${row}`;
 
 /** Число от 0 до 1, одинаковое в любом браузере. */
-const chance = ({ column, row }: Cell, salt: number) => {
+export const chance = ({ column, row }: Cell, salt: number) => {
   let value = Math.imul(column, 0x9e3779b1) ^ Math.imul(row, 0x85ebca6b) ^ Math.imul(salt + 1, 0xc2b2ae35);
   value = Math.imul(value ^ (value >>> 15), 0x2c1b3c6d);
   value = Math.imul(value ^ (value >>> 12), 0x297a2d39);
@@ -73,10 +74,10 @@ export const createGrid = ({ size, shares }: { size: number; shares: Partial<Rec
 
 export const CITY = createGrid({ size: 90, shares: { rifle: 3, shotgun: 3, mp9: 3, apc9: 3, scar: 2, beretta: 2, aa12: 2, mrad: 1, barrett: 1 } });
 
-/** В бою семь ящиков из десяти с оружием, чаще слабым, остальные с аптечкой. */
+/** В бою шесть ящиков из десяти с оружием, чаще слабым, остальные пополам с аптечками и модулями. */
 export const BATTLE = createGrid({
   size: 50,
-  shares: { pistol: 10, mp9: 8, apc9: 8, shotgun: 8, beretta: 6, rifle: 6, scar: 3, aa12: 3, mrad: 1, barrett: 1, [MEDKIT]: 23 },
+  shares: { pistol: 10, mp9: 8, apc9: 8, shotgun: 8, beretta: 6, rifle: 6, scar: 3, aa12: 3, mrad: 1, barrett: 1, [MEDKIT]: 21, [MODULE]: 18 },
 });
 
 export const { cellsAround, placeCrate, found: FOUND } = CITY;

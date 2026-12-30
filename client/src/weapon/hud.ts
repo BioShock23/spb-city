@@ -74,9 +74,10 @@ export const createHud = () => {
       }
       list.classList.toggle('idle', now - changedAt > IDLE_AFTER);
     },
-    /** Напоминает, что на это оружие вешаются модули. */
-    showFit(visible: boolean) {
+    /** Напоминает, что на это оружие вешаются модули. fresh: для него есть новая находка. */
+    showFit(visible: boolean, fresh = false) {
       fit.hidden = !visible;
+      fit.classList.toggle('fresh', fresh);
     },
     showKits({ count, offered }: Pick<Kits, 'count' | 'offered'>) {
       if (!kits) list.append((kits = createKitsRow()));

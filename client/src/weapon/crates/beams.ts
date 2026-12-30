@@ -13,6 +13,7 @@ interface LitSpot {
 
 export const YELLOW = [1, 0.66, 0.12];
 export const GREEN = [0.12, 0.85, 0.36];
+export const BLUE = [0.1, 0.45, 1];
 export const WHITE = [0.8, 0.9, 1];
 export const ORANGE = [1, 0.34, 0.1];
 

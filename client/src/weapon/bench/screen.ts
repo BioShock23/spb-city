@@ -29,6 +29,7 @@ interface Shown {
 }
 
 const ICON = { width: 116, height: 46 };
+const MISSING = 'ещё не найден';
 const CLOSING = 160;
 const HEADING = 14;
 const SVG = 'http://www.w3.org/2000/svg';
@@ -71,7 +72,8 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
     get tiles() {
       return tiles;
     },
-    open(name: WeaponName, rack: Rack) {
+    /** has: найден ли модуль, остальные видны, но не ставятся. */
+    open(name: WeaponName, rack: Rack, has: (slot: string, option: string) => boolean) {
       clearTimeout(hiding);
       const [size, parts] = [{ width: innerWidth, height: innerHeight }, meshes(name)];
       const scale = scaleFor(size);
@@ -85,11 +87,11 @@ export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
       }));
       tiles = layOut(rack, size).map((tile) => {
         const option = rack[tile.slot].options.find((one) => one.name === tile.option)!;
-        const element = create('div', { className: 'tile' }, icons.get(option)!, create('span', { textContent: option.title }));
+        const element = create('div', { className: has(tile.slot, tile.option) ? 'tile' : 'tile missing' }, icons.get(option)!, create('span', { textContent: option.title }));
         Object.assign(element.style, { width: `${TILE.width}px`, height: `${TILE.height}px`, margin: `${-TILE.height / 2}px 0 0 ${-TILE.width / 2}px` });
         element.style.transform = `translate(${tile.x}px,${tile.y}px) scale(${scale})`;
         root.append(element);
-        return { ...tile, element, about: option };
+        return { ...tile, element, about: has(tile.slot, tile.option) ? option : { ...option, good: [], bad: [MISSING] } };
       });
       lines = Object.entries(rack).map(([slot, { title, side }]) => {
         const own = tiles.filter((tile) => tile.slot === slot);

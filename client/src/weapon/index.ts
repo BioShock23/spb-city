@@ -22,6 +22,7 @@ import { createLoot } from './loot.ts';
 import { refit } from './magazine.ts';
 import { createWeaponModels } from './models.ts';
 import { createModules } from './modules.ts';
+import { createStash } from './modules/stash.ts';
 import { MOUNTS } from './modules/mounts.ts';
 import { createOptics } from './optics.ts';
 import { FALL_TIME } from './parts.ts';
@@ -46,6 +47,7 @@ import type { AimView } from './aim.ts';
 import type { Outfit } from './arsenal.ts';
 import type { Weapon, WeaponName } from './catalog.ts';
 import type { Cell } from './crates/grid.ts';
+import type { FindName } from './modules/stash.ts';
 import type { Footing } from './lean.ts';
 import type { GunModels } from './models.ts';
 import type { FallenMagazine } from './parts.ts';
@@ -76,8 +78,8 @@ interface GunOptions {
 }
 
 const MODES = new Set(['walk', 'roof', 'top', 'boat']);
+const isTouch = () => matchMedia('(pointer:coarse)').matches;
 const LONGEST_FRAME = 0.05;
-/** Толчок, с которым модуль встаёт на место. */
 /** Модуль защёлкнулся: оружие подпрыгивает и чуть перекатывается в руках. */
 const SEATED = { lift: 0.012, back: 0.012, pitch: 0.05, roll: 0.11 };
 
@@ -107,6 +109,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   const shells = createShells(game, { onLand: (name, loudness) => voice.play('casing', name, loudness) });
   const arsenal = createArsenal(outfit);
   const modules = createModules();
+  const stash = createStash({ all: !battle });
   const { ammo } = arsenal;
   const state: GunState = { ...mechanics.createTrigger(), name: arsenal.slots[0], aiming: false, tracers: [] };
   const stance = createStance();
@@ -182,9 +185,11 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   const bench = createBench({
     modules,
     meshes: models.parts,
+    has: stash.has,
+    onOpen: stash.look,
     onFit(name: WeaponName, slot: string, option: string) {
-      if (!modules.fit(name, slot, option)) return voice.play('dry', name);
-      Object.assign(ammo[name], refit(ammo[name], weaponNow().capacity));
+      if (!stash.has(name, slot, option) || !modules.fit(name, slot, option)) return voice.play('dry', name);
+      Object.assign(ammo[name], refit(ammo[name], modules.weapon(name).capacity));
       voice.play('magazineIn', name);
       recoil.nudge(SEATED);
     },
@@ -215,10 +220,25 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     if (arsenal.has(chosen)) hold(state.name === chosen ? null : chosen);
   };
 
+  /** С телефона крестовину не открыть, поэтому там находки сами встают на пустые места. */
+  const dress = (name: WeaponName) => {
+    if (battle && isTouch()) for (const [slot, option] of stash.spare(name, modules.fitted(name))) modules.fit(name, slot, option);
+    Object.assign(ammo[name], refit(ammo[name], modules.weapon(name).capacity));
+  };
+
+  const praise = (find: FindName) => {
+    const name = state.name;
+    if (!name) return 'Модуль твой, встанет на оружие, когда найдёшь';
+    if (!stash.suits(name, find)) return 'Сюда не встанет, но пригодится на другом оружии';
+    dress(name);
+    return isTouch() ? `Модуль стоит на ${WEAPONS[name].title}` : 'Модуль твой, нажми X, чтобы поставить';
+  };
+
   const loot = createLoot(game, {
-    arsenal, bags, kits, hud, voice, usable, battle,
+    arsenal, bags, kits, stash, onModule: praise, hud, voice, usable, battle,
     hold(name: WeaponName) {
-      modules.reset(name);
+      if (!battle) modules.reset(name);
+      dress(name);
       hold(name);
     },
     crates: createCrates(game, models.crates((battle ? BATTLE : CITY).found), { battle }),
@@ -283,8 +303,8 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     shells.step(dt);
     const active = armed();
     hud.showWeapon(active);
-    hud.showList(usable() && !matchMedia('(pointer:coarse)').matches, arsenal.slots, state.name, now);
-    hud.showFit(active);
+    hud.showList(usable() && !isTouch(), arsenal.slots, state.name, now);
+    hud.showFit(active, active && stash.hasNews(state.name!));
     if (battle) hud.showKits(kits);
     loot.step(now);
     if (active) hud.showCounter(state.name!, ammo[state.name!], Boolean(state.reload), weaponNow().capacity);
@@ -323,7 +343,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     /** { shown, open }: видны ли ящики и можно ли их открывать. */
     allowLoot: loot.allow,
     /** Сменные модули и крестовина, на которой их меняют. */
-    modules, bench,
+    modules, bench, stash,
     /** Сколько раз игрок выстрелил. */
     get shots() {
       return shots;

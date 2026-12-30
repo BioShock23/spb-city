@@ -6,7 +6,7 @@ import { loadCrates } from '../support/subjects/crates.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
 import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
 
-const { BARE, BATTLE, createArsenal, createCrates, MEDKIT } = await loadCrates();
+const { BARE, BATTLE, createArsenal, createCrates, MEDKIT, MODULE } = await loadCrates();
 const MESHES = Object.fromEntries(BATTLE.found.map((name: string) => [name, () => Array(9 * 3).fill(0)]));
 
 const setUp = (overrides?: object) => {
@@ -30,7 +30,7 @@ test('PlaceCrate_BattleCell_IsSameForEveryPlayerInsideFiftyMetres', () => {
   assert.ok(first.x >= 50 && first.x < 100 && first.y >= -50 && first.y < 0);
 });
 
-test('PlaceCrate_ManyBattleCells_GiveMostlyWeakWeaponsAndSomeMedkits', () => {
+test('PlaceCrate_ManyBattleCells_GiveMostlyWeakWeaponsThenMedkitsAndModules', () => {
   // Arrange
   const game = createGame();
 
@@ -39,7 +39,8 @@ test('PlaceCrate_ManyBattleCells_GiveMostlyWeakWeaponsAndSomeMedkits', () => {
 
   // Assert
   const share = (...names: string[]) => found.filter((name: string) => names.includes(name)).length / found.length;
-  assert.ok(Math.abs(share(MEDKIT) - 0.3) < 0.05, `${share(MEDKIT)}`);
+  assert.ok(Math.abs(share(MEDKIT) - 0.22) < 0.05, `${share(MEDKIT)}`);
+  assert.ok(Math.abs(share(MODULE) - 0.19) < 0.05, `${share(MODULE)}`);
   assert.ok(share('mrad', 'barrett') > 0 && share('mrad', 'barrett') < 0.06);
   assert.ok(share('pistol', 'mp9', 'apc9', 'shotgun') > share('rifle', 'scar', 'aa12', 'mrad', 'barrett') * 1.5);
 });
