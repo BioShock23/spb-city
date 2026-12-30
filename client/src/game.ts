@@ -1,6 +1,8 @@
 import gunModels from 'gun-models';
 
 import { startApp } from './app/index.ts';
+import { startBench } from './bench/index.ts';
+import { isBench } from './bench/mode.ts';
 import { startBattle } from './battle/index.ts';
 import { startShotArrow } from './battle/hit/index.ts';
 import { isBattle } from './battle/mode.ts';
@@ -46,6 +48,8 @@ type Battle = ReturnType<typeof startBattle>;
 export type GameParts = ReturnType<typeof start>;
 
 const battling = isBattle(location);
+/** Замер один в городе: чужие игроки сделали бы его разным. */
+const measuring = !battling && isBench(location);
 let buttons: TouchButtons;
 
 /** До движка: он ищет наши кнопки на странице, а погибший не должен управлять игрой раньше остальных обработчиков. */
@@ -98,7 +102,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
     }));
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, footwork, look, car }));
   }
-  const server = chooseServer(location);
+  const server = measuring ? '' : chooseServer(location);
   const hit = battling ? startShotArrow(game) : police;
   net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), onKill: (kill) => killMark?.show(kill), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, footwork, weapon, health, car, people, carFinder }));
@@ -107,6 +111,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
     battle: () => (battle && net?.link?.ready ? { round: battle.round, now: net.clock.now() } : null),
     wanted: () => (police?.state.level ?? 0) > 0,
   }));
+  if (measuring) attempt('замер', () => startBench(game));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {
     const lifeBars = createLifeBars(game, police.sees);
