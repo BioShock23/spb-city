@@ -1,5 +1,5 @@
-import { clamp } from '../../../shared/math.ts';
-import type { Vec2 } from '../../../engine/shared/math/vec3.ts';
+import { clamp } from '../../shared/math.ts';
+import type { Vec2 } from '../../engine/shared/math/vec3.ts';
 import type { RoadPart } from './graph.ts';
 
 const CELL = 24;

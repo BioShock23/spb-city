@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 use crate::protocol::{
-    Bag, Bags, Board, Bot, BotShot, BotStep, BotTake, Cars, Change, Circle, City, ClientMessage, Daytime, Died, Dot,
-    Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift, Mode, Motion, Neighbor, Officer,
-    Overview, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused,
-    Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot, Stance, Struck, Take, Taken, VERSION, Wanted, Weapon,
-    Weather, Welcome, Wounded, Zone,
+    Bag, Bags, Board, Bot, BotBoard, BotPark, BotShot, BotStep, BotTake, Cars, Change, Circle, City, ClientMessage,
+    Daytime, Died, Dot, Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift, Mode, Motion,
+    Neighbor, Officer, Overview, Park, Parked, Patrol, Person, Phase, Ping, Placed, Pong, Ram, Rammed, Ray, Ready,
+    Reason, Refused, Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot, Stance, Struck, Take, Taken, VERSION,
+    Wanted, Weapon, Weather, Welcome, Wounded, Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -226,6 +226,23 @@ pub fn examples() -> String {
             })
             .encode(),
         ),
+        (
+            "botboard",
+            ClientMessage::BotBoard(BotBoard { id: 9, number: 3 }).encode(),
+        ),
+        (
+            "botpark",
+            ClientMessage::BotPark(BotPark {
+                id: 9,
+                place: Park {
+                    x: 12.5,
+                    y: -8.0,
+                    height: 0.15,
+                    yaw: Angle(1.5),
+                },
+            })
+            .encode(),
+        ),
         ("round", ServerMessage::Round(round).encode()),
         (
             "placed",
@@ -323,6 +340,7 @@ pub fn examples() -> String {
             ServerMessage::Rammed(Rammed {
                 by: 300,
                 car: 21,
+                target: 4,
                 officer: 22,
                 x: 4.5,
                 y: -8.0,

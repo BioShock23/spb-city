@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 
-import { createArena } from '../support/battle-arena.ts';
+import { createArena, readArenaCars } from '../support/battle-arena.ts';
 import { openTown } from '../support/real-town.ts';
 import type { ArenaOptions } from '../support/battle-arena.ts';
 
 const MINUTE = 60_000;
 const SENNAYA = { x: 151, y: -1287 };
+const CARS = readArenaCars('Сенная площадь');
 let town: Awaited<ReturnType<typeof openTown>>;
 
 before(async () => {
@@ -14,7 +15,7 @@ before(async () => {
 });
 
 const play = (options: ArenaOptions) => {
-  const arena = createArena(town as unknown as Parameters<typeof createArena>[0], { middle: SENNAYA, ...options });
+  const arena = createArena(town as unknown as Parameters<typeof createArena>[0], { middle: SENNAYA, cars: CARS, ...options });
   arena.prepare(900);
   arena.share();
   const begun = arena.now;
@@ -29,10 +30,13 @@ test('Arena_TwentyBotsInRealCity_FightLastsAndThinsOutGradually', () => {
   // Assert
   assert.equal(arena.alive().length, 1);
   assert.ok(lasted > 4 * MINUTE && lasted < 8 * MINUTE, `${lasted}`);
-  assert.ok(deaths[0] > MINUTE && deaths[9] > 2 * MINUTE, `${deaths}`);
+  assert.ok(deaths[0] > 0.7 * MINUTE && deaths[9] > 1.7 * MINUTE, `${deaths}`);
   assert.equal(arena.log.refused, 0);
   assert.equal(arena.log.water, 0);
   assert.ok(arena.log.deaths.filter(({ by }) => by).length > 12);
+  assert.ok(arena.log.rides.length > 6 && arena.log.rides.some(({ metres }) => metres > 150), `${arena.log.rides.length}`);
+  const landed = arena.log.landings.map((at, i) => at - arena.log.jumps[i]);
+  assert.ok(landed.reduce((sum, time) => sum + time, 0) / landed.length < 22_000);
 });
 
 test('Arena_NineteenBotsInOneBrowser_CostLittleTimePerFrame', () => {

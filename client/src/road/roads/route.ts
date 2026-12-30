@@ -1,5 +1,5 @@
 import { createHeap } from './heap.ts';
-import type { Vec2 } from '../../../engine/shared/math/vec3.ts';
+import type { Vec2 } from '../../engine/shared/math/vec3.ts';
 import type { RoadNode, RoadPart } from './graph.ts';
 import type { RoadSpot } from './nearby.ts';
 

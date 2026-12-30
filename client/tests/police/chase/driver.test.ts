@@ -3,9 +3,9 @@ import { test } from 'node:test';
 
 import { loadPoliceDriver } from '../../support/subjects/police-driver.ts';
 import { createWorld } from '../../support/world.ts';
-import type { Order } from '../../../src/police/chase/driver.ts';
+import type { Order } from '../../../src/road/driver.ts';
 
-type Driver = typeof import('../../../src/police/chase/driver.ts');
+type Driver = typeof import('../../../src/road/driver.ts');
 
 type Body = Parameters<Driver['drive']>[0];
 

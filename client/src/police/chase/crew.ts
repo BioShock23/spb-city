@@ -1,11 +1,11 @@
 import { clamp } from '../../shared/math.ts';
 import { between } from '../../shared/random.ts';
-import { drive, keepOnRoad, speeds } from './driver.ts';
+import { drive, keepOnRoad, speeds } from '../../road/driver.ts';
 import { HOT } from './reinforcements.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Sight } from '../sight.ts';
 import type { Wanted } from '../wanted.ts';
-import type { Order } from './driver.ts';
+import type { Order } from '../../road/driver.ts';
 import type { Fleet, PoliceCar, Unit } from './fleet.ts';
 import type { Navigator } from './navigator.ts';
 import type { Decide } from './orders.ts';

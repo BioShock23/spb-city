@@ -1,10 +1,10 @@
 import { playerMotion } from './player-motion.ts';
-import { createRoads } from './roads.ts';
+import { createRoads } from '../../road/roads.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Road } from '../../engine/shared/city/decode/roads-and-water.ts';
 import type { WantedState } from '../wanted.ts';
-import type { Roads } from './roads.ts';
-import type { Route } from './roads/route.ts';
+import type { Roads } from '../../road/roads.ts';
+import type { Route } from '../../road/roads/route.ts';
 
 const REROUTE = 0.35;
 const MOVED = 3;

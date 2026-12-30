@@ -44,6 +44,8 @@ test('Encode_BattleMessages_MatchServerBytes', () => {
     lead: { bots: [{ id: 9, motion: MOTION }] },
     botshoot: { id: 9, shot: { weapon: 'mp9', rays: [RAY] } },
     bottake: { id: 9, cell },
+    botboard: { id: 9, number: 3 },
+    botpark: { id: 9, place: { x: 12.5, y: -8, height: 0.15, yaw: 1.5 } },
   };
 
   // Act
@@ -80,7 +82,7 @@ test('браузер читает сообщения сервера', () => {
   assert.deepEqual(decode(buffer('struck')), { type: 'struck', by: 3, left: 84 });
   assert.deepEqual(decode(buffer('died')), { type: 'died', id: 9, by: 3, weapon: 'rifle' });
   assert.deepEqual(decode(buffer('replied')), { type: 'replied', id: 3, number: 5, ray: RAY });
-  assert.deepEqual(decode(buffer('rammed')), { type: 'rammed', by: 300, car: 21, officer: 22, x: 4.5, y: -8, spin: 0.25 });
+  assert.deepEqual(decode(buffer('rammed')), { type: 'rammed', by: 300, car: 21, target: 4, officer: 22, x: 4.5, y: -8, spin: 0.25 });
   assert.deepEqual(decode(buffer('wounded')), { type: 'wounded', by: 3, number: 5, damage: 16 });
   assert.deepEqual(decode(buffer('city')), { type: 'city', ...CITY });
   assert.deepEqual(decode(buffer('refused')), { type: 'refused', reason: 'full' });

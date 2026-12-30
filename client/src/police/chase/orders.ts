@@ -5,7 +5,7 @@ import { playerMotion } from './player-motion.ts';
 import { createTargets } from './targets.ts';
 import type { Rival } from '../../net/peers.ts';
 import type { Sight } from '../sight.ts';
-import type { Order } from './driver.ts';
+import type { Order } from '../../road/driver.ts';
 import type { Unit } from './fleet.ts';
 import type { CruiseParts, Pursuit } from './orders/cruise.ts';
 

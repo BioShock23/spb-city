@@ -87,6 +87,7 @@ export const openTown = async () => {
     tileOf: engine.tileIndexAt,
     water: engine.isWaterAt,
     ground: engine.groundHeightAt,
+    shut: () => false,
     streetAt: engine.streetNameAt,
     freeAt: engine.findClearSpot,
     /** Ставит на плитку одну ограду: два конца и верх. */

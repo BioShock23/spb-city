@@ -20,9 +20,9 @@ use crate::battle::plane::{Route, passenger};
 use crate::battle::ring::{Ring, circle_at};
 use crate::crates::Crates;
 use crate::protocol::{
-    Bag, Bags as BagList, Board, Bot, BotShot, BotTake, Cars, Circle, City, ClientMessage, Daytime, Died, Fired, Heal,
-    Healed, Herd, Lead, Left, Lift, Mode, Motion, Park, Parked, Phase, Placed, PlayerId, Rammed, Round, Scene,
-    ServerMessage, Shot, Struck, Take, Weapon, Weather, Welcome,
+    Bag, Bags as BagList, Board, Bot, BotBoard, BotPark, BotShot, BotTake, Cars, Circle, City, ClientMessage, Daytime,
+    Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Mode, Motion, Park, Parked, Phase, Placed, PlayerId, Rammed,
+    Round, Scene, ServerMessage, Shot, Struck, Take, Weapon, Weather, Welcome,
 };
 use crate::random::Dice;
 use crate::scenario::{Letter, Mail, Scenario, To};
@@ -519,7 +519,7 @@ impl Battle {
         if let Some(car) = place.and_then(|place| self.garage.board(id, number, place)) {
             self.show_car(To::All, car);
         } else if let Some(car) = self.garage.find(number).cloned() {
-            self.show_car(To::One(id), car);
+            self.show_car(To::One(self.owner(id)), car);
         }
     }
 
@@ -531,6 +531,14 @@ impl Battle {
 
     fn leads(&self, id: PlayerId, bot: PlayerId) -> bool {
         id != 0 && self.fighters.get(&bot).is_some_and(|bot| bot.leader == id)
+    }
+
+    /// Чей браузер двигает этого бойца.
+    fn owner(&self, id: PlayerId) -> PlayerId {
+        self.fighters
+            .get(&id)
+            .filter(|fighter| fighter.bot)
+            .map_or(id, |bot| bot.leader)
     }
 
     fn shepherds(&self, now: f64) -> Vec<Shepherd> {
@@ -650,8 +658,9 @@ impl Scenario for Battle {
             ClientMessage::Harm(harm) => self.harm(id, harm.left, now),
             ClientMessage::Ram(ram) => {
                 if self.is_on() && self.world.rams(id, &ram, now) {
+                    let owner = self.owner(ram.target);
                     self.mail
-                        .send(To::One(ram.target), ServerMessage::Rammed(Rammed::from(id, ram)));
+                        .send(To::One(owner), ServerMessage::Rammed(Rammed::from(id, ram)));
                 }
             }
             ClientMessage::Take(cell) => self.take(id, &cell, now),
@@ -674,6 +683,10 @@ impl Scenario for Battle {
             }
             ClientMessage::BotShoot(BotShot { id: bot, shot }) if self.leads(id, bot) => self.shoot(bot, shot, now),
             ClientMessage::BotTake(BotTake { id: bot, cell }) if self.leads(id, bot) => self.take(bot, &cell, now),
+            ClientMessage::BotBoard(BotBoard { id: bot, number }) if self.leads(id, bot) => {
+                self.board(bot, number, now);
+            }
+            ClientMessage::BotPark(BotPark { id: bot, place }) if self.leads(id, bot) => self.park(bot, &place),
             _ => {}
         }
         self.tell_round(now);

@@ -11,6 +11,8 @@ import type { Wants } from './goals.ts';
 import type { Ground, Point } from './ground.ts';
 import type { BotGun } from './gun.ts';
 import type { Paths } from './paths.ts';
+import type { Rides } from './rides.ts';
+import type { Leg } from './wheel.ts';
 
 export type Brain = ReturnType<typeof createBrain>;
 
@@ -38,6 +40,7 @@ interface BrainParts {
   flow: Flow;
   chance: Chance;
   crates: BotCrates;
+  rides: Rides;
   /** просит сервер открыть ящик */
   take: (bot: Bot, crate: GunCrate) => void;
 }
@@ -55,6 +58,9 @@ const RETHINK = 9000;
 const RETRY = 900;
 const HEARING = 75;
 const DEAF = 3500;
+/** Как охотно смелый водитель останавливается ради врага, за одно решение. */
+const STOPS = 0.25;
+const STOP_REACH = 45;
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -62,7 +68,7 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  * Решения бота, несколько раз в секунду. Меняет только самого бота: goal, куда и зачем идёт, target, в кого целится,
  * footing, куда шагает в бою, pace, с какой скоростью. Ходьбой, стрельбой и связью занимаются соседние части.
  */
-export const createBrain = ({ ground, paths, flow, chance, crates, take }: BrainParts) => {
+export const createBrain = ({ ground, paths, flow, chance, crates, rides, take }: BrainParts) => {
   const dropTicket = (bot: Bot) => {
     if (bot.ticket) bot.ticket.dropped = true;
     bot.ticket = null;
@@ -71,24 +77,34 @@ export const createBrain = ({ ground, paths, flow, chance, crates, take }: Brain
   const mustLeave = (bot: Bot, { zone, circle }: Pick<Scene, 'zone' | 'circle'>, now: number) => mustMove(bot, zone, circle, now, zone && flow.distance(bot.x, bot.y));
 
   /** К новому кругу все идут по общей карте дорог, она знает мосты и обходы. */
-  const goInside = (bot: Bot, { zone: { to } }: { zone: Zone }, now: number) => {
+  const goInside = (bot: Bot, scene: Scene & { zone: Zone }, now: number) => {
+    const { to } = scene.zone;
     const depth = to.radius - depthIn(to, chance);
     const path = flow.path(bot, ({ x, y }) => Math.hypot(x - to.x, y - to.y) < depth);
     if (!path) return false;
-    dropTicket(bot);
-    Object.assign(bot, { goal: { kind: 'zone', ...(path.at(-1) ?? { x: bot.x, y: bot.y }), since: now }, path, stuck: 0 });
+    const goal: NewGoal = { kind: 'zone', ...(path.at(-1) ?? { x: bot.x, y: bot.y }) };
+    if (bot.mode === 'car' || rides.choose(bot, goal, scene, now)) go(bot, goal, now, scene);
+    else {
+      dropTicket(bot);
+      Object.assign(bot, { goal: { ...goal, since: now }, path, stuck: 0, car: 0 });
+    }
     return true;
   };
 
-  const go = (bot: Bot, goal: NewGoal, now: number) => {
+  /** Со scene бот может сначала пойти к машине, если на ней быстрее. За рулём пешая дорога не нужна. */
+  const go = (bot: Bot, goal: NewGoal, now: number, scene?: Scene) => {
     dropTicket(bot);
-    Object.assign(bot, { goal: { ...goal, since: now }, path: [], stuck: 0, ticket: paths.ask(bot, goal) });
+    Object.assign(bot, { goal: { ...goal, since: now }, path: [], stuck: 0 });
+    if (bot.mode === 'car') return;
+    bot.car = scene ? rides.choose(bot, goal, scene, now) : 0;
+    bot.ticket = paths.ask(bot, rides.placeOf(bot) ?? goal);
   };
 
   const forget = (bot: Bot, now: number, wait = 0) => {
     dropTicket(bot);
     if (bot.goal?.crate) bot.avoided.add(crates.keyOf(bot.goal.crate));
     Object.assign(bot, { goal: null, path: [], stuck: 0, waits: now + wait });
+    if (bot.mode !== 'car') Object.assign(bot, { car: 0, boards: 0 });
   };
 
   /** Дорога нашлась или нет. */
@@ -138,15 +154,15 @@ export const createBrain = ({ ground, paths, flow, chance, crates, take }: Brain
     if (mustLeave(bot, scene, now)) {
       if (zone && goInside(bot, scene as Scene & { zone: Zone }, now)) return;
       const spot = chooseSpot(bot, next!, { ground, chance, others, near: 0 });
-      if (spot) return go(bot, { kind: 'zone', ...spot }, now);
+      if (spot) return go(bot, { kind: 'zone', ...spot }, now, scene);
     }
     if (wantsCrate(bot)) {
       const better = crates.full().filter((crate) => !bot.gun || handlingOf(crate.weapon)!.rank > handlingOf(bot.weapon)!.rank);
       const crate = chooseCrate(bot, better, { zone, claimed: scene.claimed, danger: bot.gun ? [] : scene.noises, farthest: bot.gun ? 130 : 420 });
-      if (crate) return go(bot, { kind: 'crate', x: crate.x, y: crate.y, crate }, now);
+      if (crate) return go(bot, { kind: 'crate', x: crate.x, y: crate.y, crate }, now, scene);
     }
     const spot = next && chooseSpot(bot, next, { ground, chance, others });
-    if (spot) go(bot, { kind: 'roam', ...spot }, now);
+    if (spot) go(bot, { kind: 'roam', ...spot }, now, scene);
     else bot.waits = now + RETRY;
   };
 
@@ -168,6 +184,11 @@ export const createBrain = ({ ground, paths, flow, chance, crates, take }: Brain
     if (!bot.goal) {
       if (now < bot.waits && !mustLeave(bot, scene, now)) return;
       return chooseGoal(bot, scene, now);
+    }
+    if (bot.car) {
+      bot.pace = RUN;
+      if (!rides.approach(bot, now)) go(bot, bot.goal, now);
+      return;
     }
     const reach = bot.goal.kind === 'crate' ? LOOT_REACH : 2;
     if (!bot.ticket && (distance(bot, bot.goal) < reach || !bot.path.length)) arrive(bot, now);
@@ -205,6 +226,20 @@ export const createBrain = ({ ground, paths, flow, chance, crates, take }: Brain
     bot.pace = RUN;
   };
 
+  /** За рулём: едет к цели, а ради врага останавливается, если смелый или в него уже попали. */
+  const cruise = (bot: Bot, scene: Scene, now: number) => {
+    const enemy = scene.peaceful ? null : notice(bot, scene, now);
+    const outside = scene.circle && distance(bot, scene.circle) > scene.circle.radius;
+    if (bot.gun && !bot.target) refill(bot.gun, now);
+    if (enemy && bot.gun && !outside && distance(bot, enemy) < Math.min(STOP_REACH, handlingOf(bot.weapon)!.reach)) {
+      const calm = bot.goal?.kind === 'zone' ? 0 : bot.character.boldness * STOPS;
+      if (now < bot.angry || chance.happens(calm)) return rides.halt(bot);
+    }
+    if (bot.goal && isStale(bot, scene, now)) forget(bot, now);
+    if (!bot.goal) chooseGoal(bot, scene, now);
+    if (!bot.goal) rides.halt(bot);
+  };
+
   /** Цель скрылась: смелые идут туда, где видели её в последний раз, остальные ждут за углом. */
   const chase = (bot: Bot, scene: Scene, now: number) => {
     if (bot.goal?.kind === 'hunt' || now < bot.waits) return travel(bot, scene, now);
@@ -218,6 +253,7 @@ export const createBrain = ({ ground, paths, flow, chance, crates, take }: Brain
 
   return {
     think(bot: Bot, scene: Scene, now: number) {
+      if (bot.mode === 'car') return cruise(bot, scene, now);
       const enemy = scene.peaceful ? null : notice(bot, scene, now);
       const outside = scene.circle && distance(bot, scene.circle) > scene.circle.radius;
       if (enemy) bot.decided = false;
@@ -235,8 +271,14 @@ export const createBrain = ({ ground, paths, flow, chance, crates, take }: Brain
       if (!hit && (bot.target || away > HEARING || now < bot.deaf)) return;
       bot.deaf = now + DEAF;
       Object.assign(bot, { alert: { x: noise.x, y: noise.y, until: now + 2200 }, angry: hit ? now + 5000 : bot.angry });
-      const free = bot.gun && !bot.target && bot.goal?.kind !== 'zone' && bot.goal?.kind !== 'hunt';
+      const free = bot.mode === 'walk' && bot.gun && !bot.target && bot.goal?.kind !== 'zone' && bot.goal?.kind !== 'hunt';
       if (free && chance.happens(bot.character.boldness * (hit ? 0.8 : 0.12))) go(bot, { kind: 'hunt', x: noise.x, y: noise.y }, now);
+    },
+    /** Приехал или застрял: выходит и дальше идёт пешком. */
+    alight(bot: Bot, leg: Leg, now: number) {
+      const out = rides.leave(bot, now);
+      if (out && bot.goal && leg === 'arrived') go(bot, bot.goal, now);
+      else forget(bot, now);
     },
     go,
     forget,

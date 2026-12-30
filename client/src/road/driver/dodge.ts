@@ -1,8 +1,14 @@
-import { clamp } from '../../../shared/math.ts';
-import type { Obstacle } from '../obstacles.ts';
+import { clamp } from '../../shared/math.ts';
 import type { PathPoint } from '../roads/route.ts';
 
 const { abs, hypot, max } = Math;
+
+/** что объехать: место и половина ширины */
+export interface Obstacle {
+  x: number;
+  y: number;
+  size: number;
+}
 
 interface PathMark {
   side: number;

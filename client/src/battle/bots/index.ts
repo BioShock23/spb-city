@@ -1,3 +1,4 @@
+import { isInAir } from '../../shared/air-mode.ts';
 import { equip, createBot, motionOf } from './bot.ts';
 import { createBrain } from './brain.ts';
 import { createChance } from './chance.ts';
@@ -6,14 +7,15 @@ import { createFighters } from './fighters.ts';
 import { isReloading, pull, startsBurst } from './gun.ts';
 import { createFlow } from './flow.ts';
 import { createGround } from './ground.ts';
-import { chooseSpot, glide, jumpMoment } from './landing.ts';
+import { chooseSpot, fall, glide, jumpMoment } from './landing.ts';
 import { aimRays, chestOf, hitChance } from './marksmanship.ts';
 import { createPaths } from './paths.ts';
+import { createRides } from './rides.ts';
 import { createAim, isInSight } from './senses.ts';
 import { createWalk, headingTo, turnTo } from './walk.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
 import type { Link } from '../../net/link.ts';
-import type { Bot as SentBot, Circle, Fired, Parked, ServerMessage, Taken } from '../../net/protocol.ts';
+import type { Bot as SentBot, Circle, Fired, Flight, Parked, ServerMessage, Taken } from '../../net/protocol.ts';
 import type { Health } from '../../player/health.ts';
 import type { Cell } from '../../weapon/crates/grid.ts';
 import type { Ballistics } from '../../world/ballistics.ts';
@@ -25,13 +27,14 @@ import type { Fighter } from './fighters.ts';
 import type { Flow } from './flow.ts';
 import type { Ground } from './ground.ts';
 import type { Paths } from './paths.ts';
+import type { Rides } from './rides.ts';
 import type { Walk } from './walk.ts';
 import type { WeaponName } from '../../weapon/catalog.ts';
 
 export type Bots = ReturnType<typeof startBots>;
 
 /** что боты отправляют серверу */
-export type BotLink = Pick<Link, 'lead' | 'botShoot' | 'botTake'>;
+export type BotLink = Pick<Link, 'lead' | 'botShoot' | 'botTake' | 'botBoard' | 'botPark'>;
 
 interface BotParts {
   round: BattleRound;
@@ -49,6 +52,7 @@ interface Town {
   paths: Paths;
   crates: BotCrates;
   flow: Flow;
+  rides: Rides;
   brain: Brain;
   walk: Walk;
 }
@@ -107,12 +111,13 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     const flow = createFlow(ground);
     opened.forEach(crates.open);
     const take = (bot: Bot, { column, row }: GunCrate) => send('botTake', bot.id, { column, row });
+    const rides = createRides({ game, ground, cars, board: ({ id }, number) => send('botBoard', id, number), park: ({ id }, { x, y, height, yaw }) => send('botPark', id, { x, y, height, yaw }) });
     town = {
-      ground, paths, crates, flow,
-      brain: createBrain({ ground, paths, flow, chance, crates, take }),
+      ground, paths, crates, flow, rides,
+      brain: createBrain({ ground, paths, flow, chance, crates, rides, take }),
       walk: createWalk({ ground, slide: game.collideWithParkedCars, cars: () => parked }),
     };
-    for (const bot of bots.values()) Object.assign(bot, { goal: null, path: [], ticket: null, spot: null });
+    for (const bot of bots.values()) Object.assign(bot, { goal: null, path: [], ticket: null, spot: null, car: 0, boards: 0 });
   };
 
   const look = (now: number) => {
@@ -134,9 +139,9 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     return new Map(all.map((fighter) => [fighter.id, fighter]));
   };
 
-  const landing = (bot: Bot, circle: Circle, share?: number) => {
+  const landing = (circle: Circle, { share, flight }: { share?: number; flight?: Flight } = {}) => {
     const taken = [...bots.values()].filter(({ spot }) => spot).map(({ spot }) => spot!);
-    return chooseSpot({ circle, taken, ground: town!.ground, chance, share });
+    return chooseSpot({ circle, taken, ground: town!.ground, chance, share, flight });
   };
 
   const ride = (bot: Bot, now: number) => {
@@ -144,19 +149,23 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     if (plane) Object.assign(bot, { x: plane.x, y: plane.y, height: plane.height, yaw: plane.yaw, pitch: 0 });
     const late = plane && now > round.data!.flight.until - LATE;
     if (!bot.jumps && plane && (town!.ground.ready || late)) {
-      bot.spot ??= landing(bot, round.data!.zone.from);
+      bot.spot ??= landing(round.data!.zone.from, { flight: round.data!.flight }) ?? landing(round.data!.zone.from);
       if (bot.spot) bot.jumps = Math.max(jumpMoment(round.data!.flight, bot.spot, chance), late ? 0 : now + chance.between(0, 2500));
     }
     const thrown = round.phase === 'fight' || (plane && now > round.data!.flight.until - 400);
-    if (thrown || (bot.jumps && now >= bot.jumps)) bot.mode = 'glide';
+    if (thrown || (bot.jumps && now >= bot.jumps)) bot.mode = 'fall';
   };
 
   const fly = (bot: Bot, dt: number) => {
     const floor = game.ground(bot.x, bot.y, 0) ?? 0;
     const above = bot.height - floor;
-    bot.spot ??= landing(bot, { x: bot.x, y: bot.y, radius: Math.max(40, above * 1.5) }, 1) ?? { x: bot.x, y: bot.y };
+    bot.spot ??= landing({ x: bot.x, y: bot.y, radius: Math.max(40, above) }, { share: 1 }) ?? { x: bot.x, y: bot.y };
+    if (bot.mode === 'fall') {
+      if (fall(bot, bot.spot, floor, bot.character.boldness, dt)) bot.mode = 'glide';
+      return;
+    }
     if (!glide(bot, bot.spot, floor, dt)) return;
-    Object.assign(bot, { mode: 'walk', spot: null, goal: null, path: [], waits: 0, pitch: 0 });
+    Object.assign(bot, { mode: 'walk', drop: undefined, spot: null, goal: null, path: [], waits: 0, pitch: 0 });
   };
 
   /** Куда смотреть: на цель, на шум, по ходу или по сторонам. */
@@ -175,7 +184,12 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
 
   const stride = (bot: Bot, dt: number, now: number, places: Places) => {
     if (bot.mode === 'plane') return ride(bot, now);
-    if (bot.mode === 'glide') return fly(bot, dt);
+    if (isInAir(bot.mode)) return fly(bot, dt);
+    if (bot.mode === 'car') {
+      const leg = town!.rides.step(bot, dt, scene.fighters);
+      if (leg !== 'driving') town!.brain.alight(bot, leg, now);
+      return;
+    }
     if (bot.mode !== 'walk') return;
     const pace = round.phase === 'gathering' ? GATHERING_PACE : bot.pace;
     let way: number | null = null;
@@ -241,7 +255,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     const reaches = (bot: Bot, struck: boolean) => struck || !quiet || Math.hypot(bot.x - shooter.x, bot.y - shooter.y) < QUIET_REACH;
     for (const bot of bots.values()) {
       const struck = rays.some(({ target }) => target === bot.id);
-      if (bot.id !== id && bot.mode === 'walk' && reaches(bot, struck)) town.brain.hear(bot, shooter, now, struck);
+      if (bot.id !== id && (bot.mode === 'walk' || (struck && bot.mode === 'car')) && reaches(bot, struck)) town.brain.hear(bot, shooter, now, struck);
     }
   };
 
@@ -278,7 +292,10 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     /** Сервер присылает только те машины, у которых что-то поменялось. */
     cars({ cars: list }) {
       for (const car of list) cars.set(car.number, car);
-      parked = [...cars.values()].filter(({ driver }) => !driver);
+    },
+    rammed({ target, ...push }) {
+      const bot = bots.get(target);
+      if (bot) town?.rides.shove(bot, push);
     },
   };
 
@@ -308,6 +325,8 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
         refreshed = now;
         town!.ground.refresh(turn);
       }
+      town!.rides.settle(bots);
+      parked = [...cars.values()].filter(({ driver }) => !driver);
       const places = look(now);
       const still = round.phase === 'over';
       let index = 0;
@@ -315,7 +334,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
       let thoughts = 0;
       for (const bot of [...bots.values()]) {
         bot.owed = Math.min(0.3, bot.owed + dt);
-        if (bot.mode === 'walk' && now >= bot.thinks && thoughts < 3 && !still) {
+        if ((bot.mode === 'walk' || bot.mode === 'car') && now >= bot.thinks && thoughts < 3 && !still) {
           thoughts++;
           bot.thinks = now + chance.between(...THINK_EVERY);
           town!.brain.think(bot, scene, now);

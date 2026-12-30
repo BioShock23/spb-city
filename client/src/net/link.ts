@@ -71,6 +71,8 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     lead: (bots: BotStep[]) => ready && socket!.bufferedAmount < CLOGGED && socket!.send(encode.lead({ bots })),
     botShoot: (id: number, shot: Shot) => ready && socket!.send(encode.botshoot({ id, shot })),
     botTake: (id: number, cell: Take) => ready && socket!.send(encode.bottake({ id, cell })),
+    botBoard: (id: number, number: number) => ready && socket!.send(encode.botboard({ id, number })),
+    botPark: (id: number, place: Park) => ready && socket!.send(encode.botpark({ id, place })),
     /** Отключается и сразу здоровается заново: так игрок попадает в следующий бой. */
     again() {
       const current = socket;

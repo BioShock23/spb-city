@@ -114,7 +114,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
       if (health.state.value < WHOLE) send.harm(health.state.value);
     }
     if (message.type === 'police') officers.receive(message);
-    else if (message.type === 'rammed') rams.receive(message);
+    else if (message.type === 'rammed' && message.target === peers.own) rams.receive(message);
     else if (message.type === 'left') officers.forget(message.id);
     (fight.receive as Partial<Record<string, (message: ServerMessage) => void>>)[message.type]?.(message);
     status.tell(peers.receive(message));

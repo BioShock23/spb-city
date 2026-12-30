@@ -5,10 +5,10 @@ import { createGrid, road } from '../../support/police-roads-map.ts';
 import { loadPoliceRoads } from '../../support/subjects/police-roads.ts';
 import { createWorld } from '../../support/world.ts';
 import type { Road } from '../../../src/engine/shared/city/decode/roads-and-water.ts';
-import type { PathPoint } from '../../../src/police/chase/roads/route.ts';
+import type { PathPoint } from '../../../src/road/roads/route.ts';
 import type { RoadLook } from '../../support/police-roads-map.ts';
 
-type Roads = ReturnType<typeof import('../../../src/police/chase/roads.ts').createRoads>;
+type Roads = ReturnType<typeof import('../../../src/road/roads.ts').createRoads>;
 
 const FAR = 1e6;
 

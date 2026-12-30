@@ -1,5 +1,5 @@
-import { wrapAngle } from '../../../shared/angles.ts';
-import { clamp } from '../../../shared/math.ts';
+import { wrapAngle } from '../../shared/angles.ts';
+import { clamp } from '../../shared/math.ts';
 import type { PathPoint } from '../roads/route.ts';
 
 const CORNER = { mild: 0.3, sharp: 1.5, fast: 21, slow: 7.5 };

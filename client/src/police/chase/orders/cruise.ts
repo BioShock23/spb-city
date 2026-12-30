@@ -1,5 +1,5 @@
 import { clamp } from '../../../shared/math.ts';
-import { dodge, follow, speeds } from '../driver.ts';
+import { dodge, follow, speeds } from '../../../road/driver.ts';
 import { SEARCH_AFTER } from '../navigator.ts';
 import { obstaclesAround } from '../obstacles.ts';
 import type { Game } from '../../../engine/page/boot/startup/game-object.ts';
@@ -7,8 +7,8 @@ import type { WantedState } from '../../wanted.ts';
 import type { Unit } from '../fleet.ts';
 import type { Navigator } from '../navigator.ts';
 import type { Quarry } from '../player-motion.ts';
-import type { RoadSpot } from '../roads/nearby.ts';
-import type { PathPoint, Route } from '../roads/route.ts';
+import type { RoadSpot } from '../../../road/roads/nearby.ts';
+import type { PathPoint, Route } from '../../../road/roads/route.ts';
 
 const STAND = 13;
 const OFF_ROAD = 1.5;

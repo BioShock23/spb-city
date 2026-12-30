@@ -5,7 +5,7 @@ import { CHARACTERS, characterOf } from '../../src/battle/bots/characters.ts';
 import { createChance } from '../../src/battle/bots/chance.ts';
 import { mustMove } from '../../src/battle/bots/goals.ts';
 import { createGun, pull } from '../../src/battle/bots/gun.ts';
-import { glide, jumpMoment } from '../../src/battle/bots/landing.ts';
+import { fall, glide, jumpMoment } from '../../src/battle/bots/landing.ts';
 import { hitChance } from '../../src/battle/bots/marksmanship.ts';
 import { isInView, spotTarget } from '../../src/battle/bots/senses.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
@@ -57,6 +57,24 @@ test('JumpMoment_ManySpots_StaysInsideFlightAndDiffers', () => {
   assert.ok(moments.every((at) => at > flight.since && at < flight.until));
   assert.ok(Math.max(...moments) - Math.min(...moments) > 10_000);
 });
+
+for (const [title, away] of [['UnderPlane', 60], ['FarAside', 300]] as const)
+  test(`Fall_Spot${title}_LandsThereInHalfAMinuteWithCanopyOpenAboveRoofs`, () => {
+    // Arrange
+    const bot = { x: 0, y: 0, height: 320, yaw: 1 };
+    const spot = { x: away, y: 0 };
+    let seconds = 0;
+
+    // Act
+    while (!fall(bot, spot, 0.15, 0.9, 0.05)) seconds += 0.05;
+    const opened = bot.height;
+    while (!glide(bot, spot, 0.15, 0.05)) seconds += 0.05;
+
+    // Assert
+    assert.ok(opened > 40 && opened < 250, `${opened}`);
+    assert.ok(seconds < 30, `${seconds}`);
+    assert.ok(Math.hypot(bot.x - spot.x, bot.y - spot.y) < 4);
+  });
 
 test('Glide_FromPlaneHeight_LandsNearChosenSpotInBelievableTime', () => {
   // Arrange

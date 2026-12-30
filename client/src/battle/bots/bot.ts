@@ -1,3 +1,4 @@
+import { isInAir } from '../../shared/air-mode.ts';
 import { wrapAngle } from '../../shared/angles.ts';
 import { characterOf } from './characters.ts';
 import { createGun, isGun } from './gun.ts';
@@ -9,6 +10,7 @@ import type { GunCrate } from './crates.ts';
 import type { Point } from './ground.ts';
 import type { BotGun } from './gun.ts';
 import type { Ticket } from './paths.ts';
+import type { Ride } from './wheel.ts';
 
 /** куда и зачем идёт; crate: за каким ящиком */
 export interface Goal extends Point {
@@ -71,8 +73,17 @@ export interface Bot extends Point {
   /** место приземления */
   spot: Point | null;
   jumps: number;
+  /** номер машины, к которой идёт или которую ведёт, или 0 */
+  car: number;
+  /** когда попросил машину */
+  boards: number;
+  /** до какого времени не садится за руль */
+  walks: number;
+  ride: Ride | null;
   /** точка пути и ближе всего к ней */
   leg?: { point: Point; best: number };
+  /** скорость падения без купола, пока купол её не погасил */
+  drop?: { sink: number; vx: number; vy: number };
   /** угол спирали при посадке */
   orbit?: number;
 }
@@ -91,7 +102,7 @@ export const createBot = ({ id, health, motion }: SentBot, chance: Chance): Bot 
     side: chance.side(), gun: arm(weapon), told: null,
     goal: null, path: [], ticket: null, stuck: 0, waits: 0, pace: 0, avoided: new Set(), asked: 0,
     target: 0, seen: 0, ready: 0, clear: false, last: null, decided: false, footing: null, shifts: 0,
-    alert: null, angry: 0, deaf: 0, look: yaw, thinks: 0, off: Infinity, moving: 0, owed: 0, spot: null, jumps: 0,
+    alert: null, angry: 0, deaf: 0, look: yaw, thinks: 0, off: Infinity, moving: 0, owed: 0, spot: null, jumps: 0, car: 0, boards: 0, walks: 0, ride: null,
   };
 };
 
@@ -107,7 +118,7 @@ export const equip = (bot: Bot, weapon: Weapon, now: number) => {
 /** Что рассказать серверу: место и скорость с прошлого раза. */
 export const motionOf = (bot: Bot, at: number) => {
   const { mode, weapon, x, y, height, yaw, pitch, told } = bot;
-  const seconds = told && told.mode === mode ? (at - told.at) / 1000 : 0;
+  const seconds = told && (told.mode === mode || (isInAir(told.mode) && isInAir(mode))) ? (at - told.at) / 1000 : 0;
   const speed = (now: number, before: number) => (seconds > 0 && seconds < 1 ? Math.max(-FASTEST, Math.min(FASTEST, (now - before) / seconds)) : 0);
   const motion: Motion = { at, mode, stance: 'stand', weapon, x, y, height, yaw, pitch, vx: speed(x, told?.x as number), vy: speed(y, told?.y as number), spin: speed(wrapAngle(yaw - (told?.yaw ?? yaw)), 0) };
   bot.told = motion;

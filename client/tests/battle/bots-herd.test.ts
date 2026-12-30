@@ -110,7 +110,7 @@ test('Lead_ManyBots_IsOneMessageTenTimesASecond', () => {
   assert.ok(yard.sent.lead.every(({ values: [list] }) => list.length === 3));
 });
 
-test('Flight_BotInPlane_GlidesFirstAndOnlyThenWalks', () => {
+test('Flight_BotInPlane_FallsThenGlidesThenWalks', () => {
   // Arrange
   const yard = createYard({ round: { phase: 'flight' } });
   yard.herd({ id: 1, mode: 'plane', height: 120 });
@@ -120,7 +120,7 @@ test('Flight_BotInPlane_GlidesFirstAndOnlyThenWalks', () => {
 
   // Assert
   const modes = yard.sent.lead.map(({ values: [[step]] }) => step.motion.mode);
-  assert.deepEqual(modes.filter((mode, i) => mode !== modes[i - 1]), ['plane', 'glide', 'walk']);
+  assert.deepEqual(modes.filter((mode, i) => mode !== modes[i - 1]), ['plane', 'fall', 'glide', 'walk']);
 });
 
 test('Flight_SecondBattleAfterLongFirst_BotJumpsAgain', () => {
@@ -132,11 +132,11 @@ test('Flight_SecondBattleAfterLongFirst_BotJumpsAgain', () => {
   yard.herd({ id: 2, mode: 'plane', height: 120 });
 
   // Act
-  yard.run(20);
+  yard.run(40);
 
   // Assert
   const modes = yard.sent.lead.map(({ values: [[step]] }) => step.motion.mode);
-  assert.deepEqual(modes.filter((mode, i) => mode !== modes[i - 1]), ['plane', 'glide']);
+  assert.deepEqual(modes.filter((mode, i) => mode !== modes[i - 1]), ['plane', 'fall', 'glide', 'walk']);
 });
 
 test('Fighters_PlayerRunsInSecondBattle_BotsKnowSpeed', () => {

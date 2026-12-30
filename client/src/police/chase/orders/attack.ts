@@ -1,10 +1,10 @@
 import { clamp } from '../../../shared/math.ts';
 import { between } from '../../../shared/random.ts';
-import { speeds } from '../driver.ts';
-import type { Order } from '../driver.ts';
+import { speeds } from '../../../road/driver.ts';
+import type { Order } from '../../../road/driver.ts';
 import type { Unit } from '../fleet.ts';
 import type { Quarry } from '../player-motion.ts';
-import type { Roads } from '../roads.ts';
+import type { Roads } from '../../../road/roads.ts';
 
 const ENGAGE = 38;
 const PAUSE = 1.3;

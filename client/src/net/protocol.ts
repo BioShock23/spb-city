@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 14;
+export const VERSION = 15;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -62,6 +62,10 @@ const BotShot = record({ id: u16, shot: Shot });
 export type BotShot = ValueOf<typeof BotShot>;
 const BotTake = record({ id: u16, cell: Take });
 export type BotTake = ValueOf<typeof BotTake>;
+const BotBoard = record({ id: u16, number: u8 });
+export type BotBoard = ValueOf<typeof BotBoard>;
+const BotPark = record({ id: u16, place: Park });
+export type BotPark = ValueOf<typeof BotPark>;
 const Person = record({ id: u16, name: text, bot: bool });
 export type Person = ValueOf<typeof Person>;
 const City = record({ by: u16, scene: Scene, salute: f64 });
@@ -98,7 +102,7 @@ const Replied = record({ id: u16, number: u8, ray: Ray });
 export type Replied = ValueOf<typeof Replied>;
 const Wounded = record({ by: u16, number: u8, damage: u8 });
 export type Wounded = ValueOf<typeof Wounded>;
-const Rammed = record({ by: u16, car: u8, officer: u8, x: f32, y: f32, spin: f32 });
+const Rammed = record({ by: u16, car: u8, target: u16, officer: u8, x: f32, y: f32, spin: f32 });
 export type Rammed = ValueOf<typeof Rammed>;
 const Phase = choice(['gathering', 'flight', 'fight', 'over']);
 export type Phase = ValueOf<typeof Phase>;
@@ -147,6 +151,8 @@ const CLIENT = {
   lead: [17, Lead],
   botshoot: [18, BotShot],
   bottake: [19, BotTake],
+  botboard: [20, BotBoard],
+  botpark: [21, BotPark],
 } as const;
 const SERVER = {
   welcome: [1, Welcome],

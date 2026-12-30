@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { startBots } from '../../src/battle/bots/index.ts';
 import { createRound } from '../../src/battle/round.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
@@ -5,7 +7,7 @@ import { createRandom } from './world.ts';
 import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
 import type { Bots } from '../../src/battle/bots/index.ts';
 import type { BattleRound } from '../../src/battle/round.ts';
-import type { Circle, Flight, Motion, Phase, Round, ServerMessage, Shot, Take, Taken, Weapon, Zone } from '../../src/net/protocol.ts';
+import type { Circle, Flight, Motion, Park, Parked, Phase, Round, ServerMessage, Shot, Take, Taken, Weapon, Zone } from '../../src/net/protocol.ts';
 import type { WeaponName } from '../../src/weapon/catalog.ts';
 
 /** боец, каким его знает сервер */
@@ -43,6 +45,8 @@ interface ArenaLog {
   landings: number[];
   kinds: Record<string, number>;
   guns: number;
+  /** поездки: сколько метров проехал и сколько секунд */
+  rides: { id: number; at: number; metres: number; seconds: number }[];
 }
 
 export interface ArenaOptions {
@@ -52,6 +56,8 @@ export interface ArenaOptions {
   seed?: number;
   browsers?: number;
   height?: number;
+  /** общие машины: x, y, высота, курс */
+  cars?: number[][];
   onStep?: (state: { now: number; fighters: Map<number, ArenaFighter>; frame: number }) => void;
 }
 
@@ -65,8 +71,16 @@ const START = 1000;
 const STAGES = [[75, 50, 350, 1], [45, 40, 190, 3], [35, 30, 90, 5], [25, 25, 35, 8], [15, 30, 0, 12]];
 const powerAt = (distance: number, [full, none]: number[] = [Infinity, Infinity]) => (distance <= full ? 1 : Math.max(0, (none - distance) / (none - full)));
 
+/** Общие машины этого места из списка мест сервера. */
+export const readArenaCars = (name: string) => {
+  const source = readFileSync(new URL('../../../server/src/arenas.rs', import.meta.url), 'utf8');
+  const arena = source.slice(source.indexOf(`name: "${name}"`));
+  const cars = arena.slice(arena.indexOf('cars: &['), arena.indexOf('Arena {'));
+  return [...cars.matchAll(/\(([^()]+)\)/g)].map(([, numbers]) => numbers.split(',').filter((part) => part.trim()).map(Number));
+};
+
 /** Сервер боя в миниатюре: круг, урон, ящики, места. Боты и правила их выстрелов настоящие. */
-export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600, count = 20, seed = 1, browsers = 1, height = 320, onStep = () => {} }: ArenaOptions = {}) => {
+export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600, count = 20, seed = 1, browsers = 1, height = 320, cars = [], onStep = () => {} }: ArenaOptions = {}) => {
   const random = createRandom(seed);
   let now = START;
   const start = { ...middle, radius };
@@ -75,7 +89,8 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
   const flight: Flight = { x: middle.x - (Math.sin(angle) * long) / 2, y: middle.y - (Math.cos(angle) * long) / 2, height, vx: Math.sin(angle) * SPEED, vy: Math.cos(angle) * SPEED, since: now + 1000, until: now + 1000 + (long / SPEED) * 1000 };
   const fighters = new Map<number, ArenaFighter>();
   const opened = new Map<string, ServerMessage>();
-  const log: ArenaLog = { deaths: [], shots: 0, refused: 0, hits: 0, water: 0, inside: 0, jumps: [], landings: [], kinds: {}, guns: 0 };
+  const log: ArenaLog = { deaths: [], shots: 0, refused: 0, hits: 0, water: 0, inside: 0, jumps: [], landings: [], kinds: {}, guns: 0, rides: [] };
+  const garage: Parked[] = cars.map(([x, y, top, yaw], i) => ({ number: i + 1, x, y, height: top, yaw, driver: 0 }));
   let zone: Zone = { stage: 0, from: start, to: start, since: flight.until, until: flight.until, harm: 1 };
   let stage = -1;
   let phase = 'flight' as Phase;
@@ -90,6 +105,8 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
       lead: (list: readonly { id: number; motion: Motion }[]) => list.forEach(({ id, motion }) => move(client, id, motion)),
       botShoot: (id: number, shot: Shot) => shoot(id, shot),
       botTake: (id: number, cell: Take) => take(id, cell),
+      botBoard: (id: number, number: number) => board(id, number),
+      botPark: (id: number, place: Park) => leave(id, place),
     };
     client.bots = startBots(seat, { round, net: { link }, now: () => now, random: createRandom(seed * 31 + i) });
     client.receive = (message: ServerMessage) => {
@@ -107,16 +124,44 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
     const fighter = fighters.get(id);
     if (!fighter || fighter.health <= 0 || fighter.leader !== client.id) return;
     const before = fighter.motion;
-    if (before.mode === 'plane' && motion.mode === 'glide') log.jumps.push(now);
+    if (before.mode === 'plane' && motion.mode !== 'plane') log.jumps.push(now);
     if (before.mode === 'glide' && motion.mode === 'walk') log.landings.push(now);
+    const car = garage.find(({ driver }) => driver === id);
+    if (motion.mode === 'car') {
+      if (!car) log.refused++;
+      else Object.assign(car, { x: motion.x, y: motion.y, height: motion.height, yaw: motion.yaw });
+      if (before.mode === 'car') log.rides.findLast((ride) => ride.id === id)!.metres += Math.hypot(motion.x - before.x, motion.y - before.y);
+    }
     fighter.motion = motion;
     fighter.heard = now;
+  };
+
+  /** Правила машин как на сервере: первому, кто дошёл пешком. */
+  const board = (id: number, number: number) => {
+    const { motion, health } = fighters.get(id)!;
+    const car = garage.find((one) => one.number === number)!;
+    const allowed = !car.driver && health > 0 && motion.mode === 'walk' && Math.hypot(car.x - motion.x, car.y - motion.y) < 12;
+    if (allowed) {
+      car.driver = id;
+      log.rides.push({ id, at: now, metres: 0, seconds: 0 });
+    }
+    tell({ type: 'cars', cars: [{ ...car }] });
+  };
+
+  const leave = (id: number, place?: Park) => {
+    const car = garage.find(({ driver }) => driver === id);
+    if (!car) return;
+    Object.assign(car, place, { driver: 0 });
+    const ride = log.rides.findLast((one) => one.id === id)!;
+    ride.seconds = (now - ride.at) / 1000;
+    tell({ type: 'cars', cars: [{ ...car }] });
   };
 
   const kill = (fighter: ArenaFighter, by: number, weapon: Weapon) => {
     fighter.health = 0;
     log.deaths.push({ id: fighter.id, by, weapon, at: now, x: fighter.motion.x, y: fighter.motion.y });
     tell({ type: 'died', id: fighter.id, by, weapon });
+    leave(fighter.id);
     tell({ type: 'placed', id: fighter.id, place: alive().length + 1, kills: 0 });
   };
 
@@ -136,7 +181,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
     tell({ type: 'fired', id, weapon, rays } as ServerMessage);
     for (const { target } of rays) {
       const victim = fighters.get(target);
-      if (!victim || !['walk', 'glide', 'car'].includes(victim.motion.mode) || now - victim.heard > AWAY) continue;
+      if (!victim || !['walk', 'glide', 'fall', 'car'].includes(victim.motion.mode) || now - victim.heard > AWAY) continue;
       log.hits++;
       const distance = Math.hypot(victim.motion.x - shooter.motion.x, victim.motion.y - shooter.motion.y);
       if (distance <= (rules.range ?? 350)) hurt(victim, rules.damage * powerAt(distance, rules.falloff), id, weapon);
@@ -194,6 +239,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
   };
 
   tell({ type: 'welcome', id: own, people: [], crates: [] } as unknown as ServerMessage);
+  tell({ type: 'cars', cars: garage.map((car) => ({ ...car })) });
   tell(describe());
   const plane = () => clients[0].round.plane(now)!;
   for (let id = 1; id <= count; id++) {
@@ -232,7 +278,7 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
         const circle = clients[0].round.circle(now)!;
         for (const fighter of alive()) {
           const { mode, x, y, height } = fighter.motion;
-          if (mode !== 'walk') continue;
+          if (mode !== 'walk' && mode !== 'car') continue;
           if (game.water(x, y) && game.ground(x, y, height + 1) === null) log.water++;
           if (game.isInsideBuilding(x, y)) log.inside++;
           if (phase === 'fight' && Math.hypot(x - circle.x, y - circle.y) > circle.radius) hurt(fighter, zone.harm, 0, 'empty');

@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 14;
+pub const VERSION: u16 = 15;
 
 pub type PlayerId = u16;
 
@@ -168,6 +168,14 @@ record!(BotTake {
     id: PlayerId,
     cell: Take
 });
+record!(BotBoard {
+    id: PlayerId,
+    number: u8
+});
+record!(BotPark {
+    id: PlayerId,
+    place: Park
+});
 
 record!(Person {
     id: PlayerId,
@@ -241,6 +249,7 @@ record!(Wounded {
 record!(Rammed {
     by: PlayerId,
     car: u8,
+    target: PlayerId,
     officer: u8,
     x: f32,
     y: f32,
@@ -336,15 +345,16 @@ impl Rammed {
     pub fn from(by: PlayerId, ram: Ram) -> Self {
         let Ram {
             car,
+            target,
             officer,
             x,
             y,
             spin,
-            ..
         } = ram;
         Self {
             by,
             car,
+            target,
             officer,
             x,
             y,
@@ -373,6 +383,8 @@ messages!(ClientMessage {
     17 => Lead(Lead),
     18 => BotShoot(BotShot),
     19 => BotTake(BotTake),
+    20 => BotBoard(BotBoard),
+    21 => BotPark(BotPark),
 });
 
 messages!(ServerMessage {

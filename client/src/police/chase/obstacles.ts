@@ -1,4 +1,5 @@
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
+import type { Obstacle } from '../../road/driver/dodge.ts';
 import type { PoliceCar } from './fleet.ts';
 
 const NEAR = 60;
@@ -7,12 +8,6 @@ const BUS = { size: 1.4, room: 11 };
 const CAR = { size: 1, room: 8 };
 
 const { abs, cos, hypot, sin } = Math;
-
-export interface Obstacle {
-  x: number;
-  y: number;
-  size: number;
-}
 
 /** Что объезжать этой машине: поток, стоящие машины и вагоны трамваев рядом с ней. */
 export const obstaclesAround = (game: Pick<Game, 'cars' | 'still' | 'trams'>, body: PoliceCar) => {

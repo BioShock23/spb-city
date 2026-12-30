@@ -65,7 +65,7 @@ export const describeRound = (changes: Partial<Round> = {}): { type: 'round' } &
 
 /** Браузер с ботами без сервера: что они отправили, видно в sent. crates: ящики, каждый в своей клетке. */
 export const createYard = ({ town = {}, round: changes, crates = [], seed = 1, weapon, health }: YardOptions = {}) => {
-  const sent: SentLists = { lead: [], botShoot: [], botTake: [] };
+  const sent: SentLists = { lead: [], botShoot: [], botTake: [], botBoard: [], botPark: [] };
   const state = { now: 1000 };
   const game = createYardGame(town);
   const round = createRound();

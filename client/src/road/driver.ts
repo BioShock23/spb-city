@@ -1,7 +1,6 @@
-import { wrapAngle } from '../../shared/angles.ts';
-import { clamp } from '../../shared/math.ts';
+import { wrapAngle } from '../shared/angles.ts';
+import { clamp } from '../shared/math.ts';
 import { cornerSpeed, walkPath } from './driver/path.ts';
-import type { PoliceCar } from './fleet.ts';
 import type { RoadSpot } from './roads/nearby.ts';
 import type { PathPoint } from './roads/route.ts';
 
@@ -25,7 +24,15 @@ export interface Order {
   yaw?: number | null;
 }
 
-type Driven = Pick<PoliceCar, 'x' | 'y' | 'yaw' | 'vx' | 'vy' | 'w'>;
+/** машина, которую ведут по дороге */
+export interface Driven {
+  x: number;
+  y: number;
+  yaw: number;
+  vx: number;
+  vy: number;
+  w: number;
+}
 
 type FindRoad = (x: number, y: number) => RoadSpot | null;
 

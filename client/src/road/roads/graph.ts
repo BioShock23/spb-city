@@ -1,5 +1,5 @@
-import type { Road } from '../../../engine/shared/city/decode/roads-and-water.ts';
-import type { Vec2 } from '../../../engine/shared/math/vec3.ts';
+import type { Road } from '../../engine/shared/city/decode/roads-and-water.ts';
+import type { Vec2 } from '../../engine/shared/math/vec3.ts';
 
 const CAR_HALF = 0.95;
 const PARKED = 2.1;

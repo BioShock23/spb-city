@@ -1,6 +1,6 @@
 use super::*;
 use crate::arenas::{ARENAS, Kind};
-use crate::protocol::{Harm, Ray, Ready, Stance};
+use crate::protocol::{Harm, Ram, Ray, Ready, Stance};
 use crate::wire::Angle;
 
 const LIMITS: Limits = Limits {
@@ -701,6 +701,68 @@ fn refused_driver_alone_learns_who_has_the_car_and_parking_is_told_to_all() {
     // Assert
     let refusal = (To::One(1), 1, 0);
     assert_eq!(told, [refusal, refusal, (To::All, 1, 1), (To::All, 1, 0)]);
+}
+
+#[test]
+fn bot_boards_and_parks_by_the_word_of_its_leader_who_also_feels_its_rams() {
+    // Arrange
+    let mut stand = Stand::fighting(2, 3);
+    let leader = stand.battle.fighters[&3].leader;
+    let car = stand.battle.garage.find(1).unwrap().clone();
+    let shift = car.x - stand.battle.arena.center.0;
+    let go = |stand: &mut Stand, id, mode| {
+        let motion = Motion {
+            y: car.y,
+            ..stand.motion(mode, shift)
+        };
+        let bots = vec![crate::protocol::BotStep {
+            id,
+            motion: motion.clone(),
+        }];
+        let message = if id == 3 {
+            ClientMessage::Lead(Lead { bots })
+        } else {
+            ClientMessage::Move(motion)
+        };
+        stand.say(if id == 3 { leader } else { id }, message);
+    };
+    let board = || ClientMessage::BotBoard(BotBoard { id: 3, number: 1 });
+    let ram = Ram {
+        car: 0,
+        target: 3,
+        officer: 0,
+        x: 3.0,
+        y: 0.0,
+        spin: 0.0,
+    };
+    let place = Park {
+        x: car.x,
+        y: car.y,
+        height: car.height,
+        yaw: car.yaw,
+    };
+    go(&mut stand, 3, Mode::Walk);
+
+    // Act
+    stand.say(3 - leader, board());
+    stand.say(leader, board());
+    go(&mut stand, 3, Mode::Car);
+    go(&mut stand, 3 - leader, Mode::Car);
+    stand.say(3 - leader, ClientMessage::Ram(ram));
+    stand.say(leader, ClientMessage::BotPark(BotPark { id: 3, place }));
+    let letters = std::mem::take(&mut stand.letters);
+
+    // Assert
+    let drivers = letters.iter().filter_map(|letter| match &letter.message {
+        ServerMessage::Cars(Cars { cars }) => Some(cars[0].driver),
+        _ => None,
+    });
+    let rammed = letters.iter().filter_map(|letter| match &letter.message {
+        ServerMessage::Rammed(rammed) => Some((letter.to, rammed.by, rammed.target)),
+        _ => None,
+    });
+    assert_eq!(Vec::from_iter(drivers), [3, 0]);
+    assert_eq!(Vec::from_iter(rammed), [(To::One(leader), 3 - leader, 3)]);
 }
 
 #[test]
