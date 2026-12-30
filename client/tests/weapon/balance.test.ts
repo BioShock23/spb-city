@@ -54,3 +54,25 @@ test('Duel_Across300Meters_IsForSnipersOnly', () => {
   // Assert
   assert.ok(snipers < 2 && others > HOPELESS, `${[snipers, others]}`);
 });
+
+test('Duel_FaceToFace_AutomaticShotgunBeatsSubmachineGunsAndLosesToOneGoodShot', () => {
+  // Arrange
+  const distances = [3, 6, 8];
+
+  // Act
+  const times = distances.map((distance) => [timeToKill('shotgun', distance), timeToKill('aa12', distance), best(SUBMACHINE, distance)] as const);
+
+  // Assert
+  for (const [shotgun, automatic, submachine] of times) assert.ok(shotgun < automatic && automatic < submachine * 0.8, `${times}`);
+});
+
+test('Duel_Across15Meters_AutomaticShotgunIsWorseThanSubmachineGuns', () => {
+  // Arrange
+  const distance = 15;
+
+  // Act
+  const [automatic, submachine] = [timeToKill('aa12', distance), worst(SUBMACHINE, distance)];
+
+  // Assert
+  assert.ok(automatic > submachine * 2, `${[automatic, submachine]}`);
+});

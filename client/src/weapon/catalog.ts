@@ -112,8 +112,8 @@ export const WEAPONS: Record<WeaponName, Weapon> = {
     hand: REST, ...fedFrom([0, -0.05, -0.17], { place: [-0.004, -0.105, -0.008], bolt: [-0.04, -0.015, 0.05], tempo: 1.08 }),
   },
   aa12: {
-    title: 'AA-12', automatic: true, interval: 0.22, damage: 6, capacity: 20, reserve: 40, pellets: 8, range: 50, falloff: [6, 18, 0],
-    at: [0.105, -0.13, -0.33], turn: [0, 0.03, 0], muzzle: [0, 0.012, -0.375], slideTravel: 0.05, climb: 0.016, spread: 0.055, flash: 0.17, port: [0.026, 0.02, 0.03], toss: 0.85, smoke: { heat: 0.5, puffs: 5 }, punch: 3, force: 2.4,
+    title: 'AA-12', automatic: true, interval: 0.22, damage: 9, capacity: 20, reserve: 40, pellets: 8, range: 50, falloff: [8, 22, 0],
+    at: [0.105, -0.13, -0.33], turn: [0, 0.03, 0], muzzle: [0, 0.012, -0.375], slideTravel: 0.05, climb: 0.016, spread: 0.05, flash: 0.17, port: [0.026, 0.02, 0.03], toss: 0.85, smoke: { heat: 0.5, puffs: 5 }, punch: 3, force: 2.4,
     hand: REST, ...fedFrom([0, -0.06, -0.17], { place: [-0.02, -0.17, 0.02], bolt: [-0.02, 0.085, -0.12], tempo: 1.3 }),
   },
   mrad: {

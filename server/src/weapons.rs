@@ -65,8 +65,8 @@ const AA12: Rules = Rules {
     interval: 220.0,
     rays: 8,
     range: 50.0,
-    damage: 6.0,
-    falloff: (6.0, 18.0, 0.0),
+    damage: 9.0,
+    falloff: (8.0, 22.0, 0.0),
 };
 const MRAD: Rules = Rules {
     interval: 1200.0,

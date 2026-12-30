@@ -109,7 +109,7 @@ const AA12: Handling = Handling {
     most: 0.4,
     rank: 4,
     capacity: 20,
-    spread: 0.055,
+    spread: 0.05,
 };
 const MRAD: Handling = Handling {
     reach: 110.0,

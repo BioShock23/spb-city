@@ -29,7 +29,7 @@ export const AIMED: Record<WeaponName, Aimed> = {
   rifle: { cone: 0.0016, shot: 0.0011, limit: 0.01, calm: 5, move: 0.006, sway: 0.0021 },
   scar: { cone: 0.0011, shot: 0.0019, limit: 0.012, calm: 4.5, move: 0.008, sway: 0.0023 },
   shotgun: { cone: 0.045, shot: 0, limit: 0, calm: 1, move: 0.006, sway: 0.0024 },
-  aa12: { cone: 0.055, shot: 0, limit: 0, calm: 1, move: 0.006, sway: 0.0026 },
+  aa12: { cone: 0.05, shot: 0, limit: 0, calm: 1, move: 0.006, sway: 0.0026 },
   mrad: { cone: 0.0002, shot: 0.004, limit: 0.004, calm: 3, move: 0.022, sway: 0.0032 },
   barrett: { cone: 0.0003, shot: 0.012, limit: 0.016, calm: 2.2, move: 0.03, sway: 0.0042 },
 };
