@@ -34,8 +34,23 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: client/dist
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сервер принимает эту версию игры
+        env:
+          HEALTH: https://nikitakaralius-spb-city-a1b9.twc1.net/health
+        run: |
+          wanted=$(sed -nE 's/^export const VERSION = ([0-9]+);$/\1/p' client/src/net/protocol.ts)
+          test -n "$wanted"
+          until answer=$(curl --fail --silent --max-time 10 "$HEALTH") && [ "$(jq .version <<< "$answer")" = "$wanted" ]; do
+            echo "Нужна версия $wanted, сервер ответил: ${answer:-ничего}"
+            sleep 5
+          done
   deploy:
-    needs: build
+    needs: [build, server]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

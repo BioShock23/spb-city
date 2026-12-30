@@ -102,7 +102,7 @@ const WATCH: ButtonModel = { label: 'Смотреть', key: 'Пробел', act
 const TROUBLES: Record<string, Card> = {
   offline: { big: 'Нет связи с сервером', text: 'Пробую снова. Как только получится, бой начнётся сам', list: [{ ...LEAVE, main: true }] },
   full: { big: 'Все места заняты', text: 'Пробую снова. Как только место освободится, бой начнётся сам', list: [{ ...LEAVE, main: true }] },
-  outdated: { big: 'Вышла новая версия', text: 'Обнови страницу, и можно в бой', list: [{ label: 'Обновить', key: 'Enter', main: true, action: 'reload' }, LEAVE] },
+  outdated: { big: 'Вышла новая версия', text: 'Страница обновится сама, это займёт около минуты', list: [{ label: 'Обновить', key: 'Enter', main: true, action: 'reload' }, LEAVE] },
 };
 
 const statsOf = ({ kills, rival, cause }: Facts) => [

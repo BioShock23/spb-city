@@ -1,10 +1,11 @@
+import { awaitUpdate } from '../../app/update.ts';
 import { leaveQuietly } from '../../engine/page/boot/leaving.ts';
 import { everyFrame } from '../../shared/frame.ts';
 import { createLesson } from '../../shared/lesson.ts';
 import { createFinish } from './finish.ts';
 import { listenKeys } from './keys.ts';
 import { describe } from './model.ts';
-import { crossOver, inviteLink } from './passage.ts';
+import { crossOver, enterAtOnce, inviteLink } from './passage.ts';
 import { planeAt } from '../round.ts';
 import { campPlace, chooseScreen, FALL, isCard, lookAt, wayBack } from './rules.ts';
 import { createScreen } from './screen.ts';
@@ -116,8 +117,10 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
   };
 
   const receive = (message: ServerMessage) => {
-    if (message.type === 'refused') state.refused = message.reason;
-    else if (message.type === 'welcome' && message.back) Object.assign(state, { seeking: false, refused: null });
+    if (message.type === 'refused') {
+      state.refused = message.reason;
+      if (message.reason === 'version') awaitUpdate(actions.reload);
+    } else if (message.type === 'welcome' && message.back) Object.assign(state, { seeking: false, refused: null });
     else if (message.type === 'welcome') {
       Object.assign(state, fresh(), { seeking: false, refused: null });
       lives.clear();
@@ -173,7 +176,10 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
     previous: () => turnWatch(-1),
     next: () => turnWatch(1),
     leave: crossOver,
-    reload: () => leaveQuietly(() => location.reload()),
+    reload() {
+      enterAtOnce();
+      leaveQuietly(() => location.reload());
+    },
   };
   const page = createScreen(actions);
   const finish = createFinish(() => net.link?.finish());

@@ -393,3 +393,27 @@ test('Welcome_BackToSameBattle_ContinuesFightWithoutReset', () => {
   assert.ok(stand.isOn('fight'));
   assert.deepEqual([stand.log.resets, stand.log.glides.length], [resets, 1]);
 });
+
+test('Refused_ByVersion_ReloadsOnceNewBuildIsOut', async () => {
+  // Arrange
+  const { clock, document, receive } = createStand();
+  let [latest, reloads] = ['old', 0];
+  document.documentElement.dataset.build = 'old';
+  globalThis.fetch = (async () => ({ ok: true, json: async () => ({ build: latest }) })) as unknown as typeof fetch;
+  globalThis.location = { reload: () => void reloads++ } as unknown as Location & string;
+  const wait = async () => {
+    clock.frame(5000);
+    await new Promise((done) => setImmediate(done));
+  };
+  receive({ type: 'refused', reason: 'version' });
+
+  // Act
+  await wait();
+  const early = reloads;
+  latest = 'new';
+  await wait();
+  await wait();
+
+  // Assert
+  assert.deepEqual([early, reloads], [0, 1]);
+});

@@ -491,7 +491,7 @@ async fn foreign_site_is_turned_away() {
 }
 
 #[tokio::test]
-async fn health_tells_how_many_are_online() {
+async fn health_tells_how_many_are_online_and_which_version_is_accepted() {
     let address = start(3).await;
     let (_client, _) = Client::enter(address, "").await;
     let mut stream = TcpStream::connect(address).await.unwrap();
@@ -502,7 +502,8 @@ async fn health_tells_how_many_are_online() {
     let mut answer = String::new();
     stream.read_to_string(&mut answer).await.unwrap();
     assert!(
-        answer.starts_with("HTTP/1.1 200") && answer.contains(r#"{"online":1,"battles":0}"#),
+        answer.starts_with("HTTP/1.1 200")
+            && answer.contains(&format!(r#"{{"online":1,"battles":0,"version":{VERSION}}}"#)),
         "{answer}"
     );
 }

@@ -274,8 +274,8 @@ async fn full_or_started_battle_sends_newcomers_to_the_next_one() {
     // Assert
     let company = [alone, together, crowded_out, late].map(|welcome| welcome.people.len());
     assert_eq!(company, [0, 1, 0, 0]);
-    assert_eq!(busy, r#"{"online":5,"battles":3}"#);
-    assert_eq!(health(address).await, r#"{"online":2,"battles":1}"#);
+    assert!(busy.starts_with(r#"{"online":5,"battles":3,"#));
+    assert!(health(address).await.starts_with(r#"{"online":2,"battles":1,"#));
 }
 
 #[tokio::test]
@@ -306,8 +306,8 @@ async fn bots_jump_by_themselves_and_battle_closes_after_the_last_person() {
 
     // Assert
     assert_eq!(flight.fighters, 20);
-    assert_eq!(busy, r#"{"online":1,"battles":1}"#);
-    assert_eq!(health(address).await, r#"{"online":0,"battles":0}"#);
+    assert!(busy.starts_with(r#"{"online":1,"battles":1,"#));
+    assert!(health(address).await.starts_with(r#"{"online":0,"battles":0,"#));
 }
 
 /// Место боя случайное, а в тесных машин нет.
@@ -367,7 +367,7 @@ async fn lost_fighter_returns_to_the_same_place_even_when_nobody_else_is_left() 
     let round = back.round(|_| true).await;
 
     // Assert
-    assert_eq!(waiting, r#"{"online":0,"battles":1}"#);
+    assert!(waiting.starts_with(r#"{"online":0,"battles":1,"#));
     assert_eq!((before.back, welcome.back, welcome.id), (false, true, before.id));
     assert_eq!((round.fighters, round.left), (2, 2));
 }

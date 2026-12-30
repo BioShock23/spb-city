@@ -10,6 +10,7 @@ use tokio::sync::Semaphore;
 use crate::config::Config;
 use crate::connection;
 use crate::hub::Hub;
+use crate::protocol::VERSION;
 
 const LARGEST_MESSAGE: usize = 2048;
 const SPARE_CONNECTIONS: usize = 50;
@@ -43,7 +44,7 @@ async fn health(State(door): State<Door>) -> Response {
         status,
         [(header::CONTENT_TYPE, "application/json")],
         format!(
-            "{{\"online\":{},\"battles\":{}}}\n",
+            "{{\"online\":{},\"battles\":{},\"version\":{VERSION}}}\n",
             door.hub.online(),
             door.hub.battles()
         ),
