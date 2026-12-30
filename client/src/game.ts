@@ -11,6 +11,7 @@ import { startCar } from './car/index.ts';
 import { createCarSound } from './car/sound.ts';
 import { createHooks } from './engine-hooks.ts';
 import { chooseServer } from './net/address.ts';
+import { startKillMark } from './kill/index.ts';
 import { startNet } from './net/index.ts';
 import { createPeople } from './people/index.ts';
 import { holdControlsOfDead } from './player/health/controls.ts';
@@ -82,19 +83,20 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
     onShot: (name, hits, quiet) => net?.shot(name, hits, quiet),
     askCrate: (cell) => net?.takeCrate(cell),
   }));
+  const killMark = weapon && attempt('череп за убийство', () => startKillMark(weapon.sound.play));
   if (weapon) {
     police = battling ? null : attempt('полиция', () => startPolice(game, {
       weapon, health, crowded,
       createChase: (parts: Omit<Parameters<typeof createChase>[0], 'crash'>) => createChase({ ...parts, crash }),
       onShot: (shot: PoliceShot) => net?.replied(shot),
-      onKill: () => net?.felled(),
+      onKill: () => (net ? net.felled() : killMark?.show({ name: 'Полицейский', officer: true })),
       rivals: () => net?.peers.wanted() ?? [],
     }));
     attempt('кнопки на экране', () => startTouch({ buttons, weapon, footwork, look, car }));
   }
   const server = chooseServer(location);
   const hit = battling ? startShotArrow(game) : police;
-  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
+  net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), onKill: (kill) => killMark?.show(kill), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, weapon, health, car, people, carFinder }));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {

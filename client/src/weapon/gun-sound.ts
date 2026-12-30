@@ -18,7 +18,11 @@ interface Playing {
 export interface GunOuts {
   shots: AudioNode;
   hands: AudioNode;
+  /** звук убийства: мимо компрессора стрельбы, иначе очередь его заглушит */
+  signs?: AudioNode;
 }
+
+const SIGNS = new Set(['kill', 'killHead']);
 
 export type GunSound = ReturnType<typeof createGunSound>;
 
@@ -63,13 +67,18 @@ export const createGunSound = (context: BaseAudioContext, outputs: GunOuts, fold
   const ready = Promise.all(FILES.map(async (file) => clips.set(file, await loadClip(context, folder, file))))
     .catch((error) => console.warn(error.message));
 
+  const outputOf = (step: string) => {
+    if (step === 'shot') return outputs.shots;
+    return (SIGNS.has(step) && outputs.signs) || outputs.hands;
+  };
+
   const play = (step: string, weapon?: string | null, loudness = 1, pan = 0, tone = 0, delay = 0) => {
     const name = `${weapon}-${step}` in SOUNDS ? `${weapon}-${step}` : step;
     const { files, level, rate = 1 } = SOUNDS[name];
     const file = pickFile(files, last.get(name));
     last.set(name, file);
     const clip = clips.get(file);
-    if (clip) startClip(context, step === 'shot' ? outputs.shots : outputs.hands, clip, { level: level * loudness, rate, pan, tone, delay });
+    if (clip) startClip(context, outputOf(step), clip, { level: level * loudness, rate, pan, tone, delay });
   };
   return { play, ready };
 };

@@ -19,6 +19,8 @@
 
 - `slide-*.m4a` (подкат): шарканье подошв https://freesound.org/s/329514/ (LPA134) и падение на землю https://freesound.org/s/395324/ (ihitokage)
 
+- `kill-*.m4a`, `kill-head-*.m4a` (убийство, в голову каска звенит): слои. Каска: https://freesound.org/s/329962/ (soundjoao), https://freesound.org/s/329963/ (soundjoao), https://freesound.org/s/842171/ (AardsReal), https://freesound.org/s/125404/ (jasonLON), щелчок: https://freesound.org/s/784156/ (loganzsound), удар: https://freesound.org/s/423301/ (u1769092), https://freesound.org/s/517744/ (danlucaz), https://freesound.org/s/348243/ (newagesoup), хруст: https://freesound.org/s/403646/ (LamaMakesMusic), https://freesound.org/s/819900/ (DarkDelight), https://freesound.org/s/217760/ (Reitanna), низкий толчок: синтез
+
 Город, папка `city/`:
 
 - `avenue.m4a`: Славянская площадь, Москва, https://freesound.org/s/347032/ (gladkiy)

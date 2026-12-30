@@ -33,6 +33,8 @@ export const SOUNDS: Record<string, GunClip> = {
   ...suppressed('aa12', 0.8, 0.78),
   ...suppressed('mrad', 0.8, 0.8),
   ...suppressed('barrett', 0.66, 1),
+  kill: { files: ['kill-1', 'kill-2', 'kill-3'], level: 0.95 },
+  killHead: { files: ['kill-head-1', 'kill-head-2', 'kill-head-3'], level: 1 },
   'shotgun-shot': { files: ['shotgun-shot-1', 'shotgun-shot-2', 'shotgun-shot-3'], level: 1.4 },
   'pistol-magazineOut': { files: ['pistol-magazineOut'], level: 0.4 },
   'pistol-magazineIn': { files: ['pistol-magazineIn'], level: 0.35 },
