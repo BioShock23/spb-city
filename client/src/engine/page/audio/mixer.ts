@@ -16,7 +16,7 @@ const createPress = (context: AudioContext, output: AudioNode) => {
 };
 
 /**
- * Пульт: shots для выстрелов, hands для перезарядки и гильз, world для машин, шагов и ударов, city для фона, signs для знаков игроку: их ничто не глушит.
+ * Пульт: shots для выстрелов, hands для перезарядки и гильз, world для машин, шагов и ударов, city для фона, signs для знаков игроку и music для музыки: эти две ничто не глушит.
  * У стрельбы свой компрессор, поэтому выстрел не давит остальное; фон под неё уступает сам, через duck.
  */
 export function createMixer(context: AudioContext, isOn: boolean) {
@@ -37,7 +37,7 @@ export function createMixer(context: AudioContext, isOn: boolean) {
   const quieter = context.createGain();
   quieter.connect(common);
   const gun = createPress(context, master);
-  const buses = { shots: bus(gun), hands: bus(gun), world: bus(common), city: bus(quieter), signs: bus(master) };
+  const buses = { shots: bus(gun), hands: bus(gun), world: bus(common), city: bus(quieter), signs: bus(master), music: bus(master) };
 
   const echo = createEcho(context, master);
   const quiet = context.createGain();

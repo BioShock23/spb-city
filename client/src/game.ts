@@ -10,6 +10,7 @@ import { startCarFinder } from './car/finder.ts';
 import { startCar } from './car/index.ts';
 import { createCarSound } from './car/sound.ts';
 import { createHooks } from './engine-hooks.ts';
+import { startMusic } from './music/index.ts';
 import { chooseServer } from './net/address.ts';
 import { startKillMark } from './kill/index.ts';
 import { startNet } from './net/index.ts';
@@ -98,6 +99,11 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   const hit = battling ? startShotArrow(game) : police;
   net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), onKill: (kill) => killMark?.show(kill), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
   if (battling && net) battle = attempt('бой', () => startBattle(game, { net, footwork, weapon, health, car, people, carFinder }));
+  attempt('музыка', () => startMusic(game, {
+    battling,
+    battle: () => (battle && net?.link?.ready ? { round: battle.round, now: net.clock.now() } : null),
+    wanted: () => (police?.state.level ?? 0) > 0,
+  }));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {
     const lifeBars = createLifeBars(game, police.sees);

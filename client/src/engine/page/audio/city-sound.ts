@@ -76,6 +76,9 @@ export function createCitySound() {
     get gunOuts() {
       return mixer && { shots: mixer.shots, hands: mixer.hands, signs: mixer.signs };
     },
+    get musicOut() {
+      return mixer?.music;
+    },
     level: () => mixer?.level() ?? null,
     /** пульту: на что похоже место вокруг, см. space.ts */
     place: (space: Space) => mixer?.place(space),

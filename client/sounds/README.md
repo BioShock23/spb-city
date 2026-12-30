@@ -46,6 +46,16 @@
 - `whizz-*.m4a` (пуля рядом): https://freesound.org/s/886465/ (harrisonlace), `ouch-*.m4a`: https://freesound.org/s/413186/ (micahlg), https://freesound.org/s/464486/ (elynch0901)
 - `horn-1.m4a`: https://freesound.org/s/827215/ (Mihacappy), `purr-1.m4a`: https://freesound.org/s/621006/ (uniuniversal)
 
+Музыка, папка `music/`, всё CC0. Гитары подтянуты к одному темпу и ми минору, бас и барабаны синтезированы:
+
+- `storm-1.m4a`, `storm-2.m4a`: https://freesound.org/s/835490/ и https://freesound.org/s/837777/ (Billyguiro)
+- `storm-3.m4a`, `storm-4.m4a`: https://freesound.org/s/703039/ (Dpath)
+- `storm-5.m4a`, `storm-6.m4a`: https://freesound.org/s/838450/ (Billyguiro)
+- `storm-7.m4a`…`storm-9.m4a`, `storm-end.m4a`: https://freesound.org/s/832833/ (bangcorrupt), https://freesound.org/s/571626/ (Merrick079) и https://freesound.org/s/703039/ (Dpath)
+- `wait.m4a` (сбор): https://freesound.org/s/660175/ (Destructo20)
+- `flight.m4a` (самолёт): https://opengameart.org/content/railgun-rain (northivanastan)
+- `calm-1.m4a`: https://freesound.org/s/844529/ (smallclone), `calm-2.m4a`: https://freesound.org/s/835490/, `calm-4.m4a`: https://freesound.org/s/837777/, `calm-5.m4a`: https://freesound.org/s/838450/ (Billyguiro), `calm-3.m4a`: https://freesound.org/s/703039/ (Dpath)
+
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.
 
 Из длинных записей вырезаны отдельные звуки, громкость, спад и тембр сведены под игру.
