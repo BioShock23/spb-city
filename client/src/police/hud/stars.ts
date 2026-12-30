@@ -5,7 +5,7 @@ const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.300l2.9
 const NOTICED = 3;
 
 export const createStars = () => {
-  const root = Object.assign(document.createElement('div'), { id: 'wanted', innerHTML: `<div>${STAR.repeat(HIGHEST)}</div><span>Полиция вас не видит</span>` });
+  const root = Object.assign(document.createElement('div'), { id: 'wanted', innerHTML: `<div>${STAR.repeat(HIGHEST)}</div>` });
   root.setAttribute('role', 'status');
   const stars = root.querySelectorAll('svg');
   let shown = 0;

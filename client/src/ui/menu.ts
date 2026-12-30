@@ -8,7 +8,7 @@ import { listenPointer } from './menu/pointer.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 
 const CITY_OFFER = ['Город в твоих руках', 'катер, полёт, шторм, ночь'];
-const BATTLE_OFFER = ['Меню', 'карта, звук, выход в город'];
+const BATTLE_OFFER = ['Меню', ''];
 
 export const startMenu = (game: Game, { allows = () => true }: { allows?: (action: string) => boolean } = {}) => {
   if (cityEnabled && allows('vehicle')) addCars(game);

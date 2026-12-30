@@ -8,18 +8,19 @@ export interface MenuKey {
 const TIP_KEYS = 5;
 const KEY_NAMES: Record<string, string> = { Space: 'Пробел', Backspace: '⌫' };
 const MODE_KEYS = new Set(['J', 'K', 'B', 'G', 'M', 'O']);
-const MENU_ONLY_KEYS = new Set(['H', 'Q']);
+/** Ходьбу и мышь знает каждый, а у E своя кнопка на экране. */
+const MENU_ONLY_KEYS = new Set(['H', 'Q', 'WASD', 'мышь', 'E']);
 const ARMED_MODES = new Set(['walk', 'roof', 'top', 'boat']);
 
 const AIM_KEY = { names: ['ПКМ'], label: 'целиться' };
-const LOW_KEY = { names: ['C'], label: 'присесть, на бегу подкат' };
+const LOW_KEY = { names: ['C'], label: 'присесть, подкат' };
 const DASH_KEY = { names: ['Shift', 'Shift'], label: 'рывок' };
 const WEAPON_KEYS = [
   { names: ['ЛКМ'], label: 'стрелять' },
   AIM_KEY,
   { names: ['ПКМ', 'Shift'], label: 'задержать дыхание' },
   { names: ['R'], label: 'перезарядить' },
-  { names: ['X'], label: 'обвес автомата AR-15' },
+  { names: ['X'], label: 'обвес' },
   { names: ['1', '2'], label: 'оружие' },
   { names: ['E'], label: 'открыть ящик' },
 ];

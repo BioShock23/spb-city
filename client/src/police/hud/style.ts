@@ -7,7 +7,6 @@ export const STYLE = `#wanted{position:fixed;z-index:1;top:24px;right:24px;displ
 #wanted svg.on{fill:#ffce54}
 #wanted svg.new{animation:star .5s ease-out}
 #wanted.lost svg.on{animation:lost 1s steps(2,jump-none) infinite}
-#wanted span{opacity:0;transition:opacity .3s}#wanted.lost span{opacity:1}
 @keyframes star{0%{transform:scale(2);fill:#fff}}
 @keyframes lost{0%{fill:#ffce54}100%{fill:rgba(255,206,84,.25)}}
 @media(prefers-reduced-motion:reduce){#wanted svg.new{animation:none}}

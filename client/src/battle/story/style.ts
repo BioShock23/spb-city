@@ -22,9 +22,8 @@ export const STYLE = `#btop{position:fixed;z-index:2;left:50%;top:calc(18px + en
 :is(#bgather,#bcard,#bwatch) .row button.main:hover{background:#ffd973}
 :is(#btop,#bhint,#bcard,#bwatch) kbd{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.18);color:inherit;font:600 12px/1 system-ui,sans-serif}
 :is(#bgather,#bcard,#bwatch) .main kbd{background:rgba(20,23,26,.16)}
-#bnews{padding:9px 16px;border-radius:11px;background:rgba(14,16,19,.72);font-size:17px;font-weight:650;line-height:1.2}
 #bback{display:flex;align-items:center;gap:12px;padding:10px 18px 10px 14px;border-radius:14px;background:#d8371f;font-size:20px;line-height:1.1;white-space:nowrap;animation:bback .9s ease-in-out infinite alternate}
-#bback b{font-weight:700}#bback span{min-width:3.2em;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+#bback span{min-width:3.2em;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 #bback svg{display:block;width:26px;height:26px;fill:#fff;transform:rotate(var(--turn))}
 @keyframes bback{to{background:#a82412}}
 #bhint{position:fixed;z-index:2;left:50%;top:66%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 20px;border-radius:14px;background:rgba(14,16,19,.72);color:#fff;font:600 17px/1.2 system-ui,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
@@ -60,17 +59,18 @@ export const STYLE = `#btop{position:fixed;z-index:2;left:50%;top:calc(18px + en
 @media(prefers-reduced-motion:reduce){#bback,#bcard{animation:none}}
 .battle :is(#death,#metro,#tram,#edge,#note){display:none!important}
 .battle .play #toast{top:auto;bottom:190px}.br-card #toast{display:none}
-${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#hp,#breath,#charge,#scooter,#joy,#eye,#jump,#down,.ped){display:none!important}
-.br-air :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#down){display:none!important}
+${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#hp,#breath,#charge,#scooter,#joy,#eye,#jump,#down,.ped){display:none!important}
+.br-air :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#down){display:none!important}
+:is(.br-plane,.br-air) #street,.battle #house{display:none!important}
 .br-gathering #carmark{display:none!important}
 body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop,#bhint,#bwatch),body:not(.play) :is(#btop,#bhint,#bwatch,#bcard){display:none}
-@media(pointer:coarse){:is(#btop,#bhint,#bcard,#bwatch) kbd{display:none}#bnews,#bback b{display:none}
+@media(pointer:coarse){:is(#btop,#bhint,#bcard,#bwatch) kbd{display:none}
 #btop{top:calc(70px + env(safe-area-inset-top))}
 #btable{padding:8px 4px}#btable b{font-size:20px}#btable .main b{font-size:26px}#btable .cells div{min-width:78px;padding:0 9px}#btable .main{min-width:124px}
 #bback{font-size:18px;padding:8px 14px}
 :is(.br-plane,.br-air) #jump{display:flex!important;left:50%;right:auto;bottom:120px;width:104px;height:104px;margin-left:-52px!important;background:#ffce54}
 :is(.br-plane,.br-air) #jump svg{width:48px;height:48px;transform:rotate(180deg)}:is(.br-plane,.br-air) #jump path{fill:#14171a}.br-air.br-falling #jump svg{transform:none}
-:is(.br-plane,.br-air) #street{display:none!important}:is(.br-plane,.br-air) #pl{min-width:min(240px,60vw)}
+:is(.br-plane,.br-air) #pl{min-width:min(240px,60vw)}
 .br-glide #jump{background:#ffce54}.br-glide #jump path{fill:#14171a}
 .br-air #bhint{top:auto;bottom:236px;gap:2px;padding:6px 14px;font-size:14px}.br-air #bhint>b{font-size:24px}
 .battle #kills{top:calc(240px + env(safe-area-inset-top))}

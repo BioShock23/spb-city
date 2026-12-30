@@ -30,24 +30,15 @@ interface Belongings {
   held: () => WeaponName | null;
 }
 
-const titleOf = (name: WeaponName) => WEAPONS[name].title.replace(/^[А-Я](?=[а-я])/, (letter: string) => letter.toLowerCase());
-
-const TEXTS: Record<Offer['kind'], (offer: Offer) => string> = {
-  ammo: () => 'Взять патроны',
-  new: ({ name }) => `Взять ${titleOf(name!)}`,
-  swap: ({ name, drop }) => `Сменить ${titleOf(drop!)} на ${titleOf(name!)}`,
-  kit: ({ count = 1 }) => (count > 1 ? `Взять ${count} аптечки` : 'Взять аптечку'),
-  module: ({ find }) => `Взять ${FINDS[find!].take}`,
-};
-
-export const describe = (offer: Offer) => TEXTS[offer.kind](offer);
-
 /** Подпись плитки в рюкзаке. */
 export const face = ({ kind, name, drop, find, count = 1 }: Offer) => {
   if (kind === 'kit') return { title: 'Аптечка', note: count > 1 ? `×${count}` : '' };
   if (kind === 'module') return { title: FINDS[find!].title, note: '' };
   return { title: WEAPONS[name!].title, note: { ammo: 'патроны', swap: `⇄ ${drop && WEAPONS[drop].title}`, new: '' }[kind] };
 };
+
+/** Та же подпись одной строкой: что лежит под рукой. */
+export const describe = (offer: Offer) => Object.values(face(offer)).filter(Boolean).join(' ');
 
 export type Offers = ReturnType<typeof createOffers>;
 

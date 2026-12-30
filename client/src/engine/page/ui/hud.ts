@@ -92,7 +92,7 @@ export function updateHud() {
       : placementState.playerMode == 'top'
         ? 'WASD — обойти колоннаду, мышь — смотреть, L — подписи, E — спуститься, J — взлететь'
         : placementState.playerMode == 'roof'
-          ? 'WASD — идти, Shift — бежать, Space — прыгнуть на соседнюю крышу, L — подписи, E — вниз, J — взлететь'
+          ? 'WASD — идти, Shift — бежать, Space — прыгнуть, L — подписи, E — вниз, J — взлететь'
           : placementState.playerMode == 'sub'
             ? 'WASD — идти, Shift — быстрее, мышь — смотреть. Когда откроются двери, ' +
               (metroModeState.metro.in ? 'можно выйти' : 'заходи в вагон')

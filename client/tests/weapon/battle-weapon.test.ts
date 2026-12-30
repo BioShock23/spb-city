@@ -291,7 +291,7 @@ test('KeyE_CrateWithManyThings_OpensMenuAndHeldKeyTakesAll', async () => {
   rig.frames(1);
 
   // Assert
-  assert.deepEqual([offered, opened, asked], ['Открыть ящик', true, [[1, inside]]]);
+  assert.deepEqual([offered, opened, asked], ['Ящик', true, [[1, inside]]]);
   assert.deepEqual([rig.weapon.owned(), rig.weapon.kits.count, rig.weapon.stash.found()], [['scar'], 1, ['dot']]);
   assert.deepEqual([rig.weapon.ammo.scar.reserve > rig.weapon.ammo.scar.loaded, rig.weapon.search.bag, prompt(rig)], [true, null, null]);
 });

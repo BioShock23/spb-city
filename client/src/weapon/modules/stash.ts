@@ -2,25 +2,24 @@ import { RACKS } from './catalog.ts';
 import type { WeaponName } from '../catalog.ts';
 import type { Module } from '../../net/protocol.ts';
 
-/** options: какие модули крестовины открывает находка, на разном оружии они называются по-разному. title: подпись плитки, take: что написать у ящика */
+/** options: какие модули крестовины открывает находка, на разном оружии они называются по-разному. title: подпись */
 interface FindKind {
   title: string;
-  take: string;
   options: string[];
 }
 
 export const FINDS = {
-  dot: { title: 'Коллиматор', take: 'коллиматор', options: ['collimator', 'reflex'] },
-  holographic: { title: 'Голографический', take: 'голографический прицел', options: ['holographic'] },
-  magnifier: { title: 'Оптика ×3', take: 'оптику ×3', options: ['magnifier'] },
-  scope: { title: 'Снайперский', take: 'снайперский прицел', options: ['scope', 'heavyScope'] },
-  suppressor: { title: 'Глушитель', take: 'глушитель', options: ['suppressor'] },
-  compensator: { title: 'Компенсатор', take: 'компенсатор', options: ['compensator', 'choke'] },
-  vertical: { title: 'Рукоять', take: 'вертикальную рукоять', options: ['vertical', 'bipod'] },
-  angled: { title: 'Угловая рукоять', take: 'угловую рукоять', options: ['angled'] },
-  pointer: { title: 'Лазер', take: 'лазер', options: ['pointer'] },
-  standard: { title: 'Средний магазин', take: 'средний магазин', options: ['standard', 'carrier'] },
-  long: { title: 'Большой магазин', take: 'большой магазин', options: ['long'] },
+  dot: { title: 'Коллиматор', options: ['collimator', 'reflex'] },
+  holographic: { title: 'Голографический', options: ['holographic'] },
+  magnifier: { title: 'Оптика ×3', options: ['magnifier'] },
+  scope: { title: 'Снайперский', options: ['scope', 'heavyScope'] },
+  suppressor: { title: 'Глушитель', options: ['suppressor'] },
+  compensator: { title: 'Компенсатор', options: ['compensator', 'choke'] },
+  vertical: { title: 'Рукоять', options: ['vertical', 'bipod'] },
+  angled: { title: 'Угловая рукоять', options: ['angled'] },
+  pointer: { title: 'Лазер', options: ['pointer'] },
+  standard: { title: 'Средний магазин', options: ['standard', 'carrier'] },
+  long: { title: 'Большой магазин', options: ['long'] },
 } satisfies Record<Module, FindKind>;
 
 export type FindName = Module;

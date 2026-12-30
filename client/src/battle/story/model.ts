@@ -64,7 +64,6 @@ export interface Gathering {
 export interface PageModel {
   table: Table | null;
   gather: Gathering | null;
-  news: { text: string } | null;
   back: WayBack | null;
   hint: Hint | null;
   /** прыжок сейчас раскроет парашют */
@@ -89,13 +88,9 @@ export interface Facts {
   /** высота над землёй под парапланом */
   above?: number;
   isOpen: boolean;
-  /** только что прыгнул */
-  fresh: boolean;
   canGlide?: boolean;
   /** уже прыгал из самолёта и клавишу знает */
   canJump?: boolean;
-  onRoof: boolean;
-  news: string;
   back: WayBack | false;
   watched: Watched | null;
 }
@@ -125,28 +120,21 @@ const describeCard = (screen: string, facts: Facts): Card | null => {
   return null;
 };
 
-const describeGathering = ({ data, voted, invited, touch }: Facts): Gathering => ({
-  note: !voted ? (touch ? '' : 'Начнём раньше, когда будут готовы все') : data!.waiting ? `Ждём ещё ${data!.waiting}` : 'Все готовы',
+const describeGathering = ({ data, voted, invited }: Facts): Gathering => ({
+  note: !voted ? '' : data!.waiting ? `Ждём ещё ${data!.waiting}` : 'Все готовы',
   list: [
     voted ? { label: 'Отменить', key: 'Enter', action: 'vote' } : { label: 'Начать сейчас', key: 'Enter', main: true, action: 'vote' },
     { label: invited || 'Позвать друзей', key: 'I', action: 'invite' },
   ],
 });
 
-const describeRoof = ({ touch, canGlide, onRoof }: Facts): Hint | null => {
-  if (touch) return null;
-  if (canGlide) return { keys: [{ names: ['Пробел'], label: 'раскрыть парашют' }] };
-  return onRoof ? { title: 'Спуститься: пробел, в воздухе ещё раз пробел' } : null;
-};
-
+const PARACHUTE = { keys: [{ names: ['Пробел'], label: 'парашют' }] };
 const TOO_LOW = 110;
 
-const describeAir = ({ touch, above, fresh, isOpen }: Facts): Hint => {
+/** Высота, а пока парашют закрыт, ещё и клавиша. На телефоне кнопка и так на экране. */
+const describeAir = ({ touch, above, isOpen }: Facts): Hint => {
   const meters = Math.max(0, Math.round(above ?? 0));
-  const [big, hot, act] = [`${meters} м`, !isOpen && meters < TOO_LOW, isOpen ? 'сложить парашют' : 'раскрыть парашют'];
-  if (touch) return { big, hot, falling: !isOpen };
-  const steering = isOpen ? [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }] : [{ names: ['W'], label: 'лететь, куда смотришь' }];
-  return { big, hot, falling: !isOpen, keys: [{ names: ['Пробел'], label: act }, ...(fresh ? [...steering, { names: ['A', 'D'], label: isOpen ? 'поворот' : 'вбок' }] : [])] };
+  return { big: `${meters} м`, hot: !isOpen && meters < TOO_LOW, falling: !isOpen, ...(isOpen || touch ? {} : PARACHUTE) };
 };
 
 const describeHint = (screen: string, facts: Facts): Hint | null => {
@@ -154,7 +142,7 @@ const describeHint = (screen: string, facts: Facts): Hint | null => {
   if (screen === 'seek') return { title: 'Ищу бой' };
   if (screen === 'lost') return { title: 'Связь пропала, возвращаю в бой' };
   if (screen === 'plane') return touch || facts.canJump ? null : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
-  if (screen === 'fight') return describeRoof(facts);
+  if (screen === 'fight') return facts.canGlide && !touch ? PARACHUTE : null;
   return screen === 'air' ? describeAir(facts) : null;
 };
 
@@ -162,12 +150,11 @@ const describeWatched = (watched: Watched | null) => (watched ? { title: 'Смо
 
 /** Что показать на экране: данные для каждой части страницы или null, если её сейчас нет. */
 export const describe = (screen: string, facts: Facts): PageModel => {
-  const { watched, news, back } = facts;
+  const { watched, back } = facts;
   const offline = screen === 'seek' || screen === 'lost' || TROUBLES[screen];
   return {
     table: offline ? null : describeTable(screen, facts),
     gather: screen === 'gathering' ? describeGathering(facts) : null,
-    news: (screen === 'fight' || screen === 'air' || screen === 'watch') && news ? { text: news } : null,
     back: (screen === 'fight' || screen === 'air') && back ? back : null,
     hint: describeHint(screen, facts),
     canGlide: Boolean(facts.canGlide),

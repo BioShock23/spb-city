@@ -4,7 +4,7 @@ import { listenKeys } from './keys.ts';
 import { describe } from './model.ts';
 import { crossOver, inviteLink } from './passage.ts';
 import { planeAt } from '../round.ts';
-import { campPlace, chooseScreen, describeNews, FALL, isCard, lookAt, wayBack } from './rules.ts';
+import { campPlace, chooseScreen, FALL, isCard, lookAt, wayBack } from './rules.ts';
 import { createScreen } from './screen.ts';
 import { createWatch } from './watch.ts';
 import type { Game } from '../../engine/page/boot/startup/game-object.ts';
@@ -30,7 +30,6 @@ interface OwnBattle {
   phase: Phase | null;
   voted: boolean;
   jumped: boolean;
-  jumpedAt: number;
   plane: PlanePlace | null;
   kills: number;
   rival: Killer | null;
@@ -40,10 +39,6 @@ interface OwnBattle {
   watching: boolean;
   /** камера уже у того, за кем смотрит */
   riding: boolean;
-  news: string;
-  newsKey: string;
-  newsUntil: number;
-  roofSince: number;
 }
 
 interface StoryState extends OwnBattle {
@@ -55,11 +50,8 @@ interface StoryState extends OwnBattle {
 }
 
 const BEHIND_PLANE = { distance: 26, up: 7 };
-const NEWS_TIME = 3500;
-const HINT_TIME = 9000;
 const INVITED_TIME = 2500;
 const SALUTE = 20;
-const FIRST_NEWS = 'Ищи оружие в ящиках';
 
 const touch = () => matchMedia('(pointer:coarse)').matches;
 const isEntered = () => document.body.classList.contains('play');
@@ -70,7 +62,7 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
   const watch = createWatch({ peers, isOut: round.isOut, ground: (x, y) => game.ground(x, y, 0) });
   const jumping = createLesson('jump');
   const lives = new Map<number, number>();
-  const fresh = (): OwnBattle => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0, roofSince: 0 });
+  const fresh = (): OwnBattle => ({ phase: null, voted: false, jumped: false, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false });
   const state: StoryState = { ...fresh(), seeking: true, refused: null, silentSince: 0, invited: '', screen: '' };
 
   const lock = () => touch() || document.getElementById('c')!.requestPointerLock?.()?.catch?.(() => {});
@@ -102,7 +94,7 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
 
   const leap = () => {
     if (state.jumped || !state.plane) return;
-    Object.assign(state, { jumped: true, jumpedAt: performance.now() });
+    state.jumped = true;
     game.keys.Space = false;
     game.glideFrom({ ...state.plane, yaw: game.player.yaw, isOpen: false });
   };
@@ -209,12 +201,6 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
     else if (state.screen === 'fight') game.openGlider();
   });
 
-  const tellNews = (time: number) => {
-    const news = round.data && describeNews(round.data, now());
-    if (news && news.key !== state.newsKey) Object.assign(state, { news: state.newsKey ? news.text : FIRST_NEWS, newsKey: news.key, newsUntil: time + NEWS_TIME });
-    return time < state.newsUntil ? state.news : '';
-  };
-
   const spectate = (time: number) => {
     const { target } = watch;
     if (target) watch.step(time);
@@ -245,8 +231,6 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
     const screen = chooseScreen({ ...state, ready, phase, result, falling, waited: time - state.silentSince, mode: game.mode });
     if (screen !== state.screen) change(screen);
     if (ready && result && result.place > 1 && screen !== 'fall') spectate(time);
-    if (game.mode !== 'roof') state.roofSince = 0;
-    else state.roofSince ||= time;
     const { target } = watch;
     page.show(describe(screen, {
       data, result, now: now(),
@@ -259,11 +243,8 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
       touch: touch(),
       above: game.glider?.above,
       isOpen: game.glider?.isOpen ?? true,
-      fresh: time - state.jumpedAt < HINT_TIME,
       canGlide: screen === 'fight' && game.canOpenGlider,
       canJump: jumping.learned,
-      onRoof: state.roofSince > 0 && time - state.roofSince < HINT_TIME,
-      news: tellNews(time),
       back: !result && round.isOutside(game.player, now()) && wayBack(game.player, round.circle(now())!),
       watched: target ? { name: peers.name(target), health: lives.get(target) ?? 100, many: watch.count > 1 } : null,
     }));

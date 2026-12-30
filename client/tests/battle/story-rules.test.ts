@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { inviteLink, otherSide } from '../../src/battle/story/passage.ts';
-import { campPlace, chooseScreen, describeNews, describeTable, formatClock, lookAt, plural, wayBack } from '../../src/battle/story/rules.ts';
+import { campPlace, chooseScreen, describeTable, formatClock, lookAt, plural, wayBack } from '../../src/battle/story/rules.ts';
 import type { Point } from '../../src/shared/point.ts';
 import type { ScreenFacts, ScreenName } from '../../src/battle/story/rules.ts';
 import type { Phase, Round } from '../../src/net/protocol.ts';
@@ -84,20 +84,6 @@ test('LookAt_PlaceToTheEast_IsNinetyDegrees', () => {
 
   // Assert
   assert.equal(yaw, 90);
-});
-
-test('DescribeNews_StageWaitsShrinksAndEnds_ChangesKeyOncePerStep', () => {
-  // Arrange
-  const data = { phase: 'fight' as Phase, zone: { stage: 2, since: 1000, until: 2000 } };
-
-  // Act
-  const keys = [0, 999, 1000, 1999, 2000].map((now) => describeNews(data, now)?.key);
-
-  // Assert
-  assert.equal(keys[0], keys[1]);
-  assert.equal(keys[2], keys[3]);
-  assert.notEqual(keys[0], keys[2]);
-  assert.equal(keys[4], undefined);
 });
 
 test('DescribeTable_FightBeforeAndDuringShrinking_CountsToNextChange', () => {

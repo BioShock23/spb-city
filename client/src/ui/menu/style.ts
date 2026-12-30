@@ -66,7 +66,7 @@ export const STYLE = `
 .keys kbd{min-width:20px;height:20px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;background:rgba(255,255,255,.16);color:#fff;font:600 11px/1 inherit;font-family:inherit}
 #tips{position:fixed;z-index:1;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:9px;width:max-content;max-width:min(640px,calc(100vw - 770px));padding:7px 14px 11px;border-radius:14px;background:rgba(14,16,19,.6);pointer-events:none}
 /* лишнее уходит во второй ряд, а его не видно */
-#tips .keys{justify-content:center;gap:7px 12px;height:20px;overflow:hidden}
+#tips .keys:empty,#more small:empty{display:none}#tips .keys{justify-content:center;gap:7px 12px;height:20px;overflow:hidden}
 #more{display:flex;align-items:center;gap:9px;padding:5px 9px;border-radius:9px;color:#fff;font-size:13px;line-height:1.3;white-space:nowrap;pointer-events:auto}
 #more:hover{background:rgba(255,255,255,.12)}
 #more kbd{height:22px;padding:0 8px;display:inline-flex;align-items:center;border-radius:6px;background:#ffce54;color:#14171a;font:700 12px/1 system-ui,sans-serif}

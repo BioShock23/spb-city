@@ -25,14 +25,14 @@ export const createScreen = (actions: Record<ActionName, () => unknown>) => {
 
   const top = h('div', { id: 'btop' });
   document.body.append(top);
-  const [table, gather, news, back] = [
+  const [table, gather, back] = [
     createSlot('btable', drawTable),
     createSlot('bgather', ({ note, list }: Gathering) => [h('div', { className: 'row' }, ...buttons(list)), note && h('p', {}, note)]),
-    createSlot('bnews', ({ text }: { text: string }) => [text]),
-    createSlot('bback', ({ meters }: { meters: number }) => [drawing('arrow', ARROW), h('b', {}, 'Вернись в круг'), h('span', {}, `${meters} м`)]),
+    createSlot('bback', ({ meters }: { meters: number }) => [drawing('arrow', ARROW), h('span', {}, `${meters} м`)]),
   ];
-  top.append(table.root, gather.root, back.root, news.root);
+  top.append(table.root, gather.root, back.root);
   back.root.setAttribute('role', 'alert');
+  back.root.setAttribute('aria-label', 'Вернись в круг');
 
   const hint = createSlot('bhint', ({ keys = [], title, big }: Hint) => [
     big && h('b', {}, big),
@@ -70,7 +70,6 @@ export const createScreen = (actions: Record<ActionName, () => unknown>) => {
     show(model: PageModel) {
       table.show(model.table);
       gather.show(model.gather);
-      news.show(model.news);
       back.show(model.back && { meters: model.back.meters });
       if (model.back) back.root.style.setProperty('--turn', `${model.back.turn}rad`);
       hint.show(model.hint);

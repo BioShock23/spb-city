@@ -258,7 +258,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     if (crate) return describe(offers.ofCrate(crate)!);
     const inside: Thing[] = things(store);
     if (inside.length === 1) return describe(inside[0].offer);
-    return isBag(store) ? 'Обыскать рюкзак' : 'Открыть ящик';
+    return isBag(store) ? 'Рюкзак' : 'Ящик';
   };
 
   const showPrompt = () => {

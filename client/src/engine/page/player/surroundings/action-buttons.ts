@@ -12,8 +12,11 @@ import { placementState, player } from '../placement.ts';
 import { isaacCenter, roofModeState } from '../roof-mode.ts';
 import { tramModeState } from '../tram-mode.ts';
 
-/** подсказка клавиши; на сенсорном экране её нет */
-const keyHint = () => (matchMedia('(pointer:coarse)').matches ? '' : ' (E)');
+/** слово на кнопке, перед ним клавиша; на сенсорном экране клавиши нет */
+const label = (button: HTMLElement, text: string) => {
+  const key = Object.assign(document.createElement('kbd'), { textContent: 'E' });
+  button.replaceChildren(...(matchMedia('(pointer:coarse)').matches ? [] : [key]), text);
+};
 
 /** кнопка действия под землёй; кнопка входа в метро там не нужна */
 export function showMetroAction() {
@@ -23,7 +26,7 @@ export function showMetroAction() {
     const actionButton = queryElement('#tram');
     actionButton.classList.toggle('on', !!metroAction);
     actionButton.classList.remove('top');
-    actionButton.textContent = metroAction + keyHint();
+    label(actionButton, metroAction || '');
   }
   queryElement('#metro').classList.remove('on');
   metroModeState.metroNearby = null;
@@ -71,15 +74,15 @@ const findTramNearby = () => {
 
 const chooseActionText = () =>
   placementState.playerMode == 'roof'
-    ? 'Спуститься на улицу'
+    ? 'Вниз'
     : placementState.playerMode == 'tram'
-      ? 'Выйти из трамвая'
+      ? 'Выйти'
       : placementState.playerMode == 'top'
-        ? 'Спуститься на площадь'
+        ? 'Вниз'
         : tramModeState.tramNearby
-          ? 'Сесть в трамвай'
+          ? 'Трамвай'
           : roofModeState.isNearColonnade
-            ? 'Подняться на колоннаду'
+            ? 'Колоннада'
             : '';
 
 const showAction = (newActionText: string) => {
@@ -94,7 +97,7 @@ const showAction = (newActionText: string) => {
         (!tramModeState.tramNearby && roofModeState.isNearColonnade),
     );
     if (newActionText) {
-      actionButton.textContent = newActionText + keyHint();
+      label(actionButton, newActionText);
     }
   }
 };
@@ -118,7 +121,7 @@ const showStation = (stationName: string | null) => {
     const metroButton = queryElement('#metro');
     metroButton.classList.toggle('on', !!stationName);
     if (stationName) {
-      metroButton.textContent = 'Метро «' + stationName + '». Спуститься' + keyHint();
+      label(metroButton, 'Метро «' + stationName + '»');
     }
   }
 };

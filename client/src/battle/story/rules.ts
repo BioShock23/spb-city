@@ -105,13 +105,6 @@ export const describeTable = (screen: string, { data, now, kills }: { data: Roun
   return { title: '', cells: [alive, { ...describeZone(data.zone, now), main: true }, { value: kills, label: plural(kills, 'убийство', 'убийства', 'убийств') }] };
 };
 
-/** Объявление о круге. Новый ключ означает, что его пора показать. */
-export const describeNews = ({ phase, zone }: { phase: Phase; zone: Pick<Zone, 'stage' | 'since' | 'until'> }, now: number) => {
-  if (phase !== 'fight') return null;
-  if (now >= zone.since) return now < zone.until ? { key: `${zone.stage} сжимается`, text: 'Круг сжимается' } : null;
-  return { key: `${zone.stage} ждёт`, text: 'Следующий круг уже на карте' };
-};
-
 /** Куда и сколько идти до края круга: метры и поворот стрелки от взгляда игрока. */
 export const wayBack = ({ x, y, yaw }: Point & { yaw: number }, circle: Circle) => {
   const [dx, dy] = [circle.x - x, circle.y - y];

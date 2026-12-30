@@ -20,7 +20,7 @@ const WHEELS = [[-10, 7], [4, 7]];
 /** что предложить: встать, сойти или ничего */
 export type Offer = { kind: 'mount'; charge: number } | { kind: 'leave' } | { kind: 'empty' } | null;
 
-const TEXT = { mount: 'Встать на самокат', leave: 'Сойти с самоката', empty: 'Самокат разряжен' };
+const TEXT = { mount: 'Самокат', leave: 'Сойти', empty: 'Самокат разряжен' };
 
 /** Полоса заряда, подсказка у самоката и силуэты на миникарте. */
 export const createScooterScreen = (press: () => void) => {

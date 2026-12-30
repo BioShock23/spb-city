@@ -118,9 +118,6 @@ export function setupMenuButtons() {
 
 /** открытие карты по миникарте, раскрытие и закрытие меню */
 export function setupPanelButtons(gameCanvas: HTMLElement) {
-  if (!hooks.allows('jump')) {
-    queryElement('#mhint').textContent = 'Колесо приближает';
-  }
   queryElement('#mini').onclick = () => {
     if (placementState.hasEntered) {
       toggleCityMap(true);

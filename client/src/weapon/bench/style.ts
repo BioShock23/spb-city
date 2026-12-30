@@ -12,4 +12,4 @@ export const STYLE = `#bench{position:fixed;inset:0;z-index:2;color:#fff;font:60
 #bench p{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;gap:8px 18px;margin:0;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.9)}
 #bench p .good{color:#7ee2a8}#bench p .bad{color:#ff9a80}
 body.benching :is(#tips,#arms,#aim,#loot,#crate,#carmark,#board){visibility:hidden}
-#fit{display:flex;align-items:center;gap:8px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75)}#fit[hidden]{display:none}#fit.fresh{color:#ffce54}#arms #fit kbd{width:auto;padding:4px 8px;border-radius:7px;background:rgba(14,16,19,.72);font:700 13px/1.1 system-ui,sans-serif}#arms #fit.fresh kbd{background:#ffce54;color:#14171a}`;
+#fit{display:flex;align-items:center;gap:8px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.75)}#arms #fit svg{height:17px}#fit[hidden]{display:none}#fit.fresh{color:#ffce54}#arms #fit kbd{width:auto;padding:4px 8px;border-radius:7px;background:rgba(14,16,19,.72);font:700 13px/1.1 system-ui,sans-serif}#arms #fit.fresh kbd{background:#ffce54;color:#14171a}`;

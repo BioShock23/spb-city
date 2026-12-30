@@ -41,7 +41,7 @@ test('KeyE_BagWithManyThings_OpensItAndTakesNothing', async () => {
   open(rig);
 
   // Assert
-  assert.equal(offered, 'Обыскать рюкзак');
+  assert.equal(offered, 'Рюкзак');
   assert.equal(rig.weapon.search.bag?.number, 7);
   assert.deepEqual([left(rig), belongings(rig)], [[PACK], NOTHING]);
 });

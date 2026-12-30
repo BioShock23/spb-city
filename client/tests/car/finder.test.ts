@@ -95,6 +95,8 @@ test('Frame_SharedCarIsMarkedAndFar_ShowsNoMarkOnScreen', async () => {
   assert.equal(isShown('#carmark'), false);
 });
 
+const isHurried = () => world.document.querySelector('#carmark')!.classList.contains('hurry');
+
 const startShared = async () => {
   world = createWorld({ html: '' });
   game = createGame({ playerCar: { parkedCar: { x: 0, y: 30, z: 0, yaw: 0 } }, fleet: { free: [] }, canBoard: () => false });
@@ -103,10 +105,10 @@ const startShared = async () => {
 
 for (const [name, advice, shown] of [
   ['CloserThanReach', { reach: 70, hurry: false }, [true, false]],
-  ['FartherThanReach', { reach: 20, hurry: true }, [false, false]],
+  ['FartherThanReach', { reach: 20, hurry: false }, [false, false]],
   ['Hurry', { reach: 300, hurry: true }, [true, true]],
 ] as const)
-  test(`Advise_SharedCar${name}_ShowsMarkAndHintWhenUseful`, async () => {
+  test(`Advise_SharedCar${name}_ShowsMarkAndHurriesWhenUseful`, async () => {
     // Arrange
     const finder = await startShared();
 
@@ -115,21 +117,8 @@ for (const [name, advice, shown] of [
     world.clock.frame(16);
 
     // Assert
-    assert.deepEqual([isShown('#carmark'), isShown('#carhint')], shown);
+    assert.deepEqual([isShown('#carmark'), isHurried()], shown);
   });
-
-test('Frame_HurryLastsLong_HintGoesAwayAndMarkStays', async () => {
-  // Arrange
-  const finder = await startShared();
-  finder.advise({ reach: 300, hurry: true });
-  world.clock.frame(16);
-
-  // Act
-  world.clock.frame(8000);
-
-  // Assert
-  assert.deepEqual([isShown('#carmark'), isShown('#carhint')], [true, false]);
-});
 
 test('DrawMap_ManySharedCars_ShowsThreeNearest', async () => {
   // Arrange

@@ -2,7 +2,6 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { getWakeHeight } from '../../water/wake.ts';
 import { flowAt, waveHeight } from '../../water/waves.ts';
 import { pushOutOfHulls } from './barriers.ts';
-import { jumpHint } from './jump-key.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { BodyState, WorldContext } from '../on-foot.ts';
 import type { Climbing } from './climb.ts';
@@ -36,13 +35,9 @@ export function createSwimming({ context, body, ice, climbing }: { context: Worl
     body.lastY = player.y;
     body.bumpTimer = 0;
     const stairs = findStairs(player.x, player.y, 160);
-    toast(
-      isFrozen()
-        ? 'Полынья. Плыви к краю льда. ' + jumpHint(' — вылезти')
-        : stairs
-          ? 'Вода холодная. До спуска ' + Math.round(stairs[2]) + ' м. ' + jumpHint(' у стенки — вылезти')
-          : 'Вода холодная. Плыви к стенке. ' + jumpHint(' — вылезти'),
-    );
+    if (stairs && !isFrozen()) {
+      toast('До спуска ' + Math.round(stairs[2]) + ' м');
+    }
   };
   const floatOnWave = (dt: number, surfaceZ: number, dirX: number, dirY: number, isFast: Flag) => {
     flowAt(player.x, player.y, flow);

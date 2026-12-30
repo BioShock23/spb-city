@@ -1,5 +1,4 @@
 import { sharedUniforms } from '../render/shared-uniforms.ts';
-import { isMobile } from '../render/webgl-renderer.ts';
 import { enterCity } from '../boot/enter-city.ts';
 import { streetTrafficState } from '../traffic/street-traffic.ts';
 import { cancelJump, placePlayer, placementState, player, setPlayerMode } from './placement.ts';
@@ -43,9 +42,6 @@ export function boardTram(tram: StreetTram) {
   }
   player.pitch = 0;
   updateHud();
-  if (!isMobile) {
-    showToast('Едем. Ходить по салону — W и S, выйти — E');
-  }
 }
 
 /** высаживает игрока на свободное место рядом */

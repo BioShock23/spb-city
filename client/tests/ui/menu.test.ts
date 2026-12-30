@@ -426,7 +426,7 @@ for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['bo
 
     // Assert
     assert.deepEqual(desktop.keysIn('#menu'), ['WASD', ...(mode === 'walk' ? ['Shift', 'Shift', 'C'] : []), ...(armed ? weaponKeys : []), 'T', 'P', 'V', 'O', '/']);
-    assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['Shift', 'Пробел', 'C', 'ПКМ', 'F'] : ['WASD']);
+    assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['Shift', 'Пробел', 'C', 'ПКМ', 'F'] : []);
   });
 
 test('Tips_CombinedKeys_AreShownSeparately', async () => {
@@ -442,13 +442,13 @@ test('Tips_CombinedKeys_AreShownSeparately', async () => {
 
 test('Tips_HintWithSentences_KeepsOnlyKeys', async () => {
   // Arrange
-  const hint = 'WASD — идти, мышь — смотреть. Когда откроются двери, заходи в вагон';
+  const hint = 'WASD — идти, мышь — смотреть, L — подписи. Когда откроются двери, заходи в вагон';
 
   // Act
   const desktop = await createDesktop({ mode: 'sub', hint });
 
   // Assert
-  assert.deepEqual(desktop.keysIn('#tips'), ['WASD', 'мышь']);
+  assert.deepEqual(desktop.keysIn('#tips'), ['L']);
 });
 
 test('Tips_HintWithoutKeys_StayEmpty', async () => {

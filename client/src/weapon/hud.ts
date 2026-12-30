@@ -12,6 +12,9 @@ const IDLE_AFTER = 2500;
 
 const CROSS = '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>';
 
+/** Ключ: на оружие есть что повесить. */
+const PARTS = '<svg viewBox="0 0 24 24"><path d="M22.700 19l-9.100-9.100c.9-2.300.4-5-1.500-6.900-2-2-5-2.400-7.400-1.300L9 6 6 9 1.600 4.700C.4 7.100.9 10.100 2.900 12.100c1.900 1.900 4.600 2.400 6.900 1.500l9.100 9.100c.4.4 1 .4 1.400 0l2.300-2.300c.5-.4.5-1.100.1-1.400z"/></svg>';
+
 const createElement = (tag: string, id: string, html = '') => {
   const element = Object.assign(document.createElement(tag), { id, hidden: true });
   element.innerHTML = html;
@@ -37,7 +40,7 @@ const createElements = () => {
 /** Запас аптечек под списком оружия. */
 const createKitsRow = () => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: BATTLE_STYLE }));
-  const row = createElement('div', 'kits', `<span>Лечиться</span>${CROSS}<b></b><kbd>4</kbd>`);
+  const row = createElement('div', 'kits', `${CROSS}<b></b><kbd>4</kbd>`);
   row.setAttribute('aria-label', 'Аптечки');
   return row;
 };
@@ -46,7 +49,8 @@ const createKitsRow = () => {
 export const createHud = () => {
   const { canvas, crosshair, list, counter, crate, loot } = createElements();
   let kits: HTMLElement | null = null;
-  const fit = createElement('div', 'fit', '<span>обвес</span><kbd>X</kbd>');
+  const fit = createElement('div', 'fit', `${PARTS}<kbd>X</kbd>`);
+  fit.setAttribute('aria-label', 'Обвес');
   let [selected, carried, changedAt, counted, marked]: [WeaponName | null | undefined, string, number, string, string] = [undefined, '', 0, '', ''];
 
   const showSlots = (slots: (WeaponName | null)[]) => {
