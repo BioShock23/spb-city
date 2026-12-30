@@ -24,7 +24,7 @@ interface ScootersKit {
   footwork?: Footwork | null;
 }
 
-const KEY = 'KeyZ';
+const KEY = 'KeyF';
 const REACH = 2.6;
 const STEP_UP = 2;
 const EYES = 1.72;

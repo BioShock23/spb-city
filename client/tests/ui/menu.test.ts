@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { createDesktop } from '../support/life-page.ts';
 
-const WALK_HINT = 'WASD — идти, Shift — бежать, Space — прыгнуть, Q — действие, H — помощь, E — войти, C — присесть, F — взлететь, L — подписи';
+const WALK_HINT = 'WASD — идти, Shift — бежать, Space — прыгнуть, Q — действие, H — помощь, E — войти, C — присесть, J — взлететь, L — подписи';
 
 test('Start_WithoutMouse_LeavesPageUntouched', async () => {
   // Arrange
@@ -402,7 +402,7 @@ test('Tips_OnFoot_ShowShortListForOneRow', async () => {
   const desktop = await createDesktop({ hint });
 
   // Assert
-  assert.deepEqual(desktop.keysIn('#tips'), ['Shift', 'Пробел', 'C', 'ПКМ', 'Z']);
+  assert.deepEqual(desktop.keysIn('#tips'), ['Shift', 'Пробел', 'C', 'ПКМ', 'F']);
 });
 
 test('Menu_OnFoot_ListsAllKeysExceptModeButtons', async () => {
@@ -426,7 +426,7 @@ for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['bo
 
     // Assert
     assert.deepEqual(desktop.keysIn('#menu'), ['WASD', ...(mode === 'walk' ? ['Shift', 'Shift', 'C'] : []), ...(armed ? weaponKeys : []), 'T', 'P', 'V', 'O', '/']);
-    assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['Shift', 'Пробел', 'C', 'ПКМ', 'Z'] : ['WASD']);
+    assert.deepEqual(desktop.keysIn('#tips'), mode === 'walk' ? ['Shift', 'Пробел', 'C', 'ПКМ', 'F'] : ['WASD']);
   });
 
 test('Tips_CombinedKeys_AreShownSeparately', async () => {

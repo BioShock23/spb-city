@@ -21,11 +21,11 @@ import type { TimeOfDay } from '../../render/time-of-day.ts';
 
 /** клавиши смены режима: машина, полёт, пешком, катер, крыши */
 const pressModeHotkey = (keyCode: string) => {
-  if (keyCode == 'KeyZ' && isCarEnabled) {
+  if (keyCode == 'KeyF' && isCarEnabled) {
     enterCity();
     requestMode(placementState.playerMode == 'car' ? 'walk' : 'car');
   }
-  if (keyCode == 'KeyF') {
+  if (keyCode == 'KeyJ') {
     enterCity();
     requestMode(placementState.playerMode == 'fly' ? 'walk' : 'fly');
   }

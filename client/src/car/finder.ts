@@ -35,7 +35,7 @@ const createElement = (tag: string, id: string, innerHTML: string) => {
  */
 export const startCarFinder = (game: Game, { shared = false } = {}) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
-  const board = createElement('button', 'board', '<kbd>Z</kbd><span>Сесть в машину</span>');
+  const board = createElement('button', 'board', '<kbd>F</kbd><span>Сесть в машину</span>');
   const mark = createElement('div', 'carmark', `${ICON}<span></span>`);
   const hint = createElement('div', 'carhint', `${ICON}<span>До круга быстрее на машине</span>`);
   board.addEventListener('pointerdown', (event) => {

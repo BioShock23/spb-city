@@ -87,26 +87,26 @@ export function updateHud() {
   const hint = isTouch
     ? ''
     : placementState.playerMode == 'boat'
-      ? 'WASD — плыть, Shift — быстрее, мышь — смотреть, F — взлететь' +
+      ? 'WASD — плыть, Shift — быстрее, мышь — смотреть, J — взлететь' +
         (floodState.waterLevel > 0.9 ? ', U — убрать воду' : ', G — на берег')
       : placementState.playerMode == 'top'
-        ? 'WASD — обойти колоннаду, мышь — смотреть, L — подписи, E — спуститься, F — взлететь'
+        ? 'WASD — обойти колоннаду, мышь — смотреть, L — подписи, E — спуститься, J — взлететь'
         : placementState.playerMode == 'roof'
-          ? 'WASD — идти, Shift — бежать, Space — прыгнуть на соседнюю крышу, L — подписи, E — вниз, F — взлететь'
+          ? 'WASD — идти, Shift — бежать, Space — прыгнуть на соседнюю крышу, L — подписи, E — вниз, J — взлететь'
           : placementState.playerMode == 'sub'
             ? 'WASD — идти, Shift — быстрее, мышь — смотреть. Когда откроются двери, ' +
               (metroModeState.metro.in ? 'можно выйти' : 'заходи в вагон')
             : placementState.playerMode == 'tram'
-              ? 'W и S — ходить по салону, мышь — смотреть, E — выйти, F — взлететь'
+              ? 'W и S — ходить по салону, мышь — смотреть, E — выйти, J — взлететь'
               : placementState.playerMode == 'car'
-                ? 'W — газ, S — тормоз и назад, A и D — руль, Space — ручник, C — гудок, L — сменить вид, Q и E — поворотники, мышь — смотреть, Z — выйти'
+                ? 'W — газ, S — тормоз и назад, A и D — руль, Space — ручник, C — гудок, L — сменить вид, Q и E — поворотники, мышь — смотреть, F — выйти'
                 : placementState.playerMode == 'fly'
                   ? 'WASD — лететь, Space и C — выше и ниже, Shift — быстрее, L — подписи, G — на землю'
                   : placementState.playerMode == 'plane'
                     ? (rideState.canJump ? 'Space — прыгнуть, ' : '') + 'мышь — смотреть'
                     : placementState.playerMode == 'glide'
                       ? 'A и D — поворачивать, W — быстрее и круче вниз, S — медленнее и дальше, мышь — смотреть и вести'
-                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, F — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
+                      : 'WASD — идти, Shift — бежать, Space — прыгнуть, J — взлететь, K — на крышу, B — катер, M — карта, O — графика, H — убрать кнопки';
   queryElement('#hint').textContent = keepAllowedHints(hint, placementState.playerMode, hooks.allows);
 }
 

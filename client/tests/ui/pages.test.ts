@@ -7,7 +7,7 @@ const page = () => ({ head: document.head.innerHTML, body: document.body.innerHT
 
 test('Start_Menu_PageAndStylesAsBefore', async () => {
   // Arrange
-  const hint = 'W A S D — идти, Space — прыжок, F — лететь';
+  const hint = 'W A S D — идти, Space — прыжок, J — лететь';
 
   // Act
   await createDesktop({ hint });

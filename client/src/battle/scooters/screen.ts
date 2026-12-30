@@ -27,7 +27,7 @@ export const createScooterScreen = (press: () => void) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const meter = createMeter({ id: 'charge', label: 'Заряд самоката', icon: SCOOTER, color: COLOR });
   (document.getElementById('breath') ?? document.getElementById('hp'))?.after(meter.element);
-  const prompt = Object.assign(document.createElement('button'), { id: 'scooter', hidden: true, innerHTML: '<kbd>Z</kbd><span></span><i></i>' });
+  const prompt = Object.assign(document.createElement('button'), { id: 'scooter', hidden: true, innerHTML: '<kbd>F</kbd><span></span><i></i>' });
   const [, title, charge] = prompt.children;
   document.body.append(prompt);
   prompt.addEventListener('pointerdown', (event) => {

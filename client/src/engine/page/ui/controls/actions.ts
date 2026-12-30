@@ -1,8 +1,8 @@
 /** действия города, которые можно запретить целиком: какой клавишей и какими кнопками они вызываются */
 const KEYS: Record<string, string> = {
-  KeyZ: 'car',
+  KeyF: 'car',
   KeyG: 'walk',
-  KeyF: 'fly',
+  KeyJ: 'fly',
   KeyB: 'boat',
   KeyK: 'roof',
   KeyM: 'map',

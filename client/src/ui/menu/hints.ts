@@ -7,7 +7,7 @@ export interface MenuKey {
 
 const TIP_KEYS = 5;
 const KEY_NAMES: Record<string, string> = { Space: 'Пробел', Backspace: '⌫' };
-const MODE_KEYS = new Set(['F', 'K', 'B', 'G', 'M', 'O']);
+const MODE_KEYS = new Set(['J', 'K', 'B', 'G', 'M', 'O']);
 const MENU_ONLY_KEYS = new Set(['H', 'Q']);
 const ARMED_MODES = new Set(['walk', 'roof', 'top', 'boat']);
 
@@ -29,7 +29,7 @@ const WALK_TIPS = [
   { names: ['Пробел'], label: 'прыжок' },
   { names: ['C'], label: 'подкат' },
   { names: ['ПКМ'], label: 'прицел' },
-  { names: ['Z'], label: 'машина' },
+  { names: ['F'], label: 'машина' },
 ];
 const COMMON_KEYS: MenuKey[] = [
   { names: ['T'], label: 'сменить время', action: 'time' },
