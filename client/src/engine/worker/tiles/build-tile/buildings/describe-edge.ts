@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { shopfrontKind, streetFrontKind } from '../../../geometry/buildings.ts';
 import { workerCityState } from '../../worker-city.ts';
+import type { BuildingParts } from '../buildings.ts';
+
+export type BuildingEdge = NonNullable<ReturnType<typeof describeEdge>>;
 
 /** ребро дома: нормаль, стыки с соседними стенами и флаги для шейдера */
-export function describeEdge({ building, doorwayCode, edgeStart, pointCount, ring, ringIndex, roadSegments, buildings }) {
+export function describeEdge({ building, doorwayCode, edgeStart, pointCount, ring, ringIndex, roadSegments, buildings }: Pick<BuildingParts, 'building' | 'doorwayCode' | 'edgeStart' | 'pointCount' | 'ring' | 'ringIndex' | 'roadSegments' | 'buildings'>) {
   const { turretEdge, coveredEdges, baseY, baseStyle, buildingIndex, isNewBuild, style, mainEdge, doorEdges, isGilded, orientedBox } =
     building;
   let archCode = doorwayCode;
@@ -80,7 +82,7 @@ export function describeEdge({ building, doorwayCode, edgeStart, pointCount, rin
   if ((baseStyle == 2 || baseStyle == 8) && !ringIndex && edgeStart == mainEdge && baseY < 2.2) {
     flags |= 128;
   }
-  if (doorEdges && !ringIndex && doorEdges.has(edgeStart)) {
+  if (doorEdges && !ringIndex && (doorEdges as Set<number>).has(edgeStart)) {
     flags |= 128;
   }
   if (ringIndex) {
@@ -98,9 +100,9 @@ export function describeEdge({ building, doorwayCode, edgeStart, pointCount, rin
     !ringIndex &&
     !isDoorWall &&
     width < 19 &&
-    orientedBox[2] > orientedBox[3] * 1.9 &&
-    width > orientedBox[3] * 0.6 &&
-    Math.abs((bx - ax) * orientedBox[0] + (by - ay) * orientedBox[1]) < width * 0.4
+    (orientedBox as number[])[2] > (orientedBox as number[])[3] * 1.9 &&
+    width > (orientedBox as number[])[3] * 0.6 &&
+    Math.abs((bx - ax) * (orientedBox as number[])[0] + (by - ay) * (orientedBox as number[])[1]) < width * 0.4
       ? 1
       : 0;
   return { archCode, ax, ay, bx, by, width, normalX, normalY, flags, isShopFront, leftJoint, rightJoint, isDoorWall, isEndWall };

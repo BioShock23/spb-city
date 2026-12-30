@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { addFootballPitch } from './football-pitch.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 /** стадион на Крестовском острове */
-export function addKrestovskyStadium(mesh) {
+export function addKrestovskyStadium(mesh: MeshBuilder) {
   mesh.at(-5311.9, 3780.6, 0);
   const roofSilver = [196, 203, 209];
   mesh
@@ -153,7 +154,7 @@ export function addKrestovskyStadium(mesh) {
     const angle = ((i + 0.5) / 8) * Math.PI * 2;
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
-    const mastTop = [cosA * 131, 110, sinA * 131];
+    const mastTop: Vec3 = [cosA * 131, 110, sinA * 131];
     mesh.bar(cosA * 112, 54, sinA * 112, ...mastTop, 2.1, 17, [236, 238, 240], 0.7);
     for (const [stayRadius, stayY, stayAngle] of [
       [46, 61.5, -0.16],

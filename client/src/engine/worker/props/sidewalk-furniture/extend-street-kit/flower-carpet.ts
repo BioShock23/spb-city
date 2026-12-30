@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { flowerColors } from './colors.ts';
 import { localFrame } from './primitives.ts';
+import type { StreetDrawing } from '../extend-street-kit.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** большой цветочный ковёр с узором */
 export const createFlowerCarpet =
-  ({ builder, addBox }) =>
-  (x: number, y: number, z: number, yaw, carpetLength: number, carpetWidth: number) => {
+  ({ builder, addBox }: StreetDrawing) =>
+  (x: number, y: number, z: number, yaw: number, carpetLength: number, carpetWidth: number) => {
     const frame = localFrame(x, y, yaw);
     const columns = Math.round(carpetLength / 0.9);
     const rows = Math.round(carpetWidth / 0.85);
@@ -25,7 +26,7 @@ export const createFlowerCarpet =
                 ];
         const petalVertex = (offsetAlong: number, offsetAcross: number, lift: number, unused: number, shade: number) => {
           const spot = frame((alongT - 0.5) * carpetLength + offsetAlong, (sideT * carpetWidth) / 2 + offsetAcross);
-          return builder.addVertex(spot[0], z + lift, -spot[1], 29, 0, 1, 0, ...color.map((channel) => channel * shade));
+          return builder.addVertex(spot[0], z + lift, -spot[1], 29, 0, 1, 0, ...(color.map((channel) => channel * shade) as Vec3));
         };
         const halfCellLength = carpetLength / columns / 2;
         const halfCellWidth = carpetWidth / rows / 2;

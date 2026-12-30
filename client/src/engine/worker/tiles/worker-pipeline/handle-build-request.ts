@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   CHUNKED_MAGIC,
   MERGED_MESH_PARAMS,
@@ -24,15 +23,33 @@ import { createTopsCollector } from '../../../shared/landmarks/tops.ts';
 import { createCellCollector } from './create-cell-collector.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import type { PreparedLandmarkRequest } from '../../boot/worker.ts';
+import type { CellCollector, CollectedCell, MeshViewSet, NearTest, PackedPart } from './create-cell-collector.ts';
+import type { DiameterSection } from '../../landmarks/outer-landmarks.ts';
+import type { DrawnPalaceBridgeReply, LandmarkPreviewPart, LandmarkReply, LandmarkTag, PackedCellMesh } from '../../../shared/landmarks/landmark-reply.ts';
+import type { PackedGeometry } from '../../../shared/geometry/mesh-builder.ts';
 
-const packedByteLength = (sizes) => sizes[0] * 20 + sizes.slice(1).reduce((sum, count) => sum + count, 0) * (sizes[0] < 65536 ? 2 : 4);
+type MeshSink = (mesh: MeshBuilder) => void;
+
+/** отдаёт сетку и возвращает её стены */
+type EmitMesh = (mesh: MeshBuilder) => number[][];
+
+type GeometryRequest = Partial<Pick<PreparedLandmarkRequest, 'win' | 'sub' | 'diameterSections'>>;
+
+type GeometrySource = (request: GeometryRequest, sink: MeshSink) => number[][][];
+
+type PostLandmarkReply = (reply: LandmarkReply, transfer?: Transferable[]) => void;
+
+/** разводной мост с пролётами, не только контур */
+type DrawnPalaceBridge = Omit<DrawnPalaceBridgeReply, 'at'> & { at?: number[] } & Record<'fixedSpan' | 'startLeaf' | 'endLeaf', MeshBuilder>;
+
+const packedByteLength = (sizes: number[]) => sizes[0] * 20 + sizes.slice(1).reduce((sum, count) => sum + count, 0) * (sizes[0] < 65536 ? 2 : 4);
 
 /** дельта-кодирование и перестановка байтов перед сжатием */
 function deltaShuffle(sizes: number[], buffer: ArrayBuffer) {
   const output = new Uint8Array(buffer.byteLength);
   let offset = 0;
   for (const [count, stride, bytesPer] of meshColumnLayout(sizes)) {
-    const source = new typedArrayByBytes[bytesPer](buffer, offset, count);
+    const source = new typedArrayByBytes[bytesPer as 1 | 2 | 4](buffer, offset, count);
     for (let component = 0; component < stride; component++) {
       const rows = count / stride;
       const target = offset + component * rows * bytesPer;
@@ -59,7 +76,7 @@ function deltaShuffle(sizes: number[], buffer: ArrayBuffer) {
 
 const deflate = (bytes: BlobPart) => new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
 
-let blockCheckPromise = null;
+let blockCheckPromise: Promise<boolean> | null = null;
 
 const needsBlockCompression = () =>
   (blockCheckPromise ||= (async () => {
@@ -76,7 +93,7 @@ const needsBlockCompression = () =>
   })());
 
 async function deflateInBlocks(buffer: ArrayBuffer) {
-  const blocks = [];
+  const blocks: ArrayBuffer[] = [];
   for (let offset = 0; offset < buffer.byteLength; offset += LAMP_MAP_SIZE) {
     blocks.push(await deflate(new Uint8Array(buffer, offset, Math.min(LAMP_MAP_SIZE, buffer.byteLength - offset))));
   }
@@ -87,7 +104,7 @@ async function deflateInBlocks(buffer: ArrayBuffer) {
   return new Blob([header, ...blocks]).arrayBuffer();
 }
 
-const packMesh = async (sizes, buffer: ArrayBuffer) => {
+const packMesh = async (sizes: number[], buffer: ArrayBuffer) => {
   const filtered = deltaShuffle(sizes, buffer);
   const packed = await ((await needsBlockCompression()) ? deflateInBlocks(filtered) : deflate(filtered));
   releaseBuffer(filtered);
@@ -95,21 +112,21 @@ const packMesh = async (sizes, buffer: ArrayBuffer) => {
 };
 
 /** находит высшую точку геометрии у каждой метки */
-const trackTagHeights = (tags) => {
-  const grid = new Map();
+const trackTagHeights = (tags: LandmarkTag[]) => {
+  const grid = new Map<number, LandmarkTag[]>();
   for (const tag of tags) {
     for (let x = Math.floor((tag.x - tag.r) / 64); x <= (tag.x + tag.r) / 64; x++) {
       for (let y = Math.floor((tag.y - tag.r) / 64); y <= (tag.y + tag.r) / 64; y++) {
         const key = x * 8192 + y;
         if (grid.has(key)) {
-          grid.get(key).push(tag);
+          grid.get(key)!.push(tag);
         } else {
           grid.set(key, [tag]);
         }
       }
     }
   }
-  return (positions) => {
+  return (positions: Float32Array) => {
     for (let i = 0; i < positions.length; i += 4) {
       if (positions[i + 1] > 9) {
         for (const tag of grid.get(Math.floor(positions[i] / 64) * 8192 + Math.floor(-positions[i + 2] / 64)) || []) {
@@ -127,12 +144,12 @@ const trackTagHeights = (tags) => {
 };
 
 /** сливает упакованные части клетки в один буфер */
-function mergePackedParts(parts) {
+function mergePackedParts(parts: PackedPart[]) {
   let vertexCount = 0;
   const indexCounts = parts[0].indices.map(() => 0);
   for (const part of parts) {
     vertexCount += part.normals.length / 4;
-    part.indices.forEach((indices, i: number) => (indexCounts[i] += indices.length));
+    part.indices.forEach((indices, i) => (indexCounts[i] += indices.length));
   }
   const sizes = [vertexCount, ...indexCounts];
   const [positions, normals, colors, uvs, ...indexArrays] = viewMeshBuffer(sizes, new ArrayBuffer(packedByteLength(sizes)));
@@ -143,7 +160,7 @@ function mergePackedParts(parts) {
     normals.set(part.normals, vertexOffset * 4);
     colors.set(part.colors, vertexOffset * 4);
     uvs.set(part.uvs, vertexOffset * 2);
-    part.indices.forEach((indices, i: number) => {
+    part.indices.forEach((indices, i) => {
       const target = indexArrays[i];
       let cursor = cursors[i];
       for (let k = 0; k < indices.length; k++) {
@@ -165,7 +182,7 @@ function mergePackedParts(parts) {
 const occlusionScratch = {};
 
 /** запекает затенение в упакованные вершины клетки */
-const bakePackedOcclusion = (cell, packed) => {
+const bakePackedOcclusion = (cell: CollectedCell, packed: PackedCellMesh) => {
   const [positions, normals, , , indices] = viewMeshBuffer(packed.meshCounts, packed.b);
   const vertexCount = packed.meshCounts[0];
   const world = new Float32Array(vertexCount * 4);
@@ -183,7 +200,7 @@ const bakePackedOcclusion = (cell, packed) => {
   releaseBuffer(occlusion.buffer);
 };
 
-const buildWithSink = (capacity: number, sink, build) => {
+const buildWithSink = (capacity: number, sink: MeshSink, build: (emit: EmitMesh) => number[][][]) => {
   MeshBuilder.big = (mesh) => {
     sink(mesh);
     mesh.vertexCount = 0;
@@ -207,7 +224,7 @@ const buildWithSink = (capacity: number, sink, build) => {
   }
 };
 
-const meshViews = (mesh) => ({
+const meshViews = (mesh: MeshBuilder): MeshViewSet => ({
   positions: mesh.positions.subarray(0, mesh.vertexCount * 4),
   normals: mesh.normals.subarray(0, mesh.vertexCount * 4),
   colors: mesh.colors.subarray(0, mesh.vertexCount * 4),
@@ -217,13 +234,13 @@ const meshViews = (mesh) => ({
 });
 
 /** шесть источников геометрии для воркера */
-const geometrySources = [
+const geometrySources: GeometrySource[] = [
   (request, sink) =>
     buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [
       emit(
         addCityLandmarks({
           projectLonLat,
-          winter: request.win,
+          winter: request.win!,
         }),
       ),
       emit(buildHistoricLandmarks()),
@@ -234,19 +251,19 @@ const geometrySources = [
       addNewMetroSites(mesh);
       return [emit(mesh)];
     }),
-  (request: string, sink) =>
-    buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildOutskirtsSites(decodeDistrictSync(request.sub)))]),
+  (request, sink) =>
+    buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildOutskirtsSites(decodeDistrictSync(request.sub!)))]),
   (request, sink) => buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildLandmarkShells())]),
   (request, sink) => buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildLandmarkGround())]),
   (request, sink) =>
-    buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildWesternDiameterMesh(request.diameterSections))]),
+    buildWithSink(MERGED_MESH_PARAMS.vertexLimit, sink, (emit) => [emit(buildWesternDiameterMesh(request.diameterSections!))]),
 ];
 
 /** у этих источников есть стены: пригород и дома-памятники; земля и ЗСД полёту не мешают */
 const STANDING_SOURCES = new Set([2, 3]);
 
 /** строит основные достопримечательности, разводной мост и корабль */
-function buildCoreScene(request: string, isNear) {
+function buildCoreScene(request: PreparedLandmarkRequest, isNear: NearTest) {
   const trackTags = trackTagHeights(request.tags);
   const nearCollector = createCellCollector(0);
   const farCollector = createCellCollector(1);
@@ -267,18 +284,18 @@ function buildCoreScene(request: string, isNear) {
     }),
   ];
   MeshBuilder.farDetailFactor = false;
-  const geometryWithSolids = (mesh) => ({
+  const geometryWithSolids = (mesh: MeshBuilder) => ({
     g: mesh.packGeometry(),
     solids: mesh.solids,
   });
-  const { fixedSpan: bridgeSpan, startLeaf: firstLeaf, endLeaf: secondLeaf, ...bridge } = buildPalaceBridge(request.prof);
+  const { fixedSpan: bridgeSpan, startLeaf: firstLeaf, endLeaf: secondLeaf, ...bridge } = buildPalaceBridge(request.prof) as DrawnPalaceBridge;
   bridge.at = [bridgeSpan.originX, bridgeSpan.originY, bridgeSpan.cosAngle, bridgeSpan.sinAngle];
   return {
     nearCollector,
     farCollector,
     solids,
     tops: tops.pack(),
-    palaceBridge: bridge,
+    palaceBridge: bridge as DrawnPalaceBridgeReply,
     fixedSpan: geometryWithSolids(bridgeSpan),
     startLeaf: geometryWithSolids(firstLeaf),
     endLeaf: geometryWithSolids(secondLeaf),
@@ -287,7 +304,7 @@ function buildCoreScene(request: string, isNear) {
   };
 }
 
-function buildDistantSource(subset: string, isNear, sourceIndex = 2, zones) {
+function buildDistantSource(subset: string, isNear: NearTest, sourceIndex = 2, zones?: DiameterSection[]) {
   const collector = createCellCollector(sourceIndex > 3 ? sourceIndex - 2 : 1);
   collector.near = isNear;
   const tops = createTopsCollector();
@@ -314,18 +331,18 @@ function buildDistantSource(subset: string, isNear, sourceIndex = 2, zones) {
 }
 
 /** обрабатывает запрос воркеру и шлёт части */
-export async function handleBuildRequest(request: PreparedLandmarkRequest, post) {
+export async function handleBuildRequest(request: PreparedLandmarkRequest, post: PostLandmarkReply) {
   const { at: viewPoint } = request;
-  const isNear = (cell, level: number) =>
+  const isNear: NearTest = (cell, level) =>
     vectorLength(Math.max(0, Math.abs(cell.x - viewPoint[0]) - 110), Math.max(0, Math.abs(cell.z + viewPoint[1]) - 110)) <
-    request.near[level];
+    request.near![level];
   if (request.more) {
     const collector = createCellCollector(0);
     const cellIds = new Map(request.more.map(([id, cellKey]) => [cellKey, id]));
     collector.wantedCells = new Set(cellIds.keys());
     MeshBuilder.near = request.nearCircle || null;
     try {
-      geometrySources[request.src](request, (mesh) => collector.addMesh(meshViews(mesh)));
+      geometrySources[request.src!](request, (mesh) => collector.addMesh(meshViews(mesh)));
     } finally {
       MeshBuilder.near = null;
     }
@@ -333,7 +350,7 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
       for (const level of [0, 1]) {
         if (cell.partsByLevel[level].length) {
           const merged = mergePackedParts(cell.partsByLevel[level]);
-          cell.partsByLevel[level] = 0;
+          cell.partsByLevel[level] = 0 as unknown as PackedPart[];
           if (request.needsOcclusion) {
             bakePackedOcclusion(cell, merged);
           }
@@ -341,7 +358,7 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
           releaseBuffer(merged.b);
           post(
             {
-              cellId: cellIds.get(key),
+              cellId: cellIds.get(key)!,
               level,
               counts: merged.meshCounts,
               z: packed,
@@ -358,8 +375,8 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
   }
   if (request.preview) {
     const collector = createCellCollector(0);
-    const results = [];
-    const transfers = [];
+    const results: LandmarkPreviewPart[] = [];
+    const transfers: ArrayBuffer[] = [];
     const ranges = [130, 900];
     collector.near = (cell, level) => {
       const distance = vectorLength(Math.max(0, Math.abs(cell.x - viewPoint[0]) - 90), Math.max(0, Math.abs(cell.z + viewPoint[1]) - 90));
@@ -375,7 +392,7 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
       for (const level of [0, 1]) {
         if (cell.partsByLevel[level].length) {
           for (const part of cell.partsByLevel[level]) {
-            part.indices = [part.indices.at(-1)];
+            part.indices = [part.indices.at(-1)!];
           }
           const merged = mergePackedParts(cell.partsByLevel[level]);
           results.push({
@@ -398,9 +415,9 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
     return;
   }
   if (request.box) {
-    const boxes = [];
+    const boxes: [source: number, bounds: number[][]][] = [];
     for (const source of request.diameterSections ? [2, 3, 4, 5] : [2, 3, 4]) {
-      const boundsByTile = new Map();
+      const boundsByTile = new Map<number, number[]>();
       geometrySources[source](request, (mesh) => {
         for (let i = 0; i < mesh.vertexCount * 4; i += 4) {
           const x = mesh.positions[i];
@@ -436,8 +453,8 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
   }
   let nextId = request.no || 0;
   const transfers: ArrayBuffer[] = [];
-  const pending = [];
-  const describeCells = (collector, source: number) =>
+  const pending: [id: number, cell: CollectedCell][] = [];
+  const describeCells = (collector: CellCollector, source: number) =>
     [...collector.cells.values()].map((cell) => {
       const extra = cell.partsByLevel[2].length ? mergePackedParts(cell.partsByLevel[2]) : null;
       if (extra) {
@@ -468,9 +485,9 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
     );
   } else {
     const { nearCollector, farCollector, ...rest } = buildCoreScene(request, isNear);
-    for (const key of ['fixedSpan', 'startLeaf', 'endLeaf', 'ship']) {
+    for (const key of ['fixedSpan', 'startLeaf', 'endLeaf', 'ship'] as const) {
       for (const attribute in rest[key].g) {
-        transfers.push(rest[key].g[attribute].buffer);
+        transfers.push(rest[key].g[attribute as keyof PackedGeometry].buffer);
       }
     }
     post(
@@ -485,7 +502,7 @@ export async function handleBuildRequest(request: PreparedLandmarkRequest, post)
     for (const level of [0, 1]) {
       if (cell.partsByLevel[level].length) {
         const merged = mergePackedParts(cell.partsByLevel[level]);
-        cell.partsByLevel[level] = 0;
+        cell.partsByLevel[level] = 0 as unknown as PackedPart[];
         post(
           {
             cellId: id,

@@ -1,11 +1,24 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+
+/** ближайшая точка дороги: место, направление, дорога, высота */
+export interface NearRoadPoint {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  r: Road;
+  z: number;
+  distance: number;
+}
+
+export type NearestRoadFinder = (x: number, y: number, maxDistance: number) => NearRoadPoint | null;
 
 /** поиск ближайшей к точке проезжей дороги */
-export function createNearestRoadFinder(roads: Road[]) {
-  return (x: number, y: number, maxDistance) => {
+export function createNearestRoadFinder(roads: Road[]): NearestRoadFinder {
+  return (x, y, maxDistance) => {
     let best = maxDistance;
-    let found = null;
+    let found: NearRoadPoint | null = null;
     for (const road of roads) {
       if (road.roadClass > 4) {
         continue;

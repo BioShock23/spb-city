@@ -1,9 +1,20 @@
-// @ts-nocheck
 import { addChurchWindow, plinthGranite, whiteStone } from '../kit.ts';
 import { HISTORIC_RADIANS_PER_DEGREE, addPortico } from './portico.ts';
+import type { MeshBuilder, Color } from '../../../../shared/geometry/mesh-builder.ts';
+
+interface SteepleChurchSpec {
+  wallColor: Color;
+  wallHeight: number;
+  /** ширина каждой из двух башен */
+  two?: number;
+  towerHeight: number;
+  towerWidth?: number;
+  /** sp: шпиль, иначе главка */
+  top?: string;
+}
 
 /** башня у западной стены: со шпилем или с главкой */
-const addTower = (mesh, z: number, size: number, bodyLength: number, { wallColor, wallHeight, towerHeight, top: towerTopKind }) => {
+const addTower = (mesh: MeshBuilder, z: number, size: number, bodyLength: number, { wallColor, wallHeight, towerHeight, top: towerTopKind }: SteepleChurchSpec) => {
   const x = -bodyLength / 2 + size / 2 - 0.4;
   mesh
     .box(x, 0, z, size, towerHeight, size, 15, wallColor)
@@ -63,7 +74,7 @@ const addTower = (mesh, z: number, size: number, bodyLength: number, { wallColor
 };
 
 /** продольный храм с одной или двумя башнями */
-const addSteepleChurch = (mesh, x, y, heading, bodyLength, width, church) => {
+const addSteepleChurch = (mesh: MeshBuilder, x: number, y: number, heading: number, bodyLength: number, width: number, church: SteepleChurchSpec) => {
   mesh.at(x, y, heading);
   const { wallColor, wallHeight, two: twinTowerWidth, towerHeight } = church;
   mesh
@@ -114,7 +125,7 @@ const addSteepleChurch = (mesh, x, y, heading, bodyLength, width, church) => {
   mesh.solid(0, 0, bodyLength, width);
 };
 
-const steepleChurches = [
+const steepleChurches: [x: number, y: number, heading: number, bodyLength: number, width: number, church: SteepleChurchSpec][] = [
   [
     451.7,
     -245,
@@ -183,7 +194,7 @@ const steepleChurches = [
 ];
 
 /** лютеранские и католические храмы, у последнего в списке портик */
-export const addSteepleChurches = (mesh) => {
+export const addSteepleChurches = (mesh: MeshBuilder) => {
   for (const [x, y, heading, bodyLength, width, church] of steepleChurches) {
     addSteepleChurch(mesh, x, y, heading, bodyLength, width, church);
   }

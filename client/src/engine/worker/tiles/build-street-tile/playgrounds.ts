@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { workerCityState } from '../worker-city.ts';
 import { buildingHits } from '../ground-mask.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
+import type { AddInstance, PlaceTest } from '../build-street-tile.ts';
 
 /** детские площадки и качели */
-export function placePlaygrounds(tile: number, isInTile, addInstance) {
+export function placePlaygrounds(tile: number, isInTile: PlaceTest, addInstance: AddInstance) {
   for (const playground of workerCityState.areasByTile.get(tile) || []) {
     if (
       playground.kind != 1 ||

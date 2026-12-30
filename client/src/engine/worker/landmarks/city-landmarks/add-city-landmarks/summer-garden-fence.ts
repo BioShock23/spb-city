@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { pedestalGranite } from '../kit.ts';
 import { lampGold } from './colors.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** ограда Летнего сада со стороны Невы */
-export function addSummerGardenFence(mesh) {
+export function addSummerGardenFence(mesh: MeshBuilder) {
   const DEGREE = Math.PI / 180;
   const grilleLength = 228 / Math.cos(23.9 * DEGREE);
   mesh.at(907, 870, 23.9);

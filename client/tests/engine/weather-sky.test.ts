@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { Sky } from '../../src/engine/page/render/time-of-day.ts';
 import { skyUnderWeather } from '../../src/engine/page/weather/system/weather-sky.ts';
 
 const createPreset = () => ({
@@ -17,7 +18,7 @@ test('SkyUnderWeather_WhenClearAndDry_KeepsPreset', () => {
   const preset = createPreset();
 
   // Act
-  const sky = skyUnderWeather(preset, 'clear', false);
+  const sky = skyUnderWeather(preset as unknown as Sky, 'clear', false);
 
   // Assert
   assert.deepEqual(sky, createPreset());
@@ -28,7 +29,7 @@ test('SkyUnderWeather_WhenDryingAfterRain_KeepsGroundWetAndLowersSun', () => {
   const preset = createPreset();
 
   // Act
-  const sky = skyUnderWeather(preset, 'clear', true);
+  const sky = skyUnderWeather(preset as unknown as Sky, 'clear', true);
 
   // Assert
   assert.equal(sky.wet, 0.75);

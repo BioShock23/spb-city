@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { addChurchWindow, plinthGranite, whiteStone, windowGlass } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** портик Нового Эрмитажа с десятью атлантами */
-export const addHermitageAtlantes = (mesh) => {
+export const addHermitageAtlantes = (mesh: MeshBuilder) => {
   mesh.at(66.4, 212, 37.2);
   const atlasGranite = [112, 116, 120];
   const porticoStone = [204, 196, 172];
@@ -41,7 +41,7 @@ export const addHermitageAtlantes = (mesh) => {
 };
 
 /** два фасада дворца Белосельских-Белозерских с атлантами */
-export const addBeloselskyPalace = (mesh) => {
+export const addBeloselskyPalace = (mesh: MeshBuilder) => {
   for (const [x, y, heading, width] of [
     [1614.9, -684.3, 75.2, 17],
     [1563, -698.1, 158.8, 17],

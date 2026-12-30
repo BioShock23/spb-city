@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { Window } from 'happy-dom';
+
+export type World = ReturnType<typeof createWorld>;
+export type WorldClock = World['clock'];
 
 const FROM_DOM = ['document', 'Node', 'Element', 'HTMLElement', 'Event', 'KeyboardEvent', 'MouseEvent', 'PointerEvent', 'WheelEvent', 'MutationObserver'];
 const FRAME = 1000 / 60;
 
-const put = (name, value: number) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+const put = (name: string, value: unknown) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 
 /** Повторяемая случайность: одинаковое зерно даёт одинаковую последовательность. */
 export const createRandom = (seed = 1) => {
@@ -17,11 +19,14 @@ export const createRandom = (seed = 1) => {
   };
 };
 
+type Timer = { callback: () => void; at: number; repeat: number | null };
+type FrameCallback = (now: number) => void;
+
 const createClock = () => {
   let [now, next] = [0, 1];
-  let frames = [];
-  const timers = new Map();
-  const later = (callback, wait = 0, repeat = null) => {
+  let frames: FrameCallback[] = [];
+  const timers = new Map<number, Timer>();
+  const later = (callback: () => void, wait = 0, repeat: number | null = null) => {
     timers.set(next, { callback, at: now + wait, repeat });
     return next++;
   };
@@ -35,10 +40,10 @@ const createClock = () => {
   };
   return {
     now: () => now,
-    requestFrame: (callback) => frames.push(callback),
-    setTimeout: (callback, wait) => later(callback, wait),
-    setInterval: (callback, wait) => later(callback, wait, wait),
-    clear: (id) => timers.delete(id),
+    requestFrame: (callback: FrameCallback) => frames.push(callback),
+    setTimeout: (callback: () => void, wait?: number) => later(callback, wait),
+    setInterval: (callback: () => void, wait: number) => later(callback, wait, wait),
+    clear: (id: number) => timers.delete(id),
     /** Один кадр: сначала сработавшие таймеры, потом колбэки requestAnimationFrame. */
     frame(ms = FRAME) {
       now += ms;
@@ -59,9 +64,9 @@ export const createWorld = ({ seed = 1, html = '', width = 1280, height = 720, t
   dom.document.body.innerHTML = html;
   const clock = createClock();
   put('window', globalThis);
-  for (const name of FROM_DOM) put(name, dom[name]);
-  for (const name of ['addEventListener', 'removeEventListener', 'dispatchEvent']) put(name, dom[name].bind(dom));
-  put('matchMedia', (query) => ({ matches: query.includes('pointer:coarse') ? touch : false, addEventListener() {} }));
+  for (const name of FROM_DOM) put(name, (dom as unknown as Record<string, unknown>)[name]);
+  for (const name of ['addEventListener', 'removeEventListener', 'dispatchEvent']) put(name, (dom as unknown as Record<string, () => void>)[name].bind(dom));
+  put('matchMedia', (query: string) => ({ matches: query.includes('pointer:coarse') ? touch : false, addEventListener() {} }));
   put('innerWidth', width);
   put('innerHeight', height);
   put('devicePixelRatio', 1);
@@ -72,5 +77,5 @@ export const createWorld = ({ seed = 1, html = '', width = 1280, height = 720, t
   put('clearTimeout', clock.clear);
   put('clearInterval', clock.clear);
   Math.random = createRandom(seed);
-  return { dom, clock, document: dom.document };
+  return { dom, clock, document: dom.document as unknown as Document };
 };

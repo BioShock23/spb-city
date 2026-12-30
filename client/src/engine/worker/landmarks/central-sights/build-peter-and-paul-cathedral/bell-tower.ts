@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addBalustrade, addPediment, addWindow } from '../../facade-kit/kit.ts';
 import { addUrn } from '../../facade-kit/build-winter-palace-facades.ts';
 import { addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
@@ -6,9 +5,10 @@ import { addCapital } from '../../../../shared/landmarks/statues.ts';
 import { gildedColor, shopGlass } from '../kit.ts';
 import { addClockFace } from '../../famous-buildings/kit.ts';
 import { addWingedOrnament, baseYaw, towerX, white, yellow } from './kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** объёмы колокольни, сужаются ярусами */
-export const addTowerBody = (builder) => {
+export const addTowerBody = (builder: MeshBuilder) => {
   builder
     .at(37.1, 1240.9, baseYaw)
     .box(towerX, 0, 0, 16, 20, 26, 15, yellow)
@@ -20,7 +20,7 @@ export const addTowerBody = (builder) => {
 };
 
 /** два яруса с окнами и часы на четыре стороны */
-export const addTowerTiers = (builder, towerOrigin: number[]) => {
+export const addTowerTiers = (builder: MeshBuilder, towerOrigin: number[]) => {
   for (let turn = 0; turn < 4; turn++) {
     builder.at(towerOrigin[0], -towerOrigin[1], baseYaw + turn * 90);
     for (const [halfWidth, y, tierHeight, windowRadius, windowHeight] of [
@@ -70,7 +70,7 @@ export const addTowerTiers = (builder, towerOrigin: number[]) => {
 };
 
 /** восьмигранная главка, шпиль и ангел */
-export const addSpire = (builder) => {
+export const addSpire = (builder: MeshBuilder) => {
   builder.at(37.1, 1240.9, baseYaw);
   const octagonOptions = {
     segments: 8,

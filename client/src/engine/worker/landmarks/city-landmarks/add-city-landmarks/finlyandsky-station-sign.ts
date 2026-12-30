@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { AddSignText } from './sign-text.ts';
 /** вывеска Финляндского вокзала */
-export function addFinlyandskyStationSign(mesh, addSignText) {
+export function addFinlyandskyStationSign(mesh: MeshBuilder, addSignText: AddSignText) {
   mesh.at(2262.3, 1832.4, -15.8);
   addSignText('ФИНЛЯНДСКИЙ ВОКЗАЛ', 12.7, 1.2, 2.6, 2.5, 0.17, 19, [232, 234, 226]);
   for (let i = 0; i < 10; i++) {

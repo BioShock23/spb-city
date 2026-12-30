@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { placeCrossingSigns, placeBusStop } from './mapped-objects/roadside-objects.ts';
 import { placeMetroEntrance } from './mapped-objects/metro-entrances.ts';
@@ -8,9 +7,10 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { isInSummerGarden } from '../../landmarks/central-sights.ts';
 import { buildingHits } from '../ground-mask.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** объекты с карты: знаки переходов, остановки, метро, памятники */
-export function placeMappedObjects({ tile, isInTile, findNearestRoad, addInstance, buildings, instances, isOnRoad, originX, originY }) {
+export function placeMappedObjects({ tile, isInTile, findNearestRoad, addInstance, buildings, instances, isOnRoad, originX, originY }: Pick<StreetTileParts, 'tile' | 'isInTile' | 'findNearestRoad' | 'addInstance' | 'buildings' | 'instances' | 'isOnRoad' | 'originX' | 'originY'>) {
   for (const node of workerCityState.pointsByTile.get(tile) || []) {
     const [nodeType, x, y] = node;
     if (

@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { pedestalGranite } from '../../kit.ts';
 import { addColumn, addPediment, addWindow } from '../../../facade-kit/kit.ts';
 import { addWallSlab } from '../../../../../shared/geometry/relief-primitives.ts';
 import { isaacBronze, isaacPlinth, isaacStone } from './colors.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** ступени, стены и аттик */
-export const addBody = (mesh) => {
+export const addBody = (mesh: MeshBuilder) => {
   const isaacBodyHeight = 30;
   mesh.box(0, 0, 0, 100, 1.6, 88, 2, pedestalGranite);
   for (let i = 0; i < 4; i++) {
@@ -24,7 +24,7 @@ export const addBody = (mesh) => {
 };
 
 /** окна, пилястры и угловые ангелы по бокам от портика */
-export const addFacadeSides = (mesh) => {
+export const addFacadeSides = (mesh: MeshBuilder) => {
   for (const side of [1, -1]) {
     addWindow(mesh, side * 30.6, 6.2, 3.6, 9.4, 25, {
       r: 1.8,

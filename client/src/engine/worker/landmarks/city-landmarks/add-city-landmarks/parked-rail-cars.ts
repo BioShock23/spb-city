@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { parkedRailCars } from '../../../traffic/parked-trains.ts';
 import { ROW_SECTION_PLACEMENTS } from '../../../../shared/city/district-data.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../../../tiles/tile-geometry.ts';
 
 /** вагоны на путях и в депо */
-export function addParkedRailCars(mesh) {
+export function addParkedRailCars(mesh: MeshBuilder) {
   for (const [x, y, turn, carFlags] of [...parkedRailCars, ...ROW_SECTION_PLACEMENTS]) {
     const isShortCar = carFlags & 1;
     const carLength = isShortCar ? 19.8 : 23.8;
@@ -16,7 +17,7 @@ export function addParkedRailCars(mesh) {
       .lathe(0, 0, 0, [], 15, bodyColor);
     for (const side of [1, -1]) {
       const roofVertex = (x: number, y: number, z: number, normalY: number) => mesh.addVertex(x, y, z, 0, normalY, side * 0.6, 15, [128, 132, 136], x, z);
-      const slope = [
+      const slope: QuadCorners = [
         roofVertex(-carLength / 2, 4.05, side * 1.53, 0.3),
         roofVertex(carLength / 2, 4.05, side * 1.53, 0.3),
         roofVertex(carLength / 2, 4.62, side * 0.8, 1),

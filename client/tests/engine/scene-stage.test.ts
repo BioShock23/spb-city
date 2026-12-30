@@ -1,10 +1,9 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { load } from '../support/load.ts';
 
-globalThis.location = { search: '' };
+globalThis.location = { search: '' } as Location;
 const { findBubbleShift } = await load('src/engine/page/places/scene-engine/bubble-placement.ts');
 const { playScene } = await load('src/engine/page/places/scene-engine/scene-playback.ts');
 const { rayDistance } = await load('src/engine/page/places/street-cats/surroundings.ts');
@@ -12,18 +11,18 @@ const { rayDistance } = await load('src/engine/page/places/street-cats/surroundi
 const view = { distance: 10, distanceScale: 1, halfAngle: 0.1, tallAngle: 0.1, baseElevation: 0, isInView: false };
 const near = { distance: 10, flatDistance: 10, nearRadius: 45, isFacing: true, isShaderReady: true };
 
-let entry;
-let ticks;
+let entry: { description: { len: number }; stage: object; elapsed: number; away: number };
+let ticks: number[];
 
 beforeEach(() => {
   ticks = [];
-  const stage = { act: { tick: (time) => ticks.push(time) }, flush() {} };
+  const stage = { act: { tick: (time: number) => ticks.push(time) }, flush() {} };
   entry = { description: { len: 24 }, stage, elapsed: -1, away: 0 };
 });
 
 test('FindBubbleShift_NothingAround_StaysAboveSpeaker', () => {
   // Arrange
-  const blockers = [];
+  const blockers: number[][] = [];
 
   // Act
   const shift = findBubbleShift(blockers, {}, view);

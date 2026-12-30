@@ -1,6 +1,7 @@
 import { statuePatina } from '../kit.ts';
 import { addRoofFigure } from '../../../../shared/landmarks/statues.ts';
 import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../../shared/math/scalar.ts';
 
 /** ваза на парапете */
 export const addUrn = (builder: MeshBuilder, x: number, y: number, z: number, scale: number, color = statuePatina) =>
@@ -26,5 +27,5 @@ export const addUrn = (builder: MeshBuilder, x: number, y: number, z: number, sc
   );
 
 /** статуя на парапете */
-export const addRoofStatue = (builder: MeshBuilder, x: number, y: number, z: number, statueHeight: number, color = statuePatina, pose = 0, material = 15) =>
+export const addRoofStatue = (builder: MeshBuilder, x: number, y: number, z: number, statueHeight: number, color = statuePatina, pose: Flag = 0, material = 15) =>
   addRoofFigure(builder, x, y, z, statueHeight, material, color, pose);

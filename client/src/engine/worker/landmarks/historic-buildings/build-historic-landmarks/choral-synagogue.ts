@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { addChurchWindow, addWindowedDrum } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** Большая хоральная синагога */
-export const addChoralSynagogue = (mesh) => {
+export const addChoralSynagogue = (mesh: MeshBuilder) => {
   const synagogueWall = [202, 152, 124];
   const synagogueTrim = [232, 214, 190];
   mesh.at(-1343.6, -1595.8, 22.7);

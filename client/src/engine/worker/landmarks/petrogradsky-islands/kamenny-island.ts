@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { placeBetween } from './place-between.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** портик Каменноостровского театра */
-export const addKamennyIslandTheatre = (mesh) => {
+export const addKamennyIslandTheatre = (mesh: MeshBuilder) => {
   mesh.at(-2273.7, 4203.6, 247.3);
   const pinkColor = [190, 166, 156];
   const whiteColor = [232, 230, 226];
@@ -49,7 +49,7 @@ export const addKamennyIslandTheatre = (mesh) => {
 };
 
 /** колоннада и портик Каменноостровского дворца */
-export const addKamennyIslandPalace = (mesh) => {
+export const addKamennyIslandPalace = (mesh: MeshBuilder) => {
   const colonnadeWhite = [236, 234, 226];
   const pedimentYellow = [232, 206, 140];
   placeBetween(mesh, [-616.8, 4529], [-606.6, 4548.4]);

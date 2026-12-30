@@ -40,7 +40,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
   const free = new Map<number, StandingCar>();
   let driven = 0;
   let boarding = 0;
-  let ask: ((number: number) => boolean) | null = null;
+  let ask: ((number: number) => unknown) | null = null;
   let hidePause = 0;
 
   const distanceTo = (body: StandingCar) => hypot(body.x - player.x, body.y - player.y);
@@ -140,7 +140,7 @@ export function createFleet({ car, still, player, ground, clearParked, dress = (
       return true;
     },
     /** answer(number) решает, можно ли сесть сейчас; true сажает сразу, иначе потом позовут board */
-    onAsk(answer: (number: number) => boolean) {
+    onAsk(answer: (number: number) => unknown) {
       ask = answer;
     },
     /** можно ли садиться в машину под рукой прямо сейчас */

@@ -1,6 +1,14 @@
 // @ts-nocheck
+import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
+
+/** вызов звука, частиц и смены режима: имя и что передали */
+export type LogEntry = [name: string, ...args: unknown[]];
+
+/** игра, которой тест может подменить любое поле */
+export type GameDouble = { -readonly [Field in keyof Game]: Game[Field] } & { log: LogEntry[] };
+
 /** Поддельная игра: ровная земля без домов и машин. Лишнее переопределяется через overrides, вызовы звука и частиц пишутся в журнал. */
-export const createGame = (overrides = {}) => {
+export const createGame = (overrides: object = {}): GameDouble => {
   const log = [];
   const record = (name: string) => (...args) => void log.push([name, ...args]);
   const uniform = (value: number) => ({ value });

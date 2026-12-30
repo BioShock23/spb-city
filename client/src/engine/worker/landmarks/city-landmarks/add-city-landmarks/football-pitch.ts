@@ -1,6 +1,14 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+export interface FootballPitch {
+  x: number;
+  y: number;
+  turn: number;
+  pitchLength: number;
+  pitchWidth: number;
+}
+
 /** футбольное поле с разметкой и воротами */
-export function addFootballPitch(mesh, { x, y, turn, pitchLength, pitchWidth }) {
+export function addFootballPitch(mesh: MeshBuilder, { x, y, turn, pitchLength, pitchWidth }: FootballPitch) {
   mesh.at(x, y, turn).box(0, 1, 0, pitchLength, 0.45, pitchWidth, 9, [62, 84, 38]);
   const lineWhite = [232, 236, 228];
   const addLine = (x: number, z: number, sizeX: number, sizeZ: number) => mesh.box(x, 1.4, z, sizeX, 0.1, sizeZ, 15, lineWhite);

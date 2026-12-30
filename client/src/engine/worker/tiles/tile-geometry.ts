@@ -46,6 +46,8 @@ export const TileMeshBuilder = class TileMeshBuilder {
   declare vertexCount: number;
   /** описания стен домов, по ним страница рисует фасады */
   declare wallData?: PooledArray<Float64Array>;
+  /** пары: номер треугольника и класс размера, пишет слой фасадов */
+  declare voLod?: number[];
   constructor() {
     Object.assign(this, TileMeshBuilder.free.pop() || TileMeshBuilder.make(16384));
     this.indices = new PooledArray(Uint32Array, 16384);

@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { addColumn, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { ivoryWhite, windowSlate } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** цирк на Фонтанке: фасады, скульптуры и большой купол */
-export function addCircus(mesh) {
+export function addCircus(mesh: MeshBuilder) {
   const facadePink = [208, 164, 136];
   const trimStone = [228, 214, 192];
   const facadeStyle = {
@@ -28,7 +29,7 @@ export function addCircus(mesh) {
       [13.4, 0.4, 0.5],
       [13.8, 1.1, 1],
     ],
-  };
+  } satisfies FacadeSpec;
   const frontPath = [
     [1365.4, -32.2],
     [1396, -77.2],

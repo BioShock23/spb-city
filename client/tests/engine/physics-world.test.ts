@@ -1,8 +1,9 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
+import type { RigidBody } from '../../src/engine/page/math/rigid-body/rigid-body.ts';
+import type { KinematicPerson, KinematicVehicle } from '../../src/engine/page/math/rigid-body/create-physics-world.ts';
 import { createPhysicsYard } from '../support/physics-yard.ts';
 
 const mannequinLinks = [
@@ -12,7 +13,7 @@ const mannequinLinks = [
   [7, 0, 0.09, 0.89, 0, -0.25],
   [8, 7, 0.09, 0.465, 0, -0.55],
 ];
-const mannequinOrigins = {
+const mannequinOrigins: Record<number, number[]> = {
   0: [0, 0.95, 0],
   1: [0, 1.29, 0],
   2: [0, 1.72, 0],
@@ -21,7 +22,7 @@ const mannequinOrigins = {
   8: [0.09, 0.235, 0],
 };
 
-const scatter = (yard) => {
+const scatter = (yard: ReturnType<typeof createPhysicsYard>) => {
   ['urn', 'kick', 'cone', 'chair', 'table', 'bottle', 'pin', 'lit', 'clod', 'bag'].forEach((kind, index) => {
     const body = yard.put(kind, -4 + index * 0.9, 1.2 + (index % 3) * 0.7, -4.2 + (index % 4) * 2.4, [
       index * 0.7,
@@ -69,7 +70,7 @@ test('Step_CarAndPeopleMoveThroughBodies_MatchesGolden', () => {
   const yard = createPhysicsYard();
   scatter(yard);
   const { vehicles: kin, people: men } = yard.world;
-  const touch = (body, speed) => yard.events.push(['touch', yard.world.bodies.indexOf(body), speed]);
+  const touch = (body: RigidBody, speed: number) => yard.events.push(['touch', yard.world.bodies.indexOf(body), speed]);
   const car = {
     x: -9,
     z: 1,
@@ -105,8 +106,8 @@ test('Step_CarAndPeopleMoveThroughBodies_MatchesGolden', () => {
   };
   const player = { x: 4, z: 3, y: 0, height: 1.75, r: 0.34, vx: -2, vz: -0.5, isPlayer: 1, who: null, touch };
   const walker = { x: -2, z: -4, y: 0.1, height: 1.7, r: 0.22, vx: 0.2, vz: 1.4, me: 0, who: null, touch: null };
-  kin.push(car, bus);
-  men.push(player, walker);
+  kin.push(car as unknown as KinematicVehicle, bus as unknown as KinematicVehicle);
+  men.push(player, walker as unknown as KinematicPerson);
   kin.count = men.count = 2;
 
   // Act
@@ -158,7 +159,7 @@ test('Step_MannequinFallsAndRopeBreaks_MatchesGolden', () => {
   parts[1].vx = 4;
   parts[1].vz = -3;
   const ends = [yard.put('ball', -3, 2, -2), yard.put('box', -3, 1.6, -2)];
-  yard.join(...ends, { breakDistance: 0.3 });
+  yard.join(...(ends as [RigidBody, RigidBody]), { breakDistance: 0.3 });
   ends[0].vx = -14;
   ends[1].vx = 14;
 

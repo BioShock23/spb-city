@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addAtriumRoofs, addSkylights } from './add-city-landmarks/glass-roofs.ts';
 import { addSaintIsaacsCathedral } from './add-city-landmarks/saint-isaacs-cathedral.ts';
 import { addAdmiralty } from './add-city-landmarks/admiralty.ts';
@@ -58,6 +57,7 @@ import { buildPeterAndPaulCathedral } from '../central-sights/build-peter-and-pa
 import { buildRostralColumns } from '../central-sights/build-rostral-columns.ts';
 import { buildSaviorOnBlood } from '../central-sights/build-savior-on-blood.ts';
 
+import type { projectLonLat } from '../../../shared/city/grid.ts';
 import { addNavalCathedral, addSmolnyCathedral, addTrinityCathedral } from '../cathedrals.ts';
 import { addBankBridge } from '../economics-university/add-bank-bridge.ts';
 import { addEconomicsUniversity } from '../economics-university/add-economics-university.ts';
@@ -75,8 +75,16 @@ import { buildCatherineMonument, buildMoscowTriumphalGate, buildNarvaGate } from
 import { addStockExchange } from '../stock-exchange.ts';
 import { addVosstaniyaStation } from './add-vosstaniya-station.ts';
 
+export interface CityLandmarkOptions {
+  projectLonLat: typeof projectLonLat;
+  /** стены Зимнего дворца: отрезки x, y, x, y */
+  winter: number[][];
+  /** где дом Зингера */
+  singer?: number[];
+}
+
 /** строит все крупные достопримечательности, стадионы, мосты, памятники города */
-export function addCityLandmarks(options) {
+export function addCityLandmarks(options: CityLandmarkOptions) {
   const mesh = new MeshBuilder();
   buildShipsAndSovietHouse(mesh);
   addAlexanderColumn(mesh);

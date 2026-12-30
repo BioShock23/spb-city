@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { lampGold } from './colors.ts';
 import { addAnchor, addBoats, addBridge, addCabins, addVents } from './aurora-cruiser/deck.ts';
 import { addFunnels, addMasts, addRigging } from './aurora-cruiser/funnels-and-masts.ts';
 import { addDeckGuns, addSideGuns } from './aurora-cruiser/guns.ts';
 import { addHull, addPortholes, addSideRailings } from './aurora-cruiser/hull.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** крейсер «Аврора» */
-export function addAuroraCruiser(mesh) {
+export function addAuroraCruiser(mesh: MeshBuilder) {
   mesh.at(1227.3, 1823.5, -66);
   addHull(mesh);
   for (const side of [1, -1]) {

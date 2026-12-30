@@ -1,14 +1,15 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
+import type { SubTileMeshBuilder } from '../../../tiles/tile-geometry.ts';
+import type { Vec2, Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** брусок квадратного сечения между двумя точками */
 export const createBar =
-  (builder) =>
-  (from: number[], to: number[], radius: number, color, material = 9) => {
-    const delta = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  (builder: SubTileMeshBuilder) =>
+  (from: number[], to: number[], radius: number, color: number[], material = 9) => {
+    const delta: Vec3 = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     const barLength = vectorLength(...delta) || 1;
     const direction = delta.map((channel) => channel / barLength);
-    const sideRaw = Math.abs(direction[2]) > 0.9 ? [1, 0, 0] : [-direction[1], direction[0], 0];
+    const sideRaw: Vec3 = Math.abs(direction[2]) > 0.9 ? [1, 0, 0] : [-direction[1], direction[0], 0];
     const sideLength = vectorLength(...sideRaw);
     const side = sideRaw.map((channel) => channel / sideLength);
     const upAxis = [
@@ -16,12 +17,12 @@ export const createBar =
       direction[2] * side[0] - direction[0] * side[2],
       direction[0] * side[1] - direction[1] * side[0],
     ];
-    for (const [faceAxis, widthAxis, faceSign] of [
+    for (const [faceAxis, widthAxis, faceSign] of ([
       [side, upAxis, 1],
       [upAxis, side, -1],
       [side, upAxis, -1],
       [upAxis, side, 1],
-    ].map(([axisA, axisB, sign], faceIndex) => [faceIndex < 2 ? axisA : axisA.map((channel: number) => -channel), axisB, sign])) {
+    ] satisfies [axisA: number[], axisB: number[], sign: number][]).map(([axisA, axisB, sign], faceIndex) => [faceIndex < 2 ? axisA : axisA.map((channel: number) => -channel), axisB, sign] as [faceAxis: number[], widthAxis: number[], faceSign: number])) {
       const barVertex = (point: number[], widthSign: number) =>
         builder.addVertex(
           point[0] + (faceAxis[0] + widthAxis[0] * widthSign) * radius,
@@ -31,7 +32,7 @@ export const createBar =
           faceAxis[0],
           faceAxis[2],
           -faceAxis[1],
-          ...color,
+          ...(color as Vec3),
         );
       builder.quad(barVertex(from, -1), barVertex(from, 1), barVertex(to, 1), barVertex(to, -1));
     }
@@ -39,8 +40,8 @@ export const createBar =
 
 /** плоское кольцо, стоящее на ребре */
 export const createRing =
-  (builder) =>
-  (x: number, y: number, z: number, yaw: number, radius: number, bandWidth: number, color, material = 9, segments = 10) => {
+  (builder: SubTileMeshBuilder) =>
+  (x: number, y: number, z: number, yaw: number, radius: number, bandWidth: number, color: number[], material = 9, segments = 10) => {
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     const ringVertex = (angle: number, ringRadius: number) =>
@@ -52,7 +53,7 @@ export const createRing =
         sinYaw,
         0.2,
         cosYaw,
-        ...color,
+        ...(color as Vec3),
       );
     for (let i = 0; i < segments; i++) {
       const fromAngle = (i / segments) * 2 * Math.PI;
@@ -68,8 +69,8 @@ export const createRing =
 
 /** куст или цветок: три неровных яруса и макушка */
 export const createFoliage =
-  (builder) =>
-  (x: number, y: number, z: number, radius: number, height: number, color: number[], material, seed: number, sides = 6) => {
+  (builder: SubTileMeshBuilder) =>
+  (x: number, y: number, z: number, radius: number, height: number, color: number[], material: number, seed: number, sides = 6) => {
     const rings = [];
     for (let level = 0; level < 3; level++) {
       const ring = [];
@@ -89,13 +90,13 @@ export const createFoliage =
             cosA * 0.8,
             0.3 + level * 0.35,
             -sinA * 0.8,
-            ...color.map((channel: number) => Math.min(255, channel * shade)),
+            ...(color.map((channel: number) => Math.min(255, channel * shade)) as Vec3),
           ),
         );
       }
       rings.push(ring);
     }
-    const tipVertex = builder.addVertex(x, z + height, -y, material, 0, 1, 0, ...color);
+    const tipVertex = builder.addVertex(x, z + height, -y, material, 0, 1, 0, ...(color as Vec3));
     for (let k = 0; k < sides; k++) {
       const nextK = (k + 1) % sides;
       for (let level = 0; level < 2; level++) {
@@ -106,8 +107,8 @@ export const createFoliage =
   };
 
 /** из координат предмета в координаты плитки */
-export const localFrame = (originX: number, originY: number, yaw) => {
+export const localFrame = (originX: number, originY: number, yaw: number) => {
   const cosYaw = Math.cos(yaw);
   const sinYaw = Math.sin(yaw);
-  return (along: number, across: number) => [originX + cosYaw * along - sinYaw * across, originY + sinYaw * along + cosYaw * across];
+  return (along: number, across: number): Vec2 => [originX + cosYaw * along - sinYaw * across, originY + sinYaw * along + cosYaw * across];
 };

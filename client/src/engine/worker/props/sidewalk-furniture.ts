@@ -1,5 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { ClaimSpot, StreetScatter } from './street-clutter.ts';
+import type { ExtendedStreetKit } from './sidewalk-furniture/extend-street-kit.ts';
+import type { TileMeshBuilder } from '../tiles/tile-geometry.ts';
+import type { Vec2, Vec3 } from '../../shared/math/vec3.ts';
 
 /** места летних кафе: x, y в дециметрах, угол, ширина */
 const cafeSites = [
@@ -80,8 +83,15 @@ const cafeSites = [
   60, 34408, 657, -133, 52, 35562, -5108, 141, 45, 35716, -2267, -31, 46, 41443, 394, 177, 77,
 ];
 
+type PointTest = (x: number, y: number) => unknown;
+
+type CurbSnowParts = Omit<StreetScatter, 'ok'> & { hit: PointTest; cross: PointTest };
+
+/** срез вала: точка у бордюра, вдоль, поперёк, пройденный путь */
+type CurbSection = [x: number, y: number, dirX: number, dirY: number, normalX: number, normalY: number, run: number];
+
 /** наметает снежные валы вдоль бордюров */
-export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize, road: isOnRoad, hit: isBlocked, cross: isNearCrossing }) {
+export function buildCurbSnow(builder: TileMeshBuilder, { roads, hash, originX, originY, tileSize, road: isOnRoad, hit: isBlocked, cross: isNearCrossing }: CurbSnowParts) {
   const smoothNoise = (x: number, channel: number) => {
     const cell = Math.floor(x);
     const t = x - cell;
@@ -94,11 +104,11 @@ export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize
     }
     const path = road.points;
     for (const side of [1, -1]) {
-      let previousRing = null;
+      let previousRing: number[] | null = null;
       let roadRun = 0;
-      let lastSection = null;
+      let lastSection: CurbSection | null = null;
       let needsTaper = 1;
-      const taperRing = (section, shift: number) => {
+      const taperRing = (section: CurbSection, shift: number) => {
         const [x, y, dirX, dirY, normalX, normalY, run] = section;
         return [
           [-0.2, 0.01],
@@ -123,7 +133,7 @@ export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize
           ),
         );
       };
-      const connectRings = (ringA, ringB) => {
+      const connectRings = (ringA: number[], ringB: number[]) => {
         for (let i = 0; i < 4; i++) {
           if (side > 0) {
             builder.quad(ringA[i], ringB[i], ringB[i + 1], ringA[i + 1]);
@@ -134,7 +144,7 @@ export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize
       };
       const breakBank = (shouldTaper: number) => {
         if (previousRing && shouldTaper) {
-          connectRings(previousRing, taperRing(lastSection, 1.1));
+          connectRings(previousRing, taperRing(lastSection!, 1.1));
         }
         previousRing = null;
         needsTaper = shouldTaper;
@@ -188,11 +198,11 @@ export function buildCurbSnow(builder, { roads, hash, originX, originY, tileSize
               normalX * tilt,
               normalUp,
               -normalY * tilt,
-              ...snowColor,
+              ...(snowColor as Vec3),
               run % 900,
               across,
             );
-          const ring = [
+          const ring: number[] = [
             snowVertex(-0.35 - width * 0.55 - wobble, 0.015, -0.7, 0.7),
             snowVertex(-0.1 - width * 0.12, height * 0.78, -0.55, 0.85),
             snowVertex(0.12 + wobble * 0.5, height + 0.12, 0, 1),
@@ -226,6 +236,12 @@ export function placeCafes({
   propKit: kit,
   looseProps: loose,
   occupiedSpots: takenSpots,
+}: Pick<StreetScatter, 'hash' | 'originX' | 'originY' | 'tileSize'> & {
+  free: ClaimSpot;
+  door: (x: number, y: number, radius: number) => boolean;
+  propKit: Pick<ExtendedStreetKit, 'cafe'>;
+  looseProps: number[];
+  occupiedSpots: number[][];
 }) {
   for (let i = 0; i < cafeSites.length; i += 4) {
     const x = cafeSites[i] / 10;
@@ -240,7 +256,7 @@ export function placeCafes({
     for (const shift of [0, 1.6, -1.6, 3.2, -3.2, 5, -5]) {
       const centerX = x + cosYaw * shift + sinYaw * 0.25;
       const centerY = y + sinYaw * shift - cosYaw * 0.25;
-      const footprint = [-1.75, 0, 1.75].map((along) => [centerX + cosYaw * along, centerY + sinYaw * along]);
+      const footprint = [-1.75, 0, 1.75].map((along): Vec2 => [centerX + cosYaw * along, centerY + sinYaw * along]);
       if (!(
         centerX < originX + 3 ||
         centerY < originY + 3 ||

@@ -1,16 +1,16 @@
-// @ts-nocheck
 import { collectNearBuildings } from './near-buildings.ts';
 import { workerCityState } from '../../worker-city.ts';
 import { TILE_SIZE, hash01 } from '../../../../shared/city/grid.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { isSleepingDistrict } from '../../district-helpers.ts';
+import type { TreeParts } from '../trees.ts';
 
 /** зелень между многоэтажками и пустыри спальных районов */
-export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPlantable }) {
+export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPlantable }: Pick<TreeParts, 'tile' | 'originX' | 'originY' | 'greens' | 'trees' | 'isPlantable'>) {
   const { boxes, bigCount } = collectNearBuildings(tile, originX, originY);
   if (bigCount > 2) {
     const lawns = greens.filter((green) => !green.hole && (green.kind == 2 || green.kind == 3));
-    const isInRing = (ring, x: number, y: number) => {
+    const isInRing = (ring: ArrayLike<number>, x: number, y: number) => {
       let inside = false;
       for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
         if (ring[i + 1] > y != ring[j + 1] > y && x < ((ring[j] - ring[i]) * (y - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]) {
@@ -156,7 +156,7 @@ export function plantBetweenBlocks({ tile, originX, originY, greens, trees, isPl
 }
 
 /** живая изгородь у размеченных площадок и кусты вдоль размеченных проездов */
-export function plantLotShrubs({ tile, trees, originX, originY, groundMask }) {
+export function plantLotShrubs({ tile, trees, originX, originY, groundMask }: Pick<TreeParts, 'tile' | 'trees' | 'originX' | 'originY' | 'groundMask'>) {
   const plazas = (workerCityState.areasByTile.get(tile) || []).filter((entry) => entry.isExtra);
   if (plazas.length) {
     for (let i = trees.length - 4; i >= 0; i -= 4) {

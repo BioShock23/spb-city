@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addBellTowers } from './saint-isaacs-cathedral/bell-towers.ts';
 import { addBody, addFacadeSides } from './saint-isaacs-cathedral/body.ts';
 import { addDome } from './saint-isaacs-cathedral/dome.ts';
 import { addMainPortico, addSidePortico } from './saint-isaacs-cathedral/porticoes.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** Исаакиевский собор */
-export function addSaintIsaacsCathedral(mesh) {
+export function addSaintIsaacsCathedral(mesh: MeshBuilder) {
   mesh.at(-538.5, -552.3, 36.6);
   addBody(mesh);
   for (const turn of [0, 180]) {

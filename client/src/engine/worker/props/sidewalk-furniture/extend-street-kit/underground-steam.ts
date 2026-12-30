@@ -1,8 +1,9 @@
-// @ts-nocheck
+import type { StreetDrawing } from '../extend-street-kit.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 /** вентиляционный павильон метро */
 export const createVentPavilion =
-  ({ addCylinder, addPanel, addFineDetail }) =>
-  (x: number, y: number, z: number, yaw, seed: number) => {
+  ({ addCylinder, addPanel, addFineDetail }: StreetDrawing) =>
+  (x: number, y: number, z: number, yaw: number, seed: number) => {
     const wallColor = seed < 0.5 ? [196, 176, 136] : [176, 170, 158];
     const darkColor = [58, 60, 58];
     addCylinder(x, y, z, 1.55, 1.5, 0.5, 8, [128, 120, 114]);
@@ -26,10 +27,10 @@ export const createVentPavilion =
 
 /** пар над люком */
 export const createSteam =
-  ({ steamBuilder }) =>
+  ({ steamBuilder }: StreetDrawing) =>
   (x: number, y: number, z: number, seed: number) => {
     const steamVertex = (offsetX: number, offsetY: number, offsetZ: number, normal: number[], u: number, v: number) =>
-      steamBuilder.addVertex(x + offsetX, z + offsetZ, -(y + offsetY), 35, ...normal, (seed * 255) | 0, 0, 0, u, v);
+      steamBuilder.addVertex(x + offsetX, z + offsetZ, -(y + offsetY), 35, ...(normal as Vec3), (seed * 255) | 0, 0, 0, u, v);
     steamBuilder.quad(
       steamVertex(-0.55, -0.55, 0.03, [0, 1, 0], -1, -1),
       steamVertex(0.55, -0.55, 0.03, [0, 1, 0], 1, -1),

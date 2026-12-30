@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { bridgeRampFootprint } from '../../shared/landmarks/nevsky-bridge.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE, hash01, tileIndexAt } from '../../shared/city/grid.ts';
@@ -14,15 +13,16 @@ import { isNearPath } from '../geometry/roads.ts';
 import { describeCanopy, facadeEntranceSpots, ringMetrics } from '../geometry/facades.ts';
 import { indexSegments } from '../props/street-lamps.ts';
 import { MASK_CLEARINGS, TREE_CLEARINGS, YARD_CLEARINGS } from './exclusions.ts';
+import type { GreenPolygon } from '../../shared/city/decode/map-layers.ts';
 
-const canvasesBySize = {};
+const canvasesBySize: Record<number, OffscreenCanvasRenderingContext2D> = {};
 
 export const scratchContext = (size: number) => {
   const context =
     canvasesBySize[size] ||
     (canvasesBySize[size] = new OffscreenCanvas(size, size).getContext('2d', {
       willReadFrequently: true,
-    }));
+    })!);
   if (context.canvas.width < size) {
     context.canvas.width = context.canvas.height = size;
   }
@@ -32,7 +32,7 @@ export const scratchContext = (size: number) => {
   return context;
 };
 
-export const shrinkCanvas = (context) => {
+export const shrinkCanvas = (context: OffscreenCanvasRenderingContext2D) => {
   context.canvas.width = context.canvas.height = 1;
 };
 
@@ -41,7 +41,7 @@ const MASK_CUTOUTS = [
   [319, -10754, 363, -10675],
 ];
 
-const roadsideGapsByTile = new Map();
+const roadsideGapsByTile = new Map<number, number[][]>();
 
 /** участки линий, зажатые между двумя параллельными проезжими частями */
 export const findRoadsideGaps = (tile: number) => {
@@ -113,7 +113,7 @@ export const findRoadsideGaps = (tile: number) => {
   return gaps;
 };
 
-export const ringArea = (ring) => {
+export const ringArea = (ring: ArrayLike<number>) => {
   let doubleArea = 0;
   for (let i = 0; i < ring.length; i += 2) {
     const j = (i + 2) % ring.length;
@@ -122,7 +122,7 @@ export const ringArea = (ring) => {
   return Math.abs(doubleArea / 2);
 };
 
-const isPointInRing = (ring, x: number, y: number) => {
+const isPointInRing = (ring: ArrayLike<number>, x: number, y: number) => {
   let inside = false;
   for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
     if (ring[i + 1] > y != ring[j + 1] > y && x < ((ring[j] - ring[i]) * (y - ring[i + 1])) / (ring[j + 1] - ring[i + 1]) + ring[i]) {
@@ -132,7 +132,7 @@ const isPointInRing = (ring, x: number, y: number) => {
   return inside;
 };
 
-const hasNestedArea = (areas, area: GreenPolygon) =>
+const hasNestedArea = (areas: GreenPolygon[], area: GreenPolygon) =>
   areas.some((other) => {
     if (other === area || other.kind != 5 || other.hole) {
       return false;
@@ -185,7 +185,7 @@ export function paintGroundMask(tile: number, size: number, isDetailed: boolean,
   context.fillRect(originX, originY, TILE_SIZE, TILE_SIZE);
   context.lineJoin = 'round';
   context.lineCap = 'round';
-  const tracePath = (points) => {
+  const tracePath = (points: ArrayLike<number>) => {
     context.moveTo(points[0], points[1]);
     for (let i = 2; i < points.length; i += 2) {
       context.lineTo(points[i], points[i + 1]);
@@ -342,7 +342,7 @@ export function paintGroundMask(tile: number, size: number, isDetailed: boolean,
     context.save();
     context.beginPath();
     context.rect(originX - 9, originY - 9, TILE_SIZE + 18, TILE_SIZE + 18);
-    for (const patch of workerCityState.squaresByTile.get(tile)) {
+    for (const patch of workerCityState.squaresByTile.get(tile)!) {
       if (!patch.layer) {
         tracePath(patch.outline);
         context.closePath();
@@ -525,11 +525,17 @@ export function paintGroundMask(tile: number, size: number, isDetailed: boolean,
   return pixels;
 }
 
+/** круг x, y, радиус или газон со своим контуром */
+type Blocker = number[] & { outline?: ArrayLike<number> };
+
+/** рамка дома, его кольца и номер */
+type BuildingBounds = [minX: number, minY: number, maxX: number, maxY: number, rings: number[][], buildingIndex: number];
+
 /** проверки точек и лучей против контуров домов плитки */
 export const buildingHits = (() => {
   let cachedTile = -1;
-  let cachedBoxes = [];
-  const anyOffsetBlocked = (tile: number, x: number, y: number, angle: number, offsets) =>
+  let cachedBoxes: BuildingBounds[] = [];
+  const anyOffsetBlocked = (tile: number, x: number, y: number, angle: number, offsets: number[][]) =>
     offsets.some(([along, across]) => {
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
@@ -668,7 +674,7 @@ export const tileYardPlots = createYardFinder({
   },
   free: (tile: number) => indexSegments(roadSegmentsAt(tile)),
   busy: (tile: number) => {
-    const circles = (workerCityState.areasByTile.get(tile) || []).map((site) => [site.x, site.y, vectorLength(site.lotLength, site.w) / 2]);
+    const circles: Blocker[] = (workerCityState.areasByTile.get(tile) || []).map((site) => [site.x, site.y, vectorLength(site.lotLength, site.w) / 2]);
     const segments = [];
     for (const line of workerCityState.pathsByTile.get(tile) || []) {
       for (let i = 0; i < line.path.length - 2; i += 2) {
@@ -694,14 +700,14 @@ export const tileYardPlots = createYardFinder({
     }
     for (const green of workerCityState.workerCity.greensByTile.get(tile) || []) {
       if (!green.hole) {
-        circles.push(green);
+        circles.push(green as unknown as Blocker);
       }
     }
     const isNearRoad = indexSegments(segments);
     return (x: number, y: number, radius: number) =>
       isNearRoad(x, y, radius) ||
       isNearPath(tile, x, y, radius + 1.5) ||
-      circles.some((blocker: number[]) =>
+      circles.some((blocker) =>
         blocker.outline ? isPointInRing(blocker.outline, x, y) : vectorLength(blocker[0] - x, blocker[1] - y) < blocker[2] + radius,
       );
   },

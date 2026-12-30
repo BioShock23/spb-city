@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { addFlatRoof, alignToEdge, darkGlass } from './famous-buildings/kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { archOutline } from './facade-kit/kit.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { AddSignText } from './city-landmarks/add-city-landmarks/sign-text.ts';
 
 /** гостиница «Москва» с вывеской на крыше */
-export function buildHotelMoskva(builder, addLettering) {
+export function buildHotelMoskva(builder: MeshBuilder, addLettering: AddSignText) {
   const wallColor = [196, 198, 198];
   const darkColor = [104, 106, 110];
   const outline = [
@@ -68,7 +69,7 @@ export function buildHotelMoskva(builder, addLettering) {
 }
 
 /** гостиница «Прибалтийская» с вывеской */
-export function buildPribaltiyskayaHotel(builder, addLettering) {
+export function buildPribaltiyskayaHotel(builder: MeshBuilder, addLettering: AddSignText) {
   const wallColor = [128, 118, 110];
   const darkColor = [84, 78, 76];
   const baseHeight = 6.5;
@@ -178,7 +179,7 @@ export function buildPribaltiyskayaHotel(builder, addLettering) {
 }
 
 /** колонна-маяк с фонарём и мачтой, что за объект неясно */
-export function buildLighthouseColumn(builder) {
+export function buildLighthouseColumn(builder: MeshBuilder) {
   const shaftColor = [118, 116, 116];
   const collarColor = [78, 78, 80];
   const ironColor = [40, 42, 46];

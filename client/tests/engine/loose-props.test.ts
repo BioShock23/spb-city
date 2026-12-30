@@ -1,9 +1,12 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { MockTracker } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { load } from '../support/load.ts';
+import type { DetailTile } from '../../src/engine/page/tiles/tile-assembly/kit.ts';
+import type { LooseProps } from '../../src/engine/page/props/loose-bodies/create-loose-props.ts';
+import type { StreetOptions } from '../support/loose-street.ts';
 import { createLooseStreet, digest, drawn } from '../support/loose-street.ts';
 
 const { createLooseProps } = await load('src/engine/page/props/loose-bodies/create-loose-props.ts');
@@ -36,16 +39,16 @@ const parked = [
   [66 + 250, -(-47 + 250), 0.3, 0],
   [48 + 250, -(-44 + 250), 1.8, 0],
 ];
-const walker = (x: number, y: number, extra?) => ({ x, y, z: 0, yaw: 0.5, speed: 1.2, seed: 1.1, sit: 0, ...extra });
+const walker = (x: number, y: number, extra?: { yaw?: null; sit?: number }) => ({ x, y, z: 0, yaw: 0.5, speed: 1.2, seed: 1.1, sit: 0, ...extra });
 
 /** У процессоров расходится последний бит дробных чисел, поэтому хеш считается по округлённым. */
 const sameOnAnyProcessor = (value: number) => Math.round(value * 1e6) / 1e6 + 0;
 
-const stand = (mock, options?) => {
+const stand = (mock: MockTracker, options?: StreetOptions) => {
   const street = createLooseStreet(mock, { spots, parked, ...options });
-  const props = createLooseProps(street.context);
-  const samples = [];
-  const run = (count, before) => {
+  const props: LooseProps = createLooseProps(street.context);
+  const samples: unknown[] = [];
+  const run = (count: number, before?: (frame: number) => unknown) => {
     street.frames(count, () => props.step(1 / 60), before);
     samples.push({
       seen: props.seen(),
@@ -53,7 +56,7 @@ const stand = (mock, options?) => {
       size: props.tris,
       vehicles: props.physics.vehicles.count,
       people: props.physics.people.count,
-      ...drawn(props.mesh),
+      ...drawn(props.mesh as unknown as Parameters<typeof drawn>[0]),
       bodies: digest(
         ...props.physics.bodies
           .filter((body) => body.on)
@@ -63,23 +66,23 @@ const stand = (mock, options?) => {
       ),
       cloth: props.cloth.tris,
       placed: [...(street.tile.spotUnits ?? [])],
-      home: spots.map((_, index) => props.home(street.tile, index)),
+      home: spots.map((_, index) => props.home(street.tile as unknown as DetailTile, index)),
       first: props.units.map(([{ on, b }]) => [on, b[0].x, b[0].y, b[0].z]),
       pushed: [...props.push(61.6, -43.1, 0.15)],
       player: { ...street.player },
       walkers: street.walkers.map((person) => ({ ...person })),
     });
   };
-  const launch = (kind: number, x, y: number, height: number, vx, vy: number, up: number) => {
-    const { b } = props.units[kind].find(({ on }) => on);
+  const launch = (kind: number, x: number, y: number, height: number, vx: number, vy: number, up: number) => {
+    const { b } = props.units[kind].find(({ on }) => on)!;
     b[0].put(x, height, -y);
     b[0].wake();
     Object.assign(b[0], { vx, vy: up, vz: -vy });
   };
-  const kickBall = (x, y: number, vx, vy: number, up = 1) => launch(BALL, x, y, 1.2, vx, vy, up);
+  const kickBall = (x: number, y: number, vx: number, vy: number, up = 1) => launch(BALL, x, y, 1.2, vx, vy, up);
   return { street, props, samples, run, launch, kickBall };
 };
-const toasts = ({ events }) => events.filter(([, kind]) => kind === 'toast').map(([, , text]) => text);
+const toasts = ({ events }: { events: unknown[][] }) => events.filter(([, kind]) => kind === 'toast').map(([, , text]) => text);
 
 test('Step_SummerStreetGetsWrecked_MatchesGolden', ({ mock }) => {
   // Arrange
@@ -152,7 +155,7 @@ test('Step_FloodWindAndModeChanges_MatchesGolden', ({ mock }) => {
   run(60);
   street.driven = { x: 52, y: -46, a: Math.PI / 2, speed: 8, g: 0.15 };
   street.mode = 'car';
-  run(60, () => (street.driven.x += 8 / 60));
+  run(60, () => (street.driven!.x += 8 / 60));
   street.mode = 'boat';
   run(10);
   street.mode = 'sub';

@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../../shared/math/vector-length.ts';
 import { buildFacade } from '../../../facade-kit/build-facade.ts';
 import { addColumn } from '../../../facade-kit/kit.ts';
 import { plasterWhite } from '../colors.ts';
 import { addWallSlab } from '../../../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec, FacadeBelt, FloorRow } from '../../../facade-kit/build-facade.ts';
 
 /** цвета, общие с аркой */
 export const staffYellow = [226, 186, 116];
@@ -13,13 +14,13 @@ const facadeFloors = [
   [5, 1.45, 2.9],
   [11.6, 1.5, 3.6, 0.75],
   [17.3, 1.4, 2.4],
-];
+] satisfies FloorRow[];
 const plainFloors = [
   [1.2, 1.4, 1.5, 0, 's'],
   [5, 1.45, 2.9],
   [11.4, 1.5, 3.5, 0, 'x'],
   [17.3, 1.4, 2.4],
-];
+] satisfies FloorRow[];
 const staffBelts = [
   [3.6, 0.3, 0.16],
   [9.2, 1, 0.16],
@@ -27,7 +28,7 @@ const staffBelts = [
   [20.4, 1.5, 0.14],
   [21.9, 0.45, 0.5],
   [22.35, 0.55, 0.95],
-];
+] satisfies FacadeBelt[];
 const staffStyle = {
   wallHeight: 24.3,
   depth: 0.8,
@@ -36,7 +37,7 @@ const staffStyle = {
   back: 9,
   bayWidth: 3.35,
   belt: staffBelts,
-};
+} satisfies FacadeSpec;
 const westCurve = [
   [69.4, -111.8],
   [60.2, -117.4],
@@ -56,11 +57,11 @@ const eastCurve = [
 ];
 
 /** два вогнутых крыла по сторонам арки с колоннами */
-const addCurvedWings = (mesh) => {
+const addCurvedWings = (mesh: MeshBuilder) => {
   for (const [curve, isEast] of [
     [westCurve, 0],
     [eastCurve, 1],
-  ]) {
+  ] satisfies [curve: number[][], isEast: number][]) {
     const curveLength = curve.reduce(
       (sum: number, point: number[], i: number) => (i ? sum + vectorLength(point[0] - curve[i - 1][0], point[1] - curve[i - 1][1]) : 0),
       0,
@@ -92,7 +93,7 @@ const addCurvedWings = (mesh) => {
 };
 
 /** прямые фасады по краям */
-const addStraightFacades = (mesh) => {
+const addStraightFacades = (mesh: MeshBuilder) => {
   buildFacade(
     mesh,
     [
@@ -146,7 +147,7 @@ const addStraightFacades = (mesh) => {
 };
 
 /** фасады на Дворцовую площадь */
-export const addFacades = (mesh) => {
+export const addFacades = (mesh: MeshBuilder) => {
   addCurvedWings(mesh);
   addStraightFacades(mesh);
 };

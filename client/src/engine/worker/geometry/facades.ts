@@ -261,7 +261,7 @@ export const isInsideNeighbour = (tile: number, selfIndex: number, x: number, y:
   return false;
 };
 
-export const isPointInRings = (rings: number[][], x: number, y: number) => {
+export const isPointInRings = (rings: ArrayLike<number>[], x: number, y: number) => {
   let inside = false;
   for (const ring of rings) {
     for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {

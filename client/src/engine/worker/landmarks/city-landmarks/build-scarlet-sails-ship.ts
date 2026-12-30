@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** сетка корабля с алыми парусами: корпус, мачты, паруса, команда */
@@ -109,7 +108,7 @@ export function buildScarletSailsShip() {
       previous = strip;
     }
   };
-  const addRope = (from, to) => ship.bar(from[0], from[1], from[2] || 0, to[0], to[1], to[2] || 0, 0.045, 23, ironColor);
+  const addRope = (from: number[], to: number[]) => ship.bar(from[0], from[1], from[2] || 0, to[0], to[1], to[2] || 0, 0.045, 23, ironColor);
   for (const [mastX, mastHeight] of [
     [6.4, 28],
     [-4.4, 30],
@@ -170,7 +169,7 @@ export function buildScarletSailsShip() {
     [bowspritTip, [6.4, 28], 16],
     [[6.4, 28], [-4.4, 30.5], 9],
     [[-4.4, 30.5], [-15.6, 3.6], 20],
-  ]) {
+  ] satisfies [stayFrom: number[], stayTo: number[], lampCount: number][]) {
     for (let i = 1; i < lampCount; i++) {
       const t = i / lampCount;
       ship.ball(

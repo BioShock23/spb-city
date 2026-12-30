@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addDentils, bankPlinth, bankRoof, bankWhite, bankYellow } from '../../arches-and-bank.ts';
 import { addColumn, addWindow } from '../../facade-kit/kit.ts';
 import { addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { placeCampus } from './campus.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** галереи с колоннами между главным корпусом и подковой */
-export const addCourtGalleries = (mesh) => {
+export const addCourtGalleries = (mesh: MeshBuilder) => {
   for (const [fromX, toX] of [
     [25, 61.2],
     [-60.1, -21.9],

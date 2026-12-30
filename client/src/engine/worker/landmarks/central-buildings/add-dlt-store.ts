@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { addPediment, addWindow } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { bronzeDark } from './kit.ts';
 import { addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addInscription } from '../../../shared/geometry/lettering.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** универмаг ДЛТ: витражные арки и башня со шпилем */
-export function addDltStore(mesh) {
+export function addDltStore(mesh: MeshBuilder) {
   const stoneGrey = [186, 183, 175];
   const copperGreen = [88, 108, 100];
   const terracotta = [112, 74, 52];
@@ -24,7 +25,7 @@ export function addDltStore(mesh) {
       [23.6, 0.4, 0.7],
       [25.6, 0.4, 0.35],
     ],
-  };
+  } satisfies FacadeSpec;
   const addWideBay = (x: number) => {
     addWindow(mesh, x, 0.7, 7.4, 4.1, wallDepth, {
       frameColor: bronzeDark,
@@ -167,7 +168,7 @@ export function addDltStore(mesh) {
     ['Д', 113],
     ['Л', 135],
     ['Т', 157],
-  ]) {
+  ] satisfies [letter: string, turn: number][]) {
     mesh.at(towerX, towerZ, turn);
     addInscription(mesh, letter, [0, 27, 7.2], [1, 0, 0], [0, 0, 1], 1.5, 11, [210, 160, 70]);
   }

@@ -1,15 +1,51 @@
-// @ts-nocheck
 import { MERGED_MESH_PARAMS, releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { splitByCells, weldAndSimplify } from '../../geometry/mesh-processing.ts';
 
 const clampInt16 = (amount: number) => (amount > 32767 ? 32767 : amount < -32767 ? -32767 : Math.round(amount));
 
+/** сетка памятников в метрах, до упаковки */
+export interface MeshViewSet {
+  positions: Float32Array<ArrayBuffer>;
+  normals: Int8Array<ArrayBuffer>;
+  colors: Uint8Array<ArrayBuffer>;
+  uvs: Float32Array<ArrayBuffer>;
+  indices: Uint32Array<ArrayBuffer>;
+  /** упрощённый вид для дали */
+  farIndices?: Uint32Array<ArrayBuffer> | null;
+}
+
+/** кусок клетки в целых числах, со списком вершин на каждую детальность */
+export interface PackedPart {
+  positions: Int16Array<ArrayBuffer>;
+  normals: Int8Array<ArrayBuffer>;
+  colors: Uint8Array<ArrayBuffer>;
+  uvs: Int16Array<ArrayBuffer>;
+  indices: (Uint32Array<ArrayBuffer> | Uint16Array<ArrayBuffer>)[];
+}
+
+/** клетка сто восемьдесят на сто восемьдесят метров */
+export interface CollectedCell {
+  /** ключ клетки */
+  y: number;
+  indexCount: number;
+  x: number;
+  z: number;
+  /** от и до по x, по высоте, по z */
+  b: number[];
+  /** подробный, средний и дальний вид */
+  partsByLevel: PackedPart[][];
+}
+
+export type NearTest = (cell: CollectedCell, level: number) => boolean;
+
+export type CellCollector = ReturnType<typeof createCellCollector>;
+
 /** принимает меши и раскладывает по клеткам в упакованном виде */
 export function createCellCollector(meshIndex: number) {
-  const cells = new Map();
+  const cells = new Map<number, CollectedCell>();
   const { unitSize: scale, originY: baseY } = MERGED_MESH_PARAMS;
   let remap = new Int32Array(1 << 18).fill(-1);
-  const packPart = (mesh, cell, indexSets) => {
+  const packPart = (mesh: MeshViewSet, cell: CollectedCell, indexSets: Uint32Array[]) => {
     const { positions, normals, colors, uvs } = mesh;
     const vertexCount = positions.length / 4;
     if (remap.length < vertexCount) {
@@ -20,7 +56,7 @@ export function createCellCollector(meshIndex: number) {
       indexCount += set.length;
     }
     const sources = new Uint32Array(indexCount);
-    const shifted = new Map();
+    const shifted = new Map<string, number>();
     const uvShifts: number[][] = [];
     let count = 0;
     const packedSets = indexSets.map((indices) => {
@@ -93,9 +129,9 @@ export function createCellCollector(meshIndex: number) {
   return {
     cells,
     distanceClass: meshIndex,
-    near: null,
-    wantedCells: null,
-    addMesh(mesh) {
+    near: null as NearTest | null,
+    wantedCells: null as Set<number> | null,
+    addMesh(mesh: MeshViewSet) {
       const wanted = this.wantedCells;
       if (wanted) {
         const { positions, indices } = mesh;
@@ -153,7 +189,7 @@ export function createCellCollector(meshIndex: number) {
         if (!wanted) {
           cell.indexCount += count;
         }
-        const wantedLevels = wanted || !this.near ? [1, 1] : [0, 1].map((level) => this.near(cell, level));
+        const wantedLevels = wanted || !this.near ? [1, 1] : [0, 1].map((level) => this.near!(cell, level));
         if (wantedLevels[0]) {
           cell.partsByLevel[0].push(packPart(mesh, cell, [sortedIndices.subarray(start, start + count), levels[group][0]]));
         }

@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { addFootballPitch } from './football-pitch.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 /** стадион «Петровский» */
-export function addPetrovskyStadium(mesh) {
+export function addPetrovskyStadium(mesh: MeshBuilder) {
   addFootballPitch(mesh, { x: -1647.7, y: 1435.8, turn: 54.4, pitchLength: 110, pitchWidth: 72 });
   const stadiumConcrete = [186, 182, 174];
   const ovalStyle = {

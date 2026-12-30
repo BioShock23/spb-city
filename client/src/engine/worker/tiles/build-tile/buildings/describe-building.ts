@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { buildingRings } from '../../tile-geometry.ts';
 import { facadeKindOf, ringOrientedBox } from '../../../geometry/buildings/add-building-roof.ts';
 import { encodeBuildingStyle } from '../../../geometry/building-style.ts';
@@ -20,9 +19,14 @@ import { pickAt } from '../../../../shared/people/crowd.ts';
 import { makeNeighbourHeightProbe, splitEdgeByCover, findTurretCorner } from '../../../geometry/buildings.ts';
 import { workerCityState } from '../../worker-city.ts';
 import { roofColors } from '../../../geometry/wall-colors.ts';
+import type { EdgeSpan } from '../../../geometry/buildings.ts';
+import type { BuildingParts } from '../buildings.ts';
+import type { RingMetrics } from '../../../geometry/facades.ts';
+
+export type BuildingShape = ReturnType<typeof describeBuilding>;
 
 /** всё, что нужно знать о доме до стен: стиль, цвета, навес, видимые части рёбер, угловая башня */
-export function describeBuilding({ buildingIndex, buildings, tile, roadSegments, context, originX, originY }) {
+export function describeBuilding({ buildingIndex, buildings, tile, roadSegments, context, originX, originY }: Pick<BuildingParts, 'buildingIndex' | 'buildings' | 'tile' | 'roadSegments' | 'context' | 'originX' | 'originY'>) {
   const rings = buildingRings(buildingIndex);
   const style = buildings.style[buildingIndex];
   const baseStyle = style == 10 ? 6 : style;
@@ -36,19 +40,19 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
   let color = wallColorOf(buildingIndex, baseStyle, roll, isNewBuild);
   const hasVariants = baseStyle == 4 || baseStyle == 5 || baseStyle == 7 || baseStyle == 9;
   const metrics = hasVariants ? ringMetrics(rings[0]) : 0;
-  const canopy = buildings.flags[buildingIndex] & 2 ? describeCanopy(buildingIndex, rings, tile, metrics) : 0;
+  const canopy = buildings.flags[buildingIndex] & 2 ? describeCanopy(buildingIndex, rings, tile, metrics as RingMetrics) : 0;
   let variant = canopy
     ? 6
     : baseStyle == 7 && !isNewBuild
-      ? pickOutbuildingVariant(buildingIndex, rings[0], metrics, eaveY - baseY, roadSegments, context, vectorLength(originX, originY))
+      ? pickOutbuildingVariant(buildingIndex, rings[0], metrics as RingMetrics, eaveY - baseY, roadSegments, context, vectorLength(originX, originY))
       : hasVariants && baseStyle != 7
-        ? pickStyleVariant(baseStyle, metrics, eaveY - baseY, roll, vectorLength(originX, originY), isNewBuild)
+        ? pickStyleVariant(baseStyle, metrics as RingMetrics, eaveY - baseY, roll, vectorLength(originX, originY), isNewBuild)
         : 0;
   const wallFrom = canopy ? canopy.bottomY : baseY;
   const wallTo = canopy ? canopy.topY : eaveY;
   const doorEdges =
     variant && !canopy && !(buildings.noShops[buildingIndex] && isNewBuild)
-      ? pickEntranceEdges(buildingIndex, baseStyle, variant, rings[0], metrics, roadSegments, context)
+      ? pickEntranceEdges(buildingIndex, baseStyle, variant, rings[0], metrics as RingMetrics, roadSegments, context)
       : 0;
   if (baseStyle == 7 && variant == 8) {
     variant = 2;
@@ -91,19 +95,19 @@ export function describeBuilding({ buildingIndex, buildings, tile, roadSegments,
     : pickAt(roofColors, hash01(buildingSeed(buildingIndex), 7));
   const edgeCover = hasCoverCheck
     ? rings.map((ring) => {
-        const ringCover = [];
+        const ringCover: EdgeSpan[][] = [];
         for (let i = 0; i < ring.length; i += 2) {
-          ringCover.push(splitEdgeByCover(neighbourHeight, ring, i));
+          ringCover.push(splitEdgeByCover(neighbourHeight!, ring, i));
         }
         return ringCover;
       })
     : null;
   const coveredEdges = hasCoverCheck
-    ? edgeCover.map((ringSpans) =>
-        ringSpans.map((spans) => spans.reduce((coveredShare: number, span: number[]) => coveredShare + (span[2] ? span[1] - span[0] : 0), 0) > 0.5),
+    ? edgeCover!.map((ringSpans) =>
+        ringSpans.map((spans) => spans.reduce((coveredShare: number, span) => coveredShare + (span[2] ? span[1] - span[0] : 0), 0) > 0.5),
       )
     : null;
-  const turretEdge = hasCoverCheck ? findTurretCorner(buildingIndex, rings[0], eaveY - baseY, roadSegments, neighbourHeight) : -1;
+  const turretEdge = hasCoverCheck ? findTurretCorner(buildingIndex, rings[0], eaveY - baseY, roadSegments, neighbourHeight!) : -1;
   const mainEdge = baseStyle == 2 || baseStyle == 8 ? pickMainFacadeEdge(buildingIndex, rings[0], roadSegments) : -1;
   return {
     buildingIndex,

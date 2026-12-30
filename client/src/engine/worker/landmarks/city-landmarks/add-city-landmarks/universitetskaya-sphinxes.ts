@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 /** сфинксы на Университетской набережной */
-export function addUniversitetskayaSphinxes(mesh) {
+export function addUniversitetskayaSphinxes(mesh: MeshBuilder) {
   mesh.at(-1392.6, -227.2, 30.3);
   const sphinxGranite = [158, 116, 102];
   const pedestalGraniteDark = [136, 108, 100];

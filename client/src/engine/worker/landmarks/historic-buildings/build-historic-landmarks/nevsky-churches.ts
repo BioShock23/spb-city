@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { addChurchWindow, addWindowedDrum, churchGold, greenRoof, plinthGranite, whiteStone } from '../kit.ts';
 import { HISTORIC_RADIANS_PER_DEGREE, addPortico } from './portico.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** костёл святой Екатерины на Невском */
-export const addCatherineChurch = (mesh) => {
+export const addCatherineChurch = (mesh: MeshBuilder) => {
   const catherineYellow = [236, 214, 150];
   mesh.at(738.4, -381.1, 76);
   mesh
@@ -56,7 +56,7 @@ export const addCatherineChurch = (mesh) => {
 };
 
 /** армянская церковь на Невском */
-export const addArmenianChurch = (mesh) => {
+export const addArmenianChurch = (mesh: MeshBuilder) => {
   const armenianBlue = [126, 178, 206];
   mesh.at(919.1, -408.8, -14);
   mesh

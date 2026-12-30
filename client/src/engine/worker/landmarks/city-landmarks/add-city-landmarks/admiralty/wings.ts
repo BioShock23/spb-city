@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { buildFacade } from '../../../facade-kit/build-facade.ts';
 import { vectorLength } from '../../../../../shared/math/vector-length.ts';
 import { addPortico } from '../../../facade-kit.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../../../facade-kit/build-facade.ts';
 
 /** жёлтая штукатурка, общая с башней */
 export const admiraltyYellow = [226, 184, 104];
@@ -26,7 +27,7 @@ const wingStyle = {
     [12.5, 0.35, 0.45],
     [12.85, 0.75, 0.75],
   ],
-};
+} satisfies FacadeSpec;
 const westPath = [
   [-659.4, -175],
   [-645.8, -192.6],
@@ -73,7 +74,7 @@ const eastPath = [
 ];
 
 /** портик на выступе крыла */
-const addWingPortico = (mesh, start: number, end: number, columnCount: number) => {
+const addWingPortico = (mesh: MeshBuilder, start: number[], end: number[], columnCount: number) => {
   const segmentLength = vectorLength(end[0] - start[0], end[1] - start[1]);
   mesh.at((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, (Math.atan2(end[1] - start[1], end[0] - start[0]) * 180) / Math.PI);
   addPortico(mesh, 0, segmentLength - 1.2, columnCount, 1.2, 10.7, 0.62, {
@@ -87,7 +88,7 @@ const addWingPortico = (mesh, start: number, end: number, columnCount: number) =
 };
 
 /** два длинных крыла с портиками */
-export const addWings = (mesh) => {
+export const addWings = (mesh: MeshBuilder) => {
   buildFacade(mesh, westPath, wingStyle);
   buildFacade(mesh, eastPath, wingStyle);
   for (const [start, end, columnCount] of [
@@ -99,7 +100,7 @@ export const addWings = (mesh) => {
     [eastPath[6], eastPath[7], 12],
     [eastPath[10], eastPath[11], 6],
     [eastPath[13], eastPath[14], 12],
-  ]) {
+  ] satisfies [start: number[], end: number[], columnCount: number][]) {
     addWingPortico(mesh, start, end, columnCount);
   }
 };

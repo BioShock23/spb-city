@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { POSITION_SCALE } from '../tile-geometry.ts';
+import type { TileMeshBuilder } from '../tile-geometry.ts';
 
 let triangleSortBuffer = new Uint32Array(65536);
 
 /** сортирует треугольники по размеру для уровней детализации */
-export const sortTrianglesBySize = (mesh, buildingEnd: number, totalEnd) => {
+export const sortTrianglesBySize = (mesh: TileMeshBuilder, buildingEnd: number, totalEnd: number) => {
   const indices = mesh.indices.a;
   const positions = mesh.positions;
   const normals = mesh.normals;

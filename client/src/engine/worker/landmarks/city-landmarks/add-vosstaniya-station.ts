@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { addColumn, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon } from '../../../shared/geometry/relief-primitives.ts';
 import { addInscription } from '../../../shared/geometry/lettering.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** павильон метро «Площадь Восстания» с ротондой и шпилем */
-export function addVosstaniyaStation(mesh) {
+export function addVosstaniyaStation(mesh: MeshBuilder) {
   const facadeCream = [220, 202, 150];
   const roofGrey = [150, 154, 152];
   const ironBlack = [34, 36, 38];
@@ -24,7 +25,7 @@ export function addVosstaniyaStation(mesh) {
       [8.1, 0.35, 0.5],
       [8.45, 0.75, 0.85],
     ],
-  };
+  } satisfies FacadeSpec;
   const eastArc = [
     [2509.2, -841.2],
     [2512.2, -833.8],
@@ -61,7 +62,7 @@ export function addVosstaniyaStation(mesh) {
       [cornerA, cornerB, 2],
       [cornerB, cornerC, 4],
       [cornerC, cornerD, 2],
-    ]) {
+    ] satisfies [start: number[], end: number[], bayCount: number][]) {
       buildFacade(mesh, [start, end], facadeStyle);
       const wallLength = alignToEdge(mesh, start, end);
       const bayWidth = (wallLength - 0.9) / bayCount;

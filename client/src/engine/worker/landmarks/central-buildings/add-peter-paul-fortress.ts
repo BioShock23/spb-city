@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addMedallion } from '../../../shared/geometry/relief-primitives.ts';
 import { addPediment, archOutline } from '../facade-kit/kit.ts';
 import { windowSlate } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** Петровские ворота, колокольня собора и кромка стен крепости */
-export function addPeterPaulFortress(mesh) {
+export function addPeterPaulFortress(mesh: MeshBuilder) {
   const gateStone = [176, 174, 166];
   const towerCream = [236, 234, 226];
   const nicheDark = [52, 46, 42];

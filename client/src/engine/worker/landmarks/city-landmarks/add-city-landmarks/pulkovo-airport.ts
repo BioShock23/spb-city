@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { plasterWhite } from './colors.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 const airportRunways = [
   [-5430, -15503, -1840, -16569],
@@ -8,7 +8,7 @@ const airportRunways = [
 ];
 
 /** аэропорт Пулково и самолёты на стоянке */
-export function addPulkovoAirport(mesh) {
+export function addPulkovoAirport(mesh: MeshBuilder) {
   const parkedPlanes = [
     [-2712, -15634, -17],
     [-2790, -15644, 5],

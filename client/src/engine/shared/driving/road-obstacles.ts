@@ -37,7 +37,7 @@ interface PropKit {
 
 type PropDrawer = (...args: unknown[]) => void;
 
-type Rasterize = (mesh: { positions: Int16Array; indices: Uint16Array | Uint32Array }, transfers: ArrayBuffer[]) => Iterable<number>;
+export type Rasterize = (mesh: { positions: Int16Array; indices: Uint16Array | Uint32Array }, transfers: ArrayBuffer[]) => Iterable<number>;
 
 
 // Runs in the tile worker, after roadNet.attach has set the final widths.

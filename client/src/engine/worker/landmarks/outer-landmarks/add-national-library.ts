@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { addArcLettering, placeAlongArc } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** новое здание Российской национальной библиотеки */
-export function addNationalLibrary(mesh) {
+export function addNationalLibrary(mesh: MeshBuilder) {
   const stoneColor = [206, 194, 174];
   const trimColor = [176, 164, 146];
   const glassColor = [40, 48, 54];

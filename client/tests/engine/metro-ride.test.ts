@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -12,7 +11,7 @@ const createMetroAt = (name: string, lineIndex: number, place = {}) => ({
   lineIndex,
   stationIndex: metroLines[lineIndex].indexOf(name),
   lineDirection: 1,
-  layout: layoutByStation[name] ?? 'col',
+  layout: (layoutByStation as Record<string, string>)[name] ?? 'col',
   trackShift: 0,
   out: 0,
   in: 0,
@@ -26,7 +25,7 @@ const createMetroAt = (name: string, lineIndex: number, place = {}) => ({
 test('CanStandOnStation_PylonStation_StopsAtPylonsBenchesAndPlatformEdge', () => {
   // Arrange
   const metro = createMetroAt('Невский проспект', 1);
-  const places = { hall: [0, 0], pylon: [5, -57], passage: [5, -54], bench: [3.86, -45], edge: [9.3, 0], escalator: [2.6, 80], rail: [1.3, 80] };
+  const places: Record<string, [number, number]> = { hall: [0, 0], pylon: [5, -57], passage: [5, -54], bench: [3.86, -45], edge: [9.3, 0], escalator: [2.6, 80], rail: [1.3, 80] };
 
   // Act
   const free = Object.keys(places).filter((place) => canStandOnStation(metro, ...places[place]));
@@ -37,7 +36,7 @@ test('CanStandOnStation_PylonStation_StopsAtPylonsBenchesAndPlatformEdge', () =>
 
 test('CanStandInTrain_Doorway_IsFreeOnlyWhileDoorsAreOpen', () => {
   // Arrange
-  const doorway = [9.8, 2.75];
+  const doorway: [number, number] = [9.8, 2.75];
 
   // Act
   const [open, closed] = [

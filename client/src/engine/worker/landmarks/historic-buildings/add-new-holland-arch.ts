@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addRoundPanel, darkGlass } from './kit.ts';
 import { archOutline } from '../facade-kit/kit.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** арка Новой Голландии и кирпичные корпуса по бокам */
-export function addNewHollandArch(mesh) {
+export function addNewHollandArch(mesh: MeshBuilder) {
   const brick = [132, 82, 68];
   const stone = [128, 120, 112];
   const darkBrick = [104, 62, 52];

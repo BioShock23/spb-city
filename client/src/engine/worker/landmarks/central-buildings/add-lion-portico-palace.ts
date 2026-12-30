@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addPilasters, darkGlassColor, graniteRed } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { addBalustrade, archOutline } from '../facade-kit/kit.ts';
@@ -7,9 +6,11 @@ import { buildFacade } from '../facade-kit/build-facade.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addRoofFigure } from '../../../shared/landmarks/statues.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** жёлтый дворец с портиком, аркадой крыльца и львами */
-export function addLionPorticoPalace(mesh) {
+export function addLionPorticoPalace(mesh: MeshBuilder) {
   const facadeYellow = [236, 202, 120];
   const trimWhite = [244, 241, 230];
   const facadeStyle = {
@@ -30,7 +31,7 @@ export function addLionPorticoPalace(mesh) {
       [14.6, 0.4, 0.8],
       [15, 0.35, 1.1],
     ],
-  };
+  } satisfies FacadeSpec;
   const outline = [
     -499.2, -446, -490.8, -456.6, -489.6, -455.8, -470.8, -479.8, -473.8, -482.2, -459, -501.2, -456.2, -498.8, -437.4, -522.8, -438.4,
     -523.8, -429, -536, -422.4, -533, -422.2, -518.6, -423.8, -518.6, -422.6, -473.2, -421, -473.2, -420.4, -449.8, -422, -449.8, -420.8,

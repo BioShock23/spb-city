@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { graniteRed, stuccoWhite, wroughtIronColor } from './kit.ts';
 import { addColumn, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec, FloorRow, Facade } from '../facade-kit/build-facade.ts';
 
 /** розовый дворец с белыми колоннами у Мойки (вероятно Строгановский) */
-export function addStroganovPalace(mesh) {
+export function addStroganovPalace(mesh: MeshBuilder) {
   const facadePink = [236, 200, 188];
   const facadeHeight = 15;
   const gilt = [176, 140, 60];
@@ -23,13 +24,13 @@ export function addStroganovPalace(mesh) {
       [13.7, 0.35, 0.55],
       [14.05, 0.95, 0.9],
     ],
-  };
+  } satisfies FacadeSpec;
   const floors = [
     [1, 1.35, 1.9, 0.25, 'k'],
     [5.1, 1.45, 3.3, 0.15],
     [11, 1.35, 1.4, 0.2],
-  ];
-  const addWindowDecor = (facade) => {
+  ] satisfies FloorRow[];
+  const addWindowDecor = (facade: Facade) => {
     for (const offset of facade.at) {
       facade.go(offset);
       const wallZ = 0.35;
@@ -42,13 +43,13 @@ export function addStroganovPalace(mesh) {
       addMedallion(mesh, 0, 3.25, wallZ + 0.05, 0.6, 0.32, stuccoWhite, 0.16, 8);
     }
   };
-  const addAtticPediment = (facade, offset: number, pedimentWidth = 4.6) => {
+  const addAtticPediment = (facade: Facade, offset: number, pedimentWidth = 4.6) => {
     facade.go(offset);
     addPediment(mesh, 0, 14.4, pedimentWidth, 1.55, -1.6, 1.3, stuccoWhite, 1);
     addPediment(mesh, 0, 14.4, pedimentWidth - 1.1, 1.15, 0.3, 1.34, facadePink, 1);
     addMedallion(mesh, 0, 14.6, 1.34, 0.75, 0.6, stuccoWhite, 0.2, 9);
   };
-  const addBalcony = (facade, offset: number, balconyWidth: number) => {
+  const addBalcony = (facade: Facade, offset: number, balconyWidth: number) => {
     facade.go(offset);
     addWallSlab(mesh, 0, 4.45, balconyWidth, 0.22, 0.3, 1.5, stuccoWhite, 15, 7);
     for (const railZ of [1.42]) {

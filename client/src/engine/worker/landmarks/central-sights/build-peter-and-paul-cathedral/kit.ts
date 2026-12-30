@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 export const yellow = [232, 196, 120];
 export const white = [232, 228, 214];
 export const baseYaw = 25.7;
@@ -7,7 +7,7 @@ export const roofColor = [128, 140, 150];
 export const towerX = -25;
 
 /** лепной картуш с крыльями */
-export const addWingedOrnament = (builder, x: number, y: number, z: number, scale: number, color: number[], material = 15) => {
+export const addWingedOrnament = (builder: MeshBuilder, x: number, y: number, z: number, scale: number, color: number[], material = 15) => {
   builder.ball(x, y, z + 0.12 * scale, 0.2 * scale, 0.24 * scale, 0.18 * scale, material, color, 8);
   for (const side of [1, -1]) {
     for (const [y2, rise, span] of [

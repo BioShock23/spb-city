@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { TILE_SIZE } from '../../../../shared/city/grid.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
+import type { TreeParts } from '../trees.ts';
 
 /** убирает деревья из кругов вокруг достопримечательностей */
-export function removeTreesAtLandmarks(originX: number, originY: number, trees) {
+export function removeTreesAtLandmarks(originX: number, originY: number, trees: number[]) {
   const circles = workerCityState.extraClearSpots.filter(
     (circle) =>
       circle[0] > originX - circle[2] &&
@@ -22,7 +22,7 @@ export function removeTreesAtLandmarks(originX: number, originY: number, trees) 
 }
 
 /** убирает деревья, стоящие в воде */
-export function removeTreesInWater({ tile, trees, originX, originY }) {
+export function removeTreesInWater({ tile, trees, originX, originY }: Pick<TreeParts, 'tile' | 'trees' | 'originX' | 'originY'>) {
   const ponds = workerCityState.workerCity.waterByTile.get(tile);
   if (ponds && trees.length) {
     let kept = 0;
@@ -52,7 +52,7 @@ export function removeTreesInWater({ tile, trees, originX, originY }) {
 }
 
 /** убирает деревья, которые проткнули бы полотно моста */
-export function removeTreesUnderBridges({ tile, originX, originY, trees }) {
+export function removeTreesUnderBridges({ tile, originX, originY, trees }: Pick<TreeParts, 'tile' | 'originX' | 'originY' | 'trees'>) {
   const bridgeSpans = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (road.z && !road.trackLift) {

@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { ironColor } from './colors.ts';
+import type { StreetDrawing } from '../extend-street-kit.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** уличные часы на столбе с двумя циферблатами */
 export const createStreetClock =
-  ({ builder, addBox, addCylinder, addDisc, addFineDetail, addBar }) =>
-  (x: number, y: number, z: number, yaw: number, seed) => {
+  ({ builder, addBox, addCylinder, addDisc, addFineDetail, addBar }: StreetDrawing) =>
+  (x: number, y: number, z: number, yaw: number, seed: number) => {
     addCylinder(x, y, z, 0.2, 0.14, 0.5, 8, ironColor, 9, 0);
     addCylinder(x, y, z + 0.5, 0.075, 0.055, 2.7, 8, ironColor, 9, 0);
     addCylinder(x, y, z + 3.15, 0.12, 0.12, 0.08, 8, ironColor);
@@ -15,7 +16,7 @@ export const createStreetClock =
       const sinYaw = Math.sin(yaw + face);
       const faceX = x + sinYaw * 0.115;
       const faceY = y - cosYaw * 0.115;
-      const dialPoint = (radius: number, angle: number, depth: number) => [
+      const dialPoint = (radius: number, angle: number, depth: number): Vec3 => [
         faceX + cosYaw * Math.sin(angle) * radius + sinYaw * depth,
         faceY + sinYaw * Math.sin(angle) * radius - cosYaw * depth,
         z + 3.7 + Math.cos(angle) * radius,
@@ -25,7 +26,7 @@ export const createStreetClock =
         const angle = (k / 18) * 2 * Math.PI;
         dialRim.push(
           builder.addVertex(
-            ...((point) => [point[0], point[2], -point[1]])(dialPoint(0.44, angle, 0)),
+            ...((point: Vec3): Vec3 => [point[0], point[2], -point[1]])(dialPoint(0.44, angle, 0)),
             34,
             sinYaw,
             0,

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addLampCandelabrum,
   addPilasters,
@@ -24,9 +23,12 @@ import { addNationalLibrary } from './central-buildings/add-national-library.ts'
 import { addDltStore } from './central-buildings/add-dlt-store.ts';
 import { addArcadedCornerHouse } from './central-buildings/add-arcaded-corner-house.ts';
 import { addLionPorticoPalace } from './central-buildings/add-lion-portico-palace.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from './facade-kit/build-facade.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
 /** большой серый ребристый купол с фонарём, здание не ясно */
-function addGreyDome(mesh) {
+function addGreyDome(mesh: MeshBuilder) {
   const domeGrey = [104, 116, 126];
   const ribDark = [70, 78, 84];
   mesh.at(18.4, -148.4, 0).lathe(
@@ -116,7 +118,7 @@ function addGreyDome(mesh) {
 }
 
 /** памятник Николаю первому с фонарями и оградой */
-function addNicholasMonument(mesh) {
+function addNicholasMonument(mesh: MeshBuilder) {
   const bronze = [78, 82, 72];
   const porphyry = [104, 42, 34];
   mesh
@@ -237,7 +239,7 @@ function addNicholasMonument(mesh) {
 }
 
 /** гостиница «Астория»: тяги, красные козырьки, вывеска */
-function addAstoriaHotel(mesh) {
+function addAstoriaHotel(mesh: MeshBuilder) {
   const trimStone = [150, 134, 120];
   const corners = [
     [-400, -638.2],
@@ -292,7 +294,7 @@ function addAstoriaHotel(mesh) {
 }
 
 /** жёлтое здание с тремя портиками и аркадой */
-function addTriplePorticoBuilding(mesh) {
+function addTriplePorticoBuilding(mesh: MeshBuilder) {
   const facadeYellow = [232, 204, 128];
   const trimWhite = [240, 236, 224];
   const porticoStart = [738.2, 467];
@@ -315,7 +317,7 @@ function addTriplePorticoBuilding(mesh) {
       [13.4, 0.35, 0.8],
       [13.75, 0.3, 1.05],
     ],
-  };
+  } satisfies FacadeSpec;
   const porticoStyle = {
     z: 0.35,
     out: 1.5,
@@ -366,7 +368,7 @@ function addTriplePorticoBuilding(mesh) {
 }
 
 /** длинный ряд красных фасадов с белыми пилястрами и фронтонами */
-function addRedBrickRow(mesh) {
+function addRedBrickRow(mesh: MeshBuilder) {
   const brickRed = [178, 62, 44];
   const trimWhite = [238, 234, 226];
   const outline = [
@@ -424,7 +426,7 @@ function addRedBrickRow(mesh) {
 }
 
 /** двухъярусная мансардная крыша над прямоугольником */
-const addMansardRoof = (mesh, roofWidth: number, roofDepth: number, eaveY: number, lowerHeight: number, lowerInset: number, upperHeight: number, upperInset: number, color: number[]) => {
+const addMansardRoof = (mesh: MeshBuilder, roofWidth: number, roofDepth: number, eaveY: number, lowerHeight: number, lowerInset: number, upperHeight: number, upperInset: number, color: number[]) => {
   const ringAt = (inset: number, y: number) => [
     [-roofWidth / 2 + inset, y, roofDepth / 2 - inset],
     [roofWidth / 2 - inset, y, roofDepth / 2 - inset],
@@ -453,7 +455,7 @@ const addMansardRoof = (mesh, roofWidth: number, roofDepth: number, eaveY: numbe
 };
 
 /** жёлтый дом с пилястрами, мансардой и портиком */
-function addYellowMansardBuilding(mesh) {
+function addYellowMansardBuilding(mesh: MeshBuilder) {
   const facadeOchre = [226, 166, 58];
   const trimWhite = [240, 234, 216];
   const roofSlate = [62, 74, 74];
@@ -549,7 +551,7 @@ function addYellowMansardBuilding(mesh) {
 }
 
 /** серое гранитное здание с колонками и балконами */
-function addGraniteBuilding(mesh) {
+function addGraniteBuilding(mesh: MeshBuilder) {
   const graniteGrey = [116, 116, 117];
   const graniteLight = [134, 134, 134];
   const facadeStyle = {
@@ -575,7 +577,7 @@ function addGraniteBuilding(mesh) {
       [25.4, 0.5, 0.6],
       [25.9, 0.5, 1.2],
     ],
-  };
+  } satisfies FacadeSpec;
   const portalStart = [-58.2, -287.6];
   const portalEnd = [-53, -269.4];
   const longFacade = buildFacade(mesh, [portalEnd, [-108.8, -256.8]], facadeStyle);
@@ -612,7 +614,7 @@ function addGraniteBuilding(mesh) {
 }
 
 /** жёлтые корпуса с пилястрами и оранжевый корпус с портиком */
-function addOchreRowAndArcade(mesh) {
+function addOchreRowAndArcade(mesh: MeshBuilder) {
   const facadeYellow = [236, 200, 124];
   const trimWhite = [242, 238, 226];
   const facadeStyle = {
@@ -634,7 +636,7 @@ function addOchreRowAndArcade(mesh) {
       [13.9, 0.4, 1],
       [17.2, 0.4, 0.5],
     ],
-  };
+  } satisfies FacadeSpec;
   for (const [start, end] of [
     [
       [915, -287],
@@ -670,7 +672,7 @@ function addOchreRowAndArcade(mesh) {
 }
 
 /** низкое здание с портиком и конными статуями у входа */
-function addEquestrianPorticoHall(mesh) {
+function addEquestrianPorticoHall(mesh: MeshBuilder) {
   const facadeCream = [226, 218, 194];
   const trimWhite = [242, 240, 230];
   const facadeStyle = {
@@ -686,7 +688,7 @@ function addEquestrianPorticoHall(mesh) {
       [9.4, 0.4, 0.5],
       [9.8, 0.5, 1],
     ],
-  };
+  } satisfies FacadeSpec;
   const porticoStart = [-676.4, -542.6];
   const porticoEnd = [-693, -514.8];
   buildFacade(
@@ -734,7 +736,7 @@ function addEquestrianPorticoHall(mesh) {
 }
 
 /** далёкая восьмигранная башня с арками, колоннами и шпилем */
-function addOctagonTower(mesh) {
+function addOctagonTower(mesh: MeshBuilder) {
   const towerStone = [128, 125, 118];
   const trimStone = [150, 146, 138];
   const roofDark = [74, 78, 80];
@@ -844,7 +846,7 @@ function addOctagonTower(mesh) {
 }
 
 /** изогнутая низкая галерея и Зимний стадион */
-function addWinterStadium(mesh) {
+function addWinterStadium(mesh: MeshBuilder) {
   const galleryYellow = [234, 200, 116];
   const trimWhite = [242, 238, 224];
   const galleryPath = [
@@ -892,7 +894,7 @@ function addWinterStadium(mesh) {
     addWallSlab(mesh, 0, 0.7, 0.7, 5.2, 0.4, 0.62, trimWhite);
   }
   const stadiumYellow = [234, 206, 136];
-  const stadiumFront = [
+  const stadiumFront: [from: Vec2, to: Vec2] = [
     [1315.2, -323.8],
     [1355, -310],
   ];
@@ -909,7 +911,7 @@ function addWinterStadium(mesh) {
       [8.7, 0.4, 0.6],
       [9.1, 0.5, 1],
     ],
-  };
+  } satisfies FacadeSpec;
   buildFacade(mesh, [[1290, -251], stadiumFront[0]], stadiumStyle);
   buildFacade(mesh, stadiumFront, {
     ...stadiumStyle,
@@ -936,7 +938,7 @@ function addWinterStadium(mesh) {
 }
 
 /** жёлтый дом с шестью колоннами и круглыми окнами */
-function addColumnedCornerHouse(mesh) {
+function addColumnedCornerHouse(mesh: MeshBuilder) {
   const facadeYellow = [238, 203, 118];
   const trimWhite = [245, 242, 232];
   const porticoStart = [-924.2, -1027];
@@ -958,7 +960,7 @@ function addColumnedCornerHouse(mesh) {
       [11.9, 0.4, 0.8],
       [15.2, 0.45, 0.7],
     ],
-  };
+  } satisfies FacadeSpec;
   const addRoundWindow = (x: number, z: number) => addFlatPolygon(mesh, archOutline(x, 10.6, 0.95, 0.95), z, facadeYellow);
   const facade = buildFacade(mesh, [porticoStart, porticoEnd, [-988.4, -1089.6]], facadeStyle);
   for (let offset = 1.2; offset < facade.totalLength - 1; offset += 1.9) {
@@ -1022,7 +1024,7 @@ function addColumnedCornerHouse(mesh) {
 }
 
 /** охристое здание с пилястрами и тремя арками входа */
-function addArchPortalBuilding(mesh) {
+function addArchPortalBuilding(mesh: MeshBuilder) {
   const sandstone = [178, 140, 92];
   const sandstoneDark = [160, 124, 80];
   const start = [232.8, 500.2];
@@ -1046,7 +1048,7 @@ function addArchPortalBuilding(mesh) {
       [18.9, 0.5, 0.9],
       [19.6, 0.7, 1.3],
     ],
-  };
+  } satisfies FacadeSpec;
   const facade = buildFacade(mesh, [start, end], facadeStyle);
   for (let i = 1; i < facade.at.length; i++) {
     facade.go((facade.at[i] + facade.at[i - 1]) / 2);
@@ -1089,7 +1091,7 @@ function addArchPortalBuilding(mesh) {
   return mesh;
 }
 
-export const addCentralLandmarks = (mesh) => {
+export const addCentralLandmarks = (mesh: MeshBuilder) => {
   addSenateAndSynod(mesh);
   addStroganovPalace(mesh);
   addColonnadedBuilding(mesh);

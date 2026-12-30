@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { hash01 } from '../../../../shared/city/grid.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { signedDistance } from './yard-obstacles.ts';
+import type { YardParts } from '../yards.ts';
 
 /** мусорные площадки у дворовых проездов */
-export function placeWasteBins({ tile, boxes, isInPark, reserveCarSpot, propKit, originX, originY }) {
+export function placeWasteBins({ tile, boxes, isInPark, reserveCarSpot, propKit, originX, originY }: Pick<YardParts, 'tile' | 'boxes' | 'isInPark' | 'reserveCarSpot' | 'propKit' | 'originX' | 'originY'>) {
   for (const way of workerCityState.pathsByTile.get(tile) || []) {
     if (way.kind != 3 || way.path.length < 4) {
       continue;

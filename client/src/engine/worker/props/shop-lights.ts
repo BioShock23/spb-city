@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { TILE_SIZE, hash01 } from '../../shared/city/grid.ts';
 import { workerCityState } from '../tiles/worker-city.ts';
@@ -13,8 +12,16 @@ const BAR_STREETS = [
   [1309, -583, 1240, -860],
 ];
 
+/** стена: начало и единичное направление */
+export interface LitWall {
+  startX: number;
+  startY: number;
+  dx: number;
+  dy: number;
+}
+
 /** свет витрины с цветом вывески бара или аптеки */
-export const addShopLight = (lights, wall, along: number, depth: number, height: number, signText: string, roll: number, width: number) => {
+export const addShopLight = (lights: number[], wall: LitWall, along: number, depth: number, height: number, signText: string, roll: number, width: number) => {
   const x = wall.startX + wall.dx * along;
   const y = wall.startY + wall.dy * along;
   const isBarStreet = BAR_STREETS.some(([ax, ay, bx, by]) => {
@@ -36,13 +43,13 @@ export const addShopLight = (lights, wall, along: number, depth: number, height:
 };
 
 /** редкие световые пятна на стенах домов плитки */
-export function addWindowLights(tile: number, lights, originX: number, originY: number) {
+export function addWindowLights(tile: number, lights: number[], originX: number, originY: number) {
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
   if (!(first >= 0)) {
     return;
   }
-  const taken = [];
+  const taken: number[] = [];
   const lamps = placeStreetLamps(tile);
   for (let i = 0; i < lamps.length; i += 5) {
     taken.push(originX + lamps[i], originY - lamps[i + 2], 24);

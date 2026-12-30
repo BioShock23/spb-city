@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { plasterWhite } from './colors.ts';
 import { addColumnShaft } from '../../../../shared/landmarks/statues.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** портик Академии художеств на Университетской набережной */
-export function addAcademyOfArts(mesh) {
+export function addAcademyOfArts(mesh: MeshBuilder) {
   mesh.at(-1414.6, -190.2, 30.3);
   const academyOchre = [232, 216, 178];
   mesh.box(0, 6.4, 4.6, 20.6, 0.9, 3.6, 15, plasterWhite);

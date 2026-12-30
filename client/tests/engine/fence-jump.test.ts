@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { before, test } from 'node:test';
 
@@ -10,18 +9,27 @@ const EYE_HEIGHT = 1.72;
 const [X, Y] = [254, -1304];
 const FENCE = [X - 15, Y, X + 15, Y];
 
-let town;
+let town: Awaited<ReturnType<typeof openTown>>;
 
 before(async () => {
   town = await openTown();
 });
 
+interface JumpPlan {
+  /** высота ограды */
+  top: number;
+  jumpAt?: number;
+  from?: number;
+  isRunning?: boolean;
+  seconds?: number;
+}
+
 /** Игрок идёт на север через ограду, прыгает на заданной секунде; возвращает, где оказался и насколько поднимался. */
-const walkNorth = ({ top, jumpAt = Infinity, from = 2, isRunning = false, seconds = 2 }) => {
+const walkNorth = ({ top, jumpAt = Infinity, from = 2, isRunning = false, seconds = 2 }: JumpPlan) => {
   town.fence(FENCE, top);
   const { player } = town;
   Object.assign(player, { x: X, y: Y - from, yaw: 0, g: 0, eyeHeight: EYE_HEIGHT, verticalSpeed: 0, air: false, swim: 0, drag: 0, bobPhase: 0, wasSpaceDown: false });
-  const stay = (x, y) => [x, y];
+  const stay = (x: number, y: number) => [x, y];
   const walk = town.createWalk({
     context: {
       player,
@@ -47,8 +55,8 @@ const walkNorth = ({ top, jumpAt = Infinity, from = 2, isRunning = false, second
   return player.y - Y;
 };
 
-for (const [name, top] of [['Knee', 0.55], ['Waist', 1.05], ['Chest', 1.35]])
-  for (const [start, jumpAt] of [['PressedToFence', 1], ['OnTheMove', 0.3]])
+for (const [name, top] of [['Knee', 0.55], ['Waist', 1.05], ['Chest', 1.35]] as [string, number][])
+  for (const [start, jumpAt] of [['PressedToFence', 1], ['OnTheMove', 0.3]] as [string, number][])
     test(`Jump_${name}HighFence${start}_LandsBehindIt`, () => {
       // Act
       const past = walkNorth({ top, jumpAt });
@@ -65,7 +73,7 @@ test('Jump_RunningAtWaistHighFence_LandsBehindIt', () => {
   assert.ok(past > 5, `${past}`);
 });
 
-for (const [name, options] of [['Walk_LowFenceWithoutJump', { top: 0.55 }], ['Jump_FenceTallerThanMan', { top: 1.85, jumpAt: 1 }]])
+for (const [name, options] of [['Walk_LowFenceWithoutJump', { top: 0.55 }], ['Jump_FenceTallerThanMan', { top: 1.85, jumpAt: 1 }]] as [string, JumpPlan][])
   test(`${name}_StaysBeforeIt`, () => {
     // Act
     const past = walkNorth(options);

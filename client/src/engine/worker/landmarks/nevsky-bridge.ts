@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import {
   BRIDGE_PIER_STEP,
@@ -14,9 +13,14 @@ import {
   toBridgeLocal,
 } from '../../shared/landmarks/nevsky-bridge.ts';
 import { clamp01 } from '../../shared/math/scalar.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { AddBox } from '../geometry/facades.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { TileMeshBuilder, QuadCorners } from '../tiles/tile-geometry.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
 
 export const bridgeRoadsideWidth = (road: Road, x: number, y: number) =>
-  road.in > 1 ? 0.1 : ((along) => bridgeDeckWidth(along) - bridgeSideShift(along) - 10.9)(toBridgeLocal(x, y)[0]);
+  road.in! > 1 ? 0.1 : ((along) => bridgeDeckWidth(along) - bridgeSideShift(along) - 10.9)(toBridgeLocal(x, y)[0]);
 
 export const bridgeDeckDepth = (x: number, y: number) => {
   const along = toBridgeLocal(x, y)[0];
@@ -64,21 +68,21 @@ const approachRailingLines = [
 ];
 
 /** строит съезд моста, подпорные стены, лестницы и перила */
-export function buildBridgeApproach(builder, addBox, originX: number, originY: number, tileSize: number) {
+export function buildBridgeApproach(builder: TileMeshBuilder, addBox: AddBox, originX: number, originY: number, tileSize: number) {
   if (!tileTouchesBridgeApproach(originX, originY, tileSize)) {
     return;
   }
-  const isInTile = (x: number, y) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
-  const stoneColor = [158, 148, 136];
-  const asphaltColor = [70, 71, 74];
-  const sidewalkColor = [150, 146, 138];
+  const isInTile = (x: number, y: number) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
+  const stoneColor: Vec3 = [158, 148, 136];
+  const asphaltColor: Vec3 = [70, 71, 74];
+  const sidewalkColor: Vec3 = [150, 146, 138];
   const bridgeAngle = Math.atan2(nevskyBridgeAxis[1], nevskyBridgeAxis[0]);
-  const bridgeVertex = (along: number, across: number, z: number, material: number, normal: number[], color: number[], u: number, v: number) => {
+  const bridgeVertex = (along: number, across: number, z: number, material: number, normal: Vec3, color: Vec3, u: number, v: number) => {
     const worldPoint = fromBridgeLocal(along, across);
     return builder.addVertex(worldPoint[0] - originX, z, -(worldPoint[1] - originY), material, ...normal, ...color, u, v);
   };
-  const leftNormal = [-nevskyBridgeAxis[1], 0, -nevskyBridgeAxis[0]];
-  const rightNormal = [nevskyBridgeAxis[1], 0, nevskyBridgeAxis[0]];
+  const leftNormal: Vec3 = [-nevskyBridgeAxis[1], 0, -nevskyBridgeAxis[0]];
+  const rightNormal: Vec3 = [nevskyBridgeAxis[1], 0, nevskyBridgeAxis[0]];
   const addBridgeBox = (along: number, across: number, bottom: number, halfLength: number, halfWidth: number, height: number, color = stoneColor, material = 2) => {
     const worldPoint = fromBridgeLocal(along, across);
     if (isInTile(...worldPoint)) {
@@ -106,8 +110,8 @@ export function buildBridgeApproach(builder, addBox, originX: number, originY: n
     const nextDeckHeight = bridgeDeckHeight(nextAlong);
     const slope = (nextDeckHeight - deckHeight) / (nextAlong - along);
     const slopeLength = vectorLength(1, slope);
-    const deckNormal = [(-nevskyBridgeAxis[0] * slope) / slopeLength, 1 / slopeLength, (nevskyBridgeAxis[1] * slope) / slopeLength];
-    const addDeckStrip = (nearAcross: number, farAcross: number, nextNearAcross: number, nextFarAcross: number, lift: number, material: number, color: number[]) =>
+    const deckNormal: Vec3 = [(-nevskyBridgeAxis[0] * slope) / slopeLength, 1 / slopeLength, (nevskyBridgeAxis[1] * slope) / slopeLength];
+    const addDeckStrip = (nearAcross: number, farAcross: number, nextNearAcross: number, nextFarAcross: number, lift: number, material: number, color: Vec3) =>
       builder.quad(
         bridgeVertex(along, nearAcross, deckHeight + lift, material, deckNormal, color, along, nearAcross),
         bridgeVertex(nextAlong, nextNearAcross, nextDeckHeight + lift, material, deckNormal, color, nextAlong, nextNearAcross),
@@ -119,9 +123,9 @@ export function buildBridgeApproach(builder, addBox, originX: number, originY: n
       const sideAcross = (along: number, offset: number) => (side < 0 ? -5.5 - offset : bridgeDeckWidth(along) + 5.5 + offset);
       const outwardNormal = side < 0 ? rightNormal : leftNormal;
       const inwardNormal = side < 0 ? leftNormal : rightNormal;
-      const addSideWall = (offset: number, bottom: number, topRise: number, normal: number[], fromAlong: number, unusedAlong: number, toAlong = nextAlong) => {
+      const addSideWall = (offset: number, bottom: number, topRise: number, normal: Vec3, fromAlong: number, unusedAlong: number, toAlong = nextAlong) => {
         const deckHeightAt = (along: number) => bridgeDeckHeight(along);
-        const corners = [
+        const corners: QuadCorners = [
           bridgeVertex(
             fromAlong,
             sideAcross(fromAlong, offset),
@@ -253,7 +257,7 @@ export function buildBridgeApproach(builder, addBox, originX: number, originY: n
   }
   {
     const abutmentHeight = bridgeHeightAtStart - 0.35;
-    const endNormal = [-nevskyBridgeAxis[0], 0, nevskyBridgeAxis[1]];
+    const endNormal: Vec3 = [-nevskyBridgeAxis[0], 0, nevskyBridgeAxis[1]];
     const midPoint = fromBridgeLocal(0, 9);
     if (isInTile(...midPoint)) {
       for (let across = -9; across < 26.4; across += 5.9) {
@@ -274,7 +278,7 @@ export function buildBridgeApproach(builder, addBox, originX: number, originY: n
   const landingHeight = bridgeDeckHeight(32) + 0.2;
   const stepCount = 30;
   const treadLength = (bridgeStairStations[1] - bridgeStairStations[0] - 3.2) / stepCount;
-  const railColor = [52, 56, 58];
+  const railColor: Vec3 = [52, 56, 58];
   for (const [stairAcross, outwardSign] of [
     [-10.5, -1],
     [28, 1],
@@ -316,7 +320,7 @@ export function buildBridgeApproach(builder, addBox, originX: number, originY: n
           [bridgeStairStations[0] + 0.2, bridgeStairStations[1]],
           [bridgeStairStations[1], bridgeStairStations[2] - 0.05],
         ]) {
-          const addRailFace = (acrossA: number, acrossB: number, normal: number[]) =>
+          const addRailFace = (acrossA: number, acrossB: number, normal: Vec3) =>
             builder.quad(
               bridgeVertex(fromAlong, railAcross + acrossA, stairRailHeight(fromAlong) + railLift, 9, normal, railColor, 0, 0),
               bridgeVertex(toAlong, railAcross + acrossA, stairRailHeight(toAlong) + railLift, 9, normal, railColor, 1, 0),

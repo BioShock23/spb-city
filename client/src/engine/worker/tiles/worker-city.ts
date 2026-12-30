@@ -14,6 +14,8 @@ export interface GroundArea {
   outline: number[];
   layer: number;
   isHole: number;
+  /** свой цвет в маске земли */
+  maskColor?: string;
 }
 
 /** площадка: двор, стоянка, детская; прямоугольник с поворотом */

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { packedGroundAreasPacked } from './outer-landmarks.data.ts';
 import { createVlqReader, getFountains } from '../../shared/city/fountains.ts';
 import { addStrokeText } from './city-landmarks/kit.ts';
@@ -10,6 +9,8 @@ import { addSeaTerminal } from './outer-landmarks/add-sea-terminal.ts';
 import { addNationalLibrary } from './outer-landmarks/add-national-library.ts';
 import { addSevkabelPort } from './outer-landmarks/add-sevkabel-port.ts';
 import { flowerbeds, shrubBeds, treeRows } from '../../shared/city/tree-rows.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
+import type { ExtendedStreetKit } from '../props/sidewalk-furniture/extend-street-kit.ts';
 
 const packedGroundAreas = packedGroundAreasPacked;
 
@@ -36,7 +37,7 @@ export const decodeGroundAreas = () => {
 };
 
 /** павильон метро Кировский завод с колоннадой */
-function addKirovskyZavodPavilion(mesh) {
+function addKirovskyZavodPavilion(mesh: MeshBuilder) {
   const columnGreen = [82, 112, 98];
   const darkGreen = [58, 84, 74];
   const creamColor = [214, 206, 176];
@@ -119,7 +120,7 @@ function addKirovskyZavodPavilion(mesh) {
 }
 
 /** фасад с колоннадой на Васильевском, какое здание не ясно */
-function addVasilievskyColonnade(mesh) {
+function addVasilievskyColonnade(mesh: MeshBuilder) {
   const whiteColor = [232, 230, 222];
   const yellowColor = [222, 196, 146];
   mesh.at(-3588.85, -762.95, 119.5);
@@ -172,7 +173,7 @@ function addVasilievskyColonnade(mesh) {
 }
 
 /** дома на ножках: корпуса на опорах */
-function addStiltHouses(mesh) {
+function addStiltHouses(mesh: MeshBuilder) {
   const concreteColor = [178, 172, 160];
   const darkConcrete = [118, 116, 110];
   mesh.at(-4764.2, 1109, -16.8);
@@ -220,7 +221,7 @@ function addStiltHouses(mesh) {
 }
 
 /** четыре башни Александро-Невской лавры с куполами */
-function addLavraTowers(mesh) {
+function addLavraTowers(mesh: MeshBuilder) {
   const whiteColor = [236, 230, 218];
   const salmonColor = [214, 136, 112];
   for (const [x, y, baseHeight, radius, hasSquareBase, wallColor] of [
@@ -228,7 +229,7 @@ function addLavraTowers(mesh) {
     [3965.5, -2164.5, 11, 3.1, 1, salmonColor],
     [4061, -1834, 14.5, 4.4, 0, [204, 112, 92]],
     [4160, -2114, 12, 3.9, 0, salmonColor],
-  ]) {
+  ] satisfies [x: number, y: number, baseHeight: number, radius: number, hasSquareBase: number, wallColor: number[]][]) {
     mesh.at(x, y, -66.3);
     let topY = baseHeight;
     if (hasSquareBase) {
@@ -311,7 +312,7 @@ function addLavraTowers(mesh) {
       const cornerAngle = (i * Math.PI) / 4;
       const faceRadius = radius * 0.945;
       const halfWindow = radius * 0.2;
-      const facePoint = (across: number, pointY, outset: number) => [
+      const facePoint = (across: number, pointY: number, outset: number) => [
         cos * (faceRadius + outset) - sin * across,
         pointY,
         sin * (faceRadius + outset) + cos * across,
@@ -377,7 +378,7 @@ function addLavraTowers(mesh) {
 }
 
 /** Ледовый дворец: овальный корпус, мачта и вывеска */
-function addIcePalace(mesh) {
+function addIcePalace(mesh: MeshBuilder) {
   const metalColor = [182, 188, 192];
   const glassColor = [40, 52, 62];
   const ovalOptions = {
@@ -491,7 +492,7 @@ function addIcePalace(mesh) {
 }
 
 /** чаши фонтанов и прудов с водой и бортиками */
-function addFountainBasins(mesh) {
+function addFountainBasins(mesh: MeshBuilder) {
   const stoneColor = [156, 148, 140];
   const waterColor = [96, 122, 134];
   for (const fountain of getFountains()) {
@@ -567,8 +568,11 @@ function addFountainBasins(mesh) {
   }
 }
 
+/** участок ЗСД: точки x, y, высоты и ширина дороги */
+export type DiameterSection = [points: number[], heights: number[], deckWidth: number];
+
 /** ЗСД: боковые балки, панели и фонарные дуги */
-function addWesternDiameterDetails(mesh, sections) {
+function addWesternDiameterDetails(mesh: MeshBuilder, sections: DiameterSection[]) {
   const steelColor = [190, 194, 194];
   const panelColor = [198, 188, 164];
   const stripeColor = [164, 154, 132];
@@ -616,15 +620,15 @@ function addWesternDiameterDetails(mesh, sections) {
         const t = along / segmentLength;
         const deckY = startHeight + (endHeight - startHeight) * t + 0.5;
         const lampX = along - segmentLength / 2;
-        let previous = null;
+        let previous: number[] | null = null;
         for (let k = 0; k <= 5; k++) {
           const t = k / 5;
           const point = [deckY + 9.4 * (1 - (1 - t) ** 1.6), -4.8 * t ** 2.3];
           if (previous) {
             const thickness = 0.18 - 0.017 * k;
             const sideQuad = (dy: number, dz: number) => [
-              [lampX - thickness, previous[0] + dy, previous[1] + dz],
-              [lampX + thickness, previous[0] + dy, previous[1] + dz],
+              [lampX - thickness, previous![0] + dy, previous![1] + dz],
+              [lampX + thickness, previous![0] + dy, previous![1] + dz],
               [lampX + thickness, point[0] + dy, point[1] + dz],
               [lampX - thickness, point[0] + dy, point[1] + dz],
             ];
@@ -683,7 +687,7 @@ export const buildLandmarkGround = () => {
   return mesh;
 };
 
-export const buildWesternDiameterMesh = (sections = []) => {
+export const buildWesternDiameterMesh = (sections: DiameterSection[] = []) => {
   const mesh = new MeshBuilder();
   addWesternDiameterDetails(mesh, sections);
   return mesh;
@@ -696,7 +700,7 @@ const squareGroveRects = [
   [352, -9603, 376, -9575],
 ];
 
-const pickTreeSeed = (isConifer, random: number) => {
+const pickTreeSeed = (isConifer: Flag, random: number) => {
   for (let i = 0; i < 999; i++) {
     const seed = (random + i * 0.00437) % 1;
     const shade = (seed * 91.7) % 1;
@@ -708,7 +712,7 @@ const pickTreeSeed = (isConifer, random: number) => {
 };
 
 /** деревья, ряды и кусты Московской площади в плитке */
-export function plantMoscowSquare(plants: number[], tileX: number, tileY: number, tileSize: number, isFree, hashAt) {
+export function plantMoscowSquare(plants: number[], tileX: number, tileY: number, tileSize: number, isFree: (x: number, y: number) => unknown, hashAt: (x: number, y: number) => number) {
   const isInTile = (x: number, y: number) => x >= tileX && x < tileX + tileSize && y >= tileY && y < tileY + tileSize;
   for (const [x0, y0, x1, y1] of squareGroveRects) {
     if (!(x1 < tileX || x0 > tileX + tileSize || y1 < tileY || y0 > tileY + tileSize)) {
@@ -771,13 +775,17 @@ export function plantMoscowSquare(plants: number[], tileX: number, tileY: number
   }
 }
 
-export function placeSquareFlowerbeds(flora, tileX: number, tileY: number, tileSize: number) {
+type FlowerbedKind = 'bowl' | 'ball';
+
+type DrawFlowerbed = (x: number, y: number, z: number, yaw: number, seed: number) => void;
+
+export function placeSquareFlowerbeds(flora: Pick<ExtendedStreetKit, 'carpet'> & Record<FlowerbedKind, DrawFlowerbed>, tileX: number, tileY: number, tileSize: number) {
   for (const [kind, x, y, angle = 0, carpetLength, carpetWidth] of flowerbeds) {
     if (x >= tileX && x < tileX + tileSize && y >= tileY && y < tileY + tileSize) {
       if (kind == 'carpet') {
-        flora.carpet(x - tileX, y - tileY, 0.16, (angle * Math.PI) / 180, carpetLength, carpetWidth);
+        flora.carpet(x - tileX, y - tileY, 0.16, (angle * Math.PI) / 180, carpetLength!, carpetWidth!);
       } else {
-        flora[kind](x - tileX, y - tileY, 0.16, 0, Math.abs(x * 7.31 + y * 3.17) % 1);
+        flora[kind as FlowerbedKind](x - tileX, y - tileY, 0.16, 0, Math.abs(x * 7.31 + y * 3.17) % 1);
       }
     }
   }

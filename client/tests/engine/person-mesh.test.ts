@@ -1,14 +1,15 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { buildPersonMesh } from '../../src/engine/page/people/body.ts';
 import { pickLegHeights } from '../../src/engine/page/people/body/legs.ts';
 import { pickSleeveSections } from '../../src/engine/page/people/body/sleeves.ts';
+import type { BodyOptions } from '../../src/engine/page/people/body/outfit.ts';
+import type { SkinMeshBuilder } from '../../src/engine/page/people/mesh-builder.ts';
 import { bodyMaterial } from '../../src/engine/page/people/mesh-builder.ts';
 
 const countVertices = ({ paint }: SkinMeshBuilder, offset: number) => {
-  const counts = {};
+  const counts: Record<number, number> = {};
   for (let i = offset; i < paint.length; i += 4) {
     counts[paint[i]] = (counts[paint[i]] || 0) + 1;
   }
@@ -21,7 +22,7 @@ const OPTION = 3;
 test('BuildPerson_CrowdOptions_MarksEveryThingAndHandPose', () => {
   // Arrange
   const things = ['glasses', 'scarf', 'phones', 'umbrella', 'phone', 'pack', 'bag', 'camera', 'box', 'cart', 'pram', 'dog', 'stick', 'rod'];
-  const person = { opts: 1, wear: 'zip', ...Object.fromEntries(things.map((thing) => [thing, 1])) };
+  const person = { opts: 1, wear: 'zip', ...Object.fromEntries(things.map((thing) => [thing, 1])) } as BodyOptions;
 
   // Act
   const byOption = countVertices(buildPersonMesh(person), OPTION);
@@ -54,7 +55,7 @@ test('BuildPerson_CrowdOptions_MarksEveryThingAndHandPose', () => {
 
 test('BuildPerson_SuitWithHat_KeepsVerticesOfEachMaterial', () => {
   // Arrange
-  const person = { wear: 'suit', hat: 'cap', shoe: 'shoe', pantsMaterial: bodyMaterial.suit, bag: 3 };
+  const person = { wear: 'suit', hat: 'cap', shoe: 'shoe', pantsMaterial: bodyMaterial.suit, bag: 3 } as unknown as BodyOptions;
 
   // Act
   const byMaterial = countVertices(buildPersonMesh(person), MATERIAL);

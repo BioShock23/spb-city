@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addTrophyStatue } from '../../../facade-kit.ts';
 import { paleStone, plasterWhite } from '../colors.ts';
 import { addMedallion, addWallSlab } from '../../../../../shared/geometry/relief-primitives.ts';
@@ -6,9 +5,10 @@ import { addRoofStatue } from '../../../facade-kit/build-winter-palace-facades.t
 import { addWindow } from '../../../facade-kit/kit.ts';
 import { pedestalGranite } from '../../kit.ts';
 import { admiraltyYellow } from './wings.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** фриз с медальонами и рельеф с фигурами над аркой */
-const addFrieze = (mesh) => {
+const addFrieze = (mesh: MeshBuilder) => {
   for (let i = 0; i < 17; i++) {
     const x = (i - 8) * 1.56;
     addWallSlab(mesh, x, 17.7, 0.62, 1.5, 13.25, 13.4, admiraltyYellow, 15, 0);
@@ -37,7 +37,7 @@ const addFrieze = (mesh) => {
 };
 
 /** окна и трофеи сбоку от арки */
-const addSideReliefs = (mesh, side: number) => {
+const addSideReliefs = (mesh: MeshBuilder, side: number) => {
   addTrophyStatue(mesh, side * 5.7, 12.7, 13.72, 1.9, side, 15, paleStone);
   for (const y of [4.4, 9]) {
     addWindow(mesh, side * 10, y + 0.4, 1.7, y > 5 ? 2.6 : 2.8, 13, {
@@ -71,7 +71,7 @@ const addSideReliefs = (mesh, side: number) => {
 };
 
 /** нимфы, которые держат небесную сферу */
-const addGlobeBearers = (mesh, side: number) => {
+const addGlobeBearers = (mesh: MeshBuilder, side: number) => {
   mesh.box(side * 7.6, 0, 14.9, 4, 2.9, 3, 2, pedestalGranite);
   for (let i = 0; i < 3; i++) {
     const angle = i * 2.1 + 0.5;
@@ -132,7 +132,7 @@ const addGlobeBearers = (mesh, side: number) => {
 };
 
 /** сидящие воины на углах аттика */
-const addCornerWarriors = (mesh) => {
+const addCornerWarriors = (mesh: MeshBuilder) => {
   for (const side of [-1, 1]) {
     mesh.box(side * 11.6, 25.9, 11.6, 2.4, 1.3, 2.4, 15, plasterWhite);
     mesh.hero(side * 11.6, 28, 11.6, 1.9, Math.PI / 2, 15, paleStone, {
@@ -143,7 +143,7 @@ const addCornerWarriors = (mesh) => {
 };
 
 /** куб башни с проездной аркой */
-export const addGateArch = (mesh) => {
+export const addGateArch = (mesh: MeshBuilder) => {
   mesh.at(-399, -176, 37.4);
   mesh
     .arch(0, 0, 0, 26, 20, 26, 8.6, 13.2, 15, admiraltyYellow, {

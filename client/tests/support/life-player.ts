@@ -2,16 +2,19 @@
 import { createGame } from './game.ts';
 import { loadHealth } from './subjects/health.ts';
 import { createWorld } from './world.ts';
+import type { Health, startHealth } from '../../src/player/health.ts';
+
+export type PlayerDouble = Awaited<ReturnType<typeof createPlayer>>;
 
 const PAGE = '<canvas id="snap"></canvas><div id="pl"></div>';
 
-export const createPlayer = async (overrides = {}, listeners?) => {
+export const createPlayer = async (overrides: object = {}, listeners?: Parameters<typeof startHealth>[1]) => {
   const { clock, document } = createWorld({ html: PAGE });
   const { start } = await loadHealth();
   const game = createGame(overrides);
-  const health = start(game, listeners);
-  const bar = document.querySelector('[role=meter]');
-  const calls = (name) => game.log.filter(([called]) => called === name);
+  const health: Health = start(game, listeners);
+  const bar = document.querySelector('[role=meter]') as HTMLElement;
+  const calls = (name: string) => game.log.filter(([called]) => called === name);
   return {
     game,
     health,

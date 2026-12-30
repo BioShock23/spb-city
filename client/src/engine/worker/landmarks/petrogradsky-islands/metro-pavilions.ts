@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 /** круглый вестибюль «Горьковской» */
-export const addGorkovskayaPavilion = (mesh) => {
+export const addGorkovskayaPavilion = (mesh: MeshBuilder) => {
   mesh.at(165.3, 1904.8, 0);
   const brownColor = [122, 98, 80];
   const greyColor = [120, 120, 118];
@@ -96,7 +96,7 @@ export const addGorkovskayaPavilion = (mesh) => {
 };
 
 /** шестиугольный вестибюль «Чёрной речки» */
-export const addChernayaRechkaPavilion = (mesh) => {
+export const addChernayaRechkaPavilion = (mesh: MeshBuilder) => {
   mesh.at(-832.5, 5171.5, 45);
   const pavilionStone = [178, 175, 168];
   mesh.lathe(

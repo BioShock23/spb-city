@@ -1,17 +1,28 @@
-// @ts-nocheck
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import type {Road} from '../../src/engine/shared/city/decode/roads-and-water.ts';
 import {roadStrips} from '../../src/engine/shared/driving/road-strips.ts';
+
+interface PaintPlan {
+  from: number;
+  to: number;
+  y?: number;
+  h?: number;
+  z?: number;
+  kind?: string;
+  road?: Road;
+  nearby?: boolean;
+}
 
 // A synthetic paired deck with a movable middle and 7 m of painted
 // runout. The profile way goes in the opposite direction to the model.
 function fixture() {
   const plan=roadStrips();
-  const source={i:1,points:[100,0,50,0,0,0],z:[1,6,0],rules:{lines:{}}};
-  const peer={i:2,rules:{lines:{}}};
+  const source={i:1,points:[100,0,50,0,0,0],z:[1,6,0],rules:{lines:{}}} as unknown as Road;
+  const peer={i:2,rules:{lines:{}}} as unknown as Road;
   plan.prepareDeck({a:[0,0],b:[100,0],half:11,runout:7},source);
-  return function paint({from,to,y=3,h=0,z=h,kind='solid',road=peer,nearby=true}) {
-    const result=[];
+  return function paint({from,to,y=3,h=0,z=h,kind='solid',road=peer,nearby=true}: PaintPlan) {
+    const result: number[][]=[];
     const batch=plan.batch([],q=>result.push([q[0][0],q[1][0]]),nearby ? [source,peer] : [peer]);
     batch.add([[from,y-.1,h],[to,y-.1,z],[to,y+.1,z],[from,y+.1,h]],road,kind,'edge');
     batch.flush();

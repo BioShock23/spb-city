@@ -1,7 +1,7 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 export const pedestalGranite = [150, 132, 122];
 
-const strokeGlyphs = {
+const strokeGlyphs: Record<string, number[][]> = {
   '-': [[0.4, 1.5, 1.5, 1.5]],
   Ж: [
     [0.95, 0, 0.95, 3],
@@ -173,7 +173,7 @@ const strokeGlyphs = {
   ],
 };
 
-export const addStrokeText = (mesh, text, x: number, y: number, z: number, letterHeight: number, advance: number, thickness: number, material: number, color: number[], direction = 1) => {
+export const addStrokeText = (mesh: MeshBuilder, text: string, x: number, y: number, z: number, letterHeight: number, advance: number, thickness: number, material: number, color: number[], direction = 1) => {
   const unit = letterHeight / 3;
   const textWidth = text.length * advance;
   for (let i = 0; i < text.length; i++) {

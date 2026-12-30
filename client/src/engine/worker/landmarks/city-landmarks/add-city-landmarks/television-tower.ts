@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 /** телебашня на Аптекарском острове */
-export function addTelevisionTower(mesh) {
+export function addTelevisionTower(mesh: MeshBuilder) {
   mesh.at(286.8, 4177.3, 0);
   const towerRed = [196, 84, 70];
   const towerRadius = (y: number) => (y < 180 ? 30 * Math.pow(1 - y / 205, 1.25) + 2.4 : 3.4);

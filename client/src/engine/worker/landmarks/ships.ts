@@ -1,11 +1,18 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 const shipWhite = [232, 232, 226];
 
 const hullBlack = [34, 36, 40];
 
 const portholeColor = [44, 54, 62];
 
-const hullSections = (hullLength: number, beam: number, deckHeight: number, shape = {}) => {
+/** обводы: полнота носа и кормы, подъём палубы к носу */
+interface HullShape {
+  bow?: number;
+  sternFullness?: number;
+  sheer?: number;
+}
+
+const hullSections = (hullLength: number, beam: number, deckHeight: number, shape: HullShape = {}) => {
   const sections = [];
   for (let i = 0; i <= 14; i++) {
     const s = (i / 14) * 2 - 1;
@@ -21,7 +28,7 @@ const hullSections = (hullLength: number, beam: number, deckHeight: number, shap
 };
 
 /** ряд иллюминаторов по обоим бортам */
-const addPortholes = (builder, fromX: number, toX: number, z: number, sections, count: number, size = 0.32) => {
+const addPortholes = (builder: MeshBuilder, fromX: number, toX: number, z: number, sections: number[][], count: number, size = 0.32) => {
   for (let i = 0; i < count; i++) {
     const x = fromX + ((toX - fromX) * i) / (count - 1);
     const index = Math.max(
@@ -49,7 +56,7 @@ const addPortholes = (builder, fromX: number, toX: number, z: number, sections, 
 };
 
 /** палубная надстройка с крышей и окнами */
-const addDeckhouse = (builder, x: number, z: number, houseLength: number, houseWidth: number, houseHeight: number, color: number, windowCount: number) => {
+const addDeckhouse = (builder: MeshBuilder, x: number, z: number, houseLength: number, houseWidth: number, houseHeight: number, color: number[], windowCount: number) => {
   builder
     .box(x, z, 0, houseLength, houseHeight, houseWidth, 15, color)
     .box(x, z + houseHeight, 0, houseLength + 0.7, 0.18, houseWidth + 0.7, 15, shipWhite);
@@ -73,7 +80,7 @@ const addDeckhouse = (builder, x: number, z: number, houseLength: number, houseW
 };
 
 /** крейсер, подлодка, парусники и заодно Дом Советов */
-export function buildShipsAndSovietHouse(builder) {
+export function buildShipsAndSovietHouse(builder: MeshBuilder) {
   {
     const funnelColor = [206, 160, 88];
     builder.at(-2608.7, -1247.9, 73.8);
@@ -213,7 +220,7 @@ export function buildShipsAndSovietHouse(builder) {
   for (const [x, y, yaw, hullLength, beam, hullColor, stripeColor, mastCount] of [
     [694.6, 1403.5, 24.2, 64, 11, [72, 48, 36], [196, 164, 96], 3],
     [-563.3, 972.7, 229.1, 60, 12.5, [84, 60, 46], shipWhite, 2],
-  ]) {
+  ] satisfies [x: number, y: number, yaw: number, hullLength: number, beam: number, hullColor: number[], stripeColor: number[], mastCount: number][]) {
     builder.at(x, y, yaw);
     const deckZ = 3;
     const sections = hullSections(hullLength, beam, deckZ, {

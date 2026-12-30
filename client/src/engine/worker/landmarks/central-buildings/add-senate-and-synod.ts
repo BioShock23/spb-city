@@ -1,13 +1,15 @@
-// @ts-nocheck
 import { bronzeDark, graniteRed, stuccoWhite } from './kit.ts';
 import { addBalustrade, addColumn, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec, Facade } from '../facade-kit/build-facade.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 /** Сенат и Синод с аркой над Галерной улицей */
-export function addSenateAndSynod(mesh) {
+export function addSenateAndSynod(mesh: MeshBuilder) {
   const facadeYellow = [232, 196, 120];
   const facadeHeight = 17.6;
   const facadeStyle = {
@@ -29,13 +31,13 @@ export function addSenateAndSynod(mesh) {
       [7.2, 1.55, 3.3, 0, 'b'],
       [12.1, 1.4, 1.5],
     ],
-  };
+  } satisfies FacadeSpec;
   const blankStyle = {
     ...facadeStyle,
     floorRows: [],
-  };
-  const addRusticatedBase = (facade) => facade.strip(0, 0.46, 1.5, 5.9, facadeYellow, 2, 4);
-  const addPavilion = (start: number[], end: number[], hasStatues = 1) => {
+  } satisfies FacadeSpec;
+  const addRusticatedBase = (facade: Facade) => facade.strip(0, 0.46, 1.5, 5.9, facadeYellow, 2, 4);
+  const addPavilion = (start: number[], end: number[], hasStatues: Flag = 1) => {
     addRusticatedBase(
       buildFacade(mesh, [start, end], {
         ...blankStyle,

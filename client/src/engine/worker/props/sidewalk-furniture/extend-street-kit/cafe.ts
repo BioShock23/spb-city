@@ -1,11 +1,13 @@
-// @ts-nocheck
 import { foliageGreens, ironColor, umbrellaPalettes } from './colors.ts';
 import { localFrame } from './primitives.ts';
+import type { StreetDrawing } from '../extend-street-kit.ts';
+import type { SubTileMeshBuilder } from '../../../tiles/tile-geometry.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** полосатый зонт или навес с юбкой */
 const createUmbrella =
-  (builder) =>
-  (x: number, y: number, z: number, radius: number, rise: number, colorA, colorB, segments = 8, material = 9) => {
+  (builder: SubTileMeshBuilder) =>
+  (x: number, y: number, z: number, radius: number, rise: number, colorA: number[], colorB: number[], segments = 8, material = 9) => {
     for (let i = 0; i < segments; i++) {
       const fromAngle = (i / segments) * 2 * Math.PI;
       const toAngle = ((i + 1) / segments) * 2 * Math.PI;
@@ -22,7 +24,7 @@ const createUmbrella =
           cosMid * 0.6,
           normalUp,
           -sinMid * 0.6,
-          ...color,
+          ...(color as Vec3),
         );
       builder.quad(
         umbrellaVertex(fromAngle, radius, z),
@@ -41,8 +43,8 @@ const createUmbrella =
 
 /** стул, место на нём запоминается для посетителей */
 const createChair =
-  ({ builder, kit, addBox, addFineDetail, addBar }) =>
-  (x: number, y: number, z: number, yaw: number, color, material) => {
+  ({ builder, kit, addBox, addFineDetail, addBar }: StreetDrawing) =>
+  (x: number, y: number, z: number, yaw: number, color: number[], material: number) => {
     const frame = localFrame(x, y, yaw);
     (kit.seats ||= []).push(x, y, z, -yaw);
     addBox(builder, x, y, z + 0.42, yaw, 0.2, 0.2, 0.04, color, material);
@@ -56,7 +58,7 @@ const createChair =
   };
 
 /** уличное кафе: столики под зонтами, ящики с цветами, гирлянда */
-export const createCafe = (drawing) => {
+export const createCafe = (drawing: StreetDrawing) => {
   const { builder, kit, addBox, addCylinder, addFineDetail, addBar, addFoliage } = drawing;
   const addUmbrella = createUmbrella(builder);
   const addChair = createChair(drawing);

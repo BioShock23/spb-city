@@ -1,6 +1,6 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
+import type { GovernorHost } from '../../src/engine/page/boot/frame-governor/governor-state.ts';
 
 const FRAME = 1000 / 60;
 const realNow = performance.now;
@@ -11,27 +11,46 @@ beforeEach(() => {
   clock = 1000;
   performance.now = () => clock;
   Object.defineProperty(globalThis, 'navigator', { value: {}, configurable: true });
-  globalThis.document = { hidden: false };
-  globalThis.location = { search: '' };
-  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  globalThis.document = { hidden: false } as Document;
+  globalThis.location = { search: '' } as Location;
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} } as unknown as Storage;
 });
 
 afterEach(() => {
   performance.now = realNow;
-  Object.defineProperty(globalThis, 'navigator', realNavigator);
-  for (const name of ['document', 'location', 'localStorage']) delete globalThis[name];
+  Object.defineProperty(globalThis, 'navigator', realNavigator!);
+  for (const name of ['document', 'location', 'localStorage']) delete (globalThis as Record<string, unknown>)[name];
 });
 
+/** что регулятор успел поменять на странице */
+interface PageState {
+  level: number;
+  scale: number;
+  economyLevel: number;
+  isHalfRate: boolean;
+  decisions: unknown[][];
+}
+
+type FrameCost = (page: PageState) => number;
+
+interface PagePlan extends Partial<Pick<GovernorHost, 'isMobile' | 'low'>> {
+  hasGpuTimer?: boolean;
+  frameMs: FrameCost;
+  gpuMs?: FrameCost;
+  cpuMs?: FrameCost;
+  level?: number;
+}
+
 /** Страница с видеокартой, у которой время кадра зависит от уровня и чёткости; журнал пишет решения регулятора. */
-const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs = frameMs, cpuMs = () => 3, level = 0, ...hostParts }) => {
+const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs = frameMs, cpuMs = () => 3, level = 0, ...hostParts }: PagePlan) => {
   const { createFrameGovernor } = await import('../../src/engine/page/boot/frame-governor.ts');
-  const page = { level, scale: 1, economyLevel: 0, isHalfRate: false, decisions: [] };
+  const page: PageState = { level, scale: 1, economyLevel: 0, isHalfRate: false, decisions: [] };
   let frames = 0;
-  const decide = (...decision: string[]) => page.decisions.push([frames, ...decision]);
+  const decide = (...decision: unknown[]) => page.decisions.push([frames, ...decision]);
   const governor = createFrameGovernor({
-    renderer: { getContext: () => createGpuClock(hasGpuTimer, () => gpuMs(page)) },
+    renderer: { getContext: () => createGpuClock(hasGpuTimer, () => gpuMs(page)) } as unknown as GovernorHost['renderer'],
     isMobile,
-    compilesInSequence: 0,
+    compilesInSequence: 0 as unknown as boolean,
     on: true,
     apple: false,
     onCadence() {},
@@ -43,16 +62,16 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
     build: () => false,
     queue: () => false,
     jump: () => 0,
-    prep: (nextLevel: string) => decide('prepare', nextLevel),
+    prep: (nextLevel: number) => decide('prepare', nextLevel),
     size: (scale: number) => decide('scale', (page.scale = scale)),
     economyLevel: (eco: number) => decide('eco', (page.economyLevel = eco)),
     half: (isHalfRate: boolean) => decide('half', (page.isHalfRate = isHalfRate)),
-    level(nextLevel: string, reason, scale: string) {
+    level(nextLevel: number, reason: unknown, scale: number) {
       Object.assign(page, { level: nextLevel, scale });
       decide('level', nextLevel, scale);
     },
     ...hostParts,
-  });
+  } as unknown as GovernorHost);
   const run = (count: number) => {
     for (const last = frames + count; frames < last; frames++) {
       const ms = frameMs(page);
@@ -67,7 +86,7 @@ const createPage = async ({ isMobile = false, hasGpuTimer = true, frameMs, gpuMs
   return { page, governor, run };
 };
 
-const createGpuClock = (hasGpuTimer: boolean, gpuMs) => ({
+const createGpuClock = (hasGpuTimer: boolean, gpuMs: () => number) => ({
   QUERY_RESULT_AVAILABLE: 1,
   QUERY_RESULT: 2,
   getExtension: () => (hasGpuTimer ? { TIME_ELAPSED_EXT: 1, GPU_DISJOINT_EXT: 2 } : null),
@@ -75,7 +94,7 @@ const createGpuClock = (hasGpuTimer: boolean, gpuMs) => ({
   createQuery: () => ({}),
   beginQuery() {},
   endQuery() {},
-  getQueryParameter: (query, parameter: number) => (parameter === 1 ? true : gpuMs() * 1e6),
+  getQueryParameter: (query: unknown, parameter: number) => (parameter === 1 ? true : gpuMs() * 1e6),
 });
 
 test('InitialResolutionScale_PhoneByGpuWeakness_StartsBlurrier', async () => {
@@ -132,7 +151,7 @@ test('Step_SmoothDesktopWithoutGpuTimer_ClimbsLevelByLevel', async () => {
 
 test('Step_DesktopGpuOverloaded_LowersResolutionThenLevel', async () => {
   // Arrange
-  const gpuMs = ({ level, scale, economyLevel: eco }) => 26 * [1, 2.1][level] * (0.2 + 0.8 * scale ** 2) * (1 - 0.15 * eco);
+  const gpuMs = ({ level, scale, economyLevel: eco }: PageState) => 26 * [1, 2.1][level] * (0.2 + 0.8 * scale ** 2) * (1 - 0.15 * eco);
   const { page, run } = await createPage({ level: 1, gpuMs, frameMs: (state) => Math.max(FRAME, gpuMs(state)) });
 
   // Act
@@ -199,7 +218,7 @@ test('Step_PhoneTooSlow_BlursSavesAndHalvesFrameRate', async () => {
 
 test('Step_PhoneRecoversAfterSlowStep_ReturnsToLastSmoothStep', async () => {
   // Arrange
-  const gpuMs = ({ scale }) => 26 * scale ** 2;
+  const gpuMs = ({ scale }: PageState) => 26 * scale ** 2;
   const { page, run } = await createPage({ isMobile: true, gpuMs, frameMs: (state) => Math.max(FRAME, gpuMs(state)) });
 
   // Act

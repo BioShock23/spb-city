@@ -1,6 +1,24 @@
 // @ts-nocheck
+export interface PlayedSound {
+  file: string;
+  level: number;
+  rate: number;
+  when: number;
+  offset: number;
+  pan: number | null;
+  /** дошёл ли до выхода */
+  heard: boolean;
+}
+
+export interface GunAudioDouble {
+  context: AudioContext;
+  output: AudioNode;
+  requested: string[];
+  played: PlayedSound[];
+}
+
 /** Поддельные AudioContext и загрузка звуков: всё, что дошло до динамиков, попадает в журнал played. */
-export const createAudio = ({ samples = () => [0.5], missing = [], sampleRate = 1000 } = {}) => {
+export const createAudio = ({ samples = () => [0.5], missing = [], sampleRate = 1000 }: { samples?: (file: string) => ArrayLike<number>; missing?: string[]; sampleRate?: number } = {}): GunAudioDouble => {
   const requested = [];
   const played = [];
   const fileOf = (url) => url.replace(/^.*\//, '').replace(/\.m4a$/, '');

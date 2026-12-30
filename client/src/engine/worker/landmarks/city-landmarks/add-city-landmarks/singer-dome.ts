@@ -1,6 +1,7 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { CityLandmarkOptions } from '../add-city-landmarks.ts';
 /** купол дома Зингера с глобусом */
-export function addSingerDome(options, mesh) {
+export function addSingerDome(options: CityLandmarkOptions, mesh: MeshBuilder) {
   const [singerX, singerY] = options.singer || [566.3, -377.6];
   mesh
     .at(singerX, singerY, -12)

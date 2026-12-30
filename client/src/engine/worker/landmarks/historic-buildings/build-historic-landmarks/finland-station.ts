@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { plinthGranite, whiteStone } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** башня с часами и шпилем */
-const addClockTower = (mesh) => {
+const addClockTower = (mesh: MeshBuilder) => {
   mesh.at(2233.6, 1848.4, -16);
   const towerStone = [214, 210, 200];
   mesh
@@ -52,7 +52,7 @@ const addClockTower = (mesh) => {
 };
 
 /** стеклянный фасад с козырьком */
-const addStationFront = (mesh) => {
+const addStationFront = (mesh: MeshBuilder) => {
   mesh.at(2262.3, 1832.4, -15.8);
   const stationStone = [222, 216, 202];
   const canopyStone = [196, 188, 172];
@@ -79,7 +79,7 @@ const addStationFront = (mesh) => {
 };
 
 /** Финляндский вокзал */
-export const addFinlandStation = (mesh) => {
+export const addFinlandStation = (mesh: MeshBuilder) => {
   addClockTower(mesh);
   addStationFront(mesh);
 };

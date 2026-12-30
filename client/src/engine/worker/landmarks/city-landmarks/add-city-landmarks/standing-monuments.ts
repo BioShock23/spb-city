@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { pedestalGranite } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** памятник Пушкину на площади Искусств */
-export function addPushkinMonument(mesh, monumentBronze: number[]) {
+export function addPushkinMonument(mesh: MeshBuilder, monumentBronze: number[]) {
   mesh
     .at(882, -199.5, -103)
     .box(0, 0, 0, 4.6, 0.4, 4.6, 2, pedestalGranite)
@@ -16,7 +16,7 @@ export function addPushkinMonument(mesh, monumentBronze: number[]) {
 }
 
 /** памятник Ленину на Московской площади */
-export function addLeninMonument(mesh) {
+export function addLeninMonument(mesh: MeshBuilder) {
   mesh
     .at(405, -9681, 180)
     .box(0, 0, 0, 16, 0.5, 16, 2, pedestalGranite)

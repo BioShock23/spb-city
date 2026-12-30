@@ -1,4 +1,20 @@
 // @ts-nocheck
+/** один вызов рисования: вершина это список её атрибутов */
+export interface DrawCall {
+  layer: string;
+  count: number;
+  vertices: number[][][];
+  uniforms: Record<string, number[]>;
+  depth: boolean;
+  blend: number[] | null;
+}
+
+export interface GlDouble {
+  context: object;
+  viewport: () => number[] | null;
+  take: () => DrawCall[];
+}
+
 const SIGNS = { solid: 'uniform vec3 sun', smoke: 'uniform float soft', lens: 'discard', reticle: 'fwidth' };
 const CONSTANTS = [
   'VERTEX_SHADER', 'FRAGMENT_SHADER', 'COMPILE_STATUS', 'LINK_STATUS', 'ARRAY_BUFFER', 'STATIC_DRAW', 'DYNAMIC_DRAW', 'FLOAT', 'TRIANGLES',
@@ -8,7 +24,7 @@ const CONSTANTS = [
 const layerOf = (sources) => Object.keys(SIGNS).find((name) => sources.includes(SIGNS[name])) ?? 'glow';
 
 /** Поддельный WebGL2: держит состояние, как настоящий, и записывает каждый вызов рисования вместе с этим состоянием. */
-export const createGl = ({ brokenShaders = false } = {}) => {
+export const createGl = ({ brokenShaders = false }: { brokenShaders?: boolean } = {}): GlDouble => {
   const enabled = new Set();
   let [program, vao, buffer, viewport, blend, draws] = [null, null, null, null, null, []];
 

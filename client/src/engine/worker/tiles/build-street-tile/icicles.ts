@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { voLayer } from '../../facades/layer.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
 import { buildingSeed } from '../../geometry/buildings/kit.ts';
 import { buildingRings } from '../tile-geometry.ts';
 import { streetFrontKind } from '../../geometry/buildings.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** сосульки под карнизом старых домов, лежат в сетке снега */
-export function addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh }) {
+export function addIcicles({ first, originX, originY, buildings, tile, segments, snowMesh }: Pick<StreetTileParts, 'first' | 'originX' | 'originY' | 'buildings' | 'tile' | 'segments' | 'snowMesh'>) {
   if (first >= 0 && vectorLength(originX + 250, originY + 250) < 5400) {
     for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
       const height = buildings.heightQuarters[buildingIndex] / 4;

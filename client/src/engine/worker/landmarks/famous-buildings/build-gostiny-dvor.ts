@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { addBalustrade, addPediment, archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addClockFace, alignToEdge, glassDark } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** Гостиный двор: аркады и портик с часами */
-export function buildGostinyDvor(builder) {
+export function buildGostinyDvor(builder: MeshBuilder) {
   const wallYellow = [232, 196, 124];
   const shadeYellow = [198, 164, 104];
   const white = [226, 220, 204];
@@ -24,7 +25,7 @@ export function buildGostinyDvor(builder) {
     wallColor: wallYellow,
     w: white,
     uv: [3, 4],
-  };
+  } satisfies FacadeSpec;
   const buildWing = (line: number[][]) => {
     const facade = buildFacade(builder, line, {
       ...facadeSpec,

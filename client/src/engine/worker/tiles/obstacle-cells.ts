@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { tileGeometryState } from './tile-geometry.ts';
+import type { PackedTileMesh } from './tile-geometry.ts';
 
 /** растр клеток, занятых препятствиями на уровне пешехода */
 export const collectObstacleCells = (mesh: PackedTileMesh, transfers: ArrayBuffer[]) => {
   const positions = mesh.positions;
   const indices = mesh.indices;
-  const found = [];
+  const found: number[] = [];
   tileGeometryState.obstacleCells ||= new Uint8Array(1690000);
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i] * 4;

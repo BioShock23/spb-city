@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 /** СКА Арена */
-export function addSkaArena(mesh) {
+export function addSkaArena(mesh: MeshBuilder) {
   mesh.at(1415, -7782, 0);
   const roofWhite = [214, 220, 226];
   mesh

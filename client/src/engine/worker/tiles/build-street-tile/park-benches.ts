@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { overlapsSummerGarden, placeGardenBenches, isInSummerGarden } from '../../landmarks/central-sights.ts';
 import { TILE_SIZE, hash01 } from '../../../shared/city/grid.ts';
 import { workerCityState } from '../worker-city.ts';
@@ -6,9 +5,10 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { YARD_CLEARINGS } from '../exclusions.ts';
 import { buildingHits } from '../ground-mask.ts';
 import { nearestRoad } from '../tile-geometry.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** скамейки вдоль дорожек на газонах и в Летнем саду */
-export function placeParkBenches({ originX, originY, addInstance, isInTile, tile, isOnLawn, segments }) {
+export function placeParkBenches({ originX, originY, addInstance, isInTile, tile, isOnLawn, segments }: Pick<StreetTileParts, 'originX' | 'originY' | 'addInstance' | 'isInTile' | 'tile' | 'isOnLawn' | 'segments'>) {
   if (overlapsSummerGarden(originX, originY, TILE_SIZE)) {
     placeGardenBenches(addInstance, isInTile);
   }

@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { placeBetween } from './place-between.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 const gateStone = [158, 153, 144];
 const gateShade = [112, 108, 102];
 const gateGlass = [40, 44, 50];
 
 /** каменная сова на консоли */
-const addOwl = (mesh, x: number, y: number, z: number) =>
+const addOwl = (mesh: MeshBuilder, x: number, y: number, z: number) =>
   mesh
     .box(x, y - 0.5, z - 0.1, 1, 0.5, 1, 37, gateShade)
     .lathe(
@@ -32,12 +33,12 @@ const addOwl = (mesh, x: number, y: number, z: number) =>
     .beam(x + 0.17, y + 1.75, z, x + 0.24, y + 2.05, z, 0.14, 0.14, 0.03, 0.03, 2, gateShade);
 
 /** дом с совами: два фасада с башнями и круглый балкон на углу */
-export const addOwlHouse = (mesh) => {
-  const middlePier = [-827.6, 2233.4];
+export const addOwlHouse = (mesh: MeshBuilder) => {
+  const middlePier: Vec2 = [-827.6, 2233.4];
   for (const [from, to, mirror] of [
     [[-879.8, 2275.2], middlePier, 1],
     [middlePier, [-807.4, 2259], -1],
-  ]) {
+  ] satisfies [from: number[], to: number[], mirror: number][]) {
     const spanLength = placeBetween(mesh, from, to);
     const towerX = mirror * (spanLength / 2 - 5);
     mesh
@@ -103,7 +104,7 @@ export const addOwlHouse = (mesh) => {
 };
 
 /** зелёный угловой купол */
-export const addGreenCornerDome = (mesh) => {
+export const addGreenCornerDome = (mesh: MeshBuilder) => {
   mesh.at(-1293.4, 1617.5);
   const domeGreen = [36, 88, 54];
   mesh.lathe(
@@ -136,7 +137,7 @@ export const addGreenCornerDome = (mesh) => {
 };
 
 /** охристый фасад с пилястрами и большими окнами */
-export const addOchreFacade = (mesh) => {
+export const addOchreFacade = (mesh: MeshBuilder) => {
   const ochreColor = [228, 176, 70];
   const whiteTrim = [238, 236, 228];
   const facadeWidth = placeBetween(mesh, [579, 3583.2], [609.8, 3596]);

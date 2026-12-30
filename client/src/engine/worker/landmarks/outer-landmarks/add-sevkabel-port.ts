@@ -1,19 +1,22 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+
+type AddBlock = (offset: number, baseY: number, width: number, depth: number, height: number, kind: number) => void;
 
 /** Севкабель Порт: арочный корпус и двор с набережной */
-export function addSevkabelPort(mesh, yardMesh) {
+export function addSevkabelPort(mesh: MeshBuilder, yardMesh: MeshBuilder) {
   const wallColor = [186, 180, 166];
   const wallShade = [158, 152, 140];
   const glassColor = [34, 40, 44];
   const woodColor = [142, 120, 96];
   const ironColor = [44, 46, 48];
   const heading = -37.2;
-  const placePort = (target) => target.at(-4177.2, -1659.8, heading);
+  const placePort = (target: MeshBuilder) => target.at(-4177.2, -1659.8, heading);
   placePort(mesh);
   placePort(yardMesh);
   mesh.box(0, 0, 0, 156.3, 19.6, 50, 15, wallColor).box(0, 19.6, 0, 155.3, 0.3, 49, 3, [92, 96, 98]).solid(0, 0, 156.3, 50);
-  const addArchBay = (addBlock, bayWidth: number) => {
+  const addArchBay = (addBlock: AddBlock, bayWidth: number) => {
     addBlock(-bayWidth / 2 + 2.3, 1.2, 0.9, 1, 21.6, 0);
     addBlock(bayWidth / 2 - 2.3, 1.2, 0.9, 1, 21.6, 0);
     addBlock(0, 1.1, bayWidth - 6.4, 0.18, 8.6, 1);
@@ -27,7 +30,7 @@ export function addSevkabelPort(mesh, yardMesh) {
   for (const side of [1, -1]) {
     for (let bay = 0; bay < 12; bay++) {
       addArchBay(
-        (offsetX: number, baseY, width, depth: number, height, kind: number) =>
+        (offsetX: number, baseY: number, width: number, depth: number, height: number, kind: number) =>
           mesh.box(
             -71.6 + bay * 13.02 + offsetX,
             kind ? baseY : 0,
@@ -46,7 +49,7 @@ export function addSevkabelPort(mesh, yardMesh) {
   for (const side of [1, -1]) {
     for (const bayZ of [-8, 8]) {
       addArchBay(
-        (offsetZ: number, baseY, width, depth: number, height, kind: number) =>
+        (offsetZ: number, baseY: number, width: number, depth: number, height: number, kind: number) =>
           mesh.box(
             side * (78.15 + depth / 2 - 0.05),
             kind ? baseY : 0,
@@ -142,7 +145,7 @@ export function addSevkabelPort(mesh, yardMesh) {
       yardMesh.box(tableX + stoolOffset, 0, tableZ, 0.42, 0.46, 1.3, 15, woodColor);
     }
   }
-  for (const [containerX, containerZ, containerColor] of [[92, 17.5, [132, 46, 36]]]) {
+  for (const [containerX, containerZ, containerColor] of [[92, 17.5, [132, 46, 36]]] satisfies [containerX: number, containerZ: number, containerColor: number[]][]) {
     yardMesh
       .box(containerX, 0, containerZ, 6.1, 2.6, 2.44, 17, containerColor)
       .box(containerX, 1, containerZ + (containerZ > 0 ? -1.24 : 1.24), 3.4, 1.2, 0.06, 18, glassColor)
@@ -159,10 +162,10 @@ export function addSevkabelPort(mesh, yardMesh) {
     yardMesh.bar(poleX, 0, poleZ, poleX, 4.6, poleZ, 0.06, 17, ironColor);
     const [oppositeX, oppositeZ] = garlandPoles[(poleIndex + 2) % 4];
     const segments = 16;
-    let previous = null;
+    let previous: Vec3 | null = null;
     for (let k = 0; k <= segments; k++) {
       const t = k / segments;
-      const point = [poleX + (oppositeX - poleX) * t, 4.5 - Math.sin(t * Math.PI) * 0.9, poleZ + (oppositeZ - poleZ) * t];
+      const point: Vec3 = [poleX + (oppositeX - poleX) * t, 4.5 - Math.sin(t * Math.PI) * 0.9, poleZ + (oppositeZ - poleZ) * t];
       if (previous) {
         yardMesh.bar(...previous, ...point, 0.012, 17, ironColor);
       }

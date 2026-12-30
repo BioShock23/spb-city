@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadClear } from './street.ts';
 import { voLayer } from '../facades/layer.ts';
@@ -24,6 +23,30 @@ import { addBox, outbuildingContext } from '../geometry/facades.ts';
 import { placeStreetLamps } from '../props/street-lamps.ts';
 import { SKIPPED_BRIDGES } from './exclusions.ts';
 import { sortTrianglesBySize } from './build-tile/sort-triangles.ts';
+import type { Buildings } from '../../shared/city/decode/buildings.ts';
+import type { OutbuildingContext } from '../geometry/facades.ts';
+import type { WaterPolygon } from '../../shared/city/decode/roads-and-water.ts';
+
+/** всё, чем пользуются части плитки */
+export interface TileParts {
+  tile: number;
+  originX: number;
+  originY: number;
+  buildings: Buildings;
+  firstBuilding: number;
+  roadSegments: number[];
+  context: OutbuildingContext;
+  /** стены, по шестнадцать чисел */
+  wallData: PooledArray<Float64Array>;
+  mesh: TileMeshBuilder;
+  roofItems: number[];
+  dormerList: number[];
+  ponds: WaterPolygon[];
+  groundMesh: TileMeshBuilder;
+  parapetSegments: number[];
+  stairSpots: number[];
+  groundMask: Uint8ClampedArray;
+}
 
 /** строит всю геометрию плитки: дома, воду, дороги, деревья */
 export function buildTile(tile: number) {
@@ -35,8 +58,8 @@ export function buildTile(tile: number) {
   const transfers: ArrayBuffer[] = [];
   const wallData = new PooledArray(Float64Array, 32768);
   const mesh = new TileMeshBuilder();
-  const roofItems = [];
-  const dormerList = [];
+  const roofItems: number[] = [];
+  const dormerList: number[] = [];
   const roadSegments = roadSegmentsAt(tile);
   const context = outbuildingContext(tile);
   mesh.wallData = wallData;
@@ -62,10 +85,10 @@ export function buildTile(tile: number) {
   const pondPaths = ponds.map((pond) => toClipperPath(pond.outline, originX, originY));
   addLand(ponds, pondPaths, landMesh);
 
-  const fenceSegments = [];
+  const fenceSegments: number[] = [];
   buildFences(groundMesh, originX, originY, TILE_SIZE, fenceSegments);
-  const parapetSegments = [];
-  const stairSpots = [];
+  const parapetSegments: number[] = [];
+  const stairSpots: number[] = [];
   addEmbankments({ ponds, originX, originY, groundMesh, tile, parapetSegments, stairSpots });
   if (overlapsSummerGarden(originX, originY, TILE_SIZE)) {
     buildGardenHedges(groundMesh, addBox, {
@@ -150,5 +173,5 @@ export function buildTile(tile: number) {
       fences: fenceArray,
     },
     transfers,
-  ];
+  ] satisfies [object, ArrayBuffer[]];
 }

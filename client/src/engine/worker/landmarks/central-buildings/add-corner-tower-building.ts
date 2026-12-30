@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { addPediment, addWindow } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** дом с угловой башней, зелёным куполом и шпилем */
-export function addCornerTowerBuilding(mesh) {
+export function addCornerTowerBuilding(mesh: MeshBuilder) {
   const stoneGrey = [186, 182, 166];
   const terracotta = [142, 82, 62];
   const copperGreen = [120, 176, 158];
@@ -24,7 +25,7 @@ export function addCornerTowerBuilding(mesh) {
       [19.9, 0.3, 0.35],
       [24.1, 0.9, 0.9],
     ],
-  };
+  } satisfies FacadeSpec;
   const addWing = (start: number[], end: number[]) => {
     const facade = buildFacade(mesh, [start, end], facadeStyle);
     for (const offset of facade.at) {

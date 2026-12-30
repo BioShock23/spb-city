@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { addBalustrade, addColumn, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { ivoryWhite } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** Мариинский дворец с крыльцом, аркадой и флагштоком */
-export function addMariinskyPalace(mesh) {
+export function addMariinskyPalace(mesh: MeshBuilder) {
   const facadeSand = [200, 176, 140];
   const trimStone = [222, 210, 188];
   const facadeStyle = {
@@ -29,7 +30,7 @@ export function addMariinskyPalace(mesh) {
       [10.95, 0.55, 0.8],
     ],
     hasBalustrade: 1,
-  };
+  } satisfies FacadeSpec;
   for (const wingPath of [
     [
       [-275, -942.4],

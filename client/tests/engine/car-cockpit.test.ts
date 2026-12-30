@@ -1,32 +1,37 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { buildCarCockpitGeometry } from '../../src/engine/page/player/car-cockpit.ts';
+import type { ThreeLibrary } from '../../src/engine/page/player/car-cockpit/cockpit-mesh.ts';
 import { makeTransform } from '../../src/engine/page/player/car-cockpit/vectors.ts';
 
 class BufferAttribute {
-  constructor(array, itemSize) {
+  declare array: ArrayLike<number>;
+  declare itemSize: number;
+
+  constructor(array: ArrayLike<number>, itemSize: number) {
     Object.assign(this, { array, itemSize });
   }
 }
 
 class BufferGeometry {
-  attributes = {};
-  setAttribute(name: number, attribute) {
+  attributes: Record<string, BufferAttribute> = {};
+  declare index: ArrayLike<number>;
+
+  setAttribute(name: string, attribute: BufferAttribute) {
     this.attributes[name] = attribute;
   }
-  setIndex(index) {
+  setIndex(index: ArrayLike<number>) {
     this.index = index;
   }
 }
 
-const THREE = { BufferAttribute, BufferGeometry };
+const THREE = { BufferAttribute, BufferGeometry } as unknown as ThreeLibrary;
 
 test('BuildCockpit_AllSteps_KeepsTrianglesOfEachMovingPart', () => {
   // Arrange
   const steps = buildCarCockpitGeometry(THREE);
-  const trianglesByPart = {};
+  const trianglesByPart: Record<number, number> = {};
 
   // Act
   let pauses = 0;
@@ -35,7 +40,7 @@ test('BuildCockpit_AllSteps_KeepsTrianglesOfEachMovingPart', () => {
     pauses++;
     step = steps.next();
   }
-  const { index, attributes } = step.value;
+  const { index, attributes } = step.value as unknown as BufferGeometry;
   for (let i = 0; i < index.length; i += 3) {
     const partId = attributes.aT.array[index[i] * 3];
     trianglesByPart[partId] = (trianglesByPart[partId] || 0) + 1;

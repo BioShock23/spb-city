@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { hasNestedAreaAcrossTiles, ringArea } from '../../ground-mask.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { TILE_SIZE } from '../../../../shared/city/grid.ts';
 import { addBox } from '../../../geometry/facades.ts';
+import type { YardParts } from '../yards.ts';
 
 /** разметка спортплощадок и ворота на тех, что похожи на поле */
-export function addSportPitches({ tile, decals, originX, originY, solids }) {
+export function addSportPitches({ tile, decals, originX, originY, solids }: Pick<YardParts, 'tile' | 'decals' | 'originX' | 'originY' | 'solids'>) {
   const greens = workerCityState.workerCity.greensByTile.get(tile) || [];
   for (const pitch of greens) {
     if (pitch.kind != 5 || pitch.hole || hasNestedAreaAcrossTiles(tile, pitch)) {

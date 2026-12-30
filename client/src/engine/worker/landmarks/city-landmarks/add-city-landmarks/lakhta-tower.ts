@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 /** башня Лахта центра */
-export function addLakhtaTower(mesh) {
+export function addLakhtaTower(mesh: MeshBuilder) {
   mesh.at(-7679, 5346, 10);
   const lakhtaProfile = [];
   for (let i = 0; i <= 46; i++) {

@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { clipperScale } from '../../../geometry/polygon-clipping.ts';
 import { buildingHits, isInPond } from '../../ground-mask.ts';
 import { isNearPath } from '../../../geometry/roads.ts';
 import { tileIndexAt } from '../../../../shared/city/grid.ts';
+import type { StreetTileParts } from '../../build-street-tile.ts';
 
 /** ищет, к чему крепить растяжку: стена дома, иначе ставит столб на тротуаре */
-export function createWireSupportFinder({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground }) {
+export function createWireSupportFinder({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground }: Pick<StreetTileParts, 'isInTile' | 'originX' | 'originY' | 'blocks' | 'tile' | 'isOnRoadway' | 'ground'>) {
   const isOnBlock = (x: number, y: number) => {
     if (!isInTile(x, y)) {
       return true;

@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addBalustrade, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addFlatRoof, alignToEdge, darkGlass } from './kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** дворец с портиком, по координатам Аничков, не подтверждено */
-export function buildAnichkovPalace(builder) {
+export function buildAnichkovPalace(builder: MeshBuilder) {
   const wallColor = [232, 206, 164];
   const white = [238, 234, 224];
   const outline = [

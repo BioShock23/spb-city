@@ -1,24 +1,30 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { FlightControls, FlightStart, FlightState, FlightWorld } from '../../src/engine/page/player/glide/flight.ts';
+import type { Surface } from '../../src/engine/page/player/solid-top.ts';
 import { createFlight } from '../../src/engine/page/player/glide/flight.ts';
 import { bankForLook, sinkFor, trimFor } from '../../src/engine/page/player/glide/steering.ts';
 
 const DT = 1 / 60;
-const field = { surfaceAt: () => ({ height: 0, kind: 'ground' }) };
-const river = { surfaceAt: () => ({ height: -1.5, kind: 'water' }) };
+const field: FlightWorld = { surfaceAt: () => ({ height: 0, kind: 'ground' }) };
+const river: FlightWorld = { surfaceAt: () => ({ height: -1.5, kind: 'water' }) };
 /** квартал от улицы у на север: дом высотой height с y от from до to */
-const houseAcross = ({ height, from, to, kind = 'roof' }) => ({
-  surfaceAt: (x, y: number) => (y > from && y < to ? { height, kind } : { height: 0, kind: 'ground' }),
+const houseAcross = ({ height, from, to, kind = 'roof' }: { height: number; from: number; to: number; kind?: Surface['kind'] }): FlightWorld => ({
+  surfaceAt: (x: number, y: number) => (y > from && y < to ? { height, kind } : { height: 0, kind: 'ground' }),
 });
-const canyon = { surfaceAt: (x: number) => (Math.abs(x) > 7 ? { height: 25, kind: 'roof' } : { height: 0, kind: 'ground' }) };
+const canyon: FlightWorld = { surfaceAt: (x: number) => (Math.abs(x) > 7 ? { height: 25, kind: 'roof' } : { height: 0, kind: 'ground' }) };
 
-const start = (world, place = {}) => createFlight({ x: 0, y: 0, height: 320, yaw: 0, ...place }, world);
+const start = (world: FlightWorld, place: Partial<FlightStart> = {}) => createFlight({ x: 0, y: 0, height: 320, yaw: 0, ...place }, world);
+
+interface PathPoint extends FlightState {
+  time: number;
+  landed: ReturnType<ReturnType<typeof createFlight>['step']>['landed'];
+}
 
 /** летит, пока не сядет или не выйдет время; держит взгляд так же, как режим */
-const fly = (flight, { turn = 0, pitch = 0, look = null, seconds = 200 } = {}) => {
-  const path = [];
+const fly = (flight: ReturnType<typeof createFlight>, { turn = 0, pitch = 0, look = null, seconds = 200 }: { turn?: number; pitch?: number; look?: number | null; seconds?: number } = {}) => {
+  const path: PathPoint[] = [];
   let view = flight.state.course;
   for (let time = 0; time < seconds; time += DT) {
     const { turned, landed } = flight.step(DT, { turn, pitch, look: look ?? view });
@@ -29,13 +35,13 @@ const fly = (flight, { turn = 0, pitch = 0, look = null, seconds = 200 } = {}) =
   return path;
 };
 
-for (const [name, pitch] of [['HandsOff', 0], ['Diving', 1], ['Braking', -1]])
+for (const [name, pitch] of [['HandsOff', 0], ['Diving', 1], ['Braking', -1]] as [string, number][])
   test(`Fly_${name}From320_CrossesHalfKilometreInUnderAMinute`, () => {
     // Act
     const path = fly(start(field), { pitch });
 
     // Assert
-    const { time, y, landed } = path.at(-1);
+    const { time, y, landed } = path.at(-1)!;
     assert.equal(landed, 'ground');
     assert.ok(time > 28 && time < 64, `время ${time}`);
     assert.ok(y > 480 && y < 750, `дальность ${y}`);
@@ -56,10 +62,10 @@ test('Step_FirstSecond_FallsUntilCanopyOpens', () => {
   const path = fly(start(field), { seconds: 1.2 });
 
   // Assert
-  const canopyAt = (time: number) => path.find((point) => point.time >= time).canopy;
+  const canopyAt = (time: number) => path.find((point) => point.time >= time)!.canopy;
   assert.equal(canopyAt(0.2), 0);
   assert.equal(canopyAt(1.05), 1);
-  assert.ok(320 - path.at(-1).height > 3);
+  assert.ok(320 - path.at(-1)!.height > 3);
 });
 
 test('Step_TurnRight_BanksGraduallyAndCarriesView', () => {
@@ -69,8 +75,8 @@ test('Step_TurnRight_BanksGraduallyAndCarriesView', () => {
   const { x, course } = flight.state;
 
   // Act
-  const early = fly(flight, { turn: 1, seconds: 0.1 }).at(-1).bank;
-  const late = fly(flight, { turn: 1, seconds: 1.4 }).at(-1).bank;
+  const early = fly(flight, { turn: 1, seconds: 0.1 }).at(-1)!.bank;
+  const late = fly(flight, { turn: 1, seconds: 1.4 }).at(-1)!.bank;
 
   // Assert
   assert.ok(early > 0 && early < 0.25);
@@ -84,16 +90,16 @@ test('Fly_OpenedInFallFromRoof_LandsSoftlyEvenFromLowHeight', () => {
     const path = fly(start(field, { height, speed: 7, sink: 12, opening: 0.4 }));
 
     // Assert
-    const { landed, sink, time } = path.at(-1);
+    const { landed, sink, time } = path.at(-1)!;
     assert.equal(landed, 'ground');
     assert.ok(sink < 3 && time > 0.8, `${height}: ${sink} ${time}`);
   }
 });
 
 /** падает без купола и раскрывает его на высоте openAt */
-const dive = (world, { openAt = -1, height = 320, ...controls } = {}) => {
+const dive = (world: FlightWorld, { openAt = -1, height = 320, ...controls }: { openAt?: number; height?: number } & Partial<FlightControls> = {}) => {
   const flight = start(world, { height, isOpen: false, opening: 0.4 });
-  const path = [];
+  const path: PathPoint[] = [];
   while (path.at(-1)?.landed == null && path.length < 6000) {
     if (path.length && flight.state.above <= openAt) flight.open();
     const { landed } = flight.step(DT, { turn: 0, pitch: 0, look: 0, ...controls });
@@ -104,7 +110,7 @@ const dive = (world, { openAt = -1, height = 320, ...controls } = {}) => {
 
 test('Fall_WithoutCanopy_ReachesGroundInTenSecondsAndHitsHard', () => {
   // Act
-  const { time, sink, canopy } = dive(field).at(-1);
+  const { time, sink, canopy } = dive(field).at(-1)!;
 
   // Assert
   assert.ok(time < 10 && sink > 40 && canopy === 0, `${time} ${sink}`);
@@ -112,7 +118,7 @@ test('Fall_WithoutCanopy_ReachesGroundInTenSecondsAndHitsHard', () => {
 
 test('Fall_CanopyOpenedNearGround_SavesFromThirtyMetresButNotFromTen', () => {
   // Act
-  const [inTime, late] = [30, 10].map((openAt) => dive(field, { openAt }).at(-1).sink);
+  const [inTime, late] = [30, 10].map((openAt) => dive(field, { openAt }).at(-1)!.sink);
 
   // Assert
   assert.ok(inTime < 3 && late > 20, `${inTime} ${late}`);
@@ -121,13 +127,13 @@ test('Fall_CanopyOpenedNearGround_SavesFromThirtyMetresButNotFromTen', () => {
 test('Fall_ClosedInFlight_FallsFasterAndOpensAgain', () => {
   // Arrange
   const flight = start(field);
-  const underCanopy = fly(flight, { seconds: 4 }).at(-1).sink;
+  const underCanopy = fly(flight, { seconds: 4 }).at(-1)!.sink;
 
   // Act
   flight.close();
-  const falling = fly(flight, { seconds: 2 }).at(-1);
+  const falling = fly(flight, { seconds: 2 }).at(-1)!;
   flight.open();
-  const again = fly(flight, { seconds: 4 }).at(-1);
+  const again = fly(flight, { seconds: 4 }).at(-1)!;
 
   // Assert
   assert.equal(falling.canopy, 0);
@@ -137,7 +143,7 @@ test('Fall_ClosedInFlight_FallsFasterAndOpensAgain', () => {
 
 test('Fall_KeysHeld_CarriesBodyThatWay', () => {
   // Act
-  const [ahead, back, right, left] = [{ pitch: 1 }, { pitch: -1 }, { turn: 1 }, { turn: -1 }].map((controls) => dive(field, controls).at(-1));
+  const [ahead, back, right, left] = [{ pitch: 1 }, { pitch: -1 }, { turn: 1 }, { turn: -1 }].map((controls) => dive(field, controls).at(-1)!);
 
   // Assert
   assert.ok(ahead.y > 350 && back.y < -80, `${ahead.y} ${back.y}`);
@@ -146,7 +152,7 @@ test('Fall_KeysHeld_CarriesBodyThatWay', () => {
 
 test('Fall_ForwardLookingAside_FliesWhereLooking', () => {
   // Act
-  const { x, y, course } = dive(field, { pitch: 1, look: Math.PI / 2 }).at(-1);
+  const { x, y, course } = dive(field, { pitch: 1, look: Math.PI / 2 }).at(-1)!;
 
   // Assert
   assert.ok(x > 350 && Math.abs(y) < 40, `${x} ${y}`);
@@ -155,7 +161,7 @@ test('Fall_ForwardLookingAside_FliesWhereLooking', () => {
 
 test('Fall_ForwardLookingDown_FallsFasterButNotSoFar', () => {
   // Act
-  const [level, down] = [-0.2, -1.4].map((gaze) => dive(field, { pitch: 1, gaze }).at(-1));
+  const [level, down] = [-0.2, -1.4].map((gaze) => dive(field, { pitch: 1, gaze }).at(-1)!);
 
   // Assert
   assert.ok(down.time < level.time - 2 && down.y < level.y / 2, `${down.time} ${level.time}`);
@@ -179,7 +185,7 @@ test('Fall_FlyingAsideOpensCanopy_DriftFadesAndLandsSoftly', () => {
   // Assert
   const steps = path.slice(1).map(({ x }, i) => Math.abs(x - path[i].x));
   assert.ok(Math.max(...steps) < 0.6);
-  assert.ok(Math.hypot(...path.at(-1).drift) < 0.5 && path.at(-1).sink < 3);
+  assert.ok(Math.hypot(...path.at(-1)!.drift) < 0.5 && path.at(-1)!.sink < 3);
 });
 
 test('Fall_OverSight_OpensByItselfAndLandsBehind', () => {
@@ -188,7 +194,7 @@ test('Fall_OverSight_OpensByItselfAndLandsBehind', () => {
 
   // Assert
   assert.ok(path.every(({ y, height }) => y < 20 || y > 120 || height > 40));
-  assert.ok(path.at(-1).landed && path.at(-1).isOpen);
+  assert.ok(path.at(-1)!.landed && path.at(-1)!.isOpen);
 });
 
 test('Step_KeysReleased_LevelsOut', () => {
@@ -197,7 +203,7 @@ test('Step_KeysReleased_LevelsOut', () => {
   fly(flight, { turn: -1, seconds: 4 });
 
   // Act
-  const { bank } = fly(flight, { seconds: 3 }).at(-1);
+  const { bank } = fly(flight, { seconds: 3 }).at(-1)!;
 
   // Assert
   assert.ok(Math.abs(bank) < 0.03);
@@ -212,7 +218,7 @@ test('Step_LookAside_LeadsCourseToLookWithoutSwinging', () => {
   const path = fly(flight, { look: 0.9, seconds: 8 });
 
   // Assert
-  assert.ok(Math.abs(path.at(-1).course - 0.9) < 0.05);
+  assert.ok(Math.abs(path.at(-1)!.course - 0.9) < 0.05);
   assert.ok(Math.max(...path.map(({ course }) => course)) < 1.05);
 });
 
@@ -234,7 +240,7 @@ test('SinkFor_BrakingAfterDive_LiftsCanopy', () => {
 
 test('Land_Diving_TouchesSoftly', () => {
   // Act
-  const { sink, speed, height, landed } = fly(start(field), { pitch: 1 }).at(-1);
+  const { sink, speed, height, landed } = fly(start(field), { pitch: 1 }).at(-1)!;
 
   // Assert
   assert.deepEqual([landed, height], ['ground', 0]);
@@ -243,12 +249,12 @@ test('Land_Diving_TouchesSoftly', () => {
 });
 
 test('Land_OnRiver_TellsWater', () => {
-  assert.equal(fly(start(river, { height: 30 })).at(-1).landed, 'water');
+  assert.equal(fly(start(river, { height: 30 })).at(-1)!.landed, 'water');
 });
 
 test('Land_FromAboveHouse_SitsOnRoof', () => {
   // Act
-  const { landed, height } = fly(start(houseAcross({ height: 20, from: -500, to: 500 }), { height: 60 })).at(-1);
+  const { landed, height } = fly(start(houseAcross({ height: 20, from: -500, to: 500 }), { height: 60 })).at(-1)!;
 
   // Assert
   assert.deepEqual([landed, height], ['roof', 20]);
@@ -261,7 +267,7 @@ test('Step_HouseAhead_NeverEntersIt', () => {
 
     // Assert
     assert.ok(path.every(({ y, height }) => y <= 100 || height >= 58), `курс ${yaw}`);
-    assert.equal(path.at(-1).landed, 'ground');
+    assert.equal(path.at(-1)!.landed, 'ground');
   }
 });
 
@@ -271,7 +277,7 @@ test('Step_HouseFarAhead_TurnsAwayBeforeTouching', () => {
 
   // Assert
   assert.ok(Math.max(...path.map(({ y }) => y)) < 149);
-  assert.ok(path.at(-1).speed > 11);
+  assert.ok(path.at(-1)!.speed > 11);
 });
 
 test('Step_AlongNarrowStreet_ReachesGround', () => {
@@ -280,7 +286,7 @@ test('Step_AlongNarrowStreet_ReachesGround', () => {
 
   // Assert
   assert.ok(path.every(({ x }) => Math.abs(x) <= 7));
-  assert.equal(path.at(-1).landed, 'ground');
+  assert.equal(path.at(-1)!.landed, 'ground');
 });
 
 test('Step_AboveSight_PassesOverAndLandsBehind', () => {
@@ -292,19 +298,19 @@ test('Step_AboveSight_PassesOverAndLandsBehind', () => {
 
   // Assert
   assert.ok(path.filter(({ y }) => y > 22 && y < 98).every(({ height }) => height > 40));
-  assert.equal(path.at(-1).landed, 'ground');
-  assert.ok(path.at(-1).y > 100);
+  assert.equal(path.at(-1)!.landed, 'ground');
+  assert.ok(path.at(-1)!.y > 100);
 });
 
 test('Step_TileStillLoading_WaitsAboveIt', () => {
   // Arrange
-  let kind = 'loading';
+  let kind: Surface['kind'] = 'loading';
   const flight = start({ surfaceAt: () => ({ height: 0, kind }) }, { height: 50 });
 
   // Act
-  const waiting = fly(flight, { seconds: 20 }).at(-1);
+  const waiting = fly(flight, { seconds: 20 }).at(-1)!;
   kind = 'ground';
-  const { landed } = fly(flight).at(-1);
+  const { landed } = fly(flight).at(-1)!;
 
   // Assert
   assert.ok(waiting.height > 30 && !waiting.landed);
@@ -314,7 +320,7 @@ test('Step_TileStillLoading_WaitsAboveIt', () => {
 test('Step_TrappedBetweenTowersOfSight_LeavesItAndLands', () => {
   // Arrange
   const courtOfTowers = {
-    surfaceAt: (x: number, y: number) => {
+    surfaceAt: (x: number, y: number): Surface => {
       const far = Math.max(Math.abs(x), Math.abs(y));
       return far < 10 ? { height: 30, kind: 'sight' } : far < 24 ? { height: 50, kind: 'sight' } : { height: 0, kind: 'ground' };
     },
@@ -324,6 +330,6 @@ test('Step_TrappedBetweenTowersOfSight_LeavesItAndLands', () => {
   const path = fly(start(courtOfTowers, { height: 45 }), { seconds: 90 });
 
   // Assert
-  assert.equal(path.at(-1).landed, 'ground');
+  assert.equal(path.at(-1)!.landed, 'ground');
   assert.ok(path.every(({ x, y, height }) => height >= courtOfTowers.surfaceAt(x, y).height));
 });

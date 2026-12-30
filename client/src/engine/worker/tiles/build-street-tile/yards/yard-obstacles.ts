@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { TILE_COLUMNS, TILE_SIZE } from '../../../../shared/city/grid.ts';
 import { buildingRings, nearestRoad } from '../../tile-geometry.ts';
 import { workerCityState } from '../../worker-city.ts';
 import { isOnBridgeApproach } from '../../../landmarks/nevsky-bridge.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { TREE_CLEARINGS, YARD_CLEARINGS } from '../../exclusions.ts';
+import type { BuildingBox, YardParts } from '../yards.ts';
 
 /** расстояние от точки до стен дома, внутри дома минус один */
-export const signedDistance = (rings, x: number, y: number) => {
+export const signedDistance = (rings: number[][], x: number, y: number) => {
   let inside = false;
   let nearest = 1000000000;
   for (const ring of rings) {
@@ -28,8 +28,8 @@ export const signedDistance = (rings, x: number, y: number) => {
 };
 
 /** рамки домов плитки и соседей с запасом на ширину машины */
-export function collectBuildingBoxes({ tile, buildings, originX, originY }) {
-  const boxes = [];
+export function collectBuildingBoxes({ tile, buildings, originX, originY }: Pick<YardParts, 'tile' | 'buildings' | 'originX' | 'originY'>) {
+  const boxes: BuildingBox[] = [];
   for (const tileIndex of [tile, tile - 1, tile + 1, tile - TILE_COLUMNS, tile + TILE_COLUMNS]) {
     const first = buildings.firstInTile[tileIndex];
     if (!(first === undefined || first < 0)) {
@@ -59,10 +59,10 @@ export function collectBuildingBoxes({ tile, buildings, originX, originY }) {
 }
 
 /** занимает место под машину, если рядом нет домов, дорог, деревьев, воды и других машин */
-export function createCarSpotReserver({ tile, originX, originY, isAtEntrance, segments, ponds, boxes }) {
+export function createCarSpotReserver({ tile, originX, originY, isAtEntrance, segments, ponds, boxes }: Pick<YardParts, 'tile' | 'originX' | 'originY' | 'isAtEntrance' | 'segments' | 'ponds' | 'boxes'>) {
   const mappedTrees = (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 0);
   const passagePaths = (workerCityState.passagesByTileWorkerCity.get(tile) || []).map((passage) => passage.path);
-  const carGrid = new Map();
+  const carGrid = new Map<string, number[][]>();
   return (x: number, y: number, dirX: number, dirY: number) => {
     if (
       isOnBridgeApproach(x, y, 3) ||
@@ -146,7 +146,7 @@ export function createCarSpotReserver({ tile, originX, originY, isAtEntrance, se
     if (!carGrid.has(key)) {
       carGrid.set(key, []);
     }
-    carGrid.get(key).push([x, y]);
+    carGrid.get(key)!.push([x, y]);
     return true;
   };
 }

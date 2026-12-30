@@ -1,14 +1,14 @@
-// @ts-nocheck
 import { TILE_SIZE } from '../../../../shared/city/grid.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { workerCityState } from '../../worker-city.ts';
+import type { WaterPolygon } from '../../../../shared/city/decode/roads-and-water.ts';
 
 /** края берега без набережной короче семи метров: их не строят */
-export const findShortGaps = (pond, originX: number, originY: number) => {
+export const findShortGaps = (pond: WaterPolygon, originX: number, originY: number) => {
   const isOnTileBorder = (x: number, y: number) => x - originX < 0.3 || y - originY < 0.3 || originX + TILE_SIZE - x < 0.3 || originY + TILE_SIZE - y < 0.3;
   const points = pond.outline;
   const pointCount = points.length / 2;
-  const gapEdges = new Set();
+  const gapEdges = new Set<number>();
   const isOpenEdge = (i: number) => {
     const bankKind = pond.bankKinds[(i + pointCount) % pointCount];
     return !bankKind || bankKind == 4;
@@ -34,14 +34,14 @@ export const findShortGaps = (pond, originX: number, originY: number) => {
 };
 
 /** куски края берега между мостами */
-export const clipBankByBridges = (points, bankKinds, edge: number, edgeLength: number, tile: number) => {
+export const clipBankByBridges = (points: ArrayLike<number>, bankKinds: ArrayLike<number>, edge: number, edgeLength: number, tile: number) => {
   const pointCount = points.length / 2;
   const next = (edge + 1) % pointCount;
   const ax = points[edge * 2];
   const ay = points[edge * 2 + 1];
   const dirX = (points[next * 2] - ax) / edgeLength;
   const dirY = (points[next * 2 + 1] - ay) / edgeLength;
-  const cuts = [];
+  const cuts: number[][] = [];
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (road.roadClass > 4) {
       continue;
@@ -81,7 +81,7 @@ export const clipBankByBridges = (points, bankKinds, edge: number, edgeLength: n
     const bankKind = bankKinds[(i + pointCount) % pointCount];
     return !bankKind || bankKind == 4;
   };
-  const pieces = [];
+  const pieces: number[][] = [];
   let cursor = 0;
   let wasCut = isOpenEdge(edge - 1);
   for (const [cutFrom, cutTo] of cuts) {

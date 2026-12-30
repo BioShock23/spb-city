@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { addWindow } from '../../facade-kit/kit.ts';
 import { addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { addWingedOrnament, baseYaw, roofColor, white, yellow } from './kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../../../tiles/tile-geometry.ts';
 
 /** стены и двускатная крыша со ступенью */
-export const addNaveBody = (builder) => {
+export const addNaveBody = (builder: MeshBuilder) => {
   builder
     .box(2, 0, 0, 58, 15, 29, 15, yellow)
     .box(2, 15, 0, 59.5, 1, 30.5, 15, white)
@@ -14,13 +15,13 @@ export const addNaveBody = (builder) => {
     .addPediment(31, 17, 0, 20, 5, 3, 15, white, Math.PI / 2);
   const roofVertex = (vx: number, vy: number, vz: number, roofSide: number) => builder.addVertex(vx, vy, vz, 0, 0.95, roofSide * 0.3, 3, roofColor, vz, vx);
   for (const side of [1, -1]) {
-    const lowerSlope = [
+    const lowerSlope: QuadCorners = [
       roofVertex(-22, 16, side * 15.2, side),
       roofVertex(31, 16, side * 15.2, side),
       roofVertex(31, 19.4, side * 8.4, side),
       roofVertex(-22, 19.4, side * 8.4, side),
     ];
-    const upperSlope = [
+    const upperSlope: QuadCorners = [
       roofVertex(-21, 18.9, side * 9.4, side),
       roofVertex(29.2, 18.9, side * 9.4, side),
       roofVertex(29.2, 22.7, 0, side),
@@ -37,7 +38,7 @@ export const addNaveBody = (builder) => {
 };
 
 /** окна и пилястры вдоль боковых стен */
-export const addNaveWindows = (builder, naveOrigin: number[]) => {
+export const addNaveWindows = (builder: MeshBuilder, naveOrigin: number[]) => {
   for (const turn of [0, 180]) {
     builder.at(naveOrigin[0], -naveOrigin[1], baseYaw + turn);
     for (let i = 0; i < 8; i++) {

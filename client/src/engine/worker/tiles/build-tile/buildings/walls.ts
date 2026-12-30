@@ -1,8 +1,11 @@
-// @ts-nocheck
+import type { BuildingParts } from '../buildings.ts';
+/** стена от точки до точки: низ, верх, флаги, вид и часть фасада */
+export type AddWall = ReturnType<typeof createWallWriter>;
+
 /** дописывает стену: шестнадцать чисел на отрезок */
-export function createWallWriter({ building, wallData, originX, originY }) {
+export function createWallWriter({ building, wallData, originX, originY }: Pick<BuildingParts, 'building' | 'wallData' | 'originX' | 'originY'>) {
   const { facadeKind, buildingIndex, color, baseStyle, roll } = building;
-  return (fromX: number, fromY: number, toX: number, toY: number, lowY, highY, wallFlags, kind = facadeKind, part = 2) =>
+  return (fromX: number, fromY: number, toX: number, toY: number, lowY: number, highY: number, wallFlags: number, kind = facadeKind, part = 2) =>
     wallData.push(
       fromX - originX,
       -(fromY - originY),
@@ -24,7 +27,7 @@ export function createWallWriter({ building, wallData, originX, originY }) {
 }
 
 /** стена на всё ребро */
-export function addMainWall({ edge, building, ringIndex, wallData, originX, originY }) {
+export function addMainWall({ edge, building, ringIndex, wallData, originX, originY }: Pick<BuildingParts, 'edge' | 'building' | 'ringIndex' | 'wallData' | 'originX' | 'originY'>) {
   const { wallStyle, baseStyle, eaveY, color, wallFrom, wallTo, buildingIndex, roll, facadeKind, variant } = building;
   const { normalY, ay, by, ax, bx, archCode, flags, leftJoint, rightJoint, isEndWall } = edge;
   const isHistoricStyle = wallStyle < 2 || wallStyle == 6 || wallStyle == 10;
@@ -57,10 +60,10 @@ export function addMainWall({ edge, building, ringIndex, wallData, originX, orig
 }
 
 /** стена, разрезанная соседними домами: закрытые куски помечены флагом */
-export function addSplitWall({ edge, building, spans, addWall }) {
+export function addSplitWall({ edge, building, spans, addWall }: Pick<BuildingParts, 'edge' | 'building' | 'spans' | 'addWall'>) {
   const { baseY, eaveY } = building;
   const { ax, bx, ay, by, flags, leftJoint, rightJoint } = edge;
-  spans.forEach(([from, to, covered], spanIndex: number) =>
+  spans.forEach(([from, to, covered], spanIndex) =>
     addWall(
       ax + (bx - ax) * from,
       ay + (by - ay) * from,

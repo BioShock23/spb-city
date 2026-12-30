@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { localFrame } from './primitives.ts';
+import type { StreetDrawing } from '../extend-street-kit.ts';
+import type { Vec2 } from '../../../../shared/math/vec3.ts';
 
 /** огороженная яма дорожных работ с конусами */
 export const createRoadworks =
-  ({ builder, addBox, addCylinder, addPanel }) =>
-  (x: number, y: number, z: number, yaw: number, seed) => {
+  ({ builder, addBox, addCylinder, addPanel }: StreetDrawing) =>
+  (x: number, y: number, z: number, yaw: number, seed: number) => {
     const frame = localFrame(x, y, yaw);
     const red = [204, 46, 36];
     const white = [236, 234, 228];
@@ -14,12 +15,12 @@ export const createRoadworks =
       for (const railZ of [0.45, 0.85]) {
         for (let k = 0; k < 6; k++) {
           const offset = ((k - 2.5) * halfWidth) / 3;
-          const spot = [center[0] + Math.cos(angle) * offset, center[1] + Math.sin(angle) * offset];
+          const spot: Vec2 = [center[0] + Math.cos(angle) * offset, center[1] + Math.sin(angle) * offset];
           addPanel(...spot, angle, halfWidth / 6, z + railZ, z + railZ + 0.2, 0.02, k & 1 ? red : white, 9, 1);
         }
       }
       for (const end of [-1, 1]) {
-        const legSpot = [center[0] + Math.cos(angle) * halfWidth * end * 0.9, center[1] + Math.sin(angle) * halfWidth * end * 0.9];
+        const legSpot: Vec2 = [center[0] + Math.cos(angle) * halfWidth * end * 0.9, center[1] + Math.sin(angle) * halfWidth * end * 0.9];
         addBox(builder, ...legSpot, z, angle, 0.025, 0.025, 1.1, white);
         addBox(builder, ...legSpot, z, angle, 0.05, 0.25, 0.05, [50, 52, 54]);
       }

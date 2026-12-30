@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { TREE_CLEARINGS } from '../../exclusions.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
@@ -6,9 +5,10 @@ import { TILE_SIZE, hash01 } from '../../../../shared/city/grid.ts';
 import { nearestRoad } from '../../tile-geometry.ts';
 import { buildingHits, stripLiftAt } from '../../ground-mask.ts';
 import { isInSummerGarden, isNearHedgeOrFountain } from '../../../landmarks/central-sights.ts';
+import type { TreeParts } from '../trees.ts';
 
 /** деревья с карты, возвращает их число */
-export function plantMappedTrees({ tile, originX, originY, roadSegments, trees }) {
+export function plantMappedTrees({ tile, originX, originY, roadSegments, trees }: Pick<TreeParts, 'tile' | 'originX' | 'originY' | 'roadSegments' | 'trees'>) {
   let mappedTrees = 0;
   for (const node of workerCityState.pointsByTile.get(tile) || []) {
     if (
@@ -35,7 +35,7 @@ export function plantMappedTrees({ tile, originX, originY, roadSegments, trees }
 }
 
 /** сирень на Марсовом поле кустами по кругу */
-export function plantMarsFieldShrubs({ originX, originY, isPlantable, trees }) {
+export function plantMarsFieldShrubs({ originX, originY, isPlantable, trees }: Pick<TreeParts, 'originX' | 'originY' | 'isPlantable' | 'trees'>) {
   if (originX < 1010 && originX + TILE_SIZE > 720 && originY < 670 && originY + TILE_SIZE > 350) {
     for (let gy = 350; gy < 670; gy += 15) {
       for (let gx = 720; gx < 1010; gx += 15) {
@@ -74,7 +74,7 @@ export function plantMarsFieldShrubs({ originX, originY, isPlantable, trees }) {
 }
 
 /** парки и скверы: сетка деревьев и купы кустов */
-export function plantGreens({ greens, mappedTrees, originX, originY, isPlantable, trees }) {
+export function plantGreens({ greens, mappedTrees, originX, originY, isPlantable, trees }: Pick<TreeParts, 'greens' | 'mappedTrees' | 'originX' | 'originY' | 'isPlantable' | 'trees'>) {
   for (const green of greens) {
     if (green.hole || (green.kind != 2 && green.kind != 3)) {
       continue;

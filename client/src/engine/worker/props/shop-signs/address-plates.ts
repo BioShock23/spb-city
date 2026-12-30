@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
@@ -7,13 +6,17 @@ import { facadeKindOf } from '../../geometry/buildings/add-building-roof.ts';
 import { facadeGrid } from '../../geometry/facades.ts';
 import { STREET_ABBREVIATIONS } from '../street-signs.ts';
 import { ROW_HEIGHT, addWallBoard, claimAtlasSlot } from './sign-atlas.ts';
+import type { AtlasSlot } from './sign-atlas.ts';
+import type { FacadeGrid } from '../../geometry/facades.ts';
+import type { SignWall, WallBlockTest } from './walls.ts';
+import type { TileSigns } from '../shop-signs.ts';
 
 const PLATE_HEIGHT = 0.27;
 
 /** стены домов с адресом, по домам */
-const groupAddressWalls = (walls) => {
+const groupAddressWalls = (walls: SignWall[]) => {
   const { buildings } = workerCityState.workerCity;
-  const addressWalls = new Map();
+  const addressWalls = new Map<number, SignWall[]>();
   for (const wall of walls) {
     if (buildings.houseNumberIndex[wall.b] < 0 || !buildings.street[wall.b] || wall.wallLength < 4) {
       continue;
@@ -29,7 +32,7 @@ const groupAddressWalls = (walls) => {
 };
 
 /** стена дома, которая смотрит на улицу из его адреса */
-const findAddressWall = (tile: number, streetIndex: number, candidates) => {
+const findAddressWall = (tile: number, streetIndex: number, candidates: SignWall[]) => {
   let bestDistance = 34;
   let bestWall = null;
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
@@ -70,8 +73,15 @@ const addressText = (buildingIndex: number, streetIndex: number) => {
   return { streetText, houseNumber };
 };
 
+interface PlateText {
+  streetText: string;
+  houseNumber: string;
+  streetWidth: number;
+  platePixels: number;
+}
+
 /** рисует табличку в атласе */
-const drawPlate = (context, { streetText, houseNumber, streetWidth, platePixels }, { left, top }) => {
+const drawPlate = (context: OffscreenCanvasRenderingContext2D, { streetText, houseNumber, streetWidth, platePixels }: PlateText, { left, top }: AtlasSlot) => {
   context.fillStyle = '#f4f5f3';
   context.fillRect(left, top + 1, platePixels, ROW_HEIGHT - 2);
   context.fillStyle = '#1d3f7a';
@@ -84,7 +94,7 @@ const drawPlate = (context, { streetText, houseNumber, streetWidth, platePixels 
 };
 
 /** место для таблички между окнами, -1 если занято */
-const findPlateCenter = (wall, grid, plateWidth: number, isBlocked) => {
+const findPlateCenter = (wall: SignWall, grid: FacadeGrid, plateWidth: number, isBlocked: WallBlockTest) => {
   const bayWidth = grid.bayWidth || 3;
   for (const candidate of [bayWidth, wall.wallLength - bayWidth, 2 * bayWidth, wall.wallLength - 2 * bayWidth, plateWidth / 2 + 0.2]) {
     if (
@@ -100,7 +110,7 @@ const findPlateCenter = (wall, grid, plateWidth: number, isBlocked) => {
 };
 
 /** таблички с улицей и номером дома */
-export const placeAddressPlates = (signs) => {
+export const placeAddressPlates = (signs: TileSigns) => {
   const { tile, walls, isBlocked, context, atlas } = signs;
   const { buildings } = workerCityState.workerCity;
   for (const [buildingIndex, candidates] of groupAddressWalls(walls)) {

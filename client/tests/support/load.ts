@@ -1,4 +1,3 @@
-// @ts-nocheck
 const root = new URL('../../', import.meta.url);
 
-export const load = (path) => import(new URL(path, root));
+export const load = (path: string) => import(new URL(path, root) as unknown as string);

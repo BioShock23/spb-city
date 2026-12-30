@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { fittingsDark, portholeColor, shipGrey } from './kit.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** три трубы */
-export const addFunnels = (mesh) => {
+export const addFunnels = (mesh: MeshBuilder) => {
   for (const funnelX of [23.5, 11.8, 0.2]) {
     mesh
       .lathe(
@@ -61,7 +61,7 @@ export const addFunnels = (mesh) => {
 };
 
 /** две мачты с площадками, реями и вантами */
-export const addMasts = (mesh) => {
+export const addMasts = (mesh: MeshBuilder) => {
   for (const [mastX, mastHeight, platforms] of [
     [
       28.8,
@@ -79,7 +79,7 @@ export const addMasts = (mesh) => {
         [33.8, 1],
       ],
     ],
-  ]) {
+  ] satisfies [mastX: number, mastHeight: number, platforms: number[][]][]) {
     mesh.lathe(
       mastX,
       7,
@@ -131,7 +131,7 @@ export const addMasts = (mesh) => {
 };
 
 /** тросы между мачтами и флагштоки */
-export const addRigging = (mesh) => {
+export const addRigging = (mesh: MeshBuilder) => {
   mesh
     .bar(28.8, 39, 0, -27.6, 39, 0, 0.025, 23, fittingsDark)
     .bar(28.8, 36, 0, 60, 9.6, 0, 0.035, 23, fittingsDark)

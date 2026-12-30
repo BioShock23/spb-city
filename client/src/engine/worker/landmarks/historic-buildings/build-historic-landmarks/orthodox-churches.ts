@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { addChurch } from '../add-church.ts';
 import { addChurchWindow, churchGold, plinthGranite, whiteStone } from '../kit.ts';
 import { orthodoxChurches } from '../orthodox-churches.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { ChurchSpec } from '../add-church.ts';
 
 /** ярусная колокольня сбоку от входа */
-const addTieredBellTower = (mesh, side: number, bodyLength, width, church) => {
+const addTieredBellTower = (mesh: MeshBuilder, side: number, bodyLength: number, width: number, church: ChurchSpec) => {
   const x = -bodyLength / 2 + 5.4;
   const z = side * (width / 2 - 9.6);
   let y = 0;
@@ -44,7 +45,7 @@ const addTieredBellTower = (mesh, side: number, bodyLength, width, church) => {
 };
 
 /** портик между колокольнями */
-const addPorticoBetweenTowers = (mesh, bodyLength) => {
+const addPorticoBetweenTowers = (mesh: MeshBuilder, bodyLength: number) => {
   mesh
     .box(-bodyLength / 2 - 1, 0, 0, 4, 0.5, 15, 2, plinthGranite)
     .cols(-bodyLength / 2 - 1.6, -6, -bodyLength / 2 - 1.6, 6, 6, 0.5, 0.8, 15, 15, whiteStone);
@@ -54,7 +55,7 @@ const addPorticoBetweenTowers = (mesh, bodyLength) => {
 };
 
 /** православные храмы, у части по две колокольни */
-export const addOrthodoxChurches = (mesh) => {
+export const addOrthodoxChurches = (mesh: MeshBuilder) => {
   for (const [x, y, heading, bodyLength, width, church] of orthodoxChurches) {
     addChurch(mesh, x, y, heading, bodyLength, width, church);
     if (church.twin) {

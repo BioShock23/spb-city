@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { addPediment, addWindow, archOutline } from '../../facade-kit/kit.ts';
 import { addUrn } from '../../facade-kit/build-winter-palace-facades.ts';
 import { addFlatPolygon, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { addCapital } from '../../../../shared/landmarks/statues.ts';
 import { addMosaicIcon, gildedColor } from '../kit.ts';
 import { addWingedOrnament, white } from './kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../../../tiles/tile-geometry.ts';
 
 /** пилястры и карнизы */
-const addPilasters = (builder) => {
+const addPilasters = (builder: MeshBuilder) => {
   for (const x of [-12.2, -8.6, -4.6, 4.6, 8.6, 12.2]) {
     addWallSlab(builder, x, 1, 1.3, 18, 8, 8 + 0.45, white);
     addWallSlab(builder, x, 18.35, 1.75, 0.6, 8, 8 + 0.62, white);
@@ -28,7 +29,7 @@ const addPilasters = (builder) => {
 };
 
 /** окна и мозаика над входом */
-const addWindowsAndMosaic = (builder) => {
+const addWindowsAndMosaic = (builder: MeshBuilder) => {
   for (const x of [-10.4, 10.4, -6.6, 6.6]) {
     addWindow(builder, x, 3, 1.5, 5, 8, {
       r: 0.75,
@@ -66,7 +67,7 @@ const addWindowsAndMosaic = (builder) => {
 };
 
 /** филёнчатая дверь в арке */
-const addDoor = (builder) => {
+const addDoor = (builder: MeshBuilder) => {
   addFlatPolygon(builder, archOutline(0, 0.4, 3.6, 6.6, 1.8, 14), 8 + 0.3, white);
   addFlatPolygon(builder, archOutline(0, 0.4, 2.8, 6, 1.4, 14), 8 + 0.35, [74, 50, 34]);
   for (const side of [1, -1]) {
@@ -98,7 +99,7 @@ const addDoor = (builder) => {
 };
 
 /** крыльцо: колонны и фронтон */
-const addPorch = (builder) => {
+const addPorch = (builder: MeshBuilder) => {
   for (const side of [1, -1]) {
     for (const x of [2.5, 3.5]) {
       builder.col(side * x, 0.4, 8 + 1.3, 0.32, 7.2, 15, white);
@@ -110,14 +111,14 @@ const addPorch = (builder) => {
   addPediment(builder, 0, 8.42, 9, 1.75, 8, 8 + 2.05, white);
   for (const side of [1, -1]) {
     const pedimentVertex = (vx: number, vy: number, vz: number) => builder.addVertex(vx * side, vy, 8 + vz, 0.35 * side, 0.9, 0, 15, white, vx, vz);
-    const slopeQuad = [
+    const slopeQuad: QuadCorners = [
       pedimentVertex(4.6, 8.42, 2.35),
       pedimentVertex(4.6, 8.42, 0),
       pedimentVertex(0, 10.35, 0),
       pedimentVertex(0, 10.35, 2.35),
     ];
     const faceVertex = (fx: number, fy: number) => builder.addVertex(fx * side, fy, 8 + 2.35, 0, 0, 1, 15, white, fx, fy);
-    const faceQuad = [faceVertex(4.6, 8.42), faceVertex(0, 10.35), faceVertex(0, 10.05), faceVertex(3.9, 8.42)];
+    const faceQuad: QuadCorners = [faceVertex(4.6, 8.42), faceVertex(0, 10.35), faceVertex(0, 10.05), faceVertex(3.9, 8.42)];
     if (side > 0) {
       builder.addQuad(...slopeQuad);
       builder.addQuad(...faceQuad);
@@ -130,7 +131,7 @@ const addPorch = (builder) => {
 };
 
 /** волюты с вазами по бокам от башни */
-const addVolutes = (builder) => {
+const addVolutes = (builder: MeshBuilder) => {
   for (const side of [1, -1]) {
     const profile = [];
     for (let i = 0; i <= 8; i++) {
@@ -138,26 +139,26 @@ const addVolutes = (builder) => {
       profile.push([side * (6.5 + 6 * (1 - Math.sin(t * 1.5708))), 21 + 10 * (1 - Math.cos(t * 1.5708))]);
     }
     for (const wallZ of [7.4]) {
-      const scrollVertex = (point, vz: number, normalX: number, normalY: number, normalZ: number) =>
+      const scrollVertex = (point: number[], vz: number, normalX: number, normalY: number, normalZ: number) =>
         builder.addVertex(point[0], point[1], vz, normalX, normalY, normalZ, 15, white, point[0], point[1]);
       for (let i = 0; i < 8; i++) {
         const start = profile[i];
         const end = profile[i + 1];
         const innerStart = [side * 6.4, start[1]];
         const innerEnd = [side * 6.4, end[1]];
-        const front = [
+        const front: QuadCorners = [
           scrollVertex(innerStart, wallZ, 0, 0, 1),
           scrollVertex(start, wallZ, 0, 0, 1),
           scrollVertex(end, wallZ, 0, 0, 1),
           scrollVertex(innerEnd, wallZ, 0, 0, 1),
         ];
-        const back = [
+        const back: QuadCorners = [
           scrollVertex(innerStart, wallZ - 3, 0, 0, -1),
           scrollVertex(start, wallZ - 3, 0, 0, -1),
           scrollVertex(end, wallZ - 3, 0, 0, -1),
           scrollVertex(innerEnd, wallZ - 3, 0, 0, -1),
         ];
-        const edge = [
+        const edge: QuadCorners = [
           scrollVertex(start, wallZ, side * 0.8, 0.6, 0),
           scrollVertex(start, wallZ - 3, side * 0.8, 0.6, 0),
           scrollVertex(end, wallZ - 3, side * 0.8, 0.6, 0),
@@ -179,7 +180,7 @@ const addVolutes = (builder) => {
 };
 
 /** западный фасад с главным входом */
-export const addWestFront = (builder) => {
+export const addWestFront = (builder: MeshBuilder) => {
   addPilasters(builder);
   addWindowsAndMosaic(builder);
   addDoor(builder);

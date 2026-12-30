@@ -1,8 +1,41 @@
-// @ts-nocheck
 import { addChurchWindow, addWindowedDrum, churchGold, greenRoof, plinthGranite, whiteStone } from './kit.ts';
+import type { MeshBuilder, Color } from '../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
+
+/** параметры храма */
+export interface ChurchSpec {
+  /** купола: cl классический, by византийский, ru луковичный */
+  style: string;
+  wallColor: Color;
+  roofColor?: Color;
+  /** цвет полос кладки */
+  band?: Color;
+  wallHeight: number;
+  dome: [material: number, color: Color];
+  /** радиус барабана */
+  r: number;
+  drumHeight: number;
+  domeCenterX?: number;
+  naveWidthRatio?: number;
+  /** 1 портики с двух сторон, 2 с одной */
+  sidePorticos?: number;
+  hasFiveDomes?: Flag;
+  domeSpread?: number;
+  smallDomeRatio?: number;
+  bellTower?: [height: number, size: number, top?: string];
+  /** цвет шатра колокольни */
+  tent?: Color;
+  /** две колокольни у входа */
+  twin?: Flag;
+  /** ярусов у колокольни */
+  tiers?: number;
+}
+
+/** место храма, поворот, размеры и вид */
+export type ChurchPlace = [x: number, y: number, heading: number, bodyLength: number, width: number, church: ChurchSpec];
 
 /** купол по стилю: классический, византийский или луковичный */
-const addChurchDome = (mesh, x: number, y: number, z: number, radius: number, church) => {
+const addChurchDome = (mesh: MeshBuilder, x: number, y: number, z: number, radius: number, church: ChurchSpec) => {
   const [domeMaterial, domeColor] = church.dome;
   if (church.style == 'cl') {
     mesh
@@ -52,7 +85,7 @@ const addChurchDome = (mesh, x: number, y: number, z: number, radius: number, ch
 };
 
 /** типовой православный храм по параметрам: купола, колокольня */
-export function addChurch(mesh, x, y, heading, bodyLength, width, church) {
+export function addChurch(mesh: MeshBuilder, x: number, y: number, heading: number, bodyLength: number, width: number, church: ChurchSpec) {
   mesh.at(x, y, heading);
   const wallColor = church.wallColor;
   const wallHeight = church.wallHeight;

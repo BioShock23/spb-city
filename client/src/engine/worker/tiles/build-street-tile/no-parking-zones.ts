@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { workerCityState } from '../worker-city.ts';
 import { TILE_SIZE, TILE_COLUMNS } from '../../../shared/city/grid.ts';
 import { facadeEntranceSpots } from '../../geometry/facades.ts';
@@ -24,7 +23,7 @@ export function createEntranceTest(originX: number, originY: number, tile: numbe
     if (!(first >= 0)) {
       continue;
     }
-    let segments = null;
+    let segments: number[] | null = null;
     for (let buildingIndex = first; buildingIndex < first + workerCityState.workerCity.buildings.countInTile[tileIndex]; buildingIndex++) {
       const ringStart = workerCityState.workerCity.buildings.firstRing[buildingIndex];
       const x = workerCityState.workerCity.buildings.pointX[workerCityState.workerCity.buildings.ring[ringStart]];
@@ -60,7 +59,7 @@ export function createParkTest(tile: number) {
         minY = Math.min(minY, points[i + 1]);
         maxY = Math.max(maxY, points[i + 1]);
       }
-      return [minX, minY, maxX, maxY, points, green.hole];
+      return [minX, minY, maxX, maxY, points, green.hole] as const;
     });
   return (x: number, y: number) => {
     let inside = false;

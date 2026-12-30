@@ -1,8 +1,8 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 export const ornamentWhite = [232, 226, 210];
 
 /** арочная мозаичная икона в раме */
-export const addMosaicIcon = (builder, x: number, y: number, iconWidth: number, iconHeight: number, z: number, color = [60, 96, 170], frameColor = ornamentWhite) => {
+export const addMosaicIcon = (builder: MeshBuilder, x: number, y: number, iconWidth: number, iconHeight: number, z: number, color = [60, 96, 170], frameColor = ornamentWhite) => {
   const outline = [
     [-1, 0],
     [1, 0],

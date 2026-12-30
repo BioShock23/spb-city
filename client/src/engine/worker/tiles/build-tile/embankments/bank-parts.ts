@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { isNearMoikaRoad } from '../../../props/street-lamps.ts';
 import { workerCityState } from '../../worker-city.ts';
 import { addBox } from '../../../geometry/facades.ts';
+import type { QuadCorners } from '../../tile-geometry.ts';
+import type { Vec2 } from '../../../../shared/math/vec3.ts';
+import type { BankParts } from '../embankments.ts';
 
 /** травяной откос до воды и стык со следующим откосом */
 export function addGrassSlope({
@@ -21,7 +23,7 @@ export function addGrassSlope({
   points,
   originX,
   originY,
-}) {
+}: Pick<BankParts, 'nx' | 'ny' | 'groundMesh' | 'bankVertex' | 'ax' | 'ay' | 'bx' | 'by' | 'edgeLength' | 'pond' | 'next' | 'pointCount' | 'points' | 'originX' | 'originY'>) {
   const slopeNormal = [nx * 0.6, 0.8, -ny * 0.6];
   groundMesh.quad(
     bankVertex(ax, ay, 0.12, 8, slopeNormal, [92, 104, 60], 0, 0),
@@ -51,13 +53,13 @@ export function addGrassSlope({
 }
 
 /** гранитная стенка берега, у нулевой высоты добавлена полоса асфальта */
-export function createBankWall({ ax, bx, edgeLength, ay, by, groundMesh, bankVertex, waterNormal, graniteColor, nx, ny }) {
-  return (from: number, to: number, topY) => {
+export function createBankWall({ ax, bx, edgeLength, ay, by, groundMesh, bankVertex, waterNormal, graniteColor, nx, ny }: Pick<BankParts, 'ax' | 'bx' | 'edgeLength' | 'ay' | 'by' | 'groundMesh' | 'bankVertex' | 'waterNormal' | 'graniteColor' | 'nx' | 'ny'>) {
+  return (from: number, to: number, topY: number) => {
     if (to - from < 0.05) {
       return;
     }
-    const start = [ax + ((bx - ax) * from) / edgeLength, ay + ((by - ay) * from) / edgeLength];
-    const end = [ax + ((bx - ax) * to) / edgeLength, ay + ((by - ay) * to) / edgeLength];
+    const start: Vec2 = [ax + ((bx - ax) * from) / edgeLength, ay + ((by - ay) * from) / edgeLength];
+    const end: Vec2 = [ax + ((bx - ax) * to) / edgeLength, ay + ((by - ay) * to) / edgeLength];
     groundMesh.quad(
       bankVertex(...end, -4, 2, waterNormal, graniteColor, to, -4),
       bankVertex(...start, -4, 2, waterNormal, graniteColor, from, -4),
@@ -67,7 +69,7 @@ export function createBankWall({ ax, bx, edgeLength, ay, by, groundMesh, bankVer
     groundMesh.indices.push(...groundMesh.indices.end(6).reverse());
     if (!topY) {
       const asphalt = [70, 71, 74];
-      const strip = [
+      const strip: QuadCorners = [
         bankVertex(...start, 0.01, 0, [0, 1, 0], asphalt, from, 0),
         bankVertex(...end, 0.01, 0, [0, 1, 0], asphalt, to, 0),
         bankVertex(end[0] + nx * 1.1, end[1] + ny * 1.1, 0.01, 0, [0, 1, 0], asphalt, to, 1.1),
@@ -91,15 +93,15 @@ export function createParapet({
   waterNormal,
   graniteColor,
   tile,
-}) {
+}: Pick<BankParts, 'bankKind' | 'parapetSegments' | 'originX' | 'originY' | 'nx' | 'ny' | 'groundMesh' | 'bankVertex' | 'waterNormal' | 'graniteColor' | 'tile'>) {
   return (ax: number, ay: number, bx: number, by: number, span: number) => {
     const thickness = bankKind == 2 ? 0.42 : 0.5;
     const height = bankKind == 2 ? 1.05 : 0.35;
     parapetSegments.push(ax + originX, ay + originY, bx + originX, by + originY, thickness, bankKind == 3 ? 1.2 : height, nx, ny);
     const extendX = ((bx - ax) / span) * 0.2;
     const extendY = ((by - ay) / span) * 0.2;
-    const start = [ax - extendX, ay - extendY];
-    const end = [bx + extendX, by + extendY];
+    const start: Vec2 = [ax - extendX, ay - extendY];
+    const end: Vec2 = [bx + extendX, by + extendY];
     const backNormal = [-nx, 0, ny];
     const up = [0, 1, 0];
     groundMesh.quad(
@@ -124,7 +126,7 @@ export function createParapet({
       const railColor = [30, 40, 38];
       const halfThickness = thickness / 2;
       const railStyle = isNearMoikaRoad(workerCityState.roadsByTileWorkerCity.get(tile) || [], ax + originX, ay + originY) ? 2 : 4;
-      const rail = [
+      const rail: QuadCorners = [
         bankVertex(ax - nx * halfThickness, ay - ny * halfThickness, height, 10, backNormal, railColor, 0, railStyle + 0.1),
         bankVertex(bx - nx * halfThickness, by - ny * halfThickness, height, 10, backNormal, railColor, span, railStyle + 0.1),
         bankVertex(bx - nx * halfThickness, by - ny * halfThickness, height + 0.88, 10, backNormal, railColor, span, railStyle + 1),
@@ -137,12 +139,12 @@ export function createParapet({
 }
 
 /** спуск к воде посередине края, парапет разорван с двух сторон */
-export function addWaterStairs({ bx, ax, edgeLength, by, ay, nx, ny, graniteColor, stairSpots, originX, originY, groundMesh, addParapet }) {
+export function addWaterStairs({ bx, ax, edgeLength, by, ay, nx, ny, graniteColor, stairSpots, originX, originY, groundMesh, addParapet }: Pick<BankParts, 'bx' | 'ax' | 'edgeLength' | 'by' | 'ay' | 'nx' | 'ny' | 'graniteColor' | 'stairSpots' | 'originX' | 'originY' | 'groundMesh' | 'addParapet'>) {
   const dirX = (bx - ax) / edgeLength;
   const dirY = (by - ay) / edgeLength;
   const middle = edgeLength / 2;
   const angle = Math.atan2(dirY, dirX);
-  const pointAt = (along: number, out: number) => [ax + dirX * along + nx * out, ay + dirY * along + ny * out];
+  const pointAt = (along: number, out: number): Vec2 => [ax + dirX * along + nx * out, ay + dirY * along + ny * out];
   const addStone = (along: number, out: number, baseY: number, halfLength: number, halfWidth: number, height: number, color = graniteColor) => {
     const point = pointAt(along, out);
     if (baseY == -4 && along == middle) {

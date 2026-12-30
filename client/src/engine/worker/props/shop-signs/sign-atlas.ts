@@ -1,11 +1,24 @@
-// @ts-nocheck
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
+import type { SignWall } from './walls.ts';
+import type { TileSigns } from '../shop-signs.ts';
 
 export const ATLAS_SIZE = 2048;
 export const ROW_HEIGHT = 40;
 
+/** первое свободное место атласа */
+export interface SignAtlas {
+  x: number;
+  row: number;
+}
+
+export interface AtlasSlot {
+  left: number;
+  top: number;
+  width: number;
+}
+
 /** место под картинку в атласе вывесок, null если атлас кончился */
-export const claimAtlasSlot = (atlas, width: number, advance: number) => {
+export const claimAtlasSlot = (atlas: SignAtlas, width: number, advance: number) => {
   if (atlas.x + width > ATLAS_SIZE) {
     atlas.x = 0;
     atlas.row++;
@@ -19,7 +32,7 @@ export const claimAtlasSlot = (atlas, width: number, advance: number) => {
 };
 
 /** прямоугольник с картинкой из атласа вдоль стены */
-export const addWallBoard = ({ mesh, originX, originY }, wall, center: number, boardWidth: number, baseY: number, boardHeight: number, outShift: number, slot) => {
+export const addWallBoard = ({ mesh, originX, originY }: TileSigns, wall: SignWall, center: number, boardWidth: number, baseY: number, boardHeight: number, outShift: number, slot: AtlasSlot) => {
   const nx = wall.dy;
   const ny = -wall.dx;
   const pointAt = (along: number) => [
@@ -38,7 +51,7 @@ export const addWallBoard = ({ mesh, originX, originY }, wall, center: number, b
 };
 
 /** картинка атласа, сжатая до четырёх бит на канал */
-export const packSignAtlas = ({ context, atlas }) => {
+export const packSignAtlas = ({ context, atlas }: TileSigns) => {
   const usedHeight = Math.min(ATLAS_SIZE, (atlas.row + 1) * ROW_HEIGHT);
   const pixels = new Uint32Array(context.getImageData(0, 0, ATLAS_SIZE, usedHeight).data.buffer);
   const packed = new Uint16Array(pixels.length);

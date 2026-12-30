@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { ivoryWhite, spireGold, windowSlate } from './kit.ts';
 import { addBalustrade, addColumn, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec2 } from '../../../shared/math/vec3.ts';
 
 /** пятиглавый жёлтый собор с колокольней, вероятно Владимирский */
-export function addVladimirCathedral(mesh, unused?) {
+export function addVladimirCathedral(mesh: MeshBuilder, unused?: unknown) {
   const facadeYellow = [236, 208, 136];
   const domeDark = [66, 62, 62];
-  const cathedralCenter = [1813.5, -1208.9];
+  const cathedralCenter: Vec2 = [1813.5, -1208.9];
   const cathedralTurn = 143.3;
   const placeFacade = (x: number, z: number, turn = 0) => {
     mesh.at(...cathedralCenter, cathedralTurn);
@@ -159,7 +160,7 @@ export function addVladimirCathedral(mesh, unused?) {
   addDrum(-2, 0, 2.3, 4.4, 32);
   mesh.onion(-2, 37.2, 0, 2.9, 5.6, 17, domeDark);
   mesh.solid(0, 0, 42, 18).solid(-2, 0, 22, 30);
-  const belfryCenter = [1823.5, -1151.2];
+  const belfryCenter: Vec2 = [1823.5, -1151.2];
   const belfryTurn = 24.5;
   mesh
     .at(...belfryCenter, belfryTurn)

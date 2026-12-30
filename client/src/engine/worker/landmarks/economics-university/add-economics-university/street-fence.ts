@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addIronRailing, bankPlinth } from '../../arches-and-bank.ts';
 import { archOutline } from '../../facade-kit/kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { withPlacement } from '../../../../shared/landmarks/statues/kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** решётка между гранитными столбами с шарами */
-const addFenceSpans = (mesh, side: number) => {
+const addFenceSpans = (mesh: MeshBuilder, side: number) => {
   const fenceEnd = side > 0 ? 60.7 : -59.9;
   const spanCount = 15;
   const fenceStart = side * 4.75;
@@ -49,7 +49,7 @@ const addFenceSpans = (mesh, side: number) => {
 };
 
 /** пилон ворот с нишей и колонками и открытая створка */
-const addGatePier = (mesh, side: number) => {
+const addGatePier = (mesh: MeshBuilder, side: number) => {
   const pierX = side * 3.25;
   mesh
     .box(pierX, 0, 0, 3.1, 0.6, 1.7, 2, bankPlinth)
@@ -91,7 +91,7 @@ const addGatePier = (mesh, side: number) => {
 };
 
 /** ограда двора вдоль Садовой с воротами посередине, строится в координатах комплекса */
-export const addStreetFence = (mesh) => {
+export const addStreetFence = (mesh: MeshBuilder) => {
   for (const side of [-1, 1]) {
     addFenceSpans(mesh, side);
     addGatePier(mesh, side);

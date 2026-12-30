@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { plasterWhite, lampGold } from './colors.ts';
 import { addColumnShaft } from '../../../../shared/landmarks/statues.ts';
 import { addWallSlab, addMedallion } from '../../../../shared/geometry/relief-primitives.ts';
 import { addWindow } from '../../facade-kit/kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { AddChariot } from './chariot.ts';
 
 /** боковые крыльца, колесница и лоджия Александринского театра */
-export function addAlexandrinskyFacade(addChariot, mesh) {
+export function addAlexandrinskyFacade(addChariot: AddChariot, mesh: MeshBuilder) {
   const theatreYellow = [224, 178, 96];
   addChariot(1136.5, -808.5, 76.6, 40.6, 24.55, 4, 1.75, {
     isFanned: 1,

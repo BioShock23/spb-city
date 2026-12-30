@@ -1,16 +1,30 @@
-// @ts-nocheck
 import { alignToEdge, darkGlass } from './kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { archOutline } from '../facade-kit/kit.ts';
+import type { MeshBuilder, Color } from '../../../shared/geometry/mesh-builder.ts';
+
+interface WingSpec {
+  wallHeight: number;
+  wallColor: Color;
+  /** выступ за линию стены */
+  out?: number;
+  windowBottom?: number;
+  plinthColor?: Color;
+  bayWidth?: number;
+  /** высота карниза */
+  top?: number;
+  extraDepth?: number;
+  pierColor?: Color;
+}
 
 /** Большой дом на Литейном: крылья и две башни */
-export function buildBolshoyDom(builder) {
+export function buildBolshoyDom(builder: MeshBuilder) {
   const darkGranite = [146, 124, 116];
   const lightGranite = [188, 172, 154];
   const portalColor = [92, 78, 74];
   const plinthColor = [126, 108, 102];
   const pilasterColor = [178, 158, 144];
-  const addWing = (from: number[], to: number[], wing) => {
+  const addWing = (from: number[], to: number[], wing: WingSpec) => {
     const {
       wallHeight,
       wallColor,
@@ -64,7 +78,7 @@ export function buildBolshoyDom(builder) {
     }
     return wingLength;
   };
-  const addWingAlias = (from: number[], to: number[], wing) => addWing(from, to, wing);
+  const addWingAlias = (from: number[], to: number[], wing: WingSpec) => addWing(from, to, wing);
   addWingAlias([1863.4, 1096], [1861.2, 1062.4], {
     wallHeight: 30.4,
     wallColor: darkGranite,

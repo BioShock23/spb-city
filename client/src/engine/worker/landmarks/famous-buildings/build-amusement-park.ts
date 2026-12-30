@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { darkGlass } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** аттракционы: колесо обозрения, вышка, карусель, качели, киоски */
-export function buildAmusementPark(builder) {
+export function buildAmusementPark(builder: MeshBuilder) {
   const white = [226, 230, 234];
   const blue = [58, 96, 176];
   const yellow = [238, 190, 60];
@@ -288,7 +288,7 @@ export function buildAmusementPark(builder) {
   return builder;
 }
 
-const addWheelHub = (builder, x: number, y: number, z: number, radius: number, color: number[], facing = 1) => {
+const addWheelHub = (builder: MeshBuilder, x: number, y: number, z: number, radius: number, color: number[], facing = 1) => {
   const points = [];
   for (let i = 0; i < 16; i++) {
     const angle = ((facing * i) / 16) * 6.2832;

@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { PI, atan2, cos, sin } from '../../shared/landmarks/austrian-square.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../tiles/tile-geometry.ts';
 
 const schoolFrontStart = [1165.8, 1806.7];
 
@@ -20,7 +21,7 @@ const schoolGlass = [44, 50, 58];
 const schoolDarkMetal = [52, 46, 44];
 
 /** мансардная крыша над прямоугольником */
-const addMansardRoof = (mesh, x0: number, x1: number, z0: number, z1: number, y, rise, insetX, insetZ = insetX, color = schoolRoof) => {
+const addMansardRoof = (mesh: MeshBuilder, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, insetX: number, insetZ = insetX, color = schoolRoof) => {
   const base = [
     [x0, z1],
     [x1, z1],
@@ -76,7 +77,7 @@ const schoolWings = [
 ];
 
 /** Нахимовское училище с фронтоном, часами и башней */
-export function addNakhimovSchool(mesh) {
+export function addNakhimovSchool(mesh: MeshBuilder) {
   const heading = (atan2(schoolFrontEnd[1] - schoolFrontStart[1], schoolFrontEnd[0] - schoolFrontStart[0]) * 180) / PI;
   const placeSchool = () => mesh.at((schoolFrontStart[0] + schoolFrontEnd[0]) / 2, (schoolFrontStart[1] + schoolFrontEnd[1]) / 2, heading);
   const photoToX = (photoX: number) => (photoX - 70) / 14.29 - 50.4;
@@ -102,7 +103,7 @@ export function addNakhimovSchool(mesh) {
   addMansardRoof(mesh, -18.4, -11.2, -14, -1, 27.7, 1.4, 3);
   const addWindow = (x: number, y: number, halfWidth: number, height: number, z: number, alpha = 191) =>
     mesh.addQuad(
-      ...[
+      ...([
         [-1, 0],
         [1, 0],
         [1, 1],
@@ -121,7 +122,7 @@ export function addNakhimovSchool(mesh) {
           y + up * height,
           alpha,
         ),
-      ),
+      ) as QuadCorners),
     );
   const addWindowColumn = (photoX: number, z: number, width: number, rows: number[][]) => {
     for (const [rowY, rowHeight] of rows) {
@@ -155,7 +156,7 @@ export function addNakhimovSchool(mesh) {
     for (const [radius, z, material, color, alpha] of [
       [1.18, 0.08, 15, schoolWhite, 255],
       [0.95, 0.12, 18, schoolGlass, 191],
-    ]) {
+    ] satisfies [radius: number, z: number, material: number, color: number[], alpha: number][]) {
       const centerVertex = mesh.addVertex(x, 20.9, z, 0, 0, 1, material, color, 0, 0, alpha);
       let previous = null;
       for (let i = 0; i <= 10; i++) {
@@ -330,7 +331,7 @@ export function addNakhimovSchool(mesh) {
       },
     );
   }
-  const towerBase = [centerX - 9.6, centerX + 9.6, -16.2, 0.3];
+  const towerBase: [x0: number, x1: number, z0: number, z1: number] = [centerX - 9.6, centerX + 9.6, -16.2, 0.3];
   addMansardRoof(mesh, ...towerBase, 23.7, 3.4, 1.2);
   addMansardRoof(mesh, towerBase[0] + 1.2, towerBase[1] - 1.2, towerBase[2] + 1.2, towerBase[3] - 1.2, 27.1, 3.3, 2.6, 2);
   addMansardRoof(mesh, towerBase[0] + 3.8, towerBase[1] - 3.8, towerBase[2] + 3.2, towerBase[3] - 3.2, 30.4, 2.2, 2.8, 1.9);
@@ -432,7 +433,7 @@ export function addNakhimovSchool(mesh) {
       const tangentZ = -normalX;
       for (const [rowY, rowHeight] of fourRows) {
         mesh.addQuad(
-          ...[
+          ...([
             [-1, 0],
             [1, 0],
             [1, 1],
@@ -451,7 +452,7 @@ export function addNakhimovSchool(mesh) {
               rowY + up * rowHeight,
               191,
             ),
-          ),
+          ) as QuadCorners),
         );
       }
     }

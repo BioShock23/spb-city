@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { addPediment } from '../../../facade-kit/kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../../../../shared/geometry/relief-primitives.ts';
 import { addRoofStatue } from '../../../facade-kit/build-winter-palace-facades.ts';
 import { addCarvedDoor } from '../../../central-sights.ts';
 import { isaacBronze, isaacPlinth, isaacRedGranite, isaacStone } from './colors.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** колонна из красного гранита с бронзовой капителью */
-const addGraniteColumn = (mesh, x: number, z: number) => {
+const addGraniteColumn = (mesh: MeshBuilder, x: number, z: number) => {
   mesh.shaft(x, 1.6, z, 1, 17.4, 16, isaacRedGranite, {
     baseMaterial: 23,
     baseColor: isaacBronze,
@@ -17,7 +17,7 @@ const addGraniteColumn = (mesh, x: number, z: number) => {
 };
 
 /** большой портик: шестнадцать колонн, фронтон с фигурами и двери */
-export const addMainPortico = (mesh) => {
+export const addMainPortico = (mesh: MeshBuilder) => {
   for (let i = 0; i < 8; i++) {
     addGraniteColumn(mesh, -20 + (i * 40) / 7, 38.5);
   }
@@ -60,7 +60,7 @@ export const addMainPortico = (mesh) => {
 };
 
 /** портик в один ряд колонн */
-export const addSidePortico = (mesh) => {
+export const addSidePortico = (mesh: MeshBuilder) => {
   for (let i = 0; i < 8; i++) {
     addGraniteColumn(mesh, -17.5 + i * 5, 46);
   }

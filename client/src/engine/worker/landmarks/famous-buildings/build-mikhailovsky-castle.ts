@@ -1,14 +1,16 @@
-// @ts-nocheck
 import { addBalustrade, addColumn, addPediment, addWindow } from '../facade-kit/kit.ts';
 import { addRoofStatue, addUrn } from '../facade-kit/build-winter-palace-facades.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { alignToEdge, spireGold } from './kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
+import type { QuadCorners } from '../../tiles/tile-geometry.ts';
 
 const ivoryStone = [222, 218, 206];
 
 /** Михайловский замок: фасады, обелиски, шпиль */
-export function buildMikhailovskyCastle(builder) {
+export function buildMikhailovskyCastle(builder: MeshBuilder) {
   const wallColor = [204, 138, 88];
   const trimStone = [186, 176, 168];
   const darkStone = [168, 160, 156];
@@ -74,7 +76,7 @@ export function buildMikhailovskyCastle(builder) {
       [20.1, 0.35, 0.5],
       [20.45, 0.7, 0.9],
     ],
-  };
+  } satisfies FacadeSpec;
   const frontSpec = {
     ...facadeSpec,
     belt: [
@@ -83,7 +85,7 @@ export function buildMikhailovskyCastle(builder) {
       [20, 0.4, 1.6],
       [20.4, 0.7, 2],
     ],
-  };
+  } satisfies FacadeSpec;
   buildFacade(builder, outline.slice(1, -2), facadeSpec);
   for (const [from, to] of [
     [outline[0], outline[1]],
@@ -112,7 +114,7 @@ export function buildMikhailovskyCastle(builder) {
   addWallSlab(builder, 0, 5.6, 6.4, 0.8, 0, 1.1, darkStone);
   for (const side of [1, -1]) {
     const passageVertex = (y: number, z: number) => builder.addVertex(side * 2.15, y, z, -side, 0, 0, 15, darkStone, z, y);
-    const corners = [passageVertex(0, -0.5), passageVertex(0, 0.7), passageVertex(5.8, 0.7), passageVertex(5.8, -0.5)];
+    const corners: QuadCorners = [passageVertex(0, -0.5), passageVertex(0, 0.7), passageVertex(5.8, 0.7), passageVertex(5.8, -0.5)];
     if (side < 0) {
       builder.addQuad(...corners);
     } else {

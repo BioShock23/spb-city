@@ -1,13 +1,18 @@
-// @ts-nocheck
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { City } from '../../src/engine/shared/city/decode.ts';
+import type { Road } from '../../src/engine/shared/city/decode/roads-and-water.ts';
 import { followRoad, roadSurface, smoothRoads } from '../../src/engine/shared/driving/road-surface.ts';
 import { vehicles } from '../../src/engine/shared/driving/vehicles.ts';
 
-const close = (actual: number, expected: number) => assert.ok(Math.abs(actual-expected) < 1e-5, `${actual} vs ${expected}`);
-const road = (p: number[],z,flags={}) => ({points: p, z, roadClass:1, w:11, ...flags});
+/** дорога, у которой тест сам задал высоты */
+type SlopedRoad = Road & {z: Float32Array};
+
+const close = (actual: number | null | undefined, expected: number) => assert.ok(Math.abs(actual!-expected) < 1e-5, `${actual} vs ${expected}`);
+const road = (p: number[],z: number[] | null,flags={}) => ({points: p, z, roadClass:1, w:11, ...flags}) as unknown as SlopedRoad;
+type TestCar = Parameters<typeof followRoad>[0];
 const land = () => false, river = () => true;
-const sample = (...R) => roadSurface({roads: R,names:[]});
+const sample = (...R: Road[]) => roadSurface({roads: R,names:[]} as unknown as City);
 
 test('irregular chainage, source quantisation, shared nodes and distinct decks', () => {
   const ramp = road([0,0, 1,0, 8,0, 28,0], [1,1.2,1.4,2.4]);
@@ -52,7 +57,7 @@ test('wide bridge samples the nearest segment across grid and tile boundaries', 
 test('a higher deck, an endpoint and an open drawbridge cannot supply phantom support', () => {
   const low = road([0,-15, 0,15], [2,2], {isBridge:true});
   const high = road([-20,0, 20,0], [8,8], {isBridge:true,nameIndex:1});
-  const ground = roadSurface({roads:[low,high],names:['Дворцовый мост']});
+  const ground = roadSurface({roads:[low,high],names:['Дворцовый мост']} as unknown as City);
   close(ground(0,0,2.15,river),2.15);
   close(ground(0,0,8.15,river),8.15);
   assert.equal(ground(0,0,.15,river),null);
@@ -66,7 +71,7 @@ test('the tyre plane reproduces uphill, downhill and sideways inclines at all wh
   const plane = (x: number,y: number) => 4 + .06*y - .03*x;
   for (const profile of vehicles) {
     for (const a of [0,Math.PI/2,Math.PI,4.2]) {
-      const car = {x:1,y:2,a,g:4};
+      const car = {x:1,y:2,a,g:4} as TestCar;
       followRoad(car,profile,plane);
       close(car.g,plane(1,2));
       close(Math.tan(car.slopePitch),.06*Math.cos(a)-.03*Math.sin(a));
@@ -75,7 +80,7 @@ test('the tyre plane reproduces uphill, downhill and sideways inclines at all wh
       followRoad(car,profile,()=>null);
       assert.deepEqual(car,held);
     }
-    const car = {x:0,y:0,a:0,g:4};
+    const car = {x:0,y:0,a:0,g:4} as TestCar;
     followRoad(car,profile,(x: number,y: number)=>x>0 && y>0 ? 4.65 : 4);
     close(car.g,4);
     close(car.slopePitch,0);

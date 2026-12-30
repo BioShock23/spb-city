@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addChurchWindow, churchGold, plinthGranite, whiteStone, windowGlass } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 const cathedralWhite = [236, 232, 220];
 const roofGreen = [74, 92, 84];
 
 /** стены, крыши и апсида */
-const addWalls = (mesh) => {
+const addWalls = (mesh: MeshBuilder) => {
   mesh
     .box(9, 0, 0, 33, 1, 30, 2, plinthGranite)
     .box(-15, 0, 0, 17, 1, 13, 2, plinthGranite)
@@ -37,7 +37,7 @@ const addWalls = (mesh) => {
 };
 
 /** окна, пилястры и боковые фронтоны */
-const addSides = (mesh) => {
+const addSides = (mesh: MeshBuilder) => {
   for (const side of [1, -1]) {
     for (const x of [3, 9, 15]) {
       addChurchWindow(mesh, x, 3, side * 14.05, 2, 4.6, 0);
@@ -61,7 +61,7 @@ const addSides = (mesh) => {
 };
 
 /** барабан с окнами, купол и золотая главка */
-const addCathedralDome = (mesh, x: number, z: number, y: number, radius: number, drumHeight: number, crossSize: number) => {
+const addCathedralDome = (mesh: MeshBuilder, x: number, z: number, y: number, radius: number, drumHeight: number, crossSize: number) => {
   mesh
     .lathe(
       x,
@@ -135,7 +135,7 @@ const addCathedralDome = (mesh, x: number, z: number, y: number, radius: number,
 };
 
 /** колокольня в два яруса */
-const addBellTower = (mesh) => {
+const addBellTower = (mesh: MeshBuilder) => {
   mesh
     .box(-19, 1, 0, 9.4, 20, 9.4, 15, cathedralWhite)
     .box(-19, 12, 0, 10.4, 0.7, 10.4, 15, whiteStone)
@@ -158,7 +158,7 @@ const addBellTower = (mesh) => {
 };
 
 /** Князь-Владимирский собор */
-export const addPrinceVladimirCathedral = (mesh) => {
+export const addPrinceVladimirCathedral = (mesh: MeshBuilder) => {
   mesh.at(-1137, 1409, -8.8);
   addWalls(mesh);
   addSides(mesh);

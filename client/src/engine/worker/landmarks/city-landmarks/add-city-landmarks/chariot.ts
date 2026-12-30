@@ -1,9 +1,20 @@
-// @ts-nocheck
 import { monumentBronze } from './colors.ts';
+import type { MeshBuilder, Color } from '../../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../../shared/math/scalar.ts';
+import type { StatueOptions } from '../../../../shared/landmarks/statues/kit.ts';
+
+export interface ChariotStyle {
+  bronzeColor?: Color;
+  /** кони веером: крайние позади */
+  isFanned?: Flag;
+  driverOptions?: StatueOptions;
+}
+
+export type AddChariot = ReturnType<typeof createChariotBuilder>;
 
 /** готовит функцию, которая ставит колесницу с упряжкой и возницей */
-export function createChariotBuilder(mesh) {
-  return (x, y, turn, frontX: number, baseY: number, horseCount: number, scale: number, style = {}) => {
+export function createChariotBuilder(mesh: MeshBuilder) {
+  return (x: number, y: number, turn: number, frontX: number, baseY: number, horseCount: number, scale: number, style: ChariotStyle = {}) => {
     mesh.at(x, y, turn);
     for (let i = 0; i < horseCount; i++) {
       mesh.horse(

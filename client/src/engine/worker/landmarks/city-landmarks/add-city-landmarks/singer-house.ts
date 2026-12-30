@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { pedestalGranite } from '../kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { AddSignText } from './sign-text.ts';
 
 /** фасады дома Зингера и вывеска «Дом книги» */
-export function addSingerHouse(mesh, addSignText) {
+export function addSingerHouse(mesh: MeshBuilder, addSignText: AddSignText) {
   const singerStone = [128, 122, 116];
   const singerTrim = [158, 150, 142];
   const singerGlass = [44, 52, 62];

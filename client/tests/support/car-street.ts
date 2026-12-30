@@ -1,10 +1,25 @@
 // @ts-nocheck
+import type { Crash } from '../../src/car/crash.ts';
+import type { DetailTile } from '../../src/engine/page/tiles/tile-assembly/kit.ts';
+import type { StandingCar } from '../../src/engine/page/traffic/cars/car-record.ts';
+import type { GameDouble } from './game.ts';
+
+export interface StreetOptions {
+  crash: Crash;
+  /** коробки: середина и половины сторон */
+  walls?: { x: number; y: number; length: number; width: number; yaw?: number }[];
+  ground?: (x: number, y: number) => number | null;
+  /** машина игрока, когда он из неё вышел */
+  own?: StandingCar | null;
+  audio?: object | null;
+}
+
 const { abs, cos, hypot, sin } = Math;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const TILE = 500;
 
 /** Улица для столкновений: стены, едущие, стоящие и припаркованные машины. Выталкивание круга из коробки повторяет движок. */
-export const createStreet = (game, { crash, walls = [], ground = () => 0, own = null, audio = null } = {}) => {
+export const createStreet = (game: GameDouble, { crash, walls = [], ground = () => 0, own = null, audio = null }: StreetOptions = {} as StreetOptions) => {
   Object.assign(game, { detailTiles: new Map(), ground });
   game.carTraffic.kill = (index) => {
     game.log.push(['TF.kill', index]);
@@ -61,7 +76,7 @@ export const createStreet = (game, { crash, walls = [], ground = () => 0, own = 
   });
 
   return {
-    park(...spots) {
+    park(...spots: number[][]): DetailTile {
       const cell = { origin: [0, 0], park: spots.flat(), drawnParkedCars: spots.flat() };
       game.detailTiles.set('0:0', cell);
       return cell;

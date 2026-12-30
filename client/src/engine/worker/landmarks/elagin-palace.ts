@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import {
   PI,
@@ -14,6 +13,7 @@ import {
   sin,
   whiteStone,
 } from '../../shared/landmarks/elagin-palace.ts';
+import type { MeshBuilder, Color } from '../../shared/geometry/mesh-builder.ts';
 
 const palaceWhite = [226, 226, 221];
 
@@ -21,7 +21,7 @@ const palaceGlass = [46, 52, 60];
 
 const palaceRoof = [196, 202, 204];
 
-const addFanlight = (mesh, x: number, y: number, radius: number, z: number, color: number[], material: number) => {
+const addFanlight = (mesh: MeshBuilder, x: number, y: number, radius: number, z: number, color: number[], material: number) => {
   for (let i = 0; i < 8; i++) {
     const fromAngle = (i * PI) / 8;
     const toAngle = fromAngle + PI / 8;
@@ -33,10 +33,10 @@ const addFanlight = (mesh, x: number, y: number, radius: number, z: number, colo
   }
 };
 
-const addStuccoBlock = (mesh, x: number, y: number, z: number, width: number, height: number, depth: number, color: number[]) => mesh.box(x, y, z, width, height, depth, 15, color);
+const addStuccoBlock = (mesh: MeshBuilder, x: number, y: number, z: number, width: number, height: number, depth: number, color: number[]) => mesh.box(x, y, z, width, height, depth, 15, color);
 
 /** Елагин дворец: корпус, купол ротонды, колонны и окна */
-export function addElaginPalace(mesh) {
+export function addElaginPalace(mesh: MeshBuilder) {
   placeAtEastFacade(mesh);
   mesh.box(0, 0, -13.2, 49.6, 2, 30, 2, plinthStone);
   addStuccoBlock(mesh, 0, 2, -13.8, 30, 10, 22.4, palaceWhite);
@@ -128,13 +128,13 @@ export function addElaginPalace(mesh) {
     placeAtFacade(mesh, face);
     mesh.box(columnX, 2, columnZ, 0.5, 8.5, 0.5, 15, whiteStone);
   }
-  let lastFace = 0;
+  let lastFace: string | number = 0;
   for (const [face, x, y, width, height, z, isArched] of palaceWindows) {
     if (face != lastFace) {
       placeAtFacade(mesh, (lastFace = face));
     }
     addWallSlab(mesh, x, y - 0.18, width + 0.44, height + (isArched ? 0.18 : 0.4), z - 0.1, z + 0.09, whiteStone, 15, 7);
-    ((material, color, alpha, glassZ) =>
+    ((material, color: Color, alpha, glassZ) =>
       mesh.addQuad(
         mesh.addVertex(x - width / 2, y, glassZ, 0, 0, 1, material, color, x - width / 2, y, alpha),
         mesh.addVertex(x + width / 2, y, glassZ, 0, 0, 1, material, color, x + width / 2, y, alpha),

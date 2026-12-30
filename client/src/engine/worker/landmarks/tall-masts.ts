@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { PI, tallMasts } from '../../shared/landmarks/southern-details.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 
 const MASTS_DEGREES_PER_RADIAN = 180 / PI;
 
-export function addTallMasts(mesh) {
+export function addTallMasts(mesh: MeshBuilder) {
   const concreteColor = [206, 202, 194];
   const whiteColor = [226, 229, 231];
   for (const [x, y] of tallMasts) {

@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { buildingRings } from '../tile-geometry.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { hash01 } from '../../../shared/city/grid.ts';
 import { streetFrontKind } from '../../geometry/buildings.ts';
 import { workerCityState } from '../worker-city.ts';
 import { addBox } from '../../geometry/facades.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** распахнутые кованые ворота в арках домов */
-export function addArchGates({ first, buildings, tile, segments, originX, originY, isInTile, solids }) {
+export function addArchGates({ first, buildings, tile, segments, originX, originY, isInTile, solids }: Pick<StreetTileParts, 'first' | 'buildings' | 'tile' | 'segments' | 'originX' | 'originY' | 'isInTile' | 'solids'>) {
   if (first >= 0) {
     for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
       const arches = buildings.arch.get(buildingIndex);

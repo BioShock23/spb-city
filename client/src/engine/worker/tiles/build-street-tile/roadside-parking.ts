@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { workerCityState } from '../worker-city.ts';
 import { parkingSide } from '../../../shared/traffic/lanes.ts';
 import { parkingOccupancy } from '../../traffic/parking.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { hash01, TILE_SIZE } from '../../../shared/city/grid.ts';
 import { buildingHits } from '../ground-mask.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** машины у тротуара вдоль дорог */
-export function parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLandmark, originX, originY, cars }) {
+export function parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLandmark, originX, originY, cars }: Pick<StreetTileParts, 'tile' | 'roads' | 'isAtEntrance' | 'isInPark' | 'isNearLandmark' | 'originX' | 'originY' | 'cars'>) {
   const stopNodes = (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 2 || node[0] == 3);
   for (const road of roads) {
     const parkingSides = parkingSide(road);
@@ -63,7 +63,7 @@ export function parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLand
 }
 
 /** убирает машины, попавшие в стены */
-export function removeCarsInsideBuildings({ cars, tile, originX, originY }) {
+export function removeCarsInsideBuildings({ cars, tile, originX, originY }: Pick<StreetTileParts, 'cars' | 'tile' | 'originX' | 'originY'>) {
   for (let i = cars.length - 4; i >= 0; i -= 4) {
     if (
       [-1.7, 0, 1.7].some((offset) =>

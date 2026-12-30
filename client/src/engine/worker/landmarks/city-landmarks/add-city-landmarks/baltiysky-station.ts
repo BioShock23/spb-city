@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { plasterWhite } from './colors.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** Балтийский вокзал */
-export function addBaltiyskyStation(mesh) {
+export function addBaltiyskyStation(mesh: MeshBuilder) {
   mesh.at(-946.85, -3524.8, 177.2);
   const stationCream = [232, 214, 166];
   const stationRoof = [96, 108, 104];
@@ -123,7 +123,7 @@ export function addBaltiyskyStation(mesh) {
     const from = [Math.cos(angle) * 14, 8.6 + Math.sin(angle) * 8.4];
     const to = [Math.cos(nextAngle) * 14, 8.6 + Math.sin(nextAngle) * 8.4];
     const midAngle = (angle + nextAngle) / 2;
-    const vaultVertex = (spot, z: number) =>
+    const vaultVertex = (spot: number[], z: number) =>
       mesh.addVertex(
         spot[0],
         spot[1],

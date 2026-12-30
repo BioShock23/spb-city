@@ -1,17 +1,17 @@
-// @ts-nocheck
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addBalustrade, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addRoundPanel, darkGlass, forEachTowerFace } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** дом с двумя башнями и аркой на площади Льва Толстого */
-export function addTolstoySquareHouse(mesh) {
+export function addTolstoySquareHouse(mesh: MeshBuilder) {
   const wallColor = [222, 208, 176];
   const stoneGrey = [112, 106, 98];
   const leftEnd = [-231.6, 3009];
   const rightEnd = [-195.2, 3003];
   const height = 25.6;
-  const addTowerBelt = (radius: number, y: number, profile, color = stoneGrey) =>
+  const addTowerBelt = (radius: number, y: number, profile: number[][], color = stoneGrey) =>
     mesh.lathe(
       0,
       y,

@@ -1,11 +1,25 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { HookLinks } from '../src/engine-hooks.ts';
 import { createHooks } from '../src/engine-hooks.ts';
 
-const createParts = (log) => {
-  const record = (name: string, answer?) => (...args) => {
+type HooksOptions = Parameters<typeof createHooks>[0];
+type Call = (...args: unknown[]) => unknown;
+
+/** те же ответы, но без требований к аргументам: тесты подают только нужное */
+interface LooseHooks {
+  start: Call;
+  showCrowd: Call;
+  offerLook: (look: (dx: number, dy: number) => void) => void;
+  car: { drive: Call; heading: Call; inside: unknown; follow: unknown; pitch: unknown; bodyPitch: unknown; bodyRoll: unknown };
+  crash: { connect: Call; strike: Call; block: Call; crunch: Call; self: unknown; version: unknown };
+  player: { view: Call; lookSpeed: Call; walkSpeed: Call; boost: Call; running: Call; carry: Call; jump: Call; pace: unknown; lowered: unknown };
+  police: { wanted: unknown };
+}
+
+const createParts = (log: unknown[]) => {
+  const record = (name: string, answer?: unknown) => (...args: unknown[]) => {
     log.push([name, ...args]);
     return answer;
   };
@@ -19,16 +33,16 @@ const createParts = (log) => {
   };
 };
 
-const createStarted = (log = []) => {
+const createStarted = (log: unknown[] = []) => {
   const parts = createParts(log);
-  const hooks = createHooks({ prepare() {}, start: () => parts });
+  const hooks = createHooks({ prepare() {}, start: () => parts } as unknown as HooksOptions) as unknown as LooseHooks;
   hooks.start({});
   return hooks;
 };
 
 test('Call_BeforeGameIsReady_AnswersCalmly', () => {
   // Arrange
-  const hooks = createHooks({ prepare() {}, start() {} });
+  const hooks = createHooks({ prepare() {}, start() {} } as unknown as HooksOptions) as unknown as LooseHooks;
 
   // Act
   const answers = {
@@ -51,10 +65,10 @@ test('Call_BeforeGameIsReady_AnswersCalmly', () => {
 
 test('Create_Always_PreparesPageBeforeEngine', () => {
   // Arrange
-  const log = [];
+  const log: unknown[] = [];
 
   // Act
-  createHooks({ prepare: () => log.push('prepare'), start: () => log.push('start') });
+  createHooks({ prepare: () => log.push('prepare'), start: () => log.push('start') } as unknown as HooksOptions);
 
   // Assert
   assert.deepEqual(log, ['prepare']);
@@ -62,9 +76,9 @@ test('Create_Always_PreparesPageBeforeEngine', () => {
 
 test('Start_WorldConnectedEarlier_PassesWorldToCrash', () => {
   // Arrange
-  const log = [];
+  const log: unknown[] = [];
   const world = { game: 1 };
-  const hooks = createHooks({ prepare() {}, start: () => createParts(log) });
+  const hooks = createHooks({ prepare() {}, start: () => createParts(log) } as unknown as HooksOptions) as unknown as LooseHooks;
   hooks.crash.connect(world);
 
   // Act
@@ -76,9 +90,9 @@ test('Start_WorldConnectedEarlier_PassesWorldToCrash', () => {
 
 test('Start_CrowdAndLookOfferedAnyTime_ReachGame', () => {
   // Arrange
-  const looked = [];
-  let engine;
-  const hooks = createHooks({ prepare() {}, start: (game, given) => (engine = given) && createParts([]) });
+  const looked: number[][] = [];
+  let engine!: HookLinks;
+  const hooks = createHooks({ prepare() {}, start: (game: unknown, given: HookLinks) => (engine = given) && createParts([]) } as unknown as HooksOptions) as unknown as LooseHooks;
   hooks.offerLook((dx, dy) => looked.push([dx, dy]));
   hooks.start({});
 
@@ -104,7 +118,7 @@ test('ShowCrowd_Always_ReturnsSameMenToEngine', () => {
 
 test('Crunch_OwnCar_SoundsAndHurtsDriver', () => {
   // Arrange
-  const log = [];
+  const log: unknown[] = [];
   const hooks = createStarted(log);
 
   // Act
@@ -127,9 +141,9 @@ test('Call_GameIsReady_ReachesParts', () => {
 
 test('Running_WhileSliding_KeepsWeaponFromRunPose', () => {
   // Arrange
-  const asked = [];
-  const parts = { ...createParts([]), footwork: { run: () => false }, weapon: { running: (wanted) => asked.push(wanted) && wanted } };
-  const hooks = createHooks({ prepare() {}, start: () => parts });
+  const asked: unknown[] = [];
+  const parts = { ...createParts([]), footwork: { run: () => false }, weapon: { running: (wanted: unknown) => asked.push(wanted) && wanted } };
+  const hooks = createHooks({ prepare() {}, start: () => parts } as unknown as HooksOptions) as unknown as LooseHooks;
   hooks.start({});
 
   // Act

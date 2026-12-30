@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { ironColor } from './colors.ts';
 import { localFrame } from './primitives.ts';
+import type { StreetDrawing } from '../extend-street-kit.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** тумбы с провисающими цепями */
 export const createChainPosts =
-  ({ addCylinder, addFineDetail, addBar }) =>
-  (x: number, y: number, z: number, yaw, seed, postCount = 5) => {
+  ({ addCylinder, addFineDetail, addBar }: StreetDrawing) =>
+  (x: number, y: number, z: number, yaw: number, seed: number, postCount = 5) => {
     const frame = localFrame(x, y, yaw);
     const spacing = 1.75;
     for (let i = 0; i < postCount; i++) {
@@ -35,7 +36,7 @@ export const createChainPosts =
 
 /** складной рекламный щит */
 export const createSandwichBoard =
-  ({ builder }) =>
+  ({ builder }: StreetDrawing) =>
   (x: number, y: number, z: number, yaw: number, seed: number) => {
     const frame = localFrame(x, y, yaw);
     const posterColor = [(seed * 255) | 0, ((seed * 907) % 255) | 0, ((seed * 3301) % 255) | 0];
@@ -51,7 +52,7 @@ export const createSandwichBoard =
           sinYaw * 0.95,
           0.25,
           cosYaw * 0.95,
-          ...color,
+          ...(color as Vec3),
           (across + 0.3) / 0.6,
           up / 1.05,
         );
@@ -72,8 +73,8 @@ export const createSandwichBoard =
 
 /** синий почтовый ящик */
 export const createMailbox =
-  ({ builder, addBox, addCylinder, addPanel }) =>
-  (x, y, z: number, yaw, seed) => {
+  ({ builder, addBox, addCylinder, addPanel }: StreetDrawing) =>
+  (x: number, y: number, z: number, yaw: number, seed: number) => {
     addBox(builder, x, y, z, yaw, 0.04, 0.04, 0.7, [60, 64, 68]);
     addBox(builder, x, y, z + 0.7, yaw, 0.25, 0.19, 0.62, [34, 78, 160]);
     addCylinder(x, y, z + 1.32, 0.24, 0.1, 0.1, 8, [34, 78, 160]);

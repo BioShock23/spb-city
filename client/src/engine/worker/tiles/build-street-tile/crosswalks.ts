@@ -1,16 +1,17 @@
-// @ts-nocheck
 import { workerCityState } from '../worker-city.ts';
 import { TILE_SIZE } from '../../../shared/city/grid.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** зебры на ближайшей к точке перехода дороге */
-export function addCrosswalks({ tile, originX, originY, roads, decals }) {
+export function addCrosswalks({ tile, originX, originY, roads, decals }: Pick<StreetTileParts, 'tile' | 'originX' | 'originY' | 'roads' | 'decals'>) {
   for (const node of workerCityState.pointsByTile.get(tile) || []) {
     if (node[0] != 3 || node[1] < originX || node[1] >= originX + TILE_SIZE || node[2] < originY || node[2] >= originY + TILE_SIZE) {
       continue;
     }
     let nearest = 3;
-    let crossing = null;
+    let crossing: [x: number, y: number, dirX: number, dirY: number, halfWidth: number, z: number, isBridge: Road['isBridge']] | null = null;
     for (const road of roads) {
       if (road.roadClass > 4) {
         continue;

@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
 import { addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { gildedColor, shopGlass } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** Казанский собор с куполом и колоннадами */
-export function buildKazanCathedral(builder) {
+export function buildKazanCathedral(builder: MeshBuilder) {
   const lightStone = [172, 158, 132];
   const midStone = [156, 142, 118];
   const darkStone = [138, 126, 106];

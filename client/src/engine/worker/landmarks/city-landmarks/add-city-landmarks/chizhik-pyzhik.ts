@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { pedestalGranite } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** Чижик-Пыжик на Фонтанке */
-export function addChizhikPyzhik(mesh) {
+export function addChizhikPyzhik(mesh: MeshBuilder) {
   mesh
     .at(1223.8, 284.05, 216.3)
     .box(0, -1.5, 0, 0.5, 0.12, 0.5, 2, pedestalGranite)

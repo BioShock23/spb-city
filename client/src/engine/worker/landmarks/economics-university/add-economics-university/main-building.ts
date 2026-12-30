@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addArchedDoor,
   addDentils,
@@ -15,9 +14,10 @@ import { addBalustrade, addPediment, addWindow } from '../../facade-kit/kit.ts';
 import { addInscription } from '../../../../shared/geometry/lettering.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { placeCampus, useCampusFrame } from './campus.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** стены, карнизы и вальмовая крыша с трубами */
-const addBody = (mesh) => {
+const addBody = (mesh: MeshBuilder) => {
   mesh
     .box(1.6, 0, -54.75, 46.8, 17.2, 20.7, 15, bankYellow)
     .box(2.15, 0, -66.4, 21.3, 17.2, 2.8, 15, bankYellow)
@@ -55,7 +55,7 @@ const addBody = (mesh) => {
 };
 
 /** окна трёх этажей друг над другом */
-const addWindowStack = (mesh, x: number, wallZ: number) => {
+const addWindowStack = (mesh: MeshBuilder, x: number, wallZ: number) => {
   addWindow(mesh, x, 1.6, 1.35, 2.2, wallZ, {
     sill: 1,
   });
@@ -75,7 +75,7 @@ const addWindowStack = (mesh, x: number, wallZ: number) => {
 };
 
 /** окна и руст по бокам от портика */
-const addSideBays = (mesh) => {
+const addSideBays = (mesh: MeshBuilder) => {
   for (const side of [-1, 1]) {
     for (const offset of [10.95, 15.4, 19.85]) {
       addWindowStack(mesh, 1.6 + side * offset, -44.4);
@@ -88,7 +88,7 @@ const addSideBays = (mesh) => {
 };
 
 /** аркада под портиком: двери, арки, медальоны */
-const addArcade = (mesh) => {
+const addArcade = (mesh: MeshBuilder) => {
   for (let i = -2; i < 3; i++) {
     const x = 1.6 + i * 3.48;
     addWindow(mesh, x, 7.4, 1.4, 2.9, -44.4, {
@@ -129,7 +129,7 @@ const addArcade = (mesh) => {
 };
 
 /** портик над аркадой: колонны, фронтон с грифонами, статуи */
-const addPortico = (mesh) => {
+const addPortico = (mesh: MeshBuilder) => {
   for (let i = 0; i < 6; i++) {
     const columnX = -6.5 + i * 3.24;
     mesh.shaft(columnX, 6.45, -40.5, 0.5, 8.6, 15, bankWhite, {
@@ -186,7 +186,7 @@ const addPortico = (mesh) => {
 };
 
 /** окна задней и боковых стен */
-const addRearWindows = (mesh) => {
+const addRearWindows = (mesh: MeshBuilder) => {
   useCampusFrame(mesh, 180);
   for (const windowX of [-22.2, -17.6, 7.6 - 1.6 * 0 + 3.8, 16.1]) {
     addWindowStack(mesh, windowX, windowX < -13 || windowX > 9 ? 65.1 : 67.8);
@@ -203,7 +203,7 @@ const addRearWindows = (mesh) => {
 };
 
 /** главный корпус посреди двора */
-export const addMainBuilding = (mesh) => {
+export const addMainBuilding = (mesh: MeshBuilder) => {
   useCampusFrame(mesh);
   addBody(mesh);
   addSideBays(mesh);

@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { buildShopSigns } from '../../props/shop-signs.ts';
 import { addWindowLights } from '../../props/shop-lights.ts';
 import { releaseBuffer } from '../../../shared/geometry/mesh-unpack.ts';
 import { workerCityState } from '../worker-city.ts';
 import { isInSummerGarden } from '../../landmarks/central-sights.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { PlaceTest, StreetInstances, StreetTileParts } from '../build-street-tile.ts';
 
 /** вывески и источники света: к лампам вывесок добавлены фонари над крыльцами */
-export function buildSignsWithLights({ tile, originX, originY, transfers, instances }) {
+export function buildSignsWithLights({ tile, originX, originY, transfers, instances }: Pick<StreetTileParts, 'tile' | 'originX' | 'originY' | 'transfers' | 'instances'>) {
   const furniture = buildShopSigns(tile, originX, originY, transfers);
   const porches = instances.porch;
   const lights = [...(furniture.facadeLights || [])];
@@ -22,8 +22,8 @@ export function buildSignsWithLights({ tile, originX, originY, transfers, instan
 }
 
 /** списки экземпляров в типизированные массивы, пустые пропускает */
-export function packInstances(instances, transfers) {
-  const instanceArrays = {};
+export function packInstances(instances: StreetInstances, transfers: ArrayBuffer[]) {
+  const instanceArrays: Record<string, Float32Array<ArrayBuffer>> = {};
   for (const kind in instances) {
     if (instances[kind].length) {
       instanceArrays[kind] = new Float32Array(instances[kind]);
@@ -34,7 +34,7 @@ export function packInstances(instances, transfers) {
 }
 
 /** карта земли: биты газонов и размытая картинка 1024 на 1024 в шестнадцати битах */
-export function packGroundMask(groundMask: number[]) {
+export function packGroundMask(groundMask: Uint8ClampedArray<ArrayBuffer>) {
   const grassBits = new Uint8Array(131072);
   for (let i = 0; i < 1048576; i++) {
     if (groundMask[i * 4] > 175 && groundMask[i * 4 + 1] < 50 && groundMask[i * 4 + 2] < 50) {
@@ -53,8 +53,8 @@ export function packGroundMask(groundMask: number[]) {
 }
 
 /** дорожки плитки длиннее девяти метров: число координат, ширина, координаты */
-export function collectYardPaths(tile: number, isInTile) {
-  const yardData = [];
+export function collectYardPaths(tile: number, isInTile: PlaceTest) {
+  const yardData: number[] = [];
   for (const passage of workerCityState.pathsByTile.get(tile) || []) {
     const path = passage.path;
     if (!isInTile(path[0], path[1]) || isInSummerGarden(path[0], path[1])) {
@@ -65,14 +65,14 @@ export function collectYardPaths(tile: number, isInTile) {
       pathLength += vectorLength(path[i] - path[i - 2], path[i + 1] - path[i - 1]);
     }
     if (pathLength > 9) {
-      yardData.push(path.length, passage.kind == 3 ? 3.6 : 1.7, ...path);
+      yardData.push(path.length, passage.kind == 3 ? 3.6 : 1.7, ...(path as Float32Array));
     }
   }
   return yardData;
 }
 
 /** размывает зелёный канал карты земли по соседям: сначала строки, затем столбцы */
-const blurMask = (groundMask: number[]) => {
+const blurMask = (groundMask: Uint8ClampedArray<ArrayBuffer>) => {
   const previousLine = new Uint8Array(1024);
   for (let row = 0; row < 1024; row++) {
     let pixel = row * 1024 * 4 + 1;

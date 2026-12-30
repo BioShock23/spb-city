@@ -1,14 +1,14 @@
-// @ts-nocheck
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
 import { addWindow, archOutline } from '../facade-kit/kit.ts';
 import { shopGlass } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 const patinaBronze = [88, 106, 82];
 
 /** стена с арочным проёмом и откосами */
-const addArchedWall = (builder, x: number, wallWidth: number, wallHeight: number, archWidth: number, archTop: number, archRise: number, frontZ: number, depth: number, color: number[], material = 2) => {
+const addArchedWall = (builder: MeshBuilder, x: number, wallWidth: number, wallHeight: number, archWidth: number, archTop: number, archRise: number, frontZ: number, depth: number, color: number[], material = 2) => {
   const vertex = (vx: number, vy: number, vz: number, normalX: number, normalY: number, normalZ: number) =>
     builder.addVertex(vx, vy, vz, normalX, normalY, normalZ, material, color, vx + vy * 0, vy);
   const outline = [[x + archWidth / 2, 0]];
@@ -57,7 +57,7 @@ const addArchedWall = (builder, x: number, wallWidth: number, wallHeight: number
 };
 
 /** похоже на Елисеевский: огромные арочные витрины, скульптуры */
-export function buildEliseyevEmporium(builder) {
+export function buildEliseyevEmporium(builder: MeshBuilder) {
   const stoneColor = [134, 122, 114];
   const trimColor = [152, 136, 124];
   const baseYaw = -14;

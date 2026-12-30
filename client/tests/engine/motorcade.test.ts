@@ -1,16 +1,16 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { TrafficCar } from '../../src/engine/page/traffic/cars/car-record.ts';
 import { keepSpacing } from '../../src/engine/page/traffic/motorcade/convoy-driving.ts';
 import { pullOverShift } from '../../src/engine/page/traffic/motorcade/giving-way.ts';
 
-const rounded = (values) => values.map((value: number) => Number(value.toFixed(3)));
+const rounded = (values: number[]) => values.map((value: number) => Number(value.toFixed(3)));
 
-const createCarInLane = (road, laneIndex: number, direction = 1) => ({
+const createCarInLane = (road: object, laneIndex: number, direction = 1) => ({
   halfWidth: 0.95,
   currentPath: { laneIndex, a: { r: { points: [0, 0, 100, 0], roadClass: 1, laneCount: 4, ...road }, direction, laneCount: 3 } },
-});
+}) as unknown as TrafficCar;
 
 test('PullOverShift_OneWayRoad_MovesToNearestCurb', () => {
   // Arrange
@@ -20,12 +20,12 @@ test('PullOverShift_OneWayRoad_MovesToNearestCurb', () => {
   const [[right], [left]] = [0, 2].map((laneIndex) => pullOverShift(createCarInLane(road, laneIndex)));
 
   // Assert
-  assert.deepEqual(rounded([right, left]), [0.63, -2.85]);
+  assert.deepEqual(rounded([right, left] as number[]), [0.63, -2.85]);
 });
 
 test('PullOverShift_AtCrossing_StaysInLane', () => {
   // Arrange
-  const car = { halfWidth: 0.95, currentPath: { isConnector: 1 } };
+  const car = { halfWidth: 0.95, currentPath: { isConnector: 1 } } as unknown as TrafficCar;
 
   // Act
   const shift = pullOverShift(car);
@@ -36,7 +36,7 @@ test('PullOverShift_AtCrossing_StaysInLane', () => {
 
 test('KeepSpacing_TailFellBehind_SlowsLeadersAndSpeedsTail', () => {
   // Arrange
-  const convoy = [0, -14, -60].map((x) => ({ x, y: 0 }));
+  const convoy = [0, -14, -60].map((x) => ({ x, y: 0 }) as TrafficCar);
 
   // Act
   keepSpacing(convoy);

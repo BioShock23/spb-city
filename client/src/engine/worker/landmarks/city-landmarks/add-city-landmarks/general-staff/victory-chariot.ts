@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { addEagleStatue } from '../../../facade-kit.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 const chariotBronze = [106, 104, 80];
 
 /** шестёрка коней */
-export const addChariotHorses = (mesh) => {
+export const addChariotHorses = (mesh: MeshBuilder) => {
   const cosTurn = Math.cos((36.2 * Math.PI) / 180);
   const sinTurn = Math.sin((36.2 * Math.PI) / 180);
   for (let i = 0; i < 6; i++) {
@@ -19,7 +19,7 @@ export const addChariotHorses = (mesh) => {
 };
 
 /** воины, колесница и Слава с орлом на древке */
-export const addChariotRiders = (mesh) => {
+export const addChariotRiders = (mesh: MeshBuilder) => {
   mesh.at(81, -109, 36.2 + 180);
   for (const side of [1, -1]) {
     mesh

@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { addRailingPanel, graniteRed } from './kit.ts';
 import { addPortico } from '../facade-kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** жёлтый дом с закруглённым углом и двумя портиками */
-export function addArcadedCornerHouse(mesh) {
+export function addArcadedCornerHouse(mesh: MeshBuilder) {
   const facadeYellow = [234, 208, 136];
   const trimWhite = [240, 237, 226];
   const facadeStyle = {
@@ -28,7 +29,7 @@ export function addArcadedCornerHouse(mesh) {
       [13.3, 0.35, 0.8],
       [13.65, 0.3, 1.05],
     ],
-  };
+  } satisfies FacadeSpec;
   const mainStart = [701.6, 341.8];
   const mainEnd = [779.8, 319];
   buildFacade(mesh, [mainStart, mainEnd], facadeStyle);

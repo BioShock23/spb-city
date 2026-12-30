@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { hash01 } from '../../../../shared/city/grid.ts';
 import { buildingSeed } from '../../../geometry/buildings/kit.ts';
+import type { BuildingParts } from '../buildings.ts';
 
 /** аттик над карнизом с гребнем или тумбами */
-export function addAttic({ facade, edge, building, bayWindows, mesh }) {
+export function addAttic({ facade, edge, building, bayWindows, mesh }: Pick<BuildingParts, 'facade' | 'edge' | 'building' | 'bayWindows' | 'mesh'>) {
   const { color, turretEdge, baseStyle, eaveY, buildingIndex } = building;
   const { isShopFront, width, normalX, normalY } = edge;
   const { grid, pointAt, vertexAt, dirX, dirY } = facade;
@@ -23,7 +23,7 @@ export function addAttic({ facade, edge, building, bayWindows, mesh }) {
       const backEnd = pointAt(start + span, back);
       const frontEnd = pointAt(start + span, front);
       const frontStart = pointAt(start, front);
-      const addFace = (from, to, normal) =>
+      const addFace = (from: number[], to: number[], normal: number[]) =>
         mesh.quad(
           vertexAt(from, y, normal, color),
           vertexAt(to, y, normal, color),

@@ -1,20 +1,22 @@
-// @ts-nocheck
 import { plasterWhite, lampGold } from './colors.ts';
 import { pedestalGranite } from '../kit.ts';
 import { addColumnShaft } from '../../../../shared/landmarks/statues.ts';
 import { addMedallion } from '../../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../../shared/math/scalar.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** Преображенский собор с оградой из пушек */
-export function addPreobrazhenskyCathedral(mesh) {
+export function addPreobrazhenskyCathedral(mesh: MeshBuilder) {
   mesh.at(2046.4, 443.1, 178.3);
   const cathedralCream = [226, 214, 184];
   const domeGreen = [74, 94, 88];
-  const addWindowRow = (startX: number, y: number, startZ: number, stepX: number, stepZ: number, count: number, windowWidth: number, windowHeight: number, style = {}) => {
+  const addWindowRow = (startX: number, y: number, startZ: number, stepX: number, stepZ: number, count: number, windowWidth: number, windowHeight: number, style: { hasPediment?: Flag } = {}) => {
     for (let i = 0; i < count; i++) {
       const x = startX + stepX * i;
       const z = startZ + stepZ * i;
-      const glassSize = stepZ ? [0.16, windowHeight, windowWidth] : [windowWidth, windowHeight, 0.16];
-      const frameSize = stepZ ? [0.1, windowHeight + 0.5, windowWidth + 0.5] : [windowWidth + 0.5, windowHeight + 0.5, 0.1];
+      const glassSize: Vec3 = stepZ ? [0.16, windowHeight, windowWidth] : [windowWidth, windowHeight, 0.16];
+      const frameSize: Vec3 = stepZ ? [0.1, windowHeight + 0.5, windowWidth + 0.5] : [windowWidth + 0.5, windowHeight + 0.5, 0.1];
       mesh.box(x, y - 0.25, z, ...frameSize, 15, plasterWhite).box(x, y, z, ...glassSize, 18, [40, 46, 54]);
       if (style.hasPediment) {
         mesh.addPediment(x, y + windowHeight + 0.45, z, windowWidth + 1.1, 0.6, 0.5, 15, plasterWhite, stepZ ? Math.PI / 2 : 0);

@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 /** Большеохтинский мост */
-export function addBolsheokhtinskyBridge(mesh) {
+export function addBolsheokhtinskyBridge(mesh: MeshBuilder) {
   const trussSteel = [124, 132, 134];
   const towerStone = [162, 154, 144];
   const towerBrick = [152, 120, 108];

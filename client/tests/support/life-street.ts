@@ -2,13 +2,72 @@
 import { createGame } from './game.ts';
 import { loadPeople } from './subjects/people.ts';
 import { createWorld } from './world.ts';
+import type { Pose } from '../../src/engine/page/people/pose-library.ts';
+import type { Walker } from '../../src/engine/page/people/walkers/kit.ts';
+import type { SceneEntry } from '../../src/engine/page/places/scene-engine.ts';
+import type { People } from '../../src/people/index.ts';
+import type { Spill } from '../../src/world/blood-pools.ts';
+import type { GameDouble } from './game.ts';
+
+interface SceneOptions {
+  x?: number;
+  y?: number;
+  people?: object[];
+  ground?: number | null;
+  bad?: boolean;
+}
+
+export interface SceneManDouble {
+  x: number;
+  y: number;
+  z: number;
+  a: number;
+  heightScale: number;
+  currentPose: Pose;
+  /** где стоял, когда его последний раз ставили в позу */
+  drawnAt?: number[];
+}
+
+export type SceneDouble = SceneEntry & { stage: { people: SceneManDouble[] } };
+
+interface StreetCarDouble {
+  x: number;
+  y: number;
+  a: number;
+  speed: number;
+  sideSpeed: number;
+}
+
+interface LifeStreetOptions {
+  people?: Walker[];
+  scenes?: SceneDouble[];
+  car?: StreetCarDouble | null;
+  seed?: number;
+  /** остальное: поля поддельной игры */
+  [field: string]: unknown;
+}
+
+type Found = NonNullable<ReturnType<People['trace']>>;
+
+export interface LifeStreet {
+  crowd: Walker[] | undefined;
+  car: StreetCarDouble | null | undefined;
+  spots: Spill[];
+  moans: unknown[];
+  game: GameDouble;
+  people: People;
+  shoot: (from: number[], dir: number[], force?: number) => Found;
+  shootDown: (man: Walker, dir?: number[], force?: number) => Found;
+  advance: (seconds: number, step?: number, onStep?: (dt: number) => void) => void;
+  drive: (seconds: number, onStep?: () => void) => void;
+}
 
 const STEP = 1 / 30;
 
 export const NORTH = [0, 0, -1];
 export const EAST = [1, 0, 0];
 
-export const createMan = (props = {}) => ({ x: 0, y: 10, yaw: 0, heightScale: 1, r: 'road', walkSpeed: 1.2, dir: 1, seed: 0.5, appearance: { heightScale: 1, walkClip: 'walk' }, ...props });
+export const createMan = (props: object = {}): Walker => ({ x: 0, y: 10, yaw: 0, heightScale: 1, r: 'road', walkSpeed: 1.2, dir: 1, seed: 0.5, appearance: { heightScale: 1, walkClip: 'walk' }, ...props });
 
 class SceneMan {
   constructor(props) {
@@ -23,7 +82,7 @@ class SceneMan {
 }
 
 /** Уличная сцена движка со своими местными координатами: центр сцены в точке (x, y) города. */
-export const createScene = ({ x = 0, y = 10, people: men = [{}], ground = 0, bad = false } = {}) => ({
+export const createScene = ({ x = 0, y = 10, people: men = [{}], ground = 0, bad = false }: SceneOptions = {}): SceneDouble => ({
   description: { x, y },
   stage: {
     description: { z: 0 },
@@ -35,7 +94,7 @@ export const createScene = ({ x = 0, y = 10, people: men = [{}], ground = 0, bad
   },
 });
 
-export const createStreet = async ({ people: men = [], scenes = [], car, seed = 1, ...overrides } = {}) => {
+export const createStreet = async ({ people: men = [], scenes = [], car, seed = 1, ...overrides }: LifeStreetOptions = {}): Promise<LifeStreet> => {
   createWorld({ seed });
   const { createPeople } = await loadPeople();
   const street = { crowd: men, car, spots: [], moans: [] };

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 import { addDumaTower } from './add-duma-tower.ts';
 import { addRedCathedral } from './add-red-cathedral.ts';
@@ -27,7 +26,7 @@ import { addSteepleChurches } from './build-historic-landmarks/steeple-churches.
 import { addSummerPalace } from './build-historic-landmarks/summer-palace.ts';
 
 /** приглушает цвет штукатурки, жёлтую сильнее */
-const darkenPlaster = (mesh) => {
+const darkenPlaster = (mesh: MeshBuilder) => {
   for (let vertex = 0; vertex < mesh.vertexCount; vertex++) {
     if (mesh.positions[vertex * 4 + 3] == 15) {
       const shade = mesh.colors[vertex * 4] > mesh.colors[vertex * 4 + 2] * 1.75 ? 0.78 : 0.88;

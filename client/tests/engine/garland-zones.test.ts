@@ -7,7 +7,7 @@ for (const [name, x, y, expected] of [
   ['BlockAwayFromNevsky', 1800, -640, false],
   ['InsideSquareCircle', 330, 60, true],
   ['OutsideSquareCircle', 330, 121, false],
-])
+] as [string, number, number, boolean][])
   test(`IsInGarlandZone_${name}_Returns${expected}`, () => {
     // Act
     const isLit = isInGarlandZone(x, y);

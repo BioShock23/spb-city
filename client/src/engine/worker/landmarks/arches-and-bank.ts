@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { addColumnShaft, addRoofFigure } from '../../shared/landmarks/statues.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
@@ -6,9 +5,12 @@ import { addInscription } from '../../shared/geometry/lettering.ts';
 import { SKEWED_AXIS_COS, SKEWED_AXIS_SIN } from '../../shared/landmarks/skewed-axis.ts';
 import { addTrophyStatue } from './facade-kit.ts';
 import { addWindow } from './facade-kit/kit.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { AddChariot } from './city-landmarks/add-city-landmarks/chariot.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
 /** Нарвские ворота с надписями и колесницей */
-export function buildNarvaGate(builder, addChariot, copperColor: number[], graniteColor: number[], goldColor: number[]) {
+export function buildNarvaGate(builder: MeshBuilder, addChariot: AddChariot, copperColor: number[], graniteColor: number[], goldColor: number[]) {
   const darkCopper = [112, 150, 132];
   const lightCopper = [150, 176, 160];
   const nicheColor = [58, 84, 72];
@@ -98,7 +100,7 @@ export function buildNarvaGate(builder, addChariot, copperColor: number[], grani
 }
 
 /** памятник Екатерине II с девятью сидящими фигурами */
-export function buildCatherineMonument(builder, bronzeColor: number[], goldColor: number[]) {
+export function buildCatherineMonument(builder: MeshBuilder, bronzeColor: number[], goldColor: number[]) {
   const graniteColor = [122, 104, 100];
   const baseYaw = 76.6;
   builder
@@ -216,7 +218,7 @@ export function buildCatherineMonument(builder, bronzeColor: number[], goldColor
 }
 
 /** Московские триумфальные ворота: двенадцать колонн */
-export function buildMoscowTriumphalGate(builder, graniteColor: number[], goldColor: number[]) {
+export function buildMoscowTriumphalGate(builder: MeshBuilder, graniteColor: number[], goldColor: number[]) {
   const darkIron = [52, 68, 60];
   const ironColor = [46, 60, 54];
   const lightIron = [66, 86, 76];
@@ -373,7 +375,7 @@ export function buildMoscowTriumphalGate(builder, graniteColor: number[], goldCo
 
 export const BANK_ORIGIN = [632.7, -912.6];
 
-export const bankToWorld = (along: number, across) => [
+export const bankToWorld = (along: number, across: number): Vec2 => [
   BANK_ORIGIN[0] + along * SKEWED_AXIS_COS + across * SKEWED_AXIS_SIN,
   BANK_ORIGIN[1] + along * SKEWED_AXIS_SIN - across * SKEWED_AXIS_COS,
 ];
@@ -398,7 +400,7 @@ export const emblemGold = [206, 150, 52];
 
 export const letteringBronze = [120, 82, 34];
 
-export const RAILING_OUTER_ARC = [
+export const RAILING_OUTER_ARC: Vec2[] = [
   [93, -64.1],
   [89, -84.2],
   [83.6, -99.8],
@@ -422,7 +424,7 @@ export const RAILING_OUTER_ARC = [
   [-90.9, -59.7],
 ];
 
-export const RAILING_INNER_ARC = [
+export const RAILING_INNER_ARC: Vec2[] = [
   [-58.1, -70.8],
   [-56.5, -78.3],
   [-54.4, -85.4],
@@ -441,7 +443,7 @@ export const RAILING_INNER_ARC = [
   [62.4, -61.1],
 ];
 
-export const addFlatStrip = (builder, from: number[], to: number[], stripWidth: number, material = 23, color = wroughtIron) => {
+export const addFlatStrip = (builder: MeshBuilder, from: number[], to: number[], stripWidth: number, material = 23, color = wroughtIron) => {
   const dx = to[0] - from[0];
   const dy = to[1] - from[1];
   const edgeLength = vectorLength(dx, dy) || 1;
@@ -461,7 +463,7 @@ export const addFlatStrip = (builder, from: number[], to: number[], stripWidth: 
   );
 };
 
-const addIronBar = (builder, x: number, y: number, barHeight: number, z: number, barWidth = 0.035) => {
+const addIronBar = (builder: MeshBuilder, x: number, y: number, barHeight: number, z: number, barWidth = 0.035) => {
   builder
     .plate(
       [
@@ -485,7 +487,7 @@ const addIronBar = (builder, x: number, y: number, barHeight: number, z: number,
     );
 };
 
-export const addIronArc = (builder, x: number, y: number, z: number, radius: number, fromAngle: number, toAngle: number, segments: number, stripWidth: number) => {
+export const addIronArc = (builder: MeshBuilder, x: number, y: number, z: number, radius: number, fromAngle: number, toAngle: number, segments: number, stripWidth: number) => {
   for (let i = 0; i < segments; i++) {
     const start = fromAngle + ((toAngle - fromAngle) * i) / segments;
     const end = fromAngle + ((toAngle - fromAngle) * (i + 1)) / segments;
@@ -498,7 +500,7 @@ export const addIronArc = (builder, x: number, y: number, z: number, radius: num
   }
 };
 
-export const addIronRailing = (builder, fromX: number, toX: number, y: number, railHeight: number, z: number, spacing = 0.24) => {
+export const addIronRailing = (builder: MeshBuilder, fromX: number, toX: number, y: number, railHeight: number, z: number, spacing = 0.24) => {
   const count = Math.max(1, Math.round((toX - fromX) / spacing));
   for (let i = 0; i < count; i++) {
     const x = fromX + ((i + 0.5) * (toX - fromX)) / count;
@@ -519,7 +521,7 @@ export const addIronRailing = (builder, fromX: number, toX: number, y: number, r
   }
 };
 
-export const addGriffinEmblem = (builder, x: number, y: number, z: number, scale: number, color: number[]) => {
+export const addGriffinEmblem = (builder: MeshBuilder, x: number, y: number, z: number, scale: number, color: number[]) => {
   for (const outline of [
     [
       [-0.3, 0],
@@ -554,14 +556,14 @@ export const addGriffinEmblem = (builder, x: number, y: number, z: number, scale
   }
 };
 
-export const addDentils = (builder, fromX: number, toX: number, y: number, z: number, spacing = 0.62) => {
+export const addDentils = (builder: MeshBuilder, fromX: number, toX: number, y: number, z: number, spacing = 0.62) => {
   const count = Math.round((toX - fromX) / spacing);
   for (let i = 0; i < count; i++) {
     addWallSlab(builder, fromX + ((i + 0.5) * (toX - fromX)) / count, y, spacing * 0.5, 0.22, z, z + 0.3, bankWhite, 15, 5);
   }
 };
 
-export const addArchedDoor = (builder, x: number, y: number, doorWidth: number, doorHeight: number, z: number) => {
+export const addArchedDoor = (builder: MeshBuilder, x: number, y: number, doorWidth: number, doorHeight: number, z: number) => {
   addWindow(builder, x, y, doorWidth, doorHeight, z, {
     r: doorWidth / 2,
     frameColor: bankWhite,
@@ -588,7 +590,7 @@ export const addArchedDoor = (builder, x: number, y: number, doorWidth: number, 
 };
 
 /** кованая решётка с веерным верхом */
-export const addFanGate = (builder, x: number, z: number, halfWidth: number) => {
+export const addFanGate = (builder: MeshBuilder, x: number, z: number, halfWidth: number) => {
   for (const y of [0.36, 0.5, 0.92]) {
     addFlatStrip(builder, [x - halfWidth, y, z], [x + halfWidth, y], 0.045);
   }

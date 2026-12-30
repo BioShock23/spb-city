@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { addRollerCoaster } from './roller-coaster.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 const firstCoasterTrack = [
   -3677, 3788, 4, -3640, 3780, 17, -3598, 3771, 33, -3575, 3771, 31, -3563, 3778, 24, -3559, 3786, 16, -3559, 3809, 3, -3564, 3816, 6,
@@ -18,7 +18,7 @@ const loopCoasterTrack = [
 ];
 
 /** решётчатая башня с каруселью на цепях */
-const addSwingTower = (mesh) => {
+const addSwingTower = (mesh: MeshBuilder) => {
   mesh.at(-3725, 3765);
   const steelColor = [196, 202, 210];
   for (let i = 0; i < 26; i++) {
@@ -80,7 +80,7 @@ const addSwingTower = (mesh) => {
 };
 
 /** парк аттракционов на Крестовском острове */
-export const addDivoOstrov = (mesh) => {
+export const addDivoOstrov = (mesh: MeshBuilder) => {
   addSwingTower(mesh);
   addRollerCoaster(mesh, firstCoasterTrack, [34, 44, 74], [164, 176, 60]);
   addRollerCoaster(mesh, loopCoasterTrack, [62, 150, 206], [234, 236, 238], [23, 13.5]);

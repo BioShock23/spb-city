@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addBalustrade, addColumn, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
@@ -6,11 +5,13 @@ import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { shopGlass } from './kit.ts';
 import { addColumnShaft } from '../../../shared/landmarks/statues.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../../tiles/tile-geometry.ts';
 
 const colonnadeStone = [222, 218, 206];
 
 /** вероятно Александринский театр: лоджия из шести колонн */
-export function buildAlexandrinskyTheatre(builder) {
+export function buildAlexandrinskyTheatre(builder: MeshBuilder) {
   const yellow = [224, 178, 96];
   const outline = [
     [1124.6, -766.2],
@@ -116,7 +117,7 @@ export function buildAlexandrinskyTheatre(builder) {
   for (const side of [1, -1]) {
     addRoofStatue(builder, side * 3.4, 21.5, 3.8, 1.5, colonnadeStone, side > 0);
     const vertex = (vx: number, vy: number) => builder.addVertex(vx, vy, 3.72, 0, 0, 1, 15, colonnadeStone, vx, vy);
-    const quad = [vertex(side * 3.6, 22.6), vertex(side * 6.6, 22.2), vertex(side * 6.2, 23.7), vertex(side * 3.7, 23.4)];
+    const quad: QuadCorners = [vertex(side * 3.6, 22.6), vertex(side * 6.6, 22.2), vertex(side * 6.2, 23.7), vertex(side * 3.7, 23.4)];
     if (side > 0) {
       builder.addQuad(...quad);
     } else {

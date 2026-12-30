@@ -175,7 +175,7 @@ export function roadSurface(city: City, edge?: (x: number, y: number, height: nu
       }
     }
   }
-  return function ground(x: number,y: number,level: number,water: (x: number, y: number) => unknown,raised: RaisedBridge | null | undefined) {
+  return function ground(x: number,y: number,level: number,water: (x: number, y: number) => unknown,raised?: RaisedBridge | null) {
     const list = cells.get(cell(x)*8192 + cell(y));
     let best = Infinity, surface: number | null = null, second = Infinity, adjacent: number | null | undefined;
     for (let i = 0; list && i < list.length;) {

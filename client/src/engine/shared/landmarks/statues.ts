@@ -49,11 +49,11 @@ export function addStatueBust(builder: MeshBuilder, x: number, height: number, y
 }
 
 /** простая фигура в плаще для дальних крыш */
-function addDrapedStatue(builder: MeshBuilder, x: number, height: number, y: number, scale: number, material: number, color: number[], variant = 0, options: StatueOptions = {}) {
+function addDrapedStatue(builder: MeshBuilder, x: number, height: number, y: number, scale: number, material: number, color: number[], variant: Flag = 0, options: StatueOptions = {}) {
   return withPlacement(builder, x, y, Math.PI / 2, () => {
     const kit = createFigureKit(builder, height, scale * 0.92, material, color, isLowDetail(options, height));
     const { addTube: tube, addBall: ball, armorMaterial } = kit;
-    const mirror = variant & 1 ? 1 : -1;
+    const mirror = (variant as number) & 1 ? 1 : -1;
     addHead(
       kit,
       color,
@@ -92,7 +92,7 @@ function addDrapedStatue(builder: MeshBuilder, x: number, height: number, y: num
       3,
     );
     const armRings =
-      variant & 2
+      (variant as number) & 2
         ? [
             [0, 1.43, mirror * 0.19, 0.06],
             [0.1, 1.3, mirror * 0.33, 0.05],

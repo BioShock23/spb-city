@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { fittingsDark, portholeColor, shipGrey } from './kit.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** шлюпки на шлюпбалках */
-export const addBoats = (mesh, side: number) => {
+export const addBoats = (mesh: MeshBuilder, side: number) => {
   for (const boatX of [-14, -3, 7.5, 17]) {
     mesh.tube(
       [
@@ -27,7 +27,7 @@ export const addBoats = (mesh, side: number) => {
 };
 
 /** раструбы вентиляции */
-export const addVents = (mesh, side: number) => {
+export const addVents = (mesh: MeshBuilder, side: number) => {
   for (const ventX of [25, -23.5, -18, 1.2]) {
     mesh
       .lathe(
@@ -50,7 +50,7 @@ export const addVents = (mesh, side: number) => {
 };
 
 /** шпиль и якорь на носу */
-export const addAnchor = (mesh, side: number) => {
+export const addAnchor = (mesh: MeshBuilder, side: number) => {
   mesh
     .lathe(
       54,
@@ -87,7 +87,7 @@ export const addAnchor = (mesh, side: number) => {
 };
 
 /** ходовая рубка с мостиками */
-export const addBridge = (mesh) => {
+export const addBridge = (mesh: MeshBuilder) => {
   mesh
     .box(31.2, 7, 0, 7.6, 5, 8, 40, shipGrey)
     .box(31.2, 12, 0, 5.6, 2.6, 6.4, 40, shipGrey)
@@ -134,7 +134,7 @@ export const addBridge = (mesh) => {
 };
 
 /** надстройки посередине и на корме */
-export const addCabins = (mesh) => {
+export const addCabins = (mesh: MeshBuilder) => {
   mesh
     .box(2, 7, 0, 44, 2.2, 7.6, 40, shipGrey)
     .box(-27.5, 5.5, 0, 9, 3.6, 7, 40, shipGrey)

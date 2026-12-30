@@ -1,7 +1,8 @@
 import { churchGold } from './kit.ts';
+import type { ChurchPlace } from './add-church.ts';
 
 /** список храмов: место, поворот, размеры и стиль */
-export const orthodoxChurches = [
+export const orthodoxChurches: ChurchPlace[] = [
   [
     4061.8,
     -1998.8,

@@ -1,16 +1,16 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { buildingRings } from '../../tile-geometry.ts';
 import { hash01, TILE_SIZE } from '../../../../shared/city/grid.ts';
 import { buildingSeed } from '../../../geometry/buildings/kit.ts';
 import { tileYardPlots } from '../../ground-mask.ts';
+import type { TreeParts } from '../trees.ts';
 
 /** деревья в замкнутых дворах старых домов */
-export function plantCourtyards({ tile, originX, originY, trees }) {
+export function plantCourtyards({ tile, originX, originY, trees }: Pick<TreeParts, 'tile' | 'originX' | 'originY' | 'trees'>) {
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
-  const signedDepth = (ring, x: number, y: number) => {
+  const signedDepth = (ring: number[], x: number, y: number) => {
     let inside = false;
     let nearest = 1000000000;
     for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
@@ -84,7 +84,7 @@ export function plantCourtyards({ tile, originX, originY, trees }) {
 }
 
 /** деревья и кусты на дворовых площадках */
-export function plantYardPlots({ tile, originX, originY, trees }) {
+export function plantYardPlots({ tile, originX, originY, trees }: Pick<TreeParts, 'tile' | 'originX' | 'originY' | 'trees'>) {
   for (const [zoneX, zoneY, angle, halfLength, halfWidth, zoneRoll] of tileYardPlots(tile, originX, originY)) {
     const treeCount = halfLength > 9 ? 3 : halfLength > 6 ? 2 : 1;
     const cos = Math.cos(angle);

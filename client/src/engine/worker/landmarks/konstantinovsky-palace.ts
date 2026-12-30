@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { addFlatPolygon, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { PI, cos, max, round, sin } from '../../shared/landmarks/datsan-yard.ts';
 import { addBalustrade, addPediment, archOutline } from './facade-kit/kit.ts';
 import { addUrn } from './facade-kit/build-winter-palace-facades.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../shared/math/scalar.ts';
 
 const strelnaWall = [214, 192, 146];
 
@@ -23,7 +24,7 @@ const strelnaOrigin = [-14355, -9486];
 const strelnaHeading = -4.31;
 
 /** вальмовая крыша над прямоугольником */
-const addHipRoof = (mesh, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, insetX: number, insetZ: number, color = strelnaRoof) => {
+const addHipRoof = (mesh: MeshBuilder, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, insetX: number, insetZ: number, color = strelnaRoof) => {
   const base = [
     [x0, z1],
     [x1, z1],
@@ -64,7 +65,7 @@ const addHipRoof = (mesh, x0: number, x1: number, z0: number, z1: number, y: num
   );
 };
 
-const addPalaceWindow = (mesh, x: number, y: number, width: number, height: number, z: number, archRise = 0, frame = 0.24) => {
+const addPalaceWindow = (mesh: MeshBuilder, x: number, y: number, width: number, height: number, z: number, archRise = 0, frame = 0.24) => {
   mesh.mute(() => {
     addFlatPolygon(
       mesh,
@@ -77,7 +78,7 @@ const addPalaceWindow = (mesh, x: number, y: number, width: number, height: numb
   addFlatPolygon(mesh, archOutline(x, y, width, height, archRise, 5), z + 0.09, strelnaGlass, 18, [2, max(2, round(height / 0.7))], 191);
 };
 
-const addBalcony = (mesh, x: number, y: number, width: number, z: number, depth = 1) => {
+const addBalcony = (mesh: MeshBuilder, x: number, y: number, width: number, z: number, depth = 1) => {
   addWallSlab(mesh, x, y - 0.3, width, 0.3, z, z + depth, strelnaTrim, 15, 7);
   mesh.mute(() => {
     for (let i = 0; i <= 8; i++) {
@@ -92,8 +93,15 @@ const addBalcony = (mesh, x: number, y: number, width: number, z: number, depth 
 
 const wingHeight = 14.2;
 
+interface PalaceFacadeOptions {
+  /** балкон посередине */
+  b?: Flag;
+  /** биты: 1 без правого угла, 2 без левого */
+  hiddenCorners?: number;
+}
+
 /** фасад: карнизы, пилястры и ряды окон */
-const addPalaceFacade = (mesh, width, bays, options = {}) => {
+const addPalaceFacade = (mesh: MeshBuilder, width: number, bays: number, options: PalaceFacadeOptions = {}) => {
   const bayWidth = (width - 1.6) / bays;
   addWallSlab(mesh, 0, 0, width + 0.3, 0.5, 0, 0.2, strelnaStone, 2, 3);
   for (const [courseY, courseHeight, projection, color] of [
@@ -102,11 +110,11 @@ const addPalaceFacade = (mesh, width, bays, options = {}) => {
     [11.15, 0.22, 0.12, strelnaTrim],
     [13.55, 0.3, 0.3, strelnaTrim],
     [13.85, 0.35, 0.7, strelnaTrim],
-  ]) {
+  ] satisfies [courseY: number, courseHeight: number, projection: number, color: number[]][]) {
     addWallSlab(mesh, 0, courseY, width + projection * 2, courseHeight, -0.1, projection, color, 15, 7);
   }
   for (const side of [-1, 1]) {
-    if (!(options.hiddenCorners & (side > 0 ? 1 : 2))) {
+    if (!(options.hiddenCorners! & (side > 0 ? 1 : 2))) {
       addWallSlab(mesh, side * (width / 2 - 0.45), 0.5, 0.9, 13.1, 0, 0.12, strelnaTrim, 15, 1);
     }
   }
@@ -127,9 +135,9 @@ const addPalaceFacade = (mesh, width, bays, options = {}) => {
 };
 
 /** Константиновский дворец с тремя арками, бельведером и террасой */
-export function addKonstantinovskyPalace(mesh) {
+export function addKonstantinovskyPalace(mesh: MeshBuilder) {
   const placePalace = () => mesh.at(strelnaOrigin[0], strelnaOrigin[1], strelnaHeading);
-  const atLocal = (x, z, turn, draw) => {
+  const atLocal = (x: number, z: number, turn: number, draw: () => void) => {
     placePalace();
     const [worldX, worldZ] = mesh.w(x, z);
     mesh.at(worldX, -worldZ, strelnaHeading + turn);
@@ -220,7 +228,7 @@ export function addKonstantinovskyPalace(mesh) {
     [36.5, 17, -90, 18, 5],
     [-56.05, 4.5, 180, 17.9, 4],
     [56.4, 7.7, 180, 18, 4],
-  ]) {
+  ] as [x: number, z: number, turn: number, width: number, bays: number, options?: PalaceFacadeOptions][]) {
     atLocal(x, z, turn, () => addPalaceFacade(mesh, width, bays, options));
   }
   addHipRoof(mesh, -47.8, 48.1, -8.3, 8.7, wingHeight, 2.8, 6, 8);
@@ -289,7 +297,7 @@ export function addKonstantinovskyPalace(mesh) {
       for (const [radius, depth, color, material] of [
         [1.25, 0.36, strelnaTrim, 15],
         [0.98, 0.42, [60, 64, 72], 15],
-      ]) {
+      ] satisfies [radius: number, depth: number, color: number[], material: number][]) {
         addFlatPolygon(
           mesh,
           Array.from(

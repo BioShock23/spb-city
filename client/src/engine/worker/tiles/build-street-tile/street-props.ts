@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { collectOccupiedSpots, createFreeSpotTest } from './street-props/free-spots.ts';
 import { furnishTileYards } from './street-props/tile-yards.ts';
 import { workerCityState } from '../worker-city.ts';
@@ -13,13 +12,14 @@ import { parkingSide } from '../../../shared/traffic/lanes.ts';
 import { scatterSidewalkFurniture } from '../../props/sidewalk-furniture/scatter-sidewalk-furniture.ts';
 import { placeSquareFlowerbeds } from '../../landmarks/outer-landmarks.ts';
 import { scatterLooseProps } from '../../props/loose-placement.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** кафе, урны, лавки, клумбы, дворовая мелочь и сугробы по свободным местам */
-export function placeStreetProps({ instances, originX, originY, tile, segments, propKit, looseProps, roads, isOnLawn, cars, snowMesh }) {
+export function placeStreetProps({ instances, originX, originY, tile, segments, propKit, looseProps, roads, isOnLawn, cars, snowMesh }: Pick<StreetTileParts, 'instances' | 'originX' | 'originY' | 'tile' | 'segments' | 'propKit' | 'looseProps' | 'roads' | 'isOnLawn' | 'cars' | 'snowMesh'>) {
   const occupied = collectOccupiedSpots({ instances, originX, originY, tile });
   const roadGrid = indexSegments(segments);
   const isFreeSpot = createFreeSpotTest(roadGrid, occupied, tile);
-  const claimSpot = (x: number, y: number, radius, margin) => isFreeSpot(x, y, radius, margin) && (occupied.push([x, y, radius]), true);
+  const claimSpot = (x: number, y: number, radius: number, margin?: number) => isFreeSpot(x, y, radius, margin) && (occupied.push([x, y, radius]), true);
   const hitsRoad = (x: number, y: number) => roadGrid(x, y, 0);
   const crossings = (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 3 || node[0] == 2);
   const passagePaths = (workerCityState.passagesByTileWorkerCity.get(tile) || []).map((passage) => passage.path);

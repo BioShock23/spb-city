@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { facadeGrid, balconyColumns, isInsideNeighbour } from '../../../geometry/facades.ts';
+import type { Vec2 } from '../../../../shared/math/vec3.ts';
+import type { BuildingParts } from '../buildings.ts';
 
 /** лоджии панельного дома: три стенки и плиты сверху и снизу */
-export function addLoggias({ edge, building, tile, addWall, mesh, originX, originY }) {
+export function addLoggias({ edge, building, tile, addWall, mesh, originX, originY }: Pick<BuildingParts, 'edge' | 'building' | 'tile' | 'addWall' | 'mesh' | 'originX' | 'originY'>) {
   const { eaveY, baseY, baseStyle, roll, facadeKind, buildingIndex } = building;
   const { width, bx, ax, by, ay, isDoorWall, flags, normalX, normalY, archCode } = edge;
   const grid = facadeGrid(width, eaveY - baseY, baseStyle, roll, facadeKind);
@@ -14,7 +15,7 @@ export function addLoggias({ edge, building, tile, addWall, mesh, originX, origi
   for (const [firstBay, bayCount] of balconyColumns(facadeKind, isDoorWall, grid, roll, flags)) {
     const start = firstBay * grid.bayWidth + 0.07;
     const span = bayCount * grid.bayWidth - 0.14;
-    const pointAt = (along: number, out: number) => [ax + dirX * along + normalX * out, ay + dirY * along + normalY * out];
+    const pointAt = (along: number, out: number): Vec2 => [ax + dirX * along + normalX * out, ay + dirY * along + normalY * out];
     if (
       (archCode && Math.abs(((archCode - 1) >> 1) / 5 - start - span / 2) < span / 2 + 2) ||
       [

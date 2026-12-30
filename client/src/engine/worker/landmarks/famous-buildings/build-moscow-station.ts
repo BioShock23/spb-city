@@ -1,11 +1,13 @@
-// @ts-nocheck
 import { addColumn, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addClockFace, alignToEdge, glassDark, ironBlack } from './kit.ts';
 import { DEG_PAGE_AND_WORKER, addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
+import type { AddSignText } from '../city-landmarks/add-city-landmarks/sign-text.ts';
 
 /** Московский вокзал: аркады, башня с часами, вывеска */
-export function buildMoscowStation(builder, addLettering) {
+export function buildMoscowStation(builder: MeshBuilder, addLettering: AddSignText) {
   const wallColor = [236, 204, 142];
   const white = [244, 240, 228];
   const roofGray = [92, 96, 100];
@@ -19,7 +21,7 @@ export function buildMoscowStation(builder, addLettering) {
     roof: roofGray,
     uv: [3, 6],
     plinth: [0.9, [150, 132, 122]],
-  };
+  } satisfies Partial<FacadeSpec>;
   buildFacade(builder, [facadeStart, facadeEnd], {
     ...facadeSpec,
     wallHeight: 16.4,
@@ -153,7 +155,7 @@ export function buildMoscowStation(builder, addLettering) {
   for (const [text, textX] of [
     ['МОСКОВСКИЙ', -19.6],
     ['ВОКЗАЛ', 17],
-  ]) {
+  ] satisfies [text: string, textX: number][]) {
     const point = builder.w(textX, 0.6);
     const unusedAt = builder.at;
     builder.at(point[0], -point[1], facadeYaw);

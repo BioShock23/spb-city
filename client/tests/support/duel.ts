@@ -21,7 +21,7 @@ const { cos, exp, max, min, PI, sqrt } = Math;
 
 const reloadTime = (weapon) => weapon.reload({ dry: true, count: weapon.capacity }).time ?? 2.5;
 
-const fight = (name: number, distance: number, tempo: number, random) => {
+const fight = (name: string, distance: number, tempo: number, random) => {
   const [weapon, aimed] = [WEAPONS[name], AIMED[name]];
   const pause = max(weapon.interval, weapon.interval * tempo);
   const steady = HAND * (1 - VIEWS[name].zoom);

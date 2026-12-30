@@ -1,16 +1,16 @@
-// @ts-nocheck
 import { forEachTowerFace } from './kit.ts';
 import { addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addPediment, addWindow } from '../facade-kit/kit.ts';
 import { addClockFace } from '../famous-buildings/kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 const stoneTrim = [230, 222, 206];
 
 /** пятигранная башня Городской думы с сигнальной мачтой */
-export function addDumaTower(mesh) {
+export function addDumaTower(mesh: MeshBuilder) {
   const brickRed = [168, 58, 44];
   const rotation = -0.42;
-  const addBelt = (radius: number, y: number, profile) =>
+  const addBelt = (radius: number, y: number, profile: number[][]) =>
     mesh.lathe(
       0,
       y,

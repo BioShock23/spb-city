@@ -1,15 +1,15 @@
-// @ts-nocheck
 import { bankPlinth, wroughtIron } from '../../arches-and-bank.ts';
 import { addInscription } from '../../../../shared/geometry/lettering.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** бюст Кваренги на постаменте */
-const addQuarenghiBust = (mesh) => {
+const addQuarenghiBust = (mesh: MeshBuilder) => {
   mesh
     .box(0.6, 0, -27.9, 2.2, 0.14, 2.2, 2, bankPlinth)
     .box(0.6, 0.14, -27.9, 0.72, 2.5, 0.62, 2, [186, 180, 170])
     .solid(0.6, -27.9, 0.9, 0.8);
   const bustColor = [58, 55, 52];
-  const addBustPart = (rings, sides = 14) =>
+  const addBustPart = (rings: number[][], sides = 14) =>
     mesh.tube(
       rings.map(([x, y, z, rx, rz]) => [0.6 + x * 1.2, 2.64 + y * 1.2, -27.9 + z * 1.2, (rz ?? rx) * 1.2, rx * 1.2]),
       23,
@@ -95,7 +95,7 @@ const addQuarenghiBust = (mesh) => {
 };
 
 /** фонари вдоль дорожки */
-const addCourtLamps = (mesh) => {
+const addCourtLamps = (mesh: MeshBuilder) => {
   for (const [lampX, lampZ] of [
     [-6.4, -9],
     [7.6, -9],
@@ -154,7 +154,7 @@ const addCourtLamps = (mesh) => {
 };
 
 /** двор перед главным корпусом, строится в координатах комплекса */
-export const addCourtyard = (mesh) => {
+export const addCourtyard = (mesh: MeshBuilder) => {
   addQuarenghiBust(mesh);
   addCourtLamps(mesh);
 };

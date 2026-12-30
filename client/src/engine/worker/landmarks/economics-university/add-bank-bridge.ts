@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { addFlatStrip } from '../arches-and-bank.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** Банковский мост: грифоны с золотыми крыльями, фонари, решётки, настил */
-export function addBankBridge(mesh) {
+export function addBankBridge(mesh: MeshBuilder) {
   const pedestalStone = [116, 121, 118];
   const gold = [236, 178, 62];
   const useBridgeFrame = () => mesh.at(508.7, -765.05, -49.73);
@@ -72,7 +73,7 @@ export function addBankBridge(mesh) {
     for (const sideX of [-1, 1]) {
       const anchorX = sideX < 0 ? -9.05 : 11.35;
       const anchorZ = sideZ * 1.6 - 0.2;
-      const cablePoint = (t: number) => [anchorX * (1 - t), 2.33 - 1.55 * t + 0.5 * t * t, anchorZ + (sideZ * 1.33 - anchorZ) * Math.min(1, t * 3)];
+      const cablePoint = (t: number): Vec3 => [anchorX * (1 - t), 2.33 - 1.55 * t + 0.5 * t * t, anchorZ + (sideZ * 1.33 - anchorZ) * Math.min(1, t * 3)];
       for (let i = 0; i < 5; i++) {
         const from = cablePoint(i / 5);
         const to = cablePoint((i + 1) / 5);

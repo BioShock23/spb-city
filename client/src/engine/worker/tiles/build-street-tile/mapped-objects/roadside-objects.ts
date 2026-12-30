@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { buildingHits, ROADSIDE_PROBE_OFFSETS } from '../../ground-mask.ts';
 import { hash01 } from '../../../../shared/city/grid.ts';
+import type { MappedObjectParts } from '../../build-street-tile.ts';
 
 /** знаки пешеходного перехода у широкой дороги, если рядом нет светофора */
-export function placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance }) {
+export function placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance }: Pick<MappedObjectParts, 'findNearestRoad' | 'x' | 'y' | 'tile' | 'addInstance'>) {
   const near = findNearestRoad(x, y, 6);
   if (
     !near ||
@@ -40,7 +40,7 @@ export function placeCrossingSigns({ findNearestRoad, x, y, tile, addInstance })
 }
 
 /** остановка у края ближайшей дороги */
-export function placeBusStop({ findNearestRoad, x, y, tile, addInstance }) {
+export function placeBusStop({ findNearestRoad, x, y, tile, addInstance }: Pick<MappedObjectParts, 'findNearestRoad' | 'x' | 'y' | 'tile' | 'addInstance'>) {
   const near = findNearestRoad(x, y, 30);
   if (!near) {
     return;

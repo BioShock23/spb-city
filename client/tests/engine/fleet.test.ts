@@ -1,30 +1,32 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import type { PlayerCar } from '../../src/engine/page/player/car-drive.ts';
+import type { StandingCar } from '../../src/engine/page/traffic/cars/car-record.ts';
+import type { Fleet, FleetCar } from '../../src/engine/page/player/car-drive/fleet.ts';
 import { colorOfNumber, createFleet } from '../../src/engine/page/player/car-drive/fleet.ts';
 
 const PLAYER_ID = 7;
 
-let still;
-let player;
-let car;
+let still: StandingCar[];
+let player: { x: number; y: number; g: number };
+let car: Pick<PlayerCar, 'parkedCar' | 'on' | 'colorSeed' | 'prep'>;
 let ready: boolean;
 let mode: string;
-let cleared;
-let fleet;
+let cleared: number[];
+let fleet: Fleet;
 
-const place = (number: number, x: number, overrides = {}) => ({ number, x, y: 0, height: 0.15, yaw: 0, driver: 0, ...overrides });
+const place = (number: number, x: number, overrides: Partial<FleetCar> = {}) => ({ number, x, y: 0, height: 0.15, yaw: 0, driver: 0, ...overrides });
 const numbers = () => still.map(({ number }) => number);
 
 /** Посадка и выход, как их делает car-placement.ts движка. */
 const sit = () => {
-  still.splice(still.indexOf(car.parkedCar), 1);
+  still.splice(still.indexOf(car.parkedCar!), 1);
   Object.assign(car, { parkedCar: null, on: true });
   mode = 'car';
 };
 const leave = (x: number) => {
-  car.parkedCar = { x, y: 0, z: 0, yaw: 1, k: 9, c: car.colorSeed };
+  car.parkedCar = { x, y: 0, z: 0, yaw: 1, k: 9, c: car.colorSeed } as unknown as StandingCar;
   car.on = false;
   still.push(car.parkedCar);
   mode = 'walk';
@@ -37,7 +39,7 @@ beforeEach(() => {
   mode = 'walk';
   cleared = [];
   car = { parkedCar: null, on: false, colorSeed: 0, prep: () => ready };
-  fleet = createFleet({ car, still, player, ground: () => 0.15, clearParked: (bodies) => cleared.push(bodies.length), canSit: () => mode === 'walk', sit });
+  fleet = createFleet({ car: car as PlayerCar, still, player, ground: () => 0.15, clearParked: (bodies) => cleared.push(bodies.length), canSit: () => mode === 'walk', sit });
 });
 
 test('Set_FreeAndTakenCars_PutsOnlyFreeOnStreets', () => {
@@ -63,7 +65,7 @@ test('Set_SameCarsAgain_DoesNotDoubleThem', () => {
 
 test('Set_CarBecameTaken_RemovesItAndLeavesOtherBodiesAlone', () => {
   // Arrange
-  const stranger = { x: 5, y: 5 };
+  const stranger = { x: 5, y: 5 } as StandingCar;
   still.push(stranger);
   fleet.set([place(1, 0)]);
 
@@ -158,7 +160,7 @@ test('Leave_DrivenCar_StaysSingleUnderItsNumber', () => {
 
   // Act
   leave(100);
-  const parked = fleet.placeOf(1);
+  const parked = fleet.placeOf(1)!;
   fleet.set([place(1, 100)]);
 
   // Assert
@@ -168,7 +170,7 @@ test('Leave_DrivenCar_StaysSingleUnderItsNumber', () => {
 
 test('MayBoard_WithoutPermission_IsRefused', () => {
   // Arrange
-  const asked = [];
+  const asked: number[] = [];
   fleet.set([place(4, 1)]);
   const free = fleet.mayBoard();
   fleet.onAsk((number) => void asked.push(number));

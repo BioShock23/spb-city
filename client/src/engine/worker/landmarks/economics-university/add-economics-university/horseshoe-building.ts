@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { RAILING_INNER_ARC, RAILING_OUTER_ARC, bankPlinth, bankRoof, bankWhite, bankYellow } from '../../arches-and-bank.ts';
 import { addWindow } from '../../facade-kit/kit.ts';
 import { buildFacade } from '../../facade-kit/build-facade.ts';
 import { addRustication, placeCampus, toWorldPath, useCampusFrame } from './campus.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../../facade-kit/build-facade.ts';
+import type { Vec2 } from '../../../../shared/math/vec3.ts';
 
 const wingStyle = {
   wallHeight: 11.6,
@@ -20,7 +22,7 @@ const wingStyle = {
     [10.4, 0.25, 0.12],
     [11.05, 0.55, 0.6],
   ],
-};
+} satisfies FacadeSpec;
 const sideWingStyle = {
   ...wingStyle,
   bayWidth: 5.8,
@@ -29,14 +31,14 @@ const sideWingStyle = {
     [4.9, 2.4, 1.2, 1.2],
     [8.2, 1.25, 1.7],
   ],
-};
+} satisfies FacadeSpec;
 
 /** фасады подковы: снаружи, по торцам и со двора */
-const addHorseshoeFacades = (mesh) => {
+const addHorseshoeFacades = (mesh: MeshBuilder) => {
   for (const courtPath of [
     [[92.8, 1], ...RAILING_OUTER_ARC.slice(0, 8), [19.5, -149.9]],
     [[-17.5, -149.85], ...RAILING_OUTER_ARC.slice(11), [-91.3, -10.3], [-91.5, 0.8]],
-  ]) {
+  ] as Vec2[][]) {
     const courtFacade = buildFacade(mesh, toWorldPath(courtPath), wingStyle);
     addRustication(courtFacade, 0.4, 1.4, 7, 0.62);
   }
@@ -64,7 +66,7 @@ const addHorseshoeFacades = (mesh) => {
 };
 
 /** расстояние от центра подковы до стены по лучу под этим углом */
-const castRayToWall = (wallPath, angle: number) => {
+const castRayToWall = (wallPath: number[][], angle: number) => {
   const apseCenter = [1.05, -61.8];
   const rayX = Math.cos(angle);
   const rayZ = -Math.sin(angle);
@@ -107,13 +109,13 @@ const horseshoeRoofSections = () => {
 };
 
 /** крыша подковы с трубами */
-const addHorseshoeRoof = (mesh) => {
+const addHorseshoeRoof = (mesh: MeshBuilder) => {
   const roofSections = horseshoeRoofSections();
   useCampusFrame(mesh);
   for (let i = 0; i < roofSections.length - 1; i++) {
     const section = roofSections[i];
     const nextSection = roofSections[i + 1];
-    const ridgePoint = (eaves) => [(eaves[0] + eaves[2]) / 2, 16.6, (eaves[1] + eaves[3]) / 2];
+    const ridgePoint = (eaves: number[]) => [(eaves[0] + eaves[2]) / 2, 16.6, (eaves[1] + eaves[3]) / 2];
     mesh
       .face(
         [[section[0], 11.6, section[1]], [nextSection[0], 11.6, nextSection[1]], ridgePoint(nextSection), ridgePoint(section)],
@@ -137,7 +139,7 @@ const addHorseshoeRoof = (mesh) => {
 };
 
 /** корпус подковой с пристройкой у ворот */
-export const addHorseshoeBuilding = (mesh) => {
+export const addHorseshoeBuilding = (mesh: MeshBuilder) => {
   addHorseshoeFacades(mesh);
   addHorseshoeRoof(mesh);
   placeCampus(mesh, -94.2, -5.3).box(0, 0, 0, 5.4, 5.6, 9.8, 15, bankYellow).box(0, 5.6, 0, 6, 0.35, 10.4, 15, bankWhite);

@@ -1,15 +1,15 @@
-// @ts-nocheck
 import { ornamentWhite } from '../kit.ts';
 import { addKokoshnikRing, mosaicBlue, redBrick, windowNavy } from './brick-decor.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** четыре пёстрых купола вокруг шатра */
-export const addCornerDomes = (builder) => {
+export const addCornerDomes = (builder: MeshBuilder) => {
   for (const [x, z, domeColor, isOpaque] of [
     [-7, 8.8, [44, 110, 180], 1],
     [13, 8.8, [60, 150, 90], 0],
     [-7, -8.8, [214, 160, 50], 1],
     [13, -8.8, [70, 120, 190], 0],
-  ]) {
+  ] satisfies [x: number, z: number, domeColor: number[], isOpaque: number][]) {
     builder.box(x, 24, z, 8.4, 2.4, 8.4, 27, redBrick);
     addKokoshnikRing(builder, x, z, 4, 25.8, 6.4, 3.6, 4, {
       fillColor: mosaicBlue,

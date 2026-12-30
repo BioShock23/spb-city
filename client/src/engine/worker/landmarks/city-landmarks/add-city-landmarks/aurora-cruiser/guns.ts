@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { fittingsDark, shipGrey } from './kit.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** орудия вдоль борта */
-export const addSideGuns = (mesh, side: number) => {
+export const addSideGuns = (mesh: MeshBuilder, side: number) => {
   for (const gunX of [-9.6, 4.4, -17, 11.7]) {
     mesh
       .box(gunX, 7, side * 6.2, 1.5, 1.7, 1.3, 40, shipGrey)
@@ -11,7 +11,7 @@ export const addSideGuns = (mesh, side: number) => {
 };
 
 /** носовое орудие и четыре кормовых */
-export const addDeckGuns = (mesh) => {
+export const addDeckGuns = (mesh: MeshBuilder) => {
   mesh
     .lathe(
       48.5,

@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addPediment, archOutline } from '../../../facade-kit/kit.ts';
 import { addFlatPolygon } from '../../../../../shared/geometry/relief-primitives.ts';
 import { lampGold } from '../colors.ts';
 import { isaacPlinth, isaacRedGranite, isaacStone } from './colors.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** две угловые колоколенки с одной стороны собора */
-export const addBellTowers = (mesh, turn: number) => {
+export const addBellTowers = (mesh: MeshBuilder, turn: number) => {
   mesh.at(-538.5, -552.3, 36.6);
   for (const towerSide of [1, -1]) {
     const towerX = (turn ? 1 : -1) * 25;

@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder, Color } from '../../../../shared/geometry/mesh-builder.ts';
 /** штрихи букв для вывесок: начало и конец каждого в сетке высотой 3 */
-const letterStrokes = {
+const letterStrokes: Record<string, number[][]> = {
   Г: [
     [0, 0, 0, 3],
     [0, 3, 1.7, 3],
@@ -157,9 +157,11 @@ const letterStrokes = {
   ],
 };
 
+export type AddSignText = ReturnType<typeof createSignWriter>;
+
 /** готовит функцию, которая набирает вывеску из штрихов букв */
-export function createSignWriter(mesh) {
-  return (text, baseY: number, z, letterHeight: number, spacing: number, thickness, material, color) => {
+export function createSignWriter(mesh: MeshBuilder) {
+  return (text: string, baseY: number, z: number, letterHeight: number, spacing: number, thickness: number, material: number, color: Color) => {
     const unit = letterHeight / 3;
     const textWidth = text.length * spacing;
     for (let i = 0; i < text.length; i++) {

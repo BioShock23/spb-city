@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { umbrellaPalettes } from './colors.ts';
 import { localFrame } from './primitives.ts';
+import type { StreetDrawing } from '../extend-street-kit.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 /** киоск с полосатым навесом и афишами по бокам */
 export const createKiosk =
-  ({ builder, addBox, addCylinder, addPanel, addFineDetail }) =>
+  ({ builder, addBox, addCylinder, addPanel, addFineDetail }: StreetDrawing) =>
   (x: number, y: number, z: number, yaw: number, seed: number) => {
     const frame = localFrame(x, y, yaw);
     const wallColor = [
@@ -27,7 +28,7 @@ export const createKiosk =
       const stripeColor = i & 1 ? awningColorA : awningColorB;
       const awningVertex = (along: number, across: number, vertexZ: number) => {
         const spot = frame(along, across);
-        return builder.addVertex(spot[0], vertexZ, -spot[1], 9, 0, 0.9, 0.3, ...stripeColor);
+        return builder.addVertex(spot[0], vertexZ, -spot[1], 9, 0, 0.9, 0.3, ...(stripeColor as Vec3));
       };
       builder.quad(
         awningVertex(along, -1.62, z + 2.08),

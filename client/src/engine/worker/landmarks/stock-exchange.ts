@@ -1,10 +1,12 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { addRoofFigure } from '../../shared/landmarks/statues.ts';
 import { withPlacement } from '../../shared/landmarks/statues/kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { archOutline } from './facade-kit/kit.ts';
 import { addCarvedDoor } from './central-sights.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../shared/math/vec3.ts';
+import type { QuadCorners } from '../tiles/tile-geometry.ts';
 
 const exchangeX = -624.3;
 
@@ -25,7 +27,7 @@ const exchangeRoof = [128, 140, 146];
 const sculptureStone = [222, 216, 202];
 
 /** выдавливает плоский контур в объём с боковыми гранями */
-const addExtrudedOutline = (mesh, outline, backZ: number, frontZ: number, color: number[], material = 15) => {
+const addExtrudedOutline = (mesh: MeshBuilder, outline: number[][], backZ: number, frontZ: number, color: number[], material = 15) => {
   addFlatPolygon(mesh, outline, frontZ, color, material);
   for (let i = 0; i < outline.length; i++) {
     const [x, y] = outline[i];
@@ -36,7 +38,7 @@ const addExtrudedOutline = (mesh, outline, backZ: number, frontZ: number, color:
     if (edgeLength < 0.01) {
       continue;
     }
-    const sideVertex = (x, y, z: number, u: number) => mesh.addVertex(x, y, z, normalX, normalY, 0, material, color, u, z);
+    const sideVertex = (x: number, y: number, z: number, u: number) => mesh.addVertex(x, y, z, normalX, normalY, 0, material, color, u, z);
     mesh.addQuad(
       sideVertex(x, y, frontZ, 0),
       sideVertex(x, y, backZ, 0),
@@ -47,7 +49,7 @@ const addExtrudedOutline = (mesh, outline, backZ: number, frontZ: number, color:
 };
 
 /** полукруглое окно с клинчатыми камнями вокруг */
-const addThermalWindow = (mesh, centerX: number, baseY: number, faceZ: number, radius: number, stoneCount: number, evenRadius: number, oddRadius: number, depth: number) => {
+const addThermalWindow = (mesh: MeshBuilder, centerX: number, baseY: number, faceZ: number, radius: number, stoneCount: number, evenRadius: number, oddRadius: number, depth: number) => {
   const arcPoint = (distance: number, angle: number) => [centerX + Math.cos(angle) * distance, baseY + Math.sin(angle) * distance];
   const glassOutline = [];
   for (let i = 0; i <= 20; i++) {
@@ -92,7 +94,7 @@ const addThermalWindow = (mesh, centerX: number, baseY: number, faceZ: number, r
 };
 
 /** Биржа на стрелке: стилобат, колоннада, скульптуры, Нептун */
-export function addStockExchange(mesh) {
+export function addStockExchange(mesh: MeshBuilder) {
   const useExchangeFrame = () => mesh.at(exchangeX, exchangeY, exchangeTurn);
   useExchangeFrame();
   mesh.box(0, 0, 0, 95.4, 3, 71, 2, exchangeGranite);
@@ -120,14 +122,14 @@ export function addStockExchange(mesh) {
       const topVertex = (x: number, y: number, z: number) => mesh.addVertex(side * x, y, sideX * z, 0, 1, 0, 2, exchangeGranite, x, z);
       const wallVertex = (x: number, y: number, z: number) => mesh.addVertex(side * x, y, sideX * z, 0, 0, sideX, 2, exchangeGranite, x, y);
       mesh.addQuad(
-        ...(side * sideX > 0
+        ...((side * sideX > 0
           ? [topVertex(10.5, 3, 42.3), topVertex(33.4, 0.05, 42.3), topVertex(33.4, 0.05, 35.5), topVertex(10.5, 3, 35.5)]
-          : [topVertex(10.5, 3, 35.5), topVertex(33.4, 0.05, 35.5), topVertex(33.4, 0.05, 42.3), topVertex(10.5, 3, 42.3)]),
+          : [topVertex(10.5, 3, 35.5), topVertex(33.4, 0.05, 35.5), topVertex(33.4, 0.05, 42.3), topVertex(10.5, 3, 42.3)]) as QuadCorners),
       );
       mesh.addQuad(
-        ...(side * sideX > 0
+        ...((side * sideX > 0
           ? [wallVertex(10.5, 0, 42.3), wallVertex(33.4, 0, 42.3), wallVertex(33.4, 0.05, 42.3), wallVertex(10.5, 3, 42.3)]
-          : [wallVertex(33.4, 0, 42.3), wallVertex(10.5, 0, 42.3), wallVertex(10.5, 3, 42.3), wallVertex(33.4, 0.05, 42.3)]),
+          : [wallVertex(33.4, 0, 42.3), wallVertex(10.5, 0, 42.3), wallVertex(10.5, 3, 42.3), wallVertex(33.4, 0.05, 42.3)]) as QuadCorners),
       );
     }
   }
@@ -214,8 +216,8 @@ export function addStockExchange(mesh) {
     ];
     for (let i = 0; i < 4; i++) {
       const next = (i + 1) % 4;
-      const slopeNormal = [((outerRoof[i][0] + outerRoof[next][0]) / 2) * 0.1, 6, ((outerRoof[i][1] + outerRoof[next][1]) / 2) * 0.1];
-      const roofVertex = (spot, y: number, u: number, v: number) => mesh.addVertex(spot[0], y, spot[1], ...slopeNormal, 3, exchangeRoof, u, v);
+      const slopeNormal: Vec3 = [((outerRoof[i][0] + outerRoof[next][0]) / 2) * 0.1, 6, ((outerRoof[i][1] + outerRoof[next][1]) / 2) * 0.1];
+      const roofVertex = (spot: number[], y: number, u: number, v: number) => mesh.addVertex(spot[0], y, spot[1], ...slopeNormal, 3, exchangeRoof, u, v);
       mesh.addQuad(
         roofVertex(outerRoof[next], 18.5, 0, 0),
         roofVertex(outerRoof[i], 18.5, 80, 0),
@@ -339,7 +341,7 @@ export function addStockExchange(mesh) {
         },
       );
       mesh.box(0, groupY, groupZ - 0.9, 1.6, 0.75, 1, material, sculptureStone);
-      const mastTop = [-0.93, groupY + 6.35, groupZ + 0.02];
+      const mastTop: Vec3 = [-0.93, groupY + 6.35, groupZ + 0.02];
       mesh.bar(-0.93, groupY + 0.6, groupZ + 0.5, ...mastTop, 0.075, material, sculptureStone);
       mesh.bar(mastTop[0] - 0.42, mastTop[1], mastTop[2], mastTop[0] + 0.42, mastTop[1], mastTop[2], 0.07, material, sculptureStone);
       for (const prong of [-0.42, 0, 0.42]) {

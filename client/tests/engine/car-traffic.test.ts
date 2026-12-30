@@ -1,36 +1,46 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { City } from '../../src/engine/shared/city/decode.ts';
+import type { Road } from '../../src/engine/shared/city/decode/roads-and-water.ts';
+import type { TrafficSignals } from '../../src/engine/shared/traffic/signals.ts';
+import type { TramList } from '../../src/engine/page/traffic/cars.ts';
+import type { StandingCar, TrafficCar } from '../../src/engine/page/traffic/cars/car-record.ts';
+import type { CarPath } from '../../src/engine/page/traffic/cars/path-geometry.ts';
+import type { NodeIndex } from '../../src/engine/page/traffic/cars/road-nodes.ts';
+import type { Sky } from '../../src/engine/page/render/time-of-day.ts';
 import { createCarTraffic, nodeKey } from '../../src/engine/page/traffic/cars.ts';
 
-const mainRoad = (index: number, ...points: number[]) => ({ index, points, w: 14, roadClass: 1, isOneWay: 0, laneCount: 4, nm: 0 });
-const sideRoad = (index: number, ...points: number[]) => ({ index, points, w: 7, roadClass: 3, isOneWay: 0, laneCount: 2, nm: 0 });
+const mainRoad = (index: number, ...points: number[]) => ({ index, points, w: 14, roadClass: 1, isOneWay: 0, laneCount: 4, nm: 0 }) as unknown as Road;
+const sideRoad = (index: number, ...points: number[]) => ({ index, points, w: 7, roadClass: 3, isOneWay: 0, laneCount: 2, nm: 0 }) as unknown as Road;
+
+/** светофоры перекрёстка; phase ставит один на главной улице */
+type CrossroadsSignals = Pick<TrafficSignals, 'list' | 'at'> & { phase?: number };
 
 /** Перекрёсток главной улицы с запада на восток и переулка с юга на север, новые машины сами не появляются. */
-const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = [] } = {}) => {
+const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = [] }: { signals?: CrossroadsSignals; parkedCars?: StandingCar[] } = {}) => {
   const main = mainRoad(0, -300, 0, 0, 0, 300, 0);
   const side = sideRoad(1, 0, -300, 0, 0, 0, 300);
-  const roadsByNode = new Map();
+  const roadsByNode: NodeIndex = new Map();
   for (const road of [main, side])
     for (let point = 0; point < road.points.length / 2; point++) {
       const key = nodeKey(road.points[point * 2], road.points[point * 2 + 1]);
       roadsByNode.set(key, [...(roadsByNode.get(key) ?? []), [road, point]]);
     }
   if (signals.phase !== undefined) signals.at.set(main, [[1, 0, 1, 12, 12, signals.phase]]);
-  const cars = [];
+  const cars: TrafficCar[] = [];
   let time = 0;
   const traffic = createCarTraffic({
-    city: { streetNodes: [], R: [main, side], names: [], tram: [] },
+    city: { streetNodes: [], R: [main, side], names: [], tram: [] } as unknown as City,
     trafficSignals: signals,
     nodeIx: roadsByNode,
     cars,
     people: [],
     still: parkedCars,
     player: { x: 0, y: 0, eyeHeight: 100, yaw: 0, g: 0 },
-    trams: () => [],
+    trams: () => [] as unknown as TramList,
     tramPassengers: () => null,
-    getConditions: () => ({ night: 0 }),
+    getConditions: () => ({ night: 0 }) as Sky,
     time: () => time,
     walk: () => false,
     shut: () => false,
@@ -38,11 +48,11 @@ const createCrossroads = ({ signals = { list: [], at: new Map() }, parkedCars = 
     roads: () => [],
     kind: () => 0,
   });
-  const laneFrom = (road, laneIndex = 0) => traffic.lane(traffic.arcOf(traffic.edges(road)[0], 1), laneIndex);
-  const addCar = (road, s, speed: number) => {
+  const laneFrom = (road: Road, laneIndex = 0) => traffic.lane(traffic.arcOf(traffic.edges(road)[0], 1), laneIndex);
+  const addCar = (road: Road, s: number, speed: number) => {
     const car = traffic.add(laneFrom(road), s, { colorSeed: 0.5 });
     // Прямо через перекрёсток, чтобы маршрут не зависел от случая.
-    car.next = (lane) => (lane.a.to.x === 0 && lane.a.to.y === 0 ? [traffic.arcOf(traffic.edges(road)[1], 1), 0] : null);
+    car.next = (lane: CarPath) => (lane.a.to.x === 0 && lane.a.to.y === 0 ? [traffic.arcOf(traffic.edges(road)[1], 1), 0] : null);
     car.speed = speed;
     cars.push(car);
     return car;
@@ -84,7 +94,7 @@ test('ConnectLanes_RightTurn_SlowsCarDown', () => {
   const connector = traffic.connectLanes(laneFrom(main), rightTurn);
 
   // Assert
-  assert.deepEqual(rounded(connector.len, connector.turn, connector.turnRadius), [10.628, -1.571, 5.298]);
+  assert.deepEqual(rounded(connector.len, connector.turn!, connector.turnRadius!), [10.628, -1.571, 5.298]);
   assert.deepEqual(
     connector.speedLimits.map((limit) => rounded(...limit)),
     [
@@ -130,10 +140,10 @@ test('Step_TwoCarsAtCrossing_SideRoadYieldsToMain', () => {
 
 test('Step_ParkedCarInLane_GoesAroundAndReturns', () => {
   // Arrange
-  const parkedCars = [];
+  const parkedCars: StandingCar[] = [];
   const { main, addCar, run } = createCrossroads({ parkedCars });
   const car = addCar(main, 100, 8);
-  parkedCars.push({ x: car.x + 35, y: car.y - 0.6, yaw: car.yaw, z: 0 });
+  parkedCars.push({ x: car.x + 35, y: car.y - 0.6, yaw: car.yaw, z: 0 } as StandingCar);
 
   // Act
   run(2.5);

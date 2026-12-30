@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { halfBeam, portholeColor } from './kit.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 const hullDark = [112, 122, 128];
 
@@ -20,7 +20,7 @@ const buildHullSection = (from: number, to: number, deckHeight: number, steps: n
 };
 
 /** корпус из трёх частей с тараном на носу */
-export const addHull = (mesh) => {
+export const addHull = (mesh: MeshBuilder) => {
   mesh
     .hull(buildHullSection(-61, -21, 5.5, 14), -2.1, hullDark)
     .hull(buildHullSection(-21, 34, 7, 10), -2.1, hullDark)
@@ -40,7 +40,7 @@ export const addHull = (mesh) => {
 };
 
 /** иллюминаторы вдоль борта */
-export const addPortholes = (mesh, side: number) => {
+export const addPortholes = (mesh: MeshBuilder, side: number) => {
   for (let i = 0; i < 42; i++) {
     const along = -52 + i * 2.6;
     const z = side * (halfBeam(along) * 0.99 + 0.02);
@@ -63,7 +63,7 @@ export const addPortholes = (mesh, side: number) => {
 };
 
 /** леера вдоль борта */
-export const addSideRailings = (mesh, side: number) => {
+export const addSideRailings = (mesh: MeshBuilder, side: number) => {
   mesh
     .rail(
       [

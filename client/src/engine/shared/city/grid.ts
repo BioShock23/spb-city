@@ -1,3 +1,4 @@
+import type { Vec2 } from '../math/vec3.ts';
 export const TILE_SIZE = 500;
 
 export const TILE_COLUMNS = 65;
@@ -18,7 +19,7 @@ const METERS_PER_LON_DEGREE = 111320 * Math.cos((59.93905 * Math.PI) / 180);
 
 const METERS_PER_LAT_DEGREE = 111320 * 1.0009;
 
-export const projectLonLat = (lon: number, lat: number) => [(lon - 30.3158) * METERS_PER_LON_DEGREE, (lat - 59.93905) * METERS_PER_LAT_DEGREE];
+export const projectLonLat = (lon: number, lat: number): Vec2 => [(lon - 30.3158) * METERS_PER_LON_DEGREE, (lat - 59.93905) * METERS_PER_LAT_DEGREE];
 
 export const hash01 = (x: number, y = 0) => {
   let hashed = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;

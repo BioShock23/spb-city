@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { addWindow } from '../../facade-kit/kit.ts';
 import { ornamentWhite } from '../kit.ts';
 import { addKokoshnik, domeGold, placeAt, redBrick, roofTeal } from './brick-decor.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** три алтарных выступа с золотыми главками */
-export const addApses = (builder) => {
+export const addApses = (builder: MeshBuilder) => {
   placeAt(builder, 0, 0);
   for (const [z, apseRadius, apseHeight] of [
     [0, 6, 20],

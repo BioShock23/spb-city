@@ -1,9 +1,12 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { MockTracker } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { load } from '../support/load.ts';
+import type { ClothSim } from '../../src/engine/page/props/cloth.ts';
+import type { ClothRod } from '../../src/engine/page/props/cloth/parts.ts';
+import type { StreetOptions } from '../support/loose-street.ts';
 import { createLooseStreet, digest, drawn } from '../support/loose-street.ts';
 
 const { createClothSim } = await load('src/engine/page/props/cloth.ts');
@@ -11,27 +14,43 @@ const { createClothSim } = await load('src/engine/page/props/cloth.ts');
 const LAUNDRY = [11, 62, -40, 0.4, 0.3];
 const BANNER = [12, 77, -56, Math.PI / 2, 0.71];
 
-const hang = (mock, options?) => {
+/** мяч, который пролетает сквозь ткань */
+interface FlyingBody {
+  on: boolean;
+  up: boolean;
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vz: number;
+  bodyType: { mass: number; boundingRadius: number };
+}
+
+interface ClothSample extends Record<string, unknown> {
+  flaps: number;
+}
+
+const hang = (mock: MockTracker, options?: StreetOptions) => {
   const street = createLooseStreet(mock, { spots: [LAUNDRY, BANNER], ...options });
-  const flaps = [];
-  const bodies = [];
+  const flaps: number[][] = [];
+  const bodies: FlyingBody[] = [];
   const tables = [0, 1, 2].map((q) => ({
     on: true,
     variant: q * 4,
     b: [{ x: 58 + q * 3, y: 0.37, z: 42, rotation: Float64Array.from([1, 0, 0, 0, 1, 0, 0, 0, 1]) }],
   }));
-  const cloth = createClothSim({
+  const cloth: ClothSim = createClothSim({
     ...street.context,
     bods: bodies,
     units: tables,
-    flap: (body, strength) => flaps.push([body.x, strength]),
+    flap: (body: FlyingBody, strength: number) => flaps.push([body.x, strength]),
   });
-  const samples = [];
-  const run = (count, before) => {
+  const samples: ClothSample[] = [];
+  const run = (count: number, before?: () => void) => {
     street.frames(count, () => cloth.step(1 / 60, street.context.time()), before);
     samples.push({
       triangles: cloth.tris,
-      mesh: cloth.mesh ? drawn(cloth.mesh) : null,
+      mesh: cloth.mesh ? drawn(cloth.mesh as unknown as Parameters<typeof drawn>[0]) : null,
       corners: cloth.installations.map(({ tile: e, mount: m, sheets: s }) => [
         Boolean(e),
         m,
@@ -75,7 +94,7 @@ test('Step_StormWithRain_MatchesGolden', ({ mock }) => {
   for (let part = 0; part < 6; part++) run(60);
 
   // Assert
-  assert.ok(samples.at(-1).flaps > 0);
+  assert.ok(samples.at(-1)!.flaps > 0);
   matchesGolden('engine/cloth-storm', samples);
 });
 

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { isSleepingDistrict } from '../tiles/district-helpers.ts';
 import { workerCityState } from '../tiles/worker-city.ts';
 import { TileMeshBuilder, roadSegmentsAt } from '../tiles/tile-geometry.ts';
@@ -8,6 +7,23 @@ import { placePanelHouseShops } from './shop-signs/panel-house-shops.ts';
 import { placeShopSigns } from './shop-signs/place-signs.ts';
 import { ATLAS_SIZE, packSignAtlas } from './shop-signs/sign-atlas.ts';
 import { collectSignWalls, createBlockedProbe } from './shop-signs/walls.ts';
+import type { SignAtlas } from './shop-signs/sign-atlas.ts';
+import type { SignWall, WallBlockTest } from './shop-signs/walls.ts';
+
+/** всё для вывесок одной плитки */
+export interface TileSigns {
+  tile: number;
+  originX: number;
+  originY: number;
+  segments: number[];
+  walls: SignWall[];
+  isBlocked: WallBlockTest;
+  lights: number[];
+  replaced: Set<number>;
+  context: OffscreenCanvasRenderingContext2D;
+  mesh: TileMeshBuilder;
+  atlas: SignAtlas;
+}
 
 /** вывески заведений и таблички с адресами на домах */
 export function buildShopSigns(tile: number, originX: number, originY: number, transfers: ArrayBuffer[]) {
@@ -16,16 +32,16 @@ export function buildShopSigns(tile: number, originX: number, originY: number, t
   if (workerCityState.workerCity.buildings.firstInTile[tile] < 0) {
     return {};
   }
-  const signs = {
+  const signs: TileSigns = {
     tile,
     originX,
     originY,
     segments,
     walls: collectSignWalls(tile),
     isBlocked: createBlockedProbe(tile),
-    lights: [],
+    lights: [] as number[],
     /** начала записей света у домов со своими вывесками: этот свет не нужен */
-    replaced: new Set(),
+    replaced: new Set<number>(),
     context: scratchContext(ATLAS_SIZE),
     mesh: new TileMeshBuilder(),
     atlas: { x: 0, row: 0 },

@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addClockFace, alignToEdge, glassDark, ironBlack } from './kit.ts';
 import { DEG_PAGE_AND_WORKER, addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** Витебский вокзал: окно, купол, часовая башня */
-export function buildVitebskyStation(builder) {
+export function buildVitebskyStation(builder: MeshBuilder) {
   const wallColor = [212, 203, 180];
   const trimColor = [206, 186, 158];
   const roofGreen = [120, 146, 142];
@@ -30,7 +31,7 @@ export function buildVitebskyStation(builder) {
       [13.7, 0.4, 0.6],
       [14.1, 0.8, 1.1, roofGreen],
     ],
-  };
+  } satisfies FacadeSpec;
   const rightWingLine = [
     [748.4, -2083.6],
     [744.2, -2086.8],
@@ -276,7 +277,7 @@ export function buildVitebskyStation(builder) {
     .box(0, 27.6, 0, 8.6, 0.5, 8.6, 15, facadeSpec.w)
     .box(0, 28.1, 0, 9.6, 0.5, 9.6, 3, roofGreen);
   const [unusedA, , unusedB] = [0, 0, 0];
-  const unusedOrigin = [builder.x, builder.y];
+  const unusedOrigin = [(builder as { x?: number }).x, (builder as { y?: number }).y];
   for (let i = 0; i < 4; i++) {
     alignToEdge(builder, [742, -2083.8], [736, -2088.4], -3.7);
     const point = builder.w(0, 0);

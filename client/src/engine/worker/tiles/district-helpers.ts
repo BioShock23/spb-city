@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { decodeDistrictData } from '../../shared/city/district-data.ts';
+import type { Lot, PathStrip, PowerWire } from './worker-city.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
 export const decodeDistrictSync = (packed: string) => {
   const decoder = decodeDistrictData(packed);
@@ -22,14 +23,17 @@ const sleepingDistrictZones = [
 
 export const isSleepingDistrict = (x: number, y: number) => sleepingDistrictZones.some((zone) => x > zone[0] && x < zone[2] && y > zone[1] && y < zone[3]);
 
+/** место машины: точка, направление машины, 1 если стоит поперёк площадки */
+export type ParkingSpot = [x: number, y: number, dirX: number, dirY: number, isAcross: number];
+
 /** места машин внутри площадки: вдоль или поперёк */
 export function listParkingSpots(lot: Lot) {
-  const spots = [];
+  const spots: ParkingSpot[] = [];
   const cosA = Math.cos(lot.a);
   const sinA = Math.sin(lot.a);
   const halfLength = lot.lotLength / 2;
   const halfWidth = lot.w / 2;
-  const isInsideLot = (x: number, y) => {
+  const isInsideLot = (x: number, y: number) => {
     const outline = lot.outline;
     let inside = false;
     for (let i = 0, j = outline.length - 2; i < outline.length; j = i, i += 2) {
@@ -42,7 +46,7 @@ export function listParkingSpots(lot: Lot) {
     }
     return inside;
   };
-  const toWorld = (along: number, across: number) => [lot.x + along * cosA - across * sinA, lot.y + along * sinA + across * cosA];
+  const toWorld = (along: number, across: number): Vec2 => [lot.x + along * cosA - across * sinA, lot.y + along * sinA + across * cosA];
   if (lot.w < 4.2) {
     for (let along = -halfLength + 3.1; along < halfLength - 2.9; along += 5.9) {
       const [x, y] = toWorld(along, 0);
@@ -52,7 +56,7 @@ export function listParkingSpots(lot: Lot) {
     }
     return spots;
   }
-  const rowOffsets = [];
+  const rowOffsets: number[] = [];
   if (lot.w < 7) {
     rowOffsets.push(0);
   } else {
@@ -78,11 +82,11 @@ export function listParkingSpots(lot: Lot) {
 }
 
 /** провисающие провода линий электропередачи отрезками */
-export function buildPowerWires(powerLines) {
-  const segments = [];
+export function buildPowerWires(powerLines: ReturnType<typeof decodeDistrictSync>['powerLines']) {
+  const segments: PowerWire[] = [];
   for (const { isHighVoltage, path } of powerLines) {
     const scale = isHighVoltage ? 1.2 : 1;
-    const normals = path.map((spot, i: number) => {
+    const normals = path.map((spot, i) => {
       const previous = path[Math.max(0, i - 1)];
       const following = path[Math.min(path.length - 1, i + 1)];
       const tangentLength = vectorLength(following[0] - previous[0], following[1] - previous[1]) || 1;
@@ -121,15 +125,15 @@ export function buildPowerWires(powerLines) {
 /** распаковывает дополнительные площадки и изогнутые дорожки из base64 */
 export function decodeExtraAreas(packed: string) {
   const bytes = Uint8Array.from(atob(packed), (char) => char.charCodeAt(0));
-  const areas = [];
-  const paths = [];
+  const areas: Lot[] = [];
+  const paths: PathStrip[] = [];
   let cursor = 0;
   let x = 0;
   let y = 0;
   const readVarint = () => {
     let result = 0;
     let scale = 1;
-    let byte;
+    let byte: number;
     do {
       byte = bytes[cursor++];
       result += (byte & 127) * scale;
@@ -151,7 +155,7 @@ export function decodeExtraAreas(packed: string) {
     const angle = (readVarint() / 128) * Math.PI;
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
-    const outline = [];
+    const outline: number[] = [];
     for (const [sideX, sideY] of [
       [-1, -1],
       [1, -1],

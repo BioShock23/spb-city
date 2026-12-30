@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { addMosaicIcon, ornamentWhite } from '../kit.ts';
 import {
@@ -12,11 +11,12 @@ import {
   roofTeal,
   windowNavy,
 } from './brick-decor.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 const towerRadius = 8;
 
 /** круглый ствол колокольни с изразцовыми щитами */
-const addTowerShaft = (builder) => {
+const addTowerShaft = (builder: MeshBuilder) => {
   builder
     .lathe(
       -24,
@@ -77,7 +77,7 @@ const addTowerShaft = (builder) => {
 };
 
 /** распятие под золотым навесом на западной стене */
-const addCrucifixion = (builder) => {
+const addCrucifixion = (builder: MeshBuilder) => {
   placeAt(builder, -24, 0, -90);
   addWallSlab(builder, 0, 1.2, 5.4, 6.4, towerRadius - 0.6, towerRadius + 0.2, [214, 172, 70], 11);
   addWallSlab(builder, 0, 1.8, 1, 5.4, towerRadius + 0.2, towerRadius + 0.3, [52, 84, 140]);
@@ -101,7 +101,7 @@ const addCrucifixion = (builder) => {
 };
 
 /** звонница: столбы и колокола */
-const addBelfry = (builder) => {
+const addBelfry = (builder: MeshBuilder) => {
   addKokoshnikRing(builder, -24, 0, towerRadius - 0.3, 29.6, 5.2, 3.4, 10, {
     fillColor: mosaicBlue,
   });
@@ -179,7 +179,7 @@ const addBelfry = (builder) => {
 };
 
 /** барабан и золотой купол над звонницей */
-const addTowerDome = (builder) => {
+const addTowerDome = (builder: MeshBuilder) => {
   placeAt(builder, 0, 0);
   builder
     .lathe(
@@ -276,7 +276,7 @@ const addTowerDome = (builder) => {
 };
 
 /** колокольня */
-export const addBellTower = (builder) => {
+export const addBellTower = (builder: MeshBuilder) => {
   addTowerShaft(builder);
   addCrucifixion(builder);
   addBelfry(builder);

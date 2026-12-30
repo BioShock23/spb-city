@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,22 +25,22 @@ const BROWSER = ['document', 'location', 'window', 'localStorage', 'matchMedia',
 
 /** Отвечает на любое обращение самим собой: модулям движка при загрузке нужен браузер, а нам от них только расчёты. */
 const createDummy = () => {
-  const dummy = new Proxy(function () {}, {
+  const dummy: unknown = new Proxy(function () {} as unknown as new () => object, {
     get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : name === Symbol.iterator ? [][Symbol.iterator] : dummy),
     set: () => true,
     apply: () => dummy,
-    construct: () => dummy,
+    construct: () => dummy as object,
   });
   return dummy;
 };
 
-const withBrowser = async (work) => {
+const withBrowser = async <Result>(work: () => Promise<Result>) => {
   const missing = BROWSER.filter((name) => !(name in globalThis));
   for (const name of missing) Object.defineProperty(globalThis, name, { value: createDummy(), configurable: true });
   try {
     return await work();
   } finally {
-    for (const name of missing) delete globalThis[name];
+    for (const name of missing) delete (globalThis as Record<string, unknown>)[name];
   }
 };
 
@@ -62,7 +61,7 @@ const loadEngine = async () => {
   const file = join(folder, 'engine.mjs');
   writeFileSync(file, outputFiles[0].contents);
   try {
-    return await import(pathToFileURL(file));
+    return await import(pathToFileURL(file) as unknown as string);
   } finally {
     rmSync(folder, { recursive: true });
   }
@@ -71,7 +70,7 @@ const loadEngine = async () => {
 /** Настоящий город без рисования: дома, вода, мосты и улицы. Памятников и стоящих машин нет: их строит воркер. */
 export const openTown = async () => {
   const engine = await withBrowser(loadEngine);
-  const read = (path) => readFileSync(new URL(path, root));
+  const read = (path: string) => readFileSync(new URL(path, root));
   const { tileStreamingState, collisionState, hudState } = engine;
   tileStreamingState.city = engine.decodeCity(new Uint8Array(Buffer.concat([read('data/city.bin'), read('data/roads/routes.json')])), false);
   collisionState.landmarkOutlines = [];
@@ -89,13 +88,13 @@ export const openTown = async () => {
     streetAt: engine.streetNameAt,
     freeAt: engine.findClearSpot,
     /** Ставит на плитку одну ограду: два конца и верх. */
-    fence(ends, top) {
+    fence(ends: number[], top: number) {
       const tile = engine.tileIndexAt((ends[0] + ends[2]) / 2, (ends[1] + ends[3]) / 2);
       engine.yardSegmentsByTile.set(tile, Float32Array.from([...ends, top]));
       engine.wallSegmentsByTile.delete(tile);
     },
     pushOutOfWalls: engine.pushOutOfWalls,
     createWalk: engine.createWalk,
-    collideWithParkedCars: (fromX, fromY, x, y) => [x, y],
+    collideWithParkedCars: (fromX: number, fromY: number, x: number, y: number) => [x, y],
   };
 };

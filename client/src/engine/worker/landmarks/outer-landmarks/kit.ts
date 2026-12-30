@@ -1,7 +1,7 @@
-// @ts-nocheck
 import { addStrokeText } from '../city-landmarks/kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
-export const placeAlongArc = (mesh, centerX: number, centerY: number, radius: number, fromAngle: number, toAngle: number, count: number, addPart) => {
+export const placeAlongArc = (mesh: MeshBuilder, centerX: number, centerY: number, radius: number, fromAngle: number, toAngle: number, count: number, addPart: (mesh: MeshBuilder, index: number, angle: number) => unknown) => {
   for (let i = 0; i < count; i++) {
     const angle = fromAngle + (toAngle - fromAngle) * (count > 1 ? i / (count - 1) : 0.5);
     mesh.at(centerX + Math.sin(angle) * radius, centerY + Math.cos(angle) * radius, 180 - (angle * 180) / Math.PI);
@@ -10,8 +10,8 @@ export const placeAlongArc = (mesh, centerX: number, centerY: number, radius: nu
 };
 
 export const addArcLettering = (
-  mesh,
-  text,
+  mesh: MeshBuilder,
+  text: string,
   centerX: number,
   centerY: number,
   radius: number,

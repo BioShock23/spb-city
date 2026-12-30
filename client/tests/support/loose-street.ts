@@ -1,6 +1,8 @@
-// @ts-nocheck
 import { createHash } from 'node:crypto';
 
+import type { BufferGeometry as Geometry, Matrix4 } from 'three';
+import type { MockTracker } from 'node:test';
+import type { PropShape } from '../../src/engine/shared/geometry/prop-shape.ts';
 import { load } from './load.ts';
 import { createRandom } from './world.ts';
 
@@ -25,21 +27,86 @@ const BUILDINGS = [
   [70, -61, 84, -61, 84, -64, 70, -64],
 ];
 
-export const digest = (...arrays) => {
+type DescribeShape = (builder: PropShape) => void;
+type Log = (...event: unknown[]) => number;
+
+/** сетка, которую предметы отдали на рисование */
+interface DrawnMesh {
+  geometry: Geometry;
+  uniforms: { uBn: { value: { image: { data: Float32Array } } }; uW: { value: Matrix4 } };
+  userData: { on?: unknown; lastShadowCascade?: unknown };
+}
+
+/** плитка со своими предметами и стоящими машинами; spotUnits дописывает расстановка */
+interface StreetTile {
+  tileIndex: number;
+  originX: number;
+  originY: number;
+  loose: number[];
+  park: number[];
+  spotUnits?: ArrayLike<number> & Iterable<number>;
+}
+
+/** окружение предметов, тесты сами читают только часы и ветер */
+interface StreetContext extends Record<string, unknown> {
+  time: () => number;
+  windSample: { x: number; y: number; gust: number; speed: number };
+}
+
+interface DrivenSpot {
+  x: number;
+  y: number;
+  a: number;
+  speed: number;
+  g: number;
+}
+
+interface LooseStreet {
+  mode: string;
+  rich: number;
+  waterLevel: number;
+  driven: DrivenSpot | null;
+  conditions: Record<'win' | 'wet' | 'night', number>;
+  player: Record<'x' | 'y' | 'eyeHeight' | 'cameraHeight' | 'yaw' | 'pitch' | 'velocityX' | 'velocityY', number>;
+  cars: object[];
+  still: object[];
+  walkers: object[];
+  trams: object[];
+  meshes: object[];
+  /** ветер: на восток, на север и порывы */
+  wind: number[];
+  events: unknown[][];
+  tile: StreetTile;
+  context: StreetContext;
+  at: (kind: number, x: number, y: number, angle?: number, seed?: number) => number[];
+  frames: (count: number, step: () => void, before?: (index: number) => unknown) => void;
+}
+
+/** с чего улица начинается, остальное по умолчанию */
+export interface StreetOptions {
+  spots?: number[][];
+  parked?: number[][];
+  conditions?: Partial<LooseStreet['conditions']>;
+  mode?: string;
+  player?: Partial<LooseStreet['player']>;
+  wind?: number[];
+}
+
+export const digest = (...arrays: ArrayBufferView[]) => {
   const hash = createHash('md5');
   for (const array of arrays) hash.update(new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
   return hash.digest('hex').slice(0, 12);
 };
 
-const buildShape = (describe) => {
-  const [positions, normals, colors, indices] = [[], [], [], []];
-  const v = (position, normal: number[], color) => {
+const buildShape = (describe: DescribeShape) => {
+  const [positions, normals, colors, indices]: number[][] = [[], [], [], []];
+  const v = (position: number[], normal: number[], color: number[]) => {
     positions.push(...position);
     normals.push(...normal);
     colors.push(...color);
     return positions.length / 3 - 1;
   };
-  const strip = (rings, color) => {
+  const strip = (rings: number[][][], color: number[]) => {
     const rows = rings.map((ring) => ring.map((point) => v(point, [0, 1, 0], color)));
     for (let row = 1; row < rows.length; row++)
       for (let i = 1; i < rows[row].length; i++) indices.push(rows[row - 1][i - 1], rows[row - 1][i], rows[row][i]);
@@ -47,7 +114,7 @@ const buildShape = (describe) => {
   describe({
     addVertex: v,
     indices,
-    box: (x: number, y, z: number, width: number, height, depth: number, color) =>
+    box: (x: number, y: number, z: number, width: number, height: number, depth: number, color: number[]) =>
       strip(
         [y, y + height].map((level) => [
           [x - width / 2, level, z - depth / 2],
@@ -55,7 +122,7 @@ const buildShape = (describe) => {
         ]),
         color,
       ),
-    cylinder: (x: number, y, z, profile, color) =>
+    cylinder: (x: number, y: number, z: number, profile: number[][], color: number[]) =>
       strip(
         profile.map(([radius, height]) => [
           [x - radius, y + height, z],
@@ -73,14 +140,14 @@ const buildShape = (describe) => {
   return geometry;
 };
 
-const createFakeDocument = (log) => ({
-  body: { append: (element) => log('append', element.tag) },
-  createElement: (tag) => ({
+const createFakeDocument = (log: Log) => ({
+  body: { append: (element: { tag: string }) => log('append', element.tag) },
+  createElement: (tag: string) => ({
     tag,
     style: {},
-    animate: (frames, options) => log('animate', frames.length, options.duration),
+    animate: (frames: unknown[], options: { duration: number }) => log('animate', frames.length, options.duration),
     getContext: () =>
-      new Proxy({}, { get: (target, name) => target[name] ?? (() => {}), set: (target, name, value) => ((target[name] = value), true) }),
+      new Proxy({} as Record<string | symbol, unknown>, { get: (target, name) => target[name] ?? (() => {}), set: (target, name, value) => ((target[name] = value), true) }),
   }),
 });
 
@@ -106,15 +173,15 @@ const createCity = () => {
 
 /** Улица без браузера: стены, дорога, канал с парапетом, предметы на местах, ветер, машины и прохожие. */
 export const createLooseStreet = (
-  mock,
-  { spots = [], parked = [], conditions = {}, mode = 'walk', player = {}, wind = [2, 1, 0.4] } = {},
+  mock: MockTracker,
+  { spots = [], parked = [], conditions = {}, mode = 'walk', player = {}, wind = [2, 1, 0.4] }: StreetOptions = {},
 ) => {
   let frame = 0;
-  const events = [];
-  const log = (...event: string[]) => events.push([frame, ...event]);
+  const events: unknown[][] = [];
+  const log = (...event: unknown[]) => events.push([frame, ...event]);
   mock.method(Math, 'random', createRandom(7));
   mock.method(performance, 'now', () => frame * 16);
-  globalThis.document = createFakeDocument(log);
+  globalThis.document = createFakeDocument(log) as unknown as Document;
 
   const street = {
     mode,
@@ -130,22 +197,22 @@ export const createLooseStreet = (
     meshes: [],
     wind,
     events,
-  };
+  } as unknown as LooseStreet;
   const tileOf = (x: number, y: number) => Math.floor((x - X0) / TILE_SIZE) + Math.floor((y - Y0) / TILE_SIZE) * 10;
-  const tile = { tileIndex: 0, originX: X0, originY: Y0, loose: spots.flat(), park: parked.flat() };
-  const isWater = (x, y: number) => y > 10 && y < 60;
+  const tile: StreetTile = { tileIndex: 0, originX: X0, originY: Y0, loose: spots.flat(), park: parked.flat() };
+  const isWater = (x: number, y: number) => y > 10 && y < 60;
   street.tile = tile;
   street.context = {
-    add(geometry, vertex, fragment, uniforms, defines, options) {
+    add(geometry: unknown, vertex: string, fragment: string, uniforms: unknown, defines: unknown, options: unknown) {
       const mesh = { geometry, uniforms, options, userData: { mainMaterial: { userData: { ok: { isReady: 1 } } } } };
       street.meshes.push(mesh);
       return mesh;
     },
     proto: buildShape,
     propGeometries: {
-      boat: buildShape((shape) => shape.box(0, 0, 0, 1, 1, 3, [1, 1, 1, 0])),
+      boat: buildShape((shape: PropShape) => shape.box(0, 0, 0, 1, 1, 3, [1, 1, 1, 0])),
       kinds: [
-        buildShape((shape) => {
+        buildShape((shape: PropShape) => {
           for (const x of [-0.9, 0.9]) {
             const corners = [
               [x, 0.2, -2.1],
@@ -165,7 +232,7 @@ export const createLooseStreet = (
     segs: () => WALLS,
     segsUp: () => true,
     water: isWater,
-    ground: (x, y: number) => (isWater(x, y) ? null : 0.15),
+    ground: (x: number, y: number) => (isWater(x, y) ? null : 0.15),
     deck: () => -99,
     roadsNear: () => ROADS,
     tileOf,
@@ -177,13 +244,13 @@ export const createLooseStreet = (
     still: street.still,
     people: street.walkers,
     trams: () => street.trams,
-    citySound: { hit: (...sound) => log('sound', ...sound), ouch: (pitch: string) => log('ouch', pitch) },
+    citySound: { hit: (...sound: unknown[]) => log('sound', ...sound), ouch: (pitch: number) => log('ouch', pitch) },
     getConditions: () => street.conditions,
     waterLevel: () => street.waterLevel,
     qualityLevel: () => street.rich,
     mode: () => street.mode,
     isInsideBuilding: () => false,
-    particles: { emit: (count: string, ...rest) => log('emit', count, ...rest.slice(0, 6)), splash: (...splash) => log('splash', ...splash) },
+    particles: { emit: (count: number, ...rest: unknown[]) => log('emit', count, ...rest.slice(0, 6)), splash: (...splash: unknown[]) => log('splash', ...splash) },
     toast: (text: string) => log('toast', text),
     pan: (x: number) => (x - street.player.x) / 50,
     carState: () => street.driven,
@@ -212,12 +279,12 @@ export const createLooseStreet = (
 };
 
 /** Рисуемое состояние сетки до последнего бита. */
-export const drawn = ({ geometry, uniforms, userData }) => ({
+export const drawn = ({ geometry, uniforms, userData }: DrawnMesh) => ({
   range: { ...geometry.drawRange },
   shown: userData.on,
   shadow: userData.lastShadowCascade,
-  indices: digest(geometry.index.array.subarray(0, geometry.drawRange.count)),
-  shape: digest(...['position', 'normal', 'color', 'aB', 'aT'].map((name) => geometry.attributes[name].array)),
+  indices: digest((geometry.index!.array as Uint16Array).subarray(0, geometry.drawRange.count)),
+  shape: digest(...['position', 'normal', 'color', 'aB', 'aT'].map((name) => geometry.attributes[name].array as Float32Array)),
   bones: digest(uniforms.uBn.value.image.data),
   origin: [...uniforms.uW.value.elements.slice(12, 15)],
 });

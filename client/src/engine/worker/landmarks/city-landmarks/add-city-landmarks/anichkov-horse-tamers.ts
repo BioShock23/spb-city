@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { pedestalGranite } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** укротители коней на Аничковом мосту */
-export function addAnichkovHorseTamers(mesh) {
+export function addAnichkovHorseTamers(mesh: MeshBuilder) {
   for (const [tamerX, tamerY, tamerTurn] of [
     [1507.8, -657.6, 166],
     [1514, -620, 166],

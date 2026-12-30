@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { DEG_TO_RAD } from '../../../shared/people/pose.ts';
 import { addPediment, addWindow } from '../facade-kit/kit.ts';
 import { darkGlass, gildingColor } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** красный храм с белыми куполами, какой именно не ясно */
-export function addRedCathedral(mesh) {
+export function addRedCathedral(mesh: MeshBuilder) {
   const redWall = [126, 78, 64];
   const redShade = [100, 60, 50];
   const domeWhite = [232, 232, 228];

@@ -1,23 +1,29 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import type { PerspectiveCamera } from 'three';
+import type { PostUniforms } from '../../src/engine/page/render/post-pipeline/uniforms.ts';
 import { createNearbyLamps } from '../../src/engine/page/render/post-pipeline/nearby-lamps.ts';
 
 const lampAt = (y: number) => [0, y, 5, 0, 0];
-const camera = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 5, 0, 1] } };
+const camera = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 5, 0, 1] } } as unknown as PerspectiveCamera;
 
-let uniforms;
-let lamps;
+interface LampSlot {
+  values?: number[];
+  set: (...values: number[]) => void;
+}
+
+let uniforms: { uLn_: { value: number }; uLm: { value: LampSlot[] } };
+let lamps: ReturnType<typeof createNearbyLamps>;
 
 beforeEach(() => {
-  const createSlot = () => ({
-    set(...values) {
+  const createSlot = (): LampSlot => ({
+    set(...values: number[]) {
       this.values = values;
     },
   });
   uniforms = { uLn_: { value: 0 }, uLm: { value: Array.from({ length: 32 }, createSlot) } };
-  lamps = createNearbyLamps(uniforms);
+  lamps = createNearbyLamps(uniforms as unknown as PostUniforms);
 });
 
 test('SelectNearLamps_WhenMoreThanSlots_FadesOutFarthest', () => {

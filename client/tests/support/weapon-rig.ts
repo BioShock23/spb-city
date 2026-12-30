@@ -4,6 +4,36 @@ import { loadWeapon, MESHES } from './subjects/weapon.ts';
 import { createGl } from './weapon-gl.ts';
 import { createKit, instancesOf } from './weapon-kit.ts';
 import { createWorld } from './world.ts';
+import type { Walker } from '../../src/engine/page/people/walkers/kit.ts';
+import type { Man } from '../../src/people/targets.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { Gun } from '../../src/weapon/index.ts';
+import type { Hit } from '../../src/world/ballistics.ts';
+import type { GameDouble } from './game.ts';
+import type { DrawCall } from './weapon-gl.ts';
+
+/** вызов рисования и какая это деталь, null: не деталь */
+export type MeshCall = DrawCall & { mesh: string | null };
+
+export interface HeardSound {
+  name: string;
+  level: number;
+  pan: number;
+}
+
+interface RigOptions {
+  world?: { seed?: number; width?: number; height?: number; touch?: boolean };
+  /** поля поддельной игры */
+  overrides?: object;
+  webgl?: boolean;
+  brokenShaders?: boolean;
+  guests?: () => object[];
+  askCrate?: (cell: { column: number; row: number }) => unknown;
+  battle?: boolean;
+  outfit?: object;
+}
+
+export type Rig = Awaited<ReturnType<typeof startRig>>;
 
 const PAGE = '<div id="snap"></div><div id="map"></div><input id="field">';
 const DRY_RATE = 1.3;
@@ -54,14 +84,14 @@ const createSpeaker = () => {
 };
 
 /** Поворачивает камеру поддельной игры: yaw вправо, pitch вверх, радианы. */
-export const turnCamera = (game, { yaw = 0, pitch = 0 }) => {
+export const turnCamera = (game: GameDouble, { yaw = 0, pitch = 0 }: { yaw?: number; pitch?: number }) => {
   const [s, c, sp, cp] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch)];
   const place = game.camera.matrixWorld.elements.slice(12);
   game.camera.matrixWorld.elements = [c, 0, s, 0, s * sp, cp, -c * sp, 0, -s * cp, -sp, c * cp, 0, ...place];
 };
 
 /** Человек толпы в y метрах прямо перед стрелком. */
-export const createMan = (y, extra = {}) => ({ x: 0, y, heightScale: 1, yaw: 0, ...extra });
+export const createMan = (y: number, extra: object = {}): Walker => ({ x: 0, y, heightScale: 1, yaw: 0, ...extra });
 
 /** Пули и дробь летят точно в центр прицела. */
 export const removeScatter = () => {
@@ -69,38 +99,38 @@ export const removeScatter = () => {
 };
 
 /** Запускает оружие в поддельной игре и даёт руки игрока (мышь, клавиши), кадры и всё, что видно и слышно. */
-export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests, askCrate, battle = false, outfit = battle ? undefined : EVERYTHING } = {}) => {
+export const startRig = async ({ world, overrides, webgl = true, brokenShaders = false, guests, askCrate, battle = false, outfit = battle ? undefined : EVERYTHING }: RigOptions = {}) => {
   const { dom, clock, document } = createWorld({ html: PAGE, ...world });
   const gl = createGl({ brokenShaders });
   dom.HTMLCanvasElement.prototype.getContext = (kind) => (webgl && kind === 'webgl2' ? gl.context : null);
   const speaker = createSpeaker();
   const game = createGame({ freeAt: () => null, sceneManager: { entries: [] }, roofWalker: { surfaceHeight: () => NO_ROOF }, ...overrides });
   Object.assign(game.citySound, { audioContext: speaker.context, out: {}, ouch: (...args) => game.log.push(['SN.ouch', ...args]) });
-  const lockPointer = (element: HTMLBodyElement) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
+  const lockPointer = (element: Element | null) => Object.defineProperty(document, 'pointerLockElement', { value: element, configurable: true });
   lockPointer(document.body);
-  const witnessed = [];
-  const shots = [];
+  const witnessed: { people: Man[]; scared: Man[] }[] = [];
+  const shots: { name: WeaponName; hits: Hit[]; quiet: boolean }[] = [];
 
   const { startWeapon } = await loadWeapon();
-  const weapon = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits, quiet) => shots.push({ name, hits, quiet }), guests, askCrate, outfit, battle });
+  const weapon: Gun = startWeapon(game, { witness: (men, scared) => witnessed.push({ people: [...men], scared: [...scared] }), onShot: (name, hits, quiet) => shots.push({ name, hits, quiet }), guests, askCrate, outfit, battle });
 
-  const frames = (count: number, each = () => {}) => {
+  const frames = (count: number, each: (frame: number) => void = () => {}) => {
     for (let i = 0; i < count; i++) {
       each(i);
       game.sharedUniforms.uTime.value += 1 / 60;
       clock.frame();
     }
   };
-  const seconds = (time: number, each?) => frames(Math.round(time * 60), each);
-  const send = (event, target = document.body) => {
+  const seconds = (time: number, each?: (frame: number) => void) => frames(Math.round(time * 60), each);
+  const send = <Sent extends Event>(event: Sent, target: EventTarget = document.body): Sent => {
     target.dispatchEvent(event);
     return event;
   };
   const press = (button = 0) => send(new MouseEvent('mousedown', { button, bubbles: true }));
   const lift = (button = 0) => send(new MouseEvent('mouseup', { button, bubbles: true }));
   const kit = createKit();
-  const taken = () => gl.take().map((draw) => Object.assign(draw, { mesh: draw.layer === 'solid' ? MESHES[draw.count] : null }));
-  const sounds = () => speaker.played.splice(0);
+  const taken = (): MeshCall[] => gl.take().map((draw) => Object.assign(draw, { mesh: draw.layer === 'solid' ? MESHES[draw.count] : null }));
+  const sounds = (): HeardSound[] => speaker.played.splice(0);
 
   if (weapon) {
     frames(1);
@@ -111,14 +141,14 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
   return {
     game, weapon, gl, clock, document, witnessed, shots, lockPointer, frames, seconds, send, press, lift, sounds,
     speaker: speaker.context,
-    find: (selector) => document.querySelector(selector),
-    key: (code, options?, target?) => send(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...options }), target),
+    find: (selector: string) => document.querySelector(selector) as HTMLElement,
+    key: (code: string, options?: KeyboardEventInit, target?: EventTarget) => send(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...options }), target),
     click() {
       press();
       frames(1);
       lift();
     },
-    wheel(deltaY, timeStamp: number) {
+    wheel(deltaY: number, timeStamp: number) {
       const event = new WheelEvent('wheel', { deltaY, bubbles: true });
       Object.defineProperty(event, 'timeStamp', { value: timeStamp });
       send(event);
@@ -130,7 +160,7 @@ export const startRig = async ({ world, overrides, webgl = true, brokenShaders =
       return taken();
     },
     soundNames: () => sounds().map(({ name }) => name),
-    calls: (name) => game.log.filter(([called]) => called === name).map(([, ...args]) => args),
+    calls: (name: string) => game.log.filter(([called]) => called === name).map(([, ...args]) => args),
     /** Экземпляры в мире: пятна на земле и на стенах, ящики, гильзы. */
     scattered() {
       weapon.draw(kit);

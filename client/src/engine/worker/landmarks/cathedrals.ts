@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { DEG_BUILDER } from '../../shared/city/district-data.ts';
 import { addBalustrade, addColumn, addPediment, addWindow, archOutline } from './facade-kit/kit.ts';
 import { addRoofStatue, addUrn } from './facade-kit/build-winter-palace-facades.ts';
 import { buildFacade } from './facade-kit/build-facade.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../tiles/tile-geometry.ts';
 
 const marbleWhite = [222, 220, 210];
 
@@ -16,13 +17,13 @@ const cathedralWindow = [44, 50, 58];
 
 const gildedOchre = [202, 146, 46];
 
-const toWorldPoints = (originX: number, originY: number, degrees: number, points) =>
+const toWorldPoints = (originX: number, originY: number, degrees: number, points: number[][]) =>
   points.map(([x, y]) => [
     originX + x * Math.cos(degrees * DEG_BUILDER) - y * Math.sin(degrees * DEG_BUILDER),
     originY + x * Math.sin(degrees * DEG_BUILDER) + y * Math.cos(degrees * DEG_BUILDER),
   ]);
 
-const addColumnTiers = (mesh, x: number, z: number, radius: number, tiers: number[][], color = marbleWhite, capitalColor = color) => {
+const addColumnTiers = (mesh: MeshBuilder, x: number, z: number, radius: number, tiers: number[][], color = marbleWhite, capitalColor = color) => {
   for (const [y, columnHeight, corniceHeight] of tiers) {
     addWallSlab(mesh, x, y - 1.2, radius * 2.9, 1.2, z - radius, z + radius * 1.4, color, 15, 3);
     addColumn(mesh, x, y, z, radius, columnHeight, color, capitalColor);
@@ -40,7 +41,7 @@ const addColumnTiers = (mesh, x: number, z: number, radius: number, tiers: numbe
   }
 };
 
-const addLanternDrum = (mesh, x: number, y: number, z: number, radius: number, color = marbleWhite, windowCount = 8) => {
+const addLanternDrum = (mesh: MeshBuilder, x: number, y: number, z: number, radius: number, color = marbleWhite, windowCount = 8) => {
   mesh.lathe(
     x,
     y,
@@ -80,7 +81,7 @@ const addLanternDrum = (mesh, x: number, y: number, z: number, radius: number, c
 };
 
 /** Смольный собор: голубые стены, белые колонны, пять глав */
-export function addSmolnyCathedral(mesh) {
+export function addSmolnyCathedral(mesh: MeshBuilder) {
   const facadeBlue = [122, 172, 200];
   const domeSilver = [196, 202, 204];
   const localPlan = [
@@ -426,13 +427,13 @@ export function addSmolnyCathedral(mesh) {
 }
 
 /** Троицкий собор: белый крест с синими звёздными куполами */
-export function addTrinityCathedral(mesh) {
+export function addTrinityCathedral(mesh: MeshBuilder) {
   const stuccoWhite = [226, 223, 212];
   const domeBlue = [52, 140, 178];
   const roofPale = [176, 196, 206];
   const shadedStone = [206, 203, 192];
   mesh.at(-554.9, -2516.1, 45.7);
-  const addStarDome = (target, x: number, y: number, z: number, radius: number) => {
+  const addStarDome = (target: MeshBuilder, x: number, y: number, z: number, radius: number) => {
     const profile = [];
     for (let i = 0; i <= 10; i++) {
       const angle = (i / 10) * 1.42;
@@ -533,7 +534,7 @@ export function addTrinityCathedral(mesh) {
     {
       const roofVertex = (x: number, y: number, z: number, slope: number) => mesh.addVertex(x, y, z, slope, 0.94, 0, 3, roofPale, z, x);
       for (const side of [1, -1]) {
-        const corners = [
+        const corners: QuadCorners = [
           roofVertex(side * 13, 22.26, 42.4, side * 0.34),
           roofVertex(side * 13, 22.26, 11, side * 0.34),
           roofVertex(0, 26.95, 11, side * 0.34),
@@ -751,7 +752,7 @@ export function addTrinityCathedral(mesh) {
 }
 
 /** Никольский морской собор: голубые стены, колонны, пять золотых глав */
-export function addNavalCathedral(mesh) {
+export function addNavalCathedral(mesh: MeshBuilder) {
   const facadeBlue = [136, 180, 204];
   const roofGreen = [104, 138, 124];
   const ironBlack = [36, 38, 40];

@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const shipGrey = [176, 179, 172];
 export const fittingsDark = [58, 58, 66];
 export const portholeColor = [34, 34, 38];

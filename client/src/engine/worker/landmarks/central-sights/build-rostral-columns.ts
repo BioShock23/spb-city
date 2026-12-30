@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { addRostrum } from './add-rostrum.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../../tiles/tile-geometry.ts';
 
 /** две ростральные колонны с носами кораблей */
-export function buildRostralColumns(builder) {
+export function buildRostralColumns(builder: MeshBuilder) {
   const brickColor = [138, 74, 60];
   const bronzeColor = [92, 114, 102];
   for (const [x, y] of [
@@ -117,7 +118,7 @@ export function buildRostralColumns(builder) {
         [1, 0],
         [1, 1],
         [-1, 1],
-      ].map(([sx, sy]) => builder.addVertex(sx * dx, 31.2 + sy * 6.4, sx * dz, dz, 0.3, -dx, 32, [255, 160, 60], sx, sy));
+      ].map(([sx, sy]) => builder.addVertex(sx * dx, 31.2 + sy * 6.4, sx * dz, dz, 0.3, -dx, 32, [255, 160, 60], sx, sy)) as QuadCorners;
       builder.addQuad(...quad);
       builder.addQuad(quad[1], quad[0], quad[3], quad[2]);
     }

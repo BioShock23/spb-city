@@ -1,5 +1,6 @@
-// @ts-nocheck
 import { addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Facade } from '../facade-kit/build-facade.ts';
 
 export const darkGlassColor = [40, 46, 54];
 
@@ -11,14 +12,14 @@ export const graniteRed = [142, 116, 104];
 
 export const wroughtIronColor = [34, 36, 36];
 
-export const addRailingPanel = (mesh, fromX: number, toX: number, baseY: number, z: number, railHeight: number, color = wroughtIronColor) => {
+export const addRailingPanel = (mesh: MeshBuilder, fromX: number, toX: number, baseY: number, z: number, railHeight: number, color = wroughtIronColor) => {
   const vertex = (x: number, y: number, facing: number) => mesh.addVertex(x, baseY + y, z, 0, 0, facing, 10, color, x - fromX, y, Math.round(railHeight * 20));
   mesh.addQuad(vertex(fromX, 0, 1), vertex(toX, 0, 1), vertex(toX, railHeight, 1), vertex(fromX, railHeight, 1));
   mesh.addQuad(vertex(toX, 0, -1), vertex(fromX, 0, -1), vertex(fromX, railHeight, -1), vertex(toX, railHeight, -1));
 };
 
 /** фонарный торшер с ярусами изогнутых рожков */
-export function addLampCandelabrum(mesh, x: number, z: number, postHeight: number, tiers: number[][], postColor: number[], scale = 1) {
+export function addLampCandelabrum(mesh: MeshBuilder, x: number, z: number, postHeight: number, tiers: number[][], postColor: number[], scale = 1) {
   const addLantern = (lx: number, ly: number, lz: number) =>
     mesh
       .lathe(
@@ -110,7 +111,7 @@ export function addLampCandelabrum(mesh, x: number, z: number, postHeight: numbe
   return mesh;
 }
 
-export const addPilasters = (mesh, facade, pilasterWidth: number, baseY: number, pilasterHeight: number, wallZ: number, color: number[], hasEnds = 1) => {
+export const addPilasters = (mesh: MeshBuilder, facade: Facade, pilasterWidth: number, baseY: number, pilasterHeight: number, wallZ: number, color: number[], hasEnds = 1) => {
   const bayOffsets = facade.at;
   const addAt = (offset: number) => {
     facade.go(offset);

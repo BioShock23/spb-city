@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { DEG_PAGE_AND_WORKER, addFlatPolygon } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 export const spireGold = [255, 190, 70];
 
@@ -8,7 +8,7 @@ export const glassDark = [44, 50, 58];
 
 export const ironBlack = [40, 44, 44];
 
-export const alignToEdge = (builder, from, to, offset = 0) => {
+export const alignToEdge = (builder: MeshBuilder, from: ArrayLike<number>, to: ArrayLike<number>, offset = 0) => {
   const edgeLength = vectorLength(to[0] - from[0], to[1] - from[1]);
   const direction = [(to[0] - from[0]) / edgeLength, (to[1] - from[1]) / edgeLength];
   builder.at(
@@ -19,7 +19,7 @@ export const alignToEdge = (builder, from, to, offset = 0) => {
   return edgeLength;
 };
 
-const addDisc = (builder, x: number, y: number, z: number, radius: number, color: number[], material = 15, segments = 24) =>
+const addDisc = (builder: MeshBuilder, x: number, y: number, z: number, radius: number, color: number[], material = 15, segments = 24) =>
   addFlatPolygon(
     builder,
     Array.from(
@@ -34,7 +34,7 @@ const addDisc = (builder, x: number, y: number, z: number, radius: number, color
   );
 
 /** циферблат с делениями и стрелками */
-export const addClockFace = (builder, x: number, y: number, z: number, radius: number) => {
+export const addClockFace = (builder: MeshBuilder, x: number, y: number, z: number, radius: number) => {
   addDisc(builder, x, y, z, radius * 1.16, [74, 68, 58]);
   addDisc(builder, x, y, z + 0.05, radius, [240, 238, 228], 19);
   for (let i = 0; i < 12; i++) {
@@ -59,7 +59,7 @@ export const addClockFace = (builder, x: number, y: number, z: number, radius: n
 export const darkGlass = [44, 50, 58];
 
 /** триангулирует контур и кладёт плоскую крышу */
-export const addFlatRoof = (builder, outline, y: number, material: number, color: number[]) => {
+export const addFlatRoof = (builder: MeshBuilder, outline: number[][], y: number, material: number, color: number[]) => {
   builder.at(0, 0, 0);
   const remaining = outline.map((unused, i) => i);
   const vertices = outline.map(([x, z]) => builder.addVertex(x, y, -z, 0, 1, 0, material, color, x, z));

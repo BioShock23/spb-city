@@ -23,6 +23,7 @@ export interface StatueOptions {
   isAtlant?: Flag;
   saddle?: Flag;
   tack?: Flag;
+  skin?: number;
   /** куда тянутся поводья */
   rein?: number[];
 }

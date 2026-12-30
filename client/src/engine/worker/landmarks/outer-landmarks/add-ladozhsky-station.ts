@@ -1,13 +1,15 @@
-// @ts-nocheck
 import { addStrokeText } from '../city-landmarks/kit.ts';
 import { addArcLettering, placeAlongArc } from './kit.ts';
 import { DEG_TO_RAD } from '../../../shared/people/pose.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../../tiles/tile-geometry.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 const windowGlass = [52, 64, 68];
 
 /** стеклянный четырёхугольник, развёрнутый наружу */
-const addGlazedQuad = (mesh, corners, outward: number[], uvScale = 2, color = windowGlass, alpha = 255) => {
+const addGlazedQuad = (mesh: MeshBuilder, corners: number[][], outward: number[], uvScale = 2, color = windowGlass, alpha = 255) => {
   let [a, b, c, d] = corners;
   const edgeB = b.map((coord: number, axis: number) => coord - a[axis]);
   const edgeD = d.map((coord: number, axis: number) => coord - a[axis]);
@@ -20,15 +22,15 @@ const addGlazedQuad = (mesh, corners, outward: number[], uvScale = 2, color = wi
     normal = normal.map((component) => -component);
     [a, b, c, d] = [b, a, d, c];
   }
-  const acrossU = (point) => (Math.abs(normal[0]) > Math.abs(normal[2]) ? point[2] : point[0]) / uvScale;
+  const acrossU = (point: number[]) => (Math.abs(normal[0]) > Math.abs(normal[2]) ? point[2] : point[0]) / uvScale;
   mesh.addQuad(
-    ...[a, b, c, d].map((corner) => mesh.addVertex(...corner, ...normal, 18, color, acrossU(corner), corner[1] / uvScale, alpha)),
+    ...([a, b, c, d].map((corner) => mesh.addVertex(...(corner as Vec3), ...(normal as Vec3), 18, color, acrossU(corner), corner[1] / uvScale, alpha)) as QuadCorners),
   );
   return mesh;
 };
 
 /** Ладожский вокзал: эстакада, арки, башни и навесы */
-export function addLadozhskyStation(mesh) {
+export function addLadozhskyStation(mesh: MeshBuilder) {
   const ironGreen = [40, 58, 52];
   const roofGrey = [62, 68, 70];
   const stoneColor = [172, 158, 142];

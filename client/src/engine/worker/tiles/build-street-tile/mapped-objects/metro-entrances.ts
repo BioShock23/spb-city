@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { isAtNewStationSite } from '../../../landmarks/city-landmarks.ts';
 import { buildingHits, isInPond } from '../../ground-mask.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { hash01, tileIndexAt, TILE_COLUMNS } from '../../../../shared/city/grid.ts';
 import { isNearPath } from '../../../geometry/roads.ts';
+import type { MappedObjectParts } from '../../build-street-tile.ts';
 
 /** ближайшая к точке метро стена дома: точка на ней, нормаль и масштаб дверей */
-function findEntranceWall({ tile, buildings, x, y }) {
-  let wall = null;
+function findEntranceWall({ tile, buildings, x, y }: Pick<MappedObjectParts, 'tile' | 'buildings' | 'x' | 'y'>) {
+  let wall: number[] | null = null;
   let wallDistance = 1.1;
   for (let i = -1; i < 2; i++) {
     for (let j = -1; j < 2; j++) {
@@ -59,7 +59,7 @@ function findEntranceWall({ tile, buildings, x, y }) {
 }
 
 /** вход в метро: двери в стене дома, иначе павильон или спуск под землю */
-export function placeMetroEntrance({ x, y, findNearestRoad, tile, buildings, instances, isOnRoad, originX, originY, addInstance }) {
+export function placeMetroEntrance({ x, y, findNearestRoad, tile, buildings, instances, isOnRoad, originX, originY, addInstance }: Pick<MappedObjectParts, 'x' | 'y' | 'findNearestRoad' | 'tile' | 'buildings' | 'instances' | 'isOnRoad' | 'originX' | 'originY' | 'addInstance'>) {
   if (isAtNewStationSite(x, y)) {
     return;
   }

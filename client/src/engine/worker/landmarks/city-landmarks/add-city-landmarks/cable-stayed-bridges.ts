@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { pedestalGranite } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** вантовые мосты: два на ЗСД и Обуховский */
-export function addCableStayedBridges(mesh) {
+export function addCableStayedBridges(mesh: MeshBuilder) {
   const makeDeckProfile = (endHeight: number, rise: number, rampLength: number) => (x: number) => {
     const share = Math.min(1, Math.max(0, (Math.abs(x) - 200) / rampLength));
     return endHeight + rise * (1 - share * share * (3 - 2 * share));

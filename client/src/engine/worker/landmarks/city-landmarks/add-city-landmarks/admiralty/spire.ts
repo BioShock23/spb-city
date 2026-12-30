@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { lampGold, nightGlass } from '../colors.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../../shared/geometry/relief-primitives.ts';
 import { archOutline } from '../../../facade-kit/kit.ts';
 import { admiraltyYellow } from './wings.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 const spireGilt = [196, 150, 58];
 
 /** восьмигранный барабан, купол и часы на четыре стороны */
-const addClockDome = (mesh) => {
+const addClockDome = (mesh: MeshBuilder) => {
   mesh
     .lathe(
       0,
@@ -64,7 +64,7 @@ const addClockDome = (mesh) => {
 };
 
 /** фонарик над куполом */
-const addLantern = (mesh) => {
+const addLantern = (mesh: MeshBuilder) => {
   mesh.at(-399, -176, 37.4);
   mesh
     .lathe(
@@ -105,7 +105,7 @@ const addLantern = (mesh) => {
 };
 
 /** золотой шпиль с корабликом */
-const addSpireWithShip = (mesh) => {
+const addSpireWithShip = (mesh: MeshBuilder) => {
   mesh.at(-399, -176, 37.4);
   mesh
     .lathe(
@@ -163,7 +163,7 @@ const addSpireWithShip = (mesh) => {
 };
 
 /** верх башни */
-export const addSpire = (mesh) => {
+export const addSpire = (mesh: MeshBuilder) => {
   addClockDome(mesh);
   addLantern(mesh);
   addSpireWithShip(mesh);

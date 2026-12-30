@@ -1,3 +1,4 @@
+import type { Flowerbed } from './tree-rows.ts';
 export const { PI, cos, sin } = Math;
 
 export const roundPlazaCenter = [-522, 3103.1];
@@ -50,7 +51,7 @@ export const gardenTreeRows = [
   [-454, 3127, -453.5, 3132.5, 2],
 ];
 
-export const gardenCarpets = [
+export const gardenCarpets: Flowerbed[] = [
   ['carpet', -446.2, 3159.1, 35.2, 8, 1.5],
   ['carpet', -443, 3149.6, 35.2, 5.4, 1.4],
 ];

@@ -1,8 +1,43 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { AddBox } from '../geometry/facades.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+import type { TileMeshBuilder, SubTileMeshBuilder } from '../tiles/tile-geometry.ts';
+import type { Vec2, Vec3 } from '../../shared/math/vec3.ts';
+
+/** рисует предмет: точка в плитке, поворот, случайное число */
+export type DrawStreetProp = (x: number, y: number, z: number, yaw: number, seed: number) => void;
+
+/** занимает круг, если он свободен */
+export type ClaimSpot = (x: number, y: number, radius: number, margin?: number) => boolean;
+
+/** общее для расстановки предметов вдоль улиц плитки */
+export interface StreetScatter {
+  roads: Road[];
+  hash: (a: number, b: number) => number;
+  originX: number;
+  originY: number;
+  tileSize: number;
+  ok: ClaimSpot;
+  road: (x: number, y: number) => unknown;
+}
+
+export interface StreetPrimitives {
+  addCylinder: (
+    x: number, y: number, z: number, bottomRadius: number, topRadius: number, height: number, sides: number, color: number[], material?: number, hasCap?: number,
+  ) => void;
+  pan: (
+    x: number, y: number, yaw: number, halfWidth: number, bottom: number, topZ: number, depthOffset: number, color: number[], material?: number, isTwoSided?: number, uShift?: number,
+  ) => void;
+  disc: (x: number, y: number, z: number, yaw: number, radius: number, depthOffset: number, color: number[], segments?: number) => void;
+}
+
+export type StreetKit = Record<'litterBin' | 'sign' | 'advertColumn' | 'lit' | 'cab' | 'parkingMeter' | 'kick' | 'bins', DrawStreetProp> & {
+  heap: (x: number, y: number, z: number, yaw: number, seed: number, heapLength: number) => void;
+  primitives: StreetPrimitives;
+};
 
 /** набор уличной мелочи: урны, знаки, тумбы, шкафы, самокаты */
-export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder) => {
+export const createStreetKit = (builder: SubTileMeshBuilder, addBox: AddBox, snowBuilder: TileMeshBuilder) => {
   const addCylinder = (x: number, y: number, z: number, bottomRadius: number, topRadius: number, height: number, sides: number, color: number[], material = 9, hasCap = 1) => {
     const rings = [];
     for (let i = 0; i <= sides; i++) {
@@ -18,7 +53,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
           cosA,
           0.05,
           -sinA,
-          ...color,
+          ...(color as Vec3),
           (i / sides) * 4,
           0,
         ),
@@ -30,7 +65,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
           cosA,
           0.05,
           -sinA,
-          ...color,
+          ...(color as Vec3),
           (i / sides) * 4,
           height,
         ),
@@ -40,7 +75,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
       builder.quad(rings[i][0], rings[i + 1][0], rings[i + 1][1], rings[i][1]);
     }
     if (hasCap && topRadius > 0.02) {
-      const capCenter = builder.addVertex(x, z + height, -y, material, 0, 1, 0, ...color);
+      const capCenter = builder.addVertex(x, z + height, -y, material, 0, 1, 0, ...(color as Vec3));
       for (let i = 0; i < sides; i++) {
         const capRim = (k: number) => {
           const angle = (k / sides) * 2 * Math.PI;
@@ -52,14 +87,14 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
             0,
             1,
             0,
-            ...color,
+            ...(color as Vec3),
           );
         };
         builder.indices.push(capCenter, capRim(i), capRim(i + 1));
       }
     }
   };
-  const addPanel = (x: number, y: number, yaw: number, halfWidth: number, bottom: number, topZ: number, depthOffset: number, color, material = 9, isTwoSided = 0, uShift = 0) => {
+  const addPanel = (x: number, y: number, yaw: number, halfWidth: number, bottom: number, topZ: number, depthOffset: number, color: number[], material = 9, isTwoSided = 0, uShift = 0) => {
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
     for (const face of isTwoSided ? [1, -1] : [1]) {
@@ -76,7 +111,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
           normalX,
           0,
           -normalY,
-          ...color,
+          ...(color as Vec3),
           uShift + (along + halfWidth) / (2 * halfWidth),
           (z - bottom) / (topZ - bottom),
         );
@@ -96,7 +131,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
     const centerX = x + normalX * depthOffset;
     const centerY = y + normalY * depthOffset;
     const discVertex = (along: number, up: number) =>
-      builder.addVertex(centerX + cosYaw * along, z + up, -(centerY + sinYaw * along), 9, normalX, 0, -normalY, ...color);
+      builder.addVertex(centerX + cosYaw * along, z + up, -(centerY + sinYaw * along), 9, normalX, 0, -normalY, ...(color as Vec3));
     const centerVertex = discVertex(0, 0);
     const rim = [];
     for (let i = 0; i < segments; i++) {
@@ -108,7 +143,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
   };
   const poleColor = [92, 96, 98];
   const kit = {
-    litterBin(x: number, y: number, z: number, yaw, seed: number) {
+    litterBin(x: number, y: number, z: number, yaw: number, seed: number) {
       const urnColor = seed < 0.5 ? [44, 48, 48] : [84, 88, 86];
       addCylinder(x, y, z, 0.17, 0.24, 0.72, 7, urnColor, 9, 0);
       addCylinder(
@@ -176,7 +211,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
         addPanel(x, y, yaw, 0.3, signZ - 0.56, signZ - 0.35, 0.04, [232, 234, 232]);
       }
     },
-    advertColumn(x: number, y: number, z: number, yaw, seed: number) {
+    advertColumn(x: number, y: number, z: number, yaw: number, seed: number) {
       addCylinder(x, y, z, 0.82, 0.82, 0.35, 12, [70, 74, 72]);
       addCylinder(x, y, z + 0.35, 0.72, 0.72, 2.35, 12, [(seed * 255) | 0, ((seed * 907) % 255) | 0, ((seed * 3301) % 255) | 0], 33, 0);
       addCylinder(x, y, z + 2.7, 0.86, 0.86, 0.16, 12, [48, 56, 52]);
@@ -195,7 +230,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
         const height = 1.15 + seed * 0.3;
         const cosYaw = Math.cos(yaw);
         const sinYaw = Math.sin(yaw);
-        const toWorld = (along: number, across: number) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
+        const toWorld = (along: number, across: number): Vec2 => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
         const trimColor = cabinetColor.map((channel) => channel * 0.8);
         const darkColor = [44, 48, 46];
         addBox(builder, x, y, z, yaw, halfWidth + 0.05, 0.25, 0.09, [92, 90, 86]);
@@ -316,7 +351,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
       const binCount = 3 + ((seed * 2.9) | 0);
       const halfWidth = binCount * 0.72 + 0.3;
       const wallColor = seed < 0.5 ? [74, 104, 84] : [136, 140, 142];
-      const toWorld = (along: number, across: number) => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
+      const toWorld = (along: number, across: number): Vec2 => [x + cosYaw * along - sinYaw * across, y + sinYaw * along + cosYaw * across];
       addBox(builder, ...toWorld(0, 0.95), z, yaw, halfWidth, 0.04, 1.7, wallColor);
       for (const side of [-1, 1]) {
         addBox(builder, ...toWorld(side * halfWidth, 0.1), z, yaw, 0.04, 0.85, 1.7, wallColor);
@@ -389,7 +424,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
           -sinYaw * across * 1.4,
           0.8,
           -cosYaw * across * 1.4,
-          ...snowColor,
+          ...(snowColor as Vec3),
         );
       for (let i = 0, previousRing; i <= sliceCount; i++) {
         const along = (i / sliceCount - 0.5) * heapLength;
@@ -410,7 +445,7 @@ export const createStreetKit = (builder: SubTileMeshBuilder, addBox, snowBuilder
         previousRing = ring;
       }
     },
-  };
+  } as Omit<StreetKit, 'primitives'> as StreetKit;
   kit.primitives = {
     addCylinder,
     pan: addPanel,
@@ -430,7 +465,7 @@ export function scatterStreetClutter({
   ok: claimSpot,
   propKit: kit,
   road: isOnRoad,
-}) {
+}: StreetScatter & { parkOf: (road: Road) => unknown; propKit: StreetKit }) {
   for (const road of roads) {
     if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 5 || !road.nameIndex) {
       continue;
@@ -461,7 +496,7 @@ export function scatterStreetClutter({
           if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
             continue;
           }
-          const claimAt = (offset: number, radius: number) => {
+          const claimAt = (offset: number, radius: number): false | Vec3 => {
             const spotX = x + normalX * (road.w / 2 + offset);
             const spotY = y + normalY * (road.w / 2 + offset);
             return (
@@ -469,7 +504,7 @@ export function scatterStreetClutter({
               claimSpot(spotX, spotY, radius) && [spotX - originX, spotY - originY, 0.16]
             );
           };
-          const faceYaw = yaw + (side > 0, 0);
+          const faceYaw = yaw + ((side > 0) as boolean, 0);
           let spot;
           if (kindRoll < 0.26) {
             if ((spot = claimAt(0.75, 0.3))) {

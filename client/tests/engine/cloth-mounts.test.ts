@@ -1,14 +1,14 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { ClothContext } from '../../src/engine/page/props/cloth.ts';
 import { createMountSearch } from '../../src/engine/page/props/cloth/mounts.ts';
 
 const BANNER = 12;
 const LAUNDRY = 11;
 
 /** улица вдоль оси y: стены домов на x = -6 и x = 8, высота домов в четвертях метра */
-const createStreet = (heights: number[]) => ({
+const createStreet = (heights: number[]): ClothContext => ({
   tileOf: () => 0,
   segs: () => [
     [-6, -20, -6, 20],
@@ -26,7 +26,7 @@ const createStreet = (heights: number[]) => ({
       heightQuarters: heights,
     },
   },
-});
+}) as unknown as ClothContext;
 
 test('FindMount_BannerBetweenTallHouses_ReturnsBothWalls', () => {
   // Arrange

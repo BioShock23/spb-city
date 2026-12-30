@@ -1,19 +1,20 @@
-// @ts-nocheck
 import { cornerTurretCenter, CORNER_TURRET_RADIUS } from '../../../geometry/buildings.ts';
 import { pickAt } from '../../../../shared/people/crowd.ts';
 import { hash01 } from '../../../../shared/city/grid.ts';
 import { buildingSeed } from '../../../geometry/buildings/kit.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { addDome } from '../../../geometry/buildings/add-building-roof.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
+import type { BuildingParts } from '../buildings.ts';
 
 /** угловая башня с куполом, возвращает новую верхнюю точку плитки */
-export function addCornerTurret({ facade, building, ring, edgeStart, addWall, originY, originX, mesh, topY }) {
+export function addCornerTurret({ facade, building, ring, edgeStart, addWall, originY, originX, mesh, topY }: Pick<BuildingParts, 'facade' | 'building' | 'ring' | 'edgeStart' | 'addWall' | 'originY' | 'originX' | 'mesh' | 'topY'>) {
   const { eaveY, buildingIndex, color } = building;
   const { grid } = facade;
   const [turretX, turretY] = cornerTurretCenter(ring, edgeStart);
   const turretFrom = grid.firstFloorY + grid.floorHeight;
   const turretTop = eaveY + 3.2;
-  const octagon = [];
+  const octagon: number[] = [];
   for (let k = 0; k < 8; k++) {
     const angle = (k * Math.PI) / 4 + 0.39;
     octagon.push(turretX + Math.cos(angle) * CORNER_TURRET_RADIUS, turretY + Math.sin(angle) * CORNER_TURRET_RADIUS);
@@ -51,7 +52,7 @@ export function addCornerTurret({ facade, building, ring, edgeStart, addWall, or
       const midDistance = vectorLength(midX, midY);
       const nx = midX / midDistance;
       const nz = -midY / midDistance;
-      const ringVertex = (ring: number[], i: number, y: number, normal: number[], color) => mesh.addVertex(ring[i], y, -ring[i + 1], 9, ...normal, ...color);
+      const ringVertex = (ring: number[], i: number, y: number, normal: number[], color: number[]) => mesh.addVertex(ring[i], y, -ring[i + 1], 9, ...(normal as Vec3), ...(color as Vec3));
       const outNormal = [nx, 0, nz];
       const underNormal = [nx * 0.6, -0.8, nz * 0.6];
       const up = [0, 1, 0];

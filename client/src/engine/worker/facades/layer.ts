@@ -1,14 +1,222 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import island from './island.json' with { type: 'json' };
 import center from './center.json' with { type: 'json' };
+import type { Buildings } from '../../shared/city/decode/buildings.ts';
+import type { TileMeshBuilder } from '../tiles/tile-geometry.ts';
+import type { Vec2, Vec3 } from '../../shared/math/vec3.ts';
+
+/** грань фасада: точки вдоль стены, вверх и от стены, цвет, детальность 0, 1 или 2 */
+type EmitFace = (points: number[][], color: number[], lod?: number) => unknown;
+
+/** где арка проезда вдоль фасада; нет её: null или undefined */
+type PassageAt = number | null | undefined;
+
+/** рисует фасад и возвращает высоту верха */
+type DrawFacade = (house: FacadeHouse, width: number, height: number, passage: PassageAt, emit: EmitFace) => number;
+
+/** обмеренные тяги и окна по этажам, низ и верх окна в долях этажа */
+interface FacadeProfile {
+  courses: [bottom: number, top: number, depth: number, color: number[], level: number][];
+  levels: [bottom: number, top: number, width: number, depth: number, glass: number[], frame: number[]][];
+}
+
+interface StreetStyle {
+  kind?: Record<number, string>;
+  gate?: number | null;
+  plaques: number[];
+  narrow: boolean;
+  harbour?: string;
+  north?: boolean;
+}
+
+/** обмеренный дом; доли x и y от ширины и высоты фасада, поля после address есть не у всех */
+export interface FacadeHouse {
+  address: string;
+  /** концы фасада на карте */
+  front: number[][];
+  portal: (number | string)[];
+  x: number[];
+  y: number[];
+  surface: string;
+  pattern: string;
+  trim: number[];
+  wall: number[];
+  base: number[];
+  doors: number[];
+  balconies: number[][];
+  double?: number[];
+  bays?: number[];
+  wide?: number[];
+  crown?: string;
+  avenueStudy?: boolean;
+  lowHeight?: number;
+  street?: StreetStyle;
+  compact?: boolean;
+  /** ярусы под лепнину: низ, верх, предел и номер ряда */
+  fit?: number[][];
+  /** ряды мест: середина, половина ширины, маска */
+  fitSlots: number[][];
+  fitH: number;
+  west?: string;
+  east?: boolean;
+  entry?: Record<string, string>;
+  /** надстройка: прежняя стена остаётся под фасадом */
+  stockRise?: number;
+  study12?: boolean;
+  inset?: boolean;
+  narrow?: boolean;
+  gate?: number | null;
+  profile: FacadeProfile;
+  ends: number[][];
+  returnWall?: boolean;
+  kind: string;
+  part: string;
+  axes: number[][];
+  entries: number[];
+  levels: number[];
+  returns: number[];
+  cap?: number[][];
+  projection?: number[];
+  blind?: number[];
+  /** перерисовывает низкую часть дома на углу */
+  update?: (width: number, height: number, emit: EmitFace) => void;
+}
+
+/** фасад, найденный на контуре дома */
+export interface FacadeRun {
+  house: FacadeHouse;
+  start: number[];
+  end: number[];
+  width: number;
+  /** рёбра контура, которые он закрывает */
+  edges: number[];
+  passage?: PassageAt;
+  facade?: BaseLayer;
+  /** подробности боковой стены, видны вблизи */
+  close?: BaseLayer;
+  covered?: boolean;
+  /** фасады дома по первому ребру */
+  starts?: Map<number, FacadeRun>;
+  byEdge?: Map<number, FacadeRun>;
+  /** фасады углового дома по порядку */
+  runs?: FacadeRun[];
+  custom?: boolean;
+  refine?: boolean;
+  minLod?: number;
+  host?: number;
+}
+
+interface FacadeReturn {
+  house: FacadeHouse;
+  width: number;
+  edges: number[];
+  narrow: boolean;
+  roofLod: number;
+  passage?: number;
+}
+
+/** строка island.json: дом карты и его фасад */
+interface FacadeRow {
+  house: FacadeHouse;
+  tile: number;
+  host: number;
+  height: number;
+  width: number;
+  minLod?: number;
+  special?: boolean;
+  passage?: number;
+  /** с какой по какую детальность рисовать вторую копию */
+  extra?: number[];
+  returns?: FacadeReturn[];
+  narrow?: boolean;
+  /** дом, без которого этот фасад не показывается */
+  partner?: number;
+  roofLod?: number;
+  covered?: boolean;
+}
+
+/** стена дома, какой её застали при обмере */
+interface WallRef {
+  id: number;
+  tile: number;
+  edge: number;
+  points: number[][];
+  width: number;
+  height: number;
+  flags: number;
+  passage: number | null;
+  style: number;
+}
+
+/** строка center.json */
+interface CornerRow {
+  house: FacadeHouse;
+  host: WallRef;
+  low: WallRef | null;
+  minLod: number;
+  /** какая доля стены обмерена */
+  fraction: number;
+  cap?: WallRef & { min: number };
+}
+
+/** фасады, которыми владеют дома, и рисование одного из них */
+interface BaseLayer {
+  owner(table: Buildings, id: number, ring: number[], edge?: number): FacadeRun | null | undefined;
+  add(mesh: TileMeshBuilder, originX: number, originY: number, height: number, run: FacadeRun): number;
+}
+
+export interface FacadeLayer extends BaseLayer {
+  compact(tile: number, mesh: TileMeshBuilder): void;
+  append(tile: number, table: Buildings, mesh: TileMeshBuilder, originX: number, originY: number): void;
+  trim(part: BaseLayer, mesh: TileMeshBuilder, originX: number, originY: number, height: number, run: FacadeRun): void;
+}
+
+/** выступ фасада: с оси i по k, с этажа lo до hi, вынос */
+interface FacadeBay {
+  i: number;
+  k: number;
+  lo: number;
+  hi: number;
+  z: number;
+  /** левый и правый край без скосов */
+  l: number;
+  r: number;
+}
+
+/** обмеренная часть стены дома на углу; low: дом пониже, который её продолжает */
+interface CornerSide {
+  facade: BaseLayer;
+  member: WallRef;
+  host: WallRef;
+  low: WallRef | null;
+  minLod: number;
+}
+
+/** копит лепнину: точка, высота, ширина, масштаб */
+type PlaceTrim = (x: number, y: number, height: number, width: number, scale: number) => void;
+
+/** строка с готовым слоем своего дома */
+type HostRow = FacadeRow & { facade: BaseLayer };
+
+type PaintFacade = (special: boolean | undefined, house: FacadeHouse, width: number, height: number, passage: PassageAt, emit: EmitFace, compact?: boolean) => number;
+
+type CombineLayers = (rows: FacadeRow[], layer: MakeLayer, paint: PaintFacade) => BaseLayer;
+
+/** боковые стены дома и вторая копия его фасада */
+interface HostDetail {
+  list: (FacadeReturn & { far: BaseLayer; close: BaseLayer })[];
+  extra: BaseLayer | undefined;
+  row: FacadeRow;
+}
+
+type MakeLayer = (rows: FacadeHouse[], draw: DrawFacade) => BaseLayer;
 
 // Only replace a measured street edge when the full host and its passage still match.
-const facadeLayer = (function facadeLayer(rows, draw) {
-  const endpoints=rows.flatMap((h)=>h.front);
+const facadeLayer = (function facadeLayer(rows: FacadeHouse[], draw: DrawFacade) {
+  const endpoints=rows.flatMap((h: FacadeHouse)=>h.front);
   const xs=endpoints.map((p)=>p[0]), ys=endpoints.map((p)=>p[1]);
   const bounds=[Math.min(...xs)-110,Math.max(...xs)+110,Math.min(...ys)-110,Math.max(...ys)+110];
-  function locate(ring, arches, house) {
+  function locate(ring: number[], arches: number[][] | undefined, house: FacadeHouse) {
     const [[a,b],[c,d]]=house.front;
     const length=Math.hypot(c-a,d-b);
     const near=(i: number,x: number,y: number)=>Math.hypot(ring[i]-x,ring[i+1]-y)<.24;
@@ -41,17 +249,17 @@ const facadeLayer = (function facadeLayer(rows, draw) {
   }
 
   const nearby=(ring: number[])=>ring[0]>=bounds[0] && ring[0]<=bounds[1] && ring[1]>=bounds[2] && ring[1]<=bounds[3];
-  function match(ring: number[], arches) {
+  function match(ring: number[], arches: number[][] | undefined) {
     if (!nearby(ring)) return null;
-    const matches=rows.map((h)=>locate(ring,arches,h)).filter(Boolean);
+    const matches=rows.map((h: FacadeHouse)=>locate(ring,arches,h)).filter(Boolean);
     return matches.length===1 ? matches[0] : null;
   }
 
   // The wall and detail jobs can run in either order, even in different
   // workers. Derive ownership from the decoded building in both jobs.
   // Cache only the small neighbourhood, including failed matches.
-  const maps=new WeakMap();
-  function owner(table,id: number,ring: number[],edge) {
+  const maps=new WeakMap<Buildings, Map<number, FacadeRun | null>>();
+  function owner(table: Buildings,id: number,ring: number[],edge: number) {
     if (!nearby(ring) || table.baseHeightQuarters[id] || !table.heightQuarters[id] || (table.flags[id]&2)) return null;
     let runs=maps.get(table);
     if (!runs) maps.set(table,runs=new Map());
@@ -60,11 +268,11 @@ const facadeLayer = (function facadeLayer(rows, draw) {
     return edge===undefined || run?.edges.includes(edge) ? run : null;
   }
 
-  function add(mesh, ox: number, oy: number, height, run) {
+  function add(mesh: TileMeshBuilder, ox: number, oy: number, height: number, run: FacadeRun) {
     const {house,start:[x,y],end,width,passage}=run;
     const dx=(end[0]-x)/width, dy=(end[1]-y)/width;
     const lod=mesh.voLod??=[];
-    return draw(house,width,height,passage,(points,color,level)=>{
+    return draw(house,width,height,passage,(points: number[][],color: number[],level?: number)=>{
       const [a,b,c]=points;
       const cross=(u: number,v: number)=>(b[u]-a[u])*(c[v]-a[v])-(b[v]-a[v])*(c[u]-a[u]);
       const p=cross(1,2), q=cross(2,0), r=cross(0,1);
@@ -73,11 +281,11 @@ const facadeLayer = (function facadeLayer(rows, draw) {
       const normal=[(dx*p+dy*r)/len,q/len,(dx*r-dy*p)/len];
       const first=mesh.vertexCount;
       for (const [u,h,z] of points)
-        mesh.addVertex(x-ox+dx*u+dy*z,h,oy-y-dy*u+dx*z,9,...normal,...color);
+        mesh.addVertex(x-ox+dx*u+dy*z,h,oy-y-dy*u+dx*z,9,...(normal as Vec3),...(color as Vec3));
       for (let i=2;i<points.length;i++) {
         // Host distances cull bins 0 and 1 successively. Preserve the
         // silhouette and large panes even when an arch splits a wall.
-        lod.push(mesh.indices.count/3,level);
+        lod.push(mesh.indices.count/3,level!);
         mesh.indices.pushTriangle(first,first+i-1,first+i);
       }
     });
@@ -85,7 +293,7 @@ const facadeLayer = (function facadeLayer(rows, draw) {
   return {match,owner,add};
 });
 
-export const voFit=(function place(busy,run,edge: number[],along: number,floor: number,kind: string,width: number,emit) {
+export const voFit=(function place(busy: Set<string>,run: FacadeRun,edge: number[],along: number,floor: number,kind: string,width: number,emit: PlaceTrim) {
   const plan=run.house.fit;
   if(!plan||floor<1) return;
   const {start,end,width:w}=run;
@@ -127,27 +335,27 @@ export const voFit=(function place(busy,run,edge: number[],along: number,floor: 
   busy.add(key);
   emit(start[0]+x*dx+depth*dy,start[1]+x*dy-depth*dx,y,width,scale);
 });
-export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,draw,rows,weld) {
-  const primary=combined(rows,layer,paint),groups=new Map(),detail=new Map();
+export const voLayer=cityEnabled && (function withCorners(combined: CombineLayers,layer: MakeLayer,paint: PaintFacade,draw: DrawFacade,rows: FacadeRow[],weld: (mesh: TileMeshBuilder)=>void): FacadeLayer {
+  const primary=combined(rows,layer,paint),groups=new Map<number, HostDetail>(),detail=new Map<number, number[]>();
   for(const row of rows) {
     if(!row.returns&&!row.extra) continue;
     const list=[];
     for(const child of row.returns||[]) {
       const {house:h}=child;
-      const make=(near: boolean)=>layer([h],(h,w: number,H: number,p,emit)=>draw(h,w,H,p,(q,c,lod: number)=>{
-        if((lod<child.roofLod)===near) emit(q,c,lod);
+      const make=(near: boolean)=>layer([h],(h: FacadeHouse,w: number,H: number,p,emit: EmitFace)=>draw(h,w,H,p,(q: number[][],c: number[],lod?: number)=>{
+        if((lod!<child.roofLod)===near) emit(q,c,lod);
       }));
       list.push({...child,far:make(false),close:make(true)});
     }
-    const extra=row.extra&&layer([row.house],(h,w: number,H: number,p: number,emit)=>paint(row.special,h,w,H,p,(q,c,lod: number)=>{
-      if(lod>=row.extra[0]&&lod<row.extra[1]) emit(q,c,lod);
+    const extra=row.extra&&layer([row.house],(h: FacadeHouse,w: number,H: number,p,emit: EmitFace)=>paint(row.special,h,w,H,p,(q: number[][],c: number[],lod?: number)=>{
+      if(lod!>=row.extra![0]&&lod!<row.extra![1]) emit(q,c,lod);
     }));
     groups.set(row.host,{list,extra,row});
     if(!detail.has(row.tile)) detail.set(row.tile,[]);
-    detail.get(row.tile).push(row.host);
+    detail.get(row.tile)!.push(row.host);
   }
-  const cache=new WeakMap();
-  function resolve(table,id: number,ring) {
+  const cache=new WeakMap<Buildings, Map<number, FacadeRun>>();
+  function resolve(table: Buildings,id: number,ring: number[]) {
     let runs=cache.get(table);
     if(!runs) cache.set(table,runs=new Map());
     if(runs.has(id)) return runs.get(id);
@@ -157,7 +365,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     for(const child of groups.get(id)?.list||[]) {
       const match=child.far.owner(table,id,ring);
       if(!match||match.width!==child.width||match.passage!==child.passage||
-         match.edges.length!==child.edges.length||match.edges.some((k,i: number)=>byEdge.has(k)||child.edges[i]!==k)) continue;
+         match.edges.length!==child.edges.length||match.edges.some((k,i)=>byEdge.has(k)||child.edges[i]!==k)) continue;
       const narrow=!!table.arch.get(id)?.some(([k,,n])=>n&&match.edges.includes(k*2));
       if(narrow!==child.narrow) continue;
       const run={...match,facade:child.far,close:child.close};
@@ -169,14 +377,14 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     return result;
   }
   return {
-    compact(t: number,mesh) {if(detail.has(t)&&mesh.vertexCount>64500) weld(mesh);},
-    owner(table: Buildings,id: number,ring: number[],edge?) {
+    compact(t: number,mesh: TileMeshBuilder) {if(detail.has(t)&&mesh.vertexCount>64500) weld(mesh);},
+    owner(table: Buildings,id: number,ring: number[],edge?: number) {
       if(!groups.has(id)) return primary.owner(table,id,ring,edge);
       const group=resolve(table,id,ring);
-      return edge===undefined?group:group?.byEdge.get(edge);
+      return edge===undefined?group:group?.byEdge!.get(edge);
     },
     add:primary.add,
-    append(t: number,table: Buildings,mesh,x: number,y: number) {
+    append(t: number,table: Buildings,mesh: TileMeshBuilder,x: number,y: number) {
       // This opaque local mesh uses exactly the building vertex format
       // and the same material 9. Never touch its original prefix or any
       // map, collision, elevation, land-mask or road buffers.
@@ -185,26 +393,26 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
         for(let j=table.ring[k];j<table.ring[k+1];j++) ring.push(table.pointX[j],table.pointY[j]);
         const group=resolve(table,id,ring);
         if(!group) continue;
-        const {row,extra}=groups.get(id);
-        for(const run of group.starts.values()) {
+        const {row,extra}=groups.get(id)!;
+        for(const run of group.starts!.values()) {
           const part=run.close||extra;
           if(part) this.trim(part,mesh,x,y,row.height,run);
         }
       }
     },
-    trim(part,mesh,x: number,y: number,height,run) {part.add(mesh,x,y,height,run);}
+    trim(part: BaseLayer,mesh: TileMeshBuilder,x: number,y: number,height: number,run: FacadeRun) {part.add(mesh,x,y,height,run);}
   };
-})((function combined(rows,layer,paint) {
-  const hosts=new Map();
+})((function combined(rows: FacadeRow[],layer: MakeLayer,paint: PaintFacade) {
+  const hosts=new Map<number, HostRow>();
   for(const row of rows) {
     const {host,house,minLod,special}=row;
-    const limited=(h,w,y,p,emit)=>{
-      const output=(points,c,lod: number)=>{if(lod>=(row.roofLod??minLod)) emit(points,c,lod);};
+    const limited=(h: FacadeHouse,w: number,y: number,p: PassageAt,emit: EmitFace)=>{
+      const output=(points: number[][],c: number[],lod?: number)=>{if(lod!>=(row.roofLod??minLod)!) emit(points,c,lod);};
       return paint(special,h,w,y,p,output);
     };
     hosts.set(host,{...row,facade:layer([house],limited)});
   }
-  function resolve(table,r,id: number,ring,edge?) {
+  function resolve(table: Buildings,r: HostRow,id: number,ring: number[],edge?: number) {
     if(id<table.firstInTile[r.tile] || id>=table.firstInTile[r.tile]+table.countInTile[r.tile] ||
        table.heightQuarters[id]/4!==r.height) return null;
     const match=r.facade.owner(table,id,ring,edge);
@@ -215,7 +423,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
     return match;
   }
-  function owner(table,id: number,ring,edge?) {
+  function owner(table: Buildings,id: number,ring: number[],edge?: number) {
     const r=hosts.get(id);
     if(!r) return null;
     const match=resolve(table,r,id,ring,edge);
@@ -225,23 +433,23 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
       // If either geometry changed, both walls must fall back together.
       const other=hosts.get(r.partner), outer=[], k=table.firstRing[r.partner];
       for(let i=table.ring[k];i<table.ring[k+1];i++) outer.push(table.pointX[i],table.pointY[i]);
-      if(!resolve(table,other,r.partner,outer)) return null;
+      if(!resolve(table,other!,r.partner,outer)) return null;
     }
     return {...match,facade:r.facade,covered:r.covered};
   }
-  return {owner,add(mesh,x,y,height,run){
+  return {owner,add(mesh: TileMeshBuilder,x: number,y: number,height: number,run: FacadeRun){
     if(run.covered) return height;
-    return run.facade.add(mesh,x,y,height,run);
+    return run.facade!.add(mesh,x,y,height,run);
   }};
-}),facadeLayer,(function painters(draw,custom,street,entry,west,study,north,east,harbour,written) {
+}),facadeLayer,(function painters(draw: DrawFacade,custom,street: DrawFacade,entry,west,study,north,east,harbour,written) {
   const drawWest=west(draw),drawHarbour=harbour(street);
-  return (special,h,w: number,y: number,p: number,emit,compact=h.compact)=>{
+  return (special: boolean | undefined,h: FacadeHouse,w: number,y: number,p,emit: EmitFace,compact=h.compact)=>{
     // On an overfull tile, move only the flat upper window surrounds of
     // generic templates to the near bin. Never remove the glass itself,
     // structural trim, door surrounds or any part of the ground floor.
     if(compact) {
       const output=emit,depth=h.street?.kind ? .085 : h.pattern==='entrance' ? .13 : .08;
-      emit=(pts,c,lod: number)=>{
+      emit=(pts: number[][],c: number[],lod?: number)=>{
         const [a,b,,d]=pts;
         const frame=lod===1 && d && a[1]>h.y[1]*y && b[0]-a[0]<2.6 &&
           d[1]-a[1]>1 && pts.every((q: number[])=>q[2]===depth);
@@ -258,7 +466,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     if(h.west) return drawWest(h,w,y,p,emit);
     return special?custom(draw,h,w,y,p,emit):draw(h,w,y,p,emit);
   };
-})((function elevation(house, width: number, height: number, passage: number, emit) {
+})((function elevation(house: FacadeHouse, width: number, height: number, passage: PassageAt, emit: EmitFace) {
   const {pattern, surface, trim, wall, base, portal, crown} = house;
   const X=house.x.map((x: number)=>x*width), Y=house.y.map((y: number)=>y*height);
   const last=X.length-1, levels=Y.length-1;
@@ -266,7 +474,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const shade=(c: number[],k: number)=>c.map((x: number)=>Math.min(255,Math.round(x*k)));
   const dark=shade(trim,.54), light=shade(trim,1.08), iron=[53,53,52], wood=[91,61,49];
   const brick=surface==='brick', rust=surface==='rusticated';
-  const face=(points,c: number[],lod=0)=>emit(points,c,lod);
+  const face=(points: number[][],c: number[],lod=0)=>emit(points,c,lod);
   function rect(a: number,b: number,y: number,t: number,z: number,c: number[],lod=0) {
     if (b-a<.05 || t-y<.05) return;
     face([[a,y,z],[b,y,z],[b,t,z],[a,t,z]],c,lod);
@@ -298,7 +506,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
 
   const gate=portal[1]==='gate';
-  const center=passage??at(portal[0]);
+  const center=passage??at(portal[0] as number);
   const radius=Math.min(gate?1.52:1.75,center-.22,width-center-.22);
   const left=center-radius, right=center+radius;
   const apex=Math.min(3.95,Y[1]-.12);
@@ -510,16 +718,16 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
   }
   return height+(crown==='gable'?4.1:crown?2.6:.2);
-}),(function variation(draw,h,w: number,H: number,passage: number,emit) {
+}),(function variation(draw: DrawFacade,h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   const lab=h.pattern==='laboratory', pair=h.pattern==='makovkina';
   if(!lab && !pair && h.pattern!=='entrance') return draw(h,w,H,passage,emit);
-  const split=pair?w*.44109:w, top=pair?h.lowHeight:H;
+  const split=pair?w*.44109:w, top=pair?h.lowHeight!:H;
   if(pair&&h.update)h.update(split,H,emit);else{const x=h.x.slice(0,pair?10:h.x.length).map((s: number)=>s*w);
   const y=pair?[0,h.y[1]*H,.751*top,top]:h.y.map((s: number)=>s*H);
   const wall=pair?[225,178,74]:h.wall;
   const base=pair?[156,122,67]:h.base;
   const trim=h.trim, glass=[60,73,81], shadow=trim.map((c: number)=>Math.round(c*.6));
-  function rect(l: number,r: number,a: number,b: number,d: number,c,lod=0) {
+  function rect(l: number,r: number,a: number,b: number,d: number,c: number[],lod=0) {
     if(r>l && b>a) emit([[l,a,d],[r,a,d],[r,b,d],[l,b,d]],c,lod);
   }
   rect(0,split,0,y[1],0,base,2);
@@ -550,7 +758,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
       const c=pair&&i===2?wall:door?[54,44,37]:glass;
       rect(u-r-.13,u+r+.13,a-.08,b+.1,.13,trim,1);
       rect(u-r,u+r,a,b,.21,c,2);
-      if(arch) for(const [radius,depth,color] of [[r+.12,.18,trim],[r,.27,c]]) {
+      if(arch) for(const [radius,depth,color] of [[r+.12,.18,trim],[r,.27,c]] as [number, number, number[]][]) {
         const edge=(k: number)=>[u+radius*Math.cos(k*Math.PI/8),b+radius*Math.sin(k*Math.PI/8),depth];
         for(let k=0;k<8;k++) emit([[u,b,depth],edge(k),edge(k+1)],color,1);
       }
@@ -565,10 +773,10 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }if(!pair) return H+.2;
   const right={...h,x:h.x.slice(10).map((s: number)=>(w*s-split)/(w-split)),pattern:'plain',
     portal:[0,'segment'],doors:[4],wide:[0,4,8],balconies:h.balconies.map(([i,j,s])=>[i-10,j,s])};
-  return draw(right,w-split,H,passage-split,(points,c,lod)=>
+  return draw(right,w-split,H,passage!-split,(points: number[][],c: number[],lod?: number)=>
     emit(points.map(([u,v,z])=>[u+split,v,z]),c,lod));
-}),(function streetElevation(house,width: number,height: number,passage,emit) {
-  const {wall,base,trim,street:{kind,plaques,gate,narrow}}=house;
+}),(function streetElevation(house: FacadeHouse,width: number,height: number,passage: PassageAt,emit: EmitFace) {
+  const {wall,base,trim,street:{kind,plaques,gate,narrow}}=house as FacadeHouse & {street: StreetStyle};
   const X=house.x.map((u: number)=>u*width), Y=house.y.map((v: number)=>v*height);
   const shade=(c: number[],k: number)=>c.map((v: number)=>Math.max(0,Math.min(255,Math.round(v*k))));
   const ink=[50,53,55], shadow=shade(base,.61), light=shade(trim,1.08);
@@ -590,7 +798,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   const radius=open?(narrow?1.2:1.8):1.5, rise=radius*.55;
   const apex=open?(narrow?3:3.9):Math.min(3.55,Y[1]-.3);
   const spring=apex-rise;
-  const band=(y: number,t: number,z: number,c: number[],lod)=>{
+  const band=(y: number,t: number,z: number,c: number[],lod: number)=>{
     if(center==null) rect(0,width,y,t,z,c,lod);
     else {
       rect(0,center-radius,y,t,z,c,lod);
@@ -650,7 +858,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
       else rect(0,width,Y[j]-.08,Y[j]+.04,.12,trim,1);
     }
     for(const [i,x] of X.entries()) {
-      const type=j?null:kind[i];
+      const type=j?null:kind![i];
       const pitch=Math.min(x-(X[i-1]??-x),(X[i+1]??2*width)-x);
       const shop=type==='shop',stair=type==='staircase',main=type==='main';
       const margin=!j&&center!=null?Math.abs(center-x)-radius-.21:Infinity;
@@ -693,7 +901,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   course(0,width,height-.28,height,.39,trim,1);
   rect(0,width,height-.43,height-.28,.14,shadow,1);
   return height;
-}),(function entryElevation(h,w: number,height: number,passage,emit,types) {
+}),(function entryElevation(h: FacadeHouse,w: number,height: number,passage: PassageAt,emit: EmitFace,types: Record<string, string>) {
   if(passage!=null) throw Error('Entry template cannot cover a passage');
   const {wall,trim,base}=h;
   const shade=(c: number[],k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
@@ -750,8 +958,8 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
   }
   return height;
-}),(function makeDraw(pilot) {
-  return function drawWest(h,w: number,hgt: number,passage,emit) {
+}),(function makeDraw(pilot: DrawFacade) {
+  return function drawWest(h: FacadeHouse,w: number,hgt: number,passage: PassageAt,emit: EmitFace) {
     if (!h.west || h.west==='kamskaya') return pilot(h,w,hgt,passage,emit);
     const school=h.west==='school', frank=h.west==='frank', kollan=h.west==='kollan';
     const corner=h.west==='borhovCorner', brick=h.west==='borhov';
@@ -775,7 +983,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const p=passage??0,opening=passage!=null;
     const radius=opening?Math.min(1.75,p-.22,w-p-.22):0;
     const l=p-radius,r=p+radius;
-    const ground=(y: number,t: number,z: number,c: number[],lod)=>{
+    const ground=(y: number,t: number,z: number,c: number[],lod: number)=>{
       if(opening) rect(0,l,y,t,z,c,lod);
       rect(r,w,y,t,z,c,lod);
     };
@@ -910,19 +1118,19 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
     return hgt+(school?2.45:frank?1.32:demidov?1.59:.1);
   };
-}),(function avenue(h,w: number,H: number,passage: number,emit) {
+}),(function avenue(h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   const ornate=h.pattern==='wunderlich';
   const {wall,trim,base}=h, dark=trim.map((v: number)=>Math.round(v*.61)),iron=[62,55,49];
   const Y=h.y.map((t: number)=>t*H);
   // Correct lateral perspective drift at the tall through-opening.
   const pivot=h.x[5];
-  const X=h.x.map((t: number)=>!ornate?w*t:t<=pivot?passage*t/pivot:passage+(w-passage)*(t-pivot)/(1-pivot));
-  const l=passage-1.8,r=passage+1.8;
+  const X=h.x.map((t: number)=>!ornate?w*t:t<=pivot?passage!*t/pivot:passage!+(w-passage!)*(t-pivot)/(1-pivot));
+  const l=passage!-1.8,r=passage!+1.8;
   const apex=ornate?Y[2]-.82:Math.max(Y[1]-.91,3.98);
   const rect=(a: number,b: number,y: number,t: number,z: number,c: number[],lod=0)=>{
     if(a<b && y<t) emit([[a,y,z],[b,y,z],[b,t,z],[a,t,z]],c,lod);
   };
-  function band(y: number,t: number,z: number,c: number[],lod) {
+  function band(y: number,t: number,z: number,c: number[],lod: number) {
     if(y>=apex) return rect(0,w,y,t,z,c,lod);
     rect(0,l,y,t,z,c,lod);
     rect(r,w,y,t,z,c,lod);
@@ -955,7 +1163,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   if(ornate) {
     // Radial joints in the flat lintel below the middle balcony.
     for(let i=-5;i<=5;i++) {
-      const x=passage+i*.29, s=passage+i*.38;
+      const x=passage!+i*.29, s=passage!+i*.38;
       rect(x-.02,x+.02,apex+.015,apex+.12,.21,dark);
       emit([[x-.02,apex+.12,.21],[x+.02,apex+.12,.21],
         [s+.02,Y[2]-.21,.21],[s-.02,Y[2]-.21,.21]],dark,0);
@@ -966,7 +1174,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const t=b-(arch?radius*.82:0);
     rect(x-radius-.106,x+radius+.106,a-.07,t+.07,.11,trim,1);
     rect(x-radius,x+radius,a,t,.19,glass,2);
-    if(arch) for(const [rad,z,c] of [[radius+.115,.18,trim],[radius,.24,glass]]) {
+    if(arch) for(const [rad,z,c] of [[radius+.115,.18,trim],[radius,.24,glass]] as [number, number, number[]][]) {
       const p=(i: number)=>[x+rad*Math.cos(i*Math.PI/8),t+rad*.82*Math.sin(i*Math.PI/8),z];
       for(let i=0;i<8;i++) emit([[x,t,z],p(i),p(i+1)],c,1);
     }
@@ -980,7 +1188,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const pitch=Math.min(x-(X[i-1]??-x),(X[i+1]??2*w-x)-x);
     const flank=i===0||i===X.length-1;
     for(let j=0;j<Y.length-1;j++) {
-      const clearance=Y[j]<apex?Math.abs(x-passage)-1.8-.22:Infinity;
+      const clearance=Y[j]<apex?Math.abs(x-passage!)-1.8-.22:Infinity;
       const radius=Math.min(.29*pitch,ornate && (flank||i===5)?1.05:.79,clearance);
       if(radius<.34) continue;
       const door=!j&&h.doors.includes(i), balcony=h.balconies.some(([a,b])=>i===a&&j===b);
@@ -1006,7 +1214,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
   }
   return H+.1;
-}),(function renderStreet(street,h,w: number,H: number,passage: number,emit) {
+}),(function renderStreet(street: DrawFacade,h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   if(!h.street?.north) return street(h,w,H,passage,emit);
   const {pattern,wall,trim,base}=h;
   const X=h.x.map((u: number)=>u*w), Y=h.y.map((v: number)=>v*H), C=w/2;
@@ -1027,7 +1235,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const point=(i: number)=>[x+r*Math.cos(i*Math.PI/8),y+dy*Math.sin(i*Math.PI/8),z];
     for(let i=0;i<(full?16:8);i++) emit([[x,y,z],point(i),point(i+1)],c,lod);
   }
-  function gable(x: number,r: number,y: number,t: number,z: number,c,lod=2) {
+  function gable(x: number,r: number,y: number,t: number,z: number,c: number[],lod=2) {
     emit([[x-r,y,z],[x+r,y,z],[x,t,z]],c,lod);
     emit([[x-r,y,z+.03],[x,t,z+.03],[x,t+.15,z+.03],[x-r,y+.15,z+.03]],cap,1);
     emit([[x,t,z+.03],[x+r,y,z+.03],[x+r,y+.15,z+.03],[x,t+.15,z+.03]],cap,1);
@@ -1063,11 +1271,11 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   if(pattern==='kudryavtsev') {
     // Use the common shader-matched arch and mapped door up to the belt.
     const granite=[139,89,80], ash=[163,149,137], grey=[172,169,160];
-    street({...h,base:ash,trim:granite},w,H,passage,(pts: number[][],c,lod)=>{
+    street({...h,base:ash,trim:granite},w,H,passage,(pts: number[][],c: number[],lod?: number)=>{
       if(pts.some((p: number[])=>p[1]<Y[1]-.18)&&pts.every((p: number[])=>p[1]<=Y[1])) emit(pts,c,lod);
     });
     const door=X[h.doors[0]];
-    const piers=[[0,door-1.08],[door+1.08,passage-2],[passage+2,w]];
+    const piers=[[0,door-1.08],[door+1.08,passage!-2],[passage!+2,w]];
     for(const [a,b] of piers) {
       rect(a,b,0,.54,.19,granite,1);
       for(let y=.71;y<Y[1]-.35;y+=.48) rect(a,b,y,y+.056,.065,shadow,1);
@@ -1204,14 +1412,14 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   if(pattern==='art_nouveau') {
     for(const [i,x] of X.entries()) {
       const r=Math.min(.59,(X[i+1]??w)-x,x);
-      disk(x,H-(H-Y.at(-2))*.23,r,.21,.23,shade(base,.81),1);
+      disk(x,H-(H-Y.at(-2)!)*.23,r,.21,.23,shade(base,.81),1);
     }
   } else if(pattern==='eclectic'||pattern==='stalinist_neoclassicism') {
     for(const x of X) rect(x-.91,x+.91,Y[2]-(Y[2]-Y[1])*.16,Y[2]-(Y[2]-Y[1])*.12,.32,cap,1);
     if(pattern==='stalinist_neoclassicism') shelf(0,w,H-.67,H-.55,.24,trim);
   }
   return top;
-}),(function eastElevation(h,w: number,H: number,passage,emit) {
+}),(function eastElevation(h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   const {wall,trim,base}=h, s=h.pattern.slice(4);
   const x=h.x.map((v: number)=>v*w), y=h.y.map((v: number)=>v*H), band=y[1];
   const shade=(c: number[],k: number)=>c.map((v: number)=>Math.min(255,Math.round(v*k)));
@@ -1257,7 +1465,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
   if(h.surface==='rusticated'||brick||s==='bays') {
     for(let v=.54;v<band-.38;v+=brick?.29:.48) low(v,v+.06,.07,stone);
-    if(arcade||brick) for(let v=band+.34;v<y.at(-1)-.4;v+=brick?.29:.55)
+    if(arcade||brick) for(let v=band+.34;v<y.at(-1)!-.4;v+=brick?.29:.55)
       rect(0,w,v,v+.06,.08,shade(wall,.84));
   }
   for(const a of y.slice(1)) {
@@ -1316,7 +1524,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
   }
   function oriel(u: number) {
-    const b=y[1],t=y.at(-2);
+    const b=y[1],t=y.at(-2)!;
     box(u-1.6,u+1.6,b-.18,b,.1,1.16,shadow,1);
     const p=[[u-1.6,.02],[u-1,1.07],[u+1,1.07],[u+1.6,.02]];
     for(let i=0;i<3;i++) {
@@ -1337,12 +1545,12 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
 
   for(let i=0;i<x.length;i++) {
     const center=x[i], pitch=Math.min(i?center-x[i-1]:2*center,i<x.length-1?x[i+1]-center:2*(w-center));
-    const bay=h.bays.includes(i);
+    const bay=h.bays!.includes(i);
     if(bay) oriel(center);
     for(let j=0;j<y.length-1;j++) {
       if(bay&&j>0&&j<y.length-2 || !j&&cut&&i===h.portal[0]) continue;
       const gate=!j&&(s==='gate'||s==='keys')&&i===h.portal[0];
-      const door=!j&&h.doors.includes(i), shop=door&&h.wide.includes(i);
+      const door=!j&&h.doors.includes(i), shop=door&&h.wide!.includes(i);
       const u=j&&s==='customs'?w*(i+1)/8:center;
       const dy=y[j+1]-y[j], square=arcade&&j===2;
       const tall=library||s==='ott';
@@ -1432,7 +1640,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
         }
         for(const side of [-1,1]) {
           const v=u+radius*side,t=top+.25;
-          for(const [rad,z,c] of [[.22,1.96,shadow],[.12,2.04,trim]]) {
+          for(const [rad,z,c] of [[.22,1.96,shadow],[.12,2.04,trim]] as [number, number, number[]][]) {
             const point=(i: number)=>[v+rad*Math.cos(i*Math.PI/4),t+rad*Math.sin(i*Math.PI/4),z];
             for(let k=0;k<8;k++) emit([[v,t,z],point(k),point(k+1)],c,0);
           }
@@ -1446,7 +1654,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     emit([left,right,top],wall,2);
     // Closed sloping tympanum returns make the silhouette legible from a car.
     for(const [a,b] of [[left,top],[top,right]]) {
-      const shift=([u,v],dy: number,z: number)=>[u,v+dy,z];
+      const shift=([u,v]: number[],dy: number,z: number)=>[u,v+dy,z];
       emit([shift(a,0,d+.24),shift(b,0,d+.24),shift(b,.24,d+.24),shift(a,.24,d+.24)],trim,2);
       emit([shift(a,.24,d+.24),shift(b,.24,d+.24),shift(b,.24,0),shift(a,.24,0)],stone,2);
       emit([shift(a,0,d),shift(b,0,d),shift(b,0,d+.24),shift(a,0,d+.24)],shadow,1);
@@ -1454,8 +1662,8 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     return apex+.24;
   }
   return H;
-}),(function harbourDraw(street) {
-  return function harbour(h,w: number,H: number,pass,emit) {
+}),(function harbourDraw(street: DrawFacade) {
+  return function harbour(h: FacadeHouse,w: number,H: number,pass: PassageAt,emit: EmitFace) {
     const style=h.street?.harbour;
     if(!style) return street(h,w,H,pass,emit);
     const {wall,trim,base}=h;
@@ -1522,7 +1730,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
         for(const [i,x] of X.entries()) {
           const centre=bay && j && i>0 && i<X.length-1;
           const z=centre ? .72:0;
-          const ceiling=j===0&&pass!=null?Math.abs(x-pass)-(h.street.narrow?1.2:1.8)-.36:Infinity;
+          const ceiling=j===0&&pass!=null?Math.abs(x-pass)-(h.street!.narrow?1.2:1.8)-.36:Infinity;
           const r=Math.min(pitch*(shop ? .45:factory ? .367:ribbon ? .41:podium ? .32:modern ? .337 : .3),ceiling);
           if(r<.34) continue;
           const a=x-r,b=x+r;
@@ -1589,7 +1797,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
     return H;
   };
-}),(function documented(h,w: number,H: number,passage,emit) {
+}),(function documented(h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   const {pattern:p,wall,base,trim}=h;
   const pet=p==='petrov',shi=p==='shirvindt',bar=p==='baryshev',man=p==='mansion';
   const press=p==='press',reich=p==='reichel',vor=p==='voronin',ere=p==='eremeev';
@@ -1623,10 +1831,10 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
       emit(q,c,lod);
     }
   }
-  const peak=(x: number,y: number,r: number,d: number,z: number,c,lod=1)=>emit([[x-r,y,z],[x+r,y,z],[x,y+d,z]],c,lod);
+  const peak=(x: number,y: number,r: number,d: number,z: number,c: number[],lod=1)=>emit([[x-r,y,z],[x+r,y,z],[x,y+d,z]],c,lod);
   // Return a roof edge to the original roof plane for oblique street
   // views. Do not extend the geometry into the next facade.
-  function returnEdge(x: number,y: number,u: number,t: number,z,c) {
+  function returnEdge(x: number,y: number,u: number,t: number,z: number,c: number[]) {
     emit([[x,y,z],[u,t,z],[u,t,-.42],[x,y,-.42]],c,1);
   }
   function attic(l: number,r: number,y: number,z: number,c: number[]) {
@@ -1635,15 +1843,15 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     returnEdge(l,y,r,y,z,c);
     returnEdge(r,y,r,H,z,c);
   }
-  function archReturn(x: number,y: number,r: number,rise: number,z: number,c: number) {
+  function archReturn(x: number,y: number,r: number,rise: number,z: number,c: number[]) {
     const edge=(i: number)=>[x-r*Math.cos(i*Math.PI/6),y+rise*Math.sin(i*Math.PI/6)];
-    for(let i=0;i<6;i++) returnEdge(...edge(i),...edge(i+1),z,c);
+    for(let i=0;i<6;i++) returnEdge(...(edge(i) as Vec2),...(edge(i+1) as Vec2),z,c);
   }
   const mid=(a: number,b: number)=>(X[a]+X[b])*.5;
   const radius=corner?1.26:1.86;
   const cutoff=corner?Y[2]:Y[1],apex=corner?cutoff-.59:3.98;
   const rise=corner?radius:.98,spring=apex-rise;
-  const opening=passage!=null,left=passage-radius,right=passage+radius;
+  const opening=passage!=null,left=passage!-radius,right=passage!+radius;
   const band=(b: number,t: number,z: number,c: number[],lod=0)=>{
     if(!opening||b>=apex+.16) return rect(0,w,b,t,z,c,lod);
     rect(0,left,b,t,z,c,lod);
@@ -1663,7 +1871,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const n=8,step=Math.PI/n,scale=1/Math.cos(step/2);
     function arc(i: number,border: number,z: number) {
       const t=(i-.5)*step;
-      return [passage-(radius+border)*Math.cos(t)*scale,spring+(rise+border)*Math.sin(t)*scale,z];
+      return [passage!-(radius+border)*Math.cos(t)*scale,spring+(rise+border)*Math.sin(t)*scale,z];
     }
     const sill=arc(1,0,0)[1];
     for(let i=1;i<n;i++) {
@@ -1715,7 +1923,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   }
   // Each projected bay is a closed mass. Its glazing is drawn in the same
   // pass as the flat windows, at a single depth selected for that axis.
-  const bays=[];
+  const bays: FacadeBay[]=[];
   function bay(i: number,k: number,lo: number,hi: number,z: number,splay: number) {
     const l=i?mid(i-1,i)+.06:.13,r=k<last?mid(k,k+1)-.06:w-.13;
     const a=Y[lo]+.01,b=Y[hi]-.18;
@@ -1797,7 +2005,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     const x=mid(i-1,i);
     rect(x-.21,x+.21,Y[j]+.94,Y[j+1]-.99,.1,base);
   }
-  function balcony(x: number,y: number,r: number,style?) {
+  function balcony(x: number,y: number,r: number,style?: string) {
     const d=1.16,l=x-r,u=x+r;
     slab(l,u,y-.19,y,d,trim,1);
     const parapet=style==='stone',color=parapet?stone:iron;
@@ -1830,7 +2038,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     balcony(mid(5,6),Y[3]+.02,1.95,'stone');
   }
   if(pet) {
-    balcony(passage,Y[2]+.04,2.38);
+    balcony(passage!,Y[2]+.04,2.38);
     for(const i of [0,13]) balcony(mid(i,i+1),Y[3]+.025,1.96);
   }
   if(press) balcony(X[12],Y[1]+.05,3.8);
@@ -1922,7 +2130,7 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     high=H+2.55;
   }
   return high;
-})),(function returnElevation(h,w: number,H: number,passage,emit) {
+})),(function returnElevation(h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   const {wall,base,trim,profile:{levels,courses},ends}=h;
   const Y=h.y.map((v: number)=>v*H),X=h.x.map((v: number)=>v*w);
   const shade=(c: number[],k: number)=>c.map((x: number)=>Math.min(255,Math.round(k*x)));
@@ -2007,9 +2215,9 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
     }
   }
   return H+.35;
-}),island,(function weldPacked(mesh) {
+}),island as unknown as FacadeRow[],(function weldPacked(mesh: TileMeshBuilder) {
   const {positions: P,normals: N,colors: K,uvs: T,indices: I,vertexCount: n}=mesh;
-  const words=(a,stride: number)=>new Uint32Array(a.buffer,a.byteOffset,n*stride);
+  const words=(a: ArrayBufferView,stride: number)=>new Uint32Array(a.buffer,a.byteOffset,n*stride);
   const p=words(P,2),normal=words(N,1),tint=words(K,1),uv=words(T,1);
   const map=new Uint32Array(n),table=new Uint32Array(2**Math.ceil(Math.log2(n*2)));
   const mask=table.length-1;
@@ -2036,24 +2244,24 @@ export const voLayer=cityEnabled && (function withCorners(combined,layer,paint,d
   mesh.vertexCount=count;
 }));
 
-if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
-  const own=layer.owner,add=layer.add,groups=new Map();
+if (cityEnabled) (function attach(layer: FacadeLayer,rows: CornerRow[],make: MakeLayer,draw: DrawFacade,seen?: (part: unknown)=>void) {
+  const own=layer.owner,add=layer.add,groups=new Map<number, CornerSide[]>();
   const line=rows.find((r)=>r.house.part==='line');
   const upper=rows.find((r)=>r.cap);
   for(const {house,host,low,minLod,fraction} of rows) {
     if(fraction!==1)continue;
-    const facade=make([house],(h,w: number,H,p,emit)=>draw(h,w,H,p,(q,c,l: number)=>{if(l>=minLod)emit(q,c,l);}));
-    for(const member of [host,low].filter(Boolean)) {
+    const facade=make([house],(h: FacadeHouse,w: number,H: number,p,emit: EmitFace)=>draw(h,w,H,p,(q: number[][],c: number[],l?: number)=>{if(l!>=minLod)emit(q,c,l);}));
+    for(const member of ([host,low].filter(Boolean) as WallRef[])) {
       if(!groups.has(member.id))groups.set(member.id,[]);
-      groups.get(member.id).push({facade,member,host,low,minLod});
+      groups.get(member.id)!.push({facade,member,host,low,minLod});
     }
   }
-  const rings=(table,id: number)=>{
+  const rings=(table: Buildings,id: number)=>{
     const k=table.firstRing[id],ring=[];
     for(let i=table.ring[k];i<table.ring[k+1];i++)ring.push(table.pointX[i],table.pointY[i]);
     return ring;
   };
-  function resolve(table,ring,ref,facade) {
+  function resolve(table: Buildings,ring: number[],ref: WallRef,facade: BaseLayer) {
     const {id,tile,edge,width,height,passage}=ref;
     if(id<table.firstInTile[tile]||id>=table.firstInTile[tile]+table.countInTile[tile]||
       table.heightQuarters[id]/4!==height||table.flags[id]!==ref.flags||table.style[id]!==ref.style)return;
@@ -2062,20 +2270,20 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
       (run.passage??null)!==passage)return;
     return run;
   }
-  function capValid(table,ref) {
+  function capValid(table: Buildings,ref: NonNullable<CornerRow['cap']>) {
     const {id,tile,edge,height,flags,style,points,min}=ref,v=rings(table,id);
     if(id<table.firstInTile[tile]||id>=table.firstInTile[tile]+table.countInTile[tile]||
       table.heightQuarters[id]/4!==height||table.baseHeightQuarters[id]/4!==min||table.flags[id]!==flags||
       table.style[id]!==style||table.arch.get(id)?.length)return false;
     return points.flat().every((value,i)=>v[(edge+i)%v.length]===value);
   }
-  layer.owner=(table,id: number,ring,edge)=>{
+  layer.owner=(table: Buildings,id: number,ring: number[],edge: number)=>{
     const sides=groups.get(id),previous=own(table,id,ring,edge);
-    if(upper&&(id===upper.host.id||id===upper.cap.id)){
-      const {cap,host,house}=upper,f=groups.get(host.id)[0].facade;
+    if(upper&&(id===upper.host.id||id===upper.cap!.id)){
+      const {cap,host,house}=upper as Required<CornerRow>,f=groups.get(host.id)![0].facade;
       if(previous||!capValid(table,cap)||!resolve(table,rings(table,host.id),host,f))return previous;
       if(id===cap.id)return edge==null||edge===cap.edge?
-        {edges:[cap.edge],runs:[],house,covered:true}:previous;
+        {edges:[cap.edge],runs:[],house,covered:true} as unknown as FacadeRun:previous;
     }
     if(!sides||previous&&edge!=null)return previous;
     const runs=previous?[previous]:[],edges=new Set(previous?.edges);
@@ -2085,21 +2293,21 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
       if(low) {
         const partner=member===host?low:host;
         const other=own(table,partner.id,rings(table,partner.id));
-        const same=own(table,id,ring),base=member===host?same:other;
+        const same=own(table,id,ring),base=(member===host?same:other)!;
         if(!line||!same||!other||same.house.address!=='8-19'||other.house.address!=='8-19'||
           base.house.pattern!=='makovkina'||base.house.lowHeight!==low.height||
           Math.abs(base.width-line.host.width)>.001||base.passage!==line.host.passage||
           base.edges.length!==1||base.edges[0]!==line.host.edge||line.host.id!==host.id||
           base.start.some((v,i: number)=>v!==match.end[i])||
           !resolve(table,rings(table,partner.id),partner,facade))return previous;
-        if(member===host&&edge==null)runs[0]={...previous,refine:true};
+        if(member===host&&edge==null)runs[0]={...previous!,refine:true};
       }
       edges.add(member.edge);
       runs.push({...match,custom:true,facade,minLod,host:id,covered:member!==host});
     }
-    return edge==null?{edges:[...edges],runs,house:runs[0].house}:runs.find((r)=>r.edges.includes(edge));
+    return edge==null?{edges:[...edges],runs,house:runs[0].house} as unknown as FacadeRun:runs.find((r)=>r.edges.includes(edge));
   };
-  layer.add=(mesh,x,y,H,run)=>{
+  layer.add=(mesh: TileMeshBuilder,x: number,y: number,H: number,run: FacadeRun)=>{
     if(!run.runs)return add(mesh,x,y,H,run);
     let top=H;
     for(const part of run.runs) {
@@ -2108,27 +2316,27 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
       if(part.refine) {
         // Only the measured low segment changes. Keep the final 667
         // renderer, original boundary, passage and balcony layout beyond.
-        const update=(w: number,h,emit)=>{
-          draw(line.house,w,h,null,(p,c,l: number)=>{if(l>=line.minLod)emit(p,c,l);});
-          if(seen)seen({...part,first,stop:mesh.vertexCount,height:h,house:line.house,host:line.host.id,
-            passage:null,width:w,end:part.start.map((v: number,i: number)=>v+(part.end[i]-v)*line.fraction)});
+        const update=(w: number,h: number,emit: EmitFace)=>{
+          draw(line!.house,w,h,null,(p,c,l)=>{if(l!>=line!.minLod)emit(p,c,l);});
+          if(seen)seen({...part,first,stop:mesh.vertexCount,height:h,house:line!.house,host:line!.host.id,
+            passage:null,width:w,end:part.start.map((v: number,i: number)=>v+(part.end[i]-v)*line!.fraction)});
         };
         top=Math.max(top,add(mesh,x,y,H,{...part,house:{...part.house,update}}));
         continue;
       }
-      const t=part.custom?part.facade.add(mesh,x,y,H,part):add(mesh,x,y,H,part);
+      const t=part.custom?part.facade!.add(mesh,x,y,H,part):add(mesh,x,y,H,part);
       if(part.custom&&seen)seen({...part,first,stop:mesh.vertexCount,height:H});
       top=Math.max(top,t);
     }
     return top;
   };
-})(voLayer,center,facadeLayer,(function study(h,w: number,H,passage,emit) {
+})(voLayer as FacadeLayer,center as unknown as CornerRow[],facadeLayer,(function study(h: FacadeHouse,w: number,H: number,passage: PassageAt,emit: EmitFace) {
   const {kind,part,axes,levels:Y,trim,base,wall}=h;
   const bank=kind==='bank',chap=kind==='chap',mak=kind==='mak',waw=kind==='waw';
   const bevel=part==='chamfer',corner=part==='corner',north=part==='north';
   const avenue=mak&&part==='newSide',wood=[83,61,44];
   const union=kind==='union',bosse=kind==='bosse';
-  const T=Y.at(-1),dark=base.map((v: number)=>Math.round(v*.69)),ink=[50,48,44],glass=[51,70,79];
+  const T=Y.at(-1)!,dark=base.map((v: number)=>Math.round(v*.69)),ink=[50,48,44],glass=[51,70,79];
   const shade=(c: number[])=>c.map((x: number)=>Math.round(x*.83)),stone=shade(trim);
   const rect=(a: number,b: number,l: number,u: number,d: number,c: number[],k=0)=>{
     if(a+.008<b&&l+.008<u)emit([[a,l,d],[b,l,d],[b,u,d],[a,u,d]],c,k);
@@ -2153,8 +2361,8 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
       emit(q,c,k);
     }
   }
-  const peak=(x: number,y: number,r: number,v: number,d: number,c,k=1)=>emit([[x-r,y,d],[x+r,y,d],[x,y+v,d]],c,k);
-  const open=passage!=null,L=passage-1.87,R=passage+1.87;
+  const peak=(x: number,y: number,r: number,v: number,d: number,c: number[],k=1)=>emit([[x-r,y,d],[x+r,y,d],[x,y+v,d]],c,k);
+  const open=passage!=null,L=passage!-1.87,R=passage!+1.87;
   function band(y: number,t: number,z: number,c: number[],k=0) {
     if(!open||y>=4.07)rect(0,w,y,t,z,c,k);
     else {rect(0,L,y,t,z,c,k);rect(R,w,y,t,z,c,k);}
@@ -2165,7 +2373,7 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
   if(bosse) {
     // Three-window mezzanine. The sloping side infills are recessed,
     // preserving the existing ridge while keeping the shoulders low.
-    const [[a,d],[b,e]]=h.cap;
+    const [[a,d],[b,e]]=h.cap!;
     emit([[a,Y[3],d],[b,Y[3],e],[b,T,e],[a,T,d]],wall,2);
     emit([[a,Y[3],0],[b,Y[3],0],[b,Y[3],e],[a,Y[3],d]],wall,1);
     for(const [x,u] of [[0,a],[b,w]]){
@@ -2326,7 +2534,7 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
         rect(x-r-.11,x+r+.11,a-.06,t+.1,.15,trim,1);
         rect(x-r,x+r,a,t,.23,wall,2);
       }else if(pair)for(const sign of [-1,1])pane(x+sign*r*.566,r*.38,a,t,0,false);
-      else pane(x,r,a,t,arc?Math.min(r*.85,dh*.29):0,door||terrace||lobby,bank&&j<2||bosse&&!j);
+      else pane(x,r,a,t,arc?Math.min(r*.85,dh*.29):0,(door||terrace||lobby) as boolean,bank&&j<2||bosse&&!j);
       if(bosse&&j===2) {
         rect(x-r-.17,x+r+.17,t+.11,t+.26,.25,trim,1);
         rect(x-.18,x+.18,t-.06,t+.31,.35,trim);
@@ -2385,7 +2593,7 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
       top=T+1.63;
     }
   } else if(union) {
-    const x=passage;
+    const x=passage!;
     for(let j=1;j<=2;j++){
       const r=j===1?1.57:1.12,z=j===1?1.06:1.18;
       const a=Y[j]+.22,b=Y[j+1]-.15;
@@ -2430,7 +2638,7 @@ if (cityEnabled) (function attach(layer,rows,make,draw,seen) {
     for(const [a,b] of h.balconies) {
       balcony(w*axes[1][a]-.47,w*axes[1][b]+.47,Y[1]+.022);
     }
-    const left=h.projection[0],right=h.projection.at(-1),q=axes[1];
+    const left=h.projection![0],right=h.projection!.at(-1)!,q=axes[1];
     const A=w*(q[left-1]+q[left])*.5,B=w*(q[right]+q[right+1])*.5;
     const x=(A+B)*.5,r=(B-A)*.5;
     for(const u of [A,B])for(let j=0;j<3;j++){

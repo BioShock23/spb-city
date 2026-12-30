@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { POSITION_SCALE } from '../tile-geometry.ts';
+import type { PooledArray } from '../grid-index.ts';
 
 /** стены в типизированные массивы, стены с карнизом ещё и отдельным набором */
-export function packWalls(wallData, transfers: ArrayBuffer[]) {
+export function packWalls(wallData: PooledArray<Float64Array>, transfers: ArrayBuffer[]) {
   const wallCount = wallData.length / 16;
   const makeWallArrays = (count: number) => [
     new Int16Array(count * 4),
@@ -12,7 +12,7 @@ export function packWalls(wallData, transfers: ArrayBuffer[]) {
   ];
   const walls = makeWallArrays(wallCount);
   const [positions, heights, colors, params] = walls;
-  const corniceWalls = [];
+  const corniceWalls: number[] = [];
   const source = wallData.a;
   for (let i = 0; i < wallCount; i++) {
     const read = i * 16;

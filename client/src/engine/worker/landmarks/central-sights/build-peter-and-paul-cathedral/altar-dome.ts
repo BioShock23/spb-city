@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { gildedColor, shopGlass } from '../kit.ts';
 import { roofColor, white, yellow } from './kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** барабан и купол над алтарём */
-export const addAltarDome = (builder) => {
+export const addAltarDome = (builder: MeshBuilder) => {
   builder.lathe(
     18,
     19,

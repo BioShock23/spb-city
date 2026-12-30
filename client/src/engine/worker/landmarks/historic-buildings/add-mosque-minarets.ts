@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { gildingColor } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** два минарета мечети с решёткой и куполами */
-export function addMosqueMinarets(mesh) {
+export function addMosqueMinarets(mesh: MeshBuilder) {
   const graniteGrey = [154, 149, 141];
   const latticeStone = [176, 170, 160];
   const turquoise = [70, 162, 176];

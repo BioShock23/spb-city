@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { hash01 } from '../../../../shared/city/grid.ts';
 import { buildingSeed } from '../../../geometry/buildings/kit.ts';
+import type { BuildingParts } from '../buildings.ts';
 
 /** эркеры: стены, каменный низ и крышка */
-export function addBayWindows({ facade, edge, building, bayWindows, addWall, mesh }) {
+export function addBayWindows({ facade, edge, building, bayWindows, addWall, mesh }: Pick<BuildingParts, 'facade' | 'edge' | 'building' | 'bayWindows' | 'addWall' | 'mesh'>) {
   const { eaveY, buildingIndex, roofColor } = building;
   const { normalX, normalY } = edge;
   const { grid, pointAt, dirX, dirY, vertexAt } = facade;

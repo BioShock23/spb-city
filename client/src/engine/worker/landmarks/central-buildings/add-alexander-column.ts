@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addPediment } from '../facade-kit/kit.ts';
 import { addLampCandelabrum, addRailingPanel } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { QuadCorners } from '../../tiles/tile-geometry.ts';
 
 /** Александровская колонна с ангелом, барельефами, оградой и фонарями */
-export function addAlexanderColumn(mesh) {
+export function addAlexanderColumn(mesh: MeshBuilder) {
   const graniteGrey = [156, 146, 140];
   const bronzeDark = [74, 70, 60];
   const bronzeLight = [92, 86, 72];
@@ -30,7 +31,7 @@ export function addAlexanderColumn(mesh) {
         wing: 0,
       });
       const wingVertex = (x: number, y: number) => mesh.addVertex(x, y, 3.1, 0, 0, 1, 23, bronzeLight, x, y);
-      const wingCorners = [
+      const wingCorners: QuadCorners = [
         wingVertex(side * 1.7, 5.2),
         wingVertex(side * 2.55, 4.6),
         wingVertex(side * 2.45, 6.9),

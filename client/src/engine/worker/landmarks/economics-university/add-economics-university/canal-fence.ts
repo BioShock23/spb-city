@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addFanGate,
   addFlatStrip,
@@ -17,6 +16,7 @@ import { addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { withPlacement } from '../../../../shared/landmarks/statues/kit.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { placeCampus } from './campus.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** изгибы ограды в обе стороны от ворот */
 const FENCE_PATHS = [
@@ -42,7 +42,7 @@ const archWidth = 4.6;
 const pierWidth = 1.9;
 
 /** ворота у Банковского моста: колонны, решётки, вывеска */
-const addColonnadeGate = (mesh) => {
+const addColonnadeGate = (mesh: MeshBuilder) => {
   placeCampus(mesh, 1, -169.8, 180);
   const gateHalfWidth = 8.75;
   mesh
@@ -108,7 +108,7 @@ const addColonnadeGate = (mesh) => {
 };
 
 /** измеренная ломаная: длина и точка на расстоянии от начала */
-const measurePath = (fencePath) => {
+const measurePath = (fencePath: number[][]) => {
   const lengths = [0];
   for (let i = 1; i < fencePath.length; i++) {
     lengths.push(lengths[i - 1] + vectorLength(fencePath[i][0] - fencePath[i - 1][0], fencePath[i][1] - fencePath[i - 1][1]));
@@ -125,7 +125,7 @@ const measurePath = (fencePath) => {
 };
 
 /** арка ограды: с решёткой или, посередине, с открытыми воротами */
-const addFenceArch = (mesh, spanLength: number, isGate: boolean) => {
+const addFenceArch = (mesh: MeshBuilder, spanLength: number, isGate: boolean) => {
   const solidCount = mesh.solids.length;
   mesh.arch(0, 0, -0.35, spanLength + 0.04, 4.35, 0.5, 3.9, 2.9, 15, bankYellow, {
     trimColor: bankWhite,
@@ -152,11 +152,11 @@ const addFenceArch = (mesh, spanLength: number, isGate: boolean) => {
 };
 
 /** ограда по одну сторону ворот: глухие стены и арки по очереди */
-const addArchedFence = (mesh, fencePath: number[][], sideIndex: number) => {
+const addArchedFence = (mesh: MeshBuilder, fencePath: number[][], sideIndex: number) => {
   const { pointAt, totalLength } = measurePath(fencePath);
   const firstArchCenter = sideIndex ? 16.6 : 17.95;
   const firstArchStart = firstArchCenter - archWidth / 2 - 2 * (archWidth + pierWidth);
-  const placeOnFence = (from: number, to: number, build) => {
+  const placeOnFence = (from: number, to: number, build: (spanLength: number) => void) => {
     const start = pointAt(from);
     const end = pointAt(to);
     const spanLength = vectorLength(end[0] - start[0], end[1] - start[1]);
@@ -190,7 +190,7 @@ const addArchedFence = (mesh, fencePath: number[][], sideIndex: number) => {
 };
 
 /** ограда со стороны канала */
-export const addCanalFence = (mesh) => {
+export const addCanalFence = (mesh: MeshBuilder) => {
   addColonnadeGate(mesh);
   FENCE_PATHS.forEach((fencePath, sideIndex) => addArchedFence(mesh, fencePath, sideIndex));
 };

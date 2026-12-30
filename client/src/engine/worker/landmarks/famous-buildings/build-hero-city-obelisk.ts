@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { DEG_PAGE_AND_WORKER } from '../../../shared/geometry/relief-primitives.ts';
 import { spireGold } from './kit.ts';
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** обелиск городу-герою с золотой звездой */
-export function buildHeroCityObelisk(builder) {
+export function buildHeroCityObelisk(builder: MeshBuilder) {
   builder.at(2569.1, -903.7, 14);
   const graniteColor = [166, 156, 150];
   const bronzeColor = [92, 82, 58];
@@ -43,7 +44,7 @@ export function buildHeroCityObelisk(builder) {
   );
   for (let i = 0; i < 10; i++) {
     const next = (i + 1) % 10;
-    const normal = [baseStar[i][0] + baseStar[next][0], 0, baseStar[i][1] + baseStar[next][1]];
+    const normal: Vec3 = [baseStar[i][0] + baseStar[next][0], 0, baseStar[i][1] + baseStar[next][1]];
     builder.face(
       [
         [baseStar[next][0], 3.6, baseStar[next][1]],
@@ -115,7 +116,7 @@ export function buildHeroCityObelisk(builder) {
       const a = goldStar[i];
       const b = goldStar[next];
       const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const normal = [mid[0] * 0.5, mid[1] * 0.5, 1];
+      const normal: Vec3 = [mid[0] * 0.5, mid[1] * 0.5, 1];
       builder.indices.push(
         builder.addVertex(0, 35.4, 0.62, ...normal, 11, spireGold, 0, 0),
         builder.addVertex(a[0], 35.4 + a[1], 0, ...normal, 11, spireGold, 0, 0),

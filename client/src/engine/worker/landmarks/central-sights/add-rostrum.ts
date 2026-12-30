@@ -1,11 +1,12 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 /** нос корабля для ростральной колонны */
-export function addRostrum(builder, y: number, scale: number, color: number[]) {
+export function addRostrum(builder: MeshBuilder, y: number, scale: number, color: number[]) {
   const levels = [1.2, 2.1, 2.9, 3.6, 4.1, 4.35];
   const halfWidths = [0.86, 0.86, 0.74, 0.48, 0.2, 0.04];
   const backOffsets = [-0.72, -0.74, -0.62, -0.36, 0, 0.4];
   const frontOffsets = [0.42, 0.46, 0.56, 0.78, 1.08, 1.4];
-  const hullPoint = (level: number, side: number, ringIndex: number) => {
+  const hullPoint = (level: number, side: number, ringIndex: number): Vec3 => {
     const ring = [
       [0.06, 0],
       [0.62, 0.22],
@@ -24,7 +25,7 @@ export function addRostrum(builder, y: number, scale: number, color: number[]) {
     for (let segment = 0; segment < 5; segment++) {
       let previous = null;
       for (let level = 0; level < 6; level++) {
-        const normal =
+        const normal: Vec3 =
           segment < 3
             ? [side * (segment ? 1 : 0.5), [-0.8, -0.35, -0.05][segment], [0, 0, 0.15, 0.4, 0.6, 0.8][level]]
             : segment == 3

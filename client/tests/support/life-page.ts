@@ -3,6 +3,9 @@ import { createGame } from './game.ts';
 import { loadMenu } from './subjects/ui.ts';
 import { loadTouch } from './subjects/touch.ts';
 import { createWorld } from './world.ts';
+import type { LogEntry } from './game.ts';
+
+export type Phone = Awaited<ReturnType<typeof createPhone>>;
 
 const MENU_PAGE = `<canvas id="c"></canvas>
 <div id="top">
@@ -19,7 +22,7 @@ const MENU_PAGE = `<canvas id="c"></canvas>
 
 const TOUCH_PAGE = '<button id="hrn"></button><div id="joy" class="on"></div>';
 
-const pressOn = (target: HTMLBodyElement, code, props = {}) => {
+const pressOn = (target: Element, code: string, props: KeyboardEventInit = {}) => {
   const event = new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true, ...props });
   target.dispatchEvent(event);
   return event;
@@ -29,7 +32,7 @@ const pressOn = (target: HTMLBodyElement, code, props = {}) => {
 export const createDesktop = async ({ mode = 'walk', hint = '', playing = true, mouse = true } = {}) => {
   const { clock, document, dom } = createWorld({ html: MENU_PAGE });
   window.matchMedia = (query) => ({ matches: query.includes('pointer:fine') && mouse });
-  const find = (query: string) => document.querySelector(query);
+  const find = (query: string) => document.querySelector(query) as HTMLElement;
   const cursor = { requests: 0, releases: 0 };
   document.pointerLockElement = null;
   document.exitPointerLock = () => cursor.releases++;
@@ -42,7 +45,7 @@ export const createDesktop = async ({ mode = 'walk', hint = '', playing = true, 
   const { start } = await loadMenu();
   const game = createGame({ mode });
   const menu = start(game, clock);
-  const wait = (ms) => clock.frame(ms);
+  const wait = (ms?: number) => clock.frame(ms);
   return {
     game,
     menu,
@@ -51,11 +54,11 @@ export const createDesktop = async ({ mode = 'walk', hint = '', playing = true, 
     wait,
     body: document.body,
     isOpen: () => document.body.classList.contains('menu'),
-    press: (code, props?) => pressOn(document.body, code, props),
-    pressIn: (query: string, code, props?) => pressOn(find(query), code, props),
+    press: (code: string, props?: KeyboardEventInit) => pressOn(document.body, code, props),
+    pressIn: (query: string, code: string, props?: KeyboardEventInit) => pressOn(find(query), code, props),
     click: (query: string) => find(query).dispatchEvent(new MouseEvent('click', { bubbles: true })),
     pointAt: (query: string) => find(query).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' })),
-    captureCursor(element) {
+    captureCursor(element: Element | null) {
       document.pointerLockElement = element;
       document.dispatchEvent(new Event('pointerlockchange'));
     },
@@ -63,15 +66,15 @@ export const createDesktop = async ({ mode = 'walk', hint = '', playing = true, 
       find('#hint').textContent = text;
       await dom.happyDOM.waitUntilComplete();
     },
-    keysIn: (query) => [...document.querySelectorAll(`${query} .keys kbd`)].map((key) => key.textContent),
+    keysIn: (query: string) => [...document.querySelectorAll(`${query} .keys kbd`)].map((key) => key.textContent),
   };
 };
 
-export const createPhone = async ({ touch = true, state = {}, ammo = {}, owned = ['pistol', 'rifle'] } = {}) => {
+export const createPhone = async ({ touch = true, state = {}, ammo = {}, owned = ['pistol', 'rifle'] }: { touch?: boolean; state?: object; ammo?: object; owned?: string[] } = {}) => {
   const { clock, document } = createWorld({ html: TOUCH_PAGE, touch });
   const captured: number[] = [];
   HTMLElement.prototype.setPointerCapture = (id) => captured.push(id);
-  const calls = [];
+  const calls: LogEntry[] = [];
   const record = (name: string) => (...args) => void calls.push([name, ...args]);
   const weapon = {
     state: { name: 'rifle', aiming: false, trigger: false, reload: null, cooldown: -1, ...state },
@@ -87,7 +90,7 @@ export const createPhone = async ({ touch = true, state = {}, ammo = {}, owned =
   };
   const { start } = await loadTouch();
   start({ weapon, look: record('look'), car: { nextView: () => record('nextView')() } }, clock);
-  const button = (id: string) => document.getElementById(id);
+  const button = (id: string) => document.getElementById(id) as HTMLElement;
   const send = (id: string, type: string, pointerId: number, clientX: number, clientY: number) => {
     const event = new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: 'touch', pointerId, clientX, clientY });
     button(id).dispatchEvent(event);
@@ -101,7 +104,7 @@ export const createPhone = async ({ touch = true, state = {}, ammo = {}, owned =
     button,
     stick: button('joy'),
     body: document.body,
-    named: (name) => calls.filter(([called]) => called === name),
+    named: (name: string) => calls.filter(([called]) => called === name),
     touch: (id: string, x = 0, y = 0, finger = 1) => send(id, 'pointerdown', finger, x, y),
     move: (id: string, x: number, y: number, finger = 1) => send(id, 'pointermove', finger, x, y),
     lift: (id: string, finger = 1, type = 'pointerup') => send(id, type, finger, 0, 0),

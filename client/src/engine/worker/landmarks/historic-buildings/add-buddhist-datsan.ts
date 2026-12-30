@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { archOutline } from '../facade-kit/kit.ts';
 import { darkGlass, gildingColor } from './kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** буддийский дацан: наклонные стены, фризы и портик */
-export function addBuddhistDatsan(mesh) {
+export function addBuddhistDatsan(mesh: MeshBuilder) {
   const baseStone = [122, 106, 96];
   const redBand = [116, 58, 50];
   const darkRoof = [52, 52, 60];
@@ -28,7 +29,7 @@ export function addBuddhistDatsan(mesh) {
     for (let i = 0; i < 4; i++) {
       const [ax, az] = corners[i];
       const [bx, bz] = corners[(i + 1) % 4];
-      const normal = [(ax + bx) / 2, 0.05, (az + bz) / 2];
+      const normal: Vec3 = [(ax + bx) / 2, 0.05, (az + bz) / 2];
       const cornerVertex = (signX: number, signZ: number, y: number, shrink: number) => {
         const u = i % 2 ? signZ * (depth / 2 - shrink) : signX * (width / 2 - shrink);
         return mesh.addVertex(signX * (width / 2 - shrink), y, signZ * (depth / 2 - shrink), ...normal, 2, baseStone, u, y);

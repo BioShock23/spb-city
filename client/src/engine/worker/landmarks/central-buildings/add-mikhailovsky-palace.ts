@@ -1,12 +1,13 @@
-// @ts-nocheck
 import { addBalustrade, addColumn, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** Михайловский дворец: флигели, восьмиколонный портик, лестница и львы */
-export function addMikhailovskyPalace(mesh) {
+export function addMikhailovskyPalace(mesh: MeshBuilder) {
   const facadeYellow = [232, 200, 140];
   const trimWhite = [232, 226, 210];
   const graniteBase = [168, 150, 140];
@@ -27,7 +28,7 @@ export function addMikhailovskyPalace(mesh) {
       [14.8, 0.6, 1],
     ],
     hasBalustrade: 1,
-  };
+  } satisfies FacadeSpec;
   const addColonnadeWing = (path: number[][], bayCount: number) => {
     const facade = buildFacade(mesh, path, {
       ...facadeStyle,

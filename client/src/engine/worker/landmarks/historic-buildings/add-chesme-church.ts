@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { addRoundPanel, darkGlass } from './kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addPediment } from '../facade-kit/kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../shared/math/scalar.ts';
 
 const pointedArchOutline = (x: number, y: number, width: number, height: number, rise: number, segments = 5) => {
   const outline = [
@@ -19,7 +20,7 @@ const pointedArchOutline = (x: number, y: number, width: number, height: number,
 };
 
 /** Чесменская церковь: розовые башни с белыми полосами */
-export function addChesmeChurch(mesh) {
+export function addChesmeChurch(mesh: MeshBuilder) {
   const pink = [222, 156, 144];
   const white = [238, 232, 222];
   const churchX = 841.8;
@@ -28,7 +29,7 @@ export function addChesmeChurch(mesh) {
   const towerRadius = 5.6;
   const towerOffset = 6;
   const polar = (angle: number, radius: number) => [Math.cos(angle) * radius, Math.sin(angle) * radius];
-  const addPilaster = (angle: number, width: number, y0: number, y1: number, radius: number, color: number[], peakHeight = 0, isDoubleSided?) => {
+  const addPilaster = (angle: number, width: number, y0: number, y1: number, radius: number, color: number[], peakHeight = 0, isDoubleSided?: Flag) => {
     const facing = polar(angle, 1);
     const halfAngle = width / radius;
     const corners = [
@@ -37,7 +38,7 @@ export function addChesmeChurch(mesh) {
       [angle - halfAngle, y1],
       [angle + halfAngle, y1],
     ].map(([angle, y]) => [...polar(angle, radius), y]);
-    const addVertex = (point, sign: number) =>
+    const addVertex = (point: number[], sign: number) =>
       mesh.addVertex(point[0], point[2], point[1] + 0, facing[0] * sign, 0, facing[1] * sign, 15, color, point[0] + point[1], point[2]);
     const front = corners.map((corner) => addVertex(corner, 1));
     mesh.addQuad(front[0], front[1], front[2], front[3]);

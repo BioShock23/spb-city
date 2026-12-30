@@ -1,15 +1,15 @@
-// @ts-nocheck
 import { addColumn } from '../../../facade-kit/kit.ts';
 import { plasterWhite } from '../colors.ts';
 import { addMedallion, addWallSlab } from '../../../../../shared/geometry/relief-primitives.ts';
 import { addRoofStatue } from '../../../facade-kit/build-winter-palace-facades.ts';
 import { addTrophyStatue } from '../../../facade-kit.ts';
 import { staffGranite, staffYellow } from './facades.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 const sculptureBronze = [104, 102, 78];
 
 /** кессоны внутри свода */
-const addCoffers = (mesh) => {
+const addCoffers = (mesh: MeshBuilder) => {
   for (let i = 0; i < 9; i++) {
     const angle = ((i + 0.5) / 9) * Math.PI;
     for (const depthOffset of [-4.3, -1.5, 1.5, 4.3]) {
@@ -37,7 +37,7 @@ const addCoffers = (mesh) => {
 };
 
 /** колонны, трофеи и фриз на обеих сторонах арки */
-const addArchDecor = (mesh) => {
+const addArchDecor = (mesh: MeshBuilder) => {
   for (const side of [1, -1]) {
     mesh.at(81, -109, 36.2 + (side > 0 ? 0 : 180));
     for (const columnX of [-12.2, -9.9, 9.9, 12.2]) {
@@ -69,7 +69,7 @@ const addArchDecor = (mesh) => {
 };
 
 /** триумфальная арка */
-export const addTriumphalArch = (mesh) => {
+export const addTriumphalArch = (mesh: MeshBuilder) => {
   mesh.at(81, -109, 36.2);
   mesh
     .arch(0, 0, 0, 26.4, 20.6, 13, 17, 19.3, 15, staffYellow, {
@@ -85,7 +85,7 @@ export const addTriumphalArch = (mesh) => {
 };
 
 /** вторая арка в глубине проезда */
-export const addRearArch = (mesh) => {
+export const addRearArch = (mesh: MeshBuilder) => {
   mesh.at(100.2, -134.6, 36.2);
   mesh.arch(0, 0, 0, 17.4, 19.4, 7, 13.4, 17, 13, staffYellow, {
     in: [214, 178, 112],

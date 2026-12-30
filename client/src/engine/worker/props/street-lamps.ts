@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { CITY_MIN_X, CITY_MIN_Y, TILE_COLUMNS, TILE_SIZE, hash01 } from '../../shared/city/grid.ts';
 import { isOnBridgeApproach, tileTouchesBridgeApproach } from '../landmarks/nevsky-bridge.ts';
@@ -7,17 +6,21 @@ import { nearestRoad, roadSegmentsAt } from '../tiles/tile-geometry.ts';
 import { collectNearbySegments, isNearPath, probeCrossingRoads } from '../geometry/roads.ts';
 import { buildingHits, isInPond } from '../tiles/ground-mask.ts';
 import { isPointInRings } from '../geometry/facades.ts';
+import type { Road } from '../../shared/city/decode/roads-and-water.ts';
+
+/** ближайший отрезок не дальше maxDistance */
+export type SegmentProbe = ReturnType<typeof indexSegments>;
 
 /** сетка отрезков для быстрого поиска ближайшего */
-export const indexSegments = (segments) => {
-  const grid = new Map();
-  const empty = [];
+export const indexSegments = (segments: number[]) => {
+  const grid = new Map<number, number[]>();
+  const empty: number[] = [];
   for (let i = 0; i < segments.length; i += 6) {
     const reach = segments[i + 4] + 3;
     const segment = segments.slice(i, i + 6);
     const segmentLength = vectorLength(segment[2] - segment[0], segment[3] - segment[1]);
     const steps = Math.ceil(segmentLength / 16) || 1;
-    const cells = new Set();
+    const cells = new Set<number>();
     for (let k = 0; k <= steps; k++) {
       const x = segment[0] + ((segment[2] - segment[0]) * k) / steps;
       const y = segment[1] + ((segment[3] - segment[1]) * k) / steps;
@@ -39,7 +42,7 @@ export const indexSegments = (segments) => {
   return (x: number, y: number, maxDistance: number) => nearestRoad(grid.get(Math.floor(x / 32) * 4096 + Math.floor(y / 32)) || empty, x, y, maxDistance);
 };
 
-const lampSpotsByTile = new Map();
+const lampSpotsByTile = new Map<number, number[]>();
 
 const RAILING_ZONES = [
   [583, -430, 30, [156, 128, 116], -1],
@@ -48,11 +51,14 @@ const RAILING_ZONES = [
   [215, -317, 40, [20, 40, 34], 1],
   [195, 112, 34, [24, 46, 38], 0],
   [1538, -646, 50, [70, 92, 80], 0],
-];
+] satisfies [number, number, number, number[], number][];
 
-const DEFAULT_RAILING = [[40, 46, 44], 0];
+const DEFAULT_RAILING: RailingStyle = [[40, 46, 44], 0];
 
-export const railingStyleAt = (x: number, y: number) => {
+/** цвет ограды и вид узора */
+export type RailingStyle = [color: number[], pattern: number];
+
+export const railingStyleAt = (x: number, y: number): RailingStyle => {
   for (const zone of RAILING_ZONES) {
     if (Math.abs(x - zone[0]) < zone[2] && Math.abs(y - zone[1]) < zone[2]) {
       return [zone[3], zone[4]];
@@ -61,7 +67,7 @@ export const railingStyleAt = (x: number, y: number) => {
   return DEFAULT_RAILING;
 };
 
-export const isNearMoikaRoad = (roads, x: number, y: number) =>
+export const isNearMoikaRoad = (roads: Road[], x: number, y: number) =>
   roads.some(
     (road) =>
       /реки Мойки/.test(workerCityState.workerCity.names[road.nameIndex - 1] || '') &&
@@ -86,13 +92,19 @@ const ORNATE_LAMP_STREETS = new Set([
   'Владимирский проспект',
 ]);
 
+/** места у края: точка, нормаль, расстояние */
+type EdgeSpots = number[][] & {
+  /** расстояние до края изнутри */
+  deep: number;
+};
+
 /** места у краёв мостовой вокруг точки внутри неё */
 function findPavementEdgeSpots(tile: number, x: number, y: number) {
   const patches = workerCityState.squaresByTile.get(tile);
   if (!patches) {
     return null;
   }
-  let rings = null;
+  let rings: number[][] | null = null;
   for (let i = 0; i < patches.length; i++) {
     if (patches[i].isHole) {
       continue;
@@ -109,9 +121,9 @@ function findPavementEdgeSpots(tile: number, x: number, y: number) {
   if (!rings) {
     return null;
   }
-  const spots = [];
+  const spots = [] as unknown as EdgeSpots;
   let deepest = 1000000000;
-  const collect = (ring, isOutward?) => {
+  const collect = (ring: ArrayLike<number>, isOutward?: number) => {
     const pointCount = ring.length;
     for (let i = 0; i < pointCount; i += 2) {
       const j = (i + 2) % pointCount;
@@ -403,7 +415,7 @@ export function placeStreetLamps(tile: number) {
   }
   lampSpotsByTile.set(tile, lamps);
   if (lampSpotsByTile.size > 300) {
-    lampSpotsByTile.delete(lampSpotsByTile.keys().next().value);
+    lampSpotsByTile.delete(lampSpotsByTile.keys().next().value!);
   }
   return lamps;
 }

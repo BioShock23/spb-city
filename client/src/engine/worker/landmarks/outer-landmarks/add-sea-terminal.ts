@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { DEG_TO_RAD } from '../../../shared/people/pose.ts';
 import { addStrokeText } from '../city-landmarks/kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** Морской вокзал со стеклянными фасадами и шпилем с корабликом */
-export function addSeaTerminal(mesh) {
+export function addSeaTerminal(mesh: MeshBuilder) {
   const whiteColor = [178, 180, 176];
   const greyColor = [150, 153, 150];
   const glassColor = [34, 40, 46];
@@ -137,10 +138,10 @@ export function addSeaTerminal(mesh) {
     [1.45, 0],
     [1.45, 1],
   ]) {
-    let previous = null;
+    let previous: Vec3 | null = null;
     for (let k = 0; k <= 16; k++) {
       const angle = (k / 8) * Math.PI;
-      const point = isUpright
+      const point: Vec3 = isUpright
         ? [spireX + Math.cos(angle) * ringRadius * 0.5, shipY + Math.sin(angle) * ringRadius, spireZ + Math.cos(angle) * ringRadius * 0.85]
         : [
             spireX + Math.cos(angle) * ringRadius,

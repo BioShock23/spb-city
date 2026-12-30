@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { BuildingParts } from '../buildings.ts';
 /** портик с колоннами на плитах */
-export function addPortico({ facade, edge, building, mesh }) {
+export function addPortico({ facade, edge, building, mesh }: Pick<BuildingParts, 'facade' | 'edge' | 'building' | 'mesh'>) {
   const { baseY } = building;
   const { width, normalX, normalY } = edge;
   const { grid, pointAt, vertexAt, dirX, dirY } = facade;
@@ -18,7 +18,7 @@ export function addPortico({ facade, edge, building, mesh }) {
     const frontEnd = pointAt(start + span, depth);
     const backEnd = pointAt(start + span, 0);
     const backStart = pointAt(start, 0);
-    const addFace = (from, to, normal) =>
+    const addFace = (from: number[], to: number[], normal: number[]) =>
       mesh.quad(
         vertexAt(from, y, normal, stoneColor),
         vertexAt(to, y, normal, stoneColor),
@@ -50,7 +50,7 @@ export function addPortico({ facade, edge, building, mesh }) {
     const center = (sideBays + column) * bayWidth;
     addSlab(center - 0.48, 0.96, 0.54, porticoBase, 0.2);
     addSlab(center - 0.46, 0.92, 0.52, porticoTop - 0.16, 0.16);
-    const columnVertex = (angle: number, y, radius: number) => {
+    const columnVertex = (angle: number, y: number, radius: number) => {
       const sin = Math.sin(angle);
       const cos = Math.cos(angle);
       return vertexAt(

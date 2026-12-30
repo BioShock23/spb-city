@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { listParkingSpots } from '../../district-helpers.ts';
 import { TILE_SIZE, hash01 } from '../../../../shared/city/grid.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { buildingSeed } from '../../../geometry/buildings/kit.ts';
 import { nearestRoad } from '../../tile-geometry.ts';
+import type { AddParkedCar, YardParts } from '../yards.ts';
 
 /** стоянки: линии между местами и машины */
-export function markParkingLots({ tile, originX, originY, decals, addParkedCar }) {
+export function markParkingLots({ tile, originX, originY, decals, addParkedCar }: Pick<YardParts, 'tile' | 'originX' | 'originY' | 'decals' | 'addParkedCar'>) {
   for (const lot of workerCityState.areasByTile.get(tile) || []) {
     if (lot.kind) {
       continue;
@@ -56,7 +56,7 @@ export function markParkingLots({ tile, originX, originY, decals, addParkedCar }
 }
 
 /** машины вдоль дворовых проездов */
-export function parkAlongDriveways(tile: number, addParkedCar) {
+export function parkAlongDriveways(tile: number, addParkedCar: AddParkedCar) {
   for (const way of workerCityState.pathsByTile.get(tile) || []) {
     if (way.kind != 3) {
       continue;
@@ -87,7 +87,7 @@ export function parkAlongDriveways(tile: number, addParkedCar) {
 }
 
 /** машины у стен домов со двора */
-export function parkAlongWalls({ boxes, buildings, tile, segments, addParkedCar }) {
+export function parkAlongWalls({ boxes, buildings, tile, segments, addParkedCar }: Pick<YardParts, 'boxes' | 'buildings' | 'tile' | 'segments' | 'addParkedCar'>) {
   for (const [, , , , rings, buildingIndex, tileIndex] of boxes) {
     const style = buildings.style[buildingIndex];
     if (!(tileIndex != tile || (style > 1 && style != 8) || buildings.flags[buildingIndex] & 1)) {

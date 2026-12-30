@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { workerCityState } from '../worker-city.ts';
 import { YARD_CLEARINGS } from '../exclusions.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { buildingHits } from '../ground-mask.ts';
 import { isNearPath } from '../../geometry/roads.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** светофоры, затем снятие светофоров и знаков, мешающих пешеходам */
-export function placeTrafficSignals({ tile, isInTile, isOnRoadway, findNearestRoad, addInstance, instances, originX, originY }) {
+export function placeTrafficSignals({ tile, isInTile, isOnRoadway, findNearestRoad, addInstance, instances, originX, originY }: Pick<StreetTileParts, 'tile' | 'isInTile' | 'isOnRoadway' | 'findNearestRoad' | 'addInstance' | 'instances' | 'originX' | 'originY'>) {
   for (const [x, y, z, dirX, dirY, sideOffset, data] of workerCityState.stairsByTile.get(tile) || []) {
     const x2 = x + dirY * sideOffset;
     const y2 = y - dirX * sideOffset;

@@ -1,12 +1,14 @@
-// @ts-nocheck
 import { workerCityState } from '../../worker-city.ts';
 import { buildingRings } from '../../tile-geometry.ts';
 import { TILE_SIZE } from '../../../../shared/city/grid.ts';
 
+/** контур дома, его рамка и велик ли дом */
+export type NearBuilding = [outline: number[], minX: number, minY: number, maxX: number, maxY: number, isBig: boolean];
+
 /** дома плитки и её соседей с рамками и число крупных домов среди них */
 export function collectNearBuildings(tile: number, originX: number, originY: number) {
   const buildings = workerCityState.workerCity.buildings;
-  const boxes = [];
+  const boxes: NearBuilding[] = [];
   const tileColumns = 65;
   let bigCount = 0;
   for (const offset of [0, -1, 1, -tileColumns, tileColumns, -tileColumns - 1, -tileColumns + 1, tileColumns - 1, tileColumns + 1]) {

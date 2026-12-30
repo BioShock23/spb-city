@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { PI, roundPlazaCenter } from '../../shared/city/garden-plantings.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 
 const monumentGranite = [114, 90, 76];
 
@@ -8,7 +8,7 @@ const monumentPaving = [150, 140, 132];
 const monumentBronze = [62, 70, 62];
 
 /** фигура на постаменте и камень рядом, какой памятник не ясно */
-export function addPetrogradMonument(mesh) {
+export function addPetrogradMonument(mesh: MeshBuilder) {
   mesh.at(roundPlazaCenter[0], roundPlazaCenter[1], 35.2 - 90);
   const octagon = {
     segments: 8,

@@ -1,6 +1,6 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 /** стеклянные двускатные крыши дворов, вероятно Главного штаба */
-export function addAtriumRoofs(mesh) {
+export function addAtriumRoofs(mesh: MeshBuilder) {
   const glassColor = [225, 236, 240];
   const frameColor = [150, 152, 150];
   const eaveY = 20;
@@ -39,7 +39,7 @@ export function addAtriumRoofs(mesh) {
 }
 
 /** две стеклянные крыши и надстройки между ними, здание не ясно */
-export function addSkylights(mesh) {
+export function addSkylights(mesh: MeshBuilder) {
   const glassColor = [196, 212, 218];
   const frameColor = [122, 126, 124];
   const eaveY = 29.5;

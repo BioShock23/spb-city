@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { addInscription } from '../../../shared/geometry/lettering.ts';
 import { extrudeOutline } from '../../../shared/landmarks/fortress-details.ts';
 import { placeBetween } from './place-between.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** фасад Сытного рынка с аркой и вывеской */
-export const addSytnyMarket = (mesh) => {
+export const addSytnyMarket = (mesh: MeshBuilder) => {
   const marketWall = [208, 198, 190];
   const marketRed = [204, 160, 150];
   const marketWidth = placeBetween(mesh, [-320, 1956], [-364.2, 2045]);

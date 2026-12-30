@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { TILE_SIZE, hash01 } from '../../../shared/city/grid.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
 import { buildingSeed } from '../../geometry/buildings/kit.ts';
@@ -8,9 +7,19 @@ import { facadeGrid } from '../../geometry/facades.ts';
 import { addShopLight } from '../shop-lights.ts';
 import { ROW_HEIGHT, addWallBoard, claimAtlasSlot } from './sign-atlas.ts';
 import { findStreetWall } from './walls.ts';
+import type { AtlasSlot } from './sign-atlas.ts';
+import type { PointOfInterest } from '../../../shared/city/decode/map-layers.ts';
+import type { SignWall } from './walls.ts';
+import type { TileSigns } from '../shop-signs.ts';
+
+type SignMeasure = ReturnType<typeof measureSign>;
+
+type PlacedSign = SignMeasure & { center: number };
+
+type SignColors = ReturnType<typeof signColors>;
 
 /** шрифт, надпись и размеры доски под фасад дома */
-const measureSign = (context, wall, title: string, roll: number, colorRoll: number) => {
+const measureSign = (context: OffscreenCanvasRenderingContext2D, wall: SignWall, title: string, roll: number, colorRoll: number) => {
   const { buildings } = workerCityState.workerCity;
   const font = ['600 26px Arial', '700 26px Georgia', '700 27px "Trebuchet MS"', '800 25px Verdana', '700 28px "Arial Narrow"'][
     (roll * 5) | 0
@@ -37,7 +46,7 @@ const measureSign = (context, wall, title: string, roll: number, colorRoll: numb
 };
 
 /** свободное место для доски рядом с заведением, null если стена занята */
-const findSignCenter = (wall, along: number, boardWidth: number) => {
+const findSignCenter = (wall: SignWall, along: number, boardWidth: number) => {
   for (const shift of [0, boardWidth, -boardWidth, 2 * boardWidth, -2 * boardWidth, 3 * boardWidth, -3 * boardWidth]) {
     const candidate = Math.max(boardWidth / 2 + 0.25, Math.min(wall.wallLength - boardWidth / 2 - 0.25, along + shift));
     if (!wall.occupiedSpans.some(([from, to]) => candidate - boardWidth / 2 < to && candidate + boardWidth / 2 > from)) {
@@ -64,7 +73,7 @@ const signColors = (roll: number, colorRoll: number, isOldHouse: boolean) => {
 };
 
 /** рисует доску в атласе */
-const drawSign = (context, { font, label, boardPixels }, { background, textColor }, { left, top }) => {
+const drawSign = (context: OffscreenCanvasRenderingContext2D, { font, label, boardPixels }: SignMeasure, { background, textColor }: SignColors, { left, top }: AtlasSlot) => {
   context.fillStyle = background;
   context.fillRect(left, top + 1, boardPixels, ROW_HEIGHT - 2);
   context.font = font;
@@ -73,7 +82,7 @@ const drawSign = (context, { font, label, boardPixels }, { background, textColor
 };
 
 /** свет над вывеской и, если есть место, у двери */
-const addSignLight = (signs, wall, sign, title: string, colorRoll: number) => {
+const addSignLight = (signs: TileSigns, wall: SignWall, sign: PlacedSign, title: string, colorRoll: number) => {
   const { tile, isBlocked, lights, replaced } = signs;
   const { center, boardWidth, baseY } = sign;
   const nx = wall.dy;
@@ -93,7 +102,7 @@ const addSignLight = (signs, wall, sign, title: string, colorRoll: number) => {
 };
 
 /** рисует в атласе торцевую вывеску с первой буквой названия */
-const drawBladeSign = (context, label, { background, textColor }, { left, top }) => {
+const drawBladeSign = (context: OffscreenCanvasRenderingContext2D, label: string, { background, textColor }: SignColors, { left, top }: AtlasSlot) => {
   context.fillStyle = background;
   context.fillRect(left, top + 1, ROW_HEIGHT - 1, ROW_HEIGHT - 2);
   context.strokeStyle = context.fillStyle = textColor;
@@ -106,7 +115,7 @@ const drawBladeSign = (context, label, { background, textColor }, { left, top })
 };
 
 /** торцевая вывеска поперёк стены старого дома */
-const addBladeSign = (signs, wall, sign, colors, colorRoll: number) => {
+const addBladeSign = (signs: TileSigns, wall: SignWall, sign: PlacedSign, colors: SignColors, colorRoll: number) => {
   const { tile, originX, originY, isBlocked, context, mesh, atlas } = signs;
   const { label, center, boardWidth, baseY, isOldHouse } = sign;
   const nx = wall.dy;
@@ -156,9 +165,9 @@ const addBladeSign = (signs, wall, sign, colors, colorRoll: number) => {
 };
 
 /** вывески заведений из данных города */
-export const placeShopSigns = (signs, places: PointOfInterest[]) => {
+export const placeShopSigns = (signs: TileSigns, places: PointOfInterest[]) => {
   const { originX, originY, walls, segments, isBlocked, context, atlas } = signs;
-  const seenNames = new Set();
+  const seenNames = new Set<string>();
   for (const [x, y, title] of places) {
     if (x < originX || y < originY || x >= originX + TILE_SIZE || y >= originY + TILE_SIZE) {
       continue;

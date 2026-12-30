@@ -1,15 +1,23 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { WebGLProperties } from 'three';
 import { Matrix4, Texture, Vector3 } from 'three';
+import type { TrackedUniform } from '../../src/engine/page/render/draw-batching/uniform-tracker.ts';
+import type { BatchStats } from '../../src/engine/page/render/draw-batching.ts';
 import { createUniformTracker } from '../../src/engine/page/render/draw-batching/uniform-tracker.ts';
 
-const track = (value) => {
+interface TextureTable {
+  get: (texture: Texture) => { __webglTexture: object; __version: number };
+}
+
+type ChangeUniform = (uniform: { value: unknown }, glProperties: TextureTable) => unknown;
+
+const track = (value: unknown) => {
   const textures = new Map();
   const glProperties = {
-    get: (texture) => textures.get(texture) ?? textures.set(texture, { __webglTexture: {}, __version: texture.version }).get(texture),
+    get: (texture: Texture) => textures.get(texture) ?? textures.set(texture, { __webglTexture: {}, __version: texture.version }).get(texture),
   };
-  const tracker = createUniformTracker(glProperties, { off: 0 });
+  const tracker = createUniformTracker(glProperties as unknown as WebGLProperties, { off: 0 } as BatchStats);
   const uniform = { value };
   tracker.trackUniform(uniform);
   tracker.refreshVersions();
@@ -36,11 +44,11 @@ for (const [name, value] of [
   });
 
 for (const [name, value, change] of [
-  ['Number', 5, (uniform) => (uniform.value = 6)],
-  ['Vector', new Vector3(1, 2, 3), (uniform) => (uniform.value.z = 4)],
-  ['Matrix', new Matrix4(), (uniform) => (uniform.value.elements[15] = 2)],
-  ['Texture', new Texture(), (uniform, glProperties) => (glProperties.get(uniform.value).__webglTexture = {})],
-])
+  ['Number', 5, (uniform: { value: number }) => (uniform.value = 6)],
+  ['Vector', new Vector3(1, 2, 3), (uniform: { value: Vector3 }) => (uniform.value.z = 4)],
+  ['Matrix', new Matrix4(), (uniform: { value: Matrix4 }) => (uniform.value.elements[15] = 2)],
+  ['Texture', new Texture(), (uniform: { value: Texture }, glProperties: TextureTable) => (glProperties.get(uniform.value).__webglTexture = {})],
+] as [string, unknown, ChangeUniform][])
   test(`RefreshVersions_${name}ChangedInPlace_RaisesVersion`, () => {
     // Arrange
     const { tracker, uniform, glProperties } = track(value);

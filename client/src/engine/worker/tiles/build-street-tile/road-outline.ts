@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { clipperScale, offsetPaths } from '../../geometry/polygon-clipping.ts';
+import type { Path } from 'clipper-lib';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** контуры проезжей части и трамвайных путей: только куски, лежащие на земле */
-export function outlineRoads({ tramLines, originX, originY, roads }) {
-  const cutsByWidth = {};
+export function outlineRoads({ tramLines, originX, originY, roads }: Pick<StreetTileParts, 'tramLines' | 'originX' | 'originY' | 'roads'>) {
+  const cutsByWidth: Record<string, Path[]> = {};
   for (const [path, heights] of tramLines) {
-    let run = [];
+    let run: Path = [];
     const flushRun = () => {
       if (run.length > 1) {
         (cutsByWidth[3.7] || (cutsByWidth[3.7] = [])).push(run);
@@ -26,7 +27,7 @@ export function outlineRoads({ tramLines, originX, originY, roads }) {
   }
   for (const road of roads) {
     const pointCount = road.points.length / 2;
-    let run = [];
+    let run: Path = [];
     const flushRun = () => {
       if (run.length > 1) {
         (cutsByWidth[road.w] || (cutsByWidth[road.w] = [])).push(run);
@@ -66,9 +67,9 @@ export function outlineRoads({ tramLines, originX, originY, roads }) {
     }
     flushRun();
   }
-  const roadPolygons = [];
+  const roadPolygons: Path[] = [];
   for (const width in cutsByWidth) {
-    roadPolygons.push(...offsetPaths(cutsByWidth[width], width / 2, 1));
+    roadPolygons.push(...offsetPaths(cutsByWidth[width], (width as unknown as number) / 2, 1));
   }
   return roadPolygons;
 }

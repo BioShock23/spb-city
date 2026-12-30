@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { voLayer, voFit } from '../../facades/layer.ts';
 import { facadeKindOf } from '../../geometry/buildings/add-building-roof.ts';
 import { buildingRings } from '../tile-geometry.ts';
@@ -8,9 +7,10 @@ import { isRareFacade, wallColorOf, facadeGrid, isStreetFacade, pickBayWindows }
 import { makeNeighbourHeightProbe, findTurretCorner, isEdgeBlocked, shopfrontKind, streetFrontKind } from '../../geometry/buildings.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { addWindowTrim, noShopfrontZones } from '../../props/shop-windows.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** наличники, карнизы и прочая лепнина уличных фасадов */
-export function placeWindowTrim({ busy, first, buildings, tile, segments, addInstance }) {
+export function placeWindowTrim({ busy, first, buildings, tile, segments, addInstance }: Pick<StreetTileParts, 'busy' | 'first' | 'buildings' | 'tile' | 'segments' | 'addInstance'>) {
   if (first >= 0) {
     for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
       const style = buildings.style[buildingIndex];
@@ -64,9 +64,9 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
         const to = edgeLength - (i == turretEdge ? 3.4 : 0);
         const edgeArches = arches.filter((arch: number[]) => arch[0] == i / 2);
         addWindowTrim(
-          (kind: string, along: number, y: number, scaleX: number, extra, scaleY = 1, scaleZ = 1) =>
+          (kind: string, along: number, y: number, scaleX: number, extra: number, scaleY = 1, scaleZ = 1) =>
             owned ? voFit(busy, owned, [ax, ay], along, Math.floor((y - grid.firstFloorY - .25) / grid.floorHeight), kind, scaleX,
-              (x, y, h, width, scale: number) => addInstance(kind, x, y, h, angle, width, scaleY * scale, scaleZ, extra)) :
+              (x: number, y: number, h: number, width: number, scale: number) => addInstance(kind, x, y, h, angle, width, scaleY * scale, scaleZ, extra)) :
             addInstance(
               kind,
               ax + dirX * along + nx * outShift,
@@ -86,7 +86,7 @@ export function placeWindowTrim({ busy, first, buildings, tile, segments, addIns
             g: grid,
             col: wallColor,
             shop: frontKind & 8 && !buildings.noShops[buildingIndex],
-            ok: (along: number, isOnWall, halfWidth: number) =>
+            ok: (along: number, isOnWall: number, halfWidth: number) =>
               !noShopfrontZones.some((circle) => vectorLength(ax + dirX * along - circle[0], ay + dirY * along - circle[1]) < circle[2]) &&
               (isOnWall
                 ? along - halfWidth > from &&

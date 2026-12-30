@@ -1,10 +1,11 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 import { pedestalGranite } from './kit.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { makeHeightProfile } from '../../geometry/mesh-processing.ts';
 
 /** Дворцовый мост: неподвижные пролёты, опоры и разводные крылья */
-export function buildPalaceBridge(deckProfile, footprint = false) {
+export function buildPalaceBridge(deckProfile: ReturnType<typeof makeHeightProfile> | null, footprint = false) {
   const startBank = [-507, 342.5];
   const endBank = [-353, 134.5];
   const bridgeLength = vectorLength(endBank[0] - startBank[0], endBank[1] - startBank[1]);
@@ -18,7 +19,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
   const leafStart = bridgeLength / 2 - 28;
   const leafEnd = bridgeLength / 2 + 28;
   const ironColor = [92, 104, 100];
-  const addDeck = (mesh, from: number, to: number, deckHeightAt, girderDepthAt) => {
+  const addDeck = (mesh: MeshBuilder, from: number, to: number, deckHeightAt: (x: number) => number, girderDepthAt: (x: number) => number) => {
     const segments = Math.max(1, Math.round((to - from) / 7));
     for (let i = 0; i < segments; i++) {
       const x0 = from + ((to - from) * i) / segments;
@@ -26,7 +27,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
       const y0 = deckHeightAt(x0);
       const y1 = deckHeightAt(x1);
       const slope = (y1 - y0) / (x1 - x0);
-      const deckNormal = [-slope, 1, 0];
+      const deckNormal: Vec3 = [-slope, 1, 0];
       const addStrip = (z0: number, z1: number, lift: number, material: number, color: number[]) =>
         mesh.addQuad(
           mesh.addVertex(x0, y0 + lift, z0, ...deckNormal, material, color, x0, z0),
@@ -101,7 +102,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
       }
     }
   };
-  const deckHeightAtX = (x: number) => deckProfile(x / bridgeLength);
+  const deckHeightAtX = (x: number) => deckProfile!(x / bridgeLength);
   const pierPositions = [leafStart - 86, leafStart - 43, leafStart, leafEnd, leafEnd + 43, leafEnd + 86].filter(
     (x) => x > 10 && x < bridgeLength - 10,
   );
@@ -147,7 +148,7 @@ export function buildPalaceBridge(deckProfile, footprint = false) {
   }
   const startLeafMesh = createBridgeMesh();
   const endLeafMesh = createBridgeMesh();
-  const leafGirderDepth = (hingeX: number, unusedSide?) => (x: number) => 1.2 + 2.1 * Math.max(0, 1 - Math.abs(x - hingeX) / 28);
+  const leafGirderDepth = (hingeX: number, unusedSide?: unknown) => (x: number) => 1.2 + 2.1 * Math.max(0, 1 - Math.abs(x - hingeX) / 28);
   addDeck(startLeafMesh, leafStart, bridgeLength / 2 - 0.06, deckHeightAtX, leafGirderDepth(leafStart));
   addDeck(endLeafMesh, bridgeLength / 2 + 0.06, leafEnd, deckHeightAtX, leafGirderDepth(leafEnd));
   const hingePoint = (x: number) => {

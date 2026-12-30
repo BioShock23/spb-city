@@ -1,4 +1,3 @@
-// @ts-nocheck
 import {
   addArchedDoor,
   addDentils,
@@ -16,6 +15,9 @@ import { buildFacade } from '../../facade-kit/build-facade.ts';
 import { addInscription } from '../../../../shared/geometry/lettering.ts';
 import { addFlatPolygon, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { addRustication, placeCampus, toWorldPath } from './campus.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec, FloorRow } from '../../facade-kit/build-facade.ts';
+import type { Vec2 } from '../../../../shared/math/vec3.ts';
 
 const centerStyle = {
   wallHeight: 15.4,
@@ -29,14 +31,14 @@ const centerStyle = {
     [13.6, 0.22, 0.12],
     [14.85, 0.55, 0.65],
   ],
-};
+} satisfies FacadeSpec;
 const upperFloors = [
   [6.1, 1.25, 1.35],
   [9.9, 1.4, 2.6, 0, 't'],
-];
+] satisfies FloorRow[];
 
 /** крыло сбоку от портика с частью вывески */
-const addPortalWing = (mesh, wingStart: number[], wingEnd: number[], signText: string) => {
+const addPortalWing = (mesh: MeshBuilder, wingStart: Vec2, wingEnd: Vec2, signText: string) => {
   const facade = buildFacade(mesh, toWorldPath([wingStart, wingEnd]), {
     ...centerStyle,
     bayWidth: 3.6,
@@ -52,7 +54,7 @@ const addPortalWing = (mesh, wingStart: number[], wingEnd: number[], signText: s
 };
 
 /** портик в середине: колонны, окна, фронтон с грифонами */
-const addPortico = (mesh) => {
+const addPortico = (mesh: MeshBuilder) => {
   const middleFacade = buildFacade(
     mesh,
     toWorldPath([
@@ -100,7 +102,7 @@ const addPortico = (mesh) => {
 };
 
 /** двери и железный козырёк с фонарями, стоят в координатах портика */
-const addEntranceCanopy = (mesh) => {
+const addEntranceCanopy = (mesh: MeshBuilder) => {
   for (const windowX of [-4.4, 0, 4.4]) {
     addArchedDoor(mesh, windowX, 0.75, 2, 4.1, 0.4);
   }
@@ -122,7 +124,7 @@ const addEntranceCanopy = (mesh) => {
 };
 
 /** фасад со стороны канала Грибоедова */
-export const addCanalFront = (mesh) => {
+export const addCanalFront = (mesh: MeshBuilder) => {
   addPortalWing(mesh, [19.5, -149.9], [8.2, -151.5], 'ГОСУДАРСТВЕННЫЙ');
   addPortalWing(mesh, [-6.2, -151.5], [-17.5, -149.9], 'УНИВЕРСИТЕТ');
   addPortico(mesh);

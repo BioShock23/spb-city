@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { addWindow } from '../../facade-kit/kit.ts';
 import { addMosaicIcon, ornamentWhite } from '../kit.ts';
@@ -13,12 +12,14 @@ import {
   redBrick,
   roofTeal,
 } from './brick-decor.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../../shared/math/scalar.ts';
 
 const wingDepth = 13.5;
 const frontZ = wingDepth + 1.4;
 
 /** кирпичный объём с белыми поясами */
-const addWalls = (builder) => {
+const addWalls = (builder: MeshBuilder) => {
   builder.box(3, 0, 0, 40, 24, 27, 27, redBrick).box(3, 0, 0, 41, 2.2, 28, 2, [172, 164, 152]);
   for (const [y, bandHeight, outset] of [
     [2.2, 0.5, 0.5],
@@ -33,7 +34,7 @@ const addWalls = (builder) => {
 };
 
 /** выступ фасада с большим мозаичным кокошником наверху */
-const addFacadeGable = (builder) => {
+const addFacadeGable = (builder: MeshBuilder) => {
   builder.box(0, 0, wingDepth - 1, 21, 24, 4.8, 27, redBrick).box(0, 0, wingDepth - 1, 21.6, 2.2, 5.2, 2, [172, 164, 152]);
   for (const [y, bandHeight, outset] of [
     [2.2, 0.5, 0.2],
@@ -79,7 +80,7 @@ const addFacadeGable = (builder) => {
 };
 
 /** окна в два яруса с изразцами над ними */
-const addFacadeWindows = (builder) => {
+const addFacadeWindows = (builder: MeshBuilder) => {
   for (const [x, frontZ2] of [
     [-6.4, frontZ],
     [0, frontZ],
@@ -130,7 +131,7 @@ const addFacadeWindows = (builder) => {
 };
 
 /** лопатки между окнами */
-const addFacadePilasters = (builder) => {
+const addFacadePilasters = (builder: MeshBuilder) => {
   for (const [x, frontZ2] of [
     [-9.6, frontZ],
     [-3.2, frontZ],
@@ -150,7 +151,7 @@ const addFacadePilasters = (builder) => {
 };
 
 /** крыльцо под шатром */
-const addPorch = (builder, turn) => {
+const addPorch = (builder: MeshBuilder, turn: number) => {
   const porchX = turn ? 14 : -14;
   const porchZ = 17.5;
   builder.box(porchX, 0, porchZ, 8, 0.6, 9, 2, [172, 164, 152]);
@@ -233,7 +234,7 @@ const addPorch = (builder, turn) => {
 };
 
 /** основной объём храма с южным и северным фасадами */
-export const addMainBody = (builder) => {
+export const addMainBody = (builder: MeshBuilder) => {
   addWalls(builder);
   for (const turn of [0, 180]) {
     placeAt(builder, 3, 0, turn);

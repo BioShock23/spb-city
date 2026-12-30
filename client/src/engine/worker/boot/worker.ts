@@ -28,16 +28,9 @@ import { buildTile } from '../tiles/build-tile.ts';
 import { buildStreetTile } from '../tiles/build-street-tile.ts';
 import type { BridgeDeck } from '../../shared/driving/road-strips.ts';
 import type { CityPaths } from '../../shared/city/decode/map-layers.ts';
-
-/** памятник с подписью: воркер находит его высшую точку */
-export interface LandmarkTag {
-  x: number;
-  y: number;
-  r: number;
-  topHeight: number;
-  topX?: number;
-  topZ?: number;
-}
+import type { DiameterSection } from '../landmarks/outer-landmarks.ts';
+import type { LandmarkTag } from '../../shared/landmarks/landmark-reply.ts';
+import type { WorkerReply } from './worker-reply.ts';
 
 /** просьба построить памятники; без preview, more, box и far строятся главные */
 export interface LandmarkBuildRequest {
@@ -52,8 +45,7 @@ export interface LandmarkBuildRequest {
   /** где стоит игрок */
   at: number[];
   needsOcclusion?: unknown;
-  /** участки ЗСД: точки, высоты и ширина дороги */
-  diameterSections?: (number | number[])[][];
+  diameterSections?: DiameterSection[];
   preview?: number;
   /** пары: номер клетки у страницы и ключ клетки */
   more?: number[][];
@@ -106,7 +98,7 @@ interface TileJob {
 export type WorkerJob = TextureJob | LandmarkJob | CityJob | TileJob;
 
 /** у глобальной postMessage в типах страницы другая форма */
-type PostReply = (reply: unknown, transfer?: Transferable[]) => void;
+type PostReply = (reply: WorkerReply, transfer?: Transferable[]) => void;
 
 onmessage = (incoming: MessageEvent<WorkerJob>) => {
   const message = incoming.data;
@@ -123,9 +115,9 @@ onmessage = (incoming: MessageEvent<WorkerJob>) => {
           ...message.landmarkRequest,
           prof: makeHeightProfile(message.landmarkRequest.bridgeProfile),
         },
-        (data: unknown, transfer?: Transferable[]) => (postMessage as PostReply)(data, transfer),
+        (data, transfer) => (postMessage as PostReply)(data, transfer),
       ).catch((error) =>
-        postMessage({
+        (postMessage as PostReply)({
           error: String((error && error.message) || error),
         }),
       );
@@ -235,16 +227,16 @@ onmessage = (incoming: MessageEvent<WorkerJob>) => {
         workerCityState.pathsByTile.add(key, items);
       }
     }
-    postMessage({
+    (postMessage as PostReply)({
       ready: 1,
     });
     return;
   }
   try {
     const [result, transferList] = message.kind ? buildStreetTile(message.tileIndex) : buildTile(message.tileIndex);
-    (postMessage as PostReply)(result, transferList as ArrayBuffer[]);
+    (postMessage as PostReply)(result, transferList);
   } catch (error) {
-    postMessage({
+    (postMessage as PostReply)({
       error: String((error && (error as Error).stack) || error),
       tileIndex: message.tileIndex,
       kind: message.kind,

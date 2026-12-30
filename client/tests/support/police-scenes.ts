@@ -1,4 +1,6 @@
 // @ts-nocheck
+import type { GameDouble } from './game.ts';
+
 class Figure {
   constructor(look) {
     this.look = look;
@@ -49,7 +51,7 @@ const build = (place) => {
 };
 
 /** Как движок держит сцены: строит вблизи игрока, выбрасывает дальше 1.4 видимости. */
-export const stepScenes = ({ sceneManager: SCN, player: pl }) => {
+export const stepScenes = ({ sceneManager: SCN, player: pl }: GameDouble) => {
   for (const entry of SCN.entries) {
     const { description: place, stage: scene } = entry;
     const distance = Math.hypot(place.x - pl.x, place.y - pl.y);

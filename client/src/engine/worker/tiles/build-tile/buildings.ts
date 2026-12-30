@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { voLayer } from '../../facades/layer.ts';
 import { addSplitWall, createWallWriter, addMainWall } from './buildings/walls.ts';
 import { addOldFacadeRelief } from './buildings/facade-relief.ts';
@@ -10,6 +9,34 @@ import { addBuildingRoof } from '../../geometry/buildings/add-building-roof.ts';
 import { addCanopySupports, addSoffit } from '../../geometry/facades.ts';
 import { workerCityState } from '../worker-city.ts';
 import { toClipperPath, clipToPolygons, triangulatePolygon } from '../../geometry/polygon-clipping.ts';
+import type { AddWall } from './buildings/walls.ts';
+import type { BuildingEdge } from './buildings/describe-edge.ts';
+import type { BuildingShape } from './buildings/describe-building.ts';
+import type { EdgeSpan } from '../../geometry/buildings.ts';
+import type { FacadeFrame } from './buildings/facade-frame.ts';
+import type { TileParts } from '../build-tile.ts';
+import type { Canopy, RingMetrics } from '../../geometry/facades.ts';
+import type { FacadeLayer } from '../../facades/layer.ts';
+
+/** дом, его ребро и то, что рисуется на фасаде */
+export interface BuildingParts extends TileParts {
+  buildingIndex: number;
+  building: BuildingShape;
+  edge: BuildingEdge;
+  ring: number[];
+  ringIndex: number;
+  edgeStart: number;
+  pointCount: number;
+  /** проём арки в шейдере, 0 если нет */
+  doorwayCode: number;
+  addWall: AddWall;
+  facade: FacadeFrame;
+  bayWindows: number[][];
+  spans: EdgeSpan[];
+  topY: number;
+  /** занято ли следующее ребро своим фасадом */
+  nextCustom: unknown;
+}
 
 /** все дома плитки: стены по рёбрам, навесы, крыши, возвращает высоту самой верхней точки */
 export function addBuildings({
@@ -24,7 +51,7 @@ export function addBuildings({
   mesh,
   roofItems,
   dormerList,
-}) {
+}: Pick<BuildingParts, 'tile' | 'originX' | 'originY' | 'buildings' | 'firstBuilding' | 'roadSegments' | 'context' | 'wallData' | 'mesh' | 'roofItems' | 'dormerList'>) {
   let topY = 5;
   if (firstBuilding >= 0) {
     for (let buildingIndex = firstBuilding; buildingIndex < firstBuilding + buildings.countInTile[tile]; buildingIndex++) {
@@ -56,7 +83,7 @@ export function addBuildings({
           const owned = !ringIndex && facade && facade.edges.includes(edgeStart);
           if (owned) {
             const face = facade.starts ? facade.starts.get(edgeStart) : edgeStart === facade.edges[0] ? facade : null;
-            if (face) topY = Math.max(topY, voLayer.add(mesh, originX, originY, eaveY, face));
+            if (face) topY = Math.max(topY, (voLayer as FacadeLayer).add(mesh, originX, originY, eaveY, face));
             if (!facade.house.stockRise) continue;
           }
           const { archCode, width, flags, isEndWall } = edge;
@@ -78,13 +105,13 @@ export function addBuildings({
         }
       });
       if (canopy) {
-        addCanopySupports(mesh, rings, canopy, metrics, originX, originY);
+        addCanopySupports(mesh, rings, canopy as Canopy, metrics as RingMetrics, originX, originY);
         const canopyPaths = rings.map((ring) => toClipperPath(ring, originX, originY));
         const polygons = clipToPolygons(1, canopyPaths, []);
-        addSoffit(mesh, polygons, wallFrom, canopy.kind ? [150, 152, 152] : [226, 228, 226]);
+        addSoffit(mesh, polygons, wallFrom, (canopy as Canopy).kind ? [150, 152, 152] : [226, 228, 226]);
         if (buildings.roofShape[buildingIndex] < 2) {
           for (const polygon of polygons) {
-            triangulatePolygon(mesh, polygon, (x, y: number) => mesh.addVertex(x, wallTo, -y, 9, 0, 1, 0, 150, 154, 156));
+            triangulatePolygon(mesh, polygon, (x, y) => mesh.addVertex(x, wallTo, -y, 9, 0, 1, 0, 150, 154, 156));
           }
           continue;
         }

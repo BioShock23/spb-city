@@ -1,13 +1,13 @@
-// @ts-nocheck
 import { addDentils, bankOchre, bankPlinth, bankRoof, bankWhite, bankYellow, oakBrown } from '../../arches-and-bank.ts';
 import { addBalustrade, addPediment, addWindow } from '../../facade-kit/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { placeCampus } from './campus.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 const halfWidth = 15.85;
 
 /** половина павильона: стена с пилястрами и окнами, колонна, гирлянды */
-const addPavilionSide = (mesh, side: number) => {
+const addPavilionSide = (mesh: MeshBuilder, side: number) => {
   addWallSlab(mesh, side * 10.8, 0, 10.1, 9.5, -2.6, 0.35, bankYellow);
   addWallSlab(mesh, side * 10.8, 0, 10.1, 1, -2.6, 0.55, bankPlinth, 2);
   for (let y = 1.6; y < 6; y += 0.62) {
@@ -51,7 +51,7 @@ const addPavilionSide = (mesh, side: number) => {
 };
 
 /** ниша входа между колоннами */
-const addEntranceNiche = (mesh) => {
+const addEntranceNiche = (mesh: MeshBuilder) => {
   addWallSlab(mesh, 0, 0, 11.5, 9.5, -2.7, -2.6, bankYellow, 15, 0);
   addWallSlab(mesh, 0, 0, 11.6, 0.6, -2.6, 0.6, bankPlinth, 2, 2);
   addWindow(mesh, 0, 0.6, 2, 3.4, -2.6, {});
@@ -67,7 +67,7 @@ const addEntranceNiche = (mesh) => {
 };
 
 /** карниз, фронтон и двускатная крыша */
-const addPavilionTop = (mesh) => {
+const addPavilionTop = (mesh: MeshBuilder) => {
   addWallSlab(mesh, 0, 9.5, 2 * halfWidth, 1.5, -2.6, 0.62, bankWhite, 15, 5);
   addDentils(mesh, -halfWidth, halfWidth, 10.86, 0.62);
   addWallSlab(mesh, 0, 11.08, 2 * halfWidth + 1.4, 0.52, -2, 1.35, bankWhite);
@@ -103,7 +103,7 @@ const addPavilionTop = (mesh) => {
 };
 
 /** два павильона на Садовой по краям ограды */
-export const addStreetPavilions = (mesh) => {
+export const addStreetPavilions = (mesh: MeshBuilder) => {
   for (const pavilionX of [76.9, -75.7]) {
     placeCampus(mesh, pavilionX, 0.9);
     for (const side of [-1, 1]) {

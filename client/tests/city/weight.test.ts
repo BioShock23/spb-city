@@ -1,7 +1,8 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import type { DrivenCar, DriveInput } from '../../src/engine/shared/driving/drive.ts';
+import type { VehicleProfile } from '../../src/engine/shared/driving/vehicles.ts';
 import { dynamics } from '../../src/engine/shared/driving/drive.ts';
 import { vehicles } from '../../src/engine/shared/driving/vehicles.ts';
 
@@ -12,11 +13,11 @@ const CITY = 14;
 const FAST = 28;
 
 /** Машина, разогнанная до speed метров в секунду, и руль с педалями к ней. */
-const cruise = (profile, speed: number) => {
+const cruise = (profile: VehicleProfile, speed: number) => {
   const drive = dynamics.createDrive();
-  const car = { a: 0, speed: 0, sideSpeed: 0, w: 0, steerAngle: 0, forwardAcceleration: 0, throttle: 0, gear: 1, rpm: 900, vehicleProfile: profile };
+  const car = { a: 0, speed: 0, sideSpeed: 0, w: 0, steerAngle: 0, forwardAcceleration: 0, throttle: 0, gear: 1, rpm: 900, vehicleProfile: profile } as DrivenCar;
   const { power = 1, steeringScale = 1 } = profile;
-  const run = (seconds: number, { throttle = 0, steering = 0, ...rest } = {}, visit = () => {}) => {
+  const run = (seconds: number, { throttle = 0, steering = 0, ...rest }: Partial<DriveInput> = {}, visit: (car: DrivenCar, time: number) => void = () => {}) => {
     for (let i = 0; i < Math.round(seconds / FRAME); i++) {
       drive.step(car, FRAME, { brake: 0, reverse: false, handbrake: false, grip: 1, slope: 0, ...rest, throttle: throttle * power, steering: steering * steeringScale });
       visit(car, i * FRAME);
@@ -25,7 +26,7 @@ const cruise = (profile, speed: number) => {
   while (car.speed < speed) run(FRAME, { throttle: 1 });
   return { car, run };
 };
-const driftOf = ({ speed, sideSpeed }) => Math.abs(Math.atan2(sideSpeed, Math.max(0.1, speed))) * DEGREES;
+const driftOf = ({ speed, sideSpeed }: DrivenCar) => Math.abs(Math.atan2(sideSpeed, Math.max(0.1, speed))) * DEGREES;
 
 for (const profile of vehicles) {
   test(`Turn_${profile.id}WithHeldKey_PullsLikeRoadCar`, () => {

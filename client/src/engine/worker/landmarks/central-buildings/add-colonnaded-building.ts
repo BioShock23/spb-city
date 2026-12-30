@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { graniteRed, stuccoWhite } from './kit.ts';
 import { addColumn, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** светлое здание с большим ордером и зелёной крышей, смысл не ясен */
-export function addColonnadedBuilding(mesh) {
+export function addColonnadedBuilding(mesh: MeshBuilder) {
   const facadeSand = [226, 212, 172];
   const mainStyle = {
     wallHeight: 22.4,
@@ -31,7 +32,7 @@ export function addColonnadedBuilding(mesh) {
       [20.25, 0.55, 1.3],
       [22.1, 0.3, 0.35],
     ],
-  };
+  } satisfies FacadeSpec;
   const wingStyle = {
     ...mainStyle,
     wallHeight: 20.6,
@@ -45,7 +46,7 @@ export function addColonnadedBuilding(mesh) {
       [18.2, 1, 0.2],
       [19.2, 1.4, 0.7],
     ],
-  };
+  } satisfies FacadeSpec;
   buildFacade(
     mesh,
     [

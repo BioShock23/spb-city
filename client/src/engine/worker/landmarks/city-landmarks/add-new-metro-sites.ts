@@ -1,6 +1,7 @@
-// @ts-nocheck
 import { addStrokeText } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { Vec2, Vec3 } from '../../../shared/math/vec3.ts';
 
 const pavilionGlass = [40, 52, 64];
 
@@ -14,7 +15,7 @@ const metroLight = [236, 240, 250];
 
 export const constructionBounds = [-8475, 5206, -8300, 5338];
 
-const addMetroEmblem = (mesh, x: number, y: number, z: number, size: number, material = 19, color = metroLight) => {
+const addMetroEmblem = (mesh: MeshBuilder, x: number, y: number, z: number, size: number, material = 19, color = metroLight) => {
   const stroke = size * 0.075;
   for (const side of [-1, 1]) {
     let previous = null;
@@ -31,7 +32,7 @@ const addMetroEmblem = (mesh, x: number, y: number, z: number, size: number, mat
 };
 
 /** павильоны Горного и Путиловской, стеклянная башня и стройка */
-export function addNewMetroSites(mesh) {
+export function addNewMetroSites(mesh: MeshBuilder) {
   for (const [x, y, dirX, dirY, hasEmblem] of [
     [-3061.9, -757.5, -0.51, 0.86, 1],
     [-3026, -709.2, -0.87, -0.5, 0],
@@ -41,8 +42,8 @@ export function addNewMetroSites(mesh) {
     const roofHeightAt = (z: number) => 3.5 + (z + 8.4) * 0.215;
     mesh.at(x, y, heading);
     mesh.box(0, 0, 0, 8.6, 0.32, 16.6, 2, [150, 146, 140]);
-    const roofPoint = (x: number, z: number, lift) => [x, roofHeightAt(z) + lift, z];
-    const roofCorners = [
+    const roofPoint = (x: number, z: number, lift: number): Vec3 => [x, roofHeightAt(z) + lift, z];
+    const roofCorners: Vec2[] = [
       [-5.1, -8.6],
       [5.1, -8.6],
       [5.1, 9.6],
@@ -272,7 +273,7 @@ export function addNewMetroSites(mesh) {
         [1.7, 0.4, 0.8, 3, [30, 40, 66]],
         [-1.7, 3.2, 1, 1.3, [164, 178, 190]],
         [0.2, 0.5, 0.9, 1.2, [226, 120, 60]],
-      ]) {
+      ] satisfies [patchX: number, patchY: number, patchWidth: number, patchHeight: number, patchColor: number[]][]) {
         mesh.box(panelX + patchX * mirror, 1.2 + patchY, -3.86, patchWidth, patchHeight, 0.06, 15, patchColor);
       }
     }
@@ -352,7 +353,7 @@ export function addNewMetroSites(mesh) {
       [24, 14, 5, 1.8, [108, 94, 76]],
       [-22, 22, 6, 1.6, [112, 98, 80]],
       [72, 20, 5, 2.4, [128, 126, 122]],
-    ]) {
+    ] satisfies [x: number, z: number, radius: number, height: number, color: number[]][]) {
       mesh.lathe(
         x,
         0,

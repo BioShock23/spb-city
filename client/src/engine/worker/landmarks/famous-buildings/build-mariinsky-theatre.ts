@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { alignToEdge, glassDark, ironBlack } from './kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { addBalustrade, addColumn, addPediment, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addUrn } from '../facade-kit/build-winter-palace-facades.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** Мариинский театр: фасад, боковые башни, купол */
-export function buildMariinskyTheatre(builder) {
+export function buildMariinskyTheatre(builder: MeshBuilder) {
   const wallGreen = [148, 182, 160];
   const darkGreen = [132, 166, 146];
   const white = [226, 224, 212];

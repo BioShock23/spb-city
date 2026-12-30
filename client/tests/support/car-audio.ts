@@ -1,6 +1,60 @@
 // @ts-nocheck
 import { readFileSync } from 'node:fs';
 
+export interface ParamDouble {
+  value: number;
+  calls: { value: number; at: number; time: number }[];
+  goal: number;
+}
+
+export interface MotorProcessor {
+  process(inputs: unknown[], outputs: Float32Array[][], parameters: Record<string, number[]>): boolean;
+}
+
+/** узел звука: у каждого вида заполнены только свои поля, тест знает, какой узел взял */
+export interface SoundNode {
+  kind: string;
+  type: string;
+  links: SoundNode[];
+  buffer: { file: string };
+  started: number[];
+  stopped: number;
+  loop: boolean;
+  loopStart: number;
+  loopEnd: number;
+  gain: ParamDouble;
+  frequency: ParamDouble;
+  Q: ParamDouble;
+  pan: ParamDouble;
+  playbackRate: ParamDouble;
+  threshold: ParamDouble;
+  knee: ParamDouble;
+  ratio: ParamDouble;
+  attack: ParamDouble;
+  release: ParamDouble;
+  parameters: Map<string, ParamDouble>;
+  processor: MotorProcessor;
+}
+
+export interface MotorSound {
+  exhaust: number[];
+  intake: number[];
+  alive: boolean;
+}
+
+export interface AudioDouble {
+  context: AudioContext & { currentTime: number };
+  destination: AudioNode & SoundNode;
+  nodes: SoundNode[];
+  blobs: Map<string, Blob>;
+  requested: string[];
+  path: (node: SoundNode, output?: number) => SoundNode[];
+  sources: (file: string) => SoundNode[];
+  motor: () => SoundNode;
+  loudness: (node: SoundNode, output?: number) => number;
+  tone: (node: SoundNode, output?: number) => number;
+}
+
 const sounds = new URL('../../sounds/', import.meta.url);
 
 const createParam = (value = 0) => ({
@@ -21,7 +75,7 @@ const createParam = (value = 0) => ({
 });
 
 /** Поддельный звук: ничего не играет, но помнит узлы, соединения и заданные значения. Процессор мотора выполняется по-настоящему. */
-export const createAudio = ({ sampleRate = 8000, missing = [] } = {}) => {
+export const createAudio = ({ sampleRate = 8000, missing = [] }: { sampleRate?: number; missing?: string[] } = {}): AudioDouble => {
   const processors = new Map();
   const blobs = new Map();
   const nodes = [];
@@ -123,7 +177,7 @@ export const createAudio = ({ sampleRate = 8000, missing = [] } = {}) => {
 };
 
 /** Прогоняет процессор мотора блоками по 128 отсчётов, как это делает браузер. */
-export const renderMotor = (processor, { rpm, load, blocks }) => {
+export const renderMotor = (processor: MotorProcessor, { rpm, load, blocks }: { rpm: number; load: number; blocks: number }): MotorSound => {
   const [exhaust, intake] = [[], []];
   let alive = true;
   for (let i = 0; i < blocks; i++) {

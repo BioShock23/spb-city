@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { addFlatPolygon, addWallSlab } from '../../shared/geometry/relief-primitives.ts';
 import { archOutline } from './facade-kit/kit.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 
 const {
   PI: conventPI,
@@ -36,7 +36,7 @@ const conventHeading = conventAtan2(8.6, 30.4) * CONVENT_DEGREES_PER_RADIAN;
 
 const brickBandHeight = 0.78;
 
-const addStripedWall = (mesh, x0: number, x1: number, y0: number, y1: number, z: number) => {
+const addStripedWall = (mesh: MeshBuilder, x0: number, x1: number, y0: number, y1: number, z: number) => {
   for (let y = y0; y < y1 - 0.05;) {
     const band = conventRound(y / brickBandHeight);
     const nextY = y1 - (band + 1) * brickBandHeight < 0.2 ? y1 : (band + 1) * brickBandHeight;
@@ -47,7 +47,7 @@ const addStripedWall = (mesh, x0: number, x1: number, y0: number, y1: number, z:
   }
 };
 
-const addStripedDrum = (mesh, x: number, z: number, radius: number, y0: number, y1: number, segments: number, options = {}) => {
+const addStripedDrum = (mesh: MeshBuilder, x: number, z: number, radius: number, y0: number, y1: number, segments: number, options = {}) => {
   for (let y = y0; y < y1 - 0.05;) {
     const band = conventRound(y / brickBandHeight);
     const nextY = y1 - (band + 1) * brickBandHeight < 0.2 ? y1 : (band + 1) * brickBandHeight;
@@ -70,7 +70,7 @@ const addStripedDrum = (mesh, x: number, z: number, radius: number, y0: number, 
   }
 };
 
-const addConventWindow = (mesh, x: number, y: number, width: number, height: number, z: number) => {
+const addConventWindow = (mesh: MeshBuilder, x: number, y: number, width: number, height: number, z: number) => {
   mesh.mute(() => {
     addFlatPolygon(mesh, archOutline(x, y - 0.15, width + 0.36, height + 0.33, width / 2 + 0.18, 5), z + 0.05, conventTrim);
     addWallSlab(mesh, x, y - 0.3, width + 0.7, 0.2, z, z + 0.16, conventTrim);
@@ -78,11 +78,11 @@ const addConventWindow = (mesh, x: number, y: number, width: number, height: num
   addFlatPolygon(mesh, archOutline(x, y, width, height, width / 2, 5), z + 0.09, conventGlass, 18, [2, 3], 191);
 };
 
-const addCornice = (mesh, x0: number, x1: number, y: number, z: number, height = 0.4, depth = 0.3) =>
+const addCornice = (mesh: MeshBuilder, x0: number, x1: number, y: number, z: number, height = 0.4, depth = 0.3) =>
   addWallSlab(mesh, (x0 + x1) / 2, y, x1 - x0, height, z - 0.1, z + depth, conventTrim, 15, 7);
 
 /** участок стены с цоколем, карнизами и окнами */
-const addConventWall = (mesh, from: number[], to: number[], height: number, windowRows: number[][], options = {}) => {
+const addConventWall = (mesh: MeshBuilder, from: number[], to: number[], height: number, windowRows: number[][], options = {}) => {
   const wallLength = conventHypot(to[0] - from[0], to[1] - from[1]);
   if (wallLength < 0.6) {
     return;
@@ -123,7 +123,7 @@ const highWindowRows = [
 ];
 
 /** барабан с окнами, куполом, главкой и крестом */
-const addDomedDrum = (mesh, x: number, z: number, radius: number, y: number, height: number, segments: number, windows: number, finialScale: number) => {
+const addDomedDrum = (mesh: MeshBuilder, x: number, z: number, radius: number, y: number, height: number, segments: number, windows: number, finialScale: number) => {
   const [worldX, worldZ] = mesh.w(x, z);
   const centerX = worldX;
   const centerY = -worldZ;
@@ -209,7 +209,7 @@ const addDomedDrum = (mesh, x: number, z: number, radius: number, y: number, hei
 };
 
 /** остроконечный полосатый фронтон с кровлей */
-const addPointedGable = (mesh, width: number, baseY: number, rise: number, backZ: number, frontZ: number, centerX = 0) => {
+const addPointedGable = (mesh: MeshBuilder, width: number, baseY: number, rise: number, backZ: number, frontZ: number, centerX = 0) => {
   const bands = conventRound(rise / brickBandHeight);
   for (let i = 0; i < bands; i++) {
     const t0 = i / bands;
@@ -262,7 +262,7 @@ const addPointedGable = (mesh, width: number, baseY: number, rise: number, backZ
 };
 
 /** вальмовая крыша над прямоугольником */
-const addConventHipRoof = (mesh, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, insetX: number, insetZ: number) => {
+const addConventHipRoof = (mesh: MeshBuilder, x0: number, x1: number, z0: number, z1: number, y: number, rise: number, insetX: number, insetZ: number) => {
   const base = [
     [x0, z1],
     [x1, z1],
@@ -304,8 +304,8 @@ const addConventHipRoof = (mesh, x0: number, x1: number, z0: number, z1: number,
 };
 
 /** Иоанновский монастырь: корпуса, собор и пять куполов */
-export function addIoannovskyConvent(mesh) {
-  const addWallRun = (points, height: number, windowRows: number[][]) => {
+export function addIoannovskyConvent(mesh: MeshBuilder) {
+  const addWallRun = (points: number[][], height: number, windowRows: number[][]) => {
     for (let i = 0; i < points.length - 1; i++) {
       addConventWall(mesh, points[i], points[i + 1], height, windowRows);
     }

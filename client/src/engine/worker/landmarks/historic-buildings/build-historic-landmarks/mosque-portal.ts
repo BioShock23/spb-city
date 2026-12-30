@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { archOutline } from '../../facade-kit/kit.ts';
 import { addFlatPolygon, addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** контур стрельчатой арки */
 const pointedArch = (x: number, y: number, width: number, height: number, archRise: number) => {
@@ -21,7 +21,7 @@ const pointedArch = (x: number, y: number, width: number, height: number, archRi
 };
 
 /** майоликовый портал мечети со стрельчатой аркой */
-export const addMosquePortal = (mesh) => {
+export const addMosquePortal = (mesh: MeshBuilder) => {
   const turquoise = [72, 160, 176];
   const lightTurquoise = [118, 196, 200];
   const deepBlue = [34, 74, 86];

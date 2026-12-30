@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { triangulate } from '../geometry/triangulation.ts';
 import { clamp01 } from '../../shared/math/scalar.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
 
 const { hypot: lakhtaHypot, abs: lakhtaAbs, max: lakhtaMax, min: lakhtaMin, ceil: lakhtaCeil } = Math;
 
@@ -24,19 +24,19 @@ const lakhtaPodiums = [
     outline: eastPodiumOutline,
     center: [-7775, 5345],
     flare: 9,
-    heightAt: (x, y, distance: number) => 24 + 20 * (distance / 115) ** 1.35,
+    heightAt: (x: number, y: number, distance: number) => 24 + 20 * (distance / 115) ** 1.35,
   },
   {
     outline: westPodiumOutline,
     center: [-8180, 5385],
     flare: 7,
-    heightAt: (x: number, y: number, distance) => 21 + 25 * clamp01((5395 - y) / 125) ** 1.2 + 13 * clamp01((x + 8170) / 215),
+    heightAt: (x: number, y: number, distance: number) => 21 + 25 * clamp01((5395 - y) / 125) ** 1.2 + 13 * clamp01((x + 8170) / 215),
   },
   {
     outline: farPodiumOutline,
     center: [-7612, 5368],
     flare: 0,
-    heightAt: (x, y: number) => 17 - 11 * clamp01(lakhtaAbs(y - 5368) / 108) ** 1.3,
+    heightAt: (x: number, y: number) => 17 - 11 * clamp01(lakhtaAbs(y - 5368) / 108) ** 1.3,
   },
 ];
 
@@ -49,7 +49,7 @@ export const lakhtaSiteAreas = [
 ];
 
 /** изогнутые стеклянные корпуса с волнистой кровлей и консолями */
-export function addLakhtaPodiums(mesh) {
+export function addLakhtaPodiums(mesh: MeshBuilder) {
   mesh.at(0, 0, 0);
   const glassColor = [84, 100, 110];
   const whiteColor = [214, 218, 220];

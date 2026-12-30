@@ -1,8 +1,8 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 const mastWhite = [234, 236, 238];
 
 /** четыре гранитные башни с мачтами */
-export const addMastTowers = (mesh) => {
+export const addMastTowers = (mesh: MeshBuilder) => {
   for (const [mastX, mastY] of [
     [336.5, 4423],
     [306, 4392.5],

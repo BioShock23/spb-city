@@ -1,5 +1,8 @@
-// @ts-nocheck
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { ExtendedStreetKit } from './extend-street-kit.ts';
+import type { Road } from '../../../shared/city/decode/roads-and-water.ts';
+import type { StreetScatter } from '../street-clutter.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** расставляет киоски, клумбы, цепи, часы, ремонт */
 export function scatterSidewalkFurniture({
@@ -13,6 +16,10 @@ export function scatterSidewalkFurniture({
   road: isOnRoad,
   lawn: isOnLawn,
   isSquareRoad,
+}: StreetScatter & {
+  propKit: ExtendedStreetKit;
+  lawn: (x: number, y: number) => unknown;
+  isSquareRoad: (road: Road) => boolean;
 }) {
   for (const road of roads) {
     if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 5 || !road.nameIndex) {
@@ -45,7 +52,7 @@ export function scatterSidewalkFurniture({
           if (x < originX || x >= originX + tileSize || y < originY || y >= originY + tileSize) {
             continue;
           }
-          const claimAt = (offset: number, radius: number) => {
+          const claimAt = (offset: number, radius: number): false | Vec3 => {
             const spotX = x + normalX * (road.w / 2 + offset);
             const spotY = y + normalY * (road.w / 2 + offset);
             return (
@@ -60,7 +67,7 @@ export function scatterSidewalkFurniture({
               claimSpot(spotX, spotY, radius) && [spotX - originX, spotY - originY, 0.16]
             );
           };
-          const claimDeepest = (radius: number, minOffset = 3.3) => {
+          const claimDeepest = (radius: number, minOffset = 3.3): Vec3 | 0 => {
             for (let offset = 11; offset >= minOffset + radius * 0.75; offset -= 0.8) {
               const spot = claimAt(offset, radius);
               if (spot) {
@@ -110,7 +117,7 @@ export function scatterSidewalkFurniture({
           const secondShift = 6.2;
           const secondRoll = hash(road.index * 41 + i, along * 5 + side * 3);
           if (along + secondShift < segmentLength) {
-            const claimShifted = (offset: number, radius: number) => {
+            const claimShifted = (offset: number, radius: number): false | Vec3 => {
               const spotX = x + dirX * secondShift + normalX * (road.w / 2 + offset);
               const spotY = y + dirY * secondShift + normalY * (road.w / 2 + offset);
               return (

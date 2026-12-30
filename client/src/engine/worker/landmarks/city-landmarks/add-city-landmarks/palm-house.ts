@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { pedestalGranite } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** Пальмовая оранжерея Ботанического сада */
-export function addPalmHouse(mesh) {
+export function addPalmHouse(mesh: MeshBuilder) {
   mesh.at(459, 3417, 20);
   const glassTeal = [176, 206, 206];
   const frameWhite = [234, 238, 236];

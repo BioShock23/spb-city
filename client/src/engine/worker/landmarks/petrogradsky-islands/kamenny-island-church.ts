@@ -1,10 +1,10 @@
-// @ts-nocheck
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 const churchRed = [176, 84, 66];
 const churchWhite = [234, 230, 222];
 const spireSilver = [206, 210, 214];
 
 /** стены, крыши и колокольня */
-const addBody = (mesh) => {
+const addBody = (mesh: MeshBuilder) => {
   const churchRoof = [92, 122, 108];
   const addChurchBlock = (x: number, z: number, width: number, depth: number, height: number) =>
     mesh
@@ -27,7 +27,7 @@ const addBody = (mesh) => {
 };
 
 /** восьмигранный барабан с шатром */
-const addSpire = (mesh) => {
+const addSpire = (mesh: MeshBuilder) => {
   mesh
     .lathe(
       2.15,
@@ -84,14 +84,14 @@ const addSpire = (mesh) => {
 };
 
 /** стрельчатое окно с белой каймой */
-const addLancetWindow = (mesh, x: number, z: number, normalX: number, normalZ: number) => {
+const addLancetWindow = (mesh: MeshBuilder, x: number, z: number, normalX: number, normalZ: number) => {
   for (const [halfWidth, height, offset, material, color] of [
     [0.75, 3.2, 0.06, 15, churchWhite],
     [0.5, 3, 0.1, 18, [44, 48, 56]],
-  ]) {
+  ] satisfies [halfWidth: number, height: number, offset: number, material: number, color: number[]][]) {
     const windowVertex = (u: number, y: number) =>
       mesh.addVertex(x + normalZ * u + normalX * offset, y, z - normalX * u + normalZ * offset, normalX, 0, normalZ, material, color, u, y);
-    const rise = 0.12 * (material == 18);
+    const rise = 0.12 * ((material == 18) as unknown as number);
     const bottomLeft = windowVertex(-halfWidth, 1.7 + rise);
     const bottomRight = windowVertex(halfWidth, 1.7 + rise);
     const topRight = windowVertex(halfWidth, 1.7 + height * 0.66);
@@ -102,7 +102,7 @@ const addLancetWindow = (mesh, x: number, z: number, normalX: number, normalZ: n
 };
 
 /** кирпичная церковь Иоанна Предтечи на Каменном острове */
-export const addKamennyIslandChurch = (mesh) => {
+export const addKamennyIslandChurch = (mesh: MeshBuilder) => {
   mesh.at(-855, 4663, -26.6);
   addBody(mesh);
   addSpire(mesh);

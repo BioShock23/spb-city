@@ -1,11 +1,12 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { StreetScatter } from './street-clutter.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
-export const createLooseKit = (loose, originX: number, originY: number) => ({
-  litterBin(x: number, y: number, z, yaw, seed: number) {
+export const createLooseKit = (loose: number[], originX: number, originY: number) => ({
+  litterBin(x: number, y: number, z: number, yaw: number, seed: number) {
     loose.push(0, x + originX, y + originY, seed * 6.3, seed);
   },
-  kick(x: number, y: number, z, yaw: number, seed: number) {
+  kick(x: number, y: number, z: number, yaw: number, seed: number) {
     const scooterCount = 3 + ((seed * seed * 8) | 0);
     const cosYaw = Math.cos(yaw);
     const sinYaw = Math.sin(yaw);
@@ -28,10 +29,14 @@ export function scatterLooseProps({
   road: isOnRoad,
   instances: yardPlacements,
   ray: castRay,
+}: StreetScatter & {
+  looseProps: number[];
+  instances: Record<string, number[]>;
+  ray: (x: number, y: number, dirX: number, dirY: number, reach: number) => number;
 }) {
   const isInTile = (x: number, y: number) => x >= originX && x < originX + tileSize && y >= originY && y < originY + tileSize;
   const isCentral = vectorLength(originX + 250, originY + 250) < 5400;
-  const canPlace = (x, y: number, radius) => !isOnRoad(x, y) && claimSpot(x, y, radius);
+  const canPlace = (x: number, y: number, radius: number) => !isOnRoad(x, y) && claimSpot(x, y, radius);
   for (const road of roads) {
     if (road.roadClass < 1 || road.roadClass > 4 || road.isBridge || road.z || road.w < 4 || !road.nameIndex) {
       continue;
@@ -60,11 +65,11 @@ export function scatterLooseProps({
           if (!isInTile(x, y)) {
             continue;
           }
-          const roadsideSpot = (offset: number, shift = 0) => [
+          const roadsideSpot = (offset: number, shift = 0): Vec2 => [
             x + normalX * (road.w / 2 + offset) + dirX * shift,
             y + normalY * (road.w / 2 + offset) + dirY * shift,
           ];
-          let spot;
+          let spot: Vec2 | number;
           if (!(isCentral && kindRoll < 0.17)) {
             if (kindRoll < 0.27) {
               const coneCount = 3 + ((seed * 3) | 0);
@@ -112,7 +117,7 @@ export function scatterLooseProps({
             } else if (isCentral && kindRoll < 0.5) {
               spot = castRay(...roadsideSpot(1.6), normalX, normalY, 7);
               if (spot > 1.4 && spot < 7 && canPlace(...(spot = roadsideSpot(1 + spot)), 0.5)) {
-                loose.push(8, spot[0], spot[1], outYaw + Math.PI, seed);
+                loose.push(8, (spot as Vec2)[0], (spot as Vec2)[1], outYaw + Math.PI, seed);
               }
             } else if (kindRoll > 0.9) {
               for (let k = 0; k < 2 + ((seed * 4) | 0); k++) {
@@ -175,7 +180,7 @@ export function scatterLooseProps({
     for (const [placementKind, isPlayground] of [
       ['play', 1],
       ['swing', 0],
-    ]) {
+    ] satisfies [placementKind: string, isPlayground: number][]) {
       for (let i = 0, placements = yardPlacements[placementKind] || []; i < placements.length; i += 8) {
         const x = placements[i] + originX;
         const y = originY - placements[i + 2];
@@ -187,13 +192,13 @@ export function scatterLooseProps({
           if (!(!isInTile(spotX, spotY) || !canPlace(spotX, spotY, 0.4))) {
             loose.push(5, spotX, spotY, angle, roll);
             if (isPlayground && roll < 0.6) {
-              const goalSpot = [x + Math.cos(angle + 2) * 7, y + Math.sin(angle + 2) * 7];
+              const goalSpot: Vec2 = [x + Math.cos(angle + 2) * 7, y + Math.sin(angle + 2) * 7];
               if (canPlace(...goalSpot, 1.6)) {
                 loose.push(11, ...goalSpot, roll * 6, roll);
               }
             }
             if (roll > 0.45) {
-              const extraSpot = [x + Math.cos(angle + 3.6) * 6, y + Math.sin(angle + 3.6) * 6];
+              const extraSpot: Vec2 = [x + Math.cos(angle + 3.6) * 6, y + Math.sin(angle + 3.6) * 6];
               if (canPlace(...extraSpot, 0.8)) {
                 loose.push(9, ...extraSpot, roll * 9, roll);
               }

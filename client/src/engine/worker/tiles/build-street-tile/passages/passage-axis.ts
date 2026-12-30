@@ -1,14 +1,15 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { buildingHits } from '../../ground-mask.ts';
+import type { PassageParts } from '../passages.ts';
+import type { ArchSpot } from '../../../../shared/city/decode/buildings.ts';
 
 /** ось арки: точки, нормали со скосом и концы, продлённые до стены дома */
-export function tracePassageAxis({ pointCount, path, passage, originX, originY, halfWidth, tile }) {
-  const xs = [];
-  const ys = [];
-  const normalsX = [];
-  const normalsY = [];
-  const extendedEnds = [];
+export function tracePassageAxis({ pointCount, path, passage, originX, originY, halfWidth, tile }: Pick<PassageParts, 'pointCount' | 'path' | 'passage' | 'originX' | 'originY' | 'halfWidth' | 'tile'>) {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const normalsX: number[] = [];
+  const normalsY: number[] = [];
+  const extendedEnds: number[] = [];
   for (let i = 0; i < pointCount; i++) {
     const prev = Math.max(0, i - 1);
     const next = Math.min(pointCount - 1, i + 1);
@@ -25,14 +26,14 @@ export function tracePassageAxis({ pointCount, path, passage, originX, originY, 
     const sumLength = vectorLength(sumX, sumY) || 1;
     const nx = -sumY / sumLength;
     const ny = sumX / sumLength;
-    const gate = i == 0 ? passage.g[0] : i == pointCount - 1 && passage.g[1];
+    const gate = i == 0 ? passage.g![0] : i == pointCount - 1 && passage.g![1];
     const alignment = gate ? gate[1] * nx + gate[2] * ny : 0;
     const miter = i && i < pointCount - 1 ? Math.min(1.5, 2 / sumLength) : 1;
     if (Math.abs(alignment) > 0.3) {
-      xs.push(gate[3] - originX);
-      ys.push(gate[4] - originY);
-      normalsX.push(gate[1] * Math.sign(alignment));
-      normalsY.push(gate[2] * Math.sign(alignment));
+      xs.push((gate as ArchSpot)[3] - originX);
+      ys.push((gate as ArchSpot)[4] - originY);
+      normalsX.push((gate as ArchSpot)[1] * Math.sign(alignment));
+      normalsY.push((gate as ArchSpot)[2] * Math.sign(alignment));
     } else {
       let x = path[i * 2];
       let y = path[i * 2 + 1];

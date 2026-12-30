@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { whiteStone } from '../kit.ts';
 import { addPortico } from './portico.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** пилястры и балюстрада Мраморного дворца */
-export const addMarblePalaceFacades = (mesh) => {
+export const addMarblePalaceFacades = (mesh: MeshBuilder) => {
   for (const [ax, ay, bx, by] of [
     [554, 692, 631, 735],
     [590, 630, 554, 692],
@@ -33,7 +33,7 @@ export const addMarblePalaceFacades = (mesh) => {
 };
 
 /** Таврический дворец: портик и купол */
-export const addTauridePalace = (mesh) => {
+export const addTauridePalace = (mesh: MeshBuilder) => {
   addPortico(mesh, 3354.4, 1016, 90, {
     columnCount: 6,
     w: 22,
@@ -88,7 +88,7 @@ export const addTauridePalace = (mesh) => {
 };
 
 /** портик Академии наук */
-export const addAcademyOfSciencesPortico = (mesh) => {
+export const addAcademyOfSciencesPortico = (mesh: MeshBuilder) => {
   addPortico(mesh, -714.05, 192.3, -55.8, {
     columnCount: 8,
     w: 30,

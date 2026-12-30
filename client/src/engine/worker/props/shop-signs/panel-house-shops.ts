@@ -1,9 +1,10 @@
-// @ts-nocheck
 import { hash01 } from '../../../shared/city/grid.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
 import { facadeKindOf } from '../../geometry/buildings/add-building-roof.ts';
 import { addShopLight } from '../shop-lights.ts';
 import { ROW_HEIGHT, addWallBoard, claimAtlasSlot } from './sign-atlas.ts';
+import type { AtlasSlot } from './sign-atlas.ts';
+import type { TileSigns } from '../shop-signs.ts';
 
 const SHOP_KINDS = [
   ['ПРОДУКТЫ', '#1f7a35'],
@@ -30,7 +31,7 @@ const SHOP_KINDS = [
 ];
 
 /** место доски в атласе: одинаковые надписи рисуются один раз */
-const shopBoardSlot = ({ context, atlas }, boardCache, label: string, color: string, roll: number) => {
+const shopBoardSlot = ({ context, atlas }: TileSigns, boardCache: Map<string, AtlasSlot>, label: string, color: string, roll: number) => {
   const cached = boardCache.get(label + color);
   if (cached) {
     return cached;
@@ -50,10 +51,10 @@ const shopBoardSlot = ({ context, atlas }, boardCache, label: string, color: str
 };
 
 /** придуманные магазины на первых этажах панельных домов */
-export const placePanelHouseShops = (signs) => {
+export const placePanelHouseShops = (signs: TileSigns) => {
   const { walls, isBlocked, lights } = signs;
   const { buildings } = workerCityState.workerCity;
-  const boardCache = new Map();
+  const boardCache = new Map<string, AtlasSlot>();
   let placed = 0;
   for (const wall of walls) {
     if (placed > 110) {

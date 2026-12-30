@@ -1,9 +1,9 @@
-// @ts-nocheck
 import { lampGold } from '../colors.ts';
 import { isaacBronze, isaacRedGranite, isaacStone } from './colors.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** смотровая площадка с перилами */
-const addViewingGallery = (mesh) => {
+const addViewingGallery = (mesh: MeshBuilder) => {
   mesh.lathe(
     0,
     42,
@@ -73,7 +73,7 @@ const addViewingGallery = (mesh) => {
 };
 
 /** барабан с окнами за кругом колонн, над колоннами статуи */
-const addDrum = (mesh) => {
+const addDrum = (mesh: MeshBuilder) => {
   for (let i = 0; i < 24; i++) {
     const angle = (i / 24) * Math.PI * 2;
     mesh.shaft(Math.cos(angle) * 16.9, 45, Math.sin(angle) * 16.9, 0.74, 14, 16, isaacRedGranite, {
@@ -120,7 +120,7 @@ const addDrum = (mesh) => {
 };
 
 /** верхний ярус барабана */
-const addUpperDrum = (mesh) => {
+const addUpperDrum = (mesh: MeshBuilder) => {
   mesh.lathe(
     0,
     59,
@@ -166,7 +166,7 @@ const addUpperDrum = (mesh) => {
 };
 
 /** золотой купол с рёбрами, фонарь и крест */
-const addGildedDome = (mesh) => {
+const addGildedDome = (mesh: MeshBuilder) => {
   const domeProfile = [];
   for (let i = 0; i <= 16; i++) {
     const angle = (i / 16) * 1.42;
@@ -219,7 +219,7 @@ const addGildedDome = (mesh) => {
 };
 
 /** главный купол */
-export const addDome = (mesh) => {
+export const addDome = (mesh: MeshBuilder) => {
   addViewingGallery(mesh);
   addDrum(mesh);
   addUpperDrum(mesh);

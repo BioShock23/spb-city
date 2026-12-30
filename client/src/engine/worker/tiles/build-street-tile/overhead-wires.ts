@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createWireSupportFinder } from './overhead-wires/wire-support.ts';
 import { anchorWireEnds, addCrossSpans } from './overhead-wires/contact-wires.ts';
 import { capHeightNearBridge, tileTouchesBridgeApproach } from '../../landmarks/nevsky-bridge.ts';
@@ -6,9 +5,11 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { TILE_SIZE } from '../../../shared/city/grid.ts';
 import { workerCityState } from '../worker-city.ts';
 import { SKIPPED_BRIDGES } from '../exclusions.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
 
 /** рисует отрезок провода, если его середина в плитке */
-export function createWireDrawer({ isInTile, decals, originX, originY }) {
+export function createWireDrawer({ isInTile, decals, originX, originY }: Pick<StreetTileParts, 'isInTile' | 'decals' | 'originX' | 'originY'>) {
   return (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => {
     az = capHeightNearBridge(ax, ay, az);
     bz = capHeightNearBridge(bx, by, bz);
@@ -16,8 +17,8 @@ export function createWireDrawer({ isInTile, decals, originX, originY }) {
     if (wireLength < 0.3 || !isInTile((ax + bx) / 2, (ay + by) / 2)) {
       return;
     }
-    const tangent = [(bx - ax) / wireLength, (bz - az) / wireLength, -(by - ay) / wireLength];
-    const wireColor = [26, 27, 30];
+    const tangent: Vec3 = [(bx - ax) / wireLength, (bz - az) / wireLength, -(by - ay) / wireLength];
+    const wireColor: Vec3 = [26, 27, 30];
     const startLeft = decals.addVertex(ax - originX, az, -(ay - originY), 25, ...tangent, ...wireColor, 0, 1);
     const startRight = decals.addVertex(ax - originX, az, -(ay - originY), 25, ...tangent, ...wireColor, 0, -1);
     const endRight = decals.addVertex(bx - originX, bz, -(by - originY), 25, ...tangent, ...wireColor, 0, -1);
@@ -26,18 +27,43 @@ export function createWireDrawer({ isInTile, decals, originX, originY }) {
   };
 }
 
+/** провод вдоль одной линии и его крепления */
+export interface WireParts extends Pick<StreetTileParts, 'isInTile' | 'addWire'> {
+  path: ArrayLike<number>;
+  heights: ArrayLike<number> | null | undefined;
+  /** сдвиги проводов поперёк линии */
+  offsets: number[];
+  /** линия, к которой относится конец провода */
+  group: string | number;
+  /** сколько линий сходится в конце */
+  endCounts: Map<string, number>;
+  endKey: (path: ArrayLike<number>, i: number, group: string | number) => string;
+  findWireSupport: ReturnType<typeof createWireSupportFinder>;
+  supportReach: number;
+  supportY: number;
+  wireY: number;
+  nextAt: number;
+  segmentLength: number;
+  x: number;
+  y: number;
+  dirX: number;
+  dirY: number;
+  fromZ: number;
+  toZ: number;
+}
+
 /** контактная сеть трамвая и троллейбуса с растяжками к домам и столбам */
-export function addContactNetwork({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground, addWire, tramLines, roads }) {
+export function addContactNetwork({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground, addWire, tramLines, roads }: Pick<StreetTileParts, 'isInTile' | 'originX' | 'originY' | 'blocks' | 'tile' | 'isOnRoadway' | 'ground' | 'addWire' | 'tramLines' | 'roads'>) {
   const findWireSupport = createWireSupportFinder({ isInTile, originX, originY, blocks, tile, isOnRoadway, ground });
-  const endCounts = new Map();
-  const endKey = (path: number[], i: number, group: string) => Math.round(path[i] * 2) + ',' + Math.round(path[i + 1] * 2) + ',' + group;
-  const countEnds = (path, group: number) => {
+  const endCounts = new Map<string, number>();
+  const endKey = (path: ArrayLike<number>, i: number, group: string | number) => Math.round(path[i] * 2) + ',' + Math.round(path[i + 1] * 2) + ',' + group;
+  const countEnds = (path: ArrayLike<number>, group: string | number) => {
     for (const i of [0, path.length - 2]) {
       const key = endKey(path, i, group);
       endCounts.set(key, (endCounts.get(key) || 0) + 1);
     }
   };
-  const addContactWires = (path, heights, offsets: number[], wireY: number, supportReach: number, supportY: number, group: number) => {
+  const addContactWires = (path: ArrayLike<number>, heights: ArrayLike<number> | null | undefined, offsets: number[], wireY: number, supportReach: number, supportY: number, group: string | number) => {
     let nextAt = 8;
     anchorWireEnds({ path, isInTile, endCounts, endKey, group, heights, offsets, findWireSupport, supportReach, supportY, addWire, wireY });
     for (let i = 0; i < path.length - 2; i += 2) {

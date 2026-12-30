@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { voLayer } from '../../facades/layer.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { workerCityState } from '../../tiles/worker-city.ts';
@@ -6,12 +5,32 @@ import { buildingRings, nearestRoad } from '../../tiles/tile-geometry.ts';
 import { CORNER_TURRET_MARGIN, findTurretCorner, makeNeighbourHeightProbe } from '../../geometry/buildings.ts';
 import { buildingHits } from '../../tiles/ground-mask.ts';
 import { pickBayWindows } from '../../geometry/facades.ts';
+import type { LitWall } from '../shop-lights.ts';
+
+/** стена дома под вывеску */
+export interface SignWall extends LitWall {
+  wallLength: number;
+  /** занятые участки, от и до */
+  occupiedSpans: number[][];
+  style: number;
+  height: number;
+  /** null, пока не проверили */
+  facesRoad: boolean | null;
+  b: number;
+  edgeStart: number;
+  outline: number[];
+  /** есть ли у стены свой фасад */
+  custom: unknown;
+}
+
+/** закрыт ли участок стены соседним домом */
+export type WallBlockTest = (wall: SignWall, along: number, width: number) => boolean;
 
 /** стены домов плитки, на которые можно вешать вывески, с уже занятыми участками */
 export const collectSignWalls = (tile: number) => {
   const { buildings } = workerCityState.workerCity;
   const first = buildings.firstInTile[tile];
-  const walls = [];
+  const walls: SignWall[] = [];
   for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
     if (
       buildings.baseHeightQuarters[buildingIndex] > 9 ||
@@ -64,7 +83,7 @@ export const collectSignWalls = (tile: number) => {
 };
 
 /** проверка: закрыт ли участок стены соседним домом */
-export const createBlockedProbe = (tile: number) => (wall, along: number, width: number) =>
+export const createBlockedProbe = (tile: number) => (wall: SignWall, along: number, width: number) =>
   [-0.5, 0, 0.5].some((offset) =>
     buildingHits.in(
       tile,
@@ -75,7 +94,7 @@ export const createBlockedProbe = (tile: number) => (wall, along: number, width:
   );
 
 /** занимает на стене места арок, эркеров и угловых башенок */
-const occupyFacadeDetails = (wall, segments: number[]) => {
+const occupyFacadeDetails = (wall: SignWall, segments: number[]) => {
   const { buildings } = workerCityState.workerCity;
   const { b: buildingIndex, edgeStart, outline, wallLength, style } = wall;
   const pointCount = outline.length;
@@ -101,7 +120,7 @@ const occupyFacadeDetails = (wall, segments: number[]) => {
 };
 
 /** выходит ли стена на улицу: ответ запоминается в самой стене */
-const markStreetSide = (wall, segments) => {
+const markStreetSide = (wall: SignWall, segments: number[]) => {
   const midX = wall.startX + (wall.dx * wall.wallLength) / 2 + wall.dy * 2;
   const midY = wall.startY + (wall.dy * wall.wallLength) / 2 - wall.dx * 2;
   const nearRoad = nearestRoad(segments, midX, midY, 30);
@@ -113,7 +132,7 @@ const markStreetSide = (wall, segments) => {
 };
 
 /** ближайшая к точке стена с видом на улицу и место на ней */
-export const findStreetWall = (walls, segments, x: number, y: number) => {
+export const findStreetWall = (walls: SignWall[], segments: number[], x: number, y: number) => {
   let bestDistance = 22;
   let bestWall = null;
   let bestAlong = 0;

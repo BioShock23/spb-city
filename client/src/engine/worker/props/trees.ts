@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
+import type { Vec2 } from '../../shared/math/vec3.ts';
 
 /** рисует атлас веток, листьев, хвои и цветов */
 export function buildFoliageAtlas(atlasSize: number) {
@@ -7,11 +7,11 @@ export function buildFoliageAtlas(atlasSize: number) {
   const canvas = new OffscreenCanvas(atlasSize, atlasSize);
   const ctx = canvas.getContext('2d', {
     willReadFrequently: true,
-  });
+  })!;
   let seed = 77;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const encodeColor = (normalX: number, normalY: number, light: number) => `rgb(${(128 + normalX * 127) | 0},${(128 + normalY * 127) | 0},${(light * 255) | 0})`;
-  const drawInCell = (cellIndex: number, draw) => {
+  const drawInCell = (cellIndex: number, draw: () => void) => {
     ctx.save();
     ctx.beginPath();
     ctx.rect((cellIndex % 4) * cellSize, (cellIndex >> 2) * cellSize, cellSize, cellSize);
@@ -21,7 +21,7 @@ export function buildFoliageAtlas(atlasSize: number) {
     draw();
     ctx.restore();
   };
-  const leafShapes = {
+  const leafShapes: Record<string, (path: OffscreenCanvasRenderingContext2D) => void> = {
     heart: (path) => {
       path.moveTo(0, 0.08);
       path.bezierCurveTo(0.16, -0.07, 0.54, 0.03, 0.47, 0.42);
@@ -53,7 +53,7 @@ export function buildFoliageAtlas(atlasSize: number) {
         [0.13, 0.74],
         [0, 1],
       ]) {
-        path.lineTo(...point);
+        path.lineTo(...(point as Vec2));
       }
     },
     ivy: (path) => {
@@ -66,7 +66,7 @@ export function buildFoliageAtlas(atlasSize: number) {
         [0.26, 0.52],
         [0, 1],
       ]) {
-        path.lineTo(...point);
+        path.lineTo(...(point as Vec2));
       }
     },
   };
@@ -132,7 +132,7 @@ export function buildFoliageAtlas(atlasSize: number) {
     }
   };
   const drawLeafyBranch = (shape: string, leafCount: number, leafSize: number, droop = 0, unusedScale = 1) => {
-    const twigs = [];
+    const twigs: number[][] = [];
     const growTwig = (x: number, y: number, angle: number, reach: number, width: number, depth: number) => {
       const endX = x - Math.sin(angle) * reach;
       const endY = y + Math.cos(angle) * reach - droop * reach * Math.abs(Math.sin(angle));

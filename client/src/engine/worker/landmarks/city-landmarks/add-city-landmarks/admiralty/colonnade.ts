@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { plasterWhite } from '../colors.ts';
 import { addFlatPolygon, addWallSlab } from '../../../../../shared/geometry/relief-primitives.ts';
 import { addRoofStatue } from '../../../facade-kit/build-winter-palace-facades.ts';
 import { addBalustrade, archOutline } from '../../../facade-kit/kit.ts';
 import { admiraltyYellow } from './wings.ts';
+import type { MeshBuilder } from '../../../../../shared/geometry/mesh-builder.ts';
 
 /** ярус башни с колоннами и статуями над ними */
-export const addTowerColonnade = (mesh) => {
+export const addTowerColonnade = (mesh: MeshBuilder) => {
   mesh
     .box(0, 25.9, 0, 19.6, 3.2, 19.6, 15, admiraltyYellow)
     .box(0, 29.1, 0, 20.4, 0.5, 20.4, 15, plasterWhite)

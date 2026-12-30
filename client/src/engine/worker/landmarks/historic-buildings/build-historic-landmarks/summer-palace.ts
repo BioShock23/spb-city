@@ -1,14 +1,17 @@
-// @ts-nocheck
 import { buildFacade } from '../../facade-kit/build-facade.ts';
 import { addMedallion, addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { darkGlass, gildingColor } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../../facade-kit/build-facade.ts';
+import type { QuadCorners } from '../../../tiles/tile-geometry.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
 
 const yellowColor = [226, 196, 128];
 const creamColor = [232, 226, 208];
 const terracotta = [176, 96, 78];
 
 /** четыре фасада с барельефами и рустованными углами */
-const addFacades = (mesh) => {
+const addFacades = (mesh: MeshBuilder) => {
   const corners = [
     [1117, 916.4],
     [1120.8, 900.8],
@@ -33,7 +36,7 @@ const addFacades = (mesh) => {
       [7.9, 0.4, 0.55],
     ],
     bayWidth: 2.9,
-  };
+  } satisfies FacadeSpec;
   for (let i = 0; i < 4; i++) {
     const wall = buildFacade(mesh, [corners[i], corners[(i + 1) % 4]], wallStyle);
     const bays = Math.round((wall.totalLength - 1) / 2.9);
@@ -52,7 +55,7 @@ const addFacades = (mesh) => {
 };
 
 /** вальмовая крыша с трубами и флюгером */
-const addRoof = (mesh) => {
+const addRoof = (mesh: MeshBuilder) => {
   const center = [1131.4, 911.6];
   mesh.at(center[0], center[1], 13.5);
   const roofGrey = [96, 102, 108];
@@ -61,8 +64,8 @@ const addRoof = (mesh) => {
   const eaveY = 8.3;
   const ridgeY = 13.6;
   const ridgeHalf = 6;
-  const roofVertex = (x, y: number[], z, normal) => mesh.addVertex(x, y, z, ...normal, 3, roofGrey, x + z, y);
-  const addRoofSlope = (corners, normal: number[]) => mesh.addQuad(...corners.map((point) => roofVertex(...point, normal)));
+  const roofVertex = (x: number, y: number, z: number, normal: Vec3) => mesh.addVertex(x, y, z, ...normal, 3, roofGrey, x + z, y);
+  const addRoofSlope = (corners: Vec3[], normal: Vec3) => mesh.addQuad(...(corners.map((point) => roofVertex(...point, normal)) as QuadCorners));
   addRoofSlope(
     [
       [-halfWidth, eaveY, halfDepth],
@@ -112,7 +115,7 @@ const addRoof = (mesh) => {
 };
 
 /** Летний дворец Петра */
-export const addSummerPalace = (mesh) => {
+export const addSummerPalace = (mesh: MeshBuilder) => {
   addFacades(mesh);
   addRoof(mesh);
 };

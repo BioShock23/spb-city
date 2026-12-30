@@ -1,10 +1,10 @@
-// @ts-nocheck
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { withPlacement } from '../../../shared/landmarks/statues/kit.ts';
 import { addEagleStatue } from '../facade-kit.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 
 /** Троицкий мост: опоры, арки, торшеры и обелиски с орлами */
-export function addTrinityBridge(mesh) {
+export function addTrinityBridge(mesh: MeshBuilder) {
   const bridgeLength = alignToEdge(mesh, [751, 848], [543, 1337]);
   const bridgeGreen = [84, 112, 98];
   const bridgeGreenLight = [104, 132, 114];

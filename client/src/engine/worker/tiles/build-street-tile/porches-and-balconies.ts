@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { voLayer, voFit } from '../../facades/layer.ts';
 import {
   facadeEntranceSpots,
@@ -24,9 +23,17 @@ import {
   CORNER_TURRET_MARGIN,
 } from '../../geometry/buildings.ts';
 import { workerCityState } from '../worker-city.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
+
+/** дом вдобавок к частям плитки */
+interface FacadeHouseParts extends StreetTileParts {
+  buildingIndex: number;
+  height: number;
+  style: number;
+}
 
 /** крыльца и балконы домов плитки */
-export function placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance }) {
+export function placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance }: Pick<StreetTileParts, 'busy' | 'first' | 'buildings' | 'tile' | 'segments' | 'addInstance'>) {
   if (first >= 0) {
     for (let buildingIndex = first; buildingIndex < first + buildings.countInTile[tile]; buildingIndex++) {
       const style = buildings.style[buildingIndex];
@@ -52,7 +59,7 @@ export function placePorchesAndBalconies({ busy, first, buildings, tile, segment
 }
 
 /** убирает крыльца, попавшие под поднятую дорогу */
-export function removePorchesUnderRoads({ tile, instances, originX, originY }) {
+export function removePorchesUnderRoads({ tile, instances, originX, originY }: Pick<StreetTileParts, 'tile' | 'instances' | 'originX' | 'originY'>) {
   for (const road of workerCityState.roadsByTileWorkerCity.get(tile) || []) {
     if (road.z) {
       for (let i = 0; i < road.points.length - 2; i += 2) {
@@ -74,7 +81,7 @@ export function removePorchesUnderRoads({ tile, instances, originX, originY }) {
 }
 
 /** подъезды и балконы панельного или кирпичного дома */
-function placeModernPorchesAndBalconies({ buildingIndex, segments, tile, addInstance, buildings, height, style }) {
+function placeModernPorchesAndBalconies({ buildingIndex, segments, tile, addInstance, buildings, height, style }: Pick<FacadeHouseParts, 'buildingIndex' | 'segments' | 'tile' | 'addInstance' | 'buildings' | 'height' | 'style'>) {
   for (const entrance of facadeEntranceSpots(buildingIndex, segments)) {
     if (!buildingHits.hitsAtOffsets(tile, entrance[0], entrance[1], Math.atan2(entrance[3], entrance[2]), ENTRANCE_PROBE_OFFSETS)) {
       addInstance('porch', entrance[0], entrance[1], 0.15, Math.atan2(entrance[3], entrance[2]), 1, 1, 1, entrance[4]);
@@ -129,7 +136,7 @@ function placeModernPorchesAndBalconies({ buildingIndex, segments, tile, addInst
 }
 
 /** балконы дореволюционного или сталинского дома: по оси, по краям или на одном случайном окне */
-function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segments, style, addInstance }) {
+function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segments, style, addInstance }: Pick<FacadeHouseParts, 'busy' | 'buildings' | 'buildingIndex' | 'height' | 'segments' | 'style' | 'addInstance'>) {
   const outline = buildingRings(buildingIndex)[0];
   const pointCount = outline.length;
   const roll = hash01(buildingSeed(buildingIndex), 1);
@@ -156,7 +163,7 @@ function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segmen
     const from = turretEdge >= 0 && i == (turretEdge + 2) % pointCount ? CORNER_TURRET_MARGIN + 0.3 : 0.3;
     const to = edgeLength - (i == turretEdge ? CORNER_TURRET_MARGIN + 0.3 : 0.3);
     const patternRoll = hash01(buildingSeed(buildingIndex), 43);
-    const columns = [];
+    const columns: number[][] = [];
     if (bayWindows.length) {
       if (bayWindows.length == 1 && grid.bayCount > 6) {
         columns.push([1.5, 1], [grid.bayCount - 1.5, 1]);
@@ -186,7 +193,7 @@ function placeOldHouseBalconies({ busy, buildings, buildingIndex, height, segmen
           )
         )) {
           if (owned) voFit(busy, owned, [ax, ay], center, floor, 'ironBalcony', balconyWidth,
-            (x, y, h, width) => addInstance('ironBalcony', x, y, h, Math.atan2(nx, -ny), width, 1, 1, roll));
+            (x: number, y: number, h: number, width: number) => addInstance('ironBalcony', x, y, h, Math.atan2(nx, -ny), width, 1, 1, roll));
           else addInstance(
             'ironBalcony',
             ax + dirX * center,

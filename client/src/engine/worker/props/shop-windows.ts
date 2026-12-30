@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import {
   blossomColors,
@@ -14,13 +13,31 @@ import {
   shopWindowsState,
 } from '../../shared/props/shop-windows.ts';
 import { clampUnit, fract } from '../../shared/math/scalar.ts';
+import type { FacadeGrid } from '../geometry/facades.ts';
 
 export const noShopfrontZones = [[769, -484, 9]];
 
 const channelToLinear = (channel: number) => channel * channel * (channel * 0.3 + 0.7);
 
+/** ставит деталь наличника: вид, место вдоль стены, высота, ширина, цвет */
+export type AddTrim = (kind: string, along: number, y: number, scaleX: number, packedColor: number, scaleY?: number) => void;
+
+interface TrimmedFacade {
+  facadeLength: number;
+  style: number;
+  baseY: number;
+  houseSeed: number;
+  g: FacadeGrid;
+  col: number[];
+  shop: unknown;
+  ok: (x: number, floor: number, halfWidth: number) => unknown;
+}
+
+/** рисует одну витрину в своей ячейке атласа */
+export type ShopPainter = (ctx: OffscreenCanvasRenderingContext2D) => void;
+
 /** расставляет наличники, сандрики и замки по окнам фасада */
-export const addWindowTrim = (addTrim, { facadeLength, style, baseY, houseSeed, g: grid, col: wallColor, shop: isShop, ok: isFree }) => {
+export const addWindowTrim = (addTrim: AddTrim, { facadeLength, style, baseY, houseSeed, g: grid, col: wallColor, shop: isShop, ok: isFree }: TrimmedFacade) => {
   const { floorCount, floorHeight, firstFloorY, bayCount, bayWidth } = grid;
   if (houseSeed <= 0.12 || bayCount < 1) {
     return;
@@ -344,7 +361,7 @@ const ornamentReliefs = [
   },
 ];
 
-const paintFramedPicture = (ctx, x: number, y: number, width: number, height: number) => {
+const paintFramedPicture = (ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, width: number, height: number) => {
   paintRect(ctx, pickRandom(['#8a6a2c', '#3a2618', '#c8b98c']), x - 2, y - 2, width + 4, height + 4);
   const sky = ctx.createLinearGradient(0, y, 0, y + height);
   sky.addColorStop(0, pickRandom(['#a9b8bd', '#c7a77c', '#5a7383']));
@@ -354,7 +371,7 @@ const paintFramedPicture = (ctx, x: number, y: number, width: number, height: nu
   paintEllipse(ctx, pickRandom(goodsColors), x + width * shopArtRandom(), y + height * 0.7, width * 0.2, height * 0.22);
 };
 
-const paintSofa = (ctx, x: number, width: number, color: string) => {
+const paintSofa = (ctx: OffscreenCanvasRenderingContext2D, x: number, width: number, color: string) => {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.roundRect(x, 90, width, 34, 6);
@@ -372,7 +389,7 @@ const paintSofa = (ctx, x: number, width: number, color: string) => {
   }
 };
 
-const paintWardrobe = (ctx, x: number, width: number) => {
+const paintWardrobe = (ctx: OffscreenCanvasRenderingContext2D, x: number, width: number) => {
   const woodColor = pickRandom(['#6b4527', '#d9d2c2', '#8b7355']);
   paintRect(ctx, woodColor, x, 38, width, 88);
   paintRect(ctx, 'rgba(0,0,0,.45)', x + width / 2 - 0.6, 40, 1.2, 84);
@@ -382,7 +399,7 @@ const paintWardrobe = (ctx, x: number, width: number) => {
 };
 
 /** растение в горшке с поникшими листьями */
-const paintPottedPlant = (ctx, x: number, y: number, size: number, leafColor = '#3d6b2f') => {
+const paintPottedPlant = (ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, size: number, leafColor = '#3d6b2f') => {
   paintRect(ctx, '#a5583a', x - size * 0.13, y - size * 0.22, size * 0.26, size * 0.22);
   for (let i = 0; i < 16; i++) {
     const angle = shopArtRandom() * 3.1 + 3.2;
@@ -403,7 +420,7 @@ const paintPottedPlant = (ctx, x: number, y: number, size: number, leafColor = '
 };
 
 /** новогодняя ёлка с игрушками и звездой */
-const paintFirTree = (ctx, x: number, groundY: number, height: number) => {
+const paintFirTree = (ctx: OffscreenCanvasRenderingContext2D, x: number, groundY: number, height: number) => {
   for (let tier = 0; tier < 5; tier++) {
     const halfWidth = height * (0.12 + 0.075 * tier);
     const tierY = groundY - height + height * 0.17 * tier;
@@ -431,18 +448,18 @@ const paintFirTree = (ctx, x: number, groundY: number, height: number) => {
 
 /** рисунки витрин с мебелью и интерьерами */
 const furnitureWindows = [
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintBookshelves(ctx, 14, 30, 84, 96, 6);
     paintSofa(ctx, 122, 96, '#7a4436');
     paintFramedPicture(ctx, 140, 44, 54, 34);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintWardrobe(ctx, 20, 62);
     paintFramedPicture(ctx, 104, 48, 30, 36);
     paintFramedPicture(ctx, 146, 42, 60, 40);
     paintSofa(ctx, 120, 100, '#3f5560');
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintRect(ctx, '#e4dfd2', 10, 34, 150, 30);
     for (let i = 0; i < 4; i++) {
       paintRect(ctx, 'rgba(0,0,0,.3)', 10 + i * 37.5, 34, 1, 30);
@@ -456,7 +473,7 @@ const furnitureWindows = [
     paintRect(ctx, '#555', 90, 72, 14, 12);
     paintEllipse(ctx, '#e8a33a', 130, 80, 5, 4);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintRect(ctx, '#2a1a10', 40, 78, 88, 48);
     paintRect(ctx, '#f4f0e4', 44, 92, 80, 5);
     for (let i = 0; i < 16; i++) {
@@ -466,18 +483,18 @@ const furnitureWindows = [
     paintPottedPlant(ctx, 160, 126, 62);
     paintFramedPicture(ctx, 186, 46, 34, 44);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintFirTree(ctx, 60, 126, 92);
     paintSofa(ctx, 120, 100, '#7b6a4a');
     paintFramedPicture(ctx, 146, 40, 40, 46);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintRect(ctx, '#3a2618', 40, 104, 120, 20);
     paintRect(ctx, '#0a0c10', 56, 58, 88, 46);
     paintBookshelves(ctx, 186, 30, 54, 96, 5);
     paintPottedPlant(ctx, 20, 126, 50);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let i = 0; i < 7; i++) {
       paintFramedPicture(ctx, 14 + i * 33, 30 + shopArtRandom() * 22, 20 + shopArtRandom() * 8, 18 + shopArtRandom() * 22);
     }
@@ -485,7 +502,7 @@ const furnitureWindows = [
       paintFramedPicture(ctx, 20 + i * 44, 84 + shopArtRandom() * 6, 30, 36);
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintWardrobe(ctx, 180, 54);
     paintRect(ctx, '#8a5b32', 20, 96, 120, 6);
     paintRect(ctx, '#5c3a1f', 24, 102, 5, 24);
@@ -498,7 +515,7 @@ const furnitureWindows = [
 ];
 
 /** манекен в одежде с выбранной позой рук */
-const paintMannequin = (ctx, x: number, clothColor: string, hairStyle = 1, pose = 0) => {
+const paintMannequin = (ctx: OffscreenCanvasRenderingContext2D, x: number, clothColor: string, hairStyle = 1, pose = 0) => {
   const skinColor = '#b98a6a';
   paintRect(ctx, '#22252c', x - 10, 70, 20, 58);
   ctx.fillStyle = clothColor;
@@ -536,9 +553,9 @@ const paintMannequin = (ctx, x: number, clothColor: string, hairStyle = 1, pose 
   }
 };
 
-const paintFloorPlant = (ctx, x: number, size: number, leafColor?) => paintPottedPlant(ctx, x, 127, size, leafColor);
+const paintFloorPlant = (ctx: OffscreenCanvasRenderingContext2D, x: number, size: number, leafColor?: string) => paintPottedPlant(ctx, x, 127, size, leafColor);
 
-const paintFlowerVase = (ctx, x: number, vaseColor: string) => {
+const paintFlowerVase = (ctx: OffscreenCanvasRenderingContext2D, x: number, vaseColor: string) => {
   paintEllipse(ctx, vaseColor, x, 114, 8, 12);
   paintRect(ctx, vaseColor, x - 4, 98, 8, 8);
   for (let i = 0; i < 5; i++) {
@@ -552,7 +569,7 @@ const paintFlowerVase = (ctx, x: number, vaseColor: string) => {
   }
 };
 
-const paintCat = (ctx, x: number, furColor: string) => {
+const paintCat = (ctx: OffscreenCanvasRenderingContext2D, x: number, furColor: string) => {
   paintEllipse(ctx, furColor, x, 108, 17, 20);
   paintEllipse(ctx, furColor, x + 6, 82, 11, 10);
   ctx.fillStyle = furColor;
@@ -575,17 +592,17 @@ const paintCat = (ctx, x: number, furColor: string) => {
 
 /** узкие витрины: манекены, ёлка, цветы, кошки, свечи */
 const fashionWindows = [
-  (ctx) => paintMannequin(ctx, 64, '#7c2f35', 2),
-  (ctx) => paintMannequin(ctx, 64, '#3b5168', 1, 1),
-  (ctx) => paintMannequin(ctx, 60, '#c8bfae', 2, 2),
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => paintMannequin(ctx, 64, '#7c2f35', 2),
+  (ctx: OffscreenCanvasRenderingContext2D) => paintMannequin(ctx, 64, '#3b5168', 1, 1),
+  (ctx: OffscreenCanvasRenderingContext2D) => paintMannequin(ctx, 60, '#c8bfae', 2, 2),
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintMannequin(ctx, 42, '#40533c');
     paintMannequin(ctx, 86, '#a8654a', 2, 1);
   },
-  (ctx) => paintMannequin(ctx, 64, '#d6d2c8'),
-  (ctx) => paintFirTree(ctx, 64, 127, 112),
-  (ctx) => paintPottedPlant(ctx, 64, 127, 110),
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => paintMannequin(ctx, 64, '#d6d2c8'),
+  (ctx: OffscreenCanvasRenderingContext2D) => paintFirTree(ctx, 64, 127, 112),
+  (ctx: OffscreenCanvasRenderingContext2D) => paintPottedPlant(ctx, 64, 127, 110),
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintRect(ctx, '#3a2c20', 63, 40, 3, 86);
     ctx.fillStyle = '#ffd9a0';
     ctx.beginPath();
@@ -596,28 +613,28 @@ const fashionWindows = [
     ctx.fill();
     paintRect(ctx, '#3a2c20', 52, 124, 24, 4);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintFloorPlant(ctx, 24, 46, '#3d6b2f');
     paintFloorPlant(ctx, 62, 60, '#54803a');
     paintFloorPlant(ctx, 102, 40, '#2f5a34');
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintCat(ctx, 50, '#c9772e');
     paintFloorPlant(ctx, 104, 44);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintFlowerVase(ctx, 40, '#4d7a8c');
     for (let i = 0; i < 4; i++) {
       paintRect(ctx, pickRandom(goodsColors), 72, 122 - i * 6, 34 - i * 2, 5);
     }
   },
-  (ctx) => paintCat(ctx, 74, '#26231f'),
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => paintCat(ctx, 74, '#26231f'),
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintFloorPlant(ctx, 30, 70, '#4a7a3a');
     paintRect(ctx, '#c9d6d8', 70, 100, 16, 28);
     paintRect(ctx, '#8c5a2a', 92, 96, 10, 32);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let i = 0; i < 3; i++) {
       const x = 34 + i * 30;
       const candleHeight = [16, 24, 11][i];
@@ -632,11 +649,11 @@ const fashionWindows = [
     ctx.lineTo(28, 127);
     ctx.fill();
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintFlowerVase(ctx, 88, '#a8505a');
     paintFloorPlant(ctx, 34, 52);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let i = 0; i < 4; i++) {
       const x = 20 + i * 29;
       paintEllipse(ctx, '#b8d0c8', x, 114, 8, 13);
@@ -645,18 +662,18 @@ const fashionWindows = [
   },
 ];
 
-const paintShelf = (ctx, x: number, y: number, width: number, color: string) => {
+const paintShelf = (ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, width: number, color: string) => {
   paintRect(ctx, 'rgba(0,0,0,.35)', x, y + 2, width, 3);
   paintRect(ctx, color, x, y, width, 2.5);
 };
 
-const paintBottle = (ctx, x: number, bottomY: number, height: number, color: string) => {
+const paintBottle = (ctx: OffscreenCanvasRenderingContext2D, x: number, bottomY: number, height: number, color: string) => {
   paintRect(ctx, color, x, bottomY - height * 0.7, 4, height * 0.7);
   paintRect(ctx, color, x + 1.2, bottomY - height, 1.6, height * 0.35);
   paintRect(ctx, 'rgba(255,255,255,.55)', x + 0.6, bottomY - height * 0.45, 2.6, height * 0.2);
 };
 
-const paintBreadLoaf = (ctx, x: number, y: number, radius: number) => {
+const paintBreadLoaf = (ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, radius: number) => {
   paintEllipse(ctx, pickRandom(['#b8752e', '#d29a4a', '#8f5522']), x, y - radius * 0.45, radius, radius * 0.5);
   ctx.strokeStyle = 'rgba(255,230,180,.7)';
   ctx.lineWidth = 1;
@@ -672,12 +689,12 @@ const bottleColors = ['#2f5a34', '#7a3b1e', '#c9a24a', '#5b1f2a', '#a8c4b8', '#2
 
 /** широкие витрины: книги, пекарня, бар, цветы, сувениры, аптека */
 const storeWindows = [
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintBookshelves(ctx, 4, 20, 120, 106, 7);
     paintBookshelves(ctx, 132, 20, 120, 106, 7);
     paintRect(ctx, '#c8922e', 4, 12, 248, 6);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintRect(ctx, '#c9a54a', 10, 40, 150, 2);
     for (let i = 0; i < 20; i++) {
       paintDress(ctx, 16 + i * 7.4, 42, 34 + shopArtRandom() * 18, pickRandom(goodsColors.concat(blossomColors)));
@@ -690,7 +707,7 @@ const storeWindows = [
     paintRect(ctx, '#c6d6de', 181, 29, 34, 92);
     paintRect(ctx, '#e9eef2', 190, 34, 5, 80);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let shelf = 0; shelf < 4; shelf++) {
       paintShelf(ctx, 8, 48 + shelf * 22, 150, '#8a5b32');
       for (let i = 0; i < 13; i++) {
@@ -704,7 +721,7 @@ const storeWindows = [
     paintRect(ctx, '#5c3a1f', 166, 94, 84, 34);
     paintRect(ctx, '#c9cfd2', 206, 74, 26, 20);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintRect(ctx, '#ffcf86', 14, 26, 150, 66);
     for (let shelf = 0; shelf < 3; shelf++) {
       paintShelf(ctx, 14, 48 + shelf * 21, 150, '#3a2414');
@@ -720,7 +737,7 @@ const storeWindows = [
     }
     paintFramedPicture(ctx, 206, 40, 36, 44);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let row = 0; row < 3; row++) {
       for (let column = 0; column < 9; column++) {
         const x = 16 + column * 28;
@@ -730,7 +747,7 @@ const storeWindows = [
       }
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let shelf = 0; shelf < 4; shelf++) {
       paintShelf(ctx, 8, 46 + shelf * 24, 240, '#8a5b32');
       for (let i = 0; i < 17; i++) {
@@ -753,13 +770,13 @@ const storeWindows = [
       }
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let shelf = 0; shelf < 5; shelf++) {
       paintShelf(ctx, 8, 42 + shelf * 19, 168, '#dfe3e3');
       for (let x = 10; x < 172;) {
         const width = 5 + shopArtRandom() * 6;
         paintRect(ctx, pickRandom(blossomColors.concat(bottleColors)), x, 42 + shelf * 19 - 8 - shopArtRandom() * 6, width - 1, 14);
-        paintRect(ctx, '#efe9da', x, 42 + shelf * 19, (168 - x > 0, 0), 0);
+        paintRect(ctx, '#efe9da', x, 42 + shelf * 19, ((168 - x > 0) as boolean, 0), 0);
         x += width;
       }
     }
@@ -770,7 +787,7 @@ const storeWindows = [
       }
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let shelf = 0; shelf < 4; shelf++) {
       paintShelf(ctx, 8, 48 + shelf * 23, 240, '#6b4527');
       for (let i = 0; i < 14; i++) {
@@ -789,7 +806,7 @@ const storeWindows = [
   },
 ];
 
-const paintDressForm = (ctx, x: number, dressColor: string, scale = 1) => {
+const paintDressForm = (ctx: OffscreenCanvasRenderingContext2D, x: number, dressColor: string, scale = 1) => {
   paintEllipse(ctx, '#e6ddd0', x, 16, 6, 8);
   paintDress(ctx, x, 26, 74, dressColor);
   ctx.lineWidth = 6;
@@ -806,7 +823,7 @@ const paintDressForm = (ctx, x: number, dressColor: string, scale = 1) => {
   paintRect(ctx, '#8a8a8a', x - 10, 124, 20, 3);
 };
 
-const paintCakeStand = (ctx, x: number, topY: number, width: number) => {
+const paintCakeStand = (ctx: OffscreenCanvasRenderingContext2D, x: number, topY: number, width: number) => {
   paintRect(ctx, '#c9a54a', x - width / 2, topY, width, 2.5);
   paintRect(ctx, '#c9a54a', x - 1.5, topY, 3, 127 - topY);
   paintRect(ctx, '#c9a54a', x - 8, 124, 16, 3);
@@ -814,7 +831,7 @@ const paintCakeStand = (ctx, x: number, topY: number, width: number) => {
 
 /** узкие витрины: книги, платья, торты, вино, матрёшки, фрукты */
 const boutiqueWindows = [
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (const [x, stackHeight] of [
       [22, 4],
       [62, 6],
@@ -834,12 +851,12 @@ const boutiqueWindows = [
     }
     paintRect(ctx, '#6b4527', 2, 90, 124, 3);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintDressForm(ctx, 36, '#7c2f35');
     paintDressForm(ctx, 88, '#2f4b5e');
     paintRect(ctx, '#c8892a', 108, 112, 14, 14);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintCakeStand(ctx, 30, 88, 44);
     paintCakeStand(ctx, 92, 72, 52);
     paintEllipse(ctx, '#f3e6d0', 30, 80, 17, 9);
@@ -852,7 +869,7 @@ const boutiqueWindows = [
       paintBreadLoaf(ctx, 10 + i * 15.5, 125, 8);
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let i = 0; i < 9; i++) {
       paintBottle(ctx, 8 + i * 13, 126, 44 + shopArtRandom() * 16, pickRandom(bottleColors));
     }
@@ -862,14 +879,14 @@ const boutiqueWindows = [
     }
     paintRect(ctx, '#5c3a1f', 80, 80, 48, 4);
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let i = 0; i < 5; i++) {
       const x = 14 + i * 25;
       paintRect(ctx, pickRandom(['#6b7a80', '#a5583a', '#cfd4d2']), x - 8, 100, 16, 26);
       paintBouquet(ctx, x, 84 - (i & 1) * 10, 16, blossomColors[i]);
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let i = 0; i < 4; i++) {
       const scale = 1 - 0.18 * i;
       const x = 20 + i * 27;
@@ -883,7 +900,7 @@ const boutiqueWindows = [
       paintRect(ctx, pickRandom(blossomColors), 14 + i * 18, 44, 12, 14);
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     for (let shelf = 0; shelf < 3; shelf++) {
       paintRect(ctx, '#8a5b32', 4 + shelf * 8, 102 - shelf * 22, 120 - shelf * 16, 3);
       for (let i = 0; i < 9 - shelf; i++) {
@@ -894,7 +911,7 @@ const boutiqueWindows = [
       paintRect(ctx, pickRandom(blossomColors), 6 + i * 20, 108, 17, 18);
     }
   },
-  (ctx) => {
+  (ctx: OffscreenCanvasRenderingContext2D) => {
     paintEllipse(ctx, '#c9a54a', 64, 84, 20, 24);
     paintRect(ctx, '#c9a54a', 50, 54, 28, 8);
     paintEllipse(ctx, '#c9a54a', 64, 50, 9, 7);
@@ -914,9 +931,9 @@ export const buildFacadeAtlas = (contextOptions = {}) => {
   const ctx = canvas.getContext('2d', {
     ...contextOptions,
     willReadFrequently: true,
-  });
+  })!;
   ctx.lineCap = 'round';
-  const paintCell = (painter, index: number, cellWidth: number, rowTop: number) => {
+  const paintCell = (painter: ShopPainter, index: number, cellWidth: number, rowTop: number) => {
     const perRow = 1024 / cellWidth;
     shopWindowsState.shopArtSeed = index * 7919 + 13;
     ctx.save();

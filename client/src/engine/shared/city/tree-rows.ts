@@ -19,13 +19,16 @@ export const shrubBeds = [
   ...[-9644, -9630, -9617, -9603].map((y) => [469.6, y, 1.2, 2.8]),
 ];
 
-export const flowerbeds = [
-  ...[30, 44, 58].flatMap((offset) => [
+/** клумба: чаша, шар или ковёр с поворотом и размерами */
+export type Flowerbed = [kind: string, x: number, y: number, angle?: number, carpetLength?: number, carpetWidth?: number];
+
+export const flowerbeds: Flowerbed[] = [
+  ...[30, 44, 58].flatMap((offset): Flowerbed[] => [
     ['bowl', 367, -9681 + offset],
     ['bowl', 367, -9681 - offset],
   ]),
-  ...[-9585, -9606, -9627, -9648].map((y) => ['ball', 311.5, y]),
-  ...[-9713, -9733, -9753, -9773].map((y) => ['ball', 317.6, y]),
+  ...[-9585, -9606, -9627, -9648].map((y): Flowerbed => ['ball', 311.5, y]),
+  ...[-9713, -9733, -9753, -9773].map((y): Flowerbed => ['ball', 317.6, y]),
   ['carpet', 2202.8, 1640.8, 72.3, 26.4, 8.6],
   ...gardenCarpets,
 ];

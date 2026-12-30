@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { pedestalGranite } from '../kit.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** фасад концертного зала «Октябрьский» */
-export function addOktyabrskyConcertHall(mesh) {
+export function addOktyabrskyConcertHall(mesh: MeshBuilder) {
   mesh
     .at(2738.7, -370.8, -119.7)
     .box(0, 0, 0.4, 67, 16.6, 0.8, 18, [50, 60, 70], 240)

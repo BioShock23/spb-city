@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { cityEnabled } from '../../shared/driving/enabled.ts';
 import { roadClear } from './street.ts';
 import { addMarkings } from './build-street-tile/markings.ts';
@@ -41,6 +40,76 @@ import { clipperScale, toClipperPath } from '../geometry/polygon-clipping.ts';
 import { liftLinesOntoBridges } from '../geometry/roads.ts';
 import { paintGroundMask } from './ground-mask.ts';
 import { addBox } from '../geometry/facades.ts';
+import type { Path } from 'clipper-lib';
+import type { Buildings } from '../../shared/city/decode/buildings.ts';
+import type { ExtendedStreetKit } from '../props/sidewalk-furniture/extend-street-kit.ts';
+import type { NearestRoadFinder } from './build-street-tile/road-probes.ts';
+import type { Road, WaterPolygon } from '../../shared/city/decode/roads-and-water.ts';
+import type { TramTrack } from '../../shared/driving/road-render.ts';
+import type { Rasterize } from '../../shared/driving/road-obstacles.ts';
+
+/** экземпляры предметов по видам, восемь чисел на предмет */
+export type StreetInstances = Record<'stop' | 'bench', number[]> & Record<string, number[]>;
+
+/** свободные предметы, по пять чисел на предмет */
+export type LooseProps = number[] & {
+  /** доставляет мелочь у детских площадок */
+  yard?: () => void;
+};
+
+/** предметы улиц и дворов плитки */
+export type TilePropKit = ExtendedStreetKit & ReturnType<typeof createYardKit>;
+
+/** всё, чем пользуются части уличного слоя */
+export interface StreetTileParts {
+  tile: number;
+  originX: number;
+  originY: number;
+  tileUnits: number;
+  roads: Road[];
+  tramLines: TramTrack[];
+  roadPolygons: Path[];
+  ponds: WaterPolygon[];
+  pondPaths: Path[];
+  blocks: Path[];
+  tileSquare: Path[];
+  ground: TileMeshBuilder;
+  decals: TileMeshBuilder;
+  snowMesh: TileMeshBuilder;
+  solids: SubTileMeshBuilder;
+  propKit: TilePropKit;
+  looseProps: LooseProps;
+  cars: number[];
+  instances: StreetInstances;
+  segments: number[];
+  buildings: Buildings;
+  /** первый дом плитки, меньше нуля если домов нет */
+  first: number;
+  /** занятые места лепнины, чтобы не ставить её дважды */
+  busy: Set<string>;
+  transfers: ArrayBuffer[];
+  isInTile: PlaceTest;
+  isAtEntrance: PlaceTest;
+  isInPark: PlaceTest;
+  isNearLandmark: PlaceTest;
+  isOnRoad: PlaceTest;
+  isOnRoadway: PlaceTest;
+  isOnLawn: PlaceTest;
+  findNearestRoad: NearestRoadFinder;
+  addInstance: AddInstance;
+  addRoadRibbon: ReturnType<typeof createRoadRibbon>;
+  addWire: ReturnType<typeof createWireDrawer>;
+}
+
+/** место предмета с карты вдобавок к частям плитки */
+export interface MappedObjectParts extends StreetTileParts {
+  x: number;
+  y: number;
+}
+
+export type PlaceTest = (x: number, y: number) => boolean;
+
+export type AddInstance = (kind: string, x: number, y: number, height: number, angle: number, ...extra: number[]) => void;
 
 /** уличный слой плитки: дороги, тротуары, машины, реквизит, провода */
 export function buildStreetTile(tile: number) {
@@ -48,7 +117,7 @@ export function buildStreetTile(tile: number) {
   const row = (tile / TILE_COLUMNS) | 0;
   const originX = CITY_MIN_X + column * TILE_SIZE;
   const originY = CITY_MIN_Y + row * TILE_SIZE;
-  const transfers = [];
+  const transfers: ArrayBuffer[] = [];
   const ground = new TileMeshBuilder();
   const decals = new TileMeshBuilder();
   const roads = (workerCityState.roadsByTileWorkerCity.get(tile) || []).filter((road) => road.roadClass < 6);
@@ -67,18 +136,18 @@ export function buildStreetTile(tile: number) {
   addPassages({ tile, originX, originY, ground });
   const solids = new SubTileMeshBuilder();
   const snowMesh = new TileMeshBuilder();
-  const propKit = extendStreetKit(solids, addBox, snowMesh, decals, createStreetKit(solids, addBox, snowMesh));
-  const looseProps = [];
+  const propKit = extendStreetKit(solids, addBox, snowMesh, decals, createStreetKit(solids, addBox, snowMesh)) as TilePropKit;
+  const looseProps: LooseProps = [];
   Object.assign(propKit, createLooseKit(looseProps, originX, originY), createYardKit(solids, addBox, propKit));
   const onLane = cityEnabled && roadClear.corridor(roads).overlaps;
-  if (onLane) roadClear.props(propKit, solids, collectObstacleCells, onLane, originX, originY);
+  if (onLane) roadClear.props(propKit, solids, collectObstacleCells as unknown as Rasterize, onLane, originX, originY);
   const isAtEntrance = createEntranceTest(originX, originY, tile);
   const isInPark = createParkTest(tile);
   const isNearLandmark = createLandmarkTest(originX, originY);
-  const cars = [];
+  const cars: number[] = [];
   parkAlongRoads({ tile, roads, isAtEntrance, isInPark, isNearLandmark, originX, originY, cars });
   fillYards({ tile, originX, originY, isAtEntrance, ponds, cars, isInPark, isNearLandmark, decals, solids, propKit });
-  const instances = {
+  const instances: StreetInstances = {
     panelBalcony: [],
     glazedBalcony: [],
     porch: [],
@@ -99,9 +168,9 @@ export function buildStreetTile(tile: number) {
   const buildings = workerCityState.workerCity.buildings;
   const first = buildings.firstInTile[tile];
   const isInTile = (x: number, y: number) => x >= originX && x < originX + TILE_SIZE && y >= originY && y < originY + TILE_SIZE;
-  const addInstance = (kind: number, x: number, y: number, height: number, angle, ...extra) =>
+  const addInstance = (kind: string, x: number, y: number, height: number, angle: number, ...extra: number[]) =>
     (height < 0.6 && isOnBridgeApproach(x, y, 0.5)) || instances[kind].push(x - originX, height, -(y - originY), angle, ...extra);
-  const busy = new Set();
+  const busy = new Set<string>();
   placePorchesAndBalconies({ busy, first, buildings, tile, segments, addInstance });
   for (const kind in facadeTrimBuilders) {
     instances[kind] = [];
@@ -131,7 +200,7 @@ export function buildStreetTile(tile: number) {
   placeStreetProps({ instances, originX, originY, tile, segments, propKit, looseProps, roads, isOnLawn, cars, snowMesh });
   const addWire = createWireDrawer({ isInTile, decals, originX, originY });
   for (const wire of workerCityState.linesByTile.get(tile) || []) {
-    addWire(...wire);
+    addWire(...(wire as Parameters<typeof addWire>));
   }
   placePlaygrounds(tile, isInTile, addInstance);
   if (looseProps.yard) {
@@ -153,7 +222,7 @@ export function buildStreetTile(tile: number) {
   return [
     {
       tileIndex: tile,
-      kind: 1,
+      kind: 1 as const,
       solidCells: solidData ? collectObstacleCells(solidData, transfers) : null,
       loose: looseArray,
       yardPaths: new Float32Array(yardData),
@@ -173,5 +242,5 @@ export function buildStreetTile(tile: number) {
       ...furniture,
     },
     transfers,
-  ];
+  ] satisfies [object, ArrayBuffer[]];
 }

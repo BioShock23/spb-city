@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -6,7 +5,7 @@ import { triangulate } from '../../src/engine/worker/geometry/triangulation.ts';
 
 const square = [0, 0, 10, 0, 10, 10, 0, 10];
 
-const areaOf = (coords, triangles) => {
+const areaOf = (coords: number[], triangles: number[]) => {
   let area = 0;
   for (let i = 0; i < triangles.length; i += 3) {
     const [ax, ay, bx, by, cx, cy] = [0, 1, 2].flatMap((k) => [coords[triangles[i + k] * 2], coords[triangles[i + k] * 2 + 1]]);

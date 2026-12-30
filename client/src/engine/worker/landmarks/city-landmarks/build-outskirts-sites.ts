@@ -1,4 +1,4 @@
-// @ts-nocheck
+import type { decodeDistrictSync } from '../../tiles/district-helpers.ts';
 import { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
 import { addStrokeText } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -16,7 +16,7 @@ const signWhite = [232, 232, 228];
 const mastGrey = [120, 124, 128];
 
 /** вагон метро с окнами, дверями и крышей */
-const addMetroCar = (mesh, x, y, heading: number, hasEndWindows: number) => {
+const addMetroCar = (mesh: MeshBuilder, x: number, y: number, heading: number, hasEndWindows: number) => {
   const carBlue = [30, 70, 150];
   const carSilver = [206, 212, 218];
   mesh
@@ -65,7 +65,7 @@ const addMetroCar = (mesh, x, y, heading: number, hasEndWindows: number) => {
 };
 
 /** станция Девяткино, стройки, вывески МЕГА и красные будки */
-export function buildOutskirtsSites(city) {
+export function buildOutskirtsSites(city: ReturnType<typeof decodeDistrictSync>) {
   const mesh = new MeshBuilder();
   {
     const placeStation = () => mesh.at(7034, 12317, 71.34);

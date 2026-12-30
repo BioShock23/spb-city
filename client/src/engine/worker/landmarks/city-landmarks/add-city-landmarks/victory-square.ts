@@ -1,8 +1,8 @@
-// @ts-nocheck
 import { lampGold } from './colors.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** монумент на площади Победы */
-export function addVictorySquare(mesh) {
+export function addVictorySquare(mesh: MeshBuilder) {
   const monumentGranite = [160, 146, 138];
   const monumentGraniteDark = [104, 96, 92];
   const figureBronze = [74, 80, 70];

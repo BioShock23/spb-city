@@ -1,11 +1,11 @@
-// @ts-nocheck
 import { addWallSlab } from '../../../../shared/geometry/relief-primitives.ts';
 import { addWindow } from '../../facade-kit/kit.ts';
 import { ornamentWhite } from '../kit.ts';
 import { addEnamelTile, addKokoshnik, addKokoshnikRing, mosaicBlue, octagonOptions, placeAt, redBrick, roofTeal } from './brick-decor.ts';
+import type { MeshBuilder } from '../../../../shared/geometry/mesh-builder.ts';
 
 /** восьмигранный барабан под шатром */
-const addDrum = (builder) => {
+const addDrum = (builder: MeshBuilder) => {
   builder
     .lathe(
       3,
@@ -91,7 +91,7 @@ const addDrum = (builder) => {
 };
 
 /** шатёр с рёбрами и слуховыми окнами */
-const addTent = (builder) => {
+const addTent = (builder: MeshBuilder) => {
   addKokoshnikRing(
     builder,
     3,
@@ -153,7 +153,7 @@ const addTent = (builder) => {
 };
 
 /** главка с крестом над шатром */
-const addTentDome = (builder) => {
+const addTentDome = (builder: MeshBuilder) => {
   placeAt(builder, 0, 0);
   builder
     .lathe(
@@ -199,7 +199,7 @@ const addTentDome = (builder) => {
 };
 
 /** центральный шатёр */
-export const addCentralTent = (builder) => {
+export const addCentralTent = (builder: MeshBuilder) => {
   addDrum(builder);
   addTent(builder);
   addTentDome(builder);

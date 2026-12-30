@@ -1,10 +1,14 @@
-// @ts-nocheck
 import { SUMMER_GARDEN_FOUNTAINS, SUMMER_GARDEN_TRELLIS_DATA, decodeDeltaPaths } from '../../shared/places/summer-garden.ts';
 import { vectorLength } from '../../shared/math/vector-length.ts';
 import { hash01 } from '../../shared/city/grid.ts';
 import { addRoofFigure, addStatue } from '../../shared/landmarks/statues.ts';
 import { addSeatedStatue } from './facade-kit.ts';
 import { addWallSlab } from '../../shared/geometry/relief-primitives.ts';
+import type { MeshBuilder } from '../../shared/geometry/mesh-builder.ts';
+import type { AddBox } from '../geometry/facades.ts';
+import type { AddInstance } from '../tiles/build-street-tile.ts';
+import type { StatueOptions } from '../../shared/landmarks/statues/kit.ts';
+import type { TileMeshBuilder } from '../tiles/tile-geometry.ts';
 
 const SUMMER_GARDEN_OUTLINE_DATA = [9320, 8720, 11140, 9550, 11780, 7400, 12130, 4200, 12220, 3720, 11900, 3650, 11060, 3300];
 
@@ -116,7 +120,7 @@ const summerGardenTrellisPaths = decodeDeltaPaths(SUMMER_GARDEN_HEDGE_DATA);
 
 const SUMMER_GARDEN_BOUNDS = [925, 325, 1230, 960];
 
-const isPointInFlatPolygon = (polygon, x: number, y: number) => {
+const isPointInFlatPolygon = (polygon: number[], x: number, y: number) => {
   let isInside = false;
   for (let i = 0, previous = polygon.length - 2; i < polygon.length; previous = i, i += 2) {
     if (
@@ -146,7 +150,7 @@ export const avoidTreeVariant = (seed: number) => {
   return seed;
 };
 
-export function drawSummerGardenMask(ctx, tracePath) {
+export function drawSummerGardenMask(ctx: OffscreenCanvasRenderingContext2D, tracePath: (path: number[]) => void) {
   const fillPaths = (paths: number[][], style: string) => {
     ctx.fillStyle = style;
     for (const path of paths) {
@@ -161,7 +165,7 @@ export function drawSummerGardenMask(ctx, tracePath) {
   fillPaths(summerGardenHedgePaths.filter(isClosedPath), 'rgb(255,0,0)');
 }
 
-const isClosedPath = (path) => vectorLength(path[0] - path[path.length - 2], path[1] - path[path.length - 1]) < 1;
+const isClosedPath = (path: number[]) => vectorLength(path[0] - path[path.length - 2], path[1] - path[path.length - 1]) < 1;
 
 export const isNearHedgeOrFountain = (x: number, y: number, clearance: number) => {
   for (const hedge of summerGardenHedgePaths) {
@@ -184,7 +188,7 @@ export const isNearHedgeOrFountain = (x: number, y: number, clearance: number) =
 };
 
 /** строит стриженые изгороди в пределах тайла */
-export function buildGardenHedges(builder, addBox, { originX, originY, tileSize }) {
+export function buildGardenHedges(builder: TileMeshBuilder, addBox: AddBox, { originX, originY, tileSize }: { originX: number; originY: number; tileSize: number }) {
   for (const hedge of summerGardenHedgePaths) {
     for (let i = 0; i < hedge.length - 2; i += 2) {
       const midX = (hedge[i] + hedge[i + 2]) / 2;
@@ -217,7 +221,7 @@ export function buildGardenHedges(builder, addBox, { originX, originY, tileSize 
   }
 }
 
-const facingFromHedges = (x: number, y) => {
+const facingFromHedges = (x: number, y: number) => {
   let awayX = 0;
   let awayY = 0;
   for (let i = 0; i < 12; i++) {
@@ -238,11 +242,13 @@ const facingFromHedges = (x: number, y) => {
   return vectorLength(awayX, awayY) > 0.5 ? Math.atan2(awayX, -awayY) : hash01(x, y) * 6.28;
 };
 
-function forEachGardenSculpture(addStatueAt, addBustAt) {
+type PlaceSculpture = (x: number, y: number, noise: number, yaw: number) => void;
+
+function forEachGardenSculpture(addStatueAt: PlaceSculpture, addBustAt: PlaceSculpture) {
   for (const [points, place] of [
     [SUMMER_GARDEN_STATUE_DATA, addStatueAt],
     [SUMMER_GARDEN_BUST_DATA, addBustAt],
-  ]) {
+  ] as [number[], PlaceSculpture][]) {
     for (let i = 0; i < points.length; i += 2) {
       const x = points[i] / 10;
       const y = points[i + 1] / 10;
@@ -251,8 +257,8 @@ function forEachGardenSculpture(addStatueAt, addBustAt) {
   }
 }
 
-export function placeGardenBenches(addProp, isAllowed) {
-  ((points, place) => {
+export function placeGardenBenches(addProp: AddInstance, isAllowed: (x: number, y: number) => unknown) {
+  ((points: number[], place: (x: number, y: number, noise: number) => void) => {
     for (let i = 0; i < points.length; i += 2) {
       const x = points[i] / 10;
       const y = points[i + 1] / 10;
@@ -266,7 +272,7 @@ export function placeGardenBenches(addProp, isAllowed) {
 }
 
 /** чаши фонтанов Летнего сада */
-export function buildGardenFountains(builder) {
+export function buildGardenFountains(builder: MeshBuilder) {
   const stoneColor = [168, 160, 150];
   SUMMER_GARDEN_FOUNTAINS.forEach(([x, y, radius], index) => {
     builder
@@ -371,7 +377,7 @@ const marbleColor = [204, 197, 182];
 const pedestalColor = [150, 142, 130];
 
 /** мраморные статуи и бюсты Летнего сада */
-export function buildGardenSculptures(builder) {
+export function buildGardenSculptures(builder: MeshBuilder) {
   forEachGardenSculpture(
     (x, y, noise: number, yaw) => {
       builder
@@ -384,7 +390,7 @@ export function buildGardenSculptures(builder) {
       const figureIndex = ((noise * 997) % 6) | 0;
       const figureScale = 1.12 + noise * 0.08;
       const turn = Math.PI / 2 + (noise - 0.5) * 0.5;
-      const pose = [
+      const pose = ([
         {
           robe: 1,
           arm: 1,
@@ -414,7 +420,7 @@ export function buildGardenSculptures(builder) {
           robe: 1,
           wreath: 1,
         },
-      ][figureIndex];
+      ] as StatueOptions[])[figureIndex];
       addStatue(builder, 0, 1.54, 0, figureScale, turn, 34, marbleColor, {
         ...pose,
         skin: 15,
@@ -485,7 +491,7 @@ export function buildGardenSculptures(builder) {
 }
 
 /** двустворчатая резная дверь с наличником */
-export function addCarvedDoor(builder, x: number, y: number, doorWidth: number, doorHeight: number, z: number, panelRows: number, frameColor: number[]) {
+export function addCarvedDoor(builder: MeshBuilder, x: number, y: number, doorWidth: number, doorHeight: number, z: number, panelRows: number, frameColor: number[]) {
   const woodColor = [92, 80, 56];
   const shadowColor = [70, 62, 46];
   const frameWidth = doorWidth * 0.09;
@@ -542,16 +548,29 @@ export function addCarvedDoor(builder, x: number, y: number, doorWidth: number, 
   return builder;
 }
 
-let statuePrototypes;
+/** сетка статуи или бюста для расстановки экземплярами */
+interface StatuePrototype {
+  positions: Float32Array;
+  normals: Float32Array;
+  colors: Float32Array;
+  indices: Uint32Array;
+}
+
+export interface StatuePrototypes {
+  stat: StatuePrototype;
+  bust: StatuePrototype;
+}
+
+let statuePrototypes: StatuePrototypes | undefined;
 
 /** кэшированные модели статуи и бюста */
-export function getStatuePrototypes(BuilderClass) {
+export function getStatuePrototypes(BuilderClass: typeof MeshBuilder) {
   if (statuePrototypes) {
     return statuePrototypes;
   }
   const statueColor = [78, 88, 78];
   const stoneColor = [128, 112, 104];
-  const bakeGeometry = (build) => {
+  const bakeGeometry = (build: (builder: MeshBuilder) => void) => {
     const builder = new BuilderClass();
     build(builder);
     const geometry = builder.packGeometry('subarray');
@@ -602,7 +621,7 @@ export function getStatuePrototypes(BuilderClass) {
 }
 
 /** Медный всадник на Гром-камне */
-export function buildBronzeHorseman(builder, x, y) {
+export function buildBronzeHorseman(builder: MeshBuilder, x: number, y: number) {
   const rockColor = [150, 134, 124];
   const bronzeColor = [66, 78, 72];
   builder.at(x, y, 62);

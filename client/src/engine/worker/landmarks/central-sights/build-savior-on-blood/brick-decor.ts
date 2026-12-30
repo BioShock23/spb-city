@@ -1,7 +1,8 @@
-// @ts-nocheck
 import { addFlatPolygon } from '../../../../shared/geometry/relief-primitives.ts';
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
 import { addMosaicIcon, ornamentWhite } from '../kit.ts';
+import type { MeshBuilder, Color } from '../../../../shared/geometry/mesh-builder.ts';
+import type { Flag } from '../../../../shared/math/scalar.ts';
 
 export const redBrick = [142, 96, 82];
 export const domeGold = [255, 190, 70];
@@ -15,14 +16,14 @@ export const octagonOptions = {
 };
 
 /** ставит сетку в точку собора с поворотом вокруг неё */
-export const placeAt = (builder, dx: number, dz: number, turn = 0) => {
+export const placeAt = (builder: MeshBuilder, dx: number, dz: number, turn = 0) => {
   builder.at(728.2, 112, -11.8);
   const origin = builder.w(dx, dz);
   builder.at(origin[0], -origin[1], -11.8 + turn);
 };
 
 /** цветной изразец */
-export const addEnamelTile = (builder, x: number, y: number, tileWidth: number, tileHeight: number, z: number, color: number[], seed: number) =>
+export const addEnamelTile = (builder: MeshBuilder, x: number, y: number, tileWidth: number, tileHeight: number, z: number, color: number[], seed: number) =>
   addFlatPolygon(
     builder,
     [
@@ -52,8 +53,21 @@ export const kokoshnikOutline = (x: number, y: number, archWidth: number, archHe
   return points;
 };
 
+export interface KokoshnikOptions {
+  rim?: Color;
+  fillColor?: Color;
+  /** null: без внутреннего поля */
+  innerColor?: Color | null;
+  segments?: number;
+  /** цвет торца */
+  roof?: Color;
+  hasMosaic?: Flag;
+  iconScale?: number;
+  iconColor?: Color;
+}
+
 /** кокошник с каймой, заполнением и торцом */
-export const addKokoshnik = (builder, x: number, y: number, archWidth: number, archHeight: number, z: number, depth = 0.3, options = {}) => {
+export const addKokoshnik = (builder: MeshBuilder, x: number, y: number, archWidth: number, archHeight: number, z: number, depth = 0.3, options: KokoshnikOptions = {}) => {
   const {
     rim: rimColor = ornamentWhite,
     fillColor = mosaicBlue,
@@ -94,7 +108,7 @@ export const addKokoshnik = (builder, x: number, y: number, archWidth: number, a
 };
 
 /** кольцо кокошников вокруг барабана или башни */
-export const addKokoshnikRing = (builder, x: number, z: number, backZ: number, y: number, archWidth: number, archHeight: number, count: number, options, phase = 0) => {
+export const addKokoshnikRing = (builder: MeshBuilder, x: number, z: number, backZ: number, y: number, archWidth: number, archHeight: number, count: number, options: KokoshnikOptions, phase = 0) => {
   for (let i = 0; i < count; i++) {
     placeAt(builder, x, z, ((i + phase) * 360) / count);
     addKokoshnik(builder, 0, y, archWidth, archHeight, backZ, 0.25, {

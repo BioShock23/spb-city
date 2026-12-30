@@ -1,25 +1,26 @@
-// @ts-nocheck
 import { cityEnabled } from '../../../shared/driving/enabled.ts';
 import { roadCtl } from '../street.ts';
 import { workerCityState } from '../worker-city.ts';
 import { tileBridgeCeiling } from '../../geometry/roads.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
+import type { Vec3 } from '../../../shared/math/vec3.ts';
+import type { StreetTileParts } from '../build-street-tile.ts';
 
 /** рисует ленту вдоль линии: рвёт её на переходах и въездах в туннель, кладёт на мост */
-export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
+export function createRoadRibbon({ tile, originX, originY, decals, roads }: Pick<StreetTileParts, 'tile' | 'originX' | 'originY' | 'decals' | 'roads'>) {
   const crossingPoints = cityEnabled ? roadCtl.gaps(roads) : (workerCityState.pointsByTile.get(tile) || []).filter((node: number[]) => node[0] == 3).map((node) => [node[1], node[2]]);
   const centerX = originX + 250;
   const centerY = originY + 250;
   const bridgeCeiling = tileBridgeCeiling(tile);
-  return (path, heights, width: number, material: number, color, lift, junctionTrim: number, deckTop: number) => {
+  return (path: ArrayLike<number>, heights: ArrayLike<number> | null | undefined, width: number, material: number, color: number[], lift: number, junctionTrim: number, deckTop?: number) => {
     const pointCount = path.length / 2;
-    const isDraped = heights && !(deckTop > 2.7) && bridgeCeiling;
+    const isDraped = heights && !(deckTop! > 2.7) && bridgeCeiling;
     const offsets = isDraped && width > 4 ? [0.5, 0.25, 0, -0.25, -0.5] : [0.5, -0.5];
     const offsetCount = offsets.length;
-    let strip = [];
+    let strip: number[][] = [];
     let travelled = 0;
     const flushStrip = () => {
-      let previousRow;
+      let previousRow: number | undefined;
       if (material == 5 && strip.length > 1) {
         strip = fadeStripEnds(strip);
       }
@@ -41,7 +42,7 @@ export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
             0,
             1,
             0,
-            ...color,
+            ...(color as Vec3),
             point[3] % 1400,
             width * offset,
             point[4] ?? 255,
@@ -83,7 +84,7 @@ export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
           prevZ + ((z - prevZ) * distance) / segmentLength,
           travelled + distance,
         ];
-        const crossings = [];
+        const crossings: number[][] = [];
         if (material == 5) {
           for (const [x2, y2, pad = 2.4] of crossingPoints) {
             const along = ((x2 - prevX) * (x - prevX) + (y2 - prevY) * (y - prevY)) / (segmentLength || 1);
@@ -97,7 +98,7 @@ export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
           }
         }
         crossings.sort((a, b) => a[0] - b[0]);
-        for (const [crossing, pad] of [...crossings, [null, 0]]) {
+        for (const [crossing, pad] of [...crossings, [null, 0]] as [crossing: number | null, pad: number][]) {
           const end = crossing === null ? to : Math.min(to, crossing - pad);
           if (end > from) {
             if (!strip.length) {
@@ -128,11 +129,11 @@ export function createRoadRibbon({ tile, originX, originY, decals, roads }) {
 }
 
 /** добавляет точки у концов полосы и прозрачность разметки: ноль на концах, полная через семь метров */
-function fadeStripEnds(strip) {
+function fadeStripEnds(strip: number[][]) {
   const startDistance = strip[0][3];
   const endDistance = strip[strip.length - 1][3];
   const taper = Math.min(7, (endDistance - startDistance) * 0.45);
-  const refined = [];
+  const refined: number[][] = [];
   strip.forEach((point: number[], i: number) => {
     if (i) {
       const previous = strip[i - 1];

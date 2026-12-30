@@ -1,8 +1,10 @@
-// @ts-nocheck
 import { vectorLength } from '../../../../shared/math/vector-length.ts';
+import type { QuadCorners } from '../../tile-geometry.ts';
+import type { Vec3 } from '../../../../shared/math/vec3.ts';
+import type { PassageParts } from '../passages.ts';
 
 /** отрезок арки: свод с двух сторон, пол и торцы у продлённых концов */
-export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vaultColor, halfWidth, height, extendedEnds }) {
+export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vaultColor, halfWidth, height, extendedEnds }: Pick<PassageParts, 'xs' | 'i' | 'ys' | 'ground' | 'normalsX' | 'normalsY' | 'vaultColor' | 'halfWidth' | 'height' | 'extendedEnds'>) {
   const ax = xs[i];
   const ay = ys[i];
   const bx = xs[i + 1];
@@ -19,8 +21,8 @@ export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vault
       y,
       -(ys[i + end] + normalsY[i + end] * offset),
       14,
-      ...normal,
-      ...vaultColor,
+      ...(normal as Vec3),
+      ...(vaultColor as Vec3),
       texU,
       texV,
     );
@@ -38,7 +40,7 @@ export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vault
     const outU = (y1 - y0) / profileLength;
     const outY = -(u1 - u0) / profileLength;
     const normal = [-dirY * outU, outY, -dirX * outU];
-    const face = [
+    const face: QuadCorners = [
       vertexAt(0, u0, y0 + 0.1, normal, 0, k),
       vertexAt(1, u0, y0 + 0.1, normal, segmentLength, k),
       vertexAt(1, u1, y1 + 0.1, normal, segmentLength, k + 1),
@@ -75,14 +77,14 @@ export function addPassageSection({ xs, i, ys, ground, normalsX, normalsY, vault
           sign * dirX,
           0,
           -sign * dirY,
-          ...vaultColor,
+          ...(vaultColor as Vec3),
           offset,
           y,
         );
       for (let k = 1; k < profile.length - 2; k++) {
         const [u0, y0] = profile[k];
         const [u1, y1] = profile[k + 1];
-        const face = [frontVertex(u0, 0.1), frontVertex(u1, 0.1), frontVertex(u1, y1 + 0.1), frontVertex(u0, y0 + 0.1)];
+        const face: QuadCorners = [frontVertex(u0, 0.1), frontVertex(u1, 0.1), frontVertex(u1, y1 + 0.1), frontVertex(u0, y0 + 0.1)];
         ground.quad(...face);
         ground.quad(face[1], face[0], face[3], face[2]);
       }

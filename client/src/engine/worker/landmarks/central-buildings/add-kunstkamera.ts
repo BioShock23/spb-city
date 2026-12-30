@@ -1,13 +1,14 @@
-// @ts-nocheck
 import { ivoryWhite, spireGold } from './kit.ts';
 import { addBalustrade, addColumn, addWindow } from '../facade-kit/kit.ts';
 import { buildFacade } from '../facade-kit/build-facade.ts';
 import { addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { alignToEdge } from '../famous-buildings/kit.ts';
 import { OCTAGON_LATHE } from '../../../shared/city/district-data.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** Кунсткамера с многоярусной башней и армиллярной сферой */
-export function addKunstkamera(mesh) {
+export function addKunstkamera(mesh: MeshBuilder) {
   const facadeTeal = [88, 152, 152];
   const glassTeal = [140, 158, 154];
   const facadeStyle = {
@@ -28,7 +29,7 @@ export function addKunstkamera(mesh) {
       [10.4, 0.4, 0.3],
       [10.8, 0.7, 0.7],
     ],
-  };
+  } satisfies FacadeSpec;
   const addWing = (path: number[][], overrides = {}) => {
     const facade = buildFacade(mesh, path, {
       ...facadeStyle,
@@ -101,7 +102,7 @@ export function addKunstkamera(mesh) {
     addBalustrade(mesh, -7, 7, 17, 7.1, ivoryWhite, 1, 0.7);
   }
   mesh.at(towerX, towerZ, towerTurn);
-  const addTowerTier = (baseY: number, radius: number, tierHeight: number, unusedA?, unusedB?) => {
+  const addTowerTier = (baseY: number, radius: number, tierHeight: number, unusedA?: unknown, unusedB?: unknown) => {
     mesh.lathe(
       0,
       baseY,

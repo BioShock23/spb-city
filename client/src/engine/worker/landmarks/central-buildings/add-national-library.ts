@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { graniteRed } from './kit.ts';
 import { addBalustrade, addWindow, archOutline } from '../facade-kit/kit.ts';
 import { addRoofStatue } from '../facade-kit/build-winter-palace-facades.ts';
@@ -7,9 +6,11 @@ import { alignToEdge } from '../famous-buildings/kit.ts';
 import { addFlatPolygon, addWallSlab } from '../../../shared/geometry/relief-primitives.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { addInscription } from '../../../shared/geometry/lettering.ts';
+import type { MeshBuilder } from '../../../shared/geometry/mesh-builder.ts';
+import type { FacadeSpec } from '../facade-kit/build-facade.ts';
 
 /** Российская национальная библиотека с закруглённым углом и колоннадой */
-export function addNationalLibrary(mesh) {
+export function addNationalLibrary(mesh: MeshBuilder) {
   const facadeGrey = [206, 209, 214];
   const trimWhite = [236, 236, 232];
   const statueStone = [196, 196, 190];
@@ -30,7 +31,7 @@ export function addNationalLibrary(mesh) {
       [14.5, 0.35, 0.9],
       [14.85, 0.3, 1.15],
     ],
-  };
+  } satisfies FacadeSpec;
   const cornerStart = [1134.8, -567.2];
   const cornerPath = [];
   buildFacade(mesh, [cornerStart, [1124.6, -564.6]], {
@@ -123,7 +124,7 @@ export function addNationalLibrary(mesh) {
     ['РОССИЙСКАЯ', 0.23],
     ['НАЦИОНАЛЬНАЯ', 0.5],
     ['БИБЛИОТЕКА', 0.77],
-  ]) {
+  ] satisfies [word: string, share: number][]) {
     cornerFacade.go(cornerLength * share);
     addInscription(mesh, word, [0, 16.3, 0.42], [1, 0, 0], [0, 0, 1], 0.7, 17, [70, 72, 74]);
   }
