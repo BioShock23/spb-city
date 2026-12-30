@@ -18,7 +18,6 @@ import {
   withNearbyAudio,
   woodBrown,
 } from '../gag-kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { handPoses } from '../../people/hand-poses.ts';
@@ -26,11 +25,11 @@ import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PosedPerson } from '../../people/figure.ts';
 
-/** сценка «Один лифт на человейник»: перегруз, толстяк и котёнок */
+/** сценка «Один лифт на человейник»: перегруз, толстяк */
 export const singleLiftGag: Scene = {
   id: 'liftm',
   title: 'Один лифт на человейник',
-  words: 'лифт перегруз человейник мурино очередь котёнок',
+  words: 'лифт перегруз человейник мурино очередь',
   x: 6763.49,
   y: 12652.23,
   yaw: 95.2,
@@ -273,15 +272,6 @@ export const singleLiftGag: Scene = {
         linearColor('#e8b83a'),
       );
     });
-    const kitten = createCat(
-      stage,
-      {
-        x: 0,
-        z: -60,
-        scale: 0.62,
-      },
-      '#8a8f96',
-    );
     const losingWeightBubble = createThoughtSign(stage, 'Я худею!', 1.9);
     const someoneExitBubble = createThoughtSign(
       stage,
@@ -290,7 +280,6 @@ export const singleLiftGag: Scene = {
       2.3,
     );
     const withoutBagBubble = createThoughtSign(stage, 'А без пакета?', 2.4);
-    const soThatsWhoBubble = createThoughtSign(stage, 'Так вот кто!', 2.2);
     const downAgainBubble = createThoughtSign(stage, 'Опять внизу…', 2.3);
     const fireCue = createCueTrigger();
     const carryBoxPose = makeCarryBoxPose(0.33, 1.1, 0.34);
@@ -305,7 +294,7 @@ export const singleLiftGag: Scene = {
         const clock = time < 0 ? 0 : time % 34;
         const cabinY = 0.08 + 6.6 * (smoothStepPose(clock, 21.4, 25.6) - smoothStepPose(clock, 28.6, 32.4));
         const doorOpen = 1 - smoothStepPose(clock, 19.4, 20.6) + smoothStepPose(clock, 32.6, 33.4);
-        const isOverloaded = (clock > 4.6 && clock < 8.1) || (clock > 9.9 && clock < 16.6);
+        const isOverloaded = (clock > 4.6 && clock < 8.1) || (clock > 9.9 && clock < 13.2);
         const shake = isOverloaded ? 0.012 * Math.sin(clock * 50) : 0;
         const sag = isOverloaded ? -0.05 : 0;
         fireCue(clock, 'g', 4.6, () => withNearbyAudio(stage, (sound) => sound.sub1('chime')));
@@ -328,7 +317,7 @@ export const singleLiftGag: Scene = {
           }
         });
         const isSignBlinking = isOverloaded && (clock * 3) % 1 < 0.62;
-        const isGoing = clock > 16.8 && clock < 21.4;
+        const isGoing = clock > 13.4 && clock < 21.4;
         if (isSignBlinking) {
           placeBone(signBones[0], 0, 3.22, shaftZ + shaftDepth / 2 + 0.12);
         } else {
@@ -341,7 +330,6 @@ export const singleLiftGag: Scene = {
         }
         const squeeze = smoothStepPose(clock, 2.2, 4.4) - smoothStepPose(clock, 7.2, 8.4) + smoothStepPose(clock, 8.9, 10) + 0;
         const isTurning = isOverloaded && clock < 14.6;
-        const lookAtKitten = getShowWindow(clock, 14.2, 18.4);
         passengers.forEach(([passenger, x, z], i) => {
           const squeezeScale = 1 - 0.16 * clampUnit(squeeze) * (z > 0 ? 1 : 0.4);
           passenger
@@ -355,8 +343,8 @@ export const singleLiftGag: Scene = {
               ...relaxPose,
               free: 1,
               head: [
-                isTurning ? -6 : clock > 16 && clock < 18.6 ? 26 : 0,
-                lookAtKitten > 0.2 ? (x < 0 ? 24 : -24) : 8 * Math.sin(clock * 0.7 + i),
+                isTurning ? -6 : 0,
+                8 * Math.sin(clock * 0.7 + i),
                 0,
               ],
               ...[
@@ -413,7 +401,7 @@ export const singleLiftGag: Scene = {
                 ...relaxPose,
                 ...bellyClutchPose,
                 torso: [-10, 0, 0],
-                head: [lookAtKitten > 0.2 ? 30 : -10, 0, 0],
+                head: [-10, 0, 0],
               },
             );
           }
@@ -433,30 +421,6 @@ export const singleLiftGag: Scene = {
           placeBone(groceryBag, rightHand.x, rightHand.y - 0.55, rightHand.z, fatMan.a);
         } else {
           placeBone(groceryBag, 1.55, 0.06, 0.55, 20);
-        }
-        const kittenExit = smoothStepPose(clock, 14.6, 16.6);
-        if (clock < 14.2) {
-          kitten.set({
-            x: 0,
-            y: -20,
-            z: -60,
-            scale: 0.62,
-          });
-        } else {
-          kitten.set(
-            {
-              x: lerp(0.25, 1.15, kittenExit),
-              y:
-                lerp(cabinY + 0.1, 0.06, smoothStepPose(clock, 15.4, 15.7)) +
-                0.05 * Math.abs(Math.sin(clock * 12)) * (kittenExit < 1 && kittenExit > 0 ? 1 : 0),
-              z: lerp(cabinStandZ + 0.25, 0.95, kittenExit),
-              a: kittenExit < 1 ? 40 : lerp(40, 0, smoothStepPose(clock, 16.6, 17)),
-              scale: 0.55,
-            },
-            0,
-            14 * Math.sin(clock * 4),
-            clock > 21 ? 20 : 0,
-          );
         }
         queuers.forEach((queuer, i) => {
           const isLiftAway = clock > 21.6 && clock < 26;
@@ -488,7 +452,6 @@ export const singleLiftGag: Scene = {
         losingWeightBubble.show(0.1, 2.3, 0.7, getShowWindow(clock, 2.6, 4.6));
         someoneExitBubble.show(-0.6, 2.35, 0.35, getShowWindow(clock, 5.2, 7.6));
         withoutBagBubble.show(0.4, 2.3, 0.7, getShowWindow(clock, 10.2, 13));
-        soThatsWhoBubble.show(-0.3, 2.35, 0.5, getShowWindow(clock, 15.2, 18.6));
         downAgainBubble.show(0, 2.75, 0.3, getShowWindow(clock, 31.2, 33.8));
       },
     };

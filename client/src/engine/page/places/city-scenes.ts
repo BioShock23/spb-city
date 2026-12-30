@@ -3,7 +3,6 @@ import { luzhaScene } from './city-scenes/luzha.ts';
 import { vannaScene } from './city-scenes/vanna.ts';
 import { driftScene } from './city-scenes/drift.ts';
 import { fenyScene } from './city-scenes/feny.ts';
-import { kotkapScene } from './city-scenes/kotkap.ts';
 import { ulovScene } from './city-scenes/ulov.ts';
 import { namyvScene } from './city-scenes/namyv.ts';
 import { korgiScene } from './city-scenes/korgi.ts';
@@ -35,8 +34,6 @@ cityScenes.push(vannaScene);
 cityScenes.push(driftScene);
 
 cityScenes.push(fenyScene);
-
-cityScenes.push(kotkapScene);
 
 cityScenes.push(ulovScene);
 

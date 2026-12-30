@@ -22,7 +22,6 @@ import {
   newspaperGrip,
   rightGripAt,
 } from './kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
@@ -41,7 +40,7 @@ export const nalegkeScene: Scene = {
   clear: 8,
   near: 40,
   size: 30,
-  note: 'Финляндский вокзал, пятница. Берём только самое нужное: рассаду, кота, деда.',
+  note: 'Финляндский вокзал, пятница. Берём только самое нужное: рассаду, абажур, деда.',
   build(scene) {
     const cartBone = scene.bone();
     const sofaBone = scene.bone();
@@ -238,16 +237,6 @@ export const nalegkeScene: Scene = {
         }
       }
     });
-    const cat = createCat(
-      scene,
-      {
-        x: 0,
-        z: 0,
-        scale: 0.95,
-        a: 20,
-      },
-      '#3a3a3e',
-    );
     const lampshade = addSceneProp(scene, (painter) => {
       painter.cylinder(
         0,
@@ -379,17 +368,6 @@ export const nalegkeScene: Scene = {
           head: [isRolling || tremble ? 6 : isGrandpaLooking ? -6 : 14, departTime ? 0 : 8 * Math.sin(storyTime * 0.6), 0],
         });
         holdBetweenHands(grandpa, newspaper, sway * 0.6);
-        point = pointOnSofa(0.72, 0.3);
-        cat.set(
-          {
-            x: point[0],
-            y: point[1],
-            z: 0.1,
-          },
-          20 * Math.sin(storyTime * 0.9),
-          22 * Math.sin(storyTime * 2),
-          tremble ? 8 : 0,
-        );
         point = pointOnSofa(-0.78, 1.05);
         lampshade.set({
           x: point[0],

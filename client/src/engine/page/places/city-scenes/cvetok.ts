@@ -9,20 +9,19 @@ import {
   loopTime,
   rampUpDown,
 } from '../scene-kit.ts';
-import { IRON_BLACK, addPropSet, addSceneProp, cameraPose, cityScenesState, hashNoise, headingFromDelta, shrugPose } from './kit.ts';
-import { createCat } from '../scene-props.ts';
+import { IRON_BLACK, addPropSet, addSceneProp, cameraPose, cityScenesState, hashNoise, shrugPose } from './kit.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
+import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
-import { clampUnit, fract, lerp, lerpDegrees } from '../../../shared/math/scalar.ts';
+import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { PropShape } from '../../../shared/geometry/prop-shape.ts';
-import type { BeastPlace } from '../scene-props.ts';
 import type { Bone } from '../scene-engine/stage.ts';
 
 export const cvetokScene: Scene = {
   id: 'cvetok',
   title: 'Цветёт раз в год',
-  words: ['ботанический сад', 'цветок', 'очередь', 'кот', 'оранжерея', 'аптекарский остров'],
+  words: ['ботанический сад', 'цветок', 'очередь', 'оранжерея', 'аптекарский остров'],
   x: 303,
   y: 3496.5,
   yaw: 214,
@@ -242,40 +241,7 @@ export const cvetokScene: Scene = {
       fat: 0.5,
       hat: 'none',
     });
-    const cat = createCat(
-      scene,
-      {
-        x: -9,
-        z: 3.2,
-        a: 90,
-        scale: 1.15,
-        stand: 1,
-      } as BeastPlace,
-      '#d07a2c',
-      {
-        stand: 1,
-      },
-    );
-    const catLegs = [0, 1].map(() =>
-      addSceneProp(scene, (painter) => {
-        for (const side of [-0.075, 0.075]) {
-          painter.cylinder(
-            side,
-            -0.2,
-            0,
-            [
-              [0.036, 0],
-              [0.033, 0.2],
-            ],
-            linearColor('#d07a2c'),
-            6,
-          );
-        }
-      }),
-    );
     const countdownBubble = createThoughtSign(scene, 'Три… два… один…', 2.7);
-    const kittyBubble = createThoughtSign(scene, 'Ой, котик!', 2);
-    const kittyShoutBubble = createThoughtSign(scene, 'КОТИК!!!', 2.1);
     const whenBubble = createThoughtSign(scene, 'Ну когда уже?', 2.4);
     const nextYearBubble = createThoughtSign(scene, 'Через год', 2);
     return {
@@ -320,58 +286,15 @@ export const cvetokScene: Scene = {
               : HIDDEN_PLACE,
           );
         });
-        const catX =
-          time < 4.6
-            ? -7
-            : time < 8.6
-              ? lerp(-7, -0.2, (time - 4.6) / 4)
-              : time < 13.6
-                ? -0.2
-                : lerp(-0.2, 8, clampUnit((time - 13.6) / 4.2));
-        const isCatRunning = (time > 4.6 && time < 8.6) || (time > 13.6 && time < 17.8);
-        const catZ = 3;
-        cat.set(
-          time < 4.6 || time > 17.8
-            ? {
-                x: -60,
-              }
-            : {
-                x: catX,
-                z: catZ,
-                a: isCatRunning ? 90 : 30 + 20 * Math.sin(time),
-              },
-          isCatRunning ? 0 : -20 * Math.sin(time * 1.4),
-          20 * Math.sin(time * 3),
-          0,
-        );
-        catLegs.forEach((legPair, i) =>
-          legPair.set(
-            time < 4.6 || time > 17.8
-              ? HIDDEN_PLACE
-              : {
-                  x: catX + (isCatRunning ? 1 : 0.5) * (i ? 0.2 : -0.22),
-                  y: 0.24,
-                  z: catZ + (isCatRunning ? 0 : 0.4 * (i ? 0.4 : -0.4)),
-                  a: -90,
-                  pitch: isCatRunning ? 26 * Math.sin(time * 12 + i * 3.1) : 0,
-                  scale: 1.15,
-                },
-          ),
-        );
-        const isCatAround = time > 5.6 && time < 16.6;
         queue.forEach((visitor, i) => {
           const distraction =
             smoothStepPose(time, 5.4 + hashNoise(i) * 1.6, 6.2 + hashNoise(i) * 1.6) *
             (1 - smoothStepPose(time, 16 + hashNoise(i, 2) * 0.6, 17 + hashNoise(i, 2) * 0.6));
-          const headingToCat = headingFromDelta(catX - visitor.x, catZ - visitor.z);
-          visitor.at(-2.7 + i * 0.92, 1.25 + (i % 2) * 0.55, lerpDegrees(180, lerpDegrees(0, headingToCat, 0.8), distraction)).pose(
+          visitor.at(-2.7 + i * 0.92, 1.25 + (i % 2) * 0.55, 180).pose(
             distraction > 0.5
               ? {
-                  ...cameraPose(-0.16),
-                  torso: [16, 0, 0],
-                  head: [16, 0, 0],
-                  leftKnee: 12,
-                  rightKnee: 12,
+                  ...namedPoses.phone,
+                  head: [26, 0, 0],
                 }
               : time > 19 && time < 25
                 ? composePose('phone', 0, handPoses.toLeftHand(handPoses.shrugHand), {
@@ -404,8 +327,6 @@ export const cvetokScene: Scene = {
               : shrugPose,
         );
         countdownBubble.show(-2.6, 2, -1.2, rampUpDown(time, 1.4, 1.7, 5, 5.3));
-        kittyBubble.show(-1.6, 2.3, 1.9, rampUpDown(time, 6, 6.3, 8.2, 8.5));
-        kittyShoutBubble.show(1.6, 2.35, 1.9, rampUpDown(time, 8.8, 9.1, 13.6, 13.9));
         whenBubble.show(1, 2.4, 1.6, rampUpDown(time, 18, 18.3, 20.8, 21.1));
         nextYearBubble.show(-2.6, 2, -1.2, rampUpDown(time, 20.6, 20.9, 23.8, 24.1));
       },

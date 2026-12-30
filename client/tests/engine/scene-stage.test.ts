@@ -6,7 +6,6 @@ import type { SceneEntry } from '../../src/engine/page/places/scene-engine.ts';
 globalThis.location = { search: '' } as Location;
 const { findBubbleShift } = await import('../../src/engine/page/places/scene-engine/bubble-placement.ts');
 const { playScene } = await import('../../src/engine/page/places/scene-engine/scene-playback.ts');
-const { rayDistance } = await import('../../src/engine/page/places/street-cats/surroundings.ts');
 
 const view = { distance: 10, distanceScale: 1, halfAngle: 0.1, tallAngle: 0.1, baseElevation: 0, isInView: false } as Parameters<typeof findBubbleShift>[2];
 const near = { distance: 10, flatDistance: 10, nearRadius: 45, isFacing: true, isShaderReady: true };
@@ -65,20 +64,4 @@ test('PlayScene_PlayerTurnsAwayAfterEnd_RewindsInTwoAndHalfSeconds', () => {
 
   // Assert
   assert.deepEqual([elapsedBefore, entry.elapsed, ticks.at(-1)], [32.4, -1, -1]);
-});
-
-test('RayDistance_SeveralWalls_ReturnsNearestInThatDirection', () => {
-  // Arrange
-  const walls = [
-    [-5, 8, 5, 8],
-    [-5, 3, 5, 3],
-    [-5, -1, 5, -1],
-  ];
-
-  // Act
-  const north = rayDistance(walls, 0, 0, 0, 56);
-  const east = rayDistance(walls, 0, 0, Math.PI / 2, 56);
-
-  // Assert
-  assert.deepEqual([north, east], [3, 56]);
 });

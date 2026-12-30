@@ -1,18 +1,16 @@
 import { hooks } from '../../../../game.ts';
 import { DynamicDrawUsage, Vector3 } from 'three';
 import { tileIndexAt } from '../../../shared/city/grid.ts';
-import { groundHeightAt, isWaterAt, roadsNear } from '../../city/ground-height.ts';
+import { groundHeightAt, isWaterAt } from '../../city/ground-height.ts';
 import { createCrowd } from '../../people/crowd/create-crowd.ts';
 import { walkersState } from '../../people/walkers/kit.ts';
 import { makeWayForPlayer } from '../../people/walkers/step-walker.ts';
 import { createParkAnimals } from '../../places/park-animals/create-park-animals.ts';
 import { allPlaces } from '../../places/registry.ts';
 import { createSceneManager } from '../../places/scene-engine.ts';
-import { createStreetCats } from '../../places/street-cats.ts';
-import { isInsideBuilding, isInsideLandmark, prepareWallSegments, wallSegmentsOf } from '../../player/collision.ts';
+import { isInsideBuilding, isInsideLandmark } from '../../player/collision.ts';
 import { placementState, player } from '../../player/placement.ts';
-import { roofCatSpot } from '../../player/roof-mode.ts';
-import { citySound, surroundingsState } from '../../player/surroundings.ts';
+import { surroundingsState } from '../../player/surroundings.ts';
 import { buildGrassTuft } from '../../props/grass.ts';
 import grassFragment from '../../props/shaders/grass.frag.glsl';
 import grassVertex from '../../props/shaders/grass.vert.glsl';
@@ -22,7 +20,7 @@ import { postPipeline } from '../../render/post-processing.ts';
 import { camera } from '../../render/render-frame.ts';
 import { makeUniform, sharedUniforms } from '../../render/shared-uniforms.ts';
 import { isMobile } from '../../render/webgl-renderer.ts';
-import { detailTiles, isWeakAndLow, tileStreamingState, tiles } from '../../tiles/tile-streaming.ts';
+import { detailTiles, isWeakAndLow, tiles } from '../../tiles/tile-streaming.ts';
 import { instancedGeometry } from '../../tiles/visibility.ts';
 import { hudState, showToast } from '../../ui/hud.ts';
 import { floodState } from '../../water/flood.ts';
@@ -124,29 +122,5 @@ export function setUpParkAnimals() {
     mode: () => placementState.playerMode,
     toast: showToast,
     trackMotion: (...programArgs: Parameters<typeof postPipeline.go>) => postPipeline.go(...programArgs),
-  });
-}
-
-/** коты во дворах и на крышах */
-export function setUpStreetCats() {
-  hudState.streetCats = createStreetCats({
-    motionSlot: (...programArgs: Parameters<typeof postPipeline.go>) => postPipeline.go(...programArgs),
-    add: addMesh,
-    proto: buildPropGeometry,
-    player,
-    city: tileStreamingState.city,
-    segs: wallSegmentsOf,
-    segsUp: prepareWallSegments,
-    isInsideBuilding,
-    inSol: isInsideLandmark,
-    ground: groundHeightAt,
-    roadsNear,
-    detailTiles,
-    tiles,
-    citySound,
-    toast: showToast,
-    mode: () => placementState.playerMode,
-    qual: () => qualityLevel,
-    roof: () => placementState.playerMode == 'roof' && roofCatSpot,
   });
 }

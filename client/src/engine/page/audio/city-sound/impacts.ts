@@ -54,10 +54,6 @@ export function createImpacts(audio: AudioState, { playTone, playNoise }: Voices
       const clip = audio.isOn && audio.pick?.('hit-body');
       if (clip) playClip(audio.context, clip, audio.world, { level: 0.9 * strength, rate: 0.75 + Math.random() * 0.15 });
     },
-    purr() {
-      const clip = audio.isOn && audio.pick?.('purr');
-      if (clip) playClip(audio.context, clip, audio.world, { level: 0.35 });
-    },
     /** пуля прошла рядом; closeness: 1 у самого уха */
     whizz(closeness: number, pan: number) {
       const clip = audio.isOn && audio.pick?.('whizz');

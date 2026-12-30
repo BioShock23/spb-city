@@ -13,7 +13,6 @@ import {
   walkRoute,
   withNearbyAudio,
 } from '../gag-kit.ts';
-import { createCat } from '../scene-props.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
@@ -25,7 +24,7 @@ import type { PosedPerson } from '../../people/figure.ts';
 export const screwdriverCarouselGag: Scene = {
   id: 'krug',
   title: 'Карусель на шуруповёрте',
-  words: 'карусель шуруповёрт двор папа дети кот',
+  words: 'карусель шуруповёрт двор папа дети',
   x: 552,
   y: -8510,
   yaw: 178,
@@ -35,7 +34,7 @@ export const screwdriverCarouselGag: Scene = {
   r: 34,
   see: 300,
   cameraView: [0, 7.8, 0, 0, 4],
-  note: 'Инструкция читана не была. Кот на оси утверждает, что ничего не заметил',
+  note: 'Инструкция читана не была. Зато крутится, и ещё как',
   build(stage) {
     const red = linearColor('#d8452f', 0.1);
     const yellow = linearColor('#f2be2c', 0.1);
@@ -123,16 +122,6 @@ export const screwdriverCarouselGag: Scene = {
       }
     });
     stage.solid(0, 0, 1.75);
-    const cat = createCat(
-      stage,
-      {
-        x: 0,
-        z: 0,
-        y: 1.56,
-        scale: 0.8,
-      },
-      '#e08a3a',
-    );
     const speedProfile = [
       [0, 0.9],
       [4.6, 1.1],
@@ -312,17 +301,6 @@ export const screwdriverCarouselGag: Scene = {
         const omega = angularSpeed(clock);
         const spin = spinAngle(clock);
         placeBone(carouselBone, 0, 0, 0, (spin / Math.PI) * 180);
-        cat.set(
-          {
-            x: 0,
-            y: 1.56,
-            z: 0,
-            a: (spin / Math.PI) * 180,
-            scale: 0.8,
-          },
-          8 * Math.sin(clock * 0.8),
-          12 * Math.sin(clock * 2),
-        );
         riders.forEach((rider, i) => {
           const riderHeight = rider.heightScale || [1.82, 1.2, 1.78, 1.6, 1.24][i];
           const seatAngle = (i / riderCount) * 2 * Math.PI + 0.3;

@@ -21,7 +21,6 @@ import type { WorldContext } from '../../player/on-foot.ts';
 
 import type { Vec3 } from '../../../shared/math/vec3.ts';
 import type { AnimalWorld, Habitat, HomeTree, ParkAnimal } from './animal-behaviors.ts';
-import type { TrackMotion } from '../street-cats/drawing.ts';
 import type { EngineMesh } from '../../render/draw-batching.ts';
 import type { EngineMaterial } from '../../render/materials.ts';
 import type { DrawProp } from '../../../shared/geometry/prop-shape.ts';
@@ -35,6 +34,9 @@ type AnimalPart = [
   pivot: number[],
   colorOf?: ((point: number[]) => number[]) | 0,
 ];
+
+/** номер зверя для размытия движения в кадре */
+export type TrackMotion = (who: object, x: number, y: number, z: number) => number;
 
 /** общие заготовки моделей, которыми рисуется енот */
 interface AnimalKit {

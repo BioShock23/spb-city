@@ -41,7 +41,7 @@ export function createVeilWarmup(startSpot: LoopState['startSpot']) {
       drawMinimap();
       return true;
     },
-    () => quality.weak || (hudState.streetCats!.step(0.05), void hudState.parkAnimals!.step(0.05)),
+    () => quality.weak || void hudState.parkAnimals!.step(0.05),
   ]);
   let wallWarmupStep = 0;
   let isTextWarm = false;

@@ -169,8 +169,6 @@ import './boot/frame-scheduler.ts';
 import '../shared/render/night-lights.ts';
 import './render/night-lights.ts';
 import './render/new-year-lights.ts';
-import './places/street-cats.ts';
-import '../shared/places/street-cats.ts';
 import './places/park-animals.ts';
 import '../shared/landmarks/fortress-details.ts';
 import './landmarks/fortress-details.ts';

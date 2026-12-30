@@ -2,7 +2,7 @@ import { vectorLength } from '../../shared/math/vector-length.ts';
 import type { DrawProp, PropShape } from '../../shared/geometry/prop-shape.ts';
 import type { Vec3 } from '../../shared/math/vec3.ts';
 import type { EngineMesh } from '../render/draw-batching.ts';
-import type { PropGeometries, buildPropGeometry } from './prop-geometries.ts';
+import type { buildPropGeometry } from './prop-geometries.ts';
 import type { BufferGeometry } from 'three';
 
 /** сетки детской горки и качелей */
@@ -261,78 +261,3 @@ export const addQuad = (builder: Pick<PropShape, 'addVertex' | 'indices'>, corne
   const indices = corners.map((corner) => builder.addVertex(corner, normal, color));
   builder.indices.push(indices[0], indices[1], indices[2], indices[0], indices[2], indices[3]);
 };
-
-/** заготовка сидящей кошки */
-export function addCatProto(protos: PropGeometries, prepareProto: typeof buildPropGeometry) {
-  protos.cat = prepareProto((builder: PropShape) => {
-    const black = [0.05, 0.045, 0.042, 0.45];
-    const white = [0.62, 0.6, 0.56, 0.45];
-    const eyeYellow = [0.7, 0.55, 0.08, 0.45];
-    builder.cylinder(
-      0,
-      0,
-      -0.02,
-      [
-        [0.1, 0],
-        [0.125, 0.06],
-        [0.115, 0.16],
-        [0.08, 0.28],
-        [0.05, 0.34],
-        [0, 0.36],
-      ],
-      black,
-      12,
-      0.85,
-      1.15,
-    );
-    builder.cylinder(
-      0,
-      0.29,
-      0.055,
-      [
-        [0, 0],
-        [0.05, 0.02],
-        [0.072, 0.065],
-        [0.062, 0.115],
-        [0, 0.14],
-      ],
-      black,
-      12,
-      1,
-      0.95,
-    );
-    for (const side of [1, -1]) {
-      builder.cylinder(
-        side * 0.045,
-        0.395,
-        0.045,
-        [
-          [0.026, 0],
-          [0, 0.06],
-        ],
-        black,
-        4,
-      );
-      builder.box(side * 0.026, 0.355, 0.12, 0.016, 0.014, 0.01, eyeYellow);
-      builder.cylinder(
-        side * 0.045,
-        0,
-        0.1,
-        [
-          [0.024, 0],
-          [0.022, 0.16],
-        ],
-        black,
-        7,
-      );
-    }
-    builder.box(0, 0.13, 0.1, 0.06, 0.1, 0.02, white, 1, 0.6);
-    let previous = [0, 0.03, -0.12];
-    for (let i = 0; i < 9; i++) {
-      const angle = i * 0.3;
-      const point = [Math.sin(angle) * 0.17, 0.03, -0.13 + (1 - Math.cos(angle)) * 0.1];
-      builder.box((previous[0] + point[0]) / 2, 0.005, (previous[2] + point[2]) / 2, 0.05, 0.045, 0.06, black);
-      previous = point;
-    }
-  });
-}

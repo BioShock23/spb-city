@@ -12,7 +12,6 @@ import {
 } from '../scene-kit.ts';
 import { TAU, clampNonNegative, createStretchRod, twoHandShaftGrip } from '../roadside-gags/kit.ts';
 import { manLocalToScene } from '../roadside-gags/six.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
@@ -204,7 +203,6 @@ export const pianinoScene: Scene = {
         }
       },
     );
-    const cat = createCat(stage, HIDDEN_PLACE, '#d8d2c6');
     const notes = [...Array(8)].map((unused, i) => {
       const bone = stage.bone(HIDDEN_PLACE);
       stage.mesh(
@@ -405,46 +403,6 @@ export const pianinoScene: Scene = {
               }
             : HIDDEN_PLACE,
         );
-        const catJump = clampUnit((clock - 18.2) / 0.7);
-        const windowPerch = [0.75, 5.62, -2.6];
-        if (clock > 13 && clock < 18.2) {
-          cat.set(
-            {
-              x: windowPerch[0],
-              y: windowPerch[1],
-              z: windowPerch[2],
-              a: 0,
-              scale: 0.95,
-            },
-            30 * Math.sin(clock),
-            20 * Math.sin(clock * 2),
-          );
-        } else if (clock >= 18.2 && clock < 25.4) {
-          const landingPoint = [moverPulleyX - 0.12, moversY + 1.72, 0.42];
-          cat.set(
-            {
-              x: lerp(windowPerch[0], landingPoint[0], catJump),
-              y: lerp(windowPerch[1], landingPoint[1], catJump) + 0.7 * Math.sin(catJump * Math.PI),
-              z: lerp(windowPerch[2], landingPoint[2], catJump),
-              a: 0,
-              scale: 0.95,
-            },
-            20 * Math.sin(clock * 1.4),
-            20 * Math.sin(clock * 3),
-          );
-        } else {
-          cat.set(
-            {
-              x: windowPerch[0],
-              y: windowPerch[1],
-              z: windowPerch[2],
-              a: 0,
-              scale: 0.95,
-            },
-            20 * Math.sin(clock),
-            20 * Math.sin(clock),
-          );
-        }
         const sinceCrash = sinceRelease - fallDuration;
         notes.forEach((note, i) => {
           const t = (sinceCrash - i * 0.05) / 2.2;

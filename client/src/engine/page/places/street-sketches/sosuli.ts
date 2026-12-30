@@ -15,7 +15,7 @@ import {
   slantedShaftHands,
 } from '../scene-kit.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
-import { addBroom, createCat } from '../scene-props.ts';
+import { addBroom } from '../scene-props.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
@@ -436,17 +436,6 @@ export const sosuliScene: Scene = {
         );
       },
     );
-    const cat = createCat(
-      stage,
-      {
-        x: 0,
-        z: 1.6,
-      },
-      '#8b8d92',
-      {
-        stand: 1,
-      },
-    );
     const littleMoreBubble = createThoughtSign(stage, 'Ещё чуть-чуть…', 2.6);
     const giveBubble = createThoughtSign(stage, 'Дай сюда', 1.9);
     const whereBubble = createThoughtSign(stage, 'Ну где же вы…', 2.3);
@@ -515,9 +504,6 @@ export const sosuliScene: Scene = {
           const aimX = 0.3 + 3.2 * Math.sin(elapsed * 1.1);
           const target = clampUnit(Math.round((aimX + 4.2) / 0.7), 0, icicleCount - 1);
           fireBeam(icicles[target][1], 4.4 - icicles[target][2] * 0.4, -2.3, isCutting);
-          cat.set({
-            scale: 0.0001,
-          });
           icicles.forEach(([icicle, x, iceLength], i) => {
             const fallTime = elapsed - 9.6 - 0.05 - Math.abs(x + 4.4) * 0.09;
             const y = 4.75 - (fallTime > 0 ? 4.9 * fallTime * fallTime : 0);
@@ -613,20 +599,7 @@ export const sosuliScene: Scene = {
           shards.forEach(([shard]) => shard.set(HIDDEN_PLACE));
           const dotPath = (time: number) => [1.6 * Math.sin(time * 1.5) - 0.6, 0.5 * Math.cos(time * 2.3) + 1.5];
           const [dotX, dotZ] = dotPath(elapsed);
-          const [catX, catZ] = dotPath(elapsed - 0.45);
-          const [aheadX, aheadZ] = dotPath(elapsed - 0.3);
           fireBeam(dotX, 0.03, dotZ, true);
-          cat.set(
-            {
-              x: catX,
-              z: catZ,
-              y: 0.12 * Math.max(0, Math.sin(elapsed * 7)),
-              a: Math.atan2(aheadX - catX, aheadZ - catZ) / DEGREE,
-              scale: 1.15,
-            },
-            0,
-            Math.sin(elapsed * 6) * 30,
-          );
           professor.pose(
             poseWithHands(
               {

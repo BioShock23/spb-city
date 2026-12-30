@@ -569,28 +569,7 @@ const paintFlowerVase = (ctx: OffscreenCanvasRenderingContext2D, x: number, vase
   }
 };
 
-const paintCat = (ctx: OffscreenCanvasRenderingContext2D, x: number, furColor: string) => {
-  paintEllipse(ctx, furColor, x, 108, 17, 20);
-  paintEllipse(ctx, furColor, x + 6, 82, 11, 10);
-  ctx.fillStyle = furColor;
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(x + 6 + side * 10, 78);
-    ctx.lineTo(x + 6 + side * 9, 64);
-    ctx.lineTo(x + 6 + side * 2, 74);
-    ctx.fill();
-  }
-  ctx.strokeStyle = furColor;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(x - 14, 120);
-  ctx.quadraticCurveTo(x - 34, 122, x - 32, 104);
-  ctx.stroke();
-  paintEllipse(ctx, '#d8c23a', x + 3, 81, 1.8);
-  paintEllipse(ctx, '#d8c23a', x + 10, 81, 1.8);
-};
-
-/** узкие витрины: манекены, ёлка, цветы, кошки, свечи */
+/** узкие витрины: манекены, ёлка, цветы, свечи */
 const fashionWindows = [
   (ctx: OffscreenCanvasRenderingContext2D) => paintMannequin(ctx, 64, '#7c2f35', 2),
   (ctx: OffscreenCanvasRenderingContext2D) => paintMannequin(ctx, 64, '#3b5168', 1, 1),
@@ -619,7 +598,7 @@ const fashionWindows = [
     paintFloorPlant(ctx, 102, 40, '#2f5a34');
   },
   (ctx: OffscreenCanvasRenderingContext2D) => {
-    paintCat(ctx, 50, '#c9772e');
+    paintFloorPlant(ctx, 50, 72, '#3d6b2f');
     paintFloorPlant(ctx, 104, 44);
   },
   (ctx: OffscreenCanvasRenderingContext2D) => {
@@ -628,7 +607,7 @@ const fashionWindows = [
       paintRect(ctx, pickRandom(goodsColors), 72, 122 - i * 6, 34 - i * 2, 5);
     }
   },
-  (ctx: OffscreenCanvasRenderingContext2D) => paintCat(ctx, 74, '#26231f'),
+  (ctx: OffscreenCanvasRenderingContext2D) => paintFloorPlant(ctx, 64, 92, '#2f5a34'),
   (ctx: OffscreenCanvasRenderingContext2D) => {
     paintFloorPlant(ctx, 30, 70, '#4a7a3a');
     paintRect(ctx, '#c9d6d8', 70, 100, 16, 28);

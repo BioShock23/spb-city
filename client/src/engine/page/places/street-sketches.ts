@@ -4,7 +4,6 @@ import { snowScene } from './street-sketches/snow.ts';
 import { lampScene } from './street-sketches/lamp.ts';
 import { konScene } from './street-sketches/kon.ts';
 import { roofersScene } from './street-sketches/roofers.ts';
-import { tourScene } from './street-sketches/tour.ts';
 import { leavesScene } from './street-sketches/leaves.ts';
 import { paradScene } from './street-sketches/parad.ts';
 import { prepareScenes } from './scene-props.ts';
@@ -30,8 +29,6 @@ streetSketches.push(lampScene);
 streetSketches.push(konScene);
 
 streetSketches.push(roofersScene);
-
-streetSketches.push(tourScene);
 
 streetSketches.push(leavesScene);
 

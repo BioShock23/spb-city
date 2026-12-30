@@ -21,14 +21,13 @@ import {
   rightGripAt,
 } from '../city-scenes/kit.ts';
 import { pointOnBone } from '../city-scenes.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
+import { createCorgi } from '../passerby-scenes/create-corgi.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
-import type { BeastPlace } from '../scene-props.ts';
 
 export const repkaScene: Scene = {
   id: 'repka',
@@ -231,32 +230,13 @@ export const repkaScene: Scene = {
       },
       (courierBag) => courierBag.box(0, -0.32, -0.1, 0.5, 0.56, 0.36, linearColor('#1fa85a')),
     );
-    const dog = createCat(
-      stage,
-      {
-        x: 0,
-        z: 0,
-        scale: 1.5,
-        stand: 1,
-      } as BeastPlace,
-      '#8a5a34',
-      {
-        stand: 1,
-      },
-    );
-    const cat = createCat(
-      stage,
-      {
-        x: 0,
-        z: 0,
-        scale: 1.05,
-        stand: 1,
-      } as BeastPlace,
-      '#e08a3a',
-      {
-        stand: 1,
-      },
-    );
+    const dog = createCorgi(stage, {
+      coatColor: '#8a5a34',
+      g: 0.3,
+      ear: 0,
+      tail: 1,
+      scale: 1.2,
+    });
     const mouse = addSceneProp(stage, (mouseBody) => {
       mouseBody.loft(
         [
@@ -326,7 +306,7 @@ export const repkaScene: Scene = {
     );
     const rerouteBubble = createThoughtSign(stage, 'Маршрут перестроен', 3.2);
     const popTime = 14.6;
-    const joinTimes = [3.3, 4.9, 6.6, 8.3, 9.8, 12.2];
+    const joinTimes = [3.3, 4.9, 6.6, 8.3, 12.2];
     return {
       tick(clock: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
@@ -419,7 +399,7 @@ export const repkaScene: Scene = {
               }
             : HIDDEN_PLACE,
         );
-        const pullerSpots = [1.45, 0.84, 0.26, -0.8, -1.8, -2.6];
+        const pullerSpots = [1.45, 0.84, 0.26, -0.8, -1.8];
         const getFall = (pullerIndex: number) =>
           smoothStepPose(sincePop, 0.04 + pullerIndex * 0.05, 0.34 + pullerIndex * 0.05) *
           (1 - smoothStepPose(storyTime, 19 + pullerIndex * 0.12, 20 + pullerIndex * 0.12));
@@ -511,59 +491,36 @@ export const repkaScene: Scene = {
             leadHand.z,
           ]);
         }
-        ([
-          [dog, 3, 0.42],
-          [cat, 4, 0.3],
-        ] as [typeof dog, number, number][]).forEach(([animal, slot, unusedSize]) => {
+        {
+          const slot = 3;
           const arrival = smoothStepPose(storyTime, joinTimes[slot] - 1.5, joinTimes[slot]);
           const fall = getFall(slot);
-          const isOnStage = storyTime > joinTimes[slot] - 1.6;
-          animal.set(
-            isOnStage
-              ? walkAway > 0
-                ? {
-                    x: pullerSpots[slot] - walkAway * 12,
-                    y: 0.05 * Math.abs(Math.sin(storyTime * 14)),
-                    z: 0.2,
-                    a: 90,
-                  }
-                : storyTime < joinTimes[slot]
-                  ? {
-                      x: lerp(-11, pullerSpots[slot], arrival),
-                      y: 0.09 * Math.abs(Math.sin(storyTime * 13)),
-                      z: 0.1,
-                      a: -90,
-                    }
-                  : {
-                      x: pullerSpots[slot] - 0.3 * heave - 0.4 * fall,
-                      y: 0.5 * fall * 0 + 0.3 * Math.sin(fall * Math.PI),
-                      z: 0.06,
-                      a: -90,
-                      pitch: 14 * heave - (fall > 0.02 ? 170 * fall : 0),
-                    }
-              : {
-                  x: -60,
-                },
-            0,
-            20 * Math.sin(storyTime * 4),
-            0,
-          );
-        });
+          const wag = 26 * Math.sin(storyTime * 9);
+          if (storyTime < joinTimes[slot] - 1.6) {
+            dog.off();
+          } else if (walkAway > 0) {
+            dog.set({ x: pullerSpots[slot] - walkAway * 12, z: 0.2, a: -90, gaitPhase: storyTime * 1.6, wag });
+          } else if (storyTime < joinTimes[slot]) {
+            dog.set({ x: lerp(-11, pullerSpots[slot], arrival), z: 0.1, a: 90, gaitPhase: storyTime * 2.4, wag });
+          } else {
+            dog.set({ x: pullerSpots[slot] - 0.3 * heave - 0.4 * fall, y: 0.3 * Math.sin(fall * Math.PI), z: 0.06, a: 90, wag });
+          }
+        }
         {
-          const arrival = smoothStepPose(storyTime, joinTimes[5] - 1.7, joinTimes[5]);
-          const fall = getFall(5);
+          const arrival = smoothStepPose(storyTime, joinTimes[4] - 1.7, joinTimes[4]);
+          const fall = getFall(4);
           mouse.set(
-            storyTime < joinTimes[5] - 1.7
+            storyTime < joinTimes[4] - 1.7
               ? HIDDEN_PLACE
               : walkAway > 0
                 ? {
-                    x: pullerSpots[5] - walkAway * 12,
+                    x: pullerSpots[4] - walkAway * 12,
                     z: 0.3,
                     a: 90,
                     scale: 1.7,
                   }
                 : {
-                    x: lerp(-9, pullerSpots[5], arrival) - 0.3 * heave * (arrival == 1 ? 1 : 0) - 0.9 * fall,
+                    x: lerp(-9, pullerSpots[4], arrival) - 0.3 * heave * (arrival == 1 ? 1 : 0) - 0.9 * fall,
                     y: 1.1 * Math.sin(fall * Math.PI) + 0.04 * Math.abs(Math.sin(storyTime * 20)) * (arrival < 1 ? 1 : 0),
                     z: 0.1,
                     a: -90,
@@ -650,7 +607,7 @@ export const repkaScene: Scene = {
         helpBubble.show(startX + 0.1, 1.35, 0.8, 1.5 * Math.max(rampUpDown(storyTime, 0.4, 0.7, 3.9, 4.2)));
         heaveBubble.show(0.6, 2.35, 0.4, 1.7 * rampUpDown(storyTime, 6.4, 6.7, 9.4, 9.7));
         callMouseBubble.show(-0.3, 2.1, 0.4, 1.7 * rampUpDown(storyTime, 10, 10.3, 12.2, 12.5));
-        squeakBubble.show(-2.95, 0.55, 0.4, 1.8 * rampUpDown(storyTime, 13, 13.2, popTime - 0.2, popTime));
+        squeakBubble.show(-2.15, 0.55, 0.4, 1.8 * rampUpDown(storyTime, 13, 13.2, popTime - 0.2, popTime));
         deliveredBubble.show(-5.1, 2.05, 0.5, 1.45 * rampUpDown(storyTime, 17.4, 17.7, 20.4, 20.7));
         rerouteBubble.show(robotX, 1.6, robotZ + 0.5, 1.5 * rampUpDown(storyTime, 21.4, 21.7, 24.8, 25.1));
       },

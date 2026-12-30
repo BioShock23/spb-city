@@ -11,7 +11,6 @@ import {
   woodBrown,
 } from '../gag-kit.ts';
 import { HIDDEN_PLACE, addSphereShape, createThoughtSign, ellipseRing, linearColor } from '../scene-kit.ts';
-import { createCat } from '../scene-props.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
@@ -198,34 +197,6 @@ export const bathhouseParadeGag: Scene = {
       );
       return bone;
     });
-    const cat = createCat(
-      stage,
-      {
-        x: 0,
-        z: 0,
-        a: 90,
-      },
-      '#8a8f96',
-      {
-        stand: 1,
-      },
-    );
-    const catBasin = createPropBone(stage, (painter) =>
-      painter.cylinder(
-        0,
-        0,
-        0,
-        [
-          [0, 0],
-          [0.1, 0],
-          [0.15, 0.1],
-          [0.1, 0.02],
-          [0, 0.02],
-        ],
-        linearColor('#d8452f', 0.1),
-        12,
-      ),
-    );
     const steam = createPuffCloud(stage, 24, '#f2f5f6');
     const leftLeftBubble = createThoughtSign(
       stage,
@@ -362,18 +333,6 @@ export const bathhouseParadeGag: Scene = {
             hideBone(towelTurbans[i]);
           }
         });
-        const catX = paradeX - direction * 6.9;
-        cat.set(
-          {
-            x: catX,
-            z: 0.1,
-            a: heading,
-            y: isSinging ? 0 : 0.03 * Math.abs(Math.sin(stepPhase * 12)),
-          },
-          isSinging ? 40 * Math.sin(legClock * 2) : 0,
-          12 * Math.sin(legClock * 6),
-        );
-        placeBone(catBasin, catX, 0.62, 0.1, heading);
         steam.forEach((puff, i) => {
           if (!isReturning || Math.abs(paradeX) > 30) {
             return hideBone(puff);

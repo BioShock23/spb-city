@@ -298,10 +298,6 @@ export const supScene: Scene = {
       );
       painter.box(0, 1.92, 0, 0.02, 0.12, 0.24, [0.85, 0.55, 0.1, 0.1]);
     });
-    const catBone = addBoneMesh(stage, (unusedPainter) => 0, HIDDEN_PLACEMENT);
-    stage.put('cat', {
-      bone: catBone,
-    });
     const splashDrops: Bone[] = [];
     for (let i = 0; i < 14; i++) {
       splashDrops.push(
@@ -418,15 +414,6 @@ export const supScene: Scene = {
               ),
             );
             paddleStroke(stroke).set(paddle, paddler);
-          }
-          if (i == 1) {
-            catBone.set({
-              x: boardX + 1.25,
-              z: laneZ,
-              y: 0.2 + boardY,
-              a: -90,
-              scale: 1.6,
-            });
           }
         }
         const splashT = sceneTime - 8.05;

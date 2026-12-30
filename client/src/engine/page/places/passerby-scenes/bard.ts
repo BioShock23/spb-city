@@ -11,7 +11,7 @@ import {
 } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
-import { addGuitar, createCat } from '../scene-props.ts';
+import { addGuitar } from '../scene-props.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import type { Scene } from '../scene-engine.ts';
 import type { Bone } from '../scene-engine/stage.ts';
@@ -154,16 +154,6 @@ export const bardScene: Scene = {
       pants: '#3a3a40',
       hair: '#c9c4bb',
     });
-    const cat = createCat(
-      scene,
-      {
-        x: -1.35,
-        z: 0.75,
-        a: 35,
-        scale: 0.72,
-      },
-      '#8d8a86',
-    );
     const noteBones: Bone[] = [];
     for (let i = 0; i < 5; i++) {
       const noteBone = scene.bone(HIDDEN_PLACE);
@@ -275,7 +265,6 @@ export const bardScene: Scene = {
                 ),
           );
         }
-        cat.set({}, 24 * Math.sin(cycleTime * 0.6), 26 * Math.sin(cycleTime * 1.6), 6);
         noteBones.forEach((note, noteIndex) => {
           const rise = (cycleTime * 0.36 + noteIndex / 5) % 1;
           note.set(

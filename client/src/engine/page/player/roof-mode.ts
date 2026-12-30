@@ -19,7 +19,6 @@ export const roofModeState = {
 
 export let roofWalker: ReturnType<typeof createRoofWalker>;
 
-export let roofCatSpot: number[] | null = null;
 
 /** выводит игрока на ближайшую крышу */
 export function climbRoof(x = player.x, y = player.y, exactSpot?: number[]) {
@@ -46,7 +45,6 @@ export function climbRoof(x = player.x, y = player.y, exactSpot?: number[]) {
     if (exactSpot) {
       player.yaw = yaw;
     }
-    pickRoofCatSpot();
     updateHud();
     showToast('Крыша, ' + Math.round(spot[2]) + ' м над улицей. По краю осторожно');
   };
@@ -55,33 +53,6 @@ export function climbRoof(x = player.x, y = player.y, exactSpot?: number[]) {
     coverWithSnapshot();
   }
   enterRoof();
-}
-
-export function pickRoofCatSpot() {
-  roofCatSpot = null;
-  for (let i = 0; i < 60 && !roofCatSpot; i++) {
-    const angle = i * 2.4;
-    const radius = 7 + i * 0.35;
-    const x = player.x + Math.sin(angle) * radius;
-    const y = player.y + Math.cos(angle) * radius;
-    const height = roofWalker.surfaceHeight(x, y, 1);
-    if (
-      height > 6 &&
-      Math.abs(height - player.g) < 3 &&
-      [0, 1, 2, 3].every(
-        (quarter) =>
-          Math.abs(roofWalker.surfaceHeight(x + Math.sin(quarter * 1.57) * 0.6, y + Math.cos(quarter * 1.57) * 0.6, 1) - height) < 0.45,
-      )
-    ) {
-      roofCatSpot = [x, y, height];
-    }
-  }
-}
-
-export function refreshRoofCatSpot() {
-  if (placementState.playerMode == 'roof' && roofCatSpot && vectorLength(roofCatSpot[0] - player.x, roofCatSpot[1] - player.y) > 90) {
-    pickRoofCatSpot();
-  }
 }
 
 export const isaacCenter = [-538.5, -552.3];

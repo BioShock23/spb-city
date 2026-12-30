@@ -6,7 +6,6 @@ import { carpetBeatingGag } from './yard-gags/carpet-beating.ts';
 import { homePeterhofGag } from './yard-gags/home-peterhof.ts';
 import { stuckWardrobeGag } from './yard-gags/stuck-wardrobe.ts';
 import { bathhouseParadeGag } from './yard-gags/bathhouse-parade.ts';
-import { barrierPhilosopherGag } from './yard-gags/barrier-philosopher.ts';
 import { garageRockGag } from './yard-gags/garage-rock.ts';
 import { morningDrillGag } from './yard-gags/morning-drill.ts';
 import { seedlingGardenerGag } from './yard-gags/seedling-gardener.ts';
@@ -29,7 +28,6 @@ export const yardGagList = prepareScenes([
   homePeterhofGag,
   stuckWardrobeGag,
   bathhouseParadeGag,
-  barrierPhilosopherGag,
   garageRockGag,
   morningDrillGag,
   seedlingGardenerGag,

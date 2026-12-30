@@ -21,7 +21,6 @@ import {
   headingFromDelta,
   rightGripAt,
 } from '../city-scenes/kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, fract, lerp } from '../../../shared/math/scalar.ts';
@@ -32,7 +31,7 @@ import type { Flag } from '../../../shared/math/scalar.ts';
 export const kvasScene: Scene = {
   id: 'kvas',
   title: 'Сбежала бочка кваса',
-  words: ['квас', 'бочка', 'погоня', 'лето', 'очередь', 'кот', 'бидон'],
+  words: ['квас', 'бочка', 'погоня', 'лето', 'очередь', 'бидон'],
   x: -5575,
   y: 4165,
   yaw: 225,
@@ -233,15 +232,6 @@ export const kvasScene: Scene = {
             },
       ),
     );
-    const cat = createCat(
-      stage,
-      {
-        x: 0,
-        z: 0,
-        scale: 1.25,
-      },
-      '#2a2a2e',
-    );
     const kvasDrops = addPropSet(stage, 70, (drop, i: number) =>
       addSphereShape(drop, 0, 0, 0, 0.09, linearColor(i % 5 ? '#b5682a' : '#f6ead0', 0.1), 6),
     );
@@ -264,7 +254,6 @@ export const kvasScene: Scene = {
     const holdItBubble = createThoughtSign(stage, 'Держи-и-и!', 2.2);
     const backBubble = createThoughtSign(stage, 'НАЗАД!!!', 1.9);
     const pourBubble = createThoughtSign(stage, 'Наливай!', 1.9);
-    const meowBubble = createThoughtSign(stage, 'Мяу', 1.1);
     return {
       tick(clock: number, dt: number) {
         cityScenesState.sceneFrameDt = dt || 0.016;
@@ -322,22 +311,6 @@ export const kvasScene: Scene = {
           z: 0.86 + 0.7 * chockOut,
           a: 140 * chockOut,
         });
-        cat.set(
-          time < 5.2
-            ? {
-                x: 1.35,
-                z: 1.35,
-                a: lerp(20, 120, smoothStepPose(time, 3, 3.6)),
-              }
-            : {
-                x: lerp(1.35, 1.9, smoothStepPose(time, 5.2, 6)),
-                z: lerp(1.35, 2.1, smoothStepPose(time, 5.2, 6)),
-                a: time > 9 && time < 16 ? lerp(20, 20, 0) : 20,
-              },
-          18 * Math.sin(time * 1.3),
-          24 * Math.sin(time * 3),
-          0,
-        );
         const chaseLanes = [0.2, 1.5, 0.5, 1.9, 1.1, 2.2].map((laneZ, i) => laneZ - 0);
         const isCheering = time > 19.4 && time < 25.4;
         queue.forEach((queuer, i) => {
@@ -499,7 +472,6 @@ export const kvasScene: Scene = {
         lastInLineBubble.show(-4.2, 2.35, 1.7, 1.15 * rampUpDown(time, 0.6, 0.9, 3.2, 3.5));
         holdItBubble.show(clampUnit(-1 + (time - 5.6) * 3.6, -3, 6), 2.7, 1, 1.4 * rampUpDown(time, 5.8, 6.1, 8.6, 8.9));
         backBubble.show(clampUnit(13 - (time - 11.3) * 7.4, -6, 8), 2.8, 1.6, 1.5 * rampUpDown(time, 11.4, 11.6, 14, 14.2));
-        meowBubble.show(1.9, 0.95, 2.2, 1.4 * rampUpDown(time, 15.2, 15.4, 17, 17.2));
         pourBubble.show(-1.9, 2.7, 1.8, 1.3 * rampUpDown(time, 20.4, 20.7, 24, 24.3));
       },
     };

@@ -21,7 +21,6 @@ import {
   cityScenesState,
   hashNoise,
 } from './kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { namedPoses } from '../../people/pose-library.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
@@ -291,16 +290,6 @@ export const ulovScene: Scene = {
         );
       },
     );
-    const cat = createCat(
-      scene,
-      {
-        x: -3.7,
-        z: 0.35,
-        a: 70,
-        scale: 1.05,
-      },
-      '#d07a2c',
-    );
     const splashDrops = addPropSet(scene, 26, (painter) => addSphereShape(painter, 0, 0, 0, 0.05, linearColor('#a8cfe0', 0.1), 5));
     const ripples = addPropSet(scene, 3, (painter) =>
       painter.loft(
@@ -508,7 +497,6 @@ export const ulovScene: Scene = {
               ? cameraPose()
               : namedPoses.phone,
         );
-        cat.set({}, time > 7 && time < 10 ? -20 : 20 * Math.sin(time * 0.8), 20 * Math.sin(time * 2), time > 7 && time < 10 ? -16 : 0);
         biteBubble.show(-1.1, 2.2, 0.1, rampUpDown(time, 2.6, 2.8, 4.4, 4.6));
         pullBubble.show(-1.1, 2.2, 0.1, rampUpDown(time, 4.8, 5, 7, 7.2));
         rentBubble.show(catchX - 0.1, 2.35, catchZ + 0.2, rampUpDown(time, 9.8, 10.1, 12.7, 12.9));

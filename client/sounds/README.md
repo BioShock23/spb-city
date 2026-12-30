@@ -44,7 +44,7 @@
 - `boat.m4a`: https://freesound.org/s/394287/ (morganpurkis), `firework-*.m4a`: https://freesound.org/s/422079/ (johnnyguitar01), https://freesound.org/s/456314/ (cupido-1), `cannon-1.m4a`: https://freesound.org/s/479949/ (uglyback)
 - `hit-metal-*.m4a`: https://freesound.org/s/334679/ (Yoyodaman234), https://freesound.org/s/329962/ (soundjoao), `hit-wood-*.m4a`: https://freesound.org/s/666284/ (Krokulator), https://freesound.org/s/812363/ (CuboRodante), `hit-body-*.m4a`: https://freesound.org/s/346694/, https://freesound.org/s/504626/ (leonelmail), `hit-glass-*.m4a`: https://freesound.org/s/208696/ (peridactyloptrix), https://freesound.org/s/465946/ (AlterKartoffelsack)
 - `whizz-*.m4a` (пуля рядом): https://freesound.org/s/886465/ (harrisonlace), `ouch-*.m4a`: https://freesound.org/s/413186/ (micahlg), https://freesound.org/s/464486/ (elynch0901)
-- `horn-1.m4a`: https://freesound.org/s/827215/ (Mihacappy), `purr-1.m4a`: https://freesound.org/s/621006/ (uniuniversal)
+- `horn-1.m4a`: https://freesound.org/s/827215/ (Mihacappy)
 
 Музыка, папка `music/`, всё CC0. Гитары подтянуты к одному темпу и ми минору, бас и барабаны синтезированы:
 

@@ -13,7 +13,6 @@ import {
 } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
@@ -201,16 +200,6 @@ export const paradScene: Scene = {
         }
       },
     );
-    const cat = createCat(
-      stage,
-      {
-        x: 3.4,
-        y: 0.48,
-        z: -5.35,
-        scale: 1.15,
-      },
-      '#c8702a',
-    );
     const brushHandTarget = makeHandPose('R', [-0.27, 1.12, 0.28], [-0.05, 1, 0.12]);
     const paintHandTarget = makeHandPose('R', [-0.22, 1.24, 0.42], [0.05, 0.75, 0.7]);
     const herePhoneBubble = createThoughtSign(stage, 'Я у подъезда!', 2.5);
@@ -340,7 +329,6 @@ export const paradScene: Scene = {
             shock,
           ),
         );
-        cat.set({}, -30 + 16 * Math.sin(elapsed * 0.7), 20 * Math.sin(elapsed * 1.6), 4);
         herePhoneBubble.show(-1.5, 2.15, -1.5, rampUpDown(elapsed, 0.8, 1.1, 3.4, 3.7));
         whereBubble.show(paintSpot.x + 1.4, 1.95, paintSpot.z + 0.3, rampUpDown(elapsed, 4.6, 4.8, 6.6, 7));
         paradnayaBubble.show(-1.7, 2.15, -1.4, rampUpDown(elapsed, 10.4, 10.7, 13, 13.3));

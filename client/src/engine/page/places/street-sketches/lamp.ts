@@ -13,7 +13,6 @@ import {
   rampUpDown,
 } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
-import { createCat } from '../scene-props.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
@@ -293,15 +292,6 @@ export const lampScene: Scene = {
       0.5,
       warningTexture,
     );
-    const cat = createCat(
-      stage,
-      {
-        x: 1.6,
-        z: 1.3,
-        scale: 1.1,
-      },
-      '#33363c',
-    );
     const againBubble = createThoughtSign(stage, 'Опять сами…', 2.1);
     const mineBubble = createThoughtSign(stage, 'А этот — мой!', 2.3);
     const doneBubble = createThoughtSign(stage, 'Готово, дед', 2.1);
@@ -409,7 +399,6 @@ export const lampScene: Scene = {
                     head: [0, -10 + 16 * Math.sin(elapsed * 0.6), 0],
                   },
         );
-        cat.set({}, 30 * Math.sin(elapsed * 0.5), 20 * Math.sin(elapsed * 1.7), 20);
         againBubble.show(lamplighterX, 2.25, 1, rampUpDown(elapsed, 4.2, 4.5, 5.4, 5.7) + rampUpDown(elapsed, 8.8, 9.1, 10, 10.2));
         mineBubble.show(2.4, 2.3, 1, rampUpDown(elapsed, 12.3, 12.6, 14.6, 14.9));
         doneBubble.show(4.6, 2.1, 0.3, rampUpDown(elapsed, 15.8, 16.1, 17.8, 18.1));

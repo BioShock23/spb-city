@@ -17,13 +17,11 @@ import type { LocalDetails } from '../landmarks/local-details.ts';
 import type { SceneManager } from '../places/scene-engine.ts';
 import type { TimeOfDay } from '../render/time-of-day.ts';
 import type { createParkAnimals } from '../places/park-animals/create-park-animals.ts';
-import type { createStreetCats } from '../places/street-cats.ts';
 
 export const hudState = {
   placeNoteHoldUntil: 0,
   wasInMetroTrain: false,
   placeScenes: null! as SceneManager,
-  streetCats: null as ReturnType<typeof createStreetCats> | null,
   localDetailsHud: null as LocalDetails | null,
   parkAnimals: null as ReturnType<typeof createParkAnimals> | null,
   shownNoteKey: '',

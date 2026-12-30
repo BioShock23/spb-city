@@ -15,7 +15,7 @@ import {
 } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
-import { addBroom, createCat } from '../scene-props.ts';
+import { addBroom } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
@@ -154,7 +154,6 @@ export const leavesScene: Scene = {
         }
       },
     );
-    const cat = createCat(stage, HIDDEN_PLACE, '#33363c');
     const cleanBubble = createThoughtSign(stage, 'Чисто!', 1.6);
     const ellipsisBubble = createThoughtSign(stage, '…', 1);
     const quitBubble = createThoughtSign(stage, 'В кочегары пойду', 2.6);
@@ -308,21 +307,6 @@ export const leavesScene: Scene = {
                 pitch: 0,
               }
             : HIDDEN_PLACE,
-        );
-        const catShow = smoothStepPose(elapsed, 16, 16.6) * (1 - smoothStepPose(elapsed, 20, 20.6));
-        cat.set(
-          catShow > 0.02
-            ? {
-                x: 2,
-                y: lerp(0.1, 0.78, catShow),
-                z: 1.35,
-                scale: 1.15,
-                a: 10,
-              }
-            : HIDDEN_PLACE,
-          24 * Math.sin(elapsed * 1.8),
-          20 * Math.sin(elapsed * 3),
-          10,
         );
         cleanBubble.show(1.1, 2.15, 1, rampUpDown(elapsed, 8.8, 9.1, 11.2, 11.5));
         ellipsisBubble.show(1.1, 2.15, 1, rampUpDown(elapsed, 12.1, 12.3, 12.9, 13.1));

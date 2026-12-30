@@ -1,5 +1,4 @@
 import { korbusScene } from './giant-scenes/korbus.ts';
-import { katspireScene } from './giant-scenes/katspire.ts';
 import { krakenScene } from './giant-scenes/kraken.ts';
 import { pyshkaScene } from './giant-scenes/pyshka.ts';
 import { metrozmeyScene } from './giant-scenes/metrozmey.ts';
@@ -19,7 +18,6 @@ import { dirizhablScene } from './giant-scenes/dirizhabl.ts';
 /** большие чудесные сценки по всему городу с анимацией */
 export const wonderScenes = [
   korbusScene,
-  katspireScene,
   krakenScene,
   pyshkaScene,
   metrozmeyScene,

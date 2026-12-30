@@ -14,7 +14,6 @@ import {
 } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
-import { createCat } from '../scene-props.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { clampUnit } from '../../../shared/math/scalar.ts';
@@ -206,12 +205,6 @@ export const pyshkiScene: Scene = {
       );
       clouds.push([cloud, ((i * 37) % 100) / 100, ((i * 61) % 100) / 100, i]);
     }
-    const cat = createCat(stage, {
-      x: 4.1,
-      y: 1.05,
-      z: -1.85,
-      scale: 0.8,
-    });
     stage.mesh(
       {
         x: 4.1,
@@ -305,7 +298,6 @@ export const pyshkiScene: Scene = {
           attachToManBone(powderLayers[i][0], person, 1, isPowdered);
           attachToManBone(powderLayers[i][1], person, 2, isPowdered);
         });
-        cat.set({}, -20 + 20 * Math.sin(elapsed * 0.7), Math.sin(elapsed * 2) * 20);
         sneezeBubble.show(-1.1, 2.15, 0.8, rampUpDown(elapsed, 3.1, 3.3, 4.2, 4.5));
         tenMoreBubble.show(1.9, 2, -0.9, rampUpDown(elapsed, 9, 9.3, 13, 13.4));
       },

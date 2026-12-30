@@ -1,6 +1,5 @@
 import {
   DEGREE,
-  HIDDEN_PLACE,
   addSignPanel,
   addSphereShape,
   addTubePath,
@@ -13,7 +12,6 @@ import {
 } from '../scene-kit.ts';
 import { handPoses } from '../scene-kit/hand-poses.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { cityLifePhase } from './kit.ts';
 import { vectorLength } from '../../../shared/math/vector-length.ts';
@@ -62,7 +60,7 @@ export const kommunScene: Scene = {
       );
       return bone;
     });
-    const bellLabels = ['ИВАНОВЫ — 1', 'ПЕТРОВЫ — 2', 'СИДОРОВЫ — 3', 'КАЦ — 4', 'ТЁТЯ ЗИНА — 5', 'СТУДЕНТЫ — 6', 'БАРОН — 7', 'КОТ — 8'];
+    const bellLabels = ['ИВАНОВЫ — 1', 'ПЕТРОВЫ — 2', 'СИДОРОВЫ — 3', 'КАЦ — 4', 'ТЁТЯ ЗИНА — 5', 'СТУДЕНТЫ — 6', 'БАРОН — 7', 'НИКТО — 8'];
     const bellColors = ['#e8302a', '#f2c21a', '#2fae4e', '#1f7fe0', '#ff7ab0', '#b05cff', '#d8b050', '#f29a1e'];
     stage.mesh(
       {
@@ -274,23 +272,9 @@ export const kommunScene: Scene = {
         9,
       ),
     );
-    const cat = createCat(
-      stage,
-      {
-        x: -0.5,
-        y: -3,
-        z: -1,
-        scale: 1.35,
-      },
-      '#d8782a',
-      {
-        stand: 1,
-      },
-    );
     const ringBubble = createThoughtSign(stage, 'Дзинь!', 1.5);
     const notOursBubble = createThoughtSign(stage, 'НЕ НАМ!', 2.1);
     const whoForBubble = createThoughtSign(stage, 'Кому-то?..', 1.9);
-    const mineBubble = createThoughtSign(stage, 'Мне.', 1.2);
     const tenantSpots = [
       [-3.6, 0.9],
       [-2.7, 0.1],
@@ -305,7 +289,6 @@ export const kommunScene: Scene = {
         clock = loopTime(clock, 28);
         const time = Math.max(0, clock);
         const doorOpen = smoothStepPose(time, 3, 3.4) * (1 - smoothStepPose(time, 26.2, 26.8));
-        const isForCat = time > 19.6;
         doorLeaves.forEach((leaf, i) =>
           leaf.set({
             x: -0.5 + (i ? 0.85 : -0.85),
@@ -354,13 +337,13 @@ export const kommunScene: Scene = {
             rampUpDown(time, 15.4, 15.7, 17.4, 17.8),
           );
           const faceHeading =
-            Math.atan2((isForCat ? cat.placement.x! : courier.x) - x, (isForCat ? cat.placement.z! : courier.z) - z) / DEGREE;
+            Math.atan2(courier.x - x, courier.z - z) / DEGREE;
           tenant.at(x, z, faceHeading).pose(
             blendPoses(
               {
                 ...namedPoses.relax,
                 rightGrip: i == 5 ? handPoses.phoneReadGrip : i == 4 ? makeHandPose('R', [-0.27, 0.9, 0.24]) : handPoses.holdCup,
-                head: [isForCat ? 16 : 0, 8 * Math.sin(time * 1.5 + i), 0],
+                head: [0, 8 * Math.sin(time * 1.5 + i), 0],
               },
               {
                 rightArm: [110 + 34 * Math.sin(time * 13 + i), 14, 0],
@@ -375,7 +358,6 @@ export const kommunScene: Scene = {
         });
         const ringing = rampUpDown(time, 1.2, 1.6, 2.5, 2.8);
         const stepOut = smoothStepPose(time, 4, 8) * (1 - smoothStepPose(time, 22, 23));
-        const handOver = smoothStepPose(time, 19.2, 19.7);
         courier
           .at(lerp(1.2, 0.55, stepOut), lerp(-0.15, 1.9, stepOut) * 0.62 + 0.5 * stepOut, lerp(150, -150, smoothStepPose(time, 3.4, 4)) - 0)
           .pose(
@@ -403,48 +385,13 @@ export const kommunScene: Scene = {
               rampUpDown(time, 6, 7, 18, 18.8),
             ),
           );
-        const catOut = cityLifePhase(time, 16.6, 19);
-        const catBack = cityLifePhase(time, 20, 22.6);
-        const catX = lerp(-0.5, -0.15, catOut > 0 ? (catBack > 0 ? 1 - catBack : catOut) : 0);
-        const catZ = lerp(-1.9, 2.1, catBack > 0 ? 1 - catBack : catOut);
-        const isCatWalking = (catOut > 0 && catOut < 1) || (catBack > 0 && catBack < 1);
-        cat.set(
-          {
-            x: catX,
-            y: catOut > 0 && catBack < 1 ? 0.02 + (isCatWalking ? 0.04 * Math.abs(Math.sin(time * 12)) : 0) : -3,
-            z: catZ,
-            a: catBack > 0 ? Math.atan2(-0.5 + 0.15, -4) / DEGREE : 18,
-          },
-          isCatWalking ? 6 * Math.sin(time * 9) : 0,
-          30 * Math.sin(time * 3),
-          isForCat ? 10 : -10,
-        );
         const hand = courier.hand('L');
-        pizzaBone.set(
-          handOver > 0.99
-            ? catBack < 1 && time < 22.8
-              ? {
-                  x: catX,
-                  y: 0.88 + (isCatWalking ? 0.03 * Math.sin(time * 12) : 0),
-                  z: catZ + (catBack > 0 ? -0.3 : 0.3),
-                  roll: 4 * Math.sin(time * 10),
-                }
-              : HIDDEN_PLACE
-            : {
-                x: lerp(hand.x, catX, handOver),
-                y: lerp(hand.y + 0.03, 0.86, handOver),
-                z: lerp(hand.z, catZ + 0.3, handOver),
-                a: -courier.a,
-              },
-        );
-        if (time > 26.4) {
-          pizzaBone.set({
-            x: hand.x,
-            y: hand.y + 0.03,
-            z: hand.z,
-            a: -courier.a,
-          });
-        }
+        pizzaBone.set({
+          x: hand.x,
+          y: hand.y + 0.03,
+          z: hand.z,
+          a: -courier.a,
+        });
         ringBubble.show(1.7, 2.75, -0.6, ringing * (1 + 0.1 * Math.sin(time * 40)));
         const speakerIndex = Math.floor((time - 4.8) / 1.25);
         notOursBubble.show(
@@ -457,7 +404,6 @@ export const kommunScene: Scene = {
           ),
         );
         whoForBubble.show(0.7, 2.2, 1.2, rampUpDown(time, 13.4, 13.7, 15.1, 15.3));
-        mineBubble.show(catX + 0.1, 1.25, catZ + 0.3, 1.35 * rampUpDown(time, 18.9, 19.1, 21.4, 21.8));
       },
     };
   },

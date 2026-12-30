@@ -6,7 +6,6 @@ import { renderTools } from '../../people/walkers.ts';
 import { prepareWallSegments } from '../../player/collision.ts';
 import { movementState } from '../../player/movement.ts';
 import { placementState, player } from '../../player/placement.ts';
-import { refreshRoofCatSpot } from '../../player/roof-mode.ts';
 import { stepSurroundings } from '../../player/surroundings.ts';
 import { stepCar } from '../../player/vehicle-modes.ts';
 import { updateGrass } from '../../props/prop-geometries.ts';
@@ -62,14 +61,10 @@ export function stepVisibleCity(dt: number) {
   }
   runGuarded('машина', () => stepCar(dt));
   runGuarded('небо', () => hooks.drawSky(renderTools));
-  runGuarded('кошка', () => refreshRoofCatSpot());
   if (placementState.playerMode != 'intro' && !placementState.pendingJump) {
     const animalsDt = updateScheduler.go('animals', dt);
     const isWeak = isWeakAndLow();
     if (animalsDt) {
-      if (!isWeak) {
-        runGuarded('коты', () => hudState.streetCats!.step(animalsDt));
-      }
       runGuarded('звери', () => hudState.parkAnimals!.step(animalsDt, isWeak));
     }
   }

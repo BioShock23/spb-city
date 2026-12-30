@@ -23,7 +23,6 @@ import {
   withNearbyAudio,
   woodBrown,
 } from '../gag-kit.ts';
-import { createCat } from '../scene-props.ts';
 import { handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, namedPoses } from '../../people/pose-library.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
@@ -43,7 +42,7 @@ export const grannyCheckpointGag: Scene = {
   near: 26,
   r: 28,
   cameraView: [0.3, 6.6, 0.7, -0.3, 4],
-  note: 'Проносить можно: рассаду и котов. Без шапки не пройдёт никто',
+  note: 'Проносить можно только рассаду. Без шапки не пройдёт никто',
   build(stage) {
     const frameGrey = linearColor('#dfe5ea', 0.1);
     const darkPanel = linearColor('#23262b', 0.05);
@@ -242,17 +241,6 @@ export const grannyCheckpointGag: Scene = {
         );
       }
     });
-    const cat = createCat(
-      stage,
-      {
-        x: -60,
-        z: 0,
-      },
-      '#e8e4da',
-      {
-        stand: 1,
-      },
-    );
     const beepBubble = createThoughtSign(stage, 'ПИ-И-ИП!', 1.9);
     const whyNoHatBubble = createThoughtSign(
       stage,
@@ -272,7 +260,6 @@ export const grannyCheckpointGag: Scene = {
 \u0441\u043E\u043A\u043E\u043B\u0438\u043A`,
       2.1,
     );
-    const oneOfUsBubble = createThoughtSign(stage, 'Свой', 1.4);
     const fireCue = createCueTrigger();
     const trayGrip = makeHoldTrayPose(1.1, 0.4);
     const nibbleGrip = {
@@ -436,26 +423,7 @@ export const grannyCheckpointGag: Scene = {
         } else if (clock >= 32.5) {
           hideBone(pizzaBox);
         }
-        if (clock > 21.5 && clock < 32.8) {
-          const catTime = clock - 21.5;
-          cat.set(
-            {
-              x: -7.6 + catTime * 1.38,
-              z: 0,
-              y: 0.03 + 0.02 * Math.abs(Math.sin(clock * 15)),
-              a: 90,
-              scale: 1.15,
-            },
-            0,
-            14 * Math.sin(clock * 5),
-          );
-        } else {
-          cat.set({
-            x: -60,
-            z: 0,
-          });
-        }
-        const watchedX = clock < 11.2 ? hatlessLad.x : clock < 21.6 ? (courier.y > -1 ? courier.x : -5) : -7.6 + (clock - 21.5) * 1.38;
+        const watchedX = clock < 11.2 ? hatlessLad.x : courier.y > -1 ? courier.x : -5;
         benchGrannies.forEach((granny, i) => {
           const x = 2 + i * 1;
           const lookAngle = Math.max(-78, Math.min(78, (Math.atan2(watchedX - x, 1.6) / Math.PI) * 180));
@@ -494,7 +462,6 @@ export const grannyCheckpointGag: Scene = {
         whyNoHatBubble.show(2, 2, 0.9, getShowWindow(clock, 5, 7.9));
         comeThroughBubble.show(2, 2, 0.9, getShowWindow(clock, 9, 11.4));
         pizzaAnalysisBubble.show(2, 2, 0.9, getShowWindow(clock, 15, 18));
-        oneOfUsBubble.show(2.6, 1.75, -1.2, getShowWindow(clock, 26.4, 29.4));
       },
     };
   },

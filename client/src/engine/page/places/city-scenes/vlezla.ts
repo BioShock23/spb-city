@@ -1,12 +1,10 @@
 import { DEGREE, HIDDEN_PLACE, addSphereShape, createThoughtSign, linearColor, loopTime, rampUpDown, yawToPlayer } from '../scene-kit.ts';
 import { addPropSet, addSceneProp, cityScenesState, hashNoise, shrugPose } from './kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { composePose, handPoses } from '../../people/hand-poses.ts';
 import { blendPoses, makeWalkPose, namedPoses } from '../../people/pose-library.ts';
 import { fract, lerp } from '../../../shared/math/scalar.ts';
 import type { Scene } from '../scene-engine.ts';
-import type { BeastPlace } from '../scene-props.ts';
 
 export const vlezlaScene: Scene = {
   id: 'vlezla',
@@ -113,20 +111,6 @@ export const vlezlaScene: Scene = {
       hat: 'cap',
       hatc: '#33363c',
     });
-    const cat = createCat(
-      scene,
-      {
-        x: 4,
-        z: 0.2,
-        a: -60,
-        scale: 1.15,
-        stand: 1,
-      } as BeastPlace,
-      '#2a2a2e',
-      {
-        stand: 1,
-      },
-    );
     const photoCards = [0, 1, 2].map((cardIndex) => {
       const bone = scene.bone(HIDDEN_PLACE);
       const cardTexture = scene.paintTexture(230, 270, (ctx, texWidth: number, texHeight: number) => {
@@ -474,7 +458,6 @@ export const vlezlaScene: Scene = {
           head: [isDigging || time > 14 ? 22 : -10, 0, 8 * Math.sin(time)],
           torso: [8, 0, 0],
         });
-        cat.set({}, time > 8 && time < 24 ? 20 : -10, 24 * Math.sin(time * 3));
         photoCards[0](1.15 * rampUpDown(time, 0.7, 1, 3.5, 3.8), 1.5, 1.85, -0.6);
         photoCards[1](1.15 * rampUpDown(time, 6.2, 6.5, 8.3, 8.6), 1.5, 1.85, -0.6);
         photoCards[2](1.3 * rampUpDown(time, 17.7, 18, 23.6, 23.9), 1.6, 1.75, -0.6);

@@ -2,7 +2,6 @@ import { hooks } from '../../../game.ts';
 import { applyFilmLook } from '../camera/film-look.ts';
 import { buildPropCatalog } from '../props/prop-catalog.ts';
 import { buildPropGeometry, propGeometries } from '../props/prop-geometries.ts';
-import { addCatProto } from '../props/structures.ts';
 import { crashCareLevel, isMobile, isSoftwareRendering, resizeRender, showNoGpuMessage } from '../render/webgl-renderer.ts';
 import { tileStreamingState } from '../tiles/tile-streaming.ts';
 import { registerServiceCars } from '../traffic/car-models.ts';
@@ -35,7 +34,7 @@ import { requestPeopleShaders, setUpPlayerMovement } from './startup/player-move
 import { precompileShaders } from './startup/precompile-shaders.ts';
 import { setUpSky, setUpWater, setUpWaterSpray } from './startup/sky-and-water.ts';
 import { chooseStartCenter, enterStartPlace, showIntroPlace } from './startup/start-place.ts';
-import { setUpCrowd, setUpGrass, setUpGulls, setUpParkAnimals, setUpPlaceScenes, setUpStreetCats } from './startup/street-life.ts';
+import { setUpCrowd, setUpGrass, setUpGulls, setUpParkAnimals, setUpPlaceScenes } from './startup/street-life.ts';
 import { pauseWorkersWhenHidden, releaseMemoryOnExit, startFirstTileWorkers } from './startup/tile-workers.ts';
 import { emptyStreets, setUpCarTraffic, setUpMetro, setUpMotorcade, setUpShips, setUpTramPassengers } from './startup/traffic.ts';
 import { setUpBoat, setUpTramDrawing, setUpVehicleDrawing } from './startup/vehicle-drawing.ts';
@@ -81,7 +80,6 @@ async function setUpWorld() {
   setUpWater();
   setUpFarGround();
   await yieldToBrowser();
-  addCatProto(propGeometries, buildPropGeometry);
   await yieldToBrowser();
   showLoadingProgress(0.45);
   buildCarModels(propGeometries, buildPropGeometry);
@@ -104,7 +102,6 @@ function setUpStreets() {
   streetTrafficState.trams = createTrams(tileStreamingState.city) as unknown as StreetTrams;
   setUpPlaceScenes();
   setUpParkAnimals();
-  setUpStreetCats();
   setUpTramPassengers();
   setUpCarTraffic();
   setUpMotorcade();

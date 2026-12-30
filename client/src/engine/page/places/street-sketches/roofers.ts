@@ -10,7 +10,6 @@ import {
   walkAlongPath,
 } from '../scene-kit.ts';
 import { makeHandPose } from '../scene-kit/kit.ts';
-import { createCat } from '../scene-props.ts';
 import { smoothStepPose } from '../../people/pose-math.ts';
 import { blendPoses, makeWalkPose } from '../../people/pose-library.ts';
 import { clampUnit, lerp } from '../../../shared/math/scalar.ts';
@@ -101,16 +100,6 @@ export const roofersScene: Scene = {
       },
     );
     stage.solid(1.75, -2.3, 0.6);
-    const cat = createCat(
-      stage,
-      {
-        x: 1.75,
-        y: 1.27,
-        z: -2.2,
-        scale: 1.3,
-      },
-      '#c8702a',
-    );
     stage.mesh(
       {
         x: -1.8,
@@ -290,7 +279,6 @@ export const roofersScene: Scene = {
                 scale: 1.1,
               },
         );
-        cat.set({}, isFrozen ? -30 : 20 + 20 * Math.sin(elapsed * 0.6), 20 * Math.sin(elapsed * 1.5), -14);
         quietBubble.show(guide.x + 0.2, 1.95, guide.z + 0.2, rampUpDown(elapsed, 1.6, 1.9, 5, 5.3));
         heyBubble.show(-2.4, 0.3, 1.6, rampUpDown(elapsed, 6.4, 6.6, 9, 9.3));
         statueBubble.show(guide.x - 0.2, 2.35, guide.z, rampUpDown(elapsed, 10, 10.3, 13, 13.4));

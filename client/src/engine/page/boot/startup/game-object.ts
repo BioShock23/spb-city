@@ -37,7 +37,7 @@ import {
   setPlayerMode,
 } from '../../player/placement.ts';
 import { startRide } from '../../player/ride-mode.ts';
-import { climbColonnade, climbRoof, leaveColonnade, moveOnColonnade, roofCatSpot, roofWalker } from '../../player/roof-mode.ts';
+import { climbColonnade, climbRoof, leaveColonnade, moveOnColonnade, roofWalker } from '../../player/roof-mode.ts';
 import { citySound } from '../../player/surroundings.ts';
 import { boardTram, leaveTram, riddenTram, rideNearestTram, tramModeState } from '../../player/tram-mode.ts';
 import { canBoardCar, carState, fleet, isCarMarked, playerCar, startDriving } from '../../player/vehicle-modes.ts';
@@ -306,9 +306,6 @@ const describeStreet = () => ({
     return streetTrafficState.ships;
   },
   getParkAnimals: () => hudState.parkAnimals,
-  get streetCats() {
-    return hudState.streetCats;
-  },
   get sceneManager() {
     return hudState.placeScenes;
   },
@@ -383,9 +380,6 @@ const describePlayer = () => ({
   },
   roofWalker,
   roofIn: climbRoof,
-  get cat() {
-    return roofCatSpot;
-  },
   topIn: climbColonnade,
   topOut: leaveColonnade,
   topMove: moveOnColonnade,

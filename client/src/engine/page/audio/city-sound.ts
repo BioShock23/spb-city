@@ -21,7 +21,7 @@ import type { Surroundings } from './city-sound/ambience.ts';
 
 /** сколько записей в каждом наборе, файлы sounds/city/<набор>-<номер>.m4a */
 const SETS = {
-  'thunder-near': 2, 'thunder-far': 2, firework: 3, cannon: 1, splash: 1, horn: 1, purr: 1, ouch: 2, whizz: 4,
+  'thunder-near': 2, 'thunder-far': 2, firework: 3, cannon: 1, splash: 1, horn: 1, ouch: 2, whizz: 4,
   'hit-metal': 2, 'hit-wood': 2, 'hit-body': 2, 'hit-glass': 2, 'metro-doors': 1,
 };
 
@@ -147,7 +147,6 @@ export function createCitySound() {
     },
     siren: signals.siren,
     tramBell: signals.tramBell,
-    purr: impacts.purr,
     sub1: metroSound.sub1,
     sub: metroSound.sub,
     metro: metroSound.metro,
