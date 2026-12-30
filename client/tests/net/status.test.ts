@@ -6,11 +6,11 @@ import { createWorld } from '../support/world.ts';
 
 const createStand = (options?: { battle?: boolean }) => {
   const { document } = createWorld({ html: '<div id="pl"></div>' });
-  return { status: createStatus(options), line: document.querySelector('#pl')!.firstChild as HTMLElement };
+  return { status: createStatus(options), line: document.querySelector('#pl')!.firstElementChild as HTMLElement };
 };
-const CALM = { online: 3, ready: true, kills: 1 } as Parameters<ReturnType<typeof createStatus>['show']>[0];
+const CALM = { people: 3, ready: true, kills: 1 } as Parameters<ReturnType<typeof createStatus>['show']>[0];
 
-test('Show_CalmBattle_LineIsHiddenButCityCounts', () => {
+test('Show_Calm_CountsPeopleInBattleAndCity', () => {
   // Arrange
   const [battle, city] = [createStand({ battle: true }), createStand()];
 
@@ -18,7 +18,7 @@ test('Show_CalmBattle_LineIsHiddenButCityCounts', () => {
   for (const { status } of [battle, city]) status.show(CALM);
 
   // Assert
-  assert.deepEqual([battle.line!.hidden, city.line!.hidden], [true, false]);
+  assert.deepEqual([battle, city].map(({ line }) => line.querySelector('span')!.textContent), ['Игроки: 3', 'В игре: 3 · убито: 1']);
 });
 
 test('Show_BattleNewsAndLostConnection_LineIsVisible', () => {
@@ -28,7 +28,7 @@ test('Show_BattleNewsAndLostConnection_LineIsVisible', () => {
   // Act
   status.tell('Аня здесь');
   status.show(CALM);
-  const news = line!.textContent;
+  const news = line!.querySelector('span')!.textContent;
   status.show({ ...CALM, ready: false, once: true });
 
   // Assert

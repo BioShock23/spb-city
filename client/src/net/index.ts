@@ -13,6 +13,8 @@ import { createOfficers } from './officers.ts';
 import { createPeers } from './peers.ts';
 import { createPilot } from './pilot.ts';
 import { createRams } from './rams.ts';
+import { createRoster } from './roster.ts';
+import { createRosterPanel } from './roster-panel.ts';
 import { createSecrecy } from './secrecy.ts';
 import { createSelf } from './self.ts';
 import { isInAir } from '../shared/air-mode.ts';
@@ -72,6 +74,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const battle = mode === 'battle';
   const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus({ battle })];
   const secrecy = createSecrecy({ battle, peers });
+  const [roster, rosterPanel] = [createRoster({ battle, nickname }), createRosterPanel(status.line)];
   const [figures, cars, labels] = [createFigures(game, { onFall: bleed, slots: battle ? BATTLE_FIGURES : undefined }), createCars(game), createLabels(game)];
   const state: NetState = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
   let link: Link | null = null;
@@ -102,6 +105,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
   const receive = (message: ServerMessage) => {
     onMessage(message);
     secrecy.receive(message);
+    roster.receive(message);
     if (message.type === 'fired' && !message.quiet) secrecy.heard(message.id, clock.now());
     if (message.type === 'taken') openCrate(message);
     if (message.type === 'pong') clock.learn(message);
@@ -126,6 +130,7 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
 
   const drop = () => {
     peers.clear();
+    roster.clear();
     officers.clear();
   };
 
@@ -178,7 +183,8 @@ export const startNet = (game: Game, { url, weapon, footwork, health, people, po
     }
     draw(dt);
     fight.step(dt);
-    status.show({ ...state, kills: fight.kills, online: peers.online, ready: link.ready });
+    status.show({ ...state, kills: fight.kills, people: roster.people, ready: link.ready });
+    rosterPanel.show(roster.table, link.ready);
   });
 
   return {

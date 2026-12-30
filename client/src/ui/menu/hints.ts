@@ -33,6 +33,7 @@ const WALK_TIPS = [
 ];
 const COMMON_KEYS: MenuKey[] = [
   { names: ['T'], label: 'сменить время', action: 'time' },
+  { names: ['P'], label: 'кто в игре' },
   { names: ['V'], label: 'звук' },
   { names: ['O'], label: 'графика' },
   { names: ['/'], label: 'поиск', action: 'search' },

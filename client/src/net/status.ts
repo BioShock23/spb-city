@@ -1,7 +1,8 @@
 import type { Reason } from './protocol.ts';
 
 interface Shown {
-  online: number;
+  /** сколько людей в игре вместе с самим игроком */
+  people: number;
   ready: boolean;
   refused: Reason | null;
   /** связь уже была */
@@ -11,19 +12,25 @@ interface Shown {
 
 const NEWS_TIME = 4000;
 
-/** Строка под адресом: сколько людей в игре, кто вошёл и вышел, пропала ли связь. В бою числа показывает его таблица. */
+/** Кнопка под адресом: сколько людей в игре, кто вошёл и вышел, пропала ли связь. По ней открывается список игроков. */
 export const createStatus = ({ battle = false } = {}) => {
-  const line = Object.assign(document.createElement('div'), { id: 'online', hidden: true });
+  const line = Object.assign(document.createElement('button'), { id: 'online', hidden: true });
+  const words = document.createElement('span');
+  line.append(words, Object.assign(document.createElement('kbd'), { textContent: 'P' }));
   document.getElementById('pl')!.append(line);
   let news: { text: string; until: number } | null = null;
-  const count = ({ online, kills }: { online: number; kills: number }) => (online ? `В игре: ${online + 1}${kills ? ` · убито: ${kills}` : ''}` : 'Пока ты здесь один');
+  const count = ({ people, kills }: { people: number; kills: number }) => {
+    if (battle) return `Игроки: ${people}`;
+    return people > 1 ? `В игре: ${people}${kills ? ` · убито: ${kills}` : ''}` : 'Пока ты здесь один';
+  };
   return {
+    line,
     tell: (text: string | null | undefined) => text && (news = { text, until: performance.now() + NEWS_TIME }),
-    show({ online, ready, refused, once, kills }: Shown) {
+    show({ people, ready, refused, once, kills }: Shown) {
       if (news && performance.now() > news.until) news = null;
       const trouble = refused === 'version' ? 'Обнови страницу, чтобы играть с другими' : refused === 'full' ? 'На сервере нет мест' : once && 'Нет связи с сервером';
-      const text = ready ? news?.text ?? (battle ? '' : count({ online, kills })) : trouble || '';
-      if (line.textContent !== text) line.textContent = text;
+      const text = ready ? news?.text ?? count({ people, kills }) : trouble || '';
+      if (words.textContent !== text) words.textContent = text;
       line.hidden = !text;
       line.classList.toggle('off', !ready);
     },
