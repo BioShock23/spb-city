@@ -292,3 +292,19 @@ test('Connection_LostForLong_ShowsCardUntilItReturns', () => {
   // Assert
   assert.deepEqual([first, second, isOn('fight')], [true, true, true]);
 });
+
+test('Hint_InPlane_ShownOnlyUntilFirstJump', () => {
+  // Arrange
+  const { enter, press, document } = createStand();
+  const isHinted = () => document.getElementById('bhint')!.textContent!.includes('прыгнуть');
+
+  // Act
+  enter('flight');
+  const before = isHinted();
+  press('Space');
+  enter('gathering');
+  enter('flight');
+
+  // Assert
+  assert.deepEqual([before, isHinted()], [true, false]);
+});

@@ -65,6 +65,10 @@ impl Garage {
         Some(car.clone())
     }
 
+    pub fn driven_by(&self, id: PlayerId) -> Option<&Parked> {
+        self.0.iter().find(|car| car.driver == id)
+    }
+
     fn driven(&mut self, id: PlayerId) -> Option<&mut Parked> {
         self.0.iter_mut().find(|car| car.driver == id)
     }

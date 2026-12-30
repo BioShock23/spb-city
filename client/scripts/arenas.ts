@@ -25,6 +25,7 @@ interface Arena {
   radius: number;
   spots: Point[];
   cars: (Point & { yaw: number })[];
+  scooters: (Point & { yaw: number })[];
 }
 
 globalThis.__SPB_CITY__ = true;
@@ -63,6 +64,7 @@ const RADIUS = 600;
 const SPOTS = { inner: 28, all: 56 };
 const INNER = RADIUS * 0.6;
 const CARS = 32;
+const SCOOTERS = { open: 64, tight: 10, fromSpots: 4 };
 const LEAST = { spots: 40, inner: 20, land: 0.8 };
 const GROUND = 0.15;
 const MAIN_ROAD = 3;
@@ -111,6 +113,8 @@ const spread = <Spot extends Point>(candidates: Spot[], count: number, [x, y]: n
   }
   return chosen;
 };
+
+const isAwayFrom = (others: Point[]) => ({ x, y }: Point) => others.every((other) => Math.hypot(x - other.x, y - other.y) > SCOOTERS.fromSpots);
 
 const alongRoads = (segments: Segment[], offset: number, center: number[], edge: number, isGood: (spot: RoadSpot) => boolean) =>
   segments.flatMap((segment) => {
@@ -161,7 +165,8 @@ const createTight = ([name, lon, lat, radius]: [name: string, lon: number, lat: 
   const share = Math.round((largest.length / ((Math.PI * radius ** 2) / step ** 2)) * 100);
   console.log(`${name}: центр ${center}, радиус ${radius}, свободно и связано ${share}%, мест ${spots.length}`);
   if (spots.length < CLOSE.least) throw new Error(`${name}: арена не годится`);
-  return { name, kind: 'Tight', center, radius, spots, cars: [] };
+  const scooters = spread(places.filter(isAwayFrom(spots)), SCOOTERS.tight, center).map((place, i) => ({ ...place, yaw: i % Math.PI }));
+  return { name, kind: 'Tight', center, radius, spots, cars: [], scooters };
 };
 
 const createArena = (kind: string) => ([name, lon, lat]: [name: string, lon: number, lat: number]) => {
@@ -206,15 +211,17 @@ const createArena = (kind: string) => ([name, lon, lat]: [name: string, lon: num
   const spots = spread(pavements, SPOTS.all, center, spread(pavements.filter(isInner), SPOTS.inner, center));
   const cars = spread(alongRoads(streets, -CAR.gap, center, RADIUS - 60, isParking), CARS, center).map((spot) => ({ ...spot, yaw: headingOf(spot) }));
 
+  const scooters = spread(pavements.filter(isAwayFrom([...spots, ...cars])), SCOOTERS.open, center).map((spot) => ({ ...spot, yaw: headingOf(spot) }));
+
   const grid = Array.from({ length: 121 * 121 }, (_, i) => [((i % 121) - 60) * 10, (Math.floor(i / 121) - 60) * 10]).filter(([x, y]) => Math.hypot(x, y) <= RADIUS);
   const land = grid.filter(([x, y]) => !isWaterAt(center[0] + x, center[1] + y)).length / grid.length;
   const inner = spots.filter(isInner).length;
   const apart = (list: Point[]) => Math.min(...list.flatMap((a, i: number) => list.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y))));
   const streetOf = ({ segment }: RoadSpot) => city.names[segment.road.nameIndex - 1];
-  console.log(`${name}: центр ${center}, суши ${Math.round(land * 100)}%, мест ${spots.length} (через ${Math.round(apart(spots))} м), ближе к центру ${inner}, машин ${cars.length} (через ${Math.round(apart(cars))} м)`);
+  console.log(`${name}: центр ${center}, суши ${Math.round(land * 100)}%, мест ${spots.length} (через ${Math.round(apart(spots))} м), ближе к центру ${inner}, машин ${cars.length} (через ${Math.round(apart(cars))} м), самокатов ${scooters.length} (через ${Math.round(apart(scooters))} м)`);
   console.log(`  ${[...new Set([...spots, ...cars].map(streetOf))].join(', ')}`);
-  if (land < LEAST.land || spots.length < LEAST.spots || inner < LEAST.inner || cars.length < CARS) throw new Error(`${name}: арена не годится`);
-  return { name, kind, center, radius: RADIUS, spots, cars };
+  if (land < LEAST.land || spots.length < LEAST.spots || inner < LEAST.inner || cars.length < CARS || scooters.length < SCOOTERS.open) throw new Error(`${name}: арена не годится`);
+  return { name, kind, center, radius: RADIUS, spots, cars, scooters };
 };
 
 const float = (value: number) => {
@@ -222,7 +229,9 @@ const float = (value: number) => {
   return text === '-0.0' ? '0.0' : text;
 };
 const list = (items: string[]) => items.map((item) => `${item},`).join('\n');
+const standing = (places: Arena['cars']) => list(places.map(({ x, y, yaw }) => `(${float(x)}, ${float(y)}, ${float(GROUND)}, ${float(yaw)})`));
 const rust = (arenas: Arena[]) => `// Создано из данных города командой node client/scripts/arenas.ts, руками не править.
+#![allow(clippy::approx_constant)]
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -244,16 +253,19 @@ pub struct Arena {
     pub spots: &'static [(f32, f32)],
     /// Машины у обочины: x, y, высота, курс.
     pub cars: &'static [(f32, f32, f32, f32)],
+    /// Самокаты на тротуарах, так же.
+    pub scooters: &'static [(f32, f32, f32, f32)],
 }
 
 pub const ARENAS: &[Arena] = &[
-${list(arenas.map(({ name, kind, center, radius, spots, cars }) => `Arena {
+${list(arenas.map(({ name, kind, center, radius, spots, cars, scooters }) => `Arena {
 name: "${name}",
 kind: Kind::${kind},
 center: (${center.map(float)}),
 radius: ${float(radius)},
 spots: &[${list(spots.map(({ x, y }) => `(${float(x)}, ${float(y)})`))}],
-cars: &[${list(cars.map(({ x, y, yaw }) => `(${float(x)}, ${float(y)}, ${float(GROUND)}, ${float(yaw)})`))}],
+cars: &[${standing(cars)}],
+scooters: &[${standing(scooters)}],
 }`))}
 ];
 `;

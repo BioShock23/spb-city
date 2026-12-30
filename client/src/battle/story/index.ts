@@ -1,4 +1,5 @@
 import { everyFrame } from '../../shared/frame.ts';
+import { createLesson } from '../../shared/lesson.ts';
 import { listenKeys } from './keys.ts';
 import { describe } from './model.ts';
 import { crossOver, inviteLink } from './passage.ts';
@@ -67,6 +68,7 @@ const isEntered = () => document.body.classList.contains('play');
 export const startStory = (game: Game, { round, net, now, weapon, health }: StoryParts) => {
   const { peers } = net;
   const watch = createWatch({ peers, isOut: round.isOut, ground: (x, y) => game.ground(x, y, 0) });
+  const jumping = createLesson('jump');
   const lives = new Map<number, number>();
   const fresh = (): OwnBattle => ({ phase: null, voted: false, jumped: false, jumpedAt: 0, plane: null, kills: 0, rival: null, cause: '', killer: 0, placedAt: 0, watching: false, riding: false, news: '', newsKey: '', newsUntil: 0, roofSince: 0 });
   const state: StoryState = { ...fresh(), seeking: true, refused: null, silentSince: 0, invited: '', screen: '' };
@@ -182,7 +184,10 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
 
   const keys: Record<string, Record<string, () => unknown>> = {
     gathering: { Enter: actions.vote, KeyI: actions.invite },
-    plane: { Space: leap },
+    plane: { Space: () => {
+      jumping.learn();
+      leap();
+    } },
     air: { Space: () => game.toggleGlider() },
     fight: { Space: () => game.openGlider() },
     victory: { Enter: actions.again },
@@ -256,6 +261,7 @@ export const startStory = (game: Game, { round, net, now, weapon, health }: Stor
       isOpen: game.glider?.isOpen ?? true,
       fresh: time - state.jumpedAt < HINT_TIME,
       canGlide: screen === 'fight' && game.canOpenGlider,
+      canJump: jumping.learned,
       onRoof: state.roofSince > 0 && time - state.roofSince < HINT_TIME,
       news: tellNews(time),
       back: !result && round.isOutside(game.player, now()) && wayBack(game.player, round.circle(now())!),

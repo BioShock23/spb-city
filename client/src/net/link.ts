@@ -66,6 +66,8 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     vote: (go: boolean) => ready && socket!.send(encode.ready({ ready: go })),
     board: (number: number) => ready && socket!.send(encode.board({ number })),
     park: (place: Park) => ready && socket!.send(encode.park(place)),
+    mount: (number: number) => ready && socket!.send(encode.mount({ number })),
+    dismount: (place: Park) => ready && socket!.send(encode.dismount(place)),
     heal: (amount: number) => ready && socket!.send(encode.heal({ amount })),
     lift: (number: number, pack: Pack) => ready && socket!.send(encode.lift({ number, pack })),
     pack: (pack: Pack) => ready && socket!.send(encode.pack(pack)),

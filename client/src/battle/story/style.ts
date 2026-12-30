@@ -60,7 +60,7 @@ export const STYLE = `#btop{position:fixed;z-index:2;left:50%;top:calc(18px + en
 @media(prefers-reduced-motion:reduce){#bback,#bcard{animation:none}}
 .battle :is(#death,#metro,#tram,#edge,#note){display:none!important}
 .battle .play #toast{top:auto;bottom:190px}.br-card #toast{display:none}
-${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#hp,#breath,#joy,#eye,#jump,#down,.ped){display:none!important}
+${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#hp,#breath,#charge,#scooter,#joy,#eye,#jump,#down,.ped){display:none!important}
 .br-air :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#down){display:none!important}
 .br-gathering #carmark{display:none!important}
 body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop,#bhint,#bwatch),body:not(.play) :is(#btop,#bhint,#bwatch,#bcard){display:none}

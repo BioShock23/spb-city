@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { lean, shakySpeed, steadiness, UPRIGHT } from '../../src/weapon/lean.ts';
+import { canAim, lean, shakySpeed, steadiness, UPRIGHT } from '../../src/weapon/lean.ts';
 
 const HELD = { at: [0.1, -0.1, -0.3], turn: [0, 0.05, 0] };
 
@@ -35,4 +35,16 @@ test('Lean_Crouched_TiltsWeaponAlmostLikeSliding', () => {
 
   // Assert
   assert.ok(crouched > 0.25 && crouched <= sliding, `${crouched}`);
+});
+
+test('Ride_OnScooter_ForbidsAimAndShakesLessThanRun', () => {
+  // Arrange
+  const riding = { ...UPRIGHT, stance: 'ride' as const };
+
+  // Act
+  const answers = [canAim(riding), canAim(UPRIGHT)];
+
+  // Assert
+  assert.deepEqual(answers, [false, true]);
+  assert.ok(shakySpeed(12, riding) < 7 && shakySpeed(12, riding) > 4.2);
 });

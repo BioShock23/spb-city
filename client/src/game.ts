@@ -97,7 +97,7 @@ const start = (game: Game, { crowd, look }: HookLinks) => {
   const server = chooseServer(location);
   const hit = battling ? startShotArrow(game) : police;
   net = server ? attempt('мультиплеер', () => startNet(game, { url: server, weapon, footwork, health, people, crash, police: () => police, onStruck: (from) => hit?.struck(from), onKill: (kill) => killMark?.show(kill), mode: battling ? 'battle' : 'city', onMessage: (message) => battle?.receive(message) })) : null;
-  if (battling && net) battle = attempt('бой', () => startBattle(game, { net, weapon, health, car, people, carFinder }));
+  if (battling && net) battle = attempt('бой', () => startBattle(game, { net, footwork, weapon, health, car, people, carFinder }));
   attempt('вход в бой', () => startEntry({ battling, online: Boolean(net) }));
   if (police) {
     const lifeBars = createLifeBars(game, police.sees);

@@ -78,6 +78,7 @@ export function createWalk({
       velocityX: body.velocityX,
       velocityY: body.velocityY,
       sideInput,
+      forwardInput,
       air: player.air,
       onIce: isOnIce,
     });

@@ -4,6 +4,8 @@ import { aimPose } from '../shared/aim-pose.ts';
 import { isInAir } from '../shared/air-mode.ts';
 import { fallShape } from '../shared/fall-shape.ts';
 import { headingOf } from '../shared/heading.ts';
+import { ridePose } from '../shared/ride-pose.ts';
+import { DECK } from '../shared/stance.ts';
 import { lowPose } from '../shared/low-pose.ts';
 import { mixPose } from '../shared/mix-pose.ts';
 import { NEVER, UNDERGROUND } from '../shared/stage.ts';
@@ -67,7 +69,8 @@ const SIDE_ROLL = 38;
 
 const isGliding = ({ mode, dead }: Pick<Figure, 'mode' | 'dead'>) => isInAir(mode) && !dead;
 const isArmed = ({ weapon, dead, mode }: Pick<Figure, 'weapon' | 'mode' | 'dead'>) => !dead && !isInAir(mode) && weapon !== 'empty';
-const isRunning = ({ pace, stance }: Pick<Figure, 'pace' | 'stance'>) => pace > RUNNING && stance !== 'slide';
+const isRiding = ({ stance, dead }: Pick<Figure, 'stance' | 'dead'>) => stance === 'ride' && !dead;
+const isRunning = ({ pace, stance }: Pick<Figure, 'pace' | 'stance'>) => pace > RUNNING && stance !== 'slide' && stance !== 'ride';
 
 const fallPose = (peer: Fall) => {
   const { reach, aside, dive } = fallShape(peer);
@@ -79,13 +82,18 @@ const poseOf = (peer: Figure): Pose => {
   const pitch = peer.pitch * DEGREES;
   if (peer.dead) return lyingPose(walkPose({ phase: 0, pace: 0 }), { sign: -1, amount: fallAmount(peer.dead) });
   if (isGliding(peer)) return { ...mixPose({ ...GLIDE, roll: 0 }, fallPose({ sink: 0, ...peer }), peer.prone ?? 0), head: [-pitch * 0.5, 0, 0] };
+  if (isRiding(peer)) return isArmed(peer) ? aimPose({ ...peer, pace: 0, pitch }) : ridePose(pitch);
   if (isArmed(peer) && !isRunning(peer)) return lowPose(aimPose({ ...peer, pitch }), peer);
   const pose = walkPose(peer);
   return lowPose({ ...pose, ...(isArmed(peer) && CARRY), head: [pose.head[0] - pitch, 0, 0] }, peer);
 };
 
-/** В полёте смотрит туда, куда летит. */
-const alongFlight = (peer: Figure) => (isGliding(peer) ? { ...peer, yaw: headingOf(peer) } : peer);
+/** В полёте и на самокате без оружия смотрит туда, куда движется. На самокате стоит выше земли. */
+const alongWay = (peer: Figure) => {
+  if (isGliding(peer)) return { ...peer, yaw: headingOf(peer) };
+  if (!isRiding(peer)) return peer;
+  return { ...peer, height: peer.height + DECK, yaw: isArmed(peer) ? peer.yaw : headingOf(peer) };
+};
 
 /** Фигуры других игроков с оружием в руках. */
 export const createFigures = (game: Game, { onFall, slots = SLOTS }: { onFall?: (figure: Figure) => void; slots?: number } = {}) => {
@@ -113,5 +121,5 @@ export const createFigures = (game: Game, { onFall, slots = SLOTS }: { onFall?: 
     onFall,
   });
 
-  return { targets: troupe.targets, drawn: troupe.drawn, show: (peers: Figure[], expected?: boolean) => troupe.show(peers.map(alongFlight), expected), move: (peer: Figure) => troupe.move(alongFlight(peer)), muzzle: (id: number) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
+  return { targets: troupe.targets, drawn: troupe.drawn, show: (peers: Figure[], expected?: boolean) => troupe.show(peers.map(alongWay), expected), move: (peer: Figure) => troupe.move(alongWay(peer)), muzzle: (id: number) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
 };

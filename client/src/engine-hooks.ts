@@ -125,8 +125,8 @@ export const createHooks = ({ prepare, start, battle = false }: HooksOptions) =>
         return parts?.weapon ? parts.weapon.running(free, forward) : free;
       },
       boost: (): number => parts?.weapon?.boost() ?? 1,
-      cadence: (speed: number) => (parts?.footwork?.stance === 'slide' ? 0 : cadence(speed)),
-      /** Скорость [x, y], если ноги несут игрока сами, как в подкате, иначе null. */
+      cadence: (speed: number) => (['slide', 'ride'].includes(parts?.footwork?.stance ?? '') ? 0 : cadence(speed)),
+      /** Скорость [x, y], если игрока несёт подкат или самокат, иначе null. */
       carry: (dt: number, body: Running): number[] | null => parts?.footwork?.step(dt, body) ?? null,
       /** Доля обычной скорости шага. */
       get pace(): number { return parts?.footwork?.pace ?? 1; },

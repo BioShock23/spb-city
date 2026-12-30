@@ -77,7 +77,7 @@ const powerAt = (distance: number, [full, none]: number[] = [Infinity, Infinity]
 export const readArenaCars = (name: string) => {
   const source = readFileSync(new URL('../../../server/src/arenas.rs', import.meta.url), 'utf8');
   const arena = source.slice(source.indexOf(`name: "${name}"`));
-  const cars = arena.slice(arena.indexOf('cars: &['), arena.indexOf('Arena {'));
+  const cars = arena.slice(arena.indexOf('cars: &['), arena.indexOf('scooters: &['));
   return [...cars.matchAll(/\(([^()]+)\)/g)].map(([, numbers]) => numbers.split(',').filter((part) => part.trim()).map(Number));
 };
 

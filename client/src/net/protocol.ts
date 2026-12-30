@@ -2,7 +2,7 @@
 import { angle, bool, choice, createDecoder, createEncoder, f32, f64, list, record, text, u16, u8 } from './wire.ts';
 import type { MessageOf, ValueOf } from './wire.ts';
 
-export const VERSION = 16;
+export const VERSION = 17;
 
 const Game = choice(['city', 'battle']);
 export type Game = ValueOf<typeof Game>;
@@ -10,7 +10,7 @@ const Hello = record({ version: u16, name: text, game: Game });
 export type Hello = ValueOf<typeof Hello>;
 const Mode = choice(['walk', 'car', 'boat', 'tram', 'fly', 'sub', 'plane', 'glide', 'fall']);
 export type Mode = ValueOf<typeof Mode>;
-const Stance = choice(['stand', 'crouch', 'slide']);
+const Stance = choice(['stand', 'crouch', 'slide', 'ride']);
 export type Stance = ValueOf<typeof Stance>;
 const Weapon = choice(['empty', 'rifle', 'pistol', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett']);
 export type Weapon = ValueOf<typeof Weapon>;
@@ -72,6 +72,8 @@ const BotPark = record({ id: u16, place: Park });
 export type BotPark = ValueOf<typeof BotPark>;
 const BotPack = record({ id: u16, pack: Pack });
 export type BotPack = ValueOf<typeof BotPack>;
+const Mount = record({ number: u8 });
+export type Mount = ValueOf<typeof Mount>;
 const Person = record({ id: u16, name: text, bot: bool });
 export type Person = ValueOf<typeof Person>;
 const City = record({ by: u16, scene: Scene, salute: f64 });
@@ -138,6 +140,10 @@ const Healed = record({ left: u8 });
 export type Healed = ValueOf<typeof Healed>;
 const Lifted = record({ number: u16, by: u16, pack: Pack });
 export type Lifted = ValueOf<typeof Lifted>;
+const Scooter = record({ place: Parked, charge: f32 });
+export type Scooter = ValueOf<typeof Scooter>;
+const Scooters = record({ scooters: list(Scooter) });
+export type Scooters = ValueOf<typeof Scooters>;
 
 const CLIENT = {
   hello: [1, Hello],
@@ -163,6 +169,8 @@ const CLIENT = {
   botpark: [21, BotPark],
   pack: [22, Pack],
   botpack: [23, BotPack],
+  mount: [24, Mount],
+  dismount: [25, Park],
 } as const;
 const SERVER = {
   welcome: [1, Welcome],
@@ -188,6 +196,7 @@ const SERVER = {
   herd: [21, Herd],
   healed: [22, Healed],
   lifted: [23, Lifted],
+  scooters: [24, Scooters],
 } as const;
 
 export type ClientMessage = MessageOf<typeof CLIENT>;

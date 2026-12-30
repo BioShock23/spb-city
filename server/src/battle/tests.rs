@@ -166,6 +166,20 @@ impl Stand {
         .concat()
     }
 
+    fn scooters(&mut self) -> Vec<(To, Scooter)> {
+        self.told(|to, message| match message {
+            ServerMessage::Scooters(ScooterList { scooters }) => Some((to, scooters[0].clone())),
+            _ => None,
+        })
+    }
+
+    /// Стоит на столько метров восточнее самоката.
+    fn stand_by(&mut self, id: PlayerId, scooter: &Scooter, shift: f32) {
+        let motion = self.motion(Mode::Walk, 0.0);
+        let (x, y) = (scooter.place.x + shift, scooter.place.y);
+        self.say(id, ClientMessage::Move(Motion { x, y, ..motion }));
+    }
+
     fn bags(&mut self) -> Vec<Bag> {
         self.told(|_, message| match message {
             ServerMessage::Bags(BagList { bags }) => Some(bags),
@@ -235,7 +249,7 @@ fn gathering_waits_for_newcomers_and_hurries_when_all_are_ready() {
 }
 
 #[test]
-fn newcomer_gets_the_round_then_all_cars() {
+fn newcomer_gets_the_round_then_all_cars_and_scooters() {
     // Arrange
     let mut stand = Stand::new(20);
 
@@ -245,11 +259,12 @@ fn newcomer_gets_the_round_then_all_cars() {
 
     // Assert
     assert_eq!((welcome.city[0].by, welcome.crates.len()), (0, 0));
-    let [_, round, cars] = &letters[..] else {
+    let [_, round, cars, scooters] = &letters[..] else {
         panic!("{letters:?}")
     };
     assert!(matches!(&round.message, ServerMessage::Round(round) if round.waiting == 1 && round.until == GATHERING));
     assert!(matches!(&cars.message, ServerMessage::Cars(cars) if cars.cars.len() == 32));
+    assert!(matches!(&scooters.message, ServerMessage::Scooters(list) if list.scooters.len() == 64));
 }
 
 #[test]
@@ -773,6 +788,70 @@ fn car_goes_to_the_first_and_stays_where_its_driver_died() {
 }
 
 #[test]
+fn scooter_goes_to_the_first_nearby_and_stays_where_its_rider_died() {
+    // Arrange
+    let mut stand = Stand::fighting(3, 3);
+    let scooter = stand.battle.scooters.find(1).unwrap();
+    let mount = || ClientMessage::Mount(Mount { number: 1 });
+
+    // Act
+    stand.stand_by(1, &scooter, 50.0);
+    stand.say(1, mount());
+    stand.stand_by(1, &scooter, 2.0);
+    stand.stand_by(2, &scooter, 2.0);
+    stand.say(1, mount());
+    stand.say(2, mount());
+    stand.stand_by(1, &scooter, 40.0);
+    stand.harm(1, 0);
+    let told = stand.scooters();
+
+    // Assert
+    let riders = Vec::from_iter(told.iter().map(|(to, scooter)| (*to, scooter.place.driver)));
+    assert_eq!(riders, [(To::One(1), 0), (To::All, 1), (To::One(2), 1), (To::All, 0)]);
+    assert!((told[3].1.place.x - scooter.place.x - 40.0).abs() < 0.01);
+}
+
+#[test]
+fn scooter_spends_charge_on_the_way_and_does_not_start_when_it_is_empty() {
+    // Arrange
+    let mut stand = Stand::fighting(2, 3);
+    let scooter = stand.battle.scooters.find(1).unwrap();
+    let mount = || ClientMessage::Mount(Mount { number: 1 });
+    let leave_at = |x: f32| {
+        ClientMessage::Dismount(Park {
+            x,
+            y: scooter.place.y,
+            height: 0.15,
+            yaw: Angle(0.0),
+        })
+    };
+
+    // Act
+    stand.stand_by(1, &scooter, 0.0);
+    stand.say(1, mount());
+    for step in 1..=5 {
+        stand.stand_by(1, &scooter, step as f32 * 20.0);
+    }
+    stand.say(1, leave_at(scooter.place.x + 100.0));
+    let ridden = stand.battle.scooters.find(1).unwrap();
+    stand.say(1, mount());
+    for step in 0..40 {
+        stand.stand_by(1, &scooter, f32::from(step % 2 == 0) * 20.0);
+    }
+    stand.stand_by(1, &scooter, 0.0);
+    stand.say(1, leave_at(scooter.place.x));
+    stand.letters.clear();
+    stand.say(1, mount());
+
+    // Assert
+    assert!((scooter.charge - ridden.charge - 100.0).abs() < 0.1);
+    let [(to, empty)] = &stand.scooters()[..] else {
+        panic!("ответ один");
+    };
+    assert_eq!((*to, empty.place.driver, empty.charge), (To::One(1), 0, 0.0));
+}
+
+#[test]
 fn refused_driver_alone_learns_who_has_the_car_and_parking_is_told_to_all() {
     // Arrange
     let mut stand = Stand::fighting(2, 3);
@@ -878,13 +957,22 @@ fn passengers_forgotten_in_the_plane_do_not_hold_the_battle() {
 }
 
 #[test]
-fn arenas_have_enough_places_and_scattered_cars() {
+fn arenas_have_enough_places_and_scattered_cars_and_scooters() {
     for arena in ARENAS {
         let away = |x: f32, y: f32| (x - arena.center.0).hypot(y - arena.center.1);
         let inner = arena.spots.iter().filter(|&&(x, y)| away(x, y) < arena.radius * 0.6);
         assert!(arena.spots.len() >= 40 && inner.count() >= 20, "{}", arena.name);
         assert!(arena.spots.iter().all(|&(x, y)| away(x, y) < arena.radius));
         assert_eq!(arena.cars.len(), if arena.kind == Kind::Tight { 0 } else { 32 });
+        assert_eq!(arena.scooters.len(), if arena.kind == Kind::Tight { 10 } else { 64 });
+        for (index, a) in arena.scooters.iter().enumerate() {
+            assert!(away(a.0, a.1) < arena.radius);
+            assert!(
+                arena.scooters[..index]
+                    .iter()
+                    .all(|b| (a.0 - b.0).hypot(a.1 - b.1) > 25.0)
+            );
+        }
         for (index, a) in arena.cars.iter().enumerate() {
             assert!(away(a.0, a.1) < arena.radius);
             assert!(arena.cars[..index].iter().all(|b| (a.0 - b.0).hypot(a.1 - b.1) > 60.0));

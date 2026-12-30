@@ -4,9 +4,10 @@ use std::fmt::Write;
 use crate::protocol::{
     Bag, Bags, Board, Bot, BotBoard, BotPack, BotPark, BotShot, BotStep, BotTake, Cars, Change, Circle, City,
     ClientMessage, Daytime, Died, Dot, Fired, Flight, Force, Game, Harm, Heal, Healed, Hello, Herd, Lead, Left, Lift,
-    Lifted, Mode, Module, Motion, Neighbor, Officer, Overview, Pack, Park, Parked, Patrol, Person, Phase, Ping, Placed,
-    Pong, Ram, Rammed, Ray, Ready, Reason, Refused, Replied, Reply, Round, Scene, ServerMessage, Shot, Snapshot,
-    Stance, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded, Zone,
+    Lifted, Mode, Module, Motion, Mount, Neighbor, Officer, Overview, Pack, Park, Parked, Patrol, Person, Phase, Ping,
+    Placed, Pong, Ram, Rammed, Ray, Ready, Reason, Refused, Replied, Reply, Round, Scene, Scooter, Scooters,
+    ServerMessage, Shot, Snapshot, Stance, Struck, Take, Taken, VERSION, Wanted, Weapon, Weather, Welcome, Wounded,
+    Zone,
 };
 use crate::wire::{Angle, Shape};
 
@@ -209,6 +210,17 @@ pub fn examples() -> String {
             })
             .encode(),
         ),
+        ("mount", ClientMessage::Mount(Mount { number: 7 }).encode()),
+        (
+            "dismount",
+            ClientMessage::Dismount(Park {
+                x: 3.5,
+                y: -4.0,
+                height: 0.5,
+                yaw: Angle(-1.0),
+            })
+            .encode(),
+        ),
         ("heal", ClientMessage::Heal(Heal { amount: 50 }).encode()),
         (
             "lift",
@@ -282,7 +294,23 @@ pub fn examples() -> String {
             })
             .encode(),
         ),
-        ("cars", ServerMessage::Cars(Cars { cars: vec![parked] }).encode()),
+        (
+            "cars",
+            ServerMessage::Cars(Cars {
+                cars: vec![parked.clone()],
+            })
+            .encode(),
+        ),
+        (
+            "scooters",
+            ServerMessage::Scooters(Scooters {
+                scooters: vec![Scooter {
+                    place: parked,
+                    charge: 420.5,
+                }],
+            })
+            .encode(),
+        ),
         ("bags", ServerMessage::Bags(Bags { bags: vec![bag] }).encode()),
         (
             "herd",

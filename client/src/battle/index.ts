@@ -5,6 +5,7 @@ import { startBots } from './bots/index.ts';
 import { startGarage } from './garage/index.ts';
 import { startLoot } from './loot/index.ts';
 import { createRound } from './round.ts';
+import { startScooters } from './scooters/index.ts';
 import { startStory } from './story/index.ts';
 import { startZone } from './zone/index.ts';
 import type { People } from '../people/index.ts';
@@ -14,6 +15,7 @@ import type { CityMapKit } from '../engine-hooks.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { Net } from '../net/index.ts';
 import type { ServerMessage } from '../net/protocol.ts';
+import type { Footwork } from '../player/footwork.ts';
 import type { Health } from '../player/health.ts';
 import type { Gun } from '../weapon/index.ts';
 import type { DrawKit } from '../world/instances.ts';
@@ -22,6 +24,7 @@ interface BattleParts {
   net: Net;
   weapon: Gun | null;
   health: Health;
+  footwork?: Footwork | null;
   car: Car;
   people: People;
   carFinder: CarFinder | null;
@@ -50,7 +53,7 @@ export const startBattle = (game: Game, { net, ...rest }: BattleParts) => {
   const guard = createGuard();
   const round = createRound();
   const kit = { round, net, now: net.clock.now, ...rest };
-  const parts = Object.entries({ startAir, startZone, startGarage, startLoot, startBots, startStory }).map(([title, start]) => ({ title, ...guard(title, () => start(game, kit)) })) as BattlePart[];
+  const parts = Object.entries({ startAir, startZone, startGarage, startScooters, startLoot, startBots, startStory }).map(([title, start]) => ({ title, ...guard(title, () => start(game, kit)) })) as BattlePart[];
   const each = <Name extends keyof PartEvents>(name: Name) => (...args: PartEvents[Name]) => {
     for (const part of parts) if (part[name]) guard(`${part.title}.${name}`, () => part[name]!(...args));
   };

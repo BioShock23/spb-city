@@ -2,14 +2,6 @@ import { clamp } from '../../shared/math.ts';
 import type { FlightState } from '../../engine/page/player/glide/flight.ts';
 import type { Point } from '../bots/ground.ts';
 
-/** каким сделать звук; flap: хлопки ткани */
-export interface AirMix {
-  level: number;
-  tone: number;
-  pan?: number;
-  flap?: number;
-}
-
 const NEAR = 60;
 const HEARD = 1100;
 const LOUDEST = 0.2;

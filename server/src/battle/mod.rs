@@ -4,6 +4,7 @@ mod herds;
 mod names;
 mod plane;
 mod ring;
+mod scooters;
 #[cfg(test)]
 mod tests;
 mod tour;
@@ -18,11 +19,13 @@ use crate::battle::herds::{Fit, Shepherd, choose};
 use crate::battle::names::NAMES;
 use crate::battle::plane::{Route, passenger};
 use crate::battle::ring::{Ring, circle_at};
+use crate::battle::scooters::Scooters;
 use crate::crates::Crates;
 use crate::protocol::{
     Bags as BagList, Board, Bot, BotBoard, BotPack, BotPark, BotShot, BotTake, Cars, Circle, City, ClientMessage,
-    Daytime, Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Lifted, Mode, Motion, Pack, Park, Parked, Phase,
-    Placed, PlayerId, Rammed, Round, Scene, ServerMessage, Shot, Struck, Take, Weapon, Weather, Welcome,
+    Daytime, Died, Fired, Heal, Healed, Herd, Lead, Left, Lift, Lifted, Mode, Motion, Mount, Pack, Park, Parked, Phase,
+    Placed, PlayerId, Rammed, Round, Scene, Scooter, Scooters as ScooterList, ServerMessage, Shot, Struck, Take,
+    Weapon, Weather, Welcome,
 };
 use crate::random::Dice;
 use crate::scenario::{Letter, Mail, Scenario, To};
@@ -132,6 +135,7 @@ pub struct Battle {
     world: World,
     crates: Crates,
     garage: Garage,
+    scooters: Scooters,
     bags: Bags,
     fighters: BTreeMap<PlayerId, Fighter>,
     phase: Phase,
@@ -179,6 +183,7 @@ impl Battle {
             }),
             crates: Crates::battle(),
             garage: Garage::new(arena.cars),
+            scooters: Scooters::new(arena.scooters, &mut dice),
             bags: Bags::default(),
             fighters: BTreeMap::new(),
             phase: Phase::Gathering,
@@ -329,6 +334,11 @@ impl Battle {
         {
             self.garage.drive(id, motion);
         }
+        if mode == Mode::Walk
+            && let Some(motion) = self.world.motion(id)
+        {
+            self.scooters.ride(id, motion);
+        }
         if self.is_on()
             && weapon != Weapon::Empty
             && let Some(fighter) = self.fighters.get_mut(&id).filter(|fighter| !fighter.out)
@@ -453,6 +463,9 @@ impl Battle {
         if let Some(car) = self.garage.abandon(id) {
             self.show_car(To::All, car);
         }
+        if let Some(scooter) = self.scooters.abandon(id) {
+            self.show_scooter(To::All, scooter);
+        }
         if let [winner] = self.alive()[..] {
             self.crown(winner, now);
         }
@@ -472,6 +485,11 @@ impl Battle {
 
     fn show_car(&mut self, to: To, car: Parked) {
         self.mail.send(to, ServerMessage::Cars(Cars { cars: vec![car] }));
+    }
+
+    fn show_scooter(&mut self, to: To, scooter: Scooter) {
+        let scooters = vec![scooter];
+        self.mail.send(to, ServerMessage::Scooters(ScooterList { scooters }));
     }
 
     fn take(&mut self, id: PlayerId, cell: &Take, now: f64) {
@@ -544,6 +562,22 @@ impl Battle {
     fn park(&mut self, id: PlayerId, place: &Park) {
         if let Some(car) = self.garage.park(id, place) {
             self.show_car(To::All, car);
+        }
+    }
+
+    /// Как с машиной: самокат достаётся первому, отказ узнаёт только просивший.
+    fn mount(&mut self, id: PlayerId, number: u8, now: f64) {
+        let place = self.world.on_foot(id, now).filter(|_| self.is_on());
+        if let Some(scooter) = place.and_then(|place| self.scooters.mount(id, number, place)) {
+            self.show_scooter(To::All, scooter);
+        } else if let Some(scooter) = self.scooters.find(number) {
+            self.show_scooter(To::One(id), scooter);
+        }
+    }
+
+    fn dismount(&mut self, id: PlayerId, place: &Park) {
+        if let Some(scooter) = self.scooters.dismount(id, place) {
+            self.show_scooter(To::All, scooter);
         }
     }
 
@@ -639,6 +673,12 @@ impl Scenario for Battle {
                 cars: self.garage.all(),
             }),
         );
+        self.mail.send(
+            To::One(id),
+            ServerMessage::Scooters(ScooterList {
+                scooters: self.scooters.all(),
+            }),
+        );
         Some(Welcome {
             id,
             time: now,
@@ -691,6 +731,8 @@ impl Scenario for Battle {
             }
             ClientMessage::Board(Board { number }) => self.board(id, number, now),
             ClientMessage::Park(place) => self.park(id, &place),
+            ClientMessage::Mount(Mount { number }) => self.mount(id, number, now),
+            ClientMessage::Dismount(place) => self.dismount(id, &place),
             ClientMessage::Heal(Heal { amount }) if self.is_on() => self.heal(id, amount, now),
             ClientMessage::Lift(lift) => self.lift(id, &lift, now),
             ClientMessage::Pack(pack) => self.carry(id, pack),

@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 16;
+pub const VERSION: u16 = 17;
 
 pub type PlayerId = u16;
 
@@ -23,7 +23,13 @@ impl Mode {
     }
 }
 
-choice!(Stance { Stand, Crouch, Slide });
+// Ride: стоит на самокате. Остальное он может так же, как пеший.
+choice!(Stance {
+    Stand,
+    Crouch,
+    Slide,
+    Ride
+});
 choice!(Game { City, Battle });
 choice!(Phase {
     Gathering,
@@ -165,6 +171,10 @@ record!(
         height: f32,
         yaw: Angle
     }
+);
+record!(
+    /// Встать на самокат с этим номером. Сойти: Dismount с тем же Park, что у машины.
+    Mount { number: u8 }
 );
 record!(Heal { amount: u8 });
 record!(
@@ -350,6 +360,14 @@ record!(
 );
 record!(Cars { cars: Vec<Parked> });
 record!(
+    /// Самокат: где стоит, кто на нём и на сколько метров хватит заряда.
+    Scooter {
+        place: Parked,
+        charge: f32
+    }
+);
+record!(Scooters { scooters: Vec<Scooter> });
+record!(
     /// Рюкзак погибшего и всё, что в нём.
     Bag {
         number: u16,
@@ -427,6 +445,8 @@ messages!(ClientMessage {
     21 => BotPark(BotPark),
     22 => Pack(Pack),
     23 => BotPack(BotPack),
+    24 => Mount(Mount),
+    25 => Dismount(Park),
 });
 
 messages!(ServerMessage {
@@ -453,6 +473,7 @@ messages!(ServerMessage {
     21 => Herd(Herd),
     22 => Healed(Healed),
     23 => Lifted(Lifted),
+    24 => Scooters(Scooters),
 });
 
 #[cfg(test)]

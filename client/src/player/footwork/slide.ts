@@ -4,6 +4,8 @@ export interface Running {
   velocityY: number;
   /** вбок, от -1 до 1 */
   sideInput: number;
+  /** вперёд, от -1 до 1 */
+  forwardInput?: number;
   air?: boolean;
   onIce?: boolean;
 }

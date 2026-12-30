@@ -173,6 +173,7 @@ mod tests {
         radius: 600.0,
         spots: &[(100.0, 0.0)],
         cars: &[],
+        scooters: &[],
     };
 
     fn away(a: &Circle, b: &Circle) -> f32 {

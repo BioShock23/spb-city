@@ -14,6 +14,13 @@ import type { Running } from './footwork/slide.ts';
 
 export type Footwork = ReturnType<typeof createFootwork>;
 
+/** самокат под игроком: go даёт новую скорость [x, y], lean это наклон в повороте, leave сходит */
+export interface Ride {
+  go: (body: Running, yaw: number, dt: number) => number[];
+  readonly lean: number;
+  leave: () => void;
+}
+
 const KEY = 'KeyC';
 const CROUCH_PACE = 0.55;
 /** Нажатие в прыжке ждёт приземления столько секунд. */
@@ -21,6 +28,7 @@ const PATIENCE = 0.7;
 const VIEW = { roll: 0.055, pitch: 0.02, zoom: 0.09 };
 /** Как бег виден в бою: обзор шире, взгляд качается в такт шагам. */
 const RUSH = { from: 4.5, to: 8.5, zoom: 0.1, roll: 0.007, pitch: 0.004 };
+const RIDE_ROLL = 0.35;
 const LONGEST_FRAME = 0.05;
 /** Медленнее этой доли бега сил не тратит: упёрся в стену или стоит. */
 const LEAST_EFFORT = 0.6;
@@ -42,16 +50,22 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   let from: { x: number; y: number } | null = null;
   let hush: () => void = () => {};
   let stance: Stance = 'stand';
+  let ride: Ride | null = null;
   let [asked, wantsRun, speed, side] = [0, false, 0, 1];
 
   const stand = () => {
     if (stance === 'slide') hush();
     stance = 'stand';
+    ride = null;
   };
   const able = () => MODES.has(game.mode) && !game.player.swim && !document.body.matches('.menu, .dead');
 
+  /** Меню с самоката не сбрасывает, а вода, смерть и чужой транспорт сбрасывают. */
+  const canRide = () => game.mode === 'walk' && !game.player.swim && !document.body.matches('.dead, .out');
+
   const press = () => {
     if (!able()) return;
+    if (ride) return ride.leave();
     if (stance !== 'stand') stand();
     else if (game.mode === 'walk' && speed > FAST_ENOUGH) asked = PATIENCE;
     else stance = 'crouch';
@@ -94,14 +108,14 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
 
   const frame = (dt: number) => {
     tire(dt);
-    if (!able()) {
+    if (ride ? !canRide() : !able()) {
       stand();
       [asked, speed] = [0, 0];
     }
     sound.prepare();
     low.step(LOWERED[stance], dt);
     sliding.step(Number(stance === 'slide'), dt);
-    rush.step(battle && stance === 'stand' && !game.player.air ? clamp((speed - RUSH.from) / (RUSH.to - RUSH.from), 0, 1) : 0, dt);
+    rush.step(battle && (stance === 'stand' || ride) && !game.player.air ? clamp((speed - RUSH.from) / (RUSH.to - RUSH.from), 0, 1) : 0, dt);
     Object.assign(game.player, { stance, lowered: low.value });
   };
 
@@ -132,6 +146,16 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     get lowered() {
       return low.value;
     },
+    /** Встаёт на самокат: дальше скоростью управляет он. Отвечает, получилось ли. */
+    mount(next: Ride) {
+      if (!able() || !canRide()) return false;
+      stand();
+      [stance, ride, asked] = ['ride', next, 0];
+      return true;
+    },
+    dismount() {
+      if (ride) stand();
+    },
     /** Можно ли бежать. Нажатый бег поднимает из приседа. */
     run(wanted: unknown) {
       const pressed = wanted && !wantsRun;
@@ -142,14 +166,16 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
     },
     /** Прыжок: из приседа игрок сначала встаёт, из подката прыгает, не теряя скорости. */
     jump() {
+      if (ride) return true;
       const free = stance !== 'crouch';
       stand();
       if (free) stamina.spend('jump');
       return free;
     },
-    /** Новая скорость [x, y] во время подката, иначе null. */
+    /** Новая скорость [x, y] в подкате и на самокате, иначе null. */
     step(dt: number, body: Running) {
       speed = Math.hypot(body.velocityX, body.velocityY);
+      if (ride) return ride.go(body, game.player.yaw, dt);
       asked = Math.max(0, asked - dt);
       if (stance === 'slide') {
         const velocity = slide.glide(body, dt);
@@ -172,7 +198,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
       return [
         pitch + VIEW.pitch * sliding.value + RUSH.pitch * Math.cos(phase * 2) * rush.value,
         yaw,
-        roll + VIEW.roll * side * sliding.value + RUSH.roll * Math.sin(phase) * rush.value,
+        roll + VIEW.roll * side * sliding.value + RUSH.roll * Math.sin(phase) * rush.value - RIDE_ROLL * (ride?.lean ?? 0),
       ];
     },
   };

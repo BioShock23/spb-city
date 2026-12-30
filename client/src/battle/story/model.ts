@@ -90,6 +90,8 @@ export interface Facts {
   /** только что прыгнул */
   fresh: boolean;
   canGlide?: boolean;
+  /** уже прыгал из самолёта и клавишу знает */
+  canJump?: boolean;
   onRoof: boolean;
   news: string;
   back: WayBack | false;
@@ -150,7 +152,7 @@ const describeHint = (screen: string, facts: Facts): Hint | null => {
   const { touch } = facts;
   if (screen === 'seek') return { title: 'Ищу бой' };
   if (screen === 'lost') return { title: 'Связь пропала, возвращаю в бой' };
-  if (screen === 'plane') return touch ? { big: 'Прыгнуть' } : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
+  if (screen === 'plane') return touch ? { big: 'Прыгнуть' } : facts.canJump ? null : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
   if (screen === 'fight') return describeRoof(facts);
   return screen === 'air' ? describeAir(facts) : null;
 };

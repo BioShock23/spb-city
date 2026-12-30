@@ -284,3 +284,66 @@ test('Run_AgainstWall_SpendsNoStrength', () => {
   // Assert
   assert.equal(allowed, true);
 });
+
+const createRideDouble = () => {
+  const log: string[] = [];
+  return { log, ride: { go: () => [0, 12], lean: 0, leave: () => log.push('leave') } };
+};
+
+test('Mount_Riding_ScooterGivesSpeedAndRaisesEyes', () => {
+  // Arrange
+  const player = enter({ battle: true });
+
+  // Act
+  const mounted = player.footwork.mount(createRideDouble().ride);
+  player.frames(60);
+
+  // Assert
+  assert.deepEqual([mounted, player.footwork.stance, player.speed(), player.footwork.run(true), player.footwork.jump()], [true, 'ride', 12, false, true]);
+  assert.ok(Math.abs(player.footwork.lowered + 0.15) < 0.01);
+});
+
+test('Press_Riding_AsksToLeave', () => {
+  // Arrange
+  const player = enter({ battle: true });
+  const { ride, log } = createRideDouble();
+  player.footwork.mount(ride);
+
+  // Act
+  player.key();
+
+  // Assert
+  assert.deepEqual([log, player.footwork.stance], [['leave'], 'ride']);
+});
+
+for (const [name, change] of Object.entries({
+  Swims: ({ game }: Walking) => Object.assign(game.player, { swim: 1 }),
+  SitsInCar: ({ game }: Walking) => Object.assign(game, { mode: 'car' }),
+  Dies: ({ document }: Walking) => document.body.classList.add('dead'),
+})) {
+  test(`Frame_Rider${name}_LosesScooter`, () => {
+    // Arrange
+    const player = enter({ battle: true });
+    player.footwork.mount(createRideDouble().ride);
+
+    // Act
+    change(player);
+    player.frames(2);
+
+    // Assert
+    assert.equal(player.footwork.stance, 'stand');
+  });
+}
+
+test('Frame_MenuOpened_KeepsRiding', () => {
+  // Arrange
+  const player = enter({ battle: true });
+  player.footwork.mount(createRideDouble().ride);
+
+  // Act
+  player.document.body.classList.add('menu');
+  player.frames(2);
+
+  // Assert
+  assert.equal(player.footwork.stance, 'ride');
+});

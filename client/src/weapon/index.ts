@@ -18,7 +18,7 @@ import { createHipfire, scatter } from './hipfire.ts';
 import { createHud } from './hud.ts';
 import { ICONS } from './icons.ts';
 import { listenInput } from './input.ts';
-import { lean, shakySpeed, steadiness, UPRIGHT } from './lean.ts';
+import { canAim, lean, shakySpeed, steadiness, UPRIGHT } from './lean.ts';
 import { createLoot } from './loot.ts';
 import { refit } from './magazine.ts';
 import { createWeaponModels } from './models.ts';
@@ -89,7 +89,7 @@ const SEATED = { lift: 0.012, back: 0.012, pitch: 0.05, roll: 0.11 };
 /**
  * Запускает оружие игрока. Без WebGL2 игра остаётся без оружия: вернётся null.
  * outfit: с чем начать, battle: идёт бой, руки пустые, в ящиках другое.
- * footwork: присел игрок или скользит, см. src/player/footwork.ts.
+ * footwork: присел игрок, скользит или едет, см. src/player/footwork.ts.
  * askCrate(cell) просит сервер отдать ящик и возвращает true, если тот ответит.
  */
 export const startWeapon = (game: Game, { people, gunModels, witness, onShot, askCrate, footwork = UPRIGHT, battle = false, outfit = battle ? BARE : START }: GunOptions) => {
@@ -311,6 +311,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     previous = now;
     voice.prepare();
     shells.step(dt);
+    if (!canAim(footwork)) state.aiming = false;
     const active = armed();
     hud.showWeapon(active);
     hud.showList(usable() && !isTouch(), arsenal.slots, state.name, now);
@@ -331,7 +332,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     aim(on: boolean) {
       if (on && loot.searching) return loot.stopSearch();
       if (on) bench.close();
-      state.aiming = on;
+      state.aiming = on && canAim(footwork);
     },
     letGo() {
       bench.close();
