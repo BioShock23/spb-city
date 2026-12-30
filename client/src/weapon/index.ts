@@ -44,7 +44,7 @@ import { createVolley } from './volley.ts';
 import type { PerspectiveCamera } from 'three';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { People } from '../people/index.ts';
-import type { Pack } from '../net/protocol.ts';
+import type { Pack, Weapon as Carried } from '../net/protocol.ts';
 import type { Hit } from '../world/ballistics.ts';
 import type { DrawKit } from '../world/instances.ts';
 import type { AimView } from './aim.ts';
@@ -119,7 +119,7 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
   const kits = createKits();
   const bags = createBags();
   const lower = createFollower();
-  let askBag: (number: number, pack: Pack) => unknown = () => false;
+  let askBag: (number: number, pack: Pack, left: Carried) => unknown = () => false;
   let shots = 0;
   let calm = false;
   let breathless = false;
@@ -246,15 +246,15 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
 
   const loot = createLoot(game, {
     offers: createOffers({ arsenal, kits, stash, held: () => state.name }), search, arsenal, bags, kits, stash, onModule: () => state.name && dress(state.name), hud, voice, usable, battle,
-    hold(name: WeaponName) {
-      if (!battle) modules.reset(name);
+    hold(name: WeaponName, returned: boolean) {
+      if (!battle && !returned) modules.reset(name);
       dress(name);
       hold(name);
     },
     crates,
     held: () => state.name,
     ask: askCrate,
-    lift: (number, pack) => askBag(number, pack),
+    lift: (number, pack, left) => askBag(number, pack, left),
   });
 
   const putAway = () => {
@@ -354,10 +354,10 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     /** Аптечки в запасе. */
     kits,
     /**
-     * Рюкзаки погибших: add кладёт на землю, lifted(number, pack, own) забирает вещи из него или из ящика боя, own отдаёт их игроку.
-     * askWith задаёт, как просить вещи у сервера: ask(number, pack) возвращает true, если тот ответит.
+     * Рюкзаки погибших: add кладёт на землю, lifted(number, pack, own, left) забирает вещи из него или из ящика боя, own отдаёт их игроку, left кладёт на их место его оружие.
+     * askWith задаёт, как просить вещи у сервера: ask(number, pack, left) возвращает true, если тот ответит.
      */
-    bags: { all: bags.all, has: bags.has, add: bags.add, lifted: loot.lifted, askWith: (ask: (number: number, pack: Pack) => unknown) => (askBag = ask) },
+    bags: { all: bags.all, has: bags.has, add: bags.add, lifted: loot.lifted, askWith: (ask: (number: number, pack: Pack, left: Carried) => unknown) => (askBag = ask) },
     /** { shown, open }: видны ли ящики и можно ли их открывать. */
     allowLoot: loot.allow,
     /** Сменные модули и крестовина, на которой их меняют. */

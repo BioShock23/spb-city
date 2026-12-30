@@ -177,7 +177,7 @@ test('Goal_CrateHasNoRoad_UnarmedGoesToNext', () => {
   yard.run(25);
 
   // Assert
-  assert.deepEqual(yard.sent.botLift[0].values[1], { number: 2, pack: near.pack });
+  assert.deepEqual(yard.sent.botLift[0].values[1], { number: 2, pack: near.pack, left: 'empty' });
 });
 
 test('Goal_ArmedNextToUnarmed_LeavesCrateToHim', () => {

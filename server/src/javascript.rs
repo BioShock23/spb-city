@@ -227,6 +227,7 @@ pub fn examples() -> String {
             ClientMessage::Lift(Lift {
                 number: 513,
                 pack: pack.clone(),
+                left: Weapon::Mp9,
             })
             .encode(),
         ),
@@ -245,6 +246,7 @@ pub fn examples() -> String {
                 number: 513,
                 by: 300,
                 pack: pack.clone(),
+                left: Weapon::Mp9,
             })
             .encode(),
         ),
@@ -263,6 +265,7 @@ pub fn examples() -> String {
                 lift: Lift {
                     number: 513,
                     pack: pack.clone(),
+                    left: Weapon::Empty,
                 },
             })
             .encode(),

@@ -6,7 +6,7 @@ import { surfaceBelow } from '../../src/battle/loot/surface.ts';
 import { createKits } from '../../src/weapon/crates/kits.ts';
 import { createGame } from '../support/game.ts';
 import { createWorld } from '../support/world.ts';
-import type { Bag, Pack, Phase, ServerMessage } from '../../src/net/protocol.ts';
+import type { Bag, Pack, Phase, ServerMessage, Weapon } from '../../src/net/protocol.ts';
 import type { LyingBag } from '../../src/weapon/bags.ts';
 import type { LootAccess } from '../../src/weapon/loot.ts';
 
@@ -35,10 +35,10 @@ interface WeaponDouble {
     all: () => LyingBag[];
     has: (number: number) => boolean;
     add: (bag: LyingBag) => void;
-    lifted: (number: number, pack: Pack, own: boolean) => unknown;
-    askWith: (ask: (number: number, pack: Pack) => unknown) => void;
+    lifted: (number: number, pack: Pack, own: boolean, left: Weapon) => unknown;
+    askWith: (ask: WeaponDouble['lift']) => void;
   };
-  lift: (number: number, pack: Pack) => unknown;
+  lift: (number: number, pack: Pack, left: Weapon) => unknown;
   carried: string[];
   found: string[];
 }
@@ -77,13 +77,13 @@ const createStand = ({ value = 40, kits = 1, phase = 'fight', overrides }: Stand
       all: () => [...lying.values()],
       has: (number: number) => lying.has(number),
       add: (bag: LyingBag) => lying.set(bag.number, bag),
-      lifted: (number: number, pack: Pack, own: boolean) => sent.push(['lifted', number, pack, own]),
+      lifted: (number: number, pack: Pack, own: boolean, left: Weapon) => sent.push(['lifted', number, pack, own, left]),
       askWith: (ask: WeaponDouble['lift']) => (weapon.lift = ask),
     },
   } as unknown as WeaponDouble;
   for (let i = 0; i < kits; i++) weapon.kits.add();
   const health: HealthDouble = { state: { value }, heal: (left: number) => (health.state.value = left), reset: () => (health.state.value = 100), protect: (on: boolean) => (health.safe = on) };
-  const link = { ready: true, heal: (amount: number) => sent.push(['heal', amount]), lift: (number: number, pack: Pack) => sent.push(['lift', number, pack]), pack: (pack: Pack) => told.push(pack) };
+  const link = { ready: true, heal: (amount: number) => sent.push(['heal', amount]), lift: (number: number, pack: Pack, left: Weapon) => sent.push(['lift', number, pack, left]), pack: (pack: Pack) => told.push(pack) };
   const told: Pack[] = [];
   const round = { phase };
   const loot = startLoot(game, { round, net: { link: link as unknown as LootParts['net']['link'], peers: { own: OWN } }, weapon: weapon as unknown as LootParts['weapon'], health: health as LootParts['health'] }) as Loot;
@@ -215,11 +215,11 @@ test('Bags_LieThenTaken_AppearAndTellWhoGotWhat', () => {
   stand.loot.receive({ type: 'bags', bags: [BAG, { ...BAG, number: 4 }] });
 
   // Act
-  for (const [number, by] of [[3, OWN], [4, 9]]) stand.loot.receive({ type: 'lifted', number, by, pack: PACK });
+  for (const [number, by] of [[3, OWN], [4, 9]]) stand.loot.receive({ type: 'lifted', number, by, pack: PACK, left: 'mp9' });
 
   // Assert
   assert.deepEqual(stand.weapon.bags.all().map(({ number }) => number), [3, 4]);
-  assert.deepEqual(stand.sent, [['lifted', 3, PACK, true], ['lifted', 4, PACK, false]]);
+  assert.deepEqual(stand.sent, [['lifted', 3, PACK, true, 'mp9'], ['lifted', 4, PACK, false, 'mp9']]);
 });
 
 test('Lift_LinkIsReady_AsksServer', () => {
@@ -227,12 +227,12 @@ test('Lift_LinkIsReady_AsksServer', () => {
   const stand = createStand();
 
   // Act
-  const asked = stand.weapon.lift(3, PACK);
+  const asked = stand.weapon.lift(3, PACK, 'mp9');
   stand.link.ready = false;
-  const lost = stand.weapon.lift(3, PACK);
+  const lost = stand.weapon.lift(3, PACK, 'mp9');
 
   // Assert
-  assert.deepEqual([asked, lost, stand.sent], [true, false, [['lift', 3, PACK]]]);
+  assert.deepEqual([asked, lost, stand.sent], [true, false, [['lift', 3, PACK, 'mp9']]]);
 });
 
 test('Step_BelongingsChange_ServerIsToldOnce', () => {

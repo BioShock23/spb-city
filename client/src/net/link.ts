@@ -1,5 +1,5 @@
 import { decode, encode, VERSION } from './protocol.ts';
-import type { BotStep, Change, Game, Lift, Motion, Officer, Pack, Park, Ram, Reply, ServerMessage, Shot, Take } from './protocol.ts';
+import type { BotStep, Change, Game, Lift, Motion, Officer, Pack, Park, Ram, Reply, ServerMessage, Shot, Take, Weapon } from './protocol.ts';
 
 interface LinkOptions {
   url: string;
@@ -69,7 +69,7 @@ export const createLink = ({ url, name, game = 'city', open = (address: string) 
     mount: (number: number) => ready && socket!.send(encode.mount({ number })),
     dismount: (place: Park) => ready && socket!.send(encode.dismount(place)),
     heal: (amount: number) => ready && socket!.send(encode.heal({ amount })),
-    lift: (number: number, pack: Pack) => ready && socket!.send(encode.lift({ number, pack })),
+    lift: (number: number, pack: Pack, left: Weapon) => ready && socket!.send(encode.lift({ number, pack, left })),
     pack: (pack: Pack) => ready && socket!.send(encode.pack(pack)),
     lead: (bots: BotStep[]) => ready && socket!.bufferedAmount < CLOGGED && socket!.send(encode.lead({ bots })),
     botShoot: (id: number, shot: Shot) => ready && socket!.send(encode.botshoot({ id, shot })),

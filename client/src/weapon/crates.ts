@@ -2,10 +2,10 @@ import { clamp } from '../shared/math.ts';
 import { armsIn, BATTLE, CITY, keyOf, MEDKIT, MODULE } from './crates/grid.ts';
 import { BLUE, createBeams, GREEN, YELLOW } from './crates/beams.ts';
 import { createLayer } from './crates/layer.ts';
-import { isEmpty, mainOf, NOTHING, without } from './pack.ts';
+import { exchange, isEmpty, mainOf, NOTHING } from './pack.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
 import type { DrawKit } from '../world/instances.ts';
-import type { Pack, Stock } from '../net/protocol.ts';
+import type { Pack, Stock, Weapon } from '../net/protocol.ts';
 import type { Cell, Crate, CrateKind, PackedCrate } from './crates/grid.ts';
 
 export type Crates = ReturnType<typeof createCrates>;
@@ -103,11 +103,11 @@ export const createCrates = (game: Game, meshes: Record<string, () => number[]>,
     },
     /** Ящик боя с этим номером, если в нём ещё что-то есть и он рядом. */
     get: (number: number) => near.filter(isPacked).find((crate) => crate.number === number),
-    /** Из ящика боя забрали got. false: такого ящика нет. */
-    lift(number: number, got: Pack) {
+    /** Из ящика боя забрали got и оставили в нём оружие left. false: такого ящика нет. */
+    lift(number: number, got: Pack, left: Weapon = 'empty') {
       const stock = stockOf(number);
       if (!stock) return false;
-      stock.pack = without(stock.pack, got);
+      stock.pack = exchange(stock.pack, got, left);
       const crate = known.get(keyOf(stock.cell));
       if (crate) Object.assign(crate, { pack: stock.pack, weapon: mainOf(stock.pack) });
       near = near.filter(isFull);

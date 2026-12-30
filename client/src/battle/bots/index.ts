@@ -1,5 +1,5 @@
 import { isInAir } from '../../shared/air-mode.ts';
-import { isEmpty, without } from '../../weapon/pack.ts';
+import { exchange, isEmpty } from '../../weapon/pack.ts';
 import { collect, packOf, wantedFrom } from './belongings.ts';
 import { createBot, motionOf } from './bot.ts';
 import { createBrain } from './brain.ts';
@@ -109,7 +109,7 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
     const paths = createPaths(ground);
     const crates = createBotCrates(game, ground, [...stocks.values()], grid);
     const flow = createFlow(ground);
-    const take = (bot: Bot, { number, pack }: PackedCrate) => send('botLift', bot.id, { number, pack: wantedFrom(bot, pack) });
+    const take = (bot: Bot, { number, pack }: PackedCrate) => send('botLift', bot.id, { number, pack: wantedFrom(bot, pack), left: bot.gun ? bot.weapon : 'empty' });
     const rides = createRides({ game, ground, cars, board: ({ id }, number) => send('botBoard', id, number), park: ({ id }, { x, y, height, yaw }) => send('botPark', id, { x, y, height, yaw }) });
     town = {
       ground, paths, crates, flow, rides,
@@ -260,10 +260,10 @@ export const startBots = (game: Game, { round, net, now: clock, weapon, health, 
   };
 
   /** Пустой got значит, что бота опередили. */
-  const learnLifted = ({ number, by, pack: got }: Lifted) => {
+  const learnLifted = ({ number, by, pack: got, left }: Lifted) => {
     const stock = stocks.get(number);
     if (stock) {
-      stock.pack = without(stock.pack, got);
+      stock.pack = exchange(stock.pack, got, left);
       town?.crates.change(number, stock.pack);
     }
     const bot = bots.get(by);

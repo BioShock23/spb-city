@@ -16,6 +16,13 @@ export interface Deal {
   drop?: WeaponName;
 }
 
+/** bag: оружие лежит в сумке, а не в ящике, drop: что отдать взамен, rounds: сколько в нём патронов, если игрок сам его здесь оставил */
+export interface Source {
+  bag?: boolean;
+  drop?: WeaponName;
+  rounds?: Rounds;
+}
+
 export type Arsenal = ReturnType<typeof createArsenal>;
 
 const EMPTY = { loaded: 0, reserve: 0 };
@@ -55,15 +62,17 @@ export const createArsenal = (outfit = START) => {
     owned: () => carried.filter(Boolean) as WeaponName[],
     offer,
     /** В сумке полный магазин и один запасной, в ящике на магазин больше и патроны к пистолету. */
-    take(name: WeaponName, held: WeaponName | null, { bag = false } = {}) {
+    take(name: WeaponName, held: WeaponName | null, { bag = false, drop, rounds }: Source = {}) {
       const deal = offer(name, held, { bag });
       if (!deal) return null;
+      if (deal.kind === 'swap' && drop && has(drop)) deal.drop = drop;
       const fresh = deal.kind !== 'ammo';
       if (fresh) {
         carried[carried.indexOf(deal.drop ?? null)] = name;
         if (deal.drop) Object.assign(stores[deal.drop], EMPTY);
-        Object.assign(stores[name], { loaded: WEAPONS[name].capacity, reserve: 0 });
+        Object.assign(stores[name], rounds ?? { loaded: WEAPONS[name].capacity, reserve: 0 });
       }
+      if (fresh && rounds) return deal;
       if (bag) refill(name, fresh ? 1 : 2);
       else for (const refilled of new Set<WeaponName>([name, SIDEARM])) refill(refilled);
       return deal;

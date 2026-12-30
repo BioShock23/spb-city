@@ -138,7 +138,11 @@ impl Stand {
     }
 
     fn lift(&mut self, id: PlayerId, number: u16, pack: Pack) {
-        self.say(id, ClientMessage::Lift(Lift { number, pack }));
+        self.swap(id, number, pack, Weapon::Empty);
+    }
+
+    fn swap(&mut self, id: PlayerId, number: u16, pack: Pack, left: Weapon) {
+        self.say(id, ClientMessage::Lift(Lift { number, pack, left }));
     }
 
     fn told<T>(&mut self, pick: impl Fn(To, ServerMessage) -> Option<T>) -> Vec<T> {
@@ -196,6 +200,13 @@ impl Stand {
     fn lifted(&mut self) -> Vec<(To, PlayerId, Pack)> {
         self.told(|to, message| match message {
             ServerMessage::Lifted(Lifted { by, pack, .. }) => Some((to, by, pack)),
+            _ => None,
+        })
+    }
+
+    fn lefts(&mut self) -> Vec<Weapon> {
+        self.told(|_, message| match message {
+            ServerMessage::Lifted(Lifted { left, .. }) => Some(left),
             _ => None,
         })
     }
@@ -539,6 +550,7 @@ fn bot_shoots_opens_crates_and_wins_places_like_people() {
     let lift = Lift {
         number: 1,
         pack: pack(&[], 1, &[]),
+        left: Weapon::Empty,
     };
     stand.say(leader, ClientMessage::BotLift(BotLift { id: 3, lift }));
     stand.say(leader, shoot(3 - leader));
@@ -715,6 +727,44 @@ fn crate_things_go_one_by_one_and_only_to_those_in_its_cell() {
             (To::One(1), 1, nothing),
         ]
     );
+}
+
+#[test]
+fn swapped_weapon_stays_in_the_crate_and_can_be_taken_back() {
+    // Arrange
+    let mut stand = Stand::fighting(2, 2);
+    stand.put_crate(1, pack(&[Weapon::Pistol], 1, &[]));
+    stand.say(1, ClientMessage::Pack(pack(&[Weapon::Scar, Weapon::Rifle], 0, &[])));
+
+    // Act
+    stand.swap(1, 1, pack(&[Weapon::Pistol], 0, &[]), Weapon::Scar);
+    let swapped = stand.battle.bags.crates()[0].pack.clone();
+    let carried = stand.battle.fighters[&1].pack.weapons.clone();
+    stand.say(1, ClientMessage::Pack(pack(&[Weapon::Pistol, Weapon::Rifle], 0, &[])));
+    stand.swap(1, 1, pack(&[Weapon::Scar], 0, &[]), Weapon::Pistol);
+
+    // Assert
+    assert_eq!((swapped, carried), (pack(&[Weapon::Scar], 1, &[]), vec![Weapon::Rifle]));
+    assert_eq!(stand.battle.bags.crates()[0].pack, pack(&[Weapon::Pistol], 1, &[]));
+    assert_eq!(stand.lefts(), [Weapon::Scar, Weapon::Pistol]);
+}
+
+#[test]
+fn nobody_leaves_a_weapon_that_is_not_theirs_or_without_a_swap() {
+    // Arrange
+    let mut stand = Stand::fighting(2, 2);
+    let inside = pack(&[Weapon::Pistol], 1, &[]);
+    stand.put_crate(1, inside.clone());
+    stand.say(1, ClientMessage::Pack(pack(&[Weapon::Scar], 0, &[])));
+
+    // Act
+    stand.swap(1, 1, pack(&[], 1, &[]), Weapon::Scar);
+    stand.swap(1, 1, inside, Weapon::Barrett);
+
+    // Assert
+    assert!(stand.battle.bags.crates()[0].pack.is_empty());
+    assert_eq!(stand.battle.fighters[&1].pack.weapons, [Weapon::Scar]);
+    assert_eq!(stand.lefts(), [Weapon::Empty, Weapon::Empty]);
 }
 
 #[test]

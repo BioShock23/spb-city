@@ -85,12 +85,19 @@ impl Bags {
     }
 
     /// Что из желаемого досталось. Издалека не достаётся ничего.
-    pub fn lift(&mut self, number: u16, want: &Pack, place: (f32, f32)) -> Pack {
+    /// Если досталось оружие, на его место ложится left.
+    pub fn lift(&mut self, number: u16, want: &Pack, left: Weapon, place: (f32, f32)) -> Pack {
         let crates = self.crates.iter_mut();
         let crates = crates.filter(|stock| stock.number == number && is_near(&stock.cell, BATTLE_CELL, place));
         let bags = self.dropped.iter_mut();
         let bags = bags.filter(|bag| bag.number == number && (bag.x - place.0).hypot(bag.y - place.1) <= REACH);
         let mut packs = crates.map(|stock| &mut stock.pack).chain(bags.map(|bag| &mut bag.pack));
-        packs.next().map_or_else(Pack::default, |pack| pack.give(want))
+        packs.next().map_or_else(Pack::default, |pack| {
+            let got = pack.give(want);
+            if !got.weapons.is_empty() && left != Weapon::Empty && !pack.weapons.contains(&left) {
+                pack.weapons.push(left);
+            }
+            got
+        })
     }
 }

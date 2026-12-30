@@ -277,3 +277,46 @@ test('MatrixOf_PlaneStraightAhead_MiddleIsInTheMiddleOfScreen', () => {
   const [across, down, , depth] = [0, 1, 2, 3].map((row) => m[row] * 50 + m[row + 4] * 50 + m[row + 12]);
   assert.deepEqual([across / depth, down / depth].map(Math.round), [800, 450]);
 });
+
+/** Оба места заняты, в рюкзаке пистолет-пулемёт. Сервер молчит, пока ему не ответят. */
+const startSwap = async () => {
+  const rig = await start({ ...NOTHING, weapons: ['mp9'] });
+  rig.weapon.bags.lifted(0, { ...NOTHING, weapons: ['rifle', 'scar'] }, true);
+  Object.assign(rig.weapon.ammo.scar, { loaded: 3, reserve: 9 });
+  const asked: unknown[] = [];
+  rig.weapon.bags.askWith((...request) => asked.push(request));
+  rig.seconds(1);
+  return { rig, asked };
+};
+
+test('KeyE_SwapInBattle_AsksToLeaveWeaponFromHandsAndItCanBeTakenBack', async () => {
+  // Arrange
+  const { rig, asked } = await startSwap();
+
+  // Act
+  open(rig);
+  rig.weapon.bags.lifted(7, { ...NOTHING, weapons: ['mp9'] }, true, 'scar');
+  const [swapped, inside] = [rig.weapon.owned(), left(rig)];
+  rig.seconds(1);
+  open(rig);
+  rig.weapon.bags.lifted(7, { ...NOTHING, weapons: ['scar'] }, true, 'mp9');
+
+  // Assert
+  assert.deepEqual(asked, [[7, { ...NOTHING, weapons: ['mp9'] }, 'scar'], [7, { ...NOTHING, weapons: ['scar'] }, 'mp9']]);
+  assert.deepEqual([swapped, inside], [['rifle', 'mp9'], [{ ...NOTHING, weapons: ['scar'] }]]);
+  assert.deepEqual([rig.weapon.owned(), rig.weapon.ammo.scar], [['rifle', 'scar'], { loaded: 3, reserve: 9 }]);
+});
+
+test('Lifted_SomeoneElseTookLeftWeapon_LaterOneComesWithFullMagazine', async () => {
+  // Arrange
+  const { rig } = await startSwap();
+  rig.weapon.bags.lifted(7, { ...NOTHING, weapons: ['mp9'] }, true, 'scar');
+
+  // Act
+  rig.weapon.bags.lifted(7, { ...NOTHING, weapons: ['scar'] }, false, 'pistol');
+  rig.weapon.bags.lifted(7, { ...NOTHING, weapons: ['pistol'] }, false, 'scar');
+  rig.weapon.bags.lifted(7, { ...NOTHING, weapons: ['scar'] }, true, 'mp9');
+
+  // Assert
+  assert.equal(rig.weapon.ammo.scar.loaded, rig.weapon.modules.weapon('scar').capacity);
+});

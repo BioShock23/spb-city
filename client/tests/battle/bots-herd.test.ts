@@ -181,10 +181,10 @@ test('Crate_UnarmedBot_AsksForUsefulThingsAndTakesOnlyWhatServerGave', () => {
   // Act
   yard.run(40, () => yard.sent.botLift.length || null);
   const { weapon: before } = yard.bots.bots.get(1)!;
-  yard.receive({ type: 'lifted', number: 1, by: 1, pack: { weapons: ['scar'], kits: 0, modules: ['dot'] } });
+  yard.receive({ type: 'lifted', number: 1, by: 1, pack: { weapons: ['scar'], kits: 0, modules: ['dot'] }, left: 'empty' });
 
   // Assert
-  assert.deepEqual(yard.sent.botLift[0].values, [1, { number: 1, pack: { weapons: ['scar'], kits: 1, modules: ['dot'] } }]);
+  assert.deepEqual(yard.sent.botLift[0].values, [1, { number: 1, pack: { weapons: ['scar'], kits: 1, modules: ['dot'] }, left: 'empty' }]);
   assert.deepEqual([before, yard.bots.bots.get(1)!.weapon], ['empty', 'scar']);
   assert.deepEqual(yard.sent.botPack.map(({ values }) => values), [[1, { weapons: ['scar'], kits: 0, modules: ['dot'] }]]);
 });

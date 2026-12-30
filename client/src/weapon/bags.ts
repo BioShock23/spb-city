@@ -1,9 +1,9 @@
 import { createBeams, ORANGE } from './crates/beams.ts';
 import { createLayer } from './crates/layer.ts';
 import { buildBag } from './models/bag.ts';
-import { isEmpty, without } from './pack.ts';
+import { exchange, isEmpty } from './pack.ts';
 import type { DrawKit } from '../world/instances.ts';
-import type { Pack } from '../net/protocol.ts';
+import type { Pack, Weapon } from '../net/protocol.ts';
 
 /** рюкзак погибшего и что в нём осталось */
 export interface LyingBag {
@@ -30,11 +30,11 @@ export const createBags = () => {
     has: (number: number) => lying.has(number),
     add: (bag: LyingBag) => lying.set(bag.number, bag),
     get: (number: number) => lying.get(number),
-    /** Из рюкзака забрали got. Пустой исчезает. */
-    lift(number: number, got: Pack) {
+    /** Из рюкзака забрали got и оставили в нём оружие left. Пустой исчезает. */
+    lift(number: number, got: Pack, left: Weapon = 'empty') {
       const bag = lying.get(number);
       if (!bag) return;
-      const pack = without(bag.pack, got);
+      const pack = exchange(bag.pack, got, left);
       if (isEmpty(pack)) lying.delete(number);
       else lying.set(number, Object.assign(bag, { pack }));
     },

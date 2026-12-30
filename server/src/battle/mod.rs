@@ -515,12 +515,21 @@ impl Battle {
     }
 
     /// Каждая вещь достаётся первому. Опоздавший узнаёт, что не получил ничего.
-    fn lift(&mut self, id: PlayerId, Lift { number, pack }: &Lift, now: f64) {
+    /// Оставить взамен можно только то оружие, которое боец нёс.
+    fn lift(&mut self, id: PlayerId, Lift { number, pack, left }: &Lift, now: f64) {
         let Some(place) = self.world.on_foot(id, now).filter(|_| self.is_on()) else {
             return;
         };
-        let got = self.bags.lift(*number, pack, place);
+        let carries = |fighter: &Fighter| fighter.pack.weapons.contains(left);
+        let left = if self.fighters.get(&id).is_some_and(carries) {
+            *left
+        } else {
+            Weapon::Empty
+        };
+        let got = self.bags.lift(*number, pack, left, place);
+        let left = if got.weapons.is_empty() { Weapon::Empty } else { left };
         if let Some(fighter) = self.fighters.get_mut(&id) {
+            fighter.pack.weapons.retain(|&weapon| weapon != left);
             fighter.supplies += u16::from(got.kits);
         }
         let to = if got.is_empty() {
@@ -534,6 +543,7 @@ impl Battle {
                 number: *number,
                 by: id,
                 pack: got,
+                left,
             }),
         );
     }

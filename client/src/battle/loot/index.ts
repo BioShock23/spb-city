@@ -52,9 +52,9 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
     if (event.code === KEY && !event.repeat && !isTyped(event) && !document.body.matches('.menu')) toggle();
   });
 
-  bags.askWith((number, pack) => {
+  bags.askWith((number, pack, left) => {
     if (!net.link?.ready) return false;
-    net.link.lift(number, pack);
+    net.link.lift(number, pack, left);
     return true;
   });
 
@@ -94,7 +94,7 @@ export const startLoot = (game: Game, { round, net, weapon, health }: LootParts)
     round: applyPhase,
     crates: (message) => weapon.fillCrates(message.crates),
     bags: (message) => message.bags.forEach(learn),
-    lifted: ({ number, by, pack }) => bags.lifted(number, pack, by === net.peers.own),
+    lifted: ({ number, by, pack, left }) => bags.lifted(number, pack, by === net.peers.own, left),
     healed: ({ left }) => health.heal(left),
   };
 

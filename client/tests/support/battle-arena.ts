@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { startBots } from '../../src/battle/bots/index.ts';
 import { createRound } from '../../src/battle/round.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
-import { isEmpty, NOTHING, without } from '../../src/weapon/pack.ts';
+import { exchange, isEmpty, NOTHING, without } from '../../src/weapon/pack.ts';
 import { createStocks } from './stocks.ts';
 import { createRandom } from './world.ts';
 import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
@@ -203,19 +203,20 @@ export const createArena = (game: Game, { middle = { x: 0, y: 0 }, radius = 600,
   };
 
   /** Каждая вещь достаётся первому, кто дошёл до клетки ящика. */
-  const lift = (id: number, { number, pack: want }: Lift) => {
+  const lift = (id: number, { number, pack: want, left: own }: Lift) => {
     const stock = stocks.find((one) => one.number === number)!;
     const fighter = fighters.get(id)!;
     const isNear = [[stock.cell.column, fighter.motion.x], [stock.cell.row, fighter.motion.y]].every(([index, place]) => Math.abs(place - (index - 1999.5) * 50) <= 25 + CRATE_REACH);
     if (!isNear) log.refused++;
     const got = isNear ? without(stock.pack, without(stock.pack, want)) : NOTHING;
-    stock.pack = without(stock.pack, got);
+    const left = got.weapons.length ? own : 'empty';
+    stock.pack = exchange(stock.pack, got, left);
     if (got.weapons.length) {
       [fighter.weapon] = got.weapons;
       log.guns++;
     }
     if (!isEmpty(got)) log.lifts++;
-    tell({ type: 'lifted', number, by: id, pack: got });
+    tell({ type: 'lifted', number, by: id, pack: got, left });
   };
 
   const share = () => {

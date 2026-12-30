@@ -4,14 +4,15 @@ import { WEAPONS } from './catalog.ts';
 import { isPacked } from './crates.ts';
 import { keyOf, MEDKIT, MODULE } from './crates/grid.ts';
 import { describe } from './offers.ts';
-import { isEmpty } from './pack.ts';
+import { isEmpty, NOTHING } from './pack.ts';
 import type { Game } from '../engine/page/boot/startup/game-object.ts';
-import type { Pack } from '../net/protocol.ts';
+import type { Pack, Weapon } from '../net/protocol.ts';
 import type { DrawKit } from '../world/instances.ts';
-import type { Arsenal } from './arsenal.ts';
+import type { Arsenal, Source } from './arsenal.ts';
 import type { Bags, LyingBag } from './bags.ts';
 import type { WeaponName } from './catalog.ts';
 import type { Cell, Crate, CrateKind, PackedCrate } from './crates/grid.ts';
+import type { Rounds } from './magazine.ts';
 import type { Kits } from './crates/kits.ts';
 import type { Crates } from './crates.ts';
 import type { Hud } from './hud.ts';
@@ -43,12 +44,13 @@ interface LootParts {
   hud: Hud;
   voice: GunVoice;
   held: () => WeaponName | null;
-  hold: (name: WeaponName) => void;
+  /** returned: игрок вернул своё, модули на нём прежние */
+  hold: (name: WeaponName, returned: boolean) => void;
   /** игрок нашёл модуль */
   onModule: () => void;
   usable: () => boolean;
   ask?: (cell: Cell) => unknown;
-  lift?: (number: number, pack: Pack) => unknown;
+  lift?: (number: number, pack: Pack, left: Weapon) => unknown;
   battle?: boolean;
 }
 
@@ -60,6 +62,8 @@ const DOUBLE_PRESS = 600;
 const ANSWER_TIME = 1500;
 const NEWS_TIME = 1800;
 const DOT = 7;
+/** Рюкзак города, в котором лежит последнее оставленное оружие. */
+const LEFTOVERS = 1;
 /** Сколько мс держать клавишу, чтобы забрать всё, и сколько из них это ещё просто нажатие. */
 const [HOLD, TAP] = [600, 120];
 
@@ -78,13 +82,17 @@ const isBag = (store: Store) => !('weapon' in store);
 
 /**
  * Ящики и рюкзаки под рукой: что в них предложить, как это взять и куда ведёт метка.
- * ask(cell) спрашивает сервер про ящик города, lift(number, pack) про вещи из рюкзака или ящика боя, оба возвращают true, если тот ответит. Без сервера находка достаётся сразу.
+ * ask(cell) спрашивает сервер про ящик города, lift(number, pack, left) про вещи из рюкзака или ящика боя, left остаётся взамен, оба возвращают true, если тот ответит. Без сервера находка достаётся сразу.
  */
 export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, offers, search, onModule, hud, voice, held, hold, usable, ask, lift, battle = false }: LootParts) => {
   const rules = RULES[battle ? 'battle' : 'city'];
   let time = 0;
   let asked: { id: string; until: number } | null = null;
   let news: { text: string; until: number } | null = null;
+  /** патроны в оружии, которое игрок сам где-то оставил */
+  const leftRounds = new Map<string, Rounds>();
+  /** до этого времени второе нажатие не меняет оружие обратно */
+  let swapped = 0;
   let access: LootAccess = { shown: true, open: true };
   /** когда нажали клавишу у рюкзака или ящика: если держать, заберётся всё */
   let pressed: { at: number; number: number; opens: boolean } | null = null;
@@ -103,12 +111,10 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
 
   const within = (): Near | null => {
     if (!canLoot()) return null;
-    if (battle) {
-      const store = nearest(stores().filter(isAtHand));
-      return store && { store };
-    }
-    const crate = nearest(crates.all().filter((one) => crates.distance(one) < REACH && game.mode === 'walk' && offers.ofCrate(one)));
-    return crate && { crate };
+    const store = nearest(stores().filter(isAtHand));
+    const crate = battle ? null : nearest(crates.all().filter((one) => crates.distance(one) < REACH && game.mode === 'walk' && offers.ofCrate(one)));
+    if (crate && (!store || crates.distance(crate) < crates.distance(store))) return { crate };
+    return store && { store };
   };
 
   const collectModules = (finds: readonly FindName[]) => {
@@ -122,17 +128,35 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     voice.play('pickup');
   };
 
-  const collectWeapon = (name: WeaponName, from?: { bag: boolean }) => {
+  const collectWeapon = (name: WeaponName, from: Source = {}) => {
+    const before = arsenal.slots.map((slot) => slot && { name: slot, rounds: { ...arsenal.ammo[slot] } });
     const deal = arsenal.take(name, held(), from);
-    if (!deal) return;
+    if (!deal) return null;
     voice.play('pickup');
-    if (deal.kind !== 'ammo') hold(name);
+    if (deal.kind !== 'ammo') hold(name, Boolean(from.rounds));
+    if (!deal.drop) return null;
+    swapped = time + DOUBLE_PRESS;
+    return before.find((gun) => gun?.name === deal.drop)!;
   };
 
-  const collectPack = ({ weapons, kits: count, modules }: Pack, from: { bag: boolean }) => {
+  const leftIn = (number: number, name: Weapon) => `${number}:${name}`;
+
+  /** В городе отданное оружие ложится у ног. Помнится только последнее. */
+  const layDown = ({ name, rounds }: { name: WeaponName; rounds: Rounds }) => {
+    const { x, y, g } = game.player;
+    bags.reset();
+    leftRounds.clear();
+    bags.add({ number: LEFTOVERS, pack: { ...NOTHING, weapons: [name] }, x, y, height: g });
+    leftRounds.set(leftIn(LEFTOVERS, name), rounds);
+  };
+
+  const collectPack = (number: number, { weapons, kits: count, modules }: Pack, from: Source) => {
     if (modules.length) collectModules(modules);
     if (count) collectKits(count);
-    for (const name of weapons) collectWeapon(name as WeaponName, from);
+    for (const name of weapons) {
+      const dropped = collectWeapon(name as WeaponName, { ...from, rounds: leftRounds.get(leftIn(number, name)) });
+      if (dropped) leftRounds.set(leftIn(number, dropped.name), dropped.rounds);
+    }
   };
 
   const answer = (id: string) => {
@@ -149,26 +173,31 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     if (!crates.isFull(cell)) return;
     crates.open(cell, wait);
     const name = own && crates.at(cell)?.weapon;
-    if (name) collectWeapon(name as WeaponName);
-    else if (mine) showMissed();
+    if (name) {
+      const dropped = collectWeapon(name as WeaponName);
+      if (dropped) layDown(dropped);
+    } else if (mine) showMissed();
   };
 
-  /** Из рюкзака или ящика боя забрали got. own: забрал сам игрок, пустой got значит, что его опередили. */
-  const lifted = (number: number, got: Pack, own: boolean) => {
+  /** Из рюкзака или ящика боя забрали got. own: забрал сам игрок, пустой got значит, что его опередили, left: оружие, оставленное взамен. */
+  const lifted = (number: number, got: Pack, own: boolean, left: Weapon = 'empty') => {
     if (own) answer(storeId(number));
     if (own && isEmpty(got)) return showMissed();
-    const bag = !crates.lift(number, got);
-    if (bag) bags.lift(number, got);
-    if (own) collectPack(got, { bag });
+    const bag = !crates.lift(number, got, left);
+    if (bag) bags.lift(number, got, left);
+    if (own) collectPack(number, got, { bag, drop: left === 'empty' ? undefined : left });
+    for (const name of got.weapons) leftRounds.delete(leftIn(number, name));
   };
 
   const isAsking = () => asked !== null && time < asked.until;
 
-  const requestThings = ({ number }: Store, pack: Pack) => {
+  const requestThings = ({ number }: Store, pack: Pack, left: Weapon = 'empty') => {
     if (isEmpty(pack)) return;
-    if (lift?.(number, pack)) asked = { id: storeId(number), until: time + ANSWER_TIME };
-    else lifted(number, pack, true);
+    if (lift?.(number, pack, left)) asked = { id: storeId(number), until: time + ANSWER_TIME };
+    else lifted(number, pack, true, left);
   };
+
+  const requestThing = (store: Store, { pack, offer: { drop } }: Thing) => requestThings(store, pack, drop);
 
   const requestCrate = ({ column, row }: Crate) => {
     if (ask?.({ column, row })) asked = { id: keyOf({ column, row }), until: time + ANSWER_TIME };
@@ -180,10 +209,10 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
   /** Берёт то, что в меню под курсором. */
   const choose = () => {
     const { bag: store, choice } = search;
-    if (!store || !choice || isAsking()) return;
+    if (!store || !choice || isAsking() || time < swapped) return;
     if (choice === 'close') search.close();
     else if (choice === 'all') askAll(store);
-    else requestThings(store, choice.pack);
+    else requestThing(store, choice);
   };
 
   /** Одну вещь берут сразу, ради нескольких открывают меню. */
@@ -191,7 +220,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     pressed = { at: time, number: store.number, opens: search.bag !== store };
     if (!pressed.opens) return;
     const inside = things(store);
-    if (inside.length === 1) requestThings(store, inside[0].pack);
+    if (inside.length === 1) requestThing(store, inside[0]);
     else search.open(store, inside);
   };
 
@@ -202,7 +231,7 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     const find: Near | null = search.bag ? { store: search.bag } : within();
     if (!find) return time < deaf;
     deaf = time + DOUBLE_PRESS;
-    if (isAsking()) return true;
+    if (isAsking() || time < swapped) return true;
     if (find.store) reachInto(find.store);
     else requestCrate(find.crate);
     return true;
@@ -298,6 +327,8 @@ export const createLoot = (game: Game, { arsenal, crates, bags, kits, stash, off
     },
     reset() {
       [asked, news, pressed] = [null, null, null];
+      swapped = 0;
+      leftRounds.clear();
       search.close();
       crates.reset();
       bags.reset();

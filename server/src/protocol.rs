@@ -1,6 +1,6 @@
 use crate::wire::{Angle, choice, messages, record};
 
-pub const VERSION: u16 = 18;
+pub const VERSION: u16 = 19;
 
 pub type PlayerId = u16;
 
@@ -188,9 +188,11 @@ record!(
 );
 record!(
     /// Взять из ящика или рюкзака с этим номером то, что перечислено в pack.
+    /// left: какое своё оружие оставить взамен, Empty, если место под новое есть.
     Lift {
         number: u16,
-        pack: Pack
+        pack: Pack,
+        left: Weapon
     }
 );
 record!(BotStep {
@@ -378,11 +380,12 @@ record!(
     }
 );
 record!(
-    /// Боец by забрал из ящика или рюкзака pack. Пустой pack видит только тот, кого опередили.
+    /// Боец by забрал из ящика или рюкзака pack и оставил там left. Пустой pack видит только тот, кого опередили.
     Lifted {
         number: u16,
         by: PlayerId,
-        pack: Pack
+        pack: Pack,
+        left: Weapon
     }
 );
 record!(Bags { bags: Vec<Bag> });

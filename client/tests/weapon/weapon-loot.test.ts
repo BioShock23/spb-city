@@ -198,3 +198,45 @@ test('DrawMap_CratesAround_MarksOnlyThoseOnMap', async () => {
   // Assert
   assert.ok(marks > 0 && marks < 25);
 });
+
+/** Игрок с автоматом в руках и пистолетом за спиной сменил автомат на дробовик. */
+const swapInCity = async () => {
+  const rig = await start();
+  standAt(rig, 'rifle');
+  rig.key('KeyE');
+  Object.assign(rig.weapon.ammo.rifle, { loaded: 7, reserve: 11 });
+  rig.weapon.modules.fit('rifle', 'magazine', 'long');
+  standAt(rig, 'shotgun');
+  rig.key('KeyE');
+  return rig;
+};
+
+test('KeyE_WeaponSwappedInCity_OldOneLiesNearbyAndReturnsWithItsRoundsAndModules', async () => {
+  // Arrange
+  const rig = await swapInCity();
+  rig.seconds(1);
+  const [swapped, offered] = [rig.weapon.owned(), prompt(rig)];
+
+  // Act
+  rig.key('KeyE');
+  rig.frames(1);
+
+  // Assert
+  assert.deepEqual([swapped, offered], [['pistol', 'shotgun'], 'Сменить дробовик на AR-15']);
+  assert.deepEqual([rig.weapon.owned(), rig.weapon.ammo.rifle], [['pistol', 'rifle'], { loaded: 7, reserve: 11 }]);
+  assert.equal(rig.weapon.modules.fitted('rifle').magazine, 'long');
+  assert.deepEqual(rig.weapon.bags.all().map(({ pack }) => pack.weapons), [['shotgun']]);
+});
+
+test('KeyE_PressedTwiceQuickly_DoesNotSwapBack', async () => {
+  // Arrange
+  const rig = await swapInCity();
+  rig.frames(5);
+
+  // Act
+  rig.key('KeyE');
+  rig.frames(1);
+
+  // Assert
+  assert.deepEqual(rig.weapon.owned(), ['pistol', 'shotgun']);
+});
