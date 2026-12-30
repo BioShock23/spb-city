@@ -36,7 +36,7 @@ export const createFootwork = (game: Game, { battle = false } = {}) => {
   const raiseDust = createDust(game);
   const sound = createSlideSound(game);
   const stamina = createStamina();
-  const bar = createStaminaBar();
+  const bar = createStaminaBar({ battle });
   const runSpeed = RUN[battle ? 'battle' : 'city'].run * ENGINE_RUN;
   let runs = false;
   let from: { x: number; y: number } | null = null;
