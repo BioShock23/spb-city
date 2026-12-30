@@ -1,22 +1,25 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { startRig, turnCamera } from '../support/weapon-rig.ts';
+import type { Rig } from '../support/weapon-rig.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { PerspectiveCamera } from 'three';
+import type { MeshCall } from '../support/weapon-rig.ts';
 
-const NAMES = ['pistol', 'rifle', 'shotgun'];
-const armed = async (name: string, options?) => {
+const NAMES = ['pistol', 'rifle', 'shotgun'] as const;
+const armed = async (name: WeaponName, options?: Parameters<typeof startRig>[0]) => {
   const rig = await startRig(options);
   rig.arm(name);
   return rig;
 };
 const near = (actual: number, expected: number, gap = 1e-3) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
-const solids = (drawn) => drawn.filter(({ layer }) => layer === 'solid').map(({ mesh, uniforms: { offset, turn, shift, twist, pivot } }) => ({ mesh, offset, turn, shift, twist, pivot }));
+const solids = (drawn: MeshCall[]) => drawn.filter(({ layer }) => layer === 'solid').map(({ mesh, uniforms: { offset, turn, shift, twist, pivot } }) => ({ mesh, offset, turn, shift, twist, pivot }));
 
 /** Записывает, где детали оружия, раз в every кадров. */
-const film = (rig, count: number, every: number, move = () => {}) => {
-  const path = [];
+const film = (rig: Rig, count: number, every: number, move: (frame: number) => void = () => {}) => {
+  const path: unknown[] = [];
   for (let i = 0; i < count; i++) {
     move(i);
     const drawn = rig.drawFrame();
@@ -24,7 +27,7 @@ const film = (rig, count: number, every: number, move = () => {}) => {
   }
   return path;
 };
-const walk = (rig, speed: number) => () => {
+const walk = (rig: Rig, speed: number) => () => {
   rig.game.player.y += speed / 60;
   rig.game.player.bobPhase += speed / 30;
 };
@@ -132,7 +135,7 @@ for (const name of NAMES) {
     matchesGolden(`weapon/weapon-sprint-${name}`, path);
   });
 
-  for (const [kind, loaded] of [['partial', 5], ['empty', 0]])
+  for (const [kind, loaded] of [['partial', 5], ['empty', 0]] as const)
     test(`Frame_${name}Reload${kind}_MovesHandsAsBefore`, async () => {
       // Arrange
       const rig = await armed(name);
@@ -155,7 +158,7 @@ test('Frame_NarrowScreen_KeepsWeaponInView', async () => {
   const drawn = rig.drawFrame();
 
   // Assert
-  const { lens, offset } = drawn.find(({ mesh }) => mesh === 'rifle frame').uniforms;
+  const { lens, offset } = drawn.find(({ mesh }) => mesh === 'rifle frame')!.uniforms;
   matchesGolden('weapon/weapon-narrow', { lens, offset, viewport: rig.gl.viewport() });
 });
 
@@ -168,7 +171,7 @@ test('Frame_WindowResized_FitsCanvasToWindow', async () => {
   rig.frames(1);
 
   // Assert
-  const { width, height } = rig.find('#gun');
+  const { width, height } = rig.find('#gun') as HTMLCanvasElement;
   assert.deepEqual([width, height, rig.gl.viewport()], [1600, 1200, [0, 0, 1600, 1200]]);
 });
 
@@ -178,7 +181,7 @@ test('Frame_CameraTurned_LightsWeaponFromSunSide', async () => {
   turnCamera(rig.game, { yaw: 0.8, pitch: 0.3 });
 
   // Act
-  const { sun, sunColor, sky, earth } = rig.drawFrame().find(({ mesh }) => mesh === 'pistol frame').uniforms;
+  const { sun, sunColor, sky, earth } = rig.drawFrame().find(({ mesh }) => mesh === 'pistol frame')!.uniforms;
 
   // Assert
   matchesGolden('weapon/weapon-light', { sun, sunColor, sky, earth });
@@ -195,7 +198,7 @@ test('Frame_Idle_DrawsEveryPartWithDepth', async () => {
   assert.deepEqual(drawn.map(({ mesh, depth, blend }) => [mesh, depth, blend]), ['rifle frame', 'rifle slide', 'rifle magazine', 'hand'].map((mesh) => [mesh, true, null]));
 });
 
-for (const name of ['pistol', 'shotgun'])
+for (const name of ['pistol', 'shotgun'] as const)
   test(`Frame_${name}Idle_DrawsOnlyVisibleParts`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -212,13 +215,13 @@ test('Frame_WeaponUploaded_KeepsPositionNormalColorPerVertex', async () => {
   const rig = await armed('pistol');
 
   // Act
-  const { vertices } = rig.drawFrame().find(({ mesh }) => mesh === 'pistol slide');
+  const { vertices } = rig.drawFrame().find(({ mesh }) => mesh === 'pistol slide')!;
 
   // Assert
   matchesGolden('weapon/weapon-vertices', vertices);
 });
 
-for (const [name, look, speed] of [['pistol', 0.82, 0.6], ['rifle', 0.8, 0.6], ['shotgun', 0.82, 0.6]])
+for (const [name, look, speed] of [['pistol', 0.82, 0.6], ['rifle', 0.8, 0.6], ['shotgun', 0.82, 0.6]] as const)
   test(`Aim_${name}_SlowsLookAndWalk`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -255,10 +258,10 @@ test('Aim_ThenCar_ChangesNoSpeed', async () => {
 });
 
 for (const [name, leave] of [
-  ['ButtonLifted', (rig) => rig.lift(2)],
+  ['ButtonLifted', (rig: Rig) => rig.lift(2)],
   ['WindowLeft', () => dispatchEvent(new Event('blur'))],
-  ['PointerLockLost', ({ document }) => document.dispatchEvent(new Event('pointerlockchange'))],
-])
+  ['PointerLockLost', ({ document }: Rig) => document.dispatchEvent(new Event('pointerlockchange'))],
+] as const)
   test(`Aim_${name}_ReturnsToHip`, async () => {
     // Arrange
     const rig = await armed('rifle');
@@ -320,7 +323,7 @@ test('Aim_WeaponStillRising_Waits', async () => {
   near(rig.weapon.lookSpeed(), 0.8);
 });
 
-const crosshair = (rig) => ({ opacity: Number(rig.find('#aim').style.opacity), gap: Number.parseFloat(rig.find('#aim').style.getPropertyValue('--gap')) });
+const crosshair = (rig: Rig) => ({ opacity: Number(rig.find('#aim').style.opacity), gap: Number.parseFloat(rig.find('#aim').style.getPropertyValue('--gap')) });
 
 test('Crosshair_Aiming_Disappears', async () => {
   // Arrange
@@ -335,7 +338,7 @@ test('Crosshair_Aiming_Disappears', async () => {
   assert.deepEqual([opacity, crosshair(rig).opacity], [1, 0]);
 });
 
-for (const [name, gap] of [['pistol', 21.2], ['rifle', 28.1], ['shotgun', 43.6]])
+for (const [name, gap] of [['pistol', 21.2], ['rifle', 28.1], ['shotgun', 43.6]] as const)
   test(`Crosshair_${name}Standing_ShowsSpreadInPixels`, async () => {
     // Arrange
     // Act
@@ -345,7 +348,7 @@ for (const [name, gap] of [['pistol', 21.2], ['rifle', 28.1], ['shotgun', 43.6]]
     assert.equal(crosshair(rig).gap, gap);
   });
 
-for (const [name, change] of [['Walking', (rig) => walk(rig, 4)], ['InAir', ({ game }) => () => (game.player.air = true)]])
+for (const [name, change] of [['Walking', (rig: Rig) => walk(rig, 4)], ['InAir', ({ game }: Rig) => () => (game.player.air = true)]] as const)
   test(`Crosshair_${name}_GetsWider`, async () => {
     // Arrange
     const rig = await armed('pistol');
@@ -381,7 +384,7 @@ for (const name of NAMES)
     rig.seconds(1);
 
     // Act
-    const { vertices, depth } = rig.drawFrame().find(({ layer }) => layer === 'reticle');
+    const { vertices, depth } = rig.drawFrame().find(({ layer }) => layer === 'reticle')!;
 
     // Assert
     const [x, y] = [0, 1].map((axis) => vertices.reduce((sum: number, [position]) => sum + position[axis] / position[3], 0) / vertices.length);
@@ -427,7 +430,7 @@ test('Running_Asked_IsAllowed', async () => {
   assert.deepEqual([weapon.running(true, 1), weapon.running(false, 1)], [true, false]);
 });
 
-for (const [name, button] of [['Aiming', 2], ['Firing', 0]])
+for (const [name, button] of [['Aiming', 2], ['Firing', 0]] as const)
   test(`Running_While${name}_IsRefused`, async () => {
     // Arrange
     const rig = await armed('rifle');
@@ -474,7 +477,7 @@ test('View_NoWeaponInHands_LeavesCameraAlone', async () => {
   const camera = { fov: 60 };
 
   // Act
-  const angles = rig.weapon.view(0.1, 0.2, 0.3, camera);
+  const angles = rig.weapon.view(0.1, 0.2, 0.3, camera as PerspectiveCamera);
 
   // Assert
   assert.deepEqual([angles, camera.fov], [[0.1, 0.2, 0.3], 60]);
@@ -486,7 +489,7 @@ test('View_Idle_LeavesCameraAlone', async () => {
   const camera = { fov: 60 };
 
   // Act
-  const angles = rig.weapon.view(0.1, 0.2, 0.3, camera);
+  const angles = rig.weapon.view(0.1, 0.2, 0.3, camera as PerspectiveCamera);
 
   // Assert
   angles.forEach((value: number, i: number) => near(value, [0.1, 0.2, 0.3][i], 1e-9));
@@ -501,20 +504,20 @@ test('View_Aiming_ZoomsIn', async () => {
   const camera = { fov: 60 };
 
   // Act
-  rig.weapon.view(0, 0, 0, camera);
+  rig.weapon.view(0, 0, 0, camera as PerspectiveCamera);
 
   // Assert
   near(camera.fov, 48);
 });
 
 const SCENES = {
-  shot: (rig) => rig.press(),
-  aimed(rig) {
+  shot: (rig: Rig) => rig.press(),
+  aimed(rig: Rig) {
     rig.press(2);
     rig.seconds(1);
     rig.press();
   },
-  reload(rig) {
+  reload(rig: Rig) {
     rig.weapon.ammo.shotgun.loaded = 5;
     rig.weapon.reload();
   },
@@ -524,12 +527,12 @@ for (const [name, begin] of Object.entries(SCENES))
     // Arrange
     const rig = await armed('shotgun');
     begin(rig);
-    const path = [];
+    const path: unknown[] = [];
 
     // Act
     rig.frames(60, (i: number) => {
       const camera = { fov: 60 };
-      const angles = rig.weapon.view(0, 0, 0, camera);
+      const angles = rig.weapon.view(0, 0, 0, camera as PerspectiveCamera);
       if (i % 3 === 0) path.push([angles, camera.fov]);
     });
 
@@ -541,13 +544,13 @@ test('View_Running_ShakesCameraAsBefore', async () => {
   // Arrange
   const rig = await armed('rifle');
   const step = walk(rig, 7);
-  const path = [];
+  const path: unknown[] = [];
 
   // Act
   rig.frames(60, (i: number) => {
     rig.weapon.running(true, 1);
     step();
-    if (i % 3 === 0) path.push(rig.weapon.view(0, 0, 0, { fov: 60 }));
+    if (i % 3 === 0) path.push(rig.weapon.view(0, 0, 0, { fov: 60 } as PerspectiveCamera));
   });
 
   // Assert

@@ -1,8 +1,7 @@
-// @ts-nocheck
 const speedForPeak = (peak: number, frequency: number, damping: number) =>
   peak * frequency * Math.exp((damping / Math.sqrt(1 - damping ** 2)) * Math.acos(damping));
 
-const createSpring = ([peak, frequency, damping]) => {
+const createSpring = ([peak, frequency, damping]: number[]) => {
   let [value, speed] = [0, 0];
   return {
     peak,
@@ -17,4 +16,6 @@ const createSpring = ([peak, frequency, damping]) => {
   };
 };
 
-export const createSprings = (axes: string[], settings) => Object.fromEntries(axes.map((axis: number) => [axis, createSpring(settings[axis])]));
+export type Spring = ReturnType<typeof createSpring>;
+
+export const createSprings = <Axis extends string>(axes: Axis[], settings: Record<Axis, number[]>) => Object.fromEntries(axes.map((axis) => [axis, createSpring(settings[axis])])) as Record<Axis, Spring>;

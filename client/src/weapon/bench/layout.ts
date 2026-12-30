@@ -1,4 +1,14 @@
-// @ts-nocheck
+import type { Rack } from '../modules/catalog.ts';
+import type { Size } from '../projection.ts';
+
+/** плитка модуля на крестовине */
+export interface Tile {
+  slot: string;
+  option: string;
+  x: number;
+  y: number;
+}
+
 const TILE = { width: 128, height: 76 };
 const GAP = 8;
 const SPREAD = { across: 0.38, up: 0.34 };
@@ -9,10 +19,10 @@ const DEAD_ZONE = 60;
 export { TILE };
 
 /** На маленьком экране плитки меньше. */
-export const scaleFor = ({ width, height }) => Math.min(1, width / 1000, height / 640);
+export const scaleFor = ({ width, height }: Size) => Math.min(1, width / 1000, height / 640);
 
 /** Крестовина вокруг оружия: вверху и внизу модули в ряд, по бокам столбиком. Точки считаются от середины экрана. */
-export const layOut = (rack, screen) => {
+export const layOut = (rack: Rack, screen: Size): Tile[] => {
   const scale = scaleFor(screen);
   const across = Math.min(screen.width * SPREAD.across, FARTHEST.across);
   const up = Math.min(screen.height * SPREAD.up, FARTHEST.up);
@@ -28,8 +38,8 @@ export const layOut = (rack, screen) => {
 };
 
 /** Плитка, к которой ближе всего курсор. */
-export const nearestTile = (tiles, [x, y]: number[]) => {
+export const nearestTile = <One extends Tile>(tiles: One[], [x, y]: number[]) => {
   if (Math.hypot(x, y) < DEAD_ZONE) return null;
-  const away = (tile) => Math.hypot(tile.x - x, tile.y - y);
-  return tiles.reduce((best, tile) => (!best || away(tile) < away(best) ? tile : best), null);
+  const away = (tile: One) => Math.hypot(tile.x - x, tile.y - y);
+  return tiles.reduce<One | null>((best, tile) => (!best || away(tile) < away(best) ? tile : best), null);
 };

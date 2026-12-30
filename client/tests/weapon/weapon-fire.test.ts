@@ -1,19 +1,21 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { createMan, removeScatter, startRig, turnCamera } from '../support/weapon-rig.ts';
+import type { Rig } from '../support/weapon-rig.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { MeshCall } from '../support/weapon-rig.ts';
 
-const NAMES = ['pistol', 'rifle', 'shotgun'];
-const armed = async (name: string, options?) => {
+const NAMES = ['pistol', 'rifle', 'shotgun'] as const;
+const armed = async (name: WeaponName, options?: Parameters<typeof startRig>[0]) => {
   const rig = await startRig(options);
   rig.arm(name);
   return rig;
 };
-const quads = (drawn, layer: string) => drawn.filter((draw) => draw.layer === layer).reduce((sum: number, { count }) => sum + count / 6, 0);
+const quads = (drawn: MeshCall[], layer: string) => drawn.filter((draw) => draw.layer === layer).reduce((sum: number, { count }) => sum + count / 6, 0);
 
-for (const [name, left] of [['pistol', 14], ['shotgun', 6]])
+for (const [name, left] of [['pistol', 14], ['shotgun', 6]] as const)
   test(`Press_${name}Held_ShootsOnce`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -67,7 +69,7 @@ test('Release_FromTouchButton_StopsRifle', async () => {
   assert.equal(rig.weapon.ammo.rifle.loaded, 29);
 });
 
-for (const [name, frames] of [['pistol', 11], ['shotgun', 48]])
+for (const [name, frames] of [['pistol', 11], ['shotgun', 48]] as const)
   test(`Press_${name}AgainRightAfterShot_WaitsForInterval`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -121,7 +123,7 @@ test('Press_NoWeaponInHands_DoesNothing', async () => {
   assert.deepEqual([rig.weapon.ammo.pistol.loaded, rig.soundNames()], [15, []]);
 });
 
-for (const [name, leave] of [['Blur', () => dispatchEvent(new Event('blur'))], ['PointerLockLost', ({ document }) => document.dispatchEvent(new Event('pointerlockchange'))]])
+for (const [name, leave] of [['Blur', () => dispatchEvent(new Event('blur'))], ['PointerLockLost', ({ document }: Rig) => document.dispatchEvent(new Event('pointerlockchange'))]] as const)
   test(`${name}_WhileFiring_StopsRifle`, async () => {
     // Arrange
     const rig = await armed('rifle');
@@ -136,7 +138,7 @@ for (const [name, leave] of [['Blur', () => dispatchEvent(new Event('blur'))], [
     assert.equal(rig.weapon.ammo.rifle.loaded, 29);
   });
 
-for (const [button, pointerType, seen] of [[0, 'mouse', 0], [2, 'mouse', 0], [1, 'mouse', 1], [0, 'touch', 1]])
+for (const [button, pointerType, seen] of [[0, 'mouse', 0], [2, 'mouse', 0], [1, 'mouse', 1], [0, 'touch', 1]] as const)
   test(`PointerDown_${pointerType}Button${button}_ReachesEngine${seen}Times`, async () => {
     // Arrange
     const rig = await armed('pistol');
@@ -150,7 +152,7 @@ for (const [button, pointerType, seen] of [[0, 'mouse', 0], [2, 'mouse', 0], [1,
     assert.equal(count, seen);
   });
 
-for (const [locked, prevented] of [[true, true], [false, false]])
+for (const [locked, prevented] of [[true, true], [false, false]] as const)
   test(`ContextMenu_PointerLocked${locked}_PreventedIs${prevented}`, async () => {
     // Arrange
     const rig = await armed('pistol');
@@ -205,7 +207,7 @@ for (const name of NAMES) {
 test('Shot_SoundSwitchedOff_IsSilent', async () => {
   // Arrange
   const rig = await armed('pistol');
-  rig.game.citySound.on = false;
+  (rig.game.citySound as { on: boolean }).on = false;
 
   // Act
   rig.click();
@@ -249,7 +251,7 @@ test('Shot_OwnWeapon_SoundsInCenter', async () => {
   assert.equal(rig.sounds()[0].pan, 0);
 });
 
-for (const [name, tracers] of [['pistol', 1], ['rifle', 1], ['shotgun', 9]])
+for (const [name, tracers] of [['pistol', 1], ['rifle', 1], ['shotgun', 9]] as const)
   test(`Shot_${name}_Leaves${tracers}Tracers`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -274,7 +276,7 @@ test('Shot_AfterEighthOfSecond_TracerAndFlashAreGone', async () => {
   assert.equal(quads(rig.drawFrame(), 'glow'), 0);
 });
 
-for (const [name, puffs] of [['pistol', 3], ['rifle', 2], ['shotgun', 9]])
+for (const [name, puffs] of [['pistol', 3], ['rifle', 2], ['shotgun', 9]] as const)
   test(`Shot_${name}_Releases${puffs}Puffs`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -284,7 +286,7 @@ for (const [name, puffs] of [['pistol', 3], ['rifle', 2], ['shotgun', 9]])
     const drawn = rig.drawFrame();
 
     // Assert
-    assert.equal(drawn.find(({ layer }) => layer === 'smoke').count, puffs * 6);
+    assert.equal(drawn.find(({ layer }) => layer === 'smoke')!.count, puffs * 6);
   });
 
 test('Shot_BarrelHot_SmokeTrailsForSecondAndFades', async () => {
@@ -305,15 +307,15 @@ test('Shot_BarrelHot_SmokeTrailsForSecondAndFades', async () => {
 test('Shot_FirstFrame_LightsWeaponWithFlash', async () => {
   // Arrange
   const rig = await armed('pistol');
-  const calm = rig.drawFrame().find(({ mesh }) => mesh === 'pistol frame').uniforms.flash;
+  const calm = rig.drawFrame().find(({ mesh }) => mesh === 'pistol frame')!.uniforms.flash;
   rig.press();
 
   // Act
-  const lit = rig.drawFrame().find(({ mesh }) => mesh === 'pistol frame').uniforms.flash;
+  const lit = rig.drawFrame().find(({ mesh }) => mesh === 'pistol frame')!.uniforms.flash;
 
   // Assert
   assert.equal(calm, 0);
-  assert.ok(lit > 1);
+  assert.ok((lit as unknown as number) > 1);
 });
 
 test('Shot_AimingThroughSight_HidesFlashBehindWeapon', async () => {
@@ -327,7 +329,7 @@ test('Shot_AimingThroughSight_HidesFlashBehindWeapon', async () => {
   const drawn = rig.drawFrame();
 
   // Assert
-  assert.equal(drawn.at(-1).depth, true);
+  assert.equal(drawn.at(-1)!.depth, true);
 });
 
 test('Shot_FromHip_DrawsFlashOverWeapon', async () => {
@@ -339,10 +341,10 @@ test('Shot_FromHip_DrawsFlashOverWeapon', async () => {
   const drawn = rig.drawFrame();
 
   // Assert
-  assert.deepEqual([drawn.at(-1).layer, drawn.at(-1).depth], ['glow', false]);
+  assert.deepEqual([drawn.at(-1)!.layer, drawn.at(-1)!.depth], ['glow', false]);
 });
 
-for (const name of ['pistol', 'rifle'])
+for (const name of ['pistol', 'rifle'] as const)
   test(`Shot_${name}_ThrowsCaseAtOnce`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -361,7 +363,7 @@ for (const name of NAMES)
     turnCamera(rig.game, { yaw: 0.6, pitch: 0.2 });
     rig.game.player.yaw = 0.6;
     rig.click();
-    const path = [];
+    const path: unknown[] = [];
 
     // Act
     rig.frames(60, (i: number) => i % 6 === 0 && path.push(rig.scattered().shells));
@@ -411,7 +413,7 @@ test('Shot_CaseLanded_RingsQuietly', async () => {
   assert.deepEqual(rig.soundNames(), ['casing']);
 });
 
-for (const [name, shift] of [['pistol', 0.03], ['rifle', 0.04]])
+for (const [name, shift] of [['pistol', 0.03], ['rifle', 0.04]] as const)
   test(`Shot_Last${name}Round_LocksSlideBack`, async () => {
     // Arrange
     const rig = await armed(name);
@@ -423,7 +425,7 @@ for (const [name, shift] of [['pistol', 0.03], ['rifle', 0.04]])
 
     // Assert
     const slide = rig.drawFrame().find(({ mesh }) => mesh === `${name} slide`);
-    assert.deepEqual(slide.uniforms.shift, [0, 0, shift]);
+    assert.deepEqual(slide!.uniforms.shift, [0, 0, shift]);
   });
 
 test('Select_EmptyPistol_ShowsLockedSlide', async () => {
@@ -435,7 +437,7 @@ test('Select_EmptyPistol_ShowsLockedSlide', async () => {
   rig.arm('pistol');
 
   // Assert
-  assert.deepEqual(rig.drawFrame().find(({ mesh }) => mesh === 'pistol slide').uniforms.shift, [0, 0, 0.03]);
+  assert.deepEqual(rig.drawFrame().find(({ mesh }) => mesh === 'pistol slide')!.uniforms.shift, [0, 0, 0.03]);
 });
 
 test('Press_EmptyWithoutReserve_OnlyClicks', async () => {
@@ -571,7 +573,7 @@ test('Shot_Aiming_MakesFlashAlmostTwiceSmaller', async () => {
   removeScatter();
   const flashWidth = () => {
     rig.press();
-    const across = rig.drawFrame().at(-1).vertices.map(([[x]]) => x);
+    const across = rig.drawFrame().at(-1)!.vertices.map(([[x]]) => x);
     return Math.max(...across) - Math.min(...across);
   };
   const hip = flashWidth();

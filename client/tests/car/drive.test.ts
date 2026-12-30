@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -6,12 +5,14 @@ import { createCar, FRAME, pedals, ride } from '../support/car-driver.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { loadDrive } from '../support/subjects/car-drive.ts';
 import { createWorld } from '../support/world.ts';
+import type { CarState } from '../../src/engine/page/player/car-drive/state.ts';
+import type { DriveInput } from '../../src/engine/shared/driving/drive.ts';
 
 const { abs, hypot, max } = Math;
 
-let constants;
-let drive;
-let car;
+let constants: typeof import('../../src/car/drive.ts');
+let drive: ReturnType<typeof constants.createDrive>;
+let car: CarState;
 
 beforeEach(async () => {
   createWorld();
@@ -20,7 +21,7 @@ beforeEach(async () => {
   car = createCar();
 });
 
-const SCENARIOS = {
+const SCENARIOS: Record<string, [seconds: number, input: Partial<DriveInput>][]> = {
   acceleration: [[22, { throttle: 1 }], [4, {}]],
   braking: [[6, { throttle: 1 }], [4, { brake: 1 }]],
   'light-throttle': [[5, { throttle: 0.4 }]],
@@ -36,7 +37,7 @@ const SCENARIOS = {
 for (const [name, parts] of Object.entries(SCENARIOS))
   test(`Step_${name}_MovesCarAsBefore`, () => {
     // Arrange
-    const path = [];
+    const path: unknown[][] = [];
     let frame = 0;
     const note = () => {
       if (frame++ % 12) return;
@@ -54,7 +55,7 @@ for (const [name, parts] of Object.entries(SCENARIOS))
 test('Step_SharpTurnAtTopSpeed_LeansBodyAsBefore', () => {
   // Arrange
   car.speed = 50;
-  const path = [];
+  const path: unknown[][] = [];
 
   // Act
   ride(drive, car, 2, { steering: 1 }, () => path.push([car.speed, car.sideSpeed, car.w, drive.state.roll, drive.state.pitch]));
@@ -81,7 +82,7 @@ test('Step_FullThrottle_ShiftsUpThroughAllGearsInOrder', () => {
 
 test('Step_FullThrottle_KeepsRpmBetweenIdleAndRedline', () => {
   // Arrange
-  const rpms = [];
+  const rpms: number[] = [];
 
   // Act
   ride(drive, car, 30, { throttle: 1 }, () => rpms.push(car.rpm));
@@ -113,7 +114,7 @@ test('Step_SlowingDownInTopGear_ShiftsDownToFirst', () => {
 
 test('Step_DuringShift_CountsShiftTimeDown', () => {
   // Arrange
-  const times = [];
+  const times: number[] = [];
   ride(drive, car, 10, { throttle: 1 }, () => {
     if (drive.state.events.length === 1) times.push(car.shiftTime);
   });
@@ -319,7 +320,7 @@ test('Step_DriftingForward_ReportsSlipAngle', () => {
   assert.ok(abs(drive.state.angle - Math.atan2(car.sideSpeed, car.speed)) < 1e-12 && drive.state.angle > 0.3);
 });
 
-for (const [name, input, expected] of [['LightBrake', { brake: 0.05 }, 0], ['Brake', { brake: 0.2 }, 1], ['Handbrake', { handbrake: true }, 1]])
+for (const [name, input, expected] of [['LightBrake', { brake: 0.05 }, 0], ['Brake', { brake: 0.2 }, 1], ['Handbrake', { handbrake: true }, 1]] as const)
   test(`Step_${name}_SetsBrakeLightTo${expected}`, () => {
     // Act
     drive.step(car, FRAME, pedals(input));

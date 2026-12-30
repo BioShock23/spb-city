@@ -1,6 +1,24 @@
-// @ts-nocheck
 import { prepareInstances, showInstances } from '../world/instances.ts';
 import { buildCase } from './shells/case.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { EngineMesh } from '../engine/page/render/draw-batching.ts';
+import type { DrawKit } from '../world/instances.ts';
+import type { WeaponName } from './catalog.ts';
+
+/** гильза в полёте или на земле */
+interface Shell {
+  name: WeaponName;
+  at: number[];
+  speed: number[];
+  yaw: number;
+  /** кувыркание и его скорость, поворот и его скорость */
+  tumble: number;
+  spin: number;
+  turn: number;
+  age: number;
+  bounces: number;
+  still: boolean;
+}
 
 const LIMIT = 120;
 const KEEP = 45;
@@ -8,7 +26,7 @@ const SHRINK = 1;
 const GRAVITY = 9.8;
 const QUIET = 0.5;
 
-const KINDS = {
+const KINDS: Record<WeaponName, { radius: number; length: number; plastic: number }> = {
   pistol: { radius: 0.0055, length: 0.021, plastic: 0 },
   rifle: { radius: 0.0055, length: 0.045, plastic: 0 },
   shotgun: { radius: 0.0105, length: 0.066, plastic: 1 },
@@ -33,7 +51,7 @@ void main(){vec3 N=normalize(vN),V=normalize(uCam-vP);float metal=max(vK.x,1.-vK
  vec3 c=lit(tint,N,vP,1.,1.)+env(reflect(-V,N))*mix(vec3(.05),vec3(.5,.31,.09),metal);
  O=vec4(fog(c,vP),1.);}`;
 
-const createLayer = (kit) => {
+const createLayer = (kit: DrawKit) => {
   const geometry = new kit.Geometry();
   for (const [name, data] of Object.entries(buildCase()))
     geometry.setAttribute(name, new kit.Attribute(new Float32Array(data), name === 'base' ? 1 : 3));
@@ -41,33 +59,33 @@ const createLayer = (kit) => {
   return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { side: 2, noShadow: true, refl: false });
 };
 
-const toInstance = ({ name, at, yaw, tumble, age }) => {
+const toInstance = ({ name, at, yaw, tumble, age }: Shell) => {
   const { radius, length, plastic } = KINDS[name];
   const size = Math.min(1, Math.max(0, (KEEP + SHRINK - age) / SHRINK));
   return [[...at, yaw], [tumble, radius * size, length * size, plastic]];
 };
 
-const settle = (shell) => Object.assign(shell, { still: true, tumble: Math.round(shell.tumble / Math.PI) * Math.PI });
+const settle = (shell: Shell) => Object.assign(shell, { still: true, tumble: Math.round(shell.tumble / Math.PI) * Math.PI });
 
-const bounce = (shell, impact: number) => {
+const bounce = (shell: Shell, impact: number) => {
   const [vx, , vz] = shell.speed;
   shell.speed = [vx * 0.55 + (Math.random() - 0.5) * 0.5, impact * (0.28 + Math.random() * 0.16), vz * 0.55 + (Math.random() - 0.5) * 0.5];
   shell.spin *= -0.6;
   shell.turn = (Math.random() - 0.5) * 14;
 };
 
-const fly = (shell, dt: number) => {
+const fly = (shell: Shell, dt: number) => {
   shell.speed[1] -= GRAVITY * dt;
   shell.at = shell.at.map((value: number, i: number) => value + shell.speed[i] * dt);
   shell.tumble += shell.spin * dt;
   shell.yaw += shell.turn * dt;
 };
 
-export const createShells = (game, { onLand }) => {
-  const shells = [];
-  let layer = null;
+export const createShells = (game: Pick<Game, 'water' | 'ground' | 'waterLevel' | 'player'>, { onLand }: { onLand: (name: WeaponName, loudness: number) => void }) => {
+  const shells: Shell[] = [];
+  let layer: EngineMesh | null = null;
 
-  const land = (shell, floor: number) => {
+  const land = (shell: Shell, floor: number) => {
     const [x, , z] = shell.at;
     const impact = -shell.speed[1];
     shell.at[1] = floor;
@@ -81,7 +99,7 @@ export const createShells = (game, { onLand }) => {
     else bounce(shell, impact);
   };
 
-  const move = (shell, dt: number) => {
+  const move = (shell: Shell, dt: number) => {
     shell.age += dt;
     if (shell.still) return;
     fly(shell, dt);
@@ -91,7 +109,7 @@ export const createShells = (game, { onLand }) => {
   };
 
   return {
-    add(name, { at, speed, yaw }) {
+    add(name: WeaponName, { at, speed, yaw }: { at: number[]; speed: number[]; yaw: number }) {
       shells.push({ name, at, speed, yaw: -yaw, tumble: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 16), turn: (Math.random() - 0.5) * 16, age: 0, bounces: 0, still: false });
       if (shells.length > LIMIT) shells.shift();
     },
@@ -101,7 +119,7 @@ export const createShells = (game, { onLand }) => {
         if (shells[i].age > KEEP + SHRINK) shells.splice(i, 1);
       }
     },
-    draw(kit) {
+    draw(kit: DrawKit) {
       layer ??= createLayer(kit);
       showInstances(layer, shells.map(toInstance));
     },

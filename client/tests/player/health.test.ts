@@ -1,13 +1,14 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { createPlayer } from '../support/life-player.ts';
+import type { Camera } from 'three';
+import type { PlayerDouble } from '../support/life-player.ts';
 
-const near = (actual: number, expected, gap = 1e-6) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
+const near = (actual: number, expected: number, gap = 1e-6) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
-for (const [speed, left] of [[0, 100], [10.5, 100], [11.45, 90], [15.25, 50], [20, 0], [40, 0]])
+for (const [speed, left] of [[0, 100], [10.5, 100], [11.45, 90], [15.25, 50], [20, 0], [40, 0]] as const)
   test(`Land_At${speed}MetresPerSecond_Leaves${left}Health`, async () => {
     // Arrange
     const player = await createPlayer();
@@ -19,7 +20,7 @@ for (const [speed, left] of [[0, 100], [10.5, 100], [11.45, 90], [15.25, 50], [2
     near(player.left(), left);
   });
 
-for (const [speed, left] of [[9, 100], [11.3, 90], [20.5, 50], [32, 0]])
+for (const [speed, left] of [[9, 100], [11.3, 90], [20.5, 50], [32, 0]] as const)
   test(`Crash_At${speed}MetresPerSecond_Leaves${left}Health`, async () => {
     // Arrange
     const player = await createPlayer({ mode: 'car' });
@@ -31,7 +32,7 @@ for (const [speed, left] of [[9, 100], [11.3, 90], [20.5, 50], [32, 0]])
     near(player.left(), left);
   });
 
-for (const [seconds, left] of [[0.4, 75], [0.6, 50]])
+for (const [seconds, left] of [[0.4, 75], [0.6, 50]] as const)
   test(`Crash_Again${seconds}SecondsLater_Leaves${left}Health`, async () => {
     // Arrange
     const player = await createPlayer({ mode: 'car' });
@@ -63,7 +64,7 @@ for (const [name, car, left] of [
   ['CarWithSpeedAndYaw', { speed: 9, yaw: 1 }, 50],
   ['ParkedCar', {}, 100],
   ['FastCar', { vx: 16, vy: 0 }, 0],
-])
+] as const)
   test(`Step_${name}OnPlayer_Leaves${left}Health`, async () => {
     // Arrange
     const player = await createPlayer({ cars: [{ x: 0, y: 0, ...car }] });
@@ -88,7 +89,7 @@ for (const [name, car, hits] of [
   ['CarJustBelowPlayer', { z: -1.39 }, true],
   ['CarUnderBridge', { z: -1.41 }, false],
   ['BusUnderPlayer', { z: -2.9, bus: true }, true],
-])
+] as const)
   test(`Step_${name}_${hits ? 'Hurts' : 'Misses'}`, async () => {
     // Arrange
     const player = await createPlayer({ cars: [{ x: 0, y: 0, vx: 9, vy: 0, ...car }] });
@@ -134,7 +135,7 @@ test('Step_CarStaysOnPlayer_HurtsOnce', async () => {
   near(player.left(), 80);
 });
 
-for (const [seconds, left] of [[0.8, 80], [1.2, 60]])
+for (const [seconds, left] of [[0.8, 80], [1.2, 60]] as const)
   test(`Step_SameCarReturnsAfter${seconds}Seconds_Leaves${left}Health`, async () => {
     // Arrange
     const car = { x: 0, y: 0, vx: 0, vy: 4.8 };
@@ -167,7 +168,7 @@ test('Step_CarHitsPlayer_ThrowsHimAlongAsBefore', async () => {
   matchesGolden('player/thrown', path);
 });
 
-for (const [name, overrides] of [['Wall', { isInsideBuilding: (x, y: number) => y > 0.5 }], ['Water', { ground: (x, y: number) => (y > 0.5 ? null : 0) }]])
+for (const [name, overrides] of [['Wall', { isInsideBuilding: (x: number, y: number) => y > 0.5 }], ['Water', { ground: (x: number, y: number) => (y > 0.5 ? null : 0) }]] as const)
   test(`Step_CarThrowsPlayerInto${name}_HeStopsBeforeIt`, async () => {
     // Arrange
     const player = await createPlayer({ cars: [{ x: 0, y: -2, vx: 0, vy: 9 }], ...overrides });
@@ -179,7 +180,7 @@ for (const [name, overrides] of [['Wall', { isInsideBuilding: (x, y: number) => 
     assert.ok(player.game.player.y > 0.2 && player.game.player.y <= 0.5, `${player.game.player.y}`);
   });
 
-for (const [mode, hurts] of [['walk', true], ['roof', true], ['car', true], ['fly', false], ['boat', false], ['top', false]])
+for (const [mode, hurts] of [['walk', true], ['roof', true], ['car', true], ['fly', false], ['boat', false], ['top', false]] as const)
   test(`Hurt_In${mode}Mode_${hurts ? 'TakesHealth' : 'IsIgnored'}`, async () => {
     // Arrange
     const player = await createPlayer({ mode });
@@ -403,7 +404,7 @@ test('Step_MapOpenedWhileDead_RevivesWithoutMovingPlayer', async () => {
   assert.deepEqual(player.calls('tp'), []);
 });
 
-for (const [seconds, left] of [[5.9, 100], [6.2, 90]])
+for (const [seconds, left] of [[5.9, 100], [6.2, 90]] as const)
   test(`Hurt_${seconds}SecondsAfterDeath_Leaves${left}Health`, async () => {
     // Arrange
     const player = await createPlayer();
@@ -443,7 +444,7 @@ test('Step_Dead_ReleasesInputOnce', async () => {
   assert.equal(blurred, 1);
 });
 
-const press = (type, props = {}) => {
+const press = (type: 'keydown' | 'mousedown' | 'wheel' | 'pointerdown', props = {}) => {
   let heard = false;
   document.body.addEventListener(type, () => (heard = true), { once: true });
   const Kind = { keydown: KeyboardEvent, mousedown: MouseEvent, wheel: WheelEvent, pointerdown: PointerEvent }[type];
@@ -460,7 +461,7 @@ for (const [name, type, props] of [
   ['MouseButton', 'mousedown', {}],
   ['Wheel', 'wheel', {}],
   ['Finger', 'pointerdown', { pointerType: 'touch' }],
-]) {
+] as const) {
   test(`${name}_DeadPlayer_IsBlocked`, async () => {
     // Arrange
     const player = await createPlayer();
@@ -491,7 +492,7 @@ for (const [name, type, props] of [
   ['CtrlShortcut', 'keydown', { code: 'KeyR', ctrlKey: true }],
   ['CommandShortcut', 'keydown', { code: 'KeyR', metaKey: true }],
   ['MousePointer', 'pointerdown', { pointerType: 'mouse' }],
-])
+] as const)
   test(`${name}_DeadPlayer_Passes`, async () => {
     // Arrange
     const player = await createPlayer();
@@ -515,7 +516,7 @@ test('Camera_AlivePlayer_KeepsView', async () => {
   const view = createView();
 
   // Act
-  player.health.camera(view);
+  player.health.camera(view as unknown as Camera);
 
   // Assert
   assert.deepEqual(view, createView());
@@ -530,7 +531,7 @@ test('Camera_DeadPlayer_LiesOnGround', async () => {
   const view = createView();
 
   // Act
-  player.health.camera(view);
+  player.health.camera(view as unknown as Camera);
 
   // Assert
   near(view.position.y, 5.35, 0.001);
@@ -547,7 +548,7 @@ test('Camera_WhileFalling_MovesAsBefore', async () => {
   for (let i = 0; i < 12; i++) {
     player.advance(0.05);
     const view = createView();
-    player.health.camera(view);
+    player.health.camera(view as unknown as Camera);
     path.push([view.position.y, view.rotation.z]);
   }
 
@@ -563,7 +564,7 @@ test('Camera_DeadInCar_KeepsView', async () => {
   const view = createView();
 
   // Act
-  player.health.camera(view);
+  player.health.camera(view as unknown as Camera);
 
   // Assert
   assert.deepEqual(view, createView());
@@ -577,19 +578,19 @@ test('Camera_AfterRevival_KeepsView', async () => {
   const view = createView();
 
   // Act
-  player.health.camera(view);
+  player.health.camera(view as unknown as Camera);
 
   // Assert
   assert.deepEqual(view, createView());
 });
 
-const barState = ({ bar }) => ({ shown: bar.classList.contains('on'), low: bar.classList.contains('low'), value: bar.getAttribute('aria-valuenow') });
+const barState = ({ bar }: PlayerDouble) => ({ shown: bar.classList.contains('on'), low: bar.classList.contains('low'), value: bar.getAttribute('aria-valuenow') });
 
 for (const [name, amount, expected] of [
   ['Unhurt', 0, { shown: false, low: false, value: '100' }],
   ['Wounded', 64, { shown: true, low: false, value: '36' }],
   ['BadlyWounded', 65, { shown: true, low: true, value: '35' }],
-])
+] as const)
   test(`Bar_${name}_ShowsHealthLeft`, async () => {
     // Arrange
     const player = await createPlayer();
@@ -614,7 +615,7 @@ test('Bar_FullyHealed_Hides', async () => {
   assert.equal(barState(player).shown, false);
 });
 
-const redness = () => Number(document.getElementById('wound').style.opacity);
+const redness = () => Number(document.getElementById('wound')!.style.opacity);
 
 test('Wound_AfterHurt_FlashesAndFadesToHealthLevel', async () => {
   // Arrange
@@ -640,7 +641,7 @@ test('Death_Screen_NamesCause', async () => {
   player.advance(1 / 60);
 
   // Assert
-  assert.ok(document.getElementById('death').textContent.includes('Особая причина'));
+  assert.ok(document.getElementById('death')!.textContent.includes('Особая причина'));
 });
 
 test('Struck_ServerDecides_LowersHealthDespiteShieldAndKills', async () => {
@@ -655,7 +656,7 @@ test('Struck_ServerDecides_LowersHealthDespiteShieldAndKills', async () => {
 });
 
 test('Hurt_OwnFall_IsReportedOutside', async () => {
-  const told = [];
+  const told: unknown[] = [];
   const player = await createPlayer({}, { onHurt: (left) => told.push(left) });
   player.health.hurt(30, 'Тест');
   player.health.struck(10, 'Тест');

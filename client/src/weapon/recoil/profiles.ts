@@ -1,4 +1,17 @@
-export const PROFILES = {
+import type { WeaponName } from '../catalog.ts';
+
+export type GunAxis = 'back' | 'lift' | 'side' | 'pitch' | 'yaw' | 'roll';
+export type ViewAxis = 'pitch' | 'yaw' | 'roll' | 'zoom';
+
+/** пружина: размах, частота, затухание; first и burst: сила первого выстрела и следующих */
+export interface RecoilProfile extends Record<GunAxis, number[]> {
+  pivot: number[];
+  first: number;
+  burst: number;
+  view: Record<ViewAxis, number[]>;
+}
+
+export const PROFILES: Record<WeaponName, RecoilProfile> = {
   pistol: {
     pivot: [0, -0.1, 0.13], first: 1, burst: 0.85,
     back: [0.03, 38, 0.6], lift: [0.008, 26, 0.5], side: [0.003, 30, 0.5],

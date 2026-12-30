@@ -1,16 +1,16 @@
-// @ts-nocheck
 import { find } from './layout.ts';
+import type { Panel } from './panel.ts';
 
 const ESCAPE_PAUSE = 300;
 
 /** search: поле поиска или null, если искать нельзя. */
-export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, search) => {
+export const listenKeyboard = ({ open, close, isOpen, available, openedAt }: Panel, search: HTMLInputElement | null) => {
   const take = (event: KeyboardEvent) => {
     event.preventDefault();
     event.stopImmediatePropagation();
   };
 
-  const toggle = (event) => {
+  const toggle = (event: KeyboardEvent) => {
     take(event);
     if (event.repeat) return;
     if (isOpen()) close({ resume: true });
@@ -26,7 +26,7 @@ export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, sea
   const startSearch = (event: KeyboardEvent) => {
     take(event);
     open();
-    search.focus();
+    search!.focus();
   };
 
   addEventListener('keydown', (event) => {
@@ -36,6 +36,6 @@ export const listenKeyboard = ({ open, close, isOpen, available, openedAt }, sea
     if (typing && code === 'Enter' && find('#res button')) setTimeout(() => close({ resume: true }));
     if (code === 'Tab') toggle(event);
     else if (code === 'Escape' && !typing) escape(event);
-    else if (search && (code === 'Slash' || code === 'Enter') && !typing && !target.closest?.('button')) startSearch(event);
+    else if (search && (code === 'Slash' || code === 'Enter') && !typing && !(target as Element).closest?.('button')) startSearch(event);
   }, true);
 };

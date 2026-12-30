@@ -1,12 +1,14 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { loadSmoke } from '../support/subjects/smoke.ts';
 import { createWorld } from '../support/world.ts';
+import type { Puff, Wisp } from '../../src/weapon/smoke/simulation.ts';
 
-let createSmoke, wispQuads, puffQuads;
+type Smoke = typeof import('../../src/weapon/smoke.ts');
+
+let createSmoke: Smoke['createSmoke'], wispQuads: Smoke['wispQuads'], puffQuads: Smoke['puffQuads'];
 
 beforeEach(async () => {
   createWorld();
@@ -16,13 +18,13 @@ beforeEach(async () => {
 const MUZZLE = [0, 1.5, -1];
 const FORWARD = [0, 0, -1];
 const COLOR = [0.5, 0.5, 0.5];
-const VIEW = { toClip: ([x, y, z]) => [x, y, 0, -z], zoom: 2, aspect: 1.5 };
+const VIEW = { toClip: ([x, y, z]: number[]) => [x, y, 0, -z], zoom: 2, aspect: 1.5 };
 const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
-const run = (smoke, frames: number, dt = 0.02) => {
+const run = (smoke: ReturnType<typeof createSmoke>, frames: number, dt = 0.02) => {
   for (let i = 0; i < frames; i++) smoke.step(dt, MUZZLE, FORWARD);
 };
-const wisp = (x: number, { trail = 0, age = 0.5, z = -2 } = {}) => ({ at: [x, 0, z], age, strength: 1, trail, mark: 1 });
-const vertices = (data) => Array.from({ length: data.length / 10 }, (_, i) => data.slice(i * 10, i * 10 + 10));
+const wisp = (x: number, { trail = 0, age = 0.5, z = -2 } = {}) => ({ at: [x, 0, z], age, strength: 1, trail, mark: 1 }) as Wisp;
+const vertices = (data: number[]) => Array.from({ length: data.length / 10 }, (_, i) => data.slice(i * 10, i * 10 + 10));
 
 test('Shot_Once_HeatsBarrelAndThrowsPuffs', () => {
   // Arrange
@@ -100,7 +102,7 @@ test('Step_ColdBarrel_BreaksTrailWithoutWisps', () => {
   assert.equal(smoke.state.heat, 0);
 });
 
-for (const [heat, count] of [[0.02, 0], [0.05, 1]])
+for (const [heat, count] of [[0.02, 0], [0.05, 1]] as const)
   test(`Step_BarrelHeat${heat}_Emits${count}Wisps`, () => {
     // Arrange
     const smoke = createSmoke();
@@ -217,7 +219,7 @@ test('WispQuads_FirstPointBehindCamera_SkipsItsSegment', () => {
 
 test('WispQuads_NoWisps_GivesNothing', () => {
   // Arrange
-  const wisps = [];
+  const wisps: Wisp[] = [];
 
   // Act
   const data = wispQuads(wisps, VIEW, COLOR);
@@ -228,7 +230,7 @@ test('WispQuads_NoWisps_GivesNothing', () => {
 
 test('WispQuads_Aging_FadeOut', () => {
   // Arrange
-  const alphaAt = (age) => vertices(wispQuads([wisp(0, { age }), wisp(0.1, { age })], VIEW, COLOR))[0][7];
+  const alphaAt = (age: number) => vertices(wispQuads([wisp(0, { age }), wisp(0.1, { age })], VIEW, COLOR))[0][7];
 
   // Act
   const [born, young, old, dead] = [0, 0.1, 1.5, 2].map(alphaAt);
@@ -243,7 +245,7 @@ test('WispQuads_CurvedTrail_BuildsAsBefore', () => {
   // Arrange
   const wisps = Array.from({ length: 14 }, (_, i) => ({
     at: [Math.sin(i), i * 0.1, -2 - (i % 3) * 0.2], age: i * 0.1, strength: 0.8, trail: i < 11 ? 0 : 1, mark: i * 0.02,
-  }));
+  }) as Wisp);
 
   // Act
   const data = wispQuads(wisps, VIEW, COLOR);
@@ -266,7 +268,7 @@ test('WispQuads_OverlappingPoints_KeepFiniteNumbers', () => {
 
 test('PuffQuads_VisibleAndHidden_DrawsOnlyVisible', () => {
   // Arrange
-  const puff = { at: [0, 0, -2], age: 0.1, life: 0.5, size: 0.04, seed: 3 };
+  const puff = { at: [0, 0, -2], age: 0.1, life: 0.5, size: 0.04, seed: 3 } as Puff;
 
   // Act
   const data = puffQuads([puff, { ...puff, at: [0, 0, -0.04] }], VIEW, COLOR);
@@ -277,7 +279,7 @@ test('PuffQuads_VisibleAndHidden_DrawsOnlyVisible', () => {
 
 test('PuffQuads_SeveralAges_BuildsAsBefore', () => {
   // Arrange
-  const puffs = [0, 0.015, 0.2, 0.45].map((age, i) => ({ at: [i * 0.1, 0.2, -2], age, life: 0.5, size: 0.04, seed: i * 7 }));
+  const puffs = [0, 0.015, 0.2, 0.45].map((age, i) => ({ at: [i * 0.1, 0.2, -2], age, life: 0.5, size: 0.04, seed: i * 7 }) as Puff);
 
   // Act
   const data = puffQuads(puffs, VIEW, COLOR);

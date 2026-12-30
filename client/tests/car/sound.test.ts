@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -6,18 +5,21 @@ import { createAudio } from '../support/car-audio.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { loadCarSound } from '../support/subjects/car-sound.ts';
 import { createWorld } from '../support/world.ts';
+import type { WorldClock } from '../support/world.ts';
+import type { AudioDouble } from '../support/car-audio.ts';
+import type { CarSound } from '../../src/car/sound.ts';
 
 const { abs } = Math;
 const LOOPS = { horn: 0.19, slide: 0.5258, handbrakeSlide: 3.77583, burnout: 5.07583, road: 7.22583 };
 const QUIET = { rpm: 900, load: 0, speed: 0, slide: 0, spin: 0, braking: false, wet: 0, honk: false, inside: false };
 
-let clock;
-let audio;
-let carSound;
-let sound;
-let warnings;
+let clock: WorldClock;
+let audio: AudioDouble;
+let carSound: typeof import('../../src/car/sound.ts');
+let sound: CarSound;
+let warnings: string[];
 
-const createSound = (options?) => {
+const createSound = (options?: Parameters<typeof createAudio>[0]) => {
   audio = createAudio(options);
   sound = carSound.createCarSound(audio.context, audio.destination);
   return sound.ready;
@@ -27,21 +29,21 @@ const startWarm = async () => {
   sound.start();
   audio.context.currentTime = 10;
 };
-const loop = (name: string) => audio.sources('car-loops.m4a').find(({ started }) => started[1] === LOOPS[name]);
-const noise = (name: string, state) => {
+const loop = (name: string) => audio.sources('car-loops.m4a').find(({ started }) => started[1] === LOOPS[name as keyof typeof LOOPS])!;
+const noise = (name: string, state: object) => {
   sound.update({ ...QUIET, ...state });
   return audio.loudness(loop(name));
 };
 const gearsPlayed = () => audio.nodes.filter((node) => node.buffer?.file.startsWith('car-gear')).map(({ buffer }) => buffer.file);
 const motor = () => {
   const node = audio.motor();
-  return { rpm: node.parameters.get('rpm').goal, load: node.parameters.get('load').goal };
+  return { rpm: node.parameters.get('rpm')!.goal, load: node.parameters.get('load')!.goal };
 };
 
 beforeEach(async () => {
   ({ clock } = createWorld());
   warnings = [];
-  console.warn = (message) => warnings.push(message);
+  console.warn = (message: string) => warnings.push(message);
   carSound = await loadCarSound();
 });
 
@@ -112,11 +114,11 @@ test('Start_Ignition_MotorFadesInAfterStarter', async () => {
   sound.start();
 
   // Assert
-  const fading = audio.path(audio.motor()).find((node) => node.gain?.calls.length === 2);
+  const fading = audio.path(audio.motor()).find((node) => node.gain?.calls.length === 2)!;
   assert.deepEqual(fading.gain.calls.map(({ value, at }) => [value, at]), [[0, 5], [1, 5.4]]);
 });
 
-for (const [age, rpm] of [[0, 1000], [0.45, 2150], [0.75, 3500], [2.4, 1300], [2.7, 1100], [3.5, 900]])
+for (const [age, rpm] of [[0, 1000], [0.45, 2150], [0.75, 3500], [2.4, 1300], [2.7, 1100], [3.5, 900]] as const)
   test(`Update_${age}SecondsAfterStart_MotorRevsAt${rpm}`, async () => {
     // Arrange
     await createSound();
@@ -169,7 +171,7 @@ test('Update_Load_IsPassedToMotorWithinLimits', async () => {
   assert.deepEqual(seen, [0, 0.4, 1]);
 });
 
-for (const [kind, pause] of [['up', 0.2], ['down', 0.1]])
+for (const [kind, pause] of [['up', 0.2], ['down', 0.1]] as const)
   test(`Shift_${kind}_ReleasesThrottleFor${pause}`, async () => {
     // Arrange
     await startWarm();

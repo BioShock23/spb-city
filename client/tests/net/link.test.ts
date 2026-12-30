@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -6,25 +5,38 @@ import { test } from 'node:test';
 import { chooseServer } from '../../src/net/address.ts';
 import { createClock } from '../../src/net/clock.ts';
 import { createLink } from '../../src/net/link.ts';
+import type { TestContext } from 'node:test';
+
+interface Socket {
+  bufferedAmount: number;
+  /** первые байты отправленного: номера сообщений */
+  sent: number[];
+  closed?: boolean;
+  send: (bytes: Uint8Array) => void;
+  close: () => void;
+  onopen: () => void;
+  onmessage: (event: { data: ArrayBuffer }) => void;
+  onclose: () => void;
+}
 
 const examples = JSON.parse(readFileSync(new URL('../golden/net-protocol.json', import.meta.url), 'utf8'));
 const buffer = (name: string) => Uint8Array.from(Buffer.from(examples[name], 'hex')).buffer;
-const MOTION = { at: 0, mode: 'walk', stance: 'stand', weapon: 'empty', x: 0, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0 };
+const MOTION = { at: 0, mode: 'walk', stance: 'stand', weapon: 'empty', x: 0, y: 0, height: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, spin: 0 } as const;
 
-const createStand = (context) => {
+const createStand = (context: TestContext) => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
-  const [sockets, heard] = [[], []];
+  const [sockets, heard]: [Socket[], string[]] = [[], []];
   const open = () => {
-    const socket = { bufferedAmount: 0, sent: [], send: (bytes) => socket.sent.push(bytes[0]), close: () => (socket.closed = true) };
+    const socket: Socket = { bufferedAmount: 0, sent: [], send: (bytes: Uint8Array) => socket.sent.push(bytes[0]), close: () => (socket.closed = true) } as unknown as Socket;
     sockets.push(socket);
     return socket;
   };
-  const link = createLink({ url: 'ws://x', name: 'Я', open, onMessage: ({ type }) => heard.push(type), onClose: () => heard.push('close') });
+  const link = createLink({ url: 'ws://x', name: 'Я', open: open as unknown as () => WebSocket, onMessage: ({ type }) => heard.push(type), onClose: () => heard.push('close') });
   const enter = () => {
-    sockets.at(-1).onopen();
-    sockets.at(-1).onmessage({ data: buffer('welcome') });
+    sockets.at(-1)!.onopen();
+    sockets.at(-1)!.onmessage({ data: buffer('welcome') });
   };
-  return { link, sockets, heard, enter, wait: (time) => context.mock.timers.tick(time) };
+  return { link, sockets, heard, enter, wait: (time: number) => context.mock.timers.tick(time) };
 };
 
 test('Move_BeforeWelcomeOrWhenClogged_IsNotSent', (context) => {
@@ -65,7 +77,7 @@ test('Again_ServerGone_ConnectsAtOnceThenKeepsPauses', (context) => {
   link.again();
   wait(0);
   const atOnce = sockets.length;
-  sockets.at(-1).onclose();
+  sockets.at(-1)!.onclose();
   wait(500);
   const tooSoon = sockets.length;
   wait(500);
@@ -101,7 +113,7 @@ test('Clock_SlowAnswerAmongFast_TrustsTheFastest', () => {
   let local = 0;
   const clock = createClock(() => local);
   clock.start(5000);
-  for (const [stamp, back, forth] of [[100, 20, 20], [200, 400, 10], [900, 10, 90]]) {
+  for (const [stamp, back, forth] of [[100, 20, 20], [200, 400, 10], [900, 10, 90]] as const) {
     local = stamp + forth + back;
     clock.learn({ stamp, time: 5000 + stamp + forth });
   }

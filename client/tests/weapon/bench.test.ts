@@ -1,27 +1,27 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { layOut, nearestTile, scaleFor, TILE } from '../../src/weapon/bench/layout.ts';
 import { RACKS } from '../../src/weapon/modules/catalog.ts';
 import { startRig } from '../support/weapon-rig.ts';
+import type { Rig } from '../support/weapon-rig.ts';
 
 const SCREENS = [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }, { width: 900, height: 420 }];
 
-const move = (rig, x: number, y: number) => {
+const move = (rig: Rig, x: number, y: number) => {
   const event = new PointerEvent('pointermove', { bubbles: true });
   Object.defineProperties(event, { movementX: { value: x }, movementY: { value: y } });
   rig.send(event);
 };
-const handSeen = (rig) => rig.drawFrame().some(({ mesh }) => /hand/i.test(mesh));
-const letGo = (rig) => rig.send(new KeyboardEvent('keyup', { code: 'KeyX', bubbles: true }));
+const handSeen = (rig: Rig) => rig.drawFrame().some(({ mesh }) => /hand/i.test(mesh as string));
+const letGo = (rig: Rig) => rig.send(new KeyboardEvent('keyup', { code: 'KeyX', bubbles: true }));
 const start = async () => {
   const rig = await startRig();
   rig.arm('rifle');
   return rig;
 };
-const choose = (rig, slot: string, option: string) => {
-  const { x, y } = layOut(RACKS.rifle, { width: innerWidth, height: innerHeight }).find((tile) => tile.slot === slot && tile.option === option);
+const choose = (rig: Rig, slot: string, option: string) => {
+  const { x, y } = layOut(RACKS.rifle!, { width: innerWidth, height: innerHeight }).find((tile) => tile.slot === slot && tile.option === option)!;
   move(rig, -5000, -5000);
   move(rig, innerWidth / 2 + x, innerHeight / 2 + y);
   rig.click();
@@ -34,7 +34,7 @@ test('LayOut_AnyScreen_TilesFitAndDoNotOverlap', () => {
     const [width, height] = [TILE.width * scale, TILE.height * scale];
 
     // Act
-    const tiles = layOut(RACKS.rifle, screen);
+    const tiles = layOut(RACKS.rifle!, screen);
 
     // Assert
     assert.ok(tiles.every(({ x, y }) => Math.abs(x) + width / 2 <= screen.width / 2 && Math.abs(y) + height / 2 <= screen.height / 2), JSON.stringify(screen));
@@ -45,13 +45,13 @@ test('LayOut_AnyScreen_TilesFitAndDoNotOverlap', () => {
 
 test('NearestTile_CursorAtCenter_ChoosesNothing', () => {
   // Arrange
-  const tiles = layOut(RACKS.rifle, SCREENS[0]);
+  const tiles = layOut(RACKS.rifle!, SCREENS[0]);
 
   // Act
   const [center, left] = [[5, 5], [-300, 0]].map((cursor) => nearestTile(tiles, cursor));
 
   // Assert
-  assert.deepEqual([center, left.option], [null, 'suppressor']);
+  assert.deepEqual([center, left!.option], [null, 'suppressor']);
 });
 
 test('Inspect_KeyHeld_StopsLookingAndShooting', async () => {

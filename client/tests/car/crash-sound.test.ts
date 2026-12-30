@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -6,32 +5,34 @@ import { createAudio } from '../support/car-audio.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { loadCrashSound } from '../support/subjects/car-crash-sound.ts';
 import { createWorld } from '../support/world.ts';
+import type { AudioDouble, SoundNode } from '../support/car-audio.ts';
+import type { CrashSound } from '../../src/car/crash-sound.ts';
 
 const { abs } = Math;
 
-let audio;
-let crashSound;
-let sound;
-let warnings;
+let audio: AudioDouble;
+let crashSound: typeof import('../../src/car/crash-sound.ts');
+let sound: CrashSound;
+let warnings: string[];
 
-const createSound = (options?) => {
+const createSound = (options?: Parameters<typeof createAudio>[0]) => {
   audio = createAudio(options);
   sound = crashSound.createCrashSound(audio.context, audio.destination);
   return sound.ready;
 };
 const played = () => audio.nodes.filter((node) => node.kind === 'source' && node.started && !node.loop);
 const files = () => played().map(({ buffer }) => buffer.file.replace(/^crash-|(-\d)?\.m4a$/g, ''));
-const listen = (...hit) => {
+const listen = (...hit: Parameters<CrashSound['hit']>) => {
   const before = played().length;
   sound.hit(...hit);
   return played().slice(before);
 };
-const sum = (sources) => sources.reduce((total, source) => total + audio.loudness(source), 0);
+const sum = (sources: SoundNode[]) => sources.reduce((total, source) => total + audio.loudness(source), 0);
 
 beforeEach(async () => {
   createWorld();
   warnings = [];
-  console.warn = (message) => warnings.push(message);
+  console.warn = (message: string) => warnings.push(message);
   crashSound = await loadCrashSound();
   await createSound();
 });
@@ -70,7 +71,7 @@ test('Hit_BeforeLoaded_IsSilent', () => {
   assert.equal(played().length, 0);
 });
 
-for (const [name, power, expected] of [['Light', 0.35, ['big', 'mid']], ['Heavy', 0.45, ['big', 'mid', 'big']], ['Breaking', 0.46, ['big', 'mid', 'big', 'glass']]])
+for (const [name, power, expected] of [['Light', 0.35, ['big', 'mid']], ['Heavy', 0.45, ['big', 'mid', 'big']], ['Breaking', 0.46, ['big', 'mid', 'big', 'glass']]] as const)
   test(`Hit_${name}_PlaysItsLayers`, () => {
     // Act
     sound.hit(power);
@@ -107,7 +108,7 @@ test('Hit_FromSide_ShiftsSoundToThatSide', () => {
   const [source] = listen(0.5, { side: -1 });
 
   // Assert
-  assert.equal(audio.path(source).find(({ kind }) => kind === 'panner').pan.value, -0.7);
+  assert.equal(audio.path(source).find(({ kind }) => kind === 'panner')!.pan.value, -0.7);
 });
 
 test('Hit_AnyLayer_GoesThroughLimiter', () => {
@@ -115,12 +116,12 @@ test('Hit_AnyLayer_GoesThroughLimiter', () => {
   sound.hit(1);
 
   // Assert
-  assert.ok(played().every((source) => audio.path(source).at(-2).kind === 'compressor' && audio.path(source).at(-1) === audio.destination));
+  assert.ok(played().every((source) => audio.path(source).at(-2)!.kind === 'compressor' && audio.path(source).at(-1) === audio.destination));
 });
 
 test('Create_Limiter_CatchesLoudPeaksFast', () => {
   // Act
-  const { threshold, knee, ratio, attack, release } = audio.nodes.find(({ kind }) => kind === 'compressor');
+  const { threshold, knee, ratio, attack, release } = audio.nodes.find(({ kind }) => kind === 'compressor')!;
 
   // Assert
   assert.deepEqual([threshold, knee, ratio, attack, release].map(({ value }) => value), [-9, 4, 12, 0.001, 0.12]);
@@ -150,7 +151,7 @@ test('Hit_Glass_FallsSlightlyLater', () => {
 
 test('Hit_DifferentPowers_LayersAsBefore', () => {
   // Act
-  const layers = [[0.04], [0.3, { nearness: 0.5, side: 1 }], [0.4], [0.7, { nearness: 0.8 }], [1]].map((hit) => listen(...hit).map((source) => [source.buffer.file, audio.loudness(source), audio.tone(source), source.playbackRate.value, source.started[0]]));
+  const layers = [[0.04], [0.3, { nearness: 0.5, side: 1 }], [0.4], [0.7, { nearness: 0.8 }], [1]].map((hit) => listen(...(hit as Parameters<CrashSound['hit']>)).map((source) => [source.buffer.file, audio.loudness(source), audio.tone(source), source.playbackRate.value, source.started[0]]));
 
   // Assert
   matchesGolden('car/crash-sound', layers);

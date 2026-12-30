@@ -1,10 +1,9 @@
-// @ts-nocheck
 const DOUBLE_TAP = 320;
 const isShift = (code: string) => code === 'ShiftLeft' || code === 'ShiftRight';
 
 /** Следит за Shift: doubled остаётся true, пока после двойного нажатия держат клавишу. */
 export const createShiftTaps = () => {
-  const held = new Set();
+  const held = new Set<string>();
   let [touchedAt, doubled] = [-Infinity, false];
   const forget = () => (doubled = false);
 

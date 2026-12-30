@@ -1,4 +1,3 @@
-// @ts-nocheck
 export const between = (low: number, high: number) => low + Math.random() * (high - low);
 
 export const randomSide = () => (Math.random() < 0.5 ? -1 : 1);

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -6,7 +5,7 @@ import { createGuard } from '../../src/shared/guard.ts';
 
 test('Guard_ActionFailsTwice_ComplainsOnceAndLetsOthersWork', () => {
   // Arrange
-  const complaints = [];
+  const complaints: unknown[] = [];
   const guard = createGuard((title) => complaints.push(title));
   const fail = () => {
     throw new Error('сломалось');

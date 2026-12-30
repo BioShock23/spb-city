@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';

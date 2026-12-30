@@ -1,11 +1,12 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { startRig } from '../support/weapon-rig.ts';
+import type { Rig } from '../support/weapon-rig.ts';
+import type { GameDouble } from '../support/game.ts';
 
 const KEYS = { rifle: 'Digit1', pistol: 'Digit2', shotgun: 'Digit3' };
-const highlighted = ({ find }) => find('#arms button.on')?.dataset.weapon ?? null;
+const highlighted = ({ find }: Rig) => find('#arms button.on')?.dataset.weapon ?? null;
 
 test('Start_FreshGame_HoldsLoadedRifle', async () => {
   // Arrange
@@ -74,7 +75,7 @@ test('KeyDown_SameWeaponKey_PutsWeaponAway', async () => {
   assert.deepEqual([rig.weapon.state.name, highlighted(rig), rig.find('#gun').hidden, rig.find('#ammo').hidden], [null, null, true, true]);
 });
 
-for (const [name, options] of [['Repeated', { repeat: true }], ['WithCtrl', { ctrlKey: true }], ['WithMeta', { metaKey: true }], ['WithAlt', { altKey: true }]])
+for (const [name, options] of [['Repeated', { repeat: true }], ['WithCtrl', { ctrlKey: true }], ['WithMeta', { metaKey: true }], ['WithAlt', { altKey: true }]] as const)
   test(`KeyDown_${name}_KeepsWeapon`, async () => {
     // Arrange
     const rig = await startRig();
@@ -112,7 +113,7 @@ test('KeyDown_InCar_KeepsWeapon', async () => {
 for (const [deltaY, from, to] of [
   [100, 'rifle', 'pistol'], [100, 'pistol', 'shotgun'], [100, 'shotgun', 'rifle'],
   [-100, 'rifle', 'shotgun'], [-100, 'shotgun', 'pistol'], [100, null, 'rifle'], [-100, null, 'pistol'],
-])
+] as const)
   test(`Wheel_By${deltaY}From${from}_Takes${to}`, async () => {
     // Arrange
     const rig = await startRig();
@@ -137,7 +138,7 @@ test('Wheel_TinyScroll_KeepsWeapon', async () => {
   assert.equal(rig.weapon.state.name, 'rifle');
 });
 
-for (const [pause, name] of [[159, 'pistol'], [160, 'shotgun']])
+for (const [pause, name] of [[159, 'pistol'], [160, 'shotgun']] as const)
   test(`Wheel_SecondScrollAfter${pause}Ms_EndsWith${name}`, async () => {
     // Arrange
     const rig = await startRig();
@@ -174,7 +175,7 @@ test('Wheel_InCar_KeepsWeapon', async () => {
   assert.equal(rig.weapon.state.name, 'rifle');
 });
 
-for (const [clicked, name] of [['shotgun', 'shotgun'], ['rifle', 'rifle']])
+for (const [clicked, name] of [['shotgun', 'shotgun'], ['rifle', 'rifle']] as const)
   test(`Click_On${clicked}Button_Holds${name}`, async () => {
     // Arrange
     const rig = await startRig();
@@ -197,7 +198,7 @@ test('Click_BetweenButtons_KeepsWeapon', async () => {
   assert.equal(rig.weapon.state.name, 'rifle');
 });
 
-for (const [name, sound] of [['pistol', 'pistol-magazineOut'], ['rifle', 'rifle-magazineOut'], ['shotgun', 'rifle-magazineOut']])
+for (const [name, sound] of [['pistol', 'pistol-magazineOut'], ['rifle', 'rifle-magazineOut'], ['shotgun', 'rifle-magazineOut']] as const)
   test(`Select_${name}_PlaysRaiseSound`, async () => {
     // Arrange
     const rig = await startRig();
@@ -274,7 +275,7 @@ for (const mode of ['walk', 'roof', 'top', 'boat'])
     const rig = await startRig();
 
     // Act
-    rig.game.mode = mode;
+    rig.game.mode = mode as GameDouble['mode'];
 
     // Assert
     assert.equal(rig.weapon.usable(), true);
@@ -286,17 +287,17 @@ for (const mode of ['car', 'fly'])
     const rig = await startRig();
 
     // Act
-    rig.game.mode = mode;
+    rig.game.mode = mode as GameDouble['mode'];
 
     // Assert
     assert.equal(rig.weapon.usable(), false);
   });
 
 const stops = {
-  BigMap: ({ document }) => document.body.classList.add('mapon'),
-  Death: ({ document }) => document.body.classList.add('dead'),
-  OpenMap: ({ find }) => find('#map').classList.add('on'),
-  Car: ({ game }) => (game.mode = 'car'),
+  BigMap: ({ document }: Rig) => document.body.classList.add('mapon'),
+  Death: ({ document }: Rig) => document.body.classList.add('dead'),
+  OpenMap: ({ find }: Rig) => find('#map').classList.add('on'),
+  Car: ({ game }: Rig) => (game.mode = 'car'),
 };
 
 for (const [name, stop] of Object.entries(stops)) {
@@ -389,7 +390,7 @@ test('Frame_TouchScreen_HidesWeaponListButShowsWeapon', async () => {
   assert.deepEqual([rig.find('#arms').hidden, rig.find('#gun').hidden], [true, false]);
 });
 
-for (const [time, idle] of [[2.4, false], [2.7, true]])
+for (const [time, idle] of [[2.4, false], [2.7, true]] as const)
   test(`Frame_${time}SecondsAfterChange_ListIdleIs${idle}`, async () => {
     // Arrange
     const rig = await startRig();

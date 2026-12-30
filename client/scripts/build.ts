@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
@@ -6,25 +5,26 @@ import { deflateRawSync } from 'node:zlib';
 import { transform } from 'esbuild';
 
 import { bundlePage, bundleWorker } from './bundle.ts';
+import type { Loader } from 'esbuild';
 
 const root = new URL('../', import.meta.url);
-const read = (path) => readFileSync(new URL(path, root));
+const read = (path: string) => readFileSync(new URL(path, root));
 
 /** Архив: три длины по четыре байта, затем сжатые код страницы, код воркера и данные города. */
-const pack = (...files) => {
+const pack = (...files: Uint8Array[]) => {
   const parts = files.map((file) => deflateRawSync(file, { level: 9 }));
   const header = Buffer.alloc(12);
   parts.forEach((part, index) => header.writeUInt32LE(part.length, index * 4));
   return Buffer.concat([header, ...parts]);
 };
 
-const fill = (template: string, values) =>
+const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{\{([\w.]+)\}\}/g, (mark, name: string) => {
     if (!(name in values)) throw new Error(`Нечем заполнить ${mark}`);
-    return values[name];
+    return values[name] as string;
   });
 
-const minify = async (path: string, loader: string) => (await transform(read(path).toString('utf8'), { loader, minify: true, target: 'es2022' })).code.trim();
+const minify = async (path: string, loader: Loader) => (await transform(read(path).toString('utf8'), { loader, minify: true, target: 'es2022' })).code.trim();
 
 const city = !process.argv.includes('--stock');
 const [page, worker, styles, loader] = await Promise.all([

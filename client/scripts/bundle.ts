@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { packVehicles } from './car-models.ts';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 import { packGuns } from './gun-models.ts';
+import type { Plugin } from 'esbuild';
 
-const gunModels = (folder: URL) => ({
+const gunModels = (folder: URL): Plugin => ({
   name: 'gun-models',
   setup(context) {
     context.onResolve({ filter: /^gun-models$/ }, ({ path }) => ({ path, namespace: 'gun-models' }));
@@ -17,7 +17,7 @@ const gunModels = (folder: URL) => ({
 });
 
 /** Math.hypot в несколько раз медленнее обычного корня, а three зовёт его каждый кадр. */
-const fastHypot = {
+const fastHypot: Plugin = {
   name: 'fast-hypot',
   setup(context) {
     context.onLoad({ filter: /node_modules[\\/]three[\\/]build[\\/].*\.js$/ }, ({ path }) => ({
@@ -29,7 +29,7 @@ function __hypot(x, y, z) { return Math.sqrt(z === undefined ? x * x + y * y : x
 };
 
 /** Из общих модулей воркеру достаётся только то, что он вызывает. */
-const onlyUsed = {
+const onlyUsed: Plugin = {
   name: 'only-used',
   setup(context) {
     context.onResolve({ filter: /^\.\.?\// }, ({ importer, path, resolveDir }) =>
@@ -37,7 +37,7 @@ const onlyUsed = {
   },
 };
 
-const bundle = async (root, entry: string, plugins, city: boolean) => {
+const bundle = async (root: URL, entry: string, plugins: Plugin[], city: boolean) => {
   const { outputFiles } = await build({
     absWorkingDir: fileURLToPath(root),
     entryPoints: [entry],
@@ -58,7 +58,7 @@ const bundle = async (root, entry: string, plugins, city: boolean) => {
 };
 
 /** Страница: движок и вся игра одним скриптом. */
-export const bundlePage = (root, city = false) => bundle(root, 'src/index.ts', [gunModels(new URL('models/', root)), fastHypot], city);
+export const bundlePage = (root: URL, city = false) => bundle(root, 'src/index.ts', [gunModels(new URL('models/', root)), fastHypot], city);
 
 /** Воркер: строит дома, дороги и памятники. */
 export const bundleWorker = (root: URL, city = false) => bundle(root, 'src/engine/worker/index.ts', [onlyUsed], city);

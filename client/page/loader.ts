@@ -1,4 +1,3 @@
-// @ts-nocheck
 /** Скачивает архив города, проверяет его и запускает игру. Сборка подставляет имя, размер и отпечаток архива. */
 (async () => {
   // До загрузки игры: ссылка ?battle меняет стартовый экран, а отметка от src/battle/story/passage.ts просит войти сразу.
@@ -10,18 +9,18 @@
   } catch {}
 
   const pack = { name: '{{pack.name}}', size: +'{{pack.size}}', sha256: '{{pack.sha256}}' };
-  const status = document.getElementById('st');
-  const bar = document.getElementById('bar');
+  const status = document.getElementById('st')!;
+  const bar = document.getElementById('bar')!;
 
   if (!self.DecompressionStream || !self.WebGL2RenderingContext || !self.OffscreenCanvas) {
     status.textContent = 'Этот браузер не подходит, открой в Chrome или Safari поновее';
-    bar.parentNode.style.display = 'none';
+    (bar.parentNode as HTMLElement).style.display = 'none';
     return;
   }
 
   const lastAttempt = 8;
   const megabytes = (bytes: number) => (bytes / 1e6).toFixed(1).replace('.', ',');
-  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
   const bytes = new Uint8Array(pack.size);
   let received = 0;
   let canResume = true;
@@ -49,9 +48,9 @@
         if (from && error.name !== 'AbortError') canResume = false;
         throw error;
       });
-      if (!response.ok) throw new Error(response.status);
+      if (!response.ok) throw new Error(response.status as unknown as string);
       if (response.status !== 206) received = 0;
-      const reader = response.body.getReader();
+      const reader = response.body!.getReader();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -96,7 +95,7 @@
 
   // На телефоне ссылку могли открыть и в другом браузере: пока страницу не видно, игру не запускаем.
   if (document.hidden && matchMedia('(pointer:coarse)').matches) {
-    await new Promise((visible) => {
+    await new Promise<void>((visible) => {
       document.addEventListener('visibilitychange', function check() {
         if (document.hidden) return;
         document.removeEventListener('visibilitychange', check);
@@ -122,6 +121,6 @@
     });
     URL.revokeObjectURL(script.src);
   } catch (error) {
-    status.textContent = `Не запустилось, обнови браузер: ${error.message}`;
+    status.textContent = `Не запустилось, обнови браузер: ${(error as Error).message}`;
   }
 })();

@@ -1,4 +1,13 @@
-// @ts-nocheck
+/** как движок двигает бегущего */
+export interface Running {
+  velocityX: number;
+  velocityY: number;
+  /** вбок, от -1 до 1 */
+  sideInput: number;
+  air?: boolean;
+  onIce?: boolean;
+}
+
 const BOOST = 2.6;
 const FASTEST = 15.5;
 const FRICTION = { city: 9, battle: 6 };
@@ -21,7 +30,7 @@ export const createSlide = ({ battle = false } = {}) => {
   return {
     rest: (dt: number) => (rested += dt),
     /** Скорость в начале подката. */
-    start({ velocityX, velocityY }) {
+    start({ velocityX, velocityY }: Running) {
       const speed = hypot(velocityX, velocityY);
       const push = rested >= TIRED ? BOOST : 0;
       const wanted = max(speed, min(FASTEST, speed + push));
@@ -29,7 +38,7 @@ export const createSlide = ({ battle = false } = {}) => {
       return [(velocityX / speed) * wanted, (velocityY / speed) * wanted];
     },
     /** Скорость через dt или null, если подкат выдохся. */
-    glide({ velocityX, velocityY, sideInput, air, onIce }, dt: number) {
+    glide({ velocityX, velocityY, sideInput, air, onIce }: Running, dt: number) {
       rested = 0;
       const speed = hypot(velocityX, velocityY);
       const slowed = air ? speed : speed - (onIce ? ICE_FRICTION : friction) * dt;

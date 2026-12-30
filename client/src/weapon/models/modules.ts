@@ -1,6 +1,6 @@
-// @ts-nocheck
 import { createMesh } from './mesh.ts';
 import { unpackModules } from './unpack.ts';
+import type { GunModel } from './unpack.ts';
 
 const VERTEX = 9;
 const GRAPHITE = [0.06, 0.063, 0.07];
@@ -27,14 +27,14 @@ const buildCompensator = () => {
 };
 
 /** Сдвигает низ магазина: стенки тянутся за ним. */
-const stretch = (magazine: number[], by) => {
+const stretch = (magazine: number[], by: number[]) => {
   const data = [...magazine];
   for (let i = 0; i < data.length; i += VERTEX) if (data[i + 1] < MAGAZINE_WAIST) by.forEach((value: number, axis: number) => (data[i + axis] += value));
   return data;
 };
 
 /** Сменные модули оружия отдельными деталями. */
-export const buildModules = (model, magazine: number[]) => ({
+export const buildModules = (model: GunModel, magazine: number[]) => ({
   ...unpackModules(model),
   compensator: buildCompensator(),
   longMagazine: stretch(magazine, LONGER),

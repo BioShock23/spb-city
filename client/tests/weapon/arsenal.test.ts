@@ -1,8 +1,8 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { loadCrates } from '../support/subjects/crates.ts';
+import type { Rounds } from '../../src/weapon/magazine.ts';
 
 const { createArsenal } = await loadCrates();
 const FULL = { slots: ['rifle', 'shotgun'], ammo: { rifle: { loaded: 30, reserve: 120 }, shotgun: { loaded: 7, reserve: 28 } } };
@@ -14,7 +14,7 @@ test('Create_FreshPlayer_HasPistolWithTwoMagazinesAndFreeSlot', () => {
 
   // Assert
   assert.deepEqual(slots, ['pistol', null]);
-  assert.deepEqual(Object.entries(ammo).filter(([, { loaded, reserve }]) => loaded || reserve), [['pistol', { loaded: 15, reserve: 15 }]]);
+  assert.deepEqual(Object.entries(ammo as Record<string, Rounds>).filter(([, { loaded, reserve }]) => loaded || reserve), [['pistol', { loaded: 15, reserve: 15 }]]);
 });
 
 test('Take_FreeSlot_AddsLoadedWeaponAndPistolRounds', () => {
@@ -29,7 +29,7 @@ test('Take_FreeSlot_AddsLoadedWeaponAndPistolRounds', () => {
   assert.deepEqual([ammo.rifle, ammo.pistol], [{ loaded: 30, reserve: 60 }, { loaded: 15, reserve: 45 }]);
 });
 
-for (const [held, slots] of [['pistol', ['shotgun', 'rifle']], ['rifle', ['pistol', 'shotgun']], [null, ['pistol', 'shotgun']]])
+for (const [held, slots] of [['pistol', ['shotgun', 'rifle']], ['rifle', ['pistol', 'shotgun']], [null, ['pistol', 'shotgun']]] as const)
   test(`Take_NoFreeSlotHolding${held}_LeavesTwoWeapons`, () => {
     // Arrange
     const arsenal = createArsenal();

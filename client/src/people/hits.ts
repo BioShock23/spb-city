@@ -1,12 +1,20 @@
-// @ts-nocheck
 import { clamp } from '../shared/math.ts';
+
+/** стоящий человек для пуль: середина, низ, рост и толщина */
+export interface Cylinder {
+  x: number;
+  z: number;
+  bottom: number;
+  height: number;
+  radius: number;
+}
 
 const PARALLEL = 1e-6;
 
 const dot = (left: number[], right: number[]) => left[0] * right[0] + left[1] * right[1] + left[2] * right[2];
 
 /** Расстояние вдоль луча до стоящего цилиндра или null. Строго вертикальный луч считается промахом. */
-export const hitCylinder = (from, dir, { x, z, bottom, height, radius }) => {
+export const hitCylinder = (from: number[], dir: number[], { x, z, bottom, height, radius }: Cylinder) => {
   const [dx, dz] = [from[0] - x, from[2] - z];
   const steep = dir[0] ** 2 + dir[2] ** 2;
   const approach = dx * dir[0] + dz * dir[2];
@@ -22,7 +30,7 @@ export const hitCylinder = (from, dir, { x, z, bottom, height, radius }) => {
 };
 
 /** Расстояние вдоль луча до капсулы, натянутой от ног к голове, или null. */
-export const hitCapsule = (from, dir, foot, head, radius: number) => {
+export const hitCapsule = (from: number[], dir: number[], foot: number[], head: number[], radius: number) => {
   const axis = head.map((value: number, i: number) => value - foot[i]);
   const gap = from.map((value: number, i: number) => value - foot[i]);
   const [axisAxis, axisDir, axisGap, dirGap] = [dot(axis, axis), dot(axis, dir), dot(axis, gap), dot(dir, gap)];

@@ -1,19 +1,19 @@
-// @ts-nocheck
 import { STYLE } from './style.ts';
+import type { MenuKey } from './hints.ts';
 
-export const find = (query: string) => document.querySelector(query);
+export const find = <Found extends Element = HTMLElement>(query: string) => document.querySelector(query) as Found;
 
-const create = (tag: string, props = {}, ...children) => {
+const create = (tag: string, props = {}, ...children: (Node | string)[]) => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
 };
 
-export const renderKeys = (root: HTMLElement, items) => root.replaceChildren(...items.map(({ names, label }) =>
+export const renderKeys = (root: HTMLElement, items: MenuKey[]) => root.replaceChildren(...items.map(({ names, label }) =>
   create('span', {}, ...names.map((name) => create('kbd', { textContent: name })), label)));
 
 /** Переносит поиск и кнопки движка в окно меню, рядом кладёт подсказку с клавишами. */
-export const buildLayout = ([title, details]) => {
+export const buildLayout = ([title, details]: string[]) => {
   const groups = find('#top .g');
   const legend = create('div', { className: 'keys' });
   const tips = create('div', { className: 'keys' });

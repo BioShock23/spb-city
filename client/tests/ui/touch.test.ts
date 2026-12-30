@@ -1,8 +1,8 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPhone } from '../support/life-page.ts';
+import type { Phone } from '../support/life-page.ts';
 
 test('Start_WithMouse_DoesNotReactToButtons', async () => {
   // Arrange
@@ -124,7 +124,7 @@ for (const [name, state, ammo, pulls] of [
   ['TriggerStillPulled', { trigger: true }, {}, 0],
   ['Reloading', { reload: {} }, {}, 0],
   ['MagazineEmpty', {}, { rifle: { loaded: 0, reserve: 60 } }, 0],
-])
+] as const)
   test(`Fire_HeldWhile${name}_${pulls ? 'ShootsAgain' : 'DoesNotShoot'}`, async () => {
     // Arrange
     const phone = await createPhone({ state, ammo });
@@ -190,7 +190,7 @@ test('Load_Touched_Reloads', async () => {
   assert.deepEqual(phone.calls, [['reload']]);
 });
 
-for (const [current, asked] of [['', 'pistol'], ['pistol', 'rifle'], ['rifle', 'rifle']])
+for (const [current, asked] of [['', 'pistol'], ['pistol', 'rifle'], ['rifle', 'rifle']] as const)
   test(`Swap_With${current || 'EmptyHands'}_Selects${asked}`, async () => {
     // Arrange
     const phone = await createPhone({ state: { name: current } });
@@ -219,7 +219,7 @@ test('Buttons_LongPress_DoNotOpenBrowserMenu', async () => {
   const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
 
   // Act
-  document.getElementById('fire').dispatchEvent(event);
+  document.getElementById('fire')!.dispatchEvent(event);
 
   // Assert
   assert.equal(event.defaultPrevented, true);
@@ -242,7 +242,7 @@ for (const [name, options, shown] of [
   ['FullMagazine', { ammo: { rifle: { loaded: 30, reserve: 60 } } }, ['fire', 'sight', 'swap']],
   ['NoReserve', { ammo: { rifle: { loaded: 5, reserve: 0 } } }, ['fire', 'sight', 'swap']],
   ['Reloading', { state: { reload: {} } }, ['fire', 'sight', 'swap']],
-])
+] as const)
   test(`Buttons_${name}_ShowOnlyUseful`, async () => {
     // Arrange
     const phone = await createPhone(options);
@@ -256,9 +256,9 @@ for (const [name, options, shown] of [
   });
 
 for (const [name, disable] of [
-  ['WeaponUnusable', (phone) => (phone.weapon.usable = () => false)],
-  ['StickHidden', (phone) => phone.stick.classList.remove('on')],
-])
+  ['WeaponUnusable', (phone: Phone) => (phone.weapon.usable = () => false)],
+  ['StickHidden', (phone: Phone) => phone.stick.classList.remove('on')],
+] as const)
   test(`Buttons_${name}_AreHidden`, async () => {
     // Arrange
     const phone = await createPhone({ state: { aiming: true } });
@@ -273,9 +273,9 @@ for (const [name, disable] of [
     assert.equal(phone.body.classList.contains('armed'), false);
   });
 
-const swapView = (phone) => {
+const swapView = (phone: Phone) => {
   const button = phone.button('swap');
-  return { gun: button.querySelector('[data-gun]')?.dataset.gun, loaded: button.querySelector('b')?.textContent, reserve: button.querySelector('span')?.textContent, low: button.classList.contains('low') };
+  return { gun: button.querySelector<HTMLElement>('[data-gun]')?.dataset.gun, loaded: button.querySelector('b')?.textContent, reserve: button.querySelector('span')?.textContent, low: button.classList.contains('low') };
 };
 
 test('Swap_AfterShotsAndChange_ShowsCurrentWeaponAndAmmo', async () => {
@@ -308,7 +308,7 @@ test('Swap_EmptyHands_ShowsNoAmmo', async () => {
   assert.deepEqual(swapView(phone), { gun: undefined, loaded: undefined, reserve: undefined, low: false });
 });
 
-for (const [loaded, low] of [[3, true], [4, false]])
+for (const [loaded, low] of [[3, true], [4, false]] as const)
   test(`Swap_${loaded}OfTwelveRoundsLeft_${low ? 'Warns' : 'LooksNormal'}`, async () => {
     // Arrange
     const phone = await createPhone({ state: { name: 'pistol' }, ammo: { pistol: { loaded, reserve: 24 } } });
@@ -321,7 +321,7 @@ for (const [loaded, low] of [[3, true], [4, false]])
   });
 
 for (const type of ['gesturestart', 'gesturechange', 'dblclick'])
-  for (const [device, touch] of [['Phone', true], ['Computer', false]])
+  for (const [device, touch] of [['Phone', true], ['Computer', false]] as const)
     test(`Page_${type}On${device}_${touch ? 'DoesNotZoom' : 'IsLeftToBrowser'}`, async () => {
       // Arrange
       const phone = await createPhone({ touch });

@@ -1,24 +1,24 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { loadRecoil } from '../support/subjects/recoil.ts';
 import { createWorld } from '../support/world.ts';
+import type { Recoil } from '../../src/weapon/recoil.ts';
 
-let createRecoil;
+let createRecoil: typeof import('../../src/weapon/recoil.ts').createRecoil;
 
 beforeEach(async () => {
   createWorld();
   ({ createRecoil } = await loadRecoil());
 });
 
-const track = (recoil, steps: number) => Array.from({ length: steps }, () => {
+const track = (recoil: Recoil, steps: number) => Array.from({ length: steps }, () => {
   recoil.step(1 / 60);
   return [recoil.shift(), recoil.turn(), recoil.view()];
 });
 
-for (const name of ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'])
+for (const name of ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'] as const)
   test(`Shot_${name}_MovesGunAsBefore`, () => {
     // Arrange
     const recoil = createRecoil(name);
@@ -43,7 +43,7 @@ test('Step_AfterShot_ReturnsToRest', () => {
   assert.ok(Math.hypot(...recoil.shift(), ...recoil.turn()) < 1e-4);
 });
 
-const peaks = (recoil, seconds = 0.5) => {
+const peaks = (recoil: Recoil, seconds = 0.5) => {
   const high = { shift: [0, 0, 0], turn: [0, 0, 0], view: [0, 0, 0], zoom: 0 };
   const stronger = (a: number, b: number) => (Math.abs(b) > Math.abs(a) ? b : a);
   for (let i = 0; i < seconds * 240; i++) {
@@ -87,7 +87,7 @@ test('Nudge_WithoutView_LeavesCameraStill', () => {
   assert.deepEqual([...high.view, high.zoom], [0, 0, 0, 0]);
 });
 
-for (const [stage, back, pitch, roll] of [['pull', 0.02, 0.05, -0.1], ['push', -0.022, -0.035, 0.05]])
+for (const [stage, back, pitch, roll] of [['pull', 0.02, 0.05, -0.1], ['push', -0.022, -0.035, 0.05]] as const)
   test(`Pump_${stage}_JerksGun`, () => {
     // Arrange
     const recoil = createRecoil('shotgun');
@@ -103,7 +103,7 @@ for (const [stage, back, pitch, roll] of [['pull', 0.02, 0.05, -0.1], ['push', -
   });
 
 // Значения back из профиля, первый выстрел после паузы умножается на first
-for (const [name, reach] of [['pistol', 0.03], ['rifle', 0.0459], ['shotgun', 0.085]])
+for (const [name, reach] of [['pistol', 0.03], ['rifle', 0.0459], ['shotgun', 0.085]] as const)
   test(`Shot_${name}AfterPause_KicksWithFirstShotStrength`, () => {
     // Arrange
     steadyRandom();
@@ -117,8 +117,8 @@ for (const [name, reach] of [['pistol', 0.03], ['rifle', 0.0459], ['shotgun', 0.
     reaches(high.shift[2], reach);
   });
 
-for (const [name, ratio] of [['pistol', 0.85], ['rifle', 0.8 / 1.35], ['shotgun', 1]])
-  for (const [kind, pause, expected] of [['InBurst', 0.27, ratio], ['AfterPause', 0.29, 1]])
+for (const [name, ratio] of [['pistol', 0.85], ['rifle', 0.8 / 1.35], ['shotgun', 1]] as const)
+  for (const [kind, pause, expected] of [['InBurst', 0.27, ratio], ['AfterPause', 0.29, 1]] as const)
     test(`Shot_${name}Second${kind}_HasExpectedStrength`, () => {
       // Arrange
       steadyRandom();
@@ -140,7 +140,7 @@ for (const [name, ratio] of [['pistol', 0.85], ['rifle', 0.8 / 1.35], ['shotgun'
 test('Shot_Series_MovesGunAsBefore', () => {
   // Arrange
   const recoil = createRecoil('rifle');
-  const path = [];
+  const path: unknown[] = [];
   const record = (steps: number) => {
     for (let i = 0; i < steps; i++) {
       recoil.step(1 / 60);
@@ -178,7 +178,7 @@ test('Shot_Twice_SwaysToOtherSide', () => {
 
 test('Pivot_EachWeapon_IsItsOwnGrip', () => {
   // Arrange
-  const names = ['pistol', 'rifle', 'shotgun'];
+  const names = ['pistol', 'rifle', 'shotgun'] as const;
 
   // Act
   const pivots = names.map((name) => createRecoil(name).pivot);

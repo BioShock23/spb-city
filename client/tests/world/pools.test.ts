@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -8,7 +7,7 @@ import { loadPools } from '../support/subjects/pools.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
 import { createWorld } from '../support/world.ts';
 
-let createPools;
+let createPools: typeof import('../../src/world/blood-pools.ts').createPools;
 
 beforeEach(async () => {
   createWorld();
@@ -22,7 +21,7 @@ const setUp = () => {
   const game = createGame();
   const pools = createPools(game);
   const kit = createKit();
-  const spot = ([[x, y, z, size], [seed, packed, nx, nz]]) => ({ at: [x, y, z], size, seed, packed, normal: [nx, nz] });
+  const spot = ([[x, y, z, size], [seed, packed, nx, nz]]: number[][]) => ({ at: [x, y, z], size, seed, packed, normal: [nx, nz] });
   const visible = () => {
     pools.draw(kit);
     const [floor, walls] = kit.meshes.map((mesh) => instancesOf(mesh).map(spot));

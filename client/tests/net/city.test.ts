@@ -1,16 +1,17 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createCity } from '../../src/net/city.ts';
+import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
+import type { Change, City, Scene } from '../../src/net/protocol.ts';
 
 const OWN = 1;
 const ANYA = 2;
 const SCENE = { daytime: 'day', weather: 'clear', flooded: false, raised: false };
-const cityOf = (by: number, scene = {}, salute = 0) => ({ by, scene: { ...SCENE, ...scene }, salute });
+const cityOf = (by: number, scene = {}, salute = 0): City => ({ by, scene: { ...SCENE, ...scene } as Scene, salute });
 
 const createStand = () => {
-  const stand = { sent: [], news: [], water: [], now: 0, time: 100_000 };
+  const stand = { sent: [] as Change[], news: [] as string[], water: [] as number[], now: 0, time: 100_000 };
   const game = {
     daytime: 'day', weather: { now: 'clear' }, flooded: false, bridgeRaised: false, saluteLeft: 0,
     timeOfDayPresets: { day: { n: 'День' }, night: { title: 'Ночь' } },
@@ -20,12 +21,12 @@ const createStand = () => {
       game.flooded = on;
       game.weather.now = on ? 'rain' : 'clear';
     },
-    setFloodInstantly: (level) => stand.water.push(level),
+    setFloodInstantly: (level: number) => stand.water.push(level),
     raiseBridge: (raised: boolean) => (game.bridgeRaised = raised),
     playSalute: (seconds: number) => (game.saluteLeft = seconds),
   };
   const city = createCity({
-    game,
+    game: game as unknown as Game,
     clock: { now: () => stand.time },
     peers: { own: OWN, name: (id: number) => (id === ANYA ? 'Аня' : 'Я') },
     send: (change) => stand.sent.push(change),
@@ -66,7 +67,7 @@ test('Step_PlayerFlipsThroughTimes_SendsOnlyTheLast', () => {
   }
   assert.deepEqual(sent, []);
   wait();
-  assert.deepEqual(sent.map(({ scene }) => scene.daytime), ['night']);
+  assert.deepEqual(sent.map(({ scene }) => (scene as Scene).daytime), ['night']);
 });
 
 test('Receive_SomeoneChangesWeather_AppliesTellsAndDoesNotEcho', () => {

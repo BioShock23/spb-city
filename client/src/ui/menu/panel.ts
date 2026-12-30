@@ -1,8 +1,9 @@
-// @ts-nocheck
 import { OVERLAYS } from './style.ts';
 
+export type Panel = ReturnType<typeof createPanel>;
+
 /** Открытие и закрытие меню вместе с захватом курсора. */
-export const createPanel = ({ canvas, search, more }) => {
+export const createPanel = ({ canvas, search, more }: { canvas: HTMLCanvasElement; search: HTMLInputElement; more: HTMLElement }) => {
   const { body } = document;
   let openedAt = 0;
 

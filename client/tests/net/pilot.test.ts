@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPilot } from '../../src/net/pilot.ts';
+import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
 
 const DT = 0.02;
-const flying = (changes = {}) => ({ mode: 'glide', player: { x: 0, y: 0, eyeHeight: 101.72, yaw: 0, pitch: 0 }, glider: { canopy: 1, bank: 0.2 }, ...changes });
+const flying = (changes = {}) => ({ mode: 'glide', player: { x: 0, y: 0, eyeHeight: 101.72, yaw: 0, pitch: 0 }, glider: { canopy: 1, bank: 0.2 }, ...changes }) as unknown as Game;
 
 test('Pilot_SteadyFlight_TellsExactPlaceAndSpeed', () => {
   // Arrange
@@ -17,7 +18,7 @@ test('Pilot_SteadyFlight_TellsExactPlaceAndSpeed', () => {
   const { id, y, height, vy, bank } = pilot.step(DT);
 
   // Assert
-  assert.deepEqual([id, y, height, vy, bank].map((value) => Number(value.toFixed(6))), [7, 0.4, 99.8, 20, 0.2]);
+  assert.deepEqual([id, y, height, vy, bank].map((value) => Number(value!.toFixed(6))), [7, 0.4, 99.8, 20, 0.2]);
 });
 
 test('Pilot_MovedFarAtOnce_HasNoSpeed', () => {

@@ -1,5 +1,38 @@
-// @ts-nocheck
 import { spread } from '../shared/random.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { RigidBody } from '../engine/page/math/rigid-body/rigid-body.ts';
+import type { Vec3 } from '../engine/shared/math/vec3.ts';
+import type { People } from '../people/index.ts';
+import type { Ballistics, Hit, Surface } from './ballistics.ts';
+
+/** сноп частиц */
+interface Burst {
+  count: number;
+  scatter: number;
+  size: number;
+  life: number;
+  gravity: number;
+  color: number[];
+  alpha: number;
+}
+
+/** сила удара: punch толкает предметы, force роняет людей */
+interface Blow {
+  punch: number;
+  force: number;
+  pellets?: number;
+}
+
+interface Strike extends Hit, Blow {
+  dir: number[];
+  /** точка чуть перед поверхностью */
+  at: number[];
+  back: number[];
+  zoom: number;
+  loudness: number;
+}
+
+export type Impact = ReturnType<typeof createImpact>;
 
 const STAIN_REACH = 4.5;
 const STAIN_STEP = 0.06;
@@ -21,7 +54,7 @@ const CRUMBS = { count: 18, scatter: 2, size: 0.028, life: 0.7, gravity: 9.8, co
 const STONE_DUST = { count: 8, scatter: 1.1, size: 0.13, life: 1, gravity: 0.3, color: [0.36, 0.33, 0.3], alpha: 0.2 };
 const STONE_SPARKS = { count: 5, scatter: 2.8, size: 0.012, life: 0.2, gravity: 6, color: [5, 2.8, 0.9], alpha: 1 };
 
-const pushThing = (body, dir: number[], punch: number) => {
+const pushThing = (body: RigidBody, dir: number[], punch: number) => {
   const speed = punch * min(1, body.inverseMass * 4);
   Object.assign(body, { up: true, stillTime: 0 });
   body.vx += dir[0] * speed;
@@ -32,9 +65,9 @@ const pushThing = (body, dir: number[], punch: number) => {
 };
 
 /** Что остаётся от попадания: частицы, звук, толчок предмета, падение человека и пятна на стене за ним. */
-export const createImpact = (game, people, { solidAt, wallNormal }) => {
-  const emit = (at, speed, { count, scatter, size, life, gravity, color, alpha }, zoom: number) =>
-    game.particles?.emit(count, ...at, ...speed, scatter, size * zoom, life, gravity, ...color, alpha);
+export const createImpact = (game: Game, people: Pick<People, 'hit' | 'pools'>, { solidAt, wallNormal }: Pick<Ballistics, 'solidAt' | 'wallNormal'>) => {
+  const emit = (at: number[], speed: number[], { count, scatter, size, life, gravity, color, alpha }: Burst, zoom: number) =>
+    game.particles?.emit(count, ...(at as Vec3), ...(speed as Vec3), scatter, size * zoom, life, gravity, ...(color as Vec3), alpha);
 
   const stainWall = (point: number[], ray: number[], first: boolean) => {
     const along = (distance: number) => point.map((value: number, axis: number) => value + ray[axis] * distance);
@@ -53,9 +86,9 @@ export const createImpact = (game, people, { solidAt, wallNormal }) => {
     for (let i = 0; i < count; i++) stainWall(point, dir.map((value: number, axis: number) => value + (i ? spread(axis === 1 ? 0.3 : 0.4) : 0)), i === 0);
   };
 
-  const wound = ({ target, point, at, dir, force, zoom, loudness }) => {
-    const fresh = !target.body && !target.grazed && target.kind !== 'player';
-    people.hit(target, dir, force);
+  const wound = ({ target, point, at, dir, force, zoom, loudness }: Strike) => {
+    const fresh = !target!.body && !target!.grazed && target!.kind !== 'player';
+    people.hit(target!, dir, force);
     stainWalls(point, dir, fresh ? 7 : 1);
     for (const { push, lift, ...drops } of GORE)
       emit(at, [dir[0] * push, dir[1] * push + lift, dir[2] * push], { ...drops, count: round(drops.count * (fresh ? 1 : 0.22)) }, min(2.5, zoom));
@@ -63,34 +96,34 @@ export const createImpact = (game, people, { solidAt, wallNormal }) => {
     if (fresh) game.citySound.hit('box', loudness);
   };
 
-  const strikeThing = ({ body, at, dir, back, punch, zoom, loudness }) => {
-    pushThing(body, dir, punch);
+  const strikeThing = ({ body, at, dir, back, punch, zoom, loudness }: Strike) => {
+    pushThing(body!, dir, punch);
     emit(at, [back[0], back[1] + 0.8, back[2]], SPLINTERS, zoom);
     emit(at, back.map((value: number) => value * 0.3), THING_DUST, zoom);
     game.citySound.hit('box', loudness);
   };
 
-  const strikeWater = ({ at, loudness }) => {
-    game.particles?.splash(...at, 0.35);
+  const strikeWater = ({ at, loudness }: Strike) => {
+    game.particles?.splash(...(at as Vec3), 0.35);
     game.citySound.hit('splash', loudness);
   };
 
-  const strikeMetal = ({ at, back, zoom, loudness }) => {
+  const strikeMetal = ({ at, back, zoom, loudness }: Strike) => {
     emit(at, [back[0], back[1] + 0.8, back[2]], METAL_SPARKS, zoom);
     emit(at, [0, 0, 0], METAL_FLASH, zoom);
     game.citySound.hit('metal', loudness);
   };
 
-  const strikeStone = ({ surface, at, back, zoom }) => {
+  const strikeStone = ({ surface, at, back, zoom }: Strike) => {
     const lift = surface === 'ground' ? [back[0] * 0.4, 1.8, back[2] * 0.4] : back;
     emit(at, lift, CRUMBS, zoom);
     emit(at, [lift[0] * 0.35, lift[1] * 0.35 + 0.25, lift[2] * 0.35], STONE_DUST, zoom);
     emit(at, back, STONE_SPARKS, zoom);
   };
 
-  const strikes = { water: strikeWater, metal: strikeMetal };
+  const strikes: Partial<Record<Surface, (strike: Strike) => void>> = { water: strikeWater, metal: strikeMetal };
 
-  return (hit, dir: number[], { punch, force, pellets = 1 }) => {
+  return (hit: Hit, dir: number[], { punch, force, pellets = 1 }: Blow) => {
     const { surface, body, target, point, distance } = hit;
     if (!surface) return;
     const strike = target ? wound : body ? strikeThing : strikes[surface] ?? strikeStone;

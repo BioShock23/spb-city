@@ -1,23 +1,28 @@
-// @ts-nocheck
 import { createFixedStep } from '../shared/fixed-step.ts';
 import { PROFILES, PUMP } from './recoil/profiles.ts';
 import { createSprings } from './recoil/spring.ts';
+import type { WeaponName } from './catalog.ts';
+import type { GunAxis, ViewAxis } from './recoil/profiles.ts';
+import type { Spring } from './recoil/spring.ts';
+import type { Nudge } from './reload/plan.ts';
+
+export type Recoil = ReturnType<typeof createRecoil>;
 
 const REST_TIME = 0.28;
-const AXES = ['back', 'lift', 'side', 'pitch', 'yaw', 'roll'];
-const VIEW_AXES = ['pitch', 'yaw', 'roll', 'zoom'];
+const AXES: GunAxis[] = ['back', 'lift', 'side', 'pitch', 'yaw', 'roll'];
+const VIEW_AXES: ViewAxis[] = ['pitch', 'yaw', 'roll', 'zoom'];
 
 const vary = (amount: number) => 1 - amount + Math.random() * amount * 2;
 
-const kick = (springs, axes: string[], strength: number, direction: number, spread: number) => {
+const kick = <Axis extends string>(springs: Record<Axis, Spring>, axes: Axis[], strength: number, direction: number, spread: number) => {
   for (const axis of axes) springs[axis].push(springs[axis].peak * strength * direction * vary(spread));
 };
 
-const pushAll = (springs, reaches) => {
+const pushAll = (springs: Record<string, Spring>, reaches: Record<string, number>) => {
   for (const [axis, reach] of Object.entries(reaches)) springs[axis].push(reach);
 };
 
-export const createRecoil = (name: string) => {
+export const createRecoil = (name: WeaponName) => {
   const profile = PROFILES[name];
   const gun = createSprings(AXES, profile);
   const view = createSprings(VIEW_AXES, profile.view);
@@ -36,7 +41,7 @@ export const createRecoil = (name: string) => {
     kick(view, ['yaw', 'roll'], strength, -side, 0.4);
   };
 
-  const nudge = ({ view: look = {}, ...reaches }) => {
+  const nudge = ({ view: look = {}, ...reaches }: Nudge) => {
     pushAll(gun, reaches);
     pushAll(view, look);
   };
@@ -45,7 +50,7 @@ export const createRecoil = (name: string) => {
     pivot: profile.pivot,
     shot,
     nudge,
-    pump: (stage: number) => nudge(PUMP[stage]),
+    pump: (stage: keyof typeof PUMP) => nudge(PUMP[stage]),
     step: (dt: number) => {
       idle += dt;
       advance(dt, (tick: number) => springs.forEach((spring) => spring.step(tick)));

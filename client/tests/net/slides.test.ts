@@ -1,13 +1,14 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createSlides } from '../../src/net/slides.ts';
+import type { Game } from '../../src/engine/page/boot/startup/game-object.ts';
+import type { Peer } from '../../src/net/peers.ts';
 
-const slider = (id: number, x: number, y: number, extra?) => ({ id, x, y, stance: 'slide', dead: 0, ...extra });
+const slider = (id: number, x: number, y: number, extra?: object) => ({ id, x, y, stance: 'slide', dead: 0, ...extra }) as Peer;
 const listen = () => {
-  const heard = [];
-  return { heard, hear: createSlides({ player: { x: 0, y: 0, yaw: 0 } }, (...sound) => heard.push(sound)) };
+  const heard: number[][] = [];
+  return { heard, hear: createSlides({ player: { x: 0, y: 0, yaw: 0 } } as Game, (...sound) => heard.push(sound)) };
 };
 
 test('Hear_SlideLasts_SoundsOnceAndAgainNextTime', () => {

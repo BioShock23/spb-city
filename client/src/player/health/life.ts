@@ -1,4 +1,17 @@
-// @ts-nocheck
+export interface LifeState {
+  value: number;
+  /** секунд с последней раны */
+  calm: number;
+  /** секунд до конца смерти, 0 у живого */
+  dead: number;
+  /** секунд защиты после оживления */
+  shield: number;
+  cause: string;
+  out: boolean;
+  safe: boolean;
+  mortal: boolean;
+}
+
 const FULL = 100;
 const REST = 5;
 const HEALING = 22;
@@ -11,9 +24,9 @@ export const FALL = { safe: 10.5, deadly: 20 };
 export const CRASH = { safe: 9, deadly: 32 };
 export const RUN_OVER = { safe: 2, deadly: 16 };
 
-export const damage = (speed: number, { safe, deadly }) => (Math.max(0, speed - safe) / (deadly - safe)) * FULL;
+export const damage = (speed: number, { safe, deadly }: typeof FALL) => (Math.max(0, speed - safe) / (deadly - safe)) * FULL;
 
-export const describeLife = ({ value, calm, mortal, out }) => {
+export const describeLife = ({ value, calm, mortal, out }: Pick<LifeState, 'value' | 'calm' | 'mortal' | 'out'>) => {
   const part = value / FULL;
   return { part, low: part <= LOW, visible: mortal ? !out : value < FULL || calm < LINGER };
 };
@@ -26,7 +39,7 @@ const FRESH = { value: FULL, calm: Infinity, dead: 0, shield: 0, cause: '', out:
  * safe: свой урон (падение, авария) пока не действует.
  */
 export const createLife = ({ mortal = false } = {}) => {
-  const state = { ...FRESH, mortal };
+  const state: LifeState = { ...FRESH, mortal };
   return {
     state,
     hurt(amount: number, cause: string) {
@@ -36,7 +49,7 @@ export const createLife = ({ mortal = false } = {}) => {
       return true;
     },
     /** Сколько осталось, решил сервер: своя защита уже ни при чём. */
-    drop(left: number, cause) {
+    drop(left: number, cause: string) {
       if (state.dead || state.out) return 0;
       const lost = Math.max(0, state.value - left);
       Object.assign(state, { value: left, calm: 0, shield: 0, cause });

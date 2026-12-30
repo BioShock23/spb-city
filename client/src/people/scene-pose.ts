@@ -1,12 +1,20 @@
-// @ts-nocheck
 import { spotOf } from './body.ts';
+import type { Pose } from '../engine/page/people/pose-library.ts';
+import type { SceneFallen } from './bodies.ts';
+
+interface Lying {
+  /** 1 падает вперёд, -1 назад */
+  sign: number;
+  amount: number;
+  buried?: boolean;
+}
 
 const LYING = {
   leftGrip: undefined, rightGrip: undefined, free: true, leftArm: [20, 35, 0], rightArm: [10, 50, 0], leftElbow: 35, rightElbow: 25,
   leftLeg: [4, 9], rightLeg: [-2, 7], leftKnee: 8, rightKnee: 14, torso: [0, 0, 0], head: [0, 12, 0],
 };
 
-export const lyingPose = (pose, { sign, amount, buried }) => ({
+export const lyingPose = (pose: Pose, { sign, amount, buried }: Lying): Pose => ({
   ...pose,
   ...LYING,
   tilt: sign * 90 * amount + (pose.tilt || 0) * (1 - amount),
@@ -14,7 +22,7 @@ export const lyingPose = (pose, { sign, amount, buried }) => ({
 });
 
 /** Сцена каждый кадр ставит человека в свою позу: подменяет её позой падения. */
-export const overridePose = (state) => {
+export const overridePose = (state: SceneFallen) => {
   const { man } = state;
   const original = Object.getPrototypeOf(man).pose;
   const { y, a } = man;

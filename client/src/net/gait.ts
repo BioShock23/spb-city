@@ -1,6 +1,23 @@
-// @ts-nocheck
 import { approach, lerp } from '../shared/smoothing.ts';
 import { LOWERED } from '../shared/stance.ts';
+import type { Motion } from './protocol.ts';
+
+/** как движется тот, кого ведёт другая игра; доли от 0 до 1 */
+export interface Walking {
+  phase: number;
+  /** где его видно сейчас */
+  shown: Motion | null;
+  health: number;
+  /** секунд после смерти, 0 у живого */
+  dead: number;
+  pace?: number;
+  prone?: number;
+  sink?: number;
+  crouched?: number;
+  sliding?: number;
+  lowered?: number;
+  kick?: number;
+}
 
 const TOP_PACE = 9;
 const RUNNING = 3;
@@ -10,7 +27,7 @@ const SINK = 13;
 const STEP_LENGTH = { run: 2.7, walk: 1.45 };
 
 /** Шаг, падение и отдача того, кого ведёт другая игра. */
-export const walk = (peer, place, dt: number) => {
+export const walk = (peer: Walking, place: Motion, dt: number) => {
   const { shown } = peer;
   const pace = shown && dt > 0 ? Math.hypot(place.x - shown.x, place.y - shown.y) / dt : 0;
   peer.pace = Math.min(TOP_PACE, (peer.pace ?? 0) + (pace - (peer.pace ?? 0)) * Math.min(1, dt * 10));

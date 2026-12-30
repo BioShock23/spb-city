@@ -1,9 +1,12 @@
-// @ts-nocheck
+import type { Pong } from './protocol.ts';
+
+export type Clock = ReturnType<typeof createClock>;
+
 const MEMORY = 10;
 
 /** Часы сервера: верит тому ответу из последних, который вернулся быстрее всех. */
 export const createClock = (local = () => performance.now()) => {
-  let samples = [];
+  let samples: { trip: number; shift: number }[] = [];
   let shift = 0;
   return {
     now: () => local() + shift,
@@ -11,7 +14,7 @@ export const createClock = (local = () => performance.now()) => {
       samples = [];
       shift = time - local();
     },
-    learn({ stamp, time }) {
+    learn({ stamp, time }: Pong) {
       const received = local();
       const trip = received - stamp;
       samples = [...samples, { trip, shift: time + trip / 2 - received }].slice(-MEMORY);

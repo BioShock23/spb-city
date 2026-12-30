@@ -1,9 +1,47 @@
-// @ts-nocheck
 import { clamp, mix } from '../shared/math.ts';
 import { approach } from '../shared/smoothing.ts';
 import { eyePlace } from './aim.ts';
 import { REST } from './catalog.ts';
 import { rotate } from './projection.ts';
+import type { Player } from '../engine/page/player/placement.ts';
+import type { AimView } from './aim.ts';
+import type { Weapon } from './catalog.ts';
+import type { Carried } from './lean.ts';
+import type { Held } from './projection.ts';
+import type { Recoil } from './recoil.ts';
+import type { ReloadPose } from './reload/plan.ts';
+import type { TriggerState } from './trigger.ts';
+
+/** как оружие лежит в руках прямо сейчас; доли от 0 до 1, углы в радианах */
+export interface HoldState {
+  raise: number;
+  slide: number;
+  flash: number;
+  flashTurn: number;
+  /** сколько ещё уводить взгляд вверх и сколько из этого вернуть */
+  rise: number;
+  climb: number;
+  tilt: number[];
+  lift: number[];
+  hand: number[];
+  handTurn: number[];
+  sway: number[];
+  look: number[];
+  position: number[];
+  pace: number;
+}
+
+interface Holding {
+  view: AimView;
+  carried: Carried;
+  recoil: Recoil;
+  aim: number;
+  carry: number;
+  breadth: number;
+  phase: number;
+  speed: number;
+  dt: number;
+}
 
 const RELOAD_LOOK = [-0.03, 0.03, 0.035];
 const SWAY_LIMIT = 0.03;
@@ -14,19 +52,19 @@ const NARROW_BACK = 0.12;
 const { abs, cos, hypot, min, sin } = Math;
 
 /** Как оружие держат: подъём, отдача ствола вверх, качание от поворотов, положение руки. */
-export const createStance = () => ({
+export const createStance = (): HoldState => ({
   raise: 0, slide: 0, flash: 0, flashTurn: 0, rise: 0, climb: 0,
   tilt: REST, lift: REST, hand: REST, handTurn: REST,
   sway: [0, 0], look: [0, 0], position: [0, 0], pace: 0,
 });
 
-export const takeInHands = (stance, weapon) =>
+export const takeInHands = (stance: HoldState, weapon?: Weapon) =>
   Object.assign(stance, { raise: 0, flash: 0, rise: 0, climb: 0, tilt: REST, lift: REST, hand: weapon?.hand ?? REST, handTurn: REST });
 
-export const poseOf = (weapon, reload) =>
+export const poseOf = (weapon: Weapon, reload: TriggerState['reload']): ReloadPose =>
   reload ? reload.pose(reload.time) : { gun: { shift: REST, turn: REST }, hand: { shift: weapon.hand, turn: REST }, magazine: weapon.pump ? 'none' : 'fitted' };
 
-export const followPose = (stance, { gun, hand }, dt: number) => {
+export const followPose = (stance: HoldState, { gun, hand }: ReloadPose, dt: number) => {
   stance.slide *= Math.exp(-dt * 24);
   stance.tilt = mix(stance.tilt, gun.turn, approach(dt, 24));
   stance.lift = mix(stance.lift, gun.shift, approach(dt, 24));
@@ -37,7 +75,7 @@ export const followPose = (stance, { gun, hand }, dt: number) => {
 };
 
 /** Уводит взгляд вверх после выстрелов и возвращает на 60 % назад. Отдаёт новый наклон взгляда. */
-export const climbView = (stance, pitch: number, dt: number) => {
+export const climbView = (stance: HoldState, pitch: number, dt: number) => {
   const rise = stance.rise * approach(dt, 45);
   const settle = stance.climb * approach(dt, 7);
   stance.rise -= rise;
@@ -46,7 +84,7 @@ export const climbView = (stance, pitch: number, dt: number) => {
 };
 
 /** Качает оружие вслед за поворотом взгляда. Отдаёт скорость игрока, м/с. */
-export const followPlayer = (stance, { yaw, pitch, x, y }, dt: number) => {
+export const followPlayer = (stance: HoldState, { yaw, pitch, x, y }: Pick<Player, 'yaw' | 'pitch' | 'x' | 'y'>, dt: number) => {
   const look = [yaw, pitch];
   stance.sway = stance.sway.map((value: number, i: number) =>
     clamp(value * Math.exp(-dt * 9) + clamp(look[i] - stance.look[i], -0.2, 0.2) * 0.12, -SWAY_LIMIT, SWAY_LIMIT));
@@ -58,7 +96,7 @@ export const followPlayer = (stance, { yaw, pitch, x, y }, dt: number) => {
 const bob = (phase: number, strength: number) => [sin(phase * 2) * 0.007 * strength, -abs(cos(phase * 2)) * 0.008 * strength];
 
 /** Отдача крутит оружие вокруг кисти, при прицеливании вокруг прицела. */
-const kick = ({ offset, turn: steady }, recoil, { sight, kick: aimedKick }, aim: number) => {
+const kick = ({ offset, turn: steady }: Held, recoil: Recoil, { sight, kick: aimedKick }: AimView, aim: number) => {
   const strength = 1 + (aimedKick - 1) * aim;
   const pivot = mix(recoil.pivot, sight, aim);
   const turn = recoil.turn().map((value: number, i: number) => value * strength + steady[i]);
@@ -67,7 +105,7 @@ const kick = ({ offset, turn: steady }, recoil, { sight, kick: aimedKick }, aim:
 };
 
 /** Место оружия в осях камеры: carried с учётом бега, у глаза при aim равном 1. */
-export const holdWeapon = (stance, { view, carried, recoil, aim, carry, breadth, phase, speed, dt }) => {
+export const holdWeapon = (stance: HoldState, { view, carried, recoil, aim, carry, breadth, phase, speed, dt }: Holding): Held => {
   const loose = 1 - aim * 0.8;
   const [aside, up] = bob(phase, stance.pace * clamp(1 - carry, 0, 1));
   stance.pace = stance.pace * Math.exp(-dt * 8) + min(1, speed / 3) * approach(dt, 8);
@@ -83,5 +121,5 @@ export const holdWeapon = (stance, { view, carried, recoil, aim, carry, breadth,
 };
 
 /** Углы камеры с отдачей, бегом и наклоном при перезарядке. */
-export const shakeView = (angles, { tilt }, recoilTurn: number[], jolt: number[], aim: number) =>
+export const shakeView = (angles: number[], { tilt }: Pick<HoldState, 'tilt'>, recoilTurn: number[], jolt: number[], aim: number) =>
   angles.map((value: number, i: number) => value + jolt[i] + recoilTurn[i] * (1 - 0.35 * aim) + tilt[i] * RELOAD_LOOK[i]);

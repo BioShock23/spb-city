@@ -1,11 +1,11 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createPlayer } from '../support/life-player.ts';
+import type { PlayerDouble } from '../support/life-player.ts';
 
-const createFighter = (overrides?, listeners?) => createPlayer(overrides, { mortal: true, ...listeners });
-const isBarShown = ({ bar }) => bar.classList.contains('on');
+const createFighter = (overrides?: object, listeners?: object) => createPlayer(overrides, { mortal: true, ...listeners });
+const isBarShown = ({ bar }: PlayerDouble) => bar.classList.contains('on');
 
 test('Step_LongAfterHurt_DoesNotHeal', async () => {
   // Arrange
@@ -43,7 +43,7 @@ test('Step_AfterDeath_StaysOutWithoutRevival', async () => {
   // Assert
   const { dead, out, value } = player.health.state;
   assert.deepEqual([falling, player.body.classList.contains('dead'), dead, out, value], [true, false, 0, true, 0]);
-  assert.deepEqual([player.calls('tp'), isBarShown(player), Number(document.getElementById('wound').style.opacity)], [[], false, 0]);
+  assert.deepEqual([player.calls('tp'), isBarShown(player), Number(document.getElementById('wound')!.style.opacity)], [[], false, 0]);
 });
 
 test('Step_Out_KeysDoNotMovePlayerAndNothingHurts', async () => {
@@ -139,5 +139,5 @@ test('Struck_Softly_DoesNotShakeOrSound', async () => {
 
   // Assert
   assert.deepEqual([player.left(), player.game.player.shake ?? 0, player.calls('SN.hit')], [95, 0, []]);
-  assert.ok(Number(document.getElementById('wound').style.opacity) > 0.1);
+  assert.ok(Number(document.getElementById('wound')!.style.opacity) > 0.1);
 });

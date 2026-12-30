@@ -1,31 +1,35 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { loadCrates } from '../support/subjects/crates.ts';
 import { startRig } from '../support/weapon-rig.ts';
+import type { Rig } from '../support/weapon-rig.ts';
+import type { PerspectiveCamera } from 'three';
+import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
+import type { LyingBag } from '../../src/weapon/bags.ts';
+import type { GameDouble } from '../support/game.ts';
 
 const { BATTLE, MEDKIT } = await loadCrates();
 
-const start = async (options?) => {
-  const rig = await startRig({ battle: true, overrides: { freeAt: (x, y) => [x, y] }, ...options });
+const start = async (options?: object) => {
+  const rig = await startRig({ battle: true, overrides: { freeAt: (x: number, y: number) => [x, y] }, ...options });
   rig.game.player.yaw = 0;
   return rig;
 };
 
-const crateWith = (rig, suits, rank = 0) =>
-  BATTLE.cellsAround(rig.game.player.x, rig.game.player.y, 4).map((cell) => BATTLE.placeCrate(rig.game, cell)).filter(({ weapon }) => suits(weapon))[rank];
+const crateWith = (rig: Pick<Rig, 'game'>, suits: (weapon: string) => boolean, rank = 0) =>
+  BATTLE.cellsAround(rig.game.player.x, rig.game.player.y, 4).map((cell: Cell) => BATTLE.placeCrate(rig.game, cell)).filter(({ weapon }: Crate) => suits(weapon))[rank];
 
-const standAt = (rig, { x, y }) => {
+const standAt = (rig: Rig, { x, y }: { x: number; y: number }) => {
   Object.assign(rig.game.player, { x, y: y - 1 });
   rig.frames(130);
 };
 
-const prompt = ({ find }) => (find('#loot').hidden ? null : find('#loot span').textContent);
-const BAG = { number: 7, weapon: 'shotgun', x: 0, y: 1, height: 0 };
+const prompt = ({ find }: Rig) => (find('#loot').hidden ? null : find('#loot span').textContent);
+const BAG = { number: 7, weapon: 'shotgun', x: 0, y: 1, height: 0 } as const;
 
 /** Город, где ящиков нет, чтобы не мешали сумкам. */
-const startWithBag = async (bag = BAG) => {
+const startWithBag = async (bag: LyingBag = BAG) => {
   const rig = await start({ overrides: { freeAt: () => null } });
   rig.weapon.bags.add(bag);
   rig.frames(1);
@@ -46,7 +50,7 @@ test('Start_Battle_HandsAreEmptyAndEverythingWorks', async () => {
   // Assert
   assert.deepEqual([rig.weapon.state.name, rig.weapon.owned(), rig.shots.length], [null, [], 0]);
   assert.deepEqual([rig.find('#gun').hidden, rig.find('#ammo').hidden, rig.find('#arms').querySelectorAll('.free').length], [true, true, 2]);
-  assert.deepEqual([rig.weapon.walkSpeed(), rig.weapon.lookSpeed(), rig.weapon.view(0.1, 0.2, 0, {})], [1, 1, [0.1, 0.2, 0]]);
+  assert.deepEqual([rig.weapon.walkSpeed(), rig.weapon.lookSpeed(), rig.weapon.view(0.1, 0.2, 0, {} as PerspectiveCamera)], [1, 1, [0.1, 0.2, 0]]);
 });
 
 test('KeyE_WeaponCrateWithBareHands_ArmsPlayer', async () => {
@@ -90,7 +94,7 @@ test('KeyE_MedkitCrates_StockHoldsThree', async () => {
 
   // Act
   for (let i = 0; i < 4; i++) {
-    standAt(rig, crateWith({ game: { ...rig.game, player: { x: 0, y: 0 } } }, (name) => name === MEDKIT, i));
+    standAt(rig, crateWith({ game: { ...rig.game, player: { x: 0, y: 0 } } as unknown as GameDouble }, (name) => name === MEDKIT, i));
     rig.key('KeyE');
     counts.push(rig.weapon.kits.count);
   }
@@ -115,7 +119,7 @@ test('KeyE_CratesClosed_TakesNothingAndOffersNothing', async () => {
   assert.deepEqual([rig.weapon.owned(), prompt(rig), rig.find('#crate').hidden], [[], null, true]);
 });
 
-for (const [distance, hidden] of [[50, false], [70, true]])
+for (const [distance, hidden] of [[50, false], [70, true]] as const)
   test(`Mark_BareHandsCrateIn${distance}Metres_HiddenIs${hidden}`, async () => {
     // Arrange
     const rig = await start({ overrides: { freeAt: () => null } });
@@ -149,7 +153,7 @@ test('DrawMap_FindsAround_ShowsOnlyNearerThanSeventyMetres', async () => {
   const canvas = { beginPath() {}, rect: () => marks++, arc: () => marks++, fill() {}, stroke() {} };
 
   // Act
-  rig.weapon.drawMap(canvas, 1, 130);
+  rig.weapon.drawMap(canvas as unknown as CanvasRenderingContext2D, 1, 130);
 
   // Assert
   assert.equal(marks, 1);
@@ -157,7 +161,7 @@ test('DrawMap_FindsAround_ShowsOnlyNearerThanSeventyMetres', async () => {
 
 test('KeyE_BagServerGivesItToPlayer_ArmsWithOneSpareMagazine', async () => {
   // Arrange
-  const asked = [];
+  const asked: unknown[] = [];
   const rig = await startWithBag();
   rig.weapon.bags.askWith((number) => Boolean(asked.push(number)));
 
@@ -188,7 +192,7 @@ test('KeyE_BagTakenByOther_TellsPlayerHeIsLate', async () => {
   assert.deepEqual([rig.weapon.owned(), prompt(rig), rig.find('#loot').classList.contains('news')], [[], 'Тебя опередили', true]);
 });
 
-for (const [name, mode, g, height, offered] of [['OnSameRoof', 'roof', 20, 20, true], ['OnRoofAbove', 'walk', 0, 20, false], ['InCar', 'car', 0, 0, false]])
+for (const [name, mode, g, height, offered] of [['OnSameRoof', 'roof', 20, 20, true], ['OnRoofAbove', 'walk', 0, 20, false], ['InCar', 'car', 0, 0, false]] as const)
   test(`Prompt_Bag${name}_OfferedIs${offered}`, async () => {
     // Arrange
     const rig = await startWithBag({ ...BAG, height });
@@ -247,7 +251,7 @@ test('Running_KeptCalm_IsNotAllowed', async () => {
 test('AllowLoot_CityLoadedDuringGathering_CratesArePlacedAnew', async () => {
   // Arrange
   let loaded = false;
-  const rig = await start({ overrides: { freeAt: (x, y) => (loaded ? [x, y] : null) } });
+  const rig = await start({ overrides: { freeAt: (x: number, y: number) => (loaded ? [x, y] : null) } });
   rig.weapon.allowLoot({ shown: false, open: false });
   rig.frames(130);
   loaded = true;

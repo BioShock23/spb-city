@@ -1,4 +1,15 @@
-// @ts-nocheck
+/** брусок со срезанными рёбрами: середина, размеры, цвет */
+export interface Bar {
+  at: number[];
+  size: number[];
+  bevel?: number;
+  pitch?: number;
+  yaw?: number;
+  color: number[];
+}
+
+export type AddBar = (bar: Bar) => void;
+
 const octagon = (width: number, height: number, bevel: number) => {
   const cut = Math.min(width, height) * bevel;
   const [x, y] = [width / 2, height / 2];
@@ -7,7 +18,7 @@ const octagon = (width: number, height: number, bevel: number) => {
 
 const createTurn = (pitch: number, yaw: number) => {
   const [sinPitch, cosPitch, sinYaw, cosYaw] = [Math.sin(pitch), Math.cos(pitch), Math.sin(yaw), Math.cos(yaw)];
-  return ([x, y, z]) => {
+  return ([x, y, z]: number[]) => {
     const [turnedY, turnedZ] = [y * cosPitch - z * sinPitch, y * sinPitch + z * cosPitch];
     return [x * cosYaw + turnedZ * sinYaw, turnedY, -x * sinYaw + turnedZ * cosYaw];
   };
@@ -18,7 +29,7 @@ const sideNormal = (from: number[], to: number[]) => {
   return [(to[1] - from[1]) / edge, (from[0] - to[0]) / edge, 0];
 };
 
-const prism = (profile, front: number, back: number) => profile.flatMap((from: number[], i: number) => {
+const prism = (profile: number[][], front: number, back: number) => profile.flatMap((from: number[], i: number) => {
   const to = profile[(i + 1) % profile.length];
   const normal = sideNormal(from, to);
   const side = [
@@ -35,8 +46,8 @@ const prism = (profile, front: number, back: number) => profile.flatMap((from: n
 
 /** Копит вершины по девять чисел: место, нормаль, цвет. */
 export const createMesh = () => {
-  const data = [];
-  const bar = ({ at, size: [width, height, length], bevel = 0.2, pitch = 0, yaw = 0, color }) => {
+  const data: number[] = [];
+  const bar = ({ at, size: [width, height, length], bevel = 0.2, pitch = 0, yaw = 0, color }: Bar) => {
     const turn = createTurn(pitch, yaw);
     for (const { normal, points } of prism(octagon(width, height, bevel), -length / 2, length / 2)) {
       const turnedNormal = turn(normal);

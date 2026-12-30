@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { beforeEach, test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
@@ -9,7 +8,7 @@ import { createWorld } from '../support/world.ts';
 
 beforeEach(() => createWorld());
 
-for (const [name, loadSubject, key] of [['aim-shader', loadAim, 'SHADER'], ['smoke-shader', loadSmoke, 'SHADER'], ['hipfire-style', loadHipfire, 'STYLE'], ['hipfire-marks', loadHipfire, 'MARKS']])
+for (const [name, loadSubject, key] of [['aim-shader', loadAim, 'SHADER'], ['smoke-shader', loadSmoke, 'SHADER'], ['hipfire-style', loadHipfire, 'STYLE'], ['hipfire-marks', loadHipfire, 'MARKS']] as const)
   test(`Load_${name}_TextAsBefore`, async () => {
     // Arrange
     const subject = await loadSubject();

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -6,14 +5,16 @@ import { matchesGolden } from '../support/golden.ts';
 import { loadAim } from '../support/subjects/aim.ts';
 import { createWorld } from '../support/world.ts';
 
-let VIEWS, WALK, createAim, eyePlace, reticleAt, mix;
+type Aim = typeof import('../../src/weapon/aim.ts');
+
+let VIEWS: Aim['VIEWS'], WALK: number, createAim: Aim['createAim'], eyePlace: Aim['eyePlace'], reticleAt: Aim['reticleAt'], mix: Aim['mix'];
 
 beforeEach(async () => {
   createWorld();
   ({ VIEWS, WALK, createAim, eyePlace, reticleAt, mix } = await loadAim());
 });
 
-const near = (actual, expected: number[]) => actual.forEach((value: number, i: number) => assert.ok(Math.abs(value - expected[i]) < 1e-9, `${actual} != ${expected}`));
+const near = (actual: number[], expected: number[]) => actual.forEach((value: number, i: number) => assert.ok(Math.abs(value - expected[i]) < 1e-9, `${actual} != ${expected}`));
 const sights = { window: [0.01, 0.02] };
 
 test('Views_AllWeapons_KeepTuning', () => {
@@ -121,7 +122,7 @@ test('ReticleAt_BarrelAtLimitAngle_ShowsReticle', () => {
   const at = reticleAt(sights, center, [0.86, 0, -0.5], 1);
 
   // Assert
-  near(at, [0.01, 0, -0.15]);
+  near(at!, [0.01, 0, -0.15]);
 });
 
 test('ReticleAt_NotAiming_StaysInSightCenter', () => {
@@ -132,7 +133,7 @@ test('ReticleAt_NotAiming_StaysInSightCenter', () => {
   const at = reticleAt(sights, center, [0, 0, -1], 0);
 
   // Assert
-  near(at, center);
+  near(at!, center);
 });
 
 test('ReticleAt_SmallMisalignment_DriftsTowardsTarget', () => {
@@ -143,7 +144,7 @@ test('ReticleAt_SmallMisalignment_DriftsTowardsTarget', () => {
   const at = reticleAt(sights, center, [0, 0, -1], 0.5);
 
   // Assert
-  near(at, [0.002, -0.003, -0.2]);
+  near(at!, [0.002, -0.003, -0.2]);
 });
 
 test('ReticleAt_LargeMisalignment_StaysInsideSightWindow', () => {
@@ -154,5 +155,5 @@ test('ReticleAt_LargeMisalignment_StaysInsideSightWindow', () => {
   const at = reticleAt(sights, center, [0, 0, -1], 1);
 
   // Assert
-  near(at, [0.49, -0.48, -0.2]);
+  near(at!, [0.49, -0.48, -0.2]);
 });

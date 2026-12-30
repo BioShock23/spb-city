@@ -1,5 +1,13 @@
-// @ts-nocheck
 import { prepareInstances, showInstances } from '../../world/instances.ts';
+import type { EngineMesh } from '../../engine/page/render/draw-batching.ts';
+import type { DrawKit } from '../../world/instances.ts';
+
+interface LitSpot {
+  x: number;
+  y: number;
+  height: number;
+  color: number[];
+}
 
 export const YELLOW = [1, 0.66, 0.12];
 export const GREEN = [0.12, 0.85, 0.36];
@@ -25,9 +33,9 @@ const SPOT = [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
 
 /** Слабый столб света и пятно на земле: по ним находку видно с параплана. */
 export const createBeams = (limit: number) => {
-  let mesh = null;
+  let mesh: EngineMesh | null = null;
 
-  const build = (kit) => {
+  const build = (kit: DrawKit) => {
     const geometry = new kit.Geometry();
     geometry.setAttribute('position', new kit.Attribute(new Float32Array([...POLE, ...SPOT].flat()), 3));
     geometry.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
@@ -35,7 +43,7 @@ export const createBeams = (limit: number) => {
     return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { side: 2, transparent: true, depthWrite: false, renderOrder: 3, noShadow: true, refl: false });
   };
 
-  return (kit, spots) => {
+  return (kit: DrawKit, spots: LitSpot[]) => {
     if (!mesh && !spots.length) return;
     mesh ??= build(kit);
     showInstances(mesh, spots.slice(0, limit).map(({ x, y, height, color }) => [[x, height, -y, 0], [...color, 0]]));

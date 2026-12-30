@@ -1,4 +1,3 @@
-// @ts-nocheck
 const WALK_SPEED = 4.2;
 const STRIDE = 1.75;
 const RUN_STRIDE = 0.5;

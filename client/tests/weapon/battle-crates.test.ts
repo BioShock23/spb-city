@@ -1,15 +1,15 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createGame } from '../support/game.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
+import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
 
 const { BARE, BATTLE, createArsenal, createCrates, MEDKIT } = await loadCrates();
-const MESHES = Object.fromEntries(BATTLE.found.map((name) => [name, () => Array(9 * 3).fill(0)]));
+const MESHES = Object.fromEntries(BATTLE.found.map((name: string) => [name, () => Array(9 * 3).fill(0)]));
 
-const setUp = (overrides?) => {
+const setUp = (overrides?: object) => {
   const game = createGame(overrides);
   const crates = createCrates(game, MESHES, { battle: true });
   const wait = (from: number, frames = 130) => {
@@ -35,7 +35,7 @@ test('PlaceCrate_ManyBattleCells_GiveMostlyWeakWeaponsAndSomeMedkits', () => {
   const game = createGame();
 
   // Act
-  const found = BATTLE.cellsAround(0, 0, 20).map((cell) => BATTLE.placeCrate(game, cell).weapon);
+  const found = BATTLE.cellsAround(0, 0, 20).map((cell: Cell) => BATTLE.placeCrate(game, cell).weapon);
 
   // Assert
   const share = (...names: string[]) => found.filter((name: string) => names.includes(name)).length / found.length;
@@ -103,7 +103,7 @@ test('Reset_OpenedCrate_IsFullAgain', () => {
   wait(1000);
 
   // Assert
-  assert.ok(crates.all().some((crate) => crate.column === column && crate.row === row));
+  assert.ok(crates.all().some((crate: Crate) => crate.column === column && crate.row === row));
 });
 
 test('Take_BareHandsRifleCrate_GivesNoPistolRounds', () => {

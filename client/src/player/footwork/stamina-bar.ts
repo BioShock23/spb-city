@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { SCREENS } from '../../ui/screens.ts';
+import type { Stamina } from './stamina.ts';
 
 const FULL = 0.995;
 const STYLE = `#breath{width:148px;height:3px;margin:-4px 0 9px 24px;border-radius:2px;background:rgba(10,12,15,.55);overflow:hidden;opacity:0;transition:opacity .5s}
@@ -19,11 +19,11 @@ export const createStaminaBar = () => {
   else document.getElementById('pl')?.prepend(bar);
 
   return {
-    show({ left, tired }, visible: boolean) {
+    show({ left, tired }: Pick<Stamina, 'left' | 'tired'>, visible: boolean) {
       bar.classList.toggle('on', visible && left < FULL);
       bar.classList.toggle('tired', tired);
-      bar.setAttribute('aria-valuenow', Math.round(left * 100));
-      bar.firstChild.style.transform = `scaleX(${left.toFixed(3)})`;
+      bar.setAttribute('aria-valuenow', Math.round(left * 100) as unknown as string);
+      (bar.firstChild as HTMLElement).style.transform = `scaleX(${left.toFixed(3)})`;
     },
   };
 };

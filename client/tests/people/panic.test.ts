@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -6,7 +5,7 @@ import { createMan, createStreet } from '../support/life-street.ts';
 
 const SHOT = [0, 0, 0];
 
-for (const [y, runs] of [[29.9, true], [30.1, false]])
+for (const [y, runs] of [[29.9, true], [30.1, false]] as const)
   test(`Panic_ManAt${y}Metres_${runs ? 'Runs' : 'KeepsWalking'}`, async () => {
     // Arrange
     const man = createMan({ y });
@@ -16,7 +15,7 @@ for (const [y, runs] of [[29.9, true], [30.1, false]])
     people.panic(SHOT);
 
     // Assert
-    assert.equal(man.appearance.walkClip, runs ? 'run' : 'walk');
+    assert.equal(man.appearance!.walkClip, runs ? 'run' : 'walk');
     assert.equal(man.walkSpeed >= 3.36 && man.walkSpeed <= 5.04, runs);
     assert.equal(man.act?.clip, runs ? 'fear' : undefined);
   });
@@ -30,11 +29,11 @@ test('Hit_Man_ScaresNeighbours', async () => {
   street.shootDown(victim);
 
   // Assert
-  assert.equal(witness.appearance.walkClip, 'run');
-  assert.equal(victim.appearance.walkClip, 'walk');
+  assert.equal(witness.appearance!.walkClip, 'run');
+  assert.equal(victim.appearance!.walkClip, 'walk');
 });
 
-for (const [name, props, dir] of [['TowardDanger', { yaw: Math.PI }, -1], ['AwayFromDanger', { yaw: 0 }, 1]])
+for (const [name, props, dir] of [['TowardDanger', { yaw: Math.PI }, -1], ['AwayFromDanger', { yaw: 0 }, 1]] as const)
   test(`Panic_ManWalking${name}_${dir < 0 ? 'TurnsBack' : 'KeepsDirection'}`, async () => {
     // Arrange
     const man = createMan(props);
@@ -59,7 +58,7 @@ test('Panic_Stroller_GetsTargetAwayFromDanger', async () => {
   assert.deepEqual([man.targetX, man.targetY, man.no], [21, 28, 0]);
 });
 
-for (const [name, props] of [['Sitting', { sit: true }], ['Standing', { r: undefined }], ['Companion', { leader: {} }]])
+for (const [name, props] of [['Sitting', { sit: true }], ['Standing', { r: undefined }], ['Companion', { leader: {} }]] as const)
   test(`Panic_${name}Man_StaysCalm`, async () => {
     // Arrange
     const man = createMan(props);
@@ -69,7 +68,7 @@ for (const [name, props] of [['Sitting', { sit: true }], ['Standing', { r: undef
     people.panic(SHOT);
 
     // Assert
-    assert.deepEqual([man.walkSpeed, man.appearance.walkClip], [1.2, 'walk']);
+    assert.deepEqual([man.walkSpeed, man.appearance!.walkClip], [1.2, 'walk']);
   });
 
 test('Panic_Child_RunsToo', async () => {
@@ -81,7 +80,7 @@ test('Panic_Child_RunsToo', async () => {
   people.panic(SHOT);
 
   // Assert
-  assert.equal(child.appearance.walkClip, 'run');
+  assert.equal(child.appearance!.walkClip, 'run');
 });
 
 test('Panic_ManWithBusyHands_RunsWithOwnGait', async () => {
@@ -93,7 +92,7 @@ test('Panic_ManWithBusyHands_RunsWithOwnGait', async () => {
   people.panic(SHOT);
 
   // Assert
-  assert.equal(man.appearance.walkClip, 'umbrella');
+  assert.equal(man.appearance!.walkClip, 'umbrella');
   assert.ok(man.walkSpeed > 3);
 });
 
@@ -107,10 +106,10 @@ test('Panic_LyingMan_DoesNotRun', async () => {
   street.people.panic(SHOT);
 
   // Assert
-  assert.deepEqual([man.walkSpeed, man.act.endsAt], [1.2, Infinity]);
+  assert.deepEqual([man.walkSpeed, man.act!.endsAt], [1.2, Infinity]);
 });
 
-for (const [seconds, gait] of [[8.3, 'run'], [15.7, 'walk']])
+for (const [seconds, gait] of [[8.3, 'run'], [15.7, 'walk']] as const)
   test(`Step_${seconds}SecondsAfterPanic_Man${gait === 'run' ? 'StillRuns' : 'WalksAsBefore'}`, async () => {
     // Arrange
     const man = createMan();
@@ -121,7 +120,7 @@ for (const [seconds, gait] of [[8.3, 'run'], [15.7, 'walk']])
     street.advance(seconds, 0.1);
 
     // Assert
-    assert.equal(man.appearance.walkClip, gait);
+    assert.equal(man.appearance!.walkClip, gait);
     assert.equal(man.walkSpeed === 1.2, gait === 'walk');
   });
 
@@ -135,12 +134,12 @@ test('Panic_Twice_RestoresOriginalPace', async () => {
   // Act
   street.people.panic(SHOT);
   street.advance(8.3);
-  const during = man.appearance.walkClip;
+  const during = man.appearance!.walkClip;
   street.advance(7.5);
 
   // Assert
   assert.equal(during, 'run');
-  assert.deepEqual([man.walkSpeed, man.appearance.walkClip], [1.2, 'walk']);
+  assert.deepEqual([man.walkSpeed, man.appearance!.walkClip], [1.2, 'walk']);
 });
 
 test('Step_GameClockRewound_EndsPanic', async () => {
@@ -154,7 +153,7 @@ test('Step_GameClockRewound_EndsPanic', async () => {
   street.people.step();
 
   // Assert
-  assert.equal(man.appearance.walkClip, 'walk');
+  assert.equal(man.appearance!.walkClip, 'walk');
 });
 
 test('Panic_ManWaiting_StopsWaiting', async () => {
@@ -179,5 +178,5 @@ test('Hit_RunningMan_GetsOwnPaceBack', async () => {
   street.shootDown(man);
 
   // Assert
-  assert.deepEqual([man.walkSpeed, man.appearance.walkClip], [1.2, 'walk']);
+  assert.deepEqual([man.walkSpeed, man.appearance!.walkClip], [1.2, 'walk']);
 });

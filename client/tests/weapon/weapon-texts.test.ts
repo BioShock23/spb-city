@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
@@ -18,8 +17,8 @@ test('Start_Shaders_TextAsBefore', async () => {
   // Arrange
   const { game, gl: { context } } = await startRig();
   const { startWeapon } = await loadWeapon();
-  const sources = [];
-  context.shaderSource = (shader, source) => {
+  const sources: string[] = [];
+  (context as WebGL2RenderingContext).shaderSource = (shader: { source?: string }, source) => {
     shader.source = source;
     sources.push(source);
   };

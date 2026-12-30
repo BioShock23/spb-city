@@ -1,13 +1,33 @@
-// @ts-nocheck
+import type { WeaponName } from './catalog.ts';
+import type { Hud } from './hud.ts';
+
+/** команды, в которые превращаются мышь и клавиши */
+interface GunCommands {
+  usable: () => boolean;
+  armed: () => boolean;
+  current: () => WeaponName | null;
+  pull: () => void;
+  release: () => void;
+  aim: (on: boolean) => void;
+  letGo: () => void;
+  reload: () => void;
+  select: (name: WeaponName) => void;
+  inspect: () => void;
+  endInspection: () => void;
+  slots: () => (WeaponName | null)[];
+  /** открыть ящик под рукой, true: было что открывать */
+  open: () => boolean;
+}
+
 const [FIRE, AIM] = [0, 2];
 const WHEEL_PAUSE = 160;
 const WHEEL_STEP = 4;
 const SLOT_KEY = /^Digit([1-9])$/;
 
-const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input');
+const isTyped = (event: KeyboardEvent) => event.ctrlKey || event.metaKey || event.altKey || (event.target as Element).matches?.('input');
 
 /** Превращает мышь и клавиши в команды оружия. */
-export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, inspect, endInspection, slots, open }, { list, loot }) => {
+export const listenInput = ({ usable, armed, current, pull, release, aim, letGo, reload, select, inspect, endInspection, slots, open }: GunCommands, { list, loot }: Pick<Hud, 'list' | 'loot'>) => {
   const inHands = () => document.pointerLockElement && armed();
 
   addEventListener('pointerdown', (event) => {
@@ -28,7 +48,7 @@ export const listenInput = ({ usable, armed, current, pull, release, aim, letGo,
 
   addEventListener('keydown', (event) => {
     if (event.repeat || isTyped(event) || !usable()) return;
-    const name = slots()[event.code.match(SLOT_KEY)?.[1] - 1];
+    const name = slots()[(event.code.match(SLOT_KEY)?.[1] as unknown as number) - 1];
     if (name) select(name);
   });
   addEventListener('keydown', (event) => {
@@ -57,15 +77,15 @@ export const listenInput = ({ usable, armed, current, pull, release, aim, letGo,
   addEventListener('wheel', (event) => {
     if (!document.pointerLockElement || !usable() || Math.abs(event.deltaY) < WHEEL_STEP || event.timeStamp - scrolled < WHEEL_PAUSE) return;
     scrolled = event.timeStamp;
-    const names = slots().filter(Boolean);
-    const next = names.at((names.indexOf(current()) + Math.sign(event.deltaY)) % names.length);
-    if (next !== current()) select(next);
+    const names = slots().filter(Boolean) as WeaponName[];
+    const next = names.at((names.indexOf(current()!) + Math.sign(event.deltaY)) % names.length);
+    if (next !== current()) select(next!);
   }, { passive: true });
 
   list.addEventListener('click', (event) => {
-    const button = event.target.closest('button');
+    const button = (event.target as Element).closest('button');
     if (!button) return;
     button.blur();
-    if (button.dataset.weapon !== current()) select(button.dataset.weapon);
+    if (button.dataset.weapon !== current()) select(button.dataset.weapon as WeaponName);
   });
 };

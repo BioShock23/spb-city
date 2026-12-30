@@ -1,12 +1,12 @@
-// @ts-nocheck
 import { press } from './press.ts';
+import type { Gun } from '../../weapon/index.ts';
 
 const REPEAT = 0.12;
 
 /** Кнопка огня: палец держит спуск и, скользя, поворачивает взгляд. */
-export const createTrigger = (button, weapon, look) => {
+export const createTrigger = (button: HTMLElement, weapon: Pick<Gun, 'state' | 'pull' | 'release'>, look: (dx: number, dy: number) => void) => {
   const { state } = weapon;
-  let finger = null;
+  let finger: { id: number; x: number; y: number } | null = null;
 
   const release = () => {
     if (!finger) return;
@@ -24,7 +24,7 @@ export const createTrigger = (button, weapon, look) => {
     look(clientX - finger.x, clientY - finger.y);
     Object.assign(finger, { x: clientX, y: clientY });
   });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
     button.addEventListener(type, ({ pointerId }) => finger?.id === pointerId && release());
   addEventListener('blur', release);
 

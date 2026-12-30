@@ -1,8 +1,12 @@
-// @ts-nocheck
 import { WEAPONS } from './catalog.ts';
 import { MARKS } from './crosshair.ts';
 import { BATTLE_STYLE, STYLE } from './hud-style.ts';
 import { ICONS } from './icons.ts';
+import type { WeaponName } from './catalog.ts';
+import type { Kits } from './crates/kits.ts';
+import type { Rounds } from './magazine.ts';
+
+export type Hud = ReturnType<typeof createHud>;
 
 const IDLE_AFTER = 2500;
 
@@ -14,19 +18,19 @@ const createElement = (tag: string, id: string, html = '') => {
   return element;
 };
 
-const slotButton = (name: number, i: number) => (name
+const slotButton = (name: WeaponName | null, i: number) => (name
   ? `<button data-weapon="${name}" aria-label="${WEAPONS[name].title}">${ICONS[name]}<kbd>${i + 1}</kbd></button>`
   : `<div class="free" aria-label="Свободное место"><i></i><kbd>${i + 1}</kbd></div>`);
 
 const createElements = () => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
-  const canvas = createElement('canvas', 'gun');
+  const canvas = createElement('canvas', 'gun') as HTMLCanvasElement;
   const crosshair = createElement('div', 'aim', MARKS);
   const list = createElement('div', 'arms');
   const counter = createElement('div', 'ammo', '<b></b><span></span>');
   const crate = createElement('div', 'crate', '<i></i><span></span>');
   const loot = createElement('button', 'loot', '<kbd>E</kbd><span></span>');
-  document.getElementById('snap').after(canvas, crosshair, list, crate, loot);
+  document.getElementById('snap')!.after(canvas, crosshair, list, crate, loot);
   return { canvas, crosshair, list, counter, crate, loot };
 };
 
@@ -41,11 +45,11 @@ const createKitsRow = () => {
 /** Экран оружия: холст, перекрестье, список оружия, счётчик патронов, метка ящика и предложение открыть его. */
 export const createHud = () => {
   const { canvas, crosshair, list, counter, crate, loot } = createElements();
-  let kits = null;
+  let kits: HTMLElement | null = null;
   const fit = createElement('div', 'fit', '<span>обвес</span><kbd>X</kbd>');
-  let [selected, carried, changedAt, counted, marked] = [undefined, '', 0, '', ''];
+  let [selected, carried, changedAt, counted, marked]: [WeaponName | null | undefined, string, number, string, string] = [undefined, '', 0, '', ''];
 
-  const showSlots = (slots: number[]) => {
+  const showSlots = (slots: (WeaponName | null)[]) => {
     if (carried === slots.join()) return;
     [carried, selected] = [slots.join(), undefined];
     list.innerHTML = slots.map(slotButton).join('');
@@ -61,7 +65,7 @@ export const createHud = () => {
     showWeapon(active: boolean) {
       canvas.hidden = crosshair.hidden = !active;
     },
-    showList(visible: boolean, slots, name, now: number) {
+    showList(visible: boolean, slots: (WeaponName | null)[], name: WeaponName | null, now: number) {
       list.hidden = !visible;
       showSlots(slots);
       if (selected !== name) {
@@ -74,22 +78,22 @@ export const createHud = () => {
     showFit(visible: boolean) {
       fit.hidden = !visible;
     },
-    showKits({ count, offered }) {
+    showKits({ count, offered }: Pick<Kits, 'count' | 'offered'>) {
       if (!kits) list.append((kits = createKitsRow()));
       kits.hidden = !count;
       kits.classList.toggle('hurt', offered);
-      const number = kits.querySelector('b');
-      if (number.textContent !== `${count}`) number.textContent = count;
+      const number = kits.querySelector('b')!;
+      if (number.textContent !== `${count}`) number.textContent = count as unknown as string;
     },
     hideCounter() {
       counter.hidden = true;
     },
-    showCounter(name, { loaded, reserve }, reloading: boolean, capacity = WEAPONS[name].capacity) {
+    showCounter(name: WeaponName, { loaded, reserve }: Rounds, reloading: boolean, capacity = WEAPONS[name].capacity) {
       counter.hidden = false;
       const text = `${loaded}/${reserve}/${reloading}/${name}/${capacity}`;
       if (counted === text) return;
       counted = text;
-      counter.children[0].textContent = loaded;
+      counter.children[0].textContent = loaded as unknown as string;
       counter.children[1].textContent = `/ ${reserve}`;
       counter.classList.toggle('low', loaded <= capacity * 0.25);
       counter.classList.toggle('none', reserve === 0);
@@ -98,7 +102,7 @@ export const createHud = () => {
     hideCrate() {
       crate.hidden = true;
     },
-    showCrate(name: string, [across, up], distance: number) {
+    showCrate(name: WeaponName, [across, up]: number[], distance: number) {
       crate.hidden = false;
       if (marked !== name) crate.children[0].innerHTML = ICONS[(marked = name)];
       crate.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
@@ -108,13 +112,13 @@ export const createHud = () => {
       loot.hidden = true;
     },
     /** ready: ящик можно открыть, иначе это просто новость. */
-    showLoot(text, ready) {
+    showLoot(text: string, ready: boolean) {
       loot.hidden = false;
       loot.classList.toggle('news', !ready);
       if (loot.children[1].textContent !== text) loot.children[1].textContent = text;
     },
     showCrosshair(opacity: number, gap: number) {
-      crosshair.style.opacity = opacity;
+      crosshair.style.opacity = opacity as unknown as string;
       crosshair.style.setProperty('--gap', `${gap.toFixed(1)}px`);
     },
   };

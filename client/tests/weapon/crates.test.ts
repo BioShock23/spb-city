@@ -1,17 +1,17 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createGame } from '../support/game.ts';
 import { loadCrates } from '../support/subjects/crates.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
+import type { Cell } from '../../src/weapon/crates/grid.ts';
 
 const { cellsAround, createCrates, placeCrate } = await loadCrates();
 const KINDS = ['aa12', 'apc9', 'barrett', 'beretta', 'mp9', 'mrad', 'rifle', 'scar', 'shotgun'];
 const MESHES = Object.fromEntries(KINDS.map((name) => [name, () => Array(9 * 3).fill(0)]));
 const CELL = { column: 2001, row: 1999 };
 
-const setUp = (overrides?) => {
+const setUp = (overrides?: object) => {
   const game = createGame(overrides);
   const crates = createCrates(game, MESHES);
   const wait = (from: number, frames = 30) => {
@@ -32,7 +32,7 @@ test('PlaceCrate_SameCell_IsSameForEveryPlayer', () => {
   assert.ok(crates[0].x >= 90 && crates[0].x < 180 && crates[0].y >= -90 && crates[0].y < 0);
 });
 
-for (const [name, overrides] of [['NoStreetNearby', { streetAt: () => '' }], ['NoFreeSpot', { freeAt: () => null }], ['SpotInOtherCell', { freeAt: () => [5000, 0] }]])
+for (const [name, overrides] of [['NoStreetNearby', { streetAt: () => '' }], ['NoFreeSpot', { freeAt: () => null }], ['SpotInOtherCell', { freeAt: () => [5000, 0] }]] as const)
   test(`PlaceCrate_${name}_LeavesCellEmpty`, () => {
     // Arrange
     const game = createGame(overrides);
@@ -49,7 +49,7 @@ test('PlaceCrate_ManyCells_HoldEveryWeaponAndSnipersRarely', () => {
   const game = createGame();
 
   // Act
-  const weapons = cellsAround(0, 0, 10).map((cell) => placeCrate(game, cell).weapon);
+  const weapons = cellsAround(0, 0, 10).map((cell: Cell) => placeCrate(game, cell).weapon);
 
   // Assert
   const share = (name: string) => weapons.filter((found: string) => found === name).length / weapons.length;
@@ -60,7 +60,7 @@ test('PlaceCrate_ManyCells_HoldEveryWeaponAndSnipersRarely', () => {
 test('Step_Frame_SearchesPlaceForOneCellOnly', () => {
   // Arrange
   let searches = 0;
-  const { crates } = setUp({ freeAt: (x, y) => (searches++, [x, y]) });
+  const { crates } = setUp({ freeAt: (x: number, y: number) => (searches++, [x, y]) });
 
   // Act
   crates.step(0);
@@ -96,7 +96,7 @@ test('Open_CellNotVisited_IsRemembered', () => {
   wait(0);
 
   // Assert
-  assert.equal(crates.all().some(({ column, row }) => column === CELL.column && row === CELL.row), false);
+  assert.equal(crates.all().some(({ column, row }: Cell) => column === CELL.column && row === CELL.row), false);
 });
 
 test('Draw_NewCrate_GrowsAtItsPlace', () => {
@@ -113,7 +113,7 @@ test('Draw_NewCrate_GrowsAtItsPlace', () => {
 
   // Assert
   const shown = kit.meshes.flatMap(instancesOf);
-  const [, [size]] = shown.find(([[x]]) => Math.abs(x - crate.x) < 1e-3);
+  const [, [size]] = shown.find(([[x]]) => Math.abs(x - crate.x) < 1e-3)!;
   assert.equal(shown.length, 25);
   assert.ok(size > 0.4 && size < 0.7);
 });

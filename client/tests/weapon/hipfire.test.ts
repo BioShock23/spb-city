@@ -1,12 +1,15 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { loadHipfire } from '../support/subjects/hipfire.ts';
 import { createWorld } from '../support/world.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { Movement } from '../../src/weapon/accuracy.ts';
 
-let createHipfire, scatter, MARKS, document;
+type Hipfire = typeof import('../../src/weapon/hipfire.ts');
+
+let createHipfire: Hipfire['createHipfire'], scatter: Hipfire['scatter'], MARKS: string, document: Document;
 
 beforeEach(async () => {
   ({ document } = createWorld());
@@ -14,13 +17,13 @@ beforeEach(async () => {
 });
 
 const still = { speed: 0, air: false };
-const settle = (hipfire, name: string, motion, seconds: number) => {
+const settle = (hipfire: ReturnType<typeof createHipfire>, name: WeaponName, motion: Movement, seconds: number) => {
   for (let i = 0; i < seconds * 60; i++) hipfire.step(name, 1 / 60, motion);
   return hipfire.cone(name);
 };
 const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-4, `${actual} != ${expected}`);
 
-for (const [name, cone] of [['pistol', 0.034], ['rifle', 0.045], ['shotgun', 0.07]])
+for (const [name, cone] of [['pistol', 0.034], ['rifle', 0.045], ['shotgun', 0.07]] as const)
   test(`Cone_${name}Standing_IsStandingSpread`, () => {
     // Arrange
     const hipfire = createHipfire();
@@ -90,7 +93,7 @@ test('Shot_Once_AddsBloom', () => {
   near(hipfire.cone('pistol'), 0.034 + 0.012);
 });
 
-for (const [name, stand, limit] of [['pistol', 0.034, 0.036], ['rifle', 0.045, 0.045], ['shotgun', 0.07, 0.03]])
+for (const [name, stand, limit] of [['pistol', 0.034, 0.036], ['rifle', 0.045, 0.045], ['shotgun', 0.07, 0.03]] as const)
   test(`Shot_${name}LongBurst_BloomStopsAtLimit`, () => {
     // Arrange
     const hipfire = createHipfire();
@@ -102,7 +105,7 @@ for (const [name, stand, limit] of [['pistol', 0.034, 0.036], ['rifle', 0.045, 0
     near(hipfire.cone(name), stand + limit);
   });
 
-for (const [name, stand, shot, calm] of [['pistol', 0.034, 0.012, 5], ['rifle', 0.045, 0.0075, 4.5], ['shotgun', 0.07, 0.03, 3]])
+for (const [name, stand, shot, calm] of [['pistol', 0.034, 0.012, 5], ['rifle', 0.045, 0.0075, 4.5], ['shotgun', 0.07, 0.03, 3]] as const)
   test(`Step_${name}AfterShot_BloomCalmsDown`, () => {
     // Arrange
     const hipfire = createHipfire();

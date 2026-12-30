@@ -1,11 +1,10 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { rock, sway } from '../../src/car/body-motion.ts';
 import { collide, WALL } from '../../src/car/collision.ts';
 
-for (const [name, across] of [['Right', 20], ['Left', -20]])
+for (const [name, across] of [['Right', 20], ['Left', -20]] as const)
   test(`Collide_GlancingWallTo${name}_LosesOnlyShareOfSidewaysSpeed`, () => {
     // Arrange
     const body = { x: 0, y: 0, vx: across, vy: -2, w: 0, mass: 1 };

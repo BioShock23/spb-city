@@ -1,15 +1,21 @@
-// @ts-nocheck
+/** записи одного звука: из files берут случайную */
+export interface GunClip {
+  files: string[];
+  level: number;
+  rate?: number;
+}
+
 const BRASS = ['casing-1', 'casing-2', 'casing-3', 'casing-4'];
 
 /** Щелчки приставного магазина и затвора: у тяжёлого оружия те же записи звучат ниже. */
-const handling = (name: string, rate: number, heft = 1) => ({
+const handling = (name: string, rate: number, heft = 1): Record<string, GunClip> => ({
   [`${name}-magazineOut`]: { files: ['rifle-magazineOut'], level: 0.32 * heft, rate },
   [`${name}-magazineIn`]: { files: ['rifle-magazineIn'], level: 0.45 * heft, rate },
   [`${name}-bolt`]: { files: ['rifle-bolt'], level: 0.45 * heft, rate },
   [`${name}-raise`]: { files: ['rifle-magazineOut'], level: 0.13 * heft, rate: rate * 0.9 },
 });
 
-export const SOUNDS = {
+export const SOUNDS: Record<string, GunClip> = {
   'pistol-shot': { files: ['pistol-shot-1', 'pistol-shot-2'], level: 0.9 },
   'rifle-shot': { files: ['rifle-shot-1', 'rifle-shot-2'], level: 0.85 },
   'rifle-quiet': { files: ['rifle-suppressed-1', 'rifle-suppressed-2', 'rifle-suppressed-3', 'rifle-suppressed-4'], level: 0.6 },

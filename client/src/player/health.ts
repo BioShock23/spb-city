@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { everyFrame } from '../shared/frame.ts';
 import { clamp } from '../shared/math.ts';
 import { SCREENS } from '../ui/screens.ts';
@@ -7,12 +6,24 @@ import { createFallCamera } from './health/fall-camera.ts';
 import { CRASH, createLife, damage, FALL } from './health/life.ts';
 import { createRunOver } from './health/run-over.ts';
 import { createScreen } from './health/screen.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { Vec2 } from '../engine/shared/math/vec3.ts';
+
+export type Health = ReturnType<typeof startHealth>;
+
+interface HealthOptions {
+  /** после каждой раны: сколько осталось */
+  onHurt?: (left: number) => void;
+  /** есть ли в игре другие игроки */
+  crowded?: () => boolean;
+  mortal?: boolean;
+}
 
 const CRASH_PAUSE = 0.5;
 const LONGEST_STEP = 0.05;
 
 /** mortal: идёт бой, здоровье само не растёт, а после смерти остаётся state.out и управление не возвращается. */
-export const startHealth = (game, { onHurt, crowded = () => false, mortal = false } = {}) => {
+export const startHealth = (game: Game, { onHurt, crowded = () => false, mortal = false }: HealthOptions = {}) => {
   const life = createLife({ mortal });
   const screen = createScreen();
   const { state } = life;
@@ -38,7 +49,7 @@ export const startHealth = (game, { onHurt, crowded = () => false, mortal = fals
     if (!vulnerable()) return;
     if (game.mode !== 'walk') game.setMode('walk');
     const { x, y, yaw } = game.player;
-    game.placePlayer(...(game.freeAt(x, y, 0.8) ?? [x, y]), (yaw * 180) / Math.PI);
+    game.placePlayer(...((game.freeAt(x, y, 0.8) ?? [x, y]) as Vec2), (yaw * 180) / Math.PI);
   };
 
   const runOver = createRunOver(game, hurt);
@@ -61,7 +72,7 @@ export const startHealth = (game, { onHurt, crowded = () => false, mortal = fals
     state,
     hurt,
     /** soft: здоровье уходит понемногу, без толчка и звука. */
-    struck(left: number, cause, { soft = false } = {}) {
+    struck(left: number, cause: string, { soft = false } = {}) {
       const lost = life.drop(left, cause);
       if (lost && soft && left) screen.ache();
       else if (lost) feel(lost);

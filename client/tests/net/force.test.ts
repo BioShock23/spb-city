@@ -1,13 +1,20 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createForce } from '../../src/net/force.ts';
+import type { Force } from '../../src/net/force.ts';
+import type { Officer } from '../../src/net/protocol.ts';
+
+interface Stand {
+  officers: object[];
+  sent: Officer[][];
+  force: Force;
+}
 
 const cop = (x: number) => ({ number: 1, health: 100, mode: 'walk', weapon: 'pistol', x, y: 0, height: 0, yaw: 0, pitch: 0 });
 
 const createStand = () => {
-  const stand = { officers: [], sent: [] };
+  const stand = { officers: [], sent: [] } as unknown as Stand;
   stand.force = createForce({ police: () => ({ report: () => stand.officers }), send: (list) => stand.sent.push(list) });
   return stand;
 };

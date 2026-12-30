@@ -1,6 +1,12 @@
-// @ts-nocheck
+/** клавиши и что они делают; action: действие, без которого подсказка не нужна */
+export interface MenuKey {
+  names: string[];
+  label: string;
+  action?: string;
+}
+
 const TIP_KEYS = 5;
-const KEY_NAMES = { Space: 'Пробел', Backspace: '⌫' };
+const KEY_NAMES: Record<string, string> = { Space: 'Пробел', Backspace: '⌫' };
 const MODE_KEYS = new Set(['F', 'K', 'B', 'G', 'M', 'O']);
 const MENU_ONLY_KEYS = new Set(['H', 'Q']);
 const ARMED_MODES = new Set(['walk', 'roof', 'top', 'boat']);
@@ -25,7 +31,7 @@ const WALK_TIPS = [
   { names: ['ПКМ'], label: 'прицел' },
   { names: ['Z'], label: 'машина' },
 ];
-const COMMON_KEYS = [
+const COMMON_KEYS: MenuKey[] = [
   { names: ['T'], label: 'сменить время', action: 'time' },
   { names: ['V'], label: 'звук' },
   { names: ['O'], label: 'графика' },
@@ -35,12 +41,12 @@ const COMMON_KEYS = [
 export const parseHint = (text: string) => text.split(/,\s+(?=[^,]*—)/).flatMap((part) => {
   const [keys, label] = part.split(/\s+—\s+/);
   if (!label) return [];
-  const names = keys.split(/\s+(?:и|или|\+)\s+/).map((name: number) => KEY_NAMES[name] ?? name);
+  const names = keys.split(/\s+(?:и|или|\+)\s+/).map((name) => KEY_NAMES[name] ?? name);
   return [{ names, label: label.split(/\.\s/)[0] }];
 });
 
 /** Подсказка движка одной строкой превращается в полный список клавиш для меню и короткий для экрана. */
-export const listKeys = (hint: string, mode: string, allows = () => true) => {
+export const listKeys = (hint: string, mode: string, allows: (action: string) => boolean = () => true) => {
   const walking = mode === 'walk';
   const own = parseHint(hint).filter(({ names }) => names.length > 1 || !MODE_KEYS.has(names[0]));
   const main = own.filter(({ names }) => !MENU_ONLY_KEYS.has(names[0])).slice(0, TIP_KEYS);

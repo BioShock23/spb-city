@@ -1,4 +1,3 @@
-// @ts-nocheck
 import gunModels from 'gun-models';
 
 import { startBattle } from './battle/index.ts';
@@ -27,9 +26,23 @@ import { keepPageScale } from './ui/touch/page-scale.ts';
 import { startTouch } from './ui/touch.ts';
 import { startWeapon } from './weapon/index.ts';
 import { createPools } from './world/blood-pools.ts';
+import type { Vector4 } from 'three';
+import type { Car } from './car/index.ts';
+import type { CityMapKit, HookLinks, Hooks } from './engine-hooks.ts';
+import type { Game } from './engine/page/boot/startup/game-object.ts';
+import type { Police, PoliceShot } from './net/fight.ts';
+import type { Net } from './net/index.ts';
+import type { TouchButtons } from './ui/touch/buttons.ts';
+import type { GunModels } from './weapon/models.ts';
+import type { DrawKit } from './world/instances.ts';
+
+type Battle = ReturnType<typeof startBattle>;
+
+/** все части игры, которые видит прослойка движка */
+export type GameParts = ReturnType<typeof start>;
 
 const battling = isBattle(location);
-let buttons;
+let buttons: TouchButtons;
 
 /** До движка: он ищет наши кнопки на странице, а погибший не должен управлять игрой раньше остальных обработчиков. */
 const prepare = () => {
@@ -39,7 +52,7 @@ const prepare = () => {
 };
 
 /** Сломанная часть не должна ронять остальную игру. */
-const attempt = (title: string, begin) => {
+const attempt = <Part>(title: string, begin: () => Part): Part | null => {
   try {
     return begin();
   } catch (error) {
@@ -48,12 +61,12 @@ const attempt = (title: string, begin) => {
   }
 };
 
-const start = (game, { crowd, look }) => {
-  let car;
-  let police;
-  let net;
-  let battle;
-  const crowded = () => net?.peers.online > 0;
+const start = (game: Game, { crowd, look }: HookLinks) => {
+  let car: Car | undefined;
+  let police: Police | null | undefined;
+  let net: Net | null | undefined;
+  let battle: Battle | null | undefined;
+  const crowded = () => net?.peers.online! > 0;
   const pools = createPools(game);
   const people = createPeople(game, { pools, crowd, car: () => car?.car, guests: () => net?.targets() ?? [] });
   const crash = startCrash({ game, people, createCrashSound, foreign: () => net?.rams });
@@ -64,7 +77,7 @@ const start = (game, { crowd, look }) => {
   everyFrame(people.step);
   const footwork = attempt('присед', () => createFootwork(game, { battle: battling }));
   const weapon = attempt('оружие', () => startWeapon(game, {
-    people, gunModels, battle: battling, footwork: footwork ?? undefined,
+    people, gunModels: gunModels as unknown as GunModels, battle: battling, footwork: footwork ?? undefined,
     witness: (men, scared) => police?.witness(men, scared),
     onShot: (name, hits, quiet) => net?.shot(name, hits, quiet),
     askCrate: (cell) => net?.takeCrate(cell),
@@ -72,8 +85,8 @@ const start = (game, { crowd, look }) => {
   if (weapon) {
     police = battling ? null : attempt('полиция', () => startPolice(game, {
       weapon, health, crowded,
-      createChase: (parts) => createChase({ ...parts, crash }),
-      onShot: (shot) => net?.replied(shot),
+      createChase: (parts: Omit<Parameters<typeof createChase>[0], 'crash'>) => createChase({ ...parts, crash }),
+      onShot: (shot: PoliceShot) => net?.replied(shot),
       onKill: () => net?.felled(),
       rivals: () => net?.peers.wanted() ?? [],
     }));
@@ -89,26 +102,26 @@ const start = (game, { crowd, look }) => {
     everyFrame((now: number) => lifeBars.show([...police.report().map((cop) => ({ ...cop, id: cop.number })), ...(net?.officers() ?? [])], now));
   }
   const lawless = { state: { level: 0 } };
-  const lights = (uniform) => {
+  const lights = (uniform: Vector4) => {
     net?.lights(uniform);
     police?.lights(uniform);
   };
-  const drawMap = (...canvas) => {
+  const drawMap = (...canvas: [context: CanvasRenderingContext2D, scale: number, edge: number]) => {
     battle?.drawMap(...canvas);
     carFinder?.drawMap(...canvas);
     weapon?.drawMap(...canvas);
     net?.drawMap(...canvas);
     police?.drawMap(...canvas);
   };
-  const drawWorld = (kit) => {
+  const drawWorld = (kit: DrawKit) => {
     pools.draw(kit);
     weapon?.draw(kit);
   };
-  const drawSky = (kit) => {
+  const drawSky = (kit: DrawKit) => {
     net?.catchUp();
     battle?.draw(kit);
   };
-  return { car, crash, drawWorld, drawSky, drawCityMap: (kit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
+  return { car, crash, drawWorld, drawSky, drawCityMap: (kit: CityMapKit) => battle?.drawCityMap(kit), health, footwork, net, people, police: { ...(police ?? lawless), drawMap, lights }, weapon };
 };
 
-export const hooks = createHooks({ prepare, start, battle: battling });
+export const hooks: Hooks = createHooks({ prepare, start, battle: battling });

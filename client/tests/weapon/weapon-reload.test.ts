@@ -1,17 +1,19 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { startRig } from '../support/weapon-rig.ts';
+import type { Rig } from '../support/weapon-rig.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { Rounds } from '../../src/weapon/magazine.ts';
 
 const CAPACITY = { pistol: 15, rifle: 30, shotgun: 7 };
-const armed = async (name: string, store?, options?) => {
+const armed = async (name: WeaponName, store?: Partial<Rounds>, options?: Parameters<typeof startRig>[0]) => {
   const rig = await startRig(options);
   rig.arm(name);
   Object.assign(rig.weapon.ammo[name], store);
   return rig;
 };
-const reloading = (rig) => Boolean(rig.weapon.state.reload);
+const reloading = (rig: Rig) => Boolean(rig.weapon.state.reload);
 
 const COURSES = [
   { name: 'pistol', loaded: 5, duration: 1.35, sounds: ['magazineOut', 'magazineIn'] },
@@ -20,7 +22,7 @@ const COURSES = [
   { name: 'rifle', loaded: 0, duration: 2.4, sounds: ['magazineOut', 'magazineIn', 'bolt'] },
   { name: 'shotgun', loaded: 5, duration: 1.63, sounds: ['shell', 'shell'] },
   { name: 'shotgun', loaded: 0, duration: 4.63, sounds: [...Array(7).fill('shell'), 'pump'] },
-];
+] as const;
 
 for (const { name, loaded, duration, sounds } of COURSES) {
   test(`Reload_${name}With${loaded}Loaded_FillsFromReserveWithSounds`, async () => {
@@ -52,7 +54,7 @@ for (const { name, loaded, duration, sounds } of COURSES) {
   });
 }
 
-for (const [name, store] of [['Full', { loaded: 15 }], ['NoReserve', { loaded: 3, reserve: 0 }]])
+for (const [name, store] of [['Full', { loaded: 15 }], ['NoReserve', { loaded: 3, reserve: 0 }]] as const)
   test(`Reload_${name}_DoesNotStart`, async () => {
     // Arrange
     const rig = await armed('pistol', store);
@@ -140,7 +142,7 @@ test('Frame_MagazineEmptied_ReloadsByItselfAfterPause', async () => {
   assert.deepEqual([early, reloading(rig)], [false, true]);
 });
 
-for (const name of ['pistol', 'rifle'])
+for (const name of ['pistol', 'rifle'] as const)
   test(`Press_During${name}Reload_IsIgnored`, async () => {
     // Arrange
     const rig = await armed(name, { loaded: 5 });
@@ -250,10 +252,10 @@ test('Reload_EmptyPistol_ClosesSlideAtTheEnd', async () => {
   rig.seconds(3);
 
   // Assert
-  assert.ok(rig.drawFrame().find(({ mesh }) => mesh === 'pistol slide').uniforms.shift[2] < 1e-6);
+  assert.ok(rig.drawFrame().find(({ mesh }) => mesh === 'pistol slide')!.uniforms.shift[2] < 1e-6);
 });
 
-for (const name of ['pistol', 'rifle'])
+for (const name of ['pistol', 'rifle'] as const)
   test(`Reload_${name}_DropsOldMagazineForMoment`, async () => {
     // Arrange
     const rig = await armed(name, { loaded: 5 });
@@ -298,15 +300,15 @@ test('KeyR_Repeated_HidesKeyButDoesNotReload', async () => {
 });
 
 const REFUSALS = {
-  WithCtrl: (rig) => rig.key('KeyR', { ctrlKey: true }),
-  WithMeta: (rig) => rig.key('KeyR', { metaKey: true }),
-  WithAlt: (rig) => rig.key('KeyR', { altKey: true }),
-  InField: (rig) => rig.key('KeyR', {}, rig.find('#field')),
-  InMenu(rig) {
+  WithCtrl: (rig: Rig) => rig.key('KeyR', { ctrlKey: true }),
+  WithMeta: (rig: Rig) => rig.key('KeyR', { metaKey: true }),
+  WithAlt: (rig: Rig) => rig.key('KeyR', { altKey: true }),
+  InField: (rig: Rig) => rig.key('KeyR', {}, rig.find('#field')),
+  InMenu(rig: Rig) {
     rig.document.body.classList.add('menu');
     rig.key('KeyR');
   },
-  InCar(rig) {
+  InCar(rig: Rig) {
     rig.game.mode = 'car';
     rig.key('KeyR');
   },
@@ -326,14 +328,14 @@ for (const [name, press] of Object.entries(REFUSALS))
     assert.deepEqual([reloading(rig), seen], [false, 1]);
   });
 
-const counter = (rig) => {
+const counter = (rig: Rig) => {
   const { children: [loaded, reserve], classList } = rig.find('#ammo');
-  return { loaded: loaded.textContent, reserve: reserve.textContent.match(/\d+/)[0], marks: ['low', 'none', 'fill'].filter((name) => classList.contains(name)) };
+  return { loaded: loaded.textContent, reserve: reserve.textContent!.match(/\d+/)![0], marks: ['low', 'none', 'fill'].filter((name) => classList.contains(name)) };
 };
 
 for (const [name, store, marks] of [
   ['Plenty', { loaded: 4, reserve: 60 }, []], ['Low', { loaded: 3, reserve: 60 }, ['low']], ['NoReserve', { loaded: 9, reserve: 0 }, ['none']],
-])
+] as const)
   test(`Counter_${name}_ShowsAmmoAndMarks`, async () => {
     // Arrange
     const rig = await armed('pistol', store);

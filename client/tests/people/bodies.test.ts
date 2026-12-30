@@ -1,12 +1,12 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createMan, createScene, createStreet, NORTH } from '../support/life-street.ts';
+import type { Walker } from '../../src/engine/page/people/walkers/kit.ts';
 
 const LONG_STEP = 0.5;
 
-const knockDown = async (man, overrides?) => {
+const knockDown = async (man: Walker, overrides?: object) => {
   const street = await createStreet({ people: [man], ...overrides });
   street.shootDown(man);
   return street;
@@ -21,7 +21,7 @@ for (const [name, props, seconds, stays] of [
   ['BeyondViewDistance', { y: 46 }, 41, false],
   ['AtEdgeOfView', { x: 20, y: 10 }, 41, true],
   ['OutsideEdgeOfView', { x: 26, y: 10 }, 41, false],
-])
+] as const)
   test(`Step_Body${name}_${stays ? 'Stays' : 'Disappears'}`, async () => {
     // Arrange
     const man = createMan(props);
@@ -58,7 +58,7 @@ test('Step_WalkerDisappears_NeverReturnsToRoute', async () => {
   street.advance(41, LONG_STEP);
 
   // Assert
-  assert.equal(walker.leader.isRemoved, true);
+  assert.equal((walker.leader as Walker).isRemoved, true);
 });
 
 test('Step_BodyDisappeared_IsNoLongerHit', async () => {

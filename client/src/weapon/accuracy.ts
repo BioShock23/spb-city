@@ -1,12 +1,27 @@
-// @ts-nocheck
 import { approach } from '../shared/smoothing.ts';
+import type { WeaponName } from './catalog.ts';
+
+interface Aimed {
+  cone: number;
+  shot: number;
+  limit: number;
+  calm: number;
+  move: number;
+  sway: number;
+}
+
+/** как движется игрок: скорость, м/с, и в воздухе ли он */
+export interface Movement {
+  speed: number;
+  air?: boolean;
+}
 
 /**
  * Точность в прицеле, углы в радианах: 0.01 это метр в стороны на сотне метров.
  * cone: разброс спокойного одиночного выстрела, shot: сколько добавляет каждый следующий, limit: больше не вырастет,
  * calm: как быстро проходит, move: добавка на ходу, sway: насколько прицел гуляет в руках.
  */
-export const AIMED = {
+export const AIMED: Record<WeaponName, Aimed> = {
   pistol: { cone: 0.006, shot: 0.0055, limit: 0.02, calm: 4.5, move: 0.006, sway: 0.0038 },
   beretta: { cone: 0.0052, shot: 0.0075, limit: 0.022, calm: 4, move: 0.006, sway: 0.0038 },
   mp9: { cone: 0.0065, shot: 0.0014, limit: 0.014, calm: 5, move: 0.004, sway: 0.003 },
@@ -28,13 +43,13 @@ const { PI, max, min, sin } = Math;
 export const createAccuracy = () => {
   let [heat, moving, flying] = [0, 0, 0];
   return {
-    cone: (name: number, crouched = 0) => (AIMED[name].cone + heat + AIMED[name].move * moving) * (1 - (1 - CROUCHED.cone) * crouched) + IN_AIR * flying,
-    step(name, dt: number, { speed, air }) {
+    cone: (name: WeaponName, crouched = 0) => (AIMED[name].cone + heat + AIMED[name].move * moving) * (1 - (1 - CROUCHED.cone) * crouched) + IN_AIR * flying,
+    step(name: WeaponName, dt: number, { speed, air }: Movement) {
       heat -= heat * approach(dt, AIMED[name].calm);
       moving += (min(1.5, speed / WALK_SPEED) - moving) * approach(dt, 9);
       flying += (Number(Boolean(air)) - flying) * approach(dt, air ? 20 : 7);
     },
-    shot: (name: number) => (heat = min(AIMED[name].limit, heat + AIMED[name].shot)),
+    shot: (name: WeaponName) => (heat = min(AIMED[name].limit, heat + AIMED[name].shot)),
     get moving() {
       return moving;
     },
@@ -64,7 +79,7 @@ export const createSway = () => {
       share += ((held ? HELD : rest ? PANTING : 1) - share) * approach(dt, held ? 9 : 4);
     },
     /** Сдвиг взгляда [вверх, вбок]. */
-    turn(name, { crouched = 0, moving = 0 } = {}) {
+    turn(name: WeaponName, { crouched = 0, moving = 0 } = {}) {
       const reach = AIMED[name].sway * share * (1 - (1 - CROUCHED.sway) * crouched) * (1 + moving);
       return [wave(time, RHYTHM.pitch) * reach, wave(time + 7, RHYTHM.yaw) * reach];
     },

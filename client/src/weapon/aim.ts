@@ -1,11 +1,36 @@
-// @ts-nocheck
 import { clamp, mix } from '../shared/math.ts';
 import { smooth } from '../shared/smoothing.ts';
 import { SHADER } from './reticle-shader.ts';
+import type { WeaponName } from './catalog.ts';
+
+/** светящаяся метка: размер, доля точки, есть ли кольцо */
+export interface Reticle {
+  size: number;
+  dot: number;
+  ring: number;
+}
+
+/** окуляр оптики, etched: сетка с делениями */
+export interface Lens {
+  radius: number;
+  etched: boolean;
+}
+
+/** прицеливание: где мушка, окно прицела, расстояние до глаза, секунд на вскидку, приближение */
+export interface AimView {
+  sight: number[];
+  window: number[];
+  distance: number;
+  time: number;
+  zoom: number;
+  kick: number;
+  reticle?: Reticle | null;
+  lens?: Lens;
+}
 
 export { mix, SHADER };
 
-export const VIEWS = {
+export const VIEWS: Record<WeaponName, AimView> = {
   pistol: { sight: [0, 0.0475, 0.028], window: [0.0062, 0.0042], distance: 0.14, time: 0.16, zoom: 0.18, kick: 0.24, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
   rifle: { sight: [0, 0.079, 0.02], window: [0.0105, 0.0095], distance: 0.15, time: 0.2, zoom: 0.32, kick: 0.4, reticle: { size: 0.0044, dot: 0.12, ring: 1 } },
   shotgun: { sight: [0, 0.0635, 0.082], window: [0.0062, 0.0042], distance: 0.14, time: 0.22, zoom: 0.18, kick: 0.4, reticle: { size: 0.0022, dot: 0.3, ring: 0 } },
@@ -22,7 +47,7 @@ export const WALK = 0.6;
 export const createAim = () => {
   let progress = 0;
   return {
-    step: (view, wanted, dt: number) => (progress = clamp(progress + (wanted ? dt : -dt) / view.time, 0, 1)),
+    step: (view: Pick<AimView, 'time'>, wanted: boolean, dt: number) => (progress = clamp(progress + (wanted ? dt : -dt) / view.time, 0, 1)),
     reset: () => (progress = 0),
     get value() {
       return smooth(progress);
@@ -30,9 +55,9 @@ export const createAim = () => {
   };
 };
 
-export const eyePlace = ({ sight: [x, y, z], distance }) => [-x, -y, -distance - z];
+export const eyePlace = ({ sight: [x, y, z], distance }: Pick<AimView, 'sight' | 'distance'>) => [-x, -y, -distance - z];
 
-export const reticleAt = ({ window: [width, height] }, center, forward: number[], aim: number) => {
+export const reticleAt = ({ window: [width, height] }: Pick<AimView, 'window'>, center: number[], forward: number[], aim: number) => {
   if (forward[2] > -0.5) return null;
   const far = center[2] / forward[2];
   const shiftOn = (axis: number, limit: number) => clamp((forward[axis] * far - center[axis]) * aim, -limit, limit);

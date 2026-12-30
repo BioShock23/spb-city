@@ -1,12 +1,14 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { loadReload } from '../support/subjects/reload.ts';
 import { createWorld } from '../support/world.ts';
+import type { Plan, Reload } from '../../src/weapon/reload/plan.ts';
 
-let reloads;
+type How = Parameters<Reload>[0];
+
+let reloads: typeof import('../../src/weapon/reload.ts');
 
 beforeEach(async () => {
   createWorld();
@@ -21,10 +23,10 @@ const PLANS = [
   ['shotgun', 'OneShell', { dry: false, count: 1 }, 1.11],
   ['shotgun', 'ThreeShells', { dry: false, count: 3 }, 2.15],
   ['shotgun', 'Dry', { dry: true, count: 7 }, 4.63],
-];
-const near = (actual: number, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
-const soundsOf = ({ steps }) => steps.map(({ sound }) => sound).filter(Boolean);
-const magazineAt = (plan, times) => times.map((time) => plan.pose(time).magazine);
+] as [name: 'pistol' | 'rifle' | 'shotgun', kind: string, options: How, duration: number][];
+const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+const soundsOf = ({ steps }: Plan) => steps.map(({ sound }) => sound).filter(Boolean);
+const magazineAt = (plan: Plan, times: number[]) => times.map((time) => plan.pose(time).magazine);
 
 for (const [name, kind, options, duration] of PLANS) {
   test(`Reload_${name}${kind}_LastsAsExpected`, () => {
@@ -52,7 +54,7 @@ for (const [name, kind, options, duration] of PLANS) {
 
   test(`Pose_${name}${kind}_AnimatesAsBefore`, () => {
     // Arrange
-    const plan = reloads[name](options);
+    const plan = reloads[name](options as How);
 
     // Act
     const frames = Array.from({ length: Math.ceil(plan.duration * 20) + 1 }, (_, i) => plan.pose(i / 20));
@@ -63,7 +65,7 @@ for (const [name, kind, options, duration] of PLANS) {
 
   test(`Pose_${name}${kind}_GunStartsAndEndsAtRest`, () => {
     // Arrange
-    const plan = reloads[name](options);
+    const plan = reloads[name](options as How);
 
     // Act
     const ends = [-1, 0, plan.duration, plan.duration + 1].map((time) => plan.pose(time).gun);
@@ -78,7 +80,7 @@ test('Reload_RifleTactical_LoadsOnceWithoutBolt', () => {
   const options = { dry: false };
 
   // Act
-  const plan = reloads.rifle(options);
+  const plan = reloads.rifle(options as How);
 
   // Assert
   assert.deepEqual(soundsOf(plan), ['magazineOut', 'magazineIn']);
@@ -86,19 +88,19 @@ test('Reload_RifleTactical_LoadsOnceWithoutBolt', () => {
   assert.ok(!plan.steps.some(({ unlock }) => unlock));
 });
 
-for (const name of ['pistol', 'rifle'])
+for (const name of ['pistol', 'rifle'] as const)
   test(`Reload_${name}Dry_ReleasesBoltAndFlingsMagazine`, () => {
     // Arrange
     const options = { dry: true };
 
     // Act
-    const dry = reloads[name](options);
-    const tactical = reloads[name]({ dry: false });
+    const dry = reloads[name](options as How);
+    const tactical = reloads[name]({ dry: false } as How);
 
     // Assert
     assert.deepEqual(soundsOf(dry), ['magazineOut', 'magazineIn', 'bolt']);
-    assert.equal(dry.steps.at(-1).unlock, true);
-    assert.ok(Math.abs(dry.steps[0].drop.velocity[0]) > Math.abs(tactical.steps[0].drop.velocity[0]));
+    assert.equal(dry.steps.at(-1)!.unlock, true);
+    assert.ok(Math.abs(dry.steps[0].drop!.velocity[0]) > Math.abs(tactical.steps[0].drop!.velocity[0]));
   });
 
 test('Reload_ShotgunThreeShells_LoadsOneByOneWithoutPump', () => {
@@ -123,12 +125,12 @@ test('Reload_ShotgunDry_PumpsAfterLastShell', () => {
 
   // Assert
   assert.deepEqual(soundsOf(plan), ['shell', 'shell', 'pump']);
-  assert.equal(plan.steps.at(-1).pump, true);
+  assert.equal(plan.steps.at(-1)!.pump, true);
 });
 
 test('Pose_RifleTactical_MagazineLeavesAndReturns', () => {
   // Arrange
-  const plan = reloads.rifle({ dry: false });
+  const plan = reloads.rifle({ dry: false } as How);
 
   // Act
   const states = magazineAt(plan, [0.45, 0.46, 0.59, 0.6, 1.23, 1.24]);
@@ -139,7 +141,7 @@ test('Pose_RifleTactical_MagazineLeavesAndReturns', () => {
 
 test('Pose_PistolTactical_MagazineLeavesAndReturns', () => {
   // Arrange
-  const plan = reloads.pistol({ dry: false });
+  const plan = reloads.pistol({ dry: false } as How);
 
   // Act
   const states = magazineAt(plan, [0.26, 0.27, 0.44, 0.45, 0.94, 0.95]);
@@ -161,7 +163,7 @@ test('Pose_ShotgunShells_ShellShownOnlyWhileCarried', () => {
 
 test('Pose_HandWaitingAtPouch_DoesNotOvershoot', () => {
   // Arrange
-  const plan = reloads.rifle({ dry: false });
+  const plan = reloads.rifle({ dry: false } as How);
 
   // Act
   const hands = [0.45, 0.57, 0.7].map((time) => plan.pose(time).hand);
@@ -172,7 +174,7 @@ test('Pose_HandWaitingAtPouch_DoesNotOvershoot', () => {
 
 test('Pose_RifleHandAtGrab_MatchesExportedGrab', () => {
   // Arrange
-  const plan = reloads.rifle({ dry: false });
+  const plan = reloads.rifle({ dry: false } as How);
 
   // Act
   const { shift } = plan.pose(1.2).hand;
@@ -195,12 +197,12 @@ test('PumpTime_Exported_IsPumpCycleLength', () => {
 
 test('Reload_CalledTwice_GivesIndependentSteps', () => {
   // Arrange
-  const first = reloads.rifle({ dry: false });
+  const first = reloads.rifle({ dry: false } as How);
   const count = first.steps.length;
 
   // Act
   first.steps.shift();
 
   // Assert
-  assert.equal(reloads.rifle({ dry: false }).steps.length, count);
+  assert.equal(reloads.rifle({ dry: false } as How).steps.length, count);
 });

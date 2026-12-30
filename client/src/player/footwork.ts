@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { createFollower } from '../shared/follower.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { clamp } from '../shared/math.ts';
@@ -9,6 +8,11 @@ import { createSlide, FAST_ENOUGH } from './footwork/slide.ts';
 import { createSlideSound } from './footwork/sound.ts';
 import { createStamina } from './footwork/stamina.ts';
 import { createStaminaBar } from './footwork/stamina-bar.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { Stance } from '../net/protocol.ts';
+import type { Running } from './footwork/slide.ts';
+
+export type Footwork = ReturnType<typeof createFootwork>;
 
 const KEY = 'KeyC';
 const CROUCH_PACE = 0.55;
@@ -23,10 +27,10 @@ const LEAST_EFFORT = 0.6;
 const FASTEST_EFFORT = 1.3;
 const MODES = new Set(['walk', 'roof']);
 
-const isTyped = (event: KeyboardEvent) => event.metaKey || event.altKey || event.ctrlKey || event.target.matches?.('input');
+const isTyped = (event: KeyboardEvent) => event.metaKey || event.altKey || event.ctrlKey || (event.target as Element).matches?.('input');
 
 /** Присед и подкат. Движок каждый кадр спрашивает step, куда и как быстро двигать игрока. */
-export const createFootwork = (game, { battle = false } = {}) => {
+export const createFootwork = (game: Game, { battle = false } = {}) => {
   const [low, sliding, rush] = [createFollower(), createFollower(), createFollower()];
   const slide = createSlide({ battle });
   const raiseDust = createDust(game);
@@ -35,9 +39,9 @@ export const createFootwork = (game, { battle = false } = {}) => {
   const bar = createStaminaBar();
   const runSpeed = RUN[battle ? 'battle' : 'city'].run * ENGINE_RUN;
   let runs = false;
-  let from = null;
-  let hush = () => {};
-  let stance = 'stand';
+  let from: { x: number; y: number } | null = null;
+  let hush: () => void = () => {};
+  let stance: Stance = 'stand';
   let [asked, wantsRun, speed, side] = [0, false, 0, 1];
 
   const stand = () => {
@@ -57,7 +61,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
     if (event.code === KEY && !event.repeat && !isTyped(event)) press();
   });
 
-  const begin = (body) => {
+  const begin = (body: Running) => {
     stance = 'slide';
     asked = 0;
     stamina.spend('slide');
@@ -129,7 +133,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
       return low.value;
     },
     /** Можно ли бежать. Нажатый бег поднимает из приседа. */
-    run(wanted) {
+    run(wanted: unknown) {
       const pressed = wanted && !wantsRun;
       wantsRun = Boolean(wanted);
       if (pressed && stance === 'crouch') stand();
@@ -144,7 +148,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
       return free;
     },
     /** Новая скорость [x, y] во время подката, иначе null. */
-    step(dt: number, body) {
+    step(dt: number, body: Running) {
       speed = Math.hypot(body.velocityX, body.velocityY);
       asked = Math.max(0, asked - dt);
       if (stance === 'slide') {
@@ -162,7 +166,7 @@ export const createFootwork = (game, { battle = false } = {}) => {
     get pace() {
       return stance === 'crouch' ? CROUCH_PACE : 1;
     },
-    view([pitch, yaw, roll], camera) {
+    view([pitch, yaw, roll]: number[], camera: { fov: number }) {
       const phase = game.player.bobPhase || 0;
       camera.fov *= (1 + VIEW.zoom * sliding.value) * (1 + RUSH.zoom * rush.value);
       return [

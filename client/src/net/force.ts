@@ -1,11 +1,17 @@
-// @ts-nocheck
 import { speedBetween } from './self.ts';
+import type { Police } from './fight.ts';
+import type { Officer } from './protocol.ts';
+import type { Place } from './self.ts';
+
+export type Force = ReturnType<typeof createForce>;
+
+type Reported = Place & { number: number; health: number };
 
 const EVERY = 100;
 
 /** Рассказывает серверу о полиции, которая гонится за этим игроком. */
-export const createForce = ({ police, send }) => {
-  let last = { now: -Infinity, places: new Map() };
+export const createForce = ({ police, send }: { police: () => Pick<Police, 'report'> | null | undefined; send: (officers: Officer[]) => void }) => {
+  let last = { now: -Infinity, places: new Map<number, Reported>() };
 
   return {
     step(now: number, at: number) {

@@ -1,14 +1,15 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { WEAPONS } from '../../src/weapon/catalog.ts';
 import { canReload, moveRounds, restock } from '../../src/weapon/magazine.ts';
 import { beginReload, createTrigger, pull, release, step, take } from '../../src/weapon/trigger.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { TriggerEvent } from '../../src/weapon/trigger.ts';
 
 const FRAME = 1 / 60;
 
-const holding = (name: string, store = {}) => {
+const holding = (name: WeaponName, store = {}) => {
   const weapon = WEAPONS[name];
   const rounds = { loaded: weapon.capacity, reserve: weapon.reserve, ...store };
   const state = createTrigger();
@@ -18,9 +19,9 @@ const holding = (name: string, store = {}) => {
     Array.from({ length: Math.round(seconds / FRAME) }, () => step(state, weapon, rounds, FRAME, ready)).flat();
   return { state, weapon, rounds, run, pull: () => pull(state, weapon, rounds) };
 };
-const names = (events) => events.map(({ type, step: sound, stage }) => [type, sound ?? stage].filter(Boolean).join(' '));
+const names = (events: TriggerEvent[]) => events.map(({ type, step: sound, stage }) => [type, sound ?? stage].filter(Boolean).join(' '));
 
-for (const [name, shots] of [['pistol', 1], ['shotgun', 1], ['rifle', 12]])
+for (const [name, shots] of [['pistol', 1], ['shotgun', 1], ['rifle', 12]] as const)
   test(`Step_${name}HeldForSecond_Shoots${shots}Times`, () => {
     // Arrange
     const gun = holding(name);
@@ -89,7 +90,7 @@ test('Release_RifleReadyBeforeFrame_LosesShot', () => {
   assert.deepEqual(events, []);
 });
 
-for (const [reserve, expected] of [[0, ['sound dry']], [5, ['sound dry', 'reload']]])
+for (const [reserve, expected] of [[0, ['sound dry']], [5, ['sound dry', 'reload']]] as const)
   test(`Pull_EmptyWithReserve${reserve}_Gives${expected.length}Events`, () => {
     // Arrange
     const gun = holding('pistol', { loaded: 0, reserve });
@@ -116,7 +117,7 @@ test('Pull_DuringShotgunReloadFromEmpty_PumpsFirst', () => {
 
 for (const [store, expected] of [
   [{ loaded: 4, reserve: 60 }, { loaded: 15, reserve: 49 }], [{ loaded: 4, reserve: 6 }, { loaded: 10, reserve: 0 }], [{ loaded: 15, reserve: 6 }, { loaded: 15, reserve: 6 }],
-])
+] as const)
   test(`MoveRounds_${store.loaded}LoadedAnd${store.reserve}InReserve_Loads${expected.loaded}`, () => {
     // Arrange
     // Act
@@ -126,7 +127,7 @@ for (const [store, expected] of [
     assert.deepEqual(moved, expected);
   });
 
-for (const [loaded, reserve, allowed] of [[5, 5, true], [15, 5, false], [5, 0, false]])
+for (const [loaded, reserve, allowed] of [[5, 5, true], [15, 5, false], [5, 0, false]] as const)
   test(`CanReload_${loaded}LoadedAnd${reserve}InReserve_Is${allowed}`, () => {
     // Arrange
     // Act

@@ -1,89 +1,113 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { createCar, FRAME, pedals } from '../support/car-driver.ts';
 import { createGame } from '../support/game.ts';
+import type { GameDouble } from '../support/game.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { startCar } from '../support/subjects/car.ts';
 import { createWorld } from '../support/world.ts';
+import type { CarState } from '../../src/engine/page/player/car-drive/state.ts';
+import type { Player } from '../../src/engine/page/player/placement.ts';
+import type { Car } from '../../src/car/index.ts';
+import type { LogEntry } from '../support/game.ts';
+import type { SkidKit } from '../../src/car/skid-marks.ts';
+
+interface Asked {
+  from: number[];
+  heading: number[];
+  limit: number;
+}
+
+interface Point {
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface MarksGeometry {
+  attributes: Record<'position' | 'aT', { array: Float32Array; needsUpdate: boolean }>;
+  index: number[];
+}
 
 const { abs, hypot } = Math;
 const CAP = 50;
 
-let game;
-let people;
-let api;
-let car;
-let engine;
+let game: GameDouble;
+let people: ReturnType<typeof createCrowd>;
+let api: Car;
+let car: CarState;
+let engine: ReturnType<typeof createEngine>;
 let crashSteps: number;
-let soundsMade;
-let geometry;
-let shown;
+let soundsMade: unknown[][];
+let geometry: MarksGeometry | null;
+let shown: { transparent: boolean; depthWrite: boolean }[];
 
 const createKit = () => ({
-  add: (marks, vertex, fragment, uniforms, defines, options) => {
+  add: (marks: unknown, vertex: string, fragment: string, uniforms: object, defines: object, options: (typeof shown)[number]) => {
     shown.push(options);
     return {};
   },
   Geometry: class {
-    attributes = {};
+    declare index: unknown;
+
+    attributes: Record<string, unknown> = {};
 
     constructor() {
-      geometry = this;
+      geometry = this as unknown as MarksGeometry;
     }
 
-    setAttribute(name: number, attribute) {
+    setAttribute(name: string, attribute: unknown) {
       this.attributes[name] = attribute;
     }
 
-    setIndex(index) {
+    setIndex(index: unknown) {
       this.index = index;
     }
   },
   Attribute: class {
-    constructor(array, size) {
+    constructor(array: Float32Array, size: number) {
       Object.assign(this, { array, size });
     }
   },
 });
 
 const createEngine = () => {
-  const log = [];
-  const record = (name: string) => (...args) => void log.push([name, ...args]);
+  const log: LogEntry[] = [];
+  const record = (name: string) => (...args: unknown[]) => void log.push([name, ...args]);
   return { log, ...Object.fromEntries(['start', 'stop', 'shift', 'handbrake', 'update', 'mute'].map((name) => [name, record(name)])) };
 };
 
-const createCrowd = (...targets) => ({
-  asked: [],
-  hits: [],
-  trace(from, heading, limit) {
+const createCrowd = (...targets: unknown[]) => ({
+  asked: [] as Asked[],
+  hits: [] as { target: unknown; direction: number[]; force: number }[],
+  trace(from: number[], heading: number[], limit: number) {
     this.asked.push({ from, heading, limit });
     return targets.length ? { target: targets[(this.asked.length - 1) % targets.length], distance: 1 } : null;
   },
-  hit(target, direction, force) {
+  hit(target: unknown, direction: number[], force: number) {
     this.hits.push({ target, direction, force });
   },
 });
 
-const ride = (seconds: number, input, visit = () => {}) => {
+const ride = (seconds: number, input?: object, visit = () => {}) => {
   for (let i = 0; i < Math.round(seconds / FRAME); i++) {
     api.drive(car, FRAME, pedals({ cap: CAP, ...input }));
     visit();
   }
 };
-const hear = ({ on = true, dt = FRAME, honk = false, ac = { destination: 'speakers' }, out = null, allowed = true } = {}) => api.sound({ on, carState: car }, dt, honk, { audioContext: ac, out, on: allowed });
+const hear = ({ on = true, dt = FRAME, honk = false, ac = { destination: 'speakers' }, out = null, allowed = true }: { on?: boolean; dt?: number; honk?: boolean; ac?: object | null; out?: unknown; allowed?: boolean } = {}) => api.sound({ on, carState: car }, dt, honk, { audioContext: ac, out, on: allowed } as unknown as Parameters<Car['sound']>[3]);
 const heard = (name: string) => engine.log.filter(([called]) => called === name);
 const smoke = () => game.log.filter(([name]) => name === 'DB.emit');
-const marksDrawn = () => geometry.attributes.position.array.reduce((count: number, _, i: number, places) => count + (i % 12 === 0 && places.subarray(i, i + 12).some(Boolean) ? 1 : 0), 0);
-const press = (options = {}, target = window) => target.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', bubbles: true, ...options }));
-const lookFromBehind = (place, player = { yaw: 0, pitch: 0 }) => {
+const marksDrawn = () => geometry!.attributes.position.array.reduce((count: number, _, i: number, places) => count + (i % 12 === 0 && places.subarray(i, i + 12).some(Boolean) ? 1 : 0), 0);
+const press = (options = {}, target: EventTarget = window) => target.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyL', bubbles: true, ...options }));
+const lookFromBehind = (place: object, player = { yaw: 0, pitch: 0 }) => {
   api.nextView();
-  for (let i = 0; i < 200; i++) api.camera(car, place, player);
+  for (let i = 0; i < 200; i++) api.camera(car, place as Point, player as Player);
 };
 
 const restart = async () => {
-  const createCarSound = (...args) => {
+  const createCarSound = (...args: unknown[]) => {
     soundsMade.push(args);
     return engine;
   };
@@ -131,7 +155,7 @@ test('Drive_AnyCar_RemembersItForOtherModules', () => {
 for (const cap of [9, 14, 30])
   test(`Drive_FullThrottleWithCap${cap}_DoesNotGoFasterThanCap`, () => {
     // Arrange
-    const speeds = [];
+    const speeds: number[] = [];
 
     // Act
     ride(20, { throttle: 1, cap }, () => speeds.push(car.speed));
@@ -144,7 +168,7 @@ for (const cap of [9, 14, 30])
 test('Drive_MuchFasterThanCap_BrakesByItself', () => {
   // Arrange
   car.speed = 20;
-  const lights = [];
+  const lights: unknown[] = [];
 
   // Act
   ride(1, { cap: 14 }, () => lights.push(car.isBraking));
@@ -309,7 +333,7 @@ test('Drive_PersonAlreadyLying_IsNotHitAgain', async () => {
   assert.equal(people.hits.length, 0);
 });
 
-for (const [speed, expected] of [[4.5, 1.5], [40, 4]])
+for (const [speed, expected] of [[4.5, 1.5], [40, 4]] as const)
   test(`Drive_PersonHitAt${speed}_ForceIs${expected}`, async () => {
     // Arrange
     people = createCrowd({}, { body: {} }, { body: {} });
@@ -325,7 +349,7 @@ for (const [speed, expected] of [[4.5, 1.5], [40, 4]])
 
 test('Drive_PeopleNotReady_KeepsDriving', async () => {
   // Arrange
-  people = undefined;
+  people = undefined as unknown as typeof people;
   await restart();
   car.speed = 10;
 
@@ -343,7 +367,7 @@ const drift = () => {
 
 test('Drive_Drift_LeavesSkidMarksAndSmoke', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
 
   // Act
   drift();
@@ -354,13 +378,13 @@ test('Drive_Drift_LeavesSkidMarksAndSmoke', () => {
 
 test('Drive_Drift_MarksAndSmokeAsBefore', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
   const written = [];
 
   // Act
   ride(4, { throttle: 1 });
   ride(1, { steering: 1, handbrake: true }, () => (car.x += car.speed * FRAME * Math.sin(car.a), car.y += car.speed * FRAME * Math.cos(car.a)));
-  written.push([...geometry.attributes.position.array.slice(0, 12 * 40)], [...geometry.attributes.aT.array.slice(0, 8 * 40)]);
+  written.push([...geometry!.attributes.position.array.slice(0, 12 * 40)], [...geometry!.attributes.aT.array.slice(0, 8 * 40)]);
 
   // Assert
   matchesGolden('car/traces', { written, count: marksDrawn(), puffs: smoke().filter((_, i: number) => i % 10 === 0) });
@@ -368,7 +392,7 @@ test('Drive_Drift_MarksAndSmokeAsBefore', () => {
 
 test('Drive_CruisingStraight_LeavesNoTraces', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
   car.speed = 15;
 
   // Act
@@ -388,7 +412,7 @@ test('Drive_DriftBeforeFirstFrame_LeavesNoTraces', () => {
 
 test('Drive_WetRoad_SmokesLess', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
   drift();
   const dry = smoke().length;
   game.log.length = 0;
@@ -404,14 +428,14 @@ test('Drive_WetRoad_SmokesLess', () => {
 
 test('Drive_WetRoad_LeavesPalerMarks', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
   const slide = () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 });
-  const strongest = () => geometry.attributes.aT.array.reduce((most: number, value: number, i: number) => (i % 2 ? most : Math.max(most, value)), 0);
+  const strongest = () => geometry!.attributes.aT.array.reduce((most: number, value: number, i: number) => (i % 2 ? most : Math.max(most, value)), 0);
   ride(0.5, {}, slide);
   const dry = strongest();
   game.sharedUniforms.uWet.value = 1;
   ride(0.1, {}, slide);
-  geometry.attributes.aT.array.fill(0);
+  geometry!.attributes.aT.array.fill(0);
 
   // Act
   ride(1, {}, slide);
@@ -422,7 +446,7 @@ test('Drive_WetRoad_LeavesPalerMarks', () => {
 
 test('Drive_SlideWithoutMoving_DoesNotStretchMark', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
   ride(4, { throttle: 1 });
   const before = marksDrawn();
   const place = { ...car };
@@ -436,9 +460,9 @@ test('Drive_SlideWithoutMoving_DoesNotStretchMark', () => {
 
 test('Drive_CarMovedFarWhileSliding_DoesNotDrawMarkAcrossCity', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
   const longest = () => {
-    const { array } = geometry.attributes.position;
+    const { array } = geometry!.attributes.position;
     return Math.max(...Array.from({ length: marksDrawn() }, (_, i) => hypot(array[i * 12] - array[i * 12 + 9], array[i * 12 + 2] - array[i * 12 + 11])));
   };
   const move = () => (car.y += car.speed * FRAME);
@@ -454,28 +478,28 @@ test('Drive_CarMovedFarWhileSliding_DoesNotDrawMarkAcrossCity', () => {
 
 test('Drive_LongDrift_ReusesOldestMarks', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
   const slide = () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 });
   ride(1, {}, slide);
-  const first = [...geometry.attributes.position.array.slice(0, 12)];
+  const first = [...geometry!.attributes.position.array.slice(0, 12)];
 
   // Act
   ride(10, {}, slide);
 
   // Assert
-  assert.equal(marksDrawn(), geometry.attributes.position.array.length / 12);
-  assert.notDeepEqual([...geometry.attributes.position.array.slice(0, 12)], first);
+  assert.equal(marksDrawn(), geometry!.attributes.position.array.length / 12);
+  assert.notDeepEqual([...geometry!.attributes.position.array.slice(0, 12)], first);
 });
 
 test('Drive_NewMark_AsksToRedrawBuffers', () => {
   // Arrange
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
 
   // Act
   ride(1, {}, () => Object.assign(car, { y: car.y + 0.5, speed: 10, sideSpeed: 6 }));
 
   // Assert
-  assert.deepEqual([geometry.attributes.position.needsUpdate, geometry.attributes.aT.needsUpdate], [true, true]);
+  assert.deepEqual([geometry!.attributes.position.needsUpdate, geometry!.attributes.aT.needsUpdate], [true, true]);
 });
 
 test('Frame_EveryFrame_StepsCrashAndCreatesMarksOnce', () => {
@@ -483,9 +507,9 @@ test('Frame_EveryFrame_StepsCrashAndCreatesMarksOnce', () => {
   const kit = createKit();
 
   // Act
-  api.frame(kit, { on: true });
+  api.frame(kit as unknown as SkidKit, { on: true });
   const { view } = api;
-  api.frame(kit, { on: false });
+  api.frame(kit as unknown as SkidKit, { on: false });
 
   // Assert
   assert.deepEqual([crashSteps, shown.length], [2, 1]);
@@ -494,12 +518,12 @@ test('Frame_EveryFrame_StepsCrashAndCreatesMarksOnce', () => {
 
 test('Frame_FirstFrame_DrawsMarksAsTransparentLayer', () => {
   // Act
-  api.frame(createKit(), { on: true });
+  api.frame(createKit() as unknown as SkidKit, { on: true });
 
   // Assert
   assert.equal(shown[0].transparent, true);
   assert.equal(shown[0].depthWrite, false);
-  assert.deepEqual(geometry.index.slice(0, 12), [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  assert.deepEqual(geometry!.index.slice(0, 12), [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
 });
 
 const dash = () => document.querySelector('#dash');
@@ -512,8 +536,8 @@ test('Draw_Driving_ShowsSpeedAndGear', () => {
   api.draw(car);
 
   // Assert
-  assert.ok(dash().classList.contains('on') && !dash().classList.contains('hot'));
-  assert.deepEqual([dash().querySelector('b').textContent, dash().querySelector('.v span').textContent, dash().querySelector('.t i').style.transform], ['4', '109', 'scaleX(0.500)']);
+  assert.ok(dash()!.classList.contains('on') && !dash()!.classList.contains('hot'));
+  assert.deepEqual([dash()!.querySelector('b')!.textContent, dash()!.querySelector('.v span')!.textContent, dash()!.querySelector<HTMLElement>('.t i')!.style.transform], ['4', '109', 'scaleX(0.500)']);
 });
 
 test('Draw_ReverseNearRedline_ShowsRAndHotScale', () => {
@@ -524,8 +548,8 @@ test('Draw_ReverseNearRedline_ShowsRAndHotScale', () => {
   api.draw(car);
 
   // Assert
-  assert.ok(dash().classList.contains('hot'));
-  assert.deepEqual([dash().querySelector('b').textContent, dash().querySelector('.v span').textContent, dash().querySelector('.t i').style.transform], ['R', '36', 'scaleX(1.000)']);
+  assert.ok(dash()!.classList.contains('hot'));
+  assert.deepEqual([dash()!.querySelector('b')!.textContent, dash()!.querySelector('.v span')!.textContent, dash()!.querySelector<HTMLElement>('.t i')!.style.transform], ['R', '36', 'scaleX(1.000)']);
 });
 
 test('Draw_ExactlyAtHotLimit_IsNotHot', () => {
@@ -536,18 +560,18 @@ test('Draw_ExactlyAtHotLimit_IsNotHot', () => {
   api.draw(car);
 
   // Assert
-  assert.equal(dash().classList.contains('hot'), false);
+  assert.equal(dash()!.classList.contains('hot'), false);
 });
 
 test('Draw_InsideAndOutside_MarksInsideView', () => {
   // Act
   api.draw(car);
-  const inside = dash().classList.contains('in');
+  const inside = dash()!.classList.contains('in');
   api.nextView();
   api.draw(car);
 
   // Assert
-  assert.deepEqual([inside, dash().classList.contains('in')], [true, false]);
+  assert.deepEqual([inside, dash()!.classList.contains('in')], [true, false]);
 });
 
 test('Draw_ManyFrames_KeepsOneDash', () => {
@@ -564,10 +588,10 @@ test('Frame_LeftCar_HidesDash', () => {
   api.draw(car);
 
   // Act
-  api.frame(createKit(), { on: false });
+  api.frame(createKit() as unknown as SkidKit, { on: false });
 
   // Assert
-  assert.equal(dash().classList.contains('on'), false);
+  assert.equal(dash()!.classList.contains('on'), false);
 });
 
 test('NextView_ThreeTimes_ReturnsInside', () => {
@@ -603,7 +627,7 @@ test('KeyL_OnFoot_DoesNothing', () => {
   assert.equal(api.inside, true);
 });
 
-for (const [name, options] of [['Held', { repeat: true }], ['OtherKey', { code: 'KeyK' }]])
+for (const [name, options] of [['Held', { repeat: true }], ['OtherKey', { code: 'KeyK' }]] as const)
   test(`KeyL_${name}_DoesNothing`, () => {
     // Act
     press(options);
@@ -675,7 +699,7 @@ test('Heading_Slow_IsZero', () => {
 test('Camera_OpenStreet_StandsBehindAndAboveCar', () => {
   // Arrange
   Object.assign(car, { x: 10, y: 20, g: 3 });
-  const place = {};
+  const place = {} as Point;
 
   // Act
   lookFromBehind(place);
@@ -686,7 +710,7 @@ test('Camera_OpenStreet_StandsBehindAndAboveCar', () => {
 
 test('Camera_SecondOuterView_IsFartherAndHigher', () => {
   // Arrange
-  const [near, far] = [{}, {}];
+  const [near, far] = [{} as Point, {} as Point];
   lookFromBehind(near);
 
   // Act
@@ -698,7 +722,7 @@ test('Camera_SecondOuterView_IsFartherAndHigher', () => {
 
 test('Camera_HighSpeed_MovesAwayNoMoreThanLimit', () => {
   // Arrange
-  const [slow, fast] = [{}, {}];
+  const [slow, fast] = [{} as Point, {} as Point];
   car.speed = 10;
   lookFromBehind(slow);
   api.nextView();
@@ -714,7 +738,7 @@ test('Camera_HighSpeed_MovesAwayNoMoreThanLimit', () => {
 
 test('Camera_ViewChanged_MovesSmoothly', () => {
   // Arrange
-  const [before, after] = [{}, {}];
+  const [before, after] = [{} as Point, {} as Point];
   lookFromBehind(before);
   api.nextView();
 
@@ -727,7 +751,7 @@ test('Camera_ViewChanged_MovesSmoothly', () => {
 
 test('Camera_PlayerLooksDown_RisesAboveCar', () => {
   // Arrange
-  const place = {};
+  const place = {} as Point;
 
   // Act
   lookFromBehind(place, { yaw: Math.PI / 2, pitch: -0.5 });
@@ -739,7 +763,7 @@ test('Camera_PlayerLooksDown_RisesAboveCar', () => {
 test('Camera_PlayerLooksUp_StaysAboveGround', () => {
   // Arrange
   car.g = 2;
-  const place = {};
+  const place = {} as Point;
 
   // Act
   lookFromBehind(place, { yaw: 0, pitch: 1 });
@@ -748,11 +772,11 @@ test('Camera_PlayerLooksUp_StaysAboveGround', () => {
   assert.equal(place.y, 2.35);
 });
 
-for (const [name, wall, expected] of [['NearWall', 4, 3.1], ['RightAtWall', 1, 1.2]])
+for (const [name, wall, expected] of [['NearWall', 4, 3.1], ['RightAtWall', 1, 1.2]] as const)
   test(`Camera_${name}_StopsBeforeWall`, () => {
     // Arrange
     game.isInsideBuilding = (_, y: number) => y <= -wall;
-    const place = {};
+    const place = {} as Point;
 
     // Act
     lookFromBehind(place);
@@ -763,7 +787,7 @@ for (const [name, wall, expected] of [['NearWall', 4, 3.1], ['RightAtWall', 1, 1
 
 test('Camera_BodySwaying_FollowsQuarterwise', () => {
   // Arrange
-  const [still, raised] = [{}, {}];
+  const [still, raised] = [{} as Point, {} as Point];
   lookFromBehind(still);
   car.heave = 0.5;
 
@@ -815,7 +839,7 @@ test('Sound_HandbrakeSlide_UsesRearWheelSlip', () => {
 
   // Assert
   assert.ok(api.state.slipRear > 0.3);
-  assert.equal(heard('update')[0][1].slide, Math.max(api.state.slipFront, api.state.slipRear / 0.6));
+  assert.equal((heard('update')[0][1] as { slide: number }).slide, Math.max(api.state.slipFront, api.state.slipRear / 0.6));
 });
 
 test('Sound_AfterShifts_TellsEachShiftOnce', () => {
@@ -845,7 +869,7 @@ test('Sound_EveryFrame_TellsShiftBeforeUpdate', () => {
   assert.deepEqual([order[0], order.at(-1), order.at(-2)], ['start', 'update', 'shift']);
 });
 
-for (const [name, options, stops] of [['LeftCar', { on: false }, 1], ['Paused', { dt: 0 }, 0], ['SoundOff', { allowed: false }, 0], ['NoContext', { ac: null }, 0]])
+for (const [name, options, stops] of [['LeftCar', { on: false }, 1], ['Paused', { dt: 0 }, 0], ['SoundOff', { allowed: false }, 0], ['NoContext', { ac: null }, 0]] as const)
   test(`Sound_${name}_MutesAndForgetsShifts`, () => {
     // Arrange
     hear();

@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { clamp } from '../shared/math.ts';
+import type { CarState } from '../engine/page/player/car-drive/state.ts';
 
 export const createDash = () => {
   const style = document.createElement('style');
@@ -10,14 +10,14 @@ body:is(.mapon,.bare,.hid,.gpon) #dash{display:none}@media(pointer:coarse){#dash
   const root = Object.assign(document.createElement('div'), { id: 'dash' });
   root.innerHTML = '<b></b><div class="r"><div class="v"><span></span><small>км/ч</small></div><div class="t"><i></i></div></div>';
   document.body.append(style, root);
-  const [gear, speed, bar] = ['b', '.v span', '.t i'].map((query) => root.querySelector(query));
+  const [gear, speed, bar] = ['b', '.v span', '.t i'].map((query) => root.querySelector(query) as HTMLElement);
   return {
-    show(car, inside) {
+    show(car: Pick<CarState, 'rpm' | 'gear' | 'speed' | 'sideSpeed'>, inside: boolean) {
       root.classList.add('on');
       root.classList.toggle('in', inside);
       root.classList.toggle('hot', car.rpm > 5400);
-      gear.textContent = car.gear < 0 ? 'R' : car.gear;
-      speed.textContent = Math.round(Math.hypot(car.speed, car.sideSpeed) * 3.6);
+      gear.textContent = car.gear < 0 ? 'R' : car.gear as unknown as string;
+      speed.textContent = Math.round(Math.hypot(car.speed, car.sideSpeed) * 3.6) as unknown as string;
       bar.style.transform = `scaleX(${clamp(car.rpm / 6800, 0, 1).toFixed(3)})`;
     },
     hide: () => root.classList.remove('on'),

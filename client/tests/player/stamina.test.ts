@@ -1,11 +1,11 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { createStamina } from '../../src/player/footwork/stamina.ts';
+import type { Stamina } from '../../src/player/footwork/stamina.ts';
 
 const STEP = 0.05;
-let stamina;
+let stamina: Stamina;
 
 const spendTime = (seconds: number, effort = 0) => {
   for (let time = 0; time < seconds; time += STEP) stamina.step(effort, STEP);

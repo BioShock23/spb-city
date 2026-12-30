@@ -1,51 +1,69 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { createStreet } from '../support/car-street.ts';
 import { createGame } from '../support/game.ts';
+import type { GameDouble } from '../support/game.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { startCrash } from '../support/subjects/car-crash.ts';
 import { createWorld } from '../support/world.ts';
+import type { Crash } from '../../src/car/crash.ts';
+import type { WorldClock } from '../support/world.ts';
+import type { CarState } from '../../src/engine/page/player/car-drive/state.ts';
+import type { DetailTile } from '../../src/engine/page/tiles/tile-assembly/kit.ts';
+import type { TrafficCar } from '../../src/engine/page/traffic/cars/car-record.ts';
+import type { StruckCar, Wreck } from '../../src/car/wrecks.ts';
+import type { StreetOptions } from '../support/car-street.ts';
+
+interface SoundPlace {
+  nearness: number;
+  side: number;
+}
+
+interface Asked {
+  from: number[];
+  heading: number[];
+  limit: number;
+}
 
 const { abs, hypot } = Math;
 const OTHER_MASS = 0.8;
 const AUDIO = { destination: 'speakers' };
 const RED = 0.4;
 
-let clock;
-let game;
-let people;
-let crash;
-let sound;
-let street;
+let clock: WorldClock;
+let game: GameDouble;
+let people: ReturnType<typeof createCrowd>;
+let crash: Crash;
+let sound: ReturnType<typeof createSound>;
+let street: ReturnType<typeof createStreet>;
 
-const createCrowd = (target = null) => ({
-  asked: [],
-  hits: [],
-  trace(from, heading, limit) {
+const createCrowd = (target: unknown = null) => ({
+  asked: [] as Asked[],
+  hits: [] as { person: unknown; direction: number[]; force: number }[],
+  trace(from: number[], heading: number[], limit: number) {
     this.asked.push({ from, heading, limit });
     return target && { target, distance: 1 };
   },
-  hit(person, direction, force) {
+  hit(person: unknown, direction: number[], force: number) {
     this.hits.push({ person, direction, force });
   },
 });
 
 const createSound = () => ({
-  outputs: [],
-  hits: [],
-  skids: [],
-  hit(power, place) {
+  outputs: [] as unknown[][],
+  hits: [] as { power: number; place: SoundPlace }[],
+  skids: [] as number[],
+  hit(power: number, place: SoundPlace) {
     this.hits.push({ power, place });
   },
-  skid(level) {
+  skid(level: number) {
     this.skids.push(level);
   },
 });
 
-const start = async (options = {}) => {
-  const createCrashSound = (...args) => {
+const start = async (options: Partial<StreetOptions> = {}) => {
+  const createCrashSound = (...args: unknown[]) => {
     sound.outputs.push(args);
     return sound;
   };
@@ -53,20 +71,20 @@ const start = async (options = {}) => {
   street = createStreet(game, { crash, ...options });
 };
 
-const createPlayer = (overrides = {}) => ({ x: 0, y: 0, a: 0, w: 0, rollSpeed: 0, ...overrides });
-const standing = (overrides = {}) => ({ x: 0, y: 4.4, z: -0.15, yaw: 0, kind: 1, colorSeed: RED, on: 1, ...overrides });
-const driving = (overrides = {}) => ({ ...standing(), speed: 8, ...overrides });
+const createPlayer = (overrides: object = {}) => ({ x: 0, y: 0, a: 0, w: 0, rollSpeed: 0, ...overrides }) as CarState;
+const standing = (overrides: object = {}) => ({ x: 0, y: 4.4, z: -0.15, yaw: 0, kind: 1, colorSeed: RED, on: 1, ...overrides }) as Wreck;
+const driving = (overrides: object = {}) => ({ ...standing(), speed: 8, ...overrides }) as unknown as TrafficCar & Wreck;
 /** Удар носом игрока в машину впереди: нормаль смотрит от неё к игроку. */
-const ram = (ref, speed, { car = createPlayer(), side = 0, across = 0 } = {}) => crash.strike(car, ref, across, speed, 0, -1, side, 2.2);
+const ram = (ref: StruckCar, speed: number, { car = createPlayer(), side = 0, across = 0 } = {}) => crash.strike(car, ref, across, speed, 0, -1, side, 2.2)!;
 const run = (seconds: number) => {
   for (let i = 0; i < Math.round(seconds * 60); i++) {
     clock.frame();
     crash.step();
   }
 };
-const shove = (car, velocity) => {
+const shove = (car: StruckCar, velocity: object) => {
   ram(car, 5);
-  return Object.assign(crash.bodies.at(-1), { vx: 0, vy: 0, w: 0 }, velocity);
+  return Object.assign(crash.bodies.at(-1)!, { vx: 0, vy: 0, w: 0 }, velocity);
 };
 const emitted = () => game.log.filter(([name]) => name === 'DB.emit').length;
 
@@ -92,7 +110,7 @@ test('Strike_StandingCar_PushesItAndSlowsPlayer', () => {
   assert.ok(car.vy > vy);
 });
 
-for (const [name, options, velocity] of [['Straight', {}, 0], ['OffCenter', { side: 0.8 }, 0], ['Sliding', { side: -0.6, across: 5 }, 0], ['Slow', {}, 0]])
+for (const [name, options, velocity] of [['Straight', {}, 0], ['OffCenter', { side: 0.8 }, 0], ['Sliding', { side: -0.6, across: 5 }, 0], ['Slow', {}, 0]] as const)
   test(`Strike_${name}_KeepsTotalMomentum`, () => {
     // Arrange
     const car = standing();
@@ -238,7 +256,7 @@ test('Strike_StandingCar_RocksAndDamagesIt', () => {
   assert.ok(car.bodySway[1] < 0 && car.bodySway[5] > 0 && car.awake);
 });
 
-for (const [name, speed, bursts] of [['Weak', 1.9, 0], ['Medium', 3, 2], ['Strong', 14, 3]])
+for (const [name, speed, bursts] of [['Weak', 1.9, 0], ['Medium', 3, 2], ['Strong', 14, 3]] as const)
   test(`Strike_${name}_ThrowsWreckageBursts${bursts}`, () => {
     // Arrange
     const car = standing();
@@ -266,7 +284,7 @@ test('Strike_Strong_WreckageAsBefore', () => {
 test('Strike_DrivingCar_TakesItFromTrafficWithItsSpeed', () => {
   // Arrange
   const car = driving();
-  game.cars.push({ x: 90, y: 90 }, car);
+  game.cars.push({ x: 90, y: 90 } as TrafficCar, car);
 
   // Act
   const [, vy, hit] = ram(car, 18);
@@ -289,11 +307,11 @@ test('Strike_DrivingCarAgain_HitsSameBody', () => {
   const result = ram(car, 30);
 
   // Assert
-  assert.ok(result[2] > 10);
+  assert.ok(result![2] > 10);
   assert.deepEqual([crash.bodies.length, game.log.filter(([name]) => name === 'TF.kill').length], [1, 1]);
 });
 
-for (const [name, car, speed] of [['Bus', { bus: 1 }, 20], ['Convoy', { convoyPlace: 0 }, 20], ['WeakTouch', {}, 9.1]])
+for (const [name, car, speed] of [['Bus', { bus: 1 }, 20], ['Convoy', { convoyPlace: 0 }, 20], ['WeakTouch', {}, 9.1]] as const)
   test(`Strike_Driving${name}_LeavesItInTraffic`, () => {
     // Arrange
     const ref = driving(car);
@@ -338,10 +356,10 @@ test('Strike_ParkedCar_MovesItFromParkingToStreet', () => {
 
   // Assert
   const [body] = crash.bodies;
-  assert.equal(result[2], 10);
+  assert.equal(result![2], 10);
   assert.deepEqual([body.x, body.y, body.yaw, body.colorSeed, body.lit], [0, 4.4, 0, RED, 0]);
   assert.ok(game.still.includes(body) && body.vy > 0 && !body.driver);
-  assert.deepEqual([cell.park[0], cell.park[4], cell.drawnParkedCars[4], crash.version], [50, 1e9, 1e9, 1]);
+  assert.deepEqual([cell.park[0], cell.park[4], cell.drawnParkedCars![4], crash.version], [50, 1e9, 1e9, 1]);
 });
 
 test('Strike_ParkedOnSidewalk_StandsHigher', () => {
@@ -383,13 +401,13 @@ test('Step_ParkingLoadedAgain_HidesMovedCarAgain', () => {
   assert.deepEqual([fresh.park[0], crash.version, crash.bodies.length], [1e9, 2, 1]);
 });
 
-for (const [name, change] of [['CellUnloaded', () => game.detailTiles.clear()], ['CellWithoutParking', () => game.detailTiles.set('0:0', { o: [0, 0] })], ['ParkingShorter', () => game.detailTiles.set('0:0', { o: [0, 0], park: [] })]])
+for (const [name, change] of [['CellUnloaded', () => game.detailTiles.clear()], ['CellWithoutParking', () => game.detailTiles.set('0:0' as unknown as number, { o: [0, 0] } as unknown as DetailTile)], ['ParkingShorter', () => game.detailTiles.set('0:0' as unknown as number, { o: [0, 0], park: [] } as unknown as DetailTile)]] as const)
   test(`Step_${name}_KeepsVersion`, () => {
     // Arrange
     const cell = street.park([0, -4.4, Math.PI, RED]);
     ram(crash.parked(cell, 0), 5);
     change();
-    game.detailTiles.forEach((other) => delete other.pk);
+    game.detailTiles.forEach((other) => delete (other as { pk?: number[] }).pk);
 
     // Act
     run(0.1);
@@ -442,7 +460,7 @@ test('Step_AfterOffCenterHit_MovesAsBefore', () => {
   matchesGolden('car/crash-slide', path);
 });
 
-for (const [name, weather] of [['Wet', 'uWet'], ['Winter', 'uWinter']])
+for (const [name, weather] of [['Wet', 'uWet'], ['Winter', 'uWinter']] as const)
   test(`Step_${name}Road_SlidesFarther`, async () => {
     // Arrange
     const slideFrom = () => {
@@ -642,10 +660,10 @@ test('Step_ManyTouchingCars_StaysCalm', () => {
   assert.ok(crash.bodies.every((body) => !body.awake && hypot(body.x, body.y) < 40));
 });
 
-for (const [name, height] of [['Cliff', () => null], ['HighStep', (y: number) => (y > 6 ? 2 : 0)]])
+for (const [name, height] of [['Cliff', () => null], ['HighStep', (y: number) => (y > 6 ? 2 : 0)]] as const)
   test(`Step_${name}_TurnsCarBack`, async () => {
     // Arrange
-    await start({ ground: (_, y: number) => (y > 6 ? height(y) : 0) });
+    await start({ ground: (_: number, y: number) => (y > 6 ? height(y) : 0) });
     const car = standing();
     game.still.push(car);
     shove(car, { vy: 10 });
@@ -659,7 +677,7 @@ for (const [name, height] of [['Cliff', () => null], ['HighStep', (y: number) =>
 
 test('Step_LowCurb_LiftsCar', async () => {
   // Arrange
-  await start({ ground: (_, y: number) => (y > 6 ? 0.15 : 0) });
+  await start({ ground: (_: number, y: number) => (y > 6 ? 0.15 : 0) });
   const car = standing();
   game.still.push(car);
   shove(car, { vy: 10 });
@@ -691,7 +709,7 @@ test('Step_PeopleInFront_AreThrown', async () => {
   assert.ok(abs(people.asked[0].from[1] - 1.7) < 1e-6 && abs(people.asked[0].limit - 2.1 - 10 / 60) < 1e-6);
 });
 
-for (const [name, target, velocity, hits] of [['SlowCar', {}, 2.9, 0], ['LyingPerson', { body: {} }, 10, 0], ['NobodyThere', null, 10, 0]])
+for (const [name, target, velocity, hits] of [['SlowCar', {}, 2.9, 0], ['LyingPerson', { body: {} }, 10, 0], ['NobodyThere', null, 10, 0]] as const)
   test(`Step_${name}_HitsNobody`, async () => {
     // Arrange
     people = createCrowd(target);
@@ -707,7 +725,7 @@ for (const [name, target, velocity, hits] of [['SlowCar', {}, 2.9, 0], ['LyingPe
     assert.equal(people.hits.length, hits);
   });
 
-for (const [speed, force] of [[3.5, 1.2], [30, 4]])
+for (const [speed, force] of [[3.5, 1.2], [30, 4]] as const)
   test(`Step_PersonHitAt${speed}_ForceIs${force}`, async () => {
     // Arrange
     people = createCrowd({});
@@ -725,7 +743,7 @@ for (const [speed, force] of [[3.5, 1.2], [30, 4]])
 
 test('Step_PeopleNotReady_KeepsMoving', async () => {
   // Arrange
-  people = undefined;
+  people = undefined as unknown as typeof people;
   await start();
   const car = standing();
   game.still.push(car);
@@ -752,7 +770,7 @@ test('Step_HeavyDamage_SmokesFromHood', () => {
   // Assert
   const puffs = game.log.filter(([name]) => name === 'DB.emit');
   assert.ok(puffs.length >= 17 && puffs.length <= 18);
-  assert.ok(puffs.every(([, , x]) => abs(x) < 5));
+  assert.ok(puffs.every(([, , x]) => abs(x as number) < 5));
 });
 
 test('Step_DrivenCarAfterCrash_FlashesHazards', () => {
@@ -843,7 +861,7 @@ test('Step_CarTakenFromStreet_IsForgottenEvenNearby', () => {
   assert.deepEqual([crash.bodies.length, car.body], [0, false]);
 });
 
-for (const [count, left] of [[40, 40], [41, 40]])
+for (const [count, left] of [[40, 40], [41, 40]] as const)
   test(`Step_${count}MovedCars_Keeps${left}Nearest`, () => {
     // Arrange
     const cars = Array.from({ length: count }, (_, i) => standing({ x: (i % 7) * 10, y: 10 + i * 3 }));
@@ -923,9 +941,9 @@ test('Block_NoBodies_ReturnsNull', () => {
   assert.equal(place, null);
 });
 
-const near = (actual, expected: number[]) => assert.ok(actual.every((value: number, i: number) => abs(value - expected[i]) < 1e-9), `${actual} != ${expected}`);
+const near = (actual: number[] | null, expected: readonly number[]) => assert.ok(actual!.every((value: number, i: number) => abs(value - expected[i]) < 1e-9), `${actual} != ${expected}`);
 
-for (const [name, point, expected] of [['Right', [0.5, 4.4], [1.25, 4.4]], ['Left', [-0.5, 4.4], [-1.25, 4.4]], ['Front', [0, 6.8], [0, 6.9]], ['Rear', [0, 2], [0, 1.9]], ['Center', [0, 4.4], [1.25, 4.4]]])
+for (const [name, point, expected] of [['Right', [0.5, 4.4], [1.25, 4.4]], ['Left', [-0.5, 4.4], [-1.25, 4.4]], ['Front', [0, 6.8], [0, 6.9]], ['Rear', [0, 2], [0, 1.9]], ['Center', [0, 4.4], [1.25, 4.4]]] as const)
   test(`Block_InsideMovedCar${name}_PushesToNearestSide`, () => {
     // Arrange
     const car = standing();
@@ -933,7 +951,7 @@ for (const [name, point, expected] of [['Right', [0.5, 4.4], [1.25, 4.4]], ['Lef
     shove(car, {});
 
     // Act
-    const place = crash.block(...point);
+    const place = crash.block(...(point as unknown as [number, number]));
 
     // Assert
     near(place, expected);
@@ -952,7 +970,7 @@ test('Block_InsideTurnedCar_PushesAcrossIt', () => {
   near(place, [1, 5.65]);
 });
 
-for (const [name, point] of [['Beside', [1.3, 4.4]], ['Behind', [0, 1.8]], ['Far', [30, 30]]])
+for (const [name, point] of [['Beside', [1.3, 4.4]], ['Behind', [0, 1.8]], ['Far', [30, 30]]] as const)
   test(`Block_${name}MovedCar_ReturnsNull`, () => {
     // Arrange
     const car = standing();
@@ -960,7 +978,7 @@ for (const [name, point] of [['Beside', [1.3, 4.4]], ['Behind', [0, 1.8]], ['Far
     shove(car, {});
 
     // Act
-    const place = crash.block(...point);
+    const place = crash.block(...(point as unknown as [number, number]));
 
     // Assert
     assert.equal(place, null);
@@ -1071,7 +1089,7 @@ test('Step_BodyHitsWall_Crunches', async () => {
   assert.ok(sound.hits.length >= 1 && sound.hits[0].power > 0.5);
 });
 
-for (const [speed, crunches] of [[2, 1], [1.2, 0]])
+for (const [speed, crunches] of [[2, 1], [1.2, 0]] as const)
   test(`Step_BodyTouchesWallAt${speed}_Crunches${crunches}Times`, async () => {
     // Arrange
     await start({ audio: AUDIO, walls: [{ x: 0, y: 7.7, length: 1, width: 20 }] });
@@ -1143,7 +1161,7 @@ test('Strike_AnchoredCar_StaysOnPlace', () => {
 test('ClearParked_CarStandsInsideParked_HidesOnlyThatOne', () => {
   // Arrange
   const cell = { origin: [0, 0], park: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED], drawnParkedCars: [10, -10, Math.PI, RED, 13, -10, Math.PI, RED] };
-  game.detailTiles.set(game.tileOf(250, 250), cell);
+  game.detailTiles.set(game.tileOf(250, 250), cell as unknown as DetailTile);
   const { version } = crash;
 
   // Act

@@ -1,13 +1,73 @@
-// @ts-nocheck
 import { magazineReload, pistol, PUMP_TIME, rifle, RIFLE_GRAB, shotgun } from './reload.ts';
+import type { Weapon as Carried } from '../net/protocol.ts';
+import type { Reload } from './reload/plan.ts';
+
+export type WeaponName = Exclude<Carried, 'empty'>;
+
+/** ручной затвор: сколько идёт цикл, когда начинается и в какой его доле вылетает гильза и досылается патрон */
+export interface BoltCycle {
+  time: number;
+  delay: number;
+  eject: number;
+  push: number;
+}
+
+/** как ведёт себя оружие; точки и сдвиги в осях оружия, углы в радианах */
+export interface Weapon {
+  title: string;
+  automatic: boolean;
+  /** секунд между выстрелами */
+  interval: number;
+  damage: number;
+  range?: number;
+  falloff: number[];
+  capacity: number;
+  reserve: number;
+  /** затвор остаётся сзади, когда магазин пуст */
+  boltLocks?: boolean;
+  pump?: boolean;
+  /** дробин в выстреле */
+  pellets?: number;
+  cycle?: BoltCycle;
+  bolt?: { reach: number[]; axis: number[]; turn: number };
+  /** место в руках от бедра */
+  at: number[];
+  turn: number[];
+  muzzle: number[];
+  slideTravel: number;
+  climb: number;
+  spread: number;
+  flash: number;
+  /** откуда вылетает гильза и насколько сильно */
+  port: number[];
+  toss: number;
+  smoke: { heat: number; puffs: number };
+  /** толчок предметов и сила, с которой падают люди */
+  punch: number;
+  force: number;
+  hand: number[];
+  grip: number[];
+  grab: number[];
+  reload: Reload;
+  /** глушитель */
+  quiet?: boolean;
+}
+
+/** где держат магазин и куда рука тянется к затвору */
+interface Feeding {
+  place: number[];
+  bolt?: number[];
+  tempo?: number;
+  byHand?: boolean;
+}
 
 export const REST = [0, 0, 0];
 const HIDDEN = [-0.08, -0.5, 0.1];
 
 /** Перезарядка оружия с приставным магазином: place, где магазин держат, и bolt, куда рука тянется к затвору. */
-const fedFrom = (grip: number[], { place, bolt, tempo, byHand }) => {
-  const from = (point: number[]) => point && point.map((value: number, i: number) => value - grip[i]);
-  return { grip, grab: from(place), reload: magazineReload({ grab: from(place), bolt: from(bolt), tempo, byHand }) };
+const fedFrom = (grip: number[], { place, bolt, tempo, byHand }: Feeding) => {
+  const from = (point?: number[]) => point && point.map((value: number, i: number) => value - grip[i]);
+  return { grip, grab: from(place)!, reload: magazineReload({ grab: from(place)!, bolt: from(bolt), tempo, byHand }) };
 };
 
 /**
@@ -15,7 +75,7 @@ const fedFrom = (grip: number[], { place, bolt, tempo, byHand }) => {
  * falloff: [полный урон до, дальше уже не падает, какая доля остаётся], в метрах.
  * cycle: после выстрела затвор передёргивают вручную. pump: патроны вставляют по одному.
  */
-export const WEAPONS = {
+export const WEAPONS: Record<WeaponName, Weapon> = {
   rifle: {
     title: 'AR-15', automatic: true, interval: 0.085, damage: 18, falloff: [40, 130, 0.5], capacity: 30, reserve: 120, boltLocks: true,
     at: [0.09, -0.104, -0.25], turn: [0.015, 0.05, 0], muzzle: [0, 0.017, -0.35], slideTravel: 0.04, climb: 0.0078, spread: 0.006, flash: 0.12, port: [0.02, 0.03, -0.02], toss: 1.1, smoke: { heat: 0.16, puffs: 2 }, punch: 8, force: 3,

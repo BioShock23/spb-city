@@ -1,7 +1,10 @@
-// @ts-nocheck
 import { markPlace, toClip } from '../shared/clip.ts';
 import { everyFrame } from '../shared/frame.ts';
 import { createMapPlace, fillMark } from '../shared/map-place.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { StandingCar } from '../engine/page/traffic/cars/car-record.ts';
+
+export type CarFinder = ReturnType<typeof startCarFinder>;
 
 const ROOF = 1.9;
 const DOT = 8;
@@ -30,7 +33,7 @@ const createElement = (tag: string, id: string, innerHTML: string) => {
  * Показывает, где стоит машина игрока, и предлагает сесть, когда он подошёл.
  * shared: машины общие, на миникарте все свободные поблизости, а метку на экране включает advise.
  */
-export const startCarFinder = (game, { shared = false } = {}) => {
+export const startCarFinder = (game: Game, { shared = false } = {}) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
   const board = createElement('button', 'board', '<kbd>Z</kbd><span>Сесть в машину</span>');
   const mark = createElement('div', 'carmark', `${ICON}<span></span>`);
@@ -42,25 +45,25 @@ export const startCarFinder = (game, { shared = false } = {}) => {
   });
 
   let advice = { reach: 0, hurry: false };
-  let hurriedAt = null;
-  const distanceTo = (car) => Math.hypot(car.x - game.player.x, car.y - game.player.y);
+  let hurriedAt: number | null = null;
+  const distanceTo = (car: StandingCar) => Math.hypot(car.x - game.player.x, car.y - game.player.y);
 
   const parked = () => (game.mode === 'car' ? null : game.playerCar.parkedCar);
   const onFoot = () => game.mode === 'walk';
 
   const onMap = (reach: number) => {
-    if (shared) return game.fleet.free.filter((car) => distanceTo(car) < reach).sort((a, b) => distanceTo(a) - distanceTo(b)).slice(0, MOST_ON_MAP);
-    return parked() ? [parked()] : [];
+    if (shared) return game.fleet!.free.filter((car: StandingCar) => distanceTo(car) < reach).sort((a, b) => distanceTo(a) - distanceTo(b)).slice(0, MOST_ON_MAP);
+    return parked() ? [parked()!] : [];
   };
 
-  const showMark = (car) => {
+  const showMark = (car: StandingCar) => {
     const [across, up] = markPlace(toClip(game.camera, [car.x, car.z + ROOF, -car.y]));
     mark.style.transform = `translate(${((across + 1) / 2) * innerWidth}px,${((1 - up) / 2) * innerHeight}px) translate(-50%,-100%)`;
     mark.classList.toggle('hurry', advice.hurry);
-    mark.lastChild.textContent = `${Math.round(distanceTo(car))} м`;
+    mark.lastChild!.textContent = `${Math.round(distanceTo(car))} м`;
   };
 
-  const isMarked = (car) => (shared ? distanceTo(car) < advice.reach : game.carMarked);
+  const isMarked = (car: StandingCar) => (shared ? distanceTo(car) < advice.reach : game.carMarked);
 
   /** Совет висит недолго и только когда есть на чём ехать. */
   const isHinted = (now: number) => {
@@ -73,15 +76,15 @@ export const startCarFinder = (game, { shared = false } = {}) => {
     const car = parked();
     const near = Boolean(car) && game.canBoard();
     board.hidden = !near;
-    mark.hidden = !car || near || !onFoot() || !isMarked(car);
+    mark.hidden = !car || near || !onFoot() || !isMarked(car!);
     hint.hidden = !isHinted(now);
-    if (!mark.hidden) showMark(car);
+    if (!mark.hidden) showMark(car!);
   });
 
   return {
     /** Общую машину показывать на экране не дальше reach метров, hurry: на ней сейчас быстрее. */
-    advise: (next) => (advice = next),
-    drawMap(canvas, scale: number, edge: number) {
+    advise: (next: { reach: number; hurry: boolean }) => (advice = next),
+    drawMap(canvas: CanvasRenderingContext2D, scale: number, edge: number) {
       const place = createMapPlace(game.player, scale, edge);
       for (const car of onMap(edge / scale)) {
         const [x, y] = place(car);

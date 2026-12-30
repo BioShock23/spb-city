@@ -1,12 +1,12 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { matchesGolden } from '../support/golden.ts';
 import { loadSprint } from '../support/subjects/sprint.ts';
 import { createWorld } from '../support/world.ts';
+import type { WorldClock } from '../support/world.ts';
 
-let createSprint, cadence, clock, sprint;
+let createSprint: typeof import('../../src/weapon/sprint.ts').createSprint, cadence: (speed: number) => number, clock: WorldClock, sprint: ReturnType<typeof createSprint>;
 
 beforeEach(async () => {
   ({ clock } = createWorld());
@@ -33,9 +33,9 @@ const isTactical = (forward = 1) => {
   sprint.ask(true, forward, false);
   return sprint.boost() > 1;
 };
-const near = (actual: number, expected, slack = 0.01) => assert.ok(Math.abs(actual - expected) < slack, `${actual} != ${expected}`);
+const near = (actual: number, expected: number, slack = 0.01) => assert.ok(Math.abs(actual - expected) < slack, `${actual} != ${expected}`);
 
-for (const [speed, expected] of [[0, 0], [2, 3.5], [4.2, 7.35], [11, 10.75]])
+for (const [speed, expected] of [[0, 0], [2, 3.5], [4.2, 7.35], [11, 10.75]] as const)
   test(`Cadence_Speed${speed}_WidensStrideAboveWalk`, () => {
     // Arrange
     const walked = speed;
@@ -80,7 +80,7 @@ test('Ask_Busy_BlocksRunning', () => {
   assert.equal(running, false);
 });
 
-for (const [seconds, expected] of [[0.34, false], [0.37, true]])
+for (const [seconds, expected] of [[0.34, false], [0.37, true]] as const)
   test(`Ask_${seconds}SecondsAfterInterrupt_Runs${expected}`, () => {
     // Arrange
     sprint.interrupt();
@@ -118,7 +118,7 @@ test('Boost_SinglePress_IsOrdinaryRun', () => {
   assert.equal(sprint.boost(), 1);
 });
 
-for (const [gap, expected] of [[319, true], [320, false]])
+for (const [gap, expected] of [[319, true], [320, false]] as const)
   test(`Boost_SecondPressAfter${gap}ms_Tactical${expected}`, () => {
     // Arrange
     tapThenHold(gap);
@@ -267,7 +267,7 @@ test('Step_TacticalSprint_RaisesGun', () => {
   assert.equal(sprint.ready, false);
 });
 
-for (const [reason, motion] of [['SlowSpeed', { speed: 5 }], ['Reloading', { reloading: true }], ['NotAsked', { wanted: false }]])
+for (const [reason, motion] of [['SlowSpeed', { speed: 5 }], ['Reloading', { reloading: true }], ['NotAsked', { wanted: false }]] as const)
   test(`Step_${reason}_KeepsGunReady`, () => {
     // Arrange
     down();
@@ -291,7 +291,7 @@ test('Step_JustAboveMovingSpeed_Carries', () => {
   near(sprint.carry, 1);
 });
 
-for (const [age, moves] of [[149, true], [150, false]])
+for (const [age, moves] of [[149, true], [150, false]] as const)
   test(`Step_AskedAgo${age}ms_Carries${moves}`, () => {
     // Arrange
     sprint.ask(true, 1, false);
@@ -319,8 +319,8 @@ test('Step_InterruptedWhileRunning_ReturnsGunAndReportsReady', () => {
 
 test('Step_RunThenTacticalThenStop_MovesAsBefore', () => {
   // Arrange
-  const path = [];
-  const record = (frames: number, motion?) => {
+  const path: unknown[] = [];
+  const record = (frames: number, motion?: Parameters<typeof run>[1]) => {
     for (let i = 0; i < frames; i++) {
       run(1 / 60, motion);
       path.push([sprint.carry, sprint.raise, sprint.ready]);
@@ -352,7 +352,7 @@ test('Place_AtRest_KeepsHipPose', () => {
   assert.deepEqual(sprint.look(1.3).map(Math.abs), [0, 0, 0]);
 });
 
-for (const name of ['pistol', 'rifle', 'shotgun'])
+for (const name of ['pistol', 'rifle', 'shotgun'] as const)
   for (const tactical of [false, true])
     test(`Place_${name}${tactical ? 'Tactical' : 'Running'}_SwaysAsBefore`, () => {
       // Arrange
@@ -379,7 +379,7 @@ test('Hand_Phases_SwingsFreeHandAsBefore', () => {
   matchesGolden('weapon/sprint-hand', hands);
 });
 
-for (const [name, start, expected] of [['Holding', down, 7], ['DoubleTap', tapThenHold, 8.5]])
+for (const [name, start, expected] of [['Holding', down, 7], ['DoubleTap', tapThenHold, 8.5]] as const)
   test(`Boost_BattleShift${name}_IsSlowerThanInCity`, () => {
     // Arrange
     sprint = createSprint({ battle: true });

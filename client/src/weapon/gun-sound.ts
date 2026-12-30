@@ -1,11 +1,32 @@
-// @ts-nocheck
 import { SOUNDS } from './gun-sound/table.ts';
+
+/** запись и секунда, с которой в ней начинается звук */
+interface Clip {
+  buffer: AudioBuffer;
+  start: number;
+}
+
+interface Playing {
+  level: number;
+  rate: number;
+  pan: number;
+  tone: number;
+  delay: number;
+}
+
+/** куда идут выстрелы и куда перезарядка, гильзы и щелчки */
+export interface GunOuts {
+  shots: AudioNode;
+  hands: AudioNode;
+}
+
+export type GunSound = ReturnType<typeof createGunSound>;
 
 const SILENCE = 0.02;
 const PITCH_SPREAD = 0.03;
 const FILES = [...new Set(Object.values(SOUNDS).flatMap(({ files }) => files))];
 
-const soundStart = (buffer) => {
+const soundStart = (buffer: AudioBuffer) => {
   const samples = buffer.getChannelData(0);
   const first = samples.findIndex((value: number) => Math.abs(value) > SILENCE);
   return Math.max(0, first / buffer.sampleRate - 0.001);
@@ -18,12 +39,12 @@ const loadClip = async (context: BaseAudioContext, folder: string, file: string)
   return { buffer, start: soundStart(buffer) };
 };
 
-const pickFile = (files, previous) => {
+const pickFile = (files: string[], previous?: string) => {
   const fresh = files.filter((file) => files.length === 1 || file !== previous);
   return fresh[Math.floor(Math.random() * fresh.length)];
 };
 
-const startClip = (context: BaseAudioContext, output: AudioNode, clip, { level, rate, pan, tone, delay }) => {
+const startClip = (context: BaseAudioContext, output: AudioNode, clip: Clip, { level, rate, pan, tone, delay }: Playing) => {
   const source = Object.assign(context.createBufferSource(), { buffer: clip.buffer });
   const gain = context.createGain();
   gain.gain.value = level;
@@ -36,13 +57,13 @@ const startClip = (context: BaseAudioContext, output: AudioNode, clip, { level, 
 };
 
 /** outputs: отдельно для выстрелов shots и для перезарядки, гильз и щелчков hands. */
-export const createGunSound = (context: BaseAudioContext, outputs, folder = 'sounds/') => {
-  const clips = new Map();
-  const last = new Map();
+export const createGunSound = (context: BaseAudioContext, outputs: GunOuts, folder = 'sounds/') => {
+  const clips = new Map<string, Clip>();
+  const last = new Map<string, string>();
   const ready = Promise.all(FILES.map(async (file) => clips.set(file, await loadClip(context, folder, file))))
     .catch((error) => console.warn(error.message));
 
-  const play = (step: string, weapon, loudness = 1, pan = 0, tone = 0, delay = 0) => {
+  const play = (step: string, weapon?: string | null, loudness = 1, pan = 0, tone = 0, delay = 0) => {
     const name = `${weapon}-${step}` in SOUNDS ? `${weapon}-${step}` : step;
     const { files, level, rate = 1 } = SOUNDS[name];
     const file = pickFile(files, last.get(name));

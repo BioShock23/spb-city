@@ -1,19 +1,40 @@
-// @ts-nocheck
 import { FALL_TIME } from '../people/body.ts';
 import { createStage } from '../shared/stage.ts';
 import { bodyHeight } from '../shared/stance.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { Pose } from '../engine/page/people/pose-library.ts';
+import type { GuestTarget } from '../people/targets.ts';
+import type { StagePlace, StandingFigure } from '../shared/stage.ts';
+
+/** тот, кем управляет другая игра */
+export interface Actor extends StandingFigure {
+  id: number;
+  pitch: number;
+  /** секунд после смерти, 0 у живого */
+  dead: number;
+  lowered?: number;
+}
+
+interface TroupeOptions<One> {
+  place: StagePlace;
+  slots: number;
+  poseOf: (actor: One) => Pose;
+  dress?: (slot: number, actor: One | null) => void;
+  /** упал: пора лить кровь */
+  onFall?: (actor: One) => void;
+}
 
 /**
  * Фигуры тех, кем управляет другая игра. Место в сцене закреплено за каждым, пока он виден.
  * poseOf ставит позу, dress(slot, actor) одевает, actor = null раздевает.
  */
-export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onFall }) => {
-  const owners = new Array(slots).fill(null);
-  const bleeding = new Set();
+export const createTroupe = <One extends Actor>(game: Game, { place, slots, poseOf, dress = () => {}, onFall }: TroupeOptions<One>) => {
+  const owners: (number | null)[] = new Array(slots).fill(null);
+  const bleeding = new Set<number>();
   const stage = createStage(game, place);
-  let shown = new Map();
+  let shown = new Map<number, One>();
 
-  const seat = (id) => {
+  const seat = (id: number) => {
     if (owners.includes(id)) return;
     const wanted = id % slots;
     const slot = owners[wanted] === null ? wanted : owners.indexOf(null);
@@ -25,12 +46,12 @@ export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onF
     dress(slot, null);
   };
 
-  const show = (slot: number, actor) => {
+  const show = (slot: number, actor: One) => {
     stage.show(slot, actor, poseOf(actor));
     dress(slot, actor);
   };
 
-  const bleed = (actor) => {
+  const bleed = (actor: One) => {
     if (!actor.dead) bleeding.delete(actor.id);
     else if (actor.dead > FALL_TIME && !bleeding.has(actor.id)) {
       bleeding.add(actor.id);
@@ -41,22 +62,22 @@ export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onF
   return {
     man: stage.man,
     /** В кого можно попасть: живые, кого сейчас видно на экране. */
-    targets: () =>
+    targets: (): GuestTarget[] =>
       owners.flatMap((id) => {
-        const actor = shown.get(id);
-        return actor && !actor.dead ? [{ kind: 'player', id, x: actor.x, z: -actor.y, bottom: actor.height, height: bodyHeight(actor.lowered), radius: 0.3 }] : [];
+        const actor = shown.get(id!);
+        return actor && !actor.dead ? [{ kind: 'player', id: id!, x: actor.x, z: -actor.y, bottom: actor.height, height: bodyHeight(actor.lowered), radius: 0.3 }] : [];
       }),
     /** Конец ствола длиной reach или null, если фигуры сейчас нет. */
-    muzzle(id: number, reachOf) {
+    muzzle(id: number, reachOf: (actor: One) => number) {
       const [slot, actor] = [owners.indexOf(id), shown.get(id)];
       if (slot < 0 || !actor) return null;
-      const hand = stage.man(slot).hand('R');
-      const [x, y] = stage.scene().world(hand.x, hand.z);
+      const hand = stage.man(slot)!.hand('R');
+      const [x, y] = stage.scene()!.world(hand.x, hand.z);
       const [reach, flat] = [reachOf(actor), Math.cos(actor.pitch)];
       return [x + Math.sin(actor.yaw) * flat * reach, hand.y + stage.base + 0.05 + Math.sin(actor.pitch) * reach, -y - Math.cos(actor.yaw) * flat * reach];
     },
     /** expected: кто-то может появиться, фигуры стоит подготовить, даже если рядом пока никого. */
-    show(actors, expected = true) {
+    show(actors: One[], expected = true) {
       const present = new Map(actors.map((actor) => [actor.id, actor]));
       shown = new Map();
       const leaving = owners.flatMap((id, slot) => (id === null || present.has(id) ? [] : [slot]));
@@ -67,10 +88,10 @@ export const createTroupe = (game, { place, slots, poseOf, dress = () => {}, onF
       if (!stage.call(game.player)) return;
       shown = present;
       actors.forEach(bleed);
-      owners.forEach((id, slot) => (id === null ? hide(slot) : show(slot, present.get(id))));
+      owners.forEach((id, slot) => (id === null ? hide(slot) : show(slot, present.get(id)!)));
     },
     /** Переставляет одного из показанных, не трогая остальных. */
-    move(actor) {
+    move(actor: One) {
       const slot = owners.indexOf(actor.id);
       if (slot >= 0 && shown.has(actor.id) && stage.man(slot)) stage.show(slot, actor, poseOf(actor));
     },

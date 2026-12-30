@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -7,19 +6,21 @@ import { matchesGolden } from '../support/golden.ts';
 import { loadShells } from '../support/subjects/shells.ts';
 import { createKit, instancesOf } from '../support/weapon-kit.ts';
 import { createWorld } from '../support/world.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { BufferAttribute } from 'three';
 
 const STEP = 1 / 60;
 const RADIUS = { pistol: 0.0055, rifle: 0.0055, shotgun: 0.0105 };
 
-let createShells;
+let createShells: typeof import('../../src/weapon/shells.ts').createShells;
 
 beforeEach(async () => {
   createWorld();
   ({ createShells } = await loadShells());
 });
 
-const setUp = (overrides?) => {
-  const landed = [];
+const setUp = (overrides?: object) => {
+  const landed: { name: string; loudness: number }[] = [];
   const shells = createShells(createGame(overrides), { onLand: (name, loudness) => landed.push({ name, loudness }) });
   const kit = createKit();
   const visible = () => {
@@ -29,13 +30,13 @@ const setUp = (overrides?) => {
   const wait = (seconds: number) => {
     for (let i = 0; i < Math.round(seconds / STEP); i++) shells.step(STEP);
   };
-  const drop = (name = 'pistol', { at = [0, 1, 0], speed = [0, 0, 0], yaw = 0 } = {}) => shells.add(name, { at, speed, yaw });
+  const drop = (name: WeaponName = 'pistol', { at = [0, 1, 0], speed = [0, 0, 0], yaw = 0 } = {}) => shells.add(name, { at, speed, yaw });
   return { landed, shells, kit, visible, wait, drop };
 };
 
-const near = (actual, expected: number, gap = 1e-4) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
+const near = (actual: number, expected: number, gap = 1e-4) => assert.ok(Math.abs(actual - expected) < gap, `${actual} вместо ${expected}`);
 
-for (const name of ['pistol', 'rifle', 'shotgun']) {
+for (const name of ['pistol', 'rifle', 'shotgun'] as const) {
   test(`Step_${name}CaseThrown_FliesAsBefore`, () => {
     // Arrange
     const { visible, wait, drop } = setUp();
@@ -175,9 +176,9 @@ test('Step_NoGroundBelow_FallsToWaterLevel', () => {
 
 test('Step_GroundAsked_UsesGameCoordinatesAndHeightAboveCase', () => {
   // Arrange
-  const asked = [];
+  const asked: number[][] = [];
   const { shells, drop } = setUp({
-    ground: (...args) => {
+    ground: (...args: number[]) => {
       asked.push(args);
       return 0;
     },
@@ -245,7 +246,7 @@ test('Draw_DifferentWeapons_OnlyShotgunCaseIsPlastic', () => {
   const { visible, drop } = setUp();
 
   // Act
-  for (const name of ['pistol', 'rifle', 'shotgun']) drop(name);
+  for (const name of ['pistol', 'rifle', 'shotgun'] as const) drop(name);
 
   // Assert
   assert.deepEqual(visible().map(({ plastic }) => plastic), [0, 0, 1]);
@@ -284,7 +285,7 @@ test('Draw_HasCases_ShowsMeshAndUploadsPlaces', () => {
 
   // Assert
   const [{ userData, geometry }] = kit.meshes;
-  assert.deepEqual([userData.on, geometry.attributes.iA.needsUpdate, geometry.attributes.iB.needsUpdate], [true, true, true]);
+  assert.deepEqual([userData.on, (geometry.attributes.iA as BufferAttribute).needsUpdate, (geometry.attributes.iB as BufferAttribute).needsUpdate], [true, true, true]);
 });
 
 test('Draw_FirstTime_BuildsCaseShapeAsBefore', () => {

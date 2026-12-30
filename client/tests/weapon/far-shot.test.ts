@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -30,10 +29,10 @@ test('ToneAt_FartherShot_SoundsDuller', () => {
 
 test('FarShot_WithSuppressor_NoFlashAndSilentAfterHundredFortyMeters', () => {
   // Arrange
-  const [played, flashes] = [[], []];
+  const [played, flashes]: [[step: string, loudness: number][], number[]] = [[], []];
   const game = { player: { x: 0, y: 0, yaw: 0 }, particles: { emit: () => flashes.push(1) } };
-  const weapon = { state: { tracers: [] }, sound: { play: (step, name, loudness) => played.push([step, loudness]) } };
-  const show = createFarShot({ game, weapon });
+  const weapon = { state: { tracers: [] }, sound: { play: (step: string, name: string, loudness: number) => played.push([step, loudness]) } };
+  const show = createFarShot({ game, weapon } as unknown as Parameters<typeof createFarShot>[0]);
   const shoot = (distance: number, quiet: boolean) => show({ name: 'rifle', shooter: { x: 0, y: distance }, distance, from: [0, 1, -distance], ends: [[0, 1, 0]], quiet });
 
   // Act

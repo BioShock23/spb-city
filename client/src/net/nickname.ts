@@ -1,4 +1,3 @@
-// @ts-nocheck
 const KEY = 'nickname';
 const LONGEST = 20;
 
@@ -18,21 +17,21 @@ const remember = (name: string) => {
 
 /** Запоминает ник из поля: он пригодится и без нажатия «Играть». */
 export const rememberNickname = () => {
-  const input = document.getElementById('nick');
+  const input = document.getElementById('nick') as HTMLInputElement | null;
   if (input) remember(input.value.trim());
 };
 
 /** Поле для ника на стартовом экране. */
 export const askNickname = () => {
   const input = Object.assign(document.createElement('input'), {
-    id: 'nick', type: 'text', placeholder: 'Твой ник', maxLength: LONGEST, autocomplete: 'off', spellcheck: false, value: recall(),
+    id: 'nick', type: 'text', placeholder: 'Твой ник', maxLength: LONGEST, autocomplete: 'off' as const, spellcheck: false, value: recall(),
   });
   input.addEventListener('keydown', (event) => {
     event.stopPropagation();
-    if (event.key === 'Enter' && !event.isComposing) document.getElementById('go').click();
+    if (event.key === 'Enter' && !event.isComposing) document.getElementById('go')!.click();
   });
   input.addEventListener('keyup', (event) => event.stopPropagation());
-  document.getElementById('gos').before(input);
+  document.getElementById('gos')!.before(input);
   return () => {
     const name = input.value.trim();
     remember(name);

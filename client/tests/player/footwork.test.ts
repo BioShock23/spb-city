@@ -1,10 +1,16 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createGame } from '../support/game.ts';
 import { load } from '../support/load.ts';
 import { createWorld } from '../support/world.ts';
+
+interface Lowered {
+  lowered: number;
+  stance: string;
+}
+
+type Walking = ReturnType<typeof enter>;
 
 const { createFootwork } = await load('src/player/footwork.ts');
 
@@ -41,7 +47,7 @@ test('Press_Standing_CrouchesAndSecondPressStandsUp', () => {
   // Act
   player.key();
   player.frames(60);
-  const crouched = [player.footwork.stance, player.footwork.pace, Math.round(player.game.player.lowered * 100) / 100, player.game.player.stance];
+  const crouched = [player.footwork.stance, player.footwork.pace, Math.round((player.game.player as unknown as Lowered).lowered * 100) / 100, (player.game.player as unknown as Lowered).stance];
   player.key();
   player.frames(60);
 
@@ -177,10 +183,10 @@ test('Run_PressedWhileCrouching_StandsUp', () => {
 });
 
 for (const [name, spoil] of [
-  ['CarEntered', ({ game }) => (game.mode = 'car')],
-  ['Died', ({ document }) => document.body.classList.add('dead')],
-  ['FellIntoWater', ({ game }) => (game.player.swim = 1)],
-])
+  ['CarEntered', ({ game }: Walking) => (game.mode = 'car')],
+  ['Died', ({ document }: Walking) => document.body.classList.add('dead')],
+  ['FellIntoWater', ({ game }: Walking) => (game.player.swim = 1)],
+] as const)
   test(`Frame_${name}_StandsUp`, () => {
     // Arrange
     const player = enter();
@@ -200,7 +206,7 @@ test('Key_TypedInSearchOrHeldDown_IsIgnored', () => {
   const player = enter();
 
   // Act
-  player.key('KeyC', player.document.querySelector('#field'));
+  player.key('KeyC', player.document.querySelector('#field') as HTMLElement);
   player.key('KeyC', undefined, { repeat: true });
   player.key('KeyC', undefined, { metaKey: true });
 
@@ -226,7 +232,7 @@ for (const speed of [7, 8.5])
     assert.ok(frames * STEP > 0.6 && average < speed * 1.05, `${average} ${frames}`);
   });
 
-for (const [battle, wider] of [[true, true], [false, false]])
+for (const [battle, wider] of [[true, true], [false, false]] as const)
   test(`View_RunningInBattle${battle}_WidensView${wider}`, () => {
     // Arrange
     const player = enter({ speed: 8.5, battle });

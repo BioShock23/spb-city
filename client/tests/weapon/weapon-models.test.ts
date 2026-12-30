@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { beforeEach, test } from 'node:test';
@@ -7,17 +6,19 @@ import { packGuns } from '../../scripts/gun-models.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { loadWeaponModels } from '../support/subjects/weapon-models.ts';
 import { createWorld } from '../support/world.ts';
+import type { MeshParts } from '../../src/weapon/models/unpack.ts';
+import type { WeaponModels } from '../../src/weapon/models.ts';
 
 const guns = JSON.parse(packGuns(new URL('../../models/', import.meta.url)));
 const PARTS = ['frame', 'slide', 'magazine', 'hand'];
-const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'];
+const GUNS = ['pistol', 'rifle', 'shotgun', 'beretta', 'mp9', 'apc9', 'scar', 'aa12', 'mrad', 'barrett'] as const;
 /** Правая рука, которая передёргивает затвор, и сменные модули. */
-const EXTRA = {
+const EXTRA: Record<string, string[]> = {
   mrad: ['right'],
   rifle: ['irons', 'holographic', 'collimator', 'magnifier', 'suppressor', 'vertical', 'angled', 'pointer', 'compensator', 'longMagazine', 'shortMagazine', 'openHand'],
 };
 
-const pack = (...triangles) => Buffer.from(Int16Array.from(triangles.flat()).buffer).toString('base64');
+const pack = (...triangles: number[][]) => Buffer.from(Int16Array.from(triangles.flat()).buffer).toString('base64');
 const RED = [1, 0, 0];
 const GREEN = [0, 1, 0];
 const tiny = {
@@ -26,15 +27,15 @@ const tiny = {
   parts: { frame: pack([1, 0, 0, 0, 100, 0, 0, 0, 100, 0]), slide: pack([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), magazine: pack() },
 };
 
-let models;
+let models: WeaponModels;
 
 beforeEach(async () => {
   createWorld();
   models = await loadWeaponModels(guns);
 });
 
-const vertices = (data) => Array.from({ length: data.length / 9 }, (_, i) => data.slice(i * 9, i * 9 + 9));
-const summary = (data) => {
+const vertices = (data: number[]) => Array.from({ length: data.length / 9 }, (_, i) => data.slice(i * 9, i * 9 + 9));
+const summary = (data: number[]) => {
   const points = vertices(data);
   const column = (i: number) => points.map((point) => point[i]);
   return {
@@ -47,8 +48,8 @@ const summary = (data) => {
   };
 };
 // Нулевая нормаль допустима: в исходных моделях есть вырожденные треугольники
-const unitOrZeroNormals = (data) => vertices(data).map((v) => Math.hypot(v[3], v[4], v[5])).every((length) => length === 0 || Math.abs(length - 1) < 1e-6);
-const summaries = (built) => Object.fromEntries(Object.entries(built).map(([part, data]) => [part, summary(data)]));
+const unitOrZeroNormals = (data: number[]) => vertices(data).map((v) => Math.hypot(v[3], v[4], v[5])).every((length) => length === 0 || Math.abs(length - 1) < 1e-6);
+const summaries = (built: MeshParts) => Object.fromEntries(Object.entries(built).map(([part, data]) => [part, summary(data)]));
 
 for (const name of GUNS) {
   test(`Build_${name}_HasSolidParts`, () => {

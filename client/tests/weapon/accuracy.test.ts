@@ -1,17 +1,18 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { AIMED, createAccuracy, createSway } from '../../src/weapon/accuracy.ts';
 import { WEAPONS } from '../../src/weapon/catalog.ts';
+import type { WeaponName } from '../../src/weapon/catalog.ts';
+import type { Movement } from '../../src/weapon/accuracy.ts';
 
 const STEP = 1 / 60;
 const STILL = { speed: 0, air: false };
-const settle = (accuracy, name: string, motion, seconds = 1) => {
+const settle = (accuracy: ReturnType<typeof createAccuracy>, name: WeaponName, motion: Movement, seconds = 1) => {
   for (let i = 0; i < seconds / STEP; i++) accuracy.step(name, STEP, motion);
 };
 /** Самый большой сдвиг прицела за seconds секунд. */
-const widest = (sway, seconds: number, wanted: boolean, legs?) => {
+const widest = (sway: ReturnType<typeof createSway>, seconds: number, wanted: boolean, legs?: { crouched?: number; moving?: number }) => {
   let most = 0;
   for (let i = 0; i < seconds / STEP; i++) {
     sway.step(STEP, wanted);

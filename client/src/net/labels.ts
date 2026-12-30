@@ -1,20 +1,28 @@
-// @ts-nocheck
 import { project } from '../shared/project.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { Peer } from './peers.ts';
+
+interface Label {
+  name: string;
+  distance: number;
+  at: number[];
+  health: number;
+}
 
 const LIMIT = 12;
 const FAR = 200;
 const FADE = 120;
-const ABOVE = { car: 2.1, other: 2.05 };
+const ABOVE: Record<string, number> = { car: 2.1, other: 2.05 };
 
 const { hypot, max, min } = Math;
 
 /** Ники над головами: видны и сквозь дома, чтобы проще найти друг друга. */
-export const createLabels = (game) => {
+export const createLabels = (game: Pick<Game, 'player' | 'camera'>) => {
   const root = Object.assign(document.createElement('div'), { id: 'nicks' });
   const tags = Array.from({ length: LIMIT }, () => root.appendChild(Object.assign(document.createElement('span'), { innerHTML: '<b></b><i></i>' })));
   document.body.append(root);
 
-  const place = (peer) => {
+  const place = (peer: Peer) => {
     const distance = hypot(peer.x - game.player.x, peer.y - game.player.y);
     if (!peer.name || distance > FAR) return null;
     const at = project(game.camera, [peer.x, peer.height + (ABOVE[peer.mode] ?? ABOVE.other) - (peer.lowered ?? 0), -peer.y]);
@@ -22,13 +30,13 @@ export const createLabels = (game) => {
   };
 
   return {
-    show(peers) {
-      const visible = peers.map(place).filter(Boolean).sort((a, b) => a.distance - b.distance);
+    show(peers: Peer[]) {
+      const visible = (peers.map(place).filter(Boolean) as Label[]).sort((a, b) => a.distance - b.distance);
       tags.forEach((tag, i) => {
         const label = visible[i];
         tag.hidden = !label;
         if (!label) return;
-        const [name, life] = tag.children;
+        const [name, life] = tag.children as unknown as HTMLElement[];
         if (name.textContent !== label.name) name.textContent = label.name;
         tag.classList.toggle('hurt', label.health > 0 && label.health < 100);
         tag.classList.toggle('dead', !label.health);

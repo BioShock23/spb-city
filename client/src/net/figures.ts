@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { fallAmount } from '../people/body.ts';
 import { lyingPose } from '../people/scene-pose.ts';
 import { aimPose } from '../shared/aim-pose.ts';
@@ -11,6 +10,31 @@ import { NEVER, UNDERGROUND } from '../shared/stage.ts';
 import { walkPose } from '../shared/walk-pose.ts';
 import { barrelOf, createGuns } from './guns.ts';
 import { createTroupe } from './troupe.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { Pose } from '../engine/page/people/pose-library.ts';
+import type { Stage } from '../engine/page/places/scene-engine/stage.ts';
+import type { Fall } from '../shared/fall-shape.ts';
+import type { Stance, Weapon } from './protocol.ts';
+import type { Actor } from './troupe.ts';
+
+/** фигура игрока: чужого или своего, когда его видно со стороны */
+export interface Figure extends Actor {
+  mode: string;
+  weapon: Weapon;
+  stance?: Stance;
+  vx: number;
+  vy: number;
+  pace: number;
+  phase: number;
+  kick: number;
+  /** лежит на воздухе: от 0 под куполом до 1 в падении */
+  prone?: number;
+  sink?: number;
+  crouched?: number;
+  sliding?: number;
+}
+
+export type Figures = ReturnType<typeof createFigures>;
 
 const SLOTS = 16;
 const RUNNING = 3.5;
@@ -41,17 +65,17 @@ const DIVE = { ...REACH, tilt: 152, leftLeg: [-2, 3], rightLeg: [-2, 3], leftKne
 const FLARE = { ...FALL, tilt: 46, leftLeg: [30, 18], rightLeg: [30, 18] };
 const SIDE_ROLL = 38;
 
-const isGliding = ({ mode, dead }) => isInAir(mode) && !dead;
-const isArmed = ({ weapon, dead, mode }) => !dead && !isInAir(mode) && weapon !== 'empty';
-const isRunning = ({ pace, stance }) => pace > RUNNING && stance !== 'slide';
+const isGliding = ({ mode, dead }: Pick<Figure, 'mode' | 'dead'>) => isInAir(mode) && !dead;
+const isArmed = ({ weapon, dead, mode }: Pick<Figure, 'weapon' | 'mode' | 'dead'>) => !dead && !isInAir(mode) && weapon !== 'empty';
+const isRunning = ({ pace, stance }: Pick<Figure, 'pace' | 'stance'>) => pace > RUNNING && stance !== 'slide';
 
-const fallPose = (peer) => {
+const fallPose = (peer: Fall) => {
   const { reach, aside, dive } = fallShape(peer);
   const pose = mixPose(mixPose(FALL, reach < 0 ? FLARE : REACH, Math.abs(reach)), DIVE, dive);
   return { ...pose, roll: aside * SIDE_ROLL };
 };
 
-const poseOf = (peer) => {
+const poseOf = (peer: Figure): Pose => {
   const pitch = peer.pitch * DEGREES;
   if (peer.dead) return lyingPose(walkPose({ phase: 0, pace: 0 }), { sign: -1, amount: fallAmount(peer.dead) });
   if (isGliding(peer)) return { ...mixPose({ ...GLIDE, roll: 0 }, fallPose({ sink: 0, ...peer }), peer.prone ?? 0), head: [-pitch * 0.5, 0, 0] };
@@ -61,13 +85,13 @@ const poseOf = (peer) => {
 };
 
 /** В полёте смотрит туда, куда летит. */
-const alongFlight = (peer) => (isGliding(peer) ? { ...peer, yaw: headingOf(peer) } : peer);
+const alongFlight = (peer: Figure) => (isGliding(peer) ? { ...peer, yaw: headingOf(peer) } : peer);
 
 /** Фигуры других игроков с оружием в руках. */
-export const createFigures = (game, { onFall, slots = SLOTS } = {}) => {
-  let guns = [];
+export const createFigures = (game: Game, { onFall, slots = SLOTS }: { onFall?: (figure: Figure) => void; slots?: number } = {}) => {
+  let guns: ReturnType<typeof createGuns>[] = [];
 
-  const build = (scene) => {
+  const build = (scene: Stage) => {
     guns = Array.from({ length: slots }, (_, i) => {
       const look = LOOKS[i % LOOKS.length];
       scene.man({ ...look, shoes: '#15161a', solid: false, y: UNDERGROUND, x: i });
@@ -76,18 +100,18 @@ export const createFigures = (game, { onFall, slots = SLOTS } = {}) => {
     return {};
   };
 
-  const troupe = createTroupe(game, {
+  const troupe = createTroupe<Figure>(game, {
     place: { id: 'players', title: '', x: 0, y: 0, yaw: 0, see: NEVER, hidden: 1, size: 1000, far: 600, untouchable: true, build },
     slots,
     poseOf,
-    dress(slot: number, peer) {
+    dress(slot: number, peer: Figure | null) {
       if (!peer || !isArmed(peer)) return guns[slot]('empty');
-      const { x, y, z } = troupe.man(slot).hand('R');
+      const { x, y, z } = troupe.man(slot)!.hand('R');
       const [turn, lift] = isRunning(peer) ? [CARRIED.turn, CARRIED.lift] : [0, peer.pitch * DEGREES + peer.kick * 9];
       return guns[slot](peer.weapon, { x, y, z, a: peer.yaw * DEGREES + turn, pitch: -lift });
     },
     onFall,
   });
 
-  return { targets: troupe.targets, drawn: troupe.drawn, show: (peers, expected?) => troupe.show(peers.map(alongFlight), expected), move: (peer) => troupe.move(alongFlight(peer)), muzzle: (id: number) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
+  return { targets: troupe.targets, drawn: troupe.drawn, show: (peers: Figure[], expected?: boolean) => troupe.show(peers.map(alongFlight), expected), move: (peer: Figure) => troupe.move(alongFlight(peer)), muzzle: (id: number) => troupe.muzzle(id, ({ weapon }) => barrelOf(weapon)) };
 };

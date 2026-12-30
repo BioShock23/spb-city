@@ -1,39 +1,64 @@
-// @ts-nocheck
 import { drawParts } from './picture.ts';
 import { layOut, scaleFor, TILE } from './layout.ts';
 import { STYLE } from './style.ts';
+import type { Vec2 } from '../../engine/shared/math/vec3.ts';
+import type { WeaponName } from '../catalog.ts';
+import type { MeshParts } from '../models/unpack.ts';
+import type { ModuleOption, Rack } from '../modules/catalog.ts';
+import type { Fitted } from '../modules.ts';
+import type { Tile } from './layout.ts';
+
+interface ShownTile extends Tile {
+  element: HTMLElement;
+  about: ModuleOption;
+}
+
+/** линия от ряда плиток к модулю на оружии */
+interface Line {
+  slot: string;
+  line: SVGElement;
+  dot: SVGElement;
+  from: number[];
+}
+
+interface Shown {
+  pointer: number[];
+  near: Tile | null;
+  fitted: Fitted;
+  points: Record<string, number[]>;
+}
 
 const ICON = { width: 116, height: 46 };
 const CLOSING = 160;
 const HEADING = 14;
 const SVG = 'http://www.w3.org/2000/svg';
 
-const create = (tag: string, props = {}, ...children) => {
+const create = (tag: string, props = {}, ...children: Node[]) => {
   const element = Object.assign(document.createElement(tag), props);
   element.append(...children);
   return element;
 };
 
-const at = (element: HTMLElement, x: number, y) => (element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
+const at = (element: HTMLElement, x: number, y: number) => (element.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);
 
 /** Крестовина с модулями поверх игры. meshes(name) отдаёт детали оружия, из них рисуются значки. */
-export const createBenchScreen = (meshes) => {
+export const createBenchScreen = (meshes: (name: WeaponName) => MeshParts) => {
   document.head.append(create('style', { textContent: STYLE }));
   const root = create('div', { id: 'bench', hidden: true });
   document.body.append(root);
   const cursor = create('div', { className: 'cursor' });
   const about = create('p');
-  let [tiles, lines, hiding, described] = [[], [], 0, null];
+  let [tiles, lines, hiding, described]: [ShownTile[], Line[], number | undefined, Tile | null] = [[], [], 0, null];
 
 
-  const createLine = (svg: SVGSVGElement) => {
+  const createLine = (svg: SVGElement) => {
     const [line, dot] = ['line', 'circle'].map((tag) => document.createElementNS(SVG, tag));
-    dot.setAttribute('r', 3.5);
+    dot.setAttribute('r', 3.5 as unknown as string);
     svg.append(line, dot);
     return { line, dot };
   };
 
-  const heading = (title, own, scale: number) => {
+  const heading = (title: string, own: Tile[], scale: number) => {
     const element = create('h4', { textContent: title });
     const [x, y] = [own[0].x, Math.min(...own.map((tile) => tile.y))];
     const middle = own.length > 1 && own[0].y === own[1].y ? 0 : x;
@@ -46,7 +71,7 @@ export const createBenchScreen = (meshes) => {
     get tiles() {
       return tiles;
     },
-    open(name, rack) {
+    open(name: WeaponName, rack: Rack) {
       clearTimeout(hiding);
       const [size, parts] = [{ width: innerWidth, height: innerHeight }, meshes(name)];
       const scale = scaleFor(size);
@@ -55,12 +80,12 @@ export const createBenchScreen = (meshes) => {
       root.replaceChildren(svg);
       described = null;
       const icons = new Map(Object.values(rack).flatMap(({ options }) => {
-        const drawn = drawParts(options.map(({ part = 'frame', tip, behind }) => ({ mesh: parts[part], tip, behind })), ICON);
-        return options.map((option, i: number) => [option, drawn[i] ?? create('i', { textContent: '×' })]);
+        const drawn = drawParts(options.map(({ part = 'frame', tip, behind }) => ({ mesh: parts[part!], tip, behind })), ICON);
+        return options.map((option, i: number) => [option, drawn[i] ?? create('i', { textContent: '×' })] as const);
       }));
       tiles = layOut(rack, size).map((tile) => {
-        const option = rack[tile.slot].options.find((one) => one.name === tile.option);
-        const element = create('div', { className: 'tile' }, icons.get(option), create('span', { textContent: option.title }));
+        const option = rack[tile.slot].options.find((one) => one.name === tile.option)!;
+        const element = create('div', { className: 'tile' }, icons.get(option)!, create('span', { textContent: option.title }));
         Object.assign(element.style, { width: `${TILE.width}px`, height: `${TILE.height}px`, margin: `${-TILE.height / 2}px 0 0 ${-TILE.width / 2}px` });
         element.style.transform = `translate(${tile.x}px,${tile.y}px) scale(${scale})`;
         root.append(element);
@@ -69,7 +94,7 @@ export const createBenchScreen = (meshes) => {
       lines = Object.entries(rack).map(([slot, { title, side }]) => {
         const own = tiles.filter((tile) => tile.slot === slot);
         root.append(heading(title, own, scale));
-        const middle = { x: (own[0].x + own.at(-1).x) / 2, y: (own[0].y + own.at(-1).y) / 2 };
+        const middle = { x: (own[0].x + own.at(-1)!.x) / 2, y: (own[0].y + own.at(-1)!.y) / 2 };
         const edge = { up: [0, 1], down: [0, -1], left: [1, 0], right: [-1, 0] }[side];
         return { slot, ...createLine(svg), from: [middle.x + (edge[0] * TILE.width * scale) / 2, middle.y + (edge[1] * TILE.height * scale) / 2] };
       });
@@ -82,11 +107,11 @@ export const createBenchScreen = (meshes) => {
     close() {
       root.classList.remove('on');
       document.body.classList.remove('benching');
-      hiding = setTimeout(() => (root.hidden = true), CLOSING);
+      hiding = setTimeout(() => (root.hidden = true), CLOSING) as unknown as number;
     },
     /** near: плитка под курсором, fitted: что стоит, points: где модули видны на экране, от его середины. */
-    show({ pointer, near, fitted, points }) {
-      at(cursor, ...pointer);
+    show({ pointer, near, fitted, points }: Shown) {
+      at(cursor, ...(pointer as Vec2));
       for (const { element, slot, option } of tiles) {
         element.classList.toggle('near', near?.slot === slot && near.option === option);
         element.classList.toggle('fitted', fitted[slot] === option);
@@ -100,7 +125,7 @@ export const createBenchScreen = (meshes) => {
       }
       if (described === near) return;
       described = near;
-      const { good = [], bad = [] } = near ? tiles.find(({ slot, option }) => slot === near.slot && option === near.option).about : {};
+      const { good = [], bad = [] }: Partial<ModuleOption> = near ? tiles.find(({ slot, option }) => slot === near.slot && option === near.option)!.about : {};
       about.replaceChildren(...good.map((text) => create('span', { className: 'good', textContent: `+ ${text}` })), ...bad.map((text) => create('span', { className: 'bad', textContent: `− ${text}` })));
     },
   };

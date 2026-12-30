@@ -1,9 +1,15 @@
-// @ts-nocheck
 import { clamp } from '../shared/math.ts';
 import { approach, lerp } from '../shared/smoothing.ts';
 import { createCurve } from './curve.ts';
 import { chooseDirection, createDrivetrain, IDLE, REDLINE, turnEngine, turnGearbox } from './drivetrain.ts';
 import { createWheels, loadWheel, SPRING, TRAVEL, WHEEL_RADIUS } from './wheels.ts';
+import type { DriveInput, DriveState, DrivenCar, ShiftEvent } from '../engine/shared/driving/drive.ts';
+import type { Controls, Traction } from './drivetrain.ts';
+
+/** кузов на подвеске */
+export type CarBody = ReturnType<typeof createBody>;
+
+type Forces = ReturnType<typeof sumForces>;
 
 export { IDLE, REDLINE, WHEEL_RADIUS };
 
@@ -35,16 +41,16 @@ const createBody = () => ({
   steer: 0,
   rest: 0,
 });
-const createState = () => ({ slipRear: 0, slipFront: 0, spin: 0, angle: 0, pitch: 0, roll: 0, events: [] });
+const createState = (): Omit<DriveState, 'kick'> => ({ slipRear: 0, slipFront: 0, spin: 0, angle: 0, pitch: 0, roll: 0, events: [] });
 
-const readPedals = ({ throttle, brake, reverse, handbrake }) => ({ ...(reverse ? { accel: brake, back: throttle } : { accel: throttle, back: brake }), handbrake: handbrake ? 1 : 0 });
+const readPedals = ({ throttle, brake, reverse, handbrake }: DriveInput): Controls => ({ ...(reverse ? { accel: brake, back: throttle } : { accel: throttle, back: brake }), handbrake: handbrake ? 1 : 0 });
 
-const steer = (body, car, steering: number) => {
+const steer = (body: CarBody, car: DrivenCar, steering: number) => {
   body.steer = lerp(body.steer, steering * steerCurve(abs(car.speed)), STEER_RATE);
   car.steerAngle = body.steer * STEER_LIMIT;
 };
 
-const sumForces = (body, car, drive, controls, grip: number) => {
+const sumForces = (body: CarBody, car: DrivenCar, drive: Traction, controls: Controls, grip: number) => {
   const total = { long: 0, side: 0, up: 0, yaw: 0, pitch: 0, roll: 0 };
   for (const wheel of body.wheels) {
     const { long, side, up, reach } = loadWheel(wheel, car, body, drive, controls, grip);
@@ -58,13 +64,13 @@ const sumForces = (body, car, drive, controls, grip: number) => {
   return total;
 };
 
-const assistSpin = (body, car, { back, handbrake }, steering: number) => {
+const assistSpin = (body: CarBody, car: DrivenCar, { back, handbrake }: Controls, steering: number) => {
   const grounded = body.wheels.filter((wheel) => wheel.grounded).length;
   if (!grounded || !handbrake) return 0;
   return (steering * SPIN_ASSIST.speed * (car.speed < 0 && back > 0 ? -1 : 1) - car.w) * SPIN_ASSIST.force * assistCurve(abs(car.sideSpeed)) * (grounded / 4);
 };
 
-const moveBody = (body, car, total, assist: number, slope: number) => {
+const moveBody = (body: CarBody, car: DrivenCar, total: Forces, assist: number, slope: number) => {
   const hill = GRAVITY * 0.55 * sin(slope);
   const before = car.speed;
   const calm = 1 - LINEAR_DAMPING * STEP;
@@ -84,7 +90,7 @@ const moveBody = (body, car, total, assist: number, slope: number) => {
   }
 };
 
-const advance = (body, car, input, events) => {
+const advance = (body: CarBody, car: DrivenCar, input: DriveInput, events: ShiftEvent[]) => {
   const controls = readPedals(input);
   const [, , right, left] = body.wheels;
   chooseDirection(body.train, car.speed, controls);
@@ -93,14 +99,14 @@ const advance = (body, car, input, events) => {
   steer(body, car, input.steering);
   const total = sumForces(body, car, drive, controls, input.grip);
   moveBody(body, car, total, assistSpin(body, car, controls, input.steering), input.slope);
-  car.sideAcceleration += (total.side - car.sideAcceleration) * approach(STEP, 9);
+  car.sideAcceleration! += (total.side - car.sideAcceleration!) * approach(STEP, 9);
 };
 
-const standStill = (car, { throttle, slope }) => {
+const standStill = (car: DrivenCar, { throttle, slope }: DriveInput) => {
   if (!throttle && abs(car.speed) < 0.12 && abs(car.sideSpeed) < 0.3 && abs(slope) < 0.14) car.speed = car.sideSpeed = car.w = 0;
 };
 
-const updateGauges = (body, car, dt: number, input, speedBefore: number) => {
+const updateGauges = (body: CarBody, car: DrivenCar, dt: number, input: DriveInput, speedBefore: number) => {
   const idle = IDLE + input.throttle * (body.train.shift > 0 ? 0 : IDLE);
   car.rpm += (clamp(abs(body.train.feedback), idle, REDLINE) - car.rpm) * approach(dt, 10);
   car.forwardAcceleration += ((car.speed - speedBefore) / max(dt, 0.004) - car.forwardAcceleration) * approach(dt, 8);
@@ -108,7 +114,7 @@ const updateGauges = (body, car, dt: number, input, speedBefore: number) => {
   car.shiftTime = body.train.shift * STEP;
 };
 
-const describe = ({ wheels: [right, left, rearRight, rearLeft], pitch, roll }, car) => ({
+const describe = ({ wheels: [right, left, rearRight, rearLeft], pitch, roll }: CarBody, car: DrivenCar) => ({
   slipFront: max(right.slide, left.slide) * 0.85,
   slipRear: max(rearRight.slide, rearLeft.slide) * 0.6,
   spin: max(rearRight.spin, rearLeft.spin),
@@ -123,7 +129,7 @@ export const createDrive = () => {
 
   return {
     state,
-    step(car, dt: number, input) {
+    step(car: DrivenCar, dt: number, input: DriveInput) {
       if (!(dt > 0)) return;
       const speedBefore = car.speed;
       car.sideAcceleration ??= 0;

@@ -1,5 +1,31 @@
-// @ts-nocheck
 import { prepareInstances, showInstances } from './instances.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { EngineMesh } from '../engine/page/render/draw-batching.ts';
+import type { MaterialOptions } from '../engine/page/render/materials.ts';
+import type { DrawKit } from './instances.ts';
+
+export type Pools = ReturnType<typeof createPools>;
+
+interface Spot {
+  x: number;
+  y: number;
+  z: number;
+  size: number;
+  /** за сколько секунд растекается */
+  grow: number;
+  /** у пятна на стене: куда смотрит стена, x и z */
+  normal?: number[] | null;
+}
+
+/** новое пятно, delay: через сколько секунд появится */
+export interface Spill extends Spot {
+  delay: number;
+}
+
+interface Pool extends Spot {
+  seed: number;
+  since: number;
+}
 
 const LIMIT = 240;
 const KEEP = 100;
@@ -27,9 +53,9 @@ void main(){vec2 q=vS.z<0.?vQ:(vQ-vec2(0,.45))*1.9;float a=atan(q.y,q.x),r=lengt
  O=vec4(fog(c,vP),cover*.94);}`;
 
 const AFTER_WALLS = 3.95e6;
-const CUSTOM_BLENDING = { blending: 5, blendSrc: 204, blendDst: 205 };
+const CUSTOM_BLENDING: MaterialOptions = { blending: 5, blendSrc: 204, blendDst: 205 };
 
-const createMesh = (kit, options) => {
+const createMesh = (kit: DrawKit, options: MaterialOptions) => {
   const geometry = new kit.Geometry();
   geometry.setAttribute('position', new kit.Attribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));
   geometry.setIndex([0, 2, 1, 0, 3, 2]);
@@ -37,14 +63,14 @@ const createMesh = (kit, options) => {
   return kit.add(geometry, VERTEX, FRAGMENT, {}, '', { depthWrite: false, noShadow: true, refl: false, ...options });
 };
 
-const createLayers = (kit) => {
+const createLayers = (kit: DrawKit) => {
   const floor = createMesh(kit, { transparent: true, renderOrder: 3 });
   const wall = createMesh(kit, CUSTOM_BLENDING);
   wall.userData.sortRank = AFTER_WALLS;
   return { floor, wall };
 };
 
-const toInstance = ({ x, y, z, size, seed, since, grow, normal }, i: number, time: number) => {
+const toInstance = ({ x, y, z, size, seed, since, grow, normal }: Pool, i: number, time: number) => {
   const age = Math.max(0, time - since);
   const grown = age && 1 - (1 - Math.min(1, age / grow)) ** 2;
   const lift = 0.012 + i * 0.00006;
@@ -57,10 +83,10 @@ const toInstance = ({ x, y, z, size, seed, since, grow, normal }, i: number, tim
 };
 
 /** Пятна на земле и на стенах. У пятна на стене есть normal. */
-export const createPools = (game) => {
-  const pools = [];
+export const createPools = (game: Game) => {
+  const pools: Pool[] = [];
   const now = () => game.sharedUniforms.uTime.value;
-  let layers = null;
+  let layers: ReturnType<typeof createLayers> | null = null;
 
   const removeOld = (time: number) => {
     for (let i = pools.length - 1; i >= 0; i--) {
@@ -70,15 +96,15 @@ export const createPools = (game) => {
   };
 
   return {
-    add({ delay, ...pool }) {
+    add({ delay, ...pool }: Spill) {
       if (pools.length === LIMIT) pools.shift();
       pools.push({ ...pool, since: now() + delay, seed: Math.random() * 6.28 });
     },
-    draw(kit) {
+    draw(kit: DrawKit) {
       const time = now();
       removeOld(time);
       layers ??= createLayers(kit);
-      const show = (mesh, spots) => showInstances(mesh, spots.map((pool, i: number) => toInstance(pool, i, time)));
+      const show = (mesh: EngineMesh, spots: Pool[]) => showInstances(mesh, spots.map((pool, i: number) => toInstance(pool, i, time)));
       show(layers.floor, pools.filter(({ normal }) => !normal));
       show(layers.wall, pools.filter(({ normal }) => normal));
     },

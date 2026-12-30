@@ -1,3 +1,34 @@
+import type { AimView } from '../aim.ts';
+import type { Weapon, WeaponName } from '../catalog.ts';
+import type { Factors } from '../modules.ts';
+
+export interface ModuleOption {
+  name: string;
+  title: string;
+  part?: string | null;
+  hand?: string;
+  tip?: number;
+  behind?: boolean;
+  at?: number[];
+  /** какую деталь оружия заменяет */
+  replaces?: string;
+  good: string[];
+  bad: string[];
+  view?: Partial<AimView>;
+  weapon?: Partial<Weapon>;
+  factors?: Partial<Factors>;
+}
+
+export interface ModuleRow {
+  title: string;
+  side: 'up' | 'down' | 'left' | 'right';
+  at: number[];
+  options: ModuleOption[];
+}
+
+/** ряды модулей одного оружия по названию места */
+export type Rack = Record<string, ModuleRow>;
+
 /**
  * Сменные модули. Первый в каждом ряду стоит с самого начала: оружие находят голым.
  * part: деталь модели из src/weapon/models/modules.ts, null: модуля нет, не указана: он часть самого оружия.
@@ -7,7 +38,7 @@
  * factors: во сколько раз больше или меньше, список в modules.ts. good и bad: что об этом написать игроку.
  * at: место модуля на оружии, side: рука крестовины.
  */
-const AR15 = {
+const AR15: Rack = {
   sight: {
     title: 'Прицел', side: 'up', at: [0, 0.07, 0.01],
     options: [
@@ -60,4 +91,4 @@ const AR15 = {
 };
 
 /** Оружие, на которое можно вешать модули. */
-export const RACKS = { rifle: AR15 };
+export const RACKS: Partial<Record<WeaponName, Rack>> = { rifle: AR15 };

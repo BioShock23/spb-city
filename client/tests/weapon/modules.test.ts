@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -9,10 +8,11 @@ import { refit } from '../../src/weapon/magazine.ts';
 import { buildModules } from '../../src/weapon/models/modules.ts';
 import { createModules, standardParts } from '../../src/weapon/modules.ts';
 import { RACKS } from '../../src/weapon/modules/catalog.ts';
+import type { Reload } from '../../src/weapon/reload/plan.ts';
 
 const fitAll = (...names: string[]) => {
   const modules = createModules();
-  for (const [slot, { options }] of Object.entries(RACKS.rifle)) {
+  for (const [slot, { options }] of Object.entries(RACKS.rifle!)) {
     const wanted = options.find(({ name }) => names.includes(name));
     if (wanted) modules.fit('rifle', slot, wanted.name);
   }
@@ -34,7 +34,7 @@ test('Modules_SightAndGripFitted_WeaponAsInCatalog', () => {
 test('Modules_AnyOption_KeepsWhatServerChecks', () => {
   // Arrange
   const fields = ['damage', 'interval', 'range', 'falloff', 'pellets'];
-  const options = Object.values(RACKS.rifle).flatMap((slot) => slot.options);
+  const options = Object.values(RACKS.rifle!).flatMap((slot) => slot.options);
 
   // Act
   const changed = options.filter(({ weapon = {} }) => fields.some((field) => field in weapon));
@@ -56,7 +56,7 @@ test('Modules_FoundWeapon_KicksMoreAndAimsSlower', () => {
 
 test('Modules_EveryOptionButStandard_HasGoodSide', () => {
   // Arrange
-  const options = Object.values(RACKS.rifle).flatMap((slot) => slot.options.slice(1));
+  const options = Object.values(RACKS.rifle!).flatMap((slot) => slot.options.slice(1));
 
   // Act
   const useless = options.filter(({ good }) => !good.length);
@@ -82,7 +82,7 @@ test('Modules_EveryPart_ExistsInModel', () => {
   const built = { magazine: [1], ...buildModules(rifle, [0, -0.1, 0, 0, 0, 1, 1, 1, 1]) };
 
   // Act
-  const missing = Object.values(RACKS.rifle).flatMap(({ options }) => options).filter(({ part }) => part && !built[part]?.length);
+  const missing = Object.values(RACKS.rifle!).flatMap(({ options }) => options).filter(({ part }) => part && !(built as Record<string, number[]>)[part]?.length);
 
   // Assert
   assert.deepEqual(missing, []);
@@ -91,14 +91,14 @@ test('Modules_EveryPart_ExistsInModel', () => {
 
 test('Fit_LongMagazine_HoldsMoreAndReloadsSlower', () => {
   // Arrange
-  const usual = WEAPONS.rifle.reload({ dry: false }).duration;
+  const usual = WEAPONS.rifle.reload({ dry: false } as Parameters<Reload>[0]).duration;
 
   // Act
   const weapon = fitAll('long').weapon('rifle');
 
   // Assert
   assert.equal(weapon.capacity, 45);
-  assert.equal(weapon.reload({ dry: false }).duration, usual * 1.25);
+  assert.equal(weapon.reload({ dry: false } as Parameters<Reload>[0]).duration, usual * 1.25);
 });
 
 test('Fit_SeveralModules_EffectsMultiply', () => {
@@ -110,7 +110,7 @@ test('Fit_SeveralModules_EffectsMultiply', () => {
 
   // Assert
   assert.ok(Math.abs(modules.view('rifle').time - VIEWS.rifle.time * 1.15 * 0.78 * 0.8) < 1e-9);
-  assert.deepEqual([modules.weapon('rifle').quiet, modules.view('rifle').reticle.ring], [true, 0]);
+  assert.deepEqual([modules.weapon('rifle').quiet, modules.view('rifle')!.reticle!.ring], [true, 0]);
 });
 
 test('Fit_AnotherSight_ReplacesOldAtOnce', () => {

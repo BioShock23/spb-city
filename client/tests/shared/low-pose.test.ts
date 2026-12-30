@@ -1,13 +1,13 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { aimPose } from '../../src/shared/aim-pose.ts';
 import { lowPose } from '../../src/shared/low-pose.ts';
+import type { Pose } from '../../src/engine/page/people/pose-library.ts';
 
 const STANDING = aimPose({ phase: 0, pace: 0, pitch: 0, kick: 0 });
 /** Куда на самом деле смотрит рука: её угол отсчитывается от корпуса. */
-const armLift = ({ rightArm, torso }) => rightArm[0] - torso[0];
+const armLift = ({ rightArm, torso }: Pose) => rightArm![0] - torso![0];
 
 test('LowPose_Standing_IsLeftAsIs', () => {
   // Arrange
@@ -18,7 +18,7 @@ test('LowPose_Standing_IsLeftAsIs', () => {
   assert.equal(pose, STANDING);
 });
 
-for (const [name, amount] of [['Crouched', { crouched: 1 }], ['Sliding', { crouched: 1, sliding: 1 }]])
+for (const [name, amount] of [['Crouched', { crouched: 1 }], ['Sliding', { crouched: 1, sliding: 1 }]] as const)
   test(`LowPose_${name}_BendsKneesAndKeepsWeaponLevel`, () => {
     // Arrange
     // Act

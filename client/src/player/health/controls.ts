@@ -1,6 +1,7 @@
-// @ts-nocheck
-const hold = (event: PointerEvent) => {
-  if (!document.body.classList.contains('dead') || event.code === 'Escape' || event.metaKey || event.ctrlKey) return;
+import type { PressedKeys } from '../../engine/page/player/placement.ts';
+
+const hold = (event: Event) => {
+  if (!document.body.classList.contains('dead') || (event as KeyboardEvent).code === 'Escape' || (event as KeyboardEvent).metaKey || (event as KeyboardEvent).ctrlKey) return;
   event.preventDefault();
   event.stopImmediatePropagation();
 };
@@ -11,6 +12,6 @@ export const holdControlsOfDead = () => {
   addEventListener('pointerdown', (event) => event.pointerType !== 'mouse' && hold(event), true);
 };
 
-export const releaseKeys = (keys) => {
+export const releaseKeys = (keys: PressedKeys) => {
   for (const key of Object.keys(keys)) keys[key] = false;
 };

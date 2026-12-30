@@ -1,5 +1,5 @@
-// @ts-nocheck
 import { createFixedStep } from '../../shared/fixed-step.ts';
+import type { Carried } from '../lean.ts';
 
 /** Оружие вполоборота перед глазами: видно левый бок и верх, приклад остаётся у плеча. */
 const LOOK = { at: [0.02, 0, -0.53], turn: [0.16, 0.7, 0.24] };
@@ -18,7 +18,7 @@ const STILL = 0.001;
 const createFollower = () => {
   let [value, speed] = [0, 0];
   return {
-    pull(goal: number, [frequency, damping], dt: number) {
+    pull(goal: number, [frequency, damping]: number[], dt: number) {
       speed += (frequency ** 2 * (goal - value) - 2 * damping * frequency * speed) * dt;
       value += speed * dt;
     },
@@ -41,13 +41,13 @@ export const createBenchMotion = () => {
 
   return {
     /** cursor: курсор от середины экрана, от -1 до 1. */
-    step(dt: number, open: boolean, cursor) {
+    step(dt: number, open: boolean, cursor: number[]) {
       active ||= open;
       if (!active) return;
       time += dt;
       const pace = open ? RAISE : LOWER;
       advance(dt, (tick: number) => {
-        for (const [name, part] of Object.entries(parts)) part.pull(Number(open), pace[name], tick);
+        for (const [name, part] of Object.entries(parts)) part.pull(Number(open), pace[name as keyof typeof pace], tick);
         for (const i of [0, 1]) lean[i] += ((open ? cursor[i] : 0) - lean[i]) * FOLLOW.rate * tick;
       });
       if (open || !Object.values(parts).every(({ still }) => still)) return;
@@ -55,7 +55,7 @@ export const createBenchMotion = () => {
       [active, time] = [false, 0];
     },
     /** Место оружия: carried, пока его не осматривают. */
-    place(carried) {
+    place(carried: Carried) {
       if (!active) return carried;
       const [at, pitch, yaw, roll] = [parts.at.value, parts.pitch.value, parts.yaw.value, parts.roll.value];
       const breath = Math.sin(time * 1.7);

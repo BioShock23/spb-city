@@ -1,9 +1,19 @@
-// @ts-nocheck
 import { approach } from '../shared/smoothing.ts';
+import type { Movement } from './accuracy.ts';
+import type { WeaponName } from './catalog.ts';
+
+interface Cone {
+  stand: number;
+  move: number;
+  air: number;
+  shot: number;
+  limit: number;
+  calm: number;
+}
 
 export { MARKS, STYLE } from './crosshair.ts';
 
-const CONES = {
+const CONES: Record<WeaponName, Cone> = {
   pistol: { stand: 0.034, move: 0.024, air: 0.05, shot: 0.012, limit: 0.036, calm: 5 },
   rifle: { stand: 0.045, move: 0.034, air: 0.06, shot: 0.0075, limit: 0.045, calm: 4.5 },
   shotgun: { stand: 0.07, move: 0.022, air: 0.035, shot: 0.03, limit: 0.03, calm: 3 },
@@ -23,16 +33,16 @@ const follow = (value: number, target: number, rate: number, dt: number) => valu
 export const createHipfire = () => {
   let [moving, flying, bloom] = [0, 0, 0];
   return {
-    cone: (name: number) => {
+    cone: (name: WeaponName) => {
       const { stand, move, air } = CONES[name];
       return stand + move * moving + air * flying + bloom;
     },
-    step: (name: number, dt: number, { speed, air }) => {
+    step: (name: WeaponName, dt: number, { speed, air }: Movement) => {
       moving = follow(moving, Math.min(FASTEST, speed / WALK_SPEED), 9, dt);
       flying = follow(flying, air ? 1 : 0, air ? 20 : 7, dt);
       bloom = follow(bloom, 0, CONES[name].calm, dt);
     },
-    shot: (name: number) => (bloom = Math.min(CONES[name].limit, bloom + CONES[name].shot)),
+    shot: (name: WeaponName) => (bloom = Math.min(CONES[name].limit, bloom + CONES[name].shot)),
     reset: () => (bloom = 0),
   };
 };

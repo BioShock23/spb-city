@@ -1,5 +1,6 @@
-// @ts-nocheck
 const LIMIT = 3;
+
+export type Kits = ReturnType<typeof createKits>;
 
 /** Запас аптечек. */
 export const createKits = () => {

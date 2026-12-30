@@ -1,20 +1,21 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { createSecrecy } from '../../src/net/secrecy.ts';
+import type { Secrecy } from '../../src/net/secrecy.ts';
+import type { Motion, ServerMessage } from '../../src/net/protocol.ts';
 
-const PLACES = { 2: { x: 40, y: 0 }, 3: { x: 400, y: 0 }, 4: { x: 10, y: 0 } };
+const PLACES: Record<number, { x: number; y: number }> = { 2: { x: 40, y: 0 }, 3: { x: 400, y: 0 }, 4: { x: 10, y: 0 } };
 const DOTS = Object.entries(PLACES).map(([id, place]) => ({ id: Number(id), mode: 'walk', ...place }));
 const PLAYER = { x: 0, y: 0 };
 
 const createStand = ({ battle = true, phase = 'fight', dots = DOTS } = {}) => {
-  const secrecy = createSecrecy({ battle, peers: { own: 1, marks: () => dots, place: (id: number) => PLACES[id] } });
-  secrecy.receive({ type: 'welcome', id: 1 });
-  if (battle) secrecy.receive({ type: 'round', phase });
+  const secrecy = createSecrecy({ battle, peers: { own: 1, marks: () => dots, place: (id: number) => PLACES[id] as Motion } });
+  secrecy.receive({ type: 'welcome', id: 1 } as ServerMessage);
+  if (battle) secrecy.receive({ type: 'round', phase } as ServerMessage);
   return secrecy;
 };
-const idsOf = (secrecy, now = 0) => secrecy.marks(PLAYER, now).map(({ id }) => id);
+const idsOf = (secrecy: Secrecy, now = 0) => secrecy.marks(PLAYER, now).map(({ id }) => id);
 
 test('Marks_InCity_ShowsEveryone', () => {
   // Arrange
@@ -43,14 +44,14 @@ test('Marks_InFight_ShowsOnlyRecentShootersNearby', () => {
 test('Marks_OwnPlayerIsOut_ShowsEveryoneUntilNextRound', () => {
   // Arrange
   const secrecy = createStand();
-  secrecy.receive({ type: 'placed', id: 2, place: 9 });
+  secrecy.receive({ type: 'placed', id: 2, place: 9 } as ServerMessage);
   const before = secrecy.open;
 
   // Act
-  secrecy.receive({ type: 'placed', id: 1, place: 8 });
+  secrecy.receive({ type: 'placed', id: 1, place: 8 } as ServerMessage);
   const watching = idsOf(secrecy);
-  secrecy.receive({ type: 'welcome', id: 1 });
-  secrecy.receive({ type: 'round', phase: 'fight' });
+  secrecy.receive({ type: 'welcome', id: 1 } as ServerMessage);
+  secrecy.receive({ type: 'round', phase: 'fight' } as ServerMessage);
 
   // Assert
   assert.deepEqual([before, watching, secrecy.open], [false, [2, 3, 4], false]);

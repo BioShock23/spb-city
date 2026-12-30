@@ -1,9 +1,47 @@
-// @ts-nocheck
 import { readFileSync } from 'node:fs';
 
+type Move = (point: number[]) => number[];
+
+/** цвет материала, null: такие места выбросить */
+type Colors = Record<string, number[] | null>;
+
+/** какая кость модели к какой части оружия относится, null: выбросить */
+type Parts = Record<string, string | null>;
+
+interface Piece {
+  file: string;
+  move: Move;
+  colors: Colors;
+  part?: string;
+  /** лишние треугольники */
+  without?: (points: number[][]) => boolean;
+}
+
+interface GunSource {
+  parts: Parts;
+  pieces: Piece[];
+  modules?: Record<string, Piece>;
+}
+
+interface Triangle {
+  part: string;
+  corners: number[];
+  color: number[];
+  points: number[];
+}
+
+interface Gltf {
+  accessors: { bufferView: number; componentType: number; count: number; type: string; byteOffset?: number }[];
+  bufferViews: { byteOffset?: number }[];
+  skins?: { joints: number[] }[];
+  nodes: { name: string }[];
+  materials: { name: string }[];
+  meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[];
+}
+
 const SCALE = 20000;
-const COMPONENTS = { SCALAR: 1, VEC3: 3, VEC4: 4 };
-const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+const COMPONENTS: Record<string, number> = { SCALAR: 1, VEC3: 3, VEC4: 4 };
+const ARRAYS: Record<number, typeof Uint8Array | typeof Uint16Array | typeof Uint32Array | typeof Float32Array> = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
 const BLACK = [0.03, 0.031, 0.036];
 const GRAPHITE = [0.06, 0.063, 0.07];
@@ -11,7 +49,7 @@ const COYOTE = [0.5, 0.27, 0.095];
 const COYOTE_DARK = [0.25, 0.135, 0.05];
 const STEEL = [0.24, 0.25, 0.27];
 const WHITE = [0.8, 0.8, 0.78];
-const PALETTE = {
+const PALETTE: Colors = {
   M_PCL_Flat_Black: BLACK,
   M_PCL_Flat_Black_Lighter: GRAPHITE,
   M_PCL_Flat_Grey_Darker: COYOTE,
@@ -24,20 +62,20 @@ const PALETTE = {
   M_PCL_Flat_Grey_Light: STEEL,
 };
 
-const keep = (point) => point;
-const place = ([x, y, z]) => (point) => [point[0] + x, point[1] + y, point[2] + z];
-const placeLeft = ([x, y, z]) => (point) => [point[1] + x, -point[0] + y, point[2] + z];
+const keep: Move = (point) => point;
+const place = ([x, y, z]: number[]): Move => (point) => [point[0] + x, point[1] + y, point[2] + z];
+const placeLeft = ([x, y, z]: number[]): Move => (point) => [point[1] + x, -point[0] + y, point[2] + z];
 
-const placeBelow = ([x, y, z]) => (point) => [-point[0] + x, -point[1] + y, point[2] + z];
+const placeBelow = ([x, y, z]: number[]): Move => (point) => [-point[0] + x, -point[1] + y, point[2] + z];
 
 const HOLLOW = new Set(['M_PCL_Flat_Glass', 'M_PCL_Flat_Blue.Cerulean']);
-const isRearSight = (points) => points.every(([, y, z]) => y > 0.0445 && z > 0.06);
-const isFrontSight = (points) => points.every(([, y, z]) => y > 0.0513 && z < -0.243);
-const isIronSight = (points) => points.every(([, y, z]) => y > 0.067 && (z > 0.14 || z < -0.23));
+const isRearSight = (points: number[][]) => points.every(([, y, z]) => y > 0.0445 && z > 0.06);
+const isFrontSight = (points: number[][]) => points.every(([, y, z]) => y > 0.0513 && z < -0.243);
+const isIronSight = (points: number[][]) => points.every(([, y, z]) => y > 0.067 && (z > 0.14 || z < -0.23));
 
-const isPaintedDot = (points) => points.every(([x, y]) => Math.abs(x) < 0.0055 && y > 0.05 && y < 0.07);
+const isPaintedDot = (points: number[][]) => points.every(([x, y]) => Math.abs(x) < 0.0055 && y > 0.05 && y < 0.07);
 
-const isRaisedDot = (points) => isPaintedDot(points.map(([x, y, z]) => [x, y - 0.008, z]));
+const isRaisedDot = (points: number[][]) => isPaintedDot(points.map(([x, y, z]) => [x, y - 0.008, z]));
 
 const ORANGE = [0.62, 0.17, 0.035];
 const OLIVE = [0.1, 0.13, 0.055];
@@ -49,7 +87,7 @@ const LAMP = { M_PCL_Flat_Grey_Darker: GRAPHITE, M_PCL_Flat_White: [0.6, 0.85, 1
 const LENS = { M_PCL_Flat_Glass: [0.012, 0.03, 0.05] };
 const FOLDED = { 'Rear Sights': null, 'Front Sights': null };
 
-const GUNS = {
+const GUNS: Record<string, GunSource> = {
   pistol: {
     parts: { Slide: 'slide', Magazine: 'magazine' },
     pieces: [
@@ -141,23 +179,23 @@ const GUNS = {
   },
 };
 
-const readGlb = (url) => {
+const readGlb = (url: URL) => {
   const file = readFileSync(url);
   const headerLength = file.readUInt32LE(12);
-  const gltf = JSON.parse(file.subarray(20, 20 + headerLength));
+  const gltf: Gltf = JSON.parse(file.subarray(20, 20 + headerLength) as unknown as string);
   const binary = file.subarray(28 + headerLength);
-  const read = (index: number) => {
+  const read = (index: number): number[][] => {
     const { bufferView, componentType, count, type, byteOffset = 0 } = gltf.accessors[index];
     const start = (gltf.bufferViews[bufferView].byteOffset ?? 0) + byteOffset;
     const Type = ARRAYS[componentType];
     const size = COMPONENTS[type];
     const values = new Type(Uint8Array.from(binary.subarray(start, start + count * size * Type.BYTES_PER_ELEMENT)).buffer);
-    return Array.from({ length: count }, (_, i) => values.subarray(i * size, (i + 1) * size));
+    return Array.from({ length: count }, (_, i) => values.subarray(i * size, (i + 1) * size) as unknown as number[]);
   };
   return { gltf, read };
 };
 
-const trianglesOf = ({ file, move, colors, part: whole, without = () => false }, parts, folder) => {
+const trianglesOf = ({ file, move, colors, part: whole, without = () => false }: Piece, parts: Parts, folder: URL): Triangle[] => {
   const { gltf, read } = readGlb(new URL(`${file}.glb`, folder));
   const joints = gltf.skins?.[0].joints.map((index: number) => gltf.nodes[index].name);
   return gltf.meshes.flatMap(({ primitives }) => primitives).flatMap(({ attributes, indices, material }) => {
@@ -168,7 +206,7 @@ const trianglesOf = ({ file, move, colors, part: whole, without = () => false },
     const [owners, weights] = joints ? [read(attributes.JOINTS_0), read(attributes.WEIGHTS_0)] : [];
     const partOf = (vertex: number) => {
       if (whole || !joints) return whole ?? 'frame';
-      const joint = joints[owners[vertex][weights[vertex].indexOf(Math.max(...weights[vertex]))]];
+      const joint = joints[owners![vertex][weights![vertex].indexOf(Math.max(...weights![vertex]))]];
       return joint in parts ? parts[joint] : 'frame';
     };
     const order = read(indices).map(([index]) => index);
@@ -176,11 +214,11 @@ const trianglesOf = ({ file, move, colors, part: whole, without = () => false },
       const corners = order.slice(i * 3, i * 3 + 3);
       const part = partOf(corners[0]);
       return { part, corners, color: colors[`${part}/${name}`] ?? colors[name] ?? PALETTE[name], points: corners.flatMap((index) => points[index]) };
-    }).filter(({ part, corners }) => part && !without(corners.map((index) => points[index])));
+    }).filter(({ part, corners }) => part && !without(corners.map((index) => points[index]))) as Triangle[];
   });
 };
 
-const pack = ({ parts: joints, pieces, modules = {} }, folder) => {
+const pack = ({ parts: joints, pieces, modules = {} }: GunSource, folder: URL) => {
   const triangles = [
     ...pieces.flatMap((piece) => trianglesOf(piece, joints, folder)),
     ...Object.entries(modules).flatMap(([part, piece]) => trianglesOf({ ...piece, part }, joints, folder)),

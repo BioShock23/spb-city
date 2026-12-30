@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { everyFrame } from '../shared/frame.ts';
 import { createCars } from './cars.ts';
 import { createCity } from './city.ts';
@@ -20,6 +19,41 @@ import { isInAir } from '../shared/air-mode.ts';
 import { createSlides } from './slides.ts';
 import { createStatus } from './status.ts';
 import { STYLE } from './style.ts';
+import type { Crash } from '../car/crash.ts';
+import type { Wreck } from '../car/wrecks.ts';
+import type { Game } from '../engine/page/boot/startup/game-object.ts';
+import type { People } from '../people/index.ts';
+import type { Footwork } from '../player/footwork.ts';
+import type { Health } from '../player/health.ts';
+import type { StandingFigure } from '../shared/stage.ts';
+import type { Gun } from '../weapon/index.ts';
+import type { Police, PoliceShot } from './fight.ts';
+import type { Link } from './link.ts';
+import type { Peer } from './peers.ts';
+import type { Game as GameKind, Reason, Reply, ServerMessage, Shot, Take, Taken } from './protocol.ts';
+
+export type Net = ReturnType<typeof startNet>;
+
+interface NetState {
+  once: boolean;
+  refused: Reason | null;
+  pings: number;
+  pinged: number;
+  stars: number;
+}
+
+interface NetParts {
+  url: string;
+  weapon?: Gun | null;
+  footwork?: Footwork | null;
+  health: Health;
+  people: People;
+  police: () => Police | null | undefined;
+  crash: Crash;
+  onStruck: (from: { x: number; y: number }) => void;
+  mode?: GameKind;
+  onMessage?: (message: ServerMessage) => void;
+}
 
 const WHOLE = 100;
 const PING_EVERY = 2000;
@@ -28,42 +62,42 @@ const QUICK_PAUSE = 250;
 const BATTLE_FIGURES = 24;
 
 /** Мультиплеер: рассказывает серверу о своём движении и рисует остальных. Без сервера игра идёт как одиночная. */
-export const startNet = (game, { url, weapon, footwork, health, people, police, crash, onStruck, mode = 'city', onMessage = () => {} }) => {
+export const startNet = (game: Game, { url, weapon, footwork, health, people, police, crash, onStruck, mode = 'city', onMessage = () => {} }: NetParts) => {
   document.head.append(Object.assign(document.createElement('style'), { textContent: STYLE }));
-  const bleed = ({ x, y, height, yaw }) =>
+  const bleed = ({ x, y, height, yaw }: StandingFigure) =>
     people.pools.add({ x: x - Math.sin(yaw) * 1.1, y: height, z: -y + Math.cos(yaw) * 1.1, size: 1.1, delay: 0, grow: 5 });
   const nickname = askNickname();
   const battle = mode === 'battle';
   const [clock, peers, self, status] = [createClock(), createPeers(), createSelf(game, () => (weapon?.usable() && weapon.state.name) || 'empty'), createStatus({ battle })];
   const secrecy = createSecrecy({ battle, peers });
   const [figures, cars, labels] = [createFigures(game, { onFall: bleed, slots: battle ? BATTLE_FIGURES : undefined }), createCars(game), createLabels(game)];
-  const state = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
-  let link = null;
-  let around = [];
+  const state: NetState = { once: false, refused: null, pings: 0, pinged: 0, stars: 0 };
+  let link: Link | null = null;
+  let around: Peer[] = [];
   const watchPilot = createPilot(game, () => peers.own);
   let pilot = watchPilot.step(0);
-  const send = { shoot: (shot) => link?.shoot(shot), harm: (left: number) => link?.harm(Math.ceil(left)), reply: (shot) => link?.reply(shot) };
-  const city = createCity({ game, clock, peers, send: (change) => link.change(change), tell: status.tell });
+  const send = { shoot: (shot: Shot) => link?.shoot(shot), harm: (left: number) => link?.harm(Math.ceil(left)), reply: (shot: Reply) => link?.reply(shot) };
+  const city = createCity({ game, clock, peers, send: (change) => link!.change(change), tell: status.tell });
   const felled = () => {
     fight.felled();
     police()?.accuse('police');
   };
   const officers = createOfficers(game, { onFall: bleed, onKill: felled });
-  const force = createForce({ police, send: (list) => link.police(list) });
+  const force = createForce({ police, send: (list) => link!.police(list) });
   const fight = createFight({ game, weapon, health, peers, figures, cars, officers, police, send, onStruck });
 
   const rams = createRams({
     game, crash, health,
-    numberOf: (body) => police()?.chase.units.find((unit) => unit.body === body)?.number,
-    bodyOf: (number) => police()?.chase.units.find((unit) => unit.number === number)?.body,
+    numberOf: (body) => police()?.chase.units.find((unit: { body: Wreck }) => unit.body === body)?.number,
+    bodyOf: (number) => police()?.chase.units.find((unit: { number: number }) => unit.number === number)?.body,
     nudge: ({ target, officer }, push) => (officer ? officers.nudge(target, officer, push) : peers.nudge(target, push)),
-    send: (blow) => link.ram(blow),
+    send: (blow) => link!.ram(blow),
   });
 
-  const openCrate = ({ column, row, by, until }, fresh = true) =>
+  const openCrate = ({ column, row, by, until }: Taken, fresh = true) =>
     weapon?.openCrate({ column, row }, until - clock.now(), fresh && by === peers.own);
 
-  const receive = (message) => {
+  const receive = (message: ServerMessage) => {
     onMessage(message);
     secrecy.receive(message);
     if (message.type === 'fired' && !message.quiet) secrecy.heard(message.id, clock.now());
@@ -80,7 +114,7 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
     if (message.type === 'police') officers.receive(message);
     else if (message.type === 'rammed') rams.receive(message);
     else if (message.type === 'left') officers.forget(message.id);
-    fight.receive[message.type]?.(message);
+    (fight.receive as Partial<Record<string, (message: ServerMessage) => void>>)[message.type]?.(message);
     status.tell(peers.receive(message));
     if (message.type === 'welcome') {
       city.enter(message.city);
@@ -96,22 +130,22 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
   const checkClock = (now: number) => {
     if (now - state.pinged < (state.pings < QUICK_PINGS ? QUICK_PAUSE : PING_EVERY)) return;
     Object.assign(state, { pinged: now, pings: state.pings + 1 });
-    link.ping();
+    link!.ping();
   };
 
   const report = (now: number) => {
     const motion = self.report(now, clock.now());
-    if (motion) link.move(motion);
+    if (motion) link!.move(motion);
   };
 
   const tellStars = () => {
     const stars = police()?.state.level ?? 0;
     if (stars === state.stars) return;
     state.stars = stars;
-    link.wanted(stars);
+    link!.wanted(stars);
   };
 
-  const hearSlides = createSlides(game, (...sound) => footwork?.scrape(...sound));
+  const hearSlides = createSlides(game, (...sound: [number, number]) => footwork?.scrape(...sound));
   const draw = (dt: number) => {
     pilot = watchPilot.step(dt);
     around = peers.step(clock.now(), dt);
@@ -157,13 +191,13 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
     rams,
     shot: fight.shot,
     /** Просит сервер отдать ящик. Без связи отвечает false. */
-    takeCrate(cell) {
+    takeCrate(cell: Take) {
       if (!link?.ready) return false;
       link.take(cell);
       return true;
     },
     felled: fight.felled,
-    replied: (shot) => peers.online && fight.replied(shot),
+    replied: (shot: PoliceShot) => peers.online && fight.replied(shot),
     officers: officers.all,
     lights: officers.lights,
     /** Все, кто рядом, в этом кадре, даже те, кто ещё в самолёте. */
@@ -177,6 +211,6 @@ export const startNet = (game, { url, weapon, footwork, health, people, police, 
     /** Сам игрок в том же виде, что и остальные. */
     pilot: () => pilot,
     hurt: send.harm,
-    drawMap: (canvas, scale: number, edge: number) => drawPeers(canvas, game.player, secrecy.marks(game.player, clock.now()), scale, edge, battle ? Infinity : undefined),
+    drawMap: (canvas: CanvasRenderingContext2D, scale: number, edge: number) => drawPeers(canvas, game.player, secrecy.marks(game.player, clock.now()), scale, edge, battle ? Infinity : undefined),
   };
 };

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -121,7 +120,7 @@ test('Escape_MenuClosed_OpensMenu', async () => {
   assert.equal(desktop.isOpen(), true);
 });
 
-for (const [ms, open] of [[290, true], [310, false]])
+for (const [ms, open] of [[290, true], [310, false]] as const)
   test(`Escape_${ms}MsAfterOpening_${open ? 'KeepsMenuOpen' : 'ClosesWithoutCapture'}`, async () => {
     // Arrange
     const desktop = await createDesktop();
@@ -337,7 +336,7 @@ for (const [name, query, captures] of [
   ['Event', '#bfw', 1],
   ['Map', '#bmap', 0],
   ['Settings', '#bq', 0],
-])
+] as const)
   test(`Click_On${name}_ClosesMenu${captures ? 'AndCapturesCursor' : 'WithFreeCursor'}`, async () => {
     // Arrange
     const desktop = await createDesktop();
@@ -351,7 +350,7 @@ for (const [name, query, captures] of [
     assert.equal(desktop.cursor.requests, captures);
   });
 
-for (const [name, query] of [['GapBetweenModes', '#mm'], ['EventsHeader', '#mv .mb'], ['GapBetweenActions', '#ma'], ['Sound', '#bsnd']])
+for (const [name, query] of [['GapBetweenModes', '#mm'], ['EventsHeader', '#mv .mb'], ['GapBetweenActions', '#ma'], ['Sound', '#bsnd']] as const)
   test(`Click_On${name}_KeepsMenuOpen`, async () => {
     // Arrange
     const desktop = await createDesktop();
@@ -381,7 +380,7 @@ test('Pointer_OnSearchResult_ClosesMenuAfterChoice', async () => {
   assert.equal(desktop.cursor.requests, 1);
 });
 
-for (const [name, query, open] of [['Inside', '#mm', true], ['Outside', '#c', false]])
+for (const [name, query, open] of [['Inside', '#mm', true], ['Outside', '#c', false]] as const)
   test(`Pointer_${name}Menu_${open ? 'KeepsItOpen' : 'ClosesIt'}`, async () => {
     // Arrange
     const desktop = await createDesktop();
@@ -417,7 +416,7 @@ test('Menu_OnFoot_ListsAllKeysExceptModeButtons', async () => {
   assert.deepEqual(desktop.keysIn('#menu'), ['WASD', 'Shift', 'Пробел', 'Q', 'H', 'E', 'C', 'L', 'Shift', 'Shift', 'C', 'ЛКМ', 'ПКМ', 'ПКМ', 'Shift', 'R', 'X', '1', '2', 'E', 'T', 'V', 'O', '/']);
 });
 
-for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['boat', true], ['car', false], ['fly', false], ['tram', false], ['sub', false]])
+for (const [mode, armed] of [['walk', true], ['roof', true], ['top', true], ['boat', true], ['car', false], ['fly', false], ['tram', false], ['sub', false]] as const)
   test(`Menu_In${mode}Mode_${armed ? 'Lists' : 'Omits'}WeaponKeys`, async () => {
     // Arrange
     const weaponKeys = ['ЛКМ', 'ПКМ', 'ПКМ', 'Shift', 'R', 'X', '1', '2', 'E'];

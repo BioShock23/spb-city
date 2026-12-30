@@ -1,27 +1,28 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { loadCrates } from '../support/subjects/crates.ts';
 import { startRig } from '../support/weapon-rig.ts';
+import type { Rig } from '../support/weapon-rig.ts';
+import type { Cell, Crate } from '../../src/weapon/crates/grid.ts';
 
 const { cellsAround, placeCrate, START } = await loadCrates();
 
 /** Ставит игрока у ближайшего ящика с этим оружием. */
-const standAt = (rig, weapon: string) => {
-  const crate = cellsAround(rig.game.player.x, rig.game.player.y, 2).map((cell) => placeCrate(rig.game, cell)).find((found) => found.weapon === weapon && rig.weapon);
+const standAt = (rig: Rig, weapon: string) => {
+  const crate = cellsAround(rig.game.player.x, rig.game.player.y, 2).map((cell: Cell) => placeCrate(rig.game, cell)).find((found: Crate) => found.weapon === weapon && rig.weapon);
   Object.assign(rig.game.player, { x: crate.x, y: crate.y - 1 });
   rig.frames(30);
   return { column: crate.column, row: crate.row };
 };
 
-const start = async (options?) => {
-  const rig = await startRig({ outfit: START, overrides: { freeAt: (x, y) => [x, y] }, ...options });
+const start = async (options?: object) => {
+  const rig = await startRig({ outfit: START, overrides: { freeAt: (x: number, y: number) => [x, y] }, ...options });
   rig.game.player.yaw = 0;
   return rig;
 };
-const prompt = ({ find }) => (find('#loot').hidden ? null : find('#loot span').textContent);
-const slots = ({ find }) => [...find('#arms').querySelectorAll('button, .free')].map(({ dataset }) => dataset.weapon ?? null);
+const prompt = ({ find }: Rig) => (find('#loot').hidden ? null : find('#loot span').textContent);
+const slots = ({ find }: Rig) => [...find('#arms').querySelectorAll<HTMLElement>('button, .free')].map(({ dataset }) => dataset.weapon ?? null);
 
 test('Start_FreshPlayer_HoldsPistolAndHasFreeSlot', async () => {
   // Arrange
@@ -106,11 +107,11 @@ test('Loot_Touched_TakesWeapon', async () => {
   assert.equal(rig.weapon.state.name, 'rifle');
 });
 
-for (const [winner, own, name, text] of [['Player', true, 'rifle', null], ['Other', false, 'pistol', 'Тебя опередили']])
+for (const [winner, own, name, text] of [['Player', true, 'rifle', null], ['Other', false, 'pistol', 'Тебя опередили']] as const)
   test(`KeyE_ServerGivesCrateTo${winner}_Holds${name}`, async () => {
     // Arrange
-    const asked = [];
-    const rig = await start({ askCrate: (cell) => Boolean(asked.push(cell)) });
+    const asked: Cell[] = [];
+    const rig = await start({ askCrate: (cell: Cell) => Boolean(asked.push(cell)) });
     const cell = standAt(rig, 'rifle');
 
     // Act
@@ -142,7 +143,7 @@ test('KeyE_ServerSilent_AsksAgainLater', async () => {
   assert.equal(asked, 2);
 });
 
-for (const [name, change] of [['Car', ({ game }) => (game.mode = 'car')], ['Dead', ({ document }) => document.body.classList.add('dead')], ['OpenMap', ({ document }) => document.body.classList.add('mapon')]])
+for (const [name, change] of [['Car', ({ game }: Rig) => (game.mode = 'car')], ['Dead', ({ document }: Rig) => document.body.classList.add('dead')], ['OpenMap', ({ document }: Rig) => document.body.classList.add('mapon')]] as const)
   test(`KeyE_${name}_TakesNothing`, async () => {
     // Arrange
     const rig = await start();
@@ -168,7 +169,7 @@ test('Mark_FreeSlot_LeadsToCrate', async () => {
   assert.match(rig.find('#crate').textContent, /^\d+ м$/);
 });
 
-for (const [reserve, hidden] of [[29, false], [30, true]])
+for (const [reserve, hidden] of [[29, false], [30, true]] as const)
   test(`Mark_BothSlotsTakenAndReserve${reserve}_HiddenIs${hidden}`, async () => {
     // Arrange
     const rig = await start();
@@ -191,7 +192,7 @@ test('DrawMap_CratesAround_MarksOnlyThoseOnMap', async () => {
   const canvas = { beginPath() {}, rect: () => marks++, fill() {}, stroke() {} };
 
   // Act
-  rig.weapon.drawMap(canvas, 1, 60);
+  rig.weapon.drawMap(canvas as unknown as CanvasRenderingContext2D, 1, 60);
 
   // Assert
   assert.ok(marks > 0 && marks < 25);

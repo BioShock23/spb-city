@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -29,7 +28,7 @@ test('Lean_Sliding_TiltsWeaponAndSteadiesHands', () => {
 
 test('Lean_Crouched_TiltsWeaponAlmostLikeSliding', () => {
   // Arrange
-  const rollOf = (legs) => lean(HELD, legs).turn[2];
+  const rollOf = (legs: Parameters<typeof lean>[1]) => lean(HELD, legs).turn[2];
 
   // Act
   const [crouched, sliding] = [rollOf({ crouched: 1, sliding: 0 }), rollOf({ crouched: 1, sliding: 1 })];

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
@@ -6,13 +5,15 @@ import { createAudio, renderMotor } from '../support/car-audio.ts';
 import { matchesGolden } from '../support/golden.ts';
 import { loadEngineSound } from '../support/subjects/car-engine-sound.ts';
 import { createRandom, createWorld } from '../support/world.ts';
+import type { AudioDouble, SoundNode } from '../support/car-audio.ts';
+import type { Engine } from '../../src/car/engine-sound.ts';
 
 const { abs, max } = Math;
 const RATE = 8000;
 const SILENCE = [0, 0, 0, 0];
 
-let audio;
-let engineSound;
+let audio: AudioDouble;
+let engineSound: typeof import('../../src/car/engine-sound.ts');
 
 /** Каждому банку своя секунда записи: 30 тактов на 1200 об/мин и столько же на 3600 об/мин. */
 const createCycles = () => Object.fromEntries(['exhaustLoad', 'exhaustCoast', 'intakeLoad', 'intakeCoast'].map((name, bank) => {
@@ -21,19 +22,19 @@ const createCycles = () => Object.fromEntries(['exhaustLoad', 'exhaustCoast', 'i
   return [name, [run(from, 0.1), run(from + 3.2, 0.1 / 3)]];
 }));
 
-const createBuffer = (soundOf) => {
+const createBuffer = (soundOf: (bank: number, time: number) => number) => {
   const samples = Float32Array.from({ length: RATE * 21 }, (_, i) => soundOf(Math.min(3, Math.floor(i / RATE / 5)), i / RATE));
-  return { getChannelData: () => samples };
+  return { getChannelData: () => samples } as unknown as AudioBuffer;
 };
 const createLevels = (...levels: number[]) => createBuffer((bank: number) => levels[bank]);
 
-const createMotor = async (buffer, cycles = createCycles()) => {
+const createMotor = async (buffer: AudioBuffer, cycles = createCycles()) => {
   await engineSound.prepare(audio.context);
   return engineSound.createEngine(audio.context, buffer, cycles);
 };
-const render = (motor, options?) => renderMotor(motor.node.processor, { rpm: 1213, load: 1, blocks: 60, ...options });
-const loudest = (samples) => samples.reduce((most: number, sample: number) => max(most, abs(sample)), 0);
-const power = (samples) => Math.sqrt(samples.reduce((sum: number, sample: number) => sum + sample * sample, 0) / samples.length);
+const render = (motor: Engine, options?: object) => renderMotor((motor.node as unknown as SoundNode).processor, { rpm: 1213, load: 1, blocks: 60, ...options });
+const loudest = (samples: number[]) => samples.reduce((most: number, sample: number) => max(most, abs(sample)), 0);
+const power = (samples: number[]) => Math.sqrt(samples.reduce((sum: number, sample: number) => sum + sample * sample, 0) / samples.length);
 
 beforeEach(async () => {
   createWorld();
@@ -68,14 +69,14 @@ test('CreateEngine_Ready_GivesTwoMonoOutputsAndControls', async () => {
   const motor = await createMotor(createLevels(1, 1, 1, 1));
 
   // Assert
-  assert.deepEqual([motor.node.options.numberOfInputs, motor.node.options.numberOfOutputs, motor.node.options.outputChannelCount], [0, 2, [1, 1]]);
+  assert.deepEqual([(motor.node as unknown as { options: AudioWorkletNodeOptions }).options.numberOfInputs, (motor.node as unknown as { options: AudioWorkletNodeOptions }).options.numberOfOutputs, (motor.node as unknown as { options: AudioWorkletNodeOptions }).options.outputChannelCount], [0, 2, [1, 1]]);
   assert.deepEqual([motor.rpm.value, motor.load.value], [900, 0]);
 });
 
 test('Process_BeforeSamplesArrive_IsSilentButAlive', async () => {
   // Arrange
   const motor = await createMotor(createLevels(1, 1, 1, 1));
-  const Fresh = motor.node.processor.constructor;
+  const Fresh = (motor.node as unknown as SoundNode).processor.constructor as new () => SoundNode['processor'];
 
   // Act
   const { exhaust, intake, alive } = renderMotor(new Fresh(), { rpm: 1213, load: 1, blocks: 2 });
@@ -97,7 +98,7 @@ test('Stop_WorkingMotor_EndsProcessor', async () => {
   assert.deepEqual([before.alive, after.alive, loudest(after.exhaust)], [true, false, 0]);
 });
 
-const BANKS = [['FullLoad', 1, 0, 'exhaust'], ['Coasting', 0, 1, 'exhaust'], ['FullLoad', 1, 2, 'intake'], ['Coasting', 0, 3, 'intake']];
+const BANKS: [name: string, load: number, bank: number, output: 'exhaust' | 'intake'][] = [['FullLoad', 1, 0, 'exhaust'], ['Coasting', 0, 1, 'exhaust'], ['FullLoad', 1, 2, 'intake'], ['Coasting', 0, 3, 'intake']];
 for (const [name, load, bank, output] of BANKS)
   test(`Process_${name}_TakesOnlyItsRecordingFor_${output}`, async () => {
     // Arrange
@@ -122,7 +123,7 @@ test('Process_HalfLoad_MixesBothRecordings', async () => {
   assert.ok(loudest(exhaust) > 0.1 && loudest(intake) > 0.1);
 });
 
-for (const [name, given, limit] of [['AboveOne', 3, 1], ['BelowZero', -2, 0]])
+for (const [name, given, limit] of [['AboveOne', 3, 1], ['BelowZero', -2, 0]] as const)
   test(`Process_Load${name}_IsLimited`, async () => {
     // Arrange
     const [first, second] = [await createMotor(createLevels(1, 0.5, 1, 0.5)), await createMotor(createLevels(1, 0.5, 1, 0.5))];
@@ -212,12 +213,12 @@ test('Process_RealCyclesAndNoise_SoundsAsBefore', async () => {
   const noise = createRandom(9);
   const response = await fetch('sounds/car-engine.json');
   const samples = Float32Array.from({ length: RATE * 47 }, () => noise() * 2 - 1);
-  const motor = await createMotor({ getChannelData: () => samples }, await response.json());
+  const motor = await createMotor({ getChannelData: () => samples } as unknown as AudioBuffer, await response.json());
 
   // Act
   const parts = [[907, 0], [2609, 1], [5209, 0.4], [6803, 1], [1511, 0]].map(([rpm, load]) => render(motor, { rpm, load, blocks: 50 }));
 
   // Assert
-  const thin = (sound) => sound.filter((_, i: number) => i % 37 === 0);
+  const thin = (sound: number[]) => sound.filter((_, i: number) => i % 37 === 0);
   matchesGolden('car/engine-sound', parts.map(({ exhaust, intake }) => [thin(exhaust), thin(intake)]));
 });

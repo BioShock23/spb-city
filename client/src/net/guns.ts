@@ -1,4 +1,7 @@
-// @ts-nocheck
+import type { DrawProp } from '../engine/shared/geometry/prop-shape.ts';
+import type { Stage } from '../engine/page/places/scene-engine/stage.ts';
+import type { Placement } from '../engine/page/places/scene-engine/mesh-buffers.ts';
+
 const BLACK = [0.016, 0.016, 0.019, 0.1];
 const STEEL = [0.05, 0.05, 0.055, 0.3];
 const SAND = [0.32, 0.22, 0.1, 0.1];
@@ -8,7 +11,7 @@ const NAVY = [0.045, 0.06, 0.085, 0.1];
 const HIDDEN = { scale: 0 };
 
 /** Ствол смотрит вдоль z, рукоять в начале координат. */
-const GUNS = {
+const GUNS: Record<string, { barrel: number; draw: DrawProp }> = {
   rifle: {
     barrel: 0.62,
     draw(part) {
@@ -114,13 +117,13 @@ const GUNS = {
 export const barrelOf = (weapon: string) => GUNS[weapon]?.barrel ?? 0;
 
 /** По одному стволу каждого вида на фигуру: виден тот, что в руке. */
-export const createGuns = (scene) => {
+export const createGuns = (scene: Stage) => {
   const bones = Object.entries(GUNS).map(([name, { draw }]) => {
     const bone = scene.bone(HIDDEN);
     scene.mesh({ bone }, draw);
     return { name, bone };
   });
-  return (weapon: string, place) => {
-    for (const { name, bone } of bones) bone.set(name === weapon ? place : HIDDEN);
+  return (weapon: string, place?: Placement) => {
+    for (const { name, bone } of bones) bone.set(name === weapon ? place! : HIDDEN);
   };
 };

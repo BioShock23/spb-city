@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -23,7 +22,7 @@ test('Advance_UnevenFrames_CarriesRestToNextFrame', () => {
 test('Advance_LongFrame_TicksWithStepSize', () => {
   // Arrange
   const advance = createFixedStep(0.25);
-  const sizes = [];
+  const sizes: number[] = [];
 
   // Act
   advance(0.5, (size) => sizes.push(size));

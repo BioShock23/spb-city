@@ -1,9 +1,20 @@
-// @ts-nocheck
 import { clamp } from '../shared/math.ts';
 import { nearestTile } from './bench/layout.ts';
 import { createBenchMotion, HAND } from './bench/motion.ts';
 import { createBenchScreen } from './bench/screen.ts';
 import { lensFor, pointOn } from './projection.ts';
+import type { WeaponName } from './catalog.ts';
+import type { MeshParts } from './models/unpack.ts';
+import type { Modules } from './modules.ts';
+import type { Held } from './projection.ts';
+
+interface BenchParts {
+  modules: Pick<Modules, 'rack' | 'has' | 'points' | 'fitted'>;
+  meshes: (name: WeaponName) => MeshParts;
+  onFit: (name: WeaponName, slot: string, option: string) => void;
+}
+
+export type Bench = ReturnType<typeof createBench>;
 
 const HOLD = 260;
 
@@ -12,10 +23,10 @@ const HOLD = 260;
  * Мышь водит курсор, нажатие ставит модуль. Короткое нажатие клавиши оставляет крестовину открытой.
  * onFit(name, slot, option) ставит модуль и отвечает, поставлен ли он.
  */
-export const createBench = ({ modules, meshes, onFit }) => {
+export const createBench = ({ modules, meshes, onFit }: BenchParts) => {
   const screen = createBenchScreen(meshes);
   const motion = createBenchMotion();
-  let [name, pointer, pressedAt] = [null, [0, 0], 0];
+  let [name, pointer, pressedAt]: [WeaponName | null, number[], number] = [null, [0, 0], 0];
 
   const near = () => nearestTile(screen.tiles, pointer);
 
@@ -25,7 +36,7 @@ export const createBench = ({ modules, meshes, onFit }) => {
     screen.close();
   };
 
-  const open = (weapon) => {
+  const open = (weapon: WeaponName) => {
     [name, pointer] = [weapon, [0, 0]];
     screen.open(weapon, modules.rack(weapon));
   };
@@ -37,7 +48,7 @@ export const createBench = ({ modules, meshes, onFit }) => {
   });
 
   /** Точка оружия на экране, от его середины. */
-  const seen = (held, point) => {
+  const seen = (held: Held, point: number[]) => {
     const lens = lensFor({ width: innerWidth, height: innerHeight });
     const [x, y, z] = pointOn(held, point);
     return [((x * lens[0]) / -z) * (innerWidth / 2), ((-y * lens[1]) / -z) * (innerHeight / 2)];
@@ -48,7 +59,7 @@ export const createBench = ({ modules, meshes, onFit }) => {
       return Boolean(name);
     },
     close,
-    press(weapon, now: number) {
+    press(weapon: WeaponName, now: number) {
       pressedAt = now;
       if (name) close();
       else if (modules.has(weapon)) open(weapon);
@@ -58,13 +69,13 @@ export const createBench = ({ modules, meshes, onFit }) => {
     /** Ставит модуль под курсором. */
     choose() {
       const tile = near();
-      if (tile) onFit(name, tile.slot, tile.option);
+      if (tile) onFit(name!, tile.slot, tile.option);
     },
     step: (dt: number) => motion.step(dt, Boolean(name), [pointer[0] / (innerWidth / 2), pointer[1] / (innerHeight / 2)]),
     /** Место оружия: carried, пока его не осматривают. */
     place: motion.place,
     hand: HAND,
-    show(held) {
+    show(held: Held) {
       if (!name) return;
       const points = Object.fromEntries(Object.entries(modules.points(name)).map(([slot, at]) => [slot, seen(held, at)]));
       screen.show({ pointer, near: near(), fitted: modules.fitted(name), points });

@@ -1,11 +1,19 @@
-// @ts-nocheck
 import { mixPose } from './mix-pose.ts';
 import { lerp } from './smoothing.ts';
+import type { Pose } from '../engine/page/people/pose-library.ts';
+import type { Gait } from './walk-pose.ts';
+
+type Upright = Pose & Required<Pick<Pose, 'leftArm' | 'rightArm' | 'head'>>;
+
+export interface Lowness extends Partial<Gait> {
+  crouched?: number;
+  sliding?: number;
+}
 
 const { cos, max, sin } = Math;
 
 /** Полуприсед: одна нога впереди, на ходу они меняются. */
-const crouchLegs = ({ phase, pace }) => {
+const crouchLegs = ({ phase, pace }: Gait) => {
   const step = Math.min(1, pace / 1.2);
   const [s, c] = [sin(phase) * step, cos(phase) * step];
   return {
@@ -18,7 +26,7 @@ const SLIDE = { leftLeg: [79, 5], leftKnee: 4, rightLeg: [114, 14], rightKnee: 1
 const LEAN = { crouch: 15, slide: -28 };
 
 /** Наклоняет корпус, а руки и голову оставляет направленными туда же. */
-const leaning = ({ leftArm, rightArm, head }, lean: number) => ({
+const leaning = ({ leftArm, rightArm, head }: Upright, lean: number) => ({
   torso: [lean, 0, 0],
   head: [head[0] - lean * 0.7, head[1], head[2]],
   leftArm: [leftArm[0] + lean, leftArm[1], leftArm[2]],
@@ -26,7 +34,7 @@ const leaning = ({ leftArm, rightArm, head }, lean: number) => ({
 });
 
 /** Опускает стоящую позу в присед и подкат. crouched и sliding от 0 до 1. */
-export const lowPose = (pose, { phase = 0, pace = 0, crouched = 0, sliding = 0 }) => {
+export const lowPose = <Body extends Upright>(pose: Body, { phase = 0, pace = 0, crouched = 0, sliding = 0 }: Lowness) => {
   if (crouched < 0.01 && sliding < 0.01) return pose;
   const low = mixPose(pose, { ...crouchLegs({ phase, pace }), ...leaning(pose, LEAN.crouch) }, crouched);
   return sliding < 0.01 ? low : mixPose(low, { ...SLIDE, ...leaning(pose, LEAN.slide) }, sliding);

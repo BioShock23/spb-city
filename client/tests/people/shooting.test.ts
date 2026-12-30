@@ -1,4 +1,3 @@
-// @ts-nocheck
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -16,9 +15,9 @@ test('Trace_StandingMan_ReturnsHimAndDistanceToBody', async () => {
   const found = people.trace([0, 1.5, 0], NORTH, 50);
 
   // Assert
-  assert.equal(found.target.man, man);
-  assert.equal(found.target.body, undefined);
-  near(found.distance, 9.73);
+  assert.equal(found!.target.man, man);
+  assert.equal(found!.target.body, undefined);
+  near(found!.distance, 9.73);
 });
 
 for (const [name, from, hits] of [
@@ -28,13 +27,13 @@ for (const [name, from, hits] of [
   ['AboveHead', [0, 1.98, 0], false],
   ['Shin', [0, 0.18, 0], true],
   ['BelowFeet', [0, 0.16, 0], false],
-])
+] as const)
   test(`Trace_${name}_${hits ? 'Hits' : 'Misses'}`, async () => {
     // Arrange
     const { people } = await createStreet({ people: [createMan()] });
 
     // Act
-    const found = people.trace(from, NORTH, 50);
+    const found = people.trace(from as unknown as number[], NORTH, 50);
 
     // Assert
     assert.equal(Boolean(found), hits);
@@ -70,7 +69,7 @@ test('Trace_FromInsideMan_HitsAtZeroDistance', async () => {
   const found = people.trace([0, 1.5, -10], NORTH, 50);
 
   // Assert
-  assert.equal(found.distance, 0);
+  assert.equal(found!.distance, 0);
 });
 
 test('Trace_StraightDownOnStandingMan_Misses', async () => {
@@ -105,7 +104,7 @@ test('Trace_TwoMenInLine_ReturnsNearest', async () => {
   const found = people.trace([0, 1.5, 0], NORTH, 50);
 
   // Assert
-  assert.equal(found.target.man, close);
+  assert.equal(found!.target.man, close);
 });
 
 test('Trace_ManOnStep_RaisesHisBody', async () => {
@@ -136,7 +135,7 @@ for (const [name, props] of [
   ['MarkedAsKid', { kid: true }],
   ['Short', { heightScale: 0.79 }],
   ['WithShortFigure', { appearance: { heightScale: 0.79, wk: 'walk' } }],
-])
+] as const)
   test(`Trace_Child${name}_PassesThrough`, async () => {
     // Arrange
     const { people } = await createStreet({ people: [createMan(props)] });
@@ -160,7 +159,7 @@ test('Trace_ShortAdult_HitsUpToHisHeight', async () => {
   assert.equal(overHead, null);
 });
 
-for (const [name, props] of [['Hidden', { isHidden: true }], ['NotPlacedYet', { x: undefined }]])
+for (const [name, props] of [['Hidden', { isHidden: true }], ['NotPlacedYet', { x: undefined }]] as const)
   test(`Trace_${name}Man_Misses`, async () => {
     // Arrange
     const { people } = await createStreet({ people: [createMan(props)] });
@@ -183,7 +182,7 @@ test('Trace_CrowdNotDrawnYet_UsesMenOfGame', async () => {
   const found = street.people.trace([0, 1.5, 0], NORTH, 50);
 
   // Assert
-  assert.equal(found.target.man, man);
+  assert.equal(found!.target.man, man);
 });
 
 test('Trace_ManOfStreetScene_ReturnsHim', async () => {
@@ -195,18 +194,18 @@ test('Trace_ManOfStreetScene_ReturnsHim', async () => {
   const found = people.trace([31, 1.5, 0], NORTH, 50);
 
   // Assert
-  assert.equal(found.target.man, scene.stage.people[0]);
-  near(found.distance, 17.73);
+  assert.equal(found!.target.man, scene.stage.people[0]);
+  near(found!.distance, 17.73);
 });
 
 for (const [name, options] of [
   ['BrokenScene', { bad: true }],
   ['ChildOfScene', { people: [{ heightScale: 0.79 }] }],
   ['LyingManOfScene', { people: [{ currentPose: { tilt: -45 } }] }],
-])
+] as const)
   test(`Trace_${name}_Misses`, async () => {
     // Arrange
-    const { people } = await createStreet({ scenes: [createScene(options)] });
+    const { people } = await createStreet({ scenes: [createScene(options as object)] });
 
     // Act
     const found = people.trace([0, 1, 0], NORTH, 50);
@@ -215,7 +214,7 @@ for (const [name, options] of [
     assert.equal(found, null);
   });
 
-for (const [y, hits] of [[199, true], [201, false]])
+for (const [y, hits] of [[199, true], [201, false]] as const)
   test(`Trace_SceneAt${y}Metres_${hits ? 'Hits' : 'IsIgnored'}`, async () => {
     // Arrange
     const { people } = await createStreet({ scenes: [createScene({ y })] });
@@ -271,7 +270,7 @@ for (const [name, props, dir, fall] of [
   ['InFace', { yaw: Math.PI }, NORTH, -90],
   ['InBackWithPram', { appearance: { heightScale: 1, walkClip: 'pram' } }, NORTH, -90],
   ['InFaceWithCart', { yaw: Math.PI, appearance: { heightScale: 1, walkClip: 'cart' } }, NORTH, 90],
-])
+] as const)
   test(`Hit_${name}_Falls${fall > 0 ? 'Forward' : 'Backward'}`, async () => {
     // Arrange
     const man = createMan(props);
@@ -304,7 +303,7 @@ test('Step_WhileFalling_TiltsAsBefore', async () => {
   const man = createMan();
   const street = await createStreet({ people: [man] });
   street.shootDown(man, NORTH, 5);
-  const path = [];
+  const path: unknown[] = [];
 
   // Act
   street.advance(0.6, 0.05, () => path.push([man.fall ?? 0, man.hopHeight ?? 0, man.shoveX, man.shoveY]));
@@ -324,12 +323,12 @@ test('Trace_LyingMan_HitsLyingBodyFromSide', async () => {
   const found = street.people.trace([-5, 0.3, -11], EAST, 50);
 
   // Assert
-  assert.equal(found.target.man, man);
-  assert.ok(found.target.body);
-  near(found.distance, 4.73);
+  assert.equal(found!.target.man, man);
+  assert.ok(found!.target.body);
+  near(found!.distance, 4.73);
 });
 
-for (const [name, from] of [['WhereHeStood', [-5, 1.5, -10]], ['BehindFeet', [-5, 0.3, -9.7]], ['PastHead', [-5, 0.3, -12.1]], ['OverBody', [-5, 0.6, -11]]])
+for (const [name, from] of [['WhereHeStood', [-5, 1.5, -10]], ['BehindFeet', [-5, 0.3, -9.7]], ['PastHead', [-5, 0.3, -12.1]], ['OverBody', [-5, 0.6, -11]]] as const)
   test(`Trace_LyingMan${name}_Misses`, async () => {
     // Arrange
     const man = createMan();
@@ -338,7 +337,7 @@ for (const [name, from] of [['WhereHeStood', [-5, 1.5, -10]], ['BehindFeet', [-5
     street.advance(1);
 
     // Act
-    const found = street.people.trace(from, EAST, 50);
+    const found = street.people.trace(from as unknown as number[], EAST, 50);
 
     // Assert
     assert.equal(found, null);
@@ -355,7 +354,7 @@ test('Trace_StraightDownOnLyingMan_Hits', async () => {
   const found = street.people.trace([0, 3, -11], [0, -1, 0], 50);
 
   // Assert
-  near(found.distance, 2.43);
+  near(found!.distance, 2.43);
 });
 
 test('Trace_LyingManBehindShooterOrBeyondLimit_Misses', async () => {
@@ -378,7 +377,7 @@ test('Trace_WhileManIsFalling_FollowsHisBodyAsBefore', async () => {
   const man = createMan();
   const street = await createStreet({ people: [man] });
   street.shootDown(man);
-  const seen = [];
+  const seen: unknown[] = [];
 
   // Act
   street.advance(0.5, 0.05, () => seen.push([0.4, 0.9, 1.4, 1.8].map((height) => street.people.trace([0, height, 0], NORTH, 50)?.distance ?? null)));
@@ -412,7 +411,7 @@ test('Step_AfterFall_SpreadsOnePoolUnderChest', async () => {
 
   // Assert
   assert.equal(street.spots.length, before + 1);
-  const { x, y, z, size, grow } = street.spots.at(-1);
+  const { x, y, z, size, grow } = street.spots.at(-1)!;
   near(x, 0);
   near(y, 0.17);
   near(z, -10 - 0.62 * 1.8);
@@ -515,7 +514,7 @@ test('Hit_SecondPelletOfSameShot_AddsForceWithoutBlood', async () => {
   assert.equal(street.moans.length, 1);
 });
 
-for (const [pause, blood] of [[0.04, 0], [0.06, 3]])
+for (const [pause, blood] of [[0.04, 0], [0.06, 3]] as const)
   test(`Hit_FallingMan${pause}SecondsLater_Adds${blood}BloodSpots`, async () => {
     // Arrange
     const man = createMan();
@@ -589,7 +588,7 @@ test('Hit_ManOfScene_LaysHimDownInsteadOfScript', async () => {
   // Assert
   near(man.currentPose.tilt, -90);
   near(man.currentPose.dy, 0.13);
-  assert.deepEqual(man.drawnAt.map((value: number) => Number(value.toFixed(6))), [0, 0.4, -0.4]);
+  assert.deepEqual(man.drawnAt!.map((value: number) => Number(value.toFixed(6))), [0, 0.4, -0.4]);
 });
 
 test('Step_ManOfSceneFalling_PosesAsBefore', async () => {
@@ -598,7 +597,7 @@ test('Step_ManOfSceneFalling_PosesAsBefore', async () => {
   const [man] = scene.stage.people;
   const street = await createStreet({ scenes: [scene] });
   street.shoot([0, 1.5, 0], NORTH, 4);
-  const path = [];
+  const path: unknown[] = [];
 
   // Act
   street.advance(0.6, 0.1, () => path.push([man.currentPose.tilt, man.currentPose.dy, man.drawnAt ?? []]));
@@ -617,5 +616,5 @@ test('Trace_LyingManOfScene_HitsBody', async () => {
   const found = street.people.trace([-5, 0.13, -11], EAST, 50);
 
   // Assert
-  assert.ok(found.target.body);
+  assert.ok(found!.target.body);
 });

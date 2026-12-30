@@ -1,30 +1,45 @@
-// @ts-nocheck
 import { SHADER as RETICLE_FRAGMENT } from './aim.ts';
 import { REST } from './catalog.ts';
 import { SHADER as LENS_FRAGMENT } from './lens-shader.ts';
 import { GLOW_FRAGMENT, SOLID, SPRITE_VERTEX } from './shaders.ts';
 import { SHADER as SMOKE_FRAGMENT } from './smoke.ts';
+import type { GunLight } from './light.ts';
+import type { PartPlace } from './parts.ts';
+import type { Held } from './projection.ts';
+
+export type GunRenderer = NonNullable<ReturnType<typeof createRenderer>>;
+
+/** деталь на видеокарте */
+export type MeshBuffer = ReturnType<typeof createBuffer>;
+
+interface DrawnParts extends Held {
+  /** null: деталь не видна */
+  parts: Record<string, PartPlace | null>;
+  lens: number[];
+  light: GunLight;
+  flash: number;
+}
 
 const SOLID_LAYOUT = [3, 3, 3];
 const SPRITE_LAYOUT = [4, 4, 2];
 const SPRITE_VALUES = SPRITE_LAYOUT.reduce((sum, size) => sum + size, 0);
 const SOLID_UNIFORMS = ['offset', 'turn', 'shift', 'twist', 'pivot', 'lens', 'sun', 'sunColor', 'sky', 'earth', 'flash'];
 
-const createProgram = (gl, vertex: string, fragment: string) => {
-  const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-    const shader = gl.createShader(type);
+const createProgram = (gl: WebGL2RenderingContext, vertex: string, fragment: string) => {
+  const program = gl.createProgram()!;
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as [number, string][]) {
+    const shader = gl.createShader(type)!;
     gl.shaderSource(shader, `#version 300 es\nprecision highp float;\n${source}`);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader)!);
     gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program)!);
   return program;
 };
 
-const createBuffer = (gl, data, sizes: number[]) => {
+const createBuffer = (gl: WebGL2RenderingContext, data: number[] | null, sizes: number[]) => {
   const vao = gl.createVertexArray();
   const vbo = gl.createBuffer();
   gl.bindVertexArray(vao);
@@ -41,7 +56,7 @@ const createBuffer = (gl, data, sizes: number[]) => {
 };
 
 /** Рисует оружие поверх игры на своём холсте. Без WebGL2 отдаёт null. */
-export const createRenderer = (canvas) => {
+export const createRenderer = (canvas: HTMLCanvasElement) => {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
   const solid = createProgram(gl, SOLID.vertex, SOLID.fragment);
@@ -53,7 +68,7 @@ export const createRenderer = (canvas) => {
   const uniforms = Object.fromEntries(SOLID_UNIFORMS.map((name) => [name, gl.getUniformLocation(solid, name)]));
   const sprites = createBuffer(gl, null, SPRITE_LAYOUT);
 
-  const drawSprites = (data, { hidden = false, replacing = false } = {}) => {
+  const drawSprites = (data: number[], { hidden = false, replacing = false } = {}) => {
     if (!data.length) return;
     gl[hidden ? 'enable' : 'disable'](gl.DEPTH_TEST);
     gl[replacing ? 'disable' : 'enable'](gl.BLEND);
@@ -64,7 +79,7 @@ export const createRenderer = (canvas) => {
     gl.drawArrays(gl.TRIANGLES, 0, data.length / SPRITE_VALUES);
   };
 
-  const drawPart = ({ vao, count }, { shift = REST, turn = REST, pivot = REST }) => {
+  const drawPart = ({ vao, count }: MeshBuffer, { shift = REST, turn = REST, pivot = REST }: PartPlace) => {
     gl.uniform3fv(uniforms.shift, shift);
     gl.uniform3fv(uniforms.twist, turn);
     gl.uniform3fv(uniforms.pivot, pivot);
@@ -73,7 +88,7 @@ export const createRenderer = (canvas) => {
   };
 
   return {
-    upload: (data) => createBuffer(gl, data, SOLID_LAYOUT),
+    upload: (data: number[]) => createBuffer(gl, data, SOLID_LAYOUT),
     clear() {
       const ratio = Math.min(devicePixelRatio || 1, 2);
       const [width, height] = [Math.round(innerWidth * ratio), Math.round(innerHeight * ratio)];
@@ -82,33 +97,33 @@ export const createRenderer = (canvas) => {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     },
-    drawParts(meshes, { offset, turn, parts, lens, light, flash }) {
+    drawParts(meshes: Record<string, MeshBuffer>, { offset, turn, parts, lens, light, flash }: DrawnParts) {
       gl.useProgram(solid);
       gl.enable(gl.DEPTH_TEST);
       gl.disable(gl.BLEND);
       gl.uniform3fv(uniforms.offset, offset);
       gl.uniform3fv(uniforms.turn, turn);
       gl.uniform2fv(uniforms.lens, lens);
-      for (const name of ['sun', 'sunColor', 'sky', 'earth']) gl.uniform3fv(uniforms[name], light[name]);
+      for (const name of ['sun', 'sunColor', 'sky', 'earth'] as const) gl.uniform3fv(uniforms[name], light[name]);
       gl.uniform1f(uniforms.flash, flash);
       for (const [name, part] of Object.entries(parts)) if (part && meshes[name]) drawPart(meshes[name], part);
     },
-    drawSmoke(data, soft) {
+    drawSmoke(data: number[], soft: boolean) {
       gl.useProgram(smoke);
       gl.uniform1f(softness, soft ? 1 : 0);
       drawSprites(data);
     },
-    drawReticle(data) {
+    drawReticle(data: number[]) {
       gl.useProgram(reticle);
       drawSprites(data, { hidden: true });
     },
     /** Окуляр стирает оружие под собой, поэтому сквозь него видно игру. */
-    drawLens(data) {
+    drawLens(data: number[]) {
       gl.useProgram(eyepiece);
       drawSprites(data, { replacing: true });
     },
     /** hidden: свечение не видно там, где его закрывает оружие. */
-    drawGlow(data, hidden) {
+    drawGlow(data: number[], hidden?: boolean) {
       gl.useProgram(glow);
       drawSprites(data, { hidden });
     },
