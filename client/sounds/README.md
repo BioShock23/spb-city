@@ -5,7 +5,7 @@
 - `rifle-magazine*.m4a`, `rifle-bolt.m4a`: https://opengameart.org/content/gun-reload-sounds
 - `shotgun-shell-*.m4a`, `shotgun-pump.m4a`: https://opengameart.org/content/shotgun-reload-sound-effects
 - `mrad-bolt.m4a`: собран из трёх записей перезарядки выше
-- `rifle-suppressed-*.m4a` (выстрел с глушителем): слои из SIG P226 https://freesound.org/s/828790/ и FNX-45 https://freesound.org/s/693855/ (areniporgen), Five-seveN https://freesound.org/s/248204/ (mnslugger20), пистолета https://freesound.org/s/627087/ (Clutvh) и синтеза
+- `*-quiet-*.m4a` (выстрел с глушителем): из `*-shot-*` того же оружия, выдох газа https://freesound.org/s/828790/ (areniporgen) и https://freesound.org/s/248204/, лязг затвора https://freesound.org/s/693855/ (areniporgen), низкий толчок: синтез
 - `casing-*.m4a`: https://freesound.org/people/GrayJoy/sounds/210102/
 - `shotgun-casing-1.m4a`: https://freesound.org/s/620929/ (Metrolynn), `shotgun-casing-2.m4a`: https://freesound.org/s/436070/ (rammbostein)
 - `car-engine.m4a` (мотор), `car-loops.m4a` (клаксон), `car-start.m4a`, `car-handbrake.m4a`: The Dyno Sessions: 190E (Chippy569), Mercedes-Benz 190E 16V на испытательном стенде, https://freesound.org/people/Chippy569/packs/9658/

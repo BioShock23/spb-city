@@ -70,7 +70,7 @@ export const createGunSound = (context: BaseAudioContext, outputs: GunOuts, fold
     .catch((error) => console.warn(error.message));
 
   const outputOf = (step: string) => {
-    if (step === 'shot') return outputs.shots;
+    if (step === 'shot' || step === 'quiet') return outputs.shots;
     return (step === SIGN && outputs.signs) || outputs.hands;
   };
 

@@ -174,7 +174,7 @@ test('Shoot_WithSuppressor_IsQuietAndTellsSo', async () => {
   // Assert
   assert.equal(rig.shots.length, 1);
   assert.equal(rig.shots[0].quiet, true);
-  assert.ok(rig.soundNames().some((name) => name.startsWith('rifle-suppressed')));
+  assert.ok(rig.soundNames().some((name) => name.startsWith('rifle-quiet')));
 });
 
 test('Reload_LongMagazine_LoadsFortyFive', async () => {

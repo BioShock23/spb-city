@@ -4,8 +4,8 @@ import type { GunSound } from './gun-sound.ts';
 
 export type GunVoice = ReturnType<typeof createGunVoice>;
 
-/** Насколько выстрел приглушает город: глушитель почти не мешает. */
-const DUCKS: Record<string, number> = { shot: 1, quiet: 0.15 };
+/** Насколько выстрел приглушает город: с глушителем вдвое меньше. */
+const DUCKS: Record<string, number> = { shot: 1, quiet: 0.5 };
 
 /** Звук оружия через звук игры: заводится, когда игра включила свой, и молчит, когда тот выключен. */
 export const createGunVoice = (game: Pick<Game, 'citySound'>) => {

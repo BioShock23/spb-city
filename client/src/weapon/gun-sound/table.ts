@@ -15,24 +15,24 @@ const handling = (name: string, rate: number, heft = 1): Record<string, GunClip>
   [`${name}-raise`]: { files: ['rifle-magazineOut'], level: 0.13 * heft, rate: rate * 0.9 },
 });
 
-/** Записи глушителя одни на всё оружие: тяжёлое звучит ниже и громче. */
-const suppressed = (name: string, rate: number, level: number): Record<string, GunClip> => ({
-  [`${name}-quiet`]: { files: ['rifle-suppressed-1', 'rifle-suppressed-2', 'rifle-suppressed-3', 'rifle-suppressed-4'], level, rate },
+/** Выстрел с глушителем сделан из выстрела самого оружия: тише и глуше, но лязг затвора остаётся. */
+const suppressed = (name: string, count: number, level: number): Record<string, GunClip> => ({
+  [`${name}-quiet`]: { files: Array.from({ length: count }, (_, i) => `${name}-quiet-${i + 1}`), level },
 });
 
 export const SOUNDS: Record<string, GunClip> = {
   'pistol-shot': { files: ['pistol-shot-1', 'pistol-shot-2'], level: 0.9 },
   'rifle-shot': { files: ['rifle-shot-1', 'rifle-shot-2'], level: 0.85 },
-  ...suppressed('rifle', 1, 0.6),
-  ...suppressed('pistol', 1.16, 0.5),
-  ...suppressed('beretta', 1.08, 0.55),
-  ...suppressed('mp9', 1.2, 0.45),
-  ...suppressed('apc9', 1.12, 0.5),
-  ...suppressed('scar', 0.9, 0.68),
-  ...suppressed('shotgun', 0.76, 0.8),
-  ...suppressed('aa12', 0.8, 0.78),
-  ...suppressed('mrad', 0.8, 0.8),
-  ...suppressed('barrett', 0.66, 1),
+  ...suppressed('rifle', 2, 0.4),
+  ...suppressed('pistol', 2, 0.32),
+  ...suppressed('beretta', 2, 0.35),
+  ...suppressed('mp9', 2, 0.21),
+  ...suppressed('apc9', 3, 0.27),
+  ...suppressed('scar', 2, 0.48),
+  ...suppressed('shotgun', 3, 0.45),
+  ...suppressed('aa12', 2, 0.44),
+  ...suppressed('mrad', 2, 0.85),
+  ...suppressed('barrett', 2, 0.58),
   kill: { files: ['kill-ring'], level: 1.2 },
   'shotgun-shot': { files: ['shotgun-shot-1', 'shotgun-shot-2', 'shotgun-shot-3'], level: 1.4 },
   'pistol-magazineOut': { files: ['pistol-magazineOut'], level: 0.4 },
