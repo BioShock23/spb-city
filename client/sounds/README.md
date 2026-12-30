@@ -53,7 +53,7 @@
 - `storm-5.m4a`, `storm-6.m4a`: https://freesound.org/s/838450/ (Billyguiro)
 - `storm-7.m4a`…`storm-9.m4a`, `storm-end.m4a`: https://freesound.org/s/832833/ (bangcorrupt), https://freesound.org/s/571626/ (Merrick079) и https://freesound.org/s/703039/ (Dpath)
 - `wait.m4a` (сбор): https://freesound.org/s/660175/ (Destructo20)
-- `drop.m4a` (самолёт и высадка): https://freesound.org/s/663943/ (Destructo20) и https://freesound.org/s/832833/ (bangcorrupt)
+- `leap.m4a` (самолёт и высадка): те же записи, что в `storm-3.m4a`…`storm-9.m4a`, подряд
 - `lull-1.m4a`: https://freesound.org/s/844529/ (smallclone), `lull-2.m4a`: https://freesound.org/s/835490/, `lull-4.m4a`: https://freesound.org/s/837777/, `lull-5.m4a`: https://freesound.org/s/838450/ (Billyguiro), `lull-3.m4a`: https://freesound.org/s/703039/ (Dpath)
 
 `car-loops.json` говорит, где в `car-loops.m4a` лежит каждая петля. `car-engine.json` хранит начало каждого рабочего цикла мотора в `car-engine.m4a`: по ним `src/car-engine.js` берёт кусок записи с нужными оборотами.

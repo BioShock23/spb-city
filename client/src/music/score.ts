@@ -33,7 +33,7 @@ const BAR = (60 / 88) * 4;
 const BARS_IN_PIECE = 4;
 
 const WAIT: Tune = { name: 'wait', pieces: ['wait'], step: 41.048, level: 0.5, fade: 5 };
-const FLIGHT: Tune = { name: 'flight', pieces: ['drop'], step: (60 / 151) * 4 * 40, level: 0.3, fade: 8 };
+const FLIGHT: Tune = { name: 'flight', pieces: ['leap'], step: BAR * 28, level: 0.4, fade: 8 };
 
 /** чем дальше, тем злее */
 const STORMS = [['storm-1', 'storm-2'], ['storm-3', 'storm-4'], ['storm-5', 'storm-6'], ['storm-7', 'storm-8', 'storm-9']];
