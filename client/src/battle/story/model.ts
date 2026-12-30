@@ -67,6 +67,8 @@ export interface PageModel {
   news: { text: string } | null;
   back: WayBack | null;
   hint: Hint | null;
+  /** прыжок сейчас раскроет парашют */
+  canGlide: boolean;
   watch: WatchPanel | null;
   card: Card | null;
 }
@@ -123,8 +125,8 @@ const describeCard = (screen: string, facts: Facts): Card | null => {
   return null;
 };
 
-const describeGathering = ({ data, voted, invited }: Facts): Gathering => ({
-  note: !voted ? 'Начнём раньше, когда будут готовы все' : data!.waiting ? `Ждём ещё ${data!.waiting}` : 'Все готовы',
+const describeGathering = ({ data, voted, invited, touch }: Facts): Gathering => ({
+  note: !voted ? (touch ? '' : 'Начнём раньше, когда будут готовы все') : data!.waiting ? `Ждём ещё ${data!.waiting}` : 'Все готовы',
   list: [
     voted ? { label: 'Отменить', key: 'Enter', action: 'vote' } : { label: 'Начать сейчас', key: 'Enter', main: true, action: 'vote' },
     { label: invited || 'Позвать друзей', key: 'I', action: 'invite' },
@@ -132,10 +134,9 @@ const describeGathering = ({ data, voted, invited }: Facts): Gathering => ({
 });
 
 const describeRoof = ({ touch, canGlide, onRoof }: Facts): Hint | null => {
-  if (canGlide) return touch ? { title: 'Прыжок: раскрыть парашют' } : { keys: [{ names: ['Пробел'], label: 'раскрыть парашют' }] };
-  if (!onRoof) return null;
-  const key = touch ? 'прыжок' : 'пробел';
-  return { title: `Спуститься: ${key}, в воздухе ещё раз ${key}` };
+  if (touch) return null;
+  if (canGlide) return { keys: [{ names: ['Пробел'], label: 'раскрыть парашют' }] };
+  return onRoof ? { title: 'Спуститься: пробел, в воздухе ещё раз пробел' } : null;
 };
 
 const TOO_LOW = 110;
@@ -143,7 +144,7 @@ const TOO_LOW = 110;
 const describeAir = ({ touch, above, fresh, isOpen }: Facts): Hint => {
   const meters = Math.max(0, Math.round(above ?? 0));
   const [big, hot, act] = [`${meters} м`, !isOpen && meters < TOO_LOW, isOpen ? 'сложить парашют' : 'раскрыть парашют'];
-  if (touch) return { big, hot, title: isOpen ? 'Сложить парашют' : 'Раскрыть парашют', falling: !isOpen };
+  if (touch) return { big, hot, falling: !isOpen };
   const steering = isOpen ? [{ names: ['W'], label: 'быстрее вниз' }, { names: ['S'], label: 'дальше' }] : [{ names: ['W'], label: 'лететь, куда смотришь' }];
   return { big, hot, falling: !isOpen, keys: [{ names: ['Пробел'], label: act }, ...(fresh ? [...steering, { names: ['A', 'D'], label: isOpen ? 'поворот' : 'вбок' }] : [])] };
 };
@@ -152,7 +153,7 @@ const describeHint = (screen: string, facts: Facts): Hint | null => {
   const { touch } = facts;
   if (screen === 'seek') return { title: 'Ищу бой' };
   if (screen === 'lost') return { title: 'Связь пропала, возвращаю в бой' };
-  if (screen === 'plane') return touch ? { big: 'Прыгнуть' } : facts.canJump ? null : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
+  if (screen === 'plane') return touch || facts.canJump ? null : { keys: [{ names: ['Пробел'], label: 'прыгнуть' }] };
   if (screen === 'fight') return describeRoof(facts);
   return screen === 'air' ? describeAir(facts) : null;
 };
@@ -169,6 +170,7 @@ export const describe = (screen: string, facts: Facts): PageModel => {
     news: (screen === 'fight' || screen === 'air' || screen === 'watch') && news ? { text: news } : null,
     back: (screen === 'fight' || screen === 'air') && back ? back : null,
     hint: describeHint(screen, facts),
+    canGlide: Boolean(facts.canGlide),
     watch: screen === 'watch' ? { ...describeWatched(watched), list: [AGAIN, LEAVE] } : null,
     card: describeCard(screen, facts),
   };

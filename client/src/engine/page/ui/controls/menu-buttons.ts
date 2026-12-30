@@ -118,11 +118,8 @@ export function setupMenuButtons() {
 
 /** открытие карты по миникарте, раскрытие и закрытие меню */
 export function setupPanelButtons(gameCanvas: HTMLElement) {
-  if (matchMedia('(pointer:coarse)').matches) {
-    queryElement('#mhint').textContent = 'Нажми, чтобы перенестись. Двумя пальцами приближай';
-  }
   if (!hooks.allows('jump')) {
-    queryElement('#mhint').textContent = matchMedia('(pointer:coarse)').matches ? 'Двумя пальцами приближай' : 'Колесо приближает';
+    queryElement('#mhint').textContent = 'Колесо приближает';
   }
   queryElement('#mini').onclick = () => {
     if (placementState.hasEntered) {

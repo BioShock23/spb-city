@@ -64,13 +64,14 @@ ${CLEAR} :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#hp,#br
 .br-air :is(#tips,#arms,#aim,#gun,#crate,#loot,#board,#carmark,#carhint,#down){display:none!important}
 .br-gathering #carmark{display:none!important}
 body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop,#bhint,#bwatch),body:not(.play) :is(#btop,#bhint,#bwatch,#bcard){display:none}
-@media(pointer:coarse){:is(#btop,#bhint,#bcard,#bwatch) kbd{display:none}.br-fight #bhint{top:42%;width:max-content;max-width:calc(100vw - 48px);box-sizing:border-box;white-space:normal;text-align:center}
+@media(pointer:coarse){:is(#btop,#bhint,#bcard,#bwatch) kbd{display:none}#bnews,#bback b{display:none}
 #btop{top:calc(70px + env(safe-area-inset-top))}
 #btable{padding:8px 4px}#btable b{font-size:20px}#btable .main b{font-size:26px}#btable .cells div{min-width:78px;padding:0 9px}#btable .main{min-width:124px}
 #bback{font-size:18px;padding:8px 14px}
 :is(.br-plane,.br-air) #jump{display:flex!important;left:50%;right:auto;bottom:120px;width:104px;height:104px;margin-left:-52px!important;background:#ffce54}
 :is(.br-plane,.br-air) #jump svg{width:48px;height:48px;transform:rotate(180deg)}:is(.br-plane,.br-air) #jump path{fill:#14171a}.br-air.br-falling #jump svg{transform:none}
-.br-plane #bhint{top:auto;bottom:240px;transform:translateX(-50%);padding:0;background:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+:is(.br-plane,.br-air) #street{display:none!important}:is(.br-plane,.br-air) #pl{min-width:min(240px,60vw)}
+.br-glide #jump{background:#ffce54}.br-glide #jump path{fill:#14171a}
 .br-air #bhint{top:auto;bottom:236px;gap:2px;padding:6px 14px;font-size:14px}.br-air #bhint>b{font-size:24px}
 .battle #kills{top:calc(240px + env(safe-area-inset-top))}
 .battle #mm [data-m=car]{display:none}.battle #top:not(.m) #mm{position:fixed;right:calc(16px + env(safe-area-inset-right));top:calc(240px + env(safe-area-inset-top))}
@@ -79,7 +80,7 @@ body:is(.menu,.mapon,.bare) :is(#btop,#bhint,#bwatch),body:has(#top.m) :is(#btop
 #bwatch{flex-direction:column;gap:10px;bottom:calc(126px + env(safe-area-inset-bottom))}}
 @media(pointer:coarse) and (max-height:500px){#btop{top:calc(12px + env(safe-area-inset-top))}#bhint{top:32%}
 .battle #top:not(.m) #mm{position:static}.battle #kills{top:calc(74px + env(safe-area-inset-top))}:is(.br-plane,.br-air,.br-watch) #pl{display:none}
-.br-plane #jump{bottom:24px;width:84px;height:84px;margin-left:-42px!important}.br-plane #bhint{bottom:118px}
+.br-plane #jump{bottom:24px;width:84px;height:84px;margin-left:-42px!important}
 .br-air #jump{bottom:24px;width:84px;height:84px;margin-left:-42px!important}.br-air #bhint{bottom:118px}
 #bwatch{flex-direction:row;bottom:14px;padding:8px;gap:8px}#bwatch .who>div{width:130px}#bwatch b{max-width:130px}
 #bcard h2{font-size:38px}.br-victory #bcard h2{font-size:52px}#bcard .sheet{gap:5px;padding:16px 24px}#bcard .stats{margin:6px 0 0}#bcard .row{margin-top:10px}}

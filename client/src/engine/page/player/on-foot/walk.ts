@@ -3,7 +3,7 @@ import { vectorLength } from '../../../shared/math/vector-length.ts';
 import { lerp } from '../../../shared/math/scalar.ts';
 import { waveHeight } from '../../water/waves.ts';
 import { pushOutOfHulls, resolveParapets } from './barriers.ts';
-import { jumpKeyName } from './jump-key.ts';
+import { jumpHint } from './jump-key.ts';
 import type { Flag } from '../../../shared/math/scalar.ts';
 import type { BodyState, WorldContext } from '../on-foot.ts';
 import type { PressedKeys } from '../placement.ts';
@@ -201,9 +201,10 @@ export function createWalk({
         startClimb(climbSpot, 1);
         return true;
       }
-      if (step.edgeSpot && !body.hasShownClimbHint) {
+      const climbHint = jumpHint(' — забраться на набережную');
+      if (step.edgeSpot && climbHint && !body.hasShownClimbHint) {
         body.hasShownClimbHint = 1;
-        toast(jumpKeyName + ' — забраться на набережную');
+        toast(climbHint);
       }
     }
     return false;

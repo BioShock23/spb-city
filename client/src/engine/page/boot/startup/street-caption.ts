@@ -14,14 +14,13 @@ import { floodState } from '../../water/flood.ts';
 import { queryElement } from '../page-context.ts';
 import { formatAddress } from './caption-text.ts';
 
-/** подсказка джойстика гаснет, когда игрок освоил ход в этом режиме */
+/** верх экрана сжимается, когда игрок освоил ход */
 function learnJoystick() {
   const mode = placementState.playerMode;
   if (vectorLength(joystick.x, joystick.y) > 0.2 && !(joystick.ok[mode]! > 1.5)) {
     joystick.ok[mode] = (joystick.ok[mode] || 0) + 0.22;
     if (joystick.ok[mode] > 1.5) {
       document.body.classList.add('fam');
-      updateHud();
     }
   }
 }

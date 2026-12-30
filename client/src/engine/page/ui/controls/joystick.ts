@@ -5,7 +5,7 @@ import type { PlayerMode } from '../../player/placement.ts';
 interface Joystick {
   x: number;
   y: number;
-  /** сколько игрок уже ходил кругом в каждом режиме: потом подсказка не нужна */
+  /** сколько игрок уже ходил кругом в каждом режиме: потом верх экрана сжимается */
   ok: { [mode in PlayerMode]?: number };
   centerX?: number;
   centerY?: number;

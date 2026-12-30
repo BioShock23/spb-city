@@ -20,7 +20,7 @@ const STYLE = `#board,#carhint{position:fixed;z-index:2;left:50%;top:70%;transfo
 #board kbd{padding:4px 9px;border-radius:7px;background:#fff;color:#14171a;font:700 14px/1.2 system-ui,sans-serif}
 #carmark{position:fixed;z-index:1;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;font:600 13px/1 system-ui,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
 #carhint{pointer-events:none}#carhint svg{height:26px;fill:#ffce54}#carmark.hurry{color:#ffce54}#carmark svg{display:block;height:30px;fill:currentColor;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
-@media(pointer:coarse){#carhint{top:32%}#board{top:50%;background:#fff;color:#14171a}#board kbd{display:none}}
+@media(pointer:coarse){#carhint{display:none!important}#board{top:50%;background:#fff;color:#14171a}#board kbd{display:none}}
 :is(#board,#carmark,#carhint)[hidden],:is(.bare,.mapon,.menu,.dead) :is(#board,#carmark,#carhint){display:none}`;
 
 const createElement = (tag: string, id: string, innerHTML: string) => {

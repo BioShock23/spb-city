@@ -27,7 +27,7 @@ export const createScreen = (actions: Record<ActionName, () => unknown>) => {
   document.body.append(top);
   const [table, gather, news, back] = [
     createSlot('btable', drawTable),
-    createSlot('bgather', ({ note, list }: Gathering) => [h('div', { className: 'row' }, ...buttons(list)), h('p', {}, note)]),
+    createSlot('bgather', ({ note, list }: Gathering) => [h('div', { className: 'row' }, ...buttons(list)), note && h('p', {}, note)]),
     createSlot('bnews', ({ text }: { text: string }) => [text]),
     createSlot('bback', ({ meters }: { meters: number }) => [drawing('arrow', ARROW), h('b', {}, 'Вернись в круг'), h('span', {}, `${meters} м`)]),
   ];
@@ -76,6 +76,7 @@ export const createScreen = (actions: Record<ActionName, () => unknown>) => {
       hint.show(model.hint);
       hint.root.classList.toggle('hot', Boolean(model.hint?.hot));
       document.body.classList.toggle('br-falling', Boolean(model.hint?.falling));
+      document.body.classList.toggle('br-glide', model.canGlide);
       watch.show(model.watch);
       card.show(model.card);
     },

@@ -28,8 +28,8 @@ interface StoryLog {
 const OWN = 5;
 const RIVAL = 7;
 
-const createStand = () => {
-  const { document, clock } = createWorld({ html: '<canvas id="c"></canvas><div id="top"></div><button id="jump"></button>' });
+const createStand = ({ touch = false } = {}) => {
+  const { document, clock } = createWorld({ touch, html: '<canvas id="c"></canvas><div id="top"></div><button id="jump"></button>' });
   document.body.classList.add('play');
   const log: StoryLog = { votes: [], rides: [], glides: [], salutes: 0, again: 0, resets: 0 };
   const game = createGame({
@@ -307,4 +307,26 @@ test('Hint_InPlane_ShownOnlyUntilFirstJump', () => {
 
   // Assert
   assert.deepEqual([before, isHinted()], [true, false]);
+});
+
+test('Phone_PlaneAirAndFight_ShowsHeightAndButtonWithoutWords', () => {
+  // Arrange
+  const { enter, press, document, game, clock } = createStand({ touch: true });
+  const words = () => document.getElementById('bhint')!.textContent!.replace(/[\d\s]/g, '');
+  const isJumpLit = () => document.body.classList.contains('br-glide');
+
+  // Act
+  enter('flight');
+  const inPlane = words();
+  press('Space');
+  const inAir = words();
+  Object.assign(game, { mode: 'walk', canOpenGlider: true });
+  enter('fight');
+  clock.frame();
+  const falling = [document.getElementById('bhint')!.hidden, isJumpLit()];
+  game.canOpenGlider = false;
+  clock.frame();
+
+  // Assert
+  assert.deepEqual([inPlane, inAir, falling, isJumpLit()], ['', 'м', [true, true], false]);
 });

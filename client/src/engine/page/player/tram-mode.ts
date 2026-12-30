@@ -43,7 +43,9 @@ export function boardTram(tram: StreetTram) {
   }
   player.pitch = 0;
   updateHud();
-  showToast(isMobile ? 'Едем. Левый круг — ходить по салону' : 'Едем. Ходить по салону — W и S, выйти — E');
+  if (!isMobile) {
+    showToast('Едем. Ходить по салону — W и S, выйти — E');
+  }
 }
 
 /** высаживает игрока на свободное место рядом */

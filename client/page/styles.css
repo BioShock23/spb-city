@@ -1363,6 +1363,12 @@ body:has(#top.m) #eye {
 :is(#jump, #down):active {
   background: rgba(255, 255, 255, 0.42);
 }
+/* телефон: карту двигают пальцами без подсказок */
+@media (pointer: coarse) {
+  #mhint {
+    display: none;
+  }
+}
 /* телефон: справка на подложке; после первых шагов (.fam) логотип, подписка и режимы в одном ряду, целиком ряд виден в меню */
 @media (pointer: coarse) {
   body #note {

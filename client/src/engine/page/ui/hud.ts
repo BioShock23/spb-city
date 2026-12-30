@@ -12,7 +12,6 @@ import { floodState } from '../water/flood.ts';
 import { isCarEnabled, playerCar } from '../player/vehicle-modes.ts';
 import { rideState } from '../player/ride-mode.ts';
 import { metroModeState } from '../player/metro-mode.ts';
-import { joystick } from './controls.ts';
 import { keepAllowedHints } from './controls/actions.ts';
 import type { LocalDetails } from '../landmarks/local-details.ts';
 import type { SceneManager } from '../places/scene-engine.ts';
@@ -86,19 +85,7 @@ export function updateHud() {
   queryElement('#road').classList.toggle('on', placementState.playerMode == 'car' && playerCar.stuck && placementState.isHudVisible);
   queryElement('#road').textContent = isTouch ? 'Вернуть на дорогу' : 'Вернуть на дорогу · Backspace';
   const hint = isTouch
-    ? joystick.ok[placementState.playerMode]! > 1.5
-      ? ''
-      : placementState.playerMode == 'boat'
-        ? 'Левый круг — плыть и рулить. Потяни дальше — быстрее'
-        : placementState.playerMode == 'car'
-          ? 'Круг — руль, педали справа. Веди пальцем по экрану — смотреть вокруг'
-          : placementState.playerMode == 'fly'
-            ? 'Левый круг — лететь, стрелки — выше и ниже. Правый круг — смотреть'
-            : placementState.playerMode == 'plane'
-              ? 'Правый круг — смотреть'
-              : placementState.playerMode == 'glide'
-                ? 'Левый круг — рулить: вперёд быстрее, назад дальше. Правый круг — смотреть'
-                : 'Левый круг — идти, потяни дальше — бежать. Веди пальцем справа — смотреть'
+    ? ''
     : placementState.playerMode == 'boat'
       ? 'WASD — плыть, Shift — быстрее, мышь — смотреть, F — взлететь' +
         (floodState.waterLevel > 0.9 ? ', U — убрать воду' : ', G — на берег')
