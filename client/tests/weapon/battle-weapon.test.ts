@@ -255,6 +255,22 @@ test('Running_KeptCalm_IsNotAllowed', async () => {
   assert.deepEqual([calm, rig.weapon.running(true, 1)], [false, true]);
 });
 
+test('Running_ShotInLastBattleThenEmptyHands_IsAllowed', async () => {
+  // Arrange
+  const rig = await startWithBag();
+  rig.key('KeyE');
+  rig.seconds(1);
+  rig.click();
+  const rightAfterShot = rig.weapon.running(true, 1);
+
+  // Act
+  rig.weapon.reset();
+  rig.seconds(1);
+
+  // Assert
+  assert.deepEqual([rightAfterShot, rig.weapon.state.name, rig.weapon.running(true, 1)], [false, null, true]);
+});
+
 test('AllowLoot_CityLoadedDuringGathering_CratesArePlacedAnew', async () => {
   // Arrange
   let loaded = false;

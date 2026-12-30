@@ -323,7 +323,10 @@ export const startWeapon = (game: Game, { people, gunModels, witness, onShot, as
     if (active) hud.showCounter(state.name!, ammo[state.name!], Boolean(state.reload), weaponNow().capacity);
     else hud.hideCounter();
     if (active) play(dt);
-    else putAway();
+    else {
+      putAway();
+      sprint.step(dt, { speed: 0, reloading: false });
+    }
   });
 
   listenInput({
